@@ -23,6 +23,9 @@ export class Patrol {
     this.onCaught = onCaught;
     this.onSpot = onSpot ?? (() => {});
     this.model = createGuard('suchar'); // the dry, thin one: a soldier in a too-big coat
+    // No real spotlight: the visible cone is enough, and a scene must keep the same number of
+    // lights as the other buildings (see generator/assemble.js), or the shaders get slow.
+    this.model.userData.parts.light.visible = false;
     scene.add(this.model);
     this.idx = startIndex % this.route.length;
     this.model.position.copy(this.route[this.idx]);
