@@ -9,6 +9,7 @@
 //   state.inventory = [{ item: 'extension_cord', count: 1 }]
 //   state.metals    = { copper_burnt: 0.4 }
 import { ITEMS } from './data/items.js';
+import { ELEVATOR_STAGES } from './data/elevator.js';
 import { EVENTS, FLAVOUR } from './data/news.js';
 import { VEHICLES, START_VEHICLE } from './data/vehicles.js';
 
@@ -23,6 +24,7 @@ function freshState() {
     prices: {},        // today's scrapyard price per kg: { copper_burnt: 63 } (filled by src/market/prices.js)
     priceHistory: {},  // the last days' prices, oldest first: { copper_burnt: [60, 58, 63] }
     vehicle: START_VEHICLE, // id from src/data/vehicles.js: sets bag size and which map tiers you can reach
+    elevator: { stage: 0, donated: {} }, // the space elevator's progress (src/elevator.js, data/elevator.js)
     news: { active: [], today: null }, // market events from the radio: active = [{ id, left, days, real }] (src/market/events.js)
     upgrades: {        // station levels (see GAME_DESIGN section 5); 0 = don't have it yet
       stove: 1,
@@ -134,6 +136,13 @@ function applySave(saved) {
     for (const key of Object.keys(fresh.upgrades)) if (isNum(saved.upgrades[key])) fresh.upgrades[key] = saved.upgrades[key];
   }
   if (Object.hasOwn(VEHICLES, saved.vehicle)) fresh.vehicle = saved.vehicle;
+  if (isObj(saved.elevator)) {
+    const st = saved.elevator.stage;
+    if (Number.isInteger(st) && st >= 0 && st <= ELEVATOR_STAGES.length) fresh.elevator.stage = st;
+    if (isObj(saved.elevator.donated)) {
+      for (const [id, kg] of Object.entries(saved.elevator.donated)) if (isNum(kg) && kg > 0) fresh.elevator.donated[id] = kg;
+    }
+  }
   Object.assign(state, fresh);
 }
 
