@@ -8,6 +8,7 @@ import { createScrapyard } from './market/scrapyard.js';
 import { RAID_LOCATIONS } from './raid/locations.js';
 import { createRaidRuntime } from './raid/raidLocation.js';
 import { DEBUG_SCENE } from './debug.js';
+import { initAudio } from './audio/audio.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -19,6 +20,7 @@ document.body.appendChild(renderer.domElement);
 // One player for every place. The list of walls is filled in by views.js
 // with the walls of whichever place you're in.
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+initAudio(camera); // 3D sound: the listener rides on the camera (src/audio/audio.js)
 const colliders = [];
 const player = createPlayerControls(camera, colliders);
 
