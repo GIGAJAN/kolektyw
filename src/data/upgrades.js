@@ -15,6 +15,10 @@ const SMELT_UNPOWERED = { seconds: 11, keepBright: 0.85, keepBurnt: 0.7, heat: 5
 const STRIPPER_BY_HAND = { copperYield: 1.1, minigame: { bandMult: 1.4, speedMult: 1.3 } };
 const BENCH_SOLDERING = { yieldMult: 0.93, minigame: { zoneMult: 1.25, heatMult: 1.15 } };
 
+// The chemical lab (#35): yieldMult = share of the metal you get out on a right recipe, fumeMult scales the
+// Heat a ruined bath makes, tolMult widens the recipe's temperature and time tolerance (better thermometer).
+const LAB_GLASS = { yieldMult: 0.95, fumeMult: 0.6, tolMult: 1.25 };
+
 // The generator (#90): fuel in litres lives in state.fuel. Every use of an electric
 // station burns some (fuelPerUse on its level, times the generator's burnMult).
 // With an empty tank (or no generator) electric stations fall back to their `unpowered` effects.
@@ -108,7 +112,7 @@ export const UPGRADES = {
       {
         name: 'Agregat benzynowy',
         price: 900,
-        desc: 'Zasila maszyny elektryczne (poz. 3 pieca, stołu do izolacji i stołu do elektroniki). Zbiornik 10 l, pali paliwo przy każdej pracy. Paliwo kupisz niżej.',
+        desc: 'Zasila maszyny elektryczne (poz. 3 pieca, stołu do izolacji i do elektroniki oraz dygestorium). Zbiornik 10 l, pali paliwo przy każdej pracy. Paliwo kupisz niżej.',
         effects: { tank: 10, burnMult: 1 },
       },
       {
@@ -116,6 +120,29 @@ export const UPGRADES = {
         price: 1700,
         desc: 'Większy zbiornik (25 l) i oszczędniejszy: pali o 40% mniej paliwa na jedną pracę.',
         effects: { tank: 25, burnMult: 0.6 },
+      },
+    ],
+  },
+  chemLab: {
+    name: 'Laboratorium chemiczne',
+    levels: [
+      null,
+      {
+        name: 'Plastikowe miski',
+        effects: { yieldMult: 0.8, fumeMult: 1, tolMult: 1 },
+      },
+      {
+        name: 'Szklany zestaw laboratoryjny',
+        price: 800,
+        desc: 'Szklane kolby i dobry termometr: szersze tolerancje temperatury i czasu, mniej strat metalu (95%) i o 40% mniej oparów.',
+        effects: LAB_GLASS,
+      },
+      {
+        name: 'Dygestorium (wyciąg oparów)',
+        price: 2000,
+        desc: 'Szafa z wyciągiem: prawie żadnych oparów (Heat), najszersze tolerancje i metal z nadwyżką (110%). Potrzebuje prądu z generatora, bez paliwa wyciąg stoi i działa jak szklany zestaw.',
+        effects: { yieldMult: 1.1, fumeMult: 0.1, tolMult: 1.5 },
+        electric: { fuelPerUse: 0.5, unpowered: LAB_GLASS },
       },
     ],
   },

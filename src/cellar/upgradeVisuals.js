@@ -127,6 +127,54 @@ function repairStation(bench) {
   bench.add(g);
 }
 
+// Chemical lab level 2: glass flasks and a beaker (pale glass) on the table, and a little spirit burner.
+function glassSet(lab) {
+  const g = new THREE.Group();
+  g.position.set(0.1, 0.84, -0.15);
+  const glass = new THREE.MeshStandardMaterial({ color: 0xc8d6e8, transparent: true, opacity: 0.35, roughness: 0.1 });
+  const liquid = new THREE.MeshStandardMaterial({ color: 0x8a9174, transparent: true, opacity: 0.7, roughness: 0.3 });
+  const flask = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.09, 0.2, 14), glass);
+  flask.position.set(0, 0.1, 0);
+  g.add(flask);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.1, 10), glass);
+  neck.position.set(0, 0.25, 0);
+  g.add(neck);
+  const fill = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.088, 0.07, 14), liquid);
+  fill.position.set(0, 0.04, 0);
+  g.add(fill);
+  const beaker = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 12), glass);
+  beaker.position.set(0.22, 0.06, 0.05);
+  g.add(beaker);
+  addBox(g, 0.1, 0.05, 0.1, -0.2, 0.025, 0, iron); // burner stand
+  lab.add(g);
+}
+
+// Chemical lab level 3, the fume hood: a steel cabinet with a glass front over the tubs, an extractor
+// fan on top with a duct up to the ceiling, a warm lamp inside and a thick black cable to the floor.
+function fumeHood(lab) {
+  const g = new THREE.Group();
+  const H = 0.84;
+  const steel = new THREE.MeshStandardMaterial({ color: 0x2b2d27, roughness: 0.5, metalness: 0.6 });
+  const green = new THREE.MeshStandardMaterial({ color: 0x4a4f3f, roughness: 0.8 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0xc8d6e8, transparent: true, opacity: 0.18, roughness: 0.1 });
+  const cable = new THREE.MeshStandardMaterial({ color: 0x14160f, roughness: 0.8 });
+  addBox(g, 1.24, 0.04, 0.56, 0, H + 1.02, 0, green); // roof
+  for (const x of [-0.6, 0.6]) addBox(g, 0.04, 1.0, 0.56, x, H + 0.5, 0, green); // sides
+  addBox(g, 1.2, 1.0, 0.03, 0, H + 0.5, -0.28, green); // back panel
+  addBox(g, 1.16, 0.7, 0.012, 0, H + 0.62, 0.285, glass); // sliding glass front, half open
+  const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.4, 12), steel);
+  duct.position.set(0.3, H + 1.25, 0);
+  g.add(duct);
+  const fan = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 12), steel);
+  fan.position.set(0.3, H + 1.07, 0);
+  g.add(fan);
+  const lamp = new THREE.PointLight(0xffe3a8, 1.2, 2.2, 1.6);
+  lamp.position.set(0, H + 0.85, 0.05);
+  g.add(lamp);
+  addBox(g, 0.03, 0.9, 0.03, 0.55, 0.45, -0.25, cable); // cable down the back leg
+  lab.add(g);
+}
+
 const APPLY = [
   { station: 'stove', level: 2, target: (v) => v.stove.object, build: brickStove },
   { station: 'strippingBench', level: 2, target: (v) => v.bench.object, build: cableStripper },
@@ -134,6 +182,8 @@ const APPLY = [
   { station: 'strippingBench', level: 3, target: (v) => v.bench.object, build: motorStripper },
   { station: 'electronicsBench', level: 2, target: (v) => v.electronics.object, build: solderingKit },
   { station: 'electronicsBench', level: 3, target: (v) => v.electronics.object, build: repairStation },
+  { station: 'chemLab', level: 2, target: (v) => v.lab.object, build: glassSet },
+  { station: 'chemLab', level: 3, target: (v) => v.lab.object, build: fumeHood },
 ];
 
 const applied = new WeakMap(); // object -> highest level already built on it
