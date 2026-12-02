@@ -156,7 +156,7 @@ function createPauseOverlay() {
     text-align: center; user-select: none;`;
   el.innerHTML = `
     <div style="font-size: 22px; font-weight: bold; letter-spacing: 2px;">KLIKNIJ, ŻEBY GRAĆ</div>
-    <div>W A S D – chodzenie · Shift – bieg<br>mysz – rozglądanie · Esc – pauza</div>`;
+    <div>W A S D – chodzenie · Shift – bieg<br>mysz – rozglądanie · Esc – pauza<br>E – podnieś / użyj · F – sprawdź kabel</div>`;
   document.body.appendChild(el);
   return el;
 }

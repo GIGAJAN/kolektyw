@@ -1,6 +1,7 @@
 // Simple 3D shapes for each cable type from data/items.js.
 // Each call makes its own materials, so highlighting one cable doesn't light up the others.
 import * as THREE from 'three';
+import { ITEMS } from '../data/items.js';
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, ...extra });
 
@@ -30,6 +31,7 @@ function straight(length, radius, sheath, core) {
     );
     end.rotation.z = Math.PI / 2;
     end.position.set(side * (length / 2 + 0.01), radius, 0);
+    end.userData.coreColor = core; // revealCore() shows this colour after inspecting
     g.add(end);
   }
   return g;
@@ -87,5 +89,29 @@ export function createCableModel(itemId) {
   );
   bounds.getCenter(hitBox.position);
   model.add(hitBox);
+
+  // Look-alike cables (see looksLike in items.js) have taped-up ends, so you
+  // can't see the metal until you cut one open with F.
+  if (ITEMS[itemId].looksLike) {
+    model.traverse((o) => {
+      if (o.userData.coreColor !== undefined) {
+        o.material.color.set(0x161616);
+        o.material.metalness = 0;
+        o.material.roughness = 0.9;
+      }
+    });
+  }
   return model;
+}
+
+// After inspecting: the cut ends show the real metal (copper orange, aluminium silver).
+export function revealCore(model) {
+  model.userData.inspected = true;
+  model.traverse((o) => {
+    if (o.userData.coreColor !== undefined) {
+      o.material.color.set(o.userData.coreColor);
+      o.material.metalness = 0.7;
+      o.material.roughness = 0.4;
+    }
+  });
 }

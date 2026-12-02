@@ -12,6 +12,9 @@
 //   plastic  is insulation: it burns away or gets thrown out, worth nothing
 //
 // The numbers inside `contains` add up to weightKg.
+//
+// looksLike (optional): what the player sees before inspecting it with F.
+// Cables with the same looksLike can't be told apart until you cut the end.
 export const ITEMS = {
   extension_cord: {
     name: 'Przedłużacz',
@@ -27,12 +30,14 @@ export const ITEMS = {
   },
   power_cable_copper: {
     name: 'Gruby kabel zasilający (miedź)',
+    looksLike: 'Gruby kabel zasilający',
     kind: 'cable',
     weightKg: 8,
     contains: { copper: 5.5, plastic: 2.5 },
   },
   power_cable_aluminium: {
     name: 'Gruby kabel zasilający (aluminium)',
+    looksLike: 'Gruby kabel zasilający',
     kind: 'cable',
     weightKg: 6,
     contains: { aluminium: 3.5, plastic: 2.5 },
