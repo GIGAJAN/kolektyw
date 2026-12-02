@@ -114,6 +114,7 @@ export class GuardPost {
 
   setState(next) {
     this.state = next;
+    window.dispatchEvent(new CustomEvent('raid:guard', { detail: { id: this, state: next } })); // the score listens (audio/music.js)
     this.timer = 0;
     this.sayTimer = 0;
   }

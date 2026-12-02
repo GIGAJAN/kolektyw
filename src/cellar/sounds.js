@@ -58,18 +58,20 @@ function addPops(arr, perSecond, loud, decay) {
 
 // Fire: a hush of soft noise plus pops. `roar` = louder and lower, with slow surges.
 // `brick` = a deeper, more muffled version for the level-2 brick stove.
-function fireLoop({ roar = false, brick = false, pops = S.fire.popsPerSecond }) {
+// `furnace` = the level-3 smelting furnace: a deep blower rumble under the same fire.
+function fireLoop({ roar = false, brick = false, furnace = false, pops = S.fire.popsPerSecond }) {
   const seconds = 4;
   return loopBuffer(seconds, (arr) => {
-    const hush = lowpass(roar ? 0.05 : 0.14);
+    const hush = lowpass(furnace ? 0.03 : roar ? 0.05 : 0.14);
     const surgeFreqs = [1 / seconds, 3 / seconds, 7 / seconds]; // whole cycles per loop
     for (let i = 0; i < arr.length; i++) {
       const t = i / SR;
       const surge = roar ? 0.7 + 0.2 * Math.sin(TAU * surgeFreqs[0] * t) + 0.1 * Math.sin(TAU * surgeFreqs[1] * t + 1) + 0.06 * Math.sin(TAU * surgeFreqs[2] * t + 2) : 1;
       arr[i] = hush(noise()) * (roar ? 1.6 : 0.5) * surge;
+      if (furnace) arr[i] += Math.sin(TAU * 48 * t) * (roar ? 0.5 : 0.18) * surge; // whole cycles per second: loops cleanly
     }
     addPops(arr, roar ? pops * 1.6 : pops, roar ? 0.9 : 1.2, roar ? 0.006 : 0.004);
-  }, { muffle: brick ? 0.16 : 0, peak: roar ? 0.9 : 0.7 });
+  }, { muffle: furnace ? 0.1 : brick ? 0.16 : 0, peak: roar ? 0.9 : 0.7 });
 }
 
 // Upstairs sounds: made to sound like they come through a concrete ceiling.
@@ -218,12 +220,27 @@ function hum() {
   return makeBuffer(1, (t) => (Math.sin(TAU * 50 * t) * 0.6 + Math.sin(TAU * 100 * t) * 0.3 + Math.sin(TAU * 150 * t) * 0.1));
 }
 
+// Generator loop, one second of whole engine strokes so it joins without a click. Petrol is a
+// light two-stroke put-put (~14 per second); diesel is a slow, heavy chug (~7 per second) with more rumble.
+function generatorLoop(strokes, rumble) {
+  const lp = lowpass(0.12);
+  return makeBuffer(1, (t) => {
+    const u = (t * strokes) % 1;
+    const thump = Math.sin(TAU * (strokes * 6) * t) * Math.pow(1 - u, 3) * 0.7;
+    return (thump + lp(noise()) * 0.5 * (1 - u) + Math.sin(TAU * 50 * t) * rumble) * 0.8;
+  });
+}
+
 const RECIPES = {
   fire: () => fireLoop({}),
   stoveIdle: () => fireLoop({ pops: 4 }),
   stoveRoar: () => fireLoop({ roar: true }),
   stoveIdleBrick: () => fireLoop({ pops: 3, brick: true }),
   stoveRoarBrick: () => fireLoop({ roar: true, brick: true }),
+  stoveIdleFurnace: () => fireLoop({ pops: 3, brick: true, furnace: true }),
+  stoveRoarFurnace: () => fireLoop({ roar: true, brick: true, furnace: true }),
+  genPetrol: () => generatorLoop(14, 0.15),
+  genDiesel: () => generatorLoop(7, 0.3),
   hum,
   dripHigh: () => drip(1100),
   dripLow: () => drip(780),

@@ -10,6 +10,11 @@ export const CELLAR_SOUNDS = {
     roarEase: 4,            // how fast the roar swells / fades (per second)
     brickVolumeScale: 0.8,  // the brick stove is deeper and more muffled, so a bit quieter
   },
+  // The generator (level 1 petrol, level 2 diesel): a low put-put loop in the back-right corner.
+  // It idles quietly while it has fuel and swells for a few seconds whenever a machine draws power.
+  generator: { idleVolume: 0.22, loadVolume: 0.55, refDistance: 1.6, loadSeconds: 3, ease: 3 },
+  // The level-3 smelting furnace is deeper and heavier than the brick stove.
+  furnace: { volumeScale: 0.95 },
   // Room tone: damp drips and a faint low hum.
   hum: { volume: 0.045 },
   drips: {
