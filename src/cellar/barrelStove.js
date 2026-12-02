@@ -85,15 +85,22 @@ export function createBarrelStove({ position, facing = 0, pipeToWallAt }) {
   stove.userData.solids = [solid];
 
   let time = 0;
+  let roar = 0; // 0 = quiet fire, 1 = roaring while cable burns (eases in and out)
+  let burning = false;
   return {
     object: stove,
+    // While cable burns, the fire roars: brighter, faster flicker, bigger glow.
+    setBurning(on) { burning = on; },
     update(dt) {
       time += dt;
+      roar += ((burning ? 1 : 0) - roar) * Math.min(1, dt * 4);
+      const speed = 1 + roar * 0.8;
       // Several sine waves at odd speeds make the fire look restless, not regular.
-      const f = 0.8 + 0.12 * Math.sin(time * 13.1) + 0.07 * Math.sin(time * 27.3 + 0.7) + 0.05 * Math.sin(time * 4.3 + 2.1);
-      light.intensity = 6 * f;
-      glow.material.opacity = 0.45 + 0.15 * (f - 0.8) * 4;
-      fireMat.color.setRGB(0.62 + 0.15 * f, 0.16 + 0.06 * f, 0.03);
+      const f = 0.8 + 0.12 * Math.sin(time * 13.1 * speed) + 0.07 * Math.sin(time * 27.3 * speed + 0.7) + 0.05 * Math.sin(time * 4.3 + 2.1);
+      light.intensity = 6 * f * (1 + roar * 1.6);
+      glow.material.opacity = 0.45 + 0.15 * (f - 0.8) * 4 + roar * 0.3;
+      glow.scale.set(0.7 + roar * 0.4, 0.55 + roar * 0.35, 1);
+      fireMat.color.setRGB(0.62 + 0.15 * f + roar * 0.15, 0.16 + 0.06 * f + roar * 0.12, 0.03);
     },
   };
 }

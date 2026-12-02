@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { createRoom, createDoor, createOutside, ROOM, WINDOWS, DOOR } from './room.js';
 import { createFireplace } from './fireplace.js';
 import { createBarrelStove } from './barrelStove.js';
+import { createStoveStation } from './stoveStation.js';
+import { createStorageHud } from './storageHud.js';
 import { createProps } from './props.js';
 import { glowTexture } from './textures.js';
 
@@ -13,7 +15,8 @@ import { glowTexture } from './textures.js';
 const SUN_DIR = new THREE.Vector3(-1.2, -2.0, 3).normalize();
 
 // camera: the player's eyes (shared with the raid). onDoor: called when leaving.
-export function createCellarView(camera, { onDoor }) {
+// isPlaying: false while the pause screen is up (so E does nothing then).
+export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
   const scene = new THREE.Scene();
   const fog = 0x16130f; // dark, warm, a bit smoky
   scene.background = new THREE.Color(fog);
@@ -32,6 +35,8 @@ export function createCellarView(camera, { onDoor }) {
     pipeToWallAt: 0.8,
   });
   scene.add(stove.object);
+  const stoveUse = createStoveStation(camera, stove, isPlaying);
+  const storage = createStorageHud();
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
@@ -58,13 +63,20 @@ export function createCellarView(camera, { onDoor }) {
     update(dt) {
       fireplace.update(dt);
       stove.update(dt);
+      stoveUse.update(dt);
+      storage.show(true);
+      storage.update();
       dust.update(dt);
       if (!left && atDoor()) {
         left = true;
         onDoor();
       }
     },
-    onLeave: () => { left = false; },
+    onLeave: () => {
+      left = false;
+      stoveUse.reset();
+      storage.show(false);
+    },
   };
 }
 

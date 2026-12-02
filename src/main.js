@@ -79,7 +79,7 @@ const raid = {
 
 // ---- Base: the cellar ----
 const cellar = {
-  ...createCellarView(camera, { onDoor: () => views.goTo('raid') }),
+  ...createCellarView(camera, { onDoor: () => views.goTo('raid'), isPlaying: () => player.isActive() }),
   switchLabel: '🔦 Na wyprawę',
   switchTo: 'raid',
 };
