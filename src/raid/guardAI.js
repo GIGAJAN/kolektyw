@@ -32,16 +32,18 @@ export class GuardPost {
    * @param {object} o
    * @param {THREE.Scene} o.scene
    * @param {THREE.Vector3[]} o.waypoints  patrol route, at least 2 points
+   * @param {number} [o.startIndex]      which waypoint he starts at (default 0)
    * @param {string} o.variant             'kaban' | 'suchar'
    * @param {Function} o.onSay             ({ru, pl, state, name}) => void — subtitles
    * @param {Function} o.onPrompt          (text|null) => void — the bribe prompt
    * @param {Function} o.onCaught          () => void — the dog has you
    * @param {Function} o.onNoise           (amount) => void — feeds the noise meter
    */
-  constructor({ scene, waypoints, variant = 'kaban', onSay, onPrompt, onCaught, onNoise }) {
+  constructor({ scene, waypoints, startIndex = 0, variant = 'kaban', onSay, onPrompt, onCaught, onNoise }) {
     this.scene = scene;
     this.waypoints = waypoints;
-    this.wpIndex = 0;
+    this.wpIndex = (startIndex + 1) % waypoints.length; // he walks away from where he starts
+    this.age = 0; // seconds since he spawned, for the arrival grace period
     this.onSay = onSay ?? (() => {});
     this.onPrompt = onPrompt ?? (() => {});
     this.onCaught = onCaught ?? (() => {});
@@ -51,11 +53,16 @@ export class GuardPost {
     this.dogName = rollDogName();
 
     this.guard = createGuard(variant);
-    this.guard.position.copy(waypoints[0]);
+    this.guard.position.copy(waypoints[startIndex]);
+    // Face the way he is about to walk (the meshes face -z).
+    this.guard.rotation.y = Math.atan2(
+      waypoints[this.wpIndex].x - waypoints[startIndex].x,
+      waypoints[this.wpIndex].z - waypoints[startIndex].z,
+    ) + Math.PI;
     scene.add(this.guard);
 
     this.dog = createDog();
-    this.dog.position.copy(waypoints[0]).add(new THREE.Vector3(0.8, 0, 0.8));
+    this.dog.position.copy(waypoints[startIndex]).add(new THREE.Vector3(0.8, 0, 0.8));
     scene.add(this.dog);
 
     // The lead, drawn as a line between his hand and the dog's collar. It disappears
@@ -158,6 +165,7 @@ export class GuardPost {
     this.sayTimer += dt;
     this.swayT += dt;
     this.sinceDrink += dt;
+    this.age += dt;
 
     _v.subVectors(player.position, this.guard.position);
     _v.y = 0;
@@ -182,7 +190,10 @@ export class GuardPost {
           this.setState('drink');
           break;
         }
-        if (this.sees(dist, toPlayer, swayDeg) || this.hears(dist, player) || this.dogSmells(player)) {
+        // Nobody notices you in the first seconds: you arrive unseen and have time to listen.
+        const alert = this.age > T.arrivalGrace &&
+          (this.sees(dist, toPlayer, swayDeg) || this.hears(dist, player) || this.dogSmells(player));
+        if (alert) {
           this.lastKnown.copy(player.position);
           this.say('suspicious');
           this.setState('suspicious');
