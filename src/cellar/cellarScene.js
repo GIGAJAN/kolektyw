@@ -1,5 +1,5 @@
 // The base: an old cellar under a communist-era block of flats.
-// Puts together the room, fireplace, barrel stove, props, the sunny yard outside the
+// Puts together the room, fireplace, barrel stove, stripping bench, props, the sunny yard outside the
 // windows, and sunbeams with floating dust. You walk around it with the
 // same controls as in a raid, and leave by walking into the door.
 import * as THREE from 'three';
@@ -7,6 +7,8 @@ import { createRoom, createDoor, createOutside, ROOM, WINDOWS, DOOR } from './ro
 import { createFireplace } from './fireplace.js';
 import { createBarrelStove } from './barrelStove.js';
 import { createStoveStation } from './stoveStation.js';
+import { createStrippingBench } from './strippingBench.js';
+import { createStripStation } from './stripStation.js';
 import { createStorageHud } from './storageHud.js';
 import { createProps } from './props.js';
 import { glowTexture } from './textures.js';
@@ -36,11 +38,15 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
   });
   scene.add(stove.object);
   const stoveUse = createStoveStation(camera, stove, isPlaying);
+  // Stripping bench along the right wall: the slow way to bright copper (#17).
+  const bench = createStrippingBench({ position: new THREE.Vector3(ROOM.w / 2 - 0.35, 0, -1.4), facing: Math.PI / 2 });
+  scene.add(bench.object);
+  const benchUse = createStripStation(camera, bench, isPlaying);
   const storage = createStorageHud();
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
-  const solids = [...room.userData.solids, ...door.userData.solids, ...fireplace.object.userData.solids, ...stove.object.userData.solids];
+  const solids = [...room.userData.solids, ...door.userData.solids, ...fireplace.object.userData.solids, ...stove.object.userData.solids, ...bench.object.userData.solids];
   const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders];
 
   addSunlight(scene);
@@ -64,6 +70,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
       fireplace.update(dt);
       stove.update(dt);
       stoveUse.update(dt);
+      benchUse.update(dt);
       storage.show(true);
       storage.update();
       dust.update(dt);
@@ -75,6 +82,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
     onLeave: () => {
       left = false;
       stoveUse.reset();
+      benchUse.reset();
       storage.show(false);
     },
   };
