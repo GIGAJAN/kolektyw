@@ -1,0 +1,69 @@
+// Panel block danger: residents behind their doors. Running (and cutting cable
+// ends) near a resident door raises a noise meter. At the first mark someone
+// shouts; at the top they "call the militia" and you have a few seconds to go
+// quiet before you are caught. Data: src/data/hazards.js
+import * as THREE from 'three';
+import { HAZARDS } from '../../data/hazards.js';
+import { playUI } from '../../audio/audio.js';
+import { raidBuffer } from '../sounds/raidSounds.js';
+
+const H = HAZARDS.residents;
+
+// doors: [{x, z}] world positions of resident doors. Returns { update(dt), stop() }.
+export function createResidents({ doors, camera, scene, hud, failRaid, isPlaying }) {
+  let noise = 0;
+  let warned = false;
+  let countdown = null; // seconds left once the militia is called
+  const last = new THREE.Vector3();
+  let haveLast = false;
+
+  // 1 right at a door, 0 beyond the hearing radius.
+  const closeness = () => {
+    let best = 0;
+    for (const d of doors) best = Math.max(best, 1 - Math.hypot(d.x - camera.position.x, d.z - camera.position.z) / H.hearRadius);
+    return Math.max(0, best);
+  };
+
+  // pickup.js tells us when you cut a cable end.
+  const onNoise = (e) => {
+    if (!isPlaying() || e.detail?.kind !== 'cut') return;
+    noise = Math.min(1.2, noise + H.cutGain * closeness());
+  };
+  window.addEventListener('raid:noise', onNoise);
+  hud.noise(0);
+
+  return {
+    update(dt) {
+      if (dt <= 0) return;
+      const moved = haveLast ? Math.hypot(camera.position.x - last.x, camera.position.z - last.z) : 0;
+      last.copy(camera.position);
+      haveLast = true;
+      if (!isPlaying()) return;
+
+      const speed = moved <= H.maxJump ? moved / dt : 0;
+      if (speed > H.runSpeed) noise += H.runGain * closeness() * dt;
+      noise = Math.max(0, Math.min(1.2, noise - H.decay * dt));
+      hud.noise(Math.min(1, noise));
+
+      if (countdown === null) {
+        if (noise >= H.alarmAt) {
+          countdown = H.countdown;
+          playUI(raidBuffer('creak'), { volume: 0.6, scene });
+          hud.say('Zza drzwi: „Dzwonię na milicję!” Przestań hałasować!', 0);
+        } else if (noise >= H.warnAt && !warned) {
+          warned = true;
+          hud.say('Zza drzwi: „Kto tam łazi?! Cicho!”');
+        } else if (noise < H.calmBelow) warned = false;
+      } else if (noise < H.calmBelow) {
+        countdown = null;
+        hud.say('Za drzwiami cisza. Udało się.', 2200);
+      } else {
+        countdown -= dt;
+        if (countdown <= 0) { countdown = null; hud.say(''); failRaid('residents'); }
+      }
+    },
+    stop() {
+      window.removeEventListener('raid:noise', onNoise);
+    },
+  };
+}

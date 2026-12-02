@@ -14,6 +14,29 @@ export const LOOT = {
         ['coax_cable', 1.5], ['power_cable_copper', 1], ['lead_sheathed_cable', 0.4],
       ],
     },
+    // Panel block: wiring torn out of walls, extension cords, old appliances' cables.
+    panelBlock: {
+      tier: 1,
+      perRoom: [0, 2],
+      valuableChance: 0.15,       // a flat is where the watches and spoons are
+      cables: [
+        ['extension_cord', 5], ['telephone_cable', 3], ['power_cable_aluminium', 3], ['coax_cable', 3],
+        ['power_cable_copper', 1.2], ['motor_winding', 1.5], ['lead_sheathed_cable', 0.2],
+        // Not in items.js yet (skipped until someone adds them): old appliances.
+        ['old_tv', 2], ['old_radio', 2], ['old_fridge', 1],
+      ],
+    },
+    // Telephone exchange: masses of thin cable, little else. Relays with silver contacts
+    // ('relay_silver') are skipped until items.js has them.
+    phoneExchange: {
+      tier: 2,
+      perRoom: [1, 3],
+      valuableChance: 0.2,
+      cables: [
+        ['telephone_cable', 12], ['coax_cable', 2], ['power_cable_copper', 1.5], ['extension_cord', 1],
+        ['lead_sheathed_cable', 1.2], ['relay_silver', 2],
+      ],
+    },
     // Used by the story places (test building) and for later, richer generated types.
     tier2: {
       tier: 2,
@@ -41,5 +64,9 @@ export const LOOT = {
   // How rich each room template is, times the number of pieces.
   roomMultiplier: {
     hall: 0.6, corridor: 0.5, office: 1, storage: 1.8, basement: 1.4, toilet: 0.4,
+    // panel block
+    stairwell: 0.3, landing: 0.4, kitchen: 0.9, flat: 1.3, bathroom: 0.5,
+    // telephone exchange
+    lobby: 0.4, relayHall: 1, cableway: 2, vault: 1.6,
   },
 };
