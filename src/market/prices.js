@@ -6,6 +6,7 @@
 import { METALS } from '../data/metals.js';
 import { MARKET } from '../data/market.js';
 import { state } from '../state.js';
+import { autosave } from '../ui/savedFlash.js';
 
 // First visit: everything starts at its base price.
 function ensurePrices() {
@@ -51,4 +52,5 @@ export function advanceDay() {
     h.push(state.prices[id]);
     if (h.length > MARKET.historyDays) h.shift();
   }
+  autosave(); // you're home, the bag is unloaded and the day has moved on
 }

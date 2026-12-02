@@ -78,29 +78,77 @@ export function removeMetal(metalId, kg) {
   return true;
 }
 
-// ---- Saving in the browser (when to save is decided in #19) ----
+// ---- Saving in the browser (autosave is triggered from market/prices.js and market/scrapyard.js) ----
+
+const SAVE_VERSION = 1; // bump when the saved shape changes in a way old saves can't cope with
 
 export function saveGame() {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, ...state }));
     return true;
   } catch {
     return false; // private window or storage blocked: the game still works, just doesn't save
   }
 }
 
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+
+// Copies only valid saved values over fresh defaults, so fields added to
+// freshState() later keep their defaults and a damaged save can't break the game.
+function applySave(saved) {
+  const fresh = freshState();
+  if (isNum(saved.money)) fresh.money = saved.money;
+  if (isNum(saved.day)) fresh.day = saved.day;
+  if (Array.isArray(saved.inventory)) {
+    fresh.inventory = saved.inventory.filter((e) => e && ITEMS[e.item] && isNum(e.count) && e.count > 0)
+      .map((e) => ({ item: e.item, count: e.count }));
+  }
+  if (isObj(saved.metals)) {
+    for (const [id, kg] of Object.entries(saved.metals)) if (isNum(kg) && kg > 0) fresh.metals[id] = kg;
+  }
+  if (isObj(saved.prices)) {
+    for (const [id, p] of Object.entries(saved.prices)) if (isNum(p)) fresh.prices[id] = p;
+  }
+  if (isObj(saved.priceHistory)) {
+    for (const [id, h] of Object.entries(saved.priceHistory)) {
+      if (Array.isArray(h) && h.length > 0 && h.every(isNum)) fresh.priceHistory[id] = h;
+    }
+  }
+  if (isObj(saved.upgrades)) {
+    for (const key of Object.keys(fresh.upgrades)) if (isNum(saved.upgrades[key])) fresh.upgrades[key] = saved.upgrades[key];
+  }
+  Object.assign(state, fresh);
+}
+
+// Returns true if a save was found and loaded; otherwise the state stays fresh.
 export function loadGame() {
   try {
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (!saved) return false;
-    resetState();
-    Object.assign(state, saved, { upgrades: { ...state.upgrades, ...saved.upgrades } });
+    if (!isObj(saved) || saved.version !== SAVE_VERSION) return false;
+    applySave(saved);
     return true;
   } catch {
+    resetState(); // corrupt save: start fresh
     return false;
   }
 }
 
 export function resetState() {
   Object.assign(state, freshState());
+}
+
+// On page load: "?newgame" wipes the save, otherwise continue where you left off.
+try {
+  const params = new URLSearchParams(location.search);
+  if (params.has('newgame')) {
+    localStorage.removeItem(SAVE_KEY);
+    params.delete('newgame'); // so a reload doesn't wipe the new game again
+    const query = params.toString();
+    history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
+  } else {
+    loadGame();
+  }
+} catch {
+  // no storage / no address bar (e.g. a test): just stay fresh
 }
