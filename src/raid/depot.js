@@ -28,7 +28,7 @@ const LOOT = [
 ];
 
 // camera, player: shared with the rest of the game. isPlaying: not paused and in the depot.
-export function createDepot({ camera, player, isPlaying }) {
+export function createDepot({ camera, player, isPlaying, failRaid }) {
   const scene = new THREE.Scene();
   const fogColor = 0x14160f;
   scene.background = new THREE.Color(fogColor);
@@ -110,8 +110,7 @@ export function createDepot({ camera, player, isPlaying }) {
   let noise = 0;
   let caughtTimer = 0;
 
-  // Caught by a dog: a red flash, then you're back at your car. (Losing part
-  // of the bag when that happens is a separate task, #28.)
+  // Caught by a dog: a red flash, then you're sent home and lose part of the bag.
   function caught() {
     if (caughtTimer > 0) return;
     caughtTimer = 2.2;
@@ -196,7 +195,7 @@ export function createDepot({ camera, player, isPlaying }) {
         caughtTimer -= dt;
         if (caughtTimer <= 0) {
           hud.caught(false);
-          camera.position.set(START.x, camera.position.y, START.z); // back to the car
+          failRaid('caught');
         }
       }
       noise = Math.max(0, noise - 9 * dt);
