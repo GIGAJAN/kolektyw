@@ -12,7 +12,7 @@ on:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20 # installing the browser alone can take ~9 min when GitHub is busy
     steps:
       - uses: actions/checkout@v4
 
