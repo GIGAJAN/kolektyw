@@ -6,6 +6,8 @@ import { createTestBuilding } from './testBuilding.js';
 export const testBuilding = {
   id: 'building',
   name: 'Budynek testowy',
+  tier: 1,
+  blurb: 'Kotłownia z dwoma pokoikami i podwórkiem: tu uczysz się fachu.',
   // Makes the place. Gets { camera, player, isPlaying }; hands back what is
   // special about this place (see raidLocation.js for the full list).
   create() {

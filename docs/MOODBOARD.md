@@ -63,6 +63,9 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#26221b](https://placehold.co/60x30/26221b/26221b.png) | `#26221b` | Dark panel of the 2D screens: scrapyard and upgrade catalogue (`src/market/scrapyard.js`, `src/cellar/upgradeShop.js`) |
 | ![#5a4632](https://placehold.co/60x30/5a4632/5a4632.png) | `#5a4632` | Plank wood: cellar shelf, crate, radio table (`src/cellar/props.js`, `src/market/radio.js`) |
 | ![#e0b25a](https://placehold.co/60x30/e0b25a/e0b25a.png) | `#e0b25a` | Brass-yellow titles and "buy / sell" buttons on the 2D screens |
+| ![#5f5d56](https://placehold.co/60x30/5f5d56/5f5d56.png) | `#5f5d56` | Dark concrete: floors and ceilings of generated buildings, fence seams (`src/raid/generator/`, `src/raid/yard.js`) |
+| ![#5b5443](https://placehold.co/60x30/5b5443/5b5443.png) | `#5b5443` | Packed dirt of the yards (`src/raid/yard.js`, `src/raid/generator/yard.js`) |
+| ![#7a6c44](https://placehold.co/60x30/7a6c44/7a6c44.png) | `#7a6c44` | Dull straw: hay bales in the kolkhoz barn (`src/raid/generator/props.js`) |
 
 ## 3. Places and architecture
 
@@ -71,6 +74,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - The kombinat: big brick factory behind bare trees. [St. Petersburg. The old abandoned factory 6](https://commons.wikimedia.org/wiki/File:St._Petersburg._The_old_abandoned_factory_6_(49904218327).jpg), Sergei F, CC BY 2.0
 - Five-storey panel block, home, with the cellar underneath. [Khrushchyovka in Kyiv](https://commons.wikimedia.org/wiki/File:Khrushchyovka_in_Kyiv.jpg), Dio vinogradoff, CC BY-SA 4.0
 - Radar base in the forest: huge steel lattice, the richest and most dangerous place. [DUGA Radar Array near Chernobyl, Ukraine 2014](https://commons.wikimedia.org/wiki/File:DUGA_Radar_Array_near_Chernobyl,_Ukraine_2014.jpg), Ingmar Runge, CC BY 3.0
+- Generated buildings (`src/raid/generator/`): the kolkhoz barn is built from grey concrete, moss and brick rooms (hall with pillars, wide corridor with rusty pipes, office with desk and cabinet, storage with shelves, crates and hay bales, a basement with a bricked-up stair run, a toilet with plank-green stalls), a few rubble piles, 4 to 5 dim cold lamps and a concrete-panel fence yard with your car in front. Boxes and cylinders only; a new building every raid.
 - Also: military bases, concrete fences with holes, stairwells, pipe corridors.
 
 ## 4. Light and weather
