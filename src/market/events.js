@@ -8,6 +8,7 @@
 import { METALS } from '../data/metals.js';
 import { NEWS, EVENTS, FLAVOUR, QUIET } from '../data/news.js';
 import { state } from '../state.js';
+import { pickFlavourId } from './flavour.js';
 
 const eventById = (id) => EVENTS.find((e) => e.id === id);
 const flavourById = (id) => FLAVOUR.find((f) => f.id === id);
@@ -70,7 +71,7 @@ export function rollNewsDay() {
     news.active.push({ id: started.id, left: days, days, real });
     news.today = { kind: 'event', id: started.id };
   } else if (Math.random() < NEWS.flavourChance) {
-    news.today = { kind: 'flavour', id: FLAVOUR[Math.floor(Math.random() * FLAVOUR.length)].id };
+    news.today = { kind: 'flavour', id: pickFlavourId() };
   } else {
     news.today = { kind: 'quiet', id: 'quiet' };
   }

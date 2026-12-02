@@ -70,6 +70,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#7f8a82](https://placehold.co/60x30/7f8a82/7f8a82.png) | `#7f8a82` | Grey-green bathroom tile and kitchen walls in the panel block (`src/data/generator.js`, `src/raid/generator/props.js`) |
 | ![#3a3d36](https://placehold.co/60x30/3a3d36/3a3d36.png) | `#3a3d36` | Dark floors of the telephone exchange (`src/data/generator.js`) |
 | ![#241d15](https://placehold.co/60x30/241d15/241d15.png) | `#241d15` | Rotten floor patches: dark, damp boards (`src/data/hazards.js`) |
+| ![#2f2a21](https://placehold.co/60x30/2f2a21/2f2a21.png) | `#2f2a21` | Slightly lighter inset boxes on the dark scrapyard panel: the elevator needs and the "sell it anyway?" question (`src/market/elevatorNeeds.js`, `scrapyard.js`) |
 
 ## 3. Places and architecture
 
@@ -106,6 +107,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Wheelbarrow, rusty car, handcart, railway sleepers.
 - Wrenches, bolt cutters, a bag that is always too small.
 - Minigame screens (e.g. cable stripping): a dark panel `#2b2d27` over a dimmed game, monospace cream text `#e8dfc8`, copper `#c87533` for the core, green `#9fdc7a` for "good", rust `#8a4a35` for mistakes. No new colours.
+- Scrapyard orders and elevator needs (`src/market/ordersPanel.js`, `elevatorNeeds.js`): the owner's requests are written like a handwritten note with a dry joke ("don't ask what for"); the elevator needs sit in a small inset box with a 🛰 mark, brass title, green when you already have enough. Same dark panel, no new look.
 
 ## 6. Music and sounds
 
@@ -138,6 +140,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Cellar stations: a dull metal clank of the stove hatch, a knife scraping along cable, paper rustle for the catalogue, a low clunk and a few coins for a purchase, a dull thud for "not enough money"
 - Panel block raid: a shout from behind a door ("Kto tam łazi?! Cicho!", text only, no real voice yet) when you run or cut cable near a flat; the noise meter uses the depot's bar and colours.
 - Telephone exchange: a low creak of the boards when you get close to a rotten patch, a deeper one when it gives way.
+- Scrapyard orders (`src/market/orderSounds.js`): accepting is a rubber stamp thumped on paper, delivering a cash-register ding with a few coins, a missed deadline a low thud like a heavy door in the next room. All quiet.
 
 ## 7. Inspirations (games, films, photos)
 

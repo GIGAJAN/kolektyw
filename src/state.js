@@ -9,8 +9,11 @@
 //   state.inventory = [{ item: 'extension_cord', count: 1 }]
 //   state.metals    = { copper_burnt: 0.4 }
 import { ITEMS } from './data/items.js';
+import { ELEVATOR_STAGES } from './data/elevator.js';
 import { EVENTS, FLAVOUR } from './data/news.js';
 import { VEHICLES, START_VEHICLE } from './data/vehicles.js';
+import { METALS } from './data/metals.js';
+import { ORDERS } from './data/orders.js';
 
 const SAVE_KEY = 'zlomiarz-save-v1';
 
@@ -23,6 +26,10 @@ function freshState() {
     prices: {},        // today's scrapyard price per kg: { copper_burnt: 63 } (filled by src/market/prices.js)
     priceHistory: {},  // the last days' prices, oldest first: { copper_burnt: [60, 58, 63] }
     vehicle: START_VEHICLE, // id from src/data/vehicles.js: sets bag size and which map tiers you can reach
+    elevator: { stage: 0, donated: {} }, // the space elevator's progress (src/elevator.js, data/elevator.js)
+    reputation: 0,     // 0-100 with the scrapyard owner: small price bonus, unlocks bigger orders (src/market/orders.js)
+    // Special orders: offers = on the board today, active = accepted (with a due day), plus counters for the radio.
+    orders: { active: [], offers: [], offeredDay: 0, nextId: 1, delivered: 0, missed: 0, notices: [] },
     news: { active: [], today: null }, // market events from the radio: active = [{ id, left, days, real }] (src/market/events.js)
     upgrades: {        // station levels (see GAME_DESIGN section 5); 0 = don't have it yet
       stove: 1,
@@ -130,10 +137,34 @@ function applySave(saved) {
       fresh.news.today = { kind: t.kind, id: t.id };
     }
   }
+  if (isNum(saved.reputation)) fresh.reputation = Math.max(0, Math.min(ORDERS.maxRep, saved.reputation));
+  if (isObj(saved.orders)) {
+    const o = saved.orders;
+    const order = (x, needDue) => isObj(x) && Number.isInteger(x.id) && ORDERS.templates.some((t) => t.id === x.tpl)
+      && Object.hasOwn(METALS, x.metal) && isNum(x.kg) && x.kg > 0 && isNum(x.reward) && x.reward >= 0
+      && Number.isInteger(x.days) && x.days > 0 && (!needDue || isNum(x.due));
+    const keep = (x) => ({ id: x.id, tpl: x.tpl, metal: x.metal, kg: x.kg, reward: x.reward, days: x.days, ...(isNum(x.due) ? { due: x.due } : {}) });
+    if (Array.isArray(o.active)) fresh.orders.active = o.active.filter((x) => order(x, true)).map(keep);
+    if (Array.isArray(o.offers)) fresh.orders.offers = o.offers.filter((x) => order(x, false)).map(keep);
+    if (Number.isInteger(o.offeredDay) && o.offeredDay >= 0) fresh.orders.offeredDay = o.offeredDay;
+    if (Number.isInteger(o.nextId) && o.nextId >= 1) fresh.orders.nextId = o.nextId;
+    // never reuse an id that is still on the board
+    for (const x of [...fresh.orders.active, ...fresh.orders.offers]) fresh.orders.nextId = Math.max(fresh.orders.nextId, x.id + 1);
+    if (Number.isInteger(o.delivered) && o.delivered >= 0) fresh.orders.delivered = o.delivered;
+    if (Number.isInteger(o.missed) && o.missed >= 0) fresh.orders.missed = o.missed;
+    if (Array.isArray(o.notices)) fresh.orders.notices = o.notices.filter((n) => typeof n === 'string').slice(0, 5);
+  }
   if (isObj(saved.upgrades)) {
     for (const key of Object.keys(fresh.upgrades)) if (isNum(saved.upgrades[key])) fresh.upgrades[key] = saved.upgrades[key];
   }
   if (Object.hasOwn(VEHICLES, saved.vehicle)) fresh.vehicle = saved.vehicle;
+  if (isObj(saved.elevator)) {
+    const st = saved.elevator.stage;
+    if (Number.isInteger(st) && st >= 0 && st <= ELEVATOR_STAGES.length) fresh.elevator.stage = st;
+    if (isObj(saved.elevator.donated)) {
+      for (const [id, kg] of Object.entries(saved.elevator.donated)) if (isNum(kg) && kg > 0) fresh.elevator.donated[id] = kg;
+    }
+  }
   Object.assign(state, fresh);
 }
 
