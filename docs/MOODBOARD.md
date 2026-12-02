@@ -3,6 +3,8 @@
 > The look, sound and feeling we want the game to have. **This board is filled in by us, by hand.** Add whatever makes you think "yes, this is Złomiarz".
 > Setting reminder (see [GAME_DESIGN.md](GAME_DESIGN.md)): a made-up post-Soviet republic, late 1990s. Abandoned factories, railway depots, military bases, brick boiler rooms, fog, a flashlight, a cellar with a stove, the scrapyard.
 
+> ✍️ Starter draft written by Claude as a conversation starter — cross out, replace and add your own. This board is ours.
+
 ---
 
 ## ✍️ How to add things
@@ -35,46 +37,109 @@ It looks like this: ![#5a6b4e](https://placehold.co/60x30/5a6b4e/5a6b4e.png) `#5
 
 ## 1. The vibe in 3–5 words
 
-_(empty: add yours)_
+**Damp. Quiet. Rusty. Warm cellar.** (Cold outside, one warm stove inside.)
 
 ## 2. Colour palette
 
+Taken from what the game really uses today (hex values found in `src/`).
+
 | Swatch | Hex | Where we use it |
 |---|---|---|
-| | | |
+| ![#2b2d27](https://placehold.co/60x30/2b2d27/2b2d27.png) | `#2b2d27` | Raid fog, "dusty greenish grey, like damp concrete" (`src/main.js`) |
+| ![#14160f](https://placehold.co/60x30/14160f/14160f.png) | `#14160f` | Darker fog inside the railway depot (`src/raid/depot.js`) |
+| ![#16130f](https://placehold.co/60x30/16130f/16130f.png) | `#16130f` | Warm, smoky cellar fog (`src/cellar/cellarScene.js`) |
+| ![#8f8d84](https://placehold.co/60x30/8f8d84/8f8d84.png) | `#8f8d84` | Concrete in the scrapyard (`src/raid/yard.js`); panel-block sides are similar (`src/cellar/room.js`) |
+| ![#8a9174](https://placehold.co/60x30/8a9174/8a9174.png) | `#8a9174` | Mossy concrete in the boiler room (`src/testRoom/boiler.js`) |
+| ![#8a4a35](https://placehold.co/60x30/8a4a35/8a4a35.png) | `#8a4a35` | Brick of the barrel stove (`src/cellar/barrelStove.js`) |
+| ![#5a3a26](https://placehold.co/60x30/5a3a26/5a3a26.png) | `#5a3a26` | Rust, on the boiler and the wrecked car (`src/testRoom/boiler.js`, `src/raid/car.js`) |
+| ![#c87533](https://placehold.co/60x30/c87533/c87533.png) | `#c87533` | Copper in every cable model (`src/raid/cableModels.js`) |
+| ![#4a4f3f](https://placehold.co/60x30/4a4f3f/4a4f3f.png) | `#4a4f3f` | Guard coat (`src/data/guards.js`) |
+| ![#ffe3a8](https://placehold.co/60x30/ffe3a8/ffe3a8.png) | `#ffe3a8` | Flashlight beam (`src/data/guards.js`), also HUD highlights |
+| ![#ff8a3c](https://placehold.co/60x30/ff8a3c/ff8a3c.png) | `#ff8a3c` | Cellar fire light (`src/cellar/fireplace.js`) |
+| ![#e8dfc8](https://placehold.co/60x30/e8dfc8/e8dfc8.png) | `#e8dfc8` | Paper-warm UI text (`src/market/scrapyard.js`, `src/raid/depot.js`) |
+| ![#9fdc7a](https://placehold.co/60x30/9fdc7a/9fdc7a.png) | `#9fdc7a` | The one "good news" green: price goes up (`src/market/priceBoard.js`) |
 
 ## 3. Places and architecture
 
-_(empty: factories, depots, boiler rooms, panel blocks, military bases…)_
+- Round brick railway depot, arches, tracks going nowhere. [Malaya Vishera abandoned railway depot](https://commons.wikimedia.org/wiki/File:Malaya_Vishera_abandoned_railway_depot_(28203943080).jpg), Artem Svetlov, CC BY 2.0
+- Brick boiler house with two chimneys (our first raid location). [Former Karosta Boiler House](https://commons.wikimedia.org/wiki/File:Former_Karosta_Boiler_House_-_panoramio.jpg), ---=XEON=---, CC BY 3.0
+- The kombinat: big brick factory behind bare trees. [St. Petersburg. The old abandoned factory 6](https://commons.wikimedia.org/wiki/File:St._Petersburg._The_old_abandoned_factory_6_(49904218327).jpg), Sergei F, CC BY 2.0
+- Five-storey panel block, home, with the cellar underneath. [Khrushchyovka in Kyiv](https://commons.wikimedia.org/wiki/File:Khrushchyovka_in_Kyiv.jpg), Dio vinogradoff, CC BY-SA 4.0
+- Radar base in the forest: huge steel lattice, the richest and most dangerous place. [DUGA Radar Array near Chernobyl, Ukraine 2014](https://commons.wikimedia.org/wiki/File:DUGA_Radar_Array_near_Chernobyl,_Ukraine_2014.jpg), Ingmar Runge, CC BY 3.0
+- Also: military bases, concrete fences with holes, stairwells, pipe corridors.
 
 ## 4. Light and weather
 
-_(empty: fog, flashlight, daylight through doors, winter…)_
+- Fog that eats everything past ten metres.
+- A single flashlight cone; the guard's wide, swaying beam.
+- Daylight in thin stripes through broken windows and half-open doors.
+- The orange glow of the cellar stove, the only warm light in the game.
+- Late autumn and winter: wet concrete, grey sky, breath in the air.
+- Flickering fluorescent tubes in the depot office.
 
 ## 5. Objects and scrap
 
-_(empty: cables, stoves, radios, tools, vehicles…)_
+- Cables: copper, aluminium, lead-sheathed, catenary wire (the core of the game).
+- Wrecked Soviet electronics, gold pins, palladium capacitors. [Duga radar system: wreckage of electronic devices](https://commons.wikimedia.org/wiki/File:Duga_radar_system-_wreckage_of_electronic_devices_(37885983754).jpg), Jorge Franganillo, CC BY 2.0
+- Barrel stove, kettle, a tin mug, a lamp on a wire.
+- Old radio, tape recorder, a clock that stopped.
+- Wheelbarrow, rusty car, handcart, railway sleepers.
+- Wrenches, bolt cutters, a bag that is always too small.
 
 ## 6. Music and sounds
 
 ### Music
 
-_(empty)_
+- **Raid:** almost none. Dark ambient drones, low and slow, with long silences.
+- **Cellar:** warm, tiny. A far-off accordion or a guitar, a radio tuned between stations.
+- **Scrapyard:** a bit of dry humour. A tired brass-band tune, played too slowly.
+- **Danger:** not a battle theme. A rising hum and a heartbeat.
+- We only link music once we have checked its licence. Until then, genres and moods only.
 
 ### Ambient sounds
 
-_(empty)_
+- Dripping water, steps in puddles
+- Distant trains and a horn that never gets closer
+- Stove crackle, kettle starting to sing
+- Keys jingling (the guard), a dog panting, a growl behind a fence
+- Fluorescent hum, a tube clicking on
+- Radio static, a half-heard voice in Russian
+- Wind in broken windows, a loose metal sheet banging
+- Copper cable dropped on concrete: a clean, bright "tink"
 
 ## 7. Inspirations (games, films, photos)
 
 Only as a reference for the **mood**. We don't copy their characters, art, music or levels.
 
-_(empty)_
+- ***Escape from Tarkov*:** the "is it worth staying longer?" tension of carrying loot out.
+- ***Lethal Company*:** scrap hunting in a dark place against a money target.
+- ***Thief*:** stealth through light and sound. Listen first, move second.
+- ***S.T.A.L.K.E.R.*:** post-Soviet ruins, quiet and heavy, with small human stories.
+- **Tarkovsky's *Stalker* (1979):** slow, wet, green-grey; a place that feels alive without anything happening.
+- ***Papers, Please*:** Eastern Bloc bleakness with a dry sense of humour, and money that never quite stretches.
+- ***Hardspace: Shipbreaker*:** the joy of knowing which material is worth what.
+- **PS1 horror look:** low polygons, fog, a few colours, a flashlight doing all the work.
 
 ## 8. Mood keywords
 
-_(empty)_
+damp, hush, rust, patience, greedy, cosy, lonely, tired humour, cold breath, warm stove, nostalgia, small victories, "just one more cable"
 
 ## 9. What we avoid
 
-_(empty)_
+- Guns and combat: you sneak, negotiate and run.
+- Real brands, logos and real state symbols. Posters and signs are invented.
+- Mocking real people who lived through the 90s collapse. The humour is warm, never cruel.
+- Gore and shock scares.
+- Photorealism. We want low-poly and moody, not simulation.
+- Bright, saturated colours (the only bright things are fire and a flashlight).
+
+## 🛰️ The space elevator
+
+Our long-term goal: a space elevator built from scrap (decided in [#66](https://github.com/GIGAJAN/kolektyw/issues/66)).
+
+- A rusty lattice tower rising over a panel block courtyard, top lost in the fog.
+- A copper tether glinting in the fog, going straight up.
+- Soviet space-age optimism against 90s ruin: big dreams, patched with wire.
+- Hand-painted slogans that are made up and never real.
+- Warm stove light below, cold stars above.
+- Mood words: hope, absurd, lattice, copper, climb, "why not?"
