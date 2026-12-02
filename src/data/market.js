@@ -8,8 +8,8 @@ export const MARKET = {
 // Precious metals (#36): shown and sold in grams in their own section at the scrapyard.
 // Limited demand (GAME_DESIGN section 7): selling a lot at once pushes the price down.
 // Selling g grams in one go pays like the price sliding down smoothly, ending at
-// price * e^(-g / depth). Example, gold with depth 150 g: selling 50 g ends 28% lower
-// (you got about 14% less than the board on average). The price then recovers over a few days.
+// price * e^(-g / depth). Example, gold with depth 250 g: selling 50 g ends 18% lower
+// (you got about 9% less than the board on average). The price then recovers over a few days.
 export const PRECIOUS = {
   metals: ['silver', 'gold', 'palladium', 'platinum'],
   depthGrams: { silver: 3000, gold: 250, palladium: 200, platinum: 250 },
