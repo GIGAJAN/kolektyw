@@ -63,6 +63,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#26221b](https://placehold.co/60x30/26221b/26221b.png) | `#26221b` | Dark panel of the 2D screens: scrapyard and upgrade catalogue (`src/market/scrapyard.js`, `src/cellar/upgradeShop.js`) |
 | ![#5a4632](https://placehold.co/60x30/5a4632/5a4632.png) | `#5a4632` | Plank wood: cellar shelf, crate, radio table (`src/cellar/props.js`, `src/market/radio.js`) |
 | ![#e0b25a](https://placehold.co/60x30/e0b25a/e0b25a.png) | `#e0b25a` | Brass-yellow titles and "buy / sell" buttons on the 2D screens |
+| ![#cdb98a](https://placehold.co/60x30/cdb98a/cdb98a.png) | `#cdb98a` | Yellowed map paper: the raid map on the cellar wall and its 2D screen (`src/cellar/locationMap.js`) |
 
 ## 3. Places and architecture
 
@@ -88,6 +89,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Wrecked Soviet electronics, gold pins, palladium capacitors. [Duga radar system: wreckage of electronic devices](https://commons.wikimedia.org/wiki/File:Duga_radar_system-_wreckage_of_electronic_devices_(37885983754).jpg), Jorge Franganillo, CC BY 2.0
 - Barrel stove, kettle, a tin mug, a lamp on a wire.
 - Upgrades you can see: the barrel stove gets bricked in with a brick chimney (`#8a4a35`, soot `#2b2725`); a hand cable stripper with brick-red handles lies on the bench next to the knife. Wooden notice board with pinned paper on the cellar wall = the upgrade catalogue.
+- The raid map: a yellowed paper sheet (`#cdb98a`) pinned to the cellar's front wall with rust-brick pins (`#8a4a35`) and cream string (`#e8dfc8`). Opened with E it becomes a hand-drawn region map: a moss-green river (`#8a9174`), a dashed ink railway line, dark-green forest blobs (`#4a4f3f`), ink labels (`#26221b`); locked places get a dark pin and a 🔒.
 - Old radio, tape recorder, a clock that stopped. The cellar radio (`src/market/radio.js`): a small guard-coat-green receiver (`#4a4f3f`) with a cream dial (`#e8dfc8`, glows `#ffe3a8` when on), rust needle (`#8a4a35`) and dark cloth speaker (`#2b2d27`), on a little plank table (wood `#5a4632`) against the back wall.
 - Wheelbarrow, rusty car, handcart, railway sleepers.
 - Wrenches, bolt cutters, a bag that is always too small.
