@@ -1,8 +1,8 @@
 // Entry point: sets up the renderer, camera and the test room.
 // Later milestones will replace the room with real scenes (raid, cellar, scrapyard).
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createBoilerRoom } from './testRoom/boilerRoom.js';
+import { createPlayerControls } from './raid/playerControls.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -15,17 +15,14 @@ scene.background = new THREE.Color(fogColor);
 scene.fog = new THREE.Fog(fogColor, 7, 26);
 
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
-camera.position.set(-0.5, 1.7, 5.5); // roughly eye height of a person
 
-// Temporary mouse camera so you can look around; M1 replaces it with WASD + mouse look.
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(-1.6, 1.8, -2.5);
-controls.enableDamping = true;
-controls.maxDistance = 10; // keep the camera inside the room
-controls.maxPolarAngle = Math.PI * 0.55; // don't dive under the floor
-controls.update();
+const room = createBoilerRoom();
+scene.add(room);
 
-scene.add(createBoilerRoom());
+// Start near the front wall, facing the boiler.
+camera.position.set(-0.5, 1.7, 5.5);
+camera.lookAt(-1.6, 1.8, -2.5);
+const player = createPlayerControls(camera, room.userData.colliders);
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -33,7 +30,8 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
-  controls.update();
+  player.update(clock.getDelta());
   renderer.render(scene, camera);
 });
