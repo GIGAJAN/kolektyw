@@ -5,11 +5,14 @@ import { METALS } from '../data/metals.js';
 import { state } from '../state.js';
 import { priceOf, yesterdayOf, historyOf } from './prices.js';
 import { eventsAffecting } from './events.js';
+import { stillNeeded } from '../elevator.js';
+import { formatNeed } from './elevatorNeeds.js';
 
 // Precious metals (gold, palladium…) come later (#36); show them only once you own some.
-const onBoard = (id) => METALS[id].pricePerKg < 1000 || state.metals[id];
+const onBoard = (id) => METALS[id].pricePerKg < 1000 || state.metals[id] || stillNeeded()[id];
 
 export function renderPriceBoard(container) {
+  const needed = stillNeeded(); // what the next elevator stage still wants (sell or build)
   const rows = Object.keys(METALS).filter(onBoard).map((id) => {
     const today = priceOf(id);
     const before = yesterdayOf(id);
@@ -26,11 +29,12 @@ export function renderPriceBoard(container) {
       <td style="text-align:right">${formatPrice(today)}</td>
       <td style="text-align:right;color:${colour};white-space:nowrap">${arrow} ${Math.abs(change).toFixed(0)}%</td>
       <td style="padding-left:10px">${sparkline(historyOf(id), colour)}</td>
+      <td style="padding-left:10px;white-space:nowrap;color:#e0b25a">${needed[id] ? `🛰 ${formatNeed(id, needed[id])}` : ''}</td>
     </tr>`;
   });
   container.innerHTML = `
     <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px">
-      <tr style="opacity:.6"><td>metal</td><td style="text-align:right">rub./kg</td><td style="text-align:right;padding-left:10px">od wczoraj</td><td style="padding-left:10px">ostatnie dni</td></tr>
+      <tr style="opacity:.6"><td>metal</td><td style="text-align:right">rub./kg</td><td style="text-align:right;padding-left:10px">od wczoraj</td><td style="padding-left:10px">ostatnie dni</td><td style="padding-left:10px">winda</td></tr>
       ${rows.join('')}
     </table>`;
 }
