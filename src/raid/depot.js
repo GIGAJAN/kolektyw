@@ -126,9 +126,15 @@ export function createDepot({ camera, player, isPlaying }) {
     onCaught: caught,
     onNoise: (n) => { noise = Math.min(100, noise + n); },
   };
+  // Each guard starts at the point of his route that is farthest from where you
+  // arrive, so you hear him coming (keys, muttering) before he can notice you.
+  const farthestFromStart = (route) =>
+    route.reduce((best, p, i) => (p.distanceTo(START) > route[best].distanceTo(START) ? i : best), 0);
+  const route1 = [V(-4, 17), V(-4, -2), V(4, -10), V(4, 13)];
+  const route2 = [V(9, -18), V(-9, -22), V(-9, 2), V(9, -4)];
   const posts = [
-    new GuardPost({ ...shared, variant: 'kaban', waypoints: [V(-4, 17), V(-4, -2), V(4, -10), V(4, 13)] }),
-    new GuardPost({ ...shared, variant: 'suchar', waypoints: [V(9, -18), V(-9, -22), V(-9, 2), V(9, -4)] }),
+    new GuardPost({ ...shared, variant: 'kaban', waypoints: route1, startIndex: farthestFromStart(route1) }),
+    new GuardPost({ ...shared, variant: 'suchar', waypoints: route2, startIndex: farthestFromStart(route2) }),
   ];
 
   // E: pay the guard who's shaking you down, from your real money.
@@ -205,6 +211,7 @@ export function createDepot({ camera, player, isPlaying }) {
     onLeave() {
       hud.show(false);
       caughtTimer = 0;
+      for (const p of posts) p.age = 0; // next raid: a fresh arrival grace period
     },
   };
   return place;
