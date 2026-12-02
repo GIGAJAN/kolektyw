@@ -10,6 +10,7 @@ import { createCellarView } from './cellar/cellarScene.js';
 import { createExtraction } from './raid/extraction.js';
 import { createViews } from './views.js';
 import { createInteraction } from './interact.js';
+import { createScrapyard } from './market/scrapyard.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -69,6 +70,7 @@ const raid = {
   },
   update(dt) {
     bag.show(true); // the bag readout belongs to the raid HUD only
+    scrapyard.update();
     extraction.update(dt, camera.position);
     pickup.update();
     // Only offer "[E] Odjedź" while you're playing, not on the pause screen.
@@ -77,11 +79,27 @@ const raid = {
   },
 };
 
+// ---- Scrapyard: a 2D screen opened from the cellar, plus the money counter ----
+const scrapyard = createScrapyard();
+
 // ---- Base: the cellar ----
+const cellarView = createCellarView(camera, {
+  onDoor: () => views.goTo('raid'),
+  isPlaying: () => player.isActive() && !scrapyard.isOpen,
+});
 const cellar = {
-  ...createCellarView(camera, { onDoor: () => views.goTo('raid'), isPlaying: () => player.isActive() }),
+  ...cellarView,
   switchLabel: '🔦 Na wyprawę',
   switchTo: 'raid',
+  update(dt) {
+    cellarView.update(dt);
+    scrapyard.update();
+    scrapyard.showButton(true); // you can go and sell from the cellar
+  },
+  onLeave() {
+    cellarView.onLeave();
+    scrapyard.showButton(false);
+  },
 };
 
 const views = createViews({ renderer, camera, player, colliders }, { raid, cellar }, 'raid');
