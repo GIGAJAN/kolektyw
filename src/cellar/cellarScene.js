@@ -10,6 +10,7 @@ import { createStoveStation } from './stoveStation.js';
 import { createStrippingBench } from './strippingBench.js';
 import { createStripStation } from './stripStation.js';
 import { createStorageHud } from './storageHud.js';
+import { createHeatMeter } from './heat.js';
 import { createProps } from './props.js';
 import { glowTexture } from './textures.js';
 
@@ -43,6 +44,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
   scene.add(bench.object);
   const benchUse = createStripStation(camera, bench, isPlaying);
   const storage = createStorageHud();
+  const heatMeter = createHeatMeter();
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
@@ -72,6 +74,8 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
       stoveUse.update(dt);
       benchUse.update(dt);
       storage.show(true);
+      heatMeter.show(true);
+      heatMeter.update();
       storage.update();
       dust.update(dt);
       if (!left && atDoor()) {
@@ -84,6 +88,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
       stoveUse.reset();
       benchUse.reset();
       storage.show(false);
+      heatMeter.show(false);
     },
   };
 }
