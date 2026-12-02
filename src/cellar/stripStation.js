@@ -5,6 +5,7 @@ import { createInteraction } from '../interact.js';
 import { ITEMS } from '../data/items.js';
 import { BENCH } from '../data/cellar.js';
 import { hasCables, nextCableToStrip, countCables, processCable, addUp } from './processing.js';
+import { openStrippingMinigame, cancelStrippingMinigame, stripWithResult } from '../minigames/stripping.js';
 import { createWorkUI, piecesWord, metalsText } from './workUI.js';
 
 const secondsFor = (itemId) => BENCH.secondsPerCable + BENCH.secondsPerKg * ITEMS[itemId].weightKg;
@@ -48,19 +49,24 @@ export function createStripStation(camera, bench, isPlaying) {
     update(dt) {
       if (isPlaying()) use.update();
       else use.reset();
-      if (!job) return;
-      job.timer -= dt;
-      const n = job.piecesDone + 1;
-      ui.progress(`✂️ ${ITEMS[job.item].name} (${n}/${job.queued}) · E = stop`, 1 - job.timer / job.total);
-      if (job.timer <= 0) {
-        addUp(job.got, processCable(job.item, 1, 'copper_bright'));
-        job.piecesDone += 1;
-        if (!startNext()) finishJob();
-      }
+      if (!job || job.playing) return;
+      // The stripping minigame decides the grade (and yield) of each cable. Esc = nothing consumed.
+      const mine = job;
+      mine.playing = true;
+      ui.progress(`✂️ ${ITEMS[job.item].name}`, 0);
+      openStrippingMinigame({ itemId: job.item }).then((result) => {
+        if (job !== mine) return; // stopped meanwhile (left the cellar)
+        if (result) {
+          addUp(job.got, stripWithResult(job.item, result));
+          job.piecesDone += 1;
+        }
+        finishJob();
+      });
     },
     // Leaving the cellar: stop. Finished cables are done, the rest stay as cables.
     reset() {
       use.reset();
+      cancelStrippingMinigame();
       if (job) finishJob();
     },
   };

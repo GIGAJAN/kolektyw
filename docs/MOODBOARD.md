@@ -87,6 +87,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Old radio, tape recorder, a clock that stopped.
 - Wheelbarrow, rusty car, handcart, railway sleepers.
 - Wrenches, bolt cutters, a bag that is always too small.
+- Minigame screens (e.g. cable stripping): a dark panel `#2b2d27` over a dimmed game, monospace cream text `#e8dfc8`, copper `#c87533` for the core, green `#9fdc7a` for "good", rust `#8a4a35` for mistakes. No new colours.
 
 ## 6. Music and sounds
 
