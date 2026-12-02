@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Złomiarz</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+    canvas { display: block; }
+    #title {
+      position: fixed; top: 12px; left: 16px;
+      color: #c9c2b0; font: bold 20px/1.2 monospace; letter-spacing: 2px;
+      text-shadow: 0 0 6px #000; pointer-events: none;
+    }
+    #hint {
+      position: fixed; bottom: 12px; left: 16px;
+      color: #8a857a; font: 13px/1.2 monospace; pointer-events: none;
+    }
+  </style>
+  <!-- Three.js comes straight from a CDN: no npm, no build step, works on GitHub Pages. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="title">ZŁOMIARZ</div>
+  <div id="hint">Przeciągnij myszką, żeby się rozejrzeć · kółko = przybliż</div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
