@@ -12,6 +12,7 @@ import { createStripStation } from './stripStation.js';
 import { createStorageHud } from './storageHud.js';
 import { createProps } from './props.js';
 import { createUpgradeShop } from './upgradeShop.js';
+import { createBicycle } from './garageVisuals.js';
 import { createMapBoard, createLocationMap } from './locationMap.js';
 import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
 import { glowTexture } from './textures.js';
@@ -59,6 +60,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   const mapBoard = createMapBoard();
   scene.add(mapBoard);
   const mapUse = createLocationMap(camera, mapBoard, { locations, goTo, isPlaying, sfx: audio.sfx });
+  scene.add(createBicycle()); // your first vehicle leans in the front-left corner (#24)
   const radio = createRadio(scene, camera, isPlaying); // table + radio at the back wall, E to listen
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.

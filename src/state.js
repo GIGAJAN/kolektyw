@@ -10,6 +10,7 @@
 //   state.metals    = { copper_burnt: 0.4 }
 import { ITEMS } from './data/items.js';
 import { EVENTS, FLAVOUR } from './data/news.js';
+import { VEHICLES, START_VEHICLE } from './data/vehicles.js';
 
 const SAVE_KEY = 'zlomiarz-save-v1';
 
@@ -21,6 +22,7 @@ function freshState() {
     metals: {},        // processed metal ready to sell, in kg: { copper_burnt: 0.8 }
     prices: {},        // today's scrapyard price per kg: { copper_burnt: 63 } (filled by src/market/prices.js)
     priceHistory: {},  // the last days' prices, oldest first: { copper_burnt: [60, 58, 63] }
+    vehicle: START_VEHICLE, // id from src/data/vehicles.js: sets bag size and which map tiers you can reach
     news: { active: [], today: null }, // market events from the radio: active = [{ id, left, days, real }] (src/market/events.js)
     upgrades: {        // station levels (see GAME_DESIGN section 5); 0 = don't have it yet
       stove: 1,
@@ -131,6 +133,7 @@ function applySave(saved) {
   if (isObj(saved.upgrades)) {
     for (const key of Object.keys(fresh.upgrades)) if (isNum(saved.upgrades[key])) fresh.upgrades[key] = saved.upgrades[key];
   }
+  if (Object.hasOwn(VEHICLES, saved.vehicle)) fresh.vehicle = saved.vehicle;
   Object.assign(state, fresh);
 }
 
