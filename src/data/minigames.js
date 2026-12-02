@@ -47,3 +47,27 @@ export const DISMANTLING = {
     military_board: { screws: 6, chips: 5, heatSeconds: 1.8, par: 55, parts: { gold: 3, palladium: 3, silver: 4, aluminium: 2, trash: 3 } },
   },
 };
+
+// Chemical lab (src/minigames/chemLab.js, #35): dissolve a board's precious metals one at a time.
+// You pick the metal to recover, a bath, a temperature and a time. Every metal has a secret recipe
+// (a bath plus a temperature and a time, each with a tolerance); the lab's notebook fills in as you find them.
+//   bath / temp (deg C) / time (minutes)   the centre of the recipe
+//   tempTol, timeTol                       how far off you may be and still count (the lab level widens it)
+// Both right = a full yield, one right = a weak yield, none right = the metal is lost and fumes escape (Heat).
+export const CHEM_LAB = {
+  baths: [
+    { id: 'A', name: 'Kąpiel A', color: '#8a9174' }, // moss
+    { id: 'B', name: 'Kąpiel B', color: '#e0b25a' }, // brass
+    { id: 'C', name: 'Kąpiel C', color: '#8a4a35' }, // rust
+  ],
+  temp: { min: 20, max: 100, step: 1 },
+  time: { min: 1, max: 10, step: 0.5 },
+  recipes: {
+    silver:    { bath: 'A', temp: 50, time: 3, tempTol: 8, timeTol: 0.8 },
+    palladium: { bath: 'B', temp: 70, time: 5, tempTol: 6, timeTol: 1 },
+    gold:      { bath: 'C', temp: 88, time: 8, tempTol: 4, timeTol: 1.2 },
+  },
+  weakShare: 0.4,       // one of temperature / time right: this share of the metal comes out
+  fumeHeat: 12,         // Heat added by a ruined bath before the lab's fumeMult (state.heat, if it exists)
+  runSeconds: 3,        // how long the bath bubbles on screen
+};

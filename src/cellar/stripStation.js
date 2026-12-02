@@ -3,8 +3,9 @@
 // comes out bright (best price) and there's no smoke. Press E again to stop.
 import { createInteraction } from '../interact.js';
 import { ITEMS } from '../data/items.js';
-import { addMetal } from '../state.js';
+import { addMetal, removeMetal } from '../state.js';
 import { effectsOf } from './upgrades.js';
+import { burnFuel, noPowerNote } from './power.js';
 import { hasCables, nextCableToStrip, addUp } from './processing.js';
 import { openStrippingMinigame, cancelStrippingMinigame, stripWithResult } from '../minigames/stripping.js';
 import { createWorkUI, piecesWord, metalsText } from './workUI.js';
@@ -39,6 +40,8 @@ export function createStripStation(camera, bench, isPlaying, onStart = () => {})
         return;
       }
       job = { piecesDone: 0, got: {} };
+      const note = noPowerNote('strippingBench'); // level 3 without generator fuel
+      if (note) ui.message(note, '#e8c98a');
       onStart();
       startNext();
     },
@@ -57,9 +60,11 @@ export function createStripStation(camera, bench, isPlaying, onStart = () => {})
         if (job !== mine) return; // stopped meanwhile (left the cellar)
         if (result) {
           const got = stripWithResult(job.item, result);
-          // A better tool wastes less copper: the bonus is extra bright copper.
+          // A better tool wastes less copper (extra bright copper); the motor loses a little.
           const bonus = (got.copper_bright ?? 0) * (effectsOf('strippingBench').copperYield - 1);
           if (bonus > 0) { addMetal('copper_bright', bonus); got.copper_bright += bonus; }
+          else if (bonus < 0 && removeMetal('copper_bright', -bonus)) got.copper_bright += bonus;
+          burnFuel('strippingBench'); // the motor ran: burns generator fuel
           addUp(job.got, got);
           job.piecesDone += 1;
         }
