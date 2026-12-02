@@ -1,0 +1,448 @@
+// The recipes for every raid sound. All of them are made from noise and simple
+// waves in code (no audio files). Each buffer is made once, the first time it
+// is asked for, then reused. That also means nothing is made before the audio
+// system exists (it starts on the first click).
+//
+// Ask for a sound with raidBuffer('drip'): it picks one of a few random
+// variants so nothing sounds copy-pasted. The guard's voice has its own helper
+// (voiceBuffer) because it must match the length of the line on screen.
+import { makeBuffer, noise, env, audioContext } from '../../audio/audio.js';
+
+const SR = 22050;      // same rate as makeBuffer() in audio.js
+const TAU = Math.PI * 2;
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// --- tiny filters (each call makes a filter with its own memory) -------------
+const lowpass = (hz) => {
+  const a = 1 - Math.exp((-TAU * hz) / SR);
+  let y = 0;
+  return (x) => (y += a * (x - y));
+};
+const highpass = (hz) => {
+  const lp = lowpass(hz);
+  return (x) => x - lp(x);
+};
+// A resonance: rings at `hz`. Small `damp` = narrow and whistly, big = soft.
+const resonator = () => {
+  let low = 0;
+  let band = 0;
+  return (x, hz, damp = 0.2) => {
+    const f = 2 * Math.sin((Math.PI * Math.min(hz, 4500)) / SR);
+    low += f * band;
+    const high = x - low - damp * band;
+    band += f * high;
+    return band * damp;
+  };
+};
+// A metal "tink": a few inharmonic sine partials that die away.
+const tink = (t, freqs, decay) => freqs.reduce((s, f, i) => s + Math.sin(TAU * f * t) * Math.exp(-t / (decay / (1 + i * 0.5))), 0) / freqs.length;
+const gate = (t, from, len) => (t >= from && t < from + len ? t - from : -1);
+
+// Makes a buffer that loops without a click: records a little extra and blends
+// the extra into the start.
+function loopBuffer(seconds, fn, fade = 0.4) {
+  const raw = makeBuffer(seconds + fade, fn);
+  const ctx = audioContext();
+  if (!raw || !ctx) return raw;
+  const n = Math.floor(seconds * SR);
+  const f = Math.floor(fade * SR);
+  const src = raw.getChannelData(0);
+  const buffer = ctx.createBuffer(1, n, SR);
+  const out = buffer.getChannelData(0);
+  for (let i = 0; i < n; i++) out[i] = src[i];
+  for (let i = 0; i < f; i++) out[i] = src[i] * (i / f) + src[n + i] * (1 - i / f);
+  return buffer;
+}
+
+// --- footsteps ---------------------------------------------------------------
+// concrete: a dull heel + dust. gravel: the same plus a crunch of small stones.
+function footstep(kind, power = 1) {
+  const dust = lowpass(kind === 'gravel' ? 3200 : 2000);
+  const stones = Array.from({ length: kind === 'gravel' ? 10 : 3 }, () => ({ at: rand(0, 0.14), amp: rand(0.3, 1) }));
+  const grit = highpass(1800);
+  return makeBuffer(0.28, (t) => {
+    let s = dust(noise()) * env(t, 0.002, 0.03) * 0.8;
+    s += Math.sin(TAU * 85 * t) * env(t, 0.002, 0.045) * 0.7;
+    const g = grit(noise());
+    for (const st of stones) {
+      const d = t - st.at;
+      if (d > 0 && d < 0.06) s += g * Math.exp(-d / 0.012) * st.amp * 0.5;
+    }
+    return s * power;
+  });
+}
+
+// The guard's boot: heavier and slower than ours. The "drag" is the bad leg scuffing.
+function guardStep(drag) {
+  const dust = lowpass(1500);
+  const scuff = lowpass(1100);
+  const grit = highpass(1500);
+  const stones = Array.from({ length: 8 }, () => ({ at: rand(0, 0.16), amp: rand(0.3, 1) }));
+  return makeBuffer(0.45, (t) => {
+    let s = Math.sin(TAU * 62 * t) * env(t, 0.003, drag ? 0.04 : 0.065) * (drag ? 0.5 : 0.9);
+    s += dust(noise()) * env(t, 0.002, 0.04) * 0.6;
+    if (drag) s += scuff(noise()) * env(t, 0.06, 0.1) * 0.7; // the foot slides on the gravel
+    const g = grit(noise());
+    for (const st of stones) {
+      const d = t - st.at;
+      if (d > 0 && d < 0.06) s += g * Math.exp(-d / 0.014) * st.amp * 0.35;
+    }
+    return s;
+  });
+}
+
+// --- the guard ---------------------------------------------------------------
+// A bunch of keys at his belt: a handful of small metallic ticks close together.
+function keys() {
+  const hits = Array.from({ length: 8 }, () => ({
+    at: rand(0, 0.32),
+    amp: rand(0.35, 1),
+    freqs: [rand(1800, 2600), rand(2800, 3900), rand(4200, 5200)],
+  }));
+  return makeBuffer(0.7, (t) => {
+    let s = 0;
+    for (const h of hits) {
+      const d = t - h.at;
+      if (d >= 0) s += tink(d, h.freqs, 0.07) * h.amp;
+    }
+    return s * 0.28;
+  });
+}
+
+// A voice that says nothing: a buzzing "throat" pushed through two resonances that
+// move from syllable to syllable. It sounds like a man talking in the next room.
+// `shout`: higher, rougher and cut off hard, like a yell into the dark.
+function voice(seconds, { pitch, level, shout = false }) {
+  const f1 = resonator();
+  const f2 = resonator();
+  const syllables = Math.max(1, Math.round(seconds / (shout ? 0.3 : 0.22)));
+  const shape = Array.from({ length: syllables }, () => ({ a: rand(350, 800), b: rand(900, 2300), amp: rand(0.45, 1) }));
+  let phase = 0;
+  return makeBuffer(seconds, (t) => {
+    const pos = (t / seconds) * syllables;
+    const k = Math.min(syllables - 1, Math.floor(pos));
+    const within = pos - k;
+    const bump = Math.max(0, Math.sin(Math.PI * Math.min(1, within * 1.08))) ** 0.7;
+    phase = (phase + (pitch * (shout ? 1.6 : 1) * (1 + 0.08 * Math.sin(t * 3.1) - (shout ? 0.12 * (t / seconds) : 0))) / SR) % 1;
+    const source = (phase * 2 - 1) * 0.7 + noise() * (shout ? 0.5 : 0.25); // raspy
+    const y = f1(source, shape[k].a, 0.25) + 0.7 * f2(source, shape[k].b, 0.3);
+    const edge = Math.min(1, t / 0.04, (seconds - t) / (shout ? 0.03 : 0.1));
+    const out = y * shape[k].amp * bump * edge * level * 2.2;
+    return shout ? Math.tanh(out * 2) : out;
+  });
+}
+
+// Old lungs: a rasp in, a rasp out, with a thin whistle in the middle of it.
+function wheeze() {
+  const rasp = resonator();
+  const whistle = resonator();
+  return makeBuffer(1.1, (t) => {
+    const inhale = t < 0.5 ? Math.sin((Math.PI * t) / 0.5) : 0;
+    const exhale = t >= 0.55 ? Math.sin((Math.PI * (t - 0.55)) / 0.5) * 0.8 : 0;
+    const a = inhale + exhale;
+    const n = noise();
+    return (rasp(n, 1400, 0.5) * 2.2 + whistle(n, 2100 - 150 * inhale, 0.05) * 1.5) * a * 0.55;
+  });
+}
+
+// Gulp-gulp of a drink going down.
+function swallow() {
+  const wet = lowpass(500);
+  let phase = 0;
+  return makeBuffer(0.6, (t) => {
+    let s = 0;
+    for (const at of [0.08, 0.3]) {
+      const d = t - at;
+      if (d < 0 || d > 0.2) continue;
+      phase += (210 * Math.exp(-d * 9)) / SR;
+      s += (Math.sin(TAU * phase) * 0.7 + wet(noise()) * 0.6) * Math.sin((Math.PI * d) / 0.2);
+    }
+    return s * 0.7;
+  });
+}
+
+// Breath out after the drink: "aaah".
+function sigh() {
+  const air = resonator();
+  const base = voice(0.9, { pitch: 80, level: 0.18 });
+  const data = base.getChannelData(0);
+  return makeBuffer(1.0, (t, i) => (data[i] ?? 0) + air(noise(), 800, 0.35) * 0.9 * Math.sin((Math.PI * Math.min(1, t / 1.0)) ** 1.0) * 0.5);
+}
+
+// Passed out in the hut: a rattling breath in, a lower one out.
+function snore() {
+  const throat = resonator();
+  return makeBuffer(2.8, (t) => {
+    let a = 0;
+    let f = 320;
+    if (t < 1.1) a = Math.sin((Math.PI * t) / 1.1);
+    else if (t > 1.3 && t < 2.6) { a = Math.sin((Math.PI * (t - 1.3)) / 1.3) * 0.7; f = 220; }
+    const flutter = 0.5 + 0.5 * Math.sin(TAU * 26 * t);
+    return throat(noise(), f, 0.3) * 2.4 * a * (0.4 + 0.6 * flutter);
+  });
+}
+
+// --- the dog -----------------------------------------------------------------
+// Tongue-out panting, about four pants a second. The loop is 1.6 s = exactly 6 pants.
+function pant() {
+  const air = resonator();
+  return loopBuffer(1.6, (t) => {
+    const a = (0.5 - 0.5 * Math.cos(TAU * 3.75 * t)) ** 2;
+    return air(noise(), 1500, 0.45) * 2.4 * a;
+  }, 0.2);
+}
+
+// One bark. Made as a function so the far-away dog can reuse it.
+function barkVoice(pitch) {
+  const f1 = resonator();
+  const f2 = resonator();
+  let phase = 0;
+  return (d) => {
+    phase = (phase + (pitch * (1.25 - d * 2.2)) / SR) % 1;
+    const src = (phase * 2 - 1) * 0.8 + noise() * 0.35;
+    const a = env(d, 0.006, 0.09);
+    return Math.tanh((f1(src, 700, 0.3) + 0.8 * f2(src, 1500, 0.35)) * a * 4.5);
+  };
+}
+const bark = () => {
+  const b = barkVoice(rand(380, 460));
+  return makeBuffer(0.4, (t) => b(t));
+};
+const farDog = () => {
+  const b1 = barkVoice(400);
+  const b2 = barkVoice(380);
+  const muffle = lowpass(700);
+  return makeBuffer(1.6, (t) => muffle((t < 0.3 ? b1(t) : 0) + (t > 0.7 && t < 1.1 ? b2(t - 0.7) : 0)) * 0.9);
+};
+
+// A thin whine, rising and wobbling.
+function whine() {
+  let phase = 0;
+  return makeBuffer(0.9, (t) => {
+    const f = 620 + 450 * Math.sin((Math.PI * t) / 0.9) + 25 * Math.sin(TAU * 7 * t);
+    phase += f / SR;
+    return Math.sin(TAU * phase) * Math.sin((Math.PI * t) / 0.9) ** 0.8 * 0.4;
+  });
+}
+
+// Wolfing down a sausage.
+function crunch() {
+  const flesh = lowpass(1800);
+  return makeBuffer(0.6, (t) => {
+    let s = 0;
+    for (const at of [0, 0.14, 0.3, 0.42]) {
+      const d = t - at;
+      if (d >= 0) s += flesh(noise()) * Math.exp(-d / 0.03) * 0.9 * (d < 0.12 ? 1 : 0);
+    }
+    return s;
+  });
+}
+
+// --- the places --------------------------------------------------------------
+// Wind that never stops, 5 s loop. Every slow wobble repeats a whole number of
+// times in the loop so it joins up smoothly. `whistle`: broken window panes.
+function wind(whistle) {
+  const rumble = lowpass(350);
+  const pane = resonator();
+  return loopBuffer(5, (t) => {
+    const gust = 0.55 + 0.25 * Math.sin((TAU * t) / 5) + 0.2 * Math.sin((TAU * 3 * t) / 5 + 1);
+    let s = rumble(noise()) * 2.2 * gust;
+    if (whistle) s += pane(noise(), 650 + 260 * Math.sin((TAU * 2 * t) / 5), 0.04) * 1.8 * gust * gust;
+    return s * 0.6;
+  });
+}
+
+// A drip somewhere in the dark: a quick rising "plip" and a small echo.
+function drip() {
+  const f0 = rand(1100, 1500);
+  return makeBuffer(0.5, (t) => {
+    const plip = Math.sin(TAU * (f0 + 1800 * t) * t) * Math.exp(-t / 0.025);
+    const e = t - 0.13;
+    const echo = e > 0 ? Math.sin(TAU * (f0 * 0.9 + 1600 * e) * e) * Math.exp(-e / 0.04) * 0.25 : 0;
+    return (plip + echo) * 0.6;
+  });
+}
+
+// Loose metal flexing in the wind: a slow stick-slip groan.
+function creak() {
+  const body = resonator();
+  let phase = 0;
+  let wander = 0;
+  return makeBuffer(1.8, (t) => {
+    wander += (noise() - wander) * 0.0008;
+    phase += (170 * (1 + 0.3 * Math.sin(t * 4.5)) + 900 * wander) / SR;
+    const saw = (phase % 1) * 2 - 1;
+    const stick = 0.55 + 0.45 * Math.sin(TAU * 23 * t);
+    return body(saw, 900 + 200 * Math.sin(t * 2), 0.3) * 2.2 * stick * env(t, 0.35, 0.55) * 0.9;
+  });
+}
+
+// A diesel horn far away: two low notes, dulled by distance, swelling and fading.
+function horn() {
+  const muffle = lowpass(650);
+  let p1 = 0;
+  let p2 = 0;
+  const dur = 3.2;
+  return makeBuffer(dur, (t) => {
+    const droop = 1 - 0.02 * Math.max(0, t - 2.4);
+    p1 = (p1 + (233 * droop) / SR) % 1;
+    p2 = (p2 + (311 * droop) / SR) % 1;
+    const wave = (p1 * 2 - 1) + (p2 * 2 - 1) * 0.9;
+    return muffle(wave) * Math.min(1, t / 0.5, (dur - t) / 1.1) * 0.9;
+  });
+}
+
+// Wagons knocking together far off: three metal thuds and a rattle.
+function railClank() {
+  const ring = resonator();
+  const ring2 = resonator();
+  const muffle = lowpass(1800);
+  return makeBuffer(1.6, (t) => {
+    let s = 0;
+    for (const [at, amp] of [[0, 1], [0.27, 0.8], [0.62, 0.55]]) {
+      const d = t - at;
+      if (d < 0) continue;
+      const n = noise();
+      s += (ring(n, 430, 0.1) + ring2(n, 1150, 0.12)) * Math.exp(-d / 0.16) * amp * 3 + Math.sin(TAU * 150 * d) * Math.exp(-d / 0.05) * 0.5 * amp;
+    }
+    return muffle(s) * 0.6;
+  });
+}
+
+// --- UI-style action sounds ----------------------------------------------------
+// Picking a cable up: a rustle, then the bright "tink" of copper on concrete.
+function pickup() {
+  const rustle = resonator();
+  const bursts = Array.from({ length: 7 }, () => ({ at: rand(0, 0.22), len: rand(0.02, 0.05), amp: rand(0.4, 1) }));
+  const freqs = [rand(1650, 1850), rand(2500, 2750), rand(3800, 4100)];
+  return makeBuffer(0.7, (t) => {
+    let s = 0;
+    const n = rustle(noise(), 2800, 0.35);
+    for (const b of bursts) {
+      const d = gate(t, b.at, b.len);
+      if (d >= 0) s += n * 2 * b.amp * Math.sin((Math.PI * d) / b.len);
+    }
+    const c = t - 0.2;
+    if (c >= 0) s += tink(c, freqs, 0.14) * 0.6;
+    return s * 0.7;
+  });
+}
+
+// Cutting the end of a cable: one sharp snip and the crunch of strands.
+function snip() {
+  const edge = highpass(2500);
+  const strands = lowpass(3500);
+  return makeBuffer(0.3, (t) => {
+    let s = edge(noise()) * Math.exp(-t / 0.006) * 1.0;
+    s += Math.sin(TAU * 2300 * t) * Math.exp(-t / 0.02) * 0.5;
+    const d = t - 0.04;
+    if (d > 0) s += strands(noise()) * Math.exp(-d / 0.03) * 0.5;
+    return s * 0.8;
+  });
+}
+
+// Bag full: a dull thud and a rattle of the stuff inside.
+function bagFull() {
+  const dull = lowpass(500);
+  const rattle = highpass(1500);
+  return makeBuffer(0.55, (t) => {
+    let s = Math.sin(TAU * (75 - 25 * t) * t) * env(t, 0.004, 0.09) * 0.9;
+    s += dull(noise()) * env(t, 0.003, 0.05) * 0.7;
+    const d = t - 0.1;
+    if (d > 0) s += rattle(noise()) * Math.exp(-d / 0.05) * 0.25 * (0.5 + 0.5 * Math.sin(TAU * 40 * d));
+    return s;
+  });
+}
+
+// Getting in the car: the door, the starter grinding, the engine catching and idling off.
+function driveHome() {
+  const dull = lowpass(700);
+  const latch = highpass(2000);
+  const motor = lowpass(450);
+  const rumble = lowpass(180);
+  const dur = 5;
+  let phase = 0;
+  let crank = 0;
+  return makeBuffer(dur, (t) => {
+    let s = 0;
+    // the door: a heavy thump, then the latch
+    s += (Math.sin(TAU * 60 * t) * env(t, 0.003, 0.08) + dull(noise()) * env(t, 0.003, 0.05) * 0.8) * 0.9;
+    const l = t - 0.13;
+    if (l > 0) s += latch(noise()) * Math.exp(-l / 0.01) * 0.5;
+    // the starter: rr-rr-rr
+    const c = t - 0.6;
+    if (c > 0 && c < 1.0) {
+      crank += (80 + 30 * Math.sin(TAU * 6 * c)) / SR;
+      const on = Math.sin(TAU * 6.5 * c) > -0.3 ? 1 : 0.15;
+      s += motor(((crank % 1) * 2 - 1) + noise() * 0.3) * on * 1.4;
+    }
+    // the engine catches, a blip of revs, then a lazy idle fading as he pulls away
+    const e = t - 1.6;
+    if (e > 0) {
+      const rpm = 21 + 17 * Math.exp(-((e - 0.35) ** 2) / 0.05) - 0.5 * Math.max(0, e - 2);
+      phase = (phase + rpm / SR) % 1;
+      const fire = Math.exp(-phase * 7) * (0.7 + 0.3 * Math.sin(e * 9)); // uneven, a tired engine
+      s += (motor(fire * 2 - 0.5 + noise() * 0.2) * 1.8 + rumble(noise()) * 1.5) * Math.min(1, e / 0.1) * Math.min(1, (dur - t) / 1.6);
+    }
+    return s * 0.7;
+  });
+}
+
+// --- the catalogue -------------------------------------------------------------
+// name -> { variants: how many random versions, make(variant) }
+const RECIPES = {
+  stepConcrete: { variants: 3, make: () => footstep('concrete') },
+  stepGravel: { variants: 3, make: () => footstep('gravel') },
+  guardStep: { variants: 2, make: () => guardStep(false) },
+  guardDrag: { variants: 2, make: () => guardStep(true) },
+  keys: { variants: 3, make: keys },
+  wheeze: { variants: 1, make: wheeze },
+  swallow: { variants: 1, make: swallow },
+  sigh: { variants: 1, make: sigh },
+  snore: { variants: 1, make: snore },
+  pant: { variants: 1, make: pant },
+  bark: { variants: 3, make: bark },
+  whine: { variants: 1, make: whine },
+  crunch: { variants: 1, make: crunch },
+  windWhistle: { variants: 1, make: () => wind(true) },
+  windOpen: { variants: 1, make: () => wind(false) },
+  drip: { variants: 3, make: drip },
+  creak: { variants: 2, make: creak },
+  horn: { variants: 1, make: horn },
+  railClank: { variants: 2, make: railClank },
+  farDog: { variants: 2, make: farDog },
+  pickup: { variants: 3, make: pickup },
+  snip: { variants: 2, make: snip },
+  bagFull: { variants: 1, make: bagFull },
+  driveHome: { variants: 1, make: driveHome },
+};
+
+const cache = new Map();
+function cached(key, make) {
+  let b = cache.get(key);
+  if (!b) {
+    b = make();
+    if (b) cache.set(key, b); // null while the audio system is not ready yet: try again later
+  }
+  return b;
+}
+
+// A (random variant of a) sound by name, or null if audio isn't ready.
+export function raidBuffer(name) {
+  const r = RECIPES[name];
+  if (!r || !audioContext()) return null;
+  const v = Math.floor(Math.random() * r.variants);
+  return cached(`${name}${v}`, r.make);
+}
+
+// The guard's voice for a line that lasts about `seconds`. Two men, two throats.
+const VOICES = { kaban: 82, suchar: 112 };
+const LENGTHS = [0.9, 1.6, 2.5, 3.4];
+export function voiceBuffer(variant, { shout = false, quiet = false, seconds = 1.5 } = {}) {
+  if (!audioContext()) return null;
+  const length = LENGTHS.reduce((best, l) => (Math.abs(l - seconds) < Math.abs(best - seconds) ? l : best), LENGTHS[0]);
+  const pitch = VOICES[variant] ?? 95;
+  const kind = shout ? 'shout' : quiet ? 'quiet' : 'mutter';
+  const level = shout ? 0.8 : quiet ? 0.35 : 0.5;
+  return cached(`voice_${variant}_${kind}_${length}`, () => voice(length, { pitch, level, shout }));
+}

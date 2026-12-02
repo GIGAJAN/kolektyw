@@ -6,6 +6,7 @@ import { ITEMS } from '../data/items.js';
 import { PLAYER } from '../data/player.js';
 import { revealCore } from './cableModels.js';
 import { labelFor, describeCore, verdict } from './inspect.js';
+import { playPickup, playSnip, playBagFull } from './sounds/actionSounds.js';
 
 const HIGHLIGHT = new THREE.Color(0x3a3524);
 const NO_GLOW = new THREE.Color(0x000000);
@@ -25,6 +26,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyF' || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
+    if (!target.userData.inspected) playSnip(scene);
     revealCore(target);
     showPrompt();
     showToast(`${describeCore(id)}. ${verdict(id)}`, '#d8e6f0', 3500);
@@ -34,10 +36,12 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
     if (e.code !== 'KeyE' || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
     if (!bag.add(id)) {
+      playBagFull(scene);
       const spare = Math.round((PLAYER.bagCapacityKg - bag.weight()) * 10) / 10;
       showToast(`Plecak pełny! ${ITEMS[id].name} waży ${ITEMS[id].weightKg} kg, a zostało miejsca na ${spare} kg`, '#ff8a6a');
       return;
     }
+    playPickup(scene);
     setGlow(target, NO_GLOW);
     target.removeFromParent();
     pickups.delete(target);
