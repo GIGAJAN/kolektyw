@@ -1,0 +1,45 @@
+// What lies around in each kind of place. Weights are relative (bigger = more
+// common); counts are how many pieces a room holds before the room's multiplier.
+// Item ids come from items.js; ids that don't exist (yet) are skipped, so a
+// table can already list items another person is still adding.
+export const LOOT = {
+  // Per location type: cable table, pieces per room, and a chance of a small valuable per room.
+  types: {
+    kolkhoz: {
+      tier: 1,
+      perRoom: [0, 2],
+      valuableChance: 0.12,
+      cables: [
+        ['extension_cord', 5], ['motor_winding', 3], ['power_cable_aluminium', 3], ['telephone_cable', 2],
+        ['coax_cable', 1.5], ['power_cable_copper', 1], ['lead_sheathed_cable', 0.4],
+      ],
+    },
+    // Used by the story places (test building) and for later, richer generated types.
+    tier2: {
+      tier: 2,
+      perRoom: [1, 3],
+      valuableChance: 0.18,
+      cables: [
+        ['telephone_cable', 4], ['power_cable_copper', 3], ['coax_cable', 2], ['motor_winding', 2],
+        ['extension_cord', 2], ['power_cable_aluminium', 1.5], ['lead_sheathed_cable', 1],
+      ],
+    },
+    tier3: {
+      tier: 3,
+      perRoom: [1, 3],
+      valuableChance: 0.22,
+      cables: [
+        ['catenary_wire', 3], ['power_cable_copper', 4], ['lead_sheathed_cable', 2.5], ['motor_winding', 3],
+        ['telephone_cable', 2], ['coax_cable', 1],
+      ],
+    },
+  },
+
+  // Small valuables for the pawnshop, rare. [item id, weight]
+  valuables: [['wristwatch', 3], ['medal', 3], ['old_coins', 2], ['silver_spoons', 1.5]],
+
+  // How rich each room template is, times the number of pieces.
+  roomMultiplier: {
+    hall: 0.6, corridor: 0.5, office: 1, storage: 1.8, basement: 1.4, toilet: 0.4,
+  },
+};
