@@ -25,6 +25,22 @@ At night you raid abandoned boiler houses, railway depots, telephone exchanges a
 
 > It plays like an extraction game: **going in is easy, getting out with a full bag is the hard part.**
 
+## 📸 In the game
+
+<p align="center">
+  <img src="docs/img/screenshots/cellar.jpg" alt="The cellar: a fire pit under a hood, a barrel stove, shelves of jars and light falling through barred windows" width="100%">
+  <br><sub><b>The cellar.</b> Your home base under the panel block: barrel stove, fire, stripping bench.</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/screenshots/boiler-house.jpg" alt="An abandoned brick boiler house with rubble on the floor and a copper cable coil"><br><sub><b>The boiler house.</b> Rubble, brick and a copper coil waiting by the door.</sub></td>
+    <td width="50%"><img src="docs/img/screenshots/depot.jpg" alt="The railway depot at night: the guard in his cap stands by the tracks and asks for a bribe in Russian"><br><sub><b>The depot at night.</b> «Протокол — это бумага. Бумага — это время.» (Paperwork is paper. Paper is time.) He'll take 40 roubles.</sub></td>
+  </tr>
+</table>
+
+<sub>These screenshots are taken automatically by our check on every change (see <code>tests/smoke.mjs</code>).</sub>
+
 ## 🔁 The loop
 
 <p align="center">
