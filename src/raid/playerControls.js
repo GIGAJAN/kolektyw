@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { PLAYER } from '../data/player.js';
+import { createPauseMenu } from '../ui/pauseMenu.js';
 
 const KEYS = {
   forward: ['KeyW', 'ArrowUp'],
@@ -16,7 +17,8 @@ const KEYS = {
 // colliders: a list of THREE.Box3 the player can't walk into.
 export function createPlayerControls(camera, colliders) {
   const controls = new PointerLockControls(camera, document.body);
-  controls.pointerSpeed = PLAYER.mouseSensitivity;
+  // Read live, so the settings screen (src/ui/settings.js) can change the sensitivity while playing.
+  Object.defineProperty(controls, 'pointerSpeed', { get: () => PLAYER.mouseSensitivity, set() {} });
   camera.position.y = PLAYER.eyeHeight;
 
   const pressed = new Set();
@@ -25,7 +27,7 @@ export function createPlayerControls(camera, colliders) {
   window.addEventListener('keyup', (e) => pressed.delete(e.code));
   window.addEventListener('blur', () => pressed.clear()); // don't keep walking after alt-tab
 
-  const overlay = createPauseOverlay();
+  const overlay = createPauseMenu(); // Wznów / Ustawienia / Menu główne (src/ui/pauseMenu.js)
   const crosshair = createCrosshair();
   const hint = document.getElementById('hint');
   const lockedHint = hint?.textContent ?? '';
@@ -145,20 +147,6 @@ function tryMove(position, dx, dz, colliders) {
     position.x += dx;
     position.z += dz;
   }
-}
-
-function createPauseOverlay() {
-  const el = document.createElement('div');
-  el.style.cssText = `
-    position: fixed; inset: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 10px; cursor: pointer;
-    background: rgba(10, 10, 8, 0.55); color: #ddd6c4; font: 15px/1.5 monospace;
-    text-align: center; user-select: none;`;
-  el.innerHTML = `
-    <div style="font-size: 22px; font-weight: bold; letter-spacing: 2px;">KLIKNIJ, ŻEBY GRAĆ</div>
-    <div>W A S D – chodzenie · Shift – bieg<br>mysz – rozglądanie · Esc – pauza<br>E – podnieś / użyj · F – sprawdź kabel</div>`;
-  document.body.appendChild(el);
-  return el;
 }
 
 function createCrosshair() {

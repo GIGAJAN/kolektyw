@@ -257,6 +257,7 @@ let wanted = null;            // the mood we should be in
 const live = new Map();       // name -> { g, mood, dying }
 let timer = null;
 let musicOn = true;
+let musicLevel = MUSIC.volume; // changed by the settings screen (setMusicVolume)
 let manualTension = 0, bump = 0, bumpAt = 0;
 const guardLevels = new Map(); // guard -> 0..1
 const sourceLevels = new Map(); // 'residents' -> 0..1
@@ -269,7 +270,7 @@ function ensureGraph() {
   if (!c || !out) return false; // sound not set up yet; the timer retries
   ctx = c;
   bus = ctx.createGain();
-  bus.gain.value = musicOn ? MUSIC.volume : 0;
+  bus.gain.value = musicOn ? musicLevel : 0;
   bus.connect(out);
   return true;
 }
@@ -332,7 +333,13 @@ export function setTension(level) { manualTension = Math.max(0, Math.min(1, leve
 export function setMusicOn(on) {
   musicOn = on;
   try { localStorage.setItem(MUSIC.storageKey, on ? 'on' : 'off'); } catch { /* fine */ }
-  if (bus) bus.gain.setTargetAtTime(on ? MUSIC.volume : 0, ctx.currentTime, 0.2);
+  if (bus) bus.gain.setTargetAtTime(on ? musicLevel : 0, ctx.currentTime, 0.2);
+}
+
+// Settings screen (#91): the music bus level (0..1). Safe to call before the music starts.
+export function setMusicVolume(v) {
+  musicLevel = v;
+  if (bus && musicOn) bus.gain.setTargetAtTime(v, ctx.currentTime, 0.1);
 }
 
 // ---- listening for the raid ----

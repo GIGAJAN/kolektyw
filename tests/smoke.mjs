@@ -47,7 +47,7 @@ async function checkCanvas(scenario, page) {
 }
 
 // Clean shots for the README: the same view, without the "click to play"
-// pause screen, the version badge, the controls hint and the debug button.
+// pause screen (and the title screen, which the ?debug starts skip), the version badge, the controls hint and the debug button.
 // The in-game HUD (bag, money, clock) stays, because it is part of the game.
 async function readmeShot(page, name) {
   await page.evaluate(() => {
@@ -70,6 +70,11 @@ async function readmeShot(page, name) {
   await wait(6000);
   await checkCanvas(s, page);
   await page.screenshot({ path: `${SHOTS}raid.png` });
+  await page.close();
+
+  // The title screen now covers `/`, so the README shot of the boiler house starts in it directly.
+  page = await openPage(s + ' (boiler house)', '/?debug&scene=building');
+  await wait(4000);
   await readmeShot(page, 'boiler-house');
   await page.close();
 
