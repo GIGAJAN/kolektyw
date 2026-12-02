@@ -41,12 +41,16 @@ const STATE_PL = {
 
 /**
  * Starts the depot raid, but only when asked for.
- * @returns {{update: Function}|null} null when the switch is absent — the caller then
- *          carries on exactly as before.
+ * @param {boolean} [force] start it without the ?scene=depot switch (scene menus, tests)
+ * @returns {{update: Function, stop: Function}|null} null when it was not asked for —
+ *          the caller then carries on exactly as before.
  */
-export function maybeStartDepot({ scene, camera, renderer, controls, room }) {
-  const wanted = new URLSearchParams(location.search).get('scene');
-  if (wanted !== 'depot') return null;
+export function maybeStartDepot({ scene, camera, renderer, controls, room, force = false }) {
+  if (!force && new URLSearchParams(location.search).get('scene') !== 'depot') return null;
+
+  // Remember what we are about to change, so stop() can put it all back.
+  const previous = { background: scene.background, fog: scene.fog, controls: controls && controls.enabled };
+  let live = true;
 
   // Step aside for the raid: the test room and its orbit camera are not part of it.
   if (room) scene.remove(room);
@@ -121,6 +125,7 @@ export function maybeStartDepot({ scene, camera, renderer, controls, room }) {
   };
   // The skeleton's hint line describes the orbit camera, which is not in use here.
   const hint = el('hint');
+  const hintBefore = hint ? hint.innerHTML : '';
   if (hint) hint.innerHTML = 'przeciągnij myszą = rozejrzyj się · WSAD = chodzenie · SHIFT = bieg<br>'
     + 'E = zapłać · Q = rzuć kiełbasę · <span style="color:#9a8a4e">stój nieruchomo, a cię nie usłyszy</span>';
 
@@ -152,10 +157,10 @@ export function maybeStartDepot({ scene, camera, renderer, controls, room }) {
   const cv = renderer.domElement;
   cv.style.touchAction = 'none';
   let dragging = false, lastX = 0, lastY = 0;
-  cv.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointerup', (e) => { dragging = false; cv.releasePointerCapture(e.pointerId); });
+  cv.addEventListener('pointerdown', (e) => { if (!live) return; dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointerup', (e) => { dragging = false; if (live) cv.releasePointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
+    if (!dragging || !live) return;
     yaw -= (e.clientX - lastX) * 0.0045;
     pitch = Math.max(-1.1, Math.min(0.75, pitch - (e.clientY - lastY) * 0.0035));
     lastX = e.clientX; lastY = e.clientY;
@@ -163,6 +168,7 @@ export function maybeStartDepot({ scene, camera, renderer, controls, room }) {
 
   const keys = {};
   window.addEventListener('keydown', (e) => {
+    if (!live) return;
     keys[e.code] = true;
     if (e.code === 'KeyE') tryPay();
     if (e.code === 'KeyQ') throwSausage();
@@ -268,5 +274,19 @@ export function maybeStartDepot({ scene, camera, renderer, controls, room }) {
     ui.noise.style.width = noise + '%';
   }
 
-  return { update, posts, playerPos };
+  // Leaving the raid: put the scene back exactly as it was handed over. Needed for the
+  // scene switching in #12, and it keeps this module from being a one-way door.
+  function stop() {
+    if (!live) return;
+    live = false;
+    scene.remove(world);
+    hud.remove();
+    scene.background = previous.background;
+    scene.fog = previous.fog;
+    if (controls) controls.enabled = previous.controls;
+    if (room) scene.add(room);
+    if (hint) hint.innerHTML = hintBefore;
+  }
+
+  return { update, stop, posts, playerPos };
 }
