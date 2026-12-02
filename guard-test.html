@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Złomiarz — strażnicy OKT w depo</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0e100d; }
+  canvas { display: block; }
+  body { font: 13px/1.4 monospace; color: #c9c2b0; }
+  #hud { position: fixed; top: 14px; left: 16px; pointer-events: none; text-shadow: 0 0 6px #000; }
+  #hud b { color: #ffe3a8; }
+  #noiseWrap { width: 180px; height: 8px; background: #2b2e27; margin-top: 6px; }
+  #noise { height: 100%; width: 0%; background: #c0603f; transition: width .2s; }
+  #keys { margin-top: 12px; color: #6e6a5c; }
+  #state { position: fixed; top: 14px; right: 16px; text-align: right; color: #9a8a4e;
+           text-shadow: 0 0 6px #000; pointer-events: none; }
+  #subs { position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%);
+          width: min(760px, 90vw); text-align: center; pointer-events: none; }
+  #who { font-size: 11px; color: #9a8a4e; letter-spacing: 2px; margin-bottom: 4px; }
+  #subRu { font-size: 20px; color: #ffe3a8; text-shadow: 0 0 8px #000; }
+  #subPl { font-size: 13px; color: #8e8a7c; margin-top: 4px; }
+  #prompt { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%);
+            background: #1a1c18; border: 1px solid #9a8a4e; padding: 10px 18px; color: #ffe3a8; display: none; }
+  #caught { position: fixed; inset: 0; background: rgba(60,18,12,.55); display: none;
+            align-items: center; justify-content: center; font-size: 34px; letter-spacing: 6px; color: #ffd9c0; }
+  #boot { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #8e8a7c; }
+  #err { position: fixed; inset: 0; background: #1b1310; color: #ffb9a0; padding: 28px;
+         display: none; overflow: auto; white-space: pre-wrap; font-size: 13px; }
+  #err b { color: #ffe3a8; display: block; margin-bottom: 10px; font-size: 15px; }
+</style>
+<!-- Three.js straight from a CDN, same version as index.html: no npm, no build step. -->
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+    }
+  }
+</script>
+</head>
+<body>
+<div id="hud">
+  <div>PIENIĄDZE: <b id="money">120</b></div>
+  <div style="margin-top:8px">HAŁAS</div>
+  <div id="noiseWrap"><div id="noise"></div></div>
+  <div id="keys">
+    przeciągnij myszą = rozejrzyj się<br>
+    WSAD = chodzenie · SHIFT = bieg<br>
+    E = zapłać · Q = rzuć kiełbasę<br>
+    <span style="color:#9a8a4e">stój nieruchomo, a cię nie usłyszy</span>
+  </div>
+</div>
+<div id="state"></div>
+<div id="subs">
+  <div id="who"></div>
+  <div id="subRu"></div>
+  <div id="subPl"></div>
+</div>
+<div id="prompt"></div>
+<div id="caught">ZŁAPANY</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GuardPost } from './src/raid/guardAI.js';
+
+// ------------------------------------------------------------ raid scene ---
+// Night at the railway depot. Two OKT guards on patrol with their dogs.
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const fogColor = 0x14160f;
+scene.background = new THREE.Color(fogColor);
+scene.fog = new THREE.Fog(fogColor, 6, 46);
+
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 120);
+
+scene.add(new THREE.AmbientLight(0x6b7a6b, 0.5));
+const moon = new THREE.DirectionalLight(0x9fb0c0, 0.35);
+moon.position.set(-8, 14, 6);
+scene.add(moon);
+
+const flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), flat(0x2b2b26));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+// Two rails and sleepers, so it reads as a depot and not an empty field.
+for (const x of [-1.2, 1.2]) {
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 80), flat(0x4a4338));
+  rail.position.set(x, 0.12, 0);
+  scene.add(rail);
+}
+for (let z = -38; z < 38; z += 2.2) {
+  const sleeper = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 0.42), flat(0x332c24));
+  sleeper.position.set(0, 0.05, z);
+  scene.add(sleeper);
+}
+
+// Crates to hide behind — they stop his eyes, but never the dog's nose.
+const crateMat = flat(0x4a3f2e);
+for (const [x, z, s] of [[-7, -6, 1.3], [6, 4, 1.1], [-9, 10, 1.6], [8, -13, 1.2], [-5, 20, 1.4], [10, 16, 1.0]]) {
+  const crate = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
+  crate.position.set(x, s / 2, z);
+  crate.rotation.y = Math.random();
+  scene.add(crate);
+}
+
+// The car: the extraction point you came in on.
+// Note: Object3D.position is a read-only property in three.js, so it has to be set with
+// position.set(...). Assigning a fresh Vector3 onto it throws in a module (strict mode).
+const car = new THREE.Group();
+const carBody = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.6, 3.9), flat(0x3b4038));
+carBody.position.set(0, 0.62, 0);
+car.add(carBody);
+const carCabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.52, 1.9), flat(0x2f332c));
+carCabin.position.set(0, 1.14, -0.15);
+car.add(carCabin);
+for (const [wx, wz] of [[-0.82, 1.3], [0.82, 1.3], [-0.82, -1.3], [0.82, -1.3]]) {
+  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.2, 10), flat(0x171514));
+  wheel.rotation.z = Math.PI / 2;
+  wheel.position.set(wx, 0.33, wz);
+  car.add(wheel);
+}
+car.position.set(3.4, 0, 25);
+car.rotation.y = 0.3;
+scene.add(car);
+
+// ---- player ----------------------------------------------------------------
+const playerPos = new THREE.Vector3(0, 1.7, 22);
+let yaw = Math.PI, pitch = -0.04;
+camera.rotation.order = 'YXZ';
+
+function placeCamera() {
+  camera.position.copy(playerPos);
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+}
+placeCamera();
+window.__player = playerPos;   // handy when debugging from the console
+
+// Look around by dragging. No pointer lock: inside an embedded frame it is often
+// refused, and a page that silently stops responding is worse than a drag.
+const cv = renderer.domElement;
+cv.style.touchAction = 'none';
+let dragging = false, lastX = 0, lastY = 0;
+cv.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointerup', (e) => { dragging = false; cv.releasePointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  yaw -= (e.clientX - lastX) * 0.0045;
+  pitch = Math.max(-1.1, Math.min(0.75, pitch - (e.clientY - lastY) * 0.0035));
+  lastX = e.clientX; lastY = e.clientY;
+});
+
+const keys = {};
+window.addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (e.code === 'KeyE') tryPay();
+  if (e.code === 'KeyQ') throwSausage();
+  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'].includes(e.code)) e.preventDefault();
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+let money = 120;
+let noise = 0;
+
+// ---- HUD -------------------------------------------------------------------
+const el = {
+  money: document.getElementById('money'),
+  noise: document.getElementById('noise'),
+  who: document.getElementById('who'),
+  ru: document.getElementById('subRu'),
+  pl: document.getElementById('subPl'),
+  prompt: document.getElementById('prompt'),
+  caught: document.getElementById('caught'),
+  state: document.getElementById('state'),
+};
+let subTimer = 0;
+function say({ ru, pl, name }) {
+  el.who.textContent = name.full.toUpperCase();
+  el.ru.textContent = ru;
+  el.pl.textContent = pl;
+  subTimer = 3.6;
+}
+function showPrompt(text) {
+  el.prompt.style.display = text ? 'block' : 'none';
+  if (text) el.prompt.textContent = text;
+}
+
+// ---- the guards ------------------------------------------------------------
+const V = (x, z) => new THREE.Vector3(x, 0, z);
+const posts = [
+  new GuardPost({
+    scene, variant: 'kaban',
+    waypoints: [V(-4, 17), V(-4, -2), V(4, -10), V(4, 13)],
+    onSay: say, onPrompt: showPrompt, onCaught: caught,
+    onNoise: (n) => { noise = Math.min(100, noise + n); },
+  }),
+  new GuardPost({
+    scene, variant: 'suchar',
+    waypoints: [V(9, -18), V(-9, -22), V(-9, 2), V(9, -4)],
+    onSay: say, onPrompt: showPrompt, onCaught: caught,
+    onNoise: (n) => { noise = Math.min(100, noise + n); },
+  }),
+];
+
+window.__posts = posts;   // handy when debugging from the console
+
+function tryPay() {
+  for (const p of posts) {
+    if (p.state === 'shakedown' && money >= 40) {
+      if (p.pay()) { money -= 40; el.money.textContent = money; }
+      return;
+    }
+  }
+}
+
+function throwSausage() {
+  const spot = playerPos.clone().addScaledVector(new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), 6);
+  spot.y = 0;
+  const s = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.09), flat(0x8a4232));
+  s.position.copy(spot).setY(0.05);
+  scene.add(s);
+  setTimeout(() => scene.remove(s), 12000);
+  let best = null, bestD = Infinity;
+  for (const p of posts) {
+    const d = p.dog.position.distanceTo(spot);
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  if (best) best.throwSausage(spot);
+}
+
+let caughtTimer = 0;
+function caught() {
+  if (caughtTimer > 0) return;
+  caughtTimer = 2.2;
+  el.caught.style.display = 'flex';
+}
+
+
+// ---- loop ------------------------------------------------------------------
+const clock = new THREE.Clock();
+const STATE_PL = {
+  patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', approach: 'idzie do ciebie',
+  shakedown: 'targuje się', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza', bribed: 'przekupiony',
+};
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  // Standing still is a real tactic here: he cannot hear you.
+  const running = !!keys.ShiftLeft || !!keys.ShiftRight;
+  const speed = running ? 3.4 : 1.9;
+  const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
+  const r = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  const moving = f !== 0 || r !== 0;
+  if (moving) {
+    const len = Math.hypot(f, r);
+    const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    playerPos.addScaledVector(fwd, (f / len) * speed * dt);
+    playerPos.addScaledVector(right, (r / len) * speed * dt);
+    playerPos.x = Math.max(-40, Math.min(40, playerPos.x));
+    playerPos.z = Math.max(-40, Math.min(40, playerPos.z));
+  }
+  placeCamera();
+
+  const player = { position: playerPos, moving, running };
+  for (const p of posts) p.update(dt, player);
+
+  // A small read-out, so you can see which state he is in while you learn his tells.
+  const near = posts.reduce((a, b) =>
+    a.guard.position.distanceTo(playerPos) < b.guard.position.distanceTo(playerPos) ? a : b);
+  el.state.textContent = (STATE_PL[near.state] || near.state)
+    + '  ·  ' + near.guard.position.distanceTo(playerPos).toFixed(0) + ' m';
+
+  if (subTimer > 0) {
+    subTimer -= dt;
+    if (subTimer <= 0) { el.who.textContent = ''; el.ru.textContent = ''; el.pl.textContent = ''; }
+  }
+  if (caughtTimer > 0) {
+    caughtTimer -= dt;
+    if (caughtTimer <= 0) {
+      el.caught.style.display = 'none';
+      playerPos.set(0, 1.7, 22);          // back to the car
+    }
+  }
+  noise = Math.max(0, noise - 9 * dt);
+  el.noise.style.width = noise + '%';
+
+  renderer.render(scene, camera);
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
