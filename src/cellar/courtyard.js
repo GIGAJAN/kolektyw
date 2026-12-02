@@ -97,7 +97,7 @@ export function createCourtyard(camera, { goTo, isPlaying = () => true }) {
     spawn: { position: new THREE.Vector3(YARD.doorX + 2, 0, YARD.doorZ - 4), lookAt: new THREE.Vector3(0, 3, -3) },
     far: 450, // the sky sphere and the tether are far away
     toneMapping: THREE.ACESFilmicToneMapping,
-    exposure: 1.3,
+    exposure: 1.7,
     switchLabel: '🔥 Do piwnicy',
     switchTo: 'cellar',
     onEnter() {
