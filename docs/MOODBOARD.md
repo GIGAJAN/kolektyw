@@ -61,6 +61,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#e8dfc8](https://placehold.co/60x30/e8dfc8/e8dfc8.png) | `#e8dfc8` | Paper-warm UI text (`src/market/scrapyard.js`, `src/raid/depot.js`) |
 | ![#9fdc7a](https://placehold.co/60x30/9fdc7a/9fdc7a.png) | `#9fdc7a` | The one "good news" green: price goes up (`src/market/priceBoard.js`) |
 | ![#26221b](https://placehold.co/60x30/26221b/26221b.png) | `#26221b` | Dark panel of the 2D screens: scrapyard and upgrade catalogue (`src/market/scrapyard.js`, `src/cellar/upgradeShop.js`) |
+| ![#5a4632](https://placehold.co/60x30/5a4632/5a4632.png) | `#5a4632` | Plank wood: cellar shelf, crate, radio table (`src/cellar/props.js`, `src/market/radio.js`) |
 | ![#e0b25a](https://placehold.co/60x30/e0b25a/e0b25a.png) | `#e0b25a` | Brass-yellow titles and "buy / sell" buttons on the 2D screens |
 
 ## 3. Places and architecture
@@ -87,7 +88,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Wrecked Soviet electronics, gold pins, palladium capacitors. [Duga radar system: wreckage of electronic devices](https://commons.wikimedia.org/wiki/File:Duga_radar_system-_wreckage_of_electronic_devices_(37885983754).jpg), Jorge Franganillo, CC BY 2.0
 - Barrel stove, kettle, a tin mug, a lamp on a wire.
 - Upgrades you can see: the barrel stove gets bricked in with a brick chimney (`#8a4a35`, soot `#2b2725`); a hand cable stripper with brick-red handles lies on the bench next to the knife. Wooden notice board with pinned paper on the cellar wall = the upgrade catalogue.
-- Old radio, tape recorder, a clock that stopped.
+- Old radio, tape recorder, a clock that stopped. The cellar radio (`src/market/radio.js`): a small guard-coat-green receiver (`#4a4f3f`) with a cream dial (`#e8dfc8`, glows `#ffe3a8` when on), rust needle (`#8a4a35`) and dark cloth speaker (`#2b2d27`), on a little plank table (wood `#5a4632`) against the back wall.
 - Wheelbarrow, rusty car, handcart, railway sleepers.
 - Wrenches, bolt cutters, a bag that is always too small.
 - Minigame screens (e.g. cable stripping): a dark panel `#2b2d27` over a dimmed game, monospace cream text `#e8dfc8`, copper `#c87533` for the core, green `#9fdc7a` for "good", rust `#8a4a35` for mistakes. No new colours.
@@ -109,7 +110,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Stove crackle, kettle starting to sing
 - Keys jingling (the guard), a dog panting, a growl behind a fence
 - Fluorescent hum, a tube clicking on
-- Radio static, a half-heard voice in Russian
+- Radio static, a half-heard voice in Russian (the cellar radio: tuning sweep, a warbly four-note shortwave chime, then a murmuring announcer that is never intelligible, over low static)
 - Wind in broken windows, a loose metal sheet banging
 - Copper cable dropped on concrete: a clean, bright "tink"
 

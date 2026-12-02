@@ -14,6 +14,7 @@ import { createProps } from './props.js';
 import { createUpgradeShop } from './upgradeShop.js';
 import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
 import { glowTexture } from './textures.js';
+import { createRadio } from '../market/radio.js'; // the news radio (#25) lives in the market folder
 
 // Direction the sunlight travels (from the yard, down through the windows).
 const SUN_DIR = new THREE.Vector3(-1.2, -2.0, 3).normalize();
@@ -51,6 +52,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
   const upgradeLook = () => applyUpgradeVisuals({ stove, bench });
   upgradeLook();
   const shopUse = createUpgradeShop(camera, board, isPlaying, upgradeLook);
+  const radio = createRadio(scene, camera, isPlaying); // table + radio at the back wall, E to listen
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
@@ -80,6 +82,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
       stoveUse.update(dt);
       benchUse.update(dt);
       shopUse.update();
+      radio.update(dt);
       storage.show(true);
       storage.update();
       dust.update(dt);
@@ -93,6 +96,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
       stoveUse.reset();
       benchUse.reset();
       shopUse.reset();
+      radio.reset();
       storage.show(false);
     },
   };

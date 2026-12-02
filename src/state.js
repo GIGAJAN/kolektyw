@@ -9,6 +9,7 @@
 //   state.inventory = [{ item: 'extension_cord', count: 1 }]
 //   state.metals    = { copper_burnt: 0.4 }
 import { ITEMS } from './data/items.js';
+import { EVENTS, FLAVOUR } from './data/news.js';
 
 const SAVE_KEY = 'zlomiarz-save-v1';
 
@@ -20,6 +21,7 @@ function freshState() {
     metals: {},        // processed metal ready to sell, in kg: { copper_burnt: 0.8 }
     prices: {},        // today's scrapyard price per kg: { copper_burnt: 63 } (filled by src/market/prices.js)
     priceHistory: {},  // the last days' prices, oldest first: { copper_burnt: [60, 58, 63] }
+    news: { active: [], today: null }, // market events from the radio: active = [{ id, left, days, real }] (src/market/events.js)
     upgrades: {        // station levels (see GAME_DESIGN section 5); 0 = don't have it yet
       stove: 1,
       strippingBench: 1,
@@ -113,6 +115,17 @@ function applySave(saved) {
   if (isObj(saved.priceHistory)) {
     for (const [id, h] of Object.entries(saved.priceHistory)) {
       if (Array.isArray(h) && h.length > 0 && h.every(isNum)) fresh.priceHistory[id] = h;
+    }
+  }
+  if (isObj(saved.news)) {
+    if (Array.isArray(saved.news.active)) {
+      fresh.news.active = saved.news.active
+        .filter((a) => a && EVENTS.some((e) => e.id === a.id) && isNum(a.left) && a.left > 0 && isNum(a.days) && a.days >= a.left)
+        .map((a) => ({ id: a.id, left: a.left, days: a.days, real: a.real !== false }));
+    }
+    const t = saved.news.today;
+    if (isObj(t) && (t.kind === 'quiet' || (t.kind === 'event' && EVENTS.some((e) => e.id === t.id)) || (t.kind === 'flavour' && FLAVOUR.some((f) => f.id === t.id)))) {
+      fresh.news.today = { kind: t.kind, id: t.id };
     }
   }
   if (isObj(saved.upgrades)) {
