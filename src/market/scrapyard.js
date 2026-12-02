@@ -7,6 +7,7 @@ import { state, removeMetal } from '../state.js';
 import { priceOf } from './prices.js';
 import { autosave } from '../ui/savedFlash.js';
 import { renderPriceBoard, formatPrice } from './priceBoard.js';
+import { createBuyers } from './buyers.js';
 
 const rub = (n) => `${Math.round(n).toLocaleString('pl-PL')} rub.`;
 const kg = (n) => String(Math.round(n * 10) / 10);
@@ -18,6 +19,7 @@ export function createScrapyard() {
   const money = createMoneyCounter();
   const openButton = createOpenButton();
   const screen = createScreen();
+  const buyers = createBuyers(); // pawnshop + shady garage buttons
   let isOpen = false;
 
   function sell(metalId) {
@@ -100,9 +102,10 @@ export function createScrapyard() {
     // The "Skup złomu" button only makes sense in the cellar.
     showButton(visible) {
       openButton.style.display = visible ? 'block' : 'none';
+      buyers.showButtons(visible);
       if (!visible) close();
     },
-    get isOpen() { return isOpen; },
+    get isOpen() { return isOpen || buyers.isOpen; },
   };
 }
 
