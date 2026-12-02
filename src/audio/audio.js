@@ -23,6 +23,8 @@ let uiBus = null;      // flat UI sounds, audible in every place
 const buses = new Map(); // scene -> GainNode
 let activeScene = null;
 let muted = false;
+let masterLevel = AUDIO.masterVolume; // changed by the settings screen (setMasterVolume)
+let sfxLevel = 1;
 
 // Call once at start-up with the game camera.
 export function initAudio(camera) {
@@ -30,11 +32,12 @@ export function initAudio(camera) {
   camera.add(listener);
   const ctx = listener.context;
   master = ctx.createGain();
-  master.gain.value = AUDIO.masterVolume;
+  master.gain.value = masterLevel;
   // Re-route the listener's output through our master knob.
   listener.gain.disconnect();
   listener.gain.connect(master);
   master.connect(ctx.destination);
+  listener.gain.gain.value = sfxLevel;
   uiBus = ctx.createGain();
   uiBus.connect(master);
 
@@ -44,8 +47,19 @@ export function initAudio(camera) {
   addEventListener('keydown', (e) => {
     if (e.code !== 'KeyM' || e.repeat) return;
     muted = !muted;
-    master.gain.setTargetAtTime(muted ? 0 : AUDIO.masterVolume, ctx.currentTime, 0.05);
+    master.gain.setTargetAtTime(muted ? 0 : masterLevel, ctx.currentTime, 0.05);
   });
+}
+
+// Settings screen (#91): master volume, and the effects volume (every place's sounds go through the
+// listener's gain; the music bus bypasses it, see music.js setMusicVolume). Safe to call before initAudio.
+export function setMasterVolume(v) {
+  masterLevel = v;
+  if (master && !muted) master.gain.setTargetAtTime(v, listener.context.currentTime, 0.05);
+}
+export function setSfxVolume(v) {
+  sfxLevel = v;
+  if (listener) listener.gain.gain.setTargetAtTime(v, listener.context.currentTime, 0.05);
 }
 
 export const audioContext = () => listener?.context ?? null;

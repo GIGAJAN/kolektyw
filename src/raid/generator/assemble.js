@@ -8,6 +8,7 @@ import { generateLayout, edgeCentre } from './layout.js';
 import { createMaterials, PROPS } from './props.js';
 import { chooseLoot } from './cables.js';
 import { createValuableModel } from '../valuableModel.js';
+import { createElectronicsModel } from '../electronicsModels.js';
 import { ITEMS } from '../../data/items.js';
 import { buildYard } from './yard.js';
 import { LOOT } from '../../data/loot.js';
@@ -202,7 +203,8 @@ export function buildBuilding(rng, typeCfg) {
           if (blocked.some((b) => overlaps(spot, b, 0.5))) continue;
         }
         if (placedCables.some((q) => Math.hypot(q.x - x, q.z - z) < 0.8)) continue;
-        const model = ITEMS[id].kind === 'cable' ? createCableModel(id) : createValuableModel(id) /* electronics get their own models in #31 */;
+        const kind = ITEMS[id].kind;
+        const model = kind === 'cable' ? createCableModel(id) : kind === 'electronics' ? createElectronicsModel(id) : createValuableModel(id);
         model.position.set(x, y, z);
         model.rotation.y = rng.range(0, Math.PI * 2);
         // Some cables still carry current (see src/raid/hazards/live.js).

@@ -10,6 +10,7 @@ import { RAID_LOCATIONS } from './raid/locations.js';
 import { createRaidRuntime } from './raid/raidLocation.js';
 import { DEBUG_SCENE } from './debug.js';
 import { initAudio } from './audio/audio.js';
+import { initTitleScreen } from './ui/titleScreen.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -69,3 +70,6 @@ const courtyard = createCourtyard(camera, {
 const allPlaces = { ...places, cellar, courtyard };
 const startIn = allPlaces[DEBUG_SCENE] ? DEBUG_SCENE : RAID_LOCATIONS[0].id;
 const views = createViews({ renderer, camera, player, colliders }, allPlaces, startIn);
+
+// The title screen on top of the first view (skipped with ?debug); also applies the saved settings.
+initTitleScreen({ camera });
