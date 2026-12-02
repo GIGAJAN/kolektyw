@@ -28,7 +28,7 @@ export function createCellarView(renderer, { onDoor }) {
   const dust = addSunbeams(scene);
 
   // Faint cold fill so corners far from the fire aren't pitch black.
-  scene.add(new THREE.HemisphereLight(0x8494a6, 0x2a2018, 0.35));
+  scene.add(new THREE.HemisphereLight(0x8494a6, 0x2a2018, 0.6));
 
   const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.05, 400);
   camera.position.set(-2.4, 1.6, 4.0);
@@ -55,7 +55,7 @@ export function createCellarView(renderer, { onDoor }) {
   return {
     scene, camera, controls,
     toneMapping: THREE.ACESFilmicToneMapping,
-    exposure: 1.15,
+    exposure: 1.45,
     update(dt) {
       controls.update();
       camera.position.clamp(inside.min, inside.max);

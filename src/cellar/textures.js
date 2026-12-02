@@ -101,7 +101,7 @@ export function paintedWall() {
     if (h < PAINT_TOP && peel < 0.66) {
       // Glossy oil paint, slightly uneven
       const s = 0.85 + (grain - 0.5) * 0.15 + (dirt - 0.5) * 0.2;
-      [r, g, b] = [0.21 * s, 0.31 * s, 0.28 * s];
+      [r, g, b] = [0.24 * s, 0.4 * s, 0.34 * s];
       height = 0.6 + (grain - 0.5) * 0.1;
       rough = 0.42 + dirt * 0.2;
     } else {
@@ -125,8 +125,8 @@ export function ceilingSlab() {
     const seam = board < 0.025 ? 1 : 0;
     const woodGrain = n2(u * 4, v * 160, 4, 160);
     const stain = fbm(n, u, v, 3, 5);
-    let g = 0.52 + (woodGrain - 0.5) * 0.08 - seam * 0.12 - Math.max(0, stain - 0.55) * 0.5;
-    return [g, g * 0.98, g * 0.94, clamp01(0.5 + (woodGrain - 0.5) * 0.4 - seam * 0.5), 0.92];
+    let g = 0.6 + (woodGrain - 0.5) * 0.05 - seam * 0.05 - Math.max(0, stain - 0.55) * 0.5;
+    return [g, g * 0.98, g * 0.94, clamp01(0.5 + (woodGrain - 0.5) * 0.25 - seam * 0.3), 0.92];
   });
 }
 
@@ -184,9 +184,9 @@ export function rustySteel() {
     const rust = fbm(n, u, v, 4, 5);
     const grain = fbm(n2, u, v, 32, 3);
     const t = clamp01((rust - 0.42) * 3);
-    const r = mix(0.16, 0.36, t) + (grain - 0.5) * 0.06;
-    const g = mix(0.16, 0.17, t) + (grain - 0.5) * 0.05;
-    const b = mix(0.17, 0.09, t) + (grain - 0.5) * 0.04;
+    const r = mix(0.1, 0.3, t) + (grain - 0.5) * 0.06;
+    const g = mix(0.1, 0.14, t) + (grain - 0.5) * 0.05;
+    const b = mix(0.11, 0.07, t) + (grain - 0.5) * 0.04;
     return [r, g, b, 0.5 + t * 0.3 + (grain - 0.5) * 0.2, mix(0.45, 0.95, t)];
   });
 }

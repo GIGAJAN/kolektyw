@@ -42,7 +42,7 @@ export function createFireplace() {
   g.add(fire.object);
 
   // The firelight. Slightly off-centre so shadows aren't perfectly symmetrical.
-  const light = new THREE.PointLight(0xff8a3c, 9, 0, 2);
+  const light = new THREE.PointLight(0xff8a3c, 26, 0, 2);
   light.position.set(0.05, top + 0.5, 0.05);
   light.castShadow = true;
   light.shadow.mapSize.set(1024, 1024);
@@ -60,7 +60,7 @@ export function createFireplace() {
     time += dt;
     // Flicker: a few sine waves at odd speeds look like random fire.
     const f = 0.82 + 0.1 * Math.sin(time * 11.3) + 0.06 * Math.sin(time * 23.7 + 1.3) + 0.05 * Math.sin(time * 5.1 + 2);
-    light.intensity = 9 * f;
+    light.intensity = 26 * f;
     glow.intensity = 1.2 * f;
     light.position.x = 0.05 + Math.sin(time * 7.1) * 0.03;
     light.position.z = 0.05 + Math.cos(time * 6.3) * 0.03;
@@ -125,9 +125,9 @@ function createFlames(baseY) {
   }
   // Steady glow at the base of the fire
   const core = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTexture(1), color: 0xff7a20, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55,
+    map: glowTexture(1), color: 0xff7a20, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7,
   }));
-  core.scale.set(0.9, 0.5, 1);
+  core.scale.set(1.0, 0.6, 1);
   core.position.y = baseY + 0.05;
   group.add(core);
 
@@ -160,11 +160,11 @@ function createFlames(baseY) {
         d.age = 0;
         d.life = 0.5 + Math.random() * 0.5;
         d.x = (Math.random() - 0.5) * 0.36; d.z = (Math.random() - 0.5) * 0.36;
-        d.size = 0.16 + Math.random() * 0.16;
+        d.size = 0.24 + Math.random() * 0.22;
         d.sway = Math.random() * 6;
       }
       const a = d.age;
-      s.position.set(d.x * (1 - a * 0.7) + Math.sin(a * 6 + d.sway) * 0.03, baseY + a * 0.55, d.z * (1 - a * 0.7));
+      s.position.set(d.x * (1 - a * 0.7) + Math.sin(a * 6 + d.sway) * 0.03, baseY + a * 0.7, d.z * (1 - a * 0.7));
       const w = d.size * (1 - a * 0.75);
       s.scale.set(w, w * 1.8, 1);
       color.copy(hot).lerp(cool, Math.min(1, a * 1.4));
