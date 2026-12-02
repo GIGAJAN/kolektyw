@@ -102,6 +102,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Wheelbarrow, rusty car, handcart, railway sleepers.
 - Wrenches, bolt cutters, a bag that is always too small.
 - Minigame screens (e.g. cable stripping): a dark panel `#2b2d27` over a dimmed game, monospace cream text `#e8dfc8`, copper `#c87533` for the core, green `#9fdc7a` for "good", rust `#8a4a35` for mistakes. No new colours.
+- The precious metals section of the scrapyard (`src/market/preciousPanel.js`, `priceBoard.js`): same dark panel (`#26221b`), brass title `#e0b25a`, cream text `#e8dfc8`. Everything in grams, a second small price table "metale szlachetne" (rub./g). Dry radio jokes for gold and palladium news. No new colours.
 - Scrapyard orders and elevator needs (`src/market/ordersPanel.js`, `elevatorNeeds.js`): the owner's requests are written like a handwritten note with a dry joke ("don't ask what for"); the elevator needs sit in a small inset box with a 🛰 mark, brass title, green when you already have enough. Same dark panel, no new look.
 
 ## 6. Music and sounds
