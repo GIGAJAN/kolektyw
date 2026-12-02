@@ -12,6 +12,7 @@ import { GuardPost } from './guardAI.js';
 import { GUARD_TUNING } from '../data/guards.js';
 import { createCableModel } from './cableModels.js';
 import { createDepotHud } from './depotHud.js';
+import { createGuardSounds } from './sounds/guardSounds.js';
 import { state } from '../state.js';
 
 const SIZE = 40;                               // the depot reaches from -40 to +40 m
@@ -131,10 +132,22 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     route.reduce((best, p, i) => (p.distanceTo(START) > route[best].distanceTo(START) ? i : best), 0);
   const route1 = [V(-4, 17), V(-4, -2), V(4, -10), V(4, 13)];
   const route2 = [V(9, -18), V(-9, -22), V(-9, 2), V(9, -4)];
-  const posts = [
-    new GuardPost({ ...shared, variant: 'kaban', waypoints: route1, startIndex: farthestFromStart(route1) }),
-    new GuardPost({ ...shared, variant: 'suchar', waypoints: route2, startIndex: farthestFromStart(route2) }),
-  ];
+  // Each guard gets his own sounds (keys, steps, muttering, his dog). A line on the
+  // HUD also plays as a murmur or a shout from that guard.
+  const guardSounds = [];
+  const makePost = (variant, route) => {
+    const index = guardSounds.length;
+    const post = new GuardPost({
+      ...shared,
+      onSay: (line) => { hud.say(line); guardSounds[index].say(line); },
+      variant,
+      waypoints: route,
+      startIndex: farthestFromStart(route),
+    });
+    guardSounds.push(createGuardSounds(post, scene));
+    return post;
+  };
+  const posts = [makePost('kaban', route1), makePost('suchar', route2)];
 
   // E: pay the guard who's shaking you down, from your real money.
   window.addEventListener('keydown', (e) => {
@@ -191,7 +204,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       hud.show(true);
       hud.update(dt);
       const me = { position: camera.position, moving: player.isMoving(), running: player.isRunning() };
-      for (const p of posts) p.update(dt, me);
+      posts.forEach((p, i) => { p.update(dt, me); guardSounds[i].update(dt, me); });
 
       const near = posts.reduce((a, b) =>
         (a.guard.position.distanceTo(camera.position) < b.guard.position.distanceTo(camera.position) ? a : b));
@@ -210,6 +223,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     onLeave() {
       hud.show(false);
       caughtTimer = 0;
+      for (const g of guardSounds) g.stop();
       // The depot is built once, so put the guards and dogs back at their start points
       // (new names, on the lead, fresh arrival grace) for the next raid.
       for (const p of posts) p.reset();

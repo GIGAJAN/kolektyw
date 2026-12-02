@@ -19,6 +19,8 @@ import { createFlashlight } from './flashlight.js';
 import { createInteraction } from '../interact.js';
 import { advanceDay } from '../market/prices.js';
 import { createRaidNote } from './raidNote.js';
+import { createPlaceSounds } from './sounds/placeSounds.js';
+import { playDriveHome } from './sounds/actionSounds.js';
 import { RAID } from '../data/raid.js';
 import { ITEMS } from '../data/items.js';
 
@@ -39,6 +41,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     setTimeout(() => (headingHome = false), 1000);
     let lost = [];
     if (failed) lost = bag.dropShare(RAID.failDropShare);
+    playDriveHome(); // door and engine, heard over the fade to the cellar
     bag.unloadToCellar();
     advanceDay(); // a raid takes the night: tomorrow the scrapyard has new prices
     goHome();
@@ -56,6 +59,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     const made = location.create({ camera, player, isPlaying, failRaid });
     const { scene } = made;
 
+    const sounds = createPlaceSounds({ scene, camera, placeId: location.id }); // footsteps, wind, far-off noises
     const flashlight = createFlashlight(scene); // drains with the timer
     const carUse = createInteraction(camera, made.car, { text: 'Odjedź do piwnicy', onUse: () => driveHome(), maxDistance: 3 });
     // Look at a cable and press E. Only while you're on this raid and playing.
@@ -79,6 +83,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         timer.update(dt, player.isActive()); // and waits while the game is paused
         flashlight.update(dt, camera, flashlightStrength(timer.battery(), flashlight.time));
         made.update?.(dt);
+        sounds.update(dt, player.isActive());
         bag.show(true); // the bag readout belongs to the raid HUD only
         scrapyard.update();
         extraction?.update(dt, camera.position);
@@ -89,6 +94,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
       },
       onLeave() {
         made.onLeave?.();
+        sounds.stop();
         extraction?.cancel();
         pickup.reset();
         carUse.reset();

@@ -113,6 +113,14 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Radio static, a half-heard voice in Russian (the cellar radio: tuning sweep, a warbly four-note shortwave chime, then a murmuring announcer that is never intelligible, over low static)
 - Wind in broken windows, a loose metal sheet banging
 - Copper cable dropped on concrete: a clean, bright "tink"
+- Raid footsteps: dull concrete and rubble in the boiler house, crunching railway ballast in the depot. Running is louder (it is also the noise mechanic).
+- The guard's limp: a long step, a short one, keys jingling with each. His muttering is a low murmur, never clear words; a yell when he spots you; wheezing when the chase tires him.
+- The dog: panting on the lead, a thin whine when it smells you, hard barks when it is let off, a wet crunch over a sausage.
+- Depot night: a train horn far away every minute or so, wagons clanking in the dark, another dog barking miles off.
+- Boiler house: wind whistling through broken panes, one slow drip, a distant metal groan.
+- Small actions: the rustle and "tink" of picking up a cable, the snip of cutting its end, a dull thud when the bag is full, the car door and a tired engine starting on the way home.
+- Cellar only: a faint 50 Hz mains hum, and now and then the panel block upstairs through the ceiling: a door slam, footsteps on the stairs, a muffled TV or an argument (a murmur, never words). The stove gets a deeper, softer roar once it is brick.
+- Cellar stations: a dull metal clank of the stove hatch, a knife scraping along cable, paper rustle for the catalogue, a low clunk and a few coins for a purchase, a dull thud for "not enough money"
 
 ## 7. Inspirations (games, films, photos)
 
