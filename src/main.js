@@ -9,6 +9,7 @@ import { createBag } from './raid/bag.js';
 import { createCellarView } from './cellar/cellarScene.js';
 import { createExtraction } from './raid/extraction.js';
 import { createViews } from './views.js';
+import { createInteraction } from './interact.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -23,7 +24,7 @@ const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerH
 const colliders = [];
 const player = createPlayerControls(camera, colliders);
 
-// ---- Raid: the test building (boiler room + two side rooms with cables) ----
+// ---- Raid: the test building (boiler room, two side rooms with cables, yard with your car) ----
 const scene = new THREE.Scene();
 const fogColor = 0x2b2d27; // dusty greenish grey, like damp concrete
 scene.background = new THREE.Color(fogColor);
@@ -35,13 +36,17 @@ scene.add(building.group);
 // What you carry on this raid; it goes to the cellar when you get out.
 const bag = createBag();
 
-// Exit ring just inside the doorway at the back of the boiler room.
+// Getting out: walk to your car in the yard and press E. Everything in the
+// bag goes to the cellar. The green glow and sign just show where the car is.
+function driveHome() {
+  bag.unloadToCellar();
+  views.goTo('cellar');
+}
+const carUse = createInteraction(camera, building.car, { text: 'Odjedź do piwnicy', onUse: driveHome, maxDistance: 3 });
 const extraction = createExtraction({
-  position: new THREE.Vector3(3, 0, -6.6),
-  onExtract: () => {
-    bag.unloadToCellar();
-    views.goTo('cellar');
-  },
+  position: building.car.getWorldPosition(new THREE.Vector3()),
+  onExtract: driveHome,
+  walkIn: false,
 });
 scene.add(extraction.object);
 
@@ -59,12 +64,16 @@ const raid = {
   onLeave: () => {
     extraction.cancel();
     pickup.reset();
+    carUse.reset();
     bag.show(false);
   },
   update(dt) {
     bag.show(true); // the bag readout belongs to the raid HUD only
     extraction.update(dt, camera.position);
     pickup.update();
+    // Only offer "[E] Odjedź" while you're playing, not on the pause screen.
+    if (player.isActive()) carUse.update();
+    else carUse.reset();
   },
 };
 

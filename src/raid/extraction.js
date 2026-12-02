@@ -2,10 +2,12 @@
 // A green glowing ring on the floor. Walk into it and you're out.
 // If EXTRACTION.seconds is above 0, a countdown runs first instead, and
 // walking out of the ring cancels it.
+// walkIn: false = only a marker (glow + sign); leaving is done some other way,
+// e.g. pressing E at the car.
 import * as THREE from 'three';
 import { EXTRACTION } from '../data/extraction.js';
 
-export function createExtraction({ position, onExtract }) {
+export function createExtraction({ position, onExtract, walkIn = true }) {
   const g = new THREE.Group();
   g.position.copy(position);
   const green = 0x7dff6a;
@@ -48,6 +50,7 @@ export function createExtraction({ position, onExtract }) {
     update(dt, playerPos) {
       time += dt;
       ring.material.opacity = 0.45 + 0.3 * Math.sin(time * 3);
+      if (!walkIn) return;
       const dx = playerPos.x - position.x, dz = playerPos.z - position.z;
       const inside = Math.hypot(dx, dz) < EXTRACTION.radius;
       if (timer === null && inside) {
