@@ -8,6 +8,7 @@ import { MARKET } from '../data/market.js';
 import { state } from '../state.js';
 import { autosave } from '../ui/savedFlash.js';
 import { eventMultiplier, rollNewsDay } from './events.js';
+import { expireOrders } from './orders.js';
 
 // First visit: everything starts at its base price.
 function ensurePrices() {
@@ -42,6 +43,7 @@ const wobble = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5
 export function advanceDay() {
   ensurePrices();
   state.day += 1;
+  expireOrders(); // special orders past their due day are lost (reputation drops)
   // News events push prices on top of the random walk (radio.js announces them).
   // Take yesterday's push off, let the price walk, then put today's push on.
   const before = {};

@@ -12,6 +12,7 @@ import { ITEMS } from '../../data/items.js';
 import { buildYard } from './yard.js';
 import { LOOT } from '../../data/loot.js';
 import { RAID } from '../../data/raid.js';
+import { HAZARDS } from '../../data/hazards.js';
 
 const FLOOR_TOP = 0.02;
 
@@ -34,6 +35,7 @@ export function buildBuilding(rng, typeCfg) {
   const colliders = [];
   const pickups = new Set();
   const blocked = []; // footprints of props and pillars: loot stays off them
+  const hazards = { residentDoors: [], rotPatches: [] }; // positions for src/raid/hazards/
 
   const box = (x0, x1, y0, y1, z0, z1, mat, solid = true) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat);
@@ -119,6 +121,7 @@ export function buildBuilding(rng, typeCfg) {
       p.group.rotation.y = rot;
       group.add(p.group);
       blocked.push(fp);
+      if (p.tag === 'resident') hazards.residentDoors.push({ x: cx, z: cz });
       if (p.solid) colliders.push(new THREE.Box3(new THREE.Vector3(fp.x0, 0, fp.z0), new THREE.Vector3(fp.x1, p.h, fp.z1)));
       if (p.top) surfaces.get(room.id).push({ x: cx, z: cz, y: FLOOR_TOP + p.h });
       return p;
@@ -136,6 +139,20 @@ export function buildBuilding(rng, typeCfg) {
           const x = K * cell, z = -L * cell, s = 0.25;
           box(x - s, x + s, 0, H, z - s, z + s, M.concrete);
           blocked.push({ x0: x - s, x1: x + s, z0: z - s, z1: z + s });
+        }
+      }
+    }
+    // Rows of relay racks across the room, with open ends to walk round.
+    if (tpl.rackRows) {
+      for (let L = room.r0 + 1; L < room.r0 + room.d; L++) {
+        const z = -L * cell, r = rect(room);
+        for (let x = r.x0 + 1.8; x + 0.9 <= r.x1 - 1.8 + 0.001; x += 1.0) {
+          const p = PROPS.rack(rng, M);
+          p.group.position.set(x + 0.45, FLOOR_TOP, z);
+          group.add(p.group);
+          const fp = { x0: x, x1: x + 0.9, z0: z - 0.25, z1: z + 0.25 };
+          blocked.push(fp);
+          colliders.push(new THREE.Box3(new THREE.Vector3(fp.x0, 0, fp.z0), new THREE.Vector3(fp.x1, p.h, fp.z1)));
         }
       }
     }
@@ -184,6 +201,32 @@ export function buildBuilding(rng, typeCfg) {
     }
   }
 
+  // Rotten floor patches (telephone exchange): visible dark squares, never in the
+  // entrance room, near a doorway, on a prop or on a cable you could want to reach.
+  if (typeCfg.hazards?.rotFloor) {
+    const S = HAZARDS.rotFloor.size;
+    const rotMat = new THREE.MeshStandardMaterial({ color: HAZARDS.rotFloor.colour, roughness: 1 });
+    for (const room of rooms.slice(1)) {
+      const range = G.templates[room.tpl].rot;
+      if (!range) continue;
+      const r = rect(room), n = rng.int(range[0], range[1]);
+      for (let i = 0, tries = 0; i < n && tries < 30; tries++) {
+        const x = rng.range(r.x0 + 0.5 + S / 2, r.x1 - 0.5 - S / 2), z = rng.range(r.z0 + 0.5 + S / 2, r.z1 - 0.5 - S / 2);
+        const patch = { x0: x - S / 2, x1: x + S / 2, z0: z - S / 2, z1: z + S / 2 };
+        if (room.doors.some((d) => distToRect(d.x, d.z, patch) < G.doorClear + 0.4)) continue;
+        if (blocked.some((b) => overlaps(patch, b, 0.2))) continue;
+        if (placedCables.some((q) => distToRect(q.x, q.z, patch) < 0.6)) continue;
+        if (hazards.rotPatches.some((q) => overlaps(patch, q, 0.8))) continue;
+        box(patch.x0, patch.x1, FLOOR_TOP, FLOOR_TOP + 0.015, patch.z0, patch.z1, rotMat, false);
+        // Two broken planks lying across it, so it reads as "wrong" and not as a shadow.
+        for (const dz of [-0.35, 0.3]) box(patch.x0 + 0.1, patch.x1 - 0.1, FLOOR_TOP + 0.015, FLOOR_TOP + 0.04, z + dz - 0.08, z + dz + 0.08, M.rust, false);
+        blocked.push(patch);
+        hazards.rotPatches.push(patch);
+        i++;
+      }
+    }
+  }
+
   // Dim ceiling lamps. Always exactly G.lights of them (unused ones are off),
   // so the number of lights never changes between buildings.
   const lamps = [];
@@ -195,7 +238,7 @@ export function buildBuilding(rng, typeCfg) {
     if (room) {
       const r = rect(room), x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2;
       light.position.set(x, H - 0.3, z);
-      light.intensity = G.lightIntensity;
+      light.intensity = G.lightIntensity * (typeCfg.lightScale ?? 1);
       const tube = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.08), tubeMat);
       tube.position.set(x, H - 0.05, z);
       group.add(tube);
@@ -216,5 +259,5 @@ export function buildBuilding(rng, typeCfg) {
     bounds: { minX: minC * cell - m, maxX: maxC * cell + m, northZ: -maxR * cell - m },
   });
 
-  return { group, colliders, pickups, lamps, yard, fuseBox, tubeMat, roomCount: rooms.length };
+  return { group, colliders, pickups, lamps, yard, hazards, fuseBox, tubeMat, roomCount: rooms.length };
 }

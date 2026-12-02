@@ -9,7 +9,7 @@
 //              colliders array, pickups Set, spawn and car object; see generator/)
 //   soundsLike: id of a place in data/raidSounds.js to borrow its ambience from
 // ctx.failRaid(reason) sends you home the hard way: you lose part of the bag
-// (reason: 'caught', 'night' or 'shock', only changes the wording of the note).
+// (reason: 'caught', 'night', 'residents', 'floor' or 'shock', only changes the wording of the note).
 // Anything else it returns (e.g. showTravelButton) is passed through to views.js.
 // This adds: picking cables into the bag, "[E] Odjedź do piwnicy" at the car,
 // flashlight, raid timer, bag readout, and cleaning up when you leave.
@@ -121,10 +121,16 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
 
 // Plain Polish text for the note on arrival at home after a failed raid.
 function failNote(reason, lost) {
-  const start = reason === 'caught' ? 'Złapali cię, ale uciekłeś.'
-    : reason === 'shock' ? 'Poraził cię prąd, ledwo doczołgałeś się do auta.'
-    : 'Zapadła noc, ledwo wróciłeś.';
+  const start = FAIL_START[reason] ?? FAIL_START.night;
   if (lost.length === 0) return `${start} Na szczęście nic nie niosłeś.`;
   const list = lost.map((l) => `${l.count}× ${ITEMS[l.item].name.toLowerCase()}`).join(', ');
   return `${start} Zgubiłeś: ${list}.`;
 }
+
+const FAIL_START = {
+  caught: 'Złapali cię, ale uciekłeś.',
+  night: 'Zapadła noc, ledwo wróciłeś.',
+  residents: 'Sąsiedzi wezwali milicję, ledwo uciekłeś klatką schodową.',
+  shock: 'Poraził cię prąd, ledwo doczołgałeś się do auta.',
+  floor: 'Podłoga się zarwała i spadłeś, ledwo wyszedłeś o własnych siłach.',
+};

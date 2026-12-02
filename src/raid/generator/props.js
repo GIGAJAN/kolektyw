@@ -9,7 +9,7 @@ import * as THREE from 'three';
 export function createMaterials(extra = {}) {
   const m = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...o });
   return {
-    brick: m(0x8a4a35), screen: m(0x14160f), concrete: m(0x8f8d84), moss: m(0x8a9174), rust: m(0x5a3a26),
+    brick: m(0x8a4a35), copper: m(0xc87533, { roughness: 0.5, metalness: 0.4 }), tile: m(0x7f8a82), screen: m(0x14160f), concrete: m(0x8f8d84), moss: m(0x8a9174), rust: m(0x5a3a26),
     wood: m(0x5a4632), metal: m(0x3e443f, { roughness: 0.6, metalness: 0.5 }),
     straw: m(extra.straw ?? 0x7a6c44), coat: m(0x4a4f3f),
     lampOn: m(0x8a4a35, { emissive: 0x8a4a35, emissiveIntensity: 0.8 }),
@@ -118,5 +118,89 @@ export const PROPS = {
     const lamp = add(g, B(0.06, 0.06, 0.03), M.lampOn, 0.15, 1.65, 0.09);
     g.userData.lamp = lamp;
     return { group: g, w: 0.55, d: 0.16, h: 2, solid: false, top: false };
+  },
+
+  // ---- Panel block ----
+  fridge(rng, M) {
+    const g = new THREE.Group();
+    add(g, B(0.65, 1.55, 0.65), M.concrete, 0, 0.775, 0);
+    add(g, B(0.65, 0.03, 0.02), M.metal, 0, 1.05, 0.33); // seam between the two doors
+    add(g, B(0.03, 0.4, 0.04), M.metal, 0.25, 1.3, 0.34);
+    return { group: g, w: 0.65, d: 0.65, h: 1.55, solid: true, top: false };
+  },
+  tv(rng, M) {
+    // An old tube TV on a wooden stand.
+    const g = new THREE.Group();
+    add(g, B(0.7, 0.5, 0.45), M.wood, 0, 0.25, 0);
+    add(g, B(0.62, 0.48, 0.5), M.metal, 0, 0.74, 0);
+    add(g, B(0.46, 0.34, 0.02), M.screen, -0.04, 0.74, 0.26);
+    return { group: g, w: 0.7, d: 0.5, h: 0.98, solid: true, top: false };
+  },
+  radio(rng, M) {
+    const g = new THREE.Group();
+    add(g, B(0.7, 0.04, 0.4), M.wood, 0, 0.7, 0);
+    for (const x of [-0.3, 0.3]) add(g, B(0.04, 0.7, 0.36), M.wood, x, 0.35, 0);
+    add(g, B(0.4, 0.22, 0.2), M.coat, 0, 0.83, 0);
+    add(g, B(0.1, 0.1, 0.02), M.concrete, -0.1, 0.83, 0.11);
+    return { group: g, w: 0.7, d: 0.4, h: 0.95, solid: true, top: false };
+  },
+  wardrobe(rng, M) {
+    const g = new THREE.Group();
+    add(g, B(1.2, 1.9, 0.55), M.wood, 0, 0.95, 0);
+    add(g, B(0.02, 1.7, 0.02), M.metal, 0, 0.95, 0.28);
+    return { group: g, w: 1.2, d: 0.55, h: 1.9, solid: true, top: false };
+  },
+  bathtub(rng, M) {
+    const g = new THREE.Group();
+    add(g, B(1.7, 0.55, 0.75), M.tile, 0, 0.275, 0);
+    add(g, B(1.5, 0.04, 0.55), M.screen, 0, 0.56, 0);
+    return { group: g, w: 1.7, d: 0.75, h: 0.55, solid: true, top: false };
+  },
+  // Wiring pulled out of the wall: cables hanging from a gash, a loop on the floor.
+  wiring(rng, M) {
+    const g = new THREE.Group();
+    for (let i = 0; i < 3; i++) {
+      const len = rng.range(0.8, 1.6);
+      add(g, new THREE.CylinderGeometry(0.015, 0.015, len, 5), i === 1 ? M.copper : M.rust, (i - 1) * 0.12, 2.2 - len / 2, 0.02);
+    }
+    add(g, B(0.6, 0.35, 0.03), M.concrete, 0, 2.25, -0.04); // the hole in the plaster
+    return { group: g, w: 0.6, d: 0.1, h: 2.4, solid: false, top: false };
+  },
+  // A neighbour's door: you can't open it, but they can hear you through it.
+  residentDoor(rng, M) {
+    const g = new THREE.Group();
+    add(g, B(1.0, 2.1, 0.1), M.wood, 0, 1.05, 0);
+    add(g, B(0.12, 0.08, 0.02), M.straw, 0, 1.6, 0.06); // number plate
+    add(g, B(0.03, 0.03, 0.02), M.metal, 0, 1.85, 0.06); // peephole
+    add(g, B(0.2, 0.01, 0.4), M.coat, 0, 0.02, 0.35); // doormat
+    return { group: g, w: 1.0, d: 0.12, h: 2.1, solid: true, top: false, tag: 'resident' };
+  },
+
+  // ---- Telephone exchange ----
+  // Cable tray at head height, stuffed with thin cable.
+  cableTray(rng, M) {
+    const g = new THREE.Group();
+    add(g, B(2.2, 0.06, 0.4), M.metal, 0, 2.0, 0);
+    for (let i = 0; i < 6; i++) {
+      add(g, B(2.1, 0.07, 0.07), i % 2 ? M.copper : M.rust, 0, 2.08, -0.15 + i * 0.06);
+    }
+    for (const x of [-0.9, 0.9]) add(g, B(0.04, 0.2, 0.3), M.metal, x, 1.9, 0);
+    return { group: g, w: 2.2, d: 0.4, h: 0.0, solid: false, top: false };
+  },
+  drum(rng, M) {
+    // A cable drum on its side with a bit of cable left on it.
+    const g = new THREE.Group();
+    add(g, new THREE.CylinderGeometry(0.45, 0.45, 0.08, 10), M.wood, 0, 0.45, -0.25).rotation.x = Math.PI / 2;
+    add(g, new THREE.CylinderGeometry(0.45, 0.45, 0.08, 10), M.wood, 0, 0.45, 0.25).rotation.x = Math.PI / 2;
+    add(g, new THREE.CylinderGeometry(0.3, 0.3, 0.42, 10), M.rust, 0, 0.45, 0).rotation.x = Math.PI / 2;
+    return { group: g, w: 0.9, d: 0.6, h: 0.9, solid: true, top: false };
+  },
+  // One relay rack: a tall steel frame full of small dark relay boxes.
+  rack(rng, M) {
+    const g = new THREE.Group();
+    add(g, B(0.9, 2.1, 0.5), M.metal, 0, 1.05, 0);
+    for (let y = 0.3; y < 2; y += 0.3) add(g, B(0.78, 0.2, 0.04), M.screen, 0, y, 0.26);
+    add(g, B(0.05, 1.9, 0.05), M.copper, 0.42, 1.0, 0.29); // loose wire down the front
+    return { group: g, w: 0.9, d: 0.5, h: 2.1, solid: true, top: false };
   },
 };

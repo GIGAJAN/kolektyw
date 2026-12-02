@@ -67,6 +67,10 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#5b5443](https://placehold.co/60x30/5b5443/5b5443.png) | `#5b5443` | Packed dirt of the yards (`src/raid/yard.js`, `src/raid/generator/yard.js`) |
 | ![#7a6c44](https://placehold.co/60x30/7a6c44/7a6c44.png) | `#7a6c44` | Dull straw: hay bales in the kolkhoz barn (`src/raid/generator/props.js`) |
 | ![#cdb98a](https://placehold.co/60x30/cdb98a/cdb98a.png) | `#cdb98a` | Yellowed map paper: the raid map on the cellar wall and its 2D screen (`src/cellar/locationMap.js`) |
+| ![#7f8a82](https://placehold.co/60x30/7f8a82/7f8a82.png) | `#7f8a82` | Grey-green bathroom tile and kitchen walls in the panel block (`src/data/generator.js`, `src/raid/generator/props.js`) |
+| ![#3a3d36](https://placehold.co/60x30/3a3d36/3a3d36.png) | `#3a3d36` | Dark floors of the telephone exchange (`src/data/generator.js`) |
+| ![#241d15](https://placehold.co/60x30/241d15/241d15.png) | `#241d15` | Rotten floor patches: dark, damp boards (`src/data/hazards.js`) |
+| ![#2f2a21](https://placehold.co/60x30/2f2a21/2f2a21.png) | `#2f2a21` | Slightly lighter inset boxes on the dark scrapyard panel: the elevator needs and the "sell it anyway?" question (`src/market/elevatorNeeds.js`, `scrapyard.js`) |
 
 ## 3. Places and architecture
 
@@ -77,6 +81,8 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Radar base in the forest: huge steel lattice, the richest and most dangerous place. [DUGA Radar Array near Chernobyl, Ukraine 2014](https://commons.wikimedia.org/wiki/File:DUGA_Radar_Array_near_Chernobyl,_Ukraine_2014.jpg), Ingmar Runge, CC BY 3.0
 - Generated buildings (`src/raid/generator/`): the kolkhoz barn is built from grey concrete, moss and brick rooms (hall with pillars, wide corridor with rusty pipes, office with desk and cabinet, storage with shelves, crates and hay bales, a basement with a bricked-up stair run, a toilet with plank-green stalls), a few rubble piles, 4 to 5 dim cold lamps and a concrete-panel fence yard with your car in front. Boxes and cylinders only; a new building every raid.
 - Also: military bases, concrete fences with holes, stairwells, pipe corridors.
+- Panel block (`src/raid/panelBlockLocation.js`): a stairwell with a blocked-off stair run, landings with neighbours' plank doors (brass number plate, doormat, you can't open them), flats with a kitchen (grey-green walls `#7f8a82`, fridges, a desk), rooms with old tube TVs on stands, radios on little tables and wardrobes, a tiled bathroom with a tub, and wiring ripped out of the plaster with cables hanging from the hole. Boxes and cylinders only.
+- Telephone exchange (`src/raid/phoneExchangeLocation.js`): a lobby, long relay halls with rows of dark steel racks full of small black relay boxes, cableways with trays at head height stuffed with thin cable (copper `#c87533` and rust), cable drums on their sides, and a nearly black vault under it. Lamps are dim and the fog starts close. Rotten floor patches (`#241d15`) with two broken planks across them show where the floor will not hold.
 
 ## 4. Light and weather
 
@@ -102,6 +108,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Wrenches, bolt cutters, a bag that is always too small.
 - Minigame screens (e.g. cable stripping): a dark panel `#2b2d27` over a dimmed game, monospace cream text `#e8dfc8`, copper `#c87533` for the core, green `#9fdc7a` for "good", rust `#8a4a35` for mistakes. No new colours.
 - Fuse box (`src/raid/generator/props.js`): a dull steel cabinet on a wall with a rust-brick lever (`#8a4a35`) and a small red lamp (same brick red) that goes dark when you cut the power. Live cables look like any other cable; you only hear and see the danger: a faint hum and a tiny spark in flashlight yellow (`#ffe3a8`).
+- Scrapyard orders and elevator needs (`src/market/ordersPanel.js`, `elevatorNeeds.js`): the owner's requests are written like a handwritten note with a dry joke ("don't ask what for"); the elevator needs sit in a small inset box with a 🛰 mark, brass title, green when you already have enough. Same dark panel, no new look.
 
 ## 6. Music and sounds
 
@@ -133,6 +140,9 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Pawnshop and garage (`src/market/buyerSounds.js`): a bright door bell when you walk in, a few coins on the counter for a sale, a low rough grumble when the garage scales cheat you.
 - Cellar stations: a dull metal clank of the stove hatch, a knife scraping along cable, paper rustle for the catalogue, a low clunk and a few coins for a purchase, a dull thud for "not enough money"
 - Live wires: a faint 100 Hz mains buzz you only hear up close, a dry little crackle when a spark jumps, a hard crackle and a thump when you get shocked; the fuse box is a heavy metal clunk with the hum running down after it.
+- Panel block raid: a shout from behind a door ("Kto tam łazi?! Cicho!", text only, no real voice yet) when you run or cut cable near a flat; the noise meter uses the depot's bar and colours.
+- Telephone exchange: a low creak of the boards when you get close to a rotten patch, a deeper one when it gives way.
+- Scrapyard orders (`src/market/orderSounds.js`): accepting is a rubber stamp thumped on paper, delivering a cash-register ding with a few coins, a missed deadline a low thud like a heavy door in the next room. All quiet.
 
 ## 7. Inspirations (games, films, photos)
 

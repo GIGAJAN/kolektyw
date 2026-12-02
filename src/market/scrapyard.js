@@ -8,12 +8,16 @@ import { priceOf } from './prices.js';
 import { autosave } from '../ui/savedFlash.js';
 import { renderPriceBoard, formatPrice } from './priceBoard.js';
 import { createBuyers } from './buyers.js';
+import { renderElevatorBox, needSentence } from './elevatorNeeds.js';
+import { renderOrders } from './ordersPanel.js';
+import { priceBonus } from './orders.js';
+import { stillNeeded } from '../elevator.js';
 
 const rub = (n) => `${Math.round(n).toLocaleString('pl-PL')} rub.`;
 const kg = (n) => String(Math.round(n * 10) / 10);
 
-// Selling pays whole roubles (the buyer rounds), at today's board price.
-const valueOf = (metalId, amountKg) => Math.round(amountKg * priceOf(metalId));
+// Selling pays whole roubles (the buyer rounds), at today's board price plus the reputation bonus.
+const valueOf = (metalId, amountKg) => Math.round(amountKg * priceOf(metalId) * priceBonus());
 
 export function createScrapyard() {
   const money = createMoneyCounter();
@@ -21,6 +25,17 @@ export function createScrapyard() {
   const screen = createScreen();
   const buyers = createBuyers(); // pawnshop + shady garage buttons
   let isOpen = false;
+  const askedOnDay = {}; // metal id -> day we already asked "the elevator needs this, sell?"
+
+  // "Sell or build": the first time each day you sell a metal the elevator still needs, ask once.
+  function confirmThen(ids, action) {
+    const asks = ids.filter((id) => stillNeeded()[id] && askedOnDay[id] !== state.day);
+    if (asks.length === 0) return action();
+    screen.confirmText.textContent = asks.map(needSentence).join(' ') + ' Sprzedać?';
+    screen.confirm.style.display = 'block';
+    screen.confirmYes.onclick = () => { asks.forEach((id) => (askedOnDay[id] = state.day)); action(); };
+    screen.confirmNo.onclick = () => { screen.confirm.style.display = 'none'; };
+  }
 
   function sell(metalId) {
     const amount = state.metals[metalId];
@@ -60,7 +75,10 @@ export function createScrapyard() {
 
   function render(note = '') {
     screen.day.textContent = `dzień ${state.day}`;
+    screen.confirm.style.display = 'none';
+    renderElevatorBox(screen.elevator);
     renderPriceBoard(screen.board);
+    renderOrders(screen.orders, render);
     const rows = Object.entries(state.metals);
     screen.list.innerHTML = '';
     if (rows.length === 0) {
@@ -74,10 +92,10 @@ export function createScrapyard() {
           <span style="opacity:.75;font-size:12px">${kg(amount)} kg × ${formatPrice(priceOf(id))} rub./kg</span></div>
         <div style="min-width:90px;text-align:right">${rub(valueOf(id, amount))}</div>`;
       const btn = button('Sprzedaj');
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', () => confirmThen([id], () => {
         const pay = sell(id);
         render(`Sprzedano: ${METALS[id].name} za ${rub(pay)}`);
-      });
+      }));
       row.appendChild(btn);
       screen.list.appendChild(row);
     }
@@ -86,10 +104,10 @@ export function createScrapyard() {
     screen.note.textContent = note;
   }
 
-  screen.sellAll.addEventListener('click', () => {
+  screen.sellAll.addEventListener('click', () => confirmThen(Object.keys(state.metals), () => {
     const pay = sellAll();
     render(`Sprzedano wszystko za ${rub(pay)}`);
-  });
+  }));
   screen.close.addEventListener('click', close);
   openButton.addEventListener('click', (e) => {
     e.stopPropagation(); // don't also count as a click on the pause screen
@@ -158,9 +176,15 @@ function createScreen() {
         <div data-day style="opacity:.7"></div>
       </div>
       <div style="opacity:.7;margin:2px 0 10px">Płacimy gotówką. Ceny zmieniają się codziennie.</div>
+      <div data-elevator></div>
       <div data-board></div>
       <div style="font-weight:bold;margin:4px 0 2px">Twój metal</div>
       <div data-list></div>
+      <div data-confirm style="display:none;margin-top:10px;padding:8px 10px;border:1px solid #e0b25a;background:#2f2a21">
+        <div data-confirm-text style="margin-bottom:8px"></div>
+        <div style="display:flex;gap:8px" data-confirm-buttons></div>
+      </div>
+      <div data-orders></div>
       <div style="display:flex;align-items:center;gap:10px;margin-top:14px">
         <div data-money style="flex:1;font-weight:bold;color:#f0d68a"></div>
       </div>
@@ -173,8 +197,18 @@ function createScreen() {
   const close = button('Wróć do piwnicy (Esc)');
   close.style.background = '#8a8170';
   actions.append(sellAll, close);
+  const confirmYes = button('Sprzedaj mimo to');
+  const confirmNo = button('Zostaw dla windy');
+  confirmNo.style.background = '#8a8170';
+  root.querySelector('[data-confirm-buttons]').append(confirmYes, confirmNo);
   return {
     root,
+    elevator: root.querySelector('[data-elevator]'),
+    orders: root.querySelector('[data-orders]'),
+    confirm: root.querySelector('[data-confirm]'),
+    confirmText: root.querySelector('[data-confirm-text]'),
+    confirmYes,
+    confirmNo,
     list: root.querySelector('[data-list]'),
     board: root.querySelector('[data-board]'),
     day: root.querySelector('[data-day]'),
