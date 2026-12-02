@@ -5,6 +5,7 @@
 import { PLAYER } from './data/player.js';
 import { DEBUG } from './debug.js';
 import { setActiveScene } from './audio/audio.js';
+import { setMusicMood } from './audio/music.js';
 
 // colliders: the very list the walking controls check; we swap its contents.
 export function createViews({ renderer, camera, player, colliders }, places, startWith) {
@@ -31,6 +32,7 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
     camera.lookAt(p.spawn.lookAt);
     renderer.toneMapping = p.toneMapping;
     setActiveScene(p.scene); // only this place's sounds are audible
+    setMusicMood(name === 'cellar' || name === 'courtyard' ? name : 'raid'); // the score follows the place
     renderer.toneMappingExposure = p.exposure ?? 1;
     button.textContent = p.switchLabel;
   }

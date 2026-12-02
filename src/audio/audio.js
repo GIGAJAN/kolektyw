@@ -49,6 +49,7 @@ export function initAudio(camera) {
 }
 
 export const audioContext = () => listener?.context ?? null;
+export const audioOutput = () => master; // the master knob (so M mutes the music bus too, src/audio/music.js)
 export const isAudioReady = () => !!listener;
 
 // The volume knob for one place. Created on first use; silent unless active.
