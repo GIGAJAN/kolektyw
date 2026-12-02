@@ -1,6 +1,6 @@
 // Entry point: sets up the renderer, the player and the places you can be in:
-// the test building (raid) and the cellar (your base). A button switches between them.
-// Later milestones will replace the test building with real raid levels.
+// the test building (raid), the railway depot (night raid with guards) and the
+// cellar (your base). Later milestones will add more raid locations.
 import * as THREE from 'three';
 import { createTestBuilding } from './raid/testBuilding.js';
 import { createPlayerControls } from './raid/playerControls.js';
@@ -11,6 +11,7 @@ import { createExtraction } from './raid/extraction.js';
 import { createViews } from './views.js';
 import { createInteraction } from './interact.js';
 import { createScrapyard } from './market/scrapyard.js';
+import { createDepot } from './raid/depot.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -79,6 +80,30 @@ const raid = {
   },
 };
 
+// ---- Raid: the railway depot (Noze-w-zupie's guards and dogs, at night) ----
+const depot = createDepot({ camera, player, isPlaying: () => views.active === 'depot' && player.isActive() });
+const depotPickup = createPickupSystem(camera, depot.scene, depot.pickups, bag, () => views.active === 'depot' && player.isActive());
+const depotCarUse = createInteraction(camera, depot.car, { text: 'Odjedź do piwnicy', onUse: driveHome, maxDistance: 3 });
+const depotPlace = {
+  ...depot,
+  switchLabel: '🔥 Do piwnicy',
+  switchTo: 'cellar',
+  update(dt) {
+    depot.update(dt);
+    bag.show(true);
+    scrapyard.update();
+    depotPickup.update();
+    if (player.isActive()) depotCarUse.update();
+    else depotCarUse.reset();
+  },
+  onLeave() {
+    depot.onLeave();
+    depotPickup.reset();
+    depotCarUse.reset();
+    bag.show(false);
+  },
+};
+
 // ---- Scrapyard: a 2D screen opened from the cellar, plus the money counter ----
 const scrapyard = createScrapyard();
 
@@ -95,11 +120,15 @@ const cellar = {
     cellarView.update(dt);
     scrapyard.update();
     scrapyard.showButton(true); // you can go and sell from the cellar
+    depot.showTravelButton(true, () => views.goTo('depot')); // ...or pick the depot raid
   },
   onLeave() {
     cellarView.onLeave();
     scrapyard.showButton(false);
+    depot.showTravelButton(false);
   },
 };
 
-const views = createViews({ renderer, camera, player, colliders }, { raid, cellar }, 'raid');
+// ?scene=depot in the address starts you straight in the depot (handy for testing it).
+const startIn = new URLSearchParams(location.search).get('scene') === 'depot' ? 'depot' : 'raid';
+const views = createViews({ renderer, camera, player, colliders }, { raid, cellar, depot: depotPlace }, startIn);
