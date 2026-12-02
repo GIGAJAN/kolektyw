@@ -5,5 +5,5 @@ import { createDepot } from './depot.js';
 export const depot = {
   id: 'depot',
   name: 'Zajezdnia (noc)',
-  create: ({ camera, player, isPlaying }) => createDepot({ camera, player, isPlaying }),
+  create: ({ camera, player, isPlaying, failRaid }) => createDepot({ camera, player, isPlaying, failRaid }),
 };

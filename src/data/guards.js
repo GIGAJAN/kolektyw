@@ -12,6 +12,7 @@ export const GUARD_TUNING = {
   coneSwayPeriod: 4,        // seconds for one full sway
   reactionDelay: 1.8,       // s before he reacts to seeing you. Sober would be 0.4
 
+  arrivalGrace: 8,          // s after the raid starts in which he cannot notice you at all
   hearWalking: 18,          // m
   hearRunning: 30,          // m
 
