@@ -32,8 +32,29 @@ export function createBag() {
     refresh();
   }
 
+  // Failed raid: a random share of the items (not of the weight) is lost, the rest
+  // goes home. Returns what was lost, [{ item, count }], for the "you dropped..." note.
+  function dropShare(share) {
+    const total = contents.reduce((n, e) => n + e.count, 0);
+    const lose = Math.min(total, Math.round(total * share));
+    const lost = [];
+    for (let i = 0; i < lose; i++) {
+      // Pick one piece at random among everything left in the bag.
+      let pick = Math.floor(Math.random() * (total - i));
+      const entry = contents.find((e) => (pick -= e.count) < 0);
+      entry.count -= 1;
+      const l = lost.find((x) => x.item === entry.item);
+      if (l) l.count += 1;
+      else lost.push({ item: entry.item, count: 1 });
+    }
+    for (let i = contents.length - 1; i >= 0; i--) if (contents[i].count === 0) contents.splice(i, 1);
+    refresh();
+    return lost;
+  }
+
   refresh();
   return {
+    dropShare,
     add,
     fits,
     weight,
