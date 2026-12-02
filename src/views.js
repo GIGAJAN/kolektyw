@@ -4,6 +4,7 @@
 // spot and lighting style. Switching fades to black.
 import { PLAYER } from './data/player.js';
 import { DEBUG } from './debug.js';
+import { setActiveScene } from './audio/audio.js';
 
 // colliders: the very list the walking controls check; we swap its contents.
 export function createViews({ renderer, camera, player, colliders }, places, startWith) {
@@ -28,6 +29,7 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
     camera.position.copy(p.spawn.position).setY(PLAYER.eyeHeight);
     camera.lookAt(p.spawn.lookAt);
     renderer.toneMapping = p.toneMapping;
+    setActiveScene(p.scene); // only this place's sounds are audible
     renderer.toneMappingExposure = p.exposure ?? 1;
     button.textContent = p.switchLabel;
   }
