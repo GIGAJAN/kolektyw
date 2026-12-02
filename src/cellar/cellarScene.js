@@ -28,12 +28,12 @@ export function createCellarView(renderer, { onDoor }) {
   const dust = addSunbeams(scene);
 
   // Faint cold fill so corners far from the fire aren't pitch black.
-  scene.add(new THREE.HemisphereLight(0x8494a6, 0x2a2018, 0.6));
+  scene.add(new THREE.HemisphereLight(0x8494a6, 0x2a2018, 0.45));
 
   const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.05, 400);
-  camera.position.set(-2.4, 1.6, 4.0);
+  camera.position.set(-3.0, 1.55, 3.9);
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0.3, 0.9, -1.2);
+  controls.target.set(0.8, 0.85, -0.6);
   controls.enableDamping = true;
   controls.enablePan = false;
   controls.minDistance = 0.6;

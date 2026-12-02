@@ -122,11 +122,11 @@ export function ceilingSlab() {
   const n = makeNoise(31), n2 = makeNoise(32);
   return paintSurface(512, (u, v) => {
     const board = (v * 8) % 1; // 8 boards across the tile
-    const seam = board < 0.025 ? 1 : 0;
-    const woodGrain = n2(u * 4, v * 160, 4, 160);
+    const seam = board < 0.02 ? 1 : 0; // faint ridge where two boards met
+    const grain = fbm(n2, u, v, 64, 3);
     const stain = fbm(n, u, v, 3, 5);
-    let g = 0.6 + (woodGrain - 0.5) * 0.05 - seam * 0.05 - Math.max(0, stain - 0.55) * 0.5;
-    return [g, g * 0.98, g * 0.94, clamp01(0.5 + (woodGrain - 0.5) * 0.25 - seam * 0.3), 0.92];
+    let g = 0.42 + (grain - 0.5) * 0.14 - seam * 0.03 - Math.max(0, stain - 0.5) * 0.5;
+    return [g, g * 0.99, g * 0.97, clamp01(0.5 + (grain - 0.5) * 0.6 + seam * 0.2), 0.95];
   });
 }
 
