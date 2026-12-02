@@ -5,6 +5,7 @@ import { UPGRADES } from '../data/upgrades.js';
 import { state } from '../state.js';
 import { createInteraction } from '../interact.js';
 import { levelOf, nextLevelOf, buyUpgrade } from './upgrades.js';
+import { createFuelRow } from './fuelRow.js'; // fuel for the generator (#90)
 
 const rub = (n) => `${Math.round(n).toLocaleString('pl-PL')} rub.`;
 
@@ -57,6 +58,7 @@ export function createUpgradeShop(camera, board, isPlaying, onBought, sfx = {}) 
       }
       list.appendChild(row);
     }
+    list.appendChild(createFuelRow((r) => { if (r.ok) sfx.shopBuy?.(); else sfx.shopFail?.(); render(r.message, r.ok); }));
     money.textContent = `Masz: ${rub(state.money)}`;
     note.textContent = message;
     note.style.color = good ? '#9fdc7a' : '#ff8a3c';
