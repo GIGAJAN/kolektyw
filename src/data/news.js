@@ -87,6 +87,9 @@ export const EVENTS = [
 ];
 
 // Flavour-only lines: no price effect, just the radio being the radio.
+// Optional: stage [from, to] = only while that elevator stage is being built (index into
+// data/elevator.js, 6 = finished); orders: n / missed: n = after n delivered / missed special
+// orders. Lines that fit your progress are picked more often (src/market/flavour.js).
 export const FLAVOUR = [
   { id: 'elevator_ladder', headline: 'Sąsiad z trzeciej klatki dalej buduje drabinę do nieba.',
     detail: 'Podobno już sięga drugiego piętra. Spółdzielnia pyta o zezwolenie.' },
@@ -98,6 +101,28 @@ export const FLAVOUR = [
     detail: 'Spokojnie, to nie ma związku z cenami złomu.' },
   { id: 'trains', headline: 'Pociąg do stolicy odjedzie z opóźnieniem. Z którego roku, nie podano.',
     detail: 'Dalej cicho i wilgotno, tak jak lubimy.' },
+  // Reacting to the elevator's progress:
+  { id: 'elev_s0', stage: [0, 0], headline: 'Na podwórku ktoś mierzy sznurkiem coś bardzo dużego.',
+    detail: 'Dozorca kiwa głową z niedowierzaniem. Podobno fundament, ale pod co, nie mówi.' },
+  { id: 'elev_s1', stage: [1, 1], headline: 'Szyny w ziemi i ślady spawania przy trzepaku.',
+    detail: 'Sąsiedzi zakładają się, czy to garaż, czy ogródek. Nikt nie stawia na kosmos.' },
+  { id: 'elev_s2', stage: [2, 2], headline: 'Kratownica nad blokiem zasłania słońce na piątym piętrze.',
+    detail: 'Spółdzielnia wystawiła mieszkańcom rachunek za cień.' },
+  { id: 'elev_s3', stage: [3, 3], headline: 'W podstacji brakuje kabla, a w jednym oknie świeci transformator.',
+    detail: 'Elektrycy rozkładają ręce. Sąsiad macha do nich z balkonu.' },
+  { id: 'elev_s4', stage: [4, 4], headline: 'Miedziany warkocz znika w chmurach. Gołębie omijają go łukiem.',
+    detail: 'Meteorolodzy proszą o nieużywanie liny jako piorunochronu.' },
+  { id: 'elev_s5', stage: [5, 5], headline: 'Z wieży ktoś mruga do gwiazd. Gwiazdy na razie nie odpisują.',
+    detail: 'Radar działa. Zostało tylko paliwo i odwaga.' },
+  { id: 'elev_done', stage: [6, 6], headline: 'Komunikat: winda na podwórku rusza w górę.',
+    detail: 'Prosimy zapiąć pasy i wyłączyć żelazko. Piwnica pozdrawia gwiazdy.' },
+  // Reacting to special orders at the scrapyard:
+  { id: 'order_kind', orders: 1, headline: 'W skupie chwalą jednego złomiarza za terminową dostawę.',
+    detail: 'Nazwiska nie podają, ale kierownik patrzy w stronę twojej piwnicy.' },
+  { id: 'order_regular', orders: 3, headline: 'Skup złomu: dla stałych klientów znajdzie się lepsza cena.',
+    detail: 'Kto dowozi na czas, ten dostaje więcej. Stara zasada, nowy szyld.' },
+  { id: 'order_missed', missed: 1, headline: 'Plotka: w skupie ktoś nie dowiózł towaru na czas.',
+    detail: 'Kierownik zrobił się cichy i spokojny, a to najgorszy znak.' },
 ];
 
 // What the radio says on a day with no news at all.
