@@ -1,7 +1,7 @@
 # Instructions for Claude in this repo
 
 ## Who you're working with
-Two friends who **are not programmers** are vibe coding a game together to learn a collaborative workflow. They describe features in plain language, test by playing, and review each other's pull requests by playing, not by reading code.
+Three friends who **are not programmers** are vibe coding a game together to learn a collaborative workflow. They describe features in plain language, test by playing, and review each other's pull requests by playing, not by reading code.
 
 - Explain what you did in plain words: what the player will see, and how to test it. Avoid jargon. If you have to use a term, explain it in one line.
 - At the end of each task, give a short **"How to test"** list (steps to play and what should happen).
@@ -17,8 +17,11 @@ Two friends who **are not programmers** are vibe coding a game together to learn
 - Open a pull request when done, with `Closes #<issue>` in the description and a "How to test" section.
 - Keep PRs small: one issue per PR.
 
-## Avoiding conflicts between the two people
-- **Raider** owns `src/raid/` and the raid HUD. **Boss of the Cellar** owns `src/cellar/`, `src/market/` and the cellar/market UI.
+## Avoiding conflicts between the three people
+- **🔦 Raider** owns `src/raid/` and the raid HUD.
+- **🔥 Boss of the Cellar** owns `src/cellar/` and the cellar screens.
+- **💰 Trader** owns `src/market/`, `src/minigames/`, and the scrapyard and minigame screens.
+- Check the issue's label to see whose area a task belongs to, and stay inside that area.
 - Shared files: `index.html`, `src/main.js`, `src/state.js`, `src/data/*`. Change these only when the task needs it, keep the edits minimal, and **say clearly in the PR that a shared file was changed**.
 - Don't reorganise or reformat files outside the task.
 

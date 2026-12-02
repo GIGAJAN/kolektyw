@@ -1,16 +1,16 @@
 # How we work together (vibe coding edition)
 
-Neither of us writes code by hand. We describe what we want, Claude builds it, and **we test, review and steer**. These rules keep two people (and their two Claudes) from stepping on each other.
+None of us writes code by hand. We describe what we want, Claude builds it, and **we test, review and steer**. These rules keep three people (and their three Claudes) from stepping on each other.
 
 ## The cycle for every task
 
-1. **Pick an issue** on GitHub (Issues tab) and **assign it to yourself**, so the other person knows you're on it.
+1. **Pick an issue** on GitHub (Issues tab) and **assign it to yourself**, so the others know you're on it.
 2. **Start a Claude chat** linked to this repo and say something like:
    > "Work on issue #12. Make a new branch, build it, and open a pull request."
 3. **Claude makes a branch,** a private copy of the game where your changes live until they're approved.
 4. **Test it yourself.** Play it. Does it do what the issue says? If not, tell Claude what's wrong in plain words: "The stove is floating in the air", "I can walk through walls".
 5. **Claude opens a pull request (PR).** Put "Closes #12" in the description so the issue closes automatically.
-6. **Your partner reviews it.** They don't read the code. They **play it** and comment:
+6. **One teammate reviews it.** Add them under **Reviewers** in the PR's right sidebar. **Take turns** so everyone reviews everyone (for example, Raider → Boss of the Cellar → Trader → Raider). The reviewer doesn't read the code. They **play it** and comment:
    - ✅ "Works, approved."
    - 💬 "Works, but the cable is hard to see. Can it be brighter?"
    - ❌ "When I pick up the cable the game freezes."
@@ -20,13 +20,13 @@ Neither of us writes code by hand. We describe what we want, Claude builds it, a
 
 - 🚫 **Never push straight to `main`.** Always use a branch and a PR.
 - 🧩 **Small tasks.** One issue = one feature = one PR. Small PRs are easy to review and rarely conflict.
-- 📁 **Stay in your folder.** The Raider works in `src/raid/` and the Boss of the Cellar works in `src/cellar/` and `src/market/`. If you need to change a **shared file** (`state.js`, `data/items.js`, `main.js`, `index.html`), tell your partner first.
+- 📁 **Stay in your folder.** 🔦 Raider: `src/raid/`. 🔥 Boss of the Cellar: `src/cellar/`. 💰 Trader: `src/market/` and `src/minigames/`. If you need to change a **shared file** (`state.js`, `data/*`, `main.js`, `index.html`), tell the other two first.
 - 🔄 **Start from fresh `main`.** Before a new task, ask Claude: "Update to the latest main first."
 - 💬 **Talk.** A quick message ("I'm changing how items work") saves an hour of untangling.
 
 ## When things go wrong
 
-- **"Merge conflict":** you both changed the same lines. Ask Claude: "Resolve the merge conflict with main and keep both features." Then test again.
+- **"Merge conflict":** two people changed the same lines. Ask Claude: "Resolve the merge conflict with main and keep both features." Then test again.
 - **The game shows a black screen:** press F12 in the browser, open the *Console* tab, copy the red error and paste it to Claude.
 - **Something broke after a merge:** ask Claude: "The last merge broke X. Find out which change caused it and fix it." Everything in git can be undone.
 
