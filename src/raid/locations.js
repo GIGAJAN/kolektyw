@@ -4,8 +4,10 @@
 // The first one is where the cellar door and the game start lead.
 import { testBuilding } from './testBuildingLocation.js';
 import { depot } from './depotLocation.js';
+import { kolkhoz } from './kolkhozLocation.js';
 
 export const RAID_LOCATIONS = [
   testBuilding,
   depot,
+  kolkhoz, // generated: a new building every raid
 ];

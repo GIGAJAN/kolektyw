@@ -1,0 +1,114 @@
+// Turns a generator "type" (src/data/generator.js) into a raid location whose
+// building is built NEW every time you enter it (raidLocation.js calls onEnter).
+// The scene, the colliders list, the pickups set, the spawn and the car anchor
+// are made once and kept; only their contents are swapped, so the shared raid
+// systems (pickups, car use, exit marker) keep working.
+//   ?debug&seed=123 builds the same building every time; the seed is shown
+//   in the corner under ?debug.
+import * as THREE from 'three';
+import { GENERATOR } from '../../data/generator.js';
+import { DEBUG } from '../../debug.js';
+import { createCar } from '../car.js';
+import { createRng } from './rng.js';
+import { buildBuilding } from './assemble.js';
+
+function pickSeed() {
+  const forced = DEBUG ? new URLSearchParams(location.search).get('seed') : null;
+  const n = forced === null ? NaN : Number(forced);
+  return Number.isFinite(n) ? n >>> 0 : Math.floor(Math.random() * 4294967296);
+}
+
+function disposeTree(root) {
+  root.traverse((o) => {
+    o.geometry?.dispose();
+    for (const m of [].concat(o.material ?? [])) m.dispose();
+  });
+}
+
+export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike }) {
+  return {
+    id, name, tier, blurb,
+    create() {
+      const typeCfg = GENERATOR.types[type];
+      const scene = new THREE.Scene();
+      const fogColor = 0x2b2d27;
+      scene.background = new THREE.Color(fogColor);
+      scene.fog = new THREE.Fog(fogColor, 7, 26);
+      scene.add(new THREE.HemisphereLight(0x8a9174, 0x2b2d27, 0.35)); // very dim: the flashlight does the work
+
+      // Kept for the whole session; refilled on every enter.
+      const colliders = [];
+      const pickups = new Set();
+      const spawn = { position: new THREE.Vector3(), lookAt: new THREE.Vector3() };
+      const car = new THREE.Group();
+      scene.add(car);
+      let content = null;
+      let lamps = [];
+      let time = 0;
+
+      let seedLabel = null;
+      if (DEBUG) {
+        seedLabel = document.createElement('div');
+        seedLabel.style.cssText = 'position:fixed;right:8px;bottom:6px;font:11px monospace;color:#8f8d84;' +
+          'opacity:.7;pointer-events:none;display:none;';
+        document.body.appendChild(seedLabel);
+      }
+
+      function clear() {
+        if (content) { scene.remove(content); disposeTree(content); content = null; }
+        for (const child of [...car.children]) { car.remove(child); disposeTree(child); }
+        colliders.length = 0;
+        pickups.clear();
+        lamps = [];
+      }
+
+      function onEnter() {
+        clear();
+        const forced = pickSeed();
+        // If a seed ever gives a broken layout, try the next one.
+        let built = null, seed = forced;
+        for (let i = 0; i < 20 && !built; i++, seed = (seed + 1) >>> 0) {
+          try { built = buildBuilding(createRng(seed), typeCfg); } catch (e) { console.warn(e); }
+        }
+        if (!built) throw new Error('generator: could not build a building');
+        seed = (seed - 1) >>> 0;
+        content = built.group;
+        scene.add(content);
+        colliders.push(...built.colliders);
+        for (const p of built.pickups) pickups.add(p);
+        lamps = built.lamps;
+
+        const { yard } = built;
+        car.add(createCar());
+        car.position.set(yard.car.x, 0, yard.car.z);
+        car.rotation.y = yard.car.rot;
+        car.updateMatrixWorld(true);
+        colliders.push(new THREE.Box3().setFromObject(car));
+        spawn.position.set(yard.spawn.x, 0, yard.spawn.z);
+        spawn.lookAt.set(yard.spawn.lookX, 1.7, yard.spawn.lookZ);
+
+        if (seedLabel) { seedLabel.textContent = `seed ${seed}`; seedLabel.style.display = 'block'; }
+      }
+
+      return {
+        scene, colliders, pickups, car, spawn,
+        extraction: true,
+        soundsLike, // boiler-house ambience and concrete footsteps
+        toneMapping: THREE.NoToneMapping,
+        onEnter,
+        onLeave() {
+          clear();
+          if (seedLabel) seedLabel.style.display = 'none';
+        },
+        // A faint flicker on the lamps now and then.
+        update(dt) {
+          time += dt;
+          for (const l of lamps) {
+            const dip = Math.sin(time * 37 + l.phase) * Math.sin(time * 5.3 + l.phase * 2) > 0.9;
+            l.light.intensity = l.base ? l.base * (dip ? 0.4 : 1) : 0;
+          }
+        },
+      };
+    },
+  };
+}
