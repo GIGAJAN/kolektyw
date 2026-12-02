@@ -14,4 +14,6 @@ export const METALS = {
   gold:          { name: 'Złoto',           pricePerKg: 400000, volatility: 0.10 },
   palladium:     { name: 'Pallad',          pricePerKg: 300000, volatility: 0.15 },
   platinum:      { name: 'Platyna',         pricePerKg: 250000, volatility: 0.10 },
+  // Smelted at the level-3 stove (#90): clean ingots pay more than bright copper.
+  copper_ingot:  { name: 'Sztaby miedzi',   pricePerKg: 100,    volatility: 0.05 },
 };

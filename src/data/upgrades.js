@@ -4,6 +4,24 @@
 // later, just append one more entry to `levels`; the shop and the code that
 // reads `effects` pick it up (new visuals go in src/cellar/upgradeVisuals.js).
 import { STOVE } from './cellar.js';
+import { DISMANTLING } from './minigames.js';
+
+// Smelting (stove level 3): copper in the cellar becomes copper_ingot (data/metals.js).
+// keepBright / keepBurnt = share of the weight you get as ingots (burnt copper carries more dirt).
+const SMELT_POWERED = { seconds: 5, keepBright: 0.95, keepBurnt: 0.8, heat: 3 };
+const SMELT_UNPOWERED = { seconds: 11, keepBright: 0.85, keepBurnt: 0.7, heat: 5 };
+
+// Hand tools you get without power, reused as the "no fuel" fallback of the level-3 machines.
+const STRIPPER_BY_HAND = { copperYield: 1.1, minigame: { bandMult: 1.4, speedMult: 1.3 } };
+const BENCH_SOLDERING = { yieldMult: 0.93, minigame: { zoneMult: 1.25, heatMult: 1.15 } };
+
+// The generator (#90): fuel in litres lives in state.fuel. Every use of an electric
+// station burns some (fuelPerUse on its level, times the generator's burnMult).
+// With an empty tank (or no generator) electric stations fall back to their `unpowered` effects.
+export const FUEL = {
+  canisterLitres: 5,
+  canisterPrice: 60, // roubles
+};
 
 export const UPGRADES = {
   stove: {
@@ -21,6 +39,15 @@ export const UPGRADES = {
         // smokeFactor multiplies the smoke (Heat) a burn makes; used by the Heat meter.
         effects: { burnSeconds: 1.8, smokeFactor: 0.5 },
       },
+      {
+        name: 'Piec hutniczy (przetop na sztaby)',
+        price: 1500,
+        desc: 'Pali jeszcze szybciej i kopci mniej. Do tego przetapia miedź na sztaby, które kosztują więcej (tygiel obok pieca). Potrzebuje prądu z generatora.',
+        // smelt: seconds = how long a melt takes, keep = share of each copper that ends up in ingots.
+        effects: { burnSeconds: 1.3, smokeFactor: 0.4, smelt: SMELT_POWERED },
+        // Electric part (the induction coil): without fuel in the generator the melt is slow and lossy.
+        electric: { fuelPerUse: 1, unpowered: { burnSeconds: 1.3, smokeFactor: 0.4, smelt: SMELT_UNPOWERED } },
+      },
     ],
   },
   strippingBench: {
@@ -37,7 +64,58 @@ export const UPGRADES = {
         price: 600,
         desc: 'Łatwiej utrzymać głębokość cięcia (szerszy pas, szybszy nóż) i nie marnuje miedzi (+10% błyszczącej miedzi).',
         // copperYield multiplies the bright copper you get from a cable.
-        effects: { copperYield: 1.1, minigame: { bandMult: 1.4, speedMult: 1.3 } },
+        effects: STRIPPER_BY_HAND,
+      },
+      {
+        name: 'Maszyna do zdejmowania izolacji (silnik)',
+        price: 1800,
+        desc: 'Silnik sam prowadzi nóż: pas dobrej głębokości jest dużo szerszy i nóż jedzie szybciej, ale tnie z małą stratą (-5% miedzi). Potrzebuje prądu z generatora, bez paliwa działa jak ściągaczka.',
+        effects: { copperYield: 0.95, minigame: { bandMult: 2.2, speedMult: 1.6 } },
+        electric: { fuelPerUse: 0.4, unpowered: STRIPPER_BY_HAND },
+      },
+    ],
+  },
+  // The workbench (#34) opens the dismantling minigame; src/minigames/dismantling.js reads yieldMult
+  // (share of the metal you get out) and minigame.zoneMult / heatMult (wider green zone, slower heating = easier).
+  electronicsBench: {
+    name: 'Stół do elektroniki',
+    levels: [
+      null,
+      {
+        name: 'Śrubokręt',
+        effects: { yieldMult: DISMANTLING.baseYieldMult, minigame: { zoneMult: 1, heatMult: 1 } },
+      },
+      {
+        name: 'Lutownica i lupa',
+        price: 700,
+        desc: 'Lutownica trzyma temperaturę: szersza zielona strefa przy wylutowywaniu i mniej metalu ginie (93% zamiast 85%).',
+        effects: BENCH_SOLDERING,
+      },
+      {
+        name: 'Pełny stół naprawczy',
+        price: 1800,
+        desc: 'Stacja lutownicza z regulacją i lampą: najszersza strefa, wolniejsze nagrzewanie i brak strat metalu. Potrzebuje prądu z generatora, bez paliwa działa jak lutownica.',
+        effects: { yieldMult: 1, minigame: { zoneMult: 1.5, heatMult: 1.3 } },
+        electric: { fuelPerUse: 0.3, unpowered: BENCH_SOLDERING },
+      },
+    ],
+  },
+  // Level 0 = you don't own one. burnMult multiplies the fuel an electric station burns.
+  generator: {
+    name: 'Generator',
+    levels: [
+      { name: 'Brak', effects: { tank: 0, burnMult: 1 } },
+      {
+        name: 'Agregat benzynowy',
+        price: 900,
+        desc: 'Zasila maszyny elektryczne (poz. 3 pieca, stołu do izolacji i stołu do elektroniki). Zbiornik 10 l, pali paliwo przy każdej pracy. Paliwo kupisz niżej.',
+        effects: { tank: 10, burnMult: 1 },
+      },
+      {
+        name: 'Agregat diesla',
+        price: 1700,
+        desc: 'Większy zbiornik (25 l) i oszczędniejszy: pali o 40% mniej paliwa na jedną pracę.',
+        effects: { tank: 25, burnMult: 0.6 },
       },
     ],
   },
