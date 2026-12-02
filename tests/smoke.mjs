@@ -124,6 +124,23 @@ for (const [scene, seed] of [['kolkhoz', 1], ['kolkhoz', 7], ['panelBlock', 1], 
   await page.close();
 }
 
+// Scenario 4: the courtyard with the space elevator build site (#88): the bare site, the finished
+// tower with the capsule, and the ending (started by itself with &ending=SECONDS: 14 = mid-ride
+// above the town, 26 = the credits). Any error while building or running them fails the check.
+for (const [name, path, shot] of [
+  ['courtyard stage 0', '/?debug&scene=courtyard&elevator=0', 'courtyard-0'],
+  ['courtyard', '/?debug&scene=courtyard&elevator=6', 'courtyard'],
+  ['courtyard ending ride', '/?debug&scene=courtyard&elevator=6&ending=14', 'courtyard-ride'],
+  ['courtyard credits', '/?debug&scene=courtyard&elevator=6&ending=26', 'courtyard-credits'],
+]) {
+  const page = await openPage(name, path);
+  await wait(name === 'courtyard' || name === 'courtyard stage 0' ? 6000 : 12000);
+  await checkCanvas(name, page);
+  await page.screenshot({ path: `${SHOTS}${shot}.png` });
+  if (shot === 'courtyard') await readmeShot(page, 'courtyard');
+  await page.close();
+}
+
 await browser.close();
 
 // Any WebGL-creation failure is reported by the game as a console error,
