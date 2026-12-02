@@ -11,6 +11,8 @@ import { createStrippingBench } from './strippingBench.js';
 import { createStripStation } from './stripStation.js';
 import { createStorageHud } from './storageHud.js';
 import { createProps } from './props.js';
+import { createUpgradeShop } from './upgradeShop.js';
+import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
 import { glowTexture } from './textures.js';
 
 // Direction the sunlight travels (from the yard, down through the windows).
@@ -43,6 +45,12 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
   scene.add(bench.object);
   const benchUse = createStripStation(camera, bench, isPlaying);
   const storage = createStorageHud();
+  // Catalogue board on the right wall opens the upgrade shop (#19); upgrades change how the stations look.
+  const board = createUpgradeBoard();
+  scene.add(board);
+  const upgradeLook = () => applyUpgradeVisuals({ stove, bench });
+  upgradeLook();
+  const shopUse = createUpgradeShop(camera, board, isPlaying, upgradeLook);
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
@@ -71,6 +79,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
       stove.update(dt);
       stoveUse.update(dt);
       benchUse.update(dt);
+      shopUse.update();
       storage.show(true);
       storage.update();
       dust.update(dt);
@@ -83,6 +92,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
       left = false;
       stoveUse.reset();
       benchUse.reset();
+      shopUse.reset();
       storage.show(false);
     },
   };
