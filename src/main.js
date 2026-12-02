@@ -12,6 +12,8 @@ import { createViews } from './views.js';
 import { createInteraction } from './interact.js';
 import { createScrapyard } from './market/scrapyard.js';
 import { createDepot } from './raid/depot.js';
+import { createRaidTimer, flashlightStrength } from './raid/raidTimer.js';
+import { createFlashlight } from './raid/flashlight.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -44,6 +46,17 @@ function driveHome() {
   bag.unloadToCellar();
   views.goTo('cellar');
 }
+// Raid time: a watch and a flashlight battery. When it runs out you're sent
+// home (for now with everything in the bag; losing part of it is #28).
+const timer = createRaidTimer({ onTimeUp: driveHome });
+// One flashlight per raid scene; it drains with the timer.
+function raidTick(dt, flashlight) {
+  if (!timer.running) timer.start(); // the clock starts when you arrive
+  timer.update(dt, player.isActive()); // and waits while the game is paused
+  flashlight.update(dt, camera, flashlightStrength(timer.battery(), flashlight.time));
+}
+const raidFlashlight = createFlashlight(scene);
+
 const carUse = createInteraction(camera, building.car, { text: 'Odjedź do piwnicy', onUse: driveHome, maxDistance: 3 });
 const extraction = createExtraction({
   position: building.car.getWorldPosition(new THREE.Vector3()),
@@ -68,8 +81,11 @@ const raid = {
     pickup.reset();
     carUse.reset();
     bag.show(false);
+    timer.stop();
+    raidFlashlight.off();
   },
   update(dt) {
+    raidTick(dt, raidFlashlight);
     bag.show(true); // the bag readout belongs to the raid HUD only
     scrapyard.update();
     extraction.update(dt, camera.position);
@@ -84,11 +100,13 @@ const raid = {
 const depot = createDepot({ camera, player, isPlaying: () => views.active === 'depot' && player.isActive() });
 const depotPickup = createPickupSystem(camera, depot.scene, depot.pickups, bag, () => views.active === 'depot' && player.isActive());
 const depotCarUse = createInteraction(camera, depot.car, { text: 'Odjedź do piwnicy', onUse: driveHome, maxDistance: 3 });
+const depotFlashlight = createFlashlight(depot.scene);
 const depotPlace = {
   ...depot,
   switchLabel: '🔥 Do piwnicy',
   switchTo: 'cellar',
   update(dt) {
+    raidTick(dt, depotFlashlight);
     depot.update(dt);
     bag.show(true);
     scrapyard.update();
@@ -101,6 +119,8 @@ const depotPlace = {
     depotPickup.reset();
     depotCarUse.reset();
     bag.show(false);
+    timer.stop();
+    depotFlashlight.off();
   },
 };
 

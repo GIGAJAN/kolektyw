@@ -1,0 +1,24 @@
+// The player's flashlight: a cone of light from your eyes in the direction
+// you're looking. One per raid scene (a light only shines in its own scene).
+import * as THREE from 'three';
+
+export function createFlashlight(scene) {
+  const light = new THREE.SpotLight(0xfff2d6, 0, 26, THREE.MathUtils.degToRad(28), 0.45, 1.4);
+  scene.add(light, light.target);
+  const ahead = new THREE.Vector3();
+  let time = 0;
+
+  return {
+    // strength: from flashlightStrength() in raidTimer.js (0 = off).
+    update(dt, camera, strength) {
+      time += dt;
+      camera.getWorldDirection(ahead);
+      // Held a little below and to the right of your eyes, like in a hand.
+      light.position.copy(camera.position).add(new THREE.Vector3(0.15, -0.25, 0).applyQuaternion(camera.quaternion));
+      light.target.position.copy(camera.position).addScaledVector(ahead, 10);
+      light.intensity = strength;
+    },
+    off() { light.intensity = 0; },
+    get time() { return time; },
+  };
+}
