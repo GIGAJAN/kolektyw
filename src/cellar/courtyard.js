@@ -62,9 +62,9 @@ function createBanner() {
 export function createCourtyard(camera, { goTo, isPlaying = () => true }) {
   applyDebugSwitches();
   const scene = new THREE.Scene();
-  const fog = 0x20242a; // cold dusk haze
+  const fog = 0x262a31; // cold dusk haze, a little lighter so the blocks fade in layers
   scene.background = new THREE.Color(fog);
-  scene.fog = new THREE.Fog(fog, 8, 48);
+  scene.fog = new THREE.Fog(fog, 8, 54);
 
   const yard = createCourtyardScene();
   const site = createElevatorSite();

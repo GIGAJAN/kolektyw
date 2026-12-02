@@ -6,6 +6,7 @@ import { PLAYER } from './data/player.js';
 import { DEBUG } from './debug.js';
 import { setActiveScene } from './audio/audio.js';
 import { setMusicMood } from './audio/music.js';
+import { createRetroPass } from './ui/retroPass.js'; // optional PS1 look (Settings)
 
 // colliders: the very list the walking controls check; we swap its contents.
 export function createViews({ renderer, camera, player, colliders }, places, startWith) {
@@ -59,6 +60,7 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
     renderer.setSize(innerWidth, innerHeight);
   });
 
+  const retro = createRetroPass(renderer);
   enter(startWith);
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
@@ -66,7 +68,7 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
     last = now;
     if (!fading) player.update(dt);
     places[active].update(dt);
-    renderer.render(places[active].scene, camera);
+    retro.render(places[active].scene, camera);
   });
 
   return { goTo, get active() { return active; } };

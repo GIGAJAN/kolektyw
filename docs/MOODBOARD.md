@@ -75,6 +75,11 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#241d15](https://placehold.co/60x30/241d15/241d15.png) | `#241d15` | Rotten floor patches: dark, damp boards (`src/data/hazards.js`) |
 | ![#2f2a21](https://placehold.co/60x30/2f2a21/2f2a21.png) | `#2f2a21` | Slightly lighter inset boxes on the dark scrapyard panel: the elevator needs and the "sell it anyway?" question (`src/market/elevatorNeeds.js`, `scrapyard.js`) |
 | ![#3d5a3a](https://placehold.co/60x30/3d5a3a/3d5a3a.png) | `#3d5a3a` | Circuit-board green: the board in the electronics dismantling minigame and the little board on the electronics workbench (`src/minigames/dismantling.js`, `src/cellar/electronicsBench.js`). Darker edge `#2f4a2e`. |
+| ![#3a3f43](https://placehold.co/60x30/3a3f43/3a3f43.png) | `#3a3f43` | Lighter night sky behind the generated kolkhoz and panel block, so roofs and trees show against it (`src/data/generator.js`) |
+| ![#2f322d](https://placehold.co/60x30/2f322d/2f322d.png) | `#2f322d` | Fog of those buildings' yards: a little lighter than the old `#2b2d27`, so depth reads (`src/data/generator.js`) |
+| ![#191c18](https://placehold.co/60x30/191c18/191c18.png) | `#191c18` | Depot fog, a touch lighter than before (`src/raid/depot.js`) |
+| ![#232a2c](https://placehold.co/60x30/232a2c/232a2c.png) | `#232a2c` | Cold sky behind the depot's fog (`src/raid/depot.js`) |
+| ![#262a31](https://placehold.co/60x30/262a31/262a31.png) | `#262a31` | Courtyard dusk haze, slightly lighter (`src/cellar/courtyard.js`) |
 
 ## 3. Places and architecture
 
@@ -87,6 +92,8 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Also: military bases, concrete fences with holes, stairwells, pipe corridors.
 - Panel block (`src/raid/panelBlockLocation.js`): a stairwell with a blocked-off stair run, landings with neighbours' plank doors (brass number plate, doormat, you can't open them), flats with a kitchen (grey-green walls `#7f8a82`, fridges, a desk), rooms with old tube TVs on stands, radios on little tables and wardrobes, a tiled bathroom with a tub, and wiring ripped out of the plaster with cables hanging from the hole. Boxes and cylinders only.
 - Telephone exchange (`src/raid/phoneExchangeLocation.js`): a lobby, long relay halls with rows of dark steel racks full of small black relay boxes, cableways with trays at head height stuffed with thin cable (copper `#c87533` and rust), cable drums on their sides, and a nearly black vault under it. Lamps are dim and the fog starts close. Rotten floor patches (`#241d15`) with two broken planks across them show where the floor will not hold.
+- Generated buildings seen from the yard (`src/ui/decor/place.js`): brick facade (brick-red `#8a4a35` family with grey mortar `#5f5d56`), a low rust-sheet gable roof (`#5a3a26`) on the kolkhoz, a stencilled plate over the door and a small caged lamp beside it (warm `#ffe3a8`, light `#ffb86a`).
+- Wall decoration (`src/ui/decor/`, words in `src/data/decor.js`): constructivist-style posters, bold diagonal bands and abstract gears, rays, a factory or an elevator tower, always with an invented Russian slogan and a small Polish line; torn corners and folds. Cyrillic stencil signs (ОПАСНО, НЕ ВХОДИТЬ, ЦЕХ №3, КОТЕЛЬНАЯ, ВЫХОД) on cream, moss or painted straight on the wall; rusty door numbers; a November 1997 calendar in the cellar; a faded concrete hoarding with a mural "ЗАВТРА БУДЕТ ЯСНО" in the courtyard. All made up: no real emblems, leaders or flags.
 
 ## 4. Light and weather
 
@@ -96,6 +103,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - The orange glow of the cellar stove, the only warm light in the game.
 - Late autumn and winter: wet concrete, grey sky, breath in the air.
 - Flickering fluorescent tubes in the depot office.
+- The PS1 look (Settings: "Styl retro (PS1)", on by default; `src/ui/retroPass.js`): the 3D picture is drawn at about 40% size and blown up with hard pixels, with a light ordered dither and slightly fewer colours. Menus and the HUD stay crisp. Lighter night skies behind darker fog make far silhouettes (roofs, bare trees) readable.
 
 ## 5. Objects and scrap
 

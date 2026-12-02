@@ -4,6 +4,7 @@
 // (only seen from above, during the ending). Boxes and cylinders only.
 import * as THREE from 'three';
 import { seededRandom } from '../testRoom/textures.js';
+import { makeMural, makeDoorNumber, hang } from '../ui/decor/place.js'; // faded mural, door number (#38)
 
 export const YARD = { doorX: -6, doorZ: 12 }; // the basement door in the south block
 const FLOOR_H = 2.8, FLOORS = 5;
@@ -176,6 +177,13 @@ export function createCourtyardScene() {
   doorGroup.add(doorLamp);
   box(doorGroup, 0.25, 0.12, 0.2, YARD.doorX, 2.25, YARD.doorZ - 0.85, new THREE.MeshBasicMaterial({ color: 0xffe3a8 }));
   g.add(doorGroup);
+
+  hang(doorGroup, makeDoorNumber(2, 0.26), YARD.doorX + 1.15, 1.6, YARD.doorZ - 0.02, 's'); // rusty "2" beside the door
+
+  // A concrete hoarding west of the path with a faded mural about "the bright future".
+  const hoarding = box(g, 0.3, 4, 9.2, -13.2, 2, -4, mat(0x8f8d84));
+  solid(hoarding);
+  hang(g, makeMural(8.8), -13.03, 2.1, -4, 'e');
 
   // Carpet-beating frame with a carpet over it.
   const rust = std(0x5a3a26, 0.8, 0.5);

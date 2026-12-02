@@ -13,6 +13,7 @@ import { buildYard } from './yard.js';
 import { LOOT } from '../../data/loot.js';
 import { RAID } from '../../data/raid.js';
 import { HAZARDS } from '../../data/hazards.js';
+import { facadeBrick, tileBoxUV, decorateRooms, decorateFacade } from '../../ui/decor/place.js'; // posters, signs, facade (#38)
 
 const FLOOR_TOP = 0.02;
 
@@ -40,6 +41,7 @@ export function buildBuilding(rng, typeCfg) {
   const box = (x0, x1, y0, y1, z0, z1, mat, solid = true) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat);
     mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    if (mat.map) tileBoxUV(mesh.geometry); // textured (brick) walls keep brick size
     group.add(mesh);
     if (solid) colliders.push(new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)));
     return mesh;
@@ -59,7 +61,7 @@ export function buildBuilding(rng, typeCfg) {
   // Walls: one piece for every cell edge that has a different room (or the
   // outside) on each side; a gap with a lintel above where there is a doorway.
   const roomStyle = (a, b) => {
-    if (a < 0 || b < 0) return M.brick; // outside wall
+    if (a < 0 || b < 0) return facadeBrick(); // outside wall
     return M.wall(G.templates[rooms[a].tpl].wall);
   };
   const wallPiece = (alongX, lo, hi, fixed, mat, door) => {
@@ -258,6 +260,9 @@ export function buildBuilding(rng, typeCfg) {
     group, colliders, rng, doorX,
     bounds: { minX: minC * cell - m, maxX: maxC * cell + m, northZ: -maxR * cell - m },
   });
+
+  decorateRooms({ group, rng, rooms, rect, blocked, T });
+  decorateFacade({ group, rooms, rect, doorX, H, T, type: typeCfg.type });
 
   return { group, colliders, pickups, lamps, yard, hazards, fuseBox, tubeMat, roomCount: rooms.length };
 }

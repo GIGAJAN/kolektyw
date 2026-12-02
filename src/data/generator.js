@@ -100,6 +100,8 @@ export const GENERATOR = {
   // One entry per generated location type (see src/raid/*Location.js).
   types: {
     kolkhoz: {
+      type: 'kolkhoz',     // key into FACADE in src/data/decor.js
+      fogColor: 0x2f322d, sky: 0x3a3f43, fog: [6, 32], // lighter night sky, fog that lets depth show
       rooms: [6, 9],       // how many rooms, min and max
       entrance: 'hall',
       weights: { corridor: 3, hall: 1.2, office: 1.2, storage: 3, basement: 1, toilet: 0.8 },
@@ -110,6 +112,8 @@ export const GENERATOR = {
       propColour: { straw: 0x7a6c44 },
     },
     panelBlock: {
+      type: 'panelBlock',  // key into FACADE in src/data/decor.js
+      fogColor: 0x2f322d, sky: 0x3a3f43, fog: [6, 32],
       rooms: [8, 11],
       entrance: 'stairwell',
       weights: { landing: 2, kitchen: 3, flat: 4, bathroom: 2, basement: 0.7 },
@@ -121,6 +125,7 @@ export const GENERATOR = {
       hazards: { residents: true },
     },
     phoneExchange: {
+      type: 'phoneExchange', // key into FACADE in src/data/decor.js
       rooms: [8, 11],
       entrance: 'lobby',
       weights: { relayHall: 3, cableway: 3, office: 1.5, vault: 1.2 },
