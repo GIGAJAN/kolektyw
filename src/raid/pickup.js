@@ -26,7 +26,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyF' || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
-    if (ITEMS[id].kind === 'valuable') return; // nothing to cut open
+    if (ITEMS[id].kind !== 'cable') return; // only cables can be cut open (valuables, electronics: no)
     if (!target.userData.inspected) playSnip(scene);
     revealCore(target);
     showPrompt();
@@ -62,7 +62,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
   // Name and weight as far as you can tell; "[F] Sprawdź" until you've cut it open.
   function showPrompt() {
     const { name, weight } = labelFor(target);
-    const check = target.userData.inspected || ITEMS[target.userData.itemId].kind === 'valuable' ? '' : '   [F] Sprawdź rdzeń';
+    const check = target.userData.inspected || ITEMS[target.userData.itemId].kind !== 'cable' ? '' : '   [F] Sprawdź rdzeń';
     prompt.textContent = bag.fits(target.userData.itemId)
       ? `[E] Podnieś: ${name} · ${weight}${check}`
       : `${name} · ${weight}: nie zmieści się do plecaka${check}`;

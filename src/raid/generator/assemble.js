@@ -161,7 +161,7 @@ export function buildBuilding(rng, typeCfg) {
           if (blocked.some((b) => overlaps(spot, b, 0.5))) continue;
         }
         if (placedCables.some((q) => Math.hypot(q.x - x, q.z - z) < 0.8)) continue;
-        const model = ITEMS[id].kind === 'valuable' ? createValuableModel(id) : createCableModel(id);
+        const model = ITEMS[id].kind === 'cable' ? createCableModel(id) : createValuableModel(id) /* electronics get their own models in #31 */;
         model.position.set(x, y, z);
         model.rotation.y = rng.range(0, Math.PI * 2);
         group.add(model);
