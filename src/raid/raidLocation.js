@@ -9,7 +9,7 @@
 //              colliders array, pickups Set, spawn and car object; see generator/)
 //   soundsLike: id of a place in data/raidSounds.js to borrow its ambience from
 // ctx.failRaid(reason) sends you home the hard way: you lose part of the bag
-// (reason: 'caught', 'night', 'residents', 'floor' or 'shock', only changes the wording of the note).
+// (reason: 'caught', 'night', 'residents', 'floor', 'shock', 'mine' or 'radiation', only changes the wording of the note).
 // Anything else it returns (e.g. showTravelButton) is passed through to views.js.
 // This adds: picking cables into the bag, "[E] Odjedź do piwnicy" at the car,
 // flashlight, raid timer, bag readout, and cleaning up when you leave.
@@ -132,5 +132,7 @@ const FAIL_START = {
   night: 'Zapadła noc, ledwo wróciłeś.',
   residents: 'Sąsiedzi wezwali milicję, ledwo uciekłeś klatką schodową.',
   shock: 'Poraził cię prąd, ledwo doczołgałeś się do auta.',
+  mine: 'Wybuch miny. Ledwo wyczołgałeś się do auta, a część łupu została w polu.',
+  radiation: 'Dozymetr oszalał, a ty z nim. Uciekłeś z pokoju, który świeci.',
   floor: 'Podłoga się zarwała i spadłeś, ledwo wyszedłeś o własnych siłach.',
 };

@@ -10,6 +10,7 @@ import { chooseLoot } from './cables.js';
 import { createValuableModel } from '../valuableModel.js';
 import { ITEMS } from '../../data/items.js';
 import { buildYard } from './yard.js';
+import { buildRadarYard } from './radarYard.js';
 import { LOOT } from '../../data/loot.js';
 import { RAID } from '../../data/raid.js';
 import { HAZARDS } from '../../data/hazards.js';
@@ -36,7 +37,7 @@ export function buildBuilding(rng, typeCfg) {
   const colliders = [];
   const pickups = new Set();
   const blocked = []; // footprints of props and pillars: loot stays off them
-  const hazards = { residentDoors: [], rotPatches: [] }; // positions for src/raid/hazards/
+  const hazards = { residentDoors: [], rotPatches: [], mines: [], hotRooms: [], route: [] }; // positions for src/raid/hazards/
   const gates = []; // locked grates (src/raid/gates.js)
 
   const box = (x0, x1, y0, y1, z0, z1, mat, solid = true) => {
@@ -71,7 +72,7 @@ export function buildBuilding(rng, typeCfg) {
   // Walls: one piece for every cell edge that has a different room (or the
   // outside) on each side; a gap with a lintel above where there is a doorway.
   const roomStyle = (a, b) => {
-    if (a < 0 || b < 0) return M.brick; // outside wall
+    if (a < 0 || b < 0) return typeCfg.outside === 'concrete' ? M.concrete : M.brick; // outside wall
     return M.wall(G.templates[rooms[a].tpl].wall);
   };
   const wallPiece = (alongX, lo, hi, fixed, mat, door) => {
@@ -168,6 +169,7 @@ export function buildBuilding(rng, typeCfg) {
         }
       }
     }
+    if (tpl.hot) hazards.hotRooms.push(rect(room)); // radiation (hazards/radiation.js)
     if (tpl.requires) placeProp(room, tpl.requires);
     const n = Math.round(room.w * room.d * tpl.propsPerCell * typeCfg.propDensity * rng.range(0.6, 1.4));
     for (let i = 0; i < n; i++) placeProp(room, rng.weighted(tpl.props));
@@ -267,11 +269,12 @@ export function buildBuilding(rng, typeCfg) {
     minC = Math.min(minC, rm.c0); maxC = Math.max(maxC, rm.c0 + rm.w); maxR = Math.max(maxR, rm.r0 + rm.d);
   }
   const doorX = edgeCentre(layout.entranceKey).x;
-  const m = G.yardMargin;
-  const yard = buildYard({
-    group, colliders, rng, doorX,
-    bounds: { minX: minC * cell - m, maxX: maxC * cell + m, northZ: -maxR * cell - m },
-  });
+  const m = typeCfg.radar?.margin ?? G.yardMargin;
+  const bounds = { minX: minC * cell - m, maxX: maxC * cell + m, northZ: -maxR * cell - m };
+  const yard = typeCfg.radar
+    ? buildRadarYard({ group, colliders, gates, rng, doorX, bounds, cfg: typeCfg.radar })
+    : buildYard({ group, colliders, rng, doorX, bounds });
+  if (yard.mines) { hazards.mines = yard.mines; hazards.route = yard.route; }
 
   return { group, colliders, pickups, lamps, yard, hazards, gates, fuseBox, tubeMat, roomCount: rooms.length };
 }

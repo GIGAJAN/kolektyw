@@ -95,6 +95,34 @@ export const GENERATOR = {
       floor: 0x2b2d27, wall: 0x8f8d84, lit: 0.1, requires: 'stairs', rot: [2, 4],
       props: [['rubble', 4], ['drum', 3], ['cableTray', 2], ['barrel', 2]],
     },
+
+    // ---- Radar base: src/raid/radarBaseLocation.js ----
+    // hot: a room with a radiation hot spot (src/raid/hazards/radiation.js)
+    bunkerHall: {
+      sizes: [[2, 2], [3, 2]], rotate: true, hub: true, propsPerCell: 0.4, max: 1,
+      floor: 0x3a3d36, wall: 0x8f8d84, lit: 0.6,
+      props: [['crate', 3], ['barrel', 2], ['rubble', 2], ['cabinet', 2]],
+    },
+    bunkerCorridor: {
+      sizes: [[1, 3], [1, 4], [1, 2]], rotate: true, hub: true, propsPerCell: 0.4, max: 3,
+      floor: 0x3a3d36, wall: 0x8a9174, lit: 0.45,
+      props: [['pipes', 4], ['cableTray', 3], ['rubble', 2]],
+    },
+    controlRoom: {
+      sizes: [[2, 1], [2, 2], [3, 2]], rotate: true, propsPerCell: 1.0, max: 2,
+      floor: 0x3a3d36, wall: 0x8a9174, lit: 0.5,
+      props: [['console', 6], ['cabinet', 2], ['desk', 1]],
+    },
+    rackRoom: {
+      sizes: [[3, 2], [4, 2], [3, 3]], rotate: true, hub: true, propsPerCell: 0.25, max: 2,
+      floor: 0x3a3d36, wall: 0x8f8d84, lit: 0.35, rackRows: true,
+      props: [['cabinet', 2], ['rubble', 2]],
+    },
+    hotRoom: {
+      sizes: [[2, 1], [2, 2]], rotate: false, propsPerCell: 0.6, max: 1,
+      floor: 0x2b2d27, wall: 0x8f8d84, lit: 0.15, hot: true,
+      props: [['console', 2], ['rubble', 3], ['barrel', 2]],
+    },
   },
 
   // One entry per generated location type (see src/raid/*Location.js).
@@ -135,6 +163,32 @@ export const GENERATOR = {
       ambient: 0.18,                   // hemisphere light (the building's own "daylight")
       fog: [4, 20],                    // fog starts closer and eats the far end
       hazards: { rotFloor: true },
+    },
+    // Radar base: a bunker inside a fenced compound. The fence gate is padlocked (bolt cutters),
+    // or you walk round to a gap far away. Soldiers patrol, mines lie in the field in front.
+    radarBase: {
+      rooms: [8, 10],
+      entrance: 'bunkerHall',
+      weights: { bunkerCorridor: 3, controlRoom: 3, rackRoom: 3.5, hotRoom: 1.5 },
+      propDensity: 1,
+      loopChance: 0.3,
+      maxLoops: 2,
+      loot: 'radarBase',
+      lockedRooms: [0, 1],
+      propColour: {},
+      lightScale: 0.5,
+      ambient: 0.18,
+      fog: [5, 22],
+      outside: 'concrete',             // bunker walls outside are concrete, not brick
+      hazards: { mines: true, patrol: true, radiation: true },
+      radar: {
+        margin: 14,                    // metres between bunker and fence (sides and back)
+        fenceDepth: 34,                // fence line in front of the bunker door
+        gateWidth: 2.4,
+        gapZFromFront: 14,             // the gap in the side fence, this far inside the front fence
+        mines: 22,
+        antennaHeight: 36,
+      },
     },
   },
 };

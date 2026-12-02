@@ -32,6 +32,28 @@ export const GUARD_TUNING = {
   asleepChance: 0.2,        // chance per raid that he is passed out in his hut
 };
 
+// Radar base soldiers (src/raid/patrolAI.js): sober, silent, no shooting and no bribe.
+// Seen for reactionDelay seconds in the cone = caught (failRaid('caught')).
+export const PATROL_TUNING = {
+  soldiers: 2,
+  walkSpeed: 1.5,
+  turnSpeed: 3,             // radians/s
+  viewDistance: 13,         // m
+  coneAngle: 50,            // degrees, total: narrower than the drunk guard's 70, and no swaying
+  reactionDelay: 0.7,       // s in view before you are caught (the drunk guard needs 1.8)
+  forgetRate: 1.5,          // how fast the "spotted" timer runs down when you leave the cone
+  arrivalGrace: 6,          // s after you arrive in which they cannot notice you
+  hearRunning: 10,          // m: a running player is heard this close, even behind a wall
+  runSpeed: 4.2,            // m/s: faster than this counts as running
+  maxJump: 1.5,             // a bigger jump in one frame is a teleport, not running
+  investigateFor: 4,        // s spent looking at a sound before going back to the route
+  investigateSpeed: 2.1,
+  // Radius in which each kind of 'raid:noise' event is heard.
+  noiseRadius: { gate: 24, grinder: 30, cut: 8, breaker: 40 },
+  stepEvery: 0.72,          // s between boot sounds
+  stepVolume: 0.5,
+};
+
 export const DOG_TUNING = {
   followDistance: 1.6,      // m behind the guard while leashed
   smellRadius: 22,          // m — IGNORES WALLS. This is the whole point of the dog

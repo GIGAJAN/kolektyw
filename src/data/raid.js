@@ -11,7 +11,7 @@ export const RAID = {
 
   // Live wires (src/raid/hazards/live.js): some cable pickups still carry current.
   live: {
-    chanceByTier: { 1: 0.08, 2: 0.16, 3: 0.3 }, // chance that a cable is live, per location tier
+    chanceByTier: { 1: 0.08, 2: 0.16, 3: 0.3, 4: 0.3 }, // chance that a cable is live, per location tier
     buzzVolume: 0.35,        // the faint hum at a live cable
     buzzRefDistance: 1.2,    // metres at which the hum is at full volume (so you must be close to hear it)
     buzzMaxDistance: 9,

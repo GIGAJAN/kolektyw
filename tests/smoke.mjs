@@ -114,7 +114,7 @@ async function readmeShot(page, name) {
 
 // Scenario 3: generated buildings (#20). Fixed seeds, so the screenshots are
 // comparable from run to run. Any error while building one fails the check.
-for (const [scene, seed] of [['kolkhoz', 1], ['kolkhoz', 7], ['panelBlock', 1], ['phoneExchange', 1]]) {
+for (const [scene, seed] of [['kolkhoz', 1], ['kolkhoz', 7], ['panelBlock', 1], ['phoneExchange', 1], ['radarBase', 1]]) {
   const s = `${scene} seed ${seed}`;
   const page = await openPage(s, `/?debug&scene=${scene}&seed=${seed}`);
   await wait(6000);

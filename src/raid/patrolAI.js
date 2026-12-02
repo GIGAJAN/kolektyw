@@ -1,0 +1,122 @@
+// A radar base soldier. Simpler and harsher than the drunk railway guard
+// (guardAI.js): sober, silent, no shooting and no bribe. If he keeps you in his
+// narrow beam for a moment, you are caught (onCaught). Standing still makes you
+// unhearable, walls block his eyes. Numbers: PATROL_TUNING in src/data/guards.js.
+//
+//   patrol  -> walks the route
+//   investigate -> heard something: turns towards it and goes there for a few seconds
+import * as THREE from 'three';
+import { PATROL_TUNING as T } from '../data/guards.js';
+import { createGuard, animateGuard, aimBeam } from './guardModel.js';
+
+const _v = new THREE.Vector3();
+const _ray = new THREE.Ray();
+const _hit = new THREE.Vector3();
+const _fwd = new THREE.Vector3();
+
+export class Patrol {
+  // route: [{x, z}] a loop. onSpot(level 0..1): how close you are to being caught.
+  constructor({ scene, route, startIndex, colliders, onCaught, onSpot }) {
+    this.scene = scene;
+    this.route = route.map((p) => new THREE.Vector3(p.x, 0, p.z));
+    this.colliders = colliders;
+    this.onCaught = onCaught;
+    this.onSpot = onSpot ?? (() => {});
+    this.model = createGuard('suchar'); // the dry, thin one: a soldier in a too-big coat
+    scene.add(this.model);
+    this.idx = startIndex % this.route.length;
+    this.model.position.copy(this.route[this.idx]);
+    this.idx = (this.idx + 1) % this.route.length;
+    this.faceTo(this.route[this.idx], 99);
+    this.state = 'patrol';
+    this.timer = 0;
+    this.age = 0;
+    this.spot = 0;
+    this.target = new THREE.Vector3();
+    this.stride = 0;
+    this.sound = null; // set by hazards/patrol.js once audio is running
+  }
+
+  faceTo(point, dt) {
+    _v.subVectors(point, this.model.position).setY(0);
+    if (_v.lengthSq() < 1e-4) return;
+    const want = Math.atan2(_v.x, _v.z) + Math.PI; // the model faces -z
+    let diff = want - this.model.rotation.y;
+    diff = (((diff + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+    this.model.rotation.y += THREE.MathUtils.clamp(diff, -T.turnSpeed * dt, T.turnSpeed * dt);
+  }
+
+  moveTo(point, speed, dt) {
+    _v.subVectors(point, this.model.position).setY(0);
+    const d = _v.length();
+    if (d < 0.05) return 0;
+    this.model.position.addScaledVector(_v.normalize(), Math.min(speed * dt, d));
+    this.faceTo(point, dt);
+    return d;
+  }
+
+  // Is there open air between his eyes and the player? Walls and the fence block sight.
+  clearLine(from, to) {
+    _v.subVectors(to, from);
+    const dist = _v.length();
+    _ray.set(from, _v.normalize());
+    for (const box of this.colliders) {
+      if (_ray.intersectBox(box, _hit) && _hit.distanceTo(from) < dist - 0.1) return false;
+    }
+    return true;
+  }
+
+  inCone(player) {
+    _v.set(player.x - this.model.position.x, 0, player.z - this.model.position.z);
+    const dist = _v.length();
+    if (dist > T.viewDistance) return false;
+    const fwd = _fwd.set(0, 0, -1).applyQuaternion(this.model.quaternion);
+    let diff = THREE.MathUtils.radToDeg(Math.atan2(_v.x, _v.z) - Math.atan2(fwd.x, fwd.z));
+    diff = (((diff + 180) % 360) + 360) % 360 - 180;
+    return Math.abs(diff) < T.coneAngle / 2;
+  }
+
+  // A noise at `at` (a Vector3 on the ground), heard if within `radius`.
+  hear(at, radius) {
+    if (this.age < T.arrivalGrace) return;
+    if (Math.hypot(at.x - this.model.position.x, at.z - this.model.position.z) > radius) return;
+    this.state = 'investigate';
+    this.timer = 0;
+    this.target.set(at.x, 0, at.z);
+  }
+
+  // player: { position (camera), moving, running }
+  update(dt, player) {
+    this.age += dt;
+    this.timer += dt;
+    const p = player.position;
+    aimBeam(this.model, 0, 0);
+    let moving = true;
+
+    if (this.state === 'patrol') {
+      if (this.moveTo(this.route[this.idx], T.walkSpeed, dt) < 0.4) this.idx = (this.idx + 1) % this.route.length;
+      if (player.running && this.age > T.arrivalGrace && Math.hypot(p.x - this.model.position.x, p.z - this.model.position.z) < T.hearRunning) {
+        this.hear(p, T.hearRunning);
+      }
+    } else { // investigate
+      const left = this.moveTo(this.target, T.investigateSpeed, dt);
+      moving = left > 0.6;
+      if (this.timer > T.investigateFor) this.state = 'patrol';
+    }
+
+    // Seeing: narrow cone, clear line, and not during the arrival grace.
+    const eyes = _hit.copy(this.model.position).setY(1.55).clone();
+    const seen = this.age > T.arrivalGrace && this.inCone(p) && this.clearLine(eyes, p);
+    this.spot = seen ? Math.min(1, this.spot + dt / T.reactionDelay) : Math.max(0, this.spot - dt * T.forgetRate);
+    if (seen && this.state === 'patrol') { this.state = 'investigate'; this.timer = 0; this.target.set(p.x, 0, p.z); }
+    this.onSpot(this.spot);
+    if (this.spot >= 1) { this.spot = 0; this.onCaught(); }
+
+    animateGuard(this.model, dt, moving, 1.2);
+    this.stride += moving ? dt : 0;
+  }
+
+  dispose() {
+    this.model.removeFromParent();
+  }
+}
