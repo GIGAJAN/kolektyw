@@ -1,0 +1,206 @@
+// Step 2: turn a layout (layout.js) into 3D: floors, ceilings, walls with
+// doorways, props, dim lamps, cables, and the yard. Returns everything the
+// location needs. See src/data/generator.js for the tunable numbers.
+import * as THREE from 'three';
+import { GENERATOR } from '../../data/generator.js';
+import { createCableModel } from '../cableModels.js';
+import { generateLayout, edgeCentre } from './layout.js';
+import { createMaterials, PROPS } from './props.js';
+import { chooseCables } from './cables.js';
+import { buildYard } from './yard.js';
+
+const FLOOR_TOP = 0.02;
+
+// Distance from a point to a rectangle (0 when inside).
+function distToRect(px, pz, r) {
+  const dx = Math.max(r.x0 - px, 0, px - r.x1);
+  const dz = Math.max(r.z0 - pz, 0, pz - r.z1);
+  return Math.hypot(dx, dz);
+}
+const overlaps = (a, b, pad) => a.x0 - pad < b.x1 && a.x1 + pad > b.x0 && a.z0 - pad < b.z1 && a.z1 + pad > b.z0;
+
+export function buildBuilding(rng, typeCfg) {
+  const G = GENERATOR;
+  const { cell, wallHeight: H, wallThickness: T, doorWidth, doorHeight } = G;
+  const layout = generateLayout(rng, typeCfg);
+  const { rooms, doors, cols, rows, at } = layout;
+  const M = createMaterials(typeCfg.propColour);
+
+  const group = new THREE.Group();
+  const colliders = [];
+  const pickups = new Set();
+  const blocked = []; // footprints of props and pillars: loot stays off them
+
+  const box = (x0, x1, y0, y1, z0, z1, mat, solid = true) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat);
+    mesh.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    group.add(mesh);
+    if (solid) colliders.push(new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)));
+    return mesh;
+  };
+  const rect = (room) => ({
+    x0: room.c0 * cell, x1: (room.c0 + room.w) * cell,
+    z0: -(room.r0 + room.d) * cell, z1: -room.r0 * cell,
+  });
+
+  // Floors and ceilings, one slab per room.
+  for (const room of rooms) {
+    const r = rect(room), tpl = G.templates[room.tpl];
+    box(r.x0, r.x1, -0.2, FLOOR_TOP, r.z0, r.z1, M.floor(tpl.floor), false);
+    box(r.x0, r.x1, H, H + 0.15, r.z0, r.z1, M.wall(0x5f5d56), false);
+  }
+
+  // Walls: one piece for every cell edge that has a different room (or the
+  // outside) on each side; a gap with a lintel above where there is a doorway.
+  const roomStyle = (a, b) => {
+    if (a < 0 || b < 0) return M.brick; // outside wall
+    return M.wall(G.templates[rooms[a].tpl].wall);
+  };
+  const wallPiece = (alongX, lo, hi, fixed, mat, door) => {
+    const make = (a, b, y0, y1, solid = true) => {
+      if (b - a < 0.001) return;
+      if (alongX) box(a, b, y0, y1, fixed - T / 2, fixed + T / 2, mat, solid);
+      else box(fixed - T / 2, fixed + T / 2, y0, y1, a, b, mat, solid);
+    };
+    lo -= T / 2; hi += T / 2;
+    if (!door) return make(lo, hi, 0, H);
+    const mid = (lo + hi) / 2;
+    make(lo, mid - doorWidth / 2, 0, H);
+    make(mid + doorWidth / 2, hi, 0, H);
+    make(mid - doorWidth / 2, mid + doorWidth / 2, doorHeight, H); // lintel: above head height, doesn't block
+  };
+  for (let L = 0; L <= rows; L++) {
+    for (let c = 0; c < cols; c++) {
+      const a = at(c, L - 1), b = at(c, L);
+      if (a === b) continue;
+      wallPiece(true, c * cell, (c + 1) * cell, -L * cell, roomStyle(a, b), doors.has(`h:${c}:${L}`));
+    }
+  }
+  for (let K = 0; K <= cols; K++) {
+    for (let r = 0; r < rows; r++) {
+      const a = at(K - 1, r), b = at(K, r);
+      if (a === b) continue;
+      wallPiece(false, -(r + 1) * cell, -r * cell, K * cell, roomStyle(a, b), doors.has(`v:${K}:${r}`));
+    }
+  }
+
+  // Props along the walls, away from doorways, never on top of each other.
+  const surfaces = new Map(); // room id -> flat tops where a cable can lie
+  const placeProp = (room, id) => {
+    const r = rect(room);
+    for (let attempt = 0; attempt < 14; attempt++) {
+      const p = PROPS[id](rng, M);
+      const side = rng.int(0, 3);
+      const o = T / 2 + p.d / 2 + 0.02;
+      let cx, cz, rot, ex, ez;
+      if (side < 2) { // north / south wall: slide along x
+        const lo = r.x0 + 0.4 + p.w / 2, hi = r.x1 - 0.4 - p.w / 2;
+        if (hi < lo) continue;
+        cx = rng.range(lo, hi);
+        cz = side === 0 ? r.z0 + o : r.z1 - o;
+        rot = side === 0 ? 0 : Math.PI;
+        ex = p.w; ez = p.d;
+      } else { // west / east wall: slide along z
+        const lo = r.z0 + 0.4 + p.w / 2, hi = r.z1 - 0.4 - p.w / 2;
+        if (hi < lo) continue;
+        cz = rng.range(lo, hi);
+        cx = side === 2 ? r.x0 + o : r.x1 - o;
+        rot = side === 2 ? Math.PI / 2 : -Math.PI / 2;
+        ex = p.d; ez = p.w;
+      }
+      const fp = { x0: cx - ex / 2, x1: cx + ex / 2, z0: cz - ez / 2, z1: cz + ez / 2 };
+      if (room.doors.some((d) => distToRect(d.x, d.z, fp) < G.doorClear)) continue;
+      if (blocked.some((b) => overlaps(fp, b, 0.3))) continue;
+      p.group.position.set(cx, FLOOR_TOP, cz);
+      p.group.rotation.y = rot;
+      group.add(p.group);
+      blocked.push(fp);
+      if (p.solid) colliders.push(new THREE.Box3(new THREE.Vector3(fp.x0, 0, fp.z0), new THREE.Vector3(fp.x1, p.h, fp.z1)));
+      if (p.top) surfaces.get(room.id).push({ x: cx, z: cz, y: FLOOR_TOP + p.h });
+      return true;
+    }
+    return false;
+  };
+
+  for (const room of rooms) {
+    const tpl = G.templates[room.tpl];
+    surfaces.set(room.id, []);
+    // Hall pillars where four cells of the same hall meet.
+    if (room.tpl === 'hall') {
+      for (let K = room.c0 + 1; K < room.c0 + room.w; K++) {
+        for (let L = room.r0 + 1; L < room.r0 + room.d; L++) {
+          const x = K * cell, z = -L * cell, s = 0.25;
+          box(x - s, x + s, 0, H, z - s, z + s, M.concrete);
+          blocked.push({ x0: x - s, x1: x + s, z0: z - s, z1: z + s });
+        }
+      }
+    }
+    if (tpl.requires) placeProp(room, tpl.requires);
+    const n = Math.round(room.w * room.d * tpl.propsPerCell * typeCfg.propDensity * rng.range(0.6, 1.4));
+    for (let i = 0; i < n; i++) placeProp(room, rng.weighted(tpl.props));
+  }
+
+  // Cables: on the floor away from doorways and props, sometimes on a crate or desk.
+  const placedCables = [];
+  for (const room of rooms) {
+    const r = rect(room);
+    for (const id of chooseCables(rng, typeCfg, room)) {
+      for (let attempt = 0; attempt < 25; attempt++) {
+        let x, z, y = FLOOR_TOP;
+        const tops = surfaces.get(room.id);
+        if (tops.length && rng.chance(0.3)) {
+          const s = rng.pick(tops);
+          x = s.x; z = s.z; y = s.y;
+        } else {
+          x = rng.range(r.x0 + 0.9, r.x1 - 0.9);
+          z = rng.range(r.z0 + 0.9, r.z1 - 0.9);
+          const spot = { x0: x, x1: x, z0: z, z1: z };
+          if (room.doors.some((d) => Math.hypot(d.x - x, d.z - z) < G.doorClear)) continue;
+          if (blocked.some((b) => overlaps(spot, b, 0.5))) continue;
+        }
+        if (placedCables.some((q) => Math.hypot(q.x - x, q.z - z) < 0.8)) continue;
+        const model = createCableModel(id);
+        model.position.set(x, y, z);
+        model.rotation.y = rng.range(0, Math.PI * 2);
+        group.add(model);
+        pickups.add(model);
+        placedCables.push({ x, z });
+        break;
+      }
+    }
+  }
+
+  // Dim ceiling lamps. Always exactly G.lights of them (unused ones are off),
+  // so the number of lights never changes between buildings.
+  const lamps = [];
+  const lit = [rooms[0], ...rng.shuffle(rooms.slice(1)).filter((rm) => rng.chance(G.templates[rm.tpl].lit))];
+  const tubeMat = new THREE.MeshBasicMaterial({ color: 0xe8f0ff });
+  for (let i = 0; i < G.lights; i++) {
+    const light = new THREE.PointLight(0xdfe8ff, 0, 10, 1.5);
+    const room = lit[i];
+    if (room) {
+      const r = rect(room), x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2;
+      light.position.set(x, H - 0.3, z);
+      light.intensity = G.lightIntensity;
+      const tube = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.08), tubeMat);
+      tube.position.set(x, H - 0.05, z);
+      group.add(tube);
+    } else light.position.set(0, H - 0.3, 0);
+    group.add(light);
+    lamps.push({ light, base: light.intensity, phase: rng.range(0, 100) });
+  }
+
+  // Yard around the building, with your car in front of the entrance.
+  let minC = cols, maxC = 0, maxR = 0;
+  for (const rm of rooms) {
+    minC = Math.min(minC, rm.c0); maxC = Math.max(maxC, rm.c0 + rm.w); maxR = Math.max(maxR, rm.r0 + rm.d);
+  }
+  const doorX = edgeCentre(layout.entranceKey).x;
+  const m = G.yardMargin;
+  const yard = buildYard({
+    group, colliders, rng, doorX,
+    bounds: { minX: minC * cell - m, maxX: maxC * cell + m, northZ: -maxR * cell - m },
+  });
+
+  return { group, colliders, pickups, lamps, yard, roomCount: rooms.length };
+}

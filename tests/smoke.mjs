@@ -112,6 +112,18 @@ async function readmeShot(page, name) {
   }
 }
 
+// Scenario 3: generated buildings (#20). Fixed seeds, so the screenshots are
+// comparable from run to run. Any error while building one fails the check.
+for (const seed of [1, 7]) {
+  const s = `kolkhoz seed ${seed}`;
+  const page = await openPage(s, `/?debug&scene=kolkhoz&seed=${seed}`);
+  await wait(6000);
+  await checkCanvas(s, page);
+  await page.screenshot({ path: `${SHOTS}kolkhoz-${seed}.png` });
+  if (seed === 1) await readmeShot(page, 'kolkhoz');
+  await page.close();
+}
+
 await browser.close();
 
 // Any WebGL-creation failure is reported by the game as a console error,

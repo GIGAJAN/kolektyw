@@ -5,6 +5,9 @@
 //   far, toneMapping, exposure                                   (optional, as in views.js)
 //   extraction: true   adds the walk-up-to-the-car exit ring     (optional)
 //   update(dt), onLeave()                                        (optional extras)
+//   onEnter()  called every time you enter: rebuild contents IN PLACE (same scene,
+//              colliders array, pickups Set, spawn and car object; see generator/)
+//   soundsLike: id of a place in data/raidSounds.js to borrow its ambience from
 // ctx.failRaid(reason) sends you home the hard way: you lose part of the bag
 // (reason: 'caught' or 'night', only changes the wording of the note).
 // Anything else it returns (e.g. showTravelButton) is passed through to views.js.
@@ -59,7 +62,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     const made = location.create({ camera, player, isPlaying, failRaid });
     const { scene } = made;
 
-    const sounds = createPlaceSounds({ scene, camera, placeId: location.id }); // footsteps, wind, far-off noises
+    const sounds = createPlaceSounds({ scene, camera, placeId: made.soundsLike ?? location.id }); // footsteps, wind, far-off noises
     const flashlight = createFlashlight(scene); // drains with the timer
     const carUse = createInteraction(camera, made.car, { text: 'Odjedź do piwnicy', onUse: () => driveHome(), maxDistance: 3 });
     // Look at a cable and press E. Only while you're on this raid and playing.
@@ -78,6 +81,14 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
       ...made,
       switchLabel: '🔥 Do piwnicy',
       switchTo: 'cellar',
+      // views.js calls this on every enter, before it reads colliders and spawn:
+      // a location that builds itself anew (generator) refills them here, then
+      // the exit marker follows the new car spot.
+      onEnter() {
+        made.onEnter?.();
+        pickup.reset();
+        extraction?.object.position.copy(made.car.getWorldPosition(new THREE.Vector3()));
+      },
       update(dt) {
         if (!timer.running) timer.start(); // the clock starts when you arrive
         timer.update(dt, player.isActive()); // and waits while the game is paused

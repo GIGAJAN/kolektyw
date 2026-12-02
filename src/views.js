@@ -22,6 +22,7 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
     if (active) places[active].onLeave?.();
     active = name;
     const p = places[name];
+    p.onEnter?.(); // a place may rebuild itself before we read its colliders and spawn
     colliders.length = 0;
     colliders.push(...p.colliders);
     camera.far = p.far ?? 100;
