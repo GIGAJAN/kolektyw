@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createTestBuilding } from './raid/testBuilding.js';
 import { createPlayerControls } from './raid/playerControls.js';
 import { createPickupSystem } from './raid/pickup.js';
+import { createBag } from './raid/bag.js';
 import { createCellarView } from './cellar/cellarScene.js';
 import { createExtraction } from './raid/extraction.js';
 import { createViews } from './views.js';
@@ -31,15 +32,21 @@ scene.fog = new THREE.Fog(fogColor, 7, 26);
 const building = createTestBuilding();
 scene.add(building.group);
 
+// What you carry on this raid; it goes to the cellar when you get out.
+const bag = createBag();
+
 // Exit ring just inside the doorway at the back of the boiler room.
 const extraction = createExtraction({
   position: new THREE.Vector3(3, 0, -6.6),
-  onExtract: () => views.goTo('cellar'),
+  onExtract: () => {
+    bag.unloadToCellar();
+    views.goTo('cellar');
+  },
 });
 scene.add(extraction.object);
 
 // Look at a cable and press E. Only while you're on the raid and playing.
-const pickup = createPickupSystem(camera, scene, building.pickups, () => views.active === 'raid' && player.isActive());
+const pickup = createPickupSystem(camera, scene, building.pickups, bag, () => views.active === 'raid' && player.isActive());
 
 const raid = {
   scene,
@@ -52,8 +59,10 @@ const raid = {
   onLeave: () => {
     extraction.cancel();
     pickup.reset();
+    bag.show(false);
   },
   update(dt) {
+    bag.show(true); // the bag readout belongs to the raid HUD only
     extraction.update(dt, camera.position);
     pickup.update();
   },
