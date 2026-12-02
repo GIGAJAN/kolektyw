@@ -16,10 +16,12 @@ export function createBoilerRoom() {
     colors: ['#cfcbb8', '#d8d4c2', '#c4c0aa', '#bdb9a2', '#d2cdb6', '#c9c09a'],
     mortar: '#aaa693', grime: 90, seed: 3,
   });
+  const solids = []; // things the player can't walk through
   const addWall = (sx, sy, sz, x, y, z) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), brickMaterial(whitewash, Math.max(sx, sz), sy));
     mesh.position.set(x, y, z);
     room.add(mesh);
+    solids.push(mesh);
   };
 
   // Floor and ceiling
@@ -66,6 +68,16 @@ export function createBoilerRoom() {
   const boiler = createBoiler();
   boiler.position.set(-1.8, 0, -3.5);
   room.add(boiler);
+  solids.push(boiler);
+
+  // Collision boxes for walking. The doorway gets an invisible barrier just
+  // outside it: you can step into the opening but not walk out into the "trees".
+  room.updateMatrixWorld(true);
+  room.userData.colliders = solids.map((obj) => new THREE.Box3().setFromObject(obj));
+  room.userData.colliders.push(new THREE.Box3(
+    new THREE.Vector3(doorLeft, 0, -d / 2 - 1.5),
+    new THREE.Vector3(doorRight, DOOR.height, -d / 2 - 0.4)
+  ));
 
   // Lighting: soft grey fill from everywhere, greenish daylight from the doorway.
   room.add(new THREE.HemisphereLight(0xc4cab8, 0x4a453b, 1.6));
