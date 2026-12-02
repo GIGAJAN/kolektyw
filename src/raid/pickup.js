@@ -27,7 +27,11 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
     if (e.code !== 'KeyF' || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
     if (ITEMS[id].kind !== 'cable') return; // only cables can be cut open (valuables, electronics: no)
-    if (!target.userData.inspected) playSnip(scene);
+    if (!target.userData.inspected) {
+      playSnip(scene);
+      // Cutting is a bit noisy: building dangers (residents) may listen. See hazards/.
+      window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'cut' } }));
+    }
     revealCore(target);
     showPrompt();
     showToast(`${describeCore(id)}. ${verdict(id)}`, '#d8e6f0', 3500);
