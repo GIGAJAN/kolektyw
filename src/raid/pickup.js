@@ -1,8 +1,11 @@
 // Look at a cable and press E to put it in your bag (see bag.js).
 // If it's too heavy for what's left in the bag, it stays where it is.
+// F cuts the end to see what metal is inside (see inspect.js).
 import * as THREE from 'three';
 import { ITEMS } from '../data/items.js';
 import { PLAYER } from '../data/player.js';
+import { revealCore } from './cableModels.js';
+import { labelFor, describeCore, verdict } from './inspect.js';
 
 const HIGHLIGHT = new THREE.Color(0x3a3524);
 const NO_GLOW = new THREE.Color(0x000000);
@@ -17,6 +20,15 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
   const toast = createLabel('top: 18%; font-size: 15px; color: #e8c98a;');
   let toastTimer = null;
   let target = null;
+
+  // F: cut the end open and see the core.
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyF' || e.repeat || !target || !isActive()) return;
+    const id = target.userData.itemId;
+    revealCore(target);
+    showPrompt();
+    showToast(`${describeCore(id)}. ${verdict(id)}`, '#d8e6f0', 3500);
+  });
 
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyE' || e.repeat || !target || !isActive()) return;
@@ -34,12 +46,22 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
     showToast(`+ ${ITEMS[id].name} · ${ITEMS[id].weightKg} kg`);
   });
 
-  function showToast(text, color = '#e8c98a') {
+  function showToast(text, color = '#e8c98a', ms = 1800) {
     toast.style.color = color;
     toast.textContent = text;
     toast.style.display = 'block';
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (toast.style.display = 'none'), 1800);
+    toastTimer = setTimeout(() => (toast.style.display = 'none'), ms);
+  }
+
+  // Name and weight as far as you can tell; "[F] Sprawdź" until you've cut it open.
+  function showPrompt() {
+    const { name, weight } = labelFor(target);
+    const check = target.userData.inspected ? '' : '   [F] Sprawdź rdzeń';
+    prompt.textContent = bag.fits(target.userData.itemId)
+      ? `[E] Podnieś: ${name} · ${weight}${check}`
+      : `${name} · ${weight}: nie zmieści się do plecaka${check}`;
+    prompt.style.display = 'block';
   }
 
   function update() {
@@ -49,11 +71,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
     target = next;
     if (target) {
       setGlow(target, HIGHLIGHT);
-      const item = ITEMS[target.userData.itemId];
-      prompt.textContent = bag.fits(target.userData.itemId)
-        ? `[E] Podnieś: ${item.name} · ${item.weightKg} kg`
-        : `${item.name} · ${item.weightKg} kg: nie zmieści się do plecaka`;
-      prompt.style.display = 'block';
+      showPrompt();
     } else {
       prompt.style.display = 'none';
     }
