@@ -9,7 +9,8 @@ import { hasCables, nextCableToStrip, addUp } from './processing.js';
 import { openStrippingMinigame, cancelStrippingMinigame, stripWithResult } from '../minigames/stripping.js';
 import { createWorkUI, piecesWord, metalsText } from './workUI.js';
 
-export function createStripStation(camera, bench, isPlaying) {
+// onStart: optional, called when a strip job begins (the knife sound).
+export function createStripStation(camera, bench, isPlaying, onStart = () => {}) {
   const ui = createWorkUI({ text: '#ffe0b0', border: '#9a7a4a', fill: '#e8a060' });
   let job = null; // { item, piecesDone, got, playing }
 
@@ -38,6 +39,7 @@ export function createStripStation(camera, bench, isPlaying) {
         return;
       }
       job = { piecesDone: 0, got: {} };
+      onStart();
       startNext();
     },
   });
