@@ -86,6 +86,9 @@ export function createPlayerControls(camera, colliders) {
   let bobTime = 0;
   let bob = 0;
 
+  // How the player moved last frame; guards listen for this (standing still is silent).
+  let lastMove = { moving: false, running: false };
+
   function update(dt) {
     if (!controls.isLocked && !dragMode) return;
     dt = Math.min(dt, 0.05); // after a lag spike, don't teleport through a wall
@@ -100,6 +103,7 @@ export function createPlayerControls(camera, colliders) {
     step.set(0, 0, 0).addScaledVector(forward, ahead).addScaledVector(side, strafe);
 
     const moving = step.lengthSq() > 0;
+    lastMove = { moving, running: moving && isDown('run') };
     if (moving) {
       const running = isDown('run');
       step.normalize().multiplyScalar((running ? PLAYER.runSpeed : PLAYER.walkSpeed) * dt);
@@ -118,7 +122,13 @@ export function createPlayerControls(camera, colliders) {
   // True while the player is in the game (not on the pause screen).
   const isActive = () => controls.isLocked || dragMode;
 
-  return { update, controls, isActive };
+  return {
+    update,
+    controls,
+    isActive,
+    isMoving: () => isActive() && lastMove.moving,
+    isRunning: () => isActive() && lastMove.running,
+  };
 }
 
 function isBlocked(x, z, colliders) {
