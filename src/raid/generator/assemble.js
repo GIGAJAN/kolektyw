@@ -6,7 +6,9 @@ import { GENERATOR } from '../../data/generator.js';
 import { createCableModel } from '../cableModels.js';
 import { generateLayout, edgeCentre } from './layout.js';
 import { createMaterials, PROPS } from './props.js';
-import { chooseCables } from './cables.js';
+import { chooseLoot } from './cables.js';
+import { createValuableModel } from '../valuableModel.js';
+import { ITEMS } from '../../data/items.js';
 import { buildYard } from './yard.js';
 
 const FLOOR_TOP = 0.02;
@@ -144,7 +146,7 @@ export function buildBuilding(rng, typeCfg) {
   const placedCables = [];
   for (const room of rooms) {
     const r = rect(room);
-    for (const id of chooseCables(rng, typeCfg, room)) {
+    for (const id of chooseLoot(rng, typeCfg.loot, room.tpl)) {
       for (let attempt = 0; attempt < 25; attempt++) {
         let x, z, y = FLOOR_TOP;
         const tops = surfaces.get(room.id);
@@ -159,7 +161,7 @@ export function buildBuilding(rng, typeCfg) {
           if (blocked.some((b) => overlaps(spot, b, 0.5))) continue;
         }
         if (placedCables.some((q) => Math.hypot(q.x - x, q.z - z) < 0.8)) continue;
-        const model = createCableModel(id);
+        const model = ITEMS[id].kind === 'valuable' ? createValuableModel(id) : createCableModel(id);
         model.position.set(x, y, z);
         model.rotation.y = rng.range(0, Math.PI * 2);
         group.add(model);

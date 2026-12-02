@@ -57,12 +57,7 @@ export const GENERATOR = {
       propDensity: 1,
       loopChance: 0.35,    // extra doors between neighbouring rooms, so it's not a pure tree
       maxLoops: 2,
-      // Cable on the floor, [item id, weight]. Loot tables per tier come in a later change.
-      cables: [
-        ['extension_cord', 5], ['motor_winding', 3], ['power_cable_aluminium', 3], ['telephone_cable', 2],
-        ['coax_cable', 1.5], ['power_cable_copper', 1], ['lead_sheathed_cable', 0.4],
-      ],
-      cablesPerRoom: [0, 2],
+      loot: 'kolkhoz',     // which table in src/data/loot.js
       propColour: { straw: 0x7a6c44 },
     },
   },
