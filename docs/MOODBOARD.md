@@ -70,6 +70,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#a7adaf](https://placehold.co/60x30/a7adaf/a7adaf.png) | `#a7adaf` | Aluminium: the elevator's lattice tower, the capsule hull, the radar dish (`src/cellar/elevatorSite.js`) |
 | ![#0e1220](https://placehold.co/60x30/0e1220/0e1220.png) | `#0e1220` | Night sky above the courtyard and behind the credits (`src/cellar/courtyardScene.js`, `elevatorEnding.js`) |
 | ![#3b3a42](https://placehold.co/60x30/3b3a42/3b3a42.png) | `#3b3a42` | Dusk horizon: the sky's grey-violet near the ground (`src/cellar/courtyardScene.js`) |
+| ![#2f2a21](https://placehold.co/60x30/2f2a21/2f2a21.png) | `#2f2a21` | Slightly lighter inset boxes on the dark scrapyard panel: the elevator needs and the "sell it anyway?" question (`src/market/elevatorNeeds.js`, `scrapyard.js`) |
 
 ## 3. Places and architecture
 
@@ -104,6 +105,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Wheelbarrow, rusty car, handcart, railway sleepers.
 - Wrenches, bolt cutters, a bag that is always too small.
 - Minigame screens (e.g. cable stripping): a dark panel `#2b2d27` over a dimmed game, monospace cream text `#e8dfc8`, copper `#c87533` for the core, green `#9fdc7a` for "good", rust `#8a4a35` for mistakes. No new colours.
+- Scrapyard orders and elevator needs (`src/market/ordersPanel.js`, `elevatorNeeds.js`): the owner's requests are written like a handwritten note with a dry joke ("don't ask what for"); the elevator needs sit in a small inset box with a 🛰 mark, brass title, green when you already have enough. Same dark panel, no new look.
 
 ## 6. Music and sounds
 
@@ -134,6 +136,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Cellar only: a faint 50 Hz mains hum, and now and then the panel block upstairs through the ceiling: a door slam, footsteps on the stairs, a muffled TV or an argument (a murmur, never words). The stove gets a deeper, softer roar once it is brick.
 - Pawnshop and garage (`src/market/buyerSounds.js`): a bright door bell when you walk in, a few coins on the counter for a sale, a low rough grumble when the garage scales cheat you.
 - Cellar stations: a dull metal clank of the stove hatch, a knife scraping along cable, paper rustle for the catalogue, a low clunk and a few coins for a purchase, a dull thud for "not enough money"
+- Scrapyard orders (`src/market/orderSounds.js`): accepting is a rubber stamp thumped on paper, delivering a cash-register ding with a few coins, a missed deadline a low thud like a heavy door in the next room. All quiet.
 
 ## 7. Inspirations (games, films, photos)
 
