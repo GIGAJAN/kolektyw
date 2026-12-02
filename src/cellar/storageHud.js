@@ -3,6 +3,7 @@
 import { ITEMS } from '../data/items.js';
 import { METALS } from '../data/metals.js';
 import { state } from '../state.js';
+import { currentVehicle, carryCapacityKg } from './garage.js';
 
 const kg = (n) => String(Math.round(n * 10) / 10);
 
@@ -15,7 +16,7 @@ export function createStorageHud() {
   let shown = '';
 
   function text() {
-    const lines = ['📦 W piwnicy:'];
+    const lines = [`${currentVehicle().icon} ${currentVehicle().name} · udźwig ${carryCapacityKg()} kg`, '📦 W piwnicy:'];
     if (state.inventory.length === 0) lines.push('  (brak kabli)');
     for (const e of state.inventory) lines.push(`  ${e.count}× ${ITEMS[e.item].name}`);
     const metals = Object.entries(state.metals);
