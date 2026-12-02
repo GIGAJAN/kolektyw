@@ -1,15 +1,14 @@
-// Look at a cable and press E to take it. The item goes into state.inventory.
-// (The bag with a weight limit comes in #7.)
+// Look at a cable and press E to put it in your bag (see bag.js).
+// If it's too heavy for what's left in the bag, it stays where it is.
 import * as THREE from 'three';
 import { ITEMS } from '../data/items.js';
 import { PLAYER } from '../data/player.js';
-import { addItem } from '../state.js';
 
 const HIGHLIGHT = new THREE.Color(0x3a3524);
 const NO_GLOW = new THREE.Color(0x000000);
 
 // pickups: a Set of models made by createCableModel (each has userData.itemId).
-export function createPickupSystem(camera, scene, pickups, isActive) {
+export function createPickupSystem(camera, scene, pickups, bag, isActive) {
   const ray = new THREE.Raycaster();
   ray.far = PLAYER.pickupRange;
   const center = new THREE.Vector2(0, 0);
@@ -22,7 +21,11 @@ export function createPickupSystem(camera, scene, pickups, isActive) {
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyE' || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
-    addItem(id);
+    if (!bag.add(id)) {
+      const spare = Math.round((PLAYER.bagCapacityKg - bag.weight()) * 10) / 10;
+      showToast(`Plecak pełny! ${ITEMS[id].name} waży ${ITEMS[id].weightKg} kg, a zostało miejsca na ${spare} kg`, '#ff8a6a');
+      return;
+    }
     setGlow(target, NO_GLOW);
     target.removeFromParent();
     pickups.delete(target);
@@ -31,7 +34,8 @@ export function createPickupSystem(camera, scene, pickups, isActive) {
     showToast(`+ ${ITEMS[id].name} · ${ITEMS[id].weightKg} kg`);
   });
 
-  function showToast(text) {
+  function showToast(text, color = '#e8c98a') {
+    toast.style.color = color;
     toast.textContent = text;
     toast.style.display = 'block';
     clearTimeout(toastTimer);
@@ -46,7 +50,9 @@ export function createPickupSystem(camera, scene, pickups, isActive) {
     if (target) {
       setGlow(target, HIGHLIGHT);
       const item = ITEMS[target.userData.itemId];
-      prompt.textContent = `[E] Podnieś: ${item.name} · ${item.weightKg} kg`;
+      prompt.textContent = bag.fits(target.userData.itemId)
+        ? `[E] Podnieś: ${item.name} · ${item.weightKg} kg`
+        : `${item.name} · ${item.weightKg} kg: nie zmieści się do plecaka`;
       prompt.style.display = 'block';
     } else {
       prompt.style.display = 'none';

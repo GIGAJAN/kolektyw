@@ -7,4 +7,5 @@ export const PLAYER = {
   mouseSensitivity: 1.0,   // 1 = default; higher turns faster
   bobAmount: 0.04,         // how much the view bounces while walking
   pickupRange: 2.2,        // how far away (metres) you can grab something with E
+  bagCapacityKg: 20,       // how much your bag holds on a raid (all test cables = 21 kg, so one won't fit)
 };
