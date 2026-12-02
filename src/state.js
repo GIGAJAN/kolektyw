@@ -31,6 +31,7 @@ function freshState() {
     // Special orders: offers = on the board today, active = accepted (with a due day), plus counters for the radio.
     orders: { active: [], offers: [], offeredDay: 0, nextId: 1, delivered: 0, missed: 0, notices: [] },
     news: { active: [], today: null }, // market events from the radio: active = [{ id, left, days, real }] (src/market/events.js)
+    fuel: 0,           // litres of fuel in the generator's tank (src/cellar/power.js)
     upgrades: {        // station levels (see GAME_DESIGN section 5); 0 = don't have it yet
       stove: 1,
       strippingBench: 1,
@@ -157,6 +158,7 @@ function applySave(saved) {
   if (isObj(saved.upgrades)) {
     for (const key of Object.keys(fresh.upgrades)) if (isNum(saved.upgrades[key])) fresh.upgrades[key] = saved.upgrades[key];
   }
+  if (isNum(saved.fuel) && saved.fuel >= 0) fresh.fuel = Math.min(saved.fuel, 1000);
   if (Object.hasOwn(VEHICLES, saved.vehicle)) fresh.vehicle = saved.vehicle;
   if (isObj(saved.elevator)) {
     const st = saved.elevator.stage;
