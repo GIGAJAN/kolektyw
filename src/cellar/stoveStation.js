@@ -2,7 +2,7 @@
 // A "Palenie kabli…" bar fills while the fire roars, then a message says
 // what you got, e.g. "Spalono 2 kable → 0.8 kg Miedź opalona".
 import { createInteraction } from '../interact.js';
-import { STOVE } from '../data/cellar.js';
+import { effectsOf } from './upgrades.js';
 import { hasCables, burnAllCables } from './processing.js';
 import { createWorkUI, piecesWord, metalsText } from './workUI.js';
 
@@ -10,6 +10,7 @@ import { createWorkUI, piecesWord, metalsText } from './workUI.js';
 export function createStoveStation(camera, stove, isPlaying) {
   const ui = createWorkUI({ text: '#ffc27a', border: '#a5653a', fill: '#ff8a3a' });
   let timer = null; // seconds left while burning, null when idle
+  let total = 1;    // how long this burn takes (depends on the stove level)
 
   const use = createInteraction(camera, stove.object, {
     text: 'Spal kable w piecu',
@@ -20,7 +21,7 @@ export function createStoveStation(camera, stove, isPlaying) {
         ui.message('Nie masz kabli do spalenia. Przywieź je z wyprawy.', '#e8c98a');
         return;
       }
-      timer = STOVE.burnSeconds;
+      total = timer = effectsOf('stove').burnSeconds;
       stove.setBurning(true);
     },
   });
@@ -36,7 +37,7 @@ export function createStoveStation(camera, stove, isPlaying) {
       else use.reset();
       if (timer === null) return;
       timer -= dt;
-      ui.progress('🔥 Palenie kabli…', 1 - timer / STOVE.burnSeconds);
+      ui.progress('🔥 Palenie kabli…', 1 - timer / total);
       if (timer <= 0) {
         timer = null;
         stove.setBurning(false);

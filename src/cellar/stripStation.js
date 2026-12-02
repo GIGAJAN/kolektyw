@@ -3,11 +3,16 @@
 // comes out bright (best price) and there's no smoke. Press E again to stop.
 import { createInteraction } from '../interact.js';
 import { ITEMS } from '../data/items.js';
-import { BENCH } from '../data/cellar.js';
+import { addMetal } from '../state.js';
+import { effectsOf } from './upgrades.js';
 import { hasCables, nextCableToStrip, countCables, processCable, addUp } from './processing.js';
 import { createWorkUI, piecesWord, metalsText } from './workUI.js';
 
-const secondsFor = (itemId) => BENCH.secondsPerCable + BENCH.secondsPerKg * ITEMS[itemId].weightKg;
+// Speed depends on the bench level (the knife vs the hand stripper).
+const secondsFor = (itemId) => {
+  const fx = effectsOf('strippingBench');
+  return fx.secondsPerCable + fx.secondsPerKg * ITEMS[itemId].weightKg;
+};
 
 export function createStripStation(camera, bench, isPlaying) {
   const ui = createWorkUI({ text: '#ffe0b0', border: '#9a7a4a', fill: '#e8a060' });
@@ -53,7 +58,11 @@ export function createStripStation(camera, bench, isPlaying) {
       const n = job.piecesDone + 1;
       ui.progress(`✂️ ${ITEMS[job.item].name} (${n}/${job.queued}) · E = stop`, 1 - job.timer / job.total);
       if (job.timer <= 0) {
-        addUp(job.got, processCable(job.item, 1, 'copper_bright'));
+        const got = processCable(job.item, 1, 'copper_bright');
+        // A better tool wastes less copper: the bonus is extra bright copper.
+        const bonus = (got.copper_bright ?? 0) * (effectsOf('strippingBench').copperYield - 1);
+        if (bonus > 0) { addMetal('copper_bright', bonus); got.copper_bright += bonus; }
+        addUp(job.got, got);
         job.piecesDone += 1;
         if (!startNext()) finishJob();
       }
