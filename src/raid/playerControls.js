@@ -115,7 +115,10 @@ export function createPlayerControls(camera, colliders) {
     camera.position.y = PLAYER.eyeHeight + bob;
   }
 
-  return { update, controls };
+  // True while the player is in the game (not on the pause screen).
+  const isActive = () => controls.isLocked || dragMode;
+
+  return { update, controls, isActive };
 }
 
 function isBlocked(x, z, colliders) {
