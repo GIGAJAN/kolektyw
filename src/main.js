@@ -11,6 +11,7 @@ import { createExtraction } from './raid/extraction.js';
 import { createViews } from './views.js';
 import { createInteraction } from './interact.js';
 import { createScrapyard } from './market/scrapyard.js';
+import { advanceDay } from './market/prices.js';
 import { createDepot } from './raid/depot.js';
 import { createRaidTimer, flashlightStrength } from './raid/raidTimer.js';
 import { createFlashlight } from './raid/flashlight.js';
@@ -42,8 +43,13 @@ const bag = createBag();
 
 // Getting out: walk to your car in the yard and press E. Everything in the
 // bag goes to the cellar. The green glow and sign just show where the car is.
+let headingHome = false; // so pressing E twice during the fade doesn't count two nights
 function driveHome() {
+  if (headingHome) return;
+  headingHome = true;
+  setTimeout(() => (headingHome = false), 1000);
   bag.unloadToCellar();
+  advanceDay(); // a raid takes the night: tomorrow the scrapyard has new prices
   views.goTo('cellar');
 }
 // Raid time: a watch and a flashlight battery. When it runs out you're sent

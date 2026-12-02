@@ -1,14 +1,17 @@
 // The scrapyard (skup złomu): a 2D screen over the game where you sell the
-// metal from your cellar at a fixed price per kg, plus the money counter
-// that's always on screen. Opened with the "💰 Skup złomu" button in the cellar.
+// metal from your cellar at today's price per kg, plus the money counter
+// that's always on screen. Opened with the "🏭 Skup złomu" button in the cellar.
+// Prices change every day (prices.js); the board on top shows the trend.
 import { METALS } from '../data/metals.js';
 import { state, removeMetal } from '../state.js';
+import { priceOf } from './prices.js';
+import { renderPriceBoard, formatPrice } from './priceBoard.js';
 
 const rub = (n) => `${Math.round(n).toLocaleString('pl-PL')} rub.`;
 const kg = (n) => String(Math.round(n * 10) / 10);
 
-// Selling pays whole roubles (the buyer rounds), at today's fixed board price.
-const valueOf = (metalId, amountKg) => Math.round(amountKg * METALS[metalId].pricePerKg);
+// Selling pays whole roubles (the buyer rounds), at today's board price.
+const valueOf = (metalId, amountKg) => Math.round(amountKg * priceOf(metalId));
 
 export function createScrapyard() {
   const money = createMoneyCounter();
@@ -52,6 +55,8 @@ export function createScrapyard() {
   }
 
   function render(note = '') {
+    screen.day.textContent = `dzień ${state.day}`;
+    renderPriceBoard(screen.board);
     const rows = Object.entries(state.metals);
     screen.list.innerHTML = '';
     if (rows.length === 0) {
@@ -62,7 +67,7 @@ export function createScrapyard() {
       row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px dashed #5a5040;';
       row.innerHTML = `
         <div style="flex:1">${METALS[id].name}<br>
-          <span style="opacity:.75;font-size:12px">${kg(amount)} kg × ${METALS[id].pricePerKg} rub./kg</span></div>
+          <span style="opacity:.75;font-size:12px">${kg(amount)} kg × ${formatPrice(priceOf(id))} rub./kg</span></div>
         <div style="min-width:90px;text-align:right">${rub(valueOf(id, amount))}</div>`;
       const btn = button('Sprzedaj');
       btn.addEventListener('click', () => {
@@ -142,9 +147,14 @@ function createScreen() {
   root.style.cssText = 'position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;' +
     'background:rgba(8,7,5,.72);font:14px monospace;color:#e8dfc8;';
   root.innerHTML = `
-    <div style="width:min(520px,92vw);background:#26221b;border:2px solid #6b604c;border-radius:6px;padding:18px 20px;box-shadow:0 0 30px #000">
-      <div style="font:bold 20px monospace;letter-spacing:2px;color:#e0b25a">SKUP ZŁOMU</div>
-      <div style="opacity:.7;margin:2px 0 12px">Płacimy gotówką. Ceny stałe, bez targowania.</div>
+    <div style="width:min(560px,94vw);max-height:92vh;overflow:auto;background:#26221b;border:2px solid #6b604c;border-radius:6px;padding:18px 20px;box-shadow:0 0 30px #000">
+      <div style="display:flex;align-items:baseline;gap:12px">
+        <div style="font:bold 20px monospace;letter-spacing:2px;color:#e0b25a">SKUP ZŁOMU</div>
+        <div data-day style="opacity:.7"></div>
+      </div>
+      <div style="opacity:.7;margin:2px 0 10px">Płacimy gotówką. Ceny zmieniają się codziennie.</div>
+      <div data-board></div>
+      <div style="font-weight:bold;margin:4px 0 2px">Twój metal</div>
       <div data-list></div>
       <div style="display:flex;align-items:center;gap:10px;margin-top:14px">
         <div data-money style="flex:1;font-weight:bold;color:#f0d68a"></div>
@@ -161,6 +171,8 @@ function createScreen() {
   return {
     root,
     list: root.querySelector('[data-list]'),
+    board: root.querySelector('[data-board]'),
+    day: root.querySelector('[data-day]'),
     money: root.querySelector('[data-money]'),
     note: root.querySelector('[data-note]'),
     sellAll,
