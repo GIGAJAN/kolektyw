@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { attachSound, playBuffer, playUI, isAudioReady } from '../audio/audio.js';
 import { CELLAR_SOUNDS as S } from '../data/cellarSounds.js';
 import { levelOf } from './upgrades.js';
+import { fuelLeft } from './power.js';
 import { cellarBuffer } from './sounds.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -14,12 +15,13 @@ const UPSTAIRS = ['upstairsDoor', 'upstairsSteps', 'upstairsMurmur', 'upstairsTr
 
 // scene: the cellar scene. fireplace / stove / bench: the station objects
 // (each has .object). Returns update(dt) and sfx, small callbacks for stations.
-export function createCellarAudio(scene, { fireplace, stove, bench }) {
+export function createCellarAudio(scene, { fireplace, stove, bench, generator = null }) {
   let ready = false;
   let fire, stoveIdle, stoveRoar, hatch, scrape, humPlaying = false;
   const drips = []; // { sound, timer }
   let stoveLevel = 0;
   let burning = false, roar = 0;
+  let gen, genLevel = 0, genLoad = 0, genFuel = fuelLeft(), genVol = 0; // generator hum (#90)
   let upstairsTimer = rnd(...S.upstairs.firstDelay);
 
   // Sounds can only be set up once the audio system exists (it starts with the page).
@@ -29,6 +31,7 @@ export function createCellarAudio(scene, { fireplace, stove, bench }) {
     stoveRoar = attachSound(stove.object, scene, { refDistance: S.stove.refDistance });
     hatch = attachSound(stove.object, scene, { refDistance: S.hatch.refDistance });
     scrape = attachSound(bench.object, scene, { refDistance: S.bench.refDistance });
+    if (generator) gen = attachSound(generator.object, scene, { refDistance: S.generator.refDistance });
     for (const p of S.drips.spots) {
       const spot = new THREE.Object3D();
       spot.position.set(p.x, p.y, p.z);
@@ -42,7 +45,7 @@ export function createCellarAudio(scene, { fireplace, stove, bench }) {
   // The brick stove (level 2) sounds deeper and more muffled than the rusty barrel.
   function startStoveLoops() {
     stoveLevel = levelOf('stove');
-    const brick = stoveLevel >= 2 ? 'Brick' : '';
+    const brick = stoveLevel >= 3 ? 'Furnace' : stoveLevel >= 2 ? 'Brick' : '';
     playBuffer(stoveIdle, cellarBuffer('stoveIdle' + brick), { loop: true, volume: 0 });
     playBuffer(stoveRoar, cellarBuffer('stoveRoar' + brick), { loop: true, volume: 0 });
   }
@@ -65,9 +68,27 @@ export function createCellarAudio(scene, { fireplace, stove, bench }) {
 
       // The stove swells into a roar while burning, and settles back after.
       roar += ((burning ? 1 : 0) - roar) * Math.min(1, dt * S.stove.roarEase);
-      const scale = stoveLevel >= 2 ? S.stove.brickVolumeScale : 1;
+      const scale = stoveLevel >= 3 ? S.furnace.volumeScale : stoveLevel >= 2 ? S.stove.brickVolumeScale : 1;
       stoveIdle?.setVolume(S.stove.idleVolume * scale * (1 - 0.6 * roar));
       stoveRoar?.setVolume(S.stove.roarVolume * scale * roar);
+
+      // Generator: starts its loop when bought (and again for the diesel), idles while it has fuel,
+      // swells for a few seconds whenever fuel is burnt (a machine drew power).
+      if (gen) {
+        const lvl = levelOf('generator');
+        if (lvl !== genLevel) {
+          genLevel = lvl;
+          if (lvl >= 1) playBuffer(gen, cellarBuffer(lvl >= 2 ? 'genDiesel' : 'genPetrol'), { loop: true, volume: 0 });
+          else gen.isPlaying && gen.stop();
+        }
+        const fuel = fuelLeft();
+        if (fuel < genFuel - 1e-6) genLoad = S.generator.loadSeconds;
+        genFuel = fuel;
+        genLoad = Math.max(0, genLoad - dt);
+        const target = !generator.running ? 0 : genLoad > 0 ? S.generator.loadVolume : S.generator.idleVolume;
+        genVol += (target - genVol) * Math.min(1, dt * S.generator.ease);
+        gen.setVolume(genVol);
+      }
 
       if (!humPlaying) {
         const src = playUI(cellarBuffer('hum'), { volume: S.hum.volume, scene });

@@ -48,6 +48,7 @@ export function createResidents({ doors, camera, scene, hud, failRaid, isPlaying
       if (speed > H.runSpeed) noise += H.runGain * closeness() * dt;
       noise = Math.max(0, Math.min(1.2, noise - H.decay * dt));
       hud.noise(Math.min(1, noise));
+      window.dispatchEvent(new CustomEvent('raid:tension', { detail: { source: 'residents', level: Math.min(1, noise) } })); // the score listens
 
       if (countdown === null) {
         if (noise >= H.alarmAt) {

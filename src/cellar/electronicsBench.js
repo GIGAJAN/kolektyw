@@ -10,6 +10,7 @@ import { state, removeItem, addMetal } from '../state.js';
 import { autosave } from '../ui/savedFlash.js';
 import { ROOM } from './room.js';
 import { createWorkUI } from './workUI.js';
+import { burnFuel, noPowerNote } from './power.js';
 import { openDismantlingMinigame, cancelDismantlingMinigame, perfectYields } from '../minigames/dismantling.js';
 
 const GRAMS = ['gold', 'palladium', 'silver'];
@@ -48,10 +49,13 @@ export function createElectronicsBench(scene, camera, isPlaying, solids = []) {
         return;
       }
       job = { done: 0, got: {} };
+      const note = noPowerNote('electronicsBench'); // level 3 without generator fuel
+      if (note) ui.message(note, '#e8c98a');
     },
   });
 
   return {
+    object: bench, // upgradeVisuals.js adds the level 2 and 3 parts to it
     update() {
       if (isPlaying()) use.update();
       else use.reset();
@@ -70,6 +74,7 @@ export function createElectronicsBench(scene, camera, isPlaying, solids = []) {
             mine.got[metal] = (mine.got[metal] ?? 0) + kg;
           }
           mine.done += 1;
+          burnFuel('electronicsBench'); // the soldering station drew power (also saves)
           autosave();
         }
         mine.playing = false; // on to the next one
