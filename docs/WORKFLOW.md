@@ -21,6 +21,7 @@ None of us writes code by hand. We describe what we want, Claude builds it, and 
 - 🚫 **Never push straight to `main`.** Always use a branch and a PR.
 - 🧩 **Small tasks.** One issue = one feature = one PR. Small PRs are easy to review and rarely conflict.
 - 📁 **Stay in your folder.** 🔦 Raider: `src/raid/`. 🔥 Boss of the Cellar: `src/cellar/`. 💰 Trader: `src/market/` and `src/minigames/`. If you need to change a **shared file** (`state.js`, `data/*`, `main.js`, `index.html`), tell the other two first.
+- 🎨 **The moodboard is the law for assets.** Anything you can see or hear (models, colours, lights, UI, sounds) follows [MOODBOARD.md](MOODBOARD.md). Something new that isn't on the board? Add it to the board in the same PR. Reviewers: if it doesn't look or sound like the board, say so.
 - 🔄 **Start from fresh `main`.** Before a new task, ask Claude: "Update to the latest main first."
 - 💬 **Talk.** A quick message ("I'm changing how items work") saves an hour of untangling.
 
@@ -39,4 +40,5 @@ Ask Claude in your chat: "How do I run this branch locally?" The usual answer is
 - Describe **what the player sees and does**, not the code: "When I walk up to a cable and press E, it disappears and my bag weight goes up."
 - Give **how to test it**: "I should be able to pick up 3 cables, and the 4th should say 'bag full'."
 - Point to the design: "Follow docs/GAME_DESIGN.md section 5 for the stove."
+- Point to the look: "Use the moodboard palette and the 'Light and weather' section for the depot at night."
 - When it's wrong, describe **what happened vs what you expected**.
