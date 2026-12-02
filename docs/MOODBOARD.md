@@ -3,6 +3,8 @@
 > The look, sound and feeling we want the game to have. **This board is filled in by us, by hand.** Add whatever makes you think "yes, this is Złomiarz".
 > Setting reminder (see [GAME_DESIGN.md](GAME_DESIGN.md)): a made-up post-Soviet republic, late 1990s. Abandoned factories, railway depots, military bases, brick boiler rooms, fog, a flashlight, a cellar with a stove, the scrapyard.
 
+> 🎨 **This board is mandatory.** Every asset in the game (models, colours, lights, UI, sounds, music) follows it, whether a person or Claude builds it. Something new that isn't here? Add it in the same PR. The rule is in [CLAUDE.md](../CLAUDE.md) and [WORKFLOW.md](WORKFLOW.md).
+
 > ✍️ Starter draft written by Claude as a conversation starter — cross out, replace and add your own. This board is ours.
 
 ---
