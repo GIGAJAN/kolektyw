@@ -38,7 +38,9 @@ for (const location of RAID_LOCATIONS) places[location.id] = raids.build(locatio
 
 // ---- Base: the cellar ----
 const cellarView = createCellarView(camera, {
-  onDoor: () => views.goTo(RAID_LOCATIONS[0].id),
+  onDoor: () => views.goTo(RAID_LOCATIONS[0].id), // the door still leads to the first location
+  locations: RAID_LOCATIONS, // the map on the cellar wall lists these
+  goTo: (id) => views.goTo(id),
   isPlaying: () => player.isActive() && !scrapyard.isOpen,
 });
 const cellar = {
@@ -48,13 +50,11 @@ const cellar = {
   update(dt) {
     cellarView.update(dt);
     scrapyard.update();
-    scrapyard.showButton(true); // you can go and sell from the cellar
-    for (const { id } of RAID_LOCATIONS) places[id].showTravelButton?.(true, () => views.goTo(id)); // ...or pick a raid with its own button
+    scrapyard.showButton(true); // you can go and sell from the cellar; raids are picked on the map
   },
   onLeave() {
     cellarView.onLeave();
     scrapyard.showButton(false);
-    for (const { id } of RAID_LOCATIONS) places[id].showTravelButton?.(false);
   },
 };
 

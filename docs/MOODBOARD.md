@@ -66,6 +66,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#5f5d56](https://placehold.co/60x30/5f5d56/5f5d56.png) | `#5f5d56` | Dark concrete: floors and ceilings of generated buildings, fence seams (`src/raid/generator/`, `src/raid/yard.js`) |
 | ![#5b5443](https://placehold.co/60x30/5b5443/5b5443.png) | `#5b5443` | Packed dirt of the yards (`src/raid/yard.js`, `src/raid/generator/yard.js`) |
 | ![#7a6c44](https://placehold.co/60x30/7a6c44/7a6c44.png) | `#7a6c44` | Dull straw: hay bales in the kolkhoz barn (`src/raid/generator/props.js`) |
+| ![#cdb98a](https://placehold.co/60x30/cdb98a/cdb98a.png) | `#cdb98a` | Yellowed map paper: the raid map on the cellar wall and its 2D screen (`src/cellar/locationMap.js`) |
 
 ## 3. Places and architecture
 
@@ -92,7 +93,10 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Wrecked Soviet electronics, gold pins, palladium capacitors. [Duga radar system: wreckage of electronic devices](https://commons.wikimedia.org/wiki/File:Duga_radar_system-_wreckage_of_electronic_devices_(37885983754).jpg), Jorge Franganillo, CC BY 2.0
 - Barrel stove, kettle, a tin mug, a lamp on a wire.
 - Upgrades you can see: the barrel stove gets bricked in with a brick chimney (`#8a4a35`, soot `#2b2725`); a hand cable stripper with brick-red handles lies on the bench next to the knife. Wooden notice board with pinned paper on the cellar wall = the upgrade catalogue.
+- The raid map: a yellowed paper sheet (`#cdb98a`) pinned to the cellar's front wall with rust-brick pins (`#8a4a35`) and cream string (`#e8dfc8`). Opened with E it becomes a hand-drawn region map: a moss-green river (`#8a9174`), a dashed ink railway line, dark-green forest blobs (`#4a4f3f`), ink labels (`#26221b`); locked places get a dark pin and a 🔒.
 - Old radio, tape recorder, a clock that stopped. The cellar radio (`src/market/radio.js`): a small guard-coat-green receiver (`#4a4f3f`) with a cream dial (`#e8dfc8`, glows `#ffe3a8` when on), rust needle (`#8a4a35`) and dark cloth speaker (`#2b2d27`), on a little plank table (wood `#5a4632`) against the back wall.
+- Valuables (`src/data/items.js`): a made-up labour medal (red ribbon, brass disc, no real state symbols), a wristwatch, a handful of old coins, silver teaspoons. Small, dull metal, worth more than their weight.
+- The pawnshop (lombard) and the shady garage (`src/market/lombard.js`, `garage.js`): same dark 2D panel as the scrapyard (`#26221b`, brass title `#e0b25a`, cream text `#e8dfc8`); "hot goods" are tagged in warm red `#ff8a6a`, a rip-off message too. Dry-humoured owners (Pan Zdzisław, Wiktor); no new colours.
 - Wheelbarrow, rusty car, handcart, railway sleepers.
 - Wrenches, bolt cutters, a bag that is always too small.
 - Minigame screens (e.g. cable stripping): a dark panel `#2b2d27` over a dimmed game, monospace cream text `#e8dfc8`, copper `#c87533` for the core, green `#9fdc7a` for "good", rust `#8a4a35` for mistakes. No new colours.
@@ -124,6 +128,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Boiler house: wind whistling through broken panes, one slow drip, a distant metal groan.
 - Small actions: the rustle and "tink" of picking up a cable, the snip of cutting its end, a dull thud when the bag is full, the car door and a tired engine starting on the way home.
 - Cellar only: a faint 50 Hz mains hum, and now and then the panel block upstairs through the ceiling: a door slam, footsteps on the stairs, a muffled TV or an argument (a murmur, never words). The stove gets a deeper, softer roar once it is brick.
+- Pawnshop and garage (`src/market/buyerSounds.js`): a bright door bell when you walk in, a few coins on the counter for a sale, a low rough grumble when the garage scales cheat you.
 - Cellar stations: a dull metal clank of the stove hatch, a knife scraping along cable, paper rustle for the catalogue, a low clunk and a few coins for a purchase, a dull thud for "not enough money"
 
 ## 7. Inspirations (games, films, photos)
