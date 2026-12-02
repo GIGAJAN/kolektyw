@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { createPlayerControls } from './raid/playerControls.js';
 import { createCellarView } from './cellar/cellarScene.js';
+import { createCourtyard } from './cellar/courtyard.js';
 import { createViews } from './views.js';
 import { createScrapyard } from './market/scrapyard.js';
 import { RAID_LOCATIONS } from './raid/locations.js';
@@ -58,6 +59,13 @@ const cellar = {
   },
 };
 
+// ---- The courtyard with the space elevator build site (#88), reached from a door in the cellar ----
+const courtyard = createCourtyard(camera, {
+  goTo: (id) => views.goTo(id),
+  isPlaying: () => player.isActive() && !scrapyard.isOpen,
+});
+
 // ?debug&scene=<id> in the address starts you straight in that location (handy for testing).
-const startIn = places[DEBUG_SCENE] ? DEBUG_SCENE : RAID_LOCATIONS[0].id;
-const views = createViews({ renderer, camera, player, colliders }, { ...places, cellar }, startIn);
+const allPlaces = { ...places, cellar, courtyard };
+const startIn = allPlaces[DEBUG_SCENE] ? DEBUG_SCENE : RAID_LOCATIONS[0].id;
+const views = createViews({ renderer, camera, player, colliders }, allPlaces, startIn);

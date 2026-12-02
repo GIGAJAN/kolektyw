@@ -67,6 +67,9 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#5b5443](https://placehold.co/60x30/5b5443/5b5443.png) | `#5b5443` | Packed dirt of the yards (`src/raid/yard.js`, `src/raid/generator/yard.js`) |
 | ![#7a6c44](https://placehold.co/60x30/7a6c44/7a6c44.png) | `#7a6c44` | Dull straw: hay bales in the kolkhoz barn (`src/raid/generator/props.js`) |
 | ![#cdb98a](https://placehold.co/60x30/cdb98a/cdb98a.png) | `#cdb98a` | Yellowed map paper: the raid map on the cellar wall and its 2D screen (`src/cellar/locationMap.js`) |
+| ![#a7adaf](https://placehold.co/60x30/a7adaf/a7adaf.png) | `#a7adaf` | Aluminium: the elevator's lattice tower, the capsule hull, the radar dish (`src/cellar/elevatorSite.js`) |
+| ![#0e1220](https://placehold.co/60x30/0e1220/0e1220.png) | `#0e1220` | Night sky above the courtyard and behind the credits (`src/cellar/courtyardScene.js`, `elevatorEnding.js`) |
+| ![#3b3a42](https://placehold.co/60x30/3b3a42/3b3a42.png) | `#3b3a42` | Dusk horizon: the sky's grey-violet near the ground (`src/cellar/courtyardScene.js`) |
 
 ## 3. Places and architecture
 
@@ -168,3 +171,8 @@ Our long-term goal: a space elevator built from scrap (decided in [#66](https://
 - Hand-painted slogans that are made up and never real.
 - Warm stove light below, cold stars above.
 - Mood words: hope, absurd, lattice, copper, climb, "why not?"
+- The courtyard (`src/cellar/courtyard.js`): four grey panel blocks (`#8f8d84`) around a yard at dusk, a few lit windows (`#ffe3a8`, `#c88a4a`), wet dirt (`#3a382f`), puddles, a rusty carpet-beating frame with a brick-red carpet (`#8a4a35`), bare trees, two warm lamps, a green skip, cold haze (`#20242a`). Reached by a stairwell door in the cellar's back wall.
+- The build site grows in six steps: chalk lines and a junk pile; a concrete slab with rust rails; an aluminium lattice (`#a7adaf`); a guard-green transformer with a thick dark cable on a pole; a copper tether (`#c87533`) rising into the fog with a faint glint; a concrete control cabin with a lit window, a turning radar dish and blinking lights (orange `#ff8a3c`, green `#9fdc7a`); finally a launch capsule with a rust band and a green lamp.
+- The build panel uses the usual dark panel (`#26221b`), brass title (`#e0b25a`), copper progress bars (`#c87533`) and a dashed orange warning (`#ff8a3c`) that donated metal can't be sold.
+- The ending: the capsule climbs the tether, the yard drops into the fog, the town's lights appear (warm, amber, cold dots), the screen fades into a dark star sky (`#0e1220`), then slow credits in cream monospace. The guard, a tiny box figure in a grey-green coat, waves his bottle from the bottom.
+- Sounds: wind all the time, a far tram, a far dog; a dull clank when you donate; a low, crooked, detuned little fanfare when a stage is done; a hum climbing from 45 Hz and rising wind during the launch.

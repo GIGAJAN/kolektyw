@@ -17,6 +17,7 @@ import { createMapBoard, createLocationMap } from './locationMap.js';
 import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
 import { glowTexture } from './textures.js';
 import { createCellarAudio } from './cellarAudio.js';
+import { createCourtyardDoor } from './courtyardDoor.js';
 import { createRadio } from '../market/radio.js'; // the news radio (#25) lives in the market folder
 
 // Direction the sunlight travels (from the yard, down through the windows).
@@ -61,6 +62,8 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   scene.add(mapBoard);
   const mapUse = createLocationMap(camera, mapBoard, { locations, goTo, isPlaying, sfx: audio.sfx });
   scene.add(createBicycle()); // your first vehicle leans in the front-left corner (#24)
+  const yardDoor = createCourtyardDoor(camera, { goTo, isPlaying }); // stairwell door to the courtyard + elevator (#88)
+  scene.add(yardDoor.object);
   const radio = createRadio(scene, camera, isPlaying); // table + radio at the back wall, E to listen
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
@@ -93,6 +96,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
       benchUse.update(dt);
       shopUse.update();
       mapUse.update();
+      yardDoor.update();
       radio.update(dt);
       storage.show(true);
       storage.update();
@@ -108,6 +112,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
       benchUse.reset();
       shopUse.reset();
       mapUse.reset();
+      yardDoor.reset();
       radio.reset();
       storage.show(false);
     },
