@@ -6,4 +6,5 @@ export const PLAYER = {
   radius: 0.35,            // how close you can get to a wall
   mouseSensitivity: 1.0,   // 1 = default; higher turns faster
   bobAmount: 0.04,         // how much the view bounces while walking
+  pickupRange: 2.2,        // how far away (metres) you can grab something with E
 };

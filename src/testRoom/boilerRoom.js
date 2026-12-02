@@ -7,6 +7,7 @@ import { createBoiler } from './boiler.js';
 
 const ROOM = { width: 16, depth: 16, height: 5, wall: 0.3 };
 const DOOR = { x: 3, width: 3, height: 3.2 }; // opening in the back wall
+export const SIDE_DOOR = { z: 5.5, width: 1.6, height: 2.4 }; // opening in the right wall
 
 export function createBoilerRoom() {
   const room = new THREE.Group();
@@ -49,7 +50,11 @@ export function createBoilerRoom() {
 
   // Outer walls; the back wall is built in three pieces around the doorway.
   addWall(t, h, d, -w / 2, h / 2, 0);
-  addWall(t, h, d, w / 2, h / 2, 0);
+  // Right wall has a doorway into the side rooms (built in src/raid/annexRooms.js).
+  const sideA = SIDE_DOOR.z - SIDE_DOOR.width / 2, sideB = SIDE_DOOR.z + SIDE_DOOR.width / 2;
+  addWall(t, h, sideA + d / 2, w / 2, h / 2, (-d / 2 + sideA) / 2);
+  addWall(t, h, d / 2 - sideB, w / 2, h / 2, (sideB + d / 2) / 2);
+  addWall(t, h - SIDE_DOOR.height, SIDE_DOOR.width, w / 2, (h + SIDE_DOOR.height) / 2, SIDE_DOOR.z);
   addWall(w, h, t, 0, h / 2, d / 2);
   const doorLeft = DOOR.x - DOOR.width / 2, doorRight = DOOR.x + DOOR.width / 2;
   addWall(doorLeft + w / 2, h, t, (-w / 2 + doorLeft) / 2, h / 2, -d / 2);
