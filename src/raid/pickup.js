@@ -28,7 +28,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyF' || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
-    if (ITEMS[id].kind === 'valuable') return; // nothing to cut open
+    if (ITEMS[id].kind !== 'cable') return; // only cables can be cut open (valuables, electronics: no)
     if (isLive(target)) { // never cut a live cable
       showToast('Pod napięciem! Nie dotykaj. Odetnij prąd w skrzynce bezpieczników.', '#ff8a6a', 3500);
       return;
@@ -83,7 +83,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
       prompt.style.display = 'block';
       return;
     }
-    const check = target.userData.inspected || ITEMS[target.userData.itemId].kind === 'valuable' ? '' : '   [F] Sprawdź rdzeń';
+    const check = target.userData.inspected || ITEMS[target.userData.itemId].kind !== 'cable' ? '' : '   [F] Sprawdź rdzeń';
     prompt.textContent = bag.fits(target.userData.itemId)
       ? `[E] Podnieś: ${name} · ${weight}${check}`
       : `${name} · ${weight}: nie zmieści się do plecaka${check}`;
