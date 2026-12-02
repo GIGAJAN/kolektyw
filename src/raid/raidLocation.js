@@ -9,7 +9,7 @@
 //              colliders array, pickups Set, spawn and car object; see generator/)
 //   soundsLike: id of a place in data/raidSounds.js to borrow its ambience from
 // ctx.failRaid(reason) sends you home the hard way: you lose part of the bag
-// (reason: 'caught' or 'night', only changes the wording of the note).
+// (reason: 'caught', 'night' or 'shock', only changes the wording of the note).
 // Anything else it returns (e.g. showTravelButton) is passed through to views.js.
 // This adds: picking cables into the bag, "[E] Odjedź do piwnicy" at the car,
 // flashlight, raid timer, bag readout, and cleaning up when you leave.
@@ -66,7 +66,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     const flashlight = createFlashlight(scene); // drains with the timer
     const carUse = createInteraction(camera, made.car, { text: 'Odjedź do piwnicy', onUse: () => driveHome(), maxDistance: 3 });
     // Look at a cable and press E. Only while you're on this raid and playing.
-    const pickup = createPickupSystem(camera, scene, made.pickups, bag, isPlaying);
+    const pickup = createPickupSystem(camera, scene, made.pickups, bag, isPlaying, { failRaid });
     let extraction = null;
     if (made.extraction) {
       extraction = createExtraction({
@@ -121,7 +121,9 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
 
 // Plain Polish text for the note on arrival at home after a failed raid.
 function failNote(reason, lost) {
-  const start = reason === 'caught' ? 'Złapali cię, ale uciekłeś.' : 'Zapadła noc, ledwo wróciłeś.';
+  const start = reason === 'caught' ? 'Złapali cię, ale uciekłeś.'
+    : reason === 'shock' ? 'Poraził cię prąd, ledwo doczołgałeś się do auta.'
+    : 'Zapadła noc, ledwo wróciłeś.';
   if (lost.length === 0) return `${start} Na szczęście nic nie niosłeś.`;
   const list = lost.map((l) => `${l.count}× ${ITEMS[l.item].name.toLowerCase()}`).join(', ');
   return `${start} Zgubiłeś: ${list}.`;

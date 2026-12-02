@@ -11,6 +11,7 @@ import { DEBUG } from '../../debug.js';
 import { createCar } from '../car.js';
 import { createRng } from './rng.js';
 import { buildBuilding } from './assemble.js';
+import { createLive } from '../hazards/live.js';
 
 function pickSeed() {
   const forced = DEBUG ? new URLSearchParams(location.search).get('seed') : null;
@@ -28,7 +29,7 @@ function disposeTree(root) {
 export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike }) {
   return {
     id, name, tier, blurb,
-    create() {
+    create(ctx) {
       const typeCfg = GENERATOR.types[type];
       const scene = new THREE.Scene();
       const fogColor = 0x2b2d27;
@@ -42,6 +43,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
       const spawn = { position: new THREE.Vector3(), lookAt: new THREE.Vector3() };
       const car = new THREE.Group();
       scene.add(car);
+      const live = ctx ? createLive({ scene, camera: ctx.camera, isPlaying: ctx.isPlaying }) : null;
       let content = null;
       let lamps = [];
       let time = 0;
@@ -60,6 +62,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         colliders.length = 0;
         pickups.clear();
         lamps = [];
+        live?.stop();
       }
 
       function onEnter() {
@@ -77,6 +80,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         colliders.push(...built.colliders);
         for (const p of built.pickups) pickups.add(p);
         lamps = built.lamps;
+        live?.start(built, pickups);
 
         const { yard } = built;
         car.add(createCar());
@@ -103,6 +107,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         // A faint flicker on the lamps now and then.
         update(dt) {
           time += dt;
+          live?.update(dt);
           for (const l of lamps) {
             const dip = Math.sin(time * 37 + l.phase) * Math.sin(time * 5.3 + l.phase * 2) > 0.9;
             l.light.intensity = l.base ? l.base * (dip ? 0.4 : 1) : 0;

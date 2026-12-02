@@ -9,9 +9,10 @@ import * as THREE from 'three';
 export function createMaterials(extra = {}) {
   const m = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...o });
   return {
-    brick: m(0x8a4a35), concrete: m(0x8f8d84), moss: m(0x8a9174), rust: m(0x5a3a26),
+    brick: m(0x8a4a35), screen: m(0x14160f), concrete: m(0x8f8d84), moss: m(0x8a9174), rust: m(0x5a3a26),
     wood: m(0x5a4632), metal: m(0x3e443f, { roughness: 0.6, metalness: 0.5 }),
     straw: m(extra.straw ?? 0x7a6c44), coat: m(0x4a4f3f),
+    lampOn: m(0x8a4a35, { emissive: 0x8a4a35, emissiveIntensity: 0.8 }),
     floors: {}, walls: {},
     floor(color) { return (this.floors[color] ??= m(color, { roughness: 1 })); },
     wall(color) { return (this.walls[color] ??= m(color, { roughness: 1 })); },
@@ -107,5 +108,15 @@ export const PROPS = {
     add(g, B(0.04, 1.8, 1), M.moss, 1.35, 0.9, 0);
     add(g, B(2.7, 0.5, 0.3), M.concrete, 0, 0.25, -0.3);
     return { group: g, w: 2.8, d: 1, h: 1.8, solid: true, top: false };
+  },
+  // The fuse box on the wall: a steel cabinet with a lever and a red lamp (the lamp goes dark when
+  // the power is cut, see raid/hazards/live.js). Wall-mounted, so you can walk past it.
+  fuseBox(rng, M) {
+    const g = new THREE.Group();
+    add(g, B(0.55, 0.75, 0.16), M.metal, 0, 1.45, 0);
+    add(g, B(0.1, 0.3, 0.06), M.rust, -0.1, 1.45, 0.1);        // the lever
+    const lamp = add(g, B(0.06, 0.06, 0.03), M.lampOn, 0.15, 1.65, 0.09);
+    g.userData.lamp = lamp;
+    return { group: g, w: 0.55, d: 0.16, h: 2, solid: false, top: false };
   },
 };

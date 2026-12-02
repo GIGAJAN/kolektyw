@@ -101,6 +101,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Wheelbarrow, rusty car, handcart, railway sleepers.
 - Wrenches, bolt cutters, a bag that is always too small.
 - Minigame screens (e.g. cable stripping): a dark panel `#2b2d27` over a dimmed game, monospace cream text `#e8dfc8`, copper `#c87533` for the core, green `#9fdc7a` for "good", rust `#8a4a35` for mistakes. No new colours.
+- Fuse box (`src/raid/generator/props.js`): a dull steel cabinet on a wall with a rust-brick lever (`#8a4a35`) and a small red lamp (same brick red) that goes dark when you cut the power. Live cables look like any other cable; you only hear and see the danger: a faint hum and a tiny spark in flashlight yellow (`#ffe3a8`).
 
 ## 6. Music and sounds
 
@@ -131,6 +132,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Cellar only: a faint 50 Hz mains hum, and now and then the panel block upstairs through the ceiling: a door slam, footsteps on the stairs, a muffled TV or an argument (a murmur, never words). The stove gets a deeper, softer roar once it is brick.
 - Pawnshop and garage (`src/market/buyerSounds.js`): a bright door bell when you walk in, a few coins on the counter for a sale, a low rough grumble when the garage scales cheat you.
 - Cellar stations: a dull metal clank of the stove hatch, a knife scraping along cable, paper rustle for the catalogue, a low clunk and a few coins for a purchase, a dull thud for "not enough money"
+- Live wires: a faint 100 Hz mains buzz you only hear up close, a dry little crackle when a spark jumps, a hard crackle and a thump when you get shocked; the fuse box is a heavy metal clunk with the hum running down after it.
 
 ## 7. Inspirations (games, films, photos)
 

@@ -6,13 +6,15 @@ import { ITEMS } from '../data/items.js';
 import { PLAYER } from '../data/player.js';
 import { revealCore } from './cableModels.js';
 import { labelFor, describeCore, verdict } from './inspect.js';
-import { playPickup, playSnip, playBagFull } from './sounds/actionSounds.js';
+import { playPickup, playSnip, playBagFull, playZap } from './sounds/actionSounds.js';
+import { hasTool } from './tools.js';
 
 const HIGHLIGHT = new THREE.Color(0x3a3524);
 const NO_GLOW = new THREE.Color(0x000000);
 
 // pickups: a Set of models made by createCableModel (each has userData.itemId).
-export function createPickupSystem(camera, scene, pickups, bag, isActive) {
+// failRaid: called when you grab a live cable (shock).
+export function createPickupSystem(camera, scene, pickups, bag, isActive, { failRaid } = {}) {
   const ray = new THREE.Raycaster();
   ray.far = PLAYER.pickupRange;
   const center = new THREE.Vector2(0, 0);
@@ -27,6 +29,10 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
     if (e.code !== 'KeyF' || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
     if (ITEMS[id].kind === 'valuable') return; // nothing to cut open
+    if (isLive(target)) { // never cut a live cable
+      showToast('Pod napięciem! Nie dotykaj. Odetnij prąd w skrzynce bezpieczników.', '#ff8a6a', 3500);
+      return;
+    }
     if (!target.userData.inspected) playSnip(scene);
     revealCore(target);
     showPrompt();
@@ -36,6 +42,12 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyE' || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
+    if (isLive(target)) { // grabbed a live wire: shock, raid over
+      playZap(scene);
+      showToast('Prąd! Poraziło cię.', '#ff8a6a', 2500);
+      failRaid?.('shock');
+      return;
+    }
     if (!bag.add(id)) {
       playBagFull(scene);
       const spare = Math.round((PLAYER.bagCapacityKg - bag.weight()) * 10) / 10;
@@ -62,6 +74,11 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
   // Name and weight as far as you can tell; "[F] Sprawdź" until you've cut it open.
   function showPrompt() {
     const { name, weight } = labelFor(target);
+    if (isLive(target) && hasTool('voltage_tester')) { // the tester shows it (tool comes with #32)
+      prompt.textContent = `${name}: POD NAPIĘCIEM, nie dotykaj! Odetnij prąd w skrzynce bezpieczników`;
+      prompt.style.display = 'block';
+      return;
+    }
     const check = target.userData.inspected || ITEMS[target.userData.itemId].kind === 'valuable' ? '' : '   [F] Sprawdź rdzeń';
     prompt.textContent = bag.fits(target.userData.itemId)
       ? `[E] Podnieś: ${name} · ${weight}${check}`
@@ -102,6 +119,9 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
 
   return { update, reset };
 }
+
+// A live cable that the fuse box has not made safe yet.
+const isLive = (model) => model.userData.live && !model.userData.safe;
 
 function setGlow(model, color) {
   model.traverse((o) => o.material?.emissive?.copy(color));
