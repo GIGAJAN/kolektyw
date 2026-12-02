@@ -1,0 +1,11 @@
+// The list of raid locations. To add a new one: make a file in src/raid/ that
+// exports a location (see testBuildingLocation.js for the shape), then import
+// it here and add it to the list. Nothing else needs to change.
+// The first one is where the cellar door and the game start lead.
+import { testBuilding } from './testBuildingLocation.js';
+import { depot } from './depotLocation.js';
+
+export const RAID_LOCATIONS = [
+  testBuilding,
+  depot,
+];
