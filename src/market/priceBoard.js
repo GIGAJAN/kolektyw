@@ -4,6 +4,7 @@
 import { METALS } from '../data/metals.js';
 import { state } from '../state.js';
 import { priceOf, yesterdayOf, historyOf } from './prices.js';
+import { eventsAffecting } from './events.js';
 
 // Precious metals (gold, palladium…) come later (#36); show them only once you own some.
 const onBoard = (id) => METALS[id].pricePerKg < 1000 || state.metals[id];
@@ -16,8 +17,12 @@ export function renderPriceBoard(container) {
     const arrow = Math.abs(change) < 0.5 ? '·' : change > 0 ? '▲' : '▼';
     const colour = Math.abs(change) < 0.5 ? '#a89f8a' : change > 0 ? '#9fdc7a' : '#ff8a6a';
     const owned = state.metals[id] ? ' style="color:#f0d68a"' : '';
+    // A radio icon marks metals that a running news event is pushing (hover for the headline).
+    const news = eventsAffecting(id);
+    const tip = news.map((n) => `${n.headline} (${n.pct > 0 ? '+' : ''}${n.pct}%, jeszcze ${n.left} dn.)`).join(' | ').replace(/"/g, '&quot;');
+    const mark = news.length ? ` <span title="${tip}" style="color:#e0b25a;font-size:11px;cursor:help">📻 ${news.reduce((s, n) => s + n.pct, 0) > 0 ? '↑' : '↓'}</span>` : '';
     return `<tr>
-      <td${owned}>${METALS[id].name}</td>
+      <td${owned}>${METALS[id].name}${mark}</td>
       <td style="text-align:right">${formatPrice(today)}</td>
       <td style="text-align:right;color:${colour};white-space:nowrap">${arrow} ${Math.abs(change).toFixed(0)}%</td>
       <td style="padding-left:10px">${sparkline(historyOf(id), colour)}</td>
