@@ -112,6 +112,8 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Radio static, a half-heard voice in Russian
 - Wind in broken windows, a loose metal sheet banging
 - Copper cable dropped on concrete: a clean, bright "tink"
+- Cellar only: a faint 50 Hz mains hum, and now and then the panel block upstairs through the ceiling: a door slam, footsteps on the stairs, a muffled TV or an argument (a murmur, never words). The stove gets a deeper, softer roar once it is brick.
+- Cellar stations: a dull metal clank of the stove hatch, a knife scraping along cable, paper rustle for the catalogue, a low clunk and a few coins for a purchase, a dull thud for "not enough money"
 
 ## 7. Inspirations (games, films, photos)
 

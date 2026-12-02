@@ -9,7 +9,8 @@ import { levelOf, nextLevelOf, buyUpgrade } from './upgrades.js';
 const rub = (n) => `${Math.round(n).toLocaleString('pl-PL')} rub.`;
 
 // board: the 3D board object. onBought: called after a purchase (to update visuals).
-export function createUpgradeShop(camera, board, isPlaying, onBought) {
+// sfx: optional sounds { shopOpen, shopBuy, shopFail }.
+export function createUpgradeShop(camera, board, isPlaying, onBought, sfx = {}) {
   const root = document.createElement('div');
   root.style.cssText = 'position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;' +
     'background:rgba(8,7,5,.72);font:14px monospace;color:#e8dfc8;';
@@ -49,7 +50,7 @@ export function createUpgradeShop(camera, board, isPlaying, onBought) {
         const buy = button(`Kup ${rub(next.price)}`);
         buy.addEventListener('click', () => {
           const r = buyUpgrade(id);
-          if (r.ok) onBought();
+          if (r.ok) { onBought(); sfx.shopBuy?.(); } else sfx.shopFail?.();
           render(r.message, r.ok);
         });
         row.appendChild(buy);
@@ -64,6 +65,7 @@ export function createUpgradeShop(camera, board, isPlaying, onBought) {
   function open() {
     if (isOpen) return;
     isOpen = true;
+    sfx.shopOpen?.();
     document.exitPointerLock?.(); // give the mouse back so you can click
     render();
     root.style.display = 'flex';
