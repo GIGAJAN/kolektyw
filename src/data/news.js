@@ -15,6 +15,7 @@ export const NEWS = {
   groups: {
     copper: { label: 'Miedź', metals: ['copper_burnt', 'copper_bright'] },
     all: { label: 'Wszystkie metale', metals: null }, // null = every metal
+    precious: { label: 'Metale szlachetne', metals: ['silver', 'gold', 'palladium', 'platinum'] },
   },
 };
 
@@ -83,6 +84,22 @@ export const EVENTS = [
     id: 'rumour_brass', weight: 1, days: [2, 3], effects: { brass: -20 }, truth: 0.5,
     headline: 'Plotka: skup ma pełne magazyny mosiądzu.',
     detail: 'Mówi się tak od lat, ale czasem akurat jest prawdą.',
+  },
+  // Precious metals (#36): big swings, they only matter once you bring electronics home.
+  {
+    id: 'asia_crisis', weight: 2, days: [3, 5], effects: { gold: +25, silver: +10 },
+    headline: 'Kryzys w Azji: złoto w górę.',
+    detail: 'Jak ludzie się boją, kupują złoto. Jak się nie boją, też kupują. Skup się cieszy.',
+  },
+  {
+    id: 'catalyst_factory', weight: 2, days: [3, 5], effects: { palladium: +30, platinum: +15 },
+    headline: 'Fabryka katalizatorów kupuje pallad.',
+    detail: 'Każdy samochód w kraju ma w rurze kilka gramów bogactwa. Twoja piwnica też coś ma.',
+  },
+  {
+    id: 'jewellers_stock', weight: 1, days: [2, 4], effects: { silver: -20, gold: -10 },
+    headline: 'Jubilerzy wyprzedają zapasy po zamknięciu zakładu.',
+    detail: 'Cała ulica Złotników sprzedaje łyżeczki na wagę. Ceny srebra mówią: dziękujemy.',
   },
 ];
 

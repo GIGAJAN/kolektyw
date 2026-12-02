@@ -3,21 +3,18 @@
 // that's always on screen. Opened with the "🏭 Skup złomu" button in the cellar.
 // Prices change every day (prices.js); the board on top shows the trend.
 import { METALS } from '../data/metals.js';
-import { state, removeMetal } from '../state.js';
-import { priceOf } from './prices.js';
-import { autosave } from '../ui/savedFlash.js';
+import { state } from '../state.js';
+import { priceOf, isPrecious } from './prices.js';
 import { renderPriceBoard, formatPrice } from './priceBoard.js';
 import { createBuyers } from './buyers.js';
 import { renderElevatorBox, needSentence } from './elevatorNeeds.js';
 import { renderOrders } from './ordersPanel.js';
-import { priceBonus } from './orders.js';
+import { valueOf, sellMetal } from './selling.js';
+import { renderPrecious } from './preciousPanel.js';
 import { stillNeeded } from '../elevator.js';
 
 const rub = (n) => `${Math.round(n).toLocaleString('pl-PL')} rub.`;
 const kg = (n) => String(Math.round(n * 10) / 10);
-
-// Selling pays whole roubles (the buyer rounds), at today's board price plus the reputation bonus.
-const valueOf = (metalId, amountKg) => Math.round(amountKg * priceOf(metalId) * priceBonus());
 
 export function createScrapyard() {
   const money = createMoneyCounter();
@@ -37,18 +34,8 @@ export function createScrapyard() {
     screen.confirmNo.onclick = () => { screen.confirm.style.display = 'none'; };
   }
 
-  function sell(metalId) {
-    const amount = state.metals[metalId];
-    if (!amount) return 0;
-    const pay = valueOf(metalId, amount);
-    removeMetal(metalId, amount);
-    state.money += pay;
-    autosave();
-    return pay;
-  }
-
   function sellAll() {
-    return Object.keys(state.metals).reduce((sum, id) => sum + sell(id), 0);
+    return Object.keys(state.metals).reduce((sum, id) => sum + sellMetal(id), 0);
   }
 
   // While the screen is open, keys don't reach the game (no walking behind it).
@@ -79,7 +66,7 @@ export function createScrapyard() {
     renderElevatorBox(screen.elevator);
     renderPriceBoard(screen.board);
     renderOrders(screen.orders, render);
-    const rows = Object.entries(state.metals);
+    const rows = Object.entries(state.metals).filter(([id]) => !isPrecious(id)); // precious metals have their own section
     screen.list.innerHTML = '';
     if (rows.length === 0) {
       screen.list.innerHTML = '<div style="opacity:.7;padding:10px 0">Nie masz metalu do sprzedania. Spal kable w piecu w piwnicy.</div>';
@@ -93,13 +80,14 @@ export function createScrapyard() {
         <div style="min-width:90px;text-align:right">${rub(valueOf(id, amount))}</div>`;
       const btn = button('Sprzedaj');
       btn.addEventListener('click', () => confirmThen([id], () => {
-        const pay = sell(id);
+        const pay = sellMetal(id);
         render(`Sprzedano: ${METALS[id].name} za ${rub(pay)}`);
       }));
       row.appendChild(btn);
       screen.list.appendChild(row);
     }
-    screen.sellAll.style.display = rows.length > 1 ? 'inline-block' : 'none';
+    renderPrecious(screen.precious, { confirmThen, onSold: render });
+    screen.sellAll.style.display = Object.keys(state.metals).length > 1 ? 'inline-block' : 'none';
     screen.money.textContent = `Masz: ${rub(state.money)}`;
     screen.note.textContent = note;
   }
@@ -180,6 +168,7 @@ function createScreen() {
       <div data-board></div>
       <div style="font-weight:bold;margin:4px 0 2px">Twój metal</div>
       <div data-list></div>
+      <div data-precious></div>
       <div data-confirm style="display:none;margin-top:10px;padding:8px 10px;border:1px solid #e0b25a;background:#2f2a21">
         <div data-confirm-text style="margin-bottom:8px"></div>
         <div style="display:flex;gap:8px" data-confirm-buttons></div>
@@ -210,6 +199,7 @@ function createScreen() {
     confirmYes,
     confirmNo,
     list: root.querySelector('[data-list]'),
+    precious: root.querySelector('[data-precious]'),
     board: root.querySelector('[data-board]'),
     day: root.querySelector('[data-day]'),
     money: root.querySelector('[data-money]'),
