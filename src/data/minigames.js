@@ -22,3 +22,26 @@ export const STRIPPING = {
     catenary_wire:         { seconds: 10, sweetWidth: 0.22, wobble: 0.10, thickness: 26 },
   },
 };
+
+// Electronics dismantling (src/minigames/dismantling.js): screws, then desoldering chips, then sorting parts.
+//   screws      how many screws hold the board (click them in the numbered order)
+//   chips       how many chips to desolder (each hides some of the parts)
+//   heatSeconds hold time for the heat bar to go from cold to burning (more = easier)
+//   parts       how many pieces each metal is split into for the sorting phase (plastic 'trash' is worth nothing)
+//   par         seconds for a "fast" dismantle; faster gives a small bonus, slower a small loss
+export const DISMANTLING = {
+  screwLoss: 0.06,        // every stripped screw (wrong order) costs this share of the whole yield
+  minScrewMult: 0.5,      // ...but never below this
+  heatZone: [0.58, 0.8],  // the green band of the heat bar (0 = cold, 1 = burning)
+  speedBonus: 0.1,        // finishing at par gives 1.0; very fast up to +10%, very slow down to -10%
+  mixedKgPerPart: 0.005,  // a part in the wrong bin becomes "mixed scrap" (paid as this much steel)
+  mixedShare: 0.3,        // ...or this share of its own weight, if that is more
+  baseYieldMult: 0.85,    // level 1 tool (a plain screwdriver) loses some metal; better tools: see data/upgrades.js
+  default: { screws: 5, chips: 4, heatSeconds: 2.2, par: 45, parts: { gold: 2, palladium: 2, silver: 2, aluminium: 2, trash: 3 } },
+  byItem: {
+    old_tv:         { screws: 6, chips: 3, heatSeconds: 2.6, par: 50, parts: { gold: 0, palladium: 0, silver: 3, aluminium: 3, trash: 4 } },
+    old_radio:      { screws: 4, chips: 4, heatSeconds: 2.4, par: 40, parts: { gold: 1, palladium: 1, silver: 3, aluminium: 2, trash: 3 } },
+    circuit_board:  { screws: 4, chips: 4, heatSeconds: 2.1, par: 40, parts: { gold: 2, palladium: 2, silver: 3, aluminium: 1, trash: 3 } },
+    military_board: { screws: 6, chips: 5, heatSeconds: 1.8, par: 55, parts: { gold: 3, palladium: 3, silver: 4, aluminium: 2, trash: 3 } },
+  },
+};

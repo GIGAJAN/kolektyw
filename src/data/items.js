@@ -2,7 +2,7 @@
 //
 // Each item has:
 //   name      what the player sees
-//   kind      'cable' for now; later also 'electronics', 'valuable', ...
+//   kind      'cable', 'electronics' (has yields instead of contains) or 'valuable'
 //   weightKg  how heavy ONE piece is (this is what fills your bag)
 //   contains  what's inside one piece, in kg, once you take it apart
 //
@@ -97,5 +97,34 @@ export const ITEMS = {
     valuable: true,
     weightKg: 0.4,
     pawnValue: 700,
+  },
+
+  // ---- Electronics (#34): taken apart at the electronics workbench (src/cellar/electronicsBench.js) ----
+  // The stove and the stripping bench ignore them (they only take kind 'cable').
+  // yields = what a PERFECT dismantle gives (src/minigames/dismantling.js):
+  //   grams: precious metals, in grams   kg: common metals, in kg (copper comes out as burnt copper)
+  old_tv: {
+    name: 'Stary telewizor',
+    kind: 'electronics',
+    weightKg: 14,
+    yields: { grams: { gold: 0, palladium: 0, silver: 6 }, kg: { copper: 1.2, steel: 4, aluminium: 0.8 } },
+  },
+  old_radio: {
+    name: 'Stary radiodbiornik',
+    kind: 'electronics',
+    weightKg: 3.5,
+    yields: { grams: { gold: 0.3, palladium: 0.2, silver: 8 }, kg: { copper: 0.3, steel: 0.6, aluminium: 0.25 } },
+  },
+  circuit_board: {
+    name: 'Płyta z układami',
+    kind: 'electronics',
+    weightKg: 0.8,
+    yields: { grams: { gold: 1.2, palladium: 0.8, silver: 15 }, kg: { copper: 0.05, steel: 0.05, aluminium: 0.1 } },
+  },
+  military_board: {
+    name: 'Wojskowa płyta (radar)',
+    kind: 'electronics',
+    weightKg: 1.5,
+    yields: { grams: { gold: 5, palladium: 3.5, silver: 60 }, kg: { copper: 0.12, steel: 0.1, aluminium: 0.2 } },
   },
 };
