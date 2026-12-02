@@ -1,0 +1,106 @@
+// Smoke check: open the game in headless Chromium and report any errors.
+// Expects the game to be served at http://localhost:8000/ (see smoke.yml).
+// Run: node tests/smoke.mjs   (needs `playwright` installed, not committed)
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+
+const BASE = 'http://localhost:8000';
+const SHOTS = new URL('./screenshots/', import.meta.url).pathname;
+mkdirSync(SHOTS, { recursive: true });
+
+// Noise we deliberately ignore (not game bugs):
+//  - favicon.ico 404 (the game has no favicon; the browser asks anyway)
+//  - generic "Failed to load resource ... 404" lines for favicon only
+const IGNORED = [/favicon/i];
+
+const problems = []; // { scenario, text }
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const browser = await chromium.launch({
+  headless: true,
+  // Software rendering so WebGL works on a machine without a GPU.
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+
+// Opens a fresh page that records errors under the given scenario name.
+async function openPage(scenario, path) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const record = (text) => {
+    if (IGNORED.some((re) => re.test(text))) return;
+    problems.push({ scenario, text });
+  };
+  page.on('console', (m) => {
+    if (m.type() === 'error') record(`console error: ${m.text()} ${m.location().url || ''}`.trim());
+  });
+  page.on('pageerror', (e) => record(`uncaught error: ${e.message}`));
+  page.on('requestfailed', (r) => record(`request failed: ${r.url()} (${r.failure()?.errorText})`));
+  await page.goto(`${BASE}${path}`, { waitUntil: 'load' }).catch((e) => record(`could not open ${path}: ${e.message}`));
+  return page;
+}
+
+async function checkCanvas(scenario, page) {
+  const hasCanvas = await page.evaluate(() => !!document.querySelector('canvas')).catch(() => false);
+  if (!hasCanvas) problems.push({ scenario, text: 'no <canvas> on the page (WebGL did not start)' });
+}
+
+// Scenario 1: raid view, then the cellar view via the switch button.
+{
+  const s = 'start page';
+  let page = await openPage(s, '/');
+  await wait(6000);
+  await checkCanvas(s, page);
+  await page.screenshot({ path: `${SHOTS}raid.png` });
+
+  // The button may later be hidden behind ?debug, so fall back to that.
+  if (!(await page.$('#switch-view'))) {
+    await page.close();
+    page = await openPage(s + ' (?debug)', '/?debug');
+    await wait(3000);
+  }
+  const btn = await page.$('#switch-view');
+  if (btn) {
+    await btn.click();
+    await wait(3000);
+    await page.screenshot({ path: `${SHOTS}cellar.png` });
+  } else {
+    problems.push({ scenario: s, text: 'button #switch-view not found (also tried /?debug)' });
+  }
+  await page.close();
+}
+
+// Scenario 2: depot. Depending on whether the debug switch exists yet, one
+// of the two URLs is the way in; at least one must load cleanly.
+{
+  const variants = ['/?scene=depot', '/?debug&scene=depot'];
+  const results = [];
+  for (const [i, path] of variants.entries()) {
+    const s = `depot ${path}`;
+    const before = problems.length;
+    const page = await openPage(s, path);
+    await wait(8000);
+    await checkCanvas(s, page);
+    await page.screenshot({ path: `${SHOTS}${i === 0 ? 'depot' : 'depot-debug'}.png` });
+    await page.close();
+    results.push({ path, errors: problems.splice(before) });
+  }
+  if (results.some((r) => r.errors.length === 0)) {
+    console.log('Depot opened cleanly via: ' + results.filter((r) => !r.errors.length).map((r) => r.path).join(', '));
+  } else {
+    for (const r of results) problems.push(...r.errors);
+  }
+}
+
+await browser.close();
+
+// Any WebGL-creation failure is reported by the game as a console error,
+// so it is already in `problems`; make it stand out in the summary.
+if (problems.length) {
+  console.log(`\nFAILED: ${problems.length} problem(s) found in the game:\n`);
+  for (const p of problems) {
+    const webgl = /Error creating WebGL context/i.test(p.text) ? ' [WEBGL]' : '';
+    console.log(` - [${p.scenario}]${webgl} ${p.text}`);
+  }
+  console.log('\nSee the "screenshots" artifact of this run to look at the game.');
+  process.exit(1);
+}
+console.log('OK: the game loaded without errors in all scenarios.');
