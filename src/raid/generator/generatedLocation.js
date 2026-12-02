@@ -11,6 +11,7 @@ import { DEBUG } from '../../debug.js';
 import { createCar } from '../car.js';
 import { createRng } from './rng.js';
 import { buildBuilding } from './assemble.js';
+import { createLive } from '../hazards/live.js';
 import { createHazards } from '../hazards/index.js';
 
 function pickSeed() {
@@ -43,6 +44,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
       const spawn = { position: new THREE.Vector3(), lookAt: new THREE.Vector3() };
       const car = new THREE.Group();
       scene.add(car);
+      const live = ctx ? createLive({ scene, camera: ctx.camera, isPlaying: ctx.isPlaying }) : null;
       const hazards = ctx ? createHazards({ scene, camera: ctx.camera, failRaid: ctx.failRaid, isPlaying: ctx.isPlaying }) : null;
       let content = null;
       let lamps = [];
@@ -62,6 +64,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         colliders.length = 0;
         pickups.clear();
         lamps = [];
+        live?.stop();
         hazards?.stop();
       }
 
@@ -80,6 +83,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         colliders.push(...built.colliders);
         for (const p of built.pickups) pickups.add(p);
         lamps = built.lamps;
+        live?.start(built, pickups);
         hazards?.start(built, typeCfg);
 
         const { yard } = built;
@@ -107,6 +111,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         // A faint flicker on the lamps now and then.
         update(dt) {
           time += dt;
+          live?.update(dt);
           hazards?.update(dt);
           for (const l of lamps) {
             const dip = Math.sin(time * 37 + l.phase) * Math.sin(time * 5.3 + l.phase * 2) > 0.9;

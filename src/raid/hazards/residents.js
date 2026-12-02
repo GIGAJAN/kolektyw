@@ -24,10 +24,12 @@ export function createResidents({ doors, camera, scene, hud, failRaid, isPlaying
     return Math.max(0, best);
   };
 
-  // pickup.js tells us when you cut a cable end.
+  // pickup.js tells us when you cut a cable end; live.js when the fuse box is thrown.
   const onNoise = (e) => {
-    if (!isPlaying() || e.detail?.kind !== 'cut') return;
-    noise = Math.min(1.2, noise + H.cutGain * closeness());
+    if (!isPlaying()) return;
+    if (e.detail?.kind === 'cut') noise = Math.min(1.2, noise + H.cutGain * closeness());
+    // The fuse box clunk (hazards/live.js) is heard through the whole block.
+    else if (e.detail?.kind === 'breaker') noise = Math.min(1.2, noise + H.breakerGain);
   };
   window.addEventListener('raid:noise', onNoise);
   hud.noise(0);

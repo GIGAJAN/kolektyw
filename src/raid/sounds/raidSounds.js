@@ -388,6 +388,56 @@ function driveHome() {
   });
 }
 
+// --- live wires and the fuse box ------------------------------------------------
+// A faint 50 Hz mains buzz with harmonics, loops cleanly (whole number of cycles).
+function buzz() {
+  const hiss = lowpass(2500);
+  return loopBuffer(1, (t) => {
+    let s = Math.sin(TAU * 100 * t) * 0.5 + Math.sin(TAU * 200 * t) * 0.3 + Math.sin(TAU * 300 * t) * 0.18;
+    s += hiss(noise()) * 0.12 * (0.6 + 0.4 * Math.sin(TAU * 7 * t));
+    return s * 0.5;
+  }, 0.2);
+}
+
+// A little electric spark: a dry crackle of a few snaps.
+function spark() {
+  const edge = highpass(2000);
+  const snaps = [0, 0.03, 0.055, 0.1].map((at) => ({ at: at + rand(0, 0.01), amp: rand(0.5, 1) }));
+  return makeBuffer(0.25, (t) => {
+    let s = 0;
+    for (const sn of snaps) {
+      const d = t - sn.at;
+      if (d > 0) s += edge(noise()) * Math.exp(-d / 0.004) * sn.amp;
+    }
+    return s * 0.8;
+  });
+}
+
+// The shock: a hard crackle and a thump in the chest.
+function zap() {
+  const edge = highpass(1500);
+  return makeBuffer(0.7, (t) => {
+    let s = edge(noise()) * Math.exp(-t / 0.12) * (0.5 + 0.5 * Math.sign(Math.sin(TAU * 60 * t)));
+    s += Math.sin(TAU * (90 - 40 * t) * t) * env(t, 0.003, 0.15) * 0.9;
+    return s * 0.9;
+  });
+}
+
+// The main breaker thrown: a heavy metal clunk, then the hum dying away.
+function breaker() {
+  const dull = lowpass(700);
+  return makeBuffer(1.1, (t) => {
+    let s = Math.sin(TAU * 55 * t) * env(t, 0.003, 0.12) * 1.0;
+    s += dull(noise()) * env(t, 0.002, 0.04) * 0.8;
+    s += tink(t, [310, 770, 1330], 0.09) * Math.exp(-t / 0.15) * 0.5;
+    const d = t - 0.16;
+    if (d > 0) s += Math.sin(TAU * 70 * d) * env(d, 0.003, 0.07) * 0.5; // the second, softer clack
+    const e = t - 0.3;
+    if (e > 0) s += Math.sin(TAU * 100 * t) * Math.exp(-e / 0.22) * 0.25; // hum running down
+    return s * 0.85;
+  });
+}
+
 // --- the catalogue -------------------------------------------------------------
 // name -> { variants: how many random versions, make(variant) }
 const RECIPES = {
@@ -415,6 +465,10 @@ const RECIPES = {
   snip: { variants: 2, make: snip },
   bagFull: { variants: 1, make: bagFull },
   driveHome: { variants: 1, make: driveHome },
+  buzz: { variants: 1, make: buzz },
+  spark: { variants: 2, make: spark },
+  zap: { variants: 1, make: zap },
+  breaker: { variants: 1, make: breaker },
 };
 
 const cache = new Map();

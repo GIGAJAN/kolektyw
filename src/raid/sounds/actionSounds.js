@@ -3,6 +3,7 @@
 import { playUI } from '../../audio/audio.js';
 import { RAID_SOUNDS } from '../../data/raidSounds.js';
 import { raidBuffer } from './raidSounds.js';
+import { RAID } from '../../data/raid.js';
 
 const U = RAID_SOUNDS.ui;
 
@@ -10,6 +11,8 @@ const U = RAID_SOUNDS.ui;
 export const playPickup = (scene) => playUI(raidBuffer('pickup'), { volume: U.pickupVolume, scene });
 export const playSnip = (scene) => playUI(raidBuffer('snip'), { volume: U.snipVolume, scene });
 export const playBagFull = (scene) => playUI(raidBuffer('bagFull'), { volume: U.bagFullVolume, scene });
+
+export const playZap = (scene) => playUI(raidBuffer('zap'), { volume: RAID.live.zapVolume, scene });
 
 // Car door and engine start. Deliberately NOT tied to the raid place: you are
 // faded out to the cellar while it plays, and you should still hear the engine.
