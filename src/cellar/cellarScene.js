@@ -12,6 +12,7 @@ import { createStripStation } from './stripStation.js';
 import { createStorageHud } from './storageHud.js';
 import { createProps } from './props.js';
 import { createUpgradeShop } from './upgradeShop.js';
+import { createMapBoard, createLocationMap } from './locationMap.js';
 import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
 import { glowTexture } from './textures.js';
 import { createCellarAudio } from './cellarAudio.js';
@@ -22,7 +23,7 @@ const SUN_DIR = new THREE.Vector3(-1.2, -2.0, 3).normalize();
 
 // camera: the player's eyes (shared with the raid). onDoor: called when leaving.
 // isPlaying: false while the pause screen is up (so E does nothing then).
-export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
+export function createCellarView(camera, { onDoor, isPlaying = () => true, locations = [], goTo = () => {} }) {
   const scene = new THREE.Scene();
   const fog = 0x16130f; // dark, warm, a bit smoky
   scene.background = new THREE.Color(fog);
@@ -54,6 +55,10 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
   const upgradeLook = () => applyUpgradeVisuals({ stove, bench });
   upgradeLook();
   const shopUse = createUpgradeShop(camera, board, isPlaying, upgradeLook, audio.sfx);
+  // Map on the front wall (#23): E opens it, pick a raid there.
+  const mapBoard = createMapBoard();
+  scene.add(mapBoard);
+  const mapUse = createLocationMap(camera, mapBoard, { locations, goTo, isPlaying, sfx: audio.sfx });
   const radio = createRadio(scene, camera, isPlaying); // table + radio at the back wall, E to listen
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
@@ -85,6 +90,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
       stoveUse.update(dt);
       benchUse.update(dt);
       shopUse.update();
+      mapUse.update();
       radio.update(dt);
       storage.show(true);
       storage.update();
@@ -99,6 +105,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
       stoveUse.reset();
       benchUse.reset();
       shopUse.reset();
+      mapUse.reset();
       radio.reset();
       storage.show(false);
     },
