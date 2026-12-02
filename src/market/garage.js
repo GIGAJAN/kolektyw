@@ -24,7 +24,7 @@ export function markupToday() {
 }
 
 // Hot items are paid by the metal inside (copper at the burnt price, since it is still in its insulation).
-const hotValue = (id) => Object.entries(ITEMS[id].contains).reduce(
+const hotValue = (id) => Object.entries(ITEMS[id].contains ?? {}).reduce(
   (sum, [m, amount]) => sum + (m === 'plastic' ? 0 : amount * priceOf(m === 'copper' ? 'copper_burnt' : m)), 0);
 const hotRate = () => 1 + markupToday() + GARAGE.hotBonus;
 

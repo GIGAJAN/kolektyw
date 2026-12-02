@@ -9,6 +9,7 @@ import { createBarrelStove } from './barrelStove.js';
 import { createStoveStation } from './stoveStation.js';
 import { createStrippingBench } from './strippingBench.js';
 import { createStripStation } from './stripStation.js';
+import { createElectronicsBench } from './electronicsBench.js'; // electronics workbench (#34)
 import { createStorageHud } from './storageHud.js';
 import { createProps } from './props.js';
 import { createUpgradeShop } from './upgradeShop.js';
@@ -49,6 +50,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   scene.add(bench.object);
   const audio = createCellarAudio(scene, { fireplace, stove, bench }); // all cellar sounds (#84)
   const benchUse = createStripStation(camera, bench, isPlaying, audio.sfx.benchStart);
+  const electronics = createElectronicsBench(scene, camera, isPlaying, room.userData.solids);
   const storage = createStorageHud();
   // Catalogue board on the right wall opens the upgrade shop (#19); upgrades change how the stations look.
   const board = createUpgradeBoard();
@@ -90,7 +92,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
       audio.update(dt);
       stove.update(dt);
       stoveUse.update(dt);
-      benchUse.update(dt);
+      benchUse.update(dt); electronics.update();
       shopUse.update();
       mapUse.update();
       radio.update(dt);
@@ -105,7 +107,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
     onLeave: () => {
       left = false;
       stoveUse.reset();
-      benchUse.reset();
+      benchUse.reset(); electronics.reset();
       shopUse.reset();
       mapUse.reset();
       radio.reset();

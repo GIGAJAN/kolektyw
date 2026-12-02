@@ -25,7 +25,7 @@ export function labelFor(model) {
 
 // "Rdzeń: miedź (pomarańczowa)" or "Rdzeń: ołów (ciemnoszary) + miedź (pomarańczowa) + stal (szara)".
 export function describeCore(itemId) {
-  const metals = Object.entries(ITEMS[itemId].contains)
+  const metals = Object.entries(ITEMS[itemId].contains ?? {})
     .filter(([material]) => material !== 'plastic')
     .sort((a, b) => b[1] - a[1]) // most of it first
     .map(([material]) => CORE_WORDS[material] ?? material);
@@ -34,7 +34,7 @@ export function describeCore(itemId) {
 
 // A short verdict, so you know whether it's worth the space in your bag.
 export function verdict(itemId) {
-  const { contains, weightKg } = ITEMS[itemId];
+  const { contains = {}, weightKg } = ITEMS[itemId];
   const copperShare = (contains.copper ?? 0) / weightKg;
   if (copperShare >= 0.6) return 'Dobry towar, dużo miedzi.';
   if (contains.aluminium && !contains.copper) return 'Samo aluminium. Tańsze niż miedź.';
