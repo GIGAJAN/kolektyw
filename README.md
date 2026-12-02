@@ -14,6 +14,7 @@ Raid abandoned factories, railway depots and military bases for copper cable and
 | [Game design](docs/GAME_DESIGN.md) | The full idea: loop, locations, cables, cellar stations, market, minigames |
 | [Roadmap and work split](docs/ROADMAP.md) | Milestones, folder layout, who builds what |
 | [How we work](docs/WORKFLOW.md) | Branches, pull requests, reviewing, prompting Claude |
+| [Moodboard](docs/MOODBOARD.md) | The look, sound and feeling of the game: photos, colours, music, inspirations |
 | [CLAUDE.md](CLAUDE.md) | Rules that every Claude chat follows in this repo |
 
 ## 👥 Roles
