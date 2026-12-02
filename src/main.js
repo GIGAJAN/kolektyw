@@ -1,14 +1,21 @@
-// Entry point: sets up the renderer, camera and the test room.
-// Later milestones will replace the room with real scenes (raid, cellar, scrapyard).
+// Entry point: sets up the renderer and the places you can be in:
+// the test room (raid) and the cellar (your base). A button switches between them.
+// Later milestones will replace the test room with real raid levels.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createBoilerRoom } from './testRoom/boilerRoom.js';
+import { createCellarView } from './cellar/cellarScene.js';
+import { createExtraction } from './raid/extraction.js';
+import { createViews } from './views.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true; // the cellar uses real shadows (fire, sunlight)
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
+// ---- Raid: the test boiler room ----
 const scene = new THREE.Scene();
 const fogColor = 0x2b2d27; // dusty greenish grey, like damp concrete
 scene.background = new THREE.Color(fogColor);
@@ -27,13 +34,33 @@ controls.update();
 
 scene.add(createBoilerRoom());
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+// Exit marker just inside the doorway at the back of the boiler room.
+const extraction = createExtraction({
+  position: new THREE.Vector3(3, 0, -6.6),
+  onExtract: () => views.goTo('cellar'),
 });
+scene.add(extraction.object);
+extraction.makeClickable(renderer.domElement, camera, () => views.active === 'raid');
 
-renderer.setAnimationLoop(() => {
-  controls.update();
-  renderer.render(scene, camera);
-});
+const raidView = {
+  scene, camera, controls,
+  toneMapping: THREE.NoToneMapping,
+  hint: 'Przeciągnij myszką, żeby się rozejrzeć · kółko = przybliż · kliknij zielone WYJŚCIE, żeby wrócić do piwnicy',
+  switchLabel: '🔥 Do piwnicy',
+  switchTo: 'cellar',
+  onLeave: () => extraction.cancel(),
+  update(dt) {
+    controls.update();
+    extraction.update(dt, camera.position); // later: the player's position instead of the camera
+  },
+};
+
+// ---- Base: the cellar ----
+const cellarView = {
+  ...createCellarView(renderer, { onDoor: () => views.goTo('raid') }),
+  hint: 'Przeciągnij myszką, żeby się rozejrzeć · kółko = przybliż · kliknij drzwi, żeby wyjść na wyprawę',
+  switchLabel: '🔦 Na wyprawę',
+  switchTo: 'raid',
+};
+
+const views = createViews(renderer, { raid: raidView, cellar: cellarView }, 'raid');
