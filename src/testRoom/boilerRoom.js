@@ -65,7 +65,6 @@ export function createBoilerRoom() {
   addWall(0.3, 2.4, 8, 5.2, 1.2, -2);
   addPipes(room);
 
-  addOutsideGlow(room, d);
   addWallPanels(room, w);
   addRubble(room, w, d);
   addDeadLamp(room, h);
@@ -75,14 +74,10 @@ export function createBoilerRoom() {
   room.add(boiler);
   solids.push(boiler);
 
-  // Collision boxes for walking. The doorway gets an invisible barrier just
-  // outside it: you can step into the opening but not walk out into the "trees".
+  // Collision boxes for walking. The back doorway is open: it leads out to
+  // the yard with your car (src/raid/yard.js).
   room.updateMatrixWorld(true);
   room.userData.colliders = solids.map((obj) => new THREE.Box3().setFromObject(obj));
-  room.userData.colliders.push(new THREE.Box3(
-    new THREE.Vector3(doorLeft, 0, -d / 2 - 1.5),
-    new THREE.Vector3(doorRight, DOOR.height, -d / 2 - 0.4)
-  ));
 
   // Lighting: soft grey fill from everywhere, greenish daylight from the doorway.
   room.add(new THREE.HemisphereLight(0xc4cab8, 0x4a453b, 1.6));
@@ -98,22 +93,6 @@ export function createBoilerRoom() {
   room.add(sun);
 
   return room;
-}
-
-// Bright green "outside" behind the doorway: trees seen through the opening.
-function addOutsideGlow(room, depth) {
-  const outside = new THREE.Mesh(
-    new THREE.PlaneGeometry(DOOR.width + 2, DOOR.height + 1.5),
-    new THREE.MeshBasicMaterial({ color: 0x9cc46a, fog: false })
-  );
-  outside.position.set(DOOR.x, DOOR.height / 2, -depth / 2 - 1.2);
-  room.add(outside);
-  const trunk = new THREE.MeshBasicMaterial({ color: 0x4d5a33, fog: false });
-  for (const [x, wide] of [[DOOR.x - 0.7, 0.18], [DOOR.x + 0.9, 0.12]]) {
-    const tree = new THREE.Mesh(new THREE.PlaneGeometry(wide, DOOR.height + 1.5), trunk);
-    tree.position.set(x, DOOR.height / 2, -depth / 2 - 1.1);
-    room.add(tree);
-  }
 }
 
 function addPipes(room) {

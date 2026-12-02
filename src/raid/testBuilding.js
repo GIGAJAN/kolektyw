@@ -1,7 +1,8 @@
 // The test location for M1: the boiler house plus two side rooms,
-// with a few cables lying around to pick up.
+// with a few cables lying around to pick up, and the yard with your car.
 import { createBoilerRoom } from '../testRoom/boilerRoom.js';
 import { createAnnex } from './annexRooms.js';
+import { createYard } from './yard.js';
 import { createCableModel } from './cableModels.js';
 import * as THREE from 'three';
 
@@ -19,7 +20,8 @@ export function createTestBuilding() {
   const group = new THREE.Group();
   const boilerRoom = createBoilerRoom();
   const annex = createAnnex();
-  group.add(boilerRoom, annex.group);
+  const yard = createYard();
+  group.add(boilerRoom, annex.group, yard.group);
 
   const pickups = new Set();
   for (const [itemId, x, y, z, turn] of CABLES) {
@@ -30,5 +32,10 @@ export function createTestBuilding() {
     pickups.add(model);
   }
 
-  return { group, colliders: [...boilerRoom.userData.colliders, ...annex.colliders], pickups };
+  return {
+    group,
+    colliders: [...boilerRoom.userData.colliders, ...annex.colliders, ...yard.colliders],
+    pickups,
+    car: yard.car,
+  };
 }
