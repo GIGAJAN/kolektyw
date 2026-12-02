@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createBoilerRoom } from './testRoom/boilerRoom.js';
+import { maybeStartDepot } from './raid/depot.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -25,7 +26,12 @@ controls.maxDistance = 10; // keep the camera inside the room
 controls.maxPolarAngle = Math.PI * 0.55; // don't dive under the floor
 controls.update();
 
-scene.add(createBoilerRoom());
+const room = createBoilerRoom();
+scene.add(room);
+
+// Optional raid scene, switched on by putting ?scene=depot in the address bar.
+// Without it maybeStartDepot returns null and everything below runs exactly as before.
+const depot = maybeStartDepot({ scene, camera, renderer, controls, room });
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -34,6 +40,7 @@ window.addEventListener('resize', () => {
 });
 
 renderer.setAnimationLoop(() => {
-  controls.update();
+  if (depot) depot.update();
+  else controls.update();
   renderer.render(scene, camera);
 });

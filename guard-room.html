@@ -60,7 +60,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createGreyRoom } from './src/greyRoom.js';
+import { createBoilerRoom } from './src/testRoom/boilerRoom.js';
 import { createGuard, animateGuard, setBeamOn, aimBeam } from './src/raid/guardModel.js';
 import { createDog, animateDog } from './src/raid/dogModel.js';
 import { rollGuardName, rollDogName } from './src/data/guards.js';
@@ -90,7 +90,7 @@ controls.maxPolarAngle = Math.PI * 0.495;      // no going under the floor
 controls.update();
 
 // His room, imported as-is — this page does not change a single shared file.
-scene.add(createGreyRoom());
+scene.add(createBoilerRoom());
 
 // Light for looking at a character. His bulb hangs straight overhead, which lights the
 // top of a head and leaves a dark olive coat as a black blob, so this viewer adds a key
