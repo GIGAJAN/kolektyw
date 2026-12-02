@@ -1,10 +1,11 @@
 // The base: an old cellar under a communist-era block of flats.
-// Puts together the room, fireplace, props, the sunny yard outside the
+// Puts together the room, fireplace, barrel stove, props, the sunny yard outside the
 // windows, and sunbeams with floating dust. You walk around it with the
 // same controls as in a raid, and leave by walking into the door.
 import * as THREE from 'three';
 import { createRoom, createDoor, createOutside, ROOM, WINDOWS, DOOR } from './room.js';
 import { createFireplace } from './fireplace.js';
+import { createBarrelStove } from './barrelStove.js';
 import { createProps } from './props.js';
 import { glowTexture } from './textures.js';
 
@@ -24,10 +25,17 @@ export function createCellarView(camera, { onDoor }) {
   scene.add(door);
   const fireplace = createFireplace();
   scene.add(fireplace.object);
+  // Barrel stove against the left wall, hatch facing into the room (cable burning, #10).
+  const stove = createBarrelStove({
+    position: new THREE.Vector3(-ROOM.w / 2 + 0.8, 0, 1.6),
+    facing: 0,
+    pipeToWallAt: 0.8,
+  });
+  scene.add(stove.object);
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
-  const solids = [...room.userData.solids, ...door.userData.solids, ...fireplace.object.userData.solids];
+  const solids = [...room.userData.solids, ...door.userData.solids, ...fireplace.object.userData.solids, ...stove.object.userData.solids];
   const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders];
 
   addSunlight(scene);
@@ -49,6 +57,7 @@ export function createCellarView(camera, { onDoor }) {
     exposure: 1.45,
     update(dt) {
       fireplace.update(dt);
+      stove.update(dt);
       dust.update(dt);
       if (!left && atDoor()) {
         left = true;
