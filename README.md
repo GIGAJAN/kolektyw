@@ -1,5 +1,5 @@
 # kolektyw
-Wspólny test projektowy: two friends learning to vibe code a game together.
+Wspólny test projektowy: three friends learning to vibe code a game together.
 
 ## 🔥 Złomiarz (working title)
 A low-poly, first-person **scrap-collecting extraction game** set in a collapsed post-Soviet republic in the late 1990s.
@@ -18,7 +18,8 @@ Raid abandoned factories, railway depots and military bases for copper cable and
 
 ## 👥 Roles
 - 🔦 **Raider:** the world, buildings, loot, dangers and extraction
-- 🔥 **Boss of the Cellar:** home base, processing, upgrades, market and economy
+- 🔥 **Boss of the Cellar:** home base, processing stations, upgrades, vehicles
+- 💰 **Trader:** scrapyard, metal prices, buyers, minigames
 
 ## 📋 Tasks
 See the [Issues](https://github.com/GIGAJAN/kolektyw/issues) tab, organised by milestone and role.
