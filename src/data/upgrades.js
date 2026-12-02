@@ -3,7 +3,7 @@
 // (its numbers come from src/data/cellar.js), so it has no price. To add level 3
 // later, just append one more entry to `levels`; the shop and the code that
 // reads `effects` pick it up (new visuals go in src/cellar/upgradeVisuals.js).
-import { STOVE, BENCH } from './cellar.js';
+import { STOVE } from './cellar.js';
 
 export const UPGRADES = {
   stove: {
@@ -29,14 +29,15 @@ export const UPGRADES = {
       null,
       {
         name: 'Nóż kuchenny',
-        effects: { secondsPerCable: BENCH.secondsPerCable, secondsPerKg: BENCH.secondsPerKg, copperYield: 1 },
+        // minigame: bandMult widens the good-depth band, speedMult speeds up the knife (stripping minigame).
+        effects: { copperYield: 1, minigame: { bandMult: 1, speedMult: 1 } },
       },
       {
         name: 'Ręczna ściągaczka izolacji',
         price: 600,
-        desc: 'Zdejmuje izolację prawie dwa razy szybciej i nie marnuje miedzi (+10% błyszczącej miedzi).',
+        desc: 'Łatwiej utrzymać głębokość cięcia (szerszy pas, szybszy nóż) i nie marnuje miedzi (+10% błyszczącej miedzi).',
         // copperYield multiplies the bright copper you get from a cable.
-        effects: { secondsPerCable: 1.2, secondsPerKg: 0.25, copperYield: 1.1 },
+        effects: { copperYield: 1.1, minigame: { bandMult: 1.4, speedMult: 1.3 } },
       },
     ],
   },

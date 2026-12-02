@@ -5,25 +5,18 @@ import { createInteraction } from '../interact.js';
 import { ITEMS } from '../data/items.js';
 import { addMetal } from '../state.js';
 import { effectsOf } from './upgrades.js';
-import { hasCables, nextCableToStrip, countCables, processCable, addUp } from './processing.js';
+import { hasCables, nextCableToStrip, addUp } from './processing.js';
+import { openStrippingMinigame, cancelStrippingMinigame, stripWithResult } from '../minigames/stripping.js';
 import { createWorkUI, piecesWord, metalsText } from './workUI.js';
-
-// Speed depends on the bench level (the knife vs the hand stripper).
-const secondsFor = (itemId) => {
-  const fx = effectsOf('strippingBench');
-  return fx.secondsPerCable + fx.secondsPerKg * ITEMS[itemId].weightKg;
-};
 
 export function createStripStation(camera, bench, isPlaying) {
   const ui = createWorkUI({ text: '#ffe0b0', border: '#9a7a4a', fill: '#e8a060' });
-  let job = null; // { item, timer, total, done, piecesDone, got }
+  let job = null; // { item, piecesDone, got, playing }
 
   function startNext() {
     const item = nextCableToStrip();
     if (!item) return false;
     job.item = item;
-    job.timer = secondsFor(item);
-    job.total = job.timer;
     return true;
   }
 
@@ -44,7 +37,7 @@ export function createStripStation(camera, bench, isPlaying) {
         ui.message('Nie masz kabli do odizolowania. Przywieź je z wyprawy.', '#e8c98a');
         return;
       }
-      job = { piecesDone: 0, got: {}, queued: countCables() };
+      job = { piecesDone: 0, got: {} };
       startNext();
     },
   });
@@ -53,23 +46,28 @@ export function createStripStation(camera, bench, isPlaying) {
     update(dt) {
       if (isPlaying()) use.update();
       else use.reset();
-      if (!job) return;
-      job.timer -= dt;
-      const n = job.piecesDone + 1;
-      ui.progress(`✂️ ${ITEMS[job.item].name} (${n}/${job.queued}) · E = stop`, 1 - job.timer / job.total);
-      if (job.timer <= 0) {
-        const got = processCable(job.item, 1, 'copper_bright');
-        // A better tool wastes less copper: the bonus is extra bright copper.
-        const bonus = (got.copper_bright ?? 0) * (effectsOf('strippingBench').copperYield - 1);
-        if (bonus > 0) { addMetal('copper_bright', bonus); got.copper_bright += bonus; }
-        addUp(job.got, got);
-        job.piecesDone += 1;
-        if (!startNext()) finishJob();
-      }
+      if (!job || job.playing) return;
+      // The stripping minigame decides the grade (and yield) of each cable. Esc = nothing consumed.
+      const mine = job;
+      mine.playing = true;
+      ui.progress(`✂️ ${ITEMS[job.item].name}`, 0);
+      openStrippingMinigame({ itemId: job.item }).then((result) => {
+        if (job !== mine) return; // stopped meanwhile (left the cellar)
+        if (result) {
+          const got = stripWithResult(job.item, result);
+          // A better tool wastes less copper: the bonus is extra bright copper.
+          const bonus = (got.copper_bright ?? 0) * (effectsOf('strippingBench').copperYield - 1);
+          if (bonus > 0) { addMetal('copper_bright', bonus); got.copper_bright += bonus; }
+          addUp(job.got, got);
+          job.piecesDone += 1;
+        }
+        finishJob();
+      });
     },
     // Leaving the cellar: stop. Finished cables are done, the rest stay as cables.
     reset() {
       use.reset();
+      cancelStrippingMinigame();
       if (job) finishJob();
     },
   };
