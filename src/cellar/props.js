@@ -49,7 +49,7 @@ export function createProps() {
     for (let i = 0; i < 6 - row; i++) {
       const log = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 0.55, 8), [logMat, endMat, endMat]);
       log.rotation.x = Math.PI / 2;
-      log.position.set(-2.2 + (i + row * 0.5) * 0.13 + (rand() - 0.5) * 0.02, 0.065 + row * 0.11, 2.6 + (rand() - 0.5) * 0.06);
+      log.position.set(-1.9 + (i + row * 0.5) * 0.13 + (rand() - 0.5) * 0.02, 0.065 + row * 0.11, -1.4 + (rand() - 0.5) * 0.06);
       log.castShadow = log.receiveShadow = true;
       g.add(log);
     }
