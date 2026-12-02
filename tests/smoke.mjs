@@ -50,20 +50,19 @@ async function checkCanvas(scenario, page) {
   await wait(6000);
   await checkCanvas(s, page);
   await page.screenshot({ path: `${SHOTS}raid.png` });
+  await page.close();
 
-  // The button may later be hidden behind ?debug, so fall back to that.
-  if (!(await page.$('#switch-view'))) {
-    await page.close();
-    page = await openPage(s + ' (?debug)', '/?debug');
-    await wait(3000);
-  }
-  const btn = await page.$('#switch-view');
+  // The skip button is a debug tool (only visible with ?debug since #69),
+  // so reach the cellar through /?debug. Before #69, ?debug is simply ignored.
+  page = await openPage(s + ' (?debug)', '/?debug');
+  await wait(4000);
+  const btn = await page.$('#switch-view:visible');
   if (btn) {
     await btn.click();
     await wait(3000);
     await page.screenshot({ path: `${SHOTS}cellar.png` });
   } else {
-    problems.push({ scenario: s, text: 'button #switch-view not found (also tried /?debug)' });
+    problems.push({ scenario: s, text: 'button #switch-view not visible on /?debug' });
   }
   await page.close();
 }
