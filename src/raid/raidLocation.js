@@ -9,7 +9,7 @@
 //              colliders array, pickups Set, spawn and car object; see generator/)
 //   soundsLike: id of a place in data/raidSounds.js to borrow its ambience from
 // ctx.failRaid(reason) sends you home the hard way: you lose part of the bag
-// (reason: 'caught', 'night', 'residents' or 'floor', only changes the wording of the note).
+// (reason: 'caught', 'night', 'residents', 'floor' or 'shock', only changes the wording of the note).
 // Anything else it returns (e.g. showTravelButton) is passed through to views.js.
 // This adds: picking cables into the bag, "[E] Odjedź do piwnicy" at the car,
 // flashlight, raid timer, bag readout, and cleaning up when you leave.
@@ -66,7 +66,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     const flashlight = createFlashlight(scene); // drains with the timer
     const carUse = createInteraction(camera, made.car, { text: 'Odjedź do piwnicy', onUse: () => driveHome(), maxDistance: 3 });
     // Look at a cable and press E. Only while you're on this raid and playing.
-    const pickup = createPickupSystem(camera, scene, made.pickups, bag, isPlaying);
+    const pickup = createPickupSystem(camera, scene, made.pickups, bag, isPlaying, { failRaid });
     let extraction = null;
     if (made.extraction) {
       extraction = createExtraction({
@@ -131,5 +131,6 @@ const FAIL_START = {
   caught: 'Złapali cię, ale uciekłeś.',
   night: 'Zapadła noc, ledwo wróciłeś.',
   residents: 'Sąsiedzi wezwali milicję, ledwo uciekłeś klatką schodową.',
+  shock: 'Poraził cię prąd, ledwo doczołgałeś się do auta.',
   floor: 'Podłoga się zarwała i spadłeś, ledwo wyszedłeś o własnych siłach.',
 };

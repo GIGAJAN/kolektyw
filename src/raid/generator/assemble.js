@@ -10,6 +10,8 @@ import { chooseLoot } from './cables.js';
 import { createValuableModel } from '../valuableModel.js';
 import { ITEMS } from '../../data/items.js';
 import { buildYard } from './yard.js';
+import { LOOT } from '../../data/loot.js';
+import { RAID } from '../../data/raid.js';
 import { HAZARDS } from '../../data/hazards.js';
 
 const FLOOR_TOP = 0.02;
@@ -122,7 +124,7 @@ export function buildBuilding(rng, typeCfg) {
       if (p.tag === 'resident') hazards.residentDoors.push({ x: cx, z: cz });
       if (p.solid) colliders.push(new THREE.Box3(new THREE.Vector3(fp.x0, 0, fp.z0), new THREE.Vector3(fp.x1, p.h, fp.z1)));
       if (p.top) surfaces.get(room.id).push({ x: cx, z: cz, y: FLOOR_TOP + p.h });
-      return true;
+      return p;
     }
     return false;
   };
@@ -159,8 +161,16 @@ export function buildBuilding(rng, typeCfg) {
     for (let i = 0; i < n; i++) placeProp(room, rng.weighted(tpl.props));
   }
 
+  // One fuse box on a wall in some room (not the entrance): cutting the power makes live cables safe.
+  let fuseBox = null;
+  for (const room of rng.shuffle(rooms.slice(1))) {
+    const placed = placeProp(room, 'fuseBox');
+    if (placed) { fuseBox = placed.group; break; }
+  }
+
   // Cables: on the floor away from doorways and props, sometimes on a crate or desk.
   const placedCables = [];
+  const liveChance = RAID.live.chanceByTier[LOOT.types[typeCfg.loot].tier] ?? 0;
   for (const room of rooms) {
     const r = rect(room);
     for (const id of chooseLoot(rng, typeCfg.loot, room.tpl)) {
@@ -181,6 +191,8 @@ export function buildBuilding(rng, typeCfg) {
         const model = ITEMS[id].kind === 'cable' ? createCableModel(id) : createValuableModel(id) /* electronics get their own models in #31 */;
         model.position.set(x, y, z);
         model.rotation.y = rng.range(0, Math.PI * 2);
+        // Some cables still carry current (see src/raid/hazards/live.js).
+        if (ITEMS[id].kind === 'cable' && rng.chance(liveChance)) model.userData.live = true;
         group.add(model);
         pickups.add(model);
         placedCables.push({ x, z });
@@ -219,7 +231,7 @@ export function buildBuilding(rng, typeCfg) {
   // so the number of lights never changes between buildings.
   const lamps = [];
   const lit = [rooms[0], ...rng.shuffle(rooms.slice(1)).filter((rm) => rng.chance(G.templates[rm.tpl].lit))];
-  const tubeMat = new THREE.MeshBasicMaterial({ color: 0xe8f0ff });
+  const tubeMat = new THREE.MeshBasicMaterial({ color: 0xe8f0ff }); // goes dark when the power is cut
   for (let i = 0; i < G.lights; i++) {
     const light = new THREE.PointLight(0xdfe8ff, 0, 10, 1.5);
     const room = lit[i];
@@ -247,5 +259,5 @@ export function buildBuilding(rng, typeCfg) {
     bounds: { minX: minC * cell - m, maxX: maxC * cell + m, northZ: -maxR * cell - m },
   });
 
-  return { group, colliders, pickups, lamps, yard, hazards, roomCount: rooms.length };
+  return { group, colliders, pickups, lamps, yard, hazards, fuseBox, tubeMat, roomCount: rooms.length };
 }
