@@ -3,6 +3,7 @@
 // moved from place to place. Each place has its own scene, walls, start
 // spot and lighting style. Switching fades to black.
 import { PLAYER } from './data/player.js';
+import { DEBUG } from './debug.js';
 
 // colliders: the very list the walking controls check; we swap its contents.
 export function createViews({ renderer, camera, player, colliders }, places, startWith) {
@@ -13,6 +14,7 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
   fade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;';
   document.body.appendChild(fade);
   const button = document.getElementById('switch-view');
+  if (!DEBUG) button.style.display = 'none'; // the skip button is a debug tool (?debug)
 
   // Put the player in a place, at its start spot.
   function enter(name) {
