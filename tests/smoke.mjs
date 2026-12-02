@@ -43,6 +43,23 @@ async function checkCanvas(scenario, page) {
   if (!hasCanvas) problems.push({ scenario, text: 'no <canvas> on the page (WebGL did not start)' });
 }
 
+// Clean shots for the README: the same view, without the "click to play"
+// pause screen, the version badge, the controls hint and the debug button.
+// The in-game HUD (bag, money, clock) stays, because it is part of the game.
+async function readmeShot(page, name) {
+  await page.evaluate(() => {
+    for (const el of document.querySelectorAll('body > div')) {
+      if (/KLIKNIJ|podgląd lokalny|wersja:/.test(el.textContent)) el.style.display = 'none';
+    }
+    for (const sel of ['#hint', '#switch-view']) {
+      const el = document.querySelector(sel);
+      if (el) el.style.display = 'none';
+    }
+  }).catch(() => {});
+  await wait(300);
+  await page.screenshot({ path: `${SHOTS}readme-${name}.png` });
+}
+
 // Scenario 1: raid view, then the cellar view via the switch button.
 {
   const s = 'start page';
@@ -50,6 +67,7 @@ async function checkCanvas(scenario, page) {
   await wait(6000);
   await checkCanvas(s, page);
   await page.screenshot({ path: `${SHOTS}raid.png` });
+  await readmeShot(page, 'boiler-house');
   await page.close();
 
   // The skip button is a debug tool (only visible with ?debug since #69),
@@ -61,6 +79,7 @@ async function checkCanvas(scenario, page) {
     await btn.click();
     await wait(3000);
     await page.screenshot({ path: `${SHOTS}cellar.png` });
+    await readmeShot(page, 'cellar');
   } else {
     problems.push({ scenario: s, text: 'button #switch-view not visible on /?debug' });
   }
@@ -79,6 +98,7 @@ async function checkCanvas(scenario, page) {
     await wait(8000);
     await checkCanvas(s, page);
     await page.screenshot({ path: `${SHOTS}${i === 0 ? 'depot' : 'depot-debug'}.png` });
+    if (path.includes('debug')) await readmeShot(page, 'depot');
     await page.close();
     results.push({ path, errors: problems.splice(before) });
   }

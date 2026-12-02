@@ -10,6 +10,7 @@
 import { STRIPPING } from '../data/minigames.js';
 import { processCable } from '../cellar/processing.js';
 import { removeMetal } from '../state.js';
+import { effectsOf } from '../cellar/upgrades.js';
 
 const W = 640, H = 300;
 const X0 = 40, X1 = 540;          // where the cable starts and ends on the canvas
@@ -46,6 +47,10 @@ export function cancelStrippingMinigame() {
 
 function createGame(itemId, resolve) {
   const cfg = { ...STRIPPING.default, ...STRIPPING.byItem[itemId] };
+  // A better bench tool (data/upgrades.js) widens the good band and speeds the knife up.
+  const tool = effectsOf('strippingBench').minigame ?? { bandMult: 1, speedMult: 1 };
+  cfg.sweetWidth = Math.min(0.6, cfg.sweetWidth * tool.bandMult);
+  cfg.seconds /= tool.speedMult;
   const n = STRIPPING.segments;
   const phase = Math.random() * Math.PI * 2;
   // Where the middle of the good band is, at position t (0..1) along the cable.

@@ -3,23 +3,20 @@
 // comes out bright (best price) and there's no smoke. Press E again to stop.
 import { createInteraction } from '../interact.js';
 import { ITEMS } from '../data/items.js';
-import { BENCH } from '../data/cellar.js';
-import { hasCables, nextCableToStrip, countCables, processCable, addUp } from './processing.js';
+import { addMetal } from '../state.js';
+import { effectsOf } from './upgrades.js';
+import { hasCables, nextCableToStrip, addUp } from './processing.js';
 import { openStrippingMinigame, cancelStrippingMinigame, stripWithResult } from '../minigames/stripping.js';
 import { createWorkUI, piecesWord, metalsText } from './workUI.js';
 
-const secondsFor = (itemId) => BENCH.secondsPerCable + BENCH.secondsPerKg * ITEMS[itemId].weightKg;
-
 export function createStripStation(camera, bench, isPlaying) {
   const ui = createWorkUI({ text: '#ffe0b0', border: '#9a7a4a', fill: '#e8a060' });
-  let job = null; // { item, timer, total, done, piecesDone, got }
+  let job = null; // { item, piecesDone, got, playing }
 
   function startNext() {
     const item = nextCableToStrip();
     if (!item) return false;
     job.item = item;
-    job.timer = secondsFor(item);
-    job.total = job.timer;
     return true;
   }
 
@@ -40,7 +37,7 @@ export function createStripStation(camera, bench, isPlaying) {
         ui.message('Nie masz kabli do odizolowania. Przywieź je z wyprawy.', '#e8c98a');
         return;
       }
-      job = { piecesDone: 0, got: {}, queued: countCables() };
+      job = { piecesDone: 0, got: {} };
       startNext();
     },
   });
@@ -57,7 +54,11 @@ export function createStripStation(camera, bench, isPlaying) {
       openStrippingMinigame({ itemId: job.item }).then((result) => {
         if (job !== mine) return; // stopped meanwhile (left the cellar)
         if (result) {
-          addUp(job.got, stripWithResult(job.item, result));
+          const got = stripWithResult(job.item, result);
+          // A better tool wastes less copper: the bonus is extra bright copper.
+          const bonus = (got.copper_bright ?? 0) * (effectsOf('strippingBench').copperYield - 1);
+          if (bonus > 0) { addMetal('copper_bright', bonus); got.copper_bright += bonus; }
+          addUp(job.got, got);
           job.piecesDone += 1;
         }
         finishJob();

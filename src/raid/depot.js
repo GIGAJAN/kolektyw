@@ -28,7 +28,7 @@ const LOOT = [
 ];
 
 // camera, player: shared with the rest of the game. isPlaying: not paused and in the depot.
-export function createDepot({ camera, player, isPlaying }) {
+export function createDepot({ camera, player, isPlaying, failRaid }) {
   const scene = new THREE.Scene();
   const fogColor = 0x14160f;
   scene.background = new THREE.Color(fogColor);
@@ -110,8 +110,7 @@ export function createDepot({ camera, player, isPlaying }) {
   let noise = 0;
   let caughtTimer = 0;
 
-  // Caught by a dog: a red flash, then you're back at your car. (Losing part
-  // of the bag when that happens is a separate task, #28.)
+  // Caught by a dog: a red flash, then you're sent home and lose part of the bag.
   function caught() {
     if (caughtTimer > 0) return;
     caughtTimer = 2.2;
@@ -126,9 +125,15 @@ export function createDepot({ camera, player, isPlaying }) {
     onCaught: caught,
     onNoise: (n) => { noise = Math.min(100, noise + n); },
   };
+  // Each guard starts at the point of his route that is farthest from where you
+  // arrive, so you hear him coming (keys, muttering) before he can notice you.
+  const farthestFromStart = (route) =>
+    route.reduce((best, p, i) => (p.distanceTo(START) > route[best].distanceTo(START) ? i : best), 0);
+  const route1 = [V(-4, 17), V(-4, -2), V(4, -10), V(4, 13)];
+  const route2 = [V(9, -18), V(-9, -22), V(-9, 2), V(9, -4)];
   const posts = [
-    new GuardPost({ ...shared, variant: 'kaban', waypoints: [V(-4, 17), V(-4, -2), V(4, -10), V(4, 13)] }),
-    new GuardPost({ ...shared, variant: 'suchar', waypoints: [V(9, -18), V(-9, -22), V(-9, 2), V(9, -4)] }),
+    new GuardPost({ ...shared, variant: 'kaban', waypoints: route1, startIndex: farthestFromStart(route1) }),
+    new GuardPost({ ...shared, variant: 'suchar', waypoints: route2, startIndex: farthestFromStart(route2) }),
   ];
 
   // E: pay the guard who's shaking you down, from your real money.
@@ -196,7 +201,7 @@ export function createDepot({ camera, player, isPlaying }) {
         caughtTimer -= dt;
         if (caughtTimer <= 0) {
           hud.caught(false);
-          camera.position.set(START.x, camera.position.y, START.z); // back to the car
+          failRaid('caught');
         }
       }
       noise = Math.max(0, noise - 9 * dt);
@@ -205,6 +210,7 @@ export function createDepot({ camera, player, isPlaying }) {
     onLeave() {
       hud.show(false);
       caughtTimer = 0;
+      for (const p of posts) p.age = 0; // next raid: a fresh arrival grace period
     },
   };
   return place;
