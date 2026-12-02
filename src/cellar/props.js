@@ -97,5 +97,14 @@ export function createProps() {
     m.castShadow = m.receiveShadow = true;
     g.add(m);
   }
+  // Blocks for walking: you can't pass through the shelf, firewood, crate, stool or sacks.
+  const area = (x0, z0, x1, z1) => new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, 1, z1));
+  g.userData.colliders = [
+    area(sx - 0.2, sz - 0.9, sx + 0.2, sz + 0.9), // shelf
+    area(-1.98, -1.7, -1.2, -1.1), // firewood
+    area(2.25, -3.95, 2.95, -3.25), // crate
+    area(1.0, 0.8, 1.4, 1.2), // stool
+    area(-3.8, 3.6, -2.75, 4.75), // sacks
+  ];
   return g;
 }

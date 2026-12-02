@@ -1,28 +1,35 @@
 // The base: an old cellar under a communist-era block of flats.
 // Puts together the room, fireplace, props, the sunny yard outside the
-// windows, sunbeams with floating dust, and a mouse camera to look around.
+// windows, and sunbeams with floating dust. You walk around it with the
+// same controls as in a raid, and leave through the door with E.
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createRoom, createDoor, createOutside, ROOM, WINDOWS } from './room.js';
 import { createFireplace } from './fireplace.js';
 import { createProps } from './props.js';
 import { glowTexture } from './textures.js';
-import { makeClickable } from '../pick.js';
+import { createInteraction } from '../interact.js';
 
 // Direction the sunlight travels (from the yard, down through the windows).
 const SUN_DIR = new THREE.Vector3(-1.2, -2.0, 3).normalize();
 
-export function createCellarView(renderer, { onDoor }) {
+// camera: the player's eyes (shared with the raid). onDoor: called when leaving.
+export function createCellarView(camera, { onDoor }) {
   const scene = new THREE.Scene();
   const fog = 0x16130f; // dark, warm, a bit smoky
   scene.background = new THREE.Color(fog);
   scene.fog = new THREE.Fog(fog, 6, 18);
 
-  scene.add(createRoom(), createProps(), createOutside());
+  const room = createRoom(), props = createProps();
+  scene.add(room, props, createOutside());
   const door = createDoor();
   scene.add(door);
   const fireplace = createFireplace();
   scene.add(fireplace.object);
+
+  // What the player bumps into: walls, the closed door, the hearth and furniture.
+  scene.updateMatrixWorld(true);
+  const solids = [...room.userData.solids, ...door.userData.solids, ...fireplace.object.userData.solids];
+  const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders];
 
   addSunlight(scene);
   const dust = addSunbeams(scene);
@@ -30,38 +37,21 @@ export function createCellarView(renderer, { onDoor }) {
   // Faint cold fill so corners far from the fire aren't pitch black.
   scene.add(new THREE.HemisphereLight(0x8494a6, 0x2a2018, 0.45));
 
-  const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.05, 400);
-  camera.position.set(-3.0, 1.55, 3.9);
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0.8, 0.85, -0.6);
-  controls.enableDamping = true;
-  controls.enablePan = false;
-  controls.minDistance = 0.6;
-  controls.maxDistance = 5.5;
-  controls.update();
-
-  makeClickable(renderer.domElement, camera, door, {
-    isActive: () => controls.enabled,
-    onClick: onDoor,
-    text: 'Drzwi: idź na wyprawę',
-  });
-
-  // Keep the camera inside the cellar walls.
-  const inside = new THREE.Box3(
-    new THREE.Vector3(-ROOM.w / 2 + 0.25, 0.3, -ROOM.d / 2 + 0.25),
-    new THREE.Vector3(ROOM.w / 2 - 0.25, ROOM.h - 0.2, ROOM.d / 2 - 0.25)
-  );
+  const doorUse = createInteraction(camera, door, { text: 'Wyjdź na wyprawę', onUse: onDoor });
 
   return {
-    scene, camera, controls,
+    scene, colliders,
+    // You come in through the door, looking at the fire.
+    spawn: { position: new THREE.Vector3(3.0, 0, 2.6), lookAt: new THREE.Vector3(0, 1.0, -0.8) },
+    far: 400, // the sky outside the windows is far away
     toneMapping: THREE.ACESFilmicToneMapping,
     exposure: 1.45,
     update(dt) {
-      controls.update();
-      camera.position.clamp(inside.min, inside.max);
       fireplace.update(dt);
       dust.update(dt);
+      doorUse.update();
     },
+    onLeave: () => doorUse.reset(),
   };
 }
 

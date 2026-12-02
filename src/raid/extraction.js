@@ -1,11 +1,8 @@
 // Extraction: the way out of a raid and back to the cellar.
-// A green glowing marker on the floor. Stand inside it (once walking exists)
-// or click it (for now, with the mouse camera) and a countdown starts.
-// When it reaches zero you're out. Walking out of it, or clicking it
-// again, cancels the countdown.
+// A green glowing ring on the floor. Walk into it and a countdown starts.
+// When it reaches zero you're out. Walking out of the ring cancels it.
 import * as THREE from 'three';
 import { EXTRACTION } from '../data/extraction.js';
-import { makeClickable } from '../pick.js';
 
 export function createExtraction({ position, onExtract }) {
   const g = new THREE.Group();
@@ -39,40 +36,21 @@ export function createExtraction({ position, onExtract }) {
   sign.position.y = 2.4;
   g.add(sign);
 
-  // Invisible but clickable shape covering the whole marker.
-  const hitbox = new THREE.Mesh(
-    new THREE.CylinderGeometry(EXTRACTION.radius, EXTRACTION.radius, 2.8, 16),
-    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-  );
-  hitbox.position.y = 1.4;
-  g.add(hitbox);
-
   const ui = createCountdownUI();
   let timer = null; // null = not counting; otherwise seconds left
-  let byClick = false;
   let time = 0;
-
-  const start = (fromClick) => { timer = EXTRACTION.seconds; byClick = fromClick; };
   const cancel = () => { timer = null; ui.hide(); };
 
   return {
     object: g,
-    // Call once the camera exists, so the marker can be clicked.
-    makeClickable(dom, camera, isActive) {
-      makeClickable(dom, camera, hitbox, {
-        isActive,
-        onClick: () => (timer === null ? start(true) : cancel()),
-        text: () => (timer === null ? 'Wyjście: kliknij, żeby się ewakuować' : 'Kliknij, żeby przerwać'),
-      });
-    },
-    // playerPos: where the player is (the camera for now).
+    // playerPos: where the player is standing.
     update(dt, playerPos) {
       time += dt;
       ring.material.opacity = 0.45 + 0.3 * Math.sin(time * 3);
       const dx = playerPos.x - position.x, dz = playerPos.z - position.z;
       const inside = Math.hypot(dx, dz) < EXTRACTION.radius;
-      if (timer === null && inside) start(false);
-      if (timer !== null && !inside && !byClick) cancel();
+      if (timer === null && inside) timer = EXTRACTION.seconds;
+      if (timer !== null && !inside) cancel();
       if (timer === null) return;
       timer -= dt;
       ui.show(timer, 1 - timer / EXTRACTION.seconds);

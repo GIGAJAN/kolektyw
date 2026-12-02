@@ -18,6 +18,7 @@
     }
     #switch-view {
       position: fixed; top: 10px; right: 14px;
+      z-index: 10; /* stays clickable above the pause screen */
       padding: 8px 14px; cursor: pointer;
       color: #e8dfc8; background: rgba(20, 18, 15, 0.75);
       border: 1px solid #6b604c; border-radius: 4px;
@@ -37,7 +38,7 @@
 </head>
 <body>
   <div id="title">ZŁOMIARZ</div>
-  <div id="hint">Przeciągnij myszką, żeby się rozejrzeć · kółko = przybliż</div>
+  <div id="hint">WASD – chodzenie · Shift – bieg · Esc – pauza</div>
   <!-- Switches between the raid and the cellar (text is set by src/views.js). -->
   <button id="switch-view">🔥 Do piwnicy</button>
   <script type="module" src="src/main.js"></script>

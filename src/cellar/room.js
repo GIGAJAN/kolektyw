@@ -38,7 +38,12 @@ export function createRoom() {
   room.add(planarBox(w + 2 * t, 0.2, d + 2 * t, 0, -0.1, 0, floorMat, 2.5, 2.5));
   room.add(planarBox(w + 2 * t, 0.3, d + 2 * t, 0, h + 0.15, 0, ceilMat, 3, 3));
 
-  const wall = (sx, sy, sz, x, y, z) => room.add(planarBox(sx, sy, sz, x, y, z, wallMat));
+  const solids = []; // wall pieces the player can't walk through
+  const wall = (sx, sy, sz, x, y, z) => {
+    const mesh = planarBox(sx, sy, sz, x, y, z, wallMat);
+    room.add(mesh);
+    solids.push(mesh);
+  };
   const xL = -w / 2 - t / 2, xR = w / 2 + t / 2, zB = -d / 2 - t / 2, zF = d / 2 + t / 2;
 
   // Left and front walls: plain.
@@ -62,6 +67,7 @@ export function createRoom() {
   wall(t, h - DOOR.height, DOOR.width, xR, (h + DOOR.height) / 2, DOOR.z);
 
   WINDOWS.forEach((win) => room.add(createWindow(win)));
+  room.userData.solids = solids;
   return room;
 }
 
@@ -117,6 +123,7 @@ export function createDoor() {
   leaf.position.set(x, DOOR.height / 2, DOOR.z);
   leaf.castShadow = leaf.receiveShadow = true;
   g.add(leaf);
+  g.userData.solids = [leaf]; // closed door: you can't walk out through it
 
   const steel = surfaceMaterial(rustySteel(), { bump: 0.5, metalness: 0.7 });
   // Z-shaped braces on the inside face of the door

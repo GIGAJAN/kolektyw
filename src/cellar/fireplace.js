@@ -13,8 +13,10 @@ export function createFireplace() {
   const g = new THREE.Group();
   const top = HEARTH.height;
 
-  // Brick hearth
-  g.add(planarBox(HEARTH.size, top, HEARTH.size, 0, top / 2, 0, surfaceMaterial(sootyBricks(), { bump: 2 }), 1, 0.6));
+  // Brick hearth (also what you bump into when walking)
+  const hearth = planarBox(HEARTH.size, top, HEARTH.size, 0, top / 2, 0, surfaceMaterial(sootyBricks(), { bump: 2 }), 1, 0.6);
+  g.add(hearth);
+  g.userData.solids = [hearth];
   const steel = surfaceMaterial(rustySteel(), { bump: 0.6, metalness: 0.55 });
   const tray = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.85), new THREE.MeshStandardMaterial({ color: 0x1a1612, roughness: 0.9 }));
   tray.position.y = top + 0.02;
