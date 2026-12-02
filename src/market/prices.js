@@ -7,6 +7,7 @@ import { METALS } from '../data/metals.js';
 import { MARKET } from '../data/market.js';
 import { state } from '../state.js';
 import { autosave } from '../ui/savedFlash.js';
+import { eventMultiplier, rollNewsDay } from './events.js';
 
 // First visit: everything starts at its base price.
 function ensurePrices() {
@@ -41,12 +42,17 @@ const wobble = () => (Math.random() + Math.random() + Math.random() - 1.5) / 1.5
 export function advanceDay() {
   ensurePrices();
   state.day += 1;
+  // News events push prices on top of the random walk (radio.js announces them).
+  // Take yesterday's push off, let the price walk, then put today's push on.
+  const before = {};
+  for (const id of Object.keys(METALS)) before[id] = eventMultiplier(id);
+  rollNewsDay();
   for (const [id, metal] of Object.entries(METALS)) {
-    const now = state.prices[id];
+    const now = state.prices[id] / before[id];
     const step = now * metal.volatility * MARKET.swing * wobble();
     const pull = (metal.pricePerKg - now) * MARKET.pullToBase;
     // Keep prices sensible: never below a fifth or above three times the base.
-    const next = Math.min(metal.pricePerKg * 3, Math.max(metal.pricePerKg * 0.2, now + step + pull));
+    const next = Math.min(metal.pricePerKg * 3, Math.max(metal.pricePerKg * 0.2, (now + step + pull) * eventMultiplier(id)));
     state.prices[id] = Math.round(next * 10) / 10;
     const h = state.priceHistory[id];
     h.push(state.prices[id]);
