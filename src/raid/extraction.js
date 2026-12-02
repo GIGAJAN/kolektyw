@@ -1,6 +1,7 @@
 // Extraction: the way out of a raid and back to the cellar.
-// A green glowing ring on the floor. Walk into it and a countdown starts.
-// When it reaches zero you're out. Walking out of the ring cancels it.
+// A green glowing ring on the floor. Walk into it and you're out.
+// If EXTRACTION.seconds is above 0, a countdown runs first instead, and
+// walking out of the ring cancels it.
 import * as THREE from 'three';
 import { EXTRACTION } from '../data/extraction.js';
 
@@ -49,7 +50,10 @@ export function createExtraction({ position, onExtract }) {
       ring.material.opacity = 0.45 + 0.3 * Math.sin(time * 3);
       const dx = playerPos.x - position.x, dz = playerPos.z - position.z;
       const inside = Math.hypot(dx, dz) < EXTRACTION.radius;
-      if (timer === null && inside) timer = EXTRACTION.seconds;
+      if (timer === null && inside) {
+        if (EXTRACTION.seconds <= 0) return onExtract(); // no waiting: straight out
+        timer = EXTRACTION.seconds;
+      }
       if (timer !== null && !inside) cancel();
       if (timer === null) return;
       timer -= dt;

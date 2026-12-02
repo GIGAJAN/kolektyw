@@ -1,13 +1,12 @@
 // The base: an old cellar under a communist-era block of flats.
 // Puts together the room, fireplace, props, the sunny yard outside the
 // windows, and sunbeams with floating dust. You walk around it with the
-// same controls as in a raid, and leave through the door with E.
+// same controls as in a raid, and leave by walking into the door.
 import * as THREE from 'three';
-import { createRoom, createDoor, createOutside, ROOM, WINDOWS } from './room.js';
+import { createRoom, createDoor, createOutside, ROOM, WINDOWS, DOOR } from './room.js';
 import { createFireplace } from './fireplace.js';
 import { createProps } from './props.js';
 import { glowTexture } from './textures.js';
-import { createInteraction } from '../interact.js';
 
 // Direction the sunlight travels (from the yard, down through the windows).
 const SUN_DIR = new THREE.Vector3(-1.2, -2.0, 3).normalize();
@@ -37,21 +36,26 @@ export function createCellarView(camera, { onDoor }) {
   // Faint cold fill so corners far from the fire aren't pitch black.
   scene.add(new THREE.HemisphereLight(0x8494a6, 0x2a2018, 0.45));
 
-  const doorUse = createInteraction(camera, door, { text: 'Wyjdź na wyprawę', onUse: onDoor });
+  // Walk up against the door and you head out on a raid.
+  const atDoor = () => camera.position.x > ROOM.w / 2 - 0.45 && Math.abs(camera.position.z - DOOR.z) < DOOR.width / 2 + 0.1;
+  let left = false; // so we only leave once per visit
 
   return {
     scene, colliders,
-    // You come in through the door, looking at the fire.
-    spawn: { position: new THREE.Vector3(3.0, 0, 2.6), lookAt: new THREE.Vector3(0, 1.0, -0.8) },
+    // You come in through the door, looking at the fire (a step away, so you don't walk straight back out).
+    spawn: { position: new THREE.Vector3(2.4, 0, 2.4), lookAt: new THREE.Vector3(0, 1.0, -0.8) },
     far: 400, // the sky outside the windows is far away
     toneMapping: THREE.ACESFilmicToneMapping,
     exposure: 1.45,
     update(dt) {
       fireplace.update(dt);
       dust.update(dt);
-      doorUse.update();
+      if (!left && atDoor()) {
+        left = true;
+        onDoor();
+      }
     },
-    onLeave: () => doorUse.reset(),
+    onLeave: () => { left = false; },
   };
 }
 
