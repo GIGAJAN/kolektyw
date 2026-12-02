@@ -66,4 +66,36 @@ export const ITEMS = {
     weightKg: 10,
     contains: { copper: 10 },
   },
+
+  // ---- Valuables (not cables): sold at the pawnshop, see src/data/buyers.js ----
+  // valuable: true + pawnValue (roubles, before condition and the daily wobble).
+  // No `contains`: you can't burn or strip them.
+  medal: {
+    name: 'Medal za pracę',
+    kind: 'valuable',
+    valuable: true,
+    weightKg: 0.05,
+    pawnValue: 180,
+  },
+  wristwatch: {
+    name: 'Zegarek na rękę',
+    kind: 'valuable',
+    valuable: true,
+    weightKg: 0.1,
+    pawnValue: 450,
+  },
+  old_coins: {
+    name: 'Stare monety',
+    kind: 'valuable',
+    valuable: true,
+    weightKg: 0.3,
+    pawnValue: 260,
+  },
+  silver_spoons: {
+    name: 'Srebrne łyżeczki (komplet)',
+    kind: 'valuable',
+    valuable: true,
+    weightKg: 0.4,
+    pawnValue: 700,
+  },
 };
