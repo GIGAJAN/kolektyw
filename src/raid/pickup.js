@@ -13,7 +13,8 @@ export function createPickupSystem(camera, scene, pickups, isActive) {
   const ray = new THREE.Raycaster();
   ray.far = PLAYER.pickupRange;
   const center = new THREE.Vector2(0, 0);
-  const prompt = createLabel('bottom: 28%; font-size: 16px;');
+  // Same spot and look as the "[E] …" prompt from src/interact.js (cellar door).
+  const prompt = createLabel('top: calc(50% + 28px); font-weight: bold; font-size: 14px;');
   const toast = createLabel('top: 18%; font-size: 15px; color: #e8c98a;');
   let toastTimer = null;
   let target = null;
@@ -55,13 +56,22 @@ export function createPickupSystem(camera, scene, pickups, isActive) {
   // The first thing under the crosshair counts, so walls block cables behind them.
   function findTarget() {
     ray.setFromCamera(center, camera);
-    const hit = ray.intersectObjects(scene.children, true)[0];
+    // See-through glows (like the green exit column and its sign) don't block your aim.
+    const hit = ray.intersectObjects(scene.children, true)
+      .find((h) => !h.object.isSprite && h.object.material?.depthWrite !== false);
     let obj = hit?.object;
     while (obj && !pickups.has(obj)) obj = obj.parent;
     return obj ?? null;
   }
 
-  return { update };
+  // Call when leaving the raid, so no glow or prompt stays behind.
+  function reset() {
+    if (target) setGlow(target, NO_GLOW);
+    target = null;
+    prompt.style.display = 'none';
+  }
+
+  return { update, reset };
 }
 
 function setGlow(model, color) {

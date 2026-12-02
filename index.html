@@ -16,6 +16,15 @@
       position: fixed; bottom: 12px; left: 16px;
       color: #8a857a; font: 13px/1.2 monospace; pointer-events: none;
     }
+    #switch-view {
+      position: fixed; top: 10px; right: 14px;
+      z-index: 10; /* stays clickable above the pause screen */
+      padding: 8px 14px; cursor: pointer;
+      color: #e8dfc8; background: rgba(20, 18, 15, 0.75);
+      border: 1px solid #6b604c; border-radius: 4px;
+      font: bold 14px monospace; letter-spacing: 1px;
+    }
+    #switch-view:hover { background: rgba(60, 45, 30, 0.9); }
   </style>
   <!-- Three.js comes straight from a CDN: no npm, no build step, works on GitHub Pages. -->
   <script type="importmap">
@@ -30,6 +39,8 @@
 <body>
   <div id="title">ZŁOMIARZ</div>
   <div id="hint">WASD – chodzenie · Shift – bieg · Esc – pauza</div>
+  <!-- Switches between the raid and the cellar (text is set by src/views.js). -->
+  <button id="switch-view">🔥 Do piwnicy</button>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

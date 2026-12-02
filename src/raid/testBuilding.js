@@ -8,7 +8,7 @@ import * as THREE from 'three';
 // [item, x, y, z, turn] — y is the surface it lies on (0 = floor).
 const CABLES = [
   ['extension_cord', -4.6, 0, 2.2, 0.3],         // boiler house, left of the boiler
-  ['telephone_cable', 1.2, 0, -6.6, 0.4],        // boiler house, near the back doorway
+  ['telephone_cable', -0.3, 0, -7.2, 0.4],       // boiler house, behind the boiler (outside the exit ring)
   ['extension_cord', 13, 0.8, 6.6, 1.1],         // office, on the desk
   ['coax_cable', 9.6, 0, 7.1, 0],                // office, in the corner
   ['power_cable_copper', 10.2, 0, 0.2, 0.7],     // storeroom floor
