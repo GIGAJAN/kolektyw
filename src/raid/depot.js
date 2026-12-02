@@ -224,7 +224,10 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       hud.show(false);
       caughtTimer = 0;
       for (const g of guardSounds) g.stop();
-      for (const p of posts) p.age = 0; // next raid: a fresh arrival grace period
+      // The depot is built once, so put the guards and dogs back at their start points
+      // (new names, on the lead, fresh arrival grace) for the next raid.
+      for (const p of posts) p.reset();
+      noise = 0;
     },
   };
   return place;

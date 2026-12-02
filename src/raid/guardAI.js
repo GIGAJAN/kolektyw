@@ -42,27 +42,16 @@ export class GuardPost {
   constructor({ scene, waypoints, startIndex = 0, variant = 'kaban', onSay, onPrompt, onCaught, onNoise }) {
     this.scene = scene;
     this.waypoints = waypoints;
-    this.wpIndex = (startIndex + 1) % waypoints.length; // he walks away from where he starts
-    this.age = 0; // seconds since he spawned, for the arrival grace period
+    this.startIndex = startIndex;
     this.onSay = onSay ?? (() => {});
     this.onPrompt = onPrompt ?? (() => {});
     this.onCaught = onCaught ?? (() => {});
     this.onNoise = onNoise ?? (() => {});
 
-    this.name = rollGuardName();
-    this.dogName = rollDogName();
-
     this.guard = createGuard(variant);
-    this.guard.position.copy(waypoints[startIndex]);
-    // Face the way he is about to walk (the meshes face -z).
-    this.guard.rotation.y = Math.atan2(
-      waypoints[this.wpIndex].x - waypoints[startIndex].x,
-      waypoints[this.wpIndex].z - waypoints[startIndex].z,
-    ) + Math.PI;
     scene.add(this.guard);
 
     this.dog = createDog();
-    this.dog.position.copy(waypoints[startIndex]).add(new THREE.Vector3(0.8, 0, 0.8));
     scene.add(this.dog);
 
     // The lead, drawn as a line between his hand and the dog's collar. It disappears
@@ -73,18 +62,49 @@ export class GuardPost {
     );
     scene.add(this.leash);
 
+    this.lastKnown = new THREE.Vector3();
+    this.reset();
+  }
+
+  /**
+   * Puts the pair back to how they are at the start of a raid: the guard at the start
+   * of his route (far from where you arrive), patrolling, the dog on its lead, a new
+   * name, and a fresh arrival grace period. The depot is built only once, so without
+   * this the 2nd raid would carry on from wherever the 1st one ended.
+   */
+  reset() {
+    const wps = this.waypoints;
+    this.wpIndex = (this.startIndex + 1) % wps.length; // he walks away from where he starts
+    this.age = 0; // seconds since he spawned, for the arrival grace period
+
+    this.name = rollGuardName();
+    this.dogName = rollDogName();
+
+    this.guard.position.copy(wps[this.startIndex]);
+    // Face the way he is about to walk (the meshes face -z).
+    this.guard.rotation.y = Math.atan2(
+      wps[this.wpIndex].x - wps[this.startIndex].x,
+      wps[this.wpIndex].z - wps[this.startIndex].z,
+    ) + Math.PI;
+
+    this.dog.position.copy(wps[this.startIndex]).add(new THREE.Vector3(0.8, 0, 0.8));
+    this.dog.rotation.y = 0;
+
     this.state = 'patrol';
     this.timer = 0;
     this.swayT = Math.random() * T.coneSwayPeriod;
     this.sayTimer = 0;
     this.nextDrink = THREE.MathUtils.randFloat(T.drinkEvery[0], T.drinkEvery[1]);
     this.sinceDrink = 0;
-    this.lastKnown = new THREE.Vector3();
+    this.lastKnown.set(0, 0, 0);
     this.paid = false;
+    this.onPrompt(null); // no bribe prompt left over from the last raid
 
     this.dogMode = 'leashed';      // 'leashed' | 'loose' | 'distracted' | 'returning'
     this.dogTimer = 0;
     this.sausage = null;
+    this.leash.visible = true;
+    this.updateLeash();
   }
 
   say(key) {
