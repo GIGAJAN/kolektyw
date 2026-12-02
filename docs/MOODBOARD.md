@@ -90,6 +90,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Barrel stove, kettle, a tin mug, a lamp on a wire.
 - Upgrades you can see: the barrel stove gets bricked in with a brick chimney (`#8a4a35`, soot `#2b2725`); a hand cable stripper with brick-red handles lies on the bench next to the knife. Wooden notice board with pinned paper on the cellar wall = the upgrade catalogue.
 - The raid map: a yellowed paper sheet (`#cdb98a`) pinned to the cellar's front wall with rust-brick pins (`#8a4a35`) and cream string (`#e8dfc8`). Opened with E it becomes a hand-drawn region map: a moss-green river (`#8a9174`), a dashed ink railway line, dark-green forest blobs (`#4a4f3f`), ink labels (`#26221b`); locked places get a dark pin and a 🔒.
+- The old bicycle: thin rust-brown tubes (`#5a3a26`) and dark steel wheels (`#2b2d27`) leaning against the cellar's front wall, with a rear rack. You keep it even after buying a Lada or a UAZ. The garage list on the map screen uses the usual panel (`#26221b`) with brass buy buttons (`#e0b25a`).
 - Old radio, tape recorder, a clock that stopped. The cellar radio (`src/market/radio.js`): a small guard-coat-green receiver (`#4a4f3f`) with a cream dial (`#e8dfc8`, glows `#ffe3a8` when on), rust needle (`#8a4a35`) and dark cloth speaker (`#2b2d27`), on a little plank table (wood `#5a4632`) against the back wall.
 - Wheelbarrow, rusty car, handcart, railway sleepers.
 - Wrenches, bolt cutters, a bag that is always too small.
