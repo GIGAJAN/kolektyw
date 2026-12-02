@@ -28,6 +28,8 @@ export function createResidents({ doors, camera, scene, hud, failRaid, isPlaying
   const onNoise = (e) => {
     if (!isPlaying()) return;
     if (e.detail?.kind === 'cut') noise = Math.min(1.2, noise + H.cutGain * closeness());
+    else if (e.detail?.kind === 'grinder') noise = Math.min(1.2, noise + H.grinderGain * closeness());
+    else if (e.detail?.kind === 'gate') noise = Math.min(1.2, noise + H.gateGain * closeness());
     // The fuse box clunk (hazards/live.js) is heard through the whole block.
     else if (e.detail?.kind === 'breaker') noise = Math.min(1.2, noise + H.breakerGain);
   };

@@ -115,6 +115,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - The precious metals section of the scrapyard (`src/market/preciousPanel.js`, `priceBoard.js`): same dark panel (`#26221b`), brass title `#e0b25a`, cream text `#e8dfc8`. Everything in grams, a second small price table "metale szlachetne" (rub./g). Dry radio jokes for gold and palladium news. No new colours.
 - Scrapyard orders and elevator needs (`src/market/ordersPanel.js`, `elevatorNeeds.js`): the owner's requests are written like a handwritten note with a dry joke ("don't ask what for"); the elevator needs sit in a small inset box with a 🛰 mark, brass title, green when you already have enough. Same dark panel, no new look.
 - The electronics workbench (`src/cellar/electronicsBench.js`, left wall): a plank desk (`#5a4632`) with a small green board (`#3d5a3a`), a soldering iron in guard-coat green, three tin sorting cups (brass, grey, dark) and a clamp magnifier lamp with a warm `#ffe3a8` light. The dismantling minigame (`src/minigames/dismantling.js`) is the usual dark panel (`#2b2d27`) over a dimmed game: green board, copper traces `#c87533`, grey solder `#8f8d84`; parts are told apart by shape and colour: brass pins (gold), cream ceramic capacitor (palladium), grey relay contact (silver), moss-grey comb (aluminium heatsink), dark blob with rust edge (plastic). Warnings use the light red `#ff8a6a`. No new colours besides the board green.
+- Locked gates (`src/raid/gates.js`): a rusty steel grate (`#5a3a26`) with a small brass padlock (`#e0b25a`) across a doorway; the prompt "Zamknięte — potrzebne nożyce do prętów" uses the usual cream prompt text. The tools (bolt cutters, angle grinder, insulated gloves, voltage tester) are only listed as rows in the dark upgrade catalogue (`#26221b`, brass title `#e0b25a`, green "Masz" `#9fdc7a`); no tool models yet. No new colours.
 
 ## 6. Music and sounds
 
@@ -150,6 +151,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Telephone exchange: a low creak of the boards when you get close to a rotten patch, a deeper one when it gives way.
 - Scrapyard orders (`src/market/orderSounds.js`): accepting is a rubber stamp thumped on paper, delivering a cash-register ding with a few coins, a missed deadline a low thud like a heavy door in the next room. All quiet.
 - Electronics dismantling (`src/minigames/dismantlingSounds.js`): a rusty screw squeak, a thin solder hiss while the iron heats, a dry crackle of a burning board, and a small dull clink for a part dropping into a tin bin. All quiet and short.
+- Angle grinder (`src/raid/sounds/raidSounds.js`, 'grind'): a short rasping whine with a sputter, loud on purpose; bolt cutters reuse the cable snip.
 
 ## 7. Inspirations (games, films, photos)
 

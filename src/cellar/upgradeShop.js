@@ -4,6 +4,7 @@
 import { UPGRADES } from '../data/upgrades.js';
 import { state } from '../state.js';
 import { createInteraction } from '../interact.js';
+import { renderToolRows } from '../raid/toolShopRows.js';
 import { levelOf, nextLevelOf, buyUpgrade } from './upgrades.js';
 
 const rub = (n) => `${Math.round(n).toLocaleString('pl-PL')} rub.`;
@@ -57,6 +58,7 @@ export function createUpgradeShop(camera, board, isPlaying, onBought, sfx = {}) 
       }
       list.appendChild(row);
     }
+    renderToolRows(list, button, render, sfx); // tool rows (src/raid/toolShopRows.js)
     money.textContent = `Masz: ${rub(state.money)}`;
     note.textContent = message;
     note.style.color = good ? '#9fdc7a' : '#ff8a3c';
