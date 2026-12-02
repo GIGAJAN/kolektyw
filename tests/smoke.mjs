@@ -11,7 +11,10 @@ mkdirSync(SHOTS, { recursive: true });
 // Noise we deliberately ignore (not game bugs):
 //  - favicon.ico 404 (the game has no favicon; the browser asks anyway)
 //  - generic "Failed to load resource ... 404" lines for favicon only
-const IGNORED = [/favicon/i];
+//  - api.github.com: the version badge (src/ui/versionBadge.js) asks GitHub for
+//    the latest commit; on GitHub's machines that is sometimes refused (403,
+//    rate limit). The badge is optional and the game does not depend on it.
+const IGNORED = [/favicon/i, /api\.github\.com/i];
 
 const problems = []; // { scenario, text }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
