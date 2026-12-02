@@ -42,6 +42,8 @@ export const DISMANTLING = {
     old_tv:         { screws: 6, chips: 3, heatSeconds: 2.6, par: 50, parts: { gold: 0, palladium: 0, silver: 3, aluminium: 3, trash: 4 } },
     old_radio:      { screws: 4, chips: 4, heatSeconds: 2.4, par: 40, parts: { gold: 1, palladium: 1, silver: 3, aluminium: 2, trash: 3 } },
     circuit_board:  { screws: 4, chips: 4, heatSeconds: 2.1, par: 40, parts: { gold: 2, palladium: 2, silver: 3, aluminium: 1, trash: 3 } },
+    old_fridge:     { screws: 5, chips: 2, heatSeconds: 2.8, par: 40, parts: { gold: 0, palladium: 0, silver: 0, aluminium: 1, trash: 3 } },
+    relay_silver:   { screws: 3, chips: 2, heatSeconds: 2.2, par: 30, parts: { gold: 0, palladium: 0, silver: 4, aluminium: 0, trash: 2 } },
     military_board: { screws: 6, chips: 5, heatSeconds: 1.8, par: 55, parts: { gold: 3, palladium: 3, silver: 4, aluminium: 2, trash: 3 } },
   },
 };

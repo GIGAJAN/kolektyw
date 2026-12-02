@@ -127,4 +127,16 @@ export const ITEMS = {
     weightKg: 1.5,
     yields: { grams: { gold: 5, palladium: 3.5, silver: 60 }, kg: { copper: 0.12, steel: 0.1, aluminium: 0.2 } },
   },
+  old_fridge: {
+    name: 'Stara lodówka (sprężarka)',
+    kind: 'electronics',
+    weightKg: 12,
+    yields: { grams: { gold: 0, palladium: 0, silver: 0 }, kg: { copper: 1.5, steel: 8, aluminium: 0.3 } },
+  },
+  relay_silver: {
+    name: 'Przekaźnik ze stykami srebrnymi',
+    kind: 'electronics',
+    weightKg: 0.3,
+    yields: { grams: { gold: 0, palladium: 0, silver: 25 }, kg: { copper: 0.04, steel: 0.05, brass: 0.03 } },
+  },
 };
