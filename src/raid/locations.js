@@ -5,9 +5,13 @@
 import { testBuilding } from './testBuildingLocation.js';
 import { depot } from './depotLocation.js';
 import { kolkhoz } from './kolkhozLocation.js';
+import { panelBlock } from './panelBlockLocation.js';
+import { phoneExchange } from './phoneExchangeLocation.js';
 
 export const RAID_LOCATIONS = [
   testBuilding,
   depot,
   kolkhoz, // generated: a new building every raid
+  panelBlock,
+  phoneExchange,
 ];

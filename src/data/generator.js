@@ -46,6 +46,55 @@ export const GENERATOR = {
       floor: 0x5f5d56, wall: 0x8f8d84, lit: 0.5, requires: 'stalls',
       props: [['rubble', 2]],
     },
+    // ---- Panel block (khrushchyovka): src/raid/panelBlockLocation.js ----
+    stairwell: {
+      sizes: [[1, 2], [1, 3]], rotate: true, hub: true, propsPerCell: 0.7, max: 1,
+      floor: 0x5f5d56, wall: 0x8a9174, lit: 0.9, requires: 'stairs',
+      props: [['residentDoor', 4], ['wiring', 2], ['pipes', 1], ['rubble', 1]],
+    },
+    landing: {
+      sizes: [[1, 2], [1, 3]], rotate: true, hub: true, propsPerCell: 0.6, max: 2,
+      floor: 0x5f5d56, wall: 0x8a9174, lit: 0.7,
+      props: [['residentDoor', 4], ['wiring', 3], ['pipes', 1]],
+    },
+    kitchen: {
+      sizes: [[1, 1]], rotate: false, propsPerCell: 1.6, max: 3,
+      floor: 0x5a4632, wall: 0x7f8a82, lit: 0.8,
+      props: [['fridge', 4], ['desk', 2], ['cabinet', 2], ['wiring', 3]],
+    },
+    flat: {
+      sizes: [[1, 1], [2, 1]], rotate: true, propsPerCell: 1.5, max: 4,
+      floor: 0x5a4632, wall: 0x8f8d84, lit: 0.8,
+      props: [['tv', 4], ['radio', 3], ['wardrobe', 3], ['wiring', 3], ['crate', 1]],
+    },
+    bathroom: {
+      sizes: [[1, 1]], rotate: false, propsPerCell: 1.2, max: 2,
+      floor: 0x7f8a82, wall: 0x7f8a82, lit: 0.5,
+      props: [['bathtub', 3], ['pipes', 3], ['wiring', 2]],
+    },
+
+    // ---- Telephone exchange: src/raid/phoneExchangeLocation.js ----
+    // rot: how many rotten floor patches (a fall = failRaid('floor'), see hazards/rotFloor.js)
+    lobby: {
+      sizes: [[2, 2], [3, 2]], rotate: true, hub: true, propsPerCell: 0.4, max: 1,
+      floor: 0x3a3d36, wall: 0x8f8d84, lit: 0.6,
+      props: [['desk', 3], ['cabinet', 2], ['rubble', 2], ['bench', 1]],
+    },
+    relayHall: {
+      sizes: [[3, 2], [4, 2], [3, 3]], rotate: true, hub: true, propsPerCell: 0.3, max: 2,
+      floor: 0x3a3d36, wall: 0x8a9174, lit: 0.45, rackRows: true, rot: [0, 2],
+      props: [['cabinet', 2], ['rubble', 3], ['drum', 2], ['cableTray', 2]],
+    },
+    cableway: {
+      sizes: [[1, 3], [1, 4], [1, 2]], rotate: true, hub: true, propsPerCell: 0.9, max: 2,
+      floor: 0x3a3d36, wall: 0x8f8d84, lit: 0.35, rot: [0, 1],
+      props: [['cableTray', 5], ['drum', 3], ['pipes', 1], ['rubble', 1]],
+    },
+    vault: {
+      sizes: [[2, 1], [1, 2], [2, 2]], rotate: false, propsPerCell: 0.8, max: 1,
+      floor: 0x2b2d27, wall: 0x8f8d84, lit: 0.1, requires: 'stairs', rot: [2, 4],
+      props: [['rubble', 4], ['drum', 3], ['cableTray', 2], ['barrel', 2]],
+    },
   },
 
   // One entry per generated location type (see src/raid/*Location.js).
@@ -59,6 +108,31 @@ export const GENERATOR = {
       maxLoops: 2,
       loot: 'kolkhoz',     // which table in src/data/loot.js
       propColour: { straw: 0x7a6c44 },
+    },
+    panelBlock: {
+      rooms: [8, 11],
+      entrance: 'stairwell',
+      weights: { landing: 2, kitchen: 3, flat: 4, bathroom: 2, basement: 0.7 },
+      propDensity: 1,
+      loopChance: 0.2,
+      maxLoops: 1,
+      loot: 'panelBlock',
+      propColour: {},
+      hazards: { residents: true },
+    },
+    phoneExchange: {
+      rooms: [8, 11],
+      entrance: 'lobby',
+      weights: { relayHall: 3, cableway: 3, office: 1.5, vault: 1.2 },
+      propDensity: 1,
+      loopChance: 0.3,
+      maxLoops: 2,
+      loot: 'phoneExchange',
+      propColour: {},
+      lightScale: 0.5,                 // lamps are dimmer than elsewhere: darkness is the danger
+      ambient: 0.18,                   // hemisphere light (the building's own "daylight")
+      fog: [4, 20],                    // fog starts closer and eats the far end
+      hazards: { rotFloor: true },
     },
   },
 };

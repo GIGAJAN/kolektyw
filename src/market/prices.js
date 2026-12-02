@@ -4,7 +4,7 @@
 // Today's prices and the last days live in the save game (state.prices,
 // state.priceHistory), so they survive save/load.
 import { METALS } from '../data/metals.js';
-import { MARKET } from '../data/market.js';
+import { MARKET, PRECIOUS } from '../data/market.js';
 import { state } from '../state.js';
 import { autosave } from '../ui/savedFlash.js';
 import { eventMultiplier, rollNewsDay } from './events.js';
@@ -22,6 +22,27 @@ function ensurePrices() {
 export function priceOf(metalId) {
   ensurePrices();
   return state.prices[metalId];
+}
+
+export const isPrecious = (metalId) => PRECIOUS.metals.includes(metalId);
+
+// What a buyer pays for `amountKg` sold in one go, and the price afterwards (before the reputation bonus).
+// Precious metals have limited demand: a big batch slides the price down (see PRECIOUS in data/market.js).
+export function quoteSale(metalId, amountKg) {
+  const price = priceOf(metalId);
+  if (!isPrecious(metalId)) return { pay: amountKg * price, newPrice: price };
+  const depthKg = PRECIOUS.depthGrams[metalId] / 1000;
+  const k = amountKg / depthKg;
+  return { pay: price * depthKg * (1 - Math.exp(-k)), newPrice: price * Math.exp(-k) };
+}
+
+// Call after a sale: precious metals stay cheaper today (and recover over the next days).
+export function applySale(metalId, amountKg) {
+  if (!isPrecious(metalId)) return;
+  const floor = METALS[metalId].pricePerKg * 0.2; // same floor as the daily walk
+  const next = Math.max(floor, Math.round(quoteSale(metalId, amountKg).newPrice * 10) / 10);
+  state.prices[metalId] = next;
+  state.priceHistory[metalId][state.priceHistory[metalId].length - 1] = next; // today's chart point follows
 }
 
 // Yesterday's price (or today's on day 1), to show ▲ / ▼.

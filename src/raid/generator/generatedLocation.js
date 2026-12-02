@@ -11,6 +11,7 @@ import { DEBUG } from '../../debug.js';
 import { createCar } from '../car.js';
 import { createRng } from './rng.js';
 import { buildBuilding } from './assemble.js';
+import { createHazards } from '../hazards/index.js';
 
 function pickSeed() {
   const forced = DEBUG ? new URLSearchParams(location.search).get('seed') : null;
@@ -28,13 +29,13 @@ function disposeTree(root) {
 export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike }) {
   return {
     id, name, tier, blurb,
-    create() {
+    create(ctx) {
       const typeCfg = GENERATOR.types[type];
       const scene = new THREE.Scene();
       const fogColor = 0x2b2d27;
       scene.background = new THREE.Color(fogColor);
-      scene.fog = new THREE.Fog(fogColor, 7, 26);
-      scene.add(new THREE.HemisphereLight(0x8a9174, 0x2b2d27, 0.35)); // very dim: the flashlight does the work
+      scene.fog = new THREE.Fog(fogColor, ...(typeCfg.fog ?? [7, 26]));
+      scene.add(new THREE.HemisphereLight(0x8a9174, 0x2b2d27, typeCfg.ambient ?? 0.35)); // very dim: the flashlight does the work
 
       // Kept for the whole session; refilled on every enter.
       const colliders = [];
@@ -42,6 +43,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
       const spawn = { position: new THREE.Vector3(), lookAt: new THREE.Vector3() };
       const car = new THREE.Group();
       scene.add(car);
+      const hazards = ctx ? createHazards({ scene, camera: ctx.camera, failRaid: ctx.failRaid, isPlaying: ctx.isPlaying }) : null;
       let content = null;
       let lamps = [];
       let time = 0;
@@ -60,6 +62,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         colliders.length = 0;
         pickups.clear();
         lamps = [];
+        hazards?.stop();
       }
 
       function onEnter() {
@@ -77,6 +80,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         colliders.push(...built.colliders);
         for (const p of built.pickups) pickups.add(p);
         lamps = built.lamps;
+        hazards?.start(built, typeCfg);
 
         const { yard } = built;
         car.add(createCar());
@@ -103,6 +107,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         // A faint flicker on the lamps now and then.
         update(dt) {
           time += dt;
+          hazards?.update(dt);
           for (const l of lamps) {
             const dip = Math.sin(time * 37 + l.phase) * Math.sin(time * 5.3 + l.phase * 2) > 0.9;
             l.light.intensity = l.base ? l.base * (dip ? 0.4 : 1) : 0;
