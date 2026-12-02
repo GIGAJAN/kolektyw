@@ -14,6 +14,7 @@ import { createProps } from './props.js';
 import { createUpgradeShop } from './upgradeShop.js';
 import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
 import { glowTexture } from './textures.js';
+import { createCellarAudio } from './cellarAudio.js';
 import { createRadio } from '../market/radio.js'; // the news radio (#25) lives in the market folder
 
 // Direction the sunlight travels (from the yard, down through the windows).
@@ -44,14 +45,15 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
   // Stripping bench along the right wall: the slow way to bright copper (#17).
   const bench = createStrippingBench({ position: new THREE.Vector3(ROOM.w / 2 - 0.35, 0, -1.4), facing: Math.PI / 2 });
   scene.add(bench.object);
-  const benchUse = createStripStation(camera, bench, isPlaying);
+  const audio = createCellarAudio(scene, { fireplace, stove, bench }); // all cellar sounds (#84)
+  const benchUse = createStripStation(camera, bench, isPlaying, audio.sfx.benchStart);
   const storage = createStorageHud();
   // Catalogue board on the right wall opens the upgrade shop (#19); upgrades change how the stations look.
   const board = createUpgradeBoard();
   scene.add(board);
   const upgradeLook = () => applyUpgradeVisuals({ stove, bench });
   upgradeLook();
-  const shopUse = createUpgradeShop(camera, board, isPlaying, upgradeLook);
+  const shopUse = createUpgradeShop(camera, board, isPlaying, upgradeLook, audio.sfx);
   const radio = createRadio(scene, camera, isPlaying); // table + radio at the back wall, E to listen
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
@@ -78,6 +80,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
     exposure: 1.45,
     update(dt) {
       fireplace.update(dt);
+      audio.update(dt);
       stove.update(dt);
       stoveUse.update(dt);
       benchUse.update(dt);
