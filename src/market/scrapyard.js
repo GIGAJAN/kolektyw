@@ -5,6 +5,7 @@
 import { METALS } from '../data/metals.js';
 import { state, removeMetal } from '../state.js';
 import { priceOf } from './prices.js';
+import { autosave } from '../ui/savedFlash.js';
 import { renderPriceBoard, formatPrice } from './priceBoard.js';
 
 const rub = (n) => `${Math.round(n).toLocaleString('pl-PL')} rub.`;
@@ -25,6 +26,7 @@ export function createScrapyard() {
     const pay = valueOf(metalId, amount);
     removeMetal(metalId, amount);
     state.money += pay;
+    autosave();
     return pay;
   }
 
