@@ -8,6 +8,7 @@ import { SITE, ENDING, CREDITS } from '../data/courtyard.js';
 import { createInteraction } from '../interact.js';
 import { isFinished } from '../elevator.js';
 import { autosave } from '../ui/savedFlash.js';
+import { setMusicMood } from '../audio/music.js';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -62,6 +63,7 @@ export function createEnding(camera, { scene, site, guard, sky, sfx, isPlaying, 
     running = true; t = from; creditsShown = false;
     guard.setWave(1);
     sfx.launch();
+    setMusicMood('ending'); // the rising theme, then the resolution under the credits
     veil.style.display = 'block';
     veil.style.opacity = '0';
     roll.style.transform = 'translateY(100vh)';
