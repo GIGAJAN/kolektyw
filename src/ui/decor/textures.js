@@ -16,8 +16,9 @@ function canvas(w, h) {
   return [c, c.getContext('2d')];
 }
 // Text stays readable at a slant and far away: mipmaps + anisotropic filtering. The GPU limit is
-// set once by createRetroPass (src/ui/retroPass.js); textures built before that use 4.
-let maxAniso = 4;
+// set once by createRetroPass (src/ui/retroPass.js); before that we ask for the cap, and three.js
+// clamps it to what the GPU supports anyway.
+let maxAniso = RETRO.maxAnisotropy;
 export function setMaxAnisotropy(n) { maxAniso = Math.max(1, Math.min(RETRO.maxAnisotropy, n)); }
 export function sharpenTexture(t) {
   t.generateMipmaps = true;
