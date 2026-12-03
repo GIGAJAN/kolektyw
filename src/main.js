@@ -75,7 +75,7 @@ const startIn = allPlaces[DEBUG_SCENE] ? DEBUG_SCENE : RAID_LOCATIONS[0].id;
 const views = createViews({ renderer, camera, player, colliders }, allPlaces, startIn);
 
 // Playing with friends (src/net/): their figures, one shared cellar, and the room badge.
-startNetAvatars({ camera, views, places: allPlaces });
+startNetAvatars({ camera, player, views, places: allPlaces });
 startSharedCellar(); // in a room, the host's cellar is everyone's hub
 createNetBadge();
 

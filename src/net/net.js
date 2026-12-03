@@ -36,6 +36,7 @@ export const roomCode = () => code;
 export const myRole = () => role;
 export const mySlotNo = () => mySlot;
 export const playerName = () => myName;
+export const myNetId = () => myId; // 'host' for the host, the PeerJS id for a friend
 export const friendList = () => [...friends.values()];
 export const onNetChange = (fn) => { changeFns.add(fn); return () => changeFns.delete(fn); };
 export const onFriendTook = (fn) => tookFns.add(fn);
@@ -91,7 +92,7 @@ export async function hostRoom(name) {
       msg.id = conn.peer; // the host decides who said it, so nobody can pretend to be someone else
       if (msg.t === 's') msg.slot = conn.slot;
       receive(msg);
-      if (msg.t === 'ops') return; // changes to the shared cellar are for the host only
+      if (HOST_ONLY.has(msg.t)) return; // for the host's eyes only, not passed on
       for (const [id, c] of conns) if (id !== conn.peer && c.open) c.send(msg); // pass it on
     });
     conn.on('close', () => {
@@ -112,7 +113,7 @@ export async function joinRoom(roomCodeText, name) {
   if (c.length !== NET.codeLength) throw new Error(`Kod pokoju ma ${NET.codeLength} litery.`);
   const Peer = await loadPeerJs();
   peer = await openPeer(Peer).catch((e) => { throw friendly(e); });
-  const conn = peer.connect(NET.idPrefix + c, { reliable: true });
+  const conn = peer.connect(NET.idPrefix + c, { reliable: true, serialization: 'json' }); // plain JSON: small and quick for our little messages
   try {
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Nikt nie odpowiada. Sprawdź kod.')), 10000);
@@ -156,6 +157,17 @@ export function leaveRoom() {
 
 // ---- sending and receiving ----------------------------------------------------
 
+// Messages a friend sends only to the host (cellar changes, actions towards the guards).
+const HOST_ONLY = new Set(['ops', 'gpay', 'gsausage']);
+
+// Host: a message for one friend only. id 'host' is me.
+export function sendTo(id, msg) {
+  if (role !== 'host') return;
+  if (id === 'host') { receive({ ...msg, id: 'host' }); return; }
+  const c = conns.get(id);
+  if (c?.open) c.send({ ...msg, id: 'host' });
+}
+
 export function send(msg) {
   if (!role) return;
   msg.id = myId;
@@ -174,6 +186,7 @@ function receive(msg) {
       seed: Number(msg.seed) || 0,
       x: num(msg.x), z: num(msg.z), yaw: num(msg.yaw),
       moving: !!msg.moving,
+      running: !!msg.running,
       seen: performance.now(),
     });
     if (isNew) changed();
