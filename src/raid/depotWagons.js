@@ -1,0 +1,62 @@
+// Freight wagons standing on the depot track (#147): a closed rusty box on two
+// wheel bogies, with a low gap underneath. Standing or crouching you walk round
+// them; lying down (V) you crawl under, between the bogies, and in their shadow
+// a guard walks right past. Their sides block his eyes like the crates do.
+// The ladder at one end is for climbing up later (#148).
+import * as THREE from 'three';
+
+const LENGTH = 10, WIDTH = 2.8, FLOOR = 0.85, ROOF = 3.6; // metres; FLOOR = the gap you crawl through
+const BOGIE = { length: 2.2, width: 2.4, from: 3.6 };     // the two wheel sets, this far from the middle
+
+// Where the wagons stand (on the main track, x = 0), and how each is turned (0 or PI).
+export const WAGONS = [
+  { z: 7, turn: 0 },
+  { z: -13, turn: Math.PI },
+];
+
+// Returns the boxes that block you and the guards' eyes.
+export function addWagons(scene) {
+  const flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const rust = flat(0x5a3a26), steel = flat(0x2b2d27), wheelMat = flat(0x14160f), rib = flat(0x4a3f2e);
+  const colliders = [];
+  for (const { z, turn } of WAGONS) {
+    const w = new THREE.Group();
+    const part = (geo, mat, x, y, zz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, zz); w.add(m); return m; };
+    // The box: rusty plank sides with darker ribs, a slightly curved-looking roof slab, a sliding door outline.
+    part(new THREE.BoxGeometry(WIDTH, ROOF - FLOOR - 0.25, LENGTH), rust, 0, (FLOOR + 0.15 + ROOF - 0.1) / 2, 0);
+    part(new THREE.BoxGeometry(WIDTH + 0.1, 0.12, LENGTH + 0.1), steel, 0, ROOF - 0.04, 0);       // roof
+    part(new THREE.BoxGeometry(WIDTH + 0.06, 0.22, LENGTH + 0.2), steel, 0, FLOOR + 0.06, 0);     // underframe
+    for (let k = -4; k <= 4; k += 1) for (const s of [-1, 1]) {
+      part(new THREE.BoxGeometry(0.04, ROOF - FLOOR - 0.3, 0.1), rib, s * (WIDTH / 2 + 0.02), (FLOOR + ROOF) / 2, k * 1.1);
+    }
+    for (const s of [-1, 1]) part(new THREE.BoxGeometry(0.03, 2.1, 2.4), steel, s * (WIDTH / 2 + 0.04), FLOOR + 1.2, 0); // door
+    // Bogies: a dark frame and four wheels each, close to the rails.
+    for (const end of [-1, 1]) {
+      const bz = end * BOGIE.from;
+      part(new THREE.BoxGeometry(BOGIE.width, 0.35, BOGIE.length), steel, 0, 0.55, bz);
+      for (const wx of [-1.2, 1.2]) for (const dz of [-0.65, 0.65]) {
+        const wheel = part(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 12), wheelMat, wx, 0.42, bz + dz);
+        wheel.rotation.z = Math.PI / 2;
+      }
+    }
+    // Buffers and a ladder up one end.
+    for (const end of [-1, 1]) for (const bx of [-0.9, 0.9]) {
+      const buffer = part(new THREE.CylinderGeometry(0.14, 0.14, 0.4, 10), steel, bx, 1.05, end * (LENGTH / 2 + 0.25));
+      buffer.rotation.x = Math.PI / 2;
+    }
+    for (const lx of [0.55, 1.05]) part(new THREE.BoxGeometry(0.05, ROOF - 0.6, 0.05), steel, lx, (ROOF + 0.6) / 2, LENGTH / 2 + 0.08);
+    for (let y = 0.9; y < ROOF; y += 0.35) part(new THREE.BoxGeometry(0.55, 0.04, 0.04), steel, 0.8, y, LENGTH / 2 + 0.08);
+
+    w.position.set(0, 0, z);
+    w.rotation.y = turn;
+    scene.add(w);
+
+    // Solid parts: the box (from the underframe up) and the two bogies. The gap between is open.
+    colliders.push(new THREE.Box3(new THREE.Vector3(-WIDTH / 2, FLOOR - 0.05, z - LENGTH / 2), new THREE.Vector3(WIDTH / 2, ROOF, z + LENGTH / 2)));
+    for (const end of [-1, 1]) {
+      const bz = z + end * BOGIE.from;
+      colliders.push(new THREE.Box3(new THREE.Vector3(-BOGIE.width / 2 - 0.1, 0, bz - BOGIE.length / 2), new THREE.Vector3(BOGIE.width / 2 + 0.1, FLOOR - 0.05, bz + BOGIE.length / 2)));
+    }
+  }
+  return colliders;
+}

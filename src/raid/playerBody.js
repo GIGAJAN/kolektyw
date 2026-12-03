@@ -5,7 +5,7 @@
 // It also tells the stealth code where your head, chest and knees are, so a
 // guard sees exactly which parts of you stick out from behind cover.
 import * as THREE from 'three';
-import { BODY } from '../data/player.js';
+import { BODY, PLAYER } from '../data/player.js';
 import { setBodyPoints } from './stealth.js';
 import { flashlightOn } from './flashlight.js';
 import { hasHeadlamp } from './lightGear.js';
@@ -36,34 +36,37 @@ export function startPlayerBody({ camera, player, views }) {
 
     euler.setFromQuaternion(camera.quaternion);
     const yaw = euler.y, pitch = THREE.MathUtils.clamp(euler.x, -1.25, 0.9);
-    const crouch = THREE.MathUtils.clamp((1.7 - pose.eye) / (1.7 - 1.05), 0, 1); // 0 standing .. 1 crouched
+    const crouch = THREE.MathUtils.clamp((PLAYER.eyeHeight - pose.eye) / (PLAYER.eyeHeight - PLAYER.crouchEyeHeight), 0, 1); // 0 standing .. 1 crouched
+    // 0 crouched .. 1 flat on the ground (V): the whole body tips forward from the feet.
+    const lie = THREE.MathUtils.clamp((PLAYER.crouchEyeHeight - pose.eye) / (PLAYER.crouchEyeHeight - PLAYER.proneEyeHeight), 0, 1);
 
     // The body stands a little behind your eyes, so looking down you see your chest and legs, not inside them.
     fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
-    const back = BODY.behindEyes + BODY.behindWhenCrouched * crouch;
+    const back = THREE.MathUtils.lerp(BODY.behindEyes + BODY.behindWhenCrouched * crouch, BODY.proneLength, lie);
     // Leaning (hold Q / E) moves your head, not your feet: the body stays put and tilts towards it.
-    body.root.position.set(camera.position.x - (pose.leanX ?? 0) - fwd.x * back, pose.feetY, camera.position.z - (pose.leanZ ?? 0) - fwd.z * back);
-    body.root.rotation.y = yaw;
+    body.root.position.set(camera.position.x - (pose.leanX ?? 0) - fwd.x * back, pose.feetY + BODY.proneLift * lie, camera.position.z - (pose.leanZ ?? 0) - fwd.z * back);
+    body.root.rotation.set(-Math.PI / 2 * 0.96 * lie, yaw, 0); // lying: tipped forward, head where your eyes are
 
     // Hips drop as you crouch; knees bend to keep your feet on the ground.
-    const hipH = THREE.MathUtils.lerp(BODY.hipStanding, BODY.hipCrouched, crouch);
+    const hipH = THREE.MathUtils.lerp(THREE.MathUtils.lerp(BODY.hipStanding, BODY.hipCrouched, crouch), BODY.hipStanding, lie); // legs straight when lying
     let knee = Math.acos(Math.min(1, hipH / (2 * LEG)));
     if (!pose.grounded) knee += 0.35; // tuck your legs in a jump
-    const swing = pose.moving && pose.grounded ? Math.sin(pose.walk) * (pose.running ? 0.65 : 0.45) * (1 - 0.5 * crouch) : 0;
+    const swing = pose.moving && pose.grounded ? Math.sin(pose.walk) * (pose.running ? 0.65 : 0.45) * (1 - 0.5 * crouch) * (1 - 0.6 * lie) : 0;
     body.hips.position.y = hipH;
     body.legs.forEach((leg, i) => {
       const s = i === 0 ? swing : -swing;
       leg.thigh.rotation.x = knee + s;
       leg.shin.rotation.x = -2 * knee - Math.max(0, -s) * 0.9;
     });
-    body.torso.rotation.x = -0.25 * crouch; // lean forward a little when sneaking
+    body.torso.rotation.x = -0.25 * crouch * (1 - lie); // lean forward a little when sneaking
     body.torso.rotation.z = -0.3 * (pose.lean ?? 0); // tilt towards where your head leans
     // Left arm swings; the right one points the flashlight wherever you look.
-    body.leftArm.rotation.x = -swing * 0.8;
+    // Crawling, the arms reach forward along the ground (a quarter turn more, since the body lies flat).
+    body.leftArm.rotation.x = -swing * 0.8 + lie * Math.PI * 0.7;
     // With the headlamp your right hand is free: it swings like the left one, no flashlight in it.
     const headlamp = hasHeadlamp();
     body.torch.visible = body.lens.visible = !headlamp;
-    body.rightArm.rotation.x = headlamp ? swing * 0.8 : Math.PI / 2 + pitch;
+    body.rightArm.rotation.x = headlamp ? swing * 0.8 + lie * Math.PI * 0.7 : Math.PI / 2 + pitch + lie * Math.PI / 2;
     body.lens.material.color.setHex(flashlightOn() ? 0xffe3a8 : 0x5f5d56);
 
     // For the guards' eyes: head, chest and knees in the world.
@@ -88,6 +91,7 @@ function buildBody() {
     return mesh;
   };
   const root = new THREE.Group();
+  root.rotation.order = 'YXZ'; // turn (yaw) first, then tip forward when lying down
   const hips = new THREE.Group(); // everything above the legs hangs from here
   root.add(hips);
 

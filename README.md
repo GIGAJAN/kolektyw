@@ -126,6 +126,7 @@ The raid bag and the guards are separate for each player. It works browser to br
 | `F` | Pick up / use / talk / drive home / ride the elevator |
 | `R` | Inspect a cable: cut the end and look at the core |
 | `C` | Crouch / stand up: slower, much quieter, harder to see (watch the light gem at the bottom) |
+| `V` | Lie down / get up: crawl very slowly and almost silently. You fit under the depot's wagons, and in their shadow a guard walks right past (getting up needs room above you) |
 | `Space` | Jump: up onto crates and low things. Landing is loud. A fall from 2.5 m or more hurts your leg: you limp slower; the third bad fall in one raid sends you home |
 | `Alt` | Slow, quiet walk (quieter than walking, faster than crouching). Floors matter: glass, metal grating and puddles are loud, wood creaks, dirt and sand are quiet |
 | `L` | Flashlight on / off (buy a headlamp and coloured bulbs in the cellar shop, swap bulbs in the backpack). Off saves the battery, and guards only spot you when you are closer |

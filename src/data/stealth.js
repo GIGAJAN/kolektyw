@@ -6,6 +6,7 @@
 export const NOISE = {
   still: 0,
   crouch: 0.12,
+  prone: 0.05,        // crawling (V)
   walk: 0.5,
   run: 1,
   land: 0.9,          // landing from a jump...
@@ -21,6 +22,8 @@ export const LIGHT = {
   moon: 0.18,         // outdoors under a moon (a directional light) × its intensity
   flashlight: 0.35,   // your own flashlight on gives you away
   crouch: 0.6,        // crouching multiplies visibility by this
+  prone: 0.35,        // lying down (V)
+  covered: 0.5,       // under something (a wagon, a table): in its shadow
   still: 0.8,         // standing still too
   updateEvery: 0.15,  // seconds between light checks
 };
@@ -30,6 +33,7 @@ export const SPOT = {
   rate: 2.2,          // awareness per second when fully lit in plain view (1 = noticed)
   forget: 0.35,       // awareness lost per second when they lose you
   minRange: 0.35,     // in total darkness they still see you within this share of their view distance
+  hiddenCut: 0.75,    // lying under a wagon cuts that close-up range by up to this share (stealth.js currentHidden)
   markFrom: 0.08,     // the "?" over their head appears from this awareness
 };
 
