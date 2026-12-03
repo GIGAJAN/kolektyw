@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { rng, toTexture } from './depotTextures.js';
 
 const SLAB_W = 3.0, SLAB_L = 1.5, SLAB_H = 0.16;
+export const SURFACE = 0.026;      // height of the road's top, shared with the plaza (depotYardFloor.js)
 const PX = 40;                      // texture pixels per metre
 const lambert = (c, extra = {}) => new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...extra });
 
@@ -168,15 +169,15 @@ export function createSlabRoad(points, seed = 13) {
     holder.position.set(pos.x, 0, pos.z);
     // the slab's along-road axis is its local -z (shape y), so turn it to the road's heading
     holder.rotation.y = yaw + Math.PI;
-    // sunk and tilted, more so on the outer slabs of a bend
-    const sink = -0.06 + r() * 0.05;
-    holder.rotation.x = (r() - 0.5) * 0.03;
-    holder.rotation.z = (r() - 0.5) * 0.05;
-    holder.position.y = sink;
+    // Flush with the yard's plaza: the top surface sits at SURFACE (a hair above the ground
+    // and the plaza), only the slab's own lean differs by a few millimetres.
+    holder.rotation.x = (r() - 0.5) * 0.008;
+    holder.rotation.z = (r() - 0.5) * 0.01;
+    holder.position.y = SURFACE - SLAB_H - r() * 0.004;
     const mat = mats[Math.floor(r() * mats.length)];
     if (n === 17) {
       // broken across in two, the halves sagging apart
-      for (const [y0, y1, dz, tilt] of [[-SLAB_L / 2, -0.05, -0.05, 0.05], [0.02, SLAB_L / 2, 0.06, -0.07]]) {
+      for (const [y0, y1, dz, tilt] of [[-SLAB_L / 2, -0.05, -0.04, 0.018], [0.02, SLAB_L / 2, 0.05, -0.022]]) {
         const half = slabMesh(slabShape(r, -SLAB_W / 2, SLAB_W / 2, y0, y1), mat);
         half.position.z = dz;
         half.rotation.x = tilt;
@@ -192,7 +193,7 @@ export function createSlabRoad(points, seed = 13) {
     const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.85, 10), lambert(0x14160f, { transparent: true, opacity: 0.85 }));
     puddle.rotation.x = -Math.PI / 2;
     puddle.scale.set(1.4, 0.8, 1);
-    puddle.position.set(missing.x, 0.02, missing.z);
+    puddle.position.set(missing.x, 0.012, missing.z);
     group.add(puddle);
   }
   const tuftGeo = new THREE.ConeGeometry(0.14, 0.35, 4);

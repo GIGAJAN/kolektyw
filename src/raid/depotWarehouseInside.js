@@ -26,7 +26,7 @@ function canvas(w, h) {
 
 // The floor: cracked concrete under a layer of dirt, pigeon droppings, rubble, a dark
 // patch where the roof leaks.
-function floorTexture(W, D, seed) {
+export function floorTexture(W, D, seed) {
   const PX = 10;
   const [c, g] = canvas(Math.round(W * PX), Math.round(D * PX));
   const r = rng(seed);
@@ -83,7 +83,7 @@ function mattressTexture(seed) {
 
 // A Soviet freight crate's side: planks, two dark battens, stencils. painted: faded
 // green paint (most of the army-surplus ones), else bare grey wood.
-function crateTexture(seed, painted) {
+export function crateTexture(seed, painted) {
   const [c, g] = canvas(128, 72);
   const r = rng(seed);
   const base = painted ? ['#4a4f3f', '#434934', '#3d4232'][Math.floor(r() * 3)] : ['#5a4632', '#5b5443'][Math.floor(r() * 2)];
@@ -118,20 +118,15 @@ function crateTexture(seed, painted) {
 }
 
 /**
- * DX, DZ: the shed's outer half sizes; H the eaves, GABLE the rise; T the walls' thickness.
- * faces: depotWarehouse's FACES; layout: its openings per face (cut right through).
+ * The inner skin of a segment: a whitewashed plane per face looking in, the openings mirrored,
+ * and brick reveals through the wall's thickness round each opening. faces / layout as in
+ * the outer walls; a flat-topped segment has GABLE 0.
  */
-export function createWarehouseInside({ DX, DZ, H, GABLE, T, faces, layout, seed = 77 }) {
-  const group = new THREE.Group();
-  const r = rng(seed);
-  const solids = [], navBoxes = [];
-  const IX = DX - T, IZ = DZ - T;
-
-  // ---- inner walls: a plane per face, facing in, openings mirrored ----
+export function buildInnerWalls(group, { faces, layout, H, GABLE, DX, T, seed }) {
   const revealGeo = new THREE.BoxGeometry(1, 1, 1);
   const reveals = [];
   for (const [name, f] of Object.entries(faces)) {
-    const gable = name === 'north' || name === 'south';
+    const gable = GABLE > 0 && (name === 'north' || name === 'south');
     const L = f.len, Lin = L - 2 * T;
     const ops = layout[name].map((o) => ({ ...o, x: L - T - (o.x + o.w) }));
     const hIn = gable ? H + (GABLE * T) / DX : H;
@@ -167,13 +162,26 @@ export function createWarehouseInside({ DX, DZ, H, GABLE, T, faces, layout, seed
     revealMesh.setMatrixAt(i, m4);
   });
   group.add(revealMesh);
+}
+
+/**
+ * DX, DZ: the shed's outer half sizes; H the eaves, GABLE the rise; T the walls' thickness.
+ * faces: depotWarehouse's FACES; layout: its openings per face (cut right through).
+ */
+export function createWarehouseInside({ DX, DZ, H, GABLE, T, faces, layout, floorY = 0, seed = 77 }) {
+  const group = new THREE.Group();
+  const r = rng(seed);
+  const solids = [], navBoxes = [];
+  const IX = DX - T, IZ = DZ - T;
+
+  buildInnerWalls(group, { faces, layout, H, GABLE, DX, T, seed });
   // wall plates along the tops of the long walls, closing the gap up to the roof
   for (const s of [-1, 1]) group.add(at(box(T + 0.05, 0.35, DZ * 2, COL.reveal), s * (DX - T / 2), H + 0.1, 0));
 
   // ---- floor ----
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(IX * 2, IZ * 2), new THREE.MeshLambertMaterial({ map: floorTexture(IX * 2, IZ * 2, seed + 1) }));
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = 0.02;
+  floor.position.y = floorY + 0.02;
   floor.userData.groundOnly = true;
   group.add(floor);
 
@@ -201,6 +209,11 @@ export function createWarehouseInside({ DX, DZ, H, GABLE, T, faces, layout, seed
   }
   group.add(at(box(0.16, 0.16, DZ * 2, wood), 0, peak - 0.02, 0));
 
+  // Everything standing on the floor goes in this group, lifted to the floor's height.
+  const stuff = new THREE.Group();
+  stuff.position.y = floorY;
+  group.add(stuff);
+
   // ---- somebody's corner: a mattress, a blanket, bottles, a fire drum (south-west) ----
   const mat = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.14, 0.9, 6, 1, 3), new THREE.MeshLambertMaterial({ map: mattressTexture(seed + 2) }));
   {
@@ -214,10 +227,10 @@ export function createWarehouseInside({ DX, DZ, H, GABLE, T, faces, layout, seed
   }
   const MX = -IX + 1.1, MZ = -IZ + 0.6;
   mat.rotation.y = 0.07;
-  group.add(at(mat, MX, 0.09, MZ));
+  stuff.add(at(mat, MX, 0.09, MZ));
   const blanket = box(1.0, 0.06, 0.8, COL.blanket);
   blanket.rotation.set(0.05, 0.5, 0.08);
-  group.add(at(blanket, MX + 0.4, 0.19, MZ + 0.05));
+  stuff.add(at(blanket, MX + 0.4, 0.19, MZ + 0.05));
   // empty bottles: green, brown, clear; standing, lying, one broken
   const glassClear = lambert(COL.bottleClear, { transparent: true, opacity: 0.6 });
   const glass = [lambert(COL.bottleGreen), lambert(COL.bottleBrown), glassClear];
@@ -230,7 +243,7 @@ export function createWarehouseInside({ DX, DZ, H, GABLE, T, faces, layout, seed
     const x = MX - 0.9 + r() * 2.4, z = MZ + 0.55 + r() * 0.9;
     if (lying) { b.rotation.set(0, r() * 6, Math.PI / 2); b.position.set(x, 0.06, z); }
     else b.position.set(x, 0.02, z);
-    group.add(b);
+    stuff.add(b);
   }
   // a burnt-out drum they made a fire in, with ash round its foot
   const fire = new THREE.Group();
@@ -245,18 +258,18 @@ export function createWarehouseInside({ DX, DZ, H, GABLE, T, faces, layout, seed
     fire.add(at(st, (r() - 0.5) * 0.8, 0.04, (r() - 0.5) * 0.8));
   }
   fire.position.set(MX + 1.9, 0, MZ + 1.3);
-  group.add(fire);
+  stuff.add(fire);
   solids.push(new THREE.Box3(new THREE.Vector3(MX + 1.6, 0, MZ + 1.0), new THREE.Vector3(MX + 2.2, 0.9, MZ + 1.6)));
 
   // ---- an oil drum, a lying one, and a heap of scrap ----
   for (const [x, z, lying, s] of [[IX - 0.6, -IZ + 1.4, false, 3], [IX - 1.3, -IZ + 0.9, true, 4], [-IX + 0.6, 2.6, false, 5]]) {
     const d = createDrum(seed + s, { lying, dent: s === 4 ? 0.12 : 0 });
     if (lying) d.rotation.y = 0.5;
-    group.add(at(d, x, 0, z));
+    stuff.add(at(d, x, 0, z));
     solids.push(new THREE.Box3(new THREE.Vector3(x - 0.45, 0, z - 0.45), new THREE.Vector3(x + 0.45, 0.9, z + 0.45)));
   }
   const heap = createScrapHeap(seed + 6, 1.2);
-  group.add(at(heap, 2.6, 0, 1.6));
+  stuff.add(at(heap, 2.6, 0, 1.6));
   solids.push(new THREE.Box3(new THREE.Vector3(1.8, 0, 0.8), new THREE.Vector3(3.4, 0.8, 2.4)));
   navBoxes.push({ x0: 1.8, z0: 0.8, x1: 3.4, z1: 2.4 });
 
@@ -271,7 +284,7 @@ export function createWarehouseInside({ DX, DZ, H, GABLE, T, faces, layout, seed
         const c = box(CW, CH, CD, crateMats[Math.floor(r() * crateMats.length)]);
         c.rotation.y = (r() - 0.5) * 0.12;
         c.position.set(sx + (r() - 0.5) * 0.08, CH / 2 + j * CH, sz - k * (CD + 0.02) + (r() - 0.5) * 0.06);
-        group.add(c);
+        stuff.add(c);
       }
     }
     const z0 = sz - (rows - 1) * (CD + 0.02) - CD / 2, z1 = sz + CD / 2;
@@ -281,8 +294,9 @@ export function createWarehouseInside({ DX, DZ, H, GABLE, T, faces, layout, seed
   // one fallen off, lying on its side, lid split
   const fallen = box(CW, CH, CD, crateMats[1]);
   fallen.rotation.set(0, 0.7, Math.PI / 2);
-  group.add(at(fallen, -IX + 2.0, CD / 2 - 0.05, IZ - 2.6));
+  stuff.add(at(fallen, -IX + 2.0, CD / 2 - 0.05, IZ - 2.6));
   solids.push(new THREE.Box3(new THREE.Vector3(-IX + 1.55, 0, IZ - 3.1), new THREE.Vector3(-IX + 2.45, 0.7, IZ - 2.1)));
 
+  for (const b of solids) { b.min.y += floorY; b.max.y += floorY; }
   return { group, solids, navBoxes };
 }
