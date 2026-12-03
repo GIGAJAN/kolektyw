@@ -14,12 +14,20 @@ export const GENERATOR = {
   lights: 5,            // dim ceiling lamps (always the same number, so the shaders stay the same)
   lightIntensity: 4.5,
 
+  // Floors (#145): each template may set `surface` (wood, metal, dirt...; default concrete)
+  // and glass / puddles: [min, max] patches. How loud each floor is: data/stealth.js SURFACES.
+  patches: {
+    glass: { size: [0.8, 1.4], shards: 14, colours: [0xa7adaf, 0xc8d6e8] }, // pale aluminium and cold blue glints
+    puddle: { size: [0.9, 1.8], colour: 0x14160f },                        // black water
+  },
+
   // The room pieces. sizes are [cells wide, cells deep]; rotate = may be turned 90 degrees.
   // props: [prop id, weight]; propsPerCell: how messy it is; hub: other rooms like to attach to it.
   templates: {
     hall: {
       sizes: [[2, 2], [3, 2], [2, 1]], rotate: true, hub: true, propsPerCell: 0.5, max: 2,
       floor: 0x5f5d56, wall: 0x8f8d84, lit: 0.8,
+      surface: 'dirt',
       props: [['crate', 3], ['barrel', 2], ['rubble', 3], ['bench', 1], ['hay', 2]],
     },
     corridor: {
@@ -30,16 +38,19 @@ export const GENERATOR = {
     office: {
       sizes: [[1, 1], [2, 1]], rotate: true, propsPerCell: 1.2, max: 3,
       floor: 0x5a4632, wall: 0x8a9174, lit: 0.9,
+      glass: [0, 2],     // broken-glass patches under the windows (floorPatches.js)
       props: [['desk', 3], ['cabinet', 2], ['shelf', 1], ['rubble', 1]],
     },
     storage: {
       sizes: [[1, 1], [2, 1], [2, 2]], rotate: true, propsPerCell: 1.6, max: 3,
       floor: 0x5f5d56, wall: 0x8a4a35, lit: 0.5,
+      surface: 'dirt',   // the kolkhoz barn: packed earth
       props: [['shelf', 4], ['crate', 4], ['barrel', 2], ['hay', 2]],
     },
     basement: {
       sizes: [[2, 1], [1, 2]], rotate: false, propsPerCell: 0.9, max: 1,
       floor: 0x2b2d27, wall: 0x8f8d84, lit: 0.4, requires: 'stairs',
+      puddles: [1, 3],   // puddles: loud splashes in the dark
       props: [['rubble', 4], ['barrel', 2], ['pipes', 2], ['crate', 1]],
     },
     toilet: {
@@ -61,11 +72,13 @@ export const GENERATOR = {
     kitchen: {
       sizes: [[1, 1]], rotate: false, propsPerCell: 1.6, max: 3,
       floor: 0x5a4632, wall: 0x7f8a82, lit: 0.8,
+      surface: 'wood',
       props: [['fridge', 4], ['desk', 2], ['cabinet', 2], ['wiring', 3]],
     },
     flat: {
       sizes: [[1, 1], [2, 1]], rotate: true, propsPerCell: 1.5, max: 4,
       floor: 0x5a4632, wall: 0x8f8d84, lit: 0.8,
+      surface: 'wood',
       props: [['tv', 4], ['radio', 3], ['wardrobe', 3], ['wiring', 3], ['crate', 1]],
     },
     bathroom: {
@@ -79,6 +92,7 @@ export const GENERATOR = {
     lobby: {
       sizes: [[2, 2], [3, 2]], rotate: true, hub: true, propsPerCell: 0.4, max: 1,
       floor: 0x3a3d36, wall: 0x8f8d84, lit: 0.6,
+      glass: [1, 2],
       props: [['desk', 3], ['cabinet', 2], ['rubble', 2], ['bench', 1]],
     },
     relayHall: {
@@ -89,11 +103,13 @@ export const GENERATOR = {
     cableway: {
       sizes: [[1, 3], [1, 4], [1, 2]], rotate: true, hub: true, propsPerCell: 0.9, max: 2,
       floor: 0x3a3d36, wall: 0x8f8d84, lit: 0.35, rot: [0, 1],
+      surface: 'metal', // steel grating over the cable ducts
       props: [['cableTray', 5], ['drum', 3], ['pipes', 1], ['rubble', 1]],
     },
     vault: {
       sizes: [[2, 1], [1, 2], [2, 2]], rotate: false, propsPerCell: 0.8, max: 1,
       floor: 0x2b2d27, wall: 0x8f8d84, lit: 0.1, requires: 'stairs', rot: [2, 4],
+      puddles: [1, 2],
       props: [['rubble', 4], ['drum', 3], ['cableTray', 2], ['barrel', 2]],
     },
 
@@ -107,11 +123,13 @@ export const GENERATOR = {
     bunkerCorridor: {
       sizes: [[1, 3], [1, 4], [1, 2]], rotate: true, hub: true, propsPerCell: 0.4, max: 3,
       floor: 0x3a3d36, wall: 0x8a9174, lit: 0.45,
+      surface: 'metal',
       props: [['pipes', 4], ['cableTray', 3], ['rubble', 2]],
     },
     controlRoom: {
       sizes: [[2, 1], [2, 2], [3, 2]], rotate: true, propsPerCell: 1.0, max: 2,
       floor: 0x3a3d36, wall: 0x8a9174, lit: 0.5,
+      glass: [0, 2],
       props: [['console', 6], ['cabinet', 2], ['desk', 1]],
     },
     rackRoom: {
@@ -190,6 +208,7 @@ export const GENERATOR = {
       ambient: 0.18,
       fog: [5, 22],
       outside: 'concrete',             // bunker walls outside are concrete, not brick
+      yardSurface: 'gravel',           // the compound is gravelled
       hazards: { mines: true, patrol: true, radiation: true },
       radar: {
         margin: 14,                    // metres between bunker and fence (sides and back)

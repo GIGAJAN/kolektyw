@@ -9,6 +9,7 @@ import { playUI, makeBuffer, noise, env } from '../audio/audio.js';
 import { POLICE_SCENE as S } from '../data/police.js';
 import { raidDue, carryOutRaid } from './police.js';
 import { ROOM, DOOR } from './room.js';
+import { CONTROLS } from '../data/controls.js';
 
 const TAU = Math.PI * 2;
 const lowpass = (a) => { let y = 0; return (x) => (y += a * (x - y)); };
@@ -158,7 +159,7 @@ export function createPoliceRaid(scene, camera, door) {
     removeEventListener('keydown', onKey);
     tension(0);
   }
-  const onKey = (e) => { if (['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); close(); } };
+  const onKey = (e) => { if ([CONTROLS.use.code, 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); close(); } };
 
   function openSummary() {
     phase = 2;
@@ -171,7 +172,7 @@ export function createPoliceRaid(scene, camera, door) {
         : '<div style="margin:6px 0 8px">Nic nie znaleźli i poszli. Tym razem się udało.</div>') +
       (r.safeMetals ? '<div style="color:#9fdc7a;margin-bottom:8px">Metale szlachetne w zamkniętych metalowych szafkach przetrwały.</div>' : '') +
       '<div style="opacity:.8">Sąsiedzi się uspokoili: Heat mocno spadł. Następnym razem palcie mniej.</div>' +
-      '<div style="margin-top:10px;opacity:.7;font-size:12px">[E] Zamknij</div>';
+      `<div style="margin-top:10px;opacity:.7;font-size:12px">[${CONTROLS.use.label}] Zamknij</div>`;
     panel.style.display = 'block';
     addEventListener('keydown', onKey);
     tension(0.2);

@@ -32,3 +32,23 @@ export const SPOT = {
   minRange: 0.35,     // in total darkness they still see you within this share of their view distance
   markFrom: 0.08,     // the "?" over their head appears from this awareness
 };
+
+// Floors (#145): how loud a step is on each (× the step's noise) and its footstep sound.
+// Places and generator rooms say which floor they have; patches of glass and puddles override it.
+export const SURFACES = {
+  concrete: { noise: 1, sound: 'stepConcrete' },
+  gravel: { noise: 1.25, sound: 'stepGravel' },
+  metal: { noise: 1.4, sound: 'stepMetal' },     // grates and cable trays: they clank
+  glass: { noise: 1.7, sound: 'stepGlass' },     // broken glass: the loudest
+  puddle: { noise: 1.3, sound: 'stepPuddle' },
+  wood: { noise: 1.15, sound: 'stepWood' },      // old floorboards creak
+  dirt: { noise: 0.8, sound: 'stepDirt' },
+  sand: { noise: 0.6, sound: 'stepSand' },       // the quietest (the red sand at ZNTK)
+};
+
+// Slow walk (#144): hold Alt.
+export const SLOW_WALK = { speed: 1.8, noise: 0.25 };
+
+// Falls (#146): from this high you hurt your leg; each hurt leg makes you this much slower;
+// this many in one raid and you're sent home.
+export const FALL = { hurtFrom: 2.5, slowPerInjury: 0.18, sendHomeAt: 3, loudFrom: 0.8 };

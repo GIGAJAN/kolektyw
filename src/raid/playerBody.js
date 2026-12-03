@@ -41,7 +41,8 @@ export function startPlayerBody({ camera, player, views }) {
     // The body stands a little behind your eyes, so looking down you see your chest and legs, not inside them.
     fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
     const back = BODY.behindEyes + BODY.behindWhenCrouched * crouch;
-    body.root.position.set(camera.position.x - fwd.x * back, pose.feetY, camera.position.z - fwd.z * back);
+    // Leaning (hold Q / E) moves your head, not your feet: the body stays put and tilts towards it.
+    body.root.position.set(camera.position.x - (pose.leanX ?? 0) - fwd.x * back, pose.feetY, camera.position.z - (pose.leanZ ?? 0) - fwd.z * back);
     body.root.rotation.y = yaw;
 
     // Hips drop as you crouch; knees bend to keep your feet on the ground.
@@ -56,6 +57,7 @@ export function startPlayerBody({ camera, player, views }) {
       leg.shin.rotation.x = -2 * knee - Math.max(0, -s) * 0.9;
     });
     body.torso.rotation.x = -0.25 * crouch; // lean forward a little when sneaking
+    body.torso.rotation.z = -0.3 * (pose.lean ?? 0); // tilt towards where your head leans
     // Left arm swings; the right one points the flashlight wherever you look.
     body.leftArm.rotation.x = -swing * 0.8;
     // With the headlamp your right hand is free: it swings like the left one, no flashlight in it.

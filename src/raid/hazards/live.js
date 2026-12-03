@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { RAID } from '../../data/raid.js';
 import { attachSound, playBuffer, playUI, isAudioReady } from '../../audio/audio.js';
 import { raidBuffer } from '../sounds/raidSounds.js';
+import { CONTROLS } from '../../data/controls.js';
 
 const L = RAID.live;
 const between = ([a, b]) => a + Math.random() * (b - a);
@@ -35,7 +36,7 @@ export function createLive({ scene, camera, isPlaying }) {
   const show = (text) => { label.textContent = text; label.style.display = text ? 'block' : 'none'; };
 
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyE' || e.repeat || !aimed || !powerOn || !built || !isPlaying()) return;
+    if (e.code !== CONTROLS.use.code || e.repeat || !aimed || !powerOn || !built || !isPlaying()) return;
     cutPower();
   });
 
@@ -120,7 +121,7 @@ export function createLive({ scene, camera, isPlaying }) {
       // The fuse box prompt.
       if (!isPlaying() || !built.fuseBox) { aimed = false; if (now > messageUntil) show(''); return; }
       aimed = powerOn && findFuse();
-      if (aimed) show('[E] Odetnij prąd (zrobi hałas)');
+      if (aimed) show(`[${CONTROLS.use.label}] Odetnij prąd (zrobi hałas)`);
       else if (now > messageUntil) show('');
     },
     stop() {

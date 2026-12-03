@@ -11,7 +11,7 @@
 // ctx.failRaid(reason) sends you home the hard way: you lose part of the bag
 // (reason: 'caught', 'night', 'residents', 'floor', 'shock', 'mine' or 'radiation', only changes the wording of the note).
 // Anything else it returns (e.g. showTravelButton) is passed through to views.js.
-// This adds: picking cables into the bag, "[E] Odjedź do piwnicy" at the car,
+// This adds: picking cables into the bag, "[F] Odjedź do piwnicy" at the car,
 // flashlight, raid timer, bag readout, and cleaning up when you leave.
 import * as THREE from 'three';
 import { createBag } from './bag.js';
@@ -23,8 +23,9 @@ import { createInteraction } from '../interact.js';
 import { createInventory } from './inventory.js';
 import { createItemModel } from './itemModel.js';
 import { revealCore } from './cableModels.js';
-import { createLightGem, measureLight } from './stealth.js';
-import { LIGHT } from '../data/stealth.js';
+import { createLightGem, measureLight, setSurfaceMap } from './stealth.js';
+import { LIGHT, FALL } from '../data/stealth.js';
+import { RAID_SOUNDS } from '../data/raidSounds.js';
 import { coolDownHeat } from '../cellar/heat.js';
 import { armRaidCheck } from '../cellar/police.js';
 import { advanceDay } from '../market/prices.js';
@@ -71,6 +72,17 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
   // home, minus part of the bag.
   const timer = createRaidTimer({ onTimeUp: () => failRaid('night') });
 
+  // Falls (#146): a drop of a couple of metres hurts your leg and you limp slower;
+  // the third bad fall in one raid and you just about make it back to the car.
+  let injuries = 0;
+  const hurt = (n) => { injuries = n; player.setInjuries?.(n); };
+  window.addEventListener('raid:fall', () => {
+    if (!timer.running || !player.isActive()) return;
+    hurt(injuries + 1);
+    if (injuries >= FALL.sendHomeAt) { failRaid('legs'); return; }
+    note.show(injuries === 1 ? 'Skręciłeś nogę – kulejesz.' : 'Znowu ta noga. Jeszcze jeden upadek i nie dojdziesz.');
+  });
+
   // The inventory screen (I or Tab). Dropping a piece puts it on the floor in front of you.
   let here = null; // { scene, pickups, dropped } of the raid place you're in
   const inventory = createInventory({ bag, onDrop: (id) => here && dropInFront(id, here, camera) });
@@ -104,7 +116,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     const sounds = createPlaceSounds({ scene, camera, placeId: made.soundsLike ?? location.id }); // footsteps, wind, far-off noises
     const flashlight = createFlashlight(scene); // drains with the timer
     const carUse = createInteraction(camera, made.car, { text: 'Odjedź do piwnicy', onUse: () => driveHome(), maxDistance: 3 });
-    // Look at a cable and press E. Only while you're on this raid and playing.
+    // Look at a cable and press F. Only while you're on this raid and playing.
     const pickup = createPickupSystem(camera, scene, made.pickups, bag, isPlaying, { failRaid });
     let extraction = null;
     if (made.extraction) {
@@ -125,6 +137,9 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
       // the exit marker follows the new car spot.
       onEnter() {
         made.onEnter?.();
+        // Which floor is where: a generated building knows room by room, others have one floor everywhere.
+        const floor = made.surface ?? RAID_SOUNDS.places[made.soundsLike ?? location.id]?.surface ?? 'concrete';
+        setSurfaceMap(made.surfaceAt ?? (() => floor));
         here = { id: location.id, scene, pickups: made.pickups, dropped: [] };
         // Number the loot the same way on every computer (same building = same order),
         // so a friend's "I took number 7" means the same piece here.
@@ -134,7 +149,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         extraction?.object.position.copy(made.car.getWorldPosition(new THREE.Vector3()));
       },
       update(dt) {
-        if (!timer.running) { timer.start(); setFlashlight(true); } // the clock starts when you arrive, light on
+        if (!timer.running) { timer.start(); setFlashlight(true); hurt(0); } // a fresh raid: legs are fine again // the clock starts when you arrive, light on
         timer.update(dt, player.isActive(), flashlightOn(), batteryDrain()); // and waits while the game is paused
         flashlight.update(dt, camera, flashlightStrength(timer.battery(), flashlight.time));
         // How lit is the spot you're standing on? Not every frame: a few times a second is plenty.
@@ -159,7 +174,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         scrapyard.update();
         extraction?.update(dt, camera.position);
         pickup.update();
-        // Only offer "[E] Odjedź" while you're playing, not on the pause screen.
+        // Only offer "[F] Odjedź" while you're playing, not on the pause screen.
         if (player.isActive()) carUse.update();
         else carUse.reset();
       },
@@ -177,6 +192,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         player.setLoad?.(0);
         timer.stop();
         flashlight.off();
+        hurt(0);
       },
     };
   }
@@ -221,5 +237,6 @@ const FAIL_START = {
   shock: 'Poraził cię prąd, ledwo doczołgałeś się do auta.',
   mine: 'Wybuch miny. Ledwo wyczołgałeś się do auta, a część łupu została w polu.',
   radiation: 'Dozymetr oszalał, a ty z nim. Uciekłeś z pokoju, który świeci.',
+  legs: 'Trzeci upadek: noga nie wytrzymała, ledwo dokuśtykałeś do auta.',
   floor: 'Podłoga się zarwała i spadłeś, ledwo wyszedłeś o własnych siłach.',
 };

@@ -123,12 +123,14 @@ The raid bag and the guards are separate for each player. It works browser to br
 | `W` `A` `S` `D` | Walk |
 | `Shift` | Run (loud!). Uses stamina: run dry and you can't sprint for a while, and you pant (guards hear it). A heavy bag slows you down |
 | Mouse | Look around (or drag, if the mouse can't be captured) |
-| `E` | Pick up / use / talk / drive home / ride the elevator |
-| `F` | Inspect a cable: cut the end and look at the core |
+| `F` | Pick up / use / talk / drive home / ride the elevator |
+| `R` | Inspect a cable: cut the end and look at the core |
 | `C` | Crouch / stand up: slower, much quieter, harder to see (watch the light gem at the bottom) |
-| `Space` | Jump: up onto crates and low things. Landing is loud |
+| `Space` | Jump: up onto crates and low things. Landing is loud. A fall from 2.5 m or more hurts your leg: you limp slower; the third bad fall in one raid sends you home |
+| `Alt` | Slow, quiet walk (quieter than walking, faster than crouching). Floors matter: glass, metal grating and puddles are loud, wood creaks, dirt and sand are quiet |
 | `L` | Flashlight on / off (buy a headlamp and coloured bulbs in the cellar shop, swap bulbs in the backpack). Off saves the battery, and guards only spot you when you are closer |
-| `Q` | Throw a sausage to the dog (depot) |
+| `Q` / `E` (hold) | Lean left / right to peek round a corner (your feet stay behind cover) |
+| `G` | Throw a sausage to the dog (depot) |
 | `Esc` | Pause menu, and close any screen |
 | `I` / `Tab` | Open the backpack: see what you carry, drop things you don't want |
 | `M` | Sound on/off |

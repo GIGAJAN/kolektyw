@@ -29,6 +29,9 @@ export const PLAYER = {
   loadSlow: 0.15,
   loadJump: 0.3,
   headroom: 0.12,          // your head stops this far under a ceiling when you jump
+  // Leaning (#143): hold Q / E.
+  leanDistance: 0.45,      // how far your head moves sideways
+  leanEase: 10,
 };
 
 // Your own body in first person (src/raid/playerBody.js). Metres.

@@ -69,7 +69,7 @@ Each raid generates a building from **room templates** (corridors, halls, office
 - **Weight limit:** your bag fills up. Thick cable is heavy, so choosing *what* to carry out is the main decision of a raid.
 - **Time limit:** your flashlight battery drains, and night falls (the clock is visible on your watch).
 - **Noise meter:** cutting, grinding and running all make noise. Noise attracts guards, dogs and residents.
-- **Extraction point:** your vehicle is parked outside. Walk back to it and press E to leave.
+- **Extraction point:** your vehicle is parked outside. Walk back to it and press F to leave.
 - **Failure:** if you're caught, hurt or still inside when night falls, you escape but **drop part of your bag**. You never lose your cellar or money, so failing stings but isn't devastating.
 
 ### Dangers (no shooting, at least at first)

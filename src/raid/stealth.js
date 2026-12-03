@@ -3,13 +3,18 @@
 // soldiers and residents read these two numbers. The light gem at the bottom
 // of the screen shows your visibility (a dim stone in the dark, bright in light).
 import * as THREE from 'three';
-import { NOISE, LIGHT } from '../data/stealth.js';
+import { NOISE, LIGHT, SURFACES, SLOW_WALK } from '../data/stealth.js';
 
 let noise = 0;          // 0..1, see data/stealth.js
 let visibility = 1;     // 0..1
 let crouching = false;
 let landTimer = 0;
 let bodyPoints = null; // [head, chest, knees] in the world, from playerBody.js
+let surfaceFn = () => 'concrete'; // (x, z) -> floor id, set by the raid place you're in
+
+// Which floor is under you (data/stealth.js SURFACES).
+export function setSurfaceMap(fn) { surfaceFn = fn ?? (() => 'concrete'); }
+export const surfaceAt = (x, z) => (SURFACES[surfaceFn(x, z)] ? surfaceFn(x, z) : 'concrete');
 
 export const currentNoise = () => noise;
 export const currentVisibility = () => visibility;
@@ -20,18 +25,19 @@ export function setBodyPoints(points) { bodyPoints = points; }
 
 // From playerControls.js, every frame.
 // panting: 0..1 how hard you're breathing after a sprint; load: 0..1 how full your bag is.
-export function reportMovement({ moving, running, crouch, dt, panting = 0, load = 0 }) {
+export function reportMovement({ moving, running, crouch, slow = false, dt, panting = 0, load = 0, x = 0, z = 0 }) {
   crouching = crouch;
   landTimer = Math.max(0, landTimer - dt);
-  let step = !moving ? NOISE.still : crouch ? NOISE.crouch : running ? NOISE.run : NOISE.walk;
-  if (step > 0) step = Math.min(1, step * (1 + NOISE.load * load)); // a heavy bag clanks
+  let step = !moving ? NOISE.still : crouch ? NOISE.crouch : running ? NOISE.run : slow ? SLOW_WALK.noise : NOISE.walk;
+  if (step > 0) step = Math.min(1, step * (1 + NOISE.load * load) * SURFACES[surfaceAt(x, z)].noise); // a heavy bag clanks; glass is loud, sand quiet
   noise = Math.max(step, landTimer > 0 ? NOISE.land : 0, NOISE.panting * panting);
 }
 
 // A heavy landing after a jump: loud for a moment, and anyone listening hears a thump.
-export function reportLanding() {
+// height: how far you fell (m). A small hop is softer than a jump off a crate.
+export function reportLanding(height = 1) {
   landTimer = NOISE.landFor;
-  window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'land' } }));
+  window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'land', height } }));
 }
 
 // ---- light ----------------------------------------------------------------

@@ -14,6 +14,7 @@ import { hasTool } from './tools.js';
 import { drawIcon, drawTool, drawBackpack } from './inventoryIcons.js';
 import { FILTERS } from '../data/flashlight.js';
 import { currentLamp, ownsFilter, currentFilterId, useFilter } from './lightGear.js';
+import { CONTROLS } from '../data/controls.js';
 
 // bag: from bag.js. onDrop(itemId): put that piece back into the world in front of you.
 export function createInventory({ bag, onDrop }) {
@@ -125,7 +126,7 @@ export function createInventory({ bag, onDrop }) {
       g.fillStyle = 'rgba(232,223,200,.45)';
       g.font = '13px monospace';
       g.textAlign = 'center';
-      g.fillText('Pusto. Podnoś kable klawiszem E.', ui.grid.width / 2, ui.grid.height / 2);
+      g.fillText(`Pusto. Podnoś kable klawiszem ${CONTROLS.use.label}.`, ui.grid.width / 2, ui.grid.height / 2);
     }
 
     // Tools you own, as equipment slots.
