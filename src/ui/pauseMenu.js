@@ -29,7 +29,7 @@ export function createPauseMenu() {
   heading.style.cssText = `font:bold 26px monospace;letter-spacing:6px;color:${COLORS.brass};margin-bottom:6px;`;
   const keys = document.createElement('div');
   keys.style.cssText = 'font-size:13px;opacity:.8;margin-top:10px;';
-  keys.innerHTML = 'W A S D – chodzenie · Shift – bieg · mysz – rozglądanie<br>E – podnieś / użyj · F – sprawdź kabel · L – latarka · Esc – pauza<br>M – dźwięk · N – muzyka';
+  keys.innerHTML = 'W A S D – chodzenie · Shift – bieg · mysz – rozglądanie<br>E – podnieś / użyj · F – sprawdź kabel · L – latarka · Esc – pauza<br>I / Tab – plecak · M – dźwięk · N – muzyka';
   const click = document.createElement('div');
   click.textContent = 'KLIKNIJ, ŻEBY WRÓCIĆ';
   click.style.cssText = 'font-size:12px;letter-spacing:2px;opacity:.6;margin-top:4px;';

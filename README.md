@@ -119,6 +119,7 @@ Ideas we left out: catalytic converters, the abandoned hospital, winter weather.
 | `L` | Flashlight on / off. Off saves the battery, and guards only spot you when you are closer |
 | `Q` | Throw a sausage to the dog (depot) |
 | `Esc` | Pause menu, and close any screen |
+| `I` / `Tab` | Open the backpack: see what you carry, drop things you don't want |
 | `M` | Sound on/off |
 | `N` | Music on/off |
 | `T` / `Y` | Confirm the ride up when the elevator is finished (`N` or `Esc` to stay) |
