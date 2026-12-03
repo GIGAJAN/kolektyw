@@ -7,11 +7,13 @@ import { ROOM } from './room.js';
 import { playUI, makeBuffer, noise, env } from '../audio/audio.js';
 
 const TAU = Math.PI * 2;
-const X = -3.2, Y = 1.15, Z = -ROOM.d / 2 + 0.16; // on the back wall, where the stairwell door used to be
+// On the right wall a few steps from the main door, at eye level (#201): the first thing you see coming in.
+const X = ROOM.w / 2 - 0.16, Y = 1.35, Z = 0.55;
 
 function buildPhone() {
   const g = new THREE.Group();
   g.position.set(X, Y, Z);
+  g.rotation.y = -Math.PI / 2; // faces into the room
   const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...extra });
   const wood = mat(0x5a4632, { roughness: 0.9 });
   const bakelite = mat(0x2b2d27, { roughness: 0.35 }); // dark bakelite
@@ -73,7 +75,7 @@ function playDial() {
 function createMenu(onPick) {
   const root = document.createElement('div');
   root.style.cssText = 'position:fixed;inset:0;z-index:20;display:none;align-items:flex-end;justify-content:center;' +
-    'background:rgba(8,7,5,.45);font:14px monospace;color:#e8dfc8;padding-bottom:6vh;';
+    'background:rgba(8,7,5,.94);font:14px monospace;color:#e8dfc8;padding-bottom:6vh;';
   root.innerHTML = `
     <div style="width:min(420px,94vw);background:#26221b;border:2px solid #6b604c;border-radius:6px;padding:16px 18px;box-shadow:0 0 30px #000">
       <div style="font:bold 18px monospace;letter-spacing:2px;color:#e0b25a">☎ TELEFON</div>

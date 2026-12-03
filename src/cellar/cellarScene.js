@@ -15,6 +15,7 @@ import { createChemLab } from './chemLab.js'; // chemical lab (#35)
 import { createGenerator } from './generator.js'; // generator (#90)
 import { createStorageHud } from './storageHud.js';
 import { createHeatMeter } from './heat.js';
+import { raidDue } from './police.js';
 import { createPoliceRaid } from './policeRaid.js'; // militia raid when Heat is too high (#29)
 import { createProps } from './props.js';
 import { createUpgradeShop } from './upgradeShop.js';
@@ -23,6 +24,7 @@ import { createMapBoard, createLocationMap } from './locationMap.js';
 import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
 import { glowTexture } from './textures.js';
 import { createCellarAudio } from './cellarAudio.js';
+import { createBed, bedCollider } from './bed.js'; // mattress: sleep, the world clock jumps (#201)
 import { createPhone } from './phone.js'; // landline: call the scrapyard, pawnshop, garage (#193)
 import { makePoster, makeCalendar, hang } from '../ui/decor/place.js'; // poster and calendar on the wall (#38)
 import { createRadio } from '../market/radio.js'; // the news radio (#25) lives in the market folder
@@ -81,11 +83,12 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   const radio = createRadio(scene, camera, isPlaying); // table + radio at the back wall, E to listen
   const heatMeter = createHeatMeter();
   const police = createPoliceRaid(scene, camera, door);
+  const bed = createBed(scene, camera, isPlaying, () => !police.running && !raidDue()); // back-left corner
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
   const solids = [...room.userData.solids, ...door.userData.solids, ...fireplace.object.userData.solids, ...stove.object.userData.solids, ...bench.object.userData.solids];
-  const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders];
+  const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders, bedCollider()];
 
   addSunlight(scene);
   const dust = addSunbeams(scene);
@@ -115,6 +118,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
       shopUse.update();
       mapUse.update();
       phone.update();
+      bed.update();
       radio.update(dt);
       storage.show(true);
       heatMeter.show(true);
@@ -133,6 +137,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
       shopUse.reset();
       mapUse.reset();
       phone.reset();
+      bed.reset();
       radio.reset();
       police.reset();
       storage.show(false);
