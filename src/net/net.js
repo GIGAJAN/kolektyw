@@ -5,7 +5,7 @@
 // building they're in (its seed) and which loot is gone.
 //
 // Messages (plain objects):
-//   { t: 's', name, place, seed, x, z, yaw, moving }  where I am (10 times a second)
+//   { t: 's', name, place, seed, x, z, yaw, moving, y, prone, lean, climb, hide }  where I am and what my body does (10 times a second)
 //   { t: 'took', place, seed, netId }                  I picked up that piece of loot
 //   { t: 'bye' }                                       I'm leaving
 //   host only: { t: 'welcome', id, slot }  { t: 'full' }
@@ -230,6 +230,11 @@ function receive(msg) {
       moving: !!msg.moving,
       running: !!msg.running,
       crouch: !!msg.crouch,
+      y: num(msg.y),                 // feet height
+      prone: !!msg.prone,
+      lean: Math.max(-1, Math.min(1, Number(msg.lean) || 0)),
+      climb: !!msg.climb,
+      hide: !!msg.hide,
       noise: Math.max(0, Math.min(1, Number(msg.noise) || 0)),
       vis: Math.max(0, Math.min(1, Number(msg.vis ?? 1))),
       seen: performance.now(),
