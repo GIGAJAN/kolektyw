@@ -7,7 +7,7 @@ const STATE_PL = {
   patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', summon: 'woła cię do siebie',
   asleep: 'śpi w kanciapie', vodka: 'pije wódkę w kanciapie', smoke: 'pali papierosa',
   shakedown: 'targuje się', beat: 'bije pałką', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza',
-  bribed: 'przekupiony', investigate: 'idzie sprawdzić', approach: 'podchodzi do ciebie', aim: 'mierzy w niebo z rewolweru',
+  bribed: 'przekupiony', investigate: 'idzie sprawdzić', approach: 'podchodzi do ciebie', join: 'idzie za młodym', aim: 'mierzy w niebo z rewolweru',
 };
 
 const HTML = `

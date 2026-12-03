@@ -38,6 +38,7 @@ export const GUARD_TUNING = {
   noiseOnShout: 30,         // this is how he really hurts you: it wakes everything else
 
   hitReach: 1.5,            // m — how close he has to be to land the baton
+  reachUp: 3.0,             // m — your eyes this far above his feet (up a wagon or on a roof) and neither baton nor dog can reach you
   windup: 0.5,              // s with the baton raised: the player's cue to step back (per variant below)
   swingTime: 0.15,          // s of the blow itself (a variant may set its own swingTime / recoverTime)
   recoverTime: 0.7,         // s before he can swing again
@@ -97,6 +98,10 @@ export const DUO_TUNING = {
     followSlack: 2,         // m of slack before he starts walking again
     delegateCooldown: 8,    // s between sending the young one to check a noise
     restFor: 7,             // s he leans on something while the young one checks
+    joinAfter: 2,           // s the young one has been checking something before the old one gets up and follows
+    joinSpeed: 0.8,         // x his walk speed on the way: slower than the young one, but he comes
+    joinStop: 3.5,          // m from the spot he stops and watches
+    joinMax: 25,            // s he follows at most before he goes back to the rounds
     cuffRange: 3,           // m: if you go down with him this close, he cuffs you instead of walking away
   },
   alarm: {
@@ -326,6 +331,10 @@ export const DUO_LINES = {
     smoke: [
       { ru: 'Стой, перекур. Молодой — подождёт.', pl: 'Stój, przerwa. Młody poczeka.' },
       { ru: 'Старый человек должен отдыхать.', pl: 'Stary człowiek musi odpoczywać.' },
+    ],
+    join: [
+      { ru: 'Ладно, иду, иду. Не беги так, Капишон!', pl: 'Dobra, idę, idę. Nie biegnij tak, Kapiszon!' },
+      { ru: 'Погоди, я с тобой. Колени...', pl: 'Czekaj, idę z tobą. Kolana...' },
     ],
     send: [
       { ru: 'Капишон, проверь!', pl: 'Kapiszon, sprawdź!' },
