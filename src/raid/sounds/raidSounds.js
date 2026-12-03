@@ -341,6 +341,37 @@ function snip() {
   });
 }
 
+// Angle grinder through a thick cable: a rasping whine with a sputter of sparks.
+function grind() {
+  const rasp = highpass(1800);
+  const body = lowpass(900);
+  return makeBuffer(0.9, (t) => {
+    const fade = env(t, 0.03, 0.25);
+    let s = rasp(noise()) * 0.45 * (0.6 + 0.4 * Math.sin(TAU * 95 * t));
+    s += Math.sin(TAU * (520 + 30 * Math.sin(TAU * 6 * t)) * t) * 0.18;
+    s += body(noise()) * 0.3;
+    return s * fade * 0.8;
+  });
+}
+
+// A mine going off: a flat crack, a deep thump and a rumble of earth. Loud, short, no gore.
+function boom() {
+  const crack = highpass(1200);
+  const rumble = lowpass(260);
+  return makeBuffer(1.6, (t) => {
+    let s = crack(noise()) * Math.exp(-t / 0.03) * 0.9;
+    s += Math.sin(TAU * (90 - 55 * Math.min(t, 0.6)) * t) * Math.exp(-t / 0.35) * 1.0;
+    s += rumble(noise()) * Math.exp(-t / 0.5) * 0.9;
+    return Math.max(-1, Math.min(1, s * 0.9));
+  });
+}
+
+// One click of a dosimeter.
+function geiger() {
+  const tick = highpass(3000);
+  return makeBuffer(0.05, (t) => tick(noise()) * Math.exp(-t / 0.004) * 0.8 + Math.sin(TAU * 4200 * t) * Math.exp(-t / 0.002) * 0.3);
+}
+
 // Bag full: a dull thud and a rattle of the stuff inside.
 function bagFull() {
   const dull = lowpass(500);
@@ -463,6 +494,9 @@ const RECIPES = {
   farDog: { variants: 2, make: farDog },
   pickup: { variants: 3, make: pickup },
   snip: { variants: 2, make: snip },
+  grind: { variants: 1, make: grind },
+  boom: { variants: 1, make: boom },
+  geiger: { variants: 3, make: geiger },
   bagFull: { variants: 1, make: bagFull },
   driveHome: { variants: 1, make: driveHome },
   buzz: { variants: 1, make: buzz },

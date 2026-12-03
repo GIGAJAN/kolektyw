@@ -4,6 +4,7 @@
 import { UPGRADES } from '../data/upgrades.js';
 import { state } from '../state.js';
 import { createInteraction } from '../interact.js';
+import { renderToolRows } from '../raid/toolShopRows.js';
 import { levelOf, nextLevelOf, buyUpgrade } from './upgrades.js';
 import { createFuelRow } from './fuelRow.js'; // fuel for the generator (#90)
 
@@ -58,6 +59,7 @@ export function createUpgradeShop(camera, board, isPlaying, onBought, sfx = {}) 
       }
       list.appendChild(row);
     }
+    renderToolRows(list, button, render, sfx); // tool rows (src/raid/toolShopRows.js)
     list.appendChild(createFuelRow((r) => { if (r.ok) sfx.shopBuy?.(); else sfx.shopFail?.(); render(r.message, r.ok); }));
     money.textContent = `Masz: ${rub(state.money)}`;
     note.textContent = message;

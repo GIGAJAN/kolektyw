@@ -13,6 +13,7 @@ import { createRng } from './rng.js';
 import { buildBuilding } from './assemble.js';
 import { createLive } from '../hazards/live.js';
 import { createHazards } from '../hazards/index.js';
+import { createGates } from '../gates.js';
 
 function pickSeed() {
   const forced = DEBUG ? new URLSearchParams(location.search).get('seed') : null;
@@ -45,7 +46,8 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
       const car = new THREE.Group();
       scene.add(car);
       const live = ctx ? createLive({ scene, camera: ctx.camera, isPlaying: ctx.isPlaying }) : null;
-      const hazards = ctx ? createHazards({ scene, camera: ctx.camera, failRaid: ctx.failRaid, isPlaying: ctx.isPlaying }) : null;
+      const hazards = ctx ? createHazards({ scene, camera: ctx.camera, failRaid: ctx.failRaid, isPlaying: ctx.isPlaying, colliders }) : null;
+      const gates = ctx ? createGates({ scene, camera: ctx.camera, colliders, isPlaying: ctx.isPlaying }) : null;
       let content = null;
       let lamps = [];
       let time = 0;
@@ -66,6 +68,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         lamps = [];
         live?.stop();
         hazards?.stop();
+        gates?.stop();
       }
 
       function onEnter() {
@@ -85,6 +88,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         lamps = built.lamps;
         live?.start(built, pickups);
         hazards?.start(built, typeCfg);
+        gates?.start(built.gates);
 
         const { yard } = built;
         car.add(createCar());
@@ -113,6 +117,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
           time += dt;
           live?.update(dt);
           hazards?.update(dt);
+          gates?.update();
           for (const l of lamps) {
             const dip = Math.sin(time * 37 + l.phase) * Math.sin(time * 5.3 + l.phase * 2) > 0.9;
             l.light.intensity = l.base ? l.base * (dip ? 0.4 : 1) : 0;

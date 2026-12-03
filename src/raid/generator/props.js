@@ -12,6 +12,7 @@ export function createMaterials(extra = {}) {
     brick: m(0x8a4a35), copper: m(0xc87533, { roughness: 0.5, metalness: 0.4 }), tile: m(0x7f8a82), screen: m(0x14160f), concrete: m(0x8f8d84), moss: m(0x8a9174), rust: m(0x5a3a26),
     wood: m(0x5a4632), metal: m(0x3e443f, { roughness: 0.6, metalness: 0.5 }),
     straw: m(extra.straw ?? 0x7a6c44), coat: m(0x4a4f3f),
+    greenLamp: m(0x3d5a3a, { emissive: 0x3d5a3a, emissiveIntensity: 0.9 }),
     lampOn: m(0x8a4a35, { emissive: 0x8a4a35, emissiveIntensity: 0.8 }),
     floors: {}, walls: {},
     floor(color) { return (this.floors[color] ??= m(color, { roughness: 1 })); },
@@ -202,5 +203,20 @@ export const PROPS = {
     for (let y = 0.3; y < 2; y += 0.3) add(g, B(0.78, 0.2, 0.04), M.screen, 0, y, 0.26);
     add(g, B(0.05, 1.9, 0.05), M.copper, 0.42, 1.0, 0.29); // loose wire down the front
     return { group: g, w: 0.9, d: 0.5, h: 2.1, solid: true, top: false };
+  },
+  // ---- Radar base ----
+  // A control console: a low steel desk with a slanted panel of dark screens, dials and a green lamp.
+  console(rng, M) {
+    const g = new THREE.Group();
+    add(g, B(1.8, 0.8, 0.7), M.metal, 0, 0.4, 0);
+    const panel = add(g, B(1.7, 0.7, 0.08), M.metal, 0, 1.05, -0.12);
+    panel.rotation.x = -0.35;
+    for (const x of [-0.45, 0.45]) {
+      const scr = add(g, B(0.5, 0.35, 0.03), M.screen, x, 1.1, -0.07);
+      scr.rotation.x = -0.35;
+    }
+    add(g, B(0.04, 0.04, 0.03), M.greenLamp, 0.8, 1.2, -0.03);
+    add(g, B(1.2, 0.04, 0.2), M.concrete, 0, 0.82, 0.2); // a keyboard strip of dull keys
+    return { group: g, w: 1.8, d: 0.7, h: 1.4, solid: true, top: false };
   },
 };

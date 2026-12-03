@@ -4,8 +4,11 @@
 import { createHazardHud } from './hazardHud.js';
 import { createResidents } from './residents.js';
 import { createRotFloor } from './rotFloor.js';
+import { createMines } from './mines.js';
+import { createRadiation } from './radiation.js';
+import { createPatrol } from './patrol.js';
 
-export function createHazards({ scene, camera, failRaid, isPlaying }) {
+export function createHazards({ scene, camera, failRaid, isPlaying, colliders }) {
   const hud = createHazardHud();
   let active = [];
 
@@ -22,6 +25,9 @@ export function createHazards({ scene, camera, failRaid, isPlaying }) {
       const want = typeCfg.hazards ?? {};
       const base = { scene, camera, hud, failRaid, isPlaying };
       if (want.residents) active.push(createResidents({ ...base, doors: built.hazards.residentDoors }));
+      if (want.mines) active.push(createMines({ ...base, mines: built.hazards.mines }));
+      if (want.radiation && built.hazards.hotRooms.length) active.push(createRadiation({ ...base, rooms: built.hazards.hotRooms }));
+      if (want.patrol) active.push(createPatrol({ ...base, colliders, route: built.hazards.route }));
       if (want.rotFloor) active.push(createRotFloor({ ...base, patches: built.hazards.rotPatches }));
     },
     update(dt) { for (const h of active) h.update(dt); },

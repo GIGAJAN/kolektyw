@@ -8,12 +8,15 @@ import { generateLayout, edgeCentre } from './layout.js';
 import { createMaterials, PROPS } from './props.js';
 import { chooseLoot } from './cables.js';
 import { createValuableModel } from '../valuableModel.js';
+import { createElectronicsModel } from '../electronicsModels.js';
 import { ITEMS } from '../../data/items.js';
 import { buildYard } from './yard.js';
+import { buildRadarYard } from './radarYard.js';
 import { LOOT } from '../../data/loot.js';
 import { RAID } from '../../data/raid.js';
 import { HAZARDS } from '../../data/hazards.js';
 import { facadeBrick, tileBoxUV, decorateRooms, decorateFacade } from '../../ui/decor/place.js'; // posters, signs, facade (#38)
+import { makeGate } from '../gates.js';
 
 const FLOOR_TOP = 0.02;
 
@@ -36,7 +39,8 @@ export function buildBuilding(rng, typeCfg) {
   const colliders = [];
   const pickups = new Set();
   const blocked = []; // footprints of props and pillars: loot stays off them
-  const hazards = { residentDoors: [], rotPatches: [] }; // positions for src/raid/hazards/
+  const hazards = { residentDoors: [], rotPatches: [], mines: [], hotRooms: [], route: [] }; // positions for src/raid/hazards/
+  const gates = []; // locked grates (src/raid/gates.js)
 
   const box = (x0, x1, y0, y1, z0, z1, mat, solid = true) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat);
@@ -58,10 +62,20 @@ export function buildBuilding(rng, typeCfg) {
     box(r.x0, r.x1, H, H + 0.15, r.z0, r.z1, M.wall(0x5f5d56), false);
   }
 
+  // Locked rooms: a dead-end room (one doorway, not the entrance) behind a padlocked
+  // grate. Bolt cutters open it; the room holds extra loot (see the cable loop below).
+  const [lockLo, lockHi] = typeCfg.lockedRooms ?? [0, 0];
+  const lockedIds = new Set(rng.shuffle(rooms.filter((rm) => rm.id !== 0 && rm.doors.length === 1)).slice(0, rng.int(lockLo, lockHi)).map((rm) => rm.id));
+  for (const id of lockedIds) {
+    const d = rooms[id].doors[0];
+    gates.push(makeGate({ x: d.x, z: d.z, alongX: d.key.startsWith('h'), width: doorWidth, height: doorHeight }));
+  }
+  for (const g of gates) { group.add(g.group); colliders.push(g.collider); }
+
   // Walls: one piece for every cell edge that has a different room (or the
   // outside) on each side; a gap with a lintel above where there is a doorway.
   const roomStyle = (a, b) => {
-    if (a < 0 || b < 0) return facadeBrick(); // outside wall
+    if (a < 0 || b < 0) return typeCfg.outside === 'concrete' ? M.concrete : facadeBrick(); // outside wall
     return M.wall(G.templates[rooms[a].tpl].wall);
   };
   const wallPiece = (alongX, lo, hi, fixed, mat, door) => {
@@ -158,6 +172,7 @@ export function buildBuilding(rng, typeCfg) {
         }
       }
     }
+    if (tpl.hot) hazards.hotRooms.push(rect(room)); // radiation (hazards/radiation.js)
     if (tpl.requires) placeProp(room, tpl.requires);
     const n = Math.round(room.w * room.d * tpl.propsPerCell * typeCfg.propDensity * rng.range(0.6, 1.4));
     for (let i = 0; i < n; i++) placeProp(room, rng.weighted(tpl.props));
@@ -165,7 +180,7 @@ export function buildBuilding(rng, typeCfg) {
 
   // One fuse box on a wall in some room (not the entrance): cutting the power makes live cables safe.
   let fuseBox = null;
-  for (const room of rng.shuffle(rooms.slice(1))) {
+  for (const room of rng.shuffle(rooms.slice(1).filter((rm) => !lockedIds.has(rm.id)))) { // never behind a lock
     const placed = placeProp(room, 'fuseBox');
     if (placed) { fuseBox = placed.group; break; }
   }
@@ -175,7 +190,9 @@ export function buildBuilding(rng, typeCfg) {
   const liveChance = RAID.live.chanceByTier[LOOT.types[typeCfg.loot].tier] ?? 0;
   for (const room of rooms) {
     const r = rect(room);
-    for (const id of chooseLoot(rng, typeCfg.loot, room.tpl)) {
+    const found = chooseLoot(rng, typeCfg.loot, room.tpl);
+    if (lockedIds.has(room.id)) found.push(...chooseLoot(rng, typeCfg.loot, room.tpl), ...chooseLoot(rng, typeCfg.loot, room.tpl)); // the reward for the cutters
+    for (const id of found) {
       for (let attempt = 0; attempt < 25; attempt++) {
         let x, z, y = FLOOR_TOP;
         const tops = surfaces.get(room.id);
@@ -190,7 +207,8 @@ export function buildBuilding(rng, typeCfg) {
           if (blocked.some((b) => overlaps(spot, b, 0.5))) continue;
         }
         if (placedCables.some((q) => Math.hypot(q.x - x, q.z - z) < 0.8)) continue;
-        const model = ITEMS[id].kind === 'cable' ? createCableModel(id) : createValuableModel(id) /* electronics get their own models in #31 */;
+        const kind = ITEMS[id].kind;
+        const model = kind === 'cable' ? createCableModel(id) : kind === 'electronics' ? createElectronicsModel(id) : createValuableModel(id);
         model.position.set(x, y, z);
         model.rotation.y = rng.range(0, Math.PI * 2);
         // Some cables still carry current (see src/raid/hazards/live.js).
@@ -255,14 +273,15 @@ export function buildBuilding(rng, typeCfg) {
     minC = Math.min(minC, rm.c0); maxC = Math.max(maxC, rm.c0 + rm.w); maxR = Math.max(maxR, rm.r0 + rm.d);
   }
   const doorX = edgeCentre(layout.entranceKey).x;
-  const m = G.yardMargin;
-  const yard = buildYard({
-    group, colliders, rng, doorX,
-    bounds: { minX: minC * cell - m, maxX: maxC * cell + m, northZ: -maxR * cell - m },
-  });
+  const m = typeCfg.radar?.margin ?? G.yardMargin;
+  const bounds = { minX: minC * cell - m, maxX: maxC * cell + m, northZ: -maxR * cell - m };
+  const yard = typeCfg.radar
+    ? buildRadarYard({ group, colliders, gates, rng, doorX, bounds, cfg: typeCfg.radar })
+    : buildYard({ group, colliders, rng, doorX, bounds });
+  if (yard.mines) { hazards.mines = yard.mines; hazards.route = yard.route; }
 
   decorateRooms({ group, rng, rooms, rect, blocked, T });
   decorateFacade({ group, rooms, rect, doorX, H, T, type: typeCfg.type });
 
-  return { group, colliders, pickups, lamps, yard, hazards, fuseBox, tubeMat, roomCount: rooms.length };
+  return { group, colliders, pickups, lamps, yard, hazards, gates, fuseBox, tubeMat, roomCount: rooms.length };
 }
