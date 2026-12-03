@@ -23,6 +23,8 @@ import { createInteraction } from '../interact.js';
 import { createInventory } from './inventory.js';
 import { createItemModel } from './itemModel.js';
 import { revealCore } from './cableModels.js';
+import { createLightGem, measureLight } from './stealth.js';
+import { LIGHT } from '../data/stealth.js';
 import { coolDownHeat } from '../cellar/heat.js';
 import { armRaidCheck } from '../cellar/police.js';
 import { advanceDay } from '../market/prices.js';
@@ -39,6 +41,8 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
   const bag = createBag();
 
   const note = createRaidNote();
+  const gem = createLightGem(); // how visible you are (bottom of the screen)
+  let lightTimer = 0;
 
   // Getting out: walk to your car and press E (clean: you keep everything), or
   // failRaid() when you're caught / night falls (failed: part of the bag is lost).
@@ -129,6 +133,14 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         if (!timer.running) { timer.start(); setFlashlight(true); } // the clock starts when you arrive, light on
         timer.update(dt, player.isActive(), flashlightOn()); // and waits while the game is paused
         flashlight.update(dt, camera, flashlightStrength(timer.battery(), flashlight.time));
+        // How lit is the spot you're standing on? Not every frame: a few times a second is plenty.
+        lightTimer -= dt;
+        if (lightTimer <= 0) {
+          lightTimer = LIGHT.updateEvery;
+          measureLight(scene, camera.position, { own: flashlight.light, flashlightOn: flashlightOn(), moving: player.isMoving() });
+        }
+        gem.show(true);
+        gem.update();
         made.update?.(dt);
         sounds.update(dt, player.isActive());
         bag.show(true); // the bag readout belongs to the raid HUD only
@@ -149,6 +161,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         pickup.reset();
         carUse.reset();
         bag.show(false);
+        gem.show(false);
         timer.stop();
         flashlight.off();
       },

@@ -13,7 +13,9 @@ import { GUARD_TUNING } from '../data/guards.js';
 import { createCableModel } from './cableModels.js';
 import { createDepotHud } from './depotHud.js';
 import { createGuardSounds } from './sounds/guardSounds.js';
-import { createSpeechBubble } from './guardBubble.js';
+import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
+import { currentNoise, currentVisibility } from './stealth.js';
+import { SPOT } from '../data/stealth.js';
 import { state } from '../state.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
@@ -89,6 +91,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     scene.add(crate);
     solid(crate);
   }
+
+  const crateCount = colliders.length; // everything so far is crates
 
   // Invisible fence around the edge so you can't walk off into the dark.
   for (const [x0, x1, z0, z1] of [[-SIZE, SIZE, -SIZE - 1, -SIZE], [-SIZE, SIZE, SIZE, SIZE + 1], [-SIZE - 1, -SIZE, -SIZE, SIZE], [SIZE, SIZE + 1, -SIZE, SIZE]]) {
@@ -179,9 +183,11 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       variant,
       waypoints: route,
       startIndex: farthestFromStart(route),
+      blockers: colliders.slice(0, crateCount), // the crates: they block his eyes, never the dog's nose
     });
     Object.assign(routed, forTarget(post));
     post.bubble = createSpeechBubble(post.guard);
+    post.mark = createAwarenessMark(post.guard);
     guardSounds.push(createGuardSounds(post, scene));
     return post;
   };
@@ -237,12 +243,12 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // Everyone in the depot, as the guards see them: me (if I'm here) and friends.
   function playersHere() {
     const list = [];
-    if (here()) list.push({ id: isOnline() ? myNetId() : null, position: camera.position, moving: player.isMoving(), running: player.isRunning() });
+    if (here()) list.push({ id: isOnline() ? myNetId() : null, position: camera.position, moving: player.isMoving(), running: player.isRunning(), noise: currentNoise(), vis: currentVisibility() });
     if (myRole() === 'host') {
       const now = performance.now();
       for (const f of friendList()) {
         if (f.place !== 'depot' || now - f.seen > NET.forgetAfter * 1000) continue;
-        list.push({ id: f.id, position: new THREE.Vector3(f.x, 1.7, f.z), moving: f.moving, running: f.running });
+        list.push({ id: f.id, position: new THREE.Vector3(f.x, f.crouch ? 1.05 : 1.7, f.z), moving: f.moving, running: f.running, noise: f.noise, vis: f.vis });
       }
     }
     return list;
@@ -335,7 +341,11 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       const me = { position: camera.position, moving: player.isMoving(), running: player.isRunning() };
       if (mirroring() && snaps) posts.forEach((p, i) => snaps[i] && p.applySnapshot(snaps[i], dt)); // a friend: the host's guards
       else simulate(dt); // alone or the host
-      posts.forEach((p, i) => { guardSounds[i].update(dt, me); p.bubble.update(dt, camera); });
+      posts.forEach((p, i) => {
+        guardSounds[i].update(dt, me);
+        p.bubble.update(dt, camera);
+        p.mark.update(p.awareness, ['approach', 'shakedown', 'release', 'chase'].includes(p.state), SPOT.markFrom);
+      });
       if (mirroring() && promptUntil && performance.now() > promptUntil) { hud.prompt(null); promptUntil = 0; }
 
       const near = posts.reduce((a, b) =>
@@ -356,7 +366,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       hud.show(false);
       caughtTimer = 0;
       for (const g of guardSounds) g.stop();
-      for (const p of posts) p.bubble.hide();
+      for (const p of posts) { p.bubble.hide(); p.mark.hide(); }
       // The depot is built once, so put the guards and dogs back at their start points
       // (new names, on the lead, fresh arrival grace) for the next raid. In a room the
       // guards stay as they are while a friend is still in the depot.

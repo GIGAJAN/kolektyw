@@ -12,10 +12,13 @@ import * as THREE from 'three';
 import { GUARD_TUNING as T, DOG_TUNING as D, GUARD_LINES, rollGuardName, rollDogName } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
-import { sightScale } from './flashlight.js';
+import { SPOT } from '../data/stealth.js';
 
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
+const _eye = new THREE.Vector3();
+const _ray = new THREE.Ray();
+const _hitP = new THREE.Vector3();
 
 function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
@@ -40,8 +43,9 @@ export class GuardPost {
    * @param {Function} o.onCaught          () => void — the dog has you
    * @param {Function} o.onNoise           (amount) => void — feeds the noise meter
    */
-  constructor({ scene, waypoints, startIndex = 0, variant = 'kaban', onSay, onPrompt, onCaught, onNoise }) {
+  constructor({ scene, waypoints, startIndex = 0, variant = 'kaban', onSay, onPrompt, onCaught, onNoise, blockers = [] }) {
     this.scene = scene;
+    this.blockers = blockers; // crates and walls (Box3): they block his eyes, never the dog's nose
     this.waypoints = waypoints;
     this.startIndex = startIndex;
     this.onSay = onSay ?? (() => {});
@@ -80,7 +84,7 @@ export class GuardPost {
       s: this.state, t: this.targetId,
       gx: r(this.guard.position.x), gz: r(this.guard.position.z), gr: r(this.guard.rotation.y),
       dx: r(this.dog.position.x), dz: r(this.dog.position.z), dr: r(this.dog.rotation.y),
-      dm: this.dogMode, da: this.dogAnim, mv: this.moving, sw: r(this.swayDeg),
+      dm: this.dogMode, da: this.dogAnim, mv: this.moving, sw: r(this.swayDeg), aw: r(this.awareness),
     };
   }
 
@@ -95,6 +99,7 @@ export class GuardPost {
     this.dog.rotation.y += Math.atan2(Math.sin(snap.dr - this.dog.rotation.y), Math.cos(snap.dr - this.dog.rotation.y)) * k;
     if (snap.s !== this.state) this.setState(snap.s); // the music listens for this
     this.targetId = snap.t;
+    this.awareness = snap.aw ?? 0;
     this.dogMode = snap.dm;
     this.moving = snap.mv;
     this.leash.visible = snap.dm === 'leashed';
@@ -135,6 +140,7 @@ export class GuardPost {
     this.nextDrink = THREE.MathUtils.randFloat(T.drinkEvery[0], T.drinkEvery[1]);
     this.sinceDrink = 0;
     this.lastKnown.set(0, 0, 0);
+    this.awareness = 0; // 0..1: how sure he is that someone's there (1 = he's seen you)
     this.paid = false;
     this.onPrompt(null); // no bribe prompt left over from the last raid
 
@@ -176,8 +182,12 @@ export class GuardPost {
 
   // --- senses -------------------------------------------------------------
 
-  sees(dist, toPlayer, swayDeg) {
-    if (this.state === 'drink' || dist > T.viewDistance * sightScale()) return false; // a dark player is seen later
+  // He can see you if you're in his beam, close enough for how lit you are, and nothing's in between.
+  sees(dist, toPlayer, swayDeg, player = {}) {
+    const vis = player.vis ?? 1;
+    const range = T.viewDistance * (SPOT.minRange + (1 - SPOT.minRange) * vis); // in the dark only up close
+    if (this.state === 'drink' || dist > range) return false;
+    if (!this.clearLine(player.position)) return false;
     _w.set(0, 0, -1).applyQuaternion(this.guard.quaternion);
     const fwd = Math.atan2(_w.x, _w.z);
     const ang = Math.atan2(toPlayer.x, toPlayer.z);
@@ -187,9 +197,30 @@ export class GuardPost {
     return Math.abs(diff - swayDeg) < T.coneAngle / 2;
   }
 
+  // How loud you are (stealth.js: crouching ~0.1, walking 0.5, running or landing 1) sets how far he hears you.
   hears(dist, player) {
-    if (!player.moving) return false;                 // freeze and he cannot hear you
-    return dist < (player.running ? T.hearRunning : T.hearWalking);
+    const noise = player.noise ?? (!player.moving ? 0 : player.running ? 1 : T.hearWalking / T.hearRunning);
+    return noise > 0 && dist < T.hearRunning * noise; // freeze and he cannot hear you
+  }
+
+  // Is there open air between his eyes and you? Crates and walls block it.
+  clearLine(target) {
+    if (!target || this.blockers.length === 0) return true;
+    _eye.copy(this.guard.position).setY(1.6);
+    _w.copy(target).sub(_eye);
+    const dist = _w.length();
+    _ray.set(_eye, _w.normalize());
+    for (const box of this.blockers) {
+      if (box.containsPoint(_eye)) continue;
+      if (_ray.intersectBox(box, _hitP) && _hitP.distanceTo(_eye) < dist - 0.3) return false;
+    }
+    return true;
+  }
+
+  // Seeing you fills his awareness, faster the more lit you are; losing you drains it.
+  watch(seen, player, dt, faster = 1) {
+    if (seen) this.awareness = Math.min(1, this.awareness + dt * SPOT.rate * faster * Math.max(0.15, player.vis ?? 1));
+    else this.awareness = Math.max(0, this.awareness - dt * SPOT.forget);
   }
 
   dogSmells(player) {
@@ -234,6 +265,8 @@ export class GuardPost {
     const swayDeg = Math.sin((this.swayT / T.coneSwayPeriod) * Math.PI * 2) * T.coneSway;
     this.swayDeg = swayDeg;
     this.targetId = player.id ?? null;
+    if (['approach', 'shakedown', 'release', 'chase'].includes(this.state)) this.awareness = 1;
+    else if (['drink', 'bribed', 'giveup'].includes(this.state)) this.awareness = Math.max(0, this.awareness - dt * SPOT.forget);
     aimBeam(this.guard, swayDeg, this.state === 'drink' ? 52 : 0);
 
     let moving = false;
@@ -252,8 +285,10 @@ export class GuardPost {
           break;
         }
         // Nobody notices you in the first seconds: you arrive unseen and have time to listen.
-        const alert = this.age > T.arrivalGrace &&
-          (this.sees(dist, toPlayer, swayDeg) || this.hears(dist, player) || this.dogSmells(player));
+        // Seeing takes a moment (awareness fills up); hearing you or the dog's nose is instant suspicion.
+        const grace = this.age <= T.arrivalGrace;
+        this.watch(!grace && this.sees(dist, toPlayer, swayDeg, player), player, dt);
+        const alert = !grace && (this.awareness >= 0.5 || this.hears(dist, player) || this.dogSmells(player));
         if (alert) {
           this.lastKnown.copy(player.position);
           this.say('suspicious');
@@ -276,7 +311,8 @@ export class GuardPost {
         this.faceDirection(_v.subVectors(this.lastKnown, this.guard.position).setY(0).normalize(), dt);
         if (this.sayTimer > 2.2) { this.say('suspicious'); this.sayTimer = 0; }
         // He needs a real sighting to commit — hearing alone only makes him shout.
-        if (this.sees(dist, toPlayer, swayDeg) && this.timer > T.reactionDelay) {
+        this.watch(this.sees(dist, toPlayer, swayDeg, player), player, dt, 1.5);
+        if (this.awareness >= 1 && this.timer > T.reactionDelay) {
           this.say('approach');
           this.onNoise(T.noiseOnShout);
           this.setState('approach');

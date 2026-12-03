@@ -8,4 +8,12 @@ export const PLAYER = {
   bobAmount: 0.04,         // how much the view bounces while walking
   pickupRange: 2.2,        // how far away (metres) you can grab something with E
   bagCapacityKg: 20,       // how much your bag holds on a raid (far less than all the cable lying around)
+  // Stealth movement (src/raid/playerControls.js, src/raid/stealth.js)
+  crouchEyeHeight: 1.05,   // C: eyes this high while crouching
+  crouchSpeed: 1.5,        // m/s while crouching
+  crouchEase: 9,           // how fast you go down / up (higher = snappier)
+  jumpSpeed: 4.0,          // Space: upward speed at take-off (about 0.6 m high)
+  gravity: 13,             // m/s² pulling you back down
+  stepHeight: 0.4,         // you walk up anything this low without jumping
+  mantle: 0.8,             // mid-jump you pull yourself up onto anything this far above your feet
 };

@@ -28,6 +28,7 @@ export function createFlashlight(scene) {
       light.intensity = lit ? strength : 0;
     },
     off() { light.intensity = 0; },
+    light, // the light itself (stealth.js skips it: your own lamp doesn't hide you)
     get time() { return time; },
   };
 }

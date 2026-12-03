@@ -1,10 +1,12 @@
 // First-person controls: click to grab the mouse, WASD to walk, Shift to run,
-// mouse to look around, Esc to let go. Walls and big objects stop you.
+// C to crouch, Space to jump, mouse to look around, Esc to let go. Walls and
+// big objects stop you; anything low enough you step or jump up onto.
 // If the mouse can't be grabbed, you look around by dragging instead.
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { PLAYER } from '../data/player.js';
 import { createPauseMenu } from '../ui/pauseMenu.js';
+import { reportMovement, reportLanding } from './stealth.js';
 
 const KEYS = {
   forward: ['KeyW', 'ArrowUp'],
@@ -23,7 +25,17 @@ export function createPlayerControls(camera, colliders) {
 
   const pressed = new Set();
   const isDown = (action) => KEYS[action].some((code) => pressed.has(code));
-  window.addEventListener('keydown', (e) => pressed.add(e.code));
+  // Standing on: the floor (0) or the top of a crate. feetY = where your feet are.
+  let feetY = 0, vy = 0, grounded = true, crouch = false, eye = PLAYER.eyeHeight;
+  window.addEventListener('keydown', (e) => {
+    pressed.add(e.code);
+    if (!isActive() || e.repeat) return;
+    if (e.code === 'KeyC') crouch = !crouch; // toggle, so you can sneak for a long time
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (grounded) { vy = PLAYER.jumpSpeed; grounded = false; crouch = false; }
+    }
+  });
   window.addEventListener('keyup', (e) => pressed.delete(e.code));
   window.addEventListener('blur', () => pressed.clear()); // don't keep walking after alt-tab
 
@@ -105,20 +117,42 @@ export function createPlayerControls(camera, colliders) {
     step.set(0, 0, 0).addScaledVector(forward, ahead).addScaledVector(side, strafe);
 
     const moving = step.lengthSq() > 0;
-    lastMove = { moving, running: moving && isDown('run') };
+    const running = moving && isDown('run') && !crouch;
+    lastMove = { moving, running };
     if (moving) {
-      const running = isDown('run');
-      step.normalize().multiplyScalar((running ? PLAYER.runSpeed : PLAYER.walkSpeed) * dt);
+      const speed = crouch ? PLAYER.crouchSpeed : running ? PLAYER.runSpeed : PLAYER.walkSpeed;
+      step.normalize().multiplyScalar(speed * dt);
       // Move along X and Z separately so you slide along walls instead of sticking.
-      tryMove(camera.position, step.x, 0, colliders);
-      tryMove(camera.position, 0, step.z, colliders);
-      bobTime += dt * (running ? 12 : 9);
+      const reach = grounded ? PLAYER.stepHeight : PLAYER.mantle; // mid-jump you can grab an edge and climb up
+      tryMove(camera.position, step.x, 0, colliders, feetY, eye, reach);
+      tryMove(camera.position, 0, step.z, colliders, feetY, eye, reach);
+      bobTime += dt * (crouch ? 6 : running ? 12 : 9);
     }
 
-    // Gentle head bob that eases back to still when you stop.
-    const targetBob = moving ? Math.sin(bobTime) * PLAYER.bobAmount : 0;
+    // Up and down: jumping, falling off a crate, stepping up onto something low.
+    const ground = groundUnder(camera.position.x, camera.position.z, feetY, colliders, grounded ? PLAYER.stepHeight : PLAYER.mantle);
+    if (!grounded || feetY > ground + 0.001) {
+      vy -= PLAYER.gravity * dt;
+      feetY += vy * dt;
+      if (feetY <= ground) {
+        if (vy < -3) reportLanding(); // a real drop, not a little step
+        feetY = ground; vy = 0; grounded = true;
+      } else grounded = false;
+    } else {
+      feetY = ground; // walked up onto something low
+    }
+
+    // Crouching eases you down and back up; a gentle head bob while walking.
+    eye += ((crouch ? PLAYER.crouchEyeHeight : PLAYER.eyeHeight) - eye) * Math.min(1, dt * PLAYER.crouchEase);
+    const targetBob = moving && grounded ? Math.sin(bobTime) * PLAYER.bobAmount * (crouch ? 0.5 : 1) : 0;
     bob += (targetBob - bob) * Math.min(1, dt * 12);
-    camera.position.y = PLAYER.eyeHeight + bob;
+    camera.position.y = feetY + eye + bob;
+    reportMovement({ moving, running, crouch, dt });
+  }
+
+  // A new place: back on the floor, standing up.
+  function resetVertical() {
+    feetY = 0; vy = 0; grounded = true; crouch = false; eye = PLAYER.eyeHeight;
   }
 
   // True while the player is in the game (not on the pause screen).
@@ -128,22 +162,37 @@ export function createPlayerControls(camera, colliders) {
     update,
     controls,
     isActive,
+    resetVertical,
+    isCrouching: () => crouch,
     isMoving: () => isActive() && lastMove.moving,
     isRunning: () => isActive() && lastMove.running,
   };
 }
 
-function isBlocked(x, z, colliders) {
+// Something blocks you if it's in your way between your knees and your eyes:
+// lower than a step you walk up onto, higher than your eyes you pass under (door lintels).
+function isBlocked(x, z, colliders, feetY, eye, reach = PLAYER.stepHeight) {
   const r = PLAYER.radius;
   return colliders.some(
     (box) =>
-      box.min.y < PLAYER.eyeHeight && // things above your head (like a door lintel) don't block
+      box.min.y < feetY + eye && box.max.y > feetY + reach &&
       x + r > box.min.x && x - r < box.max.x && z + r > box.min.z && z - r < box.max.z
   );
 }
 
-function tryMove(position, dx, dz, colliders) {
-  if (!isBlocked(position.x + dx, position.z + dz, colliders)) {
+// The highest top you could be standing on here (0 = the floor).
+function groundUnder(x, z, feetY, colliders, reach = PLAYER.stepHeight) {
+  const r = PLAYER.radius * 0.6; // most of your feet must be on it
+  let ground = 0;
+  for (const box of colliders) {
+    if (box.max.y > feetY + reach || box.max.y <= ground) continue;
+    if (x + r > box.min.x && x - r < box.max.x && z + r > box.min.z && z - r < box.max.z) ground = box.max.y;
+  }
+  return ground;
+}
+
+function tryMove(position, dx, dz, colliders, feetY, eye, reach) {
+  if (!isBlocked(position.x + dx, position.z + dz, colliders, feetY, eye, reach)) {
     position.x += dx;
     position.z += dz;
   }

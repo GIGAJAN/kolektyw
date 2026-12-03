@@ -2,6 +2,9 @@
 // Seen for a moment = caught (failRaid('caught')); no shooting. They also hear
 // running and loud work (gate cutting, the grinder) through 'raid:noise'.
 import * as THREE from 'three';
+import { currentNoise, currentVisibility } from '../stealth.js';
+import { createAwarenessMark } from '../guardBubble.js';
+import { SPOT } from '../../data/stealth.js';
 import { PATROL_TUNING as T } from '../../data/guards.js';
 import { attachSound, playBuffer, isAudioReady } from '../../audio/audio.js';
 import { raidBuffer } from '../sounds/raidSounds.js';
@@ -40,9 +43,14 @@ export function createPatrol({ route, colliders, scene, camera, hud, failRaid, i
       last.copy(camera.position);
       haveLast = true;
       const speed = moved <= T.maxJump ? moved / dt : 0;
-      const player = { position: camera.position, running: speed > T.runSpeed };
+      const player = { position: camera.position, running: speed > T.runSpeed, noise: currentNoise(), vis: currentVisibility() };
       spotted = 0;
       if (isPlaying() && !caught) for (const p of patrols) p.update(dt, player);
+      // A ? over a soldier's head while he's making you out, ! when he's nearly sure.
+      for (const p of patrols) {
+        p.mark ??= createAwarenessMark(p.model);
+        p.mark.update(p.spot, p.spot >= 0.7, SPOT.markFrom);
+      }
       if (spotted > 0.15 && !caught) hud.say('Żołnierz cię zauważył! Zejdź mu z oczu!', 400);
 
       // Boots, so you can hear them coming.

@@ -229,6 +229,9 @@ function receive(msg) {
       x: num(msg.x), z: num(msg.z), yaw: num(msg.yaw),
       moving: !!msg.moving,
       running: !!msg.running,
+      crouch: !!msg.crouch,
+      noise: Math.max(0, Math.min(1, Number(msg.noise) || 0)),
+      vis: Math.max(0, Math.min(1, Number(msg.vis ?? 1))),
       seen: performance.now(),
     });
     if (isNew) changed();

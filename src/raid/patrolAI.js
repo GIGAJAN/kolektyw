@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { PATROL_TUNING as T } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam } from './guardModel.js';
-import { sightScale } from './flashlight.js';
+import { SPOT } from '../data/stealth.js';
 
 const _v = new THREE.Vector3();
 const _ray = new THREE.Ray();
@@ -70,10 +70,11 @@ export class Patrol {
     return true;
   }
 
-  inCone(player) {
+  // vis: how lit you are (stealth.js); in the dark a soldier only sees you up close.
+  inCone(player, vis = 1) {
     _v.set(player.x - this.model.position.x, 0, player.z - this.model.position.z);
     const dist = _v.length();
-    if (dist > T.viewDistance * sightScale()) return false; // a dark player is seen later
+    if (dist > T.viewDistance * (SPOT.minRange + (1 - SPOT.minRange) * vis)) return false;
     const fwd = _fwd.set(0, 0, -1).applyQuaternion(this.model.quaternion);
     let diff = THREE.MathUtils.radToDeg(Math.atan2(_v.x, _v.z) - Math.atan2(fwd.x, fwd.z));
     diff = (((diff + 180) % 360) + 360) % 360 - 180;
@@ -99,9 +100,9 @@ export class Patrol {
 
     if (this.state === 'patrol') {
       if (this.moveTo(this.route[this.idx], T.walkSpeed, dt) < 0.4) this.idx = (this.idx + 1) % this.route.length;
-      if (player.running && this.age > T.arrivalGrace && Math.hypot(p.x - this.model.position.x, p.z - this.model.position.z) < T.hearRunning) {
-        this.hear(p, T.hearRunning);
-      }
+      // He hears you as far as you're loud: running or landing a jump, not sneaking.
+      const noise = player.noise ?? (player.running ? 1 : 0);
+      if (noise > 0.6 && this.age > T.arrivalGrace) this.hear(p, T.hearRunning * noise);
     } else { // investigate
       const left = this.moveTo(this.target, T.investigateSpeed, dt);
       moving = left > 0.6;
@@ -110,8 +111,10 @@ export class Patrol {
 
     // Seeing: narrow cone, clear line, and not during the arrival grace.
     const eyes = _hit.copy(this.model.position).setY(1.55).clone();
-    const seen = this.age > T.arrivalGrace && this.inCone(p) && this.clearLine(eyes, p);
-    this.spot = seen ? Math.min(1, this.spot + dt / T.reactionDelay) : Math.max(0, this.spot - dt * T.forgetRate);
+    const vis = player.vis ?? 1;
+    const seen = this.age > T.arrivalGrace && this.inCone(p, vis) && this.clearLine(eyes, p);
+    // In the dark it takes him longer to be sure it's you.
+    this.spot = seen ? Math.min(1, this.spot + dt / T.reactionDelay * Math.max(0.2, vis)) : Math.max(0, this.spot - dt * T.forgetRate);
     if (seen && this.state === 'patrol') { this.state = 'investigate'; this.timer = 0; this.target.set(p.x, 0, p.z); }
     this.onSpot(this.spot);
     if (this.spot >= 1) { this.spot = 0; this.onCaught(); }
