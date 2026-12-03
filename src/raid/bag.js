@@ -88,7 +88,7 @@ export function createBag() {
 function createBagHud() {
   const box = document.createElement('div');
   box.style.cssText = `
-    position: fixed; left: 16px; top: 44px; pointer-events: none;
+    position: fixed; left: 16px; top: 44px; pointer-events: none; display: none; /* shown only on a raid */
     color: #ddd6c4; font: bold 14px monospace; text-shadow: 0 0 6px #000;
     transition: transform .15s;`;
   box.innerHTML = `<div>🎒 <span></span></div>

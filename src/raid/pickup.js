@@ -70,6 +70,8 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
       return;
     }
     playPickup(scene);
+    // Friends in the same building lose this piece too (src/net/avatars.js).
+    window.dispatchEvent(new CustomEvent('raid:took', { detail: { netId: target.userData.netId } }));
     setGlow(target, NO_GLOW);
     target.removeFromParent();
     pickups.delete(target);

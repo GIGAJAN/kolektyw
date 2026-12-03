@@ -98,7 +98,12 @@ export function removeMetal(metalId, kg) {
 
 const SAVE_VERSION = 1; // bump when the saved shape changes in a way old saves can't cope with
 
+// Playing in a friend's shared cellar (src/net/sharedCellar.js): your own save is left alone.
+let savingEnabled = true;
+export function setSavingEnabled(on) { savingEnabled = on; }
+
 export function saveGame() {
+  if (!savingEnabled) return false;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, ...state }));
     return true;
@@ -179,6 +184,11 @@ function applySave(saved) {
     }
   }
   Object.assign(state, fresh);
+}
+
+// Replace the whole state with one received from the host of a shared cellar (checked like a save).
+export function replaceState(snapshot) {
+  if (isObj(snapshot)) applySave(snapshot);
 }
 
 // Returns true if a save was found and loaded; otherwise the state stays fresh.

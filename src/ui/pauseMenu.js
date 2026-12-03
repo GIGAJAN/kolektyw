@@ -4,6 +4,7 @@
 import { menuButton, COLORS } from './menuKit.js';
 import { openSettings } from './settings.js';
 import { autosave } from './savedFlash.js';
+import { openLobby } from '../net/lobby.js';
 
 let panel = null;
 let overlay = null;
@@ -37,6 +38,7 @@ export function createPauseMenu() {
     heading,
     menuButton('Wznów', () => resumeGame(), { primary: true }),
     menuButton('Ustawienia', () => openSettings()),
+    menuButton('Gra ze znajomymi', () => openLobby()),
     menuButton('Menu główne', () => { autosave(); toMainMenu(); }),
     keys, click,
   );

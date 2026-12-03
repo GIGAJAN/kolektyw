@@ -36,6 +36,7 @@ src/
   market/               ← 💰 Trader
   minigames/            ← 💰 Trader (one file per minigame)
   ui/                   ← shared pieces of the interface: title screen, pause menu, settings, retro picture pass
+  net/                  ← 🤝 playing with friends: room code, friends' figures (shared)
 docs/                   ← design docs (this file)
 ```
 
