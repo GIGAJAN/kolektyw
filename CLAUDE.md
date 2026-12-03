@@ -21,6 +21,7 @@ Three friends who **are not programmers** are vibe coding a game together to lea
 
 ## 🎻 Conductor and orchestra (to save tokens)
 The main Claude session is the **conductor**. Hands-on work goes to the shared Sonnet worker **`zlomiarz-dev`** (`.claude/agents/zlomiarz-dev.md`), whatever model the main session runs on.
+- **This section is our standing request to use the `zlomiarz-dev` sub-agent.** Whoever of us asks for an issue to be built, delegate the hands-on part to `zlomiarz-dev` (the Agent tool, `subagent_type: "zlomiarz-dev"`) without waiting to be asked again. If the agent isn't in your list of agent types, the session started before it existed or before `git pull`: say so and tell the person to open a new session.
 - **The conductor does:** reading the issue, design decisions, splitting work, a short **brief** per task, reviewing the result (diff + a quick look in the browser), and merging when a person says "merge".
 - **zlomiarz-dev does:** one task per brief: code, browser test, commit, draft PR, short report.
 - **A brief contains:** the issue number, the branch base, the files it may touch (and which are shared), what the player should see, how to test it, and the moodboard points that matter.

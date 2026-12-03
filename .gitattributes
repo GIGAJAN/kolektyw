@@ -1,0 +1,3 @@
+# The Claude agent and launch files must keep LF line endings on every computer
+# (a Windows checkout with CRLF can break the agent header).
+.claude/** text eol=lf
