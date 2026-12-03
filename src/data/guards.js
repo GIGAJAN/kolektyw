@@ -48,6 +48,15 @@ export const GUARD_TUNING = {
   beamLength: 12,           // m of visible cone
   beamRange: 34,            // m the light itself reaches
   beamIntensity: 40,
+  // How the visible cone and its light pool look (src/raid/torchBeam.js).
+  beamOpacity: 0.12,        // brightness of the cone at the lens, in its bright core
+  beamFade: 1.3,            // how fast it dims along its length (higher = dies sooner)
+  beamEdge: 1.6,            // how soft the rim is (higher = thinner bright core)
+  beamSteps: 5,             // brightness levels (the PS1 banding)
+  beamShimmer: 0.25,        // 0..1, how much the drifting dust dims it
+  beamShimmerSpeed: 0.6,    // how fast the dust drifts
+  beamPoolRadius: 1.6,      // m, size of the light patch where the beam lands (far away)
+  beamPoolOpacity: 0.2,     // brightness of that patch
 };
 
 // The two silhouettes play differently, not just look different. The dried one is light

@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { GUARD_COLORS as C, GUARD_TUNING as T } from '../data/guards.js';
 import { addCigarette, animateSmoking } from './guardSmoke.js';
 import { buildOpenJacket } from './guardJacket.js';
+import { createBeamCone, createBeamPool, placeBeamPool, hideBeamPool } from './torchBeam.js';
 
 const materials = new Map();
 function mat(color) {
@@ -479,14 +480,10 @@ export function createGuard(variantName = 'kaban') {
   target.position.set(0, 0, L);
   beamPivot.add(light, target);
   light.target = target;
-  // A faint cone so the beam is visible in fog — this is how the player sees the sway.
-  const cone = new THREE.Mesh(
-    new THREE.ConeGeometry(L * 0.27, L, 12, 1, true),
-    new THREE.MeshBasicMaterial({
-      color: C.beam, transparent: true, opacity: 0.055, side: THREE.DoubleSide,
-      depthWrite: false, blending: THREE.AdditiveBlending,
-    }),
-  );
+  // A soft, fading, dithered cone so the beam is visible in fog — this is how the player
+  // sees the sway. Its look is in torchBeam.js. The pool is the patch of light where it lands.
+  const cone = createBeamCone(L);
+  const pool = createBeamPool();
   cone.rotation.x = -Math.PI / 2;          // apex at the lens, opening forward
   cone.position.z = L / 2;
   cone.userData.beamLength = L;          // the grey-room viewer shrinks it to fit its small room
@@ -549,13 +546,14 @@ export function createGuard(variantName = 'kaban') {
     headPivot.add(cap);
   }
   body.add(headPivot);
+  guard.add(pool);   // flat patch of light: clipBeam moves it to where the beam lands
 
   guard.userData = {
     variant: variantName,
     height: v.headY + v.headR * v.headStretch + 0.16,
     parts: {
       body, legL: legs[0], legR: legs[1], armL, armR, headPivot,
-      handL, handR, torch, baton, glass, lens, beamPivot, light, cone, leashAnchor,
+      handL, handR, torch, baton, glass, lens, beamPivot, light, cone, pool, leashAnchor,
     },
     phase: Math.random() * 6.28,
     sway: Math.random() * 6.28,
@@ -647,6 +645,7 @@ export function setTorch(guard, on) {
   const p = guard.userData.parts;
   p.light.intensity = on ? T.beamIntensity : 0;
   p.cone.visible = on;
+  if (!on) hideBeamPool(p.pool);
   p.lens.material.color.setHex(on ? C.lens : C.lensOff);
 }
 
@@ -686,6 +685,7 @@ export function setBeamOn(guard, on) {
   const p = guard.userData.parts;
   p.light.visible = on;
   p.cone.visible = on;
+  if (!on) hideBeamPool(p.pool);
   p.lens.material.color.setHex(on ? C.lens : C.lensOff);
 }
 
@@ -695,17 +695,50 @@ export function setBeamOn(guard, on) {
  * scene's colliders). The light itself is stopped by shadows; this is only the cone.
  */
 const _ray = new THREE.Ray(), _hit = new THREE.Vector3();
+const _n = new THREE.Vector3(), _c = new THREE.Vector3(), _s = new THREE.Vector3(), _gq = new THREE.Quaternion();
 export function clipBeam(guard, boxes) {
   const p = guard.userData.parts;
   const L = p.cone.userData.beamLength;
   p.beamPivot.getWorldPosition(_ray.origin);
   _ray.direction.set(0, 0, 1).transformDirection(p.beamPivot.matrixWorld);
   let reach = L;
+  let hitBox = null;
   for (const b of boxes) {
     if (b.containsPoint(_ray.origin)) continue;      // he is standing in it (a doorway, a bush)
-    if (_ray.intersectBox(b, _hit)) reach = Math.min(reach, _hit.distanceTo(_ray.origin));
+    if (_ray.intersectBox(b, _hit)) {
+      const d = _hit.distanceTo(_ray.origin);
+      if (d < reach) { reach = d; hitBox = b; }
+    }
+  }
+  // Pointed at the ground (he is drinking): the floor, at the height of his feet, stops it too.
+  guard.getWorldPosition(_s);
+  const rise = _ray.origin.y - _s.y;
+  let floorHit = false;
+  if (_ray.direction.y < -0.02 && rise > 0) {
+    const d = rise / -_ray.direction.y;
+    if (d < reach) { reach = d; floorHit = true; hitBox = null; }
   }
   reach = Math.max(0.3, reach);
   p.cone.scale.setScalar(reach / L);
   p.cone.position.z = reach / 2;
+  // The light pool: only while the torch is on and the beam really lands on something.
+  if (!p.cone.visible) { hideBeamPool(p.pool); return; }
+  if (!hitBox && !floorHit) { placeBeamPool(p.pool, false); return; }
+  _ray.at(reach, _hit);
+  if (floorHit) _n.set(0, 1, 0);
+  else {
+    // Which face of the box was hit: the axis where the point is furthest out, as a share of the half size.
+    hitBox.getCenter(_c);
+    hitBox.getSize(_s);
+    const dx = (_hit.x - _c.x) / Math.max(_s.x, 1e-4), dy = (_hit.y - _c.y) / Math.max(_s.y, 1e-4), dz = (_hit.z - _c.z) / Math.max(_s.z, 1e-4);
+    const ax = Math.abs(dx), ay = Math.abs(dy), az = Math.abs(dz);
+    if (ax >= ay && ax >= az) _n.set(Math.sign(dx), 0, 0);
+    else if (ay >= az) _n.set(0, Math.sign(dy), 0);
+    else _n.set(0, 0, Math.sign(dz));
+  }
+  // The pool is a child of the guard, so hand it over in the guard's own space.
+  guard.worldToLocal(_hit);
+  guard.getWorldQuaternion(_gq).invert();
+  _n.applyQuaternion(_gq);
+  placeBeamPool(p.pool, true, _hit, _n, reach, L);
 }
