@@ -9,16 +9,30 @@ import { createBarrelStove } from './barrelStove.js';
 import { createStoveStation } from './stoveStation.js';
 import { createStrippingBench } from './strippingBench.js';
 import { createStripStation } from './stripStation.js';
+import { createElectronicsBench } from './electronicsBench.js'; // electronics workbench (#34)
+import { createSmeltStation } from './smeltStation.js'; // smelting furnace crucible (#90)
+import { createChemLab } from './chemLab.js'; // chemical lab (#35)
+import { createGenerator } from './generator.js'; // generator (#90)
 import { createStorageHud } from './storageHud.js';
+import { createHeatMeter } from './heat.js';
+import { createPoliceRaid } from './policeRaid.js'; // militia raid when Heat is too high (#29)
 import { createProps } from './props.js';
+import { createUpgradeShop } from './upgradeShop.js';
+import { createBicycle } from './garageVisuals.js';
+import { createMapBoard, createLocationMap } from './locationMap.js';
+import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
 import { glowTexture } from './textures.js';
+import { createCellarAudio } from './cellarAudio.js';
+import { createCourtyardDoor } from './courtyardDoor.js';
+import { makePoster, makeCalendar, hang } from '../ui/decor/place.js'; // poster and calendar on the wall (#38)
+import { createRadio } from '../market/radio.js'; // the news radio (#25) lives in the market folder
 
 // Direction the sunlight travels (from the yard, down through the windows).
 const SUN_DIR = new THREE.Vector3(-1.2, -2.0, 3).normalize();
 
 // camera: the player's eyes (shared with the raid). onDoor: called when leaving.
 // isPlaying: false while the pause screen is up (so E does nothing then).
-export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
+export function createCellarView(camera, { onDoor, isPlaying = () => true, locations = [], goTo = () => {} }) {
   const scene = new THREE.Scene();
   const fog = 0x16130f; // dark, warm, a bit smoky
   scene.background = new THREE.Color(fog);
@@ -41,8 +55,31 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
   // Stripping bench along the right wall: the slow way to bright copper (#17).
   const bench = createStrippingBench({ position: new THREE.Vector3(ROOM.w / 2 - 0.35, 0, -1.4), facing: Math.PI / 2 });
   scene.add(bench.object);
-  const benchUse = createStripStation(camera, bench, isPlaying);
+  const generator = createGenerator(scene, camera, isPlaying, room.userData.solids); // back-right corner, once bought
+  const audio = createCellarAudio(scene, { fireplace, stove, bench, generator }); // all cellar sounds (#84)
+  const benchUse = createStripStation(camera, bench, isPlaying, audio.sfx.benchStart);
+  const electronics = createElectronicsBench(scene, camera, isPlaying, room.userData.solids);
+  const lab = createChemLab(scene, camera, isPlaying, room.userData.solids); // front wall, right corner
+  const smelter = createSmeltStation(scene, camera, stove, isPlaying);
   const storage = createStorageHud();
+  // Catalogue board on the right wall opens the upgrade shop (#19); upgrades change how the stations look.
+  const board = createUpgradeBoard();
+  scene.add(board);
+  const upgradeLook = () => { applyUpgradeVisuals({ stove, bench, electronics, lab }); smelter.refresh(); };
+  upgradeLook();
+  const shopUse = createUpgradeShop(camera, board, isPlaying, upgradeLook, audio.sfx);
+  // Map on the front wall (#23): E opens it, pick a raid there.
+  const mapBoard = createMapBoard();
+  scene.add(mapBoard);
+  const mapUse = createLocationMap(camera, mapBoard, { locations, goTo, isPlaying, sfx: audio.sfx });
+  hang(scene, makePoster(2, 0.62), 3.2, 1.5, -ROOM.d / 2 + 0.01, 'n', -0.03); // "Tomorrow will be bright", back wall
+  hang(scene, makeCalendar(0.3), 0, 1.55, -ROOM.d / 2 + 0.01, 'n'); // between the windows
+  scene.add(createBicycle()); // your first vehicle leans in the front-left corner (#24)
+  const yardDoor = createCourtyardDoor(camera, { goTo, isPlaying }); // stairwell door to the courtyard + elevator (#88)
+  scene.add(yardDoor.object);
+  const radio = createRadio(scene, camera, isPlaying); // table + radio at the back wall, E to listen
+  const heatMeter = createHeatMeter();
+  const police = createPoliceRaid(scene, camera, door);
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
@@ -68,10 +105,18 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
     exposure: 1.45,
     update(dt) {
       fireplace.update(dt);
+      audio.update(dt);
+      if (police.update(dt)) { stove.update(dt); storage.update(); heatMeter.update(); return; } // the militia is here: everything else waits
       stove.update(dt);
       stoveUse.update(dt);
-      benchUse.update(dt);
+      benchUse.update(dt); electronics.update(); smelter.update(dt); generator.update(); lab.update();
+      shopUse.update();
+      mapUse.update();
+      yardDoor.update();
+      radio.update(dt);
       storage.show(true);
+      heatMeter.show(true);
+      heatMeter.update();
       storage.update();
       dust.update(dt);
       if (!left && atDoor()) {
@@ -82,8 +127,14 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true }) {
     onLeave: () => {
       left = false;
       stoveUse.reset();
-      benchUse.reset();
+      benchUse.reset(); electronics.reset(); smelter.reset(); generator.reset(); lab.reset();
+      shopUse.reset();
+      mapUse.reset();
+      yardDoor.reset();
+      radio.reset();
+      police.reset();
       storage.show(false);
+      heatMeter.show(false);
     },
   };
 }

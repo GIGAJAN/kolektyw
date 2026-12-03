@@ -1,13 +1,15 @@
-// The OKT guard's behaviour. He would much rather be paid than fight — but he will fight.
+// The OKT guard's behaviour. Money first, baton second, dog for those who ignore him.
 //
-// patrol → suspicious → approach → SHAKEDOWN → (paid) bribed
-//                                            \ (no money in time, you are in reach) → BEAT
-//                                            \ (you walk off) → release → chase → giveup
-// chase → (he reaches you) → BEAT → (you get clear) → chase, or the dog, or giveup
+// patrol → suspicious → SUMMON ("come here", 30 s on the clock)
+//   summon → (you walk up to him) → SHAKEDOWN → (paid) bribed
+//                                             \ (you stand there and don't pay) → BEAT → (paid) bribed
+//   summon → (30 s pass and you never came) → release: the dog comes off the lead and BITES
+//          → chase → (he reaches you) → shakedown, now at the higher price
 //
-// Standing still makes you unhearable: freezing beats his ears, the swaying beam beats
-// his eyes, stepping back when the baton goes up beats the baton, and the dog's nose
-// beats all of it — which is why the dog exists.
+// He only hits you if you are standing in front of him and refuse to pay. He only sets
+// the dog on you if you ignore him for the whole countdown. Freezing beats his ears,
+// the swaying beam beats his eyes, stepping back while the baton is up beats the baton,
+// and paying beats everything.
 
 import * as THREE from 'three';
 import {
@@ -15,9 +17,15 @@ import {
 } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam, setStrikePose } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
+import { sightScale } from './flashlight.js';
 
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
+
+// The states in which he is dealing with a particular player (the depot uses this to
+// keep him on the same person, and to call him off when that person goes down).
+export const HOSTILE_STATES = ['summon', 'shakedown', 'beat', 'release', 'chase'];
+const SWING_PHASES = ['windup', 'strike', 'recover'];
 
 function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
@@ -35,17 +43,19 @@ export class GuardPost {
    * @param {object} o
    * @param {THREE.Scene} o.scene
    * @param {THREE.Vector3[]} o.waypoints  patrol route, at least 2 points
+   * @param {number} [o.startIndex]      which waypoint he starts at (default 0)
    * @param {string} o.variant             'kaban' | 'suchar' — also picks his speed and blows
    * @param {Function} o.onSay             ({ru, pl, state, name}) => void — subtitles
-   * @param {Function} o.onPrompt          (text|null) => void — the bribe prompt
-   * @param {Function} o.onCaught          () => void — the dog has you
+   * @param {Function} o.onPrompt          (text|null) => void — the bribe prompt and countdown
+   * @param {Function} o.onCaught          () => void — kept for older pages; the dog now bites via onHit
    * @param {Function} o.onNoise           (amount) => void — feeds the noise meter
-   * @param {Function} o.onHit             (damage, fromPosition) => void — a baton blow landed
+   * @param {Function} o.onHit             (damage, fromPosition, source) => void — a baton blow
+   *                                       (source 'baton') or a dog bite (source 'dog') landed
    */
-  constructor({ scene, waypoints, variant = 'kaban', onSay, onPrompt, onCaught, onNoise, onHit }) {
+  constructor({ scene, waypoints, startIndex = 0, variant = 'kaban', onSay, onPrompt, onCaught, onNoise, onHit }) {
     this.scene = scene;
     this.waypoints = waypoints;
-    this.wpIndex = 0;
+    this.startIndex = startIndex;
     this.onSay = onSay ?? (() => {});
     this.onPrompt = onPrompt ?? (() => {});
     this.onCaught = onCaught ?? (() => {});
@@ -55,15 +65,10 @@ export class GuardPost {
     this.variant = variant;
     this.t = { ...GUARD_TUNING, ...(GUARD_VARIANT_TUNING[variant] ?? {}) };
 
-    this.name = rollGuardName();
-    this.dogName = rollDogName();
-
     this.guard = createGuard(variant);
-    this.guard.position.copy(waypoints[0]);
     scene.add(this.guard);
 
     this.dog = createDog();
-    this.dog.position.copy(waypoints[0]).add(new THREE.Vector3(-0.6, 0, -1.2));
     scene.add(this.dog);
 
     // The lead, drawn as a line between the ring on his belt and the dog's collar. It
@@ -74,20 +79,100 @@ export class GuardPost {
     );
     scene.add(this.leash);
 
+    this.lastKnown = new THREE.Vector3();
+    this.targetId = null;   // multiplayer: which player he's dealing with (see depot.js)
+    this.moving = false;
+    this.pace = 0;
+    this.dogAnim = 'idle';
+    this.swayDeg = 0;
+    this.reset();
+  }
+
+  // --- multiplayer: the host runs him, friends only draw him ---------------
+
+  /** A small picture of him and his dog, sent by the host about 12 times a second. */
+  snapshot() {
+    const r = (v) => Math.round(v * 100) / 100;
+    const sw = this.swing;
+    return {
+      s: this.state, t: this.targetId,
+      gx: r(this.guard.position.x), gz: r(this.guard.position.z), gr: r(this.guard.rotation.y),
+      dx: r(this.dog.position.x), dz: r(this.dog.position.z), dr: r(this.dog.rotation.y),
+      dm: this.dogMode, da: this.dogAnim, mv: this.moving, sw: r(this.swayDeg),
+      pc: r(this.pace), od: this.overdue ? 1 : 0,
+      // The baton: phase index and how far into it, so friends see the blow coming too.
+      bp: sw ? SWING_PHASES.indexOf(sw.phase) : -1, bk: sw ? r(sw.k) : 0,
+    };
+  }
+
+  /** On a friend's computer: move towards the host's latest picture and animate. */
+  applySnapshot(snap, dt) {
+    const k = 1 - Math.exp(-12 * dt); // glide, so 12 pictures a second look smooth
+    this.guard.position.x += (snap.gx - this.guard.position.x) * k;
+    this.guard.position.z += (snap.gz - this.guard.position.z) * k;
+    this.guard.rotation.y += Math.atan2(Math.sin(snap.gr - this.guard.rotation.y), Math.cos(snap.gr - this.guard.rotation.y)) * k;
+    this.dog.position.x += (snap.dx - this.dog.position.x) * k;
+    this.dog.position.z += (snap.dz - this.dog.position.z) * k;
+    this.dog.rotation.y += Math.atan2(Math.sin(snap.dr - this.dog.rotation.y), Math.cos(snap.dr - this.dog.rotation.y)) * k;
+    if (snap.s !== this.state) this.setState(snap.s, true); // the music listens for this
+    this.targetId = snap.t;
+    this.dogMode = snap.dm;
+    this.moving = snap.mv;
+    this.overdue = !!snap.od;
+    this.leash.visible = snap.dm === 'leashed';
+    aimBeam(this.guard, snap.sw, this.state === 'drink' ? 52 : 0);
+    setStrikePose(this.guard, snap.bp >= 0 ? SWING_PHASES[snap.bp] : null, snap.bk ?? 0);
+    animateGuard(this.guard, dt, snap.mv, (snap.pc || this.t.walkSpeed) / GUARD_TUNING.walkSpeed);
+    animateDog(this.dog, dt, snap.da);
+    this.updateLeash();
+  }
+
+  /**
+   * Puts the pair back to how they are at the start of a raid: the guard at the start
+   * of his route (far from where you arrive), patrolling, the dog on its lead, a new
+   * name, and a fresh arrival grace period. The depot is built only once, so without
+   * this the 2nd raid would carry on from wherever the 1st one ended.
+   */
+  reset() {
+    const T = this.t;
+    const wps = this.waypoints;
+    this.wpIndex = (this.startIndex + 1) % wps.length; // he walks away from where he starts
+    this.age = 0; // seconds since he spawned, for the arrival grace period
+
+    this.name = rollGuardName();
+    this.dogName = rollDogName();
+
+    this.guard.position.copy(wps[this.startIndex]);
+    // Face the way he is about to walk (the model faces +z).
+    this.guard.rotation.y = Math.atan2(
+      wps[this.wpIndex].x - wps[this.startIndex].x,
+      wps[this.wpIndex].z - wps[this.startIndex].z,
+    );
+
+    this.dog.position.copy(this.heelPoint());
+    this.dog.rotation.y = this.guard.rotation.y + Math.PI;  // the dog model faces -z
+
     this.state = 'patrol';
     this.timer = 0;
-    this.swayT = Math.random() * this.t.coneSwayPeriod;
+    this.swayT = Math.random() * T.coneSwayPeriod;
     this.sayTimer = 0;
-    this.nextDrink = THREE.MathUtils.randFloat(this.t.drinkEvery[0], this.t.drinkEvery[1]);
+    this.nextDrink = THREE.MathUtils.randFloat(T.drinkEvery[0], T.drinkEvery[1]);
     this.sinceDrink = 0;
-    this.lastKnown = new THREE.Vector3();
+    this.lastKnown.set(0, 0, 0);
     this.paid = false;
-    this.swing = null;            // { phase: 'windup' | 'strike' | 'recover', t }
+    this.swing = null;            // { phase: 'windup' | 'strike' | 'recover', t, k }
     this.pursuit = 0;             // s spent chasing or beating since he last patrolled
+    this.summonLeft = null;       // s left on the "come here" clock, or null when not counting
+    this.overdue = false;         // you ignored the clock: the price is higher now
+    setStrikePose(this.guard, null);
+    this.onPrompt(null); // no bribe prompt left over from the last raid
 
     this.dogMode = 'leashed';      // 'leashed' | 'loose' | 'distracted' | 'returning'
     this.dogTimer = 0;
+    this.biteCooldown = 0;
     this.sausage = null;
+    this.leash.visible = true;
+    this.updateLeash();
   }
 
   say(key) {
@@ -95,33 +180,46 @@ export class GuardPost {
     if (line) this.onSay({ ...line, state: key, name: this.name, dog: this.dogName });
   }
 
-  setState(next) {
-    if ((this.state === 'shakedown' || this.state === 'beat') && next !== this.state) this.onPrompt(null);
-    if (next !== 'beat') { this.swing = null; setStrikePose(this.guard, null); }
-    if (next === 'patrol') this.pursuit = 0;
+  // quiet: a friend's copy following the host — just the state, none of the side effects.
+  setState(next, quiet = false) {
+    if (!quiet) {
+      if ((this.state === 'summon' || this.state === 'shakedown' || this.state === 'beat') && next !== this.state) {
+        this.onPrompt(null);
+      }
+      if (next !== 'beat') { this.swing = null; setStrikePose(this.guard, null); }
+      if (next === 'patrol') { this.pursuit = 0; this.summonLeft = null; this.overdue = false; }
+    }
     this.state = next;
+    window.dispatchEvent(new CustomEvent('raid:guard', { detail: { id: this, state: next } })); // the score listens (audio/music.js)
     this.timer = 0;
     this.sayTimer = 0;
   }
 
+  /** True while he is busy with a particular player (or his dog is). */
+  isHostile() {
+    return HOSTILE_STATES.includes(this.state) || this.dogMode === 'loose';
+  }
+
   /** What it costs right now to make him stop, or 0 if he is not taking money. */
   price() {
-    if (this.state === 'shakedown') return this.t.bribePrice;
+    if (this.state === 'shakedown') return this.overdue ? this.t.beatPrice : this.t.bribePrice;
     if (this.state === 'beat') return this.t.beatPrice;
     return 0;
   }
 
-  /** The player hands over the money. */
+  /** The player hands over the money. The dog is called off too. */
   pay() {
     if (!this.price()) return false;
     this.paid = true;
+    if (this.dogMode === 'loose' || this.dogMode === 'distracted') this.dogMode = 'returning';
     this.say('bribed');
     this.setState('bribed');
     return true;
   }
 
-  /** The player went down under the baton. He is satisfied; back to the rounds. */
+  /** The player went down under the baton or the dog. He is satisfied; back to the rounds. */
   playerDown() {
+    if (this.dogMode === 'loose') this.dogMode = 'returning';
     this.say('beaten');
     this.setState('giveup');
   }
@@ -137,7 +235,7 @@ export class GuardPost {
 
   sees(dist, toPlayer, swayDeg) {
     const T = this.t;
-    if (this.state === 'drink' || dist > T.viewDistance) return false;
+    if (this.state === 'drink' || dist > T.viewDistance * sightScale()) return false; // a dark player is seen later
     _w.set(0, 0, 1).applyQuaternion(this.guard.quaternion);        // the model faces +z
     const fwd = Math.atan2(_w.x, _w.z);
     const ang = Math.atan2(toPlayer.x, toPlayer.z);
@@ -189,25 +287,27 @@ export class GuardPost {
     const T = this.t;
     if (!this.swing) {
       if (dist > T.hitReach) return false;
-      this.swing = { phase: 'windup', t: 0 };
+      this.swing = { phase: 'windup', t: 0, k: 0 };
       if (this.sayTimer > 1.6) { this.say('beat'); this.sayTimer = 0; }
     }
     const s = this.swing;
     s.t += dt;
     if (s.phase === 'windup') {
-      setStrikePose(this.guard, 'windup', Math.min(1, s.t / T.windup));
-      if (s.t >= T.windup) { s.phase = 'strike'; s.t = 0; }
+      s.k = Math.min(1, s.t / T.windup);
+      if (s.t >= T.windup) { s.phase = 'strike'; s.t = 0; s.k = 0; }
     } else if (s.phase === 'strike') {
-      setStrikePose(this.guard, 'strike', Math.min(1, s.t / T.swingTime));
+      s.k = Math.min(1, s.t / T.swingTime);
       if (s.t >= T.swingTime) {
-        if (dist <= T.hitReach + 0.25) this.onHit(T.hitDamage, this.guard.position);
+        if (dist <= T.hitReach + 0.25) this.onHit(T.hitDamage, this.guard.position, 'baton');
         s.phase = 'recover';
         s.t = 0;
+        s.k = 0;
       }
     } else {
-      setStrikePose(this.guard, 'recover', Math.min(1, s.t / T.recoverTime));
-      if (s.t >= T.recoverTime) { this.swing = null; setStrikePose(this.guard, null); }
+      s.k = Math.min(1, s.t / T.recoverTime);
+      if (s.t >= T.recoverTime) { this.swing = null; setStrikePose(this.guard, null); return true; }
     }
+    setStrikePose(this.guard, s.phase, s.k);
     return true;
   }
 
@@ -219,6 +319,7 @@ export class GuardPost {
     this.sayTimer += dt;
     this.swayT += dt;
     this.sinceDrink += dt;
+    this.age += dt;
 
     _v.subVectors(player.position, this.guard.position);
     _v.y = 0;
@@ -226,6 +327,8 @@ export class GuardPost {
     const toPlayer = _v.clone().normalize();
 
     const swayDeg = Math.sin((this.swayT / T.coneSwayPeriod) * Math.PI * 2) * T.coneSway;
+    this.swayDeg = swayDeg;
+    this.targetId = player.id ?? null;
     aimBeam(this.guard, swayDeg, this.state === 'drink' ? 52 : 0);
 
     let moving = false;
@@ -244,7 +347,10 @@ export class GuardPost {
           this.setState('drink');
           break;
         }
-        if (this.sees(dist, toPlayer, swayDeg) || this.hears(dist, player) || this.dogSmells(player)) {
+        // Nobody notices you in the first seconds: you arrive unseen and have time to listen.
+        const alert = this.age > T.arrivalGrace &&
+          (this.sees(dist, toPlayer, swayDeg) || this.hears(dist, player) || this.dogSmells(player));
+        if (alert) {
           this.lastKnown.copy(player.position);
           this.say('suspicious');
           this.setState('suspicious');
@@ -267,26 +373,39 @@ export class GuardPost {
         if (this.sayTimer > 2.2) { this.say('suspicious'); this.sayTimer = 0; }
         // He needs a real sighting to commit — hearing alone only makes him shout.
         if (this.sees(dist, toPlayer, swayDeg) && this.timer > T.reactionDelay) {
-          this.say('approach');
+          this.say('summonStart');
           this.onNoise(T.noiseOnShout);
-          this.setState('approach');
+          this.summonLeft = T.summonTime;
+          this.setState('summon');
         } else if (this.timer > T.suspiciousFor) {
           this.setState('patrol');
         }
         break;
       }
 
-      case 'approach': {
-        pace = T.walkSpeed * 1.5;
-        this.moveToward(player.position, pace, dt);
-        moving = true;
-        if (this.sayTimer > 3) { this.say('approach'); this.sayTimer = 0; }
+      case 'summon': {
+        // He has seen you and calls you over. He keeps the beam on you and waits; only if
+        // he loses you does he walk after you. The clock is the dog's leash.
+        this.summonLeft -= dt;
+        if (dist > T.viewDistance) {
+          this.moveToward(player.position, T.walkSpeed, dt);
+          moving = true;
+        } else {
+          this.faceDirection(toPlayer, dt);
+        }
+        const left = Math.max(0, Math.ceil(this.summonLeft));
+        this.onPrompt(`Podejdź do niego i zapłać ${T.bribePrice} (E)   ·   inaczej spuści psa za ${left} s`);
+        if (this.sayTimer > 4) { this.say(this.summonLeft < 10 ? 'summonLate' : 'summon'); this.sayTimer = 0; }
+
         if (dist < T.shakedownRange) {
           this.say('shakedown');
-          this.setState('shakedown');
-        } else if (dist > T.viewDistance * 1.3) {
-          this.say('giveup');
-          this.setState('giveup');
+          this.setState('shakedown');                     // the clock stops while you talk to him
+        } else if (this.summonLeft <= 0) {
+          // You ignored him for the whole time. Now it costs more, and the dog comes first.
+          this.overdue = true;
+          this.say('release');
+          this.onNoise(T.noiseOnShout);
+          this.setState('release');
         }
         break;
       }
@@ -295,31 +414,31 @@ export class GuardPost {
         // He blocks your way and names his price. He would much rather be paid than
         // fill in a form, and he says so.
         this.faceDirection(toPlayer, dt);
-        this.onPrompt(`E — zapłać ${T.bribePrice}   ·   ${this.name.formal} czeka`);
+        const left = Math.max(0, Math.ceil(T.shakedownPatience - this.timer));
+        this.onPrompt(`E — zapłać ${this.price()}   ·   ${this.name.formal} czeka jeszcze ${left} s`);
         if (this.sayTimer > 2.6) { this.say('shakedown'); this.sayTimer = 0; }
 
         if (dist > T.escapeRange) {
-          this.say('release');
-          this.onNoise(T.noiseOnShout);
-          this.setState('release');
-        } else if (this.timer > T.shakedownPatience) {
-          // Out of patience. Within arm's reach he takes it out on you himself;
-          // further off, the dog does it for him.
-          this.onNoise(T.noiseOnShout);
-          if (dist <= T.hitReach * 2) {
-            this.say('beat');
-            this.setState('beat');
+          // You walked off. If the clock hadn't run out it carries on where it stopped;
+          // if it had, he comes after you.
+          if (this.overdue) {
+            this.setState('chase');
           } else {
-            this.say('release');
-            this.setState('release');
+            this.say('summon');
+            this.setState('summon');
           }
+        } else if (this.timer > T.shakedownPatience) {
+          // You stood in front of him and didn't pay. Now the baton.
+          this.say('beat');
+          this.onNoise(T.noiseOnShout);
+          this.setState('beat');
         }
         break;
       }
 
       case 'beat': {
         this.pursuit += dt;
-        this.onPrompt(`E — zapłać ${T.beatPrice}, żeby przestał   ·   teraz drożej`);
+        this.onPrompt(`E — zapłać ${T.beatPrice}, żeby przestał`);
         if (this.updateSwing(dt, dist)) {
           this.faceDirection(toPlayer, dt);           // he tracks you through the windup
         } else if (dist > T.hitReach) {
@@ -328,15 +447,14 @@ export class GuardPost {
           moving = true;
         }
         if (!this.swing && dist > T.escapeRange * 0.6) {
-          // You got clear. Now it's the dog's turn — or his lungs give out.
-          if (this.dogMode === 'leashed') {
-            this.say('release');
-            this.setState('release');
-          } else if (this.pursuit > T.chaseMaxTime) {
-            this.say('giveup');
-            this.setState('giveup');
+          // You got clear without paying. The clock carries on — unless it already ran out.
+          if (this.overdue || this.dogMode === 'loose') {
+            if (this.pursuit > T.chaseMaxTime) { this.say('giveup'); this.setState('giveup'); }
+            else this.setState('chase');
           } else {
-            this.setState('chase');
+            if (this.summonLeft === null) this.summonLeft = T.summonTime;
+            this.say('summon');
+            this.setState('summon');
           }
         }
         break;
@@ -347,6 +465,7 @@ export class GuardPost {
         if (this.dogMode === 'leashed') {
           this.dogMode = 'loose';
           this.dogTimer = 0;
+          this.biteCooldown = 0.3;
           this.leash.visible = false;
         }
         if (this.timer > 0.6) this.setState('chase');
@@ -359,8 +478,10 @@ export class GuardPost {
         this.moveToward(player.position, pace, dt);
         moving = true;
         if (this.sayTimer > 2.4) { this.say('chase'); this.sayTimer = 0; }
-        if (dist <= T.hitReach) {
-          this.setState('beat');
+        if (dist < T.shakedownRange) {
+          // He caught up. Still money first: pay now (at the higher price) and it all stops.
+          this.say('shakedown');
+          this.setState('shakedown');
         } else if (this.pursuit > T.chaseMaxTime) {       // his knee and his lungs give out
           this.say('giveup');
           this.setState('giveup');
@@ -369,7 +490,7 @@ export class GuardPost {
       }
 
       case 'giveup': {
-        if (this.dogMode === 'loose') this.dogMode = 'returning';
+        // He stops; the dog carries on until it tires.
         if (this.timer > T.giveUpFor) this.setState('patrol');
         break;
       }
@@ -383,6 +504,8 @@ export class GuardPost {
       }
     }
 
+    this.moving = moving;
+    this.pace = moving ? pace : 0;
     // Legs keep time with the actual speed, so the quick one visibly scurries.
     animateGuard(this.guard, dt, moving, pace / GUARD_TUNING.walkSpeed);
     this.updateDog(dt, player);
@@ -410,13 +533,20 @@ export class GuardPost {
       }
       // He has your scent before the man has anything.
       if (this.dogSmells(player) && this.state !== 'drink') mode = 'sniff';
-      if (this.state === 'beat' || this.state === 'shakedown') mode = 'bark';
+      // Straining at the lead and barking while the man deals with you.
+      if (this.state === 'summon' || this.state === 'shakedown' || this.state === 'beat') mode = 'bark';
     } else if (this.dogMode === 'loose') {
+      // Off the lead he is not a herding dog any more: he goes for you and bites, again
+      // and again, until he tires, you pay, or a sausage lands.
       const d = groundDist(this.dog.position, player.position);
+      this.biteCooldown -= dt;
       if (d < D.catchRange) {
         mode = 'bark';
-        this.onCaught();
-        this.dogMode = 'returning';
+        if (this.biteCooldown <= 0) {
+          this.biteCooldown = D.biteEvery;
+          this.onHit(D.biteDamage, this.dog.position, 'dog');
+          this.onNoise(D.barkNoise);
+        }
       } else {
         _v.subVectors(player.position, this.dog.position).setY(0).normalize();
         this.dog.position.addScaledVector(_v, D.unleashedSpeed * dt);
@@ -449,6 +579,7 @@ export class GuardPost {
       }
     }
 
+    this.dogAnim = mode;
     animateDog(this.dog, dt, mode);
   }
 

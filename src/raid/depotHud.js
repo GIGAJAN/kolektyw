@@ -4,7 +4,7 @@
 // lands, and the "ZŁAPANY" / "POBITY" flash. Built from JavaScript,
 // shown only while you're in the depot.
 const STATE_PL = {
-  patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', approach: 'idzie do ciebie',
+  patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', summon: 'woła cię do siebie',
   shakedown: 'targuje się', beat: 'bije pałką', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza',
   bribed: 'przekupiony',
 };

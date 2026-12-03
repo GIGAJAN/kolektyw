@@ -3,6 +3,10 @@
 // moved from place to place. Each place has its own scene, walls, start
 // spot and lighting style. Switching fades to black.
 import { PLAYER } from './data/player.js';
+import { DEBUG } from './debug.js';
+import { setActiveScene } from './audio/audio.js';
+import { setMusicMood } from './audio/music.js';
+import { createRetroPass } from './ui/retroPass.js'; // optional PS1 look (Settings)
 
 // colliders: the very list the walking controls check; we swap its contents.
 export function createViews({ renderer, camera, player, colliders }, places, startWith) {
@@ -13,12 +17,14 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
   fade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;';
   document.body.appendChild(fade);
   const button = document.getElementById('switch-view');
+  if (!DEBUG) button.style.display = 'none'; // the skip button is a debug tool (?debug)
 
   // Put the player in a place, at its start spot.
   function enter(name) {
     if (active) places[active].onLeave?.();
     active = name;
     const p = places[name];
+    p.onEnter?.(); // a place may rebuild itself before we read its colliders and spawn
     colliders.length = 0;
     colliders.push(...p.colliders);
     camera.far = p.far ?? 100;
@@ -26,6 +32,8 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
     camera.position.copy(p.spawn.position).setY(PLAYER.eyeHeight);
     camera.lookAt(p.spawn.lookAt);
     renderer.toneMapping = p.toneMapping;
+    setActiveScene(p.scene); // only this place's sounds are audible
+    setMusicMood(name === 'cellar' || name === 'courtyard' ? name : 'raid'); // the score follows the place
     renderer.toneMappingExposure = p.exposure ?? 1;
     button.textContent = p.switchLabel;
   }
@@ -52,6 +60,7 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
     renderer.setSize(innerWidth, innerHeight);
   });
 
+  const retro = createRetroPass(renderer);
   enter(startWith);
   let last = performance.now();
   renderer.setAnimationLoop((now) => {
@@ -59,7 +68,7 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
     last = now;
     if (!fading) player.update(dt);
     places[active].update(dt);
-    renderer.render(places[active].scene, camera);
+    retro.render(places[active].scene, camera);
   });
 
   return { goTo, get active() { return active; } };

@@ -234,7 +234,7 @@ function tryPay() {
 let hp = 100;
 let shake = 0;
 const _push = new THREE.Vector3();
-function hit(damage, from) {
+function hit(damage, from, source = 'baton') {
   if (caughtTimer > 0) return;
   hp = Math.max(0, hp - damage);
   el.hp.style.width = hp + '%';
@@ -246,8 +246,8 @@ function hit(damage, from) {
   _push.subVectors(playerPos, from).setY(0);
   if (_push.lengthSq() > 1e-6) playerPos.addScaledVector(_push.normalize(), 0.7);
   if (hp <= 0) {
-    for (const p of posts) if (p.state === 'beat') p.playerDown();
-    caught('POBITY');
+    for (const p of posts) if (p.isHostile()) p.playerDown();
+    caught(source === 'dog' ? 'POGRYZIONY' : 'POBITY');
   }
 }
 
@@ -278,7 +278,7 @@ function caught(text = 'ZŁAPANY') {
 // ---- loop ------------------------------------------------------------------
 const clock = new THREE.Clock();
 const STATE_PL = {
-  patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', approach: 'idzie do ciebie',
+  patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', summon: 'woła cię do siebie',
   shakedown: 'targuje się', beat: 'bije pałką', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza', bribed: 'przekupiony',
 };
 

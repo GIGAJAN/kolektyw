@@ -6,39 +6,80 @@ import { PLAYER } from '../data/player.js';
 import { addItem } from '../state.js';
 
 export function createBag() {
-  const contents = []; // [{ item: 'extension_cord', count: 1 }], same shape as state.inventory
+  // One entry per thing you carry, in the order you picked them up (the inventory
+  // screen shows them one by one). Kept as item ids: ['extension_cord', 'medal', ...].
+  const pieces = [];
   const hud = createBagHud();
+  const listeners = new Set(); // the inventory screen redraws when the bag changes
 
-  const weight = () => contents.reduce((kg, e) => kg + ITEMS[e.item].weightKg * e.count, 0);
-  const refresh = () => hud.set(weight(), PLAYER.bagCapacityKg);
+  const weight = () => pieces.reduce((kg, id) => kg + ITEMS[id].weightKg, 0);
+  const refresh = () => {
+    hud.set(weight(), PLAYER.bagCapacityKg);
+    for (const fn of listeners) fn();
+  };
 
   // Small tolerance so 20.0 kg still fits in a 20 kg bag despite rounding.
   const fits = (itemId) => weight() + ITEMS[itemId].weightKg <= PLAYER.bagCapacityKg + 1e-9;
 
   function add(itemId) {
     if (!fits(itemId)) return false;
-    const entry = contents.find((e) => e.item === itemId);
-    if (entry) entry.count += 1;
-    else contents.push({ item: itemId, count: 1 });
+    pieces.push(itemId);
     refresh();
     hud.bump();
     return true;
   }
 
+  // Take one piece out (dropped on the floor from the inventory screen). Returns its id.
+  function removeAt(index) {
+    const [id] = pieces.splice(index, 1);
+    refresh();
+    return id;
+  }
+
+  // The same pieces grouped as [{ item, count }], like state.inventory.
+  function contents() {
+    const out = [];
+    for (const id of pieces) {
+      const e = out.find((x) => x.item === id);
+      if (e) e.count += 1;
+      else out.push({ item: id, count: 1 });
+    }
+    return out;
+  }
+
   // Got out safely: everything goes to the cellar and the bag is empty again.
   function unloadToCellar() {
-    for (const e of contents) addItem(e.item, e.count);
-    contents.length = 0;
+    for (const e of contents()) addItem(e.item, e.count);
+    pieces.length = 0;
     refresh();
+  }
+
+  // Failed raid: a random share of the items (not of the weight) is lost, the rest
+  // goes home. Returns what was lost, [{ item, count }], for the "you dropped..." note.
+  function dropShare(share) {
+    const lose = Math.min(pieces.length, Math.round(pieces.length * share));
+    const lost = [];
+    for (let i = 0; i < lose; i++) {
+      const [id] = pieces.splice(Math.floor(Math.random() * pieces.length), 1);
+      const l = lost.find((x) => x.item === id);
+      if (l) l.count += 1;
+      else lost.push({ item: id, count: 1 });
+    }
+    refresh();
+    return lost;
   }
 
   refresh();
   return {
+    dropShare,
     add,
+    removeAt,
     fits,
     weight,
     contents,
+    pieces,
     unloadToCellar,
+    onChange: (fn) => listeners.add(fn),
     show: (visible) => hud.show(visible),
   };
 }
@@ -47,7 +88,7 @@ export function createBag() {
 function createBagHud() {
   const box = document.createElement('div');
   box.style.cssText = `
-    position: fixed; left: 16px; top: 44px; pointer-events: none;
+    position: fixed; left: 16px; top: 44px; pointer-events: none; display: none; /* shown only on a raid */
     color: #ddd6c4; font: bold 14px monospace; text-shadow: 0 0 6px #000;
     transition: transform .15s;`;
   box.innerHTML = `<div>🎒 <span></span></div>

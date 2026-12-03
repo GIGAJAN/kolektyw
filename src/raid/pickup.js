@@ -6,12 +6,15 @@ import { ITEMS } from '../data/items.js';
 import { PLAYER } from '../data/player.js';
 import { revealCore } from './cableModels.js';
 import { labelFor, describeCore, verdict } from './inspect.js';
+import { playPickup, playSnip, playBagFull, playZap, playGrind } from './sounds/actionSounds.js';
+import { hasTool, needsGrinder } from './tools.js';
 
 const HIGHLIGHT = new THREE.Color(0x3a3524);
 const NO_GLOW = new THREE.Color(0x000000);
 
 // pickups: a Set of models made by createCableModel (each has userData.itemId).
-export function createPickupSystem(camera, scene, pickups, bag, isActive) {
+// failRaid: called when you grab a live cable (shock).
+export function createPickupSystem(camera, scene, pickups, bag, isActive, { failRaid } = {}) {
   const ray = new THREE.Raycaster();
   ray.far = PLAYER.pickupRange;
   const center = new THREE.Vector2(0, 0);
@@ -25,6 +28,16 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyF' || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
+    if (ITEMS[id].kind !== 'cable') return; // only cables can be cut open (valuables, electronics: no)
+    if (isLive(target) && !hasTool('insulated_gloves')) { // never cut a live cable bare-handed
+      showToast('Pod napięciem! Nie dotykaj. Odetnij prąd w skrzynce bezpieczników.', '#ff8a6a', 3500);
+      return;
+    }
+    if (!target.userData.inspected) {
+      playSnip(scene);
+      // Cutting is a bit noisy: building dangers (residents) may listen. See hazards/.
+      window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'cut' } }));
+    }
     revealCore(target);
     showPrompt();
     showToast(`${describeCore(id)}. ${verdict(id)}`, '#d8e6f0', 3500);
@@ -33,17 +46,38 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyE' || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
+    if (isLive(target) && !hasTool('insulated_gloves')) { // grabbed a live wire: shock, raid over
+      playZap(scene);
+      showToast('Prąd! Poraziło cię.', '#ff8a6a', 2500);
+      failRaid?.('shock');
+      return;
+    }
+    if (needsGrinder(id)) { // thick cable: only with the angle grinder, and it is loud
+      if (!hasTool('angle_grinder')) {
+        showToast('Za gruby na ręczne cięcie. Potrzebna szlifierka kątowa.', '#ff8a6a', 2500);
+        return;
+      }
+      if (bag.fits(id)) { // no noise if it wouldn't fit anyway
+        playGrind(scene);
+        window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'grinder' } }));
+      }
+    }
+    const gloved = isLive(target); // only reachable with the insulated gloves
     if (!bag.add(id)) {
+      playBagFull(scene);
       const spare = Math.round((PLAYER.bagCapacityKg - bag.weight()) * 10) / 10;
       showToast(`Plecak pełny! ${ITEMS[id].name} waży ${ITEMS[id].weightKg} kg, a zostało miejsca na ${spare} kg`, '#ff8a6a');
       return;
     }
+    playPickup(scene);
+    // Friends in the same building lose this piece too (src/net/avatars.js).
+    window.dispatchEvent(new CustomEvent('raid:took', { detail: { netId: target.userData.netId } }));
     setGlow(target, NO_GLOW);
     target.removeFromParent();
     pickups.delete(target);
     target = null;
     prompt.style.display = 'none';
-    showToast(`+ ${ITEMS[id].name} · ${ITEMS[id].weightKg} kg`);
+    showToast(`+ ${ITEMS[id].name} · ${ITEMS[id].weightKg} kg${gloved ? ' (rękawice wytrzymały prąd)' : ''}`);
   });
 
   function showToast(text, color = '#e8c98a', ms = 1800) {
@@ -57,9 +91,20 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
   // Name and weight as far as you can tell; "[F] Sprawdź" until you've cut it open.
   function showPrompt() {
     const { name, weight } = labelFor(target);
-    const check = target.userData.inspected ? '' : '   [F] Sprawdź rdzeń';
+    if (isLive(target) && hasTool('voltage_tester') && !hasTool('insulated_gloves')) { // the tester shows it
+      prompt.textContent = `${name}: POD NAPIĘCIEM, nie dotykaj! Odetnij prąd w skrzynce bezpieczników`;
+      prompt.style.display = 'block';
+      return;
+    }
+    const grinder = needsGrinder(target.userData.itemId) && !hasTool('angle_grinder') ? ' · potrzebna szlifierka kątowa' : '';
+    if (isLive(target) && hasTool('voltage_tester')) { // tester + gloves: you know, and you can take it
+      prompt.textContent = `[E] Podnieś (POD NAPIĘCIEM, rękawice chronią): ${name} · ${weight}${grinder}`;
+      prompt.style.display = 'block';
+      return;
+    }
+    const check = target.userData.inspected || ITEMS[target.userData.itemId].kind !== 'cable' ? '' : '   [F] Sprawdź rdzeń';
     prompt.textContent = bag.fits(target.userData.itemId)
-      ? `[E] Podnieś: ${name} · ${weight}${check}`
+      ? `[E] Podnieś: ${name} · ${weight}${grinder}${check}`
       : `${name} · ${weight}: nie zmieści się do plecaka${check}`;
     prompt.style.display = 'block';
   }
@@ -97,6 +142,9 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive) {
 
   return { update, reset };
 }
+
+// A live cable that the fuse box has not made safe yet.
+const isLive = (model) => model.userData.live && !model.userData.safe;
 
 function setGlow(model, color) {
   model.traverse((o) => o.material?.emissive?.copy(color));

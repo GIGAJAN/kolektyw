@@ -16,11 +16,24 @@ None of us writes code by hand. We describe what we want, Claude builds it, and 
    - ❌ "When I pick up the cable the game freezes."
 7. **Merge** once it's approved. The change goes into `main` and onto the live link.
 
+## The automatic check
+
+Every pull request runs the **`smoke`** check (a GitHub Action, `tests/smoke.mjs`). It opens the game in a headless browser, visits every place and **fails on any red console error**. It also saves screenshots, which you can download from the run's *Artifacts* and which feed the README. `main` is protected: **nothing merges until `smoke` is green.** If it fails, copy the error to Claude and ask for a fix. If it was only cancelled on a time-out, re-run it.
+
+## How the lead and helper waves work
+
+For bigger pushes we use **waves** (the log is in [#66](https://github.com/GIGAJAN/kolektyw/issues/66)):
+1. The **lead** (Claude Opus) turns the plan into small issues, one or more per role.
+2. **Helpers** (Claude Sonnet, one per role) build in parallel, each on its own branch and pull request, each in its own folder, so they don't collide.
+3. Each pull request passes the automatic check and a review.
+4. After the wave, **all three of us play `main`** and report what feels wrong, and the lead re-plans. Any of us can stop a merge with the `do-not-merge` label.
+
 ## Golden rules
 
 - 🚫 **Never push straight to `main`.** Always use a branch and a PR.
 - 🧩 **Small tasks.** One issue = one feature = one PR. Small PRs are easy to review and rarely conflict.
 - 📁 **Stay in your folder.** 🔦 Raider: `src/raid/`. 🔥 Boss of the Cellar: `src/cellar/`. 💰 Trader: `src/market/` and `src/minigames/`. If you need to change a **shared file** (`state.js`, `data/*`, `main.js`, `index.html`), tell the other two first.
+- 🎨 **The moodboard is the law for assets.** Anything you can see or hear (models, colours, lights, UI, sounds) follows [MOODBOARD.md](MOODBOARD.md). Something new that isn't on the board? Add it to the board in the same PR. Reviewers: if it doesn't look or sound like the board, say so.
 - 🔄 **Start from fresh `main`.** Before a new task, ask Claude: "Update to the latest main first."
 - 💬 **Talk.** A quick message ("I'm changing how items work") saves an hour of untangling.
 
@@ -39,4 +52,5 @@ Ask Claude in your chat: "How do I run this branch locally?" The usual answer is
 - Describe **what the player sees and does**, not the code: "When I walk up to a cable and press E, it disappears and my bag weight goes up."
 - Give **how to test it**: "I should be able to pick up 3 cables, and the 4th should say 'bag full'."
 - Point to the design: "Follow docs/GAME_DESIGN.md section 5 for the stove."
+- Point to the look: "Use the moodboard palette and the 'Light and weather' section for the depot at night."
 - When it's wrong, describe **what happened vs what you expected**.

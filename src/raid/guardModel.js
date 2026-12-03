@@ -6,7 +6,7 @@
 // AI's line of sight all agree on that. (They used not to, and he walked backwards.)
 
 import * as THREE from 'three';
-import { GUARD_COLORS as C } from '../data/guards.js';
+import { GUARD_COLORS as C, GUARD_TUNING as T } from '../data/guards.js';
 
 const materials = new Map();
 function mat(color) {
@@ -473,21 +473,25 @@ export function createGuard(variantName = 'kaban') {
   const beamPivot = new THREE.Group();
   beamPivot.position.z = 0.2;
   torch.add(beamPivot);
-  const light = new THREE.SpotLight(C.beam, 26, 24, THREE.MathUtils.degToRad(32), 0.45, 1.2);
+  // How far it reaches is a balance number (src/data/guards.js): the longer the beam, the
+  // earlier you see where he is looking, and the further he sees you.
+  const L = T.beamLength;
+  const light = new THREE.SpotLight(C.beam, T.beamIntensity, T.beamRange, THREE.MathUtils.degToRad(32), 0.45, 1.2);
   const target = new THREE.Object3D();
-  target.position.set(0, 0, 6);
+  target.position.set(0, 0, L);
   beamPivot.add(light, target);
   light.target = target;
   // A faint cone so the beam is visible in fog — this is how the player sees the sway.
   const cone = new THREE.Mesh(
-    new THREE.ConeGeometry(1.9, 7, 12, 1, true),
+    new THREE.ConeGeometry(L * 0.27, L, 12, 1, true),
     new THREE.MeshBasicMaterial({
       color: C.beam, transparent: true, opacity: 0.055, side: THREE.DoubleSide,
       depthWrite: false, blending: THREE.AdditiveBlending,
     }),
   );
   cone.rotation.x = -Math.PI / 2;          // apex at the lens, opening forward
-  cone.position.z = 3.5;
+  cone.position.z = L / 2;
+  cone.userData.beamLength = L;          // the grey-room viewer shrinks it to fit its small room
   beamPivot.add(cone);
 
   // --- right arm: the baton ---

@@ -170,12 +170,14 @@ the ears. Together they are a real threat; alone, neither is.
   the whole reason the dog exists: it forces the player to keep moving instead of camping in a corner.
 - **On the lead** (default) the dog pulls toward anything it smells and drags him off his patrol route. You
   hear the dog whine and growl *before* the man notices anything. He swears at it and gets yanked around.
-- **Off the lead** (when he is fully alerted) the dog is **faster than a sprinting player**. You cannot
-  outrun it. It does not maul you — it finds you, barks and pins you in place, raising noise, until he
-  arrives wheezing. Failure feels like being *caught*, not killed, which keeps our "no shooting" rule.
+- **Off the lead** the dog is **faster than a sprinting player** and **bites** (about every second,
+  −12 health a bite) until it tires, you pay the man, or a sausage lands. He only lets it go if he has
+  **seen you and you ignored him for 30 s** (see *Summon* below), so the dog is the punishment for
+  hiding from him, not for being spotted. At zero health: **POGRYZIONY**, the raid ends.
+  Still no shooting, still no killing: a bitten player limps home.
 - **Sausage beats the dog.** Throw колбаса, the dog goes for it, loses your scent — and on the lead, drags
   the man with it. One throw buys you about twelve seconds.
-- The dog is old too. It tires after about ten seconds of running.
+- The dog is old too. It tires after about sixteen seconds off the lead.
 - **Rare variant:** sometimes he walks with **an empty lead** and talks to the dog anyway. Say nothing about
   it, explain nothing. Players will work it out and it will stay with them.
 
@@ -186,7 +188,8 @@ Guesses, not gospel — balance them by playing.
 ```
 GUARD
   hearingRadius      18 m (walking)  /  30 m (running or cutting)
-  viewDistance       14 m
+  viewDistance       20 m — the torch reaches further (beamLength 12 m of visible cone, light 34 m)
+  summonTime         30 s — after he sees you, to walk up and pay before the dog comes off the lead
   coneAngle          70°   — wide, because he is not aiming it
   coneSway           ±25° over 4 s
   reactionDelay      1.8 s — a sober guard would be 0.4
@@ -214,7 +217,8 @@ DOG
   unleashedSpeed     4.2 m/s — faster than the player
   barkNoise          +25
   sausageDistract    12 s
-  tireTime           10 s
+  tireTime           16 s
+  biteDamage         12 per bite, one bite every 1.1 s
 ```
 
 ## How he behaves
@@ -224,10 +228,10 @@ DOG
 | **Patrol** | Walks his route, sways, light wanders, dog pulls | Muttering, keys, dog panting | Stay out of the beam; listen for the keys |
 | **Drink break** | Stops, beam drops to the ground | A sigh, a swallow | **Free window** — move now |
 | **Suspicious** | Stops, shouts into the dark, sets the dog sniffing | Shouted questions | Freeze, or feed the dog. He gives up on his own |
-| **Alerted** | Comes at you shouting; **noise jumps**; dog off the lead | Threats, barking | Break line of sight — but the dog still smells you |
-| **Shakedown** | Blocks your way and names his price | The negotiation, below | Pay, or refuse and run |
-| **Chase** | Short heavy run, dog ahead of him | Wheezing, swearing at his knee | Keep running; throw sausage |
-| **Beating** | Raises the baton slowly over his head, brings it down fast. Starts when the shakedown runs out of patience and you are within reach, or when he catches up with you in a chase | «Получай!», the dog barking | **Step back while the baton is up** and he hits air. Or pay 60 (E). Or run: then the dog comes off the lead. At zero health: **POBITY**, back at the car |
+| **Summon** | He has seen you. Stops, keeps the torch on you and calls you over; **noise jumps**. A **30 s countdown** shows on screen; the dog strains at the lead | «Иди сюда!», barking | **Walk up to him and pay 40 (E).** Ignore him for 30 s and the dog comes off the lead and bites; the price is then 60 |
+| **Shakedown** | You came to him. Blocks your way and names his price. The countdown is paused | The negotiation, below | Pay. Walk off and the countdown carries on. Stand there and don't pay and he reaches for the baton |
+| **Chase** | Only after the countdown ran out. Short heavy run behind his biting dog; when he reaches you it's the shakedown again, at 60 | Wheezing, swearing at his knee | Keep running; throw sausage |
+| **Beating** | Raises the baton slowly over his head, brings it down fast. **Only** when you stand in front of him in the shakedown and don't pay. Spotting you is never enough | «Получай!», the dog barking | **Step back while the baton is up** and he hits air. Or pay 60 (E). Or walk off: the 30 s countdown carries on. At zero health: **POBITY**, the raid ends |
 | **Gives up** | Stops, wheezes, drinks, wanders back | Self-pity | Over — but he stays alert for a while |
 | **Asleep** | Passed out in his hut, dog asleep too | Snoring, radio static | Chance per raid. A free depot |
 | **Bribed** | Turns his back, looks away | Grateful mumbling | Walk past. He does not follow |
@@ -261,7 +265,11 @@ dark and cannot see him. A line that carries no information is wasted, no matter
 | «Шарик, нюхай. Нюхай!» | Szarik, węsz. Węsz! |
 | «Думаешь, я дурак?» | Myślisz, że ja głupi? |
 
-### Alerted — he has seen you. Shouted. This is the one that wakes everything.
+### Summon — he has seen you and calls you over. Shouted. This is the one that wakes everything.
+
+In the game (`summonStart`, `summon`, and `summonLate` for the last ten seconds):
+«Эй, ты! Я тебя вижу. Иди сюда!» · «Сюда иди, я сказал!» · «Подойди — договоримся по-хорошему.» ·
+«Ну всё... Шарик уже нервничает.» · «Считаю до трёх... Раз...». More ideas:
 
 | Russian | Po polsku |
 |---|---|

@@ -6,12 +6,13 @@ export const GUARD_TUNING = {
   chaseSpeed: 2.6,          // m/s — deliberately slower than a sprinting player
   turnSpeed: 2.2,           // radians/s
 
-  viewDistance: 14,         // m
+  viewDistance: 20,         // m — the bigger torch reaches further, so does he
   coneAngle: 70,            // degrees, total. Wide, because he is not aiming it
   coneSway: 25,             // degrees he sweeps the beam either side while drunk
   coneSwayPeriod: 4,        // seconds for one full sway
   reactionDelay: 1.8,       // s before he reacts to seeing you. Sober would be 0.4
 
+  arrivalGrace: 8,          // s after the raid starts in which he cannot notice you at all
   hearWalking: 18,          // m
   hearRunning: 30,          // m
 
@@ -21,7 +22,8 @@ export const GUARD_TUNING = {
   suspiciousFor: 4,         // s of shouting into the dark before he lets it go
   shakedownRange: 3,        // m — how close he gets before he blocks your way
   shakedownPatience: 6,     // s he waits for your money before he loses his temper
-  escapeRange: 8,           // m — walk away during the shakedown and he releases the dog
+  escapeRange: 8,           // m — walk this far from him mid-shakedown and he calls after you again
+  summonTime: 30,           // s you have to walk up and pay once he has seen you, before he lets the dog go
   chaseMaxTime: 7,          // s before his knee and his lungs give out
   giveUpFor: 5,             // s of wheezing
   bribedFor: 10,            // s of looking the other way
@@ -35,7 +37,12 @@ export const GUARD_TUNING = {
   swingTime: 0.15,          // s of the blow itself
   recoverTime: 0.7,         // s before he can swing again
   hitDamage: 22,            // health per blow
-  beatPrice: 60,            // once he has started hitting you, the price goes up
+  beatPrice: 60,            // once he has started hitting you (or you ignored him), the price goes up
+
+  // The torch. Bigger and brighter than before, so you can see him seeing you from afar.
+  beamLength: 12,           // m of visible cone
+  beamRange: 34,            // m the light itself reaches
+  beamIntensity: 40,
 };
 
 // The two silhouettes play differently, not just look different. The dried one is light
@@ -47,14 +54,38 @@ export const GUARD_VARIANT_TUNING = {
   suchar: { walkSpeed: 1.6,  chaseSpeed: 3.05, turnSpeed: 2.9, chaseMaxTime: 9, windup: 0.40, hitDamage: 16, hitReach: 1.45 },
 };
 
+// Radar base soldiers (src/raid/patrolAI.js): sober, silent, no shooting and no bribe.
+// Seen for reactionDelay seconds in the cone = caught (failRaid('caught')).
+export const PATROL_TUNING = {
+  soldiers: 2,
+  walkSpeed: 1.5,
+  turnSpeed: 3,             // radians/s
+  viewDistance: 13,         // m
+  coneAngle: 50,            // degrees, total: narrower than the drunk guard's 70, and no swaying
+  reactionDelay: 0.7,       // s in view before you are caught (the drunk guard needs 1.8)
+  forgetRate: 1.5,          // how fast the "spotted" timer runs down when you leave the cone
+  arrivalGrace: 6,          // s after you arrive in which they cannot notice you
+  hearRunning: 10,          // m: a running player is heard this close, even behind a wall
+  runSpeed: 4.2,            // m/s: faster than this counts as running
+  maxJump: 1.5,             // a bigger jump in one frame is a teleport, not running
+  investigateFor: 4,        // s spent looking at a sound before going back to the route
+  investigateSpeed: 2.1,
+  // Radius in which each kind of 'raid:noise' event is heard.
+  noiseRadius: { gate: 24, grinder: 30, cut: 8, breaker: 40 },
+  stepEvery: 0.72,          // s between boot sounds
+  stepVolume: 0.5,
+};
+
 export const DOG_TUNING = {
   followDistance: 1.6,      // m behind the guard while leashed
   smellRadius: 22,          // m — IGNORES WALLS. This is the whole point of the dog
   hearRadius: 35,           // m
   leashedSpeed: 1.25,       // keeps up with the guard
   unleashedSpeed: 4.2,      // m/s — faster than a sprinting player. You cannot outrun it
-  catchRange: 1.0,          // m
-  tireTime: 10,             // s before the old dog has to stop
+  catchRange: 1.0,          // m — close enough to bite
+  tireTime: 16,             // s before the old dog has to stop
+  biteDamage: 12,           // health per bite
+  biteEvery: 1.1,           // s between bites while he's on you
   sausageDistract: 12,      // s it forgets about you for a sausage
   barkNoise: 25,
 };
@@ -88,10 +119,22 @@ export const GUARD_LINES = {
     { ru: 'Выходи, хуже будет!', pl: 'Wychodź, bo gorzej będzie!' },
     { ru: 'Думаешь, я дурак?', pl: 'Myślisz, że ja głupi?' },
   ],
-  approach: [
-    { ru: 'Стой! Стоять, я сказал!', pl: 'Stój! Stać, powiedziałem!' },
+  // He has seen you and calls you over. You have summonTime seconds to come and pay.
+  summonStart: [
+    { ru: 'Эй, ты! Я тебя вижу. Иди сюда!', pl: 'Ej, ty! Widzę cię. Chodź tu!' },
+    { ru: 'Стоять! Сюда иди, поговорим.', pl: 'Stać! Chodź tu, pogadamy.' },
+  ],
+  summon: [
+    { ru: 'Сюда иди, я сказал!', pl: 'Chodź tu, powiedziałem!' },
+    { ru: 'Не прячься, хуже будет!', pl: 'Nie chowaj się, bo będzie gorzej!' },
+    { ru: 'Подойди — договоримся по-хорошему.', pl: 'Podejdź — dogadamy się po dobroci.' },
     { ru: 'Документы! Где документы?!', pl: 'Dokumenty! Gdzie dokumenty?!' },
-    { ru: 'Это железнодорожная собственность! Государственная!', pl: 'To własność kolei! Państwowa!' },
+  ],
+  // The last ten seconds: the dog is about to come off the lead.
+  summonLate: [
+    { ru: 'Ну всё... Шарик уже нервничает.', pl: 'No i już... Szarik się denerwuje.' },
+    { ru: 'Последний раз говорю!', pl: 'Ostatni raz mówię!' },
+    { ru: 'Считаю до трёх... Раз...', pl: 'Liczę do trzech... Raz...' },
   ],
   shakedown: [
     { ru: 'Ну что, будем оформлять? Или договоримся?', pl: 'No co, będziemy spisywać? Czy się dogadamy?' },

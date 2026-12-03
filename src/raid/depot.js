@@ -5,14 +5,20 @@
 // the same bag, pay bribes from the same money, and drive home in your car.
 //
 // The guards (src/raid/guardAI.js) hear you when you move, see you in their
-// flashlight beam, and their dogs smell you. E pays a bribe when one is
-// shaking you down (or beating you, at a higher price); Q throws a sausage
-// to pull a dog away. Get too close and they use the baton.
+// flashlight beam, and their dogs smell you. Once one sees you he calls you
+// over: walk up and pay (E) within 30 s, or he lets the dog go and it bites.
+// Stand in front of him and refuse to pay, and he uses the baton (paying
+// then costs more). Q throws a sausage to pull a dog away.
 import * as THREE from 'three';
 import { GuardPost } from './guardAI.js';
 import { createCableModel } from './cableModels.js';
 import { createDepotHud } from './depotHud.js';
+import { createGuardSounds } from './sounds/guardSounds.js';
+import { createSpeechBubble } from './guardBubble.js';
 import { state } from '../state.js';
+import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
+import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
+import { NET } from '../data/net.js';
 
 const SIZE = 40;                               // the depot reaches from -40 to +40 m
 const CAR_SPOT = new THREE.Vector3(3.4, 0, 25);
@@ -27,12 +33,18 @@ const LOOT = [
   ['catenary_wire', 2.6, 0, -24, -0.2],        // deep in, near the second guard
 ];
 
+// Multiplayer: the host's computer is the guards' only brain. It runs them for
+// everyone in the depot (even while the host is somewhere else) and sends a
+// picture of them about 12 times a second; friends only draw that picture and
+// send their bribes and sausages to the host. Alone, nothing changes.
+const SNAP_EVERY = 1 / 12;
+
 // camera, player: shared with the rest of the game. isPlaying: not paused and in the depot.
-export function createDepot({ camera, player, isPlaying }) {
+export function createDepot({ camera, player, isPlaying, failRaid }) {
   const scene = new THREE.Scene();
-  const fogColor = 0x14160f;
-  scene.background = new THREE.Color(fogColor);
-  scene.fog = new THREE.Fog(fogColor, 6, 46);
+  const fogColor = 0x191c18; // a touch lighter than before, with a cold sky behind it, so the far end has depth
+  scene.background = new THREE.Color(0x232a2c);
+  scene.fog = new THREE.Fog(fogColor, 6, 50);
 
   const flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
   const colliders = [];
@@ -60,6 +72,13 @@ export function createDepot({ camera, player, isPlaying }) {
     const sleeper = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 0.42), flat(0x332c24));
     sleeper.position.set(0, 0.05, z);
     scene.add(sleeper);
+  }
+
+  // Signposts: a stencilled warning by the tracks, a poster board near the start, a shop sign deeper in.
+  for (const [content, x, z, turn] of [[{ sign: 'noEntry' }, -3.8, 14, 0.15], [{ poster: 3 }, 5.4, 9, -0.2], [{ sign: 'shop3' }, 3.6, -8, 0.1]]) {
+    const post = makeSignpost(content, turn);
+    post.position.set(x, 0, z);
+    scene.add(post);
   }
 
   // Crates to hide behind: they block the guard's eyes, never the dog's nose.
@@ -110,8 +129,8 @@ export function createDepot({ camera, player, isPlaying }) {
   let noise = 0;
   let caughtTimer = 0;
 
-  // Caught by a dog, or beaten to the ground: a red flash, then you're back at
-  // your car. (Losing part of the bag when that happens is a separate task, #28.)
+  // Caught by a dog, or beaten to the ground: a red flash, then you're sent home
+  // and lose part of the bag.
   function caught(text = 'ZŁAPANY') {
     if (caughtTimer > 0) return;
     caughtTimer = 2.2;
@@ -122,7 +141,7 @@ export function createDepot({ camera, player, isPlaying }) {
   // full again every time you arrive or get sent back to the car.
   let health = 100;
   const push = new THREE.Vector3();
-  function hit(damage, from) {
+  function hit(damage, from, source = 'baton') {
     if (caughtTimer > 0) return;
     health = Math.max(0, health - damage);
     hud.health(health);
@@ -132,41 +151,185 @@ export function createDepot({ camera, player, isPlaying }) {
     push.subVectors(camera.position, from).setY(0);
     if (push.lengthSq() > 1e-6) camera.position.addScaledVector(push.normalize(), 0.7);
     if (health <= 0) {
-      for (const p of posts) if (p.state === 'beat') p.playerDown();
-      caught('POBITY');
+      // You're down: whoever was after you is satisfied (on a friend's computer the host decides).
+      if (mirroring()) send({ t: 'gdown' });
+      else for (const p of posts) if (p.isHostile() && isMe(p.targetId)) p.playerDown();
+      caught(source === 'dog' ? 'POGRYZIONY' : 'POBITY');
     }
   }
 
   const V = (x, z) => new THREE.Vector3(x, 0, z);
-  const shared = {
-    scene,
-    onSay: (line) => hud.say(line),
-    onPrompt: (text) => hud.prompt(text),
-    onCaught: () => caught(),
-    onHit: hit,
-    onNoise: (n) => { noise = Math.min(100, noise + n); },
+  const isMe = (id) => id === null || id === undefined || id === myNetId() || !isOnline();
+  // Each guard is dealing with one player at a time; what he does goes to that player.
+  const lastPrompt = new Map(); // friend id -> { text, at }: the bribe prompt, sent only when it changes
+  const forTarget = (post) => ({
+    onPrompt: (text) => {
+      if (isMe(post.targetId)) { hud.prompt(text); return; }
+      const was = lastPrompt.get(post.targetId), now = performance.now();
+      if (was && was.text === text && now - was.at < 400) return;
+      lastPrompt.set(post.targetId, { text, at: now });
+      sendTo(post.targetId, { t: 'gprompt', text });
+    },
+    onCaught: () => (isMe(post.targetId) ? caught() : sendTo(post.targetId, { t: 'gcaught' })),
+    onNoise: (n) => (isMe(post.targetId) ? (noise = Math.min(100, noise + n)) : sendTo(post.targetId, { t: 'gnoise', n })),
+    // A baton blow or a dog bite landed on the player he is dealing with.
+    onHit: (d, from, source) => (isMe(post.targetId)
+      ? hit(d, from, source)
+      : sendTo(post.targetId, { t: 'ghit', d, x: from.x, z: from.z, s: source })),
+  });
+  const shared = { scene };
+  // Each guard starts at the point of his route that is farthest from where you
+  // arrive, so you hear him coming (keys, muttering) before he can notice you.
+  const farthestFromStart = (route) =>
+    route.reduce((best, p, i) => (p.distanceTo(START) > route[best].distanceTo(START) ? i : best), 0);
+  const route1 = [V(-4, 17), V(-4, -2), V(4, -10), V(4, 13)];
+  const route2 = [V(9, -18), V(-9, -22), V(-9, 2), V(9, -4)];
+  // Each guard gets his own sounds (keys, steps, muttering, his dog). A line on the
+  // HUD also plays as a murmur or a shout from that guard.
+  const guardSounds = [];
+  const makePost = (variant, route) => {
+    const index = guardSounds.length;
+    const routed = {};
+    const post = new GuardPost({
+      ...shared,
+      onSay: (line) => {
+        if (here()) {
+          post.bubble.say(line);                          // everyone sees it above his head
+          guardSounds[index].say(line);
+          if (isMe(post.targetId)) hud.say(line);         // subtitles only when he means you
+        }
+        if (myRole() === 'host') send({ t: 'gsay', i: index, line, to: post.targetId }); // everyone in the depot hears him
+      },
+      onPrompt: (text) => routed.onPrompt?.(text),
+      onCaught: () => routed.onCaught?.(),
+      onNoise: (n) => routed.onNoise?.(n),
+      onHit: (d, from, source) => routed.onHit?.(d, from, source),
+      variant,
+      waypoints: route,
+      startIndex: farthestFromStart(route),
+    });
+    Object.assign(routed, forTarget(post));
+    post.bubble = createSpeechBubble(post.guard);
+    guardSounds.push(createGuardSounds(post, scene));
+    return post;
   };
-  const posts = [
-    new GuardPost({ ...shared, variant: 'kaban', waypoints: [V(-4, 17), V(-4, -2), V(4, -10), V(4, 13)] }),
-    new GuardPost({ ...shared, variant: 'suchar', waypoints: [V(9, -18), V(-9, -22), V(-9, 2), V(9, -4)] }),
-  ];
+  const posts = [makePost('kaban', route1), makePost('suchar', route2)];
+  let activeAt = 0; // when I was last in the depot (update runs only then)
+  const here = () => performance.now() - activeAt < 250;
+  const mirroring = () => myRole() === 'guest' && performance.now() - lastSnapAt < 2000; // a friend: draw the host's guards
+  let lastSnapAt = -1e9;
+  let snaps = null;
 
   // E: pay the guard who's shaking you down — or beating you, which costs more —
   // from your real money.
   window.addEventListener('keydown', (e) => {
     if (!isPlaying() || e.repeat) return;
     if (e.code === 'KeyE') {
-      const post = posts.find((p) => p.price() > 0);
+      const post = posts.find((p) => p.price() > 0 && isMe(p.targetId));
+      if (!post) {
+        // He is calling you but you're not next to him yet: the money changes hands face to face.
+        if (posts.some((p) => p.state === 'summon' && isMe(p.targetId))) hud.notice('Podejdź bliżej do strażnika, żeby mu zapłacić.');
+        return;
+      }
       if (!post) return;
       const price = post.price();
       if (state.money < price) {
         hud.notice(`Nie masz ${price} rub. Uciekaj albo rzuć psu kiełbasę (Q).`);
         return;
       }
+      if (mirroring()) { send({ t: 'gpay', i: posts.indexOf(post) }); return; } // the host decides; money comes off on 'gpaid'
       if (post.pay()) state.money -= price;
     }
     if (e.code === 'KeyQ') throwSausage();
   });
+
+  // ---- multiplayer messages ----
+  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; lastSnapAt = performance.now(); } });
+  onMessage('gsay', (msg) => {
+    if (myRole() !== 'guest' || !here() || !msg.line || !posts[msg.i]) return;
+    posts[msg.i].bubble.say(msg.line);
+    guardSounds[msg.i].say(msg.line);
+    if (msg.to === myNetId()) hud.say(msg.line);
+  });
+  onMessage('gprompt', (msg) => { if (myRole() === 'guest') { hud.prompt(msg.text ?? null); promptUntil = performance.now() + 700; } });
+  onMessage('gcaught', () => { if (myRole() === 'guest' && here()) caught(); });
+  onMessage('gnoise', (msg) => { if (myRole() === 'guest') noise = Math.min(100, noise + (Number(msg.n) || 0)); });
+  onMessage('gpaid', (msg) => { if (myRole() === 'guest') state.money -= Number(msg.price) || 0; });
+  onMessage('ghit', (msg) => {
+    if (myRole() !== 'guest' || !here()) return;
+    hit(Number(msg.d) || 0, new THREE.Vector3(Number(msg.x) || 0, 0, Number(msg.z) || 0), msg.s);
+  });
+  // Host: a friend went down under the baton or the dog; whoever was after them stops.
+  onMessage('gdown', (msg) => {
+    if (myRole() !== 'host') return;
+    for (const p of posts) if (p.isHostile() && p.targetId === msg.id) p.playerDown();
+  });
+  // Host: a friend pays the guard shaking THEM down, or throws a sausage.
+  onMessage('gpay', (msg) => {
+    if (myRole() !== 'host') return;
+    const post = posts[msg.i];
+    if (!post || post.targetId !== msg.id) return;
+    const price = post.price();
+    if (price > 0 && post.pay()) sendTo(msg.id, { t: 'gpaid', price });
+  });
+  onMessage('gsausage', (msg) => {
+    if (myRole() !== 'host') return;
+    const spot = new THREE.Vector3(Number(msg.x) || 0, 0, Number(msg.z) || 0);
+    if (here()) dropSausage(spot);
+    feedNearestDog(spot);
+  });
+  let promptUntil = 0;
+
+  // Everyone in the depot, as the guards see them: me (if I'm here) and friends.
+  function playersHere() {
+    const list = [];
+    if (here()) list.push({ id: isOnline() ? myNetId() : null, position: camera.position, moving: player.isMoving(), running: player.isRunning() });
+    if (myRole() === 'host') {
+      const now = performance.now();
+      for (const f of friendList()) {
+        if (f.place !== 'depot' || now - f.seen > NET.forgetAfter * 1000) continue;
+        list.push({ id: f.id, position: new THREE.Vector3(f.x, 1.7, f.z), moving: f.moving, running: f.running });
+      }
+    }
+    return list;
+  }
+  const flat2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  // The one he's already busy with, else the nearest.
+  function targetFor(post, players) {
+    const busy = ['summon', 'shakedown', 'beat', 'release', 'chase', 'bribed'].includes(post.state);
+    const current = busy && players.find((p) => p.id === post.targetId);
+    if (current) return current;
+    return players.reduce((a, b) => (flat2(a.position, post.guard.position) <= flat2(b.position, post.guard.position) ? a : b));
+  }
+
+  // Run the guards (alone, or as the host for everyone). Returns false if nobody is here.
+  let snapTimer = 0;
+  let occupied = false;
+  function simulate(dt) {
+    const players = playersHere();
+    if (players.length === 0) {
+      // The depot is empty again: guards and dogs back to their posts, like after a solo raid.
+      if (occupied) { occupied = false; for (const p of posts) p.reset(); }
+      return false;
+    }
+    occupied = true;
+    posts.forEach((p) => p.update(dt, targetFor(p, players)));
+    if (myRole() === 'host') {
+      snapTimer += dt;
+      if (snapTimer >= SNAP_EVERY) { snapTimer = 0; send({ t: 'gsnap', p: posts.map((p) => p.snapshot()) }); }
+    }
+    return true;
+  }
+
+  // Host in the cellar while friends are in the depot: the guards keep going.
+  let bgLast = performance.now();
+  setInterval(() => {
+    const now = performance.now();
+    let left = Math.min(1, (now - bgLast) / 1000); // a hidden tab ticks only once a second: catch up in small steps
+    bgLast = now;
+    if (myRole() !== 'host' || here()) return;
+    while (left > 1e-3) { const step = Math.min(0.05, left); simulate(step); left -= step; }
+  }, 50);
 
   // Q: a sausage lands 6 m ahead of you; the nearest dog goes for it.
   const lookDir = new THREE.Vector3();
@@ -175,10 +338,17 @@ export function createDepot({ camera, player, isPlaying }) {
     lookDir.y = 0;
     lookDir.normalize();
     const spot = camera.position.clone().addScaledVector(lookDir, 6).setY(0);
+    dropSausage(spot);
+    if (mirroring()) send({ t: 'gsausage', x: spot.x, z: spot.z }); // the host's dog goes for it
+    else feedNearestDog(spot);
+  }
+  function dropSausage(spot) {
     const sausage = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.09), flat(0x8a4232));
     sausage.position.copy(spot).setY(0.05);
     scene.add(sausage);
     setTimeout(() => scene.remove(sausage), 12000);
+  }
+  function feedNearestDog(spot) {
     const nearest = posts.reduce((a, b) => (a.dog.position.distanceTo(spot) < b.dog.position.distanceTo(spot) ? a : b));
     nearest.throwSausage(spot);
   }
@@ -207,8 +377,12 @@ export function createDepot({ camera, player, isPlaying }) {
     update(dt) {
       hud.show(true);
       hud.update(dt);
+      activeAt = performance.now();
       const me = { position: camera.position, moving: player.isMoving(), running: player.isRunning() };
-      for (const p of posts) p.update(dt, me);
+      if (mirroring() && snaps) posts.forEach((p, i) => snaps[i] && p.applySnapshot(snaps[i], dt)); // a friend: the host's guards
+      else simulate(dt); // alone or the host
+      posts.forEach((p, i) => { guardSounds[i].update(dt, me); p.bubble.update(dt, camera); });
+      if (mirroring() && promptUntil && performance.now() > promptUntil) { hud.prompt(null); promptUntil = 0; }
 
       const near = posts.reduce((a, b) =>
         (a.guard.position.distanceTo(camera.position) < b.guard.position.distanceTo(camera.position) ? a : b));
@@ -218,9 +392,9 @@ export function createDepot({ camera, player, isPlaying }) {
         caughtTimer -= dt;
         if (caughtTimer <= 0) {
           hud.caught(false);
-          camera.position.set(START.x, camera.position.y, START.z); // back to the car
           health = 100;
           hud.health(health);
+          failRaid('caught');
         }
       }
       noise = Math.max(0, noise - 9 * dt);
@@ -231,6 +405,16 @@ export function createDepot({ camera, player, isPlaying }) {
       caughtTimer = 0;
       health = 100;
       hud.health(health);
+      for (const g of guardSounds) g.stop();
+      for (const p of posts) p.bubble.hide();
+      // The depot is built once, so put the guards and dogs back at their start points
+      // (new names, on the lead, fresh arrival grace) for the next raid. In a room the
+      // guards stay as they are while a friend is still in the depot.
+      activeAt = 0;
+      // (With friends still here, the host's background loop resets them once the depot empties.)
+      const friendsHere = myRole() === 'host' && friendList().some((f) => f.place === 'depot');
+      if (!friendsHere && !mirroring()) { for (const p of posts) p.reset(); occupied = false; }
+      noise = 0;
     },
   };
   return place;

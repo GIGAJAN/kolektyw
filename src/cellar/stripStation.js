@@ -3,22 +3,22 @@
 // comes out bright (best price) and there's no smoke. Press E again to stop.
 import { createInteraction } from '../interact.js';
 import { ITEMS } from '../data/items.js';
-import { BENCH } from '../data/cellar.js';
-import { hasCables, nextCableToStrip, countCables, processCable, addUp } from './processing.js';
+import { addMetal, removeMetal } from '../state.js';
+import { effectsOf } from './upgrades.js';
+import { burnFuel, noPowerNote } from './power.js';
+import { hasCables, nextCableToStrip, addUp } from './processing.js';
+import { openStrippingMinigame, cancelStrippingMinigame, stripWithResult } from '../minigames/stripping.js';
 import { createWorkUI, piecesWord, metalsText } from './workUI.js';
 
-const secondsFor = (itemId) => BENCH.secondsPerCable + BENCH.secondsPerKg * ITEMS[itemId].weightKg;
-
-export function createStripStation(camera, bench, isPlaying) {
+// onStart: optional, called when a strip job begins (the knife sound).
+export function createStripStation(camera, bench, isPlaying, onStart = () => {}) {
   const ui = createWorkUI({ text: '#ffe0b0', border: '#9a7a4a', fill: '#e8a060' });
-  let job = null; // { item, timer, total, done, piecesDone, got }
+  let job = null; // { item, piecesDone, got, playing }
 
   function startNext() {
     const item = nextCableToStrip();
     if (!item) return false;
     job.item = item;
-    job.timer = secondsFor(item);
-    job.total = job.timer;
     return true;
   }
 
@@ -39,7 +39,10 @@ export function createStripStation(camera, bench, isPlaying) {
         ui.message('Nie masz kabli do odizolowania. Przywieź je z wyprawy.', '#e8c98a');
         return;
       }
-      job = { piecesDone: 0, got: {}, queued: countCables() };
+      job = { piecesDone: 0, got: {} };
+      const note = noPowerNote('strippingBench'); // level 3 without generator fuel
+      if (note) ui.message(note, '#e8c98a');
+      onStart();
       startNext();
     },
   });
@@ -48,19 +51,30 @@ export function createStripStation(camera, bench, isPlaying) {
     update(dt) {
       if (isPlaying()) use.update();
       else use.reset();
-      if (!job) return;
-      job.timer -= dt;
-      const n = job.piecesDone + 1;
-      ui.progress(`✂️ ${ITEMS[job.item].name} (${n}/${job.queued}) · E = stop`, 1 - job.timer / job.total);
-      if (job.timer <= 0) {
-        addUp(job.got, processCable(job.item, 1, 'copper_bright'));
-        job.piecesDone += 1;
-        if (!startNext()) finishJob();
-      }
+      if (!job || job.playing) return;
+      // The stripping minigame decides the grade (and yield) of each cable. Esc = nothing consumed.
+      const mine = job;
+      mine.playing = true;
+      ui.progress(`✂️ ${ITEMS[job.item].name}`, 0);
+      openStrippingMinigame({ itemId: job.item }).then((result) => {
+        if (job !== mine) return; // stopped meanwhile (left the cellar)
+        if (result) {
+          const got = stripWithResult(job.item, result);
+          // A better tool wastes less copper (extra bright copper); the motor loses a little.
+          const bonus = (got.copper_bright ?? 0) * (effectsOf('strippingBench').copperYield - 1);
+          if (bonus > 0) { addMetal('copper_bright', bonus); got.copper_bright += bonus; }
+          else if (bonus < 0 && removeMetal('copper_bright', -bonus)) got.copper_bright += bonus;
+          burnFuel('strippingBench'); // the motor ran: burns generator fuel
+          addUp(job.got, got);
+          job.piecesDone += 1;
+        }
+        finishJob();
+      });
     },
     // Leaving the cellar: stop. Finished cables are done, the rest stay as cables.
     reset() {
       use.reset();
+      cancelStrippingMinigame();
       if (job) finishJob();
     },
   };

@@ -122,11 +122,13 @@ function spawn() {
   guard = createGuard(variant);
   scene.add(guard);
   setBeamOn(guard, torchOn);
-  // The beam cone is 7 m long, built for the outdoors. Indoors it would spear the wall,
-  // so shorten it, keeping its tip on the torch lens.
+  // The beam cone is built for the outdoors (beamLength in src/data/guards.js). Indoors it
+  // would spear the wall, so shorten it to about 2.7 m, keeping its tip on the torch lens.
   const cone = guard.userData.parts.cone;
-  cone.scale.set(0.5, 0.38, 0.5);
-  cone.position.z = 3.5 * 0.38;
+  const L = cone.userData.beamLength;
+  const k = 2.66 / L;
+  cone.scale.set(0.5, k, 0.5);
+  cone.position.z = (L / 2) * k;
   strikeT = -1;
   const n = rollGuardName();
   nameEl.innerHTML = `${n.full}<br><span style="color:#6e6a5c">pies: ${rollDogName()}</span>`;
