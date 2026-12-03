@@ -12,6 +12,7 @@ import { renderOrders } from './ordersPanel.js';
 import { valueOf, sellMetal } from './selling.js';
 import { renderPrecious } from './preciousPanel.js';
 import { stillNeeded } from '../elevator.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 const rub = (n) => `${Math.round(n).toLocaleString('pl-PL')} rub.`;
 const kg = (n) => String(Math.round(n * 10) / 10);
@@ -49,7 +50,7 @@ export function createScrapyard() {
   function open() {
     if (isOpen) return;
     isOpen = true;
-    document.exitPointerLock?.(); // give the mouse back so you can click the buttons
+    openPanel('scrapyard'); // the panel takes the mouse
     render();
     screen.root.style.display = 'flex';
   }
@@ -57,6 +58,7 @@ export function createScrapyard() {
   function close() {
     isOpen = false;
     screen.root.style.display = 'none';
+    closePanel('scrapyard');
   }
 
   function render(note = '') {

@@ -9,6 +9,7 @@ import { accessOf, tierOf, tripInfo } from './mapAccess.js';
 import { travel } from '../ui/travelCard.js';
 import { createGaragePanel } from './garagePanel.js';
 import { createKomisariatPanel } from './komisariat.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 const PAPER = '#cdb98a', INK = '#26221b', RUST = '#8a4a35', MOSS = '#8a9174', FOREST = '#4a4f3f', CREAM = '#e8dfc8', BRASS = '#e0b25a';
 // Where each pin sits on the map (0-100 in both directions). New locations that
@@ -168,13 +169,14 @@ export function createLocationMap(camera, board, { locations, goTo, isPlaying, s
     if (isOpen) return;
     isOpen = true;
     sfx.shopOpen?.();
-    document.exitPointerLock?.(); // give the mouse back so you can click
+    openPanel('map'); // the panel takes the mouse
     render();
     root.style.display = 'flex';
   }
   function close() {
     isOpen = false;
     root.style.display = 'none';
+    closePanel('map');
   }
 
   // While the map is open, keys don't reach the game (no walking behind it).

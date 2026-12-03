@@ -11,6 +11,7 @@ import { STRIPPING } from '../data/minigames.js';
 import { processCable } from '../cellar/processing.js';
 import { removeMetal } from '../state.js';
 import { effectsOf } from '../cellar/upgrades.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 const W = 640, H = 300;
 const X0 = 40, X1 = 540;          // where the cable starts and ends on the canvas
@@ -64,7 +65,7 @@ function createGame(itemId, resolve) {
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   document.body.appendChild(root);
-  document.exitPointerLock?.(); // give the mouse back
+  openPanel('stripping'); // the minigame takes the mouse
 
   const slices = new Array(n).fill(null); // null (not cut yet) | 'good' | 'shallow' | 'deep'
   const speed = (X1 - X0) / cfg.seconds;   // knife can't move faster than this (px/s)
@@ -136,11 +137,7 @@ function createGame(itemId, resolve) {
     cancelAnimationFrame(raf);
     for (const [t, f] of events) window.removeEventListener(t, f, true);
     root.remove();
-    // After playing, take the mouse back so you can look around again. After Esc the
-    // pause screen shows ("click to play"); the browser wouldn't allow grabbing it right then.
-    if (result) {
-      try { document.body.requestPointerLock?.()?.catch?.(() => {}); } catch { /* click to play instead */ }
-    }
+    closePanel('stripping'); // take the mouse back (or a small "click to play" hint)
     resolve(result);
   }
 

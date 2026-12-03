@@ -169,7 +169,7 @@ export function createOutside() {
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(200, 120),
-    new THREE.MeshLambertMaterial({ color: 0x6f7a3c })
+    new THREE.MeshLambertMaterial({ color: 0x3d4232 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, groundY, wallOuter - 60);
@@ -213,7 +213,7 @@ function createGrass(groundY, wallOuter) {
     s.set(1, k, 1);
     m.compose(p, q, s);
     mesh.setMatrixAt(i, m);
-    c.setHSL(0.2 + rand() * 0.07, 0.45 + rand() * 0.2, 0.22 + rand() * 0.2);
+    c.setHSL(0.15 + rand() * 0.05, 0.2 + rand() * 0.12, 0.17 + rand() * 0.12);
     mesh.setColorAt(i, c);
   }
   mesh.castShadow = true;

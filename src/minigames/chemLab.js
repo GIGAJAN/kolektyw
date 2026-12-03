@@ -17,6 +17,7 @@ import { state } from '../state.js';
 import { autosave } from '../ui/savedFlash.js';
 import { effectsOf } from '../cellar/upgrades.js';
 import { chemSfx } from './chemLabSounds.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 const METAL_ORDER = ['gold', 'palladium', 'silver'];
 // Moodboard colours: dark panel, cream text, copper, "good" green, rust for mistakes, brass for titles.
@@ -132,7 +133,7 @@ function createGame(itemIds, resolve) {
   q('[data-start]').appendChild(startBtn);
   q('[data-end]').appendChild(endBtn);
   document.body.appendChild(root);
-  document.exitPointerLock?.(); // give the mouse back
+  openPanel('chemLab'); // the minigame takes the mouse
 
   const fx = () => effectsOf('chemLab');
   const unit = (m, kg) => `${(kg * 1000).toFixed(1)} g ${METALS[m].name}`;
@@ -322,10 +323,10 @@ function createGame(itemIds, resolve) {
     window.removeEventListener('keydown', swallow, true);
     window.removeEventListener('keyup', swallow, true);
     root.remove();
+    closePanel('chemLab'); // take the mouse back (or a small "click to play" hint)
     if (runs === 0) { resolve(null); return; }
     const yields = {};
     for (const [m, kg] of Object.entries(got)) if (kg > 0) yields[m] = Math.round(kg * 1e6) / 1e6;
-    try { document.body.requestPointerLock?.()?.catch?.(() => {}); } catch { /* click to play instead */ }
     resolve({ itemId, yields, runs, heat });
   }
 

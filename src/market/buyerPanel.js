@@ -2,6 +2,7 @@
 // the scrapyard (moodboard: #26221b panel, cream text, brass title).
 // Each buyer gives it a `fill(api)` that draws the rows; api.refresh(note) redraws.
 import { state } from '../state.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 export const rub = (n) => `${Math.round(n).toLocaleString('pl-PL')} rub.`;
 export const pick = (list) => list[Math.floor(Math.random() * list.length)];
@@ -87,7 +88,7 @@ export function createBuyerPanel({ title, tagline, buttonLabel, onOpen, fill, op
     open() {
       if (isOpen) return;
       isOpen = true;
-      document.exitPointerLock?.();
+      openPanel('buyer');
       onOpen?.();
       api.refresh();
       root.style.display = 'flex';
@@ -96,6 +97,7 @@ export function createBuyerPanel({ title, tagline, buttonLabel, onOpen, fill, op
     close() {
       isOpen = false;
       root.style.display = 'none';
+      closePanel('buyer');
     },
   };
   close.addEventListener('click', () => panel.close());

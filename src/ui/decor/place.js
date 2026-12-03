@@ -14,7 +14,12 @@ function decal({ texture, aspect }, width, alphaTest = 0.35) {
 }
 export const makePoster = (variant, width = 0.7) => decal(posterTexture(variant), width);
 export const makeSign = (id, width = 1.1) => decal(signTexture(SIGNS[id]), width, 0.2);
-export const makeCalendar = (width = 0.32) => decal(calendarTexture(), width);
+export const makeCalendar = (width = 0.32, date) => decal(calendarTexture(date), width);
+// Redraws a calendar made by makeCalendar for another date (the textures are cached per date).
+export function setCalendarDate(mesh, date) {
+  mesh.material.map = calendarTexture(date).texture;
+  mesh.material.needsUpdate = true;
+}
 export const makeMural = (width = 8.4) => decal(muralTexture(), width, 0.15);
 export const makeDoorNumber = (n, width = 0.2) => decal(doorNumberTexture(n), width);
 

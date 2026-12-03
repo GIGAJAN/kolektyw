@@ -13,6 +13,7 @@ import { policeBulletin } from '../cellar/police.js'; // "milicja kręci się po
 import { CONTROLS } from '../data/controls.js';
 import { state } from '../state.js';
 import { forecastText } from '../world/weather.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 const TAU = Math.PI * 2;
 
@@ -181,7 +182,7 @@ export function createRadio(scene, camera, isPlaying) {
     phase = 'sweep';
     clock = 0;
     typing = null;
-    document.exitPointerLock?.(); // give the mouse back (the panel has a button)
+    openPanel('radio'); // the panel takes the mouse
     panel.lines.innerHTML = '';
     panel.status.textContent = 'Szukam stacji…';
     panel.root.style.display = 'flex';
@@ -204,6 +205,7 @@ export function createRadio(scene, camera, isPlaying) {
     stopSounds();
     panel.root.style.display = 'none';
     model.dialMat.emissiveIntensity = 0;
+    closePanel('radio');
   }
 
   // Lay out today's bulletin as empty lines that the typewriter fills in.
