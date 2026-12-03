@@ -49,6 +49,7 @@ import { createWaterTower } from './depotWaterTower.js';
 import { createWornPaths } from './depotPaths.js';
 import { createTerrain } from './depotTerrain.js';
 import { createShuntingSignal } from './depotSignal.js';
+import { createSubstation } from './depotSubstation.js';
 import { createSodiumLamp } from './depotLamp.js';
 import { mergeStatic } from './mergeStatic.js';
 import { GUARD_TUNING, DUO_TUNING } from '../data/guards.js';
@@ -298,6 +299,13 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   navBoxes.push(...tower.navBoxes);
   sightBoxes.push(...tower.sightBoxes);
 
+  // The transformer substation by the road, with its power line from the north edge (#29).
+  const substation = createSubstation();
+  scene.add(substation.group);
+  colliders.push(...substation.colliders);
+  navBoxes.push(...substation.navBoxes);
+  sightBoxes.push(...substation.sightBoxes);
+
   // The shunter and its two wagons, coupled up buffer to buffer as they were left.
   const parked = [];   // [vehicle, centre z]
   const SHUNTER_Z = -0.8;
@@ -432,7 +440,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     [CAR_SPOT.x, CAR_SPOT.z, 3.5], [START.x, START.z, 3], [LEDGE.x, LEDGE.z, 3.5], [-17, -6, 5.5], [KENNEL.x, KENNEL.z, 1.6],
     [TOWER.x, TOWER.z, 6], [COAL_AT.x, COAL_AT.z, 3.4], [STORAGE_X, -28.7, 6],
     [SIGNAL_X, SIGNAL_Z, 2], [-5.2, 14, 1.2], [5.4, 9, 1.2], [3.6, -8, 1.2],
-    ...LOOT.map(([x, , z]) => [x, z, 1.5]),
+    ...LOOT.map(([x, , z]) => [x, z, 1.5]), ...substation.keepClear,
   ];
   const blocked = (x, z, c) => {
     if (Math.abs(x) < 3.6 + c || Math.abs(x - DITCH.x) < DITCH.half + 0.8 + c) return true;   // main line and ditch
