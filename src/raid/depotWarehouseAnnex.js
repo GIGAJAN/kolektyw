@@ -133,11 +133,12 @@ export function createAnnex({ seed, DX, T, FLOOR, brickTex, H, GABLE }) {
   }
 
   // ---- collisions (annex frame -> the old shed's frame by adding CZ to z) ----
-  // (as tall as the gable: they are also the edge you can't walk off on the roof slopes)
+  // (the long walls stop at the eaves, so you can walk off the roof's edge and fall: no invisible wall;
+  // only the south gable stands up to the ridge)
   const TOP = HA + GABLE;
   const wallBoxes = [
-    new THREE.Box3(new THREE.Vector3(DX - T, 0, -DZ), new THREE.Vector3(DX, TOP, DZ)),
-    new THREE.Box3(new THREE.Vector3(-DX, 0, -DZ), new THREE.Vector3(-DX + T, TOP, DZ)),
+    new THREE.Box3(new THREE.Vector3(DX - T, 0, -DZ), new THREE.Vector3(DX, HA, DZ)),
+    new THREE.Box3(new THREE.Vector3(-DX, 0, -DZ), new THREE.Vector3(-DX + T, HA, DZ)),
     new THREE.Box3(new THREE.Vector3(-DX, 0, -DZ), new THREE.Vector3(DX, TOP, -DZ + T)),
     new THREE.Box3(new THREE.Vector3(-DX, 0, -DZ), new THREE.Vector3(DX, FLOOR, DZ)),                 // the raised floor
   ];
