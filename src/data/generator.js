@@ -177,6 +177,7 @@ export const GENERATOR = {
       loot: 'panelBlock',
       propColour: {},
       windowChance: 0.3,
+      floors: 2,          // a ground floor and one more up the stairs (#149), same flats on each
       hazards: { residents: true },
       // A khrushchyovka is cramped: 3 m rooms, 2.6 m ceilings, ordinary flat doors
       // (instead of the 4 m rooms, 3 m walls and 1.5 m barn doors above).

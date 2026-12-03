@@ -79,13 +79,35 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         vaults?.setItems([]);
       }
 
+      // The ground floor, and any floors above it (#149): the same rooms one storey up,
+      // with their own furniture and loot, merged into one building.
+      function buildFloors(seed) {
+        const ground = buildBuilding(createRng(seed), typeCfg);
+        for (let level = 1; level < (typeCfg.floors ?? 1); level++) {
+          const up = buildBuilding(createRng((seed + 7919 * level) >>> 0), typeCfg,
+            { level, layout: ground.layout, stairs: ground.stairs, tubeMat: ground.tubeMat });
+          const y = ground.storey * level;
+          up.group.position.y = y;
+          ground.group.add(up.group);
+          for (const b of up.colliders) b.translate(new THREE.Vector3(0, y, 0));
+          for (const v of up.vaults) v.box = v.box.clone().translate(new THREE.Vector3(0, y, 0));
+          ground.colliders.push(...up.colliders);
+          for (const p of up.pickups) ground.pickups.add(p);
+          ground.lamps.push(...up.lamps);
+          ground.vaults.push(...up.vaults);
+          ground.gates.push(...up.gates);
+          ground.hazards.residentDoors.push(...up.hazards.residentDoors);
+        }
+        return ground;
+      }
+
       function onEnter() {
         clear();
         const forced = pickSeed(id);
         // If a seed ever gives a broken layout, try the next one.
         let built = null, seed = forced;
         for (let i = 0; i < 20 && !built; i++, seed = (seed + 1) >>> 0) {
-          try { built = buildBuilding(createRng(seed), typeCfg); } catch (e) { console.warn(e); }
+          try { built = buildFloors(seed); } catch (e) { if (!/no room for the stairs/.test(e.message)) console.warn(e); }
         }
         if (!built) throw new Error('generator: could not build a building');
         seed = (seed - 1) >>> 0;
@@ -116,6 +138,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
       return {
         scene, colliders, pickups, car, spawn,
         ceiling: typeCfg.scale?.wallHeight ?? GENERATOR.wallHeight, // a jump stops at the ceiling (playerControls.js)
+        storey: (typeCfg.floors ?? 1) > 1 ? (typeCfg.scale?.wallHeight ?? GENERATOR.wallHeight) + 0.2 : 0, // ...of whichever floor you're on
         extraction: true,
         soundsLike, // boiler-house ambience
         surfaceAt: (x, z) => floorAt?.(x, z) ?? 'concrete', // footsteps by floor (raidLocation.js -> stealth.js)
