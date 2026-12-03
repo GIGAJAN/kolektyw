@@ -8,6 +8,7 @@ import { revealCore } from './cableModels.js';
 import { labelFor, describeCore, verdict } from './inspect.js';
 import { playPickup, playSnip, playBagFull, playZap, playGrind } from './sounds/actionSounds.js';
 import { hasTool, needsGrinder } from './tools.js';
+import { CONTROLS } from '../data/controls.js';
 
 const HIGHLIGHT = new THREE.Color(0x3a3524);
 const NO_GLOW = new THREE.Color(0x000000);
@@ -18,15 +19,15 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
   const ray = new THREE.Raycaster();
   ray.far = PLAYER.pickupRange;
   const center = new THREE.Vector2(0, 0);
-  // Same spot and look as the "[E] …" prompt from src/interact.js (cellar door).
+  // Same spot and look as the "[F] …" prompt from src/interact.js (cellar door).
   const prompt = createLabel('top: calc(50% + 28px); font-weight: bold; font-size: 14px;');
   const toast = createLabel('top: 18%; font-size: 15px; color: #e8c98a;');
   let toastTimer = null;
   let target = null;
 
-  // F: cut the end open and see the core.
+  // R (CONTROLS.inspect): cut the end open and see the core.
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyF' || e.repeat || !target || !isActive()) return;
+    if (e.code !== CONTROLS.inspect.code || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
     if (ITEMS[id].kind !== 'cable') return; // only cables can be cut open (valuables, electronics: no)
     if (isLive(target) && !hasTool('insulated_gloves')) { // never cut a live cable bare-handed
@@ -44,7 +45,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
   });
 
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyE' || e.repeat || !target || !isActive()) return;
+    if (e.code !== CONTROLS.use.code || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
     if (isLive(target) && !hasTool('insulated_gloves')) { // grabbed a live wire: shock, raid over
       playZap(scene);
@@ -88,7 +89,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
     toastTimer = setTimeout(() => (toast.style.display = 'none'), ms);
   }
 
-  // Name and weight as far as you can tell; "[F] Sprawdź" until you've cut it open.
+  // Name and weight as far as you can tell; "[R] Sprawdź" until you've cut it open.
   function showPrompt() {
     const { name, weight } = labelFor(target);
     if (isLive(target) && hasTool('voltage_tester') && !hasTool('insulated_gloves')) { // the tester shows it
@@ -98,13 +99,13 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
     }
     const grinder = needsGrinder(target.userData.itemId) && !hasTool('angle_grinder') ? ' · potrzebna szlifierka kątowa' : '';
     if (isLive(target) && hasTool('voltage_tester')) { // tester + gloves: you know, and you can take it
-      prompt.textContent = `[E] Podnieś (POD NAPIĘCIEM, rękawice chronią): ${name} · ${weight}${grinder}`;
+      prompt.textContent = `[${CONTROLS.use.label}] Podnieś (POD NAPIĘCIEM, rękawice chronią): ${name} · ${weight}${grinder}`;
       prompt.style.display = 'block';
       return;
     }
-    const check = target.userData.inspected || ITEMS[target.userData.itemId].kind !== 'cable' ? '' : '   [F] Sprawdź rdzeń';
+    const check = target.userData.inspected || ITEMS[target.userData.itemId].kind !== 'cable' ? '' : `   [${CONTROLS.inspect.label}] Sprawdź rdzeń`;
     prompt.textContent = bag.fits(target.userData.itemId)
-      ? `[E] Podnieś: ${name} · ${weight}${grinder}${check}`
+      ? `[${CONTROLS.use.label}] Podnieś: ${name} · ${weight}${grinder}${check}`
       : `${name} · ${weight}: nie zmieści się do plecaka${check}`;
     prompt.style.display = 'block';
   }

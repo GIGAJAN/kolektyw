@@ -3,6 +3,7 @@
 // shouts; at the top they "call the militia" and you have a few seconds to go
 // quiet before you are caught. Data: src/data/hazards.js
 import * as THREE from 'three';
+import { currentNoise } from '../stealth.js';
 import { HAZARDS } from '../../data/hazards.js';
 import { playUI } from '../../audio/audio.js';
 import { raidBuffer } from '../sounds/raidSounds.js';
@@ -45,7 +46,9 @@ export function createResidents({ doors, camera, scene, hud, failRaid, isPlaying
       if (!isPlaying()) return;
 
       const speed = moved <= H.maxJump ? moved / dt : 0;
-      if (speed > H.runSpeed) noise += H.runGain * closeness() * dt;
+      // Running, or the thump of landing a jump, carries through the doors; sneaking doesn't.
+      const loud = Math.max(speed > H.runSpeed ? 1 : 0, currentNoise() > 0.6 ? currentNoise() : 0);
+      if (loud > 0) noise += H.runGain * loud * closeness() * dt;
       noise = Math.max(0, Math.min(1.2, noise - H.decay * dt));
       hud.noise(Math.min(1, noise));
       window.dispatchEvent(new CustomEvent('raid:tension', { detail: { source: 'residents', level: Math.min(1, noise) } })); // the score listens

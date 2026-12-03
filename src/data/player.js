@@ -8,4 +8,36 @@ export const PLAYER = {
   bobAmount: 0.04,         // how much the view bounces while walking
   pickupRange: 2.2,        // how far away (metres) you can grab something with E
   bagCapacityKg: 20,       // how much your bag holds on a raid (far less than all the cable lying around)
+  // Stealth movement (src/raid/playerControls.js, src/raid/stealth.js)
+  crouchEyeHeight: 1.05,   // C: eyes this high while crouching
+  crouchSpeed: 1.5,        // m/s while crouching
+  crouchEase: 9,           // how fast you go down / up (higher = snappier)
+  jumpSpeed: 4.0,          // Space: upward speed at take-off (about 0.6 m high)
+  gravity: 13,             // m/s² pulling you back down
+  stepHeight: 0.4,         // you walk up anything this low without jumping
+  mantle: 0.8,             // mid-jump you pull yourself up onto anything this far above your feet
+  // Feel (#138): seconds to reach full speed, and to stop. Small = snappy, big = heavy.
+  speedUpTime: 0.14,
+  slowDownTime: 0.1,
+  // Stamina (#139): a full bar lasts this many seconds of sprinting, and refills in this many.
+  sprintSeconds: 6,
+  refillWalking: 6,        // seconds to refill while walking
+  refillStill: 3.5,        // ...while standing still or crouching
+  sprintAgainAt: 0.3,      // after running dry, you can sprint again from this much
+  pantBelow: 0.35,         // below this you breathe hard (and guards hear it)
+  // Heavy bag (#140): at a full bag you're this much slower and jump this much lower.
+  loadSlow: 0.15,
+  loadJump: 0.3,
+  headroom: 0.12,          // your head stops this far under a ceiling when you jump
+  // Leaning (#143): hold Q / E.
+  leanDistance: 0.45,      // how far your head moves sideways
+  leanEase: 10,
+};
+
+// Your own body in first person (src/raid/playerBody.js). Metres.
+export const BODY = {
+  behindEyes: 0.18,         // the body stands this far behind your eyes (so you see your chest, not inside it)
+  behindWhenCrouched: 0,    // ...this much more when crouched (0: your knees come into view)
+  hipStanding: 0.9,         // hip height standing
+  hipCrouched: 0.5,         // ...and crouched (the knees bend to match)
 };

@@ -17,6 +17,7 @@ import { RAID } from '../../data/raid.js';
 import { HAZARDS } from '../../data/hazards.js';
 import { facadeBrick, tileBoxUV, decorateRooms, decorateFacade } from '../../ui/decor/place.js'; // posters, signs, facade (#38)
 import { makeGate } from '../gates.js';
+import { buildFloorPatches } from './floorPatches.js';
 
 const FLOOR_TOP = 0.02;
 
@@ -247,6 +248,9 @@ export function buildBuilding(rng, typeCfg) {
     }
   }
 
+  // Glass and puddles on the floor, and which floor is where (for footsteps, #145).
+  const surfaceAt = buildFloorPatches({ group, rng, rooms, rect, G, blocked, yardSurface: typeCfg.yardSurface ?? 'dirt' });
+
   // Dim ceiling lamps. Always exactly G.lights of them (unused ones are off),
   // so the number of lights never changes between buildings.
   const lamps = [];
@@ -283,5 +287,5 @@ export function buildBuilding(rng, typeCfg) {
   decorateRooms({ group, rng, rooms, rect, blocked, T });
   decorateFacade({ group, rooms, rect, doorX, H, T, type: typeCfg.type });
 
-  return { group, colliders, pickups, lamps, yard, hazards, gates, fuseBox, tubeMat, roomCount: rooms.length };
+  return { group, colliders, pickups, lamps, yard, hazards, gates, fuseBox, tubeMat, surfaceAt, roomCount: rooms.length };
 }

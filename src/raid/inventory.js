@@ -12,6 +12,9 @@ import { resumeGame } from '../ui/pauseMenu.js';
 import { describeCore } from './inspect.js';
 import { hasTool } from './tools.js';
 import { drawIcon, drawTool, drawBackpack } from './inventoryIcons.js';
+import { FILTERS } from '../data/flashlight.js';
+import { currentLamp, ownsFilter, currentFilterId, useFilter } from './lightGear.js';
+import { CONTROLS } from '../data/controls.js';
 
 // bag: from bag.js. onDrop(itemId): put that piece back into the world in front of you.
 export function createInventory({ bag, onDrop }) {
@@ -123,7 +126,7 @@ export function createInventory({ bag, onDrop }) {
       g.fillStyle = 'rgba(232,223,200,.45)';
       g.font = '13px monospace';
       g.textAlign = 'center';
-      g.fillText('Pusto. Podnoś kable klawiszem E.', ui.grid.width / 2, ui.grid.height / 2);
+      g.fillText(`Pusto. Podnoś kable klawiszem ${CONTROLS.use.label}.`, ui.grid.width / 2, ui.grid.height / 2);
     }
 
     // Tools you own, as equipment slots.
@@ -140,6 +143,24 @@ export function createInventory({ bag, onDrop }) {
       tg.strokeRect(x + 0.5, 0.5, s - 1, s - 1);
     });
     ui.toolNames.textContent = Object.entries(TOOLS).filter(([id]) => hasTool(id)).map(([, t]) => t.name).join(' · ') || 'Brak narzędzi (kupisz je w piwnicy).';
+
+    // Your flashlight: which lamp, and swap the bulb/filter you own (sidegrades, bought in the cellar shop).
+    ui.light.innerHTML = '';
+    const lampLabel = document.createElement('span');
+    lampLabel.textContent = `🔦 ${currentLamp().name}:`;
+    ui.light.appendChild(lampLabel);
+    for (const [id, f] of Object.entries(FILTERS)) {
+      if (!ownsFilter(id)) continue;
+      const on = currentFilterId() === id;
+      const b = document.createElement('button');
+      b.textContent = f.name;
+      b.title = f.desc;
+      b.style.cssText = `padding:3px 8px;cursor:pointer;font:bold 11px monospace;border-radius:3px;
+        color:${on ? COLORS.panel : COLORS.text};background:${on ? COLORS.brass : COLORS.inset};
+        border:1px solid #${f.color.toString(16).padStart(6, '0')}`;
+      b.addEventListener('click', () => { useFilter(id); render(); });
+      ui.light.appendChild(b);
+    }
 
     // Details of the piece under the mouse, or the selected one.
     const show = hovered >= 0 ? hovered : selected;
@@ -201,8 +222,10 @@ function statsHtml(pieces) {
   const copper = pieces.reduce((kg, id) => kg + (ITEMS[id].contains?.copper ?? 0), 0);
   const valuables = pieces.filter((id) => ITEMS[id].kind === 'valuable').length;
   const electronics = pieces.filter((id) => ITEMS[id].kind === 'electronics').length;
+  const slow = Math.round(PLAYER.loadSlow * 100 * Math.min(1, pieces.reduce((kg, id) => kg + ITEMS[id].weightKg, 0) / PLAYER.bagCapacityKg));
   return [
     `Rzeczy: ${pieces.length}`,
+    slow > 0 ? `Ciężar spowalnia cię: −${slow}%` : '',
     `Miedź w kablach: ~${fmt(copper)} kg`,
     electronics ? `Elektronika: ${electronics}` : '',
     valuables ? `Kosztowności: ${valuables}` : '',
@@ -235,6 +258,7 @@ function buildScreen() {
             <div style="color:${COLORS.brass};letter-spacing:2px;margin-bottom:4px">NARZĘDZIA</div>
             <canvas data-tools width="${4 * 48}" height="40"></canvas>
             <div data-toolnames style="opacity:.75;font-size:12px"></div>
+            <div data-light style="margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px"></div>
           </div>
           <div data-details style="min-height:76px;padding:8px 10px;background:${COLORS.inset};border:1px solid ${COLORS.wood}"></div>
           <div style="display:flex;justify-content:space-between;gap:10px">
@@ -251,7 +275,7 @@ function buildScreen() {
   return {
     root, pack, grid, tools,
     packCtx: pack.getContext('2d'), gridCtx: grid.getContext('2d'), toolsCtx: tools.getContext('2d'),
-    kg: q('kg'), bar: q('bar'), stats: q('stats'), toolNames: q('toolnames'),
+    kg: q('kg'), bar: q('bar'), stats: q('stats'), toolNames: q('toolnames'), light: q('light'),
     details: q('details'), drop: q('drop'), close: q('close'),
   };
 }

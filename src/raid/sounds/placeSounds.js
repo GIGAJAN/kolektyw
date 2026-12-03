@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { attachSound, playBuffer, playUI, isAudioReady } from '../../audio/audio.js';
 import { RAID_SOUNDS } from '../../data/raidSounds.js';
 import { raidBuffer } from './raidSounds.js';
+import { isCrouching, surfaceAt } from '../stealth.js';
+import { SURFACES } from '../../data/stealth.js';
 
 const between = ([a, b]) => a + Math.random() * (b - a);
 
@@ -37,13 +39,19 @@ export function createPlaceSounds({ scene, camera, placeId }) {
   let haveLast = false;
   let walked = 0;
 
-  function footstep(running) {
-    playUI(raidBuffer(place.surface === 'gravel' ? 'stepGravel' : 'stepConcrete'), {
-      volume: running ? P.runVolume : P.walkVolume,
+  // Crouched steps are soft; a landing after a jump is the loudest step of all.
+  // The step sound comes from the floor under you (metal grating, glass, a puddle...), see data/stealth.js.
+  // landing: how far you fell (m); a bigger drop is a louder thump.
+  function footstep(running, landing = 0) {
+    const floor = SURFACES[surfaceAt(camera.position.x, camera.position.z)];
+    playUI(raidBuffer(floor?.sound ?? 'stepConcrete'), {
+      volume: landing ? P.landVolume * Math.min(1.6, 0.6 + landing * 0.35) : (running ? P.runVolume : P.walkVolume) * (isCrouching() ? P.crouchVolume : 1),
       rate: 1 + (Math.random() * 2 - 1) * P.pitchJitter,
       scene,
     });
   }
+
+  window.addEventListener('raid:noise', (e) => { if (e.detail?.kind === 'land' && scene.visible !== false) footstep(true, e.detail.height ?? 1); });
 
   function update(dt, playing) {
     if (!isAudioReady() || dt <= 0) return;

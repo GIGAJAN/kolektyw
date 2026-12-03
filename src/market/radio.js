@@ -10,6 +10,7 @@ import { attachSound, playBuffer, makeBuffer, noise, env } from '../audio/audio.
 import { RADIO } from '../data/news.js';
 import { todaysBulletin } from './events.js';
 import { policeBulletin } from '../cellar/police.js'; // "milicja kręci się po osiedlu" when Heat is high
+import { CONTROLS } from '../data/controls.js';
 
 const TAU = Math.PI * 2;
 
@@ -242,7 +243,7 @@ export function createRadio(scene, camera, isPlaying) {
   // While the panel is open keys don't reach the game (no walking behind it); Esc or E turns it off.
   const swallowKeys = (e) => {
     if (phase === 'off') return;
-    if ((e.code === 'Escape' || e.code === 'KeyE') && e.type === 'keydown') close();
+    if ((e.code === 'Escape' || e.code === CONTROLS.use.code) && e.type === 'keydown') close();
     e.stopImmediatePropagation();
   };
   window.addEventListener('keydown', swallowKeys, true);

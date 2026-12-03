@@ -21,11 +21,15 @@ import {
 } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
-import { sightScale } from './flashlight.js';
 import { steer, blocksSight } from './navObstacles.js';
+import { SPOT } from '../data/stealth.js';
+import { CONTROLS } from '../data/controls.js';
 
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
+const _eye = new THREE.Vector3();
+const _ray = new THREE.Ray();
+const _hitP = new THREE.Vector3();
 
 // The states in which he is dealing with a particular player (the depot uses this to
 // keep him on the same person, and to call him off when that person goes down).
@@ -71,8 +75,9 @@ export class GuardPost {
    * @param {Function} o.onHit             (damage, fromPosition, source) => void — a baton blow
    *                                       (source 'baton') or a dog bite (source 'dog') landed
    */
-  constructor({ scene, waypoints, startIndex = 0, variant = 'kaban', onSay, onPrompt, onCaught, onNoise, onHit }) {
+  constructor({ scene, waypoints, startIndex = 0, variant = 'kaban', onSay, onPrompt, onCaught, onNoise, onHit, blockers = [] }) {
     this.scene = scene;
+    this.blockers = blockers; // crates and walls (Box3): they block his eyes, never the dog's nose
     this.waypoints = waypoints;
     this.startIndex = startIndex;
     this.onSay = onSay ?? (() => {});
@@ -124,6 +129,7 @@ export class GuardPost {
       gx: r(this.guard.position.x), gz: r(this.guard.position.z), gr: r(this.guard.rotation.y),
       dx: r(this.dog.position.x), dz: r(this.dog.position.z), dr: r(this.dog.rotation.y),
       dm: this.dogMode, da: this.dogAnim, mv: this.moving, sw: r(this.swayDeg), hd: this.hasDog ? 1 : 0,
+      aw: r(this.awareness),
       pc: r(this.pace), od: this.overdue ? 1 : 0, sp: r(this.guard.userData.sip),
       // The baton: phase index and how far into it, so friends see the blow coming too.
       bp: sw ? SWING_PHASES.indexOf(sw.phase) : -1, bk: sw ? r(sw.k) : 0,
@@ -144,6 +150,7 @@ export class GuardPost {
     if (this.guard.userData.seated !== seat) setSeated(this.guard, seat);
     this.guard.userData.sip = snap.sp ?? 0;
     this.targetId = snap.t;
+    this.awareness = snap.aw ?? 0;
     this.dogMode = snap.dm;
     this.moving = snap.mv;
     this.overdue = !!snap.od;
@@ -191,6 +198,7 @@ export class GuardPost {
     this.nextSmoke = between(T.smokeEvery);
     this.sinceSmoke = 0;
     this.lastKnown.set(0, 0, 0);
+    this.awareness = 0; // 0..1: how sure he is that someone's there (1 = he's seen you)
     this.paid = false;
     this.swing = null;            // { phase: 'windup' | 'strike' | 'recover', t, k }
     this.pursuit = 0;             // s spent chasing or beating since he last patrolled
@@ -350,15 +358,19 @@ export class GuardPost {
 
   // --- senses -------------------------------------------------------------
 
-  sees(dist, toPlayer, swayDeg) {
+  // He can see you if you're in his beam, close enough for how lit you are, and nothing's in between.
+  sees(dist, toPlayer, swayDeg, player = {}) {
     const T = this.t;
-    const range = T.viewDistance * (this.state === 'smoke' ? T.smokeSight : 1);
-    if (this.state === 'drink' || dist > range * sightScale()) return false; // a dark player is seen later
-    // Brick walls: from inside the hut he only sees inside it (the doorway counts as both).
-    const seen = _w.copy(this.guard.position).addScaledVector(toPlayer, dist);
-    if (this.wallBetween(seen)) return false;
-    // Hiding behind the train or round the corner of the shed works.
-    if (this.sightBoxes && blocksSight(this.guard.position, seen, this.sightBoxes)) return false;
+    const vis = player.vis ?? 1;
+    // In the dark only up close; with a cigarette in his face he sees less far still.
+    const range = T.viewDistance * (this.state === 'smoke' ? T.smokeSight : 1) * (SPOT.minRange + (1 - SPOT.minRange) * vis);
+    if (this.state === 'drink' || dist > range) return false;
+    // Which parts of you can he see? Head, chest, knees: behind a crate maybe only your head sticks out.
+    const points = player.points ?? [player.position ?? _w.copy(this.guard.position).addScaledVector(toPlayer, dist)];
+    let clear = 0;
+    for (const pt of points) if (this.clearLine(pt)) clear++;
+    this.seenShare = clear / points.length;
+    if (clear === 0) return false;
     _w.set(0, 0, 1).applyQuaternion(this.guard.quaternion);        // the model faces +z
     const fwd = Math.atan2(_w.x, _w.z);
     const ang = Math.atan2(toPlayer.x, toPlayer.z);
@@ -368,9 +380,38 @@ export class GuardPost {
     return Math.abs(diff - swayDeg) < T.coneAngle / 2;
   }
 
+  // How loud you are (stealth.js: crouching ~0.1, walking 0.5, running or landing 1) sets how far he hears you.
   hears(dist, player) {
-    if (!player.moving) return false;                 // freeze and he cannot hear you
-    return dist < (player.running ? this.t.hearRunning : this.t.hearWalking);
+    const T = this.t;
+    const noise = player.noise ?? (!player.moving ? 0 : player.running ? 1 : T.hearWalking / T.hearRunning);
+    return noise > 0 && dist < T.hearRunning * noise; // freeze and he cannot hear you
+  }
+
+  // Is there open air between his eyes and you? Crates block it, and so do the brick
+  // walls of the hut and the shed (from inside he only sees inside; the doorway counts
+  // as both), the train and the depot's other big things (sightBoxes).
+  clearLine(target) {
+    if (!target) return true;
+    if (this.wallBetween(target)) return false;
+    if (this.sightBoxes && blocksSight(this.guard.position, target, this.sightBoxes)) return false;
+    if (this.blockers.length === 0) return true;
+    _eye.copy(this.guard.position).setY(1.6);
+    _hitP.copy(target).sub(_eye);
+    const dist = _hitP.length();
+    _ray.set(_eye, _hitP.normalize());
+    for (const box of this.blockers) {
+      if (box.containsPoint(_eye)) continue;
+      if (_ray.intersectBox(box, _hitP) && _hitP.distanceTo(_eye) < dist - 0.3) return false;
+    }
+    return true;
+  }
+
+  // Seeing you fills his awareness, faster the more lit you are; losing you drains it.
+  watch(seen, player, dt, faster = 1) {
+    // Only your head showing? He's slower to be sure.
+    const share = 0.35 + 0.65 * (this.seenShare ?? 1);
+    if (seen) this.awareness = Math.min(1, this.awareness + dt * SPOT.rate * faster * share * Math.max(0.15, player.vis ?? 1));
+    else this.awareness = Math.max(0, this.awareness - dt * SPOT.forget);
   }
 
   dogSmells(player) {
@@ -455,6 +496,8 @@ export class GuardPost {
     const swayDeg = Math.sin((this.swayT / T.coneSwayPeriod) * Math.PI * 2) * T.coneSway;
     this.swayDeg = swayDeg;
     this.targetId = player.id ?? null;
+    if (HOSTILE_STATES.includes(this.state)) this.awareness = 1;
+    else if (['drink', 'bribed', 'giveup'].includes(this.state)) this.awareness = Math.max(0, this.awareness - dt * SPOT.forget);
     aimBeam(this.guard, this.rest ? 0 : swayDeg, beamDrop(this.state));
     if (this.beamBlockers) { this.guard.updateMatrixWorld(true); clipBeam(this.guard, this.beamBlockers); }
 
@@ -480,8 +523,10 @@ export class GuardPost {
           break;
         }
         // Nobody notices you in the first seconds: you arrive unseen and have time to listen.
-        const alert = this.age > T.arrivalGrace &&
-          (this.sees(dist, toPlayer, swayDeg) || this.hears(dist, player) || this.dogSmells(player));
+        // Seeing takes a moment (awareness fills up); hearing you or the dog's nose is instant suspicion.
+        const grace = this.age <= T.arrivalGrace;
+        this.watch(!grace && this.sees(dist, toPlayer, swayDeg, player), player, dt);
+        const alert = !grace && (this.awareness >= 0.5 || this.hears(dist, player) || this.dogSmells(player));
         if (alert) {
           this.lastKnown.copy(player.position);
           this.say('suspicious');
@@ -493,7 +538,7 @@ export class GuardPost {
       case 'smoke': {
         // A smoke break: he stops, switches the torch off and lights up. Without the beam
         // he only sees what's close; his ears and his dog's nose work as always.
-        const alert = this.sees(dist, toPlayer, 0) || this.hears(dist, player) || this.dogSmells(player);
+        const alert = this.sees(dist, toPlayer, 0, player) || this.hears(dist, player) || this.dogSmells(player);
         if (alert) {
           this.lastKnown.copy(player.position);
           this.say('suspicious');
@@ -556,7 +601,8 @@ export class GuardPost {
         }
         if (this.sayTimer > 2.2) { this.say('suspicious'); this.sayTimer = 0; }
         // He needs a real sighting to commit — hearing alone only makes him shout.
-        if (this.sees(dist, toPlayer, swayDeg) && this.timer > T.reactionDelay) {
+        this.watch(this.sees(dist, toPlayer, swayDeg, player), player, dt, 1.5);
+        if (this.awareness >= 1 && this.timer > T.reactionDelay) {
           this.say('summonStart');
           this.onNoise(T.noiseOnShout);
           this.summonLeft = T.summonTime;
@@ -580,7 +626,7 @@ export class GuardPost {
         }
         const left = Math.max(0, Math.ceil(this.summonLeft));
         const threat = this.hasDog ? 'spuści psa' : 'sam po ciebie przyjdzie';
-        this.onPrompt(`Podejdź do niego i zapłać ${T.bribePrice} (E)   ·   inaczej ${threat} za ${left} s`);
+        this.onPrompt(`Podejdź do niego i zapłać ${T.bribePrice} (${CONTROLS.use.label})   ·   inaczej ${threat} za ${left} s`);
         if (this.sayTimer > 4) { this.say(this.summonLeft < 10 ? 'summonLate' : 'summon'); this.sayTimer = 0; }
 
         if (dist < T.shakedownRange) {
@@ -601,7 +647,7 @@ export class GuardPost {
         // fill in a form, and he says so.
         this.faceDirection(toPlayer, dt);
         const left = Math.max(0, Math.ceil(T.shakedownPatience - this.timer));
-        this.onPrompt(`E — zapłać ${this.price()}   ·   ${this.name.formal} czeka jeszcze ${left} s`);
+        this.onPrompt(`${CONTROLS.use.label} — zapłać ${this.price()}   ·   ${this.name.formal} czeka jeszcze ${left} s`);
         if (this.sayTimer > 2.6) { this.say('shakedown'); this.sayTimer = 0; }
 
         if (dist > T.escapeRange) {
@@ -624,7 +670,7 @@ export class GuardPost {
 
       case 'beat': {
         this.pursuit += dt;
-        this.onPrompt(`E — zapłać ${T.beatPrice}, żeby przestał`);
+        this.onPrompt(`${CONTROLS.use.label} — zapłać ${T.beatPrice}, żeby przestał`);
         if (this.updateSwing(dt, dist)) {
           this.faceDirection(toPlayer, dt);           // he tracks you through the windup
         } else if (dist > T.hitReach) {

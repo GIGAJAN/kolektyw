@@ -10,11 +10,14 @@
 // Stand in front of him and refuse to pay, and he uses the baton (paying
 // then costs more). Q throws a sausage to pull a dog away.
 import * as THREE from 'three';
-import { GuardPost } from './guardAI.js';
+import { GuardPost, HOSTILE_STATES } from './guardAI.js';
 import { createCableModel } from './cableModels.js';
 import { createDepotHud } from './depotHud.js';
 import { createGuardSounds } from './sounds/guardSounds.js';
-import { createSpeechBubble } from './guardBubble.js';
+import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
+import { currentNoise, currentVisibility, currentBodyPoints } from './stealth.js';
+import { SPOT } from '../data/stealth.js';
+import { CONTROLS } from '../data/controls.js';
 import { state } from '../state.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
@@ -156,6 +159,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     scene.add(crate);
     solid(crate);
   }
+
+  const crateCount = colliders.length; // everything so far is crates
 
   // Invisible fence around the edge so you can't walk off into the dark.
   for (const [x0, x1, z0, z1] of [[-SIZE, SIZE, -SIZE - 1, -SIZE], [-SIZE, SIZE, NORTH, NORTH + 1], [-SIZE - 1, -SIZE, -SIZE, NORTH], [SIZE, SIZE + 1, -SIZE, NORTH]]) {
@@ -464,9 +469,11 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       variant,
       waypoints: route,
       startIndex: farthestFromStart(route),
+      blockers: colliders.slice(0, crateCount), // the crates: they block his eyes, never the dog's nose
     });
     Object.assign(routed, forTarget(post));
     post.bubble = createSpeechBubble(post.guard);
+    post.mark = createAwarenessMark(post.guard);
     guardSounds.push(createGuardSounds(post, scene));
     return post;
   };
@@ -488,27 +495,29 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   let lastSnapAt = -1e9;
   let snaps = null;
 
-  // E: pay the guard who's shaking you down — or beating you, which costs more —
-  // from your real money.
+  // F (CONTROLS.use): pay the guard who's shaking you down — or beating you, which costs
+  // more — from your real money.
   window.addEventListener('keydown', (e) => {
     if (!isPlaying() || e.repeat) return;
-    if (e.code === 'KeyE') {
+    if (e.code === CONTROLS.use.code) {
       const post = posts.find((p) => p.price() > 0 && isMe(p.targetId));
       if (!post) {
         // He is calling you but you're not next to him yet: the money changes hands face to face.
         if (posts.some((p) => p.state === 'summon' && isMe(p.targetId))) hud.notice('Podejdź bliżej do strażnika, żeby mu zapłacić.');
         return;
       }
-      if (!post) return;
       const price = post.price();
       if (state.money < price) {
-        hud.notice(`Nie masz ${price} rub. Uciekaj albo rzuć psu kiełbasę (Q).`);
+        hud.notice(`Nie masz ${price} rub. Uciekaj albo rzuć psu kiełbasę (${CONTROLS.sausage.label}).`);
         return;
       }
       if (mirroring()) { send({ t: 'gpay', i: posts.indexOf(post) }); return; } // the host decides; money comes off on 'gpaid'
       if (post.pay()) state.money -= price;
     }
-    if (e.code === 'KeyQ') throwSausage();
+  });
+  // G (CONTROLS.sausage): throw a sausage to the dog. Q / E are for leaning now.
+  window.addEventListener('keydown', (e) => {
+    if (e.code === CONTROLS.sausage.code && !e.repeat && isPlaying()) throwSausage();
   });
 
   // ---- multiplayer messages ----
@@ -551,12 +560,15 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // Everyone in the depot, as the guards see them: me (if I'm here) and friends.
   function playersHere() {
     const list = [];
-    if (here()) list.push({ id: isOnline() ? myNetId() : null, position: camera.position, moving: player.isMoving(), running: player.isRunning() });
+    if (here()) list.push({ id: isOnline() ? myNetId() : null, position: camera.position, moving: player.isMoving(), running: player.isRunning(), noise: currentNoise(), vis: currentVisibility(), points: currentBodyPoints() ?? undefined });
     if (myRole() === 'host') {
       const now = performance.now();
       for (const f of friendList()) {
         if (f.place !== 'depot' || now - f.seen > NET.forgetAfter * 1000) continue;
-        list.push({ id: f.id, position: new THREE.Vector3(f.x, 1.7, f.z), moving: f.moving, running: f.running });
+        // A friend's head, chest and knees, from where they stand and whether they crouch.
+        const h = f.crouch ? 1.05 : 1.7;
+        const points = [new THREE.Vector3(f.x, h, f.z), new THREE.Vector3(f.x, h * 0.72, f.z), new THREE.Vector3(f.x, 0.45, f.z)];
+        list.push({ id: f.id, position: points[0], points, moving: f.moving, running: f.running, noise: f.noise, vis: f.vis });
       }
     }
     return list;
@@ -677,7 +689,11 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       const me = { position: camera.position, moving: player.isMoving(), running: player.isRunning() };
       if (mirroring() && snaps) posts.forEach((p, i) => snaps[i] && p.applySnapshot(snaps[i], dt)); // a friend: the host's guards
       else simulate(dt); // alone or the host
-      posts.forEach((p, i) => { guardSounds[i].update(dt, me); p.bubble.update(dt, camera); });
+      posts.forEach((p, i) => {
+        guardSounds[i].update(dt, me);
+        p.bubble.update(dt, camera);
+        p.mark.update(p.awareness, HOSTILE_STATES.includes(p.state), SPOT.markFrom);
+      });
       if (mirroring() && promptUntil && performance.now() > promptUntil) { hud.prompt(null); promptUntil = 0; }
 
       const near = posts.reduce((a, b) =>
@@ -707,7 +723,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       hud.health(health);
       for (const g of guardSounds) g.stop();
       hutSounds.stop();
-      for (const p of posts) p.bubble.hide();
+      for (const p of posts) { p.bubble.hide(); p.mark.hide(); }
       // The depot is built once, so put the guards and dogs back at their start points
       // (new names, on the lead, fresh arrival grace) for the next raid. In a room the
       // guards stay as they are while a friend is still in the depot.

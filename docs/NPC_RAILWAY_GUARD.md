@@ -74,8 +74,8 @@ Build the body out of boxes and cylinders like everything else, and let the prop
 
 | | 🫧 **КАБАН** (the swollen one) | 🦴 **СУХАРЬ** (the dried one) |
 |---|---|---|
-| Torso | barrel box, wider than the hips | narrow box, shoulders dropped |
-| Belly | hangs over the belt, coat will not button | none; belt wrapped nearly twice, fabric bunched |
+| Torso | barrel trunk, wider than the hips; quilted jacket hangs **open** | narrow box, shoulders dropped |
+| Belly | a real beer drum under a grey sweater: swells from the chest, widest just above the belt, tucks back in under it so it overhangs the belt and half hides the buckle. The jacket won't close: the belly pushes the two flaps apart and they wrap round its sides, then hang straight down. One shape, not a ball stuck on a box | none; belt wrapped nearly twice, fabric bunched |
 | Limbs | thin cylinders under a heavy middle | long rope-thin cylinders, hands too big |
 | Head | small, sunk into the shoulders | gaunt and long, hollow cheeks |
 | Hat | railway peaked cap, sits crooked | fur ushanka, flaps tied up on top |

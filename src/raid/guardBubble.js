@@ -74,3 +74,48 @@ function fit(g, text, width) {
   while (t.length > 1 && g.measureText(t + '…').width > width) t = t.slice(0, -1);
   return t + '…';
 }
+
+// The awareness mark above his head: a "?" that fills from paper to orange as he
+// becomes sure someone's there, and a "!" once he's after you.
+export function createAwarenessMark(head) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const tex = new THREE.CanvasTexture(canvas);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sprite.scale.set(0.45, 0.45, 1);
+  sprite.position.y = 2.2;
+  sprite.visible = false;
+  sprite.raycast = () => {};
+  head.add(sprite);
+  let shown = '';
+  return {
+    // awareness 0..1; hunting = he's coming for you
+    update(awareness, hunting, markFrom) {
+      const key = hunting ? '!' : awareness >= markFrom ? `?${Math.round(awareness * 10)}` : '';
+      sprite.visible = key !== '';
+      if (key === shown) return;
+      shown = key;
+      if (!key) return;
+      const g = canvas.getContext('2d');
+      g.clearRect(0, 0, 64, 64);
+      // The mark fills from the bottom up with orange as he grows surer.
+      const fill = hunting ? 1 : awareness;
+      g.font = 'bold 52px monospace';
+      g.textAlign = 'center';
+      g.lineWidth = 6;
+      g.strokeStyle = 'rgba(20,18,14,.9)';
+      g.strokeText(hunting ? '!' : '?', 32, 52);
+      g.fillStyle = '#e8dfc8';
+      g.fillText(hunting ? '!' : '?', 32, 52);
+      g.save();
+      g.beginPath();
+      g.rect(0, 64 - 58 * fill, 64, 64);
+      g.clip();
+      g.fillStyle = '#ff8a3c';
+      g.fillText(hunting ? '!' : '?', 32, 52);
+      g.restore();
+      tex.needsUpdate = true;
+    },
+    hide() { sprite.visible = false; shown = ''; },
+  };
+}

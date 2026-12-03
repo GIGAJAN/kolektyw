@@ -54,6 +54,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
       const gates = ctx ? createGates({ scene, camera: ctx.camera, colliders, isPlaying: ctx.isPlaying }) : null;
       let content = null;
       let lamps = [];
+      let floorAt = null; // (x, z) -> floor id of the building you're in
       let time = 0;
 
       let seedLabel = null;
@@ -91,6 +92,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         colliders.push(...built.colliders);
         for (const p of built.pickups) pickups.add(p);
         lamps = built.lamps;
+        floorAt = built.surfaceAt;
         live?.start(built, pickups);
         hazards?.start(built, typeCfg);
         gates?.start(built.gates);
@@ -109,8 +111,10 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
 
       return {
         scene, colliders, pickups, car, spawn,
+        ceiling: typeCfg.scale?.wallHeight ?? GENERATOR.wallHeight, // a jump stops at the ceiling (playerControls.js)
         extraction: true,
-        soundsLike, // boiler-house ambience and concrete footsteps
+        soundsLike, // boiler-house ambience
+        surfaceAt: (x, z) => floorAt?.(x, z) ?? 'concrete', // footsteps by floor (raidLocation.js -> stealth.js)
         toneMapping: THREE.NoToneMapping,
         onEnter,
         onLeave() {

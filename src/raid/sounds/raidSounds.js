@@ -56,6 +56,26 @@ function loopBuffer(seconds, fn, fade = 0.4) {
 
 // --- footsteps ---------------------------------------------------------------
 // concrete: a dull heel + dust. gravel: the same plus a crunch of small stones.
+// Steps on other floors (#145): metal grates clank, glass crunches and tinkles, wood creaks,
+// puddles splash, sand and dirt are soft.
+function footstepOn(kind) {
+  const dust = lowpass(kind === 'sand' ? 900 : kind === 'dirt' ? 1200 : 2200);
+  const grit = highpass(2600);
+  const tinks = kind === 'glass' ? Array.from({ length: 6 }, () => ({ at: rand(0, 0.12), f: [rand(3200, 5200), rand(5600, 7400)] })) : [];
+  const clank = kind === 'metal' ? [rand(280, 360), rand(690, 820), rand(1350, 1600)] : null;
+  const creak = kind === 'wood' ? { f: rand(170, 240), at: rand(0.02, 0.06) } : null;
+  const splash = highpass(900);
+  return makeBuffer(kind === 'wood' ? 0.4 : 0.32, (t) => {
+    let s = dust(noise()) * env(t, 0.003, kind === 'sand' ? 0.05 : 0.03) * (kind === 'sand' || kind === 'dirt' ? 0.5 : 0.7);
+    s += Math.sin(TAU * (kind === 'wood' ? 110 : 80) * t) * env(t, 0.002, 0.05) * 0.6;
+    if (clank) s += tink(t, clank, 0.09) * 0.55;
+    for (const k of tinks) { const d = t - k.at; if (d > 0) s += tink(d, k.f, 0.03) * 0.35 + grit(noise()) * Math.exp(-d / 0.008) * 0.25; }
+    if (creak) { const d = t - creak.at; if (d > 0) s += Math.sin(TAU * creak.f * (1 + 0.4 * d) * d + 3 * Math.sin(TAU * 7 * d)) * Math.exp(-d / 0.12) * 0.22; }
+    if (kind === 'puddle') { s += splash(noise()) * env(t, 0.004, 0.08) * 0.6 + Math.sin(TAU * (600 - 900 * t) * t) * env(t, 0.03, 0.06) * 0.2; }
+    return s;
+  });
+}
+
 function footstep(kind, power = 1) {
   const dust = lowpass(kind === 'gravel' ? 3200 : 2000);
   const stones = Array.from({ length: kind === 'gravel' ? 10 : 3 }, () => ({ at: rand(0, 0.14), amp: rand(0.3, 1) }));
@@ -499,6 +519,12 @@ function breaker() {
 const RECIPES = {
   stepConcrete: { variants: 3, make: () => footstep('concrete') },
   stepGravel: { variants: 3, make: () => footstep('gravel') },
+  stepMetal: { variants: 3, make: () => footstepOn('metal') },
+  stepGlass: { variants: 3, make: () => footstepOn('glass') },
+  stepWood: { variants: 3, make: () => footstepOn('wood') },
+  stepPuddle: { variants: 3, make: () => footstepOn('puddle') },
+  stepSand: { variants: 3, make: () => footstepOn('sand') },
+  stepDirt: { variants: 3, make: () => footstepOn('dirt') },
   guardStep: { variants: 2, make: () => guardStep(false) },
   guardDrag: { variants: 2, make: () => guardStep(true) },
   keys: { variants: 3, make: keys },
