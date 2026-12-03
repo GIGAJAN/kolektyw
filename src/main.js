@@ -10,11 +10,13 @@ import { RAID_LOCATIONS } from './raid/locations.js';
 import { createRaidRuntime } from './raid/raidLocation.js';
 import { DEBUG_SCENE } from './debug.js';
 import { initAudio } from './audio/audio.js';
+import { startAcoustics } from './audio/acoustics/index.js';
 import { initTitleScreen } from './ui/titleScreen.js';
 import { startNetAvatars } from './net/avatars.js';
 import { createNetBadge } from './net/lobby.js';
 import { startSharedCellar } from './net/sharedCellar.js';
 import { startPlayerBody } from './raid/playerBody.js';
+import { startFullscreenKey } from './ui/fullscreen.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -44,9 +46,10 @@ for (const location of RAID_LOCATIONS) places[location.id] = raids.build(locatio
 
 // ---- Base: the cellar ----
 const cellarView = createCellarView(camera, {
-  onDoor: () => views.goTo(RAID_LOCATIONS[0].id), // the door still leads to the first location
+  onDoor: () => views.goTo('courtyard'), // the door leads up to the courtyard; raids start from the map
   locations: RAID_LOCATIONS, // the map on the cellar wall lists these
   goTo: (id) => views.goTo(id),
+  calls: scrapyard.calls, // the landline phone opens the scrapyard / pawnshop / garage
   isPlaying: () => player.isActive() && !scrapyard.isOpen,
 });
 const cellar = {
@@ -56,15 +59,14 @@ const cellar = {
   update(dt) {
     cellarView.update(dt);
     scrapyard.update();
-    scrapyard.showButton(true); // you can go and sell from the cellar; raids are picked on the map
   },
   onLeave() {
     cellarView.onLeave();
-    scrapyard.showButton(false);
+    scrapyard.closeAll();
   },
 };
 
-// ---- The courtyard with the space elevator build site (#88), reached from a door in the cellar ----
+// ---- The courtyard with the space elevator build site (#88), reached through the cellar's main door ----
 const courtyard = createCourtyard(camera, {
   goTo: (id) => views.goTo(id),
   isPlaying: () => player.isActive() && !scrapyard.isOpen,
@@ -78,6 +80,9 @@ const views = createViews({ renderer, camera, player, colliders }, allPlaces, st
 // Your own body in first person: legs, arms, the flashlight in your hand (src/raid/playerBody.js).
 startPlayerBody({ camera, player, views });
 
+// Echo and muffling measured from the place around you (#184, docs/ACOUSTICS.md).
+startAcoustics({ views, camera });
+
 // Playing with friends (src/net/): their figures, one shared cellar, and the room badge.
 startNetAvatars({ camera, player, views, places: allPlaces, colliders });
 startSharedCellar(); // in a room, the host's cellar is everyone's hub
@@ -85,3 +90,4 @@ createNetBadge();
 
 // The title screen on top of the first view (skipped with ?debug); also applies the saved settings.
 initTitleScreen({ camera });
+startFullscreenKey(); // Alt+Enter toggles fullscreen

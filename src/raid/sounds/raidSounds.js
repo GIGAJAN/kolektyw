@@ -54,6 +54,9 @@ function loopBuffer(seconds, fn, fade = 0.4) {
   return buffer;
 }
 
+// The helpers the ambience recipes (ambience.js, trains.js) are built from.
+export { SR, TAU, rand, lowpass, highpass, resonator, tink, loopBuffer };
+
 // --- footsteps ---------------------------------------------------------------
 // concrete: a dull heel + dust. gravel: the same plus a crunch of small stones.
 // Steps on other floors (#145): metal grates clank, glass crunches and tinkles, wood creaks,
@@ -272,18 +275,7 @@ function crunch() {
 }
 
 // --- the places --------------------------------------------------------------
-// Wind that never stops, 5 s loop. Every slow wobble repeats a whole number of
-// times in the loop so it joins up smoothly. `whistle`: broken window panes.
-function wind(whistle) {
-  const rumble = lowpass(350);
-  const pane = resonator();
-  return loopBuffer(5, (t) => {
-    const gust = 0.55 + 0.25 * Math.sin((TAU * t) / 5) + 0.2 * Math.sin((TAU * 3 * t) / 5 + 1);
-    let s = rumble(noise()) * 2.2 * gust;
-    if (whistle) s += pane(noise(), 650 + 260 * Math.sin((TAU * 2 * t) / 5), 0.04) * 1.8 * gust * gust;
-    return s * 0.6;
-  });
-}
+// (The constant wind loop is gone, #189: room tones, gusts and far-off events are in ambience.js and trains.js.)
 
 // A drip somewhere in the dark: a quick rising "plip" and a small echo.
 function drip() {
@@ -576,8 +568,6 @@ const RECIPES = {
   bark: { variants: 3, make: bark },
   whine: { variants: 1, make: whine },
   crunch: { variants: 1, make: crunch },
-  windWhistle: { variants: 1, make: () => wind(true) },
-  windOpen: { variants: 1, make: () => wind(false) },
   drip: { variants: 3, make: drip },
   creak: { variants: 2, make: creak },
   doorCreak: { variants: 2, make: () => doorCreak(false) },

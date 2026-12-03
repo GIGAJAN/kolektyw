@@ -10,6 +10,9 @@ import { setBodyPoints } from './stealth.js';
 import { flashlightOn } from './flashlight.js';
 import { hasHeadlamp } from './lightGear.js';
 
+// Places with no flashlight in hand (the elevator ride is part of the courtyard).
+const HOME_PLACES = ['cellar', 'courtyard'];
+
 const LEG = 0.45; // thigh and shin length
 
 // Where the flashlight's glass is in the world (the beam starts there), or null with no body.
@@ -26,6 +29,7 @@ export function startPlayerBody({ camera, player, views }) {
   views.onFrame((dt, place) => {
     const scene = place?.scene;
     if (!scene) return;
+    const atHome = HOME_PLACES.includes(views.active);
     if (body.root.parent !== scene) scene.add(body.root);
     const pose = player.pose?.();
     if (!pose) return;
@@ -68,16 +72,17 @@ export function startPlayerBody({ camera, player, views }) {
     // Crawling, the arms reach forward along the ground (a quarter turn more, since the body lies flat).
     body.leftArm.rotation.x = -swing * 0.8 + lie * Math.PI * 0.7;
     // With the headlamp your right hand is free: it swings like the left one, no flashlight in it.
+    // Torch off = put away (hidden, hand free); at home (cellar, courtyard) you carry none at all.
     const headlamp = hasHeadlamp();
-    body.torch.visible = body.lens.visible = !headlamp;
-    body.rightArm.rotation.x = headlamp ? swing * 0.8 + lie * Math.PI * 0.7 : Math.PI / 2 + pitch + lie * Math.PI / 2;
+    const torchOut = !headlamp && flashlightOn() && !atHome;
+    body.torch.visible = body.lens.visible = torchOut;
+    body.rightArm.rotation.x = !torchOut ? swing * 0.8 + lie * Math.PI * 0.7 : Math.PI / 2 + pitch + lie * Math.PI / 2;
     // On a ladder both hands go up onto the rungs, one after the other.
     if (pose.climbing) {
       const reach = Math.sin(pose.walk) * 0.35;
       body.leftArm.rotation.x = Math.PI * 0.85 + reach;
       body.rightArm.rotation.x = Math.PI * 0.85 - reach;
     }
-    body.lens.material.color.setHex(flashlightOn() ? 0xffe3a8 : 0x5f5d56);
 
     // For the guards' eyes: head, chest and knees in the world.
     body.root.updateMatrixWorld(true);
@@ -85,7 +90,7 @@ export function startPlayerBody({ camera, player, views }) {
     body.chest.getWorldPosition(points[1]);
     body.kneeMark.getWorldPosition(points[2]);
     setBodyPoints(points);
-    lensAt = headlamp ? null : body.lensTip.getWorldPosition(lensAt ?? new THREE.Vector3());
+    lensAt = !torchOut ? null : body.lensTip.getWorldPosition(lensAt ?? new THREE.Vector3());
   });
 }
 

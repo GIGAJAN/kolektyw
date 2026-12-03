@@ -99,6 +99,7 @@ function createWindow({ x, width, bottom, top }) {
     new THREE.MeshPhysicalMaterial({ color: 0xb8c0a8, roughness: 0.25, transparent: true, opacity: 0.18, depthWrite: false })
   );
   glass.position.set(x, cy, zOut);
+  glass.userData.acoustic = 'glass'; // acoustics (#184)
   g.add(glass);
 
   // Iron bars on the inside, as in every block cellar.
@@ -114,6 +115,7 @@ function createWindow({ x, width, bottom, top }) {
 // Old plank door with a steel frame, hinges and a padlocked hasp.
 export function createDoor() {
   const g = new THREE.Group();
+  g.userData.acoustic = 'wood'; // acoustics (#184): plank door
   const x = ROOM.w / 2 + ROOM.t * 0.55;
   const planks = paintedPlanks();
   const leaf = new THREE.Mesh(
@@ -161,6 +163,7 @@ export function createDoor() {
 // the window, a footpath kerb, and other panel blocks across the yard.
 export function createOutside() {
   const g = new THREE.Group();
+  g.userData.acoustic = 'grass'; // acoustics (#184): the lawn outside the windows
   const groundY = WINDOWS[0].bottom - 0.02;
   const wallOuter = -ROOM.d / 2 - ROOM.t;
 

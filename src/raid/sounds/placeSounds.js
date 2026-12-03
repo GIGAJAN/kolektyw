@@ -1,38 +1,34 @@
-// What you hear just from being in a raid place: your own footsteps, the wind,
-// and random far-off things (a drip, a train horn, a dog). Which sounds a place
-// has is listed in src/data/raidSounds.js under `places`. Add a place there and
-// it gets the same treatment.
+// What you hear just from being in a raid place: your own footsteps and the place's
+// ambience (a quiet room tone and sparse far-off sounds, see ambience.js). Which sounds a
+// place has is listed in src/data/raidSounds.js under `places`. Add a place there and it
+// gets the same treatment.
 import * as THREE from 'three';
-import { attachSound, playBuffer, playUI, isAudioReady } from '../../audio/audio.js';
+import { playUI, isAudioReady } from '../../audio/audio.js';
 import { RAID_SOUNDS } from '../../data/raidSounds.js';
 import { raidBuffer } from './raidSounds.js';
+import { createAmbience } from './ambience.js';
 import { isCrouching, surfaceAt } from '../stealth.js';
 import { SURFACES } from '../../data/stealth.js';
 
-const between = ([a, b]) => a + Math.random() * (b - a);
+// Generated buildings all borrow 'building'; tell them apart by their acoustics tag, and give
+// an unknown type the indoor or outdoor default (data/raidSounds.js).
+function placeFor(placeId, scene) {
+  const places = RAID_SOUNDS.places;
+  const a = scene.userData.acoustics;
+  if (placeId !== 'building' || !a) return places[placeId];
+  const hit = RAID_SOUNDS.placeByAcoustics.find((m) => (m.default === undefined || m.default === a.default)
+    && (m.ground === undefined || m.ground === a.ground) && (m.outdoor === undefined || m.outdoor === !!a.outdoor));
+  if (hit) return places[hit.place];
+  const testBuilding = a.default === 'concrete' && a.ground === 'soil' && !a.outdoor; // the boiler room itself
+  return testBuilding ? places.building : places[a.outdoor ? places.defaultOutdoor : places.defaultIndoor];
+}
 
 // scene: the place's scene (sounds are only audible while you are in it).
 export function createPlaceSounds({ scene, camera, placeId }) {
-  const place = RAID_SOUNDS.places[placeId];
+  const place = placeFor(placeId, scene);
   if (!place) return { update() {}, stop() {} };
   const P = RAID_SOUNDS.player;
-
-  // Wind: a flat loop, started once the audio is running.
-  let windSource = null;
-  const startWind = () => {
-    windSource = playUI(raidBuffer(place.windWhistle ? 'windWhistle' : 'windOpen'), { volume: place.windVolume, scene });
-    if (windSource) windSource.loop = true;
-  };
-
-  // Far-off random events, each from a fixed spot in the place (made on first use).
-  let events = null;
-  const makeEvents = () => place.events.map((e) => {
-    const anchor = new THREE.Object3D();
-    anchor.position.set(...e.at);
-    scene.add(anchor);
-    const source = attachSound(anchor, scene, { refDistance: e.refDistance, maxDistance: e.maxDistance });
-    return { ...e, source, wait: between(e.every) * 0.5 }; // the first one comes sooner
-  });
+  const ambience = createAmbience({ scene, camera, place });
 
   // Footsteps: distance walked, not time, so slow creeping is quiet and slow.
   const last = new THREE.Vector3();
@@ -55,15 +51,7 @@ export function createPlaceSounds({ scene, camera, placeId }) {
 
   function update(dt, playing) {
     if (!isAudioReady() || dt <= 0) return;
-    if (!windSource) startWind();
-    events ??= makeEvents();
-    for (const e of events) {
-      e.wait -= dt;
-      if (e.wait <= 0) {
-        playBuffer(e.source, raidBuffer(e.sound), { volume: e.volume });
-        e.wait = between(e.every);
-      }
-    }
+    ambience.update(dt);
 
     // How fast did the camera move on the ground this frame?
     const dx = camera.position.x - last.x;
@@ -80,13 +68,11 @@ export function createPlaceSounds({ scene, camera, placeId }) {
     }
   }
 
-  // Leaving the place: stop the loop (it starts again when you come back).
+  // Leaving the place: stop the ambience (it starts again when you come back).
   function stop() {
-    try { windSource?.stop(); } catch { /* already stopped */ }
-    windSource = null;
+    ambience.stop();
     haveLast = false;
     walked = 0;
-    for (const e of events ?? []) if (e.source?.isPlaying) e.source.stop();
   }
 
   return { update, stop };

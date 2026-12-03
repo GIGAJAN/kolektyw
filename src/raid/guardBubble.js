@@ -7,6 +7,14 @@ const SHOUTS = new Set(['summonStart', 'summon', 'summonLate', 'beat', 'release'
 const SHOW_FOR = 3.2;    // seconds on screen
 const FADE = 0.6;        // seconds of fading at the end
 const MAX_DISTANCE = 22; // metres: farther than this you only hear him
+// Tunables for the pop-in and the distance look.
+const POP_DISTANCE = 8;    // metres: closer than this when he starts a line = bubble pops in
+const POP_TIME = 0.2;      // seconds of the quick scale-up
+const POP_START = 0.4;     // scale at the start of the pop
+const POP_OVERSHOOT = 1.2; // small overshoot (1.7 would be a big bounce)
+const FAR_OPACITY = 0.55;  // opacity at MAX_DISTANCE: faded but still readable
+const FADE_FROM = 6;       // metres: fully opaque (and normal size) up to here
+const FAR_SCALE = 1.6;     // size multiplier at MAX_DISTANCE so it never shrinks to a speck
 
 export function createSpeechBubble(head) {
   const canvas = document.createElement('canvas');
@@ -19,6 +27,9 @@ export function createSpeechBubble(head) {
   sprite.raycast = () => {}; // never in the way of aiming at a cable
   head.add(sprite);
   let left = 0;
+  let age = 0;           // seconds since the line started
+  let popping = false;   // does this line pop in?
+  let fresh = false;     // waiting for the first update to measure distance
 
   return {
     // line: { ru, pl, state } from data/guards.js
@@ -26,13 +37,24 @@ export function createSpeechBubble(head) {
       draw(canvas, line, SHOUTS.has(line.state));
       tex.needsUpdate = true;
       left = SHOW_FOR;
+      age = 0; fresh = true; popping = false;
       sprite.visible = true;
     },
     update(dt, camera) {
       if (left <= 0) return;
       left -= dt;
-      const far = camera && sprite.getWorldPosition(_p).distanceTo(camera.position) > MAX_DISTANCE;
-      sprite.material.opacity = far ? 0 : Math.min(1, left / FADE);
+      age += dt;
+      const dist = camera ? sprite.getWorldPosition(_p).distanceTo(camera.position) : 0;
+      if (fresh) { fresh = false; popping = dist <= POP_DISTANCE; }
+      // 0 up close .. 1 at the far limit
+      const k = Math.min(1, Math.max(0, (dist - FADE_FROM) / (MAX_DISTANCE - FADE_FROM)));
+      const far = camera && dist > MAX_DISTANCE;
+      const byDistance = 1 - k * (1 - FAR_OPACITY);
+      sprite.material.opacity = far ? 0 : byDistance * Math.min(1, left / FADE);
+      // Grow gently with distance to stay readable; pop-in multiplies on top.
+      let m = 1 + k * (FAR_SCALE - 1);
+      if (popping && age < POP_TIME) m *= POP_START + (1 - POP_START) * easeOutBack(age / POP_TIME);
+      sprite.scale.set(3.2 * m, 0.8 * m, 1);
       if (left <= 0) sprite.visible = false;
     },
     hide() { left = 0; sprite.visible = false; },
@@ -40,6 +62,12 @@ export function createSpeechBubble(head) {
 }
 
 const _p = new THREE.Vector3();
+
+// Ends at 1 after a small overshoot.
+function easeOutBack(t) {
+  const c1 = POP_OVERSHOOT, c3 = c1 + 1;
+  return 1 + c3 * (t - 1) ** 3 + c1 * (t - 1) ** 2;
+}
 
 function draw(canvas, { ru = '', pl = '' }, shout) {
   const g = canvas.getContext('2d');

@@ -1,5 +1,5 @@
 // The courtyard place (#88): the panel-block yard at dusk with the space elevator build site.
-// Reached from the cellar's stairwell door, left through the basement door in the south block.
+// Reached through the cellar's main door; left through the basement door in the south block.
 // Puts together: the yard (courtyardScene.js), the tower that grows (elevatorSite.js), the
 // donate panel (elevatorPanel.js), the ending (elevatorEnding.js) and the sounds (courtyardAudio.js).
 //
@@ -66,6 +66,7 @@ export function createCourtyard(camera, { goTo, isPlaying = () => true }) {
   const fog = 0x262a31; // cold dusk haze, a little lighter so the blocks fade in layers
   scene.background = new THREE.Color(fog);
   scene.fog = new THREE.Fog(fog, 8, 54);
+  scene.userData.acoustics = { default: 'concrete', ground: 'soil', outdoor: true }; // open yard between panel blocks (#184)
 
   const yard = createCourtyardScene();
   const site = createElevatorSite();

@@ -5,6 +5,7 @@
 // Everything is drawn at a few pixels per brick and magnified with hard pixels, to sit
 // with the PS1 look of the rest of the game (docs/MOODBOARD.md, "Light and weather").
 import * as THREE from 'three';
+import { sharpenTexture } from '../ui/decor/textures.js';
 
 // A tiny deterministic random, so every player gets the same graffiti and grime.
 export function rng(seed) {
@@ -28,7 +29,7 @@ export function toTexture(c, { repeat = false } = {}) {
   t.magFilter = THREE.NearestFilter;      // hard pixels up close, mipmaps far away
   t.colorSpace = THREE.SRGBColorSpace;
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  return sharpenTexture(t);
 }
 
 // ---- grime: shared by brick, wagons and the truck ---------------------------

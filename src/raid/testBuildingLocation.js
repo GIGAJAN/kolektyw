@@ -15,6 +15,7 @@ export const testBuilding = {
     const fogColor = 0x2b2d27; // dusty greenish grey, like damp concrete
     scene.background = new THREE.Color(fogColor);
     scene.fog = new THREE.Fog(fogColor, 7, 26);
+    scene.userData.acoustics = { default: 'concrete', ground: 'soil', outdoor: false }; // boiler room, concrete (#184)
 
     const building = createTestBuilding();
     scene.add(building.group);
@@ -23,6 +24,7 @@ export const testBuilding = {
       scene,
       colliders: building.colliders,
       pickups: building.pickups,
+      onEnter: building.onEnter,
       car: building.car,
       extraction: true, // green ring at the car: walk up and press E
       // Start near the front wall, facing the boiler.

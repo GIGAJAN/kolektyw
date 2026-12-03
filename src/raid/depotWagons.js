@@ -22,6 +22,7 @@ export function addWagons(scene) {
   const colliders = [], ladders = [], spots = [];
   for (const { z, turn } of WAGONS) {
     const w = new THREE.Group();
+    w.userData.acoustic = 'metal'; // acoustics (#184)
     const part = (geo, mat, x, y, zz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, zz); w.add(m); return m; };
     // The box: rusty plank sides with darker ribs, a slightly curved-looking roof slab, a sliding door outline.
     part(new THREE.BoxGeometry(WIDTH, ROOF - FLOOR - 0.25, LENGTH), rust, 0, (FLOOR + 0.15 + ROOF - 0.1) / 2, 0);

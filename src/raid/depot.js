@@ -11,7 +11,8 @@
 // then costs more). Q throws a sausage to pull a dog away.
 import * as THREE from 'three';
 import { GuardPost, HOSTILE_STATES } from './guardAI.js';
-import { createCableModel } from './cableModels.js';
+import { createSpotLoot } from './spotLoot.js';
+import { LOOT as LOOT_TABLE_ALL } from '../data/loot.js';
 import { createDepotHud } from './depotHud.js';
 import { createGuardSounds } from './sounds/guardSounds.js';
 import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
@@ -58,13 +59,27 @@ const NORTH = 100;                             // ...up to +100 m north along th
 // The car stands at the start of the slab road, clear of the siding's long curve.
 const CAR_SPOT = new THREE.Vector3(33.6, 0, 31.8);
 const START = new THREE.Vector3(31.2, 0, 30.4);   // next to the car, facing down the road
-// Loot lying around: railway cable is the reason to come here.
+// Possible spots for loot [x, y, z, turn]: railway cable is the reason to come here.
+// Every raid a random handful of them get a piece (LOOT.depot in src/data/loot.js).
+const LOOT_TABLE = LOOT_TABLE_ALL.depot;
 const LOOT = [
-  ['catenary_wire', 2.2, 0, 6, 0.1],           // beside the main line
-  ['telephone_cable', -7.8, 0, -4.6, 0.6],     // behind a crate
-  ['lead_sheathed_cable', 6.2, 0, -11.5, 1.2],
-  ['power_cable_copper', -10.5, 0, 12.4, 0.3],
-  ['catenary_wire', 2.6, 0, -24, -0.2],        // deep in, near the second guard
+  [2.2, 0, 6, 0.1],            // beside the main line
+  [-7.8, 0, -4.6, 0.6],        // behind a crate
+  [6.2, 0, -11.5, 1.2],
+  [-10.5, 0, 12.4, 0.3],
+  [2.6, 0, -24, -0.2],         // deep in, near the second guard
+  [20.2, 0, -33.2, 0.4],       // goods shed: the tight corridor behind the wagons
+  [34.9, 0, -27.5, 1.1],       // by the lorry
+  [0.3, 0, 7.4, 0.5],          // under the first main-line wagon (crawl: V), clear of the bogies
+  [-0.3, 0, -12.6, 1.7],       // under the second main-line wagon
+  [2.4, 0, -16.0, 0.9],        // next to the track, by the far wagon
+  [2.6, 0, 40, 0.4],           // next to the track, far north
+  [16.2, 0, -42.8, 0.2],       // at the foot of the coal heap
+  [18.4, 0, -45.8, 1.0],       // east side of the coal heap
+  [20.2, 0, -27.0, 0.7],       // goods shed: corridor, south of the parked train
+  [24.0, 0, -9.6, 1.3],        // by the shed's north gable, under the lamp
+  [-7.1, 0, 21.5, 0.8],        // behind the far crate
+  [-7.4, 0, 11.6, 2.0],        // beside the big crate
 ];
 
 // Multiplayer: the host's computer is the guards' only brain. It runs them for
@@ -97,7 +112,9 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   const fogColor = 0x191c18; // a touch lighter than before, with a cold sky behind it, so the far end has depth
   scene.background = new THREE.Color(0x232a2c);
   scene.fog = new THREE.Fog(fogColor, 6, 50);
+  scene.userData.acoustics = { default: 'concrete', ground: 'gravel', outdoor: true }; // open railway yard (#184)
 
+  const tag = (o, material) => { o.userData.acoustic = material; return o; }; // acoustics (#184)
   const flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
   const V3 = (x, z) => new THREE.Vector3(x, 0, z);
   const colliders = [];
@@ -137,15 +154,15 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   const STORAGE_X = 12;
   const storage = storageAlignment(align.points, { xEnd: STORAGE_X, fromZ: 57.5, toZ: -52 });
   const storageLine = storage.points;
-  scene.add(createSiding(mainLine, 9, { bufferStop: false, skipSleeper: inTurnout }));
-  scene.add(turnout.group);
+  scene.add(tag(createSiding(mainLine, 9, { bufferStop: false, skipSleeper: inTurnout }), 'gravel'));
+  scene.add(tag(turnout.group, 'gravel'));
   // The goods yard's concrete fence runs x 7.5..58, z -58..8 (built further down).
   const FX0 = 7.5, FX1 = 58, FZ0 = -58, FZ1 = 8;
   const inYard = (x, z, m = 0) => x > FX0 - m && x < FX1 + m && z > FZ0 - m && z < FZ1 + m;
   // A road of concrete slabs from where you park to the yard gate: one row of 3 m slabs, laid
   // crosswise, following a gentle curve. Inside the gate the road turns into the yard's plaza.
   const road = createSlabRoad([V3(32.8, 29.4), V3(30.8, 20.5), V3(27.6, 12.5), V3(27.0, 8.6), V3(27.0, 7.0)]);   // ends in the gateway: the plaza takes over
-  scene.add(road.group);
+  scene.add(tag(road.group, 'concrete'));
   // The drainage ditch along the main line, full of still brown-green water.
   const DITCH = { x: -3.2, half: 0.8, depth: 0.55 };
   const ground = createGround({
@@ -154,10 +171,10 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     skip: (x, z) => inYard(x, z, -0.2),
   });
   ground.group.traverse((o) => { if (o.isMesh) o.userData.groundOnly = true; });
-  scene.add(ground.group);
+  scene.add(tag(ground.group, 'grass'));
   // Two plank bridges over the ditch, where the paths cross it.
   const BRIDGES = [-13.4, 16.2];
-  for (const z of BRIDGES) scene.add(plankBridge(DITCH.x, z, DITCH.half));
+  for (const z of BRIDGES) scene.add(tag(plankBridge(DITCH.x, z, DITCH.half), 'wood'));
 
   // Signposts: a stencilled warning by the tracks, a poster board near the start, a shop sign deeper in.
   for (const [content, x, z, turn] of [[{ sign: 'noEntry' }, -5.2, 14, 0.15], [{ poster: 3 }, 5.4, 9, -0.2], [{ sign: 'shop3' }, 3.6, -8, 0.1]]) {
@@ -173,7 +190,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     const crate = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
     crate.position.set(x, s / 2, z);
     crate.rotation.y = turn; // fixed, so everyone gets the same depot
-    scene.add(crate);
+    scene.add(tag(crate, 'wood'));
     solid(crate);
   }
 
@@ -203,20 +220,20 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   }
   car.position.copy(CAR_SPOT);
   car.rotation.y = 0.22;
-  scene.add(car);
+  scene.add(tag(car, 'metal'));
   solid(car);
 
   // The guards' hut (kanciapa), off to the side with its door towards the tracks. Some
   // nights one of them sleeps in it, or both drink in it (rolled below, hutEvents.js).
   const hut = createGuardHut().place(-17, -6);
-  scene.add(hut.group);
+  scene.add(tag(hut.group, 'brick'));
   colliders.push(...hut.colliders());
   // The dog's kennel round the corner from the hut door (empty if nobody brought one).
   const KENNEL = V3(-14.4, -10.9);
   const kennel = createKennel();
   kennel.position.copy(KENNEL);
   kennel.rotation.y = Math.PI * 0.8;      // the hole looks away from the hut wall, towards the tracks
-  scene.add(kennel);
+  scene.add(tag(kennel, 'wood'));
   colliders.push(new THREE.Box3(new THREE.Vector3(KENNEL.x - 0.75, 0, KENNEL.z - 0.75), new THREE.Vector3(KENNEL.x + 0.75, 1.3, KENNEL.z + 0.75)));
 
   // The worn paths at the hut: from the door (and round to the kennel) over the plank bridge
@@ -236,7 +253,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   for (const { z } of WAGONS) navBoxes.push({ x0: -1.6, z0: z - 5.2, x1: 1.6, z1: z + 5.2 });
   const sightBoxes = [];
   const branchTies = branchSleepers(storageLine, sidingLine, storage.branch.z);
-  scene.add(createSiding(sidingLine, 5, { skipSleeper: inTurnout, crossSleeper: branchTies.siding, ballastY: 0.012 }));
+  scene.add(tag(createSiding(sidingLine, 5, { skipSleeper: inTurnout, crossSleeper: branchTies.siding, ballastY: 0.012 }), 'gravel'));
   // The shunting signal at the way out onto the main line, on the right as a shunter comes
   // up the tracks towards the turnout, where they are far enough from the main line.
   const signal = createShuntingSignal('М2');
@@ -247,13 +264,13 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(SIGNAL_X, 1, SIGNAL_Z), new THREE.Vector3(0.7, 6, 0.7)));
   // The storage track: turnout details at the branch, then two old open coal wagons coupled
   // up on it, and the coal heap at its end. Guards walk round them (navBoxes), can't see through.
-  scene.add(createSiding(storageLine, 7, { skipSleeper: branchTies.skipStorage, ballastY: 0.012 }));
+  scene.add(tag(createSiding(storageLine, 7, { skipSleeper: branchTies.skipStorage, ballastY: 0.012 }), 'gravel'));
   scene.add(createBranchSwitch(storageLine, align.points).group);
   const STORAGE_WAGONS = [-24, -33.4];
   for (const wz of STORAGE_WAGONS) {
     const w = createCoalWagon(71 + Math.round(-wz));
     w.position.set(STORAGE_X, 0, wz);
-    scene.add(w);
+    scene.add(tag(w, 'metal'));
     colliders.push(new THREE.Box3(new THREE.Vector3(STORAGE_X - 1.55, 0, wz - 4.5), new THREE.Vector3(STORAGE_X + 1.55, 3.0, wz + 4.5)));
     const wb = { x0: STORAGE_X - 1.55, z0: wz - 4.5, x1: STORAGE_X + 1.55, z1: wz + 4.5 };
     navBoxes.push(wb);
@@ -265,7 +282,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   const coalHeap = createCoalHeap();
   coalHeap.position.copy(COAL_AT);
   coalHeap.rotation.y = 0.5;
-  scene.add(coalHeap);
+  scene.add(tag(coalHeap, 'gravel'));
   colliders.push(new THREE.Box3(new THREE.Vector3(COAL_AT.x - 1.7, 0, COAL_AT.z - 1.3), new THREE.Vector3(COAL_AT.x + 1.9, 1.4, COAL_AT.z + 1.4)));
   const coalBox = { x0: COAL_AT.x - 2.0, z0: COAL_AT.z - 1.7, x1: COAL_AT.x + 2.2, z1: COAL_AT.z + 1.7 };
   navBoxes.push(coalBox);
@@ -275,7 +292,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // the doorway and hide behind the old boiler. Guards walk round it, can't see through its walls.
   const TOWER = V3(48, 18);
   const tower = createWaterTower(TOWER.x, TOWER.z);
-  scene.add(tower.group);
+  scene.add(tag(tower.group, 'brick'));
   colliders.push(...tower.colliders);
   navBoxes.push(...tower.navBoxes);
   sightBoxes.push(...tower.sightBoxes);
@@ -292,13 +309,13 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   scene.add(createCoupling(SIDING_X, WAGON1_Z - BUFFER_REACH.wagon));
   for (const [v, z] of parked) {
     v.group.position.set(SIDING_X, 0, z);
-    scene.add(v.group);
+    scene.add(tag(v.group, 'metal'));
     const half = v.length / 2 - 0.4;
     colliders.push(new THREE.Box3(new THREE.Vector3(SIDING_X - 1.5, 0, z - half), new THREE.Vector3(SIDING_X + 1.5, 4.4, z + half)));
     sightBoxes.push({ x0: SIDING_X - 1.5, z0: z - half, x1: SIDING_X + 1.5, z1: z + half });
   }
   const shed = createWarehouse().place(27, -24);
-  scene.add(shed.group);
+  scene.add(tag(shed.group, 'brick'));
   colliders.push(...shed.colliders);
   sightBoxes.push(...shed.sightBoxes);
   // The train and the shed count as one block for walking round: the corridor between
@@ -316,7 +333,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // Backed up to the loading dock: its tail towards the dock (west), in line with the back door.
   truck.group.position.set(38.7, 0, -28.3);
   truck.group.rotation.y = Math.PI / 2;
-  scene.add(truck.group);
+  scene.add(tag(truck.group, 'metal'));
   truck.group.updateMatrixWorld(true);
   const truckBox = new THREE.Box3().setFromObject(truck.group);
   truckBox.max.y = 3;
@@ -405,7 +422,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     strips: [[SIDING_X - 2.2, SIDING_X + 2.2, 8, -36.4], [STORAGE_X - 2.2, STORAGE_X + 2.2, 8, -54.2]],
   });
   yardFloor.userData.groundOnly = true;
-  scene.add(yardFloor);
+  scene.add(tag(yardFloor, 'gravel'));
 
   // Groves of self-sown birch and black locust with scrub under them, round the tracks and
   // the yard, kept off the tracks, the road, the paths and everything built.
@@ -414,7 +431,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     [CAR_SPOT.x, CAR_SPOT.z, 3.5], [START.x, START.z, 3], [LEDGE.x, LEDGE.z, 3.5], [-17, -6, 5.5], [KENNEL.x, KENNEL.z, 1.6],
     [TOWER.x, TOWER.z, 6], [COAL_AT.x, COAL_AT.z, 3.4], [STORAGE_X, -28.7, 6],
     [SIGNAL_X, SIGNAL_Z, 2], [-5.2, 14, 1.2], [5.4, 9, 1.2], [3.6, -8, 1.2],
-    ...LOOT.map(([, x, , z]) => [x, z, 1.5]),
+    ...LOOT.map(([x, , z]) => [x, z, 1.5]),
   ];
   const blocked = (x, z, c) => {
     if (Math.abs(x) < 3.6 + c || Math.abs(x - DITCH.x) < DITCH.half + 0.8 + c) return true;   // main line and ditch
@@ -436,7 +453,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     { x: 59.5, z: -30, rad: 2.2, trees: 2, shrubs: 3, mix: 0.4 }, { x: 56, z: 30, rad: 5, trees: 5, shrubs: 6, mix: 0.5 },
     { x: 40, z: 22, rad: 4, trees: 3, shrubs: 5, mix: 0.5 },
   ], blocked);
-  scene.add(groves.mesh);
+  scene.add(tag(groves.mesh, 'foliage'));
   colliders.push(...groves.colliders);
   sightBoxes.push(...groves.sightBoxes);
 
@@ -461,39 +478,23 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // ?debug&scene=depot&hut=asleep (or vodka, none) forces tonight's roll, for testing.
   const hutForce = DEBUG ? new URLSearchParams(location.search).get('hut') : null;
 
-  // Cables to pick up (same models and E as in the boiler house).
+  // Cables to pick up (same models and E as in the boiler house). Rolled again on every
+  // entry (onEnter below): a random handful of the LOOT spots, a good roll on the boost
+  // ledge (only reachable with a friend's help), and maybe the guards' confiscated coil by
+  // the hut's TV (worth it only if they're out).
   const pickups = new Set();
-  for (const [itemId, x, y, z, turn] of LOOT) {
-    const model = createCableModel(itemId);
-    model.position.set(x, y, z);
-    model.rotation.y = turn;
-    scene.add(model);
-    pickups.add(model);
-  }
-  // Two more round the goods shed: in the tight corridor behind the wagons, and by the lorry.
-  for (const [itemId, x, z, turn] of [['lead_sheathed_cable', 20.2, -33.2, 0.4], ['power_cable_copper', 34.9, -27.5, 1.1]]) {
-    const model = createCableModel(itemId);
-    model.position.set(x, 0, z);
-    model.rotation.y = turn;
-    scene.add(model);
-    pickups.add(model);
-  }
-  // The reward on the boost ledge: two cables (only reachable with a friend's help).
-  for (const [itemId, dx, dz, turn] of [['power_cable_copper', -0.7, 0, 0.5], ['catenary_wire', 0.7, 0.3, -0.4]]) {
-    const model = createCableModel(itemId);
-    model.position.set(LEDGE.x + dx, ledge.height, LEDGE.z + dz);
-    model.rotation.y = turn;
-    scene.add(model);
-    pickups.add(model);
-  }
-  // The guards keep a confiscated coil in the hut, by the TV: worth it only if they're out.
-  {
-    const coil = createCableModel('telephone_cable');
-    coil.position.copy(hut.lootSpot);
-    coil.rotation.y = 0.7;
-    scene.add(coil);
-    pickups.add(coil);
-  }
+  const spotLoot = createSpotLoot({ placeId: 'depot', parent: scene, pickups });
+  const rollLoot = () => {
+    const cfg = LOOT_TABLE;
+    const ledgeSpots = [[LEDGE.x - 0.7, ledge.height, LEDGE.z, 0.5], [LEDGE.x + 0.7, ledge.height, LEDGE.z + 0.3, -0.4]];
+    const hutSpot = hut.lootSpot;
+    spotLoot.reroll([
+      { spots: LOOT, count: cfg.count, table: cfg.cables },
+      { spots: ledgeSpots, count: 2, table: cfg.ledge },
+      { spots: [[hutSpot.x, hutSpot.y, hutSpot.z, 0.7]], count: 1, chance: cfg.hutChance, table: cfg.hut },
+    ]);
+  };
+  rollLoot();
 
   // Ladders up the wagon ends (#148): from the roof you see far, but you stand out against the sky.
   const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders] });
@@ -828,6 +829,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     },
     colliders,
     pickups,
+    onEnter: rollLoot, // fresh loot every raid (same Set, rebuilt in place)
     car,
     posts, // the guards, for anyone who wants to check what they're doing
     spawn: { position: START, lookAt: new THREE.Vector3(27.5, 1.4, 8) },

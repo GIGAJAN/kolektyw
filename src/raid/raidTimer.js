@@ -80,7 +80,7 @@ function createWatchHud() {
       const pct = Math.ceil(battery * 100);
       const low = battery < 0.2;
       el.style.color = low ? '#ff9a6a' : '#d8d2c0';
-      el.textContent = `🕗 ${h}:${String(m).padStart(2, '0')}   🔋 ${pct}%` + (lit ? '' : ' · 🔦 zgaszona') +
+      el.textContent = `🕗 ${h}:${String(m).padStart(2, '0')}   🔋 ${pct}%` +
         (performance.now() < warnUntil ? '\nZapada noc, wracaj do auta!' : '');
       el.style.whiteSpace = 'pre';
     },
