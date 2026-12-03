@@ -19,6 +19,16 @@ Three friends who **are not programmers** are vibe coding a game together to lea
 - **In every PR that changes something visible or audible,** add a short **🎨 Moodboard** section: which moodboard sections and colours you followed, and what you added to the board.
 - If a request conflicts with the moodboard, say so and ask before building it.
 
+## 🎻 Conductor and orchestra (to save tokens)
+The main Claude session is the **conductor**. Hands-on work goes to the shared Sonnet worker **`zlomiarz-dev`** (`.claude/agents/zlomiarz-dev.md`), whatever model the main session runs on.
+- **The conductor does:** reading the issue, design decisions, splitting work, a short **brief** per task, reviewing the result (diff + a quick look in the browser), and merging when a person says "merge".
+- **zlomiarz-dev does:** one task per brief: code, browser test, commit, draft PR, short report.
+- **A brief contains:** the issue number, the branch base, the files it may touch (and which are shared), what the player should see, how to test it, and the moodboard points that matter.
+- **Run workers in parallel** only when their tasks touch **different files**. Tasks that touch the same files go one after another (or stacked, named in the brief).
+- **Keep for the conductor:** tricky 3D maths (rotations, collision boxes, stairs), cross-cutting refactors, anything needing a decision from the people.
+- **Small things** (one edit, a question, a quick check) the conductor just does itself, and so does anything a person explicitly asks it to do itself.
+- **Prefer a fresh session per issue** over one endless session: long sessions are the biggest token cost.
+
 ## Git workflow (always)
 - **Never commit to `main` directly.** Create a branch named after the issue, for example `12-stove-burning`.
 - Start from the latest `main`.
