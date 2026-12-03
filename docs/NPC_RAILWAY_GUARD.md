@@ -246,7 +246,7 @@ DOG
 
 **Torch and cigarette.** Whenever he is at rest (a smoke break, asleep, drinking in the hut) his torch is off. He smokes on a smoke break, at the vodka table and once he's been paid.
 
-**His beat.** Kaban walks the open yard by the hut and the front of the siding; Suchar walks round the goods shed, the train and the dead lorry behind it. Both walk round the big things instead of through them, and neither can see you through the shed, the wagons, the locomotive or the lorry.
+**His beat.** Kaban walks the open yard by the hut and the front of the siding; Suchar walks round the goods shed, the train and the dead lorry behind it, inside the yard's concrete fence. Guards only use the two gates; the holes in the fence and the fallen slab are the player's way in. Both walk round the big things instead of through them, and neither can see you through the shed, the wagons, the locomotive or the lorry.
 
 ## What he says
 

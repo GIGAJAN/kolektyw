@@ -206,7 +206,39 @@ export function createBoxWagon(seed) {
  * Rails, sleepers, ballast and weeds along a polyline of points on the ground,
  * ending in a buffer stop made of sleepers and a rust-red beam.
  */
-export function createSiding(points, seed = 5) {
+/**
+ * Where a vehicle's buffer heads end, measured from its centre (so two vehicles can be
+ * parked buffer to buffer): the shunter's beams sit further out than its half-length.
+ */
+export const BUFFER_REACH = { shunter: 4.4 + 0.545, wagon: 6 + 0.555 };
+
+/**
+ * The join between two coupled vehicles, at z (on the rails, local x = 0): the two
+ * automatic couplers locked together and the brake hoses hanging down and joined.
+ */
+export function createCoupling(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(at(box(0.26, 0.24, 0.5, COL.black), 0, 1.0, 0));            // the locked knuckles
+  g.add(at(box(0.12, 0.1, 0.9, COL.steel), 0, 0.88, 0));             // the shanks under them
+  const hose = lambert(COL.black);
+  for (const s of [-1, 1]) {
+    // each hose droops from its beam to the middle, where the two meet
+    const h = cyl(0.04, 0.04, 0.62, hose, 6);
+    h.rotation.x = s * 1.05;
+    g.add(at(h, 0.42, 0.82, s * 0.27));
+    g.add(at(box(0.1, 0.1, 0.1, COL.rust), 0.42, 0.66, 0));         // the coupling heads
+  }
+  return g;
+}
+
+/**
+ * A piece of track along a polyline: sleepers, ballast and Russian-gauge rails.
+ * options: bufferStop (a buffer stop at the far end), skipSleeper(x, z) (leave a sleeper
+ * out, where a turnout lays its own long ones), ballastY (lift the ballast a little, so two
+ * tracks that overlap at a turnout don't flicker), weeds.
+ */
+export function createSiding(points, seed = 5, { bufferStop = true, skipSleeper = null, ballastY = 0, weeds: withWeeds = true } = {}) {
   const g = new THREE.Group();
   const r = rng(seed);
   const segs = [];
@@ -223,6 +255,7 @@ export function createSiding(points, seed = 5) {
   for (const s of segs) {
     for (; d < s.len && k < n; d += 0.9, k++) {
       const p = s.a.clone().lerp(s.b, d / s.len);
+      if (skipSleeper?.(p.x, p.z)) { k--; continue; }
       q.setFromAxisAngle(up, s.ang + (r() - 0.5) * 0.06);
       m.compose(new THREE.Vector3(p.x, 0.07, p.z), q, new THREE.Vector3(1, 1, 1));
       sleepers.setMatrixAt(k, m);
@@ -233,11 +266,12 @@ export function createSiding(points, seed = 5) {
     d -= s.len;
   }
   sleepers.count = weeds.count = k;
-  g.add(sleepers, weeds);
+  g.add(sleepers);
+  if (withWeeds) g.add(weeds);
   for (const s of segs) {
     const mid = s.a.clone().lerp(s.b, 0.5);
-    const bal = box(3.2, 0.06, s.len + 0.5, COL.ballast);
-    bal.position.set(mid.x, 0.03, mid.z);
+    const bal = box(3.2, 0.06 + ballastY * 2, s.len + 0.5, COL.ballast);
+    bal.position.set(mid.x, 0.03 + ballastY, mid.z);
     bal.rotation.y = s.ang;
     g.add(bal);
     for (const side of [-1, 1]) {
@@ -247,6 +281,7 @@ export function createSiding(points, seed = 5) {
       g.add(rail);
     }
   }
+  if (!bufferStop) return g;
   // the buffer stop at the far end
   const end = segs[segs.length - 1];
   const stop = new THREE.Group();

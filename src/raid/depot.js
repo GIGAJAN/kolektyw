@@ -24,12 +24,17 @@ import { rollHutEvent, hutMood } from './hutEvents.js';
 import { createHutSounds } from './sounds/hutSounds.js';
 import { DEBUG } from '../debug.js';
 import { createWarehouse } from './depotWarehouse.js';
-import { createShunter, createBoxWagon, createSiding } from './depotTrain.js';
+import { createShunter, createBoxWagon, createSiding, createCoupling, BUFFER_REACH } from './depotTrain.js';
 import { createTruck } from './depotTruck.js';
+import { reverseCurve, createTurnout } from './depotTrack.js';
+import { createConcreteFence } from './depotFence.js';
+import { createSlabRoad } from './depotRoad.js';
+import { placeJunk } from './depotJunk.js';
 
 const SIZE = 40;                               // the depot reaches from -40 to +40 m
-const CAR_SPOT = new THREE.Vector3(3.4, 0, 25);
-const START = new THREE.Vector3(0, 0, 21.5);   // next to the car, facing into the depot
+// The car stands at the start of the slab road, clear of the siding's curve.
+const CAR_SPOT = new THREE.Vector3(9.2, 0, 30.5);
+const START = new THREE.Vector3(7.4, 0, 27.6);   // next to the car, facing into the depot
 
 // Loot lying around: railway cable is the reason to come here.
 const LOOT = [
@@ -70,17 +75,14 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
 
-  // Rails and sleepers, so it reads as a depot and not an empty field.
-  for (const x of [-1.2, 1.2]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, SIZE * 2), flat(0x4a4338));
-    rail.position.set(x, 0.12, 0);
-    scene.add(rail);
-  }
-  for (let z = -38; z < 38; z += 2.2) {
-    const sleeper = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 0.42), flat(0x332c24));
-    sleeper.position.set(0, 0.05, z);
-    scene.add(sleeper);
-  }
+  // The main line runs straight through the depot (x = 0). Near the far end a turnout
+  // takes the siding off it in a reverse curve to the goods shed (depotTrack.js).
+  const SIDING_X = 16.5, TOE_Z = 36, SIDING_Z = 5;
+  const curve = reverseCurve(TOE_Z, SIDING_X, SIDING_Z);
+  const turnout = createTurnout(TOE_Z, curve.xAt);
+  const inTurnout = (x, z) => z < TOE_Z + 1.6 && z > turnout.endZ;   // it lays its own long sleepers there
+  scene.add(createSiding([V3(0, SIZE + 1), V3(0, -SIZE - 1)], 9, { bufferStop: false, skipSleeper: inTurnout }));
+  scene.add(turnout.group);
 
   // Signposts: a stencilled warning by the tracks, a poster board near the start, a shop sign deeper in.
   for (const [content, x, z, turn] of [[{ sign: 'noEntry' }, -3.8, 14, 0.15], [{ poster: 3 }, 5.4, 9, -0.2], [{ sign: 'shop3' }, 3.6, -8, 0.1]]) {
@@ -133,12 +135,17 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // The guards walk round all of it (navBoxes) and can't see through it (sightBoxes).
   const navBoxes = [hut.navBox];
   const sightBoxes = [];
-  const SIDING_X = 16.5;
-  scene.add(createSiding([V3(1.2, 20), V3(SIDING_X, 5), V3(SIDING_X, -34.5)]));
+  scene.add(createSiding([...curve.points, V3(SIDING_X, -34.5)], 5, { skipSleeper: inTurnout, ballastY: 0.012 }));
+  // The shunter and its two wagons, coupled up buffer to buffer as they were left.
   const parked = [];   // [vehicle, centre z]
-  parked.push([createShunter(), -0.8]);
-  parked.push([createBoxWagon(52), -12.0]);
-  parked.push([createBoxWagon(417), -26.3]);    // uncoupled: a gap you can squeeze through
+  const SHUNTER_Z = -0.8;
+  const WAGON1_Z = SHUNTER_Z - BUFFER_REACH.shunter - BUFFER_REACH.wagon;
+  const WAGON2_Z = WAGON1_Z - 2 * BUFFER_REACH.wagon;
+  parked.push([createShunter(), SHUNTER_Z]);
+  parked.push([createBoxWagon(52), WAGON1_Z]);
+  parked.push([createBoxWagon(417), WAGON2_Z]);
+  scene.add(createCoupling(SIDING_X, SHUNTER_Z - BUFFER_REACH.shunter));
+  scene.add(createCoupling(SIDING_X, WAGON1_Z - BUFFER_REACH.wagon));
   for (const [v, z] of parked) {
     v.group.position.set(SIDING_X, 0, z);
     scene.add(v.group);
@@ -154,8 +161,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // them is too tight for a guard and his dog, which makes it a good place to hide.
   navBoxes.push({ x0: SIDING_X - 1.6, z0: shed.navBox.z0, x1: shed.navBox.x1, z1: 4.0 });
   const truck = createTruck();
-  truck.group.position.set(37.6, 0, -22.5);
-  truck.group.rotation.y = 0.22;
+  truck.group.position.set(36.9, 0, -22.5);
+  truck.group.rotation.y = 0.15;
   scene.add(truck.group);
   truck.group.updateMatrixWorld(true);
   const truckBox = new THREE.Box3().setFromObject(truck.group);
@@ -164,6 +171,49 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   const tb = { x0: truckBox.min.x, z0: truckBox.min.z, x1: truckBox.max.x, z1: truckBox.max.z };
   navBoxes.push(tb);
   sightBoxes.push(tb);
+
+  // The goods yard's concrete fence (x 12..39.6, z -39.4..8): a gate for the siding and
+  // one for the slab road in its north side, holes and a fallen slab elsewhere.
+  const FX0 = 12, FX1 = 39.6, FZ0 = -39.4, FZ1 = 8;
+  const fence = createConcreteFence([
+    // north side, west to east: the track gate (x 13.6..19.6), the road gate (x 24.6..29.6)
+    { a: [FX0, FZ1], b: [FX1, FZ1], gates: [[1.6, 7.6], [12.6, 17.6]], panels: { 5: 'small' }, inward: -1 },
+    // west side, north to south (faces the hut): a breach and a fallen slab
+    { a: [FX0, FZ1], b: [FX0, FZ0], panels: { 2: 'hole', 6: 'fallen', 9: 'small' } },
+    // south side, west to east: one slab gone, one leaning
+    { a: [FX0, FZ0], b: [FX1, FZ0], panels: { 4: 'leaning', 5: 'missing' } },
+    // east side, south to north
+    { a: [FX1, FZ0], b: [FX1, FZ1], panels: { 3: 'small', 8: 'leaning' } },
+  ]);
+  scene.add(fence.group);
+  colliders.push(...fence.colliders);
+  sightBoxes.push(...fence.sightBoxes);
+  // Guards only need the sides that face the open depot (the others are the map's edge).
+  navBoxes.push(...fence.navBoxes.filter((b) => b.z1 > FZ1 - 0.5 || b.x1 < FX0 + 0.5));
+
+  // A road of concrete slabs from where you park to the shed's north gable, through the gate.
+  scene.add(createSlabRoad([V3(10.5, 27.5), V3(16, 21.5), V3(27, 13.5), V3(27, 9.5), V3(27, -11.6)]));
+
+  // Junk round the yard: drums, crates, scrap heaps, a broken bicycle. Kept off the guards'
+  // beats; the big things are walked round and block the eyes.
+  const junk = placeJunk([
+    { kind: 'scrap', x: 21.0, z: -3.5, seed: 1, rad: 1.7 },
+    { kind: 'drum', x: 31.4, z: 0.6, seed: 2 }, { kind: 'drum', x: 32.0, z: 1.2, seed: 3 },
+    { kind: 'drum', x: 31.0, z: 1.4, seed: 4, dent: 0.12 }, { kind: 'drum', x: 30.8, z: -1.4, seed: 5, lying: true, turn: 0.6 },
+    { kind: 'crate', x: 36.6, z: -6.2, seed: 6, size: 1.2, turn: 0.2 }, { kind: 'crate', x: 36.6, z: -6.2, seed: 7, size: 0.9, stackOn: 1.2, turn: 0.5 },
+    { kind: 'crate', x: 37.6, z: -4.2, seed: 8, size: 1.0, turn: -0.3 }, { kind: 'crate', x: 35.9, z: -8.8, seed: 9, size: 1.1, burst: true, turn: 2.6 },
+    { kind: 'bike', x: 38.2, z: -0.8, seed: 10, turn: 1.4 },
+    { kind: 'scrap', x: 36.2, z: -33.6, seed: 11, rad: 1.9 },
+    { kind: 'drum', x: 34.9, z: -35.9, seed: 12, lying: true, turn: 1.9 }, { kind: 'drum', x: 35.6, z: -36.6, seed: 13, lying: true, turn: 0.2 },
+    { kind: 'drum', x: 38.0, z: -30.2, seed: 14 },
+    { kind: 'drum', x: 20.7, z: -15.2, seed: 15 }, { kind: 'drum', x: 20.9, z: -16.0, seed: 16, dent: 0.1 },  // a hiding place in the corridor
+    { kind: 'crate', x: 24.0, z: 3.6, seed: 17, size: 1.0, turn: 0.4 }, { kind: 'crate', x: 22.9, z: 4.2, seed: 18, size: 0.8, turn: 1.0 },
+  ]);
+  scene.add(junk.group);
+  colliders.push(...junk.colliders);
+  sightBoxes.push(...junk.sightBoxes);
+  navBoxes.push(...junk.navBoxes);
+
   const hutSounds = createHutSounds(hut, scene);
   // ?debug&scene=depot&hut=asleep (or vodka, none) forces tonight's roll, for testing.
   const hutForce = DEBUG ? new URLSearchParams(location.search).get('hut') : null;
@@ -255,7 +305,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // КАБАН walks the main line, past his hut and down along the train; СУХАРЬ walks a
   // loop right round the siding, the goods shed and the lorry.
   const route1 = [V(-4, 17), V(-4, -2), V(-11, -10.5), V(4, -16), V(11, -35), V(10, -6), V(4, 13)];
-  const route2 = [V(13, 6), V(13, -16), V(13, -38.2), V(34.2, -38.2), V(34.2, -24), V(34.2, 5.5), V(24, 6)];
+  const route2 = [V(13.2, 6), V(13.2, -16), V(13.2, -38.2), V(33.6, -38.2), V(33.6, -24), V(33.6, 5.5), V(24, 6)];
   // Each guard gets his own sounds (keys, steps, muttering, his dog). A line on the
   // HUD also plays as a murmur or a shout from that guard.
   const guardSounds = [];
@@ -447,7 +497,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     pickups,
     car,
     posts, // the guards, for anyone who wants to check what they're doing
-    spawn: { position: START, lookAt: new THREE.Vector3(0, 1.4, 0) },
+    spawn: { position: START, lookAt: new THREE.Vector3(5, 1.4, 0) },
     far: 60,
     toneMapping: THREE.NoToneMapping,
     update(dt) {
