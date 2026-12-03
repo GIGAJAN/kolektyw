@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { PLAYER } from '../data/player.js';
 import { createPauseMenu } from '../ui/pauseMenu.js';
+import { connectUiLock, isPanelOpen, msSinceExit, noteExit, softExitRecent } from '../ui/uiLock.js';
+import { COLORS } from '../ui/menuKit.js';
 import { reportMovement, reportLanding } from './stealth.js';
 import { SLOW_WALK, FALL } from '../data/stealth.js';
 import { settings } from '../ui/settings.js';
@@ -78,11 +80,29 @@ export function createPlayerControls(camera, colliders) {
   const staminaBar = createStaminaBar();
   const hint = document.getElementById('hint');
   const lockedHint = hint?.textContent ?? '';
-  const show = (playing) => {
-    overlay.style.display = playing ? 'none' : 'flex';
+  // Who has the mouse (src/ui/uiLock.js):
+  //  - game: grabbed (controls.isLocked) or drag mode            -> playing, no overlay
+  //  - a panel is open                                            -> no pause screen, the panel has the mouse
+  //  - grab 'pending': we just asked for the mouse back           -> no pause screen for a moment
+  //  - grab 'soft': the browser refused after a panel closed      -> small "kliknij" hint, no pause screen
+  //  - otherwise (Esc, alt-tab, lock lost)                        -> pause screen, always
+  let grabState = 'idle', fromOverlay = false, grabTimer = 0;
+  const softHint = document.createElement('div');
+  softHint.textContent = 'KLIKNIJ, ŻEBY GRAĆ DALEJ';
+  softHint.style.cssText = `position:fixed;left:50%;bottom:14%;transform:translateX(-50%);z-index:4;display:none;pointer-events:none;
+    padding:6px 14px;background:rgba(10,10,8,.7);color:${COLORS.text};font:12px monospace;letter-spacing:2px;`;
+  document.body.appendChild(softHint);
+  const playingNow = () => controls.isLocked || dragMode;
+  const refresh = () => {
+    const panels = isPanelOpen();
+    const playing = playingNow() && !panels;
+    const hidden = playingNow() || panels || grabState !== 'idle';
+    overlay.style.display = hidden ? 'none' : 'flex';
+    softHint.style.display = grabState === 'soft' && !playingNow() && !panels ? 'block' : 'none';
     crosshair.style.display = playing ? 'block' : 'none';
     if (!playing) pressed.clear();
   };
+  const show = refresh;
 
   // Some places (embedded previews, some browsers) refuse to grab the mouse.
   // Then we fall back to "drag mode": hold the mouse button and drag to look.
@@ -90,31 +110,66 @@ export function createPlayerControls(camera, colliders) {
   const startDragMode = () => {
     if (controls.isLocked || dragMode) return;
     dragMode = true;
+    grabState = 'idle';
     if (hint) hint.textContent = 'WASD – chodzenie · przeciągnij myszą – rozglądanie · Esc – pauza';
-    show(true);
+    refresh();
   };
   const stopDragMode = () => {
     dragMode = false;
     if (hint) hint.textContent = lockedHint;
-    show(false);
+    refresh();
   };
+
+  // Ask for the mouse. The browser may say no: right after you pressed Esc it refuses for about a second,
+  // and without a click or key press it refuses always. Chrome answers with a promise, others with an event.
+  const grabFailed = () => {
+    if (grabState !== 'pending') return; // already handled (promise and event both report a refusal)
+    clearTimeout(grabTimer);
+    grabState = 'idle';
+    if (playingNow() || isPanelOpen()) { refresh(); return; }
+    if (fromOverlay) {
+      // Refused right after Esc: stay on the pause screen, try again on the next click. Refused any
+      // other time: this place never allows it, so look around by dragging.
+      if (msSinceExit() > 1500) { startDragMode(); return; }
+    } else grabState = 'soft';
+    refresh();
+  };
+  const grab = (fromPauseScreen) => {
+    if (controls.isLocked || dragMode || isPanelOpen()) return;
+    fromOverlay = fromPauseScreen;
+    grabState = 'pending';
+    refresh();
+    try {
+      // Ask directly (not controls.lock()) so a refusal can be caught quietly.
+      document.body.requestPointerLock()?.catch?.(grabFailed);
+    } catch {
+      grabFailed();
+    }
+    clearTimeout(grabTimer);
+    grabTimer = setTimeout(() => { if (!controls.isLocked) grabFailed(); }, 700);
+  };
+  connectUiLock({
+    change: () => { if (isPanelOpen()) { clearTimeout(grabTimer); grabState = 'idle'; } refresh(); },
+    regrab: () => grab(false), // a panel closed: take the mouse back, no pause screen
+  });
 
   // Three.js prints a red console error when the grab is refused; we handle it
   // ourselves, so switch that off to keep the console clean for testing.
   document.removeEventListener('pointerlockerror', controls._onPointerlockError);
-  document.addEventListener('pointerlockerror', startDragMode);
-  overlay.addEventListener('click', () => {
-    try {
-      // Ask directly (not controls.lock()) so a refusal can be caught quietly.
-      document.body.requestPointerLock()?.catch?.(startDragMode);
-    } catch {
-      startDragMode();
-    }
-    setTimeout(() => { if (!controls.isLocked) startDragMode(); }, 300);
+  document.addEventListener('pointerlockerror', grabFailed);
+  overlay.addEventListener('click', () => grab(true));
+  // The small hint: any click grabs the mouse again.
+  window.addEventListener('mousedown', () => { if (grabState === 'soft' && !playingNow() && !isPanelOpen()) grab(false); });
+  controls.addEventListener('lock', () => { clearTimeout(grabTimer); dragMode = false; grabState = 'idle'; refresh(); });
+  controls.addEventListener('unlock', () => {
+    // Esc, alt-tab, a panel opening or fullscreen. Fullscreen drops the grab by itself: that is no pause.
+    noteExit();
+    grabState = !isPanelOpen() && softExitRecent() ? 'soft' : 'idle';
+    refresh();
   });
-  controls.addEventListener('lock', () => { dragMode = false; show(true); });
-  controls.addEventListener('unlock', () => show(false));
-  window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && dragMode) stopDragMode(); });
+  window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && dragMode && !isPanelOpen()) stopDragMode(); });
+  // Safety net: never a free cursor with a frozen camera. If the state ever drifts, the pause screen comes back.
+  setInterval(refresh, 500);
 
   const look = new THREE.Euler(0, 0, 0, 'YXZ');
   let dragging = false;
@@ -139,7 +194,7 @@ export function createPlayerControls(camera, colliders) {
   let lastMove = { moving: false, running: false };
 
   function update(dt) {
-    if (!controls.isLocked && !dragMode) return;
+    if (!isActive()) return;
     dt = Math.min(dt, 0.05); // after a lag spike, don't teleport through a wall
     camera.position.sub(leanOff); // move from where your body is, not where your head leans
     if (climb) { climbStep(dt); return; }
@@ -325,7 +380,7 @@ export function createPlayerControls(camera, colliders) {
   }
 
   // True while the player is in the game (not on the pause screen).
-  const isActive = () => controls.isLocked || dragMode;
+  const isActive = () => (controls.isLocked || dragMode) && !isPanelOpen();
 
   return {
     update,

@@ -8,7 +8,7 @@ import { PLAYER } from '../data/player.js';
 import { TOOLS } from '../data/tools.js';
 import { INVENTORY as INV, sizeOf } from '../data/inventory.js';
 import { COLORS, FONT } from '../ui/menuKit.js';
-import { resumeGame } from '../ui/pauseMenu.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 import { describeCore } from './inspect.js';
 import { hasTool } from './tools.js';
 import { drawIcon, drawTool, drawBackpack } from './inventoryIcons.js';
@@ -67,7 +67,7 @@ export function createInventory({ bag, onDrop }) {
     isOpen = true;
     selected = -1;
     hovered = -1;
-    document.exitPointerLock?.(); // give the mouse back so you can click
+    openPanel('inventory'); // the panel takes the mouse (no pause screen)
     ui.root.style.display = 'flex';
     render();
   }
@@ -76,7 +76,7 @@ export function createInventory({ bag, onDrop }) {
     if (!isOpen) return;
     isOpen = false;
     ui.root.style.display = 'none';
-    resumeGame(); // straight back into the raid, no pause screen in between
+    closePanel('inventory'); // straight back into the raid, no pause screen in between
   }
 
   function render() {

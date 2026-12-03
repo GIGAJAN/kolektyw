@@ -9,6 +9,7 @@ import { levelOf, nextLevelOf, buyUpgrade } from './upgrades.js';
 import { createFuelRow } from './fuelRow.js'; // fuel for the generator (#90)
 
 const rub = (n) => `${Math.round(n).toLocaleString('pl-PL')} rub.`;
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 // board: the 3D board object. onBought: called after a purchase (to update visuals).
 // sfx: optional sounds { shopOpen, shopBuy, shopFail }.
@@ -71,13 +72,14 @@ export function createUpgradeShop(camera, board, isPlaying, onBought, sfx = {}) 
     if (isOpen) return;
     isOpen = true;
     sfx.shopOpen?.();
-    document.exitPointerLock?.(); // give the mouse back so you can click
+    openPanel('upgradeShop'); // the panel takes the mouse
     render();
     root.style.display = 'flex';
   }
   function close() {
     isOpen = false;
     root.style.display = 'none';
+    closePanel('upgradeShop');
   }
 
   // While the screen is open, keys don't reach the game (no walking behind it).
