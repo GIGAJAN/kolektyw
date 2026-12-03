@@ -3,6 +3,8 @@
 // ("E — zapłać 40…"), the health bar for baton blows, the red edge when one
 // lands, and the "ZŁAPANY" / "POBITY" flash. Built from JavaScript,
 // shown only while you're in the depot.
+import { settings } from '../ui/settings.js';
+
 const STATE_PL = {
   patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', summon: 'woła cię do siebie',
   asleep: 'śpi w kanciapie', vodka: 'pije wódkę w kanciapie', smoke: 'pali papierosa',
@@ -52,6 +54,7 @@ export function createDepotHud() {
     },
     // A guard says something: big Russian line, Polish underneath.
     say({ ru, pl, name }) {
+      if (!settings.subtitles) return; // off by default: the bubbles over the guards' heads are enough
       ui.who.textContent = name.full.toUpperCase();
       ui.ru.textContent = ru;
       ui.pl.textContent = pl;

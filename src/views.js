@@ -55,7 +55,8 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
 
   button.addEventListener('click', (e) => {
     e.stopPropagation(); // don't also count as a click on the pause screen
-    goTo(places[active].switchTo);
+    if (places[active].onSwitch) places[active].onSwitch(); // a place may route the button its own way (raids: drive home)
+    else goTo(places[active].switchTo);
   });
 
   window.addEventListener('resize', () => {

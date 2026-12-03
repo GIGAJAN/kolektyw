@@ -16,5 +16,6 @@ export const TOGGLES = [
   { key: 'invertY', label: 'Odwróć oś Y myszy', def: false },
   { key: 'hint', label: 'Pokaż podpowiedź o sterowaniu', def: true },
   { key: 'retro', label: 'Styl retro (PS1)', def: true }, // low-res, dithered picture (src/ui/retroPass.js)
+  { key: 'subtitles', label: 'Napisy z kwestiami strażników na ekranie', def: false }, // src/raid/depotHud.js (bubbles over heads always show)
   { key: 'crouchHold', label: 'Kucanie: trzymaj C (zamiast włącz/wyłącz)', def: false }, // src/raid/playerControls.js
 ];

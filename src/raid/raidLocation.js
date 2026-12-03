@@ -36,7 +36,7 @@ import { playDriveHome, playClick } from './sounds/actionSounds.js';
 import { playUI } from '../audio/audio.js';
 import { raidBuffer } from './sounds/raidSounds.js';
 import { RAID } from '../data/raid.js';
-import { advanceMinutes } from '../world/clock.js';
+import { travel } from '../ui/travelCard.js';
 import { travelMinutes } from '../cellar/mapAccess.js';
 import { PLAYER } from '../data/player.js';
 import { ITEMS } from '../data/items.js';
@@ -66,7 +66,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     bag.unloadToCellar();
     coolDownHeat(); // the neighbours calm down a bit
     armRaidCheck(); // still too hot after the night? The militia will knock in the cellar (#29)
-    if (currentLocation) advanceMinutes(travelMinutes(currentLocation)); // the drive back takes as long as the way there
+    if (currentLocation) travel('Droga do piwnicy', travelMinutes(currentLocation)); // the drive back takes as long as the way there, and shows a card
     saveGame(); // new days now come from the world clock passing midnight (src/world/clock.js)
     goHome();
     if (failed) note.show(failNote(reason, lost));
@@ -137,6 +137,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
       ...made,
       switchLabel: '🔥 Do piwnicy',
       switchTo: 'cellar',
+      onSwitch: () => driveHome(), // the debug skip button goes the real way too (clock moves, bag unloads)
       // views.js calls this on every enter, before it reads colliders and spawn:
       // a location that builds itself anew (generator) refills them here, then
       // the exit marker follows the new car spot.

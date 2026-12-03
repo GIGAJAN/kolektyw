@@ -11,6 +11,7 @@ import { WEATHER } from '../data/time.js';
 import { now, clockText, advanceMinutes, minutesUntil, setClockSpeed, getClockSpeed } from '../world/clock.js';
 import { moonName } from '../world/calendar.js';
 import { setWeatherOverride, getWeatherOverride } from '../world/weather.js';
+import { refillBattery } from '../raid/raidTimer.js';
 import { ACOUSTICS_DEBUG, toggleAcousticsDebug } from '../audio/acoustics/debugView.js';
 
 let ctx = { views: null, places: {} };
@@ -119,6 +120,11 @@ export function openDebugMenu() {
     row = section(body, 'Inne');
     row.append(chip('Heat na 0', cheat('Heat = 0.', () => { state.heat = 0; })));
     row.append(chip(`Debug akustyki: ${ACOUSTICS_DEBUG ? 'wyłącz' : 'włącz'} (przeładuje stronę)`, () => { saveGame(); toggleAcousticsDebug(); }));
+    const batt = chip('Naładuj baterię', () => say(refillBattery() ? 'Bateria latarki: 100%.' : 'Tylko podczas wyprawy.'));
+    const onRaid = !!ctx.places[ctx.views?.active]?.onSwitch; // only raid places have it
+    if (!onRaid) { batt.disabled = true; batt.style.opacity = '.4'; }
+    row.append(batt);
+    if (!onRaid) { const n = document.createElement('span'); n.textContent = '(bateria: tylko podczas wyprawy)'; n.style.cssText = 'align-self:center;font-size:12px;opacity:.7;'; row.append(n); }
     row.append(chip('Zapisz grę', () => say(saveGame() ? 'Zapisano.' : 'Nie udało się zapisać.')));
     body.append(note);
   });
