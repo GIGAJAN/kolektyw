@@ -1,8 +1,13 @@
-// Tunable numbers for how long a raid can last.
+// Tunable numbers for how long a raid can last. Time itself is the world clock (src/world/clock.js).
 export const RAID = {
-  seconds: 240,          // real seconds from arriving until night falls and you have to go
-  clockStart: 20 * 60,   // the watch shows 20:00 when you arrive (minutes after midnight)
-  clockEnd: 23 * 60,     // ...and 23:00 when time's up
+  seconds: 240,          // real seconds a flashlight battery lasts while it is on
+  maxHours: 3,           // game hours a raid may last from arrival, then you are too tired (failRaid 'late')
+  warnMinutes: 30,       // game minutes before the limit (or before dawn) that the watch warns you
+  nightEdge: 0.7,        // how dark the edges of the view get at full night (0 by day, from daylight())
+  // Places you can only raid at night: you must leave before sunrise minus leaveBeforeSunrise.
+  nightOnly: {
+    depot: { from: 21 * 60, to: 4 * 60, leaveBeforeSunrise: 20 }, // window 21:00-04:00 (minutes after midnight)
+  },
   flashlight: 45,        // brightness of a full flashlight
   dimsBelow: 0.35,       // battery share where the flashlight starts to fade
   flickersBelow: 0.12,   // ...and where it starts to flicker
@@ -26,4 +31,12 @@ export const RAID = {
     breakerVolume: 0.9,      // the loud clunk of the main breaker
     breakerNoise: 1,         // size of the 'raid:noise' event (1 = as loud as it gets), for anyone who listens
   },
+};
+
+// Travel: how far each location is (km) and how long loading the car takes.
+// Time = km / vehicle speed (src/data/vehicles.js speedKmh) + loadingMinutes, each way.
+export const TRAVEL = {
+  loadingMinutes: 10,
+  defaultKm: 10,
+  km: { building: 3, kolkhoz: 8, panelBlock: 5, phoneExchange: 14, depot: 22, radarBase: 40 },
 };

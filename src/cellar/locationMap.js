@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { ROOM } from './room.js';
 import { createInteraction } from '../interact.js';
-import { accessOf, tierOf } from './mapAccess.js';
+import { accessOf, tierOf, tripInfo } from './mapAccess.js';
+import { advanceMinutes } from '../world/clock.js';
 import { createGaragePanel } from './garagePanel.js';
 
 const PAPER = '#cdb98a', INK = '#26221b', RUST = '#8a4a35', MOSS = '#8a9174', FOREST = '#4a4f3f', CREAM = '#e8dfc8', BRASS = '#e0b25a';
@@ -99,7 +100,7 @@ export function createLocationMap(camera, board, { locations, goTo, isPlaying, s
     for (const loc of locations) {
       const [px, py] = spots[loc.id];
       const x = px, y = py * 0.62;
-      const { locked } = accessOf(loc);
+      const locked = accessOf(loc).locked || !!tripInfo(loc).blocked; // greyed: too far for the vehicle, or closed at this hour
       const g = svgEl('g', { style: 'cursor:pointer' });
       g.appendChild(svgEl('circle', { cx: x, cy: y, r: 6, fill: 'transparent' })); // easy to hit
       g.appendChild(svgEl('circle', { cx: x, cy: y, r: loc.id === selected ? 2.6 : 2, fill: locked ? INK : RUST, stroke: loc.id === selected ? BRASS : CREAM, 'stroke-width': 0.6 }));
@@ -130,15 +131,28 @@ export function createLocationMap(camera, board, { locations, goTo, isPlaying, s
     const status = document.createElement('div');
     status.style.color = locked ? '#ff8a3c' : '#9fdc7a';
     status.textContent = locked ? `Zamknięte: potrzebujesz ${need}.` : (need ? `Dojedziesz tu: ${need}.` : 'Otwarte od początku.');
-    info.append(title, blurb, status);
+    const trip = tripInfo(loc);
+    const when = document.createElement('div');
+    when.style.cssText = 'margin-top:3px';
+    when.textContent = `dojazd ${trip.minutes} min · na miejscu ok. ${trip.arrive}`;
+    info.append(title, blurb, status, when);
+    if (!locked && trip.blocked) {
+      const why = document.createElement('div');
+      why.style.color = '#ff8a3c';
+      why.textContent = `Zamknięte teraz: ${trip.blocked}.`;
+      info.append(why);
+    }
+    const stopped = locked || !!trip.blocked;
     const go = button('Jedź', BRASS);
     go.dataset.go = '1';
-    go.disabled = locked;
-    go.style.opacity = locked ? '.4' : '1';
+    go.disabled = stopped;
+    go.style.opacity = stopped ? '.4' : '1';
     go.style.marginRight = '10px';
     go.addEventListener('click', () => {
-      if (accessOf(loc).locked) { sfx.shopFail?.(); return; }
+      const t = tripInfo(loc); // the clock kept running while the map was open
+      if (accessOf(loc).locked || t.blocked) { sfx.shopFail?.(); render(); return; }
       close();
+      advanceMinutes(t.minutes); // the drive takes time
       goTo(loc.id);
     });
     root.querySelector('[data-actions]').prepend(go);

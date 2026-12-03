@@ -9,7 +9,7 @@
 //              colliders array, pickups Set, spawn and car object; see generator/)
 //   soundsLike: id of a place in data/raidSounds.js to borrow its ambience from
 // ctx.failRaid(reason) sends you home the hard way: you lose part of the bag
-// (reason: 'caught', 'night', 'residents', 'floor', 'shock', 'mine' or 'radiation', only changes the wording of the note).
+// (reason: 'caught', 'night', 'day' (dawn), 'late' (too tired), 'residents', 'floor', 'shock', 'mine' or 'radiation', only changes the wording of the note).
 // Anything else it returns (e.g. showTravelButton) is passed through to views.js.
 // This adds: picking cables into the bag, "[F] Odjedź do piwnicy" at the car,
 // flashlight, raid timer, bag readout, and cleaning up when you leave.
@@ -35,6 +35,8 @@ import { playDriveHome, playClick } from './sounds/actionSounds.js';
 import { playUI } from '../audio/audio.js';
 import { raidBuffer } from './sounds/raidSounds.js';
 import { RAID } from '../data/raid.js';
+import { advanceMinutes } from '../world/clock.js';
+import { travelMinutes } from '../cellar/mapAccess.js';
 import { PLAYER } from '../data/player.js';
 import { ITEMS } from '../data/items.js';
 
@@ -51,6 +53,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
 
   // Getting out: walk to your car and press E (clean: you keep everything), or
   // failRaid() when you're caught / night falls (failed: part of the bag is lost).
+  let currentLocation = null; // the location you're on, for the drive home
   let headingHome = false; // so pressing E twice during the fade doesn't count two nights
   function driveHome({ failed = false, reason = 'night' } = {}) {
     if (headingHome) return;
@@ -62,6 +65,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     bag.unloadToCellar();
     coolDownHeat(); // the neighbours calm down a bit
     armRaidCheck(); // still too hot after the night? The militia will knock in the cellar (#29)
+    if (currentLocation) advanceMinutes(travelMinutes(currentLocation)); // the drive back takes as long as the way there
     saveGame(); // new days now come from the world clock passing midnight (src/world/clock.js)
     goHome();
     if (failed) note.show(failNote(reason, lost));
@@ -70,7 +74,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
 
   // Raid time: a watch and a flashlight battery. When it runs out you're sent
   // home, minus part of the bag.
-  const timer = createRaidTimer({ onTimeUp: () => failRaid('night') });
+  const timer = createRaidTimer({ onTimeUp: (reason) => failRaid(reason) });
 
   // Falls (#146): a drop of a couple of metres hurts your leg and you limp slower;
   // the third bad fall in one raid and you just about make it back to the car.
@@ -141,6 +145,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         const floor = made.surface ?? RAID_SOUNDS.places[made.soundsLike ?? location.id]?.surface ?? 'concrete';
         setSurfaceMap(made.surfaceAt ?? (() => floor));
         player.setOutdoors?.(!!made.outdoors); // up high outdoors you stand out against the sky
+        currentLocation = location;
         here = { id: location.id, scene, pickups: made.pickups, dropped: [] };
         // Number the loot the same way on every computer (same building = same order),
         // so a friend's "I took number 7" means the same piece here.
@@ -150,7 +155,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         extraction?.object.position.copy(made.car.getWorldPosition(new THREE.Vector3()));
       },
       update(dt) {
-        if (!timer.running) { timer.start(); setFlashlight(true); hurt(0); } // a fresh raid: legs are fine again // the clock starts when you arrive, light on
+        if (!timer.running) { timer.start(location.id); setFlashlight(true); hurt(0); } // a fresh raid: legs are fine again // the clock starts when you arrive, light on
         timer.update(dt, player.isActive(), flashlightOn(), batteryDrain()); // and waits while the game is paused
         flashlight.update(dt, camera, flashlightStrength(timer.battery(), flashlight.time));
         // How lit is the spot you're standing on? Not every frame: a few times a second is plenty.
@@ -235,6 +240,8 @@ function failNote(reason, lost) {
 const FAIL_START = {
   caught: 'Złapali cię, ale uciekłeś.',
   night: 'Zapadła noc, ledwo wróciłeś.',
+  day: 'Zrobiło się jasno, a w zajezdni nie ma gdzie się ukryć. Ledwo uciekłeś.',
+  late: 'Padasz z nóg. Ledwo dotarłeś do auta.',
   residents: 'Sąsiedzi wezwali milicję, ledwo uciekłeś klatką schodową.',
   shock: 'Poraził cię prąd, ledwo doczołgałeś się do auta.',
   mine: 'Wybuch miny. Ledwo wyczołgałeś się do auta, a część łupu została w polu.',

@@ -8,6 +8,8 @@
 //   add  money, Heat, fuel, reputation, metal kg, stored items, elevator donations
 //        (adding, so two people burning cable at once never overwrite each other)
 //   max  upgrade levels, the elevator stage, the day (they only ever go up)
+//   (the time of day is not diffed: it ticks all the time. The host's day + minutes go out
+//   with every world copy and every few seconds as a small 'clock' message; the host's time wins.)
 //   tools  the tools anyone has bought
 //   set  everything else (prices, orders, radio news, the lab notebook, the vehicle)
 // The host applies them to its state and sends the whole new state to everyone.
@@ -86,6 +88,7 @@ function apply(ops) {
 export function startSharedCellar() {
   let base = null;        // guest: the last copy received from the host
   let lastSent = '';      // host: the last state sent out
+  let clockTick = 0;      // host: counts the 250 ms ticks
   let dirty = false;      // host: friends changed something, save soon
 
   // ---- host ----
@@ -97,6 +100,12 @@ export function startSharedCellar() {
   onFriendJoined(() => { lastSent = ''; }); // send the whole world to the newcomer at once
 
   // ---- guest ----
+  onMessage('clock', (msg) => {
+    if (myRole() !== 'guest' || !Number.isFinite(msg.day) || !Number.isFinite(msg.minutes) || msg.minutes < 0 || msg.minutes >= 1440) return;
+    state.day = Math.max(state.day, msg.day);
+    if (state.day === msg.day) state.minutes = msg.minutes;
+    if (base) base.day = state.day; // not a change of mine: don't send it back
+  });
   onMessage('world', (msg) => {
     if (myRole() !== 'guest' || !msg.state) return;
     const pending = base ? diff(state, base) : []; // what I changed that the host hasn't seen yet
@@ -121,8 +130,10 @@ export function startSharedCellar() {
   setInterval(() => {
     const role = myRole();
     if (role === 'host') {
-      const now = JSON.stringify(state);
-      if (now !== lastSent) { send({ t: 'world', state: JSON.parse(now) }); lastSent = now; }
+      // The minutes tick every frame, so leave them out of the "did anything change" check.
+      const now = JSON.stringify({ ...state, minutes: 0 });
+      if (now !== lastSent) { send({ t: 'world', state: { ...JSON.parse(now), minutes: state.minutes } }); lastSent = now; }
+      if (++clockTick % 20 === 0) send({ t: 'clock', day: state.day, minutes: state.minutes }); // every 5 s
       if (dirty) { dirty = false; saveGame(); } // friends' work is kept in the host's save
     } else if (role === 'guest' && base) {
       const ops = diff(state, base);
