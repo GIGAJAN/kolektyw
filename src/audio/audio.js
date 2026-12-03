@@ -16,6 +16,7 @@
 //   playBuffer(fire, makeBuffer(2, crackleFn), { loop: true, volume: 0.5 });
 import * as THREE from 'three';
 import { AUDIO } from '../data/audio.js';
+import { initReverb, setReverbScene, sendFromSound, sendFromFlat } from './acoustics/routing.js'; // echo and muffling (#184)
 
 let listener = null;
 let master = null;     // everything goes through here (mute, master volume)
@@ -40,6 +41,7 @@ export function initAudio(camera) {
   listener.gain.gain.value = sfxLevel;
   uiBus = ctx.createGain();
   uiBus.connect(master);
+  initReverb(listener); // the room's echo, fed by the places' sounds (src/audio/acoustics/)
 
   const unlock = () => { if (ctx.state !== 'running') ctx.resume(); };
   addEventListener('pointerdown', unlock, true);
@@ -82,6 +84,7 @@ export function sceneBus(scene) {
 // Called by views.js when you enter a place: fade that place in, the rest out.
 export function setActiveScene(scene) {
   activeScene = scene;
+  setReverbScene(scene, AUDIO.placeFade);
   if (!listener) return;
   const t = listener.context.currentTime;
   for (const [s, bus] of buses) bus.gain.setTargetAtTime(s === scene ? 1 : 0, t, AUDIO.placeFade);
@@ -99,6 +102,7 @@ export function attachSound(object, scene, { refDistance = AUDIO.refDistance, ro
   sound.panner.panningModel = 'HRTF';
   sound.gain.disconnect(); // through this place's bus, not straight to the listener
   sound.gain.connect(sceneBus(scene));
+  sendFromSound(sound, scene); // a copy into the room's echo, and a filter for walls in between
   object.add(sound);
   return sound;
 }
@@ -117,7 +121,8 @@ export function playBuffer(sound, buffer, { loop = false, volume = 1, rate = 1 }
 
 // A flat (not 3D) sound, e.g. a UI click or the cellar radio you're standing at.
 // scene = null plays it everywhere; otherwise only while you're in that place.
-export function playUI(buffer, { volume = 1, rate = 1, scene = null } = {}) {
+// wet: share sent into the place's echo (your footsteps ring in a warehouse); 0 = dry.
+export function playUI(buffer, { volume = 1, rate = 1, scene = null, wet = 1 } = {}) {
   const ctx = audioContext();
   if (!ctx || !buffer || ctx.state !== 'running') return null;
   const src = ctx.createBufferSource();
@@ -126,6 +131,7 @@ export function playUI(buffer, { volume = 1, rate = 1, scene = null } = {}) {
   const g = ctx.createGain();
   g.gain.value = volume;
   src.connect(g).connect(scene ? sceneBus(scene) : uiBus);
+  if (scene) sendFromFlat(g, scene, wet);
   src.start();
   return src;
 }

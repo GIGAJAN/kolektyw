@@ -210,6 +210,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 
 ### Ambient sounds
 
+- Echoes are real, measured from the space you stand in (`src/audio/acoustics/`, `docs/ACOUSTICS.md`): an empty warehouse rings for seconds, a stairwell rings a bit, furnished flats are dead, fields and yards are dry with at most one faint slap-back off a far wall or treeline. Sounds behind a wall are dull and quieter, never silent. Music and menu clicks stay dry.
 - Dripping water, steps in puddles
 - Distant trains and a horn that never gets closer
 - Stove crackle, kettle starting to sing
