@@ -1,6 +1,6 @@
 // The scrapyard (skup złomu): a 2D screen over the game where you sell the
 // metal from your cellar at today's price per kg, plus the money counter
-// that's always on screen. Opened with the "🏭 Skup złomu" button in the cellar.
+// that's always on screen. Opened from the landline phone in the cellar.
 // Prices change every day (prices.js); the board on top shows the trend.
 import { METALS } from '../data/metals.js';
 import { state } from '../state.js';
@@ -18,9 +18,8 @@ const kg = (n) => String(Math.round(n * 10) / 10);
 
 export function createScrapyard() {
   const money = createMoneyCounter();
-  const openButton = createOpenButton();
   const screen = createScreen();
-  const buyers = createBuyers(); // pawnshop + shady garage buttons
+  const buyers = createBuyers(); // pawnshop + shady garage screens
   let isOpen = false;
   const askedOnDay = {}; // metal id -> day we already asked "the elevator needs this, sell?"
 
@@ -97,20 +96,14 @@ export function createScrapyard() {
     render(`Sprzedano wszystko za ${rub(pay)}`);
   }));
   screen.close.addEventListener('click', close);
-  openButton.addEventListener('click', (e) => {
-    e.stopPropagation(); // don't also count as a click on the pause screen
-    open();
-  });
 
   return {
     // Call every frame: keeps the money counter up to date.
     update() { money.set(state.money); },
-    // The "Skup złomu" button only makes sense in the cellar.
-    showButton(visible) {
-      openButton.style.display = visible ? 'block' : 'none';
-      buyers.showButtons(visible);
-      if (!visible) close();
-    },
+    // The cellar's landline phone (#193) opens these; there are no on-screen buttons any more.
+    calls: { scrapyard: open, pawnshop: () => buyers.open('pawnshop'), garage: () => buyers.open('garage') },
+    // Leaving the cellar: shut every screen.
+    closeAll() { buyers.closeAll(); close(); },
     get isOpen() { return isOpen || buyers.isOpen; },
   };
 }
@@ -141,15 +134,6 @@ function createMoneyCounter() {
       el.textContent = `💰 ${rub(amount)}`;
     },
   };
-}
-
-function createOpenButton() {
-  const b = document.createElement('button');
-  b.textContent = '🏭 Skup złomu';
-  b.style.cssText = 'position:fixed;top:82px;right:14px;z-index:10;display:none;padding:8px 14px;cursor:pointer;' +
-    'color:#e8dfc8;background:rgba(20,18,15,.75);border:1px solid #6b604c;border-radius:4px;font:bold 14px monospace;';
-  document.body.appendChild(b);
-  return b;
 }
 
 // The scrapyard board itself: a dark panel over a dimmed game.

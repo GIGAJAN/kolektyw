@@ -1,7 +1,7 @@
 // The base: an old cellar under a communist-era block of flats.
 // Puts together the room, fireplace, barrel stove, stripping bench, props, the sunny yard outside the
 // windows, and sunbeams with floating dust. You walk around it with the
-// same controls as in a raid, and leave by walking into the door.
+// same controls as in a raid, and leave by walking into the door (up to the courtyard; raids start from the map).
 import * as THREE from 'three';
 import { createRoom, createDoor, createOutside, ROOM, WINDOWS, DOOR } from './room.js';
 import { createFireplace } from './fireplace.js';
@@ -23,7 +23,7 @@ import { createMapBoard, createLocationMap } from './locationMap.js';
 import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
 import { glowTexture } from './textures.js';
 import { createCellarAudio } from './cellarAudio.js';
-import { createCourtyardDoor } from './courtyardDoor.js';
+import { createPhone } from './phone.js'; // landline: call the scrapyard, pawnshop, garage (#193)
 import { makePoster, makeCalendar, hang } from '../ui/decor/place.js'; // poster and calendar on the wall (#38)
 import { createRadio } from '../market/radio.js'; // the news radio (#25) lives in the market folder
 
@@ -32,7 +32,7 @@ const SUN_DIR = new THREE.Vector3(-1.2, -2.0, 3).normalize();
 
 // camera: the player's eyes (shared with the raid). onDoor: called when leaving.
 // isPlaying: false while the pause screen is up (so E does nothing then).
-export function createCellarView(camera, { onDoor, isPlaying = () => true, locations = [], goTo = () => {} }) {
+export function createCellarView(camera, { onDoor, isPlaying = () => true, locations = [], goTo = () => {}, calls = {} }) {
   const scene = new THREE.Scene();
   const fog = 0x16130f; // dark, warm, a bit smoky
   scene.background = new THREE.Color(fog);
@@ -77,8 +77,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   hang(scene, makePoster(2, 0.62), 3.2, 1.5, -ROOM.d / 2 + 0.01, 'n', -0.03); // "Tomorrow will be bright", back wall
   hang(scene, makeCalendar(0.3), 0, 1.55, -ROOM.d / 2 + 0.01, 'n'); // between the windows
   scene.add(createBicycle()); // your first vehicle leans in the front-left corner (#24)
-  const yardDoor = createCourtyardDoor(camera, { goTo, isPlaying }); // stairwell door to the courtyard + elevator (#88)
-  scene.add(yardDoor.object);
+  const phone = createPhone(scene, camera, isPlaying, calls); // wall shelf on the back wall
   const radio = createRadio(scene, camera, isPlaying); // table + radio at the back wall, E to listen
   const heatMeter = createHeatMeter();
   const police = createPoliceRaid(scene, camera, door);
@@ -94,7 +93,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   // Faint cold fill so corners far from the fire aren't pitch black.
   scene.add(new THREE.HemisphereLight(0x8494a6, 0x2a2018, 0.45));
 
-  // Walk up against the door and you head out on a raid.
+  // Walk up against the door and you go up to the courtyard.
   const atDoor = () => camera.position.x > ROOM.w / 2 - 0.45 && Math.abs(camera.position.z - DOOR.z) < DOOR.width / 2 + 0.1;
   let left = false; // so we only leave once per visit
 
@@ -115,7 +114,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
       benchUse.update(dt); electronics.update(); smelter.update(dt); generator.update(); lab.update();
       shopUse.update();
       mapUse.update();
-      yardDoor.update();
+      phone.update();
       radio.update(dt);
       storage.show(true);
       heatMeter.show(true);
@@ -133,7 +132,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
       benchUse.reset(); electronics.reset(); smelter.reset(); generator.reset(); lab.reset();
       shopUse.reset();
       mapUse.reset();
-      yardDoor.reset();
+      phone.reset();
       radio.reset();
       police.reset();
       storage.show(false);
