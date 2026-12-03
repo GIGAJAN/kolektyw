@@ -106,6 +106,8 @@ export class GuardPost {
     this.lastKnown = new THREE.Vector3();
     this.hut = null;        // the guards' hut (guardHut.js), so he walks through its door, not its walls
     this.hasDog = true;     // rolled per raid (GUARD_TUNING.dogChance); without one he does it all himself
+    this.heightSources = []; // functions (x, z) -> ground height (ditch, shed floor, steps...) or null if not theirs; the highest wins, none = flat
+    this.roughSources = [];  // functions (x, z) -> 0..1 how bad the going is (ballast, rails); slows him down
     this.rooms = [];        // other buildings you can walk into (the goods shed): same door logic
     this.partner = null;    // the other guard: drinking together, they get up together
     this.nav = null;        // big things to walk round ({x0,z0,x1,z1}, navObstacles.js)
@@ -127,7 +129,7 @@ export class GuardPost {
     return {
       s: this.state, t: this.targetId,
       gx: r(this.guard.position.x), gz: r(this.guard.position.z), gr: r(this.guard.rotation.y),
-      dx: r(this.dog.position.x), dz: r(this.dog.position.z), dr: r(this.dog.rotation.y),
+      gy: r(this.guard.position.y), dy: r(this.dog.position.y), dx: r(this.dog.position.x), dz: r(this.dog.position.z), dr: r(this.dog.rotation.y),
       dm: this.dogMode, da: this.dogAnim, mv: this.moving, sw: r(this.swayDeg), hd: this.hasDog ? 1 : 0,
       aw: r(this.awareness),
       pc: r(this.pace), od: this.overdue ? 1 : 0, sp: r(this.guard.userData.sip),
@@ -142,6 +144,7 @@ export class GuardPost {
     this.guard.position.x += (snap.gx - this.guard.position.x) * k;
     this.guard.position.z += (snap.gz - this.guard.position.z) * k;
     this.guard.rotation.y += Math.atan2(Math.sin(snap.gr - this.guard.rotation.y), Math.cos(snap.gr - this.guard.rotation.y)) * k;
+    if (snap.gy !== undefined) { this.guard.position.y += (snap.gy - this.guard.position.y) * k; this.dog.position.y += (snap.dy - this.dog.position.y) * k; }
     this.dog.position.x += (snap.dx - this.dog.position.x) * k;
     this.dog.position.z += (snap.dz - this.dog.position.z) * k;
     this.dog.rotation.y += Math.atan2(Math.sin(snap.dr - this.dog.rotation.y), Math.cos(snap.dr - this.dog.rotation.y)) * k;
@@ -297,6 +300,11 @@ export class GuardPost {
   }
 
   hutVia(from, target) {
+    // A room may bend the route (the shed's dock is entered by its steps only): room.leg(from, goal).
+    return this.rooms.reduce((goal, rm) => (rm.leg ? rm.leg(from, goal) : goal), this.hutVia0(from, target));
+  }
+
+  hutVia0(from, target) {
     const rooms = this.allRooms();
     // Leaving the room he's in comes first, then going into the target's.
     const h = rooms.find((rm) => rm.inside(from) && !rm.inside(target)) ?? rooms.find((rm) => !rm.inside(from) && rm.inside(target));
@@ -432,9 +440,35 @@ export class GuardPost {
     if (!final && d < 0.05) return Infinity;
     if (d < 0.05) return 0;
     _v.normalize();
+    speed *= this.roughness(this.guard.position, _v);
     this.guard.position.addScaledVector(_v, Math.min(speed * dt, d));
     this.faceDirection(_v, dt);
     return final ? d : Infinity;   // a detour through the door is not "arrived"
+  }
+
+  heightAt(x, z) {
+    let h = -Infinity;
+    for (const f of this.heightSources) { const v = f(x, z); if (v != null && v > h) h = v; }   // null = "nothing of mine here"
+    return h === -Infinity ? 0 : h;
+  }
+
+  /** 1 on flat ground, down to GUARD_TUNING.roughSlow where the ground rises or falls steeply ahead (steps, the ditch). */
+  roughness(from, dir) {
+    const ahead = 0.5;
+    const slope = Math.abs(this.heightAt(from.x + dir.x * ahead, from.z + dir.z * ahead) - this.heightAt(from.x, from.z)) / ahead;
+    let rough = Math.min(1, slope / GUARD_TUNING.roughSlope);
+    for (const f of this.roughSources) rough = Math.max(rough, f(from.x, from.z));
+    return 1 - (1 - GUARD_TUNING.roughSlow) * rough;
+  }
+
+  /** Stand on the ground: ease the guard's and the dog's height towards what is under them (no popping). */
+  settleHeight(dt) {
+    if (this.rest) return;
+    const k = 1 - Math.exp(-14 * dt);
+    for (const o of [this.guard, this.dog]) {
+      const want = this.heightAt(o.position.x, o.position.z);
+      o.position.y = Math.abs(want - o.position.y) > 0.8 ? want : o.position.y + (want - o.position.y) * k;
+    }
   }
 
   faceDirection(dir, dt) {
@@ -741,6 +775,7 @@ export class GuardPost {
 
     this.moving = moving;
     this.pace = moving ? pace : 0;
+    this.settleHeight(dt);
     // Legs keep time with the actual speed, so the quick one visibly scurries.
     animateGuard(this.guard, dt, moving, pace / GUARD_TUNING.walkSpeed);
     this.updateDog(dt, player);
@@ -766,10 +801,10 @@ export class GuardPost {
     if (this.dogMode === 'leashed') {
       // On the lead it follows him through doorways too, not through the wall beside them.
       const target = this.hutVia(this.dog.position, this.heelPoint());
-      const d = this.dog.position.distanceTo(target);
+      const d = groundDist(this.dog.position, target);
       if (d > 0.3) {
         _v.subVectors(target, this.dog.position).setY(0).normalize();
-        this.dog.position.addScaledVector(_v, Math.min(D.leashedSpeed * dt * 1.4, d));
+        this.dog.position.addScaledVector(_v, Math.min(D.leashedSpeed * dt * 1.4 * this.roughness(this.dog.position, _v), d));
         this.dog.rotation.y = Math.atan2(_v.x, _v.z) + Math.PI;     // the dog model faces -z
         mode = 'walk';
       }
@@ -791,7 +826,7 @@ export class GuardPost {
         }
       } else {
         _v.subVectors(this.via(this.dog.position, player.position), this.dog.position).setY(0).normalize();
-        this.dog.position.addScaledVector(_v, D.unleashedSpeed * dt);
+        this.dog.position.addScaledVector(_v, D.unleashedSpeed * dt * this.roughness(this.dog.position, _v));
         this.dog.rotation.y = Math.atan2(_v.x, _v.z) + Math.PI;
         mode = 'run';
       }
@@ -800,7 +835,7 @@ export class GuardPost {
       const d = groundDist(this.dog.position, this.sausage);
       if (d > 0.4) {
         _v.subVectors(this.via(this.dog.position, this.sausage), this.dog.position).setY(0).normalize();
-        this.dog.position.addScaledVector(_v, D.unleashedSpeed * 0.8 * dt);
+        this.dog.position.addScaledVector(_v, D.unleashedSpeed * 0.8 * dt * this.roughness(this.dog.position, _v));
         this.dog.rotation.y = Math.atan2(_v.x, _v.z) + Math.PI;
         mode = 'run';
       } else {
@@ -813,7 +848,7 @@ export class GuardPost {
       const d = groundDist(this.dog.position, target);
       if (d > 0.4) {
         _v.subVectors(this.via(this.dog.position, target), this.dog.position).setY(0).normalize();
-        this.dog.position.addScaledVector(_v, D.unleashedSpeed * 0.6 * dt);
+        this.dog.position.addScaledVector(_v, D.unleashedSpeed * 0.6 * dt * this.roughness(this.dog.position, _v));
         this.dog.rotation.y = Math.atan2(_v.x, _v.z) + Math.PI;
         mode = 'run';
       } else if (this.rest) {
