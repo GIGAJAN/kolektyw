@@ -21,6 +21,9 @@ import { makeGate } from '../gates.js';
 import { buildFloorPatches } from './floorPatches.js';
 import { makeDoor } from '../doors.js';
 import { planStairRun, buildStairRun, holeAndRailing, ceilingWithHole } from './stairs.js';
+// Acoustic material of floors (by template surface) and of the big props (#184, src/data/acoustics.js).
+const FLOOR_ACOUSTIC = { wood: 'wood', metal: 'metal', dirt: 'soil' };
+const PROP_ACOUSTIC = { wardrobe: 'wood', desk: 'wood', cabinet: 'wood', shelf: 'wood', bench: 'wood', crate: 'wood', hay: 'fabric', locker: 'metal', rack: 'metal', cableTray: 'metal', console: 'metal', fridge: 'metal', drum: 'metal', barrel: 'metal', bathtub: 'tile' };
 
 const FLOOR_TOP = 0.02;
 const DOOR_SHUT = DOORS.closedChance;
@@ -81,7 +84,10 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
   for (const room of rooms) {
     const r = rect(room), tpl = G.templates[room.tpl];
     if (upper && room === stairRoom) blocked.push(holeAndRailing(stairs, room, rect, box, M.floor(tpl.floor), M.rust, FLOOR_TOP));
-    else box(r.x0, r.x1, -0.2, FLOOR_TOP, r.z0, r.z1, M.floor(tpl.floor), upper);
+    else {
+      const slab = box(r.x0, r.x1, -0.2, FLOOR_TOP, r.z0, r.z1, M.floor(tpl.floor), upper);
+      if (FLOOR_ACOUSTIC[tpl.surface]) slab.userData.acoustic = FLOOR_ACOUSTIC[tpl.surface]; // acoustics (#184)
+    }
     if (hasUpper && room === stairRoom) ceilingWithHole(stairs, room, rect, box, M.wall(0x5f5d56), H);
     else box(r.x0, r.x1, H, H + 0.15, r.z0, r.z1, M.wall(0x5f5d56), false);
   }
@@ -173,6 +179,7 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
     const r = rect(room);
     for (let attempt = 0; attempt < 14; attempt++) {
       const p = PROPS[id](rng, M);
+      if (PROP_ACOUSTIC[id]) p.group.userData.acoustic = PROP_ACOUSTIC[id]; // acoustics (#184)
       const side = rng.int(0, 3);
       const o = T / 2 + p.d / 2 + 0.02;
       let cx, cz, rot, ex, ez;

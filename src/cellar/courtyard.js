@@ -66,6 +66,7 @@ export function createCourtyard(camera, { goTo, isPlaying = () => true }) {
   const fog = 0x262a31; // cold dusk haze, a little lighter so the blocks fade in layers
   scene.background = new THREE.Color(fog);
   scene.fog = new THREE.Fog(fog, 8, 54);
+  scene.userData.acoustics = { default: 'concrete', ground: 'soil', outdoor: true }; // open yard between panel blocks (#184)
 
   const yard = createCourtyardScene();
   const site = createElevatorSite();

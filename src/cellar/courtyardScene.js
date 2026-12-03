@@ -137,6 +137,7 @@ export function createCourtyardScene() {
   // Ground: dark wet dirt, a lighter trodden path from the basement door, puddles.
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), mat(0x3a382f));
   ground.rotation.x = -Math.PI / 2;
+  ground.userData.acoustic = 'soil'; // acoustics (#184)
   g.add(ground);
   const path = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 17), mat(0x5b5443));
   path.rotation.x = -Math.PI / 2;
@@ -147,6 +148,7 @@ export function createCourtyardScene() {
     const p = new THREE.Mesh(new THREE.CircleGeometry(r, 18), puddleMat);
     p.rotation.x = -Math.PI / 2;
     p.scale.y = 0.6;
+    p.userData.acoustic = 'water'; // acoustics (#184)
     p.position.set(x, 0.02, z);
     g.add(p);
   }
@@ -176,6 +178,7 @@ export function createCourtyardScene() {
   doorLamp.position.set(YARD.doorX, 2.1, YARD.doorZ - 1.0);
   doorGroup.add(doorLamp);
   box(doorGroup, 0.25, 0.12, 0.2, YARD.doorX, 2.25, YARD.doorZ - 0.85, new THREE.MeshBasicMaterial({ color: 0xffe3a8 }));
+  leaf.userData.acoustic = 'metal'; // acoustics (#184): rusty door
   g.add(doorGroup);
 
   hang(doorGroup, makeDoorNumber(2, 0.26), YARD.doorX + 1.15, 1.6, YARD.doorZ - 0.02, 's'); // rusty "2" beside the door
@@ -204,6 +207,7 @@ export function createCourtyardScene() {
     }
     t.position.set(x, 0, z);
     g.add(solid(cyl(g, 0.2, 2, x, 1, z, bark)));
+    t.userData.acoustic = 'wood'; // acoustics (#184): bare trunks
     g.add(t);
   }
   const wood = std(0x5a4632);

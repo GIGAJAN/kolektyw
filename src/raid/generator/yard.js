@@ -18,6 +18,7 @@ export function buildYard({ group, colliders, rng, bounds, doorX, vaults = [] })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set((minX + maxX) / 2, 0, (northZ + southZ) / 2);
+  ground.userData.acoustic = 'soil'; // acoustics (#184)
   group.add(ground);
 
   const grass = new THREE.MeshStandardMaterial({ color: 0x4f5e34, roughness: 1 });
@@ -25,6 +26,7 @@ export function buildYard({ group, colliders, rng, bounds, doorX, vaults = [] })
     const patch = new THREE.Mesh(new THREE.CircleGeometry(rng.range(0.8, 2), 10), grass);
     patch.rotation.x = -Math.PI / 2;
     patch.position.set(rng.range(minX + 1, maxX - 1), 0.005, rng.range(2, southZ - 1));
+    patch.userData.acoustic = 'grass'; // acoustics (#184)
     group.add(patch);
   }
 

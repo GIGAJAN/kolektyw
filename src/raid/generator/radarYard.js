@@ -16,6 +16,7 @@ function beam(group, a, b, thick, material) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(thick, thick, va.distanceTo(vb)), material);
   mesh.position.copy(va).add(vb).multiplyScalar(0.5);
   mesh.lookAt(vb);
+  mesh.userData.acoustic = 'metal'; // acoustics (#184): antenna steel
   group.add(mesh);
 }
 
@@ -70,6 +71,7 @@ export function buildRadarYard({ group, colliders, gates, rng, doorX, bounds, cf
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cx, 0, (northZ + southZ) / 2);
+  ground.userData.acoustic = 'gravel'; // acoustics (#184): the compound is gravel and packed dirt
   group.add(ground);
   const grass = new THREE.MeshStandardMaterial({ color: 0x4f5e34, roughness: 1 });
   for (let i = 0; i < 16; i++) {
