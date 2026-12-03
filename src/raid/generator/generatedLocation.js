@@ -109,6 +109,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
 
       return {
         scene, colliders, pickups, car, spawn,
+        ceiling: typeCfg.scale?.wallHeight ?? GENERATOR.wallHeight, // a jump stops at the ceiling (playerControls.js)
         extraction: true,
         soundsLike, // boiler-house ambience and concrete footsteps
         toneMapping: THREE.NoToneMapping,

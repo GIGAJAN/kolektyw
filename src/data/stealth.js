@@ -10,6 +10,8 @@ export const NOISE = {
   run: 1,
   land: 0.9,          // landing from a jump...
   landFor: 0.4,       // ...is that loud for this many seconds
+  panting: 0.45,      // breathing hard after a sprint is as loud as this, even standing still
+  load: 0.3,          // a full bag makes every step this much louder (× the fill)
 };
 
 // Visibility (the light gem): 0 = invisible in the dark, 1 = lit up.

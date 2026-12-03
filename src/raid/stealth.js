@@ -19,11 +19,13 @@ export const currentBodyPoints = () => bodyPoints;
 export function setBodyPoints(points) { bodyPoints = points; }
 
 // From playerControls.js, every frame.
-export function reportMovement({ moving, running, crouch, dt }) {
+// panting: 0..1 how hard you're breathing after a sprint; load: 0..1 how full your bag is.
+export function reportMovement({ moving, running, crouch, dt, panting = 0, load = 0 }) {
   crouching = crouch;
   landTimer = Math.max(0, landTimer - dt);
-  const step = !moving ? NOISE.still : crouch ? NOISE.crouch : running ? NOISE.run : NOISE.walk;
-  noise = Math.max(step, landTimer > 0 ? NOISE.land : 0);
+  let step = !moving ? NOISE.still : crouch ? NOISE.crouch : running ? NOISE.run : NOISE.walk;
+  if (step > 0) step = Math.min(1, step * (1 + NOISE.load * load)); // a heavy bag clanks
+  noise = Math.max(step, landTimer > 0 ? NOISE.land : 0, NOISE.panting * panting);
 }
 
 // A heavy landing after a jump: loud for a moment, and anyone listening hears a thump.

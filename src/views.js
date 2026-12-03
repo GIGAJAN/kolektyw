@@ -32,6 +32,7 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
     camera.updateProjectionMatrix();
     camera.position.copy(p.spawn.position).setY(PLAYER.eyeHeight);
     player.resetVertical?.(); // a new place: feet on the floor, standing up
+    player.setCeiling?.(p.ceiling); // jumping stops at this room's ceiling (none outdoors)
     camera.lookAt(p.spawn.lookAt);
     renderer.toneMapping = p.toneMapping;
     setActiveScene(p.scene); // only this place's sounds are audible

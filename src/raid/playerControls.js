@@ -7,6 +7,7 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { PLAYER } from '../data/player.js';
 import { createPauseMenu } from '../ui/pauseMenu.js';
 import { reportMovement, reportLanding } from './stealth.js';
+import { settings } from '../ui/settings.js';
 
 const KEYS = {
   forward: ['KeyW', 'ArrowUp'],
@@ -27,20 +28,26 @@ export function createPlayerControls(camera, colliders) {
   const isDown = (action) => KEYS[action].some((code) => pressed.has(code));
   // Standing on: the floor (0) or the top of a crate. feetY = where your feet are.
   let feetY = 0, vy = 0, grounded = true, crouch = false, eye = PLAYER.eyeHeight;
+  let stamina = 1, winded = false; // winded: ran dry, no sprint until it refills a bit
+  let load = 0;                     // 0..1 how full your bag is (set by the raid)
+  let ceiling = Infinity;           // the room's ceiling height (set per place by views.js)
+  const vel = new THREE.Vector2();  // how fast you're actually moving (x, z), eased towards where you want to go
   window.addEventListener('keydown', (e) => {
     pressed.add(e.code);
     if (!isActive() || e.repeat) return;
-    if (e.code === 'KeyC') crouch = !crouch; // toggle, so you can sneak for a long time
+    if (e.code === 'KeyC') crouch = settings.crouchHold ? true : !crouch; // toggle (default) or hold (Settings)
     if (e.code === 'Space') {
       e.preventDefault();
-      if (grounded) { vy = PLAYER.jumpSpeed; grounded = false; crouch = false; }
+      if (grounded) { vy = PLAYER.jumpSpeed * (1 - PLAYER.loadJump * load); grounded = false; crouch = false; }
     }
   });
+  window.addEventListener('keyup', (e) => { if (e.code === 'KeyC' && settings.crouchHold) crouch = false; });
   window.addEventListener('keyup', (e) => pressed.delete(e.code));
   window.addEventListener('blur', () => pressed.clear()); // don't keep walking after alt-tab
 
   const overlay = createPauseMenu(); // Wznów / Ustawienia / Menu główne (src/ui/pauseMenu.js)
   const crosshair = createCrosshair();
+  const staminaBar = createStaminaBar();
   const hint = document.getElementById('hint');
   const lockedHint = hint?.textContent ?? '';
   const show = (playing) => {
@@ -116,17 +123,31 @@ export function createPlayerControls(camera, colliders) {
     side.crossVectors(forward, camera.up).normalize();
     step.set(0, 0, 0).addScaledVector(forward, ahead).addScaledVector(side, strafe);
 
-    const moving = step.lengthSq() > 0;
-    const running = moving && isDown('run') && !crouch;
+    const wants = step.lengthSq() > 0;
+    // Sprinting uses stamina; run dry and you can't sprint until it has refilled a bit.
+    if (winded && stamina >= PLAYER.sprintAgainAt) winded = false;
+    const running = wants && isDown('run') && !crouch && !winded;
+    if (running) {
+      stamina = Math.max(0, stamina - dt / PLAYER.sprintSeconds);
+      if (stamina === 0) winded = true;
+    } else {
+      stamina = Math.min(1, stamina + dt / (wants && !crouch ? PLAYER.refillWalking : PLAYER.refillStill));
+    }
+    // Where you want to go, at what speed (a heavy bag slows you down)...
+    const speed = (crouch ? PLAYER.crouchSpeed : running ? PLAYER.runSpeed : PLAYER.walkSpeed) * (1 - PLAYER.loadSlow * load);
+    if (wants) step.normalize().multiplyScalar(speed);
+    // ...and you ease into it and out of it, so the body has some weight.
+    const ease = 1 - Math.exp(-dt / (wants ? PLAYER.speedUpTime : PLAYER.slowDownTime));
+    vel.x += (step.x - vel.x) * ease;
+    vel.y += (step.z - vel.y) * ease;
+    const moving = vel.lengthSq() > 0.04;
     lastMove = { moving, running };
-    if (moving) {
-      const speed = crouch ? PLAYER.crouchSpeed : running ? PLAYER.runSpeed : PLAYER.walkSpeed;
-      step.normalize().multiplyScalar(speed * dt);
+    if (vel.lengthSq() > 1e-6) {
       // Move along X and Z separately so you slide along walls instead of sticking.
       const reach = grounded ? PLAYER.stepHeight : PLAYER.mantle; // mid-jump you can grab an edge and climb up
-      tryMove(camera.position, step.x, 0, colliders, feetY, eye, reach);
-      tryMove(camera.position, 0, step.z, colliders, feetY, eye, reach);
-      bobTime += dt * (crouch ? 6 : running ? 12 : 9);
+      if (!tryMove(camera.position, vel.x * dt, 0, colliders, feetY, eye, reach)) vel.x = 0;
+      if (!tryMove(camera.position, 0, vel.y * dt, colliders, feetY, eye, reach)) vel.y = 0;
+      bobTime += dt * (crouch ? 6 : running ? 12 : 9) * Math.min(1, vel.length() / PLAYER.walkSpeed + 0.3);
     }
 
     // Up and down: jumping, falling off a crate, stepping up onto something low.
@@ -134,6 +155,9 @@ export function createPlayerControls(camera, colliders) {
     if (!grounded || feetY > ground + 0.001) {
       vy -= PLAYER.gravity * dt;
       feetY += vy * dt;
+      // Bump your head on a low ceiling instead of jumping through it.
+      const top = ceiling - eye - PLAYER.headroom;
+      if (feetY > top) { feetY = top; vy = Math.min(vy, 0); }
       if (feetY <= ground) {
         if (vy < -3) reportLanding(); // a real drop, not a little step
         feetY = ground; vy = 0; grounded = true;
@@ -147,12 +171,15 @@ export function createPlayerControls(camera, colliders) {
     const targetBob = moving && grounded ? Math.sin(bobTime) * PLAYER.bobAmount * (crouch ? 0.5 : 1) : 0;
     bob += (targetBob - bob) * Math.min(1, dt * 12);
     camera.position.y = feetY + eye + bob;
-    reportMovement({ moving, running, crouch, dt });
+    const panting = stamina < PLAYER.pantBelow ? 1 - stamina / PLAYER.pantBelow : 0;
+    reportMovement({ moving, running, crouch, dt, panting, load });
+    staminaBar.set(stamina, winded);
   }
 
   // A new place: back on the floor, standing up.
   function resetVertical() {
     feetY = 0; vy = 0; grounded = true; crouch = false; eye = PLAYER.eyeHeight;
+    vel.set(0, 0);
   }
 
   // True while the player is in the game (not on the pause screen).
@@ -163,6 +190,9 @@ export function createPlayerControls(camera, colliders) {
     controls,
     isActive,
     resetVertical,
+    setCeiling: (h) => { ceiling = h ?? Infinity; },
+    setLoad: (share) => { load = Math.max(0, Math.min(1, share || 0)); },
+    stamina: () => stamina,
     isCrouching: () => crouch,
     // Where your body is and what it's doing (src/raid/playerBody.js draws it).
     pose: () => ({ feetY, eye, crouch, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime }),
@@ -193,11 +223,30 @@ function groundUnder(x, z, feetY, colliders, reach = PLAYER.stepHeight) {
   return ground;
 }
 
+// Returns false if the way was blocked.
 function tryMove(position, dx, dz, colliders, feetY, eye, reach) {
-  if (!isBlocked(position.x + dx, position.z + dz, colliders, feetY, eye, reach)) {
-    position.x += dx;
-    position.z += dz;
-  }
+  if (isBlocked(position.x + dx, position.z + dz, colliders, feetY, eye, reach)) return false;
+  position.x += dx;
+  position.z += dz;
+  return true;
+}
+
+// The stamina bar: a thin bar above the light gem, only while it isn't full.
+function createStaminaBar() {
+  const el = document.createElement('div');
+  el.style.cssText = `position:fixed;left:50%;bottom:62px;transform:translateX(-50%);width:120px;height:5px;z-index:10;
+    pointer-events:none;background:rgba(0,0,0,.5);border:1px solid #5a4632;display:none`;
+  const fill = document.createElement('div');
+  fill.style.cssText = 'height:100%;width:100%;background:#9fbf6a';
+  el.appendChild(fill);
+  document.body.appendChild(el);
+  return {
+    set(stamina, winded) {
+      el.style.display = stamina < 0.999 ? 'block' : 'none';
+      fill.style.width = `${stamina * 100}%`;
+      fill.style.background = winded ? '#d9583b' : stamina < PLAYER.pantBelow ? '#e0a03a' : '#9fbf6a';
+    },
+  };
 }
 
 function createCrosshair() {

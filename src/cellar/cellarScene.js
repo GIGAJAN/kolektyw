@@ -98,6 +98,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
 
   return {
     scene, colliders,
+    ceiling: ROOM.h, // a jump stops here (src/raid/playerControls.js)
     // You come in through the door, looking at the fire (a step away, so you don't walk straight back out).
     spawn: { position: new THREE.Vector3(2.4, 0, 2.4), lookAt: new THREE.Vector3(0, 1.0, -0.8) },
     far: 400, // the sky outside the windows is far away

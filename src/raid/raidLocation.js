@@ -31,7 +31,10 @@ import { advanceDay } from '../market/prices.js';
 import { createRaidNote } from './raidNote.js';
 import { createPlaceSounds } from './sounds/placeSounds.js';
 import { playDriveHome, playClick } from './sounds/actionSounds.js';
+import { playUI } from '../audio/audio.js';
+import { raidBuffer } from './sounds/raidSounds.js';
 import { RAID } from '../data/raid.js';
+import { PLAYER } from '../data/player.js';
 import { ITEMS } from '../data/items.js';
 
 // One bag and one raid clock for all locations (you are only ever on one raid).
@@ -43,6 +46,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
   const note = createRaidNote();
   const gem = createLightGem(); // how visible you are (bottom of the screen)
   let lightTimer = 0;
+  let breathTimer = 0; // heavy breathing after a sprint (#139)
 
   // Getting out: walk to your car and press E (clean: you keep everything), or
   // failRaid() when you're caught / night falls (failed: part of the bag is lost).
@@ -144,6 +148,14 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         made.update?.(dt);
         sounds.update(dt, player.isActive());
         bag.show(true); // the bag readout belongs to the raid HUD only
+        player.setLoad?.(bag.weight() / PLAYER.bagCapacityKg); // a heavy bag slows you down (#140)
+        // Out of breath after a sprint: you hear yourself panting (and so do the guards, see stealth.js).
+        const st = player.stamina?.() ?? 1;
+        breathTimer -= dt;
+        if (st < PLAYER.pantBelow && breathTimer <= 0 && player.isActive()) {
+          breathTimer = 1.1 + st * 2;
+          playUI(raidBuffer('wheeze'), { volume: 0.35 * (1 - st / PLAYER.pantBelow) + 0.1, rate: 1.25, scene });
+        }
         scrapyard.update();
         extraction?.update(dt, camera.position);
         pickup.update();
@@ -162,6 +174,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         carUse.reset();
         bag.show(false);
         gem.show(false);
+        player.setLoad?.(0);
         timer.stop();
         flashlight.off();
       },

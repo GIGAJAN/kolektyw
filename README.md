@@ -121,7 +121,7 @@ The raid bag and the guards are separate for each player. It works browser to br
 | Key | Action |
 |---|---|
 | `W` `A` `S` `D` | Walk |
-| `Shift` | Run (loud!) |
+| `Shift` | Run (loud!). Uses stamina: run dry and you can't sprint for a while, and you pant (guards hear it). A heavy bag slows you down |
 | Mouse | Look around (or drag, if the mouse can't be captured) |
 | `E` | Pick up / use / talk / drive home / ride the elevator |
 | `F` | Inspect a cable: cut the end and look at the core |
