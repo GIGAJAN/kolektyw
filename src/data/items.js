@@ -63,8 +63,8 @@ export const ITEMS = {
   catenary_wire: {
     name: 'Drut trakcyjny',
     kind: 'cable',
-    weightKg: 10,
-    contains: { copper: 10 },
+    weightKg: 15,
+    contains: { copper: 15 },
   },
 
   // ---- Valuables (not cables): sold at the pawnshop, see src/data/buyers.js ----
@@ -75,28 +75,28 @@ export const ITEMS = {
     kind: 'valuable',
     valuable: true,
     weightKg: 0.05,
-    pawnValue: 180,
+    pawnValue: 90,
   },
   wristwatch: {
     name: 'Zegarek na rękę',
     kind: 'valuable',
     valuable: true,
     weightKg: 0.1,
-    pawnValue: 450,
+    pawnValue: 225,
   },
   old_coins: {
     name: 'Stare monety',
     kind: 'valuable',
     valuable: true,
     weightKg: 0.3,
-    pawnValue: 260,
+    pawnValue: 130,
   },
   silver_spoons: {
     name: 'Srebrne łyżeczki (komplet)',
     kind: 'valuable',
     valuable: true,
     weightKg: 0.4,
-    pawnValue: 700,
+    pawnValue: 350,
   },
 
   // ---- Electronics (#34): taken apart at the electronics workbench (src/cellar/electronicsBench.js) ----
@@ -107,25 +107,25 @@ export const ITEMS = {
     name: 'Stary telewizor',
     kind: 'electronics',
     weightKg: 14,
-    yields: { grams: { gold: 0, palladium: 0, silver: 6 }, kg: { copper: 1.2, steel: 4, aluminium: 0.8 } },
+    yields: { grams: { gold: 0, palladium: 0, silver: 4 }, kg: { copper: 1.2, steel: 4, aluminium: 0.8 } },
   },
   old_radio: {
     name: 'Stary radiodbiornik',
     kind: 'electronics',
     weightKg: 3.5,
-    yields: { grams: { gold: 0.3, palladium: 0.2, silver: 8 }, kg: { copper: 0.3, steel: 0.6, aluminium: 0.25 } },
+    yields: { grams: { gold: 0.1, palladium: 0.1, silver: 6 }, kg: { copper: 0.3, steel: 0.6, aluminium: 0.25 } },
   },
   circuit_board: {
     name: 'Płyta z układami',
     kind: 'electronics',
     weightKg: 0.8,
-    yields: { grams: { gold: 1.2, palladium: 0.8, silver: 15 }, kg: { copper: 0.05, steel: 0.05, aluminium: 0.1 } },
+    yields: { grams: { gold: 0.3, palladium: 0.2, silver: 6 }, kg: { copper: 0.05, steel: 0.05, aluminium: 0.1 } },
   },
   military_board: {
     name: 'Wojskowa płyta (radar)',
     kind: 'electronics',
     weightKg: 1.5,
-    yields: { grams: { gold: 5, palladium: 3.5, silver: 60 }, kg: { copper: 0.12, steel: 0.1, aluminium: 0.2 } },
+    yields: { grams: { gold: 1.5, palladium: 1, silver: 20 }, kg: { copper: 0.12, steel: 0.1, aluminium: 0.2 } },
   },
   old_fridge: {
     name: 'Stara lodówka (sprężarka)',
@@ -137,6 +137,6 @@ export const ITEMS = {
     name: 'Przekaźnik ze stykami srebrnymi',
     kind: 'electronics',
     weightKg: 0.3,
-    yields: { grams: { gold: 0, palladium: 0, silver: 25 }, kg: { copper: 0.04, steel: 0.05, brass: 0.03 } },
+    yields: { grams: { gold: 0, palladium: 0, silver: 15 }, kg: { copper: 0.04, steel: 0.05, brass: 0.03 } },
   },
 };

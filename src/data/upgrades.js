@@ -38,14 +38,14 @@ export const UPGRADES = {
       },
       {
         name: 'Piec z cegły z kominem',
-        price: 400, // roubles
+        price: 600, // roubles
         desc: 'Pali kable szybciej i kopci o połowę mniej (mniej podejrzeń sąsiadów).',
         // smokeFactor multiplies the smoke (Heat) a burn makes; used by the Heat meter.
         effects: { burnSeconds: 1.8, smokeFactor: 0.5 },
       },
       {
         name: 'Piec hutniczy (przetop na sztaby)',
-        price: 1500,
+        price: 2500,
         desc: 'Pali jeszcze szybciej i kopci mniej. Do tego przetapia miedź na sztaby, które kosztują więcej (tygiel obok pieca). Potrzebuje prądu z generatora.',
         // smelt: seconds = how long a melt takes, keep = share of each copper that ends up in ingots.
         effects: { burnSeconds: 1.3, smokeFactor: 0.4, smelt: SMELT_POWERED },
@@ -65,14 +65,14 @@ export const UPGRADES = {
       },
       {
         name: 'Ręczna ściągaczka izolacji',
-        price: 600,
+        price: 1000,
         desc: 'Łatwiej utrzymać głębokość cięcia (szerszy pas, szybszy nóż) i nie marnuje miedzi (+10% błyszczącej miedzi).',
         // copperYield multiplies the bright copper you get from a cable.
         effects: STRIPPER_BY_HAND,
       },
       {
         name: 'Maszyna do zdejmowania izolacji (silnik)',
-        price: 1800,
+        price: 2500,
         desc: 'Silnik sam prowadzi nóż: pas dobrej głębokości jest dużo szerszy i nóż jedzie szybciej, ale tnie z małą stratą (-5% miedzi). Potrzebuje prądu z generatora, bez paliwa działa jak ściągaczka.',
         effects: { copperYield: 0.95, minigame: { bandMult: 2.2, speedMult: 1.6 } },
         electric: { fuelPerUse: 0.4, unpowered: STRIPPER_BY_HAND },
@@ -91,13 +91,13 @@ export const UPGRADES = {
       },
       {
         name: 'Lutownica i lupa',
-        price: 700,
+        price: 1000,
         desc: 'Lutownica trzyma temperaturę: szersza zielona strefa przy wylutowywaniu i mniej metalu ginie (93% zamiast 85%).',
         effects: BENCH_SOLDERING,
       },
       {
         name: 'Pełny stół naprawczy',
-        price: 1800,
+        price: 2500,
         desc: 'Stacja lutownicza z regulacją i lampą: najszersza strefa, wolniejsze nagrzewanie i brak strat metalu. Potrzebuje prądu z generatora, bez paliwa działa jak lutownica.',
         effects: { yieldMult: 1, minigame: { zoneMult: 1.5, heatMult: 1.3 } },
         electric: { fuelPerUse: 0.3, unpowered: BENCH_SOLDERING },
@@ -111,13 +111,13 @@ export const UPGRADES = {
       { name: 'Brak', effects: { tank: 0, burnMult: 1 } },
       {
         name: 'Agregat benzynowy',
-        price: 900,
+        price: 1200,
         desc: 'Zasila maszyny elektryczne (poz. 3 pieca, stołu do izolacji i do elektroniki oraz dygestorium). Zbiornik 10 l, pali paliwo przy każdej pracy. Paliwo kupisz niżej.',
         effects: { tank: 10, burnMult: 1 },
       },
       {
         name: 'Agregat diesla',
-        price: 1700,
+        price: 2200,
         desc: 'Większy zbiornik (25 l) i oszczędniejszy: pali o 40% mniej paliwa na jedną pracę.',
         effects: { tank: 25, burnMult: 0.6 },
       },
@@ -133,13 +133,13 @@ export const UPGRADES = {
       },
       {
         name: 'Szklany zestaw laboratoryjny',
-        price: 800,
+        price: 1100,
         desc: 'Szklane kolby i dobry termometr: szersze tolerancje temperatury i czasu, mniej strat metalu (95%) i o 40% mniej oparów.',
         effects: LAB_GLASS,
       },
       {
         name: 'Dygestorium (wyciąg oparów)',
-        price: 2000,
+        price: 2800,
         desc: 'Szafa z wyciągiem: prawie żadnych oparów (Heat), najszersze tolerancje i metal z nadwyżką (110%). Potrzebuje prądu z generatora, bez paliwa wyciąg stoi i działa jak szklany zestaw.',
         effects: { yieldMult: 1.1, fumeMult: 0.1, tolMult: 1.5 },
         electric: { fuelPerUse: 0.5, unpowered: LAB_GLASS },

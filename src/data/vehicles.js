@@ -14,7 +14,7 @@ export const VEHICLES = {
     name: 'Łada 2105',
     icon: '🚗',
     desc: 'Rdzewiejąca, ale jedzie. Większy bagażnik i dalsze wyprawy.',
-    price: 1500, // roubles
+    price: 2000, // roubles
     bonusKg: 20,
     maxTier: 3,
   },
@@ -22,7 +22,7 @@ export const VEHICLES = {
     name: 'Furgon UAZ',
     icon: '🚐',
     desc: 'Wojskowa buda na kołach. Zabierzesz prawie wszystko.',
-    price: 4500,
+    price: 8000,
     bonusKg: 50,
     maxTier: 4,
   },

@@ -19,7 +19,7 @@ export const LOMBARD = {
 
 export const GARAGE = {
   owner: 'Wiktor',
-  markup: [0.2, 0.4],        // pays this much over the board price (rolled once per day)
+  markup: [0.1, 0.25],       // pays this much over the board price (rolled once per day)
   crackdownBonus: 0.2,       // extra markup while the milicja crackdown news is running
   hotBonus: 0.1,             // extra markup for "hot" items
   hotItems: ['catenary_wire', 'lead_sheathed_cable'], // bought directly, no stripping needed
