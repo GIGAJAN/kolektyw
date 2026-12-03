@@ -51,7 +51,7 @@ export function startPlayerBody({ camera, player, views }) {
     const hipH = THREE.MathUtils.lerp(THREE.MathUtils.lerp(BODY.hipStanding, BODY.hipCrouched, crouch), BODY.hipStanding, lie); // legs straight when lying
     let knee = Math.acos(Math.min(1, hipH / (2 * LEG)));
     if (!pose.grounded) knee += 0.35; // tuck your legs in a jump
-    const swing = pose.moving && pose.grounded ? Math.sin(pose.walk) * (pose.running ? 0.65 : 0.45) * (1 - 0.5 * crouch) * (1 - 0.6 * lie) : 0;
+    const swing = pose.moving && (pose.grounded || pose.climbing) ? Math.sin(pose.walk) * (pose.running ? 0.65 : 0.45) * (1 - 0.5 * crouch) * (1 - 0.6 * lie) : 0;
     body.hips.position.y = hipH;
     body.legs.forEach((leg, i) => {
       const s = i === 0 ? swing : -swing;
@@ -67,6 +67,12 @@ export function startPlayerBody({ camera, player, views }) {
     const headlamp = hasHeadlamp();
     body.torch.visible = body.lens.visible = !headlamp;
     body.rightArm.rotation.x = headlamp ? swing * 0.8 + lie * Math.PI * 0.7 : Math.PI / 2 + pitch + lie * Math.PI / 2;
+    // On a ladder both hands go up onto the rungs, one after the other.
+    if (pose.climbing) {
+      const reach = Math.sin(pose.walk) * 0.35;
+      body.leftArm.rotation.x = Math.PI * 0.85 + reach;
+      body.rightArm.rotation.x = Math.PI * 0.85 - reach;
+    }
     body.lens.material.color.setHex(flashlightOn() ? 0xffe3a8 : 0x5f5d56);
 
     // For the guards' eyes: head, chest and knees in the world.

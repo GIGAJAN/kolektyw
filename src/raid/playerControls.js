@@ -32,6 +32,8 @@ export function createPlayerControls(camera, colliders) {
   let feetY = 0, vy = 0, grounded = true, crouch = false, eye = PLAYER.eyeHeight;
   let prone = false;                // V: lying down (#147)
   let under = false;                // something solid right over your head (a wagon): you're in its shadow
+  let climb = null;                 // the ladder you're on (#148): { base, top, exit }
+  let outdoors = false;             // set per place: up high outdoors you stand out against the sky
   let stamina = 1, winded = false; // winded: ran dry, no sprint until it refills a bit
   let load = 0;                     // 0..1 how full your bag is (set by the raid)
   let ceiling = Infinity;           // the room's ceiling height (set per place by views.js)
@@ -43,7 +45,7 @@ export function createPlayerControls(camera, colliders) {
   window.addEventListener('keydown', (e) => {
     pressed.add(e.code);
     if (e.code.startsWith('Alt')) e.preventDefault(); // Alt = slow walk, not the browser's menu
-    if (!isActive() || e.repeat) return;
+    if (!isActive() || e.repeat || climb) return; // on a ladder only W / S count
     // Getting up needs room above you: under a wagon you have to crawl out first.
     if (e.code === 'KeyV' && grounded) {
       if (!prone) { prone = true; crouch = false; }
@@ -137,6 +139,7 @@ export function createPlayerControls(camera, colliders) {
     if (!controls.isLocked && !dragMode) return;
     dt = Math.min(dt, 0.05); // after a lag spike, don't teleport through a wall
     camera.position.sub(leanOff); // move from where your body is, not where your head leans
+    if (climb) { climbStep(dt); return; }
 
     const ahead = (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0);
     const strafe = (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0);
@@ -217,14 +220,47 @@ export function createPlayerControls(camera, colliders) {
     const headTop = feetY + eye;
     under = colliders.some((b) => b.min.y >= headTop - 0.05 && b.min.y < headTop + PLAYER.coverAbove &&
       camera.position.x > b.min.x && camera.position.x < b.max.x && camera.position.z > b.min.z && camera.position.z < b.max.z);
-    reportMovement({ moving, running, crouch, prone, under, slow, dt, panting, load, x: camera.position.x, z: camera.position.z });
+    reportMovement({ moving, running, crouch, prone, under, high: outdoors && feetY > PLAYER.skylineFrom, slow, dt, panting, load, x: camera.position.x, z: camera.position.z });
     staminaBar.set(stamina, winded);
+  }
+
+  // On a ladder: W up, S down, nothing else. Off the top you step onto the roof; off the bottom, the ground.
+  function climbStep(dt) {
+    const dir = (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0);
+    feetY += dir * PLAYER.climbSpeed * (1 - 0.3 * load) * dt; // a heavy bag makes it harder
+    camera.position.x = climb.base.x;
+    camera.position.z = climb.base.z;
+    if (dir > 0 && feetY >= climb.top) { // up and over the edge
+      feetY = climb.top;
+      camera.position.x = climb.exit.x;
+      camera.position.z = climb.exit.z;
+      climb = null;
+    } else if (dir < 0 && feetY <= 0) { // down at the bottom: step off
+      feetY = 0;
+      climb = null;
+    }
+    feetY = Math.max(0, Math.min(feetY, climb?.top ?? feetY));
+    vy = 0; grounded = true; peakY = feetY;
+    eye += (PLAYER.eyeHeight - eye) * Math.min(1, dt * PLAYER.crouchEase);
+    if (dir) bobTime += dt * 6;
+    camera.position.y = feetY + eye;
+    lastMove = { moving: dir !== 0, running: false };
+    reportMovement({ moving: dir !== 0, running: false, crouch: false, ladder: true, high: outdoors && feetY > PLAYER.skylineFrom, dt, load, x: camera.position.x, z: camera.position.z });
+    staminaBar.set(stamina, winded);
+  }
+
+  // Grab a ladder (src/raid/ladders.js): from the ground you start at the bottom, from the roof at the top.
+  function startClimb(ladder) {
+    if (climb) return;
+    climb = ladder;
+    crouch = false; prone = false; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
+    if (feetY > ladder.top / 2) feetY = ladder.top - 0.05; // over the edge and onto the rungs
   }
 
   // A new place: back on the floor, standing up.
   function resetVertical() {
     feetY = 0; vy = 0; grounded = true; crouch = false; prone = false; eye = PLAYER.eyeHeight;
-    vel.set(0, 0); lean = 0; leanOff.set(0, 0, 0);
+    vel.set(0, 0); lean = 0; leanOff.set(0, 0, 0); climb = null;
   }
 
   // True while the player is in the game (not on the pause screen).
@@ -241,8 +277,11 @@ export function createPlayerControls(camera, colliders) {
     stamina: () => stamina,
     isCrouching: () => crouch,
     isProne: () => prone,
+    startClimb,
+    isClimbing: () => !!climb,
+    setOutdoors: (v) => { outdoors = !!v; },
     // Where your body is and what it's doing (src/raid/playerBody.js draws it).
-    pose: () => ({ feetY, eye, crouch, prone, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime, lean, leanX: leanOff.x, leanZ: leanOff.z }),
+    pose: () => ({ feetY, eye, crouch, prone, climbing: !!climb, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime, lean, leanX: leanOff.x, leanZ: leanOff.z }),
     isMoving: () => isActive() && lastMove.moving,
     isRunning: () => isActive() && lastMove.running,
   };
