@@ -68,6 +68,26 @@ export const LOOT = {
     },
   },
 
+  // Places with a fixed list of possible spots (src/raid/spotLoot.js): every raid a random
+  // number of the spots get a piece rolled from the table. Valuable cable is rarer than cheap.
+  depot: {
+    count: [5, 8],                  // of ~18 spots on the yard
+    cables: [
+      ['extension_cord', 4], ['telephone_cable', 4], ['power_cable_aluminium', 3], ['motor_winding', 1.5],
+      ['coax_cable', 1.5], ['power_cable_copper', 2], ['catenary_wire', 1.4], ['lead_sheathed_cable', 0.8],
+    ],
+    ledge: [['power_cable_copper', 3], ['catenary_wire', 3], ['lead_sheathed_cable', 2], ['coax_cable', 1]], // hard to reach: a good roll
+    hutChance: 0.75,                // the guards' confiscated coil, by the TV
+    hut: [['telephone_cable', 4], ['extension_cord', 3], ['power_cable_aluminium', 1.5], ['power_cable_copper', 1]],
+  },
+  testBuilding: {
+    count: [4, 6],                  // of 8 spots in the boiler house and the side rooms
+    cables: [
+      ['extension_cord', 5], ['telephone_cable', 4], ['power_cable_aluminium', 3], ['coax_cable', 2.5],
+      ['motor_winding', 2], ['power_cable_copper', 1.5], ['lead_sheathed_cable', 0.7],
+    ],
+  },
+
   // Small valuables for the pawnshop, rare. [item id, weight]
   valuables: [['wristwatch', 3], ['medal', 3], ['old_coins', 2], ['silver_spoons', 1.5]],
 
