@@ -189,6 +189,12 @@ Only as a reference for the **mood**. We don't copy their characters, art, music
 - ***Hardspace: Shipbreaker*:** the joy of knowing which material is worth what.
 - **PS1 horror look:** low polygons, fog, a few colours, a flashlight doing all the work.
 
+### 📷 Our own photos (private)
+
+Our own reference photos live in a **private** repo that only the co-authors can open: **[Maciej1919/kolektyw-moodboard](https://github.com/Maciej1919/kolektyw-moodboard)** (others get a 404). Nothing from there is copied into this public repo; we only write down here what we take from it.
+
+- **ZNTK Poznań** (railway rolling stock repair works): long repair halls with sawtooth skylights and rusty ducts, wagons and rows of wheel bogies to hide behind; rooms half buried in rust-red sand; faded technical boards and work slogans in pastel stripes; two-tone walls, pale green below, off-white above; an overgrown yard with birches through cracked concrete and a brick water tower. Reference for the depot and any place with rails, sheds and workshops. No real logos (ZNTK, PKP) in the game.
+
 ## 8. Mood keywords
 
 damp, hush, rust, patience, greedy, cosy, lonely, tired humour, cold breath, warm stove, nostalgia, small victories, "just one more cable"
