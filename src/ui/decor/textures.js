@@ -3,6 +3,7 @@
 // shapes (gears, rays, a factory, an elevator tower): no real emblems, leaders or flags.
 import * as THREE from 'three';
 import { seededRandom } from '../../testRoom/textures.js';
+import { RETRO } from '../../data/retro.js';
 import { SLOGANS, POSTER_PALETTES, POSTER_MOTIFS } from '../../data/decor.js';
 
 const FONT = '"Arial Black", Impact, "DejaVu Sans", sans-serif';
@@ -14,11 +15,20 @@ function canvas(w, h) {
   c.width = w; c.height = h;
   return [c, c.getContext('2d')];
 }
+// Text stays readable at a slant and far away: mipmaps + anisotropic filtering. The GPU limit is
+// set once by createRetroPass (src/ui/retroPass.js); textures built before that use 4.
+let maxAniso = 4;
+export function setMaxAnisotropy(n) { maxAniso = Math.max(1, Math.min(RETRO.maxAnisotropy, n)); }
+export function sharpenTexture(t) {
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.anisotropy = maxAniso;
+  return t;
+}
 function toTexture(c) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
+  return sharpenTexture(t);
 }
 // Bold text shrunk until it fits maxW; centred on (x, y).
 function fitText(g, text, x, y, maxW, size, weight = 'bold') {
