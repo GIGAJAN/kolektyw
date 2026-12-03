@@ -236,5 +236,11 @@ export function createWaterTower(x, z, { seed = 5 } = {}) {
     inside: new THREE.Vector3(x + 1.85, 1.05, z + 0.25),                            // crouched behind it, against the east wall
     out: new THREE.Vector3(x - 0.5, 0, z + 0.3),
   }];
-  return { group, colliders, sightBoxes: sights, navBoxes: nav, spots, doorAt: new THREE.Vector3(x - A - 0.8, 0, z) };
+  // Floor and the step stone at the doorway (guards walk round the tower, so this is for completeness).
+  const heightAt = (wx, wz) => {
+    const dx = wx - x, dz = wz - z;
+    if (Math.abs(dx + A + 0.1) < 0.45 && Math.abs(dz) < (DOOR.w + 0.5) / 2) return 0.12;
+    return Math.hypot(dx, dz) < A - T + 0.1 ? 0.025 : null;
+  };
+  return { group, colliders, sightBoxes: sights, navBoxes: nav, spots, heightAt, doorAt: new THREE.Vector3(x - A - 0.8, 0, z) };
 }

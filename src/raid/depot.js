@@ -45,6 +45,7 @@ import { storageAlignment, createBranchSwitch } from './depotStorage.js';
 import { createCoalHeap, createCoalWagon } from './depotCoal.js';
 import { createWaterTower } from './depotWaterTower.js';
 import { createWornPaths } from './depotPaths.js';
+import { createTerrain } from './depotTerrain.js';
 import { createShuntingSignal } from './depotSignal.js';
 import { createSodiumLamp } from './depotLamp.js';
 import { mergeStatic } from './mergeStatic.js';
@@ -155,7 +156,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   ground.group.traverse((o) => { if (o.isMesh) o.userData.groundOnly = true; });
   scene.add(ground.group);
   // Two plank bridges over the ditch, where the paths cross it.
-  for (const z of [-13.4, 16.2]) scene.add(plankBridge(DITCH.x, z, DITCH.half));
+  const BRIDGES = [-13.4, 16.2];
+  for (const z of BRIDGES) scene.add(plankBridge(DITCH.x, z, DITCH.half));
 
   // Signposts: a stencilled warning by the tracks, a poster board near the start, a shop sign deeper in.
   for (const [content, x, z, turn] of [[{ sign: 'noEntry' }, -5.2, 14, 0.15], [{ poster: 3 }, 5.4, 9, -0.2], [{ sign: 'shop3' }, 3.6, -8, 0.1]]) {
@@ -219,11 +221,12 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
 
   // The worn paths at the hut: from the door (and round to the kennel) over the plank bridge
   // to the main line, with a branch towards where the guard walks to the north-west.
-  scene.add(createWornPaths([
+  const HUT_PATHS = [
     [[-14.3, -8.1], [-12.2, -9.3], [-9.2, -10.7], [-6.4, -12.3], [-3.2, -13.4], [-1.5, -14.1]],
     [[-9.2, -10.7], [-7.8, -7.4], [-6.4, -4.2], [-5.3, -1.6]],
     [[-14.2, -8.2], [-14.0, -9.6], [-14.1, -10.4]],
-  ], { width: 1.15 }));
+  ];
+  scene.add(createWornPaths(HUT_PATHS, { width: 1.15 }));
 
   // About 50 m from the hut: the siding, a dead shunter and two graffiti'd wagons on it,
   // the old goods shed beside it, and a rusted lorry behind the shed.
@@ -584,12 +587,18 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   };
   const posts = [makePost('kaban', route1), makePost('suchar', route2)];
   for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; }
+  const terrain = createTerrain({
+    ditch: DITCH, depthAt: ground.heightAt, bridges: BRIDGES,
+    tracks: [{ line: mainLine, ballastY: 0 }, { line: sidingLine, ballastY: 0.012 }, { line: storageLine, ballastY: 0.012 }],
+    road: road.line, plaza: { x0: FX0 + 0.1, x1: FX1 - 0.1, z0: FZ0 + 0.1, z1: FZ1 - 0.1 }, paths: HUT_PATHS, coal: COAL_AT,
+  });
   for (const p of posts) {
     p.rooms = [shed]; p.beamBlockers = colliders;
-    // Uneven ground: the ditch, the shed's raised floor, the dock and steps (add more with one line each).
-    p.heightSources = [ground.heightAt, (x, z) => { const f = shed.floorAt(x, z); return f > 0 ? f : null; }];
-    // Rails and ballast slow him down (0 = fine going, 1 = worst).
-    p.roughSources = [(x, z) => (Math.abs(x) < 2.2 || polyDist(x, z, sidingLine) < 1.6 ? 0.45 : 0)];
+    // Uneven ground: the ditch, bridges, slabs, ballast and sleepers (depotTerrain.js), the hut, the
+    // shed's raised floor, the dock and steps, the water tower (add more with one line each).
+    p.heightSources = [ground.heightAt, terrain.heightAt, hut.heightAt, tower.heightAt, (x, z) => { const f = shed.floorAt(x, z); return f > 0 ? f : null; }];
+    // Rails, ballast, the ditch and steps slow him down (0 = fine going, 1 = worst).
+    p.roughSources = [terrain.roughAt, hut.roughAt];
   }   // the shed's back door: in and out through it, not the bricks
   // Each guard has a dog or not, rolled every raid (GUARD_TUNING.dogChance).
   // ?debug&dogs=all|none|one forces it, for testing.
@@ -857,5 +866,6 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       noise = 0;
     },
   };
+  window.__depot = { camera, posts, scene, terrain, navBoxes, shed, hut, update: (dt) => place.update(dt) }; // TEMP test
   return place;
 }

@@ -862,8 +862,28 @@ export class GuardPost {
       mode = 'lie';       // asleep on the hut floor; guardAI wakes the man if you get close
     }
 
+    if (this.dogMode === 'leashed') this.clampLeash();
     this.dogAnim = mode;
     animateDog(this.dog, dt, mode);
+  }
+
+  /** The lead is D.leashMax long and no more: if the dog is further off (a door, a turn), pull it in. */
+  clampLeash() {
+    const anchor = this.guard.userData.parts.leashAnchor, head = this.dog.userData.parts.headPivot;
+    this.guard.updateMatrixWorld(true);
+    for (let i = 0; i < 3; i++) {
+      this.dog.updateMatrixWorld(true);
+      anchor.getWorldPosition(_v);
+      head.getWorldPosition(_w);
+      _w.y -= 0.06;
+      const dx = _v.x - _w.x, dz = _v.z - _w.z, dy = _v.y - _w.y;
+      if (Math.hypot(dx, dy, dz) <= D.leashMax - 0.01) return;
+      const flatLen = Math.hypot(dx, dz) || 1;
+      const keep = Math.sqrt(Math.max(0.01, (D.leashMax - 0.02) ** 2 - dy * dy));
+      const pull = flatLen - keep;
+      this.dog.position.x += (dx / flatLen) * pull;
+      this.dog.position.z += (dz / flatLen) * pull;
+    }
   }
 
   updateLeash() {
