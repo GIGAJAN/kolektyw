@@ -16,6 +16,19 @@ export const PLAYER = {
   gravity: 13,             // m/s² pulling you back down
   stepHeight: 0.4,         // you walk up anything this low without jumping
   mantle: 0.8,             // mid-jump you pull yourself up onto anything this far above your feet
+  // Feel (#138): seconds to reach full speed, and to stop. Small = snappy, big = heavy.
+  speedUpTime: 0.14,
+  slowDownTime: 0.1,
+  // Stamina (#139): a full bar lasts this many seconds of sprinting, and refills in this many.
+  sprintSeconds: 6,
+  refillWalking: 6,        // seconds to refill while walking
+  refillStill: 3.5,        // ...while standing still or crouching
+  sprintAgainAt: 0.3,      // after running dry, you can sprint again from this much
+  pantBelow: 0.35,         // below this you breathe hard (and guards hear it)
+  // Heavy bag (#140): at a full bag you're this much slower and jump this much lower.
+  loadSlow: 0.15,
+  loadJump: 0.3,
+  headroom: 0.12,          // your head stops this far under a ceiling when you jump
 };
 
 // Your own body in first person (src/raid/playerBody.js). Metres.

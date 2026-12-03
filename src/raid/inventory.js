@@ -221,8 +221,10 @@ function statsHtml(pieces) {
   const copper = pieces.reduce((kg, id) => kg + (ITEMS[id].contains?.copper ?? 0), 0);
   const valuables = pieces.filter((id) => ITEMS[id].kind === 'valuable').length;
   const electronics = pieces.filter((id) => ITEMS[id].kind === 'electronics').length;
+  const slow = Math.round(PLAYER.loadSlow * 100 * Math.min(1, pieces.reduce((kg, id) => kg + ITEMS[id].weightKg, 0) / PLAYER.bagCapacityKg));
   return [
     `Rzeczy: ${pieces.length}`,
+    slow > 0 ? `Ciężar spowalnia cię: −${slow}%` : '',
     `Miedź w kablach: ~${fmt(copper)} kg`,
     electronics ? `Elektronika: ${electronics}` : '',
     valuables ? `Kosztowności: ${valuables}` : '',
