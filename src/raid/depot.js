@@ -14,6 +14,7 @@ import { createCableModel } from './cableModels.js';
 import { createDepotHud } from './depotHud.js';
 import { createGuardSounds } from './sounds/guardSounds.js';
 import { state } from '../state.js';
+import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 
 const SIZE = 40;                               // the depot reaches from -40 to +40 m
 const CAR_SPOT = new THREE.Vector3(3.4, 0, 25);
@@ -31,9 +32,9 @@ const LOOT = [
 // camera, player: shared with the rest of the game. isPlaying: not paused and in the depot.
 export function createDepot({ camera, player, isPlaying, failRaid }) {
   const scene = new THREE.Scene();
-  const fogColor = 0x14160f;
-  scene.background = new THREE.Color(fogColor);
-  scene.fog = new THREE.Fog(fogColor, 6, 46);
+  const fogColor = 0x191c18; // a touch lighter than before, with a cold sky behind it, so the far end has depth
+  scene.background = new THREE.Color(0x232a2c);
+  scene.fog = new THREE.Fog(fogColor, 6, 50);
 
   const flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
   const colliders = [];
@@ -61,6 +62,13 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     const sleeper = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 0.42), flat(0x332c24));
     sleeper.position.set(0, 0.05, z);
     scene.add(sleeper);
+  }
+
+  // Signposts: a stencilled warning by the tracks, a poster board near the start, a shop sign deeper in.
+  for (const [content, x, z, turn] of [[{ sign: 'noEntry' }, -3.8, 14, 0.15], [{ poster: 3 }, 5.4, 9, -0.2], [{ sign: 'shop3' }, 3.6, -8, 0.1]]) {
+    const post = makeSignpost(content, turn);
+    post.position.set(x, 0, z);
+    scene.add(post);
   }
 
   // Crates to hide behind: they block the guard's eyes, never the dog's nose.

@@ -22,6 +22,7 @@ import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
 import { glowTexture } from './textures.js';
 import { createCellarAudio } from './cellarAudio.js';
 import { createCourtyardDoor } from './courtyardDoor.js';
+import { makePoster, makeCalendar, hang } from '../ui/decor/place.js'; // poster and calendar on the wall (#38)
 import { createRadio } from '../market/radio.js'; // the news radio (#25) lives in the market folder
 
 // Direction the sunlight travels (from the yard, down through the windows).
@@ -69,6 +70,8 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   const mapBoard = createMapBoard();
   scene.add(mapBoard);
   const mapUse = createLocationMap(camera, mapBoard, { locations, goTo, isPlaying, sfx: audio.sfx });
+  hang(scene, makePoster(2, 0.62), 3.2, 1.5, -ROOM.d / 2 + 0.01, 'n', -0.03); // "Tomorrow will be bright", back wall
+  hang(scene, makeCalendar(0.3), 0, 1.55, -ROOM.d / 2 + 0.01, 'n'); // between the windows
   scene.add(createBicycle()); // your first vehicle leans in the front-left corner (#24)
   const yardDoor = createCourtyardDoor(camera, { goTo, isPlaying }); // stairwell door to the courtyard + elevator (#88)
   scene.add(yardDoor.object);

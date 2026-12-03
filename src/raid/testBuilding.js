@@ -5,6 +5,7 @@ import { createAnnex } from './annexRooms.js';
 import { createYard } from './yard.js';
 import { createCableModel } from './cableModels.js';
 import * as THREE from 'three';
+import { makeSign, makePoster, hang } from '../ui/decor/place.js'; // invented sign and poster (#38)
 
 // [item, x, y, z, turn] — y is the surface it lies on (0 = floor).
 const CABLES = [
@@ -24,6 +25,8 @@ export function createTestBuilding() {
   const annex = createAnnex();
   const yard = createYard();
   group.add(boilerRoom, annex.group, yard.group);
+  hang(group, makeSign('boiler', 2.2), -1, 3.4, -7.83, 'n'); // КОТЕЛЬНАЯ on the back wall
+  hang(group, makePoster(1, 0.9), -5.4, 2.0, -7.83, 'n', 0.04);
 
   const pickups = new Set();
   for (const [itemId, x, y, z, turn] of CABLES) {

@@ -34,8 +34,8 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
     create(ctx) {
       const typeCfg = GENERATOR.types[type];
       const scene = new THREE.Scene();
-      const fogColor = 0x2b2d27;
-      scene.background = new THREE.Color(fogColor);
+      const fogColor = typeCfg.fogColor ?? 0x2b2d27;
+      scene.background = new THREE.Color(typeCfg.sky ?? fogColor); // a lighter sky than the fog: far trees and roofs show as silhouettes
       scene.fog = new THREE.Fog(fogColor, ...(typeCfg.fog ?? [7, 26]));
       scene.add(new THREE.HemisphereLight(0x8a9174, 0x2b2d27, typeCfg.ambient ?? 0.35)); // very dim: the flashlight does the work
 
