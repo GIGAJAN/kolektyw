@@ -10,6 +10,7 @@ import { RAID_LOCATIONS } from './raid/locations.js';
 import { createRaidRuntime } from './raid/raidLocation.js';
 import { DEBUG_SCENE } from './debug.js';
 import { initAudio } from './audio/audio.js';
+import { startAcoustics } from './audio/acoustics/index.js';
 import { initTitleScreen } from './ui/titleScreen.js';
 import { startNetAvatars } from './net/avatars.js';
 import { createNetBadge } from './net/lobby.js';
@@ -77,6 +78,9 @@ const views = createViews({ renderer, camera, player, colliders }, allPlaces, st
 
 // Your own body in first person: legs, arms, the flashlight in your hand (src/raid/playerBody.js).
 startPlayerBody({ camera, player, views });
+
+// Echo and muffling measured from the place around you (#184, docs/ACOUSTICS.md).
+startAcoustics({ views, camera });
 
 // Playing with friends (src/net/): their figures, one shared cellar, and the room badge.
 startNetAvatars({ camera, player, views, places: allPlaces, colliders });
