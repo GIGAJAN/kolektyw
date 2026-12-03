@@ -9,6 +9,13 @@ export const ACOUSTICS_DEBUG = (() => {
   return q.has('debug') && q.has('acoustics');
 })();
 
+// Debug menu: the view is only built at start-up, so the toggle reloads the page with / without the flags.
+export function toggleAcousticsDebug() {
+  const q = new URLSearchParams(location.search);
+  if (ACOUSTICS_DEBUG) q.delete('acoustics'); else { q.set('debug', ''); q.set('acoustics', ''); }
+  location.search = q.toString().replace(/=(&|$)/g, '$1');
+}
+
 const OPEN_DRAW = 6; // metres: open rays are drawn this long, so the sky doesn't fill the screen
 
 export function createDebugView(probe) {

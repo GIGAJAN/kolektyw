@@ -10,6 +10,7 @@ import { GENERATOR } from '../../data/generator.js';
 import { DEBUG } from '../../debug.js';
 import { createCar } from '../car.js';
 import { createRng } from './rng.js';
+import { attachSky } from '../../world/sky.js'; // sky, weather, moon (#206)
 import { buildBuilding } from './assemble.js';
 import { createLive } from '../hazards/live.js';
 import { createHazards } from '../hazards/index.js';
@@ -55,6 +56,10 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
       scene.fog = new THREE.Fog(fogColor, ...(typeCfg.fog ?? [7, 26]));
       scene.userData.acoustics = ACOUSTICS[type] ?? { default: 'concrete', ground: 'soil', outdoor: false }; // acoustics (#184)
       scene.add(new THREE.HemisphereLight(0x8a9174, 0x2b2d27, typeCfg.ambient ?? 0.35)); // very dim: the flashlight does the work
+
+      // The sky from the world clock (#206): open yards get rain and daylight, indoor buildings keep most of their own fog and light.
+      const open = !!ACOUSTICS[type]?.outdoor;
+      const sky = ctx ? attachSky(scene, { camera: ctx.camera, outdoor: open, sight: open, stealth: true, fill: open, fogDay: open ? 1 : 0.35 }) : null;
 
       // Kept for the whole session; refilled on every enter.
       const colliders = [];
@@ -174,6 +179,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         // A faint flicker on the lamps now and then.
         update(dt) {
           time += dt;
+          sky?.update(dt);
           live?.update(dt);
           hazards?.update(dt);
           gates?.update();

@@ -17,6 +17,9 @@ import { createNetBadge } from './net/lobby.js';
 import { startSharedCellar } from './net/sharedCellar.js';
 import { startPlayerBody } from './raid/playerBody.js';
 import { startFullscreenKey } from './ui/fullscreen.js';
+import { startWorldClock } from './world/clock.js';
+import { setDebugContext } from './ui/debugMenu.js';
+import { startClockHud } from './ui/clockHud.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -54,8 +57,6 @@ const cellarView = createCellarView(camera, {
 });
 const cellar = {
   ...cellarView,
-  switchLabel: '🔦 Na wyprawę',
-  switchTo: RAID_LOCATIONS[0].id,
   update(dt) {
     cellarView.update(dt);
     scrapyard.update();
@@ -79,6 +80,12 @@ const views = createViews({ renderer, camera, player, colliders }, allPlaces, st
 
 // Your own body in first person: legs, arms, the flashlight in your hand (src/raid/playerBody.js).
 startPlayerBody({ camera, player, views });
+
+// One world clock for every place: it runs while you play, travel and sleep jump it forward (src/world/clock.js).
+startWorldClock({ views, isPlaying: () => player.isActive() && !scrapyard.isOpen });
+startClockHud({ views }); // the watch with the date, in every view (src/ui/clockHud.js)
+
+setDebugContext({ views, places: allPlaces }); // the pause screen's debug / cheat menu (src/ui/debugMenu.js)
 
 // Echo and muffling measured from the place around you (#184, docs/ACOUSTICS.md).
 startAcoustics({ views, camera });

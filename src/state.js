@@ -15,6 +15,7 @@ import { VEHICLES, START_VEHICLE } from './data/vehicles.js';
 import { METALS } from './data/metals.js';
 import { ORDERS } from './data/orders.js';
 import { TOOLS } from './data/tools.js';
+import { TIME } from './data/time.js';
 
 const SAVE_KEY = 'zlomiarz-save-v1';
 const LIGHT_GEAR_IDS = ['headlamp', 'filter_red', 'filter_cold']; // flashlight gear (data/flashlight.js), kept in state.tools
@@ -22,7 +23,9 @@ const LIGHT_GEAR_IDS = ['headlamp', 'filter_red', 'filter_cold']; // flashlight 
 function freshState() {
   return {
     money: 0,          // roubles
-    day: 1,            // in-game day, goes up after each raid
+    day: 1,            // in-game day; a new day starts when the world clock passes midnight (src/world/clock.js)
+    minutes: TIME.startMinutes, // time of day, minutes after midnight (src/world/clock.js)
+    worldSeed: Math.floor(Math.random() * 1e9), // this save's weather (src/world/weather.js)
     heat: 0,           // 0–100: how suspicious the neighbours are of the smoke (src/cellar/heat.js)
     inventory: [],     // things stored in the cellar: [{ item: 'extension_cord', count: 2 }]
     metals: {},        // processed metal ready to sell, in kg: { copper_burnt: 0.8 }
@@ -123,6 +126,8 @@ function applySave(saved) {
   const fresh = freshState();
   if (isNum(saved.money)) fresh.money = saved.money;
   if (isNum(saved.day)) fresh.day = saved.day;
+  if (isNum(saved.minutes) && saved.minutes >= 0 && saved.minutes < 1440) fresh.minutes = saved.minutes;
+  if (isNum(saved.worldSeed)) fresh.worldSeed = saved.worldSeed;
   if (isNum(saved.heat)) fresh.heat = Math.max(0, Math.min(100, saved.heat));
   if (Array.isArray(saved.inventory)) {
     fresh.inventory = saved.inventory.filter((e) => e && ITEMS[e.item] && isNum(e.count) && e.count > 0)

@@ -8,6 +8,7 @@
 // with &elevator=6, &ending (or &ending=SECONDS to skip into the ride) starts the ending by itself.
 import { addHeat } from './heat.js';
 import * as THREE from 'three';
+import { attachSky } from '../world/sky.js'; // sky, weather, moon and day light (#206)
 import { DEBUG } from '../debug.js';
 import { ELEVATOR_STAGES } from '../data/elevator.js';
 import { state, addMetal } from '../state.js';
@@ -76,6 +77,8 @@ export function createCourtyard(camera, { goTo, isPlaying = () => true }) {
 
   const audio = createCourtyardAudio(scene);
   const ending = createEnding(camera, { scene, site, guard: yard.guard, sky: yard.sky, sfx: audio.sfx, isPlaying, goTo });
+  // The live sky replaces the old dusk dome; the old one only shows during the ending (it fades into the stars).
+  const liveSky = attachSky(scene, { camera, outdoor: true, moon: yard.moon, hold: () => ending.running });
   const busy = () => ending.running || panel.isOpen;
   const panel = createElevatorPanel(camera, site.siteHit, () => isPlaying() && !ending.running, audio.sfx);
   const doorUse = createInteraction(camera, yard.doorTarget, { text: 'Zejdź do piwnicy', maxDistance: 2.6, onUse: () => goTo('cellar') });
@@ -116,6 +119,8 @@ export function createCourtyard(camera, { goTo, isPlaying = () => true }) {
       audio.update(dt);
       ending.update(dt);
       yard.sky.object.position.copy(camera.position); // the sky is always the same distance away
+      liveSky.update(dt);
+      for (const c of yard.sky.object.children) c.visible = ending.running;
       panel.update();
       if (isPlaying() && !busy()) doorUse.update();
       else doorUse.reset();

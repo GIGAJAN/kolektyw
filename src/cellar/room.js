@@ -186,7 +186,6 @@ export function createOutside() {
   g.add(kerb);
 
   g.add(createGrass(groundY, wallOuter));
-  g.add(createSky());
   for (const [x, z, floors, len] of [[-30, -45, 10, 40], [25, -55, 5, 50], [-4, -80, 11, 60]]) {
     g.add(createPanelBlock(x, groundY, wallOuter + z, floors, len));
   }
@@ -219,21 +218,6 @@ function createGrass(groundY, wallOuter) {
   }
   mesh.castShadow = true;
   return mesh;
-}
-
-// Big sphere with a pale summer-sky gradient, not affected by the cellar fog.
-function createSky() {
-  const geo = new THREE.SphereGeometry(150, 32, 16);
-  const colors = [];
-  const top = new THREE.Color(0x7fa6d6), horizon = new THREE.Color(0xe4e6dc);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const t = Math.max(0, pos.getY(i) / 150);
-    const c = horizon.clone().lerp(top, Math.pow(t, 0.6));
-    colors.push(c.r, c.g, c.b);
-  }
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false }));
 }
 
 // A grey prefab panel block with rows of windows and balconies, painted on a canvas.

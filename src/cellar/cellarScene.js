@@ -3,6 +3,7 @@
 // windows, and sunbeams with floating dust. You walk around it with the
 // same controls as in a raid, and leave by walking into the door (up to the courtyard; raids start from the map).
 import * as THREE from 'three';
+import { attachSky } from '../world/sky.js';
 import { createRoom, createDoor, createOutside, ROOM, WINDOWS, DOOR } from './room.js';
 import { createFireplace } from './fireplace.js';
 import { createBarrelStove } from './barrelStove.js';
@@ -15,6 +16,7 @@ import { createChemLab } from './chemLab.js'; // chemical lab (#35)
 import { createGenerator } from './generator.js'; // generator (#90)
 import { createStorageHud } from './storageHud.js';
 import { createHeatMeter } from './heat.js';
+import { raidDue } from './police.js';
 import { createPoliceRaid } from './policeRaid.js'; // militia raid when Heat is too high (#29)
 import { createProps } from './props.js';
 import { createUpgradeShop } from './upgradeShop.js';
@@ -23,6 +25,7 @@ import { createMapBoard, createLocationMap } from './locationMap.js';
 import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
 import { glowTexture } from './textures.js';
 import { createCellarAudio } from './cellarAudio.js';
+import { createBed, bedCollider } from './bed.js'; // mattress: sleep, the world clock jumps (#201)
 import { createPhone } from './phone.js'; // landline: call the scrapyard, pawnshop, garage (#193)
 import { makePoster, makeCalendar, hang } from '../ui/decor/place.js'; // poster and calendar on the wall (#38)
 import { createRadio } from '../market/radio.js'; // the news radio (#25) lives in the market folder
@@ -40,7 +43,8 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   scene.userData.acoustics = { default: 'concrete', ground: 'concrete', outdoor: false }; // concrete basement room (#184)
 
   const room = createRoom(), props = createProps();
-  scene.add(room, props, createOutside());
+  const outside = createOutside();
+  scene.add(room, props, outside);
   const door = createDoor();
   scene.add(door);
   const fireplace = createFireplace();
@@ -81,17 +85,21 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   const radio = createRadio(scene, camera, isPlaying); // table + radio at the back wall, E to listen
   const heatMeter = createHeatMeter();
   const police = createPoliceRaid(scene, camera, door);
+  const bed = createBed(scene, camera, isPlaying, () => !police.running && !raidDue()); // back-left corner
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
   const solids = [...room.userData.solids, ...door.userData.solids, ...fireplace.object.userData.solids, ...stove.object.userData.solids, ...bench.object.userData.solids];
-  const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders];
+  const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders, bedCollider()];
 
-  addSunlight(scene);
+  const sunlight = addSunlight(scene);
   const dust = addSunbeams(scene);
 
   // Faint cold fill so corners far from the fire aren't pitch black.
   scene.add(new THREE.HemisphereLight(0x8494a6, 0x2a2018, 0.45));
+
+  // The sky outside the windows follows the world clock: the sun and its beams fade at night, a moon comes in instead (#206).
+  const sky = attachSky(scene, { camera, fog: false, fill: false, sun: sunlight.sun, spill: sunlight.spills, dayFade: dust.fade, dim: outside });
 
   // Walk up against the door and you go up to the courtyard.
   const atDoor = () => camera.position.x > ROOM.w / 2 - 0.45 && Math.abs(camera.position.z - DOOR.z) < DOOR.width / 2 + 0.1;
@@ -106,6 +114,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
     toneMapping: THREE.ACESFilmicToneMapping,
     exposure: 1.45,
     update(dt) {
+      sky.update(dt);
       fireplace.update(dt);
       audio.update(dt);
       if (police.update(dt)) { stove.update(dt); storage.update(); heatMeter.update(); return; } // the militia is here: everything else waits
@@ -115,6 +124,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
       shopUse.update();
       mapUse.update();
       phone.update();
+      bed.update();
       radio.update(dt);
       storage.show(true);
       heatMeter.show(true);
@@ -133,6 +143,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
       shopUse.reset();
       mapUse.reset();
       phone.reset();
+      bed.reset();
       radio.reset();
       police.reset();
       storage.show(false);
@@ -157,11 +168,14 @@ function addSunlight(scene) {
   scene.add(sun, sun.target);
 
   // Soft daylight spilling in under each window.
+  const spills = [];
   for (const win of WINDOWS) {
     const spill = new THREE.PointLight(0xc8d6e8, 1.6, 6, 2);
     spill.position.set(win.x, (win.bottom + win.top) / 2 - 0.1, -ROOM.d / 2 + 0.35);
     scene.add(spill);
+    spills.push(spill);
   }
+  return { sun, spills };
 }
 
 // Faint beams of light from each window to the floor, with dust floating in them.
@@ -225,5 +239,5 @@ function addSunbeams(scene) {
     }
     geo.attributes.position.needsUpdate = true;
   }
-  return { update };
+  return { update, fade: [beamMat, points.material] };
 }

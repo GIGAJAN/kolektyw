@@ -10,6 +10,7 @@
 // Stand in front of him and refuse to pay, and he uses the baton (paying
 // then costs more). Q throws a sausage to pull a dog away.
 import * as THREE from 'three';
+import { attachSky } from '../world/sky.js'; // sky, weather and moon phase (#206)
 import { GuardPost, HOSTILE_STATES } from './guardAI.js';
 import { createSpotLoot } from './spotLoot.js';
 import { LOOT as LOOT_TABLE_ALL } from '../data/loot.js';
@@ -491,6 +492,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     ]);
   };
   rollLoot();
+  // The sky drives the depot's moon, fog and sky colour from the world clock (after the bake above, so it stays out of it).
+  const sky = attachSky(scene, { camera, outdoor: true, moon, stealth: true });
 
   // Ladders up the wagon ends (#148): from the roof you see far, but you stand out against the sky.
   const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders] });
@@ -809,6 +812,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     outdoors: true, // up on a wagon roof your outline shows against the sky (stealth.js)
     toneMapping: THREE.NoToneMapping,
     update(dt) {
+      sky.update(dt);
       if (!shadowsReady) shadowsOn();
       shadowPlan?.update(dt);
       ground.update(dt);

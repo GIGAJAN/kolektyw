@@ -20,7 +20,11 @@ let surfaceFn = () => 'concrete'; // (x, z) -> floor id, set by the raid place y
 export function setSurfaceMap(fn) { surfaceFn = fn ?? (() => 'concrete'); }
 export const surfaceAt = (x, z) => (SURFACES[surfaceFn(x, z)] ? surfaceFn(x, z) : 'concrete');
 
-export const currentNoise = () => noise;
+// The sky's say (src/world/sky.js): rain covers your noise, a bright moon or the day lights you a little.
+let skyNoise = 1, skyLight = 0;
+export function setSkyEffect({ noise: n = 1, light = 0 } = {}) { skyNoise = n; skyLight = light; }
+
+export const currentNoise = () => noise * skyNoise;
 export const currentVisibility = () => visibility;
 export const isCrouching = () => crouching;
 export const isProne = () => lying;
@@ -61,7 +65,7 @@ const _dir = new THREE.Vector3();
 // How lit is the spot at `pos` in `scene`? Lamps and beams near you add light;
 // your own flashlight (`own`) doesn't light you up, it gives you away (flashlightOn).
 export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, moving }) {
-  let light = LIGHT.base;
+  let light = LIGHT.base + skyLight;
   scene.traverse((o) => {
     if (!o.isLight || o === own || !o.visible || o.intensity <= 0) return;
     if (o.isDirectionalLight) { light += LIGHT.moon * o.intensity; return; }

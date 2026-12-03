@@ -38,7 +38,8 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
     setActiveScene(p.scene); // only this place's sounds are audible
     setMusicMood(name === 'cellar' || name === 'courtyard' ? name : 'raid'); // the score follows the place
     renderer.toneMappingExposure = p.exposure ?? 1;
-    button.textContent = p.switchLabel;
+    button.textContent = p.switchLabel ?? '';
+    button.style.display = DEBUG && p.switchLabel ? '' : 'none'; // debug only; the cellar has none (raids start from the map)
   }
 
   function goTo(name) {

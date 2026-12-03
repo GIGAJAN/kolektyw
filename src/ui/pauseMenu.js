@@ -5,6 +5,7 @@ import { menuButton, COLORS } from './menuKit.js';
 import { openSettings } from './settings.js';
 import { autosave } from './savedFlash.js';
 import { openLobby } from '../net/lobby.js';
+import { openDebugMenu } from './debugMenu.js';
 
 let panel = null;
 let overlay = null;
@@ -42,7 +43,15 @@ export function createPauseMenu() {
     menuButton('Menu główne', () => { autosave(); toMainMenu(); }),
     keys, click,
   );
-  overlay.appendChild(panel);
+  // A small unobtrusive debug button in the corner, outside the button column.
+  const dbg = document.createElement('button');
+  dbg.textContent = '🛠 debug';
+  dbg.style.cssText = `position:absolute;right:10px;bottom:10px;padding:3px 8px;cursor:pointer;opacity:.35;
+    color:${COLORS.text};background:transparent;border:1px solid ${COLORS.wood};border-radius:3px;font:11px monospace;`;
+  dbg.addEventListener('mouseenter', () => { dbg.style.opacity = '.9'; });
+  dbg.addEventListener('mouseleave', () => { dbg.style.opacity = '.35'; });
+  dbg.addEventListener('click', (e) => { e.stopPropagation(); openDebugMenu(); }); // must not resume the game
+  overlay.append(panel, dbg);
   document.body.appendChild(overlay);
   return overlay;
 }

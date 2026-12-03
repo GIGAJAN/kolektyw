@@ -1,53 +1,57 @@
-// Raid time: a watch in the corner (20:00 → 23:00) and a flashlight battery
-// that drains while the flashlight is on (L switches it off). As night falls
-// the edges of the view go dark; a weak battery makes the flashlight fade and flicker. When time's up, onTimeUp is called.
+// Raid time: the watch is the world clock (src/ui/clockHud.js, with the battery next to it)
+// and a flashlight battery that drains while the flashlight is on (L switches it off).
+// Night darkens the edges of the view (from real daylight); a weak battery makes the
+// flashlight fade and flicker. A raid ends when you have been out RAID.maxHours (too tired),
+// or, at a night-only place, when dawn is near (src/data/raid.js). Then onTimeUp(reason).
 import { RAID } from '../data/raid.js';
+import { state } from '../state.js';
+import { daylight } from '../world/calendar.js';
+import { absNow, dawnDeadline } from '../cellar/mapAccess.js';
+import { setClockExtra, flashClockNote } from '../ui/clockHud.js';
 
 export function createRaidTimer({ onTimeUp }) {
-  const hud = createWatchHud();
   const dark = createNightOverlay();
-  let left = null; // seconds left, null when you're not on a raid
+  const banner = createBanner();
+  let endAbs = null; // absolute game minute when the raid must end, null when you're not on a raid
+  let reason = 'late';
   let battery = 1; // 1 = full, 0 = dead; drains only while the flashlight is on
   let warned = false;
 
-  const share = () => (left === null ? 1 : Math.max(0, left / RAID.seconds));
-
   return {
-    get running() { return left !== null; },
+    get running() { return endAbs !== null; },
     // 1 = full battery, 0 = dead.
     battery: () => battery,
-    start() {
-      left = RAID.seconds;
+    start(placeId) {
+      const from = absNow();
+      const dawn = dawnDeadline(placeId, from);
+      endAbs = dawn ?? from + RAID.maxHours * 60;
+      reason = dawn ? 'day' : 'late';
       battery = 1;
       warned = false;
     },
     stop() {
-      left = null;
-      hud.show(false);
+      endAbs = null;
+      setClockExtra('');
       dark.set(0, 0);
     },
-    // ticking: false on the pause screen, so the clock waits for you. lit: is the flashlight on?
+    // ticking: false on the pause screen. lit: is the flashlight on?
     update(dt, ticking, lit = true, drain = 1) {
-      if (left === null) return;
-      hud.show(true);
-      if (ticking) left -= dt;
+      if (endAbs === null) return;
       if (ticking && lit) battery = Math.max(0, battery - dt / RAID.seconds * drain); // the headlamp drains slower
-      const s = share();
-      const minutes = RAID.clockEnd - (RAID.clockEnd - RAID.clockStart) * s;
-      hud.set(minutes, battery, lit);
-      // Night creeps in from the edges over the second half of the raid,
-      // and the middle goes dark too once the battery is nearly flat.
-      const night = Math.min(1, Math.max(0, (0.5 - s) / 0.5));
+      setClockExtra(`🔋 ${Math.ceil(battery * 100)}%`, battery < 0.2 ? '#ff9a6a' : '');
+      // Night creeps in from the edges as the sky darkens, and the middle goes dark once the battery is nearly flat.
+      const night = (1 - daylight(state.day, state.minutes)) * RAID.nightEdge;
       const centre = battery < RAID.dimsBelow ? (1 - battery / RAID.dimsBelow) * 0.75 : 0;
-      dark.set(night * 0.9, centre);
-      if (!warned && s < 0.2) {
+      dark.set(night, centre);
+      const left = endAbs - absNow();
+      if (!warned && left <= RAID.warnMinutes) {
         warned = true;
-        hud.warn();
+        flashClockNote(reason === 'day' ? 'Świta! Wracaj do auta' : 'Opadasz z sił, wracaj do auta');
       }
       if (left <= 0) {
-        left = null;
-        hud.timeUp();
-        onTimeUp();
+        endAbs = null;
+        banner.show(reason);
+        onTimeUp(reason);
       }
     },
   };
@@ -61,34 +65,22 @@ export function flashlightStrength(battery, time) {
   return RAID.flashlight * k;
 }
 
-// Top-right, under the money: "🕗 21:34   🔋 62%".
-function createWatchHud() {
+// Big message in the middle when the raid ends because of dawn or tiredness.
+function createBanner() {
   const el = document.createElement('div');
-  el.style.cssText = 'position:fixed;top:82px;right:14px;z-index:10;display:none;pointer-events:none;' +
-    'color:#d8d2c0;font:bold 14px monospace;text-shadow:0 0 6px #000;text-align:right;';
-  document.body.appendChild(el);
-  const banner = document.createElement('div');
-  banner.style.cssText = 'position:fixed;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:center;' +
+  el.style.cssText = 'position:fixed;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:center;' +
     'pointer-events:none;color:#ffd9b0;font:bold 28px monospace;letter-spacing:4px;text-shadow:0 0 10px #000;text-align:center;';
-  banner.innerHTML = 'ZAPADŁA NOC<div style="font-size:15px;letter-spacing:1px;margin-top:10px">Za ciemno na szukanie. Wracasz do piwnicy z tym, co masz.</div>';
-  document.body.appendChild(banner);
-  let warnUntil = 0;
+  document.body.appendChild(el);
+  const TEXT = {
+    day: ['ŚWITA', 'Zrobiło się jasno. Wracasz do piwnicy z tym, co masz.'],
+    late: ['PADASZ Z NÓG', 'Za długo na nogach. Wracasz do piwnicy z tym, co masz.'],
+  };
   return {
-    show(v) { el.style.display = v ? 'block' : 'none'; },
-    set(minutes, battery, lit = true) {
-      const h = Math.floor(minutes / 60), m = Math.floor(minutes % 60);
-      const pct = Math.ceil(battery * 100);
-      const low = battery < 0.2;
-      el.style.color = low ? '#ff9a6a' : '#d8d2c0';
-      el.textContent = `🕗 ${h}:${String(m).padStart(2, '0')}   🔋 ${pct}%` +
-        (performance.now() < warnUntil ? '\nZapada noc, wracaj do auta!' : '');
-      el.style.whiteSpace = 'pre';
-    },
-    warn() { warnUntil = performance.now() + 5000; },
-    // Big message in the middle when the raid ends because of the dark.
-    timeUp() {
-      banner.style.display = 'flex';
-      setTimeout(() => (banner.style.display = 'none'), 3500);
+    show(reason) {
+      const [head, sub] = TEXT[reason] ?? TEXT.late;
+      el.innerHTML = `${head}<div style="font-size:15px;letter-spacing:1px;margin-top:10px">${sub}</div>`;
+      el.style.display = 'flex';
+      setTimeout(() => (el.style.display = 'none'), 3500);
     },
   };
 }
