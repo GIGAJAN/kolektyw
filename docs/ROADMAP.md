@@ -29,16 +29,13 @@ index.html              ← the page that loads the game                  (share
 src/
   main.js               ← starts the game, switches between scenes      (shared, small)
   state.js              ← the save game: money, inventory, upgrades, day (SHARED CONTRACT, be careful)
-  data/                 ← tables of items, metals, locations, upgrades   (shared: easy to edit, just numbers and names)
-    items.js
-    metals.js
-    locations.js
-    upgrades.js
+  data/                 ← tables of items, metals, loot, vehicles, tools, upgrades, elevator, orders, news, sounds
+                          (shared: easy to edit, just numbers and names; balance notes in BALANCE.md)
   raid/                 ← 🔦 Raider
   cellar/               ← 🔥 Boss of the Cellar
   market/               ← 💰 Trader
   minigames/            ← 💰 Trader (one file per minigame)
-  ui/                   ← shared pieces of the interface (each person owns the screens for their own area)
+  ui/                   ← shared pieces of the interface: title screen, pause menu, settings, retro picture pass
 docs/                   ← design docs (this file)
 ```
 
@@ -54,60 +51,49 @@ So once the item format is agreed (Milestone 0), all three of you can work at th
 
 ## Milestones
 
-Each milestone ends with something **playable**. Don't start the next milestone until the current one works.
+**Status: all milestones M0-M6 are built.** The work after M1 ran as parallel waves, see [#66](https://github.com/GIGAJAN/kolektyw/issues/66) and [WORKFLOW.md](WORKFLOW.md). Links below are the merged pull requests.
 
-### 🧱 M0: Foundations (all three together, one person driving, the others watching)
-- [ ] #2 Project skeleton: `index.html`, Three.js, a grey 3D room you can see
-- [ ] #3 Turn on GitHub Pages so the game has a public link
-- [ ] #4 Agree on the **item format** and create `state.js` + `data/items.js`
+### 🧱 M0: Foundations ✅
+- [x] #2 Project skeleton: [#42](https://github.com/GIGAJAN/kolektyw/pull/42)
+- [x] #3 GitHub Pages: the live link
+- [x] #4 Item format, `state.js`, `data/items.js`: [#45](https://github.com/GIGAJAN/kolektyw/pull/45)
 
-**Done when:** all three of you open the link and see a 3D room.
+### 🔁 M1: The smallest playable loop ✅
+- [x] Raider: controls [#44](https://github.com/GIGAJAN/kolektyw/pull/44), test building [#48](https://github.com/GIGAJAN/kolektyw/pull/48), bag and HUD [#51](https://github.com/GIGAJAN/kolektyw/pull/51), extraction [#52](https://github.com/GIGAJAN/kolektyw/pull/52)
+- [x] Cellar: scene [#47](https://github.com/GIGAJAN/kolektyw/pull/47), stove [#53](https://github.com/GIGAJAN/kolektyw/pull/53) and burning cable [#54](https://github.com/GIGAJAN/kolektyw/pull/54)
+- [x] Trader: scrapyard [#56](https://github.com/GIGAJAN/kolektyw/pull/56), switching scenes [#49](https://github.com/GIGAJAN/kolektyw/pull/49)
 
-### 🔁 M1: The smallest playable loop
-| 🔦 Raider | 🔥 Boss of the Cellar | 💰 Trader |
-|---|---|---|
-| #5 First-person controls (WASD + mouse) | #9 Cellar scene with a barrel stove | #11 Scrapyard screen: sell copper at a fixed price + money counter |
-| #6 A test building with cables you can pick up (E) | #10 Put cable in the stove → get burnt copper | #12 Switching scenes (cellar ↔ raid ↔ scrapyard) |
-| #7 Bag with a weight limit + raid HUD | | |
-| #8 Extraction: walk to your car and press E | | |
+### 💰 M2: Choices and economy ✅
+- [x] Raider: cable types [#60](https://github.com/GIGAJAN/kolektyw/pull/60), inspect with F [#61](https://github.com/GIGAJAN/kolektyw/pull/61), raid timer [#62](https://github.com/GIGAJAN/kolektyw/pull/62)
+- [x] Cellar: stripping bench [#64](https://github.com/GIGAJAN/kolektyw/pull/64), upgrade shop level 2 and saving [#77](https://github.com/GIGAJAN/kolektyw/pull/77), [#71](https://github.com/GIGAJAN/kolektyw/pull/71)
+- [x] Trader: daily prices and board [#63](https://github.com/GIGAJAN/kolektyw/pull/63), stripping minigame [#79](https://github.com/GIGAJAN/kolektyw/pull/79)
+- [x] #18 Heat meter: [#116](https://github.com/GIGAJAN/kolektyw/pull/116), building on Maciej's original [#65](https://github.com/GIGAJAN/kolektyw/pull/65)
 
-**Done when:** you can walk in, grab a cable, leave, burn it, sell it and see your money go up.
+### 🏚️ M3: Random buildings ✅
+- [x] Raider: generator [#99](https://github.com/GIGAJAN/kolektyw/pull/99), loot tables [#100](https://github.com/GIGAJAN/kolektyw/pull/100), panel block and phone exchange [#102](https://github.com/GIGAJAN/kolektyw/pull/102)
+- [x] Cellar: location map [#96](https://github.com/GIGAJAN/kolektyw/pull/96), garage [#98](https://github.com/GIGAJAN/kolektyw/pull/98)
+- [x] Trader: radio and news events [#86](https://github.com/GIGAJAN/kolektyw/pull/86)
 
-### 💰 M2: Choices and economy
-| 🔦 Raider | 🔥 Boss of the Cellar | 💰 Trader |
-|---|---|---|
-| #13 4–5 cable types with different metals and weights | #17 Stripping bench: bright copper vs burnt copper | #16 Prices change every day + price board with history |
-| #14 Inspect cable (F) to see copper vs aluminium | #18 Heat meter (smoke from burning) | #40 Cable stripping minigame (used by the stripping bench) |
-| #15 Raid timer (flashlight battery / nightfall) | #19 Upgrade shop for stations (level 2) + save/load | |
+### ⚡ M4: Danger ✅
+- [x] Raider: live wires and fuse box [#104](https://github.com/GIGAJAN/kolektyw/pull/104), guard with patrol [#55](https://github.com/GIGAJAN/kolektyw/pull/55), [#78](https://github.com/GIGAJAN/kolektyw/pull/78), failing drops part of the bag [#76](https://github.com/GIGAJAN/kolektyw/pull/76)
+- [x] Trader: shady buyer and pawnshop [#97](https://github.com/GIGAJAN/kolektyw/pull/97)
+- [x] #29 Police raid on the cellar: [#118](https://github.com/GIGAJAN/kolektyw/pull/118)
 
-**Done when:** choosing what to carry, and when to sell, actually matters.
+### 💎 M5: Electronics and rare metals ✅
+- [x] Raider: electronics loot [#108](https://github.com/GIGAJAN/kolektyw/pull/108), tool gating [#110](https://github.com/GIGAJAN/kolektyw/pull/110), radar base [#112](https://github.com/GIGAJAN/kolektyw/pull/112)
+- [x] Cellar: chemical lab [#113](https://github.com/GIGAJAN/kolektyw/pull/113), level 3 stations [#111](https://github.com/GIGAJAN/kolektyw/pull/111)
+- [x] Trader: dismantling minigame [#106](https://github.com/GIGAJAN/kolektyw/pull/106), rare metals [#107](https://github.com/GIGAJAN/kolektyw/pull/107)
 
-### 🏚️ M3: Random buildings
-| 🔦 Raider | 🔥 Boss of the Cellar | 💰 Trader |
-|---|---|---|
-| #20 Level generator from room templates | #23 Location map in the cellar to choose a raid | #25 Radio with market news events |
-| #21 Loot tables per location type | #24 Garage: vehicles (carry capacity, which locations you can reach) | |
-| #22 Panel block + telephone exchange locations | | |
+### 🎨 M6: Atmosphere, polish and the goal ✅
+- [x] Sound: [#83](https://github.com/GIGAJAN/kolektyw/pull/83), [#87](https://github.com/GIGAJAN/kolektyw/pull/87), [#85](https://github.com/GIGAJAN/kolektyw/pull/85); music [#109](https://github.com/GIGAJAN/kolektyw/pull/109)
+- [x] Visual atmosphere [#115](https://github.com/GIGAJAN/kolektyw/pull/115); title screen, settings, credits [#114](https://github.com/GIGAJAN/kolektyw/pull/114)
+- [x] The goal and the ending: the space elevator [#101](https://github.com/GIGAJAN/kolektyw/pull/101), [#103](https://github.com/GIGAJAN/kolektyw/pull/103), [#105](https://github.com/GIGAJAN/kolektyw/pull/105)
+- [ ] Balance pass (#93) and this docs refresh (#94)
+- Not built (ideas only): catalytic converters, abandoned hospital, shop/univermag, power substation, kombinat, winter weather.
 
-### ⚡ M4: Danger
-| 🔦 Raider | 🔥 Boss of the Cellar | 💰 Trader |
-|---|---|---|
-| #26 Live wires + fuse box | #29 Police raid on the cellar when Heat is too high | #30 Shady buyer + pawnshop |
-| #27 Guard with a patrol route and flashlight cone + noise meter | | |
-| #28 Failing a raid drops part of the bag | | |
-
-### 💎 M5: Electronics and rare metals
-| 🔦 Raider | 🔥 Boss of the Cellar | 💰 Trader |
-|---|---|---|
-| #31 Electronics as loot (TVs, radios, military boards) | #35 Chemical lab | #34 Electronics dismantling minigame |
-| #32 Tool gating: bolt cutters, angle grinder, gloves | | #36 Rare metals on the market (gold, palladium, platinum) |
-| #33 Military radar base location | | |
-
-### 🎨 M6: Atmosphere and polish (all three, pick what you like)
-#37 Sound, #38 visual atmosphere, #39 the game's goal/ending. Plus anything else: more locations, winter weather, catalytic converters, scrapyard reputation and special orders.
-
-> The Raider has the most tasks, but they're mostly small. If you finish early, help whoever is behind or pick up an M6 task.
+### How the waves ran
+Phase 0 (automatic check, location registry, autosave, moodboard) then Wave A stakes, B sound, C random levels, D the elevator, E endgame, then polish. See the progress log in [#66](https://github.com/GIGAJAN/kolektyw/issues/66).
 
 ---
 
-All of these tasks are also on the GitHub **Issues** tab, labelled by role (🔦 raider / 🔥 cellar / 💰 trader / 🤝 together) and grouped by milestone. Pick an issue, assign it to yourself, and go.
+All of these tasks are also on the GitHub **Issues** tab, labelled by role (🔦 raider / 🔥 cellar / 💰 trader / 🤝 together) and grouped by milestone.
