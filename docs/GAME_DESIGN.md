@@ -132,7 +132,9 @@ Your cellar starts as a damp, empty room with a candle. Every station can be upg
 ### Burning vs. stripping: the key trade-off
 - **Burning** is fast and needs no skill, but gives **burnt copper** (lower price) and makes **smoke**.
 - **Stripping** is slow, but gives **bright copper** (highest price) and is silent.
-- **Smoke raises "Heat"** (neighbours' suspicion). If Heat gets too high, the **milicja** (police) raid your cellar and confiscate some scrap. The chimney filter upgrade reduces smoke. *(Heat and the police raid are in progress, see [#65](https://github.com/GIGAJAN/kolektyw/pull/65).)*
+- **Smoke raises "Heat"** (neighbours' suspicion). If Heat gets too high, the **milicja** (police) raid your cellar and confiscate some scrap. The chimney filter upgrade reduces smoke. 
+
+> **Built** ([#116](https://github.com/GIGAJAN/kolektyw/pull/116), [#118](https://github.com/GIGAJAN/kolektyw/pull/118)): smoke from burning (the brick stove halves it), the shady buyer, chemistry-lab fumes and elevator stages all raise Heat. It cools each night. At 75+ the militia raid the cellar when you return and confiscate 25-60% of stored scrap; locked cabinets and storage level 3 protect precious metals. The radio warns from Heat 50 (the police scanner from 35).
 
 ---
 

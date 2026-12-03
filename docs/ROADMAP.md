@@ -51,7 +51,7 @@ So once the item format is agreed (Milestone 0), all three of you can work at th
 
 ## Milestones
 
-**Status: all milestones M0-M6 are built, except the Heat meter and the police raid (#18/#29), which are in progress.** The work after M1 ran as parallel waves, see [#66](https://github.com/GIGAJAN/kolektyw/issues/66) and [WORKFLOW.md](WORKFLOW.md). Links below are the merged pull requests.
+**Status: all milestones M0-M6 are built.** The work after M1 ran as parallel waves, see [#66](https://github.com/GIGAJAN/kolektyw/issues/66) and [WORKFLOW.md](WORKFLOW.md). Links below are the merged pull requests.
 
 ### 🧱 M0: Foundations ✅
 - [x] #2 Project skeleton: [#42](https://github.com/GIGAJAN/kolektyw/pull/42)
@@ -63,21 +63,21 @@ So once the item format is agreed (Milestone 0), all three of you can work at th
 - [x] Cellar: scene [#47](https://github.com/GIGAJAN/kolektyw/pull/47), stove [#53](https://github.com/GIGAJAN/kolektyw/pull/53) and burning cable [#54](https://github.com/GIGAJAN/kolektyw/pull/54)
 - [x] Trader: scrapyard [#56](https://github.com/GIGAJAN/kolektyw/pull/56), switching scenes [#49](https://github.com/GIGAJAN/kolektyw/pull/49)
 
-### 💰 M2: Choices and economy ✅ (except Heat)
+### 💰 M2: Choices and economy ✅
 - [x] Raider: cable types [#60](https://github.com/GIGAJAN/kolektyw/pull/60), inspect with F [#61](https://github.com/GIGAJAN/kolektyw/pull/61), raid timer [#62](https://github.com/GIGAJAN/kolektyw/pull/62)
 - [x] Cellar: stripping bench [#64](https://github.com/GIGAJAN/kolektyw/pull/64), upgrade shop level 2 and saving [#77](https://github.com/GIGAJAN/kolektyw/pull/77), [#71](https://github.com/GIGAJAN/kolektyw/pull/71)
 - [x] Trader: daily prices and board [#63](https://github.com/GIGAJAN/kolektyw/pull/63), stripping minigame [#79](https://github.com/GIGAJAN/kolektyw/pull/79)
-- [ ] #18 Heat meter: [#65](https://github.com/GIGAJAN/kolektyw/pull/65) in progress
+- [x] #18 Heat meter: [#116](https://github.com/GIGAJAN/kolektyw/pull/116), building on Maciej's original [#65](https://github.com/GIGAJAN/kolektyw/pull/65)
 
 ### 🏚️ M3: Random buildings ✅
 - [x] Raider: generator [#99](https://github.com/GIGAJAN/kolektyw/pull/99), loot tables [#100](https://github.com/GIGAJAN/kolektyw/pull/100), panel block and phone exchange [#102](https://github.com/GIGAJAN/kolektyw/pull/102)
 - [x] Cellar: location map [#96](https://github.com/GIGAJAN/kolektyw/pull/96), garage [#98](https://github.com/GIGAJAN/kolektyw/pull/98)
 - [x] Trader: radio and news events [#86](https://github.com/GIGAJAN/kolektyw/pull/86)
 
-### ⚡ M4: Danger ✅ (except the police raid)
+### ⚡ M4: Danger ✅
 - [x] Raider: live wires and fuse box [#104](https://github.com/GIGAJAN/kolektyw/pull/104), guard with patrol [#55](https://github.com/GIGAJAN/kolektyw/pull/55), [#78](https://github.com/GIGAJAN/kolektyw/pull/78), failing drops part of the bag [#76](https://github.com/GIGAJAN/kolektyw/pull/76)
 - [x] Trader: shady buyer and pawnshop [#97](https://github.com/GIGAJAN/kolektyw/pull/97)
-- [ ] #29 Police raid on the cellar: waits for Heat
+- [x] #29 Police raid on the cellar: [#118](https://github.com/GIGAJAN/kolektyw/pull/118)
 
 ### 💎 M5: Electronics and rare metals ✅
 - [x] Raider: electronics loot [#108](https://github.com/GIGAJAN/kolektyw/pull/108), tool gating [#110](https://github.com/GIGAJAN/kolektyw/pull/110), radar base [#112](https://github.com/GIGAJAN/kolektyw/pull/112)

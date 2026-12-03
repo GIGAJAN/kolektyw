@@ -102,8 +102,11 @@ Bolt cutters (locked gates), angle grinder (thick cable), insulated gloves (live
 - 🕹️ **Retro look:** a low-res, dithered PS1-style picture with fog (can be switched off in settings).
 - 🧭 **Title screen, pause menu, settings and credits:** continue or start a new game, volume sliders, mouse sensitivity, invert Y, retro switch.
 
-### Still to come
-🌡️ **Heat** (neighbours notice your smoke) and the **police raid on your cellar** are being built. Ideas we did not build: catalytic converters, the abandoned hospital, winter weather. See the [game design](docs/GAME_DESIGN.md).
+### Heat and the militia
+🌡️ **Heat** is the neighbours' suspicion. Burning smoke, the shady buyer, chemistry-lab fumes and elevator stages all raise it (the brick stove halves the smoke), and it cools each night. At 75 or more, the **militia raid your cellar** when you come home and confiscate 25-60% of your stored scrap. Locked cabinets (storage level 3) protect precious metals. The radio warns you from Heat 50, and a police scanner from 35.
+
+### Not built
+Ideas we left out: catalytic converters, the abandoned hospital, winter weather. See the [game design](docs/GAME_DESIGN.md).
 
 ### Controls
 | Key | Action |
