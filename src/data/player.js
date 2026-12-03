@@ -17,3 +17,11 @@ export const PLAYER = {
   stepHeight: 0.4,         // you walk up anything this low without jumping
   mantle: 0.8,             // mid-jump you pull yourself up onto anything this far above your feet
 };
+
+// Your own body in first person (src/raid/playerBody.js). Metres.
+export const BODY = {
+  behindEyes: 0.18,         // the body stands this far behind your eyes (so you see your chest, not inside it)
+  behindWhenCrouched: 0,    // ...this much more when crouched (0: your knees come into view)
+  hipStanding: 0.9,         // hip height standing
+  hipCrouched: 0.5,         // ...and crouched (the knees bend to match)
+};

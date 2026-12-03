@@ -1,0 +1,133 @@
+// Your own body, as a real thing in the world: look down and you see your
+// jacket, legs and boots; the right hand holds the flashlight where you look;
+// knees bend when you crouch, legs swing when you walk, and in the cellar it
+// casts a shadow. There's no head: your eyes (the camera) are where it would be.
+// It also tells the stealth code where your head, chest and knees are, so a
+// guard sees exactly which parts of you stick out from behind cover.
+import * as THREE from 'three';
+import { BODY } from '../data/player.js';
+import { setBodyPoints } from './stealth.js';
+import { flashlightOn } from './flashlight.js';
+
+const LEG = 0.45; // thigh and shin length
+
+// Where the flashlight's glass is in the world (the beam starts there), or null with no body.
+let lensAt = null;
+export const flashlightLens = () => lensAt;
+
+// camera, player (walking controls), views (views.js)
+export function startPlayerBody({ camera, player, views }) {
+  const body = buildBody();
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const fwd = new THREE.Vector3();
+  const points = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+
+  views.onFrame((dt, place) => {
+    const scene = place?.scene;
+    if (!scene) return;
+    if (body.root.parent !== scene) scene.add(body.root);
+    const pose = player.pose?.();
+    if (!pose) return;
+    // Someone else moves the camera (the elevator ride, a cutscene): no body then.
+    const own = Math.abs(camera.position.y - (pose.feetY + pose.eye)) < 0.25;
+    body.root.visible = own;
+    if (!own) { lensAt = null; return; }
+
+    euler.setFromQuaternion(camera.quaternion);
+    const yaw = euler.y, pitch = THREE.MathUtils.clamp(euler.x, -1.25, 0.9);
+    const crouch = THREE.MathUtils.clamp((1.7 - pose.eye) / (1.7 - 1.05), 0, 1); // 0 standing .. 1 crouched
+
+    // The body stands a little behind your eyes, so looking down you see your chest and legs, not inside them.
+    fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const back = BODY.behindEyes + BODY.behindWhenCrouched * crouch;
+    body.root.position.set(camera.position.x - fwd.x * back, pose.feetY, camera.position.z - fwd.z * back);
+    body.root.rotation.y = yaw;
+
+    // Hips drop as you crouch; knees bend to keep your feet on the ground.
+    const hipH = THREE.MathUtils.lerp(BODY.hipStanding, BODY.hipCrouched, crouch);
+    let knee = Math.acos(Math.min(1, hipH / (2 * LEG)));
+    if (!pose.grounded) knee += 0.35; // tuck your legs in a jump
+    const swing = pose.moving && pose.grounded ? Math.sin(pose.walk) * (pose.running ? 0.65 : 0.45) * (1 - 0.5 * crouch) : 0;
+    body.hips.position.y = hipH;
+    body.legs.forEach((leg, i) => {
+      const s = i === 0 ? swing : -swing;
+      leg.thigh.rotation.x = knee + s;
+      leg.shin.rotation.x = -2 * knee - Math.max(0, -s) * 0.9;
+    });
+    body.torso.rotation.x = -0.25 * crouch; // lean forward a little when sneaking
+    // Left arm swings; the right one points the flashlight wherever you look.
+    body.leftArm.rotation.x = -swing * 0.8;
+    body.rightArm.rotation.x = Math.PI / 2 + pitch;
+    body.lens.material.color.setHex(flashlightOn() ? 0xffe3a8 : 0x5f5d56);
+
+    // For the guards' eyes: head, chest and knees in the world.
+    body.root.updateMatrixWorld(true);
+    points[0].copy(camera.position);
+    body.chest.getWorldPosition(points[1]);
+    body.kneeMark.getWorldPosition(points[2]);
+    setBodyPoints(points);
+    lensAt = body.lensTip.getWorldPosition(lensAt ?? new THREE.Vector3());
+  });
+}
+
+function buildBody() {
+  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
+  const jacket = mat(0x4a4f3f), trousers = mat(0x2b2d27), boots = mat(0x14160f), gloves = mat(0x2b2d27);
+  const box = (parent, w, h, d, m, x, y, z) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.raycast = () => {}; // never in the way when you aim at a cable or a door
+    parent.add(mesh);
+    return mesh;
+  };
+  const root = new THREE.Group();
+  const hips = new THREE.Group(); // everything above the legs hangs from here
+  root.add(hips);
+
+  const legs = [-0.11, 0.11].map((x) => {
+    const thigh = new THREE.Group();
+    thigh.position.set(x, 0, 0);
+    hips.add(thigh);
+    box(thigh, 0.16, LEG, 0.18, trousers, 0, -LEG / 2, 0);
+    const shin = new THREE.Group();
+    shin.position.y = -LEG;
+    thigh.add(shin);
+    box(shin, 0.15, LEG, 0.16, trousers, 0, -LEG / 2, 0);
+    box(shin, 0.17, 0.1, 0.3, boots, 0, -LEG - 0.02, -0.06); // boot, toes forward
+    return { thigh, shin };
+  });
+  // A point between the knees, for the guards (stays put in the hips' frame).
+  const kneeMark = new THREE.Object3D();
+  kneeMark.position.set(0, -0.4, -0.1);
+  hips.add(kneeMark);
+
+  const torso = new THREE.Group();
+  hips.add(torso);
+  box(torso, 0.48, 0.62, 0.28, jacket, 0, 0.31, 0);
+  box(torso, 0.3, 0.12, 0.26, jacket, 0, 0.66, 0.02); // collar
+  const chest = new THREE.Object3D();
+  chest.position.set(0, 0.38, 0);
+  torso.add(chest);
+
+  const leftArm = new THREE.Group();
+  leftArm.position.set(-0.31, 0.56, 0);
+  torso.add(leftArm);
+  box(leftArm, 0.13, 0.58, 0.15, jacket, 0, -0.29, 0);
+  box(leftArm, 0.12, 0.1, 0.13, gloves, 0, -0.62, 0);
+
+  const rightArm = new THREE.Group();
+  rightArm.position.set(0.29, 0.56, 0);
+  torso.add(rightArm);
+  box(rightArm, 0.13, 0.56, 0.15, jacket, 0, -0.28, 0);
+  box(rightArm, 0.12, 0.1, 0.13, gloves, 0, -0.6, 0);
+  // The flashlight in the glove, pointing along the arm (where you look).
+  box(rightArm, 0.06, 0.22, 0.06, mat(0x2b2d27), 0, -0.72, -0.02);
+  const lens = box(rightArm, 0.07, 0.01, 0.07, new THREE.MeshBasicMaterial({ color: 0xffe3a8 }), 0, -0.835, -0.02);
+  lens.castShadow = false;
+  const lensTip = new THREE.Object3D(); // just past the glass: the beam starts here, so it doesn't light your own arm
+  lensTip.position.set(0, -0.88, -0.02);
+  rightArm.add(lensTip);
+
+  return { root, hips, legs, torso, chest, kneeMark, leftArm, rightArm, lens, lensTip };
+}

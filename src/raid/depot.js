@@ -14,7 +14,7 @@ import { createCableModel } from './cableModels.js';
 import { createDepotHud } from './depotHud.js';
 import { createGuardSounds } from './sounds/guardSounds.js';
 import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
-import { currentNoise, currentVisibility } from './stealth.js';
+import { currentNoise, currentVisibility, currentBodyPoints } from './stealth.js';
 import { SPOT } from '../data/stealth.js';
 import { state } from '../state.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
@@ -243,12 +243,15 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // Everyone in the depot, as the guards see them: me (if I'm here) and friends.
   function playersHere() {
     const list = [];
-    if (here()) list.push({ id: isOnline() ? myNetId() : null, position: camera.position, moving: player.isMoving(), running: player.isRunning(), noise: currentNoise(), vis: currentVisibility() });
+    if (here()) list.push({ id: isOnline() ? myNetId() : null, position: camera.position, moving: player.isMoving(), running: player.isRunning(), noise: currentNoise(), vis: currentVisibility(), points: currentBodyPoints() ?? undefined });
     if (myRole() === 'host') {
       const now = performance.now();
       for (const f of friendList()) {
         if (f.place !== 'depot' || now - f.seen > NET.forgetAfter * 1000) continue;
-        list.push({ id: f.id, position: new THREE.Vector3(f.x, f.crouch ? 1.05 : 1.7, f.z), moving: f.moving, running: f.running, noise: f.noise, vis: f.vis });
+        // A friend's head, chest and knees, from where they stand and whether they crouch.
+        const h = f.crouch ? 1.05 : 1.7;
+        const points = [new THREE.Vector3(f.x, h, f.z), new THREE.Vector3(f.x, h * 0.72, f.z), new THREE.Vector3(f.x, 0.45, f.z)];
+        list.push({ id: f.id, position: points[0], points, moving: f.moving, running: f.running, noise: f.noise, vis: f.vis });
       }
     }
     return list;

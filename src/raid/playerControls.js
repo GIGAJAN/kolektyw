@@ -164,6 +164,8 @@ export function createPlayerControls(camera, colliders) {
     isActive,
     resetVertical,
     isCrouching: () => crouch,
+    // Where your body is and what it's doing (src/raid/playerBody.js draws it).
+    pose: () => ({ feetY, eye, crouch, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime }),
     isMoving: () => isActive() && lastMove.moving,
     isRunning: () => isActive() && lastMove.running,
   };

@@ -9,10 +9,14 @@ let noise = 0;          // 0..1, see data/stealth.js
 let visibility = 1;     // 0..1
 let crouching = false;
 let landTimer = 0;
+let bodyPoints = null; // [head, chest, knees] in the world, from playerBody.js
 
 export const currentNoise = () => noise;
 export const currentVisibility = () => visibility;
 export const isCrouching = () => crouching;
+// Where your head, chest and knees are: a guard checks each, so he sees what sticks out from cover.
+export const currentBodyPoints = () => bodyPoints;
+export function setBodyPoints(points) { bodyPoints = points; }
 
 // From playerControls.js, every frame.
 export function reportMovement({ moving, running, crouch, dt }) {

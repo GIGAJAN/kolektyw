@@ -14,6 +14,7 @@ import { initTitleScreen } from './ui/titleScreen.js';
 import { startNetAvatars } from './net/avatars.js';
 import { createNetBadge } from './net/lobby.js';
 import { startSharedCellar } from './net/sharedCellar.js';
+import { startPlayerBody } from './raid/playerBody.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -73,6 +74,9 @@ const courtyard = createCourtyard(camera, {
 const allPlaces = { ...places, cellar, courtyard };
 const startIn = allPlaces[DEBUG_SCENE] ? DEBUG_SCENE : RAID_LOCATIONS[0].id;
 const views = createViews({ renderer, camera, player, colliders }, allPlaces, startIn);
+
+// Your own body in first person: legs, arms, the flashlight in your hand (src/raid/playerBody.js).
+startPlayerBody({ camera, player, views });
 
 // Playing with friends (src/net/): their figures, one shared cellar, and the room badge.
 startNetAvatars({ camera, player, views, places: allPlaces });
