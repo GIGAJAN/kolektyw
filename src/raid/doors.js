@@ -1,0 +1,112 @@
+// Real doors (#151): look at one and press F to open or close it. A closed door
+// blocks you and the soldiers' eyes; an open one doesn't. Hinges creak (a noise
+// residents and soldiers hear); crouching (C) you open it slowly and quietly.
+// A soldier who saw a door shut and now sees it open comes over to check
+// (patrolAI.js reads `door.open` and `door.at`).
+import * as THREE from 'three';
+import { CONTROLS } from '../data/controls.js';
+import { DOORS } from '../data/stealth.js';
+import { showPrompt } from '../interact.js';
+import { playUI } from '../audio/audio.js';
+import { raidBuffer } from './sounds/raidSounds.js';
+
+const ray = new THREE.Raycaster();
+const CENTER = new THREE.Vector2(0, 0);
+
+// One door leaf in a doorway. alongX: the wall runs along x. mid: the doorway's centre
+// along the wall, fixed: the wall line. Returns a door { group, collider, closed, open, ... }.
+export function makeDoor({ alongX, mid, fixed, width, height, T, mat, steel = false, open = false }) {
+  const w = width - 0.06, thick = 0.05;
+  const pivot = new THREE.Group(); // turns about the hinge at one side of the doorway
+  if (alongX) pivot.position.set(mid - width / 2 + 0.03, 0, fixed);
+  else { pivot.position.set(fixed, 0, mid - width / 2 + 0.03); pivot.rotation.y = -Math.PI / 2; }
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(w, height - 0.04, thick), mat);
+  leaf.position.set(w / 2, (height - 0.04) / 2, 0);
+  leaf.castShadow = true;
+  pivot.add(leaf);
+  // A handle, so it reads as a door and not a board.
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.06), new THREE.MeshStandardMaterial({ color: 0x2b2d27, roughness: 0.6 }));
+  handle.position.set(w - 0.1, 1.0, 0);
+  pivot.add(handle);
+  const closed = alongX
+    ? new THREE.Box3(new THREE.Vector3(mid - width / 2, 0, fixed - T / 2), new THREE.Vector3(mid + width / 2, height, fixed + T / 2))
+    : new THREE.Box3(new THREE.Vector3(fixed - T / 2, 0, mid - width / 2), new THREE.Vector3(fixed + T / 2, height, mid + width / 2));
+  const door = {
+    group: pivot, leaf, closed, steel, alongX,
+    collider: open ? new THREE.Box3().makeEmpty() : closed.clone(),
+    open,
+    angle: open ? Math.PI / 2 * 0.95 : 0, // how far it's swung now
+    want: open ? Math.PI / 2 * 0.95 : 0,  // ...and where it's going (+ or - picks the side)
+    speed: 1,
+    at: new THREE.Vector3(),              // the doorway's centre in the world (set on start)
+  };
+  pivot.rotation.order = 'YXZ';
+  pivot.userData.baseY = pivot.rotation.y;
+  pivot.rotation.y = pivot.userData.baseY + door.angle;
+  return door;
+}
+
+export function createDoors({ camera, player, isPlaying }) {
+  let doors = [];
+  let aimed = null;
+
+  function setAim(next) {
+    if (next === aimed) return;
+    showPrompt(next ? `[${CONTROLS.use.label}] ${next.open ? 'Zamknij drzwi' : 'Otwórz drzwi'}` : '');
+    aimed = next;
+  }
+
+  function toggle(door) {
+    const quiet = player.isCrouching?.();
+    if (door.open) {
+      // Not onto yourself: step out of the doorway first.
+      const c = door.closed, p = camera.position, r = 0.4;
+      if (p.x + r > c.min.x && p.x - r < c.max.x && p.z + r > c.min.z && p.z - r < c.max.z) return;
+      door.open = false;
+      door.want = 0;
+    } else {
+      // Swing away from you: which side of the wall are you on?
+      const mySide = door.alongX ? Math.sign(camera.position.z - door.at.z) : Math.sign(camera.position.x - door.at.x);
+      const sign = door.alongX ? (mySide > 0 ? 1 : -1) : (mySide > 0 ? -1 : 1);
+      door.open = true;
+      door.want = sign * Math.PI / 2 * 0.95;
+      door.collider.makeEmpty(); // passable as soon as it moves
+    }
+    door.speed = quiet ? DOORS.slowSpeed : DOORS.speed;
+    playUI(raidBuffer(door.steel ? 'doorCreakSteel' : 'doorCreak'), { volume: quiet ? 0.25 : 0.7, rate: quiet ? 0.7 : 1 });
+    if (!quiet) window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'door', at: door.at.clone() } }));
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== CONTROLS.use.code || e.repeat || !aimed || !isPlaying()) return;
+    toggle(aimed);
+    setAim(null);
+  });
+
+  return {
+    get list() { return doors; },
+    setItems(list) {
+      doors = list ?? [];
+      for (const d of doors) { d.group.updateMatrixWorld(true); d.at.copy(d.closed.getCenter(new THREE.Vector3())).setY(0); }
+      setAim(null);
+    },
+    update(dt) {
+      for (const d of doors) {
+        if (d.angle === d.want) continue;
+        const step = d.speed * dt;
+        d.angle = Math.abs(d.want - d.angle) <= step ? d.want : d.angle + Math.sign(d.want - d.angle) * step;
+        d.group.rotation.y = d.group.userData.baseY + d.angle;
+        if (d.angle === 0 && !d.open) { // shut: solid again, and the thud
+          d.collider.copy(d.closed);
+          playUI(raidBuffer(d.steel ? 'doorShutSteel' : 'doorShut'), { volume: d.speed < DOORS.speed ? 0.2 : 0.6 });
+        }
+      }
+      if (!isPlaying() || player.isClimbing?.() || player.isVaulting?.() || !doors.length) return setAim(null);
+      ray.setFromCamera(CENTER, camera);
+      ray.far = 2;
+      const hits = ray.intersectObjects(doors.map((d) => d.leaf), false);
+      setAim(hits.length ? doors.find((d) => d.leaf === hits[0].object) : null);
+    },
+    reset() { setAim(null); },
+  };
+}

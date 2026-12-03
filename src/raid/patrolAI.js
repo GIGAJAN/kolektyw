@@ -8,19 +8,23 @@
 import * as THREE from 'three';
 import { PATROL_TUNING as T } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam } from './guardModel.js';
-import { SPOT } from '../data/stealth.js';
+import { SPOT, DOORS } from '../data/stealth.js';
 
 const _v = new THREE.Vector3();
 const _ray = new THREE.Ray();
 const _hit = new THREE.Vector3();
 const _fwd = new THREE.Vector3();
+const _eyes = new THREE.Vector3();
+const _doorMid = new THREE.Vector3();
 
 export class Patrol {
   // route: [{x, z}] a loop. onSpot(level 0..1): how close you are to being caught.
-  constructor({ scene, route, startIndex, colliders, onCaught, onSpot }) {
+  constructor({ scene, route, startIndex, colliders, doors = [], onCaught, onSpot }) {
     this.scene = scene;
     this.route = route.map((p) => new THREE.Vector3(p.x, 0, p.z));
     this.colliders = colliders;
+    this.doors = doors;          // doors.js: he remembers which he saw shut (#151)
+    this.doorsSeen = new Map();
     this.onCaught = onCaught;
     this.onSpot = onSpot ?? (() => {});
     this.model = createGuard('suchar'); // the dry, thin one: a soldier in a too-big coat
@@ -109,6 +113,9 @@ export class Patrol {
       if (this.timer > T.investigateFor) this.state = 'patrol';
     }
 
+    // A door he saw shut is open now: someone's been here. He goes to look.
+    if (this.state === 'patrol') this.checkDoors();
+
     // Seeing: narrow cone, clear line, and not during the arrival grace.
     const eyes = _hit.copy(this.model.position).setY(1.55).clone();
     const vis = player.vis ?? 1;
@@ -125,6 +132,24 @@ export class Patrol {
 
     animateGuard(this.model, dt, moving, 1.2);
     this.stride += moving ? dt : 0;
+  }
+
+  checkDoors() {
+    const eyes = _eyes.copy(this.model.position).setY(1.55);
+    for (const d of this.doors) {
+      if (eyes.distanceTo(d.at) > DOORS.noticeRange || !this.inCone(d.at, 1)) continue;
+      // A point just on his side of the doorway: a shut door must not hide itself.
+      _doorMid.copy(eyes).sub(d.at).setY(0).normalize().multiplyScalar(0.3).add(d.at).setY(1.2);
+      if (!this.clearLine(eyes, _doorMid)) continue;
+      const was = this.doorsSeen.get(d);
+      this.doorsSeen.set(d, d.open);
+      if (was === false && d.open && this.age > T.arrivalGrace) {
+        this.state = 'investigate';
+        this.timer = 0;
+        this.target.set(d.at.x, 0, d.at.z);
+        return;
+      }
+    }
   }
 
   dispose() {

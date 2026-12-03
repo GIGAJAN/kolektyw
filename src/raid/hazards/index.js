@@ -27,7 +27,7 @@ export function createHazards({ scene, camera, failRaid, isPlaying, colliders })
       if (want.residents) active.push(createResidents({ ...base, doors: built.hazards.residentDoors }));
       if (want.mines) active.push(createMines({ ...base, mines: built.hazards.mines }));
       if (want.radiation && built.hazards.hotRooms.length) active.push(createRadiation({ ...base, rooms: built.hazards.hotRooms }));
-      if (want.patrol) active.push(createPatrol({ ...base, colliders, route: built.hazards.route }));
+      if (want.patrol) active.push(createPatrol({ ...base, colliders, route: built.hazards.route, doors: built.doors ?? [] }));
       if (want.rotFloor) active.push(createRotFloor({ ...base, patches: built.hazards.rotPatches }));
     },
     update(dt) { for (const h of active) h.update(dt); },

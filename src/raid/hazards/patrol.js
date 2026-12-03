@@ -11,14 +11,14 @@ import { raidBuffer } from '../sounds/raidSounds.js';
 import { Patrol } from '../patrolAI.js';
 
 // route: [{x, z}] loop. colliders: the location's shared list (walls block their sight).
-export function createPatrol({ route, colliders, scene, camera, hud, failRaid, isPlaying }) {
+export function createPatrol({ route, colliders, doors = [], scene, camera, hud, failRaid, isPlaying }) {
   let spotted = 0;
   const last = new THREE.Vector3();
   let haveLast = false;
   let caught = false;
 
   const patrols = Array.from({ length: T.soldiers }, (_, i) => new Patrol({
-    scene, route, colliders,
+    scene, route, colliders, doors,
     startIndex: Math.floor((i * route.length) / T.soldiers), // spread round the loop
     onSpot: (level) => { spotted = Math.max(spotted, level); },
     onCaught: () => {

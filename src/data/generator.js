@@ -193,6 +193,7 @@ export const GENERATOR = {
       loopChance: 0.3,
       maxLoops: 2,
       loot: 'phoneExchange',
+      doorSteel: true,
       lockedRooms: [1, 2],
       propColour: {},
       windowChance: 0.2,
@@ -204,6 +205,7 @@ export const GENERATOR = {
     // Radar base: a bunker inside a fenced compound. The fence gate is padlocked (bolt cutters),
     // or you walk round to a gap far away. Soldiers patrol, mines lie in the field in front.
     radarBase: {
+      doorSteel: true,                 // heavy steel bunker doors: a lower groan and a clang (#151)
       rooms: [8, 10],
       entrance: 'bunkerHall',
       weights: { bunkerCorridor: 3, controlRoom: 3, rackRoom: 3.5, hotRoom: 1.5 },

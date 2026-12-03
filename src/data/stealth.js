@@ -40,6 +40,14 @@ export const SPOT = {
   markFrom: 0.08,     // the "?" over their head appears from this awareness
 };
 
+// Doors (#151): how fast they swing (radians per second). Crouching you open them slowly and quietly.
+export const DOORS = {
+  speed: 3,
+  slowSpeed: 0.9,
+  closedChance: 0.6,  // share of doorways in a generated building that start with the door shut
+  noticeRange: 14,    // a soldier notices a door changed (shut -> open) from this far, if he can see it
+};
+
 // Floors (#145): how loud a step is on each (× the step's noise) and its footstep sound.
 // Places and generator rooms say which floor they have; patches of glass and puddles override it.
 export const SURFACES = {
