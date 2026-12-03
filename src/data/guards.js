@@ -28,7 +28,7 @@ export const GUARD_TUNING = {
   shakedownRange: 3,        // m — how close he gets before he blocks your way
   shakedownPatience: 6,     // s he waits for your money before he loses his temper
   escapeRange: 8,           // m — walk this far from him mid-shakedown and he calls after you again
-  summonTime: 30,           // s you have to walk up and pay once he has seen you, before he lets the dog go
+  summonTime: 15,           // s you have to walk up and pay once he has seen you; after that it is too late to deal (dog off the lead, no paying)
   chaseMaxTime: 7,          // s before his knee and his lungs give out
   giveUpFor: 5,             // s of wheezing
   bribedFor: 10,            // s of looking the other way
@@ -38,8 +38,8 @@ export const GUARD_TUNING = {
   noiseOnShout: 30,         // this is how he really hurts you: it wakes everything else
 
   hitReach: 1.5,            // m — how close he has to be to land the baton
-  windup: 0.5,              // s with the baton raised: the player's cue to step back
-  swingTime: 0.15,          // s of the blow itself
+  windup: 0.5,              // s with the baton raised: the player's cue to step back (per variant below)
+  swingTime: 0.15,          // s of the blow itself (a variant may set its own swingTime / recoverTime)
   recoverTime: 0.7,         // s before he can swing again
   hitDamage: 22,            // health per blow
   beatPrice: 60,            // once he has started hitting you (or you ignored him), the price goes up
@@ -52,11 +52,11 @@ export const GUARD_TUNING = {
 
 // The two silhouettes play differently, not just look different. The dried one is light
 // on his feet and quick with the baton but hits softer; the swollen one is slow, turns
-// like a barge, and every blow counts. Sprinting (3.4 m/s) still outruns both;
+// like a barge, and every blow counts (slow windup and recovery, hard hit; the dried one is the reverse). Sprinting (3.4 m/s) still outruns both;
 // walking (1.9 m/s) outruns neither once they chase.
 export const GUARD_VARIANT_TUNING = {
-  kaban:  { walkSpeed: 1.05, chaseSpeed: 2.25, turnSpeed: 1.7, chaseMaxTime: 6, windup: 0.62, hitDamage: 30, hitReach: 1.6 },
-  suchar: { walkSpeed: 1.6,  chaseSpeed: 3.05, turnSpeed: 2.9, chaseMaxTime: 9, windup: 0.40, hitDamage: 16, hitReach: 1.45 },
+  kaban:  { walkSpeed: 1.05, chaseSpeed: 2.25, turnSpeed: 1.7, chaseMaxTime: 6, windup: 0.85, swingTime: 0.18, recoverTime: 1.0, hitDamage: 40, hitReach: 1.6 },
+  suchar: { walkSpeed: 1.6,  chaseSpeed: 3.05, turnSpeed: 2.9, chaseMaxTime: 9, windup: 0.30, swingTime: 0.12, recoverTime: 0.5, hitDamage: 11, hitReach: 1.45 },
 };
 
 // Radar base soldiers (src/raid/patrolAI.js): sober, silent, no shooting and no bribe.
@@ -192,12 +192,12 @@ export const GUARD_LINES = {
     { ru: 'Что у тебя в сумке? Покажи... ай, не надо. Сколько?', pl: 'Co masz w torbie? Pokaż... a nie, nie trzeba. Ile?' },
   ],
   release: [
-    { ru: 'Шарик! Взять!', pl: 'Szarik! Bierz!' },
+    { ru: 'Поздно! Шарик, взять!', pl: 'Za późno! Szarik, bierz!' },
   ],
   // Same moment for a guard with no dog: he comes for you himself.
   releaseSolo: [
-    { ru: 'Ну всё. Сам приду — пеняй на себя!', pl: 'No to koniec. Sam przyjdę — miej pretensje do siebie!' },
-    { ru: 'Я тебя предупреждал!', pl: 'Ostrzegałem cię!' },
+    { ru: 'Поздно! Сам приду — пеняй на себя!', pl: 'Za późno! Sam przyjdę — miej pretensje do siebie!' },
+    { ru: 'Поздно! Я тебя предупреждал!', pl: 'Za późno! Ostrzegałem cię!' },
   ],
   chase: [
     { ru: 'Стой... ты... стой!', pl: 'Stój... ty... stój!' },

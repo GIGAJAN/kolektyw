@@ -522,7 +522,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     noise = Math.min(100, noise + 20);
     // Knocked back a step, away from him.
     push.subVectors(camera.position, from).setY(0);
-    if (push.lengthSq() > 1e-6) camera.position.addScaledVector(push.normalize(), 0.7);
+    if (push.lengthSq() > 1e-6) { push.normalize().multiplyScalar(0.7); player.knock(push.x, push.z); }   // slides along walls, never into them
     if (health <= 0) {
       // You're down: whoever was after you is satisfied (on a friend's computer the host decides).
       if (mirroring()) send({ t: 'gdown' });
@@ -624,6 +624,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       if (!post) {
         // He is calling you but you're not next to him yet: the money changes hands face to face.
         if (posts.some((p) => p.state === 'summon' && isMe(p.targetId))) hud.notice('Podejdź bliżej do strażnika, żeby mu zapłacić.');
+        else if (posts.some((p) => p.overdue && p.isHostile() && isMe(p.targetId))) hud.notice('Za późno na układy. Uciekaj!');
         return;
       }
       const price = post.price();
@@ -866,6 +867,6 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       noise = 0;
     },
   };
-  window.__depot = { camera, posts, scene, terrain, navBoxes, shed, hut, update: (dt) => place.update(dt) }; // TEMP test
+  window.__depot = { camera, player, colliders, posts, scene, terrain, navBoxes, shed, hut, update: (dt) => place.update(dt) }; // TEMP test
   return place;
 }

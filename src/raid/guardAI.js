@@ -206,7 +206,8 @@ export class GuardPost {
     this.swing = null;            // { phase: 'windup' | 'strike' | 'recover', t, k }
     this.pursuit = 0;             // s spent chasing or beating since he last patrolled
     this.summonLeft = null;       // s left on the "come here" clock, or null when not counting
-    this.overdue = false;         // you ignored the clock: the price is higher now
+    this.overdue = false;         // you ignored the clock: too late to pay for this encounter
+    this.lateShown = false;       // the "Za późno" prompt is up
     this.rest = null;             // { kind, seat, dogSpot } while he's sitting in the hut
     this.sipT = 0;
     this.sipIn = between(H.sipEvery);
@@ -249,6 +250,7 @@ export class GuardPost {
       }
       if (next !== 'beat') { this.swing = null; setStrikePose(this.guard, null); }
       if (next === 'patrol') { this.pursuit = 0; this.summonLeft = null; this.overdue = false; }
+      if (this.lateShown && !['release', 'chase', 'beat'].includes(next)) { this.lateShown = false; this.onPrompt(null); }
     }
     this.state = next;
     this.applyLook();
@@ -296,7 +298,11 @@ export class GuardPost {
   via(from, target) {
     const goal = this.hutVia(from, target);
     // ...and round the shed, the train and the lorry rather than through them.
-    return this.nav ? steer(from, goal, this.nav) : goal;
+    if (!this.nav) return goal;
+    // A door point (hutVia / room.leg) is a goal inside its own building's nav box: steer()
+    // must not swap it for a stand-in outside that box, or he stops in the doorway for good.
+    const boxes = goal === target ? this.nav : this.nav.filter((b) => !(goal.x > b.x0 && goal.x < b.x1 && goal.z > b.z0 && goal.z < b.z1));
+    return steer(from, goal, boxes);
   }
 
   hutVia(from, target) {
@@ -307,9 +313,13 @@ export class GuardPost {
   hutVia0(from, target) {
     const rooms = this.allRooms();
     // Leaving the room he's in comes first, then going into the target's.
-    const h = rooms.find((rm) => rm.inside(from) && !rm.inside(target)) ?? rooms.find((rm) => !rm.inside(from) && rm.inside(target));
+    // The doorway is a little outside the walls, but a guard still in it belongs to the room until
+    // he reaches the door's outer point; without that he flipped between "inside" and "outside"
+    // at the threshold (one pulled him in, the other out) and stood there for ever.
+    const leaving = rooms.find((rm) => !rm.inside(target) && (rm.inside(from) || (rm.inDoorway(from) && from.x < rm.door.out.x - 0.3)));
+    const h = leaving ?? rooms.find((rm) => !rm.inside(from) && rm.inside(target));
     if (!h) return target;
-    if (h.inside(from)) return groundDist(from, h.door.in) > 0.3 && !h.inDoorway(from) ? h.door.in : h.door.out;
+    if (leaving) return h.inside(from) && !h.inDoorway(from) && groundDist(from, h.door.in) > 0.3 ? h.door.in : h.door.out;
     return h.inDoorway(from) ? h.door.in : h.door.out;
   }
 
@@ -333,9 +343,16 @@ export class GuardPost {
     return HOSTILE_STATES.includes(this.state) || this.dogMode === 'loose';
   }
 
+  /** HUD: the deal window is closed (the pay prompt is gone). */
+  showLate() {
+    this.lateShown = true;
+    this.onPrompt(`Za późno na układy — ${this.hasDog ? 'pies spuszczony' : 'strażnik idzie po ciebie'}, uciekaj`);
+  }
+
   /** What it costs right now to make him stop, or 0 if he is not taking money. */
   price() {
-    if (this.state === 'shakedown') return this.overdue ? this.t.beatPrice : this.t.bribePrice;
+    if (this.overdue) return 0;     // the deal window closed: "too late", no price at any state
+    if (this.state === 'shakedown') return this.t.bribePrice;
     if (this.state === 'beat') return this.t.beatPrice;
     return 0;
   }
@@ -664,13 +681,13 @@ export class GuardPost {
         const left = Math.max(0, Math.ceil(this.summonLeft));
         const threat = this.hasDog ? 'spuści psa' : 'sam po ciebie przyjdzie';
         this.onPrompt(`Podejdź do niego i zapłać ${T.bribePrice} (${CONTROLS.use.label})   ·   inaczej ${threat} za ${left} s`);
-        if (this.sayTimer > 4) { this.say(this.summonLeft < 10 ? 'summonLate' : 'summon'); this.sayTimer = 0; }
+        if (this.sayTimer > 4) { this.say(this.summonLeft < T.summonTime / 3 ? 'summonLate' : 'summon'); this.sayTimer = 0; }
 
         if (dist < T.shakedownRange) {
           this.say('shakedown');
           this.setState('shakedown');                     // the clock stops while you talk to him
         } else if (this.summonLeft <= 0) {
-          // You ignored him for the whole time. Now it costs more, and the dog comes first.
+          // You ignored him for the whole time. Too late to pay now: the dog comes first.
           this.overdue = true;
           this.say('release');
           this.onNoise(T.noiseOnShout);
@@ -707,7 +724,8 @@ export class GuardPost {
 
       case 'beat': {
         this.pursuit += dt;
-        this.onPrompt(`${CONTROLS.use.label} — zapłać ${T.beatPrice}, żeby przestał`);
+        if (this.overdue) this.showLate();
+        else this.onPrompt(`${CONTROLS.use.label} — zapłać ${T.beatPrice}, żeby przestał`);
         if (this.updateSwing(dt, dist)) {
           this.faceDirection(toPlayer, dt);           // he tracks you through the windup
         } else if (dist > T.hitReach) {
@@ -730,6 +748,7 @@ export class GuardPost {
       }
 
       case 'release': {
+        this.showLate();
         // «Шарик! Взять!» — the lead comes off.
         if (this.hasDog && this.dogMode === 'leashed') {
           this.dogMode = 'loose';
@@ -743,12 +762,17 @@ export class GuardPost {
 
       case 'chase': {
         this.pursuit += dt;
+        if (this.overdue) this.showLate();
         pace = T.chaseSpeed;
         this.moveToward(player.position, pace, dt);
         moving = true;
         if (this.sayTimer > 2.4) { this.say('chase'); this.sayTimer = 0; }
-        if (dist < T.shakedownRange) {
-          // He caught up. Still money first: pay now (at the higher price) and it all stops.
+        if (dist < T.shakedownRange && this.overdue) {
+          // He caught up after the deadline: no more talking, straight to the baton.
+          this.say('beat');
+          this.setState('beat');
+        } else if (dist < T.shakedownRange) {
+          // He caught up (you lost him mid-shakedown): money first, pay now and it all stops.
           this.say('shakedown');
           this.setState('shakedown');
         } else if (this.pursuit > T.chaseMaxTime) {       // his knee and his lungs give out
