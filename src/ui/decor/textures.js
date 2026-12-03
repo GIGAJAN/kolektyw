@@ -3,6 +3,7 @@
 // shapes (gears, rays, a factory, an elevator tower): no real emblems, leaders or flags.
 import * as THREE from 'three';
 import { seededRandom } from '../../testRoom/textures.js';
+import { dateOf } from '../../world/calendar.js';
 import { RETRO } from '../../data/retro.js';
 import { SLOGANS, POSTER_PALETTES, POSTER_MOTIFS } from '../../data/decor.js';
 
@@ -179,25 +180,31 @@ export function doorNumberTexture(n) {
   });
 }
 
-// A wall calendar, November 1997, with the days crossed out up to today.
-export function calendarTexture() {
-  return cached('calendar', () => {
-    const W = 192, H = 288, rand = seededRandom(1997);
+// A Soviet tear-off wall calendar showing one date: month and year on a brick-red band, a huge day
+// number, the weekday under it (Sundays in red). date = { day, month (1-12), year, weekday (0 = Sunday) }
+// from src/world/calendar.js dateOf(); without one it shows the game's first day.
+const CAL_MONTHS = ['ЯНВАРЬ', 'ФЕВРАЛЬ', 'МАРТ', 'АПРЕЛЬ', 'МАЙ', 'ИЮНЬ', 'ИЮЛЬ', 'АВГУСТ', 'СЕНТЯБРЬ', 'ОКТЯБРЬ', 'НОЯБРЬ', 'ДЕКАБРЬ'];
+const CAL_DAYS = ['ВОСКРЕСЕНЬЕ', 'ПОНЕДЕЛЬНИК', 'ВТОРНИК', 'СРЕДА', 'ЧЕТВЕРГ', 'ПЯТНИЦА', 'СУББОТА'];
+export function calendarTexture(date = dateOf(1)) {
+  const { day, month, year, weekday } = date;
+  return cached(`calendar-${year}-${month}-${day}`, () => {
+    const W = 192, H = 288, rand = seededRandom(year * 400 + month * 31 + day);
     const [c, g] = canvas(W, H);
+    const ink = weekday === 0 ? '#8a4a35' : '#2b2d27';
     g.fillStyle = '#e8dfc8'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#3b3a42'; g.fillRect(10, 10, W - 20, 100); // the picture: a tower at dusk
-    g.fillStyle = '#8a9174'; g.fillRect(10, 90, W - 20, 20);
-    g.fillStyle = '#14160f'; g.beginPath(); g.moveTo(W / 2 - 14, 92); g.lineTo(W / 2, 22); g.lineTo(W / 2 + 14, 92); g.fill();
-    g.fillStyle = '#2b2d27'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `bold 20px ${FONT}`; g.fillText('НОЯБРЬ 1997', W / 2, 130);
-    g.font = 'bold 11px monospace';
-    ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'].forEach((d, i) => { g.fillStyle = i > 4 ? '#8a4a35' : '#2b2d27'; g.fillText(d, 18 + i * 26, 152); });
-    for (let day = 1; day <= 30; day++) {
-      const slot = day + 5, x = 18 + (slot % 7) * 26, y = 174 + Math.floor(slot / 7) * 24; // 1 Nov 1997 was a Saturday
-      g.fillStyle = slot % 7 > 4 ? '#8a4a35' : '#2b2d27'; g.font = 'bold 13px monospace'; g.fillText(String(day), x, y);
-      if (day < 17) { g.strokeStyle = 'rgba(138,74,53,0.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 9, y - 9 + rand() * 3); g.lineTo(x + 9, y + 9 - rand() * 3); g.stroke(); }
-    }
-    g.strokeStyle = '#8a4a35'; g.lineWidth = 2; g.beginPath(); g.arc(18 + ((22) % 7) * 26, 174 + Math.floor(22 / 7) * 24, 13, 0, Math.PI * 2); g.stroke(); // one day circled
+    g.fillStyle = '#8a4a35'; g.fillRect(0, 0, W, 58);             // month band
+    g.fillStyle = '#5a3a26';
+    for (let x = 14; x < W; x += 24) { g.beginPath(); g.arc(x, 8, 3, 0, Math.PI * 2); g.fill(); } // hanging holes
+    g.fillStyle = '#e8dfc8';
+    fitText(g, CAL_MONTHS[month - 1], W / 2, 28, W - 24, 26);
+    g.font = 'bold 14px monospace'; g.fillText(String(year), W / 2, 47);
+    g.fillStyle = ink; fitText(g, String(day), W / 2, 142, W - 30, 130); // the big day number
+    fitText(g, CAL_DAYS[weekday], W / 2, 224, W - 20, 22);
+    g.fillStyle = '#8f8d84'; g.fillRect(20, 244, W - 40, 2);
+    g.fillStyle = '#5a4632'; g.font = 'bold 10px monospace'; g.fillText('ОТРЫВНОЙ КАЛЕНДАРЬ', W / 2, 262);
+    g.fillStyle = 'rgba(43,38,28,0.35)'; g.beginPath(); g.moveTo(0, H - 6); // torn bottom edge
+    for (let x = 0; x <= W; x += 8) g.lineTo(x, H - 3 - rand() * 4);
+    g.lineTo(W, H); g.lineTo(0, H); g.fill();
     wear(g, W, H, rand, 0.5);
     return { texture: toTexture(c), aspect: H / W };
   });
