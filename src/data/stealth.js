@@ -8,6 +8,7 @@ export const NOISE = {
   crouch: 0.12,
   prone: 0.05,        // crawling (V)
   ladder: 0.3,        // steel rungs clank a little
+  vault: 0.55,        // climbing through a window / over a fence: scraping and a thump
   walk: 0.5,
   run: 1,
   land: 0.9,          // landing from a jump...

@@ -14,6 +14,11 @@ export const GENERATOR = {
   lights: 5,            // dim ceiling lamps (always the same number, so the shaders stay the same)
   lightIntensity: 4.5,
 
+  // Broken windows in outside walls (#150): climb in or out with F. Each type sets windowChance
+  // (share of outside wall pieces that get one). sill / top: heights of the opening.
+  window: { width: 1.1, sill: 0.9, top: 2.0 },
+  lowFence: { height: 1.0, length: [5, 8] }, // a low plank fence in the yard (climb over with F)
+
   // Floors (#145): each template may set `surface` (wood, metal, dirt...; default concrete)
   // and glass / puddles: [min, max] patches. How loud each floor is: data/stealth.js SURFACES.
   patches: {
@@ -158,6 +163,7 @@ export const GENERATOR = {
       loot: 'kolkhoz',     // which table in src/data/loot.js
       lockedRooms: [0, 1], // dead-end rooms behind a padlocked grate (bolt cutters), with extra loot
       propColour: { straw: 0x7a6c44 },
+      windowChance: 0.35,
     },
     panelBlock: {
       type: 'panelBlock',  // key into FACADE in src/data/decor.js
@@ -170,6 +176,7 @@ export const GENERATOR = {
       maxLoops: 1,
       loot: 'panelBlock',
       propColour: {},
+      windowChance: 0.3,
       hazards: { residents: true },
       // A khrushchyovka is cramped: 3 m rooms, 2.6 m ceilings, ordinary flat doors
       // (instead of the 4 m rooms, 3 m walls and 1.5 m barn doors above).
@@ -187,6 +194,7 @@ export const GENERATOR = {
       loot: 'phoneExchange',
       lockedRooms: [1, 2],
       propColour: {},
+      windowChance: 0.2,
       lightScale: 0.5,                 // lamps are dimmer than elsewhere: darkness is the danger
       ambient: 0.18,                   // hemisphere light (the building's own "daylight")
       fog: [4, 20],                    // fog starts closer and eats the far end

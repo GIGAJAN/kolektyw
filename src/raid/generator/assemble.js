@@ -42,6 +42,7 @@ export function buildBuilding(rng, typeCfg) {
   const blocked = []; // footprints of props and pillars: loot stays off them
   const hazards = { residentDoors: [], rotPatches: [], mines: [], hotRooms: [], route: [] }; // positions for src/raid/hazards/
   const gates = []; // locked grates (src/raid/gates.js)
+  const vaults = []; // window sills and low fences you climb over with F (src/raid/vaults.js)
 
   const box = (x0, x1, y0, y1, z0, z1, mat, solid = true) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat);
@@ -79,31 +80,54 @@ export function buildBuilding(rng, typeCfg) {
     if (a < 0 || b < 0) return typeCfg.outside === 'concrete' ? M.concrete : facadeBrick(); // outside wall
     return M.wall(G.templates[rooms[a].tpl].wall);
   };
-  const wallPiece = (alongX, lo, hi, fixed, mat, door) => {
-    const make = (a, b, y0, y1, solid = true) => {
+  const W = G.window;
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 1 }); // old window frame wood
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const wallPiece = (alongX, lo, hi, fixed, mat, door, win = false) => {
+    const make = (a, b, y0, y1, solid = true, m = mat) => {
       if (b - a < 0.001) return;
-      if (alongX) box(a, b, y0, y1, fixed - T / 2, fixed + T / 2, mat, solid);
-      else box(fixed - T / 2, fixed + T / 2, y0, y1, a, b, mat, solid);
+      if (alongX) return box(a, b, y0, y1, fixed - T / 2, fixed + T / 2, m, solid);
+      return box(fixed - T / 2, fixed + T / 2, y0, y1, a, b, m, solid);
     };
     lo -= T / 2; hi += T / 2;
+    if (win) { // a glassless window: wall below the sill and above the opening
+      const mid = (lo + hi) / 2, w0 = mid - W.width / 2, w1 = mid + W.width / 2;
+      make(lo, w0, 0, H);
+      make(w1, hi, 0, H);
+      make(w0, w1, 0, W.sill);
+      const sill = colliders[colliders.length - 1]; // the low bit of wall you climb over
+      make(w0, w1, W.top, H);
+      make(w0, w1, W.sill, W.sill + 0.05, false, frameMat); // sill board
+      for (const x of [w0 + 0.03, w1 - 0.03]) make(x - 0.03, x + 0.03, W.sill, W.top, false, frameMat); // frame sides
+      const hit = make(w0, w1, W.sill, W.top, false, hitMat); // what you aim at
+      hit.scale.set(alongX ? 1 : 3, 1, alongX ? 3 : 1); // thicker than the wall, easy to aim at from either side
+      vaults.push({ hit, box: sill.clone(), text: 'Przejdź przez okno' });
+      // Keep furniture away from it, inside and out, so there's room to climb.
+      blocked.push(alongX ? { x0: w0, x1: w1, z0: fixed - 1.2, z1: fixed + 1.2 } : { x0: fixed - 1.2, x1: fixed + 1.2, z0: w0, z1: w1 });
+      return;
+    }
     if (!door) return make(lo, hi, 0, H);
     const mid = (lo + hi) / 2;
     make(lo, mid - doorWidth / 2, 0, H);
     make(mid + doorWidth / 2, hi, 0, H);
     make(mid - doorWidth / 2, mid + doorWidth / 2, doorHeight, H); // lintel: above head height, doesn't block
   };
+  // A window only in an outside wall, never into a locked room (that would skip the padlock).
+  const windowHere = (a, b) => (a < 0) !== (b < 0) && !lockedIds.has(a < 0 ? b : a) && rng.chance(typeCfg.windowChance ?? 0);
   for (let L = 0; L <= rows; L++) {
     for (let c = 0; c < cols; c++) {
       const a = at(c, L - 1), b = at(c, L);
       if (a === b) continue;
-      wallPiece(true, c * cell, (c + 1) * cell, -L * cell, roomStyle(a, b), doors.has(`h:${c}:${L}`));
+      const door = doors.has(`h:${c}:${L}`);
+      wallPiece(true, c * cell, (c + 1) * cell, -L * cell, roomStyle(a, b), door, !door && windowHere(a, b));
     }
   }
   for (let K = 0; K <= cols; K++) {
     for (let r = 0; r < rows; r++) {
       const a = at(K - 1, r), b = at(K, r);
       if (a === b) continue;
-      wallPiece(false, -(r + 1) * cell, -r * cell, K * cell, roomStyle(a, b), doors.has(`v:${K}:${r}`));
+      const door = doors.has(`v:${K}:${r}`);
+      wallPiece(false, -(r + 1) * cell, -r * cell, K * cell, roomStyle(a, b), door, !door && windowHere(a, b));
     }
   }
 
@@ -281,11 +305,11 @@ export function buildBuilding(rng, typeCfg) {
   const bounds = { minX: minC * cell - m, maxX: maxC * cell + m, northZ: -maxR * cell - m };
   const yard = typeCfg.radar
     ? buildRadarYard({ group, colliders, gates, rng, doorX, bounds, cfg: typeCfg.radar })
-    : buildYard({ group, colliders, rng, doorX, bounds });
+    : buildYard({ group, colliders, rng, doorX, bounds, vaults });
   if (yard.mines) { hazards.mines = yard.mines; hazards.route = yard.route; }
 
   decorateRooms({ group, rng, rooms, rect, blocked, T });
   decorateFacade({ group, rooms, rect, doorX, H, T, type: typeCfg.type });
 
-  return { group, colliders, pickups, lamps, yard, hazards, gates, fuseBox, tubeMat, surfaceAt, roomCount: rooms.length };
+  return { group, colliders, pickups, lamps, yard, hazards, gates, fuseBox, tubeMat, surfaceAt, vaults, roomCount: rooms.length };
 }

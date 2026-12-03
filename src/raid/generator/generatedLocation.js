@@ -14,6 +14,7 @@ import { buildBuilding } from './assemble.js';
 import { createLive } from '../hazards/live.js';
 import { createHazards } from '../hazards/index.js';
 import { createGates } from '../gates.js';
+import { createVaults } from '../vaults.js';
 import { roomSeedFor, setPlaceSeed, registerGeneratedPlace } from '../../net/net.js';
 
 // In a multiplayer room the host rolls every building for the whole lobby (net.js).
@@ -52,6 +53,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
       const live = ctx ? createLive({ scene, camera: ctx.camera, isPlaying: ctx.isPlaying }) : null;
       const hazards = ctx ? createHazards({ scene, camera: ctx.camera, failRaid: ctx.failRaid, isPlaying: ctx.isPlaying, colliders }) : null;
       const gates = ctx ? createGates({ scene, camera: ctx.camera, colliders, isPlaying: ctx.isPlaying }) : null;
+      const vaults = ctx?.player ? createVaults({ camera: ctx.camera, player: ctx.player, isPlaying: ctx.isPlaying }) : null; // windows, low fences
       let content = null;
       let lamps = [];
       let floorAt = null; // (x, z) -> floor id of the building you're in
@@ -74,6 +76,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         live?.stop();
         hazards?.stop();
         gates?.stop();
+        vaults?.setItems([]);
       }
 
       function onEnter() {
@@ -96,6 +99,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         live?.start(built, pickups);
         hazards?.start(built, typeCfg);
         gates?.start(built.gates);
+        vaults?.setItems(built.vaults);
 
         const { yard } = built;
         car.add(createCar());
@@ -127,6 +131,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
           live?.update(dt);
           hazards?.update(dt);
           gates?.update();
+          vaults?.update();
           for (const l of lamps) {
             const dip = Math.sin(time * 37 + l.phase) * Math.sin(time * 5.3 + l.phase * 2) > 0.9;
             l.light.intensity = l.base ? l.base * (dip ? 0.4 : 1) : 0;
