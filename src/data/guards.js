@@ -99,7 +99,8 @@ export const HUT_TUNING = {
 };
 
 export const DOG_TUNING = {
-  followDistance: 1.6,      // m behind the guard while leashed
+  followDistance: 0.7,      // m behind the guard while leashed (the lead is short)
+  leashMax: 1.0,            // m — the lead never stretches beyond this, belt ring to collar
   smellRadius: 22,          // m — IGNORES WALLS. This is the whole point of the dog
   hearRadius: 35,           // m
   leashedSpeed: 1.25,       // keeps up with the guard

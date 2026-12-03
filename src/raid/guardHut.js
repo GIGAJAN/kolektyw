@@ -335,6 +335,20 @@ export function createGuardHut() {
       api.navBox = { x0: x - W / 2, z0: z - D / 2, x1: x + W / 2 + 0.5, z1: z + D / 2 };
       return api;
     },
+    /** Floor height under a world point: the plank floor, the doorway and the concrete step; null outside. */
+    heightAt(x, z) {
+      const dx = x - center.x, dz = z - center.z, doorZ = (DOOR.z0 + DOOR.z1) / 2;
+      if (Math.abs(dz - doorZ) < 0.65) {
+        if (dx > W / 2 && dx < W / 2 + 0.5) return 0.12;               // the step outside the door
+        if (dx > IX && dx <= W / 2 && Math.abs(dz - doorZ) < 0.5) return 0.04;   // the threshold
+      }
+      return Math.abs(dx) < IX && Math.abs(dz) < IZ ? 0.04 : null;
+    },
+    /** The step and the doorway are rougher going than the floor. */
+    roughAt(x, z) {
+      const dx = x - center.x, dz = z - center.z;
+      return Math.abs(dz - (DOOR.z0 + DOOR.z1) / 2) < 0.65 && dx > IX && dx < W / 2 + 0.5 ? 0.5 : 0;
+    },
     /** True if a point is inside the hut's four walls (the doorway counts as outside). */
     inside(p, margin = 0) {
       return Math.abs(p.x - center.x) < IX + margin && Math.abs(p.z - center.z) < IZ + margin;

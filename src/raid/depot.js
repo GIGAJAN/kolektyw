@@ -45,10 +45,13 @@ import { storageAlignment, createBranchSwitch } from './depotStorage.js';
 import { createCoalHeap, createCoalWagon } from './depotCoal.js';
 import { createWaterTower } from './depotWaterTower.js';
 import { createWornPaths } from './depotPaths.js';
+import { createTerrain } from './depotTerrain.js';
 import { createShuntingSignal } from './depotSignal.js';
 import { createSodiumLamp } from './depotLamp.js';
 import { mergeStatic } from './mergeStatic.js';
 import { GUARD_TUNING } from '../data/guards.js';
+import { SHADOW_TUNING } from '../data/depot.js';
+import { createDepotShadows } from './depotShadows.js';
 
 const MAP = { x0: -40, x1: 62, z0: -62 };      // the depot reaches from x -40 to 62 across, z -62 (south end of the yard)...
 const NORTH = 100;                             // ...up to +100 m north along the tracks
@@ -111,7 +114,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   moon.position.set(22 - 8 * 3, 14 * 3, -18 + 6 * 3);
   moon.userData.castsShadow = true;
   Object.assign(moon.shadow.camera, { left: -54, right: 54, top: 52, bottom: -52, near: 1, far: 140 });   // hut to water tower, the whole bigger yard
-  moon.shadow.mapSize.set(3072, 3072);
+  moon.shadow.mapSize.set(SHADOW_TUNING.moonMap, SHADOW_TUNING.moonMap);
   moon.shadow.bias = -0.0006;
   moon.shadow.normalBias = 0.04;
   moon.shadow.autoUpdate = false;          // nothing that casts it moves: drawn once
@@ -153,7 +156,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   ground.group.traverse((o) => { if (o.isMesh) o.userData.groundOnly = true; });
   scene.add(ground.group);
   // Two plank bridges over the ditch, where the paths cross it.
-  for (const z of [-13.4, 16.2]) scene.add(plankBridge(DITCH.x, z, DITCH.half));
+  const BRIDGES = [-13.4, 16.2];
+  for (const z of BRIDGES) scene.add(plankBridge(DITCH.x, z, DITCH.half));
 
   // Signposts: a stencilled warning by the tracks, a poster board near the start, a shop sign deeper in.
   for (const [content, x, z, turn] of [[{ sign: 'noEntry' }, -5.2, 14, 0.15], [{ poster: 3 }, 5.4, 9, -0.2], [{ sign: 'shop3' }, 3.6, -8, 0.1]]) {
@@ -164,7 +168,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
 
   // Crates to hide behind: they block the guard's eyes, never the dog's nose.
   const crateMat = flat(0x4a3f2e);
-  const CRATES = [[-7, -6, 1.3, 0.4], [6, 4, 1.1, 1.1], [-9, 10, 1.6, 0.2], [8, -13, 1.2, 0.8], [-6, 20, 1.4, 0.5], [10, 16, 1.0, 1.3]];
+  const CRATES = [[6, 4, 1.1, 1.1], [-9, 10, 1.6, 0.2], [8, -13, 1.2, 0.8], [-6, 20, 1.4, 0.5], [10, 16, 1.0, 1.3]];
   for (const [x, z, s, turn] of CRATES) {
     const crate = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
     crate.position.set(x, s / 2, z);
@@ -217,11 +221,12 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
 
   // The worn paths at the hut: from the door (and round to the kennel) over the plank bridge
   // to the main line, with a branch towards where the guard walks to the north-west.
-  scene.add(createWornPaths([
+  const HUT_PATHS = [
     [[-14.3, -8.1], [-12.2, -9.3], [-9.2, -10.7], [-6.4, -12.3], [-3.2, -13.4], [-1.5, -14.1]],
     [[-9.2, -10.7], [-7.8, -7.4], [-6.4, -4.2], [-5.3, -1.6]],
     [[-14.2, -8.2], [-14.0, -9.6], [-14.1, -10.4]],
-  ], { width: 1.15 }));
+  ];
+  scene.add(createWornPaths(HUT_PATHS, { width: 1.15 }));
 
   // About 50 m from the hut: the siding, a dead shunter and two graffiti'd wagons on it,
   // the old goods shed beside it, and a rusted lorry behind the shed.
@@ -446,7 +451,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   hut.stove.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   // Bake everything that never moves into a few big meshes (much cheaper with shadows).
   // The lamp, the ground and the car stay as they are (so do the hut's TV, radio and table).
-  mergeStatic(scene, [lamp.group, ground.group, car]);
+  mergeStatic(scene, [lamp.group, ground.group, car], { cell: SHADOW_TUNING.chunk, noCastBelow: SHADOW_TUNING.noCastBelow });
 
   const hutSounds = createHutSounds(hut, scene);
   // ?debug&scene=depot&hut=asleep (or vodka, none) forces tonight's roll, for testing.
@@ -582,12 +587,18 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   };
   const posts = [makePost('kaban', route1), makePost('suchar', route2)];
   for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; }
+  const terrain = createTerrain({
+    ditch: DITCH, depthAt: ground.heightAt, bridges: BRIDGES,
+    tracks: [{ line: mainLine, ballastY: 0 }, { line: sidingLine, ballastY: 0.012 }, { line: storageLine, ballastY: 0.012 }],
+    road: road.line, plaza: { x0: FX0 + 0.1, x1: FX1 - 0.1, z0: FZ0 + 0.1, z1: FZ1 - 0.1 }, paths: HUT_PATHS, coal: COAL_AT,
+  });
   for (const p of posts) {
     p.rooms = [shed]; p.beamBlockers = colliders;
-    // Uneven ground: the ditch, the shed's raised floor, the dock and steps (add more with one line each).
-    p.heightSources = [ground.heightAt, (x, z) => { const f = shed.floorAt(x, z); return f > 0 ? f : null; }];
-    // Rails and ballast slow him down (0 = fine going, 1 = worst).
-    p.roughSources = [(x, z) => (Math.abs(x) < 2.2 || polyDist(x, z, sidingLine) < 1.6 ? 0.45 : 0)];
+    // Uneven ground: the ditch, bridges, slabs, ballast and sleepers (depotTerrain.js), the hut, the
+    // shed's raised floor, the dock and steps, the water tower (add more with one line each).
+    p.heightSources = [ground.heightAt, terrain.heightAt, hut.heightAt, tower.heightAt, (x, z) => { const f = shed.floorAt(x, z); return f > 0 ? f : null; }];
+    // Rails, ballast, the ditch and steps slow him down (0 = fine going, 1 = worst).
+    p.roughSources = [terrain.roughAt, hut.roughAt];
   }   // the shed's back door: in and out through it, not the bricks
   // Each guard has a dog or not, rolled every raid (GUARD_TUNING.dogChance).
   // ?debug&dogs=all|none|one forces it, for testing.
@@ -756,13 +767,14 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // Every lamp, torch and fire gets a shadow map, once (the guards' torches and your
   // flashlight join the scene after the depot is built, so this runs on the first frame).
   let shadowsReady = false;
+  let shadowPlan = null;       // which maps get redrawn this frame (depotShadows.js)
   function shadowsOn() {
     shadowsReady = true;
     scene.traverse((o) => {
       if (!o.isLight || !(o.isSpotLight || o.userData.castsShadow)) return;
       o.castShadow = true;
       if (o.isSpotLight && o !== lamp.light) {
-        o.shadow.mapSize.set(512, 512);
+        o.shadow.mapSize.set(SHADOW_TUNING.torchMap, SHADOW_TUNING.torchMap);
         o.shadow.camera.near = 0.15;
         o.shadow.bias = -0.0008;
         o.shadow.normalBias = 0.03;
@@ -774,6 +786,9 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     });
     lamp.light.shadow.autoUpdate = false;   // it never moves and neither does what it lights
     lamp.light.shadow.needsUpdate = true;
+    let fire = null;
+    scene.traverse((o) => { if (o.isPointLight && o.castShadow) fire = o; });
+    shadowPlan = createDepotShadows(scene, camera, fire);
   }
 
   const place = {
@@ -793,6 +808,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     toneMapping: THREE.NoToneMapping,
     update(dt) {
       if (!shadowsReady) shadowsOn();
+      shadowPlan?.update(dt);
       ground.update(dt);
       lamp.update(dt);
       hud.show(true);
@@ -850,5 +866,6 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       noise = 0;
     },
   };
+  window.__depot = { camera, posts, scene, terrain, navBoxes, shed, hut, update: (dt) => place.update(dt) }; // TEMP test
   return place;
 }

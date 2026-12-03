@@ -16,8 +16,14 @@ function lookKey(m) {
 /**
  * root: the scene (its world matrices must be up to date). keep: objects whose whole
  * subtree stays as it is. Returns how many meshes went in and how many came out.
+ * opts.cell: if set (metres), meshes are merged per square of that size instead of into one
+ * huge mesh, so the camera and every light's shadow camera can skip the chunks they don't see
+ * (one giant mesh is always "in view" and gets drawn in full in every shadow pass).
+ * opts.noCastBelow: meshes smaller than this (their longest side, m) stop casting shadows.
  */
-export function mergeStatic(root, keep = []) {
+export function mergeStatic(root, keep = [], opts = {}) {
+  const { cell = 0, noCastBelow = 0 } = opts;
+  const _box = new THREE.Box3(), _c = new THREE.Vector3(), _s = new THREE.Vector3();
   const skip = new Set(keep);
   const buckets = new Map();
   const visit = (o, visible) => {
@@ -27,7 +33,19 @@ export function mergeStatic(root, keep = []) {
       const g = o.geometry;
       const attrs = Object.keys(g.attributes).sort().join(',');
       if (!g.morphAttributes || Object.keys(g.morphAttributes).length === 0) {
-        const key = `${lookKey(o.material)}#${attrs}#${o.castShadow}${o.receiveShadow}`;
+        let chunk = '';
+        if (cell || noCastBelow) {
+          if (!g.boundingBox) g.computeBoundingBox();
+          _box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
+          _box.getSize(_s);
+          const longest = Math.max(_s.x, _s.y, _s.z);
+          if (noCastBelow && longest < noCastBelow) o.castShadow = false;
+          if (cell) {
+            _box.getCenter(_c);
+            chunk = longest > cell * 1.5 ? 'long' : `${Math.floor(_c.x / cell)},${Math.floor(_c.z / cell)}`;
+          }
+        }
+        const key = `${lookKey(o.material)}#${attrs}#${o.castShadow}${o.receiveShadow}#${chunk}`;
         if (!buckets.has(key)) buckets.set(key, []);
         buckets.get(key).push(o);
       }
