@@ -8,6 +8,7 @@ import { state } from '../state.js';
 import { createInteraction } from '../interact.js';
 import { autosave } from '../ui/savedFlash.js';
 import { currentStage, stillNeeded, canDonate, donate, stageIndex } from '../elevator.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 const fmtNum = (n) => (n >= 10 ? String(Math.round(n)) : String(Math.round(n * 100) / 100)).replace('.', ',');
 const unit = (id) => (id === 'money' ? 'rub.' : 'kg');
@@ -93,13 +94,14 @@ export function createElevatorPanel(camera, hit, isPlaying, sfx = {}) {
   function open() {
     if (isOpen) return;
     isOpen = true;
-    document.exitPointerLock?.(); // give the mouse back so you can click
+    openPanel('elevatorPanel'); // the panel takes the mouse
     render();
     root.style.display = 'flex';
   }
   function close() {
     isOpen = false;
     root.style.display = 'none';
+    closePanel('elevatorPanel');
   }
 
   // While the screen is open, keys don't reach the game (no walking behind it).
