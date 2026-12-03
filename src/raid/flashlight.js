@@ -1,9 +1,11 @@
-// The player's flashlight: a cone of light from your eyes in the direction
-// you're looking. One per raid scene (a light only shines in its own scene).
+// The player's flashlight: a cone of light from the torch in your hand (or your forehead with the
+// headlamp), aimed a little towards the middle of your view. Walls and doorframes block it (a shadow map). One per raid scene (a light only shines in its own scene).
 import * as THREE from 'three';
 import { RAID } from '../data/raid.js';
 import { flashlightLens } from './playerBody.js';
-import { hasHeadlamp, currentLamp, currentFilter } from './lightGear.js';
+import { hasHeadlamp, currentLamp, currentFilter, beamColor, beamCookie } from './lightGear.js';
+import { flashlightCookie } from './flashlightCookie.js';
+import { TORCH_CONVERGE, TORCH_SHADOW_MAP } from '../data/flashlight.js';
 
 // On or off (L on a raid). One switch for the whole game: you only carry one flashlight.
 let lit = true;
@@ -19,7 +21,14 @@ export const lightGivesAway = () => currentFilter().seen;
 const _up = new THREE.Vector3();
 
 export function createFlashlight(scene) {
-  const light = new THREE.SpotLight(0xfff2d6, 0, 26, THREE.MathUtils.degToRad(28), 0.45, 1.4);
+  const light = new THREE.SpotLight(0xffd98a, 0, 26, THREE.MathUtils.degToRad(28), 0.7, 1.4);
+  // One extra shadow map (the only one of your own): small, so a wall beside you blocks the beam cheaply.
+  light.castShadow = true;
+  light.shadow.mapSize.set(TORCH_SHADOW_MAP, TORCH_SHADOW_MAP);
+  light.shadow.camera.near = 0.1;
+  light.shadow.bias = -0.0006;
+  light.shadow.normalBias = 0.02;
+  light.map = flashlightCookie('retro'); // always set (swapped, never removed), so the shader never recompiles
   scene.add(light, light.target);
   const ahead = new THREE.Vector3();
   let time = 0;
@@ -36,11 +45,15 @@ export function createFlashlight(scene) {
       if (hasHeadlamp()) light.position.copy(camera.position).add(_up.set(0, 0.1, -0.05).applyQuaternion(camera.quaternion));
       else if (lens) light.position.copy(lens);
       else light.position.copy(camera.position).add(new THREE.Vector3(0.15, -0.25, 0).applyQuaternion(camera.quaternion));
-      light.target.position.copy(camera.position).addScaledVector(ahead, 10);
-      light.color.setHex(filter.color);
+      // Headlamp: straight where you look. Hand torch: crosses the middle of your view a few metres ahead.
+      light.target.position.copy(camera.position).addScaledVector(ahead, hasHeadlamp() ? 10 : TORCH_CONVERGE);
+      light.color.setHex(beamColor());
+      light.map = flashlightCookie(beamCookie());
+      light.penumbra = lamp.penumbra;
       light.distance = lamp.distance * filter.distance;
       light.angle = THREE.MathUtils.degToRad(lamp.angleDeg);
       light.intensity = lit ? strength * lamp.intensity * filter.intensity : 0;
+      light.shadow.autoUpdate = light.intensity > 0; // off: no redraw of the shadow map
     },
     off() { light.intensity = 0; },
     light, // the light itself (stealth.js skips it: your own lamp doesn't hide you)
