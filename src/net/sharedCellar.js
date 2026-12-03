@@ -16,7 +16,7 @@ import { myRole, send, onMessage, onFriendJoined, onRoleChange } from './net.js'
 
 const ADD = ['money', 'heat', 'fuel', 'reputation'];
 const ADD_MAPS = ['metals', 'inventory', 'donated'];         // id -> amount
-const SET = ['vehicle', 'prices', 'priceHistory', 'orders', 'news', 'chemNotes'];
+const SET = ['vehicle', 'prices', 'priceHistory', 'orders', 'news', 'chemNotes', 'lightFilter'];
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
