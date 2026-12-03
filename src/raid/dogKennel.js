@@ -2,11 +2,34 @@
 // a round-topped hole, an old quilted jacket hanging out of it, a dented tin bowl, a
 // chain to a stake. Built facing +z (the hole), standing on the ground.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const COL = { plank: 0x5a4632, plankDark: 0x4a3f2e, roof: 0x2a2926, seam: 0x1e1d1b, hole: 0x14160f, bowl: 0x8f8d84, chain: 0x2b2d27, rag: 0x41463a };
+const COL = { plank: 0x5a4632, plankDark: 0x4a3f2e, roof: 0x2a2926, seam: 0x1e1d1b, hole: 0x14160f, bowl: 0x8f8d84, chain: 0x3a3d36, rag: 0x41463a };
 const lambert = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
 const at = (mesh, x, y, z) => { mesh.position.set(x, y, z); return mesh; };
 const box = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lambert(c));
+
+// A chain of real links along a smooth curve through `pts` ([x, y, z]): oval iron rings,
+// every other one turned on its side, all merged into one mesh (about 40 links, one draw).
+function chain(pts) {
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+  const pitch = 0.055, n = Math.floor(curve.getLength() / pitch);
+  const ringGeo = new THREE.TorusGeometry(0.03, 0.009, 4, 8);
+  ringGeo.scale(1.45, 1, 1);                                   // oval: long along x
+  const geos = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), qr = new THREE.Quaternion();
+  const tan = new THREE.Vector3(), p = new THREE.Vector3(), x = new THREE.Vector3(1, 0, 0);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    curve.getPointAt(t, p);
+    curve.getTangentAt(t, tan);
+    q.setFromUnitVectors(x, tan);                               // long axis along the chain
+    qr.setFromAxisAngle(x, i % 2 ? Math.PI / 2 : 0.15);        // alternate: flat, then on edge
+    q.multiply(qr);
+    m.compose(p, q, new THREE.Vector3(1, 1, 1));
+    geos.push(ringGeo.clone().applyMatrix4(m));
+  }
+  return new THREE.Mesh(mergeGeometries(geos), lambert(COL.chain));
+}
 
 export function createKennel() {
   const g = new THREE.Group();
@@ -48,11 +71,14 @@ export function createKennel() {
   const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.11, 0.07, 9), lambert(COL.bowl));
   bowl.scale.set(1, 1, 0.85);
   g.add(at(bowl, 0.55, 0.035, D / 2 + 0.45));
-  g.add(at(box(0.05, 0.25, 0.05, COL.chain), -0.65, 0.12, D / 2 + 0.6));
-  for (let i = 0; i < 7; i++) {
-    const link = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 3, 6), lambert(COL.chain));
-    link.rotation.set(Math.PI / 2, i % 2 ? Math.PI / 2 : 0, 0);
-    g.add(at(link, -0.65 + i * 0.09, 0.02, D / 2 + 0.6 - i * 0.05));
-  }
+  // the stake with an iron ring, and a real chain from the ring: it hangs, then lies on the
+  // ground in a lazy curve to the kennel's doorway where the dog's collar clips on.
+  const stakeAt = [-0.7, D / 2 + 0.55];
+  g.add(at(box(0.06, 0.3, 0.06, COL.plankDark), stakeAt[0], 0.15, stakeAt[1]));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.011, 4, 10), lambert(COL.chain));
+  ring.rotation.y = 0.6;
+  g.add(at(ring, stakeAt[0], 0.27, stakeAt[1]));
+  g.add(chain([[stakeAt[0], 0.25, stakeAt[1] + 0.02], [stakeAt[0] + 0.05, 0.13, stakeAt[1] + 0.1], [stakeAt[0] + 0.14, 0.03, stakeAt[1] + 0.22],
+    [-0.38, 0.015, D / 2 + 0.95], [-0.05, 0.015, D / 2 + 1.0], [0.25, 0.015, D / 2 + 0.72], [0.18, 0.015, D / 2 + 0.38], [0.05, 0.04, D / 2 + 0.1]]));
   return g;
 }

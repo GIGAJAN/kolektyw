@@ -79,7 +79,7 @@ const views = createViews({ renderer, camera, player, colliders }, allPlaces, st
 startPlayerBody({ camera, player, views });
 
 // Playing with friends (src/net/): their figures, one shared cellar, and the room badge.
-startNetAvatars({ camera, player, views, places: allPlaces });
+startNetAvatars({ camera, player, views, places: allPlaces, colliders });
 startSharedCellar(); // in a room, the host's cellar is everyone's hub
 createNetBadge();
 
