@@ -91,6 +91,16 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#b5b1a0](https://placehold.co/60x30/b5b1a0/b5b1a0.png) | `#b5b1a0` | Dirty whitewash above the lamperia and on the hut ceiling |
 | ![#5b3a30](https://placehold.co/60x30/5b3a30/5b3a30.png) | `#5b3a30` | Worn sofa fabric in the hut (sat-flat patches `#4a2f27`) |
 | ![#8fa3b0](https://placehold.co/60x30/8fa3b0/8fa3b0.png) | `#8fa3b0` | Cold blue-grey glow of the old tube TV when it's on |
+| ![#6e3b2c](https://placehold.co/60x30/6e3b2c/6e3b2c.png) | `#6e3b2c` | Oxide-red planks of the covered goods wagons on the depot siding, darker boards `#5c3124` / `#653627` (`src/raid/depotTrain.js`, `depotTextures.js`) |
+| ![#3f5a4a](https://placehold.co/60x30/3f5a4a/3f5a4a.png) | `#3f5a4a` | Faded green hood of the old diesel shunter on the siding, eaten by rust `#5a3a26` |
+| ![#b39a4a](https://placehold.co/60x30/b39a4a/b39a4a.png) | `#b39a4a` | Faded yellow: the shunter's side stripe and buffer-beam warning stripes (with black `#1e1d1b`), also one graffiti colour |
+| ![#a0646a](https://placehold.co/60x30/a0646a/a0646a.png) | `#a0646a` | Faded graffiti on the wagons, with `#6a8aa0`, `#7a9a6a`, `#9a7aa0`, `#b39a4a` and paper `#e8dfc8`: old, washed-out spray, never bright (`src/raid/depotTextures.js`) |
+| ![#94543c](https://placehold.co/60x30/94543c/94543c.png) | `#94543c` | Red brick of the goods-shed (пакгауз), with darker bricks `#86452f` / `#7d4230` / `#743c2b`, grey mortar `#5f5d56` and soot `#100f0c` (`src/raid/depotWarehouse.js`) |
+| ![#6a675e](https://placehold.co/60x30/6a675e/6a675e.png) | `#6a675e` | Stone plinth under the goods shed, damp patches `#55534c` |
+| ![#3a4448](https://placehold.co/60x30/3a4448/3a4448.png) | `#3a4448` | Dirty window glass of the goods shed; darker cab glass `#2a3236` (lorry) and `#1a1f22` (shunter) |
+| ![#5e7470](https://placehold.co/60x30/5e7470/5e7470.png) | `#5e7470` | Faded blue-green paint of the dead lorry behind the shed (`src/raid/depotTruck.js`), tyres `#171514` |
+| ![#9a978c](https://placehold.co/60x30/9a978c/9a978c.png) | `#9a978c` | Cigarette smoke drifting up from a guard on a smoke break (`src/raid/guardSmoke.js`) |
+| ![#ffb060](https://placehold.co/60x30/ffb060/ffb060.png) | `#ffb060` | The papirosa's glowing tip when he draws on it; cools to `#4a1a10` between drags |
 
 ## 3. Places and architecture
 
@@ -106,6 +116,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Generated buildings seen from the yard (`src/ui/decor/place.js`): brick facade (brick-red `#8a4a35` family with grey mortar `#5f5d56`), a low rust-sheet gable roof (`#5a3a26`) on the kolkhoz, a stencilled plate over the door and a small caged lamp beside it (warm `#ffe3a8`, light `#ffb86a`).
 - Wall decoration (`src/ui/decor/`, words in `src/data/decor.js`): constructivist-style posters, bold diagonal bands and abstract gears, rays, a factory or an elevator tower, always with an invented Russian slogan and a small Polish line; torn corners and folds. Cyrillic stencil signs (ОПАСНО, НЕ ВХОДИТЬ, ЦЕХ №3, КОТЕЛЬНАЯ, ВЫХОД) on cream, moss or painted straight on the wall; rusty door numbers; a November 1997 calendar in the cellar; a faded concrete hoarding with a mural "ЗАВТРА БУДЕТ ЯСНО" in the courtyard. All made up: no real emblems, leaders or flags.
 - The guards' hut (kanciapa) at the depot (`src/raid/guardHut.js`): a 5 × 6 m booth of grey silicate brick (`#85837b`) with a tar-paper mono-pitch roof (`#2a2926`), a plank door left half open, a stencilled ОХРАНА plate, one small window glowing stove-orange. Inside: green oil-paint lamperia to 1.4 m (`#4f6b4c`) under dirty whitewash (`#b5b1a0`), plank floor (`#5a4632`), a koza (small iron stove, `#2b2d27`) with its pipe through the roof and a rusty kettle on top, an old sofa (`#5b3a30`) with a moss blanket, an old wooden tube TV with rabbit ears on a stand (cold `#8fa3b0` glow when on), a plank table with the guard-green radio, a newspaper and — on vodka nights — a bottle, two glasses, bread and a pickle jar, two stools, a calendar on the wall. One warm light (the stove, `#ff8a3c`).
+- The depot siding and goods shed (`src/raid/depotWarehouse.js`, `depotTrain.js`, `depotTruck.js`), about 50 m from the hut: a dead-end siding on weedy ballast with a buffer stop; an old Soviet diesel shunter (in the spirit of the TGM23 — three axles with coupling rods, a long low hood with a cab at one end, no badge, only a made-up number "0417") in faded green `#3f5a4a` with a yellow stripe; two covered goods wagons in oxide red `#6e3b2c` covered in faded graffiti (made-up words: ZŁOM, ДЕПО, ТУПИК, SZARIK…). Behind them a late-19th-century Russian red-brick goods shed (пакгауз, dated 1899): arched windows with iron frames and some panes smashed or boarded, brick pilasters, a stepped cornice, a gabled roof of rusty corrugated iron with holes, a stone plinth, a wooden loading platform with a canopy along the tracks. The walls are blackened with soot above every window and under the eaves, with rust and water streaks, damp and moss low down, a ghost of an old painted sign. Behind the shed a dead ZIL-130-style lorry (no badge) in faded `#5e7470`, flat tyres, a cracked windscreen, a side board hanging open, weeds through the wheels. The guards patrol round all of it.
 - Radar base (`src/raid/radarBaseLocation.js`, `generator/radarYard.js`): a grey concrete bunker (`#8f8d84`, dark floors `#3a3d36`) with a control room (steel consoles with dark screens and one dim green lamp `#3d5a3a`) and racks of military boards, inside a fenced compound: concrete panels with a rust top bar (`#5a3a26`) and a padlocked gate, a gap far away, bare trees outside, a tall four-legged aluminium lattice antenna (`#a7adaf`) lost in the fog. In the field in front of the bunker lie small half-buried mines: dark steel discs (`#2b2d27`) with a rust ring and a dull brass pin (`#e0b25a`) that glints in the flashlight. One hot room (darker floor `#2b2d27`) with a dosimeter. Soldiers are the thin guard model in the same coat (`#4a4f3f`), silent except for boots. No new colours.
 
 ## 4. Light and weather
@@ -113,6 +124,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Fog that eats everything past ten metres.
 - A single flashlight cone; the guard's wide, swaying beam.
 - Daylight in thin stripes through broken windows and half-open doors.
+- Guards switch their torches off when they rest (sitting, asleep, drinking, a smoke break): then the only light on them is the ember of a papirosa.
 - The orange glow of the cellar stove, the only warm light in the game.
 - Late autumn and winter: wet concrete, grey sky, breath in the air.
 - Flickering fluorescent tubes in the depot office.
@@ -185,6 +197,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Generator and furnace (`src/cellar/sounds.js`, `cellarAudio.js`): the petrol generator is a light, quick put-put, the diesel a slow heavy chug, both quiet when idling and swelling for a few seconds when a machine draws power; the smelting furnace roars deeper than the brick stove, with a low blower rumble underneath.
 - Chemical lab (`src/minigames/chemLabSounds.js`): bubbling in a plastic tub (little rising bloops), a soft glass clink for a clean yield, a long dull hiss when fumes escape. All quiet.
 - The guards' hut (`src/raid/sounds/hutSounds.js`): the koza crackling (always lit), a radio playing a far-off made-up accordion tune under static while someone is inside, snoring when one is asleep, and on vodka nights the TV murmuring to nobody, glasses clinking and a swallow at every glass. Heard from a few metres outside the door.
+- Smoke break: a match struck (dry scratch, a flare, then a long tired exhale) when a guard lights up (`src/raid/sounds/raidSounds.js`, 'match').
 - Militia raid (`src/cellar/policeRaid.js`): three dull knuckle knocks on wood, a heavy low thud and splintering when the door goes, boots on concrete, and a muffled radio murmur nobody can understand. No shouting voices, only the caption text.
 
 ## 7. Inspirations (games, films, photos)

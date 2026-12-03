@@ -93,6 +93,7 @@ export function createGuardSounds(post, scene) {
         playBuffer(s.dog, raidBuffer('bark'), { volume: D.barkVolume * 0.6 });
       }
       if (post.state === 'shakedown') playBuffer(s.keys, raidBuffer('keys'), { volume: G.keysVolume });
+      if (post.state === 'smoke' || post.state === 'bribed') playBuffer(s.breath, raidBuffer('match'), { volume: G.drinkVolume });
       prevState = post.state;
     }
 

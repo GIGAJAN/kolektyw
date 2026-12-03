@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import { GUARD_COLORS as C, GUARD_TUNING as T } from '../data/guards.js';
+import { addCigarette, animateSmoking } from './guardSmoke.js';
 
 const materials = new Map();
 function mat(color) {
@@ -533,6 +534,11 @@ export function createGuard(variantName = 'kaban') {
   headPivot.add(head);
 
   buildFace(headPivot, v);
+  // The papirosa in the corner of his mouth (hidden until he smokes), set on the head's
+  // surface the same way the face features are.
+  const R = v.headR, sy = v.headStretch;
+  const surf = (x, y) => 0.95 * R * Math.sqrt(Math.max(0.05, 1 - (x / R) ** 2 - (y / (R * sy)) ** 2));
+  const smoke = addCigarette(guard, headPivot, R, sy, surf);
 
   if (v.hat === 'ushanka') {
     const hat = buildUshanka(v);
@@ -561,6 +567,8 @@ export function createGuard(variantName = 'kaban') {
     hipY: v.hipY,
     seated: null,   // null | 'sleep' | 'drink' — see setSeated()
     sip: 0,         // 0..1, how far the glass is raised while drinking
+    smoke,          // the cigarette and its smoke (guardSmoke.js)
+    smoking: false,
   };
   return guard;
 }
@@ -592,6 +600,7 @@ export function animateGuard(guard, dt, moving, speedScale = 1) {
   p.headPivot.rotation.z = Math.sin(u.sway * 1.25 - 0.7) * 0.055;
   p.headPivot.rotation.y = Math.sin(u.sway * 0.55) * 0.10;
   if (u.seated) seatedPose(u, p);
+  animateSmoking(guard, dt);
 }
 
 // Sitting in the hut. His hips land on a seat about 0.46 m high, legs sprawled forward
@@ -630,10 +639,23 @@ export function setSeated(guard, mode) {
   u.sip = 0;
   u.parts.baton.visible = mode !== 'drink';
   u.parts.glass.visible = mode === 'drink';
-  // Sitting down, the torch lies in his lap or on the table: a dim puddle of light on the
-  // floor, not a beam (a full beam would bleach the little room). Same light, just dimmer.
-  u.parts.light.intensity = mode ? T.beamIntensity * 0.12 : T.beamIntensity;
-  u.parts.cone.visible = !mode;
+}
+
+/**
+ * Torch on or off. Off, the light stays in the scene at zero (switching a light in and
+ * out of a scene makes every material rebuild, which stutters), the cone goes and the
+ * glass goes dark. He switches it off whenever he settles down: sitting, a smoke.
+ */
+export function setTorch(guard, on) {
+  const p = guard.userData.parts;
+  p.light.intensity = on ? T.beamIntensity : 0;
+  p.cone.visible = on;
+  p.lens.material.color.setHex(on ? C.lens : C.lensOff);
+}
+
+/** The papirosa: lit and in his mouth, or not. The smoke cycle is in guardSmoke.js. */
+export function setSmoking(guard, on) {
+  guard.userData.smoking = on;
 }
 
 // The baton blow, in three phases, each driven by k from 0 to 1:

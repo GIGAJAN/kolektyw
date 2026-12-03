@@ -324,9 +324,11 @@ export function createGuardHut() {
       // walk through the door instead of through the bricks.
       const doorZ = (DOOR.z0 + DOOR.z1) / 2;
       api.door.in = toWorld(IX - 0.45, doorZ);
-      api.door.out = toWorld(W / 2 + 0.7, doorZ);
+      api.door.out = toWorld(W / 2 + 1.0, doorZ);   // far enough out to clear the walls when walking round
       // Something worth the risk: the guards keep a confiscated coil by the TV.
       api.lootSpot = toWorld(IX - 0.45, 2.3);
+      // The hut as a box on the ground, for walking round it from outside (navObstacles.js).
+      api.navBox = { x0: x - W / 2, z0: z - D / 2, x1: x + W / 2 + 0.5, z1: z + D / 2 };
       return api;
     },
     /** True if a point is inside the hut's four walls (the doorway counts as outside). */

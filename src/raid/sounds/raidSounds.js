@@ -169,6 +169,19 @@ function sigh() {
   return makeBuffer(1.0, (t, i) => (data[i] ?? 0) + air(noise(), 800, 0.35) * 0.9 * Math.sin((Math.PI * Math.min(1, t / 1.0)) ** 1.0) * 0.5);
 }
 
+// Striking a match for a smoke: a dry scratch, the flare's hiss, then a slow breath out.
+function match() {
+  const edge = highpass(1800);
+  const air = resonator();
+  return makeBuffer(1.6, (t) => {
+    let s = 0;
+    if (t < 0.12) s += edge(noise()) * Math.sin((Math.PI * t) / 0.12) * 0.8;           // scratch
+    if (t > 0.1 && t < 0.7) s += edge(noise()) * Math.exp(-(t - 0.1) / 0.18) * 0.35;  // flare
+    if (t > 0.8) s += air(noise(), 600, 0.3) * Math.sin((Math.PI * (t - 0.8)) / 0.8) * 0.5; // first drag out
+    return s;
+  });
+}
+
 // Passed out in the hut: a rattling breath in, a lower one out.
 function snore() {
   const throat = resonator();
@@ -493,6 +506,7 @@ const RECIPES = {
   swallow: { variants: 1, make: swallow },
   sigh: { variants: 1, make: sigh },
   snore: { variants: 1, make: snore },
+  match: { variants: 1, make: match },
   pant: { variants: 1, make: pant },
   bark: { variants: 3, make: bark },
   whine: { variants: 1, make: whine },

@@ -18,6 +18,9 @@ export const GUARD_TUNING = {
 
   drinkEvery: [25, 40],     // s, random in range. Beam drops to the ground: free window
   drinkFor: 4,              // s
+  smokeEvery: [35, 60],     // s between smoke breaks on patrol (torch off, papirosa lit)
+  smokeFor: 10,             // s
+  smokeSight: 0.35,         // with the torch off he sees only this share of viewDistance
 
   suspiciousFor: 4,         // s of shouting into the dark before he lets it go
   shakedownRange: 3,        // m — how close he gets before he blocks your way
@@ -125,6 +128,11 @@ export const GUARD_LINES = {
     { ru: 'Зарплату не платят, а я ходи.', pl: 'Pensji nie płacą, a ja mam chodzić.' },
     { ru: 'Холодно, как в собачьей будке.', pl: 'Zimno jak w psiej budzie.' },
     { ru: 'Порядок был. При Союзе был порядок.', pl: 'Był porządek. Za Związku był porządek.' },
+  ],
+  smoke: [
+    { ru: 'Так... перекур.', pl: 'No... przerwa na dymka.' },
+    { ru: 'Спички... где спички опять?', pl: 'Zapałki... gdzie znowu zapałki?' },
+    { ru: 'Курить вредно. Жить вообще вредно.', pl: 'Palenie szkodzi. Życie w ogóle szkodzi.' },
   ],
   drink: [
     { ru: 'Ну, за здоровье.', pl: 'No to zdrowie.' },

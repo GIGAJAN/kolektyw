@@ -5,7 +5,7 @@
 // shown only while you're in the depot.
 const STATE_PL = {
   patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', summon: 'woła cię do siebie',
-  asleep: 'śpi w kanciapie', vodka: 'pije wódkę w kanciapie',
+  asleep: 'śpi w kanciapie', vodka: 'pije wódkę w kanciapie', smoke: 'pali papierosa',
   shakedown: 'targuje się', beat: 'bije pałką', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza',
   bribed: 'przekupiony',
 };

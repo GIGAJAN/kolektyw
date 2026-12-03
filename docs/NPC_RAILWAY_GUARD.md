@@ -233,6 +233,7 @@ DOG
 |---|---|---|---|
 | **Patrol** | Walks his route, sways, light wanders, dog pulls | Muttering, keys, dog panting | Stay out of the beam; listen for the keys |
 | **Drink break** | Stops, beam drops to the ground | A sigh, a swallow | **Free window** — move now |
+| **Smoke break** | Every 35–60 s of patrol he stops, **switches his torch off** and lights a papirosa: a drag every few seconds, the tip glows, smoke drifts up. Sees only about a third as far. About 10 s | A match struck, a long exhale, «Так... перекур.» | **Free window**, like the drink break: slip past in the dark. Come close or make noise and he's suspicious at once |
 | **Suspicious** | Stops, shouts into the dark, sets the dog sniffing | Shouted questions | Freeze, or feed the dog. He gives up on his own |
 | **Summon** | He has seen you. Stops, keeps the torch on you and calls you over; **noise jumps**. A **30 s countdown** shows on screen; the dog strains at the lead | «Иди сюда!», barking | **Walk up to him and pay 40 (E).** Ignore him for 30 s and the dog comes off the lead and bites; the price is then 60 |
 | **Shakedown** | You came to him. Blocks your way and names his price. The countdown is paused | The negotiation, below | Pay. Walk off and the countdown carries on. Stand there and don't pay and he reaches for the baton |
@@ -242,6 +243,10 @@ DOG
 | **Asleep** | 20% of raids: one of them sits asleep on the sofa in the hut, chin on his chest, torch in his lap, his dog asleep at his feet | Snoring, mumbling in his sleep, the radio | Don't walk right up to him and don't run nearby. The confiscated coil by the TV is yours if you're quiet. Woken: «А?! Кто здесь?!» and he comes out after you |
 | **Vodka** | 10% of raids: both guards at the table in the hut with a bottle, the TV on, dogs lying by the stove | Toasts, arguments, glasses clinking, the TV, the radio | They're busy and loud: walk past the hut. Run near it, come close or step in through the door and both get up at once |
 | **Bribed** | Turns his back, looks away | Grateful mumbling | Walk past. He does not follow |
+
+**Torch and cigarette.** Whenever he is at rest (a smoke break, asleep, drinking in the hut) his torch is off. He smokes on a smoke break, at the vodka table and once he's been paid.
+
+**His beat.** Kaban walks the open yard by the hut and the front of the siding; Suchar walks round the goods shed, the train and the dead lorry behind it. Both walk round the big things instead of through them, and neither can see you through the shed, the wagons, the locomotive or the lorry.
 
 ## What he says
 

@@ -23,6 +23,9 @@ import { createGuardHut } from './guardHut.js';
 import { rollHutEvent, hutMood } from './hutEvents.js';
 import { createHutSounds } from './sounds/hutSounds.js';
 import { DEBUG } from '../debug.js';
+import { createWarehouse } from './depotWarehouse.js';
+import { createShunter, createBoxWagon, createSiding } from './depotTrain.js';
+import { createTruck } from './depotTruck.js';
 
 const SIZE = 40;                               // the depot reaches from -40 to +40 m
 const CAR_SPOT = new THREE.Vector3(3.4, 0, 25);
@@ -51,6 +54,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   scene.fog = new THREE.Fog(fogColor, 6, 50);
 
   const flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const V3 = (x, z) => new THREE.Vector3(x, 0, z);
   const colliders = [];
   const solid = (mesh) => {
     mesh.updateMatrixWorld(true);
@@ -123,6 +127,43 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   const hut = createGuardHut().place(-17, -6);
   scene.add(hut.group);
   colliders.push(...hut.colliders());
+
+  // About 50 m from the hut: a siding off the main line, a dead shunter and two graffiti'd
+  // wagons on it, the old goods shed beside it, and a rusted lorry behind the shed.
+  // The guards walk round all of it (navBoxes) and can't see through it (sightBoxes).
+  const navBoxes = [hut.navBox];
+  const sightBoxes = [];
+  const SIDING_X = 16.5;
+  scene.add(createSiding([V3(1.2, 20), V3(SIDING_X, 5), V3(SIDING_X, -34.5)]));
+  const parked = [];   // [vehicle, centre z]
+  parked.push([createShunter(), -0.8]);
+  parked.push([createBoxWagon(52), -12.0]);
+  parked.push([createBoxWagon(417), -26.3]);    // uncoupled: a gap you can squeeze through
+  for (const [v, z] of parked) {
+    v.group.position.set(SIDING_X, 0, z);
+    scene.add(v.group);
+    const half = v.length / 2 - 0.4;
+    colliders.push(new THREE.Box3(new THREE.Vector3(SIDING_X - 1.5, 0, z - half), new THREE.Vector3(SIDING_X + 1.5, 4.4, z + half)));
+    sightBoxes.push({ x0: SIDING_X - 1.5, z0: z - half, x1: SIDING_X + 1.5, z1: z + half });
+  }
+  const shed = createWarehouse().place(27, -24);
+  scene.add(shed.group);
+  colliders.push(...shed.colliders);
+  sightBoxes.push(...shed.sightBoxes);
+  // The train and the shed count as one block for walking round: the corridor between
+  // them is too tight for a guard and his dog, which makes it a good place to hide.
+  navBoxes.push({ x0: SIDING_X - 1.6, z0: shed.navBox.z0, x1: shed.navBox.x1, z1: 4.0 });
+  const truck = createTruck();
+  truck.group.position.set(37.6, 0, -22.5);
+  truck.group.rotation.y = 0.22;
+  scene.add(truck.group);
+  truck.group.updateMatrixWorld(true);
+  const truckBox = new THREE.Box3().setFromObject(truck.group);
+  truckBox.max.y = 3;
+  colliders.push(truckBox);
+  const tb = { x0: truckBox.min.x, z0: truckBox.min.z, x1: truckBox.max.x, z1: truckBox.max.z };
+  navBoxes.push(tb);
+  sightBoxes.push(tb);
   const hutSounds = createHutSounds(hut, scene);
   // ?debug&scene=depot&hut=asleep (or vodka, none) forces tonight's roll, for testing.
   const hutForce = DEBUG ? new URLSearchParams(location.search).get('hut') : null;
@@ -132,6 +173,14 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   for (const [itemId, x, y, z, turn] of LOOT) {
     const model = createCableModel(itemId);
     model.position.set(x, y, z);
+    model.rotation.y = turn;
+    scene.add(model);
+    pickups.add(model);
+  }
+  // Two more round the goods shed: in the tight corridor behind the wagons, and by the lorry.
+  for (const [itemId, x, z, turn] of [['lead_sheathed_cable', 20.2, -33.2, 0.4], ['power_cable_copper', 34.9, -27.5, 1.1]]) {
+    const model = createCableModel(itemId);
+    model.position.set(x, 0, z);
     model.rotation.y = turn;
     scene.add(model);
     pickups.add(model);
@@ -203,8 +252,10 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // arrive, so you hear him coming (keys, muttering) before he can notice you.
   const farthestFromStart = (route) =>
     route.reduce((best, p, i) => (p.distanceTo(START) > route[best].distanceTo(START) ? i : best), 0);
-  const route1 = [V(-4, 17), V(-4, -2), V(4, -10), V(4, 13)];
-  const route2 = [V(9, -18), V(-9, -22), V(-9, 2), V(9, -4)];
+  // КАБАН walks the main line, past his hut and down along the train; СУХАРЬ walks a
+  // loop right round the siding, the goods shed and the lorry.
+  const route1 = [V(-4, 17), V(-4, -2), V(-11, -10.5), V(4, -16), V(11, -35), V(10, -6), V(4, 13)];
+  const route2 = [V(13, 6), V(13, -16), V(13, -38.2), V(34.2, -38.2), V(34.2, -24), V(34.2, 5.5), V(24, 6)];
   // Each guard gets his own sounds (keys, steps, muttering, his dog). A line on the
   // HUD also plays as a murmur or a shout from that guard.
   const guardSounds = [];
@@ -235,6 +286,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     return post;
   };
   const posts = [makePost('kaban', route1), makePost('suchar', route2)];
+  for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; }
   // Back to their start points for a new raid, and a fresh roll for the hut.
   const resetGuards = () => { for (const p of posts) p.reset(); rollHutEvent(posts, hut, hutForce); };
   rollHutEvent(posts, hut, hutForce);

@@ -19,9 +19,10 @@ import * as THREE from 'three';
 import {
   GUARD_TUNING, GUARD_VARIANT_TUNING, DOG_TUNING as D, HUT_TUNING as H, GUARD_LINES, rollGuardName, rollDogName,
 } from '../data/guards.js';
-import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated } from './guardModel.js';
+import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
 import { sightScale } from './flashlight.js';
+import { steer, blocksSight } from './navObstacles.js';
 
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
@@ -51,6 +52,9 @@ function beamDrop(state) {
   if (state === 'vodka') return 35;
   return 0;
 }
+// At rest he switches the torch off; on a break, at the table, or paid off he lights up.
+const TORCH_OFF = ['asleep', 'vodka', 'smoke'];
+const SMOKING = ['smoke', 'vodka', 'bribed'];
 const seatFor = (state) => (state === 'asleep' ? 'sleep' : state === 'vodka' ? 'drink' : null);
 
 export class GuardPost {
@@ -97,6 +101,8 @@ export class GuardPost {
     this.lastKnown = new THREE.Vector3();
     this.hut = null;        // the guards' hut (guardHut.js), so he walks through its door, not its walls
     this.partner = null;    // the other guard: drinking together, they get up together
+    this.nav = null;        // big things to walk round ({x0,z0,x1,z1}, navObstacles.js)
+    this.sightBoxes = null; // big things he can't see through
     this.targetId = null;   // multiplayer: which player he's dealing with (see depot.js)
     this.moving = false;
     this.pace = 0;
@@ -178,6 +184,8 @@ export class GuardPost {
     this.sayTimer = 0;
     this.nextDrink = THREE.MathUtils.randFloat(T.drinkEvery[0], T.drinkEvery[1]);
     this.sinceDrink = 0;
+    this.nextSmoke = between(T.smokeEvery);
+    this.sinceSmoke = 0;
     this.lastKnown.set(0, 0, 0);
     this.paid = false;
     this.swing = null;            // { phase: 'windup' | 'strike' | 'recover', t, k }
@@ -190,6 +198,7 @@ export class GuardPost {
     this.nextLine = 0;
     setStrikePose(this.guard, null);
     setSeated(this.guard, null);
+    this.applyLook();
     this.onPrompt(null); // no bribe prompt left over from the last raid
 
     this.dogMode = 'leashed';      // 'leashed' | 'loose' | 'distracted' | 'returning' | 'resting'
@@ -215,6 +224,7 @@ export class GuardPost {
       if (next === 'patrol') { this.pursuit = 0; this.summonLeft = null; this.overdue = false; }
     }
     this.state = next;
+    this.applyLook();
     window.dispatchEvent(new CustomEvent('raid:guard', { detail: { id: this, state: next } })); // the score listens (audio/music.js)
     this.timer = 0;
     this.sayTimer = 0;
@@ -256,12 +266,24 @@ export class GuardPost {
    * one of the two is inside it and the other isn't, otherwise straight there.
    */
   via(from, target) {
+    const goal = this.hutVia(from, target);
+    // ...and round the shed, the train and the lorry rather than through them.
+    return this.nav ? steer(from, goal, this.nav) : goal;
+  }
+
+  hutVia(from, target) {
     const h = this.hut;
     if (!h) return target;
     const a = h.inside(from), b = h.inside(target);
     if (a === b) return target;
     if (a) return groundDist(from, h.door.in) > 0.3 && !h.inDoorway(from) ? h.door.in : h.door.out;
     return h.inDoorway(from) ? h.door.in : h.door.out;
+  }
+
+  /** Torch and cigarette follow the state (also on a friend's computer, via setState). */
+  applyLook() {
+    setTorch(this.guard, !TORCH_OFF.includes(this.state));
+    setSmoking(this.guard, SMOKING.includes(this.state));
   }
 
   /** True if the hut's walls stand between him and a point (the doorway counts as open). */
@@ -309,9 +331,13 @@ export class GuardPost {
 
   sees(dist, toPlayer, swayDeg) {
     const T = this.t;
-    if (this.state === 'drink' || dist > T.viewDistance * sightScale()) return false; // a dark player is seen later
+    const range = T.viewDistance * (this.state === 'smoke' ? T.smokeSight : 1);
+    if (this.state === 'drink' || dist > range * sightScale()) return false; // a dark player is seen later
     // Brick walls: from inside the hut he only sees inside it (the doorway counts as both).
-    if (this.wallBetween(_w.copy(this.guard.position).addScaledVector(toPlayer, dist))) return false;
+    const seen = _w.copy(this.guard.position).addScaledVector(toPlayer, dist);
+    if (this.wallBetween(seen)) return false;
+    // Hiding behind the train or round the corner of the shed works.
+    if (this.sightBoxes && blocksSight(this.guard.position, seen, this.sightBoxes)) return false;
     _w.set(0, 0, 1).applyQuaternion(this.guard.quaternion);        // the model faces +z
     const fwd = Math.atan2(_w.x, _w.z);
     const ang = Math.atan2(toPlayer.x, toPlayer.z);
@@ -397,6 +423,7 @@ export class GuardPost {
     this.sayTimer += dt;
     this.swayT += dt;
     this.sinceDrink += dt;
+    this.sinceSmoke += dt;
     this.age += dt;
 
     _v.subVectors(player.position, this.guard.position);
@@ -425,6 +452,11 @@ export class GuardPost {
           this.setState('drink');
           break;
         }
+        if (this.sinceSmoke > this.nextSmoke) {
+          this.say('smoke');
+          this.setState('smoke');
+          break;
+        }
         // Nobody notices you in the first seconds: you arrive unseen and have time to listen.
         const alert = this.age > T.arrivalGrace &&
           (this.sees(dist, toPlayer, swayDeg) || this.hears(dist, player) || this.dogSmells(player));
@@ -432,6 +464,22 @@ export class GuardPost {
           this.lastKnown.copy(player.position);
           this.say('suspicious');
           this.setState('suspicious');
+        }
+        break;
+      }
+
+      case 'smoke': {
+        // A smoke break: he stops, switches the torch off and lights up. Without the beam
+        // he only sees what's close; his ears and his dog's nose work as always.
+        const alert = this.sees(dist, toPlayer, 0) || this.hears(dist, player) || this.dogSmells(player);
+        if (alert) {
+          this.lastKnown.copy(player.position);
+          this.say('suspicious');
+          this.setState('suspicious');
+        } else if (this.timer > T.smokeFor) {
+          this.sinceSmoke = 0;
+          this.nextSmoke = between(T.smokeEvery);
+          this.setState('patrol');
         }
         break;
       }
