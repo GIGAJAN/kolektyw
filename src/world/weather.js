@@ -45,8 +45,21 @@ export function dayTemp(day) {
   return Math.round((base + (rnd(day, 2) * 2 - 1) * WEATHER.tempSpread) * 10) / 10;
 }
 
+// Debug (menu on the pause screen): force today's weather. Session only, never saved.
+let override = null; // { kind, snow }
+/** Force a kind ('clear'...'fog') and optionally snow; null goes back to the normal weather. */
+export function setWeatherOverride(kind, { snow = false } = {}) {
+  override = kind && WEATHER.look[kind] ? { kind, snow: !!snow } : null;
+}
+export const getWeatherOverride = () => override;
+function forced(day) {
+  const temp = override.snow ? Math.min(dayTemp(day), -2) : dayTemp(day);
+  return { kind: override.kind, temp, snow: override.snow, ...WEATHER.look[override.kind] };
+}
+
 /** The weather of a whole day: { kind, snow, temp, cloud, rain, fog, wind }. */
 export function dayWeather(day) {
+  if (override && day === state.day) return forced(day);
   const kind = kindOf(day);
   const temp = dayTemp(day);
   return { kind, temp, snow: temp < 1 && (kind === 'rain' || kind === 'drizzle'), ...WEATHER.look[kind] };
@@ -57,6 +70,7 @@ export function dayWeather(day) {
  * little gusting. { kind, snow, temp, cloud, rain, fog, wind } (numbers 0..1, temp in °C).
  */
 export function weatherAt(day, minutes) {
+  if (override && day === state.day) return forced(day); // no blending into tomorrow
   const a = dayWeather(day);
   // Evening into night: blend towards tomorrow so the change happens while you play.
   let k = 0;

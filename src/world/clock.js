@@ -15,6 +15,7 @@ import { weatherAt } from './weather.js';
 
 const jumpFns = [];
 const dayFns = [];
+let speed = 1; // debug multiplier (x1 / x10 / x60), session only
 let frozen = 0; // >0 while something holds the clock (a cut-scene, a fade)
 
 /** Called after a jump forward (travel, sleep): fn(minutesJumped). */
@@ -35,10 +36,14 @@ function addMinutes(m) {
   }
 }
 
+/** Debug: run the clock k times faster while playing (1 = normal). Not saved. */
+export function setClockSpeed(k) { speed = k > 0 ? k : 1; }
+export const getClockSpeed = () => speed;
+
 /** Real-time ticking; call every frame with the frame time and whether the game is being played. */
 export function tickClock(dt, playing) {
   if (!playing || frozen > 0 || !(dt > 0)) return;
-  addMinutes(dt * TIME.minutesPerSecond);
+  addMinutes(dt * TIME.minutesPerSecond * speed);
 }
 
 /** Jump forward (travel, sleep, waiting). Saves afterwards. */
