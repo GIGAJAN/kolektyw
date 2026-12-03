@@ -107,7 +107,7 @@ function plankBridge(x, z, half) {
 }
 
 // camera, player: shared with the rest of the game. isPlaying: not paused and in the depot.
-export function createDepot({ camera, player, isPlaying, failRaid }) {
+export function createDepot({ camera, player, isPlaying, failRaid, carrying = () => false }) {
   const scene = new THREE.Scene();
   const fogColor = 0x191c18; // a touch lighter than before, with a cold sky behind it, so the far end has depth
   scene.background = new THREE.Color(0x232a2c);
@@ -620,6 +620,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   });
   for (const p of posts) {
     p.rooms = [shed]; p.beamBlockers = colliders;
+    // МУСОР takes money only from someone with nothing on them (a friend's bag isn't known here: counts as empty).
+    p.carrying = () => isMe(p.targetId) && carrying();
     // Uneven ground: the ditch, bridges, slabs, ballast and sleepers (depotTerrain.js), the hut, the
     // shed's raised floor, the dock and steps, the water tower (add more with one line each).
     p.heightSources = [ground.heightAt, terrain.heightAt, hut.heightAt, tower.heightAt, (x, z) => { const f = shed.floorAt(x, z); return f > 0 ? f : null; }];

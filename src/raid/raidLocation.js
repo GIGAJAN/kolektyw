@@ -110,7 +110,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
   // Turns a location definition into a "place" for views.js.
   function build(location) {
     const isPlaying = () => isActive(location.id) && player.isActive();
-    const made = location.create({ camera, player, isPlaying, failRaid });
+    const made = location.create({ camera, player, isPlaying, failRaid, carrying: () => bag.weight() > 0 });
     const { scene } = made;
 
     const sounds = createPlaceSounds({ scene, camera, placeId: made.soundsLike ?? location.id }); // footsteps, wind, far-off noises

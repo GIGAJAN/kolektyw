@@ -94,6 +94,7 @@ export class GuardPost {
 
     this.variant = variant;
     this.role = variant === 'kapiszon' ? 'young' : variant === 'musor' ? 'old' : null; // the second crew
+    this.carrying = () => false;   // set by the depot: does his target have scrap in the bag?
     this.crew = crew;       // all the posts in the depot (the alarm goes to every one of them)
     this.follow = null;     // old: the young one he trails behind
     this.buddy = null;      // young: the old one he waits for
@@ -278,6 +279,8 @@ export class GuardPost {
   // quiet: a friend's copy following the host — just the state, none of the side effects.
   setState(next, quiet = false) {
     if (!quiet && this.alarmed && (next === 'summon' || next === 'shakedown')) { this.overdue = true; next = 'chase'; } // no more talking
+    // МУСОР: caught with scrap on you, there is nothing to talk about. He goes straight for you.
+    if (!quiet && this.role === 'old' && this.carrying() && (next === 'summon' || next === 'shakedown')) { this.overdue = true; next = 'chase'; }
     if (!quiet) {
       if (this.state === 'aim' && next !== 'aim') { setFiring(this.guard, 0); this.shot = false; }
       if ((this.state === 'summon' || this.state === 'shakedown' || this.state === 'beat') && next !== this.state) {
@@ -383,12 +386,14 @@ export class GuardPost {
     this.lateShown = true;
     if (this.alarmed) { this.onPrompt(DUO.alarm.text); return; }
     if (this.role === 'young') { this.onPrompt('Ten młody nie bierze łapówek — uciekaj'); return; }
+    if (this.role === 'old' && this.carrying()) { this.onPrompt('Masz złom przy sobie — stary nie bierze, bije. Uciekaj'); return; }
     this.onPrompt(`Za późno na układy — ${this.hasDog ? 'pies spuszczony' : 'strażnik idzie po ciebie'}, uciekaj`);
   }
 
   /** What it costs right now to make him stop, or 0 if he is not taking money. */
   price() {
     if (this.alarmed || this.role === 'young') return 0;   // the alarm is up (or he is the young one): nobody can be bought
+    if (this.role === 'old' && this.carrying()) return 0;   // МУСОР: no deal while you carry scrap
     if (this.overdue) return 0;     // the deal window closed: "too late", no price at any state
     if (this.state === 'shakedown') return this.t.bribePrice;
     if (this.state === 'beat') return this.t.beatPrice;

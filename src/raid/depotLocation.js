@@ -7,5 +7,5 @@ export const depot = {
   name: 'Zajezdnia (noc)',
   tier: 3,
   blurb: 'Nocna zajezdnia kolejowa: drut trakcyjny, strażnicy i psy.',
-  create: ({ camera, player, isPlaying, failRaid }) => createDepot({ camera, player, isPlaying, failRaid }),
+  create: (ctx) => createDepot(ctx),
 };
