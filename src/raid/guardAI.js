@@ -233,6 +233,8 @@ export class GuardPost {
     this.alarmed = false;         // the young one fired the alarm: hostile, and no money taken, until the raid is over
     this.fireCd = 0;              // young: s until the revolver is loaded again
     this.delegateCd = 0;          // old: s until he sends the young one to check a noise again
+    this.youngBusyT = 0;          // old: s the young one has been checking or closing in
+    this.unreachable = false;     // you are up on a roof or a wagon: baton and dog can't reach you
     this.shot = false;            // young: the blank has been fired in this AIM
     this.lostT = 0;               // young: s since he last saw you while closing in
     this.flashT = 0;              // muzzle flash
@@ -520,8 +522,14 @@ export class GuardPost {
   // as both), the train and the depot's other big things (sightBoxes).
   clearLine(target) {
     if (!target) return true;
-    if (this.wallBetween(target)) return false;
-    if (this.sightBoxes && blocksSight(this.guard.position, target, this.sightBoxes)) return false;
+    if (target.y - this.guard.position.y > this.t.reachUp) {
+      // Up on a roof or a wagon: outdoors, over the walls and the buildings' outlines, so he sees you
+      // from the yard (and shoots), but not from inside the shed, where the roof is above his head.
+      if (this.allRooms().some((rm) => rm.inside(this.guard.position, 0.3))) return false;
+    } else {
+      if (this.wallBetween(target)) return false;
+      if (this.sightBoxes && blocksSight(this.guard.position, target, this.sightBoxes)) return false;
+    }
     if (this.blockers.length === 0) return true;
     _eye.copy(this.guard.position).setY(1.6);
     _hitP.copy(target).sub(_eye);
@@ -608,7 +616,7 @@ export class GuardPost {
   updateSwing(dt, dist) {
     const T = this.t;
     if (!this.swing) {
-      if (dist > T.hitReach) return false;
+      if (dist > T.hitReach || this.unreachable) return false;
       this.swing = { phase: 'windup', t: 0, k: 0 };
       if (this.sayTimer > 1.6) { this.say('beat'); this.sayTimer = 0; }
     }
@@ -620,7 +628,7 @@ export class GuardPost {
     } else if (s.phase === 'strike') {
       s.k = Math.min(1, s.t / T.swingTime);
       if (s.t >= T.swingTime) {
-        if (dist <= T.hitReach + 0.25) this.onHit(T.hitDamage, this.guard.position, 'baton', this);
+        if (dist <= T.hitReach + 0.25 && !this.unreachable) this.onHit(T.hitDamage, this.guard.position, 'baton', this);
         s.phase = 'recover';
         s.t = 0;
         s.k = 0;
@@ -651,6 +659,20 @@ export class GuardPost {
     _v.y = 0;
     const dist = _v.length();
     const toPlayer = _v.clone().normalize();
+    this.unreachable = player.position.y - this.guard.position.y > T.reachUp;
+
+    // The old one lets the young one go first, but he comes too (slower), once it is not just a noise any more.
+    if (this.role === 'old' && this.follow && !this.alarmed) {
+      const busy = ['investigate', 'approach', 'aim'].includes(this.follow.state);
+      this.youngBusyT = busy ? this.youngBusyT + dt : 0;
+      if (busy && this.youngBusyT > DUO.old.joinAfter && ['patrol', 'smoke'].includes(this.state)) {
+        this.say('join');
+        this.setState('join');
+      }
+    }
+
+    // You climbed out of his reach in the middle of a talk or a beating: he stands underneath and chases.
+    if (this.unreachable && ['shakedown', 'beat'].includes(this.state)) this.setState('chase');
 
     const swayDeg = Math.sin((this.swayT / T.coneSwayPeriod) * Math.PI * 2) * T.coneSway;
     this.swayDeg = swayDeg;
@@ -706,6 +728,30 @@ export class GuardPost {
           this.say('suspicious');
           this.setState(this.role === 'young' ? 'investigate' : 'suspicious');
         }
+        break;
+      }
+
+      case 'join': {
+        // Following the young one to where he is checking: slower, and he stops a few metres short to look.
+        const y = this.follow;
+        const alert = this.sees(dist, toPlayer, swayDeg, player);
+        this.watch(alert, player, dt, 1.5);
+        if (this.awareness >= 0.5 || this.hears(dist, player)) {
+          this.lastKnown.copy(player.position);
+          this.say('suspicious');
+          this.setState('suspicious');
+          break;
+        }
+        const goal = y.lastKnown;
+        if (groundDist(this.guard.position, goal) > DUO.old.joinStop) {
+          pace = T.walkSpeed * DUO.old.joinSpeed;
+          this.moveToward(goal, pace, dt);
+          moving = true;
+        } else {
+          this.faceDirection(_w.subVectors(goal, this.guard.position).setY(0).normalize(), dt);
+        }
+        const youngDone = !['investigate', 'approach', 'aim'].includes(y.state);
+        if ((youngDone && this.timer > 3) || this.timer > DUO.old.joinMax) { this.sinceSmoke = 0; this.setState('patrol'); }
         break;
       }
 
@@ -809,7 +855,7 @@ export class GuardPost {
         this.onPrompt(`Podejdź do niego i zapłać ${T.bribePrice} (${CONTROLS.use.label})   ·   inaczej ${threat} za ${left} s`);
         if (this.sayTimer > 4) { this.say(this.summonLeft < T.summonTime / 3 ? 'summonLate' : 'summon'); this.sayTimer = 0; }
 
-        if (dist < T.shakedownRange) {
+        if (dist < T.shakedownRange && !this.unreachable) {
           this.say('shakedown');
           this.setState('shakedown');                     // the clock stops while you talk to him
         } else if (this.summonLeft <= 0) {
@@ -893,11 +939,11 @@ export class GuardPost {
         this.moveToward(player.position, pace, dt);
         moving = true;
         if (this.sayTimer > 2.4) { this.say('chase'); this.sayTimer = 0; }
-        if (dist < T.shakedownRange && this.overdue) {
+        if (dist < T.shakedownRange && this.overdue && !this.unreachable) {
           // He caught up after the deadline: no more talking, straight to the baton.
           this.say('beat');
           this.setState('beat');
-        } else if (dist < T.shakedownRange) {
+        } else if (dist < T.shakedownRange && !this.unreachable) {
           // He caught up (you lost him mid-shakedown): money first, pay now and it all stops.
           this.say('shakedown');
           this.setState('shakedown');
@@ -1031,7 +1077,7 @@ export class GuardPost {
       this.biteCooldown -= dt;
       if (d < D.catchRange) {
         mode = 'bark';
-        if (this.biteCooldown <= 0) {
+        if (this.biteCooldown <= 0 && !this.unreachable) {
           this.biteCooldown = D.biteEvery;
           this.onHit(D.biteDamage, this.dog.position, 'dog');
           this.onNoise(D.barkNoise);

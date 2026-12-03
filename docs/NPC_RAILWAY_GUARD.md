@@ -382,10 +382,10 @@ no hut. All numbers: `GUARD_VARIANT_TUNING.kapiszon / musor` and `DUO_TUNING` in
 
 | | КАПИШОН (the young stickler) | МУСОР (the old ex-militiaman) |
 |---|---|---|
-| Look | thin, pressed dark-blue kit, straight cap, clean face, revolver in a holster on the right hip | wide and heavy, belly over the belt, jowls, grey-blue militia coat and cap, **white rubber PR-73 baton**, **handcuffs** on the left hip |
+| Look | thin, pressed dark-blue kit, straight cap, clean face, revolver in a holster on the right hip | wide and heavy but with a smaller belly than КАБАН, a pale unshaven face (three days of grey stubble), **small narrow cunning eyes**, grey-blue militia coat and cap, **white rubber PR-73 baton**, **handcuffs** on the left hip |
 | Pace | quick, sharp eyes and ears (26 m), chases long (15 s); waits when the old one is more than 7 m behind | slow, lazy: trails the young one at about 4-6 m and takes a smoke break every 10-20 s |
 | Bribe | never (by the book) | yes, 60 (90 once he hits), same 15 s window; never after the alarm |
-| Noise | walks to check it himself | does not go: "Капишон, проверь!" and rests while the young one checks |
+| Noise | walks to check it himself | does not go at first: "Капишон, проверь!" and rests, but after about 2 s of the young one checking he gets up and follows (JOIN) at 0.8 x his walk speed, stopping 3.5 m short of the spot |
 | Blow | fast and light (10) | slow windup (0.7 s), hits hard (45) |
 
 **The alarm.** КАПИШОН never shoots at once. When he sees you he walks up (APPROACH) and only from
@@ -393,6 +393,8 @@ no hut. All numbers: `GUARD_VARIANT_TUNING.kapiszon / musor` and `DUO_TUNING` in
 the air: a loud bang and muzzle flash, no damage. Every guard in the depot then comes for you and **nobody
 takes money until the raid ends** ("ALARM! ... żadnych układów"). If you slip out of sight while the revolver
 goes up, he lowers it and keeps looking. Reload: 12 s.
+
+**Out of reach.** A guard can only hit you with the baton or a dog bite if your eyes are less than 3 m above his feet (`reachUp`). Up a wagon or on the shed roof you are out of reach: they stand underneath and give up after a while. КАПИШОН still sees you from the yard (the roof is outdoors) and fires; a guard inside the shed can't see you through the roof.
 
 **Handcuffs.** If you go down under МУСОР's baton, or down to anyone while МУСОР is hostile within 3 m,
 he cuffs you: the "ZAKUTY" screen, the raid ends as caught, and you get a **summons to the militia**

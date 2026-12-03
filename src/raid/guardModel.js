@@ -105,10 +105,10 @@ const VARIANTS = {
     neckY: 1.52, neckR: 0.10, neckH: 0.09,
     headR: 0.165, headY: 1.66, headStretch: 0.98,
     capR: 0.19, capTilt: -0.05, hat: 'cap',
-    hollow: false, old: true, belly: 0.20,
+    hollow: false, old: true, belly: 0.13, slyEyes: true, stubbleDays: 3,
     coatColor: C.oldCoat, coatDark: C.oldCoatDark, trousers: C.oldTrousers,
     capColors: { crown: C.oldCapCrown, top: C.oldCapTop },
-    browTilt: 0.34, moustache: 'thin', noseScale: 1.05, doubleChin: true, goldTooth: false,
+    browTilt: 0.18, moustache: 'thin', noseScale: 1.05, doubleChin: false, goldTooth: false,
     whiteBaton: true, cuffs: true,
   },
 };
@@ -144,17 +144,21 @@ function buildFace(parent, v) {
   const ball = (r, color, w = 8, h = 6) => new THREE.Mesh(new THREE.SphereGeometry(r * R, w, h), mat(color));
 
   // --- eyes, lids, bags, brows ---
+  // sly: small, narrow, cunning eyes (МУСОР): a tiny socket, a sliver of white, a pupil that
+  // looks sideways, the lid pulled low. The others have the big tired drinker's eyes.
+  const sly = !!v.slyEyes;
   for (const s of [-1, 1]) {
-    put(b(0.46, 0.28, 0.10, v.skinShade), s * 0.38, 0.15);               // the socket, in shadow
-    put(b(0.30, 0.12, 0.06, C.eyeWhite), s * 0.38, 0.14, 0.04);          // yellowed white
-    put(b(0.12, 0.11, 0.04, C.eye), s * 0.35, 0.135, 0.075);             // pupil, drifting inward
-    put(b(0.36, 0.09, 0.08, v.skin), s * 0.38, 0.215, 0.06);             // heavy lid over the top half
+    put(sly ? b(0.32, 0.17, 0.10, v.skinShade) : b(0.46, 0.28, 0.10, v.skinShade), s * 0.38, sly ? 0.13 : 0.15);   // the socket, in shadow
+    put(sly ? b(0.19, 0.06, 0.06, C.eyeWhite) : b(0.30, 0.12, 0.06, C.eyeWhite), s * 0.38, sly ? 0.125 : 0.14, 0.04);   // yellowed white
+    put(sly ? b(0.08, 0.06, 0.04, C.eye) : b(0.12, 0.11, 0.04, C.eye), s * (sly ? 0.40 : 0.35), sly ? 0.125 : 0.135, 0.075);   // pupil: sly ones look aside
+    put(sly ? b(0.30, 0.09, 0.08, v.skin) : b(0.36, 0.09, 0.08, v.skin), s * 0.38, sly ? 0.17 : 0.215, 0.06);   // heavy lid over the top half
+    if (sly) put(b(0.26, 0.05, 0.07, v.skin), s * 0.38, 0.085, 0.06);   // the lower lid pushed up: a slit
     if (!v.young) {
-      put(b(0.36, 0.09, 0.07, v.skinShade), s * 0.38, 0.03, 0.04);       // the bag underneath
+      put(b(0.36, 0.09, 0.08, v.skinShade), s * 0.38, 0.03, 0.04);       // the bag underneath
       put(b(0.28, 0.03, 0.04, C.mouth), s * 0.38, -0.02, 0.07);          // ...and its fold
     }
     // Brows: knitted down on the swollen one (angry), lifted inward on the dried one (sad).
-    const brow = put(b(0.44, 0.10, 0.12, C.brow), s * 0.40, 0.33, 0.06);
+    const brow = put(b(0.44, 0.10, 0.12, C.brow), s * 0.40, sly ? 0.28 : 0.33, 0.06);
     brow.rotation.z = s * v.browTilt;
     // Crow's feet at the outer corners.
     for (const k of v.young ? [] : [-1, 1]) {
@@ -187,12 +191,22 @@ function buildFace(parent, v) {
     if (v.hollow) {
       put(b(0.30, 0.46, 0.08, v.skinShade), s * 0.58, -0.14, 0.0);
       put(b(0.30, 0.08, 0.08, v.skin), s * 0.56, 0.10, 0.03);
-    } else if (!v.young) {
+    } else if (!v.young && !v.stubbleDays) {   // (the stubbly one has a pale, tired face instead of a drinker's red one)
       put(b(0.40, 0.28, 0.06, C.capillaries), s * 0.58, -0.08, 0.0);
       for (const [dx, dy] of [[0.0, 0.04], [0.10, -0.06], [-0.08, -0.10], [0.06, -0.16]]) {
         put(b(0.06, 0.04, 0.03, C.veins), s * (0.58 + dx), -0.08 + dy, 0.04);
       }
     }
+  }
+
+  // --- three days of stubble: a grey-black shadow over the cheeks, the lip, the chin and the throat ---
+  if (v.stubbleDays) {
+    for (const s of [-1, 1]) {
+      put(b(0.26, 0.20, 0.04, C.stubble), s * 0.50, -0.27, 0.02);
+      put(b(0.10, 0.22, 0.04, C.stubble), s * 0.80, -0.16, -0.02);   // sideburns down to the jaw
+    }
+    put(b(0.56, 0.10, 0.06, C.stubble), 0, -0.31, 0.10);
+    put(b(0.46, 0.18, 0.06, C.stubble), 0, -0.64, 0.04);
   }
 
   // --- moustache ---
