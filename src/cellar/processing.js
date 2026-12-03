@@ -25,13 +25,15 @@ export function processCable(itemId, count, copperAs) {
   return got;
 }
 
-// Burns every cable in the cellar. Returns { pieces: 3, metals: { copper_burnt: 1.9, ... } }.
+// Burns every cable in the cellar.
+// Returns { pieces: 3, metals: { copper_burnt: 1.9, ... }, plasticKg: 3.1 } (plastic = smoke).
 export function burnAllCables() {
-  const result = { pieces: 0, metals: {} };
+  const result = { pieces: 0, metals: {}, plasticKg: 0 };
   for (const entry of [...state.inventory]) {
     if (ITEMS[entry.item].kind !== 'cable') continue;
     const count = entry.count;
     result.pieces += count;
+    result.plasticKg += (ITEMS[entry.item].contains.plastic ?? 0) * count;
     addUp(result.metals, processCable(entry.item, count, 'copper_burnt'));
   }
   return result;
