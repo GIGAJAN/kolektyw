@@ -309,6 +309,10 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   const ledge = createLedge(LEDGE.x, LEDGE.z);
   scene.add(ledge.group);
   colliders.push(ledge.collider);
+  // Guards walk round it and can't see through it (you can hide behind it too).
+  const lb = { x0: ledge.collider.min.x, z0: ledge.collider.min.z, x1: ledge.collider.max.x, z1: ledge.collider.max.z };
+  navBoxes.push(lb);
+  sightBoxes.push(lb);
 
   // КАБАН walks the main line, past his hut and down along the train; СУХАРЬ walks a
   // loop right round the siding, the goods shed and the lorry.

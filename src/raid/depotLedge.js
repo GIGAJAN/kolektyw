@@ -1,4 +1,4 @@
-// The boost ledge (#153): an old concrete loading ramp, 2.3 m high, standing alone in the open.
+// The boost ledge (#153): an old concrete loading ramp, 2.2 m high, standing alone in the open.
 // Alone you reach about 1.4 m (jump + pull-up), so the cables on top need a friend: they crouch,
 // you jump onto their back, then jump again. Nothing climbable stands within 3 m of it.
 // Brick plinth (#94543c) under a concrete slab (#8f8d84); flat colours from the moodboard.

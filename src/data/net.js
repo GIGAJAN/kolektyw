@@ -21,11 +21,11 @@ export const PLAYER_COLOURS = [
 
 // A friend's body is solid (src/net/avatars.js): a crouching friend is a step you can jump
 // onto, and from their back you reach ledges you can't reach alone (alone: about 1.4 m).
-// Heights are metres above the friend's feet; the ledge in the depot is 2.3 m.
+// Heights are metres above the friend's feet; the ledge in the depot is 2.2 m.
 export const BOOST = {
   half: 0.3,        // half the width of a friend's box
   standTop: 1.5,    // standing: shoulder height, too high to jump onto alone, so they have to crouch
   crouchTop: 1.0,   // crouching: from their back you reach about 2.4 m
   proneTop: 0.35,   // lying down
-  ledgeHeight: 2.3, // the depot's boost ledge (src/raid/depotLedge.js)
+  ledgeHeight: 2.2, // the depot's boost ledge (src/raid/depotLedge.js): alone ~1.4 m, from a back ~2.4 m
 };
