@@ -341,6 +341,19 @@ function snip() {
   });
 }
 
+// Angle grinder through a thick cable: a rasping whine with a sputter of sparks.
+function grind() {
+  const rasp = highpass(1800);
+  const body = lowpass(900);
+  return makeBuffer(0.9, (t) => {
+    const fade = env(t, 0.03, 0.25);
+    let s = rasp(noise()) * 0.45 * (0.6 + 0.4 * Math.sin(TAU * 95 * t));
+    s += Math.sin(TAU * (520 + 30 * Math.sin(TAU * 6 * t)) * t) * 0.18;
+    s += body(noise()) * 0.3;
+    return s * fade * 0.8;
+  });
+}
+
 // Bag full: a dull thud and a rattle of the stuff inside.
 function bagFull() {
   const dull = lowpass(500);
@@ -463,6 +476,7 @@ const RECIPES = {
   farDog: { variants: 2, make: farDog },
   pickup: { variants: 3, make: pickup },
   snip: { variants: 2, make: snip },
+  grind: { variants: 1, make: grind },
   bagFull: { variants: 1, make: bagFull },
   driveHome: { variants: 1, make: driveHome },
   buzz: { variants: 1, make: buzz },

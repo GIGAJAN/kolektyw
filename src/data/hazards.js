@@ -7,6 +7,8 @@ export const HAZARDS = {
     runSpeed: 4.2,        // m/s: faster than this counts as running (walk 3.0, run 5.5)
     runGain: 0.3,         // meter per second while running at a door (scaled by distance)
     cutGain: 0.18,        // one cut of a cable end (F) next to a door (scaled by distance)
+    grinderGain: 0.45,    // the angle grinder (src/raid/pickup.js): loud, near a door (scaled by distance)
+    gateGain: 0.25,       // snapping a padlock with bolt cutters (src/raid/gates.js)
     breakerGain: 0.5,     // cutting the power at the fuse box: loud everywhere, a solid bump (not an instant fail)
     decay: 0.1,           // meter per second falling back when you are quiet
     warnAt: 0.6,          // the first shout from behind a door

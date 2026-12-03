@@ -107,6 +107,7 @@ export const GENERATOR = {
       loopChance: 0.35,    // extra doors between neighbouring rooms, so it's not a pure tree
       maxLoops: 2,
       loot: 'kolkhoz',     // which table in src/data/loot.js
+      lockedRooms: [0, 1], // dead-end rooms behind a padlocked grate (bolt cutters), with extra loot
       propColour: { straw: 0x7a6c44 },
     },
     panelBlock: {
@@ -128,6 +129,7 @@ export const GENERATOR = {
       loopChance: 0.3,
       maxLoops: 2,
       loot: 'phoneExchange',
+      lockedRooms: [1, 2],
       propColour: {},
       lightScale: 0.5,                 // lamps are dimmer than elsewhere: darkness is the danger
       ambient: 0.18,                   // hemisphere light (the building's own "daylight")

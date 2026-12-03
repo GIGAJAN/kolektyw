@@ -6,8 +6,8 @@ import { ITEMS } from '../data/items.js';
 import { PLAYER } from '../data/player.js';
 import { revealCore } from './cableModels.js';
 import { labelFor, describeCore, verdict } from './inspect.js';
-import { playPickup, playSnip, playBagFull, playZap } from './sounds/actionSounds.js';
-import { hasTool } from './tools.js';
+import { playPickup, playSnip, playBagFull, playZap, playGrind } from './sounds/actionSounds.js';
+import { hasTool, needsGrinder } from './tools.js';
 
 const HIGHLIGHT = new THREE.Color(0x3a3524);
 const NO_GLOW = new THREE.Color(0x000000);
@@ -29,7 +29,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
     if (e.code !== 'KeyF' || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
     if (ITEMS[id].kind !== 'cable') return; // only cables can be cut open (valuables, electronics: no)
-    if (isLive(target)) { // never cut a live cable
+    if (isLive(target) && !hasTool('insulated_gloves')) { // never cut a live cable bare-handed
       showToast('Pod napięciem! Nie dotykaj. Odetnij prąd w skrzynce bezpieczników.', '#ff8a6a', 3500);
       return;
     }
@@ -46,12 +46,23 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyE' || e.repeat || !target || !isActive()) return;
     const id = target.userData.itemId;
-    if (isLive(target)) { // grabbed a live wire: shock, raid over
+    if (isLive(target) && !hasTool('insulated_gloves')) { // grabbed a live wire: shock, raid over
       playZap(scene);
       showToast('Prąd! Poraziło cię.', '#ff8a6a', 2500);
       failRaid?.('shock');
       return;
     }
+    if (needsGrinder(id)) { // thick cable: only with the angle grinder, and it is loud
+      if (!hasTool('angle_grinder')) {
+        showToast('Za gruby na ręczne cięcie. Potrzebna szlifierka kątowa.', '#ff8a6a', 2500);
+        return;
+      }
+      if (bag.fits(id)) { // no noise if it wouldn't fit anyway
+        playGrind(scene);
+        window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'grinder' } }));
+      }
+    }
+    const gloved = isLive(target); // only reachable with the insulated gloves
     if (!bag.add(id)) {
       playBagFull(scene);
       const spare = Math.round((PLAYER.bagCapacityKg - bag.weight()) * 10) / 10;
@@ -64,7 +75,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
     pickups.delete(target);
     target = null;
     prompt.style.display = 'none';
-    showToast(`+ ${ITEMS[id].name} · ${ITEMS[id].weightKg} kg`);
+    showToast(`+ ${ITEMS[id].name} · ${ITEMS[id].weightKg} kg${gloved ? ' (rękawice wytrzymały prąd)' : ''}`);
   });
 
   function showToast(text, color = '#e8c98a', ms = 1800) {
@@ -78,14 +89,20 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
   // Name and weight as far as you can tell; "[F] Sprawdź" until you've cut it open.
   function showPrompt() {
     const { name, weight } = labelFor(target);
-    if (isLive(target) && hasTool('voltage_tester')) { // the tester shows it (tool comes with #32)
+    if (isLive(target) && hasTool('voltage_tester') && !hasTool('insulated_gloves')) { // the tester shows it
       prompt.textContent = `${name}: POD NAPIĘCIEM, nie dotykaj! Odetnij prąd w skrzynce bezpieczników`;
+      prompt.style.display = 'block';
+      return;
+    }
+    const grinder = needsGrinder(target.userData.itemId) && !hasTool('angle_grinder') ? ' · potrzebna szlifierka kątowa' : '';
+    if (isLive(target) && hasTool('voltage_tester')) { // tester + gloves: you know, and you can take it
+      prompt.textContent = `[E] Podnieś (POD NAPIĘCIEM, rękawice chronią): ${name} · ${weight}${grinder}`;
       prompt.style.display = 'block';
       return;
     }
     const check = target.userData.inspected || ITEMS[target.userData.itemId].kind !== 'cable' ? '' : '   [F] Sprawdź rdzeń';
     prompt.textContent = bag.fits(target.userData.itemId)
-      ? `[E] Podnieś: ${name} · ${weight}${check}`
+      ? `[E] Podnieś: ${name} · ${weight}${grinder}${check}`
       : `${name} · ${weight}: nie zmieści się do plecaka${check}`;
     prompt.style.display = 'block';
   }

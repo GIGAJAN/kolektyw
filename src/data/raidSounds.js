@@ -74,6 +74,7 @@ export const RAID_SOUNDS = {
   ui: {
     pickupVolume: 0.5,
     snipVolume: 0.5,
+    grindVolume: 0.55,
     bagFullVolume: 0.6,
     driveHomeVolume: 0.7,
   },
