@@ -88,6 +88,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 ## 3. Places and architecture
 
 - Round brick railway depot, arches, tracks going nowhere. [Malaya Vishera abandoned railway depot](https://commons.wikimedia.org/wiki/File:Malaya_Vishera_abandoned_railway_depot_(28203943080).jpg), Artem Svetlov, CC BY 2.0
+- Depot freight wagons (`src/raid/depotWagons.js`): closed boxcars in rust (`#5a3a26`) with darker plank ribs (`#4a3f2e`), dark steel roof, underframe, bogies and ladder (`#2b2d27`), near-black wheels (`#14160f`), a sliding-door outline, buffers. A low dark gap under them you can crawl into (after the ZNTK photos: wagons and bogies to hide behind). Lying down your arms reach forward on the ground, and the light gem says "LEŻYSZ · W CIENIU" under a wagon. No new colours.
 - Brick boiler house with two chimneys (our first raid location). [Former Karosta Boiler House](https://commons.wikimedia.org/wiki/File:Former_Karosta_Boiler_House_-_panoramio.jpg), ---=XEON=---, CC BY 3.0
 - The kombinat: big brick factory behind bare trees. [St. Petersburg. The old abandoned factory 6](https://commons.wikimedia.org/wiki/File:St._Petersburg._The_old_abandoned_factory_6_(49904218327).jpg), Sergei F, CC BY 2.0
 - Five-storey panel block, home, with the cellar underneath. [Khrushchyovka in Kyiv](https://commons.wikimedia.org/wiki/File:Khrushchyovka_in_Kyiv.jpg), Dio vinogradoff, CC BY-SA 4.0

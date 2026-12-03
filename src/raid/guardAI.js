@@ -186,7 +186,8 @@ export class GuardPost {
   // He can see you if you're in his beam, close enough for how lit you are, and nothing's in between.
   sees(dist, toPlayer, swayDeg, player = {}) {
     const vis = player.vis ?? 1;
-    const range = T.viewDistance * (SPOT.minRange + (1 - SPOT.minRange) * vis); // in the dark only up close
+    const close = SPOT.minRange * (1 - SPOT.hiddenCut * (player.hidden ?? 0)); // lying under a wagon: not even up close
+    const range = T.viewDistance * (close + (1 - SPOT.minRange) * vis); // in the dark only up close
     if (this.state === 'drink' || dist > range) return false;
     // Which parts of you can he see? Head, chest, knees: behind a crate maybe only your head sticks out.
     const points = player.points ?? [player.position];

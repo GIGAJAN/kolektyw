@@ -29,6 +29,10 @@ export const PLAYER = {
   loadSlow: 0.15,
   loadJump: 0.3,
   headroom: 0.12,          // your head stops this far under a ceiling when you jump
+  // Lying down (#147): V. Very slow and very quiet; you fit under wagons and machines.
+  proneEyeHeight: 0.35,
+  proneSpeed: 0.7,         // m/s crawling
+  coverAbove: 2.5,         // something solid less than this far over your head = you're in its shadow
   // Leaning (#143): hold Q / E.
   leanDistance: 0.45,      // how far your head moves sideways
   leanEase: 10,
@@ -40,4 +44,6 @@ export const BODY = {
   behindWhenCrouched: 0,    // ...this much more when crouched (0: your knees come into view)
   hipStanding: 0.9,         // hip height standing
   hipCrouched: 0.5,         // ...and crouched (the knees bend to match)
+  proneLength: 1.8,         // lying down: your feet are this far behind your eyes
+  proneLift: 0.16,          // ...and your body this high off the ground (half its thickness)
 };

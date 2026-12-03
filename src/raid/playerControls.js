@@ -1,5 +1,5 @@
 // First-person controls: click to grab the mouse, WASD to walk, Shift to run,
-// C to crouch, Space to jump, mouse to look around, Esc to let go. Walls and
+// C to crouch, V to lie down and crawl, Space to jump, mouse to look around, Esc to let go. Walls and
 // big objects stop you; anything low enough you step or jump up onto.
 // If the mouse can't be grabbed, you look around by dragging instead.
 import * as THREE from 'three';
@@ -30,6 +30,8 @@ export function createPlayerControls(camera, colliders) {
   const isDown = (action) => KEYS[action].some((code) => pressed.has(code));
   // Standing on: the floor (0) or the top of a crate. feetY = where your feet are.
   let feetY = 0, vy = 0, grounded = true, crouch = false, eye = PLAYER.eyeHeight;
+  let prone = false;                // V: lying down (#147)
+  let under = false;                // something solid right over your head (a wagon): you're in its shadow
   let stamina = 1, winded = false; // winded: ran dry, no sprint until it refills a bit
   let load = 0;                     // 0..1 how full your bag is (set by the raid)
   let ceiling = Infinity;           // the room's ceiling height (set per place by views.js)
@@ -42,13 +44,27 @@ export function createPlayerControls(camera, colliders) {
     pressed.add(e.code);
     if (e.code.startsWith('Alt')) e.preventDefault(); // Alt = slow walk, not the browser's menu
     if (!isActive() || e.repeat) return;
-    if (e.code === 'KeyC') crouch = settings.crouchHold ? true : !crouch; // toggle (default) or hold (Settings)
+    // Getting up needs room above you: under a wagon you have to crawl out first.
+    if (e.code === 'KeyV' && grounded) {
+      if (!prone) { prone = true; crouch = false; }
+      else if (roomFor(PLAYER.eyeHeight)) prone = false;
+      else if (roomFor(PLAYER.crouchEyeHeight)) { prone = false; crouch = true; }
+      return;
+    }
+    if (e.code === 'KeyC') {
+      if (prone) { if (roomFor(PLAYER.crouchEyeHeight)) { prone = false; crouch = true; } return; }
+      if (crouch && !settings.crouchHold && !roomFor(PLAYER.eyeHeight)) return; // no room to stand
+      crouch = settings.crouchHold ? true : !crouch; // toggle (default) or hold (Settings)
+    }
     if (e.code === 'Space') {
       e.preventDefault();
+      if (prone) { if (roomFor(PLAYER.eyeHeight)) prone = false; return; } // Space gets you up, not a jump
       if (grounded) { vy = PLAYER.jumpSpeed * (1 - PLAYER.loadJump * load); grounded = false; crouch = false; }
     }
   });
-  window.addEventListener('keyup', (e) => { if (e.code === 'KeyC' && settings.crouchHold) crouch = false; });
+  window.addEventListener('keyup', (e) => { if (e.code === 'KeyC' && settings.crouchHold && roomFor(PLAYER.eyeHeight)) crouch = false; });
+  // Would your head fit here at this eye height? (nothing between your knees and your eyes)
+  const roomFor = (eyeH) => !isBlocked(camera.position.x - leanOff.x, camera.position.z - leanOff.z, colliders, feetY, eyeH);
   window.addEventListener('keyup', (e) => pressed.delete(e.code));
   window.addEventListener('blur', () => pressed.clear()); // don't keep walking after alt-tab
 
@@ -134,16 +150,17 @@ export function createPlayerControls(camera, colliders) {
     const wants = step.lengthSq() > 0;
     // Sprinting uses stamina; run dry and you can't sprint until it has refilled a bit.
     if (winded && stamina >= PLAYER.sprintAgainAt) winded = false;
-    const slow = !crouch && isDown('slow'); // hold Alt: quieter than walking, still standing
-    const running = wants && isDown('run') && !crouch && !slow && !winded;
+    const low = crouch || prone;
+    const slow = !low && isDown('slow'); // hold Alt: quieter than walking, still standing
+    const running = wants && isDown('run') && !low && !slow && !winded;
     if (running) {
       stamina = Math.max(0, stamina - dt / PLAYER.sprintSeconds);
       if (stamina === 0) winded = true;
     } else {
-      stamina = Math.min(1, stamina + dt / (wants && !crouch ? PLAYER.refillWalking : PLAYER.refillStill));
+      stamina = Math.min(1, stamina + dt / (wants && !low ? PLAYER.refillWalking : PLAYER.refillStill));
     }
     // Where you want to go, at what speed (a heavy bag slows you down)...
-    const speed = (crouch ? PLAYER.crouchSpeed : running ? PLAYER.runSpeed : slow ? SLOW_WALK.speed : PLAYER.walkSpeed)
+    const speed = (prone ? PLAYER.proneSpeed : crouch ? PLAYER.crouchSpeed : running ? PLAYER.runSpeed : slow ? SLOW_WALK.speed : PLAYER.walkSpeed)
       * (1 - PLAYER.loadSlow * load) * Math.max(0.3, 1 - FALL.slowPerInjury * injuries); // a heavy bag, a hurt leg
     if (wants) step.normalize().multiplyScalar(speed);
     // ...and you ease into it and out of it, so the body has some weight.
@@ -157,7 +174,7 @@ export function createPlayerControls(camera, colliders) {
       const reach = grounded ? PLAYER.stepHeight : PLAYER.mantle; // mid-jump you can grab an edge and climb up
       if (!tryMove(camera.position, vel.x * dt, 0, colliders, feetY, eye, reach)) vel.x = 0;
       if (!tryMove(camera.position, 0, vel.y * dt, colliders, feetY, eye, reach)) vel.y = 0;
-      bobTime += dt * (crouch ? 6 : running ? 12 : 9) * Math.min(1, vel.length() / PLAYER.walkSpeed + 0.3);
+      bobTime += dt * (prone ? 4 : crouch ? 6 : running ? 12 : 9) * Math.min(1, vel.length() / PLAYER.walkSpeed + 0.3);
     }
 
     // Up and down: jumping, falling off a crate, stepping up onto something low.
@@ -182,27 +199,31 @@ export function createPlayerControls(camera, colliders) {
     }
 
     // Crouching eases you down and back up; a gentle head bob while walking.
-    eye += ((crouch ? PLAYER.crouchEyeHeight : PLAYER.eyeHeight) - eye) * Math.min(1, dt * PLAYER.crouchEase);
+    eye += ((prone ? PLAYER.proneEyeHeight : crouch ? PLAYER.crouchEyeHeight : PLAYER.eyeHeight) - eye) * Math.min(1, dt * PLAYER.crouchEase);
     // A hurt leg: the bob dips harder on every other step (a limp).
     const limp = injuries > 0 ? Math.max(0, Math.sin(bobTime / 2)) * 0.05 * Math.min(2, injuries) : 0;
-    const targetBob = moving && grounded ? Math.sin(bobTime) * PLAYER.bobAmount * (crouch ? 0.5 : 1) - limp : 0;
+    const targetBob = moving && grounded ? Math.sin(bobTime) * PLAYER.bobAmount * (prone ? 0.3 : crouch ? 0.5 : 1) - limp : 0;
     bob += (targetBob - bob) * Math.min(1, dt * 12);
     camera.position.y = feetY + eye + bob;
     // Leaning: hold Q or E to put your head out to the side. Not while running.
-    const want = running ? 0 : (pressed.has('KeyE') ? 1 : 0) - (pressed.has('KeyQ') ? 1 : 0);
+    const want = running || prone ? 0 : (pressed.has('KeyE') ? 1 : 0) - (pressed.has('KeyQ') ? 1 : 0);
     lean += (want - lean) * Math.min(1, dt * PLAYER.leanEase);
     leanOff.copy(side).multiplyScalar(lean * PLAYER.leanDistance);
     // Never into a wall: pull your head back until it's in open air.
     for (let i = 0; i < 4 && headBlocked(camera.position.x + leanOff.x, camera.position.z + leanOff.z, camera.position.y, colliders); i++) leanOff.multiplyScalar(0.5);
     camera.position.add(leanOff);
     const panting = stamina < PLAYER.pantBelow ? 1 - stamina / PLAYER.pantBelow : 0;
-    reportMovement({ moving, running, crouch, slow, dt, panting, load, x: camera.position.x, z: camera.position.z });
+    // Anything solid just over your head (a wagon's floor, a table): you're in its shadow.
+    const headTop = feetY + eye;
+    under = colliders.some((b) => b.min.y >= headTop - 0.05 && b.min.y < headTop + PLAYER.coverAbove &&
+      camera.position.x > b.min.x && camera.position.x < b.max.x && camera.position.z > b.min.z && camera.position.z < b.max.z);
+    reportMovement({ moving, running, crouch, prone, under, slow, dt, panting, load, x: camera.position.x, z: camera.position.z });
     staminaBar.set(stamina, winded);
   }
 
   // A new place: back on the floor, standing up.
   function resetVertical() {
-    feetY = 0; vy = 0; grounded = true; crouch = false; eye = PLAYER.eyeHeight;
+    feetY = 0; vy = 0; grounded = true; crouch = false; prone = false; eye = PLAYER.eyeHeight;
     vel.set(0, 0); lean = 0; leanOff.set(0, 0, 0);
   }
 
@@ -219,8 +240,9 @@ export function createPlayerControls(camera, colliders) {
     setInjuries: (n) => { injuries = n; },
     stamina: () => stamina,
     isCrouching: () => crouch,
+    isProne: () => prone,
     // Where your body is and what it's doing (src/raid/playerBody.js draws it).
-    pose: () => ({ feetY, eye, crouch, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime, lean, leanX: leanOff.x, leanZ: leanOff.z }),
+    pose: () => ({ feetY, eye, crouch, prone, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime, lean, leanX: leanOff.x, leanZ: leanOff.z }),
     isMoving: () => isActive() && lastMove.moving,
     isRunning: () => isActive() && lastMove.running,
   };

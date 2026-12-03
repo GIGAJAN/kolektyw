@@ -8,6 +8,8 @@ import { NOISE, LIGHT, SURFACES, SLOW_WALK } from '../data/stealth.js';
 let noise = 0;          // 0..1, see data/stealth.js
 let visibility = 1;     // 0..1
 let crouching = false;
+let lying = false;     // V: prone (#147)
+let covered = false;   // something solid right over your head (a wagon, a table)
 let landTimer = 0;
 let bodyPoints = null; // [head, chest, knees] in the world, from playerBody.js
 let surfaceFn = () => 'concrete'; // (x, z) -> floor id, set by the raid place you're in
@@ -19,16 +21,21 @@ export const surfaceAt = (x, z) => (SURFACES[surfaceFn(x, z)] ? surfaceFn(x, z) 
 export const currentNoise = () => noise;
 export const currentVisibility = () => visibility;
 export const isCrouching = () => crouching;
+export const isProne = () => lying;
+// 0..1: how well hidden you are regardless of light. Lying under a wagon is the best spot in the game.
+export const currentHidden = () => (lying ? (covered ? 1 : 0.45) : 0);
 // Where your head, chest and knees are: a guard checks each, so he sees what sticks out from cover.
 export const currentBodyPoints = () => bodyPoints;
 export function setBodyPoints(points) { bodyPoints = points; }
 
 // From playerControls.js, every frame.
 // panting: 0..1 how hard you're breathing after a sprint; load: 0..1 how full your bag is.
-export function reportMovement({ moving, running, crouch, slow = false, dt, panting = 0, load = 0, x = 0, z = 0 }) {
-  crouching = crouch;
+export function reportMovement({ moving, running, crouch, prone = false, under = false, slow = false, dt, panting = 0, load = 0, x = 0, z = 0 }) {
+  crouching = crouch || prone;
+  lying = prone;
+  covered = under;
   landTimer = Math.max(0, landTimer - dt);
-  let step = !moving ? NOISE.still : crouch ? NOISE.crouch : running ? NOISE.run : slow ? SLOW_WALK.noise : NOISE.walk;
+  let step = !moving ? NOISE.still : prone ? NOISE.prone : crouch ? NOISE.crouch : running ? NOISE.run : slow ? SLOW_WALK.noise : NOISE.walk;
   if (step > 0) step = Math.min(1, step * (1 + NOISE.load * load) * SURFACES[surfaceAt(x, z)].noise); // a heavy bag clanks; glass is loud, sand quiet
   noise = Math.max(step, landTimer > 0 ? NOISE.land : 0, NOISE.panting * panting);
 }
@@ -65,7 +72,9 @@ export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, mov
     light += LIGHT.perLamp * o.intensity / (1 + d2);
   });
   if (flashlightOn) light += LIGHT.flashlight * givesAway; // a red filter gives you away less, a cold bulb more
-  if (crouching) light *= LIGHT.crouch;
+  if (lying) light *= LIGHT.prone;
+  else if (crouching) light *= LIGHT.crouch;
+  if (covered) light *= LIGHT.covered;
   if (!moving) light *= LIGHT.still;
   visibility = Math.max(0, Math.min(1, light));
   return visibility;
@@ -89,7 +98,7 @@ export function createLightGem() {
       const mix = (a, b) => Math.round(a + (b - a) * v);
       gem.style.background = `rgb(${mix(0x2b, 0xff)},${mix(0x2d, 0xe3)},${mix(0x27, 0xa8)})`;
       gem.style.boxShadow = `0 0 ${4 + v * 14}px rgba(255,227,168,${(v * 0.8).toFixed(2)})`;
-      label.textContent = crouching ? 'KUCASZ' : '';
+      label.textContent = lying ? (covered ? 'LEŻYSZ · W CIENIU' : 'LEŻYSZ') : crouching ? 'KUCASZ' : '';
     },
   };
 }

@@ -14,10 +14,11 @@ import { createCableModel } from './cableModels.js';
 import { createDepotHud } from './depotHud.js';
 import { createGuardSounds } from './sounds/guardSounds.js';
 import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
-import { currentNoise, currentVisibility, currentBodyPoints } from './stealth.js';
+import { currentNoise, currentVisibility, currentBodyPoints, currentHidden } from './stealth.js';
 import { SPOT } from '../data/stealth.js';
 import { CONTROLS } from '../data/controls.js';
 import { state } from '../state.js';
+import { addWagons } from './depotWagons.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
 import { NET } from '../data/net.js';
@@ -93,7 +94,10 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     solid(crate);
   }
 
-  const crateCount = colliders.length; // everything so far is crates
+  // Freight wagons on the track: walk round them, or lie down (V) and crawl under (#147).
+  colliders.push(...addWagons(scene));
+
+  const crateCount = colliders.length; // everything so far (crates, wagons) blocks a guard's eyes
 
   // Invisible fence around the edge so you can't walk off into the dark.
   for (const [x0, x1, z0, z1] of [[-SIZE, SIZE, -SIZE - 1, -SIZE], [-SIZE, SIZE, SIZE, SIZE + 1], [-SIZE - 1, -SIZE, -SIZE, SIZE], [SIZE, SIZE + 1, -SIZE, SIZE]]) {
@@ -184,7 +188,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       variant,
       waypoints: route,
       startIndex: farthestFromStart(route),
-      blockers: colliders.slice(0, crateCount), // the crates: they block his eyes, never the dog's nose
+      blockers: colliders.slice(0, crateCount), // crates and wagons: they block his eyes, never the dog's nose
     });
     Object.assign(routed, forTarget(post));
     post.bubble = createSpeechBubble(post.guard);
@@ -247,7 +251,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // Everyone in the depot, as the guards see them: me (if I'm here) and friends.
   function playersHere() {
     const list = [];
-    if (here()) list.push({ id: isOnline() ? myNetId() : null, position: camera.position, moving: player.isMoving(), running: player.isRunning(), noise: currentNoise(), vis: currentVisibility(), points: currentBodyPoints() ?? undefined });
+    if (here()) list.push({ id: isOnline() ? myNetId() : null, position: camera.position, moving: player.isMoving(), running: player.isRunning(), noise: currentNoise(), vis: currentVisibility(), hidden: currentHidden(), points: currentBodyPoints() ?? undefined });
     if (myRole() === 'host') {
       const now = performance.now();
       for (const f of friendList()) {
