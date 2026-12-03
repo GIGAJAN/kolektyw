@@ -9,6 +9,7 @@ export const VEHICLES = {
     price: 0, // you start with it
     bonusKg: 0, // added to PLAYER.bagCapacityKg
     maxTier: 1,
+    speedKmh: 14, // travel speed (src/data/raid.js TRAVEL)
   },
   lada: {
     name: 'Łada 2105',
@@ -17,6 +18,7 @@ export const VEHICLES = {
     price: 2000, // roubles
     bonusKg: 20,
     maxTier: 3,
+    speedKmh: 55,
   },
   uaz: {
     name: 'Furgon UAZ',
@@ -25,6 +27,7 @@ export const VEHICLES = {
     price: 8000,
     bonusKg: 50,
     maxTier: 4,
+    speedKmh: 45, // slower on the road, but it gets through anywhere
   },
 };
 export const START_VEHICLE = 'bicycle';
