@@ -156,6 +156,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 
 - Fog that eats everything past ten metres.
 - A single flashlight cone; the guard's wide, swaying beam.
+- The guard's visible beam is a soft cone, brightest at the lens and fading with distance, with a bright core and no hard edge, in flashlight cream `#ffe3a8`: its brightness is cut into a few dithered steps (PS1) with slow drifting dust, dimmed by fog like everything else. Where it lands on a wall or the ground it leaves a small dithered patch of light (`src/raid/torchBeam.js`).
 - Light never goes through walls: brick, concrete, planks and wagons throw shadows (torches, the flashlight, the stove, the moon, lamps); light gets in only through holes, open doors and broken windows, and the guard's visible beam stops where it hits something.
 - One weak orange sodium lamp (`#ffb86a`) on the depot's goods shed, humming and flickering, dropping out and warming up again from pink.
 - Daylight in thin stripes through broken windows and half-open doors.
