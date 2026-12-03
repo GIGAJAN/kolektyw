@@ -20,6 +20,9 @@ import { createExtraction } from './extraction.js';
 import { createRaidTimer, flashlightStrength } from './raidTimer.js';
 import { createFlashlight } from './flashlight.js';
 import { createInteraction } from '../interact.js';
+import { createInventory } from './inventory.js';
+import { createItemModel } from './itemModel.js';
+import { revealCore } from './cableModels.js';
 import { coolDownHeat } from '../cellar/heat.js';
 import { armRaidCheck } from '../cellar/police.js';
 import { advanceDay } from '../market/prices.js';
@@ -60,6 +63,15 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
   // home, minus part of the bag.
   const timer = createRaidTimer({ onTimeUp: () => failRaid('night') });
 
+  // The inventory screen (I or Tab). Dropping a piece puts it on the floor in front of you.
+  let here = null; // { scene, pickups, dropped } of the raid place you're in
+  const inventory = createInventory({ bag, onDrop: (id) => here && dropInFront(id, here, camera) });
+  window.addEventListener('keydown', (e) => {
+    if (!['KeyI', 'Tab'].includes(e.code) || e.repeat || !timer.running || !player.isActive()) return;
+    e.preventDefault(); // Tab would otherwise move the browser's focus
+    inventory.open();
+  });
+
   // Turns a location definition into a "place" for views.js.
   function build(location) {
     const isPlaying = () => isActive(location.id) && player.isActive();
@@ -90,6 +102,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
       // the exit marker follows the new car spot.
       onEnter() {
         made.onEnter?.();
+        here = { scene, pickups: made.pickups, dropped: [] };
         pickup.reset();
         extraction?.object.position.copy(made.car.getWorldPosition(new THREE.Vector3()));
       },
@@ -109,6 +122,9 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
       },
       onLeave() {
         made.onLeave?.();
+        // Whatever you dropped stays behind: gone when you leave.
+        for (const m of here?.dropped ?? []) { m.removeFromParent(); made.pickups.delete(m); }
+        here = null;
         sounds.stop();
         extraction?.cancel();
         pickup.reset();
@@ -121,6 +137,27 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
   }
 
   return { bag, driveHome, failRaid, build };
+}
+
+// A dropped piece lands on the floor about a metre ahead (closer if a wall is in the way),
+// and can be picked up again. You already know what it is, so its cut end shows.
+const _ahead = new THREE.Vector3();
+const _ray = new THREE.Raycaster();
+function dropInFront(id, { scene, pickups, dropped }, camera) {
+  camera.getWorldDirection(_ahead).setY(0).normalize();
+  _ray.set(camera.position.clone().setY(0.4), _ahead);
+  _ray.far = 1.1;
+  _ray.camera = camera; // sprites (signs, glows) need it, or the raycast throws
+  const wall = _ray.intersectObjects(scene.children, true)
+    .find((h) => !h.object.isSprite && h.object.material?.depthWrite !== false && h.object.material?.visible !== false);
+  const dist = wall ? Math.max(0.3, wall.distance - 0.35) : 1.0;
+  const model = createItemModel(id);
+  model.position.copy(camera.position).addScaledVector(_ahead, dist).setY(0.03);
+  model.rotation.y = Math.random() * Math.PI * 2;
+  if (ITEMS[id].kind === 'cable') revealCore(model);
+  scene.add(model);
+  pickups.add(model);
+  dropped.push(model);
 }
 
 // Plain Polish text for the note on arrival at home after a failed raid.
