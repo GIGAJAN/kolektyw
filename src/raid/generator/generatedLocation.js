@@ -16,6 +16,7 @@ import { createHazards } from '../hazards/index.js';
 import { createGates } from '../gates.js';
 import { createVaults } from '../vaults.js';
 import { createDoors } from '../doors.js';
+import { createHiding } from '../hiding.js';
 import { roomSeedFor, setPlaceSeed, registerGeneratedPlace } from '../../net/net.js';
 
 // In a multiplayer room the host rolls every building for the whole lobby (net.js).
@@ -55,6 +56,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
       const hazards = ctx ? createHazards({ scene, camera: ctx.camera, failRaid: ctx.failRaid, isPlaying: ctx.isPlaying, colliders }) : null;
       const gates = ctx ? createGates({ scene, camera: ctx.camera, colliders, isPlaying: ctx.isPlaying }) : null;
       const doors = ctx?.player ? createDoors({ camera: ctx.camera, player: ctx.player, isPlaying: ctx.isPlaying }) : null; // F: open / shut (#151)
+      const hiding = ctx?.player ? createHiding({ camera: ctx.camera, player: ctx.player, isPlaying: ctx.isPlaying }) : null; // wardrobes, lockers (#152)
       const vaults = ctx?.player ? createVaults({ camera: ctx.camera, player: ctx.player, isPlaying: ctx.isPlaying }) : null; // windows, low fences
       let content = null;
       let lamps = [];
@@ -80,6 +82,8 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         gates?.stop();
         vaults?.setItems([]);
         doors?.setItems([]);
+        hiding?.reset();
+        hiding?.setItems([]);
       }
 
       // The ground floor, and any floors above it (#149): the same rooms one storey up,
@@ -96,6 +100,8 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
           for (const v of up.vaults) v.box = v.box.clone().translate(new THREE.Vector3(0, y, 0));
           for (const d of up.doors) d.closed.translate(new THREE.Vector3(0, y, 0)); // its collider is in up.colliders, already moved
           ground.doors.push(...up.doors);
+          for (const h of up.hides) { h.inside.y += y; h.out.y += y; }
+          ground.hides.push(...up.hides);
           ground.colliders.push(...up.colliders);
           for (const p of up.pickups) ground.pickups.add(p);
           ground.lamps.push(...up.lamps);
@@ -124,6 +130,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         lamps = built.lamps;
         floorAt = built.surfaceAt;
         doors?.setItems(built.doors);
+        hiding?.setItems(built.hides);
         live?.start(built, pickups);
         hazards?.start(built, typeCfg);
         gates?.start(built.gates);
@@ -162,6 +169,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
           gates?.update();
           vaults?.update();
           doors?.update(dt);
+          hiding?.update();
           for (const l of lamps) {
             const dip = Math.sin(time * 37 + l.phase) * Math.sin(time * 5.3 + l.phase * 2) > 0.9;
             l.light.intensity = l.base ? l.base * (dip ? 0.4 : 1) : 0;

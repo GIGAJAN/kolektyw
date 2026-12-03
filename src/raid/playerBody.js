@@ -30,8 +30,12 @@ export function startPlayerBody({ camera, player, views }) {
     const pose = player.pose?.();
     if (!pose) return;
     // Someone else moves the camera (the elevator ride, a cutscene): no body then.
-    const own = Math.abs(camera.position.y - (pose.feetY + pose.eye)) < 0.25;
+    const own = !pose.hiding && Math.abs(camera.position.y - (pose.feetY + pose.eye)) < 0.25; // hidden in a locker: no body
     body.root.visible = own;
+    if (pose.hiding) { // in a locker: the guards can only check the spot your eyes are at (inside it)
+      for (const p of points) p.copy(camera.position);
+      setBodyPoints(points);
+    }
     if (!own) { lensAt = null; return; }
 
     euler.setFromQuaternion(camera.quaternion);

@@ -20,6 +20,7 @@ import { CONTROLS } from '../data/controls.js';
 import { state } from '../state.js';
 import { addWagons } from './depotWagons.js';
 import { createLadders } from './ladders.js';
+import { createHiding } from './hiding.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
 import { NET } from '../data/net.js';
@@ -136,6 +137,9 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
 
   // Ladders up the wagon ends (#148): from the roof you see far, but you stand out against the sky.
   const ladders = createLadders({ camera, player, ladders: wagons.ladders });
+  // Or hide inside one (#152): the guard walks past, his dog may still sniff you out.
+  const hiding = createHiding({ camera, player, isPlaying });
+  hiding.setItems(wagons.spots);
 
   // ---- guards ----
   const hud = createDepotHud();
@@ -355,6 +359,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       hud.show(true);
       hud.update(dt);
       if (isPlaying()) ladders.update(); else ladders.reset();
+      hiding.update();
       activeAt = performance.now();
       const me = { position: camera.position, moving: player.isMoving(), running: player.isRunning() };
       if (mirroring() && snaps) posts.forEach((p, i) => snaps[i] && p.applySnapshot(snaps[i], dt)); // a friend: the host's guards
@@ -383,6 +388,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     onLeave() {
       hud.show(false);
       ladders.reset();
+      hiding.reset();
       caughtTimer = 0;
       for (const g of guardSounds) g.stop();
       for (const p of posts) { p.bubble.hide(); p.mark.hide(); }

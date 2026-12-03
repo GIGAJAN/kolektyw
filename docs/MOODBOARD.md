@@ -82,6 +82,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#d9583b](https://placehold.co/60x30/d9583b/d9583b.png) | `#d9583b` | Warning red: a full bag's bar and its strained seams, and the **red flashlight filter** (a dim red beam) (`src/raid/bag.js`, `src/data/flashlight.js`) |
 | ![#c8d6e8](https://placehold.co/60x30/c8d6e8/c8d6e8.png) | `#c8d6e8` | Cold pale blue: daylight spilling down the cellar stairs, and the **cold bulb** beam (`src/cellar/cellarScene.js`, `src/data/flashlight.js`) |
 | ![#191c18](https://placehold.co/60x30/191c18/191c18.png) | `#191c18` | Depot fog, a touch lighter than before (`src/raid/depot.js`) |
+| ![#0b0c0a](https://placehold.co/60x30/0b0c0a/0b0c0a.png) | `#0b0c0a` | Near-black inside a hiding spot: the screen around the vent slits or the wagon door gap (`src/raid/hiding.js`) |
 | ![#232a2c](https://placehold.co/60x30/232a2c/232a2c.png) | `#232a2c` | Cold sky behind the depot's fog (`src/raid/depot.js`) |
 | ![#262a31](https://placehold.co/60x30/262a31/262a31.png) | `#262a31` | Courtyard dusk haze, slightly lighter (`src/cellar/courtyard.js`) |
 
@@ -92,6 +93,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Ladders (`src/raid/ladders.js`): the wagon end ladder in dark steel (`#2b2d27`), its rails sticking up past the roof edge as a handhold. Climbing is a soft clank of boots and hands on steel rungs (quieter than walking on gravel). Up on the roof you see over the depot, and against the cold sky (`#232a2c`) your outline is easier to spot. No new colours.
 - Broken windows and low fences (`src/raid/generator/assemble.js`, `generator/yard.js`): glassless openings in the outside walls of generated buildings, with an old plank-wood frame and sill (`#5a4632`); in the yard a low, uneven plank fence (same wood, two cross rails). Climbing through or over is a quick scrape and a thump on landing. No new colours.
 - Doors (`src/raid/doors.js`): plain plank doors (`#5a4632`) with a dark steel handle (`#2b2d27`) in kolkhoz and panel-block doorways; heavy guard-green steel doors (`#4a4f3f`) in the telephone exchange and the radar bunker. Some stand shut, some ajar.
+- Hiding spots (`src/raid/hiding.js`): a tall steel locker with dark vent slits (`#14160f`) in offices, stores and bunkers; the flats' wooden wardrobes; the depot wagons' sliding doors left ajar. Inside, the screen goes near-black (`#0b0c0a`) except the vent slits or the door gap, with "W KRYJÓWCE" in paper text (`#e8dfc8`). New colour: `#0b0c0a` (the dark inside a hiding spot).
 - Brick boiler house with two chimneys (our first raid location). [Former Karosta Boiler House](https://commons.wikimedia.org/wiki/File:Former_Karosta_Boiler_House_-_panoramio.jpg), ---=XEON=---, CC BY 3.0
 - The kombinat: big brick factory behind bare trees. [St. Petersburg. The old abandoned factory 6](https://commons.wikimedia.org/wiki/File:St._Petersburg._The_old_abandoned_factory_6_(49904218327).jpg), Sergei F, CC BY 2.0
 - Five-storey panel block, home, with the cellar underneath. [Khrushchyovka in Kyiv](https://commons.wikimedia.org/wiki/File:Khrushchyovka_in_Kyiv.jpg), Dio vinogradoff, CC BY-SA 4.0
