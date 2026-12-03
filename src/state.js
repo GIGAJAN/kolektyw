@@ -22,6 +22,7 @@ function freshState() {
   return {
     money: 0,          // roubles
     day: 1,            // in-game day, goes up after each raid
+    heat: 0,           // 0–100: how suspicious the neighbours are of the smoke (src/cellar/heat.js)
     inventory: [],     // things stored in the cellar: [{ item: 'extension_cord', count: 2 }]
     metals: {},        // processed metal ready to sell, in kg: { copper_burnt: 0.8 }
     prices: {},        // today's scrapyard price per kg: { copper_burnt: 63 } (filled by src/market/prices.js)
@@ -115,6 +116,7 @@ function applySave(saved) {
   const fresh = freshState();
   if (isNum(saved.money)) fresh.money = saved.money;
   if (isNum(saved.day)) fresh.day = saved.day;
+  if (isNum(saved.heat)) fresh.heat = Math.max(0, Math.min(100, saved.heat));
   if (Array.isArray(saved.inventory)) {
     fresh.inventory = saved.inventory.filter((e) => e && ITEMS[e.item] && isNum(e.count) && e.count > 0)
       .map((e) => ({ item: e.item, count: e.count }));
