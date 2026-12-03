@@ -5,6 +5,8 @@ export const GUARD_TUNING = {
   walkSpeed: 1.25,          // m/s on patrol — slow, he is in no hurry
   chaseSpeed: 2.6,          // m/s — deliberately slower than a sprinting player
   turnSpeed: 2.2,           // radians/s
+  roughSlow: 0.55,          // speed share on the worst going (steps, wading the ditch, rails); flat = 1
+  roughSlope: 0.35,         // rise per metre walked that counts as fully rough
 
   viewDistance: 20,         // m — the bigger torch reaches further, so does he
   coneAngle: 70,            // degrees, total. Wide, because he is not aiming it

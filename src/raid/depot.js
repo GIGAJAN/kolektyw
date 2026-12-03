@@ -247,13 +247,16 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // Inside the shed (in through the back door) they walk round the crates.
   navBoxes.push({ x0: SIDING_X - 1.6, z0: shed.navBox.z0, x1: shed.navBox.x1, z1: 4.0 });
   navBoxes.push(...shed.innerNavBoxes);
+  // The loading dock at the back door is fenced by two thin boxes: guards get up by its steps only.
+  navBoxes.push(...shed.dockNavBoxes);
   // The sodium lamp on the shed's north gable, over the end of the road.
   const lamp = createSodiumLamp();
   lamp.group.position.set(27, 4.3, -12.0);
   scene.add(lamp.group);
   const truck = createTruck();
-  truck.group.position.set(36.9, 0, -22.5);
-  truck.group.rotation.y = 0.15;
+  // Backed up to the loading dock: its tail towards the dock (west), in line with the back door.
+  truck.group.position.set(38.7, 0, -28.3);
+  truck.group.rotation.y = Math.PI / 2;
   scene.add(truck.group);
   truck.group.updateMatrixWorld(true);
   const truckBox = new THREE.Box3().setFromObject(truck.group);
@@ -419,7 +422,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   }
 
   // Ladders up the wagon ends (#148): from the roof you see far, but you stand out against the sky.
-  const ladders = createLadders({ camera, player, ladders: wagons.ladders });
+  const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders] });
   // Or hide inside one (#152): the guard walks past, his dog may still sniff you out.
   const hiding = createHiding({ camera, player, isPlaying });
   hiding.setItems(wagons.spots);
@@ -514,7 +517,13 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   };
   const posts = [makePost('kaban', route1), makePost('suchar', route2)];
   for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; }
-  for (const p of posts) { p.rooms = [shed]; p.beamBlockers = colliders; }   // the shed's back door: in and out through it, not the bricks
+  for (const p of posts) {
+    p.rooms = [shed]; p.beamBlockers = colliders;
+    // Uneven ground: the ditch, the shed's raised floor, the dock and steps (add more with one line each).
+    p.heightSources = [ground.heightAt, (x, z) => { const f = shed.floorAt(x, z); return f > 0 ? f : null; }];
+    // Rails and ballast slow him down (0 = fine going, 1 = worst).
+    p.roughSources = [(x, z) => (Math.abs(x) < 2.2 || polyDist(x, z, sidingLine) < 1.6 ? 0.45 : 0)];
+  }   // the shed's back door: in and out through it, not the bricks
   // Each guard has a dog or not, rolled every raid (GUARD_TUNING.dogChance).
   // ?debug&dogs=all|none|one forces it, for testing.
   const dogsForce = DEBUG ? new URLSearchParams(location.search).get('dogs') : null;
