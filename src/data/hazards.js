@@ -18,6 +18,27 @@ export const HAZARDS = {
     maxJump: 1.5,         // a bigger step in one frame is a teleport (arriving), not running
   },
 
+  // Radar base: mines half-buried in the field. Stepping on one = a bang and you are sent home.
+  mines: {
+    triggerRadius: 0.5,   // you must be this close to the middle of a disc
+    discRadius: 0.2,
+    spacing: 2.2,         // minimum distance between two mines
+    routeClear: 2.4,      // no mines this close to the soldiers' route (they know the safe way)
+    doorClear: 2.5,       // ...nor right at the bunker door or the gate
+    boomVolume: 1,
+  },
+
+  // Radar base: a hot room. Time spent inside fills the dose; at 1 you are sent home.
+  radiation: {
+    doseSeconds: 14,      // seconds inside to reach a full dose
+    decaySeconds: 40,     // seconds outside to clear a full dose
+    warnAt: 0.55,
+    nearRange: 6,         // the dosimeter starts ticking this far outside the room
+    tickVolume: 0.3,
+    ticksInside: [5, 16], // clicks per second inside, from empty dose to full dose
+    ticksNear: 2,         // clicks per second right at the doorway
+  },
+
   // Telephone exchange: rotten floor patches. Stepping on one = a fall, you are sent home.
   rotFloor: {
     size: 1.6,            // side of a patch, metres

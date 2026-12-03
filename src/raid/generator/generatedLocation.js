@@ -46,7 +46,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
       const car = new THREE.Group();
       scene.add(car);
       const live = ctx ? createLive({ scene, camera: ctx.camera, isPlaying: ctx.isPlaying }) : null;
-      const hazards = ctx ? createHazards({ scene, camera: ctx.camera, failRaid: ctx.failRaid, isPlaying: ctx.isPlaying }) : null;
+      const hazards = ctx ? createHazards({ scene, camera: ctx.camera, failRaid: ctx.failRaid, isPlaying: ctx.isPlaying, colliders }) : null;
       const gates = ctx ? createGates({ scene, camera: ctx.camera, colliders, isPlaying: ctx.isPlaying }) : null;
       let content = null;
       let lamps = [];

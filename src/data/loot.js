@@ -37,6 +37,17 @@ export const LOOT = {
       ],
     },
     // Used by the story places (test building) and for later, richer generated types.
+    // Radar base: the richest place. Soviet electronics with gold and palladium (the space
+    // elevator's late stages need them: see docs/BALANCE.md), plus thick cable for the grinder.
+    radarBase: {
+      tier: 4,
+      perRoom: [1, 3],
+      valuableChance: 0.1,
+      cables: [
+        ['military_board', 6], ['circuit_board', 3], ['relay_silver', 3], ['power_cable_copper', 2.5],
+        ['coax_cable', 2], ['lead_sheathed_cable', 1.5], ['catenary_wire', 1],
+      ],
+    },
     tier2: {
       tier: 2,
       perRoom: [1, 3],
@@ -67,5 +78,7 @@ export const LOOT = {
     stairwell: 0.3, landing: 0.4, kitchen: 0.9, flat: 1.3, bathroom: 0.5,
     // telephone exchange
     lobby: 0.4, relayHall: 1, cableway: 2, vault: 1.6,
+    // radar base
+    bunkerHall: 0.4, bunkerCorridor: 0.4, controlRoom: 1.2, rackRoom: 1.8, hotRoom: 2.8,
   },
 };

@@ -1,0 +1,64 @@
+// Radar base danger: soldiers walking a loop round the bunker (src/raid/patrolAI.js).
+// Seen for a moment = caught (failRaid('caught')); no shooting. They also hear
+// running and loud work (gate cutting, the grinder) through 'raid:noise'.
+import * as THREE from 'three';
+import { PATROL_TUNING as T } from '../../data/guards.js';
+import { attachSound, playBuffer, isAudioReady } from '../../audio/audio.js';
+import { raidBuffer } from '../sounds/raidSounds.js';
+import { Patrol } from '../patrolAI.js';
+
+// route: [{x, z}] loop. colliders: the location's shared list (walls block their sight).
+export function createPatrol({ route, colliders, scene, camera, hud, failRaid, isPlaying }) {
+  let spotted = 0;
+  const last = new THREE.Vector3();
+  let haveLast = false;
+  let caught = false;
+
+  const patrols = Array.from({ length: T.soldiers }, (_, i) => new Patrol({
+    scene, route, colliders,
+    startIndex: Math.floor((i * route.length) / T.soldiers), // spread round the loop
+    onSpot: (level) => { spotted = Math.max(spotted, level); },
+    onCaught: () => {
+      if (caught) return;
+      caught = true;
+      hud.say('„Stój!” Żołnierz cię widzi. Uciekaj!', 2500);
+      failRaid('caught');
+    },
+  }));
+
+  const onNoise = (e) => {
+    if (!isPlaying()) return;
+    const radius = T.noiseRadius[e.detail?.kind];
+    if (radius) for (const p of patrols) p.hear(camera.position, radius);
+  };
+  window.addEventListener('raid:noise', onNoise);
+
+  return {
+    update(dt) {
+      if (dt <= 0) return;
+      const moved = haveLast ? Math.hypot(camera.position.x - last.x, camera.position.z - last.z) : 0;
+      last.copy(camera.position);
+      haveLast = true;
+      const speed = moved <= T.maxJump ? moved / dt : 0;
+      const player = { position: camera.position, running: speed > T.runSpeed };
+      spotted = 0;
+      if (isPlaying() && !caught) for (const p of patrols) p.update(dt, player);
+      if (spotted > 0.15 && !caught) hud.say('Żołnierz cię zauważył! Zejdź mu z oczu!', 400);
+
+      // Boots, so you can hear them coming.
+      if (!isAudioReady()) return;
+      for (const p of patrols) {
+        if (!p.sound) p.sound = { a: attachSound(p.model, scene, { refDistance: 3, maxDistance: 26 }), left: 0 };
+        p.sound.left -= dt;
+        if (p.sound.a && p.sound.left <= 0 && p.state) {
+          p.sound.left = T.stepEvery;
+          playBuffer(p.sound.a, raidBuffer('stepConcrete'), { volume: T.stepVolume });
+        }
+      }
+    },
+    stop() {
+      window.removeEventListener('raid:noise', onNoise);
+      for (const p of patrols) { p.sound?.a?.stop?.(); p.dispose(); }
+    },
+  };
+}

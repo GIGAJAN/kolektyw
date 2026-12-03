@@ -7,6 +7,7 @@ import { depot } from './depotLocation.js';
 import { kolkhoz } from './kolkhozLocation.js';
 import { panelBlock } from './panelBlockLocation.js';
 import { phoneExchange } from './phoneExchangeLocation.js';
+import { radarBase } from './radarBaseLocation.js';
 
 export const RAID_LOCATIONS = [
   testBuilding,
@@ -14,4 +15,5 @@ export const RAID_LOCATIONS = [
   kolkhoz, // generated: a new building every raid
   panelBlock,
   phoneExchange,
+  radarBase, // tier 4: soldiers, mines, radiation, military boards
 ];
