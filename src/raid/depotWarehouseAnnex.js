@@ -1,25 +1,23 @@
 // The goods shed's south annex: a later extension, 12 m long and as deep as the old shed,
 // built in the same red brick (pilasters, segmental windows, a corbelled cornice with brick
-// teeth), but with a flat roof of rusty iron sheets behind a low brick parapet. You can walk
-// on the roof (a solid slab) and get up by an iron ladder on the south wall. Inside, the floor
-// is at platform height like the old part, and a wide arch in the old south wall joins them.
+// teeth) up to the same eaves as the old part, with its own brick gable at the south end. The
+// roof is not here: one gable roof covers the whole shed (depotWarehouseRoof.js). Inside, the
+// trusses carry on from the old part, the floor is at platform height like the old part, and a
+// wide arch in the old south wall joins them.
 // It also carries the loading platform on along the track side.
 //
 // Everything is in the OLD shed's local frame (the annex sits at z -24..-12); solids and the
 // ladder come back in that frame too.
 import * as THREE from 'three';
-import { rng, warehouseWallTexture, roofTexture } from './depotTextures.js';
-import { buildInnerWalls, floorTexture, crateTexture } from './depotWarehouseInside.js';
+import { rng, warehouseWallTexture } from './depotTextures.js';
+import { buildInnerWalls, buildTrusses, floorTexture, crateTexture } from './depotWarehouseInside.js';
 import { createDrum } from './depotJunk.js';
 import { COL, lambert, at, box, makeFaces, buildWindow, PL } from './depotWarehouseParts.js';
 
 const DZ = 6, CZ = -18;          // half length, and where its centre lies in the old shed's frame
-const HA = 4.8;                  // the roof's top (walkable)
-const PARAPET = 0.75;
-const LADDER_X = -2.0;           // along the south wall, local x
-const CONCRETE = 0x8f8d84;
 
-export function createAnnex({ seed, DX, T, FLOOR, brickTex }) {
+export function createAnnex({ seed, DX, T, FLOOR, brickTex, H, GABLE }) {
+  const HA = H;                                // same eaves as the old part
   const group = new THREE.Group();
   group.position.z = CZ;
   const r = rng(seed);
@@ -37,9 +35,20 @@ export function createAnnex({ seed, DX, T, FLOOR, brickTex }) {
   for (const f of Object.keys(layout)) for (const o of layout[f]) { o.cut = true; if (r() < 0.25) o.soot = true; }
 
   for (const [name, f] of Object.entries(faces)) {
-    const tex = warehouseWallTexture({ W: f.len, H: HA, gable: 0, openings: layout[name], seed: seed + name.length * 11 });
-    const geo = new THREE.PlaneGeometry(f.len, HA);
-    geo.translate(f.len / 2, HA / 2, 0);
+    const gable = name === 'south';
+    const tex = warehouseWallTexture({ W: f.len, H: HA, gable: gable ? GABLE : 0, openings: layout[name], seed: seed + name.length * 11 });
+    let geo;
+    if (gable) {                               // the south end is a gable like the north one
+      const L = f.len;
+      geo = new THREE.ShapeGeometry(new THREE.Shape([
+        new THREE.Vector2(0, 0), new THREE.Vector2(L, 0), new THREE.Vector2(L, HA),
+        new THREE.Vector2(L / 2, HA + GABLE), new THREE.Vector2(0, HA),
+      ]));
+      tex.repeat.set(1 / L, 1 / (HA + GABLE));
+    } else {
+      geo = new THREE.PlaneGeometry(f.len, HA);
+      geo.translate(f.len / 2, HA / 2, 0);
+    }
     const wall = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
     wall.position.copy(f.at(0, 0, 0));
     wall.rotation.y = f.rot;
@@ -59,9 +68,9 @@ export function createAnnex({ seed, DX, T, FLOOR, brickTex }) {
       group.add(p);
     }
   }
-  buildInnerWalls(group, { faces, layout, H: HA, GABLE: 0, DX, T, seed: seed + 7 });
+  buildInnerWalls(group, { faces, layout, H: HA, GABLE, DX, T, seed: seed + 7 });
 
-  // ---- plinth, stepped cornice with brick teeth, brick parapet with a concrete coping ----
+  // ---- plinth, stepped cornice with brick teeth along the eaves ----
   const corn = lambert(COL.brickDark);
   for (const s of [-1, 1]) {
     group.add(at(box(0.1, 0.7, DZ * 2, COL.stone), s * (DX + 0.05), 0.35, 0));
@@ -73,43 +82,16 @@ export function createAnnex({ seed, DX, T, FLOOR, brickTex }) {
     const m = new THREE.Matrix4();
     for (let i = 0; i < n; i++) { m.setPosition(s * (DX + 0.07), HA - 0.46, -DZ + 0.15 + i * 0.3); teeth.setMatrixAt(i, m); }
     group.add(teeth);
+    // wall plate along the top of the wall, closing the gap up to the roof
+    group.add(at(box(T + 0.05, 0.35, DZ * 2, 0x6e3a2a), s * (DX - T / 2), HA + 0.1, 0));
   }
   group.add(at(box(DX * 2 + 0.1, 0.7, 0.1, COL.stone), 0, 0.35, -DZ - 0.05));
-  for (const [out, y, h] of [[0.08, HA - 0.32, 0.1], [0.16, HA - 0.18, 0.1], [0.27, HA - 0.05, 0.12]]) {
-    group.add(at(box(DX * 2 + 0.4, h, out * 2, corn), 0, y, -DZ - out / 2 + 0.01));
-  }
-  const parapetTex = brickTex.clone(); parapetTex.needsUpdate = true; parapetTex.repeat.set(6, 1);
-  const parapetMat = new THREE.MeshLambertMaterial({ map: parapetTex });
-  const px = DX - T / 2;
-  const pieces = [                                 // [x0, z0, x1, z1] in the annex's own frame
-    [-DX, -DZ, DX, -DZ + T],                       // the south one, notched for the ladder (see below)
-    [DX - T, -DZ + T, DX, DZ], [-DX, -DZ + T, -DX + T, DZ],
-  ];
-  const notch = [LADDER_X - 0.6, LADDER_X + 0.6];
-  const southParts = [[-DX, notch[0]], [notch[1], DX]];
-  const addParapet = (x0, z0, x1, z1) => {
-    group.add(at(box(x1 - x0, PARAPET, z1 - z0, parapetMat), (x0 + x1) / 2, HA + PARAPET / 2, (z0 + z1) / 2));
-    group.add(at(box(x1 - x0 + 0.1, 0.06, z1 - z0 + 0.1, CONCRETE), (x0 + x1) / 2, HA + PARAPET + 0.03, (z0 + z1) / 2));
-    solids.push(new THREE.Box3(new THREE.Vector3(x0, HA, z0), new THREE.Vector3(x1, HA + PARAPET + 0.06, z1)));
-  };
-  for (const [x0, x1] of southParts) addParapet(x0, -DZ, x1, -DZ + T);
-  addParapet(pieces[1][0], pieces[1][1], pieces[1][2], pieces[1][3]);
-  addParapet(pieces[2][0], pieces[2][1], pieces[2][2], pieces[2][3]);
-  void px;
 
-  // ---- the flat roof: concrete slab under rusty iron sheets (holes? no: you walk on it) ----
-  const IXa = DX - T;
-  group.add(at(box(IXa * 2, 0.3, DZ * 2 - T, 0x4a463e), 0, HA - 0.17, T / 2));
-  const sheet = roofTexture(seed + 3, { holes: 0 });
-  sheet.repeat.set(IXa * 2 / 2.2, (DZ * 2) / 2.2);
-  group.add(at(box(IXa * 2, 0.04, DZ * 2 - T, new THREE.MeshLambertMaterial({ map: sheet })), 0, HA - 0.02, T / 2));
-  for (let z = -DZ + 2; z < DZ; z += 3) group.add(at(box(IXa * 2, 0.22, 0.2, COL.iron), 0, HA - 0.43, z));   // I-beams under it
-  const chim = box(0.5, 0.9, 0.5, brickTex.clone());   // (a short vent stack on the roof, for the roofer to hide behind)
-  chim.material = new THREE.MeshLambertMaterial({ map: (() => { const t = brickTex.clone(); t.needsUpdate = true; t.repeat.set(1, 1); return t; })() });
-  group.add(at(chim, 2.8, HA + 0.45, -1.5));
-  solids.push(new THREE.Box3(new THREE.Vector3(2.55, HA, -1.75), new THREE.Vector3(3.05, HA + 0.9, -1.25)));
+  // ---- trusses carry on from the old part (its last one is 3 m from the arch wall) ----
+  buildTrusses(group, { DX, T, H, GABLE, zs: [-DZ + 3, 0, DZ - 3], z0: -DZ, z1: DZ });
 
   // ---- the floor and what lies on it ----
+  const IXa = DX - T;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(IXa * 2, DZ * 2 - T), new THREE.MeshLambertMaterial({ map: floorTexture(IXa * 2, DZ * 2 - T, seed + 1) }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, FLOOR + 0.02, T / 2);
@@ -150,38 +132,20 @@ export function createAnnex({ seed, DX, T, FLOOR, brickTex }) {
     platSolids.push(new THREE.Box3(new THREE.Vector3(PL.x0 + 0.2, 0, zc - 0.2), new THREE.Vector3(PL.x0 + 1.6, h, zc + 0.2)));
   }
 
-  // ---- the ladder up to the roof, on the south wall (the notch in the parapet) ----
-  const RZ = -DZ - 0.12;
-  const rail = lambert(COL.iron);
-  const railTop = HA + PARAPET + 0.3;
-  for (const dx of [-0.275, 0.275]) {
-    group.add(at(box(0.05, railTop, 0.05, rail), LADDER_X + dx, railTop / 2, RZ));
-    for (const y of [0.6, 2.4, 4.2]) group.add(at(box(0.05, 0.05, 0.12, rail), LADDER_X + dx, y, -DZ - 0.05));   // standoffs
-  }
-  for (let y = 0.5; y < HA; y += 0.35) group.add(at(box(0.55, 0.04, 0.04, rail), LADDER_X, y, RZ));
-  const hit = new THREE.Mesh(new THREE.BoxGeometry(0.8, HA + 0.4, 0.4), new THREE.MeshBasicMaterial({ visible: false }));
-  hit.position.set(LADDER_X, (HA + 0.4) / 2, RZ - 0.1);
-  group.add(hit);
-
   // ---- collisions (annex frame -> the old shed's frame by adding CZ to z) ----
+  // (as tall as the gable: they are also the edge you can't walk off on the roof slopes)
+  const TOP = HA + GABLE;
   const wallBoxes = [
-    new THREE.Box3(new THREE.Vector3(DX - T, 0, -DZ), new THREE.Vector3(DX, HA, DZ)),
-    new THREE.Box3(new THREE.Vector3(-DX, 0, -DZ), new THREE.Vector3(-DX + T, HA, DZ)),
-    new THREE.Box3(new THREE.Vector3(-DX, 0, -DZ), new THREE.Vector3(DX, HA, -DZ + T)),
+    new THREE.Box3(new THREE.Vector3(DX - T, 0, -DZ), new THREE.Vector3(DX, TOP, DZ)),
+    new THREE.Box3(new THREE.Vector3(-DX, 0, -DZ), new THREE.Vector3(-DX + T, TOP, DZ)),
+    new THREE.Box3(new THREE.Vector3(-DX, 0, -DZ), new THREE.Vector3(DX, TOP, -DZ + T)),
     new THREE.Box3(new THREE.Vector3(-DX, 0, -DZ), new THREE.Vector3(DX, FLOOR, DZ)),                 // the raised floor
-    new THREE.Box3(new THREE.Vector3(-DX, HA - 0.3, -DZ), new THREE.Vector3(DX, HA, DZ)),             // the roof slab you walk on
   ];
-  const shift = new THREE.Vector3(0, 0, CZ);
-  const toOld = (b) => b.clone().translate(shift);
+  const toOld = (b) => b.clone().translate(new THREE.Vector3(0, 0, CZ));
   return {
     group,
-    solids: [...wallBoxes, ...solids, ...platSolids.map((b) => b.clone().translate(new THREE.Vector3(0, 0, 0)))].map((b, i) => (i < wallBoxes.length + solids.length ? toOld(b) : toOld(b))),
+    solids: [...wallBoxes, ...solids, ...platSolids].map(toOld),
     navBoxes: navBoxes.map((b) => ({ x0: b.x0, z0: b.z0 + CZ, x1: b.x1, z1: b.z1 + CZ })),
     platformZ0: platZ0,
-    ladder: {
-      hit, top: HA,
-      base: new THREE.Vector3(LADDER_X, 0, -DZ + CZ - 0.12 - 0.37),
-      exit: new THREE.Vector3(LADDER_X, 0, -DZ + CZ + 1.2),
-    },
   };
 }

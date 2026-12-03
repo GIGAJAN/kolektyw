@@ -348,6 +348,25 @@ export function createPlayerControls(camera, colliders) {
     setOutdoors: (v) => { outdoors = !!v; },
     // Where your body is and what it's doing (src/raid/playerBody.js draws it).
     pose: () => ({ feetY, eye, crouch, prone, climbing: !!climb, vaulting: !!vault, hiding: !!hidden, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime, lean, leanX: leanOff.x, leanZ: leanOff.z }),
+    // A shove (baton blow): moves like walking would, in small steps, sliding along walls, so you
+    // are never pushed into one; if you end up inside something anyway, you are nudged out.
+    knock(dx, dz) {
+      const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1));
+      for (let i = 0; i < n; i++) {
+        const sx = dx / n, sz = dz / n;
+        if (!tryMove(camera.position, sx, 0, colliders, feetY, eye, PLAYER.stepHeight)) { /* slide */ }
+        if (!tryMove(camera.position, 0, sz, colliders, feetY, eye, PLAYER.stepHeight)) { /* slide */ }
+      }
+      if (isBlocked(camera.position.x, camera.position.z, colliders, feetY, eye)) {
+        const { x, z } = camera.position;
+        for (let ring = 1; ring <= 20; ring++) {                   // nearest free spot, 5 cm rings out
+          for (let a = 0; a < 16; a++) {
+            const px = x + Math.cos((a / 16) * Math.PI * 2) * ring * 0.05, pz = z + Math.sin((a / 16) * Math.PI * 2) * ring * 0.05;
+            if (!isBlocked(px, pz, colliders, feetY, eye)) { camera.position.x = px; camera.position.z = pz; return; }
+          }
+        }
+      }
+    },
     isMoving: () => isActive() && lastMove.moving,
     isRunning: () => isActive() && lastMove.running,
   };

@@ -165,6 +165,36 @@ export function buildInnerWalls(group, { faces, layout, H, GABLE, DX, T, seed })
 }
 
 /**
+ * Roof trusses at the given z positions (tie beam, two rafters, king post) plus the purlins
+ * and the ridge beam from z0 to z1. The old shed and the annex share the roof, so both call this.
+ * brokenAt: a z where one tie beam has rotted through and hangs.
+ */
+export function buildTrusses(group, { DX, T, H, GABLE, zs, z0, z1, brokenAt = null }) {
+  const IX = DX - T;
+  const wood = lambert(COL.wood);
+  const slope = Math.atan2(GABLE, DX);
+  const peak = H + GABLE - 0.12;
+  const rafterLen = Math.hypot(IX, peak - H);
+  for (const z of zs) {
+    const broken = brokenAt !== null && Math.abs(z - brokenAt) < 0.1;
+    const tie = box(IX * 2, 0.2, 0.16, wood);
+    if (broken) { tie.rotation.z = 0.35; tie.position.set(-1.6, H - 1.0, z); tie.scale.x = 0.55; }
+    else tie.position.set(0, H - 0.05, z);
+    group.add(tie);
+    for (const s of [-1, 1]) {
+      const raf = box(rafterLen, 0.18, 0.14, wood);
+      raf.position.set(s * IX / 2, (H + peak) / 2, z);
+      raf.rotation.z = -s * slope;
+      group.add(raf);
+    }
+    if (!broken) group.add(at(box(0.14, peak - H, 0.14, wood), 0, (H + peak) / 2, z));
+  }
+  const len = z1 - z0, zc = (z0 + z1) / 2;
+  for (const s of [-1, 1]) group.add(at(box(0.12, 0.14, len, wood), s * IX / 2, (H + peak) / 2 - 0.15, zc));
+  group.add(at(box(0.16, 0.16, len, wood), 0, peak - 0.02, zc));
+}
+
+/**
  * DX, DZ: the shed's outer half sizes; H the eaves, GABLE the rise; T the walls' thickness.
  * faces: depotWarehouse's FACES; layout: its openings per face (cut right through).
  */
@@ -186,28 +216,9 @@ export function createWarehouseInside({ DX, DZ, H, GABLE, T, faces, layout, floo
   group.add(floor);
 
   // ---- roof trusses: tie beam, two rafters, king post; purlins and a ridge beam ----
-  const wood = lambert(COL.wood);
-  const slope = Math.atan2(GABLE, DX);
-  const peak = H + GABLE - 0.12;
-  const rafterLen = Math.hypot(IX, peak - H);
-  for (let z = -DZ + 3; z <= DZ - 3 + 1e-6; z += 3) {
-    const broken = Math.abs(z + 3) < 0.1;          // one tie beam has rotted through and hangs
-    const tie = box(IX * 2, 0.2, 0.16, wood);
-    if (broken) { tie.rotation.z = 0.35; tie.position.set(-1.6, H - 1.0, z); tie.scale.x = 0.55; }
-    else tie.position.set(0, H - 0.05, z);
-    group.add(tie);
-    for (const s of [-1, 1]) {
-      const raf = box(rafterLen, 0.18, 0.14, wood);
-      raf.position.set(s * IX / 2, (H + peak) / 2, z);
-      raf.rotation.z = -s * slope;
-      group.add(raf);
-    }
-    if (!broken) group.add(at(box(0.14, peak - H, 0.14, wood), 0, (H + peak) / 2, z));
-  }
-  for (const s of [-1, 1]) {
-    group.add(at(box(0.12, 0.14, DZ * 2, wood), s * IX / 2, (H + peak) / 2 - 0.15, 0));
-  }
-  group.add(at(box(0.16, 0.16, DZ * 2, wood), 0, peak - 0.02, 0));
+  const zs = [];
+  for (let z = -DZ + 3; z <= DZ - 3 + 1e-6; z += 3) zs.push(z);
+  buildTrusses(group, { DX, T, H, GABLE, zs, z0: -DZ, z1: DZ, brokenAt: -3 });
 
   // Everything standing on the floor goes in this group, lifted to the floor's height.
   const stuff = new THREE.Group();

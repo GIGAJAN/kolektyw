@@ -5,6 +5,7 @@
 // fumes and the elevator all call addHeat() (market/heatHook.js re-exports it).
 // What happens when it gets too high (a milicja raid) lives in police.js (#29).
 import { HEAT } from '../data/cellar.js';
+import { POLICE } from '../data/police.js';
 import { state } from '../state.js';
 import { effectsOf } from './upgrades.js';
 
@@ -15,6 +16,12 @@ export function addHeat(n) {
   const before = state.heat;
   state.heat = clamp(state.heat + n);
   return state.heat - before;
+}
+
+// The Heat everybody reacts to: the real Heat plus the summons penalty while the summons is
+// unpaid (src/cellar/komisariat.js). state.heat itself is never changed by it.
+export function effectiveHeat() {
+  return clamp(state.heat + (state.summons ? POLICE.summonsHeat : 0));
 }
 
 // Called after burning. The brick stove's chimney (smokeFactor) means less smoke.
@@ -30,7 +37,7 @@ export function coolDownHeat() {
 }
 
 // What the neighbours are up to at this level.
-export function heatMood(heat = state.heat) {
+export function heatMood(heat = effectiveHeat()) {
   // Moodboard colours: good-news green, brass, fire orange, warning red.
   if (heat < 25) return { text: 'spokój, nikt nic nie czuje', color: '#9fdc7a' };
   if (heat < 50) return { text: 'sąsiadka pyta, czym tu tak śmierdzi', color: '#e0b25a' };
@@ -50,13 +57,18 @@ export function createHeatMeter() {
   const [, track, number, mood] = el.children;
   const bar = track.firstChild;
   let shown = null;
+  const note = document.createElement('span');
+  note.style.cssText = 'margin-left:8px;font-weight:normal;color:#ff8a3c';
+  el.appendChild(note);
 
   return {
     show(visible) { el.style.display = visible ? 'block' : 'none'; },
     update() {
-      const h = Math.round(state.heat);
-      if (h === shown) return;
-      shown = h;
+      const h = Math.round(effectiveHeat());
+      const key = `${h}${state.summons ? 's' : ''}`;
+      if (key === shown) return;
+      shown = key;
+      note.textContent = state.summons ? `· wezwanie: +${POLICE.summonsHeat}` : '';
       const m = heatMood(h);
       bar.style.width = `${h}%`;
       bar.style.background = m.color;

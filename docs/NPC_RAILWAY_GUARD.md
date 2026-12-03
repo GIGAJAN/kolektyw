@@ -80,7 +80,7 @@ Build the body out of boxes and cylinders like everything else, and let the prop
 | Head | small, sunk into the shoulders | gaunt and long, hollow cheeks |
 | Hat | railway peaked cap, sits crooked | fur ushanka, flaps tied up on top |
 | Speed | **slow**: patrols at 1.05 m/s, turns like a barge | **quick**: patrols at 1.6 m/s, turns fast |
-| Baton | slow windup, hits hard (30) | fast windup, hits softer (16) |
+| Baton | slow windup (0.85 s) and recovery (1.0 s), hits hard (40) | fast windup (0.30 s) and recovery (0.5 s), hits softer (11) |
 | Face colour | red-purple, swollen nose, broken capillaries | grey-yellow, eyes in sockets |
 
 Both share the marks of thirty years outdoors, and these read instantly at a distance:
@@ -172,7 +172,7 @@ the ears. Together they are a real threat; alone, neither is.
   hear the dog whine and growl *before* the man notices anything. He swears at it and gets yanked around.
 - **Off the lead** the dog is **faster than a sprinting player** and **bites** (about every second,
   −12 health a bite) until it tires, you pay the man, or a sausage lands. He only lets it go if he has
-  **seen you and you ignored him for 30 s** (see *Summon* below), so the dog is the punishment for
+  **seen you and you ignored him for 15 s** (see *Summon* below), so the dog is the punishment for
   hiding from him, not for being spotted. At zero health: **POGRYZIONY**, the raid ends.
   Still no shooting, still no killing: a bitten player limps home.
 - **Sausage beats the dog.** Throw колбаса, the dog goes for it, loses your scent — and on the lead, drags
@@ -194,7 +194,7 @@ Guesses, not gospel — balance them by playing.
 GUARD
   hearingRadius      18 m (walking)  /  30 m (running or cutting)
   viewDistance       20 m — the torch reaches further (beamLength 12 m of visible cone, light 34 m)
-  summonTime         30 s — after he sees you, to walk up and pay before the dog comes off the lead
+  summonTime         15 s — after he sees you, to walk up and pay. After that it is too late to deal: the dog comes off the lead and paying stops working for this encounter (HUD: «Za późno na układy»)
   coneAngle          70°   — wide, because he is not aiming it
   coneSway           ±25° over 4 s
   reactionDelay      1.8 s — a sober guard would be 0.4
@@ -212,14 +212,15 @@ HUT (HUT_TUNING, rolled once per raid)
   vodkaDogSmell      3.5 m — the dogs on the floor still have noses
   noiseOnShout       +30 — this is how he really hurts you
   bribePrice         40 money, or 1 bottle of vodka
-  beatPrice          60 — once he has started hitting you, the price goes up
+  beatPrice          60 — if you stood in front of him and didn't pay, the price goes up (not payable at all once the 15 s are over)
   hitReach           1.5 m — how close he must be to land the baton
-  windup             0.5 s with the baton raised: the cue to step back
+  windup             0.5 s with the baton raised: the cue to step back (swingTime / recoverTime can be set per body too)
+  recoverTime        0.7 s before the next swing
   hitDamage          22 per blow; you have 100 health in the depot
 
   per body (overrides the numbers above)
-    КАБАН            walk 1.05 · chase 2.25 · windup 0.62 s · hit 30
-    СУХАРЬ           walk 1.6  · chase 3.05 · windup 0.40 s · hit 16
+    КАБАН            walk 1.05 · chase 2.25 · windup 0.85 s · recover 1.0 s · hit 40
+    СУХАРЬ           walk 1.6  · chase 3.05 · windup 0.30 s · recover 0.5 s · hit 11
     (the player walks at 1.9 and sprints at 3.4: sprinting beats both)
 
 DOG
@@ -240,10 +241,10 @@ DOG
 | **Drink break** | Stops, beam drops to the ground | A sigh, a swallow | **Free window** — move now |
 | **Smoke break** | Every 35–60 s of patrol he stops, **switches his torch off** and lights a papirosa: a drag every few seconds, the tip glows, smoke drifts up. Sees only about a third as far. About 10 s | A match struck, a long exhale, «Так... перекур.» | **Free window**, like the drink break: slip past in the dark. Come close or make noise and he's suspicious at once |
 | **Suspicious** | Stops, shouts into the dark, sets the dog sniffing | Shouted questions | Freeze, or feed the dog. He gives up on his own |
-| **Summon** | He has seen you. Stops, keeps the torch on you and calls you over; **noise jumps**. A **30 s countdown** shows on screen; the dog strains at the lead | «Иди сюда!», barking | **Walk up to him and pay 40 (E).** Ignore him for 30 s and the dog comes off the lead and bites; the price is then 60 |
+| **Summon** | He has seen you. Stops, keeps the torch on you and calls you over; **noise jumps**. A **15 s countdown** shows on screen; the dog strains at the lead | «Иди сюда!», barking | **Walk up to him and pay 40 (E).** Ignore him for 15 s and it is **too late**: «Поздно!», the dog comes off the lead and bites, and paying no longer works (the prompt turns into «Za późno na układy») |
 | **Shakedown** | You came to him. Blocks your way and names his price. The countdown is paused | The negotiation, below | Pay. Walk off and the countdown carries on. Stand there and don't pay and he reaches for the baton |
-| **Chase** | Only after the countdown ran out. Short heavy run behind his biting dog; when he reaches you it's the shakedown again, at 60 | Wheezing, swearing at his knee | Keep running; throw sausage |
-| **Beating** | Raises the baton slowly over his head, brings it down fast. **Only** when you stand in front of him in the shakedown and don't pay. Spotting you is never enough | «Получай!», the dog barking | **Step back while the baton is up** and he hits air. Or pay 60 (E). Or walk off: the 30 s countdown carries on. At zero health: **POBITY**, the raid ends |
+| **Chase** | Only after the countdown ran out. Short heavy run behind his biting dog; when he reaches you there is no more talking, he goes straight for the baton | Wheezing, swearing at his knee | Keep running; throw sausage |
+| **Beating** | Raises the baton slowly over his head, brings it down fast. **Only** when you stand in front of him in the shakedown and don't pay. Spotting you is never enough | «Получай!», the dog barking | **Step back while the baton is up** and he hits air. Or pay 60 (E) — unless the 15 s already ran out. Or walk off: the countdown carries on. At zero health: **POBITY**, the raid ends |
 | **Gives up** | Stops, wheezes, drinks, wanders back | Self-pity | Over — but he stays alert for a while |
 | **Asleep** | 20% of raids: one of them sits asleep on the sofa in the hut, chin on his chest, torch in his lap, his dog asleep at his feet | Snoring, mumbling in his sleep, the radio | Don't walk right up to him and don't run nearby. The confiscated coil by the TV is yours if you're quiet. Woken: «А?! Кто здесь?!» and he comes out after you |
 | **Vodka** | 10% of raids: both guards at the table in the hut with a bottle, the TV on, dogs lying by the stove | Toasts, arguments, glasses clinking, the TV, the radio | They're busy and loud: walk past the hut. Run near it, come close or step in through the door and both get up at once |
@@ -284,7 +285,7 @@ dark and cannot see him. A line that carries no information is wasted, no matter
 
 ### Summon — he has seen you and calls you over. Shouted. This is the one that wakes everything.
 
-In the game (`summonStart`, `summon`, and `summonLate` for the last ten seconds):
+In the game (`summonStart`, `summon`, and `summonLate` for the last five seconds):
 «Эй, ты! Я тебя вижу. Иди сюда!» · «Сюда иди, я сказал!» · «Подойди — договоримся по-хорошему.» ·
 «Ну всё... Шарик уже нервничает.» · «Считаю до трёх... Раз...». More ideas:
 
@@ -372,6 +373,34 @@ copper trade is exactly the decision the raid is built around.
 
 Shared files touched: `src/data/` (his numbers, the two consumables) and `state.js` (what is in your
 pockets). Agree on those in **#4** before anyone starts, or you will be merging by hand.
+
+## The second crew: КАПИШОН and МУСОР
+
+Two more guards walk their own beat in the north of the depot (east of the turnouts, up to the far end
+and back past the water tower), **at the same time** as КАБАН and СУХАРЬ: four guards in all. No dogs,
+no hut. All numbers: `GUARD_VARIANT_TUNING.kapiszon / musor` and `DUO_TUNING` in `src/data/guards.js`.
+
+| | КАПИШОН (the young stickler) | МУСОР (the old ex-militiaman) |
+|---|---|---|
+| Look | thin, pressed dark-blue kit, straight cap, clean face, revolver in a holster on the right hip | wide and heavy, belly over the belt, jowls, grey-blue militia coat and cap, **white rubber PR-73 baton**, **handcuffs** on the left hip |
+| Pace | quick, sharp eyes and ears (26 m), chases long (15 s); waits when the old one is more than 7 m behind | slow, lazy: trails the young one at about 4-6 m and takes a smoke break every 10-20 s |
+| Bribe | never (by the book) | yes, 60 (90 once he hits), same 15 s window; never after the alarm |
+| Noise | walks to check it himself | does not go: "Капишон, проверь!" and rests while the young one checks |
+| Blow | fast and light (10) | slow windup (0.7 s), hits hard (45) |
+
+**The alarm.** КАПИШОН never shoots at once. When he sees you he walks up (APPROACH) and only from
+**8 m with a clear line** does he raise the revolver (AIM, 0.8 s, the player's cue) and fire a blank into
+the air: a loud bang and muzzle flash, no damage. Every guard in the depot then comes for you and **nobody
+takes money until the raid ends** ("ALARM! ... żadnych układów"). If you slip out of sight while the revolver
+goes up, he lowers it and keeps looking. Reload: 12 s.
+
+**Handcuffs.** If you go down under МУСОР's baton, or down to anyone while МУСОР is hostile within 3 m,
+he cuffs you: the "ZAKUTY" screen, the raid ends as caught, and you get a **summons to the militia**
+(`state.summons`). While it is unpaid, Heat counts **+20** (`effectiveHeat()` in `src/cellar/heat.js`, shown on the
+Heat meter as "wezwanie: +20"). Pay **150** at the **Komisariat** panel on the cellar's map screen to clear it.
+Avoidable: his windup is slow and readable; step back while the white baton is up.
+
+Multiplayer: the host runs all four; the snapshot carries the alarm flag, the raised revolver and the flash.
 
 ## Still to decide
 

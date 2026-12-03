@@ -28,7 +28,7 @@ export const GUARD_TUNING = {
   shakedownRange: 3,        // m — how close he gets before he blocks your way
   shakedownPatience: 6,     // s he waits for your money before he loses his temper
   escapeRange: 8,           // m — walk this far from him mid-shakedown and he calls after you again
-  summonTime: 30,           // s you have to walk up and pay once he has seen you, before he lets the dog go
+  summonTime: 15,           // s you have to walk up and pay once he has seen you; after that it is too late to deal (dog off the lead, no paying)
   chaseMaxTime: 7,          // s before his knee and his lungs give out
   giveUpFor: 5,             // s of wheezing
   bribedFor: 10,            // s of looking the other way
@@ -38,8 +38,8 @@ export const GUARD_TUNING = {
   noiseOnShout: 30,         // this is how he really hurts you: it wakes everything else
 
   hitReach: 1.5,            // m — how close he has to be to land the baton
-  windup: 0.5,              // s with the baton raised: the player's cue to step back
-  swingTime: 0.15,          // s of the blow itself
+  windup: 0.5,              // s with the baton raised: the player's cue to step back (per variant below)
+  swingTime: 0.15,          // s of the blow itself (a variant may set its own swingTime / recoverTime)
   recoverTime: 0.7,         // s before he can swing again
   hitDamage: 22,            // health per blow
   beatPrice: 60,            // once he has started hitting you (or you ignored him), the price goes up
@@ -61,11 +61,50 @@ export const GUARD_TUNING = {
 
 // The two silhouettes play differently, not just look different. The dried one is light
 // on his feet and quick with the baton but hits softer; the swollen one is slow, turns
-// like a barge, and every blow counts. Sprinting (3.4 m/s) still outruns both;
+// like a barge, and every blow counts (slow windup and recovery, hard hit; the dried one is the reverse). Sprinting (3.4 m/s) still outruns both;
 // walking (1.9 m/s) outruns neither once they chase.
 export const GUARD_VARIANT_TUNING = {
-  kaban:  { walkSpeed: 1.05, chaseSpeed: 2.25, turnSpeed: 1.7, chaseMaxTime: 6, windup: 0.62, hitDamage: 30, hitReach: 1.6 },
-  suchar: { walkSpeed: 1.6,  chaseSpeed: 3.05, turnSpeed: 2.9, chaseMaxTime: 9, windup: 0.40, hitDamage: 16, hitReach: 1.45 },
+  kaban:  { walkSpeed: 1.05, chaseSpeed: 2.25, turnSpeed: 1.7, chaseMaxTime: 6, windup: 0.85, swingTime: 0.18, recoverTime: 1.0, hitDamage: 40, hitReach: 1.6 },
+  suchar: { walkSpeed: 1.6,  chaseSpeed: 3.05, turnSpeed: 2.9, chaseMaxTime: 9, windup: 0.30, swingTime: 0.12, recoverTime: 0.5, hitDamage: 11, hitReach: 1.45 },
+  // The second crew (see DUO_TUNING below). КАПИШОН: young, quick, sharp eyes and ears, never gets
+  // tired of it. МУСОР: old, heavy, slow to react, hits like a door. Neither drinks; neither has a dog.
+  kapiszon: { walkSpeed: 1.55, chaseSpeed: 3.3, turnSpeed: 3.6, viewDistance: 26, coneAngle: 85, coneSway: 10, coneSwayPeriod: 3,
+    reactionDelay: 0.6, hearWalking: 22, hearRunning: 36, chaseMaxTime: 15, windup: 0.35, swingTime: 0.12, recoverTime: 0.5,
+    hitDamage: 10, hitReach: 1.45, drinkEvery: [9999, 9999], smokeEvery: [9999, 9999] },
+  musor:    { walkSpeed: 1.0, chaseSpeed: 2.3, turnSpeed: 1.6, viewDistance: 18, coneAngle: 65, reactionDelay: 2.2, chaseMaxTime: 6,
+    windup: 0.7, swingTime: 0.15, recoverTime: 1.1, hitDamage: 45, hitReach: 1.7, drinkEvery: [9999, 9999],
+    smokeEvery: [10, 20], smokeFor: 12, bribePrice: 60, beatPrice: 90 },
+};
+
+// The second guard crew in the depot (src/raid/guardAI.js, roles 'young' and 'old'). They walk
+// their own route in the north at the same time as КАБАН and СУХАРЬ.
+export const DUO_TUNING = {
+  young: {
+    leadMax: 7,             // m: if the old one falls this far behind, the young one waits for him
+    investigateFor: 10,     // s he walks towards a noise before he gives up looking for its source
+    lookFor: 3,             // s he stands and looks round once he got there
+    investigateSpeed: 1.2,  // x walk speed
+    confirmRange: 8,        // m: he closes in to this distance, clear line of sight, before he believes his eyes
+    approachSpeed: 1.0,     // x chase speed while he closes in
+    loseSightFor: 3.5,      // s without seeing you before he drops back to investigating
+    approachMax: 14,        // s of closing in before he gives it up
+    aimTime: 0.8,           // s the revolver is up and he calls out before the shot: the player's cue
+    shotRecover: 0.6,       // s after the shot before he runs at you
+    fireCooldown: 12,       // s to reload; also: a second shot (to re-alarm) is possible only after this
+  },
+  old: {
+    followGap: 4,           // m he keeps behind the young one (he stops when closer than this)
+    followSlack: 2,         // m of slack before he starts walking again
+    delegateCooldown: 8,    // s between sending the young one to check a noise
+    restFor: 7,             // s he leans on something while the young one checks
+    cuffRange: 3,           // m: if you go down with him this close, he cuffs you instead of walking away
+  },
+  alarm: {
+    noise: 100,             // noise meter jump from the bang (everything within earshot wakes)
+    chaseMult: 1.7,         // every guard's chase lasts this much longer after the alarm
+    flashFor: 0.25,         // s of muzzle flash
+    text: 'ALARM! Wszyscy strażnicy na ciebie — żadnych układów do końca wyprawy. Uciekaj!',
+  },
 };
 
 // Radar base soldiers (src/raid/patrolAI.js): sober, silent, no shooting and no bribe.
@@ -201,12 +240,12 @@ export const GUARD_LINES = {
     { ru: 'Что у тебя в сумке? Покажи... ай, не надо. Сколько?', pl: 'Co masz w torbie? Pokaż... a nie, nie trzeba. Ile?' },
   ],
   release: [
-    { ru: 'Шарик! Взять!', pl: 'Szarik! Bierz!' },
+    { ru: 'Поздно! Шарик, взять!', pl: 'Za późno! Szarik, bierz!' },
   ],
   // Same moment for a guard with no dog: he comes for you himself.
   releaseSolo: [
-    { ru: 'Ну всё. Сам приду — пеняй на себя!', pl: 'No to koniec. Sam przyjdę — miej pretensje do siebie!' },
-    { ru: 'Я тебя предупреждал!', pl: 'Ostrzegałem cię!' },
+    { ru: 'Поздно! Сам приду — пеняй на себя!', pl: 'Za późno! Sam przyjdę — miej pretensje do siebie!' },
+    { ru: 'Поздно! Я тебя предупреждал!', pl: 'Za późno! Ostrzegałem cię!' },
   ],
   chase: [
     { ru: 'Стой... ты... стой!', pl: 'Stój... ty... stój!' },
@@ -235,6 +274,108 @@ export const GUARD_LINES = {
     { ru: 'Я ничего не видел. Ничего.', pl: 'Nic nie widziałem. Nic.' },
     { ru: 'Иди. И больше не попадайся... на этой неделе.', pl: 'Idź. I więcej się nie daj złapać... w tym tygodniu.' },
   ],
+};
+
+// The second crew's own voices (russian, polish for us). A key missing here falls back to GUARD_LINES.
+// КАПИШОН is eager and by the book; МУСОР is an old militiaman who was thrown out for fiddles.
+export const DUO_LINES = {
+  kapiszon: {
+    patrol: [
+      { ru: 'Всё чисто, товарищ старшина. Пока.', pl: 'Czysto, towarzyszu sierżancie. Na razie.' },
+      { ru: 'По инструкции — обход каждый час.', pl: 'Według instrukcji — obchód co godzinę.' },
+      { ru: 'Кто-нибудь да полезет. Я подожду.', pl: 'Ktoś w końcu wlezie. Poczekam.' },
+      { ru: 'Устав знать надо, а не пить.', pl: 'Regulamin trzeba znać, a nie pić.' },
+    ],
+    suspicious: [
+      { ru: 'Что-то шуршит... Проверю.', pl: 'Coś szeleści... Sprawdzę.' },
+      { ru: 'Слышу! Иду проверять!', pl: 'Słyszę! Idę sprawdzić!' },
+    ],
+    spot: [
+      { ru: 'Стоять! Документы!', pl: 'Stać! Dokumenty!' },
+      { ru: 'Гражданин! Остановитесь!', pl: 'Obywatelu! Proszę się zatrzymać!' },
+      { ru: 'Охрана! Не двигаться!', pl: 'Ochrona! Nie ruszać się!' },
+    ],
+    aim: [
+      { ru: 'Предупредительный! Стреляю!', pl: 'Strzał ostrzegawczy! Strzelam!' },
+      { ru: 'Это не ложная тревога!', pl: 'To nie fałszywy alarm!' },
+    ],
+    alarm: [
+      { ru: 'ТРЕВОГА! Все сюда! Никаких договорённостей!', pl: 'ALARM! Wszyscy tutaj! Żadnych układów!' },
+      { ru: 'ТРЕВОГА! Нарушитель на территории!', pl: 'ALARM! Intruz na terenie!' },
+    ],
+    chase: [
+      { ru: 'Стоять! Я при исполнении!', pl: 'Stać! Jestem na służbie!' },
+      { ru: 'Далеко не уйдёшь!', pl: 'Daleko nie uciekniesz!' },
+    ],
+    giveup: [
+      { ru: 'Ушёл... Запишу в журнал.', pl: 'Uciekł... Wpiszę do dziennika.' },
+    ],
+    beat: [
+      { ru: 'Сопротивление! Протокол!', pl: 'Opór! Protokół!' },
+      { ru: 'Лежать! Лежать, я сказал!', pl: 'Leżeć! Leżeć, powiedziałem!' },
+    ],
+    beaten: [{ ru: 'Задержан. Всё по правилам.', pl: 'Zatrzymany. Wszystko według przepisów.' }],
+  },
+  musor: {
+    patrol: [
+      { ru: 'Иди-иди, Капишон, я за тобой. Догоню.', pl: 'Idź, Kapiszon, ja za tobą. Dogonię.' },
+      { ru: 'Эх, раньше я в мундире ходил...', pl: 'Eh, kiedyś w mundurze chodziłem...' },
+      { ru: 'Двадцать лет в органах. А теперь вот — по шпалам.', pl: 'Dwadzieścia lat w organach. A teraz po podkładach.' },
+      { ru: 'Колени мои, колени...', pl: 'Moje kolana, kolana...' },
+    ],
+    smoke: [
+      { ru: 'Стой, перекур. Молодой — подождёт.', pl: 'Stój, przerwa. Młody poczeka.' },
+      { ru: 'Старый человек должен отдыхать.', pl: 'Stary człowiek musi odpoczywać.' },
+    ],
+    send: [
+      { ru: 'Капишон, проверь!', pl: 'Kapiszon, sprawdź!' },
+      { ru: 'Капишон! Сходи, посмотри. Я тут покараулю.', pl: 'Kapiszon! Idź, zobacz. Ja tu postoję.' },
+      { ru: 'Молодой, твоя очередь!', pl: 'Młody, twoja kolej!' },
+    ],
+    suspicious: [
+      { ru: 'Ну-ка, ну-ка... Кто там?', pl: 'No no... Kto tam?' },
+      { ru: 'Я двадцать лет таких ловил.', pl: 'Przez dwadzieścia lat takich łapałem.' },
+    ],
+    summonStart: [
+      { ru: 'А-а, попался. Иди сюда, голубчик.', pl: 'A-a, wpadłeś. Chodź tu, gołąbku.' },
+      { ru: 'Стоять, крыса. Сюда.', pl: 'Stać, szczurze. Tutaj.' },
+    ],
+    summon: [
+      { ru: 'Ближе, ближе. Не заставляй меня вставать.', pl: 'Bliżej, bliżej. Nie każ mi wstawać.' },
+      { ru: 'Документы. Хотя какие у тебя документы...', pl: 'Dokumenty. Chociaż jakie ty masz dokumenty...' },
+    ],
+    summonLate: [
+      { ru: 'Последний раз спрашиваю, шпана.', pl: 'Ostatni raz pytam, hołoto.' },
+    ],
+    shakedown: [
+      { ru: 'Знаешь, сколько стоит моё терпение? Вот столько.', pl: 'Wiesz, ile kosztuje moja cierpliwość? Tyle.' },
+      { ru: 'Из органов меня выперли ни за что. Теперь ты заплатишь.', pl: 'Z organów mnie wyrzucili za nic. Teraz ty zapłacisz.' },
+      { ru: 'Плати, и разойдёмся. Или в наручники.', pl: 'Płać i się rozejdziemy. Albo w kajdanki.' },
+    ],
+    bribed: [
+      { ru: 'Умный мальчик. Иди. Пока.', pl: 'Mądry chłopiec. Idź. Na razie.' },
+      { ru: 'Деньги не пахнут. Проваливай.', pl: 'Pieniądze nie śmierdzą. Spadaj.' },
+    ],
+    beat: [
+      { ru: 'Вот тебе, подонок!', pl: 'Masz, szumowino!' },
+      { ru: 'Я вас, гадов, насквозь вижу!', pl: 'Ja was, gadów, na wylot widzę!' },
+      { ru: 'Это тебе за мою пенсию!', pl: 'To za moją emeryturę!' },
+    ],
+    beaten: [{ ru: 'Лежи. Теперь — браслеты.', pl: 'Leż. Teraz — bransoletki.' }],
+    cuff: [
+      { ru: 'Руки! Давай руки! Браслеты тебе пойдут.', pl: 'Ręce! Dawaj ręce! Bransoletki ci pasują.' },
+    ],
+    alarmHear: [
+      { ru: 'Ага! Теперь серьёзно. Никаких денег!', pl: 'Aha! Teraz na poważnie. Żadnych pieniędzy!' },
+      { ru: 'Тревога... ну, придётся встать.', pl: 'Alarm... no, trzeba będzie wstać.' },
+    ],
+    chase: [
+      { ru: 'Стой... стой, мразь... мои колени...', pl: 'Stój... stój, ścierwo... moje kolana...' },
+    ],
+    giveup: [
+      { ru: 'Пусть бежит. Протокол потом составлю.', pl: 'Niech biegnie. Protokół spiszę potem.' },
+    ],
+  },
 };
 
 export const GUARD_COLORS = {
@@ -296,6 +437,29 @@ export const GUARD_COLORS = {
   lensOff: 0x3a3c36,
   baton: 0x1b1b1d,
   batonGrip: 0x2c2926,
+
+  // The second crew. A neat dark-blue kit and a polished cap for the young one; a worn grey-blue
+  // militia shirt-coat and a white rubber PR-73 baton for the old one.
+  tidyCoat: 0x1c2638,
+  tidyCoatDark: 0x141b29,
+  tidyBelt: 0x0e0e10,
+  tidyCapCrown: 0x1a2336,
+  tidyCapTop: 0x222d44,
+  tidyBadge: 0xc9a93a,
+  skinYoung: 0xc08a6c,
+  skinYoungShade: 0xa06f55,
+  oldCoat: 0x3b4650,
+  oldCoatDark: 0x2c353d,
+  oldCapCrown: 0x48535c,
+  oldCapTop: 0x56626b,
+  oldTrousers: 0x2a2f36,
+  batonWhite: 0xd9d8d0,
+  batonWhiteGrip: 0xa9a89e,
+  cuffSteel: 0x8f9296,
+  holster: 0x2a1f16,
+  revolver: 0x2e3033,
+  revolverGrip: 0x4a3524,
+  muzzleFlash: 0xfff1c8,
 
   dog: 0x6d5a42,
   dogMuzzle: 0x7d6a52,

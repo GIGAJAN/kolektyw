@@ -61,31 +61,42 @@ export function storageAlignment(sidingPts, { xEnd = 12, fromZ = 57.5, toZ = -52
   return { points, xAt, branch: { x: b.x, z: b.z, head: head0 }, parallelZ: end.z };
 }
 
-// What makes the branch read as a turnout: long shared sleepers while the two tracks are
-// close, tapered switch blades with tie bars at the toe, the cast frog, and a hand lever
+// Sleepers where the storage track runs alongside the siding. While the two centre lines are
+// closer than BRANCH_SEP (3 m: two 2.6 m sleepers would overlap), the siding's own sleeper
+// grid is laid as long timbers that reach under both tracks, and the storage track leaves its
+// ordinary sleepers out; further on both tracks carry ordinary ones. Both use the same 0.9 m
+// grids as createSiding, so the spacing is even right through the changeover.
+const BRANCH_SEP = 3.0;
+function nearestOn(pts, px, pz) {
+  let best = { d: Infinity, x: 0, z: 0 };
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], dx = b.x - a.x, dz = b.z - a.z;
+    const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (pz - a.z) * dz) / (dx * dx + dz * dz || 1)));
+    const x = a.x + dx * t, z = a.z + dz * t, d = Math.hypot(px - x, pz - z);
+    if (d < best.d) best = { d, x, z };
+  }
+  return best;
+}
+export function branchSleepers(storagePts, sidingPts, branchZ) {
+  return {
+    // for the siding's createSiding: a long timber reaching { left, right } from its axis, or null
+    siding(x, z, ang) {
+      if (z > branchZ) return null;
+      const q = nearestOn(storagePts, x, z);
+      if (q.d >= BRANCH_SEP) return null;
+      const u = (q.x - x) * Math.cos(ang) - (q.z - z) * Math.sin(ang);   // sideways, + = to its right
+      return { left: Math.min(u, 0) - 1.3, right: Math.max(u, 0) + 1.3 };
+    },
+    // for the storage track's createSiding: leave the ordinary sleeper out where a long one lies
+    skipStorage: (x, z) => nearestOn(sidingPts, x, z).d < BRANCH_SEP,
+  };
+}
+
+// What makes the branch read as a turnout: tapered switch blades with tie bars at the toe, the cast frog, and a hand lever
 // with a counterweight and a dead lamp (like the main-line turnout's).
 export function createBranchSwitch(storagePts, sidingPts) {
   const g = new THREE.Group();
   const nearest = (p) => sidingPts.reduce((best, q) => (Math.hypot(q.x - p.x, q.z - p.z) < Math.hypot(best.x - p.x, best.z - p.z) ? q : best), sidingPts[0]);
-  const sleeper = lambert(COL.sleeper);
-  // long sleepers across both tracks over the first stretch
-  let d = 0.9;
-  for (let i = 1; i < storagePts.length && d < 19; i++) {
-    const p0 = storagePts[i - 1], p1 = storagePts[i], seg = Math.hypot(p1.x - p0.x, p1.z - p0.z);
-    const ang = Math.atan2(p1.x - p0.x, p1.z - p0.z);
-    for (; d < seg; d += 0.9) {
-      const t = d / seg, px = p0.x + (p1.x - p0.x) * t, pz = p0.z + (p1.z - p0.z) * t;
-      const q = nearest({ x: px, z: pz });
-      const sep = Math.hypot(px - q.x, pz - q.z);
-      if (sep > 4.2) continue;
-      const left = Math.min(px, q.x) - 1.3, right = Math.max(px, q.x) + 1.3;
-      const s = new THREE.Mesh(new THREE.BoxGeometry(right - left, 0.13, 0.25), sleeper);
-      s.position.set((left + right) / 2, 0.085, pz);
-      s.rotation.y = ang * 0.5;
-      g.add(s);
-    }
-    d -= seg;
-  }
   // blades: two thin tapered rails over the first 6.5 m of the branch, tie bars across the toe
   let acc = 0;
   for (let i = 1; i < storagePts.length && acc < 6.5; i++) {
@@ -113,9 +124,11 @@ export function createBranchSwitch(storagePts, sidingPts) {
   const fp = storagePts[fi], fq = storagePts[fi + 1];
   const frog = new THREE.Group();
   frog.position.set(fp.x + HALF + 0.05, 0, fp.z - 0.4);
-  frog.rotation.y = Math.atan2(fq.x - fp.x, fq.z - fp.z) * 0.8;
-  const body = box(0.36, 0.15, 2.2, COL.steel); body.position.set(0, 0.17, 0); frog.add(body);
-  const plate = box(0.42, 0.04, 2.6, COL.rust); plate.position.set(0, 0.15, 0.1); frog.add(plate);
+  // the frog lies along the bisector of the two rails, a little under the storage track's own
+  // heading (atan2 against -z: a plain atan2(dx, dz) is near pi here, and scaling that tilts it across the track)
+  frog.rotation.y = -0.8 * Math.atan2(fq.x - fp.x, -(fq.z - fp.z));
+  const body = box(0.2, 0.1, 1.5, COL.rail); body.position.set(0, 0.2, 0); frog.add(body);
+  const plate = box(0.42, 0.03, 1.9, COL.rust); plate.position.set(0, 0.145, 0); frog.add(plate);
   g.add(frog);
   // the hand lever on the left of the toe, with its ball weight and a dead lamp
   const p = storagePts[1];

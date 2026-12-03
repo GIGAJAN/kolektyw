@@ -532,6 +532,18 @@ function breaker() {
   });
 }
 
+// A blank cartridge fired into the air: a sharp crack and a short echo off the sheds.
+function bang() {
+  const hp = highpass(200);
+  const tail = lowpass(900);
+  return makeBuffer(1.6, (t) => {
+    const crack = hp(noise()) * Math.exp(-t * 55) * 1.6;
+    const thump = Math.sin(TAU * 90 * t) * Math.exp(-t * 18) * 0.9;
+    const echo = t > 0.18 ? tail(noise()) * Math.exp(-(t - 0.18) * 5) * 0.35 : 0;
+    return Math.tanh((crack + thump + echo) * 1.6);
+  });
+}
+
 // --- the catalogue -------------------------------------------------------------
 // name -> { variants: how many random versions, make(variant) }
 const RECIPES = {
@@ -546,6 +558,7 @@ const RECIPES = {
   guardStep: { variants: 2, make: () => guardStep(false) },
   guardDrag: { variants: 2, make: () => guardStep(true) },
   keys: { variants: 3, make: keys },
+  bang: { variants: 1, make: bang },
   wheeze: { variants: 1, make: wheeze },
   swallow: { variants: 1, make: swallow },
   sigh: { variants: 1, make: sigh },
@@ -597,7 +610,7 @@ export function raidBuffer(name) {
 }
 
 // The guard's voice for a line that lasts about `seconds`. Two men, two throats.
-const VOICES = { kaban: 82, suchar: 112 };
+const VOICES = { kaban: 82, suchar: 112, kapiszon: 150, musor: 68 };
 const LENGTHS = [0.9, 1.6, 2.5, 3.4];
 export function voiceBuffer(variant, { shout = false, quiet = false, seconds = 1.5 } = {}) {
   if (!audioContext()) return null;

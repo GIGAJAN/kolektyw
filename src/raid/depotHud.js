@@ -7,7 +7,7 @@ const STATE_PL = {
   patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', summon: 'woła cię do siebie',
   asleep: 'śpi w kanciapie', vodka: 'pije wódkę w kanciapie', smoke: 'pali papierosa',
   shakedown: 'targuje się', beat: 'bije pałką', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza',
-  bribed: 'przekupiony',
+  bribed: 'przekupiony', investigate: 'idzie sprawdzić', approach: 'podchodzi do ciebie', aim: 'mierzy w niebo z rewolweru',
 };
 
 const HTML = `
@@ -68,9 +68,19 @@ export function createDepotHud() {
       ui.prompt.style.display = 'block';
       ui.prompt.textContent = text;
     },
-    caught(on, text = 'ZŁAPANY') {
+    // sub: a second, smaller line (the handcuffs: "Dostałeś wezwanie na milicję").
+    caught(on, text = 'ZŁAPANY', sub = '') {
       ui.caught.style.display = on ? 'flex' : 'none';
-      if (on) ui.caught.textContent = text;
+      ui.caught.style.flexDirection = 'column';
+      ui.caught.style.background = sub ? 'rgba(10,12,18,.8)' : 'rgba(60,18,12,.55)';   // cuffed: cold and dark, not the red of a beating
+      if (!on) return;
+      ui.caught.textContent = text;
+      if (sub) {
+        const line = document.createElement('div');
+        line.style.cssText = 'font-size:15px;letter-spacing:2px;margin-top:18px;color:#cdb98a';
+        line.textContent = sub;
+        ui.caught.appendChild(line);
+      }
     },
     health(percent) { ui.health.style.width = `${percent}%`; },
     // A baton blow landed: the screen edges flash red for a moment.
@@ -80,7 +90,7 @@ export function createDepotHud() {
     },
     noise(percent) { ui.noise.style.width = `${percent}%`; },
     nearestGuard(state, metres, variant) {
-      const who = variant === 'suchar' ? 'СУХАРЬ' : 'КАБАН';
+      const who = { suchar: 'СУХАРЬ', kapiszon: 'КАПИШОН', musor: 'МУСОР' }[variant] ?? 'КАБАН';
       ui.state.textContent = `${who}: ${STATE_PL[state] || state} · ${metres.toFixed(0)} m`;
     },
     update(dt) {

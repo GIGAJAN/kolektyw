@@ -8,8 +8,8 @@
 // get in and out only where the walls are open.
 //
 // Local frame: the old shed is centred on the origin, 10 m deep (x) and 24 m long (z); the
-// track side (platform, gates) faces -x. A 12 m annex with a flat roof continues it to the
-// south (z -24..-12, depotWarehouseAnnex.js). The floor inside is at platform height
+// track side (platform, gates) faces -x. A 12 m annex continues it to the south (z -24..-12,
+// depotWarehouseAnnex.js) and one gable roof covers both (depotWarehouseRoof.js). The floor inside is at platform height
 // (FLOOR = 1.1 m), like a real goods shed, and a loading dock for lorries runs along the
 // back (east) wall with concrete steps at its north end. place(x, z) puts it in the world.
 import * as THREE from 'three';
@@ -17,7 +17,7 @@ import { rng, warehouseWallTexture, plainBrickTexture, roofTexture } from './dep
 import { createWarehouseInside } from './depotWarehouseInside.js';
 import { createAnnex } from './depotWarehouseAnnex.js';
 import { createDock } from './depotWarehouseDock.js';
-import { createRoofWalk } from './depotWarehouseRoof.js';
+import { createRoof } from './depotWarehouseRoof.js';
 import { COL, lambert, at, box, makeFaces, buildWindow, PL, FLOOR } from './depotWarehouseParts.js';
 
 const DX = 5, DZ = 12;          // half sizes
@@ -128,32 +128,6 @@ export function createWarehouse(seed = 1899) {
     group.add(teeth);
   }
 
-  // ---- roof: rusty corrugated iron on two slopes, with holes on one side ----
-  const slope = Math.atan2(GABLE, DX);
-  const slant = Math.hypot(DX + 0.5, GABLE + 0.2);
-  for (const side of [-1, 1]) {
-    const tex = roofTexture(seed + (side > 0 ? 5 : 9), { holes: side > 0 ? 3 : 1, cut: true });
-    tex.repeat.set(slant / 2.2, (DZ * 2 + 0.8) / 2.2);
-    const slab = box(slant, 0.08, DZ * 2 + 0.8, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
-    slab.position.set(side * (DX + 0.5) / 2, H + GABLE / 2 + 0.05, 0);
-    slab.rotation.z = -side * slope;
-    group.add(slab);
-  }
-  group.add(at(box(0.3, 0.14, DZ * 2 + 0.9, COL.rust), 0, H + GABLE + 0.1, 0));
-  // barge boards along the gables
-  for (const z of [DZ + 0.4, -DZ - 0.4]) {
-    for (const side of [-1, 1]) {
-      const b = box(slant, 0.2, 0.06, COL.plankDark);
-      b.position.set(side * (DX + 0.5) / 2, H + GABLE / 2 - 0.02, z);
-      b.rotation.z = -side * slope;
-      group.add(b);
-    }
-  }
-  // a brick chimney stack near the south end
-  const chimTex = brickTex.clone(); chimTex.needsUpdate = true; chimTex.repeat.set(1, 2);
-  group.add(at(box(0.7, 1.6, 0.7, new THREE.MeshLambertMaterial({ map: chimTex })), 0.6, H + GABLE + 0.2, -DZ + 4));
-  group.add(at(box(0.85, 0.12, 0.85, COL.brickDark), 0.6, H + GABLE + 1.05, -DZ + 4));
-
   // ---- the gate: two tall plank leaves, one hanging open ----
   const gate = layout.west.find((o) => o.w > 3);
   for (const side of [-1, 1]) {
@@ -199,7 +173,7 @@ export function createWarehouse(seed = 1899) {
   for (let i = 0; i < 3; i++) {   // steps up at the north end
     group.add(at(box(1.4, 0.36 * (i + 1), 0.4, COL.stone), PL.x0 + 0.9, 0.18 * (i + 1), PL.z1 + 1.0 - i * 0.4));
   }
-  const annex = createAnnex({ seed: seed + 50, DX, T, FLOOR, brickTex, layoutOld: layout });
+  const annex = createAnnex({ seed: seed + 50, DX, T, FLOOR, brickTex, H, GABLE });
   group.add(annex.group);
   const canopyTex = roofTexture(seed + 21, { holes: 1 });
   canopyTex.repeat.set(1.5, 5);
@@ -270,7 +244,8 @@ export function createWarehouse(seed = 1899) {
   const doorZ = DZ - (door.x + door.w) + 0.85;   // just clear of the open leaf (z -4.3)
   const dock = createDock({ DX, doorZ, brickTex, seed: seed + 60 });
   group.add(dock.group);
-  const roofWalk = createRoofWalk({ DZ, H, GABLE, DX });
+  // one roof over the old shed and the annex (z -24..12), with the walkway and its two ladders
+  const roofWalk = createRoof({ DX, H, GABLE, zS: -24, zN: DZ, seed, brickTex });
   group.add(roofWalk.group);
 
   // ---- what the depot needs ----
@@ -300,7 +275,7 @@ export function createWarehouse(seed = 1899) {
         B(-DX, -DZ, -DX + T, gz0), B(-DX, gz1, -DX + T, DZ), B(-DX, gz0, -DX + T, gz1, H + GABLE, FLOOR + gate.h + 0.1),
         B(-DX, DZ - T, DX, DZ),                                                         // north gable
         B(DX - T, -DZ, DX, dz0), B(DX - T, dz1, DX, DZ), B(DX - T, dz0, DX, dz1, H + GABLE, FLOOR + door.h + 0.1),
-        B(-DX, -DZ, -2.8, -DZ + T), B(2.8, -DZ, DX, -DZ + T), B(-2.8, -DZ, 2.8, -DZ + T, H + GABLE, FLOOR + 3.3),
+        B(-DX, -DZ, -2.8, -DZ + T, H), B(2.8, -DZ, DX, -DZ + T, H), B(-2.8, -DZ, 2.8, -DZ + T, H, FLOOR + 3.3),   // (only eaves high: the roof walk goes over them)
         B(PL.x0, PL.z0, PL.x1, PL.z1, PL.h),
         ...[0, 1, 2].map((i) => B(PL.x0 + 0.2, PL.z1 + 0.8 - i * 0.4, PL.x0 + 1.6, PL.z1 + 1.2 - i * 0.4, 0.36 * (i + 1))),   // front platform steps
         ...[inside.solids, annex.solids, dock.solids, roofWalk.solids].flat().map((b) => b.clone().translate(off)),
@@ -321,7 +296,7 @@ export function createWarehouse(seed = 1899) {
       stepsTop.set(X(6.25), FLOOR * 0.5, Z(0.8));
       api.door = { in: new THREE.Vector3(X(DX - T - 0.5), FLOOR, doorZ), out: doorFront };
       // Ladders in the world (the hit boxes live in the group).
-      api.ladders = [annex.ladder, roofWalk.ladder].map((l) => ({
+      api.ladders = roofWalk.ladders.map((l) => ({
         hit: l.hit, top: l.top, base: group.localToWorld(l.base.clone()), exit: group.localToWorld(l.exit.clone()),
       }));
       return api;

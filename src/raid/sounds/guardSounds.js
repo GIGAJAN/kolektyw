@@ -12,7 +12,7 @@ import { raidBuffer, voiceBuffer } from './raidSounds.js';
 const G = RAID_SOUNDS.guard;
 const D = RAID_SOUNDS.dog;
 const between = ([a, b]) => a + Math.random() * (b - a);
-const SHOUTS = ['suspicious', 'summonStart', 'summon', 'summonLate', 'beat', 'release'];
+const SHOUTS = ['suspicious', 'summonStart', 'summon', 'summonLate', 'beat', 'release', 'spot', 'aim', 'alarm', 'send', 'cuff'];
 
 export function createGuardSounds(post, scene) {
   let s = null; // the sound sources, made on first update (when audio exists)
@@ -36,6 +36,7 @@ export function createGuardSounds(post, scene) {
   let ate = false;
   let snoring = false;
   let panting = false;
+  let flashed = false;
 
   function init() {
     if (s) return true;
@@ -44,6 +45,7 @@ export function createGuardSounds(post, scene) {
       keys: attachSound(post.guard, scene, { refDistance: G.refDistance }),
       step: attachSound(post.guard, scene, { refDistance: G.refDistance }),
       voice: attachSound(post.guard, scene, { refDistance: G.refDistance }),
+      shot: attachSound(post.guard, scene, { refDistance: 30 }),   // the blank: audible across the whole depot
       breath: attachSound(post.guard, scene, { refDistance: G.refDistance }),
       pant: attachSound(post.dog, scene, { refDistance: D.refDistance }),
       dog: attachSound(post.dog, scene, { refDistance: D.refDistance }),
@@ -112,6 +114,10 @@ export function createGuardSounds(post, scene) {
         wheezeTimer = post.state === 'chase' ? G.wheezeEveryChase : G.wheezeEveryGiveUp;
       }
     }
+
+    // ---- the revolver (КАПИШОН): one loud bang when the flash starts ----
+    if (post.flashT > 0 && !flashed) playBuffer(s.shot, raidBuffer('bang'), { volume: 1 });
+    flashed = post.flashT > 0;
 
     // ---- self-talk with no subtitle (he talks to himself constantly) ----
     if (post.state === 'patrol' && voiceBusy <= 0) {

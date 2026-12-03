@@ -27,6 +27,7 @@ function freshState() {
     minutes: TIME.startMinutes, // time of day, minutes after midnight (src/world/clock.js)
     worldSeed: Math.floor(Math.random() * 1e9), // this save's weather (src/world/weather.js)
     heat: 0,           // 0–100: how suspicious the neighbours are of the smoke (src/cellar/heat.js)
+    summons: false,    // a summons to the militia (handcuffed by the old depot guard): +20 effective Heat until you pay at the Komisariat (src/cellar/komisariat.js)
     inventory: [],     // things stored in the cellar: [{ item: 'extension_cord', count: 2 }]
     metals: {},        // processed metal ready to sell, in kg: { copper_burnt: 0.8 }
     prices: {},        // today's scrapyard price per kg: { copper_burnt: 63 } (filled by src/market/prices.js)
@@ -129,6 +130,7 @@ function applySave(saved) {
   if (isNum(saved.minutes) && saved.minutes >= 0 && saved.minutes < 1440) fresh.minutes = saved.minutes;
   if (isNum(saved.worldSeed)) fresh.worldSeed = saved.worldSeed;
   if (isNum(saved.heat)) fresh.heat = Math.max(0, Math.min(100, saved.heat));
+  if (saved.summons === true) fresh.summons = true;
   if (Array.isArray(saved.inventory)) {
     fresh.inventory = saved.inventory.filter((e) => e && ITEMS[e.item] && isNum(e.count) && e.count > 0)
       .map((e) => ({ item: e.item, count: e.count }));
