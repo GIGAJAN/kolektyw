@@ -14,11 +14,14 @@ import { buildBuilding } from './assemble.js';
 import { createLive } from '../hazards/live.js';
 import { createHazards } from '../hazards/index.js';
 import { createGates } from '../gates.js';
+import { friendSeedFor, setPlaceSeed } from '../../net/net.js';
 
-function pickSeed() {
+// A friend already in this place (multiplayer): build their building, so you meet in it.
+function pickSeed(placeId) {
   const forced = DEBUG ? new URLSearchParams(location.search).get('seed') : null;
   const n = forced === null ? NaN : Number(forced);
-  return Number.isFinite(n) ? n >>> 0 : Math.floor(Math.random() * 4294967296);
+  if (Number.isFinite(n)) return n >>> 0;
+  return friendSeedFor(placeId) ?? Math.floor(Math.random() * 4294967296);
 }
 
 function disposeTree(root) {
@@ -73,7 +76,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
 
       function onEnter() {
         clear();
-        const forced = pickSeed();
+        const forced = pickSeed(id);
         // If a seed ever gives a broken layout, try the next one.
         let built = null, seed = forced;
         for (let i = 0; i < 20 && !built; i++, seed = (seed + 1) >>> 0) {
@@ -81,6 +84,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         }
         if (!built) throw new Error('generator: could not build a building');
         seed = (seed - 1) >>> 0;
+        setPlaceSeed(id, seed); // friends in the room see which building you're in
         content = built.group;
         scene.add(content);
         colliders.push(...built.colliders);

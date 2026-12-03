@@ -72,6 +72,14 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     inventory.open();
   });
 
+  // A friend in the same building picked something up: it's gone here too.
+  window.addEventListener('net:took', (e) => {
+    const { place, netId } = e.detail;
+    if (!here || here.id !== place) return;
+    const model = [...here.pickups].find((m) => m.userData.netId === netId);
+    if (model) { model.removeFromParent(); here.pickups.delete(model); }
+  });
+
   // L: flashlight on / off, only while you're on a raid and playing.
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyL' || e.repeat || !timer.running || !player.isActive()) return;
@@ -109,7 +117,11 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
       // the exit marker follows the new car spot.
       onEnter() {
         made.onEnter?.();
-        here = { scene, pickups: made.pickups, dropped: [] };
+        here = { id: location.id, scene, pickups: made.pickups, dropped: [] };
+        // Number the loot the same way on every computer (same building = same order),
+        // so a friend's "I took number 7" means the same piece here.
+        let n = 0;
+        for (const m of made.pickups) if (m.userData.netId === undefined) m.userData.netId = n++;
         pickup.reset();
         extraction?.object.position.copy(made.car.getWorldPosition(new THREE.Vector3()));
       },
@@ -164,6 +176,7 @@ function dropInFront(id, { scene, pickups, dropped }, camera) {
   if (ITEMS[id].kind === 'cable') revealCore(model);
   scene.add(model);
   pickups.add(model);
+  model.userData.netId = -1; // dropped things are only yours
   dropped.push(model);
 }
 

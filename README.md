@@ -108,6 +108,14 @@ Bolt cutters (locked gates), angle grinder (thick cable), insulated gloves (live
 ### Not built
 Ideas we left out: catalytic converters, the abandoned hospital, winter weather. See the [game design](docs/GAME_DESIGN.md).
 
+### 👥 Play with friends
+Up to 3 people, each in their own browser. Pause (`Esc`) → **Gra ze znajomymi**.
+1. One of you picks **Załóż pokój** and gets a 4-letter code, e.g. `KXQP`.
+2. The others type the code and pick **Dołącz**.
+3. When you're in the same place you see each other (a figure with a name). In a random building you all get the same building, and a cable one of you picks up is gone for the others.
+
+Everyone keeps their own save, money and cellar, and the guards are separate for each player. It works browser to browser (WebRTC via [PeerJS](https://peerjs.com)); PeerJS's free public server is only used so the browsers can find each other.
+
 ### Controls
 | Key | Action |
 |---|---|
