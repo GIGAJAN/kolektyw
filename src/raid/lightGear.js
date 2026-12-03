@@ -38,3 +38,8 @@ export function useFilter(f) {
   autosave();
   return true;
 }
+
+// The beam's colour: the plain bulb takes the lamp's own tint (the hand torch is yellowish), a coloured bulb its own.
+export const beamColor = () => (currentFilterId() === 'white' ? currentLamp().color : currentFilter().color);
+// 'retro' (uneven hand-torch beam) or 'clean': the cold bulb always gives a clean one.
+export const beamCookie = () => (currentFilterId() === 'cold' ? 'clean' : currentLamp().cookie);
