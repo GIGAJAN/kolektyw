@@ -15,12 +15,15 @@ import { buildRadarYard } from './radarYard.js';
 import { LOOT } from '../../data/loot.js';
 import { RAID } from '../../data/raid.js';
 import { HAZARDS } from '../../data/hazards.js';
+import { DOORS } from '../../data/stealth.js';
 import { facadeBrick, tileBoxUV, decorateRooms, decorateFacade } from '../../ui/decor/place.js'; // posters, signs, facade (#38)
 import { makeGate } from '../gates.js';
 import { buildFloorPatches } from './floorPatches.js';
+import { makeDoor } from '../doors.js';
 import { planStairRun, buildStairRun, holeAndRailing, ceilingWithHole } from './stairs.js';
 
 const FLOOR_TOP = 0.02;
+const DOOR_SHUT = DOORS.closedChance;
 
 // Distance from a point to a rectangle (0 when inside).
 function distToRect(px, pz, r) {
@@ -52,6 +55,7 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
   const hazards = { residentDoors: [], rotPatches: [], mines: [], hotRooms: [], route: [] }; // positions for src/raid/hazards/
   const gates = []; // locked grates (src/raid/gates.js)
   const vaults = []; // window sills and low fences you climb over with F (src/raid/vaults.js)
+  const doorLeaves = []; // doors that open and close (src/raid/doors.js, #151)
 
   const box = (x0, x1, y0, y1, z0, z1, mat, solid = true) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat);
@@ -95,6 +99,7 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
     gates.push(makeGate({ x: d.x, z: d.z, alongX: d.key.startsWith('h'), width: doorWidth, height: doorHeight }));
   }
   for (const g of gates) { group.add(g.group); colliders.push(g.collider); }
+  const gateKeys = new Set([...lockedIds].map((id) => rooms[id].doors[0].key)); // these doorways have a grate, not a door
 
   // Walls: one piece for every cell edge that has a different room (or the
   // outside) on each side; a gap with a lintel above where there is a doorway.
@@ -106,7 +111,8 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 1 }); // old window frame wood
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
   const WT = hasUpper ? storey : H; // with a floor above, walls reach up to its slab (no gap between floors)
-  const wallPiece = (alongX, lo, hi, fixed, mat, door, win = false) => {
+  const doorMat = new THREE.MeshStandardMaterial({ color: typeCfg.doorSteel ? 0x4a4f3f : 0x5a4632, roughness: 0.9, metalness: typeCfg.doorSteel ? 0.4 : 0 });
+  const wallPiece = (alongX, lo, hi, fixed, mat, door, win = false, key = '') => {
     const make = (a, b, y0, y1, solid = true, m = mat) => {
       if (b - a < 0.001) return;
       if (alongX) return box(a, b, y0, y1, fixed - T / 2, fixed + T / 2, m, solid);
@@ -134,6 +140,12 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
     make(lo, mid - doorWidth / 2, 0, WT);
     make(mid + doorWidth / 2, hi, 0, WT);
     make(mid - doorWidth / 2, mid + doorWidth / 2, doorHeight, WT); // lintel: above head height, doesn't block
+    if (!gateKeys.has(key)) { // a door leaf in the doorway, some shut, some left open
+      const d = makeDoor({ alongX, mid, fixed, width: doorWidth, height: doorHeight, T, mat: doorMat, steel: !!typeCfg.doorSteel, open: !rng.chance(DOOR_SHUT) });
+      group.add(d.group);
+      colliders.push(d.collider);
+      doorLeaves.push(d);
+    }
   };
   // A window only in an outside wall, never into a locked room (that would skip the padlock).
   const windowHere = (a, b) => (a < 0) !== (b < 0) && !lockedIds.has(a < 0 ? b : a) && rng.chance(typeCfg.windowChance ?? 0);
@@ -142,7 +154,7 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
       const a = at(c, L - 1), b = at(c, L);
       if (a === b) continue;
       const door = doors.has(`h:${c}:${L}`);
-      wallPiece(true, c * cell, (c + 1) * cell, -L * cell, roomStyle(a, b), door, !door && windowHere(a, b));
+      wallPiece(true, c * cell, (c + 1) * cell, -L * cell, roomStyle(a, b), door, !door && windowHere(a, b), `h:${c}:${L}`);
     }
   }
   for (let K = 0; K <= cols; K++) {
@@ -150,7 +162,7 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
       const a = at(K - 1, r), b = at(K, r);
       if (a === b) continue;
       const door = doors.has(`v:${K}:${r}`);
-      wallPiece(false, -(r + 1) * cell, -r * cell, K * cell, roomStyle(a, b), door, !door && windowHere(a, b));
+      wallPiece(false, -(r + 1) * cell, -r * cell, K * cell, roomStyle(a, b), door, !door && windowHere(a, b), `v:${K}:${r}`);
     }
   }
 
@@ -334,5 +346,5 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
   decorateRooms({ group, rng, rooms, rect, blocked, T });
   if (!upper) decorateFacade({ group, rooms, rect, doorX, H, T, type: typeCfg.type });
 
-  return { group, colliders, pickups, lamps, yard, hazards, gates, fuseBox, tubeMat, surfaceAt, vaults, layout, stairs, storey, roomCount: rooms.length };
+  return { group, colliders, pickups, lamps, yard, hazards, gates, fuseBox, tubeMat, surfaceAt, vaults, doors: doorLeaves, layout, stairs, storey, roomCount: rooms.length };
 }

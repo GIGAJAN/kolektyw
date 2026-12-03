@@ -129,6 +129,7 @@ The raid bag and the guards are separate for each player. It works browser to br
 | `V` | Lie down / get up: crawl very slowly and almost silently. You fit under the depot's wagons, and in their shadow a guard walks right past (getting up needs room above you) |
 | `F` at a ladder | Grab it, then `W` climbs up and `S` climbs down. The depot wagons have one at the end: from the roof you see far, but against the sky you're easier to spot. Walking off the roof is a 3.6 m fall |
 | `F` at a window or low fence | Climb through / over it (under a second, a bit noisy). Generated buildings have broken windows in some outside walls, and their yards a low plank fence |
+| `F` at a door | Open / close it. Hinges creak (neighbours and soldiers hear it); crouched (`C`) you open it slowly and quietly. A closed door blocks eyes; a soldier who saw a door shut and later sees it open comes to check |
 | `Space` | Jump: up onto crates and low things. Landing is loud. A fall from 2.5 m or more hurts your leg: you limp slower; the third bad fall in one raid sends you home |
 | `Alt` | Slow, quiet walk (quieter than walking, faster than crouching). Floors matter: glass, metal grating and puddles are loud, wood creaks, dirt and sand are quiet |
 | `L` | Flashlight on / off (buy a headlamp and coloured bulbs in the cellar shop, swap bulbs in the backpack). Off saves the battery, and guards only spot you when you are closer |
