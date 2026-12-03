@@ -35,8 +35,8 @@ export function createInteraction(camera, object, { text, onUse, maxDistance = 2
     },
     // Call when leaving this place, so the prompt doesn't stay on screen.
     reset() {
+      if (aimed) showPrompt(''); // only clear the prompt if it was this one's (several share it)
       aimed = false;
-      showPrompt('');
     },
   };
 }

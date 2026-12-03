@@ -19,6 +19,7 @@ import { SPOT } from '../data/stealth.js';
 import { CONTROLS } from '../data/controls.js';
 import { state } from '../state.js';
 import { addWagons } from './depotWagons.js';
+import { createLadders } from './ladders.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
 import { NET } from '../data/net.js';
@@ -95,7 +96,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   }
 
   // Freight wagons on the track: walk round them, or lie down (V) and crawl under (#147).
-  colliders.push(...addWagons(scene));
+  const wagons = addWagons(scene);
+  colliders.push(...wagons.colliders);
 
   const crateCount = colliders.length; // everything so far (crates, wagons) blocks a guard's eyes
 
@@ -131,6 +133,9 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     scene.add(model);
     pickups.add(model);
   }
+
+  // Ladders up the wagon ends (#148): from the roof you see far, but you stand out against the sky.
+  const ladders = createLadders({ camera, player, ladders: wagons.ladders });
 
   // ---- guards ----
   const hud = createDepotHud();
@@ -344,10 +349,12 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     posts, // the guards, for anyone who wants to check what they're doing
     spawn: { position: START, lookAt: new THREE.Vector3(0, 1.4, 0) },
     far: 60,
+    outdoors: true, // up on a wagon roof your outline shows against the sky (stealth.js)
     toneMapping: THREE.NoToneMapping,
     update(dt) {
       hud.show(true);
       hud.update(dt);
+      if (isPlaying()) ladders.update(); else ladders.reset();
       activeAt = performance.now();
       const me = { position: camera.position, moving: player.isMoving(), running: player.isRunning() };
       if (mirroring() && snaps) posts.forEach((p, i) => snaps[i] && p.applySnapshot(snaps[i], dt)); // a friend: the host's guards
@@ -375,6 +382,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     },
     onLeave() {
       hud.show(false);
+      ladders.reset();
       caughtTimer = 0;
       for (const g of guardSounds) g.stop();
       for (const p of posts) { p.bubble.hide(); p.mark.hide(); }

@@ -7,6 +7,7 @@ export const NOISE = {
   still: 0,
   crouch: 0.12,
   prone: 0.05,        // crawling (V)
+  ladder: 0.3,        // steel rungs clank a little
   walk: 0.5,
   run: 1,
   land: 0.9,          // landing from a jump...
@@ -24,6 +25,7 @@ export const LIGHT = {
   crouch: 0.6,        // crouching multiplies visibility by this
   prone: 0.35,        // lying down (V)
   covered: 0.5,       // under something (a wagon, a table): in its shadow
+  skyline: 1.6,       // up on a roof outdoors your outline shows against the sky
   still: 0.8,         // standing still too
   updateEvery: 0.15,  // seconds between light checks
 };

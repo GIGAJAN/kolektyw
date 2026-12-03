@@ -14,11 +14,11 @@ export const WAGONS = [
   { z: -13, turn: Math.PI },
 ];
 
-// Returns the boxes that block you and the guards' eyes.
+// Returns the boxes that block you and the guards' eyes, and the ladders (src/raid/ladders.js).
 export function addWagons(scene) {
   const flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
   const rust = flat(0x5a3a26), steel = flat(0x2b2d27), wheelMat = flat(0x14160f), rib = flat(0x4a3f2e);
-  const colliders = [];
+  const colliders = [], ladders = [];
   for (const { z, turn } of WAGONS) {
     const w = new THREE.Group();
     const part = (geo, mat, x, y, zz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, zz); w.add(m); return m; };
@@ -44,12 +44,23 @@ export function addWagons(scene) {
       const buffer = part(new THREE.CylinderGeometry(0.14, 0.14, 0.4, 10), steel, bx, 1.05, end * (LENGTH / 2 + 0.25));
       buffer.rotation.x = Math.PI / 2;
     }
-    for (const lx of [0.55, 1.05]) part(new THREE.BoxGeometry(0.05, ROOF - 0.6, 0.05), steel, lx, (ROOF + 0.6) / 2, LENGTH / 2 + 0.08);
+    // The rails go 0.7 m over the roof, so you have something to hold stepping on and off.
+    for (const lx of [0.55, 1.05]) part(new THREE.BoxGeometry(0.05, ROOF + 0.1, 0.05), steel, lx, (ROOF + 0.7 + 0.6) / 2, LENGTH / 2 + 0.08);
     for (let y = 0.9; y < ROOF; y += 0.35) part(new THREE.BoxGeometry(0.55, 0.04, 0.04), steel, 0.8, y, LENGTH / 2 + 0.08);
+
+    // What you aim at to grab the ladder: an invisible box round it (thin rails are hard to hit).
+    const hit = part(new THREE.BoxGeometry(0.8, ROOF + 0.4, 0.35), new THREE.MeshBasicMaterial({ visible: false }), 0.8, (ROOF + 0.4) / 2 + 0.3, LENGTH / 2 + 0.15);
 
     w.position.set(0, 0, z);
     w.rotation.y = turn;
     scene.add(w);
+    w.updateMatrixWorld(true);
+    ladders.push({
+      hit,
+      base: w.localToWorld(new THREE.Vector3(0.8, 0, LENGTH / 2 + 0.45)), // you on the rungs, just outside the end wall
+      exit: w.localToWorld(new THREE.Vector3(0.8, 0, LENGTH / 2 - 0.7)),  // you on the roof
+      top: ROOF,
+    });
 
     // Solid parts: the box (from the underframe up) and the two bogies. The gap between is open.
     colliders.push(new THREE.Box3(new THREE.Vector3(-WIDTH / 2, FLOOR - 0.05, z - LENGTH / 2), new THREE.Vector3(WIDTH / 2, ROOF, z + LENGTH / 2)));
@@ -58,5 +69,5 @@ export function addWagons(scene) {
       colliders.push(new THREE.Box3(new THREE.Vector3(-BOGIE.width / 2 - 0.1, 0, bz - BOGIE.length / 2), new THREE.Vector3(BOGIE.width / 2 + 0.1, FLOOR - 0.05, bz + BOGIE.length / 2)));
     }
   }
-  return colliders;
+  return { colliders, ladders };
 }
