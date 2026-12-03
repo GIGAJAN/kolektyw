@@ -69,15 +69,15 @@ const LOOT = [
   [6.2, 0, -11.5, 1.2],
   [-10.5, 0, 12.4, 0.3],
   [2.6, 0, -24, -0.2],         // deep in, near the second guard
-  [20.2, 0, -33.2, 0.4],       // goods shed: the tight corridor behind the wagons
-  [34.9, 0, -27.5, 1.1],       // by the lorry
+  [20.2, 1.1, -33.2, 0.4],     // goods shed: on the track-side platform (it is a 1.1 m block now)
+  [33.3, 1.1, -28.5, 1.1],     // on the loading dock, by the lorry (the old spot is under the lorry's tail)
   [0.3, 0, 7.4, 0.5],          // under the first main-line wagon (crawl: V), clear of the bogies
   [-0.3, 0, -12.6, 1.7],       // under the second main-line wagon
   [2.4, 0, -16.0, 0.9],        // next to the track, by the far wagon
   [2.6, 0, 40, 0.4],           // next to the track, far north
   [16.2, 0, -42.8, 0.2],       // at the foot of the coal heap
   [18.4, 0, -45.8, 1.0],       // east side of the coal heap
-  [20.2, 0, -27.0, 0.7],       // goods shed: corridor, south of the parked train
+  [20.2, 1.1, -27.0, 0.7],     // goods shed: on the track-side platform
   [24.0, 0, -9.6, 1.3],        // by the shed's north gable, under the lamp
   [-7.1, 0, 21.5, 0.8],        // behind the far crate
   [-7.4, 0, 11.6, 2.0],        // beside the big crate
