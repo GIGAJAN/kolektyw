@@ -130,11 +130,16 @@ function train() {
   const dur = 8;
   const horn = Math.random() < 0.5;
   const rumble = lowpass(0.04);
+  const clack = lowpass(0.25); // dull: the clicks come through brick and earth
   return makeBuffer(dur, (t) => {
     const swell = Math.pow(Math.sin(Math.PI * t / dur), 2);
     let s = rumble(noise()) * 3.2;
-    const u = t % 0.23, u2 = (t + 0.07) % 0.23; // two clicks per rail joint
-    s += (noise() * (env(u, 0.002, 0.03) + 0.6 * env(u2, 0.002, 0.03))) * 0.5;
+    // A slow freight over a rail joint, heard through the walls: the rear bogie of one wagon and
+    // the front bogie of the next ("ta-dam ... ta-dam"), then a long gap; about one wagon per 1.9 s.
+    const w = t % 1.9;
+    let k = 0;
+    for (const at of [0, 0.17, 0.62, 0.79]) if (w >= at) k += env(w - at, 0.003, 0.05) * (at % 0.62 ? 0.7 : 1);
+    s += clack(noise() * k) * 0.9;
     if (horn && t > 2 && t < 3.4) {
       const h = Math.sin(Math.PI * (t - 2) / 1.4);
       s += (Math.sin(TAU * 311 * t) + Math.sin(TAU * 392 * t)) * 0.18 * h;
