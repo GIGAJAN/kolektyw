@@ -57,8 +57,6 @@ const cellarView = createCellarView(camera, {
 });
 const cellar = {
   ...cellarView,
-  switchLabel: '🔦 Na wyprawę',
-  switchTo: RAID_LOCATIONS[0].id,
   update(dt) {
     cellarView.update(dt);
     scrapyard.update();
