@@ -7,8 +7,8 @@ import * as THREE from 'three';
 import { NET, PLAYER_COLOURS } from '../data/net.js';
 import { isOnline, send, friendList, placeSeed, onFriendTook } from './net.js';
 
-// camera: the player's eyes. views: views.js (active place). places: every place by id.
-export function startNetAvatars({ camera, views, places }) {
+// camera: the player's eyes. player: walking controls. views: views.js (active place). places: every place by id.
+export function startNetAvatars({ camera, player, views, places }) {
   const figures = new Map(); // friend id -> { group, legs, tagName }
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
   const last = new THREE.Vector3();
@@ -76,7 +76,8 @@ export function startNetAvatars({ camera, views, places }) {
     euler.setFromQuaternion(camera.quaternion);
     const moving = last.distanceToSquared(camera.position) > 1e-4;
     last.copy(camera.position);
-    send({ t: 's', place: views.active, seed: placeSeed(views.active), x: camera.position.x, z: camera.position.z, yaw: euler.y, moving });
+    const running = moving && !!player?.isRunning(); // running is loud: the host's guards hear it
+    send({ t: 's', place: views.active, seed: placeSeed(views.active), x: camera.position.x, z: camera.position.z, yaw: euler.y, moving, running });
   }, 1000 / NET.sendPerSecond);
 }
 

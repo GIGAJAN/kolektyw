@@ -14,14 +14,14 @@ import { buildBuilding } from './assemble.js';
 import { createLive } from '../hazards/live.js';
 import { createHazards } from '../hazards/index.js';
 import { createGates } from '../gates.js';
-import { friendSeedFor, setPlaceSeed } from '../../net/net.js';
+import { roomSeedFor, setPlaceSeed, registerGeneratedPlace } from '../../net/net.js';
 
-// A friend already in this place (multiplayer): build their building, so you meet in it.
+// In a multiplayer room the host rolls every building for the whole lobby (net.js).
 function pickSeed(placeId) {
   const forced = DEBUG ? new URLSearchParams(location.search).get('seed') : null;
   const n = forced === null ? NaN : Number(forced);
   if (Number.isFinite(n)) return n >>> 0;
-  return friendSeedFor(placeId) ?? Math.floor(Math.random() * 4294967296);
+  return roomSeedFor(placeId) ?? Math.floor(Math.random() * 4294967296);
 }
 
 function disposeTree(root) {
@@ -32,6 +32,7 @@ function disposeTree(root) {
 }
 
 export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike }) {
+  registerGeneratedPlace(id); // so a multiplayer host rolls a building for it too
   return {
     id, name, tier, blurb,
     create(ctx) {

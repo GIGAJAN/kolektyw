@@ -64,7 +64,44 @@ export class GuardPost {
     scene.add(this.leash);
 
     this.lastKnown = new THREE.Vector3();
+    this.targetId = null;   // multiplayer: which player he's dealing with (see depot.js)
+    this.moving = false;
+    this.dogAnim = 'idle';
+    this.swayDeg = 0;
     this.reset();
+  }
+
+  // --- multiplayer: the host runs him, friends only draw him ---------------
+
+  /** A small picture of him and his dog, sent by the host about 12 times a second. */
+  snapshot() {
+    const r = (v) => Math.round(v * 100) / 100;
+    return {
+      s: this.state, t: this.targetId,
+      gx: r(this.guard.position.x), gz: r(this.guard.position.z), gr: r(this.guard.rotation.y),
+      dx: r(this.dog.position.x), dz: r(this.dog.position.z), dr: r(this.dog.rotation.y),
+      dm: this.dogMode, da: this.dogAnim, mv: this.moving, sw: r(this.swayDeg),
+    };
+  }
+
+  /** On a friend's computer: move towards the host's latest picture and animate. */
+  applySnapshot(snap, dt) {
+    const k = 1 - Math.exp(-12 * dt); // glide, so 12 pictures a second look smooth
+    this.guard.position.x += (snap.gx - this.guard.position.x) * k;
+    this.guard.position.z += (snap.gz - this.guard.position.z) * k;
+    this.guard.rotation.y += Math.atan2(Math.sin(snap.gr - this.guard.rotation.y), Math.cos(snap.gr - this.guard.rotation.y)) * k;
+    this.dog.position.x += (snap.dx - this.dog.position.x) * k;
+    this.dog.position.z += (snap.dz - this.dog.position.z) * k;
+    this.dog.rotation.y += Math.atan2(Math.sin(snap.dr - this.dog.rotation.y), Math.cos(snap.dr - this.dog.rotation.y)) * k;
+    if (snap.s !== this.state) this.setState(snap.s); // the music listens for this
+    this.targetId = snap.t;
+    this.dogMode = snap.dm;
+    this.moving = snap.mv;
+    this.leash.visible = snap.dm === 'leashed';
+    aimBeam(this.guard, snap.sw, this.state === 'drink' ? 52 : 0);
+    animateGuard(this.guard, dt, snap.mv, this.state === 'chase' ? 1.8 : 1);
+    animateDog(this.dog, dt, snap.da);
+    this.updateLeash();
   }
 
   /**
@@ -195,6 +232,8 @@ export class GuardPost {
     const toPlayer = _v.clone().normalize();
 
     const swayDeg = Math.sin((this.swayT / T.coneSwayPeriod) * Math.PI * 2) * T.coneSway;
+    this.swayDeg = swayDeg;
+    this.targetId = player.id ?? null;
     aimBeam(this.guard, swayDeg, this.state === 'drink' ? 52 : 0);
 
     let moving = false;
@@ -314,6 +353,7 @@ export class GuardPost {
       }
     }
 
+    this.moving = moving;
     animateGuard(this.guard, dt, moving, this.state === 'chase' ? 1.8 : 1);
     this.updateDog(dt, player);
     this.updateLeash();
@@ -375,6 +415,7 @@ export class GuardPost {
       }
     }
 
+    this.dogAnim = mode;
     animateDog(this.dog, dt, mode);
   }
 
