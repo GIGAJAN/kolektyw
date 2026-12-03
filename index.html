@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Złomiarz</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+    canvas { display: block; }
+    #title {
+      position: fixed; top: 12px; left: 16px;
+      color: #c9c2b0; font: bold 20px/1.2 monospace; letter-spacing: 2px;
+      text-shadow: 0 0 6px #000; pointer-events: none;
+    }
+    #hint {
+      position: fixed; bottom: 12px; left: 16px;
+      color: #8a857a; font: 13px/1.2 monospace; pointer-events: none;
+    }
+    #switch-view {
+      position: fixed; top: 10px; right: 14px;
+      z-index: 10; /* stays clickable above the pause screen */
+      padding: 8px 14px; cursor: pointer;
+      color: #e8dfc8; background: rgba(20, 18, 15, 0.75);
+      border: 1px solid #6b604c; border-radius: 4px;
+      font: bold 14px monospace; letter-spacing: 1px;
+    }
+    #switch-view:hover { background: rgba(60, 45, 30, 0.9); }
+  </style>
+  <!-- Three.js comes straight from a CDN: no npm, no build step, works on GitHub Pages. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="title">ZŁOMIARZ</div>
+  <div id="hint">WASD – chodzenie · Shift – bieg · Esc – pauza · M – dźwięk · N – muzyka</div>
+  <!-- Switches between the raid and the cellar (text is set by src/views.js). -->
+  <button id="switch-view">🔥 Do piwnicy</button>
+  <script type="module" src="src/main.js"></script>
+  <!-- Version label in the corner; separate so it still shows if the game itself fails. -->
+  <script type="module" src="src/ui/versionBadge.js"></script>
+</body>
+</html>

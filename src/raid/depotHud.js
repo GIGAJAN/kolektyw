@@ -1,0 +1,75 @@
+// Depot raid HUD (from Noze-w-zupie's #57): noise meter, what the nearest
+// guard is doing, his lines in Russian with Polish subtitles, his prompt
+// ("E — zapłać 40…") and the red "ZŁAPANY" flash. Built from JavaScript,
+// shown only while you're in the depot.
+const STATE_PL = {
+  patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', approach: 'idzie do ciebie',
+  shakedown: 'targuje się', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza',
+  bribed: 'przekupiony',
+};
+
+const HTML = `
+<div data-noise-box style="position:fixed;top:100px;left:16px;pointer-events:none;font:13px/1.4 monospace;color:#c9c2b0;text-shadow:0 0 6px #000">
+  <div>HAŁAS</div>
+  <div style="width:150px;height:6px;background:#2b2e27;margin-top:5px;border:1px solid #4a4a40">
+    <div data-noise style="height:100%;width:0%;background:#c0603f;transition:width .2s"></div>
+  </div>
+</div>
+<div data-state style="position:fixed;top:120px;right:14px;text-align:right;color:#9a8a4e;font:13px/1.4 monospace;text-shadow:0 0 6px #000;pointer-events:none"></div>
+<div style="position:fixed;bottom:92px;left:50%;transform:translateX(-50%);width:min(760px,90vw);text-align:center;pointer-events:none;font:13px/1.4 monospace">
+  <div data-who style="font-size:11px;color:#9a8a4e;letter-spacing:2px;margin-bottom:4px"></div>
+  <div data-ru style="font-size:20px;color:#ffe3a8;text-shadow:0 0 8px #000"></div>
+  <div data-pl style="font-size:13px;color:#8e8a7c;margin-top:4px"></div>
+</div>
+<div data-prompt style="position:fixed;bottom:46px;left:50%;transform:translateX(-50%);background:#1a1c18;border:1px solid #9a8a4e;padding:10px 18px;color:#ffe3a8;font:13px/1.4 monospace;display:none;pointer-events:none"></div>
+<div data-caught style="position:fixed;inset:0;background:rgba(60,18,12,.55);display:none;align-items:center;justify-content:center;font:34px/1 monospace;letter-spacing:6px;color:#ffd9c0;pointer-events:none">ZŁAPANY</div>`;
+
+export function createDepotHud() {
+  const root = document.createElement('div');
+  root.innerHTML = HTML;
+  root.style.display = 'none';
+  document.body.appendChild(root);
+  const el = (name) => root.querySelector(`[data-${name}]`);
+  const ui = { noise: el('noise'), state: el('state'), who: el('who'), ru: el('ru'), pl: el('pl'), prompt: el('prompt'), caught: el('caught') };
+  let subTimer = 0;
+  let noticeTimer = 0; // while > 0, a notice owns the prompt box (the guard can't overwrite it)
+
+  const clearSubs = () => { ui.who.textContent = ''; ui.ru.textContent = ''; ui.pl.textContent = ''; };
+
+  return {
+    show(visible) {
+      root.style.display = visible ? 'block' : 'none';
+      if (!visible) { clearSubs(); noticeTimer = 0; this.prompt(''); this.caught(false); }
+    },
+    // A guard says something: big Russian line, Polish underneath.
+    say({ ru, pl, name }) {
+      ui.who.textContent = name.full.toUpperCase();
+      ui.ru.textContent = ru;
+      ui.pl.textContent = pl;
+      subTimer = 3.6;
+    },
+    prompt(text) {
+      if (noticeTimer > 0) return;
+      ui.prompt.style.display = text ? 'block' : 'none';
+      if (text) ui.prompt.textContent = text;
+    },
+    // A message for the player that stays up for a moment, e.g. "not enough money".
+    notice(text) {
+      noticeTimer = 2.5;
+      ui.prompt.style.display = 'block';
+      ui.prompt.textContent = text;
+    },
+    caught(on) { ui.caught.style.display = on ? 'flex' : 'none'; },
+    noise(percent) { ui.noise.style.width = `${percent}%`; },
+    nearestGuard(state, metres) {
+      ui.state.textContent = `strażnik: ${STATE_PL[state] || state} · ${metres.toFixed(0)} m`;
+    },
+    update(dt) {
+      if (subTimer > 0) {
+        subTimer -= dt;
+        if (subTimer <= 0) clearSubs();
+      }
+      if (noticeTimer > 0) noticeTimer -= dt;
+    },
+  };
+}

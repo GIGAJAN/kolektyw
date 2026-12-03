@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Złomiarz — strażnik w szarym pokoju</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+    canvas { display: block; }
+    #title {
+      position: fixed; top: 12px; left: 16px;
+      color: #c9c2b0; font: bold 20px/1.2 monospace; letter-spacing: 2px;
+      text-shadow: 0 0 6px #000; pointer-events: none;
+    }
+    #sub {
+      position: fixed; top: 38px; left: 16px;
+      color: #8e8a7c; font: 12px/1.4 monospace; pointer-events: none;
+    }
+    #hint {
+      position: fixed; bottom: 12px; left: 16px;
+      color: #8a857a; font: 13px/1.2 monospace; pointer-events: none;
+    }
+    #panel {
+      position: fixed; top: 12px; right: 16px; display: flex; flex-direction: column; gap: 6px;
+      font: 12px/1 monospace;
+    }
+    #panel button {
+      background: #26291f; color: #c9c2b0; border: 1px solid #4a4f3f;
+      padding: 8px 12px; cursor: pointer; font: 12px/1 monospace; text-align: left;
+      min-width: 168px;
+    }
+    #panel button:hover { border-color: #9a8a4e; color: #ffe3a8; }
+    #name {
+      position: fixed; bottom: 12px; right: 16px; text-align: right;
+      font: 12px/1.6 monospace; color: #9a8a4e; pointer-events: none;
+    }
+  </style>
+  <!-- Same import map as index.html: Three.js from a CDN, no npm, no build step. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="title">ZŁOMIARZ</div>
+  <div id="sub">strażnik OKT w szarym pokoju · skrzynka obok = 1 m</div>
+  <div id="hint">Przeciągnij myszką, żeby obejść dookoła · kółko = przybliż (kamera nie wyjedzie za ścianę)</div>
+  <div id="panel">
+    <button id="bVariant">sylwetka: КАБАН</button>
+    <button id="bWalk">chód: stoi</button>
+    <button id="bTorch">latarka: zgaszona</button>
+    <button id="bDog">pies: węszy</button>
+  </div>
+  <div id="name"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createBoilerRoom } from './src/testRoom/boilerRoom.js';
+import { createGuard, animateGuard, setBeamOn, aimBeam } from './src/raid/guardModel.js';
+import { createDog, animateDog } from './src/raid/dogModel.js';
+import { rollGuardName, rollDogName } from './src/data/guards.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const fogColor = 0x1a1a1c;
+scene.background = new THREE.Color(fogColor);
+scene.fog = new THREE.Fog(fogColor, 10, 45);   // pushed back: nothing inside the room should be hazy
+
+// Maciej's camera, but kept on a short leash. The room is a CLOSED 12 m box, so any
+// camera further than ~6 m from the middle ends up outside the concrete and all you see
+// is the back of a wall. That is why the guard "disappeared": one scroll out and the
+// wall covers everything. minDistance/maxDistance keep the camera in the room.
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(1.9, 1.55, 3.1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.05, 0);               // chest height, so he fills the frame
+controls.enableDamping = true;
+controls.minDistance = 1.6;
+controls.maxDistance = 4.6;
+controls.maxPolarAngle = Math.PI * 0.495;      // no going under the floor
+controls.update();
+
+// His room, renamed to the boiler house in PR 42, imported as-is — this page does not change a single shared file.
+scene.add(createBoilerRoom());
+
+// Light for looking at a character. His bulb hangs straight overhead, which lights the
+// top of a head and leaves a dark olive coat as a black blob, so this viewer adds a key
+// from the camera side and a soft fill. It changes nothing in the game.
+const key = new THREE.PointLight(0xffe9c8, 18, 12, 1.4);
+key.position.set(2.6, 2.1, 3.0);
+scene.add(key);
+const fill = new THREE.HemisphereLight(0xa8b2bd, 0x3a352e, 0.55);
+scene.add(fill);
+
+// ---- the guard and his dog -------------------------------------------------
+const dog = createDog();
+scene.add(dog);
+
+// The lead, same two anchor points the raid code uses.
+const leash = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  new THREE.LineBasicMaterial({ color: 0x6b6252 }),
+);
+scene.add(leash);
+
+let variant = 'kaban';
+let guard = null;
+const nameEl = document.getElementById('name');
+
+function spawn() {
+  if (guard) scene.remove(guard);
+  guard = createGuard(variant);
+  scene.add(guard);
+  setBeamOn(guard, torchOn);
+  // The beam cone is 7 m long, built for the outdoors. Indoors it would spear the wall.
+  guard.userData.parts.cone.scale.z = 0.38;
+  const n = rollGuardName();
+  nameEl.innerHTML = `${n.full}<br><span style="color:#6e6a5c">pies: ${rollDogName()}</span>`;
+}
+
+// ---- panel -----------------------------------------------------------------
+let walking = false;
+let torchOn = false;
+let dogMode = 'sniff';
+
+const bVariant = document.getElementById('bVariant');
+const bWalk = document.getElementById('bWalk');
+const bTorch = document.getElementById('bTorch');
+const bDog = document.getElementById('bDog');
+
+bVariant.onclick = () => {
+  variant = variant === 'kaban' ? 'suchar' : 'kaban';
+  bVariant.textContent = 'sylwetka: ' + (variant === 'kaban' ? 'КАБАН' : 'СУХАРЬ');
+  spawn();
+};
+bWalk.onclick = () => {
+  walking = !walking;
+  bWalk.textContent = 'chód: ' + (walking ? 'chodzi (widać kulawą nogę)' : 'stoi');
+};
+bTorch.onclick = () => {
+  torchOn = !torchOn;
+  bTorch.textContent = 'latarka: ' + (torchOn ? 'świeci' : 'zgaszona');
+  setBeamOn(guard, torchOn);
+};
+bDog.onclick = () => {
+  dogMode = dogMode === 'sniff' ? 'idle' : dogMode === 'idle' ? 'bark' : 'sniff';
+  bDog.textContent = 'pies: ' + (dogMode === 'sniff' ? 'węszy' : dogMode === 'idle' ? 'stoi' : 'szczeka');
+};
+
+spawn();
+
+// ---- loop ------------------------------------------------------------------
+const clock = new THREE.Clock();
+let angle = Math.PI * 0.5;
+const RADIUS = 2.6;                       // a small circle inside the 12 m room
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (walking) {
+    angle += dt * 0.34;
+    guard.position.set(Math.cos(angle) * RADIUS, 0.05, Math.sin(angle) * RADIUS);
+    // Face along the circle. Meshes look down -z, hence the half turn.
+    guard.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle)) + Math.PI;
+    const dogAngle = angle - 0.42;
+    dog.position.set(Math.cos(dogAngle) * RADIUS, 0, Math.sin(dogAngle) * RADIUS);
+    dog.rotation.y = guard.rotation.y;
+  } else {
+    guard.position.set(0, 0.05, 0);       // boots on the floor, not sunk into it
+    guard.rotation.y = 0.35;              // slight angle, so the silhouette reads
+    dog.position.set(1.15, 0, 0.55);
+    dog.rotation.y = -0.5;
+  }
+
+  // The drunk sway never stops, standing or walking — that is the tell.
+  animateGuard(guard, dt, walking, 1);
+  animateDog(dog, dt, walking ? 'walk' : dogMode);
+
+  // The beam sways even here, so you can see what the player reads in the dark.
+  aimBeam(guard, Math.sin(clock.elapsedTime * 1.57) * 25, 0);
+
+  _a.set(-0.34, 0.78, 0.06).applyQuaternion(guard.quaternion).add(guard.position);
+  _b.set(0, 0.46, 0).applyQuaternion(dog.quaternion).add(dog.position);
+  leash.geometry.setFromPoints([_a.clone(), _b.clone()]);
+
+  controls.update();
+  renderer.render(scene, camera);
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

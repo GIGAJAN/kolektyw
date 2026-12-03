@@ -1,0 +1,220 @@
+# Złomiarz: Moodboard
+
+> The look, sound and feeling we want the game to have. **This board is filled in by us, by hand.** Add whatever makes you think "yes, this is Złomiarz".
+> Setting reminder (see [GAME_DESIGN.md](GAME_DESIGN.md)): a made-up post-Soviet republic, late 1990s. Abandoned factories, railway depots, military bases, brick boiler rooms, fog, a flashlight, a cellar with a stove, the scrapyard.
+
+> 🎨 **This board is mandatory.** Every asset in the game (models, colours, lights, UI, sounds, music) follows it, whether a person or Claude builds it. Something new that isn't here? Add it in the same PR. The rule is in [CLAUDE.md](../CLAUDE.md) and [WORKFLOW.md](WORKFLOW.md).
+
+> ✍️ Starter draft written by Claude as a conversation starter — cross out, replace and add your own. This board is ours.
+
+---
+
+## ✍️ How to add things
+
+Edit this file on GitHub (pencil icon ✏️), then open a pull request like with any other change.
+
+**Image (from a link):**
+```markdown
+![Short description](https://link-to-the-image.jpg)
+*Photo: Author name, licence (e.g. CC BY-SA 4.0), [source](https://link-to-the-source-page)*
+```
+
+**Image (just a link, no preview):** `[Abandoned boiler room](https://link-to-the-page)`
+
+**Colour swatch** (change both colour codes in the link):
+```markdown
+![#5a6b4e](https://placehold.co/60x30/5a6b4e/5a6b4e.png) `#5a6b4e` damp moss
+```
+It looks like this: ![#5a6b4e](https://placehold.co/60x30/5a6b4e/5a6b4e.png) `#5a6b4e` damp moss
+
+**Music or sound:** `[Title – Artist](https://link) – why it fits, in one line`
+
+**⚠️ Image rules**
+- **Don't upload photos from stock sites** (iStock, Getty, Shutterstock…) into the repo. They are paid and licensed. A plain link to their page is fine.
+- Only show images inline if they have a free licence (e.g. [Wikimedia Commons](https://commons.wikimedia.org), [Unsplash](https://unsplash.com)), and always write the **author and licence** under them.
+- Your own photos and sketches are always fine.
+- No real brands, logos or real country symbols in our own art. Posters and signs in the game are made up.
+
+---
+
+## 1. The vibe in 3–5 words
+
+**Damp. Quiet. Rusty. Warm cellar.** (Cold outside, one warm stove inside.)
+
+## 2. Colour palette
+
+Taken from what the game really uses today (hex values found in `src/`).
+
+| Swatch | Hex | Where we use it |
+|---|---|---|
+| ![#2b2d27](https://placehold.co/60x30/2b2d27/2b2d27.png) | `#2b2d27` | Raid fog, "dusty greenish grey, like damp concrete" (`src/main.js`) |
+| ![#14160f](https://placehold.co/60x30/14160f/14160f.png) | `#14160f` | Darker fog inside the railway depot (`src/raid/depot.js`) |
+| ![#16130f](https://placehold.co/60x30/16130f/16130f.png) | `#16130f` | Warm, smoky cellar fog (`src/cellar/cellarScene.js`) |
+| ![#8f8d84](https://placehold.co/60x30/8f8d84/8f8d84.png) | `#8f8d84` | Concrete in the scrapyard (`src/raid/yard.js`); panel-block sides are similar (`src/cellar/room.js`) |
+| ![#8a9174](https://placehold.co/60x30/8a9174/8a9174.png) | `#8a9174` | Mossy concrete in the boiler room (`src/testRoom/boiler.js`) |
+| ![#8a4a35](https://placehold.co/60x30/8a4a35/8a4a35.png) | `#8a4a35` | Brick of the barrel stove (`src/cellar/barrelStove.js`) |
+| ![#5a3a26](https://placehold.co/60x30/5a3a26/5a3a26.png) | `#5a3a26` | Rust, on the boiler and the wrecked car (`src/testRoom/boiler.js`, `src/raid/car.js`) |
+| ![#c87533](https://placehold.co/60x30/c87533/c87533.png) | `#c87533` | Copper in every cable model (`src/raid/cableModels.js`) |
+| ![#4a4f3f](https://placehold.co/60x30/4a4f3f/4a4f3f.png) | `#4a4f3f` | Guard coat (`src/data/guards.js`) |
+| ![#ffe3a8](https://placehold.co/60x30/ffe3a8/ffe3a8.png) | `#ffe3a8` | Flashlight beam (`src/data/guards.js`), also HUD highlights |
+| ![#ff8a3c](https://placehold.co/60x30/ff8a3c/ff8a3c.png) | `#ff8a3c` | Cellar fire light (`src/cellar/fireplace.js`) |
+| ![#e8dfc8](https://placehold.co/60x30/e8dfc8/e8dfc8.png) | `#e8dfc8` | Paper-warm UI text (`src/market/scrapyard.js`, `src/raid/depot.js`) |
+| ![#9fdc7a](https://placehold.co/60x30/9fdc7a/9fdc7a.png) | `#9fdc7a` | The one "good news" green: price goes up (`src/market/priceBoard.js`) |
+| ![#26221b](https://placehold.co/60x30/26221b/26221b.png) | `#26221b` | Dark panel of the 2D screens: scrapyard and upgrade catalogue (`src/market/scrapyard.js`, `src/cellar/upgradeShop.js`) |
+| ![#5a4632](https://placehold.co/60x30/5a4632/5a4632.png) | `#5a4632` | Plank wood: cellar shelf, crate, radio table (`src/cellar/props.js`, `src/market/radio.js`) |
+| ![#e0b25a](https://placehold.co/60x30/e0b25a/e0b25a.png) | `#e0b25a` | Brass-yellow titles and "buy / sell" buttons on the 2D screens |
+| ![#5f5d56](https://placehold.co/60x30/5f5d56/5f5d56.png) | `#5f5d56` | Dark concrete: floors and ceilings of generated buildings, fence seams (`src/raid/generator/`, `src/raid/yard.js`) |
+| ![#5b5443](https://placehold.co/60x30/5b5443/5b5443.png) | `#5b5443` | Packed dirt of the yards (`src/raid/yard.js`, `src/raid/generator/yard.js`) |
+| ![#7a6c44](https://placehold.co/60x30/7a6c44/7a6c44.png) | `#7a6c44` | Dull straw: hay bales in the kolkhoz barn (`src/raid/generator/props.js`) |
+| ![#cdb98a](https://placehold.co/60x30/cdb98a/cdb98a.png) | `#cdb98a` | Yellowed map paper: the raid map on the cellar wall and its 2D screen (`src/cellar/locationMap.js`) |
+| ![#a7adaf](https://placehold.co/60x30/a7adaf/a7adaf.png) | `#a7adaf` | Aluminium: the elevator's lattice tower, the capsule hull, the radar dish (`src/cellar/elevatorSite.js`) |
+| ![#0e1220](https://placehold.co/60x30/0e1220/0e1220.png) | `#0e1220` | Night sky above the courtyard and behind the credits (`src/cellar/courtyardScene.js`, `elevatorEnding.js`) |
+| ![#3b3a42](https://placehold.co/60x30/3b3a42/3b3a42.png) | `#3b3a42` | Dusk horizon: the sky's grey-violet near the ground (`src/cellar/courtyardScene.js`) |
+| ![#7f8a82](https://placehold.co/60x30/7f8a82/7f8a82.png) | `#7f8a82` | Grey-green bathroom tile and kitchen walls in the panel block (`src/data/generator.js`, `src/raid/generator/props.js`) |
+| ![#3a3d36](https://placehold.co/60x30/3a3d36/3a3d36.png) | `#3a3d36` | Dark floors of the telephone exchange (`src/data/generator.js`) |
+| ![#241d15](https://placehold.co/60x30/241d15/241d15.png) | `#241d15` | Rotten floor patches: dark, damp boards (`src/data/hazards.js`) |
+| ![#2f2a21](https://placehold.co/60x30/2f2a21/2f2a21.png) | `#2f2a21` | Slightly lighter inset boxes on the dark scrapyard panel: the elevator needs and the "sell it anyway?" question (`src/market/elevatorNeeds.js`, `scrapyard.js`) |
+| ![#3d5a3a](https://placehold.co/60x30/3d5a3a/3d5a3a.png) | `#3d5a3a` | Circuit-board green: the board in the electronics dismantling minigame and the little board on the electronics workbench (`src/minigames/dismantling.js`, `src/cellar/electronicsBench.js`). Darker edge `#2f4a2e`. |
+| ![#3a3f43](https://placehold.co/60x30/3a3f43/3a3f43.png) | `#3a3f43` | Lighter night sky behind the generated kolkhoz and panel block, so roofs and trees show against it (`src/data/generator.js`) |
+| ![#2f322d](https://placehold.co/60x30/2f322d/2f322d.png) | `#2f322d` | Fog of those buildings' yards: a little lighter than the old `#2b2d27`, so depth reads (`src/data/generator.js`) |
+| ![#191c18](https://placehold.co/60x30/191c18/191c18.png) | `#191c18` | Depot fog, a touch lighter than before (`src/raid/depot.js`) |
+| ![#232a2c](https://placehold.co/60x30/232a2c/232a2c.png) | `#232a2c` | Cold sky behind the depot's fog (`src/raid/depot.js`) |
+| ![#262a31](https://placehold.co/60x30/262a31/262a31.png) | `#262a31` | Courtyard dusk haze, slightly lighter (`src/cellar/courtyard.js`) |
+
+## 3. Places and architecture
+
+- Round brick railway depot, arches, tracks going nowhere. [Malaya Vishera abandoned railway depot](https://commons.wikimedia.org/wiki/File:Malaya_Vishera_abandoned_railway_depot_(28203943080).jpg), Artem Svetlov, CC BY 2.0
+- Brick boiler house with two chimneys (our first raid location). [Former Karosta Boiler House](https://commons.wikimedia.org/wiki/File:Former_Karosta_Boiler_House_-_panoramio.jpg), ---=XEON=---, CC BY 3.0
+- The kombinat: big brick factory behind bare trees. [St. Petersburg. The old abandoned factory 6](https://commons.wikimedia.org/wiki/File:St._Petersburg._The_old_abandoned_factory_6_(49904218327).jpg), Sergei F, CC BY 2.0
+- Five-storey panel block, home, with the cellar underneath. [Khrushchyovka in Kyiv](https://commons.wikimedia.org/wiki/File:Khrushchyovka_in_Kyiv.jpg), Dio vinogradoff, CC BY-SA 4.0
+- Radar base in the forest: huge steel lattice, the richest and most dangerous place. [DUGA Radar Array near Chernobyl, Ukraine 2014](https://commons.wikimedia.org/wiki/File:DUGA_Radar_Array_near_Chernobyl,_Ukraine_2014.jpg), Ingmar Runge, CC BY 3.0
+- Generated buildings (`src/raid/generator/`): the kolkhoz barn is built from grey concrete, moss and brick rooms (hall with pillars, wide corridor with rusty pipes, office with desk and cabinet, storage with shelves, crates and hay bales, a basement with a bricked-up stair run, a toilet with plank-green stalls), a few rubble piles, 4 to 5 dim cold lamps and a concrete-panel fence yard with your car in front. Boxes and cylinders only; a new building every raid.
+- Also: military bases, concrete fences with holes, stairwells, pipe corridors.
+- Panel block (`src/raid/panelBlockLocation.js`): a stairwell with a blocked-off stair run, landings with neighbours' plank doors (brass number plate, doormat, you can't open them), flats with a kitchen (grey-green walls `#7f8a82`, fridges, a desk), rooms with old tube TVs on stands, radios on little tables and wardrobes, a tiled bathroom with a tub, and wiring ripped out of the plaster with cables hanging from the hole. Boxes and cylinders only.
+- Telephone exchange (`src/raid/phoneExchangeLocation.js`): a lobby, long relay halls with rows of dark steel racks full of small black relay boxes, cableways with trays at head height stuffed with thin cable (copper `#c87533` and rust), cable drums on their sides, and a nearly black vault under it. Lamps are dim and the fog starts close. Rotten floor patches (`#241d15`) with two broken planks across them show where the floor will not hold.
+- Generated buildings seen from the yard (`src/ui/decor/place.js`): brick facade (brick-red `#8a4a35` family with grey mortar `#5f5d56`), a low rust-sheet gable roof (`#5a3a26`) on the kolkhoz, a stencilled plate over the door and a small caged lamp beside it (warm `#ffe3a8`, light `#ffb86a`).
+- Wall decoration (`src/ui/decor/`, words in `src/data/decor.js`): constructivist-style posters, bold diagonal bands and abstract gears, rays, a factory or an elevator tower, always with an invented Russian slogan and a small Polish line; torn corners and folds. Cyrillic stencil signs (ОПАСНО, НЕ ВХОДИТЬ, ЦЕХ №3, КОТЕЛЬНАЯ, ВЫХОД) on cream, moss or painted straight on the wall; rusty door numbers; a November 1997 calendar in the cellar; a faded concrete hoarding with a mural "ЗАВТРА БУДЕТ ЯСНО" in the courtyard. All made up: no real emblems, leaders or flags.
+- Radar base (`src/raid/radarBaseLocation.js`, `generator/radarYard.js`): a grey concrete bunker (`#8f8d84`, dark floors `#3a3d36`) with a control room (steel consoles with dark screens and one dim green lamp `#3d5a3a`) and racks of military boards, inside a fenced compound: concrete panels with a rust top bar (`#5a3a26`) and a padlocked gate, a gap far away, bare trees outside, a tall four-legged aluminium lattice antenna (`#a7adaf`) lost in the fog. In the field in front of the bunker lie small half-buried mines: dark steel discs (`#2b2d27`) with a rust ring and a dull brass pin (`#e0b25a`) that glints in the flashlight. One hot room (darker floor `#2b2d27`) with a dosimeter. Soldiers are the thin guard model in the same coat (`#4a4f3f`), silent except for boots. No new colours.
+
+## 4. Light and weather
+
+- Fog that eats everything past ten metres.
+- A single flashlight cone; the guard's wide, swaying beam.
+- Daylight in thin stripes through broken windows and half-open doors.
+- The orange glow of the cellar stove, the only warm light in the game.
+- Late autumn and winter: wet concrete, grey sky, breath in the air.
+- Flickering fluorescent tubes in the depot office.
+- The PS1 look (Settings: "Styl retro (PS1)", on by default; `src/ui/retroPass.js`): the 3D picture is drawn at about 40% size and blown up with hard pixels, with a light ordered dither and slightly fewer colours. Menus and the HUD stay crisp. Lighter night skies behind darker fog make far silhouettes (roofs, bare trees) readable.
+
+## 5. Objects and scrap
+
+- Cables: copper, aluminium, lead-sheathed, catenary wire (the core of the game).
+- Wrecked Soviet electronics, gold pins, palladium capacitors. [Duga radar system: wreckage of electronic devices](https://commons.wikimedia.org/wiki/File:Duga_radar_system-_wreckage_of_electronic_devices_(37885983754).jpg), Jorge Franganillo, CC BY 2.0
+- Barrel stove, kettle, a tin mug, a lamp on a wire.
+- Upgrades you can see: the barrel stove gets bricked in with a brick chimney (`#8a4a35`, soot `#2b2725`); a hand cable stripper with brick-red handles lies on the bench next to the knife. Wooden notice board with pinned paper on the cellar wall = the upgrade catalogue.
+- The raid map: a yellowed paper sheet (`#cdb98a`) pinned to the cellar's front wall with rust-brick pins (`#8a4a35`) and cream string (`#e8dfc8`). Opened with E it becomes a hand-drawn region map: a moss-green river (`#8a9174`), a dashed ink railway line, dark-green forest blobs (`#4a4f3f`), ink labels (`#26221b`); locked places get a dark pin and a 🔒.
+- The old bicycle: thin rust-brown tubes (`#5a3a26`) and dark steel wheels (`#2b2d27`) leaning against the cellar's front wall, with a rear rack. You keep it even after buying a Lada or a UAZ. The garage list on the map screen uses the usual panel (`#26221b`) with brass buy buttons (`#e0b25a`).
+- Old radio, tape recorder, a clock that stopped. The cellar radio (`src/market/radio.js`): a small guard-coat-green receiver (`#4a4f3f`) with a cream dial (`#e8dfc8`, glows `#ffe3a8` when on), rust needle (`#8a4a35`) and dark cloth speaker (`#2b2d27`), on a little plank table (wood `#5a4632`) against the back wall.
+- Valuables (`src/data/items.js`): a made-up labour medal (red ribbon, brass disc, no real state symbols), a wristwatch, a handful of old coins, silver teaspoons. Small, dull metal, worth more than their weight.
+- The pawnshop (lombard) and the shady garage (`src/market/lombard.js`, `garage.js`): same dark 2D panel as the scrapyard (`#26221b`, brass title `#e0b25a`, cream text `#e8dfc8`); "hot goods" are tagged in warm red `#ff8a6a`, a rip-off message too. Dry-humoured owners (Pan Zdzisław, Wiktor); no new colours.
+- Wheelbarrow, rusty car, handcart, railway sleepers.
+- Wrenches, bolt cutters, a bag that is always too small.
+- Minigame screens (e.g. cable stripping): a dark panel `#2b2d27` over a dimmed game, monospace cream text `#e8dfc8`, copper `#c87533` for the core, green `#9fdc7a` for "good", rust `#8a4a35` for mistakes. No new colours.
+- Fuse box (`src/raid/generator/props.js`): a dull steel cabinet on a wall with a rust-brick lever (`#8a4a35`) and a small red lamp (same brick red) that goes dark when you cut the power. Live cables look like any other cable; you only hear and see the danger: a faint hum and a tiny spark in flashlight yellow (`#ffe3a8`).
+- The precious metals section of the scrapyard (`src/market/preciousPanel.js`, `priceBoard.js`): same dark panel (`#26221b`), brass title `#e0b25a`, cream text `#e8dfc8`. Everything in grams, a second small price table "metale szlachetne" (rub./g). Dry radio jokes for gold and palladium news. No new colours.
+- Scrapyard orders and elevator needs (`src/market/ordersPanel.js`, `elevatorNeeds.js`): the owner's requests are written like a handwritten note with a dry joke ("don't ask what for"); the elevator needs sit in a small inset box with a 🛰 mark, brass title, green when you already have enough. Same dark panel, no new look.
+- The electronics workbench (`src/cellar/electronicsBench.js`, left wall): a plank desk (`#5a4632`) with a small green board (`#3d5a3a`), a soldering iron in guard-coat green, three tin sorting cups (brass, grey, dark) and a clamp magnifier lamp with a warm `#ffe3a8` light. The dismantling minigame (`src/minigames/dismantling.js`) is the usual dark panel (`#2b2d27`) over a dimmed game: green board, copper traces `#c87533`, grey solder `#8f8d84`; parts are told apart by shape and colour: brass pins (gold), cream ceramic capacitor (palladium), grey relay contact (silver), moss-grey comb (aluminium heatsink), dark blob with rust edge (plastic). Warnings use the light red `#ff8a6a`. No new colours besides the board green.
+- Locked gates (`src/raid/gates.js`): a rusty steel grate (`#5a3a26`) with a small brass padlock (`#e0b25a`) across a doorway; the prompt "Zamknięte — potrzebne nożyce do prętów" uses the usual cream prompt text. The tools (bolt cutters, angle grinder, insulated gloves, voltage tester) are only listed as rows in the dark upgrade catalogue (`#26221b`, brass title `#e0b25a`, green "Masz" `#9fdc7a`); no tool models yet. No new colours.
+- Electronics lying on the floor (`src/raid/electronicsModels.js`): a tube TV with a plank-brown case (`#5a4632`) and a dark glass screen (`#14160f`); a small radio with a cream dial (`#e8dfc8`); circuit boards in board green (`#3d5a3a`, military `#2f4a2e` with a brass connector `#e0b25a`); a dull cream fridge (`#cdb98a`) lying on its back with a rusty compressor (`#5a3a26`); a small dark relay block with silver contacts (`#a7adaf`). Heavy things are big and low, small ones tiny. No new colours.
+- Level-3 stations (`src/cellar/upgradeVisuals.js`, `generator.js`, `smeltStation.js`): the brick stove gets steel straps, rivets, a dark steel hood and a copper induction coil round the chimney foot, with a thick black cable down to the floor; beside it an iron stand with a brick-lined crucible whose molten copper glows `#ff8a3c` while melting and a tray of copper ingots (`#c87533`). The stripping bench gets a guard-green motor box (`#4a4f3f`) with two steel rollers and a brick-red start lever. The electronics bench gets a solder-wire coil and flux tin (level 2) and a guard-green hot-air station with a warm `#ffe3a8` display (level 3). The generator stands in the back-right corner: petrol is a small steel tube frame with a rust-red fuel can, diesel a heavy guard-green block with a stack; a dark sight tube with a brass column shows the fuel and a small lamp is green with fuel, brick-red when empty. No new colours.
+- The chemical lab (`src/cellar/chemLab.js`, front wall by the right corner): a plank desk (`#5a4632`) with three plastic tubs, one per bath (moss `#8a9174`, brass `#e0b25a`, dark `#2b2d27`), a grey jug; level 2 adds pale glass flasks and a beaker with moss-green liquid and a burner stand; level 3 adds a guard-green fume hood with a half-open glass front, an extractor fan with a duct, a warm `#ffe3a8` lamp inside and a black cable down to the floor. The minigame (`src/minigames/chemLab.js`) is the usual dark panel (`#2b2d27`): cream text, brass title and buttons, bath buttons in moss / brass / rust (`#8a4a35`), a small beaker with bubbles and a copper thermometer, green for a clean yield, light red `#ff8a6a` for lost metal and fumes. The recipe notebook is a cream paper box (`#e8dfc8`) with ink-dark text (`#26221b`). Recipes are abstract ("Kąpiel A/B/C"), no real chemistry instructions. No new colours.
+- The Heat meter (`src/cellar/heat.js`, cellar HUD bottom-left): a thin bar on the dark panel colour (`#26221b`, border plank `#5a4632`) with paper-warm text (`#e8dfc8`). The bar colour says how bad it is using palette colours only: good-news green `#9fdc7a`, brass `#e0b25a`, fire orange `#ff8a3c`, warning red `#ff8a6a`.
+- The militia (`src/cellar/policeRaid.js`): three faceless grey figures (`#8f8d84` heads, guard-coat `#4a4f3f`, dark `#2b2d27` trousers and caps) with warm flashlight beams (`#ffe3a8`) sweeping the cellar, and a few splintered planks (`#5a4632`) where the door was. Boxes and cylinders only, no weapons and no violence. The summary is the usual dark panel (`#26221b`, border `#5a4632`) with brass title `#e0b25a`, taken goods in warning red `#ff8a6a`, and what survived in good-news green `#9fdc7a`.
+
+## 6. Music and sounds
+
+### Music
+
+- **Raid:** almost none. Dark ambient drones, low and slow, with long silences.
+- **Cellar:** warm, tiny. A far-off accordion or a guitar, a radio tuned between stations.
+- **Scrapyard:** a bit of dry humour. A tired brass-band tune, played too slowly.
+- **Danger:** not a battle theme. A rising hum and a heartbeat.
+- We only link music once we have checked its licence. Until then, genres and moods only.
+
+### Ambient sounds
+
+- Dripping water, steps in puddles
+- Distant trains and a horn that never gets closer
+- Stove crackle, kettle starting to sing
+- Keys jingling (the guard), a dog panting, a growl behind a fence
+- Fluorescent hum, a tube clicking on
+- Radio static, a half-heard voice in Russian (the cellar radio: tuning sweep, a warbly four-note shortwave chime, then a murmuring announcer that is never intelligible, over low static)
+- Wind in broken windows, a loose metal sheet banging
+- Copper cable dropped on concrete: a clean, bright "tink"
+- Raid footsteps: dull concrete and rubble in the boiler house, crunching railway ballast in the depot. Running is louder (it is also the noise mechanic).
+- The guard's limp: a long step, a short one, keys jingling with each. His muttering is a low murmur, never clear words; a yell when he spots you; wheezing when the chase tires him.
+- The dog: panting on the lead, a thin whine when it smells you, hard barks when it is let off, a wet crunch over a sausage.
+- Depot night: a train horn far away every minute or so, wagons clanking in the dark, another dog barking miles off.
+- Boiler house: wind whistling through broken panes, one slow drip, a distant metal groan.
+- Small actions: the rustle and "tink" of picking up a cable, the snip of cutting its end, a dull thud when the bag is full, the car door and a tired engine starting on the way home.
+- Cellar only: a faint 50 Hz mains hum, and now and then the panel block upstairs through the ceiling: a door slam, footsteps on the stairs, a muffled TV or an argument (a murmur, never words). The stove gets a deeper, softer roar once it is brick.
+- Pawnshop and garage (`src/market/buyerSounds.js`): a bright door bell when you walk in, a few coins on the counter for a sale, a low rough grumble when the garage scales cheat you.
+- Cellar stations: a dull metal clank of the stove hatch, a knife scraping along cable, paper rustle for the catalogue, a low clunk and a few coins for a purchase, a dull thud for "not enough money"
+- Live wires: a faint 100 Hz mains buzz you only hear up close, a dry little crackle when a spark jumps, a hard crackle and a thump when you get shocked; the fuse box is a heavy metal clunk with the hum running down after it.
+- Panel block raid: a shout from behind a door ("Kto tam łazi?! Cicho!", text only, no real voice yet) when you run or cut cable near a flat; the noise meter uses the depot's bar and colours.
+- Telephone exchange: a low creak of the boards when you get close to a rotten patch, a deeper one when it gives way.
+- Scrapyard orders (`src/market/orderSounds.js`): accepting is a rubber stamp thumped on paper, delivering a cash-register ding with a few coins, a missed deadline a low thud like a heavy door in the next room. All quiet.
+- Electronics dismantling (`src/minigames/dismantlingSounds.js`): a rusty screw squeak, a thin solder hiss while the iron heats, a dry crackle of a burning board, and a small dull clink for a part dropping into a tin bin. All quiet and short.
+- Angle grinder (`src/raid/sounds/raidSounds.js`, 'grind'): a short rasping whine with a sputter, loud on purpose; bolt cutters reuse the cable snip.
+- Radar base (`src/raid/sounds/raidSounds.js`, `hazards/`): boots on concrete from the patrolling soldiers (so you can hear them coming), a mine going off is one flat crack, a deep thump and a rumble with a white flash (short, no gore), the dosimeter is random dry clicks that get faster near and inside the hot room (the dose bar uses the noise meter's look, green turning rust-red `#c0603f`).
+- Generator and furnace (`src/cellar/sounds.js`, `cellarAudio.js`): the petrol generator is a light, quick put-put, the diesel a slow heavy chug, both quiet when idling and swelling for a few seconds when a machine draws power; the smelting furnace roars deeper than the brick stove, with a low blower rumble underneath.
+- Chemical lab (`src/minigames/chemLabSounds.js`): bubbling in a plastic tub (little rising bloops), a soft glass clink for a clean yield, a long dull hiss when fumes escape. All quiet.
+- Militia raid (`src/cellar/policeRaid.js`): three dull knuckle knocks on wood, a heavy low thud and splintering when the door goes, boots on concrete, and a muffled radio murmur nobody can understand. No shouting voices, only the caption text.
+
+## 7. Inspirations (games, films, photos)
+
+Only as a reference for the **mood**. We don't copy their characters, art, music or levels.
+
+- ***Escape from Tarkov*:** the "is it worth staying longer?" tension of carrying loot out.
+- ***Lethal Company*:** scrap hunting in a dark place against a money target.
+- ***Thief*:** stealth through light and sound. Listen first, move second.
+- ***S.T.A.L.K.E.R.*:** post-Soviet ruins, quiet and heavy, with small human stories.
+- **Tarkovsky's *Stalker* (1979):** slow, wet, green-grey; a place that feels alive without anything happening.
+- ***Papers, Please*:** Eastern Bloc bleakness with a dry sense of humour, and money that never quite stretches.
+- ***Hardspace: Shipbreaker*:** the joy of knowing which material is worth what.
+- **PS1 horror look:** low polygons, fog, a few colours, a flashlight doing all the work.
+
+## 8. Mood keywords
+
+damp, hush, rust, patience, greedy, cosy, lonely, tired humour, cold breath, warm stove, nostalgia, small victories, "just one more cable"
+
+## 9. What we avoid
+
+- Guns and combat: you sneak, negotiate and run.
+- Real brands, logos and real state symbols. Posters and signs are invented.
+- Mocking real people who lived through the 90s collapse. The humour is warm, never cruel.
+- Gore and shock scares.
+- Photorealism. We want low-poly and moody, not simulation.
+- Bright, saturated colours (the only bright things are fire and a flashlight).
+
+## 🛰️ The space elevator
+
+Our long-term goal: a space elevator built from scrap (decided in [#66](https://github.com/GIGAJAN/kolektyw/issues/66)).
+
+- A rusty lattice tower rising over a panel block courtyard, top lost in the fog.
+- A copper tether glinting in the fog, going straight up.
+- Soviet space-age optimism against 90s ruin: big dreams, patched with wire.
+- Hand-painted slogans that are made up and never real.
+- Warm stove light below, cold stars above.
+- Mood words: hope, absurd, lattice, copper, climb, "why not?"
+- The courtyard (`src/cellar/courtyard.js`): four grey panel blocks (`#8f8d84`) around a yard at dusk, a few lit windows (`#ffe3a8`, `#c88a4a`), wet dirt (`#3a382f`), puddles, a rusty carpet-beating frame with a brick-red carpet (`#8a4a35`), bare trees, two warm lamps, a green skip, cold haze (`#20242a`). Reached by a stairwell door in the cellar's back wall.
+- The build site grows in six steps: chalk lines and a junk pile; a concrete slab with rust rails; an aluminium lattice (`#a7adaf`); a guard-green transformer with a thick dark cable on a pole; a copper tether (`#c87533`) rising into the fog with a faint glint; a concrete control cabin with a lit window, a turning radar dish and blinking lights (orange `#ff8a3c`, green `#9fdc7a`); finally a launch capsule with a rust band and a green lamp.
+- The build panel uses the usual dark panel (`#26221b`), brass title (`#e0b25a`), copper progress bars (`#c87533`) and a dashed orange warning (`#ff8a3c`) that donated metal can't be sold.
+- The ending: the capsule climbs the tether, the yard drops into the fog, the town's lights appear (warm, amber, cold dots), the screen fades into a dark star sky (`#0e1220`), then slow credits in cream monospace. The guard, a tiny box figure in a grey-green coat, waves his bottle from the bottom.
+- Sounds: wind all the time, a far tram, a far dog; a dull clank when you donate; a low, crooked, detuned little fanfare when a stage is done; a hum climbing from 45 Hz and rising wind during the launch.
+
+- Music (`src/audio/music.js`, tuned in `src/data/music.js`): all generated in code, on its own quiet bus (N toggles it, M mutes all). Cellar: a wobbly, detuned harmonium drone on D with a sparse klezmer-ish minor melody and now and then a radio warble. Raid: only a low pad that breathes; when a guard turns suspicious/approaches/chases, the residents' meter climbs or the fuse box clunks, a slow heartbeat and a dark rising hum swell in, then fall back. Courtyard: cold airy fifths and a far-off hint of the elevator theme (D A D' E F#, soft bells). Ending: that theme climbs with a rising pad during the launch, then a slow Gm-Bb-A-D chord loop (bittersweet, ends on major) under the credits. No drums, no battle theme.
+
+## 🚪 Menus: title, pause, settings, credits
+- The title screen (`src/ui/titleScreen.js`) shows the game's own foggy first view behind a dark vignette (nearly black at the edges). Big "ZŁOMIARZ" in the HUD font (bold monospace, wide letter-spacing, paper-warm `#e8dfc8`), a copper rule (`#c87533`) under it and the subtitle "Winda kosmiczna ze złomu" in small caps-style monospace.
+- Menu buttons are flat dark panels (`#26221b`, wood border `#5a4632`), the main action is brass (`#e0b25a`). The pause menu, settings (sliders, tick boxes in brass) and credits use the same dark panel and brass heading as the scrapyard screens. No glossy buttons, no animations beyond a hover colour.
