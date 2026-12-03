@@ -28,6 +28,10 @@ For bigger pushes we use **waves** (the log is in [#66](https://github.com/GIGAJ
 3. Each pull request passes the automatic check and a review.
 4. After the wave, **all three of us play `main`** and report what feels wrong, and the lead re-plans. Any of us can stop a merge with the `do-not-merge` label.
 
+## Saving tokens with Agent R1
+
+Type `/agent-r1` and the task (an issue number or plain words) in your Claude chat. **Agent R1** splits it into parts, marks how hard each part is, and gives easy parts to a cheap model (Haiku), normal ones to Sonnet and only the hard ones (3D maths, multiplayer, mystery bugs) to Opus. It shows you the plan as a small table first. Want only the plan? Type `/agent-r1 plan …`.
+
 ## Golden rules
 
 - 🚫 **Never push straight to `main`.** Always use a branch and a PR.
