@@ -5,11 +5,12 @@
 // the same bag, pay bribes from the same money, and drive home in your car.
 //
 // The guards (src/raid/guardAI.js) hear you when you move, see you in their
-// flashlight beam, and their dogs smell you. E pays a bribe when one is
-// shaking you down; Q throws a sausage to pull a dog away.
+// flashlight beam, and their dogs smell you. Once one sees you he calls you
+// over: walk up and pay (E) within 30 s, or he lets the dog go and it bites.
+// Stand in front of him and refuse to pay, and he uses the baton (paying
+// then costs more). Q throws a sausage to pull a dog away.
 import * as THREE from 'three';
-import { GuardPost } from './guardAI.js';
-import { GUARD_TUNING } from '../data/guards.js';
+import { GuardPost, HOSTILE_STATES } from './guardAI.js';
 import { createCableModel } from './cableModels.js';
 import { createDepotHud } from './depotHud.js';
 import { createGuardSounds } from './sounds/guardSounds.js';
@@ -18,20 +19,40 @@ import { currentNoise, currentVisibility, currentBodyPoints, currentHidden } fro
 import { SPOT } from '../data/stealth.js';
 import { CONTROLS } from '../data/controls.js';
 import { state } from '../state.js';
-import { addWagons } from './depotWagons.js';
+import { addWagons, WAGONS } from './depotWagons.js';
 import { createLadders } from './ladders.js';
 import { createHiding } from './hiding.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
 import { NET } from '../data/net.js';
+import { createGuardHut } from './guardHut.js';
+import { rollHutEvent, hutMood } from './hutEvents.js';
+import { createHutSounds } from './sounds/hutSounds.js';
+import { DEBUG } from '../debug.js';
+import { createWarehouse } from './depotWarehouse.js';
+import { createShunter, createBoxWagon, createSiding, createCoupling, BUFFER_REACH } from './depotTrain.js';
+import { createTruck } from './depotTruck.js';
+import { sidingAlignment, createTurnout } from './depotTrack.js';
+import { createConcreteFence } from './depotFence.js';
+import { createSlabRoad } from './depotRoad.js';
+import { placeJunk } from './depotJunk.js';
+import { createGround, polyDist } from './depotGround.js';
+import { createYardFloor } from './depotYardFloor.js';
+import { createGroves } from './depotTrees.js';
+import { createKennel } from './dogKennel.js';
+import { createShuntingSignal } from './depotSignal.js';
+import { createSodiumLamp } from './depotLamp.js';
+import { mergeStatic } from './mergeStatic.js';
+import { GUARD_TUNING } from '../data/guards.js';
 
-const SIZE = 40;                               // the depot reaches from -40 to +40 m
-const CAR_SPOT = new THREE.Vector3(3.4, 0, 25);
-const START = new THREE.Vector3(0, 0, 21.5);   // next to the car, facing into the depot
-
+const SIZE = 40;                               // the depot reaches from -40 to +40 m across...
+const NORTH = 100;                             // ...and from -40 up to +100 m along the tracks
+// The car stands at the start of the slab road, clear of the siding's long curve.
+const CAR_SPOT = new THREE.Vector3(33.6, 0, 31.8);
+const START = new THREE.Vector3(31.2, 0, 30.4);   // next to the car, facing down the road
 // Loot lying around: railway cable is the reason to come here.
 const LOOT = [
-  ['catenary_wire', -2.4, 0, 6, 0.1],          // between the tracks
+  ['catenary_wire', 2.2, 0, 6, 0.1],           // beside the main line
   ['telephone_cable', -7.8, 0, -4.6, 0.6],     // behind a crate
   ['lead_sheathed_cable', 6.2, 0, -11.5, 1.2],
   ['power_cable_copper', -10.5, 0, 12.4, 0.3],
@@ -44,6 +65,24 @@ const LOOT = [
 // send their bribes and sausages to the host. Alone, nothing changes.
 const SNAP_EVERY = 1 / 12;
 
+// A few old planks and a sleeper or two thrown over the ditch where people cross it.
+function plankBridge(x, z, half) {
+  const g = new THREE.Group();
+  const wood = new THREE.MeshLambertMaterial({ color: 0x4a3f2e, flatShading: true });
+  const dark = new THREE.MeshLambertMaterial({ color: 0x332c24, flatShading: true });
+  for (let i = 0; i < 4; i++) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(half * 2 + 1.4, 0.05, 0.26), i === 2 ? dark : wood);
+    p.position.set(x, 0.04, z - 0.42 + i * 0.28 + (i === 3 ? 0.06 : 0));
+    p.rotation.y = (i - 1.5) * 0.03;
+    g.add(p);
+  }
+  const sleeper = new THREE.Mesh(new THREE.BoxGeometry(half * 2 + 1.6, 0.14, 0.24), dark);
+  sleeper.position.set(x + 0.1, 0.0, z + 0.75);
+  sleeper.rotation.set(0.05, 0.12, 0);
+  g.add(sleeper);
+  return g;
+}
+
 // camera, player: shared with the rest of the game. isPlaying: not paused and in the depot.
 export function createDepot({ camera, player, isPlaying, failRaid }) {
   const scene = new THREE.Scene();
@@ -52,6 +91,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   scene.fog = new THREE.Fog(fogColor, 6, 50);
 
   const flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const V3 = (x, z) => new THREE.Vector3(x, 0, z);
   const colliders = [];
   const solid = (mesh) => {
     mesh.updateMatrixWorld(true);
@@ -59,28 +99,54 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   };
 
   scene.add(new THREE.AmbientLight(0x6b7a6b, 0.5));
+  // The moon: it casts shadows over the hut and the goods yard (the rest is too far to
+  // matter in the fog), so it only shines in through the shed's holes and open doors.
   const moon = new THREE.DirectionalLight(0x9fb0c0, 0.35);
-  moon.position.set(-8, 14, 6);
-  scene.add(moon);
+  moon.target.position.set(9, 0, -16);
+  moon.position.set(9 - 8 * 3, 14 * 3, -16 + 6 * 3);
+  moon.userData.castsShadow = true;
+  Object.assign(moon.shadow.camera, { left: -38, right: 38, top: 34, bottom: -34, near: 1, far: 120 });
+  moon.shadow.mapSize.set(2048, 2048);
+  moon.shadow.bias = -0.0006;
+  moon.shadow.normalBias = 0.04;
+  moon.shadow.autoUpdate = false;          // nothing that casts it moves: drawn once
+  moon.shadow.needsUpdate = true;
+  scene.add(moon, moon.target);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE * 2 + 10, SIZE * 2 + 10), flat(0x2b2b26));
-  ground.rotation.x = -Math.PI / 2;
-  scene.add(ground);
-
-  // Rails and sleepers, so it reads as a depot and not an empty field.
-  for (const x of [-1.2, 1.2]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, SIZE * 2), flat(0x4a4338));
-    rail.position.set(x, 0.12, 0);
-    scene.add(rail);
-  }
-  for (let z = -38; z < 38; z += 2.2) {
-    const sleeper = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 0.42), flat(0x332c24));
-    sleeper.position.set(0, 0.05, z);
-    scene.add(sleeper);
-  }
+  // ---- the lie of the land: tracks, the goods yard, the road ----
+  // The main line runs straight through the depot (x = 0). Far up north a 1:9 turnout
+  // takes the siding off it; long, gentle curves (radius 100 m, nothing sharper) bring it
+  // over to the goods shed, 16.5 m to the side (depotTrack.js): a real shunter could run it.
+  const SIDING_X = 16.5;
+  const align = sidingAlignment(SIDING_X, 4.5);
+  const TOE_Z = align.toeZ;
+  const turnout = createTurnout(TOE_Z, align.xAt);
+  const inTurnout = (x, z) => z < TOE_Z + 1.6 && z > turnout.endZ;   // it lays its own long sleepers there
+  const mainLine = [V3(0, NORTH + 1), V3(0, -SIZE - 1)];
+  const sidingLine = [...align.points, V3(SIDING_X, -34.5)];
+  scene.add(createSiding(mainLine, 9, { bufferStop: false, skipSleeper: inTurnout }));
+  scene.add(turnout.group);
+  // The goods yard's concrete fence runs x 12..39.6, z -39.4..8 (built further down).
+  const FX0 = 12, FX1 = 39.6, FZ0 = -39.4, FZ1 = 8;
+  const inYard = (x, z, m = 0) => x > FX0 - m && x < FX1 + m && z > FZ0 - m && z < FZ1 + m;
+  // A road of concrete slabs from where you park, down through the yard gate to the shed's
+  // north gable: one row of 3 m slabs, laid crosswise, following a gentle curve.
+  const road = createSlabRoad([V3(32.8, 29.4), V3(30.8, 20.5), V3(27.6, 12.5), V3(27.0, 8.0), V3(27.0, -11.0)]);
+  scene.add(road.group);
+  // The drainage ditch along the main line, full of still brown-green water.
+  const DITCH = { x: -3.2, half: 0.8, depth: 0.55 };
+  const ground = createGround({
+    bounds: { x0: -SIZE - 2, x1: SIZE + 2, z0: -SIZE - 2, z1: NORTH + 2 },
+    ditch: DITCH, tracks: [mainLine, sidingLine], roads: [road.line],
+    skip: (x, z) => inYard(x, z, -0.2),
+  });
+  ground.group.traverse((o) => { if (o.isMesh) o.userData.groundOnly = true; });
+  scene.add(ground.group);
+  // Two plank bridges over the ditch, where the paths cross it.
+  for (const z of [-13.4, 16.2]) scene.add(plankBridge(DITCH.x, z, DITCH.half));
 
   // Signposts: a stencilled warning by the tracks, a poster board near the start, a shop sign deeper in.
-  for (const [content, x, z, turn] of [[{ sign: 'noEntry' }, -3.8, 14, 0.15], [{ poster: 3 }, 5.4, 9, -0.2], [{ sign: 'shop3' }, 3.6, -8, 0.1]]) {
+  for (const [content, x, z, turn] of [[{ sign: 'noEntry' }, -5.2, 14, 0.15], [{ poster: 3 }, 5.4, 9, -0.2], [{ sign: 'shop3' }, 3.6, -8, 0.1]]) {
     const post = makeSignpost(content, turn);
     post.position.set(x, 0, z);
     scene.add(post);
@@ -88,7 +154,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
 
   // Crates to hide behind: they block the guard's eyes, never the dog's nose.
   const crateMat = flat(0x4a3f2e);
-  for (const [x, z, s, turn] of [[-7, -6, 1.3, 0.4], [6, 4, 1.1, 1.1], [-9, 10, 1.6, 0.2], [8, -13, 1.2, 0.8], [-5, 20, 1.4, 0.5], [10, 16, 1.0, 1.3]]) {
+  const CRATES = [[-7, -6, 1.3, 0.4], [6, 4, 1.1, 1.1], [-9, 10, 1.6, 0.2], [8, -13, 1.2, 0.8], [-6, 20, 1.4, 0.5], [10, 16, 1.0, 1.3]];
+  for (const [x, z, s, turn] of CRATES) {
     const crate = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
     crate.position.set(x, s / 2, z);
     crate.rotation.y = turn; // fixed, so everyone gets the same depot
@@ -103,7 +170,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   const crateCount = colliders.length; // everything so far (crates, wagons) blocks a guard's eyes
 
   // Invisible fence around the edge so you can't walk off into the dark.
-  for (const [x0, x1, z0, z1] of [[-SIZE, SIZE, -SIZE - 1, -SIZE], [-SIZE, SIZE, SIZE, SIZE + 1], [-SIZE - 1, -SIZE, -SIZE, SIZE], [SIZE, SIZE + 1, -SIZE, SIZE]]) {
+  for (const [x0, x1, z0, z1] of [[-SIZE, SIZE, -SIZE - 1, -SIZE], [-SIZE, SIZE, NORTH, NORTH + 1], [-SIZE - 1, -SIZE, -SIZE, NORTH], [SIZE, SIZE + 1, -SIZE, NORTH]]) {
     colliders.push(new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, 3, z1)));
   }
 
@@ -121,9 +188,189 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     car.add(wheel);
   }
   car.position.copy(CAR_SPOT);
-  car.rotation.y = 0.3;
+  car.rotation.y = 0.22;
   scene.add(car);
   solid(car);
+
+  // The guards' hut (kanciapa), off to the side with its door towards the tracks. Some
+  // nights one of them sleeps in it, or both drink in it (rolled below, hutEvents.js).
+  const hut = createGuardHut().place(-17, -6);
+  scene.add(hut.group);
+  colliders.push(...hut.colliders());
+  // The dog's kennel round the corner from the hut door (empty if nobody brought one).
+  const KENNEL = V3(-14.4, -10.9);
+  const kennel = createKennel();
+  kennel.position.copy(KENNEL);
+  kennel.rotation.y = Math.PI * 0.8;      // the hole looks away from the hut wall, towards the tracks
+  scene.add(kennel);
+  colliders.push(new THREE.Box3(new THREE.Vector3(KENNEL.x - 0.75, 0, KENNEL.z - 0.75), new THREE.Vector3(KENNEL.x + 0.75, 1.3, KENNEL.z + 0.75)));
+
+  // About 50 m from the hut: the siding, a dead shunter and two graffiti'd wagons on it,
+  // the old goods shed beside it, and a rusted lorry behind the shed.
+  // The guards walk round all of it (navBoxes) and can't see through it (sightBoxes).
+  const navBoxes = [hut.navBox];
+  // The freight wagons on the main line: guards and dogs walk round them, never under.
+  for (const { z } of WAGONS) navBoxes.push({ x0: -1.6, z0: z - 5.2, x1: 1.6, z1: z + 5.2 });
+  const sightBoxes = [];
+  scene.add(createSiding(sidingLine, 5, { skipSleeper: inTurnout, ballastY: 0.012 }));
+  // The shunting signal at the way out onto the main line: on the siding's right as a
+  // shunter comes up it towards the turnout, where the two tracks are far enough apart.
+  const signal = createShuntingSignal('М2');
+  const SIGNAL_Z = 48;
+  signal.group.position.set(align.xAt(SIGNAL_Z) - 2.6, 0, SIGNAL_Z);
+  scene.add(signal.group);
+  colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(align.xAt(SIGNAL_Z) - 2.6, 1, SIGNAL_Z), new THREE.Vector3(0.7, 6, 0.7)));
+  // The shunter and its two wagons, coupled up buffer to buffer as they were left.
+  const parked = [];   // [vehicle, centre z]
+  const SHUNTER_Z = -0.8;
+  const WAGON1_Z = SHUNTER_Z - BUFFER_REACH.shunter - BUFFER_REACH.wagon;
+  const WAGON2_Z = WAGON1_Z - 2 * BUFFER_REACH.wagon;
+  parked.push([createShunter(), SHUNTER_Z]);
+  parked.push([createBoxWagon(52), WAGON1_Z]);
+  parked.push([createBoxWagon(417), WAGON2_Z]);
+  scene.add(createCoupling(SIDING_X, SHUNTER_Z - BUFFER_REACH.shunter));
+  scene.add(createCoupling(SIDING_X, WAGON1_Z - BUFFER_REACH.wagon));
+  for (const [v, z] of parked) {
+    v.group.position.set(SIDING_X, 0, z);
+    scene.add(v.group);
+    const half = v.length / 2 - 0.4;
+    colliders.push(new THREE.Box3(new THREE.Vector3(SIDING_X - 1.5, 0, z - half), new THREE.Vector3(SIDING_X + 1.5, 4.4, z + half)));
+    sightBoxes.push({ x0: SIDING_X - 1.5, z0: z - half, x1: SIDING_X + 1.5, z1: z + half });
+  }
+  const shed = createWarehouse().place(27, -24);
+  scene.add(shed.group);
+  colliders.push(...shed.colliders);
+  sightBoxes.push(...shed.sightBoxes);
+  // The train and the shed count as one block for walking round: the corridor between
+  // them is too tight for a guard and his dog, which makes it a good place to hide.
+  // Inside the shed (in through the back door) they walk round the crates.
+  navBoxes.push({ x0: SIDING_X - 1.6, z0: shed.navBox.z0, x1: shed.navBox.x1, z1: 4.0 });
+  navBoxes.push(...shed.innerNavBoxes);
+  // The sodium lamp on the shed's north gable, over the end of the road.
+  const lamp = createSodiumLamp();
+  lamp.group.position.set(27, 4.3, -12.0);
+  scene.add(lamp.group);
+  const truck = createTruck();
+  truck.group.position.set(36.9, 0, -22.5);
+  truck.group.rotation.y = 0.15;
+  scene.add(truck.group);
+  truck.group.updateMatrixWorld(true);
+  const truckBox = new THREE.Box3().setFromObject(truck.group);
+  truckBox.max.y = 3;
+  colliders.push(truckBox);
+  const tb = { x0: truckBox.min.x, z0: truckBox.min.z, x1: truckBox.max.x, z1: truckBox.max.z };
+  navBoxes.push(tb);
+  sightBoxes.push(tb);
+
+  // The goods yard's concrete fence: a gate for the siding and one for the slab road in
+  // its north side (the road gate exactly as wide as the road), holes and a fallen slab elsewhere.
+  const fence = createConcreteFence([
+    // north side, west to east: the track gate (x 13.6..19.6), the road gate (x 25.3..28.7,
+    // 3 m clear between the posts), its leaves folded right back out of the lorries' way
+    { a: [FX0, FZ1], b: [FX1, FZ1], gates: [[1.6, 7.6], [13.3, 16.7, 1.62]], panels: { 5: 'small' }, inward: -1 },
+    // west side, north to south (faces the hut): a breach and a fallen slab
+    { a: [FX0, FZ1], b: [FX0, FZ0], panels: { 2: 'hole', 6: 'fallen', 9: 'small' } },
+    // south side, west to east: one slab gone, one leaning
+    { a: [FX0, FZ0], b: [FX1, FZ0], panels: { 4: 'leaning', 5: 'missing' } },
+    // east side, south to north
+    { a: [FX1, FZ0], b: [FX1, FZ1], panels: { 3: 'small', 8: 'leaning' } },
+  ]);
+  scene.add(fence.group);
+  colliders.push(...fence.colliders);
+  sightBoxes.push(...fence.sightBoxes);
+  // Guards only need the sides that face the open depot (the others are the map's edge).
+  navBoxes.push(...fence.navBoxes.filter((b) => b.z1 > FZ1 - 0.5 || b.x1 < FX0 + 0.5));
+
+  // Junk round the yard: drums, crates, scrap heaps, a broken bicycle. Kept off the guards'
+  // beats; the big things are walked round and block the eyes.
+  const JUNK = [
+    { kind: 'scrap', x: 21.0, z: -3.5, seed: 1, rad: 1.7 },
+    { kind: 'drum', x: 31.4, z: 0.6, seed: 2 }, { kind: 'drum', x: 32.0, z: 1.2, seed: 3 },
+    { kind: 'drum', x: 31.0, z: 1.4, seed: 4, dent: 0.12 }, { kind: 'drum', x: 30.8, z: -1.4, seed: 5, lying: true, turn: 0.6 },
+    { kind: 'crate', x: 36.6, z: -6.2, seed: 6, size: 1.2, turn: 0.2 }, { kind: 'crate', x: 36.6, z: -6.2, seed: 7, size: 0.9, stackOn: 1.2, turn: 0.5 },
+    { kind: 'crate', x: 37.6, z: -4.2, seed: 8, size: 1.0, turn: -0.3 }, { kind: 'crate', x: 35.9, z: -8.8, seed: 9, size: 1.1, burst: true, turn: 2.6 },
+    { kind: 'bike', x: 38.2, z: -0.8, seed: 10, turn: 1.4 },
+    { kind: 'scrap', x: 36.2, z: -33.6, seed: 11, rad: 1.9 },
+    { kind: 'drum', x: 34.9, z: -35.9, seed: 12, lying: true, turn: 1.9 }, { kind: 'drum', x: 35.6, z: -36.6, seed: 13, lying: true, turn: 0.2 },
+    { kind: 'drum', x: 38.0, z: -30.2, seed: 14 },
+    { kind: 'drum', x: 20.7, z: -15.2, seed: 15 }, { kind: 'drum', x: 20.9, z: -16.0, seed: 16, dent: 0.1 },  // a hiding place in the corridor
+    { kind: 'crate', x: 24.0, z: 3.6, seed: 17, size: 1.0, turn: 0.4 }, { kind: 'crate', x: 22.9, z: 4.2, seed: 18, size: 0.8, turn: 1.0 },
+  ];
+  const junk = placeJunk(JUNK);
+  scene.add(junk.group);
+  colliders.push(...junk.colliders);
+  sightBoxes.push(...junk.sightBoxes);
+  navBoxes.push(...junk.navBoxes);
+
+  // КАБАН walks the main line, past his hut and down along the train; СУХАРЬ walks a
+  // loop right round the siding, the goods shed and the lorry.
+  const V = (x, z) => new THREE.Vector3(x, 0, z);
+  const route1 = [V(-5, 17), V(-5, -2), V(-11, -10.5), V(4, -16), V(11, -35), V(10, -6), V(4, 13)];
+  const route2 = [V(13.2, 6), V(13.2, -16), V(13.2, -38.2), V(33.6, -38.2), V(33.6, -24), V(33.6, 5.5), V(24, 6)];
+  const loop = (r) => [...r, r[0]];
+
+  // The goods yard's paving: big slabs, gone to bare trodden earth along the guard's beat,
+  // round the doors and the gate.
+  const yardFloor = createYardFloor({
+    x0: FX0 + 0.1, x1: FX1 - 0.1, z0: FZ0 + 0.1, z1: FZ1 - 0.1,
+    paths: [loop(route2).filter((p) => inYard(p.x, p.z, 0.5))],
+    spots: [[32.6, -28.1, 1.8], [27, 6.5, 2.2], [20.6, -15.6, 1.6], [31.5, 0.6, 1.8], [19.4, -18.6, 1.4], [36.4, -34.8, 2.2]],
+    strips: [[SIDING_X - 2.2, SIDING_X + 2.2]],
+  });
+  yardFloor.userData.groundOnly = true;
+  scene.add(yardFloor);
+
+  // Groves of self-sown birch and black locust with scrub under them, round the tracks and
+  // the yard, kept off the tracks, the road, the paths and everything built.
+  const keepClear = [
+    ...CRATES.map(([x, z, s]) => [x, z, s]), ...JUNK.map((j) => [j.x, j.z, j.rad ?? 1]),
+    [CAR_SPOT.x, CAR_SPOT.z, 3.5], [START.x, START.z, 3], [-17, -6, 5.5], [KENNEL.x, KENNEL.z, 1.6],
+    [align.xAt(SIGNAL_Z) - 2.6, SIGNAL_Z, 2], [-5.2, 14, 1.2], [5.4, 9, 1.2], [3.6, -8, 1.2],
+    ...LOOT.map(([, x, , z]) => [x, z, 1.5]),
+  ];
+  const blocked = (x, z, c) => {
+    if (Math.abs(x) < 3.6 + c || Math.abs(x - DITCH.x) < DITCH.half + 0.8 + c) return true;   // main line and ditch
+    if (polyDist(x, z, sidingLine) < 3.4 + c || polyDist(x, z, road.line) < 2.8 + c) return true;
+    if (polyDist(x, z, loop(route1)) < 1.6 + c || polyDist(x, z, loop(route2)) < 1.6 + c) return true;
+    if (inYard(x, z, 1.2 + c) && !(inYard(x, z, -1.2) && (z > 2 || z < -36) && x > 35)) return true;   // only the yard's far corners
+    if (x > 21 && x < 33.5 && z > -37 && z < -10.5) return true;                                    // the shed
+    return keepClear.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr + c);
+  };
+  const groves = createGroves([
+    { x: 34, z: 17, rad: 5, trees: 6, shrubs: 9, mix: 0.6 }, { x: 21, z: 18, rad: 4.5, trees: 5, shrubs: 8, mix: 0.4 },
+    { x: 5, z: -33, rad: 4, trees: 4, shrubs: 6, mix: 0.5 }, { x: -11, z: 6, rad: 3.5, trees: 4, shrubs: 6, mix: 0.5 },
+    { x: -11, z: -24, rad: 5, trees: 6, shrubs: 8, mix: 0.6 }, { x: -9, z: 40, rad: 6, trees: 7, shrubs: 9, mix: 0.6 },
+    { x: -8, z: 70, rad: 6, trees: 7, shrubs: 9, mix: 0.5 }, { x: 14, z: 62, rad: 5, trees: 6, shrubs: 7, mix: 0.4 },
+    { x: 24, z: 40, rad: 6, trees: 7, shrubs: 8, mix: 0.5 }, { x: -20, z: 25, rad: 6, trees: 6, shrubs: 8, mix: 0.6 },
+    { x: -25, z: -30, rad: 6, trees: 6, shrubs: 8, mix: 0.5 }, { x: 7, z: 25, rad: 3, trees: 3, shrubs: 5, mix: 0.5 },
+    { x: -8, z: 88, rad: 5, trees: 5, shrubs: 7, mix: 0.6 }, { x: 11, z: 88, rad: 4, trees: 4, shrubs: 5, mix: 0.5 },
+    { x: 6, z: -27, rad: 3, trees: 3, shrubs: 5, mix: 0.6 }, { x: 37.6, z: 5, rad: 1.8, trees: 1, shrubs: 4, mix: 0.3 },
+    { x: 38.3, z: -37.8, rad: 1.4, trees: 1, shrubs: 3, mix: 0.5 },
+  ], blocked);
+  scene.add(groves.mesh);
+  colliders.push(...groves.colliders);
+  sightBoxes.push(...groves.sightBoxes);
+
+  // Light doesn't go through walls: everything built so far casts and takes shadows (the
+  // ground only takes them; glass, stains and puddles let light through). The lights get
+  // their shadow maps on the first frame (shadowsOn below), once the guards' torches and
+  // your flashlight are in the scene too.
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    o.receiveShadow = true;
+    o.castShadow = !o.userData.groundOnly && mats.every((m) => !m.transparent && !m.isMeshBasicMaterial);
+    for (const m of mats) m.shadowSide = THREE.DoubleSide;   // single-sided walls still block
+  });
+  // ...except what sits right round the hut's fire, or it would shade its own room.
+  hut.stove.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+  // Bake everything that never moves into a few big meshes (much cheaper with shadows).
+  // The lamp, the ground and the car stay as they are (so do the hut's TV, radio and table).
+  mergeStatic(scene, [lamp.group, ground.group, car]);
+
+  const hutSounds = createHutSounds(hut, scene);
+  // ?debug&scene=depot&hut=asleep (or vodka, none) forces tonight's roll, for testing.
+  const hutForce = DEBUG ? new URLSearchParams(location.search).get('hut') : null;
 
   // Cables to pick up (same models and E as in the boiler house).
   const pickups = new Set();
@@ -133,6 +380,22 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     model.rotation.y = turn;
     scene.add(model);
     pickups.add(model);
+  }
+  // Two more round the goods shed: in the tight corridor behind the wagons, and by the lorry.
+  for (const [itemId, x, z, turn] of [['lead_sheathed_cable', 20.2, -33.2, 0.4], ['power_cable_copper', 34.9, -27.5, 1.1]]) {
+    const model = createCableModel(itemId);
+    model.position.set(x, 0, z);
+    model.rotation.y = turn;
+    scene.add(model);
+    pickups.add(model);
+  }
+  // The guards keep a confiscated coil in the hut, by the TV: worth it only if they're out.
+  {
+    const coil = createCableModel('telephone_cable');
+    coil.position.copy(hut.lootSpot);
+    coil.rotation.y = 0.7;
+    scene.add(coil);
+    pickups.add(coil);
   }
 
   // Ladders up the wagon ends (#148): from the roof you see far, but you stand out against the sky.
@@ -146,14 +409,35 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   let noise = 0;
   let caughtTimer = 0;
 
-  // Caught by a dog: a red flash, then you're sent home and lose part of the bag.
-  function caught() {
+  // Caught by a dog, or beaten to the ground: a red flash, then you're sent home
+  // and lose part of the bag.
+  function caught(text = 'ZŁAPANY') {
     if (caughtTimer > 0) return;
     caughtTimer = 2.2;
-    hud.caught(true);
+    hud.caught(true, text);
   }
 
-  const V = (x, z) => new THREE.Vector3(x, 0, z);
+  // Baton blows. Health only matters inside the depot, so it lives here and is
+  // full again every time you arrive or get sent back to the car.
+  let health = 100;
+  const push = new THREE.Vector3();
+  function hit(damage, from, source = 'baton') {
+    if (caughtTimer > 0) return;
+    health = Math.max(0, health - damage);
+    hud.health(health);
+    hud.hurt();
+    noise = Math.min(100, noise + 20);
+    // Knocked back a step, away from him.
+    push.subVectors(camera.position, from).setY(0);
+    if (push.lengthSq() > 1e-6) camera.position.addScaledVector(push.normalize(), 0.7);
+    if (health <= 0) {
+      // You're down: whoever was after you is satisfied (on a friend's computer the host decides).
+      if (mirroring()) send({ t: 'gdown' });
+      else for (const p of posts) if (p.isHostile() && isMe(p.targetId)) p.playerDown();
+      caught(source === 'dog' ? 'POGRYZIONY' : 'POBITY');
+    }
+  }
+
   const isMe = (id) => id === null || id === undefined || id === myNetId() || !isOnline();
   // Each guard is dealing with one player at a time; what he does goes to that player.
   const lastPrompt = new Map(); // friend id -> { text, at }: the bribe prompt, sent only when it changes
@@ -167,14 +451,16 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     },
     onCaught: () => (isMe(post.targetId) ? caught() : sendTo(post.targetId, { t: 'gcaught' })),
     onNoise: (n) => (isMe(post.targetId) ? (noise = Math.min(100, noise + n)) : sendTo(post.targetId, { t: 'gnoise', n })),
+    // A baton blow or a dog bite landed on the player he is dealing with.
+    onHit: (d, from, source) => (isMe(post.targetId)
+      ? hit(d, from, source)
+      : sendTo(post.targetId, { t: 'ghit', d, x: from.x, z: from.z, s: source })),
   });
   const shared = { scene };
   // Each guard starts at the point of his route that is farthest from where you
   // arrive, so you hear him coming (keys, muttering) before he can notice you.
   const farthestFromStart = (route) =>
     route.reduce((best, p, i) => (p.distanceTo(START) > route[best].distanceTo(START) ? i : best), 0);
-  const route1 = [V(-4, 17), V(-4, -2), V(4, -10), V(4, 13)];
-  const route2 = [V(9, -18), V(-9, -22), V(-9, 2), V(9, -4)];
   // Each guard gets his own sounds (keys, steps, muttering, his dog). A line on the
   // HUD also plays as a murmur or a shout from that guard.
   const guardSounds = [];
@@ -194,6 +480,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       onPrompt: (text) => routed.onPrompt?.(text),
       onCaught: () => routed.onCaught?.(),
       onNoise: (n) => routed.onNoise?.(n),
+      onHit: (d, from, source) => routed.onHit?.(d, from, source),
       variant,
       waypoints: route,
       startIndex: farthestFromStart(route),
@@ -206,24 +493,41 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     return post;
   };
   const posts = [makePost('kaban', route1), makePost('suchar', route2)];
+  for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; }
+  for (const p of posts) { p.rooms = [shed]; p.beamBlockers = colliders; }   // the shed's back door: in and out through it, not the bricks
+  // Each guard has a dog or not, rolled every raid (GUARD_TUNING.dogChance).
+  // ?debug&dogs=all|none|one forces it, for testing.
+  const dogsForce = DEBUG ? new URLSearchParams(location.search).get('dogs') : null;
+  const rollDogs = () => posts.forEach((p, i) => p.setHasDog(
+    dogsForce === 'all' ? true : dogsForce === 'none' ? false : dogsForce === 'one' ? i === 0 : Math.random() < GUARD_TUNING.dogChance));
+  // Back to their start points for a new raid, and a fresh roll for the hut and the dogs.
+  const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(posts, hut, hutForce); };
+  rollDogs();
+  rollHutEvent(posts, hut, hutForce);
   let activeAt = 0; // when I was last in the depot (update runs only then)
   const here = () => performance.now() - activeAt < 250;
   const mirroring = () => myRole() === 'guest' && performance.now() - lastSnapAt < 2000; // a friend: draw the host's guards
   let lastSnapAt = -1e9;
   let snaps = null;
 
-  // F (CONTROLS.use): pay the guard who's shaking you down, from your real money.
+  // F (CONTROLS.use): pay the guard who's shaking you down — or beating you, which costs
+  // more — from your real money.
   window.addEventListener('keydown', (e) => {
     if (!isPlaying() || e.repeat) return;
     if (e.code === CONTROLS.use.code) {
-      const post = posts.find((p) => p.state === 'shakedown' && isMe(p.targetId));
-      if (!post) return;
-      if (state.money < GUARD_TUNING.bribePrice) {
-        hud.notice(`Nie masz ${GUARD_TUNING.bribePrice} rub. Uciekaj albo rzuć psu kiełbasę (${CONTROLS.sausage.label}).`);
+      const post = posts.find((p) => p.price() > 0 && isMe(p.targetId));
+      if (!post) {
+        // He is calling you but you're not next to him yet: the money changes hands face to face.
+        if (posts.some((p) => p.state === 'summon' && isMe(p.targetId))) hud.notice('Podejdź bliżej do strażnika, żeby mu zapłacić.');
+        return;
+      }
+      const price = post.price();
+      if (state.money < price) {
+        hud.notice(`Nie masz ${price} rub. Uciekaj albo rzuć psu kiełbasę (${CONTROLS.sausage.label}).`);
         return;
       }
       if (mirroring()) { send({ t: 'gpay', i: posts.indexOf(post) }); return; } // the host decides; money comes off on 'gpaid'
-      if (post.pay()) state.money -= GUARD_TUNING.bribePrice;
+      if (post.pay()) state.money -= price;
     }
   });
   // G (CONTROLS.sausage): throw a sausage to the dog. Q / E are for leaning now.
@@ -242,12 +546,23 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   onMessage('gprompt', (msg) => { if (myRole() === 'guest') { hud.prompt(msg.text ?? null); promptUntil = performance.now() + 700; } });
   onMessage('gcaught', () => { if (myRole() === 'guest' && here()) caught(); });
   onMessage('gnoise', (msg) => { if (myRole() === 'guest') noise = Math.min(100, noise + (Number(msg.n) || 0)); });
-  onMessage('gpaid', () => { if (myRole() === 'guest') state.money -= GUARD_TUNING.bribePrice; });
+  onMessage('gpaid', (msg) => { if (myRole() === 'guest') state.money -= Number(msg.price) || 0; });
+  onMessage('ghit', (msg) => {
+    if (myRole() !== 'guest' || !here()) return;
+    hit(Number(msg.d) || 0, new THREE.Vector3(Number(msg.x) || 0, 0, Number(msg.z) || 0), msg.s);
+  });
+  // Host: a friend went down under the baton or the dog; whoever was after them stops.
+  onMessage('gdown', (msg) => {
+    if (myRole() !== 'host') return;
+    for (const p of posts) if (p.isHostile() && p.targetId === msg.id) p.playerDown();
+  });
   // Host: a friend pays the guard shaking THEM down, or throws a sausage.
   onMessage('gpay', (msg) => {
     if (myRole() !== 'host') return;
     const post = posts[msg.i];
-    if (post && post.state === 'shakedown' && post.targetId === msg.id && post.pay()) sendTo(msg.id, { t: 'gpaid' });
+    if (!post || post.targetId !== msg.id) return;
+    const price = post.price();
+    if (price > 0 && post.pay()) sendTo(msg.id, { t: 'gpaid', price });
   });
   onMessage('gsausage', (msg) => {
     if (myRole() !== 'host') return;
@@ -276,7 +591,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   const flat2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   // The one he's already busy with, else the nearest.
   function targetFor(post, players) {
-    const busy = ['approach', 'shakedown', 'release', 'chase', 'bribed'].includes(post.state);
+    const busy = ['summon', 'shakedown', 'beat', 'release', 'chase', 'bribed'].includes(post.state);
     const current = busy && players.find((p) => p.id === post.targetId);
     if (current) return current;
     return players.reduce((a, b) => (flat2(a.position, post.guard.position) <= flat2(b.position, post.guard.position) ? a : b));
@@ -289,7 +604,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     const players = playersHere();
     if (players.length === 0) {
       // The depot is empty again: guards and dogs back to their posts, like after a solo raid.
-      if (occupied) { occupied = false; for (const p of posts) p.reset(); }
+      if (occupied) { occupied = false; resetGuards(); }
       return false;
     }
     occupied = true;
@@ -329,7 +644,9 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     setTimeout(() => scene.remove(sausage), 12000);
   }
   function feedNearestDog(spot) {
-    const nearest = posts.reduce((a, b) => (a.dog.position.distanceTo(spot) < b.dog.position.distanceTo(spot) ? a : b));
+    const withDogs = posts.filter((p) => p.hasDog);
+    if (!withDogs.length) return;           // no dogs tonight: the sausage just lies there
+    const nearest = withDogs.reduce((a, b) => (a.dog.position.distanceTo(spot) < b.dog.position.distanceTo(spot) ? a : b));
     nearest.throwSausage(spot);
   }
 
@@ -339,6 +656,29 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   travel.style.cssText = 'position:fixed;top:124px;right:14px;z-index:10;display:none;padding:8px 14px;cursor:pointer;' +
     'color:#e8dfc8;background:rgba(20,18,15,.75);border:1px solid #6b604c;border-radius:4px;font:bold 14px monospace;';
   document.body.appendChild(travel);
+
+  // Every lamp, torch and fire gets a shadow map, once (the guards' torches and your
+  // flashlight join the scene after the depot is built, so this runs on the first frame).
+  let shadowsReady = false;
+  function shadowsOn() {
+    shadowsReady = true;
+    scene.traverse((o) => {
+      if (!o.isLight || !(o.isSpotLight || o.userData.castsShadow)) return;
+      o.castShadow = true;
+      if (o.isSpotLight && o !== lamp.light) {
+        o.shadow.mapSize.set(512, 512);
+        o.shadow.camera.near = 0.15;
+        o.shadow.bias = -0.0008;
+        o.shadow.normalBias = 0.03;
+      } else if (o.isPointLight) {
+        o.shadow.mapSize.set(256, 256);
+        o.shadow.camera.near = 0.1;
+        o.shadow.bias = -0.002;
+      }
+    });
+    lamp.light.shadow.autoUpdate = false;   // it never moves and neither does what it lights
+    lamp.light.shadow.needsUpdate = true;
+  }
 
   const place = {
     scene,
@@ -351,11 +691,14 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     pickups,
     car,
     posts, // the guards, for anyone who wants to check what they're doing
-    spawn: { position: START, lookAt: new THREE.Vector3(0, 1.4, 0) },
+    spawn: { position: START, lookAt: new THREE.Vector3(27.5, 1.4, 8) },
     far: 60,
     outdoors: true, // up on a wagon roof your outline shows against the sky (stealth.js)
     toneMapping: THREE.NoToneMapping,
     update(dt) {
+      if (!shadowsReady) shadowsOn();
+      ground.update(dt);
+      lamp.update(dt);
       hud.show(true);
       hud.update(dt);
       if (isPlaying()) ladders.update(); else ladders.reset();
@@ -367,18 +710,24 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       posts.forEach((p, i) => {
         guardSounds[i].update(dt, me);
         p.bubble.update(dt, camera);
-        p.mark.update(p.awareness, ['approach', 'shakedown', 'release', 'chase'].includes(p.state), SPOT.markFrom);
+        p.mark.update(p.awareness, HOSTILE_STATES.includes(p.state), SPOT.markFrom);
       });
       if (mirroring() && promptUntil && performance.now() > promptUntil) { hud.prompt(null); promptUntil = 0; }
 
       const near = posts.reduce((a, b) =>
         (a.guard.position.distanceTo(camera.position) < b.guard.position.distanceTo(camera.position) ? a : b));
-      hud.nearestGuard(near.state, near.guard.position.distanceTo(camera.position));
+      hud.nearestGuard(near.state, near.guard.position.distanceTo(camera.position), near.variant);
+      const mood = hutMood(posts);    // from the guards' states, so friends see the same hut
+      hut.setMood(mood);
+      hut.update(dt);
+      hutSounds.update(dt, mood);
 
       if (caughtTimer > 0) {
         caughtTimer -= dt;
         if (caughtTimer <= 0) {
           hud.caught(false);
+          health = 100;
+          hud.health(health);
           failRaid('caught');
         }
       }
@@ -390,7 +739,10 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       ladders.reset();
       hiding.reset();
       caughtTimer = 0;
+      health = 100;
+      hud.health(health);
       for (const g of guardSounds) g.stop();
+      hutSounds.stop();
       for (const p of posts) { p.bubble.hide(); p.mark.hide(); }
       // The depot is built once, so put the guards and dogs back at their start points
       // (new names, on the lead, fresh arrival grace) for the next raid. In a room the
@@ -398,7 +750,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       activeAt = 0;
       // (With friends still here, the host's background loop resets them once the depot empties.)
       const friendsHere = myRole() === 'host' && friendList().some((f) => f.place === 'depot');
-      if (!friendsHere && !mirroring()) { for (const p of posts) p.reset(); occupied = false; }
+      if (!friendsHere && !mirroring()) { resetGuards(); occupied = false; }
       noise = 0;
     },
   };

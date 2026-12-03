@@ -55,7 +55,6 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#8a4a35](https://placehold.co/60x30/8a4a35/8a4a35.png) | `#8a4a35` | Brick of the barrel stove (`src/cellar/barrelStove.js`) |
 | ![#5a3a26](https://placehold.co/60x30/5a3a26/5a3a26.png) | `#5a3a26` | Rust, on the boiler and the wrecked car (`src/testRoom/boiler.js`, `src/raid/car.js`) |
 | ![#c87533](https://placehold.co/60x30/c87533/c87533.png) | `#c87533` | Copper in every cable model (`src/raid/cableModels.js`) |
-| ![#4a4f3f](https://placehold.co/60x30/4a4f3f/4a4f3f.png) | `#4a4f3f` | Guard coat (`src/data/guards.js`) |
 | ![#ffe3a8](https://placehold.co/60x30/ffe3a8/ffe3a8.png) | `#ffe3a8` | Flashlight beam (`src/data/guards.js`), also HUD highlights |
 | ![#ff8a3c](https://placehold.co/60x30/ff8a3c/ff8a3c.png) | `#ff8a3c` | Cellar fire light (`src/cellar/fireplace.js`) |
 | ![#e8dfc8](https://placehold.co/60x30/e8dfc8/e8dfc8.png) | `#e8dfc8` | Paper-warm UI text (`src/market/scrapyard.js`, `src/raid/depot.js`) |
@@ -85,6 +84,38 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#0b0c0a](https://placehold.co/60x30/0b0c0a/0b0c0a.png) | `#0b0c0a` | Near-black inside a hiding spot: the screen around the vent slits or the wagon door gap (`src/raid/hiding.js`) |
 | ![#232a2c](https://placehold.co/60x30/232a2c/232a2c.png) | `#232a2c` | Cold sky behind the depot's fog (`src/raid/depot.js`) |
 | ![#262a31](https://placehold.co/60x30/262a31/262a31.png) | `#262a31` | Courtyard dusk haze, slightly lighter (`src/cellar/courtyard.js`) |
+| ![#262a31](https://placehold.co/60x30/262a31/262a31.png) | `#262a31` | OKT guard's quilted jacket |
+| ![#1d2129](https://placehold.co/60x30/1d2129/1d2129.png) | `#1d2129` | railway cap crown |
+| ![#6a6054](https://placehold.co/60x30/6a6054/6a6054.png) | `#6a6054` | fake fur: ushanka, jacket collar |
+| ![#c9a93a](https://placehold.co/60x30/c9a93a/c9a93a.png) | `#c9a93a` | cheap yellow ОХРАНА patch, armband stripe |
+| ![#85837b](https://placehold.co/60x30/85837b/85837b.png) | `#85837b` | Grey silicate brick of the guards' hut, with grey mortar `#5f5d56` (`src/raid/guardHut.js`) |
+| ![#2a2926](https://placehold.co/60x30/2a2926/2a2926.png) | `#2a2926` | Tar paper (papa) on the hut roof, seams `#1e1d1b` |
+| ![#4f6b4c](https://placehold.co/60x30/4f6b4c/4f6b4c.png) | `#4f6b4c` | Green oil-paint lamperia inside the hut, edged with a dark line `#2f4a2e` |
+| ![#b5b1a0](https://placehold.co/60x30/b5b1a0/b5b1a0.png) | `#b5b1a0` | Dirty whitewash above the lamperia and on the hut ceiling |
+| ![#5b3a30](https://placehold.co/60x30/5b3a30/5b3a30.png) | `#5b3a30` | Worn sofa fabric in the hut (sat-flat patches `#4a2f27`) |
+| ![#8fa3b0](https://placehold.co/60x30/8fa3b0/8fa3b0.png) | `#8fa3b0` | Cold blue-grey glow of the old tube TV when it's on |
+| ![#6e3b2c](https://placehold.co/60x30/6e3b2c/6e3b2c.png) | `#6e3b2c` | Oxide-red planks of the covered goods wagons on the depot siding, darker boards `#5c3124` / `#653627` (`src/raid/depotTrain.js`, `depotTextures.js`) |
+| ![#3f5a4a](https://placehold.co/60x30/3f5a4a/3f5a4a.png) | `#3f5a4a` | Faded green hood of the old diesel shunter on the siding, eaten by rust `#5a3a26` |
+| ![#b39a4a](https://placehold.co/60x30/b39a4a/b39a4a.png) | `#b39a4a` | Faded yellow: the shunter's side stripe and buffer-beam warning stripes (with black `#1e1d1b`), also one graffiti colour |
+| ![#a0646a](https://placehold.co/60x30/a0646a/a0646a.png) | `#a0646a` | Faded graffiti on the wagons, with `#6a8aa0`, `#7a9a6a`, `#9a7aa0`, `#b39a4a` and paper `#e8dfc8`: old, washed-out spray, never bright (`src/raid/depotTextures.js`) |
+| ![#94543c](https://placehold.co/60x30/94543c/94543c.png) | `#94543c` | Red brick of the goods-shed (пакгауз), with darker bricks `#86452f` / `#7d4230` / `#743c2b`, grey mortar `#5f5d56` and soot `#100f0c` (`src/raid/depotWarehouse.js`) |
+| ![#6a675e](https://placehold.co/60x30/6a675e/6a675e.png) | `#6a675e` | Stone plinth under the goods shed, damp patches `#55534c` |
+| ![#3a4448](https://placehold.co/60x30/3a4448/3a4448.png) | `#3a4448` | Dirty window glass of the goods shed; darker cab glass `#2a3236` (lorry) and `#1a1f22` (shunter) |
+| ![#5e7470](https://placehold.co/60x30/5e7470/5e7470.png) | `#5e7470` | Faded blue-green paint of the dead lorry behind the shed (`src/raid/depotTruck.js`), tyres `#171514` |
+| ![#9a978c](https://placehold.co/60x30/9a978c/9a978c.png) | `#9a978c` | Cigarette smoke drifting up from a guard on a smoke break (`src/raid/guardSmoke.js`) |
+| ![#ffb060](https://placehold.co/60x30/ffb060/ffb060.png) | `#ffb060` | The papirosa's glowing tip when he draws on it; cools to `#4a1a10` between drags |
+| ![#7a7870](https://placehold.co/60x30/7a7870/7a7870.png) | `#7a7870` | Concrete fence posts and slab edges round the goods yard; the slabs themselves are the concrete `#8f8d84`, toned down at night (`src/raid/depotFence.js`) |
+| ![#2b2520](https://placehold.co/60x30/2b2520/2b2520.png) | `#2b2520` | Dark dirt in the scrap heaps, under rust `#5a3a26` (`src/raid/depotJunk.js`) |
+| ![#3d4232](https://placehold.co/60x30/3d4232/3d4232.png) | `#3d4232` | Dull dark autumn grass over the depot ground, with shades `#434934` / `#383d2e`; bald patches are packed dirt `#5b5443`, the ditch banks mud `#2b2520` (`src/raid/depotGround.js`) |
+| ![#5f5d56](https://placehold.co/60x30/5f5d56/5f5d56.png) | `#5f5d56` | Grey gravel along the tracks and the slab road (dark concrete colour reused); right under the tracks darker ballast `#3a3d36` |
+| ![#262b22](https://placehold.co/60x30/262b22/262b22.png) | `#262b22` | Still, swampy ditch water beside the main line, with duckweed `#5a6b4e` and dry rushes `#6a6458` with brown heads `#4a3f2e` (`src/raid/depotGround.js`) |
+| ![#b5b1a0](https://placehold.co/60x30/b5b1a0/b5b1a0.png) | `#b5b1a0` | Birch bark (dirty whitewash colour reused) with black marks `#1e1d1b`; the last yellowing leaves `#7a6c44` / `#8a9174` (`src/raid/depotTrees.js`) |
+| ![#332c24](https://placehold.co/60x30/332c24/332c24.png) | `#332c24` | Dark furrowed bark of the black locust (robinia), its sparse dark leaves `#4a4f3f` / `#3d4232`, hanging pods `#4a3f2e` |
+| ![#4a6a8a](https://placehold.co/60x30/4a6a8a/4a6a8a.png) | `#4a6a8a` | The shunting signal's dim blue lens (shunting forbidden); the moon-white lens above is aluminium `#a7adaf`, dark; the head black `#1e1d1b` with a white edge, relay cabinet `#5e6660` (`src/raid/depotSignal.js`) |
+| ![#ffb86a](https://placehold.co/60x30/ffb86a/ffb86a.png) | `#ffb86a` | Weak orange-yellow sodium lamp on the goods shed; it warms up from a dull brick pink `#8a4a35` after it drops out (`src/raid/depotLamp.js`) |
+| ![#8f8a78](https://placehold.co/60x30/8f8a78/8f8a78.png) | `#8f8a78` | The rotten mattress inside the goods shed: dirty cream ticking with faded blue-grey stripes `#5a6670`, brown stains `#4a3f2e`, mould `#3d4232`, yellowed stuffing `#7a6c44` (`src/raid/depotWarehouseInside.js`) |
+| ![#4a3324](https://placehold.co/60x30/4a3324/4a3324.png) | `#4a3324` | Brown beer-bottle glass; also green `#3d5a3a` and clear `#8f948c` bottles, all empty |
+| ![#a8a497](https://placehold.co/60x30/a8a497/a8a497.png) | `#a8a497` | Flaking lime whitewash on the goods shed's inner brick walls, with soot `#0c0b09` and damp |
 
 ## 3. Places and architecture
 
@@ -104,13 +135,28 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Telephone exchange (`src/raid/phoneExchangeLocation.js`): a lobby, long relay halls with rows of dark steel racks full of small black relay boxes, cableways with trays at head height stuffed with thin cable (copper `#c87533` and rust), cable drums on their sides, and a nearly black vault under it. Lamps are dim and the fog starts close. Rotten floor patches (`#241d15`) with two broken planks across them show where the floor will not hold.
 - Generated buildings seen from the yard (`src/ui/decor/place.js`): brick facade (brick-red `#8a4a35` family with grey mortar `#5f5d56`), a low rust-sheet gable roof (`#5a3a26`) on the kolkhoz, a stencilled plate over the door and a small caged lamp beside it (warm `#ffe3a8`, light `#ffb86a`).
 - Wall decoration (`src/ui/decor/`, words in `src/data/decor.js`): constructivist-style posters, bold diagonal bands and abstract gears, rays, a factory or an elevator tower, always with an invented Russian slogan and a small Polish line; torn corners and folds. Cyrillic stencil signs (ОПАСНО, НЕ ВХОДИТЬ, ЦЕХ №3, КОТЕЛЬНАЯ, ВЫХОД) on cream, moss or painted straight on the wall; rusty door numbers; a November 1997 calendar in the cellar; a faded concrete hoarding with a mural "ЗАВТРА БУДЕТ ЯСНО" in the courtyard. All made up: no real emblems, leaders or flags.
+- The guards' hut (kanciapa) at the depot (`src/raid/guardHut.js`): a 5 × 6 m booth of grey silicate brick (`#85837b`) with a tar-paper mono-pitch roof (`#2a2926`), a plank door left half open, a stencilled ОХРАНА plate, one small window glowing stove-orange. Inside: green oil-paint lamperia to 1.4 m (`#4f6b4c`) under dirty whitewash (`#b5b1a0`), plank floor (`#5a4632`), a koza (small iron stove, `#2b2d27`) with its pipe through the roof and a rusty kettle on top, an old sofa (`#5b3a30`) with a moss blanket, an old wooden tube TV with rabbit ears on a stand (cold `#8fa3b0` glow when on), a plank table with the guard-green radio, a newspaper and — on vodka nights — a bottle, two glasses, bread and a pickle jar, two stools, a calendar on the wall. One warm light (the stove, `#ff8a3c`).
+- The depot siding and goods shed (`src/raid/depotWarehouse.js`, `depotTrain.js`, `depotTruck.js`), about 50 m from the hut: a dead-end siding on weedy ballast with a buffer stop; an old Soviet diesel shunter (in the spirit of the TGM23 — three axles with coupling rods, a long low hood with a cab at one end, no badge, only a made-up number "0417") in faded green `#3f5a4a` with a yellow stripe; two covered goods wagons in oxide red `#6e3b2c` covered in faded graffiti, all three coupled up buffer to buffer (locked couplers, brake hoses joined) (made-up words: ZŁOM, ДЕПО, ТУПИК, SZARIK…). Behind them a late-19th-century Russian red-brick goods shed (пакгауз, dated 1899): arched windows with iron frames and some panes smashed or boarded, brick pilasters, a stepped cornice, a gabled roof of rusty corrugated iron with holes, a stone plinth, a wooden loading platform with a canopy along the tracks. The walls are blackened with soot above every window and under the eaves, with rust and water streaks, damp and moss low down, a ghost of an old painted sign. Behind the shed a dead ZIL-130-style lorry (no badge) in faded `#5e7470`, flat tyres, a cracked windscreen, a side board hanging open, weeds through the wheels. The guards patrol round all of it. A weak sodium lamp (cobra head on a bent pipe) on the north gable throws an orange pool on the end of the road; it hums, stutters and now and then goes out and slowly warms back up.
+- Inside the goods shed (`src/raid/depotWarehouseInside.js`): you get in by the back door, which hangs ajar. Brick walls under flaking lime whitewash (`#a8a497`), soot and damp, a few old scratched words (ЦОЙ ЖИВ, ДМБ-89); a cracked concrete floor under dirt and pigeon droppings; wooden king-post trusses, one tie beam rotted through and hanging; moonlight through the holes in the roof and the broken panes. In one corner someone has been sleeping: a rotten striped mattress with a filthy blanket, empty bottles (green, brown, clear) round it, a burnt-out fire drum with ash. Stacks of Soviet freight crates (faded green paint or bare planks, stencilled НЕ КАНТОВАТЬ, ВЕРХ, БРУТТО 46 КГ, ГОСТ numbers, up arrows), one fallen off; an oil drum, a heap of scrap.
+- How the siding joins the main line (`src/raid/depotTrack.js`): the main line runs straight through the depot on Russian gauge; far up north a real 1:9 turnout (стрелочный перевод) sends the siding off, and long gentle curves (radius 100 m, nothing sharper, a short straight between them) bring it 16.5 m over to the goods shed, so a real shunter could run it. The map reaches 100 m north to fit it. All the parts are there: switch blades with tie bars, the cast V of the frog, check rails, long shared sleepers, a hand lever with a black ball counterweight and a pale band (`#1e1d1b` / `#e8dfc8`), and a dead switch lamp on a post with milk-white and blue-grey lenses.
+- The goods yard's fence (`src/raid/depotFence.js`): the standard Soviet concrete panel fence, 4 × 2.5 m slabs with the raised diamond relief between square posts (`#7a7870`), rain streaks, rust spots, moss and damp at the foot (`#8a9174`, `#4a4f3f`). Neglected: a slab broken through (a jagged hole with rusty rebar you can squeeze through), one lying flat in the weeds, one gone (a heap of rubble), some leaning, small holes here and there. Two gateways with rusty steel gate leaves (`#5a3a26`, bars `#2b2d27`) standing open: one for the siding, one for the road.
+- The slab road (`src/raid/depotRoad.js`): from where you park, through the yard gate (exactly as wide as the road) to the shed's gable: ONE row of heavy slabs laid crosswise, 3 m across and 1.5 m along the road, following a gentle curve; on the bend they fan out with wedges of earth between them and never ride up on each other. Degraded: dirty grey concrete with tyre grime, the aggregate showing, corners and edges broken off, cracks, oil stains (some fresh and black), the two square lifting pockets on each slab with a rusty rebar loop and rust bleeding out of them, moss and weeds along the edges, one slab broken in two, one gone with a black puddle (`#14160f`). Reference: the classic Soviet country slab road.
+- The ground round the depot (`src/raid/depotGround.js`): dull dark autumn grass (`#3d4232`) with bald dirt patches, grey gravel along the tracks and the road, dark ballast under the tracks. Inside the goods yard the ground is big cracked concrete slabs (2 × 6 m, laid like brickwork), worn away to trodden earth along the guard's beat, round the doors and the gate (`src/raid/depotYardFloor.js`).
+- The drainage ditch along the main line: a shallow muddy channel full of still, swampy brown-green water with duckweed and dry rushes; two plank bridges where the paths cross it.
+- Groves (`src/raid/depotTrees.js`): self-sown scrub of the kind that takes over railway land, round the tracks and the yard: mostly birches (thin white trunks with black marks, a few yellow leaves left) and black locust / robinia (dark, crooked, furrowed, sparse dark leaves, hanging pods), with low shrubs under them. Late autumn, mostly bare.
+- The shunting signal (`src/raid/depotSignal.js`): a Soviet mast-type shunting signal (маневровый светофор) on the siding before the turnout: a tall grey mast with a ladder and a small railing, a black two-lens head with a white edge and long visors, a dim blue lens lit (no shunting), a number plate «М2», a concrete foot and a grey relay cabinet.
+- The dog kennel (`src/raid/dogKennel.js`): a plank box (`#5a4632` / `#4a3f2e`) with a tar-paper gable roof, an arched hole, an old quilted jacket for bedding, a dented bowl and a chain to a stake, round the corner from the hut door. Some nights there is no dog at all.
+- Junk in the yard (`src/raid/depotJunk.js`): 200-litre oil drums standing and lying, dented, in faded guard green, blue-green, dark and rust (`#4a4f3f`, `#5e7470`, `#2b2d27`, `#5a3a26`) with black oil stains; plank crates (`#4a3f2e`, `#5a4632`), stacked, one burst open with straw (`#7a6c44`); low heaps of scrap on dark dirt (`#2b2520`): bent pipes, corrugated sheet, beam ends, a wheel rim, a radiator; a broken bicycle lying by the fence: rusty frame, front wheel bent, no saddle, chain hanging. No brands.
 - Radar base (`src/raid/radarBaseLocation.js`, `generator/radarYard.js`): a grey concrete bunker (`#8f8d84`, dark floors `#3a3d36`) with a control room (steel consoles with dark screens and one dim green lamp `#3d5a3a`) and racks of military boards, inside a fenced compound: concrete panels with a rust top bar (`#5a3a26`) and a padlocked gate, a gap far away, bare trees outside, a tall four-legged aluminium lattice antenna (`#a7adaf`) lost in the fog. In the field in front of the bunker lie small half-buried mines: dark steel discs (`#2b2d27`) with a rust ring and a dull brass pin (`#e0b25a`) that glints in the flashlight. One hot room (darker floor `#2b2d27`) with a dosimeter. Soldiers are the thin guard model in the same coat (`#4a4f3f`), silent except for boots. No new colours.
 
 ## 4. Light and weather
 
 - Fog that eats everything past ten metres.
 - A single flashlight cone; the guard's wide, swaying beam.
+- Light never goes through walls: brick, concrete, planks and wagons throw shadows (torches, the flashlight, the stove, the moon, lamps); light gets in only through holes, open doors and broken windows, and the guard's visible beam stops where it hits something.
+- One weak orange sodium lamp (`#ffb86a`) on the depot's goods shed, humming and flickering, dropping out and warming up again from pink.
 - Daylight in thin stripes through broken windows and half-open doors.
+- Guards switch their torches off when they rest (sitting, asleep, drinking, a smoke break): then the only light on them is the ember of a papirosa.
 - The orange glow of the cellar stove, the only warm light in the game.
 - Late autumn and winter: wet concrete, grey sky, breath in the air.
 - Flickering fluorescent tubes in the depot office.
@@ -172,7 +218,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Raid footsteps: dull concrete and rubble in the boiler house, crunching railway ballast in the depot. Running is louder (it is also the noise mechanic).
 - Footsteps by floor (`src/raid/sounds/raidSounds.js`, `data/stealth.js` SURFACES): a hollow ring on steel grating (exchange cableways, bunker corridors), a sharp crunch and tinkle on broken glass, a wet slap in puddles, a dull creaky knock on the wooden floors of the panel-block flats, a soft muffled pat on packed dirt (kolkhoz barn, yards) and a whispery hiss on sand. A long fall lands as a heavier thump the higher it was. Never cartoonish.
 - The guard's limp: a long step, a short one, keys jingling with each. His muttering is a low murmur, never clear words; a yell when he spots you; wheezing when the chase tires him.
-- The dog: panting on the lead, a thin whine when it smells you, hard barks when it is let off, a wet crunch over a sausage.
+- The dog: panting on the lead, a thin whine when it smells you, hard barks when it is let off, a wet crunch over a sausage. A guard without a dog is silent on that side.
 - Depot night: a train horn far away every minute or so, wagons clanking in the dark, another dog barking miles off.
 - Boiler house: wind whistling through broken panes, one slow drip, a distant metal groan.
 - Small actions: the rustle and "tink" of picking up a cable, the snip of cutting its end, a dull thud when the bag is full, the car door and a tired engine starting on the way home. The flashlight switch (L): a dry plastic click.
@@ -188,6 +234,8 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Radar base (`src/raid/sounds/raidSounds.js`, `hazards/`): boots on concrete from the patrolling soldiers (so you can hear them coming), a mine going off is one flat crack, a deep thump and a rumble with a white flash (short, no gore), the dosimeter is random dry clicks that get faster near and inside the hot room (the dose bar uses the noise meter's look, green turning rust-red `#c0603f`).
 - Generator and furnace (`src/cellar/sounds.js`, `cellarAudio.js`): the petrol generator is a light, quick put-put, the diesel a slow heavy chug, both quiet when idling and swelling for a few seconds when a machine draws power; the smelting furnace roars deeper than the brick stove, with a low blower rumble underneath.
 - Chemical lab (`src/minigames/chemLabSounds.js`): bubbling in a plastic tub (little rising bloops), a soft glass clink for a clean yield, a long dull hiss when fumes escape. All quiet.
+- The guards' hut (`src/raid/sounds/hutSounds.js`): the koza crackling (always lit), a radio playing a far-off made-up accordion tune under static while someone is inside, snoring when one is asleep, and on vodka nights the TV murmuring to nobody, glasses clinking and a swallow at every glass. Heard from a few metres outside the door.
+- Smoke break: a match struck (dry scratch, a flare, then a long tired exhale) when a guard lights up (`src/raid/sounds/raidSounds.js`, 'match').
 - Militia raid (`src/cellar/policeRaid.js`): three dull knuckle knocks on wood, a heavy low thud and splintering when the door goes, boots on concrete, and a muffled radio murmur nobody can understand. No shouting voices, only the caption text.
 
 ## 7. Inspirations (games, films, photos)
@@ -209,6 +257,24 @@ Our own reference photos live in a **private** repo that only the co-authors can
 
 - **ZNTK Poznań** (railway rolling stock repair works): long repair halls with sawtooth skylights and rusty ducts, wagons and rows of wheel bogies to hide behind; rooms half buried in rust-red sand; faded technical boards and work slogans in pastel stripes; two-tone walls, pale green below, off-white above; an overgrown yard with birches through cracked concrete and a brick water tower. Reference for the depot and any place with rails, sheds and workshops. No real logos (ZNTK, PKP) in the game.
 
+### Railwaymen — reference for the OKT guard (#27)
+
+Five black-and-white and colour photos shared in chat. They are **stock photos (Alamy, watermarked)**, so
+per the rules above they are described here, not uploaded.
+
+| Photo | What we take from it |
+|---|---|
+| Railwayman leaning on a footbridge over a station, 1970s–80s | The **cap dominates the silhouette**: high front, lacquered peak, cord over the peak. Dark jacket, white shirt, dark tie, winged badge on the chest. A thin, long face → **СУХАРЬ** |
+| Two railwaymen walking past an electric locomotive, 1950s | Black tunic buttoned to the neck, collar tabs, flap pockets, baggy trousers over shoes. How a uniform **wrinkles and hangs** on a thin body |
+| Track workers at a switch, 1920s–30s | Flat caps, belted rough shirts, high boots, **crowbars leaning on the ground**: depot background, maybe a second kind of NPC |
+| Two railwaymen with medals, studio portrait, 1980s | Big caps with the winged emblem and cockade, hammer-and-wrench collar tabs, medals hanging on ribbons. The round, fleshy face on the right is **КАБАН** |
+| Conductor by a long-distance carriage, 2000s | Light-blue short-sleeve shirt, navy shoulder boards, dark green cap with a **gilt braided cord**. The post-Soviet mix: old cap, newer shirt |
+
+What it changed in the game: the guards now wear **late-Soviet / 1990s kit** (railway cap or ushanka,
+black quilted jacket, tracksuit bottoms), not a parade uniform. See [NPC_RAILWAY_GUARD.md](NPC_RAILWAY_GUARD.md).
+
+**Kaban's silhouette:** fat but believable: the belly is part of the body, under a stretched grey sweater, and the black quilted jacket hangs open over it, its flaps pushed round the sides. Never a ball or half-sphere stuck on the front. Colours: `coat` #262a31, `coatDark` #1a1c21, `quilt` #14161a, `sweater` #59564f (src/data/guards.js).
+
 ## 8. Mood keywords
 
 damp, hush, rust, patience, greedy, cosy, lonely, tired humour, cold breath, warm stove, nostalgia, small victories, "just one more cable"
@@ -221,6 +287,8 @@ damp, hush, rust, patience, greedy, cosy, lonely, tired humour, cold breath, war
 - Gore and shock scares.
 - Photorealism. We want low-poly and moody, not simulation.
 - Bright, saturated colours (the only bright things are fire and a flashlight).
+- **Tsarist or parade-ground uniforms** for the guards: tall flared caps, coloured bands, gilt shoulder
+  boards, rows of brass buttons. It reads as *The Nutcracker*, not the 1990s.
 
 ## 🛰️ The space elevator
 

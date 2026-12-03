@@ -16,7 +16,7 @@ export const MUSIC = {
     bumpSize: 0.35,     // a short scare from a cable cut or the fuse box ('raid:noise')
     bumpDecay: 4,       // seconds for that scare to fade
     // How alarming each guard state is (0..1). Anything missing counts as calm.
-    guardStates: { suspicious: 0.5, approach: 0.75, shakedown: 0.8, chase: 1 },
+    guardStates: { suspicious: 0.5, summon: 0.75, shakedown: 0.8, beat: 0.95, release: 1, chase: 1 },
   },
   cellar: {
     gapSeconds: [7, 16],     // silence between melody phrases

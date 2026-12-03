@@ -73,6 +73,17 @@ export const RAID_SOUNDS = {
     crunchEvery: 0.55,
   },
 
+  // The guards' hut (src/raid/sounds/hutSounds.js). Small and muffled: heard from a few
+  // metres outside, so you know someone is in there before you look.
+  hut: {
+    refDistance: 2.5,
+    radioVolume: 0.35,      // a far station: a wobbly accordion tune under static
+    stoveVolume: 0.3,       // the koza crackling
+    tvVolume: 0.25,         // the TV's muffled talk, only while they're drinking
+    clinkVolume: 0.4,       // glasses at a toast
+    clinkEvery: [9, 16],
+  },
+
   ui: {
     pickupVolume: 0.5,
     snipVolume: 0.5,

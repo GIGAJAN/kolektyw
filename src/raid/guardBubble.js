@@ -3,7 +3,7 @@
 // behind walls like anything else. Shouts (chasing, letting the dog go) are orange.
 import * as THREE from 'three';
 
-const SHOUTS = new Set(['approach', 'release', 'chase']);
+const SHOUTS = new Set(['summonStart', 'summon', 'summonLate', 'beat', 'release', 'chase']);
 const SHOW_FOR = 3.2;    // seconds on screen
 const FADE = 0.6;        // seconds of fading at the end
 const MAX_DISTANCE = 22; // metres: farther than this you only hear him

@@ -48,7 +48,7 @@ export class Patrol {
   faceTo(point, dt) {
     _v.subVectors(point, this.model.position).setY(0);
     if (_v.lengthSq() < 1e-4) return;
-    const want = Math.atan2(_v.x, _v.z) + Math.PI; // the model faces -z
+    const want = Math.atan2(_v.x, _v.z); // the guard model faces +z
     let diff = want - this.model.rotation.y;
     diff = (((diff + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
     this.model.rotation.y += THREE.MathUtils.clamp(diff, -T.turnSpeed * dt, T.turnSpeed * dt);
@@ -79,7 +79,7 @@ export class Patrol {
     _v.set(player.x - this.model.position.x, 0, player.z - this.model.position.z);
     const dist = _v.length();
     if (dist > T.viewDistance * (SPOT.minRange + (1 - SPOT.minRange) * vis)) return false;
-    const fwd = _fwd.set(0, 0, -1).applyQuaternion(this.model.quaternion);
+    const fwd = _fwd.set(0, 0, 1).applyQuaternion(this.model.quaternion);   // the guard model faces +z
     let diff = THREE.MathUtils.radToDeg(Math.atan2(_v.x, _v.z) - Math.atan2(fwd.x, fwd.z));
     diff = (((diff + 180) % 360) + 360) % 360 - 180;
     return Math.abs(diff) < T.coneAngle / 2;

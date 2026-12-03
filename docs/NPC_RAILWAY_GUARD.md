@@ -14,6 +14,7 @@ paying on time about two years ago, so he drinks on shift and nobody checks.
 
 He is not a professional. He is a worn-out man with a flashlight, a dog and a uniform he half still wears.
 He does not arrest people — **he negotiates with them**. That is the whole character in one sentence.
+If the negotiation fails and you are standing within reach, he **reaches for his baton**.
 
 He is dangerous **not because he is good at his job**, but because he is loud. When he starts shouting, the
 noise meter goes up and the dogs wake. He is the cheapest way for the player to lose a raid without ever
@@ -73,11 +74,13 @@ Build the body out of boxes and cylinders like everything else, and let the prop
 
 | | 🫧 **КАБАН** (the swollen one) | 🦴 **СУХАРЬ** (the dried one) |
 |---|---|---|
-| Torso | barrel box, wider than the hips | narrow box, shoulders dropped |
-| Belly | hangs over the belt, coat will not button | none; belt wrapped nearly twice, fabric bunched |
+| Torso | barrel trunk, wider than the hips; quilted jacket hangs **open** | narrow box, shoulders dropped |
+| Belly | a real beer drum under a grey sweater: swells from the chest, widest just above the belt, tucks back in under it so it overhangs the belt and half hides the buckle. The jacket won't close: the belly pushes the two flaps apart and they wrap round its sides, then hang straight down. One shape, not a ball stuck on a box | none; belt wrapped nearly twice, fabric bunched |
 | Limbs | thin cylinders under a heavy middle | long rope-thin cylinders, hands too big |
 | Head | small, sunk into the shoulders | gaunt and long, hollow cheeks |
-| Cap | sits crooked | visibly too large, resting on the ears |
+| Hat | railway peaked cap, sits crooked | fur ushanka, flaps tied up on top |
+| Speed | **slow**: patrols at 1.05 m/s, turns like a barge | **quick**: patrols at 1.6 m/s, turns fast |
+| Baton | slow windup, hits hard (30) | fast windup, hits softer (16) |
 | Face colour | red-purple, swollen nose, broken capillaries | grey-yellow, eyes in sockets |
 
 Both share the marks of thirty years outdoors, and these read instantly at a distance:
@@ -88,39 +91,46 @@ Both share the marks of thirty years outdoors, and these read instantly at a dis
 - **Weathered head, pale neck.** Face and hands dark, everything the collar covered still pale.
 - **Thick knuckles**, hands slightly too large for the arms.
 
-### The uniform (Soviet-pattern railway guard)
+### The uniform (late-Soviet / 1990s guard kit)
+
+**Late USSR and the Russian 1990s, not the tsarist era.** An earlier version had a tall flared cap with a
+red band, an olive greatcoat with lapels, a gilt shoulder board and brass buttons, and it read like a
+toy soldier from *The Nutcracker*. What we want is issued, dark, dull and worn out.
 
 | Piece | Note |
 |---|---|
-| **Peaked cap** | **Militsiya pattern, not railway**: tall flared crown in grey-blue, maroon band, black lacquered peak, chin cord with two brass buttons, star cockade. It matches nothing else he is wearing, and that is the point — he wears whatever the stores still had |
-| Greatcoat / tunic | drab olive-grey, **one shoulder board missing** |
-| Collar and lapels | folded open, never straightened |
-| Tie | still knotted, dragged halfway down his chest |
-| Buttons | tarnished brass, one gone — leave the thread marks |
-| Pocket flaps | two on the chest, one hanging open |
-| Armband | service armband on the left sleeve, faded red |
-| Cuffs | darker band at each wrist, frayed |
-| **Trousers** | **tracksuit bottoms** with a white side stripe, not regulation. Nobody left to care. The hem bunches over the boot |
-| Sweater | civilian, wrong colour, showing at the collar |
+| **Hat (КАБАН)** | **Railway peaked cap, 1980s pattern**: low navy crown with a slight saddle, black band, black lacquered peak pulled down over the eyes, gilt chin cord, small wings on the crown, oval cockade |
+| **Hat (СУХАРЬ)** | **Fur ushanka**, fake fur, ear flaps tied up on top, a small cockade on the front. Tells the two apart by silhouette alone, even in the dark |
+| **Jacket** | black-navy **quilted work jacket (бушлат) on a zip**, the kind issued to every guard and stoker. Quilting stitched all the way round, zip open at the throat |
+| Collar | fake-fur collar, points falling forward |
+| Collar tabs | one, with the hammer-and-wrench pin. **The other fell off years ago** — the missing piece is the whole story |
+| Patch | cheap **yellow-on-black ОХРАНА** patch on the left chest |
+| Pockets | two lower patch pockets, one flap torn and hanging |
+| Armband | blue with a yellow stripe, on the left sleeve |
+| Sweater | knitted, civilian, rolled up at the neck under the jacket |
+| **Trousers** | **tracksuit bottoms** with two white side stripes, not regulation. The hem bunches over the boot |
+| Belt | plain, with a dull steel buckle |
 | Boots | unlaced, tongue flapping; felt slippers if he is in his hut |
 | Keys | a bunch at the belt. He jingles before you ever see him |
 | Whistle | on a cord round his neck. He never blows it |
-| Medals | **one still pinned on, crooked.** The rest are in a drawer at home |
+| Medals | only a crooked "veteran of labour" pin. The rest are in a drawer at home |
 
 ### The face
 
 At this polygon count nothing subtle survives, so the drinker's face is spelled out in
-small flat shapes. Both variants share it; only the cheeks differ.
+small flat shapes, each one set onto the curve of the head.
 
-| Feature | How it is built |
-|---|---|
-| Nose | two lumps, bulbous, redder than the rest of him |
-| Eyes | narrow slits under a low, heavy brow ridge — never wide open |
-| Bags | a shaded block under each eye. The clearest sign of a man who does not sleep |
-| Cheeks | 🫧 burst capillaries, red and blotchy · 🦴 sunken hollows, grey-yellow |
-| Stubble | several days of it across the jaw |
-| Mouth | slack and turned down |
-| Ears | slightly too big and sticking out. The cap rests on them |
+| Feature | 🫧 КАБАН | 🦴 СУХАРЬ |
+|---|---|---|
+| Eyes | yellowed whites, pupils drifting inward, heavy lids over the top half, bags with a fold under them, crow's feet | same |
+| Brows | knitted **down** — angry, with two frown lines between them | lifted **inward** — sad |
+| Nose | big, bulbous, red tip, nostrils | thinner and longer |
+| Cheeks | burst capillaries, dark red veins | sunken hollows under a cheekbone |
+| Moustache | thick walrus moustache, ends hanging past the mouth | thin |
+| Mouth | slack, corners turned down, thick lower lip | hangs open, **one gold tooth** |
+| Chin and neck | stubble, double chin, rolls of neck at the back | stubble |
+| Hair | grey at the temples and across the back, under the hat | same |
+| Ears | too big, sticking out | same |
 
 The head is deliberately a touch large for the body: it reads better at a distance and
 leaves room for a face you can actually see. His head also lolls a beat behind the body
@@ -129,16 +139,25 @@ when he sways, because he is not entirely in command of it.
 The half-uniform is the most important visual idea in this document. It tells the player the whole story of
 this place — the state is gone, the man is still standing at his post — without a single line of text.
 
-**Props:** a long metal flashlight (his only weapon, used as a club), a bottle in the coat pocket, a whistle
-he never blows, a huge bunch of keys that jingle as he walks (free audio telegraph), and the dog's lead.
+**Props:** a long metal **flashlight held in his left fist**, pointed ahead (the beam comes out of its lens),
+a black rubber **baton in his right fist**, a bottle in the pocket, a whistle he never blows, a huge bunch
+of keys that jingle as he walks (free audio telegraph), and the dog's lead **tied to a ring on his belt**,
+because both hands are busy.
+
+**Which way is forward:** the guard model faces **+z** (face, toes, torch, baton, line of sight); the dog
+model faces −z. An earlier build mixed these up and the guards walked backwards with the beam out of their
+backs, which is why from up close you only ever saw the back of a bare head.
 
 ### Flat colours to start from
 
 ```
-coat          #4a4f3f      cap            #32352c
-buttons       #9a8a4e      tracksuit      #2e3340
-boots         #1a1816      flashlight     #ffe3a8  (warm beam)
+jacket        #262a31      jacket, dark   #1a1c21
+fur collar    #4a4038      ushanka fur    #6a6054
+cap crown     #1d2129      cap band       #111214
+patch text    #c9a93a      armband        #2c3a63
+tracksuit     #1f2433      boots          #1a1816
 skin, swollen #a8604c      skin, dried    #8d7059
+baton         #1b1b1d      flashlight     #ffe3a8  (warm beam)
 dog           #6d5a42      bottle glass   #42603c
 ```
 
@@ -151,14 +170,21 @@ the ears. Together they are a real threat; alone, neither is.
   the whole reason the dog exists: it forces the player to keep moving instead of camping in a corner.
 - **On the lead** (default) the dog pulls toward anything it smells and drags him off his patrol route. You
   hear the dog whine and growl *before* the man notices anything. He swears at it and gets yanked around.
-- **Off the lead** (when he is fully alerted) the dog is **faster than a sprinting player**. You cannot
-  outrun it. It does not maul you — it finds you, barks and pins you in place, raising noise, until he
-  arrives wheezing. Failure feels like being *caught*, not killed, which keeps our "no shooting" rule.
+- **Off the lead** the dog is **faster than a sprinting player** and **bites** (about every second,
+  −12 health a bite) until it tires, you pay the man, or a sausage lands. He only lets it go if he has
+  **seen you and you ignored him for 30 s** (see *Summon* below), so the dog is the punishment for
+  hiding from him, not for being spotted. At zero health: **POGRYZIONY**, the raid ends.
+  Still no shooting, still no killing: a bitten player limps home.
 - **Sausage beats the dog.** Throw колбаса, the dog goes for it, loses your scent — and on the lead, drags
   the man with it. One throw buys you about twelve seconds.
-- The dog is old too. It tires after about ten seconds of running.
+- The dog is old too. It tires after about sixteen seconds off the lead.
 - **Rare variant:** sometimes he walks with **an empty lead** and talks to the dog anyway. Say nothing about
   it, explain nothing. Players will work it out and it will stay with them.
+- **No dog at all (50/50, rolled every raid for each guard, `dogChance` in `src/data/guards.js`).** Then
+  there is no nose: crates and bushes really hide you, and a sausage does nothing. He never mentions a dog
+  (lines about Шарик are skipped), the summon prompt says *«inaczej sam po ciebie przyjdzie za N s»*, and when
+  the time runs out he shouts «Я тебя предупреждал!» and comes after you himself. His kennel by the hut
+  stays empty. For testing: `?debug&scene=depot&dogs=all|none|one`.
 
 ## Starting numbers (these belong in `src/data/`)
 
@@ -167,7 +193,8 @@ Guesses, not gospel — balance them by playing.
 ```
 GUARD
   hearingRadius      18 m (walking)  /  30 m (running or cutting)
-  viewDistance       14 m
+  viewDistance       20 m — the torch reaches further (beamLength 12 m of visible cone, light 34 m)
+  summonTime         30 s — after he sees you, to walk up and pay before the dog comes off the lead
   coneAngle          70°   — wide, because he is not aiming it
   coneSway           ±25° over 4 s
   reactionDelay      1.8 s — a sober guard would be 0.4
@@ -176,9 +203,24 @@ GUARD
   giveUpTime         5 s after losing sight
   memoryTime         20 s, then back to patrol
   drinkBreak         every 25–40 s, lasts 4 s, beam drops to the ground
-  asleepChance       20% per raid
+
+HUT (HUT_TUNING, rolled once per raid)
+  vodkaChance        10% — both guards at the table with a bottle, TV and radio on
+  asleepChance       20% — one guard asleep on the sofa, his dog asleep at his feet
+  wakeWalking        2 m walking / 9 m running wakes the sleeper; his dog wakes at 1.6 m
+  vodkaHear          4 m walking / 12 m running; walking in through the door = seen
+  vodkaDogSmell      3.5 m — the dogs on the floor still have noses
   noiseOnShout       +30 — this is how he really hurts you
   bribePrice         40 money, or 1 bottle of vodka
+  beatPrice          60 — once he has started hitting you, the price goes up
+  hitReach           1.5 m — how close he must be to land the baton
+  windup             0.5 s with the baton raised: the cue to step back
+  hitDamage          22 per blow; you have 100 health in the depot
+
+  per body (overrides the numbers above)
+    КАБАН            walk 1.05 · chase 2.25 · windup 0.62 s · hit 30
+    СУХАРЬ           walk 1.6  · chase 3.05 · windup 0.40 s · hit 16
+    (the player walks at 1.9 and sprints at 3.4: sprinting beats both)
 
 DOG
   smellRadius        22 m — ignores walls
@@ -186,7 +228,8 @@ DOG
   unleashedSpeed     4.2 m/s — faster than the player
   barkNoise          +25
   sausageDistract    12 s
-  tireTime           10 s
+  tireTime           16 s
+  biteDamage         12 per bite, one bite every 1.1 s
 ```
 
 ## How he behaves
@@ -195,13 +238,20 @@ DOG
 |---|---|---|---|
 | **Patrol** | Walks his route, sways, light wanders, dog pulls | Muttering, keys, dog panting | Stay out of the beam; listen for the keys |
 | **Drink break** | Stops, beam drops to the ground | A sigh, a swallow | **Free window** — move now |
+| **Smoke break** | Every 35–60 s of patrol he stops, **switches his torch off** and lights a papirosa: a drag every few seconds, the tip glows, smoke drifts up. Sees only about a third as far. About 10 s | A match struck, a long exhale, «Так... перекур.» | **Free window**, like the drink break: slip past in the dark. Come close or make noise and he's suspicious at once |
 | **Suspicious** | Stops, shouts into the dark, sets the dog sniffing | Shouted questions | Freeze, or feed the dog. He gives up on his own |
-| **Alerted** | Comes at you shouting; **noise jumps**; dog off the lead | Threats, barking | Break line of sight — but the dog still smells you |
-| **Shakedown** | Blocks your way and names his price | The negotiation, below | Pay, or refuse and run |
-| **Chase** | Short heavy run, dog ahead of him | Wheezing, swearing at his knee | Keep running; throw sausage |
+| **Summon** | He has seen you. Stops, keeps the torch on you and calls you over; **noise jumps**. A **30 s countdown** shows on screen; the dog strains at the lead | «Иди сюда!», barking | **Walk up to him and pay 40 (E).** Ignore him for 30 s and the dog comes off the lead and bites; the price is then 60 |
+| **Shakedown** | You came to him. Blocks your way and names his price. The countdown is paused | The negotiation, below | Pay. Walk off and the countdown carries on. Stand there and don't pay and he reaches for the baton |
+| **Chase** | Only after the countdown ran out. Short heavy run behind his biting dog; when he reaches you it's the shakedown again, at 60 | Wheezing, swearing at his knee | Keep running; throw sausage |
+| **Beating** | Raises the baton slowly over his head, brings it down fast. **Only** when you stand in front of him in the shakedown and don't pay. Spotting you is never enough | «Получай!», the dog barking | **Step back while the baton is up** and he hits air. Or pay 60 (E). Or walk off: the 30 s countdown carries on. At zero health: **POBITY**, the raid ends |
 | **Gives up** | Stops, wheezes, drinks, wanders back | Self-pity | Over — but he stays alert for a while |
-| **Asleep** | Passed out in his hut, dog asleep too | Snoring, radio static | Chance per raid. A free depot |
+| **Asleep** | 20% of raids: one of them sits asleep on the sofa in the hut, chin on his chest, torch in his lap, his dog asleep at his feet | Snoring, mumbling in his sleep, the radio | Don't walk right up to him and don't run nearby. The confiscated coil by the TV is yours if you're quiet. Woken: «А?! Кто здесь?!» and he comes out after you |
+| **Vodka** | 10% of raids: both guards at the table in the hut with a bottle, the TV on, dogs lying by the stove | Toasts, arguments, glasses clinking, the TV, the radio | They're busy and loud: walk past the hut. Run near it, come close or step in through the door and both get up at once |
 | **Bribed** | Turns his back, looks away | Grateful mumbling | Walk past. He does not follow |
+
+**Torch and cigarette.** Whenever he is at rest (a smoke break, asleep, drinking in the hut) his torch is off. He smokes on a smoke break, at the vodka table and once he's been paid.
+
+**His beat.** Kaban walks the open yard by the hut and the front of the siding; Suchar walks round the goods shed, the train and the dead lorry behind it, inside the yard's concrete fence. Guards only use the two gates; the holes in the fence and the fallen slab are the player's way in. Both walk round the big things instead of through them, and neither can see you through the shed, the wagons, the locomotive or the lorry. The goods shed can be entered through its back door (it hangs ajar): chasing you in there, a guard and his dog go in and out through that door, never through the walls, and walk round the crates inside. Thick groves of scrub block his eyes too (not the dog's nose). His torch beam stops at walls: its light doesn't go through brick, and the visible cone ends where it hits something.
 
 ## What he says
 
@@ -232,7 +282,11 @@ dark and cannot see him. A line that carries no information is wasted, no matter
 | «Шарик, нюхай. Нюхай!» | Szarik, węsz. Węsz! |
 | «Думаешь, я дурак?» | Myślisz, że ja głupi? |
 
-### Alerted — he has seen you. Shouted. This is the one that wakes everything.
+### Summon — he has seen you and calls you over. Shouted. This is the one that wakes everything.
+
+In the game (`summonStart`, `summon`, and `summonLate` for the last ten seconds):
+«Эй, ты! Я тебя вижу. Иди сюда!» · «Сюда иди, я сказал!» · «Подойди — договоримся по-хорошему.» ·
+«Ну всё... Шарик уже нервничает.» · «Считаю до трёх... Раз...». More ideas:
 
 | Russian | Po polsku |
 |---|---|
@@ -260,6 +314,19 @@ dark and cannot see him. A line that carries no information is wasted, no matter
 | «Я... тебя... догоню...» | Ja... cię... dogonię... |
 | «Чёрт... нога...» | Cholera... noga... |
 | «Шарик! Взять!» | Szarik! Bierz! *(spuszcza psa)* |
+
+### Beating — short, angry, and only when you are in reach.
+
+| Russian | Po polsku |
+|---|---|
+| «Ах ты так?!» | A, ty tak?! |
+| «Получай!» | Masz! |
+| «Вот тебе протокол!» | Masz tu protokół! |
+| «Я тебя научу порядку!» | Ja cię nauczę porządku! |
+| «Сопротивление при задержании!» | Opór przy zatrzymaniu! |
+
+When you go down: «Вот так. Порядок.» (*No. I porządek.*) · «Будешь знать, как по путям лазить.»
+(*Będziesz wiedział, jak łazić po torach.*)
 
 ### Gives up — the saddest ones. The player should feel the release.
 
