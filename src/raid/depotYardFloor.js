@@ -1,18 +1,19 @@
-// The goods yard's paving: big grey concrete slabs (2 x 6 m road slabs laid as hard
+// The goods yard's paving, the plaza the slab road runs into: big grey concrete slabs (3 x 6 m, the road's slabs laid as hard
 // standing), worn and sunk, with weeds and moss in every joint, oil stains, slabs missing
 // where bare, trodden earth shows through: along the paths people and lorries took, round
 // the platform steps, by the gate. Painted once into one big texture, a few pixels a metre,
 // so nothing repeats.
 import * as THREE from 'three';
 import { rng, toTexture } from './depotTextures.js';
+import { SURFACE } from './depotRoad.js';
 
 const PX = 8;            // pixels per metre
-const SLAB_W = 2, SLAB_L = 6;
+const SLAB_W = 3, SLAB_L = 6;      // the road's 3 m slab, laid in long rows
 
 /**
  * x0..x1, z0..z1: the paved area. paths: polylines (THREE.Vector3[]) where the ground is
- * worn through to earth; spots: [x, z, radius] bare patches; strips: [x0, x1] bands of
- * gravel running the whole length (the siding).
+ * worn through to earth; spots: [x, z, radius] bare patches; strips: [x0, x1, zFrom, zTo]
+ * bands of ballast gravel along a track (zFrom, zTo optional: the whole length).
  */
 export function createYardFloor({ x0, x1, z0, z1, paths = [], spots = [], strips = [], seed = 31 }) {
   const W = Math.round((x1 - x0) * PX), H = Math.round((z1 - z0) * PX);
@@ -54,6 +55,16 @@ export function createYardFloor({ x0, x1, z0, z1, paths = [], spots = [], strips
       const shade = 120 + Math.floor(r() * 28);
       g.fillStyle = `rgb(${shade + 3},${shade + 2},${shade - 4})`;
       g.fillRect(X(x) + 1, Y(z) + 1, SLAB_W * PX - 2, SLAB_L * PX - 2);
+      // tyre grime in two bands, like the road's slabs, and the four lifting pockets
+      for (const u of [0.27, 0.73]) {
+        const gr = g.createLinearGradient(X(x) + SLAB_W * PX * (u - 0.1), 0, X(x) + SLAB_W * PX * (u + 0.1), 0);
+        gr.addColorStop(0, 'rgba(43,37,32,0)'); gr.addColorStop(0.5, 'rgba(43,37,32,0.28)'); gr.addColorStop(1, 'rgba(43,37,32,0)');
+        g.fillStyle = gr; g.fillRect(X(x) + SLAB_W * PX * (u - 0.1), Y(z) + 1, SLAB_W * PX * 0.2, SLAB_L * PX - 2);
+      }
+      for (const [pu, pv] of [[0.13, 0.04], [0.87, 0.04], [0.13, 0.96], [0.87, 0.96]]) {
+        g.fillStyle = '#1e1d1b'; g.fillRect(X(x) + SLAB_W * PX * pu - 1.5, Y(z) + SLAB_L * PX * pv - 1.5, 3, 3);
+        g.fillStyle = 'rgba(90,58,38,0.6)'; g.fillRect(X(x) + SLAB_W * PX * pu - 1, Y(z) + SLAB_L * PX * pv + 1.5, 2, 3);
+      }
       // blotches, a crack, a corner broken off
       for (let k = 0; k < 6; k++) {
         g.fillStyle = `rgba(${r() < 0.6 ? '43,45,39' : '170,168,158'},${0.08 + r() * 0.12})`;
@@ -99,21 +110,23 @@ export function createYardFloor({ x0, x1, z0, z1, paths = [], spots = [], strips
       g.stroke();
     }
   }
-  // gravel bands (the siding's ballast shoulders)
-  for (const [sx0, sx1] of strips) {
+  // ballast bands along the tracks (they end where the track does)
+  for (const [sx0, sx1, zA = z1, zB = z0] of strips) {
+    const yA = Math.max(0, Y(Math.min(zA, z1))), yB = Math.min(H, Y(Math.max(zB, z0)));
+    const top = Math.min(yA, yB), len = Math.abs(yB - yA);
     g.fillStyle = '#3a3d36';
-    g.fillRect(X(sx0), 0, (sx1 - sx0) * PX, H);
+    g.fillRect(X(sx0), top, (sx1 - sx0) * PX, len);
     for (let i = 0; i < 400; i++) {
       g.fillStyle = `rgba(${r() < 0.5 ? '95,93,86' : '20,22,15'},0.5)`;
-      g.fillRect(X(sx0) + r() * (sx1 - sx0) * PX, r() * H, 1, 1);
+      g.fillRect(X(sx0) + r() * (sx1 - sx0) * PX, top + r() * len, 1, 1);
     }
   }
 
   const tex = toTexture(cv);
   // Laid flat, the plane's v = 1 edge ends up at -z; with the usual flipY the canvas's top
   // row is v = 1, so canvas y grows with z as drawn.
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshLambertMaterial({ map: tex, color: 0x9a9a9a }));
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshLambertMaterial({ map: tex, color: 0xa0a0a0 }));
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.set((x0 + x1) / 2, 0.012, (z0 + z1) / 2);
+  mesh.position.set((x0 + x1) / 2, SURFACE - 0.004, (z0 + z1) / 2);   // flush with the road's top
   return mesh;
 }
