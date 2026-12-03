@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { attachSound, playBuffer, playUI, isAudioReady } from '../../audio/audio.js';
 import { RAID_SOUNDS } from '../../data/raidSounds.js';
 import { raidBuffer } from './raidSounds.js';
+import { isCrouching } from '../stealth.js';
 
 const between = ([a, b]) => a + Math.random() * (b - a);
 
@@ -37,13 +38,16 @@ export function createPlaceSounds({ scene, camera, placeId }) {
   let haveLast = false;
   let walked = 0;
 
-  function footstep(running) {
+  // Crouched steps are soft; a landing after a jump is the loudest step of all.
+  function footstep(running, landing = false) {
     playUI(raidBuffer(place.surface === 'gravel' ? 'stepGravel' : 'stepConcrete'), {
-      volume: running ? P.runVolume : P.walkVolume,
+      volume: landing ? P.landVolume : (running ? P.runVolume : P.walkVolume) * (isCrouching() ? P.crouchVolume : 1),
       rate: 1 + (Math.random() * 2 - 1) * P.pitchJitter,
       scene,
     });
   }
+
+  window.addEventListener('raid:noise', (e) => { if (e.detail?.kind === 'land' && scene.visible !== false) footstep(true, true); });
 
   function update(dt, playing) {
     if (!isAudioReady() || dt <= 0) return;

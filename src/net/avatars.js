@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { NET, PLAYER_COLOURS } from '../data/net.js';
 import { isOnline, send, friendList, placeSeed, onFriendTook } from './net.js';
+import { currentNoise, currentVisibility, isCrouching } from '../raid/stealth.js';
 
 // camera: the player's eyes. player: walking controls. views: views.js (active place). places: every place by id.
 export function startNetAvatars({ camera, player, views, places }) {
@@ -60,6 +61,9 @@ export function startNetAvatars({ camera, player, views, places }) {
       const swing = fr.moving ? Math.sin(fig.walk) * 0.5 : 0;
       fig.legs[0].rotation.x = swing;
       fig.legs[1].rotation.x = -swing;
+      // Crouching friends sink down (the name tag stays readable above them).
+      const sy = fr.crouch ? 0.62 : 1;
+      fig.body.scale.y += (sy - fig.body.scale.y) * k;
     }
     for (const [id, fig] of figures) {
       if (seen.has(id)) continue;
@@ -77,14 +81,18 @@ export function startNetAvatars({ camera, player, views, places }) {
     const moving = last.distanceToSquared(camera.position) > 1e-4;
     last.copy(camera.position);
     const running = moving && !!player?.isRunning(); // running is loud: the host's guards hear it
-    send({ t: 's', place: views.active, seed: placeSeed(views.active), x: camera.position.x, z: camera.position.z, yaw: euler.y, moving, running });
+    // Also how loud, how lit and whether you crouch: the host's guards judge friends the same way as the host.
+    send({ t: 's', place: views.active, seed: placeSeed(views.active), x: camera.position.x, z: camera.position.z, yaw: euler.y, moving, running,
+      crouch: isCrouching(), noise: Math.round(currentNoise() * 100) / 100, vis: Math.round(currentVisibility() * 100) / 100 });
   }, 1000 / NET.sendPerSecond);
 }
 
 // A plain figure: dark trousers, a jacket in the player's colour, a cap, a
 // flashlight in the right hand. About 1.8 m tall; it faces -z like the camera.
 function createFigure(fr) {
-  const group = new THREE.Group();
+  const root = new THREE.Group();
+  const group = new THREE.Group(); // the body: squashed down when they crouch
+  root.add(group);
   const colours = PLAYER_COLOURS[fr.slot] ?? PLAYER_COLOURS[0];
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 });
   const box = (parent, w, h, d, m, x, y, z) => {
@@ -117,8 +125,8 @@ function createFigure(fr) {
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false }));
   tag.scale.set(1.2, 0.225, 1);
   tag.position.y = 2.15;
-  group.add(tag);
-  return { group, legs, canvas, tex, tag, walk: 0, tagName: '' };
+  root.add(tag);
+  return { group: root, body: group, legs, canvas, tex, tag, walk: 0, tagName: '' };
 }
 
 function updateTag(fig, fr) {

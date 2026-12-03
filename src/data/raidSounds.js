@@ -9,6 +9,8 @@ export const RAID_SOUNDS = {
     runSpeed: 4.2,          // m/s: faster than this counts as running (walk 3.0, run 5.5)
     walkVolume: 0.2,
     runVolume: 0.5,         // running is loud: it is also the noise mechanic
+    crouchVolume: 0.35,     // crouched steps (C) are this share of a normal step
+    landVolume: 0.7,        // the thump of landing a jump
     pitchJitter: 0.1,       // random +-10% so steps never sound identical
     maxJump: 1.5,           // a bigger jump in one frame is a teleport (arriving), not walking
   },
