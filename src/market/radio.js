@@ -11,6 +11,9 @@ import { RADIO } from '../data/news.js';
 import { todaysBulletin } from './events.js';
 import { policeBulletin } from '../cellar/police.js'; // "milicja kręci się po osiedlu" when Heat is high
 import { CONTROLS } from '../data/controls.js';
+import { state } from '../state.js';
+import { forecastText } from '../world/weather.js';
+import { moonPhase, moonName } from '../world/calendar.js';
 
 const TAU = Math.PI * 2;
 
@@ -208,7 +211,9 @@ export function createRadio(scene, camera, isPlaying) {
   function startTyping() {
     panel.status.textContent = 'Wiadomości z rynku';
     const fields = [];
-    for (const item of [...policeBulletin(), ...todaysBulletin()]) {
+    // The weather for tomorrow (it is wrong now and then) and the moon, after the news (#206).
+    const weather = { headline: forecastText(state.day), meaning: `Księżyc: ${moonName(moonPhase(state.day, state.minutes))}.`, note: 'Prognoza nie zawsze się sprawdza.' };
+    for (const item of [...policeBulletin(), ...todaysBulletin(), weather]) {
       const block = document.createElement('div');
       block.style.cssText = 'padding:8px 0;border-bottom:1px dashed #5a5040;';
       const parts = [
