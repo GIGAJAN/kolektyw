@@ -192,6 +192,11 @@ export function loadGame() {
   }
 }
 
+// True if a save game is stored in this browser (the title screen shows "Kontynuuj" only then).
+export function hasSave() {
+  try { return localStorage.getItem(SAVE_KEY) !== null; } catch { return false; }
+}
+
 export function resetState() {
   Object.assign(state, freshState());
 }
