@@ -29,11 +29,11 @@ export const LOOT = {
     // Telephone exchange: masses of thin cable, plus relays with silver contacts and spare boards.
     phoneExchange: {
       tier: 2,
-      perRoom: [1, 3],
-      valuableChance: 0.2,
+      perRoom: [1, 2],
+      valuableChance: 0.1,
       cables: [
-        ['telephone_cable', 12], ['coax_cable', 2], ['power_cable_copper', 1.5], ['extension_cord', 1],
-        ['lead_sheathed_cable', 1.2], ['relay_silver', 2], ['circuit_board', 1.2],
+        ['telephone_cable', 8], ['coax_cable', 2], ['power_cable_copper', 1.5], ['extension_cord', 1],
+        ['lead_sheathed_cable', 1.2], ['relay_silver', 1.2], ['circuit_board', 0.8],
       ],
     },
     // Used by the story places (test building) and for later, richer generated types.
@@ -44,7 +44,7 @@ export const LOOT = {
       perRoom: [1, 3],
       valuableChance: 0.1,
       cables: [
-        ['military_board', 6], ['circuit_board', 3], ['relay_silver', 3], ['power_cable_copper', 2.5],
+        ['military_board', 3.5], ['circuit_board', 3], ['relay_silver', 3], ['power_cable_copper', 2.5],
         ['coax_cable', 2], ['lead_sheathed_cable', 1.5], ['catenary_wire', 1],
       ],
     },

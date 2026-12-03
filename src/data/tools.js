@@ -3,12 +3,12 @@
 export const TOOLS = {
   bolt_cutters: {
     name: 'Nożyce do prętów',
-    price: 350,
+    price: 700,
     desc: 'Przecinają kłódki: zamknięte kraty i bramy przestają być przeszkodą.',
   },
   angle_grinder: {
     name: 'Szlifierka kątowa',
-    price: 1200,
+    price: 1500,
     desc: 'Bez niej nie ruszysz grubego kabla (8 kg i więcej). Piłuje głośno.',
   },
   insulated_gloves: {
@@ -18,7 +18,7 @@ export const TOOLS = {
   },
   voltage_tester: {
     name: 'Próbnik napięcia',
-    price: 450,
+    price: 600,
     desc: 'Pokazuje, które kable są pod napięciem, zanim ich dotkniesz.',
   },
 };
