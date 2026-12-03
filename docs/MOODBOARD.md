@@ -85,6 +85,14 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#0b0c0a](https://placehold.co/60x30/0b0c0a/0b0c0a.png) | `#0b0c0a` | Near-black inside a hiding spot: the screen around the vent slits or the wagon door gap (`src/raid/hiding.js`) |
 | ![#232a2c](https://placehold.co/60x30/232a2c/232a2c.png) | `#232a2c` | Cold sky behind the depot's fog (`src/raid/depot.js`) |
 | ![#262a31](https://placehold.co/60x30/262a31/262a31.png) | `#262a31` | Courtyard dusk haze, slightly lighter (`src/cellar/courtyard.js`) |
+| ![#363a46](https://placehold.co/60x30/363a46/363a46.png) | `#363a46` | Dusk sky, top: cold grey, not blue (`src/data/sky.js`) |
+| ![#6a6560](https://placehold.co/60x30/6a6560/6a6560.png) | `#6a6560` | Dusk sky, horizon: a dull warm grey, never orange (`src/data/sky.js`) |
+| ![#7d8a96](https://placehold.co/60x30/7d8a96/7d8a96.png) | `#7d8a96` | Day sky, top: pale cold grey-blue, nothing like a summer sky (`src/data/sky.js`) |
+| ![#b4b8b4](https://placehold.co/60x30/b4b8b4/b4b8b4.png) | `#b4b8b4` | Day sky, horizon (`src/data/sky.js`) |
+| ![#8c9094](https://placehold.co/60x30/8c9094/8c9094.png) | `#8c9094` | Overcast: heavy cloud flattens the sky to this grey (`src/data/sky.js`) |
+| ![#a9adab](https://placehold.co/60x30/a9adab/a9adab.png) | `#a9adab` | Day cloud; rain cloud is slate `#6a6e70`; night cloud is the place's own night sky a bit lighter (`src/data/sky.js`) |
+| ![#dfe3e0](https://placehold.co/60x30/dfe3e0/dfe3e0.png) | `#dfe3e0` | The moon and a faint star `#d7dde8`; the sun is only a vague pale glow `#e8e4d0` (`src/world/sky.js`) |
+| ![#9aa4ab](https://placehold.co/60x30/9aa4ab/9aa4ab.png) | `#9aa4ab` | Rain streaks and snow `#d7dde8`, thin and pale (`src/world/precip.js`) |
 | ![#262a31](https://placehold.co/60x30/262a31/262a31.png) | `#262a31` | OKT guard's quilted jacket |
 | ![#1d2129](https://placehold.co/60x30/1d2129/1d2129.png) | `#1d2129` | railway cap crown |
 | ![#6a6054](https://placehold.co/60x30/6a6054/6a6054.png) | `#6a6054` | fake fur: ushanka, jacket collar |
@@ -165,6 +173,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Guards switch their torches off when they rest (sitting, asleep, drinking, a smoke break): then the only light on them is the ember of a papirosa.
 - The orange glow of the cellar stove, the only warm light in the game.
 - Late autumn and winter: wet concrete, grey sky, breath in the air.
+- The sky follows the world clock and the weather (`src/world/sky.js`, `precip.js`, numbers in `src/data/sky.js`): a low-poly dome in hard colour steps, cold and grey from night through a dull dusk to a pale day, never a saturated blue. At night a place's own night colour is the sky, with stars (hidden by cloud) and the moon as a disc in its real phase, dim behind cloud. By day only a vague sun glow. Clouds are a few dithered bands that drift with the wind; overcast flattens the sky to grey. Fog gets thicker with the weather's fog and drifts towards the horizon colour by day. Rain is thin pale streaks (snow below 1 °C: slow flakes) round the camera, with a very quiet hush of rain outdoors. The cellar windows show the same sky; the sun and its beams die at night and a little moonlight comes in instead. Rain covers your noise a bit; a bright moon on a clear night makes you a bit easier to see. The radio reads tomorrow's forecast and the moon's phase as text, never as words you can understand.
 - Flickering fluorescent tubes in the depot office.
 - The PS1 look (Settings: "Styl retro (PS1)", on by default; `src/ui/retroPass.js`): the 3D picture is drawn at about 60% of the window height (clamped to 420–720 px tall, so it reads on laptops and big monitors alike) and blown up with hard pixels, with a light ordered dither and slightly fewer colours. The "Ostrość retro" slider in Settings makes the pixels chunkier or sharper (60–160%). Poster and sign textures use mipmaps and anisotropic filtering so text stays readable at a slant. Menus and the HUD stay crisp. Lighter night skies behind darker fog make far silhouettes (roofs, bare trees) readable.
 
