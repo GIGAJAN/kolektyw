@@ -13,9 +13,9 @@ export const ORDERS = {
   // Metals here must be ones a raid can actually give you.
   templates: [
     { id: 'rebar',   weight: 3, minRep: 0,  metal: 'steel',         kg: [10, 20], days: [4, 6], mult: 3,   rep: 4, lose: 4,
-      line: 'Płot się sypie, potrzebuję stali na pręty. Płacę potrójnie, bo nikt nie chce jej dźwigać.' },
+      line: 'Płot się sypie, potrzebuję stali na pręty. Płacę ekstra, bo nikt nie chce jej dźwigać.' },
     { id: 'pots',    weight: 3, minRep: 0,  metal: 'aluminium',     kg: [8, 15],  days: [4, 6], mult: 1.8,  rep: 5, lose: 5,
-      line: 'Stołówka zamawia garnki. Aluminium, byle szybko. Płacę podwójnie.' },
+      line: 'Stołówka zamawia garnki. Aluminium, byle szybko. Dobrze zapłacę.' },
     { id: 'sinkers', weight: 2, minRep: 0,  metal: 'lead',          kg: [10, 20], days: [4, 7], mult: 2,   rep: 4, lose: 4,
       line: 'Wędkarze z kółka chcą ciężarków. Ołów, każdy kilogram, i to bez pytań o pochodzenie.' },
     { id: 'burnt',   weight: 3, minRep: 0,  metal: 'copper_burnt',  kg: [8, 15],  days: [4, 6], mult: 1.4, rep: 5, lose: 5,
