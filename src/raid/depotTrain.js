@@ -235,10 +235,12 @@ export function createCoupling(x, z) {
 /**
  * A piece of track along a polyline: sleepers, ballast and Russian-gauge rails.
  * options: bufferStop (a buffer stop at the far end), skipSleeper(x, z) (leave a sleeper
- * out, where a turnout lays its own long ones), ballastY (lift the ballast a little, so two
+ * out, where a turnout lays its own long ones), crossSleeper(x, z, ang) (on the same 0.9 m
+ * grid: null for an ordinary sleeper, or { left, right } = how far a long timber reaches to
+ * either side of the track's axis, in metres, where a second track runs alongside), ballastY (lift the ballast a little, so two
  * tracks that overlap at a turnout don't flicker), weeds.
  */
-export function createSiding(points, seed = 5, { bufferStop = true, skipSleeper = null, ballastY = 0, weeds: withWeeds = true } = {}) {
+export function createSiding(points, seed = 5, { bufferStop = true, skipSleeper = null, crossSleeper = null, ballastY = 0, weeds: withWeeds = true } = {}) {
   const g = new THREE.Group();
   const r = rng(seed);
   const segs = [];
@@ -249,14 +251,24 @@ export function createSiding(points, seed = 5, { bufferStop = true, skipSleeper 
   const total = segs.reduce((n, s) => n + s.len, 0);
   const n = Math.floor(total / 0.9);
   const sleepers = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, 0.12, 0.24), lambert(COL.sleeper), n);
+  const longs = crossSleeper ? new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.12, 0.24), lambert(COL.sleeper), n) : null;
   const weeds = new THREE.InstancedMesh(new THREE.ConeGeometry(0.12, 0.3, 4), lambert(COL.weed), n);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-  let k = 0, d = 0.45;
+  let k = 0, kl = 0, d = 0.45;
   for (const s of segs) {
     for (; d < s.len && k < n; d += 0.9, k++) {
       const p = s.a.clone().lerp(s.b, d / s.len);
       if (skipSleeper?.(p.x, p.z)) { k--; continue; }
-      q.setFromAxisAngle(up, s.ang + (r() - 0.5) * 0.06);
+      const jitter = (r() - 0.5) * 0.06;
+      const cross = crossSleeper?.(p.x, p.z, s.ang);
+      if (cross && kl < n) {                       // a long timber under both tracks: same spot, wider
+        const mid = (cross.right + cross.left) / 2;
+        q.setFromAxisAngle(up, s.ang + jitter);
+        m.compose(new THREE.Vector3(p.x + Math.cos(s.ang) * mid, 0.07, p.z - Math.sin(s.ang) * mid), q, new THREE.Vector3(cross.right - cross.left, 1, 1));
+        longs.setMatrixAt(kl++, m);
+        k--; continue;
+      }
+      q.setFromAxisAngle(up, s.ang + jitter);
       m.compose(new THREE.Vector3(p.x, 0.07, p.z), q, new THREE.Vector3(1, 1, 1));
       sleepers.setMatrixAt(k, m);
       const side = r() < 0.5 ? -1 : 1;
@@ -267,6 +279,7 @@ export function createSiding(points, seed = 5, { bufferStop = true, skipSleeper 
   }
   sleepers.count = weeds.count = k;
   g.add(sleepers);
+  if (longs) { longs.count = kl; g.add(longs); }
   if (withWeeds) g.add(weeds);
   for (const s of segs) {
     const mid = s.a.clone().lerp(s.b, 0.5);

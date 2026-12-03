@@ -84,15 +84,18 @@ export function createTurnout(z0, xAt, seed = 11) {
   while (xAt(frogZ) < GAUGE && frogZ > z0 - 40) frogZ -= 0.05;
   const slope = (z) => (xAt(z - 0.05) - xAt(z + 0.05)) / 0.1;   // dx per metre towards -z
   const frogAngle = Math.atan(slope(frogZ));
-  const endZ = frogZ - 4.5;
+  // the long sleepers go on until the two tracks are 3 m apart: from there two ordinary
+  // 2.6 m sleepers (one per track) no longer overlap each other
+  let endZ = frogZ;
+  while (xAt(endZ) < 3.0 && endZ > z0 - 60) endZ -= 0.05;
 
   // Long shared sleepers from the toe to past the frog, growing as the tracks part.
   const sleeperMat = lambert(COL.sleeper);
   for (let z = z0 + 1.2; z > endZ; z -= 0.75) {
     const left = -HALF - 0.55, right = xAt(z) + HALF + 0.55;
-    const s = new THREE.Mesh(new THREE.BoxGeometry(right - left, 0.13, 0.25), sleeperMat);
+    const s = new THREE.Mesh(new THREE.BoxGeometry(right - left, 0.12, 0.24), sleeperMat);
     s.rotation.y = (r() - 0.5) * 0.04;
-    g.add(at(s, (left + right) / 2, 0.075, z));
+    g.add(at(s, (left + right) / 2, 0.07, z));
   }
 
   // The switch blades' tips: two tapered rails, closed against the left stock rail (the
@@ -128,7 +131,7 @@ export function createTurnout(z0, xAt, seed = 11) {
   // The frog: a cast V where the two inner rails cross, with wing rails flaring past it.
   const frog = new THREE.Group();
   frog.position.set(HALF, 0, frogZ);
-  frog.rotation.y = frogAngle / 2;
+  frog.rotation.y = -frogAngle / 2;       // y-rotation by t turns +z towards +x: the siding leans the other way
   frog.add(at(box(0.36, 0.15, 2.2, COL.steel), 0, 0.17, -0.6));
   frog.add(at(box(0.42, 0.04, 2.6, COL.rust), 0, 0.15, -0.5));       // its base plate
   for (const s of [-1, 1]) {
@@ -143,7 +146,7 @@ export function createTurnout(z0, xAt, seed = 11) {
   {
     const cx = xAt(frogZ) + HALF - 0.11;
     const check = box(0.08, 0.12, 4.2, COL.steel);
-    check.rotation.y = frogAngle;
+    check.rotation.y = -frogAngle;
     g.add(at(check, cx, 0.19, frogZ));
   }
 
