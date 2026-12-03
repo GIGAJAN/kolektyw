@@ -3,16 +3,21 @@
 // with a row of brick "teeth", a loading platform with a canopy on iron brackets along
 // the track side, big plank gates, a rusty roof with holes. Some panes are broken, some
 // windows are boarded up, soot climbs out of a few of them and rain has streaked the
-// walls from the cornice down. You can't go in; you can hide along it.
+// walls from the cornice down. The back door hangs ajar: inside, see depotWarehouseInside.js.
+// The openings are real holes (the textures are cut through), so torchlight and moonlight
+// get in and out only where the walls are open.
 //
 // Local frame: the shed is centred on the origin, 10 m deep (x) and 24 m long (z); the
 // track side (platform, gates) faces -x. place(x, z) puts it in the world.
 import * as THREE from 'three';
 import { rng, warehouseWallTexture, plainBrickTexture, roofTexture } from './depotTextures.js';
+import { createWarehouseInside } from './depotWarehouseInside.js';
 
 const DX = 5, DZ = 12;          // half sizes
 const H = 5.5, GABLE = 2.2;     // eaves height, gable rise
 const BAY = 3;
+const T = 0.3;                  // the walls' thickness
+const DOOR_OPEN = 1.2;          // how far the back door hangs open (radians, outwards)
 
 const COL = {
   frame: 0x1e1d1b, glass: 0x3a4448, plank: 0x4a3f2e, plankDark: 0x332c24,
@@ -112,6 +117,7 @@ export function createWarehouse(seed = 1899) {
   layout.east[5] = { x: 5 * BAY + BAY / 2 - 0.65, y: 0, w: 1.3, h: 2.4, arch: true }; // a back door
   // soot: an old fire got out of a few windows
   for (const f of ['west', 'east']) for (const o of layout[f]) if (r() < 0.28) o.soot = true;
+  for (const f of Object.keys(layout)) for (const o of layout[f]) o.cut = true;
 
   const faces = {};
   for (const [name, f] of Object.entries(FACES)) {
@@ -133,7 +139,7 @@ export function createWarehouse(seed = 1899) {
       geo = new THREE.PlaneGeometry(f.len, H);
       geo.translate(f.len / 2, H / 2, 0);
     }
-    const wall = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
+    const wall = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
     wall.position.copy(f.at(0, 0, 0));
     wall.rotation.y = f.rot;
     group.add(wall);
@@ -159,11 +165,9 @@ export function createWarehouse(seed = 1899) {
     }
   }
 
-  // Interior: a dark box seen through the open gate and the empty panes.
-  const inside = new THREE.Mesh(new THREE.BoxGeometry(DX * 2 - 0.2, H - 0.1, DZ * 2 - 0.2),
-    new THREE.MeshBasicMaterial({ color: 0x0c0b09, side: THREE.BackSide }));
-  inside.position.y = H / 2;
-  group.add(inside);
+  // Inside: inner walls, floor, trusses and what was left in there.
+  const inside = createWarehouseInside({ DX, DZ, H, GABLE, T, faces: FACES, layout, seed: seed + 3 });
+  group.add(inside.group);
 
   // ---- plinth and cornice ----
   for (const [w, d, x, z] of [[DX * 2 + 0.2, 0.1, 0, DZ + 0.05], [DX * 2 + 0.2, 0.1, 0, -DZ - 0.05], [0.1, DZ * 2, -DX - 0.05, 0], [0.1, DZ * 2, DX + 0.05, 0]]) {
@@ -189,9 +193,9 @@ export function createWarehouse(seed = 1899) {
   const slope = Math.atan2(GABLE, DX);
   const slant = Math.hypot(DX + 0.5, GABLE + 0.2);
   for (const side of [-1, 1]) {
-    const tex = roofTexture(seed + (side > 0 ? 5 : 9), { holes: side > 0 ? 3 : 0 });
+    const tex = roofTexture(seed + (side > 0 ? 5 : 9), { holes: side > 0 ? 3 : 1, cut: true });
     tex.repeat.set(slant / 2.2, (DZ * 2 + 0.8) / 2.2);
-    const slab = box(slant, 0.08, DZ * 2 + 0.8, new THREE.MeshLambertMaterial({ map: tex }));
+    const slab = box(slant, 0.08, DZ * 2 + 0.8, new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
     slab.position.set(side * (DX + 0.5) / 2, H + GABLE / 2 + 0.05, 0);
     slab.rotation.z = -side * slope;
     group.add(slab);
@@ -229,12 +233,18 @@ export function createWarehouse(seed = 1899) {
     brace.rotation.z = side * 0.45;
     leaf.add(brace);
   }
-  // the back door, nailed shut
+  // the back door, hanging ajar outwards on its hinge (the way in)
   const door = layout.east[5];
-  const dm = box(door.w - 0.1, door.h - 0.1, 0.06, COL.plank);
-  dm.position.copy(FACES.east.at(door.x + door.w / 2, door.h / 2, 0.03));
-  dm.rotation.y = FACES.east.rot;
-  group.add(dm);
+  const doorPivot = new THREE.Group();
+  doorPivot.position.copy(FACES.east.at(door.x + door.w, 0.05, 0.02));
+  doorPivot.rotation.y = FACES.east.rot + DOOR_OPEN;
+  group.add(doorPivot);
+  const dm = box(door.w - 0.08, door.h - 0.1, 0.06, COL.plank);
+  doorPivot.add(at(dm, -door.w / 2, (door.h - 0.1) / 2, 0));
+  for (const y of [0.4, door.h - 0.5]) doorPivot.add(at(box(door.w - 0.2, 0.12, 0.04, COL.plankDark), -door.w / 2, y, 0.05));
+  const dbrace = box(0.1, door.h * 0.9, 0.04, COL.plankDark);
+  dbrace.rotation.z = 0.45;
+  doorPivot.add(at(dbrace, -door.w / 2, door.h / 2, 0.05));
   const south = layout.south[1];
   const sd = box(south.w - 0.1, south.h - 0.1, 0.06, COL.plankDark);
   sd.position.copy(FACES.south.at(south.x + south.w / 2, south.h / 2, 0.03));
@@ -314,14 +324,36 @@ export function createWarehouse(seed = 1899) {
       const X = (lx) => x + lx, Z = (lz) => z + lz;
       // You bump into the shed and the platform; guards walk round both, and neither
       // can be seen through.
+      // The four walls (the back door is a gap in the east one), what's inside, the door leaf.
+      const B = (x0, z0, x1, z1, h = H + GABLE) => new THREE.Box3(new THREE.Vector3(X(x0), 0, Z(z0)), new THREE.Vector3(X(x1), h, Z(z1)));
+      const dz0 = DZ - (door.x + door.w), dz1 = DZ - door.x;     // the doorway, along local z
       api.colliders = [
-        new THREE.Box3(new THREE.Vector3(X(-DX), 0, Z(-DZ)), new THREE.Vector3(X(DX), H + GABLE, Z(DZ))),
+        B(-DX, -DZ, -DX + T, DZ), B(-DX, -DZ, DX, -DZ + T), B(-DX, DZ - T, DX, DZ),
+        B(DX - T, -DZ, DX, dz0), B(DX - T, dz1, DX, DZ),
         new THREE.Box3(new THREE.Vector3(X(PL.x0), 0, Z(PL.z0)), new THREE.Vector3(X(PL.x1), PL.h, Z(PL.z1))),
+        ...inside.solids.map((b) => b.clone().translate(new THREE.Vector3(x, 0, z))),
+        new THREE.Box3().setFromObject(dm),
       ];
       api.navBox = { x0: X(PL.x0), z0: Z(-DZ), x1: X(DX), z1: Z(DZ) };
+      // Inside, the guards walk round the crates (outside, the whole shed is one box).
+      api.innerNavBoxes = inside.navBoxes.map((b) => ({ x0: X(b.x0), z0: Z(b.z0), x1: X(b.x1), z1: Z(b.z1) }));
       api.sightBoxes = [{ x0: X(-DX), z0: Z(-DZ), x1: X(DX), z1: Z(DZ) }];
+      // The doorway, like the hut's: a point just inside and one outside, on the side the
+      // open leaf leaves free.
+      const doorZ = Z(dz1 - 0.45);
+      center.set(x, 0, z);
+      api.door = { in: new THREE.Vector3(X(DX - T - 0.5), 0, doorZ), out: new THREE.Vector3(X(DX + 1.4), 0, doorZ) };
       return api;
     },
+    /** True if a point is inside the four walls (the doorway counts as outside). */
+    inside(p, margin = 0) {
+      return Math.abs(p.x - center.x) < DX - T + margin && Math.abs(p.z - center.z) < DZ - T + margin;
+    },
+    /** True in the doorway, between the point just inside and the one just outside. */
+    inDoorway(p) {
+      return Math.abs(p.z - api.door.in.z) < 0.5 && p.x > center.x + DX - T - 0.2 && p.x < api.door.out.x + 0.1;
+    },
   };
+  const center = new THREE.Vector3();
   return api;
 }

@@ -124,15 +124,9 @@ export function warehouseWallTexture({ W, H, gable = 0, openings = [], seed = 1,
     g.ellipse(x + w / 2, top + rise, w / 2 + 6, rise + 7, 0, Math.PI, 0);
     g.lineTo(x + w + 6, top + rise + 2); g.lineTo(x - 6, top + rise + 2);
     g.fill();
-    // the opening itself
+    // the opening itself (painted dark; cut right out at the end if it's a real hole)
     g.fillStyle = o.dark ?? '#100f0c';
-    g.beginPath();
-    g.moveTo(x, bot);
-    g.lineTo(x, top + rise);
-    if (o.arch) g.ellipse(x + w / 2, top + rise, w / 2, rise, 0, Math.PI, 0);
-    else g.lineTo(x + w, top);
-    g.lineTo(x + w, bot);
-    g.closePath();
+    openingPath(g, o, x, w, top, bot, rise);
     g.fill();
     // a stone sill and the dirt washed down from it
     if (o.y > 0.3) {
@@ -184,11 +178,73 @@ export function warehouseWallTexture({ W, H, gable = 0, openings = [], seed = 1,
     g.fillStyle = 'rgba(74,90,58,0.35)';
     g.beginPath(); g.ellipse(r() * c.width, c.height - r() * 0.5 * s, 4 + r() * 10, 2 + r() * 5, 0, 0, Math.PI * 2); g.fill();
   }
+  // Real holes (o.cut): transparent, so light and eyes pass through only where the wall is open.
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = '#000';
+  for (const o of openings) {
+    if (!o.cut) continue;
+    const x = Math.round(o.x * s), w = Math.round(o.w * s);
+    openingPath(g, o, x, w, Y(o.y + o.h), Y(o.y), o.arch ? Math.round(o.w * 0.18 * s) : 0);
+    g.fill();
+  }
+  g.globalCompositeOperation = 'source-over';
   return toTexture(c);
 }
 
+/**
+ * The inside of a warehouse wall: the same brick, once whitewashed, the lime now flaking
+ * off in big patches, soot rising from where people lit fires, damp along the floor and
+ * the odd scratched word. Openings are cut right through (same {x, y, w, h, arch} as
+ * outside, already mirrored by the caller). gable: rise of a gable end over H.
+ */
+export function interiorWallTexture({ W, H, gable = 0, openings = [], seed = 1 }) {
+  const s = 32;
+  const HT = H + gable;
+  const [c, g] = canvas(Math.round(W * s), Math.round(HT * s));
+  const r = rng(seed);
+  const Y = (m) => Math.round((HT - m) * s);
+  brickFill(g, r, 0, 0, c.width, c.height, s, { shades: ['#743c2b', '#6e3a2a', '#7d4230'] });
+  // flaking whitewash: big blotches of grey-white over the brick
+  for (let i = 0; i < W * 5; i++) {
+    const x = r() * c.width, y = r() * c.height, rw = 10 + r() * 50, rh = 8 + r() * 40;
+    g.fillStyle = `rgba(${r() < 0.6 ? '168,164,151' : '143,141,132'},${0.45 + r() * 0.4})`;
+    g.beginPath(); g.ellipse(x, y, rw, rh, r() * 3, 0, Math.PI * 2); g.fill();
+  }
+  // soot climbing from the floor where fires were lit, and grime from the roof leaks
+  for (let i = 0; i < Math.max(1, Math.round(W / 8)); i++) soot(g, r() * c.width, c.height, 60 + r() * 80, c.height * (0.5 + r() * 0.4), 0.7);
+  streaks(g, r, 0, c.width, 0, { count: Math.round(W * 2), len: [30, 160], alpha: [0.1, 0.35], width: [1, 6] });
+  const damp = g.createLinearGradient(0, Y(1.4), 0, c.height);
+  damp.addColorStop(0, 'rgba(20,24,16,0)');
+  damp.addColorStop(1, 'rgba(20,24,16,0.7)');
+  g.fillStyle = damp;
+  g.fillRect(0, Y(1.4), c.width, c.height - Y(1.4));
+  // a few words scratched or sprayed long ago, faded
+  g.font = `bold ${Math.round(0.35 * s)}px monospace`;
+  g.fillStyle = 'rgba(30,29,27,0.55)';
+  for (const word of ['ЦОЙ ЖИВ', 'ДМБ-89', 'TU BYŁEM']) if (r() < 0.6) g.fillText(word, r() * (c.width - 4 * s), Y(1.2 + r() * 1.2));
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = '#000';
+  for (const o of openings) {
+    const x = Math.round(o.x * s), w = Math.round(o.w * s);
+    openingPath(g, o, x, w, Y(o.y + o.h), Y(o.y), o.arch ? Math.round(o.w * 0.18 * s) : 0);
+    g.fill();
+  }
+  g.globalCompositeOperation = 'source-over';
+  return toTexture(c);
+}
+
+function openingPath(g, o, x, w, top, bot, rise) {
+  g.beginPath();
+  g.moveTo(x, bot);
+  g.lineTo(x, top + rise);
+  if (o.arch) g.ellipse(x + w / 2, top + rise, w / 2, rise, 0, Math.PI, 0);
+  else g.lineTo(x + w, top);
+  g.lineTo(x + w, bot);
+  g.closePath();
+}
+
 /** Rusty corrugated iron: ridges, rust bleeding from the nails, a few dark holes. */
-export function roofTexture(seed = 3, { holes = 0 } = {}) {
+export function roofTexture(seed = 3, { holes = 0, cut = false } = {}) {
   const [c, g] = canvas(128, 128);
   const r = rng(seed);
   g.fillStyle = '#5a3a26';
@@ -201,10 +257,15 @@ export function roofTexture(seed = 3, { holes = 0 } = {}) {
   }
   rust(g, r, 0, 0, 128, 128, 14, [3, 14]);
   for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(20,16,12,0.5)'; g.fillRect(0, 30 * i + Math.round(r() * 6), 128, 2); }
+  // rusted-through holes: see-through (and moonlight-through) when cut, else just dark
+  if (cut) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; }
   for (let i = 0; i < holes; i++) {
-    g.fillStyle = '#0d0c0a';
-    g.fillRect(Math.round(r() * 100), Math.round(r() * 100), 10 + Math.round(r() * 18), 6 + Math.round(r() * 10));
+    if (!cut) g.fillStyle = '#0d0c0a';
+    const hx = Math.round(r() * 100), hy = Math.round(r() * 100), hw = 10 + Math.round(r() * 18), hh = 6 + Math.round(r() * 10);
+    g.beginPath(); g.moveTo(hx, hy + 2); g.lineTo(hx + hw * 0.6, hy); g.lineTo(hx + hw, hy + hh * 0.4);
+    g.lineTo(hx + hw * 0.8, hy + hh); g.lineTo(hx + 3, hy + hh * 0.8); g.closePath(); g.fill();
   }
+  g.globalCompositeOperation = 'source-over';
   return toTexture(c, { repeat: true });
 }
 

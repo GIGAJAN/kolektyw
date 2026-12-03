@@ -1,4 +1,4 @@
-// How the siding leaves the main line: a turnout (стрелочный перевод) and a reverse curve.
+// How the siding leaves the main line: a turnout (стрелочный перевод) and gentle curves.
 //
 // The siding's rails are laid right from the switch toe, on top of the main line, so the
 // parts of a real turnout fall out of the geometry: its right rail is the curved stock
@@ -23,30 +23,50 @@ const at = (mesh, x, y, z) => { mesh.position.set(x, y, z); return mesh; };
 const box = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lambert(c));
 
 /**
- * A reverse (S) curve from the main line at (0, z0), heading -z, to (x1, z1), again heading
- * -z: two arcs of the same radius bending opposite ways. Returns its points and a function
- * giving the centre line's x at a given z (for the turnout parts).
+ * How a real siding leaves a main line: a 1:9 turnout (its diverging rail bends at a
+ * radius of about 200 m and leaves at 6°20'), then a curve of radius R carries on turning
+ * to angle theta, a short straight, and a reverse curve of the same radius straightens
+ * it out parallel to the main line again, xEnd metres to the side, at zEnd. Nothing
+ * tighter than R: a shunter and its wagons could really run on it.
+ *
+ * Works out where the turnout's toe has to be (toeZ) and returns the centre line's
+ * points from the toe to (xEnd, zEnd), plus xAt(z) for the turnout parts. The main line
+ * is at x = 0; the siding heads -z and leaves towards +x.
  */
-export function reverseCurve(z0, x1, z1, step = 1.2) {
-  const L = z0 - z1, d = x1;
-  const theta = 2 * Math.atan(d / L);              // how far each arc turns
-  const R = L / (2 * Math.sin(theta));
-  const n = Math.max(4, Math.ceil((R * theta) / step));
-  const pts = [];
-  for (let i = 0; i <= n; i++) {                    // first arc, bending towards +x
-    const a = (theta * i) / n;
-    pts.push(new THREE.Vector3(R * (1 - Math.cos(a)), 0, z0 - R * Math.sin(a)));
+export function sidingAlignment(xEnd, zEnd, { R = 100, Rt = 200, ratio = 9, theta = 22 * Math.PI / 180, step = 1.5 } = {}) {
+  const alpha = Math.atan(1 / ratio);
+  const lat0 = Rt * (1 - Math.cos(alpha)) + R * (Math.cos(alpha) - Math.cos(theta)) + R * (1 - Math.cos(theta));
+  const straight = Math.max(0, (xEnd - lat0) / Math.sin(theta));
+  const long = Rt * Math.sin(alpha) + R * (Math.sin(theta) - Math.sin(alpha)) + straight * Math.cos(theta) + R * Math.sin(theta);
+  const toeZ = zEnd + long;
+  // Walk it as a list of pieces: [length, curvature] (curvature > 0 turns towards +x).
+  const pieces = [[Rt * alpha, 1 / Rt], [R * (theta - alpha), 1 / R], [straight, 0], [R * theta, -1 / R]];
+  const pts = [new THREE.Vector3(0, 0, toeZ)];
+  let x = 0, z = toeZ, head = 0;             // head: angle from -z towards +x
+  for (const [len, k] of pieces) {
+    const n = Math.max(1, Math.ceil(len / step));
+    const ds = len / n;
+    for (let i = 0; i < n; i++) {
+      // exact arc step: average heading over the step
+      const h2 = head + k * ds;
+      const hm = (head + h2) / 2;
+      x += Math.sin(hm) * ds;
+      z -= Math.cos(hm) * ds;
+      head = h2;
+      pts.push(new THREE.Vector3(x, 0, z));
+    }
   }
-  for (let i = n - 1; i >= 0; i--) {                // second arc, straightening out
-    const a = (theta * i) / n;
-    pts.push(new THREE.Vector3(x1 - R * (1 - Math.cos(a)), 0, z1 + R * Math.sin(a)));
-  }
-  // Only the first arc matters for the turnout (it ends well before the bend reverses).
-  const xAt = (z) => {
-    const s = Math.min(1, Math.max(0, (z0 - z) / R));
-    return R * (1 - Math.sqrt(1 - s * s));
+  // Rounding: the last point lands within millimetres; pin it.
+  pts[pts.length - 1].set(xEnd, 0, zEnd);
+  const xAt = (zq) => {
+    if (zq >= toeZ) return 0;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (zq <= a.z && zq >= b.z) return a.x + (b.x - a.x) * ((a.z - zq) / (a.z - b.z || 1));
+    }
+    return xEnd;
   };
-  return { points: pts, R, theta, xAt };
+  return { points: pts, toeZ, xAt, minRadius: Math.min(R, Rt), straight };
 }
 
 /**

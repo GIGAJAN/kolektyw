@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import {
   GUARD_TUNING, GUARD_VARIANT_TUNING, DOG_TUNING as D, HUT_TUNING as H, GUARD_LINES, rollGuardName, rollDogName,
 } from '../data/guards.js';
-import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking } from './guardModel.js';
+import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
 import { sightScale } from './flashlight.js';
 import { steer, blocksSight } from './navObstacles.js';
@@ -100,6 +100,8 @@ export class GuardPost {
 
     this.lastKnown = new THREE.Vector3();
     this.hut = null;        // the guards' hut (guardHut.js), so he walks through its door, not its walls
+    this.hasDog = true;     // rolled per raid (GUARD_TUNING.dogChance); without one he does it all himself
+    this.rooms = [];        // other buildings you can walk into (the goods shed): same door logic
     this.partner = null;    // the other guard: drinking together, they get up together
     this.nav = null;        // big things to walk round ({x0,z0,x1,z1}, navObstacles.js)
     this.sightBoxes = null; // big things he can't see through
@@ -121,7 +123,7 @@ export class GuardPost {
       s: this.state, t: this.targetId,
       gx: r(this.guard.position.x), gz: r(this.guard.position.z), gr: r(this.guard.rotation.y),
       dx: r(this.dog.position.x), dz: r(this.dog.position.z), dr: r(this.dog.rotation.y),
-      dm: this.dogMode, da: this.dogAnim, mv: this.moving, sw: r(this.swayDeg),
+      dm: this.dogMode, da: this.dogAnim, mv: this.moving, sw: r(this.swayDeg), hd: this.hasDog ? 1 : 0,
       pc: r(this.pace), od: this.overdue ? 1 : 0, sp: r(this.guard.userData.sip),
       // The baton: phase index and how far into it, so friends see the blow coming too.
       bp: sw ? SWING_PHASES.indexOf(sw.phase) : -1, bk: sw ? r(sw.k) : 0,
@@ -145,8 +147,10 @@ export class GuardPost {
     this.dogMode = snap.dm;
     this.moving = snap.mv;
     this.overdue = !!snap.od;
-    this.leash.visible = snap.dm === 'leashed';
+    if (snap.hd !== undefined && !!snap.hd !== this.hasDog) this.setHasDog(!!snap.hd);
+    this.leash.visible = snap.dm === 'leashed' && this.hasDog;
     aimBeam(this.guard, snap.sw, beamDrop(this.state));
+    if (this.beamBlockers) { this.guard.updateMatrixWorld(true); clipBeam(this.guard, this.beamBlockers); }
     setStrikePose(this.guard, snap.bp >= 0 ? SWING_PHASES[snap.bp] : null, snap.bk ?? 0);
     animateGuard(this.guard, dt, snap.mv, (snap.pc || this.t.walkSpeed) / GUARD_TUNING.walkSpeed);
     animateDog(this.dog, dt, snap.da);
@@ -205,12 +209,24 @@ export class GuardPost {
     this.dogTimer = 0;
     this.biteCooldown = 0;
     this.sausage = null;
-    this.leash.visible = true;
+    this.leash.visible = this.hasDog;
     this.updateLeash();
   }
 
+  /** With or without a dog this raid: a guard without one hides it and never mentions it. */
+  setHasDog(on) {
+    this.hasDog = on;
+    this.dog.visible = on;
+    this.leash.visible = on && this.dogMode === 'leashed';
+  }
+
   say(key) {
-    const line = pick(GUARD_LINES[key]);
+    let lines = GUARD_LINES[key];
+    if (!this.hasDog) {
+      if (key === 'release') lines = GUARD_LINES.releaseSolo;
+      lines = lines?.filter((l) => !/Шарик|собак/.test(l.ru));
+    }
+    const line = pick(lines);
     if (line) this.onSay({ ...line, state: key, name: this.name, dog: this.dogName });
   }
 
@@ -243,6 +259,7 @@ export class GuardPost {
     this.dog.rotation.y = dogSpot.rotationY;
     this.dogMode = 'resting';        // off the lead, lying on the floor
     this.leash.visible = false;
+    if (!this.hasDog) this.dog.position.copy(this.guard.position);
     this.nextLine = between(kind === 'asleep' ? H.sleepTalkEvery : H.toastEvery) * 0.5;
     this.setState(kind);
   }
@@ -272,12 +289,16 @@ export class GuardPost {
   }
 
   hutVia(from, target) {
-    const h = this.hut;
+    const rooms = this.allRooms();
+    // Leaving the room he's in comes first, then going into the target's.
+    const h = rooms.find((rm) => rm.inside(from) && !rm.inside(target)) ?? rooms.find((rm) => !rm.inside(from) && rm.inside(target));
     if (!h) return target;
-    const a = h.inside(from), b = h.inside(target);
-    if (a === b) return target;
-    if (a) return groundDist(from, h.door.in) > 0.3 && !h.inDoorway(from) ? h.door.in : h.door.out;
+    if (h.inside(from)) return groundDist(from, h.door.in) > 0.3 && !h.inDoorway(from) ? h.door.in : h.door.out;
     return h.inDoorway(from) ? h.door.in : h.door.out;
+  }
+
+  allRooms() {
+    return this.hut ? [this.hut, ...this.rooms] : this.rooms;
   }
 
   /** Torch and cigarette follow the state (also on a friend's computer, via setState). */
@@ -288,7 +309,7 @@ export class GuardPost {
 
   /** True if the hut's walls stand between him and a point (the doorway counts as open). */
   wallBetween(p) {
-    return !!this.hut && this.hut.inside(this.guard.position, 0.3) !== this.hut.inside(p, 0.3);
+    return this.allRooms().some((rm) => rm.inside(this.guard.position, 0.3) !== rm.inside(p, 0.3));
   }
 
   /** True while he is busy with a particular player (or his dog is). */
@@ -353,7 +374,7 @@ export class GuardPost {
   }
 
   dogSmells(player) {
-    if (this.dogMode === 'distracted') return false;
+    if (!this.hasDog || this.dogMode === 'distracted') return false;
     return groundDist(this.dog.position, player.position) < D.smellRadius;
   }
 
@@ -435,6 +456,7 @@ export class GuardPost {
     this.swayDeg = swayDeg;
     this.targetId = player.id ?? null;
     aimBeam(this.guard, this.rest ? 0 : swayDeg, beamDrop(this.state));
+    if (this.beamBlockers) { this.guard.updateMatrixWorld(true); clipBeam(this.guard, this.beamBlockers); }
 
     let moving = false;
     let pace = T.walkSpeed;
@@ -498,7 +520,7 @@ export class GuardPost {
         // Snoring on the sofa (guardSounds.js plays it). Mumbles now and then. Only you
         // coming right up to him, running nearby, or his dog waking up gets him on his feet.
         if (this.sayTimer > this.nextLine) { this.say('asleep'); this.sayTimer = 0; this.nextLine = between(H.sleepTalkEvery); }
-        const dogD = groundDist(this.dog.position, player.position);
+        const dogD = this.hasDog ? groundDist(this.dog.position, player.position) : Infinity;
         if ((player.moving && dist < H.wakeWalking) || (player.running && dist < H.wakeRunning) || dogD < H.dogWakes) {
           this.wakeUp(player.position);
         }
@@ -516,7 +538,7 @@ export class GuardPost {
           if (k >= 1) { this.sipT = 0; this.sipIn = between(H.sipEvery); u.sip = 0; }
         }
         if (this.sayTimer > this.nextLine) { this.say('vodka'); this.sayTimer = 0; this.nextLine = between(H.toastEvery); }
-        const dogD = groundDist(this.dog.position, player.position);
+        const dogD = this.hasDog ? groundDist(this.dog.position, player.position) : Infinity;
         const walkedIn = this.hut?.inside(player.position, 0.3);
         if (walkedIn || (player.moving && dist < H.vodkaHearWalking) || (player.running && dist < H.vodkaHearRunning) || dogD < H.vodkaDogSmell) {
           this.wakeUp(player.position);
@@ -557,7 +579,8 @@ export class GuardPost {
           this.faceDirection(toPlayer, dt);
         }
         const left = Math.max(0, Math.ceil(this.summonLeft));
-        this.onPrompt(`Podejdź do niego i zapłać ${T.bribePrice} (E)   ·   inaczej spuści psa za ${left} s`);
+        const threat = this.hasDog ? 'spuści psa' : 'sam po ciebie przyjdzie';
+        this.onPrompt(`Podejdź do niego i zapłać ${T.bribePrice} (E)   ·   inaczej ${threat} za ${left} s`);
         if (this.sayTimer > 4) { this.say(this.summonLeft < 10 ? 'summonLate' : 'summon'); this.sayTimer = 0; }
 
         if (dist < T.shakedownRange) {
@@ -625,7 +648,7 @@ export class GuardPost {
 
       case 'release': {
         // «Шарик! Взять!» — the lead comes off.
-        if (this.dogMode === 'leashed') {
+        if (this.hasDog && this.dogMode === 'leashed') {
           this.dogMode = 'loose';
           this.dogTimer = 0;
           this.biteCooldown = 0.3;
@@ -683,10 +706,17 @@ export class GuardPost {
 
   updateDog(dt, player) {
     this.dogTimer += dt;
+    if (!this.hasDog) {
+      // No dog tonight: the (hidden) model just tags along, so nothing ever finds it elsewhere.
+      this.dog.position.copy(this.heelPoint());
+      this.dogAnim = 'idle';
+      return;
+    }
     let mode = 'idle';
 
     if (this.dogMode === 'leashed') {
-      const target = this.heelPoint();
+      // On the lead it follows him through doorways too, not through the wall beside them.
+      const target = this.hutVia(this.dog.position, this.heelPoint());
       const d = this.dog.position.distanceTo(target);
       if (d > 0.3) {
         _v.subVectors(target, this.dog.position).setY(0).normalize();

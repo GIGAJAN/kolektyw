@@ -213,6 +213,7 @@ export function createGuardHut() {
   // The only warm light in here: flickers with the fire.
   const fire = new THREE.PointLight(COL.glow, 2.2, 7, 1.6);
   fire.position.set(0.55, 0.55, 0.1);
+  fire.userData.castsShadow = true;   // the walls keep it in (the window lets a little out)
   stove.add(fire);
 
   // ---- the sofa along the back wall ----
@@ -233,6 +234,7 @@ export function createGuardHut() {
 
   // ---- the TV on a little stand, facing the sofa ----
   const tv = new THREE.Group();
+  tv.userData.noMerge = true;   // changes at night (mergeStatic.js leaves it alone)
   tv.position.set(IX - 0.36, 0, SOFA.z);
   tv.rotation.y = -Math.PI / 2;      // its screen looks towards -x, at the sofa
   group.add(tv);
@@ -269,6 +271,7 @@ export function createGuardHut() {
 
   // The radio: a little guard-green receiver with a cream dial (like the one in the cellar).
   const radio = new THREE.Group();
+  radio.userData.noMerge = true;   // changes at night (mergeStatic.js leaves it alone)
   radio.position.set(-0.22, 0.74, -0.18);
   radio.rotation.y = Math.PI / 2 - 0.3;
   table.add(radio);
@@ -281,6 +284,7 @@ export function createGuardHut() {
 
   // What's on the table when they are drinking: a bottle, two glasses, bread and a pickle jar.
   const feast = new THREE.Group();
+  feast.userData.noMerge = true;   // changes at night (mergeStatic.js leaves it alone)
   table.add(feast);
   add(cyl(0.04, 0.04, 0.24, COL.bottle, 7), 0.02, 0.86, 0.02, feast);
   add(cyl(0.015, 0.02, 0.06, COL.bottle, 7), 0.02, 1.01, 0.02, feast);

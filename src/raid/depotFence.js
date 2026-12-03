@@ -117,29 +117,31 @@ export function createConcreteFence(runs, seed = 77) {
     const ux = (bx - ax) / len, uz = (bz - az) / len;
     const ang = Math.atan2(ux, uz) - Math.PI / 2;        // panel's long side along the run
     const along = (d) => [ax + ux * d, az + uz * d];
-    const inGate = (d) => (run.gates || []).some(([g0, g1]) => d > g0 - 0.01 && d < g1 + 0.01);
-    const count = Math.ceil(len / PANEL - 0.01);
-    let solidFrom = 0;
-    const closeSolid = (to) => {
-      // the stretch since the last gate: one box for the guards' walking and eyes
-      if (to - solidFrom < 0.1) return;
-      const [x0, z0] = along(solidFrom), [x1, z1] = along(to);
-      const nb = { x0: Math.min(x0, x1) - (ux === 0 ? 0.1 : 0), z0: Math.min(z0, z1) - (uz === 0 ? 0.1 : 0), x1: Math.max(x0, x1) + (ux === 0 ? 0.1 : 0), z1: Math.max(z0, z1) + (uz === 0 ? 0.1 : 0) };
-      navBoxes.push(nb);
+    const stretchBox = (from, to) => {
+      const [x0, z0] = along(from), [x1, z1] = along(to);
+      return [{ x0: Math.min(x0, x1) - (ux === 0 ? 0.1 : 0), z0: Math.min(z0, z1) - (uz === 0 ? 0.1 : 0), x1: Math.max(x0, x1) + (ux === 0 ? 0.1 : 0), z1: Math.max(z0, z1) + (uz === 0 ? 0.1 : 0) }];
     };
-    for (let i = 0; i < count; i++) {
-      const d0 = i * PANEL, d1 = Math.min(len, d0 + PANEL), dm = (d0 + d1) / 2, w = d1 - d0;
+    // Fill the stretches between the gates with panels of equal width (at most PANEL), so
+    // every gate's posts stand exactly at its edges.
+    const cuts = [0];
+    for (const [g0, g1] of [...(run.gates || [])].sort((p, q) => p[0] - q[0])) cuts.push(g0, g1);
+    cuts.push(len);
+    const slots = [];
+    for (let k = 0; k < cuts.length; k += 2) {
+      const a = cuts[k], b = cuts[k + 1];
+      if (b - a < 0.3) continue;
+      const n = Math.ceil((b - a) / PANEL - 0.01), w = (b - a) / n;
+      for (let j = 0; j < n; j++) slots.push({ d0: a + j * w, d1: a + (j + 1) * w, first: j === 0, last: j === n - 1 });
+    }
+    for (let i = 0; i < slots.length; i++) {
+      const { d0, d1, first, last } = slots[i];
+      const dm = (d0 + d1) / 2, w = d1 - d0;
       const [px, pz] = along(d0);
-      if (!inGate(d0)) {
-        // a post at every joint
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, H + 0.25, 0.3), postMat);
-        group.add(at(post, px, (H + 0.25) / 2, pz));
-      }
-      if (inGate(dm)) {
-        closeSolid(d0);
-        solidFrom = d1;
-        continue;
-      }
+      // a post at every joint (the gates have their own, bigger ones)
+      if (!first || d0 < 0.01) group.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.3, H + 0.25, 0.3), postMat), px, (H + 0.25) / 2, pz));
+      if (last && len - d1 < 0.01) { const [ex, ez] = along(d1); group.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.3, H + 0.25, 0.3), postMat), ex, (H + 0.25) / 2, ez)); }
+      // one box per solid stretch for the guards' walking and eyes
+      if (first) navBoxes.push(...stretchBox(d0, slots.slice(i).find((q) => q.last).d1));
       const kind = run.panels?.[i] || null;
       const [cx, cz] = along(dm);
       const mat = kind === 'hole' || kind === 'small'
@@ -193,13 +195,8 @@ export function createConcreteFence(runs, seed = 77) {
         }
       }
     }
-    if (!inGate(len - 0.01)) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, H + 0.25, 0.3), postMat);
-      group.add(at(post, bx, (H + 0.25) / 2, bz));
-    }
-    closeSolid(len);
     // posts either side of each gate, taller, and the two leaves standing open
-    for (const [g0, g1] of run.gates || []) {
+    for (const [g0, g1, wide] of run.gates || []) {
       for (const [d, side] of [[g0, -1], [g1, 1]]) {
         const [qx, qz] = along(d);
         group.add(at(new THREE.Mesh(new THREE.BoxGeometry(0.4, H + 0.6, 0.4), postMat), qx, (H + 0.6) / 2, qz));
@@ -207,7 +204,8 @@ export function createConcreteFence(runs, seed = 77) {
         const leaf = gateLeaf((g1 - g0) / 2 - 0.15, r);
         leaf.position.set(qx, 0, qz);
         // swung inwards (towards +inward normal), one wide open, the other less
-        const open = side < 0 ? 1.05 : 0.75 + r() * 0.2;   // open, but not flat: you see them from the road
+        // (wide: a set angle for both, e.g. folded right back out of a road's way)
+        const open = wide ?? (side < 0 ? 1.05 : 0.75 + r() * 0.2);   // open, but not flat: you see them from the road
         leaf.rotation.y = ang + (side < 0 ? 0 : Math.PI) + (run.inward ?? 1) * (side < 0 ? -open : open);
         group.add(leaf);
       }

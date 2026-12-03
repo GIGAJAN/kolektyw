@@ -691,3 +691,24 @@ export function setBeamOn(guard, on) {
   p.cone.visible = on;
   p.lens.material.color.setHex(on ? C.lens : C.lensOff);
 }
+
+/**
+ * The visible cone stops where the beam hits something solid (a wall, a wagon, a crate),
+ * instead of poking out through the far side. boxes: Box3 list of solid things (the
+ * scene's colliders). The light itself is stopped by shadows; this is only the cone.
+ */
+const _ray = new THREE.Ray(), _hit = new THREE.Vector3();
+export function clipBeam(guard, boxes) {
+  const p = guard.userData.parts;
+  const L = p.cone.userData.beamLength;
+  p.beamPivot.getWorldPosition(_ray.origin);
+  _ray.direction.set(0, 0, 1).transformDirection(p.beamPivot.matrixWorld);
+  let reach = L;
+  for (const b of boxes) {
+    if (b.containsPoint(_ray.origin)) continue;      // he is standing in it (a doorway, a bush)
+    if (_ray.intersectBox(b, _hit)) reach = Math.min(reach, _hit.distanceTo(_ray.origin));
+  }
+  reach = Math.max(0.3, reach);
+  p.cone.scale.setScalar(reach / L);
+  p.cone.position.z = reach / 2;
+}

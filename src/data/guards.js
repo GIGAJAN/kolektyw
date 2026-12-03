@@ -32,6 +32,7 @@ export const GUARD_TUNING = {
   bribedFor: 10,            // s of looking the other way
 
   bribePrice: 40,           // money
+  dogChance: 0.5,           // chance, rolled each raid per guard, that he has a dog with him at all
   noiseOnShout: 30,         // this is how he really hurts you: it wakes everything else
 
   hitReach: 1.5,            // m — how close he has to be to land the baton
@@ -189,6 +190,11 @@ export const GUARD_LINES = {
   ],
   release: [
     { ru: 'Шарик! Взять!', pl: 'Szarik! Bierz!' },
+  ],
+  // Same moment for a guard with no dog: he comes for you himself.
+  releaseSolo: [
+    { ru: 'Ну всё. Сам приду — пеняй на себя!', pl: 'No to koniec. Sam przyjdę — miej pretensje do siebie!' },
+    { ru: 'Я тебя предупреждал!', pl: 'Ostrzegałem cię!' },
   ],
   chase: [
     { ru: 'Стой... ты... стой!', pl: 'Stój... ty... stój!' },

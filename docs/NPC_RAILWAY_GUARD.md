@@ -180,6 +180,11 @@ the ears. Together they are a real threat; alone, neither is.
 - The dog is old too. It tires after about sixteen seconds off the lead.
 - **Rare variant:** sometimes he walks with **an empty lead** and talks to the dog anyway. Say nothing about
   it, explain nothing. Players will work it out and it will stay with them.
+- **No dog at all (50/50, rolled every raid for each guard, `dogChance` in `src/data/guards.js`).** Then
+  there is no nose: crates and bushes really hide you, and a sausage does nothing. He never mentions a dog
+  (lines about Шарик are skipped), the summon prompt says *«inaczej sam po ciebie przyjdzie za N s»*, and when
+  the time runs out he shouts «Я тебя предупреждал!» and comes after you himself. His kennel by the hut
+  stays empty. For testing: `?debug&scene=depot&dogs=all|none|one`.
 
 ## Starting numbers (these belong in `src/data/`)
 
@@ -246,7 +251,7 @@ DOG
 
 **Torch and cigarette.** Whenever he is at rest (a smoke break, asleep, drinking in the hut) his torch is off. He smokes on a smoke break, at the vodka table and once he's been paid.
 
-**His beat.** Kaban walks the open yard by the hut and the front of the siding; Suchar walks round the goods shed, the train and the dead lorry behind it, inside the yard's concrete fence. Guards only use the two gates; the holes in the fence and the fallen slab are the player's way in. Both walk round the big things instead of through them, and neither can see you through the shed, the wagons, the locomotive or the lorry.
+**His beat.** Kaban walks the open yard by the hut and the front of the siding; Suchar walks round the goods shed, the train and the dead lorry behind it, inside the yard's concrete fence. Guards only use the two gates; the holes in the fence and the fallen slab are the player's way in. Both walk round the big things instead of through them, and neither can see you through the shed, the wagons, the locomotive or the lorry. The goods shed can be entered through its back door (it hangs ajar): chasing you in there, a guard and his dog go in and out through that door, never through the walls, and walk round the crates inside. Thick groves of scrub block his eyes too (not the dog's nose). His torch beam stops at walls: its light doesn't go through brick, and the visible cone ends where it hits something.
 
 ## What he says
 

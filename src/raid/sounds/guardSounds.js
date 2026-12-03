@@ -141,6 +141,12 @@ export function createGuardSounds(post, scene) {
   function updateDog(dt, me) {
     const mode = post.dogMode;
     const dogGroundDist = (p) => Math.hypot(post.dog.position.x - p.x, post.dog.position.z - p.z);
+    // A guard without a dog this raid: silence (and stop the panting if it was going).
+    if (!post.hasDog) {
+      if (panting) s.pant.setVolume(0);
+      prevDogMode = mode;
+      return;
+    }
 
     // panting is louder when it runs
     if (!panting) { panting = true; playBuffer(s.pant, raidBuffer('pant'), { loop: true, volume: D.pantVolume }); }
