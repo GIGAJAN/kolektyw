@@ -7,6 +7,7 @@ import { ROOM } from './room.js';
 import { createInteraction } from '../interact.js';
 import { accessOf, tierOf } from './mapAccess.js';
 import { createGaragePanel } from './garagePanel.js';
+import { createKomisariatPanel } from './komisariat.js';
 
 const PAPER = '#cdb98a', INK = '#26221b', RUST = '#8a4a35', MOSS = '#8a9174', FOREST = '#4a4f3f', CREAM = '#e8dfc8', BRASS = '#e0b25a';
 // Where each pin sits on the map (0-100 in both directions). New locations that
@@ -66,6 +67,7 @@ export function createLocationMap(camera, board, { locations, goTo, isPlaying, s
       <div data-map style="border:2px solid #5a4632;background:${PAPER}"></div>
       <div data-info style="min-height:92px;margin-top:10px"></div>
       <div data-garage></div>
+      <div data-komisariat></div>
       <div style="display:flex;justify-content:flex-end;margin-top:8px" data-actions></div>
     </div>`;
   document.body.appendChild(root);
@@ -73,6 +75,8 @@ export function createLocationMap(camera, board, { locations, goTo, isPlaying, s
   const info = root.querySelector('[data-info]');
   const garage = createGaragePanel(() => render(), sfx); // buying a vehicle unlocks pins
   root.querySelector('[data-garage]').appendChild(garage.el);
+  const komisariat = createKomisariatPanel(() => render(), sfx); // paying off a militia summons
+  root.querySelector('[data-komisariat]').appendChild(komisariat.el);
   const closeBtn = button('Wróć do piwnicy (Esc)', '#8a8170');
   root.querySelector('[data-actions]').appendChild(closeBtn);
 
@@ -144,7 +148,7 @@ export function createLocationMap(camera, board, { locations, goTo, isPlaying, s
     root.querySelector('[data-actions]').prepend(go);
   }
 
-  function render() { drawMap(); drawInfo(); garage.render(); }
+  function render() { drawMap(); drawInfo(); garage.render(); komisariat.render(); }
 
   function open() {
     if (isOpen) return;

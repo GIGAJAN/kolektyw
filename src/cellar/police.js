@@ -5,7 +5,7 @@ import { POLICE, POLICE_NEWS } from '../data/police.js';
 import { ITEMS } from '../data/items.js';
 import { METALS } from '../data/metals.js';
 import { state, removeItem, removeMetal } from '../state.js';
-import { addHeat } from './heat.js';
+import { addHeat, effectiveHeat } from './heat.js';
 import { autosave } from '../ui/savedFlash.js';
 
 let due = false; // set when you come home hot; the cellar plays the scene on arrival
@@ -15,12 +15,12 @@ const hasScanner = () => (state.upgrades.radio ?? 1) >= POLICE.radioLevelScanner
 
 // Called when you get home from a raid, after the night's cooling.
 export function armRaidCheck() {
-  due = state.heat >= POLICE.raidHeat;
+  due = effectiveHeat() >= POLICE.raidHeat;
 }
 export const raidDue = () => due;
 
 // Share of the ordinary scrap they take at this Heat (0..1).
-export function confiscationShare(heat = state.heat) {
+export function confiscationShare(heat = effectiveHeat()) {
   const t = Math.max(0, Math.min(1, (heat - POLICE.raidHeat) / (100 - POLICE.raidHeat)));
   const share = POLICE.shareAtRaidHeat + (POLICE.shareAtMaxHeat - POLICE.shareAtRaidHeat) * t;
   return hasCabinets() ? share * POLICE.cabinetShareMult : share;
@@ -51,7 +51,7 @@ export function carryOutRaid() {
 // Radio bulletin items about the militia (shown above the market news when Heat is high).
 export function policeBulletin() {
   const warnAt = hasScanner() ? POLICE.warnHeatScanner : POLICE.warnHeat;
-  if (state.heat < warnAt) return [];
+  if (effectiveHeat() < warnAt) return [];
   const n = hasScanner() ? POLICE_NEWS.scanner : POLICE_NEWS.warning;
   return [{ headline: n.headline, detail: n.detail, meaning: '', note: '' }];
 }

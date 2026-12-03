@@ -10,6 +10,12 @@
 // hut (ASLEEP), or both guards at the table with a bottle (VODKA). Either way he gets up
 // the moment he notices you, and from then on it's the same story as above.
 //
+// The second crew (roles 'young' = КАПИШОН and 'old' = МУСОР, see DUO_TUNING): the young one
+// does not summon, he walks up to you (APPROACH), and from <= confirmRange with a clear line he
+// fires a blank into the air (AIM): that is the ALARM. Every guard goes for you (raiseAlarm) and
+// nobody takes money until the raid ends. The old one trails behind him, rests a lot, and sends
+// the young one to check noises; he is bribable like the others, and he cuffs you if you go down.
+//
 // He only hits you if you are standing in front of him and refuse to pay. He only sets
 // the dog on you if you ignore him for the whole countdown. Freezing beats his ears,
 // the swaying beam beats his eyes, stepping back while the baton is up beats the baton,
@@ -17,9 +23,9 @@
 
 import * as THREE from 'three';
 import {
-  GUARD_TUNING, GUARD_VARIANT_TUNING, DOG_TUNING as D, HUT_TUNING as H, GUARD_LINES, rollGuardName, rollDogName,
+  GUARD_TUNING, GUARD_VARIANT_TUNING, DOG_TUNING as D, HUT_TUNING as H, GUARD_LINES, DUO_LINES, DUO_TUNING as DUO, rollGuardName, rollDogName,
 } from '../data/guards.js';
-import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam } from './guardModel.js';
+import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam, setFiring, setMuzzleFlash } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
 import { steer, blocksSight } from './navObstacles.js';
 import { SPOT } from '../data/stealth.js';
@@ -33,7 +39,7 @@ const _hitP = new THREE.Vector3();
 
 // The states in which he is dealing with a particular player (the depot uses this to
 // keep him on the same person, and to call him off when that person goes down).
-export const HOSTILE_STATES = ['summon', 'shakedown', 'beat', 'release', 'chase'];
+export const HOSTILE_STATES = ['summon', 'shakedown', 'beat', 'release', 'chase', 'approach', 'aim'];
 const SWING_PHASES = ['windup', 'strike', 'recover'];
 
 function pick(list) {
@@ -75,7 +81,7 @@ export class GuardPost {
    * @param {Function} o.onHit             (damage, fromPosition, source) => void — a baton blow
    *                                       (source 'baton') or a dog bite (source 'dog') landed
    */
-  constructor({ scene, waypoints, startIndex = 0, variant = 'kaban', onSay, onPrompt, onCaught, onNoise, onHit, blockers = [] }) {
+  constructor({ scene, waypoints, startIndex = 0, variant = 'kaban', crew = null, onSay, onPrompt, onCaught, onNoise, onHit, blockers = [] }) {
     this.scene = scene;
     this.blockers = blockers; // crates and walls (Box3): they block his eyes, never the dog's nose
     this.waypoints = waypoints;
@@ -87,6 +93,11 @@ export class GuardPost {
     this.onHit = onHit ?? (() => {});
 
     this.variant = variant;
+    this.role = variant === 'kapiszon' ? 'young' : variant === 'musor' ? 'old' : null; // the second crew
+    this.crew = crew;       // all the posts in the depot (the alarm goes to every one of them)
+    this.follow = null;     // old: the young one he trails behind
+    this.buddy = null;      // young: the old one he waits for
+    this.canCuff = this.role === 'old';
     this.t = { ...GUARD_TUNING, ...(GUARD_VARIANT_TUNING[variant] ?? {}) };
 
     this.guard = createGuard(variant);
@@ -135,6 +146,8 @@ export class GuardPost {
       pc: r(this.pace), od: this.overdue ? 1 : 0, sp: r(this.guard.userData.sip),
       // The baton: phase index and how far into it, so friends see the blow coming too.
       bp: sw ? SWING_PHASES.indexOf(sw.phase) : -1, bk: sw ? r(sw.k) : 0,
+      // The alarm (once per raid, kept to the end), the raised revolver and the muzzle flash.
+      al: this.alarmed ? 1 : 0, ak: r(this.guard.userData.aimK ?? 0), fl: this.flashT > 0 ? 1 : 0,
     };
   }
 
@@ -162,6 +175,12 @@ export class GuardPost {
     aimBeam(this.guard, snap.sw, beamDrop(this.state));
     if (this.beamBlockers) { this.guard.updateMatrixWorld(true); clipBeam(this.guard, this.beamBlockers); }
     setStrikePose(this.guard, snap.bp >= 0 ? SWING_PHASES[snap.bp] : null, snap.bk ?? 0);
+    this.alarmed = !!snap.al;
+    if (this.role === 'young') {
+      setFiring(this.guard, snap.ak ?? 0);
+      if (snap.fl && !(this.flashT > 0)) this.flashT = DUO.alarm.flashFor;   // the sound and flash start on the guest too
+      if (this.flashT > 0) { this.flashT -= dt; setMuzzleFlash(this.guard, this.flashT > 0); }
+    }
     animateGuard(this.guard, dt, snap.mv, (snap.pc || this.t.walkSpeed) / GUARD_TUNING.walkSpeed);
     animateDog(this.dog, dt, snap.da);
     this.updateLeash();
@@ -183,6 +202,12 @@ export class GuardPost {
     this.dogName = rollDogName();
 
     this.guard.position.copy(wps[this.startIndex]);
+    if (this.follow) {
+      // The old one starts a few metres behind the young one, back along the route.
+      const prev = wps[(this.startIndex - 1 + wps.length) % wps.length];
+      _v.subVectors(prev, wps[this.startIndex]).setY(0);
+      if (_v.length() > 0.01) this.guard.position.addScaledVector(_v.normalize(), Math.min(DUO.old.followGap, 0.9 * prev.distanceTo(wps[this.startIndex])));
+    }
     // Face the way he is about to walk (the model faces +z).
     this.guard.rotation.y = Math.atan2(
       wps[this.wpIndex].x - wps[this.startIndex].x,
@@ -204,6 +229,12 @@ export class GuardPost {
     this.awareness = 0; // 0..1: how sure he is that someone's there (1 = he's seen you)
     this.paid = false;
     this.swing = null;            // { phase: 'windup' | 'strike' | 'recover', t, k }
+    this.alarmed = false;         // the young one fired the alarm: hostile, and no money taken, until the raid is over
+    this.fireCd = 0;              // young: s until the revolver is loaded again
+    this.delegateCd = 0;          // old: s until he sends the young one to check a noise again
+    this.shot = false;            // young: the blank has been fired in this AIM
+    this.lostT = 0;               // young: s since he last saw you while closing in
+    this.flashT = 0;              // muzzle flash
     this.pursuit = 0;             // s spent chasing or beating since he last patrolled
     this.summonLeft = null;       // s left on the "come here" clock, or null when not counting
     this.overdue = false;         // you ignored the clock: too late to pay for this encounter
@@ -214,6 +245,8 @@ export class GuardPost {
     this.nextLine = 0;
     setStrikePose(this.guard, null);
     setSeated(this.guard, null);
+    setFiring(this.guard, 0);
+    setMuzzleFlash(this.guard, false);
     this.applyLook();
     this.onPrompt(null); // no bribe prompt left over from the last raid
 
@@ -233,7 +266,7 @@ export class GuardPost {
   }
 
   say(key) {
-    let lines = GUARD_LINES[key];
+    let lines = DUO_LINES[this.variant]?.[key] ?? GUARD_LINES[key] ?? GUARD_LINES.chase;
     if (!this.hasDog) {
       if (key === 'release') lines = GUARD_LINES.releaseSolo;
       lines = lines?.filter((l) => !/Шарик|собак/.test(l.ru));
@@ -244,7 +277,9 @@ export class GuardPost {
 
   // quiet: a friend's copy following the host — just the state, none of the side effects.
   setState(next, quiet = false) {
+    if (!quiet && this.alarmed && (next === 'summon' || next === 'shakedown')) { this.overdue = true; next = 'chase'; } // no more talking
     if (!quiet) {
+      if (this.state === 'aim' && next !== 'aim') { setFiring(this.guard, 0); this.shot = false; }
       if ((this.state === 'summon' || this.state === 'shakedown' || this.state === 'beat') && next !== this.state) {
         this.onPrompt(null);
       }
@@ -346,11 +381,14 @@ export class GuardPost {
   /** HUD: the deal window is closed (the pay prompt is gone). */
   showLate() {
     this.lateShown = true;
+    if (this.alarmed) { this.onPrompt(DUO.alarm.text); return; }
+    if (this.role === 'young') { this.onPrompt('Ten młody nie bierze łapówek — uciekaj'); return; }
     this.onPrompt(`Za późno na układy — ${this.hasDog ? 'pies spuszczony' : 'strażnik idzie po ciebie'}, uciekaj`);
   }
 
   /** What it costs right now to make him stop, or 0 if he is not taking money. */
   price() {
+    if (this.alarmed || this.role === 'young') return 0;   // the alarm is up (or he is the young one): nobody can be bought
     if (this.overdue) return 0;     // the deal window closed: "too late", no price at any state
     if (this.state === 'shakedown') return this.t.bribePrice;
     if (this.state === 'beat') return this.t.beatPrice;
@@ -370,6 +408,8 @@ export class GuardPost {
   /** The player went down under the baton or the dog. He is satisfied; back to the rounds. */
   playerDown() {
     if (this.dogMode === 'loose') this.dogMode = 'returning';
+    this.say(this.canCuff ? 'cuff' : 'beaten');
+    if (this.canCuff) { this.setState('giveup'); return; }
     this.say('beaten');
     this.setState('giveup');
   }
@@ -379,6 +419,63 @@ export class GuardPost {
     this.sausage = point.clone();
     this.dogMode = 'distracted';
     this.dogTimer = 0;
+  }
+
+  // --- the second crew -------------------------------------------------------
+
+  /** The blank goes off. Every guard in the depot (this one too) turns on you and stops taking money. */
+  fireAlarm(player) {
+    this.fireCd = DUO.young.fireCooldown;
+    this.flashT = DUO.alarm.flashFor;
+    this.say('alarm');
+    this.onNoise(DUO.alarm.noise);
+    for (const q of this.crew ?? [this]) q.raiseAlarm(player.position, this);
+  }
+
+  raiseAlarm(where, shooter) {
+    this.alarmed = true;
+    if (this === shooter) return;
+    if (this.rest) {
+      this.rest = null;
+      setSeated(this.guard, null);
+      if (this.dogMode === 'resting') this.dogMode = 'returning';
+    }
+    this.lastKnown.copy(where);
+    this.overdue = true;
+    this.pursuit = 0;
+    this.summonLeft = null;
+    if (this.hasDog && this.dogMode !== 'distracted') {
+      this.dogMode = 'loose'; this.dogTimer = 0; this.biteCooldown = 0.3; this.leash.visible = false;
+    }
+    if (!['chase', 'beat', 'release'].includes(this.state)) {
+      this.say(this.role === 'old' ? 'alarmHear' : 'chase');
+      this.setState('chase');
+    }
+  }
+
+  /** How long he keeps running after you: longer once the alarm is up. */
+  chaseLimit() {
+    return this.t.chaseMaxTime * (this.alarmed ? DUO.alarm.chaseMult : 1);
+  }
+
+  /** The old one, who heard something but is not sure: he sends the young one. Returns true if he handled it. */
+  delegate(player) {
+    const y = this.follow;
+    if (!y || this.awareness >= 0.5 || !['patrol', 'smoke', 'investigate', 'giveup'].includes(y.state)) return false;
+    if (this.delegateCd <= 0) {
+      this.delegateCd = DUO.old.delegateCooldown;
+      this.say('send');
+      y.sendCheck(player.position);
+      if (this.state === 'patrol') this.setState('smoke');   // he stops to rest while the young one goes
+    }
+    return true;
+  }
+
+  /** The young one is sent to look at a spot. */
+  sendCheck(point) {
+    if (!['patrol', 'smoke', 'investigate', 'giveup'].includes(this.state)) return;
+    this.lastKnown.copy(point);
+    if (this.state !== 'investigate') { this.say('suspicious'); this.setState('investigate'); } else this.timer = 0;
   }
 
   // --- senses -------------------------------------------------------------
@@ -518,7 +615,7 @@ export class GuardPost {
     } else if (s.phase === 'strike') {
       s.k = Math.min(1, s.t / T.swingTime);
       if (s.t >= T.swingTime) {
-        if (dist <= T.hitReach + 0.25) this.onHit(T.hitDamage, this.guard.position, 'baton');
+        if (dist <= T.hitReach + 0.25) this.onHit(T.hitDamage, this.guard.position, 'baton', this);
         s.phase = 'recover';
         s.t = 0;
         s.k = 0;
@@ -541,6 +638,9 @@ export class GuardPost {
     this.sinceDrink += dt;
     this.sinceSmoke += dt;
     this.age += dt;
+    this.fireCd -= dt;
+    this.delegateCd -= dt;
+    if (this.flashT > 0) { this.flashT -= dt; setMuzzleFlash(this.guard, this.flashT > 0); }
 
     _v.subVectors(player.position, this.guard.position);
     _v.y = 0;
@@ -560,10 +660,24 @@ export class GuardPost {
 
     switch (this.state) {
       case 'patrol': {
-        const wp = this.waypoints[this.wpIndex];
-        const left = this.moveToward(wp, T.walkSpeed, dt);
-        moving = true;
-        if (left < 0.3) this.wpIndex = (this.wpIndex + 1) % this.waypoints.length;
+        if (this.follow) {
+          // The old one is lazy: he trails the young one at a distance and stops when he catches up.
+          const gap = groundDist(this.guard.position, this.follow.guard.position);
+          if (gap > DUO.old.followGap + DUO.old.followSlack || (this.trailing && gap > DUO.old.followGap)) {
+            this.moveToward(this.follow.guard.position, T.walkSpeed, dt);
+            this.trailing = moving = true;
+          } else this.trailing = false;
+        } else {
+          const wp = this.waypoints[this.wpIndex];
+          // The young one never leaves the old one far behind: he walks at his pace, and waits if he is too far ahead.
+          const ahead = this.buddy ? groundDist(this.guard.position, this.buddy.guard.position) : 0;
+          if (!this.buddy || ahead < DUO.young.leadMax) {
+            pace = this.buddy ? Math.min(T.walkSpeed, this.buddy.t.walkSpeed * 1.25) : T.walkSpeed;
+            const left = this.moveToward(wp, pace, dt);
+            moving = true;
+            if (left < 0.3) this.wpIndex = (this.wpIndex + 1) % this.waypoints.length;
+          }
+        }
         if (this.sayTimer > 12) { this.say('patrol'); this.sayTimer = 0; }
 
         if (this.sinceDrink > this.nextDrink) {
@@ -583,8 +697,9 @@ export class GuardPost {
         const alert = !grace && (this.awareness >= 0.5 || this.hears(dist, player) || this.dogSmells(player));
         if (alert) {
           this.lastKnown.copy(player.position);
+          if (this.role === 'old' && this.delegate(player)) break;      // "Капишон, проверь!"
           this.say('suspicious');
-          this.setState('suspicious');
+          this.setState(this.role === 'young' ? 'investigate' : 'suspicious');
         }
         break;
       }
@@ -593,10 +708,12 @@ export class GuardPost {
         // A smoke break: he stops, switches the torch off and lights up. Without the beam
         // he only sees what's close; his ears and his dog's nose work as always.
         const alert = this.sees(dist, toPlayer, 0, player) || this.hears(dist, player) || this.dogSmells(player);
-        if (alert) {
+        if (alert && !(this.role === 'old' && this.delegate(player))) {
           this.lastKnown.copy(player.position);
           this.say('suspicious');
           this.setState('suspicious');
+        } else if (alert) {
+          this.lastKnown.copy(player.position);
         } else if (this.timer > T.smokeFor) {
           this.sinceSmoke = 0;
           this.nextSmoke = between(T.smokeEvery);
@@ -656,7 +773,11 @@ export class GuardPost {
         if (this.sayTimer > 2.2) { this.say('suspicious'); this.sayTimer = 0; }
         // He needs a real sighting to commit — hearing alone only makes him shout.
         this.watch(this.sees(dist, toPlayer, swayDeg, player), player, dt, 1.5);
-        if (this.awareness >= 1 && this.timer > T.reactionDelay) {
+        if (this.awareness >= 1 && this.timer > T.reactionDelay && this.alarmed) {
+          this.overdue = true;
+          this.say('chase');
+          this.setState('chase');
+        } else if (this.awareness >= 1 && this.timer > T.reactionDelay) {
           this.say('summonStart');
           this.onNoise(T.noiseOnShout);
           this.summonLeft = T.summonTime;
@@ -736,7 +857,7 @@ export class GuardPost {
         if (!this.swing && dist > T.escapeRange * 0.6) {
           // You got clear without paying. The clock carries on — unless it already ran out.
           if (this.overdue || this.dogMode === 'loose') {
-            if (this.pursuit > T.chaseMaxTime) { this.say('giveup'); this.setState('giveup'); }
+            if (this.pursuit > this.chaseLimit()) { this.say('giveup'); this.setState('giveup'); }
             else this.setState('chase');
           } else {
             if (this.summonLeft === null) this.summonLeft = T.summonTime;
@@ -775,9 +896,71 @@ export class GuardPost {
           // He caught up (you lost him mid-shakedown): money first, pay now and it all stops.
           this.say('shakedown');
           this.setState('shakedown');
-        } else if (this.pursuit > T.chaseMaxTime) {       // his knee and his lungs give out
+        } else if (this.pursuit > this.chaseLimit()) {       // his knee and his lungs give out
           this.say('giveup');
           this.setState('giveup');
+        }
+        break;
+      }
+
+      case 'investigate': {
+        // The young one walks to where something was heard, looks round, and goes back to the rounds.
+        this.watch(this.sees(dist, toPlayer, swayDeg, player), player, dt, 2);
+        if (this.awareness >= 1 && this.timer > T.reactionDelay * 0.5) {
+          this.overdue = true;
+          this.lostT = 0;
+          this.say('spot');
+          this.setState('approach');
+          break;
+        }
+        const left = groundDist(this.guard.position, this.lastKnown);
+        if (left > 1.5 && this.timer < DUO.young.investigateFor) {
+          pace = T.walkSpeed * DUO.young.investigateSpeed;
+          this.moveToward(this.lastKnown, pace, dt);
+          moving = true;
+          this.arrivedT = 0;
+        } else {
+          // At the spot (or out of patience): stand and look about.
+          this.arrivedT = (this.arrivedT ?? 0) + dt;
+          if (this.arrivedT > DUO.young.lookFor) { this.arrivedT = 0; this.setState('patrol'); }
+        }
+        if (this.sayTimer > 5) { this.say('suspicious'); this.sayTimer = 0; }
+        break;
+      }
+
+      case 'approach': {
+        // He has seen you, but he is by the book: he closes in until it is certain, no false alarms.
+        this.pursuit += dt;
+        this.overdue = true;
+        const seen = this.sees(dist, toPlayer, swayDeg, player);
+        if (seen) { this.lostT = 0; this.lastKnown.copy(player.position); } else this.lostT += dt;
+        if (seen && dist <= DUO.young.confirmRange) {
+          if (this.fireCd <= 0) { this.say('aim'); this.setState('aim'); }
+          else { this.say('chase'); this.setState('chase'); }          // the revolver is empty: baton instead
+          break;
+        }
+        pace = T.chaseSpeed * DUO.young.approachSpeed;
+        this.moveToward(seen ? player.position : this.lastKnown, pace, dt);
+        moving = true;
+        if (this.sayTimer > 3.5) { this.say('spot'); this.sayTimer = 0; }
+        if (this.lostT > DUO.young.loseSightFor) { this.say('suspicious'); this.setState('investigate'); }
+        else if (this.timer > DUO.young.approachMax) { this.say('giveup'); this.setState('giveup'); }
+        break;
+      }
+
+      case 'aim': {
+        // Revolver up, a warning shout: the cue. Then the bang, and the whole depot is after you.
+        this.overdue = true;
+        this.faceDirection(toPlayer, dt);
+        if (!this.shot) {
+          setFiring(this.guard, Math.min(1, this.timer / DUO.young.aimTime));
+          if (this.timer >= DUO.young.aimTime) {
+            if (this.sees(dist, toPlayer, swayDeg, player) || dist <= DUO.young.confirmRange * 0.6) { this.shot = true; this.fireAlarm(player); }
+            else { this.lostT = 0; this.setState('approach'); }     // you slipped out of sight: no shot
+          }
+        } else if (this.timer > DUO.young.aimTime + DUO.young.shotRecover) {
+          this.pursuit = 0;
+          this.setState('chase');
         }
         break;
       }

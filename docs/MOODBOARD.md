@@ -276,6 +276,8 @@ per the rules above they are described here, not uploaded.
 What it changed in the game: the guards now wear **late-Soviet / 1990s kit** (railway cap or ushanka,
 black quilted jacket, tracksuit bottoms), not a parade uniform. See [NPC_RAILWAY_GUARD.md](NPC_RAILWAY_GUARD.md).
 
+**The second crew (КАПИШОН, МУСОР):** a neat dark-blue kit (`tidyCoat` #1c2638, `tidyCapCrown` #1a2336) for the young one with a holstered revolver (`revolver` #2e3033, `holster` #2a1f16), a short yellow-white muzzle flash (`muzzleFlash` #fff1c8); a worn grey-blue militia coat and cap (`oldCoat` #3b4650, `oldCapCrown` #48535c), a white rubber PR-73 baton (`batonWhite` #d9d8d0) and steel handcuffs (`cuffSteel` #8f9296) for the old one. The "ZAKUTY" screen is cold dark blue-grey, not the red of a beating. See [NPC_RAILWAY_GUARD.md](NPC_RAILWAY_GUARD.md).
+
 **Kaban's silhouette:** fat but believable: the belly is part of the body, under a stretched grey sweater, and the black quilted jacket hangs open over it, its flaps pushed round the sides. Never a ball or half-sphere stuck on the front. Colours: `coat` #262a31, `coatDark` #1a1c21, `quilt` #14161a, `sweater` #59564f (src/data/guards.js).
 
 ## 8. Mood keywords

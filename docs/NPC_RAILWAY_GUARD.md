@@ -374,6 +374,34 @@ copper trade is exactly the decision the raid is built around.
 Shared files touched: `src/data/` (his numbers, the two consumables) and `state.js` (what is in your
 pockets). Agree on those in **#4** before anyone starts, or you will be merging by hand.
 
+## The second crew: КАПИШОН and МУСОР
+
+Two more guards walk their own beat in the north of the depot (east of the turnouts, up to the far end
+and back past the water tower), **at the same time** as КАБАН and СУХАРЬ: four guards in all. No dogs,
+no hut. All numbers: `GUARD_VARIANT_TUNING.kapiszon / musor` and `DUO_TUNING` in `src/data/guards.js`.
+
+| | КАПИШОН (the young stickler) | МУСОР (the old ex-militiaman) |
+|---|---|---|
+| Look | thin, pressed dark-blue kit, straight cap, clean face, revolver in a holster on the right hip | wide and heavy, belly over the belt, jowls, grey-blue militia coat and cap, **white rubber PR-73 baton**, **handcuffs** on the left hip |
+| Pace | quick, sharp eyes and ears (26 m), chases long (15 s); waits when the old one is more than 7 m behind | slow, lazy: trails the young one at about 4-6 m and takes a smoke break every 10-20 s |
+| Bribe | never (by the book) | yes, 60 (90 once he hits), same 15 s window; never after the alarm |
+| Noise | walks to check it himself | does not go: "Капишон, проверь!" and rests while the young one checks |
+| Blow | fast and light (10) | slow windup (0.7 s), hits hard (45) |
+
+**The alarm.** КАПИШОН never shoots at once. When he sees you he walks up (APPROACH) and only from
+**8 m with a clear line** does he raise the revolver (AIM, 0.8 s, the player's cue) and fire a blank into
+the air: a loud bang and muzzle flash, no damage. Every guard in the depot then comes for you and **nobody
+takes money until the raid ends** ("ALARM! ... żadnych układów"). If you slip out of sight while the revolver
+goes up, he lowers it and keeps looking. Reload: 12 s.
+
+**Handcuffs.** If you go down under МУСОР's baton, or down to anyone while МУСОР is hostile within 3 m,
+he cuffs you: the "ZAKUTY" screen, the raid ends as caught, and you get a **summons to the militia**
+(`state.summons`). While it is unpaid, Heat counts **+20** (`effectiveHeat()` in `src/cellar/heat.js`, shown on the
+Heat meter as "wezwanie: +20"). Pay **150** at the **Komisariat** panel on the cellar's map screen to clear it.
+Avoidable: his windup is slow and readable; step back while the white baton is up.
+
+Multiplayer: the host runs all four; the snapshot carries the alarm flag, the raised revolver and the flash.
+
 ## Still to decide
 
 1. Bribe with money, with a bottle, or both?

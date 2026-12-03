@@ -11,6 +11,9 @@ export const POLICE = {
   cabinetShareMult: 0.6,  // with cabinets they take less of the ordinary scrap...
   safeMetals: ['gold', 'silver', 'palladium', 'platinum'], // ...and never touch these
   radioLevelScanner: 3,   // radio upgrade level that is a police scanner
+  // The summons (wezwanie na milicję): the old depot guard cuffs you and writes you up.
+  summonsHeat: 20,        // Heat points added on top of the real Heat while the summons is unpaid (0-100 scale)
+  summonsBribe: 150,      // rubles to pay at the Komisariat to make it go away
 };
 
 // The scene timeline, in seconds from the start.

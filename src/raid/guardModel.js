@@ -75,6 +75,41 @@ const VARIANTS = {
     hollow: true,
     browTilt: -0.24, moustache: 'thin', noseScale: 0.85, doubleChin: false, goldTooth: true,
   },
+  // The second crew reuses the same builder with a few switches: tidy / young (clean face, pressed
+  // kit, the revolver at the hip) and an old heavy man (militia grey-blue, the white baton, cuffs).
+  // КАПИШОН: thin, tall for his age, uniform too neat, cap straight, eager.
+  kapiszon: {
+    skin: C.skinYoung, skinShade: C.skinYoungShade,
+    hipY: 0.84, legLen: 0.80, legR: 0.082, legSpread: 0.105,
+    boot: [0.15, 0.11, 0.28],
+    torso: [0.42, 0.70, 0.27], torsoY: 1.19,
+    armLen: 0.68, armR: 0.068, shoulderY: 1.50, shoulderX: 0.245,
+    neckY: 1.59, neckR: 0.058, neckH: 0.12,
+    headR: 0.132, headY: 1.74, headStretch: 1.12,
+    capR: 0.150, capTilt: 0, hat: 'cap',
+    hollow: false, young: true, tidy: true,
+    coatColor: C.tidyCoat, coatDark: C.tidyCoatDark, trousers: C.tidyCoatDark, belt: C.tidyBelt,
+    capColors: { crown: C.tidyCapCrown, top: C.tidyCapTop },
+    browTilt: 0.04, moustache: 'none', noseScale: 0.75, doubleChin: false, goldTooth: false,
+    holster: true,
+  },
+  // МУСОР: old, wide and heavy, belly over the belt, jowls. A militia-grey coat, a big flat cap,
+  // the white rubber baton and the handcuffs on his belt.
+  musor: {
+    skin: C.skinDried, skinShade: C.skinDriedShade,
+    hipY: 0.80, legLen: 0.76, legR: 0.115, legSpread: 0.15,
+    boot: [0.18, 0.12, 0.31],
+    torso: [0.66, 0.70, 0.44], torsoY: 1.16,
+    armLen: 0.62, armR: 0.095, shoulderY: 1.43, shoulderX: 0.37,
+    neckY: 1.52, neckR: 0.10, neckH: 0.09,
+    headR: 0.165, headY: 1.66, headStretch: 0.98,
+    capR: 0.19, capTilt: -0.05, hat: 'cap',
+    hollow: false, old: true, belly: 0.20,
+    coatColor: C.oldCoat, coatDark: C.oldCoatDark, trousers: C.oldTrousers,
+    capColors: { crown: C.oldCapCrown, top: C.oldCapTop },
+    browTilt: 0.34, moustache: 'thin', noseScale: 1.05, doubleChin: true, goldTooth: false,
+    whiteBaton: true, cuffs: true,
+  },
 };
 
 // A limb that swings from its top end: the mesh hangs below an empty pivot, so
@@ -113,13 +148,15 @@ function buildFace(parent, v) {
     put(b(0.30, 0.12, 0.06, C.eyeWhite), s * 0.38, 0.14, 0.04);          // yellowed white
     put(b(0.12, 0.11, 0.04, C.eye), s * 0.35, 0.135, 0.075);             // pupil, drifting inward
     put(b(0.36, 0.09, 0.08, v.skin), s * 0.38, 0.215, 0.06);             // heavy lid over the top half
-    put(b(0.36, 0.09, 0.07, v.skinShade), s * 0.38, 0.03, 0.04);         // the bag underneath
-    put(b(0.28, 0.03, 0.04, C.mouth), s * 0.38, -0.02, 0.07);            // ...and its fold
+    if (!v.young) {
+      put(b(0.36, 0.09, 0.07, v.skinShade), s * 0.38, 0.03, 0.04);       // the bag underneath
+      put(b(0.28, 0.03, 0.04, C.mouth), s * 0.38, -0.02, 0.07);          // ...and its fold
+    }
     // Brows: knitted down on the swollen one (angry), lifted inward on the dried one (sad).
     const brow = put(b(0.44, 0.10, 0.12, C.brow), s * 0.40, 0.33, 0.06);
     brow.rotation.z = s * v.browTilt;
     // Crow's feet at the outer corners.
-    for (const k of [-1, 1]) {
+    for (const k of v.young ? [] : [-1, 1]) {
       const line = put(b(0.16, 0.025, 0.03, C.mouth), s * 0.70, 0.14 + k * 0.06, 0.01);
       line.rotation.z = s * k * 0.35;
     }
@@ -127,9 +164,9 @@ function buildFace(parent, v) {
     parent.add(at(box(R * 0.12, R * 0.36, R * 0.24, v.skin), s * R * 1.0, R * 0.02 * sy, 0));
     parent.add(at(box(R * 0.04, R * 0.22, R * 0.14, v.skinShade), s * R * 1.06, R * 0.02 * sy, R * 0.01));
     // Grey hair at the temples, sticking out under the cap.
-    parent.add(at(box(R * 0.14, R * 0.32, R * 0.50, C.hair), s * R * 0.93, R * 0.30 * sy, -R * 0.12));
+    parent.add(at(box(R * 0.14, R * 0.32, R * 0.50, v.young ? C.stubble : C.hair), s * R * 0.93, R * 0.30 * sy, -R * 0.12));
   }
-  if (!v.hollow) {
+  if (!v.hollow && !v.young) {
     // Two vertical frown lines between the brows.
     for (const s of [-1, 1]) put(b(0.03, 0.13, 0.04, C.mouth), s * 0.07, 0.28, 0.05);
   }
@@ -138,7 +175,7 @@ function buildFace(parent, v) {
   const n = v.noseScale;
   put(b(0.16 * n, 0.30, 0.16, v.skin), 0, 0.14, 0.06);
   put(ball(0.25 * n, C.nose), 0, -0.06, 0.14 * n);
-  put(ball(0.19 * n, C.noseTip, 7, 5), 0, -0.12, 0.24 * n);
+  put(ball(0.19 * n, v.young ? C.nose : C.noseTip, 7, 5), 0, -0.12, 0.24 * n);
   for (const s of [-1, 1]) {
     put(ball(0.12 * n, C.nose, 6, 5), s * 0.15 * n, -0.15, 0.10);
     put(b(0.07, 0.04, 0.05, C.nostril), s * 0.08, -0.29, 0.17 * n);
@@ -149,7 +186,7 @@ function buildFace(parent, v) {
     if (v.hollow) {
       put(b(0.30, 0.46, 0.08, v.skinShade), s * 0.58, -0.14, 0.0);
       put(b(0.30, 0.08, 0.08, v.skin), s * 0.56, 0.10, 0.03);
-    } else {
+    } else if (!v.young) {
       put(b(0.40, 0.28, 0.06, C.capillaries), s * 0.58, -0.08, 0.0);
       for (const [dx, dy] of [[0.0, 0.04], [0.10, -0.06], [-0.08, -0.10], [0.06, -0.16]]) {
         put(b(0.06, 0.04, 0.03, C.veins), s * (0.58 + dx), -0.08 + dy, 0.04);
@@ -164,14 +201,14 @@ function buildFace(parent, v) {
       const end = put(b(0.13, 0.28, 0.12, C.moustache), s * 0.30, -0.45, 0.06);
       end.rotation.z = s * 0.18;
     }
-  } else {
+  } else if (v.moustache !== 'none') {
     put(b(0.46, 0.05, 0.07, C.moustache), 0, -0.32, 0.08);
   }
 
   // --- mouth: the dried one's jaw hangs open, and there is a gold tooth in it ---
-  const mouthH = v.goldTooth ? 0.11 : 0.06;
+  const mouthH = v.goldTooth ? 0.11 : v.young ? 0.035 : 0.06;
   put(b(0.42, mouthH, 0.06, C.mouth), 0, -0.45, 0.02);
-  put(b(0.34, 0.06, 0.06, C.lip), 0, -0.45 - mouthH / 2 - 0.03, 0.04);  // lower lip, thick and slack
+  if (!v.young) put(b(0.34, 0.06, 0.06, C.lip), 0, -0.45 - mouthH / 2 - 0.03, 0.04);  // lower lip, thick and slack
   for (const s of [-1, 1]) {
     const corner = put(b(0.08, 0.035, 0.05, C.mouth), s * 0.23, -0.49, 0.02);
     corner.rotation.z = -s * 0.6;                                         // turned down
@@ -179,9 +216,11 @@ function buildFace(parent, v) {
   if (v.goldTooth) put(b(0.08, 0.07, 0.03, C.goldTooth), 0.08, -0.44, 0.05);
 
   // --- stubble over the jaw, a double chin, and the back of the head ---
-  const jaw = ball(0.72, C.stubble, 9, 6);
-  jaw.scale.set(1.0, 0.42, 0.72);
-  parent.add(at(jaw, 0, -R * 0.60 * sy, R * 0.30));
+  if (!v.young) {
+    const jaw = ball(0.72, C.stubble, 9, 6);
+    jaw.scale.set(1.0, 0.42, 0.72);
+    parent.add(at(jaw, 0, -R * 0.60 * sy, R * 0.30));
+  }
   if (v.doubleChin) {
     const chin = ball(0.60, v.skinShade);
     chin.scale.set(1.05, 0.42, 0.75);
@@ -193,7 +232,7 @@ function buildFace(parent, v) {
     }
   }
   // Grey hair across the back, so from behind he is still somebody.
-  parent.add(at(box(R * 1.5, R * 0.40, R * 0.40, C.hair), 0, R * 0.22 * sy, -R * 0.84));
+  parent.add(at(box(R * 1.5, R * 0.40, R * 0.40, v.young ? C.stubble : C.hair), 0, R * 0.22 * sy, -R * 0.84));
 }
 
 // --- headgear ---------------------------------------------------------------
@@ -204,11 +243,11 @@ function buildCap(v) {
   const cap = new THREE.Group();
   const R = v.capR;
 
-  const crown = cyl(R * 1.17, R * 1.0, 0.085, C.capCrown, 14);
+  const crown = cyl(R * 1.17, R * 1.0, 0.085, v.capColors?.crown ?? C.capCrown, 14);
   at(crown, 0, 0.030, -0.006);
   crown.rotation.x = -0.07;                       // front lifted a little: the saddle
   cap.add(crown);
-  const top = cyl(R * 1.17, R * 1.17, 0.010, C.capCrownTop, 14);
+  const top = cyl(R * 1.17, R * 1.17, 0.010, v.capColors?.top ?? C.capCrownTop, 14);
   at(top, 0, 0.074, -0.004);
   top.rotation.x = -0.07;
   cap.add(top);
@@ -317,6 +356,14 @@ function buildCoatDetail(body, v) {
   tab.rotation.z = 0.35;
   body.add(tab);
   body.add(at(box(0.012, 0.012, 0.006, C.brass), -tw * 0.27, top - 0.09, front + 0.010));
+  if (v.tidy) {
+    // Nothing has fallen off him yet: the second tab, with a shiny badge.
+    const tab2 = box(0.040, 0.026, 0.006, C.coatDark);
+    at(tab2, tw * 0.27, top - 0.09, front + 0.006);
+    tab2.rotation.z = -0.35;
+    body.add(tab2);
+    body.add(at(box(0.012, 0.012, 0.006, C.tidyBadge), tw * 0.27, top - 0.09, front + 0.010));
+  }
 
   // ОХРАНА patch on the left chest: black, with a yellow line where the letters are.
   body.add(at(box(tw * 0.30, 0.050, 0.006, C.patch), -tw * 0.24, v.torsoY + th * 0.18, front));
@@ -333,7 +380,7 @@ function buildCoatDetail(body, v) {
     body.add(at(box(tw * 0.26, th * 0.22, 0.010, C.coatDark), s * tw * 0.26, v.torsoY - th * 0.26, front));
     const flap = box(tw * 0.27, 0.030, 0.014, C.coat);
     at(flap, s * tw * 0.26, v.torsoY - th * 0.14, front + 0.004);
-    if (s > 0) flap.rotation.z = -0.45;
+    if (s > 0 && !v.tidy) flap.rotation.z = -0.45;   // the tidy one's flaps are pressed
     body.add(flap);
   }
 
@@ -363,6 +410,28 @@ function buildCoatDetail(body, v) {
   body.add(at(box(tw * 1.01, 0.03, td * 1.01, C.coatDark), 0, v.torsoY - th / 2 + 0.012, 0));
 }
 
+// Handcuffs hanging off the belt at the left hip: two steel rings and a short chain.
+function addCuffs(body, v) {
+  const g = new THREE.Group();
+  at(g, -v.torso[0] * 0.30, v.hipY - 0.02, v.torso[2] / 2 + 0.02);
+  for (const dx of [-0.035, 0.035]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 5, 10), mat(C.cuffSteel));
+    at(ring, dx, -0.04, 0);
+    g.add(ring);
+  }
+  g.add(at(box(0.07, 0.010, 0.010, C.cuffSteel), 0, -0.01, 0));
+  body.add(g);
+}
+
+// A leather holster on the right hip with the revolver's grip sticking up out of it.
+function addHolster(body, v) {
+  const g = new THREE.Group();
+  at(g, v.torso[0] / 2 + 0.03, v.hipY - 0.04, 0.03);
+  g.add(box(0.05, 0.16, 0.09, C.holster));
+  g.add(at(box(0.026, 0.07, 0.04, C.revolverGrip), 0, 0.10, -0.01));
+  body.add(g);
+}
+
 // A closed fist at the end of an arm, with the knuckles on the outside (side = -1 for the
 // left hand, +1 for the right) and the thumb wrapped over the top. Whatever he holds is
 // added to the returned group and runs straight through the middle of the fist.
@@ -380,6 +449,7 @@ function fist(arm, v, side) {
 // the baton arm hangs and swings.
 const TORCH_ARM = -0.38;
 const STRIKE_RAISED = -2.75;     // baton above and slightly behind the head
+const FIRE_ARM = -2.25;          // the revolver arm raised to the sky
 const STRIKE_DOWN = -0.85;       // the end of the blow: arm forward, baton level
 
 export function createGuard(variantName = 'kaban') {
@@ -391,17 +461,17 @@ export function createGuard(variantName = 'kaban') {
   // --- legs (tracksuit bottoms, not regulation) ---
   const legs = [];
   for (const side of [-1, 1]) {
-    const leg = limb(v.legR, v.legLen, C.tracksuit);
+    const leg = limb(v.legR, v.legLen, v.trousers ?? C.tracksuit);
     leg.position.set(side * v.legSpread, v.hipY, 0);
     // Two white side stripes: tracksuit bottoms, because they are the only trousers he has left.
     // (Two, not three: three is a real brand's mark, and we keep real brands out of our art.)
-    for (const k of [-0.5, 0.5]) {
+    for (const k of v.trousers ? [] : [-0.5, 0.5]) {
       const stripe = box(0.010, v.legLen * 0.92, 0.008, C.stripe);
       at(stripe, side * v.legR * 0.97, -v.legLen / 2, k * 0.022);
       leg.add(stripe);
     }
     // The hem bunches over the boot.
-    leg.add(at(new THREE.Mesh(new THREE.CylinderGeometry(v.legR * 1.22, v.legR * 1.1, 0.07, 8), mat(C.tracksuit)),
+    leg.add(at(new THREE.Mesh(new THREE.CylinderGeometry(v.legR * 1.22, v.legR * 1.1, 0.07, 8), mat(v.trousers ?? C.tracksuit)),
       0, -v.legLen + 0.04, 0));
     const boot = box(v.boot[0], v.boot[1], v.boot[2], C.boots);
     at(boot, 0, -v.legLen - v.boot[1] / 2 + 0.02, 0.04);   // toes forward
@@ -418,10 +488,10 @@ export function createGuard(variantName = 'kaban') {
     // Kaban: the jacket hangs open over his belly (src/raid/guardJacket.js).
     leashAnchor.position.copy(buildOpenJacket(body, v).leashAt);
   } else {
-    const torso = box(v.torso[0], v.torso[1], v.torso[2], C.coat);
+    const torso = box(v.torso[0], v.torso[1], v.torso[2], v.coatColor ?? C.coat);
     torso.position.y = v.torsoY;
     body.add(torso);
-    const belt = box(v.torso[0] * 1.02, 0.07, v.torso[2] * 1.02, C.belt);
+    const belt = box(v.torso[0] * 1.02, 0.07, v.torso[2] * 1.02, v.belt ?? C.belt);
     belt.position.y = v.hipY + 0.06;
     body.add(belt);
     const buckle = box(0.07, 0.055, 0.02, C.buckle);
@@ -431,16 +501,25 @@ export function createGuard(variantName = 'kaban') {
     body.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 5, 10), mat(C.brass)),
       -v.torso[0] / 2 - 0.006, v.hipY + 0.06, 0.05));
     buildCoatDetail(body, v);
-    // The bottle in the coat pocket.
+    if (v.belly) {
+      // An old man's belly over the belt: one soft shape, wider than deep, hiding the buckle.
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), mat(v.coatColor));
+      belly.scale.set(v.torso[0] * 0.50, v.torso[1] * 0.34, v.belly);
+      body.add(at(belly, 0, v.hipY + 0.20, v.torso[2] / 2 - 0.06));
+    }
+    if (v.cuffs) addCuffs(body, v);
+    if (v.holster) addHolster(body, v);
+    // The bottle in the coat pocket (the tidy young one and the old militiaman have none).
     const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 7), mat(C.bottle));
     bottle.position.set(v.torso[0] / 2 - 0.08, v.hipY + 0.20, v.torso[2] / 2 - 0.02);
     bottle.rotation.z = 0.12;
+    bottle.visible = !v.tidy && !v.old;
     body.add(bottle);
   }
   body.add(leashAnchor);
 
   // --- left arm: the torch ---
-  const armL = limb(v.armR, v.armLen, C.coat);
+  const armL = limb(v.armR, v.armLen, v.coatColor ?? C.coat);
   armL.position.set(-v.shoulderX, v.shoulderY, 0);
   armL.rotation.x = TORCH_ARM;
   // The OKT armband, worn on the left sleeve.
@@ -493,7 +572,7 @@ export function createGuard(variantName = 'kaban') {
   beamPivot.add(cone);
 
   // --- right arm: the baton ---
-  const armR = limb(v.armR, v.armLen, C.coat);
+  const armR = limb(v.armR, v.armLen, v.coatColor ?? C.coat);
   armR.position.set(v.shoulderX, v.shoulderY, 0);
   armR.add(at(cyl(v.armR * 1.1, v.armR * 1.1, 0.045, C.cuff), 0, -v.armLen + 0.03, 0));
   const handR = fist(armR, v, 1);
@@ -504,10 +583,39 @@ export function createGuard(variantName = 'kaban') {
   const baton = new THREE.Group();
   baton.rotation.x = 1.1;
   handR.add(baton);
-  baton.add(at(rod(0.019, 0.019, 0.46, C.baton, 7), 0, 0, 0.21));      // shaft
-  baton.add(at(rod(0.023, 0.023, 0.13, C.batonGrip, 7), 0, 0, -0.03));  // ribbed grip
+  const batonColor = v.whiteBaton ? C.batonWhite : C.baton;
+  const gripColor = v.whiteBaton ? C.batonWhiteGrip : C.batonGrip;
+  baton.add(at(rod(0.019, 0.019, 0.46, batonColor, 7), 0, 0, 0.21));      // shaft
+  baton.add(at(rod(0.023, 0.023, 0.13, gripColor, 7), 0, 0, -0.03));  // ribbed grip
+  if (v.whiteBaton) {
+    // PR-73: a short side handle on the grip, and a thicker tip.
+    const side = cyl(0.014, 0.014, 0.12, gripColor, 6);
+    side.rotation.z = Math.PI / 2;
+    baton.add(at(side, 0.05, 0, 0.05));
+    baton.add(at(rod(0.026, 0.026, 0.06, batonColor, 7), 0, 0, 0.43));
+  }
   baton.add(at(rod(0.030, 0.030, 0.012, C.batonGrip, 8), 0, 0, 0.04));  // guard ring
   baton.add(at(rod(0.016, 0.016, 0.04, C.belt, 6), 0, 0, -0.11));       // pommel
+
+  // The blank-firing revolver (kapiszon only): shown in his fist instead of the baton while he fires into the air.
+  let revolver = null, flash = null, flashLight = null;
+  if (v.holster) {
+    revolver = new THREE.Group();
+    revolver.rotation.x = 1.32;             // arm raised: it points up and forward
+    revolver.visible = false;
+    revolver.add(at(rod(0.014, 0.014, 0.16, C.revolver, 6), 0, 0.02, 0.12));       // barrel
+    revolver.add(at(rod(0.030, 0.030, 0.07, C.revolver, 8), 0, 0.01, 0.03));       // cylinder
+    revolver.add(at(box(0.026, 0.09, 0.04, C.revolverGrip), 0, -0.05, -0.03));     // grip
+    flash = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 6), new THREE.MeshBasicMaterial({ color: C.muzzleFlash }));
+    flash.rotation.x = Math.PI / 2;
+    flash.position.set(0, 0.02, 0.30);
+    flash.visible = false;
+    revolver.add(flash);
+    flashLight = new THREE.PointLight(C.muzzleFlash, 0, 16, 1.6);   // stays in the scene at zero (see setTorch)
+    flashLight.position.set(0, 0.02, 0.3);
+    revolver.add(flashLight);
+    handR.add(revolver);
+  }
 
   // A small faceted glass, held instead of the baton when he sits drinking in the hut.
   // Tilted so it is upright with the arm resting on the table, and tips when he drinks.
@@ -555,13 +663,14 @@ export function createGuard(variantName = 'kaban') {
     height: v.headY + v.headR * v.headStretch + 0.16,
     parts: {
       body, legL: legs[0], legR: legs[1], armL, armR, headPivot,
-      handL, handR, torch, baton, glass, lens, beamPivot, light, cone, leashAnchor,
+      handL, handR, torch, baton, glass, lens, beamPivot, light, cone, leashAnchor, revolver, flash, flashLight,
     },
     phase: Math.random() * 6.28,
     sway: Math.random() * 6.28,
     strikeAngle: null,
     strikeLean: 0,
     hipY: v.hipY,
+    aimK: 0,        // 0..1: arm raised with the revolver (setFiring)
     seated: null,   // null | 'sleep' | 'drink' — see setSeated()
     sip: 0,         // 0..1, how far the glass is raised while drinking
     smoke,          // the cigarette and its smoke (guardSmoke.js)
@@ -586,7 +695,8 @@ export function animateGuard(guard, dt, moving, speedScale = 1) {
   p.legR.rotation.z = 0;
   p.headPivot.rotation.x = 0.16;          // head carried forward
   p.armL.rotation.x = TORCH_ARM + s * 0.06;   // the torch arm stays out in front
-  p.armR.rotation.x = u.strikeAngle ?? s * 0.30;
+  const aimed = u.aimK > 0 ? THREE.MathUtils.lerp(s * 0.30, FIRE_ARM, u.aimK) : s * 0.30;
+  p.armR.rotation.x = u.strikeAngle ?? aimed;
 
   // The dip is deeper on the bad leg, so the limp reads from a distance and in footsteps.
   const dip = Math.max(0, -s) * 0.030 + Math.max(0, s) * 0.012;
@@ -653,6 +763,23 @@ export function setTorch(guard, on) {
 /** The papirosa: lit and in his mouth, or not. The smoke cycle is in guardSmoke.js. */
 export function setSmoking(guard, on) {
   guard.userData.smoking = on;
+}
+
+/** Raises the revolver (k 0..1; 0 puts the baton back in his fist). Kapiszon only; harmless on the others. */
+export function setFiring(guard, k) {
+  const u = guard.userData, p = u.parts;
+  if (!p.revolver) return;
+  u.aimK = k;
+  p.revolver.visible = k > 0;
+  p.baton.visible = k <= 0 && u.seated !== 'drink';
+}
+
+/** The muzzle flash: a cone and a point light for a moment. */
+export function setMuzzleFlash(guard, on) {
+  const p = guard.userData.parts;
+  if (!p.flash) return;
+  p.flash.visible = on;
+  p.flashLight.intensity = on ? 14 : 0;
 }
 
 // The baton blow, in three phases, each driven by k from 0 to 1:

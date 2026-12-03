@@ -18,7 +18,7 @@ import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
 import { currentNoise, currentVisibility, currentBodyPoints, currentHidden } from './stealth.js';
 import { SPOT } from '../data/stealth.js';
 import { CONTROLS } from '../data/controls.js';
-import { state } from '../state.js';
+import { state, saveGame } from '../state.js';
 import { addWagons, WAGONS } from './depotWagons.js';
 import { createLadders } from './ladders.js';
 import { createHiding } from './hiding.js';
@@ -49,7 +49,7 @@ import { createTerrain } from './depotTerrain.js';
 import { createShuntingSignal } from './depotSignal.js';
 import { createSodiumLamp } from './depotLamp.js';
 import { mergeStatic } from './mergeStatic.js';
-import { GUARD_TUNING } from '../data/guards.js';
+import { GUARD_TUNING, DUO_TUNING } from '../data/guards.js';
 import { SHADOW_TUNING } from '../data/depot.js';
 import { createDepotShadows } from './depotShadows.js';
 
@@ -390,6 +390,9 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // СУХАРЬ walks the yard's rim: down the west lane between the fence and the storage track,
   // along the south wall, up the east lane past the lorry, and back along the north side.
   const route2 = [V(9.2, 5.5), V(9.2, -55.5), V(46, -55.5), V(46, 5.5), V(24, 5.5)];
+  // The second crew, КАПИШОН and МУСОР, walk their own beat in the north: the open ground east of the
+  // turnouts, up to the far end of the yard and back past the water tower. Nowhere near the other two.
+  const routeDuo = [V(20, 62), V(20, 90), V(46, 90), V(52, 60), V(42, 26), V(38, 50)];
   const loop = (r) => [...r, r[0]];
 
   // The goods yard's paving: big slabs, gone to bare trodden earth along the guard's beat,
@@ -504,17 +507,24 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
 
   // Caught by a dog, or beaten to the ground: a red flash, then you're sent home
   // and lose part of the bag.
-  function caught(text = 'ZŁAPANY') {
+  function caught(text = 'ZŁAPANY', sub = '') {
     if (caughtTimer > 0) return;
     caughtTimer = 2.2;
-    hud.caught(true, text);
+    hud.caught(true, text, sub);
+  }
+  // The old one cuffs you: the same loss as being caught, plus a summons to the militia (state.summons,
+  // +20 Heat until you pay it off at the Komisariat, src/cellar/komisariat.js).
+  function cuffed() {
+    state.summons = true;
+    saveGame();   // the raid ends in a moment; make sure the summons is on disk
+    caught('ZAKUTY', 'Dostałeś wezwanie na milicję. Komisariat wyjaśni resztę.');
   }
 
   // Baton blows. Health only matters inside the depot, so it lives here and is
   // full again every time you arrive or get sent back to the car.
   let health = 100;
   const push = new THREE.Vector3();
-  function hit(damage, from, source = 'baton') {
+  function hit(damage, from, source = 'baton', by = null) {
     if (caughtTimer > 0) return;
     health = Math.max(0, health - damage);
     hud.health(health);
@@ -527,7 +537,10 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       // You're down: whoever was after you is satisfied (on a friend's computer the host decides).
       if (mirroring()) send({ t: 'gdown' });
       else for (const p of posts) if (p.isHostile() && isMe(p.targetId)) p.playerDown();
-      caught(source === 'dog' ? 'POGRYZIONY' : 'POBITY');
+      // Down under the old one's baton, or down with him standing over you: handcuffs, not just a beating.
+      const cuffer = by?.canCuff || posts.some((p) => p.canCuff && p.isHostile() && flat2(p.guard.position, camera.position) < DUO_TUNING.old.cuffRange);
+      if (cuffer) cuffed();
+      else caught(source === 'dog' ? 'POGRYZIONY' : 'POBITY');
     }
   }
 
@@ -545,9 +558,9 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     onCaught: () => (isMe(post.targetId) ? caught() : sendTo(post.targetId, { t: 'gcaught' })),
     onNoise: (n) => (isMe(post.targetId) ? (noise = Math.min(100, noise + n)) : sendTo(post.targetId, { t: 'gnoise', n })),
     // A baton blow or a dog bite landed on the player he is dealing with.
-    onHit: (d, from, source) => (isMe(post.targetId)
-      ? hit(d, from, source)
-      : sendTo(post.targetId, { t: 'ghit', d, x: from.x, z: from.z, s: source })),
+    onHit: (d, from, source, by) => (isMe(post.targetId)
+      ? hit(d, from, source, by)
+      : sendTo(post.targetId, { t: 'ghit', d, x: from.x, z: from.z, s: source, c: by?.canCuff ? 1 : 0 })),
   });
   const shared = { scene };
   // Each guard starts at the point of his route that is farthest from where you
@@ -557,7 +570,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // Each guard gets his own sounds (keys, steps, muttering, his dog). A line on the
   // HUD also plays as a murmur or a shout from that guard.
   const guardSounds = [];
-  const makePost = (variant, route) => {
+  const makePost = (variant, route, crew) => {
     const index = guardSounds.length;
     const routed = {};
     const post = new GuardPost({
@@ -573,8 +586,9 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       onPrompt: (text) => routed.onPrompt?.(text),
       onCaught: () => routed.onCaught?.(),
       onNoise: (n) => routed.onNoise?.(n),
-      onHit: (d, from, source) => routed.onHit?.(d, from, source),
+      onHit: (d, from, source, by) => routed.onHit?.(d, from, source, by),
       variant,
+      crew,
       waypoints: route,
       startIndex: farthestFromStart(route),
       blockers: colliders.slice(0, crateCount), // crates and wagons: they block his eyes, never the dog's nose
@@ -585,7 +599,17 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     guardSounds.push(createGuardSounds(post, scene));
     return post;
   };
-  const posts = [makePost('kaban', route1), makePost('suchar', route2)];
+  const posts = [];
+  posts.push(makePost('kaban', route1, posts), makePost('suchar', route2, posts));
+  // The second crew (no dogs, no hut): КАПИШОН walks the beat a few metres ahead of МУСОР, who trails him.
+  const kapiszon = makePost('kapiszon', routeDuo, posts);
+  const musor = makePost('musor', routeDuo, posts);
+  kapiszon.buddy = musor;
+  musor.follow = kapiszon;
+  posts.push(kapiszon, musor);
+  for (const p of [kapiszon, musor]) { p.hut = hut; p.setHasDog(false); }
+  kapiszon.reset(); musor.reset();   // the old one is placed behind the young one, so reset them again now they are linked
+  const dogPosts = posts.slice(0, 2);   // the first crew: the hut and the dogs are theirs
   for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; }
   const terrain = createTerrain({
     ditch: DITCH, depthAt: ground.heightAt, bridges: BRIDGES,
@@ -603,12 +627,12 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // Each guard has a dog or not, rolled every raid (GUARD_TUNING.dogChance).
   // ?debug&dogs=all|none|one forces it, for testing.
   const dogsForce = DEBUG ? new URLSearchParams(location.search).get('dogs') : null;
-  const rollDogs = () => posts.forEach((p, i) => p.setHasDog(
+  const rollDogs = () => dogPosts.forEach((p, i) => p.setHasDog(
     dogsForce === 'all' ? true : dogsForce === 'none' ? false : dogsForce === 'one' ? i === 0 : Math.random() < GUARD_TUNING.dogChance));
   // Back to their start points for a new raid, and a fresh roll for the hut and the dogs.
-  const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(posts, hut, hutForce); };
+  const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(dogPosts, hut, hutForce); };
   rollDogs();
-  rollHutEvent(posts, hut, hutForce);
+  rollHutEvent(dogPosts, hut, hutForce);
   let activeAt = 0; // when I was last in the depot (update runs only then)
   const here = () => performance.now() - activeAt < 250;
   const mirroring = () => myRole() === 'guest' && performance.now() - lastSnapAt < 2000; // a friend: draw the host's guards
@@ -624,6 +648,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       if (!post) {
         // He is calling you but you're not next to him yet: the money changes hands face to face.
         if (posts.some((p) => p.state === 'summon' && isMe(p.targetId))) hud.notice('Podejdź bliżej do strażnika, żeby mu zapłacić.');
+        else if (posts.some((p) => p.alarmed)) hud.notice('ALARM! Nikt nie bierze łapówek do końca wyprawy.');
         else if (posts.some((p) => p.overdue && p.isHostile() && isMe(p.targetId))) hud.notice('Za późno na układy. Uciekaj!');
         return;
       }
@@ -655,7 +680,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   onMessage('gpaid', (msg) => { if (myRole() === 'guest') state.money -= Number(msg.price) || 0; });
   onMessage('ghit', (msg) => {
     if (myRole() !== 'guest' || !here()) return;
-    hit(Number(msg.d) || 0, new THREE.Vector3(Number(msg.x) || 0, 0, Number(msg.z) || 0), msg.s);
+    hit(Number(msg.d) || 0, new THREE.Vector3(Number(msg.x) || 0, 0, Number(msg.z) || 0), msg.s, msg.c ? { canCuff: true } : null);
   });
   // Host: a friend went down under the baton or the dog; whoever was after them stops.
   onMessage('gdown', (msg) => {
@@ -677,6 +702,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     feedNearestDog(spot);
   });
   let promptUntil = 0;
+  let alarmShown = false;   // the alarm banner and noise were already shown for this raid
 
   // Everyone in the depot, as the guards see them: me (if I'm here) and friends.
   function playersHere() {
@@ -699,7 +725,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   const flat2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   // The one he's already busy with, else the nearest.
   function targetFor(post, players) {
-    const busy = ['summon', 'shakedown', 'beat', 'release', 'chase', 'bribed'].includes(post.state);
+    const busy = ['summon', 'shakedown', 'beat', 'release', 'chase', 'bribed', 'approach', 'aim', 'investigate'].includes(post.state);
     const current = busy && players.find((p) => p.id === post.targetId);
     if (current) return current;
     return players.reduce((a, b) => (flat2(a.position, post.guard.position) <= flat2(b.position, post.guard.position) ? a : b));
@@ -825,6 +851,15 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
         p.bubble.update(dt, camera);
         p.mark.update(p.awareness, HOSTILE_STATES.includes(p.state), SPOT.markFrom);
       });
+      // The blank went off (on a friend's computer this shows up as the alarm flag in the snapshot):
+      // everyone in the depot hears it, the noise meter jumps and it is said out loud, once.
+      const alarmNow = posts.some((p) => p.alarmed);
+      if (alarmNow && !alarmShown) {
+        noise = 100;
+        hud.notice(DUO_TUNING.alarm.text);
+        window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'gunshot', amount: 1 } }));
+      }
+      alarmShown = alarmNow;
       if (mirroring() && promptUntil && performance.now() > promptUntil) { hud.prompt(null); promptUntil = 0; }
 
       const near = posts.reduce((a, b) =>
@@ -867,6 +902,5 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       noise = 0;
     },
   };
-  window.__depot = { camera, player, colliders, posts, scene, terrain, navBoxes, shed, hut, update: (dt) => place.update(dt) }; // TEMP test
   return place;
 }
