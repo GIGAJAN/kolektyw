@@ -13,6 +13,7 @@ import { GUARD_TUNING } from '../data/guards.js';
 import { createCableModel } from './cableModels.js';
 import { createDepotHud } from './depotHud.js';
 import { createGuardSounds } from './sounds/guardSounds.js';
+import { createSpeechBubble } from './guardBubble.js';
 import { state } from '../state.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
@@ -165,8 +166,12 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     const post = new GuardPost({
       ...shared,
       onSay: (line) => {
-        if (here()) { hud.say(line); guardSounds[index].say(line); }
-        if (myRole() === 'host') send({ t: 'gsay', i: index, line }); // everyone in the depot hears him
+        if (here()) {
+          post.bubble.say(line);                          // everyone sees it above his head
+          guardSounds[index].say(line);
+          if (isMe(post.targetId)) hud.say(line);         // subtitles only when he means you
+        }
+        if (myRole() === 'host') send({ t: 'gsay', i: index, line, to: post.targetId }); // everyone in the depot hears him
       },
       onPrompt: (text) => routed.onPrompt?.(text),
       onCaught: () => routed.onCaught?.(),
@@ -176,6 +181,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       startIndex: farthestFromStart(route),
     });
     Object.assign(routed, forTarget(post));
+    post.bubble = createSpeechBubble(post.guard);
     guardSounds.push(createGuardSounds(post, scene));
     return post;
   };
@@ -205,9 +211,10 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // ---- multiplayer messages ----
   onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; lastSnapAt = performance.now(); } });
   onMessage('gsay', (msg) => {
-    if (myRole() !== 'guest' || !here() || !msg.line) return;
-    hud.say(msg.line);
-    guardSounds[msg.i]?.say(msg.line);
+    if (myRole() !== 'guest' || !here() || !msg.line || !posts[msg.i]) return;
+    posts[msg.i].bubble.say(msg.line);
+    guardSounds[msg.i].say(msg.line);
+    if (msg.to === myNetId()) hud.say(msg.line);
   });
   onMessage('gprompt', (msg) => { if (myRole() === 'guest') { hud.prompt(msg.text ?? null); promptUntil = performance.now() + 700; } });
   onMessage('gcaught', () => { if (myRole() === 'guest' && here()) caught(); });
@@ -328,7 +335,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       const me = { position: camera.position, moving: player.isMoving(), running: player.isRunning() };
       if (mirroring() && snaps) posts.forEach((p, i) => snaps[i] && p.applySnapshot(snaps[i], dt)); // a friend: the host's guards
       else simulate(dt); // alone or the host
-      posts.forEach((p, i) => guardSounds[i].update(dt, me));
+      posts.forEach((p, i) => { guardSounds[i].update(dt, me); p.bubble.update(dt, camera); });
       if (mirroring() && promptUntil && performance.now() > promptUntil) { hud.prompt(null); promptUntil = 0; }
 
       const near = posts.reduce((a, b) =>
@@ -349,6 +356,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       hud.show(false);
       caughtTimer = 0;
       for (const g of guardSounds) g.stop();
+      for (const p of posts) p.bubble.hide();
       // The depot is built once, so put the guards and dogs back at their start points
       // (new names, on the lead, fresh arrival grace) for the next raid. In a room the
       // guards stay as they are while a friend is still in the depot.

@@ -45,6 +45,44 @@ const changed = () => { for (const fn of changeFns) fn(); };
 // Generated buildings: which seed I'm using, and which one a friend in the same place uses.
 export const setPlaceSeed = (place, seed) => placeSeeds.set(place, seed);
 export const placeSeed = (place) => placeSeeds.get(place) ?? 0;
+
+// ---- the room's map: the host rolls every random building for the whole lobby ----
+// roomSeeds: place id -> seed. The host owns it and sends it to everyone; when a place
+// has been visited and then left by everybody, the host rolls a new building for it
+// (a fresh building every expedition, like alone).
+let roomSeeds = {};
+const visited = new Set();
+let myPlace = '';
+const rollSeed = () => Math.floor(Math.random() * 4294967296);
+const generatedPlaces = new Set(); // every random place, registered by generatedLocation.js
+export const registerGeneratedPlace = (place) => generatedPlaces.add(place);
+// Host: a building for every random place up front, so a friend who gets somewhere first still gets the host's map.
+const rollAll = () => { for (const p of generatedPlaces) if (!(p in roomSeeds)) roomSeeds[p] = rollSeed(); };
+const sendSeeds = () => send({ t: 'seeds', s: roomSeeds });
+
+/** The seed a generated place should use in this room, or null when playing alone. */
+export function roomSeedFor(place) {
+  if (role === 'host') {
+    if (!(place in roomSeeds)) { roomSeeds[place] = rollSeed(); sendSeeds(); }
+    return roomSeeds[place];
+  }
+  if (role === 'guest') return place in roomSeeds ? roomSeeds[place] : friendSeedFor(place);
+  return null;
+}
+
+// Host: once a second, roll a new building for any place everybody has left.
+setInterval(() => {
+  if (role !== 'host') return;
+  const now = performance.now();
+  const occupied = new Set([myPlace]);
+  for (const f of friends.values()) if (now - f.seen < NET.forgetAfter * 1000) occupied.add(f.place);
+  let changedSeeds = false;
+  for (const place of Object.keys(roomSeeds)) {
+    if (occupied.has(place)) visited.add(place);
+    else if (visited.has(place)) { visited.delete(place); roomSeeds[place] = rollSeed(); changedSeeds = true; }
+  }
+  if (changedSeeds) sendSeeds();
+}, 1000);
 export function friendSeedFor(place) {
   const now = performance.now();
   for (const f of friends.values()) {
@@ -77,6 +115,7 @@ export async function hostRoom(name) {
   role = 'host';
   myId = 'host';
   mySlot = 0;
+  rollAll();
   peer.on('connection', (conn) => {
     conn.on('open', () => {
       if (conns.size >= NET.maxPlayers - 1) { conn.send({ t: 'full' }); setTimeout(() => conn.close(), 500); return; }
@@ -84,6 +123,7 @@ export async function hostRoom(name) {
       conn.slot = [1, 2, 3].find((s) => !used.has(s));
       conns.set(conn.peer, conn);
       conn.send({ t: 'welcome', id: conn.peer, slot: conn.slot });
+      conn.send({ t: 'seeds', s: roomSeeds, id: 'host' }); // the room's map, straight away
       for (const fn of joinedFns) fn();
       changed();
     });
@@ -151,6 +191,8 @@ export function leaveRoom() {
   role = null;
   code = null;
   mySlot = 0;
+  roomSeeds = {};
+  visited.clear();
   if (was) roleChanged();
   changed();
 }
@@ -171,7 +213,7 @@ export function sendTo(id, msg) {
 export function send(msg) {
   if (!role) return;
   msg.id = myId;
-  if (msg.t === 's') { msg.slot = mySlot; msg.name = myName; }
+  if (msg.t === 's') { msg.slot = mySlot; msg.name = myName; myPlace = msg.place; }
   for (const c of conns.values()) if (c.open) c.send(msg);
 }
 
@@ -194,6 +236,10 @@ function receive(msg) {
     for (const fn of tookFns) fn({ place: String(msg.place), seed: Number(msg.seed) || 0, netId: Number(msg.netId) });
   } else if (msg.t === 'bye') {
     if (friends.delete(msg.id)) changed();
+  } else if (msg.t === 'seeds') {
+    if (role !== 'guest' || msg.id !== 'host' || !msg.s || typeof msg.s !== 'object') return;
+    roomSeeds = {};
+    for (const [place, seed] of Object.entries(msg.s)) if (Number.isFinite(seed)) roomSeeds[place] = seed >>> 0;
   } else {
     handlers.get(msg.t)?.(msg);
   }
