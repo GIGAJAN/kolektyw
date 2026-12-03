@@ -16,6 +16,7 @@ import { createGuardSounds } from './sounds/guardSounds.js';
 import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
 import { currentNoise, currentVisibility, currentBodyPoints } from './stealth.js';
 import { SPOT } from '../data/stealth.js';
+import { PLAYER } from '../data/player.js';
 import { state } from '../state.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
@@ -211,7 +212,15 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       if (mirroring()) { send({ t: 'gpay', i: posts.indexOf(post) }); return; } // the host decides; money comes off on 'gpaid'
       if (post.pay()) state.money -= GUARD_TUNING.bribePrice;
     }
-    if (e.code === 'KeyQ') throwSausage();
+  });
+  // Q: a short press throws the sausage; holding Q leans left instead (playerControls.js, #143).
+  let qDown = 0;
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyQ' && !e.repeat) qDown = performance.now(); });
+  window.addEventListener('keyup', (e) => {
+    if (e.code !== 'KeyQ' || !isPlaying() || !qDown) return;
+    const short = performance.now() - qDown < PLAYER.leanHold * 1000;
+    qDown = 0;
+    if (short) throwSausage();
   });
 
   // ---- multiplayer messages ----
