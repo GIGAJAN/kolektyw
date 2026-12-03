@@ -56,6 +56,7 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
   const gates = []; // locked grates (src/raid/gates.js)
   const vaults = []; // window sills and low fences you climb over with F (src/raid/vaults.js)
   const doorLeaves = []; // doors that open and close (src/raid/doors.js, #151)
+  const hides = []; // wardrobes and lockers you can hide in (src/raid/hiding.js, #152)
 
   const box = (x0, x1, y0, y1, z0, z1, mat, solid = true) => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat);
@@ -198,6 +199,10 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
       group.add(p.group);
       blocked.push(fp);
       if (p.tag === 'resident') hazards.residentDoors.push({ x: cx, z: cz });
+      if (p.hide) { // inside and out in building coordinates
+        p.group.updateMatrix();
+        hides.push({ hit: p.hide.hit, text: p.hide.text, inside: p.hide.inside.clone().applyMatrix4(p.group.matrix), out: p.hide.out.clone().applyMatrix4(p.group.matrix) });
+      }
       if (p.solid) colliders.push(new THREE.Box3(new THREE.Vector3(fp.x0, 0, fp.z0), new THREE.Vector3(fp.x1, p.h, fp.z1)));
       if (p.top) surfaces.get(room.id).push({ x: cx, z: cz, y: FLOOR_TOP + p.h });
       return p;
@@ -236,6 +241,14 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
     if (tpl.requires && !(hasUpper && room === stairRoom)) placeProp(room, tpl.requires); // upstairs: the old blocked-off run goes further up
     const n = Math.round(room.w * room.d * tpl.propsPerCell * typeCfg.propDensity * rng.range(0.6, 1.4));
     for (let i = 0; i < n; i++) placeProp(room, rng.weighted(tpl.props));
+  }
+
+  // At least a couple of places to hide on every floor (#152): a wardrobe in a flat, a locker elsewhere.
+  for (const kind of [typeCfg.hideProp ?? 'locker', 'locker']) { // a narrow locker fits where a wardrobe doesn't
+    for (const room of rng.shuffle(rooms.slice(1))) {
+      if (hides.length >= G.minHides) break;
+      if (!lockedIds.has(room.id)) placeProp(room, kind);
+    }
   }
 
   // One fuse box on a wall in some room (not the entrance): cutting the power makes live cables safe.
@@ -346,5 +359,5 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
   decorateRooms({ group, rng, rooms, rect, blocked, T });
   if (!upper) decorateFacade({ group, rooms, rect, doorX, H, T, type: typeCfg.type });
 
-  return { group, colliders, pickups, lamps, yard, hazards, gates, fuseBox, tubeMat, surfaceAt, vaults, doors: doorLeaves, layout, stairs, storey, roomCount: rooms.length };
+  return { group, colliders, pickups, lamps, yard, hazards, gates, fuseBox, tubeMat, surfaceAt, vaults, doors: doorLeaves, hides, layout, stairs, storey, roomCount: rooms.length };
 }

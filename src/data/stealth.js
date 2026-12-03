@@ -26,6 +26,7 @@ export const LIGHT = {
   crouch: 0.6,        // crouching multiplies visibility by this
   prone: 0.35,        // lying down (V)
   covered: 0.5,       // under something (a wagon, a table): in its shadow
+  hiding: 0.05,       // inside a wardrobe, a locker or a wagon (#152)
   skyline: 1.6,       // up on a roof outdoors your outline shows against the sky
   still: 0.8,         // standing still too
   updateEvery: 0.15,  // seconds between light checks

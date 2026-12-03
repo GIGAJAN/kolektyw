@@ -28,6 +28,14 @@ function add(g, geo, mat, x, y, z) {
 }
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
+// What you aim at (an invisible box over the front), where your eyes are inside, and where you step out.
+function hideSpot(g, w, h, d, text) {
+  const hit = new THREE.Mesh(B(w, h - 0.1, 0.1), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.set(0, h / 2, d / 2 + 0.05);
+  g.add(hit);
+  return { hit, inside: new THREE.Vector3(0, 1.6, 0), out: new THREE.Vector3(0, 0, d / 2 + 0.6), text };
+}
+
 export const PROPS = {
   crate(rng, M) {
     const s = rng.range(0.6, 0.9), g = new THREE.Group();
@@ -146,11 +154,20 @@ export const PROPS = {
     add(g, B(0.1, 0.1, 0.02), M.concrete, -0.1, 0.83, 0.11);
     return { group: g, w: 0.7, d: 0.4, h: 0.95, solid: true, top: false };
   },
+  // You can hide in a wardrobe (#152, src/raid/hiding.js): hide = where you stand inside and step out.
   wardrobe(rng, M) {
     const g = new THREE.Group();
     add(g, B(1.2, 1.9, 0.55), M.wood, 0, 0.95, 0);
     add(g, B(0.02, 1.7, 0.02), M.metal, 0, 0.95, 0.28);
-    return { group: g, w: 1.2, d: 0.55, h: 1.9, solid: true, top: false };
+    return { group: g, w: 1.2, d: 0.55, h: 1.9, solid: true, top: false, hide: hideSpot(g, 1.2, 1.9, 0.55, 'Schowaj się w szafie') };
+  },
+  // A tall steel locker with vent slits at the top: a hiding place in offices and bunkers (#152).
+  locker(rng, M) {
+    const g = new THREE.Group();
+    add(g, B(0.6, 1.95, 0.5), M.metal, 0, 0.975, 0);
+    for (let i = 0; i < 4; i++) add(g, B(0.36, 0.015, 0.01), M.screen, 0, 1.6 + i * 0.05, 0.255); // vents
+    add(g, B(0.03, 0.14, 0.04), M.concrete, 0.22, 1.05, 0.26); // handle
+    return { group: g, w: 0.6, d: 0.5, h: 1.95, solid: true, top: false, hide: hideSpot(g, 0.6, 1.95, 0.5, 'Schowaj się w szafce') };
   },
   bathtub(rng, M) {
     const g = new THREE.Group();

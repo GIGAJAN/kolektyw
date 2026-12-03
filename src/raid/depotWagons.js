@@ -14,11 +14,12 @@ export const WAGONS = [
   { z: -13, turn: Math.PI },
 ];
 
-// Returns the boxes that block you and the guards' eyes, and the ladders (src/raid/ladders.js).
+// Returns the boxes that block you and the guards' eyes, the ladders (src/raid/ladders.js)
+// and the hiding spots inside (src/raid/hiding.js).
 export function addWagons(scene) {
   const flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
   const rust = flat(0x5a3a26), steel = flat(0x2b2d27), wheelMat = flat(0x14160f), rib = flat(0x4a3f2e);
-  const colliders = [], ladders = [];
+  const colliders = [], ladders = [], spots = [];
   for (const { z, turn } of WAGONS) {
     const w = new THREE.Group();
     const part = (geo, mat, x, y, zz) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, zz); w.add(m); return m; };
@@ -48,6 +49,12 @@ export function addWagons(scene) {
     for (const lx of [0.55, 1.05]) part(new THREE.BoxGeometry(0.05, ROOF + 0.1, 0.05), steel, lx, (ROOF + 0.7 + 0.6) / 2, LENGTH / 2 + 0.08);
     for (let y = 0.9; y < ROOF; y += 0.35) part(new THREE.BoxGeometry(0.55, 0.04, 0.04), steel, 0.8, y, LENGTH / 2 + 0.08);
 
+    // Hiding inside (#152): the sliding door on each side is left ajar. Aim at it, F, and you're in.
+    const hides = [];
+    for (const s of [-1, 1]) {
+      const doorHit = part(new THREE.BoxGeometry(0.3, 2.1, 2.4), new THREE.MeshBasicMaterial({ visible: false }), s * (WIDTH / 2 + 0.1), FLOOR + 1.2, 0);
+      hides.push({ hit: doorHit, side: s });
+    }
     // What you aim at to grab the ladder: an invisible box round it (thin rails are hard to hit).
     const hit = part(new THREE.BoxGeometry(0.8, ROOF + 0.4, 0.35), new THREE.MeshBasicMaterial({ visible: false }), 0.8, (ROOF + 0.4) / 2 + 0.3, LENGTH / 2 + 0.15);
 
@@ -61,6 +68,11 @@ export function addWagons(scene) {
       exit: w.localToWorld(new THREE.Vector3(0.8, 0, LENGTH / 2 - 0.7)),  // you on the roof
       top: ROOF,
     });
+    for (const h of hides) spots.push({
+      hit: h.hit, look: 'crack', text: 'Schowaj się w wagonie',
+      inside: w.localToWorld(new THREE.Vector3(h.side * (WIDTH / 2 + 0.16), FLOOR + 1.55, 0)), // eyes at the gap of the sliding door
+      out: w.localToWorld(new THREE.Vector3(h.side * (WIDTH / 2 + 0.6), 0, 0)),
+    });
 
     // Solid parts: the box (from the underframe up) and the two bogies. The gap between is open.
     colliders.push(new THREE.Box3(new THREE.Vector3(-WIDTH / 2, FLOOR - 0.05, z - LENGTH / 2), new THREE.Vector3(WIDTH / 2, ROOF, z + LENGTH / 2)));
@@ -69,5 +81,5 @@ export function addWagons(scene) {
       colliders.push(new THREE.Box3(new THREE.Vector3(-BOGIE.width / 2 - 0.1, 0, bz - BOGIE.length / 2), new THREE.Vector3(BOGIE.width / 2 + 0.1, FLOOR - 0.05, bz + BOGIE.length / 2)));
     }
   }
-  return { colliders, ladders };
+  return { colliders, ladders, spots };
 }
