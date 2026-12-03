@@ -5,7 +5,7 @@ import { RAID } from '../data/raid.js';
 import { flashlightLens } from './playerBody.js';
 import { hasHeadlamp, currentLamp, currentFilter, beamColor, beamCookie } from './lightGear.js';
 import { flashlightCookie } from './flashlightCookie.js';
-import { TORCH_CONVERGE, TORCH_SHADOW_MAP } from '../data/flashlight.js';
+import { TORCH_CONVERGE, TORCH_SHADOW_MAP, TORCH_WALL_MARGIN, TORCH_SHADOW_NEAR } from '../data/flashlight.js';
 
 // On or off (L on a raid). One switch for the whole game: you only carry one flashlight.
 let lit = true;
@@ -19,13 +19,31 @@ export const batteryDrain = () => currentLamp().drain;
 export const lightGivesAway = () => currentFilter().seen;
 
 const _up = new THREE.Vector3();
+const _ray = new THREE.Ray(), _dir = new THREE.Vector3(), _hit = new THREE.Vector3();
+
+// Pulls `pos` back along the line from the eye until it is just in front of the first wall (collider box)
+// between them: standing close to a wall, your hand is already on the other side of it.
+function keepInFront(pos, eye, boxes) {
+  if (!boxes) return;
+  _dir.subVectors(pos, eye);
+  const len = _dir.length();
+  if (len < 1e-4) return;
+  _dir.divideScalar(len);
+  _ray.set(eye, _dir);
+  let reach = len;
+  for (const b of boxes) {
+    if (b.containsPoint(eye)) continue; // the eye is inside it (a doorway, thin edge): not a wall in the way
+    if (_ray.intersectBox(b, _hit)) reach = Math.min(reach, _hit.distanceTo(eye) - TORCH_WALL_MARGIN);
+  }
+  if (reach < len) pos.copy(eye).addScaledVector(_dir, Math.max(0, reach));
+}
 
 export function createFlashlight(scene) {
   const light = new THREE.SpotLight(0xffd98a, 0, 26, THREE.MathUtils.degToRad(28), 0.7, 1.4);
   // One extra shadow map (the only one of your own): small, so a wall beside you blocks the beam cheaply.
   light.castShadow = true;
   light.shadow.mapSize.set(TORCH_SHADOW_MAP, TORCH_SHADOW_MAP);
-  light.shadow.camera.near = 0.1;
+  light.shadow.camera.near = TORCH_SHADOW_NEAR;
   light.shadow.bias = -0.0006;
   light.shadow.normalBias = 0.02;
   light.map = flashlightCookie('retro'); // always set (swapped, never removed), so the shader never recompiles
@@ -34,8 +52,8 @@ export function createFlashlight(scene) {
   let time = 0;
 
   return {
-    // strength: from flashlightStrength() in raidTimer.js (0 = off).
-    update(dt, camera, strength) {
+    // strength: from flashlightStrength() in raidTimer.js (0 = off). colliders: the place's Box3 walls.
+    update(dt, camera, strength, colliders) {
       time += dt;
       camera.getWorldDirection(ahead);
       // The headlamp shines from your forehead, exactly where you look; a hand flashlight from the lens
@@ -45,6 +63,7 @@ export function createFlashlight(scene) {
       if (hasHeadlamp()) light.position.copy(camera.position).add(_up.set(0, 0.1, -0.05).applyQuaternion(camera.quaternion));
       else if (lens) light.position.copy(lens);
       else light.position.copy(camera.position).add(new THREE.Vector3(0.15, -0.25, 0).applyQuaternion(camera.quaternion));
+      keepInFront(light.position, camera.position, colliders); // never inside or behind a wall
       // Headlamp: straight where you look. Hand torch: crosses the middle of your view a few metres ahead.
       light.target.position.copy(camera.position).addScaledVector(ahead, hasHeadlamp() ? 10 : TORCH_CONVERGE);
       light.color.setHex(beamColor());

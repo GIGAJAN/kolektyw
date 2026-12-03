@@ -16,6 +16,12 @@ export const LAMPS = {
 // (it points a little inwards, so it stays useful), and it has one small shadow map.
 export const TORCH_CONVERGE = 7;
 export const TORCH_SHADOW_MAP = 512;
+// The torch can't start inside or behind a wall: it is pulled back to this far (m) before the wall, and the
+// shadow camera's near plane is closer than that so the wall is still drawn into the shadow map.
+export const TORCH_WALL_MARGIN = 0.06;
+export const TORCH_SHADOW_NEAR = 0.03;
+// Meshes whose longest side is at least this (m) block light (src/raid/shadowCasters.js).
+export const SHADOW_CASTER_MIN_SIZE = 0.6;
 
 // Bulb / filter: a sidegrade, better at one thing and worse at another.
 //   intensity, distance: × the lamp's     seen: × how much your own light gives you away (stealth.js)
