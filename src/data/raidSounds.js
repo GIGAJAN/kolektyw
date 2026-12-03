@@ -68,10 +68,10 @@ export const RAID_SOUNDS = {
           { x: -100, z0: -130, z1: 130 },
           { x: 135, z0: -130, z1: 130 },
         ],
-        duration: [22, 55],            // seconds to roll along a line (260 m: 5 to 12 m/s, a slow freight)
+        duration: [24, 38],            // seconds to roll along a line (260 m: 7 to 11 m/s = 25 to 40 km/h, a heavy freight)
         fastChance: 0.2,
-        fastDuration: [9, 14],         // the odd one that is in a hurry (about 70 to 100 km/h)
-        fastSpeed: 14,                 // m/s: above this the quick clack pattern is used
+        fastDuration: [15, 19],        // the odd one that is in a hurry (14 to 17 m/s, about 1.6x the slow rhythm)
+        fastSpeed: 12.5,               // m/s: above this the quicker clack loop is used
         wagonLag: 55,                  // metres: the wagons' clacking is centred this far behind the loco
         fadeEnds: 0.14,                // share of the run spent fading in and out (it comes from nowhere)
         rumbleVolume: 0.5,

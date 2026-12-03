@@ -90,6 +90,9 @@ export function setActiveScene(scene) {
   for (const [s, bus] of buses) bus.gain.setTargetAtTime(s === scene ? 1 : 0, t, AUDIO.placeFade);
 }
 
+// Is this the place you are in? (Ambience schedulers ask, so nothing starts for a place you left.)
+export const isSceneActive = (scene) => scene === activeScene;
+
 // A 3D sound source stuck to an object (it follows the object around).
 // Returns a THREE.PositionalAudio; play things on it with playBuffer().
 export function attachSound(object, scene, { refDistance = AUDIO.refDistance, rolloff = AUDIO.rolloff, maxDistance = AUDIO.maxDistance } = {}) {

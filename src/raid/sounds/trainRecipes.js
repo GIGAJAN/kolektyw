@@ -16,28 +16,32 @@ export function trainRumble() {
   });
 }
 
-// Wheels over rail joints: the clack of one wagon's four axles (two bogies) passing a joint,
-// as a loop. It was measured at `speed` m/s; trains.js changes the playback rate to follow
-// the real speed. Axles 1.85 m apart, bogies 9 m apart.
+// Wheels over rail joints: a calm, heavy "ta-dam ... ta-dam". The two axles of a bogie hit a
+// joint a moment apart (the "ta-dam"), then comes a long gap to the next wagon's bogie. The loop
+// is one wagon long, so it holds a single pair of hits and loops every ~2 s at a slow freight's
+// speed. It was made for `speed` m/s; trains.js changes the playback rate to follow the real
+// speed (CLACK_SPEED), but only a little, so it never turns frantic.
+export const CLACK_SPEED = { slow: 8.5, fast: 15 }; // m/s (about 30 and 54 km/h)
+const WAGON = 17;  // metres of train per bogie pair passing (wagon plus coupling)
+const AXLES = 1.85; // metres between the two axles of a bogie
 function clackLoop(speed) {
-  const period = 14 / speed; // one 14 m wagon
-  const gap = 1.85 / speed;
-  const bogie = 9 / speed;
-  const hits = [0, gap, bogie, bogie + gap].map((at, i) => ({ at: at + 0.02, amp: [1, 0.8, 0.9, 0.7][i] * rand(0.85, 1), f: [rand(560, 640), 1500] }));
+  const period = WAGON / speed;
+  const gap = AXLES / speed;
+  const hits = [0, gap].map((at, i) => ({ at: at + 0.02, amp: [1, 0.75][i] * rand(0.9, 1), f: [rand(430, 500), 1150] }));
   const edge = highpass(1200);
-  const far = lowpass(2600);
+  const far = lowpass(2400);
   return makeBuffer(period, (t) => {
     let s = 0;
     for (const h of hits) {
       const d = t - h.at;
-      if (d < 0 || d > 0.3) continue;
-      s += (edge(noise()) * Math.exp(-d / 0.006) * 0.8 + tink(d, h.f, 0.04) * 0.9 + Math.sin(TAU * 90 * d) * Math.exp(-d / 0.05) * 0.6) * h.amp;
+      if (d < 0 || d > 0.4) continue;
+      s += (edge(noise()) * Math.exp(-d / 0.007) * 0.7 + tink(d, h.f, 0.06) * 0.9 + Math.sin(TAU * 70 * d) * Math.exp(-d / 0.08) * 0.8) * h.amp;
     }
     return far(s) * 0.8;
   });
 }
-export const trainClack = () => clackLoop(6);
-export const trainClackFast = () => clackLoop(20);
+export const trainClack = () => clackLoop(CLACK_SPEED.slow);
+export const trainClackFast = () => clackLoop(CLACK_SPEED.fast);
 
 // A shunted wagon hits the string of wagons: one heavy bang, then a run of clanks down the
 // couplings that thin out and quieten as the shock travels away.
