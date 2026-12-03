@@ -5,6 +5,7 @@ import { createInteraction } from '../interact.js';
 import { effectsOf } from './upgrades.js';
 import { hasCables, burnAllCables } from './processing.js';
 import { createWorkUI, piecesWord, metalsText } from './workUI.js';
+import { addSmoke } from './heat.js';
 
 // stove: from createBarrelStove. isPlaying: false while the pause screen is up.
 export function createStoveStation(camera, stove, isPlaying) {
@@ -28,7 +29,8 @@ export function createStoveStation(camera, stove, isPlaying) {
 
   function finish() {
     const result = burnAllCables();
-    ui.message(`Spalono ${result.pieces} ${piecesWord(result.pieces)} → ${metalsText(result.metals)}`, '#ffb36b');
+    const heat = addSmoke(result.plasticKg);
+    ui.message(`Spalono ${result.pieces} ${piecesWord(result.pieces)} → ${metalsText(result.metals)} · dym: +${heat} Heat`, '#ffb36b');
   }
 
   return {

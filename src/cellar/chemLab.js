@@ -77,7 +77,7 @@ export function createChemLab(scene, camera, isPlaying, solids = []) {
         addHeat(r.heat);
         autosave();
         const got = Object.keys(r.yields).length ? `→ ${gramsText(r.yields)}` : '→ nic nie odzyskano';
-        ui.message(`Rozpuszczono: ${ITEMS[r.itemId].name} ${got}` + (r.heat >= 1 && typeof state.heat === 'number' ? ' (opary podniosły Heat)' : ''),
+        ui.message(`Rozpuszczono: ${ITEMS[r.itemId].name} ${got}` + (r.heat >= 1 ? ' (opary podniosły Heat)' : ''),
           r.heat >= 1 ? '#ff8a6a' : '#e8dfc8');
       });
     },

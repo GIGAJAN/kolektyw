@@ -6,6 +6,7 @@
 // Debug (needs ?debug): &elevator=N sets the stage (0..6, 6 = all done, capsule ready);
 // &rich also puts the needed metals and money in your storage;
 // with &elevator=6, &ending (or &ending=SECONDS to skip into the ride) starts the ending by itself.
+import { addHeat } from './heat.js';
 import * as THREE from 'three';
 import { DEBUG } from '../debug.js';
 import { ELEVATOR_STAGES } from '../data/elevator.js';
@@ -82,7 +83,7 @@ export function createCourtyard(camera, { goTo, isPlaying = () => true }) {
   // A finished stage: Heat goes up (when Heat exists), and if you're standing here the tower grows.
   let active = false;
   onStageComplete(({ stage, finished }) => {
-    if (typeof state.heat === 'number') state.heat = Math.min(100, state.heat + stage.heat);
+    addHeat(stage.heat);
     site.setStage(stageIndex(), active);
     if (!active) return;
     audio.sfx.clank();

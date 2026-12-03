@@ -20,6 +20,7 @@ import { createExtraction } from './extraction.js';
 import { createRaidTimer, flashlightStrength } from './raidTimer.js';
 import { createFlashlight } from './flashlight.js';
 import { createInteraction } from '../interact.js';
+import { coolDownHeat } from '../cellar/heat.js';
 import { advanceDay } from '../market/prices.js';
 import { createRaidNote } from './raidNote.js';
 import { createPlaceSounds } from './sounds/placeSounds.js';
@@ -46,6 +47,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     if (failed) lost = bag.dropShare(RAID.failDropShare);
     playDriveHome(); // door and engine, heard over the fade to the cellar
     bag.unloadToCellar();
+    coolDownHeat(); // the neighbours calm down a bit; before advanceDay(), which autosaves
     advanceDay(); // a raid takes the night: tomorrow the scrapyard has new prices
     goHome();
     if (failed) note.show(failNote(reason, lost));
