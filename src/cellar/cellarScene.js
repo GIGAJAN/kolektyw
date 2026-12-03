@@ -15,6 +15,7 @@ import { createChemLab } from './chemLab.js'; // chemical lab (#35)
 import { createGenerator } from './generator.js'; // generator (#90)
 import { createStorageHud } from './storageHud.js';
 import { createHeatMeter } from './heat.js';
+import { createPoliceRaid } from './policeRaid.js'; // militia raid when Heat is too high (#29)
 import { createProps } from './props.js';
 import { createUpgradeShop } from './upgradeShop.js';
 import { createBicycle } from './garageVisuals.js';
@@ -78,6 +79,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   scene.add(yardDoor.object);
   const radio = createRadio(scene, camera, isPlaying); // table + radio at the back wall, E to listen
   const heatMeter = createHeatMeter();
+  const police = createPoliceRaid(scene, camera, door);
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
@@ -104,6 +106,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
     update(dt) {
       fireplace.update(dt);
       audio.update(dt);
+      if (police.update(dt)) { stove.update(dt); storage.update(); heatMeter.update(); return; } // the militia is here: everything else waits
       stove.update(dt);
       stoveUse.update(dt);
       benchUse.update(dt); electronics.update(); smelter.update(dt); generator.update(); lab.update();
@@ -129,6 +132,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
       mapUse.reset();
       yardDoor.reset();
       radio.reset();
+      police.reset();
       storage.show(false);
       heatMeter.show(false);
     },
