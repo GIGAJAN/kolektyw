@@ -215,7 +215,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 
 - Echoes are real, measured from the space you stand in (`src/audio/acoustics/`, `docs/ACOUSTICS.md`): an empty warehouse rings for seconds, a stairwell rings a bit, furnished flats are dead, fields and yards are dry with at most one faint slap-back off a far wall or treeline. Sounds behind a wall are dull and quieter, never silent. Music and menu clicks stay dry.
 - Dripping water, steps in puddles
-- Distant trains and a horn that never gets closer
+- Distant trains and a horn that never gets closer (trains never come into the yard)
 - Stove crackle, kettle starting to sing
 - Keys jingling (the guard), a dog panting, a growl behind a fence
 - Fluorescent hum, a tube clicking on
@@ -227,8 +227,12 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Footsteps by floor (`src/raid/sounds/raidSounds.js`, `data/stealth.js` SURFACES): a hollow ring on steel grating (exchange cableways, bunker corridors), a sharp crunch and tinkle on broken glass, a wet slap in puddles, a dull creaky knock on the wooden floors of the panel-block flats, a soft muffled pat on packed dirt (kolkhoz barn, yards) and a whispery hiss on sand. A long fall lands as a heavier thump the higher it was. Never cartoonish.
 - The guard's limp: a long step, a short one, keys jingling with each. His muttering is a low murmur, never clear words; a yell when he spots you; wheezing when the chase tires him.
 - The dog: panting on the lead, a thin whine when it smells you, hard barks when it is let off, a wet crunch over a sausage. A guard without a dog is silent on that side.
-- Depot night: a train horn far away every minute or so, wagons clanking in the dark, another dog barking miles off.
-- Boiler house: wind whistling through broken panes, one slow drip, a distant metal groan.
+- Raid ambience rule (#189): no constant wind loop (it sounded like waves on a beach). Each place has a *very* quiet, dark, low room tone (inside a hush with a faint mains hum, outside a thin low air) plus rare far-off events from real 3D spots, so the echo and the walls act on them. Steps, guards, dogs and doors must always stay easy to hear. Gusts come and go (a few seconds, then long calm), never swell rhythmically. Late-1990s post-Soviet night: nothing modern.
+- Depot night (`src/raid/sounds/trains.js`): a slow freight train rolls along a far line for 20 to 60 s (a rumble, wheel clacks over the rail joints, sometimes a toot; now and then a faster one), couplings banging down a string of shunted wagons, a far horn, the low hum of the overhead wire (louder under it), another dog barking miles off.
+- Panel block: a TV or two people muffled through a wall (a murmur, never words), water pipes knocking, a lift motor whirring in the shaft, someone's slow steps on the stairs above, a car passing outside.
+- Telephone exchange: relays clicking in bursts, a tired fluorescent tube buzzing, drips, a rat scuttling along a cable tray.
+- Kolkhoz barn: creaking beams, gusts through the gaps in the planks, a crow, a dog far off. Radar base: wind over the open field in gusts, a far diesel generator thumping, a soldiers' radio crackling (murmur, never words), an antenna cable pinging in the wind.
+- Boiler house: one slow drip, a broken pane whistling only in a gust, a distant metal groan.
 - Small actions: the rustle and "tink" of picking up a cable, the snip of cutting its end, a dull thud when the bag is full, the car door and a tired engine starting on the way home. The flashlight switch (L): a dry plastic click.
 - Cellar only: a faint 50 Hz mains hum, and now and then the panel block upstairs through the ceiling: a door slam, footsteps on the stairs, a muffled TV or an argument (a murmur, never words). The stove gets a deeper, softer roar once it is brick.
 - Pawnshop and garage (`src/market/buyerSounds.js`): a bright door bell when you walk in, a few coins on the counter for a sale, a low rough grumble when the garage scales cheat you.
