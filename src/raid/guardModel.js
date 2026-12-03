@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { GUARD_COLORS as C, GUARD_TUNING as T } from '../data/guards.js';
 import { addCigarette, animateSmoking } from './guardSmoke.js';
+import { buildOpenJacket } from './guardJacket.js';
 
 const materials = new Map();
 function mat(color) {
@@ -48,7 +49,11 @@ const VARIANTS = {
     hipY: 0.78, legLen: 0.74, legR: 0.105, legSpread: 0.135,
     boot: [0.17, 0.12, 0.30],
     torso: [0.62, 0.68, 0.44], torsoY: 1.12,
-    belly: 0.25, bellyY: 1.02, bellyZ: 0.17,
+    // The open jacket over a real drum belly (src/raid/guardJacket.js): half width and
+    // depth of the trunk, how far the belly sticks out and widens the sides, and heights:
+    // where it starts on the chest, its widest point, where it tucks in over the belt.
+    jacket: { A: 0.29, B: 0.19, out: 0.23, side: 0.04, chest: 1.38, peak: 0.99, beltTop: 0.85,
+      top: 1.47, bottom: 0.76, hem: 0.70 },
     armLen: 0.62, armR: 0.085, shoulderY: 1.40, shoulderX: 0.345,
     neckY: 1.49, neckR: 0.085, neckH: 0.10,
     headR: 0.158, headY: 1.64, headStretch: 1.0,
@@ -63,7 +68,6 @@ const VARIANTS = {
     hipY: 0.86, legLen: 0.82, legR: 0.080, legSpread: 0.110,
     boot: [0.155, 0.11, 0.29],
     torso: [0.44, 0.74, 0.28], torsoY: 1.23,
-    belly: 0, bellyY: 0, bellyZ: 0,
     armLen: 0.70, armR: 0.070, shoulderY: 1.54, shoulderX: 0.250,
     neckY: 1.63, neckR: 0.062, neckH: 0.14,
     headR: 0.136, headY: 1.80, headStretch: 1.24,
@@ -409,38 +413,31 @@ export function createGuard(variantName = 'kaban') {
   }
 
   // --- torso: the coat ---
-  const torso = box(v.torso[0], v.torso[1], v.torso[2], C.coat);
-  torso.position.y = v.torsoY;
-  body.add(torso);
-
-  if (v.belly) {
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(v.belly, 10, 7), mat(C.sweater));
-    belly.position.set(0, v.bellyY, v.bellyZ);                      // hangs over the belt
-    belly.scale.set(1, 0.85, 0.8);
-    body.add(belly);
+  const leashAnchor = new THREE.Object3D();      // the dog's lead is tied to his belt
+  if (v.jacket) {
+    // Kaban: the jacket hangs open over his belly (src/raid/guardJacket.js).
+    leashAnchor.position.copy(buildOpenJacket(body, v).leashAt);
+  } else {
+    const torso = box(v.torso[0], v.torso[1], v.torso[2], C.coat);
+    torso.position.y = v.torsoY;
+    body.add(torso);
+    const belt = box(v.torso[0] * 1.02, 0.07, v.torso[2] * 1.02, C.belt);
+    belt.position.y = v.hipY + 0.06;
+    body.add(belt);
+    const buckle = box(0.07, 0.055, 0.02, C.buckle);
+    buckle.position.set(0, v.hipY + 0.06, v.torso[2] / 2 + 0.01);
+    body.add(buckle);
+    leashAnchor.position.set(-v.torso[0] / 2 - 0.012, v.hipY + 0.05, 0.05);
+    body.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 5, 10), mat(C.brass)),
+      -v.torso[0] / 2 - 0.006, v.hipY + 0.06, 0.05));
+    buildCoatDetail(body, v);
+    // The bottle in the coat pocket.
+    const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 7), mat(C.bottle));
+    bottle.position.set(v.torso[0] / 2 - 0.08, v.hipY + 0.20, v.torso[2] / 2 - 0.02);
+    bottle.rotation.z = 0.12;
+    body.add(bottle);
   }
-
-  const belt = box(v.torso[0] * 1.02, 0.07, v.torso[2] * 1.02, C.belt);
-  belt.position.y = v.hipY + 0.06;
-  body.add(belt);
-  const buckle = box(0.07, 0.055, 0.02, C.buckle);
-  buckle.position.set(0, v.hipY + 0.06, v.torso[2] / 2 + 0.01);
-  body.add(buckle);
-
-  // The dog's lead is tied to a ring on his belt: both hands are busy.
-  const leashAnchor = new THREE.Object3D();
-  leashAnchor.position.set(-v.torso[0] / 2 - 0.012, v.hipY + 0.05, 0.05);
   body.add(leashAnchor);
-  body.add(at(new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 5, 10), mat(C.brass)),
-    -v.torso[0] / 2 - 0.006, v.hipY + 0.06, 0.05));
-
-  buildCoatDetail(body, v);
-
-  // The bottle in the coat pocket.
-  const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 7), mat(C.bottle));
-  bottle.position.set(v.torso[0] / 2 - 0.08, v.hipY + 0.20, v.torso[2] / 2 - 0.02);
-  bottle.rotation.z = 0.12;
-  body.add(bottle);
 
   // --- left arm: the torch ---
   const armL = limb(v.armR, v.armLen, C.coat);
