@@ -15,6 +15,7 @@ export const testBuilding = {
     const fogColor = 0x2b2d27; // dusty greenish grey, like damp concrete
     scene.background = new THREE.Color(fogColor);
     scene.fog = new THREE.Fog(fogColor, 7, 26);
+    scene.userData.acoustics = { default: 'concrete', ground: 'soil', outdoor: false }; // boiler room, concrete (#184)
 
     const building = createTestBuilding();
     scene.add(building.group);

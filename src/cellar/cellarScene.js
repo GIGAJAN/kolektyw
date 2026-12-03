@@ -37,6 +37,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   const fog = 0x16130f; // dark, warm, a bit smoky
   scene.background = new THREE.Color(fog);
   scene.fog = new THREE.Fog(fog, 6, 18);
+  scene.userData.acoustics = { default: 'concrete', ground: 'concrete', outdoor: false }; // concrete basement room (#184)
 
   const room = createRoom(), props = createProps();
   scene.add(room, props, createOutside());
@@ -50,6 +51,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
     facing: 0,
     pipeToWallAt: 0.8,
   });
+  stove.object.userData.acoustic = 'metal'; // acoustics (#184)
   scene.add(stove.object);
   const stoveUse = createStoveStation(camera, stove, isPlaying);
   // Stripping bench along the right wall: the slow way to bright copper (#17).

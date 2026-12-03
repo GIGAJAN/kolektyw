@@ -20,6 +20,7 @@ export function createYard() {
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set((minX + maxX) / 2, 0.001, (minZ + maxZ) / 2);
+  ground.userData.acoustic = 'soil'; // acoustics (#184)
   group.add(ground);
   // The strip behind the side rooms is part of the yard too.
   const strip = ground.clone();
@@ -31,6 +32,7 @@ export function createYard() {
     const patch = new THREE.Mesh(new THREE.CircleGeometry(r, 12), grass);
     patch.rotation.x = -Math.PI / 2;
     patch.position.set(x, 0.005, z);
+    patch.userData.acoustic = 'grass'; // acoustics (#184)
     group.add(patch);
   }
 
@@ -63,6 +65,7 @@ export function createYard() {
     trunk.position.set(x, h / 2, z);
     const top = new THREE.Mesh(new THREE.ConeGeometry(1.6, h * 0.55, 7), crown);
     top.position.set(x, h * 0.8, z);
+    top.userData.acoustic = 'foliage'; // acoustics (#184)
     group.add(trunk, top);
   }
 

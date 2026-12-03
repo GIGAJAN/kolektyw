@@ -34,6 +34,15 @@ function disposeTree(root) {
   });
 }
 
+// What each building is made of, for the sound engine (#184): default = untagged meshes,
+// ground = the yard, outdoor = mostly open sky. Big props and floors are tagged where they are built.
+const ACOUSTICS = {
+  kolkhoz: { default: 'brick', ground: 'soil', outdoor: false },        // brick barn, packed-earth floor
+  panelBlock: { default: 'plaster', ground: 'concrete', outdoor: false }, // flats: plaster, wood floors, fabric
+  phoneExchange: { default: 'concrete', ground: 'concrete', outdoor: false }, // concrete halls, steel cable trays
+  radarBase: { default: 'concrete', ground: 'gravel', outdoor: true },  // bunker in an open fenced field
+};
+
 export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike }) {
   registerGeneratedPlace(id); // so a multiplayer host rolls a building for it too
   return {
@@ -44,6 +53,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
       const fogColor = typeCfg.fogColor ?? 0x2b2d27;
       scene.background = new THREE.Color(typeCfg.sky ?? fogColor); // a lighter sky than the fog: far trees and roofs show as silhouettes
       scene.fog = new THREE.Fog(fogColor, ...(typeCfg.fog ?? [7, 26]));
+      scene.userData.acoustics = ACOUSTICS[type] ?? { default: 'concrete', ground: 'soil', outdoor: false }; // acoustics (#184)
       scene.add(new THREE.HemisphereLight(0x8a9174, 0x2b2d27, typeCfg.ambient ?? 0.35)); // very dim: the flashlight does the work
 
       // Kept for the whole session; refilled on every enter.

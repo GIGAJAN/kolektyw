@@ -13,6 +13,13 @@ function lookKey(m) {
     m.flatShading, m.side, m.alphaTest, m.vertexColors, m.shadowSide, m.transparent, m.opacity, m.depthWrite, m.blending].join('|');
 }
 
+// The nearest acoustic material tag (userData.acoustic, #184) on a mesh or its parents, or ''.
+// Merging keeps it: only meshes with the same tag are baked together (see below).
+function acousticOf(o) {
+  for (let p = o; p; p = p.parent) if (p.userData.acoustic) return p.userData.acoustic;
+  return '';
+}
+
 /**
  * root: the scene (its world matrices must be up to date). keep: objects whose whole
  * subtree stays as it is. Returns how many meshes went in and how many came out.
@@ -45,7 +52,7 @@ export function mergeStatic(root, keep = [], opts = {}) {
             chunk = longest > cell * 1.5 ? 'long' : `${Math.floor(_c.x / cell)},${Math.floor(_c.z / cell)}`;
           }
         }
-        const key = `${lookKey(o.material)}#${attrs}#${o.castShadow}${o.receiveShadow}#${chunk}`;
+        const key = `${lookKey(o.material)}#${attrs}#${o.castShadow}${o.receiveShadow}#${chunk}#${acousticOf(o)}`;
         if (!buckets.has(key)) buckets.set(key, []);
         buckets.get(key).push(o);
       }
@@ -72,6 +79,8 @@ export function mergeStatic(root, keep = [], opts = {}) {
     const big = new THREE.Mesh(merged, first.material);
     big.castShadow = first.castShadow;
     big.receiveShadow = first.receiveShadow;
+    const acoustic = acousticOf(first);       // the whole bucket shares one tag (it is in the key)
+    if (acoustic) big.userData.acoustic = acoustic;
     big.matrixAutoUpdate = false;               // already in world space
     big.updateMatrix();
     for (const m of meshes) m.removeFromParent();
