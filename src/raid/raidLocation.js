@@ -18,6 +18,7 @@ import { createBag } from './bag.js';
 import { createPickupSystem } from './pickup.js';
 import { createExtraction } from './extraction.js';
 import { createRaidTimer, flashlightStrength } from './raidTimer.js';
+import { markShadowCasters } from './shadowCasters.js';
 import { createFlashlight, flashlightOn, setFlashlight, toggleFlashlight, batteryDrain, lightGivesAway } from './flashlight.js';
 import { createInteraction } from '../interact.js';
 import { createInventory } from './inventory.js';
@@ -137,6 +138,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
       // the exit marker follows the new car spot.
       onEnter() {
         made.onEnter?.();
+        if (location.id !== 'depot') markShadowCasters(scene); // walls stop the torch (the depot does this itself)
         // Which floor is where: a generated building knows room by room, others have one floor everywhere.
         const floor = made.surface ?? RAID_SOUNDS.places[made.soundsLike ?? location.id]?.surface ?? 'concrete';
         setSurfaceMap(made.surfaceAt ?? (() => floor));
@@ -152,7 +154,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
       update(dt) {
         if (!timer.running) { timer.start(); setFlashlight(true); hurt(0); } // a fresh raid: legs are fine again // the clock starts when you arrive, light on
         timer.update(dt, player.isActive(), flashlightOn(), batteryDrain()); // and waits while the game is paused
-        flashlight.update(dt, camera, flashlightStrength(timer.battery(), flashlight.time));
+        flashlight.update(dt, camera, flashlightStrength(timer.battery(), flashlight.time), made.colliders);
         // How lit is the spot you're standing on? Not every frame: a few times a second is plenty.
         lightTimer -= dt;
         if (lightTimer <= 0) {
