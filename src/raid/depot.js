@@ -36,6 +36,7 @@ import { sidingAlignment, createTurnout } from './depotTrack.js';
 import { createConcreteFence } from './depotFence.js';
 import { createSlabRoad } from './depotRoad.js';
 import { placeJunk } from './depotJunk.js';
+import { createLedge } from './depotLedge.js';
 import { createGround, polyDist } from './depotGround.js';
 import { createYardFloor } from './depotYardFloor.js';
 import { createGroves } from './depotTrees.js';
@@ -302,6 +303,13 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   sightBoxes.push(...junk.sightBoxes);
   navBoxes.push(...junk.navBoxes);
 
+  // The boost ledge (#153), in the open ground west of the slab road near where you park:
+  // too high to climb alone; a crouching friend's back gets you up (cables on top).
+  const LEDGE = { x: 21.5, z: 28 };
+  const ledge = createLedge(LEDGE.x, LEDGE.z);
+  scene.add(ledge.group);
+  colliders.push(ledge.collider);
+
   // КАБАН walks the main line, past his hut and down along the train; СУХАРЬ walks a
   // loop right round the siding, the goods shed and the lorry.
   const V = (x, z) => new THREE.Vector3(x, 0, z);
@@ -324,7 +332,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // the yard, kept off the tracks, the road, the paths and everything built.
   const keepClear = [
     ...CRATES.map(([x, z, s]) => [x, z, s]), ...JUNK.map((j) => [j.x, j.z, j.rad ?? 1]),
-    [CAR_SPOT.x, CAR_SPOT.z, 3.5], [START.x, START.z, 3], [-17, -6, 5.5], [KENNEL.x, KENNEL.z, 1.6],
+    [CAR_SPOT.x, CAR_SPOT.z, 3.5], [START.x, START.z, 3], [LEDGE.x, LEDGE.z, 3.5], [-17, -6, 5.5], [KENNEL.x, KENNEL.z, 1.6],
     [align.xAt(SIGNAL_Z) - 2.6, SIGNAL_Z, 2], [-5.2, 14, 1.2], [5.4, 9, 1.2], [3.6, -8, 1.2],
     ...LOOT.map(([, x, , z]) => [x, z, 1.5]),
   ];
@@ -385,6 +393,14 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   for (const [itemId, x, z, turn] of [['lead_sheathed_cable', 20.2, -33.2, 0.4], ['power_cable_copper', 34.9, -27.5, 1.1]]) {
     const model = createCableModel(itemId);
     model.position.set(x, 0, z);
+    model.rotation.y = turn;
+    scene.add(model);
+    pickups.add(model);
+  }
+  // The reward on the boost ledge: two cables (only reachable with a friend's help).
+  for (const [itemId, dx, dz, turn] of [['power_cable_copper', -0.7, 0, 0.5], ['catenary_wire', 0.7, 0.3, -0.4]]) {
+    const model = createCableModel(itemId);
+    model.position.set(LEDGE.x + dx, ledge.height, LEDGE.z + dz);
     model.rotation.y = turn;
     scene.add(model);
     pickups.add(model);
@@ -581,9 +597,11 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       for (const f of friendList()) {
         if (f.place !== 'depot' || now - f.seen > NET.forgetAfter * 1000) continue;
         // A friend's head, chest and knees, from where they stand and whether they crouch.
-        const h = f.crouch ? 1.05 : 1.7;
-        const points = [new THREE.Vector3(f.x, h, f.z), new THREE.Vector3(f.x, h * 0.72, f.z), new THREE.Vector3(f.x, 0.45, f.z)];
-        list.push({ id: f.id, position: points[0], points, moving: f.moving, running: f.running, noise: f.noise, vis: f.vis });
+        // (at their real height: up a ladder or on a roof they're up there; hidden ones count as fully hidden, like the host's own)
+        const h = f.prone ? 0.35 : f.crouch ? 1.05 : 1.7;
+        const at = (up) => new THREE.Vector3(f.x, f.y + up, f.z);
+        const points = f.prone ? [at(h), at(0.3), at(0.25)] : [at(h), at(h * 0.72), at(0.45)];
+        list.push({ id: f.id, position: points[0], points, moving: f.moving, running: f.running, noise: f.noise, vis: f.vis, hidden: f.hide ? 1 : undefined });
       }
     }
     return list;
