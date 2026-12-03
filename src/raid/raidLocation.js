@@ -18,7 +18,7 @@ import { createBag } from './bag.js';
 import { createPickupSystem } from './pickup.js';
 import { createExtraction } from './extraction.js';
 import { createRaidTimer, flashlightStrength } from './raidTimer.js';
-import { createFlashlight, flashlightOn, setFlashlight, toggleFlashlight } from './flashlight.js';
+import { createFlashlight, flashlightOn, setFlashlight, toggleFlashlight, batteryDrain, lightGivesAway } from './flashlight.js';
 import { createInteraction } from '../interact.js';
 import { createInventory } from './inventory.js';
 import { createItemModel } from './itemModel.js';
@@ -131,13 +131,13 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
       },
       update(dt) {
         if (!timer.running) { timer.start(); setFlashlight(true); } // the clock starts when you arrive, light on
-        timer.update(dt, player.isActive(), flashlightOn()); // and waits while the game is paused
+        timer.update(dt, player.isActive(), flashlightOn(), batteryDrain()); // and waits while the game is paused
         flashlight.update(dt, camera, flashlightStrength(timer.battery(), flashlight.time));
         // How lit is the spot you're standing on? Not every frame: a few times a second is plenty.
         lightTimer -= dt;
         if (lightTimer <= 0) {
           lightTimer = LIGHT.updateEvery;
-          measureLight(scene, camera.position, { own: flashlight.light, flashlightOn: flashlightOn(), moving: player.isMoving() });
+          measureLight(scene, camera.position, { own: flashlight.light, flashlightOn: flashlightOn(), givesAway: lightGivesAway(), moving: player.isMoving() });
         }
         gem.show(true);
         gem.update();

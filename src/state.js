@@ -17,6 +17,7 @@ import { ORDERS } from './data/orders.js';
 import { TOOLS } from './data/tools.js';
 
 const SAVE_KEY = 'zlomiarz-save-v1';
+const LIGHT_GEAR_IDS = ['headlamp', 'filter_red', 'filter_cold']; // flashlight gear (data/flashlight.js), kept in state.tools
 
 function freshState() {
   return {
@@ -29,7 +30,8 @@ function freshState() {
     priceHistory: {},  // the last days' prices, oldest first: { copper_burnt: [60, 58, 63] }
     vehicle: START_VEHICLE, // id from src/data/vehicles.js: sets bag size and which map tiers you can reach
     elevator: { stage: 0, donated: {} }, // the space elevator's progress (src/elevator.js, data/elevator.js)
-    tools: [],         // tool ids you own (src/raid/tools.js, data/tools.js)
+    tools: [],         // tool ids you own (src/raid/tools.js, data/tools.js), also 'headlamp', 'filter_red', 'filter_cold'
+    lightFilter: 'white', // the bulb/filter in your flashlight (src/raid/lightGear.js, data/flashlight.js)
     reputation: 0,     // 0-100 with the scrapyard owner: small price bonus, unlocks bigger orders (src/market/orders.js)
     // Special orders: offers = on the board today, active = accepted (with a due day), plus counters for the radio.
     orders: { active: [], offers: [], offeredDay: 0, nextId: 1, delivered: 0, missed: 0, notices: [] },
@@ -148,7 +150,8 @@ function applySave(saved) {
       fresh.news.today = { kind: t.kind, id: t.id };
     }
   }
-  if (Array.isArray(saved.tools)) fresh.tools = [...new Set(saved.tools.filter((id) => Object.hasOwn(TOOLS, id)))];
+  if (Array.isArray(saved.tools)) fresh.tools = [...new Set(saved.tools.filter((id) => Object.hasOwn(TOOLS, id) || LIGHT_GEAR_IDS.includes(id)))];
+  if (['white', 'red', 'cold'].includes(saved.lightFilter)) fresh.lightFilter = saved.lightFilter;
   if (isNum(saved.reputation)) fresh.reputation = Math.max(0, Math.min(ORDERS.maxRep, saved.reputation));
   if (isObj(saved.orders)) {
     const o = saved.orders;

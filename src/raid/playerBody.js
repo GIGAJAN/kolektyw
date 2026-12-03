@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { BODY } from '../data/player.js';
 import { setBodyPoints } from './stealth.js';
 import { flashlightOn } from './flashlight.js';
+import { hasHeadlamp } from './lightGear.js';
 
 const LEG = 0.45; // thigh and shin length
 
@@ -57,7 +58,10 @@ export function startPlayerBody({ camera, player, views }) {
     body.torso.rotation.x = -0.25 * crouch; // lean forward a little when sneaking
     // Left arm swings; the right one points the flashlight wherever you look.
     body.leftArm.rotation.x = -swing * 0.8;
-    body.rightArm.rotation.x = Math.PI / 2 + pitch;
+    // With the headlamp your right hand is free: it swings like the left one, no flashlight in it.
+    const headlamp = hasHeadlamp();
+    body.torch.visible = body.lens.visible = !headlamp;
+    body.rightArm.rotation.x = headlamp ? swing * 0.8 : Math.PI / 2 + pitch;
     body.lens.material.color.setHex(flashlightOn() ? 0xffe3a8 : 0x5f5d56);
 
     // For the guards' eyes: head, chest and knees in the world.
@@ -66,7 +70,7 @@ export function startPlayerBody({ camera, player, views }) {
     body.chest.getWorldPosition(points[1]);
     body.kneeMark.getWorldPosition(points[2]);
     setBodyPoints(points);
-    lensAt = body.lensTip.getWorldPosition(lensAt ?? new THREE.Vector3());
+    lensAt = headlamp ? null : body.lensTip.getWorldPosition(lensAt ?? new THREE.Vector3());
   });
 }
 
@@ -122,12 +126,12 @@ function buildBody() {
   box(rightArm, 0.13, 0.56, 0.15, jacket, 0, -0.28, 0);
   box(rightArm, 0.12, 0.1, 0.13, gloves, 0, -0.6, 0);
   // The flashlight in the glove, pointing along the arm (where you look).
-  box(rightArm, 0.06, 0.22, 0.06, mat(0x2b2d27), 0, -0.72, -0.02);
+  const torch = box(rightArm, 0.06, 0.22, 0.06, mat(0x2b2d27), 0, -0.72, -0.02);
   const lens = box(rightArm, 0.07, 0.01, 0.07, new THREE.MeshBasicMaterial({ color: 0xffe3a8 }), 0, -0.835, -0.02);
   lens.castShadow = false;
   const lensTip = new THREE.Object3D(); // just past the glass: the beam starts here, so it doesn't light your own arm
   lensTip.position.set(0, -0.88, -0.02);
   rightArm.add(lensTip);
 
-  return { root, hips, legs, torso, chest, kneeMark, leftArm, rightArm, lens, lensTip };
+  return { root, hips, legs, torso, chest, kneeMark, leftArm, rightArm, torch, lens, lensTip };
 }

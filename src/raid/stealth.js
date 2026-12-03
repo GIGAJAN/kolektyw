@@ -40,7 +40,7 @@ const _dir = new THREE.Vector3();
 
 // How lit is the spot at `pos` in `scene`? Lamps and beams near you add light;
 // your own flashlight (`own`) doesn't light you up, it gives you away (flashlightOn).
-export function measureLight(scene, pos, { own, flashlightOn, moving }) {
+export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, moving }) {
   let light = LIGHT.base;
   scene.traverse((o) => {
     if (!o.isLight || o === own || !o.visible || o.intensity <= 0) return;
@@ -56,7 +56,7 @@ export function measureLight(scene, pos, { own, flashlightOn, moving }) {
     }
     light += LIGHT.perLamp * o.intensity / (1 + d2);
   });
-  if (flashlightOn) light += LIGHT.flashlight;
+  if (flashlightOn) light += LIGHT.flashlight * givesAway; // a red filter gives you away less, a cold bulb more
   if (crouching) light *= LIGHT.crouch;
   if (!moving) light *= LIGHT.still;
   visibility = Math.max(0, Math.min(1, light));

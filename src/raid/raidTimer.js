@@ -27,11 +27,11 @@ export function createRaidTimer({ onTimeUp }) {
       dark.set(0, 0);
     },
     // ticking: false on the pause screen, so the clock waits for you. lit: is the flashlight on?
-    update(dt, ticking, lit = true) {
+    update(dt, ticking, lit = true, drain = 1) {
       if (left === null) return;
       hud.show(true);
       if (ticking) left -= dt;
-      if (ticking && lit) battery = Math.max(0, battery - dt / RAID.seconds);
+      if (ticking && lit) battery = Math.max(0, battery - dt / RAID.seconds * drain); // the headlamp drains slower
       const s = share();
       const minutes = RAID.clockEnd - (RAID.clockEnd - RAID.clockStart) * s;
       hud.set(minutes, battery, lit);

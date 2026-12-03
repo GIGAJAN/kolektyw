@@ -127,7 +127,7 @@ The raid bag and the guards are separate for each player. It works browser to br
 | `F` | Inspect a cable: cut the end and look at the core |
 | `C` | Crouch / stand up: slower, much quieter, harder to see (watch the light gem at the bottom) |
 | `Space` | Jump: up onto crates and low things. Landing is loud |
-| `L` | Flashlight on / off. Off saves the battery, and guards only spot you when you are closer |
+| `L` | Flashlight on / off (buy a headlamp and coloured bulbs in the cellar shop, swap bulbs in the backpack). Off saves the battery, and guards only spot you when you are closer |
 | `Q` | Throw a sausage to the dog (depot) |
 | `Esc` | Pause menu, and close any screen |
 | `I` / `Tab` | Open the backpack: see what you carry, drop things you don't want |
