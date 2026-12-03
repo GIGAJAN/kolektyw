@@ -15,6 +15,7 @@ import { METALS } from '../data/metals.js';
 import { UPGRADES } from '../data/upgrades.js';
 import { effectsOf } from '../cellar/upgrades.js';
 import { dismantleSfx } from './dismantlingSounds.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 const W = 640, H = 380;
 const BX = 20, BY = 44, BW = 440, BH = 290;           // the board
@@ -89,7 +90,7 @@ function createGame(itemId, resolve) {
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   document.body.appendChild(root);
-  document.exitPointerLock?.(); // give the mouse back
+  openPanel('dismantling'); // the minigame takes the mouse
 
   let phase = 'screws', phaseAt = 0, strips = 0, heating = null, heat = 0, hissTimer = 0;
   let pointer = { x: 0, y: 0 }, drag = null, msg = '', msgUntil = 0, verdict = null, ended = false;
@@ -239,10 +240,7 @@ function createGame(itemId, resolve) {
     cancelAnimationFrame(raf);
     for (const [t, f] of events) window.removeEventListener(t, f, true);
     root.remove();
-    // After playing, take the mouse back so you can look around again (not possible after Esc).
-    if (result) {
-      try { document.body.requestPointerLock?.()?.catch?.(() => {}); } catch { /* click to play instead */ }
-    }
+    closePanel('dismantling'); // take the mouse back (or a small "click to play" hint)
     resolve(result);
   }
 

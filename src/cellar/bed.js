@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createInteraction } from '../interact.js';
 import { advanceMinutes, minutesUntil, clockText, now } from '../world/clock.js';
 import { coolDownHeat } from './heat.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 // Where it lies: along the back wall, left of centre (#214: moved off the electronics bench at x -3.65, z -3.7; clear of the windows' wall space, the radio table at x 0.9 and the walking lane).
 export const BED = { x: -1.9, z: -4.45, w: 1.9, d: 0.9 };
@@ -93,7 +94,7 @@ export function createBed(scene, camera, isPlaying, canSleep = () => true) {
   function open() {
     if (isOpen || busy || !canSleep()) return;
     isOpen = true;
-    document.exitPointerLock?.(); // give the mouse back for the buttons
+    openPanel('bed'); // the panel takes the mouse
     const n = now();
     panel.time.textContent = `Jest ${hhmm(n.minutes)}, ${n.date.weekdayName} ${n.date.text}`;
     panel.root.style.display = 'flex';
@@ -101,6 +102,7 @@ export function createBed(scene, camera, isPlaying, canSleep = () => true) {
   function close() {
     isOpen = false;
     panel.root.style.display = 'none';
+    closePanel('bed');
   }
 
   async function sleep(key) {

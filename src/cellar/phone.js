@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createInteraction } from '../interact.js';
 import { ROOM } from './room.js';
 import { playUI, makeBuffer, noise, env } from '../audio/audio.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 const TAU = Math.PI * 2;
 // On the right wall a few steps from the main door, at eye level (#201): the first thing you see coming in.
@@ -110,13 +111,14 @@ export function createPhone(scene, camera, isPlaying, calls) {
     if (!isOpen) return;
     isOpen = false;
     root.style.display = 'none';
+    closePanel('phone');
     if (call) { playDial(); calls[call]?.(); }
   }
   const root = createMenu(close);
   function open() {
     if (isOpen) return;
     isOpen = true;
-    document.exitPointerLock?.(); // give the mouse back for the buttons
+    openPanel('phone'); // the panel takes the mouse
     root.style.display = 'flex';
   }
 

@@ -9,6 +9,7 @@ import { createInteraction } from '../interact.js';
 import { isFinished } from '../elevator.js';
 import { autosave } from '../ui/savedFlash.js';
 import { setMusicMood } from '../audio/music.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -109,7 +110,7 @@ export function createEnding(camera, { scene, site, guard, sky, sfx, isPlaying, 
 
   function showCredits() {
     creditsShown = true;
-    document.exitPointerLock?.();
+    openPanel('credits'); // the credits have buttons: the mouse is theirs
     veil.style.pointerEvents = 'auto';
     const end = -(roll.offsetHeight - innerHeight * 0.6);
     roll.animate([{ transform: `translateY(${innerHeight}px)` }, { transform: `translateY(${end}px)` }],
@@ -132,6 +133,7 @@ export function createEnding(camera, { scene, site, guard, sky, sfx, isPlaying, 
       use.reset();
       closeAsk();
       running = false; creditsShown = false;
+      closePanel('credits');
       sfx.stopLaunch();
       guard.setWave(0);
       veil.style.display = 'none';
