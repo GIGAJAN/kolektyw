@@ -28,7 +28,7 @@ import { LIGHT, FALL } from '../data/stealth.js';
 import { RAID_SOUNDS } from '../data/raidSounds.js';
 import { coolDownHeat } from '../cellar/heat.js';
 import { armRaidCheck } from '../cellar/police.js';
-import { advanceDay } from '../market/prices.js';
+import { saveGame } from '../state.js';
 import { createRaidNote } from './raidNote.js';
 import { createPlaceSounds } from './sounds/placeSounds.js';
 import { playDriveHome, playClick } from './sounds/actionSounds.js';
@@ -60,9 +60,9 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     if (failed) lost = bag.dropShare(RAID.failDropShare);
     playDriveHome(); // door and engine, heard over the fade to the cellar
     bag.unloadToCellar();
-    coolDownHeat(); // the neighbours calm down a bit; before advanceDay(), which autosaves
+    coolDownHeat(); // the neighbours calm down a bit
     armRaidCheck(); // still too hot after the night? The militia will knock in the cellar (#29)
-    advanceDay(); // a raid takes the night: tomorrow the scrapyard has new prices
+    saveGame(); // new days now come from the world clock passing midnight (src/world/clock.js)
     goHome();
     if (failed) note.show(failNote(reason, lost));
   }
