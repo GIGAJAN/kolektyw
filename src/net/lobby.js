@@ -22,8 +22,9 @@ export function openLobby() {
 }
 
 function renderStart(body) {
-  const note = text(`Do ${NET.maxPlayers} osób. Każdy gra na swoim zapisie (własna piwnica i pieniądze). ` +
-    'Widzicie się, gdy jesteście w tym samym miejscu, w losowych budynkach dostajecie ten sam budynek, ' +
+  const note = text(`Do ${NET.maxPlayers} osób. Wspólna piwnica: gracie na zapisie gospodarza, ze wspólnym magazynem, ` +
+    'pieniędzmi, ulepszeniami i windą. Twój własny zapis czeka nietknięty, aż wyjdziesz z pokoju. ' +
+    'Widzicie się w tym samym miejscu, w losowych budynkach dostajecie ten sam budynek, ' +
     'a kabel podniesiony przez jedną osobę znika u pozostałych.', 'opacity:.8;font-size:13px');
   const name = input(playerName(), 'Twoje imię', 16);
   const code = input('', 'KOD', NET.codeLength);
@@ -56,8 +57,8 @@ function renderRoom(body) {
   c.textContent = roomCode();
   c.style.cssText = `font:bold 40px monospace;letter-spacing:12px;color:${COLORS.brass};text-align:center`;
   const hint = text(myRole() === 'host'
-    ? 'Podaj ten kod znajomym. Oni wybierają „Dołącz” i go wpisują.'
-    : 'Jesteś w pokoju znajomego.', 'text-align:center;opacity:.8');
+    ? 'Podaj ten kod znajomym. Oni wybierają „Dołącz” i go wpisują. Twoja piwnica jest teraz wspólna.'
+    : 'Jesteś w pokoju znajomego: gracie w jego piwnicy. Po rozłączeniu wrócisz do swojej.', 'text-align:center;opacity:.8');
   const list = document.createElement('div');
   list.style.cssText = `padding:8px 10px;background:${COLORS.inset};border:1px solid ${COLORS.wood};line-height:1.8`;
   const row = (name, slot, extra) => {
@@ -117,7 +118,7 @@ export function createNetBadge() {
     const now = performance.now();
     if (isOnline()) {
       const names = friendList().map((f) => f.name).join(', ');
-      el.textContent = `👥 ${roomCode()} · ${names || 'czekam na znajomych'}`;
+      el.textContent = `👥 ${roomCode()} · 🏠 wspólna piwnica · ${names || 'czekam na znajomych'}`;
       el.style.display = 'block';
     } else if (now < alertUntil) {
       el.textContent = alert;

@@ -23,6 +23,13 @@ const friends = new Map(); // id -> { id, name, slot, place, seed, x, z, yaw, mo
 const changeFns = new Set();
 const tookFns = new Set();
 const placeSeeds = new Map(); // place id -> the seed of the building I'm in there
+const handlers = new Map();   // message type -> fn(msg), for other net modules (sharedCellar.js)
+const joinedFns = new Set();  // host: a friend has just joined
+const roleFns = new Set();    // I joined a room as a guest / I left a room
+export const onMessage = (type, fn) => handlers.set(type, fn);
+export const onFriendJoined = (fn) => joinedFns.add(fn);
+export const onRoleChange = (fn) => roleFns.add(fn);
+const roleChanged = () => { for (const fn of roleFns) fn(role); };
 
 export const isOnline = () => role !== null;
 export const roomCode = () => code;
@@ -76,6 +83,7 @@ export async function hostRoom(name) {
       conn.slot = [1, 2, 3].find((s) => !used.has(s));
       conns.set(conn.peer, conn);
       conn.send({ t: 'welcome', id: conn.peer, slot: conn.slot });
+      for (const fn of joinedFns) fn();
       changed();
     });
     conn.on('data', (msg) => {
@@ -83,6 +91,7 @@ export async function hostRoom(name) {
       msg.id = conn.peer; // the host decides who said it, so nobody can pretend to be someone else
       if (msg.t === 's') msg.slot = conn.slot;
       receive(msg);
+      if (msg.t === 'ops') return; // changes to the shared cellar are for the host only
       for (const [id, c] of conns) if (id !== conn.peer && c.open) c.send(msg); // pass it on
     });
     conn.on('close', () => {
@@ -92,6 +101,7 @@ export async function hostRoom(name) {
     });
   });
   watchErrors();
+  roleChanged();
   changed();
 }
 
@@ -125,10 +135,12 @@ export async function joinRoom(roomCodeText, name) {
   });
   conn.on('close', () => { if (role === 'guest') { leaveRoom(); alertOnce('Gospodarz zamknął pokój.'); } });
   watchErrors();
+  roleChanged();
   changed();
 }
 
 export function leaveRoom() {
+  const was = role;
   if (role) send({ t: 'bye' });
   for (const c of conns.values()) c.close();
   conns.clear();
@@ -138,6 +150,7 @@ export function leaveRoom() {
   role = null;
   code = null;
   mySlot = 0;
+  if (was) roleChanged();
   changed();
 }
 
@@ -168,6 +181,8 @@ function receive(msg) {
     for (const fn of tookFns) fn({ place: String(msg.place), seed: Number(msg.seed) || 0, netId: Number(msg.netId) });
   } else if (msg.t === 'bye') {
     if (friends.delete(msg.id)) changed();
+  } else {
+    handlers.get(msg.t)?.(msg);
   }
 }
 

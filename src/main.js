@@ -13,6 +13,7 @@ import { initAudio } from './audio/audio.js';
 import { initTitleScreen } from './ui/titleScreen.js';
 import { startNetAvatars } from './net/avatars.js';
 import { createNetBadge } from './net/lobby.js';
+import { startSharedCellar } from './net/sharedCellar.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -73,8 +74,9 @@ const allPlaces = { ...places, cellar, courtyard };
 const startIn = allPlaces[DEBUG_SCENE] ? DEBUG_SCENE : RAID_LOCATIONS[0].id;
 const views = createViews({ renderer, camera, player, colliders }, allPlaces, startIn);
 
-// Playing with friends (src/net/): their figures in your world, and the room badge.
+// Playing with friends (src/net/): their figures, one shared cellar, and the room badge.
 startNetAvatars({ camera, views, places: allPlaces });
+startSharedCellar(); // in a room, the host's cellar is everyone's hub
 createNetBadge();
 
 // The title screen on top of the first view (skipped with ?debug); also applies the saved settings.
