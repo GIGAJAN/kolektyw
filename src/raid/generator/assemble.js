@@ -18,6 +18,7 @@ import { HAZARDS } from '../../data/hazards.js';
 import { facadeBrick, tileBoxUV, decorateRooms, decorateFacade } from '../../ui/decor/place.js'; // posters, signs, facade (#38)
 import { makeGate } from '../gates.js';
 import { buildFloorPatches } from './floorPatches.js';
+import { planStairRun, buildStairRun, holeAndRailing, ceilingWithHole } from './stairs.js';
 
 const FLOOR_TOP = 0.02;
 
@@ -29,11 +30,19 @@ function distToRect(px, pz, r) {
 }
 const overlaps = (a, b, pad) => a.x0 - pad < b.x1 && a.x1 + pad > b.x0 && a.z0 - pad < b.z1 && a.z1 + pad > b.z0;
 
-export function buildBuilding(rng, typeCfg) {
+// opts (upper floors, #149): level 0 = ground floor; level 1 reuses the ground floor's
+// `layout` (same rooms and walls, like a real block of flats) with new furniture and loot,
+// and `stairs` (the run planned on the ground floor) to cut the hole and put up the railing.
+export function buildBuilding(rng, typeCfg, opts = {}) {
   const G = { ...GENERATOR, ...typeCfg.scale }; // a type may override room, wall and door sizes
   const { cell, wallHeight: H, wallThickness: T, doorWidth, doorHeight } = G;
-  const layout = generateLayout(rng, typeCfg);
-  const { rooms, doors, cols, rows, at } = layout;
+  const level = opts.level ?? 0;
+  const upper = level > 0, hasUpper = level < (typeCfg.floors ?? 1) - 1;
+  const storey = H + 0.2; // floor to floor: the wall, plus the slab between floors
+  const layout = opts.layout ?? generateLayout(rng, typeCfg);
+  const { rooms, cols, rows, at } = layout;
+  // Upstairs the front door is just wall (it would open onto thin air).
+  const doors = upper ? new Set([...layout.doors].filter((k) => k !== layout.entranceKey)) : layout.doors;
   const M = createMaterials(typeCfg.propColour);
 
   const group = new THREE.Group();
@@ -57,11 +66,24 @@ export function buildBuilding(rng, typeCfg) {
     z0: -(room.r0 + room.d) * cell, z1: -room.r0 * cell,
   });
 
-  // Floors and ceilings, one slab per room.
+  // Stairs to the next floor (#149): planned on the ground floor in the entrance stairwell.
+  const stairRoom = rooms[0];
+  const stairs = opts.stairs ?? (hasUpper ? planStairRun({ room: stairRoom, rect, rng, T, rise: storey + FLOOR_TOP }) : null);
+  if (hasUpper && !stairs) throw new Error('generator: no room for the stairs'); // try the next seed
+
+  // Floors and ceilings, one slab per room. Upstairs the floor is solid (you walk on it),
+  // with a hole over the stairs; downstairs the ceiling under it has the same hole.
   for (const room of rooms) {
     const r = rect(room), tpl = G.templates[room.tpl];
-    box(r.x0, r.x1, -0.2, FLOOR_TOP, r.z0, r.z1, M.floor(tpl.floor), false);
-    box(r.x0, r.x1, H, H + 0.15, r.z0, r.z1, M.wall(0x5f5d56), false);
+    if (upper && room === stairRoom) blocked.push(holeAndRailing(stairs, room, rect, box, M.floor(tpl.floor), M.rust, FLOOR_TOP));
+    else box(r.x0, r.x1, -0.2, FLOOR_TOP, r.z0, r.z1, M.floor(tpl.floor), upper);
+    if (hasUpper && room === stairRoom) ceilingWithHole(stairs, room, rect, box, M.wall(0x5f5d56), H);
+    else box(r.x0, r.x1, H, H + 0.15, r.z0, r.z1, M.wall(0x5f5d56), false);
+  }
+  if (hasUpper) { // the steps, and keep furniture off them
+    buildStairRun(stairs, box, M.concrete);
+    const f = stairs.fp;
+    blocked.push({ x0: f.x0 - 0.3, x1: f.x1 + 0.3, z0: f.z0 - 0.3, z1: f.z1 + 0.3 });
   }
 
   // Locked rooms: a dead-end room (one doorway, not the entrance) behind a padlocked
@@ -83,6 +105,7 @@ export function buildBuilding(rng, typeCfg) {
   const W = G.window;
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 1 }); // old window frame wood
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const WT = hasUpper ? storey : H; // with a floor above, walls reach up to its slab (no gap between floors)
   const wallPiece = (alongX, lo, hi, fixed, mat, door, win = false) => {
     const make = (a, b, y0, y1, solid = true, m = mat) => {
       if (b - a < 0.001) return;
@@ -92,11 +115,11 @@ export function buildBuilding(rng, typeCfg) {
     lo -= T / 2; hi += T / 2;
     if (win) { // a glassless window: wall below the sill and above the opening
       const mid = (lo + hi) / 2, w0 = mid - W.width / 2, w1 = mid + W.width / 2;
-      make(lo, w0, 0, H);
-      make(w1, hi, 0, H);
+      make(lo, w0, 0, WT);
+      make(w1, hi, 0, WT);
       make(w0, w1, 0, W.sill);
       const sill = colliders[colliders.length - 1]; // the low bit of wall you climb over
-      make(w0, w1, W.top, H);
+      make(w0, w1, W.top, WT);
       make(w0, w1, W.sill, W.sill + 0.05, false, frameMat); // sill board
       for (const x of [w0 + 0.03, w1 - 0.03]) make(x - 0.03, x + 0.03, W.sill, W.top, false, frameMat); // frame sides
       const hit = make(w0, w1, W.sill, W.top, false, hitMat); // what you aim at
@@ -106,11 +129,11 @@ export function buildBuilding(rng, typeCfg) {
       blocked.push(alongX ? { x0: w0, x1: w1, z0: fixed - 1.2, z1: fixed + 1.2 } : { x0: fixed - 1.2, x1: fixed + 1.2, z0: w0, z1: w1 });
       return;
     }
-    if (!door) return make(lo, hi, 0, H);
+    if (!door) return make(lo, hi, 0, WT);
     const mid = (lo + hi) / 2;
-    make(lo, mid - doorWidth / 2, 0, H);
-    make(mid + doorWidth / 2, hi, 0, H);
-    make(mid - doorWidth / 2, mid + doorWidth / 2, doorHeight, H); // lintel: above head height, doesn't block
+    make(lo, mid - doorWidth / 2, 0, WT);
+    make(mid + doorWidth / 2, hi, 0, WT);
+    make(mid - doorWidth / 2, mid + doorWidth / 2, doorHeight, WT); // lintel: above head height, doesn't block
   };
   // A window only in an outside wall, never into a locked room (that would skip the padlock).
   const windowHere = (a, b) => (a < 0) !== (b < 0) && !lockedIds.has(a < 0 ? b : a) && rng.chance(typeCfg.windowChance ?? 0);
@@ -198,14 +221,14 @@ export function buildBuilding(rng, typeCfg) {
       }
     }
     if (tpl.hot) hazards.hotRooms.push(rect(room)); // radiation (hazards/radiation.js)
-    if (tpl.requires) placeProp(room, tpl.requires);
+    if (tpl.requires && !(hasUpper && room === stairRoom)) placeProp(room, tpl.requires); // upstairs: the old blocked-off run goes further up
     const n = Math.round(room.w * room.d * tpl.propsPerCell * typeCfg.propDensity * rng.range(0.6, 1.4));
     for (let i = 0; i < n; i++) placeProp(room, rng.weighted(tpl.props));
   }
 
   // One fuse box on a wall in some room (not the entrance): cutting the power makes live cables safe.
   let fuseBox = null;
-  for (const room of rng.shuffle(rooms.slice(1).filter((rm) => !lockedIds.has(rm.id)))) { // never behind a lock
+  if (!upper) for (const room of rng.shuffle(rooms.slice(1).filter((rm) => !lockedIds.has(rm.id)))) { // never behind a lock
     const placed = placeProp(room, 'fuseBox');
     if (placed) { fuseBox = placed.group; break; }
   }
@@ -273,13 +296,13 @@ export function buildBuilding(rng, typeCfg) {
   }
 
   // Glass and puddles on the floor, and which floor is where (for footsteps, #145).
-  const surfaceAt = buildFloorPatches({ group, rng, rooms, rect, G, blocked, yardSurface: typeCfg.yardSurface ?? 'dirt' });
+  const surfaceAt = upper ? null : buildFloorPatches({ group, rng, rooms, rect, G, blocked, yardSurface: typeCfg.yardSurface ?? 'dirt' });
 
   // Dim ceiling lamps. Always exactly G.lights of them (unused ones are off),
   // so the number of lights never changes between buildings.
   const lamps = [];
   const lit = [rooms[0], ...rng.shuffle(rooms.slice(1)).filter((rm) => rng.chance(G.templates[rm.tpl].lit))];
-  const tubeMat = new THREE.MeshBasicMaterial({ color: 0xe8f0ff }); // goes dark when the power is cut
+  const tubeMat = opts.tubeMat ?? new THREE.MeshBasicMaterial({ color: 0xe8f0ff }); // goes dark when the power is cut (shared by all floors)
   for (let i = 0; i < G.lights; i++) {
     const light = new THREE.PointLight(0xdfe8ff, 0, 10, 1.5);
     const room = lit[i];
@@ -303,13 +326,13 @@ export function buildBuilding(rng, typeCfg) {
   const doorX = edgeCentre(layout.entranceKey, cell).x;
   const m = typeCfg.radar?.margin ?? G.yardMargin;
   const bounds = { minX: minC * cell - m, maxX: maxC * cell + m, northZ: -maxR * cell - m };
-  const yard = typeCfg.radar
+  const yard = upper ? null : typeCfg.radar
     ? buildRadarYard({ group, colliders, gates, rng, doorX, bounds, cfg: typeCfg.radar })
     : buildYard({ group, colliders, rng, doorX, bounds, vaults });
-  if (yard.mines) { hazards.mines = yard.mines; hazards.route = yard.route; }
+  if (yard?.mines) { hazards.mines = yard.mines; hazards.route = yard.route; }
 
   decorateRooms({ group, rng, rooms, rect, blocked, T });
-  decorateFacade({ group, rooms, rect, doorX, H, T, type: typeCfg.type });
+  if (!upper) decorateFacade({ group, rooms, rect, doorX, H, T, type: typeCfg.type });
 
-  return { group, colliders, pickups, lamps, yard, hazards, gates, fuseBox, tubeMat, surfaceAt, vaults, roomCount: rooms.length };
+  return { group, colliders, pickups, lamps, yard, hazards, gates, fuseBox, tubeMat, surfaceAt, vaults, layout, stairs, storey, roomCount: rooms.length };
 }

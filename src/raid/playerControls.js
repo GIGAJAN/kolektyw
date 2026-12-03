@@ -38,6 +38,7 @@ export function createPlayerControls(camera, colliders) {
   let stamina = 1, winded = false; // winded: ran dry, no sprint until it refills a bit
   let load = 0;                     // 0..1 how full your bag is (set by the raid)
   let ceiling = Infinity;           // the room's ceiling height (set per place by views.js)
+  let storey = 0;                   // floor-to-floor height in buildings with upper floors (0 = one floor)
   let injuries = 0;                 // hurt legs this raid (falls, #146): each one slows you down
   let peakY = 0;                    // the highest your feet got in this jump or fall
   let lean = 0;                     // -1 left .. 1 right (hold Q / E)
@@ -189,7 +190,8 @@ export function createPlayerControls(camera, colliders) {
       vy -= PLAYER.gravity * dt;
       feetY += vy * dt;
       // Bump your head on a low ceiling instead of jumping through it.
-      const top = ceiling - eye - PLAYER.headroom;
+      const level = storey ? Math.floor((Math.max(0, peakY) + 0.3) / storey) * storey : 0; // the floor you jumped from
+      const top = level + ceiling - eye - PLAYER.headroom;
       if (feetY > top) { feetY = top; vy = Math.min(vy, 0); }
       peakY = Math.max(peakY, feetY);
       if (feetY <= ground) {
@@ -253,7 +255,7 @@ export function createPlayerControls(camera, colliders) {
 
   // Over a window sill or a low fence (src/raid/vaults.js): an arc from here to `to`, ducking under the lintel.
   function startVault(to, height) {
-    if (climb || vault || !grounded || isBlocked(to.x, to.z, colliders, 0, PLAYER.eyeHeight)) return false; // no room on the other side
+    if (climb || vault || !grounded || isBlocked(to.x, to.z, colliders, feetY, PLAYER.eyeHeight)) return false; // no room on the other side
     vault = { from: camera.position.clone(), to: to.clone(), h: height, feet0: feetY, t: 0 };
     crouch = false; prone = false; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
     return true;
@@ -263,14 +265,17 @@ export function createPlayerControls(camera, colliders) {
     const t = vault.t, s = t * t * (3 - 2 * t), arc = Math.sin(Math.PI * t);
     camera.position.x = THREE.MathUtils.lerp(vault.from.x, vault.to.x, s);
     camera.position.z = THREE.MathUtils.lerp(vault.from.z, vault.to.z, s);
-    feetY = THREE.MathUtils.lerp(vault.feet0, 0, t) + arc * (vault.h + 0.15);
+    feetY = vault.feet0 + arc * Math.max(0.3, vault.h - vault.feet0 + 0.15); // over the sill and back to your own floor level
     eye = PLAYER.eyeHeight - arc * (PLAYER.eyeHeight - 0.8); // duck through the window
     camera.position.y = feetY + eye;
     lastMove = { moving: true, running: false };
     reportMovement({ moving: true, running: false, crouch: false, vault: true, dt, load, x: camera.position.x, z: camera.position.z });
     if (t >= 1) {
-      vault = null; feetY = 0; vy = 0; grounded = true; peakY = 0; eye = PLAYER.eyeHeight;
-      reportLanding(0.6); // the thump on the other side
+      // Back at the height you started; if there's nothing under you (a window upstairs), you fall.
+      feetY = vault.feet0; vy = 0; peakY = feetY; eye = PLAYER.eyeHeight;
+      grounded = groundUnder(camera.position.x, camera.position.z, feetY, colliders) >= feetY - 0.05;
+      if (grounded) reportLanding(0.6); // the thump on the other side
+      vault = null;
     }
   }
 
@@ -296,7 +301,7 @@ export function createPlayerControls(camera, colliders) {
     controls,
     isActive,
     resetVertical,
-    setCeiling: (h) => { ceiling = h ?? Infinity; },
+    setCeiling: (h, s = 0) => { ceiling = h ?? Infinity; storey = s || 0; },
     setLoad: (share) => { load = Math.max(0, Math.min(1, share || 0)); },
     setInjuries: (n) => { injuries = n; },
     stamina: () => stamina,
