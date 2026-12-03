@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { ROOM } from './room.js';
 import { createInteraction } from '../interact.js';
 import { accessOf, tierOf, tripInfo } from './mapAccess.js';
-import { advanceMinutes } from '../world/clock.js';
+import { travel } from '../ui/travelCard.js';
 import { createGaragePanel } from './garagePanel.js';
 import { createKomisariatPanel } from './komisariat.js';
 import { openPanel, closePanel } from '../ui/uiLock.js';
@@ -157,7 +157,7 @@ export function createLocationMap(camera, board, { locations, goTo, isPlaying, s
       const t = tripInfo(loc); // the clock kept running while the map was open
       if (accessOf(loc).locked || t.blocked) { sfx.shopFail?.(); render(); return; }
       close();
-      advanceMinutes(t.minutes); // the drive takes time
+      travel(`Droga na ${loc.name}`, t.minutes); // the drive takes time, and shows a card
       goTo(loc.id);
     });
     root.querySelector('[data-actions]').prepend(go);

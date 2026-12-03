@@ -9,6 +9,11 @@ import { daylight } from '../world/calendar.js';
 import { absNow, dawnDeadline } from '../cellar/mapAccess.js';
 import { setClockExtra, flashClockNote } from '../ui/clockHud.js';
 
+// Debug hook (#216): the running raid timer registers itself here, so the debug menu
+// can refill the battery without knowing about the raid runtime. false when not on a raid.
+let refillHook = null;
+export const refillBattery = () => (refillHook ? refillHook() : false);
+
 export function createRaidTimer({ onTimeUp }) {
   const dark = createNightOverlay();
   const banner = createBanner();
@@ -16,6 +21,8 @@ export function createRaidTimer({ onTimeUp }) {
   let reason = 'late';
   let battery = 1; // 1 = full, 0 = dead; drains only while the flashlight is on
   let warned = false;
+
+  refillHook = () => { if (endAbs === null) return false; battery = 1; return true; };
 
   return {
     get running() { return endAbs !== null; },
