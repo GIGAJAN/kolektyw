@@ -427,12 +427,14 @@ export class GuardPost {
     _v.subVectors(goal, this.guard.position);
     _v.y = 0;
     const d = _v.length();
-    if (goal !== target && d < 0.05) return Infinity;
+    // A stand-in just outside the box the target is in (navObstacles.js) counts as the target.
+    const final = goal === target || goal.standIn;
+    if (!final && d < 0.05) return Infinity;
     if (d < 0.05) return 0;
     _v.normalize();
     this.guard.position.addScaledVector(_v, Math.min(speed * dt, d));
     this.faceDirection(_v, dt);
-    return goal === target ? d : Infinity;   // a detour through the door is not "arrived"
+    return final ? d : Infinity;   // a detour through the door is not "arrived"
   }
 
   faceDirection(dir, dt) {

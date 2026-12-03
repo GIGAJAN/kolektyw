@@ -39,6 +39,11 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
  */
 export function steer(from, to, boxes, margin = 0.8) {
   const m = margin;
+  // A goal inside a box he isn't in (you on the loading platform, or hiding in the gap
+  // between the train and the shed) can't be walked to: he heads for the nearest point
+  // just outside that box instead. Dropping the box, as before, sent him straight into
+  // the wall, where he stuck.
+  to = outsideOf(to, boxes.filter((b) => !inside(from, b, 0) && inside(to, b, 0)), m);
   // Boxes that matter: not the one he (or the goal) is inside; the hut, with its door,
   // takes care of itself.
   const live = boxes.filter((b) => !inside(from, b, 0) && !inside(to, b, 0));
@@ -86,6 +91,19 @@ export function steer(from, to, boxes, margin = 0.8) {
   let near = -1;
   for (let k = 0; k < n; k++) if (firstHop[k] === k && (near < 0 || dist[k] < dist[near])) near = k;
   return near >= 0 ? nodes[near] : to;
+}
+
+// Push a point out of each box it's inside, to the nearest side, a little past the edge.
+function outsideOf(p, boxes, m) {
+  if (!boxes.length) return p;
+  let { x, z } = p;
+  for (const b of boxes) {
+    if (!inside({ x, z }, b, 0)) continue;
+    const out = [[b.x0 - m, z, x - b.x0], [b.x1 + m, z, b.x1 - x], [x, b.z0 - m, z - b.z0], [x, b.z1 + m, b.z1 - z]];
+    out.sort((u, v) => u[2] - v[2]);
+    [x, z] = out[0];
+  }
+  return { x, y: 0, z, standIn: true };   // moveToward counts reaching it as arriving
 }
 
 /** True if any box stands between a and b (for the guard's eyes). */
