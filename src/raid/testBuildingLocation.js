@@ -24,6 +24,7 @@ export const testBuilding = {
       scene,
       colliders: building.colliders,
       pickups: building.pickups,
+      onEnter: building.onEnter,
       car: building.car,
       extraction: true, // green ring at the car: walk up and press E
       // Start near the front wall, facing the boiler.

@@ -11,7 +11,8 @@
 // then costs more). Q throws a sausage to pull a dog away.
 import * as THREE from 'three';
 import { GuardPost, HOSTILE_STATES } from './guardAI.js';
-import { createCableModel } from './cableModels.js';
+import { createSpotLoot } from './spotLoot.js';
+import { LOOT as LOOT_TABLE_ALL } from '../data/loot.js';
 import { createDepotHud } from './depotHud.js';
 import { createGuardSounds } from './sounds/guardSounds.js';
 import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
@@ -58,13 +59,27 @@ const NORTH = 100;                             // ...up to +100 m north along th
 // The car stands at the start of the slab road, clear of the siding's long curve.
 const CAR_SPOT = new THREE.Vector3(33.6, 0, 31.8);
 const START = new THREE.Vector3(31.2, 0, 30.4);   // next to the car, facing down the road
-// Loot lying around: railway cable is the reason to come here.
+// Possible spots for loot [x, y, z, turn]: railway cable is the reason to come here.
+// Every raid a random handful of them get a piece (LOOT.depot in src/data/loot.js).
+const LOOT_TABLE = LOOT_TABLE_ALL.depot;
 const LOOT = [
-  ['catenary_wire', 2.2, 0, 6, 0.1],           // beside the main line
-  ['telephone_cable', -7.8, 0, -4.6, 0.6],     // behind a crate
-  ['lead_sheathed_cable', 6.2, 0, -11.5, 1.2],
-  ['power_cable_copper', -10.5, 0, 12.4, 0.3],
-  ['catenary_wire', 2.6, 0, -24, -0.2],        // deep in, near the second guard
+  [2.2, 0, 6, 0.1],            // beside the main line
+  [-7.8, 0, -4.6, 0.6],        // behind a crate
+  [6.2, 0, -11.5, 1.2],
+  [-10.5, 0, 12.4, 0.3],
+  [2.6, 0, -24, -0.2],         // deep in, near the second guard
+  [20.2, 0, -33.2, 0.4],       // goods shed: the tight corridor behind the wagons
+  [34.9, 0, -27.5, 1.1],       // by the lorry
+  [0.3, 0, 7.4, 0.5],          // under the first main-line wagon (crawl: V), clear of the bogies
+  [-0.3, 0, -12.6, 1.7],       // under the second main-line wagon
+  [2.4, 0, -16.0, 0.9],        // next to the track, by the far wagon
+  [2.6, 0, 40, 0.4],           // next to the track, far north
+  [16.2, 0, -42.8, 0.2],       // at the foot of the coal heap
+  [18.4, 0, -45.8, 1.0],       // east side of the coal heap
+  [20.2, 0, -27.0, 0.7],       // goods shed: corridor, south of the parked train
+  [24.0, 0, -9.6, 1.3],        // by the shed's north gable, under the lamp
+  [-7.1, 0, 21.5, 0.8],        // behind the far crate
+  [-7.4, 0, 11.6, 2.0],        // beside the big crate
 ];
 
 // Multiplayer: the host's computer is the guards' only brain. It runs them for
@@ -412,7 +427,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     [CAR_SPOT.x, CAR_SPOT.z, 3.5], [START.x, START.z, 3], [LEDGE.x, LEDGE.z, 3.5], [-17, -6, 5.5], [KENNEL.x, KENNEL.z, 1.6],
     [TOWER.x, TOWER.z, 6], [COAL_AT.x, COAL_AT.z, 3.4], [STORAGE_X, -28.7, 6],
     [SIGNAL_X, SIGNAL_Z, 2], [-5.2, 14, 1.2], [5.4, 9, 1.2], [3.6, -8, 1.2],
-    ...LOOT.map(([, x, , z]) => [x, z, 1.5]),
+    ...LOOT.map(([x, , z]) => [x, z, 1.5]),
   ];
   const blocked = (x, z, c) => {
     if (Math.abs(x) < 3.6 + c || Math.abs(x - DITCH.x) < DITCH.half + 0.8 + c) return true;   // main line and ditch
@@ -459,39 +474,23 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // ?debug&scene=depot&hut=asleep (or vodka, none) forces tonight's roll, for testing.
   const hutForce = DEBUG ? new URLSearchParams(location.search).get('hut') : null;
 
-  // Cables to pick up (same models and E as in the boiler house).
+  // Cables to pick up (same models and E as in the boiler house). Rolled again on every
+  // entry (onEnter below): a random handful of the LOOT spots, a good roll on the boost
+  // ledge (only reachable with a friend's help), and maybe the guards' confiscated coil by
+  // the hut's TV (worth it only if they're out).
   const pickups = new Set();
-  for (const [itemId, x, y, z, turn] of LOOT) {
-    const model = createCableModel(itemId);
-    model.position.set(x, y, z);
-    model.rotation.y = turn;
-    scene.add(model);
-    pickups.add(model);
-  }
-  // Two more round the goods shed: in the tight corridor behind the wagons, and by the lorry.
-  for (const [itemId, x, z, turn] of [['lead_sheathed_cable', 20.2, -33.2, 0.4], ['power_cable_copper', 34.9, -27.5, 1.1]]) {
-    const model = createCableModel(itemId);
-    model.position.set(x, 0, z);
-    model.rotation.y = turn;
-    scene.add(model);
-    pickups.add(model);
-  }
-  // The reward on the boost ledge: two cables (only reachable with a friend's help).
-  for (const [itemId, dx, dz, turn] of [['power_cable_copper', -0.7, 0, 0.5], ['catenary_wire', 0.7, 0.3, -0.4]]) {
-    const model = createCableModel(itemId);
-    model.position.set(LEDGE.x + dx, ledge.height, LEDGE.z + dz);
-    model.rotation.y = turn;
-    scene.add(model);
-    pickups.add(model);
-  }
-  // The guards keep a confiscated coil in the hut, by the TV: worth it only if they're out.
-  {
-    const coil = createCableModel('telephone_cable');
-    coil.position.copy(hut.lootSpot);
-    coil.rotation.y = 0.7;
-    scene.add(coil);
-    pickups.add(coil);
-  }
+  const spotLoot = createSpotLoot({ placeId: 'depot', parent: scene, pickups });
+  const rollLoot = () => {
+    const cfg = LOOT_TABLE;
+    const ledgeSpots = [[LEDGE.x - 0.7, ledge.height, LEDGE.z, 0.5], [LEDGE.x + 0.7, ledge.height, LEDGE.z + 0.3, -0.4]];
+    const hutSpot = hut.lootSpot;
+    spotLoot.reroll([
+      { spots: LOOT, count: cfg.count, table: cfg.cables },
+      { spots: ledgeSpots, count: 2, table: cfg.ledge },
+      { spots: [[hutSpot.x, hutSpot.y, hutSpot.z, 0.7]], count: 1, chance: cfg.hutChance, table: cfg.hut },
+    ]);
+  };
+  rollLoot();
 
   // Ladders up the wagon ends (#148): from the roof you see far, but you stand out against the sky.
   const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders] });
@@ -802,6 +801,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     },
     colliders,
     pickups,
+    onEnter: rollLoot, // fresh loot every raid (same Set, rebuilt in place)
     car,
     posts, // the guards, for anyone who wants to check what they're doing
     spawn: { position: START, lookAt: new THREE.Vector3(27.5, 1.4, 8) },
