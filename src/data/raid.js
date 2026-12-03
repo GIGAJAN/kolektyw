@@ -6,6 +6,9 @@ export const RAID = {
   flashlight: 45,        // brightness of a full flashlight
   dimsBelow: 0.35,       // battery share where the flashlight starts to fade
   flickersBelow: 0.12,   // ...and where it starts to flicker
+  // L switches the flashlight off: the battery stops draining, but you see less.
+  // In the dark you are harder to spot: guards and soldiers see you only this share as far.
+  darkSightScale: 0.6,
   failDropShare: 0.5,    // share of the bag's items lost when a raid fails (caught / night falls), rounded
   noteSeconds: 3.5,      // how long the "what happened" note stays up after you get home
 

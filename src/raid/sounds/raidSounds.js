@@ -328,6 +328,18 @@ function pickup() {
   });
 }
 
+// The flashlight switch: a dry plastic click, a tiny second click as it settles.
+function click() {
+  const edge = highpass(2000);
+  return makeBuffer(0.1, (t) => {
+    let s = edge(noise()) * Math.exp(-t / 0.003);
+    s += Math.sin(TAU * 3100 * t) * Math.exp(-t / 0.006) * 0.3;
+    const d = t - 0.035;
+    if (d > 0) s += edge(noise()) * Math.exp(-d / 0.004) * 0.4;
+    return s * 0.7;
+  });
+}
+
 // Cutting the end of a cable: one sharp snip and the crunch of strands.
 function snip() {
   const edge = highpass(2500);
@@ -494,6 +506,7 @@ const RECIPES = {
   farDog: { variants: 2, make: farDog },
   pickup: { variants: 3, make: pickup },
   snip: { variants: 2, make: snip },
+  click: { variants: 1, make: click },
   grind: { variants: 1, make: grind },
   boom: { variants: 1, make: boom },
   geiger: { variants: 3, make: geiger },

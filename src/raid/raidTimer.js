@@ -1,12 +1,13 @@
 // Raid time: a watch in the corner (20:00 → 23:00) and a flashlight battery
-// that drains with it. As night falls the edges of the view go dark and the
-// flashlight fades and flickers. When time's up, onTimeUp is called.
+// that drains while the flashlight is on (L switches it off). As night falls
+// the edges of the view go dark; a weak battery makes the flashlight fade and flicker. When time's up, onTimeUp is called.
 import { RAID } from '../data/raid.js';
 
 export function createRaidTimer({ onTimeUp }) {
   const hud = createWatchHud();
   const dark = createNightOverlay();
   let left = null; // seconds left, null when you're not on a raid
+  let battery = 1; // 1 = full, 0 = dead; drains only while the flashlight is on
   let warned = false;
 
   const share = () => (left === null ? 1 : Math.max(0, left / RAID.seconds));
@@ -14,9 +15,10 @@ export function createRaidTimer({ onTimeUp }) {
   return {
     get running() { return left !== null; },
     // 1 = full battery, 0 = dead.
-    battery: share,
+    battery: () => battery,
     start() {
       left = RAID.seconds;
+      battery = 1;
       warned = false;
     },
     stop() {
@@ -24,18 +26,19 @@ export function createRaidTimer({ onTimeUp }) {
       hud.show(false);
       dark.set(0, 0);
     },
-    // ticking: false on the pause screen, so the clock waits for you.
-    update(dt, ticking) {
+    // ticking: false on the pause screen, so the clock waits for you. lit: is the flashlight on?
+    update(dt, ticking, lit = true) {
       if (left === null) return;
       hud.show(true);
       if (ticking) left -= dt;
+      if (ticking && lit) battery = Math.max(0, battery - dt / RAID.seconds);
       const s = share();
       const minutes = RAID.clockEnd - (RAID.clockEnd - RAID.clockStart) * s;
-      hud.set(minutes, s);
+      hud.set(minutes, battery, lit);
       // Night creeps in from the edges over the second half of the raid,
       // and the middle goes dark too once the battery is nearly flat.
       const night = Math.min(1, Math.max(0, (0.5 - s) / 0.5));
-      const centre = s < RAID.dimsBelow ? (1 - s / RAID.dimsBelow) * 0.75 : 0;
+      const centre = battery < RAID.dimsBelow ? (1 - battery / RAID.dimsBelow) * 0.75 : 0;
       dark.set(night * 0.9, centre);
       if (!warned && s < 0.2) {
         warned = true;
@@ -67,17 +70,17 @@ function createWatchHud() {
   const banner = document.createElement('div');
   banner.style.cssText = 'position:fixed;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:center;' +
     'pointer-events:none;color:#ffd9b0;font:bold 28px monospace;letter-spacing:4px;text-shadow:0 0 10px #000;text-align:center;';
-  banner.innerHTML = 'ZAPADŁA NOC<div style="font-size:15px;letter-spacing:1px;margin-top:10px">Bateria padła. Wracasz do piwnicy z tym, co masz.</div>';
+  banner.innerHTML = 'ZAPADŁA NOC<div style="font-size:15px;letter-spacing:1px;margin-top:10px">Za ciemno na szukanie. Wracasz do piwnicy z tym, co masz.</div>';
   document.body.appendChild(banner);
   let warnUntil = 0;
   return {
     show(v) { el.style.display = v ? 'block' : 'none'; },
-    set(minutes, battery) {
+    set(minutes, battery, lit = true) {
       const h = Math.floor(minutes / 60), m = Math.floor(minutes % 60);
       const pct = Math.ceil(battery * 100);
       const low = battery < 0.2;
       el.style.color = low ? '#ff9a6a' : '#d8d2c0';
-      el.textContent = `🕗 ${h}:${String(m).padStart(2, '0')}   🔋 ${pct}%` +
+      el.textContent = `🕗 ${h}:${String(m).padStart(2, '0')}   🔋 ${pct}%` + (lit ? '' : ' · 🔦 zgaszona') +
         (performance.now() < warnUntil ? '\nZapada noc, wracaj do auta!' : '');
       el.style.whiteSpace = 'pre';
     },
