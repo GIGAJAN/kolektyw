@@ -7,8 +7,8 @@ import { advanceMinutes, minutesUntil, clockText, now } from '../world/clock.js'
 import { coolDownHeat } from './heat.js';
 import { openPanel, closePanel } from '../ui/uiLock.js';
 
-// Where it lies: along the back wall, in the left corner (clear of the shelf, the radio table and the windows).
-export const BED = { x: -2.95, z: -4.45, w: 1.9, d: 0.9 };
+// Where it lies: along the back wall, left of centre (#214: moved off the electronics bench at x -3.65, z -3.7; clear of the windows' wall space, the radio table at x 0.9 and the walking lane).
+export const BED = { x: -1.9, z: -4.45, w: 1.9, d: 0.9 };
 export const bedCollider = () => new THREE.Box3(
   new THREE.Vector3(BED.x - BED.w / 2 - 0.05, 0, BED.z - BED.d / 2 - 0.05),
   new THREE.Vector3(BED.x + BED.w / 2 + 0.05, 0.6, BED.z + BED.d / 2 + 0.05));
@@ -124,9 +124,9 @@ export function createBed(scene, camera, isPlaying, canSleep = () => true) {
       : `Spałeś do ${hhmm(n.minutes)}, ${dayMonth(n.date)}`;
     await wait(1800);
     fade.style.opacity = '0';
+    busy = false; // you can move as soon as the screen starts to brighten (#214); the overlay ignores the mouse
     await wait(FADE_MS);
-    fade.style.display = 'none';
-    busy = false;
+    if (!busy) fade.style.display = 'none'; // unless you fell asleep again meanwhile
   }
 
   // While the panel is open or you're asleep, keys don't reach the game. Esc gets up.

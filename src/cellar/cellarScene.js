@@ -1,10 +1,10 @@
 // The base: an old cellar under a communist-era block of flats.
 // Puts together the room, fireplace, barrel stove, stripping bench, props, the sunny yard outside the
 // windows, and sunbeams with floating dust. You walk around it with the
-// same controls as in a raid, and leave by walking into the door (up to the courtyard; raids start from the map).
+// same controls as in a raid, and leave by using the door (F: up to the courtyard; raids start from the map).
 import * as THREE from 'three';
 import { attachSky } from '../world/sky.js';
-import { createRoom, createDoor, createOutside, ROOM, WINDOWS, DOOR } from './room.js';
+import { createRoom, createDoor, createOutside, ROOM, WINDOWS } from './room.js';
 import { createFireplace } from './fireplace.js';
 import { createBarrelStove } from './barrelStove.js';
 import { createStoveStation } from './stoveStation.js';
@@ -25,9 +25,14 @@ import { createMapBoard, createLocationMap } from './locationMap.js';
 import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
 import { glowTexture } from './textures.js';
 import { createCellarAudio } from './cellarAudio.js';
+import { createStash, stashCollider } from './stash.js'; // wardrobe: overview of what's stored (#214)
 import { createBed, bedCollider } from './bed.js'; // mattress: sleep, the world clock jumps (#201)
 import { createPhone } from './phone.js'; // landline: call the scrapyard, pawnshop, garage (#193)
-import { makePoster, makeCalendar, hang } from '../ui/decor/place.js'; // poster and calendar on the wall (#38)
+import { makePoster, makeCalendar, setCalendarDate, hang } from '../ui/decor/place.js'; // poster and calendar on the wall (#38)
+import { state } from '../state.js';
+import { onTimeJump } from '../world/clock.js';
+import { dateOf } from '../world/calendar.js';
+import { createInteraction } from '../interact.js';
 import { createRadio } from '../market/radio.js'; // the news radio (#25) lives in the market folder
 
 // Direction the sunlight travels (from the yard, down through the windows).
@@ -79,18 +84,28 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   scene.add(mapBoard);
   const mapUse = createLocationMap(camera, mapBoard, { locations, goTo, isPlaying, sfx: audio.sfx });
   hang(scene, makePoster(2, 0.62), 3.2, 1.5, -ROOM.d / 2 + 0.01, 'n', -0.03); // "Tomorrow will be bright", back wall
-  hang(scene, makeCalendar(0.3), 0, 1.55, -ROOM.d / 2 + 0.01, 'n'); // between the windows
+  // Tear-off calendar between the windows: shows today's date, redrawn when the day changes (#214).
+  const calendar = makeCalendar(0.3, dateOf(state.day));
+  hang(scene, calendar, 0, 1.55, -ROOM.d / 2 + 0.01, 'n');
+  let calendarDay = state.day;
+  const syncCalendar = () => {
+    if (state.day === calendarDay) return;
+    calendarDay = state.day;
+    setCalendarDate(calendar, dateOf(state.day));
+  };
+  onTimeJump(syncCalendar);
   scene.add(createBicycle()); // your first vehicle leans in the front-left corner (#24)
   const phone = createPhone(scene, camera, isPlaying, calls); // wall shelf on the back wall
   const radio = createRadio(scene, camera, isPlaying); // table + radio at the back wall, E to listen
   const heatMeter = createHeatMeter();
   const police = createPoliceRaid(scene, camera, door);
+  const stash = createStash(scene, camera, isPlaying); // wardrobe on the right wall
   const bed = createBed(scene, camera, isPlaying, () => !police.running && !raidDue()); // back-left corner
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
   const solids = [...room.userData.solids, ...door.userData.solids, ...fireplace.object.userData.solids, ...stove.object.userData.solids, ...bench.object.userData.solids];
-  const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders, bedCollider()];
+  const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders, bedCollider(), stashCollider()];
 
   const sunlight = addSunlight(scene);
   const dust = addSunbeams(scene);
@@ -101,9 +116,9 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   // The sky outside the windows follows the world clock: the sun and its beams fade at night, a moon comes in instead (#206).
   const sky = attachSky(scene, { camera, fog: false, fill: false, sun: sunlight.sun, spill: sunlight.spills, dayFade: dust.fade, dim: outside });
 
-  // Walk up against the door and you go up to the courtyard.
-  const atDoor = () => camera.position.x > ROOM.w / 2 - 0.45 && Math.abs(camera.position.z - DOOR.z) < DOOR.width / 2 + 0.1;
-  let left = false; // so we only leave once per visit
+  // Use the door (F) and you go up to the courtyard, like the courtyard's door back down.
+  // (Open panels swallow the keys themselves, so F can't reach this while one is up.)
+  const doorUse = createInteraction(camera, door, { text: 'Wyjdź na podwórko', maxDistance: 2.6, onUse: () => onDoor() });
 
   return {
     scene, colliders,
@@ -125,25 +140,26 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
       mapUse.update();
       phone.update();
       bed.update();
+      stash.update();
+      syncCalendar();
       radio.update(dt);
       storage.show(true);
       heatMeter.show(true);
       heatMeter.update();
       storage.update();
       dust.update(dt);
-      if (!left && atDoor()) {
-        left = true;
-        onDoor();
-      }
+      if (isPlaying()) doorUse.update();
+      else doorUse.reset();
     },
     onLeave: () => {
-      left = false;
+      doorUse.reset();
       stoveUse.reset();
       benchUse.reset(); electronics.reset(); smelter.reset(); generator.reset(); lab.reset();
       shopUse.reset();
       mapUse.reset();
       phone.reset();
       bed.reset();
+      stash.reset();
       radio.reset();
       police.reset();
       storage.show(false);
