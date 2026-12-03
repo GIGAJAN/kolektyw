@@ -1,5 +1,5 @@
 // The courtyard place (#88): the panel-block yard at dusk with the space elevator build site.
-// Reached from the cellar's stairwell door, left through the basement door in the south block.
+// Reached through the cellar's main door; left through the basement door in the south block.
 // Puts together: the yard (courtyardScene.js), the tower that grows (elevatorSite.js), the
 // donate panel (elevatorPanel.js), the ending (elevatorEnding.js) and the sounds (courtyardAudio.js).
 //

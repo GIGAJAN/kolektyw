@@ -16,6 +16,7 @@ import { startNetAvatars } from './net/avatars.js';
 import { createNetBadge } from './net/lobby.js';
 import { startSharedCellar } from './net/sharedCellar.js';
 import { startPlayerBody } from './raid/playerBody.js';
+import { startFullscreenKey } from './ui/fullscreen.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -45,9 +46,10 @@ for (const location of RAID_LOCATIONS) places[location.id] = raids.build(locatio
 
 // ---- Base: the cellar ----
 const cellarView = createCellarView(camera, {
-  onDoor: () => views.goTo(RAID_LOCATIONS[0].id), // the door still leads to the first location
+  onDoor: () => views.goTo('courtyard'), // the door leads up to the courtyard; raids start from the map
   locations: RAID_LOCATIONS, // the map on the cellar wall lists these
   goTo: (id) => views.goTo(id),
+  calls: scrapyard.calls, // the landline phone opens the scrapyard / pawnshop / garage
   isPlaying: () => player.isActive() && !scrapyard.isOpen,
 });
 const cellar = {
@@ -57,15 +59,14 @@ const cellar = {
   update(dt) {
     cellarView.update(dt);
     scrapyard.update();
-    scrapyard.showButton(true); // you can go and sell from the cellar; raids are picked on the map
   },
   onLeave() {
     cellarView.onLeave();
-    scrapyard.showButton(false);
+    scrapyard.closeAll();
   },
 };
 
-// ---- The courtyard with the space elevator build site (#88), reached from a door in the cellar ----
+// ---- The courtyard with the space elevator build site (#88), reached through the cellar's main door ----
 const courtyard = createCourtyard(camera, {
   goTo: (id) => views.goTo(id),
   isPlaying: () => player.isActive() && !scrapyard.isOpen,
@@ -89,3 +90,4 @@ createNetBadge();
 
 // The title screen on top of the first view (skipped with ?debug); also applies the saved settings.
 initTitleScreen({ camera });
+startFullscreenKey(); // Alt+Enter toggles fullscreen
