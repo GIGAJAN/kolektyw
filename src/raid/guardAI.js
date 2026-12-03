@@ -13,6 +13,7 @@ import { GUARD_TUNING as T, DOG_TUNING as D, GUARD_LINES, rollGuardName, rollDog
 import { createGuard, animateGuard, aimBeam } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
 import { SPOT } from '../data/stealth.js';
+import { CONTROLS } from '../data/controls.js';
 
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
@@ -347,7 +348,7 @@ export class GuardPost {
         // He blocks your way and names his price. He would much rather be paid than
         // fill in a form, and he says so.
         this.faceDirection(toPlayer, dt);
-        this.onPrompt(`E — zapłać ${T.bribePrice}   ·   ${this.name.formal} czeka`);
+        this.onPrompt(`${CONTROLS.use.label} — zapłać ${T.bribePrice}   ·   ${this.name.formal} czeka`);
         if (this.sayTimer > 2.6) { this.say('shakedown'); this.sayTimer = 0; }
 
         if (dist > T.escapeRange || this.timer > T.shakedownPatience) {

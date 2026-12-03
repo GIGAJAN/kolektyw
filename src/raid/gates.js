@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { TOOL_RULES } from '../data/tools.js';
 import { hasTool } from './tools.js';
 import { playSnip } from './sounds/actionSounds.js';
+import { CONTROLS } from '../data/controls.js';
 
 const bar = new THREE.MeshStandardMaterial({ color: 0x5a3a26, roughness: 0.9 }); // rust
 const lock = new THREE.MeshStandardMaterial({ color: 0xe0b25a, metalness: 0.7, roughness: 0.4, emissive: 0x000000 }); // brass
@@ -50,7 +51,7 @@ export function createGates({ camera, scene, colliders, isPlaying }) {
   const show = (text) => { label.textContent = text; label.style.display = text ? 'block' : 'none'; };
 
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyE' || e.repeat || !aimed || !isPlaying() || !hasTool('bolt_cutters')) return;
+    if (e.code !== CONTROLS.use.code || e.repeat || !aimed || !isPlaying() || !hasTool('bolt_cutters')) return;
     playSnip(scene);
     window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'gate', amount: TOOL_RULES.cutNoise } }));
     const i = colliders.indexOf(aimed.collider);
@@ -74,7 +75,7 @@ export function createGates({ camera, scene, colliders, isPlaying }) {
     start(list) { gates = [...list]; aimed = null; },
     update() {
       aimed = isPlaying() && gates.length ? find() : null;
-      if (aimed) show(hasTool('bolt_cutters') ? '[E] Przetnij kłódkę (zrobi hałas)' : 'Zamknięte — potrzebne nożyce do prętów');
+      if (aimed) show(hasTool('bolt_cutters') ? `[${CONTROLS.use.label}] Przetnij kłódkę (zrobi hałas)` : 'Zamknięte — potrzebne nożyce do prętów');
       else if (label.textContent !== 'Kłódka puściła.') show('');
     },
     stop() { gates = []; aimed = null; show(''); },

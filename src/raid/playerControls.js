@@ -37,11 +37,9 @@ export function createPlayerControls(camera, colliders) {
   let peakY = 0;                    // the highest your feet got in this jump or fall
   let lean = 0;                     // -1 left .. 1 right (hold Q / E)
   const leanOff = new THREE.Vector3(); // how far your head is moved sideways right now
-  const heldSince = {};             // when Q / E went down (a short press keeps its old job)
   const vel = new THREE.Vector2();  // how fast you're actually moving (x, z), eased towards where you want to go
   window.addEventListener('keydown', (e) => {
     pressed.add(e.code);
-    if ((e.code === 'KeyQ' || e.code === 'KeyE') && !e.repeat) heldSince[e.code] = performance.now();
     if (e.code.startsWith('Alt')) e.preventDefault(); // Alt = slow walk, not the browser's menu
     if (!isActive() || e.repeat) return;
     if (e.code === 'KeyC') crouch = settings.crouchHold ? true : !crouch; // toggle (default) or hold (Settings)
@@ -190,9 +188,8 @@ export function createPlayerControls(camera, colliders) {
     const targetBob = moving && grounded ? Math.sin(bobTime) * PLAYER.bobAmount * (crouch ? 0.5 : 1) - limp : 0;
     bob += (targetBob - bob) * Math.min(1, dt * 12);
     camera.position.y = feetY + eye + bob;
-    // Leaning: hold Q or E (longer than a short press) to put your head out to the side. Not while running.
-    const held = (code) => pressed.has(code) && performance.now() - (heldSince[code] ?? 0) > PLAYER.leanHold * 1000;
-    const want = running ? 0 : (held('KeyE') ? 1 : 0) - (held('KeyQ') ? 1 : 0);
+    // Leaning: hold Q or E to put your head out to the side. Not while running.
+    const want = running ? 0 : (pressed.has('KeyE') ? 1 : 0) - (pressed.has('KeyQ') ? 1 : 0);
     lean += (want - lean) * Math.min(1, dt * PLAYER.leanEase);
     leanOff.copy(side).multiplyScalar(lean * PLAYER.leanDistance);
     // Never into a wall: pull your head back until it's in open air.

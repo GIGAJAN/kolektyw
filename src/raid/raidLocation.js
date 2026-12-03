@@ -11,7 +11,7 @@
 // ctx.failRaid(reason) sends you home the hard way: you lose part of the bag
 // (reason: 'caught', 'night', 'residents', 'floor', 'shock', 'mine' or 'radiation', only changes the wording of the note).
 // Anything else it returns (e.g. showTravelButton) is passed through to views.js.
-// This adds: picking cables into the bag, "[E] Odjedź do piwnicy" at the car,
+// This adds: picking cables into the bag, "[F] Odjedź do piwnicy" at the car,
 // flashlight, raid timer, bag readout, and cleaning up when you leave.
 import * as THREE from 'three';
 import { createBag } from './bag.js';
@@ -116,7 +116,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     const sounds = createPlaceSounds({ scene, camera, placeId: made.soundsLike ?? location.id }); // footsteps, wind, far-off noises
     const flashlight = createFlashlight(scene); // drains with the timer
     const carUse = createInteraction(camera, made.car, { text: 'Odjedź do piwnicy', onUse: () => driveHome(), maxDistance: 3 });
-    // Look at a cable and press E. Only while you're on this raid and playing.
+    // Look at a cable and press F. Only while you're on this raid and playing.
     const pickup = createPickupSystem(camera, scene, made.pickups, bag, isPlaying, { failRaid });
     let extraction = null;
     if (made.extraction) {
@@ -174,7 +174,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         scrapyard.update();
         extraction?.update(dt, camera.position);
         pickup.update();
-        // Only offer "[E] Odjedź" while you're playing, not on the pause screen.
+        // Only offer "[F] Odjedź" while you're playing, not on the pause screen.
         if (player.isActive()) carUse.update();
         else carUse.reset();
       },

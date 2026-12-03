@@ -1,4 +1,4 @@
-// Inspecting a cable (F): cut the end and look at the core.
+// Inspecting a cable (R): cut the end and look at the core.
 // Copper is orange, aluminium silver, steel grey, lead dark grey.
 // Look-alike cables (looksLike in items.js) only show their real name and
 // weight after you've inspected them (or picked them up).

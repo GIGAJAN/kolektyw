@@ -16,7 +16,7 @@ import { createGuardSounds } from './sounds/guardSounds.js';
 import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
 import { currentNoise, currentVisibility, currentBodyPoints } from './stealth.js';
 import { SPOT } from '../data/stealth.js';
-import { PLAYER } from '../data/player.js';
+import { CONTROLS } from '../data/controls.js';
 import { state } from '../state.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
@@ -199,28 +199,23 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   let lastSnapAt = -1e9;
   let snaps = null;
 
-  // E: pay the guard who's shaking you down, from your real money.
+  // F (CONTROLS.use): pay the guard who's shaking you down, from your real money.
   window.addEventListener('keydown', (e) => {
     if (!isPlaying() || e.repeat) return;
-    if (e.code === 'KeyE') {
+    if (e.code === CONTROLS.use.code) {
       const post = posts.find((p) => p.state === 'shakedown' && isMe(p.targetId));
       if (!post) return;
       if (state.money < GUARD_TUNING.bribePrice) {
-        hud.notice(`Nie masz ${GUARD_TUNING.bribePrice} rub. Uciekaj albo rzuć psu kiełbasę (Q).`);
+        hud.notice(`Nie masz ${GUARD_TUNING.bribePrice} rub. Uciekaj albo rzuć psu kiełbasę (${CONTROLS.sausage.label}).`);
         return;
       }
       if (mirroring()) { send({ t: 'gpay', i: posts.indexOf(post) }); return; } // the host decides; money comes off on 'gpaid'
       if (post.pay()) state.money -= GUARD_TUNING.bribePrice;
     }
   });
-  // Q: a short press throws the sausage; holding Q leans left instead (playerControls.js, #143).
-  let qDown = 0;
-  window.addEventListener('keydown', (e) => { if (e.code === 'KeyQ' && !e.repeat) qDown = performance.now(); });
-  window.addEventListener('keyup', (e) => {
-    if (e.code !== 'KeyQ' || !isPlaying() || !qDown) return;
-    const short = performance.now() - qDown < PLAYER.leanHold * 1000;
-    qDown = 0;
-    if (short) throwSausage();
+  // G (CONTROLS.sausage): throw a sausage to the dog. Q / E are for leaning now.
+  window.addEventListener('keydown', (e) => {
+    if (e.code === CONTROLS.sausage.code && !e.repeat && isPlaying()) throwSausage();
   });
 
   // ---- multiplayer messages ----
