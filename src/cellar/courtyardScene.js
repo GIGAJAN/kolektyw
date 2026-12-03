@@ -190,7 +190,7 @@ export function createCourtyardScene() {
   for (const dx of [-1.5, 1.5]) solid(cyl(g, 0.05, 2.5, -8 + dx, 1.25, 1, rust));
   const bar = cyl(g, 0.045, 3.1, -8, 2.45, 1, rust); bar.rotation.z = Math.PI / 2;
   const bar2 = cyl(g, 0.04, 3.1, -8, 1.9, 1, rust); bar2.rotation.z = Math.PI / 2;
-  box(g, 1.7, 1.15, 0.05, -8.3, 1.85, 1, mat(0x8a4a35), 0.1);
+  solid(box(g, 1.7, 1.15, 0.05, -8.3, 1.85, 1, mat(0x8a4a35), 0.1)); // the carpet: you walk round it, not through it
 
   // Bare trees, a bench, a skip.
   const bark = std(0x3e3022);
@@ -207,7 +207,7 @@ export function createCourtyardScene() {
     g.add(t);
   }
   const wood = std(0x5a4632);
-  box(g, 1.6, 0.06, 0.4, 7, 0.45, 4, wood);
+  solid(box(g, 1.6, 0.06, 0.4, 7, 0.45, 4, wood)); // bench seat
   box(g, 1.6, 0.3, 0.05, 7, 0.7, 3.82, wood);
   solid(box(g, 0.08, 0.45, 0.4, 6.3, 0.22, 4, rust));
   solid(box(g, 0.08, 0.45, 0.4, 7.7, 0.22, 4, rust));
@@ -234,6 +234,7 @@ export function createCourtyardScene() {
   guard.object.position.set(6, 0, 0);
   guard.object.rotation.y = -Math.PI / 2 - 0.5; // facing the tower
   g.add(guard.object);
+  solid(guard.object); // he stands still, so a fixed box is enough
 
   const sky = createSky();
   g.add(sky.object, sky.town);

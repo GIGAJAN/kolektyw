@@ -93,13 +93,14 @@ export const PROPS = {
   },
   stairs(rng, M) {
     // A stair run going up to the ceiling and blocked off: the way up is gone.
+    // It climbs along the wall (not out into the room), so a narrow stairwell stays passable.
     const g = new THREE.Group();
     const steps = 8;
     for (let i = 0; i < steps; i++) {
       const h = 0.22 * (i + 1);
-      add(g, B(1.4, h, 0.3), M.concrete, 0, h / 2, 1.05 - i * 0.3);
+      add(g, B(0.3, h, 1.4), M.concrete, -1.05 + i * 0.3, h / 2, 0);
     }
-    return { group: g, w: 1.4, d: 2.4, h: 1.76, solid: true, top: false };
+    return { group: g, w: 2.4, d: 1.4, h: 1.76, solid: true, top: false };
   },
   stalls(rng, M) {
     const g = new THREE.Group();
