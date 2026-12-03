@@ -11,6 +11,7 @@ const U = RAID_SOUNDS.ui;
 export const playPickup = (scene) => playUI(raidBuffer('pickup'), { volume: U.pickupVolume, scene });
 export const playSnip = (scene) => playUI(raidBuffer('snip'), { volume: U.snipVolume, scene });
 export const playGrind = (scene) => playUI(raidBuffer('grind'), { volume: U.grindVolume, scene });
+export const playClick = () => playUI(raidBuffer('click'), { volume: U.clickVolume }); // flashlight switch
 export const playBagFull = (scene) => playUI(raidBuffer('bagFull'), { volume: U.bagFullVolume, scene });
 
 export const playZap = (scene) => playUI(raidBuffer('zap'), { volume: RAID.live.zapVolume, scene });

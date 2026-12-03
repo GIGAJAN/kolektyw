@@ -156,7 +156,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - The dog: panting on the lead, a thin whine when it smells you, hard barks when it is let off, a wet crunch over a sausage.
 - Depot night: a train horn far away every minute or so, wagons clanking in the dark, another dog barking miles off.
 - Boiler house: wind whistling through broken panes, one slow drip, a distant metal groan.
-- Small actions: the rustle and "tink" of picking up a cable, the snip of cutting its end, a dull thud when the bag is full, the car door and a tired engine starting on the way home.
+- Small actions: the rustle and "tink" of picking up a cable, the snip of cutting its end, a dull thud when the bag is full, the car door and a tired engine starting on the way home. The flashlight switch (L): a dry plastic click.
 - Cellar only: a faint 50 Hz mains hum, and now and then the panel block upstairs through the ceiling: a door slam, footsteps on the stairs, a muffled TV or an argument (a murmur, never words). The stove gets a deeper, softer roar once it is brick.
 - Pawnshop and garage (`src/market/buyerSounds.js`): a bright door bell when you walk in, a few coins on the counter for a sale, a low rough grumble when the garage scales cheat you.
 - Cellar stations: a dull metal clank of the stove hatch, a knife scraping along cable, paper rustle for the catalogue, a low clunk and a few coins for a purchase, a dull thud for "not enough money"

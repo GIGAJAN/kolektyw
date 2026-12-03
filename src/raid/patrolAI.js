@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { PATROL_TUNING as T } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam } from './guardModel.js';
+import { sightScale } from './flashlight.js';
 
 const _v = new THREE.Vector3();
 const _ray = new THREE.Ray();
@@ -72,7 +73,7 @@ export class Patrol {
   inCone(player) {
     _v.set(player.x - this.model.position.x, 0, player.z - this.model.position.z);
     const dist = _v.length();
-    if (dist > T.viewDistance) return false;
+    if (dist > T.viewDistance * sightScale()) return false; // a dark player is seen later
     const fwd = _fwd.set(0, 0, -1).applyQuaternion(this.model.quaternion);
     let diff = THREE.MathUtils.radToDeg(Math.atan2(_v.x, _v.z) - Math.atan2(fwd.x, fwd.z));
     diff = (((diff + 180) % 360) + 360) % 360 - 180;

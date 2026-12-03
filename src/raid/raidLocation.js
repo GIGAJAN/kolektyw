@@ -18,14 +18,14 @@ import { createBag } from './bag.js';
 import { createPickupSystem } from './pickup.js';
 import { createExtraction } from './extraction.js';
 import { createRaidTimer, flashlightStrength } from './raidTimer.js';
-import { createFlashlight } from './flashlight.js';
+import { createFlashlight, flashlightOn, setFlashlight, toggleFlashlight } from './flashlight.js';
 import { createInteraction } from '../interact.js';
 import { coolDownHeat } from '../cellar/heat.js';
 import { armRaidCheck } from '../cellar/police.js';
 import { advanceDay } from '../market/prices.js';
 import { createRaidNote } from './raidNote.js';
 import { createPlaceSounds } from './sounds/placeSounds.js';
-import { playDriveHome } from './sounds/actionSounds.js';
+import { playDriveHome, playClick } from './sounds/actionSounds.js';
 import { RAID } from '../data/raid.js';
 import { ITEMS } from '../data/items.js';
 
@@ -59,6 +59,13 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
   // Raid time: a watch and a flashlight battery. When it runs out you're sent
   // home, minus part of the bag.
   const timer = createRaidTimer({ onTimeUp: () => failRaid('night') });
+
+  // L: flashlight on / off, only while you're on a raid and playing.
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyL' || e.repeat || !timer.running || !player.isActive()) return;
+    toggleFlashlight();
+    playClick();
+  });
 
   // Turns a location definition into a "place" for views.js.
   function build(location) {
@@ -94,8 +101,8 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         extraction?.object.position.copy(made.car.getWorldPosition(new THREE.Vector3()));
       },
       update(dt) {
-        if (!timer.running) timer.start(); // the clock starts when you arrive
-        timer.update(dt, player.isActive()); // and waits while the game is paused
+        if (!timer.running) { timer.start(); setFlashlight(true); } // the clock starts when you arrive, light on
+        timer.update(dt, player.isActive(), flashlightOn()); // and waits while the game is paused
         flashlight.update(dt, camera, flashlightStrength(timer.battery(), flashlight.time));
         made.update?.(dt);
         sounds.update(dt, player.isActive());

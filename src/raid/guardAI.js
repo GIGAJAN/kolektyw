@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { GUARD_TUNING as T, DOG_TUNING as D, GUARD_LINES, rollGuardName, rollDogName } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
+import { sightScale } from './flashlight.js';
 
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
@@ -139,7 +140,7 @@ export class GuardPost {
   // --- senses -------------------------------------------------------------
 
   sees(dist, toPlayer, swayDeg) {
-    if (this.state === 'drink' || dist > T.viewDistance) return false;
+    if (this.state === 'drink' || dist > T.viewDistance * sightScale()) return false; // a dark player is seen later
     _w.set(0, 0, -1).applyQuaternion(this.guard.quaternion);
     const fwd = Math.atan2(_w.x, _w.z);
     const ang = Math.atan2(toPlayer.x, toPlayer.z);
