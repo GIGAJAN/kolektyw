@@ -7,6 +7,7 @@ import { ITEMS } from '../data/items.js';
 import { METALS } from '../data/metals.js';
 import { state, inventoryWeight } from '../state.js';
 import { ROOM } from './room.js';
+import { openPanel, closePanel } from '../ui/uiLock.js';
 
 const X = ROOM.w / 2 - 0.28, Z = 3.3; // centre of the wardrobe (0.55 deep, 1.0 wide)
 export const stashCollider = () => new THREE.Box3(new THREE.Vector3(X - 0.3, 0, Z - 0.55), new THREE.Vector3(ROOM.w / 2, 1.9, Z + 0.55));
@@ -78,6 +79,7 @@ export function createStash(scene, camera, isPlaying) {
   function close() {
     isOpen = false;
     panel.root.style.display = 'none';
+    closePanel('stash'); // harmless if it wasn't open (reset() calls this too)
   }
   const closeBtn = document.createElement('button');
   closeBtn.textContent = 'Zamknij (Esc)';
@@ -89,7 +91,7 @@ export function createStash(scene, camera, isPlaying) {
   function open() {
     if (isOpen) return;
     isOpen = true;
-    document.exitPointerLock?.(); // give the mouse back
+    openPanel('stash'); // the panel takes the mouse (src/ui/uiLock.js)
     panel.body.textContent = overview();
     panel.root.style.display = 'flex';
   }
