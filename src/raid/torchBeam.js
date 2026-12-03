@@ -100,7 +100,7 @@ const POOL_FRAG = /* glsl */`
 `;
 
 function baseUniforms(extra) {
-  return THREE.UniformsUtils.merge([
+  const u = THREE.UniformsUtils.merge([
     THREE.UniformsLib.fog,
     {
       uColor: { value: new THREE.Color(C.beam) },
@@ -108,10 +108,11 @@ function baseUniforms(extra) {
       uSteps: { value: T.beamSteps },
       uShimmer: { value: T.beamShimmer },
       uShimmerSpeed: { value: T.beamShimmerSpeed },
-      uTime: timeU,                                   // shared on purpose
       ...extra,
     },
   ]);
+  u.uTime = timeU; // after merge: merge() copies every uniform, which would freeze the shared clock
+  return u;
 }
 
 function makeMaterial(uniforms, frag) {
