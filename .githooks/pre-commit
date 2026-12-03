@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocks a commit that would put personal data into this PUBLIC repo. See docs/PRIVACY.md.
+# Turn it on once per clone:  sh tools/install-hooks.sh
+exec node tools/privacy-check.mjs --staged

@@ -1,0 +1,32 @@
+# Automatic check: fails a pull request that adds personal data (photo metadata, faces/plates
+# register, e-mails, phone numbers, GPS, tokens, links to the private moodboard...).
+# Rules: docs/PRIVACY.md. Make it "required" in the branch protection settings.
+name: privacy
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  privacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the check compares the branch with main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check what this pull request adds
+        if: github.event_name == 'pull_request'
+        run: node tools/privacy-check.mjs --base origin/${{ github.base_ref }}
+
+      - name: Audit the whole repo
+        run: node tools/privacy-check.mjs --all

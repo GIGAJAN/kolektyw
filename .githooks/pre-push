@@ -1,0 +1,5 @@
+#!/bin/sh
+# Second net: checks everything the branch changes compared with main, right before a push.
+# (Catches commits made with `git commit --no-verify`, or in a clone where the hook was off.)
+git rev-parse --verify -q origin/main >/dev/null || exit 0
+exec node tools/privacy-check.mjs --base origin/main
