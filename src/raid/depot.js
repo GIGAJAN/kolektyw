@@ -49,6 +49,8 @@ import { createShuntingSignal } from './depotSignal.js';
 import { createSodiumLamp } from './depotLamp.js';
 import { mergeStatic } from './mergeStatic.js';
 import { GUARD_TUNING } from '../data/guards.js';
+import { SHADOW_TUNING } from '../data/depot.js';
+import { createDepotShadows } from './depotShadows.js';
 
 const MAP = { x0: -40, x1: 62, z0: -62 };      // the depot reaches from x -40 to 62 across, z -62 (south end of the yard)...
 const NORTH = 100;                             // ...up to +100 m north along the tracks
@@ -111,7 +113,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   moon.position.set(22 - 8 * 3, 14 * 3, -18 + 6 * 3);
   moon.userData.castsShadow = true;
   Object.assign(moon.shadow.camera, { left: -54, right: 54, top: 52, bottom: -52, near: 1, far: 140 });   // hut to water tower, the whole bigger yard
-  moon.shadow.mapSize.set(3072, 3072);
+  moon.shadow.mapSize.set(SHADOW_TUNING.moonMap, SHADOW_TUNING.moonMap);
   moon.shadow.bias = -0.0006;
   moon.shadow.normalBias = 0.04;
   moon.shadow.autoUpdate = false;          // nothing that casts it moves: drawn once
@@ -446,7 +448,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   hut.stove.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   // Bake everything that never moves into a few big meshes (much cheaper with shadows).
   // The lamp, the ground and the car stay as they are (so do the hut's TV, radio and table).
-  mergeStatic(scene, [lamp.group, ground.group, car]);
+  mergeStatic(scene, [lamp.group, ground.group, car], { cell: SHADOW_TUNING.chunk, noCastBelow: SHADOW_TUNING.noCastBelow });
 
   const hutSounds = createHutSounds(hut, scene);
   // ?debug&scene=depot&hut=asleep (or vodka, none) forces tonight's roll, for testing.
@@ -756,13 +758,14 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // Every lamp, torch and fire gets a shadow map, once (the guards' torches and your
   // flashlight join the scene after the depot is built, so this runs on the first frame).
   let shadowsReady = false;
+  let shadowPlan = null;       // which maps get redrawn this frame (depotShadows.js)
   function shadowsOn() {
     shadowsReady = true;
     scene.traverse((o) => {
       if (!o.isLight || !(o.isSpotLight || o.userData.castsShadow)) return;
       o.castShadow = true;
       if (o.isSpotLight && o !== lamp.light) {
-        o.shadow.mapSize.set(512, 512);
+        o.shadow.mapSize.set(SHADOW_TUNING.torchMap, SHADOW_TUNING.torchMap);
         o.shadow.camera.near = 0.15;
         o.shadow.bias = -0.0008;
         o.shadow.normalBias = 0.03;
@@ -774,6 +777,9 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     });
     lamp.light.shadow.autoUpdate = false;   // it never moves and neither does what it lights
     lamp.light.shadow.needsUpdate = true;
+    let fire = null;
+    scene.traverse((o) => { if (o.isPointLight && o.castShadow) fire = o; });
+    shadowPlan = createDepotShadows(scene, camera, fire);
   }
 
   const place = {
@@ -793,6 +799,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     toneMapping: THREE.NoToneMapping,
     update(dt) {
       if (!shadowsReady) shadowsOn();
+      shadowPlan?.update(dt);
       ground.update(dt);
       lamp.update(dt);
       hud.show(true);
