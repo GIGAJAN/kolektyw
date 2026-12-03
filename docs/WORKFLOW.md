@@ -16,6 +16,18 @@ None of us writes code by hand. We describe what we want, Claude builds it, and 
    - ❌ "When I pick up the cable the game freezes."
 7. **Merge** once it's approved. The change goes into `main` and onto the live link.
 
+## The automatic check
+
+Every pull request runs the **`smoke`** check (a GitHub Action, `tests/smoke.mjs`). It opens the game in a headless browser, visits every place and **fails on any red console error**. It also saves screenshots, which you can download from the run's *Artifacts* and which feed the README. `main` is protected: **nothing merges until `smoke` is green.** If it fails, copy the error to Claude and ask for a fix. If it was only cancelled on a time-out, re-run it.
+
+## How the lead and helper waves work
+
+For bigger pushes we use **waves** (the log is in [#66](https://github.com/GIGAJAN/kolektyw/issues/66)):
+1. The **lead** (Claude Opus) turns the plan into small issues, one or more per role.
+2. **Helpers** (Claude Sonnet, one per role) build in parallel, each on its own branch and pull request, each in its own folder, so they don't collide.
+3. Each pull request passes the automatic check and a review.
+4. After the wave, **all three of us play `main`** and report what feels wrong, and the lead re-plans. Any of us can stop a merge with the `do-not-merge` label.
+
 ## Golden rules
 
 - 🚫 **Never push straight to `main`.** Always use a branch and a PR.

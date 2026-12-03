@@ -2,6 +2,8 @@
 
 > Working title: **Złomiarz** ("The Scrapper"). We can change it any time.
 > A low-poly, first-person scavenging game about stripping copper out of the ruins of a collapsed Soviet republic.
+>
+> **Status:** the game is built. This document is the original idea; the notes marked **Built** or **Not built** say where the game ended up. What is in the game today is listed in the [README](../README.md).
 
 ---
 
@@ -12,6 +14,8 @@ It's the late 1990s in a fictional post-Soviet republic. The factories have clos
 You head out into abandoned factories, railway depots, telephone exchanges and military bases. You find the best cable, haul it home and burn or strip it, take electronics apart for the precious metals hidden inside, and then sell to the **skup złomu** (scrapyard) when prices are high.
 
 It plays like an **extraction game**: going in is easy, getting out with a full bag is the hard part. If you stay too long, get greedy or grab a live wire, you lose your haul.
+
+**The goal:** everyone else is leaving the republic, and you are leaving by building a **space elevator out of scrap** in the courtyard (section 8). 
 
 **Visual style:** simple 3D geometry (boxes, cylinders, flat colours), fog, a flashlight cone and a grey-green-rust colour palette. Think "PS1 horror meets Soviet brutalism". Simple shapes are cheap to make and still look moody.
 
@@ -59,6 +63,8 @@ Each raid generates a building from **room templates** (corridors, halls, office
 | **Military radar base** | 4 | Soviet electronics with **gold and palladium**, rare capacitors | Patrols, mines in the fields | UAZ van + radiation detector |
 | **Abandoned hospital** | 4 | Lead shielding, X-ray machines, sterile silver instruments | Radioactive "hot" rooms | Dosimeter |
 
+> **Built:** boiler house (tier 1, the tutorial), kolkhoz barn (generated every raid), panel block, telephone exchange, railway depot (night) and the military radar base. **Not built:** shop/univermag, power substation, kombinat, abandoned hospital. The depot and the radar base are hand-made; the kolkhoz is generated from room templates, with a seed you can repeat (`?debug&scene=kolkhoz&seed=1`). Vehicles gate the places: bicycle (tier 1), Łada 2105 (up to tier 3), UAZ (tier 4).
+
 ### Raid rules
 - **Weight limit:** your bag fills up. Thick cable is heavy, so choosing *what* to carry out is the main decision of a raid.
 - **Time limit:** your flashlight battery drains, and night falls (the clock is visible on your watch).
@@ -73,6 +79,8 @@ The tension comes from avoidance, not combat:
 - **Dogs** hear noise from far away.
 - **Rotten floors** collapse, dropping you to a lower floor (sometimes a lucky shortcut).
 - **Radiation zones** (later locations) tick your dosimeter, so get in and out fast.
+
+> **Built:** live wires and the fuse box, guards, dogs, rotten floors, soldiers, mines and radiation at the radar base, and angry residents in the panel block. Tools (bolt cutters, angle grinder, gloves, voltage tester) are bought in the cellar shop.
 
 ---
 
@@ -98,7 +106,7 @@ Not all cable is equal. The game is about recognising the good stuff.
 - **Motors and transformers** → copper windings + steel
 - **Brass taps, valves and door handles** → brass
 - **Car batteries** → lead
-- **Catalytic converters** (from wrecked cars) → platinum, palladium, rhodium
+- **Catalytic converters** (from wrecked cars) → platinum, palladium, rhodium *(not built)*
 - **Valuables:** medals, watches, old coins, silver cutlery → sold at the pawnshop, not the scrapyard
 
 ---
@@ -119,10 +127,12 @@ Your cellar starts as a damp, empty room with a candle. Every station can be upg
 | **Radio** | Old receiver | Shortwave radio | Police scanner | Market news, location tips. Level 3 warns you about police raids |
 | **Garage** | Bicycle | Lada 2105 | UAZ van | Carry capacity and which locations you can reach |
 
+> **Built:** stove, stripping bench, electronics bench, chemical lab and generator at levels 1-3, the radio, the garage and the map. **Not built:** a separate power tools station (tools are bought as items instead) and the storage upgrades.
+
 ### Burning vs. stripping: the key trade-off
 - **Burning** is fast and needs no skill, but gives **burnt copper** (lower price) and makes **smoke**.
 - **Stripping** is slow, but gives **bright copper** (highest price) and is silent.
-- **Smoke raises "Heat"** (neighbours' suspicion). If Heat gets too high, the **milicja** (police) raid your cellar and confiscate some scrap. The chimney filter upgrade reduces smoke.
+- **Smoke raises "Heat"** (neighbours' suspicion). If Heat gets too high, the **milicja** (police) raid your cellar and confiscate some scrap. The chimney filter upgrade reduces smoke. *(Heat and the police raid are in progress, see [#65](https://github.com/GIGAJAN/kolektyw/pull/65).)*
 
 ---
 
@@ -137,6 +147,8 @@ Each minigame is a small 2D screen that pops up over the 3D game, so each one ca
 5. **Inspect and sort:** a quick sorting game at the scales. Separate mixed scrap into the correct bins before selling. Mixed scrap sells as "mixed" (cheap).
 
 ---
+
+> **Built:** electronics dismantling, cable stripping and the chemical lab. **Not built:** smelting as a minigame and the sorting game.
 
 ## 7. The metal exchange (market)
 
@@ -181,24 +193,37 @@ The **skup złomu** (scrapyard) has a price board that changes every in-game day
 - **Tools** unlock access (bolt cutters → locked fences, angle grinder → thick cable, gloves + tester → substations).
 - **Vehicles** unlock farther locations and bigger loads.
 - **Reputation** with the scrapyard owner: regular sales unlock better prices and special orders ("I need 50 kg of brass by Friday, I'll pay double").
-- **Long-term goal (pick one later):**
-  - Save up enough to buy a flat above ground (escape the cellar), or
-  - Buy the scrapyard itself and become the boss, or
-  - Endless mode with a high score of total earnings.
+- **Goal: the space elevator.** Six stages, each needing specific metals, so every kilo is either money for tools or a metre of tether. The courtyard shows each finished stage. The numbers and pacing (about 40-60 in-game days) are in [BALANCE.md](BALANCE.md).
+
+| Stage | Built from | Pushes you towards |
+|---|---|---|
+| 1. Fundament | Steel | Cheap, heavy scrap: kolkhoz, the garage |
+| 2. Wieża | Aluminium and steel | Aluminium cable, panel blocks |
+| 3. Zasilanie | Burnt and bright copper | The stripping bench pays off |
+| 4. Lina | A lot of bright copper, steel | The Łada and UAZ for big hauls |
+| 5. Sterowanie | Silver, gold, palladium | Radar base, dismantling, chemical lab |
+| 6. Start | Money | Selling, special orders |
+
+- **Neighbours, the radio and the guard react** to the growing structure. The ending is for you to find; we keep it spoiler-free.
+- The earlier alternatives (buy a flat, buy the scrapyard, endless mode) were dropped.
+
+> **Built:** reputation and special orders ([BALANCE.md](BALANCE.md)). Money buys upgrades, tools and vehicles.
 
 ---
 
-## 9. Atmosphere ideas (nice-to-haves)
+## 9. Atmosphere
+
+> **Built:** fog and flashlight, a PS1-style retro picture (low-res, dithered), made-up posters and Cyrillic signs, generated sound for every place, radio news and a quiet score. See the [moodboard](MOODBOARD.md).
 
 - Thick fog and a flashlight as the main light source
 - A radio in the cellar playing static, news and Soviet-style announcements
 - Concrete textures made from simple noise, propaganda posters (made-up ones), rusted signs in Cyrillic
 - Sounds: dripping water, distant trains, dogs barking, a crackling fire in the stove
 - Day counter and calendar on the cellar wall
-- Weather: winter raids are colder (stamina drains faster) but guards stay inside
+- Weather: winter raids are colder (stamina drains faster) but guards stay inside *(not built)*
 
 ---
 
 ## 10. Scope warning ⚠️
 
-This is a **big** idea. We'll build it in small playable steps (see [ROADMAP.md](ROADMAP.md)). The first goal is a tiny but complete loop: **walk in, grab a cable, walk out, burn it, sell it.** Everything else gets added on top of that.
+This was a **big** idea. We built it in small playable steps (see [ROADMAP.md](ROADMAP.md)): first a tiny loop (**walk in, grab a cable, walk out, burn it, sell it**), then everything else on top of it.
