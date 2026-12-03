@@ -41,7 +41,7 @@ import { createGround, polyDist } from './depotGround.js';
 import { createYardFloor } from './depotYardFloor.js';
 import { createGroves } from './depotTrees.js';
 import { createKennel } from './dogKennel.js';
-import { storageAlignment, createBranchSwitch } from './depotStorage.js';
+import { storageAlignment, createBranchSwitch, branchSleepers } from './depotStorage.js';
 import { createCoalHeap, createCoalWagon } from './depotCoal.js';
 import { createWaterTower } from './depotWaterTower.js';
 import { createWornPaths } from './depotPaths.js';
@@ -235,7 +235,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // The freight wagons on the main line: guards and dogs walk round them, never under.
   for (const { z } of WAGONS) navBoxes.push({ x0: -1.6, z0: z - 5.2, x1: 1.6, z1: z + 5.2 });
   const sightBoxes = [];
-  scene.add(createSiding(sidingLine, 5, { skipSleeper: inTurnout, ballastY: 0.012 }));
+  const branchTies = branchSleepers(storageLine, sidingLine, storage.branch.z);
+  scene.add(createSiding(sidingLine, 5, { skipSleeper: inTurnout, crossSleeper: branchTies.siding, ballastY: 0.012 }));
   // The shunting signal at the way out onto the main line, on the right as a shunter comes
   // up the tracks towards the turnout, where they are far enough from the main line.
   const signal = createShuntingSignal('М2');
@@ -246,7 +247,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   colliders.push(new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(SIGNAL_X, 1, SIGNAL_Z), new THREE.Vector3(0.7, 6, 0.7)));
   // The storage track: turnout details at the branch, then two old open coal wagons coupled
   // up on it, and the coal heap at its end. Guards walk round them (navBoxes), can't see through.
-  scene.add(createSiding(storageLine, 7, { skipSleeper: (x, z) => polyDist(x, z, sidingLine) < 4.3, ballastY: 0.012 }));
+  scene.add(createSiding(storageLine, 7, { skipSleeper: branchTies.skipStorage, ballastY: 0.012 }));
   scene.add(createBranchSwitch(storageLine, align.points).group);
   const STORAGE_WAGONS = [-24, -33.4];
   for (const wz of STORAGE_WAGONS) {
@@ -866,6 +867,5 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       noise = 0;
     },
   };
-  window.__depot = { camera, posts, scene, terrain, navBoxes, shed, hut, update: (dt) => place.update(dt) }; // TEMP test
   return place;
 }
