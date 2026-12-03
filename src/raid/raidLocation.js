@@ -140,6 +140,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         // Which floor is where: a generated building knows room by room, others have one floor everywhere.
         const floor = made.surface ?? RAID_SOUNDS.places[made.soundsLike ?? location.id]?.surface ?? 'concrete';
         setSurfaceMap(made.surfaceAt ?? (() => floor));
+        player.setOutdoors?.(!!made.outdoors); // up high outdoors you stand out against the sky
         here = { id: location.id, scene, pickups: made.pickups, dropped: [] };
         // Number the loot the same way on every computer (same building = same order),
         // so a friend's "I took number 7" means the same piece here.
@@ -193,6 +194,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         timer.stop();
         flashlight.off();
         hurt(0);
+        player.setOutdoors?.(false);
       },
     };
   }

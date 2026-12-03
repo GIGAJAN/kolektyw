@@ -2,7 +2,7 @@
 // Seen for a moment = caught (failRaid('caught')); no shooting. They also hear
 // running and loud work (gate cutting, the grinder) through 'raid:noise'.
 import * as THREE from 'three';
-import { currentNoise, currentVisibility, currentBodyPoints } from '../stealth.js';
+import { currentNoise, currentVisibility, currentBodyPoints, currentHidden } from '../stealth.js';
 import { createAwarenessMark } from '../guardBubble.js';
 import { SPOT } from '../../data/stealth.js';
 import { PATROL_TUNING as T } from '../../data/guards.js';
@@ -11,14 +11,14 @@ import { raidBuffer } from '../sounds/raidSounds.js';
 import { Patrol } from '../patrolAI.js';
 
 // route: [{x, z}] loop. colliders: the location's shared list (walls block their sight).
-export function createPatrol({ route, colliders, scene, camera, hud, failRaid, isPlaying }) {
+export function createPatrol({ route, colliders, doors = [], scene, camera, hud, failRaid, isPlaying }) {
   let spotted = 0;
   const last = new THREE.Vector3();
   let haveLast = false;
   let caught = false;
 
   const patrols = Array.from({ length: T.soldiers }, (_, i) => new Patrol({
-    scene, route, colliders,
+    scene, route, colliders, doors,
     startIndex: Math.floor((i * route.length) / T.soldiers), // spread round the loop
     onSpot: (level) => { spotted = Math.max(spotted, level); },
     onCaught: () => {
@@ -43,7 +43,7 @@ export function createPatrol({ route, colliders, scene, camera, hud, failRaid, i
       last.copy(camera.position);
       haveLast = true;
       const speed = moved <= T.maxJump ? moved / dt : 0;
-      const player = { position: camera.position, running: speed > T.runSpeed, noise: currentNoise(), vis: currentVisibility(), points: currentBodyPoints() ?? undefined };
+      const player = { position: camera.position, running: speed > T.runSpeed, noise: currentNoise(), vis: currentVisibility(), hidden: currentHidden(), points: currentBodyPoints() ?? undefined };
       spotted = 0;
       if (isPlaying() && !caught) for (const p of patrols) p.update(dt, player);
       // A ? over a soldier's head while he's making you out, ! when he's nearly sure.

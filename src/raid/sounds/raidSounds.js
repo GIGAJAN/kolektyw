@@ -310,6 +310,32 @@ function creak() {
   });
 }
 
+// A door on dry hinges (#151): a rising stick-slip squeal. steel: a heavier, lower groan.
+function doorCreak(steel = false) {
+  const body = resonator();
+  let phase = 0;
+  const base = steel ? rand(150, 190) : rand(320, 420), len = rand(0.55, 0.8);
+  return makeBuffer(len + 0.1, (t) => {
+    phase += base * (1 + 0.8 * t / len + 0.08 * Math.sin(TAU * 9 * t)) / SR;
+    const saw = (phase % 1) * 2 - 1;
+    const stick = 0.5 + 0.5 * Math.max(0, Math.sin(TAU * (steel ? 14 : 31) * t)); // the hinge catching and slipping
+    return body(saw, steel ? 700 : 1500, 0.25) * 1.8 * stick * env(t, 0.05, len * 0.5) * 0.8;
+  });
+}
+
+// The door closing: a dull wooden thud and the latch (steel: a ringing clang).
+function doorShut(steel = false) {
+  const thud = lowpass(steel ? 900 : 500);
+  const ring = steel ? [rand(180, 220), rand(470, 530), rand(1100, 1250)] : null;
+  return makeBuffer(steel ? 0.9 : 0.4, (t) => {
+    let s = thud(noise()) * env(t, 0.002, 0.06) * 1.2 + Math.sin(TAU * (steel ? 70 : 95) * t) * env(t, 0.002, 0.09) * 0.8;
+    const latch = t - 0.05;
+    if (latch > 0) s += tink(latch, [2400, 3900], 0.02) * 0.3;
+    if (ring) s += tink(t, ring, 0.35) * 0.5;
+    return s;
+  });
+}
+
 // A diesel horn far away: two low notes, dulled by distance, swelling and fading.
 function horn() {
   const muffle = lowpass(650);
@@ -541,6 +567,10 @@ const RECIPES = {
   windOpen: { variants: 1, make: () => wind(false) },
   drip: { variants: 3, make: drip },
   creak: { variants: 2, make: creak },
+  doorCreak: { variants: 2, make: () => doorCreak(false) },
+  doorCreakSteel: { variants: 2, make: () => doorCreak(true) },
+  doorShut: { variants: 2, make: () => doorShut(false) },
+  doorShutSteel: { variants: 1, make: () => doorShut(true) },
   horn: { variants: 1, make: horn },
   railClank: { variants: 2, make: railClank },
   farDog: { variants: 2, make: farDog },

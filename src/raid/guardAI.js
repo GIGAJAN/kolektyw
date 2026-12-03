@@ -362,8 +362,9 @@ export class GuardPost {
   sees(dist, toPlayer, swayDeg, player = {}) {
     const T = this.t;
     const vis = player.vis ?? 1;
+    const close = SPOT.minRange * (1 - SPOT.hiddenCut * (player.hidden ?? 0)); // lying under a wagon: not even up close
     // In the dark only up close; with a cigarette in his face he sees less far still.
-    const range = T.viewDistance * (this.state === 'smoke' ? T.smokeSight : 1) * (SPOT.minRange + (1 - SPOT.minRange) * vis);
+    const range = T.viewDistance * (this.state === 'smoke' ? T.smokeSight : 1) * (close + (1 - SPOT.minRange) * vis);
     if (this.state === 'drink' || dist > range) return false;
     // Which parts of you can he see? Head, chest, knees: behind a crate maybe only your head sticks out.
     const points = player.points ?? [player.position ?? _w.copy(this.guard.position).addScaledVector(toPlayer, dist)];

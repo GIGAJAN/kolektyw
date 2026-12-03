@@ -14,6 +14,12 @@ export const GENERATOR = {
   lights: 5,            // dim ceiling lamps (always the same number, so the shaders stay the same)
   lightIntensity: 4.5,
 
+  // Broken windows in outside walls (#150): climb in or out with F. Each type sets windowChance
+  // (share of outside wall pieces that get one). sill / top: heights of the opening.
+  window: { width: 1.1, sill: 0.9, top: 2.0 },
+  lowFence: { height: 1.0, length: [5, 8] }, // a low plank fence in the yard (climb over with F)
+  minHides: 2,          // at least this many wardrobes / lockers to hide in per floor (#152)
+
   // Floors (#145): each template may set `surface` (wood, metal, dirt...; default concrete)
   // and glass / puddles: [min, max] patches. How loud each floor is: data/stealth.js SURFACES.
   patches: {
@@ -39,13 +45,13 @@ export const GENERATOR = {
       sizes: [[1, 1], [2, 1]], rotate: true, propsPerCell: 1.2, max: 3,
       floor: 0x5a4632, wall: 0x8a9174, lit: 0.9,
       glass: [0, 2],     // broken-glass patches under the windows (floorPatches.js)
-      props: [['desk', 3], ['cabinet', 2], ['shelf', 1], ['rubble', 1]],
+      props: [['desk', 3], ['cabinet', 2], ['shelf', 1], ['rubble', 1], ['locker', 1]],
     },
     storage: {
       sizes: [[1, 1], [2, 1], [2, 2]], rotate: true, propsPerCell: 1.6, max: 3,
       floor: 0x5f5d56, wall: 0x8a4a35, lit: 0.5,
       surface: 'dirt',   // the kolkhoz barn: packed earth
-      props: [['shelf', 4], ['crate', 4], ['barrel', 2], ['hay', 2]],
+      props: [['shelf', 4], ['crate', 4], ['barrel', 2], ['hay', 2], ['locker', 1]],
     },
     basement: {
       sizes: [[2, 1], [1, 2]], rotate: false, propsPerCell: 0.9, max: 1,
@@ -93,7 +99,7 @@ export const GENERATOR = {
       sizes: [[2, 2], [3, 2]], rotate: true, hub: true, propsPerCell: 0.4, max: 1,
       floor: 0x3a3d36, wall: 0x8f8d84, lit: 0.6,
       glass: [1, 2],
-      props: [['desk', 3], ['cabinet', 2], ['rubble', 2], ['bench', 1]],
+      props: [['desk', 3], ['cabinet', 2], ['rubble', 2], ['bench', 1], ['locker', 1]],
     },
     relayHall: {
       sizes: [[3, 2], [4, 2], [3, 3]], rotate: true, hub: true, propsPerCell: 0.3, max: 2,
@@ -124,13 +130,13 @@ export const GENERATOR = {
       sizes: [[1, 3], [1, 4], [1, 2]], rotate: true, hub: true, propsPerCell: 0.4, max: 3,
       floor: 0x3a3d36, wall: 0x8a9174, lit: 0.45,
       surface: 'metal',
-      props: [['pipes', 4], ['cableTray', 3], ['rubble', 2]],
+      props: [['pipes', 4], ['cableTray', 3], ['rubble', 2], ['locker', 2]],
     },
     controlRoom: {
       sizes: [[2, 1], [2, 2], [3, 2]], rotate: true, propsPerCell: 1.0, max: 2,
       floor: 0x3a3d36, wall: 0x8a9174, lit: 0.5,
       glass: [0, 2],
-      props: [['console', 6], ['cabinet', 2], ['desk', 1]],
+      props: [['console', 6], ['cabinet', 2], ['desk', 1], ['locker', 2]],
     },
     rackRoom: {
       sizes: [[3, 2], [4, 2], [3, 3]], rotate: true, hub: true, propsPerCell: 0.25, max: 2,
@@ -158,6 +164,7 @@ export const GENERATOR = {
       loot: 'kolkhoz',     // which table in src/data/loot.js
       lockedRooms: [0, 1], // dead-end rooms behind a padlocked grate (bolt cutters), with extra loot
       propColour: { straw: 0x7a6c44 },
+      windowChance: 0.35,
     },
     panelBlock: {
       type: 'panelBlock',  // key into FACADE in src/data/decor.js
@@ -170,6 +177,9 @@ export const GENERATOR = {
       maxLoops: 1,
       loot: 'panelBlock',
       propColour: {},
+      windowChance: 0.3,
+      hideProp: 'wardrobe', // extra hiding spots are wardrobes here (flats), lockers elsewhere
+      floors: 2,          // a ground floor and one more up the stairs (#149), same flats on each
       hazards: { residents: true },
       // A khrushchyovka is cramped: 3 m rooms, 2.6 m ceilings, ordinary flat doors
       // (instead of the 4 m rooms, 3 m walls and 1.5 m barn doors above).
@@ -185,8 +195,10 @@ export const GENERATOR = {
       loopChance: 0.3,
       maxLoops: 2,
       loot: 'phoneExchange',
+      doorSteel: true,
       lockedRooms: [1, 2],
       propColour: {},
+      windowChance: 0.2,
       lightScale: 0.5,                 // lamps are dimmer than elsewhere: darkness is the danger
       ambient: 0.18,                   // hemisphere light (the building's own "daylight")
       fog: [4, 20],                    // fog starts closer and eats the far end
@@ -195,6 +207,7 @@ export const GENERATOR = {
     // Radar base: a bunker inside a fenced compound. The fence gate is padlocked (bolt cutters),
     // or you walk round to a gap far away. Soldiers patrol, mines lie in the field in front.
     radarBase: {
+      doorSteel: true,                 // heavy steel bunker doors: a lower groan and a clang (#151)
       rooms: [8, 10],
       entrance: 'bunkerHall',
       weights: { bunkerCorridor: 3, controlRoom: 3, rackRoom: 3.5, hotRoom: 1.5 },

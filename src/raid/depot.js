@@ -15,10 +15,13 @@ import { createCableModel } from './cableModels.js';
 import { createDepotHud } from './depotHud.js';
 import { createGuardSounds } from './sounds/guardSounds.js';
 import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
-import { currentNoise, currentVisibility, currentBodyPoints } from './stealth.js';
+import { currentNoise, currentVisibility, currentBodyPoints, currentHidden } from './stealth.js';
 import { SPOT } from '../data/stealth.js';
 import { CONTROLS } from '../data/controls.js';
 import { state } from '../state.js';
+import { addWagons, WAGONS } from './depotWagons.js';
+import { createLadders } from './ladders.js';
+import { createHiding } from './hiding.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
 import { NET } from '../data/net.js';
@@ -160,7 +163,11 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     solid(crate);
   }
 
-  const crateCount = colliders.length; // everything so far is crates
+  // Freight wagons on the track: walk round them, or lie down (V) and crawl under (#147).
+  const wagons = addWagons(scene);
+  colliders.push(...wagons.colliders);
+
+  const crateCount = colliders.length; // everything so far (crates, wagons) blocks a guard's eyes
 
   // Invisible fence around the edge so you can't walk off into the dark.
   for (const [x0, x1, z0, z1] of [[-SIZE, SIZE, -SIZE - 1, -SIZE], [-SIZE, SIZE, NORTH, NORTH + 1], [-SIZE - 1, -SIZE, -SIZE, NORTH], [SIZE, SIZE + 1, -SIZE, NORTH]]) {
@@ -202,6 +209,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // the old goods shed beside it, and a rusted lorry behind the shed.
   // The guards walk round all of it (navBoxes) and can't see through it (sightBoxes).
   const navBoxes = [hut.navBox];
+  // The freight wagons on the main line: guards and dogs walk round them, never under.
+  for (const { z } of WAGONS) navBoxes.push({ x0: -1.6, z0: z - 5.2, x1: 1.6, z1: z + 5.2 });
   const sightBoxes = [];
   scene.add(createSiding(sidingLine, 5, { skipSleeper: inTurnout, ballastY: 0.012 }));
   // The shunting signal at the way out onto the main line: on the siding's right as a
@@ -389,6 +398,12 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     pickups.add(coil);
   }
 
+  // Ladders up the wagon ends (#148): from the roof you see far, but you stand out against the sky.
+  const ladders = createLadders({ camera, player, ladders: wagons.ladders });
+  // Or hide inside one (#152): the guard walks past, his dog may still sniff you out.
+  const hiding = createHiding({ camera, player, isPlaying });
+  hiding.setItems(wagons.spots);
+
   // ---- guards ----
   const hud = createDepotHud();
   let noise = 0;
@@ -469,7 +484,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       variant,
       waypoints: route,
       startIndex: farthestFromStart(route),
-      blockers: colliders.slice(0, crateCount), // the crates: they block his eyes, never the dog's nose
+      blockers: colliders.slice(0, crateCount), // crates and wagons: they block his eyes, never the dog's nose
     });
     Object.assign(routed, forTarget(post));
     post.bubble = createSpeechBubble(post.guard);
@@ -560,7 +575,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   // Everyone in the depot, as the guards see them: me (if I'm here) and friends.
   function playersHere() {
     const list = [];
-    if (here()) list.push({ id: isOnline() ? myNetId() : null, position: camera.position, moving: player.isMoving(), running: player.isRunning(), noise: currentNoise(), vis: currentVisibility(), points: currentBodyPoints() ?? undefined });
+    if (here()) list.push({ id: isOnline() ? myNetId() : null, position: camera.position, moving: player.isMoving(), running: player.isRunning(), noise: currentNoise(), vis: currentVisibility(), hidden: currentHidden(), points: currentBodyPoints() ?? undefined });
     if (myRole() === 'host') {
       const now = performance.now();
       for (const f of friendList()) {
@@ -678,6 +693,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     posts, // the guards, for anyone who wants to check what they're doing
     spawn: { position: START, lookAt: new THREE.Vector3(27.5, 1.4, 8) },
     far: 60,
+    outdoors: true, // up on a wagon roof your outline shows against the sky (stealth.js)
     toneMapping: THREE.NoToneMapping,
     update(dt) {
       if (!shadowsReady) shadowsOn();
@@ -685,6 +701,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       lamp.update(dt);
       hud.show(true);
       hud.update(dt);
+      if (isPlaying()) ladders.update(); else ladders.reset();
+      hiding.update();
       activeAt = performance.now();
       const me = { position: camera.position, moving: player.isMoving(), running: player.isRunning() };
       if (mirroring() && snaps) posts.forEach((p, i) => snaps[i] && p.applySnapshot(snaps[i], dt)); // a friend: the host's guards
@@ -718,6 +736,8 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     },
     onLeave() {
       hud.show(false);
+      ladders.reset();
+      hiding.reset();
       caughtTimer = 0;
       health = 100;
       hud.health(health);
