@@ -2,6 +2,7 @@
 // you're looking. One per raid scene (a light only shines in its own scene).
 import * as THREE from 'three';
 import { RAID } from '../data/raid.js';
+import { flashlightLens } from './playerBody.js';
 
 // On or off (L on a raid). One switch for the whole game: you only carry one flashlight.
 let lit = true;
@@ -22,8 +23,10 @@ export function createFlashlight(scene) {
     update(dt, camera, strength) {
       time += dt;
       camera.getWorldDirection(ahead);
-      // Held a little below and to the right of your eyes, like in a hand.
-      light.position.copy(camera.position).add(new THREE.Vector3(0.15, -0.25, 0).applyQuaternion(camera.quaternion));
+      // From the flashlight in your hand (src/raid/playerBody.js); without a body, a little below and right of your eyes.
+      const lens = flashlightLens();
+      if (lens) light.position.copy(lens);
+      else light.position.copy(camera.position).add(new THREE.Vector3(0.15, -0.25, 0).applyQuaternion(camera.quaternion));
       light.target.position.copy(camera.position).addScaledVector(ahead, 10);
       light.intensity = lit ? strength : 0;
     },

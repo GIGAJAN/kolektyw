@@ -187,7 +187,12 @@ export class GuardPost {
     const vis = player.vis ?? 1;
     const range = T.viewDistance * (SPOT.minRange + (1 - SPOT.minRange) * vis); // in the dark only up close
     if (this.state === 'drink' || dist > range) return false;
-    if (!this.clearLine(player.position)) return false;
+    // Which parts of you can he see? Head, chest, knees: behind a crate maybe only your head sticks out.
+    const points = player.points ?? [player.position];
+    let clear = 0;
+    for (const pt of points) if (this.clearLine(pt)) clear++;
+    this.seenShare = clear / points.length;
+    if (clear === 0) return false;
     _w.set(0, 0, -1).applyQuaternion(this.guard.quaternion);
     const fwd = Math.atan2(_w.x, _w.z);
     const ang = Math.atan2(toPlayer.x, toPlayer.z);
@@ -219,7 +224,9 @@ export class GuardPost {
 
   // Seeing you fills his awareness, faster the more lit you are; losing you drains it.
   watch(seen, player, dt, faster = 1) {
-    if (seen) this.awareness = Math.min(1, this.awareness + dt * SPOT.rate * faster * Math.max(0.15, player.vis ?? 1));
+    // Only your head showing? He's slower to be sure.
+    const share = 0.35 + 0.65 * (this.seenShare ?? 1);
+    if (seen) this.awareness = Math.min(1, this.awareness + dt * SPOT.rate * faster * share * Math.max(0.15, player.vis ?? 1));
     else this.awareness = Math.max(0, this.awareness - dt * SPOT.forget);
   }
 

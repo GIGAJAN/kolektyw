@@ -12,6 +12,7 @@ import { createRetroPass } from './ui/retroPass.js'; // optional PS1 look (Setti
 export function createViews({ renderer, camera, player, colliders }, places, startWith) {
   let active = null;
   let fading = false;
+  const frameFns = []; // run right after you move each frame (e.g. your own body follows you)
 
   const fade = document.createElement('div');
   fade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;';
@@ -68,9 +69,10 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
     const dt = Math.min(0.05, (now - last) / 1000); // cap so a lag spike doesn't jump things
     last = now;
     if (!fading) player.update(dt);
+    for (const fn of frameFns) fn(dt, places[active]);
     places[active].update(dt);
     retro.render(places[active].scene, camera);
   });
 
-  return { goTo, get active() { return active; } };
+  return { goTo, get active() { return active; }, onFrame: (fn) => frameFns.push(fn) };
 }

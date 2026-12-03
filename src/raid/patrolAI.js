@@ -112,9 +112,13 @@ export class Patrol {
     // Seeing: narrow cone, clear line, and not during the arrival grace.
     const eyes = _hit.copy(this.model.position).setY(1.55).clone();
     const vis = player.vis ?? 1;
-    const seen = this.age > T.arrivalGrace && this.inCone(p, vis) && this.clearLine(eyes, p);
+    // Which parts of you are in plain sight (head, chest, knees)? Any will do, but fewer is slower.
+    const pts = player.points ?? [p];
+    const clear = this.age > T.arrivalGrace && this.inCone(p, vis) ? pts.filter((pt) => this.clearLine(eyes, pt)).length : 0;
+    const seen = clear > 0;
+    const share = 0.35 + 0.65 * (clear / pts.length);
     // In the dark it takes him longer to be sure it's you.
-    this.spot = seen ? Math.min(1, this.spot + dt / T.reactionDelay * Math.max(0.2, vis)) : Math.max(0, this.spot - dt * T.forgetRate);
+    this.spot = seen ? Math.min(1, this.spot + dt / T.reactionDelay * share * Math.max(0.2, vis)) : Math.max(0, this.spot - dt * T.forgetRate);
     if (seen && this.state === 'patrol') { this.state = 'investigate'; this.timer = 0; this.target.set(p.x, 0, p.z); }
     this.onSpot(this.spot);
     if (this.spot >= 1) { this.spot = 0; this.onCaught(); }
