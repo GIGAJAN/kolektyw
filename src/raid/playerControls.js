@@ -33,6 +33,7 @@ export function createPlayerControls(camera, colliders) {
   let prone = false;                // V: lying down (#147)
   let under = false;                // something solid right over your head (a wagon): you're in its shadow
   let climb = null;                 // the ladder you're on (#148): { base, top, exit }
+  let vault = null;                 // climbing over a sill or fence (#150): { from, to, h, t }
   let outdoors = false;             // set per place: up high outdoors you stand out against the sky
   let stamina = 1, winded = false; // winded: ran dry, no sprint until it refills a bit
   let load = 0;                     // 0..1 how full your bag is (set by the raid)
@@ -45,7 +46,7 @@ export function createPlayerControls(camera, colliders) {
   window.addEventListener('keydown', (e) => {
     pressed.add(e.code);
     if (e.code.startsWith('Alt')) e.preventDefault(); // Alt = slow walk, not the browser's menu
-    if (!isActive() || e.repeat || climb) return; // on a ladder only W / S count
+    if (!isActive() || e.repeat || climb || vault) return; // on a ladder only W / S count
     // Getting up needs room above you: under a wagon you have to crawl out first.
     if (e.code === 'KeyV' && grounded) {
       if (!prone) { prone = true; crouch = false; }
@@ -140,6 +141,7 @@ export function createPlayerControls(camera, colliders) {
     dt = Math.min(dt, 0.05); // after a lag spike, don't teleport through a wall
     camera.position.sub(leanOff); // move from where your body is, not where your head leans
     if (climb) { climbStep(dt); return; }
+    if (vault) { vaultStep(dt); return; }
 
     const ahead = (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0);
     const strafe = (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0);
@@ -249,6 +251,29 @@ export function createPlayerControls(camera, colliders) {
     staminaBar.set(stamina, winded);
   }
 
+  // Over a window sill or a low fence (src/raid/vaults.js): an arc from here to `to`, ducking under the lintel.
+  function startVault(to, height) {
+    if (climb || vault || !grounded || isBlocked(to.x, to.z, colliders, 0, PLAYER.eyeHeight)) return false; // no room on the other side
+    vault = { from: camera.position.clone(), to: to.clone(), h: height, feet0: feetY, t: 0 };
+    crouch = false; prone = false; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
+    return true;
+  }
+  function vaultStep(dt) {
+    vault.t = Math.min(1, vault.t + dt / PLAYER.vaultTime);
+    const t = vault.t, s = t * t * (3 - 2 * t), arc = Math.sin(Math.PI * t);
+    camera.position.x = THREE.MathUtils.lerp(vault.from.x, vault.to.x, s);
+    camera.position.z = THREE.MathUtils.lerp(vault.from.z, vault.to.z, s);
+    feetY = THREE.MathUtils.lerp(vault.feet0, 0, t) + arc * (vault.h + 0.15);
+    eye = PLAYER.eyeHeight - arc * (PLAYER.eyeHeight - 0.8); // duck through the window
+    camera.position.y = feetY + eye;
+    lastMove = { moving: true, running: false };
+    reportMovement({ moving: true, running: false, crouch: false, vault: true, dt, load, x: camera.position.x, z: camera.position.z });
+    if (t >= 1) {
+      vault = null; feetY = 0; vy = 0; grounded = true; peakY = 0; eye = PLAYER.eyeHeight;
+      reportLanding(0.6); // the thump on the other side
+    }
+  }
+
   // Grab a ladder (src/raid/ladders.js): from the ground you start at the bottom, from the roof at the top.
   function startClimb(ladder) {
     if (climb) return;
@@ -260,7 +285,7 @@ export function createPlayerControls(camera, colliders) {
   // A new place: back on the floor, standing up.
   function resetVertical() {
     feetY = 0; vy = 0; grounded = true; crouch = false; prone = false; eye = PLAYER.eyeHeight;
-    vel.set(0, 0); lean = 0; leanOff.set(0, 0, 0); climb = null;
+    vel.set(0, 0); lean = 0; leanOff.set(0, 0, 0); climb = null; vault = null;
   }
 
   // True while the player is in the game (not on the pause screen).
@@ -278,10 +303,12 @@ export function createPlayerControls(camera, colliders) {
     isCrouching: () => crouch,
     isProne: () => prone,
     startClimb,
+    startVault,
+    isVaulting: () => !!vault,
     isClimbing: () => !!climb,
     setOutdoors: (v) => { outdoors = !!v; },
     // Where your body is and what it's doing (src/raid/playerBody.js draws it).
-    pose: () => ({ feetY, eye, crouch, prone, climbing: !!climb, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime, lean, leanX: leanOff.x, leanZ: leanOff.z }),
+    pose: () => ({ feetY, eye, crouch, prone, climbing: !!climb, vaulting: !!vault, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime, lean, leanX: leanOff.x, leanZ: leanOff.z }),
     isMoving: () => isActive() && lastMove.moving,
     isRunning: () => isActive() && lastMove.running,
   };

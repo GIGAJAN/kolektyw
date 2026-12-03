@@ -33,6 +33,8 @@ export const PLAYER = {
   proneEyeHeight: 0.35,
   proneSpeed: 0.7,         // m/s crawling
   coverAbove: 2.5,         // something solid less than this far over your head = you're in its shadow
+  // Windows and low fences (#150): F, and you're over in this many seconds.
+  vaultTime: 0.8,
   // Ladders (#148): F at a ladder, then W up / S down.
   climbSpeed: 1.3,         // m/s on a ladder
   skylineFrom: 2.2,        // feet higher than this outdoors: you stand out against the sky

@@ -8,7 +8,7 @@ const raycaster = new THREE.Raycaster();
 const CENTER = new THREE.Vector2(0, 0);
 let prompt;
 
-function showPrompt(text) {
+export function showPrompt(text) { // shared: one prompt line for every "[F] …" (vaults.js uses it too)
   if (!prompt) {
     prompt = document.createElement('div');
     prompt.style.cssText = 'position:fixed;left:50%;top:calc(50% + 28px);transform:translateX(-50%);' +
