@@ -21,6 +21,7 @@ import { createRaidTimer, flashlightStrength } from './raidTimer.js';
 import { createFlashlight } from './flashlight.js';
 import { createInteraction } from '../interact.js';
 import { coolDownHeat } from '../cellar/heat.js';
+import { armRaidCheck } from '../cellar/police.js';
 import { advanceDay } from '../market/prices.js';
 import { createRaidNote } from './raidNote.js';
 import { createPlaceSounds } from './sounds/placeSounds.js';
@@ -48,6 +49,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     playDriveHome(); // door and engine, heard over the fade to the cellar
     bag.unloadToCellar();
     coolDownHeat(); // the neighbours calm down a bit; before advanceDay(), which autosaves
+    armRaidCheck(); // still too hot after the night? The militia will knock in the cellar (#29)
     advanceDay(); // a raid takes the night: tomorrow the scrapyard has new prices
     goHome();
     if (failed) note.show(failNote(reason, lost));
