@@ -164,7 +164,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
 
   // Crates to hide behind: they block the guard's eyes, never the dog's nose.
   const crateMat = flat(0x4a3f2e);
-  const CRATES = [[-7, -6, 1.3, 0.4], [6, 4, 1.1, 1.1], [-9, 10, 1.6, 0.2], [8, -13, 1.2, 0.8], [-6, 20, 1.4, 0.5], [10, 16, 1.0, 1.3]];
+  const CRATES = [[6, 4, 1.1, 1.1], [-9, 10, 1.6, 0.2], [8, -13, 1.2, 0.8], [-6, 20, 1.4, 0.5], [10, 16, 1.0, 1.3]];
   for (const [x, z, s, turn] of CRATES) {
     const crate = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), crateMat);
     crate.position.set(x, s / 2, z);
