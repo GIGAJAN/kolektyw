@@ -245,5 +245,5 @@ export function createCourtyardScene() {
 
   g.updateMatrixWorld(true);
   const colliders = solids.map((m) => new THREE.Box3().setFromObject(m));
-  return { object: g, colliders, doorTarget: leaf, guard, sky };
+  return { object: g, colliders, doorTarget: leaf, guard, sky, moon };
 }
