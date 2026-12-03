@@ -1,10 +1,11 @@
 // Depot raid HUD (from Noze-w-zupie's #57): noise meter, what the nearest
 // guard is doing, his lines in Russian with Polish subtitles, his prompt
-// ("E — zapłać 40…") and the red "ZŁAPANY" flash. Built from JavaScript,
+// ("E — zapłać 40…"), the health bar for baton blows, the red edge when one
+// lands, and the "ZŁAPANY" / "POBITY" flash. Built from JavaScript,
 // shown only while you're in the depot.
 const STATE_PL = {
   patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', approach: 'idzie do ciebie',
-  shakedown: 'targuje się', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza',
+  shakedown: 'targuje się', beat: 'bije pałką', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza',
   bribed: 'przekupiony',
 };
 
@@ -14,7 +15,13 @@ const HTML = `
   <div style="width:150px;height:6px;background:#2b2e27;margin-top:5px;border:1px solid #4a4a40">
     <div data-noise style="height:100%;width:0%;background:#c0603f;transition:width .2s"></div>
   </div>
+  <div style="margin-top:8px">ZDROWIE</div>
+  <div style="width:150px;height:6px;background:#2b2e27;margin-top:5px;border:1px solid #4a4a40">
+    <div data-health style="height:100%;width:100%;background:#8fa06a;transition:width .15s"></div>
+  </div>
+  <div style="margin-top:8px;color:#9a8a4e">podnosi pałkę? cofnij się o krok</div>
 </div>
+<div data-hurt style="position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at center,rgba(120,20,10,0) 35%,rgba(150,20,10,.8) 100%)"></div>
 <div data-state style="position:fixed;top:120px;right:14px;text-align:right;color:#9a8a4e;font:13px/1.4 monospace;text-shadow:0 0 6px #000;pointer-events:none"></div>
 <div style="position:fixed;bottom:92px;left:50%;transform:translateX(-50%);width:min(760px,90vw);text-align:center;pointer-events:none;font:13px/1.4 monospace">
   <div data-who style="font-size:11px;color:#9a8a4e;letter-spacing:2px;margin-bottom:4px"></div>
@@ -30,7 +37,8 @@ export function createDepotHud() {
   root.style.display = 'none';
   document.body.appendChild(root);
   const el = (name) => root.querySelector(`[data-${name}]`);
-  const ui = { noise: el('noise'), state: el('state'), who: el('who'), ru: el('ru'), pl: el('pl'), prompt: el('prompt'), caught: el('caught') };
+  const ui = { noise: el('noise'), state: el('state'), who: el('who'), ru: el('ru'), pl: el('pl'), prompt: el('prompt'), caught: el('caught'),
+    health: el('health'), hurt: el('hurt') };
   let subTimer = 0;
   let noticeTimer = 0; // while > 0, a notice owns the prompt box (the guard can't overwrite it)
 
@@ -59,10 +67,20 @@ export function createDepotHud() {
       ui.prompt.style.display = 'block';
       ui.prompt.textContent = text;
     },
-    caught(on) { ui.caught.style.display = on ? 'flex' : 'none'; },
+    caught(on, text = 'ZŁAPANY') {
+      ui.caught.style.display = on ? 'flex' : 'none';
+      if (on) ui.caught.textContent = text;
+    },
+    health(percent) { ui.health.style.width = `${percent}%`; },
+    // A baton blow landed: the screen edges flash red for a moment.
+    hurt() {
+      ui.hurt.style.opacity = 1;
+      setTimeout(() => { ui.hurt.style.opacity = 0; }, 120);
+    },
     noise(percent) { ui.noise.style.width = `${percent}%`; },
-    nearestGuard(state, metres) {
-      ui.state.textContent = `strażnik: ${STATE_PL[state] || state} · ${metres.toFixed(0)} m`;
+    nearestGuard(state, metres, variant) {
+      const who = variant === 'suchar' ? 'СУХАРЬ' : 'КАБАН';
+      ui.state.textContent = `${who}: ${STATE_PL[state] || state} · ${metres.toFixed(0)} m`;
     },
     update(dt) {
       if (subTimer > 0) {

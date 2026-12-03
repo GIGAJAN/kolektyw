@@ -29,6 +29,22 @@ export const GUARD_TUNING = {
   bribePrice: 40,           // money
   noiseOnShout: 30,         // this is how he really hurts you: it wakes everything else
   asleepChance: 0.2,        // chance per raid that he is passed out in his hut
+
+  hitReach: 1.5,            // m — how close he has to be to land the baton
+  windup: 0.5,              // s with the baton raised: the player's cue to step back
+  swingTime: 0.15,          // s of the blow itself
+  recoverTime: 0.7,         // s before he can swing again
+  hitDamage: 22,            // health per blow
+  beatPrice: 60,            // once he has started hitting you, the price goes up
+};
+
+// The two silhouettes play differently, not just look different. The dried one is light
+// on his feet and quick with the baton but hits softer; the swollen one is slow, turns
+// like a barge, and every blow counts. Sprinting (3.4 m/s) still outruns both;
+// walking (1.9 m/s) outruns neither once they chase.
+export const GUARD_VARIANT_TUNING = {
+  kaban:  { walkSpeed: 1.05, chaseSpeed: 2.25, turnSpeed: 1.7, chaseMaxTime: 6, windup: 0.62, hitDamage: 30, hitReach: 1.6 },
+  suchar: { walkSpeed: 1.6,  chaseSpeed: 3.05, turnSpeed: 2.9, chaseMaxTime: 9, windup: 0.40, hitDamage: 16, hitReach: 1.45 },
 };
 
 export const DOG_TUNING = {
@@ -97,6 +113,17 @@ export const GUARD_LINES = {
     { ru: 'Мне за бег не платят.', pl: 'Za bieganie mi nie płacą.' },
     { ru: 'Пусть берёт. Все берут.', pl: 'Niech bierze. Wszyscy biorą.' },
   ],
+  beat: [
+    { ru: 'Ах ты так?!', pl: 'A, ty tak?!' },
+    { ru: 'Получай!', pl: 'Masz!' },
+    { ru: 'Вот тебе протокол!', pl: 'Masz tu protokół!' },
+    { ru: 'Я тебя научу порядку!', pl: 'Ja cię nauczę porządku!' },
+    { ru: 'Сопротивление при задержании!', pl: 'Opór przy zatrzymaniu!' },
+  ],
+  beaten: [
+    { ru: 'Вот так. Порядок.', pl: 'No. I porządek.' },
+    { ru: 'Будешь знать, как по путям лазить.', pl: 'Będziesz wiedział, jak łazić po torach.' },
+  ],
   bribed: [
     { ru: 'Вот это другой разговор.', pl: 'O, to inna rozmowa.' },
     { ru: 'Я ничего не видел. Ничего.', pl: 'Nic nie widziałem. Nic.' },
@@ -105,30 +132,40 @@ export const GUARD_LINES = {
 };
 
 export const GUARD_COLORS = {
-  coat: 0x4a4f3f,
-  coatDark: 0x383c2f,
+  // Late-Soviet / 1990s kit: a black quilted work jacket, navy railway cap or a fur
+  // ushanka, tracksuit bottoms with side stripes. Dark, dull, issued, worn out.
+  coat: 0x262a31,
+  coatDark: 0x1a1c21,
+  quilt: 0x14161a,
+  collarFur: 0x4a4038,
+  zip: 0x5a5d62,
+  patch: 0x111113,
+  patchText: 0xc9a93a,
   brass: 0x9a8a4e,
-  tracksuit: 0x2e3340,
-  stripe: 0x9aa0a8,
+  tracksuit: 0x1f2433,
+  stripe: 0xd2d4d6,
   boots: 0x1a1816,
   bootTongue: 0x4a4238,
-  sweater: 0x6e6a5c,
+  sweater: 0x59564f,
   belt: 0x241f1a,
-  cuff: 0x3f4435,
-  armband: 0x6b2f2a,
-  tie: 0x2a2b31,
-  tieKnot: 0x34363d,
+  buckle: 0x6a6c6e,
+  cuff: 0x1c1e22,
+  armband: 0x2c3a63,
+  armbandStripe: 0xc9a93a,
   ribbon: 0x8a3a30,
   bottle: 0x42603c,
   torch: 0x74786b,
   beam: 0xffe3a8,
 
-  // The cap: Soviet militsiya pattern, which is why none of it matches the coat.
-  capCrown: 0x3a4150,
-  capCrownTop: 0x454d5c,
-  capBand: 0x5e2724,
-  capPeak: 0x141210,
-  cockade: 0xa8302a,
+  // The railway cap, 1980s pattern, and the ushanka.
+  capCrown: 0x1d2129,
+  capCrownTop: 0x232832,
+  capBand: 0x111214,
+  capPeak: 0x0d0d0e,
+  cockade: 0x2f5a3a,
+  fur: 0x6a6054,
+  furDark: 0x4a4339,
+  hatTop: 0x232427,
 
   // Skin, and the shade used for bags under the eyes, hollows and the neck.
   skinSwollen: 0xa8604c,
@@ -141,6 +178,18 @@ export const GUARD_COLORS = {
   stubble: 0x4a4238,
   eye: 0x24201c,
   mouth: 0x5a3228,
+  eyeWhite: 0xcbbd9c,       // yellowed, never white
+  brow: 0x4e463c,
+  hair: 0x8c877c,           // grey, what is left of it
+  moustache: 0x5e5244,
+  nostril: 0x4a2620,
+  lip: 0x8a4a3c,
+  veins: 0x8e2f26,
+  goldTooth: 0xd4a83a,
+  lens: 0xfff1c8,
+  lensOff: 0x3a3c36,
+  baton: 0x1b1b1d,
+  batonGrip: 0x2c2926,
 
   dog: 0x6d5a42,
   dogMuzzle: 0x7d6a52,

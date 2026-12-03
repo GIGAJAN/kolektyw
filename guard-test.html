@@ -12,6 +12,10 @@
   #hud b { color: #ffe3a8; }
   #noiseWrap { width: 180px; height: 8px; background: #2b2e27; margin-top: 6px; }
   #noise { height: 100%; width: 0%; background: #c0603f; transition: width .2s; }
+  #hpWrap { width: 180px; height: 8px; background: #2b2e27; margin-top: 6px; }
+  #hp { height: 100%; width: 100%; background: #8fa06a; transition: width .15s; }
+  #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s;
+          background: radial-gradient(ellipse at center, rgba(120,20,10,0) 35%, rgba(150,20,10,.8) 100%); }
   #keys { margin-top: 12px; color: #6e6a5c; }
   #state { position: fixed; top: 14px; right: 16px; text-align: right; color: #9a8a4e;
            text-shadow: 0 0 6px #000; pointer-events: none; }
@@ -43,11 +47,14 @@
   <div>PIENIĄDZE: <b id="money">120</b></div>
   <div style="margin-top:8px">HAŁAS</div>
   <div id="noiseWrap"><div id="noise"></div></div>
+  <div style="margin-top:8px">ZDROWIE</div>
+  <div id="hpWrap"><div id="hp"></div></div>
   <div id="keys">
     przeciągnij myszą = rozejrzyj się<br>
     WSAD = chodzenie · SHIFT = bieg<br>
     E = zapłać · Q = rzuć kiełbasę<br>
-    <span style="color:#9a8a4e">stój nieruchomo, a cię nie usłyszy</span>
+    <span style="color:#9a8a4e">stój nieruchomo, a cię nie usłyszy</span><br>
+    <span style="color:#9a8a4e">podnosi pałkę? cofnij się o krok</span>
   </div>
 </div>
 <div id="state"></div>
@@ -58,6 +65,7 @@
 </div>
 <div id="prompt"></div>
 <div id="caught">ZŁAPANY</div>
+<div id="hurt"></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -178,6 +186,8 @@ const el = {
   prompt: document.getElementById('prompt'),
   caught: document.getElementById('caught'),
   state: document.getElementById('state'),
+  hp: document.getElementById('hp'),
+  hurt: document.getElementById('hurt'),
 };
 let subTimer = 0;
 function say({ ru, pl, name }) {
@@ -197,13 +207,13 @@ const posts = [
   new GuardPost({
     scene, variant: 'kaban',
     waypoints: [V(-4, 17), V(-4, -2), V(4, -10), V(4, 13)],
-    onSay: say, onPrompt: showPrompt, onCaught: caught,
+    onSay: say, onPrompt: showPrompt, onCaught: () => caught(), onHit: hit,
     onNoise: (n) => { noise = Math.min(100, noise + n); },
   }),
   new GuardPost({
     scene, variant: 'suchar',
     waypoints: [V(9, -18), V(-9, -22), V(-9, 2), V(9, -4)],
-    onSay: say, onPrompt: showPrompt, onCaught: caught,
+    onSay: say, onPrompt: showPrompt, onCaught: () => caught(), onHit: hit,
     onNoise: (n) => { noise = Math.min(100, noise + n); },
   }),
 ];
@@ -212,10 +222,32 @@ window.__posts = posts;   // handy when debugging from the console
 
 function tryPay() {
   for (const p of posts) {
-    if (p.state === 'shakedown' && money >= 40) {
-      if (p.pay()) { money -= 40; el.money.textContent = money; }
+    const price = p.price();
+    if (price && money >= price) {
+      if (p.pay()) { money -= price; el.money.textContent = money; }
       return;
     }
+  }
+}
+
+// ---- getting hit -----------------------------------------------------------
+let hp = 100;
+let shake = 0;
+const _push = new THREE.Vector3();
+function hit(damage, from) {
+  if (caughtTimer > 0) return;
+  hp = Math.max(0, hp - damage);
+  el.hp.style.width = hp + '%';
+  el.hurt.style.opacity = 1;
+  setTimeout(() => { el.hurt.style.opacity = 0; }, 120);
+  shake = 0.35;
+  noise = Math.min(100, noise + 20);
+  // Knocked back a step, away from him.
+  _push.subVectors(playerPos, from).setY(0);
+  if (_push.lengthSq() > 1e-6) playerPos.addScaledVector(_push.normalize(), 0.7);
+  if (hp <= 0) {
+    for (const p of posts) if (p.state === 'beat') p.playerDown();
+    caught('POBITY');
   }
 }
 
@@ -235,9 +267,10 @@ function throwSausage() {
 }
 
 let caughtTimer = 0;
-function caught() {
+function caught(text = 'ZŁAPANY') {
   if (caughtTimer > 0) return;
   caughtTimer = 2.2;
+  el.caught.textContent = text;
   el.caught.style.display = 'flex';
 }
 
@@ -246,7 +279,7 @@ function caught() {
 const clock = new THREE.Clock();
 const STATE_PL = {
   patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', approach: 'idzie do ciebie',
-  shakedown: 'targuje się', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza', bribed: 'przekupiony',
+  shakedown: 'targuje się', beat: 'bije pałką', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza', bribed: 'przekupiony',
 };
 
 renderer.setAnimationLoop(() => {
@@ -268,6 +301,13 @@ renderer.setAnimationLoop(() => {
     playerPos.z = Math.max(-40, Math.min(40, playerPos.z));
   }
   placeCamera();
+  if (shake > 0) {
+    shake = Math.max(0, shake - dt);
+    camera.rotation.z = (Math.random() - 0.5) * shake * 0.4;
+    camera.rotation.x += (Math.random() - 0.5) * shake * 0.2;
+  } else {
+    camera.rotation.z = 0;
+  }
 
   const player = { position: playerPos, moving, running };
   for (const p of posts) p.update(dt, player);
@@ -276,6 +316,7 @@ renderer.setAnimationLoop(() => {
   const near = posts.reduce((a, b) =>
     a.guard.position.distanceTo(playerPos) < b.guard.position.distanceTo(playerPos) ? a : b);
   el.state.textContent = (STATE_PL[near.state] || near.state)
+    + '  ·  ' + (near.variant === 'kaban' ? 'КАБАН' : 'СУХАРЬ')
     + '  ·  ' + near.guard.position.distanceTo(playerPos).toFixed(0) + ' m';
 
   if (subTimer > 0) {
@@ -287,6 +328,8 @@ renderer.setAnimationLoop(() => {
     if (caughtTimer <= 0) {
       el.caught.style.display = 'none';
       playerPos.set(0, 1.7, 22);          // back to the car
+      hp = 100;
+      el.hp.style.width = '100%';
     }
   }
   noise = Math.max(0, noise - 9 * dt);

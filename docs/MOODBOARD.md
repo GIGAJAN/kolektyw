@@ -41,7 +41,11 @@ _(empty: add yours)_
 
 | Swatch | Hex | Where we use it |
 |---|---|---|
-| | | |
+| ![#262a31](https://placehold.co/60x30/262a31/262a31.png) | `#262a31` | OKT guard's quilted jacket |
+| ![#1d2129](https://placehold.co/60x30/1d2129/1d2129.png) | `#1d2129` | railway cap crown |
+| ![#6a6054](https://placehold.co/60x30/6a6054/6a6054.png) | `#6a6054` | fake fur: ushanka, jacket collar |
+| ![#c9a93a](https://placehold.co/60x30/c9a93a/c9a93a.png) | `#c9a93a` | cheap yellow ОХРАНА patch, armband stripe |
+| ![#ffe3a8](https://placehold.co/60x30/ffe3a8/ffe3a8.png) | `#ffe3a8` | warm flashlight beam |
 
 ## 3. Places and architecture
 
@@ -69,7 +73,21 @@ _(empty)_
 
 Only as a reference for the **mood**. We don't copy their characters, art, music or levels.
 
-_(empty)_
+### Railwaymen — reference for the OKT guard (#27)
+
+Five black-and-white and colour photos shared in chat. They are **stock photos (Alamy, watermarked)**, so
+per the rules above they are described here, not uploaded.
+
+| Photo | What we take from it |
+|---|---|
+| Railwayman leaning on a footbridge over a station, 1970s–80s | The **cap dominates the silhouette**: high front, lacquered peak, cord over the peak. Dark jacket, white shirt, dark tie, winged badge on the chest. A thin, long face → **СУХАРЬ** |
+| Two railwaymen walking past an electric locomotive, 1950s | Black tunic buttoned to the neck, collar tabs, flap pockets, baggy trousers over shoes. How a uniform **wrinkles and hangs** on a thin body |
+| Track workers at a switch, 1920s–30s | Flat caps, belted rough shirts, high boots, **crowbars leaning on the ground**: depot background, maybe a second kind of NPC |
+| Two railwaymen with medals, studio portrait, 1980s | Big caps with the winged emblem and cockade, hammer-and-wrench collar tabs, medals hanging on ribbons. The round, fleshy face on the right is **КАБАН** |
+| Conductor by a long-distance carriage, 2000s | Light-blue short-sleeve shirt, navy shoulder boards, dark green cap with a **gilt braided cord**. The post-Soviet mix: old cap, newer shirt |
+
+What it changed in the game: the guards now wear **late-Soviet / 1990s kit** (railway cap or ushanka,
+black quilted jacket, tracksuit bottoms), not a parade uniform. See [NPC_RAILWAY_GUARD.md](NPC_RAILWAY_GUARD.md).
 
 ## 8. Mood keywords
 
@@ -77,4 +95,5 @@ _(empty)_
 
 ## 9. What we avoid
 
-_(empty)_
+- **Tsarist or parade-ground uniforms** for the guards: tall flared caps, coloured bands, gilt shoulder
+  boards, rows of brass buttons. It reads as *The Nutcracker*, not the 1990s.

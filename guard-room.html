@@ -54,6 +54,7 @@
     <button id="bWalk">chód: stoi</button>
     <button id="bTorch">latarka: zgaszona</button>
     <button id="bDog">pies: węszy</button>
+    <button id="bStrike">pałka: zamachnij się</button>
   </div>
   <div id="name"></div>
 
@@ -61,9 +62,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createBoilerRoom } from './src/testRoom/boilerRoom.js';
-import { createGuard, animateGuard, setBeamOn, aimBeam } from './src/raid/guardModel.js';
+import { createGuard, animateGuard, setBeamOn, aimBeam, setStrikePose } from './src/raid/guardModel.js';
 import { createDog, animateDog } from './src/raid/dogModel.js';
-import { rollGuardName, rollDogName } from './src/data/guards.js';
+import { rollGuardName, rollDogName, GUARD_TUNING, GUARD_VARIANT_TUNING } from './src/data/guards.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -93,7 +94,7 @@ controls.update();
 scene.add(createBoilerRoom());
 
 // Light for looking at a character. His bulb hangs straight overhead, which lights the
-// top of a head and leaves a dark olive coat as a black blob, so this viewer adds a key
+// top of a head and leaves a dark jacket as a black blob, so this viewer adds a key
 // from the camera side and a soft fill. It changes nothing in the game.
 const key = new THREE.PointLight(0xffe9c8, 18, 12, 1.4);
 key.position.set(2.6, 2.1, 3.0);
@@ -105,7 +106,7 @@ scene.add(fill);
 const dog = createDog();
 scene.add(dog);
 
-// The lead, same two anchor points the raid code uses.
+// The lead, from the ring on his belt to the dog's collar, as in the raid.
 const leash = new THREE.Line(
   new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
   new THREE.LineBasicMaterial({ color: 0x6b6252 }),
@@ -121,8 +122,12 @@ function spawn() {
   guard = createGuard(variant);
   scene.add(guard);
   setBeamOn(guard, torchOn);
-  // The beam cone is 7 m long, built for the outdoors. Indoors it would spear the wall.
-  guard.userData.parts.cone.scale.z = 0.38;
+  // The beam cone is 7 m long, built for the outdoors. Indoors it would spear the wall,
+  // so shorten it, keeping its tip on the torch lens.
+  const cone = guard.userData.parts.cone;
+  cone.scale.set(0.5, 0.38, 0.5);
+  cone.position.z = 3.5 * 0.38;
+  strikeT = -1;
   const n = rollGuardName();
   nameEl.innerHTML = `${n.full}<br><span style="color:#6e6a5c">pies: ${rollDogName()}</span>`;
 }
@@ -131,11 +136,16 @@ function spawn() {
 let walking = false;
 let torchOn = false;
 let dogMode = 'sniff';
+let strikeT = -1;                         // seconds into a demo baton swing, or -1
+// This variant's numbers: the dried one walks faster and swings quicker.
+const tuning = () => ({ ...GUARD_TUNING, ...GUARD_VARIANT_TUNING[variant] });
 
 const bVariant = document.getElementById('bVariant');
 const bWalk = document.getElementById('bWalk');
 const bTorch = document.getElementById('bTorch');
 const bDog = document.getElementById('bDog');
+const bStrike = document.getElementById('bStrike');
+bStrike.onclick = () => { strikeT = 0; };
 
 bVariant.onclick = () => {
   variant = variant === 'kaban' ? 'suchar' : 'kaban';
@@ -168,30 +178,43 @@ const _b = new THREE.Vector3();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
 
+  const T = tuning();
   if (walking) {
-    angle += dt * 0.34;
+    // Each variant at his own patrol speed, so you can see the dried one is quicker.
+    angle += dt * T.walkSpeed / RADIUS;
     guard.position.set(Math.cos(angle) * RADIUS, 0.05, Math.sin(angle) * RADIUS);
-    // Face along the circle. Meshes look down -z, hence the half turn.
-    guard.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle)) + Math.PI;
-    const dogAngle = angle - 0.42;
-    dog.position.set(Math.cos(dogAngle) * RADIUS, 0, Math.sin(dogAngle) * RADIUS);
-    dog.rotation.y = guard.rotation.y;
+    // Face along the circle. The guard model faces +z; the dog model faces -z.
+    guard.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle));
+    const dogAngle = angle - 0.5;
+    dog.position.set(Math.cos(dogAngle) * (RADIUS + 0.3), 0, Math.sin(dogAngle) * (RADIUS + 0.3));
+    dog.rotation.y = guard.rotation.y + Math.PI;
   } else {
     guard.position.set(0, 0.05, 0);       // boots on the floor, not sunk into it
     guard.rotation.y = 0.35;              // slight angle, so the silhouette reads
-    dog.position.set(1.15, 0, 0.55);
-    dog.rotation.y = -0.5;
+    dog.position.set(-1.2, 0, 0.35);      // on the side the lead is tied
+    dog.rotation.y = 2.6;
+  }
+
+  // "pałka" button: one full blow — slow windup, fast strike, recover.
+  if (strikeT >= 0) {
+    strikeT += dt;
+    let t = strikeT;
+    if (t < T.windup) setStrikePose(guard, 'windup', t / T.windup);
+    else if ((t -= T.windup) < T.swingTime) setStrikePose(guard, 'strike', t / T.swingTime);
+    else if ((t -= T.swingTime) < T.recoverTime) setStrikePose(guard, 'recover', t / T.recoverTime);
+    else { setStrikePose(guard, null); strikeT = -1; }
   }
 
   // The drunk sway never stops, standing or walking — that is the tell.
-  animateGuard(guard, dt, walking, 1);
+  animateGuard(guard, dt, walking, T.walkSpeed / GUARD_TUNING.walkSpeed);
   animateDog(dog, dt, walking ? 'walk' : dogMode);
 
   // The beam sways even here, so you can see what the player reads in the dark.
   aimBeam(guard, Math.sin(clock.elapsedTime * 1.57) * 25, 0);
 
-  _a.set(-0.34, 0.78, 0.06).applyQuaternion(guard.quaternion).add(guard.position);
-  _b.set(0, 0.46, 0).applyQuaternion(dog.quaternion).add(dog.position);
+  guard.userData.parts.leashAnchor.getWorldPosition(_a);
+  dog.userData.parts.headPivot.getWorldPosition(_b);
+  _b.y -= 0.06;
   leash.geometry.setFromPoints([_a.clone(), _b.clone()]);
 
   controls.update();

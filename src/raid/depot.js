@@ -6,10 +6,10 @@
 //
 // The guards (src/raid/guardAI.js) hear you when you move, see you in their
 // flashlight beam, and their dogs smell you. E pays a bribe when one is
-// shaking you down; Q throws a sausage to pull a dog away.
+// shaking you down (or beating you, at a higher price); Q throws a sausage
+// to pull a dog away. Get too close and they use the baton.
 import * as THREE from 'three';
 import { GuardPost } from './guardAI.js';
-import { GUARD_TUNING } from '../data/guards.js';
 import { createCableModel } from './cableModels.js';
 import { createDepotHud } from './depotHud.js';
 import { state } from '../state.js';
@@ -110,12 +110,31 @@ export function createDepot({ camera, player, isPlaying }) {
   let noise = 0;
   let caughtTimer = 0;
 
-  // Caught by a dog: a red flash, then you're back at your car. (Losing part
-  // of the bag when that happens is a separate task, #28.)
-  function caught() {
+  // Caught by a dog, or beaten to the ground: a red flash, then you're back at
+  // your car. (Losing part of the bag when that happens is a separate task, #28.)
+  function caught(text = 'ZŁAPANY') {
     if (caughtTimer > 0) return;
     caughtTimer = 2.2;
-    hud.caught(true);
+    hud.caught(true, text);
+  }
+
+  // Baton blows. Health only matters inside the depot, so it lives here and is
+  // full again every time you arrive or get sent back to the car.
+  let health = 100;
+  const push = new THREE.Vector3();
+  function hit(damage, from) {
+    if (caughtTimer > 0) return;
+    health = Math.max(0, health - damage);
+    hud.health(health);
+    hud.hurt();
+    noise = Math.min(100, noise + 20);
+    // Knocked back a step, away from him.
+    push.subVectors(camera.position, from).setY(0);
+    if (push.lengthSq() > 1e-6) camera.position.addScaledVector(push.normalize(), 0.7);
+    if (health <= 0) {
+      for (const p of posts) if (p.state === 'beat') p.playerDown();
+      caught('POBITY');
+    }
   }
 
   const V = (x, z) => new THREE.Vector3(x, 0, z);
@@ -123,7 +142,8 @@ export function createDepot({ camera, player, isPlaying }) {
     scene,
     onSay: (line) => hud.say(line),
     onPrompt: (text) => hud.prompt(text),
-    onCaught: caught,
+    onCaught: () => caught(),
+    onHit: hit,
     onNoise: (n) => { noise = Math.min(100, noise + n); },
   };
   const posts = [
@@ -131,17 +151,19 @@ export function createDepot({ camera, player, isPlaying }) {
     new GuardPost({ ...shared, variant: 'suchar', waypoints: [V(9, -18), V(-9, -22), V(-9, 2), V(9, -4)] }),
   ];
 
-  // E: pay the guard who's shaking you down, from your real money.
+  // E: pay the guard who's shaking you down — or beating you, which costs more —
+  // from your real money.
   window.addEventListener('keydown', (e) => {
     if (!isPlaying() || e.repeat) return;
     if (e.code === 'KeyE') {
-      const post = posts.find((p) => p.state === 'shakedown');
+      const post = posts.find((p) => p.price() > 0);
       if (!post) return;
-      if (state.money < GUARD_TUNING.bribePrice) {
-        hud.notice(`Nie masz ${GUARD_TUNING.bribePrice} rub. Uciekaj albo rzuć psu kiełbasę (Q).`);
+      const price = post.price();
+      if (state.money < price) {
+        hud.notice(`Nie masz ${price} rub. Uciekaj albo rzuć psu kiełbasę (Q).`);
         return;
       }
-      if (post.pay()) state.money -= GUARD_TUNING.bribePrice;
+      if (post.pay()) state.money -= price;
     }
     if (e.code === 'KeyQ') throwSausage();
   });
@@ -190,13 +212,15 @@ export function createDepot({ camera, player, isPlaying }) {
 
       const near = posts.reduce((a, b) =>
         (a.guard.position.distanceTo(camera.position) < b.guard.position.distanceTo(camera.position) ? a : b));
-      hud.nearestGuard(near.state, near.guard.position.distanceTo(camera.position));
+      hud.nearestGuard(near.state, near.guard.position.distanceTo(camera.position), near.variant);
 
       if (caughtTimer > 0) {
         caughtTimer -= dt;
         if (caughtTimer <= 0) {
           hud.caught(false);
           camera.position.set(START.x, camera.position.y, START.z); // back to the car
+          health = 100;
+          hud.health(health);
         }
       }
       noise = Math.max(0, noise - 9 * dt);
@@ -205,6 +229,8 @@ export function createDepot({ camera, player, isPlaying }) {
     onLeave() {
       hud.show(false);
       caughtTimer = 0;
+      health = 100;
+      hud.health(health);
     },
   };
   return place;
