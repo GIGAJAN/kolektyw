@@ -182,11 +182,11 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         else carUse.reset();
       },
       onLeave() {
+        sounds.stop(); // first, so a problem in made.onLeave can never leave ambience running
         made.onLeave?.();
         // Whatever you dropped stays behind: gone when you leave.
         for (const m of here?.dropped ?? []) { m.removeFromParent(); made.pickups.delete(m); }
         here = null;
-        sounds.stop();
         extraction?.cancel();
         pickup.reset();
         carUse.reset();

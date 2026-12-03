@@ -3,12 +3,12 @@
 // it. Both fade in and out at the ends, so a train comes out of the dark and goes back into
 // it. Echo and wall muffling work on them like on any 3D sound. Numbers: data/raidSounds.js.
 import * as THREE from 'three';
-import { attachSound, playBuffer } from '../../audio/audio.js';
+import { attachSound, playBuffer, isSceneActive } from '../../audio/audio.js';
+import { CLACK_SPEED } from './trainRecipes.js';
 
 const between = ([a, b]) => a + Math.random() * (b - a);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const smooth = (x) => x * x * (3 - 2 * x);
-const CLACK_SPEED = { trainClack: 6, trainClackFast: 20 }; // the speed each loop was made for (trainRecipes.js)
 
 // buffer(name) gives a sound buffer (or null while audio isn't ready).
 export function createTrains({ scene, cfg, buffer }) {
@@ -31,18 +31,21 @@ export function createTrains({ scene, cfg, buffer }) {
 
   function begin() {
     parts ??= makeParts();
+    if (!isSceneActive(scene)) return; // never start a train for a place you're not in
     const rumbleBuf = buffer('trainRumble');
     if (!parts.rumble || !rumbleBuf) return;
     const line = cfg.lines[Math.floor(Math.random() * cfg.lines.length)];
-    const fast = Math.random() < cfg.fastChance;
-    const dur = between(fast ? cfg.fastDuration : cfg.duration);
+    const quick = Math.random() < cfg.fastChance;
+    const dur = between(quick ? cfg.fastDuration : cfg.duration);
     const dir = Math.random() < 0.5 ? 1 : -1;
     const from = dir > 0 ? line.z0 : line.z1;
     const to = dir > 0 ? line.z1 : line.z0;
     const speed = Math.abs(to - from) / dur;
-    const clackName = speed > cfg.fastSpeed ? 'trainClackFast' : 'trainClack';
-    // The wheel rhythm follows the speed, but only part of the way (a full pitch change sounds silly).
-    const clackRate = clamp((speed / CLACK_SPEED[clackName]) ** 0.6, 0.7, 1.6);
+    const fast = speed > cfg.fastSpeed;
+    const clackName = fast ? 'trainClackFast' : 'trainClack';
+    // The wheel rhythm follows the speed, but only a little (a full pitch change sounds silly,
+    // and a slow freight must stay a calm "ta-dam ... ta-dam").
+    const clackRate = clamp((speed / (fast ? CLACK_SPEED.fast : CLACK_SPEED.slow)) ** 0.8, 0.8, 1.25);
     playBuffer(parts.rumble, rumbleBuf, { loop: true, volume: 0, rate: 0.85 + (Math.min(speed, 30) / 30) * 0.5 });
     playBuffer(parts.clack, buffer(clackName), { loop: true, volume: 0, rate: clackRate });
     train = { t: 0, dur, dir, from, to, x: line.x, hornAt: Math.random() < cfg.hornChance ? between([0.35, 0.65]) : 2 };
@@ -85,5 +88,5 @@ export function createTrains({ scene, cfg, buffer }) {
     wait = between(cfg.first);
   }
 
-  return { update, stop };
+  return { update, stop, running: () => !!train };
 }

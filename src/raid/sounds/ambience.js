@@ -7,7 +7,7 @@
 // the steps, guards and dogs. Now the bed is tiny and flat (no echo), and everything else
 // is rare and 3D, so the room's echo and the walls act on it.
 import * as THREE from 'three';
-import { attachSound, playBuffer, playUI, isAudioReady, audioContext } from '../../audio/audio.js';
+import { attachSound, playBuffer, playUI, isAudioReady, audioContext, isSceneActive } from '../../audio/audio.js';
 import { raidBuffer } from './raidSounds.js';
 import * as R from './ambienceRecipes.js';
 import * as T from './trainRecipes.js';
@@ -112,6 +112,9 @@ export function createAmbience({ scene, camera, place }) {
 
   function update(dt) {
     if (!isAudioReady() || dt <= 0) return;
+    // Safety net: only the place you are in has ambience. If this runs while another place is
+    // active, silence everything now (it all restarts afresh when you come back).
+    if (!isSceneActive(scene)) { if (bed || events?.started || trains?.running()) stop(); return; }
     // The bed: flat and dry (wet: 0, it feeds no echo) and very quiet.
     if (!bed && place.bed) {
       bed = playUI(ambienceBuffer(place.bed.sound), { volume: place.bed.volume, scene, wet: 0 });
