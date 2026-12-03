@@ -6,6 +6,10 @@
 //   summon → (30 s pass and you never came) → release: the dog comes off the lead and BITES
 //          → chase → (he reaches you) → shakedown, now at the higher price
 //
+// Some raids he isn't on patrol at all (rolled in depot.js): asleep on the sofa in the
+// hut (ASLEEP), or both guards at the table with a bottle (VODKA). Either way he gets up
+// the moment he notices you, and from then on it's the same story as above.
+//
 // He only hits you if you are standing in front of him and refuse to pay. He only sets
 // the dog on you if you ignore him for the whole countdown. Freezing beats his ears,
 // the swaying beam beats his eyes, stepping back while the baton is up beats the baton,
@@ -13,9 +17,9 @@
 
 import * as THREE from 'three';
 import {
-  GUARD_TUNING, GUARD_VARIANT_TUNING, DOG_TUNING as D, GUARD_LINES, rollGuardName, rollDogName,
+  GUARD_TUNING, GUARD_VARIANT_TUNING, DOG_TUNING as D, HUT_TUNING as H, GUARD_LINES, rollGuardName, rollDogName,
 } from '../data/guards.js';
-import { createGuard, animateGuard, aimBeam, setStrikePose } from './guardModel.js';
+import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
 import { sightScale } from './flashlight.js';
 
@@ -37,6 +41,17 @@ function pick(list) {
 function groundDist(a, b) {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }
+
+const between = ([a, b]) => THREE.MathUtils.randFloat(a, b);
+
+// Where his torch points, by state: down at the floor while he drinks or sleeps.
+function beamDrop(state) {
+  if (state === 'drink') return 52;
+  if (state === 'asleep') return 65;
+  if (state === 'vodka') return 35;
+  return 0;
+}
+const seatFor = (state) => (state === 'asleep' ? 'sleep' : state === 'vodka' ? 'drink' : null);
 
 export class GuardPost {
   /**
@@ -80,6 +95,8 @@ export class GuardPost {
     scene.add(this.leash);
 
     this.lastKnown = new THREE.Vector3();
+    this.hut = null;        // the guards' hut (guardHut.js), so he walks through its door, not its walls
+    this.partner = null;    // the other guard: drinking together, they get up together
     this.targetId = null;   // multiplayer: which player he's dealing with (see depot.js)
     this.moving = false;
     this.pace = 0;
@@ -99,7 +116,7 @@ export class GuardPost {
       gx: r(this.guard.position.x), gz: r(this.guard.position.z), gr: r(this.guard.rotation.y),
       dx: r(this.dog.position.x), dz: r(this.dog.position.z), dr: r(this.dog.rotation.y),
       dm: this.dogMode, da: this.dogAnim, mv: this.moving, sw: r(this.swayDeg),
-      pc: r(this.pace), od: this.overdue ? 1 : 0,
+      pc: r(this.pace), od: this.overdue ? 1 : 0, sp: r(this.guard.userData.sip),
       // The baton: phase index and how far into it, so friends see the blow coming too.
       bp: sw ? SWING_PHASES.indexOf(sw.phase) : -1, bk: sw ? r(sw.k) : 0,
     };
@@ -115,12 +132,15 @@ export class GuardPost {
     this.dog.position.z += (snap.dz - this.dog.position.z) * k;
     this.dog.rotation.y += Math.atan2(Math.sin(snap.dr - this.dog.rotation.y), Math.cos(snap.dr - this.dog.rotation.y)) * k;
     if (snap.s !== this.state) this.setState(snap.s, true); // the music listens for this
+    const seat = seatFor(snap.s);
+    if (this.guard.userData.seated !== seat) setSeated(this.guard, seat);
+    this.guard.userData.sip = snap.sp ?? 0;
     this.targetId = snap.t;
     this.dogMode = snap.dm;
     this.moving = snap.mv;
     this.overdue = !!snap.od;
     this.leash.visible = snap.dm === 'leashed';
-    aimBeam(this.guard, snap.sw, this.state === 'drink' ? 52 : 0);
+    aimBeam(this.guard, snap.sw, beamDrop(this.state));
     setStrikePose(this.guard, snap.bp >= 0 ? SWING_PHASES[snap.bp] : null, snap.bk ?? 0);
     animateGuard(this.guard, dt, snap.mv, (snap.pc || this.t.walkSpeed) / GUARD_TUNING.walkSpeed);
     animateDog(this.dog, dt, snap.da);
@@ -164,10 +184,15 @@ export class GuardPost {
     this.pursuit = 0;             // s spent chasing or beating since he last patrolled
     this.summonLeft = null;       // s left on the "come here" clock, or null when not counting
     this.overdue = false;         // you ignored the clock: the price is higher now
+    this.rest = null;             // { kind, seat, dogSpot } while he's sitting in the hut
+    this.sipT = 0;
+    this.sipIn = between(H.sipEvery);
+    this.nextLine = 0;
     setStrikePose(this.guard, null);
+    setSeated(this.guard, null);
     this.onPrompt(null); // no bribe prompt left over from the last raid
 
-    this.dogMode = 'leashed';      // 'leashed' | 'loose' | 'distracted' | 'returning'
+    this.dogMode = 'leashed';      // 'leashed' | 'loose' | 'distracted' | 'returning' | 'resting'
     this.dogTimer = 0;
     this.biteCooldown = 0;
     this.sausage = null;
@@ -193,6 +218,55 @@ export class GuardPost {
     window.dispatchEvent(new CustomEvent('raid:guard', { detail: { id: this, state: next } })); // the score listens (audio/music.js)
     this.timer = 0;
     this.sayTimer = 0;
+  }
+
+  /**
+   * Sit him down in the hut for this raid instead of patrolling.
+   * kind: 'asleep' (on the sofa) or 'vodka' (at the table). seat and dogSpot come from guardHut.js.
+   */
+  restAt(kind, seat, dogSpot) {
+    this.rest = { kind, seat, dogSpot };
+    this.guard.position.copy(seat.position);
+    this.guard.rotation.y = seat.rotationY;
+    setSeated(this.guard, seatFor(kind));
+    this.dog.position.copy(dogSpot.position);
+    this.dog.rotation.y = dogSpot.rotationY;
+    this.dogMode = 'resting';        // off the lead, lying on the floor
+    this.leash.visible = false;
+    this.nextLine = between(kind === 'asleep' ? H.sleepTalkEvery : H.toastEvery) * 0.5;
+    this.setState(kind);
+  }
+
+  /** He noticed you from the sofa or the table: up, swearing, and looking where you were. */
+  wakeUp(where, fromPartner = false) {
+    if (!this.rest) return;
+    this.rest = null;
+    setSeated(this.guard, null);
+    if (this.dogMode === 'resting') this.dogMode = 'returning';
+    this.lastKnown.copy(where);
+    this.say('wake');
+    this.onNoise(this.t.noiseOnShout * 0.5);
+    this.setState('suspicious');
+    // Drinking together, they get up together.
+    if (!fromPartner && this.partner?.rest) this.partner.wakeUp(where, true);
+  }
+
+  /**
+   * Where to actually head for to reach target from a point: through the hut's door if
+   * one of the two is inside it and the other isn't, otherwise straight there.
+   */
+  via(from, target) {
+    const h = this.hut;
+    if (!h) return target;
+    const a = h.inside(from), b = h.inside(target);
+    if (a === b) return target;
+    if (a) return groundDist(from, h.door.in) > 0.3 && !h.inDoorway(from) ? h.door.in : h.door.out;
+    return h.inDoorway(from) ? h.door.in : h.door.out;
+  }
+
+  /** True if the hut's walls stand between him and a point (the doorway counts as open). */
+  wallBetween(p) {
+    return !!this.hut && this.hut.inside(this.guard.position, 0.3) !== this.hut.inside(p, 0.3);
   }
 
   /** True while he is busy with a particular player (or his dog is). */
@@ -236,6 +310,8 @@ export class GuardPost {
   sees(dist, toPlayer, swayDeg) {
     const T = this.t;
     if (this.state === 'drink' || dist > T.viewDistance * sightScale()) return false; // a dark player is seen later
+    // Brick walls: from inside the hut he only sees inside it (the doorway counts as both).
+    if (this.wallBetween(_w.copy(this.guard.position).addScaledVector(toPlayer, dist))) return false;
     _w.set(0, 0, 1).applyQuaternion(this.guard.quaternion);        // the model faces +z
     const fwd = Math.atan2(_w.x, _w.z);
     const ang = Math.atan2(toPlayer.x, toPlayer.z);
@@ -258,14 +334,16 @@ export class GuardPost {
   // --- movement -----------------------------------------------------------
 
   moveToward(target, speed, dt) {
-    _v.subVectors(target, this.guard.position);
+    const goal = this.via(this.guard.position, target);
+    _v.subVectors(goal, this.guard.position);
     _v.y = 0;
     const d = _v.length();
+    if (goal !== target && d < 0.05) return Infinity;
     if (d < 0.05) return 0;
     _v.normalize();
     this.guard.position.addScaledVector(_v, Math.min(speed * dt, d));
     this.faceDirection(_v, dt);
-    return d;
+    return goal === target ? d : Infinity;   // a detour through the door is not "arrived"
   }
 
   faceDirection(dir, dt) {
@@ -329,7 +407,7 @@ export class GuardPost {
     const swayDeg = Math.sin((this.swayT / T.coneSwayPeriod) * Math.PI * 2) * T.coneSway;
     this.swayDeg = swayDeg;
     this.targetId = player.id ?? null;
-    aimBeam(this.guard, swayDeg, this.state === 'drink' ? 52 : 0);
+    aimBeam(this.guard, this.rest ? 0 : swayDeg, beamDrop(this.state));
 
     let moving = false;
     let pace = T.walkSpeed;
@@ -368,8 +446,44 @@ export class GuardPost {
         break;
       }
 
+      case 'asleep': {
+        // Snoring on the sofa (guardSounds.js plays it). Mumbles now and then. Only you
+        // coming right up to him, running nearby, or his dog waking up gets him on his feet.
+        if (this.sayTimer > this.nextLine) { this.say('asleep'); this.sayTimer = 0; this.nextLine = between(H.sleepTalkEvery); }
+        const dogD = groundDist(this.dog.position, player.position);
+        if ((player.moving && dist < H.wakeWalking) || (player.running && dist < H.wakeRunning) || dogD < H.dogWakes) {
+          this.wakeUp(player.position);
+        }
+        break;
+      }
+
+      case 'vodka': {
+        // At the table: a glass up to the mouth every few seconds, toasts and arguments.
+        // The radio and the talk cover your steps, but walk in through the door and they see you.
+        const u = this.guard.userData;
+        this.sipT += dt;
+        if (this.sipT > this.sipIn) {
+          const k = (this.sipT - this.sipIn) / 1.6;
+          u.sip = Math.sin(Math.min(1, k) * Math.PI);
+          if (k >= 1) { this.sipT = 0; this.sipIn = between(H.sipEvery); u.sip = 0; }
+        }
+        if (this.sayTimer > this.nextLine) { this.say('vodka'); this.sayTimer = 0; this.nextLine = between(H.toastEvery); }
+        const dogD = groundDist(this.dog.position, player.position);
+        const walkedIn = this.hut?.inside(player.position, 0.3);
+        if (walkedIn || (player.moving && dist < H.vodkaHearWalking) || (player.running && dist < H.vodkaHearRunning) || dogD < H.vodkaDogSmell) {
+          this.wakeUp(player.position);
+        }
+        break;
+      }
+
       case 'suspicious': {
-        this.faceDirection(_w.subVectors(this.lastKnown, this.guard.position).setY(0).normalize(), dt);
+        if (this.wallBetween(this.lastKnown)) {
+          // In the hut and the noise was outside (or the other way round): go and look.
+          this.moveToward(this.lastKnown, T.walkSpeed, dt);
+          moving = true;
+        } else {
+          this.faceDirection(_w.subVectors(this.lastKnown, this.guard.position).setY(0).normalize(), dt);
+        }
         if (this.sayTimer > 2.2) { this.say('suspicious'); this.sayTimer = 0; }
         // He needs a real sighting to commit — hearing alone only makes him shout.
         if (this.sees(dist, toPlayer, swayDeg) && this.timer > T.reactionDelay) {
@@ -387,7 +501,8 @@ export class GuardPost {
         // He has seen you and calls you over. He keeps the beam on you and waits; only if
         // he loses you does he walk after you. The clock is the dog's leash.
         this.summonLeft -= dt;
-        if (dist > T.viewDistance) {
+        // He comes out of the hut to call you, rather than shouting at a brick wall.
+        if (dist > T.viewDistance || this.wallBetween(player.position)) {
           this.moveToward(player.position, T.walkSpeed, dt);
           moving = true;
         } else {
@@ -548,7 +663,7 @@ export class GuardPost {
           this.onNoise(D.barkNoise);
         }
       } else {
-        _v.subVectors(player.position, this.dog.position).setY(0).normalize();
+        _v.subVectors(this.via(this.dog.position, player.position), this.dog.position).setY(0).normalize();
         this.dog.position.addScaledVector(_v, D.unleashedSpeed * dt);
         this.dog.rotation.y = Math.atan2(_v.x, _v.z) + Math.PI;
         mode = 'run';
@@ -557,7 +672,7 @@ export class GuardPost {
     } else if (this.dogMode === 'distracted') {
       const d = groundDist(this.dog.position, this.sausage);
       if (d > 0.4) {
-        _v.subVectors(this.sausage, this.dog.position).setY(0).normalize();
+        _v.subVectors(this.via(this.dog.position, this.sausage), this.dog.position).setY(0).normalize();
         this.dog.position.addScaledVector(_v, D.unleashedSpeed * 0.8 * dt);
         this.dog.rotation.y = Math.atan2(_v.x, _v.z) + Math.PI;
         mode = 'run';
@@ -566,17 +681,23 @@ export class GuardPost {
       }
       if (this.dogTimer > D.sausageDistract) { this.dogMode = 'returning'; this.sausage = null; }
     } else if (this.dogMode === 'returning') {
-      const target = this.heelPoint();
-      const d = this.dog.position.distanceTo(target);
+      // Back to heel — or, if the man is still sitting in the hut, back to its spot on the floor.
+      const target = this.rest ? this.rest.dogSpot.position : this.heelPoint();
+      const d = groundDist(this.dog.position, target);
       if (d > 0.4) {
-        _v.subVectors(target, this.dog.position).setY(0).normalize();
+        _v.subVectors(this.via(this.dog.position, target), this.dog.position).setY(0).normalize();
         this.dog.position.addScaledVector(_v, D.unleashedSpeed * 0.6 * dt);
         this.dog.rotation.y = Math.atan2(_v.x, _v.z) + Math.PI;
         mode = 'run';
+      } else if (this.rest) {
+        this.dogMode = 'resting';
+        this.dog.rotation.y = this.rest.dogSpot.rotationY;
       } else {
         this.dogMode = 'leashed';
         this.leash.visible = true;
       }
+    } else if (this.dogMode === 'resting') {
+      mode = 'lie';       // asleep on the hut floor; guardAI wakes the man if you get close
     }
 
     this.dogAnim = mode;

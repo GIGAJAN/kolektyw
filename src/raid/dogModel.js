@@ -117,13 +117,15 @@ export function createDog() {
   return dog;
 }
 
-// mode: 'idle' | 'walk' | 'sniff' | 'run' | 'bark'
+// mode: 'idle' | 'walk' | 'sniff' | 'run' | 'bark' | 'lie'
 export function animateDog(dog, dt, mode) {
   const u = dog.userData;
   const p = u.parts;
   const speed = mode === 'run' ? 11 : mode === 'walk' ? 5.5 : mode === 'sniff' ? 3 : 0;
   u.phase += dt * speed;
+  u.breath = (u.breath ?? 0) + dt;
   const s = Math.sin(u.phase);
+  p.body.position.set(0, 0, 0);
 
   // Diagonal pairs, like a real trot.
   p.legs[0].rotation.x = s * (mode === 'run' ? 0.85 : 0.45);
@@ -139,6 +141,14 @@ export function animateDog(dog, dt, mode) {
     p.headPivot.rotation.x = -0.35 + Math.abs(Math.sin(u.phase * 4)) * 0.2;
     p.headPivot.rotation.y = 0;
     p.body.position.z = Math.abs(Math.sin(u.phase * 4)) * 0.05;
+  } else if (mode === 'lie') {
+    // Lying down: front legs stretched forward, back legs tucked, chin low, slow breathing.
+    p.body.position.y = -0.27 + Math.sin(u.breath * 1.4) * 0.006;
+    p.legs[0].rotation.x = p.legs[1].rotation.x = 1.45;
+    p.legs[2].rotation.x = p.legs[3].rotation.x = -1.45;
+    p.headPivot.rotation.x = 0.32;
+    p.headPivot.rotation.y = 0.15;
+    p.tailPivot.rotation.z = 0;
   } else if (mode === 'run') {
     p.headPivot.rotation.x = -0.1;
     p.headPivot.rotation.y = 0;

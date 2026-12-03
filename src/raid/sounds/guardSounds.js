@@ -26,6 +26,7 @@ export function createGuardSounds(post, scene) {
   let voiceBusy = 0;
   let drinkClock = 0;
   let swallowed = false;
+  let sipped = false;
   let sighed = false;
   let wheezeTimer = 0;
   let whineTimer = between(D.whineEvery);
@@ -122,7 +123,12 @@ export function createGuardSounds(post, scene) {
       }
     }
 
-    // ---- snoring (only if a guard is ever passed out in his hut) ----
+    // ---- at the table in the hut: a swallow at the top of every glass ----
+    const sip = post.guard.userData.sip ?? 0;
+    if (post.state === 'vodka' && sip > 0.9 && !sipped) { sipped = true; playBuffer(s.breath, raidBuffer('swallow'), { volume: G.drinkVolume }); }
+    if (sip < 0.3) sipped = false;
+
+    // ---- snoring (asleep on the sofa in the hut) ----
     const asleep = post.state === 'asleep';
     if (asleep && !snoring) playBuffer(s.breath, raidBuffer('snore'), { loop: true, volume: G.snoreVolume });
     if (!asleep && snoring) stopSource(s.breath);
@@ -137,7 +143,9 @@ export function createGuardSounds(post, scene) {
 
     // panting is louder when it runs
     if (!panting) { panting = true; playBuffer(s.pant, raidBuffer('pant'), { loop: true, volume: D.pantVolume }); }
-    s.pant.setVolume(mode === 'loose' ? D.pantLooseVolume : D.pantVolume);
+    s.pant.setVolume(mode === 'loose' ? D.pantLooseVolume : mode === 'resting' ? D.pantVolume * 0.3 : D.pantVolume);
+    // woken up on the hut floor: one hard bark
+    if (prevDogMode === 'resting' && mode !== 'resting') playBuffer(s.dog, raidBuffer('bark'), { volume: D.barkVolume });
 
     // a whine when it smells you and the guard has no idea yet
     if (mode === 'leashed' && post.state !== 'drink' && post.dogSmells(me)) {

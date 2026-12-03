@@ -53,6 +53,7 @@
     przeciągnij myszą = rozejrzyj się<br>
     WSAD = chodzenie · SHIFT = bieg<br>
     E = zapłać · Q = rzuć kiełbasę<br>
+    H = kanciapa: nikt / śpi / wódka<br>
     <span style="color:#9a8a4e">stój nieruchomo, a cię nie usłyszy</span><br>
     <span style="color:#9a8a4e">podnosi pałkę? cofnij się o krok</span>
   </div>
@@ -70,6 +71,8 @@
 <script type="module">
 import * as THREE from 'three';
 import { GuardPost } from './src/raid/guardAI.js';
+import { createGuardHut } from './src/raid/guardHut.js';
+import { rollHutEvent, hutMood } from './src/raid/hutEvents.js';
 
 // ------------------------------------------------------------ raid scene ---
 // Night at the railway depot. Two OKT guards on patrol with their dogs.
@@ -220,6 +223,37 @@ const posts = [
 
 window.__posts = posts;   // handy when debugging from the console
 
+// ---- the guards' hut ---------------------------------------------------------
+// ?hut=asleep / ?hut=vodka / ?hut=none in the address forces tonight's roll; H cycles it.
+const hut = createGuardHut().place(-17, -6);
+scene.add(hut.group);
+const hutColliders = hut.colliders();
+const hutForce = new URLSearchParams(location.search).get('hut');
+let hutKind = rollHutEvent(posts, hut, hutForce);
+window.__hut = hut;
+function setHut(kind) {
+  for (const p of posts) p.reset();
+  hutKind = rollHutEvent(posts, hut, kind);
+  hut.setMood(hutMood(posts));
+}
+window.__setHut = setHut;
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyH') return;
+  setHut({ none: 'asleep', asleep: 'vodka', vodka: 'none' }[hutKind] ?? 'none');
+});
+// Walls stop you (the guards walk round through the door on their own).
+function pushOutOfHut() {
+  for (const b of hutColliders) {
+    const r = 0.3;
+    if (playerPos.x < b.min.x - r || playerPos.x > b.max.x + r || playerPos.z < b.min.z - r || playerPos.z > b.max.z + r) continue;
+    const dx1 = playerPos.x - (b.min.x - r), dx2 = b.max.x + r - playerPos.x;
+    const dz1 = playerPos.z - (b.min.z - r), dz2 = b.max.z + r - playerPos.z;
+    const m = Math.min(dx1, dx2, dz1, dz2);
+    if (m === dx1) playerPos.x = b.min.x - r; else if (m === dx2) playerPos.x = b.max.x + r;
+    else if (m === dz1) playerPos.z = b.min.z - r; else playerPos.z = b.max.z + r;
+  }
+}
+
 function tryPay() {
   for (const p of posts) {
     const price = p.price();
@@ -280,6 +314,7 @@ const clock = new THREE.Clock();
 const STATE_PL = {
   patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', summon: 'woła cię do siebie',
   shakedown: 'targuje się', beat: 'bije pałką', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza', bribed: 'przekupiony',
+  asleep: 'śpi w kanciapie', vodka: 'pije wódkę w kanciapie',
 };
 
 renderer.setAnimationLoop(() => {
@@ -297,6 +332,7 @@ renderer.setAnimationLoop(() => {
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     playerPos.addScaledVector(fwd, (f / len) * speed * dt);
     playerPos.addScaledVector(right, (r / len) * speed * dt);
+    pushOutOfHut();
     playerPos.x = Math.max(-40, Math.min(40, playerPos.x));
     playerPos.z = Math.max(-40, Math.min(40, playerPos.z));
   }
@@ -311,6 +347,8 @@ renderer.setAnimationLoop(() => {
 
   const player = { position: playerPos, moving, running };
   for (const p of posts) p.update(dt, player);
+  hut.setMood(hutMood(posts));
+  hut.update(dt);
 
   // A small read-out, so you can see which state he is in while you learn his tells.
   const near = posts.reduce((a, b) =>

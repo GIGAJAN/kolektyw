@@ -19,6 +19,10 @@ import { state } from '../state.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
 import { NET } from '../data/net.js';
+import { createGuardHut } from './guardHut.js';
+import { rollHutEvent, hutMood } from './hutEvents.js';
+import { createHutSounds } from './sounds/hutSounds.js';
+import { DEBUG } from '../debug.js';
 
 const SIZE = 40;                               // the depot reaches from -40 to +40 m
 const CAR_SPOT = new THREE.Vector3(3.4, 0, 25);
@@ -114,6 +118,15 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
   scene.add(car);
   solid(car);
 
+  // The guards' hut (kanciapa), off to the side with its door towards the tracks. Some
+  // nights one of them sleeps in it, or both drink in it (rolled below, hutEvents.js).
+  const hut = createGuardHut().place(-17, -6);
+  scene.add(hut.group);
+  colliders.push(...hut.colliders());
+  const hutSounds = createHutSounds(hut, scene);
+  // ?debug&scene=depot&hut=asleep (or vodka, none) forces tonight's roll, for testing.
+  const hutForce = DEBUG ? new URLSearchParams(location.search).get('hut') : null;
+
   // Cables to pick up (same models and E as in the boiler house).
   const pickups = new Set();
   for (const [itemId, x, y, z, turn] of LOOT) {
@@ -122,6 +135,14 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     model.rotation.y = turn;
     scene.add(model);
     pickups.add(model);
+  }
+  // The guards keep a confiscated coil in the hut, by the TV: worth it only if they're out.
+  {
+    const coil = createCableModel('telephone_cable');
+    coil.position.copy(hut.lootSpot);
+    coil.rotation.y = 0.7;
+    scene.add(coil);
+    pickups.add(coil);
   }
 
   // ---- guards ----
@@ -214,6 +235,9 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     return post;
   };
   const posts = [makePost('kaban', route1), makePost('suchar', route2)];
+  // Back to their start points for a new raid, and a fresh roll for the hut.
+  const resetGuards = () => { for (const p of posts) p.reset(); rollHutEvent(posts, hut, hutForce); };
+  rollHutEvent(posts, hut, hutForce);
   let activeAt = 0; // when I was last in the depot (update runs only then)
   const here = () => performance.now() - activeAt < 250;
   const mirroring = () => myRole() === 'guest' && performance.now() - lastSnapAt < 2000; // a friend: draw the host's guards
@@ -309,7 +333,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
     const players = playersHere();
     if (players.length === 0) {
       // The depot is empty again: guards and dogs back to their posts, like after a solo raid.
-      if (occupied) { occupied = false; for (const p of posts) p.reset(); }
+      if (occupied) { occupied = false; resetGuards(); }
       return false;
     }
     occupied = true;
@@ -387,6 +411,10 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       const near = posts.reduce((a, b) =>
         (a.guard.position.distanceTo(camera.position) < b.guard.position.distanceTo(camera.position) ? a : b));
       hud.nearestGuard(near.state, near.guard.position.distanceTo(camera.position), near.variant);
+      const mood = hutMood(posts);    // from the guards' states, so friends see the same hut
+      hut.setMood(mood);
+      hut.update(dt);
+      hutSounds.update(dt, mood);
 
       if (caughtTimer > 0) {
         caughtTimer -= dt;
@@ -406,6 +434,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       health = 100;
       hud.health(health);
       for (const g of guardSounds) g.stop();
+      hutSounds.stop();
       for (const p of posts) p.bubble.hide();
       // The depot is built once, so put the guards and dogs back at their start points
       // (new names, on the lead, fresh arrival grace) for the next raid. In a room the
@@ -413,7 +442,7 @@ export function createDepot({ camera, player, isPlaying, failRaid }) {
       activeAt = 0;
       // (With friends still here, the host's background loop resets them once the depot empties.)
       const friendsHere = myRole() === 'host' && friendList().some((f) => f.place === 'depot');
-      if (!friendsHere && !mirroring()) { for (const p of posts) p.reset(); occupied = false; }
+      if (!friendsHere && !mirroring()) { resetGuards(); occupied = false; }
       noise = 0;
     },
   };

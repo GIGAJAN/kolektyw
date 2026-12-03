@@ -511,6 +511,15 @@ export function createGuard(variantName = 'kaban') {
   baton.add(at(rod(0.030, 0.030, 0.012, C.batonGrip, 8), 0, 0, 0.04));  // guard ring
   baton.add(at(rod(0.016, 0.016, 0.04, C.belt, 6), 0, 0, -0.11));       // pommel
 
+  // A small faceted glass, held instead of the baton when he sits drinking in the hut.
+  // Tilted so it is upright with the arm resting on the table, and tips when he drinks.
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.08, 7),
+    new THREE.MeshLambertMaterial({ color: C.lens, transparent: true, opacity: 0.55 }));
+  glass.position.set(0, -0.02, 0.05);
+  glass.rotation.x = 1.0;
+  glass.visible = false;
+  handR.add(glass);
+
   // --- neck and head: forward head, rounded shoulders. He never stands straight ---
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(v.neckR, v.neckR, v.neckH, 7), mat(v.skinShade));
   neck.position.set(0, v.neckY, 0.01);
@@ -543,12 +552,15 @@ export function createGuard(variantName = 'kaban') {
     height: v.headY + v.headR * v.headStretch + 0.16,
     parts: {
       body, legL: legs[0], legR: legs[1], armL, armR, headPivot,
-      handL, handR, torch, baton, lens, beamPivot, light, cone, leashAnchor,
+      handL, handR, torch, baton, glass, lens, beamPivot, light, cone, leashAnchor,
     },
     phase: Math.random() * 6.28,
     sway: Math.random() * 6.28,
     strikeAngle: null,
     strikeLean: 0,
+    hipY: v.hipY,
+    seated: null,   // null | 'sleep' | 'drink' — see setSeated()
+    sip: 0,         // 0..1, how far the glass is raised while drinking
   };
   return guard;
 }
@@ -565,6 +577,9 @@ export function animateGuard(guard, dt, moving, speedScale = 1) {
   const s = Math.sin(u.phase);
   p.legL.rotation.x = s * 0.52;
   p.legR.rotation.x = -s * 0.30;          // the bad knee swings less
+  p.legL.rotation.z = 0;
+  p.legR.rotation.z = 0;
+  p.headPivot.rotation.x = 0.16;          // head carried forward
   p.armL.rotation.x = TORCH_ARM + s * 0.06;   // the torch arm stays out in front
   p.armR.rotation.x = u.strikeAngle ?? s * 0.30;
 
@@ -576,6 +591,49 @@ export function animateGuard(guard, dt, moving, speedScale = 1) {
   // The head lolls a beat behind the body — he is not entirely in command of it.
   p.headPivot.rotation.z = Math.sin(u.sway * 1.25 - 0.7) * 0.055;
   p.headPivot.rotation.y = Math.sin(u.sway * 0.55) * 0.10;
+  if (u.seated) seatedPose(u, p);
+}
+
+// Sitting in the hut. His hips land on a seat about 0.46 m high, legs sprawled forward
+// (there is no knee joint, so he sits like a man who has given up). Asleep: leaning back,
+// chin on his chest, torch forgotten in his lap. Drinking: leaning on the table, glass
+// going up to his mouth whenever the AI raises u.sip.
+const SEAT_Y = 0.46;
+function seatedPose(u, p) {
+  p.body.position.y = SEAT_Y - u.hipY;
+  p.legL.rotation.x = -1.3;
+  p.legR.rotation.x = -1.22;
+  p.legL.rotation.z = -0.14;
+  p.legR.rotation.z = 0.12;
+  if (u.seated === 'sleep') {
+    p.body.position.y += Math.sin(u.sway * 1.6) * 0.008;   // slow breathing
+    p.body.rotation.x = -0.26;
+    p.body.rotation.z = 0.06;
+    p.headPivot.rotation.x = 0.75;
+    p.headPivot.rotation.z = 0.28;
+    p.headPivot.rotation.y = 0;
+    p.armL.rotation.x = -0.4;
+    p.armR.rotation.x = -0.12;
+  } else {
+    const k = u.sip;
+    p.body.rotation.x = 0.1 - k * 0.12;
+    p.armL.rotation.x = -0.95;                             // torch hand resting on the table
+    p.armR.rotation.x = -0.95 - k * 1.25;
+    p.headPivot.rotation.x = 0.2 - k * 0.55;               // head goes back with the glass
+  }
+}
+
+/** Sit him down ('sleep' or 'drink') or stand him up (null). */
+export function setSeated(guard, mode) {
+  const u = guard.userData;
+  u.seated = mode;
+  u.sip = 0;
+  u.parts.baton.visible = mode !== 'drink';
+  u.parts.glass.visible = mode === 'drink';
+  // Sitting down, the torch lies in his lap or on the table: a dim puddle of light on the
+  // floor, not a beam (a full beam would bleach the little room). Same light, just dimmer.
+  u.parts.light.intensity = mode ? T.beamIntensity * 0.12 : T.beamIntensity;
+  u.parts.cone.visible = !mode;
 }
 
 // The baton blow, in three phases, each driven by k from 0 to 1:

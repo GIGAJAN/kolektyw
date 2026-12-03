@@ -198,7 +198,13 @@ GUARD
   giveUpTime         5 s after losing sight
   memoryTime         20 s, then back to patrol
   drinkBreak         every 25–40 s, lasts 4 s, beam drops to the ground
-  asleepChance       20% per raid
+
+HUT (HUT_TUNING, rolled once per raid)
+  vodkaChance        10% — both guards at the table with a bottle, TV and radio on
+  asleepChance       20% — one guard asleep on the sofa, his dog asleep at his feet
+  wakeWalking        2 m walking / 9 m running wakes the sleeper; his dog wakes at 1.6 m
+  vodkaHear          4 m walking / 12 m running; walking in through the door = seen
+  vodkaDogSmell      3.5 m — the dogs on the floor still have noses
   noiseOnShout       +30 — this is how he really hurts you
   bribePrice         40 money, or 1 bottle of vodka
   beatPrice          60 — once he has started hitting you, the price goes up
@@ -233,7 +239,8 @@ DOG
 | **Chase** | Only after the countdown ran out. Short heavy run behind his biting dog; when he reaches you it's the shakedown again, at 60 | Wheezing, swearing at his knee | Keep running; throw sausage |
 | **Beating** | Raises the baton slowly over his head, brings it down fast. **Only** when you stand in front of him in the shakedown and don't pay. Spotting you is never enough | «Получай!», the dog barking | **Step back while the baton is up** and he hits air. Or pay 60 (E). Or walk off: the 30 s countdown carries on. At zero health: **POBITY**, the raid ends |
 | **Gives up** | Stops, wheezes, drinks, wanders back | Self-pity | Over — but he stays alert for a while |
-| **Asleep** | Passed out in his hut, dog asleep too | Snoring, radio static | Chance per raid. A free depot |
+| **Asleep** | 20% of raids: one of them sits asleep on the sofa in the hut, chin on his chest, torch in his lap, his dog asleep at his feet | Snoring, mumbling in his sleep, the radio | Don't walk right up to him and don't run nearby. The confiscated coil by the TV is yours if you're quiet. Woken: «А?! Кто здесь?!» and he comes out after you |
+| **Vodka** | 10% of raids: both guards at the table in the hut with a bottle, the TV on, dogs lying by the stove | Toasts, arguments, glasses clinking, the TV, the radio | They're busy and loud: walk past the hut. Run near it, come close or step in through the door and both get up at once |
 | **Bribed** | Turns his back, looks away | Grateful mumbling | Walk past. He does not follow |
 
 ## What he says

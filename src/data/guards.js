@@ -30,7 +30,6 @@ export const GUARD_TUNING = {
 
   bribePrice: 40,           // money
   noiseOnShout: 30,         // this is how he really hurts you: it wakes everything else
-  asleepChance: 0.2,        // chance per raid that he is passed out in his hut
 
   hitReach: 1.5,            // m — how close he has to be to land the baton
   windup: 0.5,              // s with the baton raised: the player's cue to step back
@@ -74,6 +73,23 @@ export const PATROL_TUNING = {
   noiseRadius: { gate: 24, grinder: 30, cut: 8, breaker: 40 },
   stepEvery: 0.72,          // s between boot sounds
   stepVolume: 0.5,
+};
+
+// The guards' hut (src/raid/guardHut.js). Rolled once per raid, before you arrive.
+export const HUT_TUNING = {
+  asleepChance: 0.2,        // one of them is asleep on the sofa all raid (his dog asleep at his feet)
+  vodkaChance: 0.1,         // both are sitting at the table with a bottle (the TV and radio on)
+  // Asleep: he only wakes if you come right up to him, or run nearby.
+  wakeWalking: 2.0,         // m — walking closer than this wakes him
+  wakeRunning: 9,           // m — running closer than this wakes him
+  dogWakes: 1.6,            // m — the sleeping dog wakes, barks, and wakes him too
+  sleepTalkEvery: [10, 18], // s between mumbles in his sleep
+  // Drinking: awake, but busy, loud and looking at the table.
+  vodkaHearWalking: 4,      // m — the radio and their talking cover your steps beyond this
+  vodkaHearRunning: 12,     // m
+  vodkaDogSmell: 3.5,       // m — the dogs lying by the stove still have noses
+  toastEvery: [7, 12],      // s between lines at the table
+  sipEvery: [4, 8],         // s between glasses
 };
 
 export const DOG_TUNING = {
@@ -135,6 +151,27 @@ export const GUARD_LINES = {
     { ru: 'Ну всё... Шарик уже нервничает.', pl: 'No i już... Szarik się denerwuje.' },
     { ru: 'Последний раз говорю!', pl: 'Ostatni raz mówię!' },
     { ru: 'Считаю до трёх... Раз...', pl: 'Liczę do trzech... Raz...' },
+  ],
+  // Asleep on the sofa in the hut: mumbling in his sleep, never clear.
+  asleep: [
+    { ru: 'Мама... ещё пять минут...', pl: 'Mamo... jeszcze pięć minut...' },
+    { ru: 'Не брал я... не брал...', pl: 'Nie brałem... nie brałem...' },
+    { ru: 'М-м... Шарик... фу...', pl: 'Mhm... Szarik... fe...' },
+  ],
+  // Woken up, or noticed you from the table. Half dressed, furious.
+  wake: [
+    { ru: 'А?! Кто здесь?!', pl: 'Co?! Kto tu jest?!' },
+    { ru: 'Что за... Кто пустил?!', pl: 'Co jest... Kto wpuścił?!' },
+    { ru: 'Тихо! Там кто-то есть!', pl: 'Cicho! Tam ktoś jest!' },
+  ],
+  // The two of them at the table with a bottle.
+  vodka: [
+    { ru: 'Ну, будем!', pl: 'No, to bądźmy!' },
+    { ru: 'Третий — молча.', pl: 'Trzeci — w milczeniu.' },
+    { ru: 'Наливай, пока начальство спит.', pl: 'Polewaj, póki szefostwo śpi.' },
+    { ru: 'Вот раньше была водка... А это что?', pl: 'Kiedyś to była wódka... A to co?' },
+    { ru: 'Ты меня уважаешь?', pl: 'Szanujesz ty mnie?' },
+    { ru: 'Сделай погромче, это моя песня.', pl: 'Daj głośniej, to moja piosenka.' },
   ],
   shakedown: [
     { ru: 'Ну что, будем оформлять? Или договоримся?', pl: 'No co, będziemy spisywać? Czy się dogadamy?' },
