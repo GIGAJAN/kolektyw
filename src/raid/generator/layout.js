@@ -27,6 +27,7 @@ export function edgeCentre(key, cell = GENERATOR.cell) {
 export function generateLayout(rng, typeCfg) {
   const { cols, rows } = GENERATOR.grid;
   const T = GENERATOR.templates;
+  const cell = typeCfg.scale?.cell ?? GENERATOR.cell; // a type may use smaller rooms (see data/generator.js)
   const roomAt = new Array(cols * rows).fill(-1);
   const rooms = [];
   const doors = new Set();
@@ -103,7 +104,7 @@ export function generateLayout(rng, typeCfg) {
 
   // Which rooms each doorway belongs to (for keeping props away from it).
   for (const key of doors) {
-    const centre = edgeCentre(key);
+    const centre = edgeCentre(key, cell);
     for (const room of rooms) {
       if (touchesEdge(room, key)) room.doors.push({ key, ...centre });
     }

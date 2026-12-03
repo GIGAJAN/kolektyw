@@ -116,6 +116,7 @@ Ideas we left out: catalytic converters, the abandoned hospital, winter weather.
 | Mouse | Look around (or drag, if the mouse can't be captured) |
 | `E` | Pick up / use / talk / drive home / ride the elevator |
 | `F` | Inspect a cable: cut the end and look at the core |
+| `L` | Flashlight on / off. Off saves the battery, and guards only spot you when you are closer |
 | `Q` | Throw a sausage to the dog (depot) |
 | `Esc` | Pause menu, and close any screen |
 | `I` / `Tab` | Open the backpack: see what you carry, drop things you don't want |

@@ -29,7 +29,7 @@ function distToRect(px, pz, r) {
 const overlaps = (a, b, pad) => a.x0 - pad < b.x1 && a.x1 + pad > b.x0 && a.z0 - pad < b.z1 && a.z1 + pad > b.z0;
 
 export function buildBuilding(rng, typeCfg) {
-  const G = GENERATOR;
+  const G = { ...GENERATOR, ...typeCfg.scale }; // a type may override room, wall and door sizes
   const { cell, wallHeight: H, wallThickness: T, doorWidth, doorHeight } = G;
   const layout = generateLayout(rng, typeCfg);
   const { rooms, doors, cols, rows, at } = layout;
@@ -132,7 +132,7 @@ export function buildBuilding(rng, typeCfg) {
       }
       const fp = { x0: cx - ex / 2, x1: cx + ex / 2, z0: cz - ez / 2, z1: cz + ez / 2 };
       if (room.doors.some((d) => distToRect(d.x, d.z, fp) < G.doorClear)) continue;
-      if (blocked.some((b) => overlaps(fp, b, 0.3))) continue;
+      if (blocked.some((b) => overlaps(fp, b, G.propGap))) continue;
       p.group.position.set(cx, FLOOR_TOP, cz);
       p.group.rotation.y = rot;
       group.add(p.group);
@@ -272,7 +272,7 @@ export function buildBuilding(rng, typeCfg) {
   for (const rm of rooms) {
     minC = Math.min(minC, rm.c0); maxC = Math.max(maxC, rm.c0 + rm.w); maxR = Math.max(maxR, rm.r0 + rm.d);
   }
-  const doorX = edgeCentre(layout.entranceKey).x;
+  const doorX = edgeCentre(layout.entranceKey, cell).x;
   const m = typeCfg.radar?.margin ?? G.yardMargin;
   const bounds = { minX: minC * cell - m, maxX: maxC * cell + m, northZ: -maxR * cell - m };
   const yard = typeCfg.radar

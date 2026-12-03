@@ -1,0 +1,78 @@
+# Handover: where the game stands and what already hurt
+
+For the next session, a person or Claude Code, so nobody rediscovers what already cost time.
+
+> **If you are Claude Code and someone just pointed you here:** read `CLAUDE.md` first (the
+> rules), then this file, then `docs/ROADMAP.md` and `docs/WORKFLOW.md`. The traps section
+> below is the part that will save you an afternoon.
+
+## Where things stand (December 2026)
+
+- **Every milestone (M0-M6) and every wave of the upgrade plan is merged.** The history is
+  in issue #66 and in `docs/ROADMAP.md`.
+- The game is finished end to end: raids on 6 places, cellar processing, scrapyard,
+  pawnshop, Heat and police raids, the space elevator and the ending.
+- **Almost nobody has played most of it yet.** The next real work is a full playthrough by
+  the three of you, filing an issue for anything that feels wrong (sound levels, difficulty,
+  where things stand in rooms). Fix those one issue per PR.
+- Debug links for jumping anywhere are in `README.md` ("Debug links for testers").
+- Balance: `docs/BALANCE.md` and the simulation in `tools/balance/sim.py`.
+
+## How to run it
+
+- **Publicly:** `https://gigajan.github.io/kolektyw/`, nothing to install.
+- **Locally:** `python -m http.server 8123` in the repo folder, then
+  `http://localhost:8123/`. Opening `index.html` by double-click does **not** work:
+  browsers refuse ES modules over `file://`.
+
+## How work lands
+
+- One issue, one branch (`<issue>-<short-name>`), one PR with `Closes #<issue>` and a
+  "How to test" section. Never commit to `main`.
+- `main` is protected: the **`smoke`** check (`tests/smoke.mjs`) must be green. It opens the
+  game headless, visits every place and fails on any red console error. GitHub's machines
+  are slow, so a time-out is usually worth one re-run before you go hunting.
+- Anyone can put the `do-not-merge` label on a PR to stop it.
+
+## Traps already paid for
+
+Every one of these cost real time. Do not pay for them twice.
+
+**`Object3D.position` is read-only in three.js.** It is defined with
+`Object.defineProperties` and no writable flag, so `Object.assign(mesh, { position: ... })`
+throws in a module (strict mode) and takes the whole page down. Always `position.set(...)`.
+The same goes for `rotation`, `scale` and `quaternion`.
+
+**The player's position is his eyes, 1.7 m up.** Anything at ankle height (the dog) can
+never get closer than about 1.7 m in straight 3D distance, so with a 1 m catch range the
+chase was unloseable. Compare distances involving the player **on the ground plane**
+(`guardAI.js` has `groundDist` for this).
+
+**A closed room plus a far camera means you see the back of a wall.** Clamp any orbit
+camera inside the room it is looking into.
+
+**A page that fails silently looks like a black screen.** Keep the plain (non-module)
+script in the HTML pages that catches `error` and `unhandledrejection` and prints the
+message on screen. A readable error beats twenty minutes of guessing.
+
+**State that lives in a module survives between raids.** Guards, timers and prompts kept
+their old state on the second raid (#82). Anything that should start fresh each raid needs
+an explicit reset when the scene starts.
+
+**Three.js is pinned to 0.160.0** in the import map in `index.html`. If you bump it, bump it
+everywhere at once.
+
+**Build scripts that read from git do not see your working tree.** A fix that is not
+committed is not in the build or the check. Commit, then build.
+
+## Decisions about the guard, as built
+
+The four questions that were open in `docs/NPC_RAILWAY_GUARD.md` were settled by the code:
+
+1. **Bribe:** money (`bribePrice` in `src/data/guards.js`). The sausage is for the dog.
+2. **Being caught:** drops about half the bag, it is not an instant fail (#76).
+3. **Reporting:** no, the guard does not raise Heat. Heat comes from smoke, noise, the shady
+   buyer and the elevator.
+4. **Dog memory:** no, the dog does not remember being fed.
+
+Any of these can change if playtesting says so; open an issue first.

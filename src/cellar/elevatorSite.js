@@ -66,6 +66,8 @@ export function createElevatorSite() {
   tyre.position.set(1.4, 0.14, 0.5);
   junk.add(tyre);
   root.add(junk);
+  root.updateMatrixWorld(true);
+  const junkBox = new THREE.Box3().setFromObject(junk).expandByScalar(-0.15); // the leftover pile is solid from the start
 
   // ---- the six parts, each its own group so it can grow ----
   const parts = [];
@@ -253,7 +255,7 @@ export function createElevatorSite() {
   let time = 0;
   return {
     object: root,
-    colliders: [siteBox, capsuleBox, ...extra.map((e) => e.box)],
+    colliders: [siteBox, capsuleBox, junkBox, ...extra.map((e) => e.box)],
     siteHit, capsuleHit,
     capsule, capsulePos, // the capsule's spot inside the site group (add SITE.x / SITE.z for the world)
     towerTop: new THREE.Vector3(SITE.x, H + 0.2, SITE.z),

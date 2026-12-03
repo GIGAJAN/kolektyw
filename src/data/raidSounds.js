@@ -76,6 +76,7 @@ export const RAID_SOUNDS = {
     snipVolume: 0.5,
     grindVolume: 0.55,
     bagFullVolume: 0.6,
+    clickVolume: 0.35,     // the flashlight switch (L)
     driveHomeVolume: 0.7,
   },
 };

@@ -8,6 +8,7 @@ export const GENERATOR = {
   doorWidth: 1.5,
   doorHeight: 2.2,
   doorClear: 1.6,       // props and loot keep this far away from every doorway
+  propGap: 0.3,         // free space kept between two props
   yardMargin: 6,        // free ground around the building, inside the fence
   yardDepth: 14,        // how far the yard reaches out in front of the entrance
   lights: 5,            // dim ceiling lamps (always the same number, so the shaders stay the same)
@@ -152,6 +153,10 @@ export const GENERATOR = {
       loot: 'panelBlock',
       propColour: {},
       hazards: { residents: true },
+      // A khrushchyovka is cramped: 3 m rooms, 2.6 m ceilings, ordinary flat doors
+      // (instead of the 4 m rooms, 3 m walls and 1.5 m barn doors above).
+      // propGap 0.8: two pieces of furniture never leave less than a body's width between them.
+      scale: { cell: 3, wallHeight: 2.6, doorWidth: 1.1, doorHeight: 2.05, doorClear: 1.2, propGap: 0.8 },
     },
     phoneExchange: {
       type: 'phoneExchange', // key into FACADE in src/data/decor.js
