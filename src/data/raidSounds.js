@@ -15,29 +15,126 @@ export const RAID_SOUNDS = {
     maxJump: 1.5,           // a bigger jump in one frame is a teleport (arriving), not walking
   },
 
-  // Where each raid place sounds like it is: footstep surface, ambience, random events.
+  // Where each raid place sounds like it is: footstep surface, a very quiet room-tone bed,
+  // sparse far-off events (src/raid/sounds/ambience.js) and, in the depot, passing trains
+  // (trains.js). Late-1990s post-Soviet night. Rule: steps, guards, dogs and doors must always
+  // be easy to hear over all of this, so the bed is tiny and events are rare.
+  //
+  // bed:    { sound, volume }  flat looped room tone, dark and low, never a wind swell.
+  //                            Flat sounds feed no echo (wet: 0).
+  // gusts:  { sound, every, first, volume }  now and then a gust of wind (a few seconds, flat, dry)
+  // events: random one-shots from a real 3D spot, so echo and wall muffling work on them.
+  //   sound         name of a recipe (ambience.js, trains.js, or raidSounds.js for old ones)
+  //   every         [min, max] seconds between plays;  first: [min, max] wait before the first
+  //   at            fixed spot [x, y, z] ...
+  //   around        ...or [minM, maxM]: a random direction round you each time (generated buildings
+  //                 have a new layout every raid, so there is no fixed spot to use)
+  //   height        y for `around` (default 1.5)
+  //   slide         m/s: the spot moves sideways while it plays (a car going past)
+  //   rate          [min, max] pitch range;  chance: 0..1 (default 1)
+  //   volume, refDistance, maxDistance as for any 3D sound
+  // loops:  quiet 3D loops that are really there all the time (a wire's hum, a generator);
+  //         `at` or `around` as above (around = picked once when you enter)
   places: {
-    building: {
+    building: {   // test building: boiler room
       surface: 'concrete',   // concrete dust and rubble
-      windVolume: 0.22,
-      windWhistle: true,     // wind through the broken windows
+      bed: { sound: 'toneIndoor', volume: 0.07 },
       events: [
-        // buffer name, [min, max] seconds between plays, where it comes from, volume
-        { sound: 'drip', every: [2.5, 7], at: [3.4, 2.4, 0.6], volume: 0.35, refDistance: 3 },
-        { sound: 'creak', every: [18, 45], at: [-6, 2, -5], volume: 0.3, refDistance: 6 },
+        { sound: 'drip', every: [4, 9], at: [3.4, 2.4, 0.6], volume: 0.35, refDistance: 3 },   // one slow drip
+        { sound: 'gustWhistle', every: [35, 80], first: [20, 40], around: [5, 11], height: 2.5, volume: 0.22, refDistance: 5 }, // a broken pane, only in a gust
+        { sound: 'creak', every: [45, 110], at: [-6, 2, -5], rate: [0.55, 0.75], volume: 0.3, refDistance: 6 }, // a distant metal groan
       ],
     },
-    depot: {
+    depot: {      // railway yard at night
       surface: 'gravel',     // railway ballast
-      windVolume: 0.2,
-      windWhistle: false,
+      bed: { sound: 'toneOutdoor', volume: 0.05 },
+      loops: [
+        // the overhead (catenary) wire over the main line: loudest right under it
+        { sound: 'wireHum', at: [0, 6.5, 0], volume: 0.16, refDistance: 5, maxDistance: 70 },
+      ],
       events: [
-        { sound: 'horn', every: [40, 90], at: [0, 3, -150], volume: 0.5, refDistance: 30, maxDistance: 200 },
-        { sound: 'railClank', every: [40, 90], at: [30, 1, -110], volume: 0.4, refDistance: 25, maxDistance: 200 },
-        { sound: 'farDog', every: [25, 60], at: [-70, 1, 80], volume: 0.35, refDistance: 25, maxDistance: 200 },
+        { sound: 'horn', every: [70, 150], first: [40, 80], at: [0, 3, -150], volume: 0.4, refDistance: 30, maxDistance: 250 },
+        // wagons shunted somewhere on the far yard: a bang that runs down the couplings
+        { sound: 'couplingBang', every: [40, 110], first: [20, 50], at: [75, 1, -125], volume: 0.5, refDistance: 25, maxDistance: 250 },
+        { sound: 'couplingBang', every: [60, 140], first: [50, 90], at: [-50, 1, 140], volume: 0.4, refDistance: 25, maxDistance: 250 },
+        { sound: 'farDog', every: [45, 110], first: [25, 60], at: [-70, 1, 80], volume: 0.3, refDistance: 25, maxDistance: 250 },
+      ],
+      // Freight trains on the far lines, rolling past: a rumble plus rhythmic wheel clacks over
+      // the rail joints. One at a time. The sound sources MOVE along the line.
+      trains: {
+        first: [10, 25],               // seconds before the first train
+        every: [60, 140],              // quiet gap between trains
+        lines: [                       // far lines parallel to the main one: x, and the z it runs between
+          { x: -100, z0: -130, z1: 130 },
+          { x: 135, z0: -130, z1: 130 },
+        ],
+        duration: [22, 55],            // seconds to roll along a line (260 m: 5 to 12 m/s, a slow freight)
+        fastChance: 0.2,
+        fastDuration: [9, 14],         // the odd one that is in a hurry (about 70 to 100 km/h)
+        fastSpeed: 14,                 // m/s: above this the quick clack pattern is used
+        wagonLag: 55,                  // metres: the wagons' clacking is centred this far behind the loco
+        fadeEnds: 0.14,                // share of the run spent fading in and out (it comes from nowhere)
+        rumbleVolume: 0.5,
+        clackVolume: 0.5,
+        hornChance: 0.35,              // a toot from the loco part-way along
+        hornVolume: 0.35,
+        refDistance: 45,
+        maxDistance: 400,
+      },
+    },
+    panelBlock: { // flats: everything is heard through walls
+      bed: { sound: 'toneIndoor', volume: 0.06 },
+      events: [
+        { sound: 'tvMurmur', every: [14, 32], first: [6, 14], around: [5, 12], volume: 0.3, refDistance: 3 },
+        { sound: 'pipeKnock', every: [25, 60], first: [12, 30], around: [4, 10], height: 1.2, volume: 0.35, refDistance: 3 },
+        { sound: 'liftMotor', every: [45, 100], first: [20, 45], around: [8, 16], volume: 0.3, refDistance: 4 },
+        { sound: 'stairSteps', every: [35, 80], first: [25, 50], around: [6, 14], height: 3.5, volume: 0.35, refDistance: 3 },
+        { sound: 'carPass', every: [50, 120], first: [30, 70], around: [28, 45], slide: 9, volume: 0.35, refDistance: 12, maxDistance: 120 },
       ],
     },
+    phoneExchange: { // telephone exchange: concrete halls, racks of relays
+      bed: { sound: 'toneHall', volume: 0.06 },
+      events: [
+        { sound: 'relayBurst', every: [9, 24], first: [4, 10], around: [5, 14], volume: 0.35, refDistance: 3 },
+        { sound: 'tubeBuzz', every: [30, 70], first: [10, 25], around: [3, 9], height: 2.6, volume: 0.25, refDistance: 3 },
+        { sound: 'drip', every: [7, 16], first: [5, 12], around: [3, 12], height: 1.8, volume: 0.3, refDistance: 3 },
+        { sound: 'ratScuttle', every: [50, 120], first: [30, 70], around: [4, 10], height: 0.2, volume: 0.35, refDistance: 3 },
+      ],
+    },
+    kolkhoz: {    // barn
+      bed: { sound: 'toneIndoor', volume: 0.05 },
+      gusts: { sound: 'gustPlanks', every: [20, 50], first: [8, 20], volume: 0.1 }, // wind through the gaps in the planks
+      events: [
+        { sound: 'beamCreak', every: [14, 35], first: [6, 16], around: [4, 12], height: 3.5, volume: 0.3, refDistance: 4 },
+        { sound: 'crow', every: [40, 100], first: [20, 50], around: [20, 40], height: 6, volume: 0.28, refDistance: 12, maxDistance: 120 },
+        { sound: 'farDog', every: [45, 110], first: [30, 70], around: [60, 90], volume: 0.25, refDistance: 25, maxDistance: 200 },
+      ],
+    },
+    radarBase: {  // open field with a bunker and soldiers
+      bed: { sound: 'toneOutdoor', volume: 0.045 },
+      gusts: { sound: 'gustField', every: [14, 38], first: [6, 16], volume: 0.11 },
+      loops: [
+        // a diesel generator somewhere on the base, slow and far: a thump you feel more than hear
+        { sound: 'dieselThump', around: [55, 80], volume: 0.3, refDistance: 15, maxDistance: 200 },
+      ],
+      events: [
+        { sound: 'radioCrackle', every: [25, 60], first: [10, 25], around: [8, 20], height: 1.4, volume: 0.3, refDistance: 3 },
+        { sound: 'cablePing', every: [18, 45], first: [8, 20], around: [10, 30], height: 9, volume: 0.28, refDistance: 6, maxDistance: 100 },
+      ],
+    },
+    // A generated place whose type has no entry above borrows one of these.
+    defaultIndoor: 'building',
+    defaultOutdoor: 'radarBase',
   },
+
+  // Generated buildings all say soundsLike: 'building', so we tell them apart by how the
+  // place was tagged for the acoustics (scene.userData.acoustics, #184). First match wins.
+  placeByAcoustics: [
+    { place: 'kolkhoz', default: 'brick' },
+    { place: 'panelBlock', default: 'plaster' },
+    { place: 'radarBase', outdoor: true },
+    { place: 'phoneExchange', default: 'concrete', ground: 'concrete', outdoor: false },
+  ],
 
   guard: {
     refDistance: 4,         // metres at which his sounds are at full volume
