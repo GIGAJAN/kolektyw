@@ -163,7 +163,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - The orange glow of the cellar stove, the only warm light in the game.
 - Late autumn and winter: wet concrete, grey sky, breath in the air.
 - Flickering fluorescent tubes in the depot office.
-- The PS1 look (Settings: "Styl retro (PS1)", on by default; `src/ui/retroPass.js`): the 3D picture is drawn at about 40% size and blown up with hard pixels, with a light ordered dither and slightly fewer colours. Menus and the HUD stay crisp. Lighter night skies behind darker fog make far silhouettes (roofs, bare trees) readable.
+- The PS1 look (Settings: "Styl retro (PS1)", on by default; `src/ui/retroPass.js`): the 3D picture is drawn at about 60% of the window height (clamped to 420–720 px tall, so it reads on laptops and big monitors alike) and blown up with hard pixels, with a light ordered dither and slightly fewer colours. The "Ostrość retro" slider in Settings makes the pixels chunkier or sharper (60–160%). Poster and sign textures use mipmaps and anisotropic filtering so text stays readable at a slant. Menus and the HUD stay crisp. Lighter night skies behind darker fog make far silhouettes (roofs, bare trees) readable.
 
 ## 5. Objects and scrap
 

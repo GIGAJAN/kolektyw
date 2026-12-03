@@ -7,6 +7,7 @@ export const SLIDERS = [
   { key: 'master', label: 'Głośność ogólna', min: 0, max: 1, step: 0.05, shown: 1, def: 0.8 },
   { key: 'music', label: 'Muzyka', min: 0, max: 1, step: 0.05, shown: 1, def: 0.4 },
   { key: 'sfx', label: 'Efekty dźwiękowe', min: 0, max: 1.5, step: 0.05, shown: 1, def: 1 },
+  { key: 'retroSharp', label: 'Ostrość retro', min: 0.6, max: 1.6, step: 0.05, shown: 1, def: 1 }, // retro picture size, src/ui/retroPass.js
   { key: 'mouse', label: 'Czułość myszy', min: 0.2, max: 3, step: 0.1, shown: 1, def: 1 },
 ];
 
