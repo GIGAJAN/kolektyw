@@ -186,7 +186,7 @@ export function createSubstation({ camera, scene, isPlaying, onCut }) {
     doors: [door],
     navBox: footprint,
     // Sealed like the office: from outside you see in (and hear clearly) only through the open steel door (navObstacles.js).
-    sightBoxes: [{ x0: cx - hx, z0: cz - hz, x1: cx + hx, z1: cz + hz, seal: { at: { x: cx - hx, z: cz }, half: SUB.doorW / 2 + 0.1, doors: [door] } }],
+    sightBoxes: [{ x0: cx - hx, z0: cz - hz, x1: cx + hx, z1: cz + hz, seal: { at: { x: cx - hx, z: cz }, half: SUB.doorW / 2 + 0.1, roofY: H + 0.2, seeY: H, doors: [door] } }],
     /** The alarm's wires and tags (a new raid rolled them): redraw and put everything back. */
     reset(alarm) { panel.reset(); panel.applyTags(alarm); setLamp(true); },
     applyTags: (alarm) => panel.applyTags(alarm),

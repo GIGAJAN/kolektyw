@@ -31,7 +31,7 @@ import {
 } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam, setFiring, setMuzzleFlash } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
-import { steer, blocksSight, freeSpotNear } from './navObstacles.js';
+import { steer, blocksSight, sealedFrom, freeSpotNear } from './navObstacles.js';
 import { SPOT, HEARING, EYE } from '../data/stealth.js';
 import { hearThreshold, hearingMargin, sightMargin, eyeSensitivity, fillFactor, coverOf, moveLevelOf } from './detection.js';
 import { CONTROLS } from '../data/controls.js';
@@ -594,6 +594,8 @@ export class GuardPost {
       // Up on a roof or a wagon: outdoors, over the walls and the buildings' outlines, so he sees you
       // from the yard (and shoots), but not from inside the shed, where the roof is above his head.
       if (this.allRooms().some((rm) => rm.inside(this.guard.position, 0.3))) return false;
+      // Upstairs inside a sealed building (the office): the walls still hide you; only the roof is open to the yard.
+      if (this.sightBoxes && sealedFrom(this.guard.position, target, this.sightBoxes)) return false;
     } else {
       if (this.wallBetween(target)) return false;
       if (this.sightBoxes && blocksSight(this.guard.position, target, this.sightBoxes)) return false;

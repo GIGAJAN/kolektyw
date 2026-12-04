@@ -129,8 +129,24 @@ export function blocksSight(a, b, boxes) {
   return false;
 }
 
+/**
+ * True if b (the target, with a height y) is inside a sealed building, under its roof, and a (the guard) is outside
+ * and can't see in: the walls count at any height, so hiding upstairs works. Only a target at ground-floor height
+ * (below box.seal.seeY) can be seen through the open front door. A target above box.seal.roofY (on the roof) isn't sealed.
+ * Used where the sight check skips the walls because the target is up high (guardAI.js clearLine).
+ */
+export function sealedFrom(a, b, boxes) {
+  for (const box of boxes) {
+    const s = box.seal;
+    if (!s || b.y >= s.roofY || !inside(b, box) || inside(a, box)) continue;
+    if (b.y >= s.seeY || !sealPasses(a, b, a, box)) return true;
+  }
+  return false;
+}
+
 // A building you can walk into (the depot office): from outside you see in, and hear it clearly, only through its
-// open front door. box.seal = { at: the doorstep { x, z }, half: half the doorway's width, doors: the leaves of the front door }.
+// open front door. box.seal = { at: the doorstep { x, z }, half: half the doorway's width, doors: the leaves of the front door,
+// roofY: world y of the roof top, seeY: highest eye height that can be seen through the door (the ground storey) }.
 function sealPasses(a, b, out, box) {
   const i = out === a ? b : a;
   if (!box.seal.doors.some((d) => d.open)) return false;
