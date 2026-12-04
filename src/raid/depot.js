@@ -702,6 +702,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const here = () => performance.now() - activeAt < 250;
   const mirroring = () => myRole() === 'guest' && performance.now() - lastSnapAt < 2000; // a friend: draw the host's guards
   let lastSnapAt = -1e9;
+  let freshArrival = true;   // the next snapshot's doors are applied instantly
   let snaps = null;
   // The office alarm: siren, flasher, noise bar, the guards' cordon, friends (depotAlarm.js).
   alarmCtl = createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox: office.navBox, yard: { x0: FX0, x1: FX1, z0: FZ0, z1: FZ1 }, here, mirroring, bumpNoise: (n) => { noise = Math.max(noise, n); }, isPlaying,
@@ -736,7 +737,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   });
 
   // ---- multiplayer messages ----
-  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; lastSnapAt = performance.now(); alarmCtl.apply(msg.a); doors.applyNet(msg.d); } });
+  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; alarmCtl.apply(msg.a); doors.applyNet(msg.d, !mirroring() || freshArrival); freshArrival = false; lastSnapAt = performance.now(); } /* (first snap after arriving / a stale stream: doors jump, no swing) */ });
   onMessage('gsay', (msg) => {
     if (myRole() !== 'guest' || !here() || !msg.line || !posts[msg.i]) return;
     posts[msg.i].bubble.say(msg.line);
@@ -976,6 +977,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       // (With friends still here, the host's background loop resets them once the depot empties.)
       const friendsHere = myRole() === 'host' && friendList().some((f) => f.place === 'depot');
       if (!friendsHere && !mirroring()) { resetGuards(); occupied = false; }
+      else if (mirroring()) { doors?.restore(); freshArrival = true; }   // a friend: his own doors back to the start state (guards stay host-driven)
       noise = 0;
       setAlarmNoise(0);
     },

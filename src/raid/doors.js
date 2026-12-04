@@ -176,11 +176,20 @@ export function createDoors({ camera, player, isPlaying, others = null, sync = n
     },
     /** Every door's target, to ride along with the host's snapshot (also how a restore reaches friends). */
     net() { return doors.map((d) => d.want); },
-    applyNet(list) {
+    /** instant: jump straight to the host's state (no swing, no creak), e.g. the first snapshot after arriving. */
+    applyNet(list, instant = false) {
       if (!Array.isArray(list)) return;
       for (let i = 0; i < doors.length && i < list.length; i++) {
         const w = Number(list[i]);
-        if (Number.isFinite(w) && Math.abs(w) <= MAX_WANT + 1e-6 && w !== doors[i].want) setDoor(doors[i], w, false, false, false);
+        if (Number.isFinite(w) && Math.abs(w) <= MAX_WANT + 1e-6 && w !== doors[i].want) {
+          const d = doors[i];
+          setDoor(d, w, false, false, false);
+          if (instant) {   // same end state as restore(), just with the host's angle
+            d.angle = w; d.speed = 1;
+            d.group.rotation.y = d.group.userData.baseY + w;
+            if (w === 0) d.collider.copy(d.closed); else d.collider.makeEmpty();
+          }
+        }
       }
     },
   };
