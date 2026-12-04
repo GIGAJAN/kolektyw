@@ -39,6 +39,7 @@ import { OFFICE } from '../data/depotOffice.js';
 import { createOfficeAlarm } from './officeAlarm.js';
 import { SUBSTATION } from '../data/officeAlarm.js';
 import { createSubstation } from './depotSubstation.js';
+import { createPowerLine } from './depotPowerLine.js';
 import { createDepotAlarm } from './depotAlarm.js';
 import { createDoors } from './doors.js';
 import { createDoorSync } from './doorSync.js';
@@ -370,6 +371,12 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   colliders.push(...substation.colliders);
   sightBoxes.push(...substation.sightBoxes);
   navBoxes.push(substation.navBox);
+  // The old wooden power line that feeds it, down the east side outside the fence: solid poles, guards walk round them.
+  const powerLine = createPowerLine();
+  scene.add(tag(powerLine.group, 'wood'));
+  colliders.push(...powerLine.colliders);
+  sightBoxes.push(...powerLine.sightBoxes);
+  navBoxes.push(...powerLine.navBoxes);
   // Real doors (doors.js: F): the office's front door and rooms, the substation's steel door.
   // (a friend's doors follow the host's: doorSync.js; a door never shuts round a friend standing in it)
   const doorSync = createDoorSync({ mirroring: () => mirroring() });
@@ -476,6 +483,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     [TOWER.x, TOWER.z, 6], [COAL_AT.x, COAL_AT.z, 3.4], [STORAGE_X, -28.7, 6],
     [SIGNAL_X, SIGNAL_Z, 2], [-5.2, 14, 1.2], [5.4, 9, 1.2], [3.6, -8, 1.2],
     ...LOOT.map(([x, , z]) => [x, z, 1.5]),
+    ...powerLine.keepClear,
   ];
   const OFFICE_AREA = office.navBox;
   const blocked = (x, z, c) => {
