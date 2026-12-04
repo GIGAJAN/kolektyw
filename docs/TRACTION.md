@@ -77,7 +77,7 @@ Everything is boxes and cylinders in flat moodboard colours, like the rest of th
 | Warning plate, 300 x 150 mm | «Не влезай! Убьёт!» | one small flat box: pale ground, red border and red lightning arrow, black lettering | cream `#e8dfc8`, red `#d9583b`, black `#1e1d1b` |
 | Earthing strap down the pole to the rail | заземление | one very thin flat box | dark steel `#2b2d27` |
 | Cantilever arm out over the track | консоль | two boxes (tube and the diagonal tie) | dark steel `#2b2d27`, rust `#5a3a26` |
-| Rigid cross-span over several tracks | ригель / жёсткая поперечина | one long lattice beam of thin boxes | dark steel `#2b2d27`, rust `#5a3a26` |
+| Rigid cross-span, 16.9 m, the shortest real one | ригель | one lattice beam 500 mm deep and 400 mm wide on four-post legs | dark steel `#2b2d27`, rust `#5a3a26` |
 | Insulator chain: 2 discs at a pole, 3 at the anchor | изоляторы | the existing `insulator()`, with the disc count passed in | porcelain `#b5b1a0` |
 | Contact wire (the valuable one) | контактный провод МФ-100 | `wireGeoms()` chain of thin boxes, almost no sag | copper `#c87533` |
 | Carrying cable above it | несущий трос | `wireGeoms()`, visible sag | copper `#c87533`, darkened |
@@ -85,7 +85,8 @@ Everything is boxes and cylinders in flat moodboard colours, like the rest of th
 | Registration arm holding the wire sideways | фиксатор | one thin box across the track | dark steel `#2b2d27` |
 | Counterweight stack at the anchor | грузовой компенсатор | a column of 25 kg discs on a rod, 35 cm across and 13 cm thick, hanging clear of the ground | concrete `#8f8d84`, rod `#2b2d27` |
 | Section insulator in the wire run | секционный изолятор | a short box with two porcelain discs | porcelain `#b5b1a0`, steel `#2b2d27` |
-| Disconnector with a hand lever (scenery for now) | разъединитель | small box, three insulators, a lever | steel `#2b2d27`, porcelain `#b5b1a0` |
+| Disconnector, hand drive, lever padlocked down | разъединитель, type R | small box, insulators, a lever in its lower position with a padlock and a wired number tag | steel `#2b2d27`, porcelain `#b5b1a0`, padlock `#e0b25a`, tag `#cdb98a` |
+| Voltage signal over a track gate (not built yet) | сигнализатор напряжения | a dark head with one 150 mm lens | head `#1e1d1b`, red lens `#d9583b`, green lens `#4f6b4c` |
 | The arc when a wire is cut | — | a fake additive flash, like the office beacon | white, cooling through `#ffe3a8` |
 | Cut wire lying on the ground | — | the existing `cableModels.js` coil | copper `#c87533` |
 
@@ -129,6 +130,29 @@ ruined one. A pole may lean up to 2 % away from the track, and an anchor pole is
 leaning up to 50 mm against the pull of the wires. Factory markings are brushed on in indelible
 paint about 250 mm above the ground line.
 
+### What a depot's own wiring looks like
+
+Checked separately, and it settles the layout question in section 5.
+
+- **A locomotive depot hall has no contact wire over it.** The loco is fed at reduced voltage from a
+  flexible cable, or a shunter pushes it in. The depot roads are their own section on their own
+  feeder, and roads that only ever see diesel shunters are not wired at all. A motor-coach depot is
+  the exception: there each hall road is its own section with its own disconnector and a signal over
+  the gate. Either way, wiring only the main line and leaving the siding bare is the normal arrangement.
+- **The disconnector by a gate is a whole little ritual.** Its off position earths the wire as it
+  opens. The lever sits in its lower position under a padlock; the disconnector, the padlock and the
+  key all carry the same number on a wired tag; a second padlock goes on while anyone is working up
+  there; and the duty man leans an earthing pole against it. Drives are lettered by job, and the one
+  with the earthing blade is **R**.
+- **The signal over a track gate is the authentic "is it live" tell, and it is fail-safe.** Red means
+  the wire is live, green means it is dead, and **a dark lamp counts as live**. Lenses are at least
+  150 mm across. Inside and outside the hall the colours mean opposite things, and before the wire is
+  energised there is a horn and an announcement over the loudspeakers.
+- Poles that bound an air gap wear **four black and three white bands**, and the first one in the
+  direction of travel gets a vertical black stripe as well. We are not building those yet: an air gap
+  implies sectioning, and question 1 in section 8 has not decided whether sectioning exists at all.
+- A section insulator's number plate hangs **on the carrying cable, not on the pole**.
+
 ### Why one span is worth the risk
 
 A 45 m span carries about 40 kg of contact wire plus about 48 kg of carrying cable: call it
@@ -139,10 +163,13 @@ needed; the weight does the balancing.
 ### Still open
 
 Digit height and colour of the pole number, lettering height on the plate, how much an anchor
-section shortens on curves, and the burial depth. None of them block stages 2-9.
+section shortens on curves, the burial depth, and **the mounting height of the rigid cross-span**:
+no source gave one, so we estimated 7.6 m from the fact that it has to carry the 6.5 m contact wire
+and therefore sit above it. None of them block stages 2-9.
 
-The long reference notes behind this table, with 37 sources, are not in the repo; they were
-handed over in the chat as `01-siec-trakcyjna.md`.
+The long reference notes behind these tables are not in the repo; they were handed over in the chat
+as `01-siec-trakcyjna.md` (the hardware, 37 sources) and `02-depo.md` (the depot's own wiring,
+signalling and layout).
 
 ## 5. Where it goes on the map
 
@@ -152,8 +179,9 @@ handed over in the chat as `01-siec-trakcyjna.md`.
   at the end of the run, as the anchor.
 - One rigid cross-span where the siding fans out, so the player sees the Soviet habit of
   bridging several tracks with one beam.
-- The siding with the shunter and wagons stays **unwired** — a dead-end siding would not have
-  had catenary, and it gives the player a safe place to stand and look up at the live one.
+- The siding with the shunter and wagons stays **unwired** — a dead-end siding would not have had
+  catenary, and it gives the player a safe place to stand and look up at the live one. Now confirmed:
+  depot roads are their own section, often with no wire at all, and a depot hall has none over it.
 - The climbable poles should be the ones where falling is interesting: near the wagons and
   the ramp, not in the open where guards see everything.
 
@@ -206,3 +234,7 @@ handed over in the chat as `01-siec-trakcyjna.md`.
    moodboard. Six trips may be five too many.
 4. **Should an unwired siding be the tutorial?** Standing under a dead wire teaches the hum
    without killing anyone.
+5. **Do we want the gate signal?** A real depot puts a lamp over the gate: red for live, green for
+   dead, and a dark lamp means live. It tells the player the state of the wire without being a switch
+   they can throw, which is exactly the line you drew. It is cheap to build and the most authentic
+   piece of telegraphing we found. With an always-live line it would simply always be red.

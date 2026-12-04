@@ -146,14 +146,14 @@ function counterweights(h) {
 }
 
 // A rigid cross-span: one lattice beam on two legs, bridging the tracks where the siding fans out.
-function rigidCrossSpan(len, y, gap) {
+function rigidCrossSpan(len, y, gap, depth) {
   const g = new THREE.Group();
   for (const dy of [-gap / 2, gap / 2]) {
     g.add(at(box(len, 0.06, 0.06, COL.steel), 0, y + dy, 0));
-    g.add(at(box(len, 0.06, 0.06, COL.steel), 0, y + dy, 0.37));
+    g.add(at(box(len, 0.06, 0.06, COL.steel), 0, y + dy, depth));
   }
   for (let x = -len / 2 + 0.6; x < len / 2; x += 1.5) {
-    for (const dz of [0, 0.37]) {
+    for (const dz of [0, depth]) {
       const br = box(0.035, gap * 1.3, 0.035, COL.rust);
       br.position.set(x, y, dz);
       br.rotation.z = 0.6;
@@ -161,7 +161,7 @@ function rigidCrossSpan(len, y, gap) {
     }
   }
   for (const dx of [-len / 2, len / 2]) {
-    for (const [ox, oz] of [[-0.18, 0], [0.18, 0], [-0.18, 0.37], [0.18, 0.37]]) {
+    for (const [ox, oz] of [[-0.18, 0], [0.18, 0], [-0.18, depth], [0.18, depth]]) {
       g.add(at(box(0.06, y + gap / 2, 0.06, COL.steel), dx + ox, (y + gap / 2) / 2, oz));
     }
   }
@@ -264,12 +264,12 @@ export function createCatenary() {
     cutSpots.push({ at: a.contact.clone(), span: i, coils: C.coilsPerSpan });
   }
 
-  const cross = rigidCrossSpan(C.cross.len, C.cross.y, C.cross.legGap);
+  const cross = rigidCrossSpan(C.cross.len, C.cross.y, C.cross.legGap, C.cross.depth);
   cross.position.set(C.cross.len / 2 - 2, 0, C.cross.z);
   solids.add(cross);
   for (const dx of [-C.cross.len / 2, C.cross.len / 2]) {
     const x = C.cross.len / 2 - 2 + dx;
-    colliders.push(new THREE.Box3(V(x - 0.3, 0, C.cross.z - 0.1), V(x + 0.3, C.cross.y, C.cross.z + 0.5)));
+    colliders.push(new THREE.Box3(V(x - 0.3, 0, C.cross.z - 0.1), V(x + 0.3, C.cross.y, C.cross.z + C.cross.depth + 0.2)));
     keepClear.push([x, C.cross.z, 1.2]);
   }
 

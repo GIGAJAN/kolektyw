@@ -26,8 +26,12 @@ export const CATENARY = {
   weightClear: 0.2,    // m: the lowest the counterweight stack may hang above the ground
   // --- where the run goes. Confirm z0 against the yard when the geometry is built (stage 3). ---
   run: { z0: 24, count: 5, span: 45, side: 1 },  // first pole at z = 24, then every `span` m towards -z; side 1 = east of the line
-  cross: { z: 10, len: 17, y: 6.5, legGap: 0.42 },  // the rigid cross-span over the siding fan: z, beam length, height above the rail, lattice half-width
-  // Real cross-spans run 16.9-44.2 m with a 1200 x 740 mm lattice section, mounted 6500 mm up.
+  cross: { z: 10, len: 16.9, y: 7.6, legGap: 0.5, depth: 0.4 },  // the rigid cross-span: z, beam length, height of the lattice centre above the rail, lattice depth and width
+  // The real range is 16.9 / 22.5 / 30.3 / 34.0 / 39.2 / 44.2 m, covering 2 to 8 tracks, and the
+  // lattice grows with the span: 500 mm deep at 16.9 m, 700 at 22.5 m, 1200 from 30.3 m, 400-740 wide.
+  // We use the shortest, 16.9 m. Its mounting height is the one figure no source gave us: it has to
+  // clear the 6.5 m contact wire it carries, so 7.6 m is an estimate, not a norm. Marked (open) in the spec.
+  legClear: 2.45,      // m from a non-main track centre to a cross-span leg; 3100 mm where it is a main line
   // Real spans are 60 m typical and 70 m maximum, 40-50 m on embankments and bridges. We use 45 m,
   // the short end of the real band, so a whole span fits inside the depot.
   // --- lethality (stage 4) ---
