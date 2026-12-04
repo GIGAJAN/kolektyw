@@ -15,7 +15,7 @@ export function hidingSpotAt(spots, pos) {
 
 /** Up to ST.points places to look, the nearest wagon sides first, then random ground nearby; none inside a nav box. */
 export function pickSearchPoints(from, center, spots, nav, office = null) {
-  // Lost you inside the office: the ground-floor rooms, the one you were in first (officeNav.js).
+  // Lost you inside the office: the rooms of the storey you were on, the one you were in first, then the others (officeNav.js).
   if (office?.room.inside(center)) return office.searchPoints(from, center, ST.points);
   const pts = [];
   // The spot itself first, if he is not already there (he came from far, e.g. from an approach).
@@ -74,10 +74,11 @@ export function stepSearch(g, dt, player, dist, toPlayer, swayDeg) {
   if (g.sayTimer > ST.sayEvery) { g.say('search'); g.sayTimer = 0; }
 
   S.pointT += dt;
-  _dir.set(pt.x, g.guard.position.y, pt.z);
+  _dir.set(pt.x, pt.y ?? g.guard.position.y, pt.z);   // (an office room upstairs has its floor's height: he must take the stairs)
   // He gives up on a spot after 10 s; a long walk through the office (doors to open on the way) gets longer.
-  if (S.cap == null) S.cap = g.office?.room.inside(pt) ? Math.max(10, 4 + 1.6 * ground(g.guard.position, pt) / (T.walkSpeed * ST.speed)) : 10;
-  if (ground(g.guard.position, pt) > 0.8 && S.pointT < S.cap) {
+  const otherStorey = pt.y != null && Math.abs(pt.y - g.guard.position.y) > 1.2;   // right under / over the spot is not "there"
+  if (S.cap == null) S.cap = g.office?.room.inside(pt) ? Math.max(10, 4 + 1.6 * (ground(g.guard.position, pt) + (otherStorey ? 8 : 0)) / (T.walkSpeed * ST.speed)) : 10;
+  if ((ground(g.guard.position, pt) > 0.8 || otherStorey) && S.pointT < S.cap) {
     const pace = T.walkSpeed * ST.speed;
     g.moveToward(_dir, pace, dt);
     return { moving: true, pace };
