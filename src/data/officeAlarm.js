@@ -27,12 +27,12 @@ export const WIRES = [
 export const WIRE_TAGS = { alarm: 'СИГН.', others: ['СВЕТ', 'ВВОД', 'ЗЕМЛЯ', 'ВЕНТ.', 'ОТОПЛ.', 'АВТ.'] };
 
 export const SUBSTATION = {
-  at: { x: 52.6, z: -40 },   // centre of the hut on the ground, east of the office beyond the guards' east lane (x = 46)
+  at: { x: 52.6, z: -15 },   // centre of the hut on the ground, south of the office (its south wall is at z = -6.5), east of the guards' lane x = 46; the door faces west, the cable runs straight north to the office wall
   size: { x: 3.2, z: 3.6 },  // outside size; the door is in the west wall (towards the office)
   wall: 0.25,
   height: 3.0,               // top of the walls
   doorW: 1.2, doorH: 2.1,
   lane: 3,                   // m of free ground the guards keep round it
-  cableY: 4.1,               // height of the cable run to the office wall
+  cableY: 4.1,               // height of the cable run to the office wall (up, straight north, down)
   wrongFlash: 0.35,          // s of the white flash when a wrong wire is cut
 };

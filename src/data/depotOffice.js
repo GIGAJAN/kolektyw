@@ -1,7 +1,12 @@
 // Tunable numbers of the depot's administration office (src/raid/depotOffice*.js).
 // Local frame: x across (9 m), z along (14 m), the entrance in the +z wall; y up.
 export const OFFICE = {
-  at: { x: 38.5, z: -45 },   // centre on the ground, in the goods yard south-east of the shed (3 m guard lane to the east loop x=46 and the south loop z=-55.5)
+  // Centre on the ground: the north-east corner of the goods yard, on the road side (fence x 7.5..58, z -58..8),
+  // 2.9 m from the east fence and 3 m from the guards' north lane (z 5.5) and south lane (z -9.5).
+  at: { x: 47.8, z: -2.0 },
+  // Turned a quarter turn (-90 degrees about y) so the entrance, the local +z wall, faces west towards the goods shed;
+  // the fire-escape ladder (local +x) then climbs the north wall and the substation's cable box is on the south wall.
+  turn: -Math.PI / 2,
   W: 9, D: 14,               // outside size (widened so the player (radius 0.35) moves freely: 1.2 m aisles, 1.2 m doors)
   T: 0.3,                    // outer wall thickness
   P: 0.12,                   // partition thickness

@@ -1,8 +1,8 @@
-// The transformer substation (stacja transformatorowa, "TP"): a squat red-brick hut in the goods yard, east of the
-// office, beyond the guards' east lane. A heavy green steel door (F, doors.js) with a warning sign opens on a real
+// The transformer substation (stacja transformatorowa, "TP"): a squat red-brick hut in the goods yard, south of the
+// office, east of the guards' lane at x = 46. A heavy green steel door (F, doors.js) with a warning sign opens on a real
 // room: a concrete floor, the transformer (green box, three insulators), a lamp, and on the north wall the control
 // cabinet with the alarm wires (depotSubstationPanel.js). On the roof: three insulators and a pipe stub; a cable
-// goes up and straight west to a box on the office's east wall (straight runs, right angles only).
+// goes up and straight north to a box on the office's south wall (straight runs, right angles only).
 // Built directly in world coordinates (the hut itself in its own group). No real light: the lamp is a glowing bulb
 // and an additive pool. Guards never go in (a nav box) and cannot see through it (a sight box).
 import * as THREE from 'three';
@@ -90,21 +90,22 @@ export function createSubstation({ camera, scene, isPlaying, onCut }) {
   cylinder(hut, COL.steel, 0.16, 0.05, 0.1, -1.0, H + 1.15, 1.2, 8);
   slab(hut, COL.steel, -1.14, -0.86, H + 0.2, H + 0.26, 1.06, 1.34);
 
-  // ---- the cable: up from the middle insulator, straight west to a box on the office wall, down into it ----
-  const wallX = OFFICE.at.x + OFFICE.W / 2 + 0.04 + 0.15, topY = H + 0.2 + 0.58 + 0.05, zc = cz + ZS[1];
+  // ---- the cable: up from the middle insulator, straight north to a box on the office's south wall, down into it ----
+  // (the hut stands south of the office; straight runs only: up, north, down)
+  const wallZ = OFFICE.at.z - OFFICE.W / 2 - 0.04 - 0.15, topY = H + 0.2 + 0.58 + 0.05, zs = cz + ZS[1];
   const dark = mat(BLACK), th = 0.07;
   const startX = cx + TX;
   const rod = (x0, x1, y0, y1, z0, z1) => slab(root, dark, x0, x1, y0, y1, z0, z1);
-  rod(startX - th / 2, startX + th / 2, topY, SUB.cableY + th / 2, zc - th / 2, zc + th / 2);            // 1: straight up
-  rod(wallX - th / 2, startX + th / 2, SUB.cableY - th / 2, SUB.cableY + th / 2, zc - th / 2, zc + th / 2);   // 2: straight west
-  rod(wallX - th / 2, wallX + th / 2, 3.95, SUB.cableY + th / 2, zc - th / 2, zc + th / 2);              // 3: straight down into the box
-  for (const [x, y] of [[startX, SUB.cableY], [wallX, SUB.cableY]]) {
+  rod(startX - th / 2, startX + th / 2, topY, SUB.cableY + th / 2, zs - th / 2, zs + th / 2);            // 1: straight up
+  rod(startX - th / 2, startX + th / 2, SUB.cableY - th / 2, SUB.cableY + th / 2, zs - th / 2, wallZ + th / 2);   // 2: straight north
+  rod(startX - th / 2, startX + th / 2, 3.95, SUB.cableY + th / 2, wallZ - th / 2, wallZ + th / 2);      // 3: straight down into the box
+  for (const z of [zs, wallZ]) {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(th * 0.75, 6, 5), dark);   // hides the gap at each corner
-    ball.position.set(x, y, zc);
+    ball.position.set(startX, SUB.cableY, z);
     root.add(ball);
   }
-  slab(root, COL.guardGreen, wallX - 0.15, wallX + 0.15, 3.65, 3.95, zc - 0.17, zc + 0.17);              // the junction box on the office wall
-  slab(root, COL.concreteDark, wallX - 0.17, wallX + 0.17, 3.95, 3.99, zc - 0.19, zc + 0.19);
+  slab(root, COL.guardGreen, startX - 0.17, startX + 0.17, 3.65, 3.95, wallZ - 0.15, wallZ + 0.15);      // the junction box on the office wall
+  slab(root, COL.concreteDark, startX - 0.19, startX + 0.19, 3.95, 3.99, wallZ - 0.17, wallZ + 0.17);
 
   // ---- inside: the transformer ----
   slab(hut, COL.concreteDark, 0.2, 1.35, 0, 0.12, -1.5, -0.1);                        // its plinth

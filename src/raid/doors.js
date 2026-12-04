@@ -72,7 +72,10 @@ export function createDoors({ camera, player, isPlaying }) {
       door.want = 0;
     } else {
       // Swing away from you: which side of the wall are you on?
-      const mySide = door.alongX ? Math.sign(camera.position.z - door.at.z) : Math.sign(camera.position.x - door.at.x);
+      // (a door of a turned building, like the depot office, is judged in the building's own frame: door.frame, officeFrame.js)
+      const me = door.frame ? door.frame.toLocal(camera.position.x, camera.position.z) : { x: camera.position.x, z: camera.position.z };
+      const at = door.frame ? door.frame.toLocal(door.at.x, door.at.z) : door.at;
+      const mySide = door.alongX ? Math.sign(me.z - at.z) : Math.sign(me.x - at.x);
       const sign = (door.alongX ? (mySide > 0 ? 1 : -1) : (mySide > 0 ? -1 : 1)) * (door.flip ? -1 : 1);   // (hinged on the other side: the other way round)
       door.open = true;
       door.want = sign * Math.PI / 2 * 0.95;

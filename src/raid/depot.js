@@ -352,14 +352,15 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const tb = { x0: truckBox.min.x, z0: truckBox.min.z, x1: truckBox.max.x, z1: truckBox.max.z };
   navBoxes.push(tb);
   sightBoxes.push(tb);
-  // The administration office (kontora), south-east of the shed, with a 3 m lane for the guards all round:
-  // two floors, a roof you reach by the fire-escape ladder. Guards walk round it, can't see through it.
-  const office = createOffice().place(OFFICE.at.x, OFFICE.at.z);
+  // The administration office (kontora), in the north-east corner of the yard on the road side, its entrance facing
+  // west towards the shed, with a 3 m lane for the guards on the other sides: two floors, a roof you reach by the
+  // fire-escape ladder (on its north wall). Guards walk round it, can't see through it.
+  const office = createOffice().place(OFFICE.at.x, OFFICE.at.z, OFFICE.turn);
   scene.add(tag(office.group, 'brick'));
   colliders.push(...office.colliders);
   sightBoxes.push(...office.sightBoxes);
   navBoxes.push(office.navBox);
-  // The transformer substation east of it (the office alarm's wires are in its cabinet): guards never go in.
+  // The transformer substation south of it (the office alarm's wires are in its cabinet): guards never go in.
   const alarm = createOfficeAlarm();
   let alarmCtl = null;   // depotAlarm.js, made once the guards exist
   const substation = createSubstation({ camera, scene, isPlaying, onCut: (i) => alarmCtl.cutWire(i) });
@@ -399,9 +400,10 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     { kind: 'scrap', x: 22.5, z: -3.5, seed: 1, rad: 1.7 },
     { kind: 'drum', x: 31.4, z: 0.6, seed: 2 }, { kind: 'drum', x: 32.0, z: 1.2, seed: 3 },
     { kind: 'drum', x: 31.0, z: 1.4, seed: 4, dent: 0.12 }, { kind: 'drum', x: 30.8, z: -1.4, seed: 5, lying: true, turn: 0.6 },
-    { kind: 'crate', x: 36.6, z: -6.2, seed: 6, size: 1.2, turn: 0.2 }, { kind: 'crate', x: 36.6, z: -6.2, seed: 7, size: 0.9, stackOn: 1.2, turn: 0.5 },
-    { kind: 'crate', x: 37.6, z: -4.2, seed: 8, size: 1.0, turn: -0.3 }, { kind: 'crate', x: 35.9, z: -8.8, seed: 9, size: 1.1, burst: true, turn: 2.6 },
-    { kind: 'bike', x: 38.2, z: -0.8, seed: 10, turn: 1.4 },
+    // (these five stood where the office's forecourt and the guards' lane in front of it are now: moved to the quiet ground behind the shed)
+    { kind: 'crate', x: 39.0, z: -43.5, seed: 6, size: 1.2, turn: 0.2 }, { kind: 'crate', x: 39.0, z: -43.5, seed: 7, size: 0.9, stackOn: 1.2, turn: 0.5 },
+    { kind: 'crate', x: 40.8, z: -41.4, seed: 8, size: 1.0, turn: -0.3 }, { kind: 'crate', x: 37.0, z: -46.8, seed: 9, size: 1.1, burst: true, turn: 2.6 },
+    { kind: 'bike', x: 36.0, z: -39.0, seed: 10, turn: 1.4 },
     { kind: 'crate', x: 24.0, z: 2.2, seed: 17, size: 1.0, turn: 0.4 }, { kind: 'crate', x: 22.9, z: 2.8, seed: 18, size: 0.8, turn: 1.0 },
     // the south edge, behind the shed
     { kind: 'scrap', x: 30.0, z: -52.0, seed: 11, rad: 1.5 },
@@ -409,10 +411,11 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     // the far east side, beyond the guard's lane
     { kind: 'scrap', x: 53.0, z: -44.0, seed: 19, rad: 2.0 },
     { kind: 'drum', x: 54.2, z: -30.2, seed: 14 }, { kind: 'drum', x: 54.9, z: -29.4, seed: 15 }, { kind: 'drum', x: 54.0, z: -28.6, seed: 16, dent: 0.1 },
-    { kind: 'crate', x: 52.4, z: -18.0, seed: 20, size: 1.3, turn: 0.7 }, { kind: 'crate', x: 53.8, z: -16.6, seed: 21, size: 1.0, turn: 0.1 },
-    { kind: 'crate', x: 52.6, z: -17.6, seed: 22, size: 0.9, stackOn: 1.3, turn: 1.2 },
-    { kind: 'scrap', x: 52.0, z: -5.0, seed: 23, rad: 1.6 },
-    { kind: 'drum', x: 41.5, z: 3.0, seed: 24, lying: true, turn: 2.2 },
+    // (the crates made room for the substation, the scrap heap and the drum for the office)
+    { kind: 'crate', x: 52.4, z: -24.0, seed: 20, size: 1.3, turn: 0.7 }, { kind: 'crate', x: 53.8, z: -22.6, seed: 21, size: 1.0, turn: 0.1 },
+    { kind: 'crate', x: 52.6, z: -23.6, seed: 22, size: 0.9, stackOn: 1.3, turn: 1.2 },
+    { kind: 'scrap', x: 51.5, z: -50.5, seed: 23, rad: 1.6 },
+    { kind: 'drum', x: 41.0, z: -48.5, seed: 24, lying: true, turn: 2.2 },
   ];
   const junk = placeJunk(JUNK);
   scene.add(junk.group);
@@ -438,7 +441,9 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const route1 = [V(-5, 17), V(-5, -2), V(-11, -10.5), V(4, -16), V(4.5, -40), V(4.5, -54), V(5, -30), V(4.5, -6), V(4, 13)];
   // СУХАРЬ walks the yard's rim: down the west lane between the fence and the storage track,
   // along the south wall, up the east lane past the lorry, and back along the north side.
-  const route2 = [V(9.2, 5.5), V(9.2, -55.5), V(46, -55.5), V(46, 5.5), V(24, 5.5)];
+  // The office fills the north-east corner (x 40.8..54.8), so the east lane turns west at z -9.5, 3 m south of it,
+  // and goes north in front of its door (x 36.5), then west along the north lane as before.
+  const route2 = [V(9.2, 5.5), V(9.2, -55.5), V(46, -55.5), V(46, -9.5), V(36.5, -9.5), V(36.5, 5.5), V(24, 5.5)];
   // The second crew, КАПИШОН and МУСОР, walk their own beat in the north: the open ground east of the
   // turnouts, up to the far end of the yard and back past the water tower. Nowhere near the other two.
   const routeDuo = [V(20, 62), V(20, 90), V(46, 90), V(52, 60), V(42, 26), V(38, 50)];
@@ -464,12 +469,14 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     [SIGNAL_X, SIGNAL_Z, 2], [-5.2, 14, 1.2], [5.4, 9, 1.2], [3.6, -8, 1.2],
     ...LOOT.map(([x, , z]) => [x, z, 1.5]),
   ];
+  const OFFICE_AREA = office.navBox;
   const blocked = (x, z, c) => {
     if (Math.abs(x) < 3.6 + c || Math.abs(x - DITCH.x) < DITCH.half + 0.8 + c) return true;   // main line and ditch
     if (polyDist(x, z, sidingLine) < 3.4 + c || polyDist(x, z, storageLine) < 3.4 + c || polyDist(x, z, road.line) < 2.8 + c) return true;
     if (polyDist(x, z, loop(route1)) < 1.6 + c || polyDist(x, z, loop(route2)) < 1.6 + c) return true;
     if (inYard(x, z, 1.2 + c) && !(inYard(x, z, -1.2) && (z > 0 || z < -50) && x > 51)) return true;   // only the yard's far corners
     if (x > 19 && x < 42 && z > -50 && z < -10) return true;                                          // the shed and the lorry
+    if (x > OFFICE_AREA.x0 - 1.5 - c && x < OFFICE_AREA.x1 + 1.5 + c && z > OFFICE_AREA.z0 - 1.5 - c && z < OFFICE_AREA.z1 + 1.5 + c) return true;   // the office and its canopy
     return keepClear.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr + c);
   };
   const groves = createGroves([
@@ -689,7 +696,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   let lastSnapAt = -1e9;
   let snaps = null;
   // The office alarm: siren, flasher, noise bar, the guards' cordon, friends (depotAlarm.js).
-  alarmCtl = createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox: office.navBox, here, mirroring, bumpNoise: (n) => { noise = Math.max(noise, n); }, isPlaying });
+  alarmCtl = createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox: office.navBox, yard: { x0: FX0, x1: FX1, z0: FZ0, z1: FZ1 }, here, mirroring, bumpNoise: (n) => { noise = Math.max(noise, n); }, isPlaying });
 
   // F (CONTROLS.use): pay the guard who's shaking you down — or beating you, which costs
   // more — from your real money.
@@ -871,6 +878,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     shadowPlan = createDepotShadows(scene, camera, fire);
   }
 
+  window.__dep = { navBoxes, colliders, sightBoxes, posts, office, substation, alarmCtl, alarm, doors, LOOT, JUNK, scene, shed, tb, CRATES, COAL_AT, KENNEL, TOWER, place: null }; // TEMP test
   const place = {
     scene,
     // onGo: what to do when the button is clicked (main.js switches to the depot).

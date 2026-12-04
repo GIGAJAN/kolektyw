@@ -2,10 +2,10 @@
 // grey silicate brick with a flat tar-paper roof, regular windows, a concrete canopy over the door,
 // a sodium lamp, and green-painted lower walls inside. Ground floor: entrance hall, corridor, accounts
 // office with a safe, canteen, toilet. Upper floor: waiting hall with a sofa, manager's office, meeting
-// room. A rusty fire-escape ladder on the east wall climbs to the roof.
+// room. A rusty fire-escape ladder on the (local) east wall climbs to the roof.
 //
-// Built in its own local frame (x across 8 m, z along 12 m, the door in the +z wall);
-// place(x, z) puts it in the world and hands out what depot.js needs: colliders, sight and
+// Built in its own local frame (x across 9 m, z along 14 m, the door in the +z wall);
+// place(x, z, turn) puts it in the world (any quarter turn, officeFrame.js) and hands out what depot.js needs: colliders, sight and
 // steering boxes, the roof ladder, loot spots and an update for the lamp.
 // No light is added: the lamp is a glowing bowl with additive pools (every real light slows every shader).
 import * as THREE from 'three';
@@ -19,6 +19,7 @@ import { buildGroundRooms, buildUpperRooms } from './depotOfficeRooms.js';
 import { buildOfficeDoors } from './depotOfficeDoors.js';
 import { buildBeacon } from './depotOfficeBeacon.js';
 import { wireNoteTexture } from './officeWireNote.js';
+import { makeFrame } from './officeFrame.js';
 
 const Z = OFFICE_ALARM.zone;
 
@@ -58,21 +59,30 @@ export function createOffice(seed = 1968) {
     group, colliders: [], sightBoxes: [], navBox: null, ladders: [], lootSpots: [],
     doors: ctx.doors, hooks: ctx.hooks, beacon: ctx.beacon, flicker: () => ctx.flicker?.(),
     update: (dt) => ctx.update?.(dt),
-    place(x, z) {
+    // x, z: where the centre stands; turn: a quarter-turn multiple (radians about y). Every local box becomes an exact world box.
+    place(x, z, turn = 0) {
+      const frame = makeFrame(x, z, turn);
       group.position.set(x, 0, z);
+      group.rotation.y = turn;
       group.updateMatrixWorld(true);
-      const off = new THREE.Vector3(x, 0, z);
-      api.colliders = solids.map((b) => b.clone().translate(off));
-      for (const d of ctx.doors) { d.closed.translate(off); if (!d.collider.isEmpty()) d.collider.copy(d.closed); }   // doors are built in the local frame too
-      api.zone = new THREE.Box3(new THREE.Vector3(x + Z.x0, Z.y0, z + Z.z0), new THREE.Vector3(x + Z.x1, Z.y1, z + Z.z1));   // the alarm's "inside" zone
+      api.colliders = solids.map((b) => frame.box(b));
+      for (const d of ctx.doors) {   // doors are built in the local frame too: their boxes turn, their swing keeps working locally (doors.js reads d.frame)
+        d.closed.copy(frame.box(d.closed));
+        if (!d.collider.isEmpty()) d.collider.copy(d.closed);
+        d.frame = frame;
+      }
+      api.zone = frame.box(new THREE.Box3(new THREE.Vector3(Z.x0, Z.y0, Z.z0), new THREE.Vector3(Z.x1, Z.y1, Z.z1)));   // the alarm's "inside" zone
       // Outside, the building, its canopy and steps and the ladder are one block to walk round; nobody sees through it.
-      api.navBox = { x0: x - O.W / 2 - 0.6, z0: z - O.D / 2 - 0.2, x1: x + O.W / 2 + 0.6, z1: z + O.D / 2 + 1.9 };
-      api.sightBoxes = [{ x0: x - O.W / 2, z0: z - O.D / 2, x1: x + O.W / 2, z1: z + O.D / 2 }];
+      api.navBox = frame.rect({ x0: -O.W / 2 - 0.6, z0: -O.D / 2 - 0.2, x1: O.W / 2 + 0.6, z1: O.D / 2 + 1.9 });
+      api.sightBoxes = [frame.rect({ x0: -O.W / 2, z0: -O.D / 2, x1: O.W / 2, z1: O.D / 2 })];
       api.ladders = [{
         hit: ctx.ladder.hit, top: ctx.ladder.top,
         base: group.localToWorld(ctx.ladder.base.clone()), exit: group.localToWorld(ctx.ladder.exit.clone()),
       }];
-      api.lootSpots = ctx.loot.map(([lx, ly, lz, turn]) => [x + lx, ly, z + lz, turn]);
+      api.lootSpots = ctx.loot.map(([lx, ly, lz, yaw]) => { const w = frame.toWorld(lx, lz); return [w.x, ly, w.z, yaw + turn]; });
+      const door = frame.toWorld(0, O.D / 2);
+      api.entrance = new THREE.Vector3(door.x, 0, door.z);   // the front door's doorstep, in the world
+      api.frame = frame;
       return api;
     },
   };

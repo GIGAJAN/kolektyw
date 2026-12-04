@@ -10,10 +10,10 @@ import { setNoteWire } from './officeWireNote.js';
 import { ringPoints, assignRing } from './officeCordon.js';
 
 /**
- * office: from createOffice().place(); substation: from createSubstation(); alarm: createOfficeAlarm().
+ * yard: the fence's inner rectangle (the guards' ring stays inside it). office: from createOffice().place(); substation: from createSubstation(); alarm: createOfficeAlarm().
  * here(): am I in the depot now. mirroring(): am I a friend following the host. bumpNoise(level): jumps the HAŁAS bar.
  */
-export function createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox, here, mirroring, bumpNoise, isPlaying }) {
+export function createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox, yard, here, mirroring, bumpNoise, isPlaying }) {
   const siren = createSiren(office.beacon.hornAt, scene);
 
   const bang = () => {   // a gunshot-sized noise for everyone who is in the depot
@@ -24,9 +24,9 @@ export function createDepotAlarm({ scene, camera, office, substation, alarm, pos
 
   // --- the guards: a ring round the office while the siren rings (and a few seconds after) ---
   function startCordon() {
-    const pts = ringPoints(posts.length, navBoxes, ownNavBox);
+    const pts = ringPoints(posts.length, navBoxes, ownNavBox, yard);
     const pick = assignRing(posts.map((p) => p.guard.position), pts);
-    const door = new THREE.Vector3(office.zone.getCenter(new THREE.Vector3()).x, 0, office.zone.max.z);
+    const door = office.entrance;   // the front door, wherever the building faces
     const nearest = posts.reduce((a, b) => (a.guard.position.distanceTo(door) <= b.guard.position.distanceTo(door) ? a : b));
     posts.forEach((p, i) => p.startCordon(pts[pick[i]].point, pts[pick[i]].face, p === nearest));
   }
