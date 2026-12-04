@@ -141,6 +141,18 @@ export const SEARCH_TUNING = {
   hideNear: 1.2,       // m: you count as hiding in a spot when your eyes are this close to its peephole
 };
 
+// Two guards on your trail work as a team (src/raid/guardTactics.js): one watches the door while the other searches
+// inside, and the one farther from you cuts you off from your car.
+export const TACTICS_TUNING = {
+  doorWatchDist: 2.5,       // m out from the door's outer point (away from the building) where the door-watcher stands
+  doorWatchFor: 60,         // s he watches the door at most (x DUO.alarm.chaseMult after the alarm), then gives up
+  doorWatchGrace: 10,       // s after he arrives that he waits for his mate to start searching inside before leaving
+  doorWatchSeeBoost: 2,     // x faster spotting while he watches the door (all his attention is on it)
+  cutAhead: 12,             // m ahead of you, on the line to the car, where the cutting-off guard stands
+  cutMinDist: 8,            // m: you must be farther than this from the car for him to cut you off
+  carClear: 2,              // m: he never stands closer to the car than this
+};
+
 // Guards calling each other (src/raid/guardAI.js): a shout makes calm guards within earshot run to
 // the spot, and guards chasing you come at you from two sides (the cap gun still summons everybody).
 export const CALL_TUNING = {
@@ -344,6 +356,14 @@ export const GUARD_LINES = {
   beaten: [
     { ru: 'Вот так. Порядок.', pl: 'No. I porządek.' },
     { ru: 'Будешь знать, как по путям лазить.', pl: 'Będziesz wiedział, jak łazić po torach.' },
+  ],
+  doorwatch: [
+    { ru: 'Я на двери, давай внутрь!', pl: 'Pilnuję drzwi, wchodź!' },
+    { ru: 'Никуда он не денется, дверь одна.', pl: 'Nie ucieknie, drzwi są jedne.' },
+  ],
+  cutoff: [
+    { ru: 'Отрежь его от машины!', pl: 'Odetnij go od auta!' },
+    { ru: 'К машине не пускай!', pl: 'Nie dopuść go do auta!' },
   ],
   bribed: [
     { ru: 'Вот это другой разговор.', pl: 'O, to inna rozmowa.' },

@@ -31,7 +31,8 @@ import {
 } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam, setFiring, setMuzzleFlash } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
-import { enterSearch, stepSearch } from './guardSearch.js';
+import { stepSearch } from './guardSearch.js';
+import { enterSearchOrWatch, stepDoorWatch, cutOffGoal } from './guardTactics.js';
 import { followPath } from './navGraph.js';
 import { steer, blocksSight, sightKind, sealedFrom, SIGHT, freeSpotNear } from './navObstacles.js';
 import { SPOT, HEARING, EYE, GLASS } from '../data/stealth.js';
@@ -140,6 +141,9 @@ export class GuardPost {
     this.cordon = null;     // { point, face }: his place on the ring round the alarmed office, while the alarm rings
     this.searchSpots = null;   // hiding places he checks when he searches (depot.js): { out, inside }
     this.search = null;        // the search in progress (guardSearch.js)
+    this.doorwatch = null;     // the door he watches while his mate searches inside (guardTactics.js)
+    this.cutSayAt = -99;       // this.age when he last called out that he cuts you off from the car
+    this.exitAt = null;        // your car (depot.js): where the cut-off line ends; null on maps without one
     this.nav = null;        // big things to walk round ({x0,z0,x1,z1}, navObstacles.js)
     this.navGraph = null;   // walkable points between them (navGraph.js), built once per location; without it he falls back to steer()
     this.paths = new Map(); // guard / dog position -> the route that walker is following (navGraph.js followPath)
@@ -269,6 +273,8 @@ export class GuardPost {
     this.shot = false;            // young: the blank has been fired in this AIM
     this.lostT = 0;               // young: s since he last saw you while closing in
     this.search = null;           // the search in progress (guardSearch.js)
+    this.doorwatch = null;
+    this.cutSayAt = -99;
     this.flashT = 0;              // muzzle flash
     this.pursuit = 0;             // s spent chasing or beating since he last patrolled
     this.summonLeft = null;       // s left on the "come here" clock, or null when not counting
@@ -366,6 +372,8 @@ export class GuardPost {
    * close in, so the last metres go straight at you.
    */
   flankGoal(target) {
+    const cut = cutOffGoal(this, target);   // the farther of two, you heading for the car: stand in your way (guardTactics.js)
+    if (cut) return cut;
     const gp = this.guard.position;
     let partner = null;
     let best = CALL.flankPartnerRange;
@@ -889,7 +897,7 @@ export class GuardPost {
     this.callCd -= dt;
     this.lastPlayer = player;
     // No breaks while it is going on, nor for a while after: the clocks run only in calm states.
-    if (this.isHostile() || this.state === 'assist' || this.state === 'search') this.noBreakT = CALL.calmAfterChase;
+    if (this.isHostile() || this.state === 'assist' || this.state === 'search' || this.state === 'doorwatch') this.noBreakT = CALL.calmAfterChase;
     else this.noBreakT = Math.max(0, this.noBreakT - dt);
     if (['patrol', 'smoke', 'drink'].includes(this.state)) { this.sinceDrink += dt; this.sinceSmoke += dt; }
     this.age += dt;
@@ -909,7 +917,7 @@ export class GuardPost {
 
     // The old one lets the young one go first, but he comes too (slower), once it is not just a noise any more.
     if (this.role === 'old' && this.follow && !this.alarmed) {
-      const busy = ['investigate', 'approach', 'aim', 'search'].includes(this.follow.state);
+      const busy = ['investigate', 'approach', 'aim', 'search', 'doorwatch'].includes(this.follow.state);
       this.youngBusyT = busy ? this.youngBusyT + dt : 0;
       if (busy && this.youngBusyT > DUO.old.joinAfter && ['patrol', 'smoke'].includes(this.state)) {
         this.say('join');
@@ -1023,7 +1031,7 @@ export class GuardPost {
         } else {
           this.faceDirection(_w.subVectors(goal, this.guard.position).setY(0).normalize(), dt);
         }
-        const youngDone = !['investigate', 'approach', 'aim', 'chase', 'search'].includes(y.state);
+        const youngDone = !['investigate', 'approach', 'aim', 'chase', 'search', 'doorwatch'].includes(y.state);
         if ((youngDone && this.timer > 3) || this.timer > DUO.old.joinMax) { this.sinceSmoke = 0; this.setState('patrol'); }
         break;
       }
@@ -1236,7 +1244,7 @@ export class GuardPost {
         moving = true;
         if (!tracking && groundDist(this.guard.position, this.lastKnown) < ST.arrive && dist >= T.shakedownRange) {
           this.say('search');
-          enterSearch(this);
+          enterSearchOrWatch(this);
           break;
         }
         if (this.sayTimer > 2.4) { this.say('chase'); this.sayTimer = 0; }
@@ -1295,7 +1303,7 @@ export class GuardPost {
         this.moveToward(seen ? this.flankGoal(player.position) : this.lastKnown, pace, dt);
         moving = true;
         if (this.sayTimer > 3.5) { this.say('spot'); this.sayTimer = 0; }
-        if (this.lostT > DUO.young.loseSightFor) { this.say('search'); enterSearch(this); }
+        if (this.lostT > DUO.young.loseSightFor) { this.say('search'); enterSearchOrWatch(this); }
         else if (this.timer > DUO.young.approachMax) { this.say('giveup'); this.setState('giveup'); }
         break;
       }
@@ -1320,6 +1328,14 @@ export class GuardPost {
       case 'search': {
         // He lost you: he checks where he last saw you, then a few places round it (guardSearch.js).
         const r = stepSearch(this, dt, player, dist, toPlayer, swayDeg);
+        moving = r.moving;
+        pace = r.pace;
+        break;
+      }
+
+      case 'doorwatch': {
+        // His mate searches inside; he stands outside the door and waits for you to come out (guardTactics.js).
+        const r = stepDoorWatch(this, dt, player, dist, toPlayer, swayDeg);
         moving = r.moving;
         pace = r.pace;
         break;
