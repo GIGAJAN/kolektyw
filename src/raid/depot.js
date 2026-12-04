@@ -769,7 +769,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       const post = posts.find((p) => p.price() > 0 && isMe(p.targetId));
       if (!post) {
         // He is calling you but you're not next to him yet: the money changes hands face to face.
-        if (posts.some((p) => p.state === 'summon' && isMe(p.targetId))) hud.notice('Podejdź bliżej.');
+        if (posts.some((p) => p.state === 'close' && isMe(p.targetId))) hud.notice('Podejdź bliżej.');
         else if (posts.some((p) => p.alarmed)) hud.notice('Nikt nie bierze łapówek.');
         else if (posts.some((p) => p.overdue && p.isHostile() && isMe(p.targetId))) hud.notice('Za późno na układy.');
         return;
@@ -847,7 +847,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const flat2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   // The one he's already busy with, else the nearest.
   function targetFor(post, players) {
-    const busy = ['summon', 'shakedown', 'beat', 'release', 'chase', 'bribed', 'approach', 'aim', 'investigate', 'search', 'doorwatch'].includes(post.state);
+    const busy = ['close', 'shakedown', 'beat', 'release', 'chase', 'bribed', 'approach', 'aim', 'investigate', 'search', 'doorwatch'].includes(post.state);
     const current = busy && players.find((p) => p.id === post.targetId);
     if (current) return current;
     return players.reduce((a, b) => (flat2(a.position, post.guard.position) <= flat2(b.position, post.guard.position) ? a : b));

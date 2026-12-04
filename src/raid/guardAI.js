@@ -1,9 +1,9 @@
 // The OKT guard's behaviour. Money first, baton second, dog for those who ignore him.
 //
-// patrol → suspicious → SUMMON ("come here", 30 s on the clock)
-//   summon → (you walk up to him) → SHAKEDOWN → (paid) bribed
+// patrol → suspicious → ONE shout → CLOSE (he walks up to baton reach; with mates a circle first, guardSurround.js)
+//   close → (he stands at baton reach) → SHAKEDOWN (5 s to pay) → (paid) bribed
 //                                             \ (you stand there and don't pay) → BEAT → (paid) bribed
-//   summon → (30 s pass and you never came) → release: the dog comes off the lead and BITES
+//   close → (you sprint or walk off) → release: the dog comes off the lead and BITES
 //          → chase → (he reaches you) → shakedown, now at the higher price
 //
 // Some raids he isn't on patrol at all (rolled in depot.js): asleep on the sofa in the
@@ -27,12 +27,13 @@
 
 import * as THREE from 'three';
 import {
-  GUARD_TUNING, GUARD_VARIANT_TUNING, DOG_TUNING as D, HUT_TUNING as H, GUARD_LINES, DUO_LINES, DUO_TUNING as DUO, CALL_TUNING as CALL, SEARCH_TUNING as ST, rollGuardName, rollDogName,
+  GUARD_TUNING, GUARD_VARIANT_TUNING, DOG_TUNING as D, HUT_TUNING as H, GUARD_LINES, DUO_LINES, DUO_TUNING as DUO, SURROUND_TUNING as SU, CALL_TUNING as CALL, SEARCH_TUNING as ST, rollGuardName, rollDogName,
 } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam, setFiring, setMuzzleFlash } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
 import { stepSearch } from './guardSearch.js';
 import { enterSearchOrWatch, stepDoorWatch, cutOffGoal } from './guardTactics.js';
+import { surroundGoal, encirclers } from './guardSurround.js';
 import { followPath } from './navGraph.js';
 import { steer, blocksSight, sightKind, sealedFrom, SIGHT, freeSpotNear } from './navObstacles.js';
 import { SPOT, HEARING, EYE, GLASS } from '../data/stealth.js';
@@ -50,7 +51,7 @@ const _side = new THREE.Vector3();
 
 // The states in which he is dealing with a particular player (the depot uses this to
 // keep him on the same person, and to call him off when that person goes down).
-export const HOSTILE_STATES = ['summon', 'shakedown', 'beat', 'release', 'chase', 'approach', 'aim'];
+export const HOSTILE_STATES = ['close', 'shakedown', 'beat', 'release', 'chase', 'approach', 'aim'];
 const SWING_PHASES = ['windup', 'strike', 'recover'];
 // Lines that carry across the yard: whoever says one calls the calm guards in earshot (callOthers).
 const CALL_KEYS = ['summonStart', 'summon', 'summonLate', 'beat', 'release', 'chase', 'spot', 'aim'];
@@ -277,7 +278,12 @@ export class GuardPost {
     this.cutSayAt = -99;
     this.flashT = 0;              // muzzle flash
     this.pursuit = 0;             // s spent chasing or beating since he last patrolled
-    this.summonLeft = null;       // s left on the "come here" clock, or null when not counting
+    this.summonLeft = null;       // (old "come here" clock, no longer used)
+    this.ringT = 0;               // s he has stood on the ring waiting for his mates (guardSurround.js)
+    this.bribeT = 0;              // s of the pay-now window used up in SHAKEDOWN
+    this.closePrompt = false;     // the pay prompt is up while he walks in
+    this.lastDt = 0;
+    this.noCloseT = 0;
     this.overdue = false;         // you ignored the clock: too late to pay for this encounter
     this.lateShown = false;       // the "Za późno" prompt is up
     this.rest = null;             // { kind, seat, dogSpot } while he's sitting in the hut
@@ -352,7 +358,15 @@ export class GuardPost {
     this.lastKnown.copy(player.position);
     if (this.role === 'young') { this.overdue = true; this.lostT = 0; this.say('spot'); this.setState('approach'); }
     else if (this.role === 'old') { this.overdue = true; this.say('chase'); this.setState('chase'); }
-    else { this.say('summonStart'); this.onNoise(T.noiseOnShout); this.summonLeft = T.summonTime; this.setState('summon'); }
+    else { this.say('summonStart'); this.onNoise(T.noiseOnShout); this.setState('close'); }
+  }
+
+  /** You ran from the talk: no more deals. The dog (if any) comes off the lead at once, else he just chases. */
+  flee() {
+    this.overdue = true;
+    this.noCloseT = 4;   // no walking up to you again at once: stops chase/close flapping while you walk away
+    if (this.hasDog && this.dogMode === 'leashed') { this.say('release'); this.setState('release'); }
+    else { this.say('chase'); this.setState('chase'); }
   }
 
   /** A crew mate within earshot is hostile or running to a shout. */
@@ -395,13 +409,13 @@ export class GuardPost {
 
   // quiet: a friend's copy following the host — just the state, none of the side effects.
   setState(next, quiet = false) {
-    if (!quiet && this.alarmed && (next === 'summon' || next === 'shakedown')) { this.overdue = true; next = 'chase'; } // no more talking
+    if (!quiet && this.alarmed && next === 'shakedown') { this.overdue = true; next = 'chase'; } // no more talking
     // МУСОР: caught with scrap on you, there is nothing to talk about. He goes straight for you.
-    if (!quiet && this.role === 'old' && this.carrying() && (next === 'summon' || next === 'shakedown')) { this.overdue = true; next = 'chase'; }
+    if (!quiet && this.role === 'old' && this.carrying() && (next === 'close' || next === 'shakedown')) { this.overdue = true; next = 'chase'; }
     if (!quiet) {
       if (this.state === 'aim' && next !== 'aim') { setFiring(this.guard, 0); this.shot = false; }
-      if ((this.state === 'summon' || this.state === 'shakedown' || this.state === 'beat') && next !== this.state) {
-        this.onPrompt(null);
+      if ((this.state === 'close' || this.state === 'shakedown' || this.state === 'beat') && next !== this.state) {
+        this.onPrompt(null); this.closePrompt = false;
       }
       if (next !== 'beat') { this.swing = null; setStrikePose(this.guard, null); }
       if (next === 'patrol' && !['patrol', 'smoke', 'drink', 'cordon'].includes(this.state)) { this.sinceDrink = 0; this.sinceSmoke = 0; }   // back from trouble: no bottle straight away
@@ -409,6 +423,8 @@ export class GuardPost {
       if (this.lateShown && !['release', 'chase', 'beat'].includes(next)) { this.lateShown = false; this.onPrompt(null); }
     }
     if (next === 'chase') this.lostT = 0;   // a new chase: the trail is fresh
+    if (next === 'close') { this.ringT = 0; this.lostT = 0; this.closeMin = Infinity; }
+    if (next === 'shakedown') this.bribeT = 0;
     this.state = next;
     this.applyLook();
     window.dispatchEvent(new CustomEvent('raid:guard', { detail: { id: this, state: next } })); // the score listens (audio/music.js)
@@ -533,6 +549,8 @@ export class GuardPost {
     if (this.role === 'old' && this.carrying()) return 0;   // МУСОР: no deal while you carry scrap
     if (this.overdue) return 0;     // the deal window closed: "too late", no price at any state
     if (this.state === 'shakedown') return this.t.bribePrice;
+    // Walking up to you: you may already pay once he is close enough to hear it.
+    if (this.state === 'close' && this.lastPlayer && groundDist(this.guard.position, this.lastPlayer.position) < this.t.shakedownRange) return this.t.bribePrice;
     if (this.state === 'beat') return this.t.beatPrice;
     return 0;
   }
@@ -896,6 +914,8 @@ export class GuardPost {
     this.swayT += dt;
     this.callCd -= dt;
     this.lastPlayer = player;
+    this.lastDt = dt;
+    this.noCloseT -= dt;
     // No breaks while it is going on, nor for a while after: the clocks run only in calm states.
     if (this.isHostile() || this.state === 'assist' || this.state === 'search' || this.state === 'doorwatch') this.noBreakT = CALL.calmAfterChase;
     else this.noBreakT = Math.max(0, this.noBreakT - dt);
@@ -1131,39 +1151,47 @@ export class GuardPost {
         } else if (this.awareness >= 1 && this.timer > T.reactionDelay) {
           this.say('summonStart');
           this.onNoise(T.noiseOnShout);
-          this.summonLeft = T.summonTime;
-          this.setState('summon');
+          this.setState('close');
         } else if (this.timer > T.suspiciousFor) {
           this.setState('patrol');
         }
         break;
       }
 
-      case 'summon': {
-        // He has seen you and calls you over. He keeps the beam on you and waits; only if
-        // he loses you does he walk after you. The clock is the dog's leash.
-        this.summonLeft -= dt;
-        // He comes out of the hut to call you, rather than shouting at a brick wall.
-        if (dist > T.viewDistance || this.wallBetween(player.position)) {
-          this.moveToward(player.position, T.walkSpeed, dt);
-          moving = true;
+      case 'close': {
+        // One shout, then he WALKS up to baton reach (alone: straight at you; with mates: a circle first, guardSurround.js).
+        const noticed = this.sees(dist, toPlayer, swayDeg, player) || this.hears(dist, player);
+        if (noticed) { this.lostT = 0; this.lastKnown.copy(player.position); } else this.lostT += dt;
+        const tracking = this.lostT < ST.trackFor;
+        if (!tracking && groundDist(this.guard.position, this.lastKnown) < ST.arrive && dist > T.hitReach) {
+          this.say('search');
+          enterSearchOrWatch(this);
+          break;
+        }
+        // You bolted (sprinting, or far away): too late to talk. The dog comes off at once.
+        // Walking away counts from the nearest he has got to you: he may well have seen you from 20 m off.
+        this.closeMin = Math.min(this.closeMin ?? Infinity, dist);
+        if ((player.running && dist > T.hitReach + 1) || dist > this.closeMin + SU.walkOffGap) { this.flee(); break; }
+        if (dist <= T.hitReach && !this.unreachable) {
+          if (this.overdue || this.alarmed) { this.say('beat'); this.setState('beat'); }
+          else { this.say('shakedown'); this.setState('shakedown'); }
+          break;
+        }
+        if (tracking) {
+          const { goal } = surroundGoal(this, player.position);
+          if (groundDist(this.guard.position, goal) > 0.3) {
+            this.moveToward(goal, T.chaseSpeed * SU.closeSpeed, dt);
+            moving = true;
+          } else this.faceDirection(toPlayer, dt);
         } else {
-          this.faceDirection(toPlayer, dt);
+          this.moveToward(this.lastKnown, T.chaseSpeed * SU.closeSpeed, dt);
+          moving = true;
         }
-        const left = Math.max(0, Math.ceil(this.summonLeft));
-        this.onPrompt(`${CONTROLS.use.label} — zapłać ${T.bribePrice} z bliska   ·   ${left} s`);
-        if (this.sayTimer > 4) { this.say(this.summonLeft < T.summonTime / 3 ? 'summonLate' : 'summon'); this.sayTimer = 0; }
-
-        if (dist < T.shakedownRange && !this.unreachable) {
-          this.say('shakedown');
-          this.setState('shakedown');                     // the clock stops while you talk to him
-        } else if (this.summonLeft <= 0) {
-          // You ignored him for the whole time. Too late to pay now: the dog comes first.
-          this.overdue = true;
-          this.say('release');
-          this.onNoise(T.noiseOnShout);
-          this.setState('release');
-        }
+        if (this.price() > 0) {
+          this.closePrompt = true;
+          this.onPrompt(`${CONTROLS.use.label} — zapłać ${this.price()}`);
+        } else if (this.closePrompt) { this.closePrompt = false; this.onPrompt(null); }
+        if (this.sayTimer > 3) { this.say('close'); this.sayTimer = 0; }
         break;
       }
 
@@ -1171,20 +1199,20 @@ export class GuardPost {
         // He blocks your way and names his price. He would much rather be paid than
         // fill in a form, and he says so.
         this.faceDirection(toPlayer, dt);
-        const left = Math.max(0, Math.ceil(T.shakedownPatience - this.timer));
+        // The pay-now clock only runs while the circle is shut: not while a mate is still walking in.
+        const circleOpen = encirclers(this, player.position).some((q) => q !== this && q.state === 'close' && groundDist(q.guard.position, player.position) > 2.5);
+        if (!circleOpen) this.bribeT += dt;
+        const left = Math.max(0, Math.ceil(SU.bribeWindow - this.bribeT));
         this.onPrompt(`${CONTROLS.use.label} — zapłać ${this.price()}   ·   ${left} s`);
+        if (dist > T.hitReach + 0.5 && dist <= T.escapeRange) {   // you drifted: he steps after you, back to his slot
+          this.moveToward(surroundGoal(this, player.position).goal, T.chaseSpeed * SU.closeSpeed, dt);
+          moving = true;
+        }
         if (this.sayTimer > 2.6) { this.say('shakedown'); this.sayTimer = 0; }
 
         if (dist > T.escapeRange) {
-          // You walked off. If the clock hadn't run out it carries on where it stopped;
-          // if it had, he comes after you.
-          if (this.overdue) {
-            this.setState('chase');
-          } else {
-            this.say('summon');
-            this.setState('summon');
-          }
-        } else if (this.timer > T.shakedownPatience) {
+          this.flee();                                  // you walked off in the middle of the talk
+        } else if (this.bribeT > SU.bribeWindow) {
           // You stood in front of him and didn't pay. Now the baton.
           this.say('beat');
           this.onNoise(T.noiseOnShout);
@@ -1210,9 +1238,7 @@ export class GuardPost {
             if (this.pursuit > this.chaseLimit()) { this.say('giveup'); this.setState('giveup'); }
             else this.setState('chase');
           } else {
-            if (this.summonLeft === null) this.summonLeft = T.summonTime;
-            this.say('summon');
-            this.setState('summon');
+            this.setState('close');
           }
         }
         break;
@@ -1248,7 +1274,10 @@ export class GuardPost {
           break;
         }
         if (this.sayTimer > 2.4) { this.say('chase'); this.sayTimer = 0; }
-        if (dist < T.shakedownRange && this.overdue && !this.unreachable) {
+        if (!this.unreachable && this.noCloseT <= 0 && !player.running && dist < SU.closeFrom && dist > T.hitReach && this.sees(dist, toPlayer, swayDeg, player)
+            && !(this.role === 'old' && this.carrying())) {
+          this.setState('close');                         // near and you are not sprinting: walk up, surround, no more running
+        } else if (dist < T.shakedownRange && this.overdue && !this.unreachable) {
           // He caught up after the deadline: no more talking, straight to the baton.
           this.say('beat');
           this.setState('beat');
@@ -1398,7 +1427,7 @@ export class GuardPost {
       // The man went into the office, the dog waits outside: the lead is slack, not dragging him through the wall.
       apart = !!this.office && this.office.room.inside(this.guard.position) && !this.office.room.inside(this.dog.position);
       // Straining at the lead and barking while the man deals with you.
-      if (this.state === 'summon' || this.state === 'shakedown' || this.state === 'beat') mode = 'bark';
+      if (this.state === 'close' || this.state === 'shakedown' || this.state === 'beat') mode = 'bark';
     } else if (this.dogMode === 'loose') {
       // Off the lead he is not a herding dog any more: he goes for you and bites, again
       // and again, until he tires, you pay, or a sausage lands.

@@ -78,7 +78,7 @@ export const GUARD_VARIANT_TUNING = {
     reactionDelay: 0.6, hearRunning: 36, chaseMaxTime: 15, windup: 0.35, swingTime: 0.12, recoverTime: 0.5,
     hitDamage: 10, hitReach: 1.45, drinkEvery: [9999, 9999], smokeEvery: [9999, 9999] },
   musor:    { walkSpeed: 1.0, chaseSpeed: 2.3, turnSpeed: 1.6, viewDistance: 18, coneAngle: 65, reactionDelay: 2.2, chaseMaxTime: 6,
-    windup: 0.7, swingTime: 0.15, recoverTime: 1.1, hitDamage: 45, hitReach: 1.7, drinkEvery: [9999, 9999],
+    windup: 0.7, swingTime: 0.15, recoverTime: 1.1, hitDamage: 33, hitReach: 1.7, drinkEvery: [9999, 9999],
     smokeEvery: [10, 20], smokeFor: 12, bribePrice: 60, beatPrice: 90 },
 };
 
@@ -168,6 +168,20 @@ export const CALL_TUNING = {
   flankNearTo: 3,           // m from you: no offset at all closer than this (both go straight at you)
   flankPartnerRange: 25,    // m: a mate this close in a pursuit counts as a partner to flank with
   calmAfterChase: 45,       // s after a pursuit in which no guard starts a drink or a smoke
+};
+
+// Closing in (src/raid/guardSurround.js, guardAI.js 'close'): after one shout a guard walks up to baton reach
+// instead of calling you over from afar; two or more surround you first, then step in together.
+export const SURROUND_TUNING = {
+  closeSpeed: 0.75,         // x chase speed while he walks up to you (a brisk march, not a run)
+  ringRadius: 4,            // m: with mates, each first stops on a circle this far from you...
+  ringArrive: 1,            // m: ...counts as there within this much of his point
+  ringWait: 3,              // s the first on the ring waits for the rest before they all step in anyway
+  stopShare: 0.85,          // x his hitReach: where he stops for the last step (just inside baton reach)
+  partnerRange: 25,         // m from you: a guard closing in on you this close takes a slot in the circle
+  closeFrom: 8,             // m: a chasing guard this close, you not sprinting, slows down and closes in instead
+  walkOffGap: 4,            // m: walk this much farther from him than the nearest he got while closing in, and it counts as running off
+  bribeWindow: 5,           // s to pay once he stands at baton reach (with mates: once the circle has closed)
 };
 
 // Radar base soldiers (src/raid/patrolAI.js): sober, silent, no shooting and no bribe.
@@ -314,6 +328,11 @@ export const GUARD_LINES = {
     { ru: 'Ты меня уважаешь?', pl: 'Szanujesz ty mnie?' },
     { ru: 'Сделай погромче, это моя песня.', pl: 'Daj głośniej, to moja piosenka.' },
   ],
+  // Quiet talk while he walks up to you (not a shout).
+  close: [
+    { ru: 'Стой где стоишь.', pl: 'Stój, gdzie stoisz.' },
+    { ru: 'Не дёргайся. Я иду.', pl: 'Nie szarp się. Idę.' },
+  ],
   shakedown: [
     { ru: 'Ну что, будем оформлять? Или договоримся?', pl: 'No co, będziemy spisywać? Czy się dogadamy?' },
     { ru: 'Протокол — это бумага. Бумага — это время.', pl: 'Protokół to papier. Papier to czas.' },
@@ -375,7 +394,23 @@ export const GUARD_LINES = {
 // The second crew's own voices (russian, polish for us). A key missing here falls back to GUARD_LINES.
 // КАПИШОН is eager and by the book; МУСОР is an old militiaman who was thrown out for fiddles.
 export const DUO_LINES = {
+  kaban: {
+    close: [
+      { ru: 'Стой, говорю. Никуда ты не денешься.', pl: 'Stój, mówię. Nigdzie nie uciekniesz.' },
+      { ru: 'Спокойно... Сейчас подойду.', pl: 'Spokojnie... Zaraz podejdę.' },
+    ],
+  },
+  suchar: {
+    close: [
+      { ru: 'Руки покажи. Без глупостей.', pl: 'Pokaż ręce. Bez głupot.' },
+      { ru: 'Не беги, хуже будет.', pl: 'Nie uciekaj, będzie gorzej.' },
+    ],
+  },
   kapiszon: {
+    close: [
+      { ru: 'Гражданин, стоять на месте!', pl: 'Obywatelu, stać w miejscu!' },
+      { ru: 'Задержание по правилам. Не двигаться.', pl: 'Zatrzymanie według przepisów. Nie ruszać się.' },
+    ],
     heardCall: [
       { ru: 'Слышу, товарищ! Выдвигаюсь!', pl: 'Słyszę, towarzyszu! Wyruszam!' },
       { ru: 'Прикрываю! Иду!', pl: 'Osłaniam! Idę!' },
@@ -418,6 +453,10 @@ export const DUO_LINES = {
     beaten: [{ ru: 'Задержан. Всё по правилам.', pl: 'Zatrzymany. Wszystko według przepisów.' }],
   },
   musor: {
+    close: [
+      { ru: 'Тихо, тихо... Старик идёт.', pl: 'Cicho, cicho... Stary idzie.' },
+      { ru: 'Стой, где стоишь, голубчик.', pl: 'Stój, gdzie stoisz, gołąbku.' },
+    ],
     heardCall: [
       { ru: 'Ох... Ну что там опять?..', pl: 'Oj... No co tam znowu?...' },
       { ru: 'Иду, иду... Не торопи старика.', pl: 'Idę, idę... Nie poganiaj starego.' },

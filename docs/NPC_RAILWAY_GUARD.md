@@ -254,6 +254,18 @@ DOG
 
 **His beat.** Kaban walks the open yard by the hut and the front of the siding; Suchar walks round the goods shed, the train and the dead lorry behind it, inside the yard's concrete fence. Guards only use the two gates; the holes in the fence and the fallen slab are the player's way in. Both walk round the big things instead of through them, and neither can see you through the shed, the wagons, the locomotive or the lorry. The goods shed can be entered through its back door (it hangs ajar): chasing you in there, a guard and his dog go in and out through that door, never through the walls, and walk round the crates inside. Thick groves of scrub block his eyes too (not the dog's nose). His torch beam stops at walls: its light doesn't go through brick, and the visible cone ends where it hits something.
 
+## Closing in and surrounding (#240)
+After the one shout (`summonStart`) he no longer calls you over from afar: he **walks up** to baton reach (state `close`,
+0.75 x chase speed, quiet talk every ~3 s with the line key `close`). Numbers: `SURROUND_TUNING` in `src/data/guards.js`.
+- **Alone:** straight at you. At baton reach he goes to `shakedown` (or `beat` if the alarm is up or you already ignored him).
+- **With mates:** every guard closing in on the same player takes a slot on a circle round you (`src/raid/guardSurround.js`):
+  two stand opposite each other, slot 0 points at your car so somebody always blocks the way out. They first stop on a 4 m ring,
+  wait for each other (at most 3 s), then all step in together.
+- **Paying:** from 3 m away you can already pay. In `shakedown` you get **5 s** (`bribeWindow`); the clock holds while a mate is still walking in.
+- **Running:** sprint away, or get farther than `escapeRange`, and the deal is off (`overdue`): the dog comes off the lead at once, then chase.
+  A chasing guard within 8 m of a player who is *not* sprinting slows down and goes back to `close` (so after the alarm the guards still surround you, then `beat`).
+- The old 15 s `summon` clock is gone; `summonTime` in the data is no longer used.
+
 ## What he says
 
 The document is in English like the rest of `docs/`, but he speaks **Russian**, so his lines stay in
@@ -386,7 +398,7 @@ no hut. All numbers: `GUARD_VARIANT_TUNING.kapiszon / musor` and `DUO_TUNING` in
 | Pace | quick, sharp eyes and ears (26 m), chases long (15 s); waits when the old one is more than 7 m behind | slow, lazy: trails the young one at about 4-6 m and takes a smoke break every 10-20 s |
 | Bribe | never (by the book) | yes, 60 (90 once he hits), same 15 s window; never after the alarm |
 | Noise | walks to check it himself | does not go at first: "Капишон, проверь!" and rests, but after about 2 s of the young one checking he gets up and follows (JOIN) at 0.8 x his walk speed, stopping 3.5 m short of the spot |
-| Blow | fast and light (10) | slow windup (0.7 s), hits hard (45) |
+| Blow | fast and light (10) | slow windup (0.7 s), hits hard (33) |
 
 **The alarm.** КАПИШОН never shoots at once. When he sees you he walks up (APPROACH) and only from
 **8 m with a clear line** does he raise the revolver (AIM, 0.8 s, the player's cue) and fire a blank into
