@@ -24,7 +24,9 @@ import { createInteraction } from '../interact.js';
 import { createInventory } from './inventory.js';
 import { createItemModel } from './itemModel.js';
 import { revealCore } from './cableModels.js';
-import { createLightGem, measureLight, setSurfaceMap } from './stealth.js';
+import { measureLight, setSurfaceMap } from './stealth.js';
+import { setWaterZones } from './water.js';
+import { createStealthBars } from './stealthBars.js';
 import { LIGHT, FALL } from '../data/stealth.js';
 import { RAID_SOUNDS } from '../data/raidSounds.js';
 import { coolDownHeat } from '../cellar/heat.js';
@@ -48,7 +50,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
   const bag = createBag();
 
   const note = createRaidNote();
-  const gem = createLightGem(); // how visible you are (bottom of the screen)
+  const bars = createStealthBars(); // HAŁAS and WIDOCZNOŚĆ, 1..100 (one for every raid place)
   let lightTimer = 0;
   let breathTimer = 0; // heavy breathing after a sprint (#139)
 
@@ -147,6 +149,8 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         // Which floor is where: a generated building knows room by room, others have one floor everywhere.
         const floor = made.surface ?? RAID_SOUNDS.places[made.soundsLike ?? location.id]?.surface ?? 'concrete';
         setSurfaceMap(made.surfaceAt ?? (() => floor));
+        player.setTerrain?.(made.groundAt ?? null); // sloping ground (the depot ditch)
+        setWaterZones(made.waterZones);
         player.setOutdoors?.(!!made.outdoors); // up high outdoors you stand out against the sky
         currentLocation = location;
         here = { id: location.id, scene, pickups: made.pickups, dropped: [] };
@@ -165,11 +169,11 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         lightTimer -= dt;
         if (lightTimer <= 0) {
           lightTimer = LIGHT.updateEvery;
-          measureLight(scene, camera.position, { own: flashlight.light, flashlightOn: flashlightOn(), givesAway: lightGivesAway(), moving: player.isMoving() });
+          measureLight(scene, camera.position, { own: flashlight.light, flashlightOn: flashlightOn(), givesAway: lightGivesAway(), colliders: made.colliders, aim: camera.getWorldDirection(torchAim) });
         }
-        gem.show(true);
-        gem.update();
+        bars.show(true);
         made.update?.(dt);
+        bars.update(dt, camera);
         sounds.update(dt, player.isActive());
         bag.show(true); // the bag readout belongs to the raid HUD only
         player.setLoad?.(bag.weight() / PLAYER.bagCapacityKg); // a heavy bag slows you down (#140)
@@ -197,12 +201,14 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         pickup.reset();
         carUse.reset();
         bag.show(false);
-        gem.show(false);
+        bars.show(false);
         player.setLoad?.(0);
         timer.stop();
         flashlight.off();
         hurt(0);
         player.setOutdoors?.(false);
+        player.setTerrain?.(null);
+        setWaterZones(null);
       },
     };
   }
@@ -212,6 +218,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
 
 // A dropped piece lands on the floor about a metre ahead (closer if a wall is in the way),
 // and can be picked up again. You already know what it is, so its cut end shows.
+const torchAim = new THREE.Vector3(); // where the torch points, for stealth.js
 const _ahead = new THREE.Vector3();
 const _ray = new THREE.Raycaster();
 function dropInFront(id, { scene, pickups, dropped }, camera) {

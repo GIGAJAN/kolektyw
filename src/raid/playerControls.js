@@ -11,6 +11,8 @@ import { COLORS } from '../ui/menuKit.js';
 import { reportMovement, reportLanding } from './stealth.js';
 import { SLOW_WALK, FALL } from '../data/stealth.js';
 import { settings } from '../ui/settings.js';
+import { WATER } from '../data/water.js';
+import { sampleWater, WATER_NOW, byDepth, createWaterTint } from './water.js';
 
 const KEYS = {
   forward: ['KeyW', 'ArrowUp'],
@@ -42,6 +44,9 @@ export function createPlayerControls(camera, colliders) {
   let load = 0;                     // 0..1 how full your bag is (set by the raid)
   let ceiling = Infinity;           // the room's ceiling height (set per place by views.js)
   let storey = 0;                   // floor-to-floor height in buildings with upper floors (0 = one floor)
+  let wade = 0;                     // felt water depth at your feet (eased, see data/water.js)
+  let terrainFn = null;             // (x, z) -> ground height or null: ditches and the like (set per place)
+  const waterTint = createWaterTint();
   let injuries = 0;                 // hurt legs this raid (falls, #146): each one slows you down
   let peakY = 0;                    // the highest your feet got in this jump or fall
   let lean = 0;                     // -1 left .. 1 right (hold Q / E)
@@ -66,7 +71,7 @@ export function createPlayerControls(camera, colliders) {
     if (e.code === 'Space') {
       e.preventDefault();
       if (prone) { if (roomFor(PLAYER.eyeHeight)) prone = false; return; } // Space gets you up, not a jump
-      if (grounded) { vy = PLAYER.jumpSpeed * (1 - PLAYER.loadJump * load); grounded = false; crouch = false; }
+      if (grounded) { vy = PLAYER.jumpSpeed * (1 - PLAYER.loadJump * load) * byDepth(WATER.jump, wade); grounded = false; crouch = false; }
     }
   });
   window.addEventListener('keyup', (e) => { if (e.code === 'KeyC' && settings.crouchHold && roomFor(PLAYER.eyeHeight)) crouch = false; });
@@ -216,15 +221,20 @@ export function createPlayerControls(camera, colliders) {
     const low = crouch || prone;
     const slow = !low && isDown('slow'); // hold Alt: quieter than walking, still standing
     const running = wants && isDown('run') && !low && !slow && !winded;
+    // Wading: the real depth at your feet, followed smoothly so the slow-down never jerks.
+    wade += (sampleWater(camera.position.x, camera.position.z, feetY) - wade) * Math.min(1, dt * WATER.easeIn);
+    if (wade < 0.002) wade = 0;
+    const wet = wade > 0 ? Math.min(1, wade / 0.3) : 0;   // 0..1: how deep (1 = knee-deep)
     if (running) {
-      stamina = Math.max(0, stamina - dt / PLAYER.sprintSeconds);
+      stamina = Math.max(0, stamina - dt / PLAYER.sprintSeconds * (1 + WATER.runStamina * wet));
       if (stamina === 0) winded = true;
     } else {
       stamina = Math.min(1, stamina + dt / (wants && !low ? PLAYER.refillWalking : PLAYER.refillStill));
     }
     // Where you want to go, at what speed (a heavy bag slows you down)...
     const speed = (prone ? PLAYER.proneSpeed : crouch ? PLAYER.crouchSpeed : running ? PLAYER.runSpeed : slow ? SLOW_WALK.speed : PLAYER.walkSpeed)
-      * (1 - PLAYER.loadSlow * load) * Math.max(0.3, 1 - FALL.slowPerInjury * injuries); // a heavy bag, a hurt leg
+      * (1 - PLAYER.loadSlow * load) * Math.max(0.3, 1 - FALL.slowPerInjury * injuries) // a heavy bag, a hurt leg
+      * (wade > 0 ? byDepth(WATER.slow, wade) * (running ? WATER.runExtra : 1) : 1);       // wading
     if (wants) step.normalize().multiplyScalar(speed);
     // ...and you ease into it and out of it, so the body has some weight.
     const ease = 1 - Math.exp(-dt / (wants ? PLAYER.speedUpTime : PLAYER.slowDownTime));
@@ -241,8 +251,11 @@ export function createPlayerControls(camera, colliders) {
     }
 
     // Up and down: jumping, falling off a crate, stepping up onto something low.
-    const ground = groundUnder(camera.position.x, camera.position.z, feetY, colliders, grounded ? PLAYER.stepHeight : PLAYER.mantle);
-    if (!grounded || feetY > ground + 0.001) {
+    const base = terrainFn?.(camera.position.x, camera.position.z) ?? 0;   // the sloping ground (the ditch), under any crates
+    const ground = groundUnder(camera.position.x, camera.position.z, feetY, colliders, grounded ? PLAYER.stepHeight : PLAYER.mantle, base);
+    // Walking down a slope you stay on it (no little falls); stepping off a crate still drops.
+    const onSlope = grounded && ground === base && base !== 0 && feetY - ground < 0.25;
+    if (!onSlope && (!grounded || feetY > ground + 0.001)) {
       if (grounded) peakY = feetY; // just left the ground
       vy -= PLAYER.gravity * dt;
       feetY += vy * dt;
@@ -268,7 +281,11 @@ export function createPlayerControls(camera, colliders) {
     const limp = injuries > 0 ? Math.max(0, Math.sin(bobTime / 2)) * 0.05 * Math.min(2, injuries) : 0;
     const targetBob = moving && grounded ? Math.sin(bobTime) * PLAYER.bobAmount * (prone ? 0.3 : crouch ? 0.5 : 1) - limp : 0;
     bob += (targetBob - bob) * Math.min(1, dt * 12);
-    camera.position.y = feetY + eye + bob;
+    // Wading: a slow heavy sway of the eyes, and a tint when they dip under the surface.
+    const sway = wet > 0 && moving && grounded ? Math.sin(bobTime * WATER.bobSlow) * WATER.bobAmount * wet : 0;
+    camera.position.y = feetY + eye + bob + sway;
+    if (wade > 0 || WATER_NOW.depth > 0) waterTint.set(WATER_NOW.depth > 0 ? WATER_NOW.surface - camera.position.y : 0);
+    else waterTint.set(0);
     // Leaning: hold Q or E to put your head out to the side. Not while running.
     const want = running || prone ? 0 : (pressed.has('KeyE') ? 1 : 0) - (pressed.has('KeyQ') ? 1 : 0);
     lean += (want - lean) * Math.min(1, dt * PLAYER.leanEase);
@@ -374,7 +391,7 @@ export function createPlayerControls(camera, colliders) {
 
   // A new place: back on the floor, standing up.
   function resetVertical() {
-    feetY = 0; vy = 0; grounded = true; crouch = false; prone = false; eye = PLAYER.eyeHeight;
+    feetY = 0; vy = 0; wade = 0; waterTint.set(0); grounded = true; crouch = false; prone = false; eye = PLAYER.eyeHeight;
     vel.set(0, 0); lean = 0; leanOff.set(0, 0, 0); climb = null; vault = null;
     if (hidden) { const h = hidden; hidden = null; h.onLeave?.(); }
   }
@@ -401,6 +418,7 @@ export function createPlayerControls(camera, colliders) {
     isVaulting: () => !!vault,
     isClimbing: () => !!climb,
     setOutdoors: (v) => { outdoors = !!v; },
+    setTerrain: (fn) => { terrainFn = fn ?? null; },
     // Where your body is and what it's doing (src/raid/playerBody.js draws it).
     pose: () => ({ feetY, eye, crouch, prone, climbing: !!climb, vaulting: !!vault, hiding: !!hidden, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime, lean, leanX: leanOff.x, leanZ: leanOff.z }),
     // A shove (baton blow): moves like walking would, in small steps, sliding along walls, so you
@@ -445,9 +463,9 @@ function headBlocked(x, z, y, colliders) {
 }
 
 // The highest top you could be standing on here (0 = the floor).
-function groundUnder(x, z, feetY, colliders, reach = PLAYER.stepHeight) {
+function groundUnder(x, z, feetY, colliders, reach = PLAYER.stepHeight, base = 0) {
   const r = PLAYER.radius * 0.6; // most of your feet must be on it
-  let ground = 0;
+  let ground = base;
   for (const box of colliders) {
     if (box.max.y > feetY + reach || box.max.y <= ground) continue;
     if (x + r > box.min.x && x - r < box.max.x && z + r > box.min.z && z - r < box.max.z) ground = box.max.y;

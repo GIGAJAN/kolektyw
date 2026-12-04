@@ -1,17 +1,22 @@
 // Sneaking: how loud and how visible you are right now. The walking controls
 // report how you move; the raid measures the light where you stand; guards,
-// soldiers and residents read these two numbers. The light gem at the bottom
-// of the screen shows your visibility (a dim stone in the dark, bright in light).
+// soldiers and residents read these two numbers (the maths is in detection.js),
+// and the two HUD bars (stealthBars.js) show them as levels from 1 to 100.
 import * as THREE from 'three';
 import { NOISE, LIGHT, SURFACES, SLOW_WALK } from '../data/stealth.js';
+import { openShare, torchExposure } from './lightEscape.js';
+import { beamStrength, moveLevelOf } from './detection.js';
 
 let noise = 0;          // 0..1, see data/stealth.js
-let visibility = 1;     // 0..1
+let rawLight = 1;       // 0..1: the light on your spot before posture (measureLight, a few times a second)
 let crouching = false;
 let lying = false;     // V: prone (#147)
 let covered = false;   // something solid right over your head (a wagon, a table)
 let skyline = false;   // up on a wagon roof: an outline against the sky
+let torchSeen = 0;      // 0..1: your torch's give-away that shows outside (0 = off or shut in), see measureLight
 let hidingIn = false;  // inside a wardrobe / locker / wagon (#152)
+let movingNow = true;  // posture changes are instant, only the light itself is throttled
+let runningNow = false;
 let landTimer = 0;
 let bodyPoints = null; // [head, chest, knees] in the world, from playerBody.js
 let surfaceFn = () => 'concrete'; // (x, z) -> floor id, set by the raid place you're in
@@ -25,7 +30,22 @@ let skyNoise = 1, skyLight = 0;
 export function setSkyEffect({ noise: n = 1, light = 0 } = {}) { skyNoise = n; skyLight = light; }
 
 export const currentNoise = () => noise * skyNoise;
-export const currentVisibility = () => visibility;
+// 0..1: the light on you x posture. Cheap: called every frame by the guards, the HUD and the network.
+export function currentVisibility() {
+  let light = rawLight;
+  if (lying) light *= LIGHT.prone;
+  else if (crouching) light *= LIGHT.crouch;
+  if (covered) light *= LIGHT.covered;
+  if (hidingIn) light *= LIGHT.hiding;
+  if (skyline && !covered) light *= LIGHT.skyline; // (only reported outdoors, see playerControls setOutdoors)
+  if (!movingNow) light *= LIGHT.still;
+  light = Math.max(0, Math.min(1, light));
+  // Torch on where the light gets out: you are lit up fully, posture doesn't help (a red filter caps it).
+  // Shut in a wardrobe / locker the light stays inside.
+  return hidingIn ? light : Math.max(light, torchSeen);
+}
+// 0 still, 1 walking, 2 running (detection.js): movement is what the corner of a guard's eye catches.
+export const currentMoveLevel = () => moveLevelOf(movingNow, runningNow);
 export const isCrouching = () => crouching;
 export const isProne = () => lying;
 // 0..1: how well hidden you are regardless of light. Lying under a wagon is the best spot in the game.
@@ -43,6 +63,8 @@ export function reportMovement({ moving, running, crouch, prone = false, under =
   covered = under;
   skyline = high;
   hidingIn = hiding;
+  movingNow = moving;
+  runningNow = running && moving;
   landTimer = Math.max(0, landTimer - dt);
   let step = !moving ? NOISE.still : vault ? NOISE.vault : ladder ? NOISE.ladder : prone ? NOISE.prone : crouch ? NOISE.crouch : running ? NOISE.run : slow ? SLOW_WALK.noise : NOISE.walk;
   if (step > 0 && !ladder && !vault) step = Math.min(1, step * (1 + NOISE.load * load) * SURFACES[surfaceAt(x, z)].noise); // a heavy bag clanks; glass is loud, sand quiet
@@ -61,55 +83,86 @@ export function reportLanding(height = 1) {
 const _p = new THREE.Vector3();
 const _d = new THREE.Vector3();
 const _dir = new THREE.Vector3();
+const _from = new THREE.Vector3();
+const _to = new THREE.Vector3();
+const _hit = new THREE.Vector3();
+const _bd = new THREE.Vector3();
+const _ray = new THREE.Ray();
 
-// How lit is the spot at `pos` in `scene`? Lamps and beams near you add light;
-// your own flashlight (`own`) doesn't light you up, it gives you away (flashlightOn).
-export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, moving }) {
+// Is a solid box on the straight line between two points? (The raid's colliders: walls, wagons, big things.)
+function blocked(from, to, boxes) {
+  _bd.subVectors(to, from);
+  const dist = _bd.length();
+  if (dist < 0.05) return false;
+  _ray.set(from, _bd.divideScalar(dist));
+  for (const b of boxes) {
+    if (b.containsPoint(from) || b.containsPoint(to)) continue; // the box you stand in does not shade you
+    if (_ray.intersectBox(b, _hit) && _hit.distanceTo(from) < dist - 0.05) return true;
+  }
+  return false;
+}
+
+// Is this light a guard's torch (the SpotLight in his model, guardModel.js)? Remembered on the light.
+function isGuardTorch(o) {
+  if (o.userData.guardTorch !== undefined) return o.userData.guardTorch;
+  let p = o.parent;
+  while (p && !p.userData?.parts) p = p.parent;
+  return (o.userData.guardTorch = !!p && p.userData.parts.light === o);
+}
+
+// A light only counts if nothing solid is between it and you: try chest, head, knees (any one reached is enough).
+function reaches(lightPos, pos, boxes) {
+  if (!boxes?.length) return true;
+  const pts = bodyPoints ?? [pos];
+  const order = bodyPoints ? [pts[1], pts[0], pts[2]] : pts;
+  for (const pt of order) if (pt && !blocked(lightPos, pt, boxes)) return true;
+  return false;
+}
+
+// The lights of a scene, listed once in a while (the traverse is the expensive part, and lights don't come and go).
+let listed = { scene: null, at: -1e9, lights: [] };
+function lightsOf(scene) {
+  const now = performance.now();
+  if (listed.scene !== scene || now - listed.at > 2000) {
+    const lights = [];
+    scene.traverse((o) => { if (o.isLight) lights.push(o); });
+    listed = { scene, at: now, lights };
+  }
+  return listed.lights;
+}
+
+// How lit is the spot at `pos` in `scene`? Lamps, the moon and the guards' torch beams light you
+// when nothing solid (`colliders`: Box3 list) is in the way; your own flashlight (`own`) doesn't light
+// you up, it gives you away (flashlightOn). Called a few times a second; posture is applied later, in currentVisibility().
+export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, colliders = null, aim = null }) {
   let light = LIGHT.base + skyLight;
-  scene.traverse((o) => {
-    if (!o.isLight || o === own || !o.visible || o.intensity <= 0) return;
-    if (o.isDirectionalLight) { light += LIGHT.moon * o.intensity; return; }
-    if (!o.isPointLight && !o.isSpotLight) return;
+  for (const o of lightsOf(scene)) {
+    if (o === own || !o.visible || o.intensity <= 0) continue;
+    if (o.isDirectionalLight) {
+      // The moon: only if you can see the sky from here (not under a wagon, not indoors).
+      o.getWorldPosition(_p); o.target.getWorldPosition(_dir);
+      _to.subVectors(_p, _dir).normalize().multiplyScalar(40).add(pos);
+      if (!reaches(_to, pos, colliders)) continue;
+      light += LIGHT.moon * o.intensity;
+      continue;
+    }
+    if (!o.isPointLight && !o.isSpotLight) continue;
     o.getWorldPosition(_p);
     const d2 = _p.distanceToSquared(pos);
-    if (o.distance && d2 > o.distance * o.distance) return;
+    if (o.distance && d2 > o.distance * o.distance) continue;
     if (o.isSpotLight) { // only inside the beam
       o.target.getWorldPosition(_dir).sub(_p).normalize();
       _d.subVectors(pos, _p).normalize();
-      if (_d.dot(_dir) < Math.cos(o.angle)) return;
+      if (_d.dot(_dir) < Math.cos(o.angle)) continue;
     }
-    light += LIGHT.perLamp * o.intensity / (1 + d2);
-  });
-  if (flashlightOn) light += LIGHT.flashlight * givesAway; // a red filter gives you away less, a cold bulb more
-  if (lying) light *= LIGHT.prone;
-  else if (crouching) light *= LIGHT.crouch;
-  if (covered) light *= LIGHT.covered;
-  if (hidingIn) light *= LIGHT.hiding;
-  if (skyline && !covered) light *= LIGHT.skyline; // (only reported outdoors, see playerControls setOutdoors)
-  if (!moving) light *= LIGHT.still;
-  visibility = Math.max(0, Math.min(1, light));
-  return visibility;
-}
-
-// ---- the light gem --------------------------------------------------------
-
-export function createLightGem() {
-  const el = document.createElement('div');
-  el.style.cssText = `position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10;display:none;pointer-events:none;
-    text-align:center;font:bold 11px monospace;color:#e8dfc8;text-shadow:0 0 6px #000;letter-spacing:1px`;
-  el.innerHTML = `<div data-gem style="width:26px;height:26px;margin:0 auto 4px;transform:rotate(45deg);
-    border:2px solid #5a4632;box-shadow:0 0 6px #000"></div><div data-label></div>`;
-  document.body.appendChild(el);
-  const gem = el.querySelector('[data-gem]'), label = el.querySelector('[data-label]');
-  return {
-    show(v) { el.style.display = v ? 'block' : 'none'; },
-    update() {
-      // From dark concrete to flashlight-cream, with a glow when you're lit up.
-      const v = visibility;
-      const mix = (a, b) => Math.round(a + (b - a) * v);
-      gem.style.background = `rgb(${mix(0x2b, 0xff)},${mix(0x2d, 0xe3)},${mix(0x27, 0xa8)})`;
-      gem.style.boxShadow = `0 0 ${4 + v * 14}px rgba(255,227,168,${(v * 0.8).toFixed(2)})`;
-      label.textContent = hidingIn ? 'W KRYJÓWCE' : lying ? (covered ? 'LEŻYSZ · W CIENIU' : 'LEŻYSZ') : crouching ? 'KUCASZ' : '';
-    },
-  };
+    if (!reaches(_from.copy(_p), pos, colliders)) continue;
+    if (o.isSpotLight && isGuardTorch(o)) {
+      // A guard's torch: a beam on you lights you up almost fully, however far away he is.
+      light += beamStrength(Math.acos(Math.min(1, _d.dot(_dir))), o.angle, Math.sqrt(d2), o.distance || 30);
+    } else light += LIGHT.perLamp * o.intensity / (1 + d2);
+  }
+  // Your torch gives you away only if its light gets out (rays through the colliders, lightEscape.js).
+  torchSeen = flashlightOn ? Math.min(1, givesAway) * torchExposure(openShare(pos, aim, colliders)) : 0;
+  rawLight = light;
+  return currentVisibility();
 }

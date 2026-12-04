@@ -15,8 +15,7 @@ export const GUARD_TUNING = {
   reactionDelay: 1.8,       // s before he reacts to seeing you. Sober would be 0.4
 
   arrivalGrace: 8,          // s after the raid starts in which he cannot notice you at all
-  hearWalking: 18,          // m
-  hearRunning: 30,          // m
+  hearRunning: 30,          // m — how far a drunk man hears you running on a quiet night (walking is heard at half of it, a slow crouch ~4 m; see HEARING in data/stealth.js)
 
   drinkEvery: [25, 40],     // s, random in range. Beam drops to the ground: free window
   drinkFor: 4,              // s
@@ -70,7 +69,7 @@ export const GUARD_VARIANT_TUNING = {
   // The second crew (see DUO_TUNING below). КАПИШОН: young, quick, sharp eyes and ears, never gets
   // tired of it. МУСОР: old, heavy, slow to react, hits like a door. Neither drinks; neither has a dog.
   kapiszon: { walkSpeed: 1.55, chaseSpeed: 3.3, turnSpeed: 3.6, viewDistance: 26, coneAngle: 85, coneSway: 10, coneSwayPeriod: 3,
-    reactionDelay: 0.6, hearWalking: 22, hearRunning: 36, chaseMaxTime: 15, windup: 0.35, swingTime: 0.12, recoverTime: 0.5,
+    reactionDelay: 0.6, hearRunning: 36, chaseMaxTime: 15, windup: 0.35, swingTime: 0.12, recoverTime: 0.5,
     hitDamage: 10, hitReach: 1.45, drinkEvery: [9999, 9999], smokeEvery: [9999, 9999] },
   musor:    { walkSpeed: 1.0, chaseSpeed: 2.3, turnSpeed: 1.6, viewDistance: 18, coneAngle: 65, reactionDelay: 2.2, chaseMaxTime: 6,
     windup: 0.7, swingTime: 0.15, recoverTime: 1.1, hitDamage: 45, hitReach: 1.7, drinkEvery: [9999, 9999],
@@ -108,7 +107,7 @@ export const DUO_TUNING = {
     noise: 100,             // noise meter jump from the bang (everything within earshot wakes)
     chaseMult: 1.7,         // every guard's chase lasts this much longer after the alarm
     flashFor: 0.25,         // s of muzzle flash
-    text: 'ALARM! Wszyscy strażnicy na ciebie — żadnych układów do końca wyprawy. Uciekaj!',
+    text: 'ALARM! Żadnych układów do końca wyprawy.',
   },
 };
 
@@ -123,7 +122,7 @@ export const PATROL_TUNING = {
   reactionDelay: 0.7,       // s in view before you are caught (the drunk guard needs 1.8)
   forgetRate: 1.5,          // how fast the "spotted" timer runs down when you leave the cone
   arrivalGrace: 6,          // s after you arrive in which they cannot notice you
-  hearRunning: 10,          // m: a running player is heard this close, even behind a wall
+  hearRunning: 34,          // m: a sober, sharp-eared soldier hears you RUNNING this far in the open (walking half; walls muffle it)
   runSpeed: 4.2,            // m/s: faster than this counts as running
   maxJump: 1.5,             // a bigger jump in one frame is a teleport, not running
   investigateFor: 4,        // s spent looking at a sound before going back to the route
@@ -132,6 +131,14 @@ export const PATROL_TUNING = {
   noiseRadius: { gate: 24, grinder: 30, cut: 8, breaker: 40, door: 12, hide: 5 }, // hide: stepping out of a locker (#152) // door: a creaking hinge (#151)
   stepEvery: 0.72,          // s between boot sounds
   stepVolume: 0.5,
+};
+
+// How far a guard's voice carries (src/raid/guardBubble.js, and the subtitles in depot.js).
+// You learn what the bots say only by standing close enough to see the bubble over their heads.
+export const SPEECH = {
+  talkRange: 10,            // m — normal talk, muttering, a line to himself
+  shoutRange: 20,           // m — a SHOUT (summon, chase, beat, release): carries twice as far
+  fadeShare: 0.8,           // the bubble starts fading out at this share of the range, gone at the range
 };
 
 // The guards' hut (src/raid/guardHut.js). Rolled once per raid, before you arrive.
@@ -180,6 +187,10 @@ export const DOG_NAMES = ['Шарик', 'Бим', 'Полкан', 'Тузик', 
 // Every line must tell the player which state he is in — the player is listening in the
 // dark and cannot see him. pl is for us, it never shows in the game.
 export const GUARD_LINES = {
+  cordon: [   // the office alarm rings: the order to surround it
+    { ru: 'Окружай здание!', pl: 'Otaczać budynek!' },
+    { ru: 'Тревога в конторе! Все к зданию!', pl: 'Alarm w kantorze! Wszyscy do budynku!' },
+  ],
   patrol: [
     { ru: 'Тридцать лет на этих рельсах... тридцать.', pl: 'Trzydzieści lat na tych szynach... trzydzieści.' },
     { ru: 'Зарплату не платят, а я ходи.', pl: 'Pensji nie płacą, a ja mam chodzić.' },

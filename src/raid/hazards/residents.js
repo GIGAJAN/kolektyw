@@ -1,5 +1,5 @@
 // Panel block danger: residents behind their doors. Running (and cutting cable
-// ends) near a resident door raises a noise meter. At the first mark someone
+// ends) near a resident door raises their unease (no bar: you hear it, see the lines below). At the first mark someone
 // shouts; at the top they "call the militia" and you have a few seconds to go
 // quiet before you are caught. Data: src/data/hazards.js
 import * as THREE from 'three';
@@ -36,7 +36,6 @@ export function createResidents({ doors, camera, scene, hud, failRaid, isPlaying
     else if (e.detail?.kind === 'breaker') noise = Math.min(1.2, noise + H.breakerGain);
   };
   window.addEventListener('raid:noise', onNoise);
-  hud.noise(0);
 
   return {
     update(dt) {
@@ -51,21 +50,20 @@ export function createResidents({ doors, camera, scene, hud, failRaid, isPlaying
       const loud = Math.max(speed > H.runSpeed ? 1 : 0, currentNoise() > 0.6 ? currentNoise() : 0);
       if (loud > 0) noise += H.runGain * loud * closeness() * dt;
       noise = Math.max(0, Math.min(1.2, noise - H.decay * dt));
-      hud.noise(Math.min(1, noise));
       window.dispatchEvent(new CustomEvent('raid:tension', { detail: { source: 'residents', level: Math.min(1, noise) } })); // the score listens
 
       if (countdown === null) {
         if (noise >= H.alarmAt) {
           countdown = H.countdown;
           playUI(raidBuffer('creak'), { volume: 0.6, scene });
-          hud.say('Zza drzwi: „Dzwonię na milicję!” Przestań hałasować!', 0);
+          hud.say('Zza drzwi: „Dzwonię na milicję!”', 0);
         } else if (noise >= H.warnAt && !warned) {
           warned = true;
           hud.say('Zza drzwi: „Kto tam łazi?! Cicho!”');
         } else if (noise < H.calmBelow) warned = false;
       } else if (noise < H.calmBelow) {
         countdown = null;
-        hud.say('Za drzwiami cisza. Udało się.', 2200);
+        hud.say('Cisza za drzwiami.', 2200);
       } else {
         countdown -= dt;
         if (countdown <= 0) { countdown = null; hud.say(''); failRaid('residents'); }

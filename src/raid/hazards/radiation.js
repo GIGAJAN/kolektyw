@@ -28,7 +28,7 @@ export function createRadiation({ rooms, camera, scene, hud, failRaid, isPlaying
         : away < H.nearRange ? H.ticksNear * (1 - away / H.nearRange) : 0;
       if (Math.random() < rate * dt) playUI(raidBuffer('geiger'), { volume: H.tickVolume, scene });
 
-      if (dose >= H.warnAt && !warned) { warned = true; hud.say('Dozymetr trzeszczy jak szalony. Wynoś się z tego pokoju!'); }
+      if (dose >= H.warnAt && !warned) { warned = true; hud.say('Dozymetr trzeszczy.'); }
       else if (dose < H.warnAt * 0.5) warned = false;
       if (dose >= 1) { over = true; hud.say(''); failRaid('radiation'); }
     },

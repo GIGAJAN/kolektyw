@@ -9,6 +9,8 @@ import { raidBuffer } from './raidSounds.js';
 import { createAmbience } from './ambience.js';
 import { isCrouching, surfaceAt } from '../stealth.js';
 import { SURFACES } from '../../data/stealth.js';
+import { WATER } from '../../data/water.js';
+import { sampleWater, byDepth } from '../water.js';
 
 // Generated buildings all borrow 'building'; tell them apart by their acoustics tag, and give
 // an unknown type the indoor or outdoor default (data/raidSounds.js).
@@ -41,10 +43,22 @@ export function createPlaceSounds({ scene, camera, placeId }) {
   function footstep(running, landing = 0) {
     const floor = SURFACES[surfaceAt(camera.position.x, camera.position.z)];
     playUI(raidBuffer(floor?.sound ?? 'stepConcrete'), {
-      volume: landing ? P.landVolume * Math.min(1.6, 0.6 + landing * 0.35) : (running ? P.runVolume : P.walkVolume) * (isCrouching() ? P.crouchVolume : 1),
+      volume: (landing ? P.landVolume * Math.min(1.6, 0.6 + landing * 0.35) : (running ? P.runVolume : P.walkVolume) * (isCrouching() ? P.crouchVolume : 1))
+        * (floor?.sound === 'stepWater' ? byDepth([[WATER.minDepth, WATER.stepVolume[0]], [WATER.stepFullDepth, WATER.stepVolume[1]]], sampleWater(camera.position.x, camera.position.z)) : 1), // softer in shallow water
       rate: 1 + (Math.random() * 2 - 1) * P.pitchJitter,
       scene,
     });
+  }
+
+  // A splash stepping into water and a smaller one stepping out.
+  let wasWet = false;
+  function watchWater() {
+    const d = sampleWater(camera.position.x, camera.position.z);
+    const wet = wasWet ? d > WATER.minDepth - WATER.splashHysteresis : d > WATER.minDepth;
+    if (wet !== wasWet) {
+      wasWet = wet;
+      playUI(raidBuffer(wet ? 'splashIn' : 'splashOut'), { volume: wet ? WATER.splashIn : WATER.splashOut, rate: 1 + (Math.random() * 2 - 1) * P.pitchJitter, scene });
+    }
   }
 
   window.addEventListener('raid:noise', (e) => { if (e.detail?.kind === 'land' && scene.visible !== false) footstep(true, e.detail.height ?? 1); });
@@ -58,7 +72,8 @@ export function createPlaceSounds({ scene, camera, placeId }) {
     const dz = camera.position.z - last.z;
     const dist = Math.hypot(dx, dz);
     last.copy(camera.position);
-    if (!haveLast || dist > P.maxJump || !playing) { haveLast = true; walked = 0; return; }
+    if (!haveLast || dist > P.maxJump || !playing) { haveLast = true; walked = 0; wasWet = sampleWater(camera.position.x, camera.position.z) > WATER.minDepth; return; }
+    watchWater();
     if (dist < 0.001) { walked = Math.min(walked, P.walkStride * 0.5); return; } // standing still: silence
     const running = dist / dt > P.runSpeed;
     walked += dist;
@@ -73,6 +88,7 @@ export function createPlaceSounds({ scene, camera, placeId }) {
     ambience.stop();
     haveLast = false;
     walked = 0;
+    wasWet = false;
   }
 
   return { update, stop };

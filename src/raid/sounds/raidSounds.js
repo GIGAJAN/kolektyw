@@ -79,6 +79,22 @@ function footstepOn(kind) {
   });
 }
 
+// Wading (src/raid/water.js): a dull slosh of low-passed noise, a muffled thud of the boot on the mud
+// and a couple of small gurgling bloops. No bright splash: it is a still, murky ditch.
+// big: 1 = a step into the water (a short, bigger splash), 0 = a small splash on the way out.
+function wadeStep(big = 0.5) {
+  const slosh = lowpass(rand(700, 1100));
+  const spray = highpass(1500);
+  const bloops = Array.from({ length: big > 0.6 ? 3 : 2 }, () => ({ at: rand(0.04, 0.24), f: rand(260, 480) }));
+  return makeBuffer(0.4 + big * 0.1, (t) => {
+    let s = slosh(noise()) * env(t, 0.03, 0.09 + big * 0.06) * 0.8;
+    s += Math.sin(TAU * 70 * t) * env(t, 0.003, 0.05) * 0.5;
+    s += spray(noise()) * env(t, 0.01, 0.04) * 0.12 * big;
+    for (const b of bloops) { const d = t - b.at; if (d > 0) s += Math.sin(TAU * (b.f + 700 * d) * d) * Math.exp(-d / 0.035) * 0.16; }
+    return s;
+  });
+}
+
 function footstep(kind, power = 1) {
   const dust = lowpass(kind === 'gravel' ? 3200 : 2000);
   const stones = Array.from({ length: kind === 'gravel' ? 10 : 3 }, () => ({ at: rand(0, 0.14), amp: rand(0.3, 1) }));
@@ -544,6 +560,27 @@ function bang() {
   });
 }
 
+// The depot office's burglar alarm: a Soviet loud electric bell ("gromkiy zvonok"). A motor-driven hammer
+// rattles on a big dented gong, ~17 strikes a second, sour and out of tune (two close partials beat against
+// each other), with the mains buzz of the coil under it and a hard clip. Rings 1.5 s, a short gap, again.
+function alarmBell() {
+  const edge = highpass(1800);
+  const buzz = lowpass(700);
+  const PARTS = [[1180, 1], [1241, 0.8], [1890, 0.55], [2710, 0.4], [3560, 0.25]];   // the dented gong
+  const RATE = 17, RING = 1.55, TOTAL = 2.3;
+  return loopBuffer(TOTAL, (t) => {
+    if (t > RING + 0.35) return 0;
+    const open = t < RING ? Math.min(1, t / 0.03, (RING - t) / 0.04) : 0;      // the motor starts and stops quickly
+    const since = ((t * RATE) % 1) / RATE;                                      // s since this strike
+    let s = 0;
+    for (const [f, a] of PARTS) s += Math.sin(TAU * f * t) * a * Math.exp(-since / (0.045 / (1 + f / 3000)));
+    s += edge(noise()) * Math.exp(-since / 0.004) * 0.9;                        // the hammer's click
+    s += buzz(Math.sign(Math.sin(TAU * 100 * t)) * 0.5 + noise() * 0.1) * 0.35; // coil buzz at twice the mains
+    const tail = t >= RING ? Math.exp(-(t - RING) / 0.12) * Math.sin(TAU * 1180 * t) * 0.35 : 0;   // the gong rings on a moment
+    return Math.tanh((s * open * 0.8 + tail) * 1.9) * 0.95;
+  }, 0.1);
+}
+
 // --- the catalogue -------------------------------------------------------------
 // name -> { variants: how many random versions, make(variant) }
 const RECIPES = {
@@ -553,6 +590,9 @@ const RECIPES = {
   stepGlass: { variants: 3, make: () => footstepOn('glass') },
   stepWood: { variants: 3, make: () => footstepOn('wood') },
   stepPuddle: { variants: 3, make: () => footstepOn('puddle') },
+  stepWater: { variants: 3, make: () => wadeStep(0.5) },
+  splashIn: { variants: 2, make: () => wadeStep(1) },
+  splashOut: { variants: 2, make: () => wadeStep(0.2) },
   stepSand: { variants: 3, make: () => footstepOn('sand') },
   stepDirt: { variants: 3, make: () => footstepOn('dirt') },
   guardStep: { variants: 2, make: () => guardStep(false) },
@@ -589,6 +629,7 @@ const RECIPES = {
   spark: { variants: 2, make: spark },
   zap: { variants: 1, make: zap },
   breaker: { variants: 1, make: breaker },
+  alarmBell: { variants: 1, make: alarmBell },
 };
 
 const cache = new Map();

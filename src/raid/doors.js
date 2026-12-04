@@ -15,28 +15,34 @@ const CENTER = new THREE.Vector2(0, 0);
 
 // One door leaf in a doorway. alongX: the wall runs along x. mid: the doorway's centre
 // along the wall, fixed: the wall line. Returns a door { group, collider, closed, open, ... }.
-export function makeDoor({ alongX, mid, fixed, width, height, T, mat, steel = false, open = false }) {
-  const w = width - 0.06, thick = 0.05;
+// Optional: flip = hinged on the far (higher) side of the doorway; lift = the leaf starts this high above the floor
+// (a toilet cubicle); ajar = start open by this many radians (signed, see toggle) instead of shut or wide open;
+// onUse(door) = called whenever someone opens or closes it (the depot office alarm listens at its front door).
+export function makeDoor({ alongX, mid, fixed, width, height, T, mat, steel = false, open = false, flip = false, lift = 0, ajar = 0, onUse = null }) {
+  const w = width - 0.06, thick = 0.05, hh = height - 0.04 - lift;
+  const dir = flip ? -1 : 1;                     // the leaf runs from its hinge towards +1 (or -1 when flipped)
   const pivot = new THREE.Group(); // turns about the hinge at one side of the doorway
-  if (alongX) pivot.position.set(mid - width / 2 + 0.03, 0, fixed);
-  else { pivot.position.set(fixed, 0, mid - width / 2 + 0.03); pivot.rotation.y = -Math.PI / 2; }
-  const leaf = new THREE.Mesh(new THREE.BoxGeometry(w, height - 0.04, thick), mat);
-  leaf.position.set(w / 2, (height - 0.04) / 2, 0);
+  const hinge = flip ? mid + width / 2 - 0.03 : mid - width / 2 + 0.03;
+  if (alongX) pivot.position.set(hinge, 0, fixed);
+  else { pivot.position.set(fixed, 0, hinge); pivot.rotation.y = -Math.PI / 2; }
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(w, hh, thick), mat);
+  leaf.position.set(dir * w / 2, lift + hh / 2, 0);
   leaf.castShadow = true;
   pivot.add(leaf);
   // A handle, so it reads as a door and not a board.
   const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.06), new THREE.MeshStandardMaterial({ color: 0x2b2d27, roughness: 0.6 }));
-  handle.position.set(w - 0.1, 1.0, 0);
+  handle.position.set(dir * (w - 0.1), Math.max(1.0, lift + 0.6), 0);
   pivot.add(handle);
   const closed = alongX
-    ? new THREE.Box3(new THREE.Vector3(mid - width / 2, 0, fixed - T / 2), new THREE.Vector3(mid + width / 2, height, fixed + T / 2))
-    : new THREE.Box3(new THREE.Vector3(fixed - T / 2, 0, mid - width / 2), new THREE.Vector3(fixed + T / 2, height, mid + width / 2));
+    ? new THREE.Box3(new THREE.Vector3(mid - width / 2, lift, fixed - T / 2), new THREE.Vector3(mid + width / 2, height, fixed + T / 2))
+    : new THREE.Box3(new THREE.Vector3(fixed - T / 2, lift, mid - width / 2), new THREE.Vector3(fixed + T / 2, height, mid + width / 2));
+  const start = ajar || (open ? dir * Math.PI / 2 * 0.95 : 0);
   const door = {
-    group: pivot, leaf, closed, steel, alongX,
-    collider: open ? new THREE.Box3().makeEmpty() : closed.clone(),
-    open,
-    angle: open ? Math.PI / 2 * 0.95 : 0, // how far it's swung now
-    want: open ? Math.PI / 2 * 0.95 : 0,  // ...and where it's going (+ or - picks the side)
+    group: pivot, leaf, closed, steel, alongX, flip, onUse,
+    collider: start ? new THREE.Box3().makeEmpty() : closed.clone(),
+    open: start !== 0,
+    angle: start, // how far it's swung now
+    want: start,  // ...and where it's going (+ or - picks the side)
     speed: 1,
     at: new THREE.Vector3(),              // the doorway's centre in the world (set on start)
   };
@@ -66,8 +72,11 @@ export function createDoors({ camera, player, isPlaying }) {
       door.want = 0;
     } else {
       // Swing away from you: which side of the wall are you on?
-      const mySide = door.alongX ? Math.sign(camera.position.z - door.at.z) : Math.sign(camera.position.x - door.at.x);
-      const sign = door.alongX ? (mySide > 0 ? 1 : -1) : (mySide > 0 ? -1 : 1);
+      // (a door of a turned building, like the depot office, is judged in the building's own frame: door.frame, officeFrame.js)
+      const me = door.frame ? door.frame.toLocal(camera.position.x, camera.position.z) : { x: camera.position.x, z: camera.position.z };
+      const at = door.frame ? door.frame.toLocal(door.at.x, door.at.z) : door.at;
+      const mySide = door.alongX ? Math.sign(me.z - at.z) : Math.sign(me.x - at.x);
+      const sign = (door.alongX ? (mySide > 0 ? 1 : -1) : (mySide > 0 ? -1 : 1)) * (door.flip ? -1 : 1);   // (hinged on the other side: the other way round)
       door.open = true;
       door.want = sign * Math.PI / 2 * 0.95;
       door.collider.makeEmpty(); // passable as soon as it moves
@@ -75,6 +84,7 @@ export function createDoors({ camera, player, isPlaying }) {
     door.speed = quiet ? DOORS.slowSpeed : DOORS.speed;
     playUI(raidBuffer(door.steel ? 'doorCreakSteel' : 'doorCreak'), { volume: quiet ? 0.25 : 0.7, rate: quiet ? 0.7 : 1 });
     if (!quiet) window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'door', at: door.at.clone() } }));
+    door.onUse?.(door);
   }
 
   window.addEventListener('keydown', (e) => {

@@ -53,7 +53,7 @@ export function createLive({ scene, camera, isPlaying }) {
     if (lamp) lamp.material = new THREE.MeshStandardMaterial({ color: 0x2b2d27, roughness: 1 });
     playUI(raidBuffer('breaker'), { volume: L.breakerVolume, scene });
     window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'breaker', amount: L.breakerNoise } }));
-    show('Prąd odcięty. Zrobiło się ciemno, a ten trzask było słychać wszędzie.');
+    show('Prąd odcięty.');
     messageUntil = performance.now() + 3500;
     aimed = false;
   }
@@ -121,7 +121,7 @@ export function createLive({ scene, camera, isPlaying }) {
       // The fuse box prompt.
       if (!isPlaying() || !built.fuseBox) { aimed = false; if (now > messageUntil) show(''); return; }
       aimed = powerOn && findFuse();
-      if (aimed) show(`[${CONTROLS.use.label}] Odetnij prąd (zrobi hałas)`);
+      if (aimed) show(`[${CONTROLS.use.label}] Odetnij prąd`);
       else if (now > messageUntil) show('');
     },
     stop() {

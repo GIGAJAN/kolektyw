@@ -16,6 +16,10 @@
 // nobody takes money until the raid ends. The old one trails behind him, rests a lot, and sends
 // the young one to check noises; he is bribable like the others, and he cuffs you if you go down.
 //
+// While the depot office's alarm rings every guard is in CORDON: he walks to his point on a ring round the building
+// (depot.js hands it out), faces the wall with his torch on it and stands there. He still sees and hears like on
+// patrol: if you run out, the usual suspicion / summon / chase takes over, and he comes back to the ring afterwards.
+//
 // He only hits you if you are standing in front of him and refuse to pay. He only sets
 // the dog on you if you ignore him for the whole countdown. Freezing beats his ears,
 // the swaying beam beats his eyes, stepping back while the baton is up beats the baton,
@@ -27,9 +31,11 @@ import {
 } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam, setFiring, setMuzzleFlash } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
-import { steer, blocksSight } from './navObstacles.js';
-import { SPOT } from '../data/stealth.js';
+import { steer, blocksSight, freeSpotNear } from './navObstacles.js';
+import { SPOT, HEARING, EYE } from '../data/stealth.js';
+import { hearThreshold, hearingMargin, sightMargin, eyeSensitivity, fillFactor, coverOf, moveLevelOf } from './detection.js';
 import { CONTROLS } from '../data/controls.js';
+import { OFFICE_ALARM } from '../data/officeAlarm.js';
 
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
@@ -122,6 +128,7 @@ export class GuardPost {
     this.roughSources = [];  // functions (x, z) -> 0..1 how bad the going is (ballast, rails); slows him down
     this.rooms = [];        // other buildings you can walk into (the goods shed): same door logic
     this.partner = null;    // the other guard: drinking together, they get up together
+    this.cordon = null;     // { point, face }: his place on the ring round the alarmed office, while the alarm rings
     this.nav = null;        // big things to walk round ({x0,z0,x1,z1}, navObstacles.js)
     this.sightBoxes = null; // big things he can't see through
     this.targetId = null;   // multiplayer: which player he's dealing with (see depot.js)
@@ -226,6 +233,7 @@ export class GuardPost {
     this.sinceDrink = 0;
     this.nextSmoke = between(T.smokeEvery);
     this.sinceSmoke = 0;
+    this.cordon = null;
     this.lastKnown.set(0, 0, 0);
     this.awareness = 0; // 0..1: how sure he is that someone's there (1 = he's seen you)
     this.paid = false;
@@ -387,9 +395,9 @@ export class GuardPost {
   showLate() {
     this.lateShown = true;
     if (this.alarmed) { this.onPrompt(DUO.alarm.text); return; }
-    if (this.role === 'young') { this.onPrompt('Ten młody nie bierze łapówek — uciekaj'); return; }
-    if (this.role === 'old' && this.carrying()) { this.onPrompt('Masz złom przy sobie — stary nie bierze, bije. Uciekaj'); return; }
-    this.onPrompt(`Za późno na układy — ${this.hasDog ? 'pies spuszczony' : 'strażnik idzie po ciebie'}, uciekaj`);
+    if (this.role === 'young') { this.onPrompt('Ten młody nie bierze łapówek'); return; }
+    if (this.role === 'old' && this.carrying()) { this.onPrompt('Stary nie bierze łapówek, kiedy masz złom'); return; }
+    this.onPrompt('Za późno na układy');
   }
 
   /** What it costs right now to make him stop, or 0 if he is not taking money. */
@@ -485,36 +493,96 @@ export class GuardPost {
     if (this.state !== 'investigate') { this.say('suspicious'); this.setState('investigate'); } else this.timer = 0;
   }
 
+  // --- the office alarm's cordon ----------------------------------------------
+
+  /** The office alarm went off: go to `point` (on the ring) and face `face` (a spot on the wall). speak: he shouts the order. */
+  startCordon(point, face, speak = false) {
+    this.cordon = { point: point.clone(), face: face.clone() };
+    if (this.rest) {            // the alarm wakes the hut
+      this.rest = null;
+      setSeated(this.guard, null);
+      if (this.dogMode === 'resting') this.dogMode = 'returning';
+    }
+    // Busy with you (suspicious, chasing...): he finishes that first and joins the ring when he is back on his rounds (update()).
+    if (['patrol', 'smoke', 'drink', 'giveup', 'bribed', 'asleep', 'vodka'].includes(this.state)) {
+      if (speak) this.say('cordon');
+      this.setState('cordon');
+    }
+  }
+
+  /** The alarm is over: back to the rounds. */
+  endCordon() {
+    this.cordon = null;
+    if (this.state === 'cordon') this.setState('patrol');
+  }
+
   // --- senses -------------------------------------------------------------
 
-  // He can see you if you're in his beam, close enough for how lit you are, and nothing's in between.
-  sees(dist, toPlayer, swayDeg, player = {}) {
+  // The numbers his eyes work with (detection.js): how far he sees, how wide his good view is, how you move.
+  sightOpts(player = {}) {
     const T = this.t;
-    const vis = player.vis ?? 1;
-    const close = SPOT.minRange * (1 - SPOT.hiddenCut * (player.hidden ?? 0)); // lying under a wagon: not even up close
-    // In the dark only up close; with a cigarette in his face he sees less far still.
-    const range = T.viewDistance * (this.state === 'smoke' ? T.smokeSight : 1) * (close + (1 - SPOT.minRange) * vis);
-    if (this.state === 'drink' || dist > range) return false;
+    return {
+      viewDistance: T.viewDistance * (this.state === 'smoke' ? T.smokeSight : 1),   // with a cigarette in his face he sees less far
+      eyeScale: T.coneAngle / EYE.refCone,
+      moveLevel: moveLevelOf(player.moving, player.running),
+    };
+  }
+
+  // Degrees between where he is looking (his body + the swaying beam) and a direction to you.
+  gazeOffset(toPlayer, swayDeg) {
+    _w.set(0, 0, 1).applyQuaternion(this.guard.quaternion);        // the model faces +z
+    const fwd = Math.atan2(_w.x, _w.z);
+    const diff = THREE.MathUtils.radToDeg(Math.atan2(toPlayer.x, toPlayer.z) - fwd) - swayDeg;
+    return (((diff + 180) % 360) + 360) % 360 - 180;
+  }
+
+  // He sees you when your visibility beats what his eye needs at that distance and angle (detection.js sightMargin):
+  // sharp in the middle of his view, fading to the edge, nothing behind; and nothing may be in the way.
+  sees(dist, toPlayer, swayDeg, player = {}) {
+    this.seeMargin = 0;
+    if (this.state === 'drink') return false;
+    const opts = this.sightOpts(player);
+    if (dist > opts.viewDistance) return false;
+    const off = this.gazeOffset(toPlayer, swayDeg);
+    if (eyeSensitivity(off, opts.eyeScale, opts.moveLevel) <= 0) return false;
     // Which parts of you can he see? Head, chest, knees: behind a crate maybe only your head sticks out.
     const points = player.points ?? [player.position ?? _w.copy(this.guard.position).addScaledVector(toPlayer, dist)];
     let clear = 0;
     for (const pt of points) if (this.clearLine(pt)) clear++;
     this.seenShare = clear / points.length;
     if (clear === 0) return false;
-    _w.set(0, 0, 1).applyQuaternion(this.guard.quaternion);        // the model faces +z
-    const fwd = Math.atan2(_w.x, _w.z);
-    const ang = Math.atan2(toPlayer.x, toPlayer.z);
-    let diff = THREE.MathUtils.radToDeg(ang - fwd);
-    diff = (((diff + 180) % 360) + 360) % 360 - 180;
-    // The beam sways, so whether he is looking at you depends on the moment.
-    return Math.abs(diff - swayDeg) < T.coneAngle / 2;
+    this.seeMargin = sightMargin((player.vis ?? 1) * 100, dist, off, opts, coverOf(this.seenShare), player.hidden ?? 0);
+    return this.seeMargin >= 1;
   }
 
-  // How loud you are (stealth.js: crouching ~0.1, walking 0.5, running or landing 1) sets how far he hears you.
+  // His ears (detection.js): your noise level fades with distance and walls muffle it. Freeze and he hears nothing.
   hears(dist, player) {
+    const level = 100 * (player.noise ?? (!player.moving ? 0 : player.running ? 1 : 0.5));
+    if (level <= 0) return false;
+    const thr = hearThreshold(this.t.hearRunning);
+    if (hearingMargin(level, dist, thr) < 1) return false;   // too quiet even in the open: skip the wall checks
+    return hearingMargin(level, dist, thr, this.muffleTo(player.position)) >= 1;
+  }
+
+  // How much the things between him and a point dull a sound (1 = nothing in the way).
+  muffleTo(p) {
+    let m = 1;
+    if (this.wallBetween(p)) m *= HEARING.wall;
+    if (this.sightBoxes && blocksSight(this.guard.position, p, this.sightBoxes)) m *= HEARING.bigThing;
+    return m;
+  }
+
+  // For the HUD bars (stealthBars.js): where he is, where he looks and how well he sees and hears.
+  watcher() {
     const T = this.t;
-    const noise = player.noise ?? (!player.moving ? 0 : player.running ? 1 : T.hearWalking / T.hearRunning);
-    return noise > 0 && dist < T.hearRunning * noise; // freeze and he cannot hear you
+    _w.set(0, 0, 1).applyQuaternion(this.guard.quaternion);
+    const o = this.sightOpts();
+    return {
+      x: this.guard.position.x, z: this.guard.position.z,
+      gazeDeg: THREE.MathUtils.radToDeg(Math.atan2(_w.x, _w.z)) + this.swayDeg,
+      hearThreshold: hearThreshold(T.hearRunning), viewDistance: o.viewDistance, eyeScale: o.eyeScale,
+      muffle: (x, z) => this.muffleTo(_eye.set(x, 1.5, z)),
+    };
   }
 
   // Is there open air between his eyes and you? Crates block it, and so do the brick
@@ -542,11 +610,9 @@ export class GuardPost {
     return true;
   }
 
-  // Seeing you fills his awareness, faster the more lit you are; losing you drains it.
+  // Seeing you fills his awareness, faster the further your visibility is above his threshold; losing you drains it.
   watch(seen, player, dt, faster = 1) {
-    // Only your head showing? He's slower to be sure.
-    const share = 0.35 + 0.65 * (this.seenShare ?? 1);
-    if (seen) this.awareness = Math.min(1, this.awareness + dt * SPOT.rate * faster * share * Math.max(0.15, player.vis ?? 1));
+    if (seen) this.awareness = Math.min(1, this.awareness + dt * SPOT.rate * faster * fillFactor(this.seeMargin ?? 1));
     else this.awareness = Math.max(0, this.awareness - dt * SPOT.forget);
   }
 
@@ -558,19 +624,52 @@ export class GuardPost {
   // --- movement -----------------------------------------------------------
 
   moveToward(target, speed, dt) {
+    const real = target;
+    target = this.unstick(target, speed, dt);
     const goal = this.via(this.guard.position, target);
     _v.subVectors(goal, this.guard.position);
     _v.y = 0;
     const d = _v.length();
     // A stand-in just outside the box the target is in (navObstacles.js) counts as the target.
     const final = goal === target || goal.standIn;
+    if (final && d < 0.4 && this.stuckCheck) Object.assign(this.stuckCheck, { t: 0, x: this.guard.position.x, z: this.guard.position.z });   // standing where he was sent isn't "stuck"
     if (!final && d < 0.05) return Infinity;
-    if (d < 0.05) return 0;
+    if (d < 0.05) return target === real ? 0 : Infinity;
     _v.normalize();
     speed *= this.roughness(this.guard.position, _v);
     this.guard.position.addScaledVector(_v, Math.min(speed * dt, d));
     this.faceDirection(_v, dt);
-    return final ? d : Infinity;   // a detour through the door is not "arrived"
+    return final && target === real ? d : Infinity;   // a detour through the door (or a step out of a jam) is not "arrived"
+  }
+
+  /**
+   * Stuck detector (movement only): if he has been told to walk for 1.5 s and has got less
+   * than a fifth of the way he should have, he steps to a free spot nearby first (1.5 s),
+   * then carries on. Catches being wedged in a gap or dithering between two corners.
+   */
+  unstick(target, speed, dt) {
+    const p = this.guard.position;
+    const st = this.stuckCheck ?? (this.stuckCheck = { t: 0, x: p.x, z: p.z, spot: null, until: 0, last: this.age });
+    // Only a run of walking counts: after any pause (smoking, standing) start the window afresh.
+    if (this.age - st.last > 0.3) { st.t = 0; st.x = p.x; st.z = p.z; st.spot = null; }
+    st.last = this.age;
+    if (st.spot) {
+      st.until -= dt;
+      if (st.until > 0 && groundDist(p, st.spot) > 0.3) return st.spot;
+      st.spot = null; st.t = 0; st.x = p.x; st.z = p.z;
+    }
+    // A goal that keeps changing (he sees you, loses you...) is not a jam: start the window again.
+    if (st.tx === undefined || Math.hypot(target.x - st.tx, target.z - st.tz) > 1) { st.t = 0; st.x = p.x; st.z = p.z; st.tx = target.x; st.tz = target.z; }
+    st.t += dt;
+    if (st.t >= 1.5) {
+      const moved = Math.hypot(p.x - st.x, p.z - st.z);
+      st.t = 0; st.x = p.x; st.z = p.z;
+      if (moved < speed * 1.5 * 0.2 && groundDist(p, target) > 1.2 && this.nav) {
+        const spot = freeSpotNear(p, this.nav);
+        if (spot) { st.spot = spot; st.until = 1.5; return spot; }
+      }
+    }
+    return target;
   }
 
   heightAt(x, z) {
@@ -654,6 +753,7 @@ export class GuardPost {
     this.fireCd -= dt;
     this.delegateCd -= dt;
     if (this.flashT > 0) { this.flashT -= dt; setMuzzleFlash(this.guard, this.flashT > 0); }
+    if (this.cordon && this.state === 'patrol') this.setState('cordon');   // done with you: back to the ring
 
     _v.subVectors(player.position, this.guard.position);
     _v.y = 0;
@@ -725,6 +825,27 @@ export class GuardPost {
         if (alert) {
           this.lastKnown.copy(player.position);
           if (this.role === 'old' && this.delegate(player)) break;      // "Капишон, проверь!"
+          this.say('suspicious');
+          this.setState(this.role === 'young' ? 'investigate' : 'suspicious');
+        }
+        break;
+      }
+
+      case 'cordon': {
+        const c = this.cordon;
+        if (!c) { this.setState('patrol'); break; }
+        if (groundDist(this.guard.position, c.point) > OFFICE_ALARM.ring.arrive) {
+          pace = T.chaseSpeed * OFFICE_ALARM.ring.pace;
+          this.moveToward(c.point, pace, dt);
+          moving = true;
+        } else {
+          this.faceDirection(_w.subVectors(c.face, this.guard.position).setY(0).normalize(), dt);   // torch on the wall
+        }
+        // He watches and listens as on patrol (no arrival grace: he has been here a while).
+        this.watch(this.sees(dist, toPlayer, swayDeg, player), player, dt);
+        if (this.awareness >= 0.5 || this.hears(dist, player) || this.dogSmells(player)) {
+          this.lastKnown.copy(player.position);
+          if (this.role === 'old' && this.delegate(player)) break;
           this.say('suspicious');
           this.setState(this.role === 'young' ? 'investigate' : 'suspicious');
         }
@@ -851,8 +972,7 @@ export class GuardPost {
           this.faceDirection(toPlayer, dt);
         }
         const left = Math.max(0, Math.ceil(this.summonLeft));
-        const threat = this.hasDog ? 'spuści psa' : 'sam po ciebie przyjdzie';
-        this.onPrompt(`Podejdź do niego i zapłać ${T.bribePrice} (${CONTROLS.use.label})   ·   inaczej ${threat} za ${left} s`);
+        this.onPrompt(`${CONTROLS.use.label} — zapłać ${T.bribePrice} z bliska   ·   ${left} s`);
         if (this.sayTimer > 4) { this.say(this.summonLeft < T.summonTime / 3 ? 'summonLate' : 'summon'); this.sayTimer = 0; }
 
         if (dist < T.shakedownRange && !this.unreachable) {
@@ -873,7 +993,7 @@ export class GuardPost {
         // fill in a form, and he says so.
         this.faceDirection(toPlayer, dt);
         const left = Math.max(0, Math.ceil(T.shakedownPatience - this.timer));
-        this.onPrompt(`${CONTROLS.use.label} — zapłać ${this.price()}   ·   ${this.name.formal} czeka jeszcze ${left} s`);
+        this.onPrompt(`${CONTROLS.use.label} — zapłać ${this.price()}   ·   ${left} s`);
         if (this.sayTimer > 2.6) { this.say('shakedown'); this.sayTimer = 0; }
 
         if (dist > T.escapeRange) {
@@ -1058,10 +1178,11 @@ export class GuardPost {
 
     if (this.dogMode === 'leashed') {
       // On the lead it follows him through doorways too, not through the wall beside them.
-      const target = this.hutVia(this.dog.position, this.heelPoint());
-      const d = groundDist(this.dog.position, target);
+      // Round the wagons and crates too (via), or the lead drags it through them.
+      const heel = this.heelPoint();
+      const d = groundDist(this.dog.position, this.hutVia(this.dog.position, heel));
       if (d > 0.3) {
-        _v.subVectors(target, this.dog.position).setY(0).normalize();
+        _v.subVectors(this.via(this.dog.position, heel), this.dog.position).setY(0).normalize();
         this.dog.position.addScaledVector(_v, Math.min(D.leashedSpeed * dt * 1.4 * this.roughness(this.dog.position, _v), d));
         this.dog.rotation.y = Math.atan2(_v.x, _v.z) + Math.PI;     // the dog model faces -z
         mode = 'walk';

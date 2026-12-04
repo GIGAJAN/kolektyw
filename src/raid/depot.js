@@ -19,6 +19,8 @@ import { createGuardSounds } from './sounds/guardSounds.js';
 import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
 import { currentNoise, currentVisibility, currentBodyPoints, currentHidden } from './stealth.js';
 import { SPOT } from '../data/stealth.js';
+import { setWatchers, setAlarmNoise } from './stealthBars.js';
+import { canHearLine } from './guardBubble.js';
 import { CONTROLS } from '../data/controls.js';
 import { state, saveGame } from '../state.js';
 import { addWagons, WAGONS } from './depotWagons.js';
@@ -32,6 +34,13 @@ import { rollHutEvent, hutMood } from './hutEvents.js';
 import { createHutSounds } from './sounds/hutSounds.js';
 import { DEBUG } from '../debug.js';
 import { createWarehouse } from './depotWarehouse.js';
+import { createOffice } from './depotOffice.js';
+import { OFFICE } from '../data/depotOffice.js';
+import { createOfficeAlarm } from './officeAlarm.js';
+import { SUBSTATION } from '../data/officeAlarm.js';
+import { createSubstation } from './depotSubstation.js';
+import { createDepotAlarm } from './depotAlarm.js';
+import { createDoors } from './doors.js';
 import { createShunter, createBoxWagon, createSiding, createCoupling, BUFFER_REACH } from './depotTrain.js';
 import { createTruck } from './depotTruck.js';
 import { sidingAlignment, createTurnout } from './depotTrack.js';
@@ -54,6 +63,7 @@ import { mergeStatic } from './mergeStatic.js';
 import { GUARD_TUNING, DUO_TUNING } from '../data/guards.js';
 import { SHADOW_TUNING } from '../data/depot.js';
 import { createDepotShadows } from './depotShadows.js';
+import { waterDepthAt } from './water.js';
 
 const MAP = { x0: -40, x1: 62, z0: -62 };      // the depot reaches from x -40 to 62 across, z -62 (south end of the yard)...
 const NORTH = 100;                             // ...up to +100 m north along the tracks
@@ -236,6 +246,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   kennel.rotation.y = Math.PI * 0.8;      // the hole looks away from the hut wall, towards the tracks
   scene.add(tag(kennel, 'wood'));
   colliders.push(new THREE.Box3(new THREE.Vector3(KENNEL.x - 0.75, 0, KENNEL.z - 0.75), new THREE.Vector3(KENNEL.x + 0.75, 1.3, KENNEL.z + 0.75)));
+  const kennelBox = { x0: KENNEL.x - 0.75, z0: KENNEL.z - 0.75, x1: KENNEL.x + 0.75, z1: KENNEL.z + 0.75 };   // the guards' dog walks round it
 
   // The worn paths at the hut: from the door (and round to the kennel) over the plank bridge
   // to the main line, with a branch towards where the guard walks to the north-west.
@@ -249,7 +260,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // About 50 m from the hut: the siding, a dead shunter and two graffiti'd wagons on it,
   // the old goods shed beside it, and a rusted lorry behind the shed.
   // The guards walk round all of it (navBoxes) and can't see through it (sightBoxes).
-  const navBoxes = [hut.navBox];
+  const navBoxes = [hut.navBox, kennelBox];
   // The freight wagons on the main line: guards and dogs walk round them, never under.
   for (const { z } of WAGONS) navBoxes.push({ x0: -1.6, z0: z - 5.2, x1: 1.6, z1: z + 5.2 });
   const sightBoxes = [];
@@ -342,6 +353,27 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const tb = { x0: truckBox.min.x, z0: truckBox.min.z, x1: truckBox.max.x, z1: truckBox.max.z };
   navBoxes.push(tb);
   sightBoxes.push(tb);
+  // The administration office (kontora), in the north-east corner of the yard on the road side, its entrance facing
+  // west towards the shed, with a 3 m lane for the guards on the other sides: two floors, a roof you reach by the
+  // fire-escape ladder (on its north wall). Guards walk round it, can't see through it.
+  const office = createOffice().place(OFFICE.at.x, OFFICE.at.z, OFFICE.turn);
+  scene.add(tag(office.group, 'brick'));
+  colliders.push(...office.colliders);
+  sightBoxes.push(...office.sightBoxes);
+  navBoxes.push(office.navBox);
+  // The transformer substation south of it (the office alarm's wires are in its cabinet): guards never go in.
+  const alarm = createOfficeAlarm();
+  let alarmCtl = null;   // depotAlarm.js, made once the guards exist
+  const substation = createSubstation({ camera, scene, isPlaying, onCut: (i) => alarmCtl.cutWire(i) });
+  scene.add(tag(substation.group, 'brick'));
+  colliders.push(...substation.colliders);
+  sightBoxes.push(...substation.sightBoxes);
+  navBoxes.push(substation.navBox);
+  // Real doors (doors.js: F): the office's front door and rooms, the substation's steel door.
+  const doors = createDoors({ camera, player, isPlaying });
+  const allDoors = [...office.doors, ...substation.doors];
+  doors.setItems(allDoors);
+  colliders.push(...allDoors.map((d) => d.collider));
 
   // The goods yard's concrete fence: a gate for the siding and one for the slab road in
   // its north side (the road gate exactly as wide as the road), holes and a fallen slab elsewhere.
@@ -369,9 +401,10 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     { kind: 'scrap', x: 22.5, z: -3.5, seed: 1, rad: 1.7 },
     { kind: 'drum', x: 31.4, z: 0.6, seed: 2 }, { kind: 'drum', x: 32.0, z: 1.2, seed: 3 },
     { kind: 'drum', x: 31.0, z: 1.4, seed: 4, dent: 0.12 }, { kind: 'drum', x: 30.8, z: -1.4, seed: 5, lying: true, turn: 0.6 },
-    { kind: 'crate', x: 36.6, z: -6.2, seed: 6, size: 1.2, turn: 0.2 }, { kind: 'crate', x: 36.6, z: -6.2, seed: 7, size: 0.9, stackOn: 1.2, turn: 0.5 },
-    { kind: 'crate', x: 37.6, z: -4.2, seed: 8, size: 1.0, turn: -0.3 }, { kind: 'crate', x: 35.9, z: -8.8, seed: 9, size: 1.1, burst: true, turn: 2.6 },
-    { kind: 'bike', x: 38.2, z: -0.8, seed: 10, turn: 1.4 },
+    // (these five stood where the office's forecourt and the guards' lane in front of it are now: moved to the quiet ground behind the shed)
+    { kind: 'crate', x: 39.0, z: -43.5, seed: 6, size: 1.2, turn: 0.2 }, { kind: 'crate', x: 39.0, z: -43.5, seed: 7, size: 0.9, stackOn: 1.2, turn: 0.5 },
+    { kind: 'crate', x: 40.8, z: -41.4, seed: 8, size: 1.0, turn: -0.3 }, { kind: 'crate', x: 37.0, z: -46.8, seed: 9, size: 1.1, burst: true, turn: 2.6 },
+    { kind: 'bike', x: 36.0, z: -39.0, seed: 10, turn: 1.4 },
     { kind: 'crate', x: 24.0, z: 2.2, seed: 17, size: 1.0, turn: 0.4 }, { kind: 'crate', x: 22.9, z: 2.8, seed: 18, size: 0.8, turn: 1.0 },
     // the south edge, behind the shed
     { kind: 'scrap', x: 30.0, z: -52.0, seed: 11, rad: 1.5 },
@@ -379,10 +412,11 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     // the far east side, beyond the guard's lane
     { kind: 'scrap', x: 53.0, z: -44.0, seed: 19, rad: 2.0 },
     { kind: 'drum', x: 54.2, z: -30.2, seed: 14 }, { kind: 'drum', x: 54.9, z: -29.4, seed: 15 }, { kind: 'drum', x: 54.0, z: -28.6, seed: 16, dent: 0.1 },
-    { kind: 'crate', x: 52.4, z: -18.0, seed: 20, size: 1.3, turn: 0.7 }, { kind: 'crate', x: 53.8, z: -16.6, seed: 21, size: 1.0, turn: 0.1 },
-    { kind: 'crate', x: 52.6, z: -17.6, seed: 22, size: 0.9, stackOn: 1.3, turn: 1.2 },
-    { kind: 'scrap', x: 52.0, z: -5.0, seed: 23, rad: 1.6 },
-    { kind: 'drum', x: 41.5, z: 3.0, seed: 24, lying: true, turn: 2.2 },
+    // (the crates made room for the substation, the scrap heap and the drum for the office)
+    { kind: 'crate', x: 52.4, z: -24.0, seed: 20, size: 1.3, turn: 0.7 }, { kind: 'crate', x: 53.8, z: -22.6, seed: 21, size: 1.0, turn: 0.1 },
+    { kind: 'crate', x: 52.6, z: -23.6, seed: 22, size: 0.9, stackOn: 1.3, turn: 1.2 },
+    { kind: 'scrap', x: 51.5, z: -50.5, seed: 23, rad: 1.6 },
+    { kind: 'drum', x: 41.0, z: -48.5, seed: 24, lying: true, turn: 2.2 },
   ];
   const junk = placeJunk(JUNK);
   scene.add(junk.group);
@@ -408,7 +442,9 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const route1 = [V(-5, 17), V(-5, -2), V(-11, -10.5), V(4, -16), V(4.5, -40), V(4.5, -54), V(5, -30), V(4.5, -6), V(4, 13)];
   // СУХАРЬ walks the yard's rim: down the west lane between the fence and the storage track,
   // along the south wall, up the east lane past the lorry, and back along the north side.
-  const route2 = [V(9.2, 5.5), V(9.2, -55.5), V(46, -55.5), V(46, 5.5), V(24, 5.5)];
+  // The office fills the north-east corner (x 40.8..54.8), so the east lane turns west at z -9.5, 3 m south of it,
+  // and goes north in front of its door (x 36.5), then west along the north lane as before.
+  const route2 = [V(9.2, 5.5), V(9.2, -55.5), V(46, -55.5), V(46, -9.5), V(36.5, -9.5), V(36.5, 5.5), V(24, 5.5)];
   // The second crew, КАПИШОН and МУСОР, walk their own beat in the north: the open ground east of the
   // turnouts, up to the far end of the yard and back past the water tower. Nowhere near the other two.
   const routeDuo = [V(20, 62), V(20, 90), V(46, 90), V(52, 60), V(42, 26), V(38, 50)];
@@ -434,12 +470,14 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     [SIGNAL_X, SIGNAL_Z, 2], [-5.2, 14, 1.2], [5.4, 9, 1.2], [3.6, -8, 1.2],
     ...LOOT.map(([x, , z]) => [x, z, 1.5]),
   ];
+  const OFFICE_AREA = office.navBox;
   const blocked = (x, z, c) => {
     if (Math.abs(x) < 3.6 + c || Math.abs(x - DITCH.x) < DITCH.half + 0.8 + c) return true;   // main line and ditch
     if (polyDist(x, z, sidingLine) < 3.4 + c || polyDist(x, z, storageLine) < 3.4 + c || polyDist(x, z, road.line) < 2.8 + c) return true;
     if (polyDist(x, z, loop(route1)) < 1.6 + c || polyDist(x, z, loop(route2)) < 1.6 + c) return true;
     if (inYard(x, z, 1.2 + c) && !(inYard(x, z, -1.2) && (z > 0 || z < -50) && x > 51)) return true;   // only the yard's far corners
     if (x > 19 && x < 42 && z > -50 && z < -10) return true;                                          // the shed and the lorry
+    if (x > OFFICE_AREA.x0 - 1.5 - c && x < OFFICE_AREA.x1 + 1.5 + c && z > OFFICE_AREA.z0 - 1.5 - c && z < OFFICE_AREA.z1 + 1.5 + c) return true;   // the office and its canopy
     return keepClear.some(([kx, kz, kr]) => Math.hypot(x - kx, z - kz) < kr + c);
   };
   const groves = createGroves([
@@ -492,6 +530,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     spotLoot.reroll([
       { spots: LOOT, count: cfg.count, table: cfg.cables },
       { spots: ledgeSpots, count: 2, table: cfg.ledge },
+      { spots: office.lootSpots, count: [1, 2], table: cfg.cables },   // desks and cabinets in the office
       { spots: [[hutSpot.x, hutSpot.y, hutSpot.z, 0.7]], count: 1, chance: cfg.hutChance, table: cfg.hut },
     ]);
   };
@@ -500,7 +539,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const sky = attachSky(scene, { camera, outdoor: true, moon, stealth: true });
 
   // Ladders up the wagon ends (#148): from the roof you see far, but you stand out against the sky.
-  const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders] });
+  const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders, ...office.ladders] });
   // Or hide inside one (#152): the guard walks past, his dog may still sniff you out.
   const hiding = createHiding({ camera, player, isPlaying });
   hiding.setItems([...wagons.spots, ...tower.spots]);
@@ -545,7 +584,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       // Down under the old one's baton, or down with him standing over you: handcuffs, not just a beating.
       const cuffer = by?.canCuff || posts.some((p) => p.canCuff && p.isHostile() && flat2(p.guard.position, camera.position) < DUO_TUNING.old.cuffRange);
       if (cuffer) cuffed();
-      else caught(source === 'dog' ? 'POGRYZIONY' : 'POBITY');
+      else caught(source === 'dog' ? 'POGRYZIONY' : source === 'shock' ? 'PORAŻONY' : 'POBITY');
     }
   }
 
@@ -575,6 +614,8 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // Each guard gets his own sounds (keys, steps, muttering, his dog). A line on the
   // HUD also plays as a murmur or a shout from that guard.
   const guardSounds = [];
+  // Is this guard's line within speech range of me (10 m talk, 20 m shout)? Same rule as his bubble.
+  const hearsLine = (post, line) => canHearLine(line, Math.hypot(post.guard.position.x - camera.position.x, post.guard.position.z - camera.position.z));
   const makePost = (variant, route, crew) => {
     const index = guardSounds.length;
     const routed = {};
@@ -584,7 +625,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
         if (here()) {
           post.bubble.say(line);                          // everyone sees it above his head
           guardSounds[index].say(line);
-          if (isMe(post.targetId)) hud.say(line);         // subtitles only when he means you
+          if (isMe(post.targetId) && hearsLine(post, line)) hud.say(line);   // subtitles only when he means you AND is within speech range
         }
         if (myRole() === 'host') send({ t: 'gsay', i: index, line, to: post.targetId }); // everyone in the depot hears him
       },
@@ -621,6 +662,13 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     tracks: [{ line: mainLine, ballastY: 0 }, { line: sidingLine, ballastY: 0.012 }, { line: storageLine, ballastY: 0.012 }],
     road: road.line, plaza: { x0: FX0 + 0.1, x1: FX1 - 0.1, z0: FZ0 + 0.1, z1: FZ1 - 0.1 }, paths: HUT_PATHS, coal: COAL_AT,
   });
+  // Ditch water for the player (water.js): he walks on the bottom of the ditch (a bridge's planks lift him out of it).
+  const ditchFloor = (x, z) => {
+    if (Math.abs(x - DITCH.x) > DITCH.half + 0.7) return null;
+    const h = ground.heightAt(x, z), t = terrain.heightAt(x, z);
+    return t !== null && t > h ? t : h;
+  };
+  const waterZones = [{ x0: DITCH.x - DITCH.half, x1: DITCH.x + DITCH.half, z0: MAP.z0 - 2, z1: NORTH + 2, level: -DITCH.depth * 0.42, floorAt: ditchFloor }];
   for (const p of posts) {
     p.rooms = [shed]; p.beamBlockers = colliders;
     // МУСОР takes money only from someone with nothing on them (a friend's bag isn't known here: counts as empty).
@@ -637,14 +685,21 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const rollDogs = () => dogPosts.forEach((p, i) => p.setHasDog(
     dogsForce === 'all' ? true : dogsForce === 'none' ? false : dogsForce === 'one' ? i === 0 : Math.random() < GUARD_TUNING.dogChance));
   // Back to their start points for a new raid, and a fresh roll for the hut and the dogs.
-  const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(dogPosts, hut, hutForce); };
+  const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(dogPosts, hut, hutForce); alarmCtl?.reset(); };
   rollDogs();
   rollHutEvent(dogPosts, hut, hutForce);
+  // The HUD bars watch the guards that matter: awake, not asleep/drinking/already on your case (stealthBars.js).
+  const WATCHING = ['patrol', 'smoke', 'suspicious', 'investigate', 'join', 'cordon'];
+  setWatchers('depot', () => (here() ? posts.filter((p) => WATCHING.includes(p.state)).map((p) => p.watcher()) : []));
   let activeAt = 0; // when I was last in the depot (update runs only then)
   const here = () => performance.now() - activeAt < 250;
   const mirroring = () => myRole() === 'guest' && performance.now() - lastSnapAt < 2000; // a friend: draw the host's guards
   let lastSnapAt = -1e9;
   let snaps = null;
+  // The office alarm: siren, flasher, noise bar, the guards' cordon, friends (depotAlarm.js).
+  alarmCtl = createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox: office.navBox, yard: { x0: FX0, x1: FX1, z0: FZ0, z1: FZ1 }, here, mirroring, bumpNoise: (n) => { noise = Math.max(noise, n); }, isPlaying,
+    // The cabinet's live wire: a shock for the one who cut it, thrown back a step (same health as baton blows).
+    shock: () => hit(SUBSTATION.wrongDamage, camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3())), 'shock') });
 
   // F (CONTROLS.use): pay the guard who's shaking you down — or beating you, which costs
   // more — from your real money.
@@ -654,14 +709,14 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       const post = posts.find((p) => p.price() > 0 && isMe(p.targetId));
       if (!post) {
         // He is calling you but you're not next to him yet: the money changes hands face to face.
-        if (posts.some((p) => p.state === 'summon' && isMe(p.targetId))) hud.notice('Podejdź bliżej do strażnika, żeby mu zapłacić.');
-        else if (posts.some((p) => p.alarmed)) hud.notice('ALARM! Nikt nie bierze łapówek do końca wyprawy.');
-        else if (posts.some((p) => p.overdue && p.isHostile() && isMe(p.targetId))) hud.notice('Za późno na układy. Uciekaj!');
+        if (posts.some((p) => p.state === 'summon' && isMe(p.targetId))) hud.notice('Podejdź bliżej.');
+        else if (posts.some((p) => p.alarmed)) hud.notice('Nikt nie bierze łapówek.');
+        else if (posts.some((p) => p.overdue && p.isHostile() && isMe(p.targetId))) hud.notice('Za późno na układy.');
         return;
       }
       const price = post.price();
       if (state.money < price) {
-        hud.notice(`Nie masz ${price} rub. Uciekaj albo rzuć psu kiełbasę (${CONTROLS.sausage.label}).`);
+        hud.notice(`Nie masz ${price} rub.`);
         return;
       }
       if (mirroring()) { send({ t: 'gpay', i: posts.indexOf(post) }); return; } // the host decides; money comes off on 'gpaid'
@@ -674,12 +729,12 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   });
 
   // ---- multiplayer messages ----
-  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; lastSnapAt = performance.now(); } });
+  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; lastSnapAt = performance.now(); alarmCtl.apply(msg.a); } });
   onMessage('gsay', (msg) => {
     if (myRole() !== 'guest' || !here() || !msg.line || !posts[msg.i]) return;
     posts[msg.i].bubble.say(msg.line);
     guardSounds[msg.i].say(msg.line);
-    if (msg.to === myNetId()) hud.say(msg.line);
+    if (msg.to === myNetId() && hearsLine(posts[msg.i], msg.line)) hud.say(msg.line);   // a far guest gets no subtitle either
   });
   onMessage('gprompt', (msg) => { if (myRole() === 'guest') { hud.prompt(msg.text ?? null); promptUntil = performance.now() + 700; } });
   onMessage('gcaught', () => { if (myRole() === 'guest' && here()) caught(); });
@@ -749,10 +804,11 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       return false;
     }
     occupied = true;
+    alarmCtl.simulate(dt);
     posts.forEach((p) => p.update(dt, targetFor(p, players)));
     if (myRole() === 'host') {
       snapTimer += dt;
-      if (snapTimer >= SNAP_EVERY) { snapTimer = 0; send({ t: 'gsnap', p: posts.map((p) => p.snapshot()) }); }
+      if (snapTimer >= SNAP_EVERY) { snapTimer = 0; send({ t: 'gsnap', p: posts.map((p) => p.snapshot()), a: alarmCtl.net() }); }
     }
     return true;
   }
@@ -837,9 +893,12 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     onEnter: rollLoot, // fresh loot every raid (same Set, rebuilt in place)
     car,
     posts, // the guards, for anyone who wants to check what they're doing
+    alarm, doors, // the office alarm and the doors (for tests)
     spawn: { position: START, lookAt: new THREE.Vector3(27.5, 1.4, 8) },
     far: 60,
     outdoors: true, // up on a wagon roof your outline shows against the sky (stealth.js)
+    groundAt: ditchFloor, waterZones,   // the player sinks into the ditch and wades (raidLocation.js, water.js)
+    surfaceAt: (x, z) => (waterDepthAt(x, z) > 0.04 ? 'water' : 'gravel'),   // wading steps splash
     toneMapping: THREE.NoToneMapping,
     update(dt) {
       sky.update(dt);
@@ -847,6 +906,9 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       shadowPlan?.update(dt);
       ground.update(dt);
       lamp.update(dt);
+      office.update(dt);
+      alarmCtl.update(dt);
+      if (isPlaying()) doors.update(dt); else doors.reset();
       hud.show(true);
       hud.update(dt);
       if (isPlaying()) ladders.update(); else ladders.reset();
@@ -871,9 +933,6 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       alarmShown = alarmNow;
       if (mirroring() && promptUntil && performance.now() > promptUntil) { hud.prompt(null); promptUntil = 0; }
 
-      const near = posts.reduce((a, b) =>
-        (a.guard.position.distanceTo(camera.position) < b.guard.position.distanceTo(camera.position) ? a : b));
-      hud.nearestGuard(near.state, near.guard.position.distanceTo(camera.position), near.variant);
       const mood = hutMood(posts);    // from the guards' states, so friends see the same hut
       hut.setMood(mood);
       hut.update(dt);
@@ -889,11 +948,13 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
         }
       }
       noise = Math.max(0, noise - 9 * dt);
-      hud.noise(noise);
+      setAlarmNoise(noise);   // the HAŁAS bar shows the louder of your own noise and this
     },
     onLeave() {
       hud.show(false);
       ladders.reset();
+      doors.reset();
+      alarmCtl.stop();
       hiding.reset();
       caughtTimer = 0;
       health = 100;
@@ -909,6 +970,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       const friendsHere = myRole() === 'host' && friendList().some((f) => f.place === 'depot');
       if (!friendsHere && !mirroring()) { resetGuards(); occupied = false; }
       noise = 0;
+      setAlarmNoise(0);
     },
   };
   return place;
