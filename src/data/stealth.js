@@ -24,7 +24,6 @@ export const LIGHT = {
   beamFar: 0.3,       // a torch beam is this much weaker at the far end of its reach than right at the lens
   perLamp: 0.12,      // a lamp's light at your spot (intensity / (1 + d²)) × this
   moon: 0.18,         // outdoors under a moon (a directional light) × its intensity
-  flashlight: 0.35,   // your own flashlight on gives you away
   crouch: 0.6,        // crouching multiplies visibility by this
   prone: 0.35,        // lying down (V)
   covered: 0.5,       // under something (a wagon, a table): in its shadow
@@ -32,6 +31,22 @@ export const LIGHT = {
   skyline: 1.6,       // up on a roof outdoors your outline shows against the sky
   still: 0.8,         // standing still too
   updateEvery: 0.15,  // seconds between light checks
+};
+
+// Your own torch (src/raid/lightEscape.js, stealth.js): switched on where the light gets out, you are
+// lit up 100% whatever your posture (a torch beam is seen from as far as the eyes reach). Shut in a
+// closed room / wardrobe / cellar the light can't get out and you are only as visible as normal.
+// A red filter caps the give-away at its own `seen` factor (data/flashlight.js: 0.4 = 40 on the bar).
+export const TORCH_LEAK = {
+  leak: 0.15,         // light that creeps out through cracks of a closed space: this share of the full give-away
+  far: 8,             // a ray counts as "escaped" if it flies this many metres without a wall (or leaves through a hole)
+  fullAt: 0.4,        // this share of rays getting out is already "fully open" (an ordinary room with an open door)
+  ring: 10,           // rays around you at head height...
+  ringTilt: -0.1,     // ...tilted a little down (radians)
+  up: 4,              // plus a few rays up (a roof or ceiling shuts the light in)
+  upTilt: 0.6,        // ...tilted this far up (radians)
+  fan: [-0.2, -0.1, 0, 0.1, 0.2], // extra rays in front of the torch, this many radians left/right of where it points (the beam itself)
+  fanWeight: 3,       // each of those counts this much (the beam matters most)
 };
 
 // How guards and soldiers notice you (the maths is in src/raid/detection.js).

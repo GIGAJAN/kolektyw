@@ -169,7 +169,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         lightTimer -= dt;
         if (lightTimer <= 0) {
           lightTimer = LIGHT.updateEvery;
-          measureLight(scene, camera.position, { own: flashlight.light, flashlightOn: flashlightOn(), givesAway: lightGivesAway(), colliders: made.colliders });
+          measureLight(scene, camera.position, { own: flashlight.light, flashlightOn: flashlightOn(), givesAway: lightGivesAway(), colliders: made.colliders, aim: camera.getWorldDirection(torchAim) });
         }
         bars.show(true);
         made.update?.(dt);
@@ -218,6 +218,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
 
 // A dropped piece lands on the floor about a metre ahead (closer if a wall is in the way),
 // and can be picked up again. You already know what it is, so its cut end shows.
+const torchAim = new THREE.Vector3(); // where the torch points, for stealth.js
 const _ahead = new THREE.Vector3();
 const _ray = new THREE.Raycaster();
 function dropInFront(id, { scene, pickups, dropped }, camera) {

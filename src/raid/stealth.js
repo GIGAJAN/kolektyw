@@ -4,6 +4,7 @@
 // and the two HUD bars (stealthBars.js) show them as levels from 1 to 100.
 import * as THREE from 'three';
 import { NOISE, LIGHT, SURFACES, SLOW_WALK } from '../data/stealth.js';
+import { openShare, torchExposure } from './lightEscape.js';
 import { beamStrength, moveLevelOf } from './detection.js';
 
 let noise = 0;          // 0..1, see data/stealth.js
@@ -12,6 +13,7 @@ let crouching = false;
 let lying = false;     // V: prone (#147)
 let covered = false;   // something solid right over your head (a wagon, a table)
 let skyline = false;   // up on a wagon roof: an outline against the sky
+let torchSeen = 0;      // 0..1: your torch's give-away that shows outside (0 = off or shut in), see measureLight
 let hidingIn = false;  // inside a wardrobe / locker / wagon (#152)
 let movingNow = true;  // posture changes are instant, only the light itself is throttled
 let runningNow = false;
@@ -37,7 +39,10 @@ export function currentVisibility() {
   if (hidingIn) light *= LIGHT.hiding;
   if (skyline && !covered) light *= LIGHT.skyline; // (only reported outdoors, see playerControls setOutdoors)
   if (!movingNow) light *= LIGHT.still;
-  return Math.max(0, Math.min(1, light));
+  light = Math.max(0, Math.min(1, light));
+  // Torch on where the light gets out: you are lit up fully, posture doesn't help (a red filter caps it).
+  // Shut in a wardrobe / locker the light stays inside.
+  return hidingIn ? light : Math.max(light, torchSeen);
 }
 // 0 still, 1 walking, 2 running (detection.js): movement is what the corner of a guard's eye catches.
 export const currentMoveLevel = () => moveLevelOf(movingNow, runningNow);
@@ -129,7 +134,7 @@ function lightsOf(scene) {
 // How lit is the spot at `pos` in `scene`? Lamps, the moon and the guards' torch beams light you
 // when nothing solid (`colliders`: Box3 list) is in the way; your own flashlight (`own`) doesn't light
 // you up, it gives you away (flashlightOn). Called a few times a second; posture is applied later, in currentVisibility().
-export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, colliders = null }) {
+export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, colliders = null, aim = null }) {
   let light = LIGHT.base + skyLight;
   for (const o of lightsOf(scene)) {
     if (o === own || !o.visible || o.intensity <= 0) continue;
@@ -156,7 +161,8 @@ export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, col
       light += beamStrength(Math.acos(Math.min(1, _d.dot(_dir))), o.angle, Math.sqrt(d2), o.distance || 30);
     } else light += LIGHT.perLamp * o.intensity / (1 + d2);
   }
-  if (flashlightOn) light += LIGHT.flashlight * givesAway; // a red filter gives you away less, a cold bulb more
+  // Your torch gives you away only if its light gets out (rays through the colliders, lightEscape.js).
+  torchSeen = flashlightOn ? Math.min(1, givesAway) * torchExposure(openShare(pos, aim, colliders)) : 0;
   rawLight = light;
   return currentVisibility();
 }
