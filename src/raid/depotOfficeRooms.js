@@ -1,25 +1,12 @@
 // What is in the office's rooms (local frame, see depotOfficeShell.js for the walls):
 // ground floor: entrance hall, corridor, accounts office with a safe, canteen, toilet;
 // upper floor: waiting hall with a sofa and a small archive, the manager's office, the meeting room.
-// Doors in the partitions hang ajar (leaves with no collider). Loot spots go to ctx.loot.
-import * as THREE from 'three';
+// The doors are in depotOfficeDoors.js. Loot spots go to ctx.loot.
 import { COL, mat, slab, put, cylinder, canvasTex } from './depotOfficeParts.js';
-import { LV, PL, DOORS } from './depotOfficeShell.js';
+import { LV } from './depotOfficeShell.js';
 import { desk, chair, stool, table, cabinet, safe, shelves, sofa, thing, decal, posterTex, ceilingLamp } from './depotOfficeFurniture.js';
 
 const { F1, C1, F2, C2 } = LV;
-
-// A door leaf hanging ajar in a doorway (1.2 m) of the wall along x = PL.cx: hinge on the north side, swung east
-// nearly flat against the room's wall, so it never looks like it blocks the way.
-function ajarDoor(ctx, z, floor, angle = 1.4) {
-  const pivot = new THREE.Group();
-  pivot.position.set(PL.cx, floor, z + 0.58);
-  pivot.rotation.y = Math.PI / 2 - angle;           // from "towards -z" (closed), swung open into the room (+x)
-  slab(pivot, COL.plank, 0.02, 1.16, 0.02, 2.05, -0.025, 0.025);
-  slab(pivot, COL.plankDark, 0.02, 1.16, 0.02, 0.3, -0.03, 0.03);
-  slab(pivot, COL.yellow, 1.05, 1.12, 0.95, 1.05, -0.04, 0.04);
-  ctx.group.add(pivot);
-}
 
 const noticeTex = () => canvasTex(128, 96, (g) => {
   g.fillStyle = '#5a4632'; g.fillRect(0, 0, 128, 96);                 // cork board in a wooden frame
@@ -75,8 +62,6 @@ const postersTex = (text) => posterTex(40, 56, (g) => {
 // against a wall, or against another piece (chairs overlap their desks), or leaves a full 1.2 m aisle.
 export function buildGroundRooms(ctx) {
   const y = F1;
-  for (const z of DOORS.ground.map((d) => d.z)) ajarDoor(ctx, z, F1, 1.4);
-
   // ---- entrance hall (x -4.2..4.2, z 3.1..6.7): the stairs run along its north wall (see the shell) ----
   // a coat hanger board with coats on the west wall, a bench in the south-east corner, the notice board, an extinguisher, a mat
   slab(ctx.group, COL.plank, -4.2, -4.14, y + 1.55, y + 1.7, 3.6, 5.5);
@@ -141,13 +126,7 @@ export function buildGroundRooms(ctx) {
   const wall = mat(COL.guardGreen);
   for (const x of [1.2, 2.7]) slab(ctx.group, wall, x - 0.02, x + 0.02, y + 0.2, y + 1.8, -6.7, -5.1);
   for (const x of [1.2, 2.7]) ctx.solid(x - 0.03, x + 0.03, y + 0.2, y + 1.8, -6.7, -5.1);
-  slab(ctx.group, wall, 2.7, 4.2, y + 0.2, y + 1.8, -5.12, -5.08);                 // the second cubicle's door, shut
-  ctx.solid(2.7, 4.2, y + 0.2, y + 1.8, -5.13, -5.07);
-  const leaf = new THREE.Group();                                                    // the first one hangs ajar, hinged on its west post
-  leaf.position.set(1.24, y, -5.1);
-  leaf.rotation.y = 1.45;
-  slab(leaf, wall, 0, 1.3, 0.2, 1.8, -0.02, 0.02);
-  ctx.group.add(leaf);
+  // (the two cubicle doors, z = -5.1, are in depotOfficeDoors.js)
   for (const x of [1.95, 3.45]) {
     put(ctx.group, COL.cream, 0.4, 0.38, 0.4, x, y + 0.19, -6.5);                    // the bowl, tight to the back wall
     put(ctx.group, COL.cream, 0.36, 0.3, 0.16, x, y + 1.5, -6.62);                   // the cistern, high on the wall
@@ -164,8 +143,6 @@ export function buildGroundRooms(ctx) {
 
 export function buildUpperRooms(ctx) {
   const y = F2;
-  for (const z of DOORS.upper.map((d) => d.z)) ajarDoor(ctx, z, F2, 1.35);
-
   // ---- waiting hall (x -4.2..4.2, z 3.1..6.7, round the stairwell): a sofa, a little archive, a clock ----
   sofa(ctx, -3.775, 5.75, y, 1.9, [1, 0]);                                         // on the west wall in the corner, clear of the corridor's mouth
   shelves(ctx, 0.0, 6.5, y, 1.2, 0.4, 1.9, [0, -1], 2);                           // the archive, under the boarded window

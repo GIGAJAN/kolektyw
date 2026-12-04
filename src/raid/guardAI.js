@@ -16,6 +16,10 @@
 // nobody takes money until the raid ends. The old one trails behind him, rests a lot, and sends
 // the young one to check noises; he is bribable like the others, and he cuffs you if you go down.
 //
+// While the depot office's alarm rings every guard is in CORDON: he walks to his point on a ring round the building
+// (depot.js hands it out), faces the wall with his torch on it and stands there. He still sees and hears like on
+// patrol: if you run out, the usual suspicion / summon / chase takes over, and he comes back to the ring afterwards.
+//
 // He only hits you if you are standing in front of him and refuse to pay. He only sets
 // the dog on you if you ignore him for the whole countdown. Freezing beats his ears,
 // the swaying beam beats his eyes, stepping back while the baton is up beats the baton,
@@ -31,6 +35,7 @@ import { steer, blocksSight, freeSpotNear } from './navObstacles.js';
 import { SPOT, HEARING, EYE } from '../data/stealth.js';
 import { hearThreshold, hearingMargin, sightMargin, eyeSensitivity, fillFactor, coverOf, moveLevelOf } from './detection.js';
 import { CONTROLS } from '../data/controls.js';
+import { OFFICE_ALARM } from '../data/officeAlarm.js';
 
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
@@ -123,6 +128,7 @@ export class GuardPost {
     this.roughSources = [];  // functions (x, z) -> 0..1 how bad the going is (ballast, rails); slows him down
     this.rooms = [];        // other buildings you can walk into (the goods shed): same door logic
     this.partner = null;    // the other guard: drinking together, they get up together
+    this.cordon = null;     // { point, face }: his place on the ring round the alarmed office, while the alarm rings
     this.nav = null;        // big things to walk round ({x0,z0,x1,z1}, navObstacles.js)
     this.sightBoxes = null; // big things he can't see through
     this.targetId = null;   // multiplayer: which player he's dealing with (see depot.js)
@@ -227,6 +233,7 @@ export class GuardPost {
     this.sinceDrink = 0;
     this.nextSmoke = between(T.smokeEvery);
     this.sinceSmoke = 0;
+    this.cordon = null;
     this.lastKnown.set(0, 0, 0);
     this.awareness = 0; // 0..1: how sure he is that someone's there (1 = he's seen you)
     this.paid = false;
@@ -486,6 +493,29 @@ export class GuardPost {
     if (this.state !== 'investigate') { this.say('suspicious'); this.setState('investigate'); } else this.timer = 0;
   }
 
+  // --- the office alarm's cordon ----------------------------------------------
+
+  /** The office alarm went off: go to `point` (on the ring) and face `face` (a spot on the wall). speak: he shouts the order. */
+  startCordon(point, face, speak = false) {
+    this.cordon = { point: point.clone(), face: face.clone() };
+    if (this.rest) {            // the alarm wakes the hut
+      this.rest = null;
+      setSeated(this.guard, null);
+      if (this.dogMode === 'resting') this.dogMode = 'returning';
+    }
+    // Busy with you (suspicious, chasing...): he finishes that first and joins the ring when he is back on his rounds (update()).
+    if (['patrol', 'smoke', 'drink', 'giveup', 'bribed', 'asleep', 'vodka'].includes(this.state)) {
+      if (speak) this.say('cordon');
+      this.setState('cordon');
+    }
+  }
+
+  /** The alarm is over: back to the rounds. */
+  endCordon() {
+    this.cordon = null;
+    if (this.state === 'cordon') this.setState('patrol');
+  }
+
   // --- senses -------------------------------------------------------------
 
   // The numbers his eyes work with (detection.js): how far he sees, how wide his good view is, how you move.
@@ -723,6 +753,7 @@ export class GuardPost {
     this.fireCd -= dt;
     this.delegateCd -= dt;
     if (this.flashT > 0) { this.flashT -= dt; setMuzzleFlash(this.guard, this.flashT > 0); }
+    if (this.cordon && this.state === 'patrol') this.setState('cordon');   // done with you: back to the ring
 
     _v.subVectors(player.position, this.guard.position);
     _v.y = 0;
@@ -794,6 +825,27 @@ export class GuardPost {
         if (alert) {
           this.lastKnown.copy(player.position);
           if (this.role === 'old' && this.delegate(player)) break;      // "Капишон, проверь!"
+          this.say('suspicious');
+          this.setState(this.role === 'young' ? 'investigate' : 'suspicious');
+        }
+        break;
+      }
+
+      case 'cordon': {
+        const c = this.cordon;
+        if (!c) { this.setState('patrol'); break; }
+        if (groundDist(this.guard.position, c.point) > OFFICE_ALARM.ring.arrive) {
+          pace = T.chaseSpeed * OFFICE_ALARM.ring.pace;
+          this.moveToward(c.point, pace, dt);
+          moving = true;
+        } else {
+          this.faceDirection(_w.subVectors(c.face, this.guard.position).setY(0).normalize(), dt);   // torch on the wall
+        }
+        // He watches and listens as on patrol (no arrival grace: he has been here a while).
+        this.watch(this.sees(dist, toPlayer, swayDeg, player), player, dt);
+        if (this.awareness >= 0.5 || this.hears(dist, player) || this.dogSmells(player)) {
+          this.lastKnown.copy(player.position);
+          if (this.role === 'old' && this.delegate(player)) break;
           this.say('suspicious');
           this.setState(this.role === 'young' ? 'investigate' : 'suspicious');
         }

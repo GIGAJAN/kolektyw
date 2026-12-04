@@ -36,6 +36,10 @@ import { DEBUG } from '../debug.js';
 import { createWarehouse } from './depotWarehouse.js';
 import { createOffice } from './depotOffice.js';
 import { OFFICE } from '../data/depotOffice.js';
+import { createOfficeAlarm } from './officeAlarm.js';
+import { createSubstation } from './depotSubstation.js';
+import { createDepotAlarm } from './depotAlarm.js';
+import { createDoors } from './doors.js';
 import { createShunter, createBoxWagon, createSiding, createCoupling, BUFFER_REACH } from './depotTrain.js';
 import { createTruck } from './depotTruck.js';
 import { sidingAlignment, createTurnout } from './depotTrack.js';
@@ -355,6 +359,19 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   colliders.push(...office.colliders);
   sightBoxes.push(...office.sightBoxes);
   navBoxes.push(office.navBox);
+  // The transformer substation east of it (the office alarm's wires are in its cabinet): guards never go in.
+  const alarm = createOfficeAlarm();
+  let alarmCtl = null;   // depotAlarm.js, made once the guards exist
+  const substation = createSubstation({ camera, scene, isPlaying, onCut: (i) => alarmCtl.cutWire(i) });
+  scene.add(tag(substation.group, 'brick'));
+  colliders.push(...substation.colliders);
+  sightBoxes.push(...substation.sightBoxes);
+  navBoxes.push(substation.navBox);
+  // Real doors (doors.js: F): the office's front door and rooms, the substation's steel door.
+  const doors = createDoors({ camera, player, isPlaying });
+  const allDoors = [...office.doors, ...substation.doors];
+  doors.setItems(allDoors);
+  colliders.push(...allDoors.map((d) => d.collider));
 
   // The goods yard's concrete fence: a gate for the siding and one for the slab road in
   // its north side (the road gate exactly as wide as the road), holes and a fallen slab elsewhere.
@@ -660,17 +677,19 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const rollDogs = () => dogPosts.forEach((p, i) => p.setHasDog(
     dogsForce === 'all' ? true : dogsForce === 'none' ? false : dogsForce === 'one' ? i === 0 : Math.random() < GUARD_TUNING.dogChance));
   // Back to their start points for a new raid, and a fresh roll for the hut and the dogs.
-  const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(dogPosts, hut, hutForce); };
+  const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(dogPosts, hut, hutForce); alarmCtl?.reset(); };
   rollDogs();
   rollHutEvent(dogPosts, hut, hutForce);
   // The HUD bars watch the guards that matter: awake, not asleep/drinking/already on your case (stealthBars.js).
-  const WATCHING = ['patrol', 'smoke', 'suspicious', 'investigate', 'join'];
+  const WATCHING = ['patrol', 'smoke', 'suspicious', 'investigate', 'join', 'cordon'];
   setWatchers('depot', () => (here() ? posts.filter((p) => WATCHING.includes(p.state)).map((p) => p.watcher()) : []));
   let activeAt = 0; // when I was last in the depot (update runs only then)
   const here = () => performance.now() - activeAt < 250;
   const mirroring = () => myRole() === 'guest' && performance.now() - lastSnapAt < 2000; // a friend: draw the host's guards
   let lastSnapAt = -1e9;
   let snaps = null;
+  // The office alarm: siren, flasher, noise bar, the guards' cordon, friends (depotAlarm.js).
+  alarmCtl = createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox: office.navBox, here, mirroring, bumpNoise: (n) => { noise = Math.max(noise, n); }, isPlaying });
 
   // F (CONTROLS.use): pay the guard who's shaking you down — or beating you, which costs
   // more — from your real money.
@@ -700,7 +719,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   });
 
   // ---- multiplayer messages ----
-  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; lastSnapAt = performance.now(); } });
+  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; lastSnapAt = performance.now(); alarmCtl.apply(msg.a); } });
   onMessage('gsay', (msg) => {
     if (myRole() !== 'guest' || !here() || !msg.line || !posts[msg.i]) return;
     posts[msg.i].bubble.say(msg.line);
@@ -775,10 +794,11 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       return false;
     }
     occupied = true;
+    alarmCtl.simulate(dt);
     posts.forEach((p) => p.update(dt, targetFor(p, players)));
     if (myRole() === 'host') {
       snapTimer += dt;
-      if (snapTimer >= SNAP_EVERY) { snapTimer = 0; send({ t: 'gsnap', p: posts.map((p) => p.snapshot()) }); }
+      if (snapTimer >= SNAP_EVERY) { snapTimer = 0; send({ t: 'gsnap', p: posts.map((p) => p.snapshot()), a: alarmCtl.net() }); }
     }
     return true;
   }
@@ -863,6 +883,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     onEnter: rollLoot, // fresh loot every raid (same Set, rebuilt in place)
     car,
     posts, // the guards, for anyone who wants to check what they're doing
+    alarm, doors, // the office alarm and the doors (for tests)
     spawn: { position: START, lookAt: new THREE.Vector3(27.5, 1.4, 8) },
     far: 60,
     outdoors: true, // up on a wagon roof your outline shows against the sky (stealth.js)
@@ -876,6 +897,8 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       ground.update(dt);
       lamp.update(dt);
       office.update(dt);
+      alarmCtl.update(dt);
+      if (isPlaying()) doors.update(dt); else doors.reset();
       hud.show(true);
       hud.update(dt);
       if (isPlaying()) ladders.update(); else ladders.reset();
@@ -920,6 +943,8 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     onLeave() {
       hud.show(false);
       ladders.reset();
+      doors.reset();
+      alarmCtl.stop();
       hiding.reset();
       caughtTimer = 0;
       health = 100;

@@ -187,6 +187,10 @@ export const DOG_NAMES = ['Шарик', 'Бим', 'Полкан', 'Тузик', 
 // Every line must tell the player which state he is in — the player is listening in the
 // dark and cannot see him. pl is for us, it never shows in the game.
 export const GUARD_LINES = {
+  cordon: [   // the office alarm rings: the order to surround it
+    { ru: 'Окружай здание!', pl: 'Otaczać budynek!' },
+    { ru: 'Тревога в конторе! Все к зданию!', pl: 'Alarm w kantorze! Wszyscy do budynku!' },
+  ],
   patrol: [
     { ru: 'Тридцать лет на этих рельсах... тридцать.', pl: 'Trzydzieści lat na tych szynach... trzydzieści.' },
     { ru: 'Зарплату не платят, а я ходи.', pl: 'Pensji nie płacą, a ja mam chodzić.' },

@@ -1,4 +1,4 @@
-// The office's outside: the heavy double door (one leaf ajar), the concrete canopy and its two
+// The office's outside: the concrete canopy and its two
 // steps, the tin sign «ДЕПО · КОНТОРА», the sodium lamp over the door (a fake glow, see below),
 // plinth and belt courses, drainpipes, the roof's chimney and antenna, a bench and an urn, and
 // the rusty fire-escape ladder up the east wall to the roof.
@@ -31,7 +31,7 @@ export function buildOutside(ctx) {
   belt(-HX - 0.04, HX + 0.04, HZ, HZ + 0.04); belt(-HX - 0.04, HX + 0.04, -HZ - 0.04, -HZ);
   belt(-HX - 0.04, -HX, -HZ, HZ); belt(HX, HX + 0.04, -HZ, HZ);
 
-  // ---- the entrance: two steps, the canopy, the double door ----
+  // ---- the entrance: two steps and the canopy ----
   slab(ctx.steps, COL.concrete, -1.9, 1.9, 0, F1, HZ, HZ + 0.6);                 // landing, level with the floor
   ctx.solid(-1.9, 1.9, 0, F1, HZ, HZ + 0.6);
   slab(ctx.steps, COL.concrete, -1.9, 1.9, 0, F1 / 2, HZ + 0.6, HZ + 1.2);       // the lower step
@@ -45,21 +45,7 @@ export function buildOutside(ctx) {
     const rod = put(g, COL.rust, 0.05, 1.8, 0.05, x, cy1 + 0.5, HZ + 0.75);
     rod.rotation.x = Math.atan2(-1.5, 1.0);
   }
-  // the door: both leaves 0.9 wide, heavy dark planks with steel kick plates; both hang ajar inwards
-  const zd = HZ - O.T / 2;
-  const leaf = (hingeX, dir, angle) => {
-    const pivot = new THREE.Group();
-    pivot.position.set(hingeX, F1, zd);
-    pivot.rotation.y = angle;
-    const w = 0.88, h = 2.15;
-    slab(pivot, COL.plankDark, dir > 0 ? 0 : -w, dir > 0 ? w : 0, 0.02, h, -0.03, 0.03);
-    for (const bx of [0.2, 0.6]) slab(pivot, COL.plankMid, dir * (bx - 0.04), dir * (bx + 0.04), 0.1, h - 0.1, 0.03, 0.045);   // battens
-    slab(pivot, COL.steel, dir > 0 ? 0 : -w, dir > 0 ? w : 0, 0.02, 0.4, 0.03, 0.04);
-    slab(pivot, COL.yellow, dir * 0.74 - 0.03, dir * 0.74 + 0.03, 1.0, 1.15, 0.03, 0.07);            // a worn brass handle
-    g.add(pivot);
-  };
-  leaf(-0.9, 1, 1.05);       // hinged on the left, swung into the hall
-  leaf(0.9, -1, -1.05);      // hinged on the right, also swung into the hall: the whole 1.8 m doorway is open to walk through
+  // (the double door itself is in depotOfficeDoors.js)
 
   // ---- the tin sign over the door ----
   const signTex = canvasTex(256, 48, (c) => {
@@ -130,6 +116,8 @@ export function buildOutside(ctx) {
       if (t > next) { t = 0; mode = 'on'; next = between(L.stutterEvery); }
     }
   };
+
+  ctx.flicker = () => { mode = 'stutter'; t = 0; next = 1.3; };   // a short power dip (the wrong wire in the substation)
 
   // ---- drainpipes, a bench and an urn by the door ----
   for (const [x, z] of [[HX + 0.08, HZ - 0.45], [-HX - 0.08, -HZ + 0.45]]) {
