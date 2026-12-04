@@ -272,9 +272,11 @@ export function createWarehouse(seed = 1899) {
       // annex) are real gaps with a lintel over them; the floor is a solid block 1.1 m high.
       api.colliders = [
         B(-DX, -DZ, DX, DZ, FLOOR),                                                    // the raised floor
-        B(-DX, -DZ, -DX + T, gz0), B(-DX, gz1, -DX + T, DZ), B(-DX, gz0, -DX + T, gz1, H + GABLE, FLOOR + gate.h + 0.1),
+        // The long walls stop at the eaves: on the roof you walk down the slope to the edge and can step off it
+        // (and fall), there is no invisible wall there. Only the gables stand up to the ridge, as brick you can see.
+        B(-DX, -DZ, -DX + T, gz0, H), B(-DX, gz1, -DX + T, DZ, H), B(-DX, gz0, -DX + T, gz1, H, FLOOR + gate.h + 0.1),
         B(-DX, DZ - T, DX, DZ),                                                         // north gable
-        B(DX - T, -DZ, DX, dz0), B(DX - T, dz1, DX, DZ), B(DX - T, dz0, DX, dz1, H + GABLE, FLOOR + door.h + 0.1),
+        B(DX - T, -DZ, DX, dz0, H), B(DX - T, dz1, DX, DZ, H), B(DX - T, dz0, DX, dz1, H, FLOOR + door.h + 0.1),
         B(-DX, -DZ, -2.8, -DZ + T, H), B(2.8, -DZ, DX, -DZ + T, H), B(-2.8, -DZ, 2.8, -DZ + T, H, FLOOR + 3.3),   // (only eaves high: the roof walk goes over them)
         B(PL.x0, PL.z0, PL.x1, PL.z1, PL.h),
         ...[0, 1, 2].map((i) => B(PL.x0 + 0.2, PL.z1 + 0.8 - i * 0.4, PL.x0 + 1.6, PL.z1 + 1.2 - i * 0.4, 0.36 * (i + 1))),   // front platform steps
