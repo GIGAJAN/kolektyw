@@ -130,13 +130,32 @@ export const SIGHT = { clear: 0, glass: 1, big: 2, wall: 3 };
 export function sightKind(a, b, boxes) {
   let kind = SIGHT.clear;
   for (const box of boxes) {
+    const s = box.seal;
+    if (s && ((a.y ?? 0) >= s.roofY || (b.y ?? 0) >= s.roofY)) continue;   // anyone up on its roof is outdoors: that building doesn't count
     const ia = inside(a, box), ib = inside(b, box);
-    if (box.seal && ia !== ib) {   // a building you can walk into: one of you is inside
+    if (s && ia !== ib) {   // a building you can walk into: one of you is inside
       const k = sealKind(a, b, ia ? b : a, box);
       if (k > kind) kind = k;
-    } else if (!ia && !ib && hits(a, b, box) && SIGHT.big > kind) kind = SIGHT.big;
+    } else if (!ia && !ib && hits(a, b, box)) {
+      const k = s ? SIGHT.wall : SIGHT.big;   // a closed building in the way dulls sound like a wall, a wagon only a little
+      if (k > kind) kind = k;
+    }
   }
   return kind;
+}
+
+/**
+ * True if b (the target, with a height y) is inside a sealed building, under its roof, and a (the guard) is outside
+ * and can't see in: the walls count at any height, so hiding upstairs works. A target above box.seal.roofY (on the roof)
+ * isn't sealed. Used where the sight check skips the walls because the target is up high (guardAI.js clearLine).
+ */
+export function sealedFrom(a, b, boxes) {
+  for (const box of boxes) {
+    const s = box.seal;
+    if (!s || b.y >= s.roofY || !inside(b, box) || inside(a, box)) continue;
+    if (sealKind(a, b, a, box) >= SIGHT.big) return true;
+  }
+  return false;
 }
 
 /** True if any box stands between a and b (for the guard's eyes). */
@@ -146,13 +165,15 @@ export function blocksSight(a, b, boxes) {
 
 // A building you can walk into (the depot office): from outside you see in, and hear it clearly, only through its
 // open front door, a missing window pane or (dimmer, a little muffled) a glass pane (glass.js).
-// box.seal = { at: the doorstep { x, z }, half: half the doorway's width, doors: the leaves of the front door, panes }.
+// box.seal = { at: the doorstep { x, z }, half: half the doorway's width, doors: the leaves of the front door, panes,
+// roofY: world y of the roof top, seeY: the ground storey's ceiling (someone above it is upstairs: the door doesn't show them) }.
 function sealKind(a, b, out, box) {
   const i = out === a ? b : a;
   const t = entry(out, i, box);
   if (t < 0) return SIGHT.wall;
   const cx = out.x + (i.x - out.x) * t, cz = out.z + (i.z - out.z) * t;   // where the line crosses the outer wall
-  if (box.seal.doors.some((d) => d.open) && Math.hypot(cx - box.seal.at.x, cz - box.seal.at.z) <= box.seal.half) return SIGHT.clear;
+  const upstairs = (i.y ?? 0) >= box.seal.seeY;
+  if (!upstairs && box.seal.doors.some((d) => d.open) && Math.hypot(cx - box.seal.at.x, cz - box.seal.at.z) <= box.seal.half) return SIGHT.clear;
   if (!box.seal.panes) return SIGHT.wall;
   const eye = (p) => (p === a ? a.y + 1.6 : p.y);   // `a` is the guard (feet y), `b` is a point on you
   const y = eye(out) + (eye(i) - eye(out)) * t;

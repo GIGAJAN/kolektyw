@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { OFFICE as O } from '../data/depotOffice.js';
 import { OFFICE_ALARM } from '../data/officeAlarm.js';
 import { rng } from './depotTextures.js';
-import { buildShell } from './depotOfficeShell.js';
+import { buildShell, LV } from './depotOfficeShell.js';
 import { WINDOWS, buildWindow, paneBox } from './depotOfficeWindows.js';
 import { attachPanes, paneK } from './glass.js';
 import { buildOutside } from './depotOfficeOutside.js';
@@ -81,7 +81,7 @@ export function createOffice(seed = 1968) {
       api.navBox = frame.rect({ x0: -O.W / 2 - 0.6, z0: -O.D / 2 - 0.2, x1: O.W / 2 + 0.6, z1: O.D / 2 + 1.9 });
       // From outside you see in (and hear clearly) only through the open front door: the box is sealed (navObstacles.js blocksSight).
       api.sightBoxes = [Object.assign(frame.rect({ x0: -O.W / 2, z0: -O.D / 2, x1: O.W / 2, z1: O.D / 2 }), {
-        seal: { at: frame.toWorld(0, O.D / 2), half: 1.0, doors: ctx.doors.filter((d) => d.onUse), panes: api.panes },
+        seal: { at: frame.toWorld(0, O.D / 2), half: 1.0, roofY: LV.ROOF, seeY: LV.C1, doors: ctx.doors.filter((d) => d.onUse), panes: api.panes },
       })];
       api.ladders = [{
         hit: ctx.ladder.hit, top: ctx.ladder.top,

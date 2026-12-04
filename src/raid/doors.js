@@ -52,10 +52,14 @@ export function makeDoor({ alongX, mid, fixed, width, height, T, mat, steel = fa
   return door;
 }
 
-export function createDoors({ camera, player, isPlaying }) {
+// others(): friends' feet positions in this place, as [{ x, y, z }] (y = feet), so a door never shuts round them.
+// sync: { mirroring(), request(i, want, quiet), announce(i, want, quiet) } (doorSync.js), or null when offline:
+// the host decides, a friend only asks (a friend who is alone in the depot just uses his own doors).
+export function createDoors({ camera, player, isPlaying, others = null, sync = null }) {
   let doors = [];
   let leaves = [];   // the leaf meshes, listed once (the aim check runs every frame)
   let aimed = null;
+  const MAX_WANT = Math.PI / 2 * 0.95;
 
   function setAim(next) {
     if (next === aimed) return;
@@ -63,28 +67,55 @@ export function createDoors({ camera, player, isPlaying }) {
     aimed = next;
   }
 
-  function toggle(door) {
-    const quiet = player.isCrouching?.();
-    if (door.open) {
-      // Not onto yourself: step out of the doorway first.
-      const c = door.closed, p = camera.position, r = 0.4;
-      if (p.x + r > c.min.x && p.x - r < c.max.x && p.z + r > c.min.z && p.z - r < c.max.z) return;
-      door.open = false;
-      door.want = 0;
-    } else {
-      // Swing away from you: which side of the wall are you on?
-      // (a door of a turned building, like the depot office, is judged in the building's own frame: door.frame, officeFrame.js)
-      const me = door.frame ? door.frame.toLocal(camera.position.x, camera.position.z) : { x: camera.position.x, z: camera.position.z };
-      const at = door.frame ? door.frame.toLocal(door.at.x, door.at.z) : door.at;
-      const mySide = door.alongX ? Math.sign(me.z - at.z) : Math.sign(me.x - at.x);
-      const sign = (door.alongX ? (mySide > 0 ? 1 : -1) : (mySide > 0 ? -1 : 1)) * (door.flip ? -1 : 1);   // (hinged on the other side: the other way round)
-      door.open = true;
-      door.want = sign * Math.PI / 2 * 0.95;
-      door.collider.makeEmpty(); // passable as soon as it moves
-    }
+  // Is a body (feet at fy, x, z) standing in the doorway?
+  function inDoorway(c, x, fy, z) {
+    const r = 0.4;
+    return x + r > c.min.x && x - r < c.max.x && z + r > c.min.z && z - r < c.max.z && fy + 1.7 > c.min.y && fy < c.max.y;
+  }
+  // Me (the camera is at eye height, 1.7 m above the feet) or any friend here.
+  function occupied(c) {
+    const p = camera.position;
+    if (inDoorway(c, p.x, p.y - 1.7, p.z)) return true;
+    const list = others?.();   // (only asked when a door is about to shut: the list is built then, not every frame)
+    if (list) for (const f of list) if (inDoorway(c, f.x, f.y, f.z)) return true;
+    return false;
+  }
+
+  // Which way the leaf swings, away from whoever stands at (x, z).
+  // (a door of a turned building, like the depot office, is judged in the building's own frame: door.frame, officeFrame.js)
+  function swingFor(door, x, z) {
+    const me = door.frame ? door.frame.toLocal(x, z) : { x, z };
+    const at = door.frame ? door.frame.toLocal(door.at.x, door.at.z) : door.at;
+    const mySide = door.alongX ? Math.sign(me.z - at.z) : Math.sign(me.x - at.x);
+    const sign = (door.alongX ? (mySide > 0 ? 1 : -1) : (mySide > 0 ? -1 : 1)) * (door.flip ? -1 : 1);   // (hinged on the other side: the other way round)
+    return sign * MAX_WANT;
+  }
+
+  // Put a door where it should go: want 0 = shut, else the signed angle it swings to.
+  // sound: the creak for me; noise: the soldiers hear it (only the host's guards run).
+  function setDoor(door, want, quiet, sound, noise) {
+    door.open = want !== 0;
+    door.want = want;
+    if (door.open) door.collider.makeEmpty(); // passable as soon as it moves
     door.speed = quiet ? DOORS.slowSpeed : DOORS.speed;
-    playUI(raidBuffer(door.steel ? 'doorCreakSteel' : 'doorCreak'), { volume: quiet ? 0.25 : 0.7, rate: quiet ? 0.7 : 1 });
-    if (!quiet) window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'door', at: door.at.clone() } }));
+    if (sound) playUI(raidBuffer(door.steel ? 'doorCreakSteel' : 'doorCreak'), { volume: quiet ? 0.25 : 0.7, rate: quiet ? 0.7 : 1 });
+    if (noise && !quiet) window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'door', at: door.at.clone() } }));
+  }
+
+  function toggle(door) {
+    const quiet = !!player.isCrouching?.();
+    let want;
+    if (door.open) {
+      // Not onto yourself: step out of the doorway first (a friend in it is waited for, see update).
+      const p = camera.position;
+      if (inDoorway(door.closed, p.x, p.y - 1.7, p.z)) return;
+      want = 0;
+    } else {
+      want = swingFor(door, camera.position.x, camera.position.z);
+    }
+    const i = doors.indexOf(door);
+    if (sync?.mirroring() && i >= 0) sync.request(i, want, quiet);   // a friend: the host decides, his answer comes back to everyone
+    else { setDoor(door, want, quiet, true, true); if (i >= 0) sync?.announce(i, want, quiet); }
     door.onUse?.(door);
   }
 
@@ -123,8 +154,7 @@ export function createDoors({ camera, player, isPlaying }) {
         d.group.rotation.y = d.group.userData.baseY + d.angle;
         if (d.angle === 0 && !d.open) { // shut: solid again, and the thud
           // ...but not round somebody who walked into the doorway while it swung shut: wait till he is out (else he is stuck in the wall).
-          const c = d.closed, p = camera.position, r = 0.4;
-          if (p.x + r > c.min.x && p.x - r < c.max.x && p.z + r > c.min.z && p.z - r < c.max.z && p.y > c.min.y && p.y - 1.7 < c.max.y) { d.angle = 0.02; continue; }   // (a hair open: tried again next frame)
+          if (occupied(d.closed)) { d.angle = 0.02; continue; }   // (a hair open: tried again next frame)
           d.collider.copy(d.closed);
           playUI(raidBuffer(d.steel ? 'doorShutSteel' : 'doorShut'), { volume: d.speed < DOORS.speed ? 0.2 : 0.6 });
         }
@@ -136,5 +166,31 @@ export function createDoors({ camera, player, isPlaying }) {
       setAim(hits.length ? doors.find((d) => d.leaf === hits[0].object) : null);
     },
     reset() { setAim(null); },
+    /** The host's order for door i (or, on the host, a friend's request): everyone ends up the same. */
+    remote(i, want, quiet, asHost) {
+      const d = doors[i];
+      want = Number(want);
+      if (!d || !Number.isFinite(want) || Math.abs(want) > MAX_WANT + 1e-6 || want === d.want) return;
+      setDoor(d, want, !!quiet, isPlaying(), asHost);
+      if (asHost) { sync?.announce(i, want, !!quiet); d.onUse?.(d); }   // a friend opening the office door sets the alarm off on the host
+    },
+    /** Every door's target, to ride along with the host's snapshot (also how a restore reaches friends). */
+    net() { return doors.map((d) => d.want); },
+    /** instant: jump straight to the host's state (no swing, no creak), e.g. the first snapshot after arriving. */
+    applyNet(list, instant = false) {
+      if (!Array.isArray(list)) return;
+      for (let i = 0; i < doors.length && i < list.length; i++) {
+        const w = Number(list[i]);
+        if (Number.isFinite(w) && Math.abs(w) <= MAX_WANT + 1e-6 && w !== doors[i].want) {
+          const d = doors[i];
+          setDoor(d, w, false, false, false);
+          if (instant) {   // same end state as restore(), just with the host's angle
+            d.angle = w; d.speed = 1;
+            d.group.rotation.y = d.group.userData.baseY + w;
+            if (w === 0) d.collider.copy(d.closed); else d.collider.makeEmpty();
+          }
+        }
+      }
+    },
   };
 }

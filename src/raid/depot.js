@@ -41,6 +41,7 @@ import { SUBSTATION } from '../data/officeAlarm.js';
 import { createSubstation } from './depotSubstation.js';
 import { createDepotAlarm } from './depotAlarm.js';
 import { createDoors } from './doors.js';
+import { createDoorSync } from './doorSync.js';
 import { createShunter, createBoxWagon, createSiding, createCoupling, BUFFER_REACH } from './depotTrain.js';
 import { createTruck } from './depotTruck.js';
 import { sidingAlignment, createTurnout } from './depotTrack.js';
@@ -370,7 +371,13 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   sightBoxes.push(...substation.sightBoxes);
   navBoxes.push(substation.navBox);
   // Real doors (doors.js: F): the office's front door and rooms, the substation's steel door.
-  const doors = createDoors({ camera, player, isPlaying });
+  // (a friend's doors follow the host's: doorSync.js; a door never shuts round a friend standing in it)
+  const doorSync = createDoorSync({ mirroring: () => mirroring() });
+  const doors = createDoors({
+    camera, player, isPlaying, sync: doorSync,
+    others: () => friendList().filter((f) => f.place === 'depot' && performance.now() - f.seen < NET.forgetAfter * 1000),
+  });
+  doorSync.listen(doors);
   const allDoors = [...office.doors, ...substation.doors];
   doors.setItems(allDoors);
   colliders.push(...allDoors.map((d) => d.collider));
@@ -695,6 +702,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const here = () => performance.now() - activeAt < 250;
   const mirroring = () => myRole() === 'guest' && performance.now() - lastSnapAt < 2000; // a friend: draw the host's guards
   let lastSnapAt = -1e9;
+  let freshArrival = true;   // the next snapshot's doors are applied instantly
   let snaps = null;
   // The office alarm: siren, flasher, noise bar, the guards' cordon, friends (depotAlarm.js).
   alarmCtl = createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox: office.navBox, yard: { x0: FX0, x1: FX1, z0: FZ0, z1: FZ1 }, here, mirroring, bumpNoise: (n) => { noise = Math.max(noise, n); }, isPlaying,
@@ -729,7 +737,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   });
 
   // ---- multiplayer messages ----
-  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; lastSnapAt = performance.now(); alarmCtl.apply(msg.a); } });
+  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; alarmCtl.apply(msg.a); doors.applyNet(msg.d, !mirroring() || freshArrival); freshArrival = false; lastSnapAt = performance.now(); } /* (first snap after arriving / a stale stream: doors jump, no swing) */ });
   onMessage('gsay', (msg) => {
     if (myRole() !== 'guest' || !here() || !msg.line || !posts[msg.i]) return;
     posts[msg.i].bubble.say(msg.line);
@@ -808,7 +816,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     posts.forEach((p) => p.update(dt, targetFor(p, players)));
     if (myRole() === 'host') {
       snapTimer += dt;
-      if (snapTimer >= SNAP_EVERY) { snapTimer = 0; send({ t: 'gsnap', p: posts.map((p) => p.snapshot()), a: alarmCtl.net() }); }
+      if (snapTimer >= SNAP_EVERY) { snapTimer = 0; send({ t: 'gsnap', p: posts.map((p) => p.snapshot()), a: alarmCtl.net(), d: doors.net() }); }
     }
     return true;
   }
@@ -969,6 +977,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       // (With friends still here, the host's background loop resets them once the depot empties.)
       const friendsHere = myRole() === 'host' && friendList().some((f) => f.place === 'depot');
       if (!friendsHere && !mirroring()) { resetGuards(); occupied = false; }
+      else if (mirroring()) { doors?.restore(); freshArrival = true; }   // a friend: his own doors back to the start state (guards stay host-driven)
       noise = 0;
       setAlarmNoise(0);
     },
