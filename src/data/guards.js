@@ -327,6 +327,11 @@ export const GUARD_LINES = {
     { ru: 'Ты меня уважаешь?', pl: 'Szanujesz ty mnie?' },
     { ru: 'Сделай погромче, это моя песня.', pl: 'Daj głośniej, to moja piosenka.' },
   ],
+  // Quiet talk while he walks up to you (not a shout).
+  close: [
+    { ru: 'Стой где стоишь.', pl: 'Stój, gdzie stoisz.' },
+    { ru: 'Не дёргайся. Я иду.', pl: 'Nie szarp się. Idę.' },
+  ],
   shakedown: [
     { ru: 'Ну что, будем оформлять? Или договоримся?', pl: 'No co, będziemy spisywać? Czy się dogadamy?' },
     { ru: 'Протокол — это бумага. Бумага — это время.', pl: 'Protokół to papier. Papier to czas.' },
@@ -388,7 +393,23 @@ export const GUARD_LINES = {
 // The second crew's own voices (russian, polish for us). A key missing here falls back to GUARD_LINES.
 // КАПИШОН is eager and by the book; МУСОР is an old militiaman who was thrown out for fiddles.
 export const DUO_LINES = {
+  kaban: {
+    close: [
+      { ru: 'Стой, говорю. Никуда ты не денешься.', pl: 'Stój, mówię. Nigdzie nie uciekniesz.' },
+      { ru: 'Спокойно... Сейчас подойду.', pl: 'Spokojnie... Zaraz podejdę.' },
+    ],
+  },
+  suchar: {
+    close: [
+      { ru: 'Руки покажи. Без глупостей.', pl: 'Pokaż ręce. Bez głupot.' },
+      { ru: 'Не беги, хуже будет.', pl: 'Nie uciekaj, będzie gorzej.' },
+    ],
+  },
   kapiszon: {
+    close: [
+      { ru: 'Гражданин, стоять на месте!', pl: 'Obywatelu, stać w miejscu!' },
+      { ru: 'Задержание по правилам. Не двигаться.', pl: 'Zatrzymanie według przepisów. Nie ruszać się.' },
+    ],
     heardCall: [
       { ru: 'Слышу, товарищ! Выдвигаюсь!', pl: 'Słyszę, towarzyszu! Wyruszam!' },
       { ru: 'Прикрываю! Иду!', pl: 'Osłaniam! Idę!' },
@@ -431,6 +452,10 @@ export const DUO_LINES = {
     beaten: [{ ru: 'Задержан. Всё по правилам.', pl: 'Zatrzymany. Wszystko według przepisów.' }],
   },
   musor: {
+    close: [
+      { ru: 'Тихо, тихо... Старик идёт.', pl: 'Cicho, cicho... Stary idzie.' },
+      { ru: 'Стой, где стоишь, голубчик.', pl: 'Stój, gdzie stoisz, gołąbku.' },
+    ],
     heardCall: [
       { ru: 'Ох... Ну что там опять?..', pl: 'Oj... No co tam znowu?...' },
       { ru: 'Иду, иду... Не торопи старика.', pl: 'Idę, idę... Nie poganiaj starego.' },

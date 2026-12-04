@@ -254,6 +254,18 @@ DOG
 
 **His beat.** Kaban walks the open yard by the hut and the front of the siding; Suchar walks round the goods shed, the train and the dead lorry behind it, inside the yard's concrete fence. Guards only use the two gates; the holes in the fence and the fallen slab are the player's way in. Both walk round the big things instead of through them, and neither can see you through the shed, the wagons, the locomotive or the lorry. The goods shed can be entered through its back door (it hangs ajar): chasing you in there, a guard and his dog go in and out through that door, never through the walls, and walk round the crates inside. Thick groves of scrub block his eyes too (not the dog's nose). His torch beam stops at walls: its light doesn't go through brick, and the visible cone ends where it hits something.
 
+## Closing in and surrounding (#240)
+After the one shout (`summonStart`) he no longer calls you over from afar: he **walks up** to baton reach (state `close`,
+0.75 x chase speed, quiet talk every ~3 s with the line key `close`). Numbers: `SURROUND_TUNING` in `src/data/guards.js`.
+- **Alone:** straight at you. At baton reach he goes to `shakedown` (or `beat` if the alarm is up or you already ignored him).
+- **With mates:** every guard closing in on the same player takes a slot on a circle round you (`src/raid/guardSurround.js`):
+  two stand opposite each other, slot 0 points at your car so somebody always blocks the way out. They first stop on a 4 m ring,
+  wait for each other (at most 3 s), then all step in together.
+- **Paying:** from 3 m away you can already pay. In `shakedown` you get **5 s** (`bribeWindow`); the clock holds while a mate is still walking in.
+- **Running:** sprint away, or get farther than `escapeRange`, and the deal is off (`overdue`): the dog comes off the lead at once, then chase.
+  A chasing guard within 8 m of a player who is *not* sprinting slows down and goes back to `close` (so after the alarm the guards still surround you, then `beat`).
+- The old 15 s `summon` clock is gone; `summonTime` in the data is no longer used.
+
 ## What he says
 
 The document is in English like the rest of `docs/`, but he speaks **Russian**, so his lines stay in
