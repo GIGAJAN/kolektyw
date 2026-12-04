@@ -41,6 +41,20 @@ const PLACE = {
   E: (a) => ({ x: HX, z: a, rot: Math.PI / 2 }), W: (a) => ({ x: -HX, z: a, rot: -Math.PI / 2 }),
 };
 
+/** The opening of one pane as a local Box3 through the whole wall thickness (for glass.js; the office's frame turns it into the world). */
+export function paneBox(p) {
+  const { win } = p, a = win.a, T = O.T;
+  const y0 = floorY(win.floor) + win.sill + p.v0, y1 = floorY(win.floor) + win.sill + p.v1;
+  // u runs along the window's local x: +x on N, -x on S, -z on E, +z on W (the same turns as PLACE)
+  const along = (sign) => (sign > 0 ? [a + p.u0, a + p.u1] : [a - p.u1, a - p.u0]);
+  let x0, x1, z0, z1;
+  if (win.wall === 'N') { [x0, x1] = along(1); z0 = HZ - T; z1 = HZ; }
+  else if (win.wall === 'S') { [x0, x1] = along(-1); z0 = -HZ; z1 = -HZ + T; }
+  else if (win.wall === 'E') { [z0, z1] = along(-1); x0 = HX - T; x1 = HX; }
+  else { [z0, z1] = along(1); x0 = -HX; x1 = -HX + T; }
+  return new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
+}
+
 let glass = null, dirty = null;
 export function buildWindow(ctx, win, r) {
   glass ??= new THREE.MeshLambertMaterial({ color: COL.glass, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
@@ -64,9 +78,12 @@ export function buildWindow(ctx, win, r) {
   for (let i = 0; i < cols; i++) {
     for (let j = 0; j < rows; j++) {
       const roll = r();
-      if (!boarded && roll < 0.22) continue;                       // a pane gone
       const y0 = rows === 1 ? 0 : j === 0 ? 0 : h * 0.68, y1 = rows === 1 ? h : j === 0 ? h * 0.68 : h;
       const x0 = -w / 2 + (w * i) / cols, x1 = -w / 2 + (w * (i + 1)) / cols;
+      const gone = !boarded && roll < 0.22;                        // a pane gone: a hole for light, sight and sound (glass.js)
+      // where the opening is, in the window's own frame (u along the wall, v up): see depotOffice.js place()
+      if (!boarded) ctx.panes?.push({ win, u0: x0 + 0.03, u1: x1 - 0.03, v0: y0 + 0.03, v1: y1 - 0.03, gone });
+      if (gone) continue;
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 - 0.06, y1 - y0 - 0.06), roll < 0.5 ? dirty : glass);
       pane.position.set((x0 + x1) / 2, (y0 + y1) / 2, -0.07);
       g.add(pane);
@@ -85,48 +102,4 @@ export function buildWindow(ctx, win, r) {
   g.position.set(at.x, floorY(win.floor) + win.sill, at.z);
   g.rotation.y = at.rot;
   ctx.group.add(g);
-}
-
-// ---- Seeing and shining through the windows (behaviour only; the walls stay solid to walk into) ----
-// A window is board-free when its table entry says so: buildWindow takes `boarded` straight from the table
-// (the seed only decides which panes are missing, and a missing pane is still an opening), so this is the real outcome.
-const openWindows = () => WINDOWS.filter((w) => !(w.boarded ?? false));
-const EDGE = 0.05, DEEP = 0.2;   // slack along the wall / across it, so a line grazing the hole's edge still counts
-
-/** The windows a guard can see through, as world rectangles { x0, z0, x1, z1, floor } on the building's outer wall. */
-export function sightWindows(frame) {
-  return openWindows().map((win) => {
-    const h = holeOf(win), n = win.wall === 'N' || win.wall === 'E' ? 1 : -1;
-    const loc = win.wall === 'N' || win.wall === 'S'
-      ? { x0: h.a0 - EDGE, x1: h.a1 + EDGE, z0: n * HZ - DEEP, z1: n * HZ + DEEP }
-      : { x0: n * HX - DEEP, x1: n * HX + DEEP, z0: h.a0 - EDGE, z1: h.a1 + EDGE };
-    return { ...frame.rect(loc), floor: win.floor };
-  });
-}
-
-// Cut the window openings out of the wall colliders: the pane area becomes its own box, marked `passLight`
-// (still solid to walk into, but the torch's light and lamps get through: stealth.js, lightEscape.js).
-const pieces = (b, ax, a0, a1, y0, y1) => {
-  const mk = (lo, hi, ylo, yhi) => { const c = b.clone(); c.min[ax] = lo; c.max[ax] = hi; c.min.y = ylo; c.max.y = yhi; return c; };
-  const out = [mk(a0, a1, y0, y1)];                                          // [0] the pane area
-  if (a0 > b.min[ax] + 1e-4) out.push(mk(b.min[ax], a0, b.min.y, b.max.y));
-  if (a1 < b.max[ax] - 1e-4) out.push(mk(a1, b.max[ax], b.min.y, b.max.y));
-  if (y0 > b.min.y + 1e-4) out.push(mk(a0, a1, b.min.y, y0));
-  if (y1 < b.max.y - 1e-4) out.push(mk(a0, a1, y1, b.max.y));
-  return out;
-};
-/** Local wall boxes -> world boxes, with each open window's pane area split off and flagged `passLight`. */
-export function boxesWithGlass(solids, frame) {
-  let items = solids.map((b) => ({ b, glass: false }));
-  const e = 1e-3;
-  for (const win of openWindows()) {
-    const h = holeOf(win), ax = win.wall === 'N' || win.wall === 'S' ? 'x' : 'z', nm = ax === 'x' ? 'z' : 'x';
-    const out = win.wall === 'N' || win.wall === 'E', face = out ? (nm === 'z' ? HZ : HX) : -(nm === 'z' ? HZ : HX);
-    const k = items.findIndex((it) => !it.glass && Math.abs((out ? it.b.max[nm] : it.b.min[nm]) - face) < e
-      && it.b.min[ax] <= h.a0 + e && it.b.max[ax] >= h.a1 - e && it.b.min.y <= h.y0 + e && it.b.max.y >= h.y1 - e);
-    if (k < 0) continue;
-    const [pane, ...rest] = pieces(items[k].b, ax, h.a0, h.a1, h.y0, h.y1);
-    items.splice(k, 1, { b: pane, glass: true }, ...rest.map((b) => ({ b, glass: false })));
-  }
-  return items.map(({ b, glass }) => { const w = frame.box(b); if (glass) w.passLight = true; return w; });
 }

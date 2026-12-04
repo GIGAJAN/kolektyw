@@ -13,7 +13,8 @@ import { OFFICE as O } from '../data/depotOffice.js';
 import { OFFICE_ALARM } from '../data/officeAlarm.js';
 import { rng } from './depotTextures.js';
 import { buildShell, LV } from './depotOfficeShell.js';
-import { WINDOWS, buildWindow, sightWindows, boxesWithGlass } from './depotOfficeWindows.js';
+import { WINDOWS, buildWindow, paneBox } from './depotOfficeWindows.js';
+import { attachPanes, paneK } from './glass.js';
 import { buildOutside } from './depotOfficeOutside.js';
 import { buildGroundRooms, buildUpperRooms } from './depotOfficeRooms.js';
 import { buildOfficeDoors } from './depotOfficeDoors.js';
@@ -32,6 +33,7 @@ export function createOffice(seed = 1968) {
     solid: (x0, x1, y0, y1, z0, z1) => solids.push(new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1))),
     loot: [], update: null, ladder: null,
     doors: [], hooks: {}, beacon: null, flicker: null,
+    panes: [],   // the windows' openings, filled in by buildWindow (glass.js)
   };
   // what you hear underfoot (acoustics, #184): boards inside, concrete in the entrance and toilet, steel on the ladder
   ctx.floors.userData.acoustic = 'wood';
@@ -65,7 +67,10 @@ export function createOffice(seed = 1968) {
       group.position.set(x, 0, z);
       group.rotation.y = turn;
       group.updateMatrixWorld(true);
-      api.colliders = boxesWithGlass(solids, frame);   // the windows' pane areas let light through (passLight)
+      api.colliders = solids.map((b) => frame.box(b));
+      // The windows: light, sight and sound pass through the panes (glass.js); the colliders stay solid for bodies.
+      api.panes = ctx.panes.map((p) => ({ box: frame.box(paneBox(p)), k: paneK(p.gone) }));
+      attachPanes(api.colliders, api.panes);
       for (const d of ctx.doors) {   // doors are built in the local frame too: their boxes turn, their swing keeps working locally (doors.js reads d.frame)
         d.closed.copy(frame.box(d.closed));
         if (!d.collider.isEmpty()) d.collider.copy(d.closed);
@@ -76,8 +81,7 @@ export function createOffice(seed = 1968) {
       api.navBox = frame.rect({ x0: -O.W / 2 - 0.6, z0: -O.D / 2 - 0.2, x1: O.W / 2 + 0.6, z1: O.D / 2 + 1.9 });
       // From outside you see in (and hear clearly) only through the open front door: the box is sealed (navObstacles.js blocksSight).
       api.sightBoxes = [Object.assign(frame.rect({ x0: -O.W / 2, z0: -O.D / 2, x1: O.W / 2, z1: O.D / 2 }), {
-        seal: { at: frame.toWorld(0, O.D / 2), half: 1.0, roofY: LV.ROOF, seeY: LV.C1, doors: ctx.doors.filter((d) => d.onUse),
-          windows: sightWindows(frame) },   // glass: sight passes, sound does not (blocksSight's `sound` flag)
+        seal: { at: frame.toWorld(0, O.D / 2), half: 1.0, roofY: LV.ROOF, seeY: LV.C1, doors: ctx.doors.filter((d) => d.onUse), panes: api.panes },
       })];
       api.ladders = [{
         hit: ctx.ladder.hit, top: ctx.ladder.top,
