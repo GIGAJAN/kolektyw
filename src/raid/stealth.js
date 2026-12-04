@@ -96,7 +96,7 @@ function blocked(from, to, boxes) {
   if (dist < 0.05) return false;
   _ray.set(from, _bd.divideScalar(dist));
   for (const b of boxes) {
-    if (b.containsPoint(from) || b.containsPoint(to)) continue; // the box you stand in does not shade you
+    if (b.passLight || b.containsPoint(from) || b.containsPoint(to)) continue; // window glass doesn't shade; the box you stand in does not shade you
     if (_ray.intersectBox(b, _hit) && _hit.distanceTo(from) < dist - 0.05) return true;
   }
   return false;

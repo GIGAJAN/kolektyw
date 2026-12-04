@@ -568,7 +568,7 @@ export class GuardPost {
   muffleTo(p) {
     let m = 1;
     if (this.wallBetween(p)) m *= HEARING.wall;
-    if (this.sightBoxes && blocksSight(this.guard.position, p, this.sightBoxes)) m *= HEARING.bigThing;
+    if (this.sightBoxes && blocksSight(this.guard.position, p, this.sightBoxes, true)) m *= HEARING.bigThing;   // true: sound, windows do not pass it
     return m;
   }
 

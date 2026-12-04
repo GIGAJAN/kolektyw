@@ -119,11 +119,14 @@ function outsideOf(p, boxes, m) {
   return { x, y: 0, z, standIn: true };   // moveToward counts reaching it as arriving
 }
 
-/** True if any box stands between a and b (for the guard's eyes). */
-export function blocksSight(a, b, boxes) {
+/**
+ * True if any box stands between a and b (for the guard's eyes). `sound`: the question is about hearing, not
+ * sight, so a sealed building's windows don't count as openings (only the open door does).
+ */
+export function blocksSight(a, b, boxes, sound = false) {
   for (const box of boxes) {
     const ia = inside(a, box), ib = inside(b, box);
-    if (box.seal && ia !== ib) { if (!sealPasses(a, b, ia ? b : a, box)) return true; continue; }   // a closed building: one of you is inside
+    if (box.seal && ia !== ib) { if (!sealPasses(a, b, ia ? b : a, ia ? a : b, box, sound)) return true; continue; }   // a closed building: one of you is inside
     if (!ia && !ib && hits(a, b, box)) return true;
   }
   return false;
@@ -139,21 +142,28 @@ export function sealedFrom(a, b, boxes) {
   for (const box of boxes) {
     const s = box.seal;
     if (!s || b.y >= s.roofY || !inside(b, box) || inside(a, box)) continue;
-    if (b.y >= s.seeY || !sealPasses(a, b, a, box)) return true;
+    if (!sealPasses(a, b, a, b, box, false)) return true;
   }
   return false;
 }
 
 // A building you can walk into (the depot office): from outside you see in, and hear it clearly, only through its
-// open front door. box.seal = { at: the doorstep { x, z }, half: half the doorway's width, doors: the leaves of the front door,
-// roofY: world y of the roof top, seeY: highest eye height that can be seen through the door (the ground storey) }.
-function sealPasses(a, b, out, box) {
-  const i = out === a ? b : a;
-  if (!box.seal.doors.some((d) => d.open)) return false;
+// open front door, and you see (not hear) through its unboarded windows. box.seal = { at: the doorstep { x, z }, half: half
+// the doorway's width, doors: the leaves of the front door, roofY: world y of the roof top, seeY: highest eye height that can
+// be seen through the door (the ground storey), windows: [{ x0, z0, x1, z1, floor }] the panes on the outer wall }.
+// `out` is the one outside, `i` the one inside (its y says which storey's door / windows count).
+function sealPasses(a, b, out, i, box, sound) {
+  const s = box.seal, upper = (i.y ?? 0) >= s.seeY;
+  const open = !upper && s.doors.some((d) => d.open);
+  if (!open && (sound || !s.windows)) return false;
   const t = entry(out, i, box);
   if (t < 0) return false;
   const cx = out.x + (i.x - out.x) * t, cz = out.z + (i.z - out.z) * t;   // where the line crosses the outer wall
-  return Math.hypot(cx - box.seal.at.x, cz - box.seal.at.z) <= box.seal.half;
+  if (open && Math.hypot(cx - s.at.x, cz - s.at.z) <= s.half) return true;
+  if (sound) return false;
+  const fl = upper ? 2 : 1;
+  for (const w of s.windows) if (w.floor === fl && cx >= w.x0 && cx <= w.x1 && cz >= w.z0 && cz <= w.z1) return true;
+  return false;
 }
 
 /**

@@ -39,7 +39,7 @@ export function openShare(origin, aim, boxes) {
     _ray.set(_o, dir);
     let near = Infinity;
     for (const b of boxes) {
-      if (b.containsPoint(_o)) continue; // the box you stand in (a doorway, a thin edge) is not a wall in the way
+      if (b.passLight || b.containsPoint(_o)) continue; // window glass lets light out; // the box you stand in (a doorway, a thin edge) is not a wall in the way
       if (_ray.intersectBox(b, _hit)) { const d = _hit.distanceTo(_o); if (d < near) near = d; }
     }
     if (near >= TORCH_LEAK.far) open += w;

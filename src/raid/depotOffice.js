@@ -13,7 +13,7 @@ import { OFFICE as O } from '../data/depotOffice.js';
 import { OFFICE_ALARM } from '../data/officeAlarm.js';
 import { rng } from './depotTextures.js';
 import { buildShell, LV } from './depotOfficeShell.js';
-import { WINDOWS, buildWindow } from './depotOfficeWindows.js';
+import { WINDOWS, buildWindow, sightWindows, boxesWithGlass } from './depotOfficeWindows.js';
 import { buildOutside } from './depotOfficeOutside.js';
 import { buildGroundRooms, buildUpperRooms } from './depotOfficeRooms.js';
 import { buildOfficeDoors } from './depotOfficeDoors.js';
@@ -65,7 +65,7 @@ export function createOffice(seed = 1968) {
       group.position.set(x, 0, z);
       group.rotation.y = turn;
       group.updateMatrixWorld(true);
-      api.colliders = solids.map((b) => frame.box(b));
+      api.colliders = boxesWithGlass(solids, frame);   // the windows' pane areas let light through (passLight)
       for (const d of ctx.doors) {   // doors are built in the local frame too: their boxes turn, their swing keeps working locally (doors.js reads d.frame)
         d.closed.copy(frame.box(d.closed));
         if (!d.collider.isEmpty()) d.collider.copy(d.closed);
@@ -76,7 +76,8 @@ export function createOffice(seed = 1968) {
       api.navBox = frame.rect({ x0: -O.W / 2 - 0.6, z0: -O.D / 2 - 0.2, x1: O.W / 2 + 0.6, z1: O.D / 2 + 1.9 });
       // From outside you see in (and hear clearly) only through the open front door: the box is sealed (navObstacles.js blocksSight).
       api.sightBoxes = [Object.assign(frame.rect({ x0: -O.W / 2, z0: -O.D / 2, x1: O.W / 2, z1: O.D / 2 }), {
-        seal: { at: frame.toWorld(0, O.D / 2), half: 1.0, roofY: LV.ROOF, seeY: LV.C1, doors: ctx.doors.filter((d) => d.onUse) },
+        seal: { at: frame.toWorld(0, O.D / 2), half: 1.0, roofY: LV.ROOF, seeY: LV.C1, doors: ctx.doors.filter((d) => d.onUse),
+          windows: sightWindows(frame) },   // glass: sight passes, sound does not (blocksSight's `sound` flag)
       })];
       api.ladders = [{
         hit: ctx.ladder.hit, top: ctx.ladder.top,
