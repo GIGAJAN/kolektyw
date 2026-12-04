@@ -31,7 +31,7 @@ import {
 } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam, setFiring, setMuzzleFlash } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
-import { steer, blocksSight, sealedFrom, freeSpotNear } from './navObstacles.js';
+import { steer, blocksSight, soundBlockers, sealedFrom, freeSpotNear } from './navObstacles.js';
 import { SPOT, HEARING, EYE } from '../data/stealth.js';
 import { hearThreshold, hearingMargin, sightMargin, eyeSensitivity, fillFactor, coverOf, moveLevelOf } from './detection.js';
 import { CONTROLS } from '../data/controls.js';
@@ -568,7 +568,11 @@ export class GuardPost {
   muffleTo(p) {
     let m = 1;
     if (this.wallBetween(p)) m *= HEARING.wall;
-    if (this.sightBoxes && blocksSight(this.guard.position, p, this.sightBoxes, true)) m *= HEARING.bigThing;   // true: sound, windows do not pass it
+    if (this.sightBoxes) {
+      // A closed building (office, substation) dulls more than a wagon; if both are in the way only the building counts (kept simple).
+      const b = soundBlockers(this.guard.position, p, this.sightBoxes);
+      if (b & 1) m *= HEARING.building; else if (b & 2) m *= HEARING.bigThing;
+    }
     return m;
   }
 

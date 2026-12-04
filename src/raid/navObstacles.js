@@ -133,6 +133,24 @@ export function blocksSight(a, b, boxes, sound = false) {
 }
 
 /**
+ * What dulls a sound from b to a (the guard), as bit flags, without allocating: 1 = a closed building (sealed box:
+ * only its open front door lets sound through, windows don't) stands in the way, 2 = some other big thing does.
+ * Anyone on the roof (y above box.seal.roofY) is outdoors, so that building doesn't count.
+ */
+export function soundBlockers(a, b, boxes) {
+  let r = 0;
+  for (const box of boxes) {
+    const s = box.seal, ia = inside(a, box), ib = inside(b, box);
+    if (s) {
+      if ((a.y ?? 0) >= s.roofY || (b.y ?? 0) >= s.roofY) continue;
+      if (ia && ib) continue;
+      if (ia !== ib ? !sealPasses(a, b, ia ? b : a, ia ? a : b, box, true) : hits(a, b, box)) r |= 1;
+    } else if (!ia && !ib && hits(a, b, box)) r |= 2;
+  }
+  return r;
+}
+
+/**
  * True if b (the target, with a height y) is inside a sealed building, under its roof, and a (the guard) is outside
  * and can't see in: the walls count at any height, so hiding upstairs works. Only a target at ground-floor height
  * (below box.seal.seeY) can be seen through the open front door. A target above box.seal.roofY (on the roof) isn't sealed.
