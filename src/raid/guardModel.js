@@ -428,6 +428,7 @@ function buildCoatDetail(body, v) {
 // Handcuffs hanging off the belt at the left hip: two steel rings and a short chain.
 function addCuffs(body, v) {
   const g = new THREE.Group();
+  g.name = 'hipCuffs';   // the cuffing scene hides them while he holds them in his hand
   at(g, -v.torso[0] * 0.30, v.hipY - 0.02, v.torso[2] / 2 + 0.02);
   for (const dx of [-0.035, 0.035]) {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.007, 5, 10), mat(C.cuffSteel));
@@ -436,6 +437,7 @@ function addCuffs(body, v) {
   }
   g.add(at(box(0.07, 0.010, 0.010, C.cuffSteel), 0, -0.01, 0));
   body.add(g);
+  return g;
 }
 
 // A leather holster on the right hip with the revolver's grip sticking up out of it.
@@ -498,6 +500,7 @@ export function createGuard(variantName = 'kaban') {
   }
 
   // --- torso: the coat ---
+  let hipCuffs = null;
   const leashAnchor = new THREE.Object3D();      // the dog's lead is tied to his belt
   if (v.jacket) {
     // Kaban: the jacket hangs open over his belly (src/raid/guardJacket.js).
@@ -522,7 +525,7 @@ export function createGuard(variantName = 'kaban') {
       belly.scale.set(v.torso[0] * 0.50, v.torso[1] * 0.34, v.belly);
       body.add(at(belly, 0, v.hipY + 0.20, v.torso[2] / 2 - 0.06));
     }
-    if (v.cuffs) addCuffs(body, v);
+    if (v.cuffs) hipCuffs = addCuffs(body, v);
     if (v.holster) addHolster(body, v);
     // The bottle in the coat pocket (the tidy young one and the old militiaman have none).
     const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.18, 7), mat(C.bottle));
@@ -675,7 +678,7 @@ export function createGuard(variantName = 'kaban') {
     height: v.headY + v.headR * v.headStretch + 0.16,
     parts: {
       body, legL: legs[0], legR: legs[1], armL, armR, headPivot,
-      handL, handR, torch, baton, glass, lens, beamPivot, light, cone, pool, leashAnchor, revolver, flash, flashLight,
+      handL, handR, hipCuffs, torch, baton, glass, lens, beamPivot, light, cone, pool, leashAnchor, revolver, flash, flashLight,
     },
     phase: Math.random() * 6.28,
     sway: Math.random() * 6.28,

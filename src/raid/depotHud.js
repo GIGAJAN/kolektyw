@@ -16,7 +16,7 @@ const HTML = `
   <div data-pl style="font-size:13px;color:#8e8a7c;margin-top:4px"></div>
 </div>
 <div data-prompt style="position:fixed;bottom:46px;left:50%;transform:translateX(-50%);background:#1a1c18;border:1px solid #9a8a4e;padding:10px 18px;color:#ffe3a8;font:13px/1.4 monospace;display:none;pointer-events:none"></div>
-<div data-caught style="position:fixed;inset:0;background:rgba(60,18,12,.55);display:none;align-items:center;justify-content:center;font:34px/1 monospace;letter-spacing:6px;color:#ffd9c0;pointer-events:none">ZŁAPANY</div>`;
+<div data-caught style="position:fixed;inset:0;z-index:2;background:rgba(60,18,12,.55);display:none;align-items:center;justify-content:center;font:34px/1 monospace;letter-spacing:6px;color:#ffd9c0;pointer-events:none">ZŁAPANY</div>`;
 
 export function createDepotHud() {
   const root = document.createElement('div');
