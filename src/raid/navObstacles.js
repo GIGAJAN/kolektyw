@@ -121,8 +121,23 @@ function outsideOf(p, boxes, m) {
 
 /** True if any box stands between a and b (for the guard's eyes). */
 export function blocksSight(a, b, boxes) {
-  for (const box of boxes) if (!inside(a, box) && !inside(b, box) && hits(a, b, box)) return true;
+  for (const box of boxes) {
+    const ia = inside(a, box), ib = inside(b, box);
+    if (box.seal && ia !== ib) { if (!sealPasses(a, b, ia ? b : a, box)) return true; continue; }   // a closed building: one of you is inside
+    if (!ia && !ib && hits(a, b, box)) return true;
+  }
   return false;
+}
+
+// A building you can walk into (the depot office): from outside you see in, and hear it clearly, only through its
+// open front door. box.seal = { at: the doorstep { x, z }, half: half the doorway's width, doors: the leaves of the front door }.
+function sealPasses(a, b, out, box) {
+  const i = out === a ? b : a;
+  if (!box.seal.doors.some((d) => d.open)) return false;
+  const t = entry(out, i, box);
+  if (t < 0) return false;
+  const cx = out.x + (i.x - out.x) * t, cz = out.z + (i.z - out.z) * t;   // where the line crosses the outer wall
+  return Math.hypot(cx - box.seal.at.x, cz - box.seal.at.z) <= box.seal.half;
 }
 
 /**

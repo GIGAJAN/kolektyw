@@ -127,6 +127,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#a8a497](https://placehold.co/60x30/a8a497/a8a497.png) | `#a8a497` | Flaking lime whitewash on the goods shed's inner brick walls, with soot `#0c0b09` and damp |
 | ![#41352a](https://placehold.co/60x30/41352a/41352a.png) | `#41352a` | Dark old plank wood: the heavy entrance doors, stair risers and cubicle frames of the depot office (`src/raid/depotOffice*.js`); the hut's door shade too |
 | ![#4f3d2b](https://placehold.co/60x30/4f3d2b/4f3d2b.png) | `#4f3d2b` | Worn floorboards in the depot office's rooms, with boards `#5a4632` / `#54422f` and nail heads `#332c24` (`src/raid/depotOfficeParts.js`) |
+| ![#7a786f](https://placehold.co/60x30/7a786f/7a786f.png) | `#7a786f` | Brick-to-brick shade variation of the office (`#85837b` family: `#7a786f`, `#7f7d75`, `#8b8981`) and the substation (`#8a4a35` family: `#7e4330`, `#86472f`, `#94543c`) so the walls don't look printed; plus two near-blacks for a switched-off lamp bowl `#3a3428` and the beacon's dark glass `#3a1d14` (`src/raid/depotOfficeParts.js`, `depotSubstation.js`, `depotOfficeOutside.js`, `depotOfficeBeacon.js`) |
 
 ## 3. Places and architecture
 

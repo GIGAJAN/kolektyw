@@ -200,7 +200,7 @@ export function leaveRoom() {
 // ---- sending and receiving ----------------------------------------------------
 
 // Messages a friend sends only to the host (cellar changes, actions towards the guards).
-const HOST_ONLY = new Set(['ops', 'gpay', 'gsausage', 'gdown']);
+const HOST_ONLY = new Set(['ops', 'gpay', 'gsausage', 'gdown', 'galarm', 'gwire']);
 
 // Host: a message for one friend only. id 'host' is me.
 export function sendTo(id, msg) {

@@ -834,7 +834,8 @@ export class GuardPost {
       case 'cordon': {
         const c = this.cordon;
         if (!c) { this.setState('patrol'); break; }
-        if (groundDist(this.guard.position, c.point) > OFFICE_ALARM.ring.arrive) {
+        const onRing = groundDist(this.guard.position, c.point) <= OFFICE_ALARM.ring.arrive;
+        if (!onRing) {
           pace = T.chaseSpeed * OFFICE_ALARM.ring.pace;
           this.moveToward(c.point, pace, dt);
           moving = true;
@@ -843,7 +844,8 @@ export class GuardPost {
         }
         // He watches and listens as on patrol (no arrival grace: he has been here a while).
         this.watch(this.sees(dist, toPlayer, swayDeg, player), player, dt);
-        if (this.awareness >= 0.5 || this.hears(dist, player) || this.dogSmells(player)) {
+        // (The dog smells you through the office walls from 22 m away: that must not keep a dog guard standing short of his place on the ring.)
+        if (this.awareness >= 0.5 || this.hears(dist, player) || (onRing && this.dogSmells(player))) {
           this.lastKnown.copy(player.position);
           if (this.role === 'old' && this.delegate(player)) break;
           this.say('suspicious');
