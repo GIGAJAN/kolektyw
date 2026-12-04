@@ -79,7 +79,7 @@ export function stepSearch(g, dt, player, dist, toPlayer, swayDeg) {
     return { moving: true, pace };
   }
   // At the point (or it is unreachable): stand and turn the head left and right.
-  if (!S.base) S.base = g.guard.rotation.y;   // look round from the way he is facing on arrival
+  if (S.base === null) S.base = g.guard.rotation.y;   // look round from the way he is facing on arrival
   S.lookT += dt;
   const swing = Math.sin((S.lookT / ST.lookFor) * Math.PI * 2) * THREE.MathUtils.degToRad(ST.lookSwing);
   _dir.set(Math.sin(S.base + swing), 0, Math.cos(S.base + swing));
