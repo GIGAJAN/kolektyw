@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { NOISE, LIGHT, SURFACES, SLOW_WALK } from '../data/stealth.js';
 import { openShare, torchExposure } from './lightEscape.js';
 import { beamStrength, moveLevelOf } from './detection.js';
+import { paneFactor } from './glass.js';
 
 let noise = 0;          // 0..1, see data/stealth.js
 let rawLight = 1;       // 0..1: the light on your spot before posture (measureLight, a few times a second)
@@ -89,17 +90,23 @@ const _hit = new THREE.Vector3();
 const _bd = new THREE.Vector3();
 const _ray = new THREE.Ray();
 
-// Is a solid box on the straight line between two points? (The raid's colliders: walls, wagons, big things.)
-function blocked(from, to, boxes) {
+// How much light gets along the straight line between two points: 1 = all, 0 = a solid box is in the way
+// (the raid's colliders: walls, wagons, big things). A window in a wall lets it through (glass.js), a bit dimmer through glass.
+function passes(from, to, boxes) {
   _bd.subVectors(to, from);
   const dist = _bd.length();
-  if (dist < 0.05) return false;
+  if (dist < 0.05) return 1;
   _ray.set(from, _bd.divideScalar(dist));
+  let k = 1;
   for (const b of boxes) {
     if (b.containsPoint(from) || b.containsPoint(to)) continue; // the box you stand in does not shade you
-    if (_ray.intersectBox(b, _hit) && _hit.distanceTo(from) < dist - 0.05) return true;
+    if (_ray.intersectBox(b, _hit) && _hit.distanceTo(from) < dist - 0.05) {
+      const g = b.panes ? paneFactor(from, to, b) : 0;
+      if (g === 0) return 0;
+      k *= g;
+    }
   }
-  return false;
+  return k;
 }
 
 // Is this light a guard's torch (the SpotLight in his model, guardModel.js)? Remembered on the light.
@@ -110,13 +117,14 @@ function isGuardTorch(o) {
   return (o.userData.guardTorch = !!p && p.userData.parts.light === o);
 }
 
-// A light only counts if nothing solid is between it and you: try chest, head, knees (any one reached is enough).
+// A light only counts if nothing solid is between it and you: try chest, head, knees (the first one reached is enough).
+// Returns the share that arrives (0 = none, 1 = all; less through window glass).
 function reaches(lightPos, pos, boxes) {
-  if (!boxes?.length) return true;
+  if (!boxes?.length) return 1;
   const pts = bodyPoints ?? [pos];
   const order = bodyPoints ? [pts[1], pts[0], pts[2]] : pts;
-  for (const pt of order) if (pt && !blocked(lightPos, pt, boxes)) return true;
-  return false;
+  for (const pt of order) { const k = pt ? passes(lightPos, pt, boxes) : 0; if (k > 0) return k; }
+  return 0;
 }
 
 // The lights of a scene, listed once in a while (the traverse is the expensive part, and lights don't come and go).
@@ -142,8 +150,9 @@ export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, col
       // The moon: only if you can see the sky from here (not under a wagon, not indoors).
       o.getWorldPosition(_p); o.target.getWorldPosition(_dir);
       _to.subVectors(_p, _dir).normalize().multiplyScalar(40).add(pos);
-      if (!reaches(_to, pos, colliders)) continue;
-      light += LIGHT.moon * o.intensity;
+      const kMoon = reaches(_to, pos, colliders);
+      if (!kMoon) continue;
+      light += LIGHT.moon * o.intensity * kMoon;
       continue;
     }
     if (!o.isPointLight && !o.isSpotLight) continue;
@@ -155,11 +164,12 @@ export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, col
       _d.subVectors(pos, _p).normalize();
       if (_d.dot(_dir) < Math.cos(o.angle)) continue;
     }
-    if (!reaches(_from.copy(_p), pos, colliders)) continue;
+    const kLamp = reaches(_from.copy(_p), pos, colliders);
+    if (!kLamp) continue;
     if (o.isSpotLight && isGuardTorch(o)) {
       // A guard's torch: a beam on you lights you up almost fully, however far away he is.
-      light += beamStrength(Math.acos(Math.min(1, _d.dot(_dir))), o.angle, Math.sqrt(d2), o.distance || 30);
-    } else light += LIGHT.perLamp * o.intensity / (1 + d2);
+      light += kLamp * beamStrength(Math.acos(Math.min(1, _d.dot(_dir))), o.angle, Math.sqrt(d2), o.distance || 30);
+    } else light += kLamp * LIGHT.perLamp * o.intensity / (1 + d2);
   }
   // Your torch gives you away only if its light gets out (rays through the colliders, lightEscape.js).
   torchSeen = flashlightOn ? Math.min(1, givesAway) * torchExposure(openShare(pos, aim, colliders)) : 0;
