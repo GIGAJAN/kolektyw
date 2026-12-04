@@ -54,6 +54,7 @@ export function makeDoor({ alongX, mid, fixed, width, height, T, mat, steel = fa
 
 export function createDoors({ camera, player, isPlaying }) {
   let doors = [];
+  let leaves = [];   // the leaf meshes, listed once (the aim check runs every frame)
   let aimed = null;
 
   function setAim(next) {
@@ -97,7 +98,21 @@ export function createDoors({ camera, player, isPlaying }) {
     get list() { return doors; },
     setItems(list) {
       doors = list ?? [];
-      for (const d of doors) { d.group.updateMatrixWorld(true); d.at.copy(d.closed.getCenter(new THREE.Vector3())).setY(0); }
+      leaves = doors.map((d) => d.leaf);
+      for (const d of doors) {
+        d.group.updateMatrixWorld(true); d.at.copy(d.closed.getCenter(new THREE.Vector3())).setY(0);
+        d.startAngle = d.angle;   // remembered for restore(): how the door stood when the place was built
+      }
+      setAim(null);
+    },
+    /** A new raid: every door back to how it was built (shut, or ajar), so nothing stays open from the last one. */
+    restore() {
+      for (const d of doors) {
+        const a = d.startAngle ?? 0;
+        d.open = a !== 0; d.angle = d.want = a; d.speed = 1;
+        d.group.rotation.y = d.group.userData.baseY + a;
+        if (a === 0) d.collider.copy(d.closed); else d.collider.makeEmpty();
+      }
       setAim(null);
     },
     update(dt) {
@@ -107,6 +122,9 @@ export function createDoors({ camera, player, isPlaying }) {
         d.angle = Math.abs(d.want - d.angle) <= step ? d.want : d.angle + Math.sign(d.want - d.angle) * step;
         d.group.rotation.y = d.group.userData.baseY + d.angle;
         if (d.angle === 0 && !d.open) { // shut: solid again, and the thud
+          // ...but not round somebody who walked into the doorway while it swung shut: wait till he is out (else he is stuck in the wall).
+          const c = d.closed, p = camera.position, r = 0.4;
+          if (p.x + r > c.min.x && p.x - r < c.max.x && p.z + r > c.min.z && p.z - r < c.max.z && p.y > c.min.y && p.y - 1.7 < c.max.y) { d.angle = 0.02; continue; }   // (a hair open: tried again next frame)
           d.collider.copy(d.closed);
           playUI(raidBuffer(d.steel ? 'doorShutSteel' : 'doorShut'), { volume: d.speed < DOORS.speed ? 0.2 : 0.6 });
         }
@@ -114,7 +132,7 @@ export function createDoors({ camera, player, isPlaying }) {
       if (!isPlaying() || player.isClimbing?.() || player.isVaulting?.() || !doors.length) return setAim(null);
       ray.setFromCamera(CENTER, camera);
       ray.far = 2;
-      const hits = ray.intersectObjects(doors.map((d) => d.leaf), false);
+      const hits = ray.intersectObjects(leaves, false);
       setAim(hits.length ? doors.find((d) => d.leaf === hits[0].object) : null);
     },
     reset() { setAim(null); },

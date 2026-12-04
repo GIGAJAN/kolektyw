@@ -9,7 +9,7 @@ const REPO = 'GIGAJAN/kolektyw';
 
 const badge = document.createElement('div');
 badge.style.cssText = `
-  position: fixed; right: 12px; bottom: 10px; z-index: 10;
+  position: fixed; right: 12px; bottom: 30px; z-index: 10; /* above the controls hint line (it runs the whole width) */
   color: #8a857a; font: 12px/1.3 monospace; text-align: right; pointer-events: none;`;
 document.body.appendChild(badge);
 

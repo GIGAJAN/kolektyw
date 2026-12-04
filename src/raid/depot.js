@@ -685,7 +685,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const rollDogs = () => dogPosts.forEach((p, i) => p.setHasDog(
     dogsForce === 'all' ? true : dogsForce === 'none' ? false : dogsForce === 'one' ? i === 0 : Math.random() < GUARD_TUNING.dogChance));
   // Back to their start points for a new raid, and a fresh roll for the hut and the dogs.
-  const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(dogPosts, hut, hutForce); alarmCtl?.reset(); };
+  const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(dogPosts, hut, hutForce); alarmCtl?.reset(); doors?.restore(); };
   rollDogs();
   rollHutEvent(dogPosts, hut, hutForce);
   // The HUD bars watch the guards that matter: awake, not asleep/drinking/already on your case (stealthBars.js).

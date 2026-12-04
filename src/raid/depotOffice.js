@@ -74,7 +74,10 @@ export function createOffice(seed = 1968) {
       api.zone = frame.box(new THREE.Box3(new THREE.Vector3(Z.x0, Z.y0, Z.z0), new THREE.Vector3(Z.x1, Z.y1, Z.z1)));   // the alarm's "inside" zone
       // Outside, the building, its canopy and steps and the ladder are one block to walk round; nobody sees through it.
       api.navBox = frame.rect({ x0: -O.W / 2 - 0.6, z0: -O.D / 2 - 0.2, x1: O.W / 2 + 0.6, z1: O.D / 2 + 1.9 });
-      api.sightBoxes = [frame.rect({ x0: -O.W / 2, z0: -O.D / 2, x1: O.W / 2, z1: O.D / 2 })];
+      // From outside you see in (and hear clearly) only through the open front door: the box is sealed (navObstacles.js blocksSight).
+      api.sightBoxes = [Object.assign(frame.rect({ x0: -O.W / 2, z0: -O.D / 2, x1: O.W / 2, z1: O.D / 2 }), {
+        seal: { at: frame.toWorld(0, O.D / 2), half: 1.0, doors: ctx.doors.filter((d) => d.onUse) },
+      })];
       api.ladders = [{
         hit: ctx.ladder.hit, top: ctx.ladder.top,
         base: group.localToWorld(ctx.ladder.base.clone()), exit: group.localToWorld(ctx.ladder.exit.clone()),
