@@ -66,9 +66,14 @@ export const SPOT = {
 export const HEARING = {
   wall: 0.35,         // a brick wall or a shut door between you cuts loudness to this share (about -9 dB)
   bigThing: 0.6,      // a wagon, a shed side or a thick clump in the line: it dulls sound a little
-  building: 0.35,     // a closed brick building (depot office, substation) around you: only its open door lets sound out
   minDistance: 1,     // inside this many metres loudness stops growing (you are at his ear)
   range: 40,          // the HUD only watches guards closer than this (m)
+};
+
+// Window glass (the depot office, src/raid/glass.js): a pane is see-through, a missing pane is just a hole, boards and walls are solid.
+export const GLASS = {
+  light: 0.8,         // a lamp, the moon or a torch beam shining through a pane keeps this share of its light (dirty glass)
+  sound: 0.7,         // noise through a pane keeps this share of its loudness (between a brick wall, HEARING.wall, and open air, 1)
 };
 
 // Eyes: how well a person sees a shape in the dark.

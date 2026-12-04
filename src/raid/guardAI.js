@@ -31,8 +31,8 @@ import {
 } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam, setFiring, setMuzzleFlash } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
-import { steer, blocksSight, soundBlockers, sealedFrom, freeSpotNear } from './navObstacles.js';
-import { SPOT, HEARING, EYE } from '../data/stealth.js';
+import { steer, blocksSight, sightKind, sealedFrom, SIGHT, freeSpotNear } from './navObstacles.js';
+import { SPOT, HEARING, EYE, GLASS } from '../data/stealth.js';
 import { hearThreshold, hearingMargin, sightMargin, eyeSensitivity, fillFactor, coverOf, moveLevelOf } from './detection.js';
 import { CONTROLS } from '../data/controls.js';
 import { OFFICE_ALARM } from '../data/officeAlarm.js';
@@ -569,9 +569,8 @@ export class GuardPost {
     let m = 1;
     if (this.wallBetween(p)) m *= HEARING.wall;
     if (this.sightBoxes) {
-      // A closed building (office, substation) dulls more than a wagon; if both are in the way only the building counts (kept simple).
-      const b = soundBlockers(this.guard.position, p, this.sightBoxes);
-      if (b & 1) m *= HEARING.building; else if (b & 2) m *= HEARING.bigThing;
+      const k = sightKind(this.guard.position, p, this.sightBoxes);
+      m *= k === SIGHT.wall ? HEARING.wall : k === SIGHT.big ? HEARING.bigThing : k === SIGHT.glass ? GLASS.sound : 1;   // a sealed building's wall is a wall; a window pane only dulls
     }
     return m;
   }

@@ -4,6 +4,8 @@
 // to corner instead of walking through brick, and a guard can't see you through them.
 // Crates stay small enough to ignore, as before.
 
+import { paneAt } from './glass.js';
+
 const EPS = 1e-3;
 
 // Where along a -> b (0 at a, 1 at b) does the segment enter box (grown by m)? -1 if it
@@ -120,68 +122,62 @@ function outsideOf(p, boxes, m) {
 }
 
 /**
- * True if any box stands between a and b (for the guard's eyes). `sound`: the question is about hearing, not
- * sight, so a sealed building's windows don't count as openings (only the open door does).
+ * What stands between a (the guard: his eyes are 1.6 m above a.y) and b (you), for eyes and ears:
+ * SIGHT.clear (nothing), SIGHT.glass (only a window pane: seen, a little muffled), SIGHT.big (a wagon, a shed side...),
+ * SIGHT.wall (the wall of a sealed building, boards and shut doors included).
  */
-export function blocksSight(a, b, boxes, sound = false) {
+export const SIGHT = { clear: 0, glass: 1, big: 2, wall: 3 };
+export function sightKind(a, b, boxes) {
+  let kind = SIGHT.clear;
   for (const box of boxes) {
     const ia = inside(a, box), ib = inside(b, box);
-    if (box.seal && ia !== ib) { if (!sealPasses(a, b, ia ? b : a, ia ? a : b, box, sound)) return true; continue; }   // a closed building: one of you is inside
-    if (!ia && !ib && hits(a, b, box)) return true;
+    if (box.seal && onRoof(a, b, box)) continue;   // up on its roof you are outdoors: the building is not in the way
+    if (box.seal && ia !== ib) {   // a building you can walk into: one of you is inside
+      const k = sealKind(a, b, ia ? b : a, box);
+      if (k > kind) kind = k;
+    } else if (!ia && !ib && hits(a, b, box) && SIGHT.big > kind) kind = SIGHT.big;
   }
-  return false;
+  return kind;
 }
 
-/**
- * What dulls a sound from b to a (the guard), as bit flags, without allocating: 1 = a closed building (sealed box:
- * only its open front door lets sound through, windows don't) stands in the way, 2 = some other big thing does.
- * Anyone on the roof (y above box.seal.roofY) is outdoors, so that building doesn't count.
- */
-export function soundBlockers(a, b, boxes) {
-  let r = 0;
-  for (const box of boxes) {
-    const s = box.seal, ia = inside(a, box), ib = inside(b, box);
-    if (s) {
-      if ((a.y ?? 0) >= s.roofY || (b.y ?? 0) >= s.roofY) continue;
-      if (ia && ib) continue;
-      if (ia !== ib ? !sealPasses(a, b, ia ? b : a, ia ? a : b, box, true) : hits(a, b, box)) r |= 1;
-    } else if (!ia && !ib && hits(a, b, box)) r |= 2;
-  }
-  return r;
-}
+// Anyone above box.seal.roofY (world y of the roof top) is on the roof, not inside.
+const onRoof = (a, b, box) => box.seal.roofY !== undefined && ((a.y ?? 0) >= box.seal.roofY || (b.y ?? 0) >= box.seal.roofY);
 
 /**
  * True if b (the target, with a height y) is inside a sealed building, under its roof, and a (the guard) is outside
- * and can't see in: the walls count at any height, so hiding upstairs works. Only a target at ground-floor height
- * (below box.seal.seeY) can be seen through the open front door. A target above box.seal.roofY (on the roof) isn't sealed.
+ * and can't see in: the walls count at any height, so hiding upstairs works. Only a target on the ground storey
+ * (below box.seal.seeY) can be seen through the open front door; windows (glass.js panes) work on every storey.
  * Used where the sight check skips the walls because the target is up high (guardAI.js clearLine).
  */
 export function sealedFrom(a, b, boxes) {
   for (const box of boxes) {
-    const s = box.seal;
-    if (!s || b.y >= s.roofY || !inside(b, box) || inside(a, box)) continue;
-    if (!sealPasses(a, b, a, b, box, false)) return true;
+    if (!box.seal || onRoof(a, b, box) || !inside(b, box) || inside(a, box)) continue;
+    if (sealKind(a, b, a, box) === SIGHT.wall) return true;
   }
   return false;
 }
 
+/** True if any box stands between a and b (for the guard's eyes). */
+export function blocksSight(a, b, boxes) {
+  return sightKind(a, b, boxes) >= SIGHT.big;
+}
+
 // A building you can walk into (the depot office): from outside you see in, and hear it clearly, only through its
-// open front door, and you see (not hear) through its unboarded windows. box.seal = { at: the doorstep { x, z }, half: half
-// the doorway's width, doors: the leaves of the front door, roofY: world y of the roof top, seeY: highest eye height that can
-// be seen through the door (the ground storey), windows: [{ x0, z0, x1, z1, floor }] the panes on the outer wall }.
-// `out` is the one outside, `i` the one inside (its y says which storey's door / windows count).
-function sealPasses(a, b, out, i, box, sound) {
-  const s = box.seal, upper = (i.y ?? 0) >= s.seeY;
-  const open = !upper && s.doors.some((d) => d.open);
-  if (!open && (sound || !s.windows)) return false;
+// open front door, a missing window pane or (dimmer, a little muffled) a glass pane (glass.js).
+// box.seal = { at: the doorstep { x, z }, half: half the doorway's width, doors: the leaves of the front door, panes,
+//   roofY: world y of the roof top, seeY: the ground storey's ceiling (above it the front door doesn't show you) }.
+function sealKind(a, b, out, box) {
+  const i = out === a ? b : a;
   const t = entry(out, i, box);
-  if (t < 0) return false;
+  if (t < 0) return SIGHT.wall;
   const cx = out.x + (i.x - out.x) * t, cz = out.z + (i.z - out.z) * t;   // where the line crosses the outer wall
-  if (open && Math.hypot(cx - s.at.x, cz - s.at.z) <= s.half) return true;
-  if (sound) return false;
-  const fl = upper ? 2 : 1;
-  for (const w of s.windows) if (w.floor === fl && cx >= w.x0 && cx <= w.x1 && cz >= w.z0 && cz <= w.z1) return true;
-  return false;
+  const upstairs = box.seal.seeY !== undefined && (i.y ?? 0) >= box.seal.seeY;
+  if (!upstairs && box.seal.doors.some((d) => d.open) && Math.hypot(cx - box.seal.at.x, cz - box.seal.at.z) <= box.seal.half) return SIGHT.clear;
+  if (!box.seal.panes) return SIGHT.wall;
+  const eye = (p) => (p === a ? a.y + 1.6 : p.y);   // `a` is the guard (feet y), `b` is a point on you
+  const y = eye(out) + (eye(i) - eye(out)) * t;
+  const k = paneAt(box.seal.panes, cx, y, cz);
+  return k === 0 ? SIGHT.wall : k >= 1 ? SIGHT.clear : SIGHT.glass;
 }
 
 /**
