@@ -126,11 +126,18 @@ export function createElevatorSite() {
     g.add(pole);
     box(g, 1.4, 0.1, 0.1, -7.5, 6.2, -1, std(0x3e3022, 1));
     const P = (x, y, z) => new THREE.Vector3(x, y, z);
-    between(g, P(-4.2, 2.3, -1), P(-6.2, 6.25, -1), 0.05, cable, true);             // transformer up to the pole
-    between(g, P(-6.2, 6.25, -1), P(-7.5, 6.2, -1), 0.04, cable, true);
-    between(g, P(-7.5, 6.2, -1), P(-13.9, 8, -1.5), 0.05, cable, true);             // on to the block wall
-    between(g, P(-3.3, 0.5, -1), P(-1.6, 0.35, -0.4), 0.09, cable, true);           // thick cable to the tower foot
-    between(g, P(-1.6, 0.35, -0.4), P(-1.5, 0.6, -0.1), 0.09, cable, true);
+    // Every line is straight runs meeting at 90 degrees (the pole-to-block span is a gentle slope, > 150 degrees at its bend).
+    // A small ball at each bend hides the gap where two rods meet.
+    const wire = (pts, thickness) => {
+      for (let i = 0; i < pts.length - 1; i++) between(g, pts[i], pts[i + 1], thickness, cable, true);
+      for (const q of pts.slice(1, -1)) {
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(thickness * 1.1, 6, 5), cable);
+        ball.position.copy(q);
+        g.add(ball);
+      }
+    };
+    wire([P(-4.2, 2.3, -1), P(-4.2, 6.2, -1), P(-7.5, 6.2, -1), P(-13.9, 8, -1)], 0.05); // straight up, 90 deg turn to the pole, then on to the block wall
+    wire([P(-3.3, 0.5, -1), P(-1.5, 0.5, -1), P(-1.5, 0.5, -0.1), P(-1.5, 0.6, -0.1)], 0.09); // thick cable to the tower foot, axis-aligned
   }
 
   // 4. Tether: a copper rope from the tower cap straight up into the fog, with a faint glint.
