@@ -172,7 +172,7 @@ export function createDoors({ camera, player, isPlaying, others = null, sync = n
       want = Number(want);
       if (!d || !Number.isFinite(want) || Math.abs(want) > MAX_WANT + 1e-6 || want === d.want) return;
       setDoor(d, want, !!quiet, isPlaying(), asHost);
-      if (asHost) sync?.announce(i, want, !!quiet);
+      if (asHost) { sync?.announce(i, want, !!quiet); d.onUse?.(d); }   // a friend opening the office door sets the alarm off on the host
     },
     /** Every door's target, to ride along with the host's snapshot (also how a restore reaches friends). */
     net() { return doors.map((d) => d.want); },
