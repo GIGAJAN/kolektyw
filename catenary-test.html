@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Złomiarz — trakcja elektryczna w depo</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0e100d; }
+  canvas { display: block; touch-action: none; }
+  body { font: 13px/1.5 monospace; color: #c9c2b0; }
+  #hud { position: fixed; top: 12px; left: 14px; max-width: 46vw; text-shadow: 0 0 6px #000; pointer-events: none; }
+  #hud b { color: #ffe3a8; }
+  #hud .k { color: #6e6a5c; }
+  #hud .cu { color: #c87533; }
+  #bar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  button { font: 12px monospace; background: #26221b; color: #e8dfc8; border: 1px solid #5a4632; padding: 9px 13px; cursor: pointer; }
+  button:hover { border-color: #e0b25a; color: #ffe3a8; }
+  button.on { border-color: #e0b25a; color: #ffe3a8; }
+  #tip { position: fixed; top: 12px; right: 14px; text-align: right; color: #9a8a4e; text-shadow: 0 0 6px #000; pointer-events: none; }
+  #err { position: fixed; inset: 0; background: #1b1310; color: #ffb9a0; padding: 26px; display: none; overflow: auto; white-space: pre-wrap; }
+  #err b { color: #ffe3a8; display: block; margin-bottom: 10px; font-size: 15px; }
+</style>
+<!-- Three.js straight from a CDN, same version as index.html: no npm, no build step. -->
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+</script>
+</head>
+<body>
+<div id="hud">
+  <div><b>TRAKCJA 3 kV DC</b> — podgląd assetów</div>
+  <div class="k" style="margin-top:8px">Słup СО 136.6 · 10 m nad gruntem</div>
+  <div class="k">3,1 m od osi toru · przęsło 45 m</div>
+  <div class="cu" style="margin-top:6px">Przewód jezdny 6,5 m — zabija</div>
+  <div class="cu">Lina nośna 8,3 m — zabija</div>
+  <div class="k" style="margin-top:6px">Słup uziemiony — bezpieczny, da się wejść</div>
+  <div class="k" style="margin-top:8px">Figura ma 1,75 m</div>
+</div>
+<div id="tip">
+  obracanie: przeciągnij<br>
+  zbliżenie: kółko / dwa palce
+</div>
+<div id="bar">
+  <button id="bFar">Cały odcinek</button>
+  <button id="bEye">Z poziomu oczu</button>
+  <button id="bPole">Pod słupem</button>
+  <button id="bFog">Mgła</button>
+  <button id="bDay">Dzień</button>
+</div>
+<div id="err"><b>Coś się wysypało</b><span id="errText"></span></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createCatenary } from './src/raid/depotCatenary.js';
+import { CATENARY as C } from './src/data/catenary.js';
+
+const show = (e) => {
+  document.getElementById('err').style.display = 'block';
+  document.getElementById('errText').textContent = (e && (e.stack || e.message)) || String(e);
+};
+window.addEventListener('error', (e) => show(e.error || e.message));
+window.addEventListener('unhandledrejection', (e) => show(e.reason));
+
+try {
+  const NIGHT = 0x232a2c, FOG = 0x191c18, DAY = 0x7d8a96;
+  const renderer = new THREE.WebGLRenderer({ antialias: false });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(NIGHT);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 900);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+
+  scene.add(new THREE.HemisphereLight(0x8c9094, 0x2b2520, 0.75));
+  const moon = new THREE.DirectionalLight(0xdfe3e0, 0.8);
+  moon.position.set(-26, 34, 16);
+  scene.add(moon);
+
+  const flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  const { z0, count, span, side } = C.run;
+  const zMid = z0 - (count - 1) * span / 2;
+  const runLen = (count - 1) * span + 80;
+
+  // Ground, ballast and two rails, just enough to read the scale and the gauge.
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, runLen + 60), flat(0x3d4232));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(0, -0.02, zMid);
+  scene.add(ground);
+  const ballast = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.3, runLen), flat(0x3a3d36));
+  ballast.position.set(0, 0.1, zMid);
+  scene.add(ballast);
+  for (const x of [-0.76, 0.76]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, runLen), flat(0x4a4338));
+    rail.position.set(x, 0.33, zMid);
+    scene.add(rail);
+  }
+  for (let z = zMid - runLen / 2; z < zMid + runLen / 2; z += 0.6) {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.14, 0.24), flat(0x332c24));
+    s.position.set(0, 0.2, z);
+    scene.add(s);
+  }
+
+  const made = createCatenary();
+  scene.add(made.group);
+
+  // A 1.75 m figure in guard-coat green, so the height of everything reads at a glance.
+  const man = new THREE.Group();
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.26), flat(0x4a4f3f));
+  torso.position.set(0, 1.26, 0);
+  man.add(torso);
+  const legs = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.9, 0.24), flat(0x2b2d27));
+  legs.position.set(0, 0.45, 0);
+  man.add(legs);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.22), flat(0x8d7059));
+  head.position.set(0, 1.74, 0);
+  man.add(head);
+  man.position.set(C.poleOffset * side + 1.3, 0, z0);
+  scene.add(man);
+
+  const views = {
+    far: [[-46, 26, z0 + 40], [0, 5, zMid]],
+    eye: [[C.poleOffset * side + 7, 1.7, z0 + 5], [0, 6.0, z0 - 14]],
+    pole: [[C.poleOffset * side + 2.0, 1.7, z0 + 2.4], [C.poleOffset * side, 7.4, z0]],
+  };
+  const go = (k) => {
+    const [p, t] = views[k];
+    camera.position.set(p[0], p[1], p[2]);
+    controls.target.set(t[0], t[1], t[2]);
+    controls.update();
+  };
+  go('far');
+
+  let fog = false, day = false;
+  const paint = () => {
+    scene.fog = fog ? new THREE.Fog(day ? DAY : FOG, 4, day ? 90 : 42) : null;
+    scene.background = new THREE.Color(day ? DAY : NIGHT);
+    moon.intensity = day ? 1.15 : 0.8;
+    document.getElementById('bFog').classList.toggle('on', fog);
+    document.getElementById('bDay').classList.toggle('on', day);
+  };
+  paint();
+
+  document.getElementById('bFar').onclick = () => go('far');
+  document.getElementById('bEye').onclick = () => go('eye');
+  document.getElementById('bPole').onclick = () => go('pole');
+  document.getElementById('bFog').onclick = () => { fog = !fog; paint(); };
+  document.getElementById('bDay').onclick = () => { day = !day; paint(); };
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+} catch (e) { show(e); }
+</script>
+</body>
+</html>

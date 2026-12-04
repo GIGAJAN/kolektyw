@@ -40,6 +40,8 @@ import { createOfficeAlarm } from './officeAlarm.js';
 import { SUBSTATION } from '../data/officeAlarm.js';
 import { createSubstation } from './depotSubstation.js';
 import { createPowerLine } from './depotPowerLine.js';
+import { createCatenary, beamLength } from './depotCatenary.js';   // the overhead traction line (docs/TRACTION.md)
+import { CATENARY } from '../data/catenary.js';
 import { createDepotAlarm } from './depotAlarm.js';
 import { createDoors } from './doors.js';
 import { createDoorSync } from './doorSync.js';
@@ -377,6 +379,33 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   colliders.push(...powerLine.colliders);
   sightBoxes.push(...powerLine.sightBoxes);
   navBoxes.push(...powerLine.navBoxes);
+
+  // ---- the overhead traction line over the main line (docs/TRACTION.md) ----
+  // The wire is always live. The ditch (x -3.2) takes the whole west side of the line, so the
+  // poles stand east of it, 3.1 m out. Where another track runs through that spot - right under
+  // the turnout, and again where the siding and the storage track come alongside - no pole fits
+  // on either side, and a rigid cross-span takes over, which is what a real railway does there.
+  // Which support is which is worked out from the real track positions, not written down here.
+  const CAT_X = CATENARY.poleOffset;
+  const catTracks = [sidingLine, storageLine];
+  const trackXs = (z) => [0, align.xAt(z), storage.xAt(z)].filter(Number.isFinite);
+  const roomForPole = (z) => Math.min(
+    ...catTracks.map((t2) => polyDist(CAT_X, z, t2)),
+    Math.hypot(CAT_X - SIGNAL_X, z - SIGNAL_Z),
+  ) > CATENARY.legClear + 0.6;
+  const catNodes = [];
+  for (let i = 0; i < CATENARY.run.count; i++) {
+    const z = (TOE_Z - 8) - i * CATENARY.run.span;
+    if (roomForPole(z)) { catNodes.push({ z, kind: 'pole', x: CAT_X }); continue; }
+    const x0 = DITCH.x - 1.5;                                        // the west leg, clear of the ditch
+    const need = Math.max(...trackXs(z)) + CATENARY.legClear - x0;
+    catNodes.push({ z, kind: 'gantry', x0, x1: x0 + beamLength(need) });
+  }
+  const catenary = createCatenary({ nodes: catNodes });
+  scene.add(tag(catenary.group, 'concrete'));
+  colliders.push(...catenary.colliders);
+  sightBoxes.push(...catenary.sightBoxes);
+  navBoxes.push(...catenary.navBoxes);
   // Real doors (doors.js: F): the office's front door and rooms, the substation's steel door.
   // (a friend's doors follow the host's: doorSync.js; a door never shuts round a friend standing in it)
   const doorSync = createDoorSync({ mirroring: () => mirroring() });
@@ -483,7 +512,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     [TOWER.x, TOWER.z, 6], [COAL_AT.x, COAL_AT.z, 3.4], [STORAGE_X, -28.7, 6],
     [SIGNAL_X, SIGNAL_Z, 2], [-5.2, 14, 1.2], [5.4, 9, 1.2], [3.6, -8, 1.2],
     ...LOOT.map(([x, , z]) => [x, z, 1.5]),
-    ...powerLine.keepClear,
+    ...powerLine.keepClear, ...catenary.keepClear,
   ];
   const OFFICE_AREA = office.navBox;
   const blocked = (x, z, c) => {
@@ -554,7 +583,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const sky = attachSky(scene, { camera, outdoor: true, moon, stealth: true });
 
   // Ladders up the wagon ends (#148): from the roof you see far, but you stand out against the sky.
-  const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders, ...office.ladders] });
+  const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders, ...office.ladders, ...catenary.ladders] });
   // Or hide inside one (#152): the guard walks past, his dog may still sniff you out.
   const hiding = createHiding({ camera, player, isPlaying });
   hiding.setItems([...wagons.spots, ...tower.spots]);
