@@ -423,7 +423,7 @@ export class GuardPost {
       if (this.lateShown && !['release', 'chase', 'beat'].includes(next)) { this.lateShown = false; this.onPrompt(null); }
     }
     if (next === 'chase') this.lostT = 0;   // a new chase: the trail is fresh
-    if (next === 'close') { this.ringT = 0; this.lostT = 0; }
+    if (next === 'close') { this.ringT = 0; this.lostT = 0; this.closeMin = Infinity; }
     if (next === 'shakedown') this.bribeT = 0;
     this.state = next;
     this.applyLook();
@@ -1169,7 +1169,9 @@ export class GuardPost {
           break;
         }
         // You bolted (sprinting, or far away): too late to talk. The dog comes off at once.
-        if ((player.running && dist > T.hitReach + 1) || dist > T.escapeRange) { this.flee(); break; }
+        // Walking away counts from the nearest he has got to you: he may well have seen you from 20 m off.
+        this.closeMin = Math.min(this.closeMin ?? Infinity, dist);
+        if ((player.running && dist > T.hitReach + 1) || dist > this.closeMin + SU.walkOffGap) { this.flee(); break; }
         if (dist <= T.hitReach && !this.unreachable) {
           if (this.overdue || this.alarmed) { this.say('beat'); this.setState('beat'); }
           else { this.say('shakedown'); this.setState('shakedown'); }

@@ -180,6 +180,7 @@ export const SURROUND_TUNING = {
   stopShare: 0.85,          // x his hitReach: where he stops for the last step (just inside baton reach)
   partnerRange: 25,         // m from you: a guard closing in on you this close takes a slot in the circle
   closeFrom: 8,             // m: a chasing guard this close, you not sprinting, slows down and closes in instead
+  walkOffGap: 4,            // m: walk this much farther from him than the nearest he got while closing in, and it counts as running off
   bribeWindow: 5,           // s to pay once he stands at baton reach (with mates: once the circle has closed)
 };
 
