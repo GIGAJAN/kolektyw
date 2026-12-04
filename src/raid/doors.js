@@ -166,6 +166,19 @@ export function createDoors({ camera, player, isPlaying, others = null, sync = n
       setAim(hits.length ? doors.find((d) => d.leaf === hits[0].object) : null);
     },
     reset() { setAim(null); },
+    /**
+     * A guard opens a shut door, swinging away from him (x, z: where he stands), the way a player's F does: the same creak
+     * (if I am near), the same sync to friends, sight opens up. No onUse (the office alarm: guards have the key) and no
+     * door noise (he must not hear himself). Only the host's guards run, so a friend's computer never calls this.
+     */
+    guardOpen(door, x, z) {
+      if (door.open || sync?.mirroring()) return;
+      const want = swingFor(door, x, z);
+      const i = doors.indexOf(door);
+      const near = isPlaying() && Math.hypot(camera.position.x - door.at.x, camera.position.z - door.at.z) < 25;
+      setDoor(door, want, false, near, false);
+      if (i >= 0) sync?.announce(i, want, false);
+    },
     /** The host's order for door i (or, on the host, a friend's request): everyone ends up the same. */
     remote(i, want, quiet, asHost) {
       const d = doors[i];

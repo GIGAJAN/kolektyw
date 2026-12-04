@@ -143,6 +143,10 @@ export class GuardPost {
     this.nav = null;        // big things to walk round ({x0,z0,x1,z1}, navObstacles.js)
     this.navGraph = null;   // walkable points between them (navGraph.js), built once per location; without it he falls back to steer()
     this.paths = new Map(); // guard / dog position -> the route that walker is following (navGraph.js followPath)
+    this.office = null;     // the depot office's ground floor (officeNav.js): its own map of walkable points, doors, rooms to search
+    this.innerPaths = new Map(); // the same, for walking inside the office
+    this.openDoor = null;   // (gate, guard position) => opens the shut doors of a gate the way a player would (depot.js), without the office alarm
+    this.gateWait = 0;      // s still to stand at the door he has just opened
     this.sightBoxes = null; // big things he can't see through
     this.targetId = null;   // multiplayer: which player he's dealing with (see depot.js)
     this.moving = false;
@@ -440,9 +444,17 @@ export class GuardPost {
    * one of the two is inside it and the other isn't, otherwise straight there.
    */
   via(from, target) {
+    // Inside the office he walks its own map; for a target upstairs he goes to the foot of the stairs (stage 5 does the rest).
+    const inner = this.office?.room.inside(from) ? this.office : null;
+    if (inner?.upstairs(target)) target = inner.stairFoot;
     const goal = this.hutVia(from, target);
     // ...and round the shed, the train and the lorry rather than through them.
     if (!this.nav) return goal;
+    if (inner && this.navGraph) {
+      let st = this.innerPaths.get(from);
+      if (!st) this.innerPaths.set(from, st = {});
+      return followPath(inner.graph, st, from, goal, this.age, { repathDist: GUARD_TUNING.repathDist, repathTime: GUARD_TUNING.repathTime, push: goal === target });
+    }
     // A door point (hutVia / room.leg) is a goal inside its own building's nav box: steer()
     // must not swap it for a stand-in outside that box, or he stops in the doorway for good.
     if (this.navGraph) {
@@ -455,6 +467,8 @@ export class GuardPost {
   }
 
   hutVia(from, target) {
+    // A dog never goes into the office: it waits on the doorstep.
+    if (from === this.dog.position && this.office?.room.inside(target, 0.3)) target = this.office.door.out;
     // A room may bend the route (the shed's dock is entered by its steps only): room.leg(from, goal).
     return this.rooms.reduce((goal, rm) => (rm.leg ? rm.leg(from, goal) : goal), this.hutVia0(from, target));
   }
@@ -465,7 +479,7 @@ export class GuardPost {
     // The doorway is a little outside the walls, but a guard still in it belongs to the room until
     // he reaches the door's outer point; without that he flipped between "inside" and "outside"
     // at the threshold (one pulled him in, the other out) and stood there for ever.
-    const leaving = rooms.find((rm) => !rm.inside(target) && (rm.inside(from) || (rm.inDoorway(from) && from.x < rm.door.out.x - 0.3)));
+    const leaving = rooms.find((rm) => !rm.inside(target) && (rm.inside(from) || (rm.inDoorway(from) && (rm.beforeOut ? rm.beforeOut(from) : from.x < rm.door.out.x - 0.3))));
     const h = leaving ?? rooms.find((rm) => !rm.inside(from) && rm.inside(target));
     if (!h) return target;
     if (leaving) return h.inside(from) && !h.inDoorway(from) && groundDist(from, h.door.in) > 0.3 ? h.door.in : h.door.out;
@@ -484,7 +498,7 @@ export class GuardPost {
 
   /** True if the hut's walls stand between him and a point (the doorway counts as open). */
   wallBetween(p) {
-    return this.allRooms().some((rm) => rm.inside(this.guard.position, 0.3) !== rm.inside(p, 0.3));
+    return this.allRooms().some((rm) => !rm.noWall && rm.inside(this.guard.position, 0.3) !== rm.inside(p, 0.3));
   }
 
   /** True while he is busy with a particular player (or his dog is). */
@@ -704,6 +718,7 @@ export class GuardPost {
       if (this.wallBetween(target)) return false;
       if (this.sightBoxes && blocksSight(this.guard.position, target, this.sightBoxes)) return false;
     }
+    if (this.office?.blocked(this.guard.position, target)) return false;   // a partition or a shut door inside the office
     if (this.blockers.length === 0) return true;
     _eye.copy(this.guard.position).setY(1.6);
     _hitP.copy(target).sub(_eye);
@@ -730,9 +745,19 @@ export class GuardPost {
   // --- movement -----------------------------------------------------------
 
   moveToward(target, speed, dt) {
+    // Standing at a door he has just opened.
+    if (this.gateWait > 0) { this.gateWait -= dt; return Infinity; }
     const real = target;
     target = this.unstick(target, speed, dt);
     const goal = this.via(this.guard.position, target);
+    // A shut door on the next stretch of the way (the office's front door or a room's): open it, wait a moment, walk on.
+    const gate = this.office && this.openDoor ? this.office.gateAhead(this.guard.position, goal) : null;
+    if (gate) {
+      this.openDoor(gate, this.guard.position);
+      this.gateWait = GUARD_TUNING.doorWait;
+      this.faceDirection(_v.set(gate.c.x - this.guard.position.x, 0, gate.c.z - this.guard.position.z).normalize(), dt);
+      return Infinity;
+    }
     _v.subVectors(goal, this.guard.position);
     _v.y = 0;
     const d = _v.length();
@@ -1328,6 +1353,7 @@ export class GuardPost {
       return;
     }
     let mode = 'idle';
+    let apart = false;
 
     if (this.dogMode === 'leashed') {
       // On the lead it follows him through doorways too, not through the wall beside them.
@@ -1342,6 +1368,8 @@ export class GuardPost {
       }
       // He has your scent before the man has anything.
       if (this.dogSmells(player) && this.state !== 'drink') mode = 'sniff';
+      // The man went into the office, the dog waits outside: the lead is slack, not dragging him through the wall.
+      apart = !!this.office && this.office.room.inside(this.guard.position) && !this.office.room.inside(this.dog.position);
       // Straining at the lead and barking while the man deals with you.
       if (this.state === 'summon' || this.state === 'shakedown' || this.state === 'beat') mode = 'bark';
     } else if (this.dogMode === 'loose') {
@@ -1394,7 +1422,7 @@ export class GuardPost {
       mode = 'lie';       // asleep on the hut floor; guardAI wakes the man if you get close
     }
 
-    if (this.dogMode === 'leashed') this.clampLeash();
+    if (this.dogMode === 'leashed') { this.leash.visible = !apart; if (!apart) this.clampLeash(); }
     this.dogAnim = mode;
     animateDog(this.dog, dt, mode);
   }

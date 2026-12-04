@@ -34,6 +34,7 @@ import { rollHutEvent, hutMood } from './hutEvents.js';
 import { createHutSounds } from './sounds/hutSounds.js';
 import { DEBUG } from '../debug.js';
 import { buildNavGraph } from './navGraph.js';
+import { createOfficeNav } from './officeNav.js';
 import { createNavGraphDebug } from './navGraphDebug.js';
 import { createWarehouse } from './depotWarehouse.js';
 import { createOffice } from './depotOffice.js';
@@ -705,7 +706,10 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // Walkable points between the nav boxes, made once and shared: the guards path along it (navGraph.js).
   const navGraph = buildNavGraph(navBoxes, { margin: GUARD_TUNING.navMargin });
   for (const p of posts) p.navGraph = navGraph;
-  const navDebug = DEBUG && new URLSearchParams(location.search).has('navgraph') ? createNavGraphDebug(scene, navGraph, posts) : null;   // ?debug&scene=depot&navgraph
+  // The office's ground floor: a room for the guards (door out in the yard, door in the hall), its own map, the doors they open.
+  const officeNav = createOfficeNav(office);
+  for (const p of posts) { p.office = officeNav; p.openDoor = (gate, at) => gate.doors.forEach((d) => doors.guardOpen(d, at.x, at.z)); }
+  const navDebug = DEBUG && new URLSearchParams(location.search).has('navgraph') ? createNavGraphDebug(scene, navGraph, posts, officeNav) : null;   // ?debug&scene=depot&navgraph
   for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; p.searchSpots = [...wagons.spots, ...tower.spots]; }
   const terrain = createTerrain({
     ditch: DITCH, depthAt: ground.heightAt, bridges: BRIDGES,
@@ -720,12 +724,12 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   };
   const waterZones = [{ x0: DITCH.x - DITCH.half, x1: DITCH.x + DITCH.half, z0: MAP.z0 - 2, z1: NORTH + 2, level: -DITCH.depth * 0.42, floorAt: ditchFloor }];
   for (const p of posts) {
-    p.rooms = [shed]; p.beamBlockers = colliders;
+    p.rooms = [shed, officeNav.room]; p.beamBlockers = colliders;
     // МУСОР takes money only from someone with nothing on them (a friend's bag isn't known here: counts as empty).
     p.carrying = () => isMe(p.targetId) && carrying();
     // Uneven ground: the ditch, bridges, slabs, ballast and sleepers (depotTerrain.js), the hut, the
     // shed's raised floor, the dock and steps, the water tower (add more with one line each).
-    p.heightSources = [ground.heightAt, terrain.heightAt, hut.heightAt, tower.heightAt, (x, z) => { const f = shed.floorAt(x, z); return f > 0 ? f : null; }];
+    p.heightSources = [ground.heightAt, terrain.heightAt, hut.heightAt, tower.heightAt, (x, z) => { const f = shed.floorAt(x, z); return f > 0 ? f : null; }, officeNav.floorAt];
     // Rails, ballast, the ditch and steps slow him down (0 = fine going, 1 = worst).
     p.roughSources = [terrain.roughAt, hut.roughAt];
   }   // the shed's back door: in and out through it, not the bricks

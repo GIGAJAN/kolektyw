@@ -10,6 +10,9 @@ export const GUARD_TUNING = {
   navMargin: 0.8,           // m — how far out from a wall the walkable-points map puts its corner points (src/raid/navGraph.js)
   repathDist: 1,            // m — the target moves this far and he plans his route round the obstacles again
   repathTime: 0.75,         // s — ...or this long since he last planned it
+  officeMargin: 0.45,       // m — the same for the office's ground floor (corridor 2 m, doorways 1.3 m: tighter than the yard)
+  doorReach: 1.0,           // m — a guard this close to a shut door on his way stops and opens it
+  doorWait: 0.6,            // s he stands there after opening it, before walking through
 
   viewDistance: 20,         // m — the bigger torch reaches further, so does he
   coneAngle: 70,            // degrees, total. Wide, because he is not aiming it
@@ -127,6 +130,8 @@ export const SEARCH_TUNING = {
   randomMax: 8,        // ...and at most this far
   speed: 1.3,          // x walk speed between look points (a brisk, suspicious walk)
   lookFor: 2.5,        // s he stands at each point turning his head left and right
+  officeSearchFor: 45, // s he searches the office's rooms at most (the walk in, doors to open, a look in each room)
+  officeLookFor: 3,    // s he looks round in each room of the office (instead of lookFor)
   lookSwing: 70,       // degrees he turns to each side while looking round
   sayEvery: 4,         // s between his mutterings
   watchFaster: 1.5,    // x faster spotting while he searches (he is straining his eyes)

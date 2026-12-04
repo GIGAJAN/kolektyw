@@ -14,7 +14,9 @@ export function hidingSpotAt(spots, pos) {
 }
 
 /** Up to ST.points places to look, the nearest wagon sides first, then random ground nearby; none inside a nav box. */
-export function pickSearchPoints(from, center, spots, nav) {
+export function pickSearchPoints(from, center, spots, nav, office = null) {
+  // Lost you inside the office: the ground-floor rooms, the one you were in first (officeNav.js).
+  if (office?.room.inside(center)) return office.searchPoints(from, center, ST.points);
   const pts = [];
   // The spot itself first, if he is not already there (he came from far, e.g. from an approach).
   if (ground(from, center) > ST.arrive) pts.push({ x: center.x, z: center.z, spot: null });
@@ -36,7 +38,7 @@ export function pickSearchPoints(from, center, spots, nav) {
 /** The trail went cold at g.lastKnown: start looking round (state 'search'). */
 export function enterSearch(g) {
   g.awareness = Math.min(g.awareness, 0.4);   // he starts unsure, not already "seen"
-  g.search = { points: pickSearchPoints(g.guard.position, g.lastKnown, g.searchSpots, g.nav), i: 0, lookT: 0, pointT: 0, base: null, rolled: new Set(), rehearCd: 0 };
+  g.search = { points: pickSearchPoints(g.guard.position, g.lastKnown, g.searchSpots, g.nav, g.office), i: 0, lookT: 0, pointT: 0, base: null, rolled: new Set(), rehearCd: 0 };
   g.setState('search');
 }
 
@@ -55,8 +57,8 @@ export function stepSearch(g, dt, player, dist, toPlayer, swayDeg) {
   if (S.rehearCd <= 0 && g.hears(dist, player)) {
     S.rehearCd = ST.rehearCd;
     g.lastKnown.copy(player.position);
-    S.points = pickSearchPoints(g.guard.position, g.lastKnown, g.searchSpots, g.nav);
-    S.i = 0; S.lookT = 0; S.pointT = 0; S.base = null;
+    S.points = pickSearchPoints(g.guard.position, g.lastKnown, g.searchSpots, g.nav, g.office);
+    S.i = 0; S.lookT = 0; S.pointT = 0; S.cap = null; S.base = null;
   }
 
   // Hiding places he is standing at: open each once. You may be caught there.
@@ -66,14 +68,16 @@ export function stepSearch(g, dt, player, dist, toPlayer, swayDeg) {
     if (hidingSpotAt([spot], player.position) && (Math.random() < ST.findChance || (player.noise ?? 0) > 0)) return foundYou(g, player);
   }
 
-  const limit = ST.searchFor * (g.alarmed ? DUO.alarm.chaseMult : 1);
+  const limit = (S.points[0]?.room ? ST.officeSearchFor : ST.searchFor) * (g.alarmed ? DUO.alarm.chaseMult : 1);
   const pt = S.points[S.i];
   if (!pt || g.timer > limit) { g.say('giveup'); g.setState('giveup'); return { moving: false, pace: 0 }; }
   if (g.sayTimer > ST.sayEvery) { g.say('search'); g.sayTimer = 0; }
 
   S.pointT += dt;
   _dir.set(pt.x, g.guard.position.y, pt.z);
-  if (ground(g.guard.position, pt) > 0.8 && S.pointT < 10) {
+  // He gives up on a spot after 10 s; a long walk through the office (doors to open on the way) gets longer.
+  if (S.cap == null) S.cap = g.office?.room.inside(pt) ? Math.max(10, 4 + 1.6 * ground(g.guard.position, pt) / (T.walkSpeed * ST.speed)) : 10;
+  if (ground(g.guard.position, pt) > 0.8 && S.pointT < S.cap) {
     const pace = T.walkSpeed * ST.speed;
     g.moveToward(_dir, pace, dt);
     return { moving: true, pace };
@@ -81,10 +85,10 @@ export function stepSearch(g, dt, player, dist, toPlayer, swayDeg) {
   // At the point (or it is unreachable): stand and turn the head left and right.
   if (S.base === null) S.base = g.guard.rotation.y;   // look round from the way he is facing on arrival
   S.lookT += dt;
-  const swing = Math.sin((S.lookT / ST.lookFor) * Math.PI * 2) * THREE.MathUtils.degToRad(ST.lookSwing);
+  const swing = Math.sin((S.lookT / (pt.lookFor ?? ST.lookFor)) * Math.PI * 2) * THREE.MathUtils.degToRad(ST.lookSwing);
   _dir.set(Math.sin(S.base + swing), 0, Math.cos(S.base + swing));
   g.faceDirection(_dir, dt);
-  if (S.lookT > ST.lookFor) { S.i++; S.lookT = 0; S.pointT = 0; S.base = null; }
+  if (S.lookT > (pt.lookFor ?? ST.lookFor)) { S.i++; S.lookT = 0; S.pointT = 0; S.cap = null; S.base = null; }
   return { moving: false, pace: 0 };
 }
 
