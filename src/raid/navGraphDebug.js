@@ -1,13 +1,13 @@
 // Debug only (?debug&scene=depot&navgraph): draws the walkable-points map (navGraph.js) just
-// above the ground (and the office's two maps, officeNav.js, at their floor levels), and each guard's and dog's current route in another colour. Never made
+// above the ground (and the office's two maps, officeNav.js, and the shed's and the hut's, shedNav.js / hutNav.js, at their floor levels), and each guard's and dog's current route in another colour. Never made
 // in normal play. Colours are the moodboard's: concrete grey for the map, brass for routes.
 import * as THREE from 'three';
 
 const MAP = 0x8f8d84, ROUTE = 0xe0b25a, ROUTE2 = 0x9fdc7a, Y = 0.25;
 
-export function createNavGraphDebug(scene, g, posts, office = null) {
+export function createNavGraphDebug(scene, g, posts, office = null, interiors = []) {
   const group = new THREE.Group();
-  for (const [graph, y] of [[g, Y], ...(office ? [[office.graph, Y + 0.3], [office.upperGraph, office.floors.upper.y + 0.3]] : [])]) {
+  for (const [graph, y] of [[g, Y], ...(office ? [[office.graph, Y + 0.3], [office.upperGraph, office.floors.upper.y + 0.3]] : []), ...interiors.map((n) => [n.graph, n.floor.y + 0.3])]) {
     const edges = [];
     graph.adj.forEach((list, i) => list.forEach((j) => {
       if (j < i) return;

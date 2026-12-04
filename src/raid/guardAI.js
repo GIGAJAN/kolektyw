@@ -145,6 +145,7 @@ export class GuardPost {
     this.paths = new Map(); // guard / dog position -> the route that walker is following (navGraph.js followPath)
     this.office = null;     // the depot office's ground floor (officeNav.js): its own map of walkable points, doors, rooms to search
     this.innerPaths = new Map(); // the same, for walking inside the office
+    this.interiors = [];    // the office, the goods shed and the hut as places to walk and search INSIDE (officeNav.js, shedNav.js, hutNav.js)
     this.openDoor = null;   // (gate, guard position) => opens the shut doors of a gate the way a player would (depot.js), without the office alarm
     this.gateWait = 0;      // s still to stand at the door he has just opened
     this.sightBoxes = null; // big things he can't see through
@@ -449,7 +450,8 @@ export class GuardPost {
     // ...and round the shed, the train and the lorry rather than through them.
     if (!this.nav) return goal;
     // Inside the office he walks the map of his storey; to the other one he goes by the stairs (officeNav.js leg()).
-    const inner = this.office?.room.inside(from) ? this.office : null;
+    // The shed and the hut have one map each (shedNav.js, hutNav.js): same idea, one floor.
+    const inner = this.interiors.find((n) => n.room.inside(from)) ?? null;
     if (inner && this.navGraph) {
       const leg = inner.leg(from, goal);
       if (!leg.graph) return leg.goal;   // on the stairs: straight to their other end
