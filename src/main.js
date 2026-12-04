@@ -20,6 +20,7 @@ import { startFullscreenKey } from './ui/fullscreen.js';
 import { startWorldClock } from './world/clock.js';
 import { setDebugContext } from './ui/debugMenu.js';
 import { startClockHud } from './ui/clockHud.js';
+import { exposeTestHooks } from './testHooks.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -86,6 +87,7 @@ startWorldClock({ views, isPlaying: () => player.isActive() && !scrapyard.isOpen
 startClockHud({ views }); // the watch with the date, in every view (src/ui/clockHud.js)
 
 setDebugContext({ views, places: allPlaces }); // the pause screen's debug / cheat menu (src/ui/debugMenu.js)
+exposeTestHooks({ camera, player, colliders, views, places: allPlaces }); // window.__z for browser tests, ?debug only (src/testHooks.js)
 
 // Echo and muffling measured from the place around you (#184, docs/ACOUSTICS.md).
 startAcoustics({ views, camera });
