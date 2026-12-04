@@ -581,6 +581,19 @@ function alarmBell() {
   }, 0.1);
 }
 
+// Handcuffs closing (the cuffing scene, src/raid/cuffScene.js): a short, dry ratchet "zzzt" of the
+// pawl running over the teeth, then the hard steel click as the lock bites. No ring, no echo.
+function cuffClick() {
+  const edge = highpass(2500);
+  return makeBuffer(0.28, (t) => {
+    let s = 0;
+    for (let i = 0; i < 4; i++) { const d = t - i * 0.022; if (d > 0) s += edge(noise()) * Math.exp(-d / 0.0025) * 0.5; }   // the teeth
+    const k = t - 0.1;
+    if (k > 0) s += tink(k, [2300, 3400, 5200], 0.012) * 0.9 + edge(noise()) * Math.exp(-k / 0.003);                      // the lock
+    return Math.tanh(s * 1.4) * 0.75;
+  });
+}
+
 // --- the catalogue -------------------------------------------------------------
 // name -> { variants: how many random versions, make(variant) }
 const RECIPES = {
@@ -630,6 +643,7 @@ const RECIPES = {
   zap: { variants: 1, make: zap },
   breaker: { variants: 1, make: breaker },
   alarmBell: { variants: 1, make: alarmBell },
+  cuffClick: { variants: 1, make: cuffClick },
 };
 
 const cache = new Map();

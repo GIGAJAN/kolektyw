@@ -15,6 +15,7 @@ import { GuardPost, HOSTILE_STATES } from './guardAI.js';
 import { createSpotLoot } from './spotLoot.js';
 import { LOOT as LOOT_TABLE_ALL } from '../data/loot.js';
 import { createDepotHud } from './depotHud.js';
+import { createCuffScene } from './cuffScene.js';
 import { createGuardSounds } from './sounds/guardSounds.js';
 import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
 import { currentNoise, currentVisibility, currentBodyPoints, currentHidden } from './stealth.js';
@@ -594,22 +595,26 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
 
   // ---- guards ----
   const hud = createDepotHud();
+  const cuff = createCuffScene({ camera, scene, player });
   let noise = 0;
   let caughtTimer = 0;
 
   // Caught by a dog, or beaten to the ground: a red flash, then you're sent home
   // and lose part of the bag.
   function caught(text = 'ZŁAPANY', sub = '') {
-    if (caughtTimer > 0) return;
+    if (caughtTimer > 0 || cuff.active) return;
     caughtTimer = 2.2;
     hud.caught(true, text, sub);
   }
   // The old one cuffs you: the same loss as being caught, plus a summons to the militia (state.summons,
   // +20 Heat until you pay it off at the Komisariat, src/cellar/komisariat.js).
-  function cuffed() {
+  function cuffed(by = null) {
+    if (cuff.active) return;
     state.summons = true;
     saveGame();   // the raid ends in a moment; make sure the summons is on disk
-    caught('ZAKUTY', 'Dostałeś wezwanie na milicję. Komisariat wyjaśni resztę.');
+    // The cuffing scene (#242) plays first (~3.5 s), then the same ZAKUTY screen and countdown as ever.
+    // `by`: the guard doing it. On a friend's computer his guard is the host's, so only the camera and hands play.
+    cuff.start(mirroring() ? null : by, () => caught('ZAKUTY', 'Dostałeś wezwanie na milicję. Komisariat wyjaśni resztę.'));
   }
 
   // Baton blows. Health only matters inside the depot, so it lives here and is
@@ -617,7 +622,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   let health = 100;
   const push = new THREE.Vector3();
   function hit(damage, from, source = 'baton', by = null) {
-    if (caughtTimer > 0) return;
+    if (caughtTimer > 0 || cuff.active) return;
     health = Math.max(0, health - damage);
     hud.health(health);
     hud.hurt();
@@ -630,8 +635,9 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       if (mirroring()) send({ t: 'gdown' });
       else for (const p of posts) if (p.isHostile() && isMe(p.targetId)) p.playerDown();
       // Down under the old one's baton, or down with him standing over you: handcuffs, not just a beating.
-      const cuffer = by?.canCuff || posts.some((p) => p.canCuff && p.isHostile() && flat2(p.guard.position, camera.position) < DUO_TUNING.old.cuffRange);
-      if (cuffer) cuffed();
+      const nearCuffer = posts.find((p) => p.canCuff && p.isHostile() && flat2(p.guard.position, camera.position) < DUO_TUNING.old.cuffRange);
+      const cuffer = by?.canCuff || nearCuffer;
+      if (cuffer) cuffed(by?.guard ? by : nearCuffer ?? posts.find((p) => p.canCuff));
       else caught(source === 'dog' ? 'POGRYZIONY' : source === 'shock' ? 'PORAŻONY' : 'POBITY');
     }
   }
@@ -954,6 +960,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     car,
     posts, // the guards, for anyone who wants to check what they're doing
     alarm, doors, // the office alarm and the doors (for tests)
+    cuffTest: DEBUG ? () => { const m = posts.find((p) => p.canCuff); m.setState('giveup'); hit(999, m.guard.position, 'baton', m); } : undefined,   // ?debug: play the cuffing scene now
     spawn: { position: START, lookAt: new THREE.Vector3(27.5, 1.4, 8) },
     far: 60,
     outdoors: true, // up on a wagon roof your outline shows against the sky (stealth.js)
@@ -999,6 +1006,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       hut.update(dt);
       hutSounds.update(dt, mood);
 
+      cuff.update(dt, { poseGuards: !mirroring() });
       if (caughtTimer > 0) {
         caughtTimer -= dt;
         if (caughtTimer <= 0) {
@@ -1018,6 +1026,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       alarmCtl.stop();
       hiding.reset();
       caughtTimer = 0;
+      cuff.reset();
       health = 100;
       hud.health(health);
       for (const g of guardSounds) g.stop();

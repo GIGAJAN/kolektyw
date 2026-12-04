@@ -397,12 +397,15 @@ export function createPlayerControls(camera, colliders) {
   }
 
   // True while the player is in the game (not on the pause screen).
-  const isActive = () => (controls.isLocked || dragMode) && !isPanelOpen();
+  // frozen: the cuffing scene (src/raid/cuffScene.js) owns the camera, and for the rest of the game you are not playing.
+  let frozen = false;
+  const isActive = () => (controls.isLocked || dragMode) && !isPanelOpen() && !frozen;
 
   return {
     update,
     controls,
     isActive,
+    setFrozen(v) { frozen = !!v; vel.set(0, 0); },
     resetVertical,
     setCeiling: (h, s = 0) => { ceiling = h ?? Infinity; storey = s || 0; },
     setLoad: (share) => { load = Math.max(0, Math.min(1, share || 0)); },
