@@ -338,3 +338,7 @@ Our long-term goal: a space elevator built from scrap (decided in [#66](https://
 ## 🚪 Menus: title, pause, settings, credits
 - The title screen (`src/ui/titleScreen.js`) shows the game's own foggy first view behind a dark vignette (nearly black at the edges). Big "ZŁOMIARZ" in the HUD font (bold monospace, wide letter-spacing, paper-warm `#e8dfc8`), a copper rule (`#c87533`) under it and the subtitle "Winda kosmiczna ze złomu" in small caps-style monospace.
 - Menu buttons are flat dark panels (`#26221b`, wood border `#5a4632`), the main action is brass (`#e0b25a`). The pause menu, settings (sliders, tick boxes in brass) and credits use the same dark panel and brass heading as the scrapyard screens. No glossy buttons, no animations beyond a hover colour.
+
+## 🎚️ Raid HUD: the stealth bars and speech bubbles
+- The two stealth bars (`src/raid/stealthBars.js`) are thin dark-panel bars (`#2b2d27`, plank edge `#5a4632`) with a concrete-grey fill (`#8f8d84`); the fill turns fire orange (`#ff8a3c`) when you are above what the nearest guard would notice. Their label and level number are small paper-warm monospace (`#e8dfc8`), the threshold tick is flashlight cream (`#ffe3a8`). No other text: the HUD stays quiet, the player reads the bars, not sentences. Health and radiation dose are the same bars without a label.
+- Guard speech is heard only close up: bubbles over their heads fade out at about 10 m for talk and 20 m for a shout (`SPEECH` in `src/data/guards.js`), and walls hide them. The HUD never announces what a bot is doing or how far away he is.

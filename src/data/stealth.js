@@ -1,8 +1,8 @@
 // Tunable numbers for sneaking (src/raid/stealth.js): how loud you are, how
 // visible you are, and how quickly guards and soldiers notice you.
 
-// Noise: 0 = silent, 1 = as loud as running. Guards hear you within
-// GUARD_TUNING.hearRunning × noise metres (so walking ≈ half that).
+// Noise: 0 = silent, 1 = as loud as running. The player's noise LEVEL is this x 100 (1..100).
+// How far it carries is in HEARING below and in each guard's hearRunning (src/data/guards.js).
 export const NOISE = {
   still: 0,
   crouch: 0.12,
@@ -17,9 +17,11 @@ export const NOISE = {
   load: 0.3,          // a full bag makes every step this much louder (× the fill)
 };
 
-// Visibility (the light gem): 0 = invisible in the dark, 1 = lit up.
+// Visibility: 0 = invisible in the dark, 1 = lit up (the WIDOCZNOŚĆ bar shows it x 100).
 export const LIGHT = {
   base: 0.08,         // even in the dark there's a little
+  beam: 0.95,         // a guard's torch beam right on you: you are lit up almost fully
+  beamFar: 0.3,       // a torch beam is this much weaker at the far end of its reach than right at the lens
   perLamp: 0.12,      // a lamp's light at your spot (intensity / (1 + d²)) × this
   moon: 0.18,         // outdoors under a moon (a directional light) × its intensity
   flashlight: 0.35,   // your own flashlight on gives you away
@@ -32,13 +34,41 @@ export const LIGHT = {
   updateEvery: 0.15,  // seconds between light checks
 };
 
-// How guards and soldiers notice you.
+// How guards and soldiers notice you (the maths is in src/raid/detection.js).
 export const SPOT = {
-  rate: 2.2,          // awareness per second when fully lit in plain view (1 = noticed)
+  rate: 2.2,          // awareness per second when you are far above the notice threshold, in plain view (1 = noticed)
   forget: 0.35,       // awareness lost per second when they lose you
-  minRange: 0.35,     // in total darkness they still see you within this share of their view distance
-  hiddenCut: 0.75,    // lying under a wagon cuts that close-up range by up to this share (stealth.js currentHidden)
+  hiddenCut: 0.75,    // lying under a wagon cuts your visibility by up to this share (stealth.js currentHidden)
   markFrom: 0.08,     // the "?" over their head appears from this awareness
+  fastMargin: 3,      // being this many times above the notice threshold fills awareness at full speed
+  slowFill: 0.15,     // just above the threshold it fills this share as fast: a faint shape takes a while to make out
+};
+
+// Hearing: your noise LEVEL (1..100) falls with distance like real sound (about -6 dB per doubling = loudness / distance).
+// A guard hears you when level x muffle / distance beats his threshold, which comes from his hearRunning
+// (threshold = 100 / hearRunning, so running (100) is heard exactly that far, walking (50) half of it).
+// Real life on a quiet night: a step ~15 m, running ~30 m, a slow crouch ~4 m, a held breath ~nothing.
+export const HEARING = {
+  wall: 0.35,         // a brick wall or a shut door between you cuts loudness to this share (about -9 dB)
+  bigThing: 0.6,      // a wagon, a shed side or a thick clump in the line: it dulls sound a little
+  minDistance: 1,     // inside this many metres loudness stops growing (you are at his ear)
+  range: 40,          // the HUD only watches guards closer than this (m)
+};
+
+// Eyes: how well a person sees a shape in the dark.
+// Visibility NEEDED to notice you = distance x perMetre x (his sharpness) / eye sensitivity at that angle.
+export const EYE = {
+  perMetre: 2.0,      // a guard with a 20 m view needs this much visibility (1..100) per metre: an unlit person (8) is seen from 4 m
+  refView: 20,        // that "20 m view" (a guard's viewDistance in guards.js; a sharper-eyed one needs less)
+  refCone: 70,        // a guard's coneAngle of this many degrees = a normal human eye; wider/narrower scales the angles below
+  fovea: 15,          // degrees either side of where he looks: full sensitivity (the sharp middle of the view)
+  mid: 60,            // degrees: still decent...
+  midSens: 0.3,       // ...down to this share of full sensitivity
+  edge: 100,          // degrees: only movement and shapes out here...
+  edgeSens: 0.08,     // ...at this share
+  behind: 115,        // degrees: nothing at all beyond this (behind his head)
+  moveBoost: [0, 0.6, 1.2], // movement in the corner of his eye is noticed: standing still / walking / running add this x periphery share
+  // (the periphery share is 0 inside the fovea and 1 from `mid` outward)
 };
 
 // Doors (#151): how fast they swing (radians per second). Crouching you open them slowly and quietly.

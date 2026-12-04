@@ -8,7 +8,8 @@
 import * as THREE from 'three';
 import { PATROL_TUNING as T } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam } from './guardModel.js';
-import { SPOT, DOORS } from '../data/stealth.js';
+import { SPOT, DOORS, HEARING, EYE } from '../data/stealth.js';
+import { hearThreshold, hearingMargin, sightMargin, eyeSensitivity, fillFactor, coverOf, moveLevelOf, beamStrength } from './detection.js';
 
 const _v = new THREE.Vector3();
 const _ray = new THREE.Ray();
@@ -112,15 +113,57 @@ export class Patrol {
     return true;
   }
 
-  // vis: how lit you are (stealth.js); in the dark a soldier only sees you up close.
-  inCone(player, vis = 1) {
-    _v.set(player.x - this.model.position.x, 0, player.z - this.model.position.z);
-    const dist = _v.length();
-    if (dist > T.viewDistance * (SPOT.minRange + (1 - SPOT.minRange) * vis)) return false;
+  // The numbers his eyes work with (detection.js).
+  sightOpts(player = {}) {
+    return { viewDistance: T.viewDistance, eyeScale: T.coneAngle / EYE.refCone, moveLevel: moveLevelOf(player.moving, player.running) };
+  }
+
+  // Degrees between where he looks (he has no swaying beam) and a spot.
+  gazeOffset(x, z) {
     const fwd = _fwd.set(0, 0, 1).applyQuaternion(this.model.quaternion);   // the guard model faces +z
-    let diff = THREE.MathUtils.radToDeg(Math.atan2(_v.x, _v.z) - Math.atan2(fwd.x, fwd.z));
-    diff = (((diff + 180) % 360) + 360) % 360 - 180;
-    return Math.abs(diff) < T.coneAngle / 2;
+    let diff = THREE.MathUtils.radToDeg(Math.atan2(x - this.model.position.x, z - this.model.position.z) - Math.atan2(fwd.x, fwd.z));
+    return (((diff + 180) % 360) + 360) % 360 - 180;
+  }
+
+  // How many times over his notice threshold a spot is (1 or more = he sees it), before walls are checked.
+  // vis: 0..1 how lit you are; his own torch beam lights anything in its cone too (he has no real light, see above).
+  sightMarginAt(player, vis = 1, cover = 1, hidden = 0) {
+    const dx = player.x - this.model.position.x, dz = player.z - this.model.position.z;
+    const dist = Math.hypot(dx, dz);
+    const opts = this.sightOpts(player);
+    if (dist > opts.viewDistance) return 0;
+    const off = this.gazeOffset(player.x, player.z);
+    const lit = Math.max(vis, beamStrength(off, T.coneAngle / 2, dist, T.viewDistance));
+    return sightMargin(lit * 100, dist, off, opts, cover, hidden);
+  }
+
+  // Is a spot in his plain view? (For doors: lit fully.)
+  inView(point) { return this.sightMarginAt(point, 1) >= 1; }
+
+  // For the HUD bars (stealthBars.js): where he is, where he looks and how well he sees and hears.
+  watcher() {
+    const fwd = _fwd.set(0, 0, 1).applyQuaternion(this.model.quaternion);
+    return {
+      x: this.model.position.x, z: this.model.position.z,
+      gazeDeg: THREE.MathUtils.radToDeg(Math.atan2(fwd.x, fwd.z)),
+      hearThreshold: hearThreshold(T.hearRunning), viewDistance: T.viewDistance, eyeScale: T.coneAngle / EYE.refCone,
+      muffle: (x, z) => this.muffleTo(x, z),
+    };
+  }
+
+  // Walls between his ears and a spot dull a sound: each box on the line cuts it (two at most count).
+  muffleTo(x, z) {
+    const from = _eyes.copy(this.model.position).setY(1.5);
+    const to = _hit.set(x, 1.5, z);
+    let walls = 0;
+    _v.subVectors(to, from);
+    const dist = _v.length();
+    if (dist < 0.1) return 1;
+    _ray.set(from, _v.normalize());
+    for (const box of this.colliders) {
+      if (_ray.intersectBox(box, _doorMid) && _doorMid.distanceTo(from) < dist - 0.1 && ++walls >= 2) break;
+    }
+    return HEARING.wall ** walls;
   }
 
   // A noise at `at` (a Vector3 on the ground), heard if within `radius`.
@@ -145,9 +188,12 @@ export class Patrol {
       // Leaning on a wall he can't get round: try the next corner of the loop.
       this.blockedT = this.blocked ? (this.blockedT ?? 0) + dt : 0;
       if (this.blockedT > 1) { this.idx = (this.idx + 1) % this.route.length; this.blockedT = 0; }
-      // He hears you as far as you're loud: running or landing a jump, not sneaking.
-      const noise = player.noise ?? (player.running ? 1 : 0);
-      if (noise > 0.6 && this.age > T.arrivalGrace) this.hear(p, T.hearRunning * noise);
+      // He hears you as far as you're loud (a sober ear: a walking step carries ~17 m in the open, a crouch ~4 m).
+      const level = 100 * (player.noise ?? (player.running ? 1 : 0));
+      const thr = hearThreshold(T.hearRunning), flat = Math.hypot(p.x - this.model.position.x, p.z - this.model.position.z);
+      if (level > 0 && this.age > T.arrivalGrace && hearingMargin(level, flat, thr) >= 1 && hearingMargin(level, flat, thr, this.muffleTo(p.x, p.z)) >= 1) {
+        this.state = 'investigate'; this.timer = 0; this.target.set(p.x, 0, p.z);
+      }
     } else { // investigate
       const left = this.moveTo(this.target, T.investigateSpeed, dt);
       moving = left > 0.6 && !this.blocked;
@@ -157,16 +203,20 @@ export class Patrol {
     // A door he saw shut is open now: someone's been here. He goes to look.
     if (this.state === 'patrol') this.checkDoors();
 
-    // Seeing: narrow cone, clear line, and not during the arrival grace.
+    // Seeing: your visibility against what his eye needs at that distance and angle, a clear line, and not during the arrival grace.
     const eyes = _hit.copy(this.model.position).setY(1.55).clone();
     const vis = player.vis ?? 1;
     // Which parts of you are in plain sight (head, chest, knees)? Any will do, but fewer is slower.
     const pts = player.points ?? [p];
-    const clear = this.age > T.arrivalGrace && this.inCone(p, vis) ? pts.filter((pt) => this.clearLine(eyes, pt)).length : 0;
-    const seen = clear > 0;
-    const share = 0.35 + 0.65 * (clear / pts.length);
-    // In the dark it takes him longer to be sure it's you.
-    this.spot = seen ? Math.min(1, this.spot + dt / T.reactionDelay * share * Math.max(0.2, vis)) : Math.max(0, this.spot - dt * T.forgetRate);
+    const hidden = player.hidden ?? 0;
+    let margin = 0;
+    if (this.age > T.arrivalGrace && eyeSensitivity(this.gazeOffset(p.x, p.z), T.coneAngle / EYE.refCone, moveLevelOf(player.moving, player.running)) > 0) {
+      const clear = pts.filter((pt) => this.clearLine(eyes, pt)).length;
+      if (clear > 0) margin = this.sightMarginAt(p, vis, coverOf(clear / pts.length), hidden);
+    }
+    const seen = margin >= 1;
+    // The nearer to the threshold, the longer it takes him to be sure it's you.
+    this.spot = seen ? Math.min(1, this.spot + dt / T.reactionDelay * fillFactor(margin)) : Math.max(0, this.spot - dt * T.forgetRate);
     if (seen && this.state === 'patrol') { this.state = 'investigate'; this.timer = 0; this.target.set(p.x, 0, p.z); }
     this.onSpot(this.spot);
     if (this.spot >= 1) { this.spot = 0; this.onCaught(); }
@@ -178,7 +228,7 @@ export class Patrol {
   checkDoors() {
     const eyes = _eyes.copy(this.model.position).setY(1.55);
     for (const d of this.doors) {
-      if (eyes.distanceTo(d.at) > DOORS.noticeRange || !this.inCone(d.at, 1)) continue;
+      if (eyes.distanceTo(d.at) > DOORS.noticeRange || !this.inView(d.at)) continue;
       // A point just on his side of the doorway: a shut door must not hide itself.
       _doorMid.copy(eyes).sub(d.at).setY(0).normalize().multiplyScalar(0.3).add(d.at).setY(1.2);
       if (!this.clearLine(eyes, _doorMid)) continue;

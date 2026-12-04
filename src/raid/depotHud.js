@@ -1,31 +1,15 @@
-// Depot raid HUD (from Noze-w-zupie's #57): noise meter, what the nearest
-// guard is doing, his lines in Russian with Polish subtitles, his prompt
-// ("E — zapłać 40…"), the health bar for baton blows, the red edge when one
-// lands, and the "ZŁAPANY" / "POBITY" flash. Built from JavaScript,
-// shown only while you're in the depot.
+// Depot raid HUD: the health bar for baton blows (no label), the guard's subtitles
+// (only when the settings turn them on, and only for lines within speech range), his prompt
+// ("E — zapłać 40…"), the red edge when a blow lands and the "ZŁAPANY" / "POBITY" flash.
+// The two stealth bars (HAŁAS / WIDOCZNOŚĆ) are shared by every raid place: stealthBars.js.
+// Built from JavaScript, shown only while you're in the depot.
 import { settings } from '../ui/settings.js';
 
-const STATE_PL = {
-  patrol: 'patroluje', drink: 'pije', suspicious: 'coś usłyszał', summon: 'woła cię do siebie',
-  asleep: 'śpi w kanciapie', vodka: 'pije wódkę w kanciapie', smoke: 'pali papierosa',
-  shakedown: 'targuje się', beat: 'bije pałką', release: 'spuszcza psa', chase: 'goni', giveup: 'odpuszcza',
-  bribed: 'przekupiony', investigate: 'idzie sprawdzić', approach: 'podchodzi do ciebie', join: 'idzie za młodym', aim: 'mierzy w niebo z rewolweru',
-};
-
 const HTML = `
-<div data-noise-box style="position:fixed;top:100px;left:16px;pointer-events:none;font:13px/1.4 monospace;color:#c9c2b0;text-shadow:0 0 6px #000">
-  <div>HAŁAS</div>
-  <div style="width:150px;height:6px;background:#2b2e27;margin-top:5px;border:1px solid #4a4a40">
-    <div data-noise style="height:100%;width:0%;background:#c0603f;transition:width .2s"></div>
-  </div>
-  <div style="margin-top:8px">ZDROWIE</div>
-  <div style="width:150px;height:6px;background:#2b2e27;margin-top:5px;border:1px solid #4a4a40">
-    <div data-health style="height:100%;width:100%;background:#8fa06a;transition:width .15s"></div>
-  </div>
-  <div style="margin-top:8px;color:#9a8a4e">podnosi pałkę? cofnij się o krok</div>
+<div style="position:fixed;top:146px;left:16px;width:170px;height:5px;background:#2b2d27;border:1px solid #5a4632;pointer-events:none">
+  <div data-health style="height:100%;width:100%;background:#8fa06a;transition:width .15s"></div>
 </div>
 <div data-hurt style="position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at center,rgba(120,20,10,0) 35%,rgba(150,20,10,.8) 100%)"></div>
-<div data-state style="position:fixed;top:120px;right:14px;text-align:right;color:#9a8a4e;font:13px/1.4 monospace;text-shadow:0 0 6px #000;pointer-events:none"></div>
 <div style="position:fixed;bottom:92px;left:50%;transform:translateX(-50%);width:min(760px,90vw);text-align:center;pointer-events:none;font:13px/1.4 monospace">
   <div data-who style="font-size:11px;color:#9a8a4e;letter-spacing:2px;margin-bottom:4px"></div>
   <div data-ru style="font-size:20px;color:#ffe3a8;text-shadow:0 0 8px #000"></div>
@@ -40,7 +24,7 @@ export function createDepotHud() {
   root.style.display = 'none';
   document.body.appendChild(root);
   const el = (name) => root.querySelector(`[data-${name}]`);
-  const ui = { noise: el('noise'), state: el('state'), who: el('who'), ru: el('ru'), pl: el('pl'), prompt: el('prompt'), caught: el('caught'),
+  const ui = { who: el('who'), ru: el('ru'), pl: el('pl'), prompt: el('prompt'), caught: el('caught'),
     health: el('health'), hurt: el('hurt') };
   let subTimer = 0;
   let noticeTimer = 0; // while > 0, a notice owns the prompt box (the guard can't overwrite it)
@@ -90,11 +74,6 @@ export function createDepotHud() {
     hurt() {
       ui.hurt.style.opacity = 1;
       setTimeout(() => { ui.hurt.style.opacity = 0; }, 120);
-    },
-    noise(percent) { ui.noise.style.width = `${percent}%`; },
-    nearestGuard(state, metres, variant) {
-      const who = { suchar: 'СУХАРЬ', kapiszon: 'КАПИШОН', musor: 'МУСОР' }[variant] ?? 'КАБАН';
-      ui.state.textContent = `${who}: ${STATE_PL[state] || state} · ${metres.toFixed(0)} m`;
     },
     update(dt) {
       if (subTimer > 0) {

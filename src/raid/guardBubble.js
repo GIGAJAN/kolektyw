@@ -2,19 +2,24 @@
 // for a few seconds. It always faces you, gets smaller with distance and is hidden
 // behind walls like anything else. Shouts (chasing, letting the dog go) are orange.
 import * as THREE from 'three';
+import { SPEECH } from '../data/guards.js';
 
 const SHOUTS = new Set(['summonStart', 'summon', 'summonLate', 'beat', 'release', 'chase']);
 const SHOW_FOR = 3.2;    // seconds on screen
 const FADE = 0.6;        // seconds of fading at the end
-const MAX_DISTANCE = 22; // metres: farther than this you only hear him
 // Tunables for the pop-in and the distance look.
 const POP_DISTANCE = 8;    // metres: closer than this when he starts a line = bubble pops in
 const POP_TIME = 0.2;      // seconds of the quick scale-up
 const POP_START = 0.4;     // scale at the start of the pop
 const POP_OVERSHOOT = 1.2; // small overshoot (1.7 would be a big bounce)
-const FAR_OPACITY = 0.55;  // opacity at MAX_DISTANCE: faded but still readable
-const FADE_FROM = 6;       // metres: fully opaque (and normal size) up to here
-const FAR_SCALE = 1.6;     // size multiplier at MAX_DISTANCE so it never shrinks to a speck
+const FAR_OPACITY = 0.7;   // opacity near the end of the speech range (it then fades out to nothing)
+const FADE_FROM = 6;       // metres: normal size up to here (never beyond 40% of a short range)
+const FAR_SCALE = 1.4;     // size multiplier at the end of the range so it never shrinks to a speck
+
+// How far a line carries: talk ~10 m, a shout ~20 m (data/guards.js SPEECH). Beyond it: no bubble, no subtitle.
+export const speechRange = (state) => (SHOUTS.has(state) ? SPEECH.shoutRange : SPEECH.talkRange);
+// Is a listener this many metres away inside the range of the line (its `state`)?
+export const canHearLine = (line, dist) => dist <= speechRange(line?.state);
 
 export function createSpeechBubble(head) {
   const canvas = document.createElement('canvas');
@@ -30,12 +35,14 @@ export function createSpeechBubble(head) {
   let age = 0;           // seconds since the line started
   let popping = false;   // does this line pop in?
   let fresh = false;     // waiting for the first update to measure distance
+  let range = SPEECH.talkRange; // how far this line carries
 
   return {
     // line: { ru, pl, state } from data/guards.js
     say(line) {
       draw(canvas, line, SHOUTS.has(line.state));
       tex.needsUpdate = true;
+      range = speechRange(line.state);
       left = SHOW_FOR;
       age = 0; fresh = true; popping = false;
       sprite.visible = true;
@@ -46,11 +53,13 @@ export function createSpeechBubble(head) {
       age += dt;
       const dist = camera ? sprite.getWorldPosition(_p).distanceTo(camera.position) : 0;
       if (fresh) { fresh = false; popping = dist <= POP_DISTANCE; }
-      // 0 up close .. 1 at the far limit
-      const k = Math.min(1, Math.max(0, (dist - FADE_FROM) / (MAX_DISTANCE - FADE_FROM)));
-      const far = camera && dist > MAX_DISTANCE;
+      // 0 up close .. 1 at the end of the speech range
+      const from = Math.min(FADE_FROM, range * 0.4);
+      const k = Math.min(1, Math.max(0, (dist - from) / (range - from)));
       const byDistance = 1 - k * (1 - FAR_OPACITY);
-      sprite.material.opacity = far ? 0 : byDistance * Math.min(1, left / FADE);
+      // Fades out smoothly just before the limit; beyond it the line is simply not heard.
+      const edge = camera ? Math.min(1, Math.max(0, (range - dist) / (range * (1 - SPEECH.fadeShare)))) : 1;
+      sprite.material.opacity = byDistance * edge * Math.min(1, left / FADE);
       // Grow gently with distance to stay readable; pop-in multiplies on top.
       let m = 1 + k * (FAR_SCALE - 1);
       if (popping && age < POP_TIME) m *= POP_START + (1 - POP_START) * easeOutBack(age / POP_TIME);

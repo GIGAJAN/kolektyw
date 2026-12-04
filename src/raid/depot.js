@@ -19,6 +19,8 @@ import { createGuardSounds } from './sounds/guardSounds.js';
 import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
 import { currentNoise, currentVisibility, currentBodyPoints, currentHidden } from './stealth.js';
 import { SPOT } from '../data/stealth.js';
+import { setWatchers, setAlarmNoise } from './stealthBars.js';
+import { canHearLine } from './guardBubble.js';
 import { CONTROLS } from '../data/controls.js';
 import { state, saveGame } from '../state.js';
 import { addWagons, WAGONS } from './depotWagons.js';
@@ -576,6 +578,8 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // Each guard gets his own sounds (keys, steps, muttering, his dog). A line on the
   // HUD also plays as a murmur or a shout from that guard.
   const guardSounds = [];
+  // Is this guard's line within speech range of me (10 m talk, 20 m shout)? Same rule as his bubble.
+  const hearsLine = (post, line) => canHearLine(line, Math.hypot(post.guard.position.x - camera.position.x, post.guard.position.z - camera.position.z));
   const makePost = (variant, route, crew) => {
     const index = guardSounds.length;
     const routed = {};
@@ -585,7 +589,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
         if (here()) {
           post.bubble.say(line);                          // everyone sees it above his head
           guardSounds[index].say(line);
-          if (isMe(post.targetId)) hud.say(line);         // subtitles only when he means you
+          if (isMe(post.targetId) && hearsLine(post, line)) hud.say(line);   // subtitles only when he means you AND is within speech range
         }
         if (myRole() === 'host') send({ t: 'gsay', i: index, line, to: post.targetId }); // everyone in the depot hears him
       },
@@ -641,6 +645,9 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(dogPosts, hut, hutForce); };
   rollDogs();
   rollHutEvent(dogPosts, hut, hutForce);
+  // The HUD bars watch the guards that matter: awake, not asleep/drinking/already on your case (stealthBars.js).
+  const WATCHING = ['patrol', 'smoke', 'suspicious', 'investigate', 'join'];
+  setWatchers('depot', () => (here() ? posts.filter((p) => WATCHING.includes(p.state)).map((p) => p.watcher()) : []));
   let activeAt = 0; // when I was last in the depot (update runs only then)
   const here = () => performance.now() - activeAt < 250;
   const mirroring = () => myRole() === 'guest' && performance.now() - lastSnapAt < 2000; // a friend: draw the host's guards
@@ -655,14 +662,14 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       const post = posts.find((p) => p.price() > 0 && isMe(p.targetId));
       if (!post) {
         // He is calling you but you're not next to him yet: the money changes hands face to face.
-        if (posts.some((p) => p.state === 'summon' && isMe(p.targetId))) hud.notice('Podejdź bliżej do strażnika, żeby mu zapłacić.');
-        else if (posts.some((p) => p.alarmed)) hud.notice('ALARM! Nikt nie bierze łapówek do końca wyprawy.');
-        else if (posts.some((p) => p.overdue && p.isHostile() && isMe(p.targetId))) hud.notice('Za późno na układy. Uciekaj!');
+        if (posts.some((p) => p.state === 'summon' && isMe(p.targetId))) hud.notice('Podejdź bliżej.');
+        else if (posts.some((p) => p.alarmed)) hud.notice('Nikt nie bierze łapówek.');
+        else if (posts.some((p) => p.overdue && p.isHostile() && isMe(p.targetId))) hud.notice('Za późno na układy.');
         return;
       }
       const price = post.price();
       if (state.money < price) {
-        hud.notice(`Nie masz ${price} rub. Uciekaj albo rzuć psu kiełbasę (${CONTROLS.sausage.label}).`);
+        hud.notice(`Nie masz ${price} rub.`);
         return;
       }
       if (mirroring()) { send({ t: 'gpay', i: posts.indexOf(post) }); return; } // the host decides; money comes off on 'gpaid'
@@ -680,7 +687,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     if (myRole() !== 'guest' || !here() || !msg.line || !posts[msg.i]) return;
     posts[msg.i].bubble.say(msg.line);
     guardSounds[msg.i].say(msg.line);
-    if (msg.to === myNetId()) hud.say(msg.line);
+    if (msg.to === myNetId() && hearsLine(posts[msg.i], msg.line)) hud.say(msg.line);   // a far guest gets no subtitle either
   });
   onMessage('gprompt', (msg) => { if (myRole() === 'guest') { hud.prompt(msg.text ?? null); promptUntil = performance.now() + 700; } });
   onMessage('gcaught', () => { if (myRole() === 'guest' && here()) caught(); });
@@ -872,9 +879,6 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       alarmShown = alarmNow;
       if (mirroring() && promptUntil && performance.now() > promptUntil) { hud.prompt(null); promptUntil = 0; }
 
-      const near = posts.reduce((a, b) =>
-        (a.guard.position.distanceTo(camera.position) < b.guard.position.distanceTo(camera.position) ? a : b));
-      hud.nearestGuard(near.state, near.guard.position.distanceTo(camera.position), near.variant);
       const mood = hutMood(posts);    // from the guards' states, so friends see the same hut
       hut.setMood(mood);
       hut.update(dt);
@@ -890,7 +894,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
         }
       }
       noise = Math.max(0, noise - 9 * dt);
-      hud.noise(noise);
+      setAlarmNoise(noise);   // the HAŁAS bar shows the louder of your own noise and this
     },
     onLeave() {
       hud.show(false);
@@ -910,6 +914,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       const friendsHere = myRole() === 'host' && friendList().some((f) => f.place === 'depot');
       if (!friendsHere && !mirroring()) { resetGuards(); occupied = false; }
       noise = 0;
+      setAlarmNoise(0);
     },
   };
   return place;

@@ -9,6 +9,7 @@ import { PATROL_TUNING as T } from '../../data/guards.js';
 import { attachSound, playBuffer, isAudioReady } from '../../audio/audio.js';
 import { raidBuffer } from '../sounds/raidSounds.js';
 import { Patrol } from '../patrolAI.js';
+import { setWatchers } from '../stealthBars.js';
 
 // route: [{x, z}] loop. colliders: the location's shared list (walls block their sight).
 export function createPatrol({ route, colliders, doors = [], scene, camera, hud, failRaid, isPlaying }) {
@@ -24,7 +25,7 @@ export function createPatrol({ route, colliders, doors = [], scene, camera, hud,
     onCaught: () => {
       if (caught) return;
       caught = true;
-      hud.say('„Stój!” Żołnierz cię widzi. Uciekaj!', 2500);
+      hud.say('„Stój!”', 2500);
       failRaid('caught');
     },
   }));
@@ -35,6 +36,8 @@ export function createPatrol({ route, colliders, doors = [], scene, camera, hud,
     if (radius) for (const p of patrols) p.hear(camera.position, radius);
   };
   window.addEventListener('raid:noise', onNoise);
+  // The HUD bars tick for the nearest soldier (stealthBars.js).
+  setWatchers('patrol', () => (isPlaying() && !caught ? patrols.map((p) => p.watcher()) : []));
 
   return {
     update(dt) {
@@ -43,7 +46,7 @@ export function createPatrol({ route, colliders, doors = [], scene, camera, hud,
       last.copy(camera.position);
       haveLast = true;
       const speed = moved <= T.maxJump ? moved / dt : 0;
-      const player = { position: camera.position, running: speed > T.runSpeed, noise: currentNoise(), vis: currentVisibility(), hidden: currentHidden(), points: currentBodyPoints() ?? undefined };
+      const player = { position: camera.position, moving: speed > 0.3, running: speed > T.runSpeed, noise: currentNoise(), vis: currentVisibility(), hidden: currentHidden(), points: currentBodyPoints() ?? undefined };
       spotted = 0;
       if (isPlaying() && !caught) for (const p of patrols) p.update(dt, player);
       // A ? over a soldier's head while he's making you out, ! when he's nearly sure.
@@ -51,7 +54,6 @@ export function createPatrol({ route, colliders, doors = [], scene, camera, hud,
         p.mark ??= createAwarenessMark(p.model);
         p.mark.update(p.spot, p.spot >= 0.7, SPOT.markFrom);
       }
-      if (spotted > 0.15 && !caught) hud.say('Żołnierz cię zauważył! Zejdź mu z oczu!', 400);
 
       // Boots, so you can hear them coming.
       if (!isAudioReady()) return;
@@ -66,6 +68,7 @@ export function createPatrol({ route, colliders, doors = [], scene, camera, hud,
     },
     stop() {
       window.removeEventListener('raid:noise', onNoise);
+      setWatchers('patrol', null);
       for (const p of patrols) { p.sound?.a?.stop?.(); p.dispose(); }
     },
   };
