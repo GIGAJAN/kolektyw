@@ -4,6 +4,8 @@
 // to corner instead of walking through brick, and a guard can't see you through them.
 // Crates stay small enough to ignore, as before.
 
+import { paneAt } from './glass.js';
+
 const EPS = 1e-3;
 
 // Where along a -> b (0 at a, 1 at b) does the segment enter box (grown by m)? -1 if it
@@ -119,25 +121,43 @@ function outsideOf(p, boxes, m) {
   return { x, y: 0, z, standIn: true };   // moveToward counts reaching it as arriving
 }
 
-/** True if any box stands between a and b (for the guard's eyes). */
-export function blocksSight(a, b, boxes) {
+/**
+ * What stands between a (the guard: his eyes are 1.6 m above a.y) and b (you), for eyes and ears:
+ * SIGHT.clear (nothing), SIGHT.glass (only a window pane: seen, a little muffled), SIGHT.big (a wagon, a shed side...),
+ * SIGHT.wall (the wall of a sealed building, boards and shut doors included).
+ */
+export const SIGHT = { clear: 0, glass: 1, big: 2, wall: 3 };
+export function sightKind(a, b, boxes) {
+  let kind = SIGHT.clear;
   for (const box of boxes) {
     const ia = inside(a, box), ib = inside(b, box);
-    if (box.seal && ia !== ib) { if (!sealPasses(a, b, ia ? b : a, box)) return true; continue; }   // a closed building: one of you is inside
-    if (!ia && !ib && hits(a, b, box)) return true;
+    if (box.seal && ia !== ib) {   // a building you can walk into: one of you is inside
+      const k = sealKind(a, b, ia ? b : a, box);
+      if (k > kind) kind = k;
+    } else if (!ia && !ib && hits(a, b, box) && SIGHT.big > kind) kind = SIGHT.big;
   }
-  return false;
+  return kind;
+}
+
+/** True if any box stands between a and b (for the guard's eyes). */
+export function blocksSight(a, b, boxes) {
+  return sightKind(a, b, boxes) >= SIGHT.big;
 }
 
 // A building you can walk into (the depot office): from outside you see in, and hear it clearly, only through its
-// open front door. box.seal = { at: the doorstep { x, z }, half: half the doorway's width, doors: the leaves of the front door }.
-function sealPasses(a, b, out, box) {
+// open front door, a missing window pane or (dimmer, a little muffled) a glass pane (glass.js).
+// box.seal = { at: the doorstep { x, z }, half: half the doorway's width, doors: the leaves of the front door, panes }.
+function sealKind(a, b, out, box) {
   const i = out === a ? b : a;
-  if (!box.seal.doors.some((d) => d.open)) return false;
   const t = entry(out, i, box);
-  if (t < 0) return false;
+  if (t < 0) return SIGHT.wall;
   const cx = out.x + (i.x - out.x) * t, cz = out.z + (i.z - out.z) * t;   // where the line crosses the outer wall
-  return Math.hypot(cx - box.seal.at.x, cz - box.seal.at.z) <= box.seal.half;
+  if (box.seal.doors.some((d) => d.open) && Math.hypot(cx - box.seal.at.x, cz - box.seal.at.z) <= box.seal.half) return SIGHT.clear;
+  if (!box.seal.panes) return SIGHT.wall;
+  const eye = (p) => (p === a ? a.y + 1.6 : p.y);   // `a` is the guard (feet y), `b` is a point on you
+  const y = eye(out) + (eye(i) - eye(out)) * t;
+  const k = paneAt(box.seal.panes, cx, y, cz);
+  return k === 0 ? SIGHT.wall : k >= 1 ? SIGHT.clear : SIGHT.glass;
 }
 
 /**

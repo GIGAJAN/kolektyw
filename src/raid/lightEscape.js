@@ -4,11 +4,13 @@
 // A wardrobe, a shut room or a cellar lets almost nothing out; outdoors everything does.
 import * as THREE from 'three';
 import { TORCH_LEAK } from '../data/stealth.js';
+import { paneFactor } from './glass.js';
 
 const _ray = new THREE.Ray();
 const _o = new THREE.Vector3();
 const _hit = new THREE.Vector3();
 const _aim = new THREE.Vector3();
+const _end = new THREE.Vector3();
 
 // Ray directions (unit, horizontal angle + elevation) are built once.
 const DIRS = [];
@@ -37,12 +39,17 @@ export function openShare(origin, aim, boxes) {
     else { dir = FAN[i - DIRS.length]; dir.copy(aim).applyAxisAngle(_y, TORCH_LEAK.fan[i - DIRS.length]); w = TORCH_LEAK.fanWeight; }
     total += w;
     _ray.set(_o, dir);
-    let near = Infinity;
+    let near = Infinity, glass = 1;
+    _end.copy(dir).multiplyScalar(TORCH_LEAK.far).add(_o);
     for (const b of boxes) {
       if (b.containsPoint(_o)) continue; // the box you stand in (a doorway, a thin edge) is not a wall in the way
-      if (_ray.intersectBox(b, _hit)) { const d = _hit.distanceTo(_o); if (d < near) near = d; }
+      if (_ray.intersectBox(b, _hit)) {
+        const d = _hit.distanceTo(_o);
+        if (d < TORCH_LEAK.far && b.panes) { const g = paneFactor(_o, _end, b); if (g > 0) { glass *= g; continue; } }   // through a window: the light gets out
+        if (d < near) near = d;
+      }
     }
-    if (near >= TORCH_LEAK.far) open += w;
+    if (near >= TORCH_LEAK.far) open += w * glass;
   }
   return open / total;
 }

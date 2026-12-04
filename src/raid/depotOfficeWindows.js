@@ -41,6 +41,20 @@ const PLACE = {
   E: (a) => ({ x: HX, z: a, rot: Math.PI / 2 }), W: (a) => ({ x: -HX, z: a, rot: -Math.PI / 2 }),
 };
 
+/** The opening of one pane as a local Box3 through the whole wall thickness (for glass.js; the office's frame turns it into the world). */
+export function paneBox(p) {
+  const { win } = p, a = win.a, T = O.T;
+  const y0 = floorY(win.floor) + win.sill + p.v0, y1 = floorY(win.floor) + win.sill + p.v1;
+  // u runs along the window's local x: +x on N, -x on S, -z on E, +z on W (the same turns as PLACE)
+  const along = (sign) => (sign > 0 ? [a + p.u0, a + p.u1] : [a - p.u1, a - p.u0]);
+  let x0, x1, z0, z1;
+  if (win.wall === 'N') { [x0, x1] = along(1); z0 = HZ - T; z1 = HZ; }
+  else if (win.wall === 'S') { [x0, x1] = along(-1); z0 = -HZ; z1 = -HZ + T; }
+  else if (win.wall === 'E') { [z0, z1] = along(-1); x0 = HX - T; x1 = HX; }
+  else { [z0, z1] = along(1); x0 = -HX; x1 = -HX + T; }
+  return new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
+}
+
 let glass = null, dirty = null;
 export function buildWindow(ctx, win, r) {
   glass ??= new THREE.MeshLambertMaterial({ color: COL.glass, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
@@ -64,9 +78,12 @@ export function buildWindow(ctx, win, r) {
   for (let i = 0; i < cols; i++) {
     for (let j = 0; j < rows; j++) {
       const roll = r();
-      if (!boarded && roll < 0.22) continue;                       // a pane gone
       const y0 = rows === 1 ? 0 : j === 0 ? 0 : h * 0.68, y1 = rows === 1 ? h : j === 0 ? h * 0.68 : h;
       const x0 = -w / 2 + (w * i) / cols, x1 = -w / 2 + (w * (i + 1)) / cols;
+      const gone = !boarded && roll < 0.22;                        // a pane gone: a hole for light, sight and sound (glass.js)
+      // where the opening is, in the window's own frame (u along the wall, v up): see depotOffice.js place()
+      if (!boarded) ctx.panes?.push({ win, u0: x0 + 0.03, u1: x1 - 0.03, v0: y0 + 0.03, v1: y1 - 0.03, gone });
+      if (gone) continue;
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 - 0.06, y1 - y0 - 0.06), roll < 0.5 ? dirty : glass);
       pane.position.set((x0 + x1) / 2, (y0 + y1) / 2, -0.07);
       g.add(pane);
