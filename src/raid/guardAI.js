@@ -27,7 +27,7 @@
 
 import * as THREE from 'three';
 import {
-  GUARD_TUNING, GUARD_VARIANT_TUNING, DOG_TUNING as D, HUT_TUNING as H, GUARD_LINES, DUO_LINES, DUO_TUNING as DUO, rollGuardName, rollDogName,
+  GUARD_TUNING, GUARD_VARIANT_TUNING, DOG_TUNING as D, HUT_TUNING as H, GUARD_LINES, DUO_LINES, DUO_TUNING as DUO, CALL_TUNING as CALL, rollGuardName, rollDogName,
 } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam, setFiring, setMuzzleFlash } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
@@ -42,11 +42,18 @@ const _w = new THREE.Vector3();
 const _eye = new THREE.Vector3();
 const _ray = new THREE.Ray();
 const _hitP = new THREE.Vector3();
+const _flank = new THREE.Vector3();
+const _side = new THREE.Vector3();
 
 // The states in which he is dealing with a particular player (the depot uses this to
 // keep him on the same person, and to call him off when that person goes down).
 export const HOSTILE_STATES = ['summon', 'shakedown', 'beat', 'release', 'chase', 'approach', 'aim'];
 const SWING_PHASES = ['windup', 'strike', 'recover'];
+// Lines that carry across the yard: whoever says one calls the calm guards in earshot (callOthers).
+const CALL_KEYS = ['summonStart', 'summon', 'summonLate', 'beat', 'release', 'chase', 'spot', 'aim'];
+// Guards who answer a call. Not asleep / vodka (the hut's own rules), bribed, cordon or already after you.
+const CALLABLE = ['patrol', 'smoke', 'drink', 'investigate', 'giveup', 'join', 'suspicious'];
+const YOUNG_HOT = ['approach', 'aim', 'chase'];   // the young one is on your case: the old one comes too
 
 function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
@@ -240,6 +247,11 @@ export class GuardPost {
     this.swing = null;            // { phase: 'windup' | 'strike' | 'recover', t, k }
     this.alarmed = false;         // the young one fired the alarm: hostile, and no money taken, until the raid is over
     this.fireCd = 0;              // young: s until the revolver is loaded again
+    this.callCd = 0;              // s until he can shout for help again
+    this.caller = null;           // the mate whose shout he is running to (assist)
+    this.lastPlayer = null;       // who he last dealt with (the shout says where)
+    this.arrivedT = 0;            // s spent looking round at the spot (investigate, assist)
+    this.noBreakT = 0;            // s until he may drink or smoke again (counts down once the pursuit is over)
     this.delegateCd = 0;          // old: s until he sends the young one to check a noise again
     this.youngBusyT = 0;          // old: s the young one has been checking or closing in
     this.unreachable = false;     // you are up on a roof or a wagon: baton and dog can't reach you
@@ -284,6 +296,81 @@ export class GuardPost {
     }
     const line = pick(lines);
     if (line) this.onSay({ ...line, state: key, name: this.name, dog: this.dogName });
+    if (CALL_KEYS.includes(key)) this.callOthers();
+  }
+
+  // --- calling each other ------------------------------------------------------
+
+  /** He shouted: every calm crew guard within earshot (straight line, walls ignored) comes running. */
+  callOthers() {
+    if (this.callCd > 0 || this.alarmed || !this.crew || !this.lastPlayer) return;   // the cap gun already called everybody
+    let any = false;
+    for (const q of this.crew) {
+      if (q === this || !CALLABLE.includes(q.state)) continue;
+      if (groundDist(q.guard.position, this.guard.position) > CALL.callRange) continue;
+      q.hearCall(this, this.lastPlayer.position);
+      any = true;
+    }
+    if (any) this.callCd = CALL.callCooldown;
+  }
+
+  /** A mate shouted: answer and run to where he is looking. */
+  hearCall(caller, where) {
+    if (this.rest) {
+      this.rest = null;
+      setSeated(this.guard, null);
+      if (this.dogMode === 'resting') this.dogMode = 'returning';
+    }
+    this.caller = caller;
+    this.lastKnown.copy(where);
+    this.arrivedT = 0;
+    this.say('heardCall');
+    this.setState('assist');
+  }
+
+  /** He has seen you for sure: the same step his role takes on a full sighting. */
+  sawPlayer(player) {
+    const T = this.t;
+    this.lastKnown.copy(player.position);
+    if (this.role === 'young') { this.overdue = true; this.lostT = 0; this.say('spot'); this.setState('approach'); }
+    else if (this.role === 'old') { this.overdue = true; this.say('chase'); this.setState('chase'); }
+    else { this.say('summonStart'); this.onNoise(T.noiseOnShout); this.summonLeft = T.summonTime; this.setState('summon'); }
+  }
+
+  /** A crew mate within earshot is hostile or running to a shout. */
+  mateBusy() {
+    return (this.crew ?? []).some((q) => q !== this && q.pursuing() && groundDist(q.guard.position, this.guard.position) <= CALL.callRange);
+  }
+
+  /** Is he after you (or on his way to a shout)? Partners flank each other. */
+  pursuing() {
+    return HOSTILE_STATES.includes(this.state) || this.state === 'assist'
+      || (this.state === 'join' && !!this.follow && YOUNG_HOT.includes(this.follow.state));
+  }
+
+  /**
+   * Where to run when going for `target` (you, or the spot): with a partner also pursuing, a point to
+   * the side of it, away from the partner, so the two come from two sides. The offset fades out
+   * close in, so the last metres go straight at you.
+   */
+  flankGoal(target) {
+    const gp = this.guard.position;
+    let partner = null;
+    let best = CALL.flankPartnerRange;
+    for (const q of this.crew ?? []) {
+      if (q === this || !q.pursuing()) continue;
+      const d = groundDist(q.guard.position, gp);
+      if (d < best) { best = d; partner = q; }
+    }
+    if (!partner) return target;
+    const k = THREE.MathUtils.clamp((groundDist(gp, target) - CALL.flankNearTo) / (CALL.flankFarFrom - CALL.flankNearTo), 0, 1);
+    if (k <= 0) return target;
+    _side.set(target.x - gp.x, 0, target.z - gp.z).normalize();
+    _side.set(-_side.z, 0, _side.x);                                  // perpendicular
+    const dot = _side.x * (partner.guard.position.x - gp.x) + _side.z * (partner.guard.position.z - gp.z);
+    // Away from the partner; if he is dead ahead of us, split by who we are so they never pick the same side.
+    const sign = Math.abs(dot) < 0.5 ? (this.role === 'old' || this.variant === 'suchar' ? -1 : 1) : (dot > 0 ? -1 : 1);
+    return _flank.set(target.x + _side.x * sign * CALL.flankOffset * k, target.y, target.z + _side.z * sign * CALL.flankOffset * k);
   }
 
   // quiet: a friend's copy following the host — just the state, none of the side effects.
@@ -297,6 +384,7 @@ export class GuardPost {
         this.onPrompt(null);
       }
       if (next !== 'beat') { this.swing = null; setStrikePose(this.guard, null); }
+      if (next === 'patrol' && !['patrol', 'smoke', 'drink', 'cordon'].includes(this.state)) { this.sinceDrink = 0; this.sinceSmoke = 0; }   // back from trouble: no bottle straight away
       if (next === 'patrol') { this.pursuit = 0; this.summonLeft = null; this.overdue = false; }
       if (this.lateShown && !['release', 'chase', 'beat'].includes(next)) { this.lateShown = false; this.onPrompt(null); }
     }
@@ -752,8 +840,12 @@ export class GuardPost {
     this.timer += dt;
     this.sayTimer += dt;
     this.swayT += dt;
-    this.sinceDrink += dt;
-    this.sinceSmoke += dt;
+    this.callCd -= dt;
+    this.lastPlayer = player;
+    // No breaks while it is going on, nor for a while after: the clocks run only in calm states.
+    if (this.isHostile() || this.state === 'assist') this.noBreakT = CALL.calmAfterChase;
+    else this.noBreakT = Math.max(0, this.noBreakT - dt);
+    if (['patrol', 'smoke', 'drink'].includes(this.state)) { this.sinceDrink += dt; this.sinceSmoke += dt; }
     this.age += dt;
     this.fireCd -= dt;
     this.delegateCd -= dt;
@@ -812,12 +904,14 @@ export class GuardPost {
         }
         if (this.sayTimer > 12) { this.say('patrol'); this.sayTimer = 0; }
 
-        if (this.sinceDrink > this.nextDrink) {
+        // No break while a mate within earshot is after you (or running to a shout), after the cap gun, or soon after a pursuit.
+        const breaksOk = !this.alarmed && this.noBreakT <= 0 && !this.mateBusy();
+        if (breaksOk && this.sinceDrink > this.nextDrink) {
           this.say('drink');
           this.setState('drink');
           break;
         }
-        if (this.sinceSmoke > this.nextSmoke) {
+        if (breaksOk && this.sinceSmoke > this.nextSmoke) {
           this.say('smoke');
           this.setState('smoke');
           break;
@@ -861,25 +955,46 @@ export class GuardPost {
 
       case 'join': {
         // Following the young one to where he is checking: slower, and he stops a few metres short to look.
+        // Once the young one is on your case, he comes at you (from the other side) and stops only at cuffing range.
         const y = this.follow;
+        const hot = YOUNG_HOT.includes(y.state);
         const alert = this.sees(dist, toPlayer, swayDeg, player);
         this.watch(alert, player, dt, 1.5);
-        if (this.awareness >= 0.5 || this.hears(dist, player)) {
+        if (!hot && (this.awareness >= 0.5 || this.hears(dist, player))) {
           this.lastKnown.copy(player.position);
           this.say('suspicious');
           this.setState('suspicious');
           break;
         }
-        const goal = y.lastKnown;
-        if (groundDist(this.guard.position, goal) > DUO.old.joinStop) {
-          pace = T.walkSpeed * DUO.old.joinSpeed;
-          this.moveToward(goal, pace, dt);
+        const goal = y.state === 'chase' ? player.position : y.lastKnown;
+        if (groundDist(this.guard.position, goal) > (hot ? DUO.old.cuffRange : DUO.old.joinStop)) {
+          pace = hot ? T.chaseSpeed * DUO.old.joinPursuit : T.walkSpeed * DUO.old.joinSpeed;
+          this.moveToward(hot ? this.flankGoal(goal) : goal, pace, dt);
           moving = true;
         } else {
           this.faceDirection(_w.subVectors(goal, this.guard.position).setY(0).normalize(), dt);
         }
-        const youngDone = !['investigate', 'approach', 'aim'].includes(y.state);
+        const youngDone = !['investigate', 'approach', 'aim', 'chase'].includes(y.state);
         if ((youngDone && this.timer > 3) || this.timer > DUO.old.joinMax) { this.sinceSmoke = 0; this.setState('patrol'); }
+        break;
+      }
+
+      case 'assist': {
+        // A mate shouted: run to where he is looking (he keeps telling us while he is after you), eyes sharp.
+        const c = this.caller;
+        if (c?.lastPlayer && c.isHostile()) this.lastKnown.copy(c.lastPlayer.position);
+        this.watch(this.sees(dist, toPlayer, swayDeg, player), player, dt, CALL.assistWatch);
+        if (this.awareness >= 1) { this.sawPlayer(player); break; }
+        if (groundDist(this.guard.position, this.lastKnown) > CALL.assistArrive && this.timer < CALL.assistMax) {
+          pace = T.chaseSpeed * CALL.assistSpeed;
+          this.moveToward(this.flankGoal(this.lastKnown), pace, dt);
+          moving = true;
+          this.arrivedT = 0;
+        } else {
+          // At the spot (or out of time): stand and look about, then back to the rounds.
+          this.arrivedT += dt;
+          if (this.arrivedT > CALL.lookFor || this.timer > CALL.assistMax + CALL.lookFor) { this.arrivedT = 0; this.setState('patrol'); }
+        }
         break;
       }
 
@@ -1063,7 +1178,7 @@ export class GuardPost {
         this.pursuit += dt;
         if (this.overdue) this.showLate();
         pace = T.chaseSpeed;
-        this.moveToward(player.position, pace, dt);
+        this.moveToward(this.flankGoal(player.position), pace, dt);
         moving = true;
         if (this.sayTimer > 2.4) { this.say('chase'); this.sayTimer = 0; }
         if (dist < T.shakedownRange && this.overdue && !this.unreachable) {
@@ -1118,7 +1233,7 @@ export class GuardPost {
           break;
         }
         pace = T.chaseSpeed * DUO.young.approachSpeed;
-        this.moveToward(seen ? player.position : this.lastKnown, pace, dt);
+        this.moveToward(seen ? this.flankGoal(player.position) : this.lastKnown, pace, dt);
         moving = true;
         if (this.sayTimer > 3.5) { this.say('spot'); this.sayTimer = 0; }
         if (this.lostT > DUO.young.loseSightFor) { this.say('suspicious'); this.setState('investigate'); }
