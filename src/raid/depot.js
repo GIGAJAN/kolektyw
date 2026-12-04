@@ -881,7 +881,6 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     shadowPlan = createDepotShadows(scene, camera, fire);
   }
 
-  window.__dep = { navBoxes, colliders, sightBoxes, posts, office, substation, alarmCtl, alarm, doors, LOOT, JUNK, scene, shed, tb, CRATES, COAL_AT, KENNEL, TOWER, place: null }; // TEMP test
   const place = {
     scene,
     // onGo: what to do when the button is clicked (main.js switches to the depot).
