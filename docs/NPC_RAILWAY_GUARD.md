@@ -404,6 +404,15 @@ Avoidable: his windup is slow and readable; step back while the white baton is u
 
 Multiplayer: the host runs all four; the snapshot carries the alarm flag, the raised revolver and the flash.
 
+**Calling each other (#232).** When a guard shouts (summon, chase, beat, "stać!", the revolver going up), every
+other guard within 20 m who is calm (rounds, smoking, drinking, checking a noise, following) answers, runs to the
+spot (state `assist`, 0.85 x chase speed, up to 20 s) and looks round. If he sees you on the way he takes up the chase
+like on any sighting. A guard asleep, at the vodka table or already after you does not answer. The cap gun still calls
+everybody, from anywhere. Guards chasing you at the same time come from **two sides** (4 m to the side, fading out
+between 8 m and 3 m from you); МУСОР no longer stands behind while КАПИШОН closes in, he comes at 0.75 x chase speed
+and stops at cuffing range. КАПИШОН now closes to 5 m before he aims. No drinking or smoking while a mate within 20 m
+is after you, for 45 s after any pursuit, or at all after the cap gun. Numbers: `CALL_TUNING` in `src/data/guards.js`.
+
 ## Still to decide
 
 1. Bribe with money, with a bottle, or both?

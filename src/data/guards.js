@@ -84,7 +84,7 @@ export const DUO_TUNING = {
     investigateFor: 10,     // s he walks towards a noise before he gives up looking for its source
     lookFor: 3,             // s he stands and looks round once he got there
     investigateSpeed: 1.2,  // x walk speed
-    confirmRange: 8,        // m: he closes in to this distance, clear line of sight, before he believes his eyes
+    confirmRange: 5,        // m: he closes in to this distance, clear line of sight, before he believes his eyes
     approachSpeed: 1.0,     // x chase speed while he closes in
     loseSightFor: 3.5,      // s without seeing you before he drops back to investigating
     approachMax: 14,        // s of closing in before he gives it up
@@ -101,6 +101,7 @@ export const DUO_TUNING = {
     joinSpeed: 0.8,         // x his walk speed on the way: slower than the young one, but he comes
     joinStop: 3.5,          // m from the spot he stops and watches
     joinMax: 25,            // s he follows at most before he goes back to the rounds
+    joinPursuit: 0.75,      // x chase speed when the young one is closing in on you: he comes at you, not just near the spot
     cuffRange: 3,           // m: if you go down with him this close, he cuffs you instead of walking away
   },
   alarm: {
@@ -109,6 +110,23 @@ export const DUO_TUNING = {
     flashFor: 0.25,         // s of muzzle flash
     text: 'ALARM! Żadnych układów do końca wyprawy.',
   },
+};
+
+// Guards calling each other (src/raid/guardAI.js): a shout makes calm guards within earshot run to
+// the spot, and guards chasing you come at you from two sides (the cap gun still summons everybody).
+export const CALL_TUNING = {
+  callRange: 20,            // m, straight line through walls: a shout carries this far (keep equal to SPEECH.shoutRange below)
+  callCooldown: 8,          // s before the same guard can call again
+  assistSpeed: 0.85,        // x chase speed on the way to the shout
+  assistMax: 20,            // s he runs towards the spot at most
+  assistArrive: 2,          // m from the spot: he stops running and looks round
+  lookFor: 3,               // s he looks round at the spot before going back to the rounds
+  assistWatch: 2,           // x faster spotting while he runs to a shout (sharper)
+  flankOffset: 4,           // m to the side of you a pursuer aims at, so two guards come from two sides
+  flankFarFrom: 8,          // m from you: full offset beyond this
+  flankNearTo: 3,           // m from you: no offset at all closer than this (both go straight at you)
+  flankPartnerRange: 25,    // m: a mate this close in a pursuit counts as a partner to flank with
+  calmAfterChase: 45,       // s after a pursuit in which no guard starts a drink or a smoke
 };
 
 // Radar base soldiers (src/raid/patrolAI.js): sober, silent, no shooting and no bribe.
@@ -187,6 +205,12 @@ export const DOG_NAMES = ['Шарик', 'Бим', 'Полкан', 'Тузик', 
 // Every line must tell the player which state he is in — the player is listening in the
 // dark and cannot see him. pl is for us, it never shows in the game.
 export const GUARD_LINES = {
+    heardCall: [
+      { ru: 'Что там?! Иду!', pl: 'Co tam?! Idę!' },
+      { ru: 'Кто кричал? Бегу!', pl: 'Kto krzyczał? Biegnę!' },
+      { ru: 'Слышу! Держись, я иду!', pl: 'Słyszę! Trzymaj się, idę!' },
+      { ru: 'Где?! Сейчас буду!', pl: 'Gdzie?! Zaraz tam będę!' },
+    ],
   cordon: [   // the office alarm rings: the order to surround it
     { ru: 'Окружай здание!', pl: 'Otaczać budynek!' },
     { ru: 'Тревога в конторе! Все к зданию!', pl: 'Alarm w kantorze! Wszyscy do budynku!' },
@@ -296,6 +320,11 @@ export const GUARD_LINES = {
 // КАПИШОН is eager and by the book; МУСОР is an old militiaman who was thrown out for fiddles.
 export const DUO_LINES = {
   kapiszon: {
+    heardCall: [
+      { ru: 'Слышу, товарищ! Выдвигаюсь!', pl: 'Słyszę, towarzyszu! Wyruszam!' },
+      { ru: 'Прикрываю! Иду!', pl: 'Osłaniam! Idę!' },
+      { ru: 'Держать периметр! Я с фланга!', pl: 'Trzymać obwód! Idę z flanki!' },
+    ],
     patrol: [
       { ru: 'Всё чисто, товарищ старшина. Пока.', pl: 'Czysto, towarzyszu sierżancie. Na razie.' },
       { ru: 'По инструкции — обход каждый час.', pl: 'Według instrukcji — obchód co godzinę.' },
@@ -333,6 +362,11 @@ export const DUO_LINES = {
     beaten: [{ ru: 'Задержан. Всё по правилам.', pl: 'Zatrzymany. Wszystko według przepisów.' }],
   },
   musor: {
+    heardCall: [
+      { ru: 'Ох... Ну что там опять?..', pl: 'Oj... No co tam znowu?...' },
+      { ru: 'Иду, иду... Не торопи старика.', pl: 'Idę, idę... Nie poganiaj starego.' },
+      { ru: 'Кто там шумит? Сейчас разберёмся.', pl: 'Kto tam hałasuje? Zaraz to załatwimy.' },
+    ],
     patrol: [
       { ru: 'Иди-иди, Капишон, я за тобой. Догоню.', pl: 'Idź, Kapiszon, ja za tobą. Dogonię.' },
       { ru: 'Эх, раньше я в мундире ходил...', pl: 'Eh, kiedyś w mundurze chodziłem...' },

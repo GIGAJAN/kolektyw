@@ -704,7 +704,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   rollDogs();
   rollHutEvent(dogPosts, hut, hutForce);
   // The HUD bars watch the guards that matter: awake, not asleep/drinking/already on your case (stealthBars.js).
-  const WATCHING = ['patrol', 'smoke', 'suspicious', 'investigate', 'join', 'cordon'];
+  const WATCHING = ['patrol', 'smoke', 'suspicious', 'investigate', 'join', 'cordon', 'assist'];
   setWatchers('depot', () => (here() ? posts.filter((p) => WATCHING.includes(p.state)).map((p) => p.watcher()) : []));
   let activeAt = 0; // when I was last in the depot (update runs only then)
   const here = () => performance.now() - activeAt < 250;
