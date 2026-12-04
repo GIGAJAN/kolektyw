@@ -45,7 +45,7 @@ export function buildOutside(ctx) {
     const rod = put(g, COL.rust, 0.05, 1.8, 0.05, x, cy1 + 0.5, HZ + 0.75);
     rod.rotation.x = Math.atan2(-1.5, 1.0);
   }
-  // the door: both leaves 0.9 wide, heavy dark planks with steel kick plates; the left one hangs ajar inwards
+  // the door: both leaves 0.9 wide, heavy dark planks with steel kick plates; both hang ajar inwards
   const zd = HZ - O.T / 2;
   const leaf = (hingeX, dir, angle) => {
     const pivot = new THREE.Group();
@@ -59,8 +59,7 @@ export function buildOutside(ctx) {
     g.add(pivot);
   };
   leaf(-0.9, 1, 1.05);       // hinged on the left, swung into the hall
-  leaf(0.9, -1, 0);          // hinged on the right, shut
-  ctx.solid(0.0, 0.9, F1, F1 + 2.15, zd - 0.05, zd + 0.05);
+  leaf(0.9, -1, -1.05);      // hinged on the right, also swung into the hall: the whole 1.8 m doorway is open to walk through
 
   // ---- the tin sign over the door ----
   const signTex = canvasTex(256, 48, (c) => {
@@ -176,6 +175,6 @@ export function buildOutside(ctx) {
   ctx.ladder = {
     hit, top: ROOF,
     base: new THREE.Vector3(xr + 0.37, 0, zl),     // you on the rungs, outside the rails
-    exit: new THREE.Vector3(HX - 0.6, 0, zl),      // you on the roof, inside the parapet
+    exit: new THREE.Vector3(HX - 0.9, 0, zl),      // you on the roof, inside the parapet
   };
 }

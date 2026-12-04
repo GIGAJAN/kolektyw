@@ -12,20 +12,22 @@ const HX = O.W / 2, HZ = O.D / 2;
 // floor: 1 ground, 2 upper. sill: height above that floor. broken/boarded decided by seed unless given.
 export const WINDOWS = [
   // ground floor
-  { wall: 'N', a: -2.6, w: 1.2, h: 1.3, sill: 0.9, floor: 1 }, { wall: 'N', a: 2.6, w: 1.2, h: 1.3, sill: 0.9, floor: 1 },
-  { wall: 'W', a: 4.6, w: 1.2, h: 1.3, sill: 0.9, floor: 1 }, { wall: 'W', a: 0.3, w: 1.2, h: 1.3, sill: 0.9, floor: 1, boarded: true },
-  { wall: 'W', a: -2.2, w: 1.2, h: 1.3, sill: 0.9, floor: 1 }, { wall: 'W', a: -4.7, w: 1.2, h: 1.3, sill: 0.9, floor: 1 },
-  { wall: 'E', a: 0.3, w: 1.2, h: 1.3, sill: 0.9, floor: 1 }, { wall: 'E', a: -2.2, w: 1.2, h: 1.3, sill: 0.9, floor: 1 },
-  { wall: 'E', a: -4.9, w: 0.5, h: 0.6, sill: 1.7, floor: 1 },            // toilet: small and high
-  { wall: 'S', a: -2.8, w: 1.2, h: 1.3, sill: 0.9, floor: 1 }, { wall: 'S', a: 2.5, w: 0.7, h: 0.6, sill: 1.7, floor: 1 },
+  { wall: 'N', a: -2.8, w: 1.2, h: 1.3, sill: 0.9, floor: 1 }, { wall: 'N', a: 2.8, w: 1.2, h: 1.3, sill: 0.9, floor: 1 },
+  { wall: 'W', a: 4.9, w: 1.2, h: 1.3, sill: 0.9, floor: 1 }, { wall: 'W', a: 1.2, w: 1.2, h: 1.3, sill: 0.9, floor: 1, boarded: true },
+  { wall: 'W', a: -1.6, w: 1.2, h: 1.3, sill: 0.9, floor: 1 }, { wall: 'W', a: -4.4, w: 1.2, h: 1.3, sill: 0.9, floor: 1 },
+  { wall: 'E', a: 5.0, w: 1.2, h: 1.3, sill: 0.9, floor: 1 }, { wall: 'E', a: 1.5, w: 1.2, h: 1.3, sill: 0.9, floor: 1 },
+  { wall: 'E', a: -1.7, w: 1.2, h: 1.3, sill: 0.9, floor: 1 }, { wall: 'E', a: -4.6, w: 0.5, h: 0.6, sill: 1.7, floor: 1 },   // toilet: small and high
+  { wall: 'S', a: -3.1, w: 1.2, h: 1.3, sill: 0.9, floor: 1 }, { wall: 'S', a: 1.95, w: 0.7, h: 0.6, sill: 1.7, floor: 1 },
   // upper floor
-  { wall: 'N', a: -2.6, w: 1.2, h: 1.3, sill: 0.9, floor: 2 }, { wall: 'N', a: 0, w: 1.2, h: 1.3, sill: 0.9, floor: 2, boarded: true },
-  { wall: 'N', a: 2.6, w: 1.2, h: 1.3, sill: 0.9, floor: 2 },
-  { wall: 'W', a: 4.6, w: 1.2, h: 1.3, sill: 0.9, floor: 2 }, { wall: 'W', a: 0.0, w: 1.2, h: 1.3, sill: 0.9, floor: 2 },
-  { wall: 'W', a: -2.2, w: 1.2, h: 1.3, sill: 0.9, floor: 2 }, { wall: 'W', a: -4.7, w: 1.2, h: 1.3, sill: 0.9, floor: 2 },
-  { wall: 'E', a: 0.7, w: 1.2, h: 1.3, sill: 0.9, floor: 2 }, { wall: 'E', a: -1.3, w: 1.2, h: 1.3, sill: 0.9, floor: 2 },
-  { wall: 'E', a: -2.9, w: 1.0, h: 1.3, sill: 0.9, floor: 2 }, { wall: 'E', a: -5.0, w: 1.0, h: 1.3, sill: 0.9, floor: 2 },
-  { wall: 'S', a: -2.8, w: 1.2, h: 1.3, sill: 0.9, floor: 2 }, { wall: 'S', a: 0.5, w: 1.2, h: 1.3, sill: 0.9, floor: 2 },
+  { wall: 'N', a: -2.8, w: 1.2, h: 1.3, sill: 0.9, floor: 2 }, { wall: 'N', a: 0, w: 1.2, h: 1.3, sill: 0.9, floor: 2, boarded: true },
+  { wall: 'N', a: 2.8, w: 1.2, h: 1.3, sill: 0.9, floor: 2 },
+  { wall: 'W', a: 4.9, w: 1.2, h: 1.3, sill: 0.9, floor: 2 }, { wall: 'W', a: 1.2, w: 1.2, h: 1.3, sill: 0.9, floor: 2 },
+  { wall: 'W', a: -1.6, w: 1.2, h: 1.3, sill: 0.9, floor: 2 }, { wall: 'W', a: -4.4, w: 1.2, h: 1.3, sill: 0.9, floor: 2 },
+  { wall: 'E', a: 5.0, w: 1.2, h: 1.3, sill: 0.9, floor: 2 }, { wall: 'E', a: 1.8, w: 1.2, h: 1.3, sill: 0.9, floor: 2 },
+  { wall: 'E', a: -0.2, w: 1.2, h: 1.3, sill: 0.9, floor: 2 }, { wall: 'E', a: -2.7, w: 1.0, h: 1.3, sill: 0.9, floor: 2 },
+  { wall: 'E', a: -5.4, w: 1.0, h: 1.3, sill: 0.9, floor: 2 },
+  { wall: 'S', a: -3.1, w: 1.2, h: 1.3, sill: 0.9, floor: 2 }, { wall: 'S', a: 0.3, w: 1.2, h: 1.3, sill: 0.9, floor: 2 },
+  { wall: 'S', a: 2.9, w: 1.2, h: 1.3, sill: 0.9, floor: 2 },
 ];
 
 const floorY = (f) => (f === 1 ? F1 : F2);
