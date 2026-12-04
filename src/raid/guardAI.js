@@ -683,6 +683,8 @@ export class GuardPost {
   muffleTo(p) {
     let m = 1;
     if (this.wallBetween(p)) m *= HEARING.wall;
+    // Inside the office: a partition, the stairs or a shut room door between you dulls you like any wall (an open door doesn't).
+    if (this.office?.blocked(this.guard.position, p)) m *= HEARING.wall;
     if (this.sightBoxes) {
       const k = sightKind(this.guard.position, p, this.sightBoxes);
       m *= k === SIGHT.wall ? HEARING.building : k === SIGHT.big ? HEARING.bigThing : k === SIGHT.glass ? GLASS.sound : 1;   // a sealed building's wall is a wall; a window pane only dulls
