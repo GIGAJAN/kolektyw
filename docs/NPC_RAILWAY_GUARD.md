@@ -386,7 +386,7 @@ no hut. All numbers: `GUARD_VARIANT_TUNING.kapiszon / musor` and `DUO_TUNING` in
 | Pace | quick, sharp eyes and ears (26 m), chases long (15 s); waits when the old one is more than 7 m behind | slow, lazy: trails the young one at about 4-6 m and takes a smoke break every 10-20 s |
 | Bribe | never (by the book) | yes, 60 (90 once he hits), same 15 s window; never after the alarm |
 | Noise | walks to check it himself | does not go at first: "Капишон, проверь!" and rests, but after about 2 s of the young one checking he gets up and follows (JOIN) at 0.8 x his walk speed, stopping 3.5 m short of the spot |
-| Blow | fast and light (10) | slow windup (0.7 s), hits hard (45) |
+| Blow | fast and light (10) | slow windup (0.7 s), hits hard (33) |
 
 **The alarm.** КАПИШОН never shoots at once. When he sees you he walks up (APPROACH) and only from
 **8 m with a clear line** does he raise the revolver (AIM, 0.8 s, the player's cue) and fire a blank into

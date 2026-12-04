@@ -78,7 +78,7 @@ export const GUARD_VARIANT_TUNING = {
     reactionDelay: 0.6, hearRunning: 36, chaseMaxTime: 15, windup: 0.35, swingTime: 0.12, recoverTime: 0.5,
     hitDamage: 10, hitReach: 1.45, drinkEvery: [9999, 9999], smokeEvery: [9999, 9999] },
   musor:    { walkSpeed: 1.0, chaseSpeed: 2.3, turnSpeed: 1.6, viewDistance: 18, coneAngle: 65, reactionDelay: 2.2, chaseMaxTime: 6,
-    windup: 0.7, swingTime: 0.15, recoverTime: 1.1, hitDamage: 45, hitReach: 1.7, drinkEvery: [9999, 9999],
+    windup: 0.7, swingTime: 0.15, recoverTime: 1.1, hitDamage: 33, hitReach: 1.7, drinkEvery: [9999, 9999],
     smokeEvery: [10, 20], smokeFor: 12, bribePrice: 60, beatPrice: 90 },
 };
 
@@ -168,6 +168,19 @@ export const CALL_TUNING = {
   flankNearTo: 3,           // m from you: no offset at all closer than this (both go straight at you)
   flankPartnerRange: 25,    // m: a mate this close in a pursuit counts as a partner to flank with
   calmAfterChase: 45,       // s after a pursuit in which no guard starts a drink or a smoke
+};
+
+// Closing in (src/raid/guardSurround.js, guardAI.js 'close'): after one shout a guard walks up to baton reach
+// instead of calling you over from afar; two or more surround you first, then step in together.
+export const SURROUND_TUNING = {
+  closeSpeed: 0.75,         // x chase speed while he walks up to you (a brisk march, not a run)
+  ringRadius: 4,            // m: with mates, each first stops on a circle this far from you...
+  ringArrive: 1,            // m: ...counts as there within this much of his point
+  ringWait: 3,              // s the first on the ring waits for the rest before they all step in anyway
+  stopShare: 0.85,          // x his hitReach: where he stops for the last step (just inside baton reach)
+  partnerRange: 25,         // m from you: a guard closing in on you this close takes a slot in the circle
+  closeFrom: 8,             // m: a chasing guard this close, you not sprinting, slows down and closes in instead
+  bribeWindow: 5,           // s to pay once he stands at baton reach (with mates: once the circle has closed)
 };
 
 // Radar base soldiers (src/raid/patrolAI.js): sober, silent, no shooting and no bribe.
