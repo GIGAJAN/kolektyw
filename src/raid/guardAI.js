@@ -27,7 +27,7 @@ import {
 } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam, setFiring, setMuzzleFlash } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
-import { steer, blocksSight } from './navObstacles.js';
+import { steer, blocksSight, freeSpotNear } from './navObstacles.js';
 import { SPOT } from '../data/stealth.js';
 import { CONTROLS } from '../data/controls.js';
 
@@ -558,19 +558,52 @@ export class GuardPost {
   // --- movement -----------------------------------------------------------
 
   moveToward(target, speed, dt) {
+    const real = target;
+    target = this.unstick(target, speed, dt);
     const goal = this.via(this.guard.position, target);
     _v.subVectors(goal, this.guard.position);
     _v.y = 0;
     const d = _v.length();
     // A stand-in just outside the box the target is in (navObstacles.js) counts as the target.
     const final = goal === target || goal.standIn;
+    if (final && d < 0.4 && this.stuckCheck) Object.assign(this.stuckCheck, { t: 0, x: this.guard.position.x, z: this.guard.position.z });   // standing where he was sent isn't "stuck"
     if (!final && d < 0.05) return Infinity;
-    if (d < 0.05) return 0;
+    if (d < 0.05) return target === real ? 0 : Infinity;
     _v.normalize();
     speed *= this.roughness(this.guard.position, _v);
     this.guard.position.addScaledVector(_v, Math.min(speed * dt, d));
     this.faceDirection(_v, dt);
-    return final ? d : Infinity;   // a detour through the door is not "arrived"
+    return final && target === real ? d : Infinity;   // a detour through the door (or a step out of a jam) is not "arrived"
+  }
+
+  /**
+   * Stuck detector (movement only): if he has been told to walk for 1.5 s and has got less
+   * than a fifth of the way he should have, he steps to a free spot nearby first (1.5 s),
+   * then carries on. Catches being wedged in a gap or dithering between two corners.
+   */
+  unstick(target, speed, dt) {
+    const p = this.guard.position;
+    const st = this.stuckCheck ?? (this.stuckCheck = { t: 0, x: p.x, z: p.z, spot: null, until: 0, last: this.age });
+    // Only a run of walking counts: after any pause (smoking, standing) start the window afresh.
+    if (this.age - st.last > 0.3) { st.t = 0; st.x = p.x; st.z = p.z; st.spot = null; }
+    st.last = this.age;
+    if (st.spot) {
+      st.until -= dt;
+      if (st.until > 0 && groundDist(p, st.spot) > 0.3) return st.spot;
+      st.spot = null; st.t = 0; st.x = p.x; st.z = p.z;
+    }
+    // A goal that keeps changing (he sees you, loses you...) is not a jam: start the window again.
+    if (st.tx === undefined || Math.hypot(target.x - st.tx, target.z - st.tz) > 1) { st.t = 0; st.x = p.x; st.z = p.z; st.tx = target.x; st.tz = target.z; }
+    st.t += dt;
+    if (st.t >= 1.5) {
+      const moved = Math.hypot(p.x - st.x, p.z - st.z);
+      st.t = 0; st.x = p.x; st.z = p.z;
+      if (moved < speed * 1.5 * 0.2 && groundDist(p, target) > 1.2 && this.nav) {
+        const spot = freeSpotNear(p, this.nav);
+        if (spot) { st.spot = spot; st.until = 1.5; return spot; }
+      }
+    }
+    return target;
   }
 
   heightAt(x, z) {
@@ -1058,10 +1091,11 @@ export class GuardPost {
 
     if (this.dogMode === 'leashed') {
       // On the lead it follows him through doorways too, not through the wall beside them.
-      const target = this.hutVia(this.dog.position, this.heelPoint());
-      const d = groundDist(this.dog.position, target);
+      // Round the wagons and crates too (via), or the lead drags it through them.
+      const heel = this.heelPoint();
+      const d = groundDist(this.dog.position, this.hutVia(this.dog.position, heel));
       if (d > 0.3) {
-        _v.subVectors(target, this.dog.position).setY(0).normalize();
+        _v.subVectors(this.via(this.dog.position, heel), this.dog.position).setY(0).normalize();
         this.dog.position.addScaledVector(_v, Math.min(D.leashedSpeed * dt * 1.4 * this.roughness(this.dog.position, _v), d));
         this.dog.rotation.y = Math.atan2(_v.x, _v.z) + Math.PI;     // the dog model faces -z
         mode = 'walk';

@@ -38,6 +38,16 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
  * route, nobody dithers between two ways round.
  */
 export function steer(from, to, boxes, margin = 0.8) {
+  // Tight gaps (two crates close together, a wagon and a fence) have no corner nodes at the
+  // full stand-off, so the search is repeated with a smaller one before giving up.
+  for (const k of [1, 0.6, 0.35]) {
+    const r = steerAt(from, to, boxes, margin * k);
+    if (r.found) return r.goal;
+  }
+  return steerAt(from, to, boxes, margin * 0.35).goal;
+}
+
+function steerAt(from, to, boxes, margin) {
   const m = margin;
   // A goal inside a box he isn't in (you on the loading platform, or hiding in the gap
   // between the train and the shed) can't be walked to: he heads for the nearest point
@@ -46,13 +56,16 @@ export function steer(from, to, boxes, margin = 0.8) {
   to = outsideOf(to, boxes.filter((b) => !inside(from, b, 0) && inside(to, b, 0)), m);
   // Boxes that matter: not the one he (or the goal) is inside; the hut, with its door,
   // takes care of itself.
-  const live = boxes.filter((b) => !inside(from, b, 0) && !inside(to, b, 0));
+  let live = boxes.filter((b) => !inside(from, b, 0) && !inside(to, b, 0));
+  // A box wholly inside another live one (the shed's crates, seen from the yard) is just
+  // noise from outside: its corners sit against the big box's walls and made him dither.
+  live = live.filter((b) => !live.some((o) => o !== b && b.x0 >= o.x0 && b.x1 <= o.x1 && b.z0 >= o.z0 && b.z1 <= o.z1));
   // A straight walk a -> b is clear if it misses every box grown by half the corner
   // stand-off (thinner than the corners, so the walk along a wall from one corner to the
   // next counts as clear). Right up against a wall the box itself counts, so he can still
   // step away from it.
   const clear = (a, b) => live.every((box) => !hits(a, b, box, inside(a, box, m * 0.5) || inside(b, box, m * 0.5) ? 0 : m * 0.5));
-  if (clear(from, to)) return to;
+  if (clear(from, to)) return { found: true, goal: to };
 
   const nodes = [];
   for (const b of live) {
@@ -61,7 +74,7 @@ export function steer(from, to, boxes, margin = 0.8) {
       { x: b.x1 + m, y: 0, z: b.z1 + m }, { x: b.x0 - m, y: 0, z: b.z1 + m },
     ]) {
       if (flat(from, c) < 0.35) continue;                       // standing on it already
-      if (live.some((o) => inside(c, o, 0.3))) continue;         // tucked against another box
+      if (live.some((o) => inside(c, o, m * 0.5))) continue;     // tucked against another box (inside what clear() grows)
       nodes.push(c);
     }
   }
@@ -85,12 +98,12 @@ export function steer(from, to, boxes, margin = 0.8) {
       if (d < dist[k] && clear(nodes[u], nodes[k])) { dist[k] = d; firstHop[k] = firstHop[u]; }
     }
   }
-  if (best >= 0) return nodes[best];
+  if (best >= 0) return { found: true, goal: nodes[best] };
   // No way round found (shouldn't happen out in the open yard): the nearest corner he can
   // walk to, else straight on.
   let near = -1;
   for (let k = 0; k < n; k++) if (firstHop[k] === k && (near < 0 || dist[k] < dist[near])) near = k;
-  return near >= 0 ? nodes[near] : to;
+  return { found: false, goal: near >= 0 ? nodes[near] : to };
 }
 
 // Push a point out of each box it's inside, to the nearest side, a little past the edge.
@@ -110,4 +123,24 @@ function outsideOf(p, boxes, m) {
 export function blocksSight(a, b, boxes) {
   for (const box of boxes) if (!inside(a, box) && !inside(b, box) && hits(a, b, box)) return true;
   return false;
+}
+
+/**
+ * A free spot a couple of metres from `from`, reached by a clear straight walk and as far
+ * from every box as possible: where to step to when he has stopped getting anywhere
+ * (wedged in a gap, dithering between two corners). Null if boxed in completely.
+ */
+export function freeSpotNear(from, boxes, r = 2.2) {
+  let best = null, bestScore = -Infinity;
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    const c = { x: from.x + Math.cos(a) * r, y: 0, z: from.z + Math.sin(a) * r };
+    const live = boxes.filter((b) => !inside(from, b, 0));
+    if (live.some((b) => inside(c, b, 0.3) || hits(from, c, b, 0.1))) continue;
+    // Room around it: the distance to the nearest box edge, capped.
+    let room = 3;
+    for (const b of live) room = Math.min(room, Math.hypot(Math.max(b.x0 - c.x, 0, c.x - b.x1), Math.max(b.z0 - c.z, 0, c.z - b.z1)));
+    if (room > bestScore) { bestScore = room; best = c; }
+  }
+  return best;
 }

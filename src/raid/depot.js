@@ -236,6 +236,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   kennel.rotation.y = Math.PI * 0.8;      // the hole looks away from the hut wall, towards the tracks
   scene.add(tag(kennel, 'wood'));
   colliders.push(new THREE.Box3(new THREE.Vector3(KENNEL.x - 0.75, 0, KENNEL.z - 0.75), new THREE.Vector3(KENNEL.x + 0.75, 1.3, KENNEL.z + 0.75)));
+  const kennelBox = { x0: KENNEL.x - 0.75, z0: KENNEL.z - 0.75, x1: KENNEL.x + 0.75, z1: KENNEL.z + 0.75 };   // the guards' dog walks round it
 
   // The worn paths at the hut: from the door (and round to the kennel) over the plank bridge
   // to the main line, with a branch towards where the guard walks to the north-west.
@@ -249,7 +250,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // About 50 m from the hut: the siding, a dead shunter and two graffiti'd wagons on it,
   // the old goods shed beside it, and a rusted lorry behind the shed.
   // The guards walk round all of it (navBoxes) and can't see through it (sightBoxes).
-  const navBoxes = [hut.navBox];
+  const navBoxes = [hut.navBox, kennelBox];
   // The freight wagons on the main line: guards and dogs walk round them, never under.
   for (const { z } of WAGONS) navBoxes.push({ x0: -1.6, z0: z - 5.2, x1: 1.6, z1: z + 5.2 });
   const sightBoxes = [];
@@ -616,7 +617,6 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   kapiszon.reset(); musor.reset();   // the old one is placed behind the young one, so reset them again now they are linked
   const dogPosts = posts.slice(0, 2);   // the first crew: the hut and the dogs are theirs
   for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; }
-  window.__dep = { posts, navBoxes, colliders, sightBoxes, shed }; // TEMP test
   const terrain = createTerrain({
     ditch: DITCH, depthAt: ground.heightAt, bridges: BRIDGES,
     tracks: [{ line: mainLine, ballastY: 0 }, { line: sidingLine, ballastY: 0.012 }, { line: storageLine, ballastY: 0.012 }],
