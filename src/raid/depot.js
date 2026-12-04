@@ -33,6 +33,8 @@ import { createGuardHut } from './guardHut.js';
 import { rollHutEvent, hutMood } from './hutEvents.js';
 import { createHutSounds } from './sounds/hutSounds.js';
 import { DEBUG } from '../debug.js';
+import { buildNavGraph } from './navGraph.js';
+import { createNavGraphDebug } from './navGraphDebug.js';
 import { createWarehouse } from './depotWarehouse.js';
 import { createOffice } from './depotOffice.js';
 import { OFFICE } from '../data/depotOffice.js';
@@ -700,6 +702,10 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   for (const p of [kapiszon, musor]) { p.hut = hut; p.setHasDog(false); }
   kapiszon.reset(); musor.reset();   // the old one is placed behind the young one, so reset them again now they are linked
   const dogPosts = posts.slice(0, 2);   // the first crew: the hut and the dogs are theirs
+  // Walkable points between the nav boxes, made once and shared: the guards path along it (navGraph.js).
+  const navGraph = buildNavGraph(navBoxes, { margin: GUARD_TUNING.navMargin });
+  for (const p of posts) p.navGraph = navGraph;
+  const navDebug = DEBUG && new URLSearchParams(location.search).has('navgraph') ? createNavGraphDebug(scene, navGraph, posts) : null;   // ?debug&scene=depot&navgraph
   for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; p.searchSpots = [...wagons.spots, ...tower.spots]; }
   const terrain = createTerrain({
     ditch: DITCH, depthAt: ground.heightAt, bridges: BRIDGES,
@@ -953,6 +959,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       lamp.update(dt);
       office.update(dt);
       alarmCtl.update(dt);
+      navDebug?.update();
       if (isPlaying()) doors.update(dt); else doors.reset();
       hud.show(true);
       hud.update(dt);
