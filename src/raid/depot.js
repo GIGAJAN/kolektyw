@@ -41,6 +41,7 @@ import { SUBSTATION } from '../data/officeAlarm.js';
 import { createSubstation } from './depotSubstation.js';
 import { createDepotAlarm } from './depotAlarm.js';
 import { createDoors } from './doors.js';
+import { createDoorSync } from './doorSync.js';
 import { createShunter, createBoxWagon, createSiding, createCoupling, BUFFER_REACH } from './depotTrain.js';
 import { createTruck } from './depotTruck.js';
 import { sidingAlignment, createTurnout } from './depotTrack.js';
@@ -370,7 +371,13 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   sightBoxes.push(...substation.sightBoxes);
   navBoxes.push(substation.navBox);
   // Real doors (doors.js: F): the office's front door and rooms, the substation's steel door.
-  const doors = createDoors({ camera, player, isPlaying });
+  // (a friend's doors follow the host's: doorSync.js; a door never shuts round a friend standing in it)
+  const doorSync = createDoorSync({ mirroring: () => mirroring() });
+  const doors = createDoors({
+    camera, player, isPlaying, sync: doorSync,
+    others: () => friendList().filter((f) => f.place === 'depot' && performance.now() - f.seen < NET.forgetAfter * 1000),
+  });
+  doorSync.listen(doors);
   const allDoors = [...office.doors, ...substation.doors];
   doors.setItems(allDoors);
   colliders.push(...allDoors.map((d) => d.collider));
@@ -729,7 +736,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   });
 
   // ---- multiplayer messages ----
-  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; lastSnapAt = performance.now(); alarmCtl.apply(msg.a); } });
+  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; lastSnapAt = performance.now(); alarmCtl.apply(msg.a); doors.applyNet(msg.d); } });
   onMessage('gsay', (msg) => {
     if (myRole() !== 'guest' || !here() || !msg.line || !posts[msg.i]) return;
     posts[msg.i].bubble.say(msg.line);
@@ -808,7 +815,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     posts.forEach((p) => p.update(dt, targetFor(p, players)));
     if (myRole() === 'host') {
       snapTimer += dt;
-      if (snapTimer >= SNAP_EVERY) { snapTimer = 0; send({ t: 'gsnap', p: posts.map((p) => p.snapshot()), a: alarmCtl.net() }); }
+      if (snapTimer >= SNAP_EVERY) { snapTimer = 0; send({ t: 'gsnap', p: posts.map((p) => p.snapshot()), a: alarmCtl.net(), d: doors.net() }); }
     }
     return true;
   }
