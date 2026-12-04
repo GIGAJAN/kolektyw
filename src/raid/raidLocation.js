@@ -25,6 +25,7 @@ import { createInventory } from './inventory.js';
 import { createItemModel } from './itemModel.js';
 import { revealCore } from './cableModels.js';
 import { measureLight, setSurfaceMap } from './stealth.js';
+import { setWaterZones } from './water.js';
 import { createStealthBars } from './stealthBars.js';
 import { LIGHT, FALL } from '../data/stealth.js';
 import { RAID_SOUNDS } from '../data/raidSounds.js';
@@ -148,6 +149,8 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         // Which floor is where: a generated building knows room by room, others have one floor everywhere.
         const floor = made.surface ?? RAID_SOUNDS.places[made.soundsLike ?? location.id]?.surface ?? 'concrete';
         setSurfaceMap(made.surfaceAt ?? (() => floor));
+        player.setTerrain?.(made.groundAt ?? null); // sloping ground (the depot ditch)
+        setWaterZones(made.waterZones);
         player.setOutdoors?.(!!made.outdoors); // up high outdoors you stand out against the sky
         currentLocation = location;
         here = { id: location.id, scene, pickups: made.pickups, dropped: [] };
@@ -204,6 +207,8 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         flashlight.off();
         hurt(0);
         player.setOutdoors?.(false);
+        player.setTerrain?.(null);
+        setWaterZones(null);
       },
     };
   }

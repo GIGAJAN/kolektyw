@@ -56,6 +56,7 @@ import { mergeStatic } from './mergeStatic.js';
 import { GUARD_TUNING, DUO_TUNING } from '../data/guards.js';
 import { SHADOW_TUNING } from '../data/depot.js';
 import { createDepotShadows } from './depotShadows.js';
+import { waterDepthAt } from './water.js';
 
 const MAP = { x0: -40, x1: 62, z0: -62 };      // the depot reaches from x -40 to 62 across, z -62 (south end of the yard)...
 const NORTH = 100;                             // ...up to +100 m north along the tracks
@@ -626,6 +627,13 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     tracks: [{ line: mainLine, ballastY: 0 }, { line: sidingLine, ballastY: 0.012 }, { line: storageLine, ballastY: 0.012 }],
     road: road.line, plaza: { x0: FX0 + 0.1, x1: FX1 - 0.1, z0: FZ0 + 0.1, z1: FZ1 - 0.1 }, paths: HUT_PATHS, coal: COAL_AT,
   });
+  // Ditch water for the player (water.js): he walks on the bottom of the ditch (a bridge's planks lift him out of it).
+  const ditchFloor = (x, z) => {
+    if (Math.abs(x - DITCH.x) > DITCH.half + 0.7) return null;
+    const h = ground.heightAt(x, z), t = terrain.heightAt(x, z);
+    return t !== null && t > h ? t : h;
+  };
+  const waterZones = [{ x0: DITCH.x - DITCH.half, x1: DITCH.x + DITCH.half, z0: MAP.z0 - 2, z1: NORTH + 2, level: -DITCH.depth * 0.42, floorAt: ditchFloor }];
   for (const p of posts) {
     p.rooms = [shed]; p.beamBlockers = colliders;
     // МУСОР takes money only from someone with nothing on them (a friend's bag isn't known here: counts as empty).
@@ -848,6 +856,8 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     spawn: { position: START, lookAt: new THREE.Vector3(27.5, 1.4, 8) },
     far: 60,
     outdoors: true, // up on a wagon roof your outline shows against the sky (stealth.js)
+    groundAt: ditchFloor, waterZones,   // the player sinks into the ditch and wades (raidLocation.js, water.js)
+    surfaceAt: (x, z) => (waterDepthAt(x, z) > 0.04 ? 'water' : 'gravel'),   // wading steps splash
     toneMapping: THREE.NoToneMapping,
     update(dt) {
       sky.update(dt);

@@ -79,6 +79,22 @@ function footstepOn(kind) {
   });
 }
 
+// Wading (src/raid/water.js): a dull slosh of low-passed noise, a muffled thud of the boot on the mud
+// and a couple of small gurgling bloops. No bright splash: it is a still, murky ditch.
+// big: 1 = a step into the water (a short, bigger splash), 0 = a small splash on the way out.
+function wadeStep(big = 0.5) {
+  const slosh = lowpass(rand(700, 1100));
+  const spray = highpass(1500);
+  const bloops = Array.from({ length: big > 0.6 ? 3 : 2 }, () => ({ at: rand(0.04, 0.24), f: rand(260, 480) }));
+  return makeBuffer(0.4 + big * 0.1, (t) => {
+    let s = slosh(noise()) * env(t, 0.03, 0.09 + big * 0.06) * 0.8;
+    s += Math.sin(TAU * 70 * t) * env(t, 0.003, 0.05) * 0.5;
+    s += spray(noise()) * env(t, 0.01, 0.04) * 0.12 * big;
+    for (const b of bloops) { const d = t - b.at; if (d > 0) s += Math.sin(TAU * (b.f + 700 * d) * d) * Math.exp(-d / 0.035) * 0.16; }
+    return s;
+  });
+}
+
 function footstep(kind, power = 1) {
   const dust = lowpass(kind === 'gravel' ? 3200 : 2000);
   const stones = Array.from({ length: kind === 'gravel' ? 10 : 3 }, () => ({ at: rand(0, 0.14), amp: rand(0.3, 1) }));
@@ -553,6 +569,9 @@ const RECIPES = {
   stepGlass: { variants: 3, make: () => footstepOn('glass') },
   stepWood: { variants: 3, make: () => footstepOn('wood') },
   stepPuddle: { variants: 3, make: () => footstepOn('puddle') },
+  stepWater: { variants: 3, make: () => wadeStep(0.5) },
+  splashIn: { variants: 2, make: () => wadeStep(1) },
+  splashOut: { variants: 2, make: () => wadeStep(0.2) },
   stepSand: { variants: 3, make: () => footstepOn('sand') },
   stepDirt: { variants: 3, make: () => footstepOn('dirt') },
   guardStep: { variants: 2, make: () => guardStep(false) },

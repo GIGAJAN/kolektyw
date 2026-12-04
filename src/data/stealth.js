@@ -87,6 +87,7 @@ export const SURFACES = {
   metal: { noise: 1.4, sound: 'stepMetal' },     // grates and cable trays: they clank
   glass: { noise: 1.7, sound: 'stepGlass' },     // broken glass: the loudest
   puddle: { noise: 1.3, sound: 'stepPuddle' },
+  water: { noise: 1.5, sound: 'stepWater' },     // wading (src/raid/water.js): sloshing is loud
   wood: { noise: 1.15, sound: 'stepWood' },      // old floorboards creak
   dirt: { noise: 0.8, sound: 'stepDirt' },
   sand: { noise: 0.6, sound: 'stepSand' },       // the quietest (the red sand at ZNTK)
