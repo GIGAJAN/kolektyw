@@ -1,5 +1,5 @@
-// The cuffing scene (#242): after a beating, МУСОР walks up, bends over you and snaps the handcuffs
-// on your wrists. The view drops to the ground, turns to him, your own hands rise into view and the
+// The cuffing scene (#242): after a beating, МУСОР walks up, leans in and snaps the handcuffs on your
+// wrists while you stand. The view turns to him, your own hands rise into view and the
 // cuffs close with a dry click; then the ZAKUTY screen comes as before (depot.js: onDone).
 // Numbers: src/data/cuffing.js. The scene takes over the camera and freezes the player
 // (playerControls.setFrozen); the guard is only posed here on the computer that runs the guards.
@@ -87,7 +87,7 @@ export function createCuffScene({ camera, scene, player }) {
     player.setFrozen(true);
     if (cuffer) {
       const g = cuffer.guard, p = g.userData.parts;
-      // Too far away to walk up in time: he is moved closer while the view is still falling.
+      // Too far away to walk up in time: he is moved closer while the edges darken.
       v.set(g.position.x - startPos.x, 0, g.position.z - startPos.z);
       if (v.length() > K.walk.snapIfFartherThan) { v.setLength(K.walk.snapIfFartherThan); g.position.set(startPos.x + v.x, g.position.y, startPos.z + v.z); }
       // Cuffs leave his hip for his right hand (the baton goes away in the meantime).
@@ -143,8 +143,8 @@ export function createCuffScene({ camera, scene, player }) {
     if (poseGuards) poseGuard(dt);
 
     // --- the camera ---
-    const down = span(t, 0, K.fall.end);
-    camera.position.y = feetY + THREE.MathUtils.lerp(eye0, K.fall.eyeHeight, down);
+    const down = span(t, 0, K.dim);   // standing: the eye stays where it was, only the edges darken
+    camera.position.y = feetY + eye0;
     camera.position.x = startPos.x; camera.position.z = startPos.z;
     let yaw = yaw0, pitch = pitch0;
     const turnK = span(t, K.look.from, K.look.to);
@@ -155,7 +155,7 @@ export function createCuffScene({ camera, scene, player }) {
       yaw = yaw0 + (turn(yaw0, ty) - yaw0) * turnK;
       pitch = pitch0 + (tp - pitch0) * turnK;
     }
-    euler.set(pitch, yaw, THREE.MathUtils.degToRad(K.fall.rollDeg) * down, 'YXZ');
+    euler.set(pitch, yaw, 0, 'YXZ');
     camera.quaternion.setFromEuler(euler);
 
     // --- the screen ---
