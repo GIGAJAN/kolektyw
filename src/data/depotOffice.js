@@ -1,0 +1,29 @@
+// Tunable numbers of the depot's administration office (src/raid/depotOffice*.js).
+// Local frame: x across (8 m), z along (12 m), the entrance in the +z wall; y up.
+export const OFFICE = {
+  at: { x: 39, z: -45 },     // centre on the ground, in the goods yard south-east of the shed (3 m guard lane all round)
+  W: 8, D: 12,               // outside size
+  T: 0.3,                    // outer wall thickness
+  P: 0.12,                   // partition thickness
+  F1: 0.3,                   // ground-floor level (a raised plinth, like real Soviet buildings)
+  STOREY: 3.0,               // clear height of each floor
+  SLAB: 0.3,                 // the floor between the storeys
+  ROOF_T: 0.2,               // roof slab
+  PARAPET: 0.5,              // the low wall round the flat roof
+  LAMPERIA: 1.4,             // height of the green painted lower wall
+  STAIR_RISE: 0.3,           // 11 steps of 0.3 m: less than PLAYER.stepHeight, so you simply walk up
+  STAIR_RUN: 0.29,
+};
+
+// The sodium lamp over the entrance. A fake: one real light more would make every shader in
+// the depot slower, so it is a glowing bowl, a halo and orange pools on the wall and the ground.
+export const OFFICE_LAMP = {
+  glow: 0xffb86a,            // the same orange-yellow as the shed's lamp
+  warm: 0x8a4a35,            // dull pink when it warms back up
+  halo: 0.9,                 // size of the halo round the bowl (m)
+  poolRadius: 3.4,           // m: orange pool on the ground in front of the door
+  poolOpacity: 0.34,
+  wallOpacity: 0.3,
+  stutterEvery: [7, 18],     // s of steady light between hiccups
+  stutterFor: [0.4, 1.2],
+};

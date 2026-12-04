@@ -34,6 +34,8 @@ import { rollHutEvent, hutMood } from './hutEvents.js';
 import { createHutSounds } from './sounds/hutSounds.js';
 import { DEBUG } from '../debug.js';
 import { createWarehouse } from './depotWarehouse.js';
+import { createOffice } from './depotOffice.js';
+import { OFFICE } from '../data/depotOffice.js';
 import { createShunter, createBoxWagon, createSiding, createCoupling, BUFFER_REACH } from './depotTrain.js';
 import { createTruck } from './depotTruck.js';
 import { sidingAlignment, createTurnout } from './depotTrack.js';
@@ -346,6 +348,13 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const tb = { x0: truckBox.min.x, z0: truckBox.min.z, x1: truckBox.max.x, z1: truckBox.max.z };
   navBoxes.push(tb);
   sightBoxes.push(tb);
+  // The administration office (kontora), south-east of the shed, with a 3 m lane for the guards all round:
+  // two floors, a roof you reach by the fire-escape ladder. Guards walk round it, can't see through it.
+  const office = createOffice().place(OFFICE.at.x, OFFICE.at.z);
+  scene.add(tag(office.group, 'brick'));
+  colliders.push(...office.colliders);
+  sightBoxes.push(...office.sightBoxes);
+  navBoxes.push(office.navBox);
 
   // The goods yard's concrete fence: a gate for the siding and one for the slab road in
   // its north side (the road gate exactly as wide as the road), holes and a fallen slab elsewhere.
@@ -496,6 +505,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     spotLoot.reroll([
       { spots: LOOT, count: cfg.count, table: cfg.cables },
       { spots: ledgeSpots, count: 2, table: cfg.ledge },
+      { spots: office.lootSpots, count: [1, 2], table: cfg.cables },   // desks and cabinets in the office
       { spots: [[hutSpot.x, hutSpot.y, hutSpot.z, 0.7]], count: 1, chance: cfg.hutChance, table: cfg.hut },
     ]);
   };
@@ -504,7 +514,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const sky = attachSky(scene, { camera, outdoor: true, moon, stealth: true });
 
   // Ladders up the wagon ends (#148): from the roof you see far, but you stand out against the sky.
-  const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders] });
+  const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders, ...office.ladders] });
   // Or hide inside one (#152): the guard walks past, his dog may still sniff you out.
   const hiding = createHiding({ camera, player, isPlaying });
   hiding.setItems([...wagons.spots, ...tower.spots]);
@@ -865,6 +875,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       shadowPlan?.update(dt);
       ground.update(dt);
       lamp.update(dt);
+      office.update(dt);
       hud.show(true);
       hud.update(dt);
       if (isPlaying()) ladders.update(); else ladders.reset();
