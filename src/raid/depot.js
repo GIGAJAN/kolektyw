@@ -37,6 +37,7 @@ import { createWarehouse } from './depotWarehouse.js';
 import { createOffice } from './depotOffice.js';
 import { OFFICE } from '../data/depotOffice.js';
 import { createOfficeAlarm } from './officeAlarm.js';
+import { SUBSTATION } from '../data/officeAlarm.js';
 import { createSubstation } from './depotSubstation.js';
 import { createDepotAlarm } from './depotAlarm.js';
 import { createDoors } from './doors.js';
@@ -583,7 +584,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       // Down under the old one's baton, or down with him standing over you: handcuffs, not just a beating.
       const cuffer = by?.canCuff || posts.some((p) => p.canCuff && p.isHostile() && flat2(p.guard.position, camera.position) < DUO_TUNING.old.cuffRange);
       if (cuffer) cuffed();
-      else caught(source === 'dog' ? 'POGRYZIONY' : 'POBITY');
+      else caught(source === 'dog' ? 'POGRYZIONY' : source === 'shock' ? 'PORAŻONY' : 'POBITY');
     }
   }
 
@@ -696,7 +697,9 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   let lastSnapAt = -1e9;
   let snaps = null;
   // The office alarm: siren, flasher, noise bar, the guards' cordon, friends (depotAlarm.js).
-  alarmCtl = createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox: office.navBox, yard: { x0: FX0, x1: FX1, z0: FZ0, z1: FZ1 }, here, mirroring, bumpNoise: (n) => { noise = Math.max(noise, n); }, isPlaying });
+  alarmCtl = createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox: office.navBox, yard: { x0: FX0, x1: FX1, z0: FZ0, z1: FZ1 }, here, mirroring, bumpNoise: (n) => { noise = Math.max(noise, n); }, isPlaying,
+    // The cabinet's live wire: a shock for the one who cut it, thrown back a step (same health as baton blows).
+    shock: () => hit(SUBSTATION.wrongDamage, camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3())), 'shock') });
 
   // F (CONTROLS.use): pay the guard who's shaking you down — or beating you, which costs
   // more — from your real money.

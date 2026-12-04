@@ -13,7 +13,7 @@ import { ringPoints, assignRing } from './officeCordon.js';
  * yard: the fence's inner rectangle (the guards' ring stays inside it). office: from createOffice().place(); substation: from createSubstation(); alarm: createOfficeAlarm().
  * here(): am I in the depot now. mirroring(): am I a friend following the host. bumpNoise(level): jumps the HAŁAS bar.
  */
-export function createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox, yard, here, mirroring, bumpNoise, isPlaying }) {
+export function createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox, yard, here, mirroring, bumpNoise, isPlaying, shock = () => {} }) {
   const siren = createSiren(office.beacon.hornAt, scene);
 
   const bang = () => {   // a gunshot-sized noise for everyone who is in the depot
@@ -42,7 +42,8 @@ export function createDepotAlarm({ scene, camera, office, substation, alarm, pos
     if (mirroring()) { if (!trigger.sentAt || performance.now() - trigger.sentAt > 1000) { trigger.sentAt = performance.now(); send({ t: 'galarm' }); } return; }
     alarm.trigger('me');
   };
-  const cutWire = (i) => { if (mirroring()) send({ t: 'gwire', i }); else alarm.cutWire(i); };
+  // A wrong wire shocks only the one who cuts it (the bang and flash are for everyone, see update()).
+  const cutWire = (i) => { if (i !== alarm.wire && !alarm.cut[i]) shock(); if (mirroring()) send({ t: 'gwire', i }); else alarm.cutWire(i); };
   office.hooks.entrance = trigger;    // F on the front door while armed
   onMessage('galarm', () => { if (myRole() === 'host') alarm.trigger('friend'); });
   onMessage('gwire', (msg) => { if (myRole() === 'host') alarm.cutWire(Number(msg.i)); });

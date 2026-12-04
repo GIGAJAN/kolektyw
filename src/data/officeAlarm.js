@@ -35,4 +35,5 @@ export const SUBSTATION = {
   lane: 3,                   // m of free ground the guards keep round it
   cableY: 4.1,               // height of the cable run to the office wall (up, straight north, down)
   wrongFlash: 0.35,          // s of the white flash when a wrong wire is cut
+  wrongDamage: 50,           // health lost (of 100) by whoever cuts a wrong wire: a live cable shocks you
 };
