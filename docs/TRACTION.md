@@ -25,6 +25,8 @@ The rules, in plain words:
   they will kill you. The insulated gloves and the voltage tester finally have a job.
 - **Cutting a live wire is a short circuit.** A bang, a white flash, the lamps across the yard
   dip, and every guard knows something happened. There is no quiet way to take the copper.
+- **The wire is always live.** There is no switch, no sectioning and no substation automation.
+  It hums from the moment you arrive to the moment you drive away.
 - **Copper is heavy.** One coil is 15 kg and your bag holds 20 kg. A span of wire is several
   coils, so it is several trips past guards who are already looking for you. How much you
   take is how much you risk.
@@ -164,8 +166,9 @@ needed; the weight does the balancing.
 
 Digit height and colour of the pole number, lettering height on the plate, how much an anchor
 section shortens on curves, the burial depth, and **the mounting height of the rigid cross-span**:
-no source gave one, so we estimated 7.6 m from the fact that it has to carry the 6.5 m contact wire
-and therefore sit above it. None of them block stages 2-9.
+no source gave one. It is now 8.8 m, derived rather than normative. The binding constraint is not the
+contact wire at 6.5 m but the **carrying cable at 8.3 m**, because the beam holds that cable up and so
+has to sit above it. None of these block stages 2-9.
 
 The long reference notes behind these tables are not in the repo; they were handed over in the chat
 as `01-siec-trakcyjna.md` (the hardware, 37 sources) and `02-depo.md` (the depot's own wiring,
@@ -175,10 +178,19 @@ signalling and layout).
 
 - The main line runs along z at x = 0, heading -z (`depotTrack.js`). The catenary follows it.
 - Contact wire at **y = 6.5**, to match the hum that is already playing there.
-- Concrete poles down one side of the main line; a lattice pole with the counterweight stack
-  at the end of the run, as the anchor.
-- One rigid cross-span where the siding fans out, so the player sees the Soviet habit of
-  bridging several tracks with one beam.
+- **The poles stand east of the line, 3.1 m out, because the ditch (`x = -3.2`) takes the whole
+  west side.** There is nowhere to plant a pole to the west, down the entire length.
+- **A rigid cross-span replaces a pole only where no pole fits on either side.** In this depot that
+  happens twice: right under the turnout, where the siding peels off straight through the spot a
+  pole would occupy, and again further south where the siding and the storage track come alongside
+  the main line and the three of them leave no gap wide enough. Everywhere else a single pole does
+  the job and gets one.
+- Which support is a pole and which is a cross-span is **worked out in `depot.js` from the real
+  track positions** (`align.xAt`, `storage.xAt`, `polyDist`), not written into the data. Move a
+  track and the supports follow. The beam length snaps to the real catalogue ladder, and its
+  lattice depth follows the length, the way the real table does.
+- The run starts 8 m south of the turnout toe and steps 45 m at a time; the southern end is the
+  anchor, with the lattice pole and the counterweights.
 - The siding with the shunter and wagons stays **unwired** — a dead-end siding would not have had
   catenary, and it gives the player a safe place to stand and look up at the live one. Now confirmed:
   depot roads are their own section, often with no wire at all, and a depot hall has none over it.
@@ -224,10 +236,10 @@ signalling and layout).
 
 ## 8. Open questions for the three of us
 
-1. **Does the first cut kill the power?** A real short trips the substation, and the breaker
-   then tries to close again. If the cut wire falls on the rails it stays dead and the rest of
-   the span is safe to take; if it swings clear the line comes back live. It is good tension,
-   but it is a whole system. Stage 2 can ship with the line simply always live.
+1. ~~Does the first cut kill the power?~~ **Decided: no. The line is always live.** No sectioning,
+   no manual cut-off, no substation automation (`CATENARY.alwaysLive`). The cut is dangerous every
+   time and the alarm is certain every time, which is the whole tension; the automation would have
+   been a second system to build and tune for a second-order effect.
 2. **Does the grinder kill you?** Proposed: yes. Only the insulated gloves let you cut, and the
    voltage tester tells you the wire is live before you find out the hard way.
 3. **Is there a way to haul more than 20 kg?** The wheelbarrow and handcart are on the
@@ -236,5 +248,5 @@ signalling and layout).
    without killing anyone.
 5. **Do we want the gate signal?** A real depot puts a lamp over the gate: red for live, green for
    dead, and a dark lamp means live. It tells the player the state of the wire without being a switch
-   they can throw, which is exactly the line you drew. It is cheap to build and the most authentic
-   piece of telegraphing we found. With an always-live line it would simply always be red.
+   they can throw. With the line always live it would simply always show red, which is not useless:
+   a standing reminder, in the one colour the palette keeps for warnings.

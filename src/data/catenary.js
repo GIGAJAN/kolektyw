@@ -25,13 +25,22 @@ export const CATENARY = {
   weightDisc: [0.175, 0.13], // m: radius and thickness of one counterweight disc (Ø350 x 130 mm, 25 kg each)
   weightClear: 0.2,    // m: the lowest the counterweight stack may hang above the ground
   // --- where the run goes. Confirm z0 against the yard when the geometry is built (stage 3). ---
-  run: { z0: 24, count: 5, span: 45, side: 1 },  // first pole at z = 24, then every `span` m towards -z; side 1 = east of the line
-  cross: { z: 10, len: 16.9, y: 7.6, legGap: 0.5, depth: 0.4 },  // the rigid cross-span: z, beam length, height of the lattice centre above the rail, lattice depth and width
-  // The real range is 16.9 / 22.5 / 30.3 / 34.0 / 39.2 / 44.2 m, covering 2 to 8 tracks, and the
-  // lattice grows with the span: 500 mm deep at 16.9 m, 700 at 22.5 m, 1200 from 30.3 m, 400-740 wide.
-  // We use the shortest, 16.9 m. Its mounting height is the one figure no source gave us: it has to
-  // clear the 6.5 m contact wire it carries, so 7.6 m is an estimate, not a norm. Marked (open) in the spec.
-  legClear: 2.45,      // m from a non-main track centre to a cross-span leg; 3100 mm where it is a main line
+  run: { z0: 86, count: 4, span: 45, side: 1 },  // first support at z = 86, then every `span` m towards -z; side 1 = east of the line,
+  // because the ditch (x -3.2) takes the whole west side. depot.js derives z0 from the turnout and
+  // picks pole or cross-span per support from the real track positions; these values drive the preview page.
+  // The rigid cross-span, used ONLY where a pole has nowhere to stand (at the turnout).
+  cross: {
+    x0: -4.7,          // m: the west leg, clear of the ditch that runs down the west side of the main line
+    len: 16.9,         // m: the beam. Real beams come in fixed lengths only, hence `lengths` below
+    yLow: 8.8,         // m: the lower chord. It has to clear the carrying cable it holds up at 8.3 m
+    deep: 0.5,         // m: lattice depth. The real table ties this to the length: 500 mm at 16.9 m, 700 at 22.5 m, 1200 from 30.3 m
+    wide: 0.4,         // m: lattice width, 400-740 mm in the real range
+    lengths: [16.9, 22.5, 30.3, 34, 39.2, 44.2],  // the real ladder of beam lengths, covering 2 to 8 tracks
+  },
+  // yLow is the one figure no source gave us. It is derived, not normative: the beam carries the
+  // carrier, so it must sit above 8.3 m. Marked (open) in docs/TRACTION.md.
+  legClear: 2.45,      // m from a non-main track centre to a pole or a cross-span leg; 3100 mm from a main line
+  alwaysLive: true,    // decided: no sectioning, no manual cut-off, no substation automation. The wire is live, always
   // Real spans are 60 m typical and 70 m maximum, 40-50 m on embankments and bridges. We use 45 m,
   // the short end of the real band, so a whole span fits inside the depot.
   // --- lethality (stage 4) ---

@@ -88,7 +88,11 @@ function concretePole(h) {
   const g = new THREE.Group();
   g.add(at(cyl(C.poleR1, C.poleR0, h, COL.concrete), 0, h / 2, 0));
   g.add(at(cyl(C.poleR1 * 0.82, C.poleR1 * 0.82, 0.07, COL.black, 8), 0, h, 0));
-  g.add(at(box(0.05, h - 0.4, 0.014, COL.steel), C.poleR0 * 0.7, (h - 0.4) / 2, 0));
+  // The strap follows the taper, or it sinks into the concrete: the pole is 10 cm wider at the foot.
+  const strap = box(0.05, h - 0.4, 0.014, COL.steel);
+  strap.position.set((C.poleR0 + C.poleR1) / 2 + 0.01, (h - 0.4) / 2, 0);
+  strap.rotation.z = Math.atan2(C.poleR0 - C.poleR1, h);
+  g.add(strap);
   g.add(at(cyl(C.poleR0 * 1.12, C.poleR0 * 1.2, 0.18, COL.damp, 8), 0, 0.09, 0));  // the damp, cracked foot
   return g;
 }
@@ -101,9 +105,11 @@ function latticePole(h) {
   for (let y = 0.6; y < h - 0.4; y += 0.9) {
     for (const dz of [-s, s]) {
       g.add(at(box(s * 2, 0.035, 0.035, COL.steel), 0, y, dz));
-      const br = box(0.032, 0.032, s * 2.3, COL.rust);
+      // The brace lies in the face it braces: that face's posts stand apart along x, so it is
+      // sized along x and tilted about z. Sized along z it poked straight out of the lattice.
+      const br = box(Math.hypot(s * 2, 0.9), 0.032, 0.032, COL.rust);
       br.position.set(0, y + 0.45, dz);
-      br.rotation.x = 0.75;
+      br.rotation.z = Math.atan2(0.9, s * 2);
       g.add(br);
     }
   }
@@ -145,110 +151,158 @@ function counterweights(h) {
   return g;
 }
 
-// A rigid cross-span: one lattice beam on two legs, bridging the tracks where the siding fans out.
-function rigidCrossSpan(len, y, gap, depth) {
+// A rigid cross-span (ригель): a box truss of four chords on two four-post legs, bridging the
+// tracks where a pole has nowhere to stand. Real beams come in fixed lengths and the lattice
+// grows with them. `yLow` is the lower chord, and it has to clear the carrier it holds up.
+function rigidCrossSpan(x0, x1, yLow, deep, wide) {
   const g = new THREE.Group();
-  for (const dy of [-gap / 2, gap / 2]) {
-    g.add(at(box(len, 0.06, 0.06, COL.steel), 0, y + dy, 0));
-    g.add(at(box(len, 0.06, 0.06, COL.steel), 0, y + dy, depth));
+  const len = x1 - x0;
+  const midX = (x0 + x1) / 2;
+  for (const y of [yLow, yLow + deep]) {
+    for (const z of [0, wide]) g.add(at(box(len, 0.06, 0.06, COL.steel), midX, y, z));
   }
-  for (let x = -len / 2 + 0.6; x < len / 2; x += 1.5) {
-    for (const dz of [0, depth]) {
-      const br = box(0.035, gap * 1.3, 0.035, COL.rust);
-      br.position.set(x, y, dz);
-      br.rotation.z = 0.6;
+  const bay = 1.6;
+  for (let x = x0 + bay / 2; x < x1 - bay / 2; x += bay) {
+    for (const z of [0, wide]) {
+      const br = box(Math.hypot(bay, deep), 0.035, 0.035, COL.rust);
+      br.position.set(x, yLow + deep / 2, z);
+      br.rotation.z = Math.atan2(deep, bay) * (x > midX ? -1 : 1);
       g.add(br);
     }
   }
-  for (const dx of [-len / 2, len / 2]) {
-    for (const [ox, oz] of [[-0.18, 0], [0.18, 0], [-0.18, depth], [0.18, depth]]) {
-      g.add(at(box(0.06, y + gap / 2, 0.06, COL.steel), dx + ox, (y + gap / 2) / 2, oz));
+  for (const x of [x0, x1]) {
+    for (const [ox, oz] of [[-0.17, 0], [0.17, 0], [-0.17, wide], [0.17, wide]]) {
+      g.add(at(box(0.07, yLow, 0.07, COL.steel), x + ox, yLow / 2, oz));
+    }
+    for (let y = 1.2; y < yLow - 0.5; y += 1.8) {        // the legs get their own little bracing
+      g.add(at(box(0.4, 0.035, 0.035, COL.steel), x, y, 0));
+      g.add(at(box(0.4, 0.035, 0.035, COL.steel), x, y, wide));
     }
   }
   return g;
 }
 
+// Picks the shortest real beam that reaches: a cross-span is a catalogue part, not a cut-to-fit one.
+export function beamLength(need) {
+  return C.cross.lengths.find((l) => l >= need) ?? C.cross.lengths[C.cross.lengths.length - 1];
+}
+
+// The real table ties the lattice to the span: 500 mm deep up to 16.9 m, 700 to 22.5 m, 1200 above.
+function latticeDepth(len) { return len <= 16.9 ? 0.5 : len <= 22.5 ? 0.7 : 1.2; }
+
 /**
- * Builds the whole run.
+ * Builds the run. `nodes` says where the wire is held up, north to south:
+ *   { z, kind: 'pole',   x }        a concrete pole with a cantilever arm
+ *   { z, kind: 'gantry', x0, x1 }   a rigid cross-span, where a pole has nowhere to stand
+ * The last node is the anchor: it gets the lattice pole and the counterweights.
+ * Called with nothing it falls back to the run in src/data/catenary.js, which is what the
+ * standalone preview page uses.
+ *
  * Returns { group, colliders (Box3), navBoxes, sightBoxes, keepClear ([x, z, radius]),
  *           ladders ({ hit, base, exit, top }), liveWires ({ from, to, r, wire }),
  *           cutSpots ({ at, span, coils }) }.
  */
-export function createCatenary() {
+export function createCatenary({ nodes } = {}) {
   const group = new THREE.Group();
   const solids = new THREE.Group();
   solids.userData.acoustic = 'concrete';
-  const { z0, count, span, side } = C.run;
   const copper = [], thin = [];
   const colliders = [], navBoxes = [], sightBoxes = [], keepClear = [];
   const ladders = [], liveWires = [], cutSpots = [];
-  const poleX = C.poleOffset * side;
+
+  let list = nodes;
+  if (!list || !list.length) {
+    list = [];
+    for (let i = 0; i < C.run.count; i++) {
+      const z = C.run.z0 - i * C.run.span;
+      list = list.concat(i === 0
+        ? [{ z, kind: 'gantry', x0: C.cross.x0, x1: C.cross.x0 + C.cross.len }]
+        : [{ z, kind: 'pole', x: C.poleOffset * C.run.side }]);
+    }
+  }
+  const N = list.length;
 
   // Where every wire hangs: the contact wire swings its 300 mm either side of the track centre,
-  // alternating pole to pole, and the carrier rides 1.8 m above it.
-  const nodes = [];
-  for (let i = 0; i < count; i++) {
-    const z = z0 - i * span;
+  // alternating support to support, and the carrier rides 1.8 m above it.
+  const nodeAt = list.map((n, i) => {
     const zig = (i % 2 ? 1 : -1) * C.zigzag;
-    nodes.push({ z, zig, carrier: V(zig, C.carrierY, z), contact: V(zig, C.wireY, z) });
-  }
-
-  nodes.forEach((n, i) => {
-    const anchor = i === count - 1;
-    const h = C.poleH;
-    const pole = anchor ? latticePole(h) : concretePole(h);
-    pole.position.set(poleX, 0, n.z);
-    if (anchor) pole.rotation.z = -side * 0.004;        // the permitted lean against the pull
-    solids.add(pole);
-
-    const reach = n.zig - poleX;
-    const arm = cantilever(reach, anchor ? C.discsAnchor : C.discsSuspension);
-    arm.position.set(poleX, C.carrierY, n.z);
-    solids.add(arm);
-
-    // The registration arm that pushes the contact wire into its zigzag, 300 mm above the wire.
-    const reg = cyl(0.021, 0.021, Math.abs(reach) * 0.85, COL.steel, 5);
-    reg.rotation.z = Math.PI / 2;
-    reg.position.set(poleX + reach * 0.42, C.wireY + 0.3, n.z);
-    solids.add(reg);
-    solids.add(at(box(0.022, 0.3, 0.022, COL.steel), n.zig, C.wireY + 0.15, n.z));
-
-    const warn = warnPlate();
-    warn.position.set(poleX + C.poleR0 * 1.1 * side, C.plateY, n.z);
-    warn.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
-    solids.add(warn);
-    const num = numberPlate();
-    num.position.set(poleX, C.plateY + 0.55, n.z + C.poleR0 * 1.1);
-    solids.add(num);
-
-    if (anchor) {
-      const cw = counterweights(C.carrierY - 1.6);
-      cw.position.set(poleX + 0.5 * side, 0, n.z);
-      solids.add(cw);
-    }
-
-    // Climbable: every other ordinary pole, so the yard does not turn into a climbing frame.
-    // `top` stops you a metre under the live wire; what your hands do up there is stage 5.
-    if (!anchor && i % 2 === 0) {
-      ladders.push({
-        hit: pole,
-        base: { x: poleX, z: n.z },
-        exit: { x: poleX + 0.55 * side, z: n.z },
-        top: C.wireY - 1,
-      });
-    }
-
-    colliders.push(new THREE.Box3(V(poleX - 0.3, 0, n.z - 0.3), V(poleX + 0.3, h, n.z + 0.3)));
-    navBoxes.push({ x0: poleX - 0.6, z0: n.z - 0.6, x1: poleX + 0.6, z1: n.z + 0.6 });
-    sightBoxes.push({ x0: poleX - 0.25, z0: n.z - 0.25, x1: poleX + 0.25, z1: n.z + 0.25 });
-    keepClear.push([poleX, n.z, 1.4]);
+    return { ...n, zig, carrier: V(zig, C.carrierY, n.z), contact: V(zig, C.wireY, n.z) };
   });
 
-  for (let i = 0; i < nodes.length - 1; i++) {
-    const a = nodes[i], b = nodes[i + 1];
+  nodeAt.forEach((n, i) => {
+    const anchor = i === N - 1;
+
+    if (n.kind === 'gantry') {
+      const x1 = n.x1 ?? (n.x0 + beamLength(C.cross.len));
+      const deep = latticeDepth(x1 - n.x0);
+      solids.add(at(rigidCrossSpan(n.x0, x1, C.cross.yLow, deep, C.cross.wide), 0, 0, n.z));
+      // The carrier hangs off the beam on a rod and an insulator chain instead of a cantilever.
+      const drop = C.cross.yLow - C.carrierY;
+      solids.add(at(box(0.03, drop, 0.03, COL.steel), n.zig, C.carrierY + drop / 2, n.z));
+      const ins = insulatorChain(C.discsSuspension);
+      ins.position.set(n.zig, C.carrierY, n.z);
+      solids.add(ins);
+      for (const x of [n.x0, x1]) {
+        colliders.push(new THREE.Box3(V(x - 0.26, 0, n.z - 0.1), V(x + 0.26, C.cross.yLow, n.z + C.cross.wide + 0.1)));
+        navBoxes.push({ x0: x - 0.55, z0: n.z - 0.4, x1: x + 0.55, z1: n.z + C.cross.wide + 0.4 });
+        sightBoxes.push({ x0: x - 0.22, z0: n.z - 0.1, x1: x + 0.22, z1: n.z + C.cross.wide + 0.1 });
+        keepClear.push([x, n.z, 1.4]);
+      }
+    } else {
+      const poleX = n.x ?? C.poleOffset * C.run.side;
+      const side = Math.sign(poleX) || 1;
+      const h = C.poleH;
+      const pole = anchor ? latticePole(h) : concretePole(h);
+      pole.position.set(poleX, 0, n.z);
+      if (anchor) pole.rotation.z = -side * 0.004;      // the permitted lean against the pull
+      solids.add(pole);
+
+      const reach = n.zig - poleX;
+      const arm = cantilever(reach, anchor ? C.discsAnchor : C.discsSuspension);
+      arm.position.set(poleX, C.carrierY, n.z);
+      solids.add(arm);
+
+      // The registration arm that pushes the contact wire into its zigzag. It has to reach the
+      // wire, not stop short of it, so it spans the whole way and the short link drops to the wire.
+      const reg = cyl(0.021, 0.021, Math.abs(reach), COL.steel, 5);
+      reg.rotation.z = Math.PI / 2;
+      reg.position.set(poleX + reach / 2, C.wireY + 0.3, n.z);
+      solids.add(reg);
+      solids.add(at(box(0.022, 0.3, 0.022, COL.steel), n.zig, C.wireY + 0.15, n.z));
+
+      const warn = warnPlate();
+      warn.position.set(poleX + C.poleR0 * 1.1 * side, C.plateY, n.z);
+      warn.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2;
+      solids.add(warn);
+      const num = numberPlate();
+      num.position.set(poleX, C.plateY + 0.55, n.z + C.poleR0 * 1.1);
+      solids.add(num);
+
+      if (anchor) {
+        const cw = counterweights(C.carrierY - 1.6);
+        cw.position.set(poleX + 0.5 * side, 0, n.z);
+        solids.add(cw);
+      }
+
+      // Climbable: every other ordinary pole, so the yard does not turn into a climbing frame.
+      // `top` stops you a metre under the live wire; what your hands do up there is a later stage.
+      if (!anchor && i % 2 === 0) {
+        ladders.push({ hit: pole, base: { x: poleX, z: n.z }, exit: { x: poleX + 0.55 * side, z: n.z }, top: C.wireY - 1 });
+      }
+
+      colliders.push(new THREE.Box3(V(poleX - 0.3, 0, n.z - 0.3), V(poleX + 0.3, h, n.z + 0.3)));
+      navBoxes.push({ x0: poleX - 0.6, z0: n.z - 0.6, x1: poleX + 0.6, z1: n.z + 0.6 });
+      sightBoxes.push({ x0: poleX - 0.25, z0: n.z - 0.25, x1: poleX + 0.25, z1: n.z + 0.25 });
+      keepClear.push([poleX, n.z, 1.4]);
+    }
+  });
+
+  for (let i = 0; i < N - 1; i++) {
+    const a = nodeAt[i], b = nodeAt[i + 1];
+    const reach = Math.abs(a.z - b.z);
     const carrier = wireRun(a.carrier, b.carrier, C.sagPerM, C.wireThick, copper);
     const contact = wireRun(a.contact, b.contact, C.sagPerM * 0.08, C.wireThick, copper);
-    const stepM = span / (carrier.length - 1);
+    const stepM = reach / (carrier.length - 1);
     const every = Math.max(1, Math.round(C.dropperEvery / stepM));
     for (let k = every; k < carrier.length - 1; k += every) {
       const top = carrier[k], bot = contact[k];
@@ -258,22 +312,13 @@ export function createCatenary() {
       g.translate((top.x + bot.x) / 2, bot.y + len / 2, (top.z + bot.z) / 2);
       thin.push(g);
     }
-    // What stage 4 tests the player against, and where stage 6 lets them cut.
+    // The wire is always live (CATENARY.alwaysLive): these need no state, only a position.
     liveWires.push({ from: a.contact.clone(), to: b.contact.clone(), r: C.killRadius, wire: 'contact' });
     liveWires.push({ from: a.carrier.clone(), to: b.carrier.clone(), r: C.killRadius, wire: 'carrier' });
     cutSpots.push({ at: a.contact.clone(), span: i, coils: C.coilsPerSpan });
   }
 
-  const cross = rigidCrossSpan(C.cross.len, C.cross.y, C.cross.legGap, C.cross.depth);
-  cross.position.set(C.cross.len / 2 - 2, 0, C.cross.z);
-  solids.add(cross);
-  for (const dx of [-C.cross.len / 2, C.cross.len / 2]) {
-    const x = C.cross.len / 2 - 2 + dx;
-    colliders.push(new THREE.Box3(V(x - 0.3, 0, C.cross.z - 0.1), V(x + 0.3, C.cross.y, C.cross.z + C.cross.depth + 0.2)));
-    keepClear.push([x, C.cross.z, 1.2]);
-  }
-
-  // The wires stay a mesh of their own: mergeStatic() in depot.js must not bake them in.
+  // The wires stay meshes of their own: mergeStatic() in depot.js must not bake them in.
   const wires = new THREE.Mesh(mergeGeometries(copper), lambert(COL.copper));
   const droppers = new THREE.Mesh(mergeGeometries(thin), lambert(COL.steel));
   for (const m of [wires, droppers]) {
