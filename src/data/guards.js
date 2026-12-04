@@ -7,6 +7,9 @@ export const GUARD_TUNING = {
   turnSpeed: 2.2,           // radians/s
   roughSlow: 0.55,          // speed share on the worst going (steps, wading the ditch, rails); flat = 1
   roughSlope: 0.35,         // rise per metre walked that counts as fully rough
+  navMargin: 0.8,           // m — how far out from a wall the walkable-points map puts its corner points (src/raid/navGraph.js)
+  repathDist: 1,            // m — the target moves this far and he plans his route round the obstacles again
+  repathTime: 0.75,         // s — ...or this long since he last planned it
 
   viewDistance: 20,         // m — the bigger torch reaches further, so does he
   coneAngle: 70,            // degrees, total. Wide, because he is not aiming it

@@ -31,6 +31,8 @@ const hits = (a, b, box, m = 0) => entry(a, b, box, m) >= 0;
 
 const inside = (p, box, m = 0) => p.x > box.x0 - m && p.x < box.x1 + m && p.z > box.z0 - m && p.z < box.z1 + m;
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+// The navigation graph (navGraph.js) uses the same box tests and the same stand-in rule.
+export { hits as segHitsBox, inside as pointInBox };
 
 /**
  * Where to head next to get from `from` to `to` without walking through a box.
@@ -109,7 +111,7 @@ function steerAt(from, to, boxes, margin) {
 }
 
 // Push a point out of each box it's inside, to the nearest side, a little past the edge.
-function outsideOf(p, boxes, m) {
+export function outsideOf(p, boxes, m) {
   if (!boxes.length) return p;
   let { x, z } = p;
   for (const b of boxes) {

@@ -32,6 +32,7 @@ import {
 import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam, setFiring, setMuzzleFlash } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
 import { enterSearch, stepSearch } from './guardSearch.js';
+import { followPath } from './navGraph.js';
 import { steer, blocksSight, sightKind, sealedFrom, SIGHT, freeSpotNear } from './navObstacles.js';
 import { SPOT, HEARING, EYE, GLASS } from '../data/stealth.js';
 import { hearThreshold, hearingMargin, sightMargin, eyeSensitivity, fillFactor, coverOf, moveLevelOf } from './detection.js';
@@ -140,6 +141,8 @@ export class GuardPost {
     this.searchSpots = null;   // hiding places he checks when he searches (depot.js): { out, inside }
     this.search = null;        // the search in progress (guardSearch.js)
     this.nav = null;        // big things to walk round ({x0,z0,x1,z1}, navObstacles.js)
+    this.navGraph = null;   // walkable points between them (navGraph.js), built once per location; without it he falls back to steer()
+    this.paths = new Map(); // guard / dog position -> the route that walker is following (navGraph.js followPath)
     this.sightBoxes = null; // big things he can't see through
     this.targetId = null;   // multiplayer: which player he's dealing with (see depot.js)
     this.moving = false;
@@ -442,6 +445,11 @@ export class GuardPost {
     if (!this.nav) return goal;
     // A door point (hutVia / room.leg) is a goal inside its own building's nav box: steer()
     // must not swap it for a stand-in outside that box, or he stops in the doorway for good.
+    if (this.navGraph) {
+      let st = this.paths.get(from);
+      if (!st) this.paths.set(from, st = {});
+      return followPath(this.navGraph, st, from, goal, this.age, { repathDist: GUARD_TUNING.repathDist, repathTime: GUARD_TUNING.repathTime, push: goal === target });
+    }
     const boxes = goal === target ? this.nav : this.nav.filter((b) => !(goal.x > b.x0 && goal.x < b.x1 && goal.z > b.z0 && goal.z < b.z1));
     return steer(from, goal, boxes);
   }
