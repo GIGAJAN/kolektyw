@@ -616,6 +616,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   kapiszon.reset(); musor.reset();   // the old one is placed behind the young one, so reset them again now they are linked
   const dogPosts = posts.slice(0, 2);   // the first crew: the hut and the dogs are theirs
   for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; }
+  window.__dep = { posts, navBoxes, colliders, sightBoxes, shed }; // TEMP test
   const terrain = createTerrain({
     ditch: DITCH, depthAt: ground.heightAt, bridges: BRIDGES,
     tracks: [{ line: mainLine, ballastY: 0 }, { line: sidingLine, ballastY: 0.012 }, { line: storageLine, ballastY: 0.012 }],
