@@ -128,6 +128,10 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#41352a](https://placehold.co/60x30/41352a/41352a.png) | `#41352a` | Dark old plank wood: the heavy entrance doors, stair risers and cubicle frames of the depot office (`src/raid/depotOffice*.js`); the hut's door shade too |
 | ![#4f3d2b](https://placehold.co/60x30/4f3d2b/4f3d2b.png) | `#4f3d2b` | Worn floorboards in the depot office's rooms, with boards `#5a4632` / `#54422f` and nail heads `#332c24` (`src/raid/depotOfficeParts.js`) |
 | ![#7a786f](https://placehold.co/60x30/7a786f/7a786f.png) | `#7a786f` | Brick-to-brick shade variation of the office (`#85837b` family: `#7a786f`, `#7f7d75`, `#8b8981`) and the substation (`#8a4a35` family: `#7e4330`, `#86472f`, `#94543c`) so the walls don't look printed; plus two near-blacks for a switched-off lamp bowl `#3a3428` and the beacon's dark glass `#3a1d14` (`src/raid/depotOfficeParts.js`, `depotSubstation.js`, `depotOfficeOutside.js`, `depotOfficeBeacon.js`) |
+| ![#222b3d](https://placehold.co/60x30/222b3d/222b3d.png) | `#222b3d` | Railway worker's navy quilted jacket (kufajka), bluer and darker than the guards' black one; quilt lines `#171e2d`, navy trousers `#1f2636` (`src/data/railWorker.js`) |
+| ![#a8623a](https://placehold.co/60x30/a8623a/a8623a.png) | `#a8623a` | Hi-vis vest of the railway worker, washed out and dirty, never neon; darker seams `#8a4e2f`, dull reflective stripes `#9a9890` (`src/data/railWorker.js`) |
+| ![#c9c6b8](https://placehold.co/60x30/c9c6b8/c9c6b8.png) | `#c9c6b8` | Railway worker's hard hat, faded white; the other roll is faded orange `#b0703f`, sweatband `#5a5850` |
+| ![#7a7260](https://placehold.co/60x30/7a7260/7a7260.png) | `#7a7260` | Railway worker's canvas work gloves; his skin tones are `#c4906c` / `#b98a68` / `#a9795a` / `#d0aa88` / `#9c7254`, hair greys and browns `#8c877c` / `#6e665a` / `#5b5148` / `#7a6c50` / `#3a332c` |
 
 ## 3. Places and architecture
 
@@ -311,6 +315,8 @@ black quilted jacket, tracksuit bottoms), not a parade uniform. See [NPC_RAILWAY
 **The second crew (КАПИШОН, МУСОР):** a neat dark-blue kit (`tidyCoat` #1c2638, `tidyCapCrown` #1a2336) for the young one with a holstered revolver (`revolver` #2e3033, `holster` #2a1f16), a short yellow-white muzzle flash (`muzzleFlash` #fff1c8); a worn grey-blue militia coat and cap (`oldCoat` #3b4650, `oldCapCrown` #48535c), a white rubber PR-73 baton (`batonWhite` #d9d8d0) and steel handcuffs (`cuffSteel` #8f9296) for the old one. The "ZAKUTY" screen is cold dark blue-grey, not the red of a beating. See [NPC_RAILWAY_GUARD.md](NPC_RAILWAY_GUARD.md).
 
 **Kaban's silhouette:** fat but believable: the belly is part of the body, under a stretched grey sweater, and the black quilted jacket hangs open over it, its flaps pushed round the sides. Never a ball or half-sphere stuck on the front. Colours: `coat` #262a31, `coatDark` #1a1c21, `quilt` #14161a, `sweater` #59564f (src/data/guards.js).
+
+**Railway worker (pracownik kolei):** the "second kind of NPC" from the 1920s-30s track workers photo, as a 1990s depot worker: a middle-aged ordinary man, randomly generated face, navy kufajka, hi-vis vest worn over it (washed-out orange, two dull grey reflective stripes), faded hard hat, boots with the trousers tucked in. Empty hands, no tools that read as weapons. Warm, slightly funny, never mocking: he wanders by the wagons and now and then goes to the bushes (shown from behind, no anatomy). See [NPC_RAILWAY_WORKER.md](NPC_RAILWAY_WORKER.md).
 
 ## 8. Mood keywords
 
