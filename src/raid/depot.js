@@ -35,6 +35,8 @@ import { createHutSounds } from './sounds/hutSounds.js';
 import { DEBUG } from '../debug.js';
 import { buildNavGraph } from './navGraph.js';
 import { createOfficeNav } from './officeNav.js';
+import { createShedNav } from './shedNav.js';
+import { createHutNav } from './hutNav.js';
 import { createNavGraphDebug } from './navGraphDebug.js';
 import { createWarehouse } from './depotWarehouse.js';
 import { createOffice } from './depotOffice.js';
@@ -339,9 +341,8 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   sightBoxes.push(...shed.sightBoxes);
   // The train and the shed count as one block for walking round: the corridor between
   // them is too tight for a guard and his dog, which makes it a good place to hide.
-  // Inside the shed (in through the back door) they walk round the crates.
+  // (Inside the shed they walk its own map: shedNav.js, built below.)
   navBoxes.push({ x0: SIDING_X - 1.6, z0: shed.navBox.z0, x1: shed.navBox.x1, z1: 4.0 });
-  navBoxes.push(...shed.innerNavBoxes);
   // The loading dock at the back door is fenced by two thin boxes: guards get up by its steps only.
   navBoxes.push(...shed.dockNavBoxes);
   // The sodium lamp on the shed's north gable, over the end of the road.
@@ -708,8 +709,11 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   for (const p of posts) p.navGraph = navGraph;
   // The office's ground floor: a room for the guards (door out in the yard, door in the hall), its own map, the doors they open.
   const officeNav = createOfficeNav(office);
+  // The goods shed and the hut: a map each for walking and searching inside (shedNav.js, hutNav.js).
+  const shedNav = createShedNav(shed), hutNav = createHutNav(hut);
+  for (const p of posts) p.interiors = [officeNav, shedNav, hutNav];
   for (const p of posts) { p.office = officeNav; p.openDoor = (gate, at) => gate.doors.forEach((d) => doors.guardOpen(d, at.x, at.z)); }
-  const navDebug = DEBUG && new URLSearchParams(location.search).has('navgraph') ? createNavGraphDebug(scene, navGraph, posts, officeNav) : null;   // ?debug&scene=depot&navgraph
+  const navDebug = DEBUG && new URLSearchParams(location.search).has('navgraph') ? createNavGraphDebug(scene, navGraph, posts, officeNav, [shedNav, hutNav]) : null;   // ?debug&scene=depot&navgraph
   for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; p.searchSpots = [...wagons.spots, ...tower.spots]; }
   const terrain = createTerrain({
     ditch: DITCH, depthAt: ground.heightAt, bridges: BRIDGES,

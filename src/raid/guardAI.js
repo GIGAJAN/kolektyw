@@ -145,6 +145,7 @@ export class GuardPost {
     this.paths = new Map(); // guard / dog position -> the route that walker is following (navGraph.js followPath)
     this.office = null;     // the depot office's ground floor (officeNav.js): its own map of walkable points, doors, rooms to search
     this.innerPaths = new Map(); // the same, for walking inside the office
+    this.interiors = [];    // the office, the goods shed and the hut as places to walk and search INSIDE (officeNav.js, shedNav.js, hutNav.js)
     this.openDoor = null;   // (gate, guard position) => opens the shut doors of a gate the way a player would (depot.js), without the office alarm
     this.gateWait = 0;      // s still to stand at the door he has just opened
     this.sightBoxes = null; // big things he can't see through
@@ -444,16 +445,19 @@ export class GuardPost {
    * one of the two is inside it and the other isn't, otherwise straight there.
    */
   via(from, target) {
-    // Inside the office he walks its own map; for a target upstairs he goes to the foot of the stairs (stage 5 does the rest).
-    const inner = this.office?.room.inside(from) ? this.office : null;
-    if (inner?.upstairs(target)) target = inner.stairFoot;
     const goal = this.hutVia(from, target);
+    const direct = goal === target;
     // ...and round the shed, the train and the lorry rather than through them.
     if (!this.nav) return goal;
+    // Inside the office he walks the map of his storey; to the other one he goes by the stairs (officeNav.js leg()).
+    // The shed and the hut have one map each (shedNav.js, hutNav.js): same idea, one floor.
+    const inner = this.interiors.find((n) => n.room.inside(from)) ?? null;
     if (inner && this.navGraph) {
+      const leg = inner.leg(from, goal);
+      if (!leg.graph) return leg.goal;   // on the stairs: straight to their other end
       let st = this.innerPaths.get(from);
-      if (!st) this.innerPaths.set(from, st = {});
-      return followPath(inner.graph, st, from, goal, this.age, { repathDist: GUARD_TUNING.repathDist, repathTime: GUARD_TUNING.repathTime, push: goal === target });
+      if (!st || st.g !== leg.graph) this.innerPaths.set(from, st = { g: leg.graph, y: leg.floor.y });   // a route made on the other storey is no use
+      return followPath(leg.graph, st, from, leg.goal, this.age, { repathDist: GUARD_TUNING.repathDist, repathTime: GUARD_TUNING.repathTime, push: direct || leg.goal !== goal });
     }
     // A door point (hutVia / room.leg) is a goal inside its own building's nav box: steer()
     // must not swap it for a stand-in outside that box, or he stops in the doorway for good.
@@ -710,7 +714,8 @@ export class GuardPost {
   // as both), the train and the depot's other big things (sightBoxes).
   clearLine(target) {
     if (!target) return true;
-    if (target.y - this.guard.position.y > this.t.reachUp) {
+    // (You upstairs in the office with him inside it is not "up on a roof": he takes the stairs.)
+    if (target.y - this.guard.position.y > this.t.reachUp && !this.office?.shares(this.guard.position, target)) {
       // Up on a roof or a wagon: outdoors, over the walls and the buildings' outlines, so he sees you
       // from the yard (and shoots), but not from inside the shed, where the roof is above his head.
       if (this.allRooms().some((rm) => rm.inside(this.guard.position, 0.3))) return false;
@@ -805,16 +810,17 @@ export class GuardPost {
     return target;
   }
 
-  heightAt(x, z) {
+  // y: the walker's own height, for the office (the ground and the upper floor lie over each other there).
+  heightAt(x, z, y) {
     let h = -Infinity;
-    for (const f of this.heightSources) { const v = f(x, z); if (v != null && v > h) h = v; }   // null = "nothing of mine here"
+    for (const f of this.heightSources) { const v = f(x, z, y); if (v != null && v > h) h = v; }   // null = "nothing of mine here"
     return h === -Infinity ? 0 : h;
   }
 
   /** 1 on flat ground, down to GUARD_TUNING.roughSlow where the ground rises or falls steeply ahead (steps, the ditch). */
   roughness(from, dir) {
     const ahead = 0.5;
-    const slope = Math.abs(this.heightAt(from.x + dir.x * ahead, from.z + dir.z * ahead) - this.heightAt(from.x, from.z)) / ahead;
+    const slope = Math.abs(this.heightAt(from.x + dir.x * ahead, from.z + dir.z * ahead, from.y) - this.heightAt(from.x, from.z, from.y)) / ahead;
     let rough = Math.min(1, slope / GUARD_TUNING.roughSlope);
     for (const f of this.roughSources) rough = Math.max(rough, f(from.x, from.z));
     return 1 - (1 - GUARD_TUNING.roughSlow) * rough;
@@ -825,7 +831,7 @@ export class GuardPost {
     if (this.rest) return;
     const k = 1 - Math.exp(-14 * dt);
     for (const o of [this.guard, this.dog]) {
-      const want = this.heightAt(o.position.x, o.position.z);
+      const want = this.heightAt(o.position.x, o.position.z, o.position.y);
       o.position.y = Math.abs(want - o.position.y) > 0.8 ? want : o.position.y + (want - o.position.y) * k;
     }
   }
@@ -896,7 +902,10 @@ export class GuardPost {
     _v.y = 0;
     const dist = _v.length();
     const toPlayer = _v.clone().normalize();
-    this.unreachable = player.position.y - this.guard.position.y > T.reachUp;
+    // In the office the two storeys lie over each other: out of reach when your feet are on another floor than his (either way).
+    this.unreachable = this.office?.shares(this.guard.position, player.position)
+      ? Math.abs(this.office.levelGap(this.guard.position, player.position)) > T.reachUp - 1.6
+      : player.position.y - this.guard.position.y > T.reachUp;
 
     // The old one lets the young one go first, but he comes too (slower), once it is not just a noise any more.
     if (this.role === 'old' && this.follow && !this.alarmed) {

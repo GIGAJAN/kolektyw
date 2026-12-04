@@ -14,9 +14,10 @@ export function hidingSpotAt(spots, pos) {
 }
 
 /** Up to ST.points places to look, the nearest wagon sides first, then random ground nearby; none inside a nav box. */
-export function pickSearchPoints(from, center, spots, nav, office = null) {
-  // Lost you inside the office: the ground-floor rooms, the one you were in first (officeNav.js).
-  if (office?.room.inside(center)) return office.searchPoints(from, center, ST.points);
+export function pickSearchPoints(from, center, spots, nav, interiors = []) {
+  // Lost you inside the office, the shed or the hut: that place's rooms, the one you were in first, then the others (officeNav.js, shedNav.js, hutNav.js).
+  const inner = interiors.find((n) => n.room.inside(center));
+  if (inner) return inner.searchPoints(from, center, ST.points);
   const pts = [];
   // The spot itself first, if he is not already there (he came from far, e.g. from an approach).
   if (ground(from, center) > ST.arrive) pts.push({ x: center.x, z: center.z, spot: null });
@@ -38,7 +39,7 @@ export function pickSearchPoints(from, center, spots, nav, office = null) {
 /** The trail went cold at g.lastKnown: start looking round (state 'search'). */
 export function enterSearch(g) {
   g.awareness = Math.min(g.awareness, 0.4);   // he starts unsure, not already "seen"
-  g.search = { points: pickSearchPoints(g.guard.position, g.lastKnown, g.searchSpots, g.nav, g.office), i: 0, lookT: 0, pointT: 0, base: null, rolled: new Set(), rehearCd: 0 };
+  g.search = { points: pickSearchPoints(g.guard.position, g.lastKnown, g.searchSpots, g.nav, g.interiors), i: 0, lookT: 0, pointT: 0, base: null, rolled: new Set(), rehearCd: 0 };
   g.setState('search');
 }
 
@@ -57,7 +58,7 @@ export function stepSearch(g, dt, player, dist, toPlayer, swayDeg) {
   if (S.rehearCd <= 0 && g.hears(dist, player)) {
     S.rehearCd = ST.rehearCd;
     g.lastKnown.copy(player.position);
-    S.points = pickSearchPoints(g.guard.position, g.lastKnown, g.searchSpots, g.nav, g.office);
+    S.points = pickSearchPoints(g.guard.position, g.lastKnown, g.searchSpots, g.nav, g.interiors);
     S.i = 0; S.lookT = 0; S.pointT = 0; S.cap = null; S.base = null;
   }
 
@@ -74,10 +75,11 @@ export function stepSearch(g, dt, player, dist, toPlayer, swayDeg) {
   if (g.sayTimer > ST.sayEvery) { g.say('search'); g.sayTimer = 0; }
 
   S.pointT += dt;
-  _dir.set(pt.x, g.guard.position.y, pt.z);
+  _dir.set(pt.x, pt.y ?? g.guard.position.y, pt.z);   // (an interior's room has its floor's height: upstairs in the office he must take the stairs)
   // He gives up on a spot after 10 s; a long walk through the office (doors to open on the way) gets longer.
-  if (S.cap == null) S.cap = g.office?.room.inside(pt) ? Math.max(10, 4 + 1.6 * ground(g.guard.position, pt) / (T.walkSpeed * ST.speed)) : 10;
-  if (ground(g.guard.position, pt) > 0.8 && S.pointT < S.cap) {
+  const otherStorey = pt.y != null && Math.abs(pt.y - g.guard.position.y) > 1.2;   // right under / over the spot is not "there"
+  if (S.cap == null) S.cap = g.interiors.some((n) => n.room.inside(pt)) ? Math.max(10, 4 + 1.6 * (ground(g.guard.position, pt) + (otherStorey ? 8 : 0)) / (T.walkSpeed * ST.speed)) : 10;
+  if ((ground(g.guard.position, pt) > 0.8 || otherStorey) && S.pointT < S.cap) {
     const pace = T.walkSpeed * ST.speed;
     g.moveToward(_dir, pace, dt);
     return { moving: true, pace };
