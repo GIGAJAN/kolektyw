@@ -20,15 +20,21 @@ Three friends who **are not programmers** are vibe coding a game together to lea
 - If a request conflicts with the moodboard, say so and ask before building it.
 
 ## 🎻 Conductor and orchestra (to save tokens)
-The main Claude session is the **conductor**. Hands-on work goes to the shared Sonnet worker **`zlomiarz-dev`** (`.claude/agents/zlomiarz-dev.md`), whatever model the main session runs on.
-- **This section is our standing request to use the `zlomiarz-dev` sub-agent.** Whoever of us asks for an issue to be built, delegate the hands-on part to `zlomiarz-dev` (the Agent tool, `subagent_type: "zlomiarz-dev"`) without waiting to be asked again. If the agent isn't in your list of agent types, the session started before it existed or before `git pull`: say so and tell the person to open a new session.
-- **The conductor does:** reading the issue, design decisions, splitting work, a short **brief** per task, reviewing the result (diff + a quick look in the browser), and merging when a person says "merge".
-- **zlomiarz-dev does:** one task per brief: code, browser test, commit, draft PR, short report.
-- **A brief contains:** the issue number, the branch base, the files it may touch (and which are shared), what the player should see, how to test it, and the moodboard points that matter.
-- **Run workers in parallel** only when their tasks touch **different files**. Tasks that touch the same files go one after another (or stacked, named in the brief).
-- **Keep for the conductor:** tricky 3D maths (rotations, collision boxes, stairs), cross-cutting refactors, anything needing a decision from the people.
+The main Claude session is the **conductor**. Hands-on work goes to the shared Sonnet workers in `.claude/agents/`, whatever model the main session runs on:
+- **`zlomiarz-dev`**: any normal task (features, fixes, data tweaks, moodboard notes, browser tests).
+- **`zlomiarz-stealth`**: anything about how bots notice the player (noise, visibility, light, line of sight, the HAŁAS / WIDOCZNOŚĆ bars).
+
+The rules:
+- **This section is our standing request to use these sub-agents.** Whoever of us asks for an issue to be built, delegate the hands-on part (the Agent tool, `subagent_type: "zlomiarz-dev"` or `"zlomiarz-stealth"`) without waiting to be asked again. If the agent isn't in your list of agent types, the session started before it existed or before `git pull`: say so, tell the person to open a new session, and build nothing until they answer. Only if they say to go on anyway: a `general-purpose` agent with `model: "sonnet"`, told first to read the agent's file and follow it.
+- **The conductor does:** reading the issue, design decisions, splitting work, a short **brief** per task, reviewing the result, and merging when a person says "merge".
+- **Read just enough to decide.** The worker reads the details. Whatever the conductor did read goes into the brief as pointers, so the worker doesn't read it all again.
+- **A brief contains:** the issue number; the branch base; the files it may touch, **with file:line pointers** to the spots that matter (and which files are shared); the numbers already decided (heights, distances, colours); what the player should see; how to test it (place id for `?debug&scene=`); the moodboard points that matter; and anything the worker can't test (multiplayer, sound) so it fakes it instead of trying.
+- **Run workers in the background** and don't poll; you're told when they finish. Run them in parallel only when their tasks touch **different files**. Tasks that touch the same files go one after another (or stacked, named in the brief).
+- **Review:** `git diff --stat main...origin/<branch>`, then only the diff of the risky files. Fix small things yourself on the branch (a number, a missing collider) instead of sending the worker back. Check what the report says it could **not** test or found marginal.
+- **Merge** (only when a person says so): `gh pr ready <n>`, wait for the `smoke` check with `gh pr checks <n> --watch` (about 3–4 minutes; auto-merge is off in this repo), then `gh pr merge <n> --merge`, `git checkout main && git pull`.
+- **Keep for the conductor:** tricky 3D maths (rotations, collision boxes, stairs, jump heights), cross-cutting refactors, anything needing a decision from the people.
 - **Small things** (one edit, a question, a quick check) the conductor just does itself, and so does anything a person explicitly asks it to do itself.
-- **Prefer a fresh session per issue** over one endless session: long sessions are the biggest token cost.
+- **One session per issue, one PR per issue.** Long sessions are the biggest token cost, and one session that builds five features ends in one huge PR nobody can review by playing. Finished one thing in a long session? Open its PR before starting the next.
 
 ## Git workflow (always)
 - **Never commit to `main` directly.** Create a branch named after the issue, for example `12-stove-burning`.

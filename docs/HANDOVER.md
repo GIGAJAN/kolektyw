@@ -65,6 +65,14 @@ everywhere at once.
 **Build scripts that read from git do not see your working tree.** A fix that is not
 committed is not in the build or the check. Commit, then build.
 
+**A hidden browser draws no frames.** When the Claude app window (or its browser pane) is
+not on screen, `requestAnimationFrame` never fires, so key presses move nothing and every
+"the player didn't move" test is meaningless. Count frames first; with 0, test without
+movement and say so.
+
+**Agents in `.claude/agents/` load when a session starts.** A session opened before an agent
+was merged (or before `git pull`) can't use it. Open a new session.
+
 ## Decisions about the guard, as built
 
 The four questions that were open in `docs/NPC_RAILWAY_GUARD.md` were settled by the code:
