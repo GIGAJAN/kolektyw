@@ -1,26 +1,33 @@
 // Tunable numbers for the overhead traction line above the depot's main line
-// (src/raid/depotCatenary.js, depotCatenaryCut.js; the spec and the real-world sources are in docs/TRACTION.md).
-// Modelled on Soviet 3 kV DC main-line catenary. The main line runs along z at x = 0 heading -z,
-// 1520 mm gauge (src/raid/depotTrack.js).
+// (src/raid/depotCatenary.js, depotCatenaryCut.js; the spec and the sources are in docs/TRACTION.md).
+// Modelled on a Soviet 3 kV DC main line: pole type СО 136.6, contact wire МФ-100, carrying cable М-120.
+// The main line runs along z at x = 0 heading -z, 1520 mm gauge (src/raid/depotTrack.js).
 
 export const CATENARY = {
   // --- the wires ---
-  wireY: 6.5,          // m above the rails: the contact wire. Matches the wireHum already playing at 6.5 (src/data/raidSounds.js)
-  carrierY: 7.4,       // m: the carrying cable that holds it up
+  wireY: 6.5,          // m above the rails: the contact wire. The norm for open line, and the wireHum already plays at 6.5 (src/data/raidSounds.js)
+  carrierY: 8.3,       // m: the carrying cable at the pole. The 1800 mm "structural height" between the two wires
   sagPerM: 0.004,      // sag of the carrying cable, fed to wireGeoms() in depotPowerLine.js; the contact wire hangs almost straight
-  dropperEvery: 6,     // m between the droppers hanging between the two wires
-  zigzag: 0.3,         // m the contact wire swings either side of the track centre, alternating pole to pole
-  wireThick: 0.045,    // m: thickness of a wire box. Thicker than the power line's 0.028 so it reads against the sky
-  // --- the poles ---
-  poleOffset: 3.2,     // m from the track centre line to the pole, clear of the loading gauge
-  poleH: 8.6,          // m above ground: a 10.8 m concrete pole buried about 3 m
-  poleR0: 0.22,        // m: radius at the foot
-  poleR1: 0.15,        // m: radius at the top
-  armLength: 3.0,      // m: the cantilever arm reaching out over the track
+  dropperEvery: 6,     // m between droppers. The norm allows up to 8 m; 6 looks denser and reads better from below
+  zigzag: 0.3,         // m the contact wire swings either side of the track centre, alternating pole to pole. The real +/- 300 mm
+  wireThick: 0.045,    // m: thickness of a wire box. The real wire is 13 mm, invisible at any distance, so this is deliberately fat
+  // --- the poles (СО 136.6: 13.6 m long, Ø290 mm at the top, Ø492 mm at the foot, spun hollow concrete) ---
+  poleOffset: 3.1,     // m from the track centre to the pole face. The normative minimum clearance
+  poleH: 10,           // m above ground. Sources differ (9.6 to 11.1 m) because the burial depth is not confirmed
+  poleR0: 0.246,       // m: radius at the foot
+  poleR1: 0.145,       // m: radius at the top
+  armLength: 3.2,      // m: the cantilever arm, a 60 x 7 mm tube. Real lengths are 2500 / 2850 / 3200 mm
+  armTubeR: 0.03,      // m: radius of that tube
+  discsSuspension: 2,  // porcelain discs in the insulator chain at an ordinary pole, for 3 kV DC
+  discsAnchor: 3,      // and at the anchor pole
   plateY: 2.4,         // m: height of the warning plate and the number plate on the pole
+  plateSize: [0.3, 0.15], // m: the real «НЕ ВЛЕЗАЙ! УБЬЁТ!» plate is 300 x 150 mm
+  weightDisc: [0.175, 0.13], // m: radius and thickness of one counterweight disc (Ø350 x 130 mm, 25 kg each)
+  weightClear: 0.2,    // m: the lowest the counterweight stack may hang above the ground
   // --- where the run goes. Confirm z0 against the yard when the geometry is built (stage 3). ---
-  run: { z0: 24, count: 5, span: 42, side: 1 },  // first pole at z = 24, then every `span` m towards -z; side 1 = east of the line
-  // Real spans are 45-70 m; we use the short end so a whole span fits inside the depot.
+  run: { z0: 24, count: 5, span: 45, side: 1 },  // first pole at z = 24, then every `span` m towards -z; side 1 = east of the line
+  // Real spans are 60 m typical and 70 m maximum, 40-50 m on embankments and bridges. We use 45 m,
+  // the short end of the real band, so a whole span fits inside the depot.
   // --- lethality (stage 4) ---
   killRadius: 0.35,    // m round a wire's centre line: inside this, touching it ends the raid at once
   // --- cutting (stage 6) ---
@@ -29,7 +36,7 @@ export const CATENARY = {
   cutNoise: 100,       // where the HALAS bar jumps to: a short circuit is heard across the whole yard (0..100)
   noiseRadius: 45,     // m the guards hear it from. Louder than 'breaker' (40) in GUARD_TUNING.noiseRadius
   arcFlash: 0.4,       // s of the white flash when the wire parts. A fake flash, like the office beacon: no new real light
-  coilsPerSpan: 6,     // catenary_wire items one span yields. 6 x 15 kg is about the 90 kg of copper really up there
+  coilsPerSpan: 6,     // catenary_wire items one span yields. 45 m of МФ-100 plus М-120 is about 88 kg of copper
   // --- feedback (stage 8) ---
   humRefDistance: 9,   // m: the hum is at full volume this close to a wire
   sparkEvery: [4, 11], // s between idle sparks on an insulator, picked at random in this range

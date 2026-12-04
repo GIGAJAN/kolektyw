@@ -71,19 +71,19 @@ Everything is boxes and cylinders in flat moodboard colours, like the rest of th
 
 | Part | Russian | Built from | Colour |
 |---|---|---|---|
-| Reinforced-concrete pole (the standard one) | опора | one tapered cylinder, 8 sides | concrete `#8f8d84`, damp patches `#7a7870` |
+| Reinforced-concrete pole, type CO 136.6 | опора | one tapered 8-sided cylinder, about 10 m standing, 49 cm across at the foot narrowing to 29 cm, with a dark cap on top because the real pole is a hollow tube | concrete `#8f8d84`, damp patches and cracks `#7a7870` |
 | Steel lattice pole (at the anchors and over the yard) | металлическая опора | four thin corner boxes with cross-bracing boxes | dark steel `#2b2d27`, rust `#5a3a26` |
 | Pole number plate | номер опоры | one small flat box with stencilled digits | cream `#cdb98a`, rust blotches |
-| Warning plate, lightning bolt and the "do not climb" line | «Не влезай! Убьёт!» | one small flat box, triangle drawn on | warning yellow `#b39a4a`, black `#1e1d1b`, warning red `#d9583b` |
+| Warning plate, 300 x 150 mm | «Не влезай! Убьёт!» | one small flat box: pale ground, red border and red lightning arrow, black lettering | cream `#e8dfc8`, red `#d9583b`, black `#1e1d1b` |
 | Earthing strap down the pole to the rail | заземление | one very thin flat box | dark steel `#2b2d27` |
 | Cantilever arm out over the track | консоль | two boxes (tube and the diagonal tie) | dark steel `#2b2d27`, rust `#5a3a26` |
 | Rigid cross-span over several tracks | ригель / жёсткая поперечина | one long lattice beam of thin boxes | dark steel `#2b2d27`, rust `#5a3a26` |
-| Insulators | изоляторы | the existing `insulator()`: a pin and three ribbed discs | porcelain `#b5b1a0` |
+| Insulator chain: 2 discs at a pole, 3 at the anchor | изоляторы | the existing `insulator()`, with the disc count passed in | porcelain `#b5b1a0` |
 | Contact wire (the valuable one) | контактный провод МФ-100 | `wireGeoms()` chain of thin boxes, almost no sag | copper `#c87533` |
 | Carrying cable above it | несущий трос | `wireGeoms()`, visible sag | copper `#c87533`, darkened |
 | Droppers hanging between the two | струны | short thin boxes at intervals | dark steel `#2b2d27` |
 | Registration arm holding the wire sideways | фиксатор | one thin box across the track | dark steel `#2b2d27` |
-| Counterweight stack at the anchor | грузовой компенсатор | a column of flat discs on a rod | concrete `#8f8d84`, rod `#2b2d27` |
+| Counterweight stack at the anchor | грузовой компенсатор | a column of 25 kg discs on a rod, 35 cm across and 13 cm thick, hanging clear of the ground | concrete `#8f8d84`, rod `#2b2d27` |
 | Section insulator in the wire run | секционный изолятор | a short box with two porcelain discs | porcelain `#b5b1a0`, steel `#2b2d27` |
 | Disconnector with a hand lever (scenery for now) | разъединитель | small box, three insulators, a lever | steel `#2b2d27`, porcelain `#b5b1a0` |
 | The arc when a wire is cut | — | a fake additive flash, like the office beacon | white, cooling through `#ffe3a8` |
@@ -93,30 +93,56 @@ Everything is boxes and cylinders in flat moodboard colours, like the rest of th
 
 ## 4. Real-world numbers this is modelled on
 
-Soviet and post-Soviet main-line electrification at 3 kV DC. Figures marked **(verify)** still
-need a second source before they go into the data file.
+Soviet and post-Soviet main-line electrification at 3 kV DC. These are now checked against the
+railway's own documents (pole series 3.501.1-160 and GOST 19330, RZD guidance 1047r/2022, the
+KS-160 hardware album, and the PUTEKS maintenance rules TsE-868). PUTEKS was formally withdrawn
+in 2019, which does not matter here: the game is set in the late 1990s, so these are exactly the
+right-era figures. Anything still unconfirmed is marked **(open)**.
 
 | What | Value | Note |
 |---|---|---|
 | Track gauge | 1520 mm | already in `depotTrack.js` as `GAUGE = 1.52` |
-| System voltage | 3 kV DC | the warning plate text and the hum pitch follow from it |
-| Contact wire | МФ-100: copper, 100 mm², about 0.89 kg/m | grooved profile, roughly 12 x 12 mm |
-| Carrying cable | М-120: copper, 120 mm², about 1.07 kg/m | the thicker, sagging one above |
-| Contact wire height above rail | 6.0-6.8 m normal; 5.75 m is the absolute floor | **we use 6.5 m**, because the existing `wireHum` already sits at 6.5 |
-| Span between poles | 45-70 m on straight track, shorter in a yard | **(verify)** we use the short end so a span fits the depot |
-| Sideways zigzag of the wire | about +/- 300 mm on straight track | why the registration arm exists |
-| Anchor section length | up to about 1600 m, compensators at each end | far longer than our map: we show one anchor as scenery |
-| Concrete pole above ground | about 8-9 m **(verify)** | buried roughly 3 m of a 10.8 or 13.6 m pole |
-| Pole set back from track centre | about 3.1-3.5 m **(verify)** | has to clear the loading gauge |
+| System voltage | 3 kV DC | decides the pole type (CO, with extra reinforcement against stray-current corrosion) and the insulator count |
+| Pole, the base model | **CO 136.6**: 13.6 m long, 290 mm across at the top, 492 mm at the foot, 60 mm wall, 1.5 % taper, about 2.2 t | spun hollow concrete: the pole is a slightly tapered concrete *tube*, and that is the look to get right |
+| Pole above ground | about 10 m | **(open)** the burial depth is not confirmed; sources imply between 9.6 and 11.1 m standing |
+| Pole set back from track centre | **3100 mm** minimum | 2450 and 2750 mm on older lines |
+| Contact wire height above the rail | **6500 mm** on open line, 6600 mm in a station; 5750 the floor, 6800 the ceiling | **we use 6.5 m**: both the norm and where the existing `wireHum` already sits |
+| Carrying cable above the contact wire, at the pole | **1800 mm**, the "structural height" | so the carrier sits at 8.3 m |
+| Contact wire | **MF-100**: 12.81 x 11.80 mm, 0.89 kg/m, tensioned to 10 kN | grooved copper |
+| Carrying cable | **M-120**: 14.0 mm across (19 strands of 2.8 mm), 1.058 kg/m, 18 kN | copper |
+| Droppers | 4 mm wire, every 8 m or closer, bottom link 300 mm | we use every 6 m |
+| Span between poles | **60 m** typical on straight track, 70 m maximum, 40-50 m on embankments and bridges | **we use 45 m**, the short end of the real band, so a whole span fits the yard |
+| Sideways zigzag | **+/- 300 mm** alternating on straight track, up to 400 mm in curves | this is why the registration arm exists |
+| Cantilever arm | 60 x 7 mm tube, 2500 / 2850 / 3200 mm long, about 45 kg | with a 51 x 3.5 mm telescopic tie |
+| Registration arm | 42 x 4 mm tube, held 300 mm above the contact wire | |
+| Insulator discs in a chain | **2** at an ordinary pole, **3** at an anchor | for 3 kV DC |
+| Counterweights | reinforced-concrete discs of **25 kg**, about 350 mm across and 130 mm thick, never less than 0.2 m off the ground | |
+| Anchor section | up to **1600 m**, compensated at both ends | far longer than our map, so we show one anchor as scenery |
+| Rigid cross-span | spans of 16.9-44.2 m, lattice section 1200 x 740 mm, mounted 6500 mm above the rail | |
+| Warning plate | **300 x 150 mm**: white ground, a 15 mm red border, a red lightning arrow, black lettering | the separate yellow triangle is sometimes stencilled in black paint straight onto the concrete |
+
+### Weathering, from the maintenance rules
+
+Useful because it says what counts as normal rather than broken. **Longitudinal cracks of
+0.1-1.5 mm in the concrete are within tolerance**, so a cracked pole is a healthy pole, not a
+ruined one. A pole may lean up to 2 % away from the track, and an anchor pole is *correctly*
+leaning up to 50 mm against the pull of the wires. Factory markings are brushed on in indelible
+paint about 250 mm above the ground line.
 
 ### Why one span is worth the risk
 
-A 50 m span carries roughly 45 kg of contact wire plus about 53 kg of carrying cable, so
-call it **90-100 kg of copper per span**. At the existing `catenary_wire` item of 15 kg that
-is **six coils**, and with a 20 kg bag that is **six trips**. The player decides where to stop.
-No new multiplier needed: the weight does the balancing.
+A 45 m span carries about 40 kg of contact wire plus about 48 kg of carrying cable: call it
+**88 kg of copper**. At the existing `catenary_wire` item of 15 kg that is **six coils**, and
+with a 20 kg bag that is **six trips**. The player decides where to stop. No new multiplier is
+needed; the weight does the balancing.
 
----
+### Still open
+
+Digit height and colour of the pole number, lettering height on the plate, how much an anchor
+section shortens on curves, and the burial depth. None of them block stages 2-9.
+
+The long reference notes behind this table, with 37 sources, are not in the repo; they were
+handed over in the chat as `01-siec-trakcyjna.md`.
 
 ## 5. Where it goes on the map
 
