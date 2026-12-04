@@ -671,7 +671,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   for (const p of [kapiszon, musor]) { p.hut = hut; p.setHasDog(false); }
   kapiszon.reset(); musor.reset();   // the old one is placed behind the young one, so reset them again now they are linked
   const dogPosts = posts.slice(0, 2);   // the first crew: the hut and the dogs are theirs
-  for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; }
+  for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; p.searchSpots = [...wagons.spots, ...tower.spots]; }
   const terrain = createTerrain({
     ditch: DITCH, depthAt: ground.heightAt, bridges: BRIDGES,
     tracks: [{ line: mainLine, ballastY: 0 }, { line: sidingLine, ballastY: 0.012 }, { line: storageLine, ballastY: 0.012 }],
@@ -704,7 +704,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   rollDogs();
   rollHutEvent(dogPosts, hut, hutForce);
   // The HUD bars watch the guards that matter: awake, not asleep/drinking/already on your case (stealthBars.js).
-  const WATCHING = ['patrol', 'smoke', 'suspicious', 'investigate', 'join', 'cordon', 'assist'];
+  const WATCHING = ['patrol', 'smoke', 'suspicious', 'investigate', 'join', 'cordon', 'assist', 'search'];
   setWatchers('depot', () => (here() ? posts.filter((p) => WATCHING.includes(p.state)).map((p) => p.watcher()) : []));
   let activeAt = 0; // when I was last in the depot (update runs only then)
   const here = () => performance.now() - activeAt < 250;
@@ -803,7 +803,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const flat2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   // The one he's already busy with, else the nearest.
   function targetFor(post, players) {
-    const busy = ['summon', 'shakedown', 'beat', 'release', 'chase', 'bribed', 'approach', 'aim', 'investigate'].includes(post.state);
+    const busy = ['summon', 'shakedown', 'beat', 'release', 'chase', 'bribed', 'approach', 'aim', 'investigate', 'search'].includes(post.state);
     const current = busy && players.find((p) => p.id === post.targetId);
     if (current) return current;
     return players.reduce((a, b) => (flat2(a.position, post.guard.position) <= flat2(b.position, post.guard.position) ? a : b));
@@ -936,7 +936,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       posts.forEach((p, i) => {
         guardSounds[i].update(dt, me);
         p.bubble.update(dt, camera);
-        p.mark.update(p.awareness, HOSTILE_STATES.includes(p.state), SPOT.markFrom);
+        p.mark.update(p.awareness, HOSTILE_STATES.includes(p.state) || p.state === 'search', SPOT.markFrom);
       });
       // The blank went off (on a friend's computer this shows up as the alarm flag in the snapshot):
       // everyone in the depot hears it, the noise meter jumps and it is said out loud, once.

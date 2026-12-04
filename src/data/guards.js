@@ -112,6 +112,27 @@ export const DUO_TUNING = {
   },
 };
 
+// Guards remember where they last saw you and search there (src/raid/guardSearch.js, guardAI.js 'search').
+export const SEARCH_TUNING = {
+  trackFor: 1.0,       // s after losing sight he still runs where you were heading (he saw which way you ran)
+  arrive: 1.5,         // m from the last-known spot: he stops running and starts looking
+  searchFor: 25,       // s of searching at most (x DUO.alarm.chaseMult after the alarm) before he gives up
+  points: 3,           // how many places he checks one after another
+  radius: 12,          // m around the last-known spot that he checks
+  spotReach: 12,       // m: a wagon / hiding place this close to the spot counts as a place to look
+  randomMin: 4,        // m: a random look point is at least this far from the spot...
+  randomMax: 8,        // ...and at most this far
+  speed: 1.3,          // x walk speed between look points (a brisk, suspicious walk)
+  lookFor: 2.5,        // s he stands at each point turning his head left and right
+  lookSwing: 70,       // degrees he turns to each side while looking round
+  sayEvery: 4,         // s between his mutterings
+  watchFaster: 1.5,    // x faster spotting while he searches (he is straining his eyes)
+  rehearCd: 2,         // s between re-aiming the search at a new sound
+  openRange: 1.6,      // m from a hiding place's door he must be to pull it open
+  findChance: 0.6,     // chance he finds you in a hiding place he opens (always when you are breathing hard)
+  hideNear: 1.2,       // m: you count as hiding in a spot when your eyes are this close to its peephole
+};
+
 // Guards calling each other (src/raid/guardAI.js): a shout makes calm guards within earshot run to
 // the spot, and guards chasing you come at you from two sides (the cap gun still summons everybody).
 export const CALL_TUNING = {
@@ -291,6 +312,13 @@ export const GUARD_LINES = {
     { ru: 'Стой... ты... стой!', pl: 'Stój... ty... stój!' },
     { ru: 'Я... тебя... догоню...', pl: 'Ja... cię... dogonię...' },
     { ru: 'Чёрт... нога...', pl: 'Cholera... noga...' },
+  ],
+  search: [   // he lost you and is looking round the place where he last saw you
+    { ru: 'Где ты, падла? Выходи!', pl: 'Gdzie jesteś, gnido? Wyłaź!' },
+    { ru: 'Я знаю, что ты тут.', pl: 'Wiem, że tu jesteś.' },
+    { ru: 'Далеко не ушёл. Я тебя найду.', pl: 'Daleko nie uciekłeś. Znajdę cię.' },
+    { ru: 'Хуже будет, если сам не выйдешь.', pl: 'Gorzej będzie, jak sam nie wyjdziesz.' },
+    { ru: 'Под вагонами посмотрю... всё равно найду.', pl: 'Zajrzę pod wagony... i tak znajdę.' },
   ],
   giveup: [
     { ru: 'А иди ты...', pl: 'A idź ty...' },
