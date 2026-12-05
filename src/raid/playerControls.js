@@ -4,7 +4,7 @@
 // If the mouse can't be grabbed, you look around by dragging instead.
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { PLAYER } from '../data/player.js';
+import { PLAYER, HANDS } from '../data/player.js';
 import { createPauseMenu } from '../ui/pauseMenu.js';
 import { connectUiLock, isPanelOpen, msSinceExit, noteExit, softExitRecent } from '../ui/uiLock.js';
 import { COLORS } from '../ui/menuKit.js';
@@ -521,6 +521,30 @@ export function createPlayerControls(camera, colliders) {
     }
   }
 
+  // What the hands in view need (#264): the ledge being gripped, a wall beside a side lean, low cover ahead of a forward lean.
+  function handsPose() {
+    const out = { ledgeT: -1, ledgeEdge: null, leanWall: 0, coverTop: -1 };
+    if (ledge) {
+      const dx = ledge.to.x - ledge.from.x, dz = ledge.to.z - ledge.from.z, len = Math.hypot(dx, dz) || 1, back = PLAYER.radius + 0.08;
+      out.ledgeT = ledge.t;
+      out.ledgeEdge = { x: ledge.to.x - dx / len * back, y: ledge.top, z: ledge.to.z - dz / len * back };
+      return out;
+    }
+    const cx = camera.position.x, cz = camera.position.z;
+    if (Math.abs(lean) > HANDS.leanThreshold) {
+      const dir = Math.sign(lean), px = cx + side.x * dir * HANDS.wallReach, pz = cz + side.z * dir * HANDS.wallReach;
+      if (isBlocked(px, pz, colliders, feetY, eye, 0.5, 0.05)) out.leanWall = dir;
+    }
+    if (leanFwd > HANDS.leanThreshold) {
+      const px = cx + forward.x * HANDS.coverReach, pz = cz + forward.z * HANDS.coverReach;
+      for (const b of colliders) { // the highest top that is below your eyes
+        if (b.max.y <= feetY + PLAYER.stepHeight || b.max.y > camera.position.y - 0.1 || b.max.y <= out.coverTop) continue;
+        if (px > b.min.x && px < b.max.x && pz > b.min.z && pz < b.max.z) out.coverTop = b.max.y;
+      }
+    }
+    return out;
+  }
+
   // Inside a wardrobe / locker / wagon (src/raid/hiding.js): you stand still and look out.
   function hideIn(spot, onLeave) {
     if (climb || vault || ledge || hidden || !grounded) return false;
@@ -596,7 +620,7 @@ export function createPlayerControls(camera, colliders) {
     setOutdoors: (v) => { outdoors = !!v; },
     setTerrain: (fn) => { terrainFn = fn ?? null; },
     // Where your body is and what it's doing (src/raid/playerBody.js draws it).
-    pose: () => ({ feetY, eye, crouch, prone, climbing: !!climb, vaulting: !!vault || !!ledge, hiding: !!hidden, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime, lean, leanFwd, leanY: leanOff.y, leanX: leanOff.x, leanZ: leanOff.z }),
+    pose: () => ({ feetY, eye, crouch, prone, climbing: !!climb, vaulting: !!vault || !!ledge, hiding: !!hidden, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime, lean, leanFwd, leanY: leanOff.y, leanX: leanOff.x, leanZ: leanOff.z, ...handsPose() }),
     // A shove (baton blow): moves like walking would, in small steps, sliding along walls, so you
     // are never pushed into one; if you end up inside something anyway, you are nudged out.
     knock(dx, dz) {

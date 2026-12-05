@@ -136,6 +136,7 @@ export function createDoors({ camera, player, isPlaying, others = null, sync = n
     if (sync?.mirroring() && i >= 0) sync.request(i, want, quiet);   // a friend: the host decides, his answer comes back to everyone
     else { setDoor(door, want, quiet, true, true); if (i >= 0) sync?.announce(i, want, quiet); }
     door.onUse?.(door);
+    window.dispatchEvent(new CustomEvent('player:door')); // the left hand reaches for the handle (#264)
   }
 
   window.addEventListener('keydown', (e) => {

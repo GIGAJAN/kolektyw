@@ -74,6 +74,16 @@ export const BODY = {
   proneLift: 0.16,          // ...and your body this high off the ground (half its thickness)
 };
 
+// Visible hands (#264, src/raid/playerBody.js): they grab the edge, rest on walls and reach for doors.
+export const HANDS = {
+  blendSeconds: 0.18,   // a hand eases in / out over this long, never pops
+  leanThreshold: 0.5,   // lean past this share of the full lean before a hand goes to the wall
+  wallReach: 0.6,       // metres: a wall nearer than this beside your head gets a hand
+  coverReach: 0.6,      // metres: low cover this far ahead gets both hands when you lean forward
+  doorReachSeconds: 0.35, // the left hand reaches for the handle this long
+  doorHandleHeight: 1.0,  // metres above the floor: where the handle is
+};
+
 // Sneaking vignette (src/raid/sneakVignette.js): darker screen edges while crouched or lying.
 export const SNEAK_VIGNETTE = {
   maxAlpha: 0.5,      // darkness at the very edge of the screen (0..1)
