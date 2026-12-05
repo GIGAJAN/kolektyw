@@ -111,7 +111,7 @@ export function startPlayerBody({ camera, player, views }) {
       wantL = true;
     } else if (pose.coverTop >= 0) {
       hl.x = hr.x = aim(back + 0.5, pose.coverTop + 0.08); hl.z = hr.z = 0;
-      wantL = wantR = true;
+      wantL = true; wantR = !torchOut; // the torch keeps pointing where you look
     } else if (pose.leanWall) {
       // Palm flat on the wall at chest height. The torch hand stays on the torch.
       const left = pose.leanWall < 0, h = left ? hl : hr;
