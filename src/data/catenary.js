@@ -16,6 +16,7 @@ export const CATENARY = {
   poleH: 10,           // m above ground. Sources differ (9.6 to 11.1 m) because the burial depth is not confirmed
   poleR0: 0.246,       // m: radius at the foot
   poleR1: 0.145,       // m: radius at the top
+  climbOffset: 0.75,   // m from the pole centre to where you hang while climbing: outside the 0.3 m collider plus your 0.35 m body
   armLength: 3.2,      // m: the cantilever arm, a 60 x 7 mm tube. Real lengths are 2500 / 2850 / 3200 mm
   armTubeR: 0.03,      // m: radius of that tube
   discsSuspension: 2,  // porcelain discs in the insulator chain at an ordinary pole, for 3 kV DC
