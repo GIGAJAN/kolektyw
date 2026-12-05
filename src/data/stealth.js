@@ -10,6 +10,8 @@ export const NOISE = {
   slide: 0.7,         // sliding on concrete (C while sprinting): a long scrape, between walking and running
   ladder: 0.3,        // steel rungs clank a little
   vault: 0.55,        // climbing through a window / over a fence: scraping and a thump
+  ledge: 0.25,        // pulling yourself up onto a ledge: a quiet scrape of boots on the side (#260)
+  ledgeFast: 0.5,     // ...louder if you ran into it
   walk: 0.5,
   run: 1,
   land: 0.9,          // landing from a jump...
@@ -76,6 +78,13 @@ export const SPOT = {
   markFrom: 0.08,     // the "?" over their head appears from this awareness
   fastMargin: 3,      // being this many times above the notice threshold fills awareness at full speed
   slowFill: 0.15,     // just above the threshold it fills this share as fast: a faint shape takes a while to make out
+};
+
+// How much of you a guard sees (detection.js coverOfHits). Checked at head, chest and knees.
+// Real life: a head alone is roughly 1/8..1/6 of a standing person's visible area, so a guard who
+// can see only your head (you lean out round a corner, or peek over a crate) has far less to spot.
+export const FIGURE = {
+  headOnly: 0.15,     // only the head is in his line of sight (body hidden): this share of your normal visibility
 };
 
 // Hearing: your noise LEVEL (1..100) falls with distance like real sound (about -6 dB per doubling = loudness / distance).

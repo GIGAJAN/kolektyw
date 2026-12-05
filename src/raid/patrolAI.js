@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { PATROL_TUNING as T } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam } from './guardModel.js';
 import { SPOT, DOORS, HEARING, EYE } from '../data/stealth.js';
-import { hearThreshold, hearingMargin, sightMargin, eyeSensitivity, fillFactor, coverOf, moveLevelOf, beamStrength } from './detection.js';
+import { hearThreshold, hearingMargin, sightMargin, eyeSensitivity, fillFactor, coverOfHits, moveLevelOf, beamStrength } from './detection.js';
 
 const _v = new THREE.Vector3();
 const _ray = new THREE.Ray();
@@ -148,6 +148,7 @@ export class Patrol {
       gazeDeg: THREE.MathUtils.radToDeg(Math.atan2(fwd.x, fwd.z)),
       hearThreshold: hearThreshold(T.hearRunning), viewDistance: T.viewDistance, eyeScale: T.coneAngle / EYE.refCone,
       muffle: (x, z) => this.muffleTo(x, z),
+      cover: this.cover ?? 1,
     };
   }
 
@@ -211,8 +212,9 @@ export class Patrol {
     const hidden = player.hidden ?? 0;
     let margin = 0;
     if (this.age > T.arrivalGrace && eyeSensitivity(this.gazeOffset(p.x, p.z), T.coneAngle / EYE.refCone, moveLevelOf(player.moving, player.running)) > 0) {
-      const clear = pts.filter((pt) => this.clearLine(eyes, pt)).length;
-      if (clear > 0) margin = this.sightMarginAt(p, vis, coverOf(clear / pts.length), hidden);
+      const hits = pts.map((pt) => this.clearLine(eyes, pt));
+      this.cover = hits.some(Boolean) ? coverOfHits(hits) : 1;   // a head alone is a small target (data/stealth.js FIGURE)
+      if (hits.some(Boolean)) margin = this.sightMarginAt(p, vis, this.cover, hidden);
     }
     const seen = margin >= 1;
     // The nearer to the threshold, the longer it takes him to be sure it's you.
