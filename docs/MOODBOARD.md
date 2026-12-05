@@ -131,7 +131,8 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#222b3d](https://placehold.co/60x30/222b3d/222b3d.png) | `#222b3d` | Railway worker's navy quilted jacket (kufajka), bluer and darker than the guards' black one; quilt lines `#171e2d`, navy trousers `#1f2636` (`src/data/railWorker.js`) |
 | ![#a8623a](https://placehold.co/60x30/a8623a/a8623a.png) | `#a8623a` | Hi-vis vest of the railway worker, washed out and dirty, never neon; darker seams `#8a4e2f`, dull reflective stripes `#9a9890` (`src/data/railWorker.js`) |
 | ![#c9c6b8](https://placehold.co/60x30/c9c6b8/c9c6b8.png) | `#c9c6b8` | Railway worker's hard hat, faded white; the other roll is faded orange `#b0703f`, sweatband `#5a5850` |
-| ![#7a7260](https://placehold.co/60x30/7a7260/7a7260.png) | `#7a7260` | Railway worker's canvas work gloves; his skin tones are `#c4906c` / `#b98a68` / `#a9795a` / `#d0aa88` / `#9c7254`, hair greys and browns `#8c877c` / `#6e665a` / `#5b5148` / `#7a6c50` / `#3a332c` |
+| ![#7a7260](https://placehold.co/60x30/7a7260/7a7260.png) | `#7a7260` | Railway worker's canvas work gloves; his skin tones are `#c4906c` / `#b98a68` / `#a9795a` / `#d0aa88` / `#9c7254` / pale `#d8bea0` / weathered `#bf8466` |
+| ![#8a5a38](https://placehold.co/60x30/8a5a38/8a5a38.png) | `#8a5a38` | Railway worker's hair under the hat (so the five faces differ): dull ginger `#8a5a38`, dark `#2e2924`, brown `#4a3f34`, salt-and-pepper `#6b665e`, grey `#8c877c` (also grey brows, beards and moustaches). Face extras: ruddy cheeks and drinker's nose mixed from `#a4503e`, thin glasses frames `#1c1a18`, dark brows `#24201c` (`src/data/railWorker.js`) |
 
 ## 3. Places and architecture
 
@@ -274,6 +275,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Generator and furnace (`src/cellar/sounds.js`, `cellarAudio.js`): the petrol generator is a light, quick put-put, the diesel a slow heavy chug, both quiet when idling and swelling for a few seconds when a machine draws power; the smelting furnace roars deeper than the brick stove, with a low blower rumble underneath.
 - Chemical lab (`src/minigames/chemLabSounds.js`): bubbling in a plastic tub (little rising bloops), a soft glass clink for a clean yield, a long dull hiss when fumes escape. All quiet.
 - The guards' hut (`src/raid/sounds/hutSounds.js`): the koza crackling (always lit), a radio playing a far-off made-up accordion tune under static while someone is inside, snoring when one is asleep, and on vodka nights the TV murmuring to nobody, glasses clinking and a swallow at every glass. Heard from a few metres outside the door.
+- The railway worker (`src/raid/sounds/workerSounds.js`): all quiet, so you hear him from 15-20 m before you see him. Boots on gravel in step with his walk, a tuneless little whistle now and then while he works at the wagons, an occasional cough, throat-clear or sigh, a knuckle tapping the axle box (a dull knock, never a hammer). At his pee break a zip, a soft quiet trickle on leaves, a contented sigh and a zip again (warm humour, nothing shown). When he sees a theft: a startled "Hej!" and a hurried "Ochrona!", each man with his own pitch (90-130 Hz).
 - Smoke break: a match struck (dry scratch, a flare, then a long tired exhale) when a guard lights up (`src/raid/sounds/raidSounds.js`, 'match').
 - Militia raid (`src/cellar/policeRaid.js`): three dull knuckle knocks on wood, a heavy low thud and splintering when the door goes, boots on concrete, and a muffled radio murmur nobody can understand. No shouting voices, only the caption text.
 

@@ -11,11 +11,18 @@ that he tells the guards.
 
 ## Look
 
-- Navy quilted jacket (kufajka), navy trousers tucked into dark boots.
+- Navy quilted jacket (kufajka) with broad shoulders and a longish torso, baggy quilted trousers (thick thigh, slimmer
+  shin, knees a little bent at rest) over chunky dark boots. Hip height is about 0.51 of his height.
 - Hi-vis vest over the jacket: washed-out dirty orange with two dull grey reflective stripes (never neon).
 - Hard hat, faded white or faded orange. Work gloves or bare hands. Sometimes a small notebook in the vest pocket.
-- Random per spawn (`rollWorkerLook` in `src/data/railWorker.js`): height 1.70-1.82 m, build thin / average / with a belly,
-  clean / stubble / moustache (thin or thick), eyebrows, nose size, skin tone, hair grey at the temples, age 40-55.
+- Random per spawn (`rollWorkerLook` in `src/data/railWorker.js`): height 1.70-1.82 m, build thin / average / with a belly, age 40-55,
+  and a face rolled from big, few features so five men in a line are told apart at 5-10 m:
+  head width 0.85-1.15x and length; jaw narrow / square / round (a round jaw or a belly gives a double chin);
+  nose small / long / wide and flat / big red drinker's nose; eyebrows thin / bushy / grey / dark / joined;
+  facial hair none / stubble / thin moustache / big walrus moustache / short full beard / grey stubble;
+  ears that sometimes stick out; thin dark glasses on about a third; ruddy cheeks on some; hair under the hat
+  dark / brown / grey / salt-and-pepper / dull ginger, or a bald back of the head; five-plus skin tones.
+  Warm and low-poly, never a caricature (moodboard section 9).
 - A random name per raid, `rollWorkerName()`: plain everyday Russian name, patronymic, surname and a short nickname.
 - Colours: see the palette in `docs/MOODBOARD.md` (railway worker rows).
 
@@ -46,6 +53,25 @@ by timing his pee break (he does not see anything while he is at the bushes).
   with a placeholder player box. The demo's "does he see it" check (distance under 6 m and inside a wide cone
   in front of him) is **fake**.
 
+## Sounds (draft)
+
+`src/raid/sounds/workerSounds.js` (recipes in `workerRecipes.js`, tunables in `WORKER_SOUNDS` in `src/data/railWorker.js`),
+modelled on `guardSounds.js`: 3D sources on his body, all synthesized in code.
+`createWorkerSounds(worker, scene)` returns `{ update(dt, { state, moving, hurrying, peeLeft? }), say(lineKey), stop() }`
+with `state` = `'idle' | 'inspect' | 'pee' | 'alarm'` (the same names as the poses); `say('alarm')` is "Hej!" then "Ochrona!"
+(also `'hej'`, `'ochrona'`, anything else is a mutter). He makes:
+
+- boots on gravel, one step per footfall of his walk cycle (so the pace follows his speed, amble or hurry);
+- a quiet tuneless whistle every 20-40 s while he works at the wagons, now and then a cough, a throat-clear or a sigh;
+- a knuckle tapping the axle box while he inspects (every 2.5-5 s);
+- the pee break: a zip, a soft trickle on leaves for the whole break, a sigh, a zip (pass `peeLeft`, seconds left, to land
+  the sigh and the second zip before he walks off);
+- the alarm: a startled "Hej!" and 0.9 s later a hurried "Ochrona!", in his own pitch (90-130 Hz, `look.voicePitch`).
+
+Everything is quiet on purpose: the fairness rule is that you hear NPCs before you see them (about 15-20 m). The viewer has a
+`dźwięk: wł/wył` button (audio starts on the first click) and plays them with the poses, the walk and the day-in-the-life demo.
+Not yet listened to by a human: levels (the whistle especially) will need tuning by ear.
+
 ## Still to do for real integration
 
 1. Spawn near the wagons (`src/raid/depotWagons.js`, `src/raid/depotTrain.js`) and give him a patrol / nav graph
@@ -53,7 +79,7 @@ by timing his pee break (he does not see anything while he is at the bushes).
 2. A routine runner using `WORKER_TUNING` (inspect, pee-break timer, walking).
 3. Real detection of "player is stealing in view" (line of sight, light, distance): the stealth agent's job.
 4. Hand-off to the guard AI in `guardAI.js`: after he arrives, guards go to alert / search at the theft spot.
-5. Footsteps and a shout sound (moodboard sounds section first), the speech bubble in the HUD style.
+5. The speech bubble in the HUD style. (Sounds: see below, drafted.)
 6. Decide what counts as "stealing" (any scrap? only from certain heaps?).
 
 ## Open questions

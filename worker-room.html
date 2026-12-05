@@ -65,6 +65,7 @@
     <button id="bLine">pokaż: 1 osoba</button>
     <button id="bDay">dzień z życia: wyłączony</button>
     <button id="bSteal">gracz kradnie: nie</button>
+    <button id="bSound">dźwięk: wył</button>
   </div>
   <div id="bubble"></div>
   <div id="name"></div>
@@ -75,6 +76,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createBoilerRoom } from './src/testRoom/boilerRoom.js';
 import { createWorker, animateWorker, setWorkerPose } from './src/raid/workerModel.js';
 import { rollWorkerName, WORKER_TUNING as T } from './src/data/railWorker.js';
+import { initAudio, setActiveScene, audioContext } from './src/audio/audio.js';
+import { createWorkerSounds } from './src/raid/sounds/workerSounds.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -150,20 +153,29 @@ let seedCounter = seedParam !== null ? Number(seedParam) : Math.floor(Math.rando
 const nextSeed = () => seedCounter++;
 
 let worker = null;
+// ---- sound: starts on the first click of the button (browsers only allow sound after a click) ----
+let soundOn = false;
+let sounds = null;             // the sounds of the single worker we are watching
+function resetSounds() {
+  if (sounds) sounds.stop();
+  sounds = soundOn && worker ? createWorkerSounds(worker, scene) : null;
+}
 let line = [];                 // the 5-up line-up
 let poseIdx = 0, walkMode = 0, showLine = false, demo = false, stealing = false;
 
 function describe(w, n) {
   const L = w.userData.look;
   const build = { thin: 'szczupły', average: 'przeciętny', belly: 'z brzuszkiem' }[L.build];
-  const hair = { clean: 'ogolony', stubble: 'zarost', moustache: 'wąsy' }[L.faceHair];
-  return `${n.full} «${n.nick}»<br><span style="color:#6e6a5c">${L.age} lat · ${w.userData.height.toFixed(2)} m · ${build} · ${hair} · kask ${L.hatKind === 'white' ? 'biały' : 'pomarańczowy'}</span>`;
+  const hair = { clean: 'ogolony', stubble: 'zarost', moustache: 'wąsik', walrus: 'wąs sumiasty', beard: 'broda', greyStubble: 'siwy zarost' }[L.faceHair];
+  const extra = (L.glasses ? ' · okulary' : '') + (L.nose === 'red' ? ' · czerwony nos' : '');
+  return `${n.full} «${n.nick}»<br><span style="color:#6e6a5c">${L.age} lat · ${w.userData.height.toFixed(2)} m · ${build} · ${hair}${extra} · kask ${L.hatKind === 'white' ? 'biały' : 'pomarańczowy'}</span>`;
 }
 
 function spawn() {
   if (worker) scene.remove(worker);
   worker = createWorker(nextSeed());
   scene.add(worker);
+  resetSounds();
   nameEl.innerHTML = describe(worker, rollWorkerName());
   applyPose();
 }
@@ -233,6 +245,15 @@ $('bLine').onclick = () => {
     nameEl.innerHTML = describe(worker, rollWorkerName());
     applyPose();
   }
+};
+$('bSound').onclick = () => {
+  soundOn = !soundOn;
+  if (soundOn) {
+    if (!audioContext()) { initAudio(camera); setActiveScene(scene); }
+    audioContext().resume();
+  }
+  $('bSound').textContent = 'dźwięk: ' + (soundOn ? 'wł' : 'wył');
+  resetSounds();
 };
 $('bSteal').onclick = () => {
   stealing = !stealing;
@@ -386,6 +407,7 @@ if (new URLSearchParams(location.search).get('pose')) {
 }
 if (new URLSearchParams(location.search).get('line') !== null) $('bLine').onclick();
 window.__worker = () => worker;
+window.__view = { camera, controls, THREE };   // for the screenshot scripts
 
 // ---- loop ----------------------------------------------------------------------------
 const clock = new THREE.Clock();
@@ -398,9 +420,14 @@ renderer.setAnimationLoop(() => {
   if (showLine) {
     for (const w of line) animateWorker(w, dt, false, 1);
     keyFollow.set(0, 2.1, 3.0);
+    if (sounds) sounds.stop();
   } else if (demo && ds) {
     const r = updateDemo(dt);
     animateWorker(worker, dt, r.moving, r.scale);
+    if (sounds && ds.s !== 'gone') {
+      const state = { inspect: 'inspect', pee: 'pee', alarm: 'alarm', flee: 'alarm' }[ds.s] ?? 'idle';
+      sounds.update(dt, { state, moving: r.moving, hurrying: ds.s === 'flee', peeLeft: ds.s === 'pee' ? ds.dur - ds.t : undefined });
+    }
     keyFollow.set(worker.position.x + 2, 2.4, worker.position.z + 3);
     placeBubble();
   } else if (walkMode !== 0) {
@@ -409,9 +436,11 @@ renderer.setAnimationLoop(() => {
     worker.position.set(Math.cos(angle) * RADIUS, 0, Math.sin(angle) * RADIUS);
     worker.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle));
     animateWorker(worker, dt, true, speed / T.amble);
+    if (sounds) sounds.update(dt, { state: worker.userData.pose, moving: true, hurrying: walkMode === 2 });
     keyFollow.set(2.6, 2.1, 3.0);
   } else {
     animateWorker(worker, dt, false, 1);
+    if (sounds) sounds.update(dt, { state: worker.userData.pose, moving: false, hurrying: false });
     keyFollow.set(controls.target.x + 0.7, 2.1, controls.target.z + 2.4);
   }
   key.position.lerp(keyFollow, 0.1);

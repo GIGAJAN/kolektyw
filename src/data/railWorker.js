@@ -27,6 +27,10 @@ export const WORKER_COLORS = {
   mouth: 0x5a3228,
   nostril: 0x2a1c16,
   stubble: 0x4a4238,
+  greyHair: 0x8c877c,    // grey brows, beards and moustaches
+  darkHair: 0x24201c,
+  glassesFrame: 0x1c1a18,
+  ruddy: 0xa4503e,       // cheeks and drinker's nose, mixed into the skin
 };
 
 // Skin tones, dull and weathered: each with its shade (bags, hollows, neck).
@@ -36,18 +40,35 @@ export const WORKER_SKINS = [
   { skin: 0xa9795a, shade: 0x865c44 },
   { skin: 0xd0aa88, shade: 0xa9866a },
   { skin: 0x9c7254, shade: 0x7c5842 },
+  { skin: 0xd8bea0, shade: 0xb09478 },   // pale
+  { skin: 0xbf8466, shade: 0x9a6248 },   // weathered red-brown
 ];
 
-export const WORKER_HAIRS = [0x8c877c, 0x6e665a, 0x5b5148, 0x7a6c50, 0x3a332c];
+// Hair under the hard hat: dark, grey, salt-and-pepper, dull ginger.
+export const WORKER_HAIRS = [
+  { id: 'dark', color: 0x2e2924, grey: false },
+  { id: 'brown', color: 0x4a3f34, grey: false },
+  { id: 'grey', color: 0x8c877c, grey: true },
+  { id: 'saltPepper', color: 0x6b665e, grey: true },
+  { id: 'ginger', color: 0x8a5a38, grey: false },
+];
 
 export const WORKER_LOOK = {
   height: [1.70, 1.82],
   age: [40, 55],
   builds: ['thin', 'average', 'belly'],
-  faceHair: ['clean', 'stubble', 'moustache', 'moustache'],   // moustache twice: the most common
-  browThick: [0.07, 0.13],
-  noseScale: [0.8, 1.3],
-  headWidth: [0.95, 1.1],
+  // Faces are rolled from these lists, so the five men in a line are told apart at 5-10 m.
+  faceHair: ['clean', 'stubble', 'moustache', 'walrus', 'beard', 'greyStubble'],
+  jaws: ['narrow', 'square', 'round'],
+  noses: ['small', 'long', 'wide', 'red'],
+  brows: ['thin', 'bushy', 'grey', 'dark', 'joined'],
+  headWidth: [0.85, 1.15],
+  headLength: [0.95, 1.10],
+  earScale: [0.8, 1.6],
+  earStickChance: 0.4,
+  glassesChance: 0.3,
+  ruddyChance: 0.35,
+  baldBackChance: 0.18,
   hatChance: { white: 0.55, orange: 0.45 },
   gloveChance: 0.5,
   notebookChance: 0.5,
@@ -64,32 +85,65 @@ export const WORKER_TUNING = {
   alarmPause: 1.2,     // s of pointing before he runs off
 };
 
+// Sounds (src/raid/sounds/workerSounds.js). All quiet on purpose: you hear him from 15-20 m
+// (refDistance is where he is at full volume; the audio system fades him from there).
+export const WORKER_SOUNDS = {
+  pitch: [90, 130],          // Hz, the voice of each man
+  refDistance: 5,            // m, where his small sounds are at full volume
+  shoutRefDistance: 12,      // m, a shout carries further
+  stepVolume: 0.45,          // boots on gravel
+  whistleVolume: 0.16,
+  whistleEvery: [20, 40],    // s between a little tune, only while he works at the wagons
+  grumbleVolume: 0.3,        // cough, throat-clear, sigh
+  grumbleEvery: [14, 30],
+  tapVolume: 0.6,           // a knuckle on the axle box
+  tapEvery: [2.5, 5],        // s between taps while he inspects
+  peeVolume: 0.3,            // zip, trickle, sigh
+  trickleVolume: 0.3,       // the quiet trickle on leaves
+  shoutVolume: 0.9,          // "Hej!"
+  callVolume: 0.8,           // "Ochrona!"
+  callDelay: 0.9,            // s after the shout
+  secondsPerLetter: 0.08,    // length of a spoken line
+};
+
 export function rollWorkerLook(rng = Math.random) {
   const r = (a) => a[0] + rng() * (a[1] - a[0]);
   const pick = (a) => a[Math.floor(rng() * a.length)];
   const age = Math.round(r(WORKER_LOOK.age));
   const skin = pick(WORKER_SKINS);
+  const hair = pick(WORKER_HAIRS);
   const hatKind = rng() < WORKER_LOOK.hatChance.white ? 'white' : 'orange';
+  const build = pick(WORKER_LOOK.builds);
+  const nose = pick(WORKER_LOOK.noses);
+  const ruddy = nose === 'red' || rng() < WORKER_LOOK.ruddyChance;
   return {
     height: r(WORKER_LOOK.height),
     age,
     old: (age - WORKER_LOOK.age[0]) / (WORKER_LOOK.age[1] - WORKER_LOOK.age[0]),  // 0..1: how worn he is
-    build: pick(WORKER_LOOK.builds),
+    build,
     faceHair: pick(WORKER_LOOK.faceHair),
-    thickMoustache: rng() < 0.4,
-    browThick: r(WORKER_LOOK.browThick),
+    jaw: pick(WORKER_LOOK.jaws),
+    nose,
+    brows: pick(WORKER_LOOK.brows),
+    browThick: r([0.07, 0.13]),
     browTilt: (rng() - 0.5) * 0.3,
-    noseScale: r(WORKER_LOOK.noseScale),
     headWidth: r(WORKER_LOOK.headWidth),
-    earScale: 0.8 + rng() * 0.6,
+    headLength: r(WORKER_LOOK.headLength),
+    earScale: r(WORKER_LOOK.earScale),
+    earsStick: rng() < WORKER_LOOK.earStickChance,
+    glasses: rng() < WORKER_LOOK.glassesChance,
+    ruddy,
     skin: skin.skin,
     skinShade: skin.shade,
-    hair: pick(WORKER_HAIRS),
-    bald: rng() < 0.15,          // little hair under the hat; shows at the temples only
+    hairKind: hair.id,
+    hair: hair.color,
+    hairGrey: hair.grey,
+    bald: rng() < WORKER_LOOK.baldBackChance,   // bald back of the head: only tufts at the sides under the hat
     hatKind,
     gloves: rng() < WORKER_LOOK.gloveChance,
     notebook: rng() < WORKER_LOOK.notebookChance,
     hatTilt: (rng() - 0.5) * 0.12,
+    voicePitch: r(WORKER_SOUNDS.pitch),            // Hz: his own throat
   };
 }
 
