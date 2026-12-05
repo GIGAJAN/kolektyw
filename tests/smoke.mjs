@@ -95,21 +95,13 @@ jobs.push(async () => {
   await page.close();
 });
 
-// The skip button is a debug tool (only visible with ?debug since #69),
-// so reach the cellar through /?debug. Before #69, ?debug is simply ignored.
+// The game starts in the cellar, so /?debug lands there directly
+// (the debug skip button only exists in raid places, which start from the map).
 jobs.push(async () => {
-  const s = 'start page';
-  const page = await openPage(s + ' (?debug)', '/?debug');
+  const page = await openPage('start page (?debug)', '/?debug');
   await wait(4000);
-  const btn = await page.$('#switch-view:visible');
-  if (btn) {
-    await btn.click();
-    await wait(3000);
-    await page.screenshot({ path: `${SHOTS}cellar.png` });
-    await readmeShot(page, 'cellar');
-  } else {
-    problems.push({ scenario: s, text: 'button #switch-view not visible on /?debug' });
-  }
+  await page.screenshot({ path: `${SHOTS}cellar.png` });
+  await readmeShot(page, 'cellar');
   await page.close();
 });
 
