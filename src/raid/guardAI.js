@@ -82,6 +82,8 @@ function beamDrop(state) {
 // At rest he switches the torch off; on a break, at the table, or paid off he lights up.
 const TORCH_OFF = ['asleep', 'vodka', 'smoke'];
 const SMOKING = ['smoke', 'vodka', 'bribed'];
+// What a paid-off guard drops at once (#248): everything that is about you, short of the hut's own states and the bribe itself.
+const PROTECT_CANCELS = ['suspicious', 'investigate', 'close', 'shakedown', 'beat', 'release', 'chase', 'approach', 'aim', 'assist', 'join', 'search', 'doorwatch', 'giveup'];
 const seatFor = (state) => (state === 'asleep' ? 'sleep' : state === 'vodka' ? 'drink' : null);
 
 export class GuardPost {
@@ -139,6 +141,7 @@ export class GuardPost {
     this.roughSources = [];  // functions (x, z) -> 0..1 how bad the going is (ballast, rails); slows him down
     this.rooms = [];        // other buildings you can walk into (the goods shed): same door logic
     this.partner = null;    // the other guard: drinking together, they get up together
+    this.shield = new Map(); // player key -> { left, warned, grace }: the peace he was paid for (see grantProtection)
     this.cordon = null;     // { point, face }: his place on the ring round the alarmed office, while the alarm rings
     this.searchSpots = null;   // hiding places he checks when he searches (depot.js): { out, inside }
     this.search = null;        // the search in progress (guardSearch.js)
@@ -260,6 +263,7 @@ export class GuardPost {
     this.lastKnown.set(0, 0, 0);
     this.awareness = 0; // 0..1: how sure he is that someone's there (1 = he's seen you)
     this.paid = false;
+    this.shield.clear();          // no deals carried over from the last raid
     this.swing = null;            // { phase: 'windup' | 'strike' | 'recover', t, k }
     this.alarmed = false;         // the young one fired the alarm: hostile, and no money taken, until the raid is over
     this.fireCd = 0;              // young: s until the revolver is loaded again
@@ -340,6 +344,7 @@ export class GuardPost {
 
   /** A mate shouted: answer and run to where he is looking. */
   hearCall(caller, where) {
+    if (this.shielded()) return;   // paid off: not his business
     if (this.rest) {
       this.rest = null;
       setSeated(this.guard, null);
@@ -358,7 +363,7 @@ export class GuardPost {
    * Never call it on a guard who is already after you (isHostile).
    */
   reportTheft(where) {
-    if (this.isHostile() || this.state === 'cordon') return false;   // busy with you / ringing the office
+    if (this.isHostile() || this.state === 'cordon' || this.shielded()) return false;   // busy with you / ringing the office / paid off
     if (this.rest) {
       this.rest = null;
       setSeated(this.guard, null);
@@ -582,7 +587,66 @@ export class GuardPost {
     if (this.dogMode === 'loose' || this.dogMode === 'distracted') this.dogMode = 'returning';
     this.say('bribed');
     this.setState('bribed');
+    this.grantProtection(this.targetId);
     return true;
+  }
+
+  // --- the peace you paid for (#248) -----------------------------------------------
+
+  /** The pair this guard works with: first crew `partner`, the duo (and a КАБАН + СУХАРЬ walking together) `follow` / `buddy`. */
+  mates() { return [...new Set([this.partner, this.follow, this.buddy].filter(Boolean))]; }
+
+  /** Per player, so a friend who did not pay is still fair game. Solo (no id) has one key. */
+  shieldFor(id) { return this.shield.get(id ?? 'me'); }
+  /** Is this player under the deal right now (not yet run out)? */
+  shielded(id = this.targetId) { return (this.shieldFor(id)?.left ?? 0) > 0; }
+  /** Seconds of peace left for this player (0 = none), for the HUD. */
+  protectLeft(id) { return Math.max(0, this.shieldFor(id)?.left ?? 0); }
+
+  /** `id` paid: he and his mate(s) look the other way for protectFor seconds. */
+  grantProtection(id) {
+    for (const g of [this, ...this.mates()]) {
+      g.shield.set(id ?? 'me', { left: this.t.protectFor, warned: false, grace: 0 });
+      if (g !== this) g.calmDown();
+    }
+  }
+
+  /** The deal is off for this player (alarm, a loud noise, a blow): both of them are back to normal, with no warning. */
+  breakProtection(id) {
+    for (const g of [this, ...this.mates()]) g.shield.delete(id ?? 'me');
+  }
+
+  /** A protected guard drops whatever he was doing about you and goes back to the rounds. */
+  calmDown() {
+    this.awareness = 0;
+    if (!PROTECT_CANCELS.includes(this.state)) return;
+    if (this.dogMode === 'loose' || this.dogMode === 'distracted') this.dogMode = 'returning';
+    this.search = null; this.doorwatch = null; this.cordon = null;
+    this.setState('patrol');
+  }
+
+  /**
+   * He is about to act on this player (notice, shout, walk up). Returns true to hold him back: the deal still stands, or it has
+   * just run out and he is giving you the warning time. The first time after the deal he warns you out loud, once per bribe.
+   */
+  holdOff(id = this.targetId) {
+    const e = this.shieldFor(id);
+    if (!e) return false;
+    if (e.left > 0) return true;
+    if (!e.warned) { e.warned = true; e.grace = this.t.protectWarnGrace; this.say('warn'); return true; }
+    if (e.grace > 0) return true;
+    this.shield.delete(id ?? 'me');   // the grace is over: the normal flow again
+    return false;
+  }
+
+  /** Every frame: run the clocks and keep the guard calm for the player he is looking at. */
+  tickShield(dt, player, dist) {
+    if (this.alarmed) { this.shield.clear(); return; }
+    for (const e of this.shield.values()) { if (e.left > 0) e.left = Math.max(0, e.left - dt); else if (e.warned) e.grace -= dt; }
+    if (!this.shielded(player.id)) return;
+    // A sprint or a heavy landing right next to him is the end of the deal.
+    if ((player.noise ?? 0) >= this.t.protectBreakNoise && dist < this.t.protectBreakDist) { this.breakProtection(player.id); return; }
+    this.calmDown();
   }
 
   /** The player went down under the baton or the dog. He is satisfied; back to the rounds. */
@@ -971,6 +1035,7 @@ export class GuardPost {
     const swayDeg = Math.sin((this.swayT / T.coneSwayPeriod) * Math.PI * 2) * T.coneSway;
     this.swayDeg = swayDeg;
     this.targetId = player.id ?? null;
+    this.tickShield(dt, player, dist);
     if (HOSTILE_STATES.includes(this.state)) this.awareness = 1;
     else if (['drink', 'bribed', 'giveup'].includes(this.state)) this.awareness = Math.max(0, this.awareness - dt * SPOT.forget);
     aimBeam(this.guard, this.rest ? 0 : swayDeg, beamDrop(this.state));
@@ -1018,7 +1083,7 @@ export class GuardPost {
         const grace = this.age <= T.arrivalGrace;
         this.watch(!grace && this.sees(dist, toPlayer, swayDeg, player), player, dt);
         const alert = !grace && (this.awareness >= 0.5 || this.hears(dist, player) || this.dogSmells(player));
-        if (alert) {
+        if (alert && !this.holdOff(player.id)) {
           this.lastKnown.copy(player.position);
           if (this.role === 'old' && this.delegate(player)) break;      // "Капишон, проверь!"
           this.say('suspicious');
@@ -1098,7 +1163,7 @@ export class GuardPost {
       case 'smoke': {
         // A smoke break: he stops, switches the torch off and lights up. Without the beam
         // he only sees what's close; his ears and his dog's nose work as always.
-        const alert = this.sees(dist, toPlayer, 0, player) || this.hears(dist, player) || this.dogSmells(player);
+        const alert = (this.sees(dist, toPlayer, 0, player) || this.hears(dist, player) || this.dogSmells(player)) && !this.holdOff(player.id);
         if (alert && !(this.role === 'old' && this.delegate(player))) {
           this.lastKnown.copy(player.position);
           this.say('suspicious');

@@ -767,6 +767,12 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const feet = () => new THREE.Vector3(camera.position.x, 0, camera.position.z);
   window.addEventListener('raid:took', () => { if (here() && !mirroring()) worker.onTook(feet()); });
   window.addEventListener('raid:noise', (e) => { if (here() && !mirroring()) worker.onNoise(e.detail?.kind, e.detail?.at ?? feet()); });
+  // Something loud right next to a paid-off guard (the grinder, a gate, a shot) ends the deal for the one who made it (#248).
+  window.addEventListener('raid:noise', (e) => {
+    if (!here() || mirroring() || !GUARD_TUNING.protectLoudKinds.includes(e.detail?.kind)) return;
+    const at = e.detail?.at ?? feet();
+    for (const p of posts) if (flat2(p.guard.position, at) < GUARD_TUNING.protectBreakDist) p.breakProtection(isOnline() ? myNetId() : null);
+  });
   let activeAt = 0; // when I was last in the depot (update runs only then)
   const here = () => performance.now() - activeAt < 250;
   const mirroring = () => myRole() === 'guest' && performance.now() - lastSnapAt < 2000; // a friend: draw the host's guards
@@ -815,6 +821,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     if (msg.to === myNetId() && hearsLine(posts[msg.i], msg.line)) hud.say(msg.line);   // a far guest gets no subtitle either
   });
   onMessage('gprompt', (msg) => { if (myRole() === 'guest') { hud.prompt(msg.text ?? null); promptUntil = performance.now() + 700; } });
+  onMessage('gprot', (msg) => { if (myRole() === 'guest') hud.protect(Number(msg.s) || 0); });   // the host tells a friend how long his paid-for peace lasts
   onMessage('gcaught', () => { if (myRole() === 'guest' && here()) caught(); });
   onMessage('gnoise', (msg) => { if (myRole() === 'guest') noise = Math.min(100, noise + (Number(msg.n) || 0)); });
   onMessage('gpaid', (msg) => { if (myRole() === 'guest') state.money -= Number(msg.price) || 0; });
@@ -873,6 +880,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
 
   // Run the guards (alone, or as the host for everyone). Returns false if nobody is here.
   let snapTimer = 0;
+  let protectSend = 0;
   let occupied = false;
   function simulate(dt) {
     const players = playersHere();
@@ -884,6 +892,14 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     occupied = true;
     alarmCtl.simulate(dt);
     posts.forEach((p) => p.update(dt, targetFor(p, players)));
+    // The paid-off peace on each player's screen: mine directly, a friend's by message (twice a second).
+    protectSend -= dt;
+    for (const pl of players) {
+      const left = Math.max(0, ...posts.map((p) => p.protectLeft(pl.id)));
+      if (here() && (pl.id === (isOnline() ? myNetId() : null))) hud.protect(left);
+      else if (pl.id && protectSend <= 0) sendTo(pl.id, { t: 'gprot', s: Math.round(left * 10) / 10 });
+    }
+    if (protectSend <= 0) protectSend = 0.5;
     worker.update(dt, players.reduce((a, b) => (flat2(a.position, worker.group.position) <= flat2(b.position, worker.group.position) ? a : b)));
     if (myRole() === 'host') {
       snapTimer += dt;

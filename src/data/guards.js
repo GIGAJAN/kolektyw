@@ -37,6 +37,12 @@ export const GUARD_TUNING = {
   chaseMaxTime: 7,          // s before his knee and his lungs give out
   giveUpFor: 5,             // s of wheezing
   bribedFor: 10,            // s of looking the other way
+  // After a bribe (#248): this guard AND his pair mate ignore that one player for protectFor seconds (they keep walking their route).
+  protectFor: 30,           // s of protection, counted from the payment
+  protectWarnGrace: 4,      // s after it runs out: he first shouts a warning and gives you this long to get away, before the shakedown starts again
+  protectBreakNoise: 0.9,   // 0..1 noise level (a landing, a sprint, see NOISE in data/stealth.js) that breaks the deal...
+  protectBreakDist: 5,      // m ...if you make it this close to one of the two
+  protectLoudKinds: ['grinder', 'gate', 'breaker', 'gunshot'],   // raid:noise events that break it as well when they go off within protectBreakDist of him
 
   bribePrice: 40,           // money
   dogChance: 0.5,           // chance, rolled each raid per guard, that he has a dog with him at all
@@ -394,6 +400,11 @@ export const GUARD_LINES = {
     { ru: 'Я ничего не видел. Ничего.', pl: 'Nic nie widziałem. Nic.' },
     { ru: 'Иди. И больше не попадайся... на этой неделе.', pl: 'Idź. I więcej się nie daj złapać... w tym tygodniu.' },
   ],
+  // The paid-for peace is over (#248): he warns you first, then the shakedown starts again.
+  warn: [
+    { ru: 'Я же сказал — проваливай отсюда!', pl: 'Mówiłem, spadaj stąd!' },
+    { ru: 'Хватит, погулял. Пшёл вон, пока я добрый.', pl: 'Dość tego chodzenia. Zmykaj, póki jestem dobry.' },
+  ],
 };
 
 // The second crew's own voices (russian, polish for us). A key missing here falls back to GUARD_LINES.
@@ -509,6 +520,10 @@ export const DUO_LINES = {
     bribed: [
       { ru: 'Умный мальчик. Иди. Пока.', pl: 'Mądry chłopiec. Idź. Na razie.' },
       { ru: 'Деньги не пахнут. Проваливай.', pl: 'Pieniądze nie śmierdzą. Spadaj.' },
+    ],
+    warn: [
+      { ru: 'Срок вышел, мальчик. Лучше исчезни.', pl: 'Termin minął, chłopcze. Lepiej zniknij.' },
+      { ru: 'Я предупреждал. Второй раз дороже.', pl: 'Ostrzegałem. Drugi raz jest drożej.' },
     ],
     beat: [
       { ru: 'Вот тебе, подонок!', pl: 'Masz, szumowino!' },
