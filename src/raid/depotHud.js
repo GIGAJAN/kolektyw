@@ -16,6 +16,7 @@ const HTML = `
   <div data-pl style="font-size:13px;color:#8e8a7c;margin-top:4px"></div>
 </div>
 <div data-prompt style="position:fixed;bottom:46px;left:50%;transform:translateX(-50%);background:#1a1c18;border:1px solid #9a8a4e;padding:10px 18px;color:#ffe3a8;font:13px/1.4 monospace;display:none;pointer-events:none"></div>
+<div data-protect style="position:fixed;top:92px;left:50%;transform:translateX(-50%);color:#9a8a4e;font:12px/1.4 monospace;letter-spacing:1px;text-shadow:0 0 6px #000;display:none;pointer-events:none"></div>
 <div data-caught style="position:fixed;inset:0;z-index:2;background:rgba(60,18,12,.55);display:none;align-items:center;justify-content:center;font:34px/1 monospace;letter-spacing:6px;color:#ffd9c0;pointer-events:none">ZŁAPANY</div>`;
 
 export function createDepotHud() {
@@ -25,8 +26,9 @@ export function createDepotHud() {
   document.body.appendChild(root);
   const el = (name) => root.querySelector(`[data-${name}]`);
   const ui = { who: el('who'), ru: el('ru'), pl: el('pl'), prompt: el('prompt'), caught: el('caught'),
-    health: el('health'), hurt: el('hurt') };
+    health: el('health'), hurt: el('hurt'), protect: el('protect') };
   let subTimer = 0;
+  let protectLeft = 0; // s of paid-for peace left (the line counts down by itself between updates from the depot)
   let noticeTimer = 0; // while > 0, a notice owns the prompt box (the guard can't overwrite it)
 
   const clearSubs = () => { ui.who.textContent = ''; ui.ru.textContent = ''; ui.pl.textContent = ''; };
@@ -34,7 +36,7 @@ export function createDepotHud() {
   return {
     show(visible) {
       root.style.display = visible ? 'block' : 'none';
-      if (!visible) { clearSubs(); noticeTimer = 0; this.prompt(''); this.caught(false); }
+      if (!visible) { clearSubs(); noticeTimer = 0; protectLeft = 0; this.drawProtect(); this.prompt(''); this.caught(false); }
     },
     // A guard says something: big Russian line, Polish underneath.
     say({ ru, pl, name }) {
@@ -69,6 +71,12 @@ export function createDepotHud() {
         ui.caught.appendChild(line);
       }
     },
+    // "Przymykają oko: 24 s" while the guards are paid off (#248). 0 hides it.
+    protect(secs) { protectLeft = Math.max(0, secs); this.drawProtect(); },
+    drawProtect() {
+      ui.protect.style.display = protectLeft > 0 ? 'block' : 'none';
+      if (protectLeft > 0) ui.protect.textContent = `Przymykają oko: ${Math.ceil(protectLeft)} s`;
+    },
     health(percent) { ui.health.style.width = `${percent}%`; },
     // A baton blow landed: the screen edges flash red for a moment.
     hurt() {
@@ -81,6 +89,7 @@ export function createDepotHud() {
         if (subTimer <= 0) clearSubs();
       }
       if (noticeTimer > 0) noticeTimer -= dt;
+      if (protectLeft > 0) { protectLeft -= dt; this.drawProtect(); }
     },
   };
 }
