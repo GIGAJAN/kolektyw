@@ -299,8 +299,9 @@ export function createPlayerControls(camera, colliders) {
     else waterTint.set(0);
     // Leaning: hold Q / E to put your head out to the side; add W to push it forward. Not while running or prone.
     const canLean = leaning && !running;
-    const wantSide = !canLean ? 0 : ((pressed.has('KeyE') || isDown('right')) ? 1 : 0) - ((pressed.has('KeyQ') || isDown('left')) ? 1 : 0);
-    const wantFwd = canLean && isDown('forward') ? 1 : 0;
+    const bothQE = pressed.has('KeyQ') && pressed.has('KeyE'); // Q + E together: straight forward
+    const wantSide = !canLean || bothQE ? 0 : ((pressed.has('KeyE') || isDown('right')) ? 1 : 0) - ((pressed.has('KeyQ') || isDown('left')) ? 1 : 0);
+    const wantFwd = canLean && (isDown('forward') || bothQE) ? 1 : 0;
     const ke = Math.min(1, dt * PLAYER.leanEase);
     lean += (wantSide - lean) * ke;
     leanFwd += (wantFwd - leanFwd) * ke;
