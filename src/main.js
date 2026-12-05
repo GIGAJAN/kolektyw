@@ -76,7 +76,7 @@ const courtyard = createCourtyard(camera, {
 
 // ?debug&scene=<id> in the address starts you straight in that location (handy for testing).
 const allPlaces = { ...places, cellar, courtyard };
-const startIn = allPlaces[DEBUG_SCENE] ? DEBUG_SCENE : RAID_LOCATIONS[0].id;
+const startIn = allPlaces[DEBUG_SCENE] ? DEBUG_SCENE : 'cellar'; // the game starts at home, in the cellar
 const views = createViews({ renderer, camera, player, colliders }, allPlaces, startIn);
 
 // Your own body in first person: legs, arms, the flashlight in your hand (src/raid/playerBody.js).
