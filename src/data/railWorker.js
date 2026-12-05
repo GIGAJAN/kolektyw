@@ -83,6 +83,16 @@ export const WORKER_TUNING = {
   inspectLasts: [10, 25],
   noticeRange: 6,      // m, placeholder "can see the theft" distance (the real check is the stealth agent's)
   alarmPause: 1.2,     // s of pointing before he runs off
+  // In the depot raid (src/raid/workerAI.js):
+  alarmFor: 1.5,       // s he points and shouts before he hurries to the guards
+  tellFor: 2.2,        // s he stays by the guard telling him, before going back to work
+  reportRange: 3,      // m from a guard at which he tells him
+  hutWaitMax: 90,      // s he waits at the hut door for a guard to be free before he gives up
+  spotsPerRaid: 6,     // work spots picked from the 8 beside the wagons' bogies
+  spotX: 1.9,          // m from the track's middle (the wagon is 2.8 m wide)
+  spotDZ: 3.6,         // m from a wagon's middle, level with its bogies
+  bushStand: { x: -7.3, z: 6, yaw: -Math.PI / 2 },   // ~1 m outside the grove at (-11, 6, rad 3.5), facing it
+  walkTimeout: 60,     // s: a walk that takes longer than this counts as arrived (never stuck for ever)
 };
 
 // Sounds (src/raid/sounds/workerSounds.js). All quiet on purpose: you hear him from 15-20 m

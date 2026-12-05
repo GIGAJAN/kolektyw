@@ -1,6 +1,6 @@
 # NPC: the railway worker (pracownik kolei)
 
-**Status: DRAFT.** A model, a data file and a viewer page. He is not in the raid yet.
+**Status: DRAFT.** A model, a data file, a viewer page, and (`src/raid/workerAI.js`) one worker in the depot raid who tells the guards about thefts he sees.
 Look at him: open `worker-room.html` (served locally, e.g. `python -m http.server 8123`, then `/worker-room.html`).
 
 ## Who he is
@@ -104,3 +104,12 @@ Code: `src/raid/workerSight.js` (`createWorkerEyes`), numbers in `src/data/worke
   Cutting with the grinder in his view counts the same way.
 - **Hearing never makes him report.** A noise (grinder, gate, door...) only makes him turn his head toward it for 3 s.
 - Hiding spots: behind a wagon or crate, lying under a wagon (cuts visibility), going dark, staying 12+ m away, or timing his pee break.
+
+## In the depot (workerAI.js)
+
+One worker per raid (new seed = new face and name each raid). He walks the guards' nav graph between 6 work spots beside the wagons' bogies, inspects each for 10-25 s,
+and every 3-5 min walks to the grove at (-11, 6) and pees for 25-40 s with his back to the yard (he sees nothing then). If `eyes.noticeTheft()` is true on `raid:took` or the grinder,
+he points and shouts ('Hej! Ochrona!') for 1.5 s, hurries (1.6 m/s) to the nearest guard who is not already hostile and out in the yard, and within 3 m tells him
+('Panie, tam kradną złom!', `GuardPost.reportTheft(spot)` puts the guard in `assist` towards the spot). No free guard: he waits at the hut door. Every seen theft is a new report.
+He has no collider (does not block you). Friends see him through the `gsnap` snapshot; a friend's own thefts do not reach the host's worker yet.
+Test hooks (`?debug`): `__z.worker.debug.teleport(x, z, yaw)`, `.pee()`, `.peeNow()`, `.work()`, `.info`.
