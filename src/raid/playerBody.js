@@ -104,7 +104,10 @@ export function startPlayerBody({ camera, player, views }) {
       // Both hands on the edge; as the edge drops below your shoulders the arms push down on their own.
       const e = pose.ledgeEdge;
       const f = (e.x - body.root.position.x) * fwd.x + (e.z - body.root.position.z) * fwd.z; // how far ahead of the body the edge is
-      hl.x = hr.x = aim(Math.max(0.1, f), e.y);
+      // The real edge is below the bottom of the screen while you haul (your eyes are just over it), so
+      // during the haul the gloves are held up into view; on the push-over they sink to the real spot.
+      const grip = aim(Math.max(0.1, f), e.y), push = THREE.MathUtils.clamp((pose.ledgeT - 0.6) / 0.4, 0, 1);
+      hl.x = hr.x = THREE.MathUtils.lerp(Math.max(grip, HANDS.ledgeGripArm), grip, push);
       hl.z = hr.z = 0;
       wantL = wantR = pose.ledgeT < 0.93;
     } else if (doorReach > 0) {
