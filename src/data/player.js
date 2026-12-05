@@ -12,6 +12,12 @@ export const PLAYER = {
   crouchEyeHeight: 1.05,   // C: eyes this high while crouching
   crouchSpeed: 1.5,        // m/s while crouching
   crouchEase: 9,           // how fast you go down / up (higher = snappier)
+  // Slide (#262): C while sprinting. Momentum carries you low, fast at first, then it fades to a crouch crawl.
+  slideTime: 1.0,          // seconds
+  slideSpeed: 7.0,         // m/s at the start, easing down to crouchSpeed at the end
+  slideEyeHeight: 0.5,     // eyes this high while sliding (fits under a freight wagon; prone is 0.35)
+  slideStamina: 0.15,      // share of the stamina bar it costs (taken once); less than this left = plain crouch
+  slideTilt: 0.08,         // radians the view rolls to the side during the slide
   jumpSpeed: 4.0,          // Space: upward speed at take-off (about 0.6 m high)
   gravity: 13,             // m/s² pulling you back down
   stepHeight: 0.4,         // you walk up anything this low without jumping

@@ -37,6 +37,9 @@ export function createPlayerControls(camera, colliders) {
   let prone = false;                // V: lying down (#147)
   let under = false;                // something solid right over your head (a wagon): you're in its shadow
   let climb = null;                 // the ladder you're on (#148): { base, top, exit }; exit null = a pole, nowhere to step off
+  let slide = null;                 // C while sprinting (#262): { dx, dz, t, release } direction is locked at the start
+  let roll = 0;                     // camera tilt during a slide (radians)
+  let lastRunning = false;          // were you sprinting last frame (so C can start a slide)
   let vault = null;                 // climbing over a sill or fence (#150): { from, to, h, t }
   let hidden = null;                // inside a hiding spot (#152): { spot, onLeave }
   let outdoors = false;             // set per place: up high outdoors you stand out against the sky
@@ -64,6 +67,13 @@ export function createPlayerControls(camera, colliders) {
       return;
     }
     if (e.code === 'KeyC') {
+      if (!prone && !crouch && grounded && lastRunning && !winded && stamina >= PLAYER.slideStamina && vel.lengthSq() > 1) {
+        const v = vel.length();
+        slide = { dx: vel.x / v, dz: vel.y / v, t: 0, release: false };
+        stamina -= PLAYER.slideStamina;
+        crouch = true; lean = 0;
+        return;
+      }
       if (prone) { if (roomFor(PLAYER.crouchEyeHeight)) { prone = false; crouch = true; } return; }
       if (crouch && !settings.crouchHold && !roomFor(PLAYER.eyeHeight)) return; // no room to stand
       crouch = settings.crouchHold ? true : !crouch; // toggle (default) or hold (Settings)
@@ -74,7 +84,11 @@ export function createPlayerControls(camera, colliders) {
       if (grounded) { vy = PLAYER.jumpSpeed * (1 - PLAYER.loadJump * load) * byDepth(WATER.jump, wade); grounded = false; crouch = false; }
     }
   });
-  window.addEventListener('keyup', (e) => { if (e.code === 'KeyC' && settings.crouchHold && roomFor(PLAYER.eyeHeight)) crouch = false; });
+  window.addEventListener('keyup', (e) => {
+    if (e.code !== 'KeyC' || !settings.crouchHold) return;
+    if (slide) slide.release = true; // stand up when the slide is over, not in the middle of it
+    else if (roomFor(PLAYER.eyeHeight)) crouch = false;
+  });
   // Would your head fit here at this eye height? (nothing between your knees and your eyes)
   const roomFor = (eyeH) => !isBlocked(camera.position.x - leanOff.x, camera.position.z - leanOff.z, colliders, feetY, eyeH);
   window.addEventListener('keyup', (e) => pressed.delete(e.code));
@@ -202,6 +216,11 @@ export function createPlayerControls(camera, colliders) {
     if (!isActive()) return;
     dt = Math.min(dt, 0.05); // after a lag spike, don't teleport through a wall
     camera.position.sub(leanOff); // move from where your body is, not where your head leans
+    // Slide tilt: add only the change to the camera's roll each frame, so mouse look keeps working.
+    const wantRoll = slide && !climb && !vault && !hidden ? PLAYER.slideTilt : 0;
+    const newRoll = roll + (wantRoll - roll) * Math.min(1, dt * 10);
+    camera.rotateZ(newRoll - roll);
+    roll = newRoll;
     if (climb) { climbStep(dt); return; }
     if (vault) { vaultStep(dt); return; }
     if (hidden) { hideStep(dt); return; }
@@ -216,11 +235,13 @@ export function createPlayerControls(camera, colliders) {
     step.set(0, 0, 0).addScaledVector(forward, ahead).addScaledVector(side, strafe);
 
     const wants = step.lengthSq() > 0;
+    // The slide ends after its time, or when you jump. Then you are crouched, or lying if a wagon is still over you.
+    if (slide && (slide.t >= PLAYER.slideTime || !grounded)) endSlide();
     // Sprinting uses stamina; run dry and you can't sprint until it has refilled a bit.
     if (winded && stamina >= PLAYER.sprintAgainAt) winded = false;
     const low = crouch || prone;
     const slow = !low && isDown('slow'); // hold Alt: quieter than walking, still standing
-    const running = wants && isDown('run') && !low && !slow && !winded;
+    const running = !slide && wants && isDown('run') && !low && !slow && !winded;
     // Wading: the real depth at your feet, followed smoothly so the slow-down never jerks.
     wade += (sampleWater(camera.position.x, camera.position.z, feetY) - wade) * Math.min(1, dt * WATER.easeIn);
     if (wade < 0.002) wade = 0;
@@ -232,21 +253,28 @@ export function createPlayerControls(camera, colliders) {
       stamina = Math.min(1, stamina + dt / (wants && !low ? PLAYER.refillWalking : PLAYER.refillStill));
     }
     // Where you want to go, at what speed (a heavy bag slows you down)...
-    const speed = (prone ? PLAYER.proneSpeed : crouch ? PLAYER.crouchSpeed : running ? PLAYER.runSpeed : slow ? SLOW_WALK.speed : PLAYER.walkSpeed)
+    const slideK = slide ? slide.t / PLAYER.slideTime : 0;
+    const speed = slide ? THREE.MathUtils.lerp(PLAYER.slideSpeed, PLAYER.crouchSpeed, 1 - (1 - slideK) * (1 - slideK)) * (1 - PLAYER.loadSlow * load)
+      : (prone ? PLAYER.proneSpeed : crouch ? PLAYER.crouchSpeed : running ? PLAYER.runSpeed : slow ? SLOW_WALK.speed : PLAYER.walkSpeed)
       * (1 - PLAYER.loadSlow * load) * Math.max(0.3, 1 - FALL.slowPerInjury * injuries) // a heavy bag, a hurt leg
       * (wade > 0 ? byDepth(WATER.slow, wade) * (running ? WATER.runExtra : 1) : 1);       // wading
-    if (wants) step.normalize().multiplyScalar(speed);
+    if (slide) { // locked direction, straight from the speed curve (no easing: it is momentum)
+      slide.t += dt;
+      step.set(slide.dx, 0, slide.dz).multiplyScalar(speed);
+      vel.set(step.x, step.z);
+    } else if (wants) step.normalize().multiplyScalar(speed);
     // ...and you ease into it and out of it, so the body has some weight.
     const ease = 1 - Math.exp(-dt / (wants ? PLAYER.speedUpTime : PLAYER.slowDownTime));
-    vel.x += (step.x - vel.x) * ease;
-    vel.y += (step.z - vel.y) * ease;
+    if (!slide) { vel.x += (step.x - vel.x) * ease; vel.y += (step.z - vel.y) * ease; }
     const moving = vel.lengthSq() > 0.04;
     lastMove = { moving, running };
+    lastRunning = running;
     if (vel.lengthSq() > 1e-6) {
       // Move along X and Z separately so you slide along walls instead of sticking.
       const reach = grounded ? PLAYER.stepHeight : PLAYER.mantle; // mid-jump you can grab an edge and climb up
       if (!tryMove(camera.position, vel.x * dt, 0, colliders, feetY, eye, reach)) vel.x = 0;
       if (!tryMove(camera.position, 0, vel.y * dt, colliders, feetY, eye, reach)) vel.y = 0;
+      if (slide && vel.lengthSq() < 1e-6) endSlide(); // hit a wall: the slide just stops
       bobTime += dt * (prone ? 4 : crouch ? 6 : running ? 12 : 9) * Math.min(1, vel.length() / PLAYER.walkSpeed + 0.3);
     }
 
@@ -276,7 +304,7 @@ export function createPlayerControls(camera, colliders) {
     }
 
     // Crouching eases you down and back up; a gentle head bob while walking.
-    eye += ((prone ? PLAYER.proneEyeHeight : crouch ? PLAYER.crouchEyeHeight : PLAYER.eyeHeight) - eye) * Math.min(1, dt * PLAYER.crouchEase);
+    eye += ((slide ? PLAYER.slideEyeHeight : prone ? PLAYER.proneEyeHeight : crouch ? PLAYER.crouchEyeHeight : PLAYER.eyeHeight) - eye) * Math.min(1, dt * PLAYER.crouchEase * (slide ? 2.5 : 1)); // drop fast into a slide
     // A hurt leg: the bob dips harder on every other step (a limp).
     const limp = injuries > 0 ? Math.max(0, Math.sin(bobTime / 2)) * 0.05 * Math.min(2, injuries) : 0;
     const targetBob = moving && grounded ? Math.sin(bobTime) * PLAYER.bobAmount * (prone ? 0.3 : crouch ? 0.5 : 1) - limp : 0;
@@ -298,8 +326,16 @@ export function createPlayerControls(camera, colliders) {
     const headTop = feetY + eye;
     under = colliders.some((b) => b.min.y >= headTop - 0.05 && b.min.y < headTop + PLAYER.coverAbove &&
       camera.position.x > b.min.x && camera.position.x < b.max.x && camera.position.z > b.min.z && camera.position.z < b.max.z);
-    reportMovement({ moving, running, crouch, prone, under, high: outdoors && feetY > PLAYER.skylineFrom, slow, dt, panting, load, x: camera.position.x, z: camera.position.z });
+    reportMovement({ moving, running, crouch, prone, under, slide: !!slide, high: outdoors && feetY > PLAYER.skylineFrom, slow, dt, panting, load, x: camera.position.x, z: camera.position.z });
     staminaBar.set(stamina, winded);
+  }
+
+  function endSlide() {
+    const release = slide.release;
+    slide = null;
+    crouch = true;
+    if (!roomFor(PLAYER.crouchEyeHeight)) { prone = true; crouch = false; } // still under a wagon: lie down instead of getting stuck
+    else if (release && roomFor(PLAYER.eyeHeight)) crouch = false;          // crouch-hold: C was let go during the slide
   }
 
   // On a ladder: W up, S down, nothing else. Off the top you step onto the roof; off the bottom, the ground.
@@ -333,7 +369,7 @@ export function createPlayerControls(camera, colliders) {
   function startVault(to, height) {
     if (climb || vault || !grounded || isBlocked(to.x, to.z, colliders, feetY, PLAYER.eyeHeight)) return false; // no room on the other side
     vault = { from: camera.position.clone(), to: to.clone(), h: height, feet0: feetY, t: 0 };
-    crouch = false; prone = false; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
+    crouch = false; prone = false; slide = null; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
     return true;
   }
   function vaultStep(dt) {
@@ -359,7 +395,7 @@ export function createPlayerControls(camera, colliders) {
   function hideIn(spot, onLeave) {
     if (climb || vault || hidden || !grounded) return false;
     hidden = { spot, onLeave };
-    crouch = false; prone = false; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
+    crouch = false; prone = false; slide = null; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
     return true;
   }
   function leaveHide() {
@@ -388,14 +424,14 @@ export function createPlayerControls(camera, colliders) {
     if (climb) return;
     // A pole has no fixed rungs: you take hold on the side you are standing (depotCatenary.js).
     climb = ladder.baseFor ? { ...ladder, base: ladder.baseFor(camera.position.x, camera.position.z) } : ladder;
-    crouch = false; prone = false; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
+    crouch = false; prone = false; slide = null; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
     if (feetY > ladder.top / 2) feetY = ladder.top - 0.05; // over the edge and onto the rungs
   }
 
   // A new place: back on the floor, standing up.
   function resetVertical() {
     feetY = 0; vy = 0; wade = 0; waterTint.set(0); grounded = true; crouch = false; prone = false; eye = PLAYER.eyeHeight;
-    vel.set(0, 0); lean = 0; leanOff.set(0, 0, 0); climb = null; vault = null;
+    vel.set(0, 0); lean = 0; leanOff.set(0, 0, 0); climb = null; vault = null; slide = null;
     if (hidden) { const h = hidden; hidden = null; h.onLeave?.(); }
   }
 
