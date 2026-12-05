@@ -9,6 +9,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A new push to the same PR cancels the older, now pointless run.
+concurrency:
+  group: smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   smoke:
     runs-on: ubuntu-latest

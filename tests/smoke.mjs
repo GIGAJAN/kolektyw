@@ -26,61 +26,80 @@ const browser = await chromium.launch({
 });
 
 // Opens a fresh page that records errors under the given scenario name.
-async function openPage(scenario, path) {
+// `sink` lets a scenario collect its errors apart from the rest (the depot does).
+async function openPage(scenario, path, sink = problems) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const record = (text) => {
     if (IGNORED.some((re) => re.test(text))) return;
-    problems.push({ scenario, text });
+    sink.push({ scenario, text });
   };
   page.on('console', (m) => {
     if (m.type() === 'error') record(`console error: ${m.text()} ${m.location().url || ''}`.trim());
   });
   page.on('pageerror', (e) => record(`uncaught error: ${e.message}`));
   page.on('requestfailed', (r) => record(`request failed: ${r.url()} (${r.failure()?.errorText})`));
-  await page.goto(`${BASE}${path}`, { waitUntil: 'load' }).catch((e) => record(`could not open ${path}: ${e.message}`));
+  // 90 s: with pages loading side by side, one can take longer than the default 30 s.
+  await page.goto(`${BASE}${path}`, { waitUntil: 'load', timeout: 90000 }).catch((e) => record(`could not open ${path}: ${e.message}`));
   return page;
 }
 
-async function checkCanvas(scenario, page) {
+async function checkCanvas(scenario, page, sink = problems) {
   const hasCanvas = await page.evaluate(() => !!document.querySelector('canvas')).catch(() => false);
-  if (!hasCanvas) problems.push({ scenario, text: 'no <canvas> on the page (WebGL did not start)' });
+  if (!hasCanvas) sink.push({ scenario, text: 'no <canvas> on the page (WebGL did not start)' });
 }
 
-// Clean shots for the README: the same view, without the "click to play"
-// pause screen (and the title screen, which the ?debug starts skip), the version badge, the controls hint and the debug button.
-// The in-game HUD (bag, money, clock) stays, because it is part of the game.
-async function readmeShot(page, name) {
+// Hides the pause screen and the other overlays for a clean picture.
+// The game re-shows the pause screen every 500 ms (playerControls.js sets its
+// inline display), so a plain inline `display:none` is undone before the shot.
+// A stylesheet rule with !important wins over that inline style.
+async function hideOverlays(page) {
   await page.evaluate(() => {
+    const style = document.createElement('style');
+    style.textContent = '[data-smoke-hide]{display:none !important}';
+    document.head.appendChild(style);
     for (const el of document.querySelectorAll('body > div')) {
-      if (/KLIKNIJ|podglÄ…d lokalny|wersja:/.test(el.textContent)) el.style.display = 'none';
+      if (/KLIKNIJ|podgl¹d lokalny|wersja:/.test(el.textContent)) el.dataset.smokeHide = '';
     }
-    for (const sel of ['#hint', '#switch-view']) {
-      const el = document.querySelector(sel);
-      if (el) el.style.display = 'none';
-    }
+    for (const sel of ['#hint', '#switch-view']) document.querySelector(sel)?.setAttribute('data-smoke-hide', '');
   }).catch(() => {});
   await wait(300);
+}
+
+// Clean shots for the README: the same view, without the pause screen (and the
+// title screen, which the ?debug starts skip), the version badge, the controls
+// hint and the debug button. The in-game HUD (bag, money, clock) stays, because it is part of the game.
+async function readmeShot(page, name) {
+  await hideOverlays(page);
   await page.screenshot({ path: `${SHOTS}readme-${name}.png` });
 }
 
-// Scenario 1: raid view, then the cellar view via the switch button.
-{
+// Each job opens its own page, so independent jobs can run side by side.
+// The fixed waits are what made the check slow (~4 min one after another).
+const jobs = [];
+
+// Scenario 1: raid view, the boiler house, then the cellar view via the switch button.
+jobs.push(async () => {
   const s = 'start page';
-  let page = await openPage(s, '/');
+  const page = await openPage(s, '/');
   await wait(6000);
   await checkCanvas(s, page);
   await page.screenshot({ path: `${SHOTS}raid.png` });
   await page.close();
+});
 
-  // The title screen now covers `/`, so the README shot of the boiler house starts in it directly.
-  page = await openPage(s + ' (boiler house)', '/?debug&scene=building');
+// The title screen now covers `/`, so the README shot of the boiler house starts in it directly.
+jobs.push(async () => {
+  const page = await openPage('start page (boiler house)', '/?debug&scene=building');
   await wait(4000);
   await readmeShot(page, 'boiler-house');
   await page.close();
+});
 
-  // The skip button is a debug tool (only visible with ?debug since #69),
-  // so reach the cellar through /?debug. Before #69, ?debug is simply ignored.
-  page = await openPage(s + ' (?debug)', '/?debug');
+// The skip button is a debug tool (only visible with ?debug since #69),
+// so reach the cellar through /?debug. Before #69, ?debug is simply ignored.
+jobs.push(async () => {
+  const s = 'start page';
+  const page = await openPage(s + ' (?debug)', '/?debug');
   await wait(4000);
   const btn = await page.$('#switch-view:visible');
   if (btn) {
@@ -92,41 +111,43 @@ async function readmeShot(page, name) {
     problems.push({ scenario: s, text: 'button #switch-view not visible on /?debug' });
   }
   await page.close();
-}
+});
 
 // Scenario 2: depot. Depending on whether the debug switch exists yet, one
 // of the two URLs is the way in; at least one must load cleanly.
-{
+jobs.push(async () => {
   const variants = ['/?scene=depot', '/?debug&scene=depot'];
   const results = [];
   for (const [i, path] of variants.entries()) {
     const s = `depot ${path}`;
-    const before = problems.length;
-    const page = await openPage(s, path);
+    const errors = [];
+    const page = await openPage(s, path, errors);
     await wait(8000);
-    await checkCanvas(s, page);
+    await checkCanvas(s, page, errors);
     await page.screenshot({ path: `${SHOTS}${i === 0 ? 'depot' : 'depot-debug'}.png` });
     if (path.includes('debug')) await readmeShot(page, 'depot');
     await page.close();
-    results.push({ path, errors: problems.splice(before) });
+    results.push({ path, errors });
   }
   if (results.some((r) => r.errors.length === 0)) {
     console.log('Depot opened cleanly via: ' + results.filter((r) => !r.errors.length).map((r) => r.path).join(', '));
   } else {
     for (const r of results) problems.push(...r.errors);
   }
-}
+});
 
 // Scenario 3: generated buildings (#20). Fixed seeds, so the screenshots are
 // comparable from run to run. Any error while building one fails the check.
 for (const [scene, seed] of [['kolkhoz', 1], ['kolkhoz', 7], ['panelBlock', 1], ['phoneExchange', 1], ['radarBase', 1]]) {
-  const s = `${scene} seed ${seed}`;
-  const page = await openPage(s, `/?debug&scene=${scene}&seed=${seed}`);
-  await wait(6000);
-  await checkCanvas(s, page);
-  await page.screenshot({ path: `${SHOTS}${scene}-${seed}.png` });
-  if (scene === 'kolkhoz' && seed === 1) await readmeShot(page, 'kolkhoz');
-  await page.close();
+  jobs.push(async () => {
+    const s = `${scene} seed ${seed}`;
+    const page = await openPage(s, `/?debug&scene=${scene}&seed=${seed}`);
+    await wait(6000);
+    await checkCanvas(s, page);
+    await page.screenshot({ path: `${SHOTS}${scene}-${seed}.png` });
+    if (scene === 'kolkhoz' && seed === 1) await readmeShot(page, 'kolkhoz');
+    await page.close();
+  });
 }
 
 // Scenario 4: the courtyard with the space elevator build site (#88): the bare site, the finished
@@ -138,13 +159,25 @@ for (const [name, path, shot] of [
   ['courtyard ending ride', '/?debug&scene=courtyard&elevator=6&ending=14', 'courtyard-ride'],
   ['courtyard credits', '/?debug&scene=courtyard&elevator=6&ending=26', 'courtyard-credits'],
 ]) {
-  const page = await openPage(name, path);
-  await wait(name === 'courtyard' || name === 'courtyard stage 0' ? 6000 : 12000);
-  await checkCanvas(name, page);
-  await page.screenshot({ path: `${SHOTS}${shot}.png` });
-  if (shot === 'courtyard') await readmeShot(page, 'courtyard');
-  await page.close();
+  jobs.push(async () => {
+    const page = await openPage(name, path);
+    await wait(name === 'courtyard' || name === 'courtyard stage 0' ? 6000 : 12000);
+    await checkCanvas(name, page);
+    // The ending plays under the pause screen; hide it so the ride itself shows.
+    if (path.includes('ending')) await hideOverlays(page);
+    await page.screenshot({ path: `${SHOTS}${shot}.png` });
+    if (shot === 'courtyard') await readmeShot(page, 'courtyard');
+    await page.close();
+  });
 }
+
+// Run the jobs two at a time. Three at once made a page time out (#276); too many and the software-rendered
+// WebGL starves the CPU; SMOKE_PARALLEL=1 gives the old one-by-one run.
+const PARALLEL = Math.max(1, Number(process.env.SMOKE_PARALLEL) || 2);
+const queue = [...jobs];
+await Promise.all(Array.from({ length: PARALLEL }, async () => {
+  while (queue.length) await queue.shift()();
+}));
 
 await browser.close();
 
