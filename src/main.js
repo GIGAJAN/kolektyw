@@ -16,7 +16,7 @@ import { startNetAvatars } from './net/avatars.js';
 import { createNetBadge } from './net/lobby.js';
 import { startSharedCellar } from './net/sharedCellar.js';
 import { startPlayerBody } from './raid/playerBody.js';
-import { startFullscreenKey } from './ui/fullscreen.js';
+import { startFullscreenKey } from './ui/altEnter.js';
 import { startWorldClock } from './world/clock.js';
 import { setDebugContext } from './ui/debugMenu.js';
 import { startClockHud } from './ui/clockHud.js';
