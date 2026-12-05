@@ -12,6 +12,7 @@ export const tierOf = (loc) => loc.tier ?? 1;
 
 // Returns { locked, need }: `need` is the cheapest vehicle that opens it ('' if none needed).
 export function accessOf(loc) {
+  if (loc.noVehicleNeeded) return { locked: false, need: '' }; // e.g. the depot: open from the start
   const tier = tierOf(loc);
   const need = tier <= 1 ? '' : (vehicleForTier(tier)?.name ?? '');
   return { locked: !canReachTier(tier), need };
