@@ -42,7 +42,8 @@ export function startPlayerBody({ camera, player, views }) {
       setBodyPoints(points);
     }
     // Edges darken while you sneak; not in a locker, the elevator or a cutscene (cuffScene has its own).
-    updateSneakVignette(own && (pose.crouch || pose.prone), dt);
+    // Off behind the pause screen and other panels too (isActive is false there).
+    updateSneakVignette(own && player.isActive() && (pose.crouch || pose.prone), dt);
     if (!own) { lensAt = null; return; }
 
     euler.setFromQuaternion(camera.quaternion);
