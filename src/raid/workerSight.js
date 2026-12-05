@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { WORKER_SIGHT as W } from '../data/workerSight.js';
 import { EYE } from '../data/stealth.js';
-import { sightMargin, eyeSensitivity, fillFactor, coverOf, moveLevelOf } from './detection.js';
+import { sightMargin, eyeSensitivity, fillFactor, coverOfHits, moveLevelOf } from './detection.js';
 import { blocksSight } from './navObstacles.js';
 
 const _eye = new THREE.Vector3();
@@ -24,6 +24,7 @@ const norm180 = (d) => ((d + 180) % 360 + 360) % 360 - 180;
 export function createWorkerEyes({ blockers = [], sightBoxes = null } = {}) {
   const eyes = {
     awareness: 0,          // 0..1: how sure he is that he is looking at the player (like a guard's awareness)
+    cover: 1,              // 1 = he sees all of you, less = only a part (a head alone); read by the HUD tick
     seeMargin: 0,          // >= 1 means the player is bright enough / near enough for him right now
     seeing: false,         // clear view of the player this very frame (awareness may still be building)
     sinceSure: Infinity,   // s since he last was sure (awareness >= sureAt while seeing)
@@ -83,10 +84,10 @@ export function createWorkerEyes({ blockers = [], sightBoxes = null } = {}) {
         const close = dist <= W.closeRange && Math.abs(off) <= W.closeCone / 2;
         if (close || eyeSensitivity(off, opts.eyeScale, opts.moveLevel) > 0) {
           const points = player.points ?? [player.position];
-          let clear = 0;
-          for (const pt of points) if (clearLine(workerGroup.position, pt)) clear++;
-          if (clear > 0) {
-            eyes.seeMargin = sightMargin((player.vis ?? 1) * 100, dist, close ? 0 : off, opts, coverOf(clear / points.length), player.hidden ?? 0) * (close ? W.closeBoost : 1);
+          const hits = points.map((pt) => clearLine(workerGroup.position, pt));
+          eyes.cover = hits.some(Boolean) ? coverOfHits(hits) : 1;   // a head alone is a small target (data/stealth.js FIGURE)
+          if (hits.some(Boolean)) {
+            eyes.seeMargin = sightMargin((player.vis ?? 1) * 100, dist, close ? 0 : off, opts, eyes.cover, player.hidden ?? 0) * (close ? W.closeBoost : 1);
             seen = eyes.seeMargin >= 1;
           }
         }
@@ -146,6 +147,7 @@ export function createWorkerEyes({ blockers = [], sightBoxes = null } = {}) {
       hearThreshold: Infinity, viewDistance: eyes.busy ? 0 : W.viewDistance, eyeScale: W.coneAngle / EYE.refCone,
       closeRange: W.closeRange, closeCone: W.closeCone, closeBoost: W.closeBoost,   // so the bar's tick matches the close-range rule
       muffle: () => 1,
+      cover: eyes.cover,
     };
   };
 
