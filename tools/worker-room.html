@@ -73,11 +73,11 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createBoilerRoom } from './src/testRoom/boilerRoom.js';
-import { createWorker, animateWorker, setWorkerPose } from './src/raid/workerModel.js';
-import { rollWorkerName, WORKER_TUNING as T } from './src/data/railWorker.js';
-import { initAudio, setActiveScene, audioContext } from './src/audio/audio.js';
-import { createWorkerSounds } from './src/raid/sounds/workerSounds.js';
+import { createBoilerRoom } from '../src/testRoom/boilerRoom.js';
+import { createWorker, animateWorker, setWorkerPose } from '../src/raid/workerModel.js';
+import { rollWorkerName, WORKER_TUNING as T } from '../src/data/railWorker.js';
+import { initAudio, setActiveScene, audioContext } from '../src/audio/audio.js';
+import { createWorkerSounds } from '../src/raid/sounds/workerSounds.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));

@@ -61,10 +61,10 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createBoilerRoom } from './src/testRoom/boilerRoom.js';
-import { createGuard, animateGuard, setBeamOn, aimBeam, setStrikePose } from './src/raid/guardModel.js';
-import { createDog, animateDog } from './src/raid/dogModel.js';
-import { rollGuardName, rollDogName, GUARD_TUNING, GUARD_VARIANT_TUNING } from './src/data/guards.js';
+import { createBoilerRoom } from '../src/testRoom/boilerRoom.js';
+import { createGuard, animateGuard, setBeamOn, aimBeam, setStrikePose } from '../src/raid/guardModel.js';
+import { createDog, animateDog } from '../src/raid/dogModel.js';
+import { rollGuardName, rollDogName, GUARD_TUNING, GUARD_VARIANT_TUNING } from '../src/data/guards.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
