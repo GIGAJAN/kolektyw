@@ -3,7 +3,6 @@
 // "I cut wire 3" and is shown the host's picture, which rides along with the guards' snapshot).
 // The state itself is officeAlarm.js; the guards' behaviour is GuardPost's 'cordon' state (guardAI.js).
 import * as THREE from 'three';
-import { OFFICE_ALARM as A } from '../data/officeAlarm.js';
 import { send, onMessage, myRole } from '../net/net.js';
 import { createSiren } from './depotAlarmSiren.js';
 import { setNoteWire } from './officeWireNote.js';
@@ -11,15 +10,16 @@ import { ringPoints, assignRing } from './officeCordon.js';
 
 /**
  * yard: the fence's inner rectangle (the guards' ring stays inside it). office: from createOffice().place(); substation: from createSubstation(); alarm: createOfficeAlarm().
- * here(): am I in the depot now. mirroring(): am I a friend following the host. bumpNoise(level): jumps the HAŁAS bar.
+ * here(): am I in the depot now. mirroring(): am I a friend following the host.
  */
-export function createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox, yard, here, mirroring, bumpNoise, isPlaying, shock = () => {} }) {
+export function createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox, yard, here, mirroring, isPlaying, shock = () => {} }) {
   const siren = createSiren(office.beacon.hornAt, scene);
 
   const bang = () => {   // a gunshot-sized noise for everyone who is in the depot
     if (!here()) return;
-    bumpNoise(100);
-    window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'gunshot', amount: 1 } }));
+    // The siren is not the player's noise: no HAŁAS bump, and its own kind ('siren') that only the music reacts to
+    // (guards, the railway worker, bribes and soldiers all ignore it), so the alarm changes no detection value.
+    window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'siren', amount: 1 } }));
   };
 
   // --- the guards: a ring round the office while the siren rings (and a few seconds after) ---
@@ -59,7 +59,6 @@ export function createDepotAlarm({ scene, camera, office, substation, alarm, pos
     update(dt) {
       office.beacon.update(dt, alarm.ringing);
       siren.update(alarm.ringing);
-      if (alarm.ringing) bumpNoise(A.holdNoise);     // the bar stays up as long as the bell rings
       substation.update(dt, alarm, isPlaying(), () => { bang(); office.flicker(); });
       if (alarm.armed && office.zone.containsPoint(camera.position)) trigger();   // got in by some other way than the door
     },

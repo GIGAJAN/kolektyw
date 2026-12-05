@@ -4,7 +4,6 @@
 export const OFFICE_ALARM = {
   ringSeconds: 75,       // s the siren rings by itself before it gives up
   cordonLinger: 8,       // s the guards keep standing at the building after the siren stops
-  holdNoise: 100,        // the HAŁAS bar is kept at this while the siren rings (0..100)
   sirenVolume: 1,
   sirenRefDistance: 26,  // m: 3D sound, full volume this close, still clearly heard across the yard
   sirenMaxDistance: 400,

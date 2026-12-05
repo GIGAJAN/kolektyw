@@ -18,7 +18,10 @@
 //
 // While the depot office's alarm rings every guard is in CORDON: he walks to his point on a ring round the building
 // (depot.js hands it out), faces the wall with his torch on it and stands there. He still sees and hears like on
-// patrol: if you run out, the usual suspicion / summon / chase takes over, and he comes back to the ring afterwards.
+// patrol, with seeing first: once he SEES you (awareness full) he goes straight to the chase (no shout, no talk, no deal).
+// Only hearing you (or half-seeing) sends him to check as usual. He does NOT answer his mates' calls (the ring must hold so you
+// can't slip out) and the siren itself is no noise for anybody: it changes no detection value. After the chase or the search
+// he comes back to the ring while the alarm rings.
 //
 // He only hits you if you are standing in front of him and refuse to pay. He only sets
 // the dog on you if you ignore him for the whole countdown. Freezing beats his ears,
@@ -55,7 +58,7 @@ export const HOSTILE_STATES = ['close', 'shakedown', 'beat', 'release', 'chase',
 const SWING_PHASES = ['windup', 'strike', 'recover'];
 // Lines that carry across the yard: whoever says one calls the calm guards in earshot (callOthers).
 const CALL_KEYS = ['summonStart', 'summon', 'summonLate', 'beat', 'release', 'chase', 'spot', 'aim'];
-// Guards who answer a call. Not asleep / vodka (the hut's own rules), bribed, cordon or already after you.
+// Guards who answer a call. Not asleep / vodka (the hut's own rules), bribed, on the alarm ring (cordon) or already after you.
 const CALLABLE = ['patrol', 'smoke', 'drink', 'investigate', 'giveup', 'join', 'suspicious'];
 const YOUNG_HOT = ['approach', 'aim', 'chase'];   // the young one is on your case: the old one comes too
 
@@ -1112,6 +1115,14 @@ export class GuardPost {
         }
         // He watches and listens as on patrol (no arrival grace: he has been here a while).
         this.watch(this.sees(dist, toPlayer, swayDeg, player), player, dt);
+        // Seeing has priority: a real sighting is the chase at once (no shout, no talk, no bribe).
+        if (this.awareness >= 1) {
+          this.lastKnown.copy(player.position);
+          this.overdue = true;
+          this.say('chase');
+          this.setState('chase');
+          break;
+        }
         // (The dog smells you through the office walls from 22 m away: that must not keep a dog guard standing short of his place on the ring.)
         if (this.awareness >= 0.5 || this.hears(dist, player) || (onRing && this.dogSmells(player))) {
           this.lastKnown.copy(player.position);
@@ -1236,7 +1247,8 @@ export class GuardPost {
         if (this.sayTimer > 2.2) { this.say('suspicious'); this.sayTimer = 0; }
         // He needs a real sighting to commit — hearing alone only makes him shout.
         this.watch(this.sees(dist, toPlayer, swayDeg, player), player, dt, 1.5);
-        if (this.awareness >= 1 && this.timer > T.reactionDelay && this.alarmed) {
+        // After the cap gun, or while the office alarm rings (he came off the ring): no talk, straight after you.
+        if (this.awareness >= 1 && this.timer > T.reactionDelay && (this.alarmed || this.cordon)) {
           this.overdue = true;
           this.say('chase');
           this.setState('chase');
