@@ -7,7 +7,7 @@ import { createWorker, setWorkerPose, animateWorker, setWorkerHead, workerHeadYa
 import { createWorkerEyes } from './workerSight.js';
 import { createWorkerSounds } from './sounds/workerSounds.js';
 import { createSpeechBubble } from './guardBubble.js';
-import { followPath } from './navGraph.js';
+import { followPath, findPath } from './navGraph.js';
 import { WAGONS } from './depotWagons.js';
 import { WORKER_LOOK as L } from '../data/workerSight.js';
 import { WORKER_TUNING as T, rollWorkerName } from '../data/railWorker.js';
@@ -47,7 +47,7 @@ export function createRailWorker({ scene, navGraph, heightAt, blockers = [], sig
   const w = {
     state: 'work', phase: 'walk', t: 0, dur: 0,
     spots: [], spotIdx: -1, pathSt: {}, peeIn: 0, walkT: 0,
-    guard: null, spot: new THREE.Vector3(), hutWait: 0, moving: false, hurrying: false, pose: 'idle', peeLeft: 0,
+    guard: null, spot: new THREE.Vector3(), hutWait: 0, reportT: 0, repickIn: 0, stuckT: 0, goalRoom: null, moving: false, hurrying: false, pose: 'idle', peeLeft: 0,
     head: 0, headTarget: 0, glanceIn: 0, glanceLeft: 0, aroundIn: 0, around: null,   // where his head points, glances, look-arounds
   };
 
@@ -103,21 +103,26 @@ export function createRailWorker({ scene, navGraph, heightAt, blockers = [], sig
   }
   function goPee() { startWalk(); setState('toPee'); }
 
-  // The guard to tell: the nearest one who is not already on your case, and out in the yard (not inside the hut/office).
+  // Length of the walk to a point along the nav graph (the real shortest route, not a straight line).
+  function routeLen(to) {
+    const p = root.position;
+    const r = findPath(navGraph, p, to);
+    let len = 0, prev = p;
+    for (const q of r.pts) { len += flat(prev, q); prev = q; }
+    return r.found ? len : len + flat(prev, to) + 25;   // no way round: a heavy penalty, but still a candidate
+  }
+  // The guard to tell: the one with the SHORTEST WALK, not on your case. One inside the hut/an office counts too:
+  // his goal is that room's door (reaching it = shouting in).
   function pickGuard() {
     let best = null, bd = Infinity;
     for (const g of guards()) {
       if (g.isHostile() || g.state === 'cordon') continue;
-      if (g.allRooms().some((rm) => rm.inside(g.guard.position, 0.3))) continue;
-      const d = flat(g.guard.position, root.position);
-      if (d < bd) { bd = d; best = g; }
+      const room = g.allRooms().find((rm) => rm.inside(g.guard.position, 0.3)) ?? null;
+      const goal = room ? room.door.out : g.guard.position;
+      const d = routeLen(goal);
+      if (d < bd) { bd = d; best = { g, room }; }
     }
     return best;
-  }
-  // A guard in the hut (asleep, drinking): reachable from its door.
-  function guardAtHut() {
-    if (!hutDoor) return null;
-    return guards().find((g) => !g.isHostile() && g.state !== 'cordon' && flat(g.guard.position, hutDoor.out) < 7) ?? null;
   }
   const theftAt = () => eyes.theftSpot ?? eyes.lastPlayerPos;
 
@@ -210,30 +215,43 @@ export function createRailWorker({ scene, navGraph, heightAt, blockers = [], sig
       case 'alarm': {
         pose = 'alarm';
         turnTo(Math.atan2(w.spot.x - root.position.x, w.spot.z - root.position.z), dt, 6);   // points at the player
-        if (w.t > T.alarmFor) { w.guard = null; w.hutWait = 0; startWalk(); setState('report'); }
+        if (w.t > T.alarmFor) { w.guard = null; w.goalRoom = null; w.hutWait = 0; w.reportT = 0; w.repickIn = 0; w.stuckT = 0; startWalk(); setState('report'); }
         break;
       }
       case 'report': {
+        // He RUNS to the guard with the shortest walk and tells him; never stands for good (see the safety nets).
         w.hurrying = true;
-        let g = pickGuard();
-        w.guard = g;
-        let goal = g ? g.guard.position : hutDoor?.out;
-        if (!goal) { nextSpot(); break; }
-        const near = g ? flat(g.guard.position, root.position) < T.reportRange : (hutDoor && flat(hutDoor.out, root.position) < 1.5);
-        if (near) {
-          if (!g) g = w.guard = guardAtHut();
-          if (g) {
-            g.reportTheft(w.spot);
-            bubble?.say(LINES.tell);
-            setState('tell');
-            break;
-          }
-          // At the door and nobody free: wait for the first one who is.
-          w.hutWait += dt; w.hurrying = false;
-          if (w.hutWait > T.hutWaitMax) nextSpot();
+        w.reportT += dt; w.repickIn -= dt;
+        w.walkT = 0;                              // this walk never "times out" into standing still
+        if (w.repickIn <= 0) { w.repickIn = 2; const c = pickGuard(); w.guard = c?.g ?? null; w.goalRoom = c?.room ?? null; }
+        let g = w.guard;
+        if (g && (g.isHostile() || g.state === 'cordon')) { w.guard = g = null; w.repickIn = 0; }   // he got busy with you meanwhile
+        const tellNow = (who) => { who.reportTheft(w.spot); w.guard = who; bubble?.say(LINES.tell); setState('tell'); };
+        if (!g) {
+          // Nobody can be told right now: wait a moment (a guard may be free soon), then back to work.
+          w.hurrying = false; w.hutWait += dt;
+          if (w.hutWait > T.noGuardWait) nextSpot();
+          break;
+        }
+        w.hutWait = 0;
+        const gp = g.guard.position;
+        const goal = w.goalRoom ? w.goalRoom.door.out : gp;
+        const near = w.goalRoom ? flat(goal, root.position) < 1.5 : flat(gp, root.position) < T.reportRange;
+        if (near) { tellNow(g); break; }
+        // Safety net: far too long on the way: he shouts to the nearest free guard from where he is and goes back to work.
+        if (w.reportT > T.reportMax) {
+          let best = null, bd = Infinity;
+          for (const o of guards()) { if (o.isHostile() || o.state === 'cordon') continue; const d = flat(o.guard.position, root.position); if (d < bd) { bd = d; best = o; } }
+          if (best) tellNow(best); else nextSpot();
           break;
         }
         walk(_v.set(goal.x, 0, goal.z), T.hurry, dt, now);
+        // The way ends short of him (he sits / stands against a wall, a seat or a box): he calls out from where he is.
+        w.stuckT = w.moving ? 0 : w.stuckT + dt;
+        if (w.stuckT > T.stuckFor) {
+          if (flat(goal, root.position) < T.callRange) { tellNow(g); break; }
+          w.stuckT = 0; startWalk();             // far and blocked: plan again
+        }
         break;
       }
       case 'tell': {
@@ -287,6 +305,8 @@ export function createRailWorker({ scene, navGraph, heightAt, blockers = [], sig
     pee: () => { w.peeIn = 0; if (w.state === 'work') goPee(); },
     peeNow: () => { setPos(T.bushStand.x, T.bushStand.z); root.rotation.y = T.bushStand.yaw; setState('pee'); w.dur = 30; },
     work: () => nextSpot(),
+    alarm: (x, z) => { w.spot.set(x, 0, z); if (w.state === 'work') { setState('alarm'); sounds?.say('alarm'); bubble?.say(LINES.alarm); } },
+    guards: () => guards(),
     get info() { return { state: w.state, phase: w.phase, pose: w.pose, spot: w.spots[w.spotIdx], guard: w.guard?.variant, x: root.position.x, z: root.position.z }; },
   };
 

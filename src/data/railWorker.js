@@ -76,7 +76,7 @@ export const WORKER_LOOK = {
 
 export const WORKER_TUNING = {
   amble: 1.35,         // m/s, strolling between the wagons
-  hurry: 2.1,          // m/s, going to report a theft
+  hurry: 3.4,          // m/s, RUNNING to report a theft
   peeFirst: [60, 140], // s until the first break of a raid (so it is not at second 0)
   peeEvery: [180, 300],// s between breaks: every 3-5 minutes of game time
   peeLasts: [25, 40],  // s at the bush
@@ -87,7 +87,10 @@ export const WORKER_TUNING = {
   alarmFor: 1.5,       // s he points and shouts before he hurries to the guards
   tellFor: 2.2,        // s he stays by the guard telling him, before going back to work
   reportRange: 3,      // m from a guard at which he tells him
-  hutWaitMax: 90,      // s he waits at the hut door for a guard to be free before he gives up
+  noGuardWait: 10,     // s he waits when no guard at all can be told, before he goes back to work
+  reportMax: 30,       // s: safety net, after this long on the way he shouts to the nearest guard and goes back to work
+  stuckFor: 1.5,       // s without moving on the way to a guard (the path ends short of him) before he calls out
+  callRange: 6,        // m: within this he can shout to a guard he cannot walk up to
   spotsPerRaid: 6,     // work spots picked from the 8 beside the wagons' bogies
   spotX: 1.9,          // m from the track's middle (the wagon is 2.8 m wide)
   spotDZ: 3.6,         // m from a wagon's middle, level with its bogies
