@@ -9,6 +9,7 @@ import { BODY, PLAYER } from '../data/player.js';
 import { setBodyPoints } from './stealth.js';
 import { flashlightOn } from './flashlight.js';
 import { hasHeadlamp } from './lightGear.js';
+import { updateSneakVignette } from './sneakVignette.js';
 
 // Places with no flashlight in hand (the elevator ride is part of the courtyard).
 const HOME_PLACES = ['cellar', 'courtyard'];
@@ -28,11 +29,11 @@ export function startPlayerBody({ camera, player, views }) {
 
   views.onFrame((dt, place) => {
     const scene = place?.scene;
-    if (!scene) return;
+    if (!scene) { updateSneakVignette(false, dt); return; }
     const atHome = HOME_PLACES.includes(views.active);
     if (body.root.parent !== scene) scene.add(body.root);
     const pose = player.pose?.();
-    if (!pose) return;
+    if (!pose) { updateSneakVignette(false, dt); return; }
     // Someone else moves the camera (the elevator ride, a cutscene): no body then.
     const own = !pose.hiding && Math.abs(camera.position.y - (pose.feetY + pose.eye)) < 0.25; // hidden in a locker: no body
     body.root.visible = own;
@@ -40,6 +41,9 @@ export function startPlayerBody({ camera, player, views }) {
       for (const p of points) p.copy(camera.position);
       setBodyPoints(points);
     }
+    // Edges darken while you sneak; not in a locker, the elevator or a cutscene (cuffScene has its own).
+    // Off behind the pause screen and other panels too (isActive is false there).
+    updateSneakVignette(own && player.isActive() && (pose.crouch || pose.prone), dt);
     if (!own) { lensAt = null; return; }
 
     euler.setFromQuaternion(camera.quaternion);
