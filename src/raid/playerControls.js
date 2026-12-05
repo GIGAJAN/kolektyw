@@ -405,6 +405,7 @@ export function createPlayerControls(camera, colliders) {
   function resetVertical() {
     feetY = 0; vy = 0; wade = 0; waterTint.set(0); grounded = true; crouch = false; prone = false; eye = PLAYER.eyeHeight;
     vel.set(0, 0); lean = 0; leanOff.set(0, 0, 0); climb = null; vault = null;
+    landDip = 0; if (baseFov && camera.fov !== baseFov) { camera.fov = baseFov; camera.updateProjectionMatrix(); } // the camera is shared with the cellar and other screens
     if (hidden) { const h = hidden; hidden = null; h.onLeave?.(); }
   }
 
