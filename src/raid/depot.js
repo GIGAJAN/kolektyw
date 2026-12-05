@@ -9,6 +9,7 @@
 // over: walk up and pay (E) within 30 s, or he lets the dog go and it bites.
 // Stand in front of him and refuse to pay, and he uses the baton (paying
 // then costs more). Q throws a sausage to pull a dog away.
+import { TORCH_TONE } from '../data/flashlight.js';
 import * as THREE from 'three';
 import { attachSky } from '../world/sky.js'; // sky, weather and moon phase (#206)
 import { GuardPost, HOSTILE_STATES } from './guardAI.js';
@@ -1033,7 +1034,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     outdoors: true, // up on a wagon roof your outline shows against the sky (stealth.js)
     groundAt: ditchFloor, waterZones,   // the player sinks into the ditch and wades (raidLocation.js, water.js)
     surfaceAt: (x, z) => (waterDepthAt(x, z) > 0.04 ? 'water' : 'gravel'),   // wading steps splash
-    toneMapping: THREE.NoToneMapping,
+    toneMapping: THREE.ACESFilmicToneMapping, exposure: TORCH_TONE.exposure, // soft highlights (#273)
     update(dt) {
       sky.update(dt);
       if (!shadowsReady) shadowsOn();

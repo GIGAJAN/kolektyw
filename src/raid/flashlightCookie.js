@@ -30,12 +30,12 @@ function make(valueAt) {
 }
 
 const retro = (u, v, r) => {
-  const spot = 1 - smooth(0.3, 0.52, r);            // the main disc
-  const ring = 1 - 0.7 * smooth(0.46, 0.52, r) * (1 - smooth(0.58, 0.68, r)); // darker ring just outside it
-  const fringe = 0.22 * (1 - smooth(0.5, 0.95, r)); // dim soft halo
-  const hot = Math.exp(-(((u - 0.14) ** 2 + (v + 0.1) ** 2) / 0.03)); // hotspot, off-centre
+  const spot = 1 - smooth(0.1, 0.62, r);            // the main disc
+  const ring = 1 - 0.25 * smooth(0.42, 0.55, r) * (1 - smooth(0.55, 0.8, r)); // darker ring just outside it
+  const fringe = 0.35 * (1 - smooth(0.45, 0.98, r)); // dim soft halo
+  const hot = Math.exp(-(((u - 0.14) ** 2 + (v + 0.1) ** 2) / 0.06)); // hotspot, off-centre
   const rings = 1 + 0.08 * Math.sin(r * 38);        // faint reflector rings
-  return (spot * (0.6 + 0.4 * hot) * rings * ring + fringe * (1 - spot)) * 1.05;
+  return (spot * (0.75 + 0.25 * hot) * rings * ring + fringe * (1 - spot)) * 1.05;
 };
 const clean = (u, v, r) => 1 - smooth(0.55, 0.98, r);
 

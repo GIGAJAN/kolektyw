@@ -4,13 +4,21 @@
 // The lamp itself. 'hand' is what you start with.
 export const LAMPS = {
   // The cheap 90s torch: old-bulb yellow, an uneven beam (cookie 'retro'), a soft edge. The brighter bulb makes up for the dim cookie.
-  hand: { name: 'Latarka ręczna', intensity: 1.3, distance: 26, angleDeg: 28, penumbra: 0.7, color: 0xffd98a, cookie: 'retro', drain: 1 },
+  hand: { name: 'Latarka ręczna', intensity: 1.3, distance: 26, angleDeg: 28, penumbra: 0.85, color: 0xffd98a, cookie: 'retro', drain: 1 },
   headlamp: {
     name: 'Czołówka', price: 900,
     desc: 'Upgrade: świeci dokładnie tam, gdzie patrzysz, szerzej i dalej, a bateria starcza na dłużej. Obie ręce wolne.',
     intensity: 1.15, distance: 32, angleDeg: 36, penumbra: 0.45, color: 0xfff2d6, cookie: 'clean', drain: 0.75, // drain: battery used per second, relative to the hand lamp
   },
 };
+
+// Raid scenes use ACES tone mapping so close walls roll off to soft highlights instead of clipping to white.
+export const TORCH_TONE = { exposure: 1 };
+// Light falloff of the beam (lower = reaches far without burning close walls).
+export const TORCH_DECAY = 1.1;
+// A faint, wide, shadowless glow that follows the beam a little ahead of you: it fakes light bouncing off the walls,
+// so the edge of the view isn't pitch black. share = × the beam's brightness. Stealth ignores it (stealth.js).
+export const TORCH_FILL = { share: 0.07, distance: 8, decay: 1.5, ahead: 1.5 };
 
 // Your own light (src/raid/flashlight.js): the hand torch's beam crosses the middle of your view this many metres ahead
 // (it points a little inwards, so it stays useful), and it has one small shadow map.

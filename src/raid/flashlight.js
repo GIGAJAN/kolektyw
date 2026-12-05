@@ -5,7 +5,7 @@ import { RAID } from '../data/raid.js';
 import { flashlightLens } from './playerBody.js';
 import { hasHeadlamp, currentLamp, currentFilter, beamColor, beamCookie } from './lightGear.js';
 import { flashlightCookie } from './flashlightCookie.js';
-import { TORCH_CONVERGE, TORCH_SHADOW_MAP, TORCH_WALL_MARGIN, TORCH_SHADOW_NEAR } from '../data/flashlight.js';
+import { TORCH_CONVERGE, TORCH_SHADOW_MAP, TORCH_WALL_MARGIN, TORCH_SHADOW_NEAR, TORCH_DECAY, TORCH_FILL } from '../data/flashlight.js';
 
 // On or off (L on a raid). One switch for the whole game: you only carry one flashlight.
 let lit = true;
@@ -39,7 +39,7 @@ function keepInFront(pos, eye, boxes) {
 }
 
 export function createFlashlight(scene) {
-  const light = new THREE.SpotLight(0xffd98a, 0, 26, THREE.MathUtils.degToRad(28), 0.7, 1.4);
+  const light = new THREE.SpotLight(0xffd98a, 0, 26, THREE.MathUtils.degToRad(28), 0.85, TORCH_DECAY);
   // One extra shadow map (the only one of your own): small, so a wall beside you blocks the beam cheaply.
   light.castShadow = true;
   light.shadow.mapSize.set(TORCH_SHADOW_MAP, TORCH_SHADOW_MAP);
@@ -48,6 +48,11 @@ export function createFlashlight(scene) {
   light.shadow.normalBias = 0.02;
   light.map = flashlightCookie('retro'); // always set (swapped, never removed), so the shader never recompiles
   scene.add(light, light.target);
+  // The bounce glow: always in the scene (intensity 0 when off), so shaders never recompile.
+  const fill = new THREE.PointLight(0xffd98a, 0, TORCH_FILL.distance, TORCH_FILL.decay);
+  fill.castShadow = false;
+  fill.userData.ownFill = true; // stealth.js: your own light doesn't light you up
+  scene.add(fill);
   const ahead = new THREE.Vector3();
   let time = 0;
 
@@ -73,8 +78,13 @@ export function createFlashlight(scene) {
       light.angle = THREE.MathUtils.degToRad(lamp.angleDeg);
       light.intensity = lit ? strength * lamp.intensity * filter.intensity : 0;
       light.shadow.autoUpdate = light.intensity > 0; // off: no redraw of the shadow map
+      // Glow a little ahead along the beam, never behind a wall.
+      fill.position.copy(light.position).addScaledVector(ahead, TORCH_FILL.ahead);
+      keepInFront(fill.position, camera.position, colliders);
+      fill.color.copy(light.color);
+      fill.intensity = light.intensity * TORCH_FILL.share;
     },
-    off() { light.intensity = 0; },
+    off() { light.intensity = 0; fill.intensity = 0; },
     light, // the light itself (stealth.js skips it: your own lamp doesn't hide you)
     get time() { return time; },
   };

@@ -158,7 +158,7 @@ function lightsOf(scene) {
 export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, colliders = null, aim = null }) {
   let light = LIGHT.base + skyLight;
   for (const o of lightsOf(scene)) {
-    if (o === own || !o.visible || o.intensity <= 0) continue;
+    if (o === own || o.userData.ownFill || !o.visible || o.intensity <= 0) continue;
     if (o.isDirectionalLight) {
       // The moon: only if you can see the sky from here (not under a wagon, not indoors).
       o.getWorldPosition(_p); o.target.getWorldPosition(_dir);

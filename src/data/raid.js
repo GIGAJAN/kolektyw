@@ -8,7 +8,7 @@ export const RAID = {
   nightOnly: {
     depot: { from: 21 * 60, to: 4 * 60, leaveBeforeSunrise: 20 }, // window 21:00-04:00 (minutes after midnight)
   },
-  flashlight: 45,        // brightness of a full flashlight
+  flashlight: 24,        // brightness of a full flashlight
   dimsBelow: 0.35,       // battery share where the flashlight starts to fade
   flickersBelow: 0.12,   // ...and where it starts to flicker
   // L switches the flashlight off: the battery stops draining, but you see less.
