@@ -1,4 +1,4 @@
-// Climbing through windows and over low fences (#150): look at one and press F.
+// Climbing through windows and over low fences (#150): look at one and press F (or Space, #260).
 // You swing over in under a second (a little noisy), and land on the other side.
 // A place hands over a list of { hit, box, text }: hit = what you aim at,
 // box = the low thing you climb over (a window sill, a fence), text = the prompt.
@@ -16,8 +16,9 @@ export function createVaults({ camera, player, isPlaying }) {
   let items = [];
   let aimed = null;
 
-  window.addEventListener('keydown', (e) => {
-    if (e.code !== CONTROLS.use.code || e.repeat || !aimed || !isPlaying()) return;
+  // Over the aimed sill / fence: F here, Space through the player (#260), so Space never also jumps.
+  function vaultAimed() {
+    if (!aimed || !isPlaying()) return false;
     const { box } = aimed;
     // Over the thin side of the box, to just past it, keeping your place along it.
     const alongX = box.max.x - box.min.x > box.max.z - box.min.z;
@@ -26,12 +27,16 @@ export function createVaults({ camera, player, isPlaying }) {
     const past = PLAYER.radius + 0.25;
     if (alongX) _to.z = p.z < (box.min.z + box.max.z) / 2 ? box.max.z + past : box.min.z - past;
     else _to.x = p.x < (box.min.x + box.max.x) / 2 ? box.max.x + past : box.min.x - past;
-    if (player.startVault?.(_to, box.max.y)) setAim(null);
-  });
+    if (!player.startVault?.(_to, box.max.y)) return false;
+    setAim(null);
+    return true;
+  }
+  window.addEventListener('keydown', (e) => { if (e.code === CONTROLS.use.code && !e.repeat) vaultAimed(); });
+  player.addSpaceAction?.(vaultAimed);
 
   function setAim(next) {
     if (next === aimed) return;
-    showPrompt(next ? `[${CONTROLS.use.label}] ${next.text}` : '');
+    showPrompt(next ? `[${CONTROLS.use.label} / SPACJA] ${next.text}` : '');
     aimed = next;
   }
 

@@ -35,6 +35,12 @@ export const PLAYER = {
   coverAbove: 2.5,         // something solid less than this far over your head = you're in its shadow
   // Windows and low fences (#150): F, and you're over in this many seconds.
   vaultTime: 0.8,
+  // Ledges (#260): hold Space in front of a crate, wagon or wall top and you pull yourself up.
+  ledgeReach: 1.8,         // the highest edge you can grab, above where your feet left the ground
+  ledgeReachLoad: 0.15,    // a full bag: reach this much less (1.8 m -> about 1.5 m)
+  ledgeTime: 0.45,         // seconds for a small pull-up...
+  ledgeTimePerM: 0.3,      // ...plus this much per metre of height
+  ledgeTimeLoad: 0.6,      // a full bag: this much slower
   // Ladders (#148): F at a ladder, then W up / S down.
   climbSpeed: 1.3,         // m/s on a ladder
   skylineFrom: 2.2,        // feet higher than this outdoors: you stand out against the sky

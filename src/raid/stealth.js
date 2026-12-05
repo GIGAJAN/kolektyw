@@ -60,7 +60,7 @@ export function setBodyPoints(points) { bodyPoints = points; }
 
 // From playerControls.js, every frame.
 // panting: 0..1 how hard you're breathing after a sprint; load: 0..1 how full your bag is.
-export function reportMovement({ moving, running, crouch, prone = false, under = false, ladder = false, vault = false, hiding = false, high = false, slow = false, dt, panting = 0, load = 0, x = 0, z = 0 }) {
+export function reportMovement({ moving, running, crouch, prone = false, under = false, ladder = false, vault = false, ledge = 0, hiding = false, high = false, slow = false, dt, panting = 0, load = 0, x = 0, z = 0 }) {
   crouching = crouch || prone;
   lying = prone;
   covered = under;
@@ -69,8 +69,8 @@ export function reportMovement({ moving, running, crouch, prone = false, under =
   movingNow = moving;
   runningNow = running && moving;
   landTimer = Math.max(0, landTimer - dt);
-  let step = !moving ? NOISE.still : vault ? NOISE.vault : ladder ? NOISE.ladder : prone ? NOISE.prone : crouch ? NOISE.crouch : running ? NOISE.run : slow ? SLOW_WALK.noise : NOISE.walk;
-  if (step > 0 && !ladder && !vault) step = Math.min(1, step * (1 + NOISE.load * load) * SURFACES[surfaceAt(x, z)].noise); // a heavy bag clanks; glass is loud, sand quiet
+  let step = !moving ? NOISE.still : ledge ? ledge : vault ? NOISE.vault : ladder ? NOISE.ladder : prone ? NOISE.prone : crouch ? NOISE.crouch : running ? NOISE.run : slow ? SLOW_WALK.noise : NOISE.walk;
+  if (step > 0 && !ladder && !vault && !ledge) step = Math.min(1, step * (1 + NOISE.load * load) * SURFACES[surfaceAt(x, z)].noise); // a heavy bag clanks; glass is loud, sand quiet
   pickupTimer = Math.max(0, pickupTimer - dt);
   noise = Math.max(step, landTimer > 0 ? NOISE.land : 0, NOISE.panting * panting, pickupTimer > 0 ? pickupLevel : 0);
 }
