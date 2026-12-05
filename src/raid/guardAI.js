@@ -1248,7 +1248,8 @@ export class GuardPost {
         if (this.sayTimer > 2.2) { this.say('suspicious'); this.sayTimer = 0; }
         // He needs a real sighting to commit — hearing alone only makes him shout.
         this.watch(this.sees(dist, toPlayer, swayDeg, player), player, dt, 1.5);
-        if (this.awareness >= 1 && this.timer > T.reactionDelay && this.alarmed) {
+        // After the cap gun, or while the office alarm rings (he came off the ring): no talk, straight after you.
+        if (this.awareness >= 1 && this.timer > T.reactionDelay && (this.alarmed || this.cordon)) {
           this.overdue = true;
           this.say('chase');
           this.setState('chase');
