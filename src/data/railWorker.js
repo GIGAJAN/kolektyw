@@ -75,12 +75,12 @@ export const WORKER_LOOK = {
 };
 
 export const WORKER_TUNING = {
-  amble: 1.1,          // m/s, strolling between the wagons
-  hurry: 1.6,          // m/s, going to report a theft
+  amble: 1.35,         // m/s, strolling between the wagons
+  hurry: 2.1,          // m/s, going to report a theft
   peeFirst: [60, 140], // s until the first break of a raid (so it is not at second 0)
   peeEvery: [180, 300],// s between breaks: every 3-5 minutes of game time
   peeLasts: [25, 40],  // s at the bush
-  inspectLasts: [10, 25],
+  inspectLasts: [5, 12],
   noticeRange: 6,      // m, placeholder "can see the theft" distance (the real check is the stealth agent's)
   alarmPause: 1.2,     // s of pointing before he runs off
   // In the depot raid (src/raid/workerAI.js):

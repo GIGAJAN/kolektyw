@@ -222,7 +222,7 @@ export function createWorker(seed) {
     const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.10, seg, 8), mat(C.trousers));
     thigh.position.y = -seg / 2;
     leg.add(thigh);
-    for (const f of [0.3, 0.62]) leg.add(at(cyl(0.113 - f * 0.02, 0.113 - f * 0.02, 0.012, C.quilt, 8), 0, -seg * f, 0));   // quilting
+    for (const f of [0.3, 0.62]) leg.add(at(cyl(0.131 - f * 0.025, 0.131 - f * 0.025, 0.012, C.quilt, 8), 0, -seg * f, 0));   // a touch wider than the thigh there, or it hides inside   // quilting
     const knee = new THREE.Group();
     knee.position.y = -seg;
     knee.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.105, 8, 6), mat(C.trousers)), 0, 0, 0.01));           // baggy knee
@@ -246,11 +246,11 @@ export function createWorker(seed) {
   upper.add(at(flare, 0, U(torsoBot + 0.08), 0));
   const chest = box(W, torsoH - 0.12, D, C.coat);
   upper.add(at(chest, 0, U(torsoBot + 0.12 + (torsoH - 0.12) / 2), 0));
-  // Quilt lines: thin darker bands, a touch bigger than the body so they show on every side.
+  // Quilt lines: thin darker bands showing on the sides only. Front and back are under the vest, so the bands stay
+  // inside the chest there (D - 0.01): if they poked out they would flicker through the vest at a distance.
   for (let y = torsoBot + 0.2; y < torsoTop - 0.03; y += 0.09) {
-    upper.add(at(box(W + 0.008, 0.012, D + 0.008, C.quilt), 0, U(y), 0));
+    upper.add(at(box(W + 0.008, 0.012, D - 0.01, C.quilt), 0, U(y), 0));
   }
-  for (const s of [-1, 1]) upper.add(at(box(0.012, torsoH - 0.14, D + 0.01, C.quilt), s * W * 0.27, U(torsoBot + 0.12 + (torsoH - 0.12) / 2), 0));
   // Collar and neck.
   const neck = cyl(0.05, 0.052, 0.10, L.skinShade, 7);
   upper.add(at(neck, 0, U(headY - R * sy - 0.005), 0.01));
@@ -262,15 +262,16 @@ export function createWorker(seed) {
     const zc = sgn * (D / 2 + 0.012);
     upper.add(at(box(W + 0.012, vH, 0.02, C.vest), 0, U(vBot + vH / 2), zc));
     // Horizontal reflective stripes, and the two braces going up to the shoulders.
-    upper.add(at(box(W + 0.016, 0.042, 0.012, C.reflect), 0, U(vBot + vH * 0.30), zc + sgn * 0.004));
-    upper.add(at(box(W + 0.016, 0.042, 0.012, C.reflect), 0, U(vBot + vH * 0.72), zc + sgn * 0.004));
-    for (const s of [-1, 1]) upper.add(at(box(0.045, vH, 0.012, C.reflect), s * W * 0.27, U(vBot + vH / 2), zc + sgn * 0.004));
+    upper.add(at(box(W + 0.016, 0.042, 0.012, C.reflect), 0, U(vBot + vH * 0.30), zc + sgn * 0.009));
+    upper.add(at(box(W + 0.016, 0.042, 0.012, C.reflect), 0, U(vBot + vH * 0.72), zc + sgn * 0.009));
+    // Each layer stands a few mm proud of the one under it (vest, braces, stripes): faces in the same plane flicker.
+    for (const s of [-1, 1]) upper.add(at(box(0.045, vH, 0.012, C.reflect), s * W * 0.27, U(vBot + vH / 2), zc + sgn * 0.005));
   }
   for (const s of [-1, 1]) {
-    upper.add(at(box(0.07, 0.02, D + 0.04, C.vest), s * W * 0.27, U(vTop), 0));             // shoulder strap
+    upper.add(at(box(0.07, 0.02, D + 0.05, C.vest), s * W * 0.27, U(vTop), 0));             // shoulder strap
     upper.add(at(box(0.012, vH * 0.35, D * 0.9, C.vestDark), s * (W / 2 + 0.006), U(vBot + vH * 0.2), 0));   // open side seam
   }
-  upper.add(at(box(0.012, vH, 0.012, C.vestDark), 0, U(vBot + vH / 2), D / 2 + 0.024));     // zip
+  upper.add(at(box(0.012, vH, 0.012, C.vestDark), 0, U(vBot + vH / 2), D / 2 + 0.027));     // zip
   if (L.notebook) {
     // A small notebook and a pen in the chest pocket: he is the one who writes things down.
     upper.add(at(box(0.09, 0.075, 0.016, C.vestDark), -W * 0.22, U(torsoTop - 0.17), D / 2 + 0.028));
