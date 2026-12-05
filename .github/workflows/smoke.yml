@@ -9,35 +9,40 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A new push to the same PR cancels the older, now pointless run.
+concurrency:
+  group: smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20 # installing the browser alone can take ~9 min when GitHub is busy
+    timeout-minutes: 15
+    # Playwright's own image already has Chromium and its system libraries, so
+    # we skip the slow browser install (it took 3-9 min on every run).
+    # The version must match the playwright package installed below.
+    container:
+      image: mcr.microsoft.com/playwright:v1.49.1-jammy
+    env:
+      HOME: /root # the browsers in the image are installed for root
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
       # Playwright is only a test tool. It is installed on the fly so the
       # game itself stays free of npm / package.json.
-      - name: Install Playwright and Chromium
-        run: |
-          npm i --no-save --no-package-lock playwright@1.49.1
-          npx playwright install --with-deps chromium
+      - name: Install the Playwright package (the browser is in the image)
+        run: npm i --no-save --no-package-lock playwright@1.49.1
 
-      - name: Serve the game on port 8000
+      # One step: inside a container a server started in the background may
+      # not outlive its own step.
+      - name: Serve the game on port 8000 and run the smoke check
         run: |
-          python3 -m http.server 8000 &
+          npx --yes http-server@14 -p 8000 -s -c-1 &
           for i in $(seq 1 30); do
-            curl -sf http://localhost:8000/ > /dev/null && exit 0
+            node -e "fetch('http://localhost:8000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" && break
             sleep 1
           done
-          echo "Server did not start" && exit 1
-
-      - name: Run the smoke check
-        run: node tests/smoke.mjs
+          node tests/smoke.mjs
 
       # Screenshots help to see what the game looked like, even on failure.
       - name: Upload screenshots
