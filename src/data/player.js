@@ -39,7 +39,9 @@ export const PLAYER = {
   climbSpeed: 1.3,         // m/s on a ladder
   skylineFrom: 2.2,        // feet higher than this outdoors: you stand out against the sky
   // Leaning (#143): hold Q / E.
-  leanDistance: 0.45,      // how far your head moves sideways
+  leanDistance: 0.7,       // how far your head moves sideways / forward
+  leanRollDeg: 8,          // camera tilt towards a side lean
+  leanUp: 0.45,            // crouched + leaning forward: head rises this much (over a crate)
   leanEase: 10,
 };
 

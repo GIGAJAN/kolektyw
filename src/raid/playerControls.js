@@ -50,6 +50,7 @@ export function createPlayerControls(camera, colliders) {
   let injuries = 0;                 // hurt legs this raid (falls, #146): each one slows you down
   let peakY = 0;                    // the highest your feet got in this jump or fall
   let lean = 0;                     // -1 left .. 1 right (hold Q / E)
+  let leanFwd = 0;                  // 0..1 head forward (hold Q / E and W)
   const leanOff = new THREE.Vector3(); // how far your head is moved sideways right now
   const vel = new THREE.Vector2();  // how fast you're actually moving (x, z), eased towards where you want to go
   window.addEventListener('keydown', (e) => {
@@ -189,6 +190,14 @@ export function createPlayerControls(camera, colliders) {
     camera.quaternion.setFromEuler(look);
   });
 
+  // Tilt the view towards a side lean without touching yaw / pitch (mouse look reads the z back and keeps it).
+  function setRoll(r) {
+    look.setFromQuaternion(camera.quaternion);
+    if (Math.abs(look.z - r) < 1e-6) return;
+    look.z = r;
+    camera.quaternion.setFromEuler(look);
+  }
+
   const forward = new THREE.Vector3();
   const side = new THREE.Vector3();
   const step = new THREE.Vector3();
@@ -206,8 +215,10 @@ export function createPlayerControls(camera, colliders) {
     if (vault) { vaultStep(dt); return; }
     if (hidden) { hideStep(dt); return; }
 
-    const ahead = (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0);
-    const strafe = (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0);
+    // Q / E held: W, A, D lean your head instead of walking (not while prone).
+    const leaning = !prone && (pressed.has('KeyQ') || pressed.has('KeyE'));
+    const ahead = leaning ? 0 : (isDown('forward') ? 1 : 0) - (isDown('back') ? 1 : 0);
+    const strafe = leaning ? 0 : (isDown('right') ? 1 : 0) - (isDown('left') ? 1 : 0);
 
     camera.getWorldDirection(forward);
     forward.y = 0;
@@ -286,13 +297,22 @@ export function createPlayerControls(camera, colliders) {
     camera.position.y = feetY + eye + bob + sway;
     if (wade > 0 || WATER_NOW.depth > 0) waterTint.set(WATER_NOW.depth > 0 ? WATER_NOW.surface - camera.position.y : 0);
     else waterTint.set(0);
-    // Leaning: hold Q or E to put your head out to the side. Not while running.
-    const want = running || prone ? 0 : (pressed.has('KeyE') ? 1 : 0) - (pressed.has('KeyQ') ? 1 : 0);
-    lean += (want - lean) * Math.min(1, dt * PLAYER.leanEase);
-    leanOff.copy(side).multiplyScalar(lean * PLAYER.leanDistance);
+    // Leaning: hold Q / E to put your head out to the side; add W to push it forward. Not while running or prone.
+    const canLean = leaning && !running;
+    const wantSide = !canLean ? 0 : ((pressed.has('KeyE') || isDown('right')) ? 1 : 0) - ((pressed.has('KeyQ') || isDown('left')) ? 1 : 0);
+    const wantFwd = canLean && isDown('forward') ? 1 : 0;
+    const ke = Math.min(1, dt * PLAYER.leanEase);
+    lean += (wantSide - lean) * ke;
+    leanFwd += (wantFwd - leanFwd) * ke;
+    const leanLen = Math.hypot(lean, leanFwd);
+    const norm = leanLen > 1 ? 1 / leanLen : 1; // a diagonal lean is no longer than a straight one
+    leanOff.copy(side).multiplyScalar(lean * norm * PLAYER.leanDistance).addScaledVector(forward, leanFwd * norm * PLAYER.leanDistance);
+    // Crouched and leaning forward, the head rises to look over a crate (never above standing eye height).
+    leanOff.y = crouch ? leanFwd * norm * Math.max(0, Math.min(PLAYER.leanUp, PLAYER.eyeHeight - eye)) : 0;
     // Never into a wall: pull your head back until it's in open air.
-    for (let i = 0; i < 4 && headBlocked(camera.position.x + leanOff.x, camera.position.z + leanOff.z, camera.position.y, colliders); i++) leanOff.multiplyScalar(0.5);
+    for (let i = 0; i < 4 && headBlocked(camera.position.x + leanOff.x, camera.position.z + leanOff.z, camera.position.y + leanOff.y, colliders); i++) leanOff.multiplyScalar(0.5);
     camera.position.add(leanOff);
+    setRoll(-lean * norm * PLAYER.leanRollDeg * Math.PI / 180);
     const panting = stamina < PLAYER.pantBelow ? 1 - stamina / PLAYER.pantBelow : 0;
     // Anything solid just over your head (a wagon's floor, a table): you're in its shadow.
     const headTop = feetY + eye;
@@ -333,7 +353,7 @@ export function createPlayerControls(camera, colliders) {
   function startVault(to, height) {
     if (climb || vault || !grounded || isBlocked(to.x, to.z, colliders, feetY, PLAYER.eyeHeight)) return false; // no room on the other side
     vault = { from: camera.position.clone(), to: to.clone(), h: height, feet0: feetY, t: 0 };
-    crouch = false; prone = false; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
+    crouch = false; prone = false; lean = 0; leanFwd = 0; leanOff.set(0, 0, 0); setRoll(0); vel.set(0, 0);
     return true;
   }
   function vaultStep(dt) {
@@ -359,7 +379,7 @@ export function createPlayerControls(camera, colliders) {
   function hideIn(spot, onLeave) {
     if (climb || vault || hidden || !grounded) return false;
     hidden = { spot, onLeave };
-    crouch = false; prone = false; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
+    crouch = false; prone = false; lean = 0; leanFwd = 0; leanOff.set(0, 0, 0); setRoll(0); vel.set(0, 0);
     return true;
   }
   function leaveHide() {
@@ -388,14 +408,14 @@ export function createPlayerControls(camera, colliders) {
     if (climb) return;
     // A pole has no fixed rungs: you take hold on the side you are standing (depotCatenary.js).
     climb = ladder.baseFor ? { ...ladder, base: ladder.baseFor(camera.position.x, camera.position.z) } : ladder;
-    crouch = false; prone = false; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
+    crouch = false; prone = false; lean = 0; leanFwd = 0; leanOff.set(0, 0, 0); setRoll(0); vel.set(0, 0);
     if (feetY > ladder.top / 2) feetY = ladder.top - 0.05; // over the edge and onto the rungs
   }
 
   // A new place: back on the floor, standing up.
   function resetVertical() {
     feetY = 0; vy = 0; wade = 0; waterTint.set(0); grounded = true; crouch = false; prone = false; eye = PLAYER.eyeHeight;
-    vel.set(0, 0); lean = 0; leanOff.set(0, 0, 0); climb = null; vault = null;
+    vel.set(0, 0); lean = 0; leanFwd = 0; leanOff.set(0, 0, 0); setRoll(0); climb = null; vault = null;
     if (hidden) { const h = hidden; hidden = null; h.onLeave?.(); }
   }
 
@@ -426,7 +446,7 @@ export function createPlayerControls(camera, colliders) {
     setOutdoors: (v) => { outdoors = !!v; },
     setTerrain: (fn) => { terrainFn = fn ?? null; },
     // Where your body is and what it's doing (src/raid/playerBody.js draws it).
-    pose: () => ({ feetY, eye, crouch, prone, climbing: !!climb, vaulting: !!vault, hiding: !!hidden, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime, lean, leanX: leanOff.x, leanZ: leanOff.z }),
+    pose: () => ({ feetY, eye, crouch, prone, climbing: !!climb, vaulting: !!vault, hiding: !!hidden, grounded, vy, moving: lastMove.moving, running: lastMove.running, walk: bobTime, lean, leanFwd, leanY: leanOff.y, leanX: leanOff.x, leanZ: leanOff.z }),
     // A shove (baton blow): moves like walking would, in small steps, sliding along walls, so you
     // are never pushed into one; if you end up inside something anyway, you are nudged out.
     knock(dx, dz) {
