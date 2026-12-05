@@ -36,7 +36,7 @@ export function createPlayerControls(camera, colliders) {
   let feetY = 0, vy = 0, grounded = true, crouch = false, eye = PLAYER.eyeHeight;
   let prone = false;                // V: lying down (#147)
   let under = false;                // something solid right over your head (a wagon): you're in its shadow
-  let climb = null;                 // the ladder you're on (#148): { base, top, exit }
+  let climb = null;                 // the ladder you're on (#148): { base, top, exit }; exit null = a pole, nowhere to step off
   let vault = null;                 // climbing over a sill or fence (#150): { from, to, h, t }
   let hidden = null;                // inside a hiding spot (#152): { spot, onLeave }
   let outdoors = false;             // set per place: up high outdoors you stand out against the sky
@@ -308,7 +308,9 @@ export function createPlayerControls(camera, colliders) {
     feetY += dir * PLAYER.climbSpeed * (1 - 0.3 * load) * dt; // a heavy bag makes it harder
     camera.position.x = climb.base.x;
     camera.position.z = climb.base.z;
-    if (dir > 0 && feetY >= climb.top) { // up and over the edge
+    if (dir > 0 && feetY >= climb.top && !climb.exit) { // a pole: no roof up there, you just hang on at the top
+      feetY = climb.top;
+    } else if (dir > 0 && feetY >= climb.top) { // up and over the edge
       feetY = climb.top;
       camera.position.x = climb.exit.x;
       camera.position.z = climb.exit.z;

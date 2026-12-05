@@ -284,10 +284,11 @@ export function createCatenary({ nodes } = {}) {
         solids.add(cw);
       }
 
-      // Climbable: every other ordinary pole, so the yard does not turn into a climbing frame.
-      // `top` stops you a metre under the live wire; what your hands do up there is a later stage.
-      if (!anchor && i % 2 === 0) {
-        ladders.push({ hit: pole, base: { x: poleX, z: n.z }, exit: { x: poleX + 0.55 * side, z: n.z }, top: C.wireY - 1 });
+      // Climbable: every ordinary pole. You hang on its outer face (away from the track), not inside
+      // the concrete; `top` stops you a metre under the live wire, and with no `exit` you stay up
+      // there until you climb back down (S). What your hands do up there is a later stage.
+      if (!anchor) {
+        ladders.push({ hit: pole, base: { x: poleX + C.climbOffset * side, z: n.z }, exit: null, top: C.wireY - 1 });
       }
 
       colliders.push(new THREE.Box3(V(poleX - 0.3, 0, n.z - 0.3), V(poleX + 0.3, h, n.z + 0.3)));
