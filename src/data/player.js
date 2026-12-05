@@ -79,9 +79,10 @@ export const HANDS = {
   blendSeconds: 0.18,   // a hand eases in / out over this long, never pops
   leanThreshold: 0.5,   // lean past this share of the full lean before a hand goes to the wall
   wallReach: 0.6,       // metres: a wall nearer than this beside your head gets a hand
-  coverReach: 0.6,      // metres: low cover this far ahead gets both hands when you lean forward
+  wallArmForward: 1.9,  // radians: that arm swings forward and a little up, so the glove shows on the wall side of the view...
+  wallArmOut: 0,        // ...plus this much out towards the wall (more = further to the edge of the screen)
   doorReachSeconds: 0.35, // the left hand reaches for the handle this long
-  doorHandleHeight: 1.0,  // metres above the floor: where the handle is
+  doorArmForward: 1.6,    // radians: how far up the arm swings, so the glove shows at the bottom of the view
 };
 
 // Sneaking vignette (src/raid/sneakVignette.js): darker screen edges while crouched or lying.

@@ -521,9 +521,9 @@ export function createPlayerControls(camera, colliders) {
     }
   }
 
-  // What the hands in view need (#264): the ledge being gripped, a wall beside a side lean, low cover ahead of a forward lean.
+  // What the hands in view need (#264): the ledge being gripped, a wall beside a side lean.
   function handsPose() {
-    const out = { ledgeT: -1, ledgeEdge: null, leanWall: 0, coverTop: -1 };
+    const out = { ledgeT: -1, ledgeEdge: null, leanWall: 0 };
     if (ledge) {
       const dx = ledge.to.x - ledge.from.x, dz = ledge.to.z - ledge.from.z, len = Math.hypot(dx, dz) || 1, back = PLAYER.radius + 0.08;
       out.ledgeT = ledge.t;
@@ -534,13 +534,6 @@ export function createPlayerControls(camera, colliders) {
     if (Math.abs(lean) > HANDS.leanThreshold) {
       const dir = Math.sign(lean), px = cx + side.x * dir * HANDS.wallReach, pz = cz + side.z * dir * HANDS.wallReach;
       if (isBlocked(px, pz, colliders, feetY, eye, 0.5, 0.05)) out.leanWall = dir;
-    }
-    if (leanFwd > HANDS.leanThreshold) {
-      const px = cx + forward.x * HANDS.coverReach, pz = cz + forward.z * HANDS.coverReach;
-      for (const b of colliders) { // the highest top that is below your eyes
-        if (b.max.y <= feetY + PLAYER.stepHeight || b.max.y > camera.position.y - 0.1 || b.max.y <= out.coverTop) continue;
-        if (px > b.min.x && px < b.max.x && pz > b.min.z && pz < b.max.z) out.coverTop = b.max.y;
-      }
     }
     return out;
   }

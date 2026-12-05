@@ -92,7 +92,8 @@ export function startPlayerBody({ camera, player, views }) {
       body.rightArm.rotation.x = Math.PI * 0.85 - reach;
     }
 
-    // Hands that reach for something: the edge you climb, a wall beside a lean, cover, a door handle.
+    // Hands that reach for something: the edge you climb, a wall beside a lean, a door handle.
+    // (Not low cover when leaning forward: the head is then ~0.9 m ahead of the shoulders, out of the arms' reach.)
     doorReach = Math.max(0, doorReach - dt);
     const shoulderY = pose.feetY + hipH + 0.56;
     // The arm angle that points the glove at a spot f metres ahead of the body, at world height y.
@@ -107,15 +108,14 @@ export function startPlayerBody({ camera, player, views }) {
       hl.z = hr.z = 0;
       wantL = wantR = pose.ledgeT < 0.93;
     } else if (doorReach > 0) {
-      hl.x = aim(0.55, pose.feetY + HANDS.doorHandleHeight); hl.z = 0.1;
+      hl.x = HANDS.doorArmForward; hl.z = 0.1; // up into view (aiming at the real handle keeps it below the screen)
       wantL = true;
-    } else if (pose.coverTop >= 0) {
-      hl.x = hr.x = aim(back + 0.5, pose.coverTop + 0.08); hl.z = hr.z = 0;
-      wantL = true; wantR = !torchOut; // the torch keeps pointing where you look
     } else if (pose.leanWall) {
       // Palm flat on the wall at chest height. The torch hand stays on the torch.
       const left = pose.leanWall < 0, h = left ? hl : hr;
-      if (left || !torchOut) { h.x = -0.3; h.z = pose.leanWall * 1.1; if (left) wantL = true; else wantR = true; }
+      // The body stays put while the head leans 0.7 m out, so the arm can't reach the wall itself:
+      // it reaches up and forward towards the corner instead, where you can see it.
+      if (left || !torchOut) { h.x = HANDS.wallArmForward; h.z = pose.leanWall * HANDS.wallArmOut; if (left) wantL = true; else wantR = true; }
     }
     const k = Math.min(1, dt / HANDS.blendSeconds);
     for (const [i, arm] of [body.leftArm, body.rightArm].entries()) {
