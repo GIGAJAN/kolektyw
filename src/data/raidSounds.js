@@ -182,7 +182,8 @@ export const RAID_SOUNDS = {
   },
 
   ui: {
-    pickupVolume: 0.5,
+    pickupVolume: 0.65,     // a light piece: a rustle and a small tink (was 0.5: players found it too quiet)
+    pickupVolumeHeavy: 0.95, // a heavy piece (10 kg and up): the same sound, louder, a proper clank
     snipVolume: 0.5,
     grindVolume: 0.55,
     bagFullVolume: 0.6,

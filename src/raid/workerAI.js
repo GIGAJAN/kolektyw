@@ -140,8 +140,10 @@ export function createRailWorker({ scene, navGraph, heightAt, blockers = [], sig
   }
 
   // Seen: report. Not seen but close by: he hears it and turns to look; if he then becomes sure of you, the eyes flag it (update).
-  api.onTook = (at) => { if (eyes.noticeTheft(at)) triggerAlarm(); else eyes.hearTook(at); };
-  api.onNoise = (kind, at) => {
+  // (Hearing a pickup comes in through onNoise 'pickup', one path: raid:took only carries the "seen" check.)
+  api.onTook = (at) => { if (eyes.noticeTheft(at)) triggerAlarm(); };
+  api.onNoise = (kind, at, scale = 1) => {
+    if (kind === 'pickup') { if (!['alarm', 'report', 'tell'].includes(w.state)) eyes.hearTook(at, scale); return; }
     if (kind === 'grinder') { if (eyes.noticeTheft(at)) triggerAlarm(); return; }
     eyes.hearNoise(kind, at);
   };

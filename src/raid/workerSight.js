@@ -118,9 +118,9 @@ export function createWorkerEyes({ blockers = [], sightBoxes = null } = {}) {
    * A pickup he did not see (noticeTheft said no) but may HAVE HEARD: close by, he turns to look there, and if he becomes
    * sure of you within W.tookWindow it counts as seeing the theft. Returns true if he heard it.
    */
-  eyes.hearTook = function hearTook(at) {
+  eyes.hearTook = function hearTook(at, scale = 1) {
     if (eyes.busy || !at) return false;
-    if (Math.hypot(at.x - eyes.pos.x, at.z - eyes.pos.z) > W.tookHearRange) return false;
+    if (Math.hypot(at.x - eyes.pos.x, at.z - eyes.pos.z) > W.noiseRadius.pickup * W.hearScale * scale) return false;
     eyes.pending = { t: W.tookWindow, at: new THREE.Vector3(at.x, at.y ?? 0, at.z) };
     eyes.lookToward = { x: at.x, z: at.z, t: W.lookFor };
     return true;

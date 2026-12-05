@@ -766,7 +766,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // position of yours, so the camera is it. Friends' thefts are not seen (their events do not reach the host).
   const feet = () => new THREE.Vector3(camera.position.x, 0, camera.position.z);
   window.addEventListener('raid:took', () => { if (here() && !mirroring()) worker.onTook(feet()); });
-  window.addEventListener('raid:noise', (e) => { if (here() && !mirroring()) worker.onNoise(e.detail?.kind, e.detail?.at ?? feet()); });
+  window.addEventListener('raid:noise', (e) => { if (here() && !mirroring()) worker.onNoise(e.detail?.kind, e.detail?.at ?? feet(), e.detail?.scale); });
   let activeAt = 0; // when I was last in the depot (update runs only then)
   const here = () => performance.now() - activeAt < 250;
   const mirroring = () => myRole() === 'guest' && performance.now() - lastSnapAt < 2000; // a friend: draw the host's guards

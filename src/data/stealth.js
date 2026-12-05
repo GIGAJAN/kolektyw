@@ -17,6 +17,24 @@ export const NOISE = {
   load: 0.3,          // a full bag makes every step this much louder (× the fill)
 };
 
+// Picking up scrap is a sound too: a light piece rustles, a heavy one clanks. It rings out for a moment on the HAŁAS bar,
+// and anyone listening hears it like any other noise: a sober guard (hearRunning ~34 m) hears level x 34 m in the open,
+// so 0.15 = ~5 m (a quiet rustle) and 0.35 = ~12 m (a steel clank on concrete). Always less than a footstep run.
+export const PICKUP_NOISE = {
+  lightKg: 1,         // a piece this light or lighter makes the quiet noise (a bit of wire, a small cable)
+  heavyKg: 10,        // a piece this heavy or heavier makes the loud one (a heavy coil, a lump of steel)
+  lightLevel: 0.15,   // noise (0..1, x100 on the bar) of the lightest piece
+  heavyLevel: 0.35,   // noise of the heaviest piece
+  maxLevel: 0.35,     // = heavyLevel: the loudest pickup; the 'raid:noise' radius tables (guards.js / workerSight.js) are for this one
+  for: 0.5,           // s the noise lasts (the clank itself is short; a listener needs a moment to catch it)
+};
+/** Noise level (0..1) of picking up a piece of this weight: between light and heavy, in a straight line. */
+export function pickupNoiseLevel(weightKg) {
+  const P = PICKUP_NOISE;
+  const k = Math.max(0, Math.min(1, (weightKg - P.lightKg) / (P.heavyKg - P.lightKg)));
+  return P.lightLevel + (P.heavyLevel - P.lightLevel) * k;
+}
+
 // Visibility: 0 = invisible in the dark, 1 = lit up (the WIDOCZNOŚĆ bar shows it x 100).
 export const LIGHT = {
   base: 0.08,         // even in the dark there's a little

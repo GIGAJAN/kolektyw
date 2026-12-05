@@ -8,7 +8,11 @@ import { RAID } from '../../data/raid.js';
 const U = RAID_SOUNDS.ui;
 
 // scene: the raid place, so it is only heard while you are there.
-export const playPickup = (scene) => playUI(raidBuffer('pickup'), { volume: U.pickupVolume, scene });
+// A heavier piece is played louder (same sound, just more of it): weightKg 1 or less = pickupVolume, 10 or more = pickupVolumeHeavy.
+export const playPickup = (scene, weightKg = 1) => {
+  const k = Math.max(0, Math.min(1, (weightKg - 1) / 9));
+  return playUI(raidBuffer('pickup'), { volume: U.pickupVolume + (U.pickupVolumeHeavy - U.pickupVolume) * k, scene });
+};
 export const playSnip = (scene) => playUI(raidBuffer('snip'), { volume: U.snipVolume, scene });
 export const playGrind = (scene) => playUI(raidBuffer('grind'), { volume: U.grindVolume, scene });
 export const playClick = () => playUI(raidBuffer('click'), { volume: U.clickVolume }); // flashlight switch

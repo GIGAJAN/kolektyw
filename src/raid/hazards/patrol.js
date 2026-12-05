@@ -32,7 +32,7 @@ export function createPatrol({ route, colliders, doors = [], scene, camera, hud,
 
   const onNoise = (e) => {
     if (!isPlaying()) return;
-    const radius = T.noiseRadius[e.detail?.kind];
+    const radius = T.noiseRadius[e.detail?.kind] * (e.detail?.scale ?? 1); // a pickup carries by its weight
     if (radius) for (const p of patrols) p.hear(camera.position, radius);
   };
   window.addEventListener('raid:noise', onNoise);

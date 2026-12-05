@@ -3,7 +3,7 @@
 // soldiers and residents read these two numbers (the maths is in detection.js),
 // and the two HUD bars (stealthBars.js) show them as levels from 1 to 100.
 import * as THREE from 'three';
-import { NOISE, LIGHT, SURFACES, SLOW_WALK } from '../data/stealth.js';
+import { NOISE, PICKUP_NOISE, pickupNoiseLevel, LIGHT, SURFACES, SLOW_WALK } from '../data/stealth.js';
 import { openShare, torchExposure } from './lightEscape.js';
 import { beamStrength, moveLevelOf } from './detection.js';
 import { paneFactor } from './glass.js';
@@ -19,6 +19,8 @@ let hidingIn = false;  // inside a wardrobe / locker / wagon (#152)
 let movingNow = true;  // posture changes are instant, only the light itself is throttled
 let runningNow = false;
 let landTimer = 0;
+let pickupTimer = 0;     // s left of the noise of a piece you just picked up
+let pickupLevel = 0;
 let bodyPoints = null; // [head, chest, knees] in the world, from playerBody.js
 let surfaceFn = () => 'concrete'; // (x, z) -> floor id, set by the raid place you're in
 
@@ -69,7 +71,18 @@ export function reportMovement({ moving, running, crouch, prone = false, under =
   landTimer = Math.max(0, landTimer - dt);
   let step = !moving ? NOISE.still : vault ? NOISE.vault : ladder ? NOISE.ladder : prone ? NOISE.prone : crouch ? NOISE.crouch : running ? NOISE.run : slow ? SLOW_WALK.noise : NOISE.walk;
   if (step > 0 && !ladder && !vault) step = Math.min(1, step * (1 + NOISE.load * load) * SURFACES[surfaceAt(x, z)].noise); // a heavy bag clanks; glass is loud, sand quiet
-  noise = Math.max(step, landTimer > 0 ? NOISE.land : 0, NOISE.panting * panting);
+  pickupTimer = Math.max(0, pickupTimer - dt);
+  noise = Math.max(step, landTimer > 0 ? NOISE.land : 0, NOISE.panting * panting, pickupTimer > 0 ? pickupLevel : 0);
+}
+
+// You picked a piece up: a rustle or a clank, by weight. Shows on the HAŁAS bar, every guard in earshot hears it
+// (their ears read currentNoise()), and 'raid:noise' kind 'pickup' tells the listeners that work from events.
+// amount: 0..1 level of this pickup; scale: that as a share of the loudest pickup (for the radius tables).
+export function reportPickup(weightKg) {
+  pickupLevel = pickupNoiseLevel(weightKg);
+  pickupTimer = PICKUP_NOISE.for;
+  noise = Math.max(noise, pickupLevel); // right now, not at the next frame
+  window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'pickup', amount: pickupLevel, scale: pickupLevel / PICKUP_NOISE.maxLevel } }));
 }
 
 // A heavy landing after a jump: loud for a moment, and anyone listening hears a thump.

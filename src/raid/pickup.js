@@ -7,6 +7,7 @@ import { PLAYER } from '../data/player.js';
 import { revealCore } from './cableModels.js';
 import { labelFor, describeCore, verdict } from './inspect.js';
 import { playPickup, playSnip, playBagFull, playZap, playGrind } from './sounds/actionSounds.js';
+import { reportPickup } from './stealth.js';
 import { hasTool, needsGrinder } from './tools.js';
 import { CONTROLS } from '../data/controls.js';
 
@@ -70,9 +71,10 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
       showToast(`Plecak pełny! ${ITEMS[id].name} waży ${ITEMS[id].weightKg} kg, a zostało miejsca na ${spare} kg`, '#ff8a6a');
       return;
     }
-    playPickup(scene);
+    playPickup(scene, ITEMS[id].weightKg);
     // Friends in the same building lose this piece too (src/net/avatars.js).
     window.dispatchEvent(new CustomEvent('raid:took', { detail: { netId: target.userData.netId } }));
+    reportPickup(ITEMS[id].weightKg); // a rustle or a clank by weight: HAŁAS bar, guards in earshot, the railway worker
     setGlow(target, NO_GLOW);
     target.removeFromParent();
     pickups.delete(target);
