@@ -47,20 +47,28 @@ async function checkCanvas(scenario, page, sink = problems) {
   if (!hasCanvas) sink.push({ scenario, text: 'no <canvas> on the page (WebGL did not start)' });
 }
 
-// Clean shots for the README: the same view, without the "click to play"
-// pause screen (and the title screen, which the ?debug starts skip), the version badge, the controls hint and the debug button.
-// The in-game HUD (bag, money, clock) stays, because it is part of the game.
-async function readmeShot(page, name) {
+// Hides the pause screen and the other overlays for a clean picture.
+// The game re-shows the pause screen every 500 ms (playerControls.js sets its
+// inline display), so a plain inline `display:none` is undone before the shot.
+// A stylesheet rule with !important wins over that inline style.
+async function hideOverlays(page) {
   await page.evaluate(() => {
+    const style = document.createElement('style');
+    style.textContent = '[data-smoke-hide]{display:none !important}';
+    document.head.appendChild(style);
     for (const el of document.querySelectorAll('body > div')) {
-      if (/KLIKNIJ|podglÄ…d lokalny|wersja:/.test(el.textContent)) el.style.display = 'none';
+      if (/KLIKNIJ|podgl¹d lokalny|wersja:/.test(el.textContent)) el.dataset.smokeHide = '';
     }
-    for (const sel of ['#hint', '#switch-view']) {
-      const el = document.querySelector(sel);
-      if (el) el.style.display = 'none';
-    }
+    for (const sel of ['#hint', '#switch-view']) document.querySelector(sel)?.setAttribute('data-smoke-hide', '');
   }).catch(() => {});
   await wait(300);
+}
+
+// Clean shots for the README: the same view, without the pause screen (and the
+// title screen, which the ?debug starts skip), the version badge, the controls
+// hint and the debug button. The in-game HUD (bag, money, clock) stays, because it is part of the game.
+async function readmeShot(page, name) {
+  await hideOverlays(page);
   await page.screenshot({ path: `${SHOTS}readme-${name}.png` });
 }
 
@@ -154,6 +162,8 @@ for (const [name, path, shot] of [
     const page = await openPage(name, path);
     await wait(name === 'courtyard' || name === 'courtyard stage 0' ? 6000 : 12000);
     await checkCanvas(name, page);
+    // The ending plays under the pause screen; hide it so the ride itself shows.
+    if (path.includes('ending')) await hideOverlays(page);
     await page.screenshot({ path: `${SHOTS}${shot}.png` });
     if (shot === 'courtyard') await readmeShot(page, 'courtyard');
     await page.close();
