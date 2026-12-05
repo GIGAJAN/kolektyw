@@ -5,7 +5,7 @@
 // It also tells the stealth code where your head, chest and knees are, so a
 // guard sees exactly which parts of you stick out from behind cover.
 import * as THREE from 'three';
-import { BODY, PLAYER } from '../data/player.js';
+import { BODY, PLAYER, HANDS } from '../data/player.js';
 import { setBodyPoints } from './stealth.js';
 import { flashlightOn } from './flashlight.js';
 import { hasHeadlamp } from './lightGear.js';
@@ -26,6 +26,10 @@ export function startPlayerBody({ camera, player, views }) {
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
   const fwd = new THREE.Vector3();
   const points = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  // Hands that reach (#264): w = how much (0..1, eased), x / z = the arm angles to ease towards.
+  const hands = [{ w: 0, x: 0, z: 0 }, { w: 0, x: 0, z: 0 }]; // left, right
+  let doorReach = 0; // seconds left of the left hand reaching for a door handle
+  window.addEventListener('player:door', () => { doorReach = HANDS.doorReachSeconds; });
 
   views.onFrame((dt, place) => {
     const scene = place?.scene;
@@ -86,6 +90,40 @@ export function startPlayerBody({ camera, player, views }) {
       const reach = Math.sin(pose.walk) * 0.35;
       body.leftArm.rotation.x = Math.PI * 0.85 + reach;
       body.rightArm.rotation.x = Math.PI * 0.85 - reach;
+    }
+
+    // Hands that reach for something: the edge you climb, a wall beside a lean, a door handle.
+    // (Not low cover when leaning forward: the head is then ~0.9 m ahead of the shoulders, out of the arms' reach.)
+    doorReach = Math.max(0, doorReach - dt);
+    const shoulderY = pose.feetY + hipH + 0.56;
+    // The arm angle that points the glove at a spot f metres ahead of the body, at world height y.
+    const aim = (f, y) => Math.atan2(f, shoulderY - y);
+    const [hl, hr] = hands;
+    let wantL = false, wantR = false;
+    if (pose.ledgeEdge) {
+      // Both hands on the edge; as the edge drops below your shoulders the arms push down on their own.
+      const e = pose.ledgeEdge;
+      const f = (e.x - body.root.position.x) * fwd.x + (e.z - body.root.position.z) * fwd.z; // how far ahead of the body the edge is
+      hl.x = hr.x = aim(Math.max(0.1, f), e.y);
+      hl.z = hr.z = 0;
+      wantL = wantR = pose.ledgeT < 0.93;
+    } else if (doorReach > 0) {
+      hl.x = HANDS.doorArmForward; hl.z = 0.1; // up into view (aiming at the real handle keeps it below the screen)
+      wantL = true;
+    } else if (pose.leanWall) {
+      // Palm flat on the wall at chest height. The torch hand stays on the torch.
+      const left = pose.leanWall < 0, h = left ? hl : hr;
+      // The body stays put while the head leans 0.7 m out, so the arm can't reach the wall itself:
+      // it reaches up and forward towards the corner instead, where you can see it.
+      if (left || !torchOut) { h.x = HANDS.wallArmForward; h.z = pose.leanWall * HANDS.wallArmOut; if (left) wantL = true; else wantR = true; }
+    }
+    const k = Math.min(1, dt / HANDS.blendSeconds);
+    for (const [i, arm] of [body.leftArm, body.rightArm].entries()) {
+      const h = hands[i], want = i === 0 ? wantL : wantR;
+      h.w += ((want ? 1 : 0) - h.w) * k;
+      if (h.w < 0.002) { h.w = 0; arm.rotation.z = 0; continue; }
+      arm.rotation.x += (h.x - arm.rotation.x) * h.w;
+      arm.rotation.z = h.z * h.w;
     }
 
     // For the guards' eyes: head, chest and knees in the world.
