@@ -10,7 +10,7 @@ export const PLAYER = {
   bagCapacityKg: 20,       // how much your bag holds on a raid (far less than all the cable lying around)
   // Stealth movement (src/raid/playerControls.js, src/raid/stealth.js)
   crouchEyeHeight: 1.05,   // C: eyes this high while crouching
-  crouchSpeed: 1.5,        // m/s while crouching
+  crouchSpeed: 2.2,        // m/s while crouching
   crouchEase: 9,           // how fast you go down / up (higher = snappier)
   // Slide (#262): C while sprinting. Momentum carries you low, fast at first, then it fades to a crouch crawl.
   slideTime: 1.0,          // seconds
@@ -18,13 +18,20 @@ export const PLAYER = {
   slideEyeHeight: 0.5,     // eyes this high while sliding (fits under a freight wagon; prone is 0.35)
   slideStamina: 0.15,      // share of the stamina bar it costs (taken once); less than this left = plain crouch
   slideTilt: 0.08,         // radians the view rolls to the side during the slide
-  jumpSpeed: 4.0,          // Space: upward speed at take-off (about 0.6 m high)
+  jumpSpeed: 4.27,         // Space: upward speed at take-off (about 0.7 m high; plus mantle = 1.5 m reach)
   gravity: 13,             // m/s² pulling you back down
   stepHeight: 0.4,         // you walk up anything this low without jumping
   mantle: 0.8,             // mid-jump you pull yourself up onto anything this far above your feet
   // Feel (#138): seconds to reach full speed, and to stop. Small = snappy, big = heavy.
-  speedUpTime: 0.14,
-  slowDownTime: 0.1,
+  speedUpTime: 0.10,
+  slowDownTime: 0.07,
+  airControl: 0.35,        // mid-air steering: share of the ground easing rate (0 = none, 1 = as on the ground)
+  // Camera feel (#259): subtle, never nauseating
+  sprintFovBoost: 6,       // degrees wider view while actually sprinting
+  fovEase: 6,              // how fast the view widens / returns (higher = snappier)
+  landDip: 0.08,           // m: deepest camera squat on landing (after a fall of 1.5 m or more)
+  landDipMinFall: 0.3,     // m: a smaller drop gives no dip
+  landDipRecover: 8,       // how fast the camera springs back up
   // Stamina (#139): a full bar lasts this many seconds of sprinting, and refills in this many.
   sprintSeconds: 6,
   refillWalking: 6,        // seconds to refill while walking
@@ -41,6 +48,12 @@ export const PLAYER = {
   coverAbove: 2.5,         // something solid less than this far over your head = you're in its shadow
   // Windows and low fences (#150): F, and you're over in this many seconds.
   vaultTime: 0.8,
+  // Ledges (#260): hold Space in front of a crate, wagon or wall top and you pull yourself up.
+  ledgeReach: 1.8,         // the highest edge you can grab, above where your feet left the ground
+  ledgeReachLoad: 0.15,    // a full bag: reach this much less (1.8 m -> about 1.5 m)
+  ledgeTime: 0.45,         // seconds for a small pull-up...
+  ledgeTimePerM: 0.3,      // ...plus this much per metre of height
+  ledgeTimeLoad: 0.6,      // a full bag: this much slower
   // Ladders (#148): F at a ladder, then W up / S down.
   climbSpeed: 1.3,         // m/s on a ladder
   skylineFrom: 2.2,        // feet higher than this outdoors: you stand out against the sky

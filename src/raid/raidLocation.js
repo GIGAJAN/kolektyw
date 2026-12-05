@@ -15,6 +15,7 @@
 // flashlight, raid timer, bag readout, and cleaning up when you leave.
 import * as THREE from 'three';
 import { createBag } from './bag.js';
+import { peekView } from './keyhole.js'; // while peeking through a keyhole the torch follows that view
 import { createPickupSystem } from './pickup.js';
 import { createExtraction } from './extraction.js';
 import { createRaidTimer, flashlightStrength } from './raidTimer.js';
@@ -164,7 +165,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
       update(dt) {
         if (!timer.running) { timer.start(location.id); setFlashlight(true); hurt(0); } // a fresh raid: legs are fine again // the clock starts when you arrive, light on
         timer.update(dt, player.isActive(), flashlightOn(), batteryDrain()); // and waits while the game is paused
-        flashlight.update(dt, camera, flashlightStrength(timer.battery(), flashlight.time), made.colliders);
+        flashlight.update(dt, peekView.camera ?? camera, flashlightStrength(timer.battery(), flashlight.time), made.colliders);
         // How lit is the spot you're standing on? Not every frame: a few times a second is plenty.
         lightTimer -= dt;
         if (lightTimer <= 0) {

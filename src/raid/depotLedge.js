@@ -18,5 +18,6 @@ export function createLedge(x, z, { w = 3.2, d = 2.4 } = {}) {
   add(box(w + 0.1, 0.06, 0.1, 0x5f5d56), x, H - 0.28, z - d / 2 + 0.02);        // dark seam under the slab edge
   for (const dz of [-1, 1]) for (const dx of [-0.8, 0.4]) add(box(0.5, 0.35, 0.05, 0x743c2b), x + dx, 0.9, z + dz * (d / 2 - 0.08)); // darker bricks showing
   const collider = new THREE.Box3(new THREE.Vector3(x - w / 2, 0, z - d / 2), new THREE.Vector3(x + w / 2, H, z + d / 2));
+  collider.noClimb = true; // Space ledge-climbing (#260) never grabs this one: it stays a two-person climb
   return { group: g, collider, height: H };
 }

@@ -10,6 +10,8 @@ export const NOISE = {
   slide: 0.7,         // sliding on concrete (C while sprinting): a long scrape, between walking and running
   ladder: 0.3,        // steel rungs clank a little
   vault: 0.55,        // climbing through a window / over a fence: scraping and a thump
+  ledge: 0.25,        // pulling yourself up onto a ledge: a quiet scrape of boots on the side (#260)
+  ledgeFast: 0.5,     // ...louder if you ran into it
   walk: 0.5,
   run: 1,
   land: 0.9,          // landing from a jump...
@@ -125,6 +127,9 @@ export const DOORS = {
   slowSpeed: 0.9,
   closedChance: 0.6,  // share of doorways in a generated building that start with the door shut
   noticeRange: 14,    // a soldier notices a door changed (shut -> open) from this far, if he can see it
+  peekHold: 0.35,     // seconds you hold F, crouched at a shut door, before you look through the keyhole (a shorter tap just opens it)
+  peekDepth: 0.25,    // the keyhole eye sits this far past the door's middle, on the far side (m): clear of the wall's thickness
+  peekLook: 25,       // degrees you can turn your head left/right/up/down while peeking
 };
 
 // Floors (#145): how loud a step is on each (× the step's noise) and its footstep sound.
