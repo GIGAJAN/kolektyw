@@ -48,6 +48,7 @@ export function createKeyhole({ camera, player }) {
       // (at your own crouched eye height, ~1.05 m, about where a lock is: right on any floor, upstairs too)
       cam.position.set(door.at.x + dir.x * DOORS.peekDepth, camera.position.y, door.at.z + dir.z * DOORS.peekDepth);
       camera.quaternion.setFromEuler(euler.set(0, state.yaw, 0));   // straight through the door
+      cam.quaternion.copy(camera.quaternion);   // (right away, not only from the next update: the very first frame looks the right way)
       peekView.camera = cam;
       overlay.show(true);
     },
