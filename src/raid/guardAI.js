@@ -352,6 +352,26 @@ export class GuardPost {
     this.setState('assist');
   }
 
+  /**
+   * The railway worker ran up and told him about a theft at `where`. Wakes him like a mate's shout and sends him to the
+   * spot with the same 'assist' state (it works for every role; 'investigate' is the young one's own and ends in 'approach'/'aim').
+   * Never call it on a guard who is already after you (isHostile).
+   */
+  reportTheft(where) {
+    if (this.isHostile() || this.state === 'cordon') return false;   // busy with you / ringing the office
+    if (this.rest) {
+      this.rest = null;
+      setSeated(this.guard, null);
+      if (this.dogMode === 'resting') this.dogMode = 'returning';
+    }
+    this.caller = null;
+    this.lastKnown.copy(where);
+    this.arrivedT = 0;
+    this.say('theftReport');
+    this.setState('assist');
+    return true;
+  }
+
   /** He has seen you for sure: the same step his role takes on a full sighting. */
   sawPlayer(player) {
     const T = this.t;

@@ -18,6 +18,7 @@ import { createDepotHud } from './depotHud.js';
 import { createCuffScene } from './cuffScene.js';
 import { createGuardSounds } from './sounds/guardSounds.js';
 import { createSpeechBubble, createAwarenessMark } from './guardBubble.js';
+import { createRailWorker } from './workerAI.js';   // the railway worker who tells the guards about thefts
 import { currentNoise, currentVisibility, currentBodyPoints, currentHidden } from './stealth.js';
 import { SPOT } from '../data/stealth.js';
 import { setWatchers, setAlarmNoise } from './stealthBars.js';
@@ -744,24 +745,35 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     // Rails, ballast, the ditch and steps slow him down (0 = fine going, 1 = worst).
     p.roughSources = [terrain.roughAt, hut.roughAt];
   }   // the shed's back door: in and out through it, not the bricks
+  // The railway worker (docs/NPC_RAILWAY_WORKER.md): one man at the wagons who tells the guards if he sees you steal.
+  // No collider: he never blocks your walk (draft). He walks the guards' nav graph on the same ground.
+  const workerHeight = (x, z) => { let h = 0; for (const f of posts[0].heightSources) { const v = f(x, z); if (v !== null && v !== undefined && v > h) h = v; } return h; };
+  const worker = createRailWorker({ scene, navGraph, heightAt: workerHeight, blockers: colliders.slice(0, crateCount), sightBoxes, guards: () => posts, hutDoor: hut.door });
+  if (DEBUG) { const t = setInterval(() => { if (window.__z) { window.__z.worker = worker; clearInterval(t); } }, 100); }   // __z.worker.debug.pee() etc. (src/testHooks.js makes __z after the places)
   // Each guard has a dog or not, rolled every raid (GUARD_TUNING.dogChance).
   // ?debug&dogs=all|none|one forces it, for testing.
   const dogsForce = DEBUG ? new URLSearchParams(location.search).get('dogs') : null;
   const rollDogs = () => dogPosts.forEach((p, i) => p.setHasDog(
     dogsForce === 'all' ? true : dogsForce === 'none' ? false : dogsForce === 'one' ? i === 0 : Math.random() < GUARD_TUNING.dogChance));
   // Back to their start points for a new raid, and a fresh roll for the hut and the dogs.
-  const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(dogPosts, hut, hutForce); alarmCtl?.reset(); doors?.restore(); };
+  const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(dogPosts, hut, hutForce); alarmCtl?.reset(); doors?.restore(); worker.reset(); };
   rollDogs();
   rollHutEvent(dogPosts, hut, hutForce);
   // The HUD bars watch the guards that matter: awake, not asleep/drinking/already on your case (stealthBars.js).
   const WATCHING = ['patrol', 'smoke', 'suspicious', 'investigate', 'join', 'cordon', 'assist', 'search', 'doorwatch'];
-  setWatchers('depot', () => (here() ? posts.filter((p) => WATCHING.includes(p.state)).map((p) => p.watcher()) : []));
+  setWatchers('depot', () => (here() ? [...posts.filter((p) => WATCHING.includes(p.state)).map((p) => p.watcher()), ...(worker.state === 'pee' ? [] : [worker.eyes.watcher()])] : []));
+  // He tells the guards only about what he SEES you take (workerSight.js): a pickup, or the grinder. The events carry no
+  // position of yours, so the camera is it. Friends' thefts are not seen (their events do not reach the host).
+  const feet = () => new THREE.Vector3(camera.position.x, 0, camera.position.z);
+  window.addEventListener('raid:took', () => { if (here() && !mirroring()) worker.onTook(feet()); });
+  window.addEventListener('raid:noise', (e) => { if (here() && !mirroring()) worker.onNoise(e.detail?.kind, e.detail?.at ?? feet()); });
   let activeAt = 0; // when I was last in the depot (update runs only then)
   const here = () => performance.now() - activeAt < 250;
   const mirroring = () => myRole() === 'guest' && performance.now() - lastSnapAt < 2000; // a friend: draw the host's guards
   let lastSnapAt = -1e9;
   let freshArrival = true;   // the next snapshot's doors are applied instantly
   let snaps = null;
+  let workerSnap = null;   // the host's worker, for a friend to draw
   // The office alarm: siren, flasher, noise bar, the guards' cordon, friends (depotAlarm.js).
   alarmCtl = createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox: office.navBox, yard: { x0: FX0, x1: FX1, z0: FZ0, z1: FZ1 }, here, mirroring, bumpNoise: (n) => { noise = Math.max(noise, n); }, isPlaying,
     // The cabinet's live wire: a shock for the one who cut it, thrown back a step (same health as baton blows).
@@ -795,7 +807,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   });
 
   // ---- multiplayer messages ----
-  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; alarmCtl.apply(msg.a); doors.applyNet(msg.d, !mirroring() || freshArrival); freshArrival = false; lastSnapAt = performance.now(); } /* (first snap after arriving / a stale stream: doors jump, no swing) */ });
+  onMessage('gsnap', (msg) => { if (myRole() === 'guest' && Array.isArray(msg.p)) { snaps = msg.p; workerSnap = msg.w ?? null; alarmCtl.apply(msg.a); doors.applyNet(msg.d, !mirroring() || freshArrival); freshArrival = false; lastSnapAt = performance.now(); } /* (first snap after arriving / a stale stream: doors jump, no swing) */ });
   onMessage('gsay', (msg) => {
     if (myRole() !== 'guest' || !here() || !msg.line || !posts[msg.i]) return;
     posts[msg.i].bubble.say(msg.line);
@@ -872,9 +884,10 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     occupied = true;
     alarmCtl.simulate(dt);
     posts.forEach((p) => p.update(dt, targetFor(p, players)));
+    worker.update(dt, players.reduce((a, b) => (flat2(a.position, worker.group.position) <= flat2(b.position, worker.group.position) ? a : b)));
     if (myRole() === 'host') {
       snapTimer += dt;
-      if (snapTimer >= SNAP_EVERY) { snapTimer = 0; send({ t: 'gsnap', p: posts.map((p) => p.snapshot()), a: alarmCtl.net(), d: doors.net() }); }
+      if (snapTimer >= SNAP_EVERY) { snapTimer = 0; send({ t: 'gsnap', p: posts.map((p) => p.snapshot()), w: worker.snapshot(), a: alarmCtl.net(), d: doors.net() }); }
     }
     return true;
   }
@@ -983,7 +996,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       hiding.update();
       activeAt = performance.now();
       const me = { position: camera.position, moving: player.isMoving(), running: player.isRunning() };
-      if (mirroring() && snaps) posts.forEach((p, i) => snaps[i] && p.applySnapshot(snaps[i], dt)); // a friend: the host's guards
+      if (mirroring() && snaps) { posts.forEach((p, i) => snaps[i] && p.applySnapshot(snaps[i], dt)); worker.applySnapshot(workerSnap, dt); } // a friend: the host's guards and worker
       else simulate(dt); // alone or the host
       posts.forEach((p, i) => {
         guardSounds[i].update(dt, me);
@@ -999,6 +1012,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
         window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'gunshot', amount: 1 } }));
       }
       alarmShown = alarmNow;
+      worker.tick(dt, camera);
       if (mirroring() && promptUntil && performance.now() > promptUntil) { hud.prompt(null); promptUntil = 0; }
 
       const mood = hutMood(posts);    // from the guards' states, so friends see the same hut
@@ -1030,6 +1044,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       health = 100;
       hud.health(health);
       for (const g of guardSounds) g.stop();
+      worker.stop();
       hutSounds.stop();
       for (const p of posts) { p.bubble.hide(); p.mark.hide(); }
       // The depot is built once, so put the guards and dogs back at their start points

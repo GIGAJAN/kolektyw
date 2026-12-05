@@ -260,6 +260,11 @@ export const DOG_NAMES = ['Шарик', 'Бим', 'Полкан', 'Тузик', 
 // Every line must tell the player which state he is in — the player is listening in the
 // dark and cannot see him. pl is for us, it never shows in the game.
 export const GUARD_LINES = {
+    theftReport: [   // the railway worker ran up and told him someone is stealing scrap
+      { ru: 'Что? Где?! Иду.', pl: 'Co? Gdzie?! Idę.' },
+      { ru: 'Воруют? Сейчас гляну.', pl: 'Kradną? Zaraz zobaczę.' },
+      { ru: 'Показывай где. Иду!', pl: 'Pokaż gdzie. Idę!' },
+    ],
     heardCall: [
       { ru: 'Что там?! Иду!', pl: 'Co tam?! Idę!' },
       { ru: 'Кто кричал? Бегу!', pl: 'Kto krzyczał? Biegnę!' },

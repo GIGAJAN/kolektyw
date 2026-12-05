@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Złomiarz — pracownik kolei w szarym pokoju</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+    canvas { display: block; }
+    #title {
+      position: fixed; top: 12px; left: 16px;
+      color: #c9c2b0; font: bold 20px/1.2 monospace; letter-spacing: 2px;
+      text-shadow: 0 0 6px #000; pointer-events: none;
+    }
+    #sub {
+      position: fixed; top: 38px; left: 16px;
+      color: #8e8a7c; font: 12px/1.4 monospace; pointer-events: none;
+    }
+    #hint {
+      position: fixed; bottom: 12px; left: 16px;
+      color: #8a857a; font: 13px/1.2 monospace; pointer-events: none;
+    }
+    #panel {
+      position: fixed; top: 12px; right: 16px; display: flex; flex-direction: column; gap: 6px;
+      font: 12px/1 monospace;
+    }
+    #panel button {
+      background: #26291f; color: #c9c2b0; border: 1px solid #4a4f3f;
+      padding: 8px 12px; cursor: pointer; font: 12px/1 monospace; text-align: left;
+      min-width: 168px;
+    }
+    #panel button:hover { border-color: #9a8a4e; color: #ffe3a8; }
+    #bubble {
+      position: fixed; display: none; transform: translate(-50%, -100%);
+      background: #e8dfc8; color: #26221b; border: 1px solid #5a4632;
+      padding: 4px 8px; font: bold 14px/1.2 monospace; pointer-events: none; white-space: nowrap;
+    }
+    #state {
+      position: fixed; top: 64px; left: 16px; color: #9a8a4e; font: 12px/1.4 monospace; pointer-events: none;
+    }
+    #name {
+      position: fixed; bottom: 12px; right: 16px; text-align: right;
+      font: 12px/1.6 monospace; color: #9a8a4e; pointer-events: none;
+    }
+  </style>
+  <!-- Same import map as index.html: Three.js from a CDN, no npm, no build step. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="title">ZŁOMIARZ</div>
+  <div id="sub">pracownik kolei (szkic) w szarym pokoju · skrzynka obok = 1 m</div>
+  <div id="state"></div>
+  <div id="hint">Przeciągnij myszką, żeby obejść dookoła · kółko = przybliż (kamera nie wyjedzie za ścianę)</div>
+  <div id="panel">
+    <button id="bRoll">losuj wygląd</button>
+    <button id="bPose">poza: stoi</button>
+    <button id="bWalk">chód: stoi</button>
+    <button id="bLine">pokaż: 1 osoba</button>
+    <button id="bDay">dzień z życia: wyłączony</button>
+    <button id="bSteal">gracz kradnie: nie</button>
+    <button id="bSound">dźwięk: wył</button>
+  </div>
+  <div id="bubble"></div>
+  <div id="name"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createBoilerRoom } from './src/testRoom/boilerRoom.js';
+import { createWorker, animateWorker, setWorkerPose } from './src/raid/workerModel.js';
+import { rollWorkerName, WORKER_TUNING as T } from './src/data/railWorker.js';
+import { initAudio, setActiveScene, audioContext } from './src/audio/audio.js';
+import { createWorkerSounds } from './src/raid/sounds/workerSounds.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const fogColor = 0x1a1a1c;
+scene.background = new THREE.Color(fogColor);
+scene.fog = new THREE.Fog(fogColor, 14, 50);
+
+// Same leash as the guard viewer: the room is a CLOSED 16 m box, so the camera is kept inside it.
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(1.9, 1.55, 3.1);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.0, 0);
+controls.enableDamping = true;
+controls.minDistance = 1.6;
+controls.maxDistance = 4.6;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.update();
+
+scene.add(createBoilerRoom());
+const key = new THREE.PointLight(0xffe9c8, 18, 14, 1.4);
+key.position.set(2.6, 2.1, 3.0);
+scene.add(key);
+scene.add(new THREE.HemisphereLight(0xa8b2bd, 0x3a352e, 0.6));
+const keyFollow = new THREE.Vector3();   // the key light follows whoever we are looking at
+
+// ---- props: a wagon side and a bush --------------------------------------------
+const lam = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+const bx = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); scene.add(m); return m; };
+// Wagon: oxide-red planks on a dark frame, east face at x = -4.4.
+bx(2.4, 2.3, 8.4, 0x6e3b2c, -5.6, 2.15, 0);
+bx(2.5, 0.25, 8.5, 0x1e1d1b, -5.6, 0.9, 0);
+for (let z = -4; z <= 4; z += 0.8) bx(0.03, 2.3, 0.05, 0x5c3124, -4.39, 2.15, z);   // plank seams
+const WHEEL_X = -4.75;
+for (const z of [-2.5, 2.5]) {
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.2, 8), lam(0x1e1d1b));
+  axle.rotation.z = Math.PI / 2; axle.position.set(-5.6 + 0.0, 0.46, z); scene.add(axle);
+  for (const x of [WHEEL_X, -6.45]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.1, 14), lam(0x2b2520));
+    wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.46, z); scene.add(wheel);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.14, 8), lam(0x5a3a26));
+    hub.rotation.z = Math.PI / 2; hub.position.set(x, 0.46, z); scene.add(hub);
+  }
+  bx(0.22, 0.26, 0.3, 0x1e1d1b, -4.62, 0.62, z);        // the axle box he is looking at
+}
+// Bush: a few dark-green low-poly blobs, east wall side.
+const BUSH = new THREE.Vector3(4.8, 0, 3.2);
+for (const [dx, dz, r, c] of [[0, 0, 0.75, 0x3d4232], [0.5, 0.5, 0.6, 0x383d2e], [-0.1, -0.6, 0.65, 0x4a4f3f], [0.6, -0.4, 0.55, 0x3d4232], [0.2, 0.2, 0.5, 0x434934], [0.9, 0.1, 0.5, 0x383d2e]]) {
+  const blob = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), lam(c));
+  blob.scale.y = 0.85;
+  blob.position.set(BUSH.x + dx, r * 0.8, BUSH.z + dz);
+  scene.add(blob);
+}
+
+// ---- spots ---------------------------------------------------------------------
+const SPOT = {
+  idle: { x: 0, z: 0, yaw: 0.35 },
+  inspect: { x: -3.6, z: 2.5, yaw: -Math.PI / 2 },     // facing the wagon
+  pee: { x: 3.5, z: 3.2, yaw: Math.PI / 2 },           // facing the bush
+  alarm: { x: 0, z: 0, yaw: 0.35 },
+};
+const POSES = [['idle', 'stoi'], ['inspect', 'przy wagonie'], ['pee', 'sika w krzakach'], ['alarm', 'przyłapał!']];
+
+// ---- workers -------------------------------------------------------------------
+const nameEl = document.getElementById('name');
+const stateEl = document.getElementById('state');
+const bubble = document.getElementById('bubble');
+const seedParam = new URLSearchParams(location.search).get('seed');
+let seedCounter = seedParam !== null ? Number(seedParam) : Math.floor(Math.random() * 1e6);
+const nextSeed = () => seedCounter++;
+
+let worker = null;
+// ---- sound: starts on the first click of the button (browsers only allow sound after a click) ----
+let soundOn = false;
+let sounds = null;             // the sounds of the single worker we are watching
+function resetSounds() {
+  if (sounds) sounds.stop();
+  sounds = soundOn && worker ? createWorkerSounds(worker, scene) : null;
+}
+let line = [];                 // the 5-up line-up
+let poseIdx = 0, walkMode = 0, showLine = false, demo = false, stealing = false;
+
+function describe(w, n) {
+  const L = w.userData.look;
+  const build = { thin: 'szczupły', average: 'przeciętny', belly: 'z brzuszkiem' }[L.build];
+  const hair = { clean: 'ogolony', stubble: 'zarost', moustache: 'wąsik', walrus: 'wąs sumiasty', beard: 'broda', greyStubble: 'siwy zarost' }[L.faceHair];
+  const extra = (L.glasses ? ' · okulary' : '') + (L.nose === 'red' ? ' · czerwony nos' : '');
+  return `${n.full} «${n.nick}»<br><span style="color:#6e6a5c">${L.age} lat · ${w.userData.height.toFixed(2)} m · ${build} · ${hair}${extra} · kask ${L.hatKind === 'white' ? 'biały' : 'pomarańczowy'}</span>`;
+}
+
+function spawn() {
+  if (worker) scene.remove(worker);
+  worker = createWorker(nextSeed());
+  scene.add(worker);
+  resetSounds();
+  nameEl.innerHTML = describe(worker, rollWorkerName());
+  applyPose();
+}
+
+function spawnLine() {
+  for (const w of line) scene.remove(w);
+  line = [];
+  const rows = [];
+  for (let i = 0; i < 5; i++) {
+    const w = createWorker(nextSeed());
+    w.position.set((i - 2) * 1.0, 0, 0);
+    w.rotation.y = (i - 2) * -0.06;
+    w.userData.t = i * 3.7;
+    scene.add(w);
+    line.push(w);
+    rows.push(describe(w, rollWorkerName()));
+  }
+  nameEl.innerHTML = rows.map((r, i) => `${i + 1}. ${r}`).join('<br>');
+}
+
+// Put the camera in front of him, or behind for the pee pose (so we see his back).
+function frame(spot, behind) {
+  const f = new THREE.Vector3(Math.sin(spot.yaw), 0, Math.cos(spot.yaw));
+  const r = new THREE.Vector3(f.z, 0, -f.x);
+  const pos = new THREE.Vector3(spot.x, 0, spot.z);
+  controls.target.set(spot.x, 1.0, spot.z);
+  if (behind) camera.position.copy(pos).addScaledVector(f, -2.6).addScaledVector(r, 0.9).setY(1.6);
+  else camera.position.copy(pos).addScaledVector(f, 2.3).addScaledVector(r, 1.4).setY(1.55);
+}
+
+function applyPose() {
+  if (!worker || demo) return;
+  const [id] = POSES[poseIdx];
+  const s = SPOT[id];
+  worker.position.set(s.x, 0, s.z);
+  worker.rotation.y = s.yaw;
+  setWorkerPose(worker, id);
+  frame(s, id === 'pee');
+}
+
+const $ = (id) => document.getElementById(id);
+$('bRoll').onclick = () => { if (showLine) spawnLine(); else { spawn(); } };
+$('bPose').onclick = () => {
+  poseIdx = (poseIdx + 1) % POSES.length;
+  $('bPose').textContent = 'poza: ' + POSES[poseIdx][1];
+  if (demo) stopDemo();
+  applyPose();
+};
+$('bWalk').onclick = () => {
+  walkMode = (walkMode + 1) % 3;
+  $('bWalk').textContent = 'chód: ' + ['stoi', 'idzie', 'spieszy się'][walkMode];
+  if (walkMode === 0) applyPose();
+};
+$('bLine').onclick = () => {
+  showLine = !showLine;
+  $('bLine').textContent = 'pokaż: ' + (showLine ? '5 obok siebie' : '1 osoba');
+  if (showLine) {
+    if (demo) stopDemo();
+    scene.remove(worker);
+    spawnLine();
+    controls.target.set(0, 1.0, 0);
+    camera.position.set(0, 1.5, 4.4);
+  } else {
+    for (const w of line) scene.remove(w);
+    line = [];
+    scene.add(worker);
+    nameEl.innerHTML = describe(worker, rollWorkerName());
+    applyPose();
+  }
+};
+$('bSound').onclick = () => {
+  soundOn = !soundOn;
+  if (soundOn) {
+    if (!audioContext()) { initAudio(camera); setActiveScene(scene); }
+    audioContext().resume();
+  }
+  $('bSound').textContent = 'dźwięk: ' + (soundOn ? 'wł' : 'wył');
+  resetSounds();
+};
+$('bSteal').onclick = () => {
+  stealing = !stealing;
+  reported = false;
+  $('bSteal').textContent = 'gracz kradnie: ' + (stealing ? 'tak' : 'nie');
+  playerBox.visible = stealing;
+  playerTag.style.display = 'none';
+};
+
+// ---- the placeholder "player" -----------------------------------------------------
+// Just a box. The real "did he see me" check belongs to the stealth work.
+const PLAYER_POS = new THREE.Vector3(-3.2, 0, 5.8);
+const playerBox = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.7, 0.4), lam(0x4a4f3f));
+playerBox.position.set(PLAYER_POS.x, 0.85, PLAYER_POS.z);
+playerBox.visible = false;
+scene.add(playerBox);
+const playerTag = bubble;   // reused only to keep the DOM small; see showBubble
+let reported = false;
+
+// ---- "dzień z życia": a tiny scripted day -------------------------------------------
+// States: toWagon -> inspect -> toBush -> pee -> toWagon ...
+//   (any walking state) + player stealing in view -> alarm -> flee -> gone -> reset.
+const WAYPOINT_OUT = new THREE.Vector3(1.0, 0, -1.5);   // round the boiler on his way to the door
+const DOOR_TARGET = new THREE.Vector3(3.0, 0, -7.2);
+const START = new THREE.Vector3(1.5, 0, 0.5);
+let ds = null;   // demo state
+
+function startDemo() {
+  demo = true;
+  if (showLine) $('bLine').onclick();
+  scene.add(worker);
+  worker.visible = true;
+  worker.position.copy(START);
+  worker.rotation.y = 0;
+  controls.target.set(-0.5, 1.0, 1.5);
+  camera.position.set(1.0, 3.6, 7.2);
+  controls.maxDistance = 9;
+  ds = { s: 'toWagon', t: 0, path: [new THREE.Vector3(SPOT.inspect.x, 0, SPOT.inspect.z)], face: SPOT.inspect.yaw, speed: T.amble };
+  setWorkerPose(worker, 'idle');
+  $('bDay').textContent = 'dzień z życia: trwa';
+}
+function stopDemo() {
+  demo = false; ds = null;
+  controls.maxDistance = 4.6;
+  bubble.style.display = 'none';
+  worker.visible = true;
+  $('bDay').textContent = 'dzień z życia: wyłączony';
+  stateEl.textContent = '';
+}
+$('bDay').onclick = () => { if (demo) { stopDemo(); applyPose(); } else startDemo(); };
+
+function goTo(state, path, face, speed) { ds = { s: state, t: 0, path, face, speed }; }
+
+function canSee() {
+  // FAKE detection: within noticeRange and inside a wide cone in front of him (about 110 degrees either side,
+  // because he glances around all the time). The real one is the stealth agent's job.
+  if (!stealing || reported) return false;
+  const to = PLAYER_POS.clone().sub(worker.position).setY(0);
+  const d = to.length();
+  if (d > T.noticeRange) return false;
+  const fwd = new THREE.Vector3(Math.sin(worker.rotation.y), 0, Math.cos(worker.rotation.y));
+  return fwd.dot(to.normalize()) > Math.cos(THREE.MathUtils.degToRad(110));
+}
+
+function turnToward(yaw, dt, rate = 4) {
+  let d = Math.atan2(Math.sin(yaw - worker.rotation.y), Math.cos(yaw - worker.rotation.y));
+  const step = Math.min(Math.abs(d), rate * dt) * Math.sign(d);
+  worker.rotation.y += step;
+  return Math.abs(d) < 0.05;
+}
+
+// Returns true while still walking.
+function walkPath(dt) {
+  if (ds.path.length === 0) return false;
+  const target = ds.path[0];
+  const to = target.clone().sub(worker.position).setY(0);
+  const d = to.length();
+  if (d < 0.12) { ds.path.shift(); return ds.path.length > 0; }
+  turnToward(Math.atan2(to.x, to.z), dt, 5);
+  worker.position.addScaledVector(to.normalize(), Math.min(d, ds.speed * dt));
+  return true;
+}
+
+function updateDemo(dt) {
+  ds.t += dt;
+  let moving = false;
+  const walking = ds.s === 'toWagon' || ds.s === 'toBush' || ds.s === 'flee';
+  if (walking) {
+    moving = walkPath(dt);
+    if (!moving) {
+      // arrived: turn to the final facing, then start the next thing
+      if (turnToward(ds.face, dt)) {
+        if (ds.s === 'toWagon') { ds = { s: 'inspect', t: 0, dur: 9 }; setWorkerPose(worker, 'inspect'); }
+        else if (ds.s === 'toBush') { ds = { s: 'pee', t: 0, dur: 7 }; setWorkerPose(worker, 'pee'); }
+        else if (ds.s === 'flee') { ds = { s: 'gone', t: 0 }; worker.visible = false; bubble.style.display = 'none'; }
+      }
+    }
+  }
+  if (ds.s === 'inspect' && ds.t > ds.dur) {
+    goTo('toBush', [new THREE.Vector3(SPOT.pee.x, 0, SPOT.pee.z)], SPOT.pee.yaw, T.amble);
+    setWorkerPose(worker, 'idle');
+  } else if (ds.s === 'pee' && ds.t > ds.dur) {
+    goTo('toWagon', [new THREE.Vector3(SPOT.inspect.x, 0, SPOT.inspect.z)], SPOT.inspect.yaw, T.amble);
+    setWorkerPose(worker, 'idle');
+  }
+  // Notice the theft (walking or inspecting, not while at the bush).
+  if (['toWagon', 'toBush', 'inspect'].includes(ds.s) && canSee()) {
+    reported = true;
+    ds = { s: 'alarm', t: 0 };
+    setWorkerPose(worker, 'alarm');
+    showBubble('Hej! Ochrona!');
+  }
+  if (ds.s === 'alarm') {
+    // stands and points at the player for a moment, then runs for the guards' side (the door)
+    turnToward(Math.atan2(PLAYER_POS.x - worker.position.x, PLAYER_POS.z - worker.position.z), dt, 8);
+    if (ds.t > T.alarmPause) {
+      goTo('flee', [WAYPOINT_OUT.clone(), DOOR_TARGET.clone()], 0, T.hurry);
+      setWorkerPose(worker, 'alarm');
+    }
+  }
+  if (ds.s === 'gone' && ds.t > 3) {
+    // Reported. He reports EVERY seen theft (team decision), so he comes back and can notice again.
+    reported = false;
+    worker.visible = true;
+    worker.position.copy(START);
+    playerBox.visible = stealing;
+    goTo('toWagon', [new THREE.Vector3(SPOT.inspect.x, 0, SPOT.inspect.z)], SPOT.inspect.yaw, T.amble);
+    setWorkerPose(worker, 'idle');
+  }
+  stateEl.textContent = 'stan: ' + { toWagon: 'idzie do wagonu', inspect: 'ogląda wagon', toBush: 'idzie w krzaki',
+    pee: 'przerwa w krzakach', alarm: 'PRZYŁAPAŁ GRACZA', flee: 'biegnie do ochrony', gone: 'poszedł zgłosić' }[ds.s]
+    + (reported ? ' · zgłoszone' : '');
+  const sp = ds.s === 'flee' ? T.hurry : T.amble;
+  return { moving, scale: sp / T.amble };
+}
+
+const _p = new THREE.Vector3();
+function showBubble(text) { bubble.textContent = text; bubble.style.display = 'block'; }
+function placeBubble() {
+  if (bubble.style.display === 'none') return;
+  _p.copy(worker.position).setY(worker.userData.height + 0.25).project(camera);
+  bubble.style.left = ((_p.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+  bubble.style.top = ((-_p.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+}
+
+spawn();
+if (new URLSearchParams(location.search).get('pose')) {
+  poseIdx = Math.max(0, POSES.findIndex(([id]) => id === new URLSearchParams(location.search).get('pose')));
+  $('bPose').textContent = 'poza: ' + POSES[poseIdx][1];
+  applyPose();
+}
+if (new URLSearchParams(location.search).get('line') !== null) $('bLine').onclick();
+window.__worker = () => worker;
+window.__view = { camera, controls, THREE };   // for the screenshot scripts
+
+// ---- loop ----------------------------------------------------------------------------
+const clock = new THREE.Clock();
+let angle = Math.PI * 0.5;
+const RADIUS = 2.6;
+
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (showLine) {
+    for (const w of line) animateWorker(w, dt, false, 1);
+    keyFollow.set(0, 2.1, 3.0);
+    if (sounds) sounds.stop();
+  } else if (demo && ds) {
+    const r = updateDemo(dt);
+    animateWorker(worker, dt, r.moving, r.scale);
+    if (sounds && ds.s !== 'gone') {
+      const state = { inspect: 'inspect', pee: 'pee', alarm: 'alarm', flee: 'alarm' }[ds.s] ?? 'idle';
+      sounds.update(dt, { state, moving: r.moving, hurrying: ds.s === 'flee', peeLeft: ds.s === 'pee' ? ds.dur - ds.t : undefined });
+    }
+    keyFollow.set(worker.position.x + 2, 2.4, worker.position.z + 3);
+    placeBubble();
+  } else if (walkMode !== 0) {
+    const speed = walkMode === 1 ? T.amble : T.hurry;
+    angle += dt * speed / RADIUS;
+    worker.position.set(Math.cos(angle) * RADIUS, 0, Math.sin(angle) * RADIUS);
+    worker.rotation.y = Math.atan2(-Math.sin(angle), Math.cos(angle));
+    animateWorker(worker, dt, true, speed / T.amble);
+    if (sounds) sounds.update(dt, { state: worker.userData.pose, moving: true, hurrying: walkMode === 2 });
+    keyFollow.set(2.6, 2.1, 3.0);
+  } else {
+    animateWorker(worker, dt, false, 1);
+    if (sounds) sounds.update(dt, { state: worker.userData.pose, moving: false, hurrying: false });
+    keyFollow.set(controls.target.x + 0.7, 2.1, controls.target.z + 2.4);
+  }
+  key.position.lerp(keyFollow, 0.1);
+
+  controls.update();
+  // keep the camera inside the room
+  camera.position.x = THREE.MathUtils.clamp(camera.position.x, -7.4, 7.4);
+  camera.position.z = THREE.MathUtils.clamp(camera.position.z, -7.4, 7.4);
+  camera.position.y = Math.min(camera.position.y, 4.6);
+  renderer.render(scene, camera);
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
