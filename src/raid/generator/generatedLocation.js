@@ -5,6 +5,7 @@
 // systems (pickups, car use, exit marker) keep working.
 //   ?debug&seed=123 builds the same building every time; the seed is shown
 //   in the corner under ?debug.
+import { TORCH_TONE } from '../../data/flashlight.js';
 import * as THREE from 'three';
 import { GENERATOR } from '../../data/generator.js';
 import { DEBUG } from '../../debug.js';
@@ -170,7 +171,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         extraction: true,
         soundsLike, // boiler-house ambience
         surfaceAt: (x, z) => floorAt?.(x, z) ?? 'concrete', // footsteps by floor (raidLocation.js -> stealth.js)
-        toneMapping: THREE.NoToneMapping,
+        toneMapping: THREE.ACESFilmicToneMapping, exposure: TORCH_TONE.exposure, // soft highlights (#273)
         onEnter,
         onLeave() {
           clear();

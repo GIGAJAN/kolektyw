@@ -1,5 +1,6 @@
 // The test building as a raid location (boiler room, two side rooms with
 // cables, yard with your car). The shared raid wiring is in raidLocation.js.
+import { TORCH_TONE } from '../data/flashlight.js';
 import * as THREE from 'three';
 import { createTestBuilding } from './testBuilding.js';
 import { attachSky } from '../world/sky.js'; // sky, weather, moon (#206)
@@ -32,7 +33,7 @@ export const testBuilding = {
       extraction: true, // green ring at the car: walk up and press E
       // Start near the front wall, facing the boiler.
       spawn: { position: new THREE.Vector3(-0.5, 0, 5.5), lookAt: new THREE.Vector3(-1.6, 1.8, -2.5) },
-      toneMapping: THREE.NoToneMapping,
+      toneMapping: THREE.ACESFilmicToneMapping, exposure: TORCH_TONE.exposure, // soft highlights (#273)
       update(dt) { sky?.update(dt); },
     };
   },

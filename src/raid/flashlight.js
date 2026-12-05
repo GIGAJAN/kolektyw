@@ -5,7 +5,7 @@ import { RAID } from '../data/raid.js';
 import { flashlightLens } from './playerBody.js';
 import { hasHeadlamp, currentLamp, currentFilter, beamColor, beamCookie } from './lightGear.js';
 import { flashlightCookie } from './flashlightCookie.js';
-import { TORCH_CONVERGE, TORCH_SHADOW_MAP, TORCH_WALL_MARGIN, TORCH_SHADOW_NEAR } from '../data/flashlight.js';
+import { TORCH_CONVERGE, TORCH_SHADOW_MAP, TORCH_WALL_MARGIN, TORCH_SHADOW_NEAR, TORCH_DECAY } from '../data/flashlight.js';
 
 // On or off (L on a raid). One switch for the whole game: you only carry one flashlight.
 let lit = true;
@@ -39,7 +39,7 @@ function keepInFront(pos, eye, boxes) {
 }
 
 export function createFlashlight(scene) {
-  const light = new THREE.SpotLight(0xffd98a, 0, 26, THREE.MathUtils.degToRad(28), 0.7, 1.4);
+  const light = new THREE.SpotLight(0xffd98a, 0, 26, THREE.MathUtils.degToRad(28), 0.85, TORCH_DECAY);
   // One extra shadow map (the only one of your own): small, so a wall beside you blocks the beam cheaply.
   light.castShadow = true;
   light.shadow.mapSize.set(TORCH_SHADOW_MAP, TORCH_SHADOW_MAP);
