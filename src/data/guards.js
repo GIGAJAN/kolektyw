@@ -220,6 +220,24 @@ export const SPEECH = {
   fadeShare: 0.8,           // the bubble starts fading out at this share of the range, gone at the range
 };
 
+// Where the two pairs start each raid (#248, src/raid/guardSpawn.js). Each pair draws one of the places, never the same for both.
+// A pair appears on open ground a few metres from the place's anchor, then walks to the nearest waypoint of its route.
+// Coordinates are the depot's own (x across, z along the tracks, north = +z). `arc` is the compass range to look in, in degrees
+// (0 = east / +x, 90 = north / +z, -90 = south); `ring` how far from the anchor, in metres.
+export const GUARD_SPAWN = {
+  togetherChance: 0.5,      // КАБАН + СУХАРЬ: chance they walk one route together today (one leads, the other trails). КАПИШОН + МУСОР always do
+  minFromStart: 25,         // m — a place whose spot is closer than this to where you arrive is skipped in the draw
+  gap: [1.5, 3],            // m between the two men of a pair at the start
+  clearance: 1.2,           // m of free ground round the first man (walls, crates, trees); the second one needs 0.8
+  tries: 60,                // random spots tried per place before it is skipped
+  places: {
+    shed:   { label: 'magazyn',  at: [27, -24], ring: [10, 14], arc: [0, 360] },    // the goods shed
+    hut:    { label: 'budka',    at: [-17, -6], ring: [4, 7],   arc: [0, 360] },    // the guards' hut
+    tower:  { label: 'wieża',    at: [48, 18],  ring: [6, 10],  arc: [-100, -10] }, // the water tower: its far (south-east) side, the near side is too close to the car
+    switch: { label: 'rozjazd',  at: [0, 0],    ring: [5, 9],   arc: [-40, 40] },   // the main line's turnout: east of the line (the anchor's z is the turnout's toe, set in depot.js)
+  },
+};
+
 // The guards' hut (src/raid/guardHut.js). Rolled once per raid, before you arrive.
 export const HUT_TUNING = {
   asleepChance: 0.2,        // one of them is asleep on the sofa all raid (his dog asleep at his feet)

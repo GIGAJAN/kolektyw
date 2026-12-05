@@ -115,8 +115,9 @@ export class GuardPost {
     this.role = variant === 'kapiszon' ? 'young' : variant === 'musor' ? 'old' : null; // the second crew
     this.carrying = () => false;   // set by the depot: does his target have scrap in the bag?
     this.crew = crew;       // all the posts in the depot (the alarm goes to every one of them)
-    this.follow = null;     // old: the young one he trails behind
-    this.buddy = null;      // young: the old one he waits for
+    this.follow = null;     // old: the young one he trails behind (also КАБАН / СУХАРЬ when they walk together, #248)
+    this.buddy = null;      // young: the old one he waits for (likewise)
+    this.spawnAt = null;    // where the depot put him this raid (#248); null = at his route's far end
     this.canCuff = this.role === 'old';
     this.t = { ...GUARD_TUNING, ...(GUARD_VARIANT_TUNING[variant] ?? {}) };
 
@@ -236,7 +237,13 @@ export class GuardPost {
     this.dogName = rollDogName();
 
     this.guard.position.copy(wps[this.startIndex]);
-    if (this.follow) {
+    let faceFrom = wps[this.startIndex];
+    if (this.spawnAt) {
+      // The depot drew a start place for his pair (#248): he appears there and first walks to the nearest waypoint of his route.
+      this.guard.position.copy(this.spawnAt);
+      faceFrom = this.spawnAt;
+      this.wpIndex = wps.reduce((best, p, i) => (groundDist(p, this.spawnAt) < groundDist(wps[best], this.spawnAt) ? i : best), 0);
+    } else if (this.follow) {
       // The old one starts a few metres behind the young one, back along the route.
       const prev = wps[(this.startIndex - 1 + wps.length) % wps.length];
       _v.subVectors(prev, wps[this.startIndex]).setY(0);
@@ -244,8 +251,8 @@ export class GuardPost {
     }
     // Face the way he is about to walk (the model faces +z).
     this.guard.rotation.y = Math.atan2(
-      wps[this.wpIndex].x - wps[this.startIndex].x,
-      wps[this.wpIndex].z - wps[this.startIndex].z,
+      wps[this.wpIndex].x - faceFrom.x,
+      wps[this.wpIndex].z - faceFrom.z,
     );
 
     this.dog.position.copy(this.heelPoint());

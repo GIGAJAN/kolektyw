@@ -71,7 +71,8 @@ import { createTerrain } from './depotTerrain.js';
 import { createShuntingSignal } from './depotSignal.js';
 import { createSodiumLamp } from './depotLamp.js';
 import { mergeStatic } from './mergeStatic.js';
-import { GUARD_TUNING, DUO_TUNING } from '../data/guards.js';
+import { GUARD_TUNING, DUO_TUNING, GUARD_SPAWN } from '../data/guards.js';
+import { createGuardSpawner } from './guardSpawn.js';
 import { SHADOW_TUNING } from '../data/depot.js';
 import { createDepotShadows } from './depotShadows.js';
 import { waterDepthAt } from './water.js';
@@ -756,9 +757,45 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const rollDogs = () => dogPosts.forEach((p, i) => p.setHasDog(
     dogsForce === 'all' ? true : dogsForce === 'none' ? false : dogsForce === 'one' ? i === 0 : Math.random() < GUARD_TUNING.dogChance));
   // Back to their start points for a new raid, and a fresh roll for the hut and the dogs.
-  const resetGuards = () => { for (const p of posts) p.reset(); rollDogs(); rollHutEvent(dogPosts, hut, hutForce); alarmCtl?.reset(); doors?.restore(); worker.reset(); };
-  rollDogs();
-  rollHutEvent(dogPosts, hut, hutForce);
+  // Start places (#248): each pair draws one of four places, never the same (guardSpawn.js). Only the host rolls: a friend's guards
+  // come from the host's snapshots. ?debug&scene=depot&guardspawn=hut,tower (first pair, second pair; shed | hut | tower | switch)
+  // and &pair=together|apart (КАБАН + СУХАРЬ) force the dice.
+  const query = DEBUG ? new URLSearchParams(location.search) : null;
+  const spawnForce = (query?.get('guardspawn') ?? '').split(',').filter(Boolean);
+  if (hutForce && hutForce !== 'none' && !spawnForce[0]) spawnForce[0] = 'hut';   // ?hut=vodka needs the first pair at the hut
+  const pairForce = query?.get('pair') ?? null;
+  const groundFree = (x, z, c) =>
+    x > MAP.x0 + 3 && x < MAP.x1 - 3 && z > MAP.z0 + 3 && z < NORTH - 3
+    && Math.abs(x - DITCH.x) > DITCH.half + 1 + c * 0.5
+    && !navBoxes.some((b) => x > b.x0 - c && x < b.x1 + c && z > b.z0 - c && z < b.z1 + c)
+    && !colliders.some((b) => b.min.y < 1.6 && b.max.y > 0.2 && x > b.min.x - c && x < b.max.x + c && z > b.min.z - c && z < b.max.z + c);
+  const spawner = createGuardSpawner({ free: groundFree, start: START, graph: navGraph, anchors: { switch: [0, TOE_Z] } });
+  let startPlaces = [];   // which place each pair drew this raid (ids), for tests
+  function rollStarts() {
+    // Everybody back to walking alone on his own route, then the dice.
+    for (const p of posts) { p.follow = null; p.buddy = null; p.spawnAt = null; }
+    kapiszon.buddy = musor; musor.follow = kapiszon;   // the second crew always walks together
+    if (myRole() === 'guest') { startPlaces = []; return; }
+    const [first, second] = spawner.roll(2, spawnForce);
+    if (first) [dogPosts[0].spawnAt, dogPosts[1].spawnAt] = first.spots;
+    if (second) [kapiszon.spawnAt, musor.spawnAt] = second.spots;
+    // КАБАН + СУХАРЬ: together, one of their two routes is walked by both (one leads, the other trails him).
+    const together = pairForce ? pairForce === 'together' : Math.random() < GUARD_SPAWN.togetherChance;
+    if (together) {
+      const [lead, tail] = Math.random() < 0.5 ? dogPosts : [dogPosts[1], dogPosts[0]];
+      lead.buddy = tail; tail.follow = lead;
+    }
+    startPlaces = [first?.id ?? null, second?.id ?? null];
+  }
+  // A new raid: the start places, the dogs, and the hut's roll (vodka / asleep only if the first pair starts at the hut).
+  function placeGuards() {
+    rollStarts();
+    for (const p of posts) p.reset();
+    rollDogs();
+    rollHutEvent(dogPosts, hut, startPlaces[0] === 'hut' ? hutForce : 'none');
+  }
+  const resetGuards = () => { placeGuards(); alarmCtl?.reset(); doors?.restore(); worker.reset(); };
+  placeGuards();
   // The HUD bars watch the guards that matter: awake, not asleep/drinking/already on your case (stealthBars.js).
   const WATCHING = ['patrol', 'smoke', 'suspicious', 'investigate', 'join', 'cordon', 'assist', 'search', 'doorwatch'];
   setWatchers('depot', () => (here() ? [...posts.filter((p) => WATCHING.includes(p.state)).map((p) => p.watcher()), ...(worker.state === 'pee' ? [] : [worker.eyes.watcher()])] : []));
@@ -988,6 +1025,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     onEnter: rollLoot, // fresh loot every raid (same Set, rebuilt in place)
     car,
     posts, // the guards, for anyone who wants to check what they're doing
+    startPlaces: () => startPlaces,   // ?debug: which place each pair drew (ids)
     alarm, doors, // the office alarm and the doors (for tests)
     cuffTest: DEBUG ? () => { const m = posts.find((p) => p.canCuff); m.setState('giveup'); hit(999, m.guard.position, 'baton', m); } : undefined,   // ?debug: play the cuffing scene now
     spawn: { position: START, lookAt: new THREE.Vector3(27.5, 1.4, 8) },
