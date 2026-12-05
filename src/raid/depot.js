@@ -818,7 +818,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   let snaps = null;
   let workerSnap = null;   // the host's worker, for a friend to draw
   // The office alarm: siren, flasher, noise bar, the guards' cordon, friends (depotAlarm.js).
-  alarmCtl = createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox: office.navBox, yard: { x0: FX0, x1: FX1, z0: FZ0, z1: FZ1 }, here, mirroring, bumpNoise: (n) => { noise = Math.max(noise, n); }, isPlaying,
+  alarmCtl = createDepotAlarm({ scene, camera, office, substation, alarm, posts, navBoxes, ownNavBox: office.navBox, yard: { x0: FX0, x1: FX1, z0: FZ0, z1: FZ1 }, here, mirroring, isPlaying,
     // The cabinet's live wire: a shock for the one who cut it, thrown back a step (same health as baton blows).
     shock: () => hit(SUBSTATION.wrongDamage, camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3())), 'shock') });
 
