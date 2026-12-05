@@ -62,3 +62,19 @@ by timing his pee break (he does not see anything while he is at the bushes).
 - Is there more than one worker per raid, and does each have a fixed wagon?
 - How long does a trip to the hut take at most, and can the player intercept him on the way?
 - Does he report from far away (shouting) or only after reaching the hut?
+
+## How the railway worker sees
+
+Code: `src/raid/workerSight.js` (`createWorkerEyes`), numbers in `src/data/workerSight.js`. Same eye maths as the guards.
+
+- He is a sober man in the dark with no torch, and he is not hunting anyone. So he sees **less far than a guard** (12 m, a guard 20),
+  looks through a **narrower cone** (50 degrees, a guard 70) and needs about **1.2 s** of clear view to be sure (a guard is quicker).
+  He forgets faster (half a second per second of lost sight).
+- Light matters like for a guard: you in a lamp's light or a guard's torch beam are seen from about 10 m, an unlit player only from 2-3 m.
+  Sharp straight ahead, weak at the side (a walking player 40 degrees off to the side takes much longer), nothing behind him.
+  A wagon, wall or crate in the line hides you. He sees nothing while he is at the bushes (`pee`).
+- **Only a theft makes him report.** Walking around in his view means nothing. If you take an item while he is sure of you
+  (or lost sight of you less than 1.5 s ago, so ducking behind a crate right after grabbing does not save you), he reports: every time, no limit.
+  Cutting with the grinder in his view counts the same way.
+- **Hearing never makes him report.** A noise (grinder, gate, door...) only makes him turn his head toward it for 3 s.
+- Hiding spots: behind a wagon or crate, lying under a wagon (cuts visibility), going dark, staying 12+ m away, or timing his pee break.
