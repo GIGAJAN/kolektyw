@@ -330,6 +330,11 @@ export function setWorkerPose(w, pose) {
   if (u.pose !== pose) { u.pose = pose; u.poseT = 0; }
 }
 
+// The AI turns his head on top of the pose's own head sway (radians, + = to his left as seen from behind, same sense as his body yaw).
+export function setWorkerHead(w, yaw) { w.userData.headLook = yaw; }
+/** Where his head really points relative to his body (pose sway + the AI's turn): his eyes use it. */
+export function workerHeadYaw(w) { return (w.userData.cur?.headY ?? 0) + (w.userData.headLook ?? 0); }
+
 export function animateWorker(w, dt, moving, speedScale = 1) {
   applyPose(w, dt, moving, speedScale, 11);
 }
@@ -419,5 +424,5 @@ function applyPose(w, dt, moving, speedScale, k) {
   p.upper.rotation.set(c.leanX, c.leanY, c.leanZ);
   // The body dips as the legs spread, from the legs' real (eased) angles, so the lower foot always touches the floor.
   p.body.position.y = c.bob - u.drop * (1 - Math.cos(Math.min(Math.abs(c.legL), Math.abs(c.legR))));
-  p.headPivot.rotation.set(c.headX, c.headY, c.headZ);
+  p.headPivot.rotation.set(c.headX, c.headY + (u.headLook ?? 0), c.headZ);
 }

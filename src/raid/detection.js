@@ -102,6 +102,8 @@ export function beamStrength(angle, halfAngle, dist, range) {
  */
 export function thresholdsFor(w, me) {
   const noise = noiseNeeded(w.dist, w.hearThreshold, w.muffle ?? 1);
-  const need = sightNeeded(w.dist, w.angleOff, { viewDistance: w.viewDistance, eyeScale: w.eyeScale, moveLevel: me.moveLevel }) / (1 - SPOT.hiddenCut * me.hidden);
+  // A watcher with a close-range cone (the railway worker) needs far less light for someone right beside him.
+  const close = w.closeRange && w.dist <= w.closeRange && Math.abs(w.angleOff) <= w.closeCone / 2;
+  const need = sightNeeded(w.dist, close ? 0 : w.angleOff, { viewDistance: w.viewDistance, eyeScale: w.eyeScale, moveLevel: me.moveLevel }) / (1 - SPOT.hiddenCut * me.hidden) / (close ? w.closeBoost : 1);
   return { noise: noise <= 100 ? noise : null, vis: need <= 100 ? need : null };
 }

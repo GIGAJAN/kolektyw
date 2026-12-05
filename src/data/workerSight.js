@@ -13,5 +13,26 @@ export const WORKER_SIGHT = {
   hearScale: 0.8,      // a sober man hears 'raid:noise' events at this share of the radius the drunk guards do (see GUARD_TUNING.noiseRadius).
   noiseRadius: { gate: 24, grinder: 30, cut: 8, breaker: 40, door: 12, hide: 5 }, // m, copy of the guards' table: how far each kind of noise carries
   lookFor: 3,          // s he keeps his head turned toward a noise before going back to what he was doing. Hearing alone NEVER makes him report.
+  // Close range: a normal person notices someone 2-3 m away even in the dark and at the edge of his vision.
+  closeRange: 3,       // m: inside this the wide "peripheral" cone below counts
+  closeCone: 190,      // degrees, total (about 95 each side): you can feel/see a person standing next to you without looking at him; right behind his back still nothing
+  closeBoost: 2.5,     // x: the visibility he needs is this many times lower in that close cone (an unlit person crouching at his elbow is noticed, from 3 m)
+  // Hearing a pickup (raid:took) close by: he turns round to look, and if he then becomes sure of you, it counts as seeing it.
+  tookHearRange: 4,    // m: the rustle/clank of a taken cable carries this far to a man busy with a wagon
+  tookWindow: 3,       // s after the sound in which becoming sure of you still counts as having seen the theft (you must still be there)
   turnSpeed: 2.0,      // radians/s for B to turn his body toward a noise (a man stops and looks round, not whips).
+};
+
+// How the worker looks AROUND (src/raid/workerAI.js). Real people do not stare at one spot: they glance sideways now and then.
+export const WORKER_LOOK = {
+  glanceEvery: [3, 6],      // s between head glances (while at a wagon and while walking)
+  glanceAngle: [60, 85],    // degrees the head turns to the side (a human neck turns ~80 each way)
+  glanceHold: [1, 2],       // s he keeps his head turned
+  headSpeed: 3.5,           // radians/s the head turns at (~200 deg/s: a quick look, not a snap)
+  aroundEvery: [15, 25],    // s between full look-arounds: he straightens up from the wagon and checks the yard
+  aroundAngle: [100, 180],  // degrees his body turns (to the side or behind)
+  aroundHold: [2, 3],       // s he stands looking once he has turned
+  aroundBodySpeed: 3,       // radians/s the body turns at
+  aroundMax: 6,             // s: give up and go back to work if the turn takes this long
+  headScan: 0.5,            // radians: how far his head sweeps either way while he looks around
 };
