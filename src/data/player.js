@@ -81,6 +81,7 @@ export const HANDS = {
   wallReach: 0.6,       // metres: a wall nearer than this beside your head gets a hand
   wallArmForward: 1.9,  // radians: that arm swings forward and a little up, so the glove shows on the wall side of the view...
   wallArmOut: 0,        // ...plus this much out towards the wall (more = further to the edge of the screen)
+  ledgeGripArm: 1.75,   // radians: while hauling up an edge the arms are at least this far up, so the gloves show at the bottom of the view
   doorReachSeconds: 0.35, // the left hand reaches for the handle this long
   doorArmForward: 1.6,    // radians: how far up the arm swings, so the glove shows at the bottom of the view
 };
