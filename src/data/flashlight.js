@@ -16,6 +16,9 @@ export const LAMPS = {
 export const TORCH_TONE = { exposure: 1 };
 // Light falloff of the beam (lower = reaches far without burning close walls).
 export const TORCH_DECAY = 1.1;
+// A faint, wide, shadowless glow that follows the beam a little ahead of you: it fakes light bouncing off the walls,
+// so the edge of the view isn't pitch black. share = × the beam's brightness. Stealth ignores it (stealth.js).
+export const TORCH_FILL = { share: 0.07, distance: 8, decay: 1.5, ahead: 1.5 };
 
 // Your own light (src/raid/flashlight.js): the hand torch's beam crosses the middle of your view this many metres ahead
 // (it points a little inwards, so it stays useful), and it has one small shadow map.
