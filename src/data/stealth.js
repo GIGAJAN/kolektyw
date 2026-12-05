@@ -10,6 +10,8 @@ export const NOISE = {
   slide: 0.7,         // sliding on concrete (C while sprinting): a long scrape, between walking and running
   ladder: 0.3,        // steel rungs clank a little
   vault: 0.55,        // climbing through a window / over a fence: scraping and a thump
+  ledge: 0.25,        // pulling yourself up onto a ledge: a quiet scrape of boots on the side (#260)
+  ledgeFast: 0.5,     // ...louder if you ran into it
   walk: 0.5,
   run: 1,
   land: 0.9,          // landing from a jump...
