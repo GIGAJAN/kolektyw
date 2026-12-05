@@ -7,6 +7,7 @@ export const NOISE = {
   still: 0,
   crouch: 0.12,
   prone: 0.05,        // crawling (V)
+  slide: 0.7,         // sliding on concrete (C while sprinting): a long scrape, between walking and running
   ladder: 0.3,        // steel rungs clank a little
   vault: 0.55,        // climbing through a window / over a fence: scraping and a thump
   walk: 0.5,
