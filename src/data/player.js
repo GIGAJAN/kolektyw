@@ -58,3 +58,10 @@ export const BODY = {
   proneLength: 1.8,         // lying down: your feet are this far behind your eyes
   proneLift: 0.16,          // ...and your body this high off the ground (half its thickness)
 };
+
+// Sneaking vignette (src/raid/sneakVignette.js): darker screen edges while crouched or lying.
+export const SNEAK_VIGNETTE = {
+  maxAlpha: 0.5,      // darkness at the very edge of the screen (0..1)
+  clearPercent: 45,   // the centre stays fully clear up to this share of the radius
+  fadeSeconds: 0.35,  // time to fade in or out
+};
