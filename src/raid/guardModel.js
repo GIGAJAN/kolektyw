@@ -10,6 +10,7 @@ import { GUARD_COLORS as C, GUARD_TUNING as T } from '../data/guards.js';
 import { addCigarette, animateSmoking } from './guardSmoke.js';
 import { buildOpenJacket } from './guardJacket.js';
 import { createBeamCone, createBeamPool, placeBeamPool, hideBeamPool } from './torchBeam.js';
+import { applyPs1Skin, PS1_SKIN_VARIANTS } from './guardSkinPs1.js';
 
 const materials = new Map();
 function mat(color) {
@@ -691,6 +692,8 @@ export function createGuard(variantName = 'kaban') {
     smoke,          // the cigarette and its smoke (guardSmoke.js)
     smoking: false,
   };
+  // Kaban wears the hand-made PS1 model over these boxes (src/raid/guardSkinPs1.js).
+  if (PS1_SKIN_VARIANTS.includes(variantName)) applyPs1Skin(guard);
   return guard;
 }
 
