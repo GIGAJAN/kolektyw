@@ -6,6 +6,7 @@ import { PLAYER } from './data/player.js';
 import { DEBUG } from './debug.js';
 import { setActiveScene } from './audio/audio.js';
 import { setMusicMood } from './audio/music.js';
+import { peekView } from './raid/keyhole.js';
 import { createRetroPass } from './ui/retroPass.js'; // optional PS1 look (Settings)
 
 // colliders: the very list the walking controls check; we swap its contents.
@@ -74,7 +75,7 @@ export function createViews({ renderer, camera, player, colliders }, places, sta
     if (!fading) player.update(dt);
     for (const fn of frameFns) fn(dt, places[active]);
     places[active].update(dt);
-    retro.render(places[active].scene, camera);
+    retro.render(places[active].scene, peekView.camera ?? camera); // (a keyhole peek draws from the far side of a door)
   });
 
   return { goTo, get active() { return active; }, onFrame: (fn) => frameFns.push(fn) };
