@@ -61,7 +61,7 @@ export function createFlashlight(scene) {
       const lamp = currentLamp(), filter = currentFilter();
       const lens = flashlightLens();
       if (hasHeadlamp()) light.position.copy(camera.position).add(_up.set(0, 0.1, -0.05).applyQuaternion(camera.quaternion));
-      else if (lens) light.position.copy(lens);
+      else if (lens && !camera.userData.peek) light.position.copy(lens);
       else light.position.copy(camera.position).add(new THREE.Vector3(0.15, -0.25, 0).applyQuaternion(camera.quaternion));
       keepInFront(light.position, camera.position, colliders); // never inside or behind a wall
       // Headlamp: straight where you look. Hand torch: crosses the middle of your view a few metres ahead.

@@ -38,6 +38,7 @@ export function createPlayerControls(camera, colliders) {
   let under = false;                // something solid right over your head (a wagon): you're in its shadow
   let climb = null;                 // the ladder you're on (#148): { base, top, exit }; exit null = a pole, nowhere to step off
   let vault = null;                 // climbing over a sill or fence (#150): { from, to, h, t }
+  let peeking = false;              // looking through a keyhole (src/raid/keyhole.js): body frozen, the view is someone else's
   let hidden = null;                // inside a hiding spot (#152): { spot, onLeave }
   let outdoors = false;             // set per place: up high outdoors you stand out against the sky
   let stamina = 1, winded = false; // winded: ran dry, no sprint until it refills a bit
@@ -55,7 +56,7 @@ export function createPlayerControls(camera, colliders) {
   window.addEventListener('keydown', (e) => {
     pressed.add(e.code);
     if (e.code.startsWith('Alt')) e.preventDefault(); // Alt = slow walk, not the browser's menu
-    if (!isActive() || e.repeat || climb || vault || hidden) return; // on a ladder only W / S count
+    if (!isActive() || e.repeat || climb || vault || hidden || peeking) return; // on a ladder only W / S count
     // Getting up needs room above you: under a wagon you have to crawl out first.
     if (e.code === 'KeyV' && grounded) {
       if (!prone) { prone = true; crouch = false; }
@@ -200,6 +201,7 @@ export function createPlayerControls(camera, colliders) {
 
   function update(dt) {
     if (!isActive()) return;
+    if (peeking) return; // frozen at the door (keyhole.js moves nothing of yours)
     dt = Math.min(dt, 0.05); // after a lag spike, don't teleport through a wall
     camera.position.sub(leanOff); // move from where your body is, not where your head leans
     if (climb) { climbStep(dt); return; }
@@ -421,6 +423,8 @@ export function createPlayerControls(camera, colliders) {
     hideIn,
     leaveHide,
     isHiding: () => !!hidden,
+    setPeeking(v) { peeking = !!v; if (peeking) { vel.set(0, 0); lastMove = { moving: false, running: false }; } },
+    isPeeking: () => peeking,
     isVaulting: () => !!vault,
     isClimbing: () => !!climb,
     setOutdoors: (v) => { outdoors = !!v; },
