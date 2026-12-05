@@ -803,7 +803,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // position of yours, so the camera is it. Friends' thefts are not seen (their events do not reach the host).
   const feet = () => new THREE.Vector3(camera.position.x, 0, camera.position.z);
   window.addEventListener('raid:took', () => { if (here() && !mirroring()) worker.onTook(feet()); });
-  window.addEventListener('raid:noise', (e) => { if (here() && !mirroring()) worker.onNoise(e.detail?.kind, e.detail?.at ?? feet()); });
+  window.addEventListener('raid:noise', (e) => { if (here() && !mirroring()) worker.onNoise(e.detail?.kind, e.detail?.at ?? feet(), e.detail?.scale); });
   // Something loud right next to a paid-off guard (the grinder, a gate, a shot) ends the deal for the one who made it (#248).
   window.addEventListener('raid:noise', (e) => {
     if (!here() || mirroring() || !GUARD_TUNING.protectLoudKinds.includes(e.detail?.kind)) return;

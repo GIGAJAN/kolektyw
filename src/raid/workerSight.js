@@ -31,6 +31,8 @@ export function createWorkerEyes({ blockers = [], sightBoxes = null } = {}) {
     heardAt: null,         // THREE.Vector3 of the last noise he heard (null = none yet)
     lookToward: null,      // { x, z, t } while he turns to look at a noise (t counts down); B turns his head/body there, never reports because of it
     gazeDeg: 0,
+    pending: null,         // { t, at }: a pickup he HEARD close by and has not seen; if he becomes sure of you within W.tookWindow it counts as seen
+    lateTheft: false,      // set when that happens; B reads it with takeLateTheft()
     pos: new THREE.Vector3(),
     lastPlayerPos: new THREE.Vector3(),
     busy: false,           // in 'pee' he sees nothing
@@ -57,12 +59,13 @@ export function createWorkerEyes({ blockers = [], sightBoxes = null } = {}) {
    * Call every frame. workerGroup: his THREE.Group (feet position, model faces +z). workerState: his state name
    * ('pee', 'wander', ...) or an object with .state. player: { position, points, vis (0..1), hidden, moving, running } or null.
    */
-  eyes.update = function update(dt, workerGroup, workerState, player) {
+  eyes.update = function update(dt, workerGroup, workerState, player, headYaw = 0) {
     const state = typeof workerState === 'string' ? workerState : workerState?.state;
     eyes.busy = state === 'pee';
     eyes.pos.copy(workerGroup.position);
     _fwd.set(0, 0, 1).applyQuaternion(workerGroup.quaternion);
-    eyes.gazeDeg = THREE.MathUtils.radToDeg(Math.atan2(_fwd.x, _fwd.z));
+    // His gaze = body facing + how far his head is turned (a glance sideways moves his view cone with it).
+    eyes.gazeDeg = THREE.MathUtils.radToDeg(Math.atan2(_fwd.x, _fwd.z) + headYaw);
     if (eyes.lookToward) { eyes.lookToward.t -= dt; if (eyes.lookToward.t <= 0) eyes.lookToward = null; }
     eyes.sinceSure += dt;
 
@@ -76,12 +79,14 @@ export function createWorkerEyes({ blockers = [], sightBoxes = null } = {}) {
       if (dist <= W.viewDistance) {
         const off = norm180(THREE.MathUtils.radToDeg(Math.atan2(_to.x, _to.z)) - eyes.gazeDeg);
         const opts = { viewDistance: W.viewDistance, eyeScale: W.coneAngle / EYE.refCone, moveLevel: moveLevelOf(player.moving, player.running) };
-        if (eyeSensitivity(off, opts.eyeScale, opts.moveLevel) > 0) {
+        // Close by he also notices you at the edge of his view and in the dark (see data/workerSight.js).
+        const close = dist <= W.closeRange && Math.abs(off) <= W.closeCone / 2;
+        if (close || eyeSensitivity(off, opts.eyeScale, opts.moveLevel) > 0) {
           const points = player.points ?? [player.position];
           let clear = 0;
           for (const pt of points) if (clearLine(workerGroup.position, pt)) clear++;
           if (clear > 0) {
-            eyes.seeMargin = sightMargin((player.vis ?? 1) * 100, dist, off, opts, coverOf(clear / points.length), player.hidden ?? 0);
+            eyes.seeMargin = sightMargin((player.vis ?? 1) * 100, dist, close ? 0 : off, opts, coverOf(clear / points.length), player.hidden ?? 0) * (close ? W.closeBoost : 1);
             seen = eyes.seeMargin >= 1;
           }
         }
@@ -91,7 +96,11 @@ export function createWorkerEyes({ blockers = [], sightBoxes = null } = {}) {
     // Slower than a guard: he needs sureFor seconds at full strength (SPOT.rate is the guards' speed).
     if (seen) eyes.awareness = Math.min(1, eyes.awareness + (dt / W.sureFor) * fillFactor(eyes.seeMargin));
     else eyes.awareness = Math.max(0, eyes.awareness - dt * W.forget);
-    if (seen && eyes.awareness >= W.sureAt) eyes.sinceSure = 0;
+    if (seen && eyes.awareness >= W.sureAt) {
+      eyes.sinceSure = 0;
+      if (eyes.pending) { eyes.theftSpot = (eyes.theftSpot ?? new THREE.Vector3()).copy(eyes.pending.at); eyes.pending = null; eyes.lateTheft = true; }
+    }
+    if (eyes.pending) { eyes.pending.t -= dt; if (eyes.pending.t <= 0) eyes.pending = null; }
   };
 
   /**
@@ -104,6 +113,20 @@ export function createWorkerEyes({ blockers = [], sightBoxes = null } = {}) {
     eyes.theftSpot = (eyes.theftSpot ?? new THREE.Vector3()).copy(at?.x !== undefined ? at : eyes.lastPlayerPos);
     return true;
   };
+
+  /**
+   * A pickup he did not see (noticeTheft said no) but may HAVE HEARD: close by, he turns to look there, and if he becomes
+   * sure of you within W.tookWindow it counts as seeing the theft. Returns true if he heard it.
+   */
+  eyes.hearTook = function hearTook(at, scale = 1) {
+    if (eyes.busy || !at) return false;
+    if (Math.hypot(at.x - eyes.pos.x, at.z - eyes.pos.z) > W.noiseRadius.pickup * W.hearScale * scale) return false;
+    eyes.pending = { t: W.tookWindow, at: new THREE.Vector3(at.x, at.y ?? 0, at.z) };
+    eyes.lookToward = { x: at.x, z: at.z, t: W.lookFor };
+    return true;
+  };
+  /** True once (then cleared) when a heard pickup turned into a seen one. */
+  eyes.takeLateTheft = function takeLateTheft() { const v = eyes.lateTheft; eyes.lateTheft = false; return v; };
 
   /** A 'raid:noise' event (kind, position of the noise `at`). He only turns to look; this never makes him report. */
   eyes.hearNoise = function hearNoise(kind, at) {
@@ -121,6 +144,7 @@ export function createWorkerEyes({ blockers = [], sightBoxes = null } = {}) {
     return {
       x: eyes.pos.x, z: eyes.pos.z, gazeDeg: eyes.gazeDeg,
       hearThreshold: Infinity, viewDistance: eyes.busy ? 0 : W.viewDistance, eyeScale: W.coneAngle / EYE.refCone,
+      closeRange: W.closeRange, closeCone: W.closeCone, closeBoost: W.closeBoost,   // so the bar's tick matches the close-range rule
       muffle: () => 1,
     };
   };
