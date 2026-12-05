@@ -41,6 +41,7 @@ The rules:
 - Start from the latest `main`.
 - Open a pull request when done, with `Closes #<issue>` in the description and a "How to test" section.
 - Keep PRs small: one issue per PR.
+- **Labels, automatically:** every issue and PR you create gets the area label of the code it touches: `🔦 raider` for `src/raid/`, the raid HUD, the depot, guards and stealth; `🔥 cellar` for `src/cellar/`; `💰 trader` for `src/market/` and `src/minigames/`. Add it when you create the issue or PR (`gh api -X POST repos/gigajan/kolektyw/issues/<n>/labels -f 'labels[]=🔦 raider'`); a PR spanning areas gets each one.
 
 ## Avoiding conflicts between the three people
 - **🔦 Raider** owns `src/raid/` and the raid HUD.
@@ -52,6 +53,7 @@ The rules:
 
 ## Code style
 - Keep each file focused and reasonably small. Prefer adding a new file over growing a giant one.
+- Test and viewer pages (a single model, a test room) go in `tools/`, not the repo root; import from `../src/`.
 - Put tunable numbers (prices, weights, speeds) in `src/data/` so they can be balanced without touching logic.
 - Comment the *why* briefly, in English.
 - Game state that should be saved lives in `src/state.js`.

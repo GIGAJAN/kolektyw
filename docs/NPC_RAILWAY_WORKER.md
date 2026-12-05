@@ -1,7 +1,7 @@
 # NPC: the railway worker (pracownik kolei)
 
 **Status: DRAFT.** A model, a data file, a viewer page, and (`src/raid/workerAI.js`) one worker in the depot raid who tells the guards about thefts he sees.
-Look at him: open `worker-room.html` (served locally, e.g. `python -m http.server 8123`, then `/worker-room.html`).
+Look at him: open `tools/worker-room.html` (served locally, e.g. `python -m http.server 8123`, then `/tools/worker-room.html`).
 
 ## Who he is
 
@@ -49,7 +49,7 @@ by timing his pee break (he does not see anything while he is at the bushes).
 - `src/data/railWorker.js`: colours, look ranges, speeds, routine timings, name roll.
 - `src/raid/workerModel.js`: `createWorker(seed)`, `animateWorker(w, dt, moving, speedScale)`,
   `setWorkerPose(w, 'idle' | 'inspect' | 'pee' | 'alarm')`.
-- `worker-room.html`: viewer with all poses, walk speeds, a 5-person line-up and a "day in the life" demo
+- `tools/worker-room.html`: viewer with all poses, walk speeds, a 5-person line-up and a "day in the life" demo
   with a placeholder player box. The demo's "does he see it" check (distance under 6 m and inside a wide cone
   in front of him) is **fake**.
 
