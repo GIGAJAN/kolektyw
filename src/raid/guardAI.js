@@ -40,7 +40,7 @@ import { surroundGoal, encirclers } from './guardSurround.js';
 import { followPath } from './navGraph.js';
 import { steer, blocksSight, sightKind, sealedFrom, SIGHT, freeSpotNear } from './navObstacles.js';
 import { SPOT, HEARING, EYE, GLASS } from '../data/stealth.js';
-import { hearThreshold, hearingMargin, sightMargin, eyeSensitivity, fillFactor, coverOf, moveLevelOf } from './detection.js';
+import { hearThreshold, hearingMargin, sightMargin, eyeSensitivity, fillFactor, coverOfHits, moveLevelOf } from './detection.js';
 import { CONTROLS } from '../data/controls.js';
 import { OFFICE_ALARM } from '../data/officeAlarm.js';
 
@@ -786,11 +786,12 @@ export class GuardPost {
     if (eyeSensitivity(off, opts.eyeScale, opts.moveLevel) <= 0) return false;
     // Which parts of you can he see? Head, chest, knees: behind a crate maybe only your head sticks out.
     const points = player.points ?? [player.position ?? _w.copy(this.guard.position).addScaledVector(toPlayer, dist)];
-    let clear = 0;
-    for (const pt of points) if (this.clearLine(pt)) clear++;
+    const hits = points.map((pt) => this.clearLine(pt));
+    const clear = hits.filter(Boolean).length;
     this.seenShare = clear / points.length;
-    if (clear === 0) return false;
-    this.seeMargin = sightMargin((player.vis ?? 1) * 100, dist, off, opts, coverOf(this.seenShare), player.hidden ?? 0);
+    if (clear === 0) { this.cover = 1; return false; }
+    this.cover = coverOfHits(hits);   // a head alone is a small target (data/stealth.js FIGURE)
+    this.seeMargin = sightMargin((player.vis ?? 1) * 100, dist, off, opts, this.cover, player.hidden ?? 0);
     return this.seeMargin >= 1;
   }
 
@@ -826,6 +827,7 @@ export class GuardPost {
       gazeDeg: THREE.MathUtils.radToDeg(Math.atan2(_w.x, _w.z)) + this.swayDeg,
       hearThreshold: hearThreshold(T.hearRunning), viewDistance: o.viewDistance, eyeScale: o.eyeScale,
       muffle: (x, z) => this.muffleTo(_eye.set(x, 1.5, z)),
+      cover: this.cover ?? 1,
     };
   }
 

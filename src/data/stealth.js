@@ -80,6 +80,13 @@ export const SPOT = {
   slowFill: 0.15,     // just above the threshold it fills this share as fast: a faint shape takes a while to make out
 };
 
+// How much of you a guard sees (detection.js coverOfHits). Checked at head, chest and knees.
+// Real life: a head alone is roughly 1/8..1/6 of a standing person's visible area, so a guard who
+// can see only your head (you lean out round a corner, or peek over a crate) has far less to spot.
+export const FIGURE = {
+  headOnly: 0.15,     // only the head is in his line of sight (body hidden): this share of your normal visibility
+};
+
 // Hearing: your noise LEVEL (1..100) falls with distance like real sound (about -6 dB per doubling = loudness / distance).
 // A guard hears you when level x muffle / distance beats his threshold, which comes from his hearRunning
 // (threshold = 100 / hearRunning, so running (100) is heard exactly that far, walking (50) half of it).
