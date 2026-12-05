@@ -386,7 +386,8 @@ export function createPlayerControls(camera, colliders) {
   // Grab a ladder (src/raid/ladders.js): from the ground you start at the bottom, from the roof at the top.
   function startClimb(ladder) {
     if (climb) return;
-    climb = ladder;
+    // A pole has no fixed rungs: you take hold on the side you are standing (depotCatenary.js).
+    climb = ladder.baseFor ? { ...ladder, base: ladder.baseFor(camera.position.x, camera.position.z) } : ladder;
     crouch = false; prone = false; lean = 0; leanOff.set(0, 0, 0); vel.set(0, 0);
     if (feetY > ladder.top / 2) feetY = ladder.top - 0.05; // over the edge and onto the rungs
   }
