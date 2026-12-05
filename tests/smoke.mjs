@@ -38,7 +38,8 @@ async function openPage(scenario, path, sink = problems) {
   });
   page.on('pageerror', (e) => record(`uncaught error: ${e.message}`));
   page.on('requestfailed', (r) => record(`request failed: ${r.url()} (${r.failure()?.errorText})`));
-  await page.goto(`${BASE}${path}`, { waitUntil: 'load' }).catch((e) => record(`could not open ${path}: ${e.message}`));
+  // 90 s: with pages loading side by side, one can take longer than the default 30 s.
+  await page.goto(`${BASE}${path}`, { waitUntil: 'load', timeout: 90000 }).catch((e) => record(`could not open ${path}: ${e.message}`));
   return page;
 }
 
@@ -170,9 +171,9 @@ for (const [name, path, shot] of [
   });
 }
 
-// Run the jobs a few at a time. Too many at once and the software-rendered
+// Run the jobs two at a time. Three at once made a page time out (#276); too many and the software-rendered
 // WebGL starves the CPU; SMOKE_PARALLEL=1 gives the old one-by-one run.
-const PARALLEL = Math.max(1, Number(process.env.SMOKE_PARALLEL) || 3);
+const PARALLEL = Math.max(1, Number(process.env.SMOKE_PARALLEL) || 2);
 const queue = [...jobs];
 await Promise.all(Array.from({ length: PARALLEL }, async () => {
   while (queue.length) await queue.shift()();
