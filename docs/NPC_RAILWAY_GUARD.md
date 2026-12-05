@@ -3,8 +3,8 @@
 > Enemy design for **#27** (guard with patrol route and flashlight cone), met at the **railway depot** (#22).
 > Build him in **M4**. This document is the agreed design, so nobody has to invent him twice.
 >
-> To look at him now, open `guard-room.html` (character viewer, needs #42 for the grey room)
-> or `guard-test.html` (the depot, with the shakedown and the dog).
+> To look at him now, open `tools/guard-room.html` (character viewer, needs #42 for the grey room)
+> or `tools/guard-test.html` (the depot, with the shakedown and the dog).
 
 ## Who he is
 

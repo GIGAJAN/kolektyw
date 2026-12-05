@@ -1,6 +1,6 @@
 // Everything one railway worker sounds like. Sounds come from his own body, so they are in 3D:
 // you HEAR him (boots on gravel, a cough, a tune) before you see him, the same fairness rule as
-// the guards (docs/NPC_RAILWAY_WORKER.md). DRAFT: used by worker-room.html so far.
+// the guards (docs/NPC_RAILWAY_WORKER.md). DRAFT: used by tools/worker-room.html so far.
 //
 // This only listens to what the worker is doing and never changes it. Call update() every frame,
 // say() when he speaks, stop() when you leave the place.

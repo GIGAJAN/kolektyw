@@ -1,5 +1,5 @@
 // The railway worker (pracownik kolei), built from boxes and cylinders only.
-// DRAFT: used by worker-room.html so far, not by the raid. See docs/NPC_RAILWAY_WORKER.md.
+// DRAFT: used by tools/worker-room.html so far, not by the raid. See docs/NPC_RAILWAY_WORKER.md.
 //
 // Same approach as guardModel.js (flat Lambert colours, a few boxes per feature), copied
 // rather than imported so the guard file stays untouched. Orientation: the model faces +z.
