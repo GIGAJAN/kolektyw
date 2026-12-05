@@ -9,6 +9,7 @@ import { DOORS } from '../data/stealth.js';
 import { showPrompt } from '../interact.js';
 import { playUI } from '../audio/audio.js';
 import { raidBuffer } from './sounds/raidSounds.js';
+import { createKeyhole } from './keyhole.js';
 
 const ray = new THREE.Raycaster();
 const CENTER = new THREE.Vector2(0, 0);
@@ -59,11 +60,16 @@ export function createDoors({ camera, player, isPlaying, others = null, sync = n
   let doors = [];
   let leaves = [];   // the leaf meshes, listed once (the aim check runs every frame)
   let aimed = null;
+  let shown = '';    // the prompt text on screen
+  let hold = null;   // F is down, crouched at a shut door: { door, timer } (tap = open, hold = peek, #263)
+  const keyhole = createKeyhole({ camera, player });
   const MAX_WANT = Math.PI / 2 * 0.95;
 
   function setAim(next) {
-    if (next === aimed) return;
-    showPrompt(next ? `[${CONTROLS.use.label}] ${next.open ? 'Zamknij drzwi' : 'Otwórz drzwi'}` : '');
+    const text = !next || keyhole.active ? '' : `[${CONTROLS.use.label}] ${next.open ? 'Zamknij drzwi' : player.isCrouching?.() ? 'Otwórz drzwi · przytrzymaj: zajrzyj' : 'Otwórz drzwi'}`;
+    if (next === aimed && text === shown) return;
+    showPrompt(text);
+    shown = text;
     aimed = next;
   }
 
@@ -91,9 +97,22 @@ export function createDoors({ camera, player, isPlaying, others = null, sync = n
     return sign * MAX_WANT;
   }
 
+  // World direction from my side of a shut door to its far side (door.frame: turned buildings, see swingFor).
+  function farDir(door, x, z) {
+    const me = door.frame ? door.frame.toLocal(x, z) : { x, z };
+    const at = door.frame ? door.frame.toLocal(door.at.x, door.at.z) : door.at;
+    const side = (door.alongX ? Math.sign(me.z - at.z) : Math.sign(me.x - at.x)) || 1;
+    const lx = door.alongX ? 0 : -side, lz = door.alongX ? -side : 0;
+    if (!door.frame) return { x: lx, z: lz };
+    const o = door.frame.toWorld(0, 0), p = door.frame.toWorld(lx, lz);
+    return { x: p.x - o.x, z: p.z - o.z };
+  }
+  function cancelHold() { if (hold) { clearTimeout(hold.timer); hold = null; } }
+
   // Put a door where it should go: want 0 = shut, else the signed angle it swings to.
   // sound: the creak for me; noise: the soldiers hear it (only the host's guards run).
   function setDoor(door, want, quiet, sound, noise) {
+    if (want !== 0 && keyhole.door === door) keyhole.end();   // opened under your eye (a guard, a friend): the peek is over
     door.open = want !== 0;
     door.want = want;
     if (door.open) door.collider.makeEmpty(); // passable as soon as it moves
@@ -120,10 +139,25 @@ export function createDoors({ camera, player, isPlaying, others = null, sync = n
   }
 
   window.addEventListener('keydown', (e) => {
-    if (e.code !== CONTROLS.use.code || e.repeat || !aimed || !isPlaying()) return;
+    if (e.code !== CONTROLS.use.code || e.repeat || !aimed || !isPlaying() || keyhole.active) return;
+    if (player.isCrouching?.() && !aimed.open && !hold) {
+      // Crouched at a shut door: a tap opens it (on release), a hold looks through the keyhole.
+      const door = aimed;
+      hold = { door, timer: setTimeout(() => {
+        hold = null;
+        if (!door.open && isPlaying()) { keyhole.begin(door, farDir(door, camera.position.x, camera.position.z)); setAim(null); }
+      }, DOORS.peekHold * 1000) };
+      return;
+    }
     toggle(aimed);
     setAim(null);
   });
+  window.addEventListener('keyup', (e) => {
+    if (e.code !== CONTROLS.use.code) return;
+    if (keyhole.active) { keyhole.end(); return; }
+    if (hold) { const { door } = hold; cancelHold(); if (isPlaying()) { toggle(door); setAim(null); } }
+  });
+  window.addEventListener('blur', () => { cancelHold(); keyhole.end(); });
 
   return {
     get list() { return doors; },
@@ -138,6 +172,7 @@ export function createDoors({ camera, player, isPlaying, others = null, sync = n
     },
     /** A new raid: every door back to how it was built (shut, or ajar), so nothing stays open from the last one. */
     restore() {
+      cancelHold(); keyhole.end();
       for (const d of doors) {
         const a = d.startAngle ?? 0;
         d.open = a !== 0; d.angle = d.want = a; d.speed = 1;
@@ -159,13 +194,15 @@ export function createDoors({ camera, player, isPlaying, others = null, sync = n
           playUI(raidBuffer(d.steel ? 'doorShutSteel' : 'doorShut'), { volume: d.speed < DOORS.speed ? 0.2 : 0.6 });
         }
       }
-      if (!isPlaying() || player.isClimbing?.() || player.isVaulting?.() || !doors.length) return setAim(null);
+      keyhole.update();
+      if (!isPlaying()) { cancelHold(); keyhole.end(); }
+      if (!isPlaying() || keyhole.active || player.isClimbing?.() || player.isVaulting?.() || !doors.length) return setAim(null);
       ray.setFromCamera(CENTER, camera);
       ray.far = 2;
       const hits = ray.intersectObjects(leaves, false);
       setAim(hits.length ? doors.find((d) => d.leaf === hits[0].object) : null);
     },
-    reset() { setAim(null); },
+    reset() { cancelHold(); keyhole.end(); setAim(null); },
     /**
      * A guard opens a shut door, swinging away from him (x, z: where he stands), the way a player's F does: the same creak
      * (if I am near), the same sync to friends, sight opens up. No onUse (the office alarm: guards have the key) and no
