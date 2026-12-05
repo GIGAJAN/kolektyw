@@ -209,6 +209,8 @@ export function createPlayerControls(camera, colliders) {
   const step = new THREE.Vector3();
   let bobTime = 0;
   let bob = 0;
+  let baseFov = 0;   // the camera's normal FOV, captured once (sprint widens it from here)
+  let landDip = 0;   // camera squat after landing, springs back to 0
 
   // How the player moved last frame; guards listen for this (standing still is silent).
   let lastMove = { moving: false, running: false };
@@ -266,7 +268,7 @@ export function createPlayerControls(camera, colliders) {
       vel.set(step.x, step.z);
     } else if (wants) step.normalize().multiplyScalar(speed);
     // ...and you ease into it and out of it, so the body has some weight.
-    const ease = 1 - Math.exp(-dt / (wants ? PLAYER.speedUpTime : PLAYER.slowDownTime));
+    const ease = (1 - Math.exp(-dt / (wants ? PLAYER.speedUpTime : PLAYER.slowDownTime))) * (grounded ? 1 : PLAYER.airControl); // in the air you steer, but can't turn on a dime
     if (!slide) { vel.x += (step.x - vel.x) * ease; vel.y += (step.z - vel.y) * ease; }
     const moving = vel.lengthSq() > 0.04;
     lastMove = { moving, running };
@@ -299,6 +301,7 @@ export function createPlayerControls(camera, colliders) {
         if (vy < -3) reportLanding(drop); // a real drop, not a little step
         // A big fall hurts your leg (the raid decides what that means, raidLocation.js).
         if (drop >= FALL.hurtFrom) window.dispatchEvent(new CustomEvent('raid:fall', { detail: { height: drop } }));
+        if (drop >= PLAYER.landDipMinFall) landDip = Math.min(PLAYER.landDip, PLAYER.landDip * drop / 1.5);
         feetY = ground; vy = 0; grounded = true;
       } else grounded = false;
     } else {
@@ -313,7 +316,13 @@ export function createPlayerControls(camera, colliders) {
     bob += (targetBob - bob) * Math.min(1, dt * 12);
     // Wading: a slow heavy sway of the eyes, and a tint when they dip under the surface.
     const sway = wet > 0 && moving && grounded ? Math.sin(bobTime * WATER.bobSlow) * WATER.bobAmount * wet : 0;
-    camera.position.y = feetY + eye + bob + sway;
+    landDip -= landDip * Math.min(1, dt * PLAYER.landDipRecover);
+    camera.position.y = feetY + eye + bob + sway - landDip;
+    // Sprint: the view widens a touch, and eases back when you stop.
+    if (!baseFov) baseFov = camera.fov;
+    const wantFov = baseFov + (running && moving ? PLAYER.sprintFovBoost : 0);
+    if (Math.abs(wantFov - camera.fov) > 0.01) { camera.fov += (wantFov - camera.fov) * Math.min(1, dt * PLAYER.fovEase); camera.updateProjectionMatrix(); }
+    else if (camera.fov !== wantFov) { camera.fov = wantFov; camera.updateProjectionMatrix(); }
     if (wade > 0 || WATER_NOW.depth > 0) waterTint.set(WATER_NOW.depth > 0 ? WATER_NOW.surface - camera.position.y : 0);
     else waterTint.set(0);
     // Leaning: hold Q or E to put your head out to the side. Not while running.
@@ -434,6 +443,7 @@ export function createPlayerControls(camera, colliders) {
   function resetVertical() {
     feetY = 0; vy = 0; wade = 0; waterTint.set(0); grounded = true; crouch = false; prone = false; eye = PLAYER.eyeHeight;
     vel.set(0, 0); lean = 0; leanOff.set(0, 0, 0); climb = null; vault = null; slide = null;
+    landDip = 0; if (baseFov && camera.fov !== baseFov) { camera.fov = baseFov; camera.updateProjectionMatrix(); } // the camera is shared with the cellar and other screens
     if (hidden) { const h = hidden; hidden = null; h.onLeave?.(); }
   }
 
