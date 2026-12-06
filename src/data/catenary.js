@@ -45,6 +45,15 @@ export const CATENARY = {
   // Real spans are 60 m typical and 70 m maximum, 40-50 m on embankments and bridges. We use 45 m,
   // the short end of the real band, so a whole span fits inside the depot.
   // --- lethality (stage 4) ---
+  arcRadius: 1.0,      // m from your HEAD to any live wire: an arc jumps the gap and the raid ends at once (gloves do not help)
+  warnRadius: 2.0,     // m: from here the wire crackles and hisses, louder and denser towards arcRadius
+  sparkFrom: 1.4,      // m: closer than this, small fake sparks pop on the wire nearest you (no real light)
+  headUp: 0.1,         // m above the camera for the head point
+  crackleVolume: 0.5,  // gain at arcRadius (it is 0 at warnRadius)
+  crackleRate: [0.8, 1.5], // playback speed of the crackle loop: slow and sparse far out, fast and dense close
+  sparkEveryNear: [0.12, 0.5], // s between sparks: [at arcRadius, at sparkFrom]
+  sparkSeconds: 0.1,   // s a spark stays lit
+  sparkSize: 0.06,     // m, edge of a spark box
   killRadius: 0.35,    // m round a wire's centre line: inside this, touching it ends the raid at once
   // --- cutting (stage 6) ---
   cutSeconds: 4.5,     // s of holding the cut with the insulated gloves
