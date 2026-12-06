@@ -2,13 +2,14 @@
 // and a flashlight battery that drains while the flashlight is on (L switches it off).
 // Night darkens the edges of the view (from real daylight); a weak battery makes the
 // flashlight fade and flicker. A raid ends when you have been out RAID.maxHours (too tired),
-// or, at a night-only place, when dawn is near (src/data/raid.js). Then onTimeUp(reason).
+// or, at a night-only place, when dawn is near, or after RAID.realMinutes where a place has one
+// (src/data/raid.js). Then onTimeUp(reason).
 import { RAID } from '../data/raid.js';
+import { TIME } from '../data/time.js';
 import { state } from '../state.js';
 import { daylight } from '../world/calendar.js';
 import { absNow, dawnDeadline } from '../cellar/mapAccess.js';
 import { setClockExtra, flashClockNote } from '../ui/clockHud.js';
-import { setClockRate } from '../world/clock.js';
 
 // Debug hook (#216): the running raid timer registers itself here, so the debug menu
 // can refill the battery without knowing about the raid runtime. false when not on a raid.
@@ -31,18 +32,16 @@ export function createRaidTimer({ onTimeUp }) {
     battery: () => battery,
     start(placeId) {
       const from = absNow();
-      const dawn = dawnDeadline(placeId, from);
-      endAbs = dawn ?? from + RAID.maxHours * 60;
-      reason = dawn ? 'day' : 'late';
-      // A place with a fixed real length (the depot: 15 min): slow the clock so the deadline lands then.
       const real = RAID.realMinutes?.[placeId];
-      setClockRate(real ? (endAbs - from) / (real * 60) : null);
+      const dawn = real ? null : dawnDeadline(placeId, from);
+      // A fixed real length (the depot: 15 min) becomes game minutes at the normal clock pace.
+      endAbs = real ? from + real * 60 * TIME.minutesPerSecond : dawn ?? from + RAID.maxHours * 60;
+      reason = dawn ? 'day' : 'late';
       battery = 1;
       warned = false;
     },
     stop() {
       endAbs = null;
-      setClockRate(null);
       setClockExtra('');
       dark.set(0, 0);
     },
@@ -62,7 +61,6 @@ export function createRaidTimer({ onTimeUp }) {
       }
       if (left <= 0) {
         endAbs = null;
-        setClockRate(null);
         banner.show(reason);
         onTimeUp(reason);
       }
