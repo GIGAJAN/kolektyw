@@ -3,7 +3,7 @@
 Soviet-style 3 kV DC overhead line above the depot. The richest copper in the game, and
 the only thing that kills you the moment you touch it.
 
-**This document is stage 1 of the plan: reference, asset list and numbers. No gameplay code yet.**
+**This document is stage 1 of the plan: reference, asset list and numbers. The wire is live: head within 1 m of it ends the raid (stage 4, `src/raid/depotCatenaryZone.js`); cutting and the rest are not built yet.**
 Stages 2-9 (electrical state, lethality, climbing, cutting, guards, feedback, balance) come later,
 one issue and one pull request each.
 
@@ -46,6 +46,7 @@ ready to use as they are.
 | `catenary_wire` item, 15 kg, 15 kg copper | `src/data/items.js` | **Done.** Model in `cableModels.js`, bag icon `[3,2]` in `src/data/inventory.js`, listed in `BUYERS.hotItems`, price justified in `docs/BALANCE.md` |
 | The overhead wire's hum, at height 6.5 over the main line | `src/data/raidSounds.js` (`wireHum`) | **Sound already plays, with nothing up there to see.** This spec builds the geometry that sound has been describing |
 | Instant death on a live cable without gloves | `src/raid/pickup.js` (`isLive` -> `playZap()` -> `failRaid('shock')`) | **Done.** `FAIL_START.shock` note and the `PORAŻONY` screen in `depotHud.js` already exist |
+| The overhead wire kills: head within 1 m of any live segment = `failRaid('shock')`; crackle from 2 m, fake sparks from 1.4 m | `src/raid/depotCatenaryZone.js`, numbers in `src/data/catenary.js` | **Done (stage 4).** No new lights. Gloves do not protect the body. Standing on a wagon roof is safe, a jump kills |
 | Tools: bolt cutters, angle grinder, **insulated gloves, voltage tester** | `src/data/tools.js`, `src/raid/tools.js` | Bought in the cellar catalogue, no models yet. `TOOL_RULES.thickCableKg: 8`, `cutNoise` |
 | How a live cable is telegraphed: faint hum, tiny spark in `#ffe3a8` | fuse box, `src/raid/generator/props.js` | **The convention to follow.** The traction wire uses the same language, louder |
 | Sagging-wire geometry helper and a porcelain insulator | `src/raid/depotPowerLine.js` (`wireGeoms()`, `insulator()`) | **Reuse directly.** Chain of thin boxes on a parabola, merged into one mesh |

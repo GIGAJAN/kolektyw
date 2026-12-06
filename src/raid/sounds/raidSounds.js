@@ -533,6 +533,17 @@ function zap() {
   });
 }
 
+// Near a live overhead wire: a thin hiss with irregular sharp pops, 2 s loop.
+function crackle() {
+  const edge = highpass(2500);
+  let pop = 0;
+  return loopBuffer(2, (t) => {
+    if (Math.random() < 14 / SR) pop = 0.6 + Math.random() * 0.4; // about 14 pops a second
+    pop *= 0.985;
+    return (edge(noise()) * 0.12 + edge(noise()) * pop * 0.8) * 0.9;
+  });
+}
+
 // The main breaker thrown: a heavy metal clunk, then the hum dying away.
 function breaker() {
   const dull = lowpass(700);
@@ -641,6 +652,7 @@ const RECIPES = {
   buzz: { variants: 1, make: buzz },
   spark: { variants: 2, make: spark },
   zap: { variants: 1, make: zap },
+  crackle: { variants: 1, make: crackle },
   breaker: { variants: 1, make: breaker },
   alarmBell: { variants: 1, make: alarmBell },
   cuffClick: { variants: 1, make: cuffClick },

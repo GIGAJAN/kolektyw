@@ -29,6 +29,7 @@ import { state, saveGame } from '../state.js';
 import { addWagons, WAGONS } from './depotWagons.js';
 import { createLadders } from './ladders.js';
 import { createHiding } from './hiding.js';
+import { createCatenaryZone } from './depotCatenaryZone.js';
 import { makeSignpost } from '../ui/decor/place.js'; // invented signs and posters (#38)
 import { isOnline, myRole, myNetId, friendList, send, sendTo, onMessage } from '../net/net.js';
 import { NET } from '../data/net.js';
@@ -411,6 +412,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   }
   const catenary = createCatenary({ nodes: catNodes });
   scene.add(tag(catenary.group, 'concrete'));
+  const catenaryZone = createCatenaryZone({ scene, camera, liveWires: catenary.liveWires, isPlaying, failRaid });
   colliders.push(...catenary.colliders);
   sightBoxes.push(...catenary.sightBoxes);
   navBoxes.push(...catenary.navBoxes);
@@ -1048,6 +1050,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
       hud.show(true);
       hud.update(dt);
       if (isPlaying()) ladders.update(); else ladders.reset();
+      catenaryZone.update(dt);
       hiding.update();
       activeAt = performance.now();
       const me = { position: camera.position, moving: player.isMoving(), running: player.isRunning() };
@@ -1091,6 +1094,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     onLeave() {
       hud.show(false);
       ladders.reset();
+      catenaryZone.reset();
       doors.reset();
       alarmCtl.stop();
       hiding.reset();

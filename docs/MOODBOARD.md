@@ -245,6 +245,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 
 - Echoes are real, measured from the space you stand in (`src/audio/acoustics/`, `docs/ACOUSTICS.md`): an empty warehouse rings for seconds, a stairwell rings a bit, furnished flats are dead, fields and yards are dry with at most one faint slap-back off a far wall or treeline. Sounds behind a wall are dull and quieter, never silent. Music and menu clicks stay dry.
 - Dripping water, steps in puddles
+- Within 2 m of a live overhead wire: a thin hiss with sharp pops, louder and denser the closer you get (silent at 2 m, full at the 1 m kill line). Tiny cream sparks pop on the wire in the last 40 cm
 - Distant trains and a horn that never gets closer (trains never come into the yard)
 - Stove crackle, kettle starting to sing
 - Keys jingling (the guard), a dog panting, a growl behind a fence
