@@ -64,12 +64,12 @@ export function stepSearch(g, dt, player, dist, toPlayer, swayDeg) {
 
   // Hiding places he is standing at: open each once. You may be caught there.
   for (const spot of g.searchSpots ?? []) {
-    if (S.rolled.has(spot) || ground(g.guard.position, spot.out) > ST.openRange) continue;
+    if (S.rolled.has(spot) || ground(g.guard.position, spot.out) > ST.openRange || Math.abs(spot.out.y - g.guard.position.y) > 1.5) continue;   // (not a wardrobe on the other storey)
     S.rolled.add(spot);
     if (hidingSpotAt([spot], player.position) && (Math.random() < ST.findChance || (player.noise ?? 0) > 0)) return foundYou(g, player);
   }
 
-  const limit = (S.points[0]?.room ? ST.officeSearchFor : ST.searchFor) * (g.alarmed ? DUO.alarm.chaseMult : 1);
+  const limit = (g.cordonSearch ? ST.alarmSearchFor : S.points[0]?.room ? ST.officeSearchFor : ST.searchFor) * (g.alarmed ? DUO.alarm.chaseMult : 1);
   const pt = S.points[S.i];
   if (!pt || g.timer > limit) { g.say('giveup'); g.setState('giveup'); return { moving: false, pace: 0 }; }
   if (g.sayTimer > ST.sayEvery) { g.say('search'); g.sayTimer = 0; }

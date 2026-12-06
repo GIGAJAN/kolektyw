@@ -97,11 +97,11 @@ export function buildGroundRooms(ctx) {
   chair(ctx, 3.3, 2.23, y, Math.PI / 2);
   thing(ctx, 0.5, y + 0.76, 2.65, 0.32, 0.12, 0.3, COL.steel);                    // a typewriter
   thing(ctx, 3.85, y + 0.76, 2.7, 0.3, 0.1, 0.25, COL.steel);                     // a telephone
-  cabinet(ctx, 0.4, 0.26, y, 0.8, 0.4, 1.7, [0, 1]);                              // against the canteen wall, in a row
-  cabinet(ctx, 1.2, 0.26, y, 0.8, 0.4, 1.7, [0, 1], { drawers: 3 });
+  cabinet(ctx, 0.4, 0.36, y, 0.8, 0.6, 1.7, [0, 1], { hide: true });                           // against the canteen wall, in a row
+  cabinet(ctx, 1.2, 0.36, y, 0.8, 0.6, 1.7, [0, 1], { drawers: 3, hide: true });
   safe(ctx, 1.9, 0.36, y, [0, 1]);
   ceilingLamp(ctx, 1.0, 1.5, C1);
-  ctx.loot.push([0.55, y + 0.76, 2.65, 0.4], [0.4, y + 1.7, 0.26, 1.2]);
+  ctx.loot.push([0.55, y + 0.76, 2.65, 0.4], [0.4, y + 1.7, 0.36, 1.2]);
 
   // ---- canteen / social room (z -3.36..-0.06) ----
   table(ctx, 1.4, -3.01, y, 1.7, 0.7, { top: COL.plankMid });                     // along the toilet wall
@@ -170,11 +170,11 @@ export function buildUpperRooms(ctx) {
   chair(ctx, 3.05, 2.08, y, Math.PI / 2, COL.sofa);                                // the manager's chair, pulled up to the desk
   chair(ctx, 1.2, 2.08, y, -Math.PI / 2);                                          // a visitor's chair, a full aisle away
   cabinet(ctx, -1.29, -0.84, y, 1.5, 0.4, 1.9, [0, 1], { color: COL.plank, drawers: 3 });   // a bookcase on the meeting-room wall, flush with the corner
-  cabinet(ctx, -0.14, -0.84, y, 0.8, 0.4, 1.9, [0, 1]);
+  cabinet(ctx, -0.14, -0.74, y, 0.8, 0.6, 1.9, [0, 1], { hide: true });
   decal(ctx, mapTex(), 1.5, 0.9, 0.8, y + 1.7, 2.945, 0, -1);                          // a map of the railway
   slab(ctx.group, COL.cream, -1.3, -0.75, y + 1.3, y + 2.05, 2.948, 2.953);          // the pale rectangle where a picture used to hang
   ceilingLamp(ctx, 1.2, 0.9, C2);
-  ctx.loot.push([3.7, y + 0.77, 2.6, 0.8], [3.6, y + 0.77, 1.6, 0.2], [-0.14, y + 1.9, -0.84, 1.5]);
+  ctx.loot.push([3.7, y + 0.77, 2.6, 0.8], [3.6, y + 0.77, 1.6, 0.2], [-0.14, y + 1.9, -0.74, 1.5]);
 
   // ---- meeting room (x -2.04..4.2, z -6.7..-1.16) ----
   table(ctx, 1.08, -3.93, y, 3.2, 1.0, { top: COL.plankMid });

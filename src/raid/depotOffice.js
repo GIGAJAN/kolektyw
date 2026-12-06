@@ -31,7 +31,7 @@ export function createOffice(seed = 1968) {
     group,
     floors: new THREE.Group(), hard: new THREE.Group(), stairs: new THREE.Group(), steps: new THREE.Group(),
     solid: (x0, x1, y0, y1, z0, z1) => solids.push(new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1))),
-    loot: [], update: null, ladder: null,
+    loot: [], hides: [], update: null, ladder: null,
     doors: [], hooks: {}, beacon: null, flicker: null,
     panes: [],   // the windows' openings, filled in by buildWindow (glass.js)
   };
@@ -58,7 +58,7 @@ export function createOffice(seed = 1968) {
   group.add(note);
 
   const api = {
-    group, colliders: [], sightBoxes: [], navBox: null, ladders: [], lootSpots: [],
+    group, colliders: [], sightBoxes: [], navBox: null, ladders: [], lootSpots: [], spots: [],
     doors: ctx.doors, hooks: ctx.hooks, beacon: ctx.beacon, flicker: () => ctx.flicker?.(),
     update: (dt) => ctx.update?.(dt),
     // x, z: where the centre stands; turn: a quarter-turn multiple (radians about y). Every local box becomes an exact world box.
@@ -88,6 +88,15 @@ export function createOffice(seed = 1968) {
         base: group.localToWorld(ctx.ladder.base.clone()), exit: group.localToWorld(ctx.ladder.exit.clone()),
       }];
       api.lootSpots = ctx.loot.map(([lx, ly, lz, yaw]) => { const w = frame.toWorld(lx, lz); return [w.x, ly, w.z, yaw + turn]; });
+      // The wardrobes you can hide in (hiding.js; the guards open them too when they search, guardSearch.js).
+      api.spots = ctx.hides.map((h) => {
+        const i = frame.toWorld(h.inside[0], h.inside[2]), o = frame.toWorld(h.out[0], h.out[2]), f = frame.toWorld(h.front[0], h.front[1]);
+        return {
+          hit: h.hit, look: 'slats', text: 'Schowaj się w szafie',
+          inside: new THREE.Vector3(i.x, h.inside[1], i.z), out: new THREE.Vector3(o.x, h.out[1], o.z),
+          front: new THREE.Vector3(f.x - frame.x, 0, f.z - frame.z),   // the side you open it from
+        };
+      });
       const door = frame.toWorld(0, O.D / 2);
       api.entrance = new THREE.Vector3(door.x, 0, door.z);   // the front door's doorstep, in the world
       api.frame = frame;

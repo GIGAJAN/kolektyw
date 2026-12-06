@@ -594,7 +594,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders, ...office.ladders, ...catenary.ladders] });
   // Or hide inside one (#152): the guard walks past, his dog may still sniff you out.
   const hiding = createHiding({ camera, player, isPlaying });
-  hiding.setItems([...wagons.spots, ...tower.spots]);
+  hiding.setItems([...wagons.spots, ...tower.spots, ...office.spots]);
 
   // ---- guards ----
   const hud = createDepotHud();
@@ -724,7 +724,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   for (const p of posts) p.exitAt = car.position;   // the cut-off tactic (guardTactics.js) runs between you and the car
   for (const p of posts) { p.office = officeNav; p.openDoor = (gate, at) => gate.doors.forEach((d) => doors.guardOpen(d, at.x, at.z)); }
   const navDebug = DEBUG && new URLSearchParams(location.search).has('navgraph') ? createNavGraphDebug(scene, navGraph, posts, officeNav, [shedNav, hutNav]) : null;   // ?debug&scene=depot&navgraph
-  for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; p.searchSpots = [...wagons.spots, ...tower.spots]; }
+  for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; p.searchSpots = [...wagons.spots, ...tower.spots, ...office.spots]; }
   const terrain = createTerrain({
     ditch: DITCH, depthAt: ground.heightAt, bridges: BRIDGES,
     tracks: [{ line: mainLine, ballastY: 0 }, { line: sidingLine, ballastY: 0.012 }, { line: storageLine, ballastY: 0.012 }],
