@@ -27,6 +27,27 @@ export const TRACKS = {
   // Rolling-stock graveyard: old dead-end tracks, not joined to anything, running off the east edge.
   graveyard: [{ z: 98, fromX: 38 }, { z: 108, fromX: 45 }, { z: 122, fromX: 50 }],
 };
+// The rolling-stock graveyard's layout (#313). Wagons: kind (oldBox, oldBoxRed, open, flat, tank, bare), centre x and track z;
+// ry turns a wagon (a derailed one lies across the aisle), roll tilts it sideways, y sinks it, ground: a collider from the floor up (no crawling under).
+export const GRAVEYARD = {
+  wagons: [
+    // old1 (z 98): gaps of 1 to 7 m between wagons
+    { kind: 'oldBox', x: 44, z: 98 }, { kind: 'open', x: 55.5, z: 98 }, { kind: 'flat', x: 67, z: 98, ry: Math.PI },
+    { kind: 'tank', x: 82, z: 98 }, { kind: 'bare', x: 93.5, z: 98, y: -0.55, ground: true },
+    // old2 (z 108)
+    { kind: 'oldBoxRed', x: 52, z: 108, roll: 0.035 }, { kind: 'oldBox', x: 63.4, z: 108, ry: Math.PI },
+    { kind: 'tank', x: 79, z: 108, ry: Math.PI }, { kind: 'open', x: 90.5, z: 108, ry: Math.PI },
+    // a derailed wagon lying across the aisle between old1 and old2
+    { kind: 'oldBoxRed', x: 73, z: 103, ry: 0.35, roll: 0.09, y: -0.2, ground: true },
+    // old3 (z 122): the locomotive stands at x 62..80 (locoSkeleton.js)
+    { kind: 'oldBox', x: 55, z: 122 }, { kind: 'open', x: 89, z: 122, ry: Math.PI },
+  ],
+  loco: { x0: 62, x1: 80, z: 122 },
+  wheelStacks: [[50, 103.5, 0], [59, 113.5, 1], [86, 114, 0], [96.5, 102.8, 1], [70, 128, 0], [84.5, 127.5, 1], [47, 128.5, 0]],  // x, z, turned 90 degrees
+  sleeperStacks: [[46, 114, 0], [76.5, 114.5, 1], [94, 112.5, 0], [60, 117.5, 1], [95, 128, 1], [56, 92, 0], [72, 92.5, 0]],
+  bushes: 46, weeds: 200,
+};
+
 
 // What stands on the tracks. Wagons are 10 m long (depotWagons.js); 11 m between centres with buffers.
 // The goods train stands on the loop's straight, clear of the Z3 curve (fouling point ~x -16) and of Z2's curve (x 33.7).
@@ -58,6 +79,9 @@ export const PLACES = {
   bicycle: { x: -13, z: -19 },
   bridge: { x: -27, width: 1.8, deck: 7.2, zFrom: -4.4, zTo: 30, rise: 0.32, run: 0.28 },
   signalBox: { x0: -90, x1: -84, z0: -14, z1: -8, h: 3.2 },
+  // Stage 2a (#306): numbers of the station zone's models. Floors sit 0.38 m up: a step from the ground and from the platform (0.76) are both under the 0.4 step height.
+  stationFit: { insideRange: 25, floor: 0.38, wall: 0.3, part: 0.25, ceil: 3.6, door: 2.4, ridge: 1.4, canopyH: 3.3 },
+  signalFit: { insideRange: 25, wall: 0.4, ceil: 3.0, slab: 0.2, roof: 5.6, stairRise: 0.32, stairRun: 0.31 },
   ditch: { z: -6, half: 1.2, depth: 0.6, xs: [[-100, -45], [45, 100]] },
   culvert: { x: -66, half: 0.8, z0: -4.4, z1: 8, pitZ: 11, depth: 0.6 },
   waterTower: { x: -50, z: -17 },
