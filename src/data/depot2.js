@@ -79,6 +79,9 @@ export const PLACES = {
   bicycle: { x: -13, z: -19 },
   bridge: { x: -27, width: 1.8, deck: 7.2, zFrom: -4.4, zTo: 30, rise: 0.32, run: 0.28 },
   signalBox: { x0: -90, x1: -84, z0: -14, z1: -8, h: 3.2 },
+  // Stage 2a (#306): numbers of the station zone's models. Floors sit 0.38 m up: a step from the ground and from the platform (0.76) are both under the 0.4 step height.
+  stationFit: { insideRange: 25, floor: 0.38, wall: 0.3, part: 0.25, ceil: 3.6, door: 2.4, ridge: 1.4, canopyH: 3.3 },
+  signalFit: { insideRange: 25, wall: 0.4, ceil: 3.0, slab: 0.2, roof: 5.6, stairRise: 0.32, stairRun: 0.31 },
   ditch: { z: -6, half: 1.2, depth: 0.6, xs: [[-100, -45], [45, 100]] },
   culvert: { x: -66, half: 0.8, z0: -4.4, z1: 8, pitZ: 11, depth: 0.6 },
   waterTower: { x: -50, z: -17 },
