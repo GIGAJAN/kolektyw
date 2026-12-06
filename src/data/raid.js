@@ -8,6 +8,9 @@ export const RAID = {
   nightOnly: {
     depot: { from: 21 * 60, to: 4 * 60, leaveBeforeSunrise: 20 }, // window 21:00-04:00 (minutes after midnight)
   },
+  // Fixed raid length in REAL minutes. While you are there the world clock runs at whatever pace
+  // brings dawn (the deadline above) in exactly this long, so the raid always lasts the same.
+  realMinutes: { depot: 15 },
   flashlight: 24,        // brightness of a full flashlight
   dimsBelow: 0.35,       // battery share where the flashlight starts to fade
   flickersBelow: 0.12,   // ...and where it starts to flicker

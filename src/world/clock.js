@@ -16,6 +16,7 @@ import { weatherAt } from './weather.js';
 const jumpFns = [];
 const dayFns = [];
 let speed = 1; // debug multiplier (x1 / x10 / x60), session only
+let rate = null; // game minutes per real second set by a raid (RAID.realMinutes), null = TIME.minutesPerSecond
 let frozen = 0; // >0 while something holds the clock (a cut-scene, a fade)
 
 /** Called after a jump forward (travel, sleep): fn(minutesJumped). */
@@ -39,11 +40,13 @@ function addMinutes(m) {
 /** Debug: run the clock k times faster while playing (1 = normal). Not saved. */
 export function setClockSpeed(k) { speed = k > 0 ? k : 1; }
 export const getClockSpeed = () => speed;
+/** A raid with a fixed real length sets its own pace (game minutes per real second); null = normal. */
+export function setClockRate(r) { rate = r > 0 ? r : null; }
 
 /** Real-time ticking; call every frame with the frame time and whether the game is being played. */
 export function tickClock(dt, playing) {
   if (!playing || frozen > 0 || !(dt > 0)) return;
-  addMinutes(dt * TIME.minutesPerSecond * speed);
+  addMinutes(dt * (rate ?? TIME.minutesPerSecond) * speed);
 }
 
 /** Jump forward (travel, sleep, waiting). Saves afterwards. */
