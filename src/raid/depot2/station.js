@@ -39,8 +39,8 @@ export function createStation({ scene, colliders }) {
   footbridge(zone);
   signalShell(zone);
 
-  // Platform lamps and one by the signal box (glow + ground pool, no real lights).
-  addLamps(zone, [-22, -15, 14, 16.5].map((x) => ({ x, z: -4.4, y: pl.h })), { height: 3.6, pool: 3 });
+  // Platform lamps and one by the signal box (glow + ground pool, no real lights). The middle, under the canopy, stays dark.
+  addLamps(zone, [-22, -14.5, 13.5].map((x) => ({ x, z: -4.4, y: pl.h })), { height: 3.6, pool: 3 });
   addLamps(zone, [{ x: -81, z: -11 }, { x: 0, z: -22 }], { height: 4.5, pool: 3.4 });
 
   shadowsOnly(zone, [C.brick, C.tar]);   // only walls and roofs cast; the old models below keep their own settings
