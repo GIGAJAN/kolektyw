@@ -207,7 +207,7 @@ export const PATROL_TUNING = {
   investigateFor: 4,        // s spent looking at a sound before going back to the route
   investigateSpeed: 2.1,
   // Radius in which each kind of 'raid:noise' event is heard.
-  noiseRadius: { gate: 24, grinder: 30, cut: 8, breaker: 40, door: 12, hide: 5, pickup: 12 }, // pickup: scaled by the piece's weight (a light one ~5 m, a heavy one 12 m; stealth.js reportPickup) // hide: stepping out of a locker (#152) // door: a creaking hinge (#151)
+  noiseRadius: { gate: 24, grinder: 30, cut: 8, tear: 26, breaker: 40, door: 12, hide: 5, pickup: 12 }, // pickup: scaled by the piece's weight (a light one ~5 m, a heavy one 12 m; stealth.js reportPickup) // hide: stepping out of a locker (#152) // door: a creaking hinge (#151)
   stepEvery: 0.72,          // s between boot sounds
   stepVolume: 0.5,
 };

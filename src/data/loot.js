@@ -68,6 +68,24 @@ export const LOOT = {
     },
   },
 
+  // Per kind of cable spot (src/data/cableSpots.js, src/raid/cableSpots.js): what hangs there. The place's own
+  // table above still counts: a piece's chance = its weight here x its weight in the place's table (x0.3 if the
+  // place doesn't list it), so a telephone exchange still gives telephone cable on walls and a radar base the thick stuff.
+  // `loose` has no table of its own: it uses the place's table as it is.
+  kinds: {
+    wall: [['extension_cord', 4], ['power_cable_aluminium', 3], ['telephone_cable', 3], ['power_cable_copper', 1.5], ['coax_cable', 1.5]],
+    inWall: [['power_cable_aluminium', 4], ['power_cable_copper', 2], ['telephone_cable', 2]],
+    rubble: [['power_cable_aluminium', 2], ['telephone_cable', 2], ['extension_cord', 1], ['lead_sheathed_cable', 0.6]],
+    facade: [['coax_cable', 4], ['telephone_cable', 4], ['power_cable_aluminium', 1]],
+    overhead: [['power_cable_aluminium', 4], ['catenary_wire', 1.5], ['power_cable_copper', 1]],
+    trench: [['lead_sheathed_cable', 4], ['telephone_cable', 2], ['power_cable_copper', 2], ['catenary_wire', 1]],
+    machine: [['motor_winding', 5], ['power_cable_copper', 2], ['extension_cord', 1.5]],
+  },
+  placeFallback: 0.3,   // see above
+  // Generated buildings: where a piece of cable goes. Weights; machine only if the room has one, facade only if
+  // it has an outside wall.
+  spotKinds: { wall: 5, inWall: 2.5, machine: 3, facade: 1.5, rubble: 0.8, loose: 0.4 },
+
   // Places with a fixed list of possible spots (src/raid/spotLoot.js): every raid a random
   // number of the spots get a piece rolled from the table. Valuable cable is rarer than cheap.
   depot: {

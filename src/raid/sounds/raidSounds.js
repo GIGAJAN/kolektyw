@@ -433,6 +433,27 @@ function grind() {
   });
 }
 
+// A cable torn off a wall (#288): plaster cracking and wire scraping out of its brackets, a sharp snap, then the
+// loose end clanking against the wall. Short and loud on purpose: the game makes it loud for the guards too.
+function tear() {
+  const grit = highpass(900);
+  const rip = lowpass(2600);
+  const body = lowpass(400);
+  const snap = highpass(1800);
+  return makeBuffer(0.85, (t) => {
+    // plaster: a rough crackle of little bursts while the wire drags out
+    const drag = t < 0.3 ? env(t, 0.01, 0.18) : 0;
+    let s = rip(grit(noise())) * drag * (0.5 + 0.5 * Math.sin(TAU * 38 * t)) * 0.8;
+    // the snap when it lets go
+    const d = t - 0.3;
+    if (d > 0) s += snap(noise()) * Math.exp(-d / 0.012) * 1.0 + Math.sin(TAU * 1500 * d) * Math.exp(-d / 0.02) * 0.4;
+    // the loose end swinging back into the wall: a dull knock and a tinny rattle
+    const k = t - 0.42;
+    if (k > 0) s += body(noise()) * Math.exp(-k / 0.05) * 0.9 + Math.sin(TAU * 2600 * k) * Math.exp(-k / 0.05) * 0.2;
+    return s * 0.85;
+  });
+}
+
 // A mine going off: a flat crack, a deep thump and a rumble of earth. Loud, short, no gore.
 function boom() {
   const crack = highpass(1200);
@@ -634,6 +655,7 @@ const RECIPES = {
   snip: { variants: 2, make: snip },
   click: { variants: 1, make: click },
   grind: { variants: 1, make: grind },
+  tear: { variants: 2, make: tear },
   boom: { variants: 1, make: boom },
   geiger: { variants: 3, make: geiger },
   bagFull: { variants: 1, make: bagFull },

@@ -3,7 +3,7 @@
 // soldiers and residents read these two numbers (the maths is in detection.js),
 // and the two HUD bars (stealthBars.js) show them as levels from 1 to 100.
 import * as THREE from 'three';
-import { NOISE, PICKUP_NOISE, pickupNoiseLevel, LIGHT, SURFACES, SLOW_WALK } from '../data/stealth.js';
+import { NOISE, PICKUP_NOISE, TEAR_NOISE, pickupNoiseLevel, LIGHT, SURFACES, SLOW_WALK } from '../data/stealth.js';
 import { openShare, torchExposure } from './lightEscape.js';
 import { beamStrength, moveLevelOf } from './detection.js';
 import { paneFactor } from './glass.js';
@@ -21,6 +21,7 @@ let runningNow = false;
 let landTimer = 0;
 let pickupTimer = 0;     // s left of the noise of a piece you just picked up
 let pickupLevel = 0;
+let tearTimer = 0;       // s left of the noise of a cable torn off a wall (cableSpots, pickup.js)
 let bodyPoints = null; // [head, chest, knees] in the world, from playerBody.js
 let surfaceFn = () => 'concrete'; // (x, z) -> floor id, set by the raid place you're in
 
@@ -72,7 +73,8 @@ export function reportMovement({ moving, running, crouch, prone = false, under =
   let step = !moving ? NOISE.still : ledge ? ledge : vault ? NOISE.vault : ladder ? NOISE.ladder : slide ? NOISE.slide : prone ? NOISE.prone : crouch ? NOISE.crouch : running ? NOISE.run : slow ? SLOW_WALK.noise : NOISE.walk;
   if (step > 0 && !ladder && !vault && !ledge) step = Math.min(1, step * (1 + NOISE.load * load) * SURFACES[surfaceAt(x, z)].noise); // a heavy bag clanks; glass is loud, sand quiet
   pickupTimer = Math.max(0, pickupTimer - dt);
-  noise = Math.max(step, landTimer > 0 ? NOISE.land : 0, NOISE.panting * panting, pickupTimer > 0 ? pickupLevel : 0);
+  tearTimer = Math.max(0, tearTimer - dt);
+  noise = Math.max(step, landTimer > 0 ? NOISE.land : 0, NOISE.panting * panting, pickupTimer > 0 ? pickupLevel : 0, tearTimer > 0 ? TEAR_NOISE.level : 0);
 }
 
 // You picked a piece up: a rustle or a clank, by weight. Shows on the HAŁAS bar, every guard in earshot hears it
@@ -83,6 +85,13 @@ export function reportPickup(weightKg) {
   pickupTimer = PICKUP_NOISE.for;
   noise = Math.max(noise, pickupLevel); // right now, not at the next frame
   window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'pickup', amount: pickupLevel, scale: pickupLevel / PICKUP_NOISE.maxLevel } }));
+}
+
+// A cable torn off a wall (hold F): wire ripping out of the plaster. Loud on the HAŁAS bar and for everyone listening.
+export function reportTear() {
+  tearTimer = TEAR_NOISE.for;
+  noise = Math.max(noise, TEAR_NOISE.level);
+  window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'tear', amount: TEAR_NOISE.level } }));
 }
 
 // A heavy landing after a jump: loud for a moment, and anyone listening hears a thump.

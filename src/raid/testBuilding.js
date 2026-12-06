@@ -8,16 +8,17 @@ import { LOOT } from '../data/loot.js';
 import * as THREE from 'three';
 import { makeSign, makePoster, hang } from '../ui/decor/place.js'; // invented sign and poster (#38)
 
-// Possible spots [x, y, z, turn]; y is the surface (0 = floor). Every raid some of them get a piece.
+// Possible spots (src/raid/cableSpots.js); y is the surface (0 = floor). Every raid some of them get a piece.
+// `snap`: the rough x, z slides onto the nearest wall (or machine) face of the building's colliders.
 const SPOTS = [
-  [-4.6, 0, 2.2, 0.3],         // boiler house, left of the boiler
-  [-0.3, 0, -7.2, 0.4],       // boiler house, behind the boiler (outside the exit ring)
-  [-6.4, 0, -5.6, 1.4],   // boiler house, by the left wall: heavy, three metals
-  [3.4, 0, 0.6, -0.5],  // boiler house, by the pipes: looks like the copper one
-  [13, 0.8, 6.6, 1.1],         // office, on the desk
-  [9.6, 0, 7.1, 0],                // office, in the corner
-  [10.2, 0, 0.2, 0.7],     // storeroom floor
-  [14.55, 1.04, 1.2, 0],        // storeroom shelf
+  { kind: 'machine', x: -4.6, z: 2.2, snap: true },     // boiler house, the boiler
+  { kind: 'wall', x: -0.3, z: -7.2, snap: true },       // boiler house, back wall behind the boiler (outside the exit ring)
+  { kind: 'wall', x: -6.4, z: -5.6, snap: true },       // boiler house, left wall: heavy, three metals
+  { kind: 'wall', x: 3.4, z: 0.6, snap: true },         // boiler house, by the pipes: looks like the copper one
+  { kind: 'loose', x: 13, y: 0.8, z: 6.6, turn: 1.1 },  // office, on the desk
+  { kind: 'inWall', x: 9.6, z: 7.1, snap: true },       // office, a groove in the plaster in the corner
+  { kind: 'rubble', x: 10.2, z: 0.2, turn: 0.7 },       // storeroom floor
+  { kind: 'loose', x: 14.55, y: 1.04, z: 1.2, turn: 0 }, // storeroom shelf
 ];
 
 export function createTestBuilding() {
@@ -29,14 +30,15 @@ export function createTestBuilding() {
   hang(group, makeSign('boiler', 2.2), -1, 3.4, -7.83, 'n'); // КОТЕЛЬНАЯ on the back wall
   hang(group, makePoster(1, 0.9), -5.4, 2.0, -7.83, 'n', 0.04);
 
+  const colliders = [...boilerRoom.userData.colliders, ...annex.colliders, ...yard.colliders];
   const pickups = new Set();
-  const spotLoot = createSpotLoot({ placeId: 'building', parent: group, pickups });
+  const spotLoot = createSpotLoot({ placeId: 'building', parent: group, pickups, colliders });
   const reroll = () => spotLoot.reroll([{ spots: SPOTS, count: LOOT.testBuilding.count, table: LOOT.testBuilding.cables }]);
   reroll();
 
   return {
     group,
-    colliders: [...boilerRoom.userData.colliders, ...annex.colliders, ...yard.colliders],
+    colliders,
     pickups,
     onEnter: reroll, // new pieces every raid (same Set, rebuilt in place)
     car: yard.car,

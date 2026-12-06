@@ -9,6 +9,7 @@ export const HAZARDS = {
     doorGain: 0.12,       // a creaking door (#151) next to a neighbour's door (scaled by distance)
     cutGain: 0.18,        // one cut of a cable end (R) next to a door (scaled by distance)
     grinderGain: 0.45,    // the angle grinder (src/raid/pickup.js): loud, near a door (scaled by distance)
+    tearGain: 0.4,        // tearing a cable off a wall (hold F): loud, near a door (scaled by distance)
     gateGain: 0.25,       // snapping a padlock with bolt cutters (src/raid/gates.js)
     breakerGain: 0.5,     // cutting the power at the fuse box: loud everywhere, a solid bump (not an instant fail)
     decay: 0.1,           // meter per second falling back when you are quiet
