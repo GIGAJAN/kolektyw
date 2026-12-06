@@ -133,6 +133,10 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#c9c6b8](https://placehold.co/60x30/c9c6b8/c9c6b8.png) | `#c9c6b8` | Railway worker's hard hat, faded white; the other roll is faded orange `#b0703f`, sweatband `#5a5850` |
 | ![#7a7260](https://placehold.co/60x30/7a7260/7a7260.png) | `#7a7260` | Railway worker's canvas work gloves; his skin tones are `#c4906c` / `#b98a68` / `#a9795a` / `#d0aa88` / `#9c7254` / pale `#d8bea0` / weathered `#bf8466` |
 | ![#8a5a38](https://placehold.co/60x30/8a5a38/8a5a38.png) | `#8a5a38` | Railway worker's hair under the hat (so the five faces differ): dull ginger `#8a5a38`, dark `#2e2924`, brown `#4a3f34`, salt-and-pepper `#6b665e`, grey `#8c877c` (also grey brows, beards and moustaches). Face extras: ruddy cheeks and drinker's nose mixed from `#a4503e`, thin glasses frames `#1c1a18`, dark brows `#24201c` (`src/data/railWorker.js`) |
+| ![#8a918a](https://placehold.co/60x30/8a918a/8a918a.png) | `#8a918a` | Eternit (grey-greenish asbestos-cement corrugated roof) on PGR barns and sheds; moss `#5a6b4e` and rust streaks `#5a3a26` on top |
+| ![#c9c6b8](https://placehold.co/60x30/c9c6b8/c9c6b8.png) | `#c9c6b8` | Pale grey-lime silicate brick of PGR barn and workers'-block walls (existing hard-hat colour reused: it is within 3 steps of the `#C9C6BB` we planned); mortar `#5f5d56` |
+| ![#7a7870](https://placehold.co/60x30/7a7870/7a7870.png) | `#7a7870` | Road slabs (płyty drogowe) of PGR roads and yards (existing slab-edge colour reused: within 4 steps of the planned `#7E7B74`); seams `#5f5d56`, dirt in the gaps `#5b5443` |
+| ![#6f7578](https://placehold.co/60x30/6f7578/6f7578.png) | `#6f7578` | Weathered galvanised corrugated sheet: PGR sheds, workshop doors, patches over holes in roofs and fences |
 
 ## 3. Places and architecture
 
@@ -176,6 +180,36 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Radar base (`src/raid/radarBaseLocation.js`, `generator/radarYard.js`): a grey concrete bunker (`#8f8d84`, dark floors `#3a3d36`) with a control room (steel consoles with dark screens and one dim green lamp `#3d5a3a`) and racks of military boards, inside a fenced compound: concrete panels with a rust top bar (`#5a3a26`) and a padlocked gate, a gap far away, bare trees outside, a tall four-legged aluminium lattice antenna (`#a7adaf`) lost in the fog. In the field in front of the bunker lie small half-buried mines: dark steel discs (`#2b2d27`) with a rust ring and a dull brass pin (`#e0b25a`) that glints in the flashlight. One hot room (darker floor `#2b2d27`) with a dosimeter. Soldiers are the thin guard model in the same coat (`#4a4f3f`), silent except for boots. No new colours.
 
 - The overhead traction line over the main line (`src/raid/depotCatenary.js`, numbers in `src/data/catenary.js`, the whole spec in [TRACTION.md](TRACTION.md)): Soviet 3 kV DC catenary above the depot's main line — the hum you can already hear up at 6.5 m finally has something to look at. Tapered hollow spun-concrete poles (`#8f8d84`, damp patches and the hairline cracks that are normal on them `#7a7870`) standing about 10 m out of the ground every 45 m down the **east** side (the ditch takes the west), 49 cm across at the foot and 29 cm at the top, each earthed to the rail by a thin dark steel strap (`#2b2d27`) — which is why they are safe to put your hands on. A dark steel cantilever arm with a diagonal tie reaches out over the track and carries a two-disc porcelain insulator chain (`#b5b1a0`, the same `insulator()` as the old wooden power line; three discs at the anchor). Two copper wires (`#c87533`): a sagging carrying cable at 8.3 m and, hung under it on short steel droppers, the contact wire held almost straight at 6.5 m, swinging 30 cm either side of the track centre from pole to pole. At the end of the run a rusty steel lattice pole (`#2b2d27`, rust `#5a3a26`) with a stack of concrete counterweights (`#8f8d84`) on a rod, and, only where no pole fits on either side - under the turnout, and where the siding and storage track crowd the main line - a rusty lattice beam on two four-post legs bridging the lot instead of a pole, its lower chord clearing the carrying cable. On every pole a stencilled number plate (`#cdb98a`, rust blotches) and a 300 x 150 mm warning plate: a pale cream ground (`#e8dfc8`) with a red border and a red lightning arrow (`#d9583b`) and «НЕ ВЛЕЗАЙ! УБЬЁТ!» in black (`#1e1d1b`), and on some poles a faded yellow triangle (`#b39a4a`) stencilled in paint straight onto the concrete. The ordinary railway's words, no emblem. A live wire speaks the fuse box's language, only louder — the hum, and now and then a tiny spark in flashlight yellow (`#ffe3a8`) on an insulator. Cutting one is a white flash cooling through `#ffe3a8`, a fake flash like the office beacon, because the depot has no light budget left for a real one. The dead-end siding is deliberately left unwired, so there is one place to stand and look up at the live one. No new colours.
+
+### PGR / kołchoz (state farm layout)
+
+A real abandoned PGR (państwowe gospodarstwo rolne) is laid out like a small town of sheds around one road. This is the reference for the generated kolkhoz and any bigger farm map:
+
+- **Main axis:** a concrete road-slab road (płyty drogowe, "jomb"), 3-4 m wide, with grass pushing through the seams. Everything hangs off it.
+- **Cow barns (obory):** rows of long barns, about 12 m x 50-70 m, parallel to each other and 15-30 m apart, with muddy yards between. Eternit roofs, silicate-brick or concrete-block walls, wide doors (often missing), a feed alley down the middle.
+- **By the entrance:** a workshop (warsztat) and an open-sided shed (wiata) for tractors and trailers, both in corrugated sheet and brick.
+- **Behind the barns:** silos (concrete or steel) and a manure slab (płyta obornikowa), a big flat concrete pad with a low wall.
+- **Edge of the farm:** a transformer station (trafo): a small brick or concrete hut, or a mast with a cabinet, fenced.
+- **By the access road:** the office (biuro) and a 2-4 storey workers' block (blok PGR-owski) of the same pale silicate brick.
+- **Boundary:** a holey fence (concrete posts, broken mesh, gaps you can walk through) and rows of poplars along the road and the fence.
+- **Decay:** ruins, collapsed eternit roofs, missing doors and windows, self-sown scrub inside the barns.
+- **For a map generator:** the barns, sheds and yards are repeating modules. Place them on a grid along the slab road (barn rows left and right, a spacing of 15-30 m), add the one-off buildings (office, block, trafo) at fixed spots, then knock modules out (ruined, collapsed, missing) at random.
+
+#### Where the cables really are
+
+What a scrap collector would pull out of a PGR:
+
+- **Insulators on the barn roof beams:** old ceramic insulators with open copper or aluminium wire on them. Pull the wire and the insulators.
+- **Conduit tubes on the walls:** grey plastic or steel tubes with wire inside. Strip the tube, take the cable.
+- **Chases cut in the plaster:** lines of fresh-looking plaster hiding wire. Chip it out for a short, dirty cable.
+- **TV antenna and coax down the facade:** on the workers' block, an antenna on the roof and a coax running down the wall to the flats.
+- **Service line from a pole to the building:** a drooping line from the nearest pole to a bracket on the gable. Long, thick, and the best cable on the farm.
+- **Ditch or trench by the trafo:** buried cable surfacing where the earth has washed away or somebody already dug.
+- **Electric motors of machines (milking, fans, conveyors):** heavy motors with copper windings; slow to dismantle, good copper.
+
+#### Photos - to add
+
+6-10 orthophoto screenshots of abandoned PGRs from geoportal.gov.pl will go into `docs/img/inspiration/pgr/`, each with a caption: place, source (Geoportal / GUGiK orthophoto) and licence (open data under Polish geodetic law). They are **not added yet**: the session that wrote this section could not reach Geoportal. Add them in a follow-up and link them here.
 
 ## 4. Light and weather
 
