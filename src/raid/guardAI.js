@@ -34,7 +34,7 @@ import {
 } from '../data/guards.js';
 import { createGuard, animateGuard, aimBeam, setStrikePose, setSeated, setTorch, setSmoking, clipBeam, setFiring, setMuzzleFlash } from './guardModel.js';
 import { createDog, animateDog } from './dogModel.js';
-import { stepSearch } from './guardSearch.js';
+import { stepSearch, enterSearch } from './guardSearch.js';
 import { enterSearchOrWatch, stepDoorWatch, cutOffGoal } from './guardTactics.js';
 import { surroundGoal, encirclers } from './guardSurround.js';
 import { followPath } from './navGraph.js';
@@ -147,6 +147,7 @@ export class GuardPost {
     this.rooms = [];        // other buildings you can walk into (the goods shed): same door logic
     this.partner = null;    // the other guard: drinking together, they get up together
     this.shield = new Map(); // player key -> { left, warned, grace }: the peace he was paid for (see grantProtection)
+    this.cordonSearch = false;   // the alarm sent him into the office to search (host only; state 'search')
     this.cordon = null;     // { point, face }: his place on the ring round the alarmed office, while the alarm rings
     this.searchSpots = null;   // hiding places he checks when he searches (depot.js): { out, inside }
     this.search = null;        // the search in progress (guardSearch.js)
@@ -461,6 +462,7 @@ export class GuardPost {
       if (next === 'patrol') { this.pursuit = 0; this.summonLeft = null; this.overdue = false; }
       if (this.lateShown && !['release', 'chase', 'beat'].includes(next)) { this.lateShown = false; this.onPrompt(null); }
     }
+    if (next !== 'search') this.cordonSearch = false;   // the alarm's office search ends with any other state
     if (next === 'chase') this.lostT = 0;   // a new chase: the trail is fresh
     if (next === 'close') { this.ringT = 0; this.lostT = 0; this.closeMin = Infinity; }
     if (next === 'shakedown') this.bribeT = 0;
@@ -739,7 +741,7 @@ export class GuardPost {
   // --- the office alarm's cordon ----------------------------------------------
 
   /** The office alarm went off: go to `point` (on the ring) and face `face` (a spot on the wall). speak: he shouts the order. */
-  startCordon(point, face, speak = false) {
+  startCordon(point, face, speak = false, searchAt = null) {
     this.cordon = { point: point.clone(), face: face.clone() };
     if (this.rest) {            // the alarm wakes the hut
       this.rest = null;
@@ -750,13 +752,15 @@ export class GuardPost {
     if (['patrol', 'smoke', 'drink', 'giveup', 'bribed', 'asleep', 'vodka'].includes(this.state)) {
       if (speak) this.say('cordon');
       this.setState('cordon');
+      // One guard (the one nearest the door) goes in and searches the rooms; the rest keep the ring. Seeing you is the chase as ever (stepSearch).
+      if (searchAt) { this.lastKnown.copy(searchAt); this.cordonSearch = true; enterSearch(this); }
     }
   }
 
   /** The alarm is over: back to the rounds. */
   endCordon() {
     this.cordon = null;
-    if (this.state === 'cordon') this.setState('patrol');
+    if (this.state === 'cordon' || (this.state === 'search' && this.cordonSearch)) this.setState('patrol');   // (the alarm's search ends with the alarm)
   }
 
   // --- senses -------------------------------------------------------------

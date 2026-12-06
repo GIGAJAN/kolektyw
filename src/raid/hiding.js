@@ -46,8 +46,10 @@ export function createHiding({ camera, player, isPlaying }) {
       if (!isPlaying() || player.isHiding?.() || player.isClimbing?.() || player.isVaulting?.() || !spots.length) return setAim(null);
       ray.setFromCamera(CENTER, camera);
       ray.far = 1.8;
-      const hits = ray.intersectObjects(spots.map((s) => s.hit), false);
-      setAim(hits.length ? spots.find((s) => s.hit === hits[0].object) : null);
+      // A spot with a .front (the office wardrobes) opens from that side only, not through the wall behind it.
+      const open = spots.filter((s) => !s.front || (camera.position.x - s.inside.x) * s.front.x + (camera.position.z - s.inside.z) * s.front.z > 0);
+      const hits = ray.intersectObjects(open.map((s) => s.hit), false);
+      setAim(hits.length ? open.find((s) => s.hit === hits[0].object) : null);
     },
     reset() {
       setAim(null);

@@ -28,7 +28,10 @@ export function createDepotAlarm({ scene, camera, office, substation, alarm, pos
     const pick = assignRing(posts.map((p) => p.guard.position), pts);
     const door = office.entrance;   // the front door, wherever the building faces
     const nearest = posts.reduce((a, b) => (a.guard.position.distanceTo(door) <= b.guard.position.distanceTo(door) ? a : b));
-    posts.forEach((p, i) => p.startCordon(pts[pick[i]].point, pts[pick[i]].face, p === nearest));
+    // The one nearest the door also goes in to search the rooms (the middle of the ground floor is where he starts looking).
+    const mid = office.frame.toWorld(-1, 1);
+    const inside = new THREE.Vector3(mid.x, 1.0, mid.z);
+    posts.forEach((p, i) => p.startCordon(pts[pick[i]].point, pts[pick[i]].face, p === nearest, p === nearest ? inside : null));
   }
   alarm.on('ring', () => { bang(); if (!mirroring()) startCordon(); });
   alarm.on('release', () => { if (!mirroring()) posts.forEach((p) => p.endCordon()); });
