@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan mapy PGR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=PT+Sans+Narrow:wght@400;700&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday working plan for three friends, quiet and dry
+   IDEA the yellowed raid map pinned on the cellar wall: an inked site plan of a dead state farm
+   PICTURE the 180 × 140 m plan to scale, buildings, slab road, fence holes, pole line, copper cable spots
+   COLOUR dark scrapyard panel #26221b, map paper #cdb98a, ink #2b2520, eternit #8a918a, copper #c87533 accent
+   TYPE PT Sans Narrow for titles and map lettering, PT Sans for text
+   LAYOUT laptop: plan left (2/3), building card and legend right; phone: title, plan, card, legend */
+:root{color-scheme:dark;--bg:#26221b;--ink:#e8dfc8;--inset:#2f2a21;--brass:#e0b25a;--paper:#cdb98a;--pink:#2b2520;--cu:#c87533;--dim:#a99f86}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "PT Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(4vw,16px);padding-right:max(4vw,16px);max-width:1320px;margin:0 auto}
+h1,h2,h3{font-family:"PT Sans Narrow","Arial Narrow",sans-serif;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);color:var(--brass)}
+h2{font-size:28px;color:var(--brass);margin-bottom:12px}
+h3{font-size:22px}
+.lead{max-width:68ch;margin:10px 0 0;color:var(--ink)}
+.top{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:24px;margin-top:22px;align-items:start}
+.sheet{background:var(--paper);border-radius:3px;padding:10px;box-shadow:0 2px 0 #1a1712}
+.fig{position:relative;width:100%;aspect-ratio:196/158}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+button{font:700 16px "PT Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid #5a4632;background:var(--inset);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--brass)}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button.on{background:var(--brass);color:#26221b;border-color:var(--brass)}
+.count{color:var(--dim)}
+.card{background:var(--inset);border:1px solid #3f382b;border-radius:4px;padding:18px}
+.card h3{color:var(--paper)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--dim);margin:6px 0 10px}
+.meta b{color:var(--ink);white-space:nowrap}
+.card p{margin:0 0 10px}
+.cab{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.cab li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start}
+.k{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--cu);color:#26221b;font:700 14px "PT Sans Narrow",sans-serif}
+.leg{margin-top:18px;display:grid;gap:7px;font-size:15px}
+.leg div{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center}
+.sw{display:block;width:30px;height:16px;border:1px solid #2b2520;border-radius:2px}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:8px;margin-top:6px}
+.list button{text-align:left;font-weight:400;display:flex;gap:10px;align-items:center;padding:8px 12px}
+.list button .n{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--paper);color:#2b2520;font:700 14px "PT Sans Narrow",sans-serif}
+.list button.off{opacity:.5}
+.list button.sel{border-color:var(--brass)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}
+.two ul{margin:0;padding-left:20px}
+.two li{margin-bottom:6px}
+.note{color:var(--dim);font-size:14px;margin-top:10px}
+svg text{font-family:"PT Sans Narrow","Arial Narrow",sans-serif}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.sheet{padding:4px}.card{padding:14px}}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>Proponowana mapa: PGR 180 × 140 m</h1>
+<p class="lead">Szkic do etapu 2 planu PGR (#282), zrobiony według nowej sekcji „PGR / kołchoz” w moodboardzie. Jeden teren z drogą z płyt jako osią i 10 rodzajami budynków na stałych miejscach. W każdym rajdzie stoi tylko 4–7 z nich, a na reszcie miejsc zostają fundamenty. Kliknij budynek, żeby zobaczyć, co w nim jest i gdzie leżą kable.</p>
+<div class="top">
+  <div>
+    <div class="sheet"><div class="fig" id="fig"><svg id="map" role="img" aria-label="Plan terenu PGR z góry"></svg></div></div>
+    <div class="bar">
+      <button id="full" class="on">Pełny plan</button>
+      <button id="roll">Losuj rajd (4–7 budynków)</button>
+      <span class="count" id="count"></span>
+    </div>
+  </div>
+  <aside>
+    <div class="card" id="card" aria-live="polite"></div>
+    <div class="leg">
+      <div><span class="sw" style="background:#7a7870"></span>Droga i place z płyt drogowych</div>
+      <div><span class="sw" style="background:#8a918a"></span>Dach z eternitu (obory, chlewnia, stodoła)</div>
+      <div><span class="sw" style="background:#6f7578"></span>Blacha falista (warsztat, wiata)</div>
+      <div><span class="sw" style="background:#c9c6b8"></span>Cegła silikatowa (biuro, blok, kotłownia)</div>
+      <div><span class="sw" style="background:repeating-linear-gradient(45deg,#8a918a 0 3px,#cdb98a 3px 6px)"></span>Ruina, zawalony dach</div>
+      <div><span class="sw" style="border:1px dashed #2b2520;background:#cdb98a"></span>Fundament: budynku nie ma w tym rajdzie</div>
+      <div><span class="sw" style="background:linear-gradient(#cdb98a 6px,#d9583b 6px 9px,#cdb98a 9px)"></span>Linia słupów i przyłącza (pod napięciem)</div>
+      <div><span class="k">K</span>Miejsce z kablem (litera = rodzaj, opis w karcie budynku)</div>
+    </div>
+  </aside>
+</div>
+</header>
+
+<section class="band">
+<h2>Wszystkie budynki</h2>
+<div class="list" id="list"></div>
+</section>
+
+<section class="band">
+<div class="two">
+<div>
+<h2>Jak to jest ułożone</h2>
+<ul>
+<li><b>Wejście od zachodu:</b> brama na końcu drogi z płyt. Przy niej warsztat, wiata z wrakami, waga i dystrybutor.</li>
+<li><b>Obory w rzędzie:</b> 12 m szerokości, 54–62 m długości, odstępy 18 m. Bokiem do drogi, żeby gracz widział je wszystkie od razu.</li>
+<li><b>Za oborami (północ):</b> silosy wieżowe, silos przejazdowy i płyta obornikowa, przy ogrodzeniu.</li>
+<li><b>Po drugiej stronie drogi:</b> biuro, blok, kotłownia z kominem, wieża ciśnień i staw przeciwpożarowy.</li>
+<li><b>Na skraju (południowy wschód):</b> trafo, od którego linia słupów biegnie wzdłuż drogi do budynków.</li>
+<li><b>Płot:</b> 4 dziury poza bramą, więc da się wejść i uciec z każdej strony. Topole wzdłuż drogi i zachodniego płotu.</li>
+</ul>
+</div>
+<div>
+<h2>Do decyzji</h2>
+<ul>
+<li>Czy obora i trafo mają być w każdym rajdzie? Tu tak: obora to „serce” PGR-u, a trafo zasila wszystkie przyłącza.</li>
+<li>Gdzie start i ucieczka? Proponuję bramę, ale każda dziura w płocie też może być wyjściem.</li>
+<li>Czy budynki zawsze stoją na tych samych miejscach (łatwiej się nauczyć mapy), czy ich miejsca też losujemy?</li>
+<li>Stara obora z obecnego kołchozu może być jednym z wariantów obory.</li>
+</ul>
+<p class="note">Wymiary i rozmieszczenie to propozycja na podstawie opisu typowego PGR-u z issue #294 i moodboardu, a nie kopia konkretnego miejsca. Zdjęcia satelitarne (#281) jeszcze nie są dodane.</p>
+</div>
+</div>
+</section>
+
+<script>
+{
+const KIND={I:'izolatory na belkach: drut na porcelanowych izolatorach',R:'rurki na ścianach: kabel w rurce',B:'bruzda w tynku: trzeba odkuć',A:'antena i koncentryk po elewacji (wysoko, potrzebna drabina)',P:'przyłącze ze słupa (pod napięciem, dopóki trafo działa)',W:'rów przy trafo: ciężki kabel w ołowianym płaszczu',M:'silnik maszyny: miedziane uzwojenie',G:'gruz: końce kabli wystają ze sterty'};
+// x,y,w,h in metres from the NW corner; c = cable spots relative to the building
+const B=[
+{id:'obora1',n:'Obora',fix:1,x:58,y:22,w:12,h:62,m:'#8a918a',d:'Cegła silikatowa, dach z eternitu, korytarz paszowy przez środek, stanowiska po bokach. Szerokie wrota od strony drogi.',c:[['I',6,20],['I',6,38],['M',6,54]]},
+{id:'obora2',n:'Obora (ruina)',x:88,y:26,w:12,h:58,m:'#8a918a',ruin:.45,d:'Taka sama obora, ale północna część jest zawalona. W gruzie leżą kawałki instalacji, w ocalałej części wiszą jeszcze przewody.',c:[['G',6,12],['I',6,40]]},
+{id:'chlewnia',n:'Chlewnia',x:118,y:30,w:12,h:54,m:'#8a918a',d:'Niższa niż obora, z kojcami i przenośnikiem obornika w kanale wzdłuż budynku.',c:[['I',6,18],['M',6,46]]},
+{id:'warsztat',n:'Warsztat (MTS)',x:8,y:58,w:26,h:14,m:'#6f7578',d:'Hala z kanałem naprawczym, wrota z blachy falistej, tokarka i spawarka pod ścianą.',c:[['R',4,4],['M',18,8]]},
+{id:'wiata',n:'Wiata z wrakami',x:8,y:100,w:22,h:10,m:'#6f7578',open:1,d:'Otwarta wiata na słupach, dach z blachy. Pod nią wrak ciągnika i przyczepa.',c:[['M',11,5]]},
+{id:'silosy',n:'Silosy i płyta obornikowa',x:62,y:4,w:84,h:13,grp:1,d:'Dwa silosy wieżowe, długi silos przejazdowy z betonowych ścian i płyta obornikowa z niskim murkiem. Przy silosie stoi przenośnik.',c:[['M',44,5]]},
+{id:'stodola',n:'Stodoła / suszarnia',x:158,y:22,w:16,h:30,m:'#8a918a',d:'Wysoka stodoła z suszarnią zboża: dmuchawa, rozdzielnia, kosze na ziarno.',c:[['M',8,14],['R',8,24]]},
+{id:'biuro',n:'Biuro',x:56,y:100,w:15,h:9,m:'#c9c6b8',d:'Parterowy budynek biura z tablicą ogłoszeń i szafą na dokumenty. Telefon z linii na słupie.',c:[['B',11,5],['P',13,0]]},
+{id:'blok',n:'Blok PGR-owski',x:56,y:118,w:34,h:11,m:'#c9c6b8',d:'Dwupiętrowy blok z dwiema klatkami. Puste mieszkania, anteny na dachu i balkonach.',c:[['A',17,0],['B',7,7]]},
+{id:'kotlownia',n:'Kotłownia i wieża ciśnień',x:100,y:100,w:12,h:9,m:'#c9c6b8',d:'Kotłownia z kominem i obok wieża ciśnień. Pompy, rury, rozdzielnia.',c:[['R',3,4],['M',9,5]]},
+{id:'trafo',n:'Trafo',fix:1,x:166,y:126,w:6,h:5,m:'#c9c6b8',d:'Ceglana budka transformatorowa za siatką. Od niej linia słupów wzdłuż drogi, obok rozkopany rów z kablem. Wyłączenie trafo odcina prąd w przyłączach.',c:[['W',-2,-12]]}
+];
+const POLES=[[165,95],[140,95],[115,95],[90,95],[65,95],[40,95],[15,95]];
+// service drops: pole index -> point on a building
+const DROPS={warsztat:[5,30,72],biuro:[4,58,100],obora1:[4,64,84],obora2:[3,94,84],blok:[4,62,118],kotlownia:[2,106,100],chlewnia:[2,124,84],stodola:[0,158,48],wiata:[6,20,100]};
+const svg=document.getElementById('map'),fig=document.getElementById('fig');
+let on=new Set(B.map(b=>b.id)),sel='obora1';
+let seed=Date.now()%2147483647||7;
+const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+// poplars: fixed seed so the plan does not jump between redraws
+const TREES=(()=>{let s=4242;const r=()=>(s=s*16807%2147483647)/2147483647,t=[];
+for(let x=4;x<52;x+=6)t.push([x,96+r()*1.5,1.5+r()*.6]);
+for(let y=6;y<54;y+=6)t.push([3+r(),y,1.4+r()*.6]);
+for(let x=46;x<100;x+=7)t.push([x,134+r()*2,1.4+r()*.6]);return t})();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function bldg(b,k){
+  const a=on.has(b.id),act=sel===b.id;
+  const st=act?'stroke="#c87533" stroke-width="'+(2.4/k)+'"':'stroke="#2b2520" stroke-width="'+(1/k)+'"';
+  let g='<g class="b" data-id="'+b.id+'" style="cursor:pointer">';
+  if(!a){g+='<rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" fill="rgba(43,37,32,.06)" '+(act?st:'stroke="#2b2520" stroke-width="'+(1/k)+'"')+' stroke-dasharray="'+(4/k)+' '+(3/k)+'"/>';}
+  else if(b.grp){
+    g+='<rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" fill="transparent"/>';
+    g+='<circle cx="66" cy="10" r="3.2" fill="#8f8d84" '+st+'/><circle cx="74" cy="10" r="3.2" fill="#8f8d84" '+st+'/>';
+    g+='<rect x="92" y="5" width="30" height="9" fill="#5f5d56" '+st+'/><rect x="94" y="6.5" width="26" height="6" fill="#7a6c44"/>';
+    g+='<rect x="128" y="4" width="18" height="12" fill="#5b5443" '+st+'/>';
+  }else{
+    const f=b.m;
+    g+='<rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" fill="'+f+'"'+(b.open?' fill-opacity=".55"':'')+' '+st+'/>';
+    if(!b.open&&!b.ruin&&b.w<b.h)g+='<line x1="'+(b.x+b.w/2)+'" y1="'+b.y+'" x2="'+(b.x+b.w/2)+'" y2="'+(b.y+b.h)+'" stroke="#2b2520" stroke-opacity=".45" stroke-width="'+(1/k)+'"/>';
+    if(b.ruin)g+='<rect x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+(b.h*b.ruin)+'" fill="url(#hatch)" stroke="#2b2520" stroke-width="'+(1/k)+'"/>';
+    if(b.id==='kotlownia')g+='<circle cx="115" cy="104" r="1.4" fill="#94543c" '+st+'/><circle cx="130" cy="120" r="4" fill="#8f8d84" '+st+'/>';
+  }
+  if(a)for(const [t,dx,dy] of b.c){const x=(b.grp?b.x:b.x)+dx,y=b.y+dy,r=Math.max(2,7/k);
+    g+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#c87533" stroke="#2b2520" stroke-width="'+(.8/k)+'"/><text x="'+x+'" y="'+(y+r*.36)+'" font-size="'+(r*1.1)+'" text-anchor="middle" fill="#26221b" font-weight="700">'+t+'</text>';}
+  // number badge
+  const i=B.indexOf(b)+1,bx=b.grp?b.x-4:(b.w<b.h?b.x+b.w/2:b.x),by=b.grp?b.y+b.h/2:(b.w<b.h?b.y+Math.max(4,10/k):b.y),r=Math.max(2.4,9/k);
+  g+='<circle cx="'+bx+'" cy="'+by+'" r="'+r+'" fill="'+(a?'#2b2520':'#cdb98a')+'" stroke="#2b2520" stroke-width="'+(1/k)+'"/><text x="'+bx+'" y="'+(by+r*.38)+'" font-size="'+(r*1.1)+'" text-anchor="middle" fill="'+(a?'#cdb98a':'#2b2520')+'" font-weight="700">'+i+'</text>';
+  return g+'</g>';
+}
+function fence(k){
+  // gaps: [side, from, to]; brama on the west side at the road
+  const gaps={N:[[108,116]],S:[[60,67]],W:[[84,96],[30,36]],E:[[70,77]]};
+  const seg=(side,len,map)=>{let p=0,o='';for(const [a,b] of gaps[side].concat([[len,len]])){if(a>p)o+=map(p,a);p=b}return o};
+  const ln=(x1,y1,x2,y2)=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'"/>';
+  return '<g stroke="#2b2520" stroke-width="'+(1.6/k)+'" stroke-dasharray="'+(6/k)+' '+(1.5/k)+'">'+
+    seg('N',180,(a,b)=>ln(a,0,b,0))+seg('S',180,(a,b)=>ln(a,140,b,140))+seg('W',140,(a,b)=>ln(0,a,0,b))+seg('E',140,(a,b)=>ln(180,a,180,b))+'</g>';
+}
+function draw(){
+  const W=fig.clientWidth,H=fig.clientHeight;if(!W)return;
+  const k=Math.min(W/196,H/158),ox=(W-180*k)/2,oy=(H-140*k)/2+3*k;
+  const px=v=>v/k,small=W<520;
+  let s='<defs><pattern id="hatch" width="2.4" height="2.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="2.4" fill="#cdb98a"/><rect width="1.1" height="2.4" fill="#8a918a"/></pattern></defs>';
+  s+='<g transform="translate('+ox+','+oy+') scale('+k+')">';
+  s+='<rect x="0" y="0" width="180" height="140" fill="rgba(61,66,50,.16)"/>';
+  // 10 m grid
+  s+='<g stroke="#2b2520" stroke-opacity=".08" stroke-width="'+px(1)+'">';
+  for(let x=10;x<180;x+=10)s+='<line x1="'+x+'" y1="0" x2="'+x+'" y2="140"/>';
+  for(let y=10;y<140;y+=10)s+='<line x1="0" y1="'+y+'" x2="180" y2="'+y+'"/>';
+  s+='</g>';
+  // pond, slab road, spur, yard aprons, weighbridge, fuel pump
+  s+='<ellipse cx="100" cy="127" rx="9" ry="5.5" fill="#5e7470" stroke="#2b2520" stroke-width="'+px(1)+'"/>';
+  s+='<g fill="#7a7870" stroke="#2b2520" stroke-width="'+px(.8)+'"><rect x="-6" y="88" width="158" height="4"/><rect x="148" y="8" width="4" height="84"/><rect x="62" y="84" width="4" height="4"/><rect x="92" y="84" width="4" height="4"/><rect x="122" y="84" width="4" height="4"/><rect x="36" y="93" width="9" height="3.2" fill="#5f5d56"/></g>';
+  s+='<rect x="38" y="80" width="2.2" height="2.2" fill="#d9583b" stroke="#2b2520" stroke-width="'+px(.8)+'"/>';
+  // trafo ditch
+  s+='<line x1="164" y1="97" x2="164" y2="125" stroke="#5a3a26" stroke-width="1.6" stroke-dasharray="2 1"/>';
+  // poplars
+  for(const [x,y,r] of TREES)s+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#3d4232" fill-opacity=".85"/>';
+  s+=fence(k);
+  // pole line from trafo and service drops to buildings that stand in this raid
+  const red='stroke="#d9583b" stroke-width="'+px(1.4)+'"';
+  let pl='<polyline fill="none" '+red+' points="169,126 '+POLES.map(p=>p.join(',')).join(' ')+'"/>';
+  for(const id in DROPS)if(on.has(id)){const [i,x,y]=DROPS[id];pl+='<line x1="'+POLES[i][0]+'" y1="'+POLES[i][1]+'" x2="'+x+'" y2="'+y+'" '+red+' stroke-dasharray="'+px(4)+' '+px(2.5)+'"/>'}
+  for(const [x,y] of POLES)pl+='<circle cx="'+x+'" cy="'+y+'" r="'+Math.max(.8,px(3))+'" fill="#2b2520"/>';
+  s+=pl;
+  for(const b of B)s+=bldg(b,k);
+  // labels on the ground, kept clear of buildings
+  const fs=px(small?11:13),lab=(x,y,t,a)=>'<text x="'+x+'" y="'+y+'" font-size="'+fs+'" fill="#2b2520" text-anchor="'+(a||'start')+'" style="paint-order:stroke;stroke:#cdb98a;stroke-width:'+px(3)+'px">'+t+'</text>';
+  s+=lab(2,86.5,'brama');
+  if(!small){s+=lab(47,95.5+fs*.35,'waga');s+=lab(100,135.5+fs,'staw ppoż.','middle');s+=lab(152,99,'linia słupów','end');s+=lab(150,4+fs*.4,'droga do silosów','end');s+=lab(166,111,'rów','end');}
+  s+='</g>';
+  // north arrow and 50 m scale bar, outside the site
+  const sx=ox+4*k,sy=oy+146*k,t=px(12);
+  s+='<g fill="#2b2520" font-size="13"><rect x="'+sx+'" y="'+sy+'" width="'+(50*k)+'" height="5"/><rect x="'+(sx+10*k)+'" y="'+sy+'" width="'+(10*k)+'" height="5" fill="#cdb98a" stroke="#2b2520"/><rect x="'+(sx+30*k)+'" y="'+sy+'" width="'+(10*k)+'" height="5" fill="#cdb98a" stroke="#2b2520"/><text x="'+sx+'" y="'+(sy-4)+'">0</text><text x="'+(sx+50*k)+'" y="'+(sy-4)+'" text-anchor="middle">50 m</text>';
+  const nx=ox+176*k,ny=oy+144*k;
+  s+='<path d="M'+nx+' '+(ny-2)+'l-6 14l6-4l6 4z"/><text x="'+nx+'" y="'+(ny+26)+'" text-anchor="middle" font-weight="700">N</text></g>';
+  svg.innerHTML=s;
+}
+function card(){
+  const b=B.find(x=>x.id===sel),i=B.indexOf(b)+1,a=on.has(b.id);
+  const kinds=[...new Set(b.c.map(c=>c[0]))];
+  document.getElementById('card').innerHTML='<h3>'+i+'. '+esc(b.n)+'</h3><div class="meta"><span>Wymiary <b>'+(b.grp?'kilka obiektów, ok. 84 × 13 m':b.w+' × '+b.h+' m')+'</b></span><span><b>'+(b.fix?'w każdym rajdzie':'losowo')+'</b></span>'+(a?'':'<span><b>w tym rajdzie: fundament</b></span>')+'</div><p>'+esc(b.d)+'</p><ul class="cab">'+kinds.map(t=>'<li><span class="k">'+t+'</span><span>'+esc(KIND[t])+'</span></li>').join('')+'</ul>';
+}
+function list(){
+  document.getElementById('list').innerHTML=B.map((b,i)=>'<button data-id="'+b.id+'" class="'+(on.has(b.id)?'':'off ')+(sel===b.id?'sel':'')+'"><span class="n">'+(i+1)+'</span><span>'+esc(b.n)+'</span></button>').join('');
+  document.getElementById('count').textContent=on.size===B.length?'Wszystkie '+B.length+' miejsca zajęte':'W tym rajdzie: '+on.size+' budynków';
+}
+function pick(id){sel=id;card();list();draw()}
+function setMode(full){
+  document.getElementById('full').classList.toggle('on',full);document.getElementById('roll').classList.toggle('on',!full);
+  if(full)on=new Set(B.map(b=>b.id));
+  else{const opt=B.filter(b=>!b.fix).map(b=>b.id);for(let i=opt.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[opt[i],opt[j]]=[opt[j],opt[i]]}
+    const n=2+Math.floor(rnd()*4);on=new Set(B.filter(b=>b.fix).map(b=>b.id).concat(opt.slice(0,n)))}
+  card();list();draw();
+}
+svg.addEventListener('click',e=>{const g=e.target.closest('.b');if(g)pick(g.dataset.id)});
+document.getElementById('list').addEventListener('click',e=>{const t=e.target.closest('button');if(t)pick(t.dataset.id)});
+document.getElementById('full').addEventListener('click',()=>setMode(true));
+document.getElementById('roll').addEventListener('click',()=>setMode(false));
+const ro=new ResizeObserver(draw);ro.observe(fig);
+card();list();draw();
+}
+</script>
+</body>
+</html>
