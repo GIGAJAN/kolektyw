@@ -8,10 +8,11 @@ import { AI_LEVELS } from '../data/aiLevels.js';
 import { selfCheck, box3Bounds } from './obstacleGrid.js';
 import { segHitsBox } from './navObstacles.js';
 
-export function createAiDebug({ scene, posts }) {
+export function createAiDebug({ scene, posts, bottom = 6 }) {
   const COLORS = [AI_LEVELS.markerColors.full, AI_LEVELS.markerColors.saving, AI_LEVELS.markerColors.rails, AI_LEVELS.markerColors.asleep];
   const geo = new THREE.BoxGeometry(0.3, 0.3, 0.3);
   const markers = new Map();
+  const extras = new Map();
   for (const p of posts) {
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: COLORS[0], depthTest: false, fog: false }));
     m.renderOrder = 999;
@@ -22,7 +23,7 @@ export function createAiDebug({ scene, posts }) {
   }
 
   const label = document.createElement('div');
-  label.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:50;font:11px monospace;color:#e8dfc8;background:rgba(20,22,15,0.7);padding:2px 5px;pointer-events:none';
+  label.style.cssText = `position:fixed;left:6px;bottom:${bottom}px;z-index:50;font:11px monospace;color:#e8dfc8;background:rgba(20,22,15,0.7);padding:2px 5px;pointer-events:none`;
   document.body.appendChild(label);
 
   let t0 = 0, smooth = 0, frameMs = 0, shown = 0;
@@ -49,6 +50,17 @@ export function createAiDebug({ scene, posts }) {
     mark(p, level) {
       const m = markers.get(p);
       m.position.set(p.guard.position.x, p.guard.position.y + 2.7, p.guard.position.z);
+      if (m.userData.level !== level) { m.userData.level = level; m.material.color.setHex(COLORS[level]); }
+    },
+    /** The same coloured block over something that is not a guard (a dog, a signalman, the worker): created on first use. */
+    markAt(key, pos, height, level) {
+      let m = extras.get(key);
+      if (!m) {
+        m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: COLORS[level], depthTest: false, fog: false }));
+        m.renderOrder = 999; m.frustumCulled = false; m.userData.level = level;
+        scene.add(m); extras.set(key, m);
+      }
+      m.position.set(pos.x, pos.y + height, pos.z);
       if (m.userData.level !== level) { m.userData.level = level; m.material.color.setHex(COLORS[level]); }
     },
     log(text) { console.log(`[AI] ${text}`); },

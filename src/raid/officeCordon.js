@@ -11,7 +11,7 @@ const inBox = (p, b, m) => p.x > b.x0 - m && p.x < b.x1 + m && p.z > b.z0 - m &&
 const F = OFFICE_FRAME;
 
 /** The point `s` metres along the ring, starting at the front centre and going local east, south, west, north (turned with the building). */
-function ringAt(s) {
+function ringAt(s, F = OFFICE_FRAME) {
   const hx = OFFICE.W / 2 + A.ring.distance, hz = OFFICE.D / 2 + A.ring.distance;
   const L = 4 * (hx + hz);
   s = ((s % L) + L) % L;
@@ -27,7 +27,7 @@ function ringAt(s) {
 }
 
 /** The spot on the office wall straight across from a ring point (where his torch should point). */
-function wallFacing(p) {
+function wallFacing(p, F = OFFICE_FRAME) {
   const c = THREE.MathUtils.clamp, l = F.toLocal(p.x, p.z);
   const w = F.toWorld(c(l.x, -OFFICE.W / 2, OFFICE.W / 2), c(l.z, -OFFICE.D / 2, OFFICE.D / 2));
   return new THREE.Vector3(w.x, 0, w.z);
@@ -37,8 +37,9 @@ function wallFacing(p) {
  * n ring points: [{ point, face }]. boxes: the depot's navBoxes (the office's own box is ignored).
  * yard: the fence's inner rectangle { x0, x1, z0, z1 }: a point outside it is pulled in to 1.2 m from the fence first,
  * then, like a point inside another building, it slides along the ring to free ground.
+ * F: the office's frame (office.frame of a placed office); the old depot's fixed one by default (the new depot passes its own).
  */
-export function ringPoints(n, boxes, ownBox, yard = null) {
+export function ringPoints(n, boxes, ownBox, yard = null, F = OFFICE_FRAME) {
   const hx = OFFICE.W / 2 + A.ring.distance, hz = OFFICE.D / 2 + A.ring.distance, L = 4 * (hx + hz);
   const others = boxes.filter((b) => b !== ownBox);
   const inset = (p) => {
@@ -46,7 +47,7 @@ export function ringPoints(n, boxes, ownBox, yard = null) {
     const c = THREE.MathUtils.clamp, m = 1.2;
     return new THREE.Vector3(c(p.x, yard.x0 + m, yard.x1 - m), 0, c(p.z, yard.z0 + m, yard.z1 - m));
   };
-  const at = (s) => inset(ringAt(s));
+  const at = (s) => inset(ringAt(s, F));
   const free = (p) => !others.some((b) => inBox(p, b, 1.0)) && !inBox(p, F.rect({ x0: -OFFICE.W / 2, z0: -OFFICE.D / 2, x1: OFFICE.W / 2, z1: OFFICE.D / 2 }), 1.5);
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -56,7 +57,7 @@ export function ringPoints(n, boxes, ownBox, yard = null) {
       const a = at(s0 + d), b = at(s0 - d);
       if (free(a)) best = a; else if (free(b)) best = b;
     }
-    out.push({ point: best, face: wallFacing(best) });
+    out.push({ point: best, face: wallFacing(best, F) });
   }
   return out;
 }

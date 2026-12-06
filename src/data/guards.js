@@ -290,6 +290,16 @@ export const GUARD_LINES = {
       { ru: 'Воруют? Сейчас гляну.', pl: 'Kradną? Zaraz zobaczę.' },
       { ru: 'Показывай где. Иду!', pl: 'Pokaż gdzie. Idę!' },
     ],
+    phoneCheck: [    // the signalman rang the hut: someone is walking about on the tracks (depot2/signalman.js)
+      { ru: 'Дежурный звонил: кто-то на путях. Иду.', pl: 'Dyżurny dzwonił: ktoś na torach. Idę.' },
+      { ru: 'На путях кто-то шляется? Гляну.', pl: 'Ktoś łazi po torach? Zerknę.' },
+      { ru: 'Со стрелочной звонят. Пойду проверю.', pl: 'Dzwonią z nastawni. Pójdę sprawdzić.' },
+    ],
+    dogCheck: [      // the dog on the graveyard wire is going mad: he goes to see (depot2/yardDog.js)
+      { ru: 'Пёс на цепи надрывается. Схожу гляну.', pl: 'Pies na łańcuchu szaleje. Pójdę zobaczyć.' },
+      { ru: 'Чего он лает? Проверю.', pl: 'Czego on szczeka? Sprawdzę.' },
+      { ru: 'Кладбище вагонов лает. Иду.', pl: 'Cmentarzysko wagonów szczeka. Idę.' },
+    ],
     heardCall: [
       { ru: 'Что там?! Иду!', pl: 'Co tam?! Idę!' },
       { ru: 'Кто кричал? Бегу!', pl: 'Kto krzyczał? Biegnę!' },

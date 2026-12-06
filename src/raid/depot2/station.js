@@ -61,5 +61,5 @@ export function createStation({ scene, colliders }) {
   for (const r of rooms) scene.add(r.group);
   const update = zone.update;
   zone.update = (px, pz) => { update(px, pz); for (const r of rooms) r.update(px, pz); };
-  return { zone };
+  return { zone, hut, tower };   // the hut and the tower go to the guards (3b): rooms to walk through, hiding places
 }

@@ -1,6 +1,6 @@
 // The new depot, stage 1a (#311): the skeleton. Terrain, tracks and turnouts, roads, fences, the ditch and culvert,
 // grey building volumes, a few existing models, zones that switch off by distance, instanced repeats, fake lamps,
-// a moon shadow that follows you and a debug counter. No guards, no loot, no interiors yet.
+// a moon shadow that follows you and a debug counter. Loot and the office alarm (3a), the guards and the rest (3b: guards.js).
 import * as THREE from 'three';
 import { TORCH_TONE } from '../../data/flashlight.js';
 import { attachSky } from '../../world/sky.js';
@@ -19,6 +19,7 @@ import { createTrees } from './trees.js';
 import { createPerf } from './perf.js';
 import { createOfficeBlock } from './officeBlock.js';
 import { createDepot2Loot } from './loot.js';
+import { createDepot2Guards } from './guards.js';
 import { waterDepthAt } from '../water.js';
 import { MAP, FOG, PERF, PLACES as P, STANDING, TRACKS as T, CLEAR } from '../../data/depot2.js';
 
@@ -56,7 +57,7 @@ function checkClearance(layout) {
 }
 
 // camera, player, isPlaying: shared with the rest of the game (see raidLocation.js).
-export function createDepot2({ camera, player, isPlaying = () => true }) {
+export function createDepot2({ camera, player, isPlaying = () => true, failRaid = () => {}, carrying = () => false }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(FOG.sky);
   scene.fog = new THREE.Fog(FOG.color, FOG.near, FOG.far);
@@ -86,8 +87,9 @@ export function createDepot2({ camera, player, isPlaying = () => true }) {
   scene.add(train.group);
   placeWagons(train, STANDING.goodsTrain.centresX.map((x) => ({ kind: 'box', x, z: T.loopZ })));
 
+  const station = createStation({ scene, colliders });
   const zones = [
-    train, createStation({ scene, colliders }).zone, createWorks({ scene, colliders, layout }).zone,
+    train, station.zone, createWorks({ scene, colliders, layout }).zone,
     createWarehouseYard({ scene, colliders }).zone, createGraveyard({ scene, colliders }).zone,
   ];
   const trees = createTrees({ scene, colliders, layout });
@@ -118,6 +120,9 @@ export function createDepot2({ camera, player, isPlaying = () => true }) {
   const pickups = new Set();
   const loot = createDepot2Loot({ scene, colliders, pickups, groundAt: terrain.groundAt, officeSpots: officeBlock.office.lootSpots });
 
+  // The guards, the signalman, the yard dog and the railway worker (3b): built last, they sort the finished colliders into what they walk round.
+  const guards = createDepot2Guards({ scene, camera, player, isPlaying, here, failRaid, carrying, colliders, groundAt: terrain.groundAt, officeBlock, station, alarm: officeBlock.alarm, car, spawn: spawnAt });
+
   const sky = attachSky(scene, { camera, outdoor: true, moon, stealth: true });
   const perf = createPerf(scene);
 
@@ -128,8 +133,9 @@ export function createDepot2({ camera, player, isPlaying = () => true }) {
       parkExit();
       officeBlock.reset();   // armed again, new wire
       loot.reroll(camera.position.x, camera.position.z);
+      guards.onEnter();     // everybody back to their posts, a new hut roll
     },
-    onLeave() { perf.hide?.(); officeBlock.stop(); },
+    onLeave() { perf.hide?.(); officeBlock.stop(); guards.onLeave(); },
     // The office alarm for the guards (3b): place.alarm.onRing(fn), .onRelease(fn), .ringing, .cordon, .entrance (see alarm.js).
     alarm: officeBlock.alarm,
     car,
@@ -142,13 +148,14 @@ export function createDepot2({ camera, player, isPlaying = () => true }) {
     toneMapping: THREE.ACESFilmicToneMapping, exposure: TORCH_TONE.exposure,
     extraction: true,
     // ?debug / tests
-    layout, zones, clearance, perf, treeCount: trees.count,
+    layout, zones, clearance, perf, treeCount: trees.count, guards, posts: guards.posts,
     update(dt) {
       activeAt = performance.now();
       sky.update(dt);
       const px = camera.position.x, pz = camera.position.z;
       officeBlock.update(dt, px, pz);
       loot.update(dt, px, pz);
+      guards.update(dt);
       for (const z of zones) z.update(px, pz);
       // moon shadow: switch on after the first frame (so the flashlight's light is in the scene first), then follow you
       if (!moonOn) { moonOn = true; moon.castShadow = true; }
