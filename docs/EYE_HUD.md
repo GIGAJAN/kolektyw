@@ -1,0 +1,95 @@
+# The drunk's eye: one stealth indicator instead of two bars (#322)
+
+> **Status: PLAN, agreed on 6 December 2026, not built yet.** It replaces the two stealth bars
+> HAŁAS / WIDOCZNOŚĆ (`src/raid/stealthBars.js`) with one bloodshot, tired eye under the crosshair.
+> Live sketch: open `tools/eye-preview.html` (three fixed states plus an eye driven by sliders).
+> Build it with the `zlomiarz-stealth` worker.
+
+## 1. Why
+
+- Feedback from playtests: the two bars in the corner pull your eyes away from the game. Everything you need while
+  sneaking should sit at the crosshair, like the compact HUD of early Unreal Tournament
+  (reference video: https://www.youtube.com/watch?v=vhdv19GP6C4). We take its **layout**, not its look.
+- An eye says "can they see me?" without words or numbers, and a drunk's eye fits the game's warm, rough humour.
+
+## 2. Decisions already made
+
+| Question | Decision |
+|---|---|
+| Style | Creepy, about **70/100 realism**: the most realistic eye that still reads as late PS1 / early PS2. Not a photo. |
+| Files | **None.** Drawn in code on a `<canvas>`; no images, no photos (moodboard: no photorealism). |
+| Size | Texture **128 × 64 px**, shown upscaled with no smoothing (`image-rendering: pixelated`), about **96 × 48 CSS px** on screen. |
+| Place | Centred, just **under the crosshair**, about 60% opaque when calm so it never hides what is in front of you. |
+| Reference | A photo of a friend's eyes (private, **not** in the repo): pale grey-blue irises, narrowed eyes, heavy upper lid, crow's feet, bags. |
+| Limits | No blood, no gore, no jump scares. Unsettling, not shocking. |
+| Rejected | 100% realism (needs a photo file, against the moodboard); flat icon (too cartoonish). |
+
+## 3. What the eye shows
+
+The eye keeps the same maths as the bars today: the visibility and noise levels (1–100) and the nearest guard's
+threshold (the "tick") from `detection.js`. Only the drawing changes.
+
+| Signal | Bars today | The eye |
+|---|---|---|
+| **WIDOCZNOŚĆ** (visibility) | fill length | **How open the eye is.** Below the threshold it grows from a slit to about 80% open. At or above it: wide open. |
+| Above the visibility threshold | fill turns orange | Wide open, whiter-red sclera, many veins, thin fire-orange rim `#ff8a3c`. |
+| **HAŁAS** (noise) | second bar | **Veins throb** in time with your noise; the eye twitches 1 px on a loud step. |
+| Above the hearing threshold | second bar turns orange | The red lid rims flash briefly. |
+| Flashlight on you | (none) | The **pupil shrinks** (6 px → 3.4 px). |
+| No guard near | no tick | Eye stays calm: half shut, few veins, no rim. |
+
+### The three key states
+
+1. **Hidden**: a narrow slit, the lid almost closed, the pupil barely visible.
+2. **Near the threshold**: half open, a few veins from the corners.
+3. **Seen**: wide open, redder sclera, clear veins, orange rim.
+
+## 4. How it is drawn (the recipe)
+
+All in one canvas pass per redraw (every 0.1 s like the bars, plus during a blink):
+
+- **Almond shape:** upper and lower lid curves; the upper lid droops. How far they open comes from section 3.
+- **Eyeball as a sphere:** lit from above; the sclera darkens and reddens towards the corners; the upper lid casts
+  a shadow on the eye.
+- **Iris:** pale grey-blue with radial fibres, a darker rim (limbus), a warm ring around the pupil.
+- **Wet look:** one bright and one faint highlight on the cornea, a moist line along the lower lid.
+- **Veins:** thin, branching, made once from the corners inward; more of them show as visibility rises.
+- **Skin:** lids with a fold line, pores (noise), red lid rims, a dark bag under the eye; fades into black around.
+- **PS1 finish:** grain plus 4 × 4 Bayer dithering, colours cut to 5 bits per channel, a 1 px jitter now and then.
+- **Drunk idle:** a slow blink every 4–7 s (sometimes a double blink); the lid shuts slower than it opens.
+
+The working sketch of all of this is `tools/eye-preview.html`; the real code can start from it.
+
+## 5. Colours
+
+New colours are in the moodboard palette (rows marked #322). Existing ones reused: pupil `#0b0c0a` (the
+hiding-spot near-black) and the alarm rim `#ff8a3c` (fire orange, as on the bars today).
+
+| Hex | Use |
+|---|---|
+| `#dcc6b4` | Dirty, pinkish white of the eye |
+| `#b8786c` | Reddened sclera at the corners and in the "seen" state |
+| `#8a2a24` / `#6a1a18` | Veins / the darkest veins |
+| `#a3433a` | Red lid rims |
+| `#9a7262` | Lid skin at night (crease `#5e4034`) |
+| `#4a3330` | Bag under the eye |
+| `#93a6b2` / `#4c5a62` | Iris light / dark, warm ring `#8a7a5a` |
+| `#e2bcac` | Wet line on the lower lid |
+
+## 6. Code plan
+
+- New file `src/raid/stealthEye.js`: draws the eye; same public functions as `stealthBars.js`
+  (`setWatchers`, `setAlarmNoise`, show/hide) so the places that use the bars don't change.
+- Numbers (sizes, blink timing, pupil sizes, opacity, vein counts) in `src/data/stealth.js` under `EYE`.
+- `stealthBars.js` is removed once the eye works; its imports point to the new file.
+- Settings: if there is a "show bars" option, it becomes "show the eye".
+- Moodboard "🎚️ Raid HUD" section: replace the bar description with the eye (in the build PR).
+
+## 7. How to test (when built)
+
+- `?debug&scene=depot`: stand in shadow and crouch → a slit.
+- Step under a lamp or into a guard's torch → the eye opens; at the threshold the orange rim appears; the pupil
+  shrinks in the torch light.
+- Run on gravel → the veins throb; above the hearing threshold the lid rims flash.
+- Wait → the eye blinks by itself, slowly.
+- The two old bars are gone.
