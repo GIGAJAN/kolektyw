@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Złomiarz — warsztat naprawy taboru (depo 2)</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+    canvas { display: block; }
+    #hint { position: fixed; bottom: 12px; left: 16px; color: #8a857a; font: 13px/1.4 monospace; pointer-events: none; }
+    #info { position: fixed; top: 12px; left: 16px; color: #9a8a4e; font: 12px/1.4 monospace; pointer-events: none; }
+  </style>
+  <!-- Same import map as index.html: Three.js from a CDN, no npm, no build step. -->
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <div id="info"></div>
+  <div id="hint">Viewer of the repair works (#308). Drag = look · W A S D = fly · Q / E = down / up · Shift = fast · ?x=&amp;y=&amp;z=&amp;yaw=&amp;pitch= sets the start · the lamp on you is a viewer-only light</div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { buildTrackLayout } from '../src/raid/depot2/trackLayout.js';
+    import { createTerrain } from '../src/raid/depot2/terrain.js';
+    import { createTracks } from '../src/raid/depot2/tracks.js';
+    import { createWorks } from '../src/raid/depot2/works.js';
+    import { FOG } from '../src/data/depot2.js';
+
+    const q = new URLSearchParams(location.search);
+    const renderer = new THREE.WebGLRenderer({ antialias: false });
+    renderer.setSize(innerWidth, innerHeight);
+    document.body.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(FOG.sky);
+    scene.fog = q.has('gamefog') ? new THREE.Fog(FOG.color, FOG.near, FOG.far) : new THREE.Fog(FOG.color, 40, 140);   // wider than the game's, so a whole building can be seen
+    scene.add(new THREE.AmbientLight(0x8a9a8a, 1.3));
+    const moon = new THREE.DirectionalLight(0x9fb0c0, 1.2);
+    moon.position.set(-24, 42, 18);
+    scene.add(moon);
+    const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 160);
+    camera.position.set(+(q.get('x') ?? -80), +(q.get('y') ?? 12), +(q.get('z') ?? 80));
+    let yaw = +(q.get('yaw') ?? Math.PI), pitch = +(q.get('pitch') ?? -0.25);   // yaw PI looks north (+z), 0 looks south
+    const torch = new THREE.PointLight(0xffd98a, 2.2, 26);
+    camera.add(torch); scene.add(camera);
+
+    const colliders = [];
+    const layout = buildTrackLayout();
+    createTerrain({ scene, colliders });
+    createTracks({ scene, layout, colliders });
+    const works = createWorks({ scene, colliders, layout });
+    const info = document.getElementById('info');
+    window.__v = { camera, works, THREE, scene, renderer, colliders, set(x, y, z, yw, p) { camera.position.set(x, y, z); yaw = yw; pitch = p; } };
+
+    const keys = new Set();
+    addEventListener('keydown', (e) => keys.add(e.code));
+    addEventListener('keyup', (e) => keys.delete(e.code));
+    let drag = false;
+    addEventListener('pointerdown', () => { drag = true; });
+    addEventListener('pointerup', () => { drag = false; });
+    addEventListener('pointermove', (e) => { if (drag) { yaw -= e.movementX * 0.005; pitch = Math.max(-1.5, Math.min(1.5, pitch - e.movementY * 0.005)); } });
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      const sp = (keys.has('ShiftLeft') ? 24 : 8) * dt;
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      if (keys.has('KeyW')) { camera.position.x += fx * sp; camera.position.z += fz * sp; }
+      if (keys.has('KeyS')) { camera.position.x -= fx * sp; camera.position.z -= fz * sp; }
+      if (keys.has('KeyA')) { camera.position.x += fz * sp; camera.position.z -= fx * sp; }
+      if (keys.has('KeyD')) { camera.position.x -= fz * sp; camera.position.z += fx * sp; }   // strafe
+      if (keys.has('KeyE')) camera.position.y += sp;
+      if (keys.has('KeyQ')) camera.position.y -= sp;
+      camera.rotation.set(pitch, yaw, 0, 'YXZ');
+      works.zone.update(camera.position.x, camera.position.z);
+      renderer.render(scene, camera);
+      const r = renderer.info.render;
+      info.textContent = `x ${camera.position.x.toFixed(1)} y ${camera.position.y.toFixed(1)} z ${camera.position.z.toFixed(1)} · draws ${r.calls} · tris ${(r.triangles / 1000).toFixed(0)}k`;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+  </script>
+</body>
+</html>

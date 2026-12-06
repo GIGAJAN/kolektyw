@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mat, createZone, unitBox } from './kit.js';
 import { MAP, PLACES as P, BUILD_COLORS as C } from '../../data/depot2.js';
+import { pits, pitDepthAt } from './pits.js';
 
 const D = P.ditch, CU = P.culvert;
 const dz0 = D.z - D.half, dz1 = D.z + D.half;           // the ditch's top edges
@@ -21,7 +22,7 @@ export function groundAt(x, z) {
   if (x >= cx0 && x <= cx1 && z >= dz1 - 0.01 && z <= PIT_TO) {
     h = Math.min(h, z <= CU.z1 ? -D.depth : -D.depth * (PIT_TO - z) / (PIT_TO - CU.z1));
   }
-  return h;
+  return Math.min(h, pitDepthAt(x, z));   // the works hall's inspection pits (#308)
 }
 
 // A strip along x with the ditch's cross-section (a V with a flat bottom), as plain triangles.
@@ -51,6 +52,7 @@ export function createTerrain({ scene, colliders }) {
   const w = D.xs[0][1];
   hole([[-110, dz0], [w, dz0], [w, dz1], [cx1, dz1], [cx1, PIT_TO], [cx0, PIT_TO], [cx0, dz1], [-110, dz1]]);
   hole([[D.xs[1][0], dz0], [110, dz0], [110, dz1], [D.xs[1][0], dz1]]);
+  for (const p of pits) hole([[p.x0, p.z0], [p.x1, p.z0], [p.x1, p.z1], [p.x0, p.z1]]);   // the hall's inspection pits (#308)
   const gg = new THREE.ShapeGeometry(shape);
   gg.rotateX(-Math.PI / 2);
   const ground = new THREE.Mesh(gg, mat(C.grass));

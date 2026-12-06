@@ -89,7 +89,13 @@ export const PLACES = {
   // works
   worksFence: { x0: -98, x1: -38, z0: 20, z1: 154 },
   hall: { nave: { x0: -95, x1: -79, z0: 104, z1: 154, h: 9, ridge: 12 }, saw: { x0: -79, x1: -57, z0: 106, z1: 152, h: 6.5 },
-          annex: { x0: -57, x1: -52, z0: 106, z1: 152, h: 4 } },
+          annex: { x0: -57, x1: -52, z0: 106, z1: 152, h: 4 },
+          // Stage 2b: inspection pits between the rails of both hall tracks (a hole in the ground, a ramp at the south end),
+          // z of the wing's and the annex's room walls, the foreman's mezzanine, and how near you must be (m, to the hall)
+          // for the interior to be drawn at all.
+          pit: { half: 0.66, depth: 1.5, z0: 113, z1: 143, ramp: 3.5 }, interiorRange: 25, interiorChunk: 24,
+          wingWallsZ: [116, 128, 141], annexWallsZ: [118, 130],
+          mezz: { x0: -82.4, x1: -79.4, z0: 106.5, z1: 118, y: 3.0 } },
   office: { x: -70, z: 82, w: 14, d: 10, h: 6.5 },
   parking: { x: -48, z: 85 },
   shelter: { x: -75, z: 60, w: 10, d: 12 },
@@ -116,4 +122,6 @@ export const BUILD_COLORS = {
   brick: 0x94543c, hutGrey: 0x85837b, rust: 0x5a3a26, wagon: 0x6e3b2c, steel: 0x2b2d27, tar: 0x2a2926,
   wood: 0x4a3f2e, sleeper: 0x332c24, water: 0x262b22, mud: 0x2b2520, coal: 0x14160f, rail: 0x6a675e,
   trunk: 0x332c24, leaf: 0x3d4232, leaf2: 0x4a4f3f, plinth: 0x6a675e, darkConcrete: 0x5f5d56, asphalt: 0x3e3e3a,
+  // Stage 2b (the repair works): darker brick, dirty window glass, the shunter's faded green, copper windings, faded yellow plates, forge embers, paper.
+  brickDark: 0x743c2b, glass: 0x3a4448, green: 0x3f5a4a, copper: 0xc87533, yellow: 0xb39a4a, ember: 0xff8a3c, paper: 0xe8dfc8,
 };
