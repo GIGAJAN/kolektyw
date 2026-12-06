@@ -168,14 +168,18 @@ arrive on the map.
 **Watch out for:** switching levels must be invisible. A guard woken from *on rails* starts exactly where the clock
 says he should be; nobody teleports in front of the player.
 
-## 6. Order of work (one issue and one PR each)
+## 6. Stages (one issue and one PR per task; one fresh session per issue)
 
-1. **New depot layout in grey boxes**: terrain, tracks, roads, fences, building volumes, the existing models moved
-   to their new places; the debug performance counter. (Conductor: the track geometry.)
-2. **Guards' AI levels and the obstacle grid** (section 5), before new guards are added.
-3. **Station with platform** (#306, updated).
-4. **Works hall** (#308, updated): nave, sawtooth wing, annex, interiors.
-5. **Works yard**: office, parking, wheelset shelter, storage yard, scrap containers.
-6. **Signal box and footbridge.**
-7. **Rolling-stock graveyard.**
-8. **Guards' routes, the signalman, loot spots** on the new map.
+The new depot is built **beside** the old one, in new files, one file per zone, and is reachable at
+`?debug&scene=depot2` while it grows. The old depot keeps working in the game until the last stage.
+It is built **optimised from the start** (section 4), so there is no separate optimisation pass.
+
+| Stage | Tasks | Sessions | Who |
+|---|---|---|---|
+| **0** | this plan merged, issues written | done | conductor |
+| **1** | **1a** the new depot's skeleton, optimised from the start: terrain, tracks and turnouts, roads, fences, ditch, grey building volumes, existing models in their new places, zones, instanced repeats, fake lamps, moon shadow following the player, debug performance counter · **1b** guards' thinking levels and the obstacle grid (section 5), tested on the old depot | 2, in parallel | conductor (track geometry) + `zlomiarz-stealth` |
+| **2** | **2a** station zone: station, platform, signal box, footbridge (#306) · **2b** works zone: hall (nave, sawtooth wing, annex) and its yard (wheelset shelter, storage yard, scrap containers, parking) (#308) · **2c** rolling-stock graveyard | 3, in parallel (different files) | `zlomiarz-dev` |
+| **3** | guards' new routes, signalman, dog, railway worker, loot spots by risk (traction motor in the electrical machines shop), the game switched to the new depot, the old depot's unused files removed, new places added to the moodboard | 1 | `zlomiarz-stealth` + `zlomiarz-dev` |
+
+Every new building is first built on its own viewer page in `tools/`, then put into the map.
+Each stage ends with something you can play; the next stage starts only after that.
