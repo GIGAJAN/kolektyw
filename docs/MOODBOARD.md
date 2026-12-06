@@ -135,6 +135,10 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#c9c6b8](https://placehold.co/60x30/c9c6b8/c9c6b8.png) | `#c9c6b8` | Railway worker's hard hat, faded white; the other roll is faded orange `#b0703f`, sweatband `#5a5850` |
 | ![#7a7260](https://placehold.co/60x30/7a7260/7a7260.png) | `#7a7260` | Railway worker's canvas work gloves; his skin tones are `#c4906c` / `#b98a68` / `#a9795a` / `#d0aa88` / `#9c7254` / pale `#d8bea0` / weathered `#bf8466` |
 | ![#8a5a38](https://placehold.co/60x30/8a5a38/8a5a38.png) | `#8a5a38` | Railway worker's hair under the hat (so the five faces differ): dull ginger `#8a5a38`, dark `#2e2924`, brown `#4a3f34`, salt-and-pepper `#6b665e`, grey `#8c877c` (also grey brows, beards and moustaches). Face extras: ruddy cheeks and drinker's nose mixed from `#a4503e`, thin glasses frames `#1c1a18`, dark brows `#24201c` (`src/data/railWorker.js`) |
+| ![#dcc6b4](https://placehold.co/60x30/dcc6b4/dcc6b4.png) | `#dcc6b4` | The HUD eye (#322, planned, `docs/EYE_HUD.md`): dirty pinkish white of a drunk's eye, reddening to `#b8786c` at the corners and when you are seen |
+| ![#8a2a24](https://placehold.co/60x30/8a2a24/8a2a24.png) | `#8a2a24` | The HUD eye's veins, darkest `#6a1a18`; red lid rims `#a3433a`; wet lower-lid line `#e2bcac` |
+| ![#9a7262](https://placehold.co/60x30/9a7262/9a7262.png) | `#9a7262` | The HUD eye's lid skin at night, crease `#5e4034`, bag under the eye `#4a3330` |
+| ![#93a6b2](https://placehold.co/60x30/93a6b2/93a6b2.png) | `#93a6b2` | The HUD eye's pale grey-blue iris, dark rim `#4c5a62`, warm ring round the pupil `#8a7a5a` |
 
 ## 3. Places and architecture
 
