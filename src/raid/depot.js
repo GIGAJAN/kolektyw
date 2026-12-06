@@ -38,6 +38,10 @@ import { rollHutEvent, hutMood } from './hutEvents.js';
 import { createHutSounds } from './sounds/hutSounds.js';
 import { DEBUG } from '../debug.js';
 import { buildNavGraph } from './navGraph.js';
+import { buildGrid, box3Bounds } from './obstacleGrid.js';
+import { createAiLevels } from './aiLevels.js';
+import { createAiDebug } from './aiDebug.js';
+import { AI_LEVELS } from '../data/aiLevels.js';
 import { createOfficeNav } from './officeNav.js';
 import { createShedNav } from './shedNav.js';
 import { createHutNav } from './hutNav.js';
@@ -758,7 +762,14 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   for (const p of posts) p.exitAt = car.position;   // the cut-off tactic (guardTactics.js) runs between you and the car
   for (const p of posts) { p.office = officeNav; p.openDoor = (gate, at) => gate.doors.forEach((d) => doors.guardOpen(d, at.x, at.z)); }
   const navDebug = DEBUG && new URLSearchParams(location.search).has('navgraph') ? createNavGraphDebug(scene, navGraph, posts, officeNav, [shedNav, hutNav]) : null;   // ?debug&scene=depot&navgraph
-  for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; p.searchSpots = [...wagons.spots, ...tower.spots]; }
+  // Obstacles in a 10 m grid: a sight ray tests only the boxes near it, with the same answers as testing them all (obstacleGrid.js).
+  const sightGrid = buildGrid(sightBoxes, { cell: AI_LEVELS.gridCell });
+  const blockerGrid = buildGrid(colliders.slice(0, crateCount), { cell: AI_LEVELS.gridCell, bounds: box3Bounds });
+  for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightGrid; p.blockerGrid = blockerGrid; p.searchSpots = [...wagons.spots, ...tower.spots]; }
+  // How hard each guard thinks, by distance (aiLevels.js); ?debug shows the cost and a coloured block over each guard (aiDebug.js).
+  const aiDebug = DEBUG ? createAiDebug({ scene, posts }) : null;
+  const ai = createAiLevels({ posts, debug: aiDebug });
+  aiDebug?.checkGrids({ sightGrid, blockerGrid });
   const terrain = createTerrain({
     ditch: DITCH, depthAt: ground.heightAt, bridges: BRIDGES,
     tracks: [{ line: mainLine, ballastY: 0 }, { line: sidingLine, ballastY: 0.012 }, { line: storageLine, ballastY: 0.012 }],
@@ -784,7 +795,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // The railway worker (docs/NPC_RAILWAY_WORKER.md): one man at the wagons who tells the guards if he sees you steal.
   // No collider: he never blocks your walk (draft). He walks the guards' nav graph on the same ground.
   const workerHeight = (x, z) => { let h = 0; for (const f of posts[0].heightSources) { const v = f(x, z); if (v !== null && v !== undefined && v > h) h = v; } return h; };
-  const worker = createRailWorker({ scene, navGraph, heightAt: workerHeight, blockers: colliders.slice(0, crateCount), sightBoxes, guards: () => posts, hutDoor: hut.door });
+  const worker = createRailWorker({ scene, navGraph, heightAt: workerHeight, blockers: colliders.slice(0, crateCount), sightBoxes: sightGrid, guards: () => posts, hutDoor: hut.door });
   if (DEBUG) { const t = setInterval(() => { if (window.__z) { window.__z.worker = worker; clearInterval(t); } }, 100); }   // __z.worker.debug.pee() etc. (src/testHooks.js makes __z after the places)
   // Each guard has a dog or not, rolled every raid (GUARD_TUNING.dogChance).
   // ?debug&dogs=all|none|one forces it, for testing.
@@ -829,7 +840,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     rollDogs();
     rollHutEvent(dogPosts, hut, startPlaces[0] === 'hut' ? hutForce : 'none');
   }
-  const resetGuards = () => { placeGuards(); alarmCtl?.reset(); doors?.restore(); worker.reset(); };
+  const resetGuards = () => { ai.reset(); placeGuards(); alarmCtl?.reset(); doors?.restore(); worker.reset(); };
   placeGuards();
   // The HUD bars watch the guards that matter: awake, not asleep/drinking/already on your case (stealthBars.js).
   const WATCHING = ['patrol', 'smoke', 'suspicious', 'investigate', 'join', 'cordon', 'assist', 'search', 'doorwatch'];
@@ -839,6 +850,8 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const feet = () => new THREE.Vector3(camera.position.x, 0, camera.position.z);
   window.addEventListener('raid:took', () => { if (here() && !mirroring()) worker.onTook(feet()); });
   window.addEventListener('raid:noise', (e) => { if (here() && !mirroring()) worker.onNoise(e.detail?.kind, e.detail?.at ?? feet(), e.detail?.scale); });
+  // A loud noise tells the guards within its radius to think at full speed at once (aiLevels.js).
+  window.addEventListener('raid:noise', (e) => { if (here() && !mirroring()) ai.noise(e.detail?.kind, e.detail?.at ?? feet()); });
   // Something loud right next to a paid-off guard (the grinder, a gate, a shot) ends the deal for the one who made it (#248).
   window.addEventListener('raid:noise', (e) => {
     if (!here() || mirroring() || !GUARD_TUNING.protectLoudKinds.includes(e.detail?.kind)) return;
@@ -963,7 +976,8 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     }
     occupied = true;
     alarmCtl.simulate(dt);
-    posts.forEach((p) => p.update(dt, targetFor(p, players)));
+    aiDebug?.begin();
+    ai.run(dt, players, targetFor);   // every guard once, as hard as his distance and state call for (aiLevels.js)
     // The paid-off peace on each player's screen: mine directly, a friend's by message (twice a second).
     protectSend -= dt;
     for (const pl of players) {
@@ -973,6 +987,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     }
     if (protectSend <= 0) protectSend = 0.5;
     worker.update(dt, players.reduce((a, b) => (flat2(a.position, worker.group.position) <= flat2(b.position, worker.group.position) ? a : b)));
+    aiDebug?.end();
     if (myRole() === 'host') {
       snapTimer += dt;
       if (snapTimer >= SNAP_EVERY) { snapTimer = 0; send({ t: 'gsnap', p: posts.map((p) => p.snapshot()), w: worker.snapshot(), a: alarmCtl.net(), d: doors.net() }); }

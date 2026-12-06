@@ -38,6 +38,7 @@ import { stepSearch } from './guardSearch.js';
 import { enterSearchOrWatch, stepDoorWatch, cutOffGoal } from './guardTactics.js';
 import { surroundGoal, encirclers } from './guardSurround.js';
 import { followPath } from './navGraph.js';
+import { pathGate } from './pathQueue.js';
 import { steer, blocksSight, sightKind, sealedFrom, SIGHT, freeSpotNear } from './navObstacles.js';
 import { SPOT, HEARING, EYE, GLASS } from '../data/stealth.js';
 import { hearThreshold, hearingMargin, sightMargin, eyeSensitivity, fillFactor, coverOfHits, moveLevelOf } from './detection.js';
@@ -160,7 +161,10 @@ export class GuardPost {
     this.interiors = [];    // the office, the goods shed and the hut as places to walk and search INSIDE (officeNav.js, shedNav.js, hutNav.js)
     this.openDoor = null;   // (gate, guard position) => opens the shut doors of a gate the way a player would (depot.js), without the office alarm
     this.gateWait = 0;      // s still to stand at the door he has just opened
-    this.sightBoxes = null; // big things he can't see through
+    this.sightBoxes = null; // big things he can't see through (an obstacle grid, obstacleGrid.js, or a plain list of boxes)
+    this.blockerGrid = null; // the crates as a grid (obstacleGrid.js): same boxes as `blockers`, only the ones near a ray are tested
+    this.aiLevel = 0;       // how hard he thinks: 0 full, 1 saving, 2 on rails, 3 asleep (aiLevels.js; it also wraps sees / hears / dogSmells)
+    this.repathScale = 1;   // x the re-plan interval: bigger while nobody can see him (aiLevels.js)
     this.targetId = null;   // multiplayer: which player he's dealing with (see depot.js)
     this.moving = false;
     this.pace = 0;
@@ -516,14 +520,14 @@ export class GuardPost {
       if (!leg.graph) return leg.goal;   // on the stairs: straight to their other end
       let st = this.innerPaths.get(from);
       if (!st || st.g !== leg.graph) this.innerPaths.set(from, st = { g: leg.graph, y: leg.floor.y });   // a route made on the other storey is no use
-      return followPath(leg.graph, st, from, leg.goal, this.age, { repathDist: GUARD_TUNING.repathDist, repathTime: GUARD_TUNING.repathTime, push: direct || leg.goal !== goal });
+      return followPath(leg.graph, st, from, leg.goal, this.age, { repathDist: GUARD_TUNING.repathDist, repathTime: GUARD_TUNING.repathTime * this.repathScale, push: direct || leg.goal !== goal, gate: pathGate });
     }
     // A door point (hutVia / room.leg) is a goal inside its own building's nav box: steer()
     // must not swap it for a stand-in outside that box, or he stops in the doorway for good.
     if (this.navGraph) {
       let st = this.paths.get(from);
       if (!st) this.paths.set(from, st = {});
-      return followPath(this.navGraph, st, from, goal, this.age, { repathDist: GUARD_TUNING.repathDist, repathTime: GUARD_TUNING.repathTime, push: goal === target });
+      return followPath(this.navGraph, st, from, goal, this.age, { repathDist: GUARD_TUNING.repathDist, repathTime: GUARD_TUNING.repathTime * this.repathScale, push: goal === target, gate: pathGate });
     }
     const boxes = goal === target ? this.nav : this.nav.filter((b) => !(goal.x > b.x0 && goal.x < b.x1 && goal.z > b.z0 && goal.z < b.z1));
     return steer(from, goal, boxes);
@@ -777,6 +781,7 @@ export class GuardPost {
 
   // He sees you when your visibility beats what his eye needs at that distance and angle (detection.js sightMargin):
   // sharp in the middle of his view, fading to the edge, nothing behind; and nothing may be in the way.
+  // (aiLevels.js wraps sees / hears / dogSmells: a guard far from you looks and listens less often, or not at all beyond every sense range.)
   sees(dist, toPlayer, swayDeg, player = {}) {
     this.seeMargin = 0;
     if (this.state === 'drink') return false;
@@ -853,7 +858,7 @@ export class GuardPost {
     _hitP.copy(target).sub(_eye);
     const dist = _hitP.length();
     _ray.set(_eye, _hitP.normalize());
-    for (const box of this.blockers) {
+    for (const box of this.blockerGrid ? this.blockerGrid.query(_eye, target) : this.blockers) {
       if (box.containsPoint(_eye)) continue;
       if (_ray.intersectBox(box, _hitP) && _hitP.distanceTo(_eye) < dist - 0.3) return false;
     }
@@ -1495,7 +1500,7 @@ export class GuardPost {
     this.pace = moving ? pace : 0;
     this.settleHeight(dt);
     // Legs keep time with the actual speed, so the quick one visibly scurries.
-    animateGuard(this.guard, dt, moving, pace / GUARD_TUNING.walkSpeed);
+    if (this.aiLevel < 2) animateGuard(this.guard, dt, moving, pace / GUARD_TUNING.walkSpeed);   // (nobody sees the swing of a guard past the fog)
     this.updateDog(dt, player);
     this.updateLeash();
   }
@@ -1586,7 +1591,7 @@ export class GuardPost {
 
     if (this.dogMode === 'leashed') { this.leash.visible = !apart; if (!apart) this.clampLeash(); }
     this.dogAnim = mode;
-    animateDog(this.dog, dt, mode);
+    if (this.aiLevel < 2) animateDog(this.dog, dt, mode);
   }
 
   /** The lead is D.leashMax long and no more: if the dog is further off (a door, a turn), pull it in. */

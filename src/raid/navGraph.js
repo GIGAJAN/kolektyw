@@ -229,9 +229,11 @@ export function findPath(g, from, to, { push = true } = {}) {
  * every corner he can see past (the furthest waypoint he can reach in a straight line).
  * Returns `to` itself on the last leg, so callers can still tell "arrived".
  */
-export function followPath(g, st, from, to, now, { repathDist = 1, repathTime = 0.75, push = true } = {}) {
+export function followPath(g, st, from, to, now, { repathDist = 1, repathTime = 0.75, push = true, gate = null } = {}) {
   const stale = !st.path || st.push !== push || Math.hypot(to.x - st.tx, to.z - st.tz) > repathDist || now - st.at > repathTime || now < st.at;
-  if (stale) plan(g, st, from, to, now, push);
+  // gate (pathQueue.js): when too many guards want to search in this one frame he keeps the old route and asks again next frame.
+  const mayPlan = () => !gate || st.push !== push || gate(st);
+  if (stale && mayPlan()) plan(g, st, from, to, now, push);
   for (let tries = 0; ; tries++) {
     const pts = st.path, last = pts.length - 1;
     while (st.i < last && Math.hypot(pts[st.i].x - from.x, pts[st.i].z - from.z) < 0.5) st.i++;
@@ -241,7 +243,7 @@ export function followPath(g, st, from, to, now, { repathDist = 1, repathTime = 
       const w = pts[j];
       if (clear(g, from, w, Math.min(w.m ?? g.margin, g.margin) * 0.5)) { pick = j; break; }
     }
-    if (pick < 0 && tries === 0 && now - st.at > 0.2) { plan(g, st, from, to, now, push); continue; }   // shoved off the route: plan again
+    if (pick < 0 && tries === 0 && now - st.at > 0.2 && mayPlan()) { plan(g, st, from, to, now, push); continue; }   // shoved off the route: plan again
     if (pick < 0) pick = st.i;
     st.i = pick;
     return pick === last && st.found ? (st.stand ?? to) : pts[pick];

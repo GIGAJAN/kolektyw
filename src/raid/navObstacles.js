@@ -131,6 +131,7 @@ export function outsideOf(p, boxes, m) {
 export const SIGHT = { clear: 0, glass: 1, big: 2, wall: 3 };
 export function sightKind(a, b, boxes) {
   let kind = SIGHT.clear;
+  if (boxes.query) boxes = boxes.query(a, b);   // an obstacle grid (obstacleGrid.js): only the boxes the ray passes near, same answer
   for (const box of boxes) {
     const s = box.seal;
     if (s && ((a.y ?? 0) >= s.roofY || (b.y ?? 0) >= s.roofY)) continue;   // anyone up on its roof is outdoors: that building doesn't count
@@ -152,6 +153,7 @@ export function sightKind(a, b, boxes) {
  * isn't sealed. Used where the sight check skips the walls because the target is up high (guardAI.js clearLine).
  */
 export function sealedFrom(a, b, boxes) {
+  if (boxes.query) boxes = boxes.query(a, b);   // (see sightKind)
   for (const box of boxes) {
     const s = box.seal;
     if (!s || b.y >= s.roofY || !inside(b, box) || inside(a, box)) continue;
