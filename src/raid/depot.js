@@ -111,6 +111,32 @@ const LOOT = [
   { kind: 'loose', x: -7.1, y: 0, z: 21.5, turn: 0.8 },          // behind the far crate
   { kind: 'loose', x: -7.4, y: 0, z: 11.6, turn: 2.0 },          // beside the big crate
 ];
+// Cables on the buildings' walls: a run on brackets, a groove in the plaster, a line down a facade. Separate from
+// LOOT so every raid has 5-6 more (with the yard's own about 20-30 kg, LOOT_TABLE.walls), not one or two by luck. Rough x, z just
+// inside (or outside) the wall; `snap` finds the face.
+const WALL_LOOT = [
+  // goods shed, inside (walls x 22..32, z -48..-12)
+  { kind: 'wall', x: 22.7, z: -40, snap: true },
+  { kind: 'wall', x: 22.7, z: -17, snap: true },
+  { kind: 'inWall', x: 31.3, z: -40, snap: true },
+  { kind: 'wall', x: 31.3, z: -19, snap: true },
+  { kind: 'wall', x: 27.5, z: -12.7, snap: true },
+  { kind: 'inWall', x: 26.5, z: -47.3, snap: true },
+  // goods shed, outside
+  { kind: 'wall', x: 32.5, z: -42, snap: true },
+  { kind: 'facade', x: 29.5, z: -11.5, snap: true },
+  // office (walls x 40.8..54.8, z -6.5..2.5), ground floor rooms
+  { kind: 'inWall', x: 41.5, z: 0, snap: true },
+  { kind: 'wall', x: 46.2, z: 1.8, snap: true },
+  { kind: 'wall', x: 53, z: -5.8, snap: true },
+  { kind: 'inWall', x: 54.1, z: 0.5, snap: true },
+  // office, outside
+  { kind: 'wall', x: 55.3, z: -3, snap: true },
+  { kind: 'facade', x: 43.5, z: -7.0, snap: true },
+  // the small brick box by the fence (x 51..54.2, z -16.8..-13.2)
+  { kind: 'wall', x: 53.7, z: -15, snap: true },
+  { kind: 'wall', x: 52.6, z: -17.3, snap: true },
+];
 
 // Multiplayer: the host's computer is the guards' only brain. It runs them for
 // everyone in the depot (even while the host is somewhere else) and sends a
@@ -587,6 +613,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     const hutSpot = hut.lootSpot;
     spotLoot.reroll([
       { spots: LOOT, count: cfg.count, table: cfg.cables },
+      { spots: WALL_LOOT, count: cfg.walls, table: cfg.cables },          // always a good handful on the walls
       { spots: ledgeSpots, count: 2, table: cfg.ledge },
       { spots: office.lootSpots, count: [1, 2], table: cfg.cables },   // desks and cabinets in the office
       { spots: [[hutSpot.x, hutSpot.y, hutSpot.z, 0.7]], count: 1, chance: cfg.hutChance, table: cfg.hut },
