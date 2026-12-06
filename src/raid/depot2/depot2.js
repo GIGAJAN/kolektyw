@@ -17,6 +17,8 @@ import { createWarehouseYard } from './warehouseYard.js';
 import { createGraveyard } from './graveyard.js';
 import { createTrees } from './trees.js';
 import { createPerf } from './perf.js';
+import { createOfficeBlock } from './officeBlock.js';
+import { createDepot2Loot } from './loot.js';
 import { waterDepthAt } from '../water.js';
 import { MAP, FOG, PERF, PLACES as P, STANDING, TRACKS as T, CLEAR } from '../../data/depot2.js';
 
@@ -54,7 +56,7 @@ function checkClearance(layout) {
 }
 
 // camera, player, isPlaying: shared with the rest of the game (see raidLocation.js).
-export function createDepot2({ camera }) {
+export function createDepot2({ camera, player, isPlaying = () => true }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(FOG.sky);
   scene.fog = new THREE.Fog(FOG.color, FOG.near, FOG.far);
@@ -107,14 +109,29 @@ export function createDepot2({ camera }) {
   };
   parkExit();
 
+  // The works office (the real kantor with its alarm) and the substation that switches the alarm off (#314).
+  let activeAt = 0;   // when I was last here (update runs only then)
+  const here = () => performance.now() - activeAt < 250;
+  const officeBlock = createOfficeBlock({ scene, colliders, camera, player, isPlaying, here });
+
+  // Cables to pick up, rolled again on every enter, and the traction motor on its bench (#314, src/data/depot2Loot.js).
+  const pickups = new Set();
+  const loot = createDepot2Loot({ scene, colliders, pickups, groundAt: terrain.groundAt, officeSpots: officeBlock.office.lootSpots });
+
   const sky = attachSky(scene, { camera, outdoor: true, moon, stealth: true });
   const perf = createPerf(scene);
 
   const place = {
     scene, colliders,
-    pickups: new Set(),            // no loot yet
-    onEnter() { parkExit(); },
-    onLeave() { perf.hide?.(); },
+    pickups,
+    onEnter() {
+      parkExit();
+      officeBlock.reset();   // armed again, new wire
+      loot.reroll(camera.position.x, camera.position.z);
+    },
+    onLeave() { perf.hide?.(); officeBlock.stop(); },
+    // The office alarm for the guards (3b): place.alarm.onRing(fn), .onRelease(fn), .ringing, .cordon, .entrance (see alarm.js).
+    alarm: officeBlock.alarm,
     car,
     spawn: spawnAt,
     far: FOG.camFar,
@@ -127,8 +144,11 @@ export function createDepot2({ camera }) {
     // ?debug / tests
     layout, zones, clearance, perf, treeCount: trees.count,
     update(dt) {
+      activeAt = performance.now();
       sky.update(dt);
       const px = camera.position.x, pz = camera.position.z;
+      officeBlock.update(dt, px, pz);
+      loot.update(dt, px, pz);
       for (const z of zones) z.update(px, pz);
       // moon shadow: switch on after the first frame (so the flashlight's light is in the scene first), then follow you
       if (!moonOn) { moonOn = true; moon.castShadow = true; }

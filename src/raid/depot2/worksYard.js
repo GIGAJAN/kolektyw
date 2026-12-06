@@ -1,46 +1,10 @@
-// The works yard (#308): the foreman's office (a box shell: the kantor's alarm wiring is for stage 3), the parking with the UAZ,
-// the wheelset shelter, the storage yard (rails, sleepers), scrap skips by the track gate, the substation and the oil shed.
+// The works yard (#308): the parking with the UAZ, the wheelset shelter, the storage yard (rails, sleepers), scrap skips by the
+// track gate and the oil shed. The foreman's office and the substation are the real ones now: officeBlock.js (#314).
 import * as THREE from 'three';
 import { createUaz } from '../vehicleModels.js';
-import { wall, glassRow, place, hangLamps } from './worksKit.js';
+import { wall, place } from './worksKit.js';
 import { wheelset, drum, skip } from './worksParts.js';
 import { PLACES as P, BUILD_COLORS as C } from '../../data/depot2.js';
-
-const T = 0.4;
-
-function office(zone) {
-  const o = P.office, x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, z0 = o.z - o.d / 2, z1 = o.z + o.d / 2, h = o.h, FL = 3.4;
-  const door = [{ a: o.x - 0.8, b: o.x + 0.8, top: 2.3 }];
-  wall(zone, 'x', x0, x1, z0, z0 + T, h, C.hutGrey);
-  wall(zone, 'x', x0, x1, z1 - T, z1, h, C.hutGrey, door);
-  wall(zone, 'z', z0, z1, x0, x0 + T, h, C.hutGrey);
-  wall(zone, 'z', z0, z1, x1 - T, x1, h, C.hutGrey);
-  for (const [axis, a, b, f] of [['x', x0, x1, z0], ['x', x0, x1, z0 + T], ['x', x0, x1, z1 - T], ['x', x0, x1, z1], ['z', z0, z1, x0], ['z', z0, z1, x0 + T], ['z', z0, z1, x1 - T], ['z', z0, z1, x1]]) {
-    for (const [y0, y1] of [[1.2, 2.6], [FL + 0.9, FL + 2.3]]) {
-      if (axis === 'x' && f >= z1 - T) { glassRow(zone, axis, f, a + 1.2, o.x - 1.6, y0, y1, 1.2, 1.4); glassRow(zone, axis, f, o.x + 1.6, b - 1.2, y0, y1, 1.2, 1.4); }
-      else glassRow(zone, axis, f, a + 1.2, b - 1.2, y0, y1, 1.2, 1.4);
-    }
-  }
-  wall(zone, 'x', x0 - 0.1, x1 + 0.1, z0 - 0.1, z0, 0.7, C.concrete, [], false);
-  wall(zone, 'x', x0 - 0.1, x1 + 0.1, z1, z1 + 0.1, 0.7, C.concrete, [{ a: o.x - 0.8, b: o.x + 0.8, top: 0.7 }], false);
-  zone.box(x0, x1, FL, FL + 0.2, z0, z1, C.wood, false);                                            // the ceiling between the floors (the upper floor is shut)
-  zone.box(x0 + T, x1 - T, 0, 0.05, z0 + T, z1 - T, C.darkConcrete, false, false);
-  zone.box(x0 - 0.4, x1 + 0.4, h, h + 0.35, z0 - 0.4, z1 + 0.4, C.tar);
-  zone.box(o.x - 1.6, o.x + 1.6, 2.7, 2.85, z1, z1 + 1.3, C.concrete, false);                      // the canopy over the door
-  zone.box(o.x - 1.5, o.x - 1.4, 0, 2.7, z1 + 1.2, z1 + 1.3, C.steel, false, false); zone.box(o.x + 1.4, o.x + 1.5, 0, 2.7, z1 + 1.2, z1 + 1.3, C.steel, false, false);
-  const leaf = zone.box(-0.45, 0.45, 0, 2.2, -0.03, 0.03, C.wood, false, false);                    // a plank door ajar
-  leaf.position.set(o.x - 0.55, 1.1, z1 + 0.2); leaf.rotation.y = 0.9;
-  // inside: a corridor along the north wall, three rooms to the south with desks and a safe
-  const wz = z1 - 2.6;
-  wall(zone, 'x', x0 + T, x1 - T, wz, wz + 0.2, 3.4, C.hutGrey, [-5.3, -1.3, 2.7].map((d) => ({ a: o.x + d - 0.5, b: o.x + d + 0.5, top: 2.2 })));
-  for (const d of [-2.3, 2.1]) wall(zone, 'z', z0 + T, wz, o.x + d, o.x + d + 0.2, 3.4, C.hutGrey);
-  zone.box(o.x - 6.2, o.x - 5.0, 0, 0.8, z0 + 0.6, z0 + 1.6, C.wood, true);
-  zone.box(o.x - 3.6, o.x - 3.0, 0, 1.2, z0 + 0.5, z0 + 1.1, C.steel, true);                       // the safe
-  zone.box(o.x - 1.7, o.x - 0.5, 0, 0.8, z0 + 1.6, z0 + 3.0, C.wood, true);                        // the canteen table
-  zone.box(o.x + 3.6, o.x + 5.2, 0, 0.8, z0 + 0.6, z0 + 1.6, C.wood, true);
-  zone.box(o.x + 5.6, o.x + 6.0, 0, 1.9, z0 + 2.0, z0 + 3.4, C.steel, true);
-  hangLamps(zone, [{ x: o.x, z: z1 - 1.3, top: FL, drop: 0.4, pool: 3.0 }, { x: o.x - 4, z: z0 + 2.5, top: FL, drop: 0.4, pool: 2.6 }]);
-}
 
 function parking(zone, colliders) {
   const p = P.parking;
@@ -91,15 +55,6 @@ function containersAndSheds(zone) {
   place(zone, skip(), list);
   for (const [x, z] of P.containers) zone.wall(x - 1.5, x + 1.5, 0, 2.4, z - 1.2, z + 1.2);
   place(zone, drum(), [{ x: -53.5, z: 26.5 }, { x: -52.9, z: 27.1 }, { x: -37.6, z: 25.3 }]);
-  // the substation: red brick, a green steel door with a yellow warning plate, three insulators on a flat roof
-  const su = P.substation;
-  zone.box(su.x - 1.5, su.x + 1.5, 0, 3.0, su.z - 1.5, su.z + 1.5, C.brick, true);
-  zone.box(su.x - 1.6, su.x + 1.6, 0, 0.5, su.z - 1.6, su.z + 1.6, C.concrete, false, false);
-  zone.box(su.x - 1.8, su.x + 1.8, 3.0, 3.2, su.z - 1.8, su.z + 1.8, C.tar);
-  zone.box(su.x + 1.5, su.x + 1.56, 0.5, 2.5, su.z - 0.6, su.z + 0.6, C.green, false, false);
-  zone.box(su.x + 1.5, su.x + 1.58, 1.5, 1.9, su.z - 0.15, su.z + 0.15, C.yellow, false, false);
-  for (const dz of [-0.8, 0, 0.8]) zone.box(su.x - 0.1, su.x + 0.1, 3.2, 3.6, su.z + dz - 0.1, su.z + dz + 0.1, C.paper, false, false);
-  zone.box(su.x - 0.05, su.x + 0.05, 3.2, 4.4, su.z - 1.4, su.z - 1.3, C.steel, false, false);
   // the oil shed: planks, a roof, the door gap faces east; drums and a hand pump inside
   const os = P.oilShed, x0 = os.x - 1.5, x1 = os.x + 1.5, z0 = os.z - 2, z1 = os.z + 2, t = 0.15;
   wall(zone, 'x', x0, x1, z0, z0 + t, 2.6, C.wood);
@@ -113,7 +68,6 @@ function containersAndSheds(zone) {
 }
 
 export function buildYard(zone, colliders) {
-  office(zone);
   parking(zone, colliders);
   shelter(zone, colliders);
   storage(zone);
