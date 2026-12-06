@@ -5,8 +5,10 @@
 //           refreshed ~10 times a second (guards take turns), and only while nothing at all has been noticed.
 //   RAILS   beyond every sense range: he walks his route (same code, so no jump), but does no looking, listening
 //           or sniffing, re-plans rarely and skips the body-swing animation.
-//   ASLEEP  far beyond that: not updated, not drawn. When he wakes (a player comes near, an alarm, a shout, a loud noise)
-//           the missed time is replayed in small hidden steps first, so he stands exactly where the clock says.
+//   ASLEEP  far beyond that: not updated, not drawn. With `clockRoutes` a guard who is just walking his route is only a
+//           POINT that moves along it by the clock (walk speed x time; no model, no sight, no path search), so he keeps
+//           "walking" while nobody looks and wakes exactly there, facing along the route. Any other sleeper (on a break,
+//           in a pair) is replayed in small hidden steps when he wakes, so he stands exactly where the clock says.
 // The limits are not guesses: railsFrom is the longest thing a guard can sense (sight, hearing, noise, shouts, the
 // dog's nose) plus a margin, and never less than the fog distance. A guard who is not calm is always FULL.
 // When in doubt he thinks MORE: every wrapper below falls back to the real thing if anything looks unexpected.
@@ -45,10 +47,10 @@ const SENSES = ['sees', 'hears', 'dogSmells'];
 const WAKERS = ['raiseAlarm', 'hearCall', 'reportTheft', 'wakeUp', 'startCordon', 'sendCheck', 'throwSausage', 'sawPlayer', 'flee'];
 
 /**
- * @param {Object} o { posts, debug?: aiDebug }
+ * @param {Object} o { posts, debug?: aiDebug, clockRoutes?: boolean (a calm walker who is asleep keeps moving along his route by the clock) }
  * @returns {{ run, noise, reset, railsFrom, level(post), stats }}
  */
-export function createAiLevels({ posts, debug = null }) {
+export function createAiLevels({ posts, debug = null, clockRoutes = false }) {
   const C = AI_LEVELS;
   const { railsFrom, parts } = computeRailsFrom(posts);
   const asleepFrom = railsFrom + C.asleepExtra;
@@ -73,6 +75,36 @@ export function createAiLevels({ posts, debug = null }) {
     }
   }
 
+  // --- ASLEEP, the clock way: the guard is a point on his patrol route (no update, no model) ---
+  // Only for a plain walker: patrolling alone (no follower / buddy), not resting. His position keeps moving here, so the level
+  // distances (which use guard.position) always see where he REALLY is, and waking him needs no jump.
+  const clockWalker = (p) => clockRoutes && p.state === 'patrol' && !p.follow && !p.buddy && !p.rest && !p.cordon && p.waypoints.length >= 2;
+  function advanceAlong(p, metres) {
+    const wps = p.waypoints, n = wps.length;
+    const pos = p.guard.position;
+    let idx = p.wpIndex, guard = 0;
+    while (metres > 1e-6 && guard++ < n + 2) {
+      const wp = wps[idx], dx = wp.x - pos.x, dz = wp.z - pos.z, leg = Math.hypot(dx, dz);
+      if (leg > metres) { pos.x += (dx / leg) * metres; pos.z += (dz / leg) * metres; p.guard.rotation.y = Math.atan2(dx, dz); metres = 0; break; }
+      pos.x = wp.x; pos.z = wp.z; metres -= leg;
+      idx = (idx + 1) % n;
+    }
+    p.wpIndex = idx;
+    const nx = wps[idx].x - pos.x, nz = wps[idx].z - pos.z;
+    if (Math.hypot(nx, nz) > 0.01) p.guard.rotation.y = Math.atan2(nx, nz);   // faces along the route
+  }
+  function clockStep(p, dt) {
+    advanceAlong(p, p.t.walkSpeed * dt % Math.max(1, routeLength(p)));
+    p.sinceDrink += dt; p.sinceSmoke += dt;   // his breaks come due as ever (he takes one when he wakes, far from any player)
+  }
+  const routeLength = (p) => { let l = 0; const w = p.waypoints; for (let i = 0; i < w.length; i++) l += flat(w[i], w[(i + 1) % w.length]); return l; };
+  // Back on his feet: his boots find the ground (platform, steps), the dog comes to heel.
+  function settle(p) {
+    p.guard.position.y = p.heightAt(p.guard.position.x, p.guard.position.z, p.guard.position.y);
+    p.dog.position.copy(p.heelPoint());
+    p.dog.rotation.y = p.guard.rotation.y + Math.PI;
+  }
+
   // --- replaying the time a sleeping guard missed, in small steps, as if he were on rails ---
   // A pair walks together (one trails or waits for the other), so every sleeping mate wakes with him and they are
   // replayed side by side, step by step; else the one who woke first would stand still waiting for a frozen mate.
@@ -86,6 +118,7 @@ export function createAiLevels({ posts, debug = null }) {
     const group = sleepingGroup(p);
     for (const q of group) {
       const st = info.get(q);
+      if (st.clock) { st.clock = false; st.skipped = 0; settle(q); }   // he has been walking by the clock: nothing to replay
       setHidden(q, st, false);   // shown first, so his own code may change what is visible while he catches up
       st.waking = true;
       st.level = q.aiLevel = LEVEL.RAILS;
@@ -121,7 +154,7 @@ export function createAiLevels({ posts, debug = null }) {
     st.level = p.aiLevel = lvl;
     p.repathScale = lvl >= LEVEL.RAILS ? C.repathSlowdown : 1;
     st.cache = {};
-    if (lvl === LEVEL.ASLEEP) { st.skipped = 0; setHidden(p, st, true); }
+    if (lvl === LEVEL.ASLEEP) { st.skipped = 0; st.clock = clockWalker(p); setHidden(p, st, true); }
   }
 
   /** Think at full speed from this moment (and keep doing so for `hold` seconds). A sleeper is caught up first. */
@@ -210,7 +243,7 @@ export function createAiLevels({ posts, debug = null }) {
       // (a mate's update may just have woken him: a guard who is no longer calm is FULL whatever was wished)
       const lvl = isCalm(p) && clock >= st.holdUntil ? wish[i] : LEVEL.FULL;
       setLevel(p, st, lvl);
-      if (st.level === LEVEL.ASLEEP) st.skipped += dt;
+      if (st.level === LEVEL.ASLEEP) { if (st.clock) clockStep(p, dt); else st.skipped += dt; }
       else p.update(dt, targetFor(p, players));
       debug?.mark(p, st.level);
     });
@@ -229,7 +262,7 @@ export function createAiLevels({ posts, debug = null }) {
     for (const p of posts) {
       const st = info.get(p);
       if (st.level === LEVEL.ASLEEP) setHidden(p, st, false);
-      st.level = p.aiLevel = LEVEL.FULL; p.repathScale = 1; st.cache = {}; st.skipped = 0; st.holdUntil = 0; st.waking = false;
+      st.level = p.aiLevel = LEVEL.FULL; p.repathScale = 1; st.cache = {}; st.skipped = 0; st.holdUntil = 0; st.waking = false; st.clock = false;
     }
   }
 

@@ -139,7 +139,7 @@ export function createDepot2Guards({ scene, camera, player, isPlaying, here, fai
 
   // ---- thinking levels, the debug counter ----
   const aiDebug = DEBUG ? createAiDebug({ scene, posts, bottom: 44 }) : null;
-  const ai = createAiLevels({ posts, debug: aiDebug });
+  const ai = createAiLevels({ posts, debug: aiDebug, clockRoutes: true });
   aiDebug?.checkGrids({ sightGrid, blockerGrid });
   aiDebug?.log(`depot2 map: ${JSON.stringify(world.stats)}; nav graph ${navGraph.nodes.length} nodes, ${navGraph.edges} links, built in ${navGraph.buildMs.toFixed(0)} ms`);
 
