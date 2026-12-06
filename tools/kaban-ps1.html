@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Złomiarz — Kaban PS1 obok pudełkowego</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+    canvas { display: block; }
+    #title { position: fixed; top: 12px; left: 16px; color: #c9c2b0; font: bold 20px/1.2 monospace; letter-spacing: 2px; text-shadow: 0 0 6px #000; pointer-events: none; }
+    #sub { position: fixed; top: 38px; left: 16px; color: #8e8a7c; font: 12px/1.4 monospace; pointer-events: none; }
+    #panel { position: fixed; top: 12px; right: 16px; display: flex; flex-direction: column; gap: 6px; }
+    #panel button { background: #26291f; color: #c9c2b0; border: 1px solid #4a4f3f; padding: 8px 12px; cursor: pointer; font: 12px/1 monospace; text-align: left; min-width: 168px; }
+    #panel button:hover { border-color: #9a8a4e; color: #ffe3a8; }
+  </style>
+  <!-- Same import map as index.html: Three.js from a CDN, no npm, no build step. -->
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+  <div id="title">ZŁOMIARZ</div>
+  <div id="sub">lewy: КАБАН z pudełek · prawy: КАБАН PS1 (assets/models/kaban_ps1.glb)<br>przeciągnij myszą: obrót · kółko: zoom · prawy przycisk: przesuń</div>
+  <div id="panel">
+    <button id="bWalk">chód: stoi</button>
+    <button id="bTorch">latarka: zgaszona</button>
+    <button id="bStrike">pałka: zamachnij się</button>
+    <button id="bSeat">siedzi: nie</button>
+    <button id="bSmoke">papieros: nie</button>
+  </div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createGuard, animateGuard, setBeamOn, setStrikePose, setSeated, setSmoking } from '../src/raid/guardModel.js';
+import { applyPs1Skin, removePs1Skin } from '../src/raid/guardSkinPs1.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a1a1c);
+scene.fog = new THREE.Fog(0x1a1a1c, 8, 30);
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.05, 100);
+camera.position.set(0, 1.5, 4.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.0, 0);
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xa8b2bd, 0x3a352e, 0.9));
+const key = new THREE.PointLight(0xffe9c8, 20, 14, 1.4);
+key.position.set(1.5, 2.4, 3.2);
+scene.add(key);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshLambertMaterial({ color: 0x3a3d36 }));
+floor.rotation.x = -Math.PI / 2;
+scene.add(floor);
+
+// The same createGuard() twice. createGuard() already dresses Kaban in the PS1 model,
+// so the left one has it taken off again to show the box guard underneath.
+const boxGuard = createGuard('kaban');
+removePs1Skin(boxGuard);
+boxGuard.position.x = -0.75;
+const ps1Guard = createGuard('kaban');
+ps1Guard.position.x = 0.75;
+if (!ps1Guard.userData.ps1Skin && !applyPs1Skin(ps1Guard)) document.getElementById('sub').textContent += ' — NIE WCZYTANO MODELU';
+scene.add(boxGuard, ps1Guard);
+const guards = [boxGuard, ps1Guard];
+
+let walking = false, torchOn = false, seated = false, smoking = false, strikeT = -1;
+const btn = (id, fn) => document.getElementById(id).addEventListener('click', fn);
+btn('bWalk', (e) => { walking = !walking; e.target.textContent = `chód: ${walking ? 'idzie' : 'stoi'}`; });
+btn('bTorch', (e) => { torchOn = !torchOn; guards.forEach((g) => setBeamOn(g, torchOn)); e.target.textContent = `latarka: ${torchOn ? 'świeci' : 'zgaszona'}`; });
+btn('bStrike', () => { strikeT = 0; });
+btn('bSeat', (e) => { seated = !seated; guards.forEach((g) => setSeated(g, seated ? 'drink' : null)); e.target.textContent = `siedzi: ${seated ? 'pije' : 'nie'}`; });
+btn('bSmoke', (e) => { smoking = !smoking; guards.forEach((g) => setSmoking(g, smoking)); e.target.textContent = `papieros: ${smoking ? 'pali' : 'nie'}`; });
+guards.forEach((g) => setBeamOn(g, false));
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  for (const g of guards) {
+    animateGuard(g, dt, walking);
+    if (strikeT >= 0) setStrikePose(g, strikeT < 0.85 ? 'windup' : strikeT < 1.03 ? 'strike' : 'recover',
+      strikeT < 0.85 ? strikeT / 0.85 : strikeT < 1.03 ? (strikeT - 0.85) / 0.18 : Math.min(1, (strikeT - 1.03) / 0.9));
+  }
+  if (strikeT >= 0) { strikeT += dt; if (strikeT > 2) { strikeT = -1; guards.forEach((g) => setStrikePose(g, null)); } }
+  controls.update();
+  renderer.render(scene, camera);
+});
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
