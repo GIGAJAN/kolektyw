@@ -1,13 +1,12 @@
-// The new depot (#311, docs/DEPOT_REBUILD.md) as a raid location. Only reachable with ?debug&scene=depot2 while it is
-// being built: it is NOT in locations.js, so the cellar map does not show it. The place itself is in depot2.js.
+// The depot as a raid location (guards and dogs, at night): the rebuilt one (#311, docs/DEPOT_REBUILD.md) that
+// replaced the first depot in #314. The place itself is in depot2.js; the shared raid wiring is in raidLocation.js.
 import { createDepot2 } from './depot2.js';
 
-export const depot2 = {
-  id: 'depot2',
-  name: 'Zajezdnia 2 (budowa)',
+export const depot = {
+  id: 'depot', // the old id, so saves, the cellar map, multiplayer and the night-yard sounds keep working
+  name: 'Zajezdnia (noc)',
   tier: 3,
-  noVehicleNeeded: true,
-  blurb: 'Nowa zajezdnia, szkielet z szarych brył.',
-  soundsLike: 'depot', // night railway yard ambience from the old depot
+  noVehicleNeeded: true, // reachable on foot from the start, whatever the garage holds
+  blurb: 'Nocna zajezdnia: dworzec, hala warsztatowa, cmentarz wagonów, strażnicy i pies na łańcuchu.',
   create: (ctx) => createDepot2(ctx),
 };

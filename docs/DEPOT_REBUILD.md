@@ -1,7 +1,7 @@
 # Depot rebuild plan (blueprint v9)
 
-> **Status: PLAN, agreed with the raider, not built yet.** This is the starting point for rebuilding the railway
-> depot (`?debug&scene=depot`). Each part below becomes its own issue and PR, in the order at the end.
+> **Status: BUILT (stages 0 to 3 done, #314).** This was the plan for rebuilding the railway
+> depot; the new depot now is `'depot'` (`?debug&scene=depot`) and the old one is deleted. Each part below becomes its own issue and PR, in the order at the end.
 > Related issues: #306 (station), #308 (repair works hall), #299 (how to take the catenary wire).
 
 ![Depot blueprint v9](img/depot-blueprint-v9.png)
@@ -171,7 +171,7 @@ says he should be; nobody teleports in front of the player.
 ## 6. Stages (one issue and one PR per task; one fresh session per issue)
 
 The new depot is built **beside** the old one, in new files, one file per zone, and is reachable at
-`?debug&scene=depot2` while it grows. The old depot keeps working in the game until the last stage.
+`?debug&scene=depot2` while it grew. Stage 3 switched the game over: the new depot took the id `depot` and the old depot's files are gone.
 It is built **optimised from the start** (section 4), so there is no separate optimisation pass.
 
 | Stage | Tasks | Sessions | Who |
@@ -179,7 +179,7 @@ It is built **optimised from the start** (section 4), so there is no separate op
 | **0** | this plan merged, issues written | done | conductor |
 | **1** | **1a** the new depot's skeleton, optimised from the start: terrain, tracks and turnouts, roads, fences, ditch, grey building volumes, existing models in their new places, zones, instanced repeats, fake lamps, moon shadow following the player, debug performance counter · **1b** guards' thinking levels and the obstacle grid (section 5), tested on the old depot | 2, in parallel | conductor (track geometry) + `zlomiarz-stealth` |
 | **2** | **2a** station zone: station, platform, signal box, footbridge (#306) · **2b** works zone: hall (nave, sawtooth wing, annex) and its yard (wheelset shelter, storage yard, scrap containers, parking) (#308) · **2c** rolling-stock graveyard | 3, in parallel (different files) | `zlomiarz-dev` |
-| **3** | guards' new routes, signalman, dog, railway worker, loot spots by risk (traction motor in the electrical machines shop), the game switched to the new depot, the old depot's unused files removed, new places added to the moodboard | 1 | `zlomiarz-stealth` + `zlomiarz-dev` |
+| **3** | guards' new routes, signalman, dog, railway worker, loot spots by risk (traction motor in the electrical machines shop), the game switched to the new depot, the old depot's unused files removed, new places added to the moodboard | done (#327, #328, #314) | `zlomiarz-stealth` + `zlomiarz-dev` |
 
 Every new building is first built on its own viewer page in `tools/`, then put into the map.
 Each stage ends with something you can play; the next stage starts only after that.

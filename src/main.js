@@ -17,7 +17,6 @@ import { initTitleScreen } from './ui/titleScreen.js';
 import { startNetAvatars } from './net/avatars.js';
 import { createNetBadge } from './net/lobby.js';
 import { startSharedCellar } from './net/sharedCellar.js';
-import { depot2 } from './raid/depot2/depot2Location.js';
 import { startPlayerBody } from './raid/playerBody.js';
 import { startFullscreenKey } from './ui/altEnter.js';
 import { startWorldClock } from './world/clock.js';
@@ -50,7 +49,6 @@ const raids = createRaidRuntime({
 });
 const places = {};
 for (const location of RAID_LOCATIONS) places[location.id] = raids.build(location);
-if (DEBUG_SCENE === 'depot2') places.depot2 = raids.build(depot2); // the new depot is built beside the old one (#311): debug only, not on the cellar map
 
 // ---- Base: the cellar ----
 const cellarView = createCellarView(camera, {
