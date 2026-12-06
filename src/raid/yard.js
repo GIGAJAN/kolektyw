@@ -2,11 +2,17 @@
 // across the dirt, to your car. Closed in by a concrete panel fence,
 // with bare trees behind it.
 import * as THREE from 'three';
-import { createCar } from './car.js';
 
 // Area of the yard (the building's back wall is at z = -8).
 const YARD = { minX: -8, maxX: 15, minZ: -22, maxZ: -8, fenceHeight: 2.2 };
-export const CAR_SPOT = { x: 3, z: -15 };
+// Three exit spots (#304), one per vehicle: only the one for state.vehicle is shown (exits.js). The models point
+// along +x. The bike leans by the left fence, the van parks wider on the right; all look at the back doorway.
+const TOWARD = { x: -0.5, z: -8.5 };
+export const EXITS = {
+  bicycle: { x: -6.2, z: -12.4, rot: 0.6, toward: TOWARD },
+  lada: { x: 3, z: -15, rot: 0.15, toward: TOWARD },
+  uaz: { x: 9.2, z: -16.2, rot: -0.12, toward: TOWARD },
+};
 
 export function createYard() {
   const group = new THREE.Group();
@@ -79,12 +85,8 @@ export function createYard() {
   }
   colliders.push(new THREE.Box3(new THREE.Vector3(-6.9, 0, -21.1), new THREE.Vector3(-5.9, 1, -20.1)));
 
-  const car = createCar();
-  car.position.set(CAR_SPOT.x, 0, CAR_SPOT.z);
-  car.rotation.y = 0.15;
+  const car = new THREE.Group(); // the vehicle goes in on every enter (testBuilding.js, exits.js)
   group.add(car);
-  group.updateMatrixWorld(true);
-  colliders.push(new THREE.Box3().setFromObject(car));
 
   return { group, colliders, car };
 }

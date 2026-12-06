@@ -180,9 +180,15 @@ export function buildRadarYard({ group, colliders, gates, rng, doorX, bounds, cf
 
   // Your car waits outside the front fence, in front of the gate.
   const carSide = rng.chance(0.5) ? 1 : -1;
+  const rot = rng.range(-0.2, 0.2);
+  const throughGate = { x: gateX, z: southZ - 3 };
   return {
-    spawn: { x: gateX, z: southZ + 7, lookX: gateX, lookZ: southZ - 3 },
-    car: { x: gateX + carSide * 5.5, z: southZ + 10, rot: rng.range(-0.2, 0.2) },
+    exits: {
+      // The bike waits outside the broken side fence (the gap) and you walk in through it; the van stands right in front of the gate.
+      bicycle: { x: gapX + gapSide * 2.6, z: gapZ + 0.2, rot: Math.PI / 2 + rot, toward: { x: gapX - gapSide * 3, z: gapZ } },
+      lada: { x: gateX + carSide * 5.5, z: southZ + 10, rot, toward: throughGate },
+      uaz: { x: gateX + carSide * 5.5, z: southZ + 10.8, rot, toward: throughGate },
+    },
     mines, route,
   };
 }

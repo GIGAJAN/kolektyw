@@ -81,6 +81,8 @@ export function buildYard({ group, colliders, rng, bounds, doorX, vaults = [] })
   const fits = (s) => doorX + s * 6.5 + 2.4 < maxX && doorX + s * 6.5 - 2.4 > minX;
   if (!fits(side)) side = -side;
   const carX = fits(side) ? doorX + side * 6.5 : doorX;
+  // The bike leans a few steps from the door on the car's side, the van takes the car's spot with a bit more room (#304).
+  const bikeX = Math.min(maxX - 1.5, Math.max(minX + 1.5, doorX + side * 3.4));
 
   // A low plank fence somewhere in the yard (#150): walk round it, hide behind it crouched, or climb over (F).
   const LF = GENERATOR.lowFence;
@@ -89,7 +91,7 @@ export function buildYard({ group, colliders, rng, bounds, doorX, vaults = [] })
     const len = rng.range(LF.length[0], LF.length[1]);
     const x0 = rng.range(minX + 1, maxX - 1 - len), x1 = x0 + len, z = rng.range(2.5, southZ - 2.5);
     const near = (cx, cz, rx, rz) => x1 > cx - rx && x0 < cx + rx && Math.abs(z - cz) < rz;
-    if (near(doorX, 4, 2.5, 3.5) || near(carX, 8, 3.2, 3)) continue; // keep the door path and the car free
+    if (near(doorX, 4, 2.5, 3.5) || near(carX, 8, 3.2, 3) || near(bikeX, 6.5, 1.4, 2)) continue; // keep the door path and the exit spots free
     const box = new THREE.Box3(new THREE.Vector3(x0, 0, z - 0.08), new THREE.Vector3(x1, LF.height, z + 0.08));
     for (let x = x0 + 0.06; x < x1; x += 0.22) { // upright boards with gaps, a bit uneven
       const h = LF.height - rng.range(0, 0.12);
@@ -110,8 +112,13 @@ export function buildYard({ group, colliders, rng, bounds, doorX, vaults = [] })
     vaults.push({ hit, box, text: 'Przejdź przez płot' });
     break;
   }
+  const rot = rng.range(-0.2, 0.2);
+  const toward = { x: doorX, z: -3 };
   return {
-    spawn: { x: doorX, z: 5, lookX: doorX, lookZ: -3 },
-    car: { x: carX, z: 8, rot: rng.range(-0.2, 0.2) },
+    exits: {
+      bicycle: { x: bikeX, z: 6.5, rot: rot * 3, toward },
+      lada: { x: carX, z: 8, rot, toward },
+      uaz: { x: carX, z: 8.8, rot, toward },
+    },
   };
 }

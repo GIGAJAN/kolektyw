@@ -52,6 +52,7 @@ export const ITEMS = {
     name: 'Kabel w ołowianym płaszczu',
     kind: 'cable',
     weightKg: 15,
+    heavy: true, // only a car or a van can haul it (VEHICLES.carriesHeavy, #304)
     contains: { lead: 8, copper: 4, steel: 2, plastic: 1 },
   },
   motor_winding: {
@@ -64,6 +65,7 @@ export const ITEMS = {
     name: 'Drut trakcyjny',
     kind: 'cable',
     weightKg: 15,
+    heavy: true,
     contains: { copper: 15 },
   },
 

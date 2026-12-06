@@ -10,9 +10,15 @@ import { playPickup, playSnip, playBagFull, playZap, playGrind, playTear, playPu
 import { reportPickup, reportTear } from './stealth.js';
 import { hasTool, needsGrinder } from './tools.js';
 import { CONTROLS } from '../data/controls.js';
+import { state } from '../state.js';
+import { VEHICLES } from '../data/vehicles.js';
 
 const HIGHLIGHT = new THREE.Color(0x3a3524);
 const NO_GLOW = new THREE.Color(0x000000);
+
+// Heavy pieces (catenary wire, lead cable) don't go on a bicycle: you have to come by car (#304).
+const tooHeavyForVehicle = (id) => !!ITEMS[id]?.heavy && !VEHICLES[state.vehicle]?.carriesHeavy;
+const HEAVY_TEXT = 'Za ciężkie na rower – przyjedź autem';
 
 // pickups: a Set of models made by createCableModel (each has userData.itemId).
 // failRaid: called when you grab a live cable (shock).
@@ -62,6 +68,10 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
     fHeld = true;
     if (!target || !isActive()) return;
     const id = target.userData.itemId;
+    if (tooHeavyForVehicle(id)) { // no tearing, no noise: it can't come along
+      showToast(HEAVY_TEXT, '#ff8a6a', 2500);
+      return;
+    }
     if (isLive(target) && !hasTool('insulated_gloves')) { // grabbed a live wire: shock, raid over
       playZap(scene);
       showToast('Prąd! Poraziło cię.', '#ff8a6a', 2500);
@@ -107,6 +117,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
   // Into the bag (if it fits and the tools allow): sound, friends, noise, toast.
   function take(model) {
     const id = model.userData.itemId;
+    if (tooHeavyForVehicle(id)) { showToast(HEAVY_TEXT, '#ff8a6a', 2500); return; }
     if (needsGrinder(id)) { // thick cable: only with the angle grinder, and it is loud
       if (bag.fits(id)) { // no noise if it wouldn't fit anyway
         playGrind(scene);
@@ -143,6 +154,11 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
   // Name and weight as far as you can tell; "[R] Sprawdź" until you've cut it open.
   function showPrompt() {
     const { name, weight } = labelFor(target);
+    if (tooHeavyForVehicle(target.userData.itemId)) {
+      prompt.textContent = `${name} · ${weight}: ${HEAVY_TEXT}`;
+      prompt.style.display = 'block';
+      return;
+    }
     const verb = target.userData.tear ? 'Przytrzymaj, by zerwać' : 'Podnieś';
     if (isLive(target) && hasTool('voltage_tester') && !hasTool('insulated_gloves')) { // the tester shows it
       prompt.textContent = `${name}: POD NAPIĘCIEM, nie dotykaj! Odetnij prąd w skrzynce bezpieczników`;

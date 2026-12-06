@@ -2,7 +2,8 @@
 // with a few cables lying around to pick up, and the yard with your car.
 import { createBoilerRoom } from '../testRoom/boilerRoom.js';
 import { createAnnex } from './annexRooms.js';
-import { createYard } from './yard.js';
+import { createYard, EXITS } from './yard.js';
+import { parkVehicle } from './exits.js';
 import { createSpotLoot } from './spotLoot.js';
 import { LOOT } from '../data/loot.js';
 import * as THREE from 'three';
@@ -35,12 +36,15 @@ export function createTestBuilding() {
   const spotLoot = createSpotLoot({ placeId: 'building', parent: group, pickups, colliders });
   const reroll = () => spotLoot.reroll([{ spots: SPOTS, count: LOOT.testBuilding.count, table: LOOT.testBuilding.cables }]);
   reroll();
+  // You start inside the building (the location's own spawn); only the vehicle in the yard follows state.vehicle.
+  const parkExit = () => parkVehicle({ car: yard.car, spots: EXITS, spawn: { position: new THREE.Vector3(), lookAt: new THREE.Vector3() }, colliders });
+  parkExit();
 
   return {
     group,
     colliders,
     pickups,
-    onEnter: reroll, // new pieces every raid (same Set, rebuilt in place)
+    onEnter() { parkExit(); reroll(); }, // new pieces every raid (same Set, rebuilt in place) and the vehicle you own now
     car: yard.car,
   };
 }

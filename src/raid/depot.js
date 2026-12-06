@@ -26,6 +26,7 @@ import { setWatchers, setAlarmNoise } from './stealthBars.js';
 import { canHearLine } from './guardBubble.js';
 import { CONTROLS } from '../data/controls.js';
 import { state, saveGame } from '../state.js';
+import { parkVehicle } from './exits.js';
 import { addWagons, WAGONS } from './depotWagons.js';
 import { createLadders } from './ladders.js';
 import { createHiding } from './hiding.js';
@@ -80,9 +81,16 @@ import { waterDepthAt } from './water.js';
 
 const MAP = { x0: -40, x1: 62, z0: -62 };      // the depot reaches from x -40 to 62 across, z -62 (south end of the yard)...
 const NORTH = 100;                             // ...up to +100 m north along the tracks
-// The car stands at the start of the slab road, clear of the siding's long curve.
-const CAR_SPOT = new THREE.Vector3(33.6, 0, 31.8);
-const START = new THREE.Vector3(31.2, 0, 30.4);   // next to the car, facing down the road
+// Three exit spots (#304), one per vehicle; only the one for state.vehicle is shown (exits.js). The car stands at the
+// start of the slab road, clear of the siding's long curve; the bike leans at a footpath gap in the weeds beside the
+// road, the van has the wide verge on the other side. Rotations: the models point along +x, the road runs along z.
+const TOWARD_GATE = { x: 27.5, z: 8 };    // you look (and walk) down the road to the yard gate
+const EXITS = {
+  bicycle: { x: 37.4, z: 27.2, rot: Math.PI / 2 + 0.5, toward: TOWARD_GATE },
+  lada: { x: 33.6, z: 31.8, rot: Math.PI / 2 + 0.22, toward: TOWARD_GATE },
+  uaz: { x: 28.4, z: 34.2, rot: Math.PI / 2 + 0.1, toward: TOWARD_GATE },
+};
+const START = new THREE.Vector3(31.2, 0, 30.4);   // where you appear: parkVehicle() moves it next to your vehicle
 // Possible spots for loot: railway cable is the reason to come here. Every raid a random handful of them get a
 // piece (LOOT.depot in src/data/loot.js). Typed spots (src/raid/cableSpots.js): the kind says what the cable hangs on and
 // which cables belong there; `snap` slides the rough x, z onto the nearest wall, wagon, lorry or pole face.
@@ -261,23 +269,16 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     colliders.push(new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, 3, z1)));
   }
 
-  // Your car, parked where you came in. Look at it and press E to drive home.
+  // Your vehicle, parked where you came in (the bike, the Łada or the UAZ: whichever you own, #304). Look at it
+  // and press E to drive home. The group stays; its contents change on every enter (onEnter below).
   const car = new THREE.Group();
-  const carBody = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.6, 3.9), flat(0x3b4038));
-  carBody.position.set(0, 0.62, 0);
-  const carCabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.52, 1.9), flat(0x2f332c));
-  carCabin.position.set(0, 1.14, -0.15);
-  car.add(carBody, carCabin);
-  for (const [wx, wz] of [[-0.82, 1.3], [0.82, 1.3], [-0.82, -1.3], [0.82, -1.3]]) {
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.2, 10), flat(0x171514));
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(wx, 0.33, wz);
-    car.add(wheel);
-  }
-  car.position.copy(CAR_SPOT);
-  car.rotation.y = 0.22;
   scene.add(tag(car, 'metal'));
-  solid(car);
+  const spawnAt = { position: START, lookAt: new THREE.Vector3(TOWARD_GATE.x, 1.4, TOWARD_GATE.z) };
+  const parkExit = () => {
+    parkVehicle({ car, spots: EXITS, spawn: spawnAt, colliders });
+    car.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); // new models: the depot's shadow pass ran before them
+  };
+  parkExit();
 
   // The guards' hut (kanciapa), off to the side with its door towards the tracks. Some
   // nights one of them sleeps in it, or both drink in it (rolled below, hutEvents.js).
@@ -548,7 +549,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // the yard, kept off the tracks, the road, the paths and everything built.
   const keepClear = [
     ...CRATES.map(([x, z, s]) => [x, z, s]), ...JUNK.map((j) => [j.x, j.z, j.rad ?? 1]),
-    [CAR_SPOT.x, CAR_SPOT.z, 3.5], [START.x, START.z, 3], [LEDGE.x, LEDGE.z, 3.5], [-17, -6, 5.5], [KENNEL.x, KENNEL.z, 1.6],
+    ...Object.values(EXITS).map((e) => [e.x, e.z, 4]), [LEDGE.x, LEDGE.z, 3.5], [-17, -6, 5.5], [KENNEL.x, KENNEL.z, 1.6],
     [TOWER.x, TOWER.z, 6], [COAL_AT.x, COAL_AT.z, 3.4], [STORAGE_X, -28.7, 6],
     [SIGNAL_X, SIGNAL_Z, 2], [-5.2, 14, 1.2], [5.4, 9, 1.2], [3.6, -8, 1.2],
     ...LOOT.map((s) => [s.x, s.z, 1.5]),
@@ -594,7 +595,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // ...except what sits right round the hut's fire, or it would shade its own room.
   hut.stove.traverse((o) => { if (o.isMesh) o.castShadow = false; });
   // Bake everything that never moves into a few big meshes (much cheaper with shadows).
-  // The lamp, the ground and the car stay as they are (so do the hut's TV, radio and table).
+  // The lamp, the ground and the vehicle stay as they are (the vehicle changes with state.vehicle, so it is not baked in; so do the hut's TV, radio and table).
   mergeStatic(scene, [lamp.group, ground.group, car], { cell: SHADOW_TUNING.chunk, noCastBelow: SHADOW_TUNING.noCastBelow });
 
   const hutSounds = createHutSounds(hut, scene);
@@ -1056,13 +1057,13 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     },
     colliders,
     pickups,
-    onEnter: rollLoot, // fresh loot every raid (same Set, rebuilt in place)
+    onEnter() { parkExit(); rollLoot(); }, // fresh loot every raid (same Set, rebuilt in place) and the vehicle you own now
     car,
     posts, // the guards, for anyone who wants to check what they're doing
     startPlaces: () => startPlaces,   // ?debug: which place each pair drew (ids)
     alarm, doors, // the office alarm and the doors (for tests)
     cuffTest: DEBUG ? () => { const m = posts.find((p) => p.canCuff); m.setState('giveup'); hit(999, m.guard.position, 'baton', m); } : undefined,   // ?debug: play the cuffing scene now
-    spawn: { position: START, lookAt: new THREE.Vector3(27.5, 1.4, 8) },
+    spawn: spawnAt,
     far: 60,
     outdoors: true, // up on a wagon roof your outline shows against the sky (stealth.js)
     groundAt: ditchFloor, waterZones,   // the player sinks into the ditch and wades (raidLocation.js, water.js)
