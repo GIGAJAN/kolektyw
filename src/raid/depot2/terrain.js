@@ -96,15 +96,23 @@ export function createTerrain({ scene, colliders }) {
       roads.push({ x: (ax + bx) / 2, y: 0.02, z: (az + bz) / 2, ry: -Math.atan2(bz - az, bx - ax), sx: len + wd * 0.5, sy: 0.04, sz: wd });
     }
   };
+  for (const r of P.roads) lay(r.pts, r.w);
+  lay(P.carRoad, 4.5);
+  const gravelRoads = roads.splice(0);
+  // The loop in front of the station (blueprint v9), asphalt: a horseshoe whose bend sweeps past the station's wing,
+  // S.gap metres south of it (a pavement in between), and whose two legs run south off the map into the fog.
   const S = P.stationRoad, hw = S.w / 2;
-  // The loop in front of the station (blueprint v9): a horseshoe whose bend sweeps past the station's wing and whose
-  // two legs run south off the map into the fog, the way cars come and go.
-  const cx = (S.x0 + S.x1) / 2, ax = (S.x1 - S.x0) / 2 - hw, legTop = S.z1 - 13, bz = S.z1 - hw - legTop;
+  const top = S.z1 - S.gap;                                   // the road's north edge at the bend
+  const cx = (S.x0 + S.x1) / 2, ax = (S.x1 - S.x0) / 2 - hw, legTop = top - 13, bz = top - hw - legTop;
   const arch = [];
   for (let i = 0; i <= 12; i++) { const t = Math.PI * i / 12; arch.push([cx - ax * Math.cos(t), legTop + bz * Math.sin(t)]); }
   lay([[cx - ax, MAP.minZ - E], ...arch, [cx + ax, MAP.minZ - E]], S.w);
-  for (const r of P.roads) lay(r.pts, r.w);
-  lay(P.carRoad, 4.5);
+  zone.instances(unitBox, C.asphalt, roads);
+  roads.splice(0, roads.length, ...gravelRoads);
+  // The pavement: concrete slabs from the wing's door to the road, with a dark kerb along the road side.
+  const W = S.pavement;
+  zone.box(cx - W / 2, cx + W / 2, 0, 0.06, top - 0.3, S.z1, C.concrete, false, false);
+  zone.box(cx - W / 2, cx + W / 2, 0, 0.1, top - 0.3, top, C.darkConcrete, false, false);
   zone.instances(unitBox, C.gravel, roads);
   zone.box(P.parking.x - 8, P.parking.x + 8, 0, 0.04, P.parking.z - 10, P.parking.z + 10, C.gravel, false, false);   // parking and turning area
   zone.box(P.office.x - 8, P.office.x + 6, 0, 0.04, P.office.z - 6, P.office.z - 5.9, C.gravel, false, false);

@@ -54,7 +54,7 @@ export const PLACES = {
   platform: { x0: -35, x1: 17.5, z0: -5, z1: -1.65, h: 0.76 },
   station: { x0: -12.25, x1: 12.25, z0: -13, z1: -5, h: 4.2 },
   wing: { x0: -4.5, x1: 4.5, z0: -18, z1: -13, h: 3.4 },
-  stationRoad: { x0: -25, x1: 25, z0: -40, z1: -18, w: 5 },   // horseshoe: the bend just south of the wing (z1), both legs off the south edge
+  stationRoad: { x0: -25, x1: 25, z0: -40, z1: -18, w: 5, gap: 4, pavement: 12 },   // asphalt horseshoe: bend gap m south of the wing (z1) with a pavement between, legs off the south edge
   bicycle: { x: -13, z: -19 },
   bridge: { x: -27, width: 1.8, deck: 7.2, zFrom: -4.4, zTo: 30, rise: 0.32, run: 0.28 },
   signalBox: { x0: -90, x1: -84, z0: -14, z1: -8, h: 3.2 },
@@ -91,5 +91,5 @@ export const BUILD_COLORS = {
   grass: 0x3d4232, dirt: 0x5b5443, gravel: 0x5f5d56, ballast: 0x3a3d36, concrete: 0x8f8d84, fence: 0x7a7870,
   brick: 0x94543c, hutGrey: 0x85837b, rust: 0x5a3a26, wagon: 0x6e3b2c, steel: 0x2b2d27, tar: 0x2a2926,
   wood: 0x4a3f2e, sleeper: 0x332c24, water: 0x262b22, mud: 0x2b2520, coal: 0x14160f, rail: 0x6a675e,
-  trunk: 0x332c24, leaf: 0x3d4232, leaf2: 0x4a4f3f, plinth: 0x6a675e, darkConcrete: 0x5f5d56,
+  trunk: 0x332c24, leaf: 0x3d4232, leaf2: 0x4a4f3f, plinth: 0x6a675e, darkConcrete: 0x5f5d56, asphalt: 0x3e3e3a,
 };
