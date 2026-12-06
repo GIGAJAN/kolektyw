@@ -97,8 +97,12 @@ export function createTerrain({ scene, colliders }) {
     }
   };
   const S = P.stationRoad, hw = S.w / 2;
-  lay([[S.x0 + hw, S.z1], [S.x0 + hw, S.z0 + hw], [S.x1 - hw, S.z0 + hw], [S.x1 - hw, S.z1]], S.w);   // the U in front of the station
-  lay([[S.x0 + hw, S.z0 + hw], [S.x0 + hw, MAP.minZ - E]], S.w);                                    // a way out to the south edge
+  // The loop in front of the station (blueprint v9): a horseshoe whose bend sweeps past the station's wing and whose
+  // two legs run south off the map into the fog, the way cars come and go.
+  const cx = (S.x0 + S.x1) / 2, ax = (S.x1 - S.x0) / 2 - hw, legTop = S.z1 - 13, bz = S.z1 - hw - legTop;
+  const arch = [];
+  for (let i = 0; i <= 12; i++) { const t = Math.PI * i / 12; arch.push([cx - ax * Math.cos(t), legTop + bz * Math.sin(t)]); }
+  lay([[cx - ax, MAP.minZ - E], ...arch, [cx + ax, MAP.minZ - E]], S.w);
   for (const r of P.roads) lay(r.pts, r.w);
   lay(P.carRoad, 4.5);
   zone.instances(unitBox, C.gravel, roads);

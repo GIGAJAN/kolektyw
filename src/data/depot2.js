@@ -54,7 +54,7 @@ export const PLACES = {
   platform: { x0: -35, x1: 17.5, z0: -5, z1: -1.65, h: 0.76 },
   station: { x0: -12.25, x1: 12.25, z0: -13, z1: -5, h: 4.2 },
   wing: { x0: -4.5, x1: 4.5, z0: -18, z1: -13, h: 3.4 },
-  stationRoad: { x0: -25, x1: 25, z0: -40, z1: -18, w: 5 },   // U shape, open to the station
+  stationRoad: { x0: -25, x1: 25, z0: -40, z1: -18, w: 5 },   // horseshoe: the bend just south of the wing (z1), both legs off the south edge
   bicycle: { x: -13, z: -19 },
   bridge: { x: -27, width: 1.8, deck: 7.2, zFrom: -4.4, zTo: 30, rise: 0.32, run: 0.28 },
   signalBox: { x0: -90, x1: -84, z0: -14, z1: -8, h: 3.2 },
