@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Złomiarz: cmentarzysko taboru (nowe depo, #313)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #191c18; }
+  #tip { position: fixed; top: 10px; left: 12px; font: 12px monospace; color: #e8dfc8; text-shadow: 0 0 4px #000; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                 "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="tip">Cmentarzysko taboru: mysz = obrót, kółko = przybliżenie, klawisze 1-4 = widok (całość, lokomotywa, aleja, wagony)</div>
+<script type="module">
+// The graveyard on its own, lit from all sides (the game is too dark to judge shapes in). Camera: ?c=x,y,z&l=x,y,z
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { buildTrackLayout } from '../src/raid/depot2/trackLayout.js';
+import { createTracks } from '../src/raid/depot2/tracks.js';
+import { createGraveyard } from '../src/raid/depot2/graveyard.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x232a2c);
+scene.fog = new THREE.Fog(0x191c18, 60, 220);
+const sun = new THREE.DirectionalLight(0xffe3a8, 1.2);
+sun.position.set(30, 50, 20);
+scene.add(new THREE.AmbientLight(0xffffff, 1.6), sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: 0x3d4232 }));
+ground.rotation.x = -Math.PI / 2; ground.position.set(70, 0, 110); scene.add(ground);
+const colliders = [];
+createTracks({ scene, layout: buildTrackLayout(), colliders });
+createGraveyard({ scene, colliders });
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 500);
+const controls = new OrbitControls(camera, renderer.domElement);
+const VIEWS = { 1: [[70, 75, 70], [70, 0, 112]], 2: [[56, 6, 112], [72, 2, 122]], 3: [[46, 2, 103], [80, 2, 103]], 4: [[62, 5, 90], [80, 1.5, 100]] };
+function view(k) { const [c, l] = VIEWS[k]; camera.position.set(...c); controls.target.set(...l); controls.update(); }
+const q = new URLSearchParams(location.search);
+if (q.get('c')) { camera.position.set(...q.get('c').split(',').map(Number)); controls.target.set(...q.get('l').split(',').map(Number)); controls.update(); } else view(1);
+addEventListener('keydown', (e) => { if (VIEWS[e.key]) view(e.key); });
+renderer.setAnimationLoop(() => renderer.render(scene, camera));
+</script>
+</body>
+</html>
