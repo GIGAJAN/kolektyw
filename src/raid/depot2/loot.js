@@ -25,7 +25,7 @@ export function createDepot2Loot({ scene, colliders, pickups, groundAt, officeSp
   const group = new THREE.Group();
   group.name = 'loot';
   scene.add(group);
-  const spotLoot = createSpotLoot({ placeId: 'depot2', parent: group, pickups, colliders });
+  const spotLoot = createSpotLoot({ placeId: 'depot', parent: group, pickups, colliders });
   const motorModel = createMotorModel();
   let sinceCheck = 0;
 

@@ -46,7 +46,7 @@ export function createDepot2Guards({ scene, camera, player, isPlaying, here, fai
   const { hut, tower } = station;
   const { office } = officeBlock;
   const query = DEBUG ? new URLSearchParams(location.search) : null;
-  const hutForce = query?.get('hut') ?? null;          // ?debug&scene=depot2&hut=asleep|vodka|none forces tonight's roll
+  const hutForce = query?.get('hut') ?? null;          // ?debug&scene=depot&hut=asleep|vodka|none forces tonight's roll
   const dogsForce = query?.get('dogs') ?? null;        // &dogs=all|none|one
 
   // ---- the hut's kennel, the yard dog's props (their colliders must exist before the obstacles are sorted) ----
@@ -167,7 +167,7 @@ export function createDepot2Guards({ scene, camera, player, isPlaying, here, fai
   placeGuards();
 
   // ---- the HUD bars watch the people that matter ----
-  setWatchers('depot2', () => (here() ? [
+  setWatchers('depot', () => (here() ? [
     ...posts.filter((p) => WATCHING.includes(p.state)).map((p) => p.watcher()),
     ...(worker.state === 'pee' ? [] : [worker.eyes.watcher()]),
     signalman.watcher(), dog.watcher(),
@@ -206,7 +206,7 @@ export function createDepot2Guards({ scene, camera, player, isPlaying, here, fai
     if (myRole() === 'host') {
       const now = performance.now();
       for (const f of friendList()) {
-        if (f.place !== 'depot2' || now - f.seen > NET.forgetAfter * 1000) continue;
+        if (f.place !== 'depot' || now - f.seen > NET.forgetAfter * 1000) continue;
         const h = f.prone ? 0.35 : f.crouch ? 1.05 : 1.7;
         const at = (up) => new THREE.Vector3(f.x, f.y + up, f.z);
         const points = f.prone ? [at(h), at(0.3), at(0.25)] : [at(h), at(h * 0.72), at(0.45)];
@@ -293,7 +293,7 @@ export function createDepot2Guards({ scene, camera, player, isPlaying, here, fai
       worker.stop(); signalman.stop(); dog.stop(); hutSounds.stop();
       for (const p of posts) { p.bubble.hide(); p.mark.hide(); }
       // With friends still here the host's background loop resets them once the depot empties.
-      const friendsHere = myRole() === 'host' && friendList().some((f) => f.place === 'depot2');
+      const friendsHere = myRole() === 'host' && friendList().some((f) => f.place === 'depot');
       if (!friendsHere && !net.mirroring()) { resetAll(); occupied = false; }
     },
   };

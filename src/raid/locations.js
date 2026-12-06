@@ -3,7 +3,7 @@
 // it here and add it to the list. Nothing else needs to change.
 // The first one is where the cellar door leads (the game itself starts in the cellar).
 import { testBuilding } from './testBuildingLocation.js';
-import { depot } from './depotLocation.js';
+import { depot } from './depot2/depot2Location.js';
 import { kolkhoz } from './kolkhozLocation.js';
 import { panelBlock } from './panelBlockLocation.js';
 import { phoneExchange } from './phoneExchangeLocation.js';

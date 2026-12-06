@@ -146,7 +146,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
       // the exit marker follows the new car spot.
       onEnter() {
         made.onEnter?.();
-        if (location.id !== 'depot') markShadowCasters(scene); // walls stop the torch (the depot does this itself)
+        markShadowCasters(scene); // walls stop the torch
         // Which floor is where: a generated building knows room by room, others have one floor everywhere.
         const floor = made.surface ?? RAID_SOUNDS.places[made.soundsLike ?? location.id]?.surface ?? 'concrete';
         setSurfaceMap(made.surfaceAt ?? (() => floor));
