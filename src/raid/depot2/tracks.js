@@ -3,6 +3,7 @@
 // so the camera only draws the squares it sees (docs/DEPOT_REBUILD.md section 4).
 import * as THREE from 'three';
 import { createZone, unitBox } from './kit.js';
+import { overPit } from './pits.js';
 import { MAP, TRACKS as T, PERF, BUILD_COLORS as C } from '../../data/depot2.js';
 
 const SLEEPER_EVERY = 0.7;
@@ -41,12 +42,13 @@ export function createTracks({ scene, layout, colliders }) {
       if (!len) continue;
       const dx = (b.x - a.x) / len, dz = (b.z - a.z) / len, ry = -Math.atan2(dz, dx);
       const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, c = cellOf(mx, mz);
-      c.ballast.push({ x: mx, y: 0.06 + lift, z: mz, ry, sx: len + 0.1, sy: 0.12, sz: 3.3 });
+      if (!overPit(mx, mz)) c.ballast.push({ x: mx, y: 0.06 + lift, z: mz, ry, sx: len + 0.1, sy: 0.12, sz: 3.3 });
       for (const s of [-1, 1]) {
         c.rails.push({ x: mx - dz * g2 * s, y: 0.21 + lift, z: mz + dx * g2 * s, ry, sx: len + 0.06, sy: 0.14, sz: 0.09 });
       }
     }
     for (const s of resample(p, SLEEPER_EVERY)) {
+      if (overPit(s.x, s.z)) continue;   // the works hall's inspection pits (#308): rails on the pit's walls, no bed
       cellOf(s.x, s.z).sleepers.push({ x: s.x, y: 0.1 + lift, z: s.z, ry: -Math.atan2(s.dz, s.dx), sx: 0.26, sy: 0.14, sz: 2.6 });
     }
     // Buffer stop: at the end of the list, or at the start for the graveyard's dead ends ('west').
