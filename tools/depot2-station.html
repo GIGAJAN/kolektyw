@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Złomiarz — dworzec nowego depo (#306)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0e100d; }
+  canvas { display: block; touch-action: none; }
+  body { font: 13px/1.5 monospace; color: #c9c2b0; }
+  #hud { position: fixed; top: 12px; left: 14px; text-shadow: 0 0 6px #000; pointer-events: none; }
+  #hud b { color: #ffe3a8; }
+  #bar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  button { font: 12px monospace; background: #26221b; color: #e8dfc8; border: 1px solid #5a4632; padding: 9px 13px; cursor: pointer; }
+  button:hover, button.on { border-color: #e0b25a; color: #ffe3a8; }
+  #err { position: fixed; inset: 0; background: #1b1310; color: #ffb9a0; padding: 26px; display: none; overflow: auto; white-space: pre-wrap; }
+</style>
+<!-- Three.js straight from a CDN, same version as index.html: no npm, no build step. -->
+<script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="hud"><b>DWORZEC «ТИХИЙ ЛОГ»</b> — peron, budynek ze środkiem, nastawnia, kładka<br>obracanie: przeciągnij · zbliżenie: kółko · prawy przycisk: przesuwanie</div>
+<div id="bar">
+  <button data-v="station">Dworzec</button>
+  <button data-v="inside">Wnętrze</button>
+  <button data-v="signal">Nastawnia</button>
+  <button data-v="bridge">Kładka</button>
+  <button data-v="map">W mapie (cała zajezdnia)</button>
+  <button id="light" class="on">Jasno</button>
+</div>
+<div id="err"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createStation } from '../src/raid/depot2/station.js';
+import { createDepot2 } from '../src/raid/depot2/depot2.js';
+
+const err = document.getElementById('err');
+const show = (e) => { err.style.display = 'block'; err.textContent = (e && (e.stack || e.message)) || String(e); };
+window.addEventListener('error', (e) => show(e.error || e.message));
+window.addEventListener('unhandledrejection', (e) => show(e.reason));
+
+try {
+  const renderer = new THREE.WebGLRenderer({ antialias: false });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.appendChild(renderer.domElement);
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 400);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+
+  // 1) the station zone on its own, on a flat ground (the rooms switch on by distance to the camera, as in the game)
+  const alone = new THREE.Scene();
+  alone.background = new THREE.Color(0x232a2c);
+  alone.add(new THREE.HemisphereLight(0x8c9094, 0x2b2520, 1.1));
+  const sun = new THREE.DirectionalLight(0xdfe3e0, 0.9);
+  sun.position.set(-26, 34, -16);
+  alone.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 200), new THREE.MeshLambertMaterial({ color: 0x3d4232 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.set(-20, -0.02, 5);
+  alone.add(ground);
+  const { zone } = createStation({ scene: alone, colliders: [] });
+
+  // 2) the same thing inside the whole map (lazy: it builds the whole depot)
+  let map = null;
+  const fakeCam = camera;
+
+  let scene = alone, light = true;
+  const views = {
+    station: [[-4, 6, -34], [0, 2, -9]], inside: [[0, 2.1, -15.5], [0, 2, -6]], signal: [[-78, 5, -2], [-87, 3, -11]], bridge: [[-18, 9, -12], [-27, 5, 12]],
+  };
+  const go = (v) => {
+    if (v === 'map') { map = map || createDepot2({ camera: fakeCam }); scene = map.scene; camera.position.set(-6, 3, -30); controls.target.set(0, 2, -9); return; }
+    scene = alone;
+    camera.position.set(...views[v][0]); controls.target.set(...views[v][1]);
+  };
+  document.querySelectorAll('button[data-v]').forEach((b) => b.addEventListener('click', () => go(b.dataset.v)));
+  document.getElementById('light').addEventListener('click', (e) => { light = !light; e.target.classList.toggle('on', light); });
+  go('station');
+
+  const bright = new THREE.AmbientLight(0xffffff, 2.6);   // so you can see the models without a torch (the game is dark)
+  let last = performance.now();
+  renderer.setAnimationLoop(() => {
+    const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now;
+    controls.update();
+    if (scene === alone) zone.update(camera.position.x, camera.position.z);
+    else map.update(dt);
+    if (light) scene.add(bright); else scene.remove(bright);
+    renderer.render(scene, camera);
+  });
+  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+} catch (e) { show(e); }
+</script>
+</body>
+</html>
