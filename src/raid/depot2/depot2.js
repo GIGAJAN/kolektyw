@@ -121,7 +121,7 @@ export function createDepot2({ camera, player, isPlaying = () => true, failRaid 
   const loot = createDepot2Loot({ scene, colliders, pickups, groundAt: terrain.groundAt, officeSpots: officeBlock.office.lootSpots });
 
   // The guards, the signalman, the yard dog and the railway worker (3b): built last, they sort the finished colliders into what they walk round.
-  const guards = createDepot2Guards({ scene, camera, player, isPlaying, here, failRaid, carrying, colliders, groundAt: terrain.groundAt, officeBlock, station, alarm: officeBlock.alarm, car, spawn: spawnAt });
+  const guards = createDepot2Guards({ scene, camera, player, isPlaying, here, failRaid, carrying, colliders, extraSight: trees.sightBoxes, groundAt: terrain.groundAt, officeBlock, station, alarm: officeBlock.alarm, car, spawn: spawnAt });
 
   const sky = attachSky(scene, { camera, outdoor: true, moon, stealth: true });
   const perf = createPerf(scene);

@@ -19,10 +19,11 @@ const inside = (r, b, m) => r.x0 >= b.x0 - m && r.x1 <= b.x1 + m && r.z0 >= b.z0
  *                   boxes with a door and panes, the hut is no sight box: its walls are the hut's own business, see GuardPost.wallBetween)
  * @param skip       [{ x0, x1, z0, z1 }] places a guard may walk (the platform, steps): colliders wholly inside are ignored
  * @param extraNav   rectangles that only block walking (the ditch)
+ * @param extraSight rectangles that only block sight (thick thickets of shrubs, #330)
  */
-export function sortObstacles({ colliders, blocks, skip = [], extraNav = [] }) {
+export function sortObstacles({ colliders, blocks, skip = [], extraNav = [], extraSight = [] }) {
   const nav = [...extraNav];
-  const sight = [];
+  const sight = [...extraSight];
   for (const b of blocks) { nav.push(...(b.nav ?? [b.rect])); sight.push(...(b.sight ?? [b.rect])); }
   const rects = blocks.map((b) => b.rect);
   const blockers = [];

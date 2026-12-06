@@ -42,7 +42,7 @@ const SNAP_EVERY = 1 / 12;
  * ctx: scene, camera, player, isPlaying, here() (am I in this depot), failRaid, carrying() (is my bag not empty), colliders,
  * groundAt, officeBlock (officeBlock.js), station ({ hut, tower }), alarm (officeBlock.alarm), car and spawn (where you arrive).
  */
-export function createDepot2Guards({ scene, camera, player, isPlaying, here, failRaid, carrying, colliders, groundAt, officeBlock, station, alarm, car, spawn }) {
+export function createDepot2Guards({ scene, camera, player, isPlaying, here, failRaid, carrying, colliders, extraSight, groundAt, officeBlock, station, alarm, car, spawn }) {
   const { hut, tower } = station;
   const { office } = officeBlock;
   const query = DEBUG ? new URLSearchParams(location.search) : null;
@@ -70,7 +70,7 @@ export function createDepot2Guards({ scene, camera, player, isPlaying, here, fai
   });
 
   // ---- what the guards see of the map ----
-  const world = createGuardWorld({ colliders, hut, tower, officeBlock, groundAt });
+  const world = createGuardWorld({ colliders, extraSight, hut, tower, officeBlock, groundAt });
   const { navGraph, sightGrid, blockerGrid } = world;
   dog.sight = sightGrid;
   const officeNav = createOfficeNav(office);
