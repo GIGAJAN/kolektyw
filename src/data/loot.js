@@ -89,8 +89,8 @@ export const LOOT = {
   // Places with a fixed list of possible spots (src/raid/spotLoot.js): every raid a random
   // number of the spots get a piece rolled from the table. Valuable cable is rarer than cheap.
   depot: {
-    count: [5, 8],                  // of ~18 spots on the yard
-    walls: [5, 6],                  // of 16 spots on the buildings' walls (WALL_LOOT in depot.js): with the yard's own wall spots about 20-30 kg a raid
+    count: [9, 13],                 // of ~18 spots on the yard (#304: more than a bike can take, bring a car)
+    walls: [9, 12],                 // of 16 spots on the buildings' walls (WALL_LOOT in depot.js)
     cables: [
       ['extension_cord', 4], ['telephone_cable', 4], ['power_cable_aluminium', 3], ['motor_winding', 1.5],
       ['coax_cable', 1.5], ['power_cable_copper', 2], ['catenary_wire', 1.4], ['lead_sheathed_cable', 0.8],
