@@ -16,7 +16,7 @@ const around = (o) => rect(o.x - o.w / 2, o.x + o.w / 2, o.z - o.d / 2, o.z + o.
  * parts: { colliders, hut, tower, officeBlock, groundAt }
  * Returns { nav, sight, blockers, navGraph, sightGrid, blockerGrid, heightSources, roughSources, stats }.
  */
-export function createGuardWorld({ colliders, hut, tower, officeBlock, groundAt }) {
+export function createGuardWorld({ colliders, extraSight = [], hut, tower, officeBlock, groundAt }) {
   const { office, substation } = officeBlock;
   const h = P.hall;
   const blocks = [
@@ -28,7 +28,7 @@ export function createGuardWorld({ colliders, hut, tower, officeBlock, groundAt 
     { rect: rect(tower.navBoxes.reduce((m, b) => Math.min(m, b.x0), Infinity), tower.navBoxes.reduce((m, b) => Math.max(m, b.x1), -Infinity),
       tower.navBoxes.reduce((m, b) => Math.min(m, b.z0), Infinity), tower.navBoxes.reduce((m, b) => Math.max(m, b.z1), -Infinity)), nav: tower.navBoxes, sight: tower.sightBoxes },
   ];
-  const sorted = sortObstacles({ colliders, blocks, skip: W.skip, extraNav: W.ditch });
+  const sorted = sortObstacles({ colliders, blocks, skip: W.skip, extraNav: W.ditch, extraSight });
 
   const navGraph = buildNavGraph(sorted.nav, { margin: GUARD_TUNING.navMargin });
   const sightGrid = buildGrid(sorted.sight, { cell: AI_LEVELS.gridCell });
