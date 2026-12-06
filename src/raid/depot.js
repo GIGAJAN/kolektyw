@@ -67,8 +67,6 @@ import { createKennel } from './dogKennel.js';
 import { storageAlignment, createBranchSwitch, branchSleepers } from './depotStorage.js';
 import { createCoalHeap, createCoalWagon } from './depotCoal.js';
 import { createWaterTower } from './depotWaterTower.js';
-import { createBoilerHouse } from './depotBoilerHouse.js';
-import { BOILER_HOUSE } from '../data/depotBoilerHouse.js';
 import { createWornPaths } from './depotPaths.js';
 import { createTerrain } from './depotTerrain.js';
 import { createShuntingSignal } from './depotSignal.js';
@@ -100,7 +98,6 @@ const LOOT = [
   [-0.3, 0, -12.6, 1.7],       // under the second main-line wagon
   [2.4, 0, -16.0, 0.9],        // next to the track, by the far wagon
   [2.6, 0, 40, 0.4],           // next to the track, far north
-  ...BOILER_HOUSE.loot,        // inside the boiler house (#300)
   [16.2, 0, -42.8, 0.2],       // at the foot of the coal heap
   [18.4, 0, -45.8, 1.0],       // east side of the coal heap
   [20.2, 1.1, -27.0, 0.7],     // goods shed: on the track-side platform
@@ -325,14 +322,6 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   navBoxes.push(...tower.navBoxes);
   sightBoxes.push(...tower.sightBoxes);
 
-  // The dead boiler house (#300), south-west corner of the yard behind the coal heap: a red-brick hut with a
-  // green door (you can walk in; F), a coal lean-to and a tall chimney to its west. Guards walk round it.
-  const boilerHouse = createBoilerHouse();
-  scene.add(tag(boilerHouse.group, 'brick'));
-  colliders.push(...boilerHouse.colliders);
-  navBoxes.push(...boilerHouse.navBoxes);
-  sightBoxes.push(...boilerHouse.sightBoxes);
-
   // The shunter and its two wagons, coupled up buffer to buffer as they were left.
   const parked = [];   // [vehicle, centre z]
   const SHUNTER_Z = -0.8;
@@ -433,7 +422,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     others: () => friendList().filter((f) => f.place === 'depot' && performance.now() - f.seen < NET.forgetAfter * 1000),
   });
   doorSync.listen(doors);
-  const allDoors = [...office.doors, ...substation.doors, ...boilerHouse.doors];
+  const allDoors = [...office.doors, ...substation.doors];
   doors.setItems(allDoors);
   colliders.push(...allDoors.map((d) => d.collider));
 
@@ -470,7 +459,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     { kind: 'crate', x: 24.0, z: 2.2, seed: 17, size: 1.0, turn: 0.4 }, { kind: 'crate', x: 22.9, z: 2.8, seed: 18, size: 0.8, turn: 1.0 },
     // the south edge, behind the shed
     { kind: 'scrap', x: 30.0, z: -52.0, seed: 11, rad: 1.5 },
-    { kind: 'drum', x: 28.0, z: -55.8, seed: 12, lying: true, turn: 1.9 }, { kind: 'drum', x: 28.8, z: -56.6, seed: 13, lying: true, turn: 0.2 },   // (moved east of the boiler house's coal shed)
+    { kind: 'drum', x: 24.5, z: -53.8, seed: 12, lying: true, turn: 1.9 }, { kind: 'drum', x: 25.3, z: -54.4, seed: 13, lying: true, turn: 0.2 },
     // the far east side, beyond the guard's lane
     { kind: 'scrap', x: 53.0, z: -44.0, seed: 19, rad: 2.0 },
     { kind: 'drum', x: 54.2, z: -30.2, seed: 14 }, { kind: 'drum', x: 54.9, z: -29.4, seed: 15 }, { kind: 'drum', x: 54.0, z: -28.6, seed: 16, dent: 0.1 },
@@ -506,8 +495,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // along the south wall, up the east lane past the lorry, and back along the north side.
   // The office fills the north-east corner (x 40.8..54.8), so the east lane turns west at z -9.5, 3 m south of it,
   // and goes north in front of its door (x 36.5), then west along the north lane as before.
-  // The south run goes along z -48.75, midway between the goods shed's nav box (z -48) and the boiler house's (z -49.5) (the house, its chimney and the shed fill the south edge).
-  const route2 = [V(9.2, 5.5), V(9.2, -48.75), V(46, -48.75), V(46, -9.5), V(36.5, -9.5), V(36.5, 5.5), V(24, 5.5)];
+  const route2 = [V(9.2, 5.5), V(9.2, -55.5), V(46, -55.5), V(46, -9.5), V(36.5, -9.5), V(36.5, 5.5), V(24, 5.5)];
   // The second crew, КАПИШОН and МУСОР, walk their own beat in the north: the open ground east of the
   // turnouts, up to the far end of the yard and back past the water tower. Nowhere near the other two.
   const routeDuo = [V(20, 62), V(20, 90), V(46, 90), V(52, 60), V(42, 26), V(38, 50)];
@@ -606,7 +594,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders, ...office.ladders, ...catenary.ladders] });
   // Or hide inside one (#152): the guard walks past, his dog may still sniff you out.
   const hiding = createHiding({ camera, player, isPlaying });
-  hiding.setItems([...wagons.spots, ...tower.spots, ...boilerHouse.spots]);
+  hiding.setItems([...wagons.spots, ...tower.spots]);
 
   // ---- guards ----
   const hud = createDepotHud();
@@ -736,7 +724,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   for (const p of posts) p.exitAt = car.position;   // the cut-off tactic (guardTactics.js) runs between you and the car
   for (const p of posts) { p.office = officeNav; p.openDoor = (gate, at) => gate.doors.forEach((d) => doors.guardOpen(d, at.x, at.z)); }
   const navDebug = DEBUG && new URLSearchParams(location.search).has('navgraph') ? createNavGraphDebug(scene, navGraph, posts, officeNav, [shedNav, hutNav]) : null;   // ?debug&scene=depot&navgraph
-  for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; p.searchSpots = [...wagons.spots, ...tower.spots, ...boilerHouse.spots]; }
+  for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightBoxes; p.searchSpots = [...wagons.spots, ...tower.spots]; }
   const terrain = createTerrain({
     ditch: DITCH, depthAt: ground.heightAt, bridges: BRIDGES,
     tracks: [{ line: mainLine, ballastY: 0 }, { line: sidingLine, ballastY: 0.012 }, { line: storageLine, ballastY: 0.012 }],

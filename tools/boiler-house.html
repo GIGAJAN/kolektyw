@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Złomiarz — kotłownia (podgląd modelu)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0e100d; }
+  canvas { display: block; touch-action: none; }
+  body { font: 13px/1.5 monospace; color: #c9c2b0; }
+  #hud { position: fixed; top: 12px; left: 14px; max-width: 46vw; text-shadow: 0 0 6px #000; pointer-events: none; }
+  #hud b { color: #ffe3a8; }
+  #hud .k { color: #6e6a5c; }
+  #bar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  button { font: 12px monospace; background: #26221b; color: #e8dfc8; border: 1px solid #5a4632; padding: 9px 13px; cursor: pointer; }
+  button:hover, button.on { border-color: #e0b25a; color: #ffe3a8; }
+  #tip { position: fixed; top: 12px; right: 14px; text-align: right; color: #9a8a4e; text-shadow: 0 0 6px #000; pointer-events: none; }
+  #err { position: fixed; inset: 0; background: #1b1310; color: #ffb9a0; padding: 26px; display: none; overflow: auto; white-space: pre-wrap; }
+  #err b { color: #ffe3a8; display: block; margin-bottom: 10px; font-size: 15px; }
+</style>
+<!-- Three.js straight from a CDN, same version as index.html: no npm, no build step. -->
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+</script>
+</head>
+<body>
+<div id="hud">
+  <div><b>KOTŁOWNIA (КОТЕЛЬНАЯ)</b> — podgląd modelu (#300)</div>
+  <div class="k" style="margin-top:8px">Budynek 9 × 7 m · komin 18 m</div>
+  <div class="k">Jeszcze nie stoi na żadnej mapie</div>
+  <div class="k" style="margin-top:8px">Figura ma 1,75 m</div>
+</div>
+<div id="tip">
+  obracanie: przeciągnij<br>
+  zbliżenie: kółko / dwa palce
+</div>
+<div id="bar">
+  <button id="bFar">Z daleka</button>
+  <button id="bDoor">Od drzwi</button>
+  <button id="bIn">W środku</button>
+  <button id="bTorch">Latarka</button>
+  <button id="bDay">Dzień</button>
+</div>
+<div id="err"><b>Coś się wysypało</b><span id="errText"></span></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createBoilerHouse } from '../src/raid/depotBoilerHouse.js';
+import { BOILER_HOUSE as B } from '../src/data/depotBoilerHouse.js';
+
+const show = (e) => {
+  document.getElementById('err').style.display = 'block';
+  document.getElementById('errText').textContent = (e && (e.stack || e.message)) || String(e);
+};
+window.addEventListener('error', (e) => show(e.error || e.message));
+window.addEventListener('unhandledrejection', (e) => show(e.reason));
+
+try {
+  const NIGHT = 0x232a2c, DAY = 0x7d8a96;
+  const renderer = new THREE.WebGLRenderer({ antialias: false });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 400);
+  scene.add(camera);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+
+  const hemi = new THREE.HemisphereLight(0x8c9094, 0x2b2520, 0.75);
+  scene.add(hemi);
+  const moon = new THREE.DirectionalLight(0xdfe3e0, 0.8);
+  moon.position.set(-26, 34, 16);
+  scene.add(moon);
+  // the player's hand torch, carried by the camera
+  const torch = new THREE.SpotLight(0xffd98a, 30, 25, 0.45, 0.5, 1.6);
+  torch.position.set(0, 0, 0);
+  torch.target.position.set(0, 0, -1);
+  camera.add(torch, torch.target);
+
+  const flat = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+  // The model is built in the depot's world metres (south-west corner of the goods yard), so the
+  // viewer just looks at that spot.
+  const cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2;
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), flat(0x3d4232));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(cx - 4, -0.01, cz);
+  scene.add(ground);
+
+  const made = createBoilerHouse();
+  scene.add(made.group);
+
+  const man = new THREE.Group();
+  const part = (w, h, d, c, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), flat(c)); m.position.y = y; man.add(m); };
+  part(0.36, 0.9, 0.24, 0x2b2d27, 0.45);
+  part(0.42, 0.72, 0.26, 0x4a4f3f, 1.26);
+  part(0.22, 0.24, 0.22, 0x8d7059, 1.74);
+  man.position.set(B.door.x - 1.6, 0, B.z1 + 1.5);
+  scene.add(man);
+
+  const views = {
+    far: [[cx + 14, 9, B.z1 + 20], [cx - 3, 6, cz]],
+    door: [[B.door.x + 1, 1.7, B.z1 + 6], [B.door.x, 2.4, cz]],
+    in: [[cx + 1.2, 1.7, B.z1 - 1.6], [cx, 1.1, B.z0 + 1.5]],
+  };
+  const go = (k) => {
+    const [p, t] = views[k];
+    camera.position.set(p[0], p[1], p[2]);
+    controls.target.set(t[0], t[1], t[2]);
+    controls.update();
+  };
+  go('far');
+
+  let lit = false, day = false;
+  const paint = () => {
+    scene.background = new THREE.Color(day ? DAY : NIGHT);
+    scene.fog = new THREE.Fog(day ? DAY : 0x191c18, 6, day ? 120 : 60);
+    moon.intensity = day ? 1.15 : 0.8;
+    hemi.intensity = day ? 1.0 : 0.75;
+    torch.visible = lit;
+    document.getElementById('bTorch').classList.toggle('on', lit);
+    document.getElementById('bDay').classList.toggle('on', day);
+  };
+  paint();
+
+  document.getElementById('bFar').onclick = () => go('far');
+  document.getElementById('bDoor').onclick = () => go('door');
+  document.getElementById('bIn').onclick = () => { go('in'); lit = true; paint(); };
+  document.getElementById('bTorch').onclick = () => { lit = !lit; paint(); };
+  document.getElementById('bDay').onclick = () => { day = !day; paint(); };
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+  renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+} catch (e) { show(e); }
+</script>
+</body>
+</html>
