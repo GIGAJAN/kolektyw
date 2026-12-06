@@ -39,8 +39,9 @@ const signTex = () => canvasTex(96, 128, (g) => {
   g.fillStyle = 'rgba(90,58,38,0.5)'; g.fillRect(0, 100, 20, 28); g.fillRect(70, 0, 26, 12);    // rust
 });
 
-export function createSubstation({ camera, scene, isPlaying, onCut }) {
-  const { x: cx, z: cz } = SUB.at;
+// at / cable: the new depot (#314) stands it elsewhere and has no office wall next to it for the cable to run to.
+export function createSubstation({ camera, scene, isPlaying, onCut, at = SUB.at, cable = true }) {
+  const { x: cx, z: cz } = at;
   const hx = SUB.size.x / 2, hz = SUB.size.z / 2, t = SUB.wall, H = SUB.height;
   const root = new THREE.Group();
   const hut = new THREE.Group();
@@ -92,20 +93,22 @@ export function createSubstation({ camera, scene, isPlaying, onCut }) {
 
   // ---- the cable: up from the middle insulator, straight north to a box on the office's south wall, down into it ----
   // (the hut stands south of the office; straight runs only: up, north, down)
-  const wallZ = OFFICE.at.z - OFFICE.W / 2 - 0.04 - 0.15, topY = H + 0.2 + 0.58 + 0.05, zs = cz + ZS[1];
-  const dark = mat(BLACK), th = 0.07;
-  const startX = cx + TX;
-  const rod = (x0, x1, y0, y1, z0, z1) => slab(root, dark, x0, x1, y0, y1, z0, z1);
-  rod(startX - th / 2, startX + th / 2, topY, SUB.cableY + th / 2, zs - th / 2, zs + th / 2);            // 1: straight up
-  rod(startX - th / 2, startX + th / 2, SUB.cableY - th / 2, SUB.cableY + th / 2, zs - th / 2, wallZ + th / 2);   // 2: straight north
-  rod(startX - th / 2, startX + th / 2, 3.95, SUB.cableY + th / 2, wallZ - th / 2, wallZ + th / 2);      // 3: straight down into the box
-  for (const z of [zs, wallZ]) {
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(th * 0.75, 6, 5), dark);   // hides the gap at each corner
-    ball.position.set(startX, SUB.cableY, z);
-    root.add(ball);
+  if (cable) {
+    const wallZ = OFFICE.at.z - OFFICE.W / 2 - 0.04 - 0.15, topY = H + 0.2 + 0.58 + 0.05, zs = cz + ZS[1];
+    const dark = mat(BLACK), th = 0.07;
+    const startX = cx + TX;
+    const rod = (x0, x1, y0, y1, z0, z1) => slab(root, dark, x0, x1, y0, y1, z0, z1);
+    rod(startX - th / 2, startX + th / 2, topY, SUB.cableY + th / 2, zs - th / 2, zs + th / 2);            // 1: straight up
+    rod(startX - th / 2, startX + th / 2, SUB.cableY - th / 2, SUB.cableY + th / 2, zs - th / 2, wallZ + th / 2);   // 2: straight north
+    rod(startX - th / 2, startX + th / 2, 3.95, SUB.cableY + th / 2, wallZ - th / 2, wallZ + th / 2);      // 3: straight down into the box
+    for (const z of [zs, wallZ]) {
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(th * 0.75, 6, 5), dark);   // hides the gap at each corner
+      ball.position.set(startX, SUB.cableY, z);
+      root.add(ball);
+    }
+    slab(root, COL.guardGreen, startX - 0.17, startX + 0.17, 3.65, 3.95, wallZ - 0.15, wallZ + 0.15);      // the junction box on the office wall
+    slab(root, COL.concreteDark, startX - 0.19, startX + 0.19, 3.95, 3.99, wallZ - 0.17, wallZ + 0.17);
   }
-  slab(root, COL.guardGreen, startX - 0.17, startX + 0.17, 3.65, 3.95, wallZ - 0.15, wallZ + 0.15);      // the junction box on the office wall
-  slab(root, COL.concreteDark, startX - 0.19, startX + 0.19, 3.95, 3.99, wallZ - 0.17, wallZ + 0.17);
 
   // ---- inside: the transformer ----
   slab(hut, COL.concreteDark, 0.2, 1.35, 0, 0.12, -1.5, -0.1);                        // its plinth

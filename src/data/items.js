@@ -68,6 +68,16 @@ export const ITEMS = {
     heavy: true,
     contains: { copper: 15 },
   },
+  // The jackpot of the new depot (#314): lies on the marked bench in the works' electrical shop, one per raid.
+  // 26 kg: car only (like heavy cable); in the Lada's 40 kg bag it leaves 14 kg, so no second catenary wire fits but cables do.
+  // 22.5 kg of copper windings: ~950 roubles bright, about four good power cables (the best single item in the depot).
+  traction_motor: {
+    name: 'Silnik trakcyjny',
+    kind: 'cable',
+    weightKg: 26,
+    heavy: true,
+    contains: { copper: 22.5, steel: 3.5 },
+  },
 
   // ---- Valuables (not cables): sold at the pawnshop, see src/data/buyers.js ----
   // valuable: true + pawnValue (roubles, before condition and the daily wobble).

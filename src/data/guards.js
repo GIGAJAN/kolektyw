@@ -137,6 +137,7 @@ export const SEARCH_TUNING = {
   speed: 1.3,          // x walk speed between look points (a brisk, suspicious walk)
   lookFor: 2.5,        // s he stands at each point turning his head left and right
   officeSearchFor: 55, // s he searches the office's rooms at most (the walk in, doors, the stairs, a look in each room)
+  alarmSearchFor: 40,  // s the one guard sent into the office by the burglar alarm searches its rooms at most (then he walks back to his ring point)
   officeLookFor: 3,    // s he looks round in each room of the office (instead of lookFor)
   lookSwing: 70,       // degrees he turns to each side while looking round
   sayEvery: 4,         // s between his mutterings

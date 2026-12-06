@@ -55,7 +55,7 @@ export function table(ctx, x, z, y0, sx, sz, { top = COL.plank, h = 0.75 } = {})
 }
 
 /** A tall steel cabinet (guard-green) with drawer lines on its front. front = [nx, nz], a unit axis. */
-export function cabinet(ctx, x, z, y0, w, d, h, front, { color = COL.guardGreen, drawers = 4 } = {}) {
+export function cabinet(ctx, x, z, y0, w, d, h, front, { color = COL.guardGreen, drawers = 4, hide = false } = {}) {
   const alongX = front[1] !== 0;     // the front faces z, so the width runs along x
   put(ctx.group, color, alongX ? w : d, h, alongX ? d : w, x, y0 + h / 2, z);
   for (let i = 0; i < drawers; i++) {
@@ -65,6 +65,13 @@ export function cabinet(ctx, x, z, y0, w, d, h, front, { color = COL.guardGreen,
     put(ctx.group, COL.yellow, alongX ? 0.12 : 0.02, 0.025, alongX ? 0.02 : 0.12, fx + front[0] * 0.01, y, fz + front[1] * 0.01);
   }
   rect(ctx, x, z, alongX ? w : d, alongX ? d : w, y0, y0 + h);
+  if (hide) {   // a wardrobe you can get into (hiding.js): the aim box is the front slab; the spot is turned into the world in place()
+    const m = new THREE.Mesh(new THREE.BoxGeometry(alongX ? w * 0.9 : 0.2, h * 0.95, alongX ? 0.2 : w * 0.9), new THREE.MeshBasicMaterial({ visible: false }));
+    m.position.set(x + front[0] * (d / 2 - 0.05), y0 + h / 2, z + front[1] * (d / 2 - 0.05));
+    m.userData.noMerge = true;
+    ctx.group.add(m);
+    ctx.hides.push({ hit: m, front, inside: [x, y0 + 1.5, z], out: [x + front[0] * (d / 2 + 0.65), y0, z + front[1] * (d / 2 + 0.65)] });
+  }
 }
 
 /** A safe: dark steel box, a brass dial, a handle. */

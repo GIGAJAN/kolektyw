@@ -632,7 +632,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   const ladders = createLadders({ camera, player, ladders: [...wagons.ladders, ...shed.ladders, ...office.ladders, ...catenary.ladders] });
   // Or hide inside one (#152): the guard walks past, his dog may still sniff you out.
   const hiding = createHiding({ camera, player, isPlaying });
-  hiding.setItems([...wagons.spots, ...tower.spots]);
+  hiding.setItems([...wagons.spots, ...tower.spots, ...office.spots]);
 
   // ---- guards ----
   const hud = createDepotHud();
@@ -765,7 +765,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // Obstacles in a 10 m grid: a sight ray tests only the boxes near it, with the same answers as testing them all (obstacleGrid.js).
   const sightGrid = buildGrid(sightBoxes, { cell: AI_LEVELS.gridCell });
   const blockerGrid = buildGrid(colliders.slice(0, crateCount), { cell: AI_LEVELS.gridCell, bounds: box3Bounds });
-  for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightGrid; p.blockerGrid = blockerGrid; p.searchSpots = [...wagons.spots, ...tower.spots]; }
+  for (const p of posts) { p.nav = navBoxes; p.sightBoxes = sightGrid; p.blockerGrid = blockerGrid; p.searchSpots = [...wagons.spots, ...tower.spots, ...office.spots]; }
   // How hard each guard thinks, by distance (aiLevels.js); ?debug shows the cost and a coloured block over each guard (aiDebug.js).
   const aiDebug = DEBUG ? createAiDebug({ scene, posts }) : null;
   const ai = createAiLevels({ posts, debug: aiDebug });
