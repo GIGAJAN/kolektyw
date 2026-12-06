@@ -15,6 +15,8 @@ export const playPickup = (scene, weightKg = 1) => {
 };
 export const playSnip = (scene) => playUI(raidBuffer('snip'), { volume: U.snipVolume, scene });
 export const playGrind = (scene) => playUI(raidBuffer('grind'), { volume: U.grindVolume, scene });
+export const playTear = (scene) => playUI(raidBuffer('tear'), { volume: U.tearVolume, scene });
+export const playPull = (scene) => playUI(raidBuffer('creak'), { volume: U.pullVolume, scene });
 export const playClick = () => playUI(raidBuffer('click'), { volume: U.clickVolume }); // flashlight switch
 export const playBagFull = (scene) => playUI(raidBuffer('bagFull'), { volume: U.bagFullVolume, scene });
 

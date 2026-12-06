@@ -76,7 +76,11 @@ const MODELS = {
 export function createCableModel(itemId) {
   const make = MODELS[itemId];
   if (!make) throw new Error(`No 3D model for item: ${itemId}`);
-  const model = make();
+  return finishCableModel(make(), itemId);
+}
+
+// Shared by the coil models above and the runs along walls (cableRuns.js): item id, a roomy hit box, taped ends.
+export function finishCableModel(model, itemId) {
   model.userData.itemId = itemId;
 
   // Invisible box around the cable, a bit bigger than it, so you can aim at

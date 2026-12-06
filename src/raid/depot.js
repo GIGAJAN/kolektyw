@@ -83,27 +83,33 @@ const NORTH = 100;                             // ...up to +100 m north along th
 // The car stands at the start of the slab road, clear of the siding's long curve.
 const CAR_SPOT = new THREE.Vector3(33.6, 0, 31.8);
 const START = new THREE.Vector3(31.2, 0, 30.4);   // next to the car, facing down the road
-// Possible spots for loot [x, y, z, turn]: railway cable is the reason to come here.
-// Every raid a random handful of them get a piece (LOOT.depot in src/data/loot.js).
+// Possible spots for loot: railway cable is the reason to come here. Every raid a random handful of them get a
+// piece (LOOT.depot in src/data/loot.js). Typed spots (src/raid/cableSpots.js): the kind says what the cable hangs on and
+// which cables belong there; `snap` slides the rough x, z onto the nearest wall, wagon, lorry or pole face.
+// turn: the way a floor cable (trench, rubble, loose) points.
 const LOOT_TABLE = LOOT_TABLE_ALL.depot;
 const LOOT = [
-  [2.2, 0, 6, 0.1],            // beside the main line
-  [-7.8, 0, -4.6, 0.6],        // behind a crate
-  [6.2, 0, -11.5, 1.2],
-  [-10.5, 0, 12.4, 0.3],
-  [2.6, 0, -24, -0.2],         // deep in, near the second guard
-  [20.2, 1.1, -33.2, 0.4],     // goods shed: on the track-side platform (it is a 1.1 m block now)
-  [33.3, 1.1, -28.5, 1.1],     // on the loading dock, by the lorry (the old spot is under the lorry's tail)
-  [0.3, 0, 7.4, 0.5],          // under the first main-line wagon (crawl: V), clear of the bogies
-  [-0.3, 0, -12.6, 1.7],       // under the second main-line wagon
-  [2.4, 0, -16.0, 0.9],        // next to the track, by the far wagon
-  [2.6, 0, 40, 0.4],           // next to the track, far north
-  [16.2, 0, -42.8, 0.2],       // at the foot of the coal heap
-  [18.4, 0, -45.8, 1.0],       // east side of the coal heap
-  [20.2, 1.1, -27.0, 0.7],     // goods shed: on the track-side platform
-  [24.0, 0, -9.6, 1.3],        // by the shed's north gable, under the lamp
-  [-7.1, 0, 21.5, 0.8],        // behind the far crate
-  [-7.4, 0, 11.6, 2.0],        // beside the big crate
+  { kind: 'trench', x: 2.2, z: 6, turn: Math.PI / 2 },           // in a furrow beside the main line
+  { kind: 'loose', x: -7.8, y: 0, z: -4.6, turn: 0.6 },          // behind a crate
+  { kind: 'trench', x: 6.2, z: -11.5, turn: Math.PI / 2 },
+  { kind: 'loose', x: -10.5, y: 0, z: 12.4, turn: 0.3 },
+  { kind: 'trench', x: 2.6, z: -24, turn: Math.PI / 2 },         // deep in, near the second guard
+  { kind: 'facade', x: 20.2, y: 1.1, z: -33.2, snap: true },     // goods shed, down the wall above the track-side platform (a 1.1 m block)
+  { kind: 'machine', x: 33.3, y: 1.1, z: -28.5, snap: true },    // the lorry's tail, seen from the loading dock (y: the dock top; the dock block itself is too low to snap to)
+  { kind: 'machine', x: 0.3, z: 7.4, snap: true },               // the first main-line wagon, its side by the bogies
+  { kind: 'machine', x: -0.3, z: -12.6, snap: true },            // the second main-line wagon
+  { kind: 'machine', x: 2.4, z: -16.0, snap: true },             // the far wagon
+  { kind: 'trench', x: 1.9, z: 33, turn: Math.PI / 2 },          // next to the track, far north (clear of the catenary pole at z 40.7)
+  { kind: 'rubble', x: 16.2, z: -42.8, turn: 0.2 },              // at the foot of the coal heap
+  { kind: 'rubble', x: 18.65, z: -45.8, turn: Math.PI / 2 },            // east side of the coal heap
+  { kind: 'wall', x: 20.2, y: 1.1, z: -27.0, snap: true },       // goods shed, along the wall by the track-side platform
+  { kind: 'facade', x: 24.0, z: -9.6, snap: true },              // by the shed's north gable, under the lamp
+  { kind: 'wall', x: 47.8, z: 4.5, snap: true },                 // the office's outer wall, a run on brackets
+  { kind: 'overhead', x: 3.1, z: 40.7, snap: true },             // the wire coming down a catenary pole (the poles stand 3.1 m east of the main line)
+  { kind: 'overhead', x: 3.1, z: -4.3, snap: true },
+  { kind: 'overhead', x: 3.1, z: -49.3, snap: true },
+  { kind: 'loose', x: -7.1, y: 0, z: 21.5, turn: 0.8 },          // behind the far crate
+  { kind: 'loose', x: -7.4, y: 0, z: 11.6, turn: 2.0 },          // beside the big crate
 ];
 
 // Multiplayer: the host's computer is the guards' only brain. It runs them for
@@ -519,7 +525,7 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
     [CAR_SPOT.x, CAR_SPOT.z, 3.5], [START.x, START.z, 3], [LEDGE.x, LEDGE.z, 3.5], [-17, -6, 5.5], [KENNEL.x, KENNEL.z, 1.6],
     [TOWER.x, TOWER.z, 6], [COAL_AT.x, COAL_AT.z, 3.4], [STORAGE_X, -28.7, 6],
     [SIGNAL_X, SIGNAL_Z, 2], [-5.2, 14, 1.2], [5.4, 9, 1.2], [3.6, -8, 1.2],
-    ...LOOT.map(([x, , z]) => [x, z, 1.5]),
+    ...LOOT.map((s) => [s.x, s.z, 1.5]),
     ...powerLine.keepClear, ...catenary.keepClear,
   ];
   const OFFICE_AREA = office.navBox;
@@ -574,10 +580,10 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // ledge (only reachable with a friend's help), and maybe the guards' confiscated coil by
   // the hut's TV (worth it only if they're out).
   const pickups = new Set();
-  const spotLoot = createSpotLoot({ placeId: 'depot', parent: scene, pickups });
+  const spotLoot = createSpotLoot({ placeId: 'depot', parent: scene, pickups, colliders });
   const rollLoot = () => {
     const cfg = LOOT_TABLE;
-    const ledgeSpots = [[LEDGE.x - 0.7, ledge.height, LEDGE.z, 0.5], [LEDGE.x + 0.7, ledge.height, LEDGE.z + 0.3, -0.4]];
+    const ledgeSpots = [[LEDGE.x - 0.7, ledge.height, LEDGE.z, 0.5], [LEDGE.x + 0.7, ledge.height, LEDGE.z + 0.3, -0.4]]; // coils on the slab: loose
     const hutSpot = hut.lootSpot;
     spotLoot.reroll([
       { spots: LOOT, count: cfg.count, table: cfg.cables },

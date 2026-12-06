@@ -38,6 +38,13 @@ export function pickupNoiseLevel(weightKg) {
   return P.lightLevel + (P.heavyLevel - P.lightLevel) * k;
 }
 
+// Tearing a cable off a wall or a machine (hold F, src/raid/pickup.js) is loud: wire ripping out of plaster, a snap, a clank.
+// Heard like the gate and the grinder: radius in guards.js / workerSight.js noiseRadius.tear, a bump on the HAŁAS bar here.
+export const TEAR_NOISE = {
+  level: 0.85,        // noise (0..1, x100 on the bar) at the moment it comes off: louder than any pickup (0.35), less than a sprint
+  for: 1.2,           // s the bar stays up
+};
+
 // Visibility: 0 = invisible in the dark, 1 = lit up (the WIDOCZNOŚĆ bar shows it x 100).
 export const LIGHT = {
   base: 0.08,         // even in the dark there's a little

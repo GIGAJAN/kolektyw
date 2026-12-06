@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { GENERATOR } from '../../data/generator.js';
 import { createCableModel } from '../cableModels.js';
+import { placeCableSpot, chooseCableForKind } from '../cableSpots.js';
+import { CABLE_SPOTS as CS } from '../../data/cableSpots.js';
 import { generateLayout, edgeCentre } from './layout.js';
 import { createMaterials, PROPS } from './props.js';
 import { chooseLoot } from './cables.js';
@@ -26,6 +28,7 @@ const FLOOR_ACOUSTIC = { wood: 'wood', metal: 'metal', dirt: 'soil' };
 const PROP_ACOUSTIC = { wardrobe: 'wood', desk: 'wood', cabinet: 'wood', shelf: 'wood', bench: 'wood', crate: 'wood', hay: 'fabric', locker: 'metal', rack: 'metal', cableTray: 'metal', console: 'metal', fridge: 'metal', drum: 'metal', barrel: 'metal', bathtub: 'tile' };
 
 const FLOOR_TOP = 0.02;
+const SLOT_PROPS = new Set(['console', 'fridge', 'rack', 'drum', 'tv', 'radio', 'rubble']); // machines and rubble: a cable comes out of them (#288)
 const DOOR_SHUT = DOORS.closedChance;
 
 // Distance from a point to a rectangle (0 when inside).
@@ -175,6 +178,7 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
 
   // Props along the walls, away from doorways, never on top of each other.
   const surfaces = new Map(); // room id -> flat tops where a cable can lie
+  const slots = new Map(); // room id -> machines and rubble heaps a cable can come out of (#288)
   const placeProp = (room, id) => {
     const r = rect(room);
     for (let attempt = 0; attempt < 14; attempt++) {
@@ -212,6 +216,7 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
       }
       if (p.solid) colliders.push(new THREE.Box3(new THREE.Vector3(fp.x0, 0, fp.z0), new THREE.Vector3(fp.x1, p.h, fp.z1)));
       if (p.top) surfaces.get(room.id).push({ x: cx, z: cz, y: FLOOR_TOP + p.h });
+      if (SLOT_PROPS.has(id)) slots.get(room.id).push({ id, cx, cz, side, ex, ez, h: p.h, used: false });
       return p;
     }
     return false;
@@ -220,6 +225,7 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
   for (const room of rooms) {
     const tpl = G.templates[room.tpl];
     surfaces.set(room.id, []);
+    slots.set(room.id, []);
     // Hall pillars where four cells of the same hall meet.
     if (room.tpl === 'hall') {
       for (let K = room.c0 + 1; K < room.c0 + room.w; K++) {
@@ -265,38 +271,138 @@ export function buildBuilding(rng, typeCfg, opts = {}) {
     if (placed) { fuseBox = placed.group; break; }
   }
 
-  // Cables: on the floor away from doorways and props, sometimes on a crate or desk.
+  // Cables (#288): not coiled in the middle of the floor but RUNNING along things: on a wall, in a groove in the
+  // plaster, down an outside wall, out of a machine, over a heap of rubble (spot kinds: src/raid/cableSpots.js,
+  // weights LOOT.spotKinds). Torn off with a held F. A little loose cable and the small valuables lie on a table
+  // or at the foot of a wall. Only if nothing fits is a piece put on the open floor, as it used to be.
   const placedCables = [];
+  const tableLoot = LOOT.types[typeCfg.loot].cables;
   const liveChance = RAID.live.chanceByTier[LOOT.types[typeCfg.loot].tier] ?? 0;
-  for (const room of rooms) {
+  const DEPTH = 0.45; // how far a run reaches into the room (for the footprint)
+  const SIDES = [[0, 1], [0, -1], [1, 0], [-1, 0]]; // normal into the room: north, south, west, east wall
+  const free = (fp) => !blocked.some((b) => overlaps(fp, b, 0.05));
+  const farFromDoors = (room, fp) => room.doors.every((d) => distToRect(d.x, d.z, fp) >= doorWidth / 2 + CS.doorMargin);
+  const addPiece = (model, x, z, len = 0.8) => {
+    group.add(model);
+    pickups.add(model);
+    placedCables.push({ x, z, len });
+    // Some cables still carry current (see src/raid/hazards/live.js).
+    if (model.userData.itemId && ITEMS[model.userData.itemId].kind === 'cable' && rng.chance(liveChance)) model.userData.live = true;
+  };
+  const crowded = (x, z, len) => placedCables.some((q) => Math.hypot(q.x - x, q.z - z) < (q.len + len) / 2 + 0.15);
+
+  // A free stretch of wall in the room (inside face, or the outside face when outside = true), clear of doors,
+  // windows and furniture. Returns { x, z, nx, nz, fp } or null.
+  const wallStretch = (room, len, { outside = false, depth = DEPTH } = {}) => {
     const r = rect(room);
+    for (let t = 0; t < CS.tries; t++) {
+      const side = rng.int(0, 3), alongX = side < 2;
+      const lo = (alongX ? r.x0 : r.z0) + T / 2 + 0.3 + len / 2, hi = (alongX ? r.x1 : r.z1) - T / 2 - 0.3 - len / 2;
+      if (hi < lo) continue;
+      const a = rng.range(lo, hi);
+      let [nx, nz] = SIDES[side];
+      const inner = side === 0 ? r.z0 + T / 2 : side === 1 ? r.z1 - T / 2 : side === 2 ? r.x0 + T / 2 : r.x1 - T / 2;
+      if (outside) { // the other side of the wall, only where the wall is the building's outer one
+        const c = alongX ? Math.floor(a / cell) : Math.floor(-a / cell);
+        const nb = side === 0 ? at(c, room.r0 + room.d) : side === 1 ? at(c, room.r0 - 1) : side === 2 ? at(room.c0 - 1, c) : at(room.c0 + room.w, c);
+        if (nb !== -1) continue;
+        nx = -nx; nz = -nz;
+      }
+      const face = outside ? inner + (-(side === 0 || side === 2 ? 1 : -1)) * T : inner; // wall face on the chosen side
+      const x = alongX ? a : face, z = alongX ? face : a;
+      const fp = alongX
+        ? { x0: a - len / 2, x1: a + len / 2, z0: Math.min(face, face + nz * depth), z1: Math.max(face, face + nz * depth) }
+        : { x0: Math.min(face, face + nx * depth), x1: Math.max(face, face + nx * depth), z0: a - len / 2, z1: a + len / 2 };
+      if (!free(fp) || !farFromDoors(room, fp) || crowded(x, z, len)) continue;
+      return { x, z, nx, nz, fp };
+    }
+    return null;
+  };
+
+  // Where small things lie when they are not on a table: at the foot of a wall, never in the open.
+  const floorSpot = (room, len = 0.6) => {
+    const w = wallStretch(room, len, { depth: 0.6 });
+    return w && { x: w.x + w.nx * 0.32, z: w.z + w.nz * 0.32, len };
+  };
+  const tableSpot = (room) => {
+    const tops = surfaces.get(room.id);
+    const open = tops.filter((t) => !crowded(t.x, t.z, 0.8)); // not two pieces on one table
+    return open.length ? rng.pick(open) : null;
+  };
+  const lieSomewhere = (room, model, len) => { // table, foot of a wall, and as a last resort the open floor (old way)
+    const top = rng.chance(0.5) ? tableSpot(room) : null;
+    if (top) { model.position.set(top.x, top.y, top.z); addPiece(model, top.x, top.z, len); return true; }
+    const spot = floorSpot(room, len);
+    if (spot) { model.position.set(spot.x, FLOOR_TOP, spot.z); addPiece(model, spot.x, spot.z, len); return true; }
+    const r = rect(room);
+    for (let attempt = 0; attempt < 25; attempt++) {
+      const x = rng.range(r.x0 + 0.9, r.x1 - 0.9), z = rng.range(r.z0 + 0.9, r.z1 - 0.9);
+      if (room.doors.some((d) => Math.hypot(d.x - x, d.z - z) < G.doorClear)) continue;
+      if (blocked.some((b) => overlaps({ x0: x, x1: x, z0: z, z1: z }, b, 0.5)) || crowded(x, z, len)) continue;
+      model.position.set(x, FLOOR_TOP, z);
+      addPiece(model, x, z, len);
+      return true;
+    }
+    return false;
+  };
+
+  // One cable of a room: roll the kind of spot, the item that belongs there, and find the spot. False if nowhere fits.
+  const placeCable = (room) => {
+    const mine = slots.get(room.id);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const machine = mine.find((m) => m.id !== 'rubble' && !m.used), heap = mine.find((m) => m.id === 'rubble' && !m.used);
+      const kinds = Object.entries(LOOT.spotKinds).filter(([k]) => (k !== 'machine' || machine) && (k !== 'facade' || !upper));
+      const kind = rng.weighted(kinds);
+      const id = chooseCableForKind(rng, kind, tableLoot);
+      if (!id) continue;
+      const len = kind === 'facade' ? 1.8 : CS.runLength[id] ?? 1.7;
+      let spot = null, span = len;
+      if (kind === 'loose') {
+        const model = createCableModel(id);
+        if (lieSomewhere(room, model, 1)) return true;
+        continue;
+      }
+      if (kind === 'machine') {
+        machine.used = true;
+        const alongX = machine.side < 2;
+        const [nx, nz] = SIDES[machine.side];
+        const along = alongX ? machine.ex : machine.ez;
+        span = Math.max(0.5, Math.min(len, along - 0.3));
+        spot = { kind, x: alongX ? machine.cx : machine.cx + nx * machine.ex / 2, z: alongX ? machine.cz + nz * machine.ez / 2 : machine.cz, nx, nz, y: FLOOR_TOP, length: span, maxH: machine.h - 0.25 };
+        if (id === 'motor_winding') spot = { kind, x: machine.cx, z: machine.cz, y: FLOOR_TOP + machine.h, top: true };
+      } else if (kind === 'rubble') {
+        if (heap) { heap.used = true; spot = { kind, x: heap.cx, z: heap.cz, y: FLOOR_TOP, turn: heap.side < 2 ? 0 : Math.PI / 2, length: 0.9, peak: heap.h - 0.05, decor: false }; span = 0.9; }
+        else {
+          const w = wallStretch(room, 1.1, { depth: 0.7 });
+          if (!w) continue;
+          spot = { kind, x: w.x + w.nx * 0.4, z: w.z + w.nz * 0.4, y: FLOOR_TOP, turn: Math.atan2(w.nx, w.nz), length: 1.1 };
+          span = 1.1;
+        }
+      } else { // wall, inWall, facade: a run on a wall face
+        const w = wallStretch(room, kind === 'facade' ? 0.9 : len, { outside: kind === 'facade' });
+        if (!w) continue;
+        spot = { kind, x: w.x, z: w.z, nx: w.nx, nz: w.nz, y: FLOOR_TOP, length: len, maxH: kind === 'facade' ? H - len - 0.1 : undefined };
+        if (kind === 'facade') spot.h = rng.range(0.9, Math.max(0.95, H - len - 0.1));
+        span = kind === 'facade' ? 0.9 : len;
+      }
+      const model = placeCableSpot(id, spot, rng);
+      addPiece(model, spot.x, spot.z, span);
+      return true;
+    }
+    return false;
+  };
+
+  for (const room of rooms) {
     const found = chooseLoot(rng, typeCfg.loot, room.tpl);
     if (lockedIds.has(room.id)) found.push(...chooseLoot(rng, typeCfg.loot, room.tpl), ...chooseLoot(rng, typeCfg.loot, room.tpl)); // the reward for the cutters
     for (const id of found) {
-      for (let attempt = 0; attempt < 25; attempt++) {
-        let x, z, y = FLOOR_TOP;
-        const tops = surfaces.get(room.id);
-        if (tops.length && rng.chance(0.3)) {
-          const s = rng.pick(tops);
-          x = s.x; z = s.z; y = s.y;
-        } else {
-          x = rng.range(r.x0 + 0.9, r.x1 - 0.9);
-          z = rng.range(r.z0 + 0.9, r.z1 - 0.9);
-          const spot = { x0: x, x1: x, z0: z, z1: z };
-          if (room.doors.some((d) => Math.hypot(d.x - x, d.z - z) < G.doorClear)) continue;
-          if (blocked.some((b) => overlaps(spot, b, 0.5))) continue;
-        }
-        if (placedCables.some((q) => Math.hypot(q.x - x, q.z - z) < 0.8)) continue;
-        const kind = ITEMS[id].kind;
-        const model = kind === 'cable' ? createCableModel(id) : kind === 'electronics' ? createElectronicsModel(id) : createValuableModel(id);
-        model.position.set(x, y, z);
+      const kind = ITEMS[id].kind;
+      if (kind === 'cable') { // (the item itself is rolled again per spot: a wall holds other cable than a rubble heap)
+        if (!placeCable(room)) lieSomewhere(room, createCableModel(id), 1);
+      } else { // electronics and small valuables: on a table or at the foot of a wall
+        const model = kind === 'electronics' ? createElectronicsModel(id) : createValuableModel(id);
         model.rotation.y = rng.range(0, Math.PI * 2);
-        // Some cables still carry current (see src/raid/hazards/live.js).
-        if (ITEMS[id].kind === 'cable' && rng.chance(liveChance)) model.userData.live = true;
-        group.add(model);
-        pickups.add(model);
-        placedCables.push({ x, z });
-        break;
+        lieSomewhere(room, model, 0.8);
       }
     }
   }

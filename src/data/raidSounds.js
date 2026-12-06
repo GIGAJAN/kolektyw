@@ -186,6 +186,8 @@ export const RAID_SOUNDS = {
     pickupVolumeHeavy: 0.95, // a heavy piece (10 kg and up): the same sound, louder, a proper clank
     snipVolume: 0.5,
     grindVolume: 0.55,
+    tearVolume: 0.8,       // a cable torn off a wall (hold F): loud, like the grinder
+    pullVolume: 0.3,       // the quiet creak of the wire while you are still pulling
     bagFullVolume: 0.6,
     clickVolume: 0.35,     // the flashlight switch (L)
     driveHomeVolume: 0.7,

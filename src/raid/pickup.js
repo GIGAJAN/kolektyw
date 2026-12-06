@@ -6,8 +6,8 @@ import { ITEMS } from '../data/items.js';
 import { PLAYER } from '../data/player.js';
 import { revealCore } from './cableModels.js';
 import { labelFor, describeCore, verdict } from './inspect.js';
-import { playPickup, playSnip, playBagFull, playZap, playGrind } from './sounds/actionSounds.js';
-import { reportPickup } from './stealth.js';
+import { playPickup, playSnip, playBagFull, playZap, playGrind, playTear, playPull } from './sounds/actionSounds.js';
+import { reportPickup, reportTear } from './stealth.js';
 import { hasTool, needsGrinder } from './tools.js';
 import { CONTROLS } from '../data/controls.js';
 
@@ -24,6 +24,14 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
   const prompt = createLabel('top: calc(50% + 28px); font-weight: bold; font-size: 14px;');
   const toast = createLabel('top: 18%; font-size: 15px; color: #e8c98a;');
   let toastTimer = null;
+  // Progress bar of tearing a cable off (hold F): under the prompt, same dark steel and copper as the minigames.
+  const bar = document.createElement('div');
+  bar.style.cssText = 'position: fixed; left: 50%; top: calc(50% + 56px); width: 160px; height: 8px; margin-left: -80px; display: none;' +
+    'background: #2b2d27; border: 1px solid #e8dfc8; pointer-events: none;';
+  const fill = document.createElement('div');
+  fill.style.cssText = 'height: 100%; width: 0; background: #c87533;';
+  bar.appendChild(fill);
+  document.body.appendChild(bar);
   let target = null;
 
   // R (CONTROLS.inspect): cut the end open and see the core.
@@ -45,8 +53,14 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
     showToast(`${describeCore(id)}. ${verdict(id)}`, '#d8e6f0', 3500);
   });
 
+  // F (CONTROLS.use): a coil lying about is picked up at once. A cable on a wall, a machine, a facade...
+  // (model.userData.tear, src/raid/cableSpots.js) is torn off: hold F for a few seconds, and it is LOUD.
+  let fHeld = false;
+  let tearing = null; // { model, t0, seconds }
   window.addEventListener('keydown', (e) => {
-    if (e.code !== CONTROLS.use.code || e.repeat || !target || !isActive()) return;
+    if (e.code !== CONTROLS.use.code || e.repeat) return;
+    fHeld = true;
+    if (!target || !isActive()) return;
     const id = target.userData.itemId;
     if (isLive(target) && !hasTool('insulated_gloves')) { // grabbed a live wire: shock, raid over
       playZap(scene);
@@ -54,17 +68,52 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
       failRaid?.('shock');
       return;
     }
-    if (needsGrinder(id)) { // thick cable: only with the angle grinder, and it is loud
-      if (!hasTool('angle_grinder')) {
-        showToast('Za gruby na ręczne cięcie. Potrzebna szlifierka kątowa.', '#ff8a6a', 2500);
+    if (needsGrinder(id) && !hasTool('angle_grinder')) { // thick cable: only with the angle grinder, and it is loud
+      showToast('Za gruby na ręczne cięcie. Potrzebna szlifierka kątowa.', '#ff8a6a', 2500);
+      return;
+    }
+    if (target.userData.tear) { // hold to tear it off
+      if (!bag.fits(id)) { // don't make noise for something that wouldn't fit anyway
+        playBagFull(scene);
+        showToast(`Plecak pełny! ${ITEMS[id].name} waży ${ITEMS[id].weightKg} kg`, '#ff8a6a');
         return;
       }
+      tearing = { model: target, t0: performance.now(), seconds: target.userData.tear.seconds };
+      playPull(scene);
+      return;
+    }
+    take(target);
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code !== CONTROLS.use.code) return;
+    fHeld = false;
+    cancelTear(); // let go early: nothing torn, no noise beyond the creak
+  });
+  window.addEventListener('blur', () => { fHeld = false; cancelTear(); });
+
+  function cancelTear() {
+    tearing = null;
+    bar.style.display = 'none';
+  }
+
+  // Held long enough: it comes off the wall with a rip that carries (HAŁAS bar, guards, neighbours), then into the bag.
+  function finishTear(model) {
+    cancelTear();
+    playTear(scene);
+    reportTear();
+    take(model);
+  }
+
+  // Into the bag (if it fits and the tools allow): sound, friends, noise, toast.
+  function take(model) {
+    const id = model.userData.itemId;
+    if (needsGrinder(id)) { // thick cable: only with the angle grinder, and it is loud
       if (bag.fits(id)) { // no noise if it wouldn't fit anyway
         playGrind(scene);
         window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'grinder' } }));
       }
     }
-    const gloved = isLive(target); // only reachable with the insulated gloves
+    const gloved = isLive(model); // only reachable with the insulated gloves
     if (!bag.add(id)) {
       playBagFull(scene);
       const spare = Math.round((PLAYER.bagCapacityKg - bag.weight()) * 10) / 10;
@@ -73,15 +122,15 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
     }
     playPickup(scene, ITEMS[id].weightKg);
     // Friends in the same building lose this piece too (src/net/avatars.js).
-    window.dispatchEvent(new CustomEvent('raid:took', { detail: { netId: target.userData.netId } }));
+    window.dispatchEvent(new CustomEvent('raid:took', { detail: { netId: model.userData.netId } }));
     reportPickup(ITEMS[id].weightKg); // a rustle or a clank by weight: HAŁAS bar, guards in earshot, the railway worker
-    setGlow(target, NO_GLOW);
-    target.removeFromParent();
-    pickups.delete(target);
-    target = null;
+    setGlow(model, NO_GLOW);
+    model.removeFromParent();
+    pickups.delete(model);
+    if (target === model) target = null;
     prompt.style.display = 'none';
     showToast(`+ ${ITEMS[id].name} · ${ITEMS[id].weightKg} kg${gloved ? ' (rękawice wytrzymały prąd)' : ''}`);
-  });
+  }
 
   function showToast(text, color = '#e8c98a', ms = 1800) {
     toast.style.color = color;
@@ -94,6 +143,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
   // Name and weight as far as you can tell; "[R] Sprawdź" until you've cut it open.
   function showPrompt() {
     const { name, weight } = labelFor(target);
+    const verb = target.userData.tear ? 'Przytrzymaj, by zerwać' : 'Podnieś';
     if (isLive(target) && hasTool('voltage_tester') && !hasTool('insulated_gloves')) { // the tester shows it
       prompt.textContent = `${name}: POD NAPIĘCIEM, nie dotykaj! Odetnij prąd w skrzynce bezpieczników`;
       prompt.style.display = 'block';
@@ -101,19 +151,27 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
     }
     const grinder = needsGrinder(target.userData.itemId) && !hasTool('angle_grinder') ? ' · potrzebna szlifierka kątowa' : '';
     if (isLive(target) && hasTool('voltage_tester')) { // tester + gloves: you know, and you can take it
-      prompt.textContent = `[${CONTROLS.use.label}] Podnieś (POD NAPIĘCIEM, rękawice chronią): ${name} · ${weight}${grinder}`;
+      prompt.textContent = `[${CONTROLS.use.label}] ${verb} (POD NAPIĘCIEM, rękawice chronią): ${name} · ${weight}${grinder}`;
       prompt.style.display = 'block';
       return;
     }
     const check = target.userData.inspected || ITEMS[target.userData.itemId].kind !== 'cable' ? '' : `   [${CONTROLS.inspect.label}] Sprawdź rdzeń`;
     prompt.textContent = bag.fits(target.userData.itemId)
-      ? `[${CONTROLS.use.label}] Podnieś: ${name} · ${weight}${grinder}${check}`
+      ? `[${CONTROLS.use.label}] ${verb}: ${name} · ${weight}${grinder}${check}`
       : `${name} · ${weight}: nie zmieści się do plecaka${check}`;
     prompt.style.display = 'block';
   }
 
   function update() {
     const next = isActive() ? findTarget() : null;
+    if (tearing) { // look away or let go = cancelled; held long enough = torn off
+      if (next !== tearing.model || !fHeld || !isActive()) cancelTear();
+      else {
+        const k = (performance.now() - tearing.t0) / (tearing.seconds * 1000);
+        if (k >= 1) { finishTear(tearing.model); return; }
+        else { bar.style.display = 'block'; fill.style.width = `${Math.round(k * 100)}%`; }
+      }
+    }
     if (next === target) return;
     if (target) setGlow(target, NO_GLOW);
     target = next;
@@ -138,6 +196,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
 
   // Call when leaving the raid, so no glow or prompt stays behind.
   function reset() {
+    cancelTear();
     if (target) setGlow(target, NO_GLOW);
     target = null;
     prompt.style.display = 'none';

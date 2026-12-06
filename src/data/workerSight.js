@@ -11,7 +11,7 @@ export const WORKER_SIGHT = {
   sureAt: 0.6,         // awareness (0..1) from which he counts as having really seen you. A theft inside this needs about 0.7 s of watching in the open.
   grace: 1.5,          // s after he loses sight in which a pickup still counts as seen (you grab it and duck behind a crate: he saw you reach).
   hearScale: 0.8,      // a sober man hears 'raid:noise' events at this share of the radius the drunk guards do (see GUARD_TUNING.noiseRadius).
-  noiseRadius: { gate: 24, grinder: 30, cut: 8, breaker: 40, door: 12, hide: 5, pickup: 12 }, // m, copy of the guards' table: how far each kind of noise carries
+  noiseRadius: { gate: 24, grinder: 30, cut: 8, tear: 26, breaker: 40, door: 12, hide: 5, pickup: 12 }, // m, copy of the guards' table: how far each kind of noise carries
   lookFor: 3,          // s he keeps his head turned toward a noise before going back to what he was doing. Hearing alone NEVER makes him report.
   // Close range: a normal person notices someone 2-3 m away even in the dark and at the edge of his vision.
   closeRange: 4,       // m: inside this the wide "peripheral" cone below counts
