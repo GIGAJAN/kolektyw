@@ -506,8 +506,8 @@ export function createDepot({ camera, player, isPlaying, failRaid, carrying = ()
   // along the south wall, up the east lane past the lorry, and back along the north side.
   // The office fills the north-east corner (x 40.8..54.8), so the east lane turns west at z -9.5, 3 m south of it,
   // and goes north in front of its door (x 36.5), then west along the north lane as before.
-  // The south run goes along z -48.4, between the coal heap and the boiler house (the house, its chimney and the shed fill the south edge).
-  const route2 = [V(9.2, 5.5), V(9.2, -48.4), V(46, -48.4), V(46, -9.5), V(36.5, -9.5), V(36.5, 5.5), V(24, 5.5)];
+  // The south run goes along z -48.75, midway between the goods shed's nav box (z -48) and the boiler house's (z -49.5) (the house, its chimney and the shed fill the south edge).
+  const route2 = [V(9.2, 5.5), V(9.2, -48.75), V(46, -48.75), V(46, -9.5), V(36.5, -9.5), V(36.5, 5.5), V(24, 5.5)];
   // The second crew, КАПИШОН and МУСОР, walk their own beat in the north: the open ground east of the
   // turnouts, up to the far end of the yard and back past the water tower. Nowhere near the other two.
   const routeDuo = [V(20, 62), V(20, 90), V(46, 90), V(52, 60), V(42, 26), V(38, 50)];
