@@ -25,8 +25,10 @@ const LINES = {
 /**
  * guards: () => the GuardPost list. hutDoor: { in, out } world points of the guards' hut doorway.
  * blockers / sightBoxes: the same as the guards get (his eyes). heightAt(x, z): ground height under a point.
+ * spots / bushStand: another depot's work spots ({ x, z, fx, fz }: where he stands, and the point he faces there) and his pee spot
+ * ({ x, z, yaw }); without them the old depot's wagon spots and grove (data/railWorker.js) are used.
  */
-export function createRailWorker({ scene, navGraph, heightAt, blockers = [], sightBoxes = null, guards = () => [], hutDoor = null, seed = null }) {
+export function createRailWorker({ scene, navGraph, heightAt, blockers = [], sightBoxes = null, guards = () => [], hutDoor = null, seed = null, spots = null, bushStand = T.bushStand }) {
   const root = new THREE.Group();          // his place and heading; the model (swapped each raid) hangs in it
   scene.add(root);
   const eyes = createWorkerEyes({ blockers, sightBoxes });
@@ -61,8 +63,8 @@ export function createRailWorker({ scene, navGraph, heightAt, blockers = [], sig
   };
 
   function pickSpots() {
-    const all = [];
-    for (const wag of WAGONS) for (const sx of [-1, 1]) for (const sz of [-1, 1]) all.push({ x: sx * T.spotX, z: wag.z + sz * T.spotDZ, wz: wag.z, side: sx });
+    const all = spots ? spots.slice() : [];
+    if (!spots) for (const wag of WAGONS) for (const sx of [-1, 1]) for (const sz of [-1, 1]) all.push({ x: sx * T.spotX, z: wag.z + sz * T.spotDZ, wz: wag.z, side: sx });
     w.spots = shuffle(all).slice(0, T.spotsPerRaid);
   }
   const setPos = (x, z) => { root.position.set(x, heightAt(x, z), z); };
@@ -158,7 +160,7 @@ export function createRailWorker({ scene, navGraph, heightAt, blockers = [], sig
     eyes.awareness = 0; eyes.sinceSure = Infinity; eyes.lookToward = null; eyes.theftSpot = null; eyes.heardAt = null;
     const s = w.spots[0];
     root.rotation.y = 0;
-    setPos(s.x, s.z + (s.z > s.wz ? 1.5 : -1.5));   // starts near his first spot, not at the origin
+    setPos(s.x, s.z + (s.z > (s.wz ?? s.fz) ? 1.5 : -1.5));   // starts near his first spot, not at the origin
     nextSpot();
   };
 
@@ -191,7 +193,7 @@ export function createRailWorker({ scene, navGraph, heightAt, blockers = [], sig
           if (walk(_v.set(s.x, 0, s.z), T.amble, dt, now)) { w.phase = 'inspect'; w.t = 0; w.dur = between(T.inspectLasts); }
         } else {
           pose = 'inspect';
-          turnTo(Math.atan2(0 - root.position.x, s.wz - root.position.z), dt, 3);   // faces the wagon
+          turnTo(Math.atan2((s.fx ?? 0) - root.position.x, (s.fz ?? s.wz) - root.position.z), dt, 3);   // faces the wagon
           if (w.aroundIn <= 0) {
             const sign = Math.random() < 0.5 ? -1 : 1;
             w.around = { yaw: root.rotation.y + sign * between(L.aroundAngle) * Math.PI / 180, turned: false, hold: between(L.aroundHold), elapsed: 0 };
@@ -204,12 +206,12 @@ export function createRailWorker({ scene, navGraph, heightAt, blockers = [], sig
       }
       case 'toPee': {
         if (look) { turnTo(Math.atan2(look.x - root.position.x, look.z - root.position.z), dt, 2); lookAt(look); break; }
-        if (walk(_v.set(T.bushStand.x, 0, T.bushStand.z), T.amble, dt, now)) { setState('pee'); w.dur = between(T.peeLasts); }
+        if (walk(_v.set(bushStand.x, 0, bushStand.z), T.amble, dt, now)) { setState('pee'); w.dur = between(T.peeLasts); }
         break;
       }
       case 'pee': {
         pose = 'pee';
-        turnTo(T.bushStand.yaw, dt, 3);
+        turnTo(bushStand.yaw, dt, 3);
         w.peeLeft = Math.max(0, w.dur - w.t);
         if (w.t > w.dur) { w.peeIn = between(T.peeEvery); nextSpot(); }
         break;
@@ -305,7 +307,7 @@ export function createRailWorker({ scene, navGraph, heightAt, blockers = [], sig
   api.debug = {
     teleport: (x, z, yaw) => { setPos(x, z); if (yaw !== undefined) root.rotation.y = yaw; startWalk(); },
     pee: () => { w.peeIn = 0; if (w.state === 'work') goPee(); },
-    peeNow: () => { setPos(T.bushStand.x, T.bushStand.z); root.rotation.y = T.bushStand.yaw; setState('pee'); w.dur = 30; },
+    peeNow: () => { setPos(bushStand.x, bushStand.z); root.rotation.y = bushStand.yaw; setState('pee'); w.dur = 30; },
     work: () => nextSpot(),
     alarm: (x, z) => { w.spot.set(x, 0, z); if (w.state === 'work') { setState('alarm'); sounds?.say('alarm'); bubble?.say(LINES.alarm); } },
     guards: () => guards(),

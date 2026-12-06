@@ -376,8 +376,9 @@ export class GuardPost {
    * The railway worker ran up and told him about a theft at `where`. Wakes him like a mate's shout and sends him to the
    * spot with the same 'assist' state (it works for every role; 'investigate' is the young one's own and ends in 'approach'/'aim').
    * Never call it on a guard who is already after you (isHostile).
+   * lineKey: what he says (GUARD_LINES); the signalman's phone call uses 'phoneCheck' (depot2/signalman.js).
    */
-  reportTheft(where) {
+  reportTheft(where, lineKey = 'theftReport') {
     if (this.isHostile() || this.state === 'cordon' || this.shielded()) return false;   // busy with you / ringing the office / paid off
     if (this.rest) {
       this.rest = null;
@@ -387,7 +388,7 @@ export class GuardPost {
     this.caller = null;
     this.lastKnown.copy(where);
     this.arrivedT = 0;
-    this.say('theftReport');
+    this.say(lineKey);
     this.setState('assist');
     return true;
   }

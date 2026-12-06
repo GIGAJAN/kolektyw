@@ -43,12 +43,12 @@ export function createWorkerEyes({ blockers = [], sightBoxes = null } = {}) {
   const clearLine = (from, target) => {
     if (!target) return true;
     if (sightBoxes && blocksSight(from, target, sightBoxes)) return false;
-    if (blockers.length === 0) return true;
+    if (!blockers.query && blockers.length === 0) return true;   // (blockers may be an obstacle grid: obstacleGrid.js)
     _eye.copy(from).setY(from.y + W.eyeHeight);
     _hit.copy(target).sub(_eye);
     const dist = _hit.length();
     _ray.set(_eye, _hit.normalize());
-    for (const box of blockers) {
+    for (const box of blockers.query ? blockers.query(_eye, target) : blockers) {
       if (box.containsPoint(_eye)) continue;
       const p = _ray.intersectBox(box, _hit);
       if (p && _hit.distanceTo(_eye) < dist - 0.3) return false;
