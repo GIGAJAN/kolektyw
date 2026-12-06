@@ -36,6 +36,15 @@ The rules:
 - **Small things** (one edit, a question, a quick check) the conductor just does itself, and so does anything a person explicitly asks it to do itself.
 - **One session per issue, one PR per issue.** Long sessions are the biggest token cost, and one session that builds five features ends in one huge PR nobody can review by playing. Finished one thing in a long session? Open its PR before starting the next.
 
+## ⚙️ Stack and performance rules
+Decided 2026-12-06: **we stay on plain JavaScript + Three.js in the browser. No engine migration.** It fits three non-programmers who review by playing a link, and everything on the wish list (random levels, cables in walls, a flashlight cone blocked by walls, chess multiplayer) fits the stack. Reconsider only if the goal becomes an open world or streamed outdoor areas, high-fidelity models, many dynamic shadows, a Steam release or server-side multiplayer (Godot would be the target). If a request needs that, say so and ask the people before building.
+
+1. **Measure first.** Never do a performance change on a hunch. Before and after, report numbers per place from a headless browser: draw calls (`renderer.info.render.calls`), triangles and frame time. No numbers, no optimisation PR. A hidden browser draws no frames (see `docs/HANDOVER.md`), so count frames first.
+2. **Instancing and merging only where the numbers show a problem** (likely the generated buildings and cable props). Then use `InstancedMesh` or merged geometry for repeated props. Always dispose geometry and textures when a scene ends, and reuse vectors and objects inside per-frame loops (guard AI, sight and audio raycasts) to avoid stutter. Don't do any of this pre-emptively.
+3. **No build step for now.** The "no npm, no bundler" rule stands. If the first load gets slow (346+ files over HTTP), do **not** add a bundler yourself: open an issue proposing a small build in a GitHub Action (esbuild or Vite, deploying to Pages) and let the people decide. This is a deploy detail and would not change how they work.
+4. **No TypeScript.** Plain JS only. The `smoke` check and playing catch what we need.
+5. **No physics library unless a feature truly needs physics** (rope, ragdoll, driving a vehicle). Walking, hand-written collision boxes and cable pulling do not. If one is needed, propose Rapier loaded from a CDN, as an issue first.
+
 ## Git workflow (always)
 - **Never commit to `main` directly.** Create a branch named after the issue, for example `12-stove-burning`.
 - Start from the latest `main`.
