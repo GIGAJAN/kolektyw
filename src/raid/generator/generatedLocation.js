@@ -9,7 +9,7 @@ import { TORCH_TONE } from '../../data/flashlight.js';
 import * as THREE from 'three';
 import { GENERATOR } from '../../data/generator.js';
 import { DEBUG } from '../../debug.js';
-import { createCar } from '../car.js';
+import { parkVehicle } from '../exits.js';
 import { createRng } from './rng.js';
 import { attachSky } from '../../world/sky.js'; // sky, weather, moon (#206)
 import { buildBuilding } from './assemble.js';
@@ -153,13 +153,7 @@ export function makeGeneratedLocation({ id, name, tier, blurb, type, soundsLike 
         vaults?.setItems(built.vaults);
 
         const { yard } = built;
-        car.add(createCar());
-        car.position.set(yard.car.x, 0, yard.car.z);
-        car.rotation.y = yard.car.rot;
-        car.updateMatrixWorld(true);
-        colliders.push(new THREE.Box3().setFromObject(car));
-        spawn.position.set(yard.spawn.x, 0, yard.spawn.z);
-        spawn.lookAt.set(yard.spawn.lookX, 1.7, yard.spawn.lookZ);
+        parkVehicle({ car, spots: yard.exits, spawn, colliders }); // the vehicle you own, and you appear next to it (#304)
 
         if (seedLabel) { seedLabel.textContent = `seed ${seed}`; seedLabel.style.display = 'block'; }
       }
