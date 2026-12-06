@@ -9,6 +9,8 @@ import { createScrapyard } from './market/scrapyard.js';
 import { RAID_LOCATIONS } from './raid/locations.js';
 import { createRaidRuntime } from './raid/raidLocation.js';
 import { DEBUG_SCENE } from './debug.js';
+import { state } from './state.js';
+import { RAID } from './data/raid.js';
 import { initAudio } from './audio/audio.js';
 import { startAcoustics } from './audio/acoustics/index.js';
 import { initTitleScreen } from './ui/titleScreen.js';
@@ -77,6 +79,9 @@ const courtyard = createCourtyard(camera, {
 // ?debug&scene=<id> in the address starts you straight in that location (handy for testing).
 const allPlaces = { ...places, cellar, courtyard };
 const startIn = allPlaces[DEBUG_SCENE] ? DEBUG_SCENE : 'cellar'; // the game starts at home, in the cellar
+// Skipping the trip skips the night-only rule too: start a night-only place at its opening hour.
+const night = RAID.nightOnly[startIn];
+if (night && state.minutes < night.from && state.minutes >= night.to) state.minutes = night.from;
 const views = createViews({ renderer, camera, player, colliders }, allPlaces, startIn);
 
 // Your own body in first person: legs, arms, the flashlight in your hand (src/raid/playerBody.js).
