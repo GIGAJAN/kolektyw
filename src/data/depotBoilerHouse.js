@@ -1,6 +1,20 @@
 // The depot's dead boiler house (kotłownia, КОТЕЛЬНАЯ) in the yard's south-west corner, with its
 // tall chimney and a coal lean-to (#300). All in world metres (north = +z). Used by
 // src/raid/depotBoilerHouse.js and depotBoilerHouseInside.js.
+//
+// NOT PLACED ON ANY MAP YET (decided in #300): the model is finished and can be viewed in
+// tools/boiler-house.html. To put it in the depot later (all of this was built and tested once, see PR #301's
+// first commits a1ee9ac and 3f0c965), in src/raid/depot.js:
+//   1. import createBoilerHouse and BOILER_HOUSE; after the water tower: const boilerHouse = createBoilerHouse();
+//      scene.add(tag(boilerHouse.group, 'brick')); push its colliders, navBoxes and sightBoxes.
+//   2. Doors: append ...boilerHouse.doors at the END of allDoors (door sync goes by index).
+//   3. Hiding: add ...boilerHouse.spots to hiding.setItems and to every guard's searchSpots.
+//   4. Loot: add ...BOILER_HOUSE.loot to the LOOT list (and raise loot.js depot count to [5, 9]).
+//   5. Move the two lying drums at (24.5,-53.8) and (25.3,-54.4) to about (28.0,-55.8) and (28.8,-56.6).
+//   6. Guard route2 (СУХАРЬ) runs along z -55.5 straight through the house: move its south run to
+//      z -48.75, midway between the goods shed's nav box (z -48) and the house's (z -49.5).
+// The numbers below are world metres for that spot; for another place, move x0..x1, z0..z1, the door,
+// windows, chimney, lean-to, boilers and loot together.
 export const BOILER_HOUSE = {
   // the house: outside box, walls and heights
   x0: 14.5, x1: 23.5, z0: -56.8, z1: -49.8,
