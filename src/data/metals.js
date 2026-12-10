@@ -3,6 +3,9 @@
 //
 // volatility = how much the price can jump in one day (0.05 = up to about ±5%).
 // Used later by the fluctuating prices task (#16).
+//
+// Raw scrap (items of kind 'scrap') is NOT here on purpose: it would show up on the price board.
+// Its price per kg is SCRAP.pricePerKg in scrap.js (1.5, a bit under steel's 2).
 export const METALS = {
   steel:         { name: 'Stal',            pricePerKg: 2,      volatility: 0.02 },
   aluminium:     { name: 'Aluminium',       pricePerKg: 14,     volatility: 0.05 },
