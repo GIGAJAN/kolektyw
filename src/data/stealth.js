@@ -159,3 +159,36 @@ export const SLOW_WALK = { speed: 1.8, noise: 0.25 };
 // Falls (#146): from this high you hurt your leg; each hurt leg makes you this much slower;
 // this many in one raid and you're sent home.
 export const FALL = { hurtFrom: 2.5, slowPerInjury: 0.18, sendHomeAt: 3, loudFrom: 0.8 };
+
+// The drunk's eye under the crosshair (#322, src/raid/stealthEye.js, docs/EYE_HUD.md): one eye instead of two bars.
+// How open it is = your visibility against what the nearest guard needs; veins throb with your noise.
+export const EYE_HUD = {
+  redrawEvery: 0.1,     // s between redraws when nothing moves (a person's eye needs no more); blinks redraw at 30 fps
+  size: [96, 48],       // CSS px on screen; the picture itself is 128 x 64 and is blown up with hard pixels
+  below: 14,            // px under the crosshair (the crosshair is 4 px; the eye must not hide what you aim at)
+  opacityCalm: 0.6,     // see-through while nobody is near: it never hides the view
+  opacitySeen: 1,       // full strength once a guard would notice you
+  calmOpen: 0.45,       // no guard near: a half-shut, bored eye (0 shut .. 1 wide)
+  calmOpenLight: 0.2,   // ...opening up to this much more as you stand in the light
+  slitOpen: 0.12,       // visibility 0: a slit, lid almost shut
+  openSmooth: 6,        // 1/s: how fast the lid follows the numbers (a tired lid is slow)
+  openCurve: 2,         // >1: the eye stays narrow until you get close to his threshold, then opens fast (hidden = a real slit)
+  belowTickOpen: 0.8,   // below the threshold the eye opens to this share at most; at or above it: wide open
+  pupil: 6, pupilBright: 3.4, // px (of 128): a torch beam on you shrinks the pupil like a real one
+  veinsMin: 6, veinsMax: 40,  // how many of the veins show: the calm eye has few, a seen one many
+  veinsNoise: 0.3,      // how much your noise level adds to the redness and the throb
+  throbSpeed: 8,        // rad/s: how fast the veins throb at full noise (about 1.3 beats a second)
+  blinkEvery: [4, 7],   // s: a slow blink by itself, like someone who has had a few
+  blinkDouble: 0.25,    // share of blinks that are doubled
+  blinkClose: 0.38,     // s to shut (slow: heavy lids)...
+  blinkOpen: 0.18,      // ...and to open again (faster)
+  blinkHold: 0.06,      // s fully shut
+  blinkDepth: 0.95,     // how shut the lid gets (1 = all the way)
+  swayPx: 1,            // the whole eye drifts +-1 px, slowly, like a swaying head
+  swaySpeed: 0.9,       // rad/s
+  twitchJump: 18,       // noise level rising this much between two redraws = a loud step: the eye twitches 1 px
+  twitchTime: 0.12,     // s
+  rimFlash: 0.4,        // s the red lid rims flash after your noise passes the hearing threshold
+  jitterEvery: 0.4,     // s: a 1 px picture wobble now and then, like unstable PS1 vertices
+  jitterOneIn: 9,       // ...once in this many of those slots
+};

@@ -27,7 +27,7 @@ import { createItemModel } from './itemModel.js';
 import { revealCore } from './cableModels.js';
 import { measureLight, setSurfaceMap } from './stealth.js';
 import { setWaterZones } from './water.js';
-import { createStealthBars } from './stealthBars.js';
+import { createStealthEye } from './stealthEye.js';
 import { LIGHT, FALL } from '../data/stealth.js';
 import { RAID_SOUNDS } from '../data/raidSounds.js';
 import { coolDownHeat } from '../cellar/heat.js';
@@ -51,7 +51,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
   const bag = createBag();
 
   const note = createRaidNote();
-  const bars = createStealthBars(); // HAŁAS and WIDOCZNOŚĆ, 1..100 (one for every raid place)
+  const bars = createStealthEye(); // the drunk's eye under the crosshair: visibility, noise, guard's threshold (one for every raid place)
   let lightTimer = 0;
   let breathTimer = 0; // heavy breathing after a sprint (#139)
 
