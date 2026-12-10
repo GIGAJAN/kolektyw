@@ -27,23 +27,39 @@ export const DEPOT2_LOOT = {
   zones: [
     // ---- low risk: cheap cable ----
     {
-      id: 'car', risk: 'low', count: [7, 8], table: CHEAP, spots: [   // by the car in the bushes and the garages' backs
-        { kind: 'loose', x: 8.5, z: 131, turn: 0.4 }, { kind: 'loose', x: 16.5, z: 130, turn: 1.9 }, { kind: 'rubble', x: 4, z: 138, turn: 0.2 },
-        { kind: 'loose', x: 15, z: 141, turn: 2.6 }, { kind: 'rubble', x: 9, z: 120, turn: 1.2 },
-        { kind: 'wall', x: 11.4, z: 99, snap: true }, { kind: 'wall', x: 11.4, z: 106, snap: true }, { kind: 'facade', x: 8, z: 110.4, snap: true },
-        { kind: 'wall', x: 4.7, z: 103, snap: true }, { kind: 'loose', x: 12, z: 125, turn: 0.9 }, { kind: 'rubble', x: 6, z: 113, turn: 2.1 },
+      id: 'car', risk: 'low', count: [2, 3], table: CHEAP, spots: [   // dumped finds in the bushes by the car (the garages' walls are their own zone)
+        { kind: 'loose', x: 8.5, z: 131, turn: 0.4 }, { kind: 'loose', x: 16.5, z: 130, turn: 1.9 },
+        { kind: 'rubble', x: 4, z: 138, turn: 0.2 }, { kind: 'rubble', x: 9, z: 120, turn: 1.2 },
       ],
     },
     {
-      id: 'ditch', risk: 'low', count: [4, 6], table: CHEAP, spots: [   // the drainage ditch and the culvert's pit
-        { kind: 'loose', x: -85, z: -6, turn: 0 }, { kind: 'loose', x: -58, z: -6.2, turn: 0.3 }, { kind: 'rubble', x: -50, z: -5.8, turn: 0 },
-        { kind: 'loose', x: 58, z: -6, turn: 0 }, { kind: 'loose', x: 85, z: -6.1, turn: 0.2 }, { kind: 'rubble', x: -66, z: 10, turn: 0.5 },
-        { kind: 'loose', x: -65.6, z: 11.6, turn: 1.2 }, { kind: 'loose', x: 48, z: -6, turn: 0.1 },
+      id: 'garages', risk: 'low', count: [4, 4], table: CHEAP, spots: [   // the four brick boxes (x 5..11, z 95..110, 2.8 m): east and west backs, the two ends
+        { kind: 'wall', x: 11.4, z: 96.9, snap: true }, { kind: 'inWall', x: 11.4, z: 100.6, snap: true },
+        { kind: 'wall', x: 11.4, z: 104.4, snap: true }, { kind: 'wall', x: 11.4, z: 108.1, snap: true },
+        { kind: 'wall', x: 4.6, z: 96.9, snap: true }, { kind: 'wall', x: 4.6, z: 100.6, snap: true },
+        { kind: 'inWall', x: 4.6, z: 104.4, snap: true }, { kind: 'wall', x: 4.6, z: 108.1, snap: true },
+        { kind: 'facade', x: 8, z: 94.8, h: 0.4, length: 2, snap: true }, { kind: 'facade', x: 8, z: 110.2, h: 0.4, length: 2, snap: true },
+      ],
+    },
+    {
+      id: 'ditch', risk: 'low', count: [4, 5], table: CHEAP, spots: [   // cable in the dug-up furrow along the drainage ditch (z -6, floor 0.6 m down; not at the culvert x -66)
+        { kind: 'trench', x: -96, z: -6 }, { kind: 'trench', x: -89, z: -6.1 }, { kind: 'trench', x: -82, z: -5.9 }, { kind: 'trench', x: -75, z: -6 },
+        { kind: 'trench', x: -60, z: -6.1 }, { kind: 'trench', x: -53.5, z: -6 }, { kind: 'trench', x: -47.8, z: -6 },
+        { kind: 'trench', x: 47.8, z: -6 }, { kind: 'trench', x: 54, z: -5.9 }, { kind: 'trench', x: 61, z: -6 }, { kind: 'trench', x: 68, z: -6.1 },
+        { kind: 'trench', x: 75, z: -6 }, { kind: 'trench', x: 82, z: -6 }, { kind: 'trench', x: 89, z: -5.9 }, { kind: 'trench', x: 96, z: -6 },
+        { kind: 'rubble', x: -50, z: -5.8, turn: 0 }, { kind: 'rubble', x: -66, z: 10, turn: 0.5 },   // dumped finds: beside the ditch, in the culvert's pit
+      ],
+    },
+    {
+      id: 'poles', risk: 'low', count: [1, 2], table: CHEAP, spots: [   // down a pole from the line above: the main line's masts (6.5 m, face to the station side) and the works yard's lamp posts (3.4 m)
+        { kind: 'overhead', x: -90, z: -3.38, nx: 0, nz: -1 }, { kind: 'overhead', x: -45, z: -3.38, nx: 0, nz: -1 },
+        { kind: 'overhead', x: 45, z: -3.38, nx: 0, nz: -1 }, { kind: 'overhead', x: 90, z: -3.38, nx: 0, nz: -1 },
+        { kind: 'overhead', x: -69.85, z: 60, nx: 1, nz: 0, h: 0.5, length: 2.3 }, { kind: 'overhead', x: -80.15, z: 66, nx: -1, nz: 0, h: 0.5, length: 2.3 },
       ],
     },
     // ---- medium risk ----
     {
-      id: 'warehouse', risk: 'medium', count: [9, 12], table: MEDIUM, spots: [   // inside (floor 1.1 m up) and on its outer walls
+      id: 'warehouse', risk: 'medium', count: [8, 9], table: MEDIUM, spots: [   // inside (floor 1.1 m up) and on its outer walls
         { kind: 'wall', x: 31, y: 1.1, z: 24.2, snap: true }, { kind: 'wall', x: 34, y: 1.1, z: 24.2, snap: true },
         { kind: 'inWall', x: 44, y: 1.1, z: 24.2, snap: true }, { kind: 'wall', x: 53, y: 1.1, z: 24.2, snap: true },
         { kind: 'wall', x: 29, y: 1.1, z: 15.4, snap: true }, { kind: 'inWall', x: 45, y: 1.1, z: 15.4, snap: true },
@@ -53,31 +69,68 @@ export const DEPOT2_LOOT = {
       ],
     },
     {
-      id: 'boiler', risk: 'medium', count: [3, 5], table: MEDIUM, spots: [   // outside the boiler house (a closed brick box)
+      id: 'boiler', risk: 'medium', count: [3, 4], table: MEDIUM, spots: [   // outside the boiler house (a closed brick box)
         { kind: 'wall', x: 49.9, z: 70, snap: true }, { kind: 'facade', x: 55, z: 66.1, snap: true },
         { kind: 'wall', x: 57, z: 73.9, snap: true }, { kind: 'facade', x: 60.1, z: 69, snap: true },
         { kind: 'wall', x: 49.9, z: 67, snap: true }, { kind: 'wall', x: 57, z: 65.8, snap: true },
       ],
     },
     {
-      id: 'station', risk: 'medium', count: [5, 6], table: MEDIUM, spots: [   // the station building (floor 0.38 m up) and its wing
+      id: 'station', risk: 'medium', count: [4, 5], table: MEDIUM, spots: [   // the station building (floor 0.38 m up) and its wing
         { kind: 'wall', x: -9, y: 0.38, z: -12.4, snap: true }, { kind: 'wall', x: 7, y: 0.38, z: -12.4, snap: true },
         { kind: 'inWall', x: -11.6, y: 0.38, z: -8, snap: true }, { kind: 'wall', x: 11.6, y: 0.38, z: -11, snap: true },
         { kind: 'inWall', x: -5, y: 0.38, z: -5.6, snap: true }, { kind: 'wall', x: -3, y: 0.38, z: -17.4, snap: true },
         { kind: 'facade', x: -3, z: -18.3, snap: true },
+        { kind: 'overhead', x: -7, z: -13.3, h: 0.6, length: 2.6, snap: true }, { kind: 'overhead', x: 3.5, z: -18.4, h: 0.5, length: 2.4, snap: true },   // service drops from the line
+      ],
+    },
+    {
+      id: 'guardHut', risk: 'medium', count: [2, 3], table: MEDIUM, spots: [   // the guards' hut (x 33.5..38.5, z -13..-7, 2.4 m); they come back to it
+        { kind: 'wall', x: 33.3, z: -10, snap: true }, { kind: 'wall', x: 36, z: -6.8, snap: true }, { kind: 'facade', x: 37.4, z: -6.8, h: 0.4, length: 1.8, snap: true },
+        { kind: 'wall', x: 34.5, z: -13.2, snap: true }, { kind: 'inWall', x: 38.7, z: -9.5, snap: true }, { kind: 'wall', x: 34, z: -10, snap: true },
+      ],
+    },
+    {
+      id: 'oilShed', risk: 'medium', count: [2, 3], table: MEDIUM, spots: [   // the oil shed (x -97..-94, z 78..82, 2.6 m): outside and the bare inner west wall between the barrels
+        { kind: 'wall', x: -95.5, z: 77.6, snap: true }, { kind: 'facade', x: -95.5, z: 82.4, h: 0.4, length: 1.9, snap: true },
+        { kind: 'wall', x: -93.8, z: 78.6, snap: true }, { kind: 'wall', x: -96.6, z: 80, snap: true },
+      ],
+    },
+    {
+      id: 'waterTower', risk: 'medium', count: [1, 2], table: CHEAP, spots: [   // the water tower's straight panels (7 m tall); a feed line comes down it
+        { kind: 'overhead', x: -50, z: -14, h: 0.9, length: 2.4, snap: true }, { kind: 'facade', x: -50, z: -20, h: 1.2, length: 2.5, snap: true },
+        { kind: 'wall', x: -47.1, z: -17, snap: true },
       ],
     },
     // ---- high risk: the good cable ----
     {
-      id: 'signalBox', risk: 'high', count: [3, 5], table: RICH, spots: [   // relay room below (racks, walls)
+      id: 'signalBox', risk: 'high', count: [4, 5], table: RICH, spots: [   // relay room below (racks, walls)
         { kind: 'wall', x: -85.2, z: -11, snap: true }, { kind: 'wall', x: -87, z: -13, snap: true },
         { kind: 'inWall', x: -88.6, z: -8.5, snap: true }, { kind: 'wall', x: -85, z: -8.5, snap: true },
         { kind: 'wall', x: -86, z: -10, snap: true }, { kind: 'wall', x: -88, z: -12, snap: true },
+        // the upper floor (slab top 3.2 m): the north and east walls, clear of the desk on the south wall and the stairs on the west
+        { kind: 'wall', x: -88, y: 3.2, z: -13.6, snap: true }, { kind: 'inWall', x: -85.6, y: 3.2, z: -13.6, snap: true }, { kind: 'wall', x: -84.4, y: 3.2, z: -11.5, snap: true },
       ],
     },
-    { id: 'office', risk: 'high', count: [3, 5], table: RICH, spots: 'office' },   // desks and cabinets: office.lootSpots (the building's own)
     {
-      id: 'graveyard', risk: 'high', count: [9, 12], table: RICH, spots: [   // wagon sides, the locomotive, heaps
+      id: 'substation', risk: 'high', count: [3, 4], table: RICH, spots: [   // the transformer hut (x -56.6..-53.4, z 61.2..64.8, 3 m): kept clear of the alarm cabinet on the inner north wall (x -55.6..-54.7)
+        { kind: 'wall', x: -55, z: 60.8, snap: true }, { kind: 'overhead', x: -53.2, z: 63.4, h: 0.6, length: 1.9, snap: true }, { kind: 'inWall', x: -53.2, z: 62, snap: true },
+        { kind: 'wall', x: -55.8, z: 65.2, snap: true }, { kind: 'facade', x: -54, z: 65.2, h: 0.5, length: 2, snap: true }, { kind: 'wall', x: -56.8, z: 61.8, snap: true },
+        { kind: 'wall', x: -55.8, z: 61.7, snap: true },   // inside, on the south wall, west of the transformer
+      ],
+    },
+    {
+      id: 'worksNave', risk: 'high', count: [4, 5], table: RICH, spots: [   // the high nave (x -95..-79, z 104..154): walls, the pit sides (floor -1.6) and the sides of the loco and the wagon on the jacks
+        { kind: 'wall', x: -94.2, z: 119, snap: true }, { kind: 'inWall', x: -94.2, z: 127, snap: true }, { kind: 'wall', x: -79.8, z: 125, snap: true },
+        { kind: 'inWall', x: -79.8, z: 138, snap: true }, { kind: 'wall', x: -87, z: 153.2, snap: true }, { kind: 'wall', x: -87, z: 104.8, snap: true },
+        { kind: 'wall', x: -91.3, z: 134, y: -1.6, h: 0.7, snap: true }, { kind: 'wall', x: -89.7, z: 119, y: -1.6, h: 0.7, snap: true },
+        { kind: 'wall', x: -84.3, z: 125, y: -1.6, h: 0.7, snap: true }, { kind: 'wall', x: -82.7, z: 120, y: -1.6, h: 0.7, snap: true },
+        { kind: 'machine', x: -88.8, z: 126, y: 0.5, snap: true }, { kind: 'machine', x: -92.2, z: 125, y: 0.5, snap: true }, { kind: 'machine', x: -84.8, z: 134, y: 1.9, snap: true },
+      ],
+    },
+    { id: 'office', risk: 'high', count: [3, 4], table: RICH, spots: 'office' },   // desks and cabinets: office.lootSpots (the building's own)
+    {
+      id: 'graveyard', risk: 'high', count: [8, 9], table: RICH, spots: [   // wagon sides, the locomotive, heaps
         { kind: 'machine', x: 44, z: 99.6, y: 0.85, snap: true }, { kind: 'machine', x: 55.5, z: 99.6, y: 0.85, snap: true }, { kind: 'machine', x: 67, z: 96.4, y: 0.85, snap: true },
         { kind: 'machine', x: 82, z: 99.6, y: 0.85, snap: true }, { kind: 'machine', x: 52, z: 106.4, y: 0.85, snap: true }, { kind: 'machine', x: 63.4, z: 109.6, y: 0.85, snap: true },
         { kind: 'machine', x: 79, z: 106.4, y: 0.85, snap: true }, { kind: 'machine', x: 90.5, z: 109.6, y: 0.85, snap: true }, { kind: 'machine', x: 55, z: 120.4, y: 0.85, snap: true },
@@ -86,7 +139,7 @@ export const DEPOT2_LOOT = {
       ],
     },
     {
-      id: 'workshops', risk: 'high', count: [6, 8], table: RICH, spots: [   // the works' sawtooth wing: rooms along x -79..-57, z 106..152
+      id: 'workshops', risk: 'high', count: [4, 5], table: RICH, spots: [   // the works' sawtooth wing: rooms along x -79..-57, z 106..152
         { kind: 'wall', x: -66, z: 115.5, snap: true }, { kind: 'wall', x: -65, z: 116.5, snap: true }, { kind: 'wall', x: -62, z: 128.5, snap: true },
         { kind: 'wall', x: -72, z: 127.5, snap: true }, { kind: 'inWall', x: -68, z: 140.5, snap: true }, { kind: 'wall', x: -70, z: 141.5, snap: true },
         { kind: 'wall', x: -71, z: 151.2, snap: true }, { kind: 'machine', x: -74.5, z: 147, snap: true }, { kind: 'machine', x: -60.5, z: 148.2, snap: true },
