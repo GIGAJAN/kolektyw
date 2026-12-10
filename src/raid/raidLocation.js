@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { createBag } from './bag.js';
 import { peekView } from './keyhole.js'; // while peeking through a keyhole the torch follows that view
 import { createPickupSystem } from './pickup.js';
+import { createScrapSystem } from './scrapHeaps.js';
 import { createExtraction } from './extraction.js';
 import { createRaidTimer, flashlightStrength } from './raidTimer.js';
 import { markShadowCasters } from './shadowCasters.js';
@@ -126,6 +127,8 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     const carUse = createInteraction(camera, made.car, { text: 'Odjedź do piwnicy', onUse: () => driveHome(), maxDistance: 3 });
     // Look at a cable and press F. Only while you're on this raid and playing.
     const pickup = createPickupSystem(camera, scene, made.pickups, bag, isPlaying, { failRaid });
+    // Steel scrap heaps (#338), only in places that have them: hold F at a full heap.
+    const scrap = made.scrapHeaps ? createScrapSystem({ camera, scene, heapSet: made.scrapHeaps, bag, isActive: isPlaying }) : null;
     let extraction = null;
     if (made.extraction) {
       extraction = createExtraction({
@@ -160,6 +163,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         let n = 0;
         for (const m of made.pickups) if (m.userData.netId === undefined) m.userData.netId = n++;
         pickup.reset();
+        scrap?.reset();
         extraction?.object.position.copy(made.car.getWorldPosition(new THREE.Vector3()));
       },
       update(dt) {
@@ -188,6 +192,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         scrapyard.update();
         extraction?.update(dt, camera.position);
         pickup.update();
+        scrap?.update();
         // Only offer "[F] Odjedź" while you're playing, not on the pause screen.
         if (player.isActive()) carUse.update();
         else carUse.reset();
@@ -200,6 +205,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         here = null;
         extraction?.cancel();
         pickup.reset();
+        scrap?.reset();
         carUse.reset();
         bag.show(false);
         bars.show(false);

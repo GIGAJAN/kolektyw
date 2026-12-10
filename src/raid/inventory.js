@@ -6,6 +6,7 @@
 import { ITEMS } from '../data/items.js';
 import { PLAYER } from '../data/player.js';
 import { TOOLS } from '../data/tools.js';
+import { SCRAP, rawScrapValue } from '../data/scrap.js';
 import { INVENTORY as INV, sizeOf } from '../data/inventory.js';
 import { COLORS, FONT } from '../ui/menuKit.js';
 import { openPanel, closePanel } from '../ui/uiLock.js';
@@ -211,6 +212,9 @@ function detailsHtml(id) {
   } else if (it.kind === 'electronics') {
     lines.push('Elektronika: srebro, złoto i miedź w środku.');
     lines.push('<span style="opacity:.7">W piwnicy: rozbierz na stole do elektroniki.</span>');
+  } else if (it.kind === 'scrap') {
+    lines.push(`Złom stalowy: ok. ${fmt(it.weightKg * SCRAP.yield)} kg stali, w skupie ok. ${Math.round(rawScrapValue(id))} rub.`);
+    lines.push('<span style="opacity:.7">W piwnicy: przetop na stal albo sprzedaj w skupie.</span>');
   } else {
     lines.push(`Kosztowność: w lombardzie ok. ${it.pawnValue} rub.`);
   }
