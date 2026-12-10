@@ -1,9 +1,9 @@
 # The drunk's eye: one stealth indicator instead of two bars (#322)
 
-> **Status: PLAN, agreed on 6 December 2026, not built yet.** It replaces the two stealth bars
+> **Status: BUILT (#322): `src/raid/stealthEye.js` + `eyeDraw.js`, numbers in `EYE_HUD` in `src/data/stealth.js`. Planned and agreed on 6 December 2026.** It replaces the two stealth bars
 > HAŁAS / WIDOCZNOŚĆ (`src/raid/stealthBars.js`) with one bloodshot, tired eye under the crosshair.
 > Live sketch: open `tools/eye-preview.html` (three fixed states plus an eye driven by sliders).
-> Build it with the `zlomiarz-stealth` worker.
+> (`stealthBars.js` is gone; there was no "show bars" setting.)
 
 ## 1. Why
 

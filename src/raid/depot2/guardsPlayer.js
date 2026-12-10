@@ -9,7 +9,7 @@ import { NET_MSG as M } from '../../data/depot2Guards.js';
 import { isOnline, myRole, myNetId, send, sendTo } from '../../net/net.js';
 import { createDepotHud } from '../depotHud.js';
 import { createCuffScene } from '../cuffScene.js';
-import { setAlarmNoise } from '../stealthBars.js';
+import { setAlarmNoise } from '../stealthEye.js';
 
 const flat2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
