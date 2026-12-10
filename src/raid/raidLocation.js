@@ -18,6 +18,7 @@ import { createBag } from './bag.js';
 import { peekView } from './keyhole.js'; // while peeking through a keyhole the torch follows that view
 import { createPickupSystem } from './pickup.js';
 import { createExtraction } from './extraction.js';
+import { createExitMarkers } from './exitMarkers.js';
 import { createRaidTimer, flashlightStrength } from './raidTimer.js';
 import { markShadowCasters } from './shadowCasters.js';
 import { createFlashlight, flashlightOn, setFlashlight, toggleFlashlight, batteryDrain, lightGivesAway } from './flashlight.js';
@@ -126,6 +127,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     const carUse = createInteraction(camera, made.car, { text: 'Odjedź do piwnicy', onUse: () => driveHome(), maxDistance: 3 });
     // Look at a cable and press F. Only while you're on this raid and playing.
     const pickup = createPickupSystem(camera, scene, made.pickups, bag, isPlaying, { failRaid });
+    const exitMarkers = createExitMarkers({ camera, target: made.car });
     let extraction = null;
     if (made.extraction) {
       extraction = createExtraction({
@@ -187,12 +189,14 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         }
         scrapyard.update();
         extraction?.update(dt, camera.position);
+        exitMarkers.update();
         pickup.update();
         // Only offer "[F] Odjedź" while you're playing, not on the pause screen.
         if (player.isActive()) carUse.update();
         else carUse.reset();
       },
       onLeave() {
+        exitMarkers.hide();
         sounds.stop(); // first, so a problem in made.onLeave can never leave ambience running
         made.onLeave?.();
         // Whatever you dropped stays behind: gone when you leave.
