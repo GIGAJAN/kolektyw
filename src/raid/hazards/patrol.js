@@ -9,7 +9,7 @@ import { PATROL_TUNING as T } from '../../data/guards.js';
 import { attachSound, playBuffer, isAudioReady } from '../../audio/audio.js';
 import { raidBuffer } from '../sounds/raidSounds.js';
 import { Patrol } from '../patrolAI.js';
-import { setWatchers } from '../stealthBars.js';
+import { setWatchers } from '../stealthEye.js';
 
 // route: [{x, z}] loop. colliders: the location's shared list (walls block their sight).
 export function createPatrol({ route, colliders, doors = [], scene, camera, hud, failRaid, isPlaying }) {

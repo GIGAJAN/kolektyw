@@ -1,7 +1,7 @@
 // Depot raid HUD: the health bar for baton blows (no label), the guard's subtitles
 // (only when the settings turn them on, and only for lines within speech range), his prompt
 // ("E — zapłać 40…"), the red edge when a blow lands and the "ZŁAPANY" / "POBITY" flash.
-// The two stealth bars (HAŁAS / WIDOCZNOŚĆ) are shared by every raid place: stealthBars.js.
+// The stealth eye (replaces the HAŁAS / WIDOCZNOŚĆ bars) is shared by every raid place: stealthEye.js.
 // Built from JavaScript, shown only while you're in the depot.
 import { settings } from '../ui/settings.js';
 

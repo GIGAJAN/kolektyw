@@ -14,6 +14,7 @@ let crouching = false;
 let lying = false;     // V: prone (#147)
 let covered = false;   // something solid right over your head (a wagon, a table)
 let skyline = false;   // up on a wagon roof: an outline against the sky
+let beamOnYou = 0;      // 0..1: a guard's torch beam on you right now (the HUD eye's pupil)
 let torchSeen = 0;      // 0..1: your torch's give-away that shows outside (0 = off or shut in), see measureLight
 let hidingIn = false;  // inside a wardrobe / locker / wagon (#152)
 let movingNow = true;  // posture changes are instant, only the light itself is throttled
@@ -49,6 +50,8 @@ export function currentVisibility() {
   return hidingIn ? light : Math.max(light, torchSeen);
 }
 // 0 still, 1 walking, 2 running (detection.js): movement is what the corner of a guard's eye catches.
+/** 0..1: how strongly a guard's torch beam lights you (the HUD eye's pupil shrinks). */
+export const currentBeam = () => beamOnYou;
 export const currentMoveLevel = () => moveLevelOf(movingNow, runningNow);
 export const isCrouching = () => crouching;
 export const isProne = () => lying;
@@ -166,6 +169,7 @@ function lightsOf(scene) {
 // you up, it gives you away (flashlightOn). Called a few times a second; posture is applied later, in currentVisibility().
 export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, colliders = null, aim = null }) {
   let light = LIGHT.base + skyLight;
+  beamOnYou = 0;
   for (const o of lightsOf(scene)) {
     if (o === own || o.userData.ownFill || !o.visible || o.intensity <= 0) continue;
     if (o.isDirectionalLight) {
@@ -190,7 +194,9 @@ export function measureLight(scene, pos, { own, flashlightOn, givesAway = 1, col
     if (!kLamp) continue;
     if (o.isSpotLight && isGuardTorch(o)) {
       // A guard's torch: a beam on you lights you up almost fully, however far away he is.
-      light += kLamp * beamStrength(Math.acos(Math.min(1, _d.dot(_dir))), o.angle, Math.sqrt(d2), o.distance || 30);
+      const beam = kLamp * beamStrength(Math.acos(Math.min(1, _d.dot(_dir))), o.angle, Math.sqrt(d2), o.distance || 30);
+      light += beam;
+      beamOnYou = Math.max(beamOnYou, Math.min(1, beam));
     } else light += kLamp * LIGHT.perLamp * o.intensity / (1 + d2);
   }
   // Your torch gives you away only if its light gets out (rays through the colliders, lightEscape.js).

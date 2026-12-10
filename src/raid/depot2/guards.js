@@ -9,7 +9,7 @@ import { createGuardSounds } from '../sounds/guardSounds.js';
 import { createHutSounds } from '../sounds/hutSounds.js';
 import { createSpeechBubble, createAwarenessMark, canHearLine } from '../guardBubble.js';
 import { currentNoise, currentVisibility, currentBodyPoints, currentHidden } from '../stealth.js';
-import { setWatchers } from '../stealthBars.js';
+import { setWatchers } from '../stealthEye.js';
 import { createRailWorker } from '../workerAI.js';
 import { createHiding } from '../hiding.js';
 import { createKennel } from '../dogKennel.js';

@@ -19,6 +19,7 @@ import { peekView } from './keyhole.js'; // while peeking through a keyhole the 
 import { createPickupSystem } from './pickup.js';
 import { createScrapSystem } from './scrapHeaps.js';
 import { createExtraction } from './extraction.js';
+import { createExitMarkers } from './exitMarkers.js';
 import { createRaidTimer, flashlightStrength } from './raidTimer.js';
 import { markShadowCasters } from './shadowCasters.js';
 import { createFlashlight, flashlightOn, setFlashlight, toggleFlashlight, batteryDrain, lightGivesAway } from './flashlight.js';
@@ -28,7 +29,7 @@ import { createItemModel } from './itemModel.js';
 import { revealCore } from './cableModels.js';
 import { measureLight, setSurfaceMap } from './stealth.js';
 import { setWaterZones } from './water.js';
-import { createStealthBars } from './stealthBars.js';
+import { createStealthEye } from './stealthEye.js';
 import { LIGHT, FALL } from '../data/stealth.js';
 import { RAID_SOUNDS } from '../data/raidSounds.js';
 import { coolDownHeat } from '../cellar/heat.js';
@@ -52,7 +53,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
   const bag = createBag();
 
   const note = createRaidNote();
-  const bars = createStealthBars(); // HAŁAS and WIDOCZNOŚĆ, 1..100 (one for every raid place)
+  const bars = createStealthEye(); // the drunk's eye under the crosshair: visibility, noise, guard's threshold (one for every raid place)
   let lightTimer = 0;
   let breathTimer = 0; // heavy breathing after a sprint (#139)
 
@@ -129,6 +130,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     const pickup = createPickupSystem(camera, scene, made.pickups, bag, isPlaying, { failRaid });
     // Steel scrap heaps (#338), only in places that have them: hold F at a full heap.
     const scrap = made.scrapHeaps ? createScrapSystem({ camera, scene, heapSet: made.scrapHeaps, bag, isActive: isPlaying }) : null;
+    const exitMarkers = createExitMarkers({ camera, target: made.car });
     let extraction = null;
     if (made.extraction) {
       extraction = createExtraction({
@@ -191,6 +193,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         }
         scrapyard.update();
         extraction?.update(dt, camera.position);
+        exitMarkers.update();
         pickup.update();
         scrap?.update();
         // Only offer "[F] Odjedź" while you're playing, not on the pause screen.
@@ -198,6 +201,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         else carUse.reset();
       },
       onLeave() {
+        exitMarkers.hide();
         sounds.stop(); // first, so a problem in made.onLeave can never leave ambience running
         made.onLeave?.();
         // Whatever you dropped stays behind: gone when you leave.

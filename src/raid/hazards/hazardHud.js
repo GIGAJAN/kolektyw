@@ -1,5 +1,5 @@
 // A small HUD for building dangers: the radiation dose bar (unlabelled) and a warning line.
-// The noise / visibility bars are the shared ones in src/raid/stealthBars.js.
+// The noise / visibility eye is the shared one in src/raid/stealthEye.js.
 // Built from JavaScript; hidden unless a hazard shows it.
 export function createHazardHud() {
   const root = document.createElement('div');
