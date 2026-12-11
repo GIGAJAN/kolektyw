@@ -21,13 +21,23 @@ export const EXTRACT_SECONDS = {
   scrap_beam:     { hands: null, crowbar: 10,   wrench: null, angle_grinder: 5 },
 };
 
-// How loud pulling a piece out is, per tool. Relative numbers (0 = silent, 1 = a medium clang);
-// #339 turns them into real noise radii and tunes them.
+// How loud pulling a piece out is, per tool (#339). `level` is the noise on the HAŁAS bar (0..1, x100; 1 = as loud as
+// running): a guard hears level x ~32 m in the open on a quiet night (hearRunning 30-36 m), walls muffle it.
+// `hold` = s the bar stays up after each clang (the grinder is one long whine, so it bridges the gap between events).
+// kind 'grinder' = the same event as cutting thick cable (carries 50 m, guards.js / workerSight.js noiseRadius.grinder).
 export const EXTRACT_NOISE = {
-  hands:         0.6,
-  crowbar:       0.7,
-  wrench:        0.25,
-  angle_grinder: 1.6,
+  hands:         { level: 0.7, hold: 0.6, kind: 'pickup' },   // ~22 m: dragging and banging steel rods and rims on gravel
+  crowbar:       { level: 0.8, hold: 0.6, kind: 'pickup' },   // ~26 m: levering with a bar adds a metallic screech and sharp knocks
+  wrench:        { level: 0.18, hold: 0.6, kind: 'pickup' },  // ~6 m: unscrewing nuts, a few small ratchet clicks
+  angle_grinder: { level: 1.6, hold: 1.2, kind: 'grinder' },  // ~50 m: a cutting disc screams through steel, one of the loudest things on a night yard
+};
+
+// What you hear while pulling (one per clang, src/raid/scrapHeaps.js): a buffer from raidSounds.js, how loud, how fast/slow it is played.
+export const EXTRACT_SOUND = {
+  hands:         { buffer: 'creak', volume: 0.3,  rate: 1.0 },    // scraping metal
+  crowbar:       { buffer: 'creak', volume: 0.4,  rate: 0.8 },    // lower and harder: a bar groaning
+  wrench:        { buffer: 'click', volume: 0.22, rate: 0.7 },    // small ratchet clicks
+  angle_grinder: { buffer: 'grind', volume: 0.55, rate: 1.0 },    // the same whine as cutting a thick cable
 };
 
 /** Seconds to pull `itemId` out with `toolId` ('hands' for none), or null if it can't be done. */
