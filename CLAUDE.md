@@ -34,6 +34,8 @@ The rules:
 - **Merge** (only when a person says so): `gh pr ready <n>`, wait for the `smoke` check with `gh pr checks <n> --watch` (about 3–4 minutes; auto-merge is off in this repo), then `gh pr merge <n> --merge`, `git checkout main && git pull`.
 - **Keep for the conductor:** tricky 3D maths (rotations, collision boxes, stairs, jump heights), cross-cutting refactors, anything needing a decision from the people.
 - **Small things** (one edit, a question, a quick check) the conductor just does itself, and so does anything a person explicitly asks it to do itself.
+- **Token and effort priorities.** Cheapest tool that answers: `grep`/`sed -n` > Read of a range > an `Explore` agent (`model: "haiku"`) for a wide search > a worker. Workers run Sonnet at medium effort (set in their files); don't raise it unless a person asks. Keep Opus/high effort for the conductor's own design calls and 3D maths. Independent calls go in one message; shell steps chain in one Bash call.
+- **Terse.** To the people: what changed for the player + **How to test**, nothing else (no tool narration, no recap). Worker reports follow the 12-line shape in `zlomiarz-dev.md`; pass on only what matters.
 - **One session per issue, one PR per issue.** Long sessions are the biggest token cost, and one session that builds five features ends in one huge PR nobody can review by playing. Finished one thing in a long session? Open its PR before starting the next.
 
 ## ⚙️ Stack and performance rules
