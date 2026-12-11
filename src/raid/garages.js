@@ -369,6 +369,10 @@ export function createGarageRow({ count = G.count, seed = 1, doors = null, groun
   if (position) group.position.copy(position);
   group.rotation.y = yaw;
   group.updateMatrixWorld(true);
+  // Box3 colliders stay axis aligned: at a yaw that is not a quarter turn they grow into big squares that block the alley.
+  // Rows at an angle need stepped colliders (a later depot stage); until then only quarter turns are safe.
+  const q = yaw / (Math.PI / 2);
+  if (Math.abs(q - Math.round(q)) > 1e-3) console.warn('createGarageRow: yaw', yaw, 'is not a quarter turn; colliders will be oversized');
   for (const c of colliders) c.applyMatrix4(group.matrixWorld);
   return { group, colliders, garages, lamp: lampObj, width: W, stats, update: (t) => lampObj?.update(t) };
 }
