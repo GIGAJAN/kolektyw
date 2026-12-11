@@ -1,0 +1,83 @@
+# The space elevator build site in the courtyard (port of src/cellar/elevatorSite.js): LOOK only, no donating logic yet.
+# bake_place.gd adds this node to the courtyard (place_setup.json "elevatorSite"). Under it:
+#   Look      = places/courtyard/elevator_site.glb: every part of the site, one top-level node per part
+#   Colliders = StaticBody3D per box the JS site makes solid, with meta "from_stage" (the stage it appears at)
+# `stage` is what the JS game keeps in state.elevator.stage: 0 = marked ground and a junk pile (a new game),
+# 1 foundation, 2 tower, 3 power, 4 tether, 5 control, 6 launch (capsule on its platform). Parts of stage n show for stage >= n.
+# Debug builds only: F6 steps through stages 0..6 so every stage can be looked at.
+extends Node3D
+
+const GameData := preload("res://scripts/game_data.gd")
+const PaletteScript := preload("res://scripts/palette.gd")
+
+const LAST_STAGE := 6
+# Top-level node names in the glb (set in src/cellar/elevatorSite.js): "Marking" only for stage 0, "Junk" always, "StageN_*" from N on.
+const NAME_RE := "^(Marking|Junk|Stage(\\d)_\\w+)$"
+
+@export_range(0, 6) var stage := 0:
+	set = set_stage
+
+var _parts: Array[Dictionary] = []   # { node, from, until }
+var _label: Label
+var _ready_done := false
+
+func _ready() -> void:
+	var re := RegEx.new()
+	re.compile(NAME_RE)
+	var look := get_node_or_null("Look")
+	if look != null:
+		for n in look.find_children("*", "Node3D", true, false):
+			var hit := re.search(String(n.name))
+			if hit == null:
+				continue
+			var from := 0
+			var until := LAST_STAGE
+			if hit.get_string(1) == "Marking":
+				until = 0
+			elif hit.get_string(2) != "":
+				from = int(hit.get_string(2))
+			_parts.append({"node": n, "from": from, "until": until})
+	if OS.is_debug_build():
+		var hud := CanvasLayer.new()
+		hud.layer = 2  # above the retro pass, so the text stays crisp
+		add_child(hud)
+		_label = Label.new()
+		_label.add_theme_color_override("font_color", PaletteScript.TEXT_PAPER)
+		_label.add_theme_color_override("font_outline_color", PaletteScript.PANEL_DARK)
+		_label.add_theme_constant_override("outline_size", 6)
+		_label.add_theme_font_size_override("font_size", 16)
+		_label.position = Vector2(16, 12)
+		hud.add_child(_label)
+	_ready_done = true
+	_apply()
+
+func set_stage(value: int) -> void:
+	stage = clampi(value, 0, LAST_STAGE)
+	if _ready_done:
+		_apply()
+
+func _apply() -> void:
+	for p in _parts:
+		(p["node"] as Node3D).visible = stage >= int(p["from"]) and stage <= int(p["until"])
+	var colliders := get_node_or_null("Colliders")
+	if colliders != null:
+		for body in colliders.get_children():
+			var on := stage >= int(body.get_meta("from_stage", 0))
+			for shape in body.get_children():
+				if shape is CollisionShape3D:
+					(shape as CollisionShape3D).set_deferred("disabled", not on)
+	if _label != null:
+		_label.text = "WINDA, etap %d z %d: %s   [F6 = następny etap]" % [stage, LAST_STAGE, _stage_name()]
+
+func _stage_name() -> String:
+	if stage == 0:
+		return "wytyczony plac i złom"
+	var stages := GameData.load_data("elevator")["ELEVATOR_STAGES"] as Array
+	return String((stages[stage - 1] as Dictionary)["name"])
+
+func _input(event: InputEvent) -> void:
+	if not OS.is_debug_build() or not (event is InputEventKey):
+		return
+	var k := event as InputEventKey
+	if k.pressed and not k.echo and k.physical_keycode == KEY_F6:
+		set_stage((stage + 1) % (LAST_STAGE + 1))

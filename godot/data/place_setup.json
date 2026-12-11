@@ -1,6 +1,7 @@
 {
   "_comment": "Hand-written (not generated), like godot_tuning.json. What bake_place.gd adds to a place on top of the JS export: doors, sounds, dust, sky details. One key per place id. Sounds: the .wav files in places/<id>/sounds/ are the JS recipes rendered to files; the numbers (volume, gap, position, unitSize = JS refDistance) are copied from src/cellar/courtyardAudio.js, cellarAudio.js and data/cellarSounds.js.",
   "courtyard": {
+    "elevatorSite": { "glb": "elevator_site", "stage": 0 },
     "doors": [
       { "position": [-6, 1.05, 11.9], "text": "Zejdź do piwnicy", "target": "cellar", "maxDistance": 2.6 }
     ],

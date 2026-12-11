@@ -98,6 +98,7 @@ export function createCourtyard(camera, { goTo, isPlaying = () => true }) {
 
   return {
     scene, colliders,
+    site, // the build site, so tools/export_place.js can export its stages one by one
     // You come up the stairs from the basement door, facing the build site.
     spawn: { position: new THREE.Vector3(YARD.doorX + 2, 0, YARD.doorZ - 4), lookAt: new THREE.Vector3(0, 3, -3) },
     far: 450, // the sky sphere and the tether are far away
