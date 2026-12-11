@@ -7,6 +7,9 @@ const NO_ROAD_NEEDED = new Set(['table', 'dock', 'platform', 'scale', 'tank', 'b
 // Small objects reached on foot: the signal box and the water tower stand by the tracks on purpose.
 const ON_FOOT = new Set(['nastawnia', 'wieza', 'budka', 'trafo', 'dystr', 'dworzec']);
 
+// A building may be several rectangles (an L, a T, an annex): checks use each part.
+const partsOf = (i) => i.parts || [i.rect];
+const anyPart = (i, f) => partsOf(i).some(f);
 function circleRect(x, z, r) { return { x0: x - r, x1: x + r, z0: z - r, z1: z + r }; }
 function fenceSegs(f) { const s = []; for (let i = 1; i < f.pts.length; i++) s.push([f.pts[i - 1], f.pts[i]]); return s; }
 function segDist([a, b], x, z) { return distToLine([{ x: a[0], z: a[1] }, { x: b[0], z: b[1] }], x, z); }
@@ -42,6 +45,7 @@ function roadCentre(r, step = 0.5) {
 
 export function runChecks(plan) {
   const { RAIL, TRACKS, FENCES, ROADS, PATHS, CROSSINGS, ITEMS, BRIDGE, VEHICLES, TREES, TANKS, MAP } = plan;
+  const ELEVATED = plan.ELEVATED || [], UP = [...(plan.STAIRS_UP || []), ...(plan.LADDERS || [])];
   const bad = [], done = [];
   const fail = (group, msg) => bad.push({ group, msg });
   const byId = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
@@ -66,7 +70,7 @@ export function runChecks(plan) {
     const A = all[a], B = all[b];
     if (A.in === B.id || B.in === A.id) continue;
     if ((A.onPlatform && B.id === 'peron') || (B.onPlatform && A.id === 'peron')) continue;
-    if (rectOverlap(A.rect, B.rect)) fail('kolizje', `${label(A)} nachodzi na ${label(B)}`);
+    if (anyPart(A, (a) => anyPart(B, (b) => rectOverlap(a, b)))) fail('kolizje', `${label(A)} nachodzi na ${label(B)}`);
   }
   for (const i of [...solids, ...vehicles]) if (i.in && !rectInside(i.rect, byId[i.in].rect)) fail('kolizje', `${label(i)} wystaje poza ${label(byId[i.in])}`);
   for (const s of stairs) if (s.onPlatform && !rectInside(s.rect, byId.peron.rect)) fail('kolizje', 'schody kładki wystają poza peron');
@@ -79,8 +83,14 @@ export function runChecks(plan) {
     if (rectGap(circleRect(...TANKS[a]), byId.tankH.rect) < 0.5) fail('kolizje', 'zbiornik leżący dotyka okrągłego');
   }
   for (const t of trees) for (const i of [...all]) {
-    if (i.id === 'bund' || i.kind === 'lot') { if (rectOverlap(circleRect(t.x, t.z, 0.4), i.rect)) fail('drzewa', `drzewo w ${label(i)}`); continue; }
-    if (rectGap(circleRect(t.x, t.z, t.r), i.rect) < 0.5) fail('drzewa', `drzewo przy ${label(i)} (korona dotyka)`);
+    if (i.id === 'bund' || i.kind === 'lot') { if (anyPart(i, (p) => rectOverlap(circleRect(t.x, t.z, 0.4), p))) fail('drzewa', `drzewo w ${label(i)}`); continue; }
+    if (anyPart(i, (p) => rectGap(circleRect(t.x, t.z, t.r), p) < 0.5)) fail('drzewa', `drzewo przy ${label(i)} (korona dotyka)`);
+  }
+  for (const i of solids.filter((i) => i.parts)) {
+    i.parts.forEach((a, k) => {
+      if (i.parts.some((b, m) => m !== k && rectOverlap(a, b))) fail('kolizje', `${label(i)}: części budynku nachodzą na siebie`);
+      if (!i.parts.some((b, m) => m !== k && rectGap(a, b) < 0.01)) fail('kolizje', `${label(i)}: część budynku nie przylega do reszty`);
+    });
   }
   done.push('budynki, place, auta, schody i drzewa na siebie nie nachodzą');
 
@@ -95,7 +105,7 @@ export function runChecks(plan) {
       if (i.dockFor) min = i.dockFor === t.id ? RAIL.dock : need;
       if (i.onPlatform) min = 2.6;  // stairs on the platform: clear of the edge zone
       if (i.kind === 'scale' || i.id === 'bund' && t.narrow) continue;
-      const d = rectToLine(i.rect, t.pts);
+      const d = Math.min(...partsOf(i).map((p) => rectToLine(p, t.pts)));
       if (d < min - 0.01) fail('skrajnia', `${label(i)}: ${d.toFixed(2)} m od osi toru ${t.id} (min. ${min} m)`);
     }
     for (const tr of trees) {
@@ -115,7 +125,7 @@ export function runChecks(plan) {
   // 4. Roads: nothing stands on a road; roads keep clear of tracks except at a marked crossing.
   for (const r of ROADS) for (const i of [...solids, ...vehicles, ...stairs]) {
     if (i.onRoad || i.kind === 'platform') continue;
-    const hit = rectSamples(i.rect, 0.25, true).some(([x, z]) => onRoad(r, x, z, 0.05));
+    const hit = partsOf(i).flatMap((p) => rectSamples(p, 0.25, true)).some(([x, z]) => onRoad(r, x, z, 0.05));
     if (hit) fail('drogi', `${label(i)} stoi na drodze (${r.label || r.id})`);
   }
   for (const r of ROADS) for (const tr of trees) {
@@ -133,7 +143,7 @@ export function runChecks(plan) {
   // 5. Access: every building has a road within 8 m.
   for (const i of solids) {
     if (NO_ROAD_NEEDED.has(i.kind) || i.in || ON_FOOT.has(i.id)) continue;
-    const pts = rectSamples(i.rect, 0.5);
+    const pts = partsOf(i).flatMap((p) => rectSamples(p, 0.5));
     const near = ROADS.some((r) => pts.some(([x, z]) => {
       for (const [dx, dz] of [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8], [4, 0], [-4, 0], [0, 4], [0, -4]]) if (onRoad(r, x + dx, z + dz)) return true;
       return false;
@@ -163,7 +173,7 @@ export function runChecks(plan) {
     }
     for (const op of ops) if (!used.has(op)) fail('płoty', `brama/dziura w płocie ${f.id} przy (${op.a.join(', ')}) do niczego nie prowadzi`);
     for (const i of [...solids, ...vehicles]) {
-      const d = Math.min(...rectSamples(i.rect, 0.5).map(([x, z]) => Math.min(...segs.map((s) => segDist(s, x, z)))));
+      const d = Math.min(...partsOf(i).flatMap((p) => rectSamples(p, 0.5)).map(([x, z]) => Math.min(...segs.map((s) => segDist(s, x, z)))));
       const min = LOT_KINDS.has(i.kind) ? 1 : 1.5;
       const inside = f.id === 'works' && i.id === 'peron';
       if (!inside && d < min - 0.01) fail('płoty', `${label(i)} ${d.toFixed(2)} m od płotu ${f.id} (min. ${min} m)`);
@@ -207,6 +217,40 @@ export function runChecks(plan) {
   const north = stairs.find((x) => x.id === 'stairsN').rect;
   if (!ROADS.some((r) => onRoad(r, (north.x0 + north.x1) / 2, north.z1 + 0.3))) fail('kładka', 'schody kładki nie dochodzą do drogi');
   done.push('kładka: schody północne kończą się przy drodze, południowe stoją na peronie');
+
+  // 9. Height: every raised floor can be reached; it keeps clear of wagons, tracks and roads below.
+  const near = (a, b) => rectGap(a, b) < 0.1;
+  const reached = new Set(ELEVATED.filter((e) => e.via || UP.some((u) => Math.abs(u.to - e.h) < 0.01 && near(u.rect, e.rect))).map((e) => e.id));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const e of ELEVATED) if (!reached.has(e.id) && ELEVATED.some((o) => reached.has(o.id) && o.h === e.h && near(o.rect, e.rect))) { reached.add(e.id); grew = true; }
+  }
+  for (const e of ELEVATED) {
+    const name = e.label || e.id;
+    if (!reached.has(e.id)) fail('wysokość', `${name} (+${e.h} m): nie ma na niego wejścia`);
+    for (const t of TRACKS) {
+      if (t.narrow && e.h >= 2.5) continue;  // wheelsets roll at knee height
+      const d = rectToLine(e.rect, t.pts);
+      if (d === 0 && e.h < 5.5) fail('wysokość', `${name} (+${e.h} m) nad torem ${t.id}: za nisko (min. 5,5 m)`);
+      if (d > 0 && d < 1.7 - 0.01) fail('wysokość', `${name}: ${d.toFixed(2)} m od osi toru ${t.id}, wagon zahaczy (min. 1,7 m)`);
+    }
+    for (const r of ROADS) {
+      if (rectSamples(e.rect, 0.25, true).some(([x, z]) => onRoad(r, x, z, 0.05)) && e.h < 4.7) fail('wysokość', `${name} (+${e.h} m) nad drogą: za nisko (min. 4,7 m)`);
+    }
+  }
+  // Stairs and ladders stand on the ground: not on roads or other buildings, 2.5 m from a track axis.
+  for (const u of UP) {
+    for (const i of [...solids, ...vehicles]) {
+      if (i.id === u.host || i.id === u.in) continue;
+      if (anyPart(i, (p) => rectOverlap(p, u.rect))) fail('wysokość', `schody/drabina ${u.id} nachodzą na ${label(i)}`);
+    }
+    for (const r of ROADS) if (rectSamples(u.rect, 0.2, true).some(([x, z]) => onRoad(r, x, z, 0.05))) fail('wysokość', `schody/drabina ${u.id} stoją na drodze`);
+    for (const t of TRACKS) {
+      const d = rectToLine(u.rect, t.pts), min = u.host ? 2.5 : RAIL.clear;
+      if (d < min - 0.01) fail('wysokość', `schody/drabina ${u.id}: ${d.toFixed(2)} m od osi toru ${t.id} (min. ${min} m)`);
+    }
+  }
+  if (ELEVATED.length) done.push('antresole, pomosty i kładki: na każdą prowadzą schody albo drabina; nad torem min. 5,5 m, nad drogą 4,7 m, z boku toru 1,7 m od osi');
 
   return { bad, done };
 }

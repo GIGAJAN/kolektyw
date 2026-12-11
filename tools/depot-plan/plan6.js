@@ -24,7 +24,8 @@ const STRAIGHT_FROM_TABLE = 18;
 // ---- The works siding: from the transfer table east, down to the goods track ----
 // Pieces walked from the table eastwards: straight, right curve R, straight, left curve R,
 // then the 1:9 turnout's own curve, ending parallel on the goods track (the turnout toe).
-const TABLE = { x0: -22, x1: -6, z0: 14.3, z1: 72, stopZ: 17 };
+// 26 m long: a 24.5 m passenger coach fits; the halls end 2 m west of the pit.
+const TABLE = { x0: -32, x1: -6, z0: 14.3, z1: 71.5, stopZ: 17 };
 const GOODS_Z = 9.6;
 function sidingPieces(th) {
   const a = Math.atan(1 / 9), R = RAIL.minR;
@@ -114,7 +115,7 @@ export const ROADS = [
   { id: 'yardTurn', rect: { x0: 82, x1: 96, z0: 43, z1: 54 }, label: 'plac' },
   { id: 'station', w: 5, pts: [[-22.5, -41], [-22.5, -24.5], [22.5, -24.5], [22.5, -41]] },
   { id: 'shedRoad', w: 5, pts: [[22.5, -34.5], [90, -34.5]] },
-  { id: 'shedStub1', w: 4, pts: [[63, -32], [63, -30]] },
+  { id: 'shedStub1', w: 4, pts: [[63, -32], [63, -28]] },
   { id: 'shedStub2', w: 4, pts: [[84, -32], [84, -30]] },
 ];
 export const PATHS = [
@@ -144,16 +145,22 @@ export const AREAS = [
 // hall complex, lot = low yard or stack, table = transfer table pit, dock = loading dock, platform.
 // in: drawn inside another item (may overlap it). tracks listed in `through` may enter it.
 const R = (id, kind, x0, x1, z0, z1, label, extra = {}) => ({ id, kind, rect: { x0, x1, z0, z1 }, label, ...extra });
+// A building made of touching rectangles [x0, x1, z0, z1, label?]; the first one is the main block.
+const B = (id, kind, parts, label, extra = {}) => {
+  const ps = parts.map(([x0, x1, z0, z1, l]) => ({ x0, x1, z0, z1, label: l }));
+  const rect = { x0: Math.min(...ps.map((p) => p.x0)), x1: Math.max(...ps.map((p) => p.x1)), z0: Math.min(...ps.map((p) => p.z0)), z1: Math.max(...ps.map((p) => p.z1)) };
+  return { id, kind, rect, parts: ps, label, ...extra };
+};
 export const ITEMS = [
   // The hall complex: every track is served by the transfer table.
   R('przybudowka', 'old', -88, -42, 94, 99, 'przybudówka (obecna)'),
-  R('warsztaty', 'old', -88, -42, 72, 94, 'warsztaty, dach „piła” (obecne)\nobróbka, zestawy kołowe, wózki'),
+  R('warsztaty', 'old', -88, -42, 72, 94, 'warsztaty, dach „piła” (obecne)\nobróbka, zestawy kołowe, wózki', { roof: 'saw' }),
   R('kuznia', 'hall', -42, -24, 72, 90, 'kuźnia, spawalnia'),
   R('socjal', 'hall', -42, -31, 90, 96, 'pom. socjalne'),
-  R('halaLok', 'old', -88, -24, 55, 72, 'HALA LOKOMOTYW (obecna, obrócona)'),
-  R('halaWag', 'hall', -88, -24, 31.5, 55, 'HALA WAGONOWA', { big: true, labelAt: [-56, 45.5] }),
-  R('lakiernia', 'hall', -88, -24, 23, 31.5, 'LAKIERNIA (ściana ogniowa, osobny wyciąg)', { labelAt: [-56, 25.3] }),
-  R('table', 'table', TABLE.x0, TABLE.x1, TABLE.z0, TABLE.z1, 'PRZESUWNICA 16 m'),
+  R('halaLok', 'old', -88, -34, 55, 72, 'HALA LOKOMOTYW (obecna, obrócona), dach szedowy', { roof: 'saw', labelAt: [-58, 57.8] }),
+  R('halaWag', 'hall', -88, -34, 31.5, 55, 'HALA WAGONOWA, dach szedowy', { roof: 'saw', labelAt: [-58, 51.9] }),
+  R('lakiernia', 'hall', -88, -34, 23, 31.5, 'LAKIERNIA (ściana ogniowa, osobny wyciąg)', { labelAt: [-58, 27.05] }),
+  R('table', 'table', TABLE.x0, TABLE.x1, TABLE.z0, TABLE.z1, 'PRZESUWNICA 26 m'),
   R('magFarb', 'new', -73, -66, 14.5, 21, 'magazyn\nfarb'),
   R('trafo', 'oldObj', -50, -44, 14.5, 20, 'stacja\ntrafo'),
   // East of the transfer table.
@@ -161,19 +168,20 @@ export const ITEMS = [
   R('placWoz', 'lot', -4, 7, 45.5, 58, 'plac wózków\nwagonowych'),
   R('wegiel', 'oldObj', -3, 7, 66, 76, 'skład węgla'),
   R('kotlownia', 'oldObj', -3, 6, 78, 85, 'kotłownia\n(obecna)', { labelAt: [0.9, 81.2] }),
-  R('dyrekcja', 'oldObj', -5, 8, 88.5, 98.5, 'biuro / dyrekcja\n(obecny kantor)'),
+  B('dyrekcja', 'oldObj', [[-5, 8, 88.5, 96], [-1, 4, 96, 98.5]], 'biuro / dyrekcja\n(obecny kantor)'),
   R('portiernia', 'new', 19, 23, 38, 42, 'portiernia'),
   R('parkUAZ', 'lot', 18, 25, 46, 54, 'parking UAZ\n(obecny)'),
-  R('stolowka', 'new', 18, 25, 58, 73, 'stołówka,\nłaźnia'),
-  R('magMat', 'new', 18, 25, 79, 98, 'magazyn\nmateriałów'),
+  B('stolowka', 'new', [[18, 25, 64, 73], [19.5, 25, 58, 64, 'łaźnia']], 'stołówka'),
+  B('magMat', 'new', [[18, 25, 79, 94], [19.5, 25, 94, 98]], 'magazyn\nmateriałów', { labelAt: [22.2, 91.6] }),
   // North of the ring road.
   R('placKol', 'lot', -88, -66, 112, 142, 'plac zestawów kołowych', { labelAt: [-77, 137.5] }),
   R('wiata', 'oldObj', -86, -70, 115, 131, 'wiata kół\n(obecna)', { in: 'placKol', labelAt: [-81.8, 123] }),
   R('sprez', 'new', -54, -48, 112, 118, 'sprężarkownia'),
   // The foundry was doubled (#368 review): melting, moulding and fettling bays under one roof.
-  R('odlewnia', 'new', -46, -23, 112, 139, 'ODLEWNIA\ntopialnia, formiernia,\noczyszczalnia odlewów', { big: true }),
+  B('odlewnia', 'new', [[-46, -31, 112, 139], [-31, -23, 112, 130, 'oczyszczalnia\nodlewów'], [-31, -25, 130, 137, 'topialnia']],
+    'ODLEWNIA\nformiernia', { roof: 'ridge' }),
   R('sklBlach', 'lot', -50, -28, 143, 153, 'skład blach i profili'),
-  R('garaz', 'new', -20, -6, 112, 122, 'garaż zakładowy'),
+  B('garaz', 'new', [[-20, -6, 112, 122], [-20, -14, 122, 125.5, 'biuro']], 'garaż zakładowy'),
   R('placZlomu', 'lot', -3, 8, 112, 125, 'plac złomu', { labelAt: [2.5, 121.5] }),
   R('kontenery', 'oldObj', -1, 6, 114, 117, 'kontenery (obecne)', { in: 'placZlomu' }),
   R('parkCiez', 'lot', 17, 25, 110, 126, 'parking\nciężarówek', { labelAt: [21, 123.5] }),
@@ -182,7 +190,7 @@ export const ITEMS = [
   R('bund', 'bund', -8, 24, 134, 152, 'zbiorniki oleju napędowego (obwałowanie)', { labelAt: [8, 150.3] }),
   R('tankH', 'tank', -5, 9, 135.5, 138.5, '', { in: 'bund' }),
   // Warehouse yard.
-  R('magazyn', 'oldObj', 67, 95, 32, 42, 'magazyn (obecny, przesunięty)'),
+  B('magazyn', 'oldObj', [[67, 95, 32, 42], [67, 73, 42, 44.5]], 'magazyn (obecny, przesunięty)'),
   R('rampa', 'dock', 67, 95, 27.9, 32, 'rampa', { dockFor: 'whSiding' }),
   R('budkaWag', 'new', 58.5, 63.5, 40, 44.5, 'budka\nwagowego'),
   R('waga', 'scale', 59, 77, 46.2, 50.8, 'waga samochodowa 18 m', { onRoad: true }),
@@ -198,14 +206,13 @@ export const ITEMS = [
   R('nastawnia', 'oldObj', P.signalBox.x0, P.signalBox.x1, P.signalBox.z0, P.signalBox.z1, 'nastawnia'),
   R('wieza', 'oldObj', P.waterTower.x - 2.5, P.waterTower.x + 2.5, P.waterTower.z - 2.5, P.waterTower.z + 2.5, 'wieża ciśnień', { round: true, labelOut: [0, -4.5] }),
   R('budka', 'oldObj', P.guardHut.x - 2.5, P.guardHut.x + 2.5, P.guardHut.z - 2, P.guardHut.z + 2, 'budka\nstrażników', { labelOut: [0, -4.2] }),
-  R('lokomotywownia', 'new', 56, 96, -22.5, -9.5, 'LOKOMOTYWOWNIA', { through: ['shed1', 'shed2'] }),
-  R('warsztatLok', 'new', 58, 68, -30, -24, 'warsztat\nlokomotywowni'),
+  B('lokomotywownia', 'new', [[56, 96, -22.5, -9.5], [58, 68, -28, -22.5, 'warsztat'], [70, 77, -25, -22.5]], 'LOKOMOTYWOWNIA', { through: ['shed1', 'shed2'], labelAt: [76, -11.2] }),
   R('piaskownica', 'new', 80, 88, -30, -24, 'piaskownica'),
 ];
 
 // Round tanks inside the bund (x, z, radius) and the boiler chimney.
 export const TANKS = [[-1, 144, 5], [11, 144, 5], [20, 145, 2.5]];
-export const CHIMNEYS = [[5, 84, 0.7], [-25.5, 136.5, 1.1]];  // boiler house, foundry cupola
+export const CHIMNEYS = [[5, 84, 0.7], [-28, 135, 1.1]];  // boiler house, foundry cupola
 
 // The footbridge: deck over the tracks, stairs at both ends (the south stairs run along the platform).
 export const BRIDGE = {
@@ -237,8 +244,7 @@ export const NOTES = [
   { at: [99.5, -26.5], text: 'tory z mgły →', small: true, alignRight: true },
   { at: [96, 28], text: '← z mgły', small: true, alignRight: true },
   { at: [-77, 103.2], text: 'tor do toczenia zestawów (przejazd w jezdni)', small: true },
-  { at: [-12, 81.8], text: 'ciepłociąg', small: true, color: '#d9c27a' },
-  { at: [-51, 109.2], text: 'sprężone powietrze', small: true, color: '#9fc0c9' },
+  { at: [-49.6, 105], text: 'sprężone powietrze', small: true, color: '#9fc0c9', align: 'left' },
 ];
 // Pipes drawn as dotted lines: heat main, compressed air, oil.
 export const PIPES = [
@@ -269,7 +275,8 @@ export const LOGISTICS = [
 ];
 export const GAME_NOTES = [
   'Dwie węglarki stoją dziś na torze ładunkowym przy x 84–95, tuż za Z5 (x ≈ 82): przy budowie przesunąć je w mgłę.',
-  'Przesuwnica 16 m mieści wagon towarowy i lokomotywę manewrową (SM42: 14 m), nie wagon osobowy (24 m).',
+  'Przesuwnica 26 m mieści wagon osobowy (24,5 m), towarowy i lokomotywę manewrową; dłuższe wagony (26,4 m) już nie.',
+  'Hale skrócone do 54 m: na tor wchodzą 2 wagony osobowe albo 3 towarowe.',
 ];
 
 // What changed against the hand-edited draft in PR #367 (shown in the side panel).
@@ -277,12 +284,79 @@ export const CHANGES = [
   'Malarnia w osobnym budynku bez toru zniknęła: lakiernia to południowa nawa hali (tor 1 z przesuwnicy).',
   'Tor dojazdowy liczony, nie rysowany: łuki R150 (było ok. R55 i R72, podpis R190), 10 m prostej między łukami, rozjazd Z5 1:9 i wykolejnica. Wjeżdża przez wschodni płot prawie prostopadle, więc ścięty narożnik i brama pod 45° nie są potrzebne.',
   'Brama torowa przesuwna: słupki 3,4 i 4 m od osi toru (było 2,3–2,5 m), skrzydło nie wjeżdża na tor.',
-  'Przesuwnica 16 m (była 11,7 m); krótkie tory za nią służą wózkom, nie wagonom.',
+  'Przesuwnica 26 m na wagony osobowe (była 11,7 m), kosztem hal: są o 10 m krótsze. Krótkie tory za nią służą wózkom, nie wagonom.',
   'Kładka: schody północne 5 m od toru, kończą się przy drodze; południowe biegną wzdłuż peronu.',
   'Magazyn: rampa przy bocznicy (1,9 m od osi), waga zaraz za bramą placu, droga do wagi nie kończy się na ścianie.',
   'Alejka garaży łączy się z drogą zwykłym skrzyżowaniem, bez wystającego półkola.',
   'Pompownia poza obwałowaniem, przy końcu drogi; ciężarówka na parkingu, nie przodem do płotu.',
   'Plac zestawów kołowych przy warsztatach (z torem do toczenia), plac wózków przy przesuwnicy, złom przy odlewni, skład szyn przy torze dojazdowym.',
   'Nowe: dojazd do kuźni, portiernia przy bramie wschodniej, magazyn farb, garaż zakładowy przy drodze.',
-  'Odlewnia dwa razy większa (23 × 27 m, z kominem żeliwiaka), skład blach węższy (22 × 10 m) przy płocie.',
+  'Odlewnia dwa razy większa (hala formierni, niższa oczyszczalnia, topialnia z kominem żeliwiaka), skład blach węższy (22 × 10 m) przy płocie.',
+  'Hala wagonowa i hala lokomotyw z dachem szedowym (jak warsztaty), świetliki od północy.',
+  'Budynki nie są już same prostokąty: odlewnia, dyrekcja (przedsionek od drogi), garaż z biurem, stołówka z łaźnią, magazyny z biurami, lokomotywownia z dobudowanym warsztatem.',
+];
+
+// ---- Height: mezzanines, work platforms and catwalks (h = floor height in metres) ----
+// They stand above the ground plan, so they may pass over buildings. Each one is reached by stairs or a
+// ladder that ends at its height, through a building (via), or from a touching catwalk at the same height.
+// Beside a track a raised floor keeps 1.7 m from the axis (clear of a wagon's body); over a track it
+// needs 5.5 m, over a road 4.7 m.
+const E = (id, x0, x1, z0, z1, h, label, extra = {}) => ({ id, rect: { x0, x1, z0, z1 }, h, label, ...extra });
+export const ELEVATED = [
+  // Wagon hall: roof-access platforms between the tracks, the crane walkway along the north wall.
+  E('pomWag1', -78, -40, 36.9, 40.1, 3.8, 'pomost'),
+  E('pomWag2', -78, -40, 43.9, 47.1, 3.8, 'pomost'),
+  E('suwWag', -88, -34, 54.2, 55, 8, 'chodnik suwnicy'),
+  // Locomotive hall.
+  E('pomLok', -78, -40, 62.4, 65.6, 3.2, 'pomost dachowy'),
+  E('suwLok', -88, -34, 71.2, 72, 9, 'chodnik suwnicy'),
+  // Paint shop: painting platforms on both sides of the wagon.
+  E('pomLakS', -76, -40, 23.3, 26.1, 3, 'pomost lakierniczy'),
+  E('pomLakN', -76, -40, 29.9, 31.2, 3, ''),
+  // Workshop: tool and parts store on a mezzanine.
+  E('antWar', -88, -70, 87, 93.5, 3.5, 'antresola: narzędziownia'),
+  // Foundry: cupola charging platform outside, crane walkway in the moulding hall.
+  E('zasyp', -31, -23, 137, 139, 6, 'pomost zasypowy'),
+  E('suwOdl', -46, -45.2, 112, 139, 7, ''),
+  // Pipe bridges with a walkway: heat main to the forge, compressed air over the ring road.
+  E('estCiep', -24, -3, 80.9, 82.1, 5, 'estakada ciepłociągu'),
+  E('estPow', -51.6, -50.4, 99, 112, 5.5, ''),
+  // Coal conveyor gallery from the coal store into the boiler house (entered from inside it).
+  E('galWeg', 1.2, 2.8, 74, 79.5, 7, '', { via: 'kotlownia' }),
+  // Oil tanks: a walkway across both tank roofs; the tanker loading gantry by the pump house.
+  E('dachZb', -6, 16, 143.4, 144.6, 10, 'kładka po dachach zbiorników'),
+  E('nalewak', 16, 17, 127, 132.5, 3.4, ''),
+  // Materials store: shelving mezzanine. Locomotive shed: sanding platform between the tracks.
+  E('antMag', 18.5, 24.5, 80, 88, 3, ''),
+  E('pomPiask', 64, 92, -17.3, -14.7, 3.5, 'pomost piaskowania'),
+];
+// Stairs up (rect, the height they reach, the building they stand in) and ladders (x0..z1, height).
+export const STAIRS_UP = [
+  { id: 'stWag1', rect: { x0: -84, x1: -78, z0: 37.6, z1: 39.4 }, to: 3.8, host: 'halaWag' },
+  { id: 'stWag2', rect: { x0: -84, x1: -78, z0: 44.6, z1: 46.4 }, to: 3.8, host: 'halaWag' },
+  { id: 'stLok', rect: { x0: -84, x1: -78, z0: 63.1, z1: 64.9 }, to: 3.2, host: 'halaLok' },
+  { id: 'stLak', rect: { x0: -82, x1: -76, z0: 23.4, z1: 25.2 }, to: 3, host: 'lakiernia' },
+  { id: 'stWar', rect: { x0: -70, x1: -64.5, z0: 91.5, z1: 93.3 }, to: 3.5, host: 'warsztaty' },
+  { id: 'stZasyp', rect: { x0: -24.8, x1: -23, z0: 139, z1: 146 }, to: 6 },
+  { id: 'stMag', rect: { x0: 18.5, x1: 20.3, z0: 88, z1: 91.5 }, to: 3, host: 'magMat' },
+];
+export const LADDERS = [
+  { id: 'drWag', rect: { x0: -87.8, x1: -87, z0: 53.4, z1: 54.2 }, to: 8, host: 'halaWag' },
+  { id: 'drLok', rect: { x0: -87.8, x1: -87, z0: 70.4, z1: 71.2 }, to: 9, host: 'halaLok' },
+  { id: 'drLak', rect: { x0: -76.8, x1: -76, z0: 30.5, z1: 31.3 }, to: 3, host: 'lakiernia' },
+  { id: 'drOdl', rect: { x0: -45.2, x1: -44.4, z0: 112.2, z1: 113 }, to: 7, host: 'odlewnia' },
+  { id: 'drCiep', rect: { x0: -4.4, x1: -3.6, z0: 80.1, z1: 80.9 }, to: 5 },
+  { id: 'drPow', rect: { x0: -51.4, x1: -50.6, z0: 112, z1: 112.8 }, to: 5.5, host: 'sprez' },
+  { id: 'drZb', rect: { x0: -6.8, x1: -6, z0: 143.6, z1: 144.4 }, to: 10, in: 'bund' },
+  { id: 'drNal', rect: { x0: 16, x1: 17, z0: 126.2, z1: 127 }, to: 3.4 },
+  { id: 'drPiask', rect: { x0: 92, x1: 92.8, z0: -16.4, z1: -15.6 }, to: 3.5, host: 'lokomotywownia' },
+];
+PIPES.push({ color: '#d9c27a', pts: [[84, -24], [84, -17.3]] });
+NOTES.push({ at: [35.2, 6.8], text: 'kładka +7,2', small: true, align: 'left' });
+export const VERTICAL = [
+  'Hale: pomosty między torami (+3,2 i +3,8 m) z schodami od strony kozłów, chodniki suwnic pod dachem (+8 i +9 m) z drabiną w narożniku.',
+  'Lakiernia: pomosty po obu stronach wagonu (+3 m). Warsztaty i magazyn materiałów: antresole (+3–3,5 m).',
+  'Odlewnia: pomost zasypowy żeliwiaka (+6 m) ze schodami z zewnątrz, chodnik suwnicy (+7 m).',
+  'Estakady: ciepłociąg z kotłowni do kuźni (+5 m), sprężone powietrze nad drogą (+5,5 m); galeria przenośnika węgla (+7 m).',
+  'Zbiorniki: drabina i kładka po dachach (+10 m), nalewak cystern (+3,4 m). Lokomotywownia: pomost piaskowania (+3,5 m).',
 ];

@@ -1,7 +1,7 @@
 // Draws the depot plan on a 2D canvas: the map at SCALE px per metre plus a side panel
 // (legend, automatic checks, logistics). Colours are the plan's own palette (#367).
 export const SCALE = 8;
-const PANEL = 540;
+const PANEL = 720;
 
 const C = {
   out: '#3d4232', works: '#4d4a3f', yardGround: '#4a473c', thicket: '#2f3527', cemetery: '#444636',
@@ -12,6 +12,11 @@ const C = {
   tree: '#5a3a26', text: '#ffffff', darkText: '#2e2620', note: '#d9c27a', panel: '#0d0e0b',
 };
 const LIGHT = new Set(['new', 'oldObj', 'dock', 'tank']);
+const STEEL = { fill: 'rgba(127,166,184,0.5)', hatch: 'rgba(207,227,236,0.45)', edge: '#cfe3ec', text: '#e6f3f8' };
+function shade(hex, d) {
+  const n = parseInt(hex.slice(1), 16), c = (v) => Math.max(0, Math.min(255, v + d));
+  return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`;
+}
 
 export function drawPlan(canvas, plan, checks) {
   const { MAP } = plan, S = SCALE;
@@ -74,10 +79,47 @@ export function drawPlan(canvas, plan, checks) {
       g.strokeStyle = '#2a2926'; g.lineWidth = 2; g.stroke();
       return;
     }
+    if (i.parts) { drawParts(i); roof(i); return; }
     g.fillStyle = C[i.kind] || C.oldObj; g.fillRect(x, y, w, h);
+    roof(i);
     g.strokeStyle = i.kind === 'table' ? C.tableEdge : '#2a2926'; g.lineWidth = i.kind === 'table' ? 2.5 : 2;
     g.strokeRect(x + 1, y + 1, w - 2, h - 2);
     if (i.kind === 'dock') { g.strokeStyle = '#6f6a5c'; g.lineWidth = 1; for (let k = x + 6; k < x + w; k += 8) { g.beginPath(); g.moveTo(k, y + 2); g.lineTo(k, y + h - 2); g.stroke(); } }
+  }
+  // A building of several touching rectangles: one outline round the whole shape, a thin line
+  // where a lower annex meets the main block (a step in the roof), annexes a shade darker.
+  function drawParts(i) {
+    const bw = 2;
+    g.fillStyle = '#2a2926'; for (const p of i.parts) g.fillRect(...rect(p));
+    i.parts.forEach((p, k) => { const [px, py, pw, ph] = rect(p); g.fillStyle = k ? shade(C[i.kind], -14) : C[i.kind]; g.fillRect(px + bw, py + bw, pw - 2 * bw, ph - 2 * bw); });
+    for (const a of i.parts) for (const b of i.parts) {
+      if (a === b) continue;
+      g.fillStyle = C[i.kind];
+      if (Math.abs(a.x1 - b.x0) < 0.01) {
+        const lo = Math.max(a.z0, b.z0), hi = Math.min(a.z1, b.z1);
+        if (hi - lo > 0.01) { g.fillRect(X(a.x1) - bw, Y(hi) + bw, 2 * bw, (hi - lo) * SCALE - 2 * bw); seam(a.x1, lo, a.x1, hi); }
+      }
+      if (Math.abs(a.z1 - b.z0) < 0.01) {
+        const lo = Math.max(a.x0, b.x0), hi = Math.min(a.x1, b.x1);
+        if (hi - lo > 0.01) { g.fillRect(X(lo) + bw, Y(a.z1) - bw, (hi - lo) * SCALE - 2 * bw, 2 * bw); seam(lo, a.z1, hi, a.z1); }
+      }
+    }
+  }
+  function seam(x0, z0, x1, z1) { g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(x0) + 0.5, Y(z0) + 0.5); g.lineTo(X(x1) + 0.5, Y(z1) + 0.5); g.stroke(); }
+  // Roof hints: a sawtooth roof's north-light rows, a ridge skylight along the main block.
+  function roof(i) {
+    if (!i.roof) return;
+    const r = i.parts ? i.parts[0] : i.rect, [x, y, w, h] = rect(r);
+    g.save(); g.beginPath(); g.rect(x + 2, y + 2, w - 4, h - 4); g.clip();
+    if (i.roof === 'saw') {
+      g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 1.5;
+      for (let k = y + 12; k < y + h; k += 3.5 * SCALE) { g.beginPath(); g.moveTo(x, k); g.lineTo(x + w, k); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.08)'; g.beginPath(); g.moveTo(x, k + 3); g.lineTo(x + w, k + 3); g.stroke(); g.strokeStyle = 'rgba(0,0,0,0.22)'; }
+    } else {
+      const along = w > h;
+      g.fillStyle = 'rgba(255,255,255,0.16)';
+      if (along) g.fillRect(x + 10, y + h / 2 - 5, w - 20, 10); else g.fillRect(x + w / 2 - 5, y + 10, 10, h - 20);
+    }
+    g.restore();
   }
   // Transfer table: the movable deck at its stop by the siding.
   {
@@ -99,7 +141,7 @@ export function drawPlan(canvas, plan, checks) {
   // Tracks: pits under the hall tracks, then the rails' centre lines, buffer stops, turnouts.
   for (const t of plan.TRACKS.filter((t) => t.pit)) {
     const z = t.pts[0].z;
-    g.fillStyle = C.pit; g.fillRect(X(-80), Y(z + 0.7), 50 * S, 1.4 * S);
+    g.fillStyle = C.pit; g.fillRect(X(-80), Y(z + 0.7), 40 * S, 1.4 * S);
   }
   for (const t of plan.TRACKS) {
     g.strokeStyle = t.old ? C.trackOld : C.trackNew; g.lineWidth = t.narrow ? 1.5 : 2.5;
@@ -180,6 +222,32 @@ export function drawPlan(canvas, plan, checks) {
     g.beginPath(); g.arc(X(x), Y(z), 1.4 * S, 0, Math.PI * 2); g.fill(); g.stroke();
   }
 
+  // Raised floors (mezzanines, platforms, catwalks) over everything on the ground, then stairs and ladders.
+  for (const e of plan.ELEVATED || []) {
+    const [x, y, w, h] = rect(e.rect);
+    g.fillStyle = STEEL.fill; g.fillRect(x, y, w, h);
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    g.strokeStyle = STEEL.hatch; g.lineWidth = 1;
+    for (let k = -h; k < w; k += 6) { g.beginPath(); g.moveTo(x + k, y + h); g.lineTo(x + k + h, y); g.stroke(); }
+    g.restore();
+    g.strokeStyle = STEEL.edge; g.lineWidth = 1.3; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  }
+  for (const u of plan.STAIRS_UP || []) {
+    const [x, y, w, h] = rect(u.rect);
+    g.fillStyle = '#34383a'; g.fillRect(x, y, w, h);
+    g.strokeStyle = STEEL.edge; g.lineWidth = 1;
+    if (w > h) for (let k = x + 2.5; k < x + w; k += 2.5) { g.beginPath(); g.moveTo(k, y); g.lineTo(k, y + h); g.stroke(); }
+    else for (let k = y + 2.5; k < y + h; k += 2.5) { g.beginPath(); g.moveTo(x, k); g.lineTo(x + w, k); g.stroke(); }
+    g.lineWidth = 1.3; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  }
+  for (const l of plan.LADDERS || []) {
+    const [x, y, w, h] = rect(l.rect);
+    g.strokeStyle = STEEL.edge; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + h); g.moveTo(x + w, y); g.lineTo(x + w, y + h);
+    for (let k = y + 1.5; k < y + h; k += 2) { g.moveTo(x, k); g.lineTo(x + w, k); }
+    g.stroke();
+  }
+
   // Labels.
   const font = (px, bold = true) => `${bold ? '600 ' : ''}${px}px "DejaVu Sans", Arial, sans-serif`;
   function fitText(lines, maxW, maxH, start = 14) {
@@ -214,6 +282,16 @@ export function drawPlan(canvas, plan, checks) {
       text(i.label, 0, 0, 16, '#fff2ea'); g.restore(); continue;
     }
     if (i.labelOut) { text(i.label, X((i.rect.x0 + i.rect.x1) / 2 + i.labelOut[0]), Y((i.rect.z0 + i.rect.z1) / 2 + i.labelOut[1]), 10.5, C.text, { shadow: true }); continue; }
+    if (i.parts) {
+      i.parts.forEach((p, k) => {
+        const l = k ? p.label : i.label;
+        if (!l) return;
+        const [, , pw, ph] = rect(p), ls = l.split('\n'), fs = fitText(ls, pw - 6, ph - 4, k ? 11 : 15);
+        const [cx, cz] = !k && i.labelAt ? i.labelAt : [(p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2];
+        if (fs) text(l, X(cx), Y(cz), fs, color, { shadow: !dark });
+      });
+      continue;
+    }
     const [cx, cz] = i.labelAt || [(i.rect.x0 + i.rect.x1) / 2, (i.rect.z0 + i.rect.z1) / 2];
     const px = fitText(lines, w - 6, h - 4, i.big ? 22 : 14);
     if (px) text(i.label, X(cx), Y(cz), px, color, { shadow: !dark });
@@ -238,8 +316,19 @@ export function drawPlan(canvas, plan, checks) {
   }
   for (const n of plan.NOTES) {
     g.save(); g.translate(X(n.at[0]), Y(n.at[1])); if (n.rot) g.rotate(n.rot);
-    text(n.text, 0, 0, n.small ? 10 : 11.5, n.color || C.text, { shadow: !n.dark, align: n.alignRight ? 'right' : 'center' });
+    text(n.text, 0, 0, n.small ? 10 : 11.5, n.color || C.text, { shadow: !n.dark, align: n.align || (n.alignRight ? 'right' : 'center') });
     g.restore();
+  }
+  // Height tags on the raised floors.
+  for (const e of plan.ELEVATED || []) {
+    const [x, y, w, h] = rect(e.rect), tag = `${e.label ? e.label + ' ' : ''}+${String(e.h).replace('.', ',')}`;
+    if (w >= h) {
+      const inside = h >= 13;
+      text(tag, x + w / 2, inside ? y + h / 2 : y - 6, 9.5, STEEL.text, { shadow: true });
+    } else {
+      g.save(); g.translate(x + w / 2 + (w >= 13 ? 0 : -7), y + h / 2); g.rotate(-Math.PI / 2);
+      text(tag, 0, 0, 9.5, STEEL.text, { shadow: true }); g.restore();
+    }
   }
   // Axis numbers (metres, as in the game).
   for (let x = -80; x <= 80; x += 20) text(String(x), X(x), H - 8, 10, 'rgba(255,255,255,0.45)', { bold: false });
@@ -284,6 +373,8 @@ function drawPanel(g, W, H, plan, checks, text) {
   });
   sw(null, 'kozioł oporowy (koniec toru)', (x, yy) => { g.strokeStyle = C.trackNew; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, yy + 7); g.lineTo(x + 18, yy + 7); g.stroke(); g.strokeStyle = '#f2eee0'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 18, yy); g.lineTo(x + 18, yy + 14); g.stroke(); });
   sw(null, 'płot, brama (słupki), dziura', (x, yy) => { g.strokeStyle = C.fence; g.setLineDash([7, 4]); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, yy + 7); g.lineTo(x + 22, yy + 7); g.stroke(); g.setLineDash([]); });
+  sw(STEEL.fill, 'antresola, pomost, kładka (+ wysokość podłogi w m)');
+  sw(null, 'schody / drabina na wyższy poziom', (x, yy) => { g.fillStyle = '#34383a'; g.fillRect(x, yy, 13, 14); g.strokeStyle = STEEL.edge; g.lineWidth = 1; for (let k = yy + 2.5; k < yy + 14; k += 2.5) { g.beginPath(); g.moveTo(x, k); g.lineTo(x + 13, k); g.stroke(); } g.beginPath(); g.moveTo(x + 16, yy); g.lineTo(x + 16, yy + 14); g.moveTo(x + 21, yy); g.lineTo(x + 21, yy + 14); for (let k = yy + 2; k < yy + 14; k += 3) { g.moveTo(x + 16, k); g.lineTo(x + 21, k); } g.stroke(); });
   sw(null, 'rury: ciepłociąg / sprężone powietrze / olej', (x, yy) => { g.setLineDash([2, 4]); g.lineWidth = 2; for (const [c, o] of [['#d9c27a', 2], ['#9fc0c9', 7], ['#ffb86a', 12]]) { g.strokeStyle = c; g.beginPath(); g.moveTo(x, yy + o); g.lineTo(x + 22, yy + o); g.stroke(); } g.setLineDash([]); });
   y += 10;
 
@@ -304,6 +395,9 @@ function drawPanel(g, W, H, plan, checks, text) {
 
   left('Zmiany względem szkicu z PR #367', 15, '#ffffff');
   for (const l of plan.CHANGES) { wrap(`• ${l}`, 12, '#e8e4d6'); y += 2; }
+  y += 8;
+  left('Poziomy: antresole, pomosty, kładki', 15, '#ffffff');
+  for (const l of plan.VERTICAL || []) { wrap(`• ${l}`, 12, '#cfe3ec'); y += 2; }
   y += 8;
   left('Ciągi logistyczne', 15, '#ffffff');
   for (const l of plan.LOGISTICS) { wrap(`• ${l}`, 12, '#e8e4d6'); y += 2; }
