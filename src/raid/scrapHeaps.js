@@ -172,7 +172,7 @@ export function createScrapSystem({ camera, scene, heapSet, bag, isActive }) {
     } else {
       const it = ITEMS[next.id];
       prompt.textContent = bag.fits(next.id)
-        ? `[${CONTROLS.use.label}] Przytrzymaj, by wyciągnąć: ${it.name} · ${it.weightKg} kg (${next.seconds} s, ${next.tool === 'hands' ? 'gołymi rękami' : (TOOLS[next.tool]?.name ?? next.tool)})`
+        ? `[${CONTROLS.use.label}] Przytrzymaj: ${TOOLS[next.tool]?.scrapVerb ?? 'Wyciągnij gołymi rękami'} · ${it.name} · ${it.weightKg} kg (${next.seconds} s)`
         : `${it.name} · ${it.weightKg} kg: nie zmieści się do plecaka`;
     }
     prompt.style.display = 'block';
