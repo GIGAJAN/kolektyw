@@ -59,7 +59,10 @@ func _physics_process(_delta: float) -> bool:
 	return false
 
 func _process(_delta: float) -> bool:
-	if _scene == null or _failed:
+	if _failed:
+		return false  # (_scene is freed after the switch: do not test it)
+	if _started_ms > 0 and Time.get_ticks_msec() - _started_ms > 60000:
+		_fail("overall timeout (switched=%s)" % _switched)
 		return false
 	if _switched:
 		_frames += 1
