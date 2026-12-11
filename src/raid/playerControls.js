@@ -36,6 +36,7 @@ export function createPlayerControls(camera, colliders) {
   // Standing on: the floor (0) or the top of a crate. feetY = where your feet are.
   let feetY = 0, vy = 0, grounded = true, crouch = false, eye = PLAYER.eyeHeight;
   let prone = false;                // V: lying down (#147)
+  let cartLoadFn = null;           // while pushing: how full the cart is (0..1), for its rattle noise
   let pushMul = 0;                  // pushing the scrap cart (#347): 0 = not, else the speed multiplier
   let under = false;                // something solid right over your head (a wagon): you're in its shadow
   let climb = null;                 // the ladder you're on (#148): { base, top, exit }; exit null = a pole, nowhere to step off
@@ -369,7 +370,7 @@ export function createPlayerControls(camera, colliders) {
     const headTop = feetY + eye;
     under = colliders.some((b) => b.min.y >= headTop - 0.05 && b.min.y < headTop + PLAYER.coverAbove &&
       camera.position.x > b.min.x && camera.position.x < b.max.x && camera.position.z > b.min.z && camera.position.z < b.max.z);
-    reportMovement({ moving, running, crouch, prone, under, slide: !!slide, high: outdoors && feetY > PLAYER.skylineFrom, slow, dt, panting, load, x: camera.position.x, z: camera.position.z });
+    reportMovement({ moving, running, crouch, prone, under, slide: !!slide, high: outdoors && feetY > PLAYER.skylineFrom, slow, dt, panting, load, x: camera.position.x, z: camera.position.z, cartLoad: pushMul && cartLoadFn ? cartLoadFn() : -1 });
     staminaBar.set(stamina, winded);
   }
 
@@ -598,7 +599,7 @@ export function createPlayerControls(camera, colliders) {
     setFrozen(v) { frozen = !!v; vel.set(0, 0); },
     resetVertical,
     setCeiling: (h, s = 0) => { ceiling = h ?? Infinity; storey = s || 0; },
-    setPushing: (on, mul = 1) => { pushMul = on ? mul : 0; },
+    setPushing: (on, mul = 1, loadFn = null) => { pushMul = on ? mul : 0; cartLoadFn = on ? loadFn : null; },
     setLoad: (share) => { load = Math.max(0, Math.min(1, share || 0)); },
     setInjuries: (n) => { injuries = n; },
     stamina: () => stamina,

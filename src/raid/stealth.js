@@ -3,7 +3,7 @@
 // soldiers and residents read these two numbers (the maths is in detection.js),
 // and the two HUD bars (stealthBars.js) show them as levels from 1 to 100.
 import * as THREE from 'three';
-import { NOISE, PICKUP_NOISE, TEAR_NOISE, pickupNoiseLevel, LIGHT, SURFACES, SLOW_WALK } from '../data/stealth.js';
+import { NOISE, PICKUP_NOISE, TEAR_NOISE, pickupNoiseLevel, LIGHT, SURFACES, SLOW_WALK, CART_NOISE } from '../data/stealth.js';
 import { openShare, torchExposure } from './lightEscape.js';
 import { beamStrength, moveLevelOf } from './detection.js';
 import { paneFactor } from './glass.js';
@@ -64,7 +64,7 @@ export function setBodyPoints(points) { bodyPoints = points; }
 
 // From playerControls.js, every frame.
 // panting: 0..1 how hard you're breathing after a sprint; load: 0..1 how full your bag is.
-export function reportMovement({ moving, running, crouch, prone = false, under = false, ladder = false, vault = false, slide = false, ledge = 0, hiding = false, high = false, slow = false, dt, panting = 0, load = 0, x = 0, z = 0 }) {
+export function reportMovement({ moving, running, crouch, prone = false, under = false, ladder = false, vault = false, slide = false, ledge = 0, hiding = false, high = false, slow = false, dt, panting = 0, load = 0, x = 0, z = 0, cartLoad = -1 }) {
   crouching = crouch || prone;
   lying = prone;
   covered = under;
@@ -75,6 +75,8 @@ export function reportMovement({ moving, running, crouch, prone = false, under =
   landTimer = Math.max(0, landTimer - dt);
   let step = !moving ? NOISE.still : ledge ? ledge : vault ? NOISE.vault : ladder ? NOISE.ladder : slide ? NOISE.slide : prone ? NOISE.prone : crouch ? NOISE.crouch : running ? NOISE.run : slow ? SLOW_WALK.noise : NOISE.walk;
   if (step > 0 && !ladder && !vault && !ledge) step = Math.min(1, step * (1 + NOISE.load * load) * SURFACES[surfaceAt(x, z)].noise); // a heavy bag clanks; glass is loud, sand quiet
+  // Pushing the scrap cart (cartLoad 0..1 = how full, -1 = not pushing): it rattles while you move, louder with load and on rough floors.
+  if (cartLoad >= 0 && moving) step = Math.max(step, Math.min(1, (CART_NOISE.emptyLevel + (CART_NOISE.fullLevel - CART_NOISE.emptyLevel) * Math.min(1, cartLoad)) * (slow ? CART_NOISE.slowMul : 1) * SURFACES[surfaceAt(x, z)].noise));
   pickupTimer = Math.max(0, pickupTimer - dt);
   tearTimer = Math.max(0, tearTimer - dt);
   noise = Math.max(step, landTimer > 0 ? NOISE.land : 0, NOISE.panting * panting, pickupTimer > 0 ? pickupLevel : 0, tearTimer > 0 ? TEAR_NOISE.level : 0);
