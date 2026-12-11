@@ -41,5 +41,31 @@
         { "files": ["upstairsDoor", "upstairsSteps", "upstairsMurmur", "upstairsTrain"], "volume": 0.4, "rate": [0.97, 1.03], "firstDelay": [12, 30], "gap": [30, 90] }
       ]
     }
+  },
+  "depot": {
+    "sky": {
+      "_comment": "The JS night sky of the depot at 21:00 (values read from the live dome uniforms): cloud cover, stars, moon. Wind as in the courtyard.",
+      "cloud": 0.6,
+      "stars": 0.43,
+      "moonVis": 0.49,
+      "moonDir": [-0.2672, 0.8173, -0.5104],
+      "phase": 0.4393,
+      "windStart": [0.4283, 0.0665],
+      "windRate": [0.0258, 0.004]
+    },
+    "dust": { "amount": 110, "box": [18, 5, 18], "size": 0.03, "colour": "CONCRETE", "alpha": 0.5, "drift": [0.25, 0.02, 0.1], "lifetime": 14 },
+    "sounds": {
+      "_comment": "From src/data/raidSounds.js places.depot (bed, wire hum, horn, coupling bangs, far dog). The passing freight trains (moving sources) are not ported.",
+      "loops": [
+        { "file": "toneOutdoor", "volume": 0.05 },
+        { "file": "wireHum", "volume": 0.16, "position": [0, 6.5, 0], "unitSize": 5 }
+      ],
+      "spots": [
+        { "file": "horn", "position": [0, 3, -150], "unitSize": 30, "volume": 0.4, "firstDelay": [40, 80], "gap": [70, 150] },
+        { "file": "couplingBang", "position": [75, 1, -125], "unitSize": 25, "volume": 0.5, "firstDelay": [20, 50], "gap": [40, 110] },
+        { "file": "couplingBang", "position": [-50, 1, 140], "unitSize": 25, "volume": 0.4, "firstDelay": [50, 90], "gap": [60, 140] },
+        { "file": "farDog", "position": [-70, 1, 80], "unitSize": 25, "volume": 0.3, "firstDelay": [25, 60], "gap": [45, 110] }
+      ]
+    }
   }
 }

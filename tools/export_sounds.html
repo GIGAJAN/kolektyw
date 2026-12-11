@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { initAudio } from '../src/audio/audio.js';
 import { courtyardBuffer } from '../src/cellar/courtyardSounds.js';
 import { cellarBuffer } from '../src/cellar/sounds.js';
+import { ambienceBuffer } from '../src/raid/sounds/ambience.js';
 
 initAudio(new THREE.PerspectiveCamera()); // makeBuffer() needs the audio context the game makes at start
 // [place, recipe maker, sound name, loops?]  (add a line here for a new sound)
@@ -28,6 +29,7 @@ const JOBS = [
   ['cellar', cellarBuffer, 'dripHigh', false], ['cellar', cellarBuffer, 'dripLow', false],
   ['cellar', cellarBuffer, 'upstairsDoor', false], ['cellar', cellarBuffer, 'upstairsSteps', false],
   ['cellar', cellarBuffer, 'upstairsMurmur', false], ['cellar', cellarBuffer, 'upstairsTrain', false],
+  ['depot', ambienceBuffer, 'toneOutdoor', true], ['depot', ambienceBuffer, 'wireHum', true], ['depot', ambienceBuffer, 'horn', false], ['depot', ambienceBuffer, 'couplingBang', false], ['depot', ambienceBuffer, 'farDog', false],
 ];
 
 // 16-bit mono WAV. A loop adds a "smpl" chunk (loop from the first to the last sample).

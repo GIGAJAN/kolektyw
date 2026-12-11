@@ -22,6 +22,68 @@ const PLACES = {
     const camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.05, 450);
     return createCourtyard(camera, { goTo() {}, isPlaying: () => true });
   },
+  // The raid depot (src/raid/depot2/depot2.js) without its logic: no guards, dog, signalman, loot, scrap heaps, office alarm or live wires.
+  // The zones are built but never switched off by distance; the ground, the ditch banks and the culvert floor are named for walk collision.
+  depot: async () => {
+    const D = '../src/raid/depot2/';
+    const [{ attachSky }, { TORCH_TONE }, { parkVehicle }, { buildTrackLayout }, { createZone }, { createTerrain }, { createTracks }, { placeWagons }, { createStation },
+      { createWorks }, { createWarehouseYard }, { createGraveyard }, { createTrees }, { createOfficeBlock }, data] = await Promise.all([
+      import('../src/world/sky.js'), import('../src/data/flashlight.js'), import('../src/raid/exits.js'), import(D + 'trackLayout.js'), import(D + 'kit.js'), import(D + 'terrain.js'),
+      import(D + 'tracks.js'), import(D + 'rollingStock.js'), import(D + 'station.js'), import(D + 'works.js'), import(D + 'warehouseYard.js'), import(D + 'graveyard.js'),
+      import(D + 'trees.js'), import(D + 'officeBlock.js'), import('../src/data/depot2.js')]);
+    const { MAP, FOG, PERF, PLACES: P, STANDING, TRACKS: T } = data;
+    const camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.05, FOG.camFar);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(FOG.sky);
+    scene.fog = new THREE.Fog(FOG.color, FOG.near, FOG.far);
+    const colliders = [];
+    scene.add(new THREE.AmbientLight(0x6b7a6b, 0.5));
+    const moon = new THREE.DirectionalLight(0x9fb0c0, 0.35);
+    moon.castShadow = true; // in the game it switches on after the first frame; Godot's sun shadow follows the camera by itself
+    moon.position.set(-24, 42, 18);
+    scene.add(moon, moon.target);
+    const layout = buildTrackLayout();
+    const terrain = createTerrain({ scene, colliders });
+    createTracks({ scene, layout, colliders });
+    const train = createZone('train', { x0: -15, x1: 35, z0: -2, z1: 12 }, colliders);
+    scene.add(train.group);
+    placeWagons(train, STANDING.goodsTrain.centresX.map((x) => ({ kind: 'box', x, z: T.loopZ })));
+    createStation({ scene, colliders });
+    createWorks({ scene, colliders, layout });
+    createWarehouseYard({ scene, colliders });
+    createGraveyard({ scene, colliders });
+    createTrees({ scene, colliders, layout });
+    for (const [x0, x1, z0, z1] of [[MAP.minX, MAP.maxX, MAP.minZ - 1, MAP.minZ], [MAP.minX, MAP.maxX, MAP.maxZ, MAP.maxZ + 1],
+      [MAP.minX - 1, MAP.minX, MAP.minZ, MAP.maxZ], [MAP.maxX, MAP.maxX + 1, MAP.minZ, MAP.maxZ]]) {
+      colliders.push(new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, 3, z1))); // the invisible wall round the map
+    }
+    const car = new THREE.Group();
+    scene.add(car);
+    const spawn = { position: new THREE.Vector3(), lookAt: new THREE.Vector3() };
+    const EXITS = { lada: { x: P.carSpot.x, z: P.carSpot.z, rot: Math.PI / 2 + 0.9, toward: { x: 0, z: 128 } } };
+    parkVehicle({ car, spots: EXITS, spawn, colliders, id: 'lada' });
+    // The kantor and the transformer hut (look + their doors as closed boxes); the player is a stub, nothing here runs.
+    createOfficeBlock({ scene, colliders, camera, player: {}, isPlaying: () => false, here: () => false });
+    const sky = attachSky(scene, { camera, outdoor: true, moon, stealth: true });
+    sky.update(0.016);
+    // Walk collision for the uneven ground: the ground with its holes, the two ditch banks, the culvert floor and its ramp (all mud-coloured or the ground plane).
+    const walkMeshes = [];
+    let n = 0;
+    scene.getObjectByName('terrain').traverse((o) => {
+      if (!o.isMesh) return;
+      const mud = o.material.color?.getHex() === data.BUILD_COLORS.mud;
+      if (o.geometry.type === 'ShapeGeometry' || (mud && !o.isInstancedMesh)) { o.name = 'Walk' + ++n; walkMeshes.push(o.name); }
+    });
+    // The works hall's two inspection pits (the game walks them by groundAt()): a flat floor and a sloped ramp as thick boxes, rotX in radians.
+    const { pits, PIT } = await import(D + 'pits.js');
+    const walkBoxes = [];
+    for (const p of pits) {
+      const th = Math.atan2(PIT.depth, PIT.ramp), len = Math.hypot(PIT.ramp, PIT.depth), t = 0.3, w = p.x1 - p.x0;
+      walkBoxes.push({ center: [(p.x0 + p.x1) / 2, -PIT.depth - t / 2, (p.z0 + PIT.ramp + p.z1) / 2], size: [w, t, p.z1 - p.z0 - PIT.ramp], rotX: 0 });
+      walkBoxes.push({ center: [p.x, -PIT.depth / 2 - (t / 2) * Math.cos(th), p.z0 + PIT.ramp / 2 - (t / 2) * Math.sin(th)], size: [w, t, len], rotX: th });
+    }
+    return { scene, colliders, spawn, far: FOG.camFar, walkMeshes, walkBoxes, toneMapping: THREE.ACESFilmicToneMapping, exposure: TORCH_TONE.exposure };
+  },
 };
 
 const THREE_TONEMAP = { [THREE.NoToneMapping]: 'none', [THREE.LinearToneMapping]: 'linear', [THREE.ReinhardToneMapping]: 'reinhard', [THREE.ACESFilmicToneMapping]: 'aces' };
@@ -96,6 +158,8 @@ function placeJson(id, view) {
     sky: skyColours(scene),
     ceiling: view.ceiling ?? null,
     far: view.far ?? null,
+    walkBoxes: view.walkBoxes ?? null, // extra collision boxes that may be tilted (rotX), for ramps and pits
+    walkMeshes: view.walkMeshes ?? null, // meshes that get trimesh walk collision in Godot (uneven ground: the depot's ditch)
   };
 }
 
@@ -181,7 +245,7 @@ function gltfMaterial(m, report) {
 // GLTFExporter has no instancing Godot reads: the grass (thousands of blades) becomes one mesh with vertex colours.
 function expandInstanced(im) {
   const g = im.geometry, n = im.count, pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, idx = g.index;
-  const vc = pos.count, ic = idx.count;
+  const vc = pos.count, ic = idx ? idx.count : vc; // a non-indexed geometry (depot2 pieces) is its own triangle list
   const P = new Float32Array(n * vc * 3), N = new Float32Array(n * vc * 3), U = new Float32Array(n * vc * 2), C = new Float32Array(n * vc * 3);
   const I = new Uint32Array(n * ic);
   const m = new THREE.Matrix4(), nm = new THREE.Matrix3(), v = new THREE.Vector3(), col = new THREE.Color(1, 1, 1);
@@ -192,10 +256,10 @@ function expandInstanced(im) {
       const o = i * vc + k;
       v.fromBufferAttribute(pos, k).applyMatrix4(m); P.set([v.x, v.y, v.z], o * 3);
       v.fromBufferAttribute(nor, k).applyMatrix3(nm).normalize(); N.set([v.x, v.y, v.z], o * 3);
-      U.set([uv.getX(k), uv.getY(k)], o * 2);
+      if (uv) U.set([uv.getX(k), uv.getY(k)], o * 2);
       C.set([col.r, col.g, col.b], o * 3);
     }
-    for (let k = 0; k < ic; k++) I[i * ic + k] = idx.getX(k) + i * vc;
+    for (let k = 0; k < ic; k++) I[i * ic + k] = (idx ? idx.getX(k) : k) + i * vc;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
