@@ -22,16 +22,16 @@ export const TOOLS = {
     desc: 'Pokazuje, ktÃ³re kable sÄ… pod napiÄ™ciem, zanim ich dotkniesz.',
   },
   crowbar: {
-    name: '£om',
+    name: 'Åom',
     price: 300,
-    desc: 'Wszystko idzie szybciej, a wyrwiesz nawet belkê ze sterty z³omu.',
-    scrapVerb: 'Wyrwij ³omem',
+    desc: 'Wszystko idzie szybciej, a wyrwiesz nawet belkÄ™ ze sterty zÅ‚omu.',
+    scrapVerb: 'Wyrwij Å‚omem',
   },
   wrench: {
     name: 'Klucz nastawny',
     price: 250,
-    desc: 'Kaloryfery i felgi odkrêcasz szybko i cicho.',
-    scrapVerb: 'Odkrêæ kluczem',
+    desc: 'Kaloryfery i felgi odkrÄ™casz szybko i cicho.',
+    scrapVerb: 'OdkrÄ™Ä‡ kluczem',
   },
 };
 
