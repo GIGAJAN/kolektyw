@@ -97,5 +97,32 @@ Every stage ends with something you can walk through at `?debug&scene=depot6&at=
    before anyone loads the game.
 
 ## 6. Art sheet for depot 6
-*(Filled in by stage 2: palette hex codes used on this map, wall/roof/ground/rust colours, fog and light notes, and
-the "What we avoid" lines that matter here, copied from `docs/MOODBOARD.md` with section names.)*
+Copied from `docs/MOODBOARD.md`; the section is in brackets. [2] = Colour palette, [3] = Places and architecture, [4] = Light and weather, [9] = What we avoid. Nothing new added to the board.
+
+| Thing | Hex | Source |
+|---|---|---|
+| Brick, grey silicate (hall, office, hut walls) | `#85837b`, mortar `#5f5d56`, shades `#7a786f` `#7f7d75` `#8b8981` | [2] |
+| Brick, red (goods shed, signal box) | `#94543c`, darker `#86452f` `#7d4230` `#743c2b`, soot `#100f0c` | [2] |
+| Brick, brick-red family (substation, houses) | `#8a4a35`, `#7e4330` `#86472f` | [2] |
+| Plaster / whitewash (dirty, flaking) | `#b5b1a0`, lime `#a8a497` | [2] |
+| Corrugated sheet roof (rust sheet, kolkhoz) | `#5a3a26` | [3] |
+| Roof, tar paper (flat or mono-pitch) | `#2a2926`, seams `#1e1d1b` | [2] [3] |
+| Concrete (slabs, platform), dark concrete, fence | `#8f8d84`, `#5f5d56`, posts `#7a7870`, plinth `#6a675e` | [2] |
+| Asphalt (worn, never black) | `#3e3e3a` | [2] |
+| Gravel and slab road | `#5f5d56`; ballast under tracks `#3a3d36` | [2] |
+| Dirt, packed / mud | `#5b5443`, mud `#2b2520` | [2] |
+| Grass (dull autumn) | `#3d4232`, shades `#434934` `#383d2e` | [2] |
+| Rust | `#5a3a26`, dark ribs `#4a3f2e` | [2] |
+| Rails, sleepers | rails `#6a675e`, sleepers `#332c24` | [3] |
+| Steel (footbridge, ladders, wagon frames) | `#2b2d27` | [2] [3] |
+| Wagons (oxide red goods wagon) | `#6e3b2c`, boards `#5c3124` `#653627` | [2] |
+| Wood (planks, old / worn) | `#5a4632`, dark `#41352a`, poles `#4a3f2e` | [2] |
+| Window glass (dirty) | `#3a4448`, cab glass `#2a3236` | [2] |
+| Signs, paint | faded only: paper `#e8dfc8`, yellow `#b39a4a`, black `#1e1d1b`; invented posters and signs | [2] [9] |
+| Fog, depot (near 6 m, far 50 m in `src/data/depot2.js`) | `#191c18` | [2] |
+| Sky behind the fog | `#232a2c`; moon `#dfe3e0` | [2] [4] |
+| Lamps | sodium `#ffb86a`, glow only, no real light | [3] |
+| Flashlight | cream `#ffe3a8`, starting torch `#ffd98a` | [2] [4] |
+
+- Light [4]: fog eats everything past ten metres; one flashlight cone; walls, planks and wagons throw shadows and light never goes through them. Weak orange sodium lamp; fluorescent tubes only in offices. Late autumn, wet concrete, grey sky.
+- Avoid [9]: bright saturated colours (only fire and the flashlight are bright), photorealism (low-poly, moody), real brands, logos and state symbols (posters and signs are invented), guns and combat, gore.
