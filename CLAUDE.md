@@ -23,6 +23,7 @@ Three friends who **are not programmers** are vibe coding a game together to lea
 The main Claude session is the **conductor**. Hands-on work goes to the shared Sonnet workers in `.claude/agents/`, whatever model the main session runs on:
 - **`zlomiarz-dev`**: any normal task (features, fixes, data tweaks, moodboard notes, browser tests).
 - **`zlomiarz-stealth`**: anything about how bots notice the player (noise, visibility, light, line of sight, the HAŁAS / WIDOCZNOŚĆ bars).
+- **`zlomiarz-quick`** (Haiku, low effort): tiny exact jobs from a precise brief (one number in `src/data/`, a typo, a moodboard line, a lookup, running the smoke check). The cheapest worker: use it whenever the brief can say exactly what to change.
 
 The rules:
 - **This section is our standing request to use these sub-agents.** Whoever of us asks for an issue to be built, delegate the hands-on part (the Agent tool, `subagent_type: "zlomiarz-dev"` or `"zlomiarz-stealth"`) without waiting to be asked again. If the agent isn't in your list of agent types, the session started before it existed or before `git pull`: say so, tell the person to open a new session, and build nothing until they answer. Only if they say to go on anyway: a `general-purpose` agent with `model: "sonnet"`, told first to read the agent's file and follow it.
@@ -34,6 +35,9 @@ The rules:
 - **Merge** (only when a person says so): `gh pr ready <n>`, wait for the `smoke` check with `gh pr checks <n> --watch` (about 3–4 minutes; auto-merge is off in this repo), then `gh pr merge <n> --merge`, `git checkout main && git pull`.
 - **Keep for the conductor:** tricky 3D maths (rotations, collision boxes, stairs, jump heights), cross-cutting refactors, anything needing a decision from the people.
 - **Small things** (one edit, a question, a quick check) the conductor just does itself, and so does anything a person explicitly asks it to do itself.
+- **Cheapest first.** Tools: `grep`/`sed -n` > Read of a range > `Explore` (`model: "haiku"`) for a wide search > a worker. Workers: `zlomiarz-quick` (Haiku) for exact small edits and lookups, `zlomiarz-dev`/`-stealth` (Sonnet) for the rest. Independent calls in one message; shell steps chained in one Bash call.
+- **Effort is automatic per task.** The hook `.claude/hooks/pick_effort.py` sets low/medium/high on every agent call from the brief's **first line** (hard topics like collisions, stairs, jumps, AI, stealth, multiplayer → high; a new prop/room/feature/bug → medium; exact edits → low). So: put the task in the brief's first line. To override, write `Effort: high` in the brief. If a worker reports `needs: medium/high`, re-run it at once with that line in the brief, without asking the people. The conductor keeps its own design calls and 3D maths.
+- **Terse.** To the people: what changed for the player + **How to test**, nothing else (no tool narration, no recap). Worker reports follow the 12-line shape in `zlomiarz-dev.md`; pass on only what matters.
 - **One session per issue, one PR per issue.** Long sessions are the biggest token cost, and one session that builds five features ends in one huge PR nobody can review by playing. Finished one thing in a long session? Open its PR before starting the next.
 
 ## ⚙️ Stack and performance rules
