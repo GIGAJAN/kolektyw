@@ -26,12 +26,12 @@ Przy każdej pozycji sprawdź:
 - [ ] [3D Retroworld](https://mutum-studios.itch.io/3d-retroworld)
 
 ## Wnętrza i meble
-- [ ] [Retro Interior Pack (kkryy)](https://kkryy.itch.io/retro-interior-pack)
+- [x] [Retro Interior Pack (kkryy)](https://kkryy.itch.io/retro-interior-pack)
 - [ ] [PSX Retro Interior Pack (dissonantvoid)](https://dissonantvoid.itch.io/psx-retro-interior-pack)
-- [ ] [PSX Furniture 1](https://gravyassets.itch.io/psx-furniture-1)
+- [x] [PSX Furniture 1](https://gravyassets.itch.io/psx-furniture-1)
 
 ## Paczki mieszane i tekstury
-- [ ] [PSX Ultra Mid Budget](https://slopmaster.itch.io/psx-ultra-mid-budget)
+- [x] [PSX Ultra Mid Budget](https://slopmaster.itch.io/psx-ultra-mid-budget)
 - [ ] [Giga PSX-style lowpoly assets](https://jamzuz.itch.io/giga-psx-style-inspired-lowpoly-assets)
 - [ ] [Grime Atlas 256 (free PS1 textures)](https://retrofleshed.itch.io/grime-atlas-256-free-ps1-textures)
 
