@@ -12,6 +12,7 @@ import { reportMovement, reportLanding } from './stealth.js';
 import { SLOW_WALK, FALL, NOISE } from '../data/stealth.js';
 import { settings } from '../ui/settings.js';
 import { WATER } from '../data/water.js';
+import { ropeReachM } from '../cellar/crafting.js'; // rope ladder (#342): the boost ledge becomes a one-person climb
 import { sampleWater, WATER_NOW, byDepth, createWaterTint } from './water.js';
 
 const KEYS = {
@@ -443,13 +444,14 @@ export function createPlayerControls(camera, colliders) {
     const ux = dx / len, uz = dz / len;
     const r = PLAYER.radius;
     const maxTop = launchY + PLAYER.ledgeReach * (1 - PLAYER.ledgeReachLoad * load);
+    const ropeTop = ropeReachM() ? launchY + ropeReachM() : -Infinity; // with the rope ladder the 'noClimb' ledge is grabbable too
     const minTop = feetY + 0.3; // lower than this you just walk or step up
     // The top surface at a point: the highest box there that you could grab (tall walls are skipped here
     // and caught by the room checks below).
     const topAt = (px, pz) => {
       let top = -Infinity;
       for (const b of colliders) {
-        if (b.noClimb || b.max.y > maxTop || b.max.y < minTop || b.max.y <= top) continue;
+        if (b.max.y > (b.noClimb ? ropeTop : maxTop) || b.max.y < minTop || b.max.y <= top) continue;
         if (px > b.min.x && px < b.max.x && pz > b.min.z && pz < b.max.z) top = b.max.y;
       }
       return top;
