@@ -123,18 +123,21 @@ export function drawPlan(canvas, plan, checks) {
     }
     g.restore();
   }
-  // Doors: a white gap in the wall line.
-  g.strokeStyle = '#f1efe6'; g.lineWidth = 3;
-  for (const i of items.filter((i) => i.doors)) for (const [x0, x1, z] of i.doors) { g.beginPath(); g.moveTo(X(x0), Y(z)); g.lineTo(X(x1), Y(z)); g.stroke(); }
+  // Doors: a white mark on the wall line; gates: a wider pale bar with a dark rim.
+  for (const i of items.filter((i) => i.doors)) for (const [x0, z0, x1, z1, kind] of i.doors) {
+    const line = () => { g.beginPath(); g.moveTo(X(x0), Y(z0)); g.lineTo(X(x1), Y(z1)); g.stroke(); };
+    if (kind === 'gate') { g.strokeStyle = '#2a2926'; g.lineWidth = 7; line(); g.strokeStyle = '#e6e0cc'; g.lineWidth = 4; line(); }
+    else { g.strokeStyle = '#f1efe6'; g.lineWidth = 3; line(); }
+  }
   // Fire walls.
   g.strokeStyle = FIRE; g.lineWidth = 5; g.setLineDash([10, 5]);
   for (const f of plan.FIRE_WALLS || []) { poly(f.pts); g.stroke(); }
   g.setLineDash([]);
   // Transfer table: the movable deck at its stop by the siding.
   {
-    const t = items.find((i) => i.kind === 'table').rect;
-    g.fillStyle = '#b8473a'; g.fillRect(...rect({ x0: t.x0 + 0.3, x1: t.x1 - 0.3, z0: 14.6, z1: 19.4 }));
-    g.strokeStyle = '#ffd0c0'; g.lineWidth = 1.5; g.strokeRect(...rect({ x0: t.x0 + 0.3, x1: t.x1 - 0.3, z0: 14.6, z1: 19.4 }));
+    const tb = items.find((i) => i.kind === 'table'), t = tb.rect, deck = { x0: t.x0 + 0.3, x1: t.x1 - 0.3, ...tb.deck };
+    g.fillStyle = '#b8473a'; g.fillRect(...rect(deck));
+    g.strokeStyle = '#ffd0c0'; g.lineWidth = 1.5; g.strokeRect(...rect(deck));
     g.strokeStyle = 'rgba(255,184,106,0.55)'; g.lineWidth = 1; g.setLineDash([5, 5]);
     for (const xr of [t.x0 + 2, t.x1 - 2]) { g.beginPath(); g.moveTo(X(xr), Y(t.z1 - 0.5)); g.lineTo(X(xr), Y(t.z0 + 0.5)); g.stroke(); }
     g.setLineDash([]);
@@ -150,7 +153,7 @@ export function drawPlan(canvas, plan, checks) {
   // Tracks: pits under the hall tracks, then the rails' centre lines, buffer stops, turnouts.
   for (const t of plan.TRACKS.filter((t) => t.pit)) {
     const z = t.pts[0].z;
-    g.fillStyle = C.pit; g.fillRect(X(-80), Y(z + 0.7), 40 * S, 1.4 * S);
+    g.fillStyle = C.pit; g.fillRect(...rect({ x0: t.pit.x0, x1: t.pit.x1, z0: z - t.pit.half, z1: z + t.pit.half }));
   }
   for (const t of plan.TRACKS) {
     g.strokeStyle = t.old ? C.trackOld : C.trackNew; g.lineWidth = t.narrow ? 1.5 : 2.5;
@@ -329,7 +332,10 @@ export function drawPlan(canvas, plan, checks) {
         if (!l) return;
         const [, , pw, ph] = rect(p), ls = l.split('\n'), fs = fitText(ls, pw - 6, ph - 4, k ? 11 : 15);
         const [cx, cz] = !k && i.labelAt ? i.labelAt : [(p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2];
-        if (fs) text(l, X(cx), Y(cz), fs, color, { shadow: !dark });
+        if (fs) { text(l, X(cx), Y(cz), fs, color, { shadow: !dark }); return; }
+        // A narrow, tall part: try the label turned along it.
+        const fr = ph > pw ? fitText(ls, ph - 6, pw - 4, 11) : 0;
+        if (fr) { g.save(); g.translate(X(cx), Y(cz)); g.rotate(-Math.PI / 2); text(l, 0, 0, fr, color, { shadow: !dark }); g.restore(); }
       });
       continue;
     }
@@ -340,15 +346,12 @@ export function drawPlan(canvas, plan, checks) {
   }
   for (const i of items.filter((i) => i.label2)) text(i.label2, X(i.rect.x0) - 4, Y((i.rect.z0 + i.rect.z1) / 2), 10, C.text, { align: 'right', shadow: true });
   // Track numbers in the hall, the siding, turnouts, the derailer, gates.
-  plan.TRACKS.filter((t) => /^t\d$/.test(t.id)).forEach((t) => text(`tor ${t.id.slice(1)}`, X(-83), Y(t.pts[0].z + 1.4), 10, '#ffe0c0', { align: 'left', shadow: true }));
-  text('tory wózków (11 m)', X(-0.5), Y(39.7), 9.5, '#ffe0c0', { shadow: true });
+  plan.TRACKS.filter((t) => /^t\d$/.test(t.id)).forEach((t) => text(`tor ${t.id.slice(1)}`, X(t.pts[t.pts.length - 1].x + 2), Y(t.pts[0].z + 1.4), 10, '#ffe0c0', { align: 'left', shadow: true }));
   for (const t of plan.TURNOUTS) {
     g.fillStyle = '#ffb86a'; g.beginPath(); g.arc(X(t.x), Y(t.z), 3, 0, Math.PI * 2); g.fill();
     text(t.label || t.id, X(t.x), Y(t.z) + (t.id === 'Z5' ? 13 : -10), 10.5, '#ffcf9a', { shadow: true });
   }
   text('wykolejnica', X(plan.DERAILER.x), Y(plan.DERAILER.z) + 14, 10, '#f2c230', { shadow: true });
-  text('tor dojazdowy: R150 · prosta 10 m · R150 · rozjazd 1:9', X(58), Y(17.6), 10.5, '#ffcf9a', { shadow: true });
-  text('bocznica magazynu (rozjazd za krawędzią, w mgle)', X(78), Y(24.2), 9.5, '#ffcf9a', { shadow: true });
   for (const f of plan.FENCES) for (const gt of f.gates) {
     if (gt.labelAt) { text(gt.label, X(gt.labelAt[0]), Y(gt.labelAt[1]), 10.5, C.text, { shadow: true, align: gt.align || 'center' }); continue; }
     const [x, z] = gt.span ? [(gt.span[0][0] + gt.span[1][0]) / 2, (gt.span[0][1] + gt.span[1][1]) / 2] : gt.at;
@@ -357,7 +360,7 @@ export function drawPlan(canvas, plan, checks) {
   }
   for (const n of plan.NOTES) {
     g.save(); g.translate(X(n.at[0]), Y(n.at[1])); if (n.rot) g.rotate(n.rot);
-    text(n.text, 0, 0, n.small ? 10 : 11.5, n.color || C.text, { shadow: !n.dark, align: n.align || (n.alignRight ? 'right' : 'center') });
+    text(n.text, 0, 0, n.size || (n.small ? 10 : 11.5), n.color || C.text, { shadow: !n.dark, align: n.align || (n.alignRight ? 'right' : 'center') });
     g.restore();
   }
   // Height tags on the raised floors.
@@ -374,7 +377,7 @@ export function drawPlan(canvas, plan, checks) {
   }
   // Room numbers in the back rooms (a dark disc with the number), over the mezzanine hatching.
   for (const i of items.filter((i) => i.parts)) for (const p of i.parts.filter((p) => p.no)) {
-    const cx = X(p.no === '7' && i.id === 'zaplecze' ? p.x1 - 2.2 : (p.x0 + p.x1) / 2), cy = Y(p.z0 + 1.5);
+    const [nx, nz] = p.noAt || [(p.x0 + p.x1) / 2, p.z0 + 1.5], cx = X(nx), cy = Y(nz);
     g.fillStyle = '#1e1d1a'; g.beginPath(); g.arc(cx, cy, 7.5, 0, Math.PI * 2); g.fill();
     text(p.no, cx, cy + 0.5, 10, '#f1efe6');
   }
@@ -440,7 +443,7 @@ function drawPanel(g, W, H, plan, checks, text) {
   sw(STEEL.fill, 'antresola, pomost, kładka (+ wysokość podłogi w m)');
   sw(null, 'schody / drabina na wyższy poziom', (x, yy) => { g.fillStyle = '#34383a'; g.fillRect(x, yy, 13, 14); g.strokeStyle = STEEL.edge; g.lineWidth = 1; for (let k = yy + 2.5; k < yy + 14; k += 2.5) { g.beginPath(); g.moveTo(x, k); g.lineTo(x + 13, k); g.stroke(); } g.beginPath(); g.moveTo(x + 16, yy); g.lineTo(x + 16, yy + 14); g.moveTo(x + 21, yy); g.lineTo(x + 21, yy + 14); for (let k = yy + 2; k < yy + 14; k += 3) { g.moveTo(x + 16, k); g.lineTo(x + 21, k); } g.stroke(); });
   sw(null, 'pod ziemią: tunel (−głębokość) i schody w dół', (x, yy) => { g.fillStyle = UNDERGROUND.fill; g.fillRect(x, yy, 22, 14); g.strokeStyle = UNDERGROUND.edge; g.setLineDash([4, 3]); g.lineWidth = 1.5; g.strokeRect(x, yy, 22, 14); g.setLineDash([]); });
-  sw(null, 'drzwi / ściana przeciwpożarowa / wagon na torze', (x, yy) => { g.strokeStyle = '#f1efe6'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, yy + 3); g.lineTo(x + 8, yy + 3); g.stroke(); g.strokeStyle = FIRE; g.lineWidth = 4; g.beginPath(); g.moveTo(x, yy + 11); g.lineTo(x + 22, yy + 11); g.stroke(); g.fillStyle = '#4a3a2c'; g.fillRect(x + 11, yy, 11, 6); });
+  sw(null, 'drzwi, brama / ściana przeciwpożarowa / wagon na torze', (x, yy) => { g.strokeStyle = '#f1efe6'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, yy + 3); g.lineTo(x + 4, yy + 3); g.stroke(); g.strokeStyle = '#e6e0cc'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 6, yy + 3); g.lineTo(x + 10, yy + 3); g.stroke(); g.strokeStyle = FIRE; g.lineWidth = 4; g.beginPath(); g.moveTo(x, yy + 11); g.lineTo(x + 22, yy + 11); g.stroke(); g.fillStyle = '#4a3a2c'; g.fillRect(x + 11, yy, 11, 6); });
   sw(null, 'rury: ciepłociąg / sprężone powietrze / olej', (x, yy) => { g.setLineDash([2, 4]); g.lineWidth = 2; for (const [c, o] of [['#d9c27a', 2], ['#9fc0c9', 7], ['#ffb86a', 12]]) { g.strokeStyle = c; g.beginPath(); g.moveTo(x, yy + o); g.lineTo(x + 22, yy + o); g.stroke(); } g.setLineDash([]); });
   y += 10;
 
