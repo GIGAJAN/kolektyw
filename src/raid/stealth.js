@@ -90,6 +90,16 @@ export function reportPickup(weightKg) {
   window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'pickup', amount: pickupLevel, scale: pickupLevel / PICKUP_NOISE.maxLevel } }));
 }
 
+// Pulling scrap out of a heap (src/raid/scrapHeaps.js, #339): every clang the bar jumps to the tool's level (src/data/scrap.js
+// EXTRACT_NOISE). A tool of kind 'pickup' tells the event listeners by scale (level / the loudest pickup), the grinder
+// sends the same 'grinder' event as cutting a thick cable.
+export function reportExtract({ level, hold, kind }) {
+  pickupLevel = level;
+  pickupTimer = hold;
+  noise = Math.max(noise, level);
+  window.dispatchEvent(new CustomEvent('raid:noise', { detail: kind === 'grinder' ? { kind } : { kind: 'pickup', amount: level, scale: level / PICKUP_NOISE.maxLevel } }));
+}
+
 // A cable torn off a wall (hold F): wire ripping out of the plaster. Loud on the HAŁAS bar and for everyone listening.
 export function reportTear() {
   tearTimer = TEAR_NOISE.for;

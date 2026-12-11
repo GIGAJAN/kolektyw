@@ -4,14 +4,16 @@
 // then the piece goes into the bag. Empty heaps stay as decoration.
 import * as THREE from 'three';
 import { ITEMS } from '../data/items.js';
-import { SCRAP_IDS, EXTRACT_SECONDS, EXTRACT_NOISE } from '../data/scrap.js';
+import { SCRAP_IDS, EXTRACT_SECONDS, EXTRACT_NOISE, EXTRACT_SOUND } from '../data/scrap.js';
 import { SCRAP_HEAPS as H } from '../data/scrapHeaps.js';
 import { TOOLS } from '../data/tools.js';
 import { CONTROLS } from '../data/controls.js';
 import { createScrapHeap } from './depotJunk.js';
 import { hasTool } from './tools.js';
-import { reportPickup } from './stealth.js';
-import { playPickup, playBagFull, playPull } from './sounds/actionSounds.js';
+import { reportPickup, reportExtract } from './stealth.js';
+import { playUI } from '../audio/audio.js';
+import { raidBuffer } from './sounds/raidSounds.js';
+import { playPickup, playBagFull } from './sounds/actionSounds.js';
 
 const rust = new THREE.MeshLambertMaterial({ color: 0x5a3a26, flatShading: true });
 const steel = new THREE.MeshLambertMaterial({ color: 0x2b2d27, flatShading: true });
@@ -147,8 +149,12 @@ export function createScrapSystem({ camera, scene, heapSet, bag, isActive }) {
     toastTimer = setTimeout(() => (toast.style.display = 'none'), ms);
   };
   const stop = () => { working = null; bar.style.display = 'none'; };
-  // A clang that carries: the 'pickup' noise kind scaled by how loud the tool is (EXTRACT_NOISE; #339 tunes it).
-  const noise = (tool) => window.dispatchEvent(new CustomEvent('raid:noise', { detail: { kind: 'pickup', amount: EXTRACT_NOISE[tool] ?? 0.6, scale: EXTRACT_NOISE[tool] ?? 0.6 } }));
+  // One clang: the HAŁAS bar and the listeners (reportExtract, loudness per tool in data/scrap.js EXTRACT_NOISE) and the sound you hear.
+  const noise = (tool) => {
+    reportExtract(EXTRACT_NOISE[tool] ?? EXTRACT_NOISE.hands);
+    const S = EXTRACT_SOUND[tool] ?? EXTRACT_SOUND.hands;
+    playUI(raidBuffer(S.buffer), { volume: S.volume, rate: S.rate, scene });
+  };
 
   // The first piece you can move with what you carry (a beam behind a rod waits); null = only tool-pieces left.
   function nextPiece(heap) {
@@ -188,7 +194,6 @@ export function createScrapSystem({ camera, scene, heapSet, bag, isActive }) {
       return;
     }
     working = { heap: target, id: next.id, tool: next.tool, t0: performance.now(), seconds: next.seconds, nextClang: 0 };
-    playPull(scene);
   }
 
   function finish() {
