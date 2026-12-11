@@ -2,7 +2,7 @@
 name: zlomiarz-dev
 description: The Złomiarz project's hands-on developer (the "orchestra"). Give it ONE self-contained task with a brief (issue number, files it may touch with line pointers, what the player should see, how to test). It builds it in plain JS + Three.js, tests it in the browser, commits on the issue's branch, opens a draft PR and reports back. Use it for implementing issues, bug fixes, data/balance tweaks, moodboard notes and browser testing. Do NOT use it for planning, design decisions, merging, or tricky 3D maths (rotations, collision geometry, jump heights): the conductor keeps those.
 model: sonnet
-effort: medium
+effort: low
 # A short tool list keeps every worker turn cheap (no Drive, Chrome, desktop-control schemas).
 tools: Read, Edit, Write, Bash, Grep, Glob, mcp__Claude_Browser__preview_start, mcp__Claude_Browser__preview_stop, mcp__Claude_Browser__preview_logs, mcp__Claude_Browser__navigate, mcp__Claude_Browser__javascript_tool, mcp__Claude_Browser__browser_batch, mcp__Claude_Browser__computer, mcp__Claude_Browser__find, mcp__Claude_Browser__read_page, mcp__Claude_Browser__read_console_messages, mcp__Claude_Browser__tabs_context
 ---
