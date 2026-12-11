@@ -1,0 +1,101 @@
+# Building depot plan 6 in the game (execution plan)
+
+> Source: PR #368 (`tools/depot-plan/plan6.js`, picture `docs/img/depot-plan-6.png`). This file says **how** to turn
+> that plan into the playable map, in which order, and how to keep it fast in a browser **and cheap in tokens**.
+> Written in English like the other docs: workers read it on every task, and English costs fewer tokens.
+> Earlier plan for comparison: `docs/DEPOT_REBUILD.md` (blueprint v9, built). Its sections 4 and 5 still apply.
+
+## 0. The idea in one paragraph
+Plan 6 is already **data in metres, checked by a script**. So we do not hand-build 60 buildings. We write **one
+generator** that reads the plan data and makes the 3D map from it (walls with door gaps, roofs, floors at their
+heights, stairs, ladders, the tunnel, roads, fences, tracks). Each later PR then only adds the *special* things of
+one zone (machines, interiors, loot) or changes numbers in the data. The plan page and the game read the **same
+file**, so the plan and the game can never drift apart, and the 25 automatic checks of #368 guard the game map too.
+
+## 1. Decisions (taken 2026-12-11)
+1. **#368 merged.** The plan data is on `main`.
+2. **Build beside, then switch** (default, as with v9): the new map is a new place `depot6`
+   (`?debug&scene=depot6`); the game keeps using `depot` until stage 8 switches over.
+3. **Transfer table (przesuwnica) is static for now:** a deck you can walk on and hide under. Moving it is a later issue.
+4. **Accepted:** the manoeuvre past Z5 and the warehouse siding end in the fog (map stays 200 × 196 m); hall tracks
+   hold 2 coaches or 3 goods wagons.
+
+## 2. Budget (the game must stay smooth)
+Measured with `tests/depot-perf.mjs` (stage 1), in a headless browser at fixed viewpoints, before and after every PR:
+
+| What | Limit per frame | Why |
+|---|---|---|
+| draw calls (`renderer.info.render.calls`, incl. shadow passes) | **≤ 300** | the biggest cost on laptops |
+| triangles in view | **≤ 300 k** | low-poly style, cheap GPUs |
+| frame time (CPU, headless) | **no PR may add > 10 %** vs. the previous PR at any viewpoint | headless fps isn't real fps, the trend is |
+| guards + bots (AI) | **≤ 2 ms** | `DEPOT_REBUILD.md` §5 |
+| shadowed lights at once | **≤ 4** (moon, flashlight, 2 guard torches) | each one redraws the scene |
+| building the map on load | **≤ 1.5 s** | the generator runs on every load |
+
+Viewpoints (camera at eye height, looking along the longest view): east gate, transfer table middle, inside the
+wagon hall (the worst: 54 × 26 m open interior), back-rooms corridor, tunnel, foundry, north office, garage alley,
+station platform, locomotive shed (south). A PR that breaks a limit is not merged until fixed.
+
+## 3. How it stays fast (decided now, so every PR does it the same way)
+1. **The fog is the budget** (fog ≈ 50 m, as today). The map may be big, one spot must not be crowded.
+2. **Zones, as in depot2** (`src/raid/depot2/depot2.js:92`, `createZone`): every area of the plan is a zone that
+   switches off by distance. New zones: hall complex, foundry block, tank farm, north office, garages + canteen
+   strip, warehouse yard, locomotive shed. Station, tracks, graveyard: reused from depot2 as they are.
+3. **The hall complex is cut into cells** (lakiernia, wagon hall, back rooms + tunnel, loco hall, workshops, forge).
+   A cell's **interior** (machines, wagons, walkways, railings) is drawn only when you are in that cell or within
+   ~12 m of one of its open gates/doors. From outside the complex is one merged shell + roof. This is the single
+   most important rule for this map.
+4. **The generator merges per zone and material** (`src/raid/mergeStatic.js`): walls, floors, roofs, walkway slabs
+   and stairs of one zone become a few meshes, not hundreds. Sawtooth roofs: one mesh per hall.
+5. **Repeats use the existing instanced kit** (`src/raid/depot2/kit.js`, `worksKit.js`, `rollingStock.js`): hall
+   pillars, the 19 garages, wheelsets, stacked rails, wagons on hall tracks, fence panels, tanks. **New** instancing
+   or merging beyond that only where the numbers of §2 show a problem (CLAUDE.md, performance rule 2).
+6. **Railings and gratings are textures, not bars:** one quad with a small alpha-tested railing texture per walkway
+   side, gratings as a texture on the slab. Bars made of boxes would cost tens of thousands of triangles.
+7. **No new real lights.** Hall lamps, the cupola glow, gate lamps: fake glow + light pool, as `lamps.js`.
+8. **Collisions stay boxes**, sorted into the existing obstacle grid (`src/raid/obstacleGrid.js`). Floors at
+   height (walkways, mezzanines, tank roofs) are **walkable surfaces**: a list of rectangles with a height; the
+   player stands on the highest one under the feet within a step. Stairs are ramps; ladders are a "climb" volume.
+   The tunnel and pits reuse how `pits.js` lowers the floor.
+9. **Shared materials, small canvas textures** (64–256 px), one material per palette colour for the whole map.
+10. **Clean up:** every zone disposes its geometry and textures when the place is left for good.
+
+## 4. Stages (one issue, one PR, one fresh session each)
+`C` = conductor itself, `dev` = `zlomiarz-dev` (Sonnet), `st` = `zlomiarz-stealth`, `q` = `zlomiarz-quick` (Haiku).
+Parallel only where the files differ (column "Files").
+
+| # | Task | Who · effort | Files (new unless said) | Done when |
+|---|---|---|---|---|
+| **1** | **Perf measuring script** + baseline of today's `depot` at the viewpoints of §2 | dev · low | `tests/depot-perf.mjs` | prints one table: draws / tris / ms per viewpoint |
+| **2** | **Plan data moves to `src/data/depot6/`** (split: `tracks.js`, `buildings.js`, `levels.js`, `areas.js`); `tools/depot-plan/` imports from there; checks still pass. Plus a **≤ 40-line art sheet** at the end of this file (§6), copied once from `docs/MOODBOARD.md` | dev · low | `src/data/depot6/*` (shared: data), `tools/depot-plan/*` | plan page and `tests/depot-plan.mjs` unchanged in output |
+| **3** | **Grey-box generator + place `depot6`**: walls with door/gate gaps, flat/saw/gable roofs, ground areas, roads, fences + gates, reused depot2 terrain/station/graveyard/tracks; zones of §3.2; `&at=x,z` spawn for debug | **C** (core) + dev · high | `src/raid/depot6/*`, `src/raid/locations.js` (shared, 1 line) | you can walk the whole plan as grey boxes; perf in budget |
+| **4** | **Works tracks**: siding R150 + Z5 + derailer, transfer-table pit and deck, tracks 1–6, wheelset track, warehouse siding, buffer stops, wagons on tracks | **C** (track maths) + dev · high | `src/raid/depot6/tracks6.js` | a wagon fits every track; plan checks pass on game data |
+| **5** | **Levels**: walkable surfaces, stairs, ladders, tunnel −2.5 m, pits; floors block sight | **C** (3D maths) + st (sight) · high | `src/raid/depot6/levels.js`, `walkSurfaces.js` | every walkway of `ELEVATED` reachable; guards don't see through floors |
+| **6a** | Hall complex interiors per cell (reuse `worksInside.js`, `worksRooms.js`, pits) | dev · medium | `src/raid/depot6/halls*.js` | cells switch per §3.3; budget kept inside the wagon hall |
+| **6b** | Foundry + scrap yard + tank farm + compressor house, pipe bridges | dev · medium | `src/raid/depot6/foundry*.js`, `tanks.js` | — |
+| **6c** | North office (3 floors, gatehouse window), garages, canteen + baths, material store | dev · medium | `src/raid/depot6/office6*.js`, `strip.js` | — |
+| **6d** | Warehouse yard (moved, ramp, weighbridge) + locomotive shed south of the tracks | dev · medium | `src/raid/depot6/yard6.js`, `locoShed.js` | — |
+| **7** | **Guards and loot**: routes for the new layout, gatehouse guards, AI levels and grid for multi-level, loot by risk | st · high, then dev · medium (loot) | `src/data/depot6Guards.js`, `depot6Loot.js`, `src/raid/depot6/guards*.js` | AI ≤ 2 ms; a raid is playable start to escape |
+| **8** | **Switch**: `depot6` becomes `depot`, old unused files removed, new places in the moodboard | dev · medium | shared: `locations.js`, `MOODBOARD.md` | game starts in the new depot |
+| **9** | Optimisation only if a viewpoint is over budget after 6–7 (numbers in the PR) | dev · medium | whatever the numbers point at | all viewpoints in budget |
+
+Order: 1 → 2 → 3 → 4 → 5 → (6a ‖ 6b ‖ 6c ‖ 6d) → 7 → 8. Stage 1 can run beside stage 2 (different files).
+Every stage ends with something you can walk through at `?debug&scene=depot6&at=x,z`.
+
+## 5. Saving tokens (how the conductor and workers work on this)
+1. **Fresh session per stage**, PR open before the next stage. A long session is the biggest cost.
+2. **Briefs point, they don't paste:** "§3.3 of `docs/DEPOT6_BUILD.md`, data `src/data/depot6/buildings.js:40-70`".
+   The worker reads only that. The conductor reads only the issue and the section of this file.
+3. **The generator is the lever:** after stage 3 most changes are numbers in `src/data/depot6/*` → `zlomiarz-quick`.
+4. **No viewer page per building** (unlike v9): the `&at=x,z` spawn replaces it.
+5. **Workers read the art sheet (§6), not the 80 KB moodboard.** Only stage 2 and stage 8 open the moodboard.
+6. **Perf runs by `zlomiarz-quick`:** `node tests/depot-perf.mjs` prints one table; the report passes on only rows
+   that changed by more than 10 %.
+7. **Screenshots:** at most 2 per PR, `deviceScaleFactor: 1` for checks.
+8. **Review by diff stat**, then only the generator / levels / tracks diffs (the risky files).
+9. **Cheap checks before the browser:** `tests/depot-plan.mjs` (≈ 15 s) catches overlaps and clearances in data
+   before anyone loads the game.
+
+## 6. Art sheet for depot 6
+*(Filled in by stage 2: palette hex codes used on this map, wall/roof/ground/rust colours, fog and light notes, and
+the "What we avoid" lines that matter here, copied from `docs/MOODBOARD.md` with section names.)*
