@@ -9,6 +9,7 @@ import { ITEMS } from '../data/items.js';
 import { addItem } from '../state.js';
 import { showPrompt } from '../interact.js';
 import { hasTool } from './tools.js';
+import { createCartRattle } from './sounds/cartRattle.js';
 
 const RUST = 0x5a3a26, STEEL = 0x2b2d27, RUBBER = 0x141414, PLANK = 0x5a4632; // moodboard palette
 const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
@@ -63,6 +64,8 @@ export function createScrapCart({ camera, player, scene, isActive }) {
   model.visible = false;
   scene.add(model);
   const hud = createHud();
+  const rattle = createCartRattle({ model, scene });
+  let rattleAt = 0;            // time of the last rattle update (the frame length is not passed to update())
   const pieces = []; // item ids on the cart
   let on = false, pushing = false, aimed = false, shown = false;
   let ctx = { car: null, colliders: [], groundAt: null };
@@ -103,7 +106,7 @@ export function createScrapCart({ camera, player, scene, isActive }) {
   function grab() {
     if (!on || pushing || !isActive()) return;
     pushing = true;
-    player.setPushing?.(true, C.pushSpeedMul);
+    player.setPushing?.(true, C.pushSpeedMul, () => kg() / C.capacityKg);
     lastX = camera.position.x; lastZ = camera.position.z;
     showPrompt(`[${CONTROLS.use.label}] Puść wózek`);
   }
@@ -137,6 +140,11 @@ export function createScrapCart({ camera, player, scene, isActive }) {
       park(_p.x + side.x * C.parkOffsetM, _p.z + side.z * C.parkOffsetM, yaw);
     },
     update() {
+      const nowMs = performance.now();
+      const dt = Math.min(0.1, Math.max(0.001, (nowMs - rattleAt) / 1000));
+      const spd = pushing ? Math.hypot(camera.position.x - lastX, camera.position.z - lastZ) / dt : 0; // before lastX is refreshed below
+      rattleAt = nowMs;
+      rattle.update(dt, { pushing, speed: spd, load: Math.min(1, kg() / C.capacityKg) });
       if (!on) return;
       if (pushing) {
         if (!isActive()) { release(); return; }
@@ -191,7 +199,7 @@ export function createScrapCart({ camera, player, scene, isActive }) {
       return { left: had && !homeOk && !failed };
     },
     // Leaving the place: let go, hide the HUD line and the prompt.
-    onLeave() { release(); if (aimed) showPrompt(''); aimed = false; hud.show(false); },
+    onLeave() { release(); rattle.stop(); if (aimed) showPrompt(''); aimed = false; hud.show(false); },
     isPushing: () => pushing,
     kg,
   };

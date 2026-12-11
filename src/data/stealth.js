@@ -156,6 +156,16 @@ export const SURFACES = {
 // Slow walk (#144): hold Alt.
 export const SLOW_WALK = { speed: 1.8, noise: 0.25 };
 
+// The scrap cart (#360): pushed, it rattles. Same 0..1 scale as NOISE; only while you push AND move (standing still = silent).
+// Your noise is the louder of your step and this; the floor multiplies it (gravel and glass rattle more, sand less).
+// On concrete a sober guard (hearRunning ~34 m) hears an empty cart from ~20 m (a bit more than walking, 17 m)
+// and a full one from ~29 m (almost a run). Pushing slowly with Alt muffles it.
+export const CART_NOISE = {
+  emptyLevel: 0.6,   // empty cart: loose sheet metal and wheel bearings, a bit louder than walking (0.5)
+  fullLevel: 0.85,   // cart loaded to capacity: everything clanks against everything, nearly a run (1)
+  slowMul: 0.55,     // pushing with Alt held: you steady the cart with your hands
+};
+
 // Falls (#146): from this high you hurt your leg; each hurt leg makes you this much slower;
 // this many in one raid and you're sent home.
 export const FALL = { hurtFrom: 2.5, slowPerInjury: 0.18, sendHomeAt: 3, loudFrom: 0.8 };
