@@ -33,6 +33,11 @@ export const TOOLS = {
     desc: 'Kaloryfery i felgi odkręcasz szybko i cicho.',
     scrapVerb: 'Odkręć kluczem',
   },
+  scrap_cart: {
+    name: 'Wózek na złom',
+    price: 900,
+    desc: 'Stoi przy aucie. Złom na wózku nie obciąża plecaka. Pchasz go wolno.',
+  },
 };
 
 export const TOOL_RULES = {

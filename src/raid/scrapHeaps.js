@@ -199,7 +199,8 @@ export function createScrapSystem({ camera, scene, heapSet, bag, isActive }) {
   function finish() {
     const { heap, id, tool } = working;
     stop();
-    if (!bag.add(id)) { playBagFull(scene); showToast('Plecak pełny!', '#ff8a6a'); return; }
+    const placed = bag.add(id); // true = bag, 'cart' = scrap cart (#347)
+    if (!placed) { playBagFull(scene); showToast('Plecak pełny!', '#ff8a6a'); return; }
     const d = heap.userData.scrapHeap;
     const k = d.pieces.indexOf(id);
     d.pieces.splice(k, 1);
@@ -208,7 +209,7 @@ export function createScrapSystem({ camera, scene, heapSet, bag, isActive }) {
     playPickup(scene, ITEMS[id].weightKg);
     reportPickup(ITEMS[id].weightKg);
     noise(tool);
-    showToast(`+ ${ITEMS[id].name} · ${ITEMS[id].weightKg} kg`);
+    showToast(`+ ${ITEMS[id].name} · ${ITEMS[id].weightKg} kg${placed === 'cart' ? ' (na wózek)' : ''}`);
     target = null;
     prompt.style.display = 'none';
   }

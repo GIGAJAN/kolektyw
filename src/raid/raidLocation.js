@@ -20,6 +20,7 @@ import { createPickupSystem } from './pickup.js';
 import { createScrapSystem } from './scrapHeaps.js';
 import { createExtraction } from './extraction.js';
 import { createExitMarkers } from './exitMarkers.js';
+import { createScrapCart } from './scrapCart.js';
 import { createRaidTimer, flashlightStrength } from './raidTimer.js';
 import { markShadowCasters } from './shadowCasters.js';
 import { createFlashlight, flashlightOn, setFlashlight, toggleFlashlight, batteryDrain, lightGivesAway } from './flashlight.js';
@@ -61,6 +62,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
   // failRaid() when you're caught / night falls (failed: part of the bag is lost).
   let currentLocation = null; // the location you're on, for the drive home
   let headingHome = false; // so pressing E twice during the fade doesn't count two nights
+  let activeCart = null; // the scrap cart of the place you're on (#347)
   function driveHome({ failed = false, reason = 'night' } = {}) {
     if (headingHome) return;
     headingHome = true;
@@ -69,12 +71,14 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     if (failed) lost = bag.dropShare(RAID.failDropShare);
     playDriveHome(); // door and engine, heard over the fade to the cellar
     bag.unloadToCellar();
+    const cartLeft = activeCart?.settle({ failed }).left; // its load comes home only if the cart is near the car
     coolDownHeat(); // the neighbours calm down a bit
     armRaidCheck(); // still too hot after the night? The militia will knock in the cellar (#29)
     if (currentLocation) travel('Droga do piwnicy', travelMinutes(currentLocation)); // the drive back takes as long as the way there, and shows a card
     saveGame(); // new days now come from the world clock passing midnight (src/world/clock.js)
     goHome();
     if (failed) note.show(failNote(reason, lost));
+    else if (cartLeft) note.show('Wózek został na miejscu – złom z niego przepadł.');
   }
   const failRaid = (reason = 'caught') => driveHome({ failed: true, reason });
 
@@ -127,9 +131,11 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
     const flashlight = createFlashlight(scene); // drains with the timer
     const carUse = createInteraction(camera, made.car, { text: 'Odjedź do piwnicy', onUse: () => driveHome(), maxDistance: 3 });
     // Look at a cable and press F. Only while you're on this raid and playing.
-    const pickup = createPickupSystem(camera, scene, made.pickups, bag, isPlaying, { failRaid });
+    const cart = createScrapCart({ camera, player, scene, isActive: isPlaying });
+    const loader = cart.wrap(bag); // scrap goes onto the cart first when it is near, else into the bag
+    const pickup = createPickupSystem(camera, scene, made.pickups, loader, isPlaying, { failRaid });
     // Steel scrap heaps (#338), only in places that have them: hold F at a full heap.
-    const scrap = made.scrapHeaps ? createScrapSystem({ camera, scene, heapSet: made.scrapHeaps, bag, isActive: isPlaying }) : null;
+    const scrap = made.scrapHeaps ? createScrapSystem({ camera, scene, heapSet: made.scrapHeaps, bag: loader, isActive: isPlaying }) : null;
     const exitMarkers = createExitMarkers({ camera, target: made.car });
     let extraction = null;
     if (made.extraction) {
@@ -166,6 +172,8 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         for (const m of made.pickups) if (m.userData.netId === undefined) m.userData.netId = n++;
         pickup.reset();
         scrap?.reset();
+        cart.onEnter({ car: made.car, colliders: made.colliders, groundAt: made.groundAt });
+        activeCart = cart;
         extraction?.object.position.copy(made.car.getWorldPosition(new THREE.Vector3()));
       },
       update(dt) {
@@ -196,6 +204,7 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         exitMarkers.update();
         pickup.update();
         scrap?.update();
+        cart.update();
         // Only offer "[F] Odjedź" while you're playing, not on the pause screen.
         if (player.isActive()) carUse.update();
         else carUse.reset();
@@ -210,6 +219,8 @@ export function createRaidRuntime({ camera, player, scrapyard, goHome, isActive 
         extraction?.cancel();
         pickup.reset();
         scrap?.reset();
+        cart.onLeave();
+        if (activeCart === cart) activeCart = null;
         carUse.reset();
         bag.show(false);
         bars.show(false);

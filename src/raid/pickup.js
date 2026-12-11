@@ -125,7 +125,8 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
       }
     }
     const gloved = isLive(model); // only reachable with the insulated gloves
-    if (!bag.add(id)) {
+    const placed = bag.add(id); // true = bag, 'cart' = scrap cart (#347)
+    if (!placed) {
       playBagFull(scene);
       const spare = Math.round((PLAYER.bagCapacityKg - bag.weight()) * 10) / 10;
       showToast(`Plecak pełny! ${ITEMS[id].name} waży ${ITEMS[id].weightKg} kg, a zostało miejsca na ${spare} kg`, '#ff8a6a');
@@ -140,7 +141,7 @@ export function createPickupSystem(camera, scene, pickups, bag, isActive, { fail
     pickups.delete(model);
     if (target === model) target = null;
     prompt.style.display = 'none';
-    showToast(`+ ${ITEMS[id].name} · ${ITEMS[id].weightKg} kg${gloved ? ' (rękawice wytrzymały prąd)' : ''}`);
+    showToast(`+ ${ITEMS[id].name} · ${ITEMS[id].weightKg} kg${placed === 'cart' ? ' (na wózek)' : ''}${gloved ? ' (rękawice wytrzymały prąd)' : ''}`);
   }
 
   function showToast(text, color = '#e8c98a', ms = 1800) {
