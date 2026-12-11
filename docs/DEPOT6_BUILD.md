@@ -12,14 +12,13 @@ heights, stairs, ladders, the tunnel, roads, fences, tracks). Each later PR then
 one zone (machines, interiors, loot) or changes numbers in the data. The plan page and the game read the **same
 file**, so the plan and the game can never drift apart, and the 25 automatic checks of #368 guard the game map too.
 
-## 1. Decisions for the people (before stage 1)
-1. **Merge #368 first.** Everything below builds on its data.
-2. **Build beside, then switch** (recommended, as with v9): the new map is a new place `depot6`
-   (`?debug&scene=depot6`); the game keeps using `depot` until stage 8 switches over. Nobody's raid breaks meanwhile.
-3. **Transfer table (przesuwnica):** static in v1 (a deck you can walk on and hide under), moving later as its own
-   issue. Recommended: static.
-4. **The plan's "Do etapu w grze" notes:** the manoeuvre past Z5 and the warehouse siding end in the fog (map stays
-   200 × 196 m); hall tracks hold 2 coaches or 3 goods wagons. Accept as is (recommended).
+## 1. Decisions (taken 2026-12-11)
+1. **#368 merged.** The plan data is on `main`.
+2. **Build beside, then switch** (default, as with v9): the new map is a new place `depot6`
+   (`?debug&scene=depot6`); the game keeps using `depot` until stage 8 switches over.
+3. **Transfer table (przesuwnica) is static for now:** a deck you can walk on and hide under. Moving it is a later issue.
+4. **Accepted:** the manoeuvre past Z5 and the warehouse siding end in the fog (map stays 200 × 196 m); hall tracks
+   hold 2 coaches or 3 goods wagons.
 
 ## 2. Budget (the game must stay smooth)
 Measured with `tests/depot-perf.mjs` (stage 1), in a headless browser at fixed viewpoints, before and after every PR:
