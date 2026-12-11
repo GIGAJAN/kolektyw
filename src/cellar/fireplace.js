@@ -47,7 +47,7 @@ export function createFireplace() {
   const light = new THREE.PointLight(0xff8a3c, 26, 0, 2);
   light.position.set(0.05, top + 0.5, 0.05);
   light.castShadow = true;
-  light.shadow.mapSize.set(1024, 1024);
+  light.shadow.mapSize.set(512, 512); // #362: cheaper; the room is small
   light.shadow.bias = -0.004;
   light.shadow.radius = 3;
   light.shadow.camera.near = 0.1;
