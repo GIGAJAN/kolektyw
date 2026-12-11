@@ -170,8 +170,9 @@ export const ITEMS = [
   R('placKol', 'lot', -88, -66, 112, 142, 'plac zestawów kołowych', { labelAt: [-77, 137.5] }),
   R('wiata', 'oldObj', -86, -70, 115, 131, 'wiata kół\n(obecna)', { in: 'placKol', labelAt: [-81.8, 123] }),
   R('sprez', 'new', -54, -48, 112, 118, 'sprężarkownia'),
-  R('odlewnia', 'new', -44, -24, 112, 127, 'odlewnia'),
-  R('sklBlach', 'lot', -50, -28, 132, 150, 'skład blach i profili'),
+  // The foundry was doubled (#368 review): melting, moulding and fettling bays under one roof.
+  R('odlewnia', 'new', -46, -23, 112, 139, 'ODLEWNIA\ntopialnia, formiernia,\noczyszczalnia odlewów', { big: true }),
+  R('sklBlach', 'lot', -50, -28, 143, 153, 'skład blach i profili'),
   R('garaz', 'new', -20, -6, 112, 122, 'garaż zakładowy'),
   R('placZlomu', 'lot', -3, 8, 112, 125, 'plac złomu', { labelAt: [2.5, 121.5] }),
   R('kontenery', 'oldObj', -1, 6, 114, 117, 'kontenery (obecne)', { in: 'placZlomu' }),
@@ -204,7 +205,7 @@ export const ITEMS = [
 
 // Round tanks inside the bund (x, z, radius) and the boiler chimney.
 export const TANKS = [[-1, 144, 5], [11, 144, 5], [20, 145, 2.5]];
-export const CHIMNEYS = [[5, 84, 0.7]];
+export const CHIMNEYS = [[5, 84, 0.7], [-25.5, 136.5, 1.1]];  // boiler house, foundry cupola
 
 // The footbridge: deck over the tracks, stairs at both ends (the south stairs run along the platform).
 export const BRIDGE = {
@@ -283,4 +284,5 @@ export const CHANGES = [
   'Pompownia poza obwałowaniem, przy końcu drogi; ciężarówka na parkingu, nie przodem do płotu.',
   'Plac zestawów kołowych przy warsztatach (z torem do toczenia), plac wózków przy przesuwnicy, złom przy odlewni, skład szyn przy torze dojazdowym.',
   'Nowe: dojazd do kuźni, portiernia przy bramie wschodniej, magazyn farb, garaż zakładowy przy drodze.',
+  'Odlewnia dwa razy większa (23 × 27 m, z kominem żeliwiaka), skład blach węższy (22 × 10 m) przy płocie.',
 ];
