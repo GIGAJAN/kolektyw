@@ -1,7 +1,7 @@
 // Draws the depot plan on a 2D canvas: the map at SCALE px per metre plus a side panel
 // (legend, automatic checks, logistics). Colours are the plan's own palette (#367).
 export const SCALE = 8;
-const PANEL = 720;
+const COL = 600, PANEL = 2 * COL;  // the side panel: two columns of text
 
 const C = {
   out: '#3d4232', works: '#4d4a3f', yardGround: '#4a473c', thicket: '#2f3527', cemetery: '#444636',
@@ -12,6 +12,8 @@ const C = {
   tree: '#5a3a26', text: '#ffffff', darkText: '#2e2620', note: '#d9c27a', panel: '#0d0e0b',
 };
 const LIGHT = new Set(['new', 'oldObj', 'dock', 'tank']);
+const UNDERGROUND = { fill: 'rgba(20,16,12,0.6)', edge: '#d8c8a0', text: '#e8dcb8' };
+const FIRE = '#ff5a3c';
 const STEEL = { fill: 'rgba(127,166,184,0.5)', hatch: 'rgba(207,227,236,0.45)', edge: '#cfe3ec', text: '#e6f3f8' };
 function shade(hex, d) {
   const n = parseInt(hex.slice(1), 16), c = (v) => Math.max(0, Math.min(255, v + d));
@@ -121,6 +123,13 @@ export function drawPlan(canvas, plan, checks) {
     }
     g.restore();
   }
+  // Doors: a white gap in the wall line.
+  g.strokeStyle = '#f1efe6'; g.lineWidth = 3;
+  for (const i of items.filter((i) => i.doors)) for (const [x0, x1, z] of i.doors) { g.beginPath(); g.moveTo(X(x0), Y(z)); g.lineTo(X(x1), Y(z)); g.stroke(); }
+  // Fire walls.
+  g.strokeStyle = FIRE; g.lineWidth = 5; g.setLineDash([10, 5]);
+  for (const f of plan.FIRE_WALLS || []) { poly(f.pts); g.stroke(); }
+  g.setLineDash([]);
   // Transfer table: the movable deck at its stop by the siding.
   {
     const t = items.find((i) => i.kind === 'table').rect;
@@ -217,6 +226,13 @@ export function drawPlan(canvas, plan, checks) {
     const cab = 2.2 * S; g.fillStyle = '#c8be96';
     if (v.cab === 'z0') g.fillRect(x, y + h - cab, w, cab); else g.fillRect(x, y, w, cab);
   }
+  // Wagons standing on a straight track: body, and the open top of a coal wagon.
+  for (const w of plan.WAGONS || []) {
+    const t = plan.TRACKS.find((t) => t.id === w.track), z = t.pts[0].z;
+    const [x, y, ww, hh] = rect({ x0: w.x0, x1: w.x1, z0: z - 1.5, z1: z + 1.5 });
+    g.fillStyle = '#4a3a2c'; g.fillRect(x, y, ww, hh); g.strokeStyle = '#1e1813'; g.lineWidth = 2; g.strokeRect(x, y, ww, hh);
+    if (w.kind === 'coal') { g.fillStyle = '#16140f'; g.fillRect(x + 6, y + 5, ww - 12, hh - 10); }
+  }
   for (const [x, z] of plan.TREES) {
     g.fillStyle = C.tree; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.5;
     g.beginPath(); g.arc(X(x), Y(z), 1.4 * S, 0, Math.PI * 2); g.fill(); g.stroke();
@@ -248,7 +264,22 @@ export function drawPlan(canvas, plan, checks) {
     g.stroke();
   }
 
-  // Labels.
+  // Below ground, drawn on top so it shows: tunnels (dark, dashed edge), then stairs down.
+  for (const tu of plan.UNDER?.tunnels || []) {
+    const [x, y, w, h] = rect(tu.rect);
+    g.fillStyle = UNDERGROUND.fill; g.fillRect(x, y, w, h);
+    g.strokeStyle = UNDERGROUND.edge; g.lineWidth = 2; g.setLineDash([7, 5]); g.strokeRect(x, y, w, h); g.setLineDash([]);
+  }
+  for (const s of plan.UNDER?.stairs || []) {
+    const [x, y, w, h] = rect(s.rect);
+    g.fillStyle = '#6f6a5c'; g.fillRect(x, y, w, h); g.strokeStyle = '#1e1d1a'; g.lineWidth = 1;
+    if (w > h) for (let k = x + 2.4; k < x + w; k += 2.4) { g.beginPath(); g.moveTo(k, y); g.lineTo(k, y + h); g.stroke(); }
+    else for (let k = y + 2.4; k < y + h; k += 2.4) { g.beginPath(); g.moveTo(x, k); g.lineTo(x + w, k); g.stroke(); }
+    g.strokeStyle = UNDERGROUND.edge; g.lineWidth = 1.3; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  }
+
+  // Labels. Every label on the map is remembered as a box, to find labels that cover each other.
+  const boxes = [];
   const font = (px, bold = true) => `${bold ? '600 ' : ''}${px}px "DejaVu Sans", Arial, sans-serif`;
   function fitText(lines, maxW, maxH, start = 14) {
     for (let px = start; px >= 7; px -= 0.5) {
@@ -261,12 +292,22 @@ export function drawPlan(canvas, plan, checks) {
   function text(str, x, y, px, color, opts = {}) {
     const lines = str.split('\n');
     g.font = font(px, opts.bold !== false); g.textAlign = opts.align || 'center'; g.textBaseline = 'middle';
+    if (boxes.on && str.trim()) remember(str, lines, x, y, px, opts.align || 'center');
     lines.forEach((l, k) => {
       const yy = y + (k - (lines.length - 1) / 2) * px * 1.2;
       if (opts.shadow) { g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillText(l, x + 1, yy + 1); }
       g.fillStyle = color; g.fillText(l, x, yy);
     });
   }
+  // The box a label covers on the canvas (rotation included), shrunk 1 px so touching is not covering.
+  function remember(str, lines, x, y, px, align) {
+    const w = Math.max(...lines.map((l) => g.measureText(l).width)), h = lines.length * px * 1.2;
+    const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2, y0 = y - h / 2;
+    const m = g.getTransform(), pts = [[x0, y0], [x0 + w, y0], [x0, y0 + h], [x0 + w, y0 + h]].map(([a, b]) => [m.a * a + m.c * b + m.e, m.b * a + m.d * b + m.f]);
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    boxes.push({ str: str.split('\n')[0], x0: Math.min(...xs) + 1, x1: Math.max(...xs) - 1, y0: Math.min(...ys) + 1, y1: Math.max(...ys) - 1 });
+  }
+  boxes.on = true;
   for (const a of plan.AREAS.filter((a) => a.label)) {
     const [cx, cz] = a.labelAt || [(a.rect.x0 + a.rect.x1) / 2, (a.rect.z0 + a.rect.z1) / 2];
     text(a.label, X(cx), Y(cz), 14, '#b9bca6', { shadow: true });
@@ -322,6 +363,7 @@ export function drawPlan(canvas, plan, checks) {
   // Height tags on the raised floors.
   for (const e of plan.ELEVATED || []) {
     const [x, y, w, h] = rect(e.rect), tag = `${e.label ? e.label + ' ' : ''}+${String(e.h).replace('.', ',')}`;
+    if (e.tagAt) { text(tag, X(e.tagAt[0]), Y(e.tagAt[1]), 9.5, STEEL.text, { shadow: true }); continue; }
     if (w >= h) {
       const inside = h >= 13;
       text(tag, x + w / 2, inside ? y + h / 2 : y - 6, 9.5, STEEL.text, { shadow: true });
@@ -330,16 +372,38 @@ export function drawPlan(canvas, plan, checks) {
       text(tag, 0, 0, 9.5, STEEL.text, { shadow: true }); g.restore();
     }
   }
+  // Room numbers in the back rooms (a dark disc with the number), over the mezzanine hatching.
+  for (const i of items.filter((i) => i.parts)) for (const p of i.parts.filter((p) => p.no)) {
+    const cx = X(p.no === '7' && i.id === 'zaplecze' ? p.x1 - 2.2 : (p.x0 + p.x1) / 2), cy = Y(p.z0 + 1.5);
+    g.fillStyle = '#1e1d1a'; g.beginPath(); g.arc(cx, cy, 7.5, 0, Math.PI * 2); g.fill();
+    text(p.no, cx, cy + 0.5, 10, '#f1efe6');
+  }
+  for (const f of plan.FIRE_WALLS || []) if (f.label) text(f.label, X((f.pts[0][0] + f.pts[1][0]) / 2), Y(f.pts[0][1]) + 10, 10, '#ff9a80', { shadow: true });
+  for (const tu of plan.UNDER?.tunnels || []) {
+    const r = tu.rect, alongZ = r.z1 - r.z0 > r.x1 - r.x0;
+    g.save(); g.translate(X(alongZ ? r.x1 + 1 : (r.x0 + r.x1) / 2), Y(alongZ ? r.z0 + 6 : r.z1 + 1)); if (alongZ) g.rotate(-Math.PI / 2);
+    text(tu.label, 0, 0, 10, UNDERGROUND.text, { shadow: true }); g.restore();
+  }
+  boxes.on = false;
+  // Labels that cover each other (worse than a pixel or two) are reported in the panel.
+  const labelBad = [];
+  for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) {
+    const A = boxes[a], B = boxes[b];
+    if (Math.min(A.x1, B.x1) - Math.max(A.x0, B.x0) > 2 && Math.min(A.y1, B.y1) - Math.max(A.y0, B.y0) > 2) labelBad.push({ group: 'napisy', msg: `napisy nachodzą na siebie: „${A.str}” i „${B.str}”` });
+  }
   // Axis numbers (metres, as in the game).
   for (let x = -80; x <= 80; x += 20) text(String(x), X(x), H - 8, 10, 'rgba(255,255,255,0.45)', { bold: false });
   for (let z = -20; z <= 140; z += 20) text(String(z), 4, Y(z), 10, 'rgba(255,255,255,0.45)', { bold: false, align: 'left' });
   g.restore();
 
-  drawPanel(g, W, H, plan, checks, text);
+  const all = { bad: [...checks.bad, ...labelBad], done: [...checks.done, 'napisy na mapie nie nachodzą na siebie'] };
+  drawPanel(g, W, H, plan, all, text);
+  return labelBad;
 }
 
 function drawPanel(g, W, H, plan, checks, text) {
-  const x0 = W, pad = 18;
+  let x0 = W;
+  const pad = 18;
   g.fillStyle = C.panel; g.fillRect(x0, 0, PANEL, H);
   g.strokeStyle = '#3a3c34'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + 1, 0); g.lineTo(x0 + 1, H); g.stroke();
   let y = 30;
@@ -352,8 +416,8 @@ function drawPanel(g, W, H, plan, checks, text) {
   g.fillStyle = '#c9c6b8'; g.strokeStyle = '#c9c6b8'; g.lineWidth = 1;
   for (let k = 0; k < 5; k++) { g.fillStyle = k % 2 ? '#0d0e0b' : '#c9c6b8'; g.fillRect(x0 + pad + k * 10 * SCALE, y, 10 * SCALE, 6); g.strokeRect(x0 + pad + k * 10 * SCALE, y, 10 * SCALE, 6); }
   text('0', x0 + pad, y + 16, 10, '#c9c6b8', { bold: false }); text('50 m', x0 + pad + 50 * SCALE, y + 16, 10, '#c9c6b8', { bold: false });
-  g.fillStyle = '#c9c6b8'; g.beginPath(); g.moveTo(x0 + PANEL - 40, y - 18); g.lineTo(x0 + PANEL - 48, y + 4); g.lineTo(x0 + PANEL - 32, y + 4); g.fill();
-  text('N', x0 + PANEL - 40, y + 16, 12, '#c9c6b8');
+  g.fillStyle = '#c9c6b8'; g.beginPath(); g.moveTo(x0 + COL - 40, y - 18); g.lineTo(x0 + COL - 48, y + 4); g.lineTo(x0 + COL - 32, y + 4); g.fill();
+  text('N', x0 + COL - 40, y + 16, 12, '#c9c6b8');
   y += 40;
 
   left('Legenda', 15, '#ffffff');
@@ -375,6 +439,8 @@ function drawPanel(g, W, H, plan, checks, text) {
   sw(null, 'płot, brama (słupki), dziura', (x, yy) => { g.strokeStyle = C.fence; g.setLineDash([7, 4]); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, yy + 7); g.lineTo(x + 22, yy + 7); g.stroke(); g.setLineDash([]); });
   sw(STEEL.fill, 'antresola, pomost, kładka (+ wysokość podłogi w m)');
   sw(null, 'schody / drabina na wyższy poziom', (x, yy) => { g.fillStyle = '#34383a'; g.fillRect(x, yy, 13, 14); g.strokeStyle = STEEL.edge; g.lineWidth = 1; for (let k = yy + 2.5; k < yy + 14; k += 2.5) { g.beginPath(); g.moveTo(x, k); g.lineTo(x + 13, k); g.stroke(); } g.beginPath(); g.moveTo(x + 16, yy); g.lineTo(x + 16, yy + 14); g.moveTo(x + 21, yy); g.lineTo(x + 21, yy + 14); for (let k = yy + 2; k < yy + 14; k += 3) { g.moveTo(x + 16, k); g.lineTo(x + 21, k); } g.stroke(); });
+  sw(null, 'pod ziemią: tunel (−głębokość) i schody w dół', (x, yy) => { g.fillStyle = UNDERGROUND.fill; g.fillRect(x, yy, 22, 14); g.strokeStyle = UNDERGROUND.edge; g.setLineDash([4, 3]); g.lineWidth = 1.5; g.strokeRect(x, yy, 22, 14); g.setLineDash([]); });
+  sw(null, 'drzwi / ściana przeciwpożarowa / wagon na torze', (x, yy) => { g.strokeStyle = '#f1efe6'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, yy + 3); g.lineTo(x + 8, yy + 3); g.stroke(); g.strokeStyle = FIRE; g.lineWidth = 4; g.beginPath(); g.moveTo(x, yy + 11); g.lineTo(x + 22, yy + 11); g.stroke(); g.fillStyle = '#4a3a2c'; g.fillRect(x + 11, yy, 11, 6); });
   sw(null, 'rury: ciepłociąg / sprężone powietrze / olej', (x, yy) => { g.setLineDash([2, 4]); g.lineWidth = 2; for (const [c, o] of [['#d9c27a', 2], ['#9fc0c9', 7], ['#ffb86a', 12]]) { g.strokeStyle = c; g.beginPath(); g.moveTo(x, yy + o); g.lineTo(x + 22, yy + o); g.stroke(); } g.setLineDash([]); });
   y += 10;
 
@@ -385,14 +451,24 @@ function drawPanel(g, W, H, plan, checks, text) {
     const words = str.split(' '); let line = '';
     for (const w of words) {
       const t = line ? `${line} ${w}` : w;
-      if (g.measureText(t).width > PANEL - pad * 2 - indent) { text(line, x0 + pad + indent, y, px, color, { align: 'left', bold: false }); y += px * 1.35; line = w; } else line = t;
+      if (g.measureText(t).width > COL - pad * 2 - indent) { text(line, x0 + pad + indent, y, px, color, { align: 'left', bold: false }); y += px * 1.35; line = w; } else line = t;
     }
     if (line) { text(line, x0 + pad + indent, y, px, color, { align: 'left', bold: false }); y += px * 1.35; }
   };
   for (const b of bad.slice(0, 14)) wrap(`✗ ${b.msg}`, 12, '#ff9a8a', 0);
   for (const d of done) wrap(`✓ ${d}`, 12, '#c7dcb8', 0);
   y += 10;
+  if (plan.ROOMS) {
+    left('Zaplecze między halami (numery na mapie)', 15, '#ffffff');
+    wrap(plan.ROOMS.map((r, k) => `${k + 1} ${r}`).join(' · '), 12, '#e8e4d6');
+    y += 8;
+  }
+  left('Do etapu w grze', 15, '#ffffff');
+  for (const l of plan.GAME_NOTES) { wrap(`• ${l}`, 12, '#d9c27a'); y += 2; }
 
+  // Second column.
+  x0 = W + COL; y = 30;
+  g.strokeStyle = '#2a2c25'; g.lineWidth = 1; g.beginPath(); g.moveTo(x0 + 0.5, 16); g.lineTo(x0 + 0.5, H - 16); g.stroke();
   left(plan.CHANGES_TITLE || 'Zmiany względem szkicu z PR #367', 15, '#ffffff');
   for (const l of plan.CHANGES) { wrap(`• ${l}`, 12, '#e8e4d6'); y += 2; }
   y += 8;
@@ -401,7 +477,4 @@ function drawPanel(g, W, H, plan, checks, text) {
   y += 8;
   left('Ciągi logistyczne', 15, '#ffffff');
   for (const l of plan.LOGISTICS) { wrap(`• ${l}`, 12, '#e8e4d6'); y += 2; }
-  y += 8;
-  left('Do etapu w grze', 15, '#ffffff');
-  for (const l of plan.GAME_NOTES) { wrap(`• ${l}`, 12, '#d9c27a'); y += 2; }
 }

@@ -18,8 +18,10 @@
     import { runChecks } from './depot-plan/checks.js';
     import { drawPlan } from './depot-plan/draw.js';
     const checks = runChecks(plan);
-    drawPlan(document.getElementById('plan'), plan, checks);
-    for (const b of checks.bad) console.warn(`[plan] ${b.group}: ${b.msg}`);
+    // The drawing adds its own check: labels that cover each other.
+    const labelBad = drawPlan(document.getElementById('plan'), plan, checks);
+    for (const b of [...checks.bad, ...labelBad]) console.warn(`[plan] ${b.group}: ${b.msg}`);
+    window.planBad = [...checks.bad, ...labelBad];
     window.planReady = true;
   </script>
 </body>

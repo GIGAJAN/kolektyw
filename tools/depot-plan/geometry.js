@@ -84,8 +84,24 @@ export function rectGap(a, b) {
   return Math.hypot(dx, dz);
 }
 
-/** Smallest distance from a rectangle to a polyline; 0 when the line enters it. */
-export function rectToLine(r, pts) {
+/** A polyline's bounding box, worked out once per polyline. */
+const BOXES = new WeakMap();
+export function bboxOf(pts) {
+  let b = BOXES.get(pts);
+  if (!b) {
+    b = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity };
+    for (const p of pts) { b.x0 = Math.min(b.x0, p.x); b.x1 = Math.max(b.x1, p.x); b.z0 = Math.min(b.z0, p.z); b.z1 = Math.max(b.z1, p.z); }
+    BOXES.set(pts, b);
+  }
+  return b;
+}
+
+/** Smallest distance from a rectangle to a polyline; 0 when the line enters it.
+ *  With cap: anything at least cap away returns early with a lower bound (still >= cap), which is all
+ *  a clearance check needs; this skips most of the work for far-away pairs. */
+export function rectToLine(r, pts, cap = Infinity) {
+  const far = rectGap(r, bboxOf(pts));
+  if (far >= cap) return far;
   for (const p of pts) if (p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1) return 0;
   let best = Infinity;
   for (const [x, z] of rectSamples(r)) best = Math.min(best, distToLine(pts, x, z));

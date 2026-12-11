@@ -1,11 +1,15 @@
 // Automatic checks for the depot plan: overlaps, track clearances, fences and gates, roads, curves.
 // Returns a list of problems (empty = everything passes) and a list of what was checked.
-import { distToLine, onRoad, rectSamples, rectOverlap, rectInside, rectGap, rectToLine, crossing } from './geometry.js';
+import { distToLine, onRoad, rectSamples, rectOverlap, rectInside, rectGap, rectToLine, crossing, bboxOf } from './geometry.js';
 
 const LOT_KINDS = new Set(['lot', 'bund']);
 const NO_ROAD_NEEDED = new Set(['table', 'dock', 'platform', 'scale', 'tank', 'bund']);
 // Small objects reached on foot: the signal box and the water tower stand by the tracks on purpose.
 const ON_FOOT = new Set(['nastawnia', 'wieza', 'budka', 'trafo', 'dystr', 'dworzec']);
+const TURN_AFTER = 20;     // a dead-end road longer than this needs room to turn a lorry
+const FIRE_GAP = 8;        // a store of paint or fuel keeps this far from other buildings, or faces a fire wall
+const PIT_FREE = 2;        // free walkway round the transfer table pit
+const MAX_CLEAR = 3.1;     // the largest track clearance: anything farther away needs no exact distance
 
 // A building may be several rectangles (an L, a T, an annex): checks use each part.
 const partsOf = (i) => i.parts || [i.rect];
@@ -32,6 +36,11 @@ function inOpening(ops, x, z, margin = 0, side = 0.6) {
     const off = Math.abs((x - a[0]) * vz - (z - a[1]) * vx) / L;
     return off < side && u >= margin && u <= L - margin;
   });
+}
+function roadBox(r) {
+  if (r.rect) return r.rect;
+  const xs = r.pts.map((p) => p[0]), zs = r.pts.map((p) => p[1]), h = r.w / 2;
+  return { x0: Math.min(...xs) - h, x1: Math.max(...xs) + h, z0: Math.min(...zs) - h, z1: Math.max(...zs) + h };
 }
 function roadCentre(r, step = 0.5) {
   if (r.rect) return rectSamples(r.rect, step).map(([x, z]) => ({ x, z }));
@@ -105,10 +114,11 @@ export function runChecks(plan) {
       if (i.dockFor) min = i.dockFor === t.id ? RAIL.dock : need;
       if (i.onPlatform) min = 2.6;  // stairs on the platform: clear of the edge zone
       if (i.kind === 'scale' || i.id === 'bund' && t.narrow) continue;
-      const d = Math.min(...partsOf(i).map((p) => rectToLine(p, t.pts)));
+      const d = Math.min(...partsOf(i).map((p) => rectToLine(p, t.pts, MAX_CLEAR)));
       if (d < min - 0.01) fail('skrajnia', `${label(i)}: ${d.toFixed(2)} m od osi toru ${t.id} (min. ${min} m)`);
     }
     for (const tr of trees) {
+      if (rectGap(circleRect(tr.x, tr.z, 0), bboxOf(t.pts)) >= need) continue;
       const d = distToLine(t.pts, tr.x, tr.z);
       if (d < need) fail('skrajnia', `drzewo ${d.toFixed(1)} m od toru ${t.id}`);
     }
@@ -135,6 +145,7 @@ export function runChecks(plan) {
   for (const r of ROADS) for (const t of TRACKS) {
     if (CROSSINGS.some((c) => c.track === t.id && c.road === r.id)) continue;
     const half = r.rect ? 0 : r.w / 2;
+    if (rectGap(roadBox(r), bboxOf(t.pts)) >= 2.5) continue;
     const d = Math.min(...roadCentre(r).map((p) => distToLine(t.pts, p.x, p.z))) - half;
     if (d < 2.5) fail('drogi', `droga ${r.label || r.id} ${Math.max(0, d).toFixed(1)} m od osi toru ${t.id} (min. 2,5 m)`);
   }
@@ -230,7 +241,7 @@ export function runChecks(plan) {
     if (!reached.has(e.id)) fail('wysokość', `${name} (+${e.h} m): nie ma na niego wejścia`);
     for (const t of TRACKS) {
       if (t.narrow && e.h >= 2.5) continue;  // wheelsets roll at knee height
-      const d = rectToLine(e.rect, t.pts);
+      const d = rectToLine(e.rect, t.pts, 1.7);
       if (d === 0 && e.h < 5.5) fail('wysokość', `${name} (+${e.h} m) nad torem ${t.id}: za nisko (min. 5,5 m)`);
       if (d > 0 && d < 1.7 - 0.01) fail('wysokość', `${name}: ${d.toFixed(2)} m od osi toru ${t.id}, wagon zahaczy (min. 1,7 m)`);
     }
@@ -246,11 +257,103 @@ export function runChecks(plan) {
     }
     for (const r of ROADS) if (rectSamples(u.rect, 0.2, true).some(([x, z]) => onRoad(r, x, z, 0.05))) fail('wysokość', `schody/drabina ${u.id} stoją na drodze`);
     for (const t of TRACKS) {
-      const d = rectToLine(u.rect, t.pts), min = u.host ? 2.5 : RAIL.clear;
+      const d = rectToLine(u.rect, t.pts, MAX_CLEAR), min = u.host ? 2.5 : RAIL.clear;
       if (d < min - 0.01) fail('wysokość', `schody/drabina ${u.id}: ${d.toFixed(2)} m od osi toru ${t.id} (min. ${min} m)`);
     }
   }
   if (ELEVATED.length) done.push('antresole, pomosty i kładki: na każdą prowadzą schody albo drabina; nad torem min. 5,5 m, nad drogą 4,7 m, z boku toru 1,7 m od osi');
+
+  // 10. Platform: anything standing on it leaves a free walkway beside the edge zone.
+  for (const s of stairs.filter((s) => s.onPlatform)) {
+    const pl = byId.peron, t = track(pl.edgeFor);
+    const free = rectToLine(s.rect, t.pts) - RAIL.platform;
+    if (free < RAIL.platformFree - 0.01) fail('peron', `przy schodach kładki tylko ${free.toFixed(2)} m od krawędzi peronu (min. ${RAIL.platformFree} m)`);
+  }
+  done.push(`peron: przy schodach kładki min. ${String(RAIL.platformFree).replace('.', ',')} m od krawędzi (pas bezpieczeństwa i przejście)`);
+
+  // 11. Dead ends: a road that stops more than 20 m from a junction ends in a turning area.
+  const others = (r) => ROADS.filter((o) => o !== r);
+  for (const r of ROADS.filter((r) => !r.rect)) {
+    const pts = roadCentre(r, 0.5);
+    for (const [end, list] of [['początek', pts], ['koniec', [...pts].reverse()]]) {
+      const e = list[0];
+      if (e.x <= MAP.minX + 1 || e.x >= MAP.maxX - 1 || e.z <= MAP.minZ + 1 || e.z >= MAP.maxZ - 1) continue;  // goes on off the map
+      if (others(r).some((o) => onRoad(o, e.x, e.z, -r.w / 2 - 0.5))) continue;  // a junction or a turning area
+      let run = 0;
+      for (let k = 1; k < list.length && !others(r).some((o) => onRoad(o, list[k].x, list[k].z)); k++) run += Math.hypot(list[k].x - list[k - 1].x, list[k].z - list[k - 1].z);
+      if (run > TURN_AFTER) fail('drogi', `ślepa droga ${r.id} (${end}): ${run.toFixed(0)} m bez placu do zawracania`);
+    }
+  }
+  done.push(`ślepe drogi dłuższe niż ${TURN_AFTER} m kończą się placem do zawracania`);
+
+  // 12. Fire: a store of paint or fuel keeps 8 m from other buildings, unless it faces a fire wall.
+  const fireWalls = plan.FIRE_WALLS || [];
+  const facedByFireWall = (store, b) => fireWalls.some(({ pts: [a, c] }) => {
+    const s = store.rect, m = 3;
+    if (a[1] === c[1]) {  // a wall along x at z: the store lies wholly south or north of it, covered with 3 m to spare
+      const z = a[1], lo = Math.min(a[0], c[0]), hi = Math.max(a[0], c[0]);
+      return anyPart(b, (p) => p.z0 === z || p.z1 === z) && (s.z1 <= z || s.z0 >= z) && lo <= s.x0 - m && hi >= s.x1 + m;
+    }
+    const x = a[0], lo = Math.min(a[1], c[1]), hi = Math.max(a[1], c[1]);
+    return anyPart(b, (p) => p.x0 === x || p.x1 === x) && (s.x1 <= x || s.x0 >= x) && lo <= s.z0 - m && hi >= s.z1 + m;
+  });
+  for (const st of solids.filter((i) => i.flammable)) for (const b of solids) {
+    if (b === st || LOT_KINDS.has(b.kind) || b.kind === 'scale' || b.kind === 'table' || b.kind === 'platform') continue;
+    const d = Math.min(...partsOf(b).map((p) => rectGap(st.rect, p)));
+    if (d < FIRE_GAP - 0.01 && !facedByFireWall(st, b)) fail('pożar', `${label(st)} ${d.toFixed(1)} m od ${label(b)} (min. ${FIRE_GAP} m albo ściana ppoż.)`);
+  }
+  done.push(`magazyn farb min. ${FIRE_GAP} m od budynków albo naprzeciw ściany przeciwpożarowej`);
+
+  // 13. Transfer table: a free walkway round the pit (the hall tracks' ends may come up to it).
+  const pit = ITEMS.find((i) => i.kind === 'table');
+  for (const i of [...solids, ...vehicles, ...stairs, ...UP]) {
+    if (i === pit || (i.id && i.id.startsWith('hala')) || i.id === 'lakiernia' || i.id === 'zaplecze') {
+      if (i !== pit && Math.min(...partsOf(i).map((p) => rectGap(p, pit.rect))) < PIT_FREE - 0.01) fail('przesuwnica', `${label(i)} bliżej niż ${PIT_FREE} m od kanału przesuwnicy`);
+      continue;
+    }
+    const d = Math.min(...partsOf(i).map((p) => rectGap(p, pit.rect)));
+    if (d < PIT_FREE - 0.01) fail('przesuwnica', `${label(i)} ${d.toFixed(2)} m od kanału przesuwnicy (min. ${PIT_FREE} m przejścia)`);
+  }
+  for (const tr of trees) if (rectGap(circleRect(tr.x, tr.z, tr.r), pit.rect) < PIT_FREE) fail('przesuwnica', 'drzewo przy kanale przesuwnicy');
+  done.push(`wokół kanału przesuwnicy min. ${PIT_FREE} m wolnego przejścia`);
+
+  // 14. Below ground: a tunnel runs under buildings only, each end opens into a pit or has stairs down;
+  // stairs down stand inside their building, touch their tunnel and keep 2.5 m from a track.
+  const UNDER = plan.UNDER || { tunnels: [], stairs: [] };
+  const pitRects = TRACKS.filter((t) => t.pit).map((t) => ({ x0: -80, x1: -40, z0: t.pts[0].z - 0.7, z1: t.pts[0].z + 0.7 }));
+  for (const tu of UNDER.tunnels) {
+    const r = tu.rect, alongZ = r.z1 - r.z0 > r.x1 - r.x0;
+    const covered = rectSamples(r, 0.5, true).every(([x, z]) => solids.some((i) => !LOT_KINDS.has(i.kind) && i.kind !== 'table' && anyPart(i, (p) => x >= p.x0 - 0.01 && x <= p.x1 + 0.01 && z >= p.z0 - 0.01 && z <= p.z1 + 0.01)));
+    if (!covered) fail('podziemie', `${tu.label}: wychodzi spod budynków`);
+    if (rectOverlap(r, pit.rect)) fail('podziemie', `${tu.label}: wchodzi pod kanał przesuwnicy`);
+    const ends = alongZ ? [{ ...r, z1: r.z0 + 1 }, { ...r, z0: r.z1 - 1 }] : [{ ...r, x1: r.x0 + 1 }, { ...r, x0: r.x1 - 1 }];
+    for (const e of ends) {
+      const open = pitRects.some((p) => rectOverlap(p, e)) || UNDER.stairs.some((s) => s.tunnel === tu.id && rectGap(s.rect, e) < 0.01);
+      if (!open) fail('podziemie', `${tu.label}: ślepy koniec (bez kanału i schodów)`);
+    }
+    const pits = pitRects.filter((p) => rectOverlap(p, r)).length;
+    if (!pits) fail('podziemie', `${tu.label}: nie łączy żadnego kanału rewizyjnego`);
+  }
+  for (const s of UNDER.stairs) {
+    const h = byId[s.host], tu = UNDER.tunnels.find((t) => t.id === s.tunnel);
+    if (!h || !anyPart(h, (p) => rectInside(s.rect, p))) fail('podziemie', `zejście ${s.id} wystaje poza budynek`);
+    if (!tu || rectGap(s.rect, tu.rect) > 0.01) fail('podziemie', `zejście ${s.id} nie dochodzi do tunelu`);
+    for (const t of TRACKS) { const d = rectToLine(s.rect, t.pts, MAX_CLEAR); if (d < 2.5 - 0.01) fail('podziemie', `zejście ${s.id}: ${d.toFixed(2)} m od osi toru ${t.id}`); }
+    for (const u of UP) if (rectOverlap(u.rect, s.rect)) fail('podziemie', `zejście ${s.id} nachodzi na schody ${u.id}`);
+  }
+  if (UNDER.tunnels.length) done.push('tunel tylko pod budynkami, łączy kanały rewizyjne, oba końce otwarte (kanał albo schody w dół)');
+
+  // 15. Doors sit on a wall of their building; standing wagons fit on their track and do not touch.
+  for (const i of ITEMS.filter((i) => i.doors)) for (const [x0, x1, z] of i.doors) {
+    if (!anyPart(i, (p) => (Math.abs(p.z0 - z) < 0.01 || Math.abs(p.z1 - z) < 0.01) && x0 >= p.x0 - 0.01 && x1 <= p.x1 + 0.01)) fail('kolizje', `${label(i)}: drzwi przy x ${x0} poza ścianą`);
+  }
+  const wagons = plan.WAGONS || [];
+  wagons.forEach((w, k) => {
+    const t = track(w.track), xs = t ? t.pts.map((p) => p.x) : [];
+    if (!t || w.x0 < Math.min(...xs) || w.x1 > Math.max(...xs)) fail('tory', `wagon ${k + 1} nie mieści się na torze ${w.track}`);
+    if (wagons.some((o, m) => m !== k && o.track === w.track && Math.min(o.x1, w.x1) - Math.max(o.x0, w.x0) > -1)) fail('tory', `wagony na torze ${w.track} stoją bliżej niż 1 m`);
+  });
+  if (wagons.length) done.push('wagony stoją na swoich torach, drzwi w ścianach budynków');
 
   return { bad, done };
 }
