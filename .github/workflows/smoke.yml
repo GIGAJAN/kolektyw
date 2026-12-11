@@ -44,6 +44,12 @@ jobs:
       - name: Run the smoke check
         run: node tests/smoke.mjs
 
+      # The depot plan (tools/depot-plan/): its automatic checks pass and still catch mistakes.
+      # Runs even when the game check above failed, so both results show.
+      - name: Check the depot plan
+        if: ${{ !cancelled() }}
+        run: node tests/depot-plan.mjs
+
       # Screenshots help to see what the game looked like, even on failure.
       - name: Upload screenshots
         if: always()
