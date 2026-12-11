@@ -26,6 +26,9 @@
       ]
     }
   },
+  "testroom": {
+    "_comment": "The boiler house (src/testRoom). Look and colliders only: no doors (its exits lead to the side rooms and the yard, not ported yet), no sounds, no dust, no night sky (plain fog colour like the JS raid location)."
+  },
   "cellar": {
     "doors": [
       { "position": [4.19, 1.0, 1.6], "text": "Wyjdź na podwórko", "target": "courtyard", "maxDistance": 2.6 }

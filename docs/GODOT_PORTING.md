@@ -47,7 +47,7 @@ Liczby z `data/player.json` i `data/flashlight.json` przez `scripts/game_data.gd
 WASD chodzenie, Shift bieg (stamina), Ctrl trzymany lub C przełącznik: kucanie, Spacja skok, mysz rozgląda się, **F latarka**, Esc puszcza myszkę, klik łapie ją z powrotem. Jeszcze nie ma: ślizg, leżenie, wspinaczka, drabiny, pochylanie, ręce, waga plecaka, wchodzenie na stopnie.
 
 ## Jak przenieść kolejne miejsce (skrypt, nie ręcznie)
-Miejsce przenosi **skrypt**: gra JS zapisuje wygląd miejsca do `.glb`, a Godot układa z tego scenę. Jedno miejsce = jeden PR. Gotowe: piwnica (`cellar`), podwórko (`courtyard`) z placem budowy windy (wygląd każdego etapu); w kolejce: garaż, komisariat, depot, targ.
+Miejsce przenosi **skrypt**: gra JS zapisuje wygląd miejsca do `.glb`, a Godot układa z tego scenę. Jedno miejsce = jeden PR. Gotowe: piwnica (`cellar`), podwórko (`courtyard`) z placem budowy windy (wygląd każdego etapu), pokój testowy (`testroom`: sama kotłownia z `src/testRoom/`, bez bocznych pokoi i podwórka, bez drzwi i dźwięków; zastąpił ręczną makietę `test_room.tscn`); w kolejce: garaż, komisariat, depot, targ.
 
 1. **Eksport z gry JS** (zapisuje `godot/places/<id>/<id>.glb` + `<id>.place.json`):
    `node tools/godot-export/run_export.mjs <id>`  (potrzebuje pakietu `playwright`; offline: `THREE_DIR=<folder z three@0.160.0>`, patrz komentarz w pliku).

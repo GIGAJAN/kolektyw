@@ -22,6 +22,17 @@ const PLACES = {
     const camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.05, 450);
     return createCourtyard(camera, { goTo() {}, isPlaying: () => true });
   },
+  // The test room = the boiler house alone (src/testRoom/boilerRoom.js), lit and fogged like the raid location in src/raid/testBuildingLocation.js (no side rooms, no yard).
+  testroom: async () => {
+    const { createBoilerRoom } = await import('../src/testRoom/boilerRoom.js');
+    const { TORCH_TONE } = await import('../src/data/flashlight.js');
+    const room = createBoilerRoom();
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x2b2d27);
+    scene.fog = new THREE.Fog(0x2b2d27, 7, 26);
+    scene.add(room);
+    return { scene, colliders: room.userData.colliders, spawn: { position: new THREE.Vector3(-0.5, 0, 5.5), lookAt: new THREE.Vector3(-1.6, 1.8, -2.5) }, toneMapping: THREE.ACESFilmicToneMapping, exposure: TORCH_TONE.exposure };
+  },
 };
 
 const THREE_TONEMAP = { [THREE.NoToneMapping]: 'none', [THREE.LinearToneMapping]: 'linear', [THREE.ReinhardToneMapping]: 'reinhard', [THREE.ACESFilmicToneMapping]: 'aces' };
