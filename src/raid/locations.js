@@ -8,6 +8,8 @@ import { kolkhoz } from './kolkhozLocation.js';
 import { panelBlock } from './panelBlockLocation.js';
 import { phoneExchange } from './phoneExchangeLocation.js';
 import { radarBase } from './radarBaseLocation.js';
+import { depot6 } from './depot6/depot6Location.js';
+import { DEBUG } from '../debug.js';
 
 export const RAID_LOCATIONS = [
   testBuilding,
@@ -16,4 +18,5 @@ export const RAID_LOCATIONS = [
   panelBlock,
   phoneExchange,
   radarBase, // tier 4: soldiers, mines, radiation, military boards
+  ...(DEBUG ? [depot6] : []), // the depot sketch (#376): only with ?debug, so players don't see it and don't pay its build time
 ];

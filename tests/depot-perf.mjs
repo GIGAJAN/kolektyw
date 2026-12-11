@@ -16,11 +16,19 @@ const VIEWPOINTS = {
     ['wagon graveyard', 36, 103, -Math.PI / 2],
     ['warehouse', 15, 19, -Math.PI / 2],
   ],
-  // Stage 3 fills in coordinates (docs/DEPOT6_BUILD.md section 2).
+  // docs/DEPOT6_BUILD.md section 2. The tunnel (stage 5) stays null until it exists.
   depot6: [
-    'east gate', 'transfer table middle', 'wagon hall inside', 'back-rooms corridor', 'tunnel',
-    'foundry', 'north office', 'garage alley', 'station platform', 'locomotive shed',
-  ].map((n) => [n, null, null, 0]),
+    ['east gate', 24, 33, Math.PI / 2],
+    ['transfer table middle', -19, 42, 0],
+    ['wagon hall inside', -40, 42, Math.PI / 2],
+    ['back-rooms corridor', -40, 56.2, Math.PI / 2],
+    ['tunnel', null, null, 0],
+    ['foundry', -38, 125, 0],
+    ['north office', -60, 150, Math.PI / 2],
+    ['garage alley', 36, 67, -Math.PI / 2],
+    ['station platform', -5, -3.3, -Math.PI / 2],
+    ['locomotive shed', 76, -16, Math.PI / 2],
+  ],
 };
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
