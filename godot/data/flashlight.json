@@ -1,0 +1,69 @@
+{
+  "FILTERS": {
+    "white": {
+      "name": "Zwykła żarówka",
+      "color": 16773846,
+      "intensity": 1,
+      "distance": 1,
+      "seen": 1,
+      "desc": "Ciepłe, zwykłe światło."
+    },
+    "red": {
+      "name": "Czerwony filtr",
+      "price": 250,
+      "color": 14243899,
+      "intensity": 0.6,
+      "distance": 0.75,
+      "seen": 0.4,
+      "desc": "Sidegrade: słabiej i bliżej, ale strażnicy dużo trudniej cię zauważą."
+    },
+    "cold": {
+      "name": "Zimna żarówka",
+      "price": 300,
+      "color": 13162216,
+      "intensity": 1.3,
+      "distance": 1.25,
+      "seen": 1.6,
+      "desc": "Sidegrade: jaśniej i dalej, ale widać cię z daleka."
+    }
+  },
+  "LAMPS": {
+    "hand": {
+      "name": "Latarka ręczna",
+      "intensity": 1.3,
+      "distance": 26,
+      "angleDeg": 28,
+      "penumbra": 0.85,
+      "color": 16767370,
+      "cookie": "retro",
+      "drain": 1
+    },
+    "headlamp": {
+      "name": "Czołówka",
+      "price": 900,
+      "desc": "Upgrade: świeci dokładnie tam, gdzie patrzysz, szerzej i dalej, a bateria starcza na dłużej. Obie ręce wolne.",
+      "intensity": 1.15,
+      "distance": 32,
+      "angleDeg": 36,
+      "penumbra": 0.45,
+      "color": 16773846,
+      "cookie": "clean",
+      "drain": 0.75
+    }
+  },
+  "SHADOW_CASTER_MIN_SIZE": 0.6,
+  "TORCH_CONVERGE": 7,
+  "TORCH_DECAY": 1.1,
+  "TORCH_FILL": {
+    "share": 0.07,
+    "distance": 8,
+    "decay": 1.5,
+    "ahead": 1.5
+  },
+  "TORCH_SHADOW_MAP": 512,
+  "TORCH_SHADOW_NEAR": 0.03,
+  "TORCH_TONE": {
+    "exposure": 1
+  },
+  "TORCH_WALL_MARGIN": 0.06
+}

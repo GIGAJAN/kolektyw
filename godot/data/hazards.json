@@ -1,0 +1,49 @@
+{
+  "HAZARDS": {
+    "residents": {
+      "hearRadius": 9,
+      "runSpeed": 4.2,
+      "runGain": 0.3,
+      "doorGain": 0.12,
+      "cutGain": 0.18,
+      "grinderGain": 0.45,
+      "tearGain": 0.4,
+      "gateGain": 0.25,
+      "breakerGain": 0.5,
+      "decay": 0.1,
+      "warnAt": 0.6,
+      "alarmAt": 1,
+      "countdown": 5,
+      "calmBelow": 0.55,
+      "maxJump": 1.5
+    },
+    "mines": {
+      "triggerRadius": 0.5,
+      "discRadius": 0.2,
+      "spacing": 2.2,
+      "routeClear": 2.4,
+      "doorClear": 2.5,
+      "boomVolume": 1
+    },
+    "radiation": {
+      "doseSeconds": 14,
+      "decaySeconds": 40,
+      "warnAt": 0.55,
+      "nearRange": 6,
+      "tickVolume": 0.3,
+      "ticksInside": [
+        5,
+        16
+      ],
+      "ticksNear": 2
+    },
+    "rotFloor": {
+      "size": 1.6,
+      "creakDistance": 2.2,
+      "creakEvery": 2.5,
+      "creakVolume": 0.5,
+      "edgeInset": 0.1,
+      "colour": 2366741
+    }
+  }
+}

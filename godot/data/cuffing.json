@@ -1,0 +1,32 @@
+{
+  "CUFFING": {
+    "total": 3.5,
+    "dim": 0.6,
+    "look": {
+      "from": 0.2,
+      "to": 1
+    },
+    "walk": {
+      "from": 0.4,
+      "arriveBy": 1.8,
+      "stopAt": 0.7,
+      "snapIfFartherThan": 3
+    },
+    "bend": {
+      "from": 1.4,
+      "to": 1.9,
+      "torsoDeg": 8,
+      "armReach": -1.1
+    },
+    "hands": {
+      "from": 2.2,
+      "to": 3,
+      "snapAt": 2.8
+    },
+    "fade": {
+      "from": 3
+    },
+    "vignette": 0.85,
+    "clickVolume": 0.9
+  }
+}

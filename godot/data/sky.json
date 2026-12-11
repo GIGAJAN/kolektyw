@@ -1,0 +1,45 @@
+{
+  "SKY": {
+    "nightTop": 922144,
+    "nightTopMix": 0.75,
+    "dusk": {
+      "top": 3553862,
+      "horizon": 6972768
+    },
+    "day": {
+      "top": 8227478,
+      "horizon": 11843764
+    },
+    "overcast": 9212052,
+    "cloudDay": 11120043,
+    "cloudRain": 6975088,
+    "moonColor": 14672864,
+    "sunGlow": 15262928,
+    "starColor": 14147048,
+    "fogDayMix": 0.85,
+    "fogNearCut": 0.85,
+    "fogFarCut": 0.7,
+    "rainFarCut": 0.15,
+    "dayFill": 2.2,
+    "overcastFill": 0.7,
+    "moonFloor": 0.25,
+    "sunMul": 3,
+    "sunColor": 15262928,
+    "windowMoon": 0.12,
+    "windowMoonColor": 9413576,
+    "cloudDim": 0.85,
+    "outsideNight": 0.12,
+    "rainNoiseCut": 0.3,
+    "moonSight": 0.12,
+    "daySight": 0.3,
+    "rainDrops": 420,
+    "snowFlakes": 320,
+    "box": 22,
+    "height": 12,
+    "rainSpeed": 15,
+    "snowSpeed": 1.3,
+    "streak": 0.55,
+    "rainSound": 0.07,
+    "refreshEvery": 0.25
+  }
+}

@@ -1,0 +1,21 @@
+# godot/data
+
+Te pliki JSON są **wygenerowane** ze `src/data/` przez stronę `tools/export_data.html`. Nie edytuj ich ręcznie.
+
+Po zmianie czegokolwiek w `src/data/`: uruchom grę lokalnie (`python -m http.server 8123`), otwórz `/tools/export_data.html`, zapisz wynik (`window.exportResult`) ponownie do tego folderu. Nowy plik w `src/data/` trzeba dopisać do listy `FILES` na stronie.
+
+Jeden plik `.js` = jeden `.json` (o tej samej nazwie), `src/data/depot6/` trafia do `godot/data/depot6/`. Klucze to nazwane eksporty modułu. Obiekty Three.js (kolor, wektor) są zamienione na tablice liczb, a `Infinity`/`NaN` na `null` (strona ostrzega, jeśli takie wystąpią; teraz nie ma żadnych).
+
+## Funkcje pominięte (trzeba je napisać jako kod w Godocie)
+
+| Plik | Funkcje |
+|---|---|
+| guards.js | rollDogName, rollGuardName |
+| inventory.js | sizeOf |
+| railWorker.js | rollWorkerLook, rollWorkerName |
+| scrap.js | extractSeconds, rawScrapValue |
+| stealth.js | pickupNoiseLevel |
+| depot6/geometry.js | line, walk |
+| depot6/tracks.js | gt |
+
+Pozostałe pliki zawierają same dane.

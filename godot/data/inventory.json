@@ -1,0 +1,191 @@
+{
+  "ICONS": {
+    "extension_cord": {
+      "shape": "coil",
+      "skin": "#d9792b",
+      "core": "#c87533"
+    },
+    "telephone_cable": {
+      "shape": "bundle",
+      "skin": "#7d8086",
+      "core": "#c87533"
+    },
+    "power_cable_copper": {
+      "shape": "bundle",
+      "skin": "#1c1c1c",
+      "core": "#c87533"
+    },
+    "power_cable_aluminium": {
+      "shape": "bundle",
+      "skin": "#1c1c1c",
+      "core": "#b8bcc0"
+    },
+    "coax_cable": {
+      "shape": "coil",
+      "skin": "#e6e3d6",
+      "core": "#c87533"
+    },
+    "lead_sheathed_cable": {
+      "shape": "bundle",
+      "skin": "#55585a",
+      "core": "#c87533"
+    },
+    "motor_winding": {
+      "shape": "coil",
+      "skin": "#b8662e",
+      "core": "#b8662e"
+    },
+    "catenary_wire": {
+      "shape": "coil",
+      "skin": "#b8662e",
+      "core": "#d98a4a"
+    },
+    "traction_motor": {
+      "shape": "coil",
+      "skin": "#6a675e",
+      "core": "#b8662e"
+    },
+    "medal": {
+      "shape": "medal"
+    },
+    "wristwatch": {
+      "shape": "watch"
+    },
+    "old_coins": {
+      "shape": "coins"
+    },
+    "silver_spoons": {
+      "shape": "spoons"
+    },
+    "old_tv": {
+      "shape": "tv"
+    },
+    "old_radio": {
+      "shape": "radio"
+    },
+    "circuit_board": {
+      "shape": "board",
+      "board": "#3d5a3a"
+    },
+    "military_board": {
+      "shape": "board",
+      "board": "#2f4a2e"
+    },
+    "old_fridge": {
+      "shape": "fridge"
+    },
+    "relay_silver": {
+      "shape": "relay"
+    },
+    "scrap_rod": {
+      "shape": "bundle",
+      "skin": "#6a675e",
+      "core": "#b8bcc0"
+    },
+    "scrap_radiator": {
+      "shape": "bundle",
+      "skin": "#55585a",
+      "core": "#b8bcc0"
+    },
+    "scrap_rim": {
+      "shape": "coil",
+      "skin": "#6a675e",
+      "core": "#b8bcc0"
+    },
+    "scrap_beam": {
+      "shape": "bundle",
+      "skin": "#b8662e",
+      "core": "#6a675e"
+    }
+  },
+  "INVENTORY": {
+    "cols": 8,
+    "minRows": 5,
+    "cellPx": 46
+  },
+  "ITEM_SIZE": {
+    "extension_cord": [
+      1,
+      1
+    ],
+    "coax_cable": [
+      1,
+      1
+    ],
+    "telephone_cable": [
+      1,
+      2
+    ],
+    "motor_winding": [
+      2,
+      1
+    ],
+    "power_cable_copper": [
+      2,
+      2
+    ],
+    "power_cable_aluminium": [
+      2,
+      2
+    ],
+    "lead_sheathed_cable": [
+      2,
+      3
+    ],
+    "catenary_wire": [
+      3,
+      2
+    ],
+    "traction_motor": [
+      3,
+      3
+    ],
+    "old_tv": [
+      3,
+      3
+    ],
+    "old_fridge": [
+      2,
+      4
+    ],
+    "old_radio": [
+      2,
+      1
+    ],
+    "circuit_board": [
+      1,
+      1
+    ],
+    "military_board": [
+      2,
+      1
+    ],
+    "relay_silver": [
+      1,
+      1
+    ],
+    "scrap_rod": [
+      1,
+      2
+    ],
+    "scrap_radiator": [
+      2,
+      2
+    ],
+    "scrap_rim": [
+      2,
+      1
+    ],
+    "scrap_beam": [
+      3,
+      1
+    ]
+  },
+  "PACK_COLOURS": {
+    "canvas": "#4a4f3f",
+    "shade": "#2b2d27",
+    "strap": "#5a4632",
+    "buckle": "#e0b25a",
+    "stitch": "#8a9174"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "START_VEHICLE": "bicycle",
+  "VEHICLES": {
+    "bicycle": {
+      "name": "Rower",
+      "icon": "🚲",
+      "desc": "Stary rower z bagażnikiem. Dojedziesz na najbliższe wyprawy.",
+      "price": 0,
+      "bonusKg": 0,
+      "carriesHeavy": false,
+      "maxTier": 1,
+      "speedKmh": 14
+    },
+    "lada": {
+      "name": "Łada 2105",
+      "icon": "🚗",
+      "desc": "Rdzewiejąca, ale jedzie. Większy bagażnik i dalsze wyprawy.",
+      "price": 2000,
+      "bonusKg": 20,
+      "carriesHeavy": true,
+      "maxTier": 3,
+      "speedKmh": 55
+    },
+    "uaz": {
+      "name": "Furgon UAZ",
+      "icon": "🚐",
+      "desc": "Wojskowa buda na kołach. Zabierzesz prawie wszystko.",
+      "price": 8000,
+      "bonusKg": 50,
+      "carriesHeavy": true,
+      "maxTier": 4,
+      "speedKmh": 45
+    }
+  }
+}

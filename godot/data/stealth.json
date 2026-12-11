@@ -1,0 +1,194 @@
+{
+  "DOORS": {
+    "speed": 3,
+    "slowSpeed": 0.9,
+    "closedChance": 0.6,
+    "noticeRange": 14,
+    "peekHold": 0.35,
+    "peekDepth": 0.25,
+    "peekLook": 25
+  },
+  "EYE": {
+    "perMetre": 2,
+    "refView": 20,
+    "refCone": 70,
+    "fovea": 15,
+    "mid": 60,
+    "midSens": 0.3,
+    "edge": 100,
+    "edgeSens": 0.08,
+    "behind": 115,
+    "moveBoost": [
+      0,
+      0.6,
+      1.2
+    ]
+  },
+  "EYE_HUD": {
+    "redrawEvery": 0.1,
+    "size": [
+      96,
+      48
+    ],
+    "below": 14,
+    "opacityCalm": 0.6,
+    "opacitySeen": 1,
+    "calmOpen": 0.45,
+    "calmOpenLight": 0.2,
+    "slitOpen": 0.12,
+    "openSmooth": 6,
+    "openCurve": 2,
+    "belowTickOpen": 0.8,
+    "pupil": 6,
+    "pupilBright": 3.4,
+    "veinsMin": 6,
+    "veinsMax": 40,
+    "veinsNoise": 0.3,
+    "throbSpeed": 8,
+    "blinkEvery": [
+      4,
+      7
+    ],
+    "blinkDouble": 0.25,
+    "blinkClose": 0.38,
+    "blinkOpen": 0.18,
+    "blinkHold": 0.06,
+    "blinkDepth": 0.95,
+    "swayPx": 1,
+    "swaySpeed": 0.9,
+    "twitchJump": 18,
+    "twitchTime": 0.12,
+    "rimFlash": 0.4,
+    "jitterEvery": 0.4,
+    "jitterOneIn": 9
+  },
+  "FALL": {
+    "hurtFrom": 2.5,
+    "slowPerInjury": 0.18,
+    "sendHomeAt": 3,
+    "loudFrom": 0.8
+  },
+  "FIGURE": {
+    "headOnly": 0.15
+  },
+  "GLASS": {
+    "light": 0.8,
+    "sound": 0.7
+  },
+  "HEARING": {
+    "wall": 0.35,
+    "bigThing": 0.6,
+    "building": 0.35,
+    "minDistance": 1,
+    "range": 40
+  },
+  "LIGHT": {
+    "base": 0.08,
+    "beam": 0.95,
+    "beamFar": 0.3,
+    "perLamp": 0.12,
+    "moon": 0.18,
+    "crouch": 0.6,
+    "prone": 0.35,
+    "covered": 0.5,
+    "hiding": 0.05,
+    "skyline": 1.6,
+    "still": 0.8,
+    "updateEvery": 0.15
+  },
+  "NOISE": {
+    "still": 0,
+    "crouch": 0.12,
+    "prone": 0.05,
+    "slide": 0.7,
+    "ladder": 0.3,
+    "vault": 0.55,
+    "ledge": 0.25,
+    "ledgeFast": 0.5,
+    "walk": 0.5,
+    "run": 1,
+    "land": 0.9,
+    "landFor": 0.4,
+    "panting": 0.45,
+    "load": 0.3
+  },
+  "PICKUP_NOISE": {
+    "lightKg": 1,
+    "heavyKg": 10,
+    "lightLevel": 0.15,
+    "heavyLevel": 0.35,
+    "maxLevel": 0.35,
+    "for": 0.5
+  },
+  "SLOW_WALK": {
+    "speed": 1.8,
+    "noise": 0.25
+  },
+  "SPOT": {
+    "rate": 2.2,
+    "forget": 0.35,
+    "hiddenCut": 0.75,
+    "markFrom": 0.08,
+    "fastMargin": 3,
+    "slowFill": 0.15
+  },
+  "SURFACES": {
+    "concrete": {
+      "noise": 1,
+      "sound": "stepConcrete"
+    },
+    "gravel": {
+      "noise": 1.25,
+      "sound": "stepGravel"
+    },
+    "metal": {
+      "noise": 1.4,
+      "sound": "stepMetal"
+    },
+    "glass": {
+      "noise": 1.7,
+      "sound": "stepGlass"
+    },
+    "puddle": {
+      "noise": 1.3,
+      "sound": "stepPuddle"
+    },
+    "water": {
+      "noise": 1.5,
+      "sound": "stepWater"
+    },
+    "wood": {
+      "noise": 1.15,
+      "sound": "stepWood"
+    },
+    "dirt": {
+      "noise": 0.8,
+      "sound": "stepDirt"
+    },
+    "sand": {
+      "noise": 0.6,
+      "sound": "stepSand"
+    }
+  },
+  "TEAR_NOISE": {
+    "level": 0.85,
+    "for": 1.2
+  },
+  "TORCH_LEAK": {
+    "leak": 0.15,
+    "far": 8,
+    "fullAt": 0.4,
+    "ring": 10,
+    "ringTilt": -0.1,
+    "up": 4,
+    "upTilt": 0.6,
+    "fan": [
+      -0.2,
+      -0.1,
+      0,
+      0.1,
+      0.2
+    ],
+    "fanWeight": 3
+  }
+}

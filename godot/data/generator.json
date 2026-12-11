@@ -1,0 +1,995 @@
+{
+  "GENERATOR": {
+    "cell": 4,
+    "grid": {
+      "cols": 6,
+      "rows": 5
+    },
+    "wallHeight": 3,
+    "wallThickness": 0.2,
+    "doorWidth": 1.5,
+    "doorHeight": 2.2,
+    "doorClear": 1.6,
+    "propGap": 0.3,
+    "yardMargin": 6,
+    "yardDepth": 14,
+    "lights": 5,
+    "lightIntensity": 4.5,
+    "window": {
+      "width": 1.1,
+      "sill": 0.9,
+      "top": 2
+    },
+    "lowFence": {
+      "height": 1,
+      "length": [
+        5,
+        8
+      ]
+    },
+    "minHides": 2,
+    "patches": {
+      "glass": {
+        "size": [
+          0.8,
+          1.4
+        ],
+        "shards": 14,
+        "colours": [
+          10988975,
+          13162216
+        ]
+      },
+      "puddle": {
+        "size": [
+          0.9,
+          1.8
+        ],
+        "colour": 1316367
+      }
+    },
+    "templates": {
+      "hall": {
+        "sizes": [
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "rotate": true,
+        "hub": true,
+        "propsPerCell": 0.5,
+        "max": 2,
+        "floor": 6249814,
+        "wall": 9407876,
+        "lit": 0.8,
+        "surface": "dirt",
+        "props": [
+          [
+            "crate",
+            3
+          ],
+          [
+            "barrel",
+            2
+          ],
+          [
+            "rubble",
+            3
+          ],
+          [
+            "bench",
+            1
+          ],
+          [
+            "hay",
+            2
+          ]
+        ]
+      },
+      "corridor": {
+        "sizes": [
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "rotate": true,
+        "hub": true,
+        "propsPerCell": 0.35,
+        "max": 3,
+        "floor": 6249814,
+        "wall": 9081204,
+        "lit": 0.6,
+        "props": [
+          [
+            "rubble",
+            4
+          ],
+          [
+            "barrel",
+            1
+          ],
+          [
+            "pipes",
+            3
+          ],
+          [
+            "crate",
+            1
+          ]
+        ]
+      },
+      "office": {
+        "sizes": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "rotate": true,
+        "propsPerCell": 1.2,
+        "max": 3,
+        "floor": 5916210,
+        "wall": 9081204,
+        "lit": 0.9,
+        "glass": [
+          0,
+          2
+        ],
+        "props": [
+          [
+            "desk",
+            3
+          ],
+          [
+            "cabinet",
+            2
+          ],
+          [
+            "shelf",
+            1
+          ],
+          [
+            "rubble",
+            1
+          ],
+          [
+            "locker",
+            1
+          ]
+        ]
+      },
+      "storage": {
+        "sizes": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "rotate": true,
+        "propsPerCell": 1.6,
+        "max": 3,
+        "floor": 6249814,
+        "wall": 9062965,
+        "lit": 0.5,
+        "surface": "dirt",
+        "props": [
+          [
+            "shelf",
+            4
+          ],
+          [
+            "crate",
+            4
+          ],
+          [
+            "barrel",
+            2
+          ],
+          [
+            "hay",
+            2
+          ],
+          [
+            "locker",
+            1
+          ]
+        ]
+      },
+      "basement": {
+        "sizes": [
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "rotate": false,
+        "propsPerCell": 0.9,
+        "max": 1,
+        "floor": 2829607,
+        "wall": 9407876,
+        "lit": 0.4,
+        "requires": "stairs",
+        "puddles": [
+          1,
+          3
+        ],
+        "props": [
+          [
+            "rubble",
+            4
+          ],
+          [
+            "barrel",
+            2
+          ],
+          [
+            "pipes",
+            2
+          ],
+          [
+            "crate",
+            1
+          ]
+        ]
+      },
+      "toilet": {
+        "sizes": [
+          [
+            1,
+            1
+          ]
+        ],
+        "rotate": false,
+        "propsPerCell": 1,
+        "max": 1,
+        "floor": 6249814,
+        "wall": 9407876,
+        "lit": 0.5,
+        "requires": "stalls",
+        "props": [
+          [
+            "rubble",
+            2
+          ]
+        ]
+      },
+      "stairwell": {
+        "sizes": [
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "rotate": true,
+        "hub": true,
+        "propsPerCell": 0.7,
+        "max": 1,
+        "floor": 6249814,
+        "wall": 9081204,
+        "lit": 0.9,
+        "requires": "stairs",
+        "props": [
+          [
+            "residentDoor",
+            4
+          ],
+          [
+            "wiring",
+            2
+          ],
+          [
+            "pipes",
+            1
+          ],
+          [
+            "rubble",
+            1
+          ]
+        ]
+      },
+      "landing": {
+        "sizes": [
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ]
+        ],
+        "rotate": true,
+        "hub": true,
+        "propsPerCell": 0.6,
+        "max": 2,
+        "floor": 6249814,
+        "wall": 9081204,
+        "lit": 0.7,
+        "props": [
+          [
+            "residentDoor",
+            4
+          ],
+          [
+            "wiring",
+            3
+          ],
+          [
+            "pipes",
+            1
+          ]
+        ]
+      },
+      "kitchen": {
+        "sizes": [
+          [
+            1,
+            1
+          ]
+        ],
+        "rotate": false,
+        "propsPerCell": 1.6,
+        "max": 3,
+        "floor": 5916210,
+        "wall": 8358530,
+        "lit": 0.8,
+        "surface": "wood",
+        "props": [
+          [
+            "fridge",
+            4
+          ],
+          [
+            "desk",
+            2
+          ],
+          [
+            "cabinet",
+            2
+          ],
+          [
+            "wiring",
+            3
+          ]
+        ]
+      },
+      "flat": {
+        "sizes": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "rotate": true,
+        "propsPerCell": 1.5,
+        "max": 4,
+        "floor": 5916210,
+        "wall": 9407876,
+        "lit": 0.8,
+        "surface": "wood",
+        "props": [
+          [
+            "tv",
+            4
+          ],
+          [
+            "radio",
+            3
+          ],
+          [
+            "wardrobe",
+            3
+          ],
+          [
+            "wiring",
+            3
+          ],
+          [
+            "crate",
+            1
+          ]
+        ]
+      },
+      "bathroom": {
+        "sizes": [
+          [
+            1,
+            1
+          ]
+        ],
+        "rotate": false,
+        "propsPerCell": 1.2,
+        "max": 2,
+        "floor": 8358530,
+        "wall": 8358530,
+        "lit": 0.5,
+        "props": [
+          [
+            "bathtub",
+            3
+          ],
+          [
+            "pipes",
+            3
+          ],
+          [
+            "wiring",
+            2
+          ]
+        ]
+      },
+      "lobby": {
+        "sizes": [
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "rotate": true,
+        "hub": true,
+        "propsPerCell": 0.4,
+        "max": 1,
+        "floor": 3816758,
+        "wall": 9407876,
+        "lit": 0.6,
+        "glass": [
+          1,
+          2
+        ],
+        "props": [
+          [
+            "desk",
+            3
+          ],
+          [
+            "cabinet",
+            2
+          ],
+          [
+            "rubble",
+            2
+          ],
+          [
+            "bench",
+            1
+          ],
+          [
+            "locker",
+            1
+          ]
+        ]
+      },
+      "relayHall": {
+        "sizes": [
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            3,
+            3
+          ]
+        ],
+        "rotate": true,
+        "hub": true,
+        "propsPerCell": 0.3,
+        "max": 2,
+        "floor": 3816758,
+        "wall": 9081204,
+        "lit": 0.45,
+        "rackRows": true,
+        "rot": [
+          0,
+          2
+        ],
+        "props": [
+          [
+            "cabinet",
+            2
+          ],
+          [
+            "rubble",
+            3
+          ],
+          [
+            "drum",
+            2
+          ],
+          [
+            "cableTray",
+            2
+          ]
+        ]
+      },
+      "cableway": {
+        "sizes": [
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "rotate": true,
+        "hub": true,
+        "propsPerCell": 0.9,
+        "max": 2,
+        "floor": 3816758,
+        "wall": 9407876,
+        "lit": 0.35,
+        "rot": [
+          0,
+          1
+        ],
+        "surface": "metal",
+        "props": [
+          [
+            "cableTray",
+            5
+          ],
+          [
+            "drum",
+            3
+          ],
+          [
+            "pipes",
+            1
+          ],
+          [
+            "rubble",
+            1
+          ]
+        ]
+      },
+      "vault": {
+        "sizes": [
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "rotate": false,
+        "propsPerCell": 0.8,
+        "max": 1,
+        "floor": 2829607,
+        "wall": 9407876,
+        "lit": 0.1,
+        "requires": "stairs",
+        "rot": [
+          2,
+          4
+        ],
+        "puddles": [
+          1,
+          2
+        ],
+        "props": [
+          [
+            "rubble",
+            4
+          ],
+          [
+            "drum",
+            3
+          ],
+          [
+            "cableTray",
+            2
+          ],
+          [
+            "barrel",
+            2
+          ]
+        ]
+      },
+      "bunkerHall": {
+        "sizes": [
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "rotate": true,
+        "hub": true,
+        "propsPerCell": 0.4,
+        "max": 1,
+        "floor": 3816758,
+        "wall": 9407876,
+        "lit": 0.6,
+        "props": [
+          [
+            "crate",
+            3
+          ],
+          [
+            "barrel",
+            2
+          ],
+          [
+            "rubble",
+            2
+          ],
+          [
+            "cabinet",
+            2
+          ]
+        ]
+      },
+      "bunkerCorridor": {
+        "sizes": [
+          [
+            1,
+            3
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            1,
+            2
+          ]
+        ],
+        "rotate": true,
+        "hub": true,
+        "propsPerCell": 0.4,
+        "max": 3,
+        "floor": 3816758,
+        "wall": 9081204,
+        "lit": 0.45,
+        "surface": "metal",
+        "props": [
+          [
+            "pipes",
+            4
+          ],
+          [
+            "cableTray",
+            3
+          ],
+          [
+            "rubble",
+            2
+          ],
+          [
+            "locker",
+            2
+          ]
+        ]
+      },
+      "controlRoom": {
+        "sizes": [
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "rotate": true,
+        "propsPerCell": 1,
+        "max": 2,
+        "floor": 3816758,
+        "wall": 9081204,
+        "lit": 0.5,
+        "glass": [
+          0,
+          2
+        ],
+        "props": [
+          [
+            "console",
+            6
+          ],
+          [
+            "cabinet",
+            2
+          ],
+          [
+            "desk",
+            1
+          ],
+          [
+            "locker",
+            2
+          ]
+        ]
+      },
+      "rackRoom": {
+        "sizes": [
+          [
+            3,
+            2
+          ],
+          [
+            4,
+            2
+          ],
+          [
+            3,
+            3
+          ]
+        ],
+        "rotate": true,
+        "hub": true,
+        "propsPerCell": 0.25,
+        "max": 2,
+        "floor": 3816758,
+        "wall": 9407876,
+        "lit": 0.35,
+        "rackRows": true,
+        "props": [
+          [
+            "cabinet",
+            2
+          ],
+          [
+            "rubble",
+            2
+          ]
+        ]
+      },
+      "hotRoom": {
+        "sizes": [
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            2
+          ]
+        ],
+        "rotate": false,
+        "propsPerCell": 0.6,
+        "max": 1,
+        "floor": 2829607,
+        "wall": 9407876,
+        "lit": 0.15,
+        "hot": true,
+        "props": [
+          [
+            "console",
+            2
+          ],
+          [
+            "rubble",
+            3
+          ],
+          [
+            "barrel",
+            2
+          ]
+        ]
+      }
+    },
+    "types": {
+      "kolkhoz": {
+        "type": "kolkhoz",
+        "fogColor": 3093037,
+        "sky": 3817283,
+        "fog": [
+          6,
+          32
+        ],
+        "rooms": [
+          6,
+          9
+        ],
+        "entrance": "hall",
+        "weights": {
+          "corridor": 3,
+          "hall": 1.2,
+          "office": 1.2,
+          "storage": 3,
+          "basement": 1,
+          "toilet": 0.8
+        },
+        "propDensity": 1,
+        "loopChance": 0.35,
+        "maxLoops": 2,
+        "loot": "kolkhoz",
+        "lockedRooms": [
+          0,
+          1
+        ],
+        "propColour": {
+          "straw": 8023108
+        },
+        "windowChance": 0.35
+      },
+      "panelBlock": {
+        "type": "panelBlock",
+        "fogColor": 3093037,
+        "sky": 3817283,
+        "fog": [
+          6,
+          32
+        ],
+        "rooms": [
+          8,
+          11
+        ],
+        "entrance": "stairwell",
+        "weights": {
+          "landing": 2,
+          "kitchen": 3,
+          "flat": 4,
+          "bathroom": 2,
+          "basement": 0.7
+        },
+        "propDensity": 1,
+        "loopChance": 0.2,
+        "maxLoops": 1,
+        "loot": "panelBlock",
+        "propColour": {},
+        "windowChance": 0.3,
+        "hideProp": "wardrobe",
+        "floors": 2,
+        "hazards": {
+          "residents": true
+        },
+        "scale": {
+          "cell": 3,
+          "wallHeight": 2.6,
+          "doorWidth": 1.1,
+          "doorHeight": 2.05,
+          "doorClear": 1.2,
+          "propGap": 0.8
+        }
+      },
+      "phoneExchange": {
+        "type": "phoneExchange",
+        "rooms": [
+          8,
+          11
+        ],
+        "entrance": "lobby",
+        "weights": {
+          "relayHall": 3,
+          "cableway": 3,
+          "office": 1.5,
+          "vault": 1.2
+        },
+        "propDensity": 1,
+        "loopChance": 0.3,
+        "maxLoops": 2,
+        "loot": "phoneExchange",
+        "doorSteel": true,
+        "lockedRooms": [
+          1,
+          2
+        ],
+        "propColour": {},
+        "windowChance": 0.2,
+        "lightScale": 0.5,
+        "ambient": 0.18,
+        "fog": [
+          4,
+          20
+        ],
+        "hazards": {
+          "rotFloor": true
+        }
+      },
+      "radarBase": {
+        "doorSteel": true,
+        "rooms": [
+          8,
+          10
+        ],
+        "entrance": "bunkerHall",
+        "weights": {
+          "bunkerCorridor": 3,
+          "controlRoom": 3,
+          "rackRoom": 3.5,
+          "hotRoom": 1.5
+        },
+        "propDensity": 1,
+        "loopChance": 0.3,
+        "maxLoops": 2,
+        "loot": "radarBase",
+        "lockedRooms": [
+          0,
+          1
+        ],
+        "propColour": {},
+        "lightScale": 0.5,
+        "ambient": 0.18,
+        "fog": [
+          5,
+          22
+        ],
+        "outside": "concrete",
+        "yardSurface": "gravel",
+        "hazards": {
+          "mines": true,
+          "patrol": true,
+          "radiation": true
+        },
+        "radar": {
+          "margin": 14,
+          "fenceDepth": 34,
+          "gateWidth": 2.4,
+          "gapZFromFront": 14,
+          "mines": 22,
+          "antennaHeight": 36
+        }
+      }
+    }
+  }
+}

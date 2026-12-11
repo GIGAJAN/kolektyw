@@ -1,0 +1,65 @@
+{
+  "BUYER_SOUNDS": {
+    "bell": 0.5,
+    "coins": 0.6,
+    "grumble": 0.7
+  },
+  "GARAGE": {
+    "owner": "Wiktor",
+    "markup": [
+      0.1,
+      0.25
+    ],
+    "crackdownBonus": 0.2,
+    "hotBonus": 0.1,
+    "hotItems": [
+      "catenary_wire",
+      "lead_sheathed_cable"
+    ],
+    "hotCopperKg": 15,
+    "ripoffChance": 0.25,
+    "ripoffPays": [
+      0.55,
+      0.8
+    ],
+    "heatPerDeal": 4,
+    "heatPerHotDeal": 8,
+    "lines": [
+      "Papierów nie trzeba. Pytań też nie.",
+      "Waga? Waga jest, tylko trochę nieśmiała.",
+      "Nic nie widziałem, nic nie słyszałem, nic nie kupiłem.",
+      "Pan od kabli? Proszę wjeżdżać, drzwi zamykam."
+    ],
+    "ripoff": [
+      "Waga pokazała mniej niż myślałeś. Wiktor wzrusza ramionami: \"Ścisnęło.\"",
+      "Ten drut jakoś zszedł z wagą. Wiktor: \"Wilgoć, szefie.\"",
+      "Wiktor liczy banknoty szybciej, niż zdążysz mrugnąć. Wychodzi mniej."
+    ]
+  },
+  "LOMBARD": {
+    "owner": "Pan Zdzisław",
+    "conditionRange": [
+      0.6,
+      1.1
+    ],
+    "wobble": 0.1,
+    "haggleWin": 0.5,
+    "haggleBonus": 0.15,
+    "haggleOffence": 0.1,
+    "lines": [
+      "Wszystko jest używane. Wszystko. Pan też.",
+      "Złoto sprawdzam zębem. Tak, to moje własne zęby.",
+      "Pamiątka? Dla mnie to towar. Ale współczuję.",
+      "Proszę nie dotykać wagi. Waga ma uczucia.",
+      "Zegarek chodzi? Ładnie. Szkoda, że nie o tej porze."
+    ],
+    "win": [
+      "No dobrze, dla pana dołożę. Żona mnie zabije.",
+      "Ma pan gadane. Niech będzie."
+    ],
+    "offended": [
+      "Targuje się pan ze mną? W MOIM lombardzie?",
+      "Teraz to ja się obraziłem. Mniej."
+    ]
+  }
+}

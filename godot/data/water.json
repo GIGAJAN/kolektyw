@@ -1,0 +1,61 @@
+{
+  "WATER": {
+    "slow": [
+      [
+        0,
+        1
+      ],
+      [
+        0.05,
+        0.9
+      ],
+      [
+        0.12,
+        0.8
+      ],
+      [
+        0.3,
+        0.6
+      ],
+      [
+        0.6,
+        0.45
+      ]
+    ],
+    "runExtra": 0.75,
+    "runStamina": 1.5,
+    "jump": [
+      [
+        0,
+        1
+      ],
+      [
+        0.12,
+        0.7
+      ],
+      [
+        0.3,
+        0.4
+      ],
+      [
+        0.6,
+        0.15
+      ]
+    ],
+    "easeIn": 7,
+    "minDepth": 0.04,
+    "bobAmount": 0.025,
+    "bobSlow": 0.55,
+    "noise": 1.5,
+    "stepVolume": [
+      0.55,
+      1
+    ],
+    "stepFullDepth": 0.3,
+    "splashIn": 0.32,
+    "splashOut": 0.16,
+    "splashHysteresis": 0.02,
+    "tintMax": 0.7,
+    "tintFade": 0.25
+  }
+}

@@ -1,0 +1,350 @@
+{
+  "CREW": {
+    "hutChance": 0.45,
+    "startFarFrom": true
+  },
+  "HUT": {
+    "kennel": {
+      "dx": 2.6,
+      "dz": -4.9,
+      "turn": 2.5132741228718345
+    }
+  },
+  "NET_MSG": {
+    "snap": "g2snap",
+    "say": "g2say",
+    "prompt": "g2prompt",
+    "prot": "g2prot",
+    "caught": "g2caught",
+    "noise": "g2noise",
+    "paid": "g2paid",
+    "hit": "g2hit",
+    "down": "g2down",
+    "pay": "g2pay",
+    "sausage": "g2sausage"
+  },
+  "OBSTACLES": {
+    "mapEdgeLength": 150,
+    "walkAbove": 1.9,
+    "lowest": 0.5,
+    "navMin": 0.9,
+    "navHeight": 0.8,
+    "sightHeight": 1.8,
+    "eyeLevel": 1.4
+  },
+  "ROUTES": {
+    "yards": [
+      [
+        24,
+        32
+      ],
+      [
+        -36,
+        32
+      ],
+      [
+        -42,
+        32
+      ],
+      [
+        -45,
+        45
+      ],
+      [
+        -45,
+        76
+      ],
+      [
+        -57,
+        83
+      ],
+      [
+        -45,
+        95
+      ],
+      [
+        -45,
+        50
+      ],
+      [
+        -42,
+        32
+      ],
+      [
+        -30,
+        32
+      ],
+      [
+        24,
+        32
+      ],
+      [
+        30,
+        40
+      ],
+      [
+        30,
+        62
+      ],
+      [
+        48,
+        66
+      ],
+      [
+        30,
+        52
+      ]
+    ],
+    "tracks": [
+      [
+        30,
+        -3.2
+      ],
+      [
+        21,
+        -3.2
+      ],
+      [
+        16,
+        -2.2
+      ],
+      [
+        -34,
+        -2.2
+      ],
+      [
+        -40,
+        -1.9
+      ],
+      [
+        -78,
+        -1.9
+      ],
+      [
+        -74,
+        13
+      ],
+      [
+        -14,
+        13
+      ],
+      [
+        -14,
+        -2.2
+      ],
+      [
+        10,
+        -2.2
+      ]
+    ]
+  },
+  "SIGNALMAN": {
+    "seat": {
+      "x": -87.5,
+      "z": -9.9,
+      "y": 3.2
+    },
+    "eyeUp": 1.15,
+    "windows": [
+      {
+        "name": "north",
+        "axis": "z",
+        "at": -8.2,
+        "from": -89.8,
+        "to": -84.2
+      },
+      {
+        "name": "east",
+        "axis": "x",
+        "at": -84.2,
+        "from": -13.8,
+        "to": -8.2
+      },
+      {
+        "name": "west",
+        "axis": "x",
+        "at": -89.8,
+        "from": -13.8,
+        "to": -8.2
+      }
+    ],
+    "sill": 3.9,
+    "head": 5.4,
+    "viewDistance": 26,
+    "coneAngle": 70,
+    "sureFor": 0.9,
+    "sureAt": 0.6,
+    "forget": 0.5,
+    "looks": [
+      {
+        "yaw": 0,
+        "hold": [
+          3,
+          6
+        ],
+        "weight": 5
+      },
+      {
+        "yaw": 40,
+        "hold": [
+          1.5,
+          3
+        ],
+        "weight": 2
+      },
+      {
+        "yaw": -40,
+        "hold": [
+          1.5,
+          3
+        ],
+        "weight": 2
+      },
+      {
+        "yaw": 90,
+        "hold": [
+          1.5,
+          3
+        ],
+        "weight": 1
+      },
+      {
+        "yaw": -90,
+        "hold": [
+          1.5,
+          3
+        ],
+        "weight": 1
+      },
+      {
+        "yaw": null,
+        "hold": [
+          4,
+          8
+        ],
+        "weight": 4
+      }
+    ],
+    "turnSpeed": 2.2,
+    "phoneFor": 4.5,
+    "phoneCooldown": 30,
+    "thinkSaving": 0.1,
+    "line": {
+      "ru": "Алло, караулка? Кто-то шляется по путям!",
+      "pl": "Halo, wartownia? Ktoś łazi po torach!",
+      "state": "suspicious"
+    },
+    "glow": {
+      "color": 14725722,
+      "light": 16767130,
+      "intensity": 0.9,
+      "range": 9
+    }
+  },
+  "THINKING": {
+    "full": 25,
+    "off": 55
+  },
+  "WALKABLE": {
+    "platformSteps": [
+      [
+        17.5,
+        18.7,
+        0.5
+      ],
+      [
+        18.7,
+        19.9,
+        0.25
+      ]
+    ],
+    "stepsZ": [
+      -4.4,
+      -2
+    ],
+    "skip": [
+      {
+        "x0": -35,
+        "x1": 20,
+        "z0": -5.1,
+        "z1": -1.6
+      },
+      {
+        "x0": -35,
+        "x1": -26.5,
+        "z0": -4.5,
+        "z1": -2.4
+      },
+      {
+        "x0": -35,
+        "x1": -26.5,
+        "z0": 27.8,
+        "z1": 30.4
+      }
+    ],
+    "ditch": [
+      {
+        "x0": -110,
+        "x1": -45,
+        "z0": -7.2,
+        "z1": -4.8
+      },
+      {
+        "x0": 45,
+        "x1": 110,
+        "z0": -7.2,
+        "z1": -4.8
+      }
+    ],
+    "track": {
+      "z0": -1.2,
+      "z1": 10.8,
+      "slow": 0.35
+    }
+  },
+  "WORKER": {
+    "wagonX": [
+      -6,
+      5,
+      16,
+      27
+    ],
+    "trackZ": 4.8,
+    "spotDX": 3.6,
+    "spotDZ": 2,
+    "bushStand": {
+      "x": 19,
+      "z": 13,
+      "yaw": 1.5707963267948966
+    },
+    "senseRange": 25
+  },
+  "YARD_DOG": {
+    "wire": {
+      "x0": 64,
+      "x1": 92,
+      "z": 117.2,
+      "height": 1.9
+    },
+    "chain": 3,
+    "kennel": {
+      "x": 66,
+      "z": 114.6,
+      "turn": 0
+    },
+    "smell": 15,
+    "hearRunning": 38,
+    "sleepingFactor": 0.6,
+    "alertFor": 1.2,
+    "loseAfter": 9,
+    "barkEvery": 2.4,
+    "barkHeardBy": 60,
+    "barkLine": "bark",
+    "catchRange": 1,
+    "biteDamage": 12,
+    "biteEvery": 1.1,
+    "speed": 4.2,
+    "sausageDistract": 12,
+    "sausageReach": 0.35
+  }
+}

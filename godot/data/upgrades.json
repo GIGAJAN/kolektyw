@@ -1,0 +1,278 @@
+{
+  "FUEL": {
+    "canisterLitres": 5,
+    "canisterPrice": 60
+  },
+  "UPGRADES": {
+    "stove": {
+      "name": "Piec",
+      "levels": [
+        null,
+        {
+          "name": "Rdzewiejąca beczka",
+          "effects": {
+            "burnSeconds": 3,
+            "smokeFactor": 1
+          }
+        },
+        {
+          "name": "Piec z cegły z kominem",
+          "price": 600,
+          "desc": "Pali kable szybciej i kopci o połowę mniej (mniej podejrzeń sąsiadów).",
+          "effects": {
+            "burnSeconds": 1.8,
+            "smokeFactor": 0.5
+          }
+        },
+        {
+          "name": "Piec hutniczy (przetop na sztaby)",
+          "price": 2500,
+          "desc": "Pali jeszcze szybciej i kopci mniej. Do tego przetapia miedź na sztaby, które kosztują więcej (tygiel obok pieca). Potrzebuje prądu z generatora.",
+          "effects": {
+            "burnSeconds": 1.3,
+            "smokeFactor": 0.4,
+            "smelt": {
+              "seconds": 5,
+              "keepBright": 0.95,
+              "keepBurnt": 0.8,
+              "heat": 3
+            }
+          },
+          "electric": {
+            "fuelPerUse": 1,
+            "unpowered": {
+              "burnSeconds": 1.3,
+              "smokeFactor": 0.4,
+              "smelt": {
+                "seconds": 11,
+                "keepBright": 0.85,
+                "keepBurnt": 0.7,
+                "heat": 5
+              }
+            }
+          }
+        }
+      ]
+    },
+    "strippingBench": {
+      "name": "Stół do zdejmowania izolacji",
+      "levels": [
+        null,
+        {
+          "name": "Nóż kuchenny",
+          "effects": {
+            "copperYield": 1,
+            "minigame": {
+              "bandMult": 1,
+              "speedMult": 1
+            }
+          }
+        },
+        {
+          "name": "Ręczna ściągaczka izolacji",
+          "price": 1000,
+          "desc": "Łatwiej utrzymać głębokość cięcia (szerszy pas, szybszy nóż) i nie marnuje miedzi (+10% błyszczącej miedzi).",
+          "effects": {
+            "copperYield": 1.1,
+            "minigame": {
+              "bandMult": 1.4,
+              "speedMult": 1.3
+            }
+          }
+        },
+        {
+          "name": "Maszyna do zdejmowania izolacji (silnik)",
+          "price": 2500,
+          "desc": "Silnik sam prowadzi nóż: pas dobrej głębokości jest dużo szerszy i nóż jedzie szybciej, ale tnie z małą stratą (-5% miedzi). Potrzebuje prądu z generatora, bez paliwa działa jak ściągaczka.",
+          "effects": {
+            "copperYield": 0.95,
+            "minigame": {
+              "bandMult": 2.2,
+              "speedMult": 1.6
+            }
+          },
+          "electric": {
+            "fuelPerUse": 0.4,
+            "unpowered": {
+              "copperYield": 1.1,
+              "minigame": {
+                "bandMult": 1.4,
+                "speedMult": 1.3
+              }
+            }
+          }
+        }
+      ]
+    },
+    "electronicsBench": {
+      "name": "Stół do elektroniki",
+      "levels": [
+        null,
+        {
+          "name": "Śrubokręt",
+          "effects": {
+            "yieldMult": 0.85,
+            "minigame": {
+              "zoneMult": 1,
+              "heatMult": 1
+            }
+          }
+        },
+        {
+          "name": "Lutownica i lupa",
+          "price": 1000,
+          "desc": "Lutownica trzyma temperaturę: szersza zielona strefa przy wylutowywaniu i mniej metalu ginie (93% zamiast 85%).",
+          "effects": {
+            "yieldMult": 0.93,
+            "minigame": {
+              "zoneMult": 1.25,
+              "heatMult": 1.15
+            }
+          }
+        },
+        {
+          "name": "Pełny stół naprawczy",
+          "price": 2500,
+          "desc": "Stacja lutownicza z regulacją i lampą: najszersza strefa, wolniejsze nagrzewanie i brak strat metalu. Potrzebuje prądu z generatora, bez paliwa działa jak lutownica.",
+          "effects": {
+            "yieldMult": 1,
+            "minigame": {
+              "zoneMult": 1.5,
+              "heatMult": 1.3
+            }
+          },
+          "electric": {
+            "fuelPerUse": 0.3,
+            "unpowered": {
+              "yieldMult": 0.93,
+              "minigame": {
+                "zoneMult": 1.25,
+                "heatMult": 1.15
+              }
+            }
+          }
+        }
+      ]
+    },
+    "generator": {
+      "name": "Generator",
+      "levels": [
+        {
+          "name": "Brak",
+          "effects": {
+            "tank": 0,
+            "burnMult": 1
+          }
+        },
+        {
+          "name": "Agregat benzynowy",
+          "price": 1200,
+          "desc": "Zasila maszyny elektryczne (poz. 3 pieca, stołu do izolacji i do elektroniki oraz dygestorium). Zbiornik 10 l, pali paliwo przy każdej pracy. Paliwo kupisz niżej.",
+          "effects": {
+            "tank": 10,
+            "burnMult": 1
+          }
+        },
+        {
+          "name": "Agregat diesla",
+          "price": 2200,
+          "desc": "Większy zbiornik (25 l) i oszczędniejszy: pali o 40% mniej paliwa na jedną pracę.",
+          "effects": {
+            "tank": 25,
+            "burnMult": 0.6
+          }
+        }
+      ]
+    },
+    "scrapStation": {
+      "name": "Palnik i kowadło",
+      "levels": [
+        null,
+        {
+          "name": "Palnik gazowy i kowadło",
+          "effects": {
+            "yield": 0.85,
+            "seconds": 4,
+            "secondsPerKg": 0.1,
+            "heatPerKg": 0.4,
+            "smokeFactor": 1
+          },
+          "electric": {
+            "fuelPerUse": 0.5,
+            "unpowered": {
+              "yield": 0.78,
+              "seconds": 8,
+              "secondsPerKg": 0.25,
+              "heatPerKg": 0.4,
+              "smokeFactor": 1
+            }
+          }
+        },
+        {
+          "name": "Palnik z okapem i szlifierką",
+          "price": 1500,
+          "desc": "Okap wyciąga dym (o połowę mniej Heat), szlifierka tnie szybciej, a ze złomu wychodzi 92% stali zamiast 85%. Bez prądu z generatora działa wolniej i traci więcej.",
+          "effects": {
+            "yield": 0.92,
+            "seconds": 3,
+            "secondsPerKg": 0.08,
+            "heatPerKg": 0.4,
+            "smokeFactor": 0.5
+          },
+          "electric": {
+            "fuelPerUse": 0.5,
+            "unpowered": {
+              "yield": 0.85,
+              "seconds": 7,
+              "secondsPerKg": 0.2,
+              "heatPerKg": 0.4,
+              "smokeFactor": 0.5
+            }
+          }
+        }
+      ]
+    },
+    "chemLab": {
+      "name": "Laboratorium chemiczne",
+      "levels": [
+        null,
+        {
+          "name": "Plastikowe miski",
+          "effects": {
+            "yieldMult": 0.8,
+            "fumeMult": 1,
+            "tolMult": 1
+          }
+        },
+        {
+          "name": "Szklany zestaw laboratoryjny",
+          "price": 1100,
+          "desc": "Szklane kolby i dobry termometr: szersze tolerancje temperatury i czasu, mniej strat metalu (95%) i o 40% mniej oparów.",
+          "effects": {
+            "yieldMult": 0.95,
+            "fumeMult": 0.6,
+            "tolMult": 1.25
+          }
+        },
+        {
+          "name": "Dygestorium (wyciąg oparów)",
+          "price": 2800,
+          "desc": "Szafa z wyciągiem: prawie żadnych oparów (Heat), najszersze tolerancje i metal z nadwyżką (110%). Potrzebuje prądu z generatora, bez paliwa wyciąg stoi i działa jak szklany zestaw.",
+          "effects": {
+            "yieldMult": 1.1,
+            "fumeMult": 0.1,
+            "tolMult": 1.5
+          },
+          "electric": {
+            "fuelPerUse": 0.5,
+            "unpowered": {
+              "yieldMult": 0.95,
+              "fumeMult": 0.6,
+              "tolMult": 1.25
+            }
+          }
+        }
+      ]
+    }
+  }
+}

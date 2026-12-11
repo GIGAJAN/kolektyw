@@ -1,0 +1,10 @@
+{
+  "RETRO": {
+    "scale": 0.6,
+    "minHeight": 420,
+    "maxHeight": 720,
+    "levels": 32,
+    "dither": 0.55,
+    "maxAnisotropy": 8
+  }
+}

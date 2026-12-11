@@ -1,0 +1,43 @@
+{
+  "POLICE": {
+    "warnHeat": 50,
+    "warnHeatScanner": 35,
+    "raidHeat": 75,
+    "heatAfter": 20,
+    "shareAtRaidHeat": 0.25,
+    "shareAtMaxHeat": 0.6,
+    "cabinetLevel": 3,
+    "cabinetShareMult": 0.6,
+    "safeMetals": [
+      "gold",
+      "silver",
+      "palladium",
+      "platinum"
+    ],
+    "radioLevelScanner": 3,
+    "summonsHeat": 20,
+    "summonsBribe": 150
+  },
+  "POLICE_NEWS": {
+    "warning": {
+      "headline": "Milicja kręci się po osiedlu.",
+      "detail": "Sąsiadka widziała dwóch panów w czapkach przy waszej klatce. Lepiej nie palić kabli i schować, co cenne."
+    },
+    "scanner": {
+      "headline": "Skaner milicyjny: „Sprawdzić piwnice przy starym bloku.”",
+      "detail": "Złapałeś ich radio na krótkich falach. Mówią o dymie z komina. Czas przycichnąć, zanim zapukają."
+    }
+  },
+  "POLICE_SCENE": {
+    "knocks": [
+      0.6,
+      1.3,
+      2
+    ],
+    "shout": 2.6,
+    "burst": 3.9,
+    "walkEnd": 8,
+    "confiscate": 8.5,
+    "officers": 3
+  }
+}
