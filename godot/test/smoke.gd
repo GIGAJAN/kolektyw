@@ -15,6 +15,7 @@ var _player: CharacterBody3D
 var _ticks := 0
 var _started_ms := 0
 var _failed := false
+var _dropped := false
 
 func _initialize() -> void:
 	for path in REQUIRED:
@@ -46,9 +47,6 @@ func _initialize() -> void:
 	if _player == null:
 		_fail("no Player (CharacterBody3D) in the main scene")
 		return
-	# Drop it from 1 m: the floor collider must catch it.
-	_player.global_position.y = 1.0
-	_started_ms = Time.get_ticks_msec()
 
 func _physics_process(_delta: float) -> bool:
 	_ticks += 1
@@ -56,6 +54,13 @@ func _physics_process(_delta: float) -> bool:
 
 func _process(_delta: float) -> bool:
 	if _scene == null or _failed:
+		return false
+	if not _dropped:
+		# The scene is in the tree only from the first frame on: drop the player from 1 m, the floor collider must catch it.
+		_dropped = true
+		_ticks = 0
+		_player.global_position.y = 1.0
+		_started_ms = Time.get_ticks_msec()
 		return false
 	_frames += 1
 	var timed_out := Time.get_ticks_msec() - _started_ms > TIMEOUT_MS
