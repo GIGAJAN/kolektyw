@@ -16,6 +16,7 @@ import { METALS } from './data/metals.js';
 import { ORDERS } from './data/orders.js';
 import { TOOLS } from './data/tools.js';
 import { TIME } from './data/time.js';
+import { CRAFTING } from './data/crafting.js';
 
 const SAVE_KEY = 'zlomiarz-save-v1';
 const LIGHT_GEAR_IDS = ['headlamp', 'filter_red', 'filter_cold']; // flashlight gear (data/flashlight.js), kept in state.tools
@@ -34,6 +35,7 @@ function freshState() {
     priceHistory: {},  // the last days' prices, oldest first: { copper_burnt: [60, 58, 63] }
     vehicle: START_VEHICLE, // id from src/data/vehicles.js: sets bag size and which map tiers you can reach
     elevator: { stage: 0, donated: {} }, // the space elevator's progress (src/elevator.js, data/elevator.js)
+    crafted: {},       // what you made from steel, once each: { window_bars: true } (src/cellar/crafting.js, data/crafting.js)
     tools: [],         // tool ids you own (src/raid/tools.js, data/tools.js), also 'headlamp', 'filter_red', 'filter_cold'
     lightFilter: 'white', // the bulb/filter in your flashlight (src/raid/lightGear.js, data/flashlight.js)
     reputation: 0,     // 0-100 with the scrapyard owner: small price bonus, unlocks bigger orders (src/market/orders.js)
@@ -184,6 +186,9 @@ function applySave(saved) {
     for (const [metal, parts] of Object.entries(saved.chemNotes)) {
       if (Array.isArray(parts) && Object.hasOwn(METALS, metal)) fresh.chemNotes[metal] = [...new Set(parts.filter((p) => p === 'bath' || p === 'temp' || p === 'time'))];
     }
+  }
+  if (isObj(saved.crafted)) {
+    for (const id of Object.keys(CRAFTING)) if (saved.crafted[id] === true) fresh.crafted[id] = true;
   }
   if (isNum(saved.fuel) && saved.fuel >= 0) fresh.fuel = Math.min(saved.fuel, 1000);
   if (Object.hasOwn(VEHICLES, saved.vehicle)) fresh.vehicle = saved.vehicle;

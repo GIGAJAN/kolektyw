@@ -4,6 +4,7 @@
 import { VEHICLES, START_VEHICLE } from '../data/vehicles.js';
 import { PLAYER } from '../data/player.js';
 import { state } from '../state.js';
+import { extraCarryKg } from './crafting.js';
 import { autosave } from '../ui/savedFlash.js';
 
 const ORDER = Object.keys(VEHICLES);
@@ -13,7 +14,7 @@ export const vehicleId = () => (VEHICLES[state.vehicle] ? state.vehicle : START_
 
 // Bag size on a raid: the base bag plus what the vehicle adds.
 const BASE_BAG_KG = PLAYER.bagCapacityKg;
-export const carryCapacityKg = () => BASE_BAG_KG + currentVehicle().bonusKg;
+export const carryCapacityKg = () => BASE_BAG_KG + currentVehicle().bonusKg + extraCarryKg(vehicleId());
 
 // The raid code reads PLAYER.bagCapacityKg (bag.js, pickup.js), so make that
 // number follow the vehicle instead of editing those files. This runs when the
