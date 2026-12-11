@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Palette.GUARD_GREEN (#4a4f3f): Guard-green canvas. Flat colour, no texture.
+[resource]
+albedo_color = Color(0.2902, 0.3098, 0.2471, 1)
+roughness = 0.95
+metallic_specular = 0.2

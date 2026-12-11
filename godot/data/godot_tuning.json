@@ -1,0 +1,13 @@
+{
+  "_comment": "Hand-written (not generated). How three.js light/camera numbers become Godot numbers; read by godot/tools/bake_place.gd. Tune against the JS screenshots, see docs/GODOT_PORTING.md.",
+  "lightScale": {
+    "directional": 0.3183,
+    "omni": 0.14,
+    "spot": 0.3183,
+    "ambient": 0.6
+  },
+  "exposureScale": 1.0,
+  "omniRangeFloor": 0.004,
+  "omniRangeMax": 40,
+  "directionalShadowMaxDistance": 30
+}

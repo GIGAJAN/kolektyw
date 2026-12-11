@@ -1,0 +1,311 @@
+# Bakes one exported place into a Godot scene.
+#   godot --headless --path godot -s res://tools/bake_place.gd -- cellar
+# Input : res://places/<id>/<id>.glb + <id>.place.json   (made by tools/export_place.html, see docs/GODOT_PORTING.md)
+# Output: res://scenes/places/<id>.tscn  = the glb (look), box colliders, lights, WorldEnvironment (fog, tonemap, sky),
+#         Marker3D "Spawn" and the Player placed at the spawn, looking at the JS "lookAt" point.
+# Re-runnable: it overwrites the .tscn. Look only: no game logic.
+extends SceneTree
+
+const POST_IMPORT := "res://tools/place_post_import.gd"
+const TUNING := "res://data/godot_tuning.json"
+const PLAYER_SCENE := "res://scenes/player.tscn"
+
+var _id := ""
+var _data: Dictionary = {}
+var _tune: Dictionary = {}
+var _root: Node3D
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.is_empty():
+		push_error("usage: godot --headless --path godot -s res://tools/bake_place.gd -- <place id>")
+		quit(1)
+		return
+	_id = args[0]
+	quit(_bake())
+
+func _bake() -> int:
+	var glb := "res://places/%s/%s.glb" % [_id, _id]
+	var json_path := "res://places/%s/%s.place.json" % [_id, _id]
+	if not FileAccess.file_exists(glb) or not FileAccess.file_exists(json_path):
+		push_error("missing %s or %s: run tools/godot-export/run_export.mjs %s first" % [glb, json_path, _id])
+		return 1
+	_data = JSON.parse_string(FileAccess.get_file_as_string(json_path)) as Dictionary
+	_tune = JSON.parse_string(FileAccess.get_file_as_string(TUNING)) as Dictionary
+	if _data.is_empty() or _tune.is_empty():
+		push_error("cannot read %s or %s" % [json_path, TUNING])
+		return 1
+	if not _ensure_import(glb):
+		return 1
+	var packed_look := ResourceLoader.load(glb, "PackedScene", ResourceLoader.CACHE_MODE_REPLACE) as PackedScene
+	if packed_look == null:
+		push_error("cannot load %s" % glb)
+		return 1
+
+	_root = Node3D.new()
+	_root.name = _id.capitalize().replace(" ", "")
+	var look := packed_look.instantiate()
+	look.name = "Look"
+	_root.add_child(look)
+	look.owner = _root  # the glb stays ONE instance in the .tscn; its meshes and textures stay in the .glb
+
+	_add_colliders()
+	_add_lights()
+	_add_environment()
+	var yaw_pitch := _add_spawn_and_player()
+
+	var scene := PackedScene.new()
+	var err := scene.pack(_root)
+	if err != OK:
+		push_error("pack failed: %d" % err)
+		return 1
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://scenes/places"))
+	var out := "res://scenes/places/%s.tscn" % _id
+	err = ResourceSaver.save(scene, out)
+	if err != OK:
+		push_error("save failed: %d" % err)
+		return 1
+	_report_colours(look)
+	print("BAKE OK: %s (%d colliders, %d lights, spawn yaw %.1f deg)" % [out, (_data["colliders"] as Array).size(), (_data["lights"] as Array).size(), rad_to_deg(yaw_pitch.x)])
+	_root.free()
+	return 0
+
+# --- glb import settings -------------------------------------------------------------------
+
+# Godot writes <id>.glb.import itself the first time. We need two non-default settings: textures embedded
+# (no 30 extra PNGs next to the glb) and the post-import script (palette materials, no fog on the yard).
+func _ensure_import(glb: String) -> bool:
+	var imp := glb + ".import"
+	if not FileAccess.file_exists(imp):
+		_run_import()
+	if not FileAccess.file_exists(imp):
+		push_error("Godot did not create %s" % imp)
+		return false
+	var text := FileAccess.get_file_as_string(imp)
+	var fixed := _set_param(_set_param(text, "gltf/embedded_image_handling", "3"), "import_script/path", '"%s"' % POST_IMPORT)
+	if fixed.contains("\npalette_stamp="):
+		fixed = _set_param(fixed, "palette_stamp", '"%s"' % _palette_stamp())
+	else:
+		fixed = fixed.rstrip("\n") + '\npalette_stamp="%s"\n' % _palette_stamp()
+	if fixed != text:
+		var f := FileAccess.open(imp, FileAccess.WRITE)
+		f.store_string(fixed)
+		f.close()
+		_run_import()
+	return true
+
+# The post-import script reads the palette materials, but Godot only re-imports a glb when its .import text changes.
+# So the .import carries a stamp of the palette: a changed material changes the stamp and the glb is imported again.
+func _palette_stamp() -> String:
+	var parts: PackedStringArray = []
+	var dir := DirAccess.open("res://materials")
+	for file in dir.get_files():
+		if file.get_extension() == "tres":
+			parts.append(FileAccess.get_file_as_string("res://materials/" + file))
+	parts.append(FileAccess.get_file_as_string(POST_IMPORT))
+	return "\n".join(parts).md5_text()
+
+func _set_param(text: String, key: String, value: String) -> String:
+	var re := RegEx.new()
+	re.compile("(?m)^" + key + "=.*$")
+	return re.sub(text, key + "=" + value)
+
+func _run_import() -> void:
+	var out := []
+	OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--import"], out, true)
+
+# --- helpers --------------------------------------------------------------------------------
+
+func _add(parent: Node, node: Node, node_name: String) -> void:
+	node.name = node_name
+	parent.add_child(node)
+	node.owner = _root
+
+func _v3(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+func _col(hex: String) -> Color:
+	return Color.html(hex)
+
+# --- colliders: JS Box3 list -> StaticBody3D + BoxShape3D (the player is a CharacterBody3D, layer 1) ---
+
+func _add_colliders() -> void:
+	var holder := Node3D.new()
+	_add(_root, holder, "Colliders")
+	var n := 0
+	for c in _data["colliders"]:
+		n += 1
+		_add_box(holder, "Collider%02d" % n, _v3(c["center"]), _v3(c["size"]))
+	# The JS code treats y = groundY as ground everywhere and "ceiling" as the limit of a jump: no meshes, so explicit slabs.
+	var gy: float = float(_data.get("groundY", 0.0))
+	_add_box(holder, "Ground", Vector3(0, gy - 0.5, 0), Vector3(200, 1, 200))
+	if _data.get("ceiling") != null:
+		_add_box(holder, "Ceiling", Vector3(0, float(_data["ceiling"]) + 0.5, 0), Vector3(200, 1, 200))
+
+func _add_box(parent: Node, node_name: String, center: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.position = center
+	_add(parent, body, node_name)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	_add(body, shape, "Shape")
+
+# --- lights ----------------------------------------------------------------------------------
+
+func _add_lights() -> void:
+	var holder := Node3D.new()
+	_add(_root, holder, "Lights")
+	var scale_by: Dictionary = _tune["lightScale"]
+	var n := 0
+	for l in _data["lights"]:
+		if float(l["intensity"]) <= 0.0:
+			continue  # off in the exported state (e.g. window light at night): the Godot port has no clock yet
+		n += 1
+		var pos := _v3(l["position"])
+		var light: Light3D
+		match String(l["type"]):
+			"directional":
+				var d := DirectionalLight3D.new()
+				d.light_energy = float(l["intensity"]) * float(scale_by["directional"])
+				d.directional_shadow_max_distance = float(_tune["directionalShadowMaxDistance"])
+				d.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+				light = d
+			"spot":
+				var s := SpotLight3D.new()
+				var e := float(l["intensity"]) * float(scale_by["spot"])
+				s.light_energy = e
+				s.spot_range = _range_for(l, e)
+				s.spot_attenuation = float(l["decay"])
+				s.spot_angle = rad_to_deg(float(l["angle"]))
+				light = s
+			_:
+				var o := OmniLight3D.new()
+				var e2 := float(l["intensity"]) * float(scale_by["omni"])
+				o.light_energy = e2
+				o.omni_range = _range_for(l, e2)
+				o.omni_attenuation = float(l["decay"])  # three's decay = Godot's attenuation exponent (inverse square at 2)
+				light = o
+		light.light_color = _col(String(l["color"]))
+		light.shadow_enabled = bool(l["castShadow"])
+		var dir := Vector3.ZERO
+		if l.has("target"):
+			dir = _v3(l["target"]) - pos
+		light.transform = Transform3D(Basis.looking_at(dir, Vector3.UP) if dir.length() > 0.0001 else Basis.IDENTITY, pos)
+		_add(holder, light, "%s%02d" % [String(l["type"]).capitalize(), n])
+
+# three: distance 0 = no cut-off. Godot needs a finite range: where the light has faded to omniRangeFloor.
+func _range_for(l: Dictionary, energy: float) -> float:
+	var dist := float(l.get("distance", 0.0))
+	if dist > 0.0:
+		return dist
+	return clampf(sqrt(energy / float(_tune["omniRangeFloor"])), 2.0, float(_tune["omniRangeMax"]))
+
+# --- environment: fog, tonemap, exposure, background/sky, ambient --------------------------------
+
+func _add_environment() -> void:
+	var env := Environment.new()
+	match String(_data["toneMapping"]):
+		"aces": env.tonemap_mode = Environment.TONE_MAPPER_ACES
+		"reinhard": env.tonemap_mode = Environment.TONE_MAPPER_REINHARDT
+		"linear": env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		_: env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.tonemap_exposure = float(_data["exposure"]) * float(_tune["exposureScale"])
+
+	var sky: Variant = _data.get("sky")
+	if sky is Dictionary:
+		var mat := ProceduralSkyMaterial.new()
+		mat.sky_top_color = _col(sky["top"])
+		mat.sky_horizon_color = _col(sky["horizon"])
+		mat.ground_horizon_color = _col(sky["horizon"])
+		mat.ground_bottom_color = _col(sky["horizon"])
+		mat.sun_angle_max = 0.0  # JS has its own sun/moon; the procedural sky disc is not wanted
+		mat.sun_curve = 0.0
+		var s := Sky.new()
+		s.sky_material = mat
+		env.background_mode = Environment.BG_SKY
+		env.sky = s
+	else:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = _col(String(_data["background"]))
+
+	var fog: Variant = _data.get("fog")
+	if fog is Dictionary:
+		env.fog_enabled = true
+		env.fog_light_color = _col(fog["color"])
+		env.fog_sky_affect = 0.0  # three's fog does not touch the sky dome
+		if String(fog["mode"]) == "linear":
+			env.fog_mode = Environment.FOG_MODE_DEPTH
+			env.fog_depth_begin = float(fog["near"])
+			env.fog_depth_end = float(fog["far"])
+			env.fog_depth_curve = 1.0
+			env.fog_density = 1.0
+		else:
+			env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+			env.fog_density = float(fog["density"])
+
+	# three's hemisphere light has no Godot twin: its average colour becomes flat ambient light.
+	var amb := Color(0, 0, 0)
+	for a in _data["ambient"]:
+		var c := _col(String(a["color"]))
+		if a["groundColor"] != null:
+			c = c.lerp(_col(String(a["groundColor"])), 0.5)
+		amb += c * float(a["intensity"])
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(minf(amb.r, 1.0), minf(amb.g, 1.0), minf(amb.b, 1.0))
+	env.ambient_light_energy = float(_tune["lightScale"]["ambient"]) * maxf(1.0, maxf(amb.r, maxf(amb.g, amb.b)))
+	var we := WorldEnvironment.new()
+	we.environment = env
+	_add(_root, we, "WorldEnvironment")
+
+# --- spawn + player ------------------------------------------------------------------------
+
+# Returns Vector2(yaw, pitch) of the view in radians.
+func _add_spawn_and_player() -> Vector2:
+	var sp: Dictionary = _data["spawn"]
+	var pos := _v3(sp["position"])
+	var look_at := _v3(sp["lookAt"])
+	var d := look_at - pos
+	# Godot looks down -Z: yaw turns the body, pitch tilts the head (eye height 1.7 m, data/player.json).
+	var yaw := atan2(-d.x, -d.z)
+	var pitch := atan2(look_at.y - 1.7, Vector2(d.x, d.z).length())
+	var marker := Marker3D.new()
+	marker.position = pos
+	marker.rotation.y = yaw
+	_add(_root, marker, "Spawn")
+	var player := (load(PLAYER_SCENE) as PackedScene).instantiate() as Node3D
+	player.position = pos
+	player.rotation.y = yaw
+	_add(_root, player, "Player")
+	_root.set_editable_instance(player, true)  # lets the .tscn keep the pitch of the Head node
+	(player.get_node("Head") as Node3D).rotation.x = pitch
+	return Vector2(yaw, pitch)
+
+# --- palette report -------------------------------------------------------------------------
+
+# Flat colours that are not a palette material (place_post_import.gd swaps the ones that are). Printed for the PR.
+func _report_colours(look: Node) -> void:
+	var other: Dictionary = {}
+	var pal := 0
+	var stack: Array = [look]
+	while not stack.is_empty():
+		var o: Node = stack.pop_back()
+		stack.append_array(o.get_children())
+		if not (o is MeshInstance3D and (o as MeshInstance3D).mesh != null):
+			continue
+		var mesh := (o as MeshInstance3D).mesh
+		for i in mesh.get_surface_count():
+			var m := mesh.surface_get_material(i) as StandardMaterial3D
+			if m == null:
+				continue
+			if m.resource_path.begins_with("res://materials/"):
+				pal += 1
+			elif m.albedo_texture == null:
+				var key := "#" + m.resource_name.get_slice("_", 1).get_slice("|", 0)
+				other[key] = int(other.get(key, 0)) + 1
+	var keys := other.keys()
+	keys.sort()
+	print("PALETTE: %d surfaces use godot/materials; %d flat colours are NOT in the palette (JS raw colours):" % [pal, keys.size()])
+	for k in keys:
+		print("  %s x%d" % [k, other[k]])

@@ -31,6 +31,9 @@ const WARNING_RED := Color("#d9583b")  # Warning red
 const PANEL_DARK := Color("#26221b")  # Dark panel of 2D screens
 const BRASS := Color("#e0b25a")  # Brass-yellow titles and buttons
 const NIGHT_SKY := Color("#0e1220")  # Night sky above the courtyard
+const GRASS_DULL := Color("#3d4232")  # Dull dark autumn grass (lawn outside the cellar windows)
+const CIRCUIT_GREEN := Color("#3d5a3a")  # Circuit-board green (electronics workbench)
+const GUARD_GREEN := Color("#4a4f3f")  # Guard-green canvas (backpack, kit)
 
 # Look up a ready flat material by file name (without .tres), e.g. Palette.material("brick").
 static func material(material_name: String) -> StandardMaterial3D:

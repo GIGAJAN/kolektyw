@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Złomiarz"
-run/main_scene="res://scenes/test_room.tscn"
+run/main_scene="res://scenes/places/cellar.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [display]

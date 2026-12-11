@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Palette.CIRCUIT_GREEN (#3d5a3a): Circuit-board green. Flat colour, no texture.
+[resource]
+albedo_color = Color(0.2392, 0.3529, 0.2275, 1)
+roughness = 0.95
+metallic_specular = 0.2
