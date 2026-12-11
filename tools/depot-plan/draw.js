@@ -393,7 +393,7 @@ function drawPanel(g, W, H, plan, checks, text) {
   for (const d of done) wrap(`✓ ${d}`, 12, '#c7dcb8', 0);
   y += 10;
 
-  left('Zmiany względem szkicu z PR #367', 15, '#ffffff');
+  left(plan.CHANGES_TITLE || 'Zmiany względem szkicu z PR #367', 15, '#ffffff');
   for (const l of plan.CHANGES) { wrap(`• ${l}`, 12, '#e8e4d6'); y += 2; }
   y += 8;
   left('Poziomy: antresole, pomosty, kładki', 15, '#ffffff');
