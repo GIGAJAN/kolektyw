@@ -68,10 +68,10 @@ export function createDepot6({ camera, player, isPlaying = () => true }) {
   let moonOn = false;
 
   const layout = oldLayout(buildTrackLayout());
-  const terrain = createTerrain({ scene, colliders });
+  const terrain = createTerrain({ scene, colliders, withPits: false });
   createTracks({ scene, layout, colliders });
   const station = createStation({ scene, colliders });
-  const graveyard = createGraveyard({ scene, colliders });
+  const graveyard = createGraveyard({ scene, colliders, garages: false });
   const ground = createGround6({ scene, colliders });
   const shells = buildShells({ scene, colliders });
   const zones = [station.zone, graveyard.zone, ...ground.zones, ...shells.zones];
