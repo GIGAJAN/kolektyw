@@ -2,6 +2,7 @@
 
 Decyzja zespołu z 2026-12-11: **obecne modele postaci niezależnych są wzorem dla wszystkich nowych postaci**,
 a sposób, w jaki powstały, zachowujemy i powtarzamy. Dotyczy to też przenosin na Godota.
+Autor modeli: **Noze-w-zupie** (@Noze-w-zupie). Przy wątpliwościach co do wyglądu nowej postaci pytamy jego.
 
 ## Wzorcowe modele
 
