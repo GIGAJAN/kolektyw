@@ -2,7 +2,8 @@
 //
 // Each item has:
 //   name      what the player sees
-//   kind      'cable', 'electronics' (has yields instead of contains) or 'valuable'
+//   kind      'cable', 'electronics' (has yields instead of contains), 'valuable' or
+//             'scrap' (raw steel scrap, #337: contains steel + rust; extraction tools in scrap.js)
 //   weightKg  how heavy ONE piece is (this is what fills your bag)
 //   contains  what's inside one piece, in kg, once you take it apart
 //
@@ -10,8 +11,10 @@
 //   copper   becomes 'copper_burnt' (stove) or 'copper_bright' (stripping bench),
 //            depending on how you process it in the cellar
 //   plastic  is insulation: it burns away or gets thrown out, worth nothing
+//   rust     the same for scrap: dirt and rust, worth nothing
 //
 // The numbers inside `contains` add up to weightKg.
+//   needsTool (scrap, optional): true = bare hands can't move it (see EXTRACT_SECONDS in scrap.js)
 //
 // looksLike (optional): what the player sees before inspecting it with F.
 // Cables with the same looksLike can't be told apart until you cut the end.
@@ -77,6 +80,34 @@ export const ITEMS = {
     weightKg: 26,
     heavy: true,
     contains: { copper: 22.5, steel: 3.5 },
+  },
+
+  // ---- Raw steel scrap (#337): heaps in the depot, sold raw or melted into steel at the cellar ----
+  // Price and yield: SCRAP in src/data/scrap.js. Times and noise per tool: EXTRACT_* there too.
+  scrap_rod: {
+    name: 'Pręt / rura',
+    kind: 'scrap',
+    weightKg: 4,
+    contains: { steel: 3.5, rust: 0.5 },
+  },
+  scrap_radiator: {
+    name: 'Kaloryfer żeliwny',
+    kind: 'scrap',
+    weightKg: 12,
+    contains: { steel: 10, rust: 2 },
+  },
+  scrap_rim: {
+    name: 'Felga',
+    kind: 'scrap',
+    weightKg: 7,
+    contains: { steel: 6, rust: 1 },
+  },
+  scrap_beam: {
+    name: 'Kawałek szyny',
+    kind: 'scrap',
+    weightKg: 18,
+    needsTool: true, // too heavy and jammed to move bare-handed
+    contains: { steel: 16, rust: 2 },
   },
 
   // ---- Valuables (not cables): sold at the pawnshop, see src/data/buyers.js ----

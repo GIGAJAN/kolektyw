@@ -39,6 +39,8 @@ export const PLAYER = {
   sprintAgainAt: 0.3,      // after running dry, you can sprint again from this much
   pantBelow: 0.35,         // below this you breathe hard (and guards hear it)
   // Heavy bag (#140): at a full bag you're this much slower and jump this much lower.
+  // Rule (#337): a full bag never slows you below 60% of normal speed (playerControls.js multiplies
+  // by 1 - loadSlow * load, load 0..1). Keep loadSlow <= 0.4.
   loadSlow: 0.15,
   loadJump: 0.3,
   headroom: 0.12,          // your head stops this far under a ceiling when you jump

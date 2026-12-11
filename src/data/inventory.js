@@ -24,6 +24,11 @@ export const ITEM_SIZE = {
   circuit_board: [1, 1],
   military_board: [2, 1],
   relay_silver: [1, 1],
+  // Raw scrap (#337): fewer squares than its weight implies, so tiredness limits you, not Tetris.
+  scrap_rod: [1, 2],
+  scrap_radiator: [2, 2],
+  scrap_rim: [2, 1],
+  scrap_beam: [3, 1],
 };
 
 export function sizeOf(itemId, weightKg) {
@@ -57,6 +62,11 @@ export const ICONS = {
   military_board: { shape: 'board', board: '#2f4a2e' },
   old_fridge: { shape: 'fridge' },
   relay_silver: { shape: 'relay' },
+  // Scrap reuses the cable 'bundle' / 'coil' pictures in rust and steel greys (no new drawing needed).
+  scrap_rod: { shape: 'bundle', skin: '#6a675e', core: '#b8bcc0' },
+  scrap_radiator: { shape: 'bundle', skin: '#55585a', core: '#b8bcc0' },
+  scrap_rim: { shape: 'coil', skin: '#6a675e', core: '#b8bcc0' },
+  scrap_beam: { shape: 'bundle', skin: '#b8662e', core: '#6a675e' },
 };
 
 // The backpack drawing: an army-surplus canvas sack.
