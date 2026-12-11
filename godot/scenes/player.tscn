@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+; First-person player. The capsule shape is built in player.gd (size from data/player.json).
+; Origin of the body is at the feet. Head = eye height + pitch; Flashlight = hand torch on the camera.
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="script_player"]
+
+[node name="Player" type="CharacterBody3D"]
+script = ExtResource("script_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+
+[node name="Head" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Head"]
+current = true
+fov = 75.0
+near = 0.05
+
+[node name="Flashlight" type="SpotLight3D" parent="Head/Camera3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, -0.12, 0)
+shadow_enabled = false

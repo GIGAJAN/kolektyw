@@ -41,3 +41,7 @@ Ma wypisać `SMOKE OK`. Przy błędzie: `SMOKE FAIL: <powód>`.
 3. Rozpakuj i uruchom `zlomiarz.exe`.
 
 Workflow `.github/workflows/godot.yml` odpala się tylko, gdy zmienia się `godot/**`.
+
+## Gracz i sterowanie (`scripts/player.gd`, `scenes/player.tscn`)
+Liczby z `data/player.json` i `data/flashlight.json` przez `scripts/game_data.gd` (`GameData.load_data("player")`). Pliki `*.json` są w filtrze eksportu (`export_presets.cfg`), inaczej .exe ich nie ma.
+WASD chodzenie, Shift bieg (stamina), Ctrl trzymany lub C przełącznik: kucanie, Spacja skok, mysz rozgląda się, **F latarka**, Esc puszcza myszkę, klik łapie ją z powrotem. Jeszcze nie ma: ślizg, leżenie, wspinaczka, drabiny, pochylanie, ręce, waga plecaka, wchodzenie na stopnie.
