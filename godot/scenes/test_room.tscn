@@ -12,6 +12,7 @@
 [ext_resource type="Material" path="res://materials/brick.tres" id="mat_brick"]
 [ext_resource type="Material" path="res://materials/rust.tres" id="mat_rust"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="scene_player"]
+[ext_resource type="Script" path="res://scripts/door.gd" id="script_door"]
 
 [sub_resource type="BoxMesh" id="mesh_floor"]
 size = Vector3(6.4, 0.2, 6.4)
@@ -77,6 +78,19 @@ radius = 0.3
 top_radius = 0.3
 bottom_radius = 0.3
 height = 0.9
+
+; Door to the yard (south wall): frame posts, lintel, panel and the trigger box in front of it.
+[sub_resource type="BoxMesh" id="mesh_door_post"]
+size = Vector3(0.15, 2.2, 0.15)
+
+[sub_resource type="BoxMesh" id="mesh_door_top"]
+size = Vector3(1.2, 0.15, 0.15)
+
+[sub_resource type="BoxMesh" id="mesh_door_panel"]
+size = Vector3(0.9, 2.1, 0.05)
+
+[sub_resource type="BoxShape3D" id="shape_door_zone"]
+size = Vector3(1.0, 2.1, 0.5)
 
 ; Flat dark background + exponential warm fog, ACES tonemapping.
 [sub_resource type="Environment" id="env_cellar"]
@@ -283,3 +297,35 @@ shape = SubResource("shape_post")
 
 [node name="Shape" type="CollisionShape3D" parent="Lintel/Beam/Body"]
 shape = SubResource("shape_lintel")
+
+; Door to the yard in the south wall (E or walk into it). Spawn: where you appear when you come back, in front of the door.
+[node name="Door" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.05, 2.65)
+script = ExtResource("script_door")
+target = "yard"
+
+[node name="Zone" type="CollisionShape3D" parent="Door"]
+shape = SubResource("shape_door_zone")
+
+[node name="PostLeft" type="MeshInstance3D" parent="Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.05, 0.3)
+mesh = SubResource("mesh_door_post")
+surface_material_override/0 = ExtResource("mat_wood")
+
+[node name="PostRight" type="MeshInstance3D" parent="Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.05, 0.3)
+mesh = SubResource("mesh_door_post")
+surface_material_override/0 = ExtResource("mat_wood")
+
+[node name="Top" type="MeshInstance3D" parent="Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0.3)
+mesh = SubResource("mesh_door_top")
+surface_material_override/0 = ExtResource("mat_wood")
+
+[node name="Panel" type="MeshInstance3D" parent="Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.33)
+mesh = SubResource("mesh_door_panel")
+surface_material_override/0 = ExtResource("mat_wood_dark")
+
+[node name="Spawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.05, 1.7)
