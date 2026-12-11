@@ -9,6 +9,11 @@ config/name="Złomiarz"
 run/main_scene="res://scenes/test_room.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
+[autoload]
+
+GameState="*res://scripts/save_state.gd"
+Places="*res://scripts/places.gd"
+
 [display]
 
 window/size/viewport_width=1280
