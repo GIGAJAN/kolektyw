@@ -8,11 +8,12 @@ Three friends who **are not programmers** are vibe coding a game together to lea
 
 ## The project
 - **Złomiarz**: a low-poly first-person scrap-collecting extraction game. Read `docs/GAME_DESIGN.md` for the design and `docs/ROADMAP.md` for milestones, the folder layout and roles.
+- **Docs map (to save tokens):** open only the doc the task needs, and big ones by section (`grep -n '^##'`, then `sed -n a,bp`). Bugs we already paid for: "Traps" in `docs/HANDOVER.md`. Prices and weights: `BALANCE.md`. Depot layout: `DEPOT_REBUILD.md` (today's map), new depot 6 being built: `DEPOT6_BUILD.md`; overhead wires `TRACTION.md`. Guard and dog: `NPC_RAILWAY_GUARD.md` (~30 KB); railway worker: `NPC_RAILWAY_WORKER.md`. Stealth indicator: `EYE_HUD.md`; echo and muffling: `ACOUSTICS.md`. Current to-do order: `PLAYTEST_PLAN.md`. Team process for people: `WORKFLOW.md`.
 - Tech: plain HTML + JavaScript ES modules + **Three.js loaded from a CDN via an import map**. **No build step, no npm, no bundler.** The repo must run as-is on GitHub Pages.
 - Visual style: simple geometry (boxes, cylinders), flat colours, fog, flashlight. No external 3D model files unless asked.
 
 ## 🎨 The moodboard is mandatory
-`docs/MOODBOARD.md` is the art direction for the whole game. **Read it before you build or change anything the player can see or hear**: models, textures, colours, lights, fog, UI, text style, sounds, music. It is long (~80 KB), so read it by section: the outline (`grep -n '^##'`), then the palette, "What we avoid" and the sections the task touches.
+`docs/MOODBOARD.md` is the art direction for the whole game. **Read it before you build or change anything the player can see or hear**: models, textures, colours, lights, fog, UI, text style, sounds, music. It is long (~90 KB), so read it by section: the outline (`grep -n '^##'`), then the palette, "What we avoid" and the sections the task touches.
 - **Colours:** use the hex codes from the moodboard palette. If you need a colour that isn't there, pick one that fits the palette and **add it to the palette table in the same PR**, saying where it's used.
 - **Look and sound:** follow its places, light, objects, sounds and "What we avoid" sections. Never add anything from "What we avoid".
 - **New kinds of asset** (a new place, object type or sound): if the moodboard has nothing about it, add a short line or reference to the right section in the same PR.
