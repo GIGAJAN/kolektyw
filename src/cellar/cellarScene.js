@@ -25,6 +25,7 @@ import { createUpgradeShop } from './upgradeShop.js';
 import { createBicycle } from './garageVisuals.js';
 import { createMapBoard, createLocationMap } from './locationMap.js';
 import { applyUpgradeVisuals, createUpgradeBoard } from './upgradeVisuals.js';
+import { dropSmallShadows } from './shadowBudget.js';
 import { glowTexture } from './textures.js';
 import { createCellarAudio } from './cellarAudio.js';
 import { createStash, stashCollider } from './stash.js'; // wardrobe: overview of what's stored (#214)
@@ -79,7 +80,8 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   // Catalogue board on the right wall opens the upgrade shop (#19); upgrades change how the stations look.
   const board = createUpgradeBoard();
   scene.add(board);
-  const upgradeLook = () => { applyUpgradeVisuals({ stove, bench, electronics, lab }); smelter.refresh(); scrapper.refresh(); };
+  let sunlight = null; // set below; upgradeLook runs once before it exists
+  const upgradeLook = () => { applyUpgradeVisuals({ stove, bench, electronics, lab }); smelter.refresh(); scrapper.refresh(); dropSmallShadows(scene); if (sunlight) sunlight.sun.shadow.needsUpdate = true; };
   upgradeLook();
   const shopUse = createUpgradeShop(camera, board, isPlaying, upgradeLook, audio.sfx);
   // Map on the front wall (#23): E opens it, pick a raid there.
@@ -107,11 +109,12 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
+  dropSmallShadows(scene); // tiny parts don't need to cast shadows (#362)
   const solids = [...room.userData.solids, ...door.userData.solids, ...fireplace.object.userData.solids, ...stove.object.userData.solids, ...bench.object.userData.solids];
   const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders, bedCollider(), stashCollider()];
   const craftBench = createCraftBench(scene, camera, isPlaying, colliders, audio.sfx);
 
-  const sunlight = addSunlight(scene);
+  sunlight = addSunlight(scene);
   const dust = addSunbeams(scene);
 
   // Faint cold fill so corners far from the fire aren't pitch black.
@@ -124,6 +127,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   // (Open panels swallow the keys themselves, so F can't reach this while one is up.)
   const doorUse = createInteraction(camera, door, { text: 'Wyjdź na podwórko', maxDistance: 2.6, onUse: () => onDoor() });
 
+  let sunTimer = 0;
   return {
     scene, colliders,
     ceiling: ROOM.h, // a jump stops here (src/raid/playerControls.js)
@@ -133,6 +137,9 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
     toneMapping: THREE.ACESFilmicToneMapping,
     exposure: 1.45,
     update(dt) {
+      // The sun never moves, so its shadow map is redrawn only twice a second (every frame during the raid, when things move in it).
+      sunTimer -= dt;
+      if (sunTimer <= 0 || police.running) { sunlight.sun.shadow.needsUpdate = true; sunTimer = 0.5; }
       sky.update(dt);
       fireplace.update(dt);
       audio.update(dt);
@@ -180,6 +187,8 @@ function addSunlight(scene) {
   sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, -14);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.autoUpdate = false; // redrawn from the cellar's update() instead (#362)
+  sun.shadow.needsUpdate = true;
   const cam = sun.shadow.camera;
   cam.left = cam.bottom = -9; cam.right = cam.top = 9;
   cam.near = 1; cam.far = 40;
