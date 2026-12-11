@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { initAudio } from '../src/audio/audio.js';
 import { courtyardBuffer } from '../src/cellar/courtyardSounds.js';
 import { cellarBuffer } from '../src/cellar/sounds.js';
+import { ambienceBuffer } from '../src/raid/sounds/ambience.js'; // raid places (testBuilding): room tone, drip, creak, gust
 
 initAudio(new THREE.PerspectiveCamera()); // makeBuffer() needs the audio context the game makes at start
 // [place, recipe maker, sound name, loops?]  (add a line here for a new sound)
@@ -28,6 +29,9 @@ const JOBS = [
   ['cellar', cellarBuffer, 'dripHigh', false], ['cellar', cellarBuffer, 'dripLow', false],
   ['cellar', cellarBuffer, 'upstairsDoor', false], ['cellar', cellarBuffer, 'upstairsSteps', false],
   ['cellar', cellarBuffer, 'upstairsMurmur', false], ['cellar', cellarBuffer, 'upstairsTrain', false],
+  // testBuilding: two drips (the recipe picks a random variant per call); the 4th entry is true for loops
+  ['testBuilding', ambienceBuffer, 'toneIndoor', true], ['testBuilding', ambienceBuffer, 'drip', false, 'dripA'], ['testBuilding', ambienceBuffer, 'drip', false, 'dripB'],
+  ['testBuilding', ambienceBuffer, 'creak', false], ['testBuilding', ambienceBuffer, 'gustWhistle', false],
 ];
 
 // 16-bit mono WAV. A loop adds a "smpl" chunk (loop from the first to the last sample).
@@ -50,13 +54,17 @@ function encodeWav(buffer, loop) {
 }
 
 const links = document.getElementById('links');
-for (const [place, make, name, loop] of JOBS) {
+// ?only=<place> exports just that place; &post=<url> uploads (POST <url>?name=<place>/<file>) instead of listing download links.
+const q = new URLSearchParams(location.search), only = q.get('only'), post = q.get('post');
+for (const [place, make, name, loop, file = name] of JOBS) {
+  if (only && place !== only) continue;
   const buffer = make(name);
   if (!buffer) continue;
+  if (post) { await fetch(post + '?name=' + encodeURIComponent(file + '.wav'), { method: 'POST', body: new Blob([encodeWav(buffer, loop)]) }); }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([encodeWav(buffer, loop)], { type: 'audio/wav' }));
-  a.download = `${name}.wav`;
-  a.textContent = `${place}/sounds/${name}.wav  (${buffer.duration.toFixed(1)} s${loop ? ', petla' : ''})`;
+  a.download = `${file}.wav`;
+  a.textContent = `${place}/sounds/${file}.wav  (${buffer.duration.toFixed(1)} s${loop ? ', petla' : ''})`;
   links.appendChild(a);
 }
 document.getElementById('status').textContent = `Gotowe: ${links.children.length} plikow. Kliknij kazdy link (zapisze sie do Pobranych).`;
