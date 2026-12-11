@@ -21,6 +21,18 @@ export const TOOLS = {
     price: 600,
     desc: 'Pokazuje, które kable są pod napięciem, zanim ich dotkniesz.',
   },
+  crowbar: {
+    name: 'Łom',
+    price: 300,
+    desc: 'Wszystko idzie szybciej, a wyrwiesz nawet belkę ze sterty złomu.',
+    scrapVerb: 'Wyrwij łomem',
+  },
+  wrench: {
+    name: 'Klucz nastawny',
+    price: 250,
+    desc: 'Kaloryfery i felgi odkręcasz szybko i cicho.',
+    scrapVerb: 'Odkręć kluczem',
+  },
 };
 
 export const TOOL_RULES = {
