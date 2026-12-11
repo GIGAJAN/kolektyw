@@ -5,8 +5,10 @@ name: smoke
 on:
   pull_request:
     branches: [main]
+    paths-ignore: ['godot/**'] # Godot-only PRs have their own "godot" check; the JS game is untouched
   push:
     branches: [main]
+    paths-ignore: ['godot/**']
   workflow_dispatch:
 
 # A new push to the same PR cancels the older, now pointless run.
