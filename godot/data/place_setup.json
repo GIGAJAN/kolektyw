@@ -1,0 +1,44 @@
+{
+  "_comment": "Hand-written (not generated), like godot_tuning.json. What bake_place.gd adds to a place on top of the JS export: doors, sounds, dust, sky details. One key per place id. Sounds: the .wav files in places/<id>/sounds/ are the JS recipes rendered to files; the numbers (volume, gap, position, unitSize = JS refDistance) are copied from src/cellar/courtyardAudio.js, cellarAudio.js and data/cellarSounds.js.",
+  "courtyard": {
+    "doors": [
+      { "position": [-6, 1.05, 11.9], "text": "Zejdź do piwnicy", "target": "cellar", "maxDistance": 2.6 }
+    ],
+    "sky": {
+      "_comment": "The JS night sky of the yard at 21:00 (values read from the live dome uniforms): cloud cover, stars, moon.",
+      "cloud": 0.607,
+      "stars": 0.423,
+      "moonVis": 0.484,
+      "moonDir": [-0.2207, 0.8317, -0.5094],
+      "phase": 0.4396,
+      "windStart": [0.4283, 0.0665],
+      "windRate": [0.0258, 0.004]
+    },
+    "dust": { "amount": 110, "box": [18, 5, 18], "size": 0.03, "colour": "CONCRETE", "alpha": 0.5, "drift": [0.25, 0.02, 0.1], "lifetime": 14 },
+    "sounds": {
+      "loops": [
+        { "file": "wind", "volume": 0.35 }
+      ],
+      "spots": [
+        { "file": "tram", "position": [42, 2, -30], "unitSize": 14, "volume": 0.9, "rate": [0.95, 1.05], "firstDelay": [8, 16], "gap": [25, 50] },
+        { "file": "dog", "position": [-34, 1, -24], "unitSize": 14, "volume": 0.8, "rate": [0.9, 1.15], "firstDelay": [5, 12], "gap": [12, 35] }
+      ]
+    }
+  },
+  "cellar": {
+    "doors": [
+      { "position": [4.19, 1.0, 1.6], "text": "Wyjdź na podwórko", "target": "courtyard", "maxDistance": 2.6 }
+    ],
+    "sounds": {
+      "loops": [
+        { "file": "fire", "volume": 0.5, "position": [0, 0.6, 0], "unitSize": 1.6 },
+        { "file": "hum", "volume": 0.045 }
+      ],
+      "spots": [
+        { "files": ["dripHigh", "dripLow"], "position": [-3.2, 1.9, -1], "unitSize": 1.2, "volume": 0.45, "volumeJitter": [0.6, 1], "rate": [0.9, 1.15], "firstDelay": [0.5, 8], "gap": [2.5, 8] },
+        { "files": ["dripHigh", "dripLow"], "position": [1, 0.1, -3.5], "unitSize": 1.2, "volume": 0.45, "volumeJitter": [0.6, 1], "rate": [0.9, 1.15], "firstDelay": [0.5, 8], "gap": [2.5, 8] },
+        { "files": ["upstairsDoor", "upstairsSteps", "upstairsMurmur", "upstairsTrain"], "volume": 0.4, "rate": [0.97, 1.03], "firstDelay": [12, 30], "gap": [30, 90] }
+      ]
+    }
+  }
+}

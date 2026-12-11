@@ -1,5 +1,5 @@
 # Headless smoke test: loads the main scene, drops the player from 1 m, waits ~120 physics ticks, then reports.
-# Run: godot --headless --path godot -s res://test/smoke.gd
+# Run: godot --headless --path godot -s res://test/smoke.gd [-- res://scenes/places/<id>.tscn]   (no argument = the main scene)
 # Prints "SMOKE OK" (exit 0) or "SMOKE FAIL: <reason>" (exit 1).
 # Script parse errors in other files are caught by the workflow, which scans the log for SCRIPT ERROR.
 extends SceneTree
@@ -34,6 +34,9 @@ func _initialize() -> void:
 			_fail("bad material %s" % file)
 			return
 	var main_path: String = ProjectSettings.get_setting("application/run/main_scene", "")
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty():
+		main_path = args[0]  # smoke any scene: ... -s res://test/smoke.gd -- res://scenes/places/courtyard.tscn
 	var packed := load(main_path) as PackedScene
 	if packed == null:
 		_fail("cannot load main scene '%s'" % main_path)

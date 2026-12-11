@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Dzwieki miejsca do Godota (.wav)</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>body{font:14px monospace;background:#1b1b1b;color:#ddd;padding:12px}a{color:#e0b25a;display:block;margin:2px 0}</style>
+</head><body>
+<h3>Dzwieki miejsca do Godota</h3>
+<p>Gra JS robi dzwieki w kodzie (<code>src/cellar/courtyardSounds.js</code>, <code>sounds.js</code>). Ta strona zapisuje je jako .wav (mono, 22050 Hz;
+petle maja znaczniki petli, Godot sam je wykrywa). Wrzuc pobrane pliki do <code>godot/places/&lt;miejsce&gt;/sounds/</code>.
+Zobacz <code>docs/GODOT_PORTING.md</code>. Uklad (co, gdzie, jak glosno) jest w <code>godot/data/place_setup.json</code>.</p>
+<p id="status">Pracuje...</p>
+<div id="links"></div>
+<script type="module">
+import * as THREE from 'three';
+import { initAudio } from '../src/audio/audio.js';
+import { courtyardBuffer } from '../src/cellar/courtyardSounds.js';
+import { cellarBuffer } from '../src/cellar/sounds.js';
+
+initAudio(new THREE.PerspectiveCamera()); // makeBuffer() needs the audio context the game makes at start
+// [place, recipe maker, sound name, loops?]  (add a line here for a new sound)
+const JOBS = [
+  ['courtyard', courtyardBuffer, 'wind', true], ['courtyard', courtyardBuffer, 'tram', false], ['courtyard', courtyardBuffer, 'dog', false],
+  ['cellar', cellarBuffer, 'fire', true], ['cellar', cellarBuffer, 'hum', true],
+  ['cellar', cellarBuffer, 'dripHigh', false], ['cellar', cellarBuffer, 'dripLow', false],
+  ['cellar', cellarBuffer, 'upstairsDoor', false], ['cellar', cellarBuffer, 'upstairsSteps', false],
+  ['cellar', cellarBuffer, 'upstairsMurmur', false], ['cellar', cellarBuffer, 'upstairsTrain', false],
+];
+
+// 16-bit mono WAV. A loop adds a "smpl" chunk (loop from the first to the last sample).
+function encodeWav(buffer, loop) {
+  const d = buffer.getChannelData(0), n = d.length, sr = buffer.sampleRate, extra = loop ? 68 : 0;
+  const out = new DataView(new ArrayBuffer(44 + n * 2 + extra));
+  let o = 0;
+  const tag = (t) => { for (const c of t) out.setUint8(o++, c.charCodeAt(0)); };
+  const u32 = (v) => { out.setUint32(o, v, true); o += 4; };
+  const u16 = (v) => { out.setUint16(o, v, true); o += 2; };
+  tag('RIFF'); u32(36 + n * 2 + extra); tag('WAVE');
+  tag('fmt '); u32(16); u16(1); u16(1); u32(sr); u32(sr * 2); u16(2); u16(16);
+  tag('data'); u32(n * 2);
+  for (let i = 0; i < n; i++) { const v = Math.max(-1, Math.min(1, d[i])); out.setInt16(o, Math.round(v < 0 ? v * 32768 : v * 32767), true); o += 2; }
+  if (loop) { // smpl: 9 header words, then one loop of 6 words
+    tag('smpl'); u32(60); u32(0); u32(0); u32(Math.round(1e9 / sr)); u32(60); u32(0); u32(0); u32(0); u32(1); u32(0);
+    u32(0); u32(0); u32(0); u32(n - 1); u32(0); u32(0);
+  }
+  return out.buffer;
+}
+
+const links = document.getElementById('links');
+for (const [place, make, name, loop] of JOBS) {
+  const buffer = make(name);
+  if (!buffer) continue;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([encodeWav(buffer, loop)], { type: 'audio/wav' }));
+  a.download = `${name}.wav`;
+  a.textContent = `${place}/sounds/${name}.wav  (${buffer.duration.toFixed(1)} s${loop ? ', petla' : ''})`;
+  links.appendChild(a);
+}
+document.getElementById('status').textContent = `Gotowe: ${links.children.length} plikow. Kliknij kazdy link (zapisze sie do Pobranych).`;
+</script>
+</body></html>
