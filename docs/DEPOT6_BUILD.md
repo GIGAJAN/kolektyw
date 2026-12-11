@@ -97,5 +97,31 @@ Every stage ends with something you can walk through at `?debug&scene=depot6&at=
    before anyone loads the game.
 
 ## 6. Art sheet for depot 6
-*(Filled in by stage 2: palette hex codes used on this map, wall/roof/ground/rust colours, fog and light notes, and
-the "What we avoid" lines that matter here, copied from `docs/MOODBOARD.md` with section names.)*
+Colours below are all already in `docs/MOODBOARD.md` (§ = its section). Use them; a new colour goes into §2 in the same PR.
+
+| Thing | Colour (hex) | Moodboard |
+|---|---|---|
+| Brick walls (halls, works, shed) | `#94543c`, darker bricks `#86452f` / `#743c2b`, mortar `#5f5d56`, soot `#100f0c` | §2, §3 repair works, goods shed |
+| Pilasters, forge/foundry chimneys | `#743c2b` | §2 (works hall) |
+| Grey silicate brick (office, huts) | `#85837b`, shades `#7a786f` / `#8b8981` | §2, §3 office |
+| Plaster / whitewash | `#b5b1a0` dirty whitewash, `#a8a497` flaking lime inside | §2 |
+| Roofs | tar paper `#2a2926` (seams `#1e1d1b`); rust sheet `#5a3a26` | §2, §3 |
+| Concrete (slabs, platforms, plinths) | `#8f8d84`; dark `#5f5d56`; fence posts `#7a7870`; stone plinth `#6a675e` | §2 |
+| Ground | grass `#3d4232` (shades `#434934` / `#383d2e`); packed dirt `#5b5443`; mud `#2b2520`; asphalt `#3e3e3a` | §2, §3 ground |
+| Rust, steel | rust `#5a3a26`; dark steel `#2b2d27`; wheels `#14160f`; aluminium `#a7adaf` | §2, §3 wagons |
+| Tracks | ballast under rails `#3a3d36`; gravel beside `#5f5d56`; sleepers: old plank wood `#41352a` / `#4a3f2e` (our pick, none listed) | §2, §3 siding |
+| Wagons, loco | oxide red `#6e3b2c`; shunter green `#3f5a4a`; faded graffiti only | §2 |
+| Fog | depot `#191c18`; sky behind it `#232a2c`; yards `#2f322d`; base `#2b2d27` | §2, §4 |
+| Light | torch `#ffd98a`; guard beam `#ffe3a8`; sodium lamp `#ffb86a` (rare, flickering) | §2, §4 |
+| Wood, doors | `#5a4632`; dark doors `#41352a` | §2 |
+
+Light and weather (§4):
+- Fog eats everything past about 10 m. One flashlight cone; the only warm light is a weak sodium lamp or a stove.
+- Light never goes through walls: halls need solid walls that throw shadows; light comes in only through holes, open doors, broken windows.
+- Late autumn: wet concrete, grey sky, never a saturated blue. Low-poly in hard colour steps, PS1 look on.
+- Tunnel and back rooms: nearly black, dim lamps, flickering tubes at most.
+
+Avoid (§9), the lines that matter here:
+- Photorealism: low-poly and moody only. No bright, saturated colours (only fire and flashlight).
+- No guns or combat, no real brands, logos or state symbols (posters, plates and signs are invented).
+- No gore or shock scares; no mocking of real people; no parade-ground guard uniforms.
