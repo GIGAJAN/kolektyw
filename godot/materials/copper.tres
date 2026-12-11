@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Palette.COPPER (#c87533): Copper in cables. Flat colour, no texture.
+[resource]
+albedo_color = Color(0.7843, 0.4588, 0.2000, 1)
+roughness = 0.95
+metallic_specular = 0.2

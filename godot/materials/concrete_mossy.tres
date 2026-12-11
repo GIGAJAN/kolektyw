@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Palette.CONCRETE_MOSSY (#8a9174): Mossy concrete (boiler room). Flat colour, no texture.
+[resource]
+albedo_color = Color(0.5412, 0.5686, 0.4549, 1)
+roughness = 0.95
+metallic_specular = 0.2

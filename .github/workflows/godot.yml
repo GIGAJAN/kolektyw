@@ -1,0 +1,94 @@
+# Godot port: headless smoke test + Windows export. Runs only when godot/ changes.
+# Download the game: open the run -> Artifacts -> zlomiarz-windows -> unzip -> run zlomiarz.exe.
+name: godot
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['godot/**', '.github/workflows/godot.yml']
+  push:
+    branches: [main]
+    paths: ['godot/**', '.github/workflows/godot.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: godot-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.8-stable
+  GODOT_TEMPLATES_DIR: 4.8.stable # folder name Godot looks for export templates in
+
+jobs:
+  godot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Cache the downloaded editor and templates (~700 MB together) so reruns take seconds.
+      - name: Cache Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot and export templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          mkdir -p ~/godot-bin ~/.local/share/godot/export_templates "$RUNNER_TEMP/dl"
+          curl -fsSL -o "$RUNNER_TEMP/dl/godot.zip" "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -fsSL -o "$RUNNER_TEMP/dl/templates.tpz" "$base/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q "$RUNNER_TEMP/dl/godot.zip" -d ~/godot-bin
+          unzip -q "$RUNNER_TEMP/dl/templates.tpz" -d "$RUNNER_TEMP/dl/tpl"
+          mv "$RUNNER_TEMP/dl/tpl/templates" ~/.local/share/godot/export_templates/${GODOT_TEMPLATES_DIR}
+
+      - name: Prepare Godot
+        run: |
+          chmod +x ~/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
+          ln -sf ~/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64 ~/godot-bin/godot
+          echo "$HOME/godot-bin" >> "$GITHUB_PATH"
+
+      # The first import builds the .godot cache. It may exit non-zero on harmless warnings,
+      # so the real checks are the smoke test and the export below.
+      - name: Import project
+        run: godot --headless --path godot --import || true
+
+      - name: Smoke test
+        run: |
+          set +e
+          godot --headless --path godot -s res://test/smoke.gd 2>&1 | tee smoke.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then echo "::error::smoke exit code $code"; exit 1; fi
+          if ! grep -q "^SMOKE OK" smoke.log; then echo "::error::no SMOKE OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" smoke.log; then
+            echo "::error::errors in the smoke log"; exit 1
+          fi
+
+      - name: Export Windows build
+        run: |
+          mkdir -p godot/build
+          godot --headless --path godot --export-release "Windows" build/zlomiarz.exe 2>&1 | tee export.log
+          test -s godot/build/zlomiarz.exe || { echo "::error::no zlomiarz.exe produced"; exit 1; }
+          ls -la godot/build
+
+      # upload-artifact zips the folder itself: the download is a ready zlomiarz-windows.zip.
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: zlomiarz-windows
+          path: godot/build/
+          if-no-files-found: error
+
+      - name: Summary
+        run: |
+          {
+            echo "### Godot Windows build ready"
+            echo "Download **zlomiarz-windows** (a ZIP) from the *Artifacts* list at the bottom of this page:"
+            echo "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "Unzip it and run \`zlomiarz.exe\`."
+          } >> "$GITHUB_STEP_SUMMARY"

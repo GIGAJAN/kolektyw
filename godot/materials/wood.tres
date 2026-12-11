@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Palette.WOOD (#5a4632): Plank wood: shelf, crate, table. Flat colour, no texture.
+[resource]
+albedo_color = Color(0.3529, 0.2745, 0.1961, 1)
+roughness = 0.95
+metallic_specular = 0.2

@@ -1,0 +1,3 @@
+# Godot port: editor cache and exported builds (see docs/GODOT_PORTING.md)
+godot/.godot/
+godot/build/

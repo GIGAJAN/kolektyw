@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Palette.BRICK (#8a4a35): Brick of the barrel stove. Flat colour, no texture.
+[resource]
+albedo_color = Color(0.5412, 0.2902, 0.2078, 1)
+roughness = 0.95
+metallic_specular = 0.2

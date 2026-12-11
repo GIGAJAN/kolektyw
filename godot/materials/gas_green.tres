@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Palette.GAS_BOTTLE_GREEN (#4f5a45): Faded-green gas bottle. Flat colour, no texture.
+[resource]
+albedo_color = Color(0.3098, 0.3529, 0.2706, 1)
+roughness = 0.95
+metallic_specular = 0.2
