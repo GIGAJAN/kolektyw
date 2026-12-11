@@ -5,11 +5,20 @@
 // reads `effects` pick it up (new visuals go in src/cellar/upgradeVisuals.js).
 import { STOVE } from './cellar.js';
 import { DISMANTLING } from './minigames.js';
+import { SCRAP } from './scrap.js';
 
 // Smelting (stove level 3): copper in the cellar becomes copper_ingot (data/metals.js).
 // keepBright / keepBurnt = share of the weight you get as ingots (burnt copper carries more dirt).
 const SMELT_POWERED = { seconds: 5, keepBright: 0.95, keepBurnt: 0.8, heat: 3 };
 const SMELT_UNPOWERED = { seconds: 11, keepBright: 0.85, keepBurnt: 0.7, heat: 5 };
+
+// The torch and anvil (#341): steel scrap in the cellar becomes steel. yield = share of the scrap's weight
+// that ends up as steel (the base numbers are SCRAP in scrap.js), seconds = base + perKg, heatPerKg = Heat
+// per kg of scrap worked (before the smokeFactor). Without generator power (the cutting disc) it is slower and loses more.
+const SCRAP_L1 = { yield: SCRAP.yield, seconds: 4, secondsPerKg: 0.1, heatPerKg: 0.4, smokeFactor: 1 };
+const SCRAP_L1_UNPOWERED = { ...SCRAP_L1, yield: 0.78, seconds: 8, secondsPerKg: 0.25 };
+const SCRAP_L2 = { yield: SCRAP.yieldUpgraded, seconds: 3, secondsPerKg: 0.08, heatPerKg: 0.4, smokeFactor: 0.5 };
+const SCRAP_L2_UNPOWERED = { ...SCRAP_L2, yield: SCRAP.yield, seconds: 7, secondsPerKg: 0.2 };
 
 // Hand tools you get without power, reused as the "no fuel" fallback of the level-3 machines.
 const STRIPPER_BY_HAND = { copperYield: 1.1, minigame: { bandMult: 1.4, speedMult: 1.3 } };
@@ -120,6 +129,24 @@ export const UPGRADES = {
         price: 2200,
         desc: 'Większy zbiornik (25 l) i oszczędniejszy: pali o 40% mniej paliwa na jedną pracę.',
         effects: { tank: 25, burnMult: 0.6 },
+      },
+    ],
+  },
+  scrapStation: {
+    name: 'Palnik i kowadło',
+    levels: [
+      null,
+      {
+        name: 'Palnik gazowy i kowadło',
+        effects: SCRAP_L1,
+        electric: { fuelPerUse: 0.5, unpowered: SCRAP_L1_UNPOWERED },
+      },
+      {
+        name: 'Palnik z okapem i szlifierką',
+        price: 1500,
+        desc: 'Okap wyciąga dym (o połowę mniej Heat), szlifierka tnie szybciej, a ze złomu wychodzi 92% stali zamiast 85%. Bez prądu z generatora działa wolniej i traci więcej.',
+        effects: SCRAP_L2,
+        electric: { fuelPerUse: 0.5, unpowered: SCRAP_L2_UNPOWERED },
       },
     ],
   },

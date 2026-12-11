@@ -48,6 +48,7 @@ function freshState() {
       electronicsBench: 1,
       chemLab: 1,
       powerTools: 1,
+      scrapStation: 1,   // the torch and anvil that melt steel scrap into steel (src/cellar/scrapStation.js, #341)
       generator: 0,
       storage: 1,
       radio: 1,

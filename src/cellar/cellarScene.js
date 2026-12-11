@@ -12,6 +12,7 @@ import { createStrippingBench } from './strippingBench.js';
 import { createStripStation } from './stripStation.js';
 import { createElectronicsBench } from './electronicsBench.js'; // electronics workbench (#34)
 import { createSmeltStation } from './smeltStation.js'; // smelting furnace crucible (#90)
+import { createScrapStation } from './scrapStation.js'; // torch and anvil: scrap -> steel (#341)
 import { createChemLab } from './chemLab.js'; // chemical lab (#35)
 import { createGenerator } from './generator.js'; // generator (#90)
 import { createStorageHud } from './storageHud.js';
@@ -72,11 +73,12 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   const electronics = createElectronicsBench(scene, camera, isPlaying, room.userData.solids);
   const lab = createChemLab(scene, camera, isPlaying, room.userData.solids); // front wall, right corner
   const smelter = createSmeltStation(scene, camera, stove, isPlaying);
+  const scrapper = createScrapStation(scene, camera, isPlaying);
   const storage = createStorageHud();
   // Catalogue board on the right wall opens the upgrade shop (#19); upgrades change how the stations look.
   const board = createUpgradeBoard();
   scene.add(board);
-  const upgradeLook = () => { applyUpgradeVisuals({ stove, bench, electronics, lab }); smelter.refresh(); };
+  const upgradeLook = () => { applyUpgradeVisuals({ stove, bench, electronics, lab }); smelter.refresh(); scrapper.refresh(); };
   upgradeLook();
   const shopUse = createUpgradeShop(camera, board, isPlaying, upgradeLook, audio.sfx);
   // Map on the front wall (#23): E opens it, pick a raid there.
@@ -135,7 +137,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
       if (police.update(dt)) { stove.update(dt); storage.update(); heatMeter.update(); return; } // the militia is here: everything else waits
       stove.update(dt);
       stoveUse.update(dt);
-      benchUse.update(dt); electronics.update(); smelter.update(dt); generator.update(); lab.update();
+      benchUse.update(dt); electronics.update(); smelter.update(dt); scrapper.update(dt); generator.update(); lab.update();
       shopUse.update();
       mapUse.update();
       phone.update();
@@ -154,7 +156,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
     onLeave: () => {
       doorUse.reset();
       stoveUse.reset();
-      benchUse.reset(); electronics.reset(); smelter.reset(); generator.reset(); lab.reset();
+      benchUse.reset(); electronics.reset(); smelter.reset(); scrapper.reset(); generator.reset(); lab.reset();
       shopUse.reset();
       mapUse.reset();
       phone.reset();
