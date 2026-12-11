@@ -6,6 +6,7 @@ import { ITEMS } from '../data/items.js';
 import { METALS } from '../data/metals.js';
 import { state, removeItem, removeMetal } from '../state.js';
 import { addHeat, effectiveHeat } from './heat.js';
+import { raidShareMult } from './crafting.js';
 import { autosave } from '../ui/savedFlash.js';
 
 let due = false; // set when you come home hot; the cellar plays the scene on arrival
@@ -23,7 +24,7 @@ export const raidDue = () => due;
 export function confiscationShare(heat = effectiveHeat()) {
   const t = Math.max(0, Math.min(1, (heat - POLICE.raidHeat) / (100 - POLICE.raidHeat)));
   const share = POLICE.shareAtRaidHeat + (POLICE.shareAtMaxHeat - POLICE.shareAtRaidHeat) * t;
-  return hasCabinets() ? share * POLICE.cabinetShareMult : share;
+  return (hasCabinets() ? share * POLICE.cabinetShareMult : share) * raidShareMult();
 }
 
 // Takes the stuff, cools Heat down, saves. Returns what to tell the player:

@@ -2,6 +2,7 @@
 // where they reach, with a "Kup" button for the ones you don't own yet.
 import { VEHICLES } from '../data/vehicles.js';
 import { state } from '../state.js';
+import { extraCarryKg } from './crafting.js';
 import { buyVehicle, ownsVehicle, vehicleIds, carryCapacityKg, vehicleId } from './garage.js';
 
 const rub = (n) => `${Math.round(n).toLocaleString('pl-PL')} rub.`;
@@ -29,7 +30,7 @@ export function createGaragePanel(onChanged, sfx = {}) {
       name.textContent = `${v.icon} ${v.name}`;
       const meta = document.createElement('span');
       meta.style.opacity = '.75';
-      meta.textContent = ` · +${v.bonusKg} kg · lokacje do poz. ${v.maxTier}${current ? ' · TWÓJ' : ''}`;
+      meta.textContent = ` · +${v.bonusKg + extraCarryKg(id)} kg${extraCarryKg(id) ? ' (z bagażnikiem)' : ''} · lokacje do poz. ${v.maxTier}${current ? ' · TWÓJ' : ''}`;
       const desc = document.createElement('div');
       desc.style.cssText = 'opacity:.8;font-size:12px';
       desc.textContent = v.desc;
