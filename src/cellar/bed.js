@@ -8,7 +8,8 @@ import { coolDownHeat } from './heat.js';
 import { openPanel, closePanel } from '../ui/uiLock.js';
 
 // Where it lies: along the back wall, left of centre (#214: moved off the electronics bench at x -3.65, z -3.7; clear of the windows' wall space, the radio table at x 0.9 and the walking lane).
-export const BED = { x: -1.9, z: -4.45, w: 1.9, d: 0.9 };
+// Pushed left (x -1.9 -> -2.28) so it no longer runs into the steel workbench (#342); its left end now just clears the electronics bench.
+export const BED = { x: -2.28, z: -4.45, w: 1.9, d: 0.9 };
 export const bedCollider = () => new THREE.Box3(
   new THREE.Vector3(BED.x - BED.w / 2 - 0.05, 0, BED.z - BED.d / 2 - 0.05),
   new THREE.Vector3(BED.x + BED.w / 2 + 0.05, 0.6, BED.z + BED.d / 2 + 0.05));

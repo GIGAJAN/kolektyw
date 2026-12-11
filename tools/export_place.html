@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Eksport miejsca do Godota (.glb + .place.json)</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>body{font:14px monospace;background:#1b1b1b;color:#ddd;padding:12px}a{color:#e0b25a}pre{background:#111;padding:8px;max-height:420px;overflow:auto}</style>
+</head><body>
+<h3>Eksport miejsca do Godota</h3>
+<p>Otworz z <code>?place=cellar</code>. Strona zbuduje to miejsce tak jak gra, pobierze <code>cellar.glb</code> i <code>cellar.place.json</code>
+(wrzuc je do <code>godot/places/cellar/</code>). Bez przegladarki: <code>node tools/godot-export/run_export.mjs cellar</code>. Opis: <code>docs/GODOT_PORTING.md</code>.</p>
+<p id="status">Pracuje...</p>
+<pre id="log"></pre>
+<script type="module" src="./export_place.js"></script>
+</body></html>
