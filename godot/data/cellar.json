@@ -1,0 +1,13 @@
+{
+  "BENCH": {
+    "secondsPerCable": 2,
+    "secondsPerKg": 0.4
+  },
+  "HEAT": {
+    "perKgPlastic": 6,
+    "dailyCooldown": 15
+  },
+  "STOVE": {
+    "burnSeconds": 3
+  }
+}

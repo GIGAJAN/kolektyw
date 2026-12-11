@@ -1,0 +1,81 @@
+{
+  "TOOLS": {
+    "bolt_cutters": {
+      "name": "Nożyce do prętów",
+      "price": 700,
+      "desc": "Przecinają kłódki: zamknięte kraty i bramy przestają być przeszkodą."
+    },
+    "angle_grinder": {
+      "name": "Szlifierka kątowa",
+      "price": 1500,
+      "desc": "Bez niej nie ruszysz grubego kabla (8 kg i więcej). Piłuje głośno."
+    },
+    "insulated_gloves": {
+      "name": "Rękawice izolacyjne",
+      "price": 500,
+      "desc": "Pozwalają chwycić kabel pod napięciem bez porażenia."
+    },
+    "voltage_tester": {
+      "name": "Próbnik napięcia",
+      "price": 600,
+      "desc": "Pokazuje, które kable są pod napięciem, zanim ich dotkniesz."
+    },
+    "crowbar": {
+      "name": "Łom",
+      "price": 300,
+      "desc": "Wszystko idzie szybciej, a wyrwiesz nawet belkę ze sterty złomu.",
+      "scrapVerb": "Wyrwij łomem"
+    },
+    "wrench": {
+      "name": "Klucz nastawny",
+      "price": 250,
+      "desc": "Kaloryfery i felgi odkręcasz szybko i cicho.",
+      "scrapVerb": "Odkręć kluczem"
+    }
+  },
+  "TOOL_RULES": {
+    "thickCableKg": 8,
+    "gateRange": 2.4,
+    "cutNoise": 1
+  },
+  "TOOL_SHOP_ROWS": [
+    {
+      "id": "bolt_cutters",
+      "name": "Nożyce do prętów",
+      "price": 700,
+      "desc": "Przecinają kłódki: zamknięte kraty i bramy przestają być przeszkodą."
+    },
+    {
+      "id": "angle_grinder",
+      "name": "Szlifierka kątowa",
+      "price": 1500,
+      "desc": "Bez niej nie ruszysz grubego kabla (8 kg i więcej). Piłuje głośno."
+    },
+    {
+      "id": "insulated_gloves",
+      "name": "Rękawice izolacyjne",
+      "price": 500,
+      "desc": "Pozwalają chwycić kabel pod napięciem bez porażenia."
+    },
+    {
+      "id": "voltage_tester",
+      "name": "Próbnik napięcia",
+      "price": 600,
+      "desc": "Pokazuje, które kable są pod napięciem, zanim ich dotkniesz."
+    },
+    {
+      "id": "crowbar",
+      "name": "Łom",
+      "price": 300,
+      "desc": "Wszystko idzie szybciej, a wyrwiesz nawet belkę ze sterty złomu.",
+      "scrapVerb": "Wyrwij łomem"
+    },
+    {
+      "id": "wrench",
+      "name": "Klucz nastawny",
+      "price": 250,
+      "desc": "Kaloryfery i felgi odkręcasz szybko i cicho.",
+      "scrapVerb": "Odkręć kluczem"
+    }
+  ]
+}

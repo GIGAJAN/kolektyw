@@ -1,0 +1,83 @@
+{
+  "CATENARY": {
+    "wireY": 6.5,
+    "carrierY": 8.3,
+    "sagPerM": 0.004,
+    "dropperEvery": 6,
+    "zigzag": 0.3,
+    "wireThick": 0.045,
+    "poleOffset": 3.1,
+    "poleH": 10,
+    "poleR0": 0.246,
+    "poleR1": 0.145,
+    "climbOffset": 0.75,
+    "armLength": 3.2,
+    "armTubeR": 0.03,
+    "discsSuspension": 2,
+    "discsAnchor": 3,
+    "plateY": 2.4,
+    "plateSize": [
+      0.3,
+      0.15
+    ],
+    "weightDisc": [
+      0.175,
+      0.13
+    ],
+    "weightClear": 0.2,
+    "run": {
+      "z0": 86,
+      "count": 4,
+      "span": 45,
+      "side": 1
+    },
+    "cross": {
+      "x0": -4.7,
+      "len": 16.9,
+      "yLow": 8.8,
+      "deep": 0.5,
+      "wide": 0.4,
+      "lengths": [
+        16.9,
+        22.5,
+        30.3,
+        34,
+        39.2,
+        44.2
+      ]
+    },
+    "legClear": 2.45,
+    "alwaysLive": true,
+    "killRadius": 0.35,
+    "cutSeconds": 4.5,
+    "cutFaster": 0.6,
+    "cutNoise": 100,
+    "noiseRadius": 45,
+    "arcFlash": 0.4,
+    "coilsPerSpan": 6,
+    "humRefDistance": 9,
+    "sparkEvery": [
+      4,
+      11
+    ]
+  },
+  "CATENARY_SIGNS": {
+    "warn": {
+      "ru": "НЕ ВЛЕЗАЙ! УБЬЁТ!",
+      "pl": "Nie wchodź! Zabije!"
+    },
+    "volts": "3000 В",
+    "poleNumbers": [
+      "14",
+      "16",
+      "18",
+      "20",
+      "22"
+    ]
+  },
+  "CATENARY_TOOLS": {
+    "required": "insulated_gloves",
+    "warns": "voltage_tester",
+    "quicker": "bolt_cutters"
+  }
+}

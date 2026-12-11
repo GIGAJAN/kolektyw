@@ -1,0 +1,60 @@
+{
+  "MUSIC": {
+    "volume": 0.4,
+    "fade": 3,
+    "levels": {
+      "cellar": 0.55,
+      "raid": 0.3,
+      "courtyard": 0.5,
+      "ending": 0.8
+    },
+    "tension": {
+      "maxGain": 0.9,
+      "riseTime": 1.2,
+      "fallTime": 4,
+      "heartRate": [
+        0.85,
+        1.35
+      ],
+      "bumpSize": 0.35,
+      "bumpDecay": 4,
+      "guardStates": {
+        "suspicious": 0.5,
+        "close": 0.75,
+        "shakedown": 0.8,
+        "beat": 0.95,
+        "release": 1,
+        "chase": 1
+      }
+    },
+    "cellar": {
+      "gapSeconds": [
+        7,
+        16
+      ],
+      "noteSeconds": [
+        0.9,
+        1.7
+      ],
+      "radioEvery": [
+        45,
+        90
+      ],
+      "radioVolume": 0.22
+    },
+    "courtyard": {
+      "themeEvery": [
+        18,
+        32
+      ]
+    },
+    "ending": {
+      "resolveFade": 6,
+      "restEvery": [
+        6,
+        12
+      ]
+    },
+    "storageKey": "zlomiarz.music"
+  }
+}

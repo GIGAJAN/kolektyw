@@ -1,0 +1,212 @@
+{
+  "ACOUSTICS": {
+    "wetLevel": 0.8,
+    "probe": {
+      "rays": 40,
+      "sweepSeconds": 0.5,
+      "maxDistance": 60,
+      "upWeight": 2,
+      "jitter": 0.08,
+      "msPerFrame": 0.6
+    },
+    "scene": {
+      "minSize": 0.25,
+      "maxTriangles": 80000,
+      "maxInstances": 2000,
+      "buildMsPerFrame": 2,
+      "rebuildEvery": 30,
+      "watchPerFrame": 24,
+      "moverAfter": 4
+    },
+    "space": {
+      "smoothing": 0.8,
+      "clutter": 0.05,
+      "air": [
+        0.0003,
+        0.001,
+        0.0055
+      ],
+      "rt60Min": 0.12,
+      "rt60Max": 4,
+      "outdoorBelow": 0.45,
+      "outdoorTail": 0.35,
+      "reflectors": 6,
+      "slapMinDistance": 18
+    },
+    "ir": {
+      "sampleRate": 22050,
+      "maxSeconds": 3.8,
+      "minInterval": 0.7,
+      "change": 0.12,
+      "crossfade": 0.35,
+      "chunk": 6000,
+      "bands": [
+        1,
+        0.85,
+        0.6
+      ],
+      "tailLevel": 0.8,
+      "outdoorTailLevel": 0.25,
+      "earlyGain": 0.45,
+      "floorTap": 0.5,
+      "slapGain": 0.22
+    },
+    "send": {
+      "flat": 0.7,
+      "source": 0.8,
+      "distanceExponent": 0.5,
+      "maxBoost": 5
+    },
+    "occlusion": {
+      "perFrame": 3,
+      "interval": 0.2,
+      "maxWalls": 3,
+      "dryFactor": 1,
+      "wetFactor": 0.35,
+      "minDry": 0.08,
+      "lowpassMax": 18000,
+      "lowpassMin": 280,
+      "lowpassPerDb": 0.16,
+      "smooth": 0.08,
+      "skipNearSource": 0.6,
+      "skipNearListener": 0.35
+    }
+  },
+  "ACOUSTIC_MATERIALS": {
+    "concrete": {
+      "absorb": [
+        0.03,
+        0.04,
+        0.07
+      ],
+      "tl": 16,
+      "debug": 10132114
+    },
+    "brick": {
+      "absorb": [
+        0.03,
+        0.04,
+        0.07
+      ],
+      "tl": 14,
+      "debug": 11556154
+    },
+    "plaster": {
+      "absorb": [
+        0.1,
+        0.05,
+        0.05
+      ],
+      "tl": 8,
+      "debug": 14209728
+    },
+    "tile": {
+      "absorb": [
+        0.01,
+        0.01,
+        0.02
+      ],
+      "tl": 10,
+      "debug": 8369864
+    },
+    "metal": {
+      "absorb": [
+        0.12,
+        0.07,
+        0.06
+      ],
+      "tl": 7,
+      "debug": 6258591
+    },
+    "wood": {
+      "absorb": [
+        0.18,
+        0.1,
+        0.08
+      ],
+      "tl": 6,
+      "debug": 9067051
+    },
+    "glass": {
+      "absorb": [
+        0.25,
+        0.12,
+        0.04
+      ],
+      "tl": 5,
+      "debug": 10477823
+    },
+    "fabric": {
+      "absorb": [
+        0.25,
+        0.55,
+        0.65
+      ],
+      "tl": 2,
+      "debug": 12607680
+    },
+    "soil": {
+      "absorb": [
+        0.15,
+        0.3,
+        0.45
+      ],
+      "tl": 25,
+      "debug": 7032623
+    },
+    "grass": {
+      "absorb": [
+        0.15,
+        0.3,
+        0.55
+      ],
+      "tl": 25,
+      "debug": 5933626
+    },
+    "gravel": {
+      "absorb": [
+        0.25,
+        0.5,
+        0.7
+      ],
+      "tl": 25,
+      "debug": 9208944
+    },
+    "sand": {
+      "absorb": [
+        0.15,
+        0.4,
+        0.6
+      ],
+      "tl": 25,
+      "debug": 14205056
+    },
+    "water": {
+      "absorb": [
+        0.01,
+        0.01,
+        0.02
+      ],
+      "tl": 10,
+      "debug": 3170496
+    },
+    "foliage": {
+      "absorb": [
+        0.1,
+        0.25,
+        0.4
+      ],
+      "tl": 1.5,
+      "debug": 3108655
+    },
+    "open": {
+      "absorb": [
+        1,
+        1,
+        1
+      ],
+      "tl": 0,
+      "debug": 4210752
+    }
+  }
+}

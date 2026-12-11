@@ -1,0 +1,58 @@
+{
+  "WORKER_LOOK": {
+    "glanceEvery": [
+      3,
+      6
+    ],
+    "glanceAngle": [
+      60,
+      85
+    ],
+    "glanceHold": [
+      1,
+      2
+    ],
+    "headSpeed": 3.5,
+    "aroundEvery": [
+      15,
+      25
+    ],
+    "aroundAngle": [
+      100,
+      180
+    ],
+    "aroundHold": [
+      2,
+      3
+    ],
+    "aroundBodySpeed": 3,
+    "aroundMax": 6,
+    "headScan": 0.5
+  },
+  "WORKER_SIGHT": {
+    "viewDistance": 12,
+    "coneAngle": 60,
+    "eyeHeight": 1.65,
+    "sureFor": 1,
+    "forget": 0.5,
+    "sureAt": 0.6,
+    "grace": 1.5,
+    "hearScale": 0.8,
+    "noiseRadius": {
+      "gate": 24,
+      "grinder": 30,
+      "cut": 8,
+      "tear": 26,
+      "breaker": 40,
+      "door": 12,
+      "hide": 5,
+      "pickup": 12
+    },
+    "lookFor": 3,
+    "closeRange": 4,
+    "closeCone": 190,
+    "closeBoost": 3,
+    "tookWindow": 4,
+    "turnSpeed": 2
+  }
+}

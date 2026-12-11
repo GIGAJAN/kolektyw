@@ -1,0 +1,20 @@
+{
+  "CONTROLS": {
+    "use": {
+      "code": "KeyF",
+      "label": "F"
+    },
+    "inspect": {
+      "code": "KeyR",
+      "label": "R"
+    },
+    "markers": {
+      "code": "KeyX",
+      "label": "X"
+    },
+    "sausage": {
+      "code": "KeyG",
+      "label": "G"
+    }
+  }
+}

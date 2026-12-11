@@ -1,0 +1,71 @@
+{
+  "CELLAR_SOUNDS": {
+    "fire": {
+      "volume": 0.5,
+      "refDistance": 1.6,
+      "popsPerSecond": 7
+    },
+    "stove": {
+      "idleVolume": 0.3,
+      "roarVolume": 0.85,
+      "refDistance": 1.4,
+      "roarEase": 4,
+      "brickVolumeScale": 0.8
+    },
+    "generator": {
+      "idleVolume": 0.22,
+      "loadVolume": 0.55,
+      "refDistance": 1.6,
+      "loadSeconds": 3,
+      "ease": 3
+    },
+    "furnace": {
+      "volumeScale": 0.95
+    },
+    "hum": {
+      "volume": 0.045
+    },
+    "drips": {
+      "volume": 0.45,
+      "refDistance": 1.2,
+      "minGap": 2.5,
+      "maxGap": 8,
+      "spots": [
+        {
+          "x": -3.2,
+          "y": 1.9,
+          "z": -1
+        },
+        {
+          "x": 1,
+          "y": 0.1,
+          "z": -3.5
+        }
+      ]
+    },
+    "upstairs": {
+      "volume": 0.4,
+      "firstDelay": [
+        12,
+        30
+      ],
+      "gap": [
+        30,
+        90
+      ]
+    },
+    "hatch": {
+      "volume": 0.6,
+      "refDistance": 1.6
+    },
+    "bench": {
+      "volume": 0.5,
+      "refDistance": 1.6
+    },
+    "shop": {
+      "openVolume": 0.35,
+      "buyVolume": 0.55,
+      "failVolume": 0.6
+    }
+  }
+}

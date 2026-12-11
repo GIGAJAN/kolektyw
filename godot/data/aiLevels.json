@@ -1,0 +1,29 @@
+{
+  "AI_LEVELS": {
+    "fullWithin": 25,
+    "hysteresis": 3,
+    "railsMargin": 10,
+    "railsMin": 55,
+    "asleepExtra": 30,
+    "savingEvery": 0.1,
+    "staggerSlots": 6,
+    "holdAfterNoise": 3,
+    "catchUpStep": 0.05,
+    "catchUpMaxSteps": 1200,
+    "repathSlowdown": 4,
+    "pathsPerFrame": 1,
+    "calmStates": [
+      "patrol",
+      "smoke",
+      "drink"
+    ],
+    "unknownNoiseRadius": 40,
+    "markerColors": {
+      "full": 14243899,
+      "saving": 14725722,
+      "rails": 10476666,
+      "asleep": 4876938
+    },
+    "gridCell": 10
+  }
+}

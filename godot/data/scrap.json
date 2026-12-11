@@ -1,0 +1,83 @@
+{
+  "EXTRACT_NOISE": {
+    "hands": {
+      "level": 0.7,
+      "hold": 0.6,
+      "kind": "pickup"
+    },
+    "crowbar": {
+      "level": 0.8,
+      "hold": 0.6,
+      "kind": "pickup"
+    },
+    "wrench": {
+      "level": 0.18,
+      "hold": 0.6,
+      "kind": "pickup"
+    },
+    "angle_grinder": {
+      "level": 1.6,
+      "hold": 1.2,
+      "kind": "grinder"
+    }
+  },
+  "EXTRACT_SECONDS": {
+    "scrap_rod": {
+      "hands": 3,
+      "crowbar": 2,
+      "wrench": 1.5,
+      "angle_grinder": 1.5
+    },
+    "scrap_radiator": {
+      "hands": 6,
+      "crowbar": 3,
+      "wrench": 1.5,
+      "angle_grinder": 2
+    },
+    "scrap_rim": {
+      "hands": 4,
+      "crowbar": 2.5,
+      "wrench": 1.5,
+      "angle_grinder": 2
+    },
+    "scrap_beam": {
+      "hands": null,
+      "crowbar": 10,
+      "wrench": null,
+      "angle_grinder": 5
+    }
+  },
+  "EXTRACT_SOUND": {
+    "hands": {
+      "buffer": "creak",
+      "volume": 0.3,
+      "rate": 1
+    },
+    "crowbar": {
+      "buffer": "creak",
+      "volume": 0.4,
+      "rate": 0.8
+    },
+    "wrench": {
+      "buffer": "click",
+      "volume": 0.22,
+      "rate": 0.7
+    },
+    "angle_grinder": {
+      "buffer": "grind",
+      "volume": 0.55,
+      "rate": 1
+    }
+  },
+  "SCRAP": {
+    "pricePerKg": 1.5,
+    "yield": 0.85,
+    "yieldUpgraded": 0.92
+  },
+  "SCRAP_IDS": [
+    "scrap_rod",
+    "scrap_radiator",
+    "scrap_rim",
+    "scrap_beam"
+  ]
+}

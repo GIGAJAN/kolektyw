@@ -1,0 +1,1241 @@
+{
+  "CALL_TUNING": {
+    "callRange": 20,
+    "callCooldown": 8,
+    "assistSpeed": 0.85,
+    "assistMax": 20,
+    "assistArrive": 2,
+    "lookFor": 3,
+    "assistWatch": 2,
+    "flankOffset": 4,
+    "flankFarFrom": 8,
+    "flankNearTo": 3,
+    "flankPartnerRange": 25,
+    "calmAfterChase": 45
+  },
+  "DOG_NAMES": [
+    "Шарик",
+    "Бим",
+    "Полкан",
+    "Тузик",
+    "Найда",
+    "Дружок",
+    "Жулька",
+    "Пальма",
+    "Байкал",
+    "Гром"
+  ],
+  "DOG_TUNING": {
+    "followDistance": 0.7,
+    "leashMax": 1,
+    "smellRadius": 22,
+    "hearRadius": 35,
+    "leashedSpeed": 1.25,
+    "unleashedSpeed": 4.2,
+    "catchRange": 1,
+    "tireTime": 16,
+    "biteDamage": 12,
+    "biteEvery": 1.1,
+    "sausageDistract": 12,
+    "barkNoise": 25
+  },
+  "DUO_LINES": {
+    "kaban": {
+      "close": [
+        {
+          "ru": "Стой, говорю. Никуда ты не денешься.",
+          "pl": "Stój, mówię. Nigdzie nie uciekniesz."
+        },
+        {
+          "ru": "Спокойно... Сейчас подойду.",
+          "pl": "Spokojnie... Zaraz podejdę."
+        }
+      ]
+    },
+    "suchar": {
+      "close": [
+        {
+          "ru": "Руки покажи. Без глупостей.",
+          "pl": "Pokaż ręce. Bez głupot."
+        },
+        {
+          "ru": "Не беги, хуже будет.",
+          "pl": "Nie uciekaj, będzie gorzej."
+        }
+      ]
+    },
+    "kapiszon": {
+      "close": [
+        {
+          "ru": "Гражданин, стоять на месте!",
+          "pl": "Obywatelu, stać w miejscu!"
+        },
+        {
+          "ru": "Задержание по правилам. Не двигаться.",
+          "pl": "Zatrzymanie według przepisów. Nie ruszać się."
+        }
+      ],
+      "heardCall": [
+        {
+          "ru": "Слышу, товарищ! Выдвигаюсь!",
+          "pl": "Słyszę, towarzyszu! Wyruszam!"
+        },
+        {
+          "ru": "Прикрываю! Иду!",
+          "pl": "Osłaniam! Idę!"
+        },
+        {
+          "ru": "Держать периметр! Я с фланга!",
+          "pl": "Trzymać obwód! Idę z flanki!"
+        }
+      ],
+      "patrol": [
+        {
+          "ru": "Всё чисто, товарищ старшина. Пока.",
+          "pl": "Czysto, towarzyszu sierżancie. Na razie."
+        },
+        {
+          "ru": "По инструкции — обход каждый час.",
+          "pl": "Według instrukcji — obchód co godzinę."
+        },
+        {
+          "ru": "Кто-нибудь да полезет. Я подожду.",
+          "pl": "Ktoś w końcu wlezie. Poczekam."
+        },
+        {
+          "ru": "Устав знать надо, а не пить.",
+          "pl": "Regulamin trzeba znać, a nie pić."
+        }
+      ],
+      "suspicious": [
+        {
+          "ru": "Что-то шуршит... Проверю.",
+          "pl": "Coś szeleści... Sprawdzę."
+        },
+        {
+          "ru": "Слышу! Иду проверять!",
+          "pl": "Słyszę! Idę sprawdzić!"
+        }
+      ],
+      "spot": [
+        {
+          "ru": "Стоять! Документы!",
+          "pl": "Stać! Dokumenty!"
+        },
+        {
+          "ru": "Гражданин! Остановитесь!",
+          "pl": "Obywatelu! Proszę się zatrzymać!"
+        },
+        {
+          "ru": "Охрана! Не двигаться!",
+          "pl": "Ochrona! Nie ruszać się!"
+        }
+      ],
+      "aim": [
+        {
+          "ru": "Предупредительный! Стреляю!",
+          "pl": "Strzał ostrzegawczy! Strzelam!"
+        },
+        {
+          "ru": "Это не ложная тревога!",
+          "pl": "To nie fałszywy alarm!"
+        }
+      ],
+      "alarm": [
+        {
+          "ru": "ТРЕВОГА! Все сюда! Никаких договорённостей!",
+          "pl": "ALARM! Wszyscy tutaj! Żadnych układów!"
+        },
+        {
+          "ru": "ТРЕВОГА! Нарушитель на территории!",
+          "pl": "ALARM! Intruz na terenie!"
+        }
+      ],
+      "chase": [
+        {
+          "ru": "Стоять! Я при исполнении!",
+          "pl": "Stać! Jestem na służbie!"
+        },
+        {
+          "ru": "Далеко не уйдёшь!",
+          "pl": "Daleko nie uciekniesz!"
+        }
+      ],
+      "giveup": [
+        {
+          "ru": "Ушёл... Запишу в журнал.",
+          "pl": "Uciekł... Wpiszę do dziennika."
+        }
+      ],
+      "beat": [
+        {
+          "ru": "Сопротивление! Протокол!",
+          "pl": "Opór! Protokół!"
+        },
+        {
+          "ru": "Лежать! Лежать, я сказал!",
+          "pl": "Leżeć! Leżeć, powiedziałem!"
+        }
+      ],
+      "beaten": [
+        {
+          "ru": "Задержан. Всё по правилам.",
+          "pl": "Zatrzymany. Wszystko według przepisów."
+        }
+      ]
+    },
+    "musor": {
+      "close": [
+        {
+          "ru": "Тихо, тихо... Старик идёт.",
+          "pl": "Cicho, cicho... Stary idzie."
+        },
+        {
+          "ru": "Стой, где стоишь, голубчик.",
+          "pl": "Stój, gdzie stoisz, gołąbku."
+        }
+      ],
+      "heardCall": [
+        {
+          "ru": "Ох... Ну что там опять?..",
+          "pl": "Oj... No co tam znowu?..."
+        },
+        {
+          "ru": "Иду, иду... Не торопи старика.",
+          "pl": "Idę, idę... Nie poganiaj starego."
+        },
+        {
+          "ru": "Кто там шумит? Сейчас разберёмся.",
+          "pl": "Kto tam hałasuje? Zaraz to załatwimy."
+        }
+      ],
+      "patrol": [
+        {
+          "ru": "Иди-иди, Капишон, я за тобой. Догоню.",
+          "pl": "Idź, Kapiszon, ja za tobą. Dogonię."
+        },
+        {
+          "ru": "Эх, раньше я в мундире ходил...",
+          "pl": "Eh, kiedyś w mundurze chodziłem..."
+        },
+        {
+          "ru": "Двадцать лет в органах. А теперь вот — по шпалам.",
+          "pl": "Dwadzieścia lat w organach. A teraz po podkładach."
+        },
+        {
+          "ru": "Колени мои, колени...",
+          "pl": "Moje kolana, kolana..."
+        }
+      ],
+      "smoke": [
+        {
+          "ru": "Стой, перекур. Молодой — подождёт.",
+          "pl": "Stój, przerwa. Młody poczeka."
+        },
+        {
+          "ru": "Старый человек должен отдыхать.",
+          "pl": "Stary człowiek musi odpoczywać."
+        }
+      ],
+      "join": [
+        {
+          "ru": "Ладно, иду, иду. Не беги так, Капишон!",
+          "pl": "Dobra, idę, idę. Nie biegnij tak, Kapiszon!"
+        },
+        {
+          "ru": "Погоди, я с тобой. Колени...",
+          "pl": "Czekaj, idę z tobą. Kolana..."
+        }
+      ],
+      "send": [
+        {
+          "ru": "Капишон, проверь!",
+          "pl": "Kapiszon, sprawdź!"
+        },
+        {
+          "ru": "Капишон! Сходи, посмотри. Я тут покараулю.",
+          "pl": "Kapiszon! Idź, zobacz. Ja tu postoję."
+        },
+        {
+          "ru": "Молодой, твоя очередь!",
+          "pl": "Młody, twoja kolej!"
+        }
+      ],
+      "suspicious": [
+        {
+          "ru": "Ну-ка, ну-ка... Кто там?",
+          "pl": "No no... Kto tam?"
+        },
+        {
+          "ru": "Я двадцать лет таких ловил.",
+          "pl": "Przez dwadzieścia lat takich łapałem."
+        }
+      ],
+      "summonStart": [
+        {
+          "ru": "А-а, попался. Иди сюда, голубчик.",
+          "pl": "A-a, wpadłeś. Chodź tu, gołąbku."
+        },
+        {
+          "ru": "Стоять, крыса. Сюда.",
+          "pl": "Stać, szczurze. Tutaj."
+        }
+      ],
+      "summon": [
+        {
+          "ru": "Ближе, ближе. Не заставляй меня вставать.",
+          "pl": "Bliżej, bliżej. Nie każ mi wstawać."
+        },
+        {
+          "ru": "Документы. Хотя какие у тебя документы...",
+          "pl": "Dokumenty. Chociaż jakie ty masz dokumenty..."
+        }
+      ],
+      "summonLate": [
+        {
+          "ru": "Последний раз спрашиваю, шпана.",
+          "pl": "Ostatni raz pytam, hołoto."
+        }
+      ],
+      "shakedown": [
+        {
+          "ru": "Знаешь, сколько стоит моё терпение? Вот столько.",
+          "pl": "Wiesz, ile kosztuje moja cierpliwość? Tyle."
+        },
+        {
+          "ru": "Из органов меня выперли ни за что. Теперь ты заплатишь.",
+          "pl": "Z organów mnie wyrzucili za nic. Teraz ty zapłacisz."
+        },
+        {
+          "ru": "Плати, и разойдёмся. Или в наручники.",
+          "pl": "Płać i się rozejdziemy. Albo w kajdanki."
+        }
+      ],
+      "bribed": [
+        {
+          "ru": "Умный мальчик. Иди. Пока.",
+          "pl": "Mądry chłopiec. Idź. Na razie."
+        },
+        {
+          "ru": "Деньги не пахнут. Проваливай.",
+          "pl": "Pieniądze nie śmierdzą. Spadaj."
+        }
+      ],
+      "warn": [
+        {
+          "ru": "Срок вышел, мальчик. Лучше исчезни.",
+          "pl": "Termin minął, chłopcze. Lepiej zniknij."
+        },
+        {
+          "ru": "Я предупреждал. Второй раз дороже.",
+          "pl": "Ostrzegałem. Drugi raz jest drożej."
+        }
+      ],
+      "beat": [
+        {
+          "ru": "Вот тебе, подонок!",
+          "pl": "Masz, szumowino!"
+        },
+        {
+          "ru": "Я вас, гадов, насквозь вижу!",
+          "pl": "Ja was, gadów, na wylot widzę!"
+        },
+        {
+          "ru": "Это тебе за мою пенсию!",
+          "pl": "To za moją emeryturę!"
+        }
+      ],
+      "beaten": [
+        {
+          "ru": "Лежи. Теперь — браслеты.",
+          "pl": "Leż. Teraz — bransoletki."
+        }
+      ],
+      "cuff": [
+        {
+          "ru": "Руки! Давай руки! Браслеты тебе пойдут.",
+          "pl": "Ręce! Dawaj ręce! Bransoletki ci pasują."
+        }
+      ],
+      "alarmHear": [
+        {
+          "ru": "Ага! Теперь серьёзно. Никаких денег!",
+          "pl": "Aha! Teraz na poważnie. Żadnych pieniędzy!"
+        },
+        {
+          "ru": "Тревога... ну, придётся встать.",
+          "pl": "Alarm... no, trzeba będzie wstać."
+        }
+      ],
+      "chase": [
+        {
+          "ru": "Стой... стой, мразь... мои колени...",
+          "pl": "Stój... stój, ścierwo... moje kolana..."
+        }
+      ],
+      "giveup": [
+        {
+          "ru": "Пусть бежит. Протокол потом составлю.",
+          "pl": "Niech biegnie. Protokół spiszę potem."
+        }
+      ]
+    }
+  },
+  "DUO_TUNING": {
+    "young": {
+      "leadMax": 7,
+      "investigateFor": 10,
+      "lookFor": 3,
+      "investigateSpeed": 1.2,
+      "confirmRange": 5,
+      "approachSpeed": 1,
+      "loseSightFor": 3.5,
+      "approachMax": 14,
+      "aimTime": 0.8,
+      "shotRecover": 0.6,
+      "fireCooldown": 12
+    },
+    "old": {
+      "followGap": 4,
+      "followSlack": 2,
+      "delegateCooldown": 8,
+      "restFor": 7,
+      "joinAfter": 2,
+      "joinSpeed": 0.8,
+      "joinStop": 3.5,
+      "joinMax": 25,
+      "joinPursuit": 0.75,
+      "cuffRange": 3
+    },
+    "alarm": {
+      "noise": 100,
+      "chaseMult": 1.7,
+      "flashFor": 0.25,
+      "text": "ALARM! Żadnych układów do końca wyprawy."
+    }
+  },
+  "GUARD_COLORS": {
+    "coat": 2501169,
+    "coatDark": 1711137,
+    "quilt": 1316378,
+    "collarFur": 4866104,
+    "zip": 5922146,
+    "patch": 1118483,
+    "patchText": 13216058,
+    "brass": 10127950,
+    "tracksuit": 2040883,
+    "stripe": 13817046,
+    "boots": 1710102,
+    "bootTongue": 4866616,
+    "sweater": 5854799,
+    "belt": 2367258,
+    "buckle": 6974574,
+    "cuff": 1842722,
+    "armband": 2898531,
+    "armbandStripe": 13216058,
+    "ribbon": 9058864,
+    "bottle": 4350012,
+    "torch": 7633003,
+    "beam": 16769960,
+    "capCrown": 1909033,
+    "capCrownTop": 2304050,
+    "capBand": 1118740,
+    "capPeak": 855310,
+    "cockade": 3103290,
+    "fur": 6971476,
+    "furDark": 4866873,
+    "hatTop": 2303015,
+    "skinSwollen": 11034700,
+    "skinSwollenShade": 9061686,
+    "skinDried": 9269337,
+    "skinDriedShade": 7231303,
+    "nose": 12413520,
+    "noseTip": 13194044,
+    "capillaries": 11817020,
+    "stubble": 4866616,
+    "eye": 2367516,
+    "mouth": 5911080,
+    "eyeWhite": 13352348,
+    "brow": 5129788,
+    "hair": 9209724,
+    "moustache": 6181444,
+    "nostril": 4859424,
+    "lip": 9062972,
+    "veins": 9318182,
+    "goldTooth": 13936698,
+    "lens": 16773576,
+    "lensOff": 3816502,
+    "baton": 1776413,
+    "batonGrip": 2894118,
+    "tidyCoat": 1844792,
+    "tidyCoatDark": 1317673,
+    "tidyBelt": 921104,
+    "tidyCapCrown": 1712950,
+    "tidyCapTop": 2239812,
+    "tidyBadge": 13216058,
+    "skinYoung": 12618348,
+    "skinYoungShade": 10514261,
+    "oldCoat": 3884624,
+    "oldCoatDark": 2897213,
+    "oldCapCrown": 4739932,
+    "oldCapTop": 5661291,
+    "oldTrousers": 2764598,
+    "batonWhite": 14276816,
+    "batonWhiteGrip": 11118750,
+    "cuffSteel": 9409174,
+    "holster": 2760470,
+    "revolver": 3026995,
+    "revolverGrip": 4863268,
+    "muzzleFlash": 16773576,
+    "dog": 7166530,
+    "dogMuzzle": 8219218
+  },
+  "GUARD_LINES": {
+    "theftReport": [
+      {
+        "ru": "Что? Где?! Иду.",
+        "pl": "Co? Gdzie?! Idę."
+      },
+      {
+        "ru": "Воруют? Сейчас гляну.",
+        "pl": "Kradną? Zaraz zobaczę."
+      },
+      {
+        "ru": "Показывай где. Иду!",
+        "pl": "Pokaż gdzie. Idę!"
+      }
+    ],
+    "phoneCheck": [
+      {
+        "ru": "Дежурный звонил: кто-то на путях. Иду.",
+        "pl": "Dyżurny dzwonił: ktoś na torach. Idę."
+      },
+      {
+        "ru": "На путях кто-то шляется? Гляну.",
+        "pl": "Ktoś łazi po torach? Zerknę."
+      },
+      {
+        "ru": "Со стрелочной звонят. Пойду проверю.",
+        "pl": "Dzwonią z nastawni. Pójdę sprawdzić."
+      }
+    ],
+    "dogCheck": [
+      {
+        "ru": "Пёс на цепи надрывается. Схожу гляну.",
+        "pl": "Pies na łańcuchu szaleje. Pójdę zobaczyć."
+      },
+      {
+        "ru": "Чего он лает? Проверю.",
+        "pl": "Czego on szczeka? Sprawdzę."
+      },
+      {
+        "ru": "Кладбище вагонов лает. Иду.",
+        "pl": "Cmentarzysko wagonów szczeka. Idę."
+      }
+    ],
+    "heardCall": [
+      {
+        "ru": "Что там?! Иду!",
+        "pl": "Co tam?! Idę!"
+      },
+      {
+        "ru": "Кто кричал? Бегу!",
+        "pl": "Kto krzyczał? Biegnę!"
+      },
+      {
+        "ru": "Слышу! Держись, я иду!",
+        "pl": "Słyszę! Trzymaj się, idę!"
+      },
+      {
+        "ru": "Где?! Сейчас буду!",
+        "pl": "Gdzie?! Zaraz tam będę!"
+      }
+    ],
+    "cordon": [
+      {
+        "ru": "Окружай здание!",
+        "pl": "Otaczać budynek!"
+      },
+      {
+        "ru": "Тревога в конторе! Все к зданию!",
+        "pl": "Alarm w kantorze! Wszyscy do budynku!"
+      }
+    ],
+    "patrol": [
+      {
+        "ru": "Тридцать лет на этих рельсах... тридцать.",
+        "pl": "Trzydzieści lat na tych szynach... trzydzieści."
+      },
+      {
+        "ru": "Зарплату не платят, а я ходи.",
+        "pl": "Pensji nie płacą, a ja mam chodzić."
+      },
+      {
+        "ru": "Холодно, как в собачьей будке.",
+        "pl": "Zimno jak w psiej budzie."
+      },
+      {
+        "ru": "Порядок был. При Союзе был порядок.",
+        "pl": "Był porządek. Za Związku był porządek."
+      }
+    ],
+    "smoke": [
+      {
+        "ru": "Так... перекур.",
+        "pl": "No... przerwa na dymka."
+      },
+      {
+        "ru": "Спички... где спички опять?",
+        "pl": "Zapałki... gdzie znowu zapałki?"
+      },
+      {
+        "ru": "Курить вредно. Жить вообще вредно.",
+        "pl": "Palenie szkodzi. Życie w ogóle szkodzi."
+      }
+    ],
+    "drink": [
+      {
+        "ru": "Ну, за здоровье.",
+        "pl": "No to zdrowie."
+      }
+    ],
+    "suspicious": [
+      {
+        "ru": "Кто там? Ну кто?!",
+        "pl": "Kto tam? No kto?!"
+      },
+      {
+        "ru": "Я всё слышу. У меня собака.",
+        "pl": "Ja wszystko słyszę. Mam psa."
+      },
+      {
+        "ru": "Выходи, хуже будет!",
+        "pl": "Wychodź, bo gorzej będzie!"
+      },
+      {
+        "ru": "Думаешь, я дурак?",
+        "pl": "Myślisz, że ja głupi?"
+      }
+    ],
+    "summonStart": [
+      {
+        "ru": "Эй, ты! Я тебя вижу. Иди сюда!",
+        "pl": "Ej, ty! Widzę cię. Chodź tu!"
+      },
+      {
+        "ru": "Стоять! Сюда иди, поговорим.",
+        "pl": "Stać! Chodź tu, pogadamy."
+      }
+    ],
+    "summon": [
+      {
+        "ru": "Сюда иди, я сказал!",
+        "pl": "Chodź tu, powiedziałem!"
+      },
+      {
+        "ru": "Не прячься, хуже будет!",
+        "pl": "Nie chowaj się, bo będzie gorzej!"
+      },
+      {
+        "ru": "Подойди — договоримся по-хорошему.",
+        "pl": "Podejdź — dogadamy się po dobroci."
+      },
+      {
+        "ru": "Документы! Где документы?!",
+        "pl": "Dokumenty! Gdzie dokumenty?!"
+      }
+    ],
+    "summonLate": [
+      {
+        "ru": "Ну всё... Шарик уже нервничает.",
+        "pl": "No i już... Szarik się denerwuje."
+      },
+      {
+        "ru": "Последний раз говорю!",
+        "pl": "Ostatni raz mówię!"
+      },
+      {
+        "ru": "Считаю до трёх... Раз...",
+        "pl": "Liczę do trzech... Raz..."
+      }
+    ],
+    "asleep": [
+      {
+        "ru": "Мама... ещё пять минут...",
+        "pl": "Mamo... jeszcze pięć minut..."
+      },
+      {
+        "ru": "Не брал я... не брал...",
+        "pl": "Nie brałem... nie brałem..."
+      },
+      {
+        "ru": "М-м... Шарик... фу...",
+        "pl": "Mhm... Szarik... fe..."
+      }
+    ],
+    "wake": [
+      {
+        "ru": "А?! Кто здесь?!",
+        "pl": "Co?! Kto tu jest?!"
+      },
+      {
+        "ru": "Что за... Кто пустил?!",
+        "pl": "Co jest... Kto wpuścił?!"
+      },
+      {
+        "ru": "Тихо! Там кто-то есть!",
+        "pl": "Cicho! Tam ktoś jest!"
+      }
+    ],
+    "vodka": [
+      {
+        "ru": "Ну, будем!",
+        "pl": "No, to bądźmy!"
+      },
+      {
+        "ru": "Третий — молча.",
+        "pl": "Trzeci — w milczeniu."
+      },
+      {
+        "ru": "Наливай, пока начальство спит.",
+        "pl": "Polewaj, póki szefostwo śpi."
+      },
+      {
+        "ru": "Вот раньше была водка... А это что?",
+        "pl": "Kiedyś to była wódka... A to co?"
+      },
+      {
+        "ru": "Ты меня уважаешь?",
+        "pl": "Szanujesz ty mnie?"
+      },
+      {
+        "ru": "Сделай погромче, это моя песня.",
+        "pl": "Daj głośniej, to moja piosenka."
+      }
+    ],
+    "close": [
+      {
+        "ru": "Стой где стоишь.",
+        "pl": "Stój, gdzie stoisz."
+      },
+      {
+        "ru": "Не дёргайся. Я иду.",
+        "pl": "Nie szarp się. Idę."
+      }
+    ],
+    "shakedown": [
+      {
+        "ru": "Ну что, будем оформлять? Или договоримся?",
+        "pl": "No co, będziemy spisywać? Czy się dogadamy?"
+      },
+      {
+        "ru": "Протокол — это бумага. Бумага — это время.",
+        "pl": "Protokół to papier. Papier to czas."
+      },
+      {
+        "ru": "Я человек не злой. Я человек бедный.",
+        "pl": "Ja nie jestem zły człowiek. Ja jestem biedny człowiek."
+      },
+      {
+        "ru": "Что у тебя в сумке? Покажи... ай, не надо. Сколько?",
+        "pl": "Co masz w torbie? Pokaż... a nie, nie trzeba. Ile?"
+      }
+    ],
+    "release": [
+      {
+        "ru": "Поздно! Шарик, взять!",
+        "pl": "Za późno! Szarik, bierz!"
+      }
+    ],
+    "releaseSolo": [
+      {
+        "ru": "Поздно! Сам приду — пеняй на себя!",
+        "pl": "Za późno! Sam przyjdę — miej pretensje do siebie!"
+      },
+      {
+        "ru": "Поздно! Я тебя предупреждал!",
+        "pl": "Za późno! Ostrzegałem cię!"
+      }
+    ],
+    "chase": [
+      {
+        "ru": "Стой... ты... стой!",
+        "pl": "Stój... ty... stój!"
+      },
+      {
+        "ru": "Я... тебя... догоню...",
+        "pl": "Ja... cię... dogonię..."
+      },
+      {
+        "ru": "Чёрт... нога...",
+        "pl": "Cholera... noga..."
+      }
+    ],
+    "search": [
+      {
+        "ru": "Где ты, падла? Выходи!",
+        "pl": "Gdzie jesteś, gnido? Wyłaź!"
+      },
+      {
+        "ru": "Я знаю, что ты тут.",
+        "pl": "Wiem, że tu jesteś."
+      },
+      {
+        "ru": "Далеко не ушёл. Я тебя найду.",
+        "pl": "Daleko nie uciekłeś. Znajdę cię."
+      },
+      {
+        "ru": "Хуже будет, если сам не выйдешь.",
+        "pl": "Gorzej będzie, jak sam nie wyjdziesz."
+      },
+      {
+        "ru": "Под вагонами посмотрю... всё равно найду.",
+        "pl": "Zajrzę pod wagony... i tak znajdę."
+      }
+    ],
+    "giveup": [
+      {
+        "ru": "А иди ты...",
+        "pl": "A idź ty..."
+      },
+      {
+        "ru": "Всё равно поймаю. Когда-нибудь.",
+        "pl": "I tak złapię. Kiedyś."
+      },
+      {
+        "ru": "Мне за бег не платят.",
+        "pl": "Za bieganie mi nie płacą."
+      },
+      {
+        "ru": "Пусть берёт. Все берут.",
+        "pl": "Niech bierze. Wszyscy biorą."
+      }
+    ],
+    "beat": [
+      {
+        "ru": "Ах ты так?!",
+        "pl": "A, ty tak?!"
+      },
+      {
+        "ru": "Получай!",
+        "pl": "Masz!"
+      },
+      {
+        "ru": "Вот тебе протокол!",
+        "pl": "Masz tu protokół!"
+      },
+      {
+        "ru": "Я тебя научу порядку!",
+        "pl": "Ja cię nauczę porządku!"
+      },
+      {
+        "ru": "Сопротивление при задержании!",
+        "pl": "Opór przy zatrzymaniu!"
+      }
+    ],
+    "beaten": [
+      {
+        "ru": "Вот так. Порядок.",
+        "pl": "No. I porządek."
+      },
+      {
+        "ru": "Будешь знать, как по путям лазить.",
+        "pl": "Będziesz wiedział, jak łazić po torach."
+      }
+    ],
+    "doorwatch": [
+      {
+        "ru": "Я на двери, давай внутрь!",
+        "pl": "Pilnuję drzwi, wchodź!"
+      },
+      {
+        "ru": "Никуда он не денется, дверь одна.",
+        "pl": "Nie ucieknie, drzwi są jedne."
+      }
+    ],
+    "cutoff": [
+      {
+        "ru": "Отрежь его от машины!",
+        "pl": "Odetnij go od auta!"
+      },
+      {
+        "ru": "К машине не пускай!",
+        "pl": "Nie dopuść go do auta!"
+      }
+    ],
+    "bribed": [
+      {
+        "ru": "Вот это другой разговор.",
+        "pl": "O, to inna rozmowa."
+      },
+      {
+        "ru": "Я ничего не видел. Ничего.",
+        "pl": "Nic nie widziałem. Nic."
+      },
+      {
+        "ru": "Иди. И больше не попадайся... на этой неделе.",
+        "pl": "Idź. I więcej się nie daj złapać... w tym tygodniu."
+      }
+    ],
+    "warn": [
+      {
+        "ru": "Я же сказал — проваливай отсюда!",
+        "pl": "Mówiłem, spadaj stąd!"
+      },
+      {
+        "ru": "Хватит, погулял. Пшёл вон, пока я добрый.",
+        "pl": "Dość tego chodzenia. Zmykaj, póki jestem dobry."
+      }
+    ]
+  },
+  "GUARD_NAMES": {
+    "first": [
+      "Виктор",
+      "Аркадий",
+      "Геннадий",
+      "Николай",
+      "Семён",
+      "Валерий",
+      "Пётр",
+      "Михаил",
+      "Леонид",
+      "Анатолий"
+    ],
+    "patronymic": [
+      "Степанович",
+      "Палыч",
+      "Фёдорович",
+      "Трофимович",
+      "Игнатьевич",
+      "Петрович",
+      "Савельевич",
+      "Остапович",
+      "Кузьмич",
+      "Егорович"
+    ],
+    "last": [
+      "Кабанов",
+      "Сухарев",
+      "Щукин",
+      "Бурый",
+      "Кривошеев",
+      "Дроздов",
+      "Тулупов",
+      "Зябликов",
+      "Пахомов",
+      "Шишкин"
+    ]
+  },
+  "GUARD_SPAWN": {
+    "togetherChance": 0.5,
+    "minFromStart": 25,
+    "gap": [
+      1.5,
+      3
+    ],
+    "clearance": 1.2,
+    "tries": 60,
+    "places": {
+      "shed": {
+        "label": "magazyn",
+        "at": [
+          27,
+          -24
+        ],
+        "ring": [
+          10,
+          14
+        ],
+        "arc": [
+          0,
+          360
+        ]
+      },
+      "hut": {
+        "label": "budka",
+        "at": [
+          -17,
+          -6
+        ],
+        "ring": [
+          4,
+          7
+        ],
+        "arc": [
+          0,
+          360
+        ]
+      },
+      "tower": {
+        "label": "wieża",
+        "at": [
+          48,
+          18
+        ],
+        "ring": [
+          6,
+          10
+        ],
+        "arc": [
+          -100,
+          -10
+        ]
+      },
+      "switch": {
+        "label": "rozjazd",
+        "at": [
+          0,
+          0
+        ],
+        "ring": [
+          5,
+          9
+        ],
+        "arc": [
+          -40,
+          40
+        ]
+      }
+    }
+  },
+  "GUARD_TUNING": {
+    "walkSpeed": 1.25,
+    "chaseSpeed": 2.6,
+    "turnSpeed": 2.2,
+    "roughSlow": 0.55,
+    "roughSlope": 0.35,
+    "navMargin": 0.8,
+    "repathDist": 1,
+    "repathTime": 0.75,
+    "officeMargin": 0.45,
+    "doorReach": 1,
+    "doorWait": 0.6,
+    "viewDistance": 20,
+    "coneAngle": 70,
+    "coneSway": 25,
+    "coneSwayPeriod": 4,
+    "reactionDelay": 1.8,
+    "arrivalGrace": 8,
+    "hearRunning": 30,
+    "drinkEvery": [
+      25,
+      40
+    ],
+    "drinkFor": 4,
+    "smokeEvery": [
+      35,
+      60
+    ],
+    "smokeFor": 10,
+    "smokeSight": 0.35,
+    "suspiciousFor": 4,
+    "shakedownRange": 3,
+    "shakedownPatience": 6,
+    "escapeRange": 8,
+    "summonTime": 15,
+    "chaseMaxTime": 7,
+    "giveUpFor": 5,
+    "bribedFor": 10,
+    "protectFor": 30,
+    "protectWarnGrace": 4,
+    "protectBreakNoise": 0.9,
+    "protectBreakDist": 5,
+    "protectLoudKinds": [
+      "grinder",
+      "gate",
+      "breaker",
+      "gunshot"
+    ],
+    "bribePrice": 40,
+    "dogChance": 0.5,
+    "noiseOnShout": 30,
+    "hitReach": 1.5,
+    "reachUp": 3,
+    "windup": 0.5,
+    "swingTime": 0.15,
+    "recoverTime": 0.7,
+    "hitDamage": 22,
+    "beatPrice": 60,
+    "beamLength": 12,
+    "beamRange": 34,
+    "beamIntensity": 40,
+    "beamOpacity": 0.12,
+    "beamFade": 1.3,
+    "beamEdge": 1.6,
+    "beamSteps": 5,
+    "beamShimmer": 0.25,
+    "beamShimmerSpeed": 0.6,
+    "beamPoolRadius": 1.6,
+    "beamPoolOpacity": 0.2
+  },
+  "GUARD_VARIANT_TUNING": {
+    "kaban": {
+      "walkSpeed": 1.05,
+      "chaseSpeed": 2.25,
+      "turnSpeed": 1.7,
+      "chaseMaxTime": 6,
+      "windup": 0.85,
+      "swingTime": 0.18,
+      "recoverTime": 1,
+      "hitDamage": 40,
+      "hitReach": 1.6
+    },
+    "suchar": {
+      "walkSpeed": 1.6,
+      "chaseSpeed": 3.05,
+      "turnSpeed": 2.9,
+      "chaseMaxTime": 9,
+      "windup": 0.3,
+      "swingTime": 0.12,
+      "recoverTime": 0.5,
+      "hitDamage": 11,
+      "hitReach": 1.45
+    },
+    "kapiszon": {
+      "walkSpeed": 1.55,
+      "chaseSpeed": 3.3,
+      "turnSpeed": 3.6,
+      "viewDistance": 26,
+      "coneAngle": 85,
+      "coneSway": 10,
+      "coneSwayPeriod": 3,
+      "reactionDelay": 0.6,
+      "hearRunning": 36,
+      "chaseMaxTime": 15,
+      "windup": 0.35,
+      "swingTime": 0.12,
+      "recoverTime": 0.5,
+      "hitDamage": 10,
+      "hitReach": 1.45,
+      "drinkEvery": [
+        9999,
+        9999
+      ],
+      "smokeEvery": [
+        9999,
+        9999
+      ]
+    },
+    "musor": {
+      "walkSpeed": 1,
+      "chaseSpeed": 2.3,
+      "turnSpeed": 1.6,
+      "viewDistance": 18,
+      "coneAngle": 65,
+      "reactionDelay": 2.2,
+      "chaseMaxTime": 6,
+      "windup": 0.7,
+      "swingTime": 0.15,
+      "recoverTime": 1.1,
+      "hitDamage": 33,
+      "hitReach": 1.7,
+      "drinkEvery": [
+        9999,
+        9999
+      ],
+      "smokeEvery": [
+        10,
+        20
+      ],
+      "smokeFor": 12,
+      "bribePrice": 60,
+      "beatPrice": 90
+    }
+  },
+  "HUT_TUNING": {
+    "asleepChance": 0.2,
+    "vodkaChance": 0.1,
+    "wakeWalking": 2,
+    "wakeRunning": 9,
+    "dogWakes": 1.6,
+    "sleepTalkEvery": [
+      10,
+      18
+    ],
+    "vodkaHearWalking": 4,
+    "vodkaHearRunning": 12,
+    "vodkaDogSmell": 3.5,
+    "toastEvery": [
+      7,
+      12
+    ],
+    "sipEvery": [
+      4,
+      8
+    ]
+  },
+  "PATROL_TUNING": {
+    "soldiers": 2,
+    "walkSpeed": 1.5,
+    "turnSpeed": 3,
+    "viewDistance": 13,
+    "coneAngle": 50,
+    "reactionDelay": 0.7,
+    "forgetRate": 1.5,
+    "arrivalGrace": 6,
+    "hearRunning": 34,
+    "runSpeed": 4.2,
+    "maxJump": 1.5,
+    "investigateFor": 4,
+    "investigateSpeed": 2.1,
+    "noiseRadius": {
+      "gate": 24,
+      "grinder": 30,
+      "cut": 8,
+      "tear": 26,
+      "breaker": 40,
+      "door": 12,
+      "hide": 5,
+      "pickup": 12
+    },
+    "stepEvery": 0.72,
+    "stepVolume": 0.5
+  },
+  "SEARCH_TUNING": {
+    "trackFor": 1,
+    "arrive": 1.5,
+    "searchFor": 25,
+    "points": 3,
+    "radius": 12,
+    "spotReach": 12,
+    "randomMin": 4,
+    "randomMax": 8,
+    "speed": 1.3,
+    "lookFor": 2.5,
+    "officeSearchFor": 55,
+    "alarmSearchFor": 40,
+    "officeLookFor": 3,
+    "lookSwing": 70,
+    "sayEvery": 4,
+    "watchFaster": 1.5,
+    "rehearCd": 2,
+    "openRange": 1.6,
+    "findChance": 0.6,
+    "hideNear": 1.2
+  },
+  "SPEECH": {
+    "talkRange": 10,
+    "shoutRange": 20,
+    "fadeShare": 0.8
+  },
+  "SURROUND_TUNING": {
+    "closeSpeed": 0.75,
+    "ringRadius": 4,
+    "ringArrive": 1,
+    "ringWait": 3,
+    "stopShare": 0.85,
+    "partnerRange": 25,
+    "closeFrom": 8,
+    "walkOffGap": 4,
+    "bribeWindow": 5
+  },
+  "TACTICS_TUNING": {
+    "doorWatchDist": 2.5,
+    "doorWatchFor": 60,
+    "doorWatchGrace": 10,
+    "doorWatchSeeBoost": 2,
+    "cutAhead": 12,
+    "cutMinDist": 8,
+    "carClear": 2
+  }
+}

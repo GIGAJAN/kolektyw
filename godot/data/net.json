@@ -1,0 +1,33 @@
+{
+  "BOOST": {
+    "half": 0.3,
+    "standTop": 1.5,
+    "crouchTop": 1,
+    "proneTop": 0.35,
+    "ledgeHeight": 2.2
+  },
+  "NET": {
+    "peerjsUrl": "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
+    "idPrefix": "zlomiarz-kolektyw-",
+    "codeLetters": "ABCDEFGHJKLMNPQRSTUVWXYZ",
+    "codeLength": 4,
+    "maxPlayers": 3,
+    "sendPerSecond": 10,
+    "smoothing": 10,
+    "forgetAfter": 5
+  },
+  "PLAYER_COLOURS": [
+    {
+      "jacket": 5916210,
+      "name": "#e0b25a"
+    },
+    {
+      "jacket": 4020794,
+      "name": "#9fdc7a"
+    },
+    {
+      "jacket": 9062965,
+      "name": "#ff8a3c"
+    }
+  ]
+}

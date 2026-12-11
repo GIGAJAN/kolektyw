@@ -1,0 +1,57 @@
+{
+  "RAID": {
+    "seconds": 240,
+    "maxHours": 3,
+    "warnMinutes": 30,
+    "nightEdge": 0.7,
+    "nightOnly": {
+      "depot": {
+        "from": 1260,
+        "to": 240,
+        "leaveBeforeSunrise": 20
+      }
+    },
+    "realMinutes": {
+      "depot": 15
+    },
+    "flashlight": 24,
+    "dimsBelow": 0.35,
+    "flickersBelow": 0.12,
+    "darkSightScale": 0.6,
+    "failDropShare": 0.5,
+    "noteSeconds": 3.5,
+    "live": {
+      "chanceByTier": {
+        "1": 0.08,
+        "2": 0.16,
+        "3": 0.3,
+        "4": 0.3
+      },
+      "buzzVolume": 0.35,
+      "buzzRefDistance": 1.2,
+      "buzzMaxDistance": 9,
+      "sparkEvery": [
+        2,
+        6
+      ],
+      "sparkSeconds": 0.14,
+      "sparkVolume": 0.45,
+      "zapVolume": 0.9,
+      "fuseRange": 2.4,
+      "breakerVolume": 0.9,
+      "breakerNoise": 1
+    }
+  },
+  "TRAVEL": {
+    "loadingMinutes": 10,
+    "defaultKm": 10,
+    "km": {
+      "building": 3,
+      "kolkhoz": 8,
+      "panelBlock": 5,
+      "phoneExchange": 14,
+      "depot": 22,
+      "radarBase": 40
+    }
+  }
+}

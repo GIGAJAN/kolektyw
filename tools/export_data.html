@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><title>Export src/data do JSON (Godot)</title>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<style>body{font:14px monospace;background:#1b1b1b;color:#ddd;padding:12px}td,th{border:1px solid #444;padding:2px 8px;text-align:left;vertical-align:top}.bad{color:#f66}.warn{color:#fc6}</style>
+</head><body>
+<h3>src/data do JSON (dla Godota)</h3>
+<p>Wynik: <code>window.exportResult</code> = { "plik.js": { json, exports, skipped, warnings, error } }. Nowy plik w src/data trzeba dopisac do listy FILES ponizej.</p>
+<table id="t"><tr><th>plik</th><th>exporty</th><th>pominiete</th><th>ostrzezenia / blad</th><th>rozmiar</th></tr></table>
+<script type="module">
+const FILES = [
+  'acoustics.js', 'aiLevels.js', 'audio.js', 'buyers.js', 'cableSpots.js', 'catenary.js', 'cellar.js', 'cellarSounds.js',
+  'controls.js', 'courtyard.js', 'crafting.js', 'credits.js', 'cuffing.js', 'decor.js', 'depot.js', 'depot2.js',
+  'depot2Guards.js', 'depot2Loot.js', 'depotOffice.js', 'elevator.js', 'extraction.js', 'flashlight.js', 'generator.js',
+  'guards.js', 'hazards.js', 'inventory.js', 'items.js', 'loot.js', 'market.js', 'metals.js', 'minigames.js', 'music.js',
+  'net.js', 'news.js', 'officeAlarm.js', 'orders.js', 'player.js', 'police.js', 'powerLine.js', 'raid.js', 'raidSounds.js',
+  'railWorker.js', 'retro.js', 'scrap.js', 'scrapHeaps.js', 'settings.js', 'sky.js', 'stealth.js', 'time.js', 'tools.js',
+  'upgrades.js', 'vehicles.js', 'water.js', 'workerSight.js',
+  'depot6/areas.js', 'depot6/buildings.js', 'depot6/geometry.js', 'depot6/levels.js', 'depot6/tracks.js',
+];
+const result = {};
+// Plain JSON only: functions are skipped and listed, Three.js maths types become arrays, Infinity/NaN become null.
+function conv(v, path, skipped, warns, seen) {
+  if (typeof v === 'function') { skipped.push(path + ' (skipped: function)'); return undefined; }
+  if (typeof v === 'number') { if (!Number.isFinite(v)) { warns.push(path + ' = ' + v + ' -> null'); return null; } return v; }
+  if (v === null || typeof v !== 'object') return (typeof v === 'symbol' || typeof v === 'undefined') ? undefined : v;
+  if (seen.has(v)) { warns.push(path + ': circular reference -> null'); return null; }
+  seen.add(v);
+  let out;
+  if (v.isColor) out = [v.r, v.g, v.b];
+  else if (v.isVector2) out = [v.x, v.y];
+  else if (v.isVector3) out = [v.x, v.y, v.z];
+  else if (v.isVector4 || v.isQuaternion) out = [v.x, v.y, v.z, v.w];
+  else if (v.isEuler) out = [v.x, v.y, v.z];
+  else if (Array.isArray(v)) out = v.map((x, i) => { const r = conv(x, path + '[' + i + ']', skipped, warns, seen); return r === undefined ? null : r; });
+  else if (v instanceof Set) out = [...v].map((x, i) => conv(x, path + '{' + i + '}', skipped, warns, seen));
+  else if (v instanceof Map) { out = {}; for (const [k, x] of v) { const r = conv(x, path + '.' + k, skipped, warns, seen); if (r !== undefined) out[k] = r; } }
+  else {
+    out = {};
+    for (const k of Object.keys(v)) { const r = conv(v[k], path + '.' + k, skipped, warns, seen); if (r !== undefined) out[k] = r; }
+  }
+  seen.delete(v);
+  return out;
+}
+const t = document.getElementById('t');
+for (const f of FILES) {
+  const e = { json: null, exports: [], skipped: [], warnings: [], error: null };
+  try {
+    const m = await import('../src/data/' + f);
+    const obj = {};
+    for (const k of Object.keys(m)) {
+      e.exports.push(k);
+      const r = conv(m[k], k, e.skipped, e.warnings, new Set());
+      if (r !== undefined) obj[k] = r;
+    }
+    e.json = JSON.stringify(obj, null, 2) + '\n';
+    if (!e.exports.length) e.warnings.push('no exports');
+  } catch (err) { e.error = String(err); }
+  result[f] = e;
+  const tr = t.insertRow();
+  tr.innerHTML = '<td>' + f + '</td><td>' + e.exports.join(', ') + '</td><td>' + e.skipped.join('<br>') +
+    '</td><td class="' + (e.error ? 'bad' : 'warn') + '">' + (e.error || e.warnings.join('<br>')) + '</td><td>' + (e.json ? e.json.length : 0) + '</td>';
+}
+window.exportResult = result;
+window.exportDone = true;
+</script></body></html>

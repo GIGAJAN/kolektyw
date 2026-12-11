@@ -1,0 +1,63 @@
+{
+  "ELEVATOR_STAGES": [
+    {
+      "id": "foundation",
+      "name": "Fundament",
+      "blurb": "Stalowe szyny wbite w podwórko. Sąsiedzi pytają, co to będzie.",
+      "needs": {
+        "steel": 50
+      },
+      "heat": 10
+    },
+    {
+      "id": "tower",
+      "name": "Wieża",
+      "blurb": "Kratownica z aluminium rośnie nad trzepakiem.",
+      "needs": {
+        "aluminium": 35,
+        "steel": 30
+      },
+      "heat": 15
+    },
+    {
+      "id": "power",
+      "name": "Zasilanie",
+      "blurb": "Gruby kabel z podstacji i transformator na balkonie.",
+      "needs": {
+        "copper_burnt": 50,
+        "copper_bright": 30
+      },
+      "heat": 15
+    },
+    {
+      "id": "tether",
+      "name": "Lina",
+      "blurb": "Miedziany warkocz znika we mgle. Nikt nie widzi, gdzie się kończy.",
+      "needs": {
+        "copper_bright": 150,
+        "steel": 40
+      },
+      "heat": 20
+    },
+    {
+      "id": "control",
+      "name": "Sterowanie",
+      "blurb": "Złote styki z wojskowych płytek. Radar mruga do gwiazd.",
+      "needs": {
+        "silver": 0.4,
+        "gold": 0.015,
+        "palladium": 0.01
+      },
+      "heat": 10
+    },
+    {
+      "id": "launch",
+      "name": "Start",
+      "blurb": "Paliwo, odwaga i ostatnia butelka dla strażnika.",
+      "needs": {
+        "money": 25000
+      },
+      "heat": 30
+    }
+  ]
+}
