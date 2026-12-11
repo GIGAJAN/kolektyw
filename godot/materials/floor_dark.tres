@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Palette.FLOOR_DARK (#3a3d36): Dark floors of the telephone exchange. Flat colour, no texture.
+[resource]
+albedo_color = Color(0.2275, 0.2392, 0.2118, 1)
+roughness = 0.95
+metallic_specular = 0.2

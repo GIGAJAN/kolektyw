@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Palette.STRAW (#7a6c44): Dull straw. Flat colour, no texture.
+[resource]
+albedo_color = Color(0.4784, 0.4235, 0.2667, 1)
+roughness = 0.95
+metallic_specular = 0.2

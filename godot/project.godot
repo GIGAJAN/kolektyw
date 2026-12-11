@@ -1,0 +1,19 @@
+; Engine configuration file.
+; Złomiarz, Godot port. See docs/GODOT_PORTING.md.
+
+config_version=5
+
+[application]
+
+config/name="Złomiarz"
+run/main_scene="res://scenes/test_room.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+
+renderer/rendering_method="forward_plus"

@@ -90,5 +90,5 @@ Uczciwie: przeniesienie piwnicy i HUB-a „poniżej miliona” jest możliwe tyl
 
 ## Decyzje dla was
 1. ~~Krok 0?~~ Pominięty, start od Fazy 1.
-2. Akceptujecie testowanie przez pobranie `.exe` zamiast linku?
-3. Kto układa sceny w edytorze Godota (piwnica — 🔥, HUB — kto)?
+2. ~~Testowanie przez `.exe`?~~ **Tak** (2026-12-11): PR → Checks → `godot` → artefakt `zlomiarz-windows`.
+3. ~~Kto układa sceny?~~ **Claude** (2026-12-11), z prostych brył; HUB droższy o ~150–250 tys. tokenów niż przy układaniu myszką.

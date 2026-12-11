@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Palette.CONCRETE (#8f8d84): Concrete (scrapyard, panel-block sides). Flat colour, no texture.
+[resource]
+albedo_color = Color(0.5608, 0.5529, 0.5176, 1)
+roughness = 0.95
+metallic_specular = 0.2

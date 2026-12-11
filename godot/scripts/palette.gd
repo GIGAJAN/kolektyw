@@ -1,0 +1,37 @@
+# GENERATED from docs/MOODBOARD.md section 2 (Colour palette). Edit the moodboard first, then this file.
+# The ONLY place where colours of the Godot game are defined. Never write a raw Color(...) in a scene or script.
+class_name Palette
+extends RefCounted
+
+const CONCRETE := Color("#8f8d84")  # Concrete (scrapyard, panel-block sides)
+const CONCRETE_DARK := Color("#5f5d56")  # Dark concrete: floors, ceilings, mortar
+const CONCRETE_MOSSY := Color("#8a9174")  # Mossy concrete (boiler room)
+const BRICK := Color("#8a4a35")  # Brick of the barrel stove
+const RUST := Color("#5a3a26")  # Rust on boiler and cars
+const COPPER := Color("#c87533")  # Copper in cables
+const WOOD := Color("#5a4632")  # Plank wood: shelf, crate, table
+const WOOD_DARK := Color("#41352a")  # Dark old plank wood: doors, stair risers
+const ALUMINIUM := Color("#a7adaf")  # Aluminium: elevator, hull
+const DIRT := Color("#5b5443")  # Packed dirt of yards
+const STRAW := Color("#7a6c44")  # Dull straw
+const PAPER := Color("#cdb98a")  # Yellowed map paper
+const TILE_GREEN_GREY := Color("#7f8a82")  # Grey-green tile, kitchen walls
+const FLOOR_DARK := Color("#3a3d36")  # Dark floors of the telephone exchange
+const GAS_BOTTLE_GREEN := Color("#4f5a45")  # Faded-green gas bottle
+const FOG_CELLAR := Color("#16130f")  # Warm, smoky cellar fog
+const FOG_RAID := Color("#2b2d27")  # Raid fog, damp concrete grey-green
+const FOG_DEPOT := Color("#14160f")  # Darker fog inside the depot
+const FIRE := Color("#ff8a3c")  # Cellar fire light
+const TORCH_BULB := Color("#ffd98a")  # Old-bulb yellow hand torch
+const FLASHLIGHT := Color("#ffe3a8")  # Flashlight beam, HUD highlights
+const DAYLIGHT_COLD := Color("#c8d6e8")  # Cold pale blue daylight down the cellar stairs
+const TEXT_PAPER := Color("#e8dfc8")  # Paper-warm UI text
+const GOOD_GREEN := Color("#9fdc7a")  # The one good-news green
+const WARNING_RED := Color("#d9583b")  # Warning red
+const PANEL_DARK := Color("#26221b")  # Dark panel of 2D screens
+const BRASS := Color("#e0b25a")  # Brass-yellow titles and buttons
+const NIGHT_SKY := Color("#0e1220")  # Night sky above the courtyard
+
+# Look up a ready flat material by file name (without .tres), e.g. Palette.material("brick").
+static func material(material_name: String) -> StandardMaterial3D:
+	return load("res://materials/%s.tres" % material_name) as StandardMaterial3D

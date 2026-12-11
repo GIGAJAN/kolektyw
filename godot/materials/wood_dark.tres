@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+; Palette.WOOD_DARK (#41352a): Dark old plank wood: doors, stair risers. Flat colour, no texture.
+[resource]
+albedo_color = Color(0.2549, 0.2078, 0.1647, 1)
+roughness = 0.95
+metallic_specular = 0.2
