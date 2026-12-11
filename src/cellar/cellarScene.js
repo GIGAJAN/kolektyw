@@ -109,10 +109,10 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
 
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
-  dropSmallShadows(scene); // tiny parts don't need to cast shadows (#362)
   const solids = [...room.userData.solids, ...door.userData.solids, ...fireplace.object.userData.solids, ...stove.object.userData.solids, ...bench.object.userData.solids];
   const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders, bedCollider(), stashCollider()];
   const craftBench = createCraftBench(scene, camera, isPlaying, colliders, audio.sfx);
+  dropSmallShadows(scene); // tiny parts don't need to cast shadows (#362); after the last station is built
 
   sunlight = addSunlight(scene);
   const dust = addSunbeams(scene);
