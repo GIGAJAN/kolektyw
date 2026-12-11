@@ -1,0 +1,37 @@
+{
+  "OFFICE": {
+    "at": {
+      "x": 47.8,
+      "z": -2
+    },
+    "turn": -1.5707963267948966,
+    "W": 9,
+    "D": 14,
+    "T": 0.3,
+    "P": 0.12,
+    "F1": 0.3,
+    "STOREY": 3,
+    "SLAB": 0.3,
+    "ROOF_T": 0.2,
+    "PARAPET": 0.5,
+    "LAMPERIA": 1.4,
+    "STAIR_RISE": 0.3,
+    "STAIR_RUN": 0.29
+  },
+  "OFFICE_LAMP": {
+    "glow": 16758890,
+    "warm": 9062965,
+    "halo": 0.9,
+    "poolRadius": 3.4,
+    "poolOpacity": 0.34,
+    "wallOpacity": 0.3,
+    "stutterEvery": [
+      7,
+      18
+    ],
+    "stutterFor": [
+      0.4,
+      1.2
+    ]
+  }
+}

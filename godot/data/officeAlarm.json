@@ -1,0 +1,89 @@
+{
+  "OFFICE_ALARM": {
+    "ringSeconds": 75,
+    "cordonLinger": 8,
+    "sirenVolume": 1,
+    "sirenRefDistance": 26,
+    "sirenMaxDistance": 400,
+    "zone": {
+      "x0": -4.15,
+      "x1": 4.15,
+      "z0": -6.65,
+      "z1": 6.65,
+      "y0": 0.2,
+      "y1": 3.4
+    },
+    "ring": {
+      "distance": 4.5,
+      "pace": 0.78,
+      "arrive": 0.35
+    },
+    "beacon": {
+      "spinHz": 0.9,
+      "pulseHz": 3,
+      "halo": 4.6,
+      "wash": 0.75
+    }
+  },
+  "SUBSTATION": {
+    "at": {
+      "x": 52.6,
+      "z": -15
+    },
+    "size": {
+      "x": 3.2,
+      "z": 3.6
+    },
+    "wall": 0.25,
+    "height": 3,
+    "doorW": 1.2,
+    "doorH": 2.1,
+    "lane": 3,
+    "cableY": 4.1,
+    "wrongFlash": 0.35,
+    "wrongDamage": 50
+  },
+  "WIRES": [
+    {
+      "id": "red",
+      "color": 14243899,
+      "ru": "красный",
+      "pl": "czerwony"
+    },
+    {
+      "id": "blue",
+      "color": 6982304,
+      "ru": "синий",
+      "pl": "niebieski"
+    },
+    {
+      "id": "green",
+      "color": 5204812,
+      "ru": "зелёный",
+      "pl": "zielony"
+    },
+    {
+      "id": "yellow",
+      "color": 14725722,
+      "ru": "жёлтый",
+      "pl": "żółty"
+    },
+    {
+      "id": "white",
+      "color": 15261640,
+      "ru": "белый",
+      "pl": "biały"
+    }
+  ],
+  "WIRE_TAGS": {
+    "alarm": "СИГН.",
+    "others": [
+      "СВЕТ",
+      "ВВОД",
+      "ЗЕМЛЯ",
+      "ВЕНТ.",
+      "ОТОПЛ.",
+      "АВТ."
+    ]
+  }
+}

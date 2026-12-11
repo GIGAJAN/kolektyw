@@ -1,0 +1,29 @@
+{
+  "CRAFTING": {
+    "window_bars": {
+      "name": "Kraty w okienku piwnicy",
+      "steel": 15,
+      "desc": "Grube kraty w oknach: milicja zabiera o 20% mniej przy nalocie.",
+      "shareMult": 0.8
+    },
+    "strong_chest": {
+      "name": "Wzmocniona skrzynia",
+      "steel": 20,
+      "desc": "Nitowana stalowa skrzynia przy szafie: milicja zabiera o 30% mniej przy nalocie.",
+      "shareMult": 0.7
+    },
+    "rope_ladder": {
+      "name": "Haki i drabinka linowa",
+      "steel": 8,
+      "desc": "Na wyprawie wejdziesz sam na wysoką półkę (2,2 m), na którą trzeba było się podsadzać.",
+      "reachM": 2.35
+    },
+    "roof_rack": {
+      "name": "Bagażnik dachowy do Łady",
+      "steel": 25,
+      "desc": "Łada zabierze o 40 kg więcej na wyprawę.",
+      "vehicle": "lada",
+      "bonusKg": 40
+    }
+  }
+}

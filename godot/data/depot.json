@@ -1,0 +1,31 @@
+{
+  "LAMP_TUNING": {
+    "intensity": 50,
+    "range": 15,
+    "angle": 0.85,
+    "stutterEvery": [
+      6,
+      16
+    ],
+    "stutterFor": [
+      0.4,
+      1.4
+    ],
+    "dropOutShare": 0.25,
+    "offFor": [
+      2.5,
+      6
+    ],
+    "warmupFor": 7
+  },
+  "SHADOW_TUNING": {
+    "moonMap": 2048,
+    "chunk": 12,
+    "noCastBelow": 0.45,
+    "torchMap": 512,
+    "torchEvery": 2,
+    "torchRange": 45,
+    "hutFireEvery": 0.3,
+    "hutFireRange": 24
+  }
+}

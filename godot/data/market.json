@@ -1,0 +1,22 @@
+{
+  "MARKET": {
+    "swing": 2,
+    "pullToBase": 0.15,
+    "historyDays": 14
+  },
+  "PRECIOUS": {
+    "metals": [
+      "silver",
+      "gold",
+      "palladium",
+      "platinum"
+    ],
+    "depthGrams": {
+      "silver": 3000,
+      "gold": 250,
+      "palladium": 200,
+      "platinum": 250
+    },
+    "quickSellGrams": 10
+  }
+}

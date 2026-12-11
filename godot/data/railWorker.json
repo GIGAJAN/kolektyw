@@ -1,0 +1,215 @@
+{
+  "WORKER_COLORS": {
+    "coat": 2239293,
+    "quilt": 1515053,
+    "trousers": 2041398,
+    "boots": 1512724,
+    "bootSole": 920844,
+    "vest": 11035194,
+    "vestDark": 9063983,
+    "reflect": 10131600,
+    "hatWhite": 13223608,
+    "hatOrange": 11563071,
+    "hatBand": 5920848,
+    "glove": 8024672,
+    "notebook": 9407096,
+    "pen": 2898531,
+    "eyeWhite": 13352348,
+    "eye": 2367516,
+    "mouth": 5911080,
+    "nostril": 2759702,
+    "stubble": 4866616,
+    "greyHair": 9209724,
+    "darkHair": 2367516,
+    "glassesFrame": 1841688,
+    "ruddy": 10768446
+  },
+  "WORKER_HAIRS": [
+    {
+      "id": "dark",
+      "color": 3025188,
+      "grey": false
+    },
+    {
+      "id": "brown",
+      "color": 4865844,
+      "grey": false
+    },
+    {
+      "id": "grey",
+      "color": 9209724,
+      "grey": true
+    },
+    {
+      "id": "saltPepper",
+      "color": 7038558,
+      "grey": true
+    },
+    {
+      "id": "ginger",
+      "color": 9067064,
+      "grey": false
+    }
+  ],
+  "WORKER_LOOK": {
+    "height": [
+      1.7,
+      1.82
+    ],
+    "age": [
+      40,
+      55
+    ],
+    "builds": [
+      "thin",
+      "average",
+      "belly"
+    ],
+    "faceHair": [
+      "clean",
+      "stubble",
+      "moustache",
+      "walrus",
+      "beard",
+      "greyStubble"
+    ],
+    "jaws": [
+      "narrow",
+      "square",
+      "round"
+    ],
+    "noses": [
+      "small",
+      "long",
+      "wide",
+      "red"
+    ],
+    "brows": [
+      "thin",
+      "bushy",
+      "grey",
+      "dark",
+      "joined"
+    ],
+    "headWidth": [
+      0.85,
+      1.15
+    ],
+    "headLength": [
+      0.95,
+      1.1
+    ],
+    "earScale": [
+      0.8,
+      1.6
+    ],
+    "earStickChance": 0.4,
+    "glassesChance": 0.3,
+    "ruddyChance": 0.35,
+    "baldBackChance": 0.18,
+    "hatChance": {
+      "white": 0.55,
+      "orange": 0.45
+    },
+    "gloveChance": 0.5,
+    "notebookChance": 0.5
+  },
+  "WORKER_SKINS": [
+    {
+      "skin": 12882028,
+      "shade": 10448722
+    },
+    {
+      "skin": 12159592,
+      "shade": 9792079
+    },
+    {
+      "skin": 11106650,
+      "shade": 8805444
+    },
+    {
+      "skin": 13675144,
+      "shade": 11109994
+    },
+    {
+      "skin": 10252884,
+      "shade": 8149058
+    },
+    {
+      "skin": 14204576,
+      "shade": 11572344
+    },
+    {
+      "skin": 12551270,
+      "shade": 10117704
+    }
+  ],
+  "WORKER_SOUNDS": {
+    "pitch": [
+      90,
+      130
+    ],
+    "refDistance": 5,
+    "shoutRefDistance": 12,
+    "stepVolume": 0.45,
+    "whistleVolume": 0.16,
+    "whistleEvery": [
+      20,
+      40
+    ],
+    "grumbleVolume": 0.3,
+    "grumbleEvery": [
+      14,
+      30
+    ],
+    "tapVolume": 0.6,
+    "tapEvery": [
+      2.5,
+      5
+    ],
+    "peeVolume": 0.3,
+    "trickleVolume": 0.3,
+    "shoutVolume": 0.9,
+    "callVolume": 0.8,
+    "callDelay": 0.9,
+    "secondsPerLetter": 0.08
+  },
+  "WORKER_TUNING": {
+    "amble": 1.35,
+    "hurry": 3.4,
+    "peeFirst": [
+      60,
+      140
+    ],
+    "peeEvery": [
+      180,
+      300
+    ],
+    "peeLasts": [
+      25,
+      40
+    ],
+    "inspectLasts": [
+      5,
+      12
+    ],
+    "noticeRange": 6,
+    "alarmPause": 1.2,
+    "alarmFor": 1.5,
+    "tellFor": 2.2,
+    "reportRange": 3,
+    "noGuardWait": 10,
+    "reportMax": 30,
+    "stuckFor": 1.5,
+    "callRange": 6,
+    "spotsPerRaid": 6,
+    "spotX": 1.9,
+    "spotDZ": 3.6,
+    "bushStand": {
+      "x": -7.3,
+      "z": 6,
+      "yaw": -1.5707963267948966
+    },
+    "walkTimeout": 60
+  }
+}

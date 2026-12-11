@@ -1,0 +1,9 @@
+{
+  "AUDIO": {
+    "masterVolume": 0.8,
+    "placeFade": 0.25,
+    "refDistance": 3,
+    "rolloff": 1.2,
+    "maxDistance": 60
+  }
+}
