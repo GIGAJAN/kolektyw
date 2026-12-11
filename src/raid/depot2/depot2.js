@@ -20,6 +20,7 @@ import { createPerf } from './perf.js';
 import { createOfficeBlock } from './officeBlock.js';
 import { createDepot2Loot } from './loot.js';
 import { createDepot2Guards } from './guards.js';
+import { createScrapHeaps } from '../scrapHeaps.js';
 import { waterDepthAt } from '../water.js';
 import { MAP, FOG, PERF, PLACES as P, STANDING, TRACKS as T, CLEAR } from '../../data/depot2.js';
 
@@ -120,6 +121,10 @@ export function createDepot2({ camera, player, isPlaying = () => true, failRaid 
   const pickups = new Set();
   const loot = createDepot2Loot({ scene, colliders, pickups, groundAt: terrain.groundAt, officeSpots: officeBlock.office.lootSpots });
 
+  // Steel scrap heaps (#338): a few are full each raid (src/raid/scrapHeaps.js); their boxes join the colliders before the guards sort them.
+  const scrapHeaps = createScrapHeaps({ scene, groundAt: terrain.groundAt });
+  colliders.push(...scrapHeaps.colliders);
+
   // The guards, the signalman, the yard dog and the railway worker (3b): built last, they sort the finished colliders into what they walk round.
   const guards = createDepot2Guards({ scene, camera, player, isPlaying, here, failRaid, carrying, colliders, extraSight: trees.sightBoxes, groundAt: terrain.groundAt, officeBlock, station, alarm: officeBlock.alarm, car, spawn: spawnAt });
 
@@ -129,10 +134,12 @@ export function createDepot2({ camera, player, isPlaying = () => true, failRaid 
   const place = {
     scene, colliders,
     pickups,
+    scrapHeaps,
     onEnter() {
       parkExit();
       officeBlock.reset();   // armed again, new wire
       loot.reroll(camera.position.x, camera.position.z);
+      scrapHeaps.reroll();
       guards.onEnter();     // everybody back to their posts, a new hut roll
     },
     onLeave() { perf.hide?.(); officeBlock.stop(); guards.onLeave(); },
