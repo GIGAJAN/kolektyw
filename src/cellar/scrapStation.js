@@ -40,9 +40,9 @@ export function createScrapStation(scene, camera, isPlaying) {
 
   // Anvil on a stump.
   part(new THREE.CylinderGeometry(0.22, 0.25, 0.5, 10), wood, 0, 0.25, 0);
-  part(new THREE.BoxGeometry(0.1, 0.12, 0.2), steel, 0, 0.56, 0);               // waist
+  part(new THREE.BoxGeometry(0.12, 0.12, 0.12), steel, 0, 0.56, 0);              // waist (narrower than the face, so nothing sticks out)
   part(new THREE.BoxGeometry(0.5, 0.1, 0.17), steel, 0, 0.67, 0);               // face
-  const horn = part(new THREE.ConeGeometry(0.075, 0.2, 8), steel, 0.34, 0.67, 0);
+  const horn = part(new THREE.ConeGeometry(0.05, 0.2, 8), steel, 0.35, 0.67, 0);
   horn.rotation.z = -Math.PI / 2;
   // A flat plate of half-cut scrap lying on the anvil.
   part(new THREE.BoxGeometry(0.2, 0.03, 0.12), rust, -0.08, 0.735, 0.01);
@@ -55,14 +55,17 @@ export function createScrapStation(scene, camera, isPlaying) {
     part(new THREE.CylinderGeometry(0.02, 0.02, 0.07, 6), steel, bx, 0.79, -0.25); // valve
   }
   part(new THREE.BoxGeometry(0.3, 0.02, 0.02), steel, -0.665, 0.45, -0.25);     // chain
-  const hose = part(new THREE.CylinderGeometry(0.012, 0.012, 0.6, 6), mat(0x14160f), -0.35, 0.3, -0.05);
-  hose.rotation.set(0.35, 0, 1.25);
-  // The torch, resting on a hook beside the anvil.
+  // The torch lies on the stump in front of the anvil (it used to float in the air), the hose runs from the bottles to its handle.
   const torch = new THREE.Group();
-  torch.position.set(0.05, 0.9, 0.3);
-  part(new THREE.CylinderGeometry(0.018, 0.018, 0.4, 6), steel, 0, 0, 0, torch).rotation.z = Math.PI / 2;
-  part(new THREE.BoxGeometry(0.07, 0.07, 0.04), brick, -0.1, -0.05, 0, torch);
+  torch.position.set(0, 0.535, 0.15);
+  part(new THREE.CylinderGeometry(0.018, 0.018, 0.4, 6), steel, 0, -0.017, 0, torch).rotation.z = Math.PI / 2;
+  part(new THREE.BoxGeometry(0.07, 0.07, 0.04), brick, -0.1, 0, 0, torch);
   g.add(torch);
+  const hoseFrom = new THREE.Vector3(-0.55, 0.45, -0.17), hoseTo = new THREE.Vector3(-0.135, 0.535, 0.15);
+  const hoseDir = hoseTo.clone().sub(hoseFrom);
+  const hose = part(new THREE.CylinderGeometry(0.012, 0.012, hoseDir.length(), 6), mat(0x14160f), 0, 0, 0);
+  hose.position.copy(hoseFrom).addScaledVector(hoseDir, 0.5);
+  hose.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), hoseDir.normalize());
 
   // Level 2: a sheet-metal hood over the anvil that draws the smoke away (shown by refresh()).
   const hood = new THREE.Group();
