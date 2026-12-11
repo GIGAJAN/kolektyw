@@ -1,0 +1,313 @@
+// Draws the depot plan on a 2D canvas: the map at SCALE px per metre plus a side panel
+// (legend, automatic checks, logistics). Colours are the plan's own palette (#367).
+export const SCALE = 8;
+const PANEL = 540;
+
+const C = {
+  out: '#3d4232', works: '#4d4a3f', yardGround: '#4a473c', thicket: '#2f3527', cemetery: '#444636',
+  allotment: '#3f4a35', ditch: '#262b22', road: '#77736a', path: '#6b6250', grid: 'rgba(255,255,255,0.05)',
+  old: '#94543c', oldObj: '#8f8d84', new: '#ffd9b0', hall: '#b8714e', lot: '#6a675e', table: '#8a2b22',
+  tableEdge: '#ff5a5a', dock: '#a39d8b', platform: '#6a675e', bund: '#4d4a3f', tank: '#8f8d84',
+  trackOld: '#c9c6b8', trackNew: '#ffb86a', pit: '#3b2a22', fence: '#c9c6b8', bridge: '#282a24',
+  tree: '#5a3a26', text: '#ffffff', darkText: '#2e2620', note: '#d9c27a', panel: '#0d0e0b',
+};
+const LIGHT = new Set(['new', 'oldObj', 'dock', 'tank']);
+
+export function drawPlan(canvas, plan, checks) {
+  const { MAP } = plan, S = SCALE;
+  const W = (MAP.maxX - MAP.minX) * S, H = (MAP.maxZ - MAP.minZ) * S;
+  canvas.width = W + PANEL; canvas.height = H;
+  const g = canvas.getContext('2d');
+  const X = (x) => (x - MAP.minX) * S, Y = (z) => (MAP.maxZ - z) * S;
+  const rect = (r) => [X(r.x0), Y(r.z1), (r.x1 - r.x0) * S, (r.z1 - r.z0) * S];
+  const poly = (pts) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo : g.moveTo).call(g, X(p.x ?? p[0]), Y(p.z ?? p[1]))); };
+
+  g.save();
+  g.beginPath(); g.rect(0, 0, W, H); g.clip();
+  g.fillStyle = C.out; g.fillRect(0, 0, W, H);
+
+  // Ground areas.
+  for (const a of plan.AREAS) {
+    g.fillStyle = C[a.kind]; g.fillRect(...rect(a.rect));
+    if (a.kind === 'cemetery' || a.kind === 'allotment') {
+      g.strokeStyle = a.kind === 'cemetery' ? '#6b6b4a' : '#5f7050'; g.lineWidth = 1.5; g.strokeRect(...rect(a.rect));
+    }
+  }
+  // 10 m grid.
+  g.strokeStyle = C.grid; g.lineWidth = 1;
+  for (let x = MAP.minX; x <= MAP.maxX; x += 10) { g.beginPath(); g.moveTo(X(x) + 0.5, 0); g.lineTo(X(x) + 0.5, H); g.stroke(); }
+  for (let z = MAP.minZ + 6; z <= MAP.maxZ; z += 10) { g.beginPath(); g.moveTo(0, Y(z) + 0.5); g.lineTo(W, Y(z) + 0.5); g.stroke(); }
+
+  // Roads and paths.
+  for (const r of plan.ROADS) {
+    g.fillStyle = C.road; g.strokeStyle = C.road;
+    if (r.rect) { g.fillRect(...rect(r.rect)); continue; }
+    g.lineWidth = r.w * S; g.lineJoin = 'round'; g.lineCap = 'butt';
+    poly(r.pts); g.stroke();
+  }
+  g.setLineDash([]);
+  for (const p of plan.PATHS) { g.strokeStyle = C.path; g.lineWidth = p.w * S; g.lineCap = 'butt'; poly(p.pts); g.stroke(); }
+
+  // Pipes (dotted).
+  g.lineWidth = 2; g.setLineDash([2, 4]);
+  for (const p of plan.PIPES) { g.strokeStyle = p.color; poly(p.pts); g.stroke(); }
+  g.setLineDash([]);
+
+  // Lots and buildings.
+  const items = plan.ITEMS;
+  const order = (i) => (i.kind === 'lot' || i.kind === 'bund' || i.kind === 'table' ? 0 : i.in ? 2 : 1);
+  for (const i of [...items].sort((a, b) => order(a) - order(b))) drawItem(i);
+  function drawItem(i) {
+    const [x, y, w, h] = rect(i.rect);
+    if (i.kind === 'scale') {
+      g.fillStyle = '#5e5b54'; g.fillRect(x, y, w, h);
+      g.strokeStyle = '#2a2926'; g.lineWidth = 1.5; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      return;
+    }
+    if (i.kind === 'bund') {
+      g.fillStyle = C.bund; g.fillRect(x, y, w, h);
+      g.strokeStyle = '#8a7a5a'; g.lineWidth = 4; g.strokeRect(x + 2, y + 2, w - 4, h - 4);
+      return;
+    }
+    if (i.round) {
+      g.fillStyle = C[i.kind]; g.beginPath(); g.arc(x + w / 2, y + h / 2, w / 2, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#2a2926'; g.lineWidth = 2; g.stroke();
+      return;
+    }
+    g.fillStyle = C[i.kind] || C.oldObj; g.fillRect(x, y, w, h);
+    g.strokeStyle = i.kind === 'table' ? C.tableEdge : '#2a2926'; g.lineWidth = i.kind === 'table' ? 2.5 : 2;
+    g.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    if (i.kind === 'dock') { g.strokeStyle = '#6f6a5c'; g.lineWidth = 1; for (let k = x + 6; k < x + w; k += 8) { g.beginPath(); g.moveTo(k, y + 2); g.lineTo(k, y + h - 2); g.stroke(); } }
+  }
+  // Transfer table: the movable deck at its stop by the siding.
+  {
+    const t = items.find((i) => i.kind === 'table').rect;
+    g.fillStyle = '#b8473a'; g.fillRect(...rect({ x0: t.x0 + 0.3, x1: t.x1 - 0.3, z0: 14.6, z1: 19.4 }));
+    g.strokeStyle = '#ffd0c0'; g.lineWidth = 1.5; g.strokeRect(...rect({ x0: t.x0 + 0.3, x1: t.x1 - 0.3, z0: 14.6, z1: 19.4 }));
+    g.strokeStyle = 'rgba(255,184,106,0.55)'; g.lineWidth = 1; g.setLineDash([5, 5]);
+    for (const xr of [t.x0 + 2, t.x1 - 2]) { g.beginPath(); g.moveTo(X(xr), Y(t.z1 - 0.5)); g.lineTo(X(xr), Y(t.z0 + 0.5)); g.stroke(); }
+    g.setLineDash([]);
+  }
+  // Round tanks and the chimney.
+  for (const [x, z, r] of plan.TANKS) {
+    g.fillStyle = C.tank; g.strokeStyle = C.tree; g.lineWidth = 3;
+    g.beginPath(); g.arc(X(x), Y(z), r * S, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.strokeStyle = '#5e5b54'; g.lineWidth = 1; g.beginPath(); g.arc(X(x), Y(z), r * S * 0.8, 0, Math.PI * 2); g.stroke();
+  }
+  for (const [x, z, r] of plan.CHIMNEYS) { g.fillStyle = '#3a2a22'; g.beginPath(); g.arc(X(x), Y(z), r * S, 0, Math.PI * 2); g.fill(); }
+
+  // Tracks: pits under the hall tracks, then the rails' centre lines, buffer stops, turnouts.
+  for (const t of plan.TRACKS.filter((t) => t.pit)) {
+    const z = t.pts[0].z;
+    g.fillStyle = C.pit; g.fillRect(X(-80), Y(z + 0.7), 50 * S, 1.4 * S);
+  }
+  for (const t of plan.TRACKS) {
+    g.strokeStyle = t.old ? C.trackOld : C.trackNew; g.lineWidth = t.narrow ? 1.5 : 2.5;
+    g.setLineDash(t.narrow ? [6, 3] : t.host && !t.narrow ? [10, 4] : []);
+    g.lineCap = 'butt'; poly(t.pts); g.stroke();
+    g.setLineDash([]);
+    if (t.stop) {
+      const p = t.stop === 'start' ? t.pts[0] : t.pts[t.pts.length - 1];
+      const h = (p.head ?? 0) + Math.PI / 2;
+      g.strokeStyle = '#f2eee0'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(X(p.x + Math.cos(h) * 1.1), Y(p.z + Math.sin(h) * 1.1)); g.lineTo(X(p.x - Math.cos(h) * 1.1), Y(p.z - Math.sin(h) * 1.1)); g.stroke();
+    }
+  }
+  {
+    const d = plan.DERAILER, h = d.head + Math.PI / 2;
+    for (let k = 0; k < 4; k++) {
+      g.strokeStyle = k % 2 ? '#1a1a1a' : '#f2c230'; g.lineWidth = 3;
+      const a = -1.2 + k * 0.6, b = a + 0.6;
+      g.beginPath(); g.moveTo(X(d.x + Math.cos(h) * a), Y(d.z + Math.sin(h) * a)); g.lineTo(X(d.x + Math.cos(h) * b), Y(d.z + Math.sin(h) * b)); g.stroke();
+    }
+  }
+
+  // Fences with their gates and holes.
+  for (const f of plan.FENCES) drawFence(f);
+  function drawFence(f) {
+    const segs = []; for (let k = 1; k < f.pts.length; k++) segs.push([f.pts[k - 1], f.pts[k]]);
+    const gaps = f.gates.map((gt) => {
+      if (gt.span) return { gt, a: gt.span[0], b: gt.span[1] };
+      const seg = segs.find(([a, b]) => Math.abs((b[0] - a[0]) * (gt.at[1] - a[1]) - (b[1] - a[1]) * (gt.at[0] - a[0])) < 0.01);
+      const v = seg && Math.abs(seg[0][0] - seg[1][0]) < 0.01, h = gt.w / 2;
+      return { gt, a: v ? [gt.at[0], gt.at[1] - h] : [gt.at[0] - h, gt.at[1]], b: v ? [gt.at[0], gt.at[1] + h] : [gt.at[0] + h, gt.at[1]] };
+    });
+    g.strokeStyle = C.fence; g.lineWidth = 1.6; g.setLineDash([7, 4]);
+    for (const [a, b] of segs) {
+      // Split the segment around the gates on it.
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+      const cuts = gaps.map(({ a: p, b: q }) => [((p[0] - a[0]) * ux + (p[1] - a[1]) * uz), ((q[0] - a[0]) * ux + (q[1] - a[1]) * uz), Math.abs((p[0] - a[0]) * uz - (p[1] - a[1]) * ux)])
+        .filter(([, , off]) => off < 0.01).map(([s, e]) => [Math.min(s, e), Math.max(s, e)]).sort((m, n) => m[0] - n[0]);
+      let s0 = 0;
+      for (const [s, e] of [...cuts, [L, L]]) {
+        if (s > s0) { g.beginPath(); g.moveTo(X(a[0] + ux * s0), Y(a[1] + uz * s0)); g.lineTo(X(a[0] + ux * s), Y(a[1] + uz * s)); g.stroke(); }
+        s0 = Math.max(s0, e);
+      }
+    }
+    g.setLineDash([]);
+    for (const { gt, a, b } of gaps) {
+      if (gt.kind === 'hole') continue;
+      for (const p of [a, b]) { g.fillStyle = C.out; g.strokeStyle = '#f2eee0'; g.lineWidth = 1.5; g.fillRect(X(p[0]) - 4, Y(p[1]) - 4, 8, 8); g.strokeRect(X(p[0]) - 4, Y(p[1]) - 4, 8, 8); }
+      if (gt.rail) { // a sliding gate: its leaf parked along the fence
+        const v = Math.abs(a[0] - b[0]) < 0.01, top = a[1] > b[1] ? a : b;
+        g.strokeStyle = '#f2eee0'; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(X(top[0]) + (v ? 3 : 0), Y(top[1])); g.lineTo(X(top[0]) + (v ? 3 : 0), Y(top[1] + Math.hypot(a[0] - b[0], a[1] - b[1]))); g.stroke();
+      }
+    }
+  }
+
+  // Footbridge: deck and stairs (stairs drawn with treads).
+  {
+    const d = plan.BRIDGE.deck;
+    g.fillStyle = C.bridge; g.fillRect(...rect(d)); g.strokeStyle = '#8f8d84'; g.lineWidth = 1.2; g.strokeRect(...rect(d));
+    for (const s of plan.BRIDGE.stairs) {
+      const [x, y, w, h] = rect(s.rect);
+      g.fillStyle = '#3a3c34'; g.fillRect(x, y, w, h); g.strokeStyle = '#8f8d84'; g.strokeRect(x, y, w, h);
+      g.strokeStyle = '#6f6d64'; g.lineWidth = 1;
+      if (w > h) for (let k = x + 3; k < x + w; k += 3) { g.beginPath(); g.moveTo(k, y); g.lineTo(k, y + h); g.stroke(); }
+      else for (let k = y + 3; k < y + h; k += 3) { g.beginPath(); g.moveTo(x, k); g.lineTo(x + w, k); g.stroke(); }
+    }
+  }
+  // Vehicles and trees.
+  for (const v of plan.VEHICLES) {
+    const [x, y, w, h] = rect(v.rect);
+    g.fillStyle = v.color; g.fillRect(x, y, w, h); g.strokeStyle = '#2a2926'; g.lineWidth = 1.5; g.strokeRect(x, y, w, h);
+    const cab = 2.2 * S; g.fillStyle = '#c8be96';
+    if (v.cab === 'z0') g.fillRect(x, y + h - cab, w, cab); else g.fillRect(x, y, w, cab);
+  }
+  for (const [x, z] of plan.TREES) {
+    g.fillStyle = C.tree; g.strokeStyle = '#2a1d14'; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(X(x), Y(z), 1.4 * S, 0, Math.PI * 2); g.fill(); g.stroke();
+  }
+
+  // Labels.
+  const font = (px, bold = true) => `${bold ? '600 ' : ''}${px}px "DejaVu Sans", Arial, sans-serif`;
+  function fitText(lines, maxW, maxH, start = 14) {
+    for (let px = start; px >= 7; px -= 0.5) {
+      g.font = font(px);
+      const w = Math.max(...lines.map((l) => g.measureText(l).width));
+      if (w <= maxW && lines.length * px * 1.2 <= maxH) return px;
+    }
+    return 0;
+  }
+  function text(str, x, y, px, color, opts = {}) {
+    const lines = str.split('\n');
+    g.font = font(px, opts.bold !== false); g.textAlign = opts.align || 'center'; g.textBaseline = 'middle';
+    lines.forEach((l, k) => {
+      const yy = y + (k - (lines.length - 1) / 2) * px * 1.2;
+      if (opts.shadow) { g.fillStyle = 'rgba(0,0,0,0.75)'; g.fillText(l, x + 1, yy + 1); }
+      g.fillStyle = color; g.fillText(l, x, yy);
+    });
+  }
+  for (const a of plan.AREAS.filter((a) => a.label)) {
+    const [cx, cz] = a.labelAt || [(a.rect.x0 + a.rect.x1) / 2, (a.rect.z0 + a.rect.z1) / 2];
+    text(a.label, X(cx), Y(cz), 14, '#b9bca6', { shadow: true });
+  }
+  for (const i of items) {
+    if (!i.label) continue;
+    const [x, y, w, h] = rect(i.rect);
+    const lines = i.label.split('\n');
+    const dark = LIGHT.has(i.kind) || i.kind === 'scale';
+    const color = i.kind === 'scale' ? '#e8e4d6' : dark ? C.darkText : C.text;
+    if (i.kind === 'table') {
+      g.save(); g.translate(x + w / 2, y + h / 2 - 20); g.rotate(-Math.PI / 2);
+      text(i.label, 0, 0, 16, '#fff2ea'); g.restore(); continue;
+    }
+    if (i.labelOut) { text(i.label, X((i.rect.x0 + i.rect.x1) / 2 + i.labelOut[0]), Y((i.rect.z0 + i.rect.z1) / 2 + i.labelOut[1]), 10.5, C.text, { shadow: true }); continue; }
+    const [cx, cz] = i.labelAt || [(i.rect.x0 + i.rect.x1) / 2, (i.rect.z0 + i.rect.z1) / 2];
+    const px = fitText(lines, w - 6, h - 4, i.big ? 22 : 14);
+    if (px) text(i.label, X(cx), Y(cz), px, color, { shadow: !dark });
+    else text(i.label, X(cx), y + h + 10, 10, C.text, { shadow: true });
+  }
+  for (const i of items.filter((i) => i.label2)) text(i.label2, X(i.rect.x0) - 4, Y((i.rect.z0 + i.rect.z1) / 2), 10, C.text, { align: 'right', shadow: true });
+  // Track numbers in the hall, the siding, turnouts, the derailer, gates.
+  plan.TRACKS.filter((t) => /^t\d$/.test(t.id)).forEach((t) => text(`tor ${t.id.slice(1)}`, X(-83), Y(t.pts[0].z + 1.4), 10, '#ffe0c0', { align: 'left', shadow: true }));
+  text('tory wózków (11 m)', X(-0.5), Y(39.7), 9.5, '#ffe0c0', { shadow: true });
+  for (const t of plan.TURNOUTS) {
+    g.fillStyle = '#ffb86a'; g.beginPath(); g.arc(X(t.x), Y(t.z), 3, 0, Math.PI * 2); g.fill();
+    text(t.label || t.id, X(t.x), Y(t.z) + (t.id === 'Z5' ? 13 : -10), 10.5, '#ffcf9a', { shadow: true });
+  }
+  text('wykolejnica', X(plan.DERAILER.x), Y(plan.DERAILER.z) + 14, 10, '#f2c230', { shadow: true });
+  text('tor dojazdowy: R150 · prosta 10 m · R150 · rozjazd 1:9', X(58), Y(17.6), 10.5, '#ffcf9a', { shadow: true });
+  text('bocznica magazynu (rozjazd za krawędzią, w mgle)', X(78), Y(24.2), 9.5, '#ffcf9a', { shadow: true });
+  for (const f of plan.FENCES) for (const gt of f.gates) {
+    if (gt.labelAt) { text(gt.label, X(gt.labelAt[0]), Y(gt.labelAt[1]), 10.5, C.text, { shadow: true, align: gt.align || 'center' }); continue; }
+    const [x, z] = gt.span ? [(gt.span[0][0] + gt.span[1][0]) / 2, (gt.span[0][1] + gt.span[1][1]) / 2] : gt.at;
+    const right = x > 20;
+    text(gt.label, X(x) + (right ? 8 : 0), Y(z) + (right ? 0 : (z > 150 ? 12 : 0)), 10.5, C.text, { shadow: true, align: right ? 'left' : 'center' });
+  }
+  for (const n of plan.NOTES) {
+    g.save(); g.translate(X(n.at[0]), Y(n.at[1])); if (n.rot) g.rotate(n.rot);
+    text(n.text, 0, 0, n.small ? 10 : 11.5, n.color || C.text, { shadow: !n.dark, align: n.alignRight ? 'right' : 'center' });
+    g.restore();
+  }
+  // Axis numbers (metres, as in the game).
+  for (let x = -80; x <= 80; x += 20) text(String(x), X(x), H - 8, 10, 'rgba(255,255,255,0.45)', { bold: false });
+  for (let z = -20; z <= 140; z += 20) text(String(z), 4, Y(z), 10, 'rgba(255,255,255,0.45)', { bold: false, align: 'left' });
+  g.restore();
+
+  drawPanel(g, W, H, plan, checks, text);
+}
+
+function drawPanel(g, W, H, plan, checks, text) {
+  const x0 = W, pad = 18;
+  g.fillStyle = C.panel; g.fillRect(x0, 0, PANEL, H);
+  g.strokeStyle = '#3a3c34'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + 1, 0); g.lineTo(x0 + 1, H); g.stroke();
+  let y = 30;
+  const left = (str, px, color, bold = true) => { text(str, x0 + pad, y, px, color, { align: 'left', bold }); y += px * 1.45; };
+  left('Depo – plan nr 6', 24, '#ffffff');
+  left('wersja generowana z danych (tools/depot-plan.html)', 12, '#b9bca6', false);
+  left('osie jak w grze: x na wschód, z na północ · siatka 10 m', 12, '#b9bca6', false);
+  y += 4;
+  // Scale bar and north arrow.
+  g.fillStyle = '#c9c6b8'; g.strokeStyle = '#c9c6b8'; g.lineWidth = 1;
+  for (let k = 0; k < 5; k++) { g.fillStyle = k % 2 ? '#0d0e0b' : '#c9c6b8'; g.fillRect(x0 + pad + k * 10 * SCALE, y, 10 * SCALE, 6); g.strokeRect(x0 + pad + k * 10 * SCALE, y, 10 * SCALE, 6); }
+  text('0', x0 + pad, y + 16, 10, '#c9c6b8', { bold: false }); text('50 m', x0 + pad + 50 * SCALE, y + 16, 10, '#c9c6b8', { bold: false });
+  g.fillStyle = '#c9c6b8'; g.beginPath(); g.moveTo(x0 + PANEL - 40, y - 18); g.lineTo(x0 + PANEL - 48, y + 4); g.lineTo(x0 + PANEL - 32, y + 4); g.fill();
+  text('N', x0 + PANEL - 40, y + 16, 12, '#c9c6b8');
+  y += 40;
+
+  left('Legenda', 15, '#ffffff');
+  const sw = (fill, label, draw) => {
+    if (draw) draw(x0 + pad, y - 7); else { g.fillStyle = fill; g.fillRect(x0 + pad, y - 7, 22, 14); g.strokeStyle = '#2a2926'; g.strokeRect(x0 + pad, y - 7, 22, 14); }
+    text(label, x0 + pad + 32, y, 12, '#e8e4d6', { align: 'left', bold: false }); y += 19;
+  };
+  sw(C.old, 'obecny budynek (zostaje / przeniesiony)');
+  sw(C.oldObj, 'obecny obiekt (zostaje / przeniesiony)');
+  sw(C.new, 'nowy budynek');
+  sw(C.hall, 'nowa część zespołu hal');
+  sw(C.lot, 'plac, skład, stojaki (niskie)');
+  sw(C.road, 'droga (w skali)');
+  sw(null, 'tory obecne / nowe', (x, yy) => {
+    g.strokeStyle = C.trackOld; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, yy + 3); g.lineTo(x + 22, yy + 3); g.stroke();
+    g.strokeStyle = C.trackNew; g.beginPath(); g.moveTo(x, yy + 11); g.lineTo(x + 22, yy + 11); g.stroke();
+  });
+  sw(null, 'kozioł oporowy (koniec toru)', (x, yy) => { g.strokeStyle = C.trackNew; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, yy + 7); g.lineTo(x + 18, yy + 7); g.stroke(); g.strokeStyle = '#f2eee0'; g.lineWidth = 4; g.beginPath(); g.moveTo(x + 18, yy); g.lineTo(x + 18, yy + 14); g.stroke(); });
+  sw(null, 'płot, brama (słupki), dziura', (x, yy) => { g.strokeStyle = C.fence; g.setLineDash([7, 4]); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, yy + 7); g.lineTo(x + 22, yy + 7); g.stroke(); g.setLineDash([]); });
+  sw(null, 'rury: ciepłociąg / sprężone powietrze / olej', (x, yy) => { g.setLineDash([2, 4]); g.lineWidth = 2; for (const [c, o] of [['#d9c27a', 2], ['#9fc0c9', 7], ['#ffb86a', 12]]) { g.strokeStyle = c; g.beginPath(); g.moveTo(x, yy + o); g.lineTo(x + 22, yy + o); g.stroke(); } g.setLineDash([]); });
+  y += 10;
+
+  const { bad, done } = checks;
+  left(bad.length ? `Sprawdzenie automatyczne: ${bad.length} problemów` : 'Sprawdzone automatycznie: wszystko OK', 15, bad.length ? '#ff7a6a' : '#9fd08a');
+  const wrap = (str, px, color, indent = 0) => {
+    g.font = `${px}px "DejaVu Sans", Arial, sans-serif`;
+    const words = str.split(' '); let line = '';
+    for (const w of words) {
+      const t = line ? `${line} ${w}` : w;
+      if (g.measureText(t).width > PANEL - pad * 2 - indent) { text(line, x0 + pad + indent, y, px, color, { align: 'left', bold: false }); y += px * 1.35; line = w; } else line = t;
+    }
+    if (line) { text(line, x0 + pad + indent, y, px, color, { align: 'left', bold: false }); y += px * 1.35; }
+  };
+  for (const b of bad.slice(0, 14)) wrap(`✗ ${b.msg}`, 12, '#ff9a8a', 0);
+  for (const d of done) wrap(`✓ ${d}`, 12, '#c7dcb8', 0);
+  y += 10;
+
+  left('Zmiany względem szkicu z PR #367', 15, '#ffffff');
+  for (const l of plan.CHANGES) { wrap(`• ${l}`, 12, '#e8e4d6'); y += 2; }
+  y += 8;
+  left('Ciągi logistyczne', 15, '#ffffff');
+  for (const l of plan.LOGISTICS) { wrap(`• ${l}`, 12, '#e8e4d6'); y += 2; }
+  y += 8;
+  left('Do etapu w grze', 15, '#ffffff');
+  for (const l of plan.GAME_NOTES) { wrap(`• ${l}`, 12, '#d9c27a'); y += 2; }
+}

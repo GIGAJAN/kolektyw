@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Złomiarz — plan depo nr 6</title>
+  <style>
+    html, body { margin: 0; background: #0d0e0b; }
+    canvas { display: block; max-width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <canvas id="plan"></canvas>
+  <script type="module">
+    // The depot plan no. 6, drawn from data (tools/depot-plan/plan6.js) and checked automatically.
+    // Change the numbers in plan6.js and reload: the panel on the right lists every problem found.
+    import * as plan from './depot-plan/plan6.js';
+    import { runChecks } from './depot-plan/checks.js';
+    import { drawPlan } from './depot-plan/draw.js';
+    const checks = runChecks(plan);
+    drawPlan(document.getElementById('plan'), plan, checks);
+    for (const b of checks.bad) console.warn(`[plan] ${b.group}: ${b.msg}`);
+    window.planReady = true;
+  </script>
+</body>
+</html>
