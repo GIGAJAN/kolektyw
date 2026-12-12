@@ -1,0 +1,64 @@
+# An item lying on the floor: look at it, press E, it goes into the bag (GameState.bag_add).
+# Placeholder low-poly shape in the item's ICONS skin colour (data/inventory.json); a too heavy item stays.
+extends Node3D
+
+const GameData := preload("res://scripts/game_data.gd")
+const InteractableScript := preload("res://scripts/interactable.gd")
+
+var item_id := ""
+var spot_id := ""
+var place_id := ""
+var dropped := false  # thrown out of the bag by the player (kept in GameState "dropped", not "picked")
+
+func _ready() -> void:
+	var name_pl := String(GameData.load_data("items")["ITEMS"][item_id]["name"])
+	var icon := (GameData.load_data("inventory")["ICONS"] as Dictionary).get(item_id, {}) as Dictionary
+	var col := Color(String(icon.get("skin", "#cdb98a")))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = col
+	mat.roughness = 1.0
+	var mesh := MeshInstance3D.new()
+	var half_h := 0.05
+	match String(icon.get("shape", "disc")):
+		"coil":  # a flat ring of cord
+			var t := TorusMesh.new()
+			t.inner_radius = 0.1
+			t.outer_radius = 0.22
+			t.rings = 10
+			t.ring_segments = 6
+			mesh.mesh = t
+			half_h = 0.06
+		"bundle":  # a short thick roll of cable lying on its side
+			var c := CylinderMesh.new()
+			c.top_radius = 0.1
+			c.bottom_radius = 0.1
+			c.height = 0.4
+			c.radial_segments = 8
+			mesh.mesh = c
+			mesh.rotation.z = PI * 0.5
+			half_h = 0.1
+		_:  # medal: a small disc
+			var d := CylinderMesh.new()
+			d.top_radius = 0.07
+			d.bottom_radius = 0.07
+			d.height = 0.02
+			d.radial_segments = 10
+			mesh.mesh = d
+			half_h = 0.01
+	mesh.material_override = mat
+	mesh.position.y = half_h
+	add_child(mesh)
+	var it := InteractableScript.new()
+	it.prompt_text = "Podnieś: " + name_pl
+	it.hold_seconds = 0.0
+	it.add_box(Vector3(0.6, 0.4, 0.6), Vector3(0, 0.15, 0))
+	add_child(it)
+	it.used.connect(_on_used)
+
+func _on_used() -> void:
+	if get_node("/root/GameState").bag_add(item_id):
+		if dropped:
+			get_node("/root/GameState").remove_dropped(place_id, spot_id)
+		else:
+			get_node("/root/GameState").mark_picked(place_id, spot_id)
+		queue_free()

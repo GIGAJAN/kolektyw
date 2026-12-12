@@ -3,11 +3,16 @@
 # Saved to user://save.json as { version, ...state }. Item/metal helpers are ported 1:1; the rest of the logic comes later.
 extends Node
 
+const GameData := preload("res://scripts/game_data.gd")
+
 const SAVE_PATH := "user://save.json"
 const SAVE_VERSION := 1  # bump when the saved shape changes in a way old saves can't cope with
 const DEFAULT_PLACE := "cellar"
 
 var state: Dictionary = {}
+
+signal bag_changed
+signal bag_refused(item_id: String)  # tried to pick up something too heavy
 
 func _init() -> void:
 	reset_state()
@@ -22,6 +27,9 @@ func _fresh_state() -> Dictionary:
 		"heat": 0,
 		"summons": false,
 		"inventory": [],  # [{ "item": "extension_cord", "count": 2 }]
+		"bag": [],  # the raid bag: item ids in pickup order (separate from the cellar stash above)
+		"picked": {},  # world pickups already taken: { "testBuilding": ["it1"] }
+		"dropped": {},  # pieces thrown out of the bag, per place: { "testBuilding": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
 		"metals": {},  # kg: { "copper_burnt": 0.8 }
 		"prices": {},
 		"priceHistory": {},
@@ -104,6 +112,82 @@ func count_item(item_id: String) -> int:
 		if e["item"] == item_id:
 			return int(e["count"])
 	return 0
+
+# ---- The bag (src/raid/bag.js): a weight-limited list of item ids ----
+
+func bag_capacity() -> float:
+	return float(GameData.load_data("player")["PLAYER"]["bagCapacityKg"])
+
+func _item_weight(item_id: String) -> float:
+	return float(GameData.load_data("items")["ITEMS"][item_id]["weightKg"])
+
+func bag_weight() -> float:
+	var kg := 0.0
+	for id in state["bag"]:
+		kg += _item_weight(String(id))
+	return kg
+
+# Small tolerance so 20.0 kg still fits in a 20 kg bag despite rounding.
+func bag_fits(item_id: String) -> bool:
+	return bag_weight() + _item_weight(item_id) <= bag_capacity() + 1e-9
+
+func bag_add(item_id: String) -> bool:
+	if not bag_fits(item_id):
+		bag_refused.emit(item_id)
+		return false
+	state["bag"].append(item_id)
+	bag_changed.emit()
+	return true
+
+# Takes one piece out (index in pickup order) and returns its id ("" if no such piece).
+func bag_remove_at(index: int) -> String:
+	var bag: Array = state["bag"]
+	if index < 0 or index >= bag.size():
+		return ""
+	var id := String(bag[index])
+	bag.remove_at(index)
+	bag_changed.emit()
+	return id
+
+# Throws piece number `index` out of the bag onto the floor of a place. Returns the new "dropped" entry ({} if no such piece).
+func bag_drop(index: int, place_id: String, pos: Vector3) -> Dictionary:
+	var id := bag_remove_at(index)
+	if id == "":
+		return {}
+	var list: Array = _dropped_list(place_id)
+	var n := 0
+	for e in list:  # the next free "d<number>" in this place
+		n = maxi(n, int(String(e["uid"]).substr(1)))
+	var entry := {"uid": "d%d" % (n + 1), "item": id, "pos": [pos.x, pos.y, pos.z]}
+	list.append(entry)
+	return entry
+
+func dropped_in(place_id: String) -> Array:
+	return (state["dropped"] as Dictionary).get(place_id, [])
+
+func _dropped_list(place_id: String) -> Array:
+	var d: Dictionary = state["dropped"]
+	if not d.has(place_id):
+		d[place_id] = []
+	return d[place_id]
+
+# A dropped piece was picked up again.
+func remove_dropped(place_id: String, uid: String) -> void:
+	var list: Array = dropped_in(place_id)
+	for i in list.size():
+		if list[i]["uid"] == uid:
+			list.remove_at(i)
+			return
+
+func is_picked(place_id: String, spot_id: String) -> bool:
+	return spot_id in (state["picked"] as Dictionary).get(place_id, [])
+
+func mark_picked(place_id: String, spot_id: String) -> void:
+	var picked: Dictionary = state["picked"]
+	if not picked.has(place_id):
+		picked[place_id] = []
+	if not spot_id in picked[place_id]:
+		picked[place_id].append(spot_id)
 
 # ---- Metals (kg) ----
 

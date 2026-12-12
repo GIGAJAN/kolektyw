@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/retro_pass.gd" id="5_56836"]
 [ext_resource type="Script" path="res://scripts/place_door.gd" id="8_door01"]
 [ext_resource type="Script" path="res://scripts/place_sounds.gd" id="6_jvi6a"]
+[ext_resource type="Script" path="res://scripts/pickup_spawner.gd" id="9_pick01"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g6tlc"]
 size = Vector3(0.3, 5, 16)
@@ -397,3 +398,7 @@ script = ExtResource("6_jvi6a")
 place_id = "testBuilding"
 
 [editable path="Player"]
+
+[node name="Pickups" type="Node3D" parent="."]
+script = ExtResource("9_pick01")
+place_id = "testBuilding"

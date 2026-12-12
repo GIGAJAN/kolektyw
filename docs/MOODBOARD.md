@@ -80,6 +80,9 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#2f322d](https://placehold.co/60x30/2f322d/2f322d.png) | `#2f322d` | Fog of those buildings' yards: a little lighter than the old `#2b2d27`, so depth reads (`src/data/generator.js`) |
 | ![#35302a](https://placehold.co/60x30/35302a/35302a.png) | `#35302a` | A filled square in the backpack grid (lighter `#3f382b` under the mouse, `#4a3f2c` when picked); empty squares are the inset `#2f2a21` (`src/raid/inventory.js`) |
 | ![#41463a](https://placehold.co/60x30/41463a/41463a.png) | `#41463a` | The backpack's flap and front pocket, a shade darker than its guard-green canvas `#4a4f3f` (`src/raid/inventoryIcons.js`) |
+| ![#b8662e](https://placehold.co/60x30/b8662e/b8662e.png) | `#b8662e` | Darker copper in the bag icons: the medal's centre; also motor windings and the catenary wire (`src/raid/inventoryIcons.js`, `src/data/inventory.js`) |
+| ![#c8a050](https://placehold.co/60x30/c8a050/c8a050.png) | `#c8a050` | Dull brass: every other coin in the old-coins icon (`src/raid/inventoryIcons.js`) |
+| ![#c4c8c9](https://placehold.co/60x30/c4c8c9/c4c8c9.png) | `#c4c8c9` | Bright aluminium: the bowls of the silver-spoons icon (`src/raid/inventoryIcons.js`) |
 | ![#2e2620](https://placehold.co/60x30/2e2620/2e2620.png) | `#2e2620` | Soot and grime: smears on the first-person hands and the work-jacket sleeve (`godot/scripts/fp_hand.gd`) |
 | ![#d9583b](https://placehold.co/60x30/d9583b/d9583b.png) | `#d9583b` | Warning red: a full bag's bar and its strained seams, and the **red flashlight filter** (a dim red beam) (`src/raid/bag.js`, `src/data/flashlight.js`) |
 | ![#c8d6e8](https://placehold.co/60x30/c8d6e8/c8d6e8.png) | `#c8d6e8` | Cold pale blue: daylight spilling down the cellar stairs, and the **cold bulb** beam (`src/cellar/cellarScene.js`, `src/data/flashlight.js`) |
