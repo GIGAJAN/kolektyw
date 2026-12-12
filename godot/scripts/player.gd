@@ -186,6 +186,27 @@ func _process(_delta: float) -> void:
 		if _hands_view.size != win:
 			_hands_view.size = win
 
+# G: let go of the torch (it is its own object, scenes/torch.tscn): it falls in front of you and keeps its own beam. E: pick it up again.
+func _drop_torch() -> void:
+	if _hands == null or not _hands.has_method("holding") or not bool(_hands.call("holding")):
+		return
+	var b := Basis(Vector3.UP, rotation.y)  # level, lens forward: it lands flat
+	var at := Transform3D(b, _camera.global_position - _camera.global_transform.basis.z * 0.7 + Vector3(0.0, -0.15, 0.0))
+	_hands.call("drop_torch", get_parent(), at)
+	_flashlight.visible = false  # the held beam is gone; the dropped torch has its own
+
+func _take_torch() -> void:
+	if _hands == null or not _hands.has_method("holding") or bool(_hands.call("holding")):
+		return
+	var forward := -_camera.global_transform.basis.z
+	for t in get_tree().get_nodes_in_group("torch_item"):
+		var to := (t as Node3D).global_position - _camera.global_position
+		if to.length() <= 2.2 and forward.angle_to(to) <= deg_to_rad(35.0):
+			_hands.call("take_torch", t)
+			_flashlight.visible = true
+			_hands.call("set_torch", true)
+			return
+
 # Door hook (place_door.gd): the left hand pushes. Returns true if there are hands to show (the caller waits a moment).
 func hand_door_push() -> bool:
 	if _hands == null:
@@ -230,7 +251,13 @@ func _input(event: InputEvent) -> void:
 				if _crouched and not _room_to_stand():
 					return  # no room to stand
 				_crouch_toggle = not _crouch_toggle
+			KEY_G:
+				_drop_torch()
+			KEY_E:
+				_take_torch()  # (doors also use E: place_door.gd; a torch is only taken when you look at it from close by)
 			KEY_F:
+				if _hands != null and _hands.has_method("holding") and not _hands.call("holding"):
+					return  # no torch in the hand
 				_flashlight.visible = not _flashlight.visible
 				if _hands != null:
 					_hands.call("set_torch", _flashlight.visible)  # the torch hand slides up or down

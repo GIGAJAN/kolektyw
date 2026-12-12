@@ -1,0 +1,17 @@
+[gd_scene load_steps=3 format=3]
+
+; The torch as a physical object: see scripts/torch.gd. The collision is a cylinder along the torch axis (z), 25 cm long, 4.6 cm across.
+
+[ext_resource type="Script" path="res://scripts/torch.gd" id="1_torch"]
+
+[sub_resource type="CylinderShape3D" id="shape_torch"]
+height = 0.25
+radius = 0.023
+
+[node name="Torch" type="RigidBody3D"]
+mass = 0.4
+script = ExtResource("1_torch")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -0.0245)
+shape = SubResource("shape_torch")
