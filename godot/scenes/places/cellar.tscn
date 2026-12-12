@@ -139,13 +139,13 @@ size = Vector3(0.33, 0.3, 0.34)
 size = Vector3(0.33, 0.3, 0.34)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_efdf0"]
-size = Vector3(0.5, 1, 0.9)
+size = Vector3(0.9, 1, 0.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_6rais"]
 size = Vector3(0.85, 0.99, 0.55)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8w4wd"]
-size = Vector3(0.95, 1.1, 0.94)
+size = Vector3(0.94, 1.1, 0.95)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_q6g8g"]
 size = Vector3(0.56, 1.75, 0.56)
@@ -411,25 +411,25 @@ place_id = "cellar"
 [node name="Props" type="Node3D" parent="." unique_id=2128741799]
 
 [node name="MetalLockerStorage0" type="Node3D" parent="Props" unique_id=1410488008 instance=ExtResource("8_s1wro")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0, -4.66)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.64, 0, -4.6)
 
 [node name="Collider_MetalLockerStorage1" type="StaticBody3D" parent="Props" unique_id=610567450]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.9, -4.66)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.64, 0.9, -4.6)
 
 [node name="Shape" type="CollisionShape3D" parent="Props/Collider_MetalLockerStorage1" unique_id=225418110]
 shape = SubResource("BoxShape3D_dotxc")
 
 [node name="Bucket1" type="Node3D" parent="Props" unique_id=1092863932 instance=ExtResource("9_i18lr")]
-transform = Transform3D(0.404, 0, 0, 0, 0.404, 0, 0, 0, 0.404, 1.65, 0, -4.7)
+transform = Transform3D(0.404, 0, 0, 0, 0.404, 0, 0, 0, 0.404, 2.15, 0, -4.7)
 
 [node name="Collider_Bucket2" type="StaticBody3D" parent="Props" unique_id=1942742492]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 0.15, -4.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.15, 0.15, -4.7)
 
 [node name="Shape" type="CollisionShape3D" parent="Props/Collider_Bucket2" unique_id=1708277568]
 shape = SubResource("BoxShape3D_cielw")
 
 [node name="Shovel2" type="Node3D" parent="Props" unique_id=1828688026 instance=ExtResource("10_lc3cs")]
-transform = Transform3D(1, 0, 0, 0, 0.9848077, 0.17364818, 0, -0.17364818, 0.9848077, 2.05, 0, -4.88)
+transform = Transform3D(1, 0, 0, 0, 0.9848077, 0.17364818, 0, -0.17364818, 0.9848077, 2.5, 0, -4.88)
 
 [node name="Bucket3" type="Node3D" parent="Props" unique_id=400248221 instance=ExtResource("9_i18lr")]
 transform = Transform3D(0.30948198, 0, 0.2596862, 0, 0.404, 0, -0.2596862, 0, 0.30948198, -0.9, 0, -0.7)
@@ -441,37 +441,37 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.15, -0.7)
 shape = SubResource("BoxShape3D_x0nd2")
 
 [node name="ChestOfDrawers4" type="Node3D" parent="Props" unique_id=1792894707 instance=ExtResource("11_3vnsu")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.73, 0, 0.35)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.2, 0, 4.75)
 
 [node name="Collider_chest_of_drawers5" type="StaticBody3D" parent="Props" unique_id=1789786383]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.73, 0.5, 0.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0.5, 4.75)
 
 [node name="Shape" type="CollisionShape3D" parent="Props/Collider_chest_of_drawers5" unique_id=124050809]
 shape = SubResource("BoxShape3D_efdf0")
 
 [node name="TvCabinetCrt5" type="Node3D" parent="Props" unique_id=213106774 instance=ExtResource("12_axw0y")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.7, 0, 4.62)
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.95, 0, 4.72)
 
 [node name="Collider_tv_cabinet_crt6" type="StaticBody3D" parent="Props" unique_id=664840555]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0.495, 4.62)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.495, 4.72)
 
 [node name="Shape" type="CollisionShape3D" parent="Props/Collider_tv_cabinet_crt6" unique_id=83237013]
 shape = SubResource("BoxShape3D_6rais")
 
 [node name="WritingBureau6" type="Node3D" parent="Props" unique_id=76071842 instance=ExtResource("13_5xpdi")]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -2.1, 0, 4.5)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.53, 0, 0.6)
 
 [node name="Collider_writing_bureau7" type="StaticBody3D" parent="Props" unique_id=1368777693]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0.55, 4.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.53, 0.55, 0.6)
 
 [node name="Shape" type="CollisionShape3D" parent="Props/Collider_writing_bureau7" unique_id=853741304]
 shape = SubResource("BoxShape3D_8w4wd")
 
 [node name="CoatStand7" type="Node3D" parent="Props" unique_id=256052634 instance=ExtResource("14_342wi")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 0, 2.42)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0, 4.7)
 
 [node name="Collider_coat_stand8" type="StaticBody3D" parent="Props" unique_id=163684362]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 0.875, 2.42)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.1, 0.875, 4.7)
 
 [node name="Shape" type="CollisionShape3D" parent="Props/Collider_coat_stand8" unique_id=2071370756]
 shape = SubResource("BoxShape3D_q6g8g")
