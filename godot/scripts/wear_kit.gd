@@ -113,7 +113,7 @@ static func grime(img: Image, seed: int, frac := 0.2) -> void:
 	for y in range(y0, h):
 		var t := float(y - y0) / maxf(1.0, h - y0)
 		for x in w:
-			var k := 1.0 - (0.08 + 0.3 * t * t) * rng.randf_range(0.7, 1.0)
+			var k := 1.0 - 0.38 * t * t * rng.randf_range(0.7, 1.0)  # starts at 0: no visible seam line
 			var c := img.get_pixel(x, y)
 			img.set_pixel(x, y, shade(c, k))
 
@@ -238,6 +238,8 @@ static func stencil_text(img: Image, text: String, pos: Vector2, px_size: float,
 # ---- ready-made base textures ----
 
 # kind: "concrete", "rust", "wood", "paint_green", "paper". Square, opaque, never flat.
+# These are TILING bases: no grime band or edge chips here (they would repeat on every tile). Those go on a prop's
+# own decal (PROP_STYLE_LESSONS "Base + decal"). TODO stage 2: make the noise seamless before tiling on walls.
 static func base_texture(kind: String, size: int, seed: int) -> ImageTexture:
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	var rng := _rng(seed + 11)
@@ -256,15 +258,11 @@ static func base_texture(kind: String, size: int, seed: int) -> ImageTexture:
 			for y in size:  # grain runs along x: noise stretched in that direction
 				for x in size:
 					img.set_pixel(x, y, shade(img.get_pixel(x, y), 1.0 + gr.get_noise_2d(x * 0.15, y * 2.0) * 0.18))
-			grime(img, seed + 3, 0.15)
 		"paint_green":
 			blotches(img, Palette.GAS_BOTTLE_GREEN, seed, 0.09)
-			edge_chips(img, Palette.RUST, seed + 1, size * 0.06, 0.8)
-			grime(img, seed + 2, 0.25)
 		"paper":
 			blotches(img, Palette.PAPER.lerp(Palette.TEXT_PAPER, 0.12), seed, 0.07)
 		_:  # concrete
 			blotches(img, Palette.CONCRETE, seed, 0.10)
 			scratches(img, Rect2i(0, 0, size, size), seed + 1, maxi(1, size / 24))
-			grime(img, seed + 2, 0.2)
 	return to_texture(img, 1)
