@@ -183,29 +183,49 @@ static func _concrete(d: PackedFloat32Array, n: int, seed: int, rng: RandomNumbe
 	for i in 2:  # hairline cracks (few: they repeat with every tile)
 		_crack(d, n, Vector2(rng.randf() * n, rng.randf() * n), rng.randi_range(n / 6, n / 3), 0.7, rng)
 
-# Courses of bricks: each brick its own darkness, a lighter mortar gap, soot and chips on top.
+# Courses of bricks (course = 16 px, brick = 4 courses long). The character comes from each BRICK, not from big blotches
+# (those would repeat as an obvious grid): its own tone, a few sooty ones, chipped corners, mortar of varying depth,
+# and only small soft stains.
 static func _brick(d: PackedFloat32Array, n: int, seed: int, rng: RandomNumberGenerator) -> void:
-	var rows := 16
-	var rh := n / rows
-	var bw := n / 4
-	var soot := _fbm(n, n, seed + 1, n / 3.0, 3)
-	var fine := _fbm(n, n, seed + 2, n / 12.0, 2)
-	var shade: Array[float] = []
-	for i in rows * 4:
-		shade.append(rng.randf_range(0.0, 0.7))
+	var rh := 16
+	var rows := n / rh
+	var bw := rh * 4
+	var cols := n / bw
+	var fine := _fbm(n, n, seed + 1, 12.0, 2)    # grain inside a brick
+	var stain := _fbm(n, n, seed + 2, 40.0, 2)   # small soft stains, nothing bigger than about a brick
+	var tone: Array[float] = []
+	for i in rows * cols:
+		var t := rng.randf_range(0.1, 0.45)
+		if rng.randf() < 0.12:
+			t += rng.randf_range(0.25, 0.4)  # a sooty brick
+		tone.append(t)
+	var mortar_depth: Array[float] = []
+	for i in rows * cols:
+		mortar_depth.append(rng.randf_range(0.0, 0.35) if rng.randf() < 0.25 else rng.randf_range(0.02, 0.12))  # some joints are deeper
 	for y in n:
 		var row := y / rh
 		var off := (bw / 2) if row % 2 == 1 else 0
 		for x in n:
 			var bx := (x + off) % n
-			var col := bx / bw
-			var mortar := (y % rh) < 2 or (bx % bw) < 2
+			var id := row * cols + bx / bw
 			var i := y * n + x
-			if mortar:
-				d[i] = 0.02 + 0.12 * soot[i]
+			var gap_h := (y % rh) < 2
+			var gap_v := (bx % bw) < 2
+			if gap_h or gap_v:
+				d[i] = mortar_depth[id] + 0.1 * fine[i]
 			else:
-				d[i] = shade[row * 4 + col] * 0.8 + 0.35 * soot[i] * soot[i] + 0.3 * fine[i] * fine[i] + 0.1 * rng.randf()
-	_speckle(d, n, rng, n / 3, 0.8, 2.0, 0.6, 1.0)  # chipped corners and pits
+				# A brick is slightly darker at its bottom edge (shadow in the joint below) and noisier than flat.
+				var edge := 0.08 if (y % rh) > rh - 4 else 0.0
+				d[i] = tone[id] + edge + 0.22 * fine[i] * fine[i] + 0.2 * _smooth(0.5, 0.85, stain[i]) + 0.05 * rng.randf()
+	# Chipped corners: a small dark bite at a few brick corners.
+	for r in rows:
+		for c in cols:
+			if rng.randf() < 0.18:
+				var off := (bw / 2) if r % 2 == 1 else 0
+				var cx := c * bw - off + (bw if rng.randf() < 0.5 else 0) + rng.randi_range(2, 4)
+				var cy := r * rh + (rh if rng.randf() < 0.5 else 0) + rng.randi_range(-2, 2)
+				_dab(d, n, cx, cy, rng.randf_range(2.0, 3.5), rng.randf_range(0.6, 0.9))
+	_speckle(d, n, rng, n / 3, 0.6, 1.4, 0.5, 0.9)  # pits
 
 # A grid of tiles with dark grout, cracked tiles, soap-scum blotches.
 static func _tile(d: PackedFloat32Array, n: int, seed: int, rng: RandomNumberGenerator) -> void:

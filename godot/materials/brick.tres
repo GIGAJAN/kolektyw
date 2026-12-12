@@ -2,15 +2,15 @@
 
 [ext_resource type="Texture2D" path="res://materials/tex/brick.png" id="1_tex"]
 
-; Palette.BRICK (#8a4a35): Brick of the barrel stove. Palette colour x dirty tiling texture (brick, 1.0 m per tile; data/wear_materials.json).
+; Palette.BRICK (#8a4a35): Brick of the barrel stove. Palette colour x dirty tiling texture (brick, 2.0 m per tile; data/wear_materials.json).
 [resource]
-albedo_color = Color(0.6155, 0.3332, 0.2406, 1)
+albedo_color = Color(0.6161, 0.3336, 0.2409, 1)
 metadata/palette_hex = "8a4a35"
-metadata/lift = Vector3(1.3257, 1.3257, 1.3257)
+metadata/lift = Vector3(1.3286, 1.3286, 1.3286)
 albedo_texture = ExtResource("1_tex")
 roughness = 0.9
 metallic_specular = 0.2
-uv1_scale = Vector3(1.0, 1.0, 1.0)
+uv1_scale = Vector3(0.5, 0.5, 0.5)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
 uv1_world_triplanar = true
