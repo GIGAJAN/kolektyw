@@ -68,7 +68,15 @@
     "leanDistance": 0.7,
     "leanRollDeg": 8,
     "leanUp": 0.45,
-    "leanEase": 10
+    "leanEase": 10,
+    "leanHeadRadius": 0.15,
+    "stepCameraLerp": 2.5,
+    "stepMaxSlopeDeg": 40,
+    "ledgeMinRise": 0.4,
+    "ledgeQuickBelow": 1.0,
+    "ledgeRest": 0.25,
+    "coyoteTime": 0.12,
+    "jumpBuffer": 0.12
   },
   "SNEAK_VIGNETTE": {
     "maxAlpha": 0.5,

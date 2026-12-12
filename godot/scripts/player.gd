@@ -1,6 +1,7 @@
 # First-person player (port of src/raid/playerControls.js, phase 1b).
 # Walk / run / crouch / jump / flashlight. All numbers from data/player.json (PLAYER) and data/flashlight.json.
-# Later (not ported yet): slide, prone, mantle, vault, ladders, leaning, load weight, step-up.
+# Also: stair stepping (player_stairs.gd), ledge climb (player_ledge.gd), lean (player_lean.gd), slide (player_slide.gd), coyote time and
+# a jump buffer. Later (not ported yet): prone, window vault, ladders, load weight.
 extends CharacterBody3D
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -11,6 +12,10 @@ const InteractHudScript := preload("res://scripts/interact_hud.gd")
 const BagHudScript := preload("res://scripts/bag_hud.gd")
 const BagWindowScript := preload("res://scripts/bag_window.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const StairsScript := preload("res://scripts/player_stairs.gd")
+const LedgeScript := preload("res://scripts/player_ledge.gd")
+const LeanScript := preload("res://scripts/player_lean.gd")
+const SlideScript := preload("res://scripts/player_slide.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -18,6 +23,7 @@ const PITCH_LIMIT := deg_to_rad(89.0)
 # Feel values that are not in the JS data: metres per head-bob cycle, and Godot light energy per Three.js intensity.
 const STRIDE_LENGTH := 1.6
 const LIGHT_ENERGY_SCALE := 2.5
+const HOVER_PRESS := 0.4  # m/s downwards while hovering over a step edge (see _hover)
 
 var _cfg: Dictionary
 var _walk_speed: float
@@ -44,11 +50,22 @@ var _refill_walking: float
 var _refill_still: float
 var _sprint_again_at: float
 var _mouse_sens: float
+var _coyote_time: float
+var _jump_buffer_time: float
 
 var _eye: float          # current eye height (eased)
 var _crouched := false   # the capsule is the short one
 var _crouch_toggle := false  # C toggles, Ctrl is hold
-var _want_jump := false
+var _jump_buf := 0.0     # seconds a Space press is still "wanted" (jump buffer)
+var _coyote := 0.0       # seconds left in which a jump still works after walking off an edge
+var _hover := 0.0        # seconds after a step-up lift: the feet are just above the tread, count as standing (no gravity)
+var _launch_y := 0.0    # feet height where we last stood on something (a ledge's reach counts from there)
+var _stairs: StairsScript
+var _ledge: LedgeScript
+var _lean: LeanScript
+var _slide: SlideScript
+var _slide_roll := 0.0   # eased camera tilt of the slide
+var _lean_want := Vector2.ZERO  # x: -1 left .. 1 right, y: 0..1 forward (Alt + A / D / W)
 var _stamina := 1.0
 var _winded := false
 var _running := false
@@ -73,6 +90,10 @@ var aimed: InteractableScript:
 
 func _ready() -> void:
 	_load_numbers()
+	_stairs = StairsScript.new(_cfg)
+	_ledge = LedgeScript.new(_cfg)
+	_lean = LeanScript.new(_cfg)
+	_slide = SlideScript.new(_cfg)
 	_eye = _eye_stand
 	_base_fov = _camera.fov
 	_apply_capsule(false)
@@ -129,6 +150,8 @@ func _load_numbers() -> void:
 	_refill_still = float(_cfg["refillStill"])
 	_sprint_again_at = float(_cfg["sprintAgainAt"])
 	_mouse_sens = float(_cfg["mouseSensitivity"])
+	_coyote_time = float(_cfg["coyoteTime"])
+	_jump_buffer_time = float(_cfg["jumpBuffer"])
 
 func _setup_flashlight() -> void:
 	var lamp: Dictionary = (GameData.load_data("flashlight")["LAMPS"] as Dictionary)["hand"] as Dictionary
@@ -302,8 +325,12 @@ func _input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			KEY_SPACE:
-				_want_jump = true
+				_jump_buf = _jump_buffer_time
+			KEY_CTRL:
+				_try_slide(true)  # Ctrl is crouch-hold (polled); pressed while sprinting it is a slide
 			KEY_C:
+				if _try_slide(false):
+					return
 				if _crouched and not _room_to_stand():
 					return  # no room to stand
 				_crouch_toggle = not _crouch_toggle
@@ -323,26 +350,52 @@ func _axis(negative: Key, positive: Key) -> float:
 	return (1.0 if Input.is_physical_key_pressed(positive) else 0.0) - (1.0 if Input.is_physical_key_pressed(negative) else 0.0)
 
 func _physics_process(delta: float) -> void:
-	var on_floor := is_on_floor()
+	var hovering := _hover > 0.0
+	_hover = 0.0 if is_on_floor() else maxf(0.0, _hover - delta)
+	var on_floor := is_on_floor() or hovering
+	var start_floor := on_floor
+	_ledge.tick_rest(delta)
+	if _ledge.active:
+		_climb_tick(delta)
+		return
+	_jump_buf = maxf(0.0, _jump_buf - delta)
+	if on_floor:
+		_coyote = _coyote_time
+		_launch_y = global_position.y
+	else:
+		_coyote = maxf(0.0, _coyote - delta)
+		if _slide.active:
+			_slide.stop()  # slid off an edge
 
-	# Crouch: Ctrl held or C toggled. Standing up needs headroom.
-	var want_crouch := _crouch_toggle or Input.is_physical_key_pressed(KEY_CTRL)
+	# Crouch: Ctrl held or C toggled (a slide keeps you low). Standing up needs headroom.
+	var want_crouch := _crouch_toggle or Input.is_physical_key_pressed(KEY_CTRL) or _slide.active
 	if want_crouch and not _crouched:
 		_apply_capsule(true)
 	elif not want_crouch and _crouched and _room_to_stand():
 		_apply_capsule(false)
 
-	# Jump (Space): needs the ground and room above you; it also gets you out of a crouch.
-	if _want_jump and on_floor and _room_to_stand():
+	# Space facing a ledge (pressed, or held while jumping up to it): climb instead of jumping.
+	if (_jump_buf > 0.0 or Input.is_physical_key_pressed(KEY_SPACE)) and _try_ledge():
+		_climb_tick(delta)
+		return
+
+	# Jump (Space, buffered a moment): the ground or just-left ground (coyote time) and room above; it also gets you out of a crouch.
+	if _jump_buf > 0.0 and (on_floor or _coyote > 0.0) and _room_to_stand():
 		velocity.y = _jump_speed
+		_slide.stop()
 		_crouch_toggle = false
 		if _crouched:
 			_apply_capsule(false)
 		on_floor = false
-	_want_jump = false
+		_coyote = 0.0
+		_jump_buf = 0.0
 
-	# Wanted direction in the body's own frame (-Z is forward).
+	# Wanted direction in the body's own frame (-Z is forward). Alt held: the keys lean the head instead of walking.
+	var alt := Input.is_physical_key_pressed(KEY_ALT) and not _slide.active
 	var input := Vector2(_axis(KEY_A, KEY_D), _axis(KEY_W, KEY_S))
+	_lean_want = Vector2(input.x, maxf(0.0, -input.y)) if alt else Vector2.ZERO
+	if alt:
+		input = Vector2.ZERO
 	if input.length_squared() > 1.0:
 		input = input.normalized()
 	var moving := input.length_squared() > 0.0
@@ -350,7 +403,7 @@ func _physics_process(delta: float) -> void:
 	# Sprint with stamina: runs dry -> winded until it refills a bit.
 	if _winded and _stamina >= _sprint_again_at:
 		_winded = false
-	_running = Input.is_physical_key_pressed(KEY_SHIFT) and moving and not _crouched and not _winded and on_floor
+	_running = Input.is_physical_key_pressed(KEY_SHIFT) and moving and not _crouched and not _winded and on_floor and not _slide.active
 	if _running:
 		_stamina = maxf(0.0, _stamina - delta / _sprint_seconds)
 		if _stamina <= 0.0:
@@ -367,22 +420,42 @@ func _physics_process(delta: float) -> void:
 	var horizontal := Vector2(velocity.x, velocity.z)
 	var ramp := _speed_up_time if moving else _slow_down_time
 	var accel := _run_speed / maxf(ramp, 0.001)
-	if on_floor:
+	var slide_speed := 0.0
+	if _slide.active:
+		slide_speed = _slide.tick(delta)  # locked direction: momentum, no steering
+		horizontal = Vector2(_slide.dir.x, _slide.dir.z) * slide_speed
+	elif on_floor:
 		horizontal = horizontal.move_toward(target, accel * delta)
 	elif moving:
 		horizontal = horizontal.move_toward(target, accel * _air_control * delta)  # little steering in the air
 	velocity.x = horizontal.x
 	velocity.z = horizontal.y
 
-	if not on_floor:
+	if hovering and not is_on_floor():
+		velocity.y = -HOVER_PRESS  # just above the tread: a gentle press, so the body settles onto it as it walks over the edge
+	elif not on_floor:
 		velocity.y -= _gravity * delta
 	elif velocity.y < 0.0:
 		velocity.y = 0.0
 
+	# Stairs and kerbs: walk up onto a low step (the camera eases up), and down again (floor snap does the drop).
+	var flat_before: bool = _stairs.is_flat_floor(self)
+	if start_floor and on_floor and velocity.y <= 0.01 and _stairs.step_up(self, Vector3(velocity.x, 0.0, velocity.z) * delta) > 0.0:
+		_hover = 0.25  # lifted onto the tread: hold there until the body has walked over the edge
+		hovering = true
+	var y_before := global_position.y
 	move_and_slide()
+	var snapped := false
+	if start_floor and on_floor:
+		if not hovering and not is_on_floor() and velocity.y <= 0.0 and _stairs.snap_down(self, y_before):
+			snapped = true
+		else:
+			_stairs.note_drop(self, y_before, flat_before)
+	if slide_speed > 0.0 and Vector2(get_real_velocity().x, get_real_velocity().z).length() < slide_speed * 0.4:
+		_slide.stop()  # ran into something: the slide just stops
 
 	# Landing dip: how far the feet fell from their highest point.
-	on_floor = is_on_floor()
+	on_floor = is_on_floor() or snapped or _hover > 0.0
 	if on_floor and not _was_on_floor:
 		var drop := _peak_y - global_position.y
 		if drop >= _land_dip_min_fall:
@@ -392,12 +465,67 @@ func _physics_process(delta: float) -> void:
 	if on_floor or global_position.y > _peak_y:
 		_peak_y = global_position.y  # highest point of this jump or fall
 	_was_on_floor = on_floor
-	_footsteps(delta, on_floor)
+	if not _slide.active:
+		_footsteps(delta, on_floor)  # a slide scrapes, it has no steps
 
 	_update_camera(delta, on_floor)
 	_update_arm_pullback(delta)
 	if _hands != null:
 		_hands.call("set_walk", _bob_amt, _bob_phase)
+
+# Space at a ledge (see player_ledge.gd). True = the climb started (input is off until it ends; the mouse still looks).
+func _try_ledge() -> bool:
+	if _ledge.rest > 0.0:
+		return false
+	var found: Dictionary = _ledge.find(self, -global_transform.basis.z, _launch_y)
+	if found.is_empty():
+		return false
+	_slide.stop()
+	_jump_buf = 0.0
+	velocity = Vector3.ZERO
+	_ledge.start(self, found, _eye)
+	_step_sound(float(_raid_sounds("player")["walkVolume"]))  # hands on the edge
+	return true
+
+func _climb_tick(delta: float) -> void:
+	var done: bool = _ledge.step(self, delta)
+	_eye = _ledge.eye
+	velocity = Vector3.ZERO
+	_lean_want = Vector2.ZERO
+	if done:  # standing on top (or crouched, if there is no room to stand)
+		var stand: bool = _ledge.finished_stand
+		_crouch_toggle = not stand
+		_apply_capsule(not stand)
+		_peak_y = global_position.y
+		_launch_y = global_position.y
+		_was_on_floor = true
+		_coyote = _coyote_time
+		_dip = _land_dip * 0.75  # the camera dips as you get your weight over the edge
+		_step_sound(float(_raid_sounds("player")["walkVolume"]))
+	_update_camera(delta, false)
+	_update_arm_pullback(delta)
+	if _hands != null:
+		_hands.call("set_walk", _bob_amt, _bob_phase)
+
+# Slide: C or Ctrl while sprinting (see player_slide.gd). Returns true if a slide started.
+func _try_slide(by_ctrl: bool) -> bool:
+	if _slide.active or _ledge.active or _crouched or not _running or _winded or not is_on_floor():
+		return false
+	if _stamina < _slide.stamina_cost():
+		return false
+	var h := Vector3(velocity.x, 0.0, velocity.z)
+	if h.length_squared() <= 1.0:
+		return false
+	_slide.start(h, by_ctrl)
+	_stamina -= _slide.stamina_cost()
+	_apply_capsule(true)
+	if not by_ctrl:
+		_crouch_toggle = true  # afterwards you stay crouched (C is a toggle)
+	return true
+
+# Where the camera is in the world (the leaned head, bob and step easing included): guards will look at this.
+func head_world_position() -> Vector3:
+	return _camera.global_position
 
 # RAID_SOUNDS.<section> from data/raidSounds.json (volumes and strides, the same as the JS game).
 func _raid_sounds(section: String) -> Dictionary:
@@ -429,7 +557,12 @@ func _footsteps(_delta: float, on_floor: bool) -> void:
 
 func _update_camera(delta: float, on_floor: bool) -> void:
 	var target_eye := _eye_crouch if (_crouched or _crouch_toggle) else _eye_stand
-	_eye = lerpf(_eye, target_eye, 1.0 - exp(-_crouch_ease * delta))
+	var ease_rate := _crouch_ease
+	if _slide.active:
+		target_eye = _slide.eye_height()
+		ease_rate *= 2.5  # drop fast into a slide
+	if not _ledge.active:  # (while climbing the ledge sets the eye itself)
+		_eye = lerpf(_eye, target_eye, 1.0 - exp(-ease_rate * delta))
 
 	# Head bob while walking on the ground.
 	var hspeed := Vector2(velocity.x, velocity.z).length()
@@ -439,8 +572,13 @@ func _update_camera(delta: float, on_floor: bool) -> void:
 	var bob := sin(_bob_phase * 2.0) * _bob_amount * _bob_amt
 
 	_dip -= _dip * minf(1.0, delta * _land_dip_recover)
-	_head.position.y = _eye + bob - _dip
+	_stairs.update(delta)
+	_lean.update(self, delta, _lean_want.x, _lean_want.y, _eye, _crouched)
+	_head.position = Vector3(_lean.offset.x, _eye + bob - _dip + _stairs.cam_offset + _lean.offset.y, _lean.offset.z)
+	# Camera roll: the lean tilts it, a slide tilts it a little the other way round.
+	_slide_roll = lerpf(_slide_roll, _slide.tilt() if _slide.active else 0.0, 1.0 - exp(-10.0 * delta))
+	_head.rotation.z = _lean.roll + _slide_roll
 
-	# A little wider field of view while sprinting.
-	var fov_target := _base_fov + (_fov_boost if _running else 0.0)
+	# A little wider field of view while sprinting (and sliding).
+	var fov_target := _base_fov + (_fov_boost if (_running or _slide.active) else 0.0)
 	_camera.fov = lerpf(_camera.fov, fov_target, 1.0 - exp(-_fov_ease * delta))
