@@ -46,7 +46,7 @@ func _process(_delta: float) -> bool:
 			if not yard.get_node("PlaceDoor01").call("can_use"):
 				return _fail("courtyard door not usable when standing in front of it")
 			_press_e()
-			_wait = 60
+			_wait = 300  # with the hands the door waits 0.6 s for the push before it fades
 			_step = 2
 		2:
 			if root.get_node("Places").fading:
@@ -73,7 +73,7 @@ func _process(_delta: float) -> bool:
 			if not root.get_node("Cellar/PlaceDoor01").call("can_use"):
 				return _fail("cellar door not usable when standing in front of it")
 			_press_e()
-			_wait = 60
+			_wait = 300  # with the hands the door waits 0.6 s for the push before it fades
 			_step = 4
 		4:
 			if root.get_node("Places").fading:
