@@ -23,6 +23,9 @@ var running := false
 var _warned := false
 var _leaving := false
 var _label: Label
+var _tape: TextureRect
+var _was_late := false
+const HudTape := preload("res://scripts/hud_tape.gd")
 var _gs: Node
 
 # ---- numbers and rules (static, so the test can use them without a scene) ----
@@ -165,20 +168,19 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 2
 	add_child(layer)
-	_label = Label.new()
 	var font := SystemFont.new()
 	font.font_names = PackedStringArray(["Consolas", "Courier New", "monospace"])
-	_label.add_theme_font_override("font", font)
-	_label.add_theme_font_size_override("font_size", 22)
-	_label.add_theme_color_override("font_outline_color", PaletteScript.PANEL_DARK)
-	_label.add_theme_constant_override("outline_size", 6)
-	_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_label.position.y = 16.0
-	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(_label)
+	# The timer is marker on a slightly crooked strip of tape (texture cached, only the text changes).
+	_tape = HudTape.make(22, 3, font, "center", -0.02)
+	layer.add_child(_tape)
+	_tape.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_tape.offset_top = 14.0
+	_tape.offset_bottom = 14.0
+	_label = HudTape.label_of(_tape)
 
 func _update_label() -> void:
-	_label.text = "Czas: %s" % clock_text(remaining)
+	var text := "Czas: %s" % clock_text(remaining)
 	var late := remaining <= warn_seconds()
-	_label.add_theme_color_override("font_color", PaletteScript.WARNING_RED if late else PaletteScript.TEXT_PAPER)
+	if text != _label.text or late != _was_late:
+		_was_late = late
+		HudTape.set_text(_tape, text, PaletteScript.WARNING_RED if late else PaletteScript.FOG_CELLAR)

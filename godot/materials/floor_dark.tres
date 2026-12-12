@@ -1,7 +1,17 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-; Palette.FLOOR_DARK (#3a3d36): Dark floors of the telephone exchange. Flat colour, no texture.
+[ext_resource type="Texture2D" path="res://materials/tex/floor_dark.png" id="1_tex"]
+
+; Palette.FLOOR_DARK (#3a3d36): Dark floors of the telephone exchange. Palette colour x dirty tiling texture (concrete, 1.25 m per tile; data/wear_materials.json).
 [resource]
-albedo_color = Color(0.2275, 0.2392, 0.2118, 1)
-roughness = 0.95
+albedo_color = Color(0.2631, 0.2797, 0.2512, 1)
+metadata/palette_hex = "3a3d36"
+metadata/lift = Vector3(1.3298, 1.3622, 1.3918)
+albedo_texture = ExtResource("1_tex")
+roughness = 0.9
 metallic_specular = 0.2
+uv1_scale = Vector3(0.8, 0.8, 0.8)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 2

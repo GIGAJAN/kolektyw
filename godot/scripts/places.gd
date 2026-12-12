@@ -22,7 +22,8 @@ var pending_note := ""  # shown once the next place has faded in ("Przywiozłeś
 var _layer: CanvasLayer
 var _fade: ColorRect
 var last_note := ""  # the text of the latest note (tests read it)
-var _note: Label
+var _note: TextureRect
+const HudTape := preload("res://scripts/hud_tape.gd")
 var _note_tween: Tween
 
 func _ready() -> void:
@@ -78,20 +79,12 @@ func go(id: String, spawn: String = "", fade := true) -> void:
 # A short line of paper-coloured text in the lower third; replaces the one on screen.
 func show_note(text: String, seconds: float) -> void:
 	if _note == null:
-		_note = Label.new()
-		_note.add_theme_color_override("font_color", PaletteScript.TEXT_PAPER)
-		_note.add_theme_color_override("font_outline_color", PaletteScript.PANEL_DARK)
-		_note.add_theme_constant_override("outline_size", 6)
-		_note.add_theme_font_size_override("font_size", 24)
-		_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_note = HudTape.make(24, 9, null, "center", 0.015)  # note on a strip of tape (hud_tape.gd)
 		_note.set_anchors_preset(Control.PRESET_CENTER)
-		_note.custom_minimum_size = Vector2(900, 0)
-		_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		_note.position = Vector2(-450, 150)
-		_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_note.offset_top = 150.0
+		_note.offset_bottom = 150.0
 		_layer.add_child(_note)
-	_note.text = text
+	HudTape.set_text(_note, text, PaletteScript.FOG_CELLAR)
 	last_note = text
 	_note.modulate.a = 1.0
 	if _note_tween != null:

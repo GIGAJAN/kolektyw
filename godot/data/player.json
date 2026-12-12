@@ -11,6 +11,10 @@
     "blendSeconds": 0.18,
     "leanThreshold": 0.5,
     "wallReach": 0.6,
+    "armsWallDist": 0.7,
+    "armsWallBack": 0.25,
+    "armsWallTilt": 35,
+    "armsWallLerp": 10,
     "wallArmForward": 1.9,
     "wallArmOut": 0,
     "ledgeGripArm": 1.75,
@@ -68,7 +72,15 @@
     "leanDistance": 0.7,
     "leanRollDeg": 8,
     "leanUp": 0.45,
-    "leanEase": 10
+    "leanEase": 10,
+    "leanHeadRadius": 0.15,
+    "stepCameraLerp": 2.5,
+    "stepMaxSlopeDeg": 40,
+    "ledgeMinRise": 0.4,
+    "ledgeQuickBelow": 1.0,
+    "ledgeRest": 0.25,
+    "coyoteTime": 0.12,
+    "jumpBuffer": 0.12
   },
   "SNEAK_VIGNETTE": {
     "maxAlpha": 0.5,

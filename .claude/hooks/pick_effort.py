@@ -9,13 +9,18 @@ import json, re, sys
 
 HIGH = r"collision|collider|stairs|jump|rotation|quaternion|raycast|line of sight|pathing|guard ai|\bai\b|stealth|detection|multiplayer|\bnet\b|sync|failed (once|twice)|again after|regression"
 MEDIUM = r"feature|new (room|place|prop|building|screen|item|minigame)|bug|browser test|refactor|several files"
-LOW = r"typo|rename|label|text|price|number|value|colou?r|moodboard line|lookup|smoke check|diff stat"
+LOW = r"\bsmall (feature|fix|change)|typo|rename|label|text|price|number|value|colou?r|moodboard line|lookup|smoke check|diff stat"
 CHEAP_AGENTS = {"zlomiarz-quick", "Explore", "web-fetch", "statusline-setup"}
 
 def pick(agent, text):
     m = re.search(r"\b(?:effort|needs)\s*:\s*(low|medium|high)\b", text, re.I)
     if m:
-        return m.group(1).lower(), "brief says so"
+        level = m.group(1).lower()
+        first = text.strip().split("\n", 1)[0].lower()
+        # Effort: high from the conductor only counts for hard topics; a worker's needs: high always counts.
+        if level == "high" and m.group(0).lower().startswith("effort") and not re.search(HIGH, first):
+            return "medium", "Effort: high ignored: no hard topic in the task line"
+        return level, "brief says so"
     if agent in CHEAP_AGENTS:
         return "low", f"{agent} is a cheap agent"
     # Only the task line counts: briefs mention colliders etc. as pointers.
