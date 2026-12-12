@@ -95,8 +95,9 @@ static func build(zone: Depot6Zone, cells: Depot6Cells, rects_by_id: Dictionary,
 		var host: Variant = tr.get("host")
 		var rects: Array = []
 		var zones: Array = []  # zone of each rect: a hall interior (flush) or the tracks zone (loco shed floor, flush)
-		if host is String and (cfg["cells"] as Dictionary).has(host):
-			for m in cfg["cells"][host]:
+		var hc: Variant = cells.cell_of_member(String(host)) if host is String else null
+		if hc != null:
+			for m in hc["members"]:
 				for r in rects_by_id.get(m, []):
 					rects.append(Rect2(r["x0"], r["z0"], r["x1"] - r["x0"], r["z1"] - r["z0"]))
 					zones.append(cells.zone_of(String(host)))

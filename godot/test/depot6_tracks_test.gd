@@ -42,7 +42,7 @@ func _run() -> void:
 	_cfg = GameData.load_data("depot6/shells")
 	_skip.append(_player.get_rid())
 	# What the sliding box ignores: wagons themselves, the buffer stops and lever stands (zone tracks), the map edge.
-	for path in ["rolling", "tracks", "bounds", "cell_lakiernia", "cell_halaWag", "cell_halaLok"]:
+	for path in ["rolling", "tracks", "bounds", "cell_lakiernia", "cell_hale"]:
 		var body := _b.get_node_or_null(path + "/Colliders") as CollisionObject3D
 		_check(body != null, "zone %s has no colliders" % path)
 		if body != null:

@@ -47,9 +47,25 @@ func build(parent: Node3D, rects_by_id: Dictionary, doors: Array, back: Dictiona
 	finish(parent)
 
 # The interior zone of a cell (tracks and wagons that stand inside a hall are added to it before finish()).
+# Zone of a cell, by the cell id or by a building in it (a track host such as "halaLok" lives in cell "hale").
 func zone_of(id: String) -> Variant:
 	var c: Variant = get_cell(id)
+	if c == null:
+		c = cell_of_member(id)
 	return c["zone"] if c != null else null
+
+func cell_of_member(id: String) -> Variant:
+	for c in cells:
+		if (c["members"] as Array).has(id):
+			return c
+	return null
+
+static func _bounds(rs: Array) -> Rect2:
+	var q := Rect2()
+	for i in rs.size():
+		var r: Rect2 = Rect2(rs[i]["x0"], rs[i]["z0"], rs[i]["x1"] - rs[i]["x0"], rs[i]["z1"] - rs[i]["z0"])
+		q = r if i == 0 else q.merge(r)
+	return q
 
 # Step 1: the zones with floors (and partitions). Nodes do not exist yet, so more can be added to the zones.
 # rects_by_id: id -> [wall rectangles]; doors: normalised door list.
@@ -74,11 +90,12 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 		var zone := Depot6Zone.new("cell_" + String(id), cfg, 0.0)
 		for r in rs:  # walls stand inside the rect; the floor covers it all
 			zone.box(r["x0"], r["x1"], 0.0, float(cfg["floorH"]), r["z0"], r["z1"], "concrete", false)
-		if id == "zaplecze":
+		if (cfg["cells"][id] as Array).has("zaplecze"):
 			_partitions(zone, back, cfg)
 			var wt := float(cfg["wallT"])  # ceiling of the rooms under the tall hall roof: visual only, stage 5 adds the antresola
 			var ih := float(cfg["innerH"])
-			zone.box(x0 + wt, x1 - wt, ih, ih + float(cfg["roofFlatT"]), z0 + wt, z1 - wt, "concrete", false)
+			var q: Rect2 = _bounds(rects_by_id.get("zaplecze", []))
+			zone.box(q.position.x + wt, q.end.x - wt, ih, ih + float(cfg["roofFlatT"]), q.position.y + wt, q.end.y - wt, "concrete", false)
 		var openings := []
 		var seen := {}
 		for d in doors:
@@ -91,7 +108,7 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 			if not seen.has(k):
 				seen[k] = true
 				openings.append(Vector2(d["x"], d["z"]))
-		cells.append({"id": id, "rect": Rect2(x0, z0, x1 - x0, z1 - z0), "interior": null, "openings": openings, "zone": zone})
+		cells.append({"id": id, "rect": Rect2(x0, z0, x1 - x0, z1 - z0), "interior": null, "openings": openings, "zone": zone, "members": cfg["cells"][id]})
 
 # Step 2: meshes and colliders become nodes under `parent`, hidden at first (update() shows them).
 func finish(parent: Node3D) -> void:

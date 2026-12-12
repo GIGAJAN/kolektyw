@@ -90,9 +90,16 @@
   },
 
   "cells": {
-    "lakiernia": ["lakiernia"], "halaWag": ["halaWag"], "zaplecze": ["zaplecze"], "halaLok": ["halaLok"],
-    "warsztaty": ["warsztaty", "przybudowka"], "kuznia": ["kuznia", "socjal"]
+    "lakiernia": ["lakiernia"], "hale": ["halaWag", "zaplecze", "halaLok", "warsztaty", "przybudowka"], "kuznia": ["kuznia", "socjal"]
   },
+  "_cellsComment": "hale = one cell: the wagon hall, zaplecze, loco hall and workshops are open to each other (columns, see openWalls), so their interiors must show together. The paint shop keeps its fire wall (LOGISTICS in areas.json) and stays its own cell.",
+  "openWalls": [
+    { "ids": ["halaLok", "warsztaty"], "wallH": 0 },
+    { "ids": ["halaWag", "zaplecze"], "wallH": 4 },
+    { "ids": ["zaplecze", "halaLok"], "wallH": 4 }
+  ],
+  "_openWallsComment": "Shared walls replaced by a row of columns under a steel beam (one big hall under the saw roof). wallH > 0 keeps a low wall up to that height: the zaplecze rooms (ceiling at innerH 4) stand inside the hall, above them it is open.",
+  "columns": { "size": 0.5, "every": 6, "color": "concrete", "beamH": 0.8, "beamW": 0.4, "beamColor": "steel" },
   "openRange": 12,
   "cellCheckSeconds": 0.25,
   "floorH": 0.1,

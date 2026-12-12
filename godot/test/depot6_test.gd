@@ -51,6 +51,7 @@ func _run() -> void:
 	_test_reachable()
 	_test_cells()
 	_test_group_roof()
+	_test_columns()
 	_finish()
 
 func _hit(from: Vector3, to: Vector3) -> bool:
@@ -177,11 +178,11 @@ func _test_reachable() -> void:
 
 func _test_cells() -> void:
 	var lak: Variant = _builder.cells.get_cell("lakiernia")
-	var wag: Variant = _builder.cells.get_cell("halaWag")
-	_check(lak != null and wag != null, "cells lakiernia / halaWag missing")
+	var wag: Variant = _builder.cells.get_cell("hale")
+	_check(lak != null and wag != null, "cells lakiernia / hale missing")
 	if lak == null or wag == null:
 		return
-	_check(_builder.cells.cells.size() == 6, "expected 6 hall cells, have %d" % _builder.cells.cells.size())
+	_check(_builder.cells.cells.size() == 3, "expected 3 hall cells, have %d" % _builder.cells.cells.size())
 	_player.global_position = Vector3(31.5, 0.02, 33)  # outside the east gate, far from every hall
 	_builder.update_cells()
 	for c in _builder.cells.cells:
@@ -220,3 +221,16 @@ func _test_group_roof() -> void:
 		if is_equal_approx(r["z0"], 23.0) and is_equal_approx(r["z1"], 73.2) and is_equal_approx(r["h"], 10.0):
 			row = true
 	_check(row, "the hall row (lakiernia, hala wagonowa, zaplecze, hala lokomotyw) is not one roof at 10 m")
+
+# Walls between the halls are rows of columns now (shells.json openWalls): you walk from the loco hall into the workshops
+# between two columns, a column itself blocks, and the zaplecze keeps a 4 m wall with the hall open above it.
+func _test_columns() -> void:
+	var sp := _space
+	var ray := func(a: Vector3, b: Vector3) -> bool:
+		var q := PhysicsRayQueryParameters3D.create(a, b)
+		q.exclude = [_player.get_rid()]
+		return not sp.intersect_ray(q).is_empty()
+	_check(not ray.call(Vector3(-62, 1.0, 70), Vector3(-62, 1.0, 76)), "loco hall -> workshops is still walled at x -62 (should be open between columns)")
+	_check(ray.call(Vector3(-65, 1.0, 70), Vector3(-65, 1.0, 76)), "no column at x -65 on the loco hall / workshops line")
+	_check(ray.call(Vector3(-62, 1.0, 50), Vector3(-62, 1.0, 54)), "the zaplecze lost its low wall towards the wagon hall")
+	_check(not ray.call(Vector3(-62, 6.0, 50), Vector3(-62, 6.0, 54)), "the wagon hall is still walled above the zaplecze (6 m)")
