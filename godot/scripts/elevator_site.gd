@@ -1,14 +1,19 @@
-# The space elevator build site in the courtyard (port of src/cellar/elevatorSite.js): LOOK only, no donating logic yet.
+# The space elevator build site in the courtyard (port of src/cellar/elevatorSite.js): the look, and E at the site opens the
+# build panel (elevator_panel.gd, donating logic in elevator_logic.gd). The stage is read from the save when the place loads.
 # bake_place.gd adds this node to the courtyard (place_setup.json "elevatorSite"). Under it:
 #   Look      = places/courtyard/elevator_site.glb: every part of the site, one top-level node per part
 #   Colliders = StaticBody3D per box the JS site makes solid, with meta "from_stage" (the stage it appears at)
-# `stage` is what the JS game keeps in state.elevator.stage: 0 = marked ground and a junk pile (a new game),
+# `stage` is what the JS game keeps in state.elevator.stage (GameState.state["elevator"]["stage"]): 0 = marked ground and a junk pile (a new game),
 # 1 foundation, 2 tower, 3 power, 4 tether, 5 control, 6 launch (capsule on its platform). Parts of stage n show for stage >= n.
 # Debug builds only: F6 steps through stages 0..6 so every stage can be looked at.
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const PaletteScript := preload("res://scripts/palette.gd")
+const InteractableScript := preload("res://scripts/interactable.gd")
+const PanelScript := preload("res://scripts/elevator_panel.gd")
+const WorkHudScript := preload("res://scripts/work_hud.gd")
+const Elevator := preload("res://scripts/elevator_logic.gd")
 
 const LAST_STAGE := 6
 # Top-level node names in the glb (set in src/cellar/elevatorSite.js): "Marking" only for stage 0, "Junk" always, "StageN_*" from N on.
@@ -18,10 +23,15 @@ const NAME_RE := "^(Marking|Junk|Stage(\\d)_\\w+)$"
 	set = set_stage
 
 var _parts: Array[Dictionary] = []   # { node, from, until }
+var panel: Node            # the build panel (elevator_panel.gd)
 var _label: Label
+var _hud: CanvasLayer
 var _ready_done := false
 
 func _ready() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if gs != null:
+		stage = clampi(int(gs.state["elevator"]["stage"]), 0, LAST_STAGE)  # a saved game keeps its tower
 	var re := RegEx.new()
 	re.compile(NAME_RE)
 	var look := get_node_or_null("Look")
@@ -49,8 +59,37 @@ func _ready() -> void:
 		_label.add_theme_font_size_override("font_size", 16)
 		_label.position = Vector2(16, 12)
 		hud.add_child(_label)
+	_build_interaction()
 	_ready_done = true
 	_apply()
+
+# E at the site (the same box as the JS siteHit: slab x slab x 3 m, centred on the slab).
+func _build_interaction() -> void:
+	var cfg: Dictionary = GameData.load_data("courtyard")["SITE"]
+	panel = PanelScript.new()
+	panel.name = "ElevatorPanel"
+	add_child(panel)
+	panel.stage_completed.connect(_on_stage_completed)
+	_hud = WorkHudScript.new()
+	add_child(_hud)
+	var it := InteractableScript.new()
+	it.prompt_text = "Plac budowy windy"
+	it.max_distance = 4.5
+	it.position = Vector3(float(cfg["x"]), 1.5, float(cfg["z"]))
+	it.add_box(Vector3(float(cfg["slab"]), 3.0, float(cfg["slab"])))
+	add_child(it)
+	it.used.connect(panel.open)
+
+# A stage was completed: the site grows, and a short message says which one (the JS banner).
+func _on_stage_completed(new_stage: int) -> void:
+	set_stage(new_stage)
+	var done := Elevator.stages()[new_stage - 1] as Dictionary
+	var text := "Etap ukończony: %s" % done["name"]
+	if new_stage < Elevator.stages().size():
+		text += " · Następny: %s" % (Elevator.stages()[new_stage] as Dictionary)["name"]
+	else:
+		text += " · Wieża stoi. Kapsuła czeka na podwórku."
+	_hud.message(text, PaletteScript.GOOD_GREEN)
 
 func set_stage(value: int) -> void:
 	stage = clampi(value, 0, LAST_STAGE)

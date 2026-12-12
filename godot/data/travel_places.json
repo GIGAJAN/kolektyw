@@ -1,10 +1,12 @@
 {
-  "_comment": "Hand-written (not generated). The pins of the cellar wall map (scripts/location_map.gd). 'scene' = the Godot place to load; null = not ported yet, the pin shows 'wkrotce' and cannot be used. 'pin' = x,y on the 100x100 paper (as PIN_SPOTS in src/cellar/locationMap.js). Trip minutes = km / footKmh * 60 + loadingMinutes (src/data/raid.js TRAVEL, the first vehicle: no vehicles in Godot yet).",
+  "_comment": "Hand-written (not generated). The pins of the cellar wall map (scripts/location_map.gd). 'scene' = the Godot place to load; null = not ported yet, the pin shows 'wkrotce' and cannot be used. 'screen' (optional) = a 2D screen opened instead of travelling (\"scrapyard\", scripts/scrapyard_panel.gd), as the JS game opens the scrapyard from the phone. 'pin' = x,y on the 100x100 paper (as PIN_SPOTS in src/cellar/locationMap.js). Trip minutes = km / footKmh * 60 + loadingMinutes (src/data/raid.js TRAVEL, the first vehicle: no vehicles in Godot yet).",
   "footKmh": 14,
   "loadingMinutes": 10,
   "places": [
     { "id": "cellar", "name": "Piwnica (dom)", "scene": "cellar", "km": 0, "pin": [12, 88],
       "blurb": "Twoja piwnica: piec, półki i mapa na ścianie. Tu zaczyna się i kończy każda wyprawa." },
+    { "id": "scrapyard", "name": "Skup złomu", "scene": null, "screen": "scrapyard", "km": 0, "pin": [40, 82],
+      "blurb": "Skup za rogiem: płacą gotówką za metal z piwnicy, a ceny zmieniają się codziennie." },
     { "id": "building", "name": "Budynek testowy", "scene": "testBuilding", "km": 3, "pin": [27, 66],
       "blurb": "Pusta kotłownia z dwoma pokoikami i podwórkiem. Na razie bez łupu." },
     { "id": "depot", "name": "Zajezdnia (noc)", "scene": "depot", "km": 22, "pin": [66, 40],
