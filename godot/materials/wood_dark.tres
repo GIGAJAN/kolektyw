@@ -1,7 +1,17 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-; Palette.WOOD_DARK (#41352a): Dark old plank wood: doors, stair risers. Flat colour, no texture.
+[ext_resource type="Texture2D" path="res://materials/tex/wood_dark.png" id="1_tex"]
+
+; Palette.WOOD_DARK (#41352a): Dark old plank wood: doors, stair risers. Palette colour x dirty tiling texture (wood, 1.0 m per tile; data/wear_materials.json).
 [resource]
-albedo_color = Color(0.2549, 0.2078, 0.1647, 1)
-roughness = 0.95
+albedo_color = Color(0.2943, 0.2413, 0.1927, 1)
+metadata/palette_hex = "41352a"
+metadata/lift = Vector3(1.3330, 1.3330, 1.3330)
+albedo_texture = ExtResource("1_tex")
+roughness = 0.9
 metallic_specular = 0.2
+uv1_scale = Vector3(1.0, 1.0, 1.0)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 2

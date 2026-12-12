@@ -1,7 +1,17 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-; Palette.PAPER (#cdb98a): Yellowed map paper. Flat colour, no texture.
+[ext_resource type="Texture2D" path="res://materials/tex/paper.png" id="1_tex"]
+
+; Palette.PAPER (#cdb98a): Yellowed map paper. Palette colour x dirty tiling texture (paper, 0.6 m per tile; data/wear_materials.json).
 [resource]
-albedo_color = Color(0.8039, 0.7255, 0.5412, 1)
-roughness = 0.95
+albedo_color = Color(0.9127, 0.8365, 0.6345, 1)
+metadata/palette_hex = "cdb98a"
+metadata/lift = Vector3(1.3312, 1.3760, 1.4176)
+albedo_texture = ExtResource("1_tex")
+roughness = 0.9
 metallic_specular = 0.2
+uv1_scale = Vector3(1.66666666666667, 1.66666666666667, 1.66666666666667)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 2
