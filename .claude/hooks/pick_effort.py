@@ -9,7 +9,7 @@ import json, re, sys
 
 HIGH = r"collision|collider|stairs|jump|rotation|quaternion|raycast|line of sight|pathing|guard ai|\bai\b|stealth|detection|multiplayer|\bnet\b|sync|failed (once|twice)|again after|regression"
 MEDIUM = r"feature|new (room|place|prop|building|screen|item|minigame)|bug|browser test|refactor|several files"
-LOW = r"typo|rename|label|text|price|number|value|colou?r|moodboard line|lookup|smoke check|diff stat"
+LOW = r"\bsmall (feature|fix|change)|typo|rename|label|text|price|number|value|colou?r|moodboard line|lookup|smoke check|diff stat"
 CHEAP_AGENTS = {"zlomiarz-quick", "Explore", "web-fetch", "statusline-setup"}
 
 def pick(agent, text):
