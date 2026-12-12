@@ -66,6 +66,9 @@
     }
   },
   "depot": {
+    "doors": [
+      { "position": [11.2, 1.0, 134.3], "text": "Wsiądź do auta i wracaj do piwnicy", "target": "cellar", "maxDistance": 3 }
+    ],
     "sky": {
       "_comment": "The JS night sky of the depot at 21:00 (values read from the live dome uniforms): cloud cover, stars, moon. Wind as in the courtyard.",
       "cloud": 0.6,
