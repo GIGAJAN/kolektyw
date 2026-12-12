@@ -7,6 +7,8 @@ extends "res://scripts/dark_screen.gd"
 
 const Market := preload("res://scripts/market_logic.gd")
 const Elevator := preload("res://scripts/elevator_logic.gd")
+const Sfx := preload("res://scripts/sfx.gd")
+const GameData := preload("res://scripts/game_data.gd")
 
 var _gs: Node
 var note := ""  # the green line under the table, e.g. "Sprzedano: Stal za 12 rub."
@@ -23,13 +25,20 @@ func open() -> void:
 func sell(metal_id: String) -> int:
 	var metal_name := String(Market.metals()[metal_id]["name"])
 	var pay := Market.sell_metal(_gs, metal_id)
+	_coins(pay)
 	note = "Sprzedano: %s za %s" % [metal_name, Market.rub_text(pay)]
 	_gs.save_game()
 	refill()
 	return pay
 
+# A few coins on the counter (src/market/buyerSounds.js "coins"), only when something was sold.
+func _coins(pay: int) -> void:
+	if pay > 0:
+		Sfx.play("coins", float(GameData.load_data("buyers")["BUYER_SOUNDS"]["coins"]))
+
 func sell_everything() -> int:
 	var pay := Market.sell_all(_gs)
+	_coins(pay)
 	note = "Sprzedano wszystko za %s" % Market.rub_text(pay)
 	_gs.save_game()
 	refill()

@@ -26,6 +26,9 @@ const makers = {
   }),
 };
 
+// The raw buffer (tools/export_sounds.html renders it to a .wav for the Godot port).
+export function buyerBuffer(name) { return (cache[name] ??= makers[name]()); }
+
 export function playBuyerSound(name) {
   if (!cache[name]) cache[name] = makers[name]();
   playUI(cache[name], { volume: BUYER_SOUNDS[name] });

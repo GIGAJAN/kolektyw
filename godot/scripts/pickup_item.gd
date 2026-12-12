@@ -4,6 +4,7 @@ extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
+const Sfx := preload("res://scripts/sfx.gd")
 
 var item_id := ""
 var spot_id := ""
@@ -56,9 +57,16 @@ func _ready() -> void:
 	it.used.connect(_on_used)
 
 func _on_used() -> void:
+	var ui := (GameData.load_data("raidSounds")["RAID_SOUNDS"] as Dictionary)["ui"] as Dictionary
 	if get_node("/root/GameState").bag_add(item_id):
+		# Heavier piece = louder (as actionSounds.js playPickup): 1 kg or less = pickupVolume, 10 kg or more = pickupVolumeHeavy.
+		var kg := float(GameData.load_data("items")["ITEMS"][item_id]["weightKg"])
+		var k := clampf((kg - 1.0) / 9.0, 0.0, 1.0)
+		Sfx.play("pickup", lerpf(float(ui["pickupVolume"]), float(ui["pickupVolumeHeavy"]), k))
 		if dropped:
 			get_node("/root/GameState").remove_dropped(place_id, spot_id)
 		else:
 			get_node("/root/GameState").mark_picked(place_id, spot_id)
 		queue_free()
+	else:
+		Sfx.play("bagFull", float(ui["bagFullVolume"]))  # the bag is full: a dull thud

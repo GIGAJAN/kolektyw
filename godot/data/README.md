@@ -6,6 +6,8 @@ Po zmianie czegokolwiek w `src/data/`: uruchom grę lokalnie (`python -m http.se
 
 Jeden plik `.js` = jeden `.json` (o tej samej nazwie), `src/data/depot6/` trafia do `godot/data/depot6/`. Klucze to nazwane eksporty modułu. Obiekty Three.js (kolor, wektor) są zamienione na tablice liczb, a `Infinity`/`NaN` na `null` (strona ostrzega, jeśli takie wystąpią; teraz nie ma żadnych).
 
+**Wyjątek: `sfx.json` jest pisany ręcznie** (lista plików `.wav` dla `scripts/sfx.gd`, jitter wysokości, głośność skrzypienia drzwi z `src/raid/doors.js`). Głośności reszty dźwięków idą z wygenerowanych plików (`raidSounds.json`, `cellarSounds.json`, `buyers.json`, `orders.json`).
+
 ## Funkcje pominięte (trzeba je napisać jako kod w Godocie)
 
 | Plik | Funkcje |

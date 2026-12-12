@@ -11,6 +11,8 @@ extends Node3D
 
 const PaletteScript := preload("res://scripts/palette.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
+const Sfx := preload("res://scripts/sfx.gd")
+const GameData := preload("res://scripts/game_data.gd")
 # Generous box around the door leaf's middle, so it works whichever way the door faces.
 const BOX_SIZE := Vector3(1.3, 2.2, 1.3)
 
@@ -47,6 +49,7 @@ func use() -> void:
 	if _busy:
 		return
 	_busy = true
+	Sfx.play("doorCreak", float(GameData.load_data("sfx")["SFX"]["doorCreakVolume"]))  # volume 0.7 as src/raid/doors.js
 	# The right hand pushes the door first (only if the player has hands, see player.gd).
 	var player := get_tree().get_first_node_in_group("player")
 	if player != null and player.has_method("hand_door_push") and player.hand_door_push():
