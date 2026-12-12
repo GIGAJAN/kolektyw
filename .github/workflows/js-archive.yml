@@ -1,0 +1,55 @@
+# ARCHIVE: the old browser (JS + Three.js) version is kept for reference only (#420).
+# The active game is godot/, checked by the "godot" workflow. This check no longer runs on
+# pull requests: start it by hand (Actions -> js-archive -> Run workflow) if you ever need it.
+name: js-archive
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  js-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20 # installing the browser alone can take ~9 min when GitHub is busy
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Playwright is only a test tool. It is installed on the fly so the
+      # game itself stays free of npm / package.json.
+      - name: Install Playwright and Chromium
+        run: |
+          npm i --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+
+      - name: Serve the game on port 8000
+        run: |
+          python3 -m http.server 8000 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:8000/ > /dev/null && exit 0
+            sleep 1
+          done
+          echo "Server did not start" && exit 1
+
+      - name: Run the smoke check
+        run: node tests/smoke.mjs
+
+      # The depot plan (tools/depot-plan/): its automatic checks pass and still catch mistakes.
+      # Runs even when the game check above failed, so both results show.
+      - name: Check the depot plan
+        if: ${{ !cancelled() }}
+        run: node tests/depot-plan.mjs
+
+      # Screenshots help to see what the game looked like, even on failure.
+      - name: Upload screenshots
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: tests/screenshots/
+          if-no-files-found: ignore

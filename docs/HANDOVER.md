@@ -29,9 +29,9 @@ For the next session, a person or Claude Code, so nobody rediscovers what alread
 
 - One issue, one branch (`<issue>-<short-name>`), one PR with `Closes #<issue>` and a
   "How to test" section. Never commit to `main`.
-- `main` is protected: the **`smoke`** check (`tests/smoke.mjs`) must be green. It opens the
-  game headless, visits every place and fails on any red console error. GitHub's machines
-  are slow, so a time-out is usually worth one re-run before you go hunting.
+- The active game is `godot/`; the **`godot`** check runs its headless tests and builds the
+  Windows .exe on every PR that touches `godot/`. The browser version is an archive (#420):
+  its old `smoke` check (`tests/smoke.mjs`) runs only by hand (Actions → `js-archive`).
 - Anyone can put the `do-not-merge` label on a PR to stop it.
 
 ## Traps already paid for

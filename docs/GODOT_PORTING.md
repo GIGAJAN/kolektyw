@@ -1,6 +1,6 @@
 # Przenoszenie na Godot: ściąga
 
-Plan: `docs/GODOT_MIGRATION_PLAN.md`. Kod JS w `src/` zostaje działający. Projekt Godot 4.8 leży w `godot/`.
+Plan: `docs/GODOT_MIGRATION_PLAN.md`. Kod JS w `src/` to archiwum do referencji (#420): czytamy go przy przenoszeniu, nie rozwijamy. Aktywny projekt to tylko Godot. Projekt Godot 4.8 leży w `godot/`.
 
 ## Three.js → Godot
 
