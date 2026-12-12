@@ -127,7 +127,9 @@ const HANDS_LAYER := 1 << 19     # render layer 20: only the hands camera sees i
 # 0.15 m; upper arm 16 cm BEHIND the eye. That is why it looked huge. scripts/hands_fit.gd makes the sleeve thinner and the hand
 # 18 cm long; the offset drops the hand into the bottom third and pushes it to about 45 cm from the eyes.
 const HANDS_SCALE := 1.0
-const HANDS_OFFSET := Vector3(0.0, -0.05, -0.05)
+const HANDS_OFFSET := Vector3(0.15, -0.12, -0.08)  # a little to the right: the arm comes in from the bottom right corner
+var _fit: SkeletonModifier3D = null  # proportions + our own torch grip (hands_fit.gd)
+var _grip_weight := 1.0
 var _hands_cam: Camera3D = null
 var _hands_view: SubViewport = null
 
@@ -151,9 +153,9 @@ func _setup_hands() -> void:
 	_hands = hands
 	var sk := hands.get("skeleton") as Skeleton3D
 	if sk != null:
-		var fit := SkeletonModifier3D.new()
-		fit.set_script(load("res://scripts/hands_fit.gd"))
-		sk.add_child(fit)
+		_fit = SkeletonModifier3D.new()
+		_fit.set_script(load("res://scripts/hands_fit.gd"))
+		sk.add_child(_fit)
 	for mi in hands.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).layers = HANDS_LAYER
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -197,6 +199,9 @@ func _light_the_hands() -> void:
 func _process(_delta: float) -> void:
 	if _hands_cam != null:
 		_hands_cam.global_transform = _camera.global_transform
+		if _fit != null:
+			_grip_weight = move_toward(_grip_weight, 1.0 if _flashlight.visible else 0.0, _delta * 5.0)
+			_fit.set("weight", _grip_weight)
 		# The beam starts at the torch in the left hand (sideways and down only: straight ahead it could sit inside a near wall).
 		var lens := _hands.get("flash_light") as Light3D
 		if lens != null and _flashlight.visible:
@@ -253,7 +258,8 @@ func _input(event: InputEvent) -> void:
 			KEY_F:
 				_flashlight.visible = not _flashlight.visible
 				if _hands != null:
-					_hands.call("left", "flashlight_draw" if _flashlight.visible else "flashlight_putaway")
+					# Our own grip replaces their draw / put-away clips: the hand just eases in or out of the pose.
+					_hands.call("left", "flashlight_idle" if _flashlight.visible else "L_hidden")
 
 func _axis(negative: Key, positive: Key) -> float:
 	return (1.0 if Input.is_physical_key_pressed(positive) else 0.0) - (1.0 if Input.is_physical_key_pressed(negative) else 0.0)
