@@ -12,10 +12,19 @@ func _ready() -> void:
 	for p in GameData.load_data("pickups").get(place_id, []):
 		if gs.is_picked(place_id, String(p["id"])):
 			continue
-		var n := PickupScript.new()
-		n.item_id = String(p["item"])
-		n.spot_id = String(p["id"])
-		n.place_id = place_id
 		var pos := p["pos"] as Array
-		n.position = Vector3(pos[0], pos[1], pos[2])
-		add_child(n)
+		spawn(String(p["item"]), String(p["id"]), Vector3(pos[0], pos[1], pos[2]), false)
+	# Things the player threw out of the bag here earlier.
+	for d in gs.dropped_in(place_id):
+		var dp := d["pos"] as Array
+		spawn(String(d["item"]), String(d["id"]), Vector3(dp[0], dp[1], dp[2]), true)
+
+func spawn(item_id: String, spot_id: String, pos: Vector3, dropped: bool) -> Node3D:
+	var n := PickupScript.new()
+	n.item_id = item_id
+	n.spot_id = spot_id
+	n.place_id = place_id
+	n.dropped = dropped
+	n.position = pos
+	add_child(n)
+	return n

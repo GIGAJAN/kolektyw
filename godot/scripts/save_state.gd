@@ -29,6 +29,7 @@ func _fresh_state() -> Dictionary:
 		"inventory": [],  # [{ "item": "extension_cord", "count": 2 }]
 		"bag": [],  # the raid bag: item ids in pickup order (separate from the cellar stash above)
 		"picked": {},  # world pickups already taken: { "testBuilding": ["it1"] }
+		"dropped": {},  # items thrown out of the bag, per place: { "testBuilding": [{ "id": "d1", "item": "medal", "pos": [x, y, z] }] }
 		"metals": {},  # kg: { "copper_burnt": 0.8 }
 		"prices": {},
 		"priceHistory": {},
@@ -157,6 +158,30 @@ func mark_picked(place_id: String, spot_id: String) -> void:
 		picked[place_id] = []
 	if not spot_id in picked[place_id]:
 		picked[place_id].append(spot_id)
+
+# ---- Dropped items: lie on the floor of a place until picked up again ----
+
+func dropped_in(place_id: String) -> Array:
+	return (state["dropped"] as Dictionary).get(place_id, [])
+
+# Records an item on the floor and returns its spot id ("d1", "d2", ...).
+func add_dropped(place_id: String, item_id: String, pos: Vector3) -> String:
+	var dropped: Dictionary = state["dropped"]
+	if not dropped.has(place_id):
+		dropped[place_id] = []
+	var next := 1
+	for e in dropped[place_id]:
+		next = maxi(next, int(String(e["id"]).substr(1)) + 1)
+	var spot := "d%d" % next
+	dropped[place_id].append({"id": spot, "item": item_id, "pos": [pos.x, pos.y, pos.z]})
+	return spot
+
+func remove_dropped(place_id: String, spot_id: String) -> void:
+	var list: Array = (state["dropped"] as Dictionary).get(place_id, [])
+	for i in list.size():
+		if list[i]["id"] == spot_id:
+			list.remove_at(i)
+			return
 
 # ---- Metals (kg) ----
 

@@ -9,6 +9,8 @@ const InteractorScript := preload("res://scripts/interactor.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const InteractHudScript := preload("res://scripts/interact_hud.gd")
 const BagHudScript := preload("res://scripts/bag_hud.gd")
+const BagWindowScript := preload("res://scripts/bag_window.gd")
+const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -59,6 +61,7 @@ var _base_fov := 75.0
 
 # "Look at it and press E" (scripts/interactor.gd); `aimed` is the Interactable under the crosshair, or null.
 var interactor: Node
+var bag_window: Node  # Tab / I (scripts/bag_window.gd)
 var aimed: InteractableScript:
 	get:
 		return interactor.aimed if interactor != null else null
@@ -96,6 +99,36 @@ func _setup_interaction() -> void:
 	var bag_hud := BagHudScript.new()
 	bag_hud.name = "BagHud"
 	add_child(bag_hud)
+	bag_window = BagWindowScript.new()
+	bag_window.name = "BagWindow"
+	add_child(bag_window)
+	bag_window.setup(self)
+
+# Throws bag piece `index` on the floor about 1 m ahead (a normal pickup: E takes it back) and saves it for this place.
+func drop_bag_item(index: int) -> bool:
+	var gs := get_node("/root/GameState")
+	var item := String(gs.bag_remove_at(index))
+	if item == "":
+		return false
+	var fwd := -global_transform.basis.z
+	fwd.y = 0.0
+	var from := global_position + fwd.normalized() * 1.0 + Vector3(0.0, 1.0, 0.0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0.0, -4.0, 0.0), 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var at: Vector3 = hit["position"] if not hit.is_empty() else Vector3(from.x, global_position.y, from.z)
+	var places := get_node_or_null("/root/Places")
+	var place_id := String(places.current) if places != null else ""
+	var spot := String(gs.add_dropped(place_id, item, at))
+	var scene := get_tree().current_scene
+	var spawner := scene.get_node_or_null("Pickups")
+	if spawner == null:  # place without floor items yet: make the spawner now (it also spawns the new piece from the save)
+		spawner = PickupSpawnerScript.new()
+		spawner.name = "Pickups"
+		spawner.place_id = place_id
+		scene.add_child(spawner)
+	else:
+		spawner.spawn(item, spot, at, true)
+	return true
 
 func _load_numbers() -> void:
 	_cfg = GameData.load_data("player")["PLAYER"] as Dictionary
@@ -280,6 +313,8 @@ func _room_to_stand() -> bool:
 	return not test_move(global_transform, Vector3.UP * (_eye_stand - _eye_crouch))
 
 func _input(event: InputEvent) -> void:
+	if bag_window != null and (bag_window.is_open or bag_window.closed_frame == Engine.get_process_frames()):
+		return  # the bag window has the keys and the mouse (and a just-closing Esc must not free the mouse)
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var m := event as InputEventMouseMotion
 		var sens := _mouse_sens * float(Engine.get_meta("mouse_mult", 1.0))  # menu setting
@@ -336,6 +371,9 @@ func _physics_process(delta: float) -> void:
 
 	# Wanted direction in the body's own frame (-Z is forward).
 	var input := Vector2(_axis(KEY_A, KEY_D), _axis(KEY_W, KEY_S))
+	if bag_window != null and bag_window.is_open:
+		input = Vector2.ZERO  # standing still while the bag is open
+	interactor.enabled = not (bag_window != null and bag_window.is_open)
 	if input.length_squared() > 1.0:
 		input = input.normalized()
 	var moving := input.length_squared() > 0.0

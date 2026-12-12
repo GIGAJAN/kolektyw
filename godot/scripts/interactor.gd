@@ -11,6 +11,7 @@ const WORLD_LAYER := 1
 const MAX_SKIPS := 4  # trigger zones in the way are skipped this many times
 
 var aimed: InteractableScript = null
+var enabled := true  # false while the bag window is open
 var progress := 0.0  # 0..1 of the hold in progress (0 when idle)
 
 var _camera: Camera3D
@@ -33,7 +34,7 @@ func setup(camera: Camera3D, body: CollisionObject3D) -> void:
 	_was_pressed = Input.is_action_pressed("interact")
 
 func _physics_process(delta: float) -> void:
-	if _camera == null:
+	if _camera == null or not enabled:
 		return
 	_set_aimed(_find_target())
 	var pressed := Input.is_action_pressed("interact")

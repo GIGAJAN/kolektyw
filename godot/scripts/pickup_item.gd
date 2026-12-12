@@ -8,6 +8,7 @@ const InteractableScript := preload("res://scripts/interactable.gd")
 var item_id := ""
 var spot_id := ""
 var place_id := ""
+var dropped := false  # thrown out of the bag by the player (saved in GameState "dropped", not "picked")
 
 func _ready() -> void:
 	var name_pl := String(GameData.load_data("items")["ITEMS"][item_id]["name"])
@@ -56,5 +57,8 @@ func _ready() -> void:
 
 func _on_used() -> void:
 	if get_node("/root/GameState").bag_add(item_id):
-		get_node("/root/GameState").mark_picked(place_id, spot_id)
+		if dropped:
+			get_node("/root/GameState").remove_dropped(place_id, spot_id)
+		else:
+			get_node("/root/GameState").mark_picked(place_id, spot_id)
 		queue_free()
