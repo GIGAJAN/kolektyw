@@ -11,8 +11,8 @@ const cx0 = CU.x - CU.half, cx1 = CU.x + CU.half;       // the culvert's side wa
 const PIT_TO = CU.pitZ;                                   // the open pit where the crawl comes out
 const WATER_Y = -0.3;
 
-/** Height of the ground: 0, or lower in the ditch and the culvert. */
-export function groundAt(x, z) {
+/** Height of the ground: 0, or lower in the ditch and the culvert (no hall pits: depot6 has no old hall). */
+function groundNoPits(x, z) {
   let h = 0;
   const inDitchX = (x >= -110 && x <= D.xs[0][1]) || (x >= D.xs[1][0] && x <= 110);
   if (inDitchX) {
@@ -22,7 +22,12 @@ export function groundAt(x, z) {
   if (x >= cx0 && x <= cx1 && z >= dz1 - 0.01 && z <= PIT_TO) {
     h = Math.min(h, z <= CU.z1 ? -D.depth : -D.depth * (PIT_TO - z) / (PIT_TO - CU.z1));
   }
-  return Math.min(h, pitDepthAt(x, z));   // the works hall's inspection pits (#308)
+  return h;
+}
+
+/** Height of the ground: 0, or lower in the ditch, the culvert and the works hall's inspection pits (#308). */
+export function groundAt(x, z) {
+  return Math.min(groundNoPits(x, z), pitDepthAt(x, z));
 }
 
 // A strip along x with the ditch's cross-section (a V with a flat bottom), as plain triangles.
@@ -39,7 +44,8 @@ function ditchStrip(xa, xb) {
   return g;
 }
 
-export function createTerrain({ scene, colliders }) {
+// withPits false: depot6 (#376) reuses this ground without the old hall's pits.
+export function createTerrain({ scene, colliders, withPits = true }) {
   const zone = createZone('terrain', { x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4 }, colliders);
   scene.add(zone.group);
   const E = 12; // the ground runs a little past the map edge, into the fog
@@ -52,7 +58,7 @@ export function createTerrain({ scene, colliders }) {
   const w = D.xs[0][1];
   hole([[-110, dz0], [w, dz0], [w, dz1], [cx1, dz1], [cx1, PIT_TO], [cx0, PIT_TO], [cx0, dz1], [-110, dz1]]);
   hole([[D.xs[1][0], dz0], [110, dz0], [110, dz1], [D.xs[1][0], dz1]]);
-  for (const p of pits) hole([[p.x0, p.z0], [p.x1, p.z0], [p.x1, p.z1], [p.x0, p.z1]]);   // the hall's inspection pits (#308)
+  if (withPits) for (const p of pits) hole([[p.x0, p.z0], [p.x1, p.z0], [p.x1, p.z1], [p.x0, p.z1]]);   // the hall's inspection pits (#308)
   const gg = new THREE.ShapeGeometry(shape);
   gg.rotateX(-Math.PI / 2);
   const ground = new THREE.Mesh(gg, mat(C.grass));
@@ -118,7 +124,7 @@ export function createTerrain({ scene, colliders }) {
   zone.instances(unitBox, C.gravel, roads);
   zone.box(P.parking.x - 8, P.parking.x + 8, 0, 0.04, P.parking.z - 10, P.parking.z + 10, C.gravel, false, false);   // parking and turning area
   zone.box(P.office.x - 8, P.office.x + 6, 0, 0.04, P.office.z - 6, P.office.z - 5.9, C.gravel, false, false);
-  return { zone, groundAt };
+  return { zone, groundAt: withPits ? groundAt : groundNoPits };
 }
 
 /** Water for water.js: the ditch (both halves) and the culvert. */
