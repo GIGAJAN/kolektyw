@@ -7,13 +7,16 @@
 </p>
 
 <p align="center">
-  <a href="https://gigajan.github.io/kolektyw/"><b>▶️ Play in your browser</b></a> ·
+  <a href="https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip"><b>⬇️ Download the game (Windows)</b></a> ·
+  <a href="https://gigajan.github.io/kolektyw/">Old browser version (archive)</a> ·
   <a href="docs/GAME_DESIGN.md">Game design</a> ·
   <a href="docs/ROADMAP.md">Roadmap</a> ·
   <a href="https://github.com/GIGAJAN/kolektyw/issues">Issues</a>
 </p>
 
 ---
+
+> **🛠️ The game now lives in [`godot/`](godot/) (Godot 4.8).** That is the only active project. The browser version below (JS + Three.js in `src/`) is an **archive, kept for reference**: it still runs at the link above, but nothing new is built in it. **[⬇️ Download the newest version (Windows)](https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip)**, unzip it and run `zlomiarz.exe`. The link always gives the latest build of `main`.
 
 ## 🔥 What is Złomiarz?
 
@@ -45,7 +48,7 @@ Everyone else is leaving by train, by bus or across the border. **You're leaving
   </tr>
 </table>
 
-<sub>These screenshots are taken automatically by our check on every change (see <code>tests/smoke.mjs</code>).</sub>
+<sub>Screenshots of the archived browser version (taken by <code>tests/smoke.mjs</code>).</sub>
 
 ## 🔁 The loop
 
@@ -53,9 +56,9 @@ Everyone else is leaving by train, by bus or across the border. **You're leaving
   <img src="docs/img/core-loop.svg" alt="The core loop: plan, raid, extract, process, sell, upgrade" width="85%">
 </p>
 
-## 🎮 What you can play today
+## 🎮 What the browser version had (archive)
 
-Open **https://gigajan.github.io/kolektyw/**. It runs in the browser with nothing to install, and your game **saves itself** (autosave when you come home and after selling).
+Everything below describes the **archived browser version**, the reference for what the Godot version is catching up to (order: [`docs/GODOT_GAMEPLAY_PLAN.md`](docs/GODOT_GAMEPLAY_PLAN.md)). Open **https://gigajan.github.io/kolektyw/**. It runs in the browser with nothing to install, and your game **saves itself** (autosave when you come home and after selling).
 
 ### Goal
 Build the **space elevator** in your courtyard: six stages (foundation, tower, power, tether, control electronics, launch), each needing specific metals and, at the end, money. Every stage is visible in the courtyard. What happens at the top is for you to find out.

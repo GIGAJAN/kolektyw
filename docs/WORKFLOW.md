@@ -14,11 +14,13 @@ None of us writes code by hand. We describe what we want, Claude builds it, and 
    - ✅ "Works, approved."
    - 💬 "Works, but the cable is hard to see. Can it be brighter?"
    - ❌ "When I pick up the cable the game freezes."
-7. **Merge** once it's approved. The change goes into `main` and onto the live link.
+7. **Merge** once it's approved. The change goes into `main`, and a few minutes later the download link has the new version: https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip
 
 ## The automatic check
 
-Every pull request runs the **`smoke`** check (a GitHub Action, `tests/smoke.mjs`). It opens the game in a headless browser, visits every place and **fails on any red console error**. It also saves screenshots, which you can download from the run's *Artifacts* and which feed the README. `main` is protected: **nothing merges until `smoke` is green.** If it fails, copy the error to Claude and ask for a fix. If it was only cancelled on a time-out, re-run it.
+Every pull request that changes `godot/` runs the **`godot`** check (a GitHub Action). It starts the game headless, runs the tests in `godot/test/` and **fails on any script error**. It also builds the game: download **zlomiarz-windows** from the run's *Artifacts*, unzip it and play `zlomiarz.exe`, that is how you test a PR. **Don't merge until `godot` is green.** If it fails, copy the error to Claude and ask for a fix.
+
+The old browser version is an archive (#420). Its `smoke` check (`tests/smoke.mjs`) no longer runs on pull requests; it can be started by hand (Actions → `js-archive` → Run workflow).
 
 ## How the lead and helper waves work
 
@@ -40,12 +42,12 @@ For bigger pushes we use **waves** (the log is in [#66](https://github.com/GIGAJ
 ## When things go wrong
 
 - **"Merge conflict":** two people changed the same lines. Ask Claude: "Resolve the merge conflict with main and keep both features." Then test again.
-- **The game shows a black screen:** press F12 in the browser, open the *Console* tab, copy the red error and paste it to Claude.
+- **The game shows a black screen or crashes:** open the failed `godot` check (or run the game from the Godot editor, the *Output* panel at the bottom) and paste the red error to Claude.
 - **Something broke after a merge:** ask Claude: "The last merge broke X. Find out which change caused it and fix it." Everything in git can be undone.
 
 ## How to test before merging
 
-Ask Claude in your chat: "How do I run this branch locally?" The usual answer is the **Live Server** extension in VS Code, or one command in the terminal. After a merge, the live link updates within a minute or two: https://gigajan.github.io/kolektyw/
+Download the PR's build: open the PR's `godot` check → *Summary* → *Artifacts* → **zlomiarz-windows**, unzip, run `zlomiarz.exe`. Or open the `godot/` folder in the Godot editor and press F5. (The old browser version at https://gigajan.github.io/kolektyw/ is an archive and no longer changes.)
 
 ## Good prompts for Claude
 
