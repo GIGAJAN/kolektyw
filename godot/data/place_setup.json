@@ -44,6 +44,9 @@
     }
   },
   "testBuilding": {
+    "doors": [
+      { "position": [-6.2, 1.0, -12.4], "text": "Wsiądź na rower i wracaj do piwnicy", "target": "cellar", "maxDistance": 3 }
+    ],
     "_comment": "Raid test building (boiler room). No door: the way out is the extraction car (game logic, not carried over). Sky values read from the live dome at 21:00 (the yard shows through the doorway and windows). No dust: the JS place has none. Sounds from src/data/raidSounds.js places.building: bed, a drip, a creak, a gust (in JS the gust comes from a random spot 5-11 m away; here it is flat).",
     "sky": {
       "cloud": 0.6,

@@ -1,4 +1,4 @@
-# Headless test of the cellar wall map: look at the board, press E, pick a pin, "Jedz" loads the depot.
+# Headless test of the cellar wall map: look at the board, press E, pick a pin, "Jedz" loads the boiler room (testBuilding).
 #   godot --headless --path godot -s res://test/map_test.gd
 # Prints "MAP OK" (exit 0) or "MAP FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -49,9 +49,12 @@ func _process(_delta: float) -> bool:
 			var board := cellar.get_node("MapBoard")
 			if not board.get("_open"):
 				return _fail("E did not open the map")
-			board.call("_select", "building")
+			board.call("_select", "kolkhoz")
 			if not (board.get("_go") as Button).disabled:
 				return _fail("Jedz enabled for a not-ported place")
+			board.call("_select", "building")
+			if (board.get("_go") as Button).disabled:
+				return _fail("Jedz disabled for the boiler room")
 			board.call("_select", "depot")
 			if (board.get("_go") as Button).disabled:
 				return _fail("Jedz disabled for the depot")
@@ -63,12 +66,12 @@ func _process(_delta: float) -> bool:
 			if board.get("_open"):
 				return _fail("Esc did not close the map")
 			board.call("open")
-			board.call("_select", "depot")
+			board.call("_select", "building")
 			(board.get("_go") as Button).pressed.emit()
 			_wait = 120
 			_step = 4
 		4:
-			if root.get_node_or_null("Depot") == null:
+			if root.get_node_or_null("TestBuilding") == null:
 				return false  # the fade and trip card take ~1.7 s; the timeout catches a real failure
 			print("MAP OK")
 			quit(0)

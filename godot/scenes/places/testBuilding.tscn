@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_h82km"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="4_23jl0"]
 [ext_resource type="Script" path="res://scripts/retro_pass.gd" id="5_56836"]
+[ext_resource type="Script" path="res://scripts/place_door.gd" id="8_door01"]
 [ext_resource type="Script" path="res://scripts/place_sounds.gd" id="6_jvi6a"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g6tlc"]
@@ -383,6 +384,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, -0.12, 0)
 
 [node name="RetroPass" type="CanvasLayer" parent="." unique_id=1068128265]
 script = ExtResource("5_56836")
+
+[node name="PlaceDoor01" type="Node3D" parent="." unique_id=1956173545]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 1, -12.4)
+script = ExtResource("8_door01")
+target_place = "cellar"
+prompt_text = "Wsiądź na rower i wracaj do piwnicy"
+max_distance = 3.0
 
 [node name="Sounds" type="Node3D" parent="." unique_id=2140909747]
 script = ExtResource("6_jvi6a")
