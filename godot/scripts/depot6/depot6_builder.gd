@@ -12,6 +12,7 @@ var zones := {}  # zone name -> Depot6Zone (kept for the tests and the perf scri
 var zone_nodes := {}  # zone name -> Node3D
 var cells := Depot6Cells.new()
 var info := {}  # doors, rects, track runs ...: read by the tests
+var old_models := {}  # id -> what Depot6OldModels placed (footprint, scale, collider count), read by the tests
 var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pit now; hall pits and the tunnel in stage 5
 var cfg := {}
 var _acc := 0.0
@@ -103,7 +104,7 @@ func _build() -> void:
 	# 1. walls, roofs and doors of the buildings
 	var skip: Array = cfg["skip"]
 	var items: Array = (bld["ITEMS"] as Array).filter(func(it): return not skip.has(it["id"]))
-	var buildings: Array = items.filter(func(it): return (cfg["wallKinds"] as Array).has(it["kind"]) and not (cfg["props"] as Array).has(it["id"]))
+	var buildings: Array = items.filter(func(it): return (cfg["wallKinds"] as Array).has(it["kind"]) and not (cfg["props"] as Array).has(it["id"]) and not (cfg.get("oldModels", {}) as Dictionary).has(it["id"]))
 	var rects := []
 	for it in buildings:
 		rects.append_array(Depot6Walls.rects_of(it, cfg))
@@ -158,6 +159,7 @@ func _build() -> void:
 		return cz if cz != null else zones["rolling"], trk["TRACKS"], rolling, cfg)
 	Depot6Old.station(zones["old"], bld["ITEMS"], cfg)
 	Depot6Old.graveyard(zones["old"], depot2["GRAVEYARD"], cfg)
+	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
 
 	# 5. floor and invisible walls round the map edge, so nobody falls off or walks into the fog
 	var bd: Dictionary = cfg["bounds"]
