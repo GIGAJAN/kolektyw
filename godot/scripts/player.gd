@@ -122,8 +122,11 @@ func _setup_flashlight() -> void:
 const HANDS_SCRIPT := "res://licensed/hands/survivor_hands.gd"
 const HANDS_FOV := 56.1          # glb camera yfov 0.979 rad
 const HANDS_LAYER := 1 << 19     # render layer 20: only the hands camera sees it
-# Lower and further away than modelled: as designed the left sleeve fills a quarter of the screen; now mostly forearm + hand.
-const HANDS_OFFSET := Vector3(0.02, -0.09, -0.14)
+# Measured on the model (flashlight pose, eye = origin): wrist 0.39 m ahead and only 7 cm below the eye, forearm 0.27 m, hand about
+# 0.15 m; upper arm 16 cm BEHIND the eye. That is why it looked huge. scripts/hands_fit.gd makes the sleeve thinner and the hand
+# 18 cm long; the offset drops the hand into the bottom third and pushes it to about 45 cm from the eyes.
+const HANDS_SCALE := 1.0
+const HANDS_OFFSET := Vector3(0.0, -0.05, -0.05)
 var _hands_cam: Camera3D = null
 var _hands_view: SubViewport = null
 
@@ -140,13 +143,21 @@ func _setup_hands() -> void:
 	hands.set("hand_fill_energy", 0.08)      # almost only the room light; a whisper of fill so the dark sleeve is not pure black
 	hands.set("start_left", "flashlight_idle" if _flashlight.visible else "L_hidden")
 	hands.set("start_right", "R_hidden")     # the right hand stays down, out of view, until it pushes a door
+	hands.set("skin", "grimy")               # our dirtier skin, made by tools/make_grimy_hands.gd (also in licensed/)
 	hands.position = HANDS_OFFSET
+	hands.scale = Vector3.ONE * HANDS_SCALE
 	_head.add_child(hands)
 	_hands = hands
+	var sk := hands.get("skeleton") as Skeleton3D
+	if sk != null:
+		var fit := SkeletonModifier3D.new()
+		fit.set_script(load("res://scripts/hands_fit.gd"))
+		sk.add_child(fit)
 	for mi in hands.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).layers = HANDS_LAYER
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_camera.cull_mask &= ~HANDS_LAYER
+	_flashlight.light_cull_mask &= ~HANDS_LAYER  # the torch must not light its own hand (it would glow); the room does
 	_hands_view = SubViewport.new()
 	_hands_view.transparent_bg = true
 	_hands_view.size = get_window().size
@@ -179,6 +190,11 @@ func _light_the_hands() -> void:
 func _process(_delta: float) -> void:
 	if _hands_cam != null:
 		_hands_cam.global_transform = _camera.global_transform
+		# The beam starts at the torch in the left hand (sideways and down only: straight ahead it could sit inside a near wall).
+		var lens := _hands.get("flash_light") as Light3D
+		if lens != null and _flashlight.visible:
+			var p := _camera.to_local(lens.global_position)
+			_flashlight.position = Vector3(p.x, p.y, 0.0)
 		var win := get_window().size
 		if _hands_view.size != win:
 			_hands_view.size = win
