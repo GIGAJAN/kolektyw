@@ -18,6 +18,7 @@ var note_good := true
 func _ready() -> void:
 	super._ready()
 	panel_width = 620.0
+	sheet_seed = 5
 	_gs = get_node("/root/GameState")
 
 func open() -> void:
@@ -54,9 +55,9 @@ func _fill() -> void:
 		var missing := Elevator.still_needed(_gs)
 		for id in (stage["needs"] as Dictionary).keys():
 			_content.add_child(_need_row(String(id), float(stage["needs"][id]), missing, step_cfg))
-	var warn := _label("Uwaga: to, co dołożysz do windy, zostaje w windzie. Nie da się tego już sprzedać.", 13, Palette.FIRE)
-	_content.add_child(warn)
-	_content.add_child(_label(note, 15, Palette.GOOD_GREEN if note_good else Palette.FIRE))
+	var warn := _label("Uwaga: to, co dołożysz do windy, zostaje w windzie. Nie da się tego już sprzedać.", 13, Palette.WARNING_RED)
+	_content.add_child(RaggedLedger.dashed_box(warn, 8))
+	_content.add_child(_label(note, 15, Palette.GOOD_GREEN if note_good else Palette.WARNING_RED))
 	var row := _row_right()
 	var close_btn := _button("Wróć na podwórko (Esc)", Palette.CONCRETE)
 	close_btn.pressed.connect(close)
@@ -71,7 +72,9 @@ func _need_row(id: String, need: float, missing: Dictionary, step_cfg: Dictionar
 	var nm := _label("Pieniądze" if id == "money" else String(Market.metals()[id]["name"]), 16, Palette.TEXT_PAPER)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(nm)
-	head.add_child(_label("%s / %s" % [Market.format_need(id, done), Market.format_need(id, need)], 15, Palette.TEXT_PAPER))
+	var count := _label("%s / %s" % [Market.format_need(id, done), Market.format_need(id, need)], 15, Palette.TEXT_PAPER)
+	count.autowrap_mode = TextServer.AUTOWRAP_OFF  # else it is squeezed into a tall column
+	head.add_child(count)
 	v.add_child(head)
 	v.add_child(_bar(done / need, Palette.COPPER, panel_width))
 	var state_text := ("Brakuje: %s · " % Market.format_need(id, float(missing[id]))) if missing.has(id) else "Komplet. · "
