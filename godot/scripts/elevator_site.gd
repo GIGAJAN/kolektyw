@@ -39,6 +39,7 @@ func _ready() -> void:
 			_parts.append({"node": n, "from": from, "until": until})
 	if OS.is_debug_build():
 		var hud := CanvasLayer.new()
+		hud.add_to_group("debug_hud")  # the menu hides it while open
 		hud.layer = 2  # above the retro pass, so the text stays crisp
 		add_child(hud)
 		_label = Label.new()

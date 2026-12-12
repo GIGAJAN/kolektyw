@@ -278,8 +278,9 @@ func _room_to_stand() -> bool:
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var m := event as InputEventMouseMotion
-		rotate_y(-m.relative.x * MOUSE_RAD_PER_PX * _mouse_sens)
-		_head.rotation.x = clampf(_head.rotation.x - m.relative.y * MOUSE_RAD_PER_PX * _mouse_sens, -PITCH_LIMIT, PITCH_LIMIT)
+		var sens := _mouse_sens * float(Engine.get_meta("mouse_mult", 1.0))  # menu setting
+		rotate_y(-m.relative.x * MOUSE_RAD_PER_PX * sens)
+		_head.rotation.x = clampf(_head.rotation.x - m.relative.y * MOUSE_RAD_PER_PX * sens, -PITCH_LIMIT, PITCH_LIMIT)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # click gets the mouse back after Esc
