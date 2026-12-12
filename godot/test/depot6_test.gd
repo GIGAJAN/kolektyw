@@ -242,15 +242,15 @@ func _test_foundry() -> void:
 	var gate_ok := false
 	var foundry_doors := 0
 	for d in _builder.info["doors"]:
-		if absf(d["z"] - 139.0) < 0.01 and d["axis"] == "x" and absf(d["x"] + 38.5) < 0.01:
+		if absf(d["z"] - 140.0) < 0.01 and d["axis"] == "x" and absf(d["x"] + 38.0) < 0.01:
 			gate_ok = true
-		if d["x"] < -22.9 and d["x"] > -46.1 and d["z"] > 111.9 and d["z"] < 139.1:
+		if d["x"] < -21.9 and d["x"] > -46.1 and d["z"] > 108.9 and d["z"] < 140.1:
 			foundry_doors += 1
 	_check(gate_ok, "foundry north gate is not in the door list")
 	_check(foundry_doors == 2, "foundry has %d doors (expected the gate and the annex door)" % foundry_doors)
-	_check(not _capsule_blocked(-38.5, 138.8), "foundry gate is blocked for the capsule")
-	_check(not _hit(Vector3(-38.5, 1, 142), Vector3(-38.5, 1, 136)), "1 m ray through the foundry gate hits something")
-	_check(_hit(Vector3(-38.5, 6, 142), Vector3(-38.5, 6, 136)), "no lintel above the foundry gate")
+	_check(not _capsule_blocked(-38.0, 139.8), "foundry gate is blocked for the capsule")
+	_check(not _hit(Vector3(-38.0, 1, 143), Vector3(-38.0, 1, 137)), "1 m ray through the foundry gate hits something")
+	_check(_hit(Vector3(-38.0, 7.5, 143), Vector3(-38.0, 7.5, 137)), "no lintel above the foundry gate")
 	var q := PhysicsRayQueryParameters3D.create(Vector3(-50, 4, 124), Vector3(-40, 4, 124))
 	q.exclude = [_player.get_rid()]
 	var hit := _space.intersect_ray(q)
