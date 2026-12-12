@@ -2,14 +2,10 @@
 
 Napisane 2026-12-12. Ciąg dalszy `GODOT_MIGRATION_PLAN.md`: tamten plan przeniósł **wygląd** (piwnica, podwórko, winda, budynek testowy, zajezdnia, mapa na ścianie, podróż, zapis). Ten plan przenosi **grę**: to, co gracz robi.
 
-## Gdzie jesteśmy
-| Jest w Godocie | Brakuje (jest tylko w JS) |
-|---|---|
-| gracz FPP, kucanie, skok, latarka (`player.gd`) | celowanie w rzeczy i podpowiedź „[E] …” |
-| drzwi, przejścia między miejscami, wygaszenie (`places.gd`, `place_door.gd`) | łupy, kable do cięcia, torba z wagą |
-| mapa na ścianie + podróż z czasem (`location_map.gd`, `travel.gd`) | czas rajdu, ewakuacja do pojazdu, utrata łupu |
-| zapis `user://save.json` (`save_state.gd`), wszystkie liczby w `godot/data/*.json` | strażnicy, pies, hałas/widoczność, zakucie |
-| zajezdnia, piwnica, podwórko, budynek testowy jako sceny | stanowiska w piwnicy, skup, ceny, zlecenia, winda |
+## Gdzie jesteśmy (aktualizacja 2026-12-12)
+**Etapy A i B są zrobione** (#403–#407, #416): celowanie i „[E]”, torba z wagą, kable na ścianach, zegar rajdu z pojazdem i utratą połowy torby, piec i szafa w piwnicy, skup z cenami dnia, panel windy.
+
+Czego brakuje, żeby pętla działała **jak w JS**: w Godocie nie płynie czas. Nie ma dnia ani godziny, więc ceny nigdy się nie zmieniają (`advance_day()` w `market_logic.gd` jest, ale nikt go nie woła), zajezdnia nie jest „tylko nocą”, nie ma snu, radia, pojazdów do kupienia ani ryzyka w domu. To jest nowy etap **B2** niżej. Pola zapisu już są w `save_state.gd` (`day`, `minutes`, `vehicle`, `heat`, `orders`, `news`), trzeba je tylko ożywić.
 
 Dane są już w JSON, więc **żadnej liczby nie przepisujemy ręcznie**: każdy krok czyta istniejący plik z `godot/data/`.
 
@@ -49,6 +45,24 @@ Test: w budynku testowym leżą 3 przedmioty, podnosisz je, widać je w torbie, 
 
 **Tu zatrzymujemy się na playtest całej trójki.** Jeśli pętla nie bawi bez strażników, to jest najtańszy moment, żeby to zauważyć.
 
+### B2. Pętla dnia jak w JS (~400–550 tys., 7 PR-ów)
+Pętla z JS (`GAME_DESIGN.md` §2): **rano/wieczór w piwnicy sprawdzasz radio i ceny → w nocy jedziesz na rajd → wracasz przed świtem → przerabiasz → sprzedajesz albo czekasz na lepszą cenę → śpisz → nowy dzień, nowe ceny.** Kroki w kolejności:
+
+13. (#429) **Zegar świata** *(🔦+🔥+💰, plik wspólny `save_state.gd`, idzie pierwszy, sam)*. `state.day` / `state.minutes` płyną w grze (`time.json`: start 18:00, 0,75 min na sekundę), stoją w menu. Mały zegar i data na ekranie. Podróż przesuwa czas o minuty z `travel_places.json`, rajd o swój czas. Północ = nowy dzień → `market_logic.advance_day()` (nowe ceny). *(port: `src/world/clock.js`, `calendar.js`, `src/ui/clockHud.js`)*
+   Test: graj 2 minuty, zegar idzie; podróż do zajezdni dodaje 35 min; po północy ceny w skupie są inne.
+14. (#430) **Łóżko i sen** *(🔥)*. Materac w piwnicy, [E], wybór ile spać, wygaszenie, „Obudziłeś się o 7:10”. Długi sen = mniej Ciepła. *(port: `src/cellar/bed.js`)*
+15. (#431) **Zajezdnia tylko nocą** *(🔦)*. Mapa nie puszcza do zajezdni między 4:00 a 21:00 (`raid.json` → `nightOnly`). W rajdzie brzegi ekranu ciemnieją/jaśnieją ze świtem, rajd kończy się 20 min przed wschodem jak koniec czasu. *(port: `src/cellar/mapAccess.js` bramka nocna, `src/raid/raidTimer.js` linie ~40–60)*
+16. (#432) **Radio** *(💰)*. Odbiornik w piwnicy, [E], szum i komunikat z dzisiejszymi wiadomościami; wiadomości ruszają ceny na kilka dni (`news.json`). Tu wraca pominięty w B6 `eventMultiplier`. *(port: `src/market/radio.js`, `events.js`, `flavour.js`)*
+17. (#433) **Telefon zamiast pinezki „Skup”** *(💰)*. Telefon na ścianie: skup, lombard, szemrany garaż (jak w JS). Pinezka skupu znika z mapy. *(port: `src/cellar/phone.js`, `src/market/lombard.js`, `buyers.js`)*
+18. (#434) **Pojazdy i dostęp do miejsc** *(🔦+💰)*. Rower → Łada → UAZ (`vehicles.json`): pojazd decyduje, ile kg zabierzesz z rajdu i które pinezki na mapie są otwarte. Kupno w garażu przez telefon. *(port: `src/cellar/garage.js`, `garagePanel.js`, `mapAccess.js`)*
+19. (#435) **Ciepło i nalot milicji** *(🔥)*. Dym z pieca podnosi Ciepło, co dzień opada; za wysokie = milicja wchodzi i zabiera część szafy. Zamyka ryzyko „w domu”, bez niego palenie nic nie kosztuje. *(port: `src/cellar/heat.js`, `police.js`, `policeRaid.js`; dane `police.json`)*
+
+Kolejność: **13 sam** (wszyscy na nim stoją), potem **14, 15, 16 równolegle** (różne pliki, różne osoby), potem **17 → 18** (18 używa telefonu), **19** w dowolnym momencie po 13.
+
+**Playtest całej trójki po B2:** czy decyzja „sprzedać dziś czy czekać” i „palić czy nie, bo Ciepło” ma sens. Zlecenia i reputacja (`orders.js`) oraz sklep ulepszeń (`upgradeShop.js`) zostają w D/E, bo pętla działa bez nich.
+
+Etap C (strażnicy) dotyka tylko plików rajdu, więc 🔦 może go zacząć **równolegle z B2**, po kroku 15.
+
 ### C. Zagrożenie: strażnicy (~600–900 tys., 5–6 PR-ów, worker `zlomiarz-stealth`)
 7. **Hałas i widoczność gracza** + paski HAŁAS / WIDOCZNOŚĆ i oko (`stealth.json`, `acoustics.json`, `EYE_HUD.md`). *(port: `detection.js`, `eyeDraw.js`, `hiding.js`)*
 8. **Model strażnika** wg `NPC_MODEL_PIPELINE.md` (port 1:1 kształtów i animacji, jak ustalone).
@@ -74,13 +88,14 @@ Echo i wygłuszanie (`ACOUSTICS.md`) przez magistrale audio Godota, muzyka, dźw
 ## Szacunek
 | Etap | Tokeny | Grywalne po nim |
 |---|---|---|
-| A. Interakcja + torba | 150–250 tys. | zbieranie rzeczy |
-| B. Pierwsza pętla | 350–500 tys. | **cała gra w wersji „bez wrogów”** |
+| A. Interakcja + torba ✅ | 150–250 tys. | zbieranie rzeczy |
+| B. Pierwsza pętla ✅ | 350–500 tys. | **cała gra w wersji „bez wrogów”** |
+| B2. Pętla dnia | 400–550 tys. | dzień, noc, sen, ceny co dzień, pojazdy, milicja |
 | C. Strażnicy | 600–900 tys. | prawdziwy rajd w zajezdni |
 | D. Piwnica | 400–600 tys. | pełna obróbka |
 | E. Handel i świat | 300–450 tys. | pełna ekonomia |
 | F. Dźwięk | 150–250 tys. | klimat |
-| **Razem** | **~2–3 mln** | |
+| **Razem** | **~2,4–3,5 mln** | |
 
 ## Jak pracujemy (żeby było tanio)
 - **Jeden krok = jeden issue = jeden PR = jedna sesja.** Etap A i B to 6 issues, każdy z label obszaru.
@@ -95,3 +110,4 @@ Echo i wygłuszanie (`ACOUSTICS.md`) przez magistrale audio Godota, muzyka, dźw
 3. **Playtest całej trójki po etapie B** (pętla bez strażników), zanim zaczniemy etap C.
 4. **Depo 6 przed strażnikami (2026-12-12).** Najpierw kończymy depo 6 w Godocie, potem etap C, żeby strażnicy od razu chodzili i uczyli się po docelowej mapie (patrole, siatka nawigacji, piętra).
 5. **Generator depo 6 piszemy w Godocie (2026-12-12).** Skrypt Godota czyta `godot/data/depot6/*.json` i buduje mapę (ściany z otworami, dachy, grunt, płoty, potem tory, piętra, wnętrza). Zmiana mapy = zmiana liczby w JSON-ie, widać ją od razu w grze. Generator z JS (PR #377) **nie jest mergowany**, służy tylko jako wzór. Powód: etapy 4–6 to większość kodu mapy i nie chcemy go pisać w wersji JS, którą kiedyś wyłączymy; piętra, schody i kolizje i tak muszą powstać w Godocie. Do zrobienia przy etapie 3: części starej zajezdni (teren, dworzec, tory, cmentarzysko) wypalić osobno albo zbudować w generatorze; pomiar płynności jako skrypt Godota.
+6. **(propozycja)** Przed strażnikami etap **B2**: pętla dnia jak w JS (zegar, sen, noc w zajezdni, radio, telefon, pojazdy, milicja). Kroki 13–19 = issues #429–#435.
