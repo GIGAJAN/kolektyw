@@ -1,0 +1,151 @@
+# Depot 6 ground: the grass plane, ground areas, roads, paths, fences with gates and a few simple trees.
+# Port of the JS ground6.js (PR #377). Heights: patches sit at 0.05, roads 0.07, paths 0.09 so they never z-fight.
+# Everything is visual only (the floor collider is one box under the whole map, see the builder), except fences and tree trunks.
+class_name Depot6Ground
+extends RefCounted
+
+# The big grass plane under everything, a little wider than the map so the track ends do not hang over nothing.
+static func base(zone: Depot6Zone, map: Dictionary, cfg: Dictionary) -> void:
+	var m := float(cfg["ground"]["margin"])
+	zone.box(map["minX"] - m, map["maxX"] + m, -1.0, 0.0, map["minZ"] - m, map["maxZ"] + m, String(cfg["ground"]["baseColor"]), false)
+
+# A polyline of axis-aligned runs as flat boxes (corners overlap by half a width).
+static func _strip(zone: Depot6Zone, pts: Array, w: float, top: float, colour: String) -> void:
+	var h := w / 2.0
+	for i in range(1, pts.size()):
+		var a: Array = pts[i - 1]
+		var b: Array = pts[i]
+		zone.box(minf(a[0], b[0]) - h, maxf(a[0], b[0]) + h, 0.0, top, minf(a[1], b[1]) - h, maxf(a[1], b[1]) + h, colour, false)
+
+static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary) -> void:
+	var g: Dictionary = cfg["ground"]
+	var top: Dictionary = g["top"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(g["bushes"]["seed"])
+	for a in areas["AREAS"]:
+		var colour: Variant = (g["areaColor"] as Dictionary).get(a["kind"])
+		if colour == null:
+			continue
+		var r: Dictionary = a["rect"]
+		zone.box(r["x0"], r["x1"], 0.0, top["area"], r["z0"], r["z1"], colour, false)
+		if a["kind"] == "thicket":  # a few low bushes so the patch is not a plain rectangle
+			for i in int(g["bushes"]["count"]):
+				var w := 1.2 + rng.randf() * 1.6
+				var d := 1.2 + rng.randf() * 1.6
+				var x: float = r["x0"] + 2.0 + rng.randf() * (r["x1"] - r["x0"] - 4.0)
+				var z: float = r["z0"] + 1.5 + rng.randf() * (r["z1"] - r["z0"] - 3.0)
+				zone.box(x - w / 2.0, x + w / 2.0, top["area"], top["area"] + 0.5 + rng.randf() * 0.4, z - d / 2.0, z + d / 2.0, "thicket", false)
+	for rd in areas["ROADS"]:
+		if rd.has("rect"):
+			var q: Dictionary = rd["rect"]
+			zone.box(q["x0"], q["x1"], 0.0, top["road"], q["z0"], q["z1"], "asphalt", false)
+		else:
+			_strip(zone, rd["pts"], rd["w"], top["road"], "asphalt")
+	for p in areas["PATHS"]:
+		_strip(zone, p["pts"], p["w"], top["path"], "dirt")
+
+# Where the gates sit along one fence segment a -> b: [{g, from, to}] in metres from a.
+static func _gaps_for(fence: Dictionary, a: Array, b: Array) -> Array:
+	var len := Vector2(b[0] - a[0], b[1] - a[1]).length()
+	var ux: float = (b[0] - a[0]) / len
+	var uz: float = (b[1] - a[1]) / len
+	var out := []
+	for g in fence["gates"]:
+		var f := 0.0
+		var t := 0.0
+		if g.has("span"):
+			var s0: Array = g["span"][0]
+			var s1: Array = g["span"][1]
+			if _across(s0, a, ux, uz) < 0.05 and _across(s1, a, ux, uz) < 0.05:
+				f = _along(s0, a, ux, uz)
+				t = _along(s1, a, ux, uz)
+			else:
+				continue
+		else:
+			var at: Array = g["at"]
+			var al := _along(at, a, ux, uz)
+			if _across(at, a, ux, uz) < 0.05 and al > 0.0 and al < len:
+				f = al - float(g["w"]) / 2.0
+				t = al + float(g["w"]) / 2.0
+			else:
+				continue
+		out.append({"g": g, "from": maxf(0.0, minf(f, t)), "to": minf(len, maxf(f, t))})
+	return out
+
+static func _along(p: Array, a: Array, ux: float, uz: float) -> float:
+	return (p[0] - a[0]) * ux + (p[1] - a[1]) * uz
+
+static func _across(p: Array, a: Array, ux: float, uz: float) -> float:
+	return absf(-(p[0] - a[0]) * uz + (p[1] - a[1]) * ux)
+
+# Fence panels and posts with gaps for the gates; a solid collider per piece, none in the gaps.
+static func fence(zone: Depot6Zone, f: Dictionary, cfg: Dictionary) -> void:
+	var fc: Dictionary = cfg["fence"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = String(f["id"]).length() * 7 + 5
+	var pts: Array = f["pts"]
+	for i in range(1, pts.size()):
+		var a: Array = pts[i - 1]
+		var b: Array = pts[i]
+		var len := Vector2(b[0] - a[0], b[1] - a[1]).length()
+		var ux: float = (b[0] - a[0]) / len
+		var uz: float = (b[1] - a[1]) / len
+		var gaps := _gaps_for(f, a, b)
+		gaps.sort_custom(func(p, q): return p["from"] < q["from"])
+		var pieces := []
+		var from := 0.0
+		for gp in gaps:
+			if gp["from"] > from:
+				pieces.append([from, gp["from"]])
+			from = gp["to"]
+		if len > from:
+			pieces.append([from, len])
+		for pc in pieces:
+			_fence_piece(zone, a, ux, uz, pc[0], pc[1], fc)
+		for gp in gaps:
+			if gp["g"].get("kind", "") == "hole":  # a back way in: no posts, broken panel bits on the ground
+				for k in 4:
+					var t: float = gp["from"] + (gp["to"] - gp["from"]) * rng.randf()
+					var off := (rng.randf() - 0.5) * 1.6
+					var w := 0.5 + rng.randf() * 0.6
+					var cx: float = a[0] + ux * t - uz * off
+					var cz: float = a[1] + uz * t + ux * off
+					var y := 0.07 + rng.randf() * 0.05
+					zone.box(cx - w / 2.0, cx + w / 2.0, y, y + 0.12, cz - 0.3, cz + 0.3, String(fc["panelColor"]), false)
+			else:  # two gate posts just beside the opening, taller than the fence
+				var gp_w := float(fc["gatePost"]) / 2.0
+				for t in [gp["from"] - float(fc["gatePostGap"]), gp["to"] + float(fc["gatePostGap"])]:
+					var px: float = a[0] + ux * t
+					var pz: float = a[1] + uz * t
+					zone.box(px - gp_w, px + gp_w, 0.0, float(fc["gatePostH"]), pz - gp_w, pz + gp_w, String(fc["postColor"]), false)
+
+static func _fence_piece(zone: Depot6Zone, a: Array, ux: float, uz: float, t0: float, t1: float, fc: Dictionary) -> void:
+	var n := maxi(1, roundi((t1 - t0) / float(fc["step"])))
+	var step := (t1 - t0) / n
+	for k in n:  # panels with a small gap between them
+		var s0 := t0 + step * k + 0.06
+		var s1 := t0 + step * (k + 1) - 0.06
+		zone.strip(a[0] + ux * s0, a[1] + uz * s0, a[0] + ux * s1, a[1] + uz * s1, float(fc["panelT"]), float(fc["panelY"]), float(fc["panelY"]) + float(fc["panelH"]), String(fc["panelColor"]))
+	var ph := float(fc["post"]) / 2.0
+	for k in n + 1:
+		var px: float = a[0] + ux * (t0 + step * k)
+		var pz: float = a[1] + uz * (t0 + step * k)
+		zone.box(px - ph, px + ph, 0.0, float(fc["postH"]), pz - ph, pz + ph, String(fc["postColor"]), false)
+	var ax: float = a[0] + ux * t0
+	var az: float = a[1] + uz * t0
+	var bx: float = a[0] + ux * t1
+	var bz: float = a[1] + uz * t1
+	var ct := float(fc["colliderT"]) / 2.0
+	zone.collider(minf(ax, bx) - ct, maxf(ax, bx) + ct, 0.0, float(fc["colliderH"]), minf(az, bz) - ct, maxf(az, bz) + ct)
+
+# Simple trees: a trunk (solid) and a blocky crown.
+static func trees(zone: Depot6Zone, list: Array, cfg: Dictionary) -> void:
+	var tc: Dictionary = cfg["trees"]
+	var th := float(tc["trunk"]) / 2.0
+	var ch := float(tc["crown"]) / 2.0
+	for t in list:
+		var x: float = t[0]
+		var z: float = t[1]
+		zone.box(x - th, x + th, 0.0, float(tc["trunkH"]), z - th, z + th, "trunk")
+		var y0 := float(tc["trunkH"]) - 1.5
+		zone.box(x - ch, x + ch, y0, y0 + float(tc["crownH"]), z - ch, z + ch, "leaf", false)

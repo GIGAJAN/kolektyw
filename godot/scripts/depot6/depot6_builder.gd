@@ -1,0 +1,170 @@
+# Depot 6, stage 3 (#376): builds the whole grey-box map in _ready() from godot/data/depot6/*.json, in zones that are
+# merged per colour (few draw calls), switch off by distance, and carry box colliders. No lights, no pickups yet.
+# Debug spawn: `godot --path godot res://scenes/places/depot6.tscn -- at=x,z` (facing +z). Default: outside the east gate.
+# Coordinates are the plan's: world position = (x, height, z), exactly as the JS game and the baked depot.glb.
+extends Node3D
+
+const GameData := preload("res://scripts/game_data.gd")
+const GATE_SPAWN := Vector2(31.5, 33)  # outside the east gate, looking west (yaw +90 degrees: the player looks along -Z)
+
+var build_ms := 0.0
+var zones := {}  # zone name -> Depot6Zone (kept for the tests and the perf script)
+var zone_nodes := {}  # zone name -> Node3D
+var cells := Depot6Cells.new()
+var info := {}  # doors, rects, track runs ...: read by the tests
+var cfg := {}
+var _acc := 0.0
+
+func _ready() -> void:
+	# depot6 is not in places.gd yet: do not let "go to the saved place" pull us away when it is opened with F6.
+	var places := get_node_or_null("/root/Places")
+	if places != null:
+		places.autostart = false
+	var t0 := Time.get_ticks_usec()
+	_build()
+	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	var meshes := 0
+	var tris := 0
+	var cols := 0
+	for z in zones.values():
+		meshes += (z as Depot6Zone).meshes
+		tris += (z as Depot6Zone).tris
+		cols += (z as Depot6Zone).boxes.size()
+	print("DEPOT6 built in %.0f ms: %d zones, %d meshes, %d triangles, %d colliders" % [build_ms, zones.size(), meshes, tris, cols])
+	var at := ""
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("at="):
+			at = String(a)
+	# Default spawn = where depot6.tscn puts the Player (east gate, facing west). Only `at=` moves it, so tools that place
+	# the player before the scene is ready (tools/shot.gd) keep working.
+	if at != "":
+		spawn(at)
+	else:
+		update_cells()
+
+func _process(delta: float) -> void:
+	_acc += delta
+	if _acc >= float(cfg.get("cellCheckSeconds", 0.25)):  # a few times per second, not every frame
+		_acc = 0.0
+		update_cells()
+
+# Moves the player: "at=x,z" faces +z (debug), anything else is the east-gate spawn facing west.
+func spawn(arg := "") -> void:
+	var pos := GATE_SPAWN
+	var yaw := PI / 2.0
+	if arg.begins_with("at="):
+		var parts := arg.substr(3).split(",")
+		if parts.size() == 2 and parts[0].is_valid_float() and parts[1].is_valid_float():
+			pos = Vector2(float(parts[0]), float(parts[1]))
+			yaw = PI
+	var player := get_node_or_null("Player") as CharacterBody3D
+	if player != null:
+		player.position = Vector3(pos.x, 0.02, pos.y)
+		player.rotation.y = yaw
+		player.velocity = Vector3.ZERO
+	var marker := get_node_or_null("Spawn") as Node3D
+	if marker != null:
+		marker.position = Vector3(pos.x, 0.0, pos.y)
+		marker.rotation.y = yaw
+	update_cells()
+
+func update_cells() -> void:
+	var player := get_node_or_null("Player") as Node3D
+	if player != null:
+		cells.update(player.global_position.x, player.global_position.z)
+
+func _is_member(m: String, id: String) -> bool:
+	return m == id or (m.ends_with("*") and id.begins_with(m.substr(0, m.length() - 1)))
+
+func _build() -> void:
+	cfg = GameData.load_data("depot6/shells")
+	var areas := GameData.load_data("depot6/areas")
+	var bld := GameData.load_data("depot6/buildings")
+	var trk := GameData.load_data("depot6/tracks")
+	var depot2 := GameData.load_data("depot2")
+	var st: Dictionary = cfg["streaming"]
+	var zone_cell: Dictionary = st["zoneCell"]
+	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "fences", "trees", "old", "bounds"]
+	for n in names:
+		zones[n] = Depot6Zone.new(n, cfg, float(zone_cell.get(n, st["cell"])))
+
+	var zone_of_id := func(id: String) -> Depot6Zone:
+		var hit := []
+		for zn in cfg["zones"]:
+			for m in cfg["zones"][zn]:
+				if _is_member(m, id):
+					hit.append(zn)
+		if hit.size() != 1:
+			push_error("depot6: item %s is in %d zones (must be exactly one)" % [id, hit.size()])
+			return zones["halls"]
+		return zones[hit[0]]
+
+	# 1. walls, roofs and doors of the buildings
+	var skip: Array = cfg["skip"]
+	var items: Array = (bld["ITEMS"] as Array).filter(func(it): return not skip.has(it["id"]))
+	var buildings: Array = items.filter(func(it): return (cfg["wallKinds"] as Array).has(it["kind"]) and not (cfg["props"] as Array).has(it["id"]))
+	var rects := []
+	for it in buildings:
+		rects.append_array(Depot6Walls.rects_of(it, cfg))
+	var segs := Depot6Walls.layout(rects)
+	var doors := Depot6Walls.make_doors(buildings, segs, cfg, areas["ROADS"])
+	var zone_cache := {}
+	for it in items:
+		zone_cache[it["id"]] = zone_of_id.call(it["id"])
+	Depot6Walls.emit_walls(segs, doors, func(r): return zone_cache[r["id"]], cfg)
+	for r in rects:
+		Depot6Roofs.roof_for(zone_cache[r["id"]], r, cfg)
+
+	# 2. patches, dock, bund, shelter, containers, tanks, chimneys
+	for it in items:
+		var zone: Depot6Zone = zone_cache[it["id"]]
+		if (cfg["props"] as Array).has(it["id"]):
+			Depot6Props.prop_for(zone, it, cfg)
+		var pc: Variant = (cfg["patchColor"] as Dictionary).get(it["id"])
+		if (cfg["patchKinds"] as Array).has(it["kind"]) or pc != null:
+			Depot6Props.patch(zone, it["rect"], String(pc) if pc != null else "dirt", cfg)
+	Depot6Props.tanks(zones["tanks"], bld["TANKS"], cfg)
+	Depot6Props.chimney(zones["strip"], bld["CHIMNEYS"], 0, cfg)
+	Depot6Props.chimney(zones["foundry"], bld["CHIMNEYS"], 1, cfg)
+
+	# 3. hall cell interiors (own nodes, switched by update_cells())
+	var rects_by_id := {}
+	for r in rects:
+		if not rects_by_id.has(r["id"]):
+			rects_by_id[r["id"]] = []
+		rects_by_id[r["id"]].append(r)
+	cells.build(self, rects_by_id, doors, bld["BACK"], cfg)
+
+	# 4. ground, fences, trees, and what the old depot had (grey)
+	var map: Dictionary = trk["MAP"]
+	Depot6Ground.base(zones["base"], map, cfg)
+	Depot6Ground.areas_and_roads(zones["ground"], areas, cfg)
+	for f in areas["FENCES"]:
+		Depot6Ground.fence(zones["fences"], f, cfg)
+	Depot6Ground.trees(zones["trees"], areas["TREES"], cfg)
+	var runs := Depot6Old.tracks(zones["tracks"], trk["TRACKS"], cfg)
+	Depot6Old.station(zones["old"], bld["ITEMS"], cfg)
+	Depot6Old.graveyard(zones["old"], depot2["GRAVEYARD"], cfg)
+
+	# 5. floor and invisible walls round the map edge, so nobody falls off or walks into the fog
+	var bd: Dictionary = cfg["bounds"]
+	var bz: Depot6Zone = zones["bounds"]
+	var x0 := float(map["minX"])
+	var x1 := float(map["maxX"])
+	var z0 := float(map["minZ"])
+	var z1 := float(map["maxZ"])
+	var t := float(bd["wallT"])
+	var wh := float(bd["wallH"])
+	bz.collider(x0 - t, x1 + t, -float(bd["groundDepth"]), 0.0, z0 - t, z1 + t)
+	bz.collider(x0 - t, x1 + t, 0.0, wh, z0 - t, z0)
+	bz.collider(x0 - t, x1 + t, 0.0, wh, z1, z1 + t)
+	bz.collider(x0 - t, x0, 0.0, wh, z0, z1)
+	bz.collider(x1, x1 + t, 0.0, wh, z0, z1)
+
+	# 6. nodes: meshes (switched by distance) and colliders
+	var no_shadow: Array = st["noShadow"]
+	for n in zones:
+		var z: Depot6Zone = zones[n]
+		var range_end := float((st["zoneRange"] as Dictionary).get(n, st["range"]))
+		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
+	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": runs, "map": map}
