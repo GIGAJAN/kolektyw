@@ -21,6 +21,7 @@ const SOUNDS_SCRIPT := "res://scripts/place_sounds.gd"
 const DUST_SCRIPT := "res://scripts/dust_haze.gd"
 const MAP_SCRIPT := "res://scripts/location_map.gd"
 const SITE_SCRIPT := "res://scripts/elevator_site.gd"
+const PROPS_INDEX := "res://props/props_index.json"  # sizes written by tools/restyle_props.gd
 
 var _id := ""
 var _data: Dictionary = {}
@@ -77,6 +78,7 @@ func _bake() -> int:
 	_add_sounds()
 	_add_dust()
 	var site_look := _add_elevator_site()
+	_add_props()
 
 	var scene := PackedScene.new()
 	var err := scene.pack(_root)
@@ -396,6 +398,59 @@ func _add_map_board() -> void:
 	board.position = _v3(cfg["position"])
 	board.rotation.y = deg_to_rad(float(cfg.get("yawDeg", 0.0)))
 	_add(_root, board, "MapBoard")
+
+# place_setup.json "props": restyled CC0 props (godot/props/<pack>/<name>.glb, see tools/restyle_props.gd), each
+# {"prop": "<pack>/<name>", "position": [x,y,z], "yawDeg", "pitchDeg"?, "collide"?: false}. Origin = bottom centre, so y is the
+# floor (or the tabletop). Solid ones get a box collider from props_index.json (swapped for yaw near 90/270).
+func _add_props() -> void:
+	var list := _setup.get("props", []) as Array
+	if list.is_empty():
+		return
+	var index := JSON.parse_string(FileAccess.get_file_as_string(PROPS_INDEX)) as Dictionary
+	var files: PackedStringArray = []
+	for p in list:
+		var f := "res://props/%s.glb" % p["prop"]
+		if not files.has(f):
+			files.append(f)
+	_ensure_props_import(files)
+	var group := Node3D.new()
+	_add(_root, group, "Props")
+	var n := 0
+	for p in list:
+		var packed := ResourceLoader.load("res://props/%s.glb" % p["prop"], "PackedScene", ResourceLoader.CACHE_MODE_REPLACE) as PackedScene
+		if packed == null:
+			push_error("cannot load prop %s" % p["prop"])
+			continue
+		var pname := String(p["prop"]).get_file()
+		var node := packed.instantiate() as Node3D
+		node.position = _v3(p["position"])
+		node.rotation = Vector3(deg_to_rad(float(p.get("pitchDeg", 0.0))), deg_to_rad(float(p.get("yawDeg", 0.0))), 0.0)
+		_add(group, node, "%s%d" % [pname.capitalize().replace(" ", ""), n])
+		n += 1
+		if bool(p.get("collide", true)) and index.has(p["prop"]):
+			var sz := index[p["prop"]] as Array
+			var yaw := absf(fposmod(float(p.get("yawDeg", 0.0)), 180.0) - 90.0) < 45.0
+			var size := Vector3(sz[2], sz[1], sz[0]) if yaw else Vector3(sz[0], sz[1], sz[2])
+			var pos := _v3(p["position"])
+			_add_box(group, "Collider_%s%d" % [pname, n], Vector3(pos.x, pos.y + size.y / 2.0, pos.z), size)
+
+# Props are plain glbs (not the place look): embed their textures in the glb (like place glbs) instead of PNGs beside it.
+func _ensure_props_import(files: PackedStringArray) -> void:
+	for f in files:
+		if not FileAccess.file_exists(f + ".import"):
+			_run_import()
+			break
+	var changed := false
+	for f in files:
+		var text := FileAccess.get_file_as_string(f + ".import")
+		var fixed := _set_param(text, "gltf/embedded_image_handling", "3")
+		if fixed != text:
+			var w := FileAccess.open(f + ".import", FileAccess.WRITE)
+			w.store_string(fixed)
+			w.close()
+			changed = true
+	if changed:
+		_run_import()
 
 # place_setup.json "sounds": the ambience player (scripts/place_sounds.gd).
 func _add_sounds() -> void:

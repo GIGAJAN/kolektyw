@@ -27,6 +27,20 @@
     }
   },
   "cellar": {
+  "props": [
+    {"prop": "kkryy_retro_interior/MetalLockerStorage", "position": [0.9, 0, -4.66], "yawDeg": 0},
+    {"prop": "kkryy_retro_interior/Bucket", "position": [1.65, 0, -4.7], "yawDeg": 0},
+    {"prop": "kkryy_retro_interior/Shovel", "position": [2.05, 0, -4.88], "yawDeg": 0, "pitchDeg": -10, "collide": false},
+    {"prop": "kkryy_retro_interior/Tabel", "position": [1.9, 0, -1.8], "yawDeg": 90},
+    {"prop": "kkryy_retro_interior/Burner", "position": [1.55, 0.82, -1.8], "yawDeg": 0, "collide": false},
+    {"prop": "kkryy_retro_interior/Bucket", "position": [-0.9, 0, -0.7], "yawDeg": 40},
+    {"prop": "psx_furniture_1/chest_of_drawers", "position": [-3.73, 0, 0.35], "yawDeg": 90},
+    {"prop": "psx_furniture_1/tv_cabinet_crt", "position": [0.7, 0, 4.62], "yawDeg": 180},
+    {"prop": "psx_furniture_1/writing_bureau", "position": [-2.1, 0, 4.5], "yawDeg": 180},
+    {"prop": "psx_furniture_1/coat_stand", "position": [3.7, 0, 2.42], "yawDeg": 0},
+    {"prop": "psx_furniture_1/dining_chair", "position": [-0.95, 0, 0.95], "yawDeg": 215},
+    {"prop": "psx_furniture_1/rug_rect", "position": [-1.5, 0.01, 1.8], "yawDeg": 0, "collide": false}
+  ],
     "mapBoard": { "position": [-1.2, 1.45, 4.97], "yawDeg": 180 },
     "doors": [
       { "position": [4.19, 1.0, 1.6], "text": "Wyjdź na podwórko", "target": "yard", "maxDistance": 2.6 }

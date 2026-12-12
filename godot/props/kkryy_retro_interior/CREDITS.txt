@@ -1,0 +1,3 @@
+Retro Model Pack: Interior by kkryy (CC0 / public domain)
+https://kkryy.itch.io/retro-interior-pack
+Converted from FBX to GLB, resized to metres and recoloured to the Zlomiarz palette by godot/tools/restyle_props.gd.
