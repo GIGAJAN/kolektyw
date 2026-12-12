@@ -1,0 +1,5 @@
+PSX First Person Arms by Drillimpact (CC0 / public domain)
+https://drillimpact.itch.io/psx-first-person-arms-free   (version 1.1.0, file psx-first-person-arms-free-game-assets.zip)
+Used: arms_rig.glb (the rig and its animations, as made), arms_01.png and arms_uv.png (the pack's skin and its UV layout).
+arms_grimy.png is OUR texture painted on the pack's UVs by godot/tools/make_arms_texture.gd (it keeps the pack's nails and finger creases, graded
+dirty, and paints a work-jacket sleeve on the arm strip). Used by godot/scripts/fp_arms.gd.

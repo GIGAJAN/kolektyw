@@ -115,15 +115,19 @@ func _setup_flashlight() -> void:
 # doors). How they are drawn: they sit on their own render layer and a second camera (56 degrees, inside a SubViewport that shares
 # our world, so the room's lights and fog still light them) draws only them. The picture goes on a CanvasLayer below the retro
 # pass (layer 1), so it gets the same hard pixels and dither. Side effect we want: the arms never poke into walls (own depth buffer).
+# USE_PACK_ARMS: the CC0 "PSX First Person Arms" rig with our texture (fp_arms.gd, built for a wide lens: same 75 degrees as our camera).
+# false: our own built-from-code hands (fp_hand.gd, modelled for 56 degrees), kept as a fallback.
+const USE_PACK_ARMS := true
 const FpHand := preload("res://scripts/fp_hand.gd")
-const HANDS_FOV := 56.1
+const FpArms := preload("res://scripts/fp_arms.gd")
+const HANDS_FOV := 75.0 if USE_PACK_ARMS else 56.1
 const HANDS_LAYER := 1 << 19     # render layer 20: only the hands camera sees it
 var _hands: Node3D = null
 var _hands_cam: Camera3D = null
 var _hands_view: SubViewport = null
 
 func _setup_hands() -> void:
-	var hands := FpHand.new()
+	var hands: Node3D = FpArms.new() if USE_PACK_ARMS else FpHand.new()
 	_head.add_child(hands)
 	_hands = hands
 	_hands.call("set_torch", _flashlight.visible)
@@ -133,7 +137,7 @@ func _setup_hands() -> void:
 	# A weak warm light that touches only the hands (the room is dark): readable hands, still darker than lit furniture.
 	var fill := OmniLight3D.new()
 	fill.omni_range = 1.1
-	fill.light_energy = 0.4
+	fill.light_energy = 0.25
 	fill.light_color = Color("#ffd98a")
 	fill.light_specular = 0.0
 	fill.light_cull_mask = HANDS_LAYER

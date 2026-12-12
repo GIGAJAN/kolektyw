@@ -46,6 +46,8 @@ var _walk_amt := 0.0
 var _walk_phase := 0.0
 var _time := 0.0
 var _rng := RandomNumberGenerator.new()
+## true: build only the torch (fp_arms.gd uses it on the pack's arms); the hands are not built.
+var torch_only := false
 var _skin: StandardMaterial3D
 var _sleeve: StandardMaterial3D
 var _metal: StandardMaterial3D
@@ -56,9 +58,17 @@ func _ready() -> void:
 	_skin = _material(_skin_texture(256))
 	_sleeve = _material(_sleeve_texture(128))
 	_metal = _material(_torch_texture(128))
+	_metal.albedo_color = Color(0.72, 0.72, 0.72)  # a bit darker: the enamel read too bright next to the room
 	_lens_mat = StandardMaterial3D.new()
 	_lens_mat.albedo_color = Color(LENS)
 	_lens_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	if torch_only:
+		_build_torch(self)
+		_lens_marker = Node3D.new()
+		_lens_marker.position = Vector3(0.0, 0.0, -0.1157)
+		add_child(_lens_marker)
+		set_process(false)
+		return
 	_torch_hand = Node3D.new()
 	_torch_hand.name = "TorchHand"
 	add_child(_torch_hand)
@@ -322,11 +332,8 @@ func _f(a: Array) -> Array[float]:
 		out.append(p)
 	return out
 
-# The torch hand, in "grip space": the torch axis runs along z (lens toward -z), its middle near the origin; the fist is on the
-# right (x > 0) with the knuckles up and the fingers wrapped over the top, down the left side and under the torch.
-func _build_torch_hand(root: Node3D) -> void:
-	var skin := Mesher.new(_rng)
-	var sleeve := Mesher.new(_rng)
+# The torch alone, in "grip space": axis along z, lens toward -z (the lens face at z = -0.116), middle near the origin.
+func _build_torch(root: Node3D) -> void:
 	var metal := Mesher.new(_rng)
 	var lens := Mesher.new(_rng)
 	# Torch: 3.5 cm body, a flared head with a lens that sticks out about 7 cm in front of the index finger, a dented tail cap.
@@ -336,6 +343,16 @@ func _build_torch_hand(root: Node3D) -> void:
 	var t_r := _f([0.003, r_t * 0.9, r_t, r_t * 0.98, r_t * 1.08, r_t * 1.5, r_t * 1.58, r_t * 1.58])
 	metal.sweep(t_pts, t_r, t_r, Vector3.RIGHT, 14, 0.0004)
 	lens.sweep(_v([Vector3(0, 0, -0.1157), Vector3(0, 0, -0.1160)]), _f([r_t * 1.4, r_t * 1.4]), _f([r_t * 1.4, r_t * 1.4]), Vector3.RIGHT, 14, 0.0)
+	root.add_child(metal.commit(_metal))
+	root.add_child(lens.commit(_lens_mat))
+
+# The torch hand, in "grip space": the torch axis runs along z (lens toward -z), its middle near the origin; the fist is on the
+# right (x > 0) with the knuckles up and the fingers wrapped over the top, down the left side and under the torch.
+func _build_torch_hand(root: Node3D) -> void:
+	var skin := Mesher.new(_rng)
+	var sleeve := Mesher.new(_rng)
+	var r_t := 0.0175
+	_build_torch(root)
 	# Back of the hand: a rounded block on the right of the torch, narrowing toward the wrist at the bottom.
 	var palm := _curve(_v([Vector3(0.052, -0.066, 0.0), Vector3(0.050, -0.040, 0.0), Vector3(0.046, 0.0, 0.0), Vector3(0.044, 0.022, 0.0), Vector3(0.043, 0.034, 0.0), Vector3(0.043, 0.040, 0.0)]),
 		_f([0.030, 0.040, 0.046, 0.045, 0.034, 0.010]), _f([0.018, 0.019, 0.019, 0.018, 0.014, 0.005]), 4)
@@ -380,8 +397,6 @@ func _build_torch_hand(root: Node3D) -> void:
 		sleeve.sweep(_v([p0, p1]), _f([0.0035, 0.0018]), _f([0.0035, 0.0018]), up, 5, 0.0006)
 	root.add_child(skin.commit(_skin))
 	root.add_child(sleeve.commit(_sleeve))
-	root.add_child(metal.commit(_metal))
-	root.add_child(lens.commit(_lens_mat))
 
 # The left hand: an open palm facing forward (-z), fingers up and slightly apart, the thumb toward the middle (+x); the forearm
 # goes down and back toward the bottom left.
