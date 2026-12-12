@@ -2,11 +2,7 @@
   "MENU": {
     "title": "ZŁOMIARZ",
     "subtitle": "Winda kosmiczna ze złomu",
-    "titleSize": 72,
-    "titleSpacing": 14,
-    "buttonWidth": 320,
-    "buttonHeight": 46,
-    "fontSize": 20,
+    "scrap": {"fontSize": 24, "pad": 22, "nudge": 12, "angle": 2.2, "indent": [0, 38], "extraWidth": [0, 90], "height": [46, 58], "minWidth": 170},
     "vignette": {"center": 0.35, "mid": 0.8, "edge": 0.97, "midAt": 0.6},
     "backdropYaw": 0,
     "buttons": {

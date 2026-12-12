@@ -18,6 +18,8 @@ func _process(_d: float) -> bool:
 		menu.call("open_pause")
 		if _kind == "settings":
 			menu.call("_settings_screen")
+		elif _kind == "confirm":
+			menu.call("_confirm_new")
 		elif _kind == "credits":
 			menu.call("_credits_screen")
 	if _frames == 32 and _kind == "title_settings":

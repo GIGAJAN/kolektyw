@@ -1,10 +1,14 @@
 # Title screen, pause menu, settings and credits (our own, PS1 mood; look rules: docs/MOODBOARD.md "Menus").
-# Autoload "Menu". Everything is built in code from Palette colours and data/menu.json; text stays sharp
-# (layer 50 is above the retro pass, which only pixelates the 3D picture behind).
+# Autoload "Menu". Built in code from Palette colours and data/menu.json. On purpose it looks hand-made and ragged:
+# pinned-up scraps (menu_scrap.gd), torn sheets (menu_sheet.gd), a stencilled title (all drawn by menu_art.gd).
+# Text stays sharp (layer 50 is above the retro pass, which only pixelates the 3D picture behind).
 # The title sits on top of the live place (foggy first view) with the game paused; Esc during play opens the pause menu.
 extends CanvasLayer
 
 const GameData := preload("res://scripts/game_data.gd")
+const MenuArt := preload("res://scripts/menu_art.gd")
+const MenuScrap := preload("res://scripts/menu_scrap.gd")
+const MenuSheet := preload("res://scripts/menu_sheet.gd")
 const SETTINGS_PATH := "user://settings.json"
 
 var _cfg: Dictionary
@@ -13,7 +17,10 @@ var _root: Control
 var _box: VBoxContainer
 var _mode := ""  # "", "title", "pause"
 var _settings := {}
-var _font: SystemFont
+var _font: Font      # handwriting (marker)
+var _type_font: Font # typewriter
+var _stencil: Font   # stencilled plate words
+var _n := 0          # how many scraps are on this screen (picks the kind of scrap)
 
 func _ready() -> void:
 	layer = 50
@@ -21,9 +28,21 @@ func _ready() -> void:
 	var d := GameData.load_data("menu")
 	_cfg = d["MENU"] as Dictionary
 	_set_cfg = d["SETTINGS"] as Dictionary
-	_font = SystemFont.new()
-	_font.font_names = PackedStringArray(["Consolas", "Courier New", "monospace"])
-	_font.font_weight = 700
+	# System fonts only (nothing shipped, no licence): handwriting, typewriter and a heavy plate font, with plain fallbacks.
+	var hand := SystemFont.new()
+	hand.font_names = PackedStringArray(["Segoe Print", "Ink Free", "Bradley Hand", "Marker Felt", "Comic Sans MS", "sans-serif"])
+	hand.font_weight = 700
+	_font = hand
+	var tw := SystemFont.new()
+	tw.font_names = PackedStringArray(["Courier New", "Courier", "Consolas", "monospace"])
+	tw.font_weight = 700
+	_type_font = tw
+	var st := SystemFont.new()
+	st.font_names = PackedStringArray(["Impact", "Arial Black", "Haettenschweiler", "sans-serif"])
+	var sv := FontVariation.new()
+	sv.base_font = st
+	sv.spacing_glyph = 3
+	_stencil = sv
 	_load_settings()
 	_apply_settings()
 	if DisplayServer.get_name() == "headless":
@@ -77,6 +96,7 @@ func _show_root(title: bool) -> void:
 	if _root != null:
 		_root.queue_free()
 	get_tree().paused = true
+	get_tree().call_group("debug_hud", "hide")  # the debug line "WINDA, etap..." must not show over the menu
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -89,8 +109,8 @@ func _show_root(title: bool) -> void:
 	var gt := GradientTexture2D.new()
 	gt.gradient = grad
 	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.5, 0.5)
-	gt.fill_to = Vector2(1.0, 0.5)  # radial reaches the edge at the left/right middle, corners fall off fully
+	gt.fill_from = Vector2(0.62, 0.5)  # the clear spot sits right of centre: the notes hang on the dark left
+	gt.fill_to = Vector2(1.12, 0.5)
 	gt.width = 256
 	gt.height = 256
 	var vig := TextureRect.new()
@@ -99,19 +119,57 @@ func _show_root(title: bool) -> void:
 	vig.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vig.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(vig)
+	var wall := Gradient.new()  # extra shade behind the notes so the text reads on any place
+	wall.offsets = PackedFloat32Array([0.0, 1.0])
+	wall.colors = PackedColorArray([_a(dark, 0.62), _a(dark, 0.0)])
+	var wt := GradientTexture2D.new()
+	wt.gradient = wall
+	wt.fill_from = Vector2(0.0, 0.5)
+	wt.fill_to = Vector2(0.62, 0.5)
+	wt.width = 128
+	wt.height = 8
+	var shade := TextureRect.new()
+	shade.texture = wt
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(shade)
 	if not title:
 		var dim := ColorRect.new()  # pause: the game behind is dimmed a bit more
 		dim.color = _a(Palette.FOG_CELLAR, 0.45)
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(dim)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.add_child(center)
+	else:
+		_root.add_child(_tally())
+	var margin := MarginContainer.new()  # pinned to the left like a notice on a wall, not centred
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 92)
+	margin.add_theme_constant_override("margin_top", 40)
+	margin.add_theme_constant_override("margin_right", 40)
+	margin.add_theme_constant_override("margin_bottom", 30)
+	_root.add_child(margin)
 	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 10)
-	_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	center.add_child(_box)
+	_box.add_theme_constant_override("separation", 0)
+	margin.add_child(_box)
+
+# Chalk tally marks scratched low on the right wall.
+func _tally() -> Control:
+	var d := Control.new()
+	d.set_anchors_preset(Control.PRESET_FULL_RECT)
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	d.draw.connect(func():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		var chalk := _a(Palette.TEXT_PAPER, 0.5)
+		var o := Vector2(d.size.x - 250.0, d.size.y - 120.0)
+		for g in 2:
+			var gx := o.x + g * 96.0
+			for i in 4:
+				var x := gx + i * 15.0 + rng.randf_range(-2.0, 2.0)
+				d.draw_polyline(PackedVector2Array([Vector2(x, o.y + rng.randf_range(-3, 3)), Vector2(x + rng.randf_range(-3, 3), o.y + 46.0)]), chalk, 3.0)
+			d.draw_polyline(PackedVector2Array([Vector2(gx - 8.0, o.y + 40.0), Vector2(gx + 28.0, o.y + 22.0), Vector2(gx + 66.0, o.y + 4.0)]), chalk, 3.0))
+	return d
 
 func _close() -> void:
 	_mode = ""
@@ -119,6 +177,7 @@ func _close() -> void:
 		_root.queue_free()
 		_root = null
 	get_tree().paused = false
+	get_tree().call_group("debug_hud", "show")
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # the game wants the mouse back
 
@@ -142,15 +201,28 @@ func _input(event: InputEvent) -> void:
 	elif _in_sub:
 		_home()
 
+
 # ---- screens ----
 
 var _in_sub := false
 
 func _clear() -> void:
 	_in_sub = false
+	_n = 0
 	for c in _box.get_children():
 		c.queue_free()
 		_box.remove_child(c)
+
+# Everything hangs from the left edge, only as wide as it needs to be.
+func _add(c: Control) -> Control:
+	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_box.add_child(c)
+	return c
+
+func _gap(h: float) -> void:
+	var g := Control.new()
+	g.custom_minimum_size = Vector2(0, h)
+	_box.add_child(g)
 
 func _home() -> void:
 	_clear()
@@ -167,7 +239,9 @@ func _home() -> void:
 		if saved:
 			first = cont
 	else:
-		_label(_cfg["texts"]["pause"], 30, Palette.BRASS)
+		_gap(70)
+		_note(String(_cfg["texts"]["pause"]), 34, "tape", -2.5, 6, 31)
+		_gap(14)
 		first = _button(_cfg["buttons"]["resume"], _close, true)
 		_button(_cfg["buttons"]["settings"], _settings_screen, false)
 		_button(_cfg["buttons"]["toMenu"], func():
@@ -175,28 +249,56 @@ func _home() -> void:
 			open_title(), false)
 	first.grab_focus()
 
+# A piece of text on its own scrap (tape strip, paper...), tilted by `deg`, hung `indent` px from the left.
+func _note(text: String, size: int, kind: String, deg: float, indent: float, rnd_seed: int, font: Font = null, ink: Color = Palette.PANEL_DARK) -> Control:
+	var f: Font = font if font != null else _font
+	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var art := MenuArt.scrap(kind, int(tw) + 44, size + 24, rnd_seed)
+	var tex: ImageTexture = art["tex"]
+	var holder := Control.new()
+	holder.custom_minimum_size = tex.get_size() + Vector2(indent + 10.0, 14.0)
+	var tr := TextureRect.new()
+	tr.texture = tex
+	tr.position = Vector2(indent, 7)
+	tr.size = tex.get_size()
+	tr.pivot_offset = tex.get_size() * 0.5
+	tr.rotation = deg_to_rad(deg)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(tr)
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", f)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", ink)
+	l.size = tex.get_size()
+	l.position = Vector2.ZERO
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.add_child(l)
+	var wear := TextureRect.new()
+	wear.texture = art["wear"]
+	wear.size = tex.get_size()
+	wear.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.add_child(wear)
+	_add(holder)
+	return holder
+
 func _heading() -> void:
-	var t := _label(_cfg["title"], int(_cfg["titleSize"]), Palette.TEXT_PAPER)
-	t.add_theme_constant_override("outline_size", 0)
-	t.set_meta("spacing", int(_cfg["titleSpacing"]))
-	# Wide letter-spacing: a font variation spaces every glyph.
-	var fv := FontVariation.new()
-	fv.base_font = _font
-	fv.spacing_glyph = int(_cfg["titleSpacing"])
-	t.add_theme_font_override("font", fv)
-	var rule := ColorRect.new()
-	rule.color = Palette.COPPER
-	rule.custom_minimum_size = Vector2(420, 3)
-	_box.add_child(rule)
-	var sub := _label(String(_cfg["subtitle"]).to_upper(), 16, Palette.TEXT_PAPER)
-	sub.modulate.a = 0.8
-	var fv2 := FontVariation.new()
-	fv2.base_font = _font
-	fv2.spacing_glyph = 4
-	sub.add_theme_font_override("font", fv2)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 18)
-	_box.add_child(gap)
+	var plate := MenuArt.title_plate(String(_cfg["title"]), 4)
+	var holder := Control.new()
+	holder.custom_minimum_size = plate.get_size() + Vector2(24, 20)
+	var tr := TextureRect.new()
+	tr.texture = plate
+	tr.position = Vector2(8, 10)
+	tr.size = plate.get_size()
+	tr.pivot_offset = plate.get_size() * 0.5
+	tr.rotation = deg_to_rad(-1.6)  # the plate hangs a bit crooked
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(tr)
+	_add(holder)
+	_note(String(_cfg["subtitle"]), 20, "tape", 1.1, 150, 9, _type_font, Palette.FOG_CELLAR)
+	_gap(16)
 
 func _on_new() -> void:
 	var gs := get_node("/root/GameState")
@@ -207,7 +309,9 @@ func _on_new() -> void:
 
 func _confirm_new() -> void:
 	_clear()
-	_label(_cfg["texts"]["confirmNew"], 18, Palette.BRASS)
+	_gap(60)
+	_note(String(_cfg["texts"]["confirmNew"]), 22, "paper", -1.4, 8, 41)
+	_gap(14)
 	var yes := _button(_cfg["buttons"]["confirmYes"], _start_new, true)
 	_button(_cfg["buttons"]["back"], _home, false)
 	yes.grab_focus()
@@ -228,45 +332,88 @@ func _on_continue() -> void:
 func _settings_screen() -> void:
 	_clear()
 	_in_sub = true
-	_label(_cfg["texts"]["settings"], 30, Palette.BRASS)
-	var panel := _panel()
-	var s_vol: Dictionary = _set_cfg["volume"]
-	var s_mouse: Dictionary = _set_cfg["mouse"]
-	var first := _slider(panel, s_vol, "volume")
-	_slider(panel, s_mouse, "mouse")
+	_gap(14)
+	_note(String(_cfg["texts"]["settings"]), 30, "tape", -1.8, 14, 51)
+	_gap(10)
+	var sheet := _sheet(91)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	sheet.add_child(v)
+	var first := _slider(v, _set_cfg["volume"], "volume", 3)
+	_slider(v, _set_cfg["mouse"], "mouse", 4)
 	var cb := CheckBox.new()
 	cb.text = String(_set_cfg["retro"]["label"])
 	cb.button_pressed = bool(_settings["retro"])
 	cb.add_theme_font_override("font", _font)
-	cb.add_theme_font_size_override("font_size", int(_cfg["fontSize"]))
+	cb.add_theme_font_size_override("font_size", 20)
+	cb.add_theme_icon_override("unchecked", MenuArt.box_icon(false, 8))
+	cb.add_theme_icon_override("checked", MenuArt.box_icon(true, 8))
+	cb.add_theme_constant_override("h_separation", 14)
+	for st in ["normal", "hover", "pressed", "hover_pressed"]:
+		cb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	cb.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	_focus_ring(cb, 5)
 	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
-		cb.add_theme_color_override(c, Palette.BRASS if c != "font_color" else Palette.TEXT_PAPER)
+		cb.add_theme_color_override(c, Palette.PANEL_DARK)
 	cb.toggled.connect(func(on: bool):
 		_settings["retro"] = on
 		_apply_settings()
 		_save_settings())
-	panel.add_child(cb)
+	v.add_child(cb)
+	_gap(10)
 	var back := _button(_cfg["buttons"]["back"], _home, true)
 	first.grab_focus()
 	back.focus_neighbor_top = back.get_path_to(cb)
 
-func _slider(parent: Control, def: Dictionary, key: String) -> HSlider:
+# A torn sheet of paper the content sits on.
+func _sheet(rnd_seed: int) -> Control:
+	var sh := MenuSheet.new()
+	sh.rnd_seed = rnd_seed
+	_add(sh)
+	return sh
+
+# Loose red marker loop around the focused widget (drawn by us: the built-in focus outline hides without a key press).
+func _focus_ring(c: Control, rnd_seed: int) -> void:
+	var r := StyleBoxTexture.new()
+	r.texture = MenuArt.scribble_ring(rnd_seed)
+	r.texture_margin_left = 28
+	r.texture_margin_right = 28
+	r.texture_margin_top = 14
+	r.texture_margin_bottom = 14
+	r.draw_center = false
+	c.draw.connect(func():
+		if c.has_focus():
+			r.draw(c.get_canvas_item(), Rect2(Vector2(-10, -8), c.size + Vector2(20, 16))))
+
+func _slider(parent: Control, def: Dictionary, key: String, rnd_seed: int) -> HSlider:
 	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
 	parent.add_child(row)
 	var lab := Label.new()
 	lab.add_theme_font_override("font", _font)
-	lab.add_theme_font_size_override("font_size", int(_cfg["fontSize"]) - 2)
-	lab.add_theme_color_override("font_color", Palette.TEXT_PAPER)
+	lab.add_theme_font_size_override("font_size", 19)
+	lab.add_theme_color_override("font_color", Palette.PANEL_DARK)
 	row.add_child(lab)
+	var hold := Control.new()  # tape-measure track behind, transparent slider on top
+	hold.custom_minimum_size = Vector2(340, 32)
+	row.add_child(hold)
+	var track := TextureRect.new()
+	track.texture = MenuArt.tape_measure(340, 22, rnd_seed)
+	track.position = Vector2(0, 5)
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hold.add_child(track)
 	var sl := HSlider.new()
 	sl.min_value = float(def["min"])
 	sl.max_value = float(def["max"])
 	sl.step = float(def["step"])
 	sl.value = float(_settings[key])
-	sl.custom_minimum_size = Vector2(300, 22)
-	sl.add_theme_stylebox_override("slider", _flat(Palette.FLOOR_DARK, Palette.WOOD, 0, 6))
-	sl.add_theme_stylebox_override("grabber_area", _flat(Palette.BRASS, Palette.BRASS, 0, 6))
-	sl.add_theme_stylebox_override("grabber_area_highlight", _flat(Palette.BRASS, Palette.BRASS, 0, 6))
+	sl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for st in ["slider", "grabber_area", "grabber_area_highlight", "focus"]:
+		sl.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	_focus_ring(sl, rnd_seed + 10)
+	var mark := MenuArt.slider_mark(32, rnd_seed)  # the handle is a red marker stroke
+	for ic in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		sl.add_theme_icon_override(ic, mark)
 	var upd := func(v: float): lab.text = "%s: %s" % [def["label"], String.num(v, 2).rstrip("0").rstrip(".")]
 	upd.call(sl.value)
 	sl.value_changed.connect(func(v: float):
@@ -274,94 +421,56 @@ func _slider(parent: Control, def: Dictionary, key: String) -> HSlider:
 		upd.call(v)
 		_apply_settings()
 		_save_settings())
-	row.add_child(sl)
+	hold.add_child(sl)
 	return sl
 
 func _credits_screen() -> void:
 	_clear()
 	_in_sub = true
-	_label(_cfg["texts"]["credits"], 30, Palette.BRASS)
-	var panel := _panel()
+	_gap(4)
+	_note(String(_cfg["texts"]["credits"]), 28, "tape", 1.6, 18, 61)
+	var sheet := _sheet(95)
+	var panel := VBoxContainer.new()
+	panel.add_theme_constant_override("separation", 2)
+	sheet.add_child(panel)
 	for e in (GameData.load_data("credits")["CREDITS"] as Array):
 		if e.has("big"):
-			_text_in(panel, e["big"], 26, Palette.BRASS)
+			_text_in(panel, e["big"], 24, Palette.PANEL_DARK, _font)
 		elif e.has("head"):
-			_text_in(panel, e["head"], 18, Palette.BRASS)
+			_text_in(panel, e["head"], 17, Palette.RUST, _font)
 		elif e.has("line"):
-			_text_in(panel, e["line"], 15, Palette.TEXT_PAPER)
+			_text_in(panel, e["line"], 14, Palette.PANEL_DARK, _font)
 		elif e.has("small"):
-			_text_in(panel, e["small"], 12, Palette.TEXT_PAPER)
+			_text_in(panel, e["small"], 11, Palette.PANEL_DARK, _type_font)
 		else:
 			var g := Control.new()
-			g.custom_minimum_size = Vector2(0, 6)
+			g.custom_minimum_size = Vector2(0, 2)
 			panel.add_child(g)
 	_button(_cfg["buttons"]["back"], _home, true).grab_focus()
 
-func _text_in(parent: Control, text: String, size: int, col: Color) -> void:
+func _text_in(parent: Control, text: String, size: int, col: Color, font: Font) -> void:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_override("font", _font)
+	l.add_theme_font_override("font", font)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(520, 0)
+	l.custom_minimum_size = Vector2(500, 0)
 	parent.add_child(l)
 
 # ---- widgets ----
 
-func _panel() -> VBoxContainer:
-	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", _flat(Palette.PANEL_DARK, Palette.WOOD, 2, 0, 18))
-	_box.add_child(pc)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	pc.add_child(v)
-	return v
-
-func _flat(fill: Color, border: Color, bw: int, minh := 0, pad := 0) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()  # square corners, no gloss, no shadow
-	s.bg_color = fill
-	s.border_color = border
-	s.set_border_width_all(bw)
-	if minh > 0:
-		s.content_margin_top = minh / 2.0
-		s.content_margin_bottom = minh / 2.0
-	if pad > 0:
-		s.set_content_margin_all(pad)
-	return s
-
-func _label(text: String, size: int, col: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_override("font", _font)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_box.add_child(l)
-	return l
-
-# Flat dark button; the main action is brass. Hover/focus only changes the colour.
+# A menu entry as a scrap. The main action is a rusty plate with stencilled letters; the rest rotate through
+# paper, cardboard and tape, so no two neighbours match.
 func _button(text: String, cb: Callable, primary: bool) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.custom_minimum_size = Vector2(float(_cfg["buttonWidth"]), float(_cfg["buttonHeight"]))
-	b.add_theme_font_override("font", _font)
-	b.add_theme_font_size_override("font_size", int(_cfg["fontSize"]))
-	var fill := Palette.BRASS if primary else Palette.PANEL_DARK
-	var txt := Palette.PANEL_DARK if primary else Palette.TEXT_PAPER
-	var hover_fill := Palette.BRASS if not primary else Palette.TORCH_BULB
-	var hover_txt := Palette.PANEL_DARK
-	b.add_theme_stylebox_override("normal", _flat(fill, Palette.WOOD, 2))
-	b.add_theme_stylebox_override("hover", _flat(hover_fill, Palette.BRASS, 2))
-	b.add_theme_stylebox_override("focus", _flat(hover_fill, Palette.BRASS, 2))
-	b.add_theme_stylebox_override("pressed", _flat(hover_fill, Palette.BRASS, 2))
-	b.add_theme_stylebox_override("disabled", _flat(Palette.PANEL_DARK, Palette.WOOD_DARK, 2))
-	for c in ["font_color", "font_pressed_color"]:
-		b.add_theme_color_override(c, txt)
-	for c in ["font_hover_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(c, hover_txt)
-	b.add_theme_color_override("font_disabled_color", Palette.CONCRETE_DARK)
+	var kinds := ["paper", "card", "tape"]
+	var kind: String = "plate" if primary else kinds[_n % 3]
+	_n += 1
+	var b := MenuScrap.new()
+	var plate := kind == "plate"
+	var label := text.to_upper() if plate else text
+	var f: Font = _stencil if plate else _font
+	b.setup(label, _cfg["scrap"], kind, absi(text.hash()), f, Palette.TEXT_PAPER.lerp(Palette.PAPER, 0.3) if plate else Palette.PANEL_DARK)
 	b.pressed.connect(cb)
-	_box.add_child(b)
+	_add(b)
 	return b
