@@ -40,7 +40,9 @@ import_script/path="res://tools/place_post_import.gd"
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
-_subresources={}
+_subresources={
+"palette_stamp": "5ed58103c61eb4199bcf671edefc28b4"
+}
 gltf/naming_version=2
 gltf/embedded_image_handling=3
 gltf/texture_map_mode=1

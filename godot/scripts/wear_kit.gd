@@ -239,7 +239,7 @@ static func stencil_text(img: Image, text: String, pos: Vector2, px_size: float,
 
 # kind: "concrete", "rust", "wood", "paint_green", "paper". Square, opaque, never flat.
 # These are TILING bases: no grime band or edge chips here (they would repeat on every tile). Those go on a prop's
-# own decal (PROP_STYLE_LESSONS "Base + decal"). TODO stage 2: make the noise seamless before tiling on walls.
+# own decal (PROP_STYLE_LESSONS "Base + decal"). These bases are NOT seamless; the seamless tiling textures of the shared place materials are in wear_tiles.gd (#445).
 static func base_texture(kind: String, size: int, seed: int) -> ImageTexture:
 	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	var rng := _rng(seed + 11)

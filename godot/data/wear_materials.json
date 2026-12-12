@@ -1,0 +1,30 @@
+{
+  "_comment": "Hand-written (not exported from src/data). Dirty tiling textures of the shared place materials (godot/materials/*.tres, #445). Read by tools/bake_wear_materials.gd (bakes godot/materials/tex/<name>.png and rewrites the .tres) and by tools/place_post_import.gd (nearestPaletteDistance = how close an off-palette flat colour must be to a palette colour to borrow its texture; nearestSkip = materials that never lend their texture to other colours, because their pattern only fits the real thing: a tile grid on a concrete fence or moss on grey brick would look wrong). kind = how the texture is drawn (scripts/wear_tiles.gd); size = pixels; seed = same seed, same picture; contrast = how deep stains go (0..1); mean = the whole texture never gets darker than this on average, so the colour you see stays the palette colour; metres = how many metres one tile covers (mapped in world space, so no stretching on big walls).",
+  "WEAR": {
+    "roughness": 0.9,
+    "textureFilter": 2,
+    "triplanarSharpness": 4.0,
+    "nearestPaletteDistance": 0.12,
+    "nearestSkip": ["tile", "circuit_green", "paper", "guard_green", "concrete_mossy", "grass_dull"],
+    "materials": {
+      "concrete":       { "kind": "concrete", "size": 256, "seed": 101, "contrast": 0.55, "mean": 0.88, "metres": 1.5 },
+      "concrete_dark":  { "kind": "concrete", "size": 256, "seed": 102, "contrast": 0.55, "mean": 0.88, "metres": 1.5 },
+      "concrete_mossy": { "kind": "moss",     "size": 256, "seed": 103, "contrast": 0.55, "mean": 0.88, "metres": 1.5 },
+      "floor_dark":     { "kind": "concrete", "size": 256, "seed": 104, "contrast": 0.55, "mean": 0.88, "metres": 1.25 },
+      "brick":          { "kind": "brick",    "size": 256, "seed": 105, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
+      "tile":           { "kind": "tile",     "size": 256, "seed": 106, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
+      "wood":           { "kind": "wood",     "size": 256, "seed": 107, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
+      "wood_dark":      { "kind": "wood",     "size": 256, "seed": 108, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
+      "rust":           { "kind": "rust",     "size": 256, "seed": 109, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
+      "aluminium":      { "kind": "metal",    "size": 256, "seed": 110, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
+      "copper":         { "kind": "metal",    "size": 256, "seed": 111, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
+      "dirt":           { "kind": "dirt",     "size": 256, "seed": 112, "contrast": 0.55, "mean": 0.88, "metres": 1.5 },
+      "grass_dull":     { "kind": "grass",    "size": 256, "seed": 113, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
+      "straw":          { "kind": "straw",    "size": 256, "seed": 114, "contrast": 0.55, "mean": 0.88, "metres": 0.8 },
+      "circuit_green":  { "kind": "circuit",  "size": 256, "seed": 115, "contrast": 0.55, "mean": 0.88, "metres": 0.5 },
+      "paper":          { "kind": "paper",    "size": 256, "seed": 116, "contrast": 0.55, "mean": 0.88, "metres": 0.6 },
+      "gas_green":      { "kind": "paint",    "size": 256, "seed": 117, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
+      "guard_green":    { "kind": "canvas",   "size": 256, "seed": 118, "contrast": 0.55, "mean": 0.88, "metres": 0.5 }
+    }
+  }
+}
