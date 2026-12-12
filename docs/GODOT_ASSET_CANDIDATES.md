@@ -14,11 +14,11 @@ Przy każdej pozycji sprawdź:
 - [ ] [Godot PSX Starter Kit](https://druid-cz.itch.io/godot-psx-starter-kit)
 - [ ] [PSX Horror Starter Kit (free)](https://leckie1989.itch.io/psx-horror-starter-kit-free)
 - [ ] [Retro Horror Kit](https://3dexter.itch.io/retrohorrorkit)
-- [ ] [Godot Menu Kit, PS2 style](https://mfsch.itch.io/godot-menu-kit-ps2-style)
+- [x] [Godot Menu Kit, PS2 style](https://mfsch.itch.io/godot-menu-kit-ps2-style)
 
 ## Postacie i ręce
 - [ ] [Characters PSX](https://elbolilloduro.itch.io/characters-psx)
-- [ ] [PSX Survivor Hands](https://lesed.itch.io/psx-survivor-hands)
+- [x] [PSX Survivor Hands](https://lesed.itch.io/psx-survivor-hands)
 
 ## Miejsca
 - [ ] [Sewers](https://elbolilloduro.itch.io/sewers)
@@ -37,7 +37,7 @@ Przy każdej pozycji sprawdź:
 
 ## Na co uważać (z moodboardu)
 - **Styl PS1 pasuje**: gra już ma tryb "Styl retro (PS1)" z pikselami i ditheringiem.
-- **Ręce i postacie**: moodboard mówi, że ręce gracza to zawsze płaskie bryły bez tekstur, a ludzie są z prostych brył w naszej palecie. Teksturowane postacie / ręce = najpierw wspólna decyzja i zmiana moodboardu.
-- **Menu w stylu PS2**: wg moodboardu menu i HUD zostają ostre, pikseloza jest tylko w obrazie 3D.
+- **Ręce i postacie** (GIGAJAN wybrał PSX Survivor Hands: wymaga wspólnej decyzji i zmiany moodboardu przed importem): moodboard mówi, że ręce gracza to zawsze płaskie bryły bez tekstur, a ludzie są z prostych brył w naszej palecie. Teksturowane postacie / ręce = najpierw wspólna decyzja i zmiana moodboardu.
+- **Menu w stylu PS2** (GIGAJAN wybrał Menu Kit: najpierw decyzja, bo moodboard każe trzymać menu ostre): wg moodboardu menu i HUD zostają ostre, pikseloza jest tylko w obrazie 3D.
 - **Tekstury i meble**: mogą wymagać przemalowania na naszą paletę (wyblakłe, rdzawe, szare) albo dopisania kolorów do palety.
 - **Metro i kanały**: nowe miejsca, których nie ma w moodboardzie: trzeba je tam dopisać, zanim wejdą do gry.
