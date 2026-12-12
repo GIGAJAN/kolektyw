@@ -23,6 +23,9 @@ const TORCH_AIM := Vector3(0.0, -0.10, -1.0)
 const OFFSET := Vector3(-0.07, -0.17, -0.12)
 const SLIDE_DOWN := 0.35
 const SLIDE_SECONDS := 0.2
+const MIN_HOLE_RADIUS := 0.015    # a fist hole smaller than this cannot hold a believable torch: the fingers are curled open
+const OPEN_TO_RADIUS := 0.0165    # ... until the hole is about this wide (a slim torch: ~3 cm barrel), at most MAX_OPEN degrees
+const MAX_OPEN := 24.0
 const HANDS_LAYER := 1 << 19      # render layer 20: only the hands camera sees the held torch (same value as player.gd)
 
 var _model: Node3D
@@ -33,6 +36,7 @@ var _att: BoneAttachment3D
 var _socket: Marker3D                     # on the hand bone: where the torch's Grip marker goes (the palm)
 var _torch: RigidBody3D
 var _holding := true
+var print_fit := false             # true: print what the fist measurement found (tools, tests)
 var _hand_bone := -1
 var _cam_bone := -1
 var _captured := false
@@ -41,6 +45,7 @@ var _torch_on := true
 var _slide := 0.0
 var _push_left := 0.0
 var _walk_amt := 0.0
+var _pull := 0.0
 var _walk_phase := 0.0
 var _time := 0.0
 
@@ -100,6 +105,10 @@ func push_door() -> float:
 
 func lens_position() -> Vector3:
 	return _torch.lens_position()
+
+## Wall pull-back (player.gd casts a sphere ahead): 0 = free, more = pull the arms back toward the eyes and down by that many metres.
+func set_pullback(amount: float) -> void:
+	_pull = amount
 
 func set_walk(amount: float, phase: float) -> void:
 	_walk_amt = amount
@@ -161,8 +170,110 @@ func _process(delta: float) -> void:
 		_capture()
 	_place(delta)
 
-# Take the frozen right-arm pose from the clip (already applied by the AnimationPlayer), turn the arm so the torch points forward,
-# and work out where the torch body sits in the hand bone's space so that its Grip marker is in the middle of the curled fingers.
+# --- measuring the fist ---------------------------------------------------------------------------------------------------------
+
+# Skinned (as posed right now) vertices of the right hand, in skeleton space: CPU skinning with the mesh's own bind poses.
+func _hand_vertices() -> PackedVector3Array:
+	var mi := _model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var arr := mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var skin := mi.skin
+	var mats: Array[Transform3D] = []
+	var right: Array[bool] = []
+	for i in skin.get_bind_count():
+		var bi := skin.get_bind_bone(i)
+		if bi < 0:
+			bi = _skel.find_bone(skin.get_bind_name(i))
+		mats.append(_skel.get_bone_global_pose(bi) * skin.get_bind_pose(i))
+		right.append(_skel.get_bone_name(bi).ends_with(".R"))
+	var stride := bones.size() / verts.size()
+	var out := PackedVector3Array()
+	for v in verts.size():
+		var p := Vector3.ZERO
+		var wr := 0.0
+		for k in stride:
+			var w := weights[v * stride + k]
+			if w <= 0.0:
+				continue
+			var bi2 := bones[v * stride + k]
+			p += (mats[bi2] * verts[v]) * w
+			if right[bi2]:
+				wr += w
+		if wr >= 0.5:
+			out.append(p)
+	return out
+
+# Smallest distance from the axis (point c, direction d) to any vertex whose position along the axis is within [lo, hi] of c.
+# The axis must really be INSIDE the closed fist: the vertices around it (within 4.5 cm) must surround it, no empty angle wider than
+# 150 degrees. Otherwise (the axis slid out of the fist, or the window is empty) the clearance is 0.
+func _clearance(verts: PackedVector3Array, c: Vector3, d: Vector3, lo: float, hi: float) -> float:
+	var best := 1e9
+	var n := 0
+	var e1 := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized()
+	var e2 := d.cross(e1)
+	var angles: Array[float] = []
+	for v in verts:
+		var u := v - c
+		var t := u.dot(d)
+		if t < lo or t > hi:
+			continue
+		n += 1
+		var r := (u - d * t).length()
+		if r < best:
+			best = r
+		if r < 0.045:
+			angles.append(atan2(u.dot(e2), u.dot(e1)))
+	if n < 40 or angles.size() < 12:
+		return 0.0
+	angles.sort()
+	var gap := angles[0] + TAU - angles[angles.size() - 1]
+	for i in angles.size() - 1:
+		gap = maxf(gap, angles[i + 1] - angles[i])
+	return best if gap <= deg_to_rad(150.0) else 0.0
+
+func _count_inside(verts: PackedVector3Array, c: Vector3, d: Vector3, r: float, lo: float, hi: float) -> int:
+	var n := 0
+	for v in verts:
+		var u := v - c
+		var t := u.dot(d)
+		if t >= lo and t <= hi and (u - d * t).length() < r:
+			n += 1
+	return n
+
+# The widest cylinder axis that fits inside the closed fist: hill climbing on (centre, direction) to maximise the clearance.
+func _fit_hole(verts: PackedVector3Array, c0: Vector3, d0: Vector3, lo: float, hi: float) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 385
+	var best_c := c0
+	var best_d := d0.normalized()
+	var best_r := _clearance(verts, best_c, best_d, lo, hi)
+	for it in 900:
+		var f := 1.0 - 0.95 * float(it) / 900.0
+		var c := best_c + Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * 0.006 * f
+		if c.distance_to(c0) > 0.035:
+			continue
+		var d := (best_d + Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * 0.12 * f).normalized()
+		var r := _clearance(verts, c, d, lo, hi)
+		if r > best_r:
+			best_r = r
+			best_c = c
+			best_d = d
+	return [best_c, best_d, best_r]
+
+func _apply_snapshot(snap: Dictionary) -> void:
+	for b in snap:
+		var s: Array = snap[b]
+		_skel.set_bone_pose_position(b, s[0])
+		_skel.set_bone_pose_rotation(b, s[1])
+		_skel.set_bone_pose_scale(b, s[2])
+
+# Take the frozen right-arm pose from the clip, MEASURE the fist, size the torch to it, turn the arm so the torch points forward.
+#  1. the widest cylinder that fits inside the closed fist (touching the inner finger and palm surfaces): axis and radius;
+#  2. if the hole is too small for a believable torch, curl the four fingers open (one bone axis, the same amount for all) until it fits;
+#  3. torch barrel radius = fitted radius - 2 mm, torch axis = the fitted axis, Grip marker at the fitted centre (the socket);
+#  4. turn the whole arm about the shoulder so that axis points forward; count the hand vertices inside the barrel (must be 0).
 func _capture() -> void:
 	_captured = true
 	var snap := {}
@@ -170,35 +281,102 @@ func _capture() -> void:
 		snap[b] = [_skel.get_bone_pose_position(b), _skel.get_bone_pose_rotation(b), _skel.get_bone_pose_scale(b)]
 	var P := func(n: String) -> Vector3:
 		return _skel.get_bone_global_pose(_skel.find_bone(n)).origin
-	# The fist: the knuckle line (pinky to index) is the hole's axis; the middle finger's joints give the middle of the grip.
 	var across: Vector3 = (P.call("f_index.01.R") - P.call("f_pinky.01.R")).normalized()
 	var centre: Vector3 = (P.call("f_middle.01.R") + P.call("f_middle.02.R") + P.call("f_middle.03.R")) / 3.0
 	var lens_dir := -across                          # the lens toward the pinky side (the model faces +Z, we turn it by 180 degrees)
-	# Turn the whole arm about the shoulder joint (off screen) by the shortest rotation that makes the lens point where we want.
+	var tail_lens := Vector2(-0.075, 0.185)           # the torch spans this far behind / ahead of the Grip along its axis
+	_apply_snapshot(snap)
+	var verts := _hand_vertices()
+	var fit := _fit_hole(verts, centre, lens_dir, tail_lens.x, tail_lens.y)
+	_log(["FIT clip fist: hole radius ", snappedf(float(fit[2]) * 1000.0, 0.1), " mm"])
+	# Too small for a torch? Curl the fingers open: one curl axis for all four fingers, the same amount.
+	var opened := 0.0
+	if float(fit[2]) < MIN_HOLE_RADIUS:
+		var curl_axis: Vector3 = _curl_axis()[0]
+		var fingers: Array[int] = []
+		for f in ["index", "middle", "ring", "pinky"]:
+			for j in ["01", "02", "03"]:
+				fingers.append(_skel.find_bone("f_%s.%s.R" % [f, j]))
+		var base := snap.duplicate(true)
+		while float(fit[2]) < OPEN_TO_RADIUS and opened < MAX_OPEN:
+			opened += 3.0
+			for b in fingers:
+				var s0: Array = base[b]
+				snap[b] = [s0[0], (s0[1] as Quaternion) * Quaternion(curl_axis, deg_to_rad(opened)), s0[2]]
+			_apply_snapshot(snap)
+			verts = _hand_vertices()
+			fit = _fit_hole(verts, fit[0], fit[1], tail_lens.x, tail_lens.y)
+		_log(["FIT opened the fingers by ", opened, " degrees about ", curl_axis, " -> hole radius ", snappedf(float(fit[2]) * 1000.0, 0.1), " mm"])
+	var c: Vector3 = fit[0]
+	var d: Vector3 = fit[1]
+	if d.dot(lens_dir) < 0.0:
+		d = -d
+	var radius := minf(float(fit[2]) - 0.002, 0.03)
+	# Turn the whole arm about the shoulder joint (off screen) by the shortest rotation that makes the axis point where we want.
 	var rb := Basis(Vector3.UP, PI)
 	var want := (rb.inverse() * TORCH_AIM.normalized()).normalized()
-	var q := Quaternion(lens_dir, want)
+	var q := Quaternion(d, want)
 	var upper := _skel.find_bone("upper_arm.R")
 	var pivot: Vector3 = _skel.get_bone_global_pose(upper).origin
 	var upper_g := _skel.get_bone_global_pose(upper).basis.orthonormalized()
 	var parent_g := _skel.get_bone_global_pose(_skel.get_bone_parent(upper)).basis.orthonormalized()
-	var new_upper := (parent_g.inverse() * Basis(q) * upper_g).get_rotation_quaternion()
-	snap[upper] = [snap[upper][0], new_upper, snap[upper][2]]
+	snap[upper] = [snap[upper][0], (parent_g.inverse() * Basis(q) * upper_g).get_rotation_quaternion(), snap[upper][2]]
 	_pose.set("snapshot", snap)
-	# The same rotation applied to what we measured (the hand, the grip centre, the axis).
 	var turn := Transform3D(Basis(q), pivot - Basis(q) * pivot)
 	var hand_g := turn * _skel.get_bone_global_pose(_hand_bone)
-	centre = turn * centre
-	lens_dir = q * lens_dir
-	# Torch frame in skeleton space: lens (-z of the torch) along lens_dir; the Grip marker (on the torch's z axis) at the grip centre.
-	var z := -lens_dir
+	c = turn * c
+	d = q * d
+	# The torch, at the measured radius; its tail and lens extents along the axis decide which vertices count.
+	_torch.call("set_barrel_radius", radius)
+	var ext: Vector2 = _torch.call("extent_from_grip")
+	# Check: pose the skeleton as the modifier will, and count the hand vertices inside the barrel cylinder. Must be 0.
+	_apply_snapshot(snap)
+	var final_verts := _hand_vertices()
+	var inside := _count_inside(final_verts, c, d, radius, ext.x, ext.y)
+	var tries := 0
+	while inside > 0 and tries < 10:
+		radius -= 0.001
+		tries += 1
+		_torch.call("set_barrel_radius", radius)
+		ext = _torch.call("extent_from_grip")
+		inside = _count_inside(final_verts, c, d, radius, ext.x, ext.y)
+	_log(["FIT torch barrel radius ", snappedf(radius * 1000.0, 0.1), " mm (hole ", snappedf(float(fit[2]) * 1000.0, 0.1), " mm), axis ", d,
+		", hand vertices inside the barrel: ", inside, " of ", final_verts.size()])
+	# Torch frame in skeleton space: lens (-z of the torch) along d; the Grip marker (on the torch's z axis) at the fitted centre.
+	var z := -d
 	var x := Vector3.UP.cross(z).normalized()
 	var y := z.cross(x).normalized()
-	var body_skel := Transform3D(Basis(x, y, z), centre) * Transform3D(Basis.IDENTITY, -_torch.call("grip_position") as Vector3)
+	var body_skel := Transform3D(Basis(x, y, z), c) * Transform3D(Basis.IDENTITY, -_torch.call("grip_position") as Vector3)
 	_socket.transform = hand_g.affine_inverse() * body_skel
 	_torch.global_transform = _socket.global_transform
 	_set_layers(_torch, HANDS_LAYER, false)
 	_torch.visible = true
+
+func _log(parts: Array) -> void:
+	if print_fit:
+		print("".join(parts.map(func(x): return str(x))))
+
+# Which local axis curls the finger bones, and the sign that closes them: the one that moves the tip of the middle finger the most.
+func _curl_axis() -> Array:
+	var bone := _skel.find_bone("f_middle.02.R")
+	var tip := _skel.find_bone("f_middle.03.R")
+	var rest := _skel.get_bone_pose_rotation(bone)
+	var before := _skel.get_bone_global_pose(tip).origin
+	var best: Array = [Vector3.RIGHT, 0.0]
+	for axis in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+		_skel.set_bone_pose_rotation(bone, rest * Quaternion(axis, deg_to_rad(10.0)))
+		var moved := _skel.get_bone_global_pose(tip).origin.distance_to(before)
+		if moved > float(best[1]):
+			best = [axis, moved]
+	_skel.set_bone_pose_rotation(bone, rest)
+	# Sign: opening moves the tip away from the palm (the knuckle bone of the same finger's palm side), checked by distance.
+	var palm := _skel.get_bone_global_pose(_skel.find_bone("palm.02.R")).origin
+	var d0 := before.distance_to(palm)
+	_skel.set_bone_pose_rotation(bone, rest * Quaternion(best[0], deg_to_rad(10.0)))
+	var d1 := _skel.get_bone_global_pose(tip).origin.distance_to(palm)
+	_skel.set_bone_pose_rotation(bone, rest)
+	var axis_v: Vector3 = best[0]
+	return [(axis_v if d1 > d0 else -axis_v)]
 
 func _place(_delta: float) -> void:
 	var rb := Basis(Vector3.UP, PI)
@@ -206,7 +384,7 @@ func _place(_delta: float) -> void:
 	var sway := Vector3(sin(_walk_phase) * 0.006, absf(sin(_walk_phase * 2.0)) * -0.006, 0.0) * _walk_amt
 	sway += Vector3(sin(_time * 0.9) * 0.0012, sin(_time * 1.6) * 0.0016, 0.0)
 	var ease_s := _slide * _slide * (3.0 - 2.0 * _slide)
-	var off := OFFSET + sway + Vector3(0.0, -SLIDE_DOWN * ease_s, 0.0)
+	var off := OFFSET + sway + Vector3(0.0, -SLIDE_DOWN * ease_s - 0.55 * _pull, _pull)
 	_model.transform = Transform3D(rb, off - rb * cam)
 	if _holding and _captured:
 		_torch.global_transform = _socket.global_transform

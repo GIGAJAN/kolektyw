@@ -186,6 +186,31 @@ func _process(_delta: float) -> void:
 		if _hands_view.size != win:
 			_hands_view.size = win
 
+# Hands are solid: a sphere is cast ahead of the eyes; when a wall or object is closer than the arms reach, the arms are pulled back
+# and down (smoothly) so the hand and the torch never look like they are inside it. The held torch itself collides with nothing.
+const ARM_REACH := 0.8
+const ARM_PROBE_RADIUS := 0.12
+var _pull := 0.0
+var _pull_target := 0.0
+
+func _update_arm_pullback(delta: float) -> void:
+	if _hands == null or not _hands.has_method("set_pullback"):
+		return
+	var forward := -_camera.global_transform.basis.z
+	var sphere := SphereShape3D.new()
+	sphere.radius = ARM_PROBE_RADIUS
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sphere
+	q.transform = Transform3D(Basis.IDENTITY, _camera.global_position)
+	q.motion = forward * ARM_REACH
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.cast_motion(q)
+	var safe := float(hit[0]) if hit.size() > 0 else 1.0
+	_pull_target = (1.0 - safe) * ARM_REACH
+	_pull = lerpf(_pull, _pull_target, 1.0 - exp(-14.0 * delta))
+	_hands.call("set_pullback", _pull)
+
 # G: let go of the torch (it is its own object, scenes/torch.tscn): it falls in front of you and keeps its own beam. E: pick it up again.
 func _drop_torch() -> void:
 	if _hands == null or not _hands.has_method("holding") or not bool(_hands.call("holding")):
@@ -335,6 +360,7 @@ func _physics_process(delta: float) -> void:
 	_was_on_floor = on_floor
 
 	_update_camera(delta, on_floor)
+	_update_arm_pullback(delta)
 	if _hands != null:
 		_hands.call("set_walk", _bob_amt, _bob_phase)
 
