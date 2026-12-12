@@ -39,4 +39,4 @@ The low-res PS1 feel comes from the **screen** (small render + dither, our retro
 10. **Check before you call it done.** Stand 1 m from it in the game, with only the flashlight. Does any face look like a flat colour? Is there a stain, chip or streak you can point to? Is anything perfectly straight and perfectly centred? If yes, fix that face.
 
 ## Licence reminder
-Licensed packs live in `godot/licensed/` (git-excluded). Code that uses them must skip them silently when the folder is missing, so CI and other checkouts still run (`godot/scripts/local_props.gd`, `_setup_hands` in `godot/scripts/player.gd`). Credit: "Hands by LESED"; props "PSX Post-Soviet Props".
+Licensed packs live in `godot/licensed/` (git-excluded). Code that uses them must skip them silently when the folder is missing, so CI and other checkouts still run (`godot/scripts/local_props.gd`). Credit: props "PSX Post-Soviet Props". Our first-person hands (`godot/scripts/fp_hand.gd`) are built from code with these rules: faceted prisms, 64 px generated textures in palette colours, creases at the joints, dirt under the nails, soot, a twill-weave sleeve with a frayed cuff.
