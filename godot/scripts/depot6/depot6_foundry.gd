@@ -15,6 +15,8 @@ static func build(zone: Depot6Zone, cfg: Dictionary) -> void:
 		_window(zone, f, w, rng)
 	for z in f["gables"]:
 		_oculus(zone, f, float(z[0]), float(z[1]))
+		_gable_trim(zone, f, float(z[0]), float(z[1]))
+	_belt(zone, f)
 	var c: Array = f["cupola"]
 	_prism(zone, float(c[0]), float(c[1]), float(c[2]), float(c[3]), float(c[4]), "steel")
 	_prism(zone, float(c[0]), float(c[1]), float(c[5]), float(c[4]), float(c[4]) + float(c[6]), "steel")
@@ -105,7 +107,7 @@ static func _window(zone: Depot6Zone, f: Dictionary, wd: Array, rng: RandomNumbe
 	var y0: float = float(wd[4])
 	var yt: float = float(wd[5])
 	var arch: bool = int(wd[6]) == 1
-	var rise := float(s["archRise"]) if arch else 0.0
+	var rise := (float(wd[7]) if wd.size() > 7 else float(s["archRise"])) if arch else 0.0
 	var gt := float(s["glassT"])
 	var gs := float(s["glassOut"])
 	var mw := float(s["mullion"])
@@ -153,3 +155,48 @@ static func _oculus(zone: Depot6Zone, f: Dictionary, z: float, n: float) -> void
 	# The gable face stands 0.03 proud of the wall line (see hall.z0 / z1 in the data).
 	_ext(zone, fr, ring, 0.03, 0.06, "brickDark")
 	_ext(zone, fr, glass, 0.06, 0.1, "glass")
+
+# Gable pilasters with pinnacle caps and the rake band along both slopes (both gables, so they match).
+static func _gable_trim(zone: Depot6Zone, f: Dictionary, z: float, n: float) -> void:
+	var h: Dictionary = f["hall"]
+	var p: Dictionary = f["gablePilasters"]
+	var fr := _frame("N" if n > 0.0 else "S", z)
+	var ey := float(h["eave"])
+	var half := (float(h["x1"]) - float(h["x0"])) * 0.5
+	var hw := float(p["w"]) * 0.5
+	var out := float(p["out"])
+	var cap: Array = p["cap"]
+	for i in (p["x"] as Array).size():
+		var x := float(p["x"][i])
+		var top := float(p["cornerTop"])
+		if not bool(p["corner"][i]):  # stop at the slope's low edge so the box stays inside the gable
+			top = ey + float(h["rise"]) * (1.0 - (absf(x - float(h["ridgeX"])) + hw) / half)
+		_b(zone, fr, x - hw, x + hw, 0.0, top, 0.0, out, "brickDark")
+		var ch := float(cap[0]) * 0.5
+		var c0 := top if bool(p["corner"][i]) else top - 0.1
+		_b(zone, fr, x - ch, x + ch, c0, c0 + float(cap[1]), -0.15, 0.65, "brickDark")
+	var rk: Array = f["rake"]  # [width, proud]
+	var s := float(h["rise"]) / half
+	var drop := float(rk[0]) / cos(atan(s))
+	var xr := float(h["ridgeX"])
+	for sd in [-1.0, 1.0]:
+		var xe: float = float(h["x0"]) if sd < 0.0 else float(h["x1"])
+		var xb: float = xe - sd * drop / s
+		_ext(zone, fr, PackedVector2Array([Vector2(xe, ey), Vector2(xr, ey + float(h["rise"])), Vector2(xr, ey + float(h["rise"]) - drop), Vector2(xb, ey)]),
+			0.03, 0.03 + float(rk[1]), "brickDark")
+
+# Belt course across the front, broken where a window crosses it.
+static func _belt(zone: Depot6Zone, f: Dictionary) -> void:
+	var b: Array = f["belt"]
+	var h: Dictionary = f["hall"]
+	var gaps := []
+	for w in f["windows"]:
+		if w[0] == "N" and float(w[4]) <= float(b[1]) and float(w[5]) >= float(b[0]):
+			gaps.append([float(w[2]) - float(w[3]) * 0.5, float(w[2]) + float(w[3]) * 0.5])
+	gaps.sort_custom(func(a, c): return a[0] < c[0])
+	var fr := _frame("N", float(h["z1"]))
+	var from := float(h["x0"])
+	for g in gaps:
+		_b(zone, fr, from, g[0], b[0], b[1], 0.0, b[2], "brickDark")
+		from = g[1]
+	_b(zone, fr, from, float(h["x1"]), b[0], b[1], 0.0, b[2], "brickDark")

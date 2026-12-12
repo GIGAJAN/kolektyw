@@ -239,6 +239,12 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 		# darker pilasters on the long outer faces of tall brick buildings
 		if s["kind"] != "outer" or s["color"] != "brick" or s["h"] < float(P["minH"]) or s["a1"] - s["a0"] < 2.0 * float(P["every"]):
 			continue
+		var own := false  # a building can draw its own pilasters on a side (foundry gables)
+		for np in cfg.get("noPilasters", []):
+			if np[0] == s["r"]["id"] and np[1] == s["side"]:
+				own = true
+		if own:
+			continue
 		var out_dir := -1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0
 		var along := float(P["along"])
 		var a: float = s["a0"] + float(P["every"]) / 2.0
