@@ -19,6 +19,11 @@ file**, so the plan and the game can never drift apart, and the 25 automatic che
 3. **Transfer table (przesuwnica) is static for now:** a deck you can walk on and hide under. Moving it is a later issue.
 4. **Accepted:** the manoeuvre past Z5 and the warehouse siding end in the fog (map stays 200 × 196 m); hall tracks
    hold 2 coaches or 3 goods wagons.
+5. **Godot (2026-12-12):** depot 6 is finished for the Godot version, before the guards (stage C of
+   `GODOT_GAMEPLAY_PLAN.md`). The JS generator is the map-making tool; each stage ends with a re-bake
+   (`node tools/godot-export/run_export.mjs depot6`, then `bake_place.gd`, see `GODOT_PORTING.md`). Stage 5 levels
+   (walk surfaces, stairs, ladders) and stage 7 (guards, loot) are built in Godot. The JS perf rules of §3 apply
+   only to the JS preview; in Godot measure first, then fix what the numbers show.
 
 ## 2. Budget (the game must stay smooth)
 Measured with `tests/depot-perf.mjs` (stage 1), in a headless browser at fixed viewpoints, before and after every PR:

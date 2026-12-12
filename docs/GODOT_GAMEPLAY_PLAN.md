@@ -67,7 +67,7 @@ Zlecenia i kupcy, lombard, radio z wiadomościami, ruch cen między dniami, zega
 Echo i wygłuszanie (`ACOUSTICS.md`) przez magistrale audio Godota, muzyka, dźwięki rajdu.
 
 ### Później (osobne decyzje)
-- Inne miejsca rajdu (kołchoz, blok, centrala, baza, depo 6): każde = wypalenie mapy (gotowe narzędzie) + rozstawienie łupu/strażników, czyli tanio po etapie C.
+- Inne miejsca rajdu (kołchoz, blok, centrala, baza): każde = wypalenie mapy (gotowe narzędzie) + rozstawienie łupu/strażników, czyli tanio po etapie C.
 - Multiplayer (`src/net/`): ~300–500 tys., na końcu.
 - Wyłączenie wersji JS.
 
@@ -93,3 +93,4 @@ Echo i wygłuszanie (`ACOUSTICS.md`) przez magistrale audio Godota, muzyka, dźw
 1. **Nowe funkcje w JS zamrożone** do końca etapu C (np. #323, #324, #360, #376 czekają na wersję Godot). W JS tylko poprawki błędów.
 2. **Pierwsza mapa rajdu = zajezdnia** (już jest w Godocie). Budynek testowy zostaje do testów interakcji.
 3. **Playtest całej trójki po etapie B** (pętla bez strażników), zanim zaczniemy etap C.
+4. **Depo 6 przed strażnikami (2026-12-12).** Najpierw kończymy depo 6 w Godocie, potem etap C, żeby strażnicy od razu chodzili i uczyli się po docelowej mapie (patrole, siatka nawigacji, piętra). Droga: generator z JS (#376/#377) zostaje **narzędziem do robienia mapy** i jest wypalany do Godota (`bake_place.gd`); etapy 4–6 z `DEPOT6_BUILD.md` idą w generatorze i danych, każdy kończy się ponownym wypaleniem; piętra (etap 5) i wszystko, co żyje (etap 7), robimy już w Godocie. Zamrożenie JS tego nie dotyczy: generator to narzędzie, nie funkcja gry JS.
