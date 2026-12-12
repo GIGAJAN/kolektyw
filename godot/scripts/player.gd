@@ -313,7 +313,7 @@ func _input(event: InputEvent) -> void:
 		var m := event as InputEventMouseMotion
 		var sens := _mouse_sens * float(Engine.get_meta("mouse_mult", 1.0))  # menu setting
 		rotate_y(-m.relative.x * MOUSE_RAD_PER_PX * sens)
-		_head.rotation.x = clampf(_head.rotation.x - m.relative.y * MOUSE_RAD_PER_PX * sens, -PITCH_LIMIT, PITCH_LIMIT)
+		_head.rotation.x = clampf(_head.rotation.x - m.relative.y * MOUSE_RAD_PER_PX * sens * (-1.0 if bool(Engine.get_meta("invert_y", false)) else 1.0), -PITCH_LIMIT, PITCH_LIMIT)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # click gets the mouse back after Esc
@@ -321,33 +321,36 @@ func _input(event: InputEvent) -> void:
 		var k := event as InputEventKey
 		if not k.pressed or k.echo:
 			return
-		match k.physical_keycode:
-			KEY_ESCAPE:
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-			KEY_SPACE:
-				_jump_buf = _jump_buffer_time
-			KEY_CTRL:
-				_try_slide(true)  # Ctrl is crouch-hold (polled); pressed while sprinting it is a slide
-			KEY_C:
-				if _try_slide(false):
-					return
-				if _crouched and not _room_to_stand():
-					return  # no room to stand
-				_crouch_toggle = not _crouch_toggle
-			KEY_G:
-				_drop_torch()
-			KEY_E:
-				_take_torch()  # (doors also use E: place_door.gd; a torch is only taken when you look at it from close by)
-			KEY_F:
-				if _hands != null and _hands.has_method("holding") and not _hands.call("holding"):
-					return  # no torch in the hand
-				_flashlight.visible = not _flashlight.visible
-				Sfx.play("click", _sfx_volume("click"))
-				if _hands != null:
-					_hands.call("set_torch", _flashlight.visible)  # the torch hand slides up or down
+		if k.physical_keycode == KEY_ESCAPE:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif k.is_action_pressed("jump"):
+			_jump_buf = _jump_buffer_time
+		elif k.is_action_pressed("crouch_hold"):
+			_try_slide(true)  # crouch-hold is polled; pressed while sprinting it is a slide
+		elif k.is_action_pressed("crouch_toggle"):
+			if _try_slide(false):
+				return
+			if _crouched and not _room_to_stand():
+				return  # no room to stand
+			_crouch_toggle = not _crouch_toggle
+		elif k.is_action_pressed("torch_drop"):
+			_drop_torch()
+		elif k.is_action_pressed("interact"):
+			_take_torch()  # (doors also use "interact": place_door.gd; a torch is only taken when you look at it from close by)
+		elif k.is_action_pressed("torch_toggle"):
+			if _hands != null and _hands.has_method("holding") and not _hands.call("holding"):
+				return  # no torch in the hand
+			_flashlight.visible = not _flashlight.visible
+			Sfx.play("click", _sfx_volume("click"))
+			if _hands != null:
+				_hands.call("set_torch", _flashlight.visible)  # the torch hand slides up or down
 
-func _axis(negative: Key, positive: Key) -> float:
-	return (1.0 if Input.is_physical_key_pressed(positive) else 0.0) - (1.0 if Input.is_physical_key_pressed(negative) else 0.0)
+# Comfort setting "head bob": 0..1, scales the camera bob and the hands' walk sway.
+func _bob_scale() -> float:
+	return float(Engine.get_meta("bob_scale", 1.0))
+
+func _axis(negative: StringName, positive: StringName) -> float:
+	return (1.0 if Input.is_action_pressed(positive) else 0.0) - (1.0 if Input.is_action_pressed(negative) else 0.0)
 
 func _physics_process(delta: float) -> void:
 	var hovering := _hover > 0.0
@@ -368,14 +371,14 @@ func _physics_process(delta: float) -> void:
 			_slide.stop()  # slid off an edge
 
 	# Crouch: Ctrl held or C toggled (a slide keeps you low). Standing up needs headroom.
-	var want_crouch := _crouch_toggle or Input.is_physical_key_pressed(KEY_CTRL) or _slide.active
+	var want_crouch := _crouch_toggle or Input.is_action_pressed("crouch_hold") or _slide.active
 	if want_crouch and not _crouched:
 		_apply_capsule(true)
 	elif not want_crouch and _crouched and _room_to_stand():
 		_apply_capsule(false)
 
 	# Space facing a ledge (pressed, or held while jumping up to it): climb instead of jumping.
-	if (_jump_buf > 0.0 or Input.is_physical_key_pressed(KEY_SPACE)) and _try_ledge():
+	if (_jump_buf > 0.0 or Input.is_action_pressed("jump")) and _try_ledge():
 		_climb_tick(delta)
 		return
 
@@ -391,8 +394,8 @@ func _physics_process(delta: float) -> void:
 		_jump_buf = 0.0
 
 	# Wanted direction in the body's own frame (-Z is forward). Alt held: the keys lean the head instead of walking.
-	var alt := Input.is_physical_key_pressed(KEY_ALT) and not _slide.active
-	var input := Vector2(_axis(KEY_A, KEY_D), _axis(KEY_W, KEY_S))
+	var alt := Input.is_action_pressed("lean") and not _slide.active
+	var input := Vector2(_axis("move_left", "move_right"), _axis("move_forward", "move_back"))
 	_lean_want = Vector2(input.x, maxf(0.0, -input.y)) if alt else Vector2.ZERO
 	if alt:
 		input = Vector2.ZERO
@@ -403,7 +406,7 @@ func _physics_process(delta: float) -> void:
 	# Sprint with stamina: runs dry -> winded until it refills a bit.
 	if _winded and _stamina >= _sprint_again_at:
 		_winded = false
-	_running = Input.is_physical_key_pressed(KEY_SHIFT) and moving and not _crouched and not _winded and on_floor and not _slide.active
+	_running = Input.is_action_pressed("sprint") and moving and not _crouched and not _winded and on_floor and not _slide.active
 	if _running:
 		_stamina = maxf(0.0, _stamina - delta / _sprint_seconds)
 		if _stamina <= 0.0:
@@ -471,7 +474,7 @@ func _physics_process(delta: float) -> void:
 	_update_camera(delta, on_floor)
 	_update_arm_pullback(delta)
 	if _hands != null:
-		_hands.call("set_walk", _bob_amt, _bob_phase)
+		_hands.call("set_walk", _bob_amt * _bob_scale(), _bob_phase)
 
 # Space at a ledge (see player_ledge.gd). True = the climb started (input is off until it ends; the mouse still looks).
 func _try_ledge() -> bool:
@@ -505,7 +508,7 @@ func _climb_tick(delta: float) -> void:
 	_update_camera(delta, false)
 	_update_arm_pullback(delta)
 	if _hands != null:
-		_hands.call("set_walk", _bob_amt, _bob_phase)
+		_hands.call("set_walk", _bob_amt * _bob_scale(), _bob_phase)
 
 # Slide: C or Ctrl while sprinting (see player_slide.gd). Returns true if a slide started.
 func _try_slide(by_ctrl: bool) -> bool:
@@ -569,16 +572,17 @@ func _update_camera(delta: float, on_floor: bool) -> void:
 	var bob_target := minf(hspeed / _walk_speed, 1.2) if on_floor else 0.0
 	_bob_amt = lerpf(_bob_amt, bob_target, 1.0 - exp(-10.0 * delta))
 	_bob_phase += hspeed * delta / STRIDE_LENGTH * TAU
-	var bob := sin(_bob_phase * 2.0) * _bob_amount * _bob_amt
+	var bob := sin(_bob_phase * 2.0) * _bob_amount * _bob_amt * _bob_scale()
 
 	_dip -= _dip * minf(1.0, delta * _land_dip_recover)
 	_stairs.update(delta)
 	_lean.update(self, delta, _lean_want.x, _lean_want.y, _eye, _crouched)
-	_head.position = Vector3(_lean.offset.x, _eye + bob - _dip + _stairs.cam_offset + _lean.offset.y, _lean.offset.z)
+	_head.position = Vector3(_lean.offset.x, _eye + bob - (_dip if bool(Engine.get_meta("dip_on", true)) else 0.0) + _stairs.cam_offset + _lean.offset.y, _lean.offset.z)
 	# Camera roll: the lean tilts it, a slide tilts it a little the other way round.
 	_slide_roll = lerpf(_slide_roll, _slide.tilt() if _slide.active else 0.0, 1.0 - exp(-10.0 * delta))
-	_head.rotation.z = _lean.roll + _slide_roll
+	_head.rotation.z = (_lean.roll + _slide_roll) if bool(Engine.get_meta("tilt_on", true)) else 0.0  # comfort: no roll
 
 	# A little wider field of view while sprinting (and sliding).
-	var fov_target := _base_fov + (_fov_boost if (_running or _slide.active) else 0.0)
+	var boost_on := bool(Engine.get_meta("sprint_fov_on", true))
+	var fov_target := float(Engine.get_meta("fov", _base_fov)) + (_fov_boost if boost_on and (_running or _slide.active) else 0.0)
 	_camera.fov = lerpf(_camera.fov, fov_target, 1.0 - exp(-_fov_ease * delta))

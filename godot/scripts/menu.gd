@@ -9,6 +9,8 @@ const GameData := preload("res://scripts/game_data.gd")
 const MenuArt := preload("res://scripts/menu_art.gd")
 const MenuScrap := preload("res://scripts/menu_scrap.gd")
 const MenuSheet := preload("res://scripts/menu_sheet.gd")
+const MenuKeys := preload("res://scripts/menu_keys.gd")
+const ControlsScript := preload("res://scripts/controls.gd")
 const SETTINGS_PATH := "user://settings.json"
 
 var _cfg: Dictionary
@@ -44,6 +46,7 @@ func _ready() -> void:
 	sv.spacing_glyph = 3
 	_stencil = sv
 	_load_settings()
+	ControlsScript.register(_settings["keys"] as Dictionary)  # all game keys live in the InputMap
 	_apply_settings()
 	if DisplayServer.get_name() == "headless":
 		return  # smoke tests play straight away
@@ -59,6 +62,14 @@ func _load_settings() -> void:
 		"volume": float(_set_cfg["volume"]["def"]),
 		"mouse": float(_set_cfg["mouse"]["def"]),
 		"retro": bool(_set_cfg["retro"]["def"]),
+		"invertY": bool(_set_cfg["invertY"]["def"]),
+		"headBob": float(_set_cfg["headBob"]["def"]),
+		"tilt": bool(_set_cfg["tilt"]["def"]),
+		"sprintFov": bool(_set_cfg["sprintFov"]["def"]),
+		"landDip": bool(_set_cfg["landDip"]["def"]),
+		"fov": float(_set_cfg["fov"]["def"]),
+		"dot": bool(_set_cfg["dot"]["def"]),
+		"keys": {},  # own key choices: action id -> physical keycode (only those that differ from the defaults)
 	}
 	if FileAccess.file_exists(SETTINGS_PATH):
 		var p: Variant = JSON.parse_string(FileAccess.get_file_as_string(SETTINGS_PATH))
@@ -77,6 +88,15 @@ func _apply_settings() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, float(_settings["volume"]))))
 	Engine.set_meta("mouse_mult", float(_settings["mouse"]))  # read by player.gd
 	Engine.set_meta("retro_on", bool(_settings["retro"]))  # read by retro_pass.gd
+	# Comfort (motion sickness) options, read by player.gd and interact_hud.gd:
+	Engine.set_meta("invert_y", bool(_settings["invertY"]))
+	Engine.set_meta("bob_scale", float(_settings["headBob"]) / 100.0)
+	Engine.set_meta("tilt_on", bool(_settings["tilt"]))
+	Engine.set_meta("sprint_fov_on", bool(_settings["sprintFov"]))
+	Engine.set_meta("dip_on", bool(_settings["landDip"]))
+	Engine.set_meta("fov", float(_settings["fov"]))
+	Engine.set_meta("center_dot", bool(_settings["dot"]))
+	get_tree().call_group("center_dot", "refresh")
 	for n in get_tree().get_nodes_in_group("retro_pass"):
 		n.call("set_user_enabled", bool(_settings["retro"]))
 
@@ -96,6 +116,7 @@ func _show_root(title: bool) -> void:
 	if _root != null:
 		_root.queue_free()
 	get_tree().paused = true
+	get_tree().call_group("center_dot", "hide")  # no aiming dot over the menu
 	get_tree().call_group("debug_hud", "hide")  # the debug line "WINDA, etap..." must not show over the menu
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_root = Control.new()
@@ -178,6 +199,7 @@ func _close() -> void:
 		_root = null
 	get_tree().paused = false
 	get_tree().call_group("debug_hud", "show")
+	get_tree().call_group("center_dot", "refresh")
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # the game wants the mouse back
 
@@ -234,6 +256,7 @@ func _home() -> void:
 		var cont := _button(_cfg["buttons"]["continue"], _on_continue, saved)
 		cont.disabled = not saved
 		_button(_cfg["buttons"]["settings"], _settings_screen, false)
+		_button(_cfg["buttons"]["keys"], _keys_screen, false)
 		_button(_cfg["buttons"]["credits"], _credits_screen, false)
 		_button(_cfg["buttons"]["quit"], func(): get_tree().quit(), false)
 		if saved:
@@ -244,6 +267,7 @@ func _home() -> void:
 		_gap(14)
 		first = _button(_cfg["buttons"]["resume"], _close, true)
 		_button(_cfg["buttons"]["settings"], _settings_screen, false)
+		_button(_cfg["buttons"]["keys"], _keys_screen, false)
 		_button(_cfg["buttons"]["toMenu"], func():
 			get_node("/root/GameState").save_game()
 			open_title(), false)
@@ -341,13 +365,61 @@ func _settings_screen() -> void:
 	sheet.add_child(v)
 	var first := _slider(v, _set_cfg["volume"], "volume", 3)
 	_slider(v, _set_cfg["mouse"], "mouse", 4)
+	_toggle(v, "invertY", 5)
+	var cb := _toggle(v, "retro", 8)
+	_gap(10)
+	_button(_cfg["buttons"]["comfort"], _comfort_screen, false)
+	var back := _button(_cfg["buttons"]["back"], _home, true)
+	first.grab_focus()
+	back.focus_neighbor_top = back.get_path_to(cb)
+
+# Comfort (against motion sickness): head bob, picture tilt, sprint FOV, camera dips, field of view, centre dot.
+func _comfort_screen() -> void:
+	_clear()
+	_in_sub = true
+	_gap(4)
+	_note(String(_cfg["texts"]["comfort"]), 30, "tape", 1.4, 14, 53)
+	_gap(6)
+	var sheet := _sheet(93)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 10)
+	sheet.add_child(v)
+	var first := _slider(v, _set_cfg["headBob"], "headBob", 6)
+	_slider(v, _set_cfg["fov"], "fov", 7)
+	_toggle(v, "tilt", 9)
+	_toggle(v, "sprintFov", 10)
+	_toggle(v, "landDip", 11)
+	var last := _toggle(v, "dot", 12)
+	_gap(6)
+	var back := _button(_cfg["buttons"]["back"], _settings_screen, true)
+	first.grab_focus()
+	back.focus_neighbor_top = back.get_path_to(last)
+
+# Klawiszologia: all keys by group, click one and press the new key (menu_keys.gd).
+func _keys_screen() -> void:
+	_clear()
+	_in_sub = true
+	_gap(4)
+	_note(String(_cfg["texts"]["keys"]), 28, "tape", -1.4, 16, 71)
+	_gap(4)
+	var sheet := _sheet(97)
+	var kb := MenuKeys.new()
+	kb.build(self, sheet, func():
+		_settings["keys"] = ControlsScript.overrides()
+		_save_settings())
+	var back := _button(_cfg["buttons"]["back"], _home, true)
+	kb.add_below(back)
+	kb.first_focus().grab_focus()
+
+# A hand-drawn tick box bound to a boolean setting.
+func _toggle(parent: Control, key: String, rnd_seed: int) -> CheckBox:
 	var cb := CheckBox.new()
-	cb.text = String(_set_cfg["retro"]["label"])
-	cb.button_pressed = bool(_settings["retro"])
+	cb.text = String(_set_cfg[key]["label"])
+	cb.button_pressed = bool(_settings[key])
 	cb.add_theme_font_override("font", _font)
 	cb.add_theme_font_size_override("font_size", 20)
-	cb.add_theme_icon_override("unchecked", MenuArt.box_icon(false, 8))
-	cb.add_theme_icon_override("checked", MenuArt.box_icon(true, 8))
+	cb.add_theme_icon_override("unchecked", MenuArt.box_icon(false, rnd_seed))
+	cb.add_theme_icon_override("checked", MenuArt.box_icon(true, rnd_seed))
 	cb.add_theme_constant_override("h_separation", 14)
 	for st in ["normal", "hover", "pressed", "hover_pressed"]:
 		cb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
@@ -356,14 +428,11 @@ func _settings_screen() -> void:
 	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 		cb.add_theme_color_override(c, Palette.PANEL_DARK)
 	cb.toggled.connect(func(on: bool):
-		_settings["retro"] = on
+		_settings[key] = on
 		_apply_settings()
 		_save_settings())
-	v.add_child(cb)
-	_gap(10)
-	var back := _button(_cfg["buttons"]["back"], _home, true)
-	first.grab_focus()
-	back.focus_neighbor_top = back.get_path_to(cb)
+	parent.add_child(cb)
+	return cb
 
 # A torn sheet of paper the content sits on.
 func _sheet(rnd_seed: int) -> Control:

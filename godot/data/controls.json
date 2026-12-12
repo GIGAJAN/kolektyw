@@ -1,20 +1,23 @@
 {
   "CONTROLS": {
-    "use": {
-      "code": "KeyF",
-      "label": "F"
-    },
-    "inspect": {
-      "code": "KeyR",
-      "label": "R"
-    },
-    "markers": {
-      "code": "KeyX",
-      "label": "X"
-    },
-    "sausage": {
-      "code": "KeyG",
-      "label": "G"
-    }
+    "groups": ["Ruch", "Akcje", "Inne"],
+    "fixed": [
+      {"group": "Inne", "label": "Menu i pauza", "desc": "Zamyka okna, otwiera pauzę. Na stałe.", "key": "Esc"}
+    ],
+    "actions": [
+      {"id": "move_forward", "group": "Ruch", "label": "Do przodu", "desc": "Idziesz przed siebie.", "key": "W"},
+      {"id": "move_back", "group": "Ruch", "label": "Do tyłu", "desc": "Cofasz się.", "key": "S"},
+      {"id": "move_left", "group": "Ruch", "label": "W lewo", "desc": "Krok w lewo.", "key": "A"},
+      {"id": "move_right", "group": "Ruch", "label": "W prawo", "desc": "Krok w prawo.", "key": "D"},
+      {"id": "sprint", "group": "Ruch", "label": "Sprint", "desc": "Bieg, dopóki starcza tchu.", "key": "Shift"},
+      {"id": "jump", "group": "Ruch", "label": "Skok / wspinanie", "desc": "Skok; przy krawędzi wciągasz się na górę.", "key": "Space"},
+      {"id": "crouch_hold", "group": "Ruch", "label": "Kucanie (trzymaj)", "desc": "Kucasz, póki trzymasz. W biegu: wślizg.", "key": "Ctrl"},
+      {"id": "crouch_toggle", "group": "Ruch", "label": "Kucanie (przełącz)", "desc": "Kucasz, aż naciśniesz znowu. W biegu: wślizg.", "key": "C"},
+      {"id": "lean", "group": "Ruch", "label": "Wychylanie", "desc": "Trzymaj z kierunkiem: wychyla głowę.", "key": "Alt"},
+      {"id": "interact", "group": "Akcje", "label": "Użyj", "desc": "Drzwi, rzeczy, mapa, latarka z ziemi.", "key": "E"},
+      {"id": "torch_toggle", "group": "Akcje", "label": "Latarka wł./wył.", "desc": "Zapala i gasi latarkę w ręce.", "key": "F"},
+      {"id": "torch_drop", "group": "Akcje", "label": "Odłóż latarkę", "desc": "Upuszcza latarkę z ręki.", "key": "G"},
+      {"id": "inventory", "group": "Inne", "label": "Plecak", "desc": "Otwiera i zamyka plecak.", "key": "Tab"}
+    ]
   }
 }
