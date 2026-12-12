@@ -5,6 +5,15 @@ extends RefCounted
 
 const MenuArt := preload("res://scripts/menu_art.gd")
 static var _cache := {}
+static var _marker: SystemFont
+
+# Same handwriting stack as the menu (menu.gd), so HUD ink looks written with a marker, not typed.
+static func marker_font() -> Font:
+	if _marker == null:
+		_marker = SystemFont.new()
+		_marker.font_names = PackedStringArray(["Segoe Print", "Ink Free", "Bradley Hand", "Marker Felt", "Comic Sans MS", "sans-serif"])
+		_marker.font_weight = 700
+	return _marker
 
 # Returns the tape (TextureRect); its only child is the Label (use label_of). align: "left"/"center"/"right".
 static func make(font_size := 22, seed := 1, font: Font = null, align := "center", tilt := 0.0) -> TextureRect:
@@ -17,8 +26,7 @@ static func make(font_size := 22, seed := 1, font: Font = null, align := "center
 	tr.rotation = tilt
 	var l := Label.new()
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if font != null:
-		l.add_theme_font_override("font", font)
+	l.add_theme_font_override("font", font if font != null else marker_font())
 	l.add_theme_font_size_override("font_size", font_size)
 	l.position = Vector2(14, 8)
 	tr.add_child(l)
