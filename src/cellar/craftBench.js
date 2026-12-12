@@ -9,7 +9,7 @@ import { openPanel, closePanel } from '../ui/uiLock.js';
 import { ROOM, WINDOWS } from './room.js';
 import { isCrafted, craft, steelKg } from './crafting.js';
 
-const BENCH = { x: -0.75, z: -4.62 }; // back wall between the window and the radio
+const BENCH = { x: -0.62, z: -4.62 }; // back wall between the bed and the radio (x -0.75 cut into the bed)
 const CHEST = { x: 3.62, z: 4.5 };    // on the floor beside the wardrobe (right wall)
 const ROPE = { x: ROOM.w / 2 - 0.02, y: 1.55, z: -4.5 }; // a nail on the right wall
 
