@@ -121,6 +121,7 @@ func _setup_flashlight() -> void:
 # Side effect we want: the arms never poke into walls (own depth buffer).
 const HANDS_SCRIPT := "res://licensed/hands/survivor_hands.gd"
 const HANDS_FOV := 56.1          # glb camera yfov 0.979 rad
+const HANDS_CULL := BaseMaterial3D.CULL_BACK
 const HANDS_LAYER := 1 << 19     # render layer 20: only the hands camera sees it
 # Measured on the model (flashlight pose, eye = origin): wrist 0.39 m ahead and only 7 cm below the eye, forearm 0.27 m, hand about
 # 0.15 m; upper arm 16 cm BEHIND the eye. That is why it looked huge. scripts/hands_fit.gd makes the sleeve thinner and the hand
@@ -145,7 +146,7 @@ func _setup_hands() -> void:
 	hands.set("start_right", "R_hidden")     # the right hand stays down, out of view, until it pushes a door
 	hands.set("skin", "grimy")               # our dirtier skin, made by tools/make_grimy_hands.gd (also in licensed/)
 	hands.position = HANDS_OFFSET
-	hands.scale = Vector3.ONE * HANDS_SCALE
+	hands.scale = Vector3(-HANDS_SCALE, HANDS_SCALE, HANDS_SCALE)  # mirrored: the torch clip is a left-hand one, we want it in the right
 	_head.add_child(hands)
 	_hands = hands
 	var sk := hands.get("skeleton") as Skeleton3D
@@ -156,6 +157,12 @@ func _setup_hands() -> void:
 	for mi in hands.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).layers = HANDS_LAYER
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The node is mirrored (negative x scale). Their materials are double-sided, and a mirrored double-sided mesh gets its
+		# normals flipped (the arm goes black); one-sided shading is right.
+		for i in (mi as MeshInstance3D).get_surface_override_material_count():
+			var m := (mi as MeshInstance3D).get_surface_override_material(i)
+			if m is BaseMaterial3D:
+				(m as BaseMaterial3D).cull_mode = HANDS_CULL
 	_camera.cull_mask &= ~HANDS_LAYER
 	_flashlight.light_cull_mask &= ~HANDS_LAYER  # the torch must not light its own hand (it would glow); the room does
 	_hands_view = SubViewport.new()

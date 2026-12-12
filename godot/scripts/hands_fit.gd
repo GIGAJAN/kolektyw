@@ -11,6 +11,9 @@ extends SkeletonModifier3D
 # Left hand only (it holds the torch): extra bend of every finger joint, positive = more open. Local X is the curl axis of these bones.
 @export var finger_open_deg := 14.0
 @export var thumb_open_deg := 8.0
+# The torch clip holds the torch with the palm UP (the hand looks upside down). Roll the hand and the torch together around the
+# forearm axis, through the wrist, so the palm faces the torch from the side.
+@export var torch_roll_deg := -45.0
 
 var _bones := {}  # bone index -> Vector3 scale
 var _fingers: Array[int] = []
@@ -42,6 +45,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	var sk := get_skeleton()
 	if sk == null:
 		return
+	_roll_torch(sk)
 	for i in _bones:
 		sk.set_bone_pose_scale(i, _bones[i])
 	_loosen(sk, _fingers, finger_open_deg)
@@ -52,3 +56,18 @@ func _loosen(sk: Skeleton3D, list: Array[int], deg: float) -> void:
 	var q := Quaternion(Vector3.RIGHT, deg_to_rad(deg))
 	for i in list:
 		sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i) * q)
+
+func _roll_torch(sk: Skeleton3D) -> void:
+	var fore := sk.find_bone("forearm.L")
+	var hand := sk.find_bone("hand.L")
+	var prop := sk.find_bone("prop_flashlight")
+	if fore < 0 or hand < 0 or prop < 0 or absf(torch_roll_deg) < 0.01:
+		return
+	var hg := sk.get_bone_global_pose(hand)
+	var axis := (hg.origin - sk.get_bone_global_pose(fore).origin).normalized()
+	var b := Basis(axis, deg_to_rad(torch_roll_deg))
+	var turn := Transform3D(b, hg.origin - b * hg.origin)  # rotation about the forearm axis through the wrist
+	# The torch bone first (needs the un-rolled wrist), then the hand: its local roll axis is the forearm's Y.
+	var pg := sk.get_bone_global_pose(prop)
+	sk.set_bone_global_pose(prop, turn * pg)
+	sk.set_bone_pose_rotation(hand, Quaternion(Vector3.UP, deg_to_rad(torch_roll_deg)) * sk.get_bone_pose_rotation(hand))
