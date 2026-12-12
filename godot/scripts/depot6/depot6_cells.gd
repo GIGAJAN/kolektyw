@@ -76,6 +76,9 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 			zone.box(r["x0"], r["x1"], 0.0, float(cfg["floorH"]), r["z0"], r["z1"], "concrete", false)
 		if id == "zaplecze":
 			_partitions(zone, back, cfg)
+			var wt := float(cfg["wallT"])  # ceiling of the rooms under the tall hall roof: visual only, stage 5 adds the antresola
+			var ih := float(cfg["innerH"])
+			zone.box(x0 + wt, x1 - wt, ih, ih + float(cfg["roofFlatT"]), z0 + wt, z1 - wt, "concrete", false)
 		var openings := []
 		var seen := {}
 		for d in doors:

@@ -14,7 +14,7 @@
   "innerH": 4,
 
   "height": {
-    "halaWag": 10, "halaLok": 10, "lakiernia": 10, "warsztaty": 10, "przybudowka": 6, "kuznia": 7, "socjal": 4, "zaplecze": 4,
+    "halaWag": 10, "halaLok": 10, "lakiernia": 10, "warsztaty": 10, "przybudowka": 6, "kuznia": 7, "socjal": 4, "zaplecze": 10,
     "odlewnia": 9, "biuro": 10, "lokomotywownia": 8, "magazyn": 7, "kotlownia": 6, "kantor": 7, "garaz": 5.5,
     "stolowka": 4.5, "magMat": 4.5, "g1_*": 2.6, "g2_*": 2.6, "g2b_*": 2.6, "garMur": 3
   },
@@ -29,7 +29,7 @@
 
   "wallColor": {
     "biuro": "silicate", "portiernia": "silicate", "kantor": "silicate", "budkaWag": "silicate", "sprez": "silicate",
-    "pompownia": "silicate", "stolowka": "silicate", "magMat": "silicate", "socjal": "silicate", "zaplecze": "silicate",
+    "pompownia": "silicate", "stolowka": "silicate", "magMat": "silicate", "socjal": "silicate",
     "g1_*": "rust", "g2_*": "rust", "g2b_*": "rust",
     "garMur": "plaster", "magFarb": "plaster", "garaz": "plaster", "piaskownica": "plaster"
   },
@@ -41,6 +41,12 @@
     "halaWag": "saw", "halaLok": "saw", "warsztaty": "saw",
     "odlewnia": "gable", "magazyn": "gable", "lokomotywownia": "gable"
   },
+  "roofGroups": [
+    {
+      "_comment": "One continuous sawtooth roof over the whole repair-works hall block (the item rects are merged where they share x0/x1 and touch in z). The zaplecze stands as tall as the halls under it; its rooms get a ceiling at innerH (stage 5 makes the antresola walkable). pitch 5.6 gives teeth of 5.58 m over the 50.2 m hall row and 5.5 m over the 22 m workshops, so the two pieces read as one roof.",
+      "id": "halaZespol", "ids": ["lakiernia", "halaWag", "zaplecze", "halaLok", "warsztaty"], "kind": "saw", "h": 10, "pitch": 5.6
+    }
+  ],
   "roofFlatT": 0.25,
   "saw": { "pitch": 6, "rise": 2.5, "glassT": 0.06 },
   "gableRise": 3,

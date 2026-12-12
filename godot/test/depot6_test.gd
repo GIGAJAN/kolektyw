@@ -50,6 +50,7 @@ func _run() -> void:
 	_test_fences()
 	_test_reachable()
 	_test_cells()
+	_test_group_roof()
 	_finish()
 
 func _hit(from: Vector3, to: Vector3) -> bool:
@@ -208,3 +209,14 @@ func _finish() -> void:
 		for f in _fails:
 			printerr("DEPOT6 FAIL: " + f)
 		quit(1)
+
+# One continuous sawtooth roof over the hall block (shells.json roofGroups): the hall row lakiernia..halaLok is ONE roof
+# strip (z 23..73.2, so the low zaplecze is under it too) and the workshops a second strip at the same height.
+func _test_group_roof() -> void:
+	var gr: Array = _builder.info.get("group_roofs", [])
+	_check(gr.size() == 2, "expected 2 group roof strips over the hall block, have %d" % gr.size())
+	var row := false
+	for r in gr:
+		if is_equal_approx(r["z0"], 23.0) and is_equal_approx(r["z1"], 73.2) and is_equal_approx(r["h"], 10.0):
+			row = true
+	_check(row, "the hall row (lakiernia, hala wagonowa, zaplecze, hala lokomotyw) is not one roof at 10 m")

@@ -114,7 +114,9 @@ func _build() -> void:
 		zone_cache[it["id"]] = zone_of_id.call(it["id"])
 	Depot6Walls.emit_walls(segs, doors, func(r): return zone_cache[r["id"]], cfg)
 	for r in rects:
-		Depot6Roofs.roof_for(zone_cache[r["id"]], r, cfg)
+		if not Depot6Roofs.in_group(String(r["id"]), cfg):
+			Depot6Roofs.roof_for(zone_cache[r["id"]], r, cfg)
+	var group_roofs := Depot6Roofs.group_roofs(items, func(id): return zone_cache[id], cfg)
 
 	# 2. patches, dock, bund, shelter, containers, tanks, chimneys
 	for it in items:
@@ -178,4 +180,4 @@ func _build() -> void:
 		var range_end := float((st["zoneRange"] as Dictionary).get(n, st["range"]))
 		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
 	cells.finish(self)
-	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "map": map}
+	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map}
