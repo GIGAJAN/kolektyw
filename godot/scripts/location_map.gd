@@ -7,6 +7,7 @@ extends Node3D
 const PaletteScript := preload("res://scripts/palette.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const TravelScript := preload("res://scripts/travel.gd")
+const ScrapyardScript := preload("res://scripts/scrapyard_panel.gd")
 
 @export var max_distance := 2.6
 @export var look_cone_deg := 35.0
@@ -24,6 +25,7 @@ var _selected := ""
 var _open := false
 var _busy := false
 var _player: Node
+var _scrapyard: Node  # the scrapyard screen, opened by the "Skup złomu" pin
 
 func _ready() -> void:
 	_build_board()
@@ -169,7 +171,7 @@ func _add_pin(canvas: Control, p: Dictionary) -> void:
 	pin.size = Vector2(18, 18)
 	pin.position = pos - pin.size / 2
 	pin.focus_mode = Control.FOCUS_NONE
-	var ported := p["scene"] != null
+	var ported := p["scene"] != null or String(p.get("screen", "")) != ""
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var s := StyleBoxFlat.new()
 		s.bg_color = PaletteScript.BRICK if ported else PaletteScript.PANEL_DARK
@@ -199,7 +201,10 @@ func _select(id: String) -> void:
 			continue
 		_info_title.text = String(p["name"])
 		var lines := String(p["blurb"])
-		if p["scene"] == null:
+		if String(p.get("screen", "")) != "":
+			lines += "\n\nBez dojazdu: otwiera ekran skupu."
+			_go.disabled = false
+		elif p["scene"] == null:
 			lines += "\n\nJeszcze niedostępne: to miejsce nie jest gotowe w tej wersji."
 			_go.disabled = true
 		elif id == _current_id():
@@ -212,11 +217,23 @@ func _select(id: String) -> void:
 
 func _on_go() -> void:
 	for p in _places:
+		if String(p["id"]) == _selected and String(p.get("screen", "")) == "scrapyard":
+			_open_scrapyard()
+			return
 		if String(p["id"]) == _selected and p["scene"] != null and _selected != _current_id():
 			_busy = true
 			_go.disabled = true
 			TravelScript.go(self, p)
 			return
+
+# The scrapyard is a screen, not a place: the map closes and the screen opens (Esc there returns to the cellar).
+func _open_scrapyard() -> void:
+	_close()
+	if _scrapyard == null:
+		_scrapyard = ScrapyardScript.new()
+		_scrapyard.name = "Scrapyard"
+		add_child(_scrapyard)
+	_scrapyard.open()
 
 # --- opening / closing ---
 
