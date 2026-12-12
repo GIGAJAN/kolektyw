@@ -114,9 +114,18 @@ func _setup_flashlight() -> void:
 
 # First-person hands: "Hands by LESED" (PSX Survivor Hands, itch.io). LICENCE: no redistribution, so the model and its script
 # live in godot/licensed/ (git-excluded, NOT committed). If the folder is missing (CI, a fresh clone) we silently run without
-# hands: nothing here may break without them. Their own camera is not used: the hands ride under our Head/camera.
+# hands: nothing here may break without them.
+# How they are drawn: the arms were modelled for a 56 degree lens, ours is 75. So they sit on their own render layer and a
+# second camera (56 degrees, inside a SubViewport that shares our world, so the room's lights and fog still light them) draws
+# only them. The picture goes on a CanvasLayer below the retro pass (layer 1), so it gets the same hard pixels and dither.
+# Side effect we want: the arms never poke into walls (own depth buffer).
 const HANDS_SCRIPT := "res://licensed/hands/survivor_hands.gd"
-const HANDS_SQUASH := 0.8  # the arms were modelled for a 56 degree lens (glb camera yfov 0.979 rad)
+const HANDS_FOV := 56.1          # glb camera yfov 0.979 rad
+const HANDS_LAYER := 1 << 19     # render layer 20: only the hands camera sees it
+# Lower and further away than modelled: as designed the left sleeve fills a quarter of the screen; now mostly forearm + hand.
+const HANDS_OFFSET := Vector3(0.02, -0.09, -0.14)
+var _hands_cam: Camera3D = null
+var _hands_view: SubViewport = null
 
 func _setup_hands() -> void:
 	if not ResourceLoader.exists(HANDS_SCRIPT):
@@ -126,16 +135,53 @@ func _setup_hands() -> void:
 		return
 	var hands := Node3D.new()
 	hands.set_script(script)
-	hands.set("make_camera_current", false)  # our camera stays the one in use
+	hands.set("make_camera_current", false)  # their glb camera is not used
 	hands.set("flashlight_energy", 0.0)      # the beam is OUR SpotLight; the hand only holds the torch
+	hands.set("hand_fill_energy", 0.08)      # almost only the room light; a whisper of fill so the dark sleeve is not pure black
 	hands.set("start_left", "flashlight_idle" if _flashlight.visible else "L_hidden")
-	# Their arms are posed for a 56 degree lens, ours is 75: at 1.0 the sleeve fills a third of the screen. Squashing x/y pulls
-	# them in towards the middle (tried 1.4, 1.2, 1.0, 0.8: 0.8 shows hand and forearm like a real view).
-	var k := HANDS_SQUASH
-	hands.set("hand_fill_energy", 0.18)  # the survivor skin is pale: less fill so it does not glow against the dark cellar
-	hands.scale = Vector3(k, k, 1.0)
+	hands.set("start_right", "R_hidden")     # the right hand stays down, out of view, until it pushes a door
+	hands.position = HANDS_OFFSET
 	_head.add_child(hands)
 	_hands = hands
+	for mi in hands.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).layers = HANDS_LAYER
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_camera.cull_mask &= ~HANDS_LAYER
+	_hands_view = SubViewport.new()
+	_hands_view.transparent_bg = true
+	_hands_view.size = get_window().size
+	add_child(_hands_view)
+	_hands_cam = Camera3D.new()
+	_hands_cam.fov = HANDS_FOV
+	_hands_cam.near = 0.02
+	_hands_cam.far = 5.0
+	_hands_cam.cull_mask = HANDS_LAYER
+	_hands_view.add_child(_hands_cam)
+	_hands_cam.make_current()  # current inside its own viewport only
+	var layer := CanvasLayer.new()
+	layer.layer = 0  # below the retro pass
+	add_child(layer)
+	var rect := TextureRect.new()
+	rect.texture = _hands_view.get_texture()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_SCALE
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(rect)
+	call_deferred("_light_the_hands")
+
+# A camera only sees the lights that are on one of its render layers, so every light of the place also goes on the hands layer
+# (the lights live in sibling nodes that may be built after the player: hence deferred).
+func _light_the_hands() -> void:
+	for l in get_tree().root.find_children("*", "Light3D", true, false):
+		(l as Light3D).layers |= HANDS_LAYER
+
+func _process(_delta: float) -> void:
+	if _hands_cam != null:
+		_hands_cam.global_transform = _camera.global_transform
+		var win := get_window().size
+		if _hands_view.size != win:
+			_hands_view.size = win
 
 # Door hook (place_door.gd): the right hand pushes. Returns true if there are hands to show (the caller waits a moment).
 func hand_door_push() -> bool:

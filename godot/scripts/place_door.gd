@@ -72,7 +72,7 @@ func use() -> void:
 	# The right hand pushes the door first (only if the player has hands, see player.gd).
 	var player := get_tree().get_first_node_in_group("player")
 	if player != null and player.has_method("hand_door_push") and player.hand_door_push():
-		await get_tree().create_timer(0.35).timeout
+		await get_tree().create_timer(0.6).timeout
 	var places := get_node_or_null("/root/Places")
 	if places != null:
 		places.go(target_place)
