@@ -15,7 +15,12 @@ CHEAP_AGENTS = {"zlomiarz-quick", "Explore", "web-fetch", "statusline-setup"}
 def pick(agent, text):
     m = re.search(r"\b(?:effort|needs)\s*:\s*(low|medium|high)\b", text, re.I)
     if m:
-        return m.group(1).lower(), "brief says so"
+        level = m.group(1).lower()
+        first = text.strip().split("\n", 1)[0].lower()
+        # Effort: high from the conductor only counts for hard topics; a worker's needs: high always counts.
+        if level == "high" and m.group(0).lower().startswith("effort") and not re.search(HIGH, first):
+            return "medium", "Effort: high ignored: no hard topic in the task line"
+        return level, "brief says so"
     if agent in CHEAP_AGENTS:
         return "low", f"{agent} is a cheap agent"
     # Only the task line counts: briefs mention colliders etc. as pointers.
