@@ -14,6 +14,11 @@ const PLACES = {
     const camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.05, 400);
     return createCellarView(camera, { onDoor() {}, isPlaying: () => true, locations: [], goTo() {}, calls: {} });
   },
+  courtyard: async () => {
+    const { createCourtyard } = await import('../src/cellar/courtyard.js');
+    const camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.05, 450);
+    return createCourtyard(camera, { goTo() {}, isPlaying: () => true });
+  },
 };
 
 const THREE_TONEMAP = { [THREE.NoToneMapping]: 'none', [THREE.LinearToneMapping]: 'linear', [THREE.ReinhardToneMapping]: 'reinhard', [THREE.ACESFilmicToneMapping]: 'aces' };

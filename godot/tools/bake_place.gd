@@ -2,17 +2,27 @@
 #   godot --headless --path godot -s res://tools/bake_place.gd -- cellar
 # Input : res://places/<id>/<id>.glb + <id>.place.json   (made by tools/export_place.html, see docs/GODOT_PORTING.md)
 # Output: res://scenes/places/<id>.tscn  = the glb (look), box colliders, lights, WorldEnvironment (fog, tonemap, sky),
-#         Marker3D "Spawn" and the Player placed at the spawn, looking at the JS "lookAt" point.
+#         Marker3D "Spawn" and the Player placed at the spawn, looking at the JS "lookAt" point,
+#         the PS1 screen effect (RetroPass), and what data/place_setup.json lists for the place:
+#         doors (PlaceDoor), ambience (Sounds), dust (DustHaze), and a night-sky shader.
 # Re-runnable: it overwrites the .tscn. Look only: no game logic.
 extends SceneTree
 
 const POST_IMPORT := "res://tools/place_post_import.gd"
 const TUNING := "res://data/godot_tuning.json"
 const PLAYER_SCENE := "res://scenes/player.tscn"
+const SETUP := "res://data/place_setup.json"       # hand-written extras per place
+const SKY_DATA := "res://data/sky.json"            # moon / star colours of the JS sky
+const SKY_SHADER := "res://shaders/place_sky.gdshader"
+const RETRO_SCRIPT := "res://scripts/retro_pass.gd"
+const DOOR_SCRIPT := "res://scripts/place_door.gd"
+const SOUNDS_SCRIPT := "res://scripts/place_sounds.gd"
+const DUST_SCRIPT := "res://scripts/dust_haze.gd"
 
 var _id := ""
 var _data: Dictionary = {}
 var _tune: Dictionary = {}
+var _setup: Dictionary = {}  # this place's entry of place_setup.json (empty if none)
 var _root: Node3D
 
 func _initialize() -> void:
@@ -35,6 +45,7 @@ func _bake() -> int:
 	if _data.is_empty() or _tune.is_empty():
 		push_error("cannot read %s or %s" % [json_path, TUNING])
 		return 1
+	_setup = (JSON.parse_string(FileAccess.get_file_as_string(SETUP)) as Dictionary).get(_id, {}) as Dictionary
 	if not _ensure_import(glb):
 		return 1
 	var packed_look := ResourceLoader.load(glb, "PackedScene", ResourceLoader.CACHE_MODE_REPLACE) as PackedScene
@@ -53,6 +64,10 @@ func _bake() -> int:
 	_add_lights()
 	_add_environment()
 	var yaw_pitch := _add_spawn_and_player()
+	_add_retro()
+	_add_doors()
+	_add_sounds()
+	_add_dust()
 
 	var scene := PackedScene.new()
 	var err := scene.pack(_root)
@@ -214,7 +229,14 @@ func _add_environment() -> void:
 	env.tonemap_exposure = float(_data["exposure"]) * float(_tune["exposureScale"])
 
 	var sky: Variant = _data.get("sky")
-	if sky is Dictionary:
+	if sky is Dictionary and _setup.has("sky"):
+		var night := Sky.new()
+		night.sky_material = _night_sky_material(sky as Dictionary)
+		night.process_mode = Sky.PROCESS_MODE_QUALITY  # the cube is only for reflections/ambient: update it rarely
+		night.radiance_size = Sky.RADIANCE_SIZE_32      # nothing reads the sky's reflections: keep the cube tiny
+		env.background_mode = Environment.BG_SKY
+		env.sky = night
+	elif sky is Dictionary:
 		var mat := ProceduralSkyMaterial.new()
 		mat.sky_top_color = _col(sky["top"])
 		mat.sky_horizon_color = _col(sky["horizon"])
@@ -259,6 +281,25 @@ func _add_environment() -> void:
 	we.environment = env
 	_add(_root, we, "WorldEnvironment")
 
+# The night sky shader (shaders/place_sky.gdshader): colours from the JS export, the rest from place_setup.json "sky".
+func _night_sky_material(sky: Dictionary) -> ShaderMaterial:
+	var cfg := _setup["sky"] as Dictionary
+	var js_sky := (JSON.parse_string(FileAccess.get_file_as_string(SKY_DATA)) as Dictionary)["SKY"] as Dictionary
+	var m := ShaderMaterial.new()
+	m.shader = load(SKY_SHADER) as Shader
+	m.set_shader_parameter("top", _col(sky["top"]))
+	m.set_shader_parameter("horizon", _col(sky["horizon"]))
+	m.set_shader_parameter("moon_color", Color.hex((int(js_sky["moonColor"]) << 8) | 0xff))
+	m.set_shader_parameter("star_color", Color.hex((int(js_sky["starColor"]) << 8) | 0xff))
+	m.set_shader_parameter("moon_dir", _v3(cfg["moonDir"]))
+	m.set_shader_parameter("cloud", float(cfg["cloud"]))
+	m.set_shader_parameter("stars", float(cfg["stars"]))
+	m.set_shader_parameter("moon_vis", float(cfg["moonVis"]))
+	m.set_shader_parameter("phase", float(cfg["phase"]))
+	m.set_shader_parameter("wind_start", Vector2(cfg["windStart"][0], cfg["windStart"][1]))
+	m.set_shader_parameter("wind_rate", Vector2(cfg["windRate"][0], cfg["windRate"][1]))
+	return m
+
 # --- spawn + player ------------------------------------------------------------------------
 
 # Returns Vector2(yaw, pitch) of the view in radians.
@@ -281,6 +322,45 @@ func _add_spawn_and_player() -> Vector2:
 	_root.set_editable_instance(player, true)  # lets the .tscn keep the pitch of the Head node
 	(player.get_node("Head") as Node3D).rotation.x = pitch
 	return Vector2(yaw, pitch)
+
+# --- extras: screen effect, doors, sounds, dust -----------------------------------------------
+
+# The PS1 look for every place (scripts/retro_pass.gd).
+func _add_retro() -> void:
+	var retro := CanvasLayer.new()
+	retro.set_script(load(RETRO_SCRIPT))
+	_add(_root, retro, "RetroPass")
+
+# place_setup.json "doors": one PlaceDoor (scripts/place_door.gd) per door.
+func _add_doors() -> void:
+	var n := 0
+	for d in _setup.get("doors", []):
+		n += 1
+		var door := Node3D.new()
+		door.set_script(load(DOOR_SCRIPT))
+		door.position = _v3(d["position"])
+		door.set("target_place", String(d["target"]))
+		door.set("prompt_text", String(d["text"]))
+		door.set("max_distance", float(d.get("maxDistance", 2.6)))
+		_add(_root, door, "PlaceDoor%02d" % n)
+
+# place_setup.json "sounds": the ambience player (scripts/place_sounds.gd).
+func _add_sounds() -> void:
+	if not _setup.has("sounds"):
+		return
+	var sounds := Node3D.new()
+	sounds.set_script(load(SOUNDS_SCRIPT))
+	sounds.set("place_id", _id)
+	_add(_root, sounds, "Sounds")
+
+# place_setup.json "dust": drifting motes around the player (scripts/dust_haze.gd).
+func _add_dust() -> void:
+	if not _setup.has("dust"):
+		return
+	var dust := GPUParticles3D.new()
+	dust.set_script(load(DUST_SCRIPT))
+	dust.set("place_id", _id)
+	_add(_root, dust, "DustHaze")
 
 # --- palette report -------------------------------------------------------------------------
 

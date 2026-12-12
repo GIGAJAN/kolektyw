@@ -20,4 +20,4 @@ Jeden plik `.js` = jeden `.json` (o tej samej nazwie), `src/data/depot6/` trafia
 
 Pozostałe pliki zawierają same dane.
 
-`godot_tuning.json` jest jedynym plikiem **pisanym ręcznie** (nie z `src/data/`): przeliczniki świateł three.js → Godot dla `godot/tools/bake_place.gd`.
+`godot_tuning.json` i `place_setup.json` są **pisane ręcznie** (nie z `src/data/`): przeliczniki świateł three.js → Godot oraz dodatki do miejsc (drzwi, dźwięki, pył, szczegóły nieba), oba czyta `godot/tools/bake_place.gd`.

@@ -7,8 +7,8 @@ const FADE_SECONDS := 0.45  # same as views.js
 
 # id -> scene and the name of the Marker3D where the player appears.
 const PLACES := {
-	"cellar": {"scene": "res://scenes/test_room.tscn", "spawn": "Spawn"},
-	"yard": {"scene": "res://scenes/test_yard.tscn", "spawn": "Spawn"},
+	"cellar": {"scene": "res://scenes/places/cellar.tscn", "spawn": "Spawn"},
+	"yard": {"scene": "res://scenes/places/courtyard.tscn", "spawn": "Spawn"},  # baked from the JS courtyard (#393)
 }
 
 var current := "cellar"
