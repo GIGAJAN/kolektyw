@@ -93,6 +93,9 @@ jobs:
           godot --headless --path godot -s res://test/elevator_test.gd 2>&1 | tee elevator.log
           if ! grep -q "^ELEVATOR OK" elevator.log; then echo "::error::no ELEVATOR OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" elevator.log; then echo "::error::errors in the elevator log"; exit 1; fi
+          godot --headless --path godot -s res://test/raid_test.gd 2>&1 | tee raid.log
+          if ! grep -q "^RAID OK" raid.log; then echo "::error::no RAID OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" raid.log; then echo "::error::errors in the raid log"; exit 1; fi
           godot --headless --path godot -s res://test/market_test.gd 2>&1 | tee market.log
           if ! grep -q "^MARKET OK" market.log; then echo "::error::no MARKET OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" market.log; then echo "::error::errors in the market log"; exit 1; fi
