@@ -28,9 +28,9 @@
   },
   "cellar": {
   "props": [
-    {"prop": "kkryy_retro_interior/MetalLockerStorage", "position": [1.64, 0, -4.6], "yawDeg": 0},
-    {"prop": "kkryy_retro_interior/Bucket", "position": [2.15, 0, -4.7], "yawDeg": 0, "scale": 0.404},
-    {"prop": "kkryy_retro_interior/Shovel", "position": [2.5, 0, -4.88], "yawDeg": 0, "pitchDeg": -10, "collide": false},
+    {"prop": "kkryy_retro_interior/MetalLockerStorage", "position": [1.64, 0, -4.6], "yawDeg": 0, "scale": 0.7436},
+    {"prop": "kkryy_retro_interior/Bucket", "position": [2.18, 0, -4.7], "yawDeg": 0, "scale": 0.404},
+    {"prop": "kkryy_retro_interior/Shovel", "position": [2.52, 0, -4.88], "yawDeg": 0, "pitchDeg": -10, "collide": false},
     {"prop": "kkryy_retro_interior/Bucket", "position": [-0.9, 0, -0.7], "yawDeg": 40, "scale": 0.404},
     {"prop": "psx_furniture_1/chest_of_drawers", "position": [-1.2, 0, 4.75], "yawDeg": 180},
     {"prop": "psx_furniture_1/tv_cabinet_crt", "position": [0.95, 0, 4.72], "yawDeg": 180},
