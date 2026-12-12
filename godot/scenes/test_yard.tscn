@@ -1,0 +1,154 @@
+[gd_scene format=3]
+
+; Test yard: open dirt ground, a concrete wall with the door back to the cellar, a brick wall and a few crates.
+; Dusk look from the moodboard (courtyard): sky #3b3a42, haze #262a31, cold pale light. Existing materials only.
+; Walkable: every solid has a StaticBody3D child with a box shape.
+
+[ext_resource type="Material" path="res://materials/dirt.tres" id="mat_dirt"]
+[ext_resource type="Material" path="res://materials/concrete.tres" id="mat_wall"]
+[ext_resource type="Material" path="res://materials/brick.tres" id="mat_brick"]
+[ext_resource type="Material" path="res://materials/wood.tres" id="mat_wood"]
+[ext_resource type="Material" path="res://materials/wood_dark.tres" id="mat_wood_dark"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="scene_player"]
+[ext_resource type="Script" path="res://scripts/door.gd" id="script_door"]
+
+[sub_resource type="BoxMesh" id="mesh_ground"]
+size = Vector3(24, 0.2, 24)
+[sub_resource type="BoxShape3D" id="shape_ground"]
+size = Vector3(24, 0.2, 24)
+
+[sub_resource type="BoxMesh" id="mesh_wall_door"]
+size = Vector3(6, 3, 0.3)
+[sub_resource type="BoxShape3D" id="shape_wall_door"]
+size = Vector3(6, 3, 0.3)
+
+[sub_resource type="BoxMesh" id="mesh_wall_brick"]
+size = Vector3(0.3, 2.4, 10)
+[sub_resource type="BoxShape3D" id="shape_wall_brick"]
+size = Vector3(0.3, 2.4, 10)
+
+[sub_resource type="BoxMesh" id="mesh_crate"]
+size = Vector3(0.9, 0.8, 0.9)
+[sub_resource type="BoxShape3D" id="shape_crate"]
+size = Vector3(0.9, 0.8, 0.9)
+
+[sub_resource type="BoxMesh" id="mesh_door_post"]
+size = Vector3(0.15, 2.2, 0.15)
+
+[sub_resource type="BoxMesh" id="mesh_door_top"]
+size = Vector3(1.2, 0.15, 0.15)
+
+[sub_resource type="BoxMesh" id="mesh_door_panel"]
+size = Vector3(0.9, 2.1, 0.05)
+
+[sub_resource type="BoxShape3D" id="shape_door_zone"]
+size = Vector3(1.0, 2.1, 0.5)
+
+[sub_resource type="Environment" id="env_yard"]
+background_mode = 1
+background_color = Color(0.2314, 0.2275, 0.2588, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.4, 0.43, 0.5, 1)
+ambient_light_energy = 0.7
+tonemap_mode = 3
+fog_enabled = true
+fog_light_color = Color(0.149, 0.1647, 0.1922, 1)
+fog_density = 0.03
+
+[node name="TestYard" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env_yard")
+
+; Cold pale dusk light (#c8d6e8), weak. Shadows on, one light only.
+[node name="Dusk" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.25, 0.433, 0, 0.866, 0.5, -0.5, -0.433, 0.75, 0, 5, 0)
+light_color = Color(0.7843, 0.8392, 0.9098, 1)
+light_energy = 0.5
+shadow_enabled = true
+
+[node name="Player" parent="." instance=ExtResource("scene_player")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.05, -3.5)
+
+; Where you appear after coming through the cellar door: in front of the door, facing away from it.
+[node name="Spawn" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0.05, -3.5)
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+mesh = SubResource("mesh_ground")
+surface_material_override/0 = ExtResource("mat_dirt")
+
+[node name="Body" type="StaticBody3D" parent="Ground"]
+
+[node name="Shape" type="CollisionShape3D" parent="Ground/Body"]
+shape = SubResource("shape_ground")
+
+[node name="DoorWall" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -6)
+mesh = SubResource("mesh_wall_door")
+surface_material_override/0 = ExtResource("mat_wall")
+
+[node name="Body" type="StaticBody3D" parent="DoorWall"]
+
+[node name="Shape" type="CollisionShape3D" parent="DoorWall/Body"]
+shape = SubResource("shape_wall_door")
+
+[node name="BrickWall" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.2, 0)
+mesh = SubResource("mesh_wall_brick")
+surface_material_override/0 = ExtResource("mat_brick")
+
+[node name="Body" type="StaticBody3D" parent="BrickWall"]
+
+[node name="Shape" type="CollisionShape3D" parent="BrickWall/Body"]
+shape = SubResource("shape_wall_brick")
+
+[node name="Crate1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.4, 2)
+mesh = SubResource("mesh_crate")
+surface_material_override/0 = ExtResource("mat_wood")
+
+[node name="Body" type="StaticBody3D" parent="Crate1"]
+
+[node name="Shape" type="CollisionShape3D" parent="Crate1/Body"]
+shape = SubResource("shape_crate")
+
+[node name="Crate2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0.4, 2.3)
+mesh = SubResource("mesh_crate")
+surface_material_override/0 = ExtResource("mat_wood_dark")
+
+[node name="Body" type="StaticBody3D" parent="Crate2"]
+
+[node name="Shape" type="CollisionShape3D" parent="Crate2/Body"]
+shape = SubResource("shape_crate")
+
+; Door back to the cellar (E or walk into it), in front of the concrete wall (wall face at z -5.85).
+[node name="Door" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, -5.4)
+script = ExtResource("script_door")
+target = "cellar"
+
+[node name="Zone" type="CollisionShape3D" parent="Door"]
+shape = SubResource("shape_door_zone")
+
+[node name="PostLeft" type="MeshInstance3D" parent="Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.05, -0.4)
+mesh = SubResource("mesh_door_post")
+surface_material_override/0 = ExtResource("mat_wood")
+
+[node name="PostRight" type="MeshInstance3D" parent="Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.05, -0.4)
+mesh = SubResource("mesh_door_post")
+surface_material_override/0 = ExtResource("mat_wood")
+
+[node name="Top" type="MeshInstance3D" parent="Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, -0.4)
+mesh = SubResource("mesh_door_top")
+surface_material_override/0 = ExtResource("mat_wood")
+
+[node name="Panel" type="MeshInstance3D" parent="Door"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.43)
+mesh = SubResource("mesh_door_panel")
+surface_material_override/0 = ExtResource("mat_wood_dark")

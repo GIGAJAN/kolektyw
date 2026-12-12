@@ -41,12 +41,18 @@ export function createBarrelStove({ position, facing = 0, pipeToWallAt }) {
   const frontX = DRUM.radius - 0.01;
   // Darker than it looks: the cellar's bright exposure would wash a full orange out to white.
   const fireMat = new THREE.MeshBasicMaterial({ color: 0xb8360a });
-  add(new THREE.Mesh(new THREE.BoxGeometry(0.02, HATCH.height + 0.04, HATCH.width + 0.04), darkSteel), frontX - 0.005, HATCH.y, 0);
-  const opening = add(new THREE.Mesh(new THREE.PlaneGeometry(HATCH.width, HATCH.height), fireMat), frontX + 0.015, HATCH.y, 0);
+  // The frame is deep enough to reach back into the curved drum, so its side edges don't float off it.
+  const frameFront = DRUM.radius + 0.015, frameDepth = 0.07, frameW = HATCH.width + 0.04;
+  add(new THREE.Mesh(new THREE.BoxGeometry(frameDepth, HATCH.height + 0.04, frameW), darkSteel), frameFront - frameDepth / 2, HATCH.y, 0);
+  const opening = add(new THREE.Mesh(new THREE.PlaneGeometry(HATCH.width, HATCH.height), fireMat), frameFront + 0.002, HATCH.y, 0);
   opening.rotation.y = Math.PI / 2; // face out of the front of the drum
   opening.castShadow = false;
-  const flap = add(new THREE.Mesh(new THREE.BoxGeometry(0.015, HATCH.height, HATCH.width), steel), frontX + 0.13, HATCH.y, HATCH.width / 2 + 0.09);
-  flap.rotation.y = -1.1; // swung open on its hinge
+  // The door hangs from a hinge on the frame's side edge, swung open past square (its far edge points out and to the side).
+  const open = { x: 0.6, z: 0.8 };                       // unit direction from the hinge to the door's free edge
+  const hinge = { x: frameFront, z: frameW / 2 };
+  const flap = add(new THREE.Mesh(new THREE.BoxGeometry(0.015, HATCH.height, HATCH.width), steel),
+    hinge.x + open.x * HATCH.width / 2, HATCH.y, hinge.z + open.z * HATCH.width / 2);
+  flap.rotation.y = Math.atan2(-open.x, -open.z); // turns the box's long (z) side onto the open direction
 
   // Soft glow in front of the hatch.
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({

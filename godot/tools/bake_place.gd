@@ -19,6 +19,7 @@ const RETRO_SCRIPT := "res://scripts/retro_pass.gd"
 const DOOR_SCRIPT := "res://scripts/place_door.gd"
 const SOUNDS_SCRIPT := "res://scripts/place_sounds.gd"
 const DUST_SCRIPT := "res://scripts/dust_haze.gd"
+const MAP_SCRIPT := "res://scripts/location_map.gd"
 const SITE_SCRIPT := "res://scripts/elevator_site.gd"
 
 var _id := ""
@@ -72,6 +73,7 @@ func _bake() -> int:
 	var yaw_pitch := _add_spawn_and_player()
 	_add_retro()
 	_add_doors()
+	_add_map_board()
 	_add_sounds()
 	_add_dust()
 	var site_look := _add_elevator_site()
@@ -383,6 +385,17 @@ func _add_doors() -> void:
 		door.set("prompt_text", String(d["text"]))
 		door.set("max_distance", float(d.get("maxDistance", 2.6)))
 		_add(_root, door, "PlaceDoor%02d" % n)
+
+# place_setup.json "mapBoard": the travel map on the wall (scripts/location_map.gd builds the board and the map panel).
+func _add_map_board() -> void:
+	var cfg := _setup.get("mapBoard", {}) as Dictionary
+	if cfg.is_empty():
+		return
+	var board := Node3D.new()
+	board.set_script(load(MAP_SCRIPT))
+	board.position = _v3(cfg["position"])
+	board.rotation.y = deg_to_rad(float(cfg.get("yawDeg", 0.0)))
+	_add(_root, board, "MapBoard")
 
 # place_setup.json "sounds": the ambience player (scripts/place_sounds.gd).
 func _add_sounds() -> void:
