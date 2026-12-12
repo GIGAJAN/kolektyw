@@ -48,14 +48,14 @@ Test: w budynku testowym leżą 3 przedmioty, podnosisz je, widać je w torbie, 
 ### B2. Pętla dnia jak w JS (~400–550 tys., 7 PR-ów)
 Pętla z JS (`GAME_DESIGN.md` §2): **rano/wieczór w piwnicy sprawdzasz radio i ceny → w nocy jedziesz na rajd → wracasz przed świtem → przerabiasz → sprzedajesz albo czekasz na lepszą cenę → śpisz → nowy dzień, nowe ceny.** Kroki w kolejności:
 
-13. **Zegar świata** *(🔦+🔥+💰, plik wspólny `save_state.gd`, idzie pierwszy, sam)*. `state.day` / `state.minutes` płyną w grze (`time.json`: start 18:00, 0,75 min na sekundę), stoją w menu. Mały zegar i data na ekranie. Podróż przesuwa czas o minuty z `travel_places.json`, rajd o swój czas. Północ = nowy dzień → `market_logic.advance_day()` (nowe ceny). *(port: `src/world/clock.js`, `calendar.js`, `src/ui/clockHud.js`)*
+13. (#429) **Zegar świata** *(🔦+🔥+💰, plik wspólny `save_state.gd`, idzie pierwszy, sam)*. `state.day` / `state.minutes` płyną w grze (`time.json`: start 18:00, 0,75 min na sekundę), stoją w menu. Mały zegar i data na ekranie. Podróż przesuwa czas o minuty z `travel_places.json`, rajd o swój czas. Północ = nowy dzień → `market_logic.advance_day()` (nowe ceny). *(port: `src/world/clock.js`, `calendar.js`, `src/ui/clockHud.js`)*
    Test: graj 2 minuty, zegar idzie; podróż do zajezdni dodaje 35 min; po północy ceny w skupie są inne.
-14. **Łóżko i sen** *(🔥)*. Materac w piwnicy, [E], wybór ile spać, wygaszenie, „Obudziłeś się o 7:10”. Długi sen = mniej Ciepła. *(port: `src/cellar/bed.js`)*
-15. **Zajezdnia tylko nocą** *(🔦)*. Mapa nie puszcza do zajezdni między 4:00 a 21:00 (`raid.json` → `nightOnly`). W rajdzie brzegi ekranu ciemnieją/jaśnieją ze świtem, rajd kończy się 20 min przed wschodem jak koniec czasu. *(port: `src/cellar/mapAccess.js` bramka nocna, `src/raid/raidTimer.js` linie ~40–60)*
-16. **Radio** *(💰)*. Odbiornik w piwnicy, [E], szum i komunikat z dzisiejszymi wiadomościami; wiadomości ruszają ceny na kilka dni (`news.json`). Tu wraca pominięty w B6 `eventMultiplier`. *(port: `src/market/radio.js`, `events.js`, `flavour.js`)*
-17. **Telefon zamiast pinezki „Skup”** *(💰)*. Telefon na ścianie: skup, lombard, szemrany garaż (jak w JS). Pinezka skupu znika z mapy. *(port: `src/cellar/phone.js`, `src/market/lombard.js`, `buyers.js`)*
-18. **Pojazdy i dostęp do miejsc** *(🔦+💰)*. Rower → Łada → UAZ (`vehicles.json`): pojazd decyduje, ile kg zabierzesz z rajdu i które pinezki na mapie są otwarte. Kupno w garażu przez telefon. *(port: `src/cellar/garage.js`, `garagePanel.js`, `mapAccess.js`)*
-19. **Ciepło i nalot milicji** *(🔥)*. Dym z pieca podnosi Ciepło, co dzień opada; za wysokie = milicja wchodzi i zabiera część szafy. Zamyka ryzyko „w domu”, bez niego palenie nic nie kosztuje. *(port: `src/cellar/heat.js`, `police.js`, `policeRaid.js`; dane `police.json`)*
+14. (#430) **Łóżko i sen** *(🔥)*. Materac w piwnicy, [E], wybór ile spać, wygaszenie, „Obudziłeś się o 7:10”. Długi sen = mniej Ciepła. *(port: `src/cellar/bed.js`)*
+15. (#431) **Zajezdnia tylko nocą** *(🔦)*. Mapa nie puszcza do zajezdni między 4:00 a 21:00 (`raid.json` → `nightOnly`). W rajdzie brzegi ekranu ciemnieją/jaśnieją ze świtem, rajd kończy się 20 min przed wschodem jak koniec czasu. *(port: `src/cellar/mapAccess.js` bramka nocna, `src/raid/raidTimer.js` linie ~40–60)*
+16. (#432) **Radio** *(💰)*. Odbiornik w piwnicy, [E], szum i komunikat z dzisiejszymi wiadomościami; wiadomości ruszają ceny na kilka dni (`news.json`). Tu wraca pominięty w B6 `eventMultiplier`. *(port: `src/market/radio.js`, `events.js`, `flavour.js`)*
+17. (#433) **Telefon zamiast pinezki „Skup”** *(💰)*. Telefon na ścianie: skup, lombard, szemrany garaż (jak w JS). Pinezka skupu znika z mapy. *(port: `src/cellar/phone.js`, `src/market/lombard.js`, `buyers.js`)*
+18. (#434) **Pojazdy i dostęp do miejsc** *(🔦+💰)*. Rower → Łada → UAZ (`vehicles.json`): pojazd decyduje, ile kg zabierzesz z rajdu i które pinezki na mapie są otwarte. Kupno w garażu przez telefon. *(port: `src/cellar/garage.js`, `garagePanel.js`, `mapAccess.js`)*
+19. (#435) **Ciepło i nalot milicji** *(🔥)*. Dym z pieca podnosi Ciepło, co dzień opada; za wysokie = milicja wchodzi i zabiera część szafy. Zamyka ryzyko „w domu”, bez niego palenie nic nie kosztuje. *(port: `src/cellar/heat.js`, `police.js`, `policeRaid.js`; dane `police.json`)*
 
 Kolejność: **13 sam** (wszyscy na nim stoją), potem **14, 15, 16 równolegle** (różne pliki, różne osoby), potem **17 → 18** (18 używa telefonu), **19** w dowolnym momencie po 13.
 
@@ -108,4 +108,4 @@ Echo i wygłuszanie (`ACOUSTICS.md`) przez magistrale audio Godota, muzyka, dźw
 1. **Nowe funkcje w JS zamrożone** do końca etapu C (np. #323, #324, #360, #376 czekają na wersję Godot). W JS tylko poprawki błędów.
 2. **Pierwsza mapa rajdu = zajezdnia** (już jest w Godocie). Budynek testowy zostaje do testów interakcji.
 3. **Playtest całej trójki po etapie B** (pętla bez strażników), zanim zaczniemy etap C.
-4. **(propozycja)** Przed strażnikami etap **B2**: pętla dnia jak w JS (zegar, sen, noc w zajezdni, radio, telefon, pojazdy, milicja). Kroki 13–19 = osobne issues.
+4. **(propozycja)** Przed strażnikami etap **B2**: pętla dnia jak w JS (zegar, sen, noc w zajezdni, radio, telefon, pojazdy, milicja). Kroki 13–19 = issues #429–#435.

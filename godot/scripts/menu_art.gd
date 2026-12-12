@@ -27,42 +27,6 @@ static func base_color(kind: String) -> Color:
 		_:
 			return Palette.PAPER.lerp(Palette.TEXT_PAPER, 0.4)
 
-static func _shade(c: Color, k: float) -> Color:
-	return Color(clampf(c.r * k, 0.0, 1.0), clampf(c.g * k, 0.0, 1.0), clampf(c.b * k, 0.0, 1.0), c.a)
-
-# How far each row/column is bitten in from its edge: a wobbling walk with now and then a torn-off bite.
-static func _profile(n: int, rng: RandomNumberGenerator, amp: float, jump: float, smooth: float) -> PackedFloat32Array:
-	var p := PackedFloat32Array()
-	p.resize(n)
-	var v := rng.randf() * amp * 0.5
-	for i in n:
-		v += rng.randf_range(-smooth, smooth)
-		if rng.randf() < jump:
-			v += rng.randf_range(-amp, amp) * 0.8
-		v = clampf(v, 0.0, amp)
-		p[i] = v
-	return p
-
-# Upscale with nearest so pixels stay chunky, then wrap as a texture.
-static func _tex(img: Image, scale := PX) -> ImageTexture:
-	if scale > 1:
-		img.resize(img.get_width() * scale, img.get_height() * scale, Image.INTERPOLATE_NEAREST)
-	return ImageTexture.create_from_image(img)
-
-static func _stamp(img: Image, p: Vector2, r: float, col: Color) -> void:
-	for y in range(int(p.y - r - 1.0), int(p.y + r + 2.0)):
-		for x in range(int(p.x - r - 1.0), int(p.x + r + 2.0)):
-			if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height():
-				if Vector2(x + 0.5, y + 0.5).distance_to(p) <= r:
-					img.set_pixel(x, y, col)
-
-# A hand-drawn line: a row of slightly shaky dabs.
-static func _line(img: Image, a: Vector2, b: Vector2, col: Color, thick: float, rng: RandomNumberGenerator) -> void:
-	var n := int(a.distance_to(b) * 2.0) + 1
-	for i in n + 1:
-		var q := a.lerp(b, float(i) / n) + Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3))
-		_stamp(img, q, thick * 0.5, col)
-
 # ---- scraps ----
 
 # Returns [base image, wear image]: the wear image holds specks and scratches copied from the base,
@@ -76,10 +40,10 @@ static func _scrap_images(kind: String, w: int, h: int, seed: int) -> Array:
 	var amp: float = k["amp"]
 	var jump: float = k["jump"]
 	var smooth: float = k["smooth"]
-	var left := _profile(ih, rng, amp, jump, smooth)
-	var right := _profile(ih, rng, amp, jump, smooth)
-	var top := _profile(iw, rng, amp, jump, smooth)
-	var bot := _profile(iw, rng, amp, jump, smooth)
+	var left := WearKit.profile(ih, rng, amp, jump, smooth)
+	var right := WearKit.profile(ih, rng, amp, jump, smooth)
+	var top := WearKit.profile(iw, rng, amp, jump, smooth)
+	var bot := WearKit.profile(iw, rng, amp, jump, smooth)
 	if kind == "tape":  # ends cut with scissors: a zigzag
 		var o1 := rng.randf() * 6.0
 		var o2 := rng.randf() * 6.0
@@ -120,7 +84,7 @@ static func _scrap_images(kind: String, w: int, h: int, seed: int) -> Array:
 			if chipped:
 				continue
 			var d := minf(minf(x - left[y], iw - 1.0 - right[y] - x), minf(y - top[x], ih - 1.0 - bot[x] - y))
-			var col := _shade(base, 1.0 + noise.get_noise_2d(x, y) * 0.16)
+			var col := WearKit.shade(base, 1.0 + noise.get_noise_2d(x, y) * 0.16)
 			var s := stain.get_noise_2d(x, y)
 			if s > 0.2:
 				col = col.lerp(Palette.FOG_CELLAR if kind == "plate" else Palette.WOOD_DARK, minf(0.7, (s - 0.2) * 1.1))
@@ -136,14 +100,14 @@ static func _scrap_images(kind: String, w: int, h: int, seed: int) -> Array:
 				col = col.lerp(Palette.PAPER, 0.3)  # corrugated layer showing at the tear
 			var cx := x if crease_vertical else y
 			if cx == crease + ((y >> 3) & 1 if crease_vertical else (x >> 3) & 1):
-				col = _shade(col, 0.72)  # a fold line, not quite straight
+				col = WearKit.shade(col, 0.72)  # a fold line, not quite straight
 			elif cx == crease + 1:
-				col = _shade(col, 1.1)
+				col = WearKit.shade(col, 1.1)
 			img.set_pixel(x, y, col)
 	if kind == "plate" and iw >= 20 and ih >= 12:  # four bolts
 		for bp in [Vector2i(4, 4), Vector2i(iw - 5, 4), Vector2i(4, ih - 5), Vector2i(iw - 5, ih - 5)]:
 			if img.get_pixel(bp.x, bp.y).a > 0.0:
-				_stamp(img, Vector2(bp) + Vector2(0.5, 0.5), 1.7, Palette.ALUMINIUM.darkened(0.5))
+				WearKit.stamp(img, Vector2(bp) + Vector2(0.5, 0.5), 1.7, Palette.ALUMINIUM.darkened(0.5))
 				img.set_pixel(bp.x, bp.y, Palette.ALUMINIUM.darkened(0.15))
 	var wear := Image.create(iw, ih, false, Image.FORMAT_RGBA8)
 	var wn := FastNoiseLite.new()
@@ -162,7 +126,7 @@ static func _scrap_images(kind: String, w: int, h: int, seed: int) -> Array:
 			var q := a.lerp(b, float(j) / maxi(1, n))
 			var qi := Vector2i(int(q.x), int(q.y))
 			if qi.x >= 0 and qi.y >= 0 and qi.x < iw and qi.y < ih and img.get_pixel(qi.x, qi.y).a > 0.0:
-				wear.set_pixel(qi.x, qi.y, _shade(img.get_pixel(qi.x, qi.y), 1.18))
+				wear.set_pixel(qi.x, qi.y, WearKit.shade(img.get_pixel(qi.x, qi.y), 1.18))
 	return [img, wear]
 
 # {"tex": scrap, "wear": overlay to draw above the text}
@@ -171,7 +135,7 @@ static func scrap(kind: String, w: int, h: int, seed: int) -> Dictionary:
 	if _cache.has(key):
 		return _cache[key]
 	var im := _scrap_images(kind, w, h, seed)
-	var out := {"tex": _tex(im[0] as Image), "wear": _tex(im[1] as Image)}
+	var out := {"tex": WearKit.to_texture(im[0] as Image, PX), "wear": WearKit.to_texture(im[1] as Image, PX)}
 	_cache[key] = out
 	return out
 
@@ -261,7 +225,7 @@ static func title_plate(text: String, seed: int) -> ImageTexture:
 		for x in iw:
 			var here := mask[y * iw + x] == 1
 			if here:
-				img.set_pixel(x, y, _shade(paint, rng.randf_range(0.88, 1.04)))
+				img.set_pixel(x, y, WearKit.shade(paint, rng.randf_range(0.88, 1.04)))
 				if y + 1 < ih and mask[(y + 1) * iw + x] == 0 and rng.randf() < 0.05:
 					drips.append(Vector2i(x, y))
 			elif img.get_pixel(x, y).a > 0.0:
@@ -279,7 +243,7 @@ static func title_plate(text: String, seed: int) -> ImageTexture:
 		for x in iw:
 			if wear.get_pixel(x, y).a > 0.0 and mask[y * iw + x] == 1:
 				img.set_pixel(x, y, wear.get_pixel(x, y))
-	var out := _tex(img)
+	var out := WearKit.to_texture(img, PX)
 	_cache[key] = out
 	return out
 
@@ -305,7 +269,7 @@ static func tape_measure(w: int, h: int, seed: int) -> ImageTexture:
 		for x in iw:
 			if x < l + (1 if y % 3 == 0 else 0) or x >= iw - r:
 				continue
-			var c := _shade(base, 1.0 + noise.get_noise_2d(x, y) * 0.18)
+			var c := WearKit.shade(base, 1.0 + noise.get_noise_2d(x, y) * 0.18)
 			if rng.randf() < 0.02:
 				c = c.darkened(0.35)
 			if y == 0 or y == ih - 1:
@@ -317,7 +281,7 @@ static func tape_measure(w: int, h: int, seed: int) -> ImageTexture:
 		var th := 8 if tall else 4
 		for y in range(ih - 1 - th, ih - 1):
 			img.set_pixel(x, y, ink)
-	var out := _tex(img)
+	var out := WearKit.to_texture(img, PX)
 	_cache[key] = out
 	return out
 
@@ -330,14 +294,14 @@ static func slider_mark(h: int, seed: int) -> ImageTexture:
 	var x0 := 3.0
 	for y in range(2, ih):
 		x0 += rng.randf_range(-0.35, 0.35)
-		_stamp(img, Vector2(x0 + 1.0, y + 0.5), 2.2, Palette.FOG_CELLAR)
+		WearKit.stamp(img, Vector2(x0 + 1.0, y + 0.5), 2.2, Palette.FOG_CELLAR)
 	x0 = 3.0
 	for y in range(2, ih):
 		x0 += rng.randf_range(-0.35, 0.35)
-		_stamp(img, Vector2(x0 + 1.0, y + 0.5), 1.2, Palette.WARNING_RED)
-	_stamp(img, Vector2(4.0, 3.0), 3.0, Palette.FOG_CELLAR)
-	_stamp(img, Vector2(4.0, 3.0), 2.0, Palette.WARNING_RED)
-	return _tex(img)
+		WearKit.stamp(img, Vector2(x0 + 1.0, y + 0.5), 1.2, Palette.WARNING_RED)
+	WearKit.stamp(img, Vector2(4.0, 3.0), 3.0, Palette.FOG_CELLAR)
+	WearKit.stamp(img, Vector2(4.0, 3.0), 2.0, Palette.WARNING_RED)
+	return WearKit.to_texture(img, PX)
 
 # Tick box drawn in pencil; "checked" has an X scratched through it.
 static func box_icon(checked: bool, seed: int) -> ImageTexture:
@@ -352,11 +316,11 @@ static func box_icon(checked: bool, seed: int) -> ImageTexture:
 	for i in 4:  # four separate strokes that don't quite meet
 		var a: Vector2 = c[i] + Vector2(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.8, 0.8))
 		var b: Vector2 = c[(i + 1) % 4] + Vector2(rng.randf_range(-1.4, 1.4), rng.randf_range(-1.4, 1.4))
-		_line(img, a, b, pencil, 1.5, rng)
+		WearKit.line(img, a, b, pencil, 1.5, rng)
 	if checked:
-		_line(img, Vector2(0.5, 1.0), Vector2(13.5, 14.0), Palette.WARNING_RED, 2.0, rng)
-		_line(img, Vector2(14.0, 0.5), Vector2(2.0, 14.5), Palette.WARNING_RED, 2.0, rng)
-	var out := _tex(img)
+		WearKit.line(img, Vector2(0.5, 1.0), Vector2(13.5, 14.0), Palette.WARNING_RED, 2.0, rng)
+		WearKit.line(img, Vector2(14.0, 0.5), Vector2(2.0, 14.5), Palette.WARNING_RED, 2.0, rng)
+	var out := WearKit.to_texture(img, PX)
 	_cache[key] = out
 	return out
 
@@ -379,9 +343,9 @@ static func scribble_ring(seed: int) -> ImageTexture:
 		var drift := f * f * 5.0  # the loop doesn't close: the end overshoots inwards
 		var p := Vector2(34, 20) + Vector2(cos(t) * (32.0 - drift) * wob, sin(t) * (15.0 - drift * 0.5) * wob)
 		if i > 0:
-			_line(img, prev, p, Palette.WARNING_RED, 2.0, rng)
+			WearKit.line(img, prev, p, Palette.WARNING_RED, 2.0, rng)
 		prev = p
-	var out := _tex(img, 1)
+	var out := WearKit.to_texture(img, 1)
 	_cache[key] = out
 	return out
 
