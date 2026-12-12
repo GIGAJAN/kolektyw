@@ -4,6 +4,7 @@
 extends RefCounted
 
 const PaletteScript := preload("res://scripts/palette.gd")
+const HudTape := preload("res://scripts/hud_tape.gd")
 const GameData := preload("res://scripts/game_data.gd")
 
 static func minutes_for(place: Dictionary) -> int:
@@ -19,13 +20,11 @@ static func go(owner: Node, place: Dictionary, fade_seconds := 0.3, card_seconds
 	fade.modulate.a = 0.0
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	top.add_child(fade)  # also blocks clicks while we leave
-	var card := Label.new()
-	card.text = "Droga: %s · %d min" % [String(place["name"]), minutes_for(place)]
-	card.add_theme_color_override("font_color", PaletteScript.TEXT_PAPER)
-	card.add_theme_font_size_override("font_size", 24)
+	var card := HudTape.make(24, 5, null, "center", -0.025)  # a strip of tape with marker, not a clean label
 	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	card.grow_vertical = Control.GROW_DIRECTION_BOTH
+	card.offset_top = -20.0
+	card.offset_bottom = -20.0
+	HudTape.set_text(card, "Droga: %s · %d min" % [String(place["name"]), minutes_for(place)], PaletteScript.FOG_CELLAR)
 	card.modulate.a = 0.0
 	top.add_child(card)
 	var tween := owner.create_tween()

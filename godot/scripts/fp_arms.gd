@@ -108,7 +108,7 @@ func push_door() -> float:
 func lens_position() -> Vector3:
 	return _torch.lens_position()
 
-## Wall pull-back (player.gd casts a sphere ahead): 0 = free, more = pull the arms back toward the eyes and down by that many metres.
+## Wall pull-back (player.gd casts a sphere ahead): 0 = free, 1 = wall touching (arms slide back and tilt up).
 func set_pullback(amount: float) -> void:
 	_pull = amount
 
@@ -496,7 +496,11 @@ func _place(_delta: float) -> void:
 	var sway := Vector3(sin(_walk_phase) * 0.006, absf(sin(_walk_phase * 2.0)) * -0.006, 0.0) * _walk_amt
 	sway += Vector3(sin(_time * 0.9) * 0.0012, sin(_time * 1.6) * 0.0016, 0.0)
 	var ease_s := _slide * _slide * (3.0 - 2.0 * _slide)
-	var off := OFFSET + sway + Vector3(0.0, -SLIDE_DOWN * ease_s - 0.55 * _pull, _pull)
+	var w: Dictionary = (load("res://scripts/game_data.gd") as GDScript).load_data("player")["HANDS"]
+	var back := float(w.get("armsWallBack", 0.25)) * _pull
+	var off := OFFSET + sway + Vector3(0.0, -SLIDE_DOWN * ease_s - 0.4 * back, back)
+	var tilt := deg_to_rad(float(w.get("armsWallTilt", 35.0))) * _pull
+	rb = Basis(Vector3.RIGHT, tilt) * Basis(Vector3.UP, -tilt * 0.4) * rb
 	_model.transform = Transform3D(rb, off - rb * cam)
 	if _holding and _captured:
 		_torch.global_transform = _socket.global_transform

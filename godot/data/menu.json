@@ -10,6 +10,8 @@
       "continue": "Kontynuuj",
       "settings": "Ustawienia",
       "credits": "Autorzy",
+      "keys": "Klawiszologia",
+      "comfort": "Wygoda",
       "quit": "Wyjście",
       "resume": "Wznów",
       "toMenu": "Menu główne",
@@ -20,12 +22,21 @@
       "pause": "PAUZA",
       "settings": "USTAWIENIA",
       "credits": "AUTORZY",
+      "keys": "KLAWISZOLOGIA",
+      "comfort": "WYGODA",
       "confirmNew": "Na pewno? Zapis zostanie usunięty."
     }
   },
   "SETTINGS": {
     "volume": {"label": "Głośność ogólna", "min": 0, "max": 1, "step": 0.05, "def": 0.8},
     "mouse": {"label": "Czułość myszy", "min": 0.2, "max": 3, "step": 0.1, "def": 1},
-    "retro": {"label": "Styl retro (PS1)", "def": true}
+    "retro": {"label": "Styl retro (PS1)", "def": true},
+    "invertY": {"label": "Odwróć oś Y myszy", "def": false},
+    "headBob": {"label": "Kołysanie głowy (%)", "min": 0, "max": 100, "step": 5, "def": 100},
+    "tilt": {"label": "Przechył obrazu (wychylanie, wślizg)", "def": true},
+    "sprintFov": {"label": "Poszerzanie obrazu przy sprincie", "def": true},
+    "landDip": {"label": "Przysiad kamery (lądowanie, wspinanie)", "def": true},
+    "fov": {"label": "Pole widzenia (°)", "min": 60, "max": 100, "step": 1, "def": 75},
+    "dot": {"label": "Kropka na środku ekranu", "def": false}
   }
 }

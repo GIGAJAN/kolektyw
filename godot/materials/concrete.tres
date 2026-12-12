@@ -1,7 +1,17 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-; Palette.CONCRETE (#8f8d84): Concrete (scrapyard, panel-block sides). Flat colour, no texture.
+[ext_resource type="Texture2D" path="res://materials/tex/concrete.png" id="1_tex"]
+
+; Palette.CONCRETE (#8f8d84): Concrete (scrapyard, panel-block sides). Palette colour x dirty tiling texture (concrete, 1.5 m per tile; data/wear_materials.json).
 [resource]
-albedo_color = Color(0.5608, 0.5529, 0.5176, 1)
-roughness = 0.95
+albedo_color = Color(0.6386, 0.6348, 0.5991, 1)
+metadata/palette_hex = "8f8d84"
+metadata/lift = Vector3(1.3304, 1.3542, 1.3759)
+albedo_texture = ExtResource("1_tex")
+roughness = 0.9
 metallic_specular = 0.2
+uv1_scale = Vector3(0.66666666666667, 0.66666666666667, 0.66666666666667)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 2

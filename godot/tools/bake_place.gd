@@ -117,10 +117,7 @@ func _ensure_import(glb: String) -> bool:
 		return false
 	var text := FileAccess.get_file_as_string(imp)
 	var fixed := _set_param(_set_param(text, "gltf/embedded_image_handling", "3"), "import_script/path", '"%s"' % POST_IMPORT)
-	if fixed.contains("\npalette_stamp="):
-		fixed = _set_param(fixed, "palette_stamp", '"%s"' % _palette_stamp())
-	else:
-		fixed = fixed.rstrip("\n") + '\npalette_stamp="%s"\n' % _palette_stamp()
+	fixed = _stamp_subresources(fixed)
 	if fixed != text:
 		var f := FileAccess.open(imp, FileAccess.WRITE)
 		f.store_string(fixed)
@@ -129,7 +126,7 @@ func _ensure_import(glb: String) -> bool:
 	return true
 
 # The post-import script reads the palette materials, but Godot only re-imports a glb when its .import text changes.
-# So the .import carries a stamp of the palette: a changed material changes the stamp and the glb is imported again.
+# So the .import carries a stamp of the palette (materials, their wear textures and wear_materials.json): a changed material changes the stamp and the glb is imported again.
 func _palette_stamp() -> String:
 	var parts: PackedStringArray = []
 	var dir := DirAccess.open("res://materials")
@@ -137,7 +134,36 @@ func _palette_stamp() -> String:
 		if file.get_extension() == "tres":
 			parts.append(FileAccess.get_file_as_string("res://materials/" + file))
 	parts.append(FileAccess.get_file_as_string(POST_IMPORT))
+	# The post-import script also reads the wear textures and their settings (#445): hash those too.
+	parts.append(FileAccess.get_file_as_string("res://data/wear_materials.json"))
+	var tex := DirAccess.open("res://materials/tex")
+	if tex != null:
+		for file in tex.get_files():
+			if file.get_extension() == "png":
+				parts.append(FileAccess.get_md5("res://materials/tex/" + file))
 	return "\n".join(parts).md5_text()
+
+# Godot rewrites a .import file with only the params it knows, so a stamp of its own would be dropped again. `_subresources`
+# is a param it keeps as it is, so the stamp lives in that dictionary (nothing reads a "palette_stamp" key there). Result: the
+# committed .import text changes whenever the materials, textures or post-import script change, and every checkout re-imports.
+func _stamp_subresources(text: String) -> String:
+	var start := text.find("\n_subresources=") + 1
+	if start == 0:
+		return text.rstrip("\n") + '\n_subresources={"palette_stamp": "%s"}\n' % _palette_stamp()
+	var open := text.find("{", start)
+	var depth := 0
+	var close := open
+	for k in range(open, text.length()):
+		if text[k] == "{":
+			depth += 1
+		elif text[k] == "}":
+			depth -= 1
+			if depth == 0:
+				close = k
+				break
+	var dict := str_to_var(text.substr(open, close - open + 1)) as Dictionary
+	dict["palette_stamp"] = _palette_stamp()
+	return text.substr(0, open) + var_to_str(dict) + text.substr(close + 1)
 
 func _set_param(text: String, key: String, value: String) -> String:
 	var re := RegEx.new()

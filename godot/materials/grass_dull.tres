@@ -1,7 +1,17 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-; Palette.GRASS_DULL (#3d4232): Dull dark autumn grass. Flat colour, no texture.
+[ext_resource type="Texture2D" path="res://materials/tex/grass_dull.png" id="1_tex"]
+
+; Palette.GRASS_DULL (#3d4232): Dull dark autumn grass. Palette colour x dirty tiling texture (grass, 1.0 m per tile; data/wear_materials.json).
 [resource]
-albedo_color = Color(0.2392, 0.2588, 0.1961, 1)
-roughness = 0.95
+albedo_color = Color(0.2764, 0.2985, 0.2278, 1)
+metadata/palette_hex = "3d4232"
+metadata/lift = Vector3(1.3303, 1.3303, 1.3303)
+albedo_texture = ExtResource("1_tex")
+roughness = 0.9
 metallic_specular = 0.2
+uv1_scale = Vector3(1.0, 1.0, 1.0)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 2
