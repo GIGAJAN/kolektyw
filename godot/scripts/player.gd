@@ -1,6 +1,6 @@
 # First-person player (port of src/raid/playerControls.js, phase 1b).
 # Walk / run / crouch / jump / flashlight. All numbers from data/player.json (PLAYER) and data/flashlight.json.
-# Later (not ported yet): slide, prone, mantle, vault, ladders, leaning, hands, load weight, step-up.
+# Later (not ported yet): slide, prone, mantle, vault, ladders, leaning, load weight, step-up.
 extends CharacterBody3D
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -52,6 +52,7 @@ var _dip := 0.0
 var _peak_y := 0.0
 var _was_on_floor := true
 var _base_fov := 75.0
+var _hands: Node3D = null  # LESED survivor hands, only if the licensed files are on this machine (see _setup_hands)
 
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 @onready var _head: Node3D = $Head
@@ -65,6 +66,8 @@ func _ready() -> void:
 	_apply_capsule(false)
 	floor_snap_length = float(_cfg["stepHeight"])  # walking down a small step keeps you on the ground
 	_setup_flashlight()
+	_setup_hands()
+	add_to_group("player")
 	_camera.make_current()
 	_peak_y = global_position.y
 	# Headless (CI smoke test) has no real mouse to capture.
@@ -109,6 +112,38 @@ func _setup_flashlight() -> void:
 	_flashlight.spot_attenuation = float(GameData.load_data("flashlight")["TORCH_DECAY"])
 	_flashlight.shadow_enabled = false  # perf: no shadow by default
 
+# First-person hands: "Hands by LESED" (PSX Survivor Hands, itch.io). LICENCE: no redistribution, so the model and its script
+# live in godot/licensed/ (git-excluded, NOT committed). If the folder is missing (CI, a fresh clone) we silently run without
+# hands: nothing here may break without them. Their own camera is not used: the hands ride under our Head/camera.
+const HANDS_SCRIPT := "res://licensed/hands/survivor_hands.gd"
+const HANDS_SQUASH := 0.8  # the arms were modelled for a 56 degree lens (glb camera yfov 0.979 rad)
+
+func _setup_hands() -> void:
+	if not ResourceLoader.exists(HANDS_SCRIPT):
+		return
+	var script := load(HANDS_SCRIPT) as Script
+	if script == null:
+		return
+	var hands := Node3D.new()
+	hands.set_script(script)
+	hands.set("make_camera_current", false)  # our camera stays the one in use
+	hands.set("flashlight_energy", 0.0)      # the beam is OUR SpotLight; the hand only holds the torch
+	hands.set("start_left", "flashlight_idle" if _flashlight.visible else "L_hidden")
+	# Their arms are posed for a 56 degree lens, ours is 75: at 1.0 the sleeve fills a third of the screen. Squashing x/y pulls
+	# them in towards the middle (tried 1.4, 1.2, 1.0, 0.8: 0.8 shows hand and forearm like a real view).
+	var k := HANDS_SQUASH
+	hands.set("hand_fill_energy", 0.18)  # the survivor skin is pale: less fill so it does not glow against the dark cellar
+	hands.scale = Vector3(k, k, 1.0)
+	_head.add_child(hands)
+	_hands = hands
+
+# Door hook (place_door.gd): the right hand pushes. Returns true if there are hands to show (the caller waits a moment).
+func hand_door_push() -> bool:
+	if _hands == null:
+		return false
+	_hands.call("right", "door_push")
+	return true
+
 # Capsule from the feet up: height = eyes + headroom. Origin of the body is at the feet.
 func _apply_capsule(crouched: bool) -> void:
 	var h := (_eye_crouch if crouched else _eye_stand) + _headroom
@@ -148,6 +183,8 @@ func _input(event: InputEvent) -> void:
 				_crouch_toggle = not _crouch_toggle
 			KEY_F:
 				_flashlight.visible = not _flashlight.visible
+				if _hands != null:
+					_hands.call("left", "flashlight_draw" if _flashlight.visible else "flashlight_putaway")
 
 func _axis(negative: Key, positive: Key) -> float:
 	return (1.0 if Input.is_physical_key_pressed(positive) else 0.0) - (1.0 if Input.is_physical_key_pressed(negative) else 0.0)

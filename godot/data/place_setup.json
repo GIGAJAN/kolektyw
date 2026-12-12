@@ -29,18 +29,31 @@
   "cellar": {
   "props": [
     {"prop": "kkryy_retro_interior/MetalLockerStorage", "position": [0.9, 0, -4.66], "yawDeg": 0},
-    {"prop": "kkryy_retro_interior/Bucket", "position": [1.65, 0, -4.7], "yawDeg": 0},
+    {"prop": "kkryy_retro_interior/Bucket", "position": [1.65, 0, -4.7], "yawDeg": 0, "scale": 0.404},
     {"prop": "kkryy_retro_interior/Shovel", "position": [2.05, 0, -4.88], "yawDeg": 0, "pitchDeg": -10, "collide": false},
-    {"prop": "kkryy_retro_interior/Tabel", "position": [1.9, 0, -1.8], "yawDeg": 90},
-    {"prop": "kkryy_retro_interior/Burner", "position": [1.55, 0.82, -1.8], "yawDeg": 0, "collide": false},
-    {"prop": "kkryy_retro_interior/Bucket", "position": [-0.9, 0, -0.7], "yawDeg": 40},
+    {"prop": "kkryy_retro_interior/Bucket", "position": [-0.9, 0, -0.7], "yawDeg": 40, "scale": 0.404},
     {"prop": "psx_furniture_1/chest_of_drawers", "position": [-3.73, 0, 0.35], "yawDeg": 90},
     {"prop": "psx_furniture_1/tv_cabinet_crt", "position": [0.7, 0, 4.62], "yawDeg": 180},
     {"prop": "psx_furniture_1/writing_bureau", "position": [-2.1, 0, 4.5], "yawDeg": 180},
     {"prop": "psx_furniture_1/coat_stand", "position": [3.7, 0, 2.42], "yawDeg": 0},
     {"prop": "psx_furniture_1/dining_chair", "position": [-0.95, 0, 0.95], "yawDeg": 215},
-    {"prop": "psx_furniture_1/rug_rect", "position": [-1.5, 0.01, 1.8], "yawDeg": 0, "collide": false}
+    {"prop": "psx_furniture_1/rug_rect", "position": [3.55, 0.01, 1.6], "yawDeg": 90, "scale": 0.55, "collide": false}
   ],
+    "_localPropsComment": "LICENSED PSX Post-Soviet props, read from godot/licensed/ at run time (scripts/local_props.gd), skipped if missing. size = the box collider from the pack manifest; positions leave the JS furniture colliders free.",
+    "localProps": [
+      {"prop": "postsoviet/SM_Barrel_200L", "position": [-3.68, 0, -4.68], "yawDeg": 0, "size": [0.6, 0.89, 0.6]},
+      {"prop": "postsoviet/SM_Gas_Cylinder", "position": [-3.8, 0, -2.72], "yawDeg": 0, "size": [0.32, 1.04, 0.32]},
+      {"prop": "postsoviet/SM_Radiator_CastIron", "position": [-3.92, 0, 2.85], "yawDeg": 90, "size": [0.99, 1.0, 0.16]},
+      {"prop": "postsoviet/SM_Fusebox", "position": [3.87, 0, -0.25], "yawDeg": 270, "size": [0.66, 1.3, 0.26]},
+      {"prop": "postsoviet/SM_Metal_Shelf", "position": [-0.45, 0, 4.8], "yawDeg": 180, "size": [1.0, 1.8, 0.4]},
+      {"prop": "postsoviet/SM_Fridge_ZIL", "position": [-1.3, 0, 4.65], "yawDeg": 180, "size": [0.62, 1.44, 0.69]},
+      {"prop": "postsoviet/SM_Stepladder", "position": [3.53, 0, -2.9], "yawDeg": 90, "size": [0.5, 1.54, 0.94]},
+      {"prop": "postsoviet/SM_Crate_Vegetable", "position": [3.55, 0, -3.5], "yawDeg": 90, "size": [0.6, 0.3, 0.38]},
+      {"prop": "postsoviet/SM_Canister_20L", "position": [3.6, 0, 4.7], "yawDeg": 180, "size": [0.17, 0.53, 0.35]},
+      {"prop": "postsoviet/SM_Tabouret", "position": [1.1, 0, -1.85], "yawDeg": 20, "size": [0.34, 0.46, 0.34]},
+      {"prop": "postsoviet/SM_School_Desk", "position": [1.9, 0, -1.8], "yawDeg": 90, "size": [1.2, 0.8, 0.9]},
+      {"prop": "postsoviet/SM_Radio_VEF", "position": [1.9, 0.8, -1.8], "yawDeg": 90, "collide": false}
+    ],
     "mapBoard": { "position": [-1.2, 1.45, 4.97], "yawDeg": 180 },
     "doors": [
       { "position": [4.19, 1.0, 1.6], "text": "Wyjdź na podwórko", "target": "yard", "maxDistance": 2.6 }

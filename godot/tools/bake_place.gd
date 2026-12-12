@@ -21,6 +21,7 @@ const SOUNDS_SCRIPT := "res://scripts/place_sounds.gd"
 const DUST_SCRIPT := "res://scripts/dust_haze.gd"
 const MAP_SCRIPT := "res://scripts/location_map.gd"
 const SITE_SCRIPT := "res://scripts/elevator_site.gd"
+const LOCAL_PROPS_SCRIPT := "res://scripts/local_props.gd"
 const PROPS_INDEX := "res://props/props_index.json"  # sizes written by tools/restyle_props.gd
 
 var _id := ""
@@ -79,6 +80,7 @@ func _bake() -> int:
 	_add_dust()
 	var site_look := _add_elevator_site()
 	_add_props()
+	_add_local_props()
 
 	var scene := PackedScene.new()
 	var err := scene.pack(_root)
@@ -425,6 +427,7 @@ func _add_props() -> void:
 		var node := packed.instantiate() as Node3D
 		node.position = _v3(p["position"])
 		node.rotation = Vector3(deg_to_rad(float(p.get("pitchDeg", 0.0))), deg_to_rad(float(p.get("yawDeg", 0.0))), 0.0)
+		node.scale = Vector3.ONE * float(p.get("scale", 1.0))  # e.g. a rug that came out too big
 		_add(group, node, "%s%d" % [pname.capitalize().replace(" ", ""), n])
 		n += 1
 		if bool(p.get("collide", true)) and index.has(p["prop"]):
@@ -433,6 +436,14 @@ func _add_props() -> void:
 			var size := Vector3(sz[2], sz[1], sz[0]) if yaw else Vector3(sz[0], sz[1], sz[2])
 			var pos := _v3(p["position"])
 			_add_box(group, "Collider_%s%d" % [pname, n], Vector3(pos.x, pos.y + size.y / 2.0, pos.z), size)
+
+# place_setup.json "localProps": props from licensed packs (not in the repo): the node loads them at run time and skips what is missing.
+func _add_local_props() -> void:
+	if not (_setup.get("localProps", []) as Array).is_empty():
+		var node := Node3D.new()
+		node.set_script(load(LOCAL_PROPS_SCRIPT))
+		node.set("place_id", _id)
+		_add(_root, node, "LocalProps")
 
 # Props are plain glbs (not the place look): embed their textures in the glb (like place glbs) instead of PNGs beside it.
 func _ensure_props_import(files: PackedStringArray) -> void:

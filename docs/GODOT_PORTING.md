@@ -46,7 +46,8 @@ Workflow `.github/workflows/godot.yml` odpala się tylko, gdy zmienia się `godo
 
 ## Gracz i sterowanie (`scripts/player.gd`, `scenes/player.tscn`)
 Liczby z `data/player.json` i `data/flashlight.json` przez `scripts/game_data.gd` (`GameData.load_data("player")`). Pliki `*.json` są w filtrze eksportu (`export_presets.cfg`), inaczej .exe ich nie ma.
-WASD chodzenie, Shift bieg (stamina), Ctrl trzymany lub C przełącznik: kucanie, Spacja skok, mysz rozgląda się, **F latarka**, Esc puszcza myszkę, klik łapie ją z powrotem. Jeszcze nie ma: ślizg, leżenie, wspinaczka, drabiny, pochylanie, ręce, waga plecaka, wchodzenie na stopnie.
+WASD chodzenie, Shift bieg (stamina), Ctrl trzymany lub C przełącznik: kucanie, Spacja skok, mysz rozgląda się, **F latarka**, Esc puszcza myszkę, klik łapie ją z powrotem. Jeszcze nie ma: ślizg, leżenie, wspinaczka, drabiny, pochylanie, waga plecaka, wchodzenie na stopnie.
+Ręce (LESED "PSX Survivor Hands") i rekwizyty PSX Post-Soviet są **licencjonowane, bez redystrybucji**: leżą w `godot/licensed/` (poza gitem, patrz `.git/info/exclude`), a kod (`_setup_hands` w `player.gd`, `scripts/local_props.gd`) po cichu je pomija, gdy folderu nie ma (CI). Lewa ręka trzyma latarkę (F: wyjmij / schowaj), prawa pcha drzwi (E).
 
 ## Jak przenieść kolejne miejsce (skrypt, nie ręcznie)
 Miejsce przenosi **skrypt**: gra JS zapisuje wygląd miejsca do `.glb`, a Godot układa z tego scenę. Jedno miejsce = jeden PR. Gotowe: piwnica (`cellar`), podwórko (`courtyard`) z placem budowy windy (wygląd każdego etapu), kotłownia (`testBuilding`, niżej), zajezdnia (`depot`, noc); w kolejce: garaż, komisariat, targ.
