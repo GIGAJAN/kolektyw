@@ -9,11 +9,14 @@ extends SkeletonModifier3D
 @export var arm_radial := 0.75
 @export var hand_scale := 1.55
 # Left hand only (it holds the torch): extra bend of every finger joint, positive = more open. Local X is the curl axis of these bones.
-@export var finger_open_deg := 14.0
+@export var finger_open_deg := -15.0
 @export var thumb_open_deg := 8.0
 # The torch clip holds the torch with the palm UP (the hand looks upside down). Roll the hand and the torch together around the
 # forearm axis, through the wrist, so the palm faces the torch from the side.
-@export var torch_roll_deg := -45.0
+@export var grip_roll := -45.0      # degrees about the torch axis (thumb up .. back of hand up)
+@export var grip_lift := 0.0      # metres: torch toward the palm side (+) or out of the fingers (-)
+@export var grip_back := 0.06     # metres from the torch bone origin to the middle of the grip
+@export var torch_aim := Vector3(0.1, -0.12, -1.0)
 
 var _bones := {}  # bone index -> Vector3 scale
 var _fingers: Array[int] = []
@@ -57,17 +60,43 @@ func _loosen(sk: Skeleton3D, list: Array[int], deg: float) -> void:
 	for i in list:
 		sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i) * q)
 
+# Torch hand: the clip cradles the torch palm-up, which looks upside down. We turn the hand into a fist grip like a real torch
+# (reference photo: knuckle line along the torch, thumb on top, torch pointing straight ahead and a little down, lens far away):
+# the hand is rotated about the wrist so its knuckle line (pinky to index) points along `torch_aim` (model space, -Z forward, +X toward
+# the middle for the left hand, which player.gd mirrors into the right hand) and its palm faces the middle (+ grip_roll about the
+# torch axis), then the torch bone is laid in the pocket the curled fingers make, its +Z (lens end) along torch_aim.
 func _roll_torch(sk: Skeleton3D) -> void:
-	var fore := sk.find_bone("forearm.L")
 	var hand := sk.find_bone("hand.L")
 	var prop := sk.find_bone("prop_flashlight")
-	if fore < 0 or hand < 0 or prop < 0 or absf(torch_roll_deg) < 0.01:
+	var fore := sk.find_bone("forearm.L")
+	var i1 := sk.find_bone("index1.L")
+	var p1 := sk.find_bone("pinky1.L")
+	var m1 := sk.find_bone("middle1.L")
+	var m2 := sk.find_bone("middle2.L")
+	var m3 := sk.find_bone("middle3.L")
+	if hand < 0 or prop < 0 or fore < 0 or i1 < 0 or p1 < 0 or m1 < 0 or m2 < 0 or m3 < 0:
 		return
 	var hg := sk.get_bone_global_pose(hand)
-	var axis := (hg.origin - sk.get_bone_global_pose(fore).origin).normalized()
-	var b := Basis(axis, deg_to_rad(torch_roll_deg))
-	var turn := Transform3D(b, hg.origin - b * hg.origin)  # rotation about the forearm axis through the wrist
-	# The torch bone first (needs the un-rolled wrist), then the hand: its local roll axis is the forearm's Y.
-	var pg := sk.get_bone_global_pose(prop)
-	sk.set_bone_global_pose(prop, turn * pg)
-	sk.set_bone_pose_rotation(hand, Quaternion(Vector3.UP, deg_to_rad(torch_roll_deg)) * sk.get_bone_pose_rotation(hand))
+	var fg := sk.get_bone_global_pose(fore)
+	var w := hg.origin
+	var pm1 := sk.get_bone_global_pose(m1).origin
+	var pm2 := sk.get_bone_global_pose(m2).origin
+	var pm3 := sk.get_bone_global_pose(m3).origin
+	var f := (pm1 - w).normalized()                                   # wrist to knuckles
+	var across := (sk.get_bone_global_pose(i1).origin - sk.get_bone_global_pose(p1).origin)
+	across = (across - f * across.dot(f)).normalized()               # pinky to index: the torch lies along this
+	var n := (pm3 - pm1)
+	n = n - f * n.dot(f)
+	n = (n - across * n.dot(across)).normalized()                    # palm side (where the fingers curl to)
+	var src := Basis(across, n, across.cross(n))
+	var d := torch_aim.normalized()
+	var inward := Vector3.RIGHT
+	var n_t := (inward - d * inward.dot(d)).normalized()
+	n_t = Quaternion(d, deg_to_rad(grip_roll)) * n_t
+	var tgt := Basis(d, n_t, d.cross(n_t))
+	var r := tgt * src.inverse()
+	var new_hand := r * hg.basis.orthonormalized()
+	sk.set_bone_pose_rotation(hand, (fg.basis.orthonormalized().inverse() * new_hand).get_rotation_quaternion())
+	var pocket := w + r * ((w + pm1 + pm2 + pm3) / 4.0 - w)
+	var pb := Basis(n_t.cross(d), n_t, d)                            # x, y, z = lens end
+	sk.set_bone_global_pose(prop, Transform3D(pb, pocket + n_t * grip_lift - d * grip_back))
