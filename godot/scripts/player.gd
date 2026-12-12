@@ -5,6 +5,9 @@ extends CharacterBody3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const PaletteScript := preload("res://scripts/palette.gd")
+const InteractorScript := preload("res://scripts/interactor.gd")
+const InteractableScript := preload("res://scripts/interactable.gd")
+const InteractHudScript := preload("res://scripts/interact_hud.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -53,6 +56,12 @@ var _peak_y := 0.0
 var _was_on_floor := true
 var _base_fov := 75.0
 
+# "Look at it and press E" (scripts/interactor.gd); `aimed` is the Interactable under the crosshair, or null.
+var interactor: Node
+var aimed: InteractableScript:
+	get:
+		return interactor.aimed if interactor != null else null
+
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
@@ -68,10 +77,21 @@ func _ready() -> void:
 	_setup_hands()
 	add_to_group("player")
 	_camera.make_current()
+	_setup_interaction()
 	_peak_y = global_position.y
 	# Headless (CI smoke test) has no real mouse to capture.
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _setup_interaction() -> void:
+	interactor = InteractorScript.new()
+	interactor.name = "Interactor"
+	add_child(interactor)
+	interactor.setup(_camera, self)
+	var hud := InteractHudScript.new()
+	hud.name = "InteractHud"
+	add_child(hud)
+	hud.setup(interactor)
 
 func _load_numbers() -> void:
 	_cfg = GameData.load_data("player")["PLAYER"] as Dictionary

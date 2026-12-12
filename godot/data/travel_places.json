@@ -5,8 +5,8 @@
   "places": [
     { "id": "cellar", "name": "Piwnica (dom)", "scene": "cellar", "km": 0, "pin": [12, 88],
       "blurb": "Twoja piwnica: piec, półki i mapa na ścianie. Tu zaczyna się i kończy każda wyprawa." },
-    { "id": "building", "name": "Budynek testowy", "scene": null, "km": 3, "pin": [27, 66],
-      "blurb": "Pusty dom do pierwszej wyprawy: kable w ścianach i niczyje szafy." },
+    { "id": "building", "name": "Budynek testowy", "scene": "testBuilding", "km": 3, "pin": [27, 66],
+      "blurb": "Pusta kotłownia z dwoma pokoikami i podwórkiem. Na razie bez łupu." },
     { "id": "depot", "name": "Zajezdnia (noc)", "scene": "depot", "km": 22, "pin": [66, 40],
       "blurb": "Nocna zajezdnia: dworzec, hala warsztatowa i cmentarz wagonów. Na razie pusta i cicha." },
     { "id": "kolkhoz", "name": "Kołchoz: obora", "scene": null, "km": 8, "pin": [18, 28],
