@@ -82,6 +82,7 @@ func _bake() -> int:
 	_add_props()
 	_add_local_props()
 	_add_pickups()
+	_add_cellar_stations()
 
 	var scene := PackedScene.new()
 	var err := scene.pack(_root)
@@ -454,6 +455,15 @@ func _add_pickups() -> void:
 		node.set_script(load("res://scripts/pickup_spawner.gd"))
 		node.set("place_id", _id)
 		_add(_root, node, "Pickups")
+
+# place_setup.json "stations": cellar stash (wardrobe panel) and barrel stove, scripts that add their own interaction.
+func _add_cellar_stations() -> void:
+	var st := _setup.get("stations", {}) as Dictionary
+	for key in ["stash", "stove"]:
+		if st.has(key):
+			var node := Node3D.new()
+			node.set_script(load("res://scripts/%s.gd" % ("stash_panel" if key == "stash" else "stove_station")))
+			_add(_root, node, "Stash" if key == "stash" else "Stove")
 
 # Props are plain glbs (not the place look): embed their textures in the glb (like place glbs) instead of PNGs beside it.
 func _ensure_props_import(files: PackedStringArray) -> void:
