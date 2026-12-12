@@ -75,7 +75,7 @@ jobs:
       - name: Places and doors test
         run: |
           set +e
-          for place in cellar courtyard; do
+          for place in cellar courtyard depot6; do
             godot --headless --path godot -s res://test/smoke.gd -- res://scenes/places/$place.tscn 2>&1 | tee place.log
             if ! grep -q "^SMOKE OK" place.log; then echo "::error::no SMOKE OK for $place"; exit 1; fi
             if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" place.log; then echo "::error::errors in the $place log"; exit 1; fi
@@ -110,6 +110,11 @@ jobs:
           godot --headless --path godot -s res://test/market_test.gd 2>&1 | tee market.log
           if ! grep -q "^MARKET OK" market.log; then echo "::error::no MARKET OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" market.log; then echo "::error::errors in the market log"; exit 1; fi
+          godot --headless --path godot -s res://test/depot6_test.gd 2>&1 | tee depot6.log
+          if ! grep -q "^DEPOT6 OK" depot6.log; then echo "::error::no DEPOT6 OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6.log; then echo "::error::errors in the depot6 log"; exit 1; fi
+          godot --headless --path godot -s res://test/depot6_perf.gd -- depot6 2>&1 | tee depot6perf.log
+          if ! grep -q "^PERF OK" depot6perf.log; then echo "::error::depot 6 is over its draw / triangle / build-time budget"; exit 1; fi
 
       - name: Export Windows build
         run: |

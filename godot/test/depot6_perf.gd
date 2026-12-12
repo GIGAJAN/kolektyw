@@ -1,0 +1,121 @@
+# Performance table for depot 6 against today's depot (DEPOT6_BUILD.md sections 1.5 / 2): puts a camera at the 10 viewpoints of
+# section 2 (eye height 1.6 m, looking along the longest view) and prints ONE table.
+#   godot --headless --path godot -s res://test/depot6_perf.gd [-- depot6|depot]          (proxy numbers only)
+#   xvfb-run -a godot --path godot --rendering-driver vulkan -s res://test/depot6_perf.gd  (adds the REAL numbers from the renderer)
+# PROXY columns (work headless, which has no renderer): mesh surfaces ~ draw calls and triangles of the meshes that pass the
+# distance switch (visibility_range_end, measured to the mesh centre like Godot does), interior hidden-or-shown, and the camera frustum.
+# REAL columns (only with a window): RenderingServer total draw calls / primitives in the frame, shadow passes included.
+# Budget: <= 300 draws, <= 300 k triangles at every viewpoint; building the map <= 1.5 s. Prints "PERF OK" or "PERF OVER BUDGET".
+extends SceneTree
+
+const BUDGET_DRAWS := 300
+const BUDGET_TRIS := 300000
+const BUDGET_BUILD_MS := 1500.0
+# name, x, z, yaw degrees (0 looks -z, 90 looks -x, -90 looks +x, 180 looks +z). Coordinates come from the plan data.
+const VIEWPOINTS := [
+	["east gate", 31.5, 33.0, 90.0],
+	["transfer table middle", -19.0, 43.0, 180.0],
+	["wagon hall inside", -37.0, 42.0, 90.0],
+	["back-rooms corridor", -36.0, 55.3, 90.0],
+	["tunnel entrance", -40.8, 76.2, 0.0],
+	["foundry", -58.0, 143.5, -90.0],
+	["north office", -60.0, 108.0, 180.0],
+	["garage alley", 36.0, 67.0, -90.0],
+	["station platform", -30.0, -3.3, -90.0],
+	["loco shed south", 24.0, -34.5, -90.0],
+]
+const SCENES := {"depot6": "res://scenes/places/depot6.tscn", "depot": "res://scenes/places/depot.tscn"}
+
+var _over := false
+var _rows: Array[String] = []
+
+func _initialize() -> void:
+	DirAccess.remove_absolute("user://save.json")
+	_run()
+
+func _run() -> void:
+	var which: Array = ["depot6", "depot"]
+	var args := OS.get_cmdline_user_args()
+	if not args.is_empty() and SCENES.has(args[0]):
+		which = [args[0]]
+	var real := DisplayServer.get_name() != "headless"
+	_rows.append("%-6s | %-22s | %6s | %9s | %7s | %9s | %8s" % ["scene", "viewpoint", "draws~", "tris~", "draws", "tris", "build ms"])
+	_rows.append("-".repeat(86))
+	for sc in which:
+		await _measure(sc, real)
+	print("")
+	for r in _rows:
+		print(r)
+	print("(draws~/tris~ = proxy: surfaces and triangles in range and in view; draws/tris = real renderer incl. shadow passes, '-' = no window. Budget: <= %d draws, <= %d tris.)" % [BUDGET_DRAWS, BUDGET_TRIS])
+	print("PERF OVER BUDGET" if _over else "PERF OK")
+	quit(1 if _over else 0)
+
+func _measure(sc: String, real: bool) -> void:
+	var scene := (load(SCENES[sc]) as PackedScene).instantiate()
+	root.add_child(scene)
+	await process_frame
+	var build_ms: Variant = scene.get("build_ms")
+	var player := scene.get_node_or_null("Player") as Node3D
+	var cam := Camera3D.new()
+	cam.fov = 75.0
+	cam.far = 1000.0
+	root.add_child(cam)
+	cam.make_current()
+	for vp in VIEWPOINTS:
+		var pos := Vector3(vp[1], 1.6, vp[2])
+		cam.global_position = pos
+		cam.rotation = Vector3(0, deg_to_rad(float(vp[3])), 0)
+		if player != null:
+			player.global_position = Vector3(pos.x, 0.02, pos.z)
+		if scene.has_method("update_cells"):
+			scene.call("update_cells")
+		for i in 3:  # real frames: visibility ranges and the frustum are evaluated by the renderer
+			await process_frame
+		var proxy := _proxy(scene, cam)
+		var rd := "-"
+		var rt := "-"
+		if real:
+			rd = str(int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
+			rt = str(int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
+		_rows.append("%-6s | %-22s | %6d | %9d | %7s | %9s | %8s" % [sc, vp[0], proxy[0], proxy[1], rd, rt, ("%.0f" % build_ms) if build_ms != null else "baked"])
+		if sc == "depot6" and (proxy[0] > BUDGET_DRAWS or proxy[1] > BUDGET_TRIS):
+			_over = true
+		if real and sc == "depot6" and (int(rd) > BUDGET_DRAWS or int(rt) > BUDGET_TRIS):
+			_over = true
+	if build_ms != null and float(build_ms) > BUDGET_BUILD_MS:
+		_over = true
+	cam.queue_free()
+	scene.queue_free()
+	await process_frame
+
+# Camera3D.get_frustum() planes point OUT of the frustum: the box is outside when its most "inside" corner is over a plane.
+func _outside(box: AABB, planes: Array[Plane]) -> bool:
+	for p in planes:
+		if p.distance_to(box.get_support(-p.normal)) > 0.0:
+			return true
+	return false
+
+# [surfaces, triangles] of every mesh that is visible, inside its distance range and inside the camera frustum.
+func _proxy(scene: Node, cam: Camera3D) -> Array:
+	var planes := cam.get_frustum()
+	var surfaces := 0
+	var tris := 0
+	for n in scene.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var end := mi.visibility_range_end
+		if end > 0.0 and cam.global_position.distance_to(mi.global_position) > end:
+			continue
+		var box := mi.global_transform * mi.get_aabb()
+		if _outside(box, planes):
+			continue
+		for s in mi.mesh.get_surface_count():
+			surfaces += 1
+			if mi.mesh is ArrayMesh:
+				var am := mi.mesh as ArrayMesh
+				var idx := am.surface_get_array_index_len(s)
+				tris += (idx if idx > 0 else am.surface_get_array_len(s)) / 3
+			else:  # a primitive mesh (box, cylinder): count its faces
+				tris += mi.mesh.get_faces().size() / 3 / maxi(1, mi.mesh.get_surface_count())
+	return [surfaces, tris]

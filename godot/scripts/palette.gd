@@ -40,6 +40,23 @@ const COPPER_DARK := Color("#b8662e")  # Darker copper: medal centre, motor wind
 const BRASS_DARK := Color("#c8a050")  # Dull brass: every other coin in the stack
 const ALUMINIUM_LIGHT := Color("#c4c8c9")  # Bright aluminium: spoon bowls
 
+# Depot 6 (#376), hand-added from MOODBOARD section 2 / depot 6 art sheet; all hexes are already in the moodboard table.
+const BRICK_RED := Color("#94543c")  # Red brick of the depot works, halls and sheds (depot 6 shells; the stove brick BRICK is a shade off)
+const BRICK_DARK := Color("#743c2b")  # Darker bricks: pilasters, chimneys, boiler-house stack (depot 6)
+const SILICATE := Color("#85837b")  # Grey silicate brick: office, huts, canteen, back rooms (depot 6)
+const PLASTER := Color("#b5b1a0")  # Dirty whitewash: garage wall, paint store, sandbox (depot 6)
+const TAR := Color("#2a2926")  # Tar-paper roofs (depot 6)
+const ASPHALT := Color("#3e3e3a")  # Worn grey asphalt of the depot roads (depot 6)
+const FENCE_GREY := Color("#7a7870")  # Fence posts and gate posts, transformer fence (depot 6)
+const GRASS_DARK := Color("#383d2e")  # Darker grass shade: thicket patches and bushes (depot 6)
+const GRASS_LIGHT := Color("#434934")  # Lighter grass shade: allotment plots (depot 6)
+const GLASS_DIRTY := Color("#3a4448")  # Dirty window glass: the saw-roof glazing (depot 6)
+const STEEL_DARK := Color("#2b2d27")  # Dark steel: rails, tanks cladding, transformer box, roof posts (depot 6)
+const COAL := Color("#14160f")  # Coal heap, black wheels (depot 6)
+const MUD := Color("#2b2520")  # Mud of the ditch banks (depot 6)
+const BALLAST := Color("#3a3d36")  # Ballast under the rails (depot 6)
+const OXIDE_RED := Color("#6e3b2c")  # Faded oxide-red of old wagons in the graveyard (depot 6)
+
 # Look up a ready flat material by file name (without .tres), e.g. Palette.material("brick").
 static func material(material_name: String) -> StandardMaterial3D:
 	return load("res://materials/%s.tres" % material_name) as StandardMaterial3D

@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+; Depot 6, stage 3 (#376): grey boxes generated in code by depot6_builder.gd from godot/data/depot6/*.json.
+; Environment, sky, fog, moon, retro pass, sounds and dust are copied from depot.tscn. No pickups, guards or doors yet.
+; Not in places.gd on purpose: open this scene in the editor (F6) or run it with `-- at=x,z`.
+
+[ext_resource type="Script" path="res://scripts/depot6/depot6_builder.gd" id="1_builder"]
+[ext_resource type="Shader" path="res://shaders/place_sky.gdshader" id="2_sky"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
+[ext_resource type="Script" path="res://scripts/retro_pass.gd" id="4_retro"]
+[ext_resource type="Script" path="res://scripts/place_sounds.gd" id="5_sounds"]
+[ext_resource type="Script" path="res://scripts/dust_haze.gd" id="6_dust"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("2_sky")
+shader_parameter/top = Color(0.08235294, 0.101960786, 0.13725491, 1)
+shader_parameter/horizon = Color(0.13725491, 0.16470589, 0.17254902, 1)
+shader_parameter/moon_color = Color(0.8745098, 0.8901961, 0.8784314, 1)
+shader_parameter/star_color = Color(0.84313726, 0.8666667, 0.9098039, 1)
+shader_parameter/moon_dir = Vector3(-0.2672, 0.8173, -0.5104)
+shader_parameter/cloud = 0.6
+shader_parameter/stars = 0.43
+shader_parameter/moon_vis = 0.49
+shader_parameter/phase = 0.4393
+shader_parameter/wind_start = Vector2(0.4283, 0.0665)
+shader_parameter/wind_rate = Vector2(0.0258, 0.004)
+
+[sub_resource type="Sky" id="Sky_depot6"]
+sky_material = SubResource("ShaderMaterial_sky")
+process_mode = 1
+radiance_size = 0
+
+[sub_resource type="Environment" id="Environment_depot6"]
+background_mode = 2
+sky = SubResource("Sky_depot6")
+ambient_light_source = 2
+ambient_light_color = Color(0.20980392, 0.23921569, 0.20980392, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 3
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.09803922, 0.10980392, 0.09803922, 1)
+fog_density = 1.0
+fog_sky_affect = 0.0
+fog_depth_begin = 5.80875
+fog_depth_end = 48.6875
+
+[node name="Depot6" type="Node3D"]
+script = ExtResource("1_builder")
+
+[node name="Moon" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.6, 0.65098685, -0.46499056, 0, 0.5812382, 0.81373346, 0.8000001, -0.4882401, 0.3487429, -24, 42, 18)
+light_color = Color(0.62352943, 0.6901961, 0.7529412, 1)
+light_energy = 0.07155384
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 30.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_depot6")
+
+[node name="Spawn" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 31.5, 0, 33)
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 31.5, 0.02, 33)
+
+[node name="RetroPass" type="CanvasLayer" parent="."]
+script = ExtResource("4_retro")
+
+[node name="Sounds" type="Node3D" parent="."]
+script = ExtResource("5_sounds")
+place_id = "depot"
+
+[node name="DustHaze" type="GPUParticles3D" parent="."]
+script = ExtResource("6_dust")
+place_id = "depot"

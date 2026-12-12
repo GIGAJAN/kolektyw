@@ -1,0 +1,183 @@
+# Depot 6: collects flat-shaded boxes, prisms and extrusions and turns them into FEW meshes:
+# one ArrayMesh per (palette colour x spatial chunk), so a whole zone costs a handful of draw calls (DEPOT6_BUILD.md 3.4).
+# Raw arrays instead of SurfaceTool: a map has thousands of boxes and the build must stay under 1.5 s.
+class_name Depot6Merge
+extends RefCounted
+
+static var _materials := {}  # palette constant name -> shared StandardMaterial3D (one per colour for the whole map)
+static var _palette := {}
+
+var cell := 40.0  # chunk size in metres; 0 = one chunk per colour (small groups, huge ground plane)
+var _b := {}  # "COLOUR|cx|cz" -> { mat, v, n, lo, hi }
+
+# Flat colour like godot/materials/*.tres (roughness .95, specular .2), looked up by palette constant name.
+static func material(colour: String) -> StandardMaterial3D:
+	if _materials.has(colour):
+		return _materials[colour]
+	if _palette.is_empty():
+		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
+	if not _palette.has(colour):
+		push_error("Depot6Merge: no colour '%s' in palette.gd" % colour)
+		colour = "CONCRETE"
+	var m := StandardMaterial3D.new()
+	m.albedo_color = _palette[colour]
+	m.roughness = 0.95
+	m.metallic_specular = 0.2
+	_materials[colour] = m
+	return m
+
+func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
+	var key := colour
+	if cell > 0.0:
+		key = "%s|%d|%d" % [colour, floori(cx / cell), floori(cz / cell)]
+	var b: Dictionary = _b.get(key, {})
+	if b.is_empty():
+		b = { "colour": colour, "v": PackedVector3Array(), "n": PackedVector3Array(), "lo": Vector3(1e9, 1e9, 1e9), "hi": Vector3(-1e9, -1e9, -1e9) }
+		_b[key] = b
+	return b
+
+# One triangle; the winding is fixed here so every caller only has to give the OUTWARD normal (Godot: front face = clockwise).
+func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3) -> void:
+	if (q - p).cross(r - p).dot(n) > 0.0:
+		var t := q
+		q = r
+		r = t
+	var v: PackedVector3Array = b["v"]
+	var nn: PackedVector3Array = b["n"]
+	v.append(p)
+	v.append(q)
+	v.append(r)
+	nn.append(n)
+	nn.append(n)
+	nn.append(n)
+
+func _grow(b: Dictionary, lo: Vector3, hi: Vector3) -> void:
+	var l: Vector3 = b["lo"]
+	var h: Vector3 = b["hi"]
+	b["lo"] = Vector3(minf(l.x, lo.x), minf(l.y, lo.y), minf(l.z, lo.z))
+	b["hi"] = Vector3(maxf(h.x, hi.x), maxf(h.y, hi.y), maxf(h.z, hi.z))
+
+# Axis-aligned box. The bottom face is skipped when the box stands on the ground (nobody sees it).
+func box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, colour: String) -> void:
+	prism(PackedVector2Array([Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]), y0, y1, colour)
+
+# Vertical prism over a CONVEX footprint (x, z points in order, either winding): boxes, strips, round tanks.
+func prism(pts: PackedVector2Array, y0: float, y1: float, colour: String) -> void:
+	var n := pts.size()
+	var lo := Vector2(1e9, 1e9)
+	var hi := Vector2(-1e9, -1e9)
+	var c := Vector2.ZERO
+	for p in pts:
+		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+		c += p
+	c /= n
+	var b := _bucket(colour, (lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5)
+	_grow(b, Vector3(lo.x, y0, lo.y), Vector3(hi.x, y1, hi.y))
+	for i in n:
+		var p := pts[i]
+		var q := pts[(i + 1) % n]
+		var e := q - p
+		if e.length_squared() < 1e-10:
+			continue
+		var nrm2 := Vector2(e.y, -e.x).normalized()
+		if nrm2.dot((p + q) * 0.5 - c) < 0.0:
+			nrm2 = -nrm2
+		var nrm := Vector3(nrm2.x, 0, nrm2.y)
+		var a0 := Vector3(p.x, y0, p.y)
+		var a1 := Vector3(q.x, y0, q.y)
+		var a2 := Vector3(q.x, y1, q.y)
+		var a3 := Vector3(p.x, y1, p.y)
+		_tri(b, a0, a1, a2, nrm)
+		_tri(b, a0, a2, a3, nrm)
+	for i in range(1, n - 1):
+		_tri(b, Vector3(pts[0].x, y1, pts[0].y), Vector3(pts[i].x, y1, pts[i].y), Vector3(pts[i + 1].x, y1, pts[i + 1].y), Vector3.UP)
+		if y0 > 0.001:
+			_tri(b, Vector3(pts[0].x, y0, pts[0].y), Vector3(pts[i].x, y0, pts[i].y), Vector3(pts[i + 1].x, y0, pts[i + 1].y), Vector3.DOWN)
+
+# A polygon profile pushed along an axis: gable ends and the sawtooth roof (concave is fine).
+# axis "x": profile points are (z, y), pushed from x = a0 to a1.  axis "z": profile points are (x, y), pushed from z = a0 to a1.
+func extrude(profile: PackedVector2Array, axis: String, a0: float, a1: float, colour: String) -> void:
+	var pts := profile
+	var area := 0.0
+	for i in pts.size():
+		var p := pts[i]
+		var q := pts[(i + 1) % pts.size()]
+		area += p.x * q.y - q.x * p.y
+	if area < 0.0:  # counter-clockwise in (u, y), so Vector2(dy, -du) points outward
+		var rev := PackedVector2Array()
+		for i in range(pts.size() - 1, -1, -1):
+			rev.append(pts[i])
+		pts = rev
+	var lo := Vector2(1e9, 1e9)
+	var hi := Vector2(-1e9, -1e9)
+	for p in pts:
+		lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+		hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+	var along_x := axis == "x"
+	var cu := (lo.x + hi.x) * 0.5
+	var ca := (a0 + a1) * 0.5
+	var b := _bucket(colour, ca if along_x else cu, cu if along_x else ca)
+	if along_x:
+		_grow(b, Vector3(a0, lo.y, lo.x), Vector3(a1, hi.y, hi.x))
+	else:
+		_grow(b, Vector3(lo.x, lo.y, a0), Vector3(hi.x, hi.y, a1))
+	for i in pts.size():
+		var p := pts[i]
+		var q := pts[(i + 1) % pts.size()]
+		var e := q - p
+		if e.length_squared() < 1e-10:
+			continue
+		var nrm2 := Vector2(e.y, -e.x).normalized()
+		var nrm := Vector3(0, nrm2.y, nrm2.x) if along_x else Vector3(nrm2.x, nrm2.y, 0)
+		var a := _at(p, a0, along_x)
+		var bb := _at(q, a0, along_x)
+		var c := _at(q, a1, along_x)
+		var d := _at(p, a1, along_x)
+		_tri(b, a, bb, c, nrm)
+		_tri(b, a, c, d, nrm)
+	var tris := Geometry2D.triangulate_polygon(pts)
+	var cap0 := Vector3(-1, 0, 0) if along_x else Vector3(0, 0, -1)
+	for k in range(0, tris.size(), 3):
+		var p0 := pts[tris[k]]
+		var p1 := pts[tris[k + 1]]
+		var p2 := pts[tris[k + 2]]
+		_tri(b, _at(p0, a0, along_x), _at(p1, a0, along_x), _at(p2, a0, along_x), cap0)
+		_tri(b, _at(p0, a1, along_x), _at(p1, a1, along_x), _at(p2, a1, along_x), -cap0)
+
+func _at(p: Vector2, a: float, along_x: bool) -> Vector3:
+	return Vector3(a, p.y, p.x) if along_x else Vector3(p.x, p.y, a)
+
+# One MeshInstance3D per (colour x chunk), parented to `parent`. Each mesh is centred on its own AABB, so Godot's
+# distance test (it measures to the mesh centre) is exact: hidden when the nearest point is farther than range_end.
+# range_end = 0 keeps the meshes always visible. Returns the instances.
+func build(parent: Node3D, range_end: float, margin: float, cast_shadow: bool) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for key in _b:
+		var b: Dictionary = _b[key]
+		var v: PackedVector3Array = b["v"]
+		if v.is_empty():
+			continue
+		var lo: Vector3 = b["lo"]
+		var hi: Vector3 = b["hi"]
+		var centre := (lo + hi) * 0.5
+		for i in v.size():
+			v[i] -= centre
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = v
+		arrays[Mesh.ARRAY_NORMAL] = b["n"]
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(0, material(b["colour"]))
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.position = centre
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if range_end > 0.0:
+			mi.visibility_range_end = range_end + (hi - lo).length() * 0.5
+			mi.visibility_range_end_margin = margin
+		mi.set_meta("tris", v.size() / 3)
+		parent.add_child(mi)
+		out.append(mi)
+	return out
