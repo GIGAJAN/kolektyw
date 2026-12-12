@@ -1,0 +1,23 @@
+{
+  "_comment": "Hand-written (not generated). The pins of the cellar wall map (scripts/location_map.gd). 'scene' = the Godot place to load; null = not ported yet, the pin shows 'wkrotce' and cannot be used. 'pin' = x,y on the 100x100 paper (as PIN_SPOTS in src/cellar/locationMap.js). Trip minutes = km / footKmh * 60 + loadingMinutes (src/data/raid.js TRAVEL, the first vehicle: no vehicles in Godot yet).",
+  "footKmh": 14,
+  "loadingMinutes": 10,
+  "places": [
+    { "id": "cellar", "name": "Piwnica (dom)", "scene": "cellar", "km": 0, "pin": [12, 88],
+      "blurb": "Twoja piwnica: piec, półki i mapa na ścianie. Tu zaczyna się i kończy każda wyprawa." },
+    { "id": "courtyard", "name": "Podwórko", "scene": "courtyard", "km": 0.3, "pin": [30, 86],
+      "blurb": "Noc nad blokiem. Trzepak, ławka i plac budowy windy kosmicznej." },
+    { "id": "building", "name": "Budynek testowy", "scene": null, "km": 3, "pin": [27, 66],
+      "blurb": "Pusty dom do pierwszej wyprawy: kable w ścianach i niczyje szafy." },
+    { "id": "depot", "name": "Zajezdnia (noc)", "scene": null, "km": 22, "pin": [66, 40],
+      "blurb": "Nocna zajezdnia: dworzec, hala warsztatowa, cmentarz wagonów, strażnicy i pies na łańcuchu." },
+    { "id": "kolkhoz", "name": "Kołchoz: obora", "scene": null, "km": 8, "pin": [18, 28],
+      "blurb": "Stara obora opuszczonego kołchozu: walające się przedłużacze i uzwojenia, a w ciemności węszą bezpańskie psy." },
+    { "id": "panelBlock", "name": "Blok z wielkiej płyty", "scene": null, "km": 5, "pin": [48, 22],
+      "blurb": "Pięć pięter wielkiej płyty: kable wyrwane ze ścian, stare telewizory i lodówki. Za drzwiami mieszkańcy, którzy słyszą każdy twój krok." },
+    { "id": "phoneExchange", "name": "Centrala telefoniczna", "scene": null, "km": 14, "pin": [82, 66],
+      "blurb": "Hale przekaźników i korytka pełne cienkiego kabla telefonicznego. Ciemno, a pod butami czai się zbutwiała podłoga." },
+    { "id": "radarBase", "name": "Baza radarowa", "scene": null, "km": 40, "pin": [86, 24],
+      "blurb": "Opuszczona baza radarowa daleko za miastem." }
+  ]
+}

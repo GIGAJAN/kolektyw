@@ -43,6 +43,7 @@ Reguła „najpierw mierz” z `CLAUDE.md`. Jeden worker `zlomiarz-dev`:
 - **Biblioteka materiałów z palety moodboardu** (jeden plik, kolory hex z `docs/MOODBOARD.md`), mgła, tonemapping.
 - GitHub Action: eksport Windows ZIP przy każdym PR + test „smoke” (Godot headless).
 - Konwersja `src/data/*.js` → `godot/data/*.json` **skryptem lokalnym** (patrz niżej), nie przez AI.
+- **Migracja assetów** (#385, Noze-w-zupie): wszystko, co zbudowaliśmy jako grafikę/modele — mapy i miejsca (piwnica, podwórko, winda, garaż, komisariat, zajezdnia, targ), budynki, propsy i modele — jako sceny `.tscn` z materiałami z palety. Tylko wygląd i kolizje, bez logiki; jedno miejsce = jeden PR.
 
 ### Faza 2 — Piwnica (≈ 400–600 tys. tokenów)
 Kolejność od najprostszego: pokój (`room.js`, `props.js`) → piec/kominek/beczka z jednym tanim cieniem → stanowiska (rozbieranie, wytapianie, elektronika, chemia, warsztat) → schowek, łóżko, telefon, mapa lokacji → generator/prąd/ciepło → nalot policji.

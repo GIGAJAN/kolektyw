@@ -11,6 +11,10 @@ const TAU = Math.PI * 2;
 // On the right wall a few steps from the main door, at eye level (#201): the first thing you see coming in.
 const X = ROOM.w / 2 - 0.16, Y = 1.35, Z = 0.55;
 
+// The shelf sticks 30 cm out of the wall at head height: a solid box so you can't walk through it.
+export const phoneCollider = () => new THREE.Box3(
+  new THREE.Vector3(ROOM.w / 2 - 0.33, Y - 0.17, Z - 0.32), new THREE.Vector3(ROOM.w / 2, Y + 0.2, Z + 0.32));
+
 function buildPhone() {
   const g = new THREE.Group();
   g.position.set(X, Y, Z);
