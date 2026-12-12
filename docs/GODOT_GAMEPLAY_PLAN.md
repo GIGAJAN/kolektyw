@@ -67,7 +67,7 @@ Zlecenia i kupcy, lombard, radio z wiadomościami, ruch cen między dniami, zega
 Echo i wygłuszanie (`ACOUSTICS.md`) przez magistrale audio Godota, muzyka, dźwięki rajdu.
 
 ### Później (osobne decyzje)
-- Inne miejsca rajdu (kołchoz, blok, centrala, baza, depo 6): każde = wypalenie mapy (gotowe narzędzie) + rozstawienie łupu/strażników, czyli tanio po etapie C.
+- Inne miejsca rajdu (kołchoz, blok, centrala, baza): każde = wypalenie mapy (gotowe narzędzie) + rozstawienie łupu/strażników, czyli tanio po etapie C.
 - Multiplayer (`src/net/`): ~300–500 tys., na końcu.
 - Wyłączenie wersji JS.
 
@@ -93,3 +93,5 @@ Echo i wygłuszanie (`ACOUSTICS.md`) przez magistrale audio Godota, muzyka, dźw
 1. **Nowe funkcje w JS zamrożone** do końca etapu C (np. #323, #324, #360, #376 czekają na wersję Godot). W JS tylko poprawki błędów.
 2. **Pierwsza mapa rajdu = zajezdnia** (już jest w Godocie). Budynek testowy zostaje do testów interakcji.
 3. **Playtest całej trójki po etapie B** (pętla bez strażników), zanim zaczniemy etap C.
+4. **Depo 6 przed strażnikami (2026-12-12).** Najpierw kończymy depo 6 w Godocie, potem etap C, żeby strażnicy od razu chodzili i uczyli się po docelowej mapie (patrole, siatka nawigacji, piętra).
+5. **Generator depo 6 piszemy w Godocie (2026-12-12).** Skrypt Godota czyta `godot/data/depot6/*.json` i buduje mapę (ściany z otworami, dachy, grunt, płoty, potem tory, piętra, wnętrza). Zmiana mapy = zmiana liczby w JSON-ie, widać ją od razu w grze. Generator z JS (PR #377) **nie jest mergowany**, służy tylko jako wzór. Powód: etapy 4–6 to większość kodu mapy i nie chcemy go pisać w wersji JS, którą kiedyś wyłączymy; piętra, schody i kolizje i tak muszą powstać w Godocie. Do zrobienia przy etapie 3: części starej zajezdni (teren, dworzec, tory, cmentarzysko) wypalić osobno albo zbudować w generatorze; pomiar płynności jako skrypt Godota.
