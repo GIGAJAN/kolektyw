@@ -67,6 +67,7 @@ func _bake() -> int:
 	look.owner = _root  # the glb stays ONE instance in the .tscn; its meshes and textures stay in the .glb
 
 	_add_colliders()
+	_add_walk_meshes(look)
 	_add_lights()
 	_add_environment()
 	var yaw_pitch := _add_spawn_and_player()
@@ -163,9 +164,39 @@ func _add_colliders() -> void:
 		_add_box(holder, "Collider%02d" % n, _v3(c["center"]), _v3(c["size"]))
 	# The JS code treats y = groundY as ground everywhere and "ceiling" as the limit of a jump: no meshes, so explicit slabs.
 	var gy: float = float(_data.get("groundY", 0.0))
-	_add_box(holder, "Ground", Vector3(0, gy - 0.5, 0), Vector3(200, 1, 200))
+	if _data.get("walkMeshes") == null:  # an uneven ground (the depot's ditch) is walked on its own meshes instead (_add_walk_meshes)
+		_add_box(holder, "Ground", Vector3(0, gy - 0.5, 0), Vector3(200, 1, 200))
 	if _data.get("ceiling") != null:
 		_add_box(holder, "Ceiling", Vector3(0, float(_data["ceiling"]) + 0.5, 0), Vector3(200, 1, 200))
+
+# The depot's ground has holes (ditch, culvert, inspection pits), so a flat slab will not do: the meshes the export names in
+# "walkMeshes" (the ground, the banks, the culvert floor) get exact triangle collision.
+func _add_walk_meshes(look: Node) -> void:
+	if _data.get("walkMeshes") == null:
+		return
+	var holder := Node3D.new()
+	_add(_root, holder, "WalkMeshes")
+	var wb := 0
+	for b in (_data.get("walkBoxes", []) as Array):  # flat or sloped boxes (the hall's inspection pits)
+		wb += 1
+		var body := _add_box(holder, "WalkBox%02d" % wb, _v3(b["center"]), _v3(b["size"]))
+		body.rotation.x = float(b.get("rotX", 0.0))
+	for mesh_name in _data["walkMeshes"]:
+		var mi := look.find_child(String(mesh_name), true, false) as MeshInstance3D
+		if mi == null:
+			push_warning("walk mesh %s not found in the glb" % mesh_name)
+			continue
+		var xf := Transform3D.IDENTITY  # the mesh's transform inside the glb (the glb itself sits at the origin)
+		var n: Node = mi
+		while n != look:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var body := StaticBody3D.new()
+		body.transform = xf
+		_add(holder, body, String(mesh_name))
+		var shape := CollisionShape3D.new()
+		shape.shape = mi.mesh.create_trimesh_shape()
+		_add(body, shape, "Shape")
 
 func _add_box(parent: Node, node_name: String, center: Vector3, size: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
