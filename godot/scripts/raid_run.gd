@@ -1,0 +1,184 @@
+# One raid in one place (port of src/raid/raidTimer.js + driveHome/failRaid in raidLocation.js, without the world clock).
+# Placed by bake_place.gd into every place that has "raid": true in data/place_setup.json. It
+#  - counts the raid down from the moment the place loads (depot: RAID.realMinutes 15 min, else RAID.seconds) and shows "Czas: 14:32",
+#  - parks the vehicle at the exit (the place's PlaceDoor stands on it, so "[E] Wsiądź..." sits on the car),
+#  - on time up takes round(bag * RAID.failDropShare) random pieces out of the bag, goes home and says what was lost,
+#  - on a clean exit (PlaceDoor calls leave_clean()) goes home with the full bag and says what it brought.
+# The bag itself is GameState.state["bag"]; going to the cellar leaves it as it is, "Rozpakuj torbę" empties it into the stash.
+# The tree pauses in menus and windows, so the timer pauses too. Debug build: F7 = 10 s left.
+extends Node3D
+
+const PaletteScript := preload("res://scripts/palette.gd")
+const GameData := preload("res://scripts/game_data.gd")
+const VehicleScript := preload("res://scripts/raid_vehicle.gd")
+
+@export var place_id := ""
+@export var vehicle_kind := "car"       # "car" (Łada) or "bike"
+@export var vehicle_position := Vector3.ZERO
+@export var vehicle_yaw_deg := 0.0
+@export var vehicle_collider := true   # false where the exported place already has an invisible box there (depot)
+
+var remaining := 0.0        # real seconds left
+var running := false
+var _warned := false
+var _leaving := false
+var _label: Label
+var _gs: Node
+
+# ---- numbers and rules (static, so the test can use them without a scene) ----
+
+static func duration_for(place: String) -> float:
+	var raid: Dictionary = GameData.load_data("raid")["RAID"]
+	var real: Dictionary = raid.get("realMinutes", {})
+	if real.has(place):
+		return float(real[place]) * 60.0
+	return float(raid["seconds"])
+
+static func warn_seconds() -> float:
+	return float(GameData.load_data("godot_tuning").get("raidWarnSeconds", 60))
+
+static func clock_text(seconds: float) -> String:
+	var s := maxi(0, ceili(seconds))
+	return "%d:%02d" % [s / 60, s % 60]
+
+# Takes round(pieces * share) random pieces out of the bag (as bag.dropShare in JS). Returns the lost item ids.
+static func lose_share(gs: Node, share: float) -> Array:
+	var bag: Array = gs.state["bag"]
+	var lose := mini(bag.size(), roundi(bag.size() * share))
+	var lost: Array = []
+	for i in lose:
+		lost.append(gs.bag_remove_at(randi() % bag.size()))
+	return lost
+
+# "2× Medal, Przedłużacz" in the order the pieces were first lost.
+static func names_text(ids: Array) -> String:
+	var items: Dictionary = GameData.load_data("items")["ITEMS"]
+	var counts: Dictionary = {}
+	for id in ids:
+		counts[id] = int(counts.get(id, 0)) + 1
+	var parts: Array = []
+	for id in counts:
+		var nm := String(items[id]["name"])
+		parts.append(nm if counts[id] == 1 else "%d× %s" % [counts[id], nm.to_lower()])
+	return ", ".join(parts)
+
+static func brought_text(count: int, kg: float) -> String:
+	if count == 0:
+		return "Wróciłeś z pustą torbą."
+	var word := "rzecz" if count == 1 else "rzeczy"
+	return "Przywiozłeś: %d %s · %s kg" % [count, word, String.num(snappedf(kg, 0.1), 1).replace(".", ",")]
+
+# ---- the node ----
+
+func _ready() -> void:
+	name = "RaidRun"
+	_gs = get_node("/root/GameState")
+	_build_vehicle()
+	_build_hud()
+	remaining = duration_for(place_id)
+	running = true
+	_update_label()
+
+func _process(delta: float) -> void:
+	if not running:
+		return
+	remaining -= delta
+	if not _warned and remaining <= warn_seconds():
+		_warned = true
+		_show_note("Zaraz świta — wracaj do auta" if vehicle_kind == "car" else "Zaraz świta — wracaj na rower", 3.5)
+	_update_label()
+	if remaining <= 0.0:
+		time_up()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not OS.is_debug_build() or not (event is InputEventKey):
+		return
+	var k := event as InputEventKey
+	if k.pressed and not k.echo and k.physical_keycode == KEY_F7:
+		set_remaining(float(GameData.load_data("godot_tuning").get("raidDebugSeconds", 10)))
+
+# Debug and tests: jump the timer. A value above the warning time lets the warning fire again.
+func set_remaining(seconds: float) -> void:
+	remaining = seconds
+	_warned = seconds <= warn_seconds() and _warned
+
+func stop() -> void:
+	running = false
+
+# The player walked to the vehicle and pressed E: keep everything. Called by PlaceDoor before it changes the place.
+func leave_clean() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	running = false
+	_set_pending_note(brought_text((_gs.state["bag"] as Array).size(), _gs.bag_weight()))
+
+# Time is up: part of the bag stays behind, then home.
+func time_up() -> void:
+	if _leaving:
+		return
+	var places := get_node_or_null("/root/Places")
+	if places != null and places.fading:
+		return  # a door fade is already running; the bag is kept
+	_leaving = true
+	running = false
+	var lost := lose_share(_gs, float(GameData.load_data("raid")["RAID"]["failDropShare"]))
+	var text := "Czas minął. Na szczęście nic nie niosłeś." if lost.is_empty() \
+		else "Czas minął. Zgubiłeś po drodze: %s" % names_text(lost)
+	_set_pending_note(text)
+	if places != null:
+		places.go("cellar")
+
+func _set_pending_note(text: String) -> void:
+	var places := get_node_or_null("/root/Places")
+	if places != null:
+		places.pending_note = text
+	last_note = text
+
+var last_note := ""
+
+func _show_note(text: String, seconds: float) -> void:
+	var places := get_node_or_null("/root/Places")
+	if places != null:
+		places.show_note(text, seconds)
+
+# ---- looks ----
+
+func _build_vehicle() -> void:
+	var body := StaticBody3D.new()
+	body.name = "Vehicle"
+	body.position = vehicle_position
+	body.rotation.y = deg_to_rad(vehicle_yaw_deg)
+	add_child(body)
+	body.add_child(VehicleScript.build(vehicle_kind))
+	if not vehicle_collider:
+		return
+	var sz: Vector3 = VehicleScript.size(vehicle_kind)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = sz
+	shape.shape = box
+	shape.position.y = sz.y * 0.5
+	body.add_child(shape)
+
+func _build_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 2
+	add_child(layer)
+	_label = Label.new()
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Consolas", "Courier New", "monospace"])
+	_label.add_theme_font_override("font", font)
+	_label.add_theme_font_size_override("font_size", 22)
+	_label.add_theme_color_override("font_outline_color", PaletteScript.PANEL_DARK)
+	_label.add_theme_constant_override("outline_size", 6)
+	_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_label.position.y = 16.0
+	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_label)
+
+func _update_label() -> void:
+	_label.text = "Czas: %s" % clock_text(remaining)
+	var late := remaining <= warn_seconds()
+	_label.add_theme_color_override("font_color", PaletteScript.WARNING_RED if late else PaletteScript.TEXT_PAPER)

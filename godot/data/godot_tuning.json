@@ -10,5 +10,7 @@
   "omniRangeFloor": 0.004,
   "omniRangeMax": 40,
   "directionalShadowMaxDistance": 30,
-  "interact": {"reachM": 2.2}
+  "interact": {"reachM": 2.2},
+  "raidWarnSeconds": 60,
+  "raidDebugSeconds": 10
 }

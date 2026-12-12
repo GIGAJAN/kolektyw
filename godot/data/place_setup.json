@@ -72,6 +72,8 @@
     }
   },
   "testBuilding": {
+    "raid": true,
+    "vehicle": { "kind": "bike", "position": [-6.2, 0, -12.4], "yawDeg": 34, "_comment": "JS yard.js bicycle spot, rot 0.6 rad." },
     "doors": [
       { "position": [-6.2, 1.0, -12.4], "text": "Wsiądź na rower i wracaj do piwnicy", "target": "cellar", "maxDistance": 3 }
     ],
@@ -97,6 +99,8 @@
     }
   },
   "depot": {
+    "raid": true,
+    "vehicle": { "kind": "car", "position": [12.0, 0, 135.0], "yawDeg": 141.6, "collider": false, "_comment": "The JS spot of the Łada (carSpot, rot pi/2+0.9): the door point lies on it and the spawn (9.58, 133.59) is 0.7 m off its end. The export already has its collider (a 4.4 x 1.5 x 4.0 box here), so no second one." },
     "doors": [
       { "position": [11.2, 1.0, 134.3], "text": "Wsiądź do auta i wracaj do piwnicy", "target": "cellar", "maxDistance": 3 }
     ],

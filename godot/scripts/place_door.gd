@@ -51,6 +51,10 @@ func use() -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	if player != null and player.has_method("hand_door_push") and player.hand_door_push():
 		await get_tree().create_timer(0.6).timeout
+	var scene := get_tree().current_scene
+	var run := scene.get_node_or_null("RaidRun") if scene != null else null
+	if run != null:
+		run.leave_clean()  # a raid place: stop the timer, the bag goes home as it is
 	var places := get_node_or_null("/root/Places")
 	if places != null:
 		places.go(target_place)

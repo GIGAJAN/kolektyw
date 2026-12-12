@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/player.gd" id="4_i3v4f"]
 [ext_resource type="Script" path="res://scripts/retro_pass.gd" id="5_37jxi"]
 [ext_resource type="Script" path="res://scripts/place_door.gd" id="8_door01"]
+[ext_resource type="Script" path="res://scripts/raid_run.gd" id="10_raid01"]
 [ext_resource type="Script" path="res://scripts/place_sounds.gd" id="6_jwe7e"]
 [ext_resource type="Script" path="res://scripts/dust_haze.gd" id="7_4dj7g"]
 
@@ -6354,6 +6355,13 @@ script = ExtResource("8_door01")
 target_place = "cellar"
 prompt_text = "Wsiądź do auta i wracaj do piwnicy"
 max_distance = 3.0
+
+[node name="RaidRun" type="Node3D" parent="." unique_id=1956173601]
+script = ExtResource("10_raid01")
+place_id = "depot"
+vehicle_position = Vector3(12, 0, 135)
+vehicle_yaw_deg = 141.6
+vehicle_collider = false
 
 [node name="Sounds" type="Node3D" parent="." unique_id=2085886446]
 script = ExtResource("6_jwe7e")

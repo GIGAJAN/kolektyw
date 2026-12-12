@@ -17,6 +17,7 @@ const SKY_DATA := "res://data/sky.json"            # moon / star colours of the 
 const SKY_SHADER := "res://shaders/place_sky.gdshader"
 const RETRO_SCRIPT := "res://scripts/retro_pass.gd"
 const DOOR_SCRIPT := "res://scripts/place_door.gd"
+const RAID_SCRIPT := "res://scripts/raid_run.gd"
 const SOUNDS_SCRIPT := "res://scripts/place_sounds.gd"
 const DUST_SCRIPT := "res://scripts/dust_haze.gd"
 const MAP_SCRIPT := "res://scripts/location_map.gd"
@@ -75,6 +76,7 @@ func _bake() -> int:
 	var yaw_pitch := _add_spawn_and_player()
 	_add_retro()
 	_add_doors()
+	_add_raid()
 	_add_map_board()
 	_add_sounds()
 	_add_dust()
@@ -391,6 +393,20 @@ func _add_doors() -> void:
 		door.set("prompt_text", String(d["text"]))
 		door.set("max_distance", float(d.get("maxDistance", 2.6)))
 		_add(_root, door, "PlaceDoor%02d" % n)
+
+# place_setup.json "raid": true + "vehicle": {kind, position, yawDeg}: the raid timer and the parked vehicle (scripts/raid_run.gd).
+func _add_raid() -> void:
+	if not bool(_setup.get("raid", false)):
+		return
+	var v := _setup.get("vehicle", {}) as Dictionary
+	var run := Node3D.new()
+	run.set_script(load(RAID_SCRIPT))
+	run.set("place_id", _id)
+	run.set("vehicle_kind", String(v.get("kind", "car")))
+	run.set("vehicle_position", _v3(v.get("position", [0, 0, 0])))
+	run.set("vehicle_yaw_deg", float(v.get("yawDeg", 0.0)))
+	run.set("vehicle_collider", bool(v.get("collider", true)))  # false where the export already has the vehicle's box (depot)
+	_add(_root, run, "RaidRun")
 
 # place_setup.json "mapBoard": the travel map on the wall (scripts/location_map.gd builds the board and the map panel).
 func _add_map_board() -> void:

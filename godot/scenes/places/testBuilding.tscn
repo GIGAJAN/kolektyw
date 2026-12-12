@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/player.gd" id="4_23jl0"]
 [ext_resource type="Script" path="res://scripts/retro_pass.gd" id="5_56836"]
 [ext_resource type="Script" path="res://scripts/place_door.gd" id="8_door01"]
+[ext_resource type="Script" path="res://scripts/raid_run.gd" id="10_raid01"]
 [ext_resource type="Script" path="res://scripts/place_sounds.gd" id="6_jvi6a"]
 [ext_resource type="Script" path="res://scripts/pickup_spawner.gd" id="9_pick01"]
 
@@ -392,6 +393,13 @@ script = ExtResource("8_door01")
 target_place = "cellar"
 prompt_text = "Wsiądź na rower i wracaj do piwnicy"
 max_distance = 3.0
+
+[node name="RaidRun" type="Node3D" parent="." unique_id=1956173602]
+script = ExtResource("10_raid01")
+place_id = "testBuilding"
+vehicle_kind = "bike"
+vehicle_position = Vector3(-6.2, 0, -12.4)
+vehicle_yaw_deg = 34.0
 
 [node name="Sounds" type="Node3D" parent="." unique_id=2140909747]
 script = ExtResource("6_jvi6a")
