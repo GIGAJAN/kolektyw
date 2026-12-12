@@ -4,6 +4,7 @@ extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const PickupScript := preload("res://scripts/pickup_item.gd")
+const CableScript := preload("res://scripts/cable_run.gd")
 
 @export var place_id := ""
 
@@ -12,7 +13,14 @@ func _ready() -> void:
 	for p in GameData.load_data("pickups").get(place_id, []):
 		if gs.is_picked(place_id, String(p["id"])):
 			continue
-		var n := PickupScript.new()
+		var n: Node3D
+		if p.has("spot"):  # a cable on a wall (cable_run.gd)
+			n = CableScript.new()
+			n.kind = String(p["spot"])
+			n.snap = bool(p.get("snap", false))
+			n.height = float(p.get("h", -1.0))
+		else:
+			n = PickupScript.new()
 		n.item_id = String(p["item"])
 		n.spot_id = String(p["id"])
 		n.place_id = place_id
