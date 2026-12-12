@@ -54,6 +54,7 @@
       {"prop": "postsoviet/SM_School_Desk", "position": [1.9, 0, -1.8], "yawDeg": 90, "size": [1.2, 0.8, 0.9]},
       {"prop": "postsoviet/SM_Radio_VEF", "position": [1.9, 0.8, -1.8], "yawDeg": 90, "collide": false}
     ],
+    "stations": { "stash": true, "stove": true },
     "mapBoard": { "position": [-1.2, 1.45, 4.97], "yawDeg": 180 },
     "doors": [
       { "position": [4.19, 1.0, 1.6], "text": "Wyjdź na podwórko", "target": "yard", "maxDistance": 2.6 }
