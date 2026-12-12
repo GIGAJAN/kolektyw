@@ -13,6 +13,7 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 
 GameState="*res://scripts/save_state.gd"
 Places="*res://scripts/places.gd"
+Menu="*res://scripts/menu.gd"
 
 [display]
 

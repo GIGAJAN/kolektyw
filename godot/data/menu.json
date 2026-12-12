@@ -1,0 +1,35 @@
+{
+  "MENU": {
+    "title": "ZŁOMIARZ",
+    "subtitle": "Winda kosmiczna ze złomu",
+    "titleSize": 72,
+    "titleSpacing": 14,
+    "buttonWidth": 320,
+    "buttonHeight": 46,
+    "fontSize": 20,
+    "vignette": {"center": 0.35, "mid": 0.8, "edge": 0.97, "midAt": 0.6},
+    "backdropYaw": 0,
+    "buttons": {
+      "newGame": "Nowa gra",
+      "continue": "Kontynuuj",
+      "settings": "Ustawienia",
+      "credits": "Autorzy",
+      "quit": "Wyjście",
+      "resume": "Wznów",
+      "toMenu": "Menu główne",
+      "back": "Wróć",
+      "confirmYes": "Tak, zacznij od nowa"
+    },
+    "texts": {
+      "pause": "PAUZA",
+      "settings": "USTAWIENIA",
+      "credits": "AUTORZY",
+      "confirmNew": "Na pewno? Zapis zostanie usunięty."
+    }
+  },
+  "SETTINGS": {
+    "volume": {"label": "Głośność ogólna", "min": 0, "max": 1, "step": 0.05, "def": 0.8},
+    "mouse": {"label": "Czułość myszy", "min": 0.2, "max": 3, "step": 0.1, "def": 1},
+    "retro": {"label": "Styl retro (PS1)", "def": true}
+  }
+}

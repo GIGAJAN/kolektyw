@@ -13,6 +13,8 @@ var _mat: ShaderMaterial
 var _on := true
 
 func _ready() -> void:
+	add_to_group("retro_pass")
+	_on = bool(Engine.get_meta("retro_on", true))  # menu setting
 	layer = 1  # above the 3D picture; HUD layers must be 2 or higher
 	_cfg = GameData.load_data("retro")["RETRO"] as Dictionary
 	_mat = ShaderMaterial.new()
@@ -33,6 +35,11 @@ func _exit_tree() -> void:
 	var vp := get_viewport()
 	if vp != null:
 		vp.scaling_3d_scale = 1.0
+
+func set_user_enabled(on: bool) -> void:
+	_on = on
+	if _rect != null:
+		_apply()
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
