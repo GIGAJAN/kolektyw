@@ -12,6 +12,11 @@ var _started_ms := 0
 
 func _initialize() -> void:
 	_started_ms = Time.get_ticks_msec()
+	DirAccess.remove_absolute("user://save.json")  # a clean slate: an earlier run's save must not move us elsewhere
+	var places := root.get_node_or_null("Places")
+	if places != null:
+		places.autostart = false
+		places.current = "yard"
 	var packed := load("res://scenes/places/courtyard.tscn") as PackedScene
 	var yard := packed.instantiate()
 	root.add_child(yard)
@@ -44,6 +49,8 @@ func _process(_delta: float) -> bool:
 			_wait = 60
 			_step = 2
 		2:
+			if root.get_node("Places").fading:
+				return false  # still fading / swapping
 			if root.get_node_or_null("Courtyard") != null:
 				return _fail("the courtyard is still there after the switch")
 			var cellar := root.get_node_or_null("Cellar")
@@ -69,6 +76,8 @@ func _process(_delta: float) -> bool:
 			_wait = 60
 			_step = 4
 		4:
+			if root.get_node("Places").fading:
+				return false
 			if root.get_node_or_null("Cellar") != null or root.get_node_or_null("Courtyard") == null:
 				return _fail("press E at the cellar door did not switch to the courtyard")
 			print("DOOR OK (courtyard -> cellar -> courtyard)")

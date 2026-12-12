@@ -18,6 +18,8 @@ Plan: `docs/GODOT_MIGRATION_PLAN.md`. Kod JS w `src/` zostaje działający. Proj
 | `src/state.js` | `user://save.json` |
 | `src/views.js` | przełączanie scen z wygaszeniem |
 
+Postacie niezależne (strażnicy, kolejarz, pies) przenosimy 1:1 z kodu, nie podmieniamy na gotowe paczki: `docs/NPC_MODEL_PIPELINE.md`.
+
 ## Foldery w `godot/`
 - `scenes/` sceny `.tscn` (tekst, widać w PR)
 - `scripts/` GDScript `.gd`
