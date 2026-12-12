@@ -3,6 +3,8 @@
 # stage=N (courtyard): the elevator build site at stage 0..6 (it can stand anywhere in the argument list).
 # open=map (cellar): the wall map panel open, with the pin of place <id> (e.g. open=map:courtyard) selected.
 # Without a position it keeps the spawn of the scene. Handy while tuning looks (fog, sky, retro pass).
+# Also prints one PERF line (draw calls, primitives, texture memory, frame times averaged over the last 30 frames):
+# use a longer wait (e.g. 90) and --disable-vsync when comparing before/after.
 extends SceneTree
 
 var _frames := 0
@@ -11,6 +13,10 @@ var _out := ""
 var _map := false  # open the wall map once the scene is ready (first frame)
 var _map_pin := ""
 var _scene: Node
+var _cpu_ms := 0.0
+var _gpu_ms := 0.0
+var _n := 0
+var _t0 := 0
 
 func _initialize() -> void:
 	var a := Array(OS.get_cmdline_user_args())
@@ -23,6 +29,9 @@ func _initialize() -> void:
 		elif String(arg).begins_with("open=map"):
 			open_map = String(arg).substr(9)
 			a.erase(arg)
+	# Only the place we ask for: no title screen and no saved place loaded behind it (it would skew the PERF numbers).
+	root.get_node("Places").set("autostart", false)
+	root.get_node("Menu").queue_free()
 	var scene := (load("res://scenes/places/%s.tscn" % a[0]) as PackedScene).instantiate()
 	_out = a[1]
 	if a.size() > 2:
@@ -33,7 +42,9 @@ func _initialize() -> void:
 	_map = "open=map" in OS.get_cmdline_user_args() or open_map != ""
 	_map_pin = open_map
 	_scene = scene
+	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	var player := scene.get_node("Player") as Node3D
+	player.set_process_input(false)  # the real mouse must not turn the camera (the PERF numbers would differ run to run)
 	if a.size() > 7:
 		player.position = Vector3(float(a[3]), float(a[4]), float(a[5]))
 		player.rotation.y = deg_to_rad(float(a[6]))
@@ -46,7 +57,18 @@ func _process(_d: float) -> bool:
 		board.call("open")
 		if _map_pin != "":
 			board.call("_select", _map_pin)
+	if _frames > _wait - 30 and _frames <= _wait:
+		_cpu_ms += RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()) + RenderingServer.get_frame_setup_time_cpu()
+		_gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
+		if _n == 0:
+			_t0 = Time.get_ticks_usec()
+		_n += 1
 	if _frames == _wait:
+		print("PERF draw_calls=%d primitives=%d objects=%d tex_mem_mb=%.1f video_mem_mb=%.1f render_cpu_ms=%.2f render_gpu_ms=%.2f frame_ms=%.2f" % [
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, _cpu_ms / maxi(_n, 1), _gpu_ms / maxi(_n, 1),
+			(Time.get_ticks_usec() - _t0) / 1000.0 / maxi(_n, 1)])
 		var img := root.get_texture().get_image()
 		img.save_png(_out)
 		print("SHOT saved %s (%dx%d)" % [_out, img.get_width(), img.get_height()])
