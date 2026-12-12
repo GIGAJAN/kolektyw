@@ -112,7 +112,10 @@ jobs:
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" market.log; then echo "::error::errors in the market log"; exit 1; fi
           godot --headless --path godot -s res://test/movement_test.gd 2>&1 | tee movement.log
           if ! grep -q "^MOVEMENT OK" movement.log; then echo "::error::no MOVEMENT OK line"; exit 1; fi
-          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" movement.log; then echo "::error::errors in the movement log"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" movement.log; then echo "::error::errors in the movement log"
+          godot --headless --path godot -s res://test/keys_test.gd 2>&1 | tee keys.log
+          if ! grep -q "^KEYS OK" keys.log; then echo "::error::no KEYS OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" keys.log; then echo "::error::errors in the keys log"; exit 1; fi; exit 1; fi
 
       - name: Export Windows build
         run: |

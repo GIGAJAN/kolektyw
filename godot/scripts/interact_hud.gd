@@ -5,6 +5,7 @@
 extends CanvasLayer
 
 const PaletteScript := preload("res://scripts/palette.gd")
+const ControlsScript := preload("res://scripts/controls.gd")
 
 const LABEL_OFFSET_Y := 28.0   # px below the screen centre (JS src/interact.js)
 const RING_RADIUS := 14.0
@@ -13,6 +14,7 @@ const RING_STEPS := 48
 var _interactor: Node
 var _label: Label
 var _ring: Control
+var _dot: Control   # optional comfort dot at the screen centre (menu setting)
 
 func setup(interactor: Node) -> void:
 	_interactor = interactor
@@ -36,6 +38,19 @@ func _ready() -> void:
 	_ring.draw.connect(_draw_ring)
 	_ring.visible = false
 	add_child(_ring)
+	_dot = Control.new()
+	_dot.set_anchors_preset(Control.PRESET_CENTER)
+	_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dot.draw.connect(func():  # a small scuffed dot: dark under-stroke, paper-warm centre
+		_dot.draw_circle(Vector2.ZERO, 3.0, Color(PaletteScript.PANEL_DARK, 0.8))
+		_dot.draw_circle(Vector2.ZERO, 1.7, Color(PaletteScript.TEXT_PAPER, 0.85)))
+	add_child(_dot)
+	add_to_group("center_dot")  # Menu hides it while open and calls refresh() when the setting changes
+	refresh()
+
+func refresh() -> void:
+	if _dot != null:
+		_dot.visible = bool(Engine.get_meta("center_dot", false))
 
 func _process(_delta: float) -> void:
 	if _interactor == null:
@@ -43,7 +58,7 @@ func _process(_delta: float) -> void:
 	var it: Node = _interactor.aimed
 	var show_label := it != null
 	if show_label:
-		_label.text = "[E] " + String(it.prompt_text)
+		_label.text = "[%s] " % ControlsScript.label("interact") + String(it.prompt_text)
 	_label.visible = show_label
 	var holding: bool = _interactor.progress > 0.0
 	_ring.visible = holding

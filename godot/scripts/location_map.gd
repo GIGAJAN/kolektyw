@@ -6,6 +6,7 @@ extends Node3D
 
 const PaletteScript := preload("res://scripts/palette.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const ControlsScript := preload("res://scripts/controls.gd")
 const TravelScript := preload("res://scripts/travel.gd")
 const ScrapyardScript := preload("res://scripts/scrapyard_panel.gd")
 const MenuScrap := preload("res://scripts/menu_scrap.gd")
@@ -87,7 +88,7 @@ func _build_prompt() -> void:
 	hud.layer = 2
 	add_child(hud)
 	_label = Label.new()
-	_label.text = "[E]  Mapa wypraw"
+	_label.text = "[%s]  Mapa wypraw" % ControlsScript.label("interact")
 	_label.add_theme_color_override("font_color", PaletteScript.TEXT_PAPER)
 	_label.add_theme_color_override("font_outline_color", PaletteScript.PANEL_DARK)
 	_label.add_theme_constant_override("outline_size", 6)
@@ -240,6 +241,7 @@ func can_use() -> bool:
 
 func _process(_delta: float) -> void:
 	_label.visible = not _open and not _busy and can_use()
+	_label.text = "[%s]  Mapa wypraw" % ControlsScript.label("interact")
 
 func open() -> void:
 	if _open:
@@ -274,7 +276,7 @@ func _input(event: InputEvent) -> void:
 	if _open and k.physical_keycode == KEY_ESCAPE:
 		_close()
 		get_viewport().set_input_as_handled()
-	elif not _open and not _busy and k.physical_keycode == KEY_E and can_use():
+	elif not _open and not _busy and k.is_action_pressed("interact") and can_use():
 		open()
 		get_viewport().set_input_as_handled()
 
