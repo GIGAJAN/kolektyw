@@ -1,0 +1,3 @@
+PSX Furniture 1 - horror (main) by gravyassets (CC0 / public domain)
+https://gravyassets.itch.io/psx-furniture-1
+Resized to metres and recoloured to the Zlomiarz palette by godot/tools/restyle_props.gd.

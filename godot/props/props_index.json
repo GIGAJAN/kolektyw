@@ -1,0 +1,57 @@
+{
+  "kkryy_retro_interior/Bucket": [
+    0.33,
+    0.3,
+    0.34
+  ],
+  "kkryy_retro_interior/Burner": [
+    0.4,
+    0.06,
+    0.4
+  ],
+  "kkryy_retro_interior/MetalLockerStorage": [
+    0.65,
+    1.8,
+    0.63
+  ],
+  "kkryy_retro_interior/Shovel": [
+    0.32,
+    1.1,
+    0.12
+  ],
+  "kkryy_retro_interior/Tabel": [
+    1.06,
+    0.82,
+    1.6
+  ],
+  "psx_furniture_1/chest_of_drawers": [
+    0.9,
+    1.0,
+    0.5
+  ],
+  "psx_furniture_1/coat_stand": [
+    0.56,
+    1.75,
+    0.56
+  ],
+  "psx_furniture_1/dining_chair": [
+    0.43,
+    0.95,
+    0.42
+  ],
+  "psx_furniture_1/rug_rect": [
+    1.6,
+    0.01,
+    1.05
+  ],
+  "psx_furniture_1/tv_cabinet_crt": [
+    0.85,
+    0.99,
+    0.55
+  ],
+  "psx_furniture_1/writing_bureau": [
+    0.95,
+    1.1,
+    0.94
+  ]
+}

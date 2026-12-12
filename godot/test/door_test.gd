@@ -46,7 +46,7 @@ func _process(_delta: float) -> bool:
 			if not yard.get_node("PlaceDoor01").call("can_use"):
 				return _fail("courtyard door not usable when standing in front of it")
 			_press_e()
-			_wait = 60
+			_wait = 300  # with the hands the door waits 0.6 s for the push before it fades
 			_step = 2
 		2:
 			if root.get_node("Places").fading:
@@ -63,7 +63,9 @@ func _process(_delta: float) -> bool:
 			var door := cellar.get_node("PlaceDoor01")
 			if not door.call("can_use") and player.global_position.distance_to(door.global_position) > 3.5:
 				return _fail("cellar spawn is not in front of the exit door (%.2f m away)" % player.global_position.distance_to(door.global_position))
-			# Walk up to the cellar door (x=4.19) and press E.
+			# Walk up to the cellar door (x=4.19) and press E. E was still held through the switch and must not have
+			# used the door at the spawn (the player starts with the key counted as already down); let go, then press anew.
+			_release_e()
 			player.global_position = Vector3(2.6, 0.0, 1.6)
 			player.rotation.y = -PI / 2.0  # looking towards +x
 			(player.get_node("Head") as Node3D).rotation.x = 0.0
@@ -73,7 +75,7 @@ func _process(_delta: float) -> bool:
 			if not root.get_node("Cellar/PlaceDoor01").call("can_use"):
 				return _fail("cellar door not usable when standing in front of it")
 			_press_e()
-			_wait = 60
+			_wait = 300  # with the hands the door waits 0.6 s for the push before it fades
 			_step = 4
 		4:
 			if root.get_node("Places").fading:
@@ -89,6 +91,13 @@ func _press_e() -> void:
 	ev.physical_keycode = KEY_E
 	ev.keycode = KEY_E
 	ev.pressed = true
+	Input.parse_input_event(ev)
+
+func _release_e() -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_E
+	ev.keycode = KEY_E
+	ev.pressed = false
 	Input.parse_input_event(ev)
 
 func _fail(reason: String) -> bool:
