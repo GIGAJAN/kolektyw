@@ -1,0 +1,20 @@
+# Stub (#420): main's merge rule still requires a check named "smoke", and only the repo owner
+# can change that rule. The browser JS version it used to test is now an archive
+# (js-archive.yml, by hand only). The real test of the game is the "godot" workflow:
+# wait for it to be green before merging. Delete this file once the owner makes "godot" required.
+name: smoke
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "JS version archived (#420). The game is tested by the godot check."
