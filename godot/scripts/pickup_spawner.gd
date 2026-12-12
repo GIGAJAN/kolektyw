@@ -1,0 +1,21 @@
+# Puts the floor items of one place (data/pickups.json under <place id>) into the scene, minus those already picked up
+# (GameState "picked"). Added by bake_place.gd when pickups.json lists the place.
+extends Node3D
+
+const GameData := preload("res://scripts/game_data.gd")
+const PickupScript := preload("res://scripts/pickup_item.gd")
+
+@export var place_id := ""
+
+func _ready() -> void:
+	var gs := get_node("/root/GameState")
+	for p in GameData.load_data("pickups").get(place_id, []):
+		if gs.is_picked(place_id, String(p["id"])):
+			continue
+		var n := PickupScript.new()
+		n.item_id = String(p["item"])
+		n.spot_id = String(p["id"])
+		n.place_id = place_id
+		var pos := p["pos"] as Array
+		n.position = Vector3(pos[0], pos[1], pos[2])
+		add_child(n)

@@ -81,6 +81,7 @@ func _bake() -> int:
 	var site_look := _add_elevator_site()
 	_add_props()
 	_add_local_props()
+	_add_pickups()
 
 	var scene := PackedScene.new()
 	var err := scene.pack(_root)
@@ -444,6 +445,15 @@ func _add_local_props() -> void:
 		node.set_script(load(LOCAL_PROPS_SCRIPT))
 		node.set("place_id", _id)
 		_add(_root, node, "LocalProps")
+
+# data/pickups.json: floor items of this place (picked up with E into the bag), spawned at run time by pickup_spawner.gd.
+func _add_pickups() -> void:
+	var all := JSON.parse_string(FileAccess.get_file_as_string("res://data/pickups.json")) as Dictionary
+	if all.has(_id):
+		var node := Node3D.new()
+		node.set_script(load("res://scripts/pickup_spawner.gd"))
+		node.set("place_id", _id)
+		_add(_root, node, "Pickups")
 
 # Props are plain glbs (not the place look): embed their textures in the glb (like place glbs) instead of PNGs beside it.
 func _ensure_props_import(files: PackedStringArray) -> void:
