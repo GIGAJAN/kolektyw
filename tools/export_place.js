@@ -84,6 +84,12 @@ const PLACES = {
     }
     return { scene, colliders, spawn, far: FOG.camFar, walkMeshes, walkBoxes, toneMapping: THREE.ACESFilmicToneMapping, exposure: TORCH_TONE.exposure };
   },
+  // The raid place: the location's own create() (scene, fog, sky, spawn, tone mapping) with the building in it.
+  testBuilding: async () => {
+    const { testBuilding } = await import('../src/raid/testBuildingLocation.js');
+    const camera = new THREE.PerspectiveCamera(75, 16 / 9, 0.05, 400);
+    return testBuilding.create({ camera, isPlaying: () => true });
+  },
 };
 
 const THREE_TONEMAP = { [THREE.NoToneMapping]: 'none', [THREE.LinearToneMapping]: 'linear', [THREE.ReinhardToneMapping]: 'reinhard', [THREE.ACESFilmicToneMapping]: 'aces' };
