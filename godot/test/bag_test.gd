@@ -8,6 +8,8 @@ var _frames := 0
 var _place: Node
 var _gs: Node
 var _failed := false
+var _icon_wait := -1  # frames left before the icon check (the drawing happens on the next frames)
+var _icon_count := 0
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
@@ -23,6 +25,9 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	_frames += 1
+	if _icon_wait >= 0:
+		_icon_wait -= 1
+		return _icon_result() if _icon_wait < 0 else false
 	if _frames < 3:
 		return false
 	var pickups := _place.get_node_or_null("Pickups")
@@ -69,9 +74,64 @@ func _process(_delta: float) -> bool:
 	if _failed:
 		return true
 	DirAccess.remove_absolute("user://save.json")
-	print("BAG OK (pick, refuse over 20 kg, save+load, packing, drop + pick up again)")
+	_icon_setup()
+	return false
+
+# Stage 3: every item draws its icon (IconView) and the backpack draws at fill 0, 0.5 and 1.
+func _icon_setup() -> void:
+	var Icons := preload("res://scripts/bag_icons.gd")
+	Icons.draw_count = 0
+	Icons.shapes_drawn = []
+	Icons.record = true
+	var host := Control.new()
+	host.size = Vector2(2000, 2000)
+	root.add_child(host)
+	var ids: Array = GameData_items().keys()
+	_icon_count = ids.size()
+	for i in ids.size():
+		var v := Icons.IconView.new(String(ids[i]))
+		v.position = Vector2((i % 10) * 60, (i / 10) * 60)
+		v.size = Vector2(56, 56)
+		host.add_child(v)
+	# The backpack at three loads, with three icons peeking out.
+	for k in 3:
+		var pv := PackProbe.new()
+		pv.fill = [0.0, 0.5, 1.0][k]
+		pv.position = Vector2(k * 230, 300)
+		host.add_child(pv)
+	_icon_wait = 3
+
+func GameData_items() -> Dictionary:
+	return preload("res://scripts/game_data.gd").load_data("items")["ITEMS"]
+
+func _icon_result() -> bool:
+	var Icons := preload("res://scripts/bag_icons.gd")
+	# Items + 3 backpacks x 3 top icons.
+	var want := _icon_count + 9
+	if Icons.draw_count < want:
+		return _fail("icons drawn %d, expected at least %d (a draw path did not run)" % [Icons.draw_count, want])
+	for sh in Icons.shapes_drawn:
+		if not Icons.SHAPES.has(sh):
+			return _fail("unknown shape %s drawn" % sh)
+	if Icons.shape_of("no_such_item") != "box":
+		return _fail("unknown item should fall back to the plain box")
+	var seen := {}
+	for sh in Icons.shapes_drawn:
+		seen[sh] = true
+	for sh in ["coil", "bundle", "medal", "watch", "coins", "spoons", "tv", "radio", "board", "fridge", "relay"]:
+		if not seen.has(sh):
+			return _fail("shape %s never drawn" % sh)
+	Icons.record = false
+	DirAccess.remove_absolute("user://save.json")
+	print("BAG OK (pick, refuse over 20 kg, save+load, packing, drop + pick up again, %d icons + backpack at 3 loads)" % _icon_count)
 	quit(0)
 	return true
+
+# A backpack at a chosen fill, drawn straight from bag_icons.gd.
+class PackProbe extends Control:
+	var fill := 0.0
+	func _draw() -> void:
+		preload("res://scripts/bag_icons.gd").draw_backpack(self, Vector2(220, 270), fill, ["extension_cord", "old_radio", "medal"])
 
 # Stage 2: the bag window (packing, drop, drop survives save+load, picking it up again).
 func _window_checks() -> bool:

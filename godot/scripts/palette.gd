@@ -34,6 +34,11 @@ const NIGHT_SKY := Color("#0e1220")  # Night sky above the courtyard
 const GRASS_DULL := Color("#3d4232")  # Dull dark autumn grass (lawn outside the cellar windows)
 const CIRCUIT_GREEN := Color("#3d5a3a")  # Circuit-board green (electronics workbench)
 const GUARD_GREEN := Color("#4a4f3f")  # Guard-green canvas (backpack, kit)
+const GRID_FILLED := Color("#35302a")  # A filled square in the bag grid
+const GUARD_GREEN_DARK := Color("#41463a")  # Backpack flap and front pocket
+const COPPER_DARK := Color("#b8662e")  # Darker copper: medal centre, motor windings
+const BRASS_DARK := Color("#c8a050")  # Dull brass: every other coin in the stack
+const ALUMINIUM_LIGHT := Color("#c4c8c9")  # Bright aluminium: spoon bowls
 
 # Look up a ready flat material by file name (without .tres), e.g. Palette.material("brick").
 static func material(material_name: String) -> StandardMaterial3D:

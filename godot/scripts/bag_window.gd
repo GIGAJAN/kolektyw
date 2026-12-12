@@ -1,12 +1,13 @@
 # The bag window (Tab; Tab or Esc closes it). A port of src/raid/inventory.js: a grid where every piece takes as many
 # squares as it is big, details of the picked piece and a "Wyrzuć" button that puts it on the floor in front of you.
-# The grid is only for show: the WEIGHT (GameState.bag_capacity) is the one limit. Pieces are plain coloured rectangles
-# for now (real icons later). While open the game is paused (the player neither moves nor looks), the mouse is free and
+# The grid is only for show: the WEIGHT (GameState.bag_capacity) is the one limit. Every piece is a drawn icon (bag_icons.gd), the backpack
+# on the left bulges with the load. While open the game is paused (the player neither moves nor looks), the mouse is free and
 # the interact prompt is hidden. Look: paper sheet of the menus (menu_sheet.gd), colours from palette.gd.
 # Added by player.gd next to the BagHud; the player is our parent.
 extends CanvasLayer
 
 const GameData := preload("res://scripts/game_data.gd")
+const BagIcons := preload("res://scripts/bag_icons.gd")
 const MenuScrap := preload("res://scripts/menu_scrap.gd")
 const MenuSheet := preload("res://scripts/menu_sheet.gd")
 const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
@@ -122,6 +123,11 @@ func _fill() -> void:
 	g.names = _short_names(bag)
 	g.colours = _colours(bag)
 	g.custom_minimum_size = Vector2(g.cols * g.cell, g.rows * g.cell)
+	for p in g.placed:  # a drawn icon per piece (clipped to its square)
+		var iv := BagIcons.IconView.new(String(bag[p["index"]]))
+		iv.position = Vector2(p["x"] * g.cell + 2, p["y"] * g.cell + 2)
+		iv.size = Vector2(p["w"] * g.cell - 4, p["h"] * g.cell - 4)
+		g.add_child(iv)
 	g.picked.connect(select)
 	_content.add_child(g)
 
@@ -129,6 +135,9 @@ func _left_column(bag: Array) -> Control:
 	var col := VBoxContainer.new()
 	col.custom_minimum_size = Vector2(280, 0)
 	col.add_theme_constant_override("separation", 8)
+	var pack := BagIcons.PackView.new()  # the backpack, bulging with the load
+	pack.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(pack)
 	col.add_child(_label("Torba: %s / %s kg" % [_fmt(_gs.bag_weight()), _fmt(_gs.bag_capacity())], 26, Palette.RUST, _font))
 	col.add_child(_label("Rzeczy: %d" % bag.size(), 19, Palette.PANEL_DARK, _font))
 	if selected >= 0 and selected < bag.size():
@@ -299,12 +308,9 @@ class Grid extends Control:
 				draw_rect(Rect2(x * cell, y * cell, cell, cell), line, false, 1.5)
 		for p in placed:
 			var r := Rect2(p["x"] * cell + 2, p["y"] * cell + 2, p["w"] * cell - 4, p["h"] * cell - 4)
-			var col: Color = colours[p["index"]]
-			draw_rect(r, col)
+			draw_rect(r, Palette.GRID_FILLED)  # the square behind the picture (icons are child nodes)
 			var sel: bool = p["index"] == selected
 			draw_rect(r, Palette.BRASS if sel else Palette.PANEL_DARK, false, 4.0 if sel else 2.0)
-			var ink := Palette.PANEL_DARK if col.get_luminance() > 0.45 else Palette.TEXT_PAPER
-			draw_multiline_string(font, r.position + Vector2(3, 14), String(names[p["index"]]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 6, 11, 3, ink)
 
 	func _gui_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
