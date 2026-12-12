@@ -4,7 +4,8 @@
 # Output: res://scenes/places/<id>.tscn  = the glb (look), box colliders, lights, WorldEnvironment (fog, tonemap, sky),
 #         Marker3D "Spawn" and the Player placed at the spawn, looking at the JS "lookAt" point,
 #         the PS1 screen effect (RetroPass), and what data/place_setup.json lists for the place:
-#         doors (PlaceDoor), ambience (Sounds), dust (DustHaze), and a night-sky shader.
+#         doors (PlaceDoor), ambience (Sounds), dust (DustHaze), a night-sky shader, and the space elevator build site
+#         (ElevatorSite: its own glb + the json "stageColliders", scripts/elevator_site.gd shows the chosen stage).
 # Re-runnable: it overwrites the .tscn. Look only: no game logic.
 extends SceneTree
 
@@ -18,6 +19,7 @@ const RETRO_SCRIPT := "res://scripts/retro_pass.gd"
 const DOOR_SCRIPT := "res://scripts/place_door.gd"
 const SOUNDS_SCRIPT := "res://scripts/place_sounds.gd"
 const DUST_SCRIPT := "res://scripts/dust_haze.gd"
+const SITE_SCRIPT := "res://scripts/elevator_site.gd"
 
 var _id := ""
 var _data: Dictionary = {}
@@ -48,6 +50,9 @@ func _bake() -> int:
 	_setup = (JSON.parse_string(FileAccess.get_file_as_string(SETUP)) as Dictionary).get(_id, {}) as Dictionary
 	if not _ensure_import(glb):
 		return 1
+	var site_cfg := _setup.get("elevatorSite", {}) as Dictionary
+	if not site_cfg.is_empty() and not _ensure_import("res://places/%s/%s.glb" % [_id, site_cfg["glb"]]):
+		return 1
 	var packed_look := ResourceLoader.load(glb, "PackedScene", ResourceLoader.CACHE_MODE_REPLACE) as PackedScene
 	if packed_look == null:
 		push_error("cannot load %s" % glb)
@@ -68,6 +73,7 @@ func _bake() -> int:
 	_add_doors()
 	_add_sounds()
 	_add_dust()
+	var site_look := _add_elevator_site()
 
 	var scene := PackedScene.new()
 	var err := scene.pack(_root)
@@ -81,6 +87,8 @@ func _bake() -> int:
 		push_error("save failed: %d" % err)
 		return 1
 	_report_colours(look)
+	if site_look != null:
+		_report_colours(site_look)
 	print("BAKE OK: %s (%d colliders, %d lights, spawn yaw %.1f deg)" % [out, (_data["colliders"] as Array).size(), (_data["lights"] as Array).size(), rad_to_deg(yaw_pitch.x)])
 	_root.free()
 	return 0
@@ -157,7 +165,7 @@ func _add_colliders() -> void:
 	if _data.get("ceiling") != null:
 		_add_box(holder, "Ceiling", Vector3(0, float(_data["ceiling"]) + 0.5, 0), Vector3(200, 1, 200))
 
-func _add_box(parent: Node, node_name: String, center: Vector3, size: Vector3) -> void:
+func _add_box(parent: Node, node_name: String, center: Vector3, size: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = center
 	_add(parent, body, node_name)
@@ -166,6 +174,7 @@ func _add_box(parent: Node, node_name: String, center: Vector3, size: Vector3) -
 	box.size = size
 	shape.shape = box
 	_add(body, shape, "Shape")
+	return body
 
 # --- lights ----------------------------------------------------------------------------------
 
@@ -361,6 +370,33 @@ func _add_dust() -> void:
 	dust.set_script(load(DUST_SCRIPT))
 	dust.set("place_id", _id)
 	_add(_root, dust, "DustHaze")
+
+# place_setup.json "elevatorSite": the build site (scripts/elevator_site.gd) with its own glb, and the json "stageColliders"
+# (boxes that are solid from a given stage on; the script switches them with the stage). Returns the glb instance (or null).
+func _add_elevator_site() -> Node:
+	var cfg := _setup.get("elevatorSite", {}) as Dictionary
+	if cfg.is_empty():
+		return null
+	var packed := ResourceLoader.load("res://places/%s/%s.glb" % [_id, cfg["glb"]], "PackedScene", ResourceLoader.CACHE_MODE_REPLACE) as PackedScene
+	if packed == null:
+		push_error("cannot load the elevator site glb")
+		return null
+	var site := Node3D.new()
+	site.set_script(load(SITE_SCRIPT))
+	site.set("stage", int(cfg.get("stage", 0)))
+	_add(_root, site, "ElevatorSite")
+	var look := packed.instantiate()
+	look.name = "Look"
+	site.add_child(look)
+	look.owner = _root
+	var holder := Node3D.new()
+	_add(site, holder, "Colliders")
+	var n := 0
+	for c in _data.get("stageColliders", []):
+		n += 1
+		var body := _add_box(holder, "StageCollider%02d" % n, _v3(c["center"]), _v3(c["size"]))
+		body.set_meta("from_stage", int(c["from"]))
+	return look
 
 # --- palette report -------------------------------------------------------------------------
 

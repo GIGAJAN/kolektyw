@@ -36,6 +36,7 @@ function between(parent, a, b, thickness, material, round = false) {
 
 export function createElevatorSite() {
   const root = new THREE.Group();
+  root.name = 'ElevatorSite';
   root.position.set(SITE.x, 0, SITE.z);
   const H = SITE.towerHeight, half = SITE.slab / 2;
 
@@ -49,6 +50,7 @@ export function createElevatorSite() {
     box(ground, 0.06, 0.9, 0.06, x, 0.45, z, stakeMat);
     box(ground, 0.2, 0.12, 0.02, x + 0.1, 0.8, z, chalk); // a strip of cream tape
   }
+  ground.name = 'Marking'; // the node names are read by tools/export_place.js and godot/scripts/elevator_site.gd
   root.add(ground);
   const junk = new THREE.Group();
   const rust = std(0x5a3a26, 0.9, 0.5), steel = std(0x5f5d56, 0.7, 0.6), dirt = std(0x3e3022, 1);
@@ -65,6 +67,7 @@ export function createElevatorSite() {
   tyre.rotation.x = Math.PI / 2;
   tyre.position.set(1.4, 0.14, 0.5);
   junk.add(tyre);
+  junk.name = 'Junk';
   root.add(junk);
   root.updateMatrixWorld(true);
   const junkBox = new THREE.Box3().setFromObject(junk).expandByScalar(-0.15); // the leftover pile is solid from the start
@@ -210,6 +213,8 @@ export function createElevatorSite() {
     between(ropeToTower, a, b, 0.035, copperMat, true);
     parts[5].group.parent.add(ropeToTower);
   }
+  ropeToTower.name = 'Stage6_Rope';
+  ['Foundation', 'Tower', 'Power', 'Tether', 'Control', 'Launch'].forEach((n, i) => { parts[i].group.name = `Stage${i + 1}_${n}`; });
 
   // ---- what the player bumps into, and what E is aimed at ----
   const siteBox = new THREE.Box3();
