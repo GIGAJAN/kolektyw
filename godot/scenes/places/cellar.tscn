@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/retro_pass.gd" id="4_ujcui"]
 [ext_resource type="Script" path="res://scripts/place_door.gd" id="5_wxn84"]
 [ext_resource type="Script" path="res://scripts/place_sounds.gd" id="6_ahrnp"]
+[ext_resource type="Script" path="res://scripts/location_map.gd" id="7_mapbd"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_0vcbw"]
 size = Vector3(0.35, 2.4, 10.7)
@@ -370,3 +371,7 @@ script = ExtResource("6_ahrnp")
 place_id = "cellar"
 
 [editable path="Player"]
+
+[node name="MapBoard" type="Node3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.2, 1.45, 4.97)
+script = ExtResource("7_mapbd")
