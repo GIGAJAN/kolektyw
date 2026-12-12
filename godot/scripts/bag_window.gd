@@ -138,7 +138,7 @@ func _left_column(bag: Array) -> Control:
 	var pack := BagIcons.PackView.new()  # the backpack, bulging with the load
 	pack.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(pack)
-	col.add_child(_label("Torba: %s / %s kg" % [_fmt(_gs.bag_weight()), _fmt(_gs.bag_capacity())], 26, Palette.RUST, _font))
+	col.add_child(_label("Torba: %s / %s kg" % [_fmt(_gs.bag_weight()), _fmt(_gs.bag_capacity())], 22, Palette.RUST, _font))
 	col.add_child(_label("Rzeczy: %d" % bag.size(), 19, Palette.PANEL_DARK, _font))
 	if selected >= 0 and selected < bag.size():
 		var id := String(bag[selected])
@@ -203,7 +203,8 @@ func drop_selected() -> bool:
 # ---- helpers (static: the tests use them too) ----
 
 static func _fmt(kg: float) -> String:
-	return str(snappedf(kg, 0.1))
+	var r := snappedf(kg, 0.1)
+	return str(int(r)) if is_equal_approx(r, roundf(r)) else str(r)  # "20", not "20.0" (as in JS)
 
 # "miedź 0.4 kg, plastik 1.1 kg" (empty text for pieces with no "contains", like valuables).
 static func contents_text(item_id: String) -> String:

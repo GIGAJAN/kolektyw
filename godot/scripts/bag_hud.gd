@@ -49,7 +49,8 @@ func _refresh() -> void:
 	_label.visible = not (_gs.state["bag"] as Array).is_empty() or _place_has_pickups()
 
 func _fmt(kg: float) -> String:
-	return str(snappedf(kg, 0.1))
+	var r := snappedf(kg, 0.1)
+	return str(int(r)) if is_equal_approx(r, roundf(r)) else str(r)  # "20", not "20.0" (as in JS)
 
 func _place_has_pickups() -> bool:
 	var scene := get_tree().current_scene
