@@ -1,0 +1,156 @@
+# A cable running along a wall on little clips (the look of src/raid/cableRuns.js). Look at it, HOLD E, and it tears off the wall
+# into the bag. Spawned by pickup_spawner.gd for pickups.json entries that have "spot" ("wall" or "inWall").
+# With "snap": true the spot slides to the nearest wall face (port of snapToWall in src/raid/cableSpots.js, using the baked
+# colliders of the place) and the cable lies flat along it, facing into the room.
+extends Node3D
+
+const GameData := preload("res://scripts/game_data.gd")
+const InteractableScript := preload("res://scripts/interactable.gd")
+
+# Sheath colour, radius and cut-end metal per item (cableRuns.js STYLE).
+const STYLE := {
+	"extension_cord": [Color("#d9792b"), 0.016],
+	"telephone_cable": [Color("#7d8086"), 0.022],
+	"power_cable_copper": [Color("#1c1c1c"), 0.035],
+	"power_cable_aluminium": [Color("#1c1c1c"), 0.035],
+	"coax_cable": [Color("#e6e3d6"), 0.016],
+	"lead_sheathed_cable": [Color("#55585a"), 0.055],
+}
+const CLIP := Color("#2b2d27")    # little steel brackets
+const GROOVE := Color("#332c24")  # the dark channel cut in the plaster
+
+var item_id := ""
+var spot_id := ""
+var place_id := ""
+var kind := "wall"
+var snap := false
+var height := -1.0   # < 0: middle of the kind's height range
+var length := 0.0    # 0: runLength of the item
+var snapped := false  # true once the spot found a wall
+var normal := Vector3(0, 0, 1)
+var tear_seconds := 0.0
+
+func _ready() -> void:
+	var C: Dictionary = GameData.load_data("cableSpots")["CABLE_SPOTS"]
+	var item: Dictionary = GameData.load_data("items")["ITEMS"][item_id]
+	var hr: Array = C["heights"][kind]
+	var h := height if height >= 0.0 else (float(hr[0]) + float(hr[1])) * 0.5
+	var L := length if length > 0.0 else float((C["runLength"] as Dictionary).get(item_id, 1.7))
+	tear_seconds = float((C["tearSeconds"] as Dictionary)[kind]) + float(C["perKg"]) * float(item["weightKg"])
+	if snap:
+		var s := snap_to_wall(position.x, position.z, h, float(C["snapRadius"]), L)
+		if not s.is_empty():
+			snapped = true
+			position = Vector3(s["x"], 0.0, s["z"])
+			normal = Vector3(s["nx"], 0.0, s["nz"])
+			L = s["length"]
+	# Local frame: +X along the wall, +Y up, +Z out of the wall.
+	var up := Vector3.UP
+	basis = Basis(up.cross(normal), up, normal)
+	var st: Array = STYLE.get(item_id, [Color("#1c1c1c"), 0.03])
+	var r := float(st[1])
+	var o := r + float(C["wallGap"])
+	var mat := _mat(st[0])
+	var pts: Array[Vector3]
+	if kind == "inWall":  # pops out of the plaster at both ends, the middle lies in the groove
+		pts = [Vector3(-L * 0.5, h - 0.12, o + 0.05), Vector3(-(L * 0.5 - 0.25), h, o * 0.9), Vector3(L * 0.5 - 0.25, h, o * 0.9), Vector3(L * 0.5, h - 0.1, o + 0.05)]
+		_box(Vector3(L - 0.4, 0.09, 0.035), Vector3(0, h, 0.0175), _mat(GROOVE))
+	else:  # a straight run, the end drops down
+		pts = [Vector3(-L * 0.5, h, o), Vector3(L * 0.5, h, o), Vector3(L * 0.5, h - 0.55, o)]
+	for i in range(pts.size() - 1):
+		_segment(pts[i], pts[i + 1], r, mat)
+	var clip_every := float(C["clipEvery"])
+	var x := -L * 0.5 + clip_every * 0.5
+	while x < L * 0.5:
+		_box(Vector3(0.04, r * 2.0 + 0.04, 0.03), Vector3(x, h, o * 0.5), _mat(CLIP))
+		x += clip_every
+	var it := InteractableScript.new()
+	it.prompt_text = "Zerwij: " + String(item["name"])
+	it.hold_seconds = tear_seconds
+	it.add_box(Vector3(L, 0.5, 0.3), Vector3(0, h - 0.1, 0.12))
+	add_child(it)
+	it.used.connect(_on_used)
+
+func _on_used() -> void:
+	var gs := get_node("/root/GameState")
+	if gs.bag_add(item_id):  # too heavy: refused, the cable stays
+		gs.mark_picked(place_id, spot_id)
+		queue_free()
+
+func _mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 1.0
+	return m
+
+func _box(size: Vector3, pos: Vector3, m: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = size
+	mi.mesh = b
+	mi.material_override = m
+	mi.position = pos
+	add_child(mi)
+
+# A thin cylinder from a to b (local space).
+func _segment(a: Vector3, b: Vector3, r: float, m: Material) -> void:
+	var d := b - a
+	var mi := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = r
+	c.bottom_radius = r
+	c.height = d.length()
+	c.radial_segments = 6
+	c.rings = 1
+	mi.mesh = c
+	mi.material_override = m
+	mi.position = (a + b) * 0.5
+	var axis := Vector3.UP.cross(d.normalized())
+	if axis.length() > 0.001:
+		mi.basis = Basis(axis.normalized(), Vector3.UP.angle_to(d.normalized()))
+	add_child(mi)
+
+# Nearest wall face (of the baked colliders) within `radius` of (x, z) that stands at height y. Returns {} or
+# {x, z, nx, nz, length}: the point on the face the cable is centred on, the way the face looks, the run length that fits.
+func snap_to_wall(x: float, z: float, y: float, radius: float, length: float) -> Dictionary:
+	var path := "res://places/%s/%s.place.json" % [place_id, place_id]
+	if not FileAccess.file_exists(path):
+		return {}
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (data is Dictionary):
+		return {}
+	var best := {}
+	var best_d := INF
+	for c in (data as Dictionary).get("colliders", []):
+		var ctr: Array = c["center"]
+		var sz: Array = c["size"]
+		var min_v := Vector3(ctr[0] - sz[0] * 0.5, ctr[1] - sz[1] * 0.5, ctr[2] - sz[2] * 0.5)
+		var max_v := Vector3(ctr[0] + sz[0] * 0.5, ctr[1] + sz[1] * 0.5, ctr[2] + sz[2] * 0.5)
+		if max_v.y - min_v.y < 1.0 or min_v.y > y or max_v.y < y + 0.2:
+			continue
+		# [face coordinate, normal x, normal z, along range, along coordinate, face is on x?]
+		var faces := [
+			[min_v.x, -1, 0, min_v.z, max_v.z, z, true],
+			[max_v.x, 1, 0, min_v.z, max_v.z, z, true],
+			[min_v.z, 0, -1, min_v.x, max_v.x, x, false],
+			[max_v.z, 0, 1, min_v.x, max_v.x, x, false],
+		]
+		for f in faces:
+			var along := clampf(float(f[5]), float(f[3]), float(f[4]))
+			var px: float = f[0] if f[6] else along
+			var pz: float = along if f[6] else f[0]
+			var outside: float = (x - px) * float(f[1]) + (z - pz) * float(f[2])
+			if outside < -0.3:
+				continue
+			var d := Vector2(x - px, z - pz).length()
+			if d < radius and d < best_d:
+				best_d = d
+				best = {"f": f, "along": along}
+	if best.is_empty():
+		return {}
+	var f: Array = best["f"]
+	var span: float = float(f[4]) - float(f[3])
+	var len := maxf(0.6, minf(length, span - 0.2))
+	var cc := clampf(float(best["along"]), float(f[3]) + len * 0.5 + 0.1, float(f[4]) - len * 0.5 - 0.1)
+	var on_x: bool = f[6]
+	return {"x": f[0] if on_x else cc, "z": cc if on_x else f[0], "nx": float(f[1]), "nz": float(f[2]), "length": len}

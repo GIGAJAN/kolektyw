@@ -31,8 +31,8 @@ func _process(_delta: float) -> bool:
 	if _frames < 3:
 		return false
 	var pickups := _place.get_node_or_null("Pickups")
-	if pickups == null or pickups.get_child_count() != 3:
-		return _fail("expected 3 items on the floor, got %s" % (pickups.get_child_count() if pickups else "no Pickups node"))
+	if pickups == null or pickups.get_child_count() != 12:
+		return _fail("expected 12 items on the floor, got %s" % (pickups.get_child_count() if pickups else "no Pickups node"))
 	var cord := pickups.get_child(0)
 	var it: Node = cord.get_child(cord.get_child_count() - 1)
 	if not String(it.get("prompt_text")).begins_with("Podnieś: Przedłużacz"):
@@ -178,7 +178,7 @@ func _window_checks() -> bool:
 	if absf(pos[2] - 0.0) > 0.01 or absf(pos[0] - 1.0) > 0.01:  # player faces -Z: 1 m ahead of (1,0,1)
 		return _fail("dropped at %s, expected (1, 0, 0)" % [pos])
 	var pickups := _place.get_node("Pickups")
-	if pickups.get_child_count() != 4:
+	if pickups.get_child_count() != 13:
 		return _fail("dropped piece not in the world (%d children)" % pickups.get_child_count())
 	win.close()
 	if paused or win.is_open:
@@ -190,7 +190,7 @@ func _window_checks() -> bool:
 	if not _gs.load_game() or _gs.dropped_in("testBuilding").size() != 1:
 		return _fail("dropped piece not kept after load")
 	# Pick it up again: weight back, entry gone.
-	var node: Node = pickups.get_child(3)
+	var node: Node = pickups.get_child(12)
 	node.get_child(node.get_child_count() - 1).emit_signal("used")
 	if absf(_gs.bag_weight() - w0) > 1e-6 or not _gs.dropped_in("testBuilding").is_empty():
 		return _fail("picking the dropped medal up again: %.2f kg, dropped %d" % [_gs.bag_weight(), _gs.dropped_in("testBuilding").size()])

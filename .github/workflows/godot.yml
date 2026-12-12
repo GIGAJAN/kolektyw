@@ -87,6 +87,9 @@ jobs:
           godot --headless --path godot -s res://test/bag_test.gd 2>&1 | tee bag.log
           if ! grep -q "^BAG OK" bag.log; then echo "::error::no BAG OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" bag.log; then echo "::error::errors in the bag log"; exit 1; fi
+          godot --headless --path godot -s res://test/cable_test.gd 2>&1 | tee cable.log
+          if ! grep -q "^CABLE OK" cable.log; then echo "::error::no CABLE OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" cable.log; then echo "::error::errors in the cable log"; exit 1; fi
           godot --headless --path godot -s res://test/stove_test.gd 2>&1 | tee stove.log
           if ! grep -q "^STOVE OK" stove.log; then echo "::error::no STOVE OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" stove.log; then echo "::error::errors in the stove log"; exit 1; fi

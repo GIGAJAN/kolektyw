@@ -2,6 +2,15 @@
   "testBuilding": [
     { "id": "it1", "item": "extension_cord", "pos": [-1.6, 0.0, 3.6] },
     { "id": "it2", "item": "telephone_cable", "pos": [0.2, 0.0, 3.2] },
-    { "id": "it3", "item": "medal", "pos": [-0.6, 0.0, 2.4] }
+    { "id": "it3", "item": "medal", "pos": [-0.6, 0.0, 2.4] },
+    { "id": "it4", "item": "old_radio", "pos": [-6.0, 0.0, 5.0] },
+    { "id": "it5", "item": "circuit_board", "pos": [3.0, 0.0, -5.5] },
+    { "id": "it6", "item": "scrap_rod", "pos": [6.6, 0.0, -6.0] },
+    { "id": "c1", "item": "extension_cord", "spot": "wall", "pos": [-7.6, 0.0, 3.0], "h": 1.3, "snap": true },
+    { "id": "c2", "item": "telephone_cable", "spot": "wall", "pos": [3.0, 0.0, 7.6], "h": 1.5, "snap": true },
+    { "id": "c3", "item": "power_cable_copper", "spot": "inWall", "pos": [-4.8, 0.0, -3.3], "h": 0.7, "snap": true },
+    { "id": "c4", "item": "power_cable_aluminium", "spot": "wall", "pos": [7.6, 0.0, -4.0], "h": 1.2, "snap": true },
+    { "id": "c5", "item": "coax_cable", "spot": "wall", "pos": [-6.0, 0.0, -7.6], "h": 1.7, "snap": true },
+    { "id": "c6", "item": "lead_sheathed_cable", "spot": "inWall", "pos": [5.7, 0.0, -3.0], "h": 0.8, "snap": true }
   ]
 }
