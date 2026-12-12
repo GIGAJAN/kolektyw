@@ -81,6 +81,9 @@ jobs:
           godot --headless --path godot -s res://test/door_test.gd 2>&1 | tee door.log
           if ! grep -q "^DOOR OK" door.log; then echo "::error::no DOOR OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" door.log; then echo "::error::errors in the door log"; exit 1; fi
+          godot --headless --path godot -s res://test/interact_test.gd 2>&1 | tee interact.log
+          if ! grep -q "^INTERACT OK" interact.log; then echo "::error::no INTERACT OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" interact.log; then echo "::error::errors in the interact log"; exit 1; fi
           godot --headless --path godot -s res://test/elevator_test.gd 2>&1 | tee elevator.log
           if ! grep -q "^ELEVATOR OK" elevator.log; then echo "::error::no ELEVATOR OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" elevator.log; then echo "::error::errors in the elevator log"; exit 1; fi
