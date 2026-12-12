@@ -6,7 +6,7 @@
     "concrete": "CONCRETE", "darkConcrete": "CONCRETE_DARK", "tar": "TAR", "dirt": "DIRT", "fence": "FENCE_GREY",
     "glass": "GLASS_DIRTY", "steel": "STEEL_DARK", "coal": "COAL", "asphalt": "ASPHALT", "grass": "GRASS_DULL",
     "thicket": "GRASS_DARK", "allotment": "GRASS_LIGHT", "mud": "MUD", "gravel": "CONCRETE_DARK", "ballast": "BALLAST",
-    "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE"
+    "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "sleeper": "WOOD_DARK", "locoGreen": "LOCO_GREEN", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE"
   },
 
   "wallT": 0.4,
@@ -14,8 +14,8 @@
   "innerH": 4,
 
   "height": {
-    "halaWag": 10, "halaLok": 10, "lakiernia": 10, "warsztaty": 10, "przybudowka": 6, "kuznia": 7, "socjal": 4, "zaplecze": 4,
-    "odlewnia": 9, "biuro": 10, "lokomotywownia": 8, "magazyn": 7, "kotlownia": 6, "kantor": 7, "garaz": 5.5,
+    "halaWag": 10, "halaLok": 10, "lakiernia": 10, "warsztaty": 10, "przybudowka": 6, "kuznia": 7, "socjal": 4, "zaplecze": 10,
+    "odlewnia": 14, "biuro": 10, "lokomotywownia": 8, "magazyn": 7, "kotlownia": 6, "kantor": 7, "garaz": 5.5,
     "stolowka": 4.5, "magMat": 4.5, "g1_*": 2.6, "g2_*": 2.6, "g2b_*": 2.6, "garMur": 3
   },
   "heightDefault": 3.2,
@@ -24,12 +24,13 @@
     "stolowka": { "1": 4.5 },
     "magMat": { "1": 4.5 },
     "garaz": { "1": 3.5 },
-    "lokomotywownia": { "1": 5, "2": 5 }
+    "lokomotywownia": { "1": 5, "2": 5 },
+    "odlewnia": { "1": 9, "2": 11 }
   },
 
   "wallColor": {
     "biuro": "silicate", "portiernia": "silicate", "kantor": "silicate", "budkaWag": "silicate", "sprez": "silicate",
-    "pompownia": "silicate", "stolowka": "silicate", "magMat": "silicate", "socjal": "silicate", "zaplecze": "silicate",
+    "pompownia": "silicate", "stolowka": "silicate", "magMat": "silicate", "socjal": "silicate",
     "g1_*": "rust", "g2_*": "rust", "g2b_*": "rust",
     "garMur": "plaster", "magFarb": "plaster", "garaz": "plaster", "piaskownica": "plaster"
   },
@@ -39,30 +40,63 @@
 
   "roof": {
     "halaWag": "saw", "halaLok": "saw", "warsztaty": "saw",
-    "odlewnia": "gable", "magazyn": "gable", "lokomotywownia": "gable"
+    "odlewnia": "none", "magazyn": "gable", "lokomotywownia": "gable"
+  },
+  "roofGroups": [
+    {
+      "_comment": "One continuous sawtooth roof over the whole repair-works hall block (the item rects are merged where they share x0/x1 and touch in z). The zaplecze stands as tall as the halls under it; its rooms get a ceiling at innerH (stage 5 makes the antresola walkable). pitch 5.6 gives teeth of 5.58 m over the 50.2 m hall row and 5.5 m over the 22 m workshops, so the two pieces read as one roof.",
+      "id": "halaZespol", "ids": ["lakiernia", "halaWag", "zaplecze", "halaLok", "warsztaty"], "kind": "saw", "h": 10, "pitch": 5.6
+    }
+  ],
+  "foundry": {
+    "_comment": "Foundry (odlewnia) exterior, built by scripts/depot6/depot6_foundry.gd (all visual, no colliders). Windows: [wall side W/E/S/N, wall face coordinate, centre along the wall, width, y bottom, y top of the glass, 1 = segmental arch on top].",
+    "slabT": 0.25, "brokenSeed": 1913,
+    "hall": { "x0": -46, "x1": -30, "z0": 109, "z1": 140, "eave": 14, "rise": 4.5, "ridgeX": -38, "overhang": 0.3, "gableT": 0.4 },
+    "lantern": [-39.5, -36.5, 17.3, 18.9, 112, 137, 0.4, 0.2],
+    "annex": { "x0": -30, "x1": -22, "z0": 109, "z1": 131, "yLow": 9.0, "yHigh": 9.8 },
+    "topialnia": [-30, -24, 131, 138, 11.0],
+    "cupola": [-25.5, 133.0, 0.7, 11.0, 20.0, 1.0, 1.0],
+    "gate": [-41, -35, 6.5, 0.3, 0.1],
+    "cornice": { "h": 0.3, "out": 0.12 },
+    "gables": [[140, 1], [109, -1]],
+    "oculus": { "x": -38, "y": 16.0, "glassR": 1.4, "ringR": 1.75 },
+    "gablePilasters": { "x": [-45.7, -41.6, -34.4, -30.3], "corner": [true, false, false, true], "w": 0.6, "out": 0.25, "cornerTop": 15.0, "cap": [0.8, 0.5] },
+    "rake": [0.3, 0.1],
+    "belt": [7.0, 7.3, 0.12],
+    "window": { "glassT": 0.06, "glassOut": 0.03, "mullion": 0.07, "mullionOut": 0.04, "barEvery": 0.9, "sillH": 0.12, "sillOut": 0.12, "archRise": 0.35, "archBand": 0.25, "brokenShare": 0.1 },
+    "windows": [
+      ["W", -46, 115, 3.0, 2.0, 11.0, 1], ["W", -46, 121, 3.0, 2.0, 11.0, 1], ["W", -46, 127, 3.0, 2.0, 11.0, 1], ["W", -46, 133, 3.0, 2.0, 11.0, 1],
+      ["N", 140, -43.65, 2.4, 1.5, 12.6, 1], ["N", 140, -32.35, 2.4, 1.5, 12.6, 1], ["N", 140, -38, 4.4, 7.8, 12.6, 1, 0.5],
+      ["S", 109, -43.65, 2.4, 1.5, 12.6, 1], ["S", 109, -38, 3.0, 1.5, 12.6, 1], ["S", 109, -32.35, 2.4, 1.5, 12.6, 1],
+      ["E", -29.8, 113, 2.4, 10.4, 13.0, 0], ["E", -29.8, 119, 2.4, 10.4, 13.0, 0], ["E", -29.8, 125, 2.4, 10.4, 13.0, 0],
+      ["E", -22, 115, 1.8, 1.5, 7.0, 1], ["E", -22, 121, 1.8, 1.5, 7.0, 1], ["E", -22, 127.5, 1.8, 1.5, 7.0, 1],
+      ["S", 109, -26, 1.8, 1.5, 7.0, 1]
+    ]
   },
   "roofFlatT": 0.25,
   "saw": { "pitch": 6, "rise": 2.5, "glassT": 0.06 },
   "gableRise": 3,
 
+  "noPilasters": [["odlewnia", "N"], ["odlewnia", "S"]],
   "pilaster": { "minH": 6, "every": 6, "along": 0.6, "out": 0.25 },
 
   "door": { "top": 2.2, "gateTop": 5, "gateTopLow": 4, "lowWall": 6, "autoWidth": 1.2 },
   "garageDoor": { "width": 2.4, "top": 2.2, "thick": 0.25, "side": { "g1_": "N", "g2_": "S", "g2b_": "S" } },
   "extraDoors": {
+    "odlewnia": [[-41, 140, -35, 140, 6.5], [-22, 124, -22, 125.2]],
     "lokomotywownia": [[56, -15.5, 56, -10.5, 5], [96, -15.5, 96, -10.5, 5], [56, -21.5, 56, -16.5, 5], [96, -21.5, 96, -16.5, 5]]
   },
   "doorOverride": {},
 
-  "patchColor": { "table": "darkConcrete", "waga": "concrete", "wegiel": "coal", "bund": "dirt" },
-  "patchKinds": ["lot", "scale", "table", "bund"],
+  "patchColor": { "waga": "concrete", "wegiel": "coal", "bund": "dirt" },
+  "patchKinds": ["lot", "scale", "bund"],
   "patchH": 0.06,
 
   "dockH": 1.2,
   "bund": { "h": 1.0, "t": 0.3, "gap": 1.5 },
   "tankVH": 10,
   "tankHR": 1.5,
-  "chimneyH": [25, 18],
+  "chimneyH": [25, 28],
   "wiata": { "y": 4.5, "t": 0.25, "post": 0.3, "rows": 3, "inset": 1.5 },
   "containerH": 2.6,
   "dystrH": 1.8,
@@ -84,9 +118,16 @@
   },
 
   "cells": {
-    "lakiernia": ["lakiernia"], "halaWag": ["halaWag"], "zaplecze": ["zaplecze"], "halaLok": ["halaLok"],
-    "warsztaty": ["warsztaty", "przybudowka"], "kuznia": ["kuznia", "socjal"]
+    "lakiernia": ["lakiernia"], "hale": ["halaWag", "zaplecze", "halaLok", "warsztaty", "przybudowka"], "kuznia": ["kuznia", "socjal"]
   },
+  "_cellsComment": "hale = one cell: the wagon hall, zaplecze, loco hall and workshops are open to each other (columns, see openWalls), so their interiors must show together. The paint shop keeps its fire wall (LOGISTICS in areas.json) and stays its own cell.",
+  "openWalls": [
+    { "ids": ["halaLok", "warsztaty"], "wallH": 0 },
+    { "ids": ["halaWag", "zaplecze"], "wallH": 4 },
+    { "ids": ["zaplecze", "halaLok"], "wallH": 4 }
+  ],
+  "_openWallsComment": "Shared walls replaced by a row of columns under a steel beam (one big hall under the saw roof). wallH > 0 keeps a low wall up to that height: the zaplecze rooms (ceiling at innerH 4) stand inside the hall, above them it is open.",
+  "columns": { "size": 0.5, "every": 6, "color": "concrete", "beamH": 0.8, "beamW": 0.4, "beamColor": "steel" },
   "openRange": 12,
   "cellCheckSeconds": 0.25,
   "floorH": 0.1,
@@ -96,10 +137,10 @@
     "_comment": "Zones switch off by distance with GeometryInstance3D.visibility_range_end (docs/DEPOT6_BUILD.md 3.2). Fog ends at ~50 m, so a zone is hidden when its NEAREST point is farther than 'range' (the generator adds the half-diagonal of each mesh, because Godot measures to the mesh centre). 'halls' keeps a longer range: the 10 m brick shells and the saw roofs are the silhouette of the map and must not pop.",
     "range": 60,
     "margin": 5,
-    "zoneRange": { "halls": 90, "foundry": 75, "shed": 75, "base": 0, "bounds": 0 },
+    "zoneRange": { "halls": 90, "foundry": 75, "shed": 75, "rolling": 75, "base": 0, "bounds": 0 },
     "noShadow": ["base", "ground", "tracks"],
     "cell": 40,
-    "zoneCell": { "base": 0, "ground": 64, "tracks": 64, "fences": 64 }
+    "zoneCell": { "base": 0, "ground": 128, "tracks": 64, "fences": 64 }
   },
 
   "ground": {
@@ -107,7 +148,7 @@
     "top": { "area": 0.05, "road": 0.07, "path": 0.09 },
     "areaColor": { "works": "dirt", "yardGround": "concrete", "thicket": "thicket", "allotment": "allotment", "cemetery": "gravel", "ditch": "mud" },
     "margin": 12,
-    "bushes": { "count": 7, "seed": 376 }
+    "bushes": { "count": 7, "seed": 376, "trackClear": 3.1, "tries": 12, "_trackClearComment": "a bush keeps this many metres (RAIL.clear) plus half its size from every track centre" }
   },
 
   "fence": {
@@ -117,8 +158,30 @@
   },
 
   "tracks": {
-    "_comment": "Old tracks only (tracks.json TRACKS with old:true): a ballast strip under two thin rails, no sleepers. Straight runs are merged into one strip. Gauge 1.52 m.",
-    "gauge": 1.52, "ballastW": 3.4, "ballastTop": 0.12, "railW": 0.08, "railTop": 0.2, "collinearEps": 0.002
+    "_comment": "ONE profile for every track (Depot6Tracks). Ballasted: ballast strip + sleepers + rails. Flush (tracks with a host hall, the wheelset, and the loco shed floor): a concrete bed + rails. railTop is 0.26 everywhere so wagons sit at one height. The bed top 0.095 hides under the hall floor (0.10) on purpose. Rails, beds and sleepers have no colliders. Gauge 1.52 m.",
+    "gauge": 1.52, "railW": 0.08, "railTop": 0.26, "collinearEps": 0.002,
+    "ballastW": 3.4, "ballastTop": 0.10, "railY0": 0.14,
+    "sleeperL": 2.6, "sleeperT": 0.26, "sleeperY0": 0.04, "sleeperY1": 0.14, "sleeperStep": 0.65,
+    "bedW": 3.0, "bedWNarrow": 2.4, "bedTop": 0.095, "flushRailY0": 0.095,
+    "stop": {
+      "_comment": "Buffer stop at a track end E, d points away from the track: posts, a beam and two buffers; one collider 0.6 deep behind E.",
+      "post": 0.25, "postH": 1.3, "beamLen": 2.4, "beamDeep": 0.35, "beamY0": 0.85, "buf": 0.35, "bufOut": 0.45, "bufY": 1.06, "bufHalf": 0.17, "bufAcross": 0.875,
+      "colDeep": 0.6, "colAcross": 2.6, "colH": 1.4
+    },
+    "lever": { "side": 2.0, "box": 0.4, "boxH": 0.9, "leverT": 0.06, "leverH": 1.0, "lean": 0.3, "weight": 0.25 },
+    "derailer": { "len": 0.5, "w": 0.25, "h": 0.12 },
+    "sidingId": "siding", "leverTurnout": "Z5"
+  },
+
+  "table": {
+    "_comment": "Transfer-table pit (#456): a hole in the ground with concrete walls INSIDE the TABLE rect, a floor, 4 rails, 2 ramps out at the north end, and a static walkable deck at the south dead end (moving it is a later issue). The deck plate top is 0.08 so the player rolls onto it from the ground (no step-up). Free height under the plate is 1.25 m: a crouched capsule (1.17) fits, a standing one does not.",
+    "floorY": -1.5, "floorT": 0.5, "wallT": 0.3, "copingW": 0.4, "copingH": 0.06,
+    "railX": [-29, -22, -16, -9], "railW": 0.2, "railH": 0.15,
+    "deck": {
+      "inset": 0.1, "plateY0": -0.1, "plateY1": 0.08, "girderT": 0.3, "girderY0": -0.25, "legY0": -1.35, "leg": 0.4,
+      "soleW": 0.2, "soleY1": 0.12
+    },
+    "ramps": { "xs": [-30.2, -7.8], "w": 1.2, "run": 2.6, "steps": 6, "slabT": 0.3 }
   },
 
   "bounds": { "wallH": 4, "wallT": 1, "groundDepth": 1 },

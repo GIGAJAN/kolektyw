@@ -50,6 +50,9 @@ func _run() -> void:
 	_test_fences()
 	_test_reachable()
 	_test_cells()
+	_test_group_roof()
+	_test_columns()
+	_test_foundry()
 	_finish()
 
 func _hit(from: Vector3, to: Vector3) -> bool:
@@ -99,7 +102,7 @@ func _test_walls_and_doors() -> void:
 	_check(_hit(Vector3(-91, 1, 42.5), Vector3(-85, 1, 42.5)), "wagon hall west wall does not block at z 42.5")
 	_check(_capsule_blocked(-87.8, 41.5), "capsule query does not see the wagon hall west wall (the door checks below would prove nothing)")
 	# A gate in the east wall (x -34, z 32.75..37.25, 5 m high): free at 1 m, the lintel blocks at 6 m.
-	_check(not _hit(Vector3(-31, 1, 35), Vector3(-37, 1, 35)), "wagon hall east gate is blocked at 1 m")
+	_check(not _hit(Vector3(-31, 1, 35), Vector3(-35.2, 1, 35)), "wagon hall east gate is blocked at 1 m")  # a covered wagon stands behind it from x -36 (rolling.json)
 	_check(_hit(Vector3(-31, 6, 35), Vector3(-37, 6, 35)), "no lintel above the wagon hall east gate")
 	# Every door of the generator (halls, back rooms, garages, huts, shed track gaps) must let the capsule through.
 	var doors: Array = _builder.info["doors"]
@@ -163,7 +166,7 @@ func _test_reachable() -> void:
 			reached += 1
 			queue.append(n)
 	print("walkable flood fill: %d cells reached in %d ms" % [reached, Time.get_ticks_msec() - t0])
-	for place in [["wagon hall inside", -60.0, 42.0], ["paint shop inside", -60.0, 27.0], ["loco hall inside", -60.0, 65.0],
+	for place in [["wagon hall inside", -60.0, 38.5], ["paint shop inside", -60.0, 24.8], ["loco hall inside", -60.0, 65.0],
 			["back-rooms corridor", -60.0, 56.3], ["workshops", -65.0, 84.0], ["forge", -30.0, 85.0], ["foundry yard", -40.0, 143.5],
 			["garage alley", 50.0, 67.0], ["inside the garage row", -0.0, 0.0], ["station platform side", -30.0, -9.0],
 			["loco shed inside", 75.0, -15.0], ["fuel bund inside", 20.0, 137.0], ["warehouse yard", 80.0, 50.0], ["graveyard", 60.0, 112.0],
@@ -176,11 +179,11 @@ func _test_reachable() -> void:
 
 func _test_cells() -> void:
 	var lak: Variant = _builder.cells.get_cell("lakiernia")
-	var wag: Variant = _builder.cells.get_cell("halaWag")
-	_check(lak != null and wag != null, "cells lakiernia / halaWag missing")
+	var wag: Variant = _builder.cells.get_cell("hale")
+	_check(lak != null and wag != null, "cells lakiernia / hale missing")
 	if lak == null or wag == null:
 		return
-	_check(_builder.cells.cells.size() == 6, "expected 6 hall cells, have %d" % _builder.cells.cells.size())
+	_check(_builder.cells.cells.size() == 3, "expected 3 hall cells, have %d" % _builder.cells.cells.size())
 	_player.global_position = Vector3(31.5, 0.02, 33)  # outside the east gate, far from every hall
 	_builder.update_cells()
 	for c in _builder.cells.cells:
@@ -208,3 +211,48 @@ func _finish() -> void:
 		for f in _fails:
 			printerr("DEPOT6 FAIL: " + f)
 		quit(1)
+
+# One continuous sawtooth roof over the hall block (shells.json roofGroups): the hall row lakiernia..halaLok is ONE roof
+# strip (z 23..73.2, so the low zaplecze is under it too) and the workshops a second strip at the same height.
+func _test_group_roof() -> void:
+	var gr: Array = _builder.info.get("group_roofs", [])
+	_check(gr.size() == 2, "expected 2 group roof strips over the hall block, have %d" % gr.size())
+	var row := false
+	for r in gr:
+		if is_equal_approx(r["z0"], 23.0) and is_equal_approx(r["z1"], 73.2) and is_equal_approx(r["h"], 10.0):
+			row = true
+	_check(row, "the hall row (lakiernia, hala wagonowa, zaplecze, hala lokomotyw) is not one roof at 10 m")
+
+# Walls between the halls are rows of columns now (shells.json openWalls): you walk from the loco hall into the workshops
+# between two columns, a column itself blocks, and the zaplecze keeps a 4 m wall with the hall open above it.
+func _test_columns() -> void:
+	var sp := _space
+	var ray := func(a: Vector3, b: Vector3) -> bool:
+		var q := PhysicsRayQueryParameters3D.create(a, b)
+		q.exclude = [_player.get_rid()]
+		return not sp.intersect_ray(q).is_empty()
+	_check(not ray.call(Vector3(-62, 1.0, 70), Vector3(-62, 1.0, 76)), "loco hall -> workshops is still walled at x -62 (should be open between columns)")
+	_check(ray.call(Vector3(-65, 1.0, 70), Vector3(-65, 1.0, 76)), "no column at x -65 on the loco hall / workshops line")
+	_check(ray.call(Vector3(-62, 1.0, 50), Vector3(-62, 1.0, 54)), "the zaplecze lost its low wall towards the wagon hall")
+	_check(not ray.call(Vector3(-62, 6.0, 50), Vector3(-62, 6.0, 54)), "the wagon hall is still walled above the zaplecze (6 m)")
+
+# Foundry (odlewnia): the north lorry gate is free at 1 m with a lintel above it, windows did not open the west wall,
+# and the building has only its two data doors (no auto door).
+func _test_foundry() -> void:
+	var gate_ok := false
+	var foundry_doors := 0
+	for d in _builder.info["doors"]:
+		if absf(d["z"] - 140.0) < 0.01 and d["axis"] == "x" and absf(d["x"] + 38.0) < 0.01:
+			gate_ok = true
+		if d["x"] < -21.9 and d["x"] > -46.1 and d["z"] > 108.9 and d["z"] < 140.1:
+			foundry_doors += 1
+	_check(gate_ok, "foundry north gate is not in the door list")
+	_check(foundry_doors == 2, "foundry has %d doors (expected the gate and the annex door)" % foundry_doors)
+	_check(not _capsule_blocked(-38.0, 139.8), "foundry gate is blocked for the capsule")
+	_check(not _hit(Vector3(-38.0, 1, 143), Vector3(-38.0, 1, 137)), "1 m ray through the foundry gate hits something")
+	_check(_hit(Vector3(-38.0, 7.5, 143), Vector3(-38.0, 7.5, 137)), "no lintel above the foundry gate")
+	var q := PhysicsRayQueryParameters3D.create(Vector3(-50, 4, 124), Vector3(-40, 4, 124))
+	q.exclude = [_player.get_rid()]
+	var hit := _space.intersect_ray(q)
+	_check(not hit.is_empty() and absf(hit["position"].x + 46.0) < 0.1, "west wall of the foundry is not at x -46 (windows opened it?)")
+	print("foundry checks OK")

@@ -88,7 +88,7 @@ static func layout(rects: Array) -> Array:
 				if same and absf(r["h"] - o["h"]) < 0.01:
 					continue
 				segs.append({
-					"kind": "step" if same else "shared", "axis": axis, "c": c, "a0": a, "a1": b, "r": r,
+					"kind": "step" if same else "shared", "axis": axis, "c": c, "a0": a, "a1": b, "r": r, "other": o,
 					"base": minf(r["h"], o["h"]) if same else 0.0, "h": tall["h"], "color": tall["color"], "T": r["T"], "owner": r,
 				})
 			cover.sort_custom(func(p, q): return p[0] < q[0])
@@ -189,12 +189,34 @@ static func _mid(s: Dictionary) -> Vector2:
 	return Vector2(s["c"], m) if s["axis"] == "z" else Vector2(m, s["c"])
 
 # Build the wall boxes (with colliders) of every segment; zone_of(rect) -> Depot6Zone.
+# The openWalls entry for a shared segment between two of its ids, or {}.
+static func open_wall(s: Dictionary, cfg: Dictionary) -> Dictionary:
+	if s["kind"] != "shared":
+		return {}
+	for ow in cfg.get("openWalls", []):
+		var ids: Array = ow["ids"]
+		if ids.has(s["r"]["id"]) and ids.has(s["other"]["id"]) and s["r"]["id"] != s["other"]["id"]:
+			return ow
+	return {}
+
 static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictionary) -> void:
 	var P: Dictionary = cfg["pilaster"]
+	var col_lines := {}  # "axis|c" -> {axis, c, a0, a1, h, zone}: open walls become one row of columns per line
 	for s in segs:
 		if s["base"] > 0.0 and s["h"] <= s["base"]:
 			continue
 		var zone: Depot6Zone = zone_of.call(s["owner"])
+		var ow := open_wall(s, cfg)
+		if not ow.is_empty():
+			var key := "%s|%.2f" % [s["axis"], s["c"]]
+			var ln: Dictionary = col_lines.get(key, {"axis": s["axis"], "c": s["c"], "a0": s["a0"], "a1": s["a1"], "h": s["h"], "zone": zone})
+			ln["a0"] = minf(ln["a0"], s["a0"])
+			ln["a1"] = maxf(ln["a1"], s["a1"])
+			col_lines[key] = ln
+			if float(ow["wallH"]) <= 0.0:
+				continue
+			s = s.duplicate()
+			s["h"] = float(ow["wallH"])  # low wall (zaplecze rooms) under the open part
 		var ops := []
 		if s["kind"] != "step":
 			for d in doors:
@@ -217,6 +239,12 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 		# darker pilasters on the long outer faces of tall brick buildings
 		if s["kind"] != "outer" or s["color"] != "brick" or s["h"] < float(P["minH"]) or s["a1"] - s["a0"] < 2.0 * float(P["every"]):
 			continue
+		var own := false  # a building can draw its own pilasters on a side (foundry gables)
+		for np in cfg.get("noPilasters", []):
+			if np[0] == s["r"]["id"] and np[1] == s["side"]:
+				own = true
+		if own:
+			continue
 		var out_dir := -1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0
 		var along := float(P["along"])
 		var a: float = s["a0"] + float(P["every"]) / 2.0
@@ -233,3 +261,27 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 				else:
 					zone.box(a - along / 2.0, a + along / 2.0, 0.0, s["h"], f, g, "brickDark", false)
 			a += float(P["every"])
+	_columns(col_lines.values(), cfg)
+
+# A row of columns (solid) under a steel beam along each opened wall line; no column at the two ends (outer walls).
+static func _columns(lines: Array, cfg: Dictionary) -> void:
+	var cc: Dictionary = cfg["columns"]
+	var hs := float(cc["size"]) / 2.0
+	var bw := float(cc["beamW"]) / 2.0
+	for ln in lines:
+		var zone: Depot6Zone = ln["zone"]
+		var len: float = ln["a1"] - ln["a0"]
+		var n := maxi(1, roundi(len / float(cc["every"])))
+		var c: float = ln["c"]
+		var h: float = ln["h"]
+		for i in range(1, n):
+			var a: float = ln["a0"] + len * i / n
+			if ln["axis"] == "z":
+				zone.box(c - hs, c + hs, 0.0, h, a - hs, a + hs, cc["color"])
+			else:
+				zone.box(a - hs, a + hs, 0.0, h, c - hs, c + hs, cc["color"])
+		var y0 := h - float(cc["beamH"])
+		if ln["axis"] == "z":
+			zone.box(c - bw, c + bw, y0, h, ln["a0"], ln["a1"], cc["beamColor"], false)
+		else:
+			zone.box(ln["a0"], ln["a1"], y0, h, c - bw, c + bw, cc["beamColor"], false)

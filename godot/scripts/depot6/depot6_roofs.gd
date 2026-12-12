@@ -13,13 +13,57 @@ static func roof_for(zone: Depot6Zone, r: Dictionary, cfg: Dictionary) -> void:
 	match kind:
 		"saw": _saw(zone, r, color, cfg)
 		"gable": _gable(zone, r, color, cfg)
+		"none": pass  # the item builds its own roofs (odlewnia: depot6_foundry.gd)
 		_: zone.box(r["x0"], r["x1"], r["h"], r["h"] + float(cfg["roofFlatT"]), r["z0"], r["z1"], color, false)
 
+# Is this item under a shared group roof (shells.json roofGroups)? Then it gets no roof of its own.
+static func in_group(id: String, cfg: Dictionary) -> bool:
+	for g in cfg.get("roofGroups", []):
+		if (g["ids"] as Array).has(id):
+			return true
+	return false
+
+# Group roofs: the items' outer rects (not their parts) merged into strips that share x0/x1 and touch in z, each strip
+# one roof of the group's kind at the group's height. Returns the merged rects (for the tests).
+static func group_roofs(items: Array, zone_of: Callable, cfg: Dictionary) -> Array:
+	var out := []
+	for g in cfg.get("roofGroups", []):
+		var rs := []
+		var zone: Depot6Zone = null
+		for it in items:
+			if (g["ids"] as Array).has(it["id"]):
+				var q: Dictionary = it["rect"]
+				rs.append({"x0": float(q["x0"]), "x1": float(q["x1"]), "z0": float(q["z0"]), "z1": float(q["z1"])})
+				if zone == null:
+					zone = zone_of.call(it["id"])
+		rs.sort_custom(func(a, b): return a["z0"] < b["z0"])
+		var merged := []
+		for q in rs:
+			var hit := false
+			for m in merged:
+				if is_equal_approx(m["x0"], q["x0"]) and is_equal_approx(m["x1"], q["x1"]) and absf(m["z1"] - q["z0"]) < 0.01:
+					m["z1"] = q["z1"]
+					hit = true
+					break
+			if not hit:
+				merged.append(q.duplicate())
+		var ck: Variant = Depot6Walls.lookup(cfg["roofColor"], String(g["id"]))
+		var color: String = String(ck) if ck != null else String(cfg["roofColorDefault"])
+		for m in merged:
+			var r := {"id": g["id"], "item": {}, "h": float(g["h"]), "T": float(cfg["wallT"]),
+				"x0": m["x0"], "x1": m["x1"], "z0": m["z0"], "z1": m["z1"]}
+			match String(g["kind"]):
+				"saw": _saw(zone, r, color, cfg, float(g.get("pitch", cfg["saw"]["pitch"])))
+				"gable": _gable(zone, r, color, cfg)
+				_: zone.box(r["x0"], r["x1"], r["h"], r["h"] + float(cfg["roofFlatT"]), r["z0"], r["z1"], color, false)
+			out.append(r)
+	return out
+
 # Teeth ridges run along x, the glazed vertical face looks to +z (north).
-static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary) -> void:
+static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary, pitch_wanted := -1.0) -> void:
 	var sw: Dictionary = cfg["saw"]
 	var length: float = r["z1"] - r["z0"]
-	var n := maxi(1, roundi(length / float(sw["pitch"])))
+	var n := maxi(1, roundi(length / (pitch_wanted if pitch_wanted > 0.0 else float(sw["pitch"]))))
 	var pitch := length / n
 	var t := float(cfg["roofFlatT"])
 	var h: float = r["h"]

@@ -1,0 +1,32 @@
+{
+  "_comment": "Wagons and the shunter on the depot 6 tracks (#456). Heights are metres ABOVE railTop (shells.json tracks.railTop); lengths are over the buffers. `s` = distance of the wagon centre from the track's FIRST point along its polyline (tracks.json); the wagon is laid on the chord between its two bogie centres, so it follows curves. Everything is visual except ONE box collider per wagon (len x w, up to railTop + h). Wagons on a hall's tracks go into that hall's interior zone, the others into zone 'rolling'.",
+  "common": {
+    "bogieW": 2.2, "bogieTop": 0.85, "bogieColor": "steel", "frameW": 2.6, "frameColor": "steel", "roofColor": "steel", "roofT": 0.25, "roofInset": 0.1,
+    "buf": 0.35, "bufOut": 0.45, "bufY": 1.06, "bufHalf": 0.17, "bufAcross": 0.875, "bufColor": "steel", "wall": 0.1, "floorT": 0.1
+  },
+  "kinds": {
+    "coach": { "type": "closed", "len": 24.5, "body": 24.2, "w": 2.85, "h": 4.05, "floor": 1.25, "bogieAt": 8.5, "bogieLen": 3.0, "color": "locoGreen" },
+    "covered": { "type": "closed", "len": 14.0, "body": 13.0, "w": 2.9, "h": 4.0, "floor": 1.2, "bogieAt": 4.5, "bogieLen": 2.4, "color": "wagon" },
+    "open": { "type": "open", "len": 14.0, "body": 13.0, "w": 3.0, "h": 3.0, "floor": 1.2, "bogieAt": 4.3, "bogieLen": 2.4, "color": "rust" },
+    "loco": {
+      "type": "loco", "len": 14.2, "w": 3.1, "h": 4.3, "bogieAt": 4.0, "bogieLen": 2.4, "color": "locoGreen",
+      "frameY0": 1.0, "frameY1": 1.3, "hoodLen": 13.0, "hoodW": 2.6, "hoodTop": 3.2, "cabLen": 3.0, "cabW": 3.1, "cabAt": 2.5
+    }
+  },
+  "placements": [
+    { "track": "t1", "kind": "coach", "s": 28 },
+    { "track": "t2", "kind": "covered", "s": 11 },
+    { "track": "t2", "kind": "open", "s": 26 },
+    { "track": "t3", "kind": "coach", "s": 15.5 },
+    { "track": "t3", "kind": "coach", "s": 40.5 },
+    { "track": "t5", "kind": "loco", "s": 20 },
+    { "track": "t6", "kind": "covered", "s": 35 },
+    { "track": "siding", "kind": "covered", "s": 8 },
+    { "track": "siding", "kind": "covered", "s": 22.5 },
+    { "track": "whSiding", "kind": "covered", "s": 15 },
+    { "track": "whSiding", "kind": "covered", "s": 29 },
+    { "track": "whSiding", "kind": "open", "s": 43 },
+    { "track": "shed1", "kind": "loco", "s": 36 },
+    { "track": "shed2", "kind": "covered", "s": 46 }
+  ]
+}
