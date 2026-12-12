@@ -19,6 +19,12 @@ file**, so the plan and the game can never drift apart, and the 25 automatic che
 3. **Transfer table (przesuwnica) is static for now:** a deck you can walk on and hide under. Moving it is a later issue.
 4. **Accepted:** the manoeuvre past Z5 and the warehouse siding end in the fog (map stays 200 × 196 m); hall tracks
    hold 2 coaches or 3 goods wagons.
+5. **Godot (2026-12-12):** depot 6 is finished for the Godot version, before the guards (stage C of
+   `GODOT_GAMEPLAY_PLAN.md`). **The generator is written in GDScript** and reads `godot/data/depot6/*.json`
+   (decision 5 there). PR #377 (JS generator) is not merged; it is the reference for stage 3. Stages 3–8 below are
+   built in Godot; where this file names JS files (`src/raid/depot6/*`, `mergeStatic`, `obstacleGrid`, `lamps.js`),
+   read them as "the same job in Godot". The §2 budget and §3 rules still guide, but are measured in Godot
+   (a small perf script in `godot/test/`, made in stage 3).
 
 ## 2. Budget (the game must stay smooth)
 Measured with `tests/depot-perf.mjs` (stage 1), in a headless browser at fixed viewpoints, before and after every PR:

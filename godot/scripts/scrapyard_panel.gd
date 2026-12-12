@@ -16,6 +16,7 @@ var note := ""  # the green line under the table, e.g. "Sprzedano: Stal za 12 ru
 func _ready() -> void:
 	super._ready()
 	panel_width = 700.0
+	sheet_seed = 3
 	_gs = get_node("/root/GameState")
 
 func open() -> void:
@@ -69,7 +70,12 @@ func _fill() -> void:
 		var name_ink := Palette.BRASS if kg > 0.0 else Palette.TEXT_PAPER
 		var price_unit := "rub./g" if precious else "rub./kg"
 		grid.add_child(_cell(String(all[id]["name"]) + ("  (winda)" if needed.has(id) else ""), 15, name_ink))
-		grid.add_child(_cell("%s %s" % [Market.price_text(Market.price_of(_gs, id) / unit), price_unit], 15, Palette.TEXT_PAPER, true))
+		var price_txt := "%s %s" % [Market.price_text(Market.price_of(_gs, id) / unit), price_unit]
+		if absf(change) >= 5.0:  # a big move: yesterday's price crossed out by pen, today's written next to it
+			var old_txt := Market.price_text(Market.price_of(_gs, id) / unit / (1.0 + change / 100.0))
+			grid.add_child(RaggedLedger.corrected_price(old_txt, price_txt, _font, 15, _ink(Palette.TEXT_PAPER), absi(String(id).hash())))
+		else:
+			grid.add_child(_cell(price_txt, 15, Palette.TEXT_PAPER, true))
 		grid.add_child(_cell("%s %d%%" % ["·" if flat else ("+" if change > 0.0 else "-"), roundi(absf(change))], 15, arrow_ink, true))
 		grid.add_child(_cell(Market.format_need(id, kg) if kg > 0.0 else "-", 15, name_ink, true))
 		grid.add_child(_cell(Market.rub_text(Market.value_of(_gs, id, kg)) if kg > 0.0 else "", 15, Palette.TEXT_PAPER, true))
@@ -103,15 +109,15 @@ func _cell(text: String, size: int, ink: Color, right := false) -> Label:
 
 # "Sell or build": what the next elevator stage still needs, so selling metal you will need later is a conscious choice.
 func _elevator_box() -> Control:
-	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", _box(Palette.PANEL_DARK.lightened(0.08), Palette.WOOD, 1, 8))
-	var v := VBoxContainer.new()
-	box.add_child(v)
+	var box := VBoxContainer.new()  # no frame: a tape label and typed lines under it
+	var v := box
 	var stage := Elevator.current_stage(_gs)
 	if stage.is_empty():
 		v.add_child(_label("Winda gotowa. Nic już nie trzeba.", 14, Palette.GOOD_GREEN))
 		return box
-	v.add_child(_label("WINDA, etap %d/%d: %s" % [Elevator.stage_index(_gs) + 1, Elevator.stages().size(), stage["name"]], 15, Palette.BRASS))
+	var tape := RaggedUI.tape_label("WINDA, etap %d/%d: %s" % [Elevator.stage_index(_gs) + 1, Elevator.stages().size(), stage["name"]], 4, 15, _font)
+	tape.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN  # keep its own width, not stretched over the sheet
+	v.add_child(tape)
 	var parts: Array = []
 	var missing := Elevator.still_needed(_gs)
 	for id in missing.keys():
