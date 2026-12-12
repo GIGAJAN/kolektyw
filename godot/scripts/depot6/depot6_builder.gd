@@ -129,6 +129,7 @@ func _build() -> void:
 	Depot6Props.tanks(zones["tanks"], bld["TANKS"], cfg)
 	Depot6Props.chimney(zones["strip"], bld["CHIMNEYS"], 0, cfg)
 	Depot6Props.chimney(zones["foundry"], bld["CHIMNEYS"], 1, cfg)
+	Depot6Foundry.build(zones["foundry"], cfg)
 
 	# 3. hall cell interiors (own nodes, switched by update_cells())
 	var rects_by_id := {}

@@ -24,7 +24,8 @@
     "stolowka": { "1": 4.5 },
     "magMat": { "1": 4.5 },
     "garaz": { "1": 3.5 },
-    "lokomotywownia": { "1": 5, "2": 5 }
+    "lokomotywownia": { "1": 5, "2": 5 },
+    "odlewnia": { "1": 6, "2": 7 }
   },
 
   "wallColor": {
@@ -39,7 +40,7 @@
 
   "roof": {
     "halaWag": "saw", "halaLok": "saw", "warsztaty": "saw",
-    "odlewnia": "gable", "magazyn": "gable", "lokomotywownia": "gable"
+    "odlewnia": "none", "magazyn": "gable", "lokomotywownia": "gable"
   },
   "roofGroups": [
     {
@@ -47,6 +48,28 @@
       "id": "halaZespol", "ids": ["lakiernia", "halaWag", "zaplecze", "halaLok", "warsztaty"], "kind": "saw", "h": 10, "pitch": 5.6
     }
   ],
+  "foundry": {
+    "_comment": "Foundry (odlewnia) exterior, built by scripts/depot6/depot6_foundry.gd (all visual, no colliders). Windows: [wall side W/E/S/N, wall face coordinate, centre along the wall, width, y bottom, y top of the glass, 1 = segmental arch on top].",
+    "slabT": 0.25, "brokenSeed": 1913,
+    "hall": { "x0": -46, "x1": -31, "z0": 112, "z1": 139, "eave": 9, "rise": 3, "ridgeX": -38.5, "overhang": 0.3, "gableT": 0.4 },
+    "lantern": [-40, -37, 11.0, 12.4, 115, 136, 0.4, 0.2],
+    "annex": { "x0": -31, "x1": -23, "z0": 112, "z1": 130, "yLow": 6.0, "yHigh": 6.6 },
+    "topialnia": [-31, -25, 130, 137, 7.0],
+    "cupola": [-26.5, 132.0, 0.6, 7.0, 13.5, 0.9, 0.8],
+    "gate": [-40.75, -36.25, 5.0, 0.3, 0.1],
+    "cornice": { "h": 0.3, "out": 0.12 },
+    "gables": [[139, 1], [112, -1]],
+    "oculus": { "x": -38.5, "y": 10.2, "glassR": 0.9, "ringR": 1.15 },
+    "window": { "glassT": 0.06, "glassOut": 0.03, "mullion": 0.07, "mullionOut": 0.04, "barEvery": 0.9, "sillH": 0.12, "sillOut": 0.12, "archRise": 0.35, "archBand": 0.25, "brokenShare": 0.1 },
+    "windows": [
+      ["W", -46, 118, 2.4, 1.5, 7.2, 1], ["W", -46, 124, 2.4, 1.5, 7.2, 1], ["W", -46, 130, 2.4, 1.5, 7.2, 1], ["W", -46, 136, 2.4, 1.5, 7.2, 1],
+      ["N", 139, -44.2, 1.6, 1.2, 6.0, 1], ["N", 139, -33, 1.6, 1.2, 6.0, 1],
+      ["S", 112, -44.2, 1.6, 1.2, 6.0, 1], ["S", 112, -38.5, 1.6, 1.2, 6.0, 1], ["S", 112, -34, 1.6, 1.2, 6.0, 1],
+      ["E", -30.8, 115, 2.0, 7.0, 8.6, 0], ["E", -30.8, 121, 2.0, 7.0, 8.6, 0], ["E", -30.8, 127, 2.0, 7.0, 8.6, 0],
+      ["E", -23, 117.5, 1.8, 1.4, 4.6, 1], ["E", -23, 125, 1.8, 1.4, 4.6, 1],
+      ["S", 112, -27, 1.8, 1.4, 4.6, 1]
+    ]
+  },
   "roofFlatT": 0.25,
   "saw": { "pitch": 6, "rise": 2.5, "glassT": 0.06 },
   "gableRise": 3,
@@ -56,6 +79,7 @@
   "door": { "top": 2.2, "gateTop": 5, "gateTopLow": 4, "lowWall": 6, "autoWidth": 1.2 },
   "garageDoor": { "width": 2.4, "top": 2.2, "thick": 0.25, "side": { "g1_": "N", "g2_": "S", "g2b_": "S" } },
   "extraDoors": {
+    "odlewnia": [[-40.75, 139, -36.25, 139, "gate"], [-23, 120.4, -23, 121.6]],
     "lokomotywownia": [[56, -15.5, 56, -10.5, 5], [96, -15.5, 96, -10.5, 5], [56, -21.5, 56, -16.5, 5], [96, -21.5, 96, -16.5, 5]]
   },
   "doorOverride": {},

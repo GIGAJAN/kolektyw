@@ -13,6 +13,7 @@ static func roof_for(zone: Depot6Zone, r: Dictionary, cfg: Dictionary) -> void:
 	match kind:
 		"saw": _saw(zone, r, color, cfg)
 		"gable": _gable(zone, r, color, cfg)
+		"none": pass  # the item builds its own roofs (odlewnia: depot6_foundry.gd)
 		_: zone.box(r["x0"], r["x1"], r["h"], r["h"] + float(cfg["roofFlatT"]), r["z0"], r["z1"], color, false)
 
 # Is this item under a shared group roof (shells.json roofGroups)? Then it gets no roof of its own.

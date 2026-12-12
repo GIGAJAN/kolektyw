@@ -1,0 +1,155 @@
+# Depot 6 foundry (odlewnia) exterior in the style of the ZNTK Poznan brick halls: three roofs, brick gable ends with
+# round windows, steel-framed windows with segmental tops, a cornice, a gate lintel and the cupola furnace shaft.
+# All visual (no colliders); numbers are in shells.json "foundry".
+class_name Depot6Foundry
+extends RefCounted
+
+static func build(zone: Depot6Zone, cfg: Dictionary) -> void:
+	var f: Dictionary = cfg["foundry"]
+	_roofs(zone, f)
+	_cornice(zone, f)
+	_gate_lintel(zone, f)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(f["brokenSeed"])
+	for w in f["windows"]:
+		_window(zone, f, w, rng)
+	for z in f["gables"]:
+		_oculus(zone, f, float(z[0]), float(z[1]))
+	var c: Array = f["cupola"]
+	_prism(zone, float(c[0]), float(c[1]), float(c[2]), float(c[3]), float(c[4]), "steel")
+	_prism(zone, float(c[0]), float(c[1]), float(c[5]), float(c[4]), float(c[4]) + float(c[6]), "steel")
+
+static func _prism(zone: Depot6Zone, cx: float, cz: float, r: float, y0: float, y1: float, col: String) -> void:
+	var pts := PackedVector2Array()
+	for i in 12:
+		pts.append(Vector2(cx + cos(TAU * i / 12.0) * r, cz + sin(TAU * i / 12.0) * r))
+	zone.merge.prism(pts, y0, y1, zone.palette_name(col))
+
+static func _roofs(zone: Depot6Zone, f: Dictionary) -> void:
+	var h: Dictionary = f["hall"]
+	var ey := float(h["eave"])
+	var cx := float(h["ridgeX"])
+	var ov := float(h["overhang"])
+	var x0 := float(h["x0"])
+	var x1 := float(h["x1"])
+	# Tar roof between the brick gable ends (the brick triangles stand at its two ends, see below).
+	zone.merge.extrude(PackedVector2Array([Vector2(x0 - ov, ey), Vector2(x1 + ov, ey), Vector2(cx, ey + float(h["rise"]))]), "z",
+		float(h["z0"]) + float(h["gableT"]), float(h["z1"]) - float(h["gableT"]), zone.palette_name("tar"))
+	var tri_pts := PackedVector2Array([Vector2(x0, ey), Vector2(x1, ey), Vector2(cx, ey + float(h["rise"]))])
+	zone.merge.extrude(tri_pts, "z", float(h["z0"]) - 0.03, float(h["z0"]) + float(h["gableT"]), zone.palette_name("brick"))
+	zone.merge.extrude(tri_pts, "z", float(h["z1"]) - float(h["gableT"]), float(h["z1"]) + 0.03, zone.palette_name("brick"))
+	var l: Array = f["lantern"]  # x0, x1, y0, y1, z0, z1, capOut, capT
+	zone.box(l[0], l[1], l[2], l[3], l[4], l[5], "glass", false)
+	zone.box(l[0] - l[6], l[1] + l[6], l[3], l[3] + l[7], l[4] - l[6], l[5] + l[6], "tar", false)
+	var a: Dictionary = f["annex"]  # mono-pitch slab: high side to the hall, falls to the outer wall
+	var t := float(cfg_t(f))
+	var xo := float(a["x1"]) + ov
+	zone.merge.extrude(PackedVector2Array([Vector2(xo, float(a["yLow"]) - 0.0), Vector2(float(a["x0"]), float(a["yHigh"])),
+		Vector2(float(a["x0"]), float(a["yHigh"]) - t), Vector2(xo, float(a["yLow"]) - t)]), "z", float(a["z0"]), float(a["z1"]), zone.palette_name("tar"))
+	var tp: Array = f["topialnia"]  # x0, x1, z0, z1, y
+	zone.box(tp[0], tp[1], tp[4], tp[4] + t, tp[2], tp[3], "tar", false)
+
+static func cfg_t(f: Dictionary) -> float:
+	return float(f["slabT"])
+
+# A box placed relative to a wall face: u along the wall, d outward from the face (d0..d1).
+static func _b(zone: Depot6Zone, w: Dictionary, u0: float, u1: float, y0: float, y1: float, d0: float, d1: float, col: String) -> void:
+	var n := float(w["n"])
+	var a := float(w["face"]) + n * d0
+	var b := float(w["face"]) + n * d1
+	if w["normal"] == "x":
+		zone.box(minf(a, b), maxf(a, b), y0, y1, u0, u1, col, false)
+	else:
+		zone.box(u0, u1, y0, y1, minf(a, b), maxf(a, b), col, false)
+
+static func _ext(zone: Depot6Zone, w: Dictionary, pts: PackedVector2Array, d0: float, d1: float, col: String) -> void:
+	var n := float(w["n"])
+	var a := float(w["face"]) + n * d0
+	var b := float(w["face"]) + n * d1
+	zone.merge.extrude(pts, String(w["normal"]), minf(a, b), maxf(a, b), zone.palette_name(col))
+
+static func _frame(side: String, face: float) -> Dictionary:
+	match side:
+		"W": return {"normal": "x", "n": -1.0, "face": face}
+		"E": return {"normal": "x", "n": 1.0, "face": face}
+		"S": return {"normal": "z", "n": -1.0, "face": face}
+		_: return {"normal": "z", "n": 1.0, "face": face}
+
+static func _cornice(zone: Depot6Zone, f: Dictionary) -> void:
+	var h: Dictionary = f["hall"]
+	var c: Dictionary = f["cornice"]
+	var y0 := float(h["eave"]) - float(c["h"])
+	var y1 := float(h["eave"])
+	var out := float(c["out"])
+	_b(zone, _frame("W", float(h["x0"])), float(h["z0"]), float(h["z1"]), y0, y1, 0.0, out, "brickDark")
+	for side in ["S", "N"]:
+		var w := _frame(side, float(h["z0"]) if side == "S" else float(h["z1"]))
+		var gate: Array = f["gate"]
+		if side == "N":
+			_b(zone, w, float(h["x0"]), float(gate[0]), y0, y1, 0.0, out, "brickDark")
+			_b(zone, w, float(gate[1]), float(h["x1"]), y0, y1, 0.0, out, "brickDark")
+		else:
+			_b(zone, w, float(h["x0"]), float(h["x1"]), y0, y1, 0.0, out, "brickDark")
+
+static func _gate_lintel(zone: Depot6Zone, f: Dictionary) -> void:
+	var g: Array = f["gate"]  # x0, x1, top, beamH, proud
+	_b(zone, _frame("N", float(f["hall"]["z1"])), g[0], g[1], g[2], g[2] + g[3], 0.0, g[4], "steel")
+
+# w: [side, face, centre, halfWidth*2, y0, yTop, arch(0/1)]; u runs along the wall.
+static func _window(zone: Depot6Zone, f: Dictionary, wd: Array, rng: RandomNumberGenerator) -> void:
+	var s: Dictionary = f["window"]
+	var fr := _frame(String(wd[0]), float(wd[1]))
+	var u0: float = float(wd[2]) - float(wd[3]) * 0.5
+	var u1: float = float(wd[2]) + float(wd[3]) * 0.5
+	var um: float = float(wd[2])
+	var y0: float = float(wd[4])
+	var yt: float = float(wd[5])
+	var arch: bool = int(wd[6]) == 1
+	var rise := float(s["archRise"]) if arch else 0.0
+	var gt := float(s["glassT"])
+	var gs := float(s["glassOut"])
+	var mw := float(s["mullion"])
+	var sill := float(s["sillH"])
+	_b(zone, fr, u0 - 0.1, u1 + 0.1, y0 - sill, y0, 0.0, float(s["sillOut"]), "brickDark")
+	var poly := PackedVector2Array([Vector2(u0, y0), Vector2(u1, y0), Vector2(u1, yt)])
+	if arch:
+		poly.append(Vector2(um, yt + rise))
+	poly.append(Vector2(u0, yt))
+	_ext(zone, fr, poly, gs, gs + gt, "glass")
+	if arch:  # brick arch band over the segmental top, behind the glass
+		var up := float(s["archBand"])
+		_ext(zone, fr, PackedVector2Array([Vector2(u0, yt), Vector2(um, yt + rise), Vector2(u1, yt),
+			Vector2(u1, yt + up), Vector2(um, yt + rise + up), Vector2(u0, yt + up)]), 0.0, gs, "brickDark")
+	var m0 := gs + gt
+	var m1 := m0 + float(s["mullionOut"])
+	for k in [1.0 / 3.0, 2.0 / 3.0]:
+		var um2: float = u0 + (u1 - u0) * k
+		_b(zone, fr, um2 - mw / 2.0, um2 + mw / 2.0, y0, yt + rise * (1.0 - absf(k - 0.5) * 2.0), m0, m1, "steel")
+	var rows := maxi(1, roundi((yt - y0) / float(s["barEvery"])))
+	for r in range(1, rows):
+		var y: float = y0 + (yt - y0) * r / rows
+		_b(zone, fr, u0, u1, y - mw / 2.0, y + mw / 2.0, m0, m1, "steel")
+	# Broken panes: some of the 3 x rows cells are dark holes (stable: seeded).
+	for r in rows:
+		for c in 3:
+			if rng.randf() < float(s["brokenShare"]):
+				var cu0: float = u0 + (u1 - u0) * c / 3.0 + 0.04
+				var cu1: float = u0 + (u1 - u0) * (c + 1) / 3.0 - 0.04
+				var cy0: float = y0 + (yt - y0) * r / rows + 0.04
+				var cy1: float = y0 + (yt - y0) * (r + 1) / rows - 0.04
+				_b(zone, fr, cu0, cu1, cy0, cy1, gs + gt, gs + gt + 0.02, "coal")
+
+static func _oculus(zone: Depot6Zone, f: Dictionary, z: float, n: float) -> void:
+	var o: Dictionary = f["oculus"]
+	var fr := _frame("N" if n > 0.0 else "S", z)
+	var cx := float(o["x"])
+	var cy := float(o["y"])
+	var ring := PackedVector2Array()
+	var glass := PackedVector2Array()
+	for i in 8:
+		var a := TAU * (i + 0.5) / 8.0
+		ring.append(Vector2(cx + cos(a) * float(o["ringR"]), cy + sin(a) * float(o["ringR"])))
+		glass.append(Vector2(cx + cos(a) * float(o["glassR"]), cy + sin(a) * float(o["glassR"])))
+	# The gable face stands 0.03 proud of the wall line (see hall.z0 / z1 in the data).
+	_ext(zone, fr, ring, 0.03, 0.06, "brickDark")
+	_ext(zone, fr, glass, 0.06, 0.1, "glass")

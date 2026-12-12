@@ -52,6 +52,7 @@ func _run() -> void:
 	_test_cells()
 	_test_group_roof()
 	_test_columns()
+	_test_foundry()
 	_finish()
 
 func _hit(from: Vector3, to: Vector3) -> bool:
@@ -234,3 +235,24 @@ func _test_columns() -> void:
 	_check(ray.call(Vector3(-65, 1.0, 70), Vector3(-65, 1.0, 76)), "no column at x -65 on the loco hall / workshops line")
 	_check(ray.call(Vector3(-62, 1.0, 50), Vector3(-62, 1.0, 54)), "the zaplecze lost its low wall towards the wagon hall")
 	_check(not ray.call(Vector3(-62, 6.0, 50), Vector3(-62, 6.0, 54)), "the wagon hall is still walled above the zaplecze (6 m)")
+
+# Foundry (odlewnia): the north lorry gate is free at 1 m with a lintel above it, windows did not open the west wall,
+# and the building has only its two data doors (no auto door).
+func _test_foundry() -> void:
+	var gate_ok := false
+	var foundry_doors := 0
+	for d in _builder.info["doors"]:
+		if absf(d["z"] - 139.0) < 0.01 and d["axis"] == "x" and absf(d["x"] + 38.5) < 0.01:
+			gate_ok = true
+		if d["x"] < -22.9 and d["x"] > -46.1 and d["z"] > 111.9 and d["z"] < 139.1:
+			foundry_doors += 1
+	_check(gate_ok, "foundry north gate is not in the door list")
+	_check(foundry_doors == 2, "foundry has %d doors (expected the gate and the annex door)" % foundry_doors)
+	_check(not _capsule_blocked(-38.5, 138.8), "foundry gate is blocked for the capsule")
+	_check(not _hit(Vector3(-38.5, 1, 142), Vector3(-38.5, 1, 136)), "1 m ray through the foundry gate hits something")
+	_check(_hit(Vector3(-38.5, 6, 142), Vector3(-38.5, 6, 136)), "no lintel above the foundry gate")
+	var q := PhysicsRayQueryParameters3D.create(Vector3(-50, 4, 124), Vector3(-40, 4, 124))
+	q.exclude = [_player.get_rid()]
+	var hit := _space.intersect_ray(q)
+	_check(not hit.is_empty() and absf(hit["position"].x + 46.0) < 0.1, "west wall of the foundry is not at x -46 (windows opened it?)")
+	print("foundry checks OK")
