@@ -241,7 +241,7 @@ func _process(_delta: float) -> void:
 
 # Hands are solid: a sphere is cast ahead of the eyes; when a wall or object is closer than the arms reach, the arms are pulled back
 # and down (smoothly) so the hand and the torch never look like they are inside it. The held torch itself collides with nothing.
-const ARM_REACH := 0.8
+var ARM_REACH := 0.7  # armsWallDist in player.json (HANDS)
 const ARM_PROBE_RADIUS := 0.12
 var _pull := 0.0
 var _pull_target := 0.0
@@ -260,8 +260,10 @@ func _update_arm_pullback(delta: float) -> void:
 	q.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.cast_motion(q)
 	var safe := float(hit[0]) if hit.size() > 0 else 1.0
-	_pull_target = (1.0 - safe) * ARM_REACH
-	_pull = lerpf(_pull, _pull_target, 1.0 - exp(-14.0 * delta))
+	var hd: Dictionary = GameData.load_data("player")["HANDS"]
+	ARM_REACH = float(hd.get("armsWallDist", 0.7))
+	_pull_target = 1.0 - safe
+	_pull = lerpf(_pull, _pull_target, 1.0 - exp(-float(hd.get("armsWallLerp", 10.0)) * delta))
 	_hands.call("set_pullback", _pull)
 
 # G: let go of the torch (it is its own object, scenes/torch.tscn): it falls in front of you and keeps its own beam. E: pick it up again.
