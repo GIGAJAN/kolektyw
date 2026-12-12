@@ -11,6 +11,8 @@
       "blurb": "Pusta kotłownia z dwoma pokoikami i podwórkiem. Na razie bez łupu." },
     { "id": "depot", "name": "Zajezdnia (noc)", "scene": "depot", "km": 22, "pin": [66, 40],
       "blurb": "Nocna zajezdnia: dworzec, hala warsztatowa i cmentarz wagonów. Na razie pusta i cicha." },
+    { "id": "depot6", "name": "Depo 6 (test)", "scene": "depot6", "km": 22, "pin": [76, 34],
+      "blurb": "Nowa zajezdnia w budowie: szare bryły, tory, przesuwnica i wagony. Tylko do obejrzenia, bez łupu i strażników. Auto stoi za tobą." },
     { "id": "kolkhoz", "name": "Kołchoz: obora", "scene": null, "km": 8, "pin": [18, 28],
       "blurb": "Stara obora opuszczonego kołchozu: walające się przedłużacze i uzwojenia, a w ciemności węszą bezpańskie psy." },
     { "id": "panelBlock", "name": "Blok z wielkiej płyty", "scene": null, "km": 5, "pin": [48, 22],
