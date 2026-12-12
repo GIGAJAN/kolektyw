@@ -82,6 +82,13 @@ func _test_spawn() -> void:
 	_check(absf(p.x + 60.0) < 0.01 and absf(p.z - 27.0) < 0.01, "at=-60,27 put the player at %s" % p)
 	_check(fwd.z > 0.99, "at= spawn should face +z, faces %s" % fwd)
 	_builder.spawn("")
+	# The way home: a car with its "[E] Wsiądź" door and the raid timer stand next to the spawn (test pin on the map).
+	var run := _builder.get_node_or_null("RaidRun")
+	var door := _builder.get_node_or_null("CarDoor") as Node3D
+	_check(run != null and run.get("running"), "RaidRun missing or not running")
+	_check(door != null and door.get("target_place") == "cellar", "CarDoor to the cellar missing")
+	if door != null:
+		_check(door.global_position.distance_to(Vector3(31.5, 1, 33)) < 6.0, "the car door is far from the spawn: %s" % door.global_position)
 	_check(absf(_player.global_position.x - 31.5) < 0.01, "spawn() without args should be the gate")
 
 func _test_floor_and_edge() -> void:

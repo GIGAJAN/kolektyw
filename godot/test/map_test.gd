@@ -58,6 +58,9 @@ func _process(_delta: float) -> bool:
 			board.call("_select", "depot")
 			if (board.get("_go") as Button).disabled:
 				return _fail("Jedz disabled for the depot")
+			board.call("_select", "depot6")  # test pin of the new depot (until stage 8)
+			if (board.get("_go") as Button).disabled:
+				return _fail("Jedz disabled for Depo 6 (test)")
 			_press(KEY_ESCAPE)
 			_wait = 3
 			_step = 3
