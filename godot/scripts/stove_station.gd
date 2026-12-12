@@ -7,6 +7,8 @@ extends Node3D
 const Proc := preload("res://scripts/cellar_processing.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const WorkHudScript := preload("res://scripts/work_hud.gd")
+const Sfx := preload("res://scripts/sfx.gd")
+const GameData := preload("res://scripts/game_data.gd")
 
 # Where the interaction box sits (the stove is baked in the cellar .glb, JS: x = -3.2, z = 1.6, hatch faces +x).
 @export var box_centre := Vector3(-3.0, 0.6, 1.6)
@@ -24,9 +26,13 @@ var _light: OmniLight3D
 var _time := 0.0
 var _roar := 0.0
 var _it: Interactable
+var _roar_sound: AudioStreamPlayer3D  # the fire roar loop; lives while burning and fading out
+var _snd: Dictionary  # CELLAR_SOUNDS.stove / .hatch (data/cellarSounds.json)
 
 func _ready() -> void:
 	_gs = get_node("/root/GameState")
+	var cs := GameData.load_data("cellarSounds")["CELLAR_SOUNDS"] as Dictionary
+	_snd = {"stove": cs["stove"], "hatch": cs["hatch"]}
 	_hud = WorkHudScript.new()
 	add_child(_hud)
 	_light = OmniLight3D.new()
@@ -56,6 +62,11 @@ func _on_used() -> void:
 	burn_total = float(Proc.stove_effects(_gs)["burnSeconds"])
 	burn_left = burn_total
 	burning = true
+	# The lid clanks, then the roar fades in (as cellarAudio.js).
+	var hatch := _snd["hatch"] as Dictionary
+	Sfx.play_at(_light, "hatch", float(hatch["volume"]), float(hatch["refDistance"]))
+	if _roar_sound == null:
+		_roar_sound = Sfx.loop_at(_light, "stoveRoar", 0.0, float((_snd["stove"] as Dictionary)["refDistance"]))
 
 func _process(delta: float) -> void:
 	_time += delta
@@ -64,6 +75,11 @@ func _process(delta: float) -> void:
 	var speed := 1.0 + _roar * 0.8
 	var f := 0.8 + 0.12 * sin(_time * 13.1 * speed) + 0.07 * sin(_time * 27.3 * speed + 0.7) + 0.05 * sin(_time * 4.3 + 2.1)
 	_light.light_energy = _roar * 1.3 * f
+	if _roar_sound != null:
+		_roar_sound.volume_db = Sfx.db(float((_snd["stove"] as Dictionary)["roarVolume"]) * _roar)
+		if not burning and _roar < 0.01:  # faded out: stop the loop
+			Sfx.stop_loop(_roar_sound)
+			_roar_sound = null
 	if not burning:
 		return
 	burn_left -= delta
@@ -84,6 +100,8 @@ func _finish() -> void:
 
 # Leaving the cellar mid-burn: finish the job at once, so nothing is lost.
 func _exit_tree() -> void:
+	Sfx.stop_loop(_roar_sound)
+	_roar_sound = null
 	if burning and _gs != null:
 		burning = false
 		var result := Proc.burn_all_cables(_gs)

@@ -25,6 +25,9 @@ const makers = {
     (Math.sin(TAU * (60 - 25 * t) * t) * env(t, 0.005, 0.18) + noise() * 0.12 * env(t, 0.002, 0.08)) * 0.9),
 };
 
+// The raw buffer (tools/export_sounds.html renders it to a .wav for the Godot port).
+export function orderBuffer(name) { return (cache[name] ??= makers[name]()); }
+
 export function playOrderSound(name) {
   if (!cache[name]) cache[name] = makers[name]();
   playUI(cache[name], { volume: ORDER_SOUNDS[name] });

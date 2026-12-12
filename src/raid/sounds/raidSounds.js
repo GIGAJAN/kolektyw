@@ -679,10 +679,10 @@ function cached(key, make) {
 }
 
 // A (random variant of a) sound by name, or null if audio isn't ready.
-export function raidBuffer(name) {
+export function raidBuffer(name, variant) { // variant: a fixed one (used by tools/export_sounds.html), else random
   const r = RECIPES[name];
   if (!r || !audioContext()) return null;
-  const v = Math.floor(Math.random() * r.variants);
+  const v = variant ?? Math.floor(Math.random() * r.variants);
   return cached(`${name}${v}`, r.make);
 }
 

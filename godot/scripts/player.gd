@@ -10,6 +10,7 @@ const InteractableScript := preload("res://scripts/interactable.gd")
 const InteractHudScript := preload("res://scripts/interact_hud.gd")
 const BagHudScript := preload("res://scripts/bag_hud.gd")
 const BagWindowScript := preload("res://scripts/bag_window.gd")
+const Sfx := preload("res://scripts/sfx.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -56,6 +57,7 @@ var _bob_amt := 0.0
 var _dip := 0.0
 var _peak_y := 0.0
 var _was_on_floor := true
+var _walked := 0.0  # metres walked since the last footstep sound
 var _base_fov := 75.0
 
 # "Look at it and press E" (scripts/interactor.gd); `aimed` is the Interactable under the crosshair, or null.
@@ -313,6 +315,7 @@ func _input(event: InputEvent) -> void:
 				if _hands != null and _hands.has_method("holding") and not _hands.call("holding"):
 					return  # no torch in the hand
 				_flashlight.visible = not _flashlight.visible
+				Sfx.play("click", _sfx_volume("click"))
 				if _hands != null:
 					_hands.call("set_torch", _flashlight.visible)  # the torch hand slides up or down
 
@@ -384,14 +387,45 @@ func _physics_process(delta: float) -> void:
 		var drop := _peak_y - global_position.y
 		if drop >= _land_dip_min_fall:
 			_dip = minf(_land_dip, _land_dip * drop / 1.5)
+			var ps := _raid_sounds("player")  # the landing is the loudest step (placeSounds.js footstep)
+			_step_sound(float(ps["landVolume"]) * minf(1.6, 0.6 + drop * 0.35))
 	if on_floor or global_position.y > _peak_y:
 		_peak_y = global_position.y  # highest point of this jump or fall
 	_was_on_floor = on_floor
+	_footsteps(delta, on_floor)
 
 	_update_camera(delta, on_floor)
 	_update_arm_pullback(delta)
 	if _hands != null:
 		_hands.call("set_walk", _bob_amt, _bob_phase)
+
+# RAID_SOUNDS.<section> from data/raidSounds.json (volumes and strides, the same as the JS game).
+func _raid_sounds(section: String) -> Dictionary:
+	return (GameData.load_data("raidSounds")["RAID_SOUNDS"] as Dictionary)[section] as Dictionary
+
+func _sfx_volume(key: String) -> float:
+	return float(_raid_sounds("ui")[key + "Volume"])
+
+# One concrete step sound (3 variants, pitch jitter as placeSounds.js).
+func _step_sound(volume: float) -> void:
+	Sfx.play("step", volume, float(_raid_sounds("player")["pitchJitter"]))
+
+# Footsteps by distance walked, not time (as placeSounds.js): slow creeping is slow and quiet, running is louder.
+# Concrete only for now: no floor types yet.
+func _footsteps(_delta: float, on_floor: bool) -> void:
+	if not Sfx.available():
+		return
+	var ps := _raid_sounds("player")
+	var walk_stride := float(ps["walkStride"])
+	var dist := Vector2(velocity.x, velocity.z).length() * _delta
+	if not on_floor or dist < 0.001:
+		_walked = minf(_walked, walk_stride * 0.5) if on_floor else _walked  # standing still: silence
+		return
+	_walked += dist
+	if _walked >= (float(ps["runStride"]) if _running else walk_stride):
+		_walked = 0.0
+		var vol := float(ps["runVolume"]) if _running else float(ps["walkVolume"]) * (float(ps["crouchVolume"]) if _crouched else 1.0)
+		_step_sound(vol)
 
 func _update_camera(delta: float, on_floor: bool) -> void:
 	var target_eye := _eye_crouch if (_crouched or _crouch_toggle) else _eye_stand

@@ -9,6 +9,7 @@ signal stage_completed(new_stage: int)
 const Market := preload("res://scripts/market_logic.gd")
 const Elevator := preload("res://scripts/elevator_logic.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const Sfx := preload("res://scripts/sfx.gd")
 
 var _gs: Node
 var note := ""
@@ -30,6 +31,7 @@ func donate(id: String, amount := INF) -> float:
 	if used <= 0.0:
 		return 0.0
 	_gs.save_game()
+	Sfx.play("accepted", float(GameData.load_data("orders")["ORDER_SOUNDS"]["accepted"]))  # the rubber stamp
 	if Elevator.stage_index(_gs) != before:
 		stage_completed.emit(Elevator.stage_index(_gs))
 		close()  # a stage finished: go and watch it grow

@@ -1,0 +1,17 @@
+{
+  "SFX": {
+    "pitchJitter": 0.04,
+    "doorCreakVolume": 0.7,
+    "sounds": {
+      "pickup": { "dir": "common", "files": ["pickup0", "pickup1", "pickup2"] },
+      "bagFull": { "dir": "common", "files": ["bagFull"] },
+      "click": { "dir": "common", "files": ["click"] },
+      "step": { "dir": "common", "files": ["stepConcrete0", "stepConcrete1", "stepConcrete2"] },
+      "doorCreak": { "dir": "common", "files": ["doorCreak0", "doorCreak1"] },
+      "coins": { "dir": "common", "files": ["coins"] },
+      "accepted": { "dir": "common", "files": ["accepted"] },
+      "hatch": { "dir": "cellar", "files": ["hatch"] },
+      "stoveRoar": { "dir": "cellar", "files": ["stoveRoar"] }
+    }
+  }
+}
