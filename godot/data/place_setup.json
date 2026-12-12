@@ -28,7 +28,7 @@
   },
   "cellar": {
     "doors": [
-      { "position": [4.19, 1.0, 1.6], "text": "Wyjdź na podwórko", "target": "courtyard", "maxDistance": 2.6 }
+      { "position": [4.19, 1.0, 1.6], "text": "Wyjdź na podwórko", "target": "yard", "maxDistance": 2.6 }
     ],
     "sounds": {
       "loops": [

@@ -62,12 +62,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		if k.pressed and not k.echo and k.physical_keycode == KEY_E and not _busy and can_use():
 			use()
 
-# Fade to dark, then load the other place.
+# Fade to dark, then load the other place. target_place is a place id from the Places autoload (scripts/places.gd):
+# it does the fade, the scene swap, the spawn and the save. Without it (a scene run on its own) load the scene directly.
 func use() -> void:
 	if _busy:
 		return
 	_busy = true
 	_label.visible = false
+	var places := get_node_or_null("/root/Places")
+	if places != null:
+		places.go(target_place)
+		return
 	var tween := create_tween()
 	tween.tween_property(_fade, "modulate:a", 1.0, fade_seconds)
 	tween.tween_callback(func() -> void: get_tree().change_scene_to_file("res://scenes/places/%s.tscn" % target_place))

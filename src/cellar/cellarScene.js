@@ -30,7 +30,7 @@ import { glowTexture } from './textures.js';
 import { createCellarAudio } from './cellarAudio.js';
 import { createStash, stashCollider } from './stash.js'; // wardrobe: overview of what's stored (#214)
 import { createBed, bedCollider } from './bed.js'; // mattress: sleep, the world clock jumps (#201)
-import { createPhone } from './phone.js'; // landline: call the scrapyard, pawnshop, garage (#193)
+import { createPhone, phoneCollider } from './phone.js'; // landline: call the scrapyard, pawnshop, garage (#193)
 import { makePoster, makeCalendar, setCalendarDate, hang } from '../ui/decor/place.js'; // poster and calendar on the wall (#38)
 import { state } from '../state.js';
 import { onTimeJump } from '../world/clock.js';
@@ -110,7 +110,7 @@ export function createCellarView(camera, { onDoor, isPlaying = () => true, locat
   // What the player bumps into: walls, the closed door, the hearth and furniture.
   scene.updateMatrixWorld(true);
   const solids = [...room.userData.solids, ...door.userData.solids, ...fireplace.object.userData.solids, ...stove.object.userData.solids, ...bench.object.userData.solids];
-  const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders, bedCollider(), stashCollider()];
+  const colliders = [...solids.map((obj) => new THREE.Box3().setFromObject(obj)), ...props.userData.colliders, bedCollider(), stashCollider(), phoneCollider()];
   const craftBench = createCraftBench(scene, camera, isPlaying, colliders, audio.sfx);
   dropSmallShadows(scene); // tiny parts don't need to cast shadows (#362); after the last station is built
 

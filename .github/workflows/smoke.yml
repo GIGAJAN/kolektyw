@@ -5,11 +5,13 @@ name: smoke
 on:
   pull_request:
     branches: [main]
-    paths-ignore: ['godot/**'] # Godot-only PRs have their own "godot" check; the JS game is untouched
   push:
     branches: [main]
-    paths-ignore: ['godot/**']
   workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read # to list the PR's changed files
 
 # A new push to the same PR cancels the older, now pointless run.
 concurrency:
@@ -21,20 +23,38 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20 # installing the browser alone can take ~9 min when GitHub is busy
     steps:
+      # A PR that changes only godot/ has its own "godot" check and leaves the JS game alone,
+      # so the job passes at once. It still reports, because "smoke" is a required check.
+      - name: Check what changed
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          js=true
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            other=$(gh pr diff ${{ github.event.pull_request.number }} -R ${{ github.repository }} --name-only | grep -v '^godot/' || true)
+            [ -z "$other" ] && js=false && echo "Only godot/ changed: skipping the JS smoke check."
+          fi
+          echo "js=$js" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
+        if: steps.changes.outputs.js == 'true'
 
       - uses: actions/setup-node@v4
+        if: steps.changes.outputs.js == 'true'
         with:
           node-version: 20
 
       # Playwright is only a test tool. It is installed on the fly so the
       # game itself stays free of npm / package.json.
       - name: Install Playwright and Chromium
+        if: steps.changes.outputs.js == 'true'
         run: |
           npm i --no-save --no-package-lock playwright@1.49.1
           npx playwright install --with-deps chromium
 
       - name: Serve the game on port 8000
+        if: steps.changes.outputs.js == 'true'
         run: |
           python3 -m http.server 8000 &
           for i in $(seq 1 30); do
@@ -44,17 +64,18 @@ jobs:
           echo "Server did not start" && exit 1
 
       - name: Run the smoke check
+        if: steps.changes.outputs.js == 'true'
         run: node tests/smoke.mjs
 
       # The depot plan (tools/depot-plan/): its automatic checks pass and still catch mistakes.
       # Runs even when the game check above failed, so both results show.
       - name: Check the depot plan
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.changes.outputs.js == 'true' }}
         run: node tests/depot-plan.mjs
 
       # Screenshots help to see what the game looked like, even on failure.
       - name: Upload screenshots
-        if: always()
+        if: ${{ always() && steps.changes.outputs.js == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
