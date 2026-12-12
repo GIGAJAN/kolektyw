@@ -14,7 +14,7 @@ None of us writes code by hand. We describe what we want, Claude builds it, and 
    - ✅ "Works, approved."
    - 💬 "Works, but the cable is hard to see. Can it be brighter?"
    - ❌ "When I pick up the cable the game freezes."
-7. **Merge** once it's approved. The change goes into `main`, and the next `godot` run on `main` has a fresh Windows build.
+7. **Merge** once it's approved. The change goes into `main`, and a few minutes later the download link has the new version: https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip
 
 ## The automatic check
 

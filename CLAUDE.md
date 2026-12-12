@@ -49,7 +49,7 @@ The rules:
 - **One session per issue, one PR per issue.** Long sessions are the biggest token cost, and one session that builds five features ends in one huge PR nobody can review by playing. Finished one thing in a long session? Open its PR before starting the next.
 
 ## ⚙️ Stack and performance rules
-Decided 2026-12-11/12: **we moved to Godot 4.8** (plan: `docs/GODOT_MIGRATION_PLAN.md`). The browser JS + Three.js version is the archive (see above). A Windows build of every `godot/` change is a download in the `godot` check's run (Artifacts → `zlomiarz-windows`).
+Decided 2026-12-11/12: **we moved to Godot 4.8** (plan: `docs/GODOT_MIGRATION_PLAN.md`). The browser JS + Three.js version is the archive (see above). A Windows build of every `godot/` change is a download in the `godot` check's run (Artifacts → `zlomiarz-windows`); the newest build of `main` is always at https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip (release `latest-build`, replaced by the `godot` workflow).
 
 1. **Measure first.** Never do a performance change on a hunch. Before and after, report numbers per place (draw calls, triangles, frame time from Godot's monitors). No numbers, no optimisation PR.
 2. **Instancing and merging only where the numbers show a problem** (`MultiMeshInstance3D` or merged meshes for repeated props). Don't do it pre-emptively.

@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/GIGAJAN/kolektyw/actions/workflows/godot.yml"><b>⬇️ Windows build (Godot)</b></a> ·
+  <a href="https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip"><b>⬇️ Download the game (Windows)</b></a> ·
   <a href="https://gigajan.github.io/kolektyw/">Old browser version (archive)</a> ·
   <a href="docs/GAME_DESIGN.md">Game design</a> ·
   <a href="docs/ROADMAP.md">Roadmap</a> ·
@@ -16,7 +16,7 @@
 
 ---
 
-> **🛠️ The game now lives in [`godot/`](godot/) (Godot 4.8).** That is the only active project. The browser version below (JS + Three.js in `src/`) is an **archive, kept for reference**: it still runs at the link above, but nothing new is built in it. To play the Godot version, open the latest green run of the [`godot` check](https://github.com/GIGAJAN/kolektyw/actions/workflows/godot.yml), download **zlomiarz-windows** from *Artifacts*, unzip and run `zlomiarz.exe`.
+> **🛠️ The game now lives in [`godot/`](godot/) (Godot 4.8).** That is the only active project. The browser version below (JS + Three.js in `src/`) is an **archive, kept for reference**: it still runs at the link above, but nothing new is built in it. **[⬇️ Download the newest version (Windows)](https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip)**, unzip it and run `zlomiarz.exe`. The link always gives the latest build of `main`.
 
 ## 🔥 What is Złomiarz?
 
