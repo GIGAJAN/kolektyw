@@ -19,3 +19,17 @@ func _ready() -> void:
 		var pos := p["pos"] as Array
 		n.position = Vector3(pos[0], pos[1], pos[2])
 		add_child(n)
+	for e in gs.dropped_in(place_id):
+		spawn_dropped(e)
+
+# A piece thrown out of the bag (GameState "dropped" entry): the same pickup, but taking it back clears it from "dropped".
+func spawn_dropped(entry: Dictionary) -> Node3D:
+	var n := PickupScript.new()
+	n.item_id = String(entry["item"])
+	n.spot_id = String(entry["uid"])
+	n.place_id = place_id
+	n.dropped = true
+	var pos := entry["pos"] as Array
+	n.position = Vector3(pos[0], pos[1], pos[2])
+	add_child(n)
+	return n

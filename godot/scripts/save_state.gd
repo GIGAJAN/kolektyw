@@ -29,6 +29,7 @@ func _fresh_state() -> Dictionary:
 		"inventory": [],  # [{ "item": "extension_cord", "count": 2 }]
 		"bag": [],  # the raid bag: item ids in pickup order (separate from the cellar stash above)
 		"picked": {},  # world pickups already taken: { "testBuilding": ["it1"] }
+		"dropped": {},  # pieces thrown out of the bag, per place: { "testBuilding": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
 		"metals": {},  # kg: { "copper_burnt": 0.8 }
 		"prices": {},
 		"priceHistory": {},
@@ -147,6 +148,36 @@ func bag_remove_at(index: int) -> String:
 	bag.remove_at(index)
 	bag_changed.emit()
 	return id
+
+# Throws piece number `index` out of the bag onto the floor of a place. Returns the new "dropped" entry ({} if no such piece).
+func bag_drop(index: int, place_id: String, pos: Vector3) -> Dictionary:
+	var id := bag_remove_at(index)
+	if id == "":
+		return {}
+	var list: Array = _dropped_list(place_id)
+	var n := 0
+	for e in list:  # the next free "d<number>" in this place
+		n = maxi(n, int(String(e["uid"]).substr(1)))
+	var entry := {"uid": "d%d" % (n + 1), "item": id, "pos": [pos.x, pos.y, pos.z]}
+	list.append(entry)
+	return entry
+
+func dropped_in(place_id: String) -> Array:
+	return (state["dropped"] as Dictionary).get(place_id, [])
+
+func _dropped_list(place_id: String) -> Array:
+	var d: Dictionary = state["dropped"]
+	if not d.has(place_id):
+		d[place_id] = []
+	return d[place_id]
+
+# A dropped piece was picked up again.
+func remove_dropped(place_id: String, uid: String) -> void:
+	var list: Array = dropped_in(place_id)
+	for i in list.size():
+		if list[i]["uid"] == uid:
+			list.remove_at(i)
+			return
 
 func is_picked(place_id: String, spot_id: String) -> bool:
 	return spot_id in (state["picked"] as Dictionary).get(place_id, [])

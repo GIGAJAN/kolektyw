@@ -9,6 +9,7 @@ const InteractorScript := preload("res://scripts/interactor.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const InteractHudScript := preload("res://scripts/interact_hud.gd")
 const BagHudScript := preload("res://scripts/bag_hud.gd")
+const BagWindowScript := preload("res://scripts/bag_window.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -96,6 +97,9 @@ func _setup_interaction() -> void:
 	var bag_hud := BagHudScript.new()
 	bag_hud.name = "BagHud"
 	add_child(bag_hud)
+	var bag_window := BagWindowScript.new()
+	bag_window.name = "BagWindow"
+	add_child(bag_window)
 
 func _load_numbers() -> void:
 	_cfg = GameData.load_data("player")["PLAYER"] as Dictionary
