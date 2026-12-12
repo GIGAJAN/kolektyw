@@ -41,8 +41,19 @@ static func _partitions(zone: Depot6Zone, back: Dictionary, cfg: Dictionary) -> 
 		gaps.sort_custom(func(p, q): return p["a"] < q["a"])
 		zone.wall("x", a - t / 2.0, b + t / 2.0, row - t / 2.0, row + t / 2.0, h, "silicate", gaps)
 
-# rects_by_id: id -> [wall rectangles]; doors: normalised door list. Interiors are added under `parent`, hidden at first.
+# One call for tests and simple callers: zones first, nodes straight after.
 func build(parent: Node3D, rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: Dictionary) -> void:
+	build_zones(rects_by_id, doors, back, cfg)
+	finish(parent)
+
+# The interior zone of a cell (tracks and wagons that stand inside a hall are added to it before finish()).
+func zone_of(id: String) -> Variant:
+	var c: Variant = get_cell(id)
+	return c["zone"] if c != null else null
+
+# Step 1: the zones with floors (and partitions). Nodes do not exist yet, so more can be added to the zones.
+# rects_by_id: id -> [wall rectangles]; doors: normalised door list.
+func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: Dictionary) -> void:
 	open_range = float(cfg["openRange"])
 	for id in cfg["cells"]:
 		var rs := []
@@ -65,8 +76,6 @@ func build(parent: Node3D, rects_by_id: Dictionary, doors: Array, back: Dictiona
 			zone.box(r["x0"], r["x1"], 0.0, float(cfg["floorH"]), r["z0"], r["z1"], "concrete", false)
 		if id == "zaplecze":
 			_partitions(zone, back, cfg)
-		var node := zone.finish(parent, 0.0, 0.0)
-		node.visible = false
 		var openings := []
 		var seen := {}
 		for d in doors:
@@ -79,7 +88,14 @@ func build(parent: Node3D, rects_by_id: Dictionary, doors: Array, back: Dictiona
 			if not seen.has(k):
 				seen[k] = true
 				openings.append(Vector2(d["x"], d["z"]))
-		cells.append({"id": id, "rect": Rect2(x0, z0, x1 - x0, z1 - z0), "interior": node, "openings": openings, "zone": zone})
+		cells.append({"id": id, "rect": Rect2(x0, z0, x1 - x0, z1 - z0), "interior": null, "openings": openings, "zone": zone})
+
+# Step 2: meshes and colliders become nodes under `parent`, hidden at first (update() shows them).
+func finish(parent: Node3D) -> void:
+	for c in cells:
+		var node := (c["zone"] as Depot6Zone).finish(parent, 0.0, 0.0)
+		node.visible = false
+		c["interior"] = node
 
 func is_on(c: Dictionary, px: float, pz: float) -> bool:
 	if (c["rect"] as Rect2).has_point(Vector2(px, pz)):

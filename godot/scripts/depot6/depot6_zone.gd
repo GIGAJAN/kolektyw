@@ -6,7 +6,7 @@ extends RefCounted
 var zone_name: String
 var cfg: Dictionary
 var merge := Depot6Merge.new()
-var boxes: Array = []  # colliders: [centre Vector3, size Vector3, yaw float]
+var boxes: Array = []  # colliders: [centre Vector3, size Vector3, yaw float, pitch float]
 var tris := 0
 var meshes := 0
 var _shapes := {}  # size key -> shared BoxShape3D
@@ -27,8 +27,58 @@ func box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, colou
 	if solid:
 		collider(x0, x1, y0, y1, z0, z1)
 
-func collider(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, yaw := 0.0) -> void:
-	boxes.append([Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, y1 - y0, z1 - z0), yaw])
+# yaw turns the box round Y, pitch tilts it about X (ramps): rotation = (pitch, yaw, 0).
+func collider(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, yaw := 0.0, pitch := 0.0) -> void:
+	boxes.append([Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5), Vector3(x1 - x0, y1 - y0, z1 - z0), yaw, pitch])
+
+# A box with holes cut out of its footprint (rectangle subtraction), so the ground can have pits and tunnels.
+# `holes` = Array of Rect2 (x, z, w, d in plan coordinates). colour "" = collider only (no mesh).
+func box_cut(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, colour: String, holes: Array, solid := true) -> void:
+	var xs: Array = [x0, x1]
+	for h in holes:
+		for x in [(h as Rect2).position.x, (h as Rect2).end.x]:
+			if x > x0 + 1e-6 and x < x1 - 1e-6:
+				xs.append(x)
+	xs.sort()
+	for i in range(xs.size() - 1):
+		var xa: float = xs[i]
+		var xb: float = xs[i + 1]
+		if xb - xa < 0.005:
+			continue
+		var cuts: Array = []  # z intervals of the holes that span this whole column
+		for h in holes:
+			var r: Rect2 = h
+			if r.position.x <= xa + 1e-6 and r.end.x >= xb - 1e-6:
+				cuts.append([r.position.y, r.end.y])
+		cuts.sort_custom(func(p, q): return p[0] < q[0])
+		var z := z0
+		for c in cuts:
+			if c[0] > z:
+				_piece(xa, xb, y0, y1, z, minf(c[0], z1), colour, solid)
+			z = maxf(z, c[1])
+			if z >= z1:
+				break
+		if z < z1:
+			_piece(xa, xb, y0, y1, z, z1, colour, solid)
+
+func _piece(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, colour: String, solid: bool) -> void:
+	if x1 - x0 < 0.005 or z1 - z0 < 0.005:
+		return
+	if colour == "":
+		collider(x0, x1, y0, y1, z0, z1)
+	else:
+		box(x0, x1, y0, y1, z0, z1, colour, solid)
+
+# A box in a frame laid along direction d (unit, plan coordinates) from `o`: a = along d, c = across (left of d = (-d.y, d.x)).
+# Used by track furniture and wagons. solid = one collider turned by the same yaw.
+func obox(o: Vector2, d: Vector2, a0: float, a1: float, c0: float, c1: float, y0: float, y1: float, colour: String, solid := false) -> void:
+	if a1 - a0 < 0.005 or c1 - c0 < 0.005 or y1 - y0 < 0.005:
+		return
+	var mid := o + d * ((a0 + a1) * 0.5) + Vector2(-d.y, d.x) * ((c0 + c1) * 0.5)
+	var yaw := atan2(-d.y, d.x)
+	turned_box(mid.x, mid.y, (a1 - a0) * 0.5, (c1 - c0) * 0.5, y0, y1, yaw, colour, false)
+	if solid:
+		collider(mid.x - (a1 - a0) * 0.5, mid.x + (a1 - a0) * 0.5, y0, y1, mid.y - (c1 - c0) * 0.5, mid.y + (c1 - c0) * 0.5, yaw)
 
 # A flat strip between two points (rails, ballast, curved roads), `w` wide, from y0 to y1. Not solid.
 func strip(ax: float, az: float, bx: float, bz: float, w: float, y0: float, y1: float, colour: String) -> void:
@@ -90,7 +140,7 @@ func finish(parent: Node3D, range_end: float, margin: float, cast_shadow := true
 			var cs := CollisionShape3D.new()
 			cs.shape = shape
 			cs.position = bx[0]
-			if absf(float(bx[2])) > 1e-6:
-				cs.rotation.y = bx[2]
+			if absf(float(bx[2])) > 1e-6 or absf(float(bx[3])) > 1e-6:
+				cs.rotation = Vector3(bx[3], bx[2], 0.0)
 			body.add_child(cs)
 	return node

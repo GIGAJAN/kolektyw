@@ -1,36 +1,7 @@
-# Depot 6: what the old depot (depot2) already had, as plain grey boxes: old tracks (ballast + two thin rails, no
-# sleepers), the station, signal box, water tower, guards' hut and the wagon graveyard. The new works tracks, the
-# transfer table, the footbridge and its stairs are stages 4-5 and are NOT built here.
+# Depot 6: what the old depot (depot2) already had, as plain grey boxes: the station, signal box, water tower, guards' hut
+# and the wagon graveyard. All tracks (old and new) are drawn by depot6_tracks.gd; the footbridge and its stairs are stage 5.
 class_name Depot6Old
 extends RefCounted
-
-# Old tracks only (tracks.json TRACKS with old: true). Straight runs are merged into one strip, curves keep their segments.
-static func tracks(zone: Depot6Zone, track_list: Array, cfg: Dictionary) -> int:
-	var tc: Dictionary = cfg["tracks"]
-	var runs := 0
-	for tr in track_list:
-		if not tr.get("old", false):
-			continue
-		var pts: Array = tr["pts"]
-		var start := Vector2(pts[0]["x"], pts[0]["z"])
-		var dir := (Vector2(pts[1]["x"], pts[1]["z"]) - start).normalized()
-		for i in range(2, pts.size()):
-			var cur := Vector2(pts[i - 1]["x"], pts[i - 1]["z"])
-			var nxt := (Vector2(pts[i]["x"], pts[i]["z"]) - cur).normalized()
-			if absf(dir.cross(nxt)) > float(tc["collinearEps"]) or dir.dot(nxt) < 0.0:
-				_run(zone, start, cur, tc)
-				runs += 1
-				start = cur
-				dir = nxt
-		_run(zone, start, Vector2(pts[-1]["x"], pts[-1]["z"]), tc)
-		runs += 1
-	return runs
-
-static func _run(zone: Depot6Zone, a: Vector2, b: Vector2, tc: Dictionary) -> void:
-	zone.strip(a.x, a.y, b.x, b.y, float(tc["ballastW"]), 0.0, float(tc["ballastTop"]), "ballast")
-	var side := (b - a).orthogonal().normalized() * (float(tc["gauge"]) / 2.0)
-	for s in [1.0, -1.0]:
-		zone.strip(a.x + side.x * s, a.y + side.y * s, b.x + side.x * s, b.y + side.y * s, float(tc["railW"]), float(tc["ballastTop"]), float(tc["railTop"]), "rail")
 
 # Station, platform, signal box, water tower, guards' hut: footprints from buildings.json ITEMS, heights from shells.json.
 static func station(zone: Depot6Zone, items: Array, cfg: Dictionary) -> void:

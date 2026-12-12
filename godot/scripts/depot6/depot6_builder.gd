@@ -12,6 +12,7 @@ var zones := {}  # zone name -> Depot6Zone (kept for the tests and the perf scri
 var zone_nodes := {}  # zone name -> Node3D
 var cells := Depot6Cells.new()
 var info := {}  # doors, rects, track runs ...: read by the tests
+var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pit now; hall pits and the tunnel in stage 5
 var cfg := {}
 var _acc := 0.0
 
@@ -84,7 +85,7 @@ func _build() -> void:
 	var depot2 := GameData.load_data("depot2")
 	var st: Dictionary = cfg["streaming"]
 	var zone_cell: Dictionary = st["zoneCell"]
-	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "fences", "trees", "old", "bounds"]
+	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds"]
 	for n in names:
 		zones[n] = Depot6Zone.new(n, cfg, float(zone_cell.get(n, st["cell"])))
 
@@ -133,16 +134,25 @@ func _build() -> void:
 		if not rects_by_id.has(r["id"]):
 			rects_by_id[r["id"]] = []
 		rects_by_id[r["id"]].append(r)
-	cells.build(self, rects_by_id, doors, bld["BACK"], cfg)
+	cells.build_zones(rects_by_id, doors, bld["BACK"], cfg)  # nodes are made in step 6, after tracks and wagons joined them
 
 	# 4. ground, fences, trees, and what the old depot had (grey)
 	var map: Dictionary = trk["MAP"]
-	Depot6Ground.base(zones["base"], map, cfg)
-	Depot6Ground.areas_and_roads(zones["ground"], areas, cfg)
+	for it in items:  # the transfer-table pit: a hole in the ground, a pit with ramps and a deck instead of the old flat patch
+		if it["id"] == "table":
+			holes.append(Depot6Table.hole(it))
+			Depot6Table.build(zone_cache["table"], it, float(trk["TABLE"]["stopZ"]), cfg["tracks"], cfg)
+	Depot6Ground.base(zones["base"], map, cfg, holes)
+	Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes)
 	for f in areas["FENCES"]:
 		Depot6Ground.fence(zones["fences"], f, cfg)
 	Depot6Ground.trees(zones["trees"], areas["TREES"], cfg)
-	var runs := Depot6Old.tracks(zones["tracks"], trk["TRACKS"], cfg)
+	var tracks := Depot6Tracks.build(zones["tracks"], cells, rects_by_id, trk["TRACKS"], bld["ITEMS"], cfg)
+	Depot6Tracks.furniture(zones["tracks"], trk, cfg)
+	var rolling := GameData.load_data("depot6/rolling")
+	var wagons := Depot6Rolling.build(func(host: Variant) -> Depot6Zone:
+		var cz: Variant = cells.zone_of(String(host)) if host is String else null
+		return cz if cz != null else zones["rolling"], trk["TRACKS"], rolling, cfg)
 	Depot6Old.station(zones["old"], bld["ITEMS"], cfg)
 	Depot6Old.graveyard(zones["old"], depot2["GRAVEYARD"], cfg)
 
@@ -155,7 +165,7 @@ func _build() -> void:
 	var z1 := float(map["maxZ"])
 	var t := float(bd["wallT"])
 	var wh := float(bd["wallH"])
-	bz.collider(x0 - t, x1 + t, -float(bd["groundDepth"]), 0.0, z0 - t, z1 + t)
+	bz.box_cut(x0 - t, x1 + t, -float(bd["groundDepth"]), 0.0, z0 - t, z1 + t, "", holes)
 	bz.collider(x0 - t, x1 + t, 0.0, wh, z0 - t, z0)
 	bz.collider(x0 - t, x1 + t, 0.0, wh, z1, z1 + t)
 	bz.collider(x0 - t, x0, 0.0, wh, z0, z1)
@@ -167,4 +177,5 @@ func _build() -> void:
 		var z: Depot6Zone = zones[n]
 		var range_end := float((st["zoneRange"] as Dictionary).get(n, st["range"]))
 		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
-	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": runs, "map": map}
+	cells.finish(self)
+	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "map": map}
