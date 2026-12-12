@@ -1,6 +1,6 @@
 # First-person player (port of src/raid/playerControls.js, phase 1b).
 # Walk / run / crouch / jump / flashlight. All numbers from data/player.json (PLAYER) and data/flashlight.json.
-# Later (not ported yet): slide, prone, mantle, vault, ladders, leaning, hands, load weight, step-up.
+# Later (not ported yet): slide, prone, mantle, vault, ladders, leaning, load weight, step-up.
 extends CharacterBody3D
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -74,6 +74,8 @@ func _ready() -> void:
 	_apply_capsule(false)
 	floor_snap_length = float(_cfg["stepHeight"])  # walking down a small step keeps you on the ground
 	_setup_flashlight()
+	_setup_hands()
+	add_to_group("player")
 	_camera.make_current()
 	_setup_interaction()
 	_peak_y = global_position.y
@@ -129,6 +131,134 @@ func _setup_flashlight() -> void:
 	_flashlight.spot_attenuation = float(GameData.load_data("flashlight")["TORCH_DECAY"])
 	_flashlight.shadow_enabled = false  # perf: no shadow by default
 
+# First-person hands: scripts/fp_hand.gd builds our own low-poly hands from code (right hand holding the torch, left hand pushing
+# doors). How they are drawn: they sit on their own render layer and a second camera (56 degrees, inside a SubViewport that shares
+# our world, so the room's lights and fog still light them) draws only them. The picture goes on a CanvasLayer below the retro
+# pass (layer 1), so it gets the same hard pixels and dither. Side effect we want: the arms never poke into walls (own depth buffer).
+# USE_PACK_ARMS: the CC0 "PSX First Person Arms" rig with our texture (fp_arms.gd, built for a wide lens: same 75 degrees as our camera).
+# false: our own built-from-code hands (fp_hand.gd, modelled for 56 degrees), kept as a fallback.
+const USE_PACK_ARMS := true
+const FpHand := preload("res://scripts/fp_hand.gd")
+const FpArms := preload("res://scripts/fp_arms.gd")
+const HANDS_FOV := 75.0 if USE_PACK_ARMS else 56.1
+const HANDS_LAYER := 1 << 19     # render layer 20: only the hands camera sees it
+var _hands: Node3D = null
+var _hands_cam: Camera3D = null
+var _hands_view: SubViewport = null
+
+func _setup_hands() -> void:
+	var hands: Node3D = FpArms.new() if USE_PACK_ARMS else FpHand.new()
+	_head.add_child(hands)
+	_hands = hands
+	_hands.call("set_torch", _flashlight.visible)
+	for mi in hands.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).layers = HANDS_LAYER
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A weak warm light that touches only the hands (the room is dark): readable hands, still darker than lit furniture.
+	var fill := OmniLight3D.new()
+	fill.omni_range = 1.1
+	fill.light_energy = 0.25
+	fill.light_color = Color("#ffd98a")
+	fill.light_specular = 0.0
+	fill.light_cull_mask = HANDS_LAYER
+	fill.layers = HANDS_LAYER
+	fill.position = Vector3(0.05, 0.1, 0.25)
+	_camera.add_child(fill)
+	_camera.cull_mask &= ~HANDS_LAYER
+	_flashlight.light_cull_mask &= ~HANDS_LAYER  # the torch must not light its own hand (it would glow); the room does
+	_hands_view = SubViewport.new()
+	_hands_view.transparent_bg = true
+	_hands_view.size = get_window().size
+	add_child(_hands_view)
+	_hands_cam = Camera3D.new()
+	_hands_cam.fov = HANDS_FOV
+	_hands_cam.near = 0.02
+	_hands_cam.far = 5.0
+	_hands_cam.cull_mask = HANDS_LAYER
+	_hands_view.add_child(_hands_cam)
+	_hands_cam.make_current()  # current inside its own viewport only
+	var layer := CanvasLayer.new()
+	layer.layer = 0  # below the retro pass
+	add_child(layer)
+	var rect := TextureRect.new()
+	rect.texture = _hands_view.get_texture()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_SCALE
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(rect)
+	call_deferred("_light_the_hands")
+
+# A camera only sees the lights that are on one of its render layers, so every light of the place also goes on the hands layer
+# (the lights live in sibling nodes that may be built after the player: hence deferred).
+func _light_the_hands() -> void:
+	for l in get_tree().root.find_children("*", "Light3D", true, false):
+		(l as Light3D).layers |= HANDS_LAYER
+
+func _process(_delta: float) -> void:
+	if _hands_cam != null:
+		_hands_cam.global_transform = _camera.global_transform
+		# The beam starts at the lens of the torch (sideways and down only: straight ahead it could sit inside a near wall).
+		if _flashlight.visible:
+			var p := _camera.to_local(_hands.call("lens_position") as Vector3)
+			_flashlight.position = Vector3(p.x, p.y, 0.0)
+		var win := get_window().size
+		if _hands_view.size != win:
+			_hands_view.size = win
+
+# Hands are solid: a sphere is cast ahead of the eyes; when a wall or object is closer than the arms reach, the arms are pulled back
+# and down (smoothly) so the hand and the torch never look like they are inside it. The held torch itself collides with nothing.
+const ARM_REACH := 0.8
+const ARM_PROBE_RADIUS := 0.12
+var _pull := 0.0
+var _pull_target := 0.0
+
+func _update_arm_pullback(delta: float) -> void:
+	if _hands == null or not _hands.has_method("set_pullback"):
+		return
+	var forward := -_camera.global_transform.basis.z
+	var sphere := SphereShape3D.new()
+	sphere.radius = ARM_PROBE_RADIUS
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sphere
+	q.transform = Transform3D(Basis.IDENTITY, _camera.global_position)
+	q.motion = forward * ARM_REACH
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.cast_motion(q)
+	var safe := float(hit[0]) if hit.size() > 0 else 1.0
+	_pull_target = (1.0 - safe) * ARM_REACH
+	_pull = lerpf(_pull, _pull_target, 1.0 - exp(-14.0 * delta))
+	_hands.call("set_pullback", _pull)
+
+# G: let go of the torch (it is its own object, scenes/torch.tscn): it falls in front of you and keeps its own beam. E: pick it up again.
+func _drop_torch() -> void:
+	if _hands == null or not _hands.has_method("holding") or not bool(_hands.call("holding")):
+		return
+	var b := Basis(Vector3.UP, rotation.y)  # level, lens forward: it lands flat
+	var at := Transform3D(b, _camera.global_position - _camera.global_transform.basis.z * 0.7 + Vector3(0.0, -0.15, 0.0))
+	_hands.call("drop_torch", get_parent(), at)
+	_flashlight.visible = false  # the held beam is gone; the dropped torch has its own
+
+func _take_torch() -> void:
+	if _hands == null or not _hands.has_method("holding") or bool(_hands.call("holding")):
+		return
+	var forward := -_camera.global_transform.basis.z
+	for t in get_tree().get_nodes_in_group("torch_item"):
+		var to := (t as Node3D).global_position - _camera.global_position
+		if to.length() <= 2.2 and forward.angle_to(to) <= deg_to_rad(35.0):
+			_hands.call("take_torch", t)
+			_flashlight.visible = true
+			_hands.call("set_torch", true)
+			return
+
+# Door hook (place_door.gd): the left hand pushes. Returns true if there are hands to show (the caller waits a moment).
+func hand_door_push() -> bool:
+	if _hands == null:
+		return false
+	_hands.call("push_door")
+	return true
+
 # Capsule from the feet up: height = eyes + headroom. Origin of the body is at the feet.
 func _apply_capsule(crouched: bool) -> void:
 	var h := (_eye_crouch if crouched else _eye_stand) + _headroom
@@ -166,8 +296,16 @@ func _input(event: InputEvent) -> void:
 				if _crouched and not _room_to_stand():
 					return  # no room to stand
 				_crouch_toggle = not _crouch_toggle
+			KEY_G:
+				_drop_torch()
+			KEY_E:
+				_take_torch()  # (doors also use E: place_door.gd; a torch is only taken when you look at it from close by)
 			KEY_F:
+				if _hands != null and _hands.has_method("holding") and not _hands.call("holding"):
+					return  # no torch in the hand
 				_flashlight.visible = not _flashlight.visible
+				if _hands != null:
+					_hands.call("set_torch", _flashlight.visible)  # the torch hand slides up or down
 
 func _axis(negative: Key, positive: Key) -> float:
 	return (1.0 if Input.is_physical_key_pressed(positive) else 0.0) - (1.0 if Input.is_physical_key_pressed(negative) else 0.0)
@@ -242,6 +380,9 @@ func _physics_process(delta: float) -> void:
 	_was_on_floor = on_floor
 
 	_update_camera(delta, on_floor)
+	_update_arm_pullback(delta)
+	if _hands != null:
+		_hands.call("set_walk", _bob_amt, _bob_phase)
 
 func _update_camera(delta: float, on_floor: bool) -> void:
 	var target_eye := _eye_crouch if (_crouched or _crouch_toggle) else _eye_stand

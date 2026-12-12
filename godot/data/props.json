@@ -1,0 +1,26 @@
+{
+  "_comment": "Hand-written. Which CC0 props tools/restyle_props.gd turns into godot/props/<pack>/<name>.glb. source = file in godot/_local_assets (raw downloads, never committed). target = the real size in metres: axis (x/y/z) and length, so every model gets a believable size; origin ends up at the bottom centre. darken = brightness multiplier of the pack (the kkryy textures are near white, far brighter than the cellar).",
+  "kkryy_retro_interior": {
+    "darken": 0.36,
+    "dir": "res://_local_assets/kkryy_retro_interior/Models/%s/%s.fbx",
+    "props": {
+      "Bucket":             {"axis": "y", "metres": 0.30, "note": "zinc bucket, coal/water in a cellar"},
+      "MetalLockerStorage": {"axis": "y", "metres": 1.80, "note": "factory-changing-room steel locker"},
+      "Shovel":             {"axis": "y", "metres": 1.10, "note": "coal shovel"},
+      "Tabel":              {"axis": "z", "metres": 1.60, "note": "workshop table"},
+      "Burner":             {"axis": "x", "metres": 0.40, "note": "electric hotplate"}
+    }
+  },
+  "psx_furniture_1": {
+    "darken": 0.7,
+    "dir": "res://_local_assets/psx_furniture_1/PSX_Furniture_1_GLB/GLB/%s.glb",
+    "props": {
+      "dining_chair":      {"axis": "y", "metres": 0.95, "note": "plain kitchen chair"},
+      "tv_cabinet_crt":    {"axis": "x", "metres": 0.85, "note": "CRT TV on a cabinet"},
+      "coat_stand":        {"axis": "y", "metres": 1.75, "note": "coat stand by the door"},
+      "chest_of_drawers":  {"axis": "y", "metres": 1.00, "note": "old chest of drawers"},
+      "writing_bureau":    {"axis": "y", "metres": 1.10, "note": "writing desk"},
+      "rug_rect":          {"axis": "x", "metres": 1.60, "note": "worn rug"}
+    }
+  }
+}
