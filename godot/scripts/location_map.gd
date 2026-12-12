@@ -8,6 +8,8 @@ const PaletteScript := preload("res://scripts/palette.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const TravelScript := preload("res://scripts/travel.gd")
 const ScrapyardScript := preload("res://scripts/scrapyard_panel.gd")
+const MenuScrap := preload("res://scripts/menu_scrap.gd")
+const MapPin := preload("res://scripts/map_pin.gd")
 
 @export var max_distance := 2.6
 @export var look_cone_deg := 35.0
@@ -25,9 +27,14 @@ var _selected := ""
 var _open := false
 var _busy := false
 var _player: Node
+var _font: Font
 var _scrapyard: Node  # the scrapyard screen, opened by the "Skup złomu" pin
 
 func _ready() -> void:
+	var hand := SystemFont.new()  # same handwriting as the bag window
+	hand.font_names = PackedStringArray(["Segoe Print", "Ink Free", "Bradley Hand", "Marker Felt", "Comic Sans MS", "sans-serif"])
+	hand.font_weight = 700
+	_font = hand
 	_build_board()
 	_places = GameData.load_data("travel_places")["places"] as Array
 	_build_prompt()
@@ -97,25 +104,13 @@ func _make_label(text: String, size: int, colour: Color) -> Label:
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", colour)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_override("font", _font)
 	return l
 
-func _make_button(text: String, colour: Color) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.add_theme_font_size_override("font_size", 16)
-	b.add_theme_color_override("font_color", PaletteScript.PANEL_DARK)
-	b.add_theme_color_override("font_hover_color", PaletteScript.PANEL_DARK)
-	b.add_theme_color_override("font_pressed_color", PaletteScript.PANEL_DARK)
-	b.add_theme_color_override("font_disabled_color", PaletteScript.PANEL_DARK)
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = colour if state != "disabled" else colour.darkened(0.5)
-		sb.content_margin_left = 14
-		sb.content_margin_right = 14
-		sb.content_margin_top = 6
-		sb.content_margin_bottom = 6
-		sb.set_corner_radius_all(3)
-		b.add_theme_stylebox_override(state, sb)
+func _make_button(text: String, kind: String, rnd_seed: int) -> Button:
+	var b := MenuScrap.new()  # a paper scrap like the menu entries; disabled = crossed out in pencil
+	var cfg: Dictionary = GameData.load_data("menu")["MENU"]["scrap"]
+	b.setup(text, cfg, kind, rnd_seed, _font, PaletteScript.PANEL_DARK)
 	return b
 
 func _build_panel() -> void:
@@ -124,66 +119,63 @@ func _build_panel() -> void:
 	_layer.visible = false
 	add_child(_layer)
 	var dim := ColorRect.new()
-	dim.color = Color(PaletteScript.PANEL_DARK, 0.85)
+	dim.color = Color(PaletteScript.FOG_CELLAR, 0.8)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_layer.add_child(dim)
 	var centre := CenterContainer.new()
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_layer.add_child(centre)
-	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PaletteScript.PANEL_DARK
-	sb.border_color = PaletteScript.WOOD
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(16)
-	panel.add_theme_stylebox_override("panel", sb)
+	var panel := RaggedUI.paper_sheet(11)
 	centre.add_child(panel)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	panel.add_child(box)
-	box.add_child(_make_label("MAPA OKOLICY", 24, PaletteScript.BRASS))
-	box.add_child(_make_label("Wybierz miejsce na wyprawę.", 15, PaletteScript.TEXT_PAPER))
+	box.add_child(_make_label("MAPA OKOLICY", 26, PaletteScript.RUST))
 	var canvas := MapCanvas.new()
 	canvas.custom_minimum_size = Vector2(MAP_W, MAP_H)
 	box.add_child(canvas)
 	for p in _places:
 		_add_pin(canvas, p)
-	_info_title = _make_label("", 18, PaletteScript.BRASS)
-	_info_text = _make_label("Kliknij pinezkę, żeby zobaczyć szczegóły miejsca.", 15, PaletteScript.TEXT_PAPER)
-	_info_text.custom_minimum_size = Vector2(MAP_W, 70)
-	box.add_child(_info_title)
-	box.add_child(_info_text)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_END
+	var note := RaggedUI.paper_sheet(23)  # the info box: a torn note stuck under the map
+	note.rotation = -0.012
+	note.custom_minimum_size = Vector2(400, 0)
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var low := HBoxContainer.new()  # note on the left, the two scraps stacked on the right: keeps it all on one screen
+	low.add_theme_constant_override("separation", 16)
+	box.add_child(low)
+	low.add_child(note)
+	var nbox := VBoxContainer.new()
+	note.add_child(nbox)
+	_info_title = _make_label("", 20, PaletteScript.RUST)
+	_info_text = _make_label("Kliknij pinezkę, żeby zobaczyć szczegóły miejsca.", 15, PaletteScript.PANEL_DARK)
+	_info_text.add_theme_constant_override("line_spacing", -6)
+	_info_text.custom_minimum_size = Vector2(320, 40)
+	nbox.add_child(_info_title)
+	nbox.add_child(_info_text)
+	var row := VBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)
-	box.add_child(row)
-	_go = _make_button("Jedź", PaletteScript.BRASS)
+	low.add_child(row)
+	_go = _make_button("Jedź", "paper", 31)
 	_go.disabled = true
 	_go.pressed.connect(_on_go)
 	row.add_child(_go)
-	var close := _make_button("Wróć do piwnicy (Esc)", PaletteScript.CONCRETE)
+	var close := _make_button("Wróć (Esc)", "card", 32)
 	close.pressed.connect(_close)
 	row.add_child(close)
 
 func _add_pin(canvas: Control, p: Dictionary) -> void:
 	var pos := Vector2(float(p["pin"][0]) * 6.4, float(p["pin"][1]) * 0.62 * 6.4)
-	var pin := Button.new()
-	pin.size = Vector2(18, 18)
+	var pin := MapPin.new()
+	var ported := p["scene"] != null or String(p.get("screen", "")) != ""
+	pin.setup(ported, String(p["id"]).hash())
 	pin.position = pos - pin.size / 2
 	pin.focus_mode = Control.FOCUS_NONE
-	var ported := p["scene"] != null or String(p.get("screen", "")) != ""
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		var s := StyleBoxFlat.new()
-		s.bg_color = PaletteScript.BRICK if ported else PaletteScript.PANEL_DARK
-		s.border_color = PaletteScript.BRASS if state == "hover" else PaletteScript.TEXT_PAPER
-		s.set_border_width_all(2)
-		s.set_corner_radius_all(9)
-		pin.add_theme_stylebox_override(state, s)
 	pin.pressed.connect(_select.bind(String(p["id"])))
 	canvas.add_child(pin)
 	_pins[String(p["id"])] = pin
 	var name_text := String(p["name"]) + ("" if ported else " (wkrótce)")
-	var l := _make_label(name_text, 14, PaletteScript.PANEL_DARK)
+	var l := _make_label(name_text, 15, PaletteScript.PANEL_DARK)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(l)
@@ -288,9 +280,25 @@ func _input(event: InputEvent) -> void:
 
 # The hand-drawn region: river, railway, forest blobs, frame (like drawMap in the JS game).
 class MapCanvas extends Control:
+	var _wear: ImageTexture
+
+	func _ready() -> void:  # stains and fold lines on the paper, made once (WearKit)
+		var img := Image.create(320, 198, false, Image.FORMAT_RGBA8)
+		WearKit.blotches(img, Palette.PAPER, 5, 0.12)
+		WearKit.grime(img, 6, 0.25)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 9
+		for x in [107, 213]:  # two vertical folds, one across
+			WearKit.line(img, Vector2(x, 0), Vector2(x + 2, 198), Color(Palette.WOOD_DARK, 0.35), 1.0, rng)
+		WearKit.line(img, Vector2(0, 99), Vector2(320, 97), Color(Palette.WOOD_DARK, 0.35), 1.0, rng)
+		_wear = WearKit.to_texture(img, 2)
+
 	func _draw() -> void:
 		var s := 6.4
-		draw_rect(Rect2(Vector2.ZERO, Vector2(640, 396.8)), Palette.PAPER)
+		if _wear != null:
+			draw_texture(_wear, Vector2.ZERO)
+		else:
+			draw_rect(Rect2(Vector2.ZERO, Vector2(640, 396.8)), Palette.PAPER)
 		var river := PackedVector2Array()
 		for i in 41:  # the JS bezier "M0 44 C20 38 30 52 50 44 S80 30 100 38" approximated by a sine
 			var x := i * 2.5
@@ -304,4 +312,7 @@ class MapCanvas extends Control:
 				draw_line(a.lerp(b, float(i) / n), a.lerp(b, float(i + 1) / n), Palette.PANEL_DARK, 0.7 * s)
 		for f in [[8, 10, 5], [14, 14, 4], [86, 8, 6], [92, 14, 4], [48, 56, 5], [54, 52, 4]]:
 			draw_circle(Vector2(f[0], f[1]) * s, f[2] * s, Color(Palette.GUARD_GREEN, 0.55))
-		draw_rect(Rect2(Vector2(1, 1) * s, Vector2(98, 60) * s), Palette.PANEL_DARK, false, 0.5 * s)
+		var fr := PackedVector2Array([Vector2(1, 1.3), Vector2(50, 0.8), Vector2(99, 1.2), Vector2(99.3, 31), Vector2(98.8, 61), Vector2(50, 61.4), Vector2(1.2, 60.8), Vector2(0.8, 30), Vector2(1, 1.3)])
+		for i in fr.size():
+			fr[i] *= s
+		draw_polyline(fr, Palette.PANEL_DARK, 0.5 * s)  # hand-drawn frame, not quite square
