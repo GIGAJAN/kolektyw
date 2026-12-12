@@ -8,6 +8,8 @@ Jeden plik `.js` = jeden `.json` (o tej samej nazwie), `src/data/depot6/` trafia
 
 **Wyjątek: `sfx.json` jest pisany ręcznie** (lista plików `.wav` dla `scripts/sfx.gd`, jitter wysokości, głośność skrzypienia drzwi z `src/raid/doors.js`). Głośności reszty dźwięków idą z wygenerowanych plików (`raidSounds.json`, `cellarSounds.json`, `buyers.json`, `orders.json`).
 
+**Wyjątek: `depot6/shells.json` jest pisany ręcznie** (wysokości ścian, dachy, drzwi, strefy i komórki hal Depo 6, etap 3, #376; odpowiednik JS `shells.js` żyje tylko w niezmergowanym PR #377). Kolory to nazwy stałych z `scripts/palette.gd`.
+
 ## Funkcje pominięte (trzeba je napisać jako kod w Godocie)
 
 | Plik | Funkcje |

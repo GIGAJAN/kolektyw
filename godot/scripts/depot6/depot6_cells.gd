@@ -1,0 +1,101 @@
+# Depot 6 hall cells (DEPOT6_BUILD.md 3.3). The shell of the hall complex is always drawn with its zone; the INTERIOR of a
+# cell (floor now, machines later) is a Node3D that is shown only while the player is inside the cell or within
+# openRange of one of its doors/gates. Colliders of an interior stay on when it is hidden (only drawing is switched).
+# Port of the JS cells6.js (PR #377). update() is cheap but the builder calls it only a few times per second.
+class_name Depot6Cells
+extends RefCounted
+
+var cells: Array = []  # [{ id, rect: Rect2, interior: Node3D, openings: [Vector2], zone: Depot6Zone }]
+var open_range := 12.0
+
+# Is this door in one of the rect's four walls?
+static func _on_boundary(d: Dictionary, r: Dictionary) -> bool:
+	if d["axis"] == "z":
+		return (absf(d["c"] - r["x0"]) < 0.05 or absf(d["c"] - r["x1"]) < 0.05) and d["z"] >= r["z0"] - 0.02 and d["z"] <= r["z1"] + 0.02
+	return (absf(d["c"] - r["z0"]) < 0.05 or absf(d["c"] - r["z1"]) < 0.05) and d["x"] >= r["x0"] - 0.02 and d["x"] <= r["x1"] + 0.02
+
+# The zaplecze rooms: thin walls between the rooms and along the corridor row line, with the BACK.doors gaps.
+static func _partitions(zone: Depot6Zone, back: Dictionary, cfg: Dictionary) -> void:
+	var t := float(cfg["innerT"])
+	var h := float(cfg["innerH"])
+	var rooms: Array = back["rooms"]
+	var row := float(back["row"])
+	var xs := {}
+	for rm in rooms:
+		xs[float(rm[0])] = true
+		xs[float(rm[1])] = true
+	var first := float(rooms[0][0])
+	var last := float(rooms[-1][1])
+	for x in xs:
+		if x > first and x < last:
+			zone.wall("z", float(back["z0"]) + float(cfg["wallT"]) / 2.0, row, x - t / 2.0, x + t / 2.0, h, "silicate")
+	for rm in rooms:  # a numbered room has a wall towards the corridor; a passage stays open
+		if rm.size() < 3 or rm[2] == null or String(rm[2]) == "":
+			continue
+		var a := float(rm[0])
+		var b := float(rm[1])
+		var gaps := []
+		for d in back["doors"]:
+			if is_equal_approx(float(d[1]), row) and is_equal_approx(float(d[3]), row) and d[0] >= a - 0.01 and d[2] <= b + 0.01:
+				gaps.append({"a": float(d[0]), "b": float(d[2]), "top": float(cfg["door"]["top"])})
+		gaps.sort_custom(func(p, q): return p["a"] < q["a"])
+		zone.wall("x", a - t / 2.0, b + t / 2.0, row - t / 2.0, row + t / 2.0, h, "silicate", gaps)
+
+# rects_by_id: id -> [wall rectangles]; doors: normalised door list. Interiors are added under `parent`, hidden at first.
+func build(parent: Node3D, rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: Dictionary) -> void:
+	open_range = float(cfg["openRange"])
+	for id in cfg["cells"]:
+		var rs := []
+		for m in cfg["cells"][id]:
+			rs.append_array(rects_by_id.get(m, []))
+		if rs.is_empty():
+			push_warning("depot6: cell %s has no rectangles" % id)
+			continue
+		var x0 := INF
+		var x1 := -INF
+		var z0 := INF
+		var z1 := -INF
+		for r in rs:
+			x0 = minf(x0, r["x0"])
+			x1 = maxf(x1, r["x1"])
+			z0 = minf(z0, r["z0"])
+			z1 = maxf(z1, r["z1"])
+		var zone := Depot6Zone.new("cell_" + String(id), cfg, 0.0)
+		for r in rs:  # walls stand inside the rect; the floor covers it all
+			zone.box(r["x0"], r["x1"], 0.0, float(cfg["floorH"]), r["z0"], r["z1"], "concrete", false)
+		if id == "zaplecze":
+			_partitions(zone, back, cfg)
+		var node := zone.finish(parent, 0.0, 0.0)
+		node.visible = false
+		var openings := []
+		var seen := {}
+		for d in doors:
+			var on := false
+			for r in rs:
+				on = on or _on_boundary(d, r)
+			if not on:
+				continue
+			var k := "%.2f,%.2f" % [d["x"], d["z"]]
+			if not seen.has(k):
+				seen[k] = true
+				openings.append(Vector2(d["x"], d["z"]))
+		cells.append({"id": id, "rect": Rect2(x0, z0, x1 - x0, z1 - z0), "interior": node, "openings": openings, "zone": zone})
+
+func is_on(c: Dictionary, px: float, pz: float) -> bool:
+	if (c["rect"] as Rect2).has_point(Vector2(px, pz)):
+		return true
+	for o in c["openings"]:
+		if Vector2(px, pz).distance_to(o) < open_range:
+			return true
+	return false
+
+# Switch every interior on/off for a player at (px, pz).
+func update(px: float, pz: float) -> void:
+	for c in cells:
+		(c["interior"] as Node3D).visible = is_on(c, px, pz)
+
+func get_cell(id: String) -> Variant:
+	for c in cells:
+		if c["id"] == id:
+			return c
+	return null

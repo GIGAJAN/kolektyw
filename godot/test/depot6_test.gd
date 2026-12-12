@@ -1,0 +1,210 @@
+# Headless test of the depot 6 grey-box generator (#376, scripts/depot6/*).
+#   godot --headless --path godot -s res://test/depot6_test.gd
+# Checks: the scene builds in time, walls block, every door and gate gap is free (capsule of the player fits at 1 m height),
+# lintels block above the gaps, the floor and the map edge are there, hall-cell interiors switch with the player,
+# partitions of a hidden interior still block, default spawn and the `at=x,z` debug spawn.
+# Prints "DEPOT6 OK" (exit 0) or "DEPOT6 FAIL: <reason>" (exit 1).
+extends SceneTree
+
+const GameData := preload("res://scripts/game_data.gd")
+const MAX_BUILD_MS := 1500.0
+
+var _fails: Array[String] = []
+var _builder: Node3D
+var _player: CharacterBody3D
+var _space: PhysicsDirectSpaceState3D
+
+func _initialize() -> void:
+	DirAccess.remove_absolute("user://save.json")
+	_run()
+
+func _fail(why: String) -> void:
+	_fails.append(why)
+
+func _check(ok: bool, why: String) -> void:
+	if not ok:
+		_fail(why)
+
+func _run() -> void:
+	var packed := load("res://scenes/places/depot6.tscn") as PackedScene
+	if packed == null:
+		_fail("cannot load depot6.tscn")
+		_finish()
+		return
+	_builder = packed.instantiate()
+	root.add_child(_builder)
+	await physics_frame
+	await physics_frame
+	_player = _builder.get_node("Player") as CharacterBody3D
+	_space = root.get_world_3d().direct_space_state
+
+	print("build time %.0f ms (limit %.0f), %d rectangles, %d doors" % [_builder.build_ms, MAX_BUILD_MS, _builder.info["rects"].size(), _builder.info["doors"].size()])
+	_check(_builder.build_ms <= MAX_BUILD_MS, "build took %.0f ms (> %.0f)" % [_builder.build_ms, MAX_BUILD_MS])
+	_check(_builder.zones.size() >= 10, "too few zones")
+	for zn in ["halls", "foundry", "tanks", "office", "strip", "garages", "yard", "shed"]:
+		_check(_builder.zone_nodes.has(zn) and (_builder.zone_nodes[zn] as Node3D).get_child_count() > 0, "zone %s is empty" % zn)
+
+	_test_spawn()
+	_test_floor_and_edge()
+	_test_walls_and_doors()
+	_test_fences()
+	_test_reachable()
+	_test_cells()
+	_finish()
+
+func _hit(from: Vector3, to: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.exclude = [_player.get_rid()]
+	return not _space.intersect_ray(q).is_empty()
+
+# Does the player's capsule (radius 0.35, 1.7 m tall, feet 0.12 above the floor) overlap anything at (x, z)?
+func _capsule_blocked(x: float, z: float) -> bool:
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.35
+	shape.height = 1.7
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = Transform3D(Basis.IDENTITY, Vector3(x, 0.12 + 0.85, z))
+	q.exclude = [_player.get_rid()]
+	return not _space.intersect_shape(q, 1).is_empty()
+
+func _test_spawn() -> void:
+	var p := _player.global_position
+	_check(absf(p.x - 31.5) < 0.01 and absf(p.z - 33.0) < 0.01, "default spawn is %s, expected the east gate (31.5, 33)" % p)
+	var fwd := -_player.global_transform.basis.z
+	_check(fwd.x < -0.99, "default spawn should face west (-x), faces %s" % fwd)
+	_builder.spawn("at=-60,27")
+	p = _player.global_position
+	fwd = -_player.global_transform.basis.z
+	_check(absf(p.x + 60.0) < 0.01 and absf(p.z - 27.0) < 0.01, "at=-60,27 put the player at %s" % p)
+	_check(fwd.z > 0.99, "at= spawn should face +z, faces %s" % fwd)
+	_builder.spawn("")
+	_check(absf(_player.global_position.x - 31.5) < 0.01, "spawn() without args should be the gate")
+
+func _test_floor_and_edge() -> void:
+	for pt in [Vector2(0, 0), Vector2(31.5, 33), Vector2(-60, 27), Vector2(60, 110), Vector2(-99, -39), Vector2(99, 155)]:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(pt.x, 3.0, pt.y), Vector3(pt.x, -3.0, pt.y))
+		q.exclude = [_player.get_rid()]
+		var h := _space.intersect_ray(q)
+		_check(not h.is_empty() and absf((h["position"] as Vector3).y) < 0.01, "no floor at %s" % pt)
+	var m: Dictionary = _builder.info["map"]
+	_check(_hit(Vector3(m["maxX"] - 2.0, 1, 40), Vector3(m["maxX"] + 2.0, 1, 40)), "no invisible wall at the east map edge")
+	_check(_hit(Vector3(10, 1, m["minZ"] + 2.0), Vector3(10, 1, m["minZ"] - 2.0)), "no invisible wall at the south map edge")
+	_check(_hit(Vector3(-10, 1, m["maxZ"] - 2.0), Vector3(-10, 1, m["maxZ"] + 2.0)), "no invisible wall at the north map edge")
+	_check(_hit(Vector3(m["minX"] + 2.0, 1, 40), Vector3(m["minX"] - 2.0, 1, 40)), "no invisible wall at the west map edge")
+
+func _test_walls_and_doors() -> void:
+	# Wagon hall west wall (x -88..-87.6): doors at z 37.9-39.1 and 44.9-46.1, solid in between.
+	_check(_hit(Vector3(-91, 1, 41.5), Vector3(-85, 1, 41.5)), "wagon hall west wall does not block at z 41.5")
+	_check(_hit(Vector3(-91, 1, 42.5), Vector3(-85, 1, 42.5)), "wagon hall west wall does not block at z 42.5")
+	_check(_capsule_blocked(-87.8, 41.5), "capsule query does not see the wagon hall west wall (the door checks below would prove nothing)")
+	# A gate in the east wall (x -34, z 32.75..37.25, 5 m high): free at 1 m, the lintel blocks at 6 m.
+	_check(not _hit(Vector3(-31, 1, 35), Vector3(-37, 1, 35)), "wagon hall east gate is blocked at 1 m")
+	_check(_hit(Vector3(-31, 6, 35), Vector3(-37, 6, 35)), "no lintel above the wagon hall east gate")
+	# Every door of the generator (halls, back rooms, garages, huts, shed track gaps) must let the capsule through.
+	var doors: Array = _builder.info["doors"]
+	var checked := 0
+	for d in doors:
+		if _capsule_blocked(d["x"], d["z"]):
+			_fail("door/gate gap at (%.2f, %.2f) is blocked for the player capsule" % [d["x"], d["z"]])
+		var n := Vector3(1, 0, 0) if d["axis"] == "z" else Vector3(0, 0, 1)
+		var mid := Vector3(d["x"], 1.0, d["z"])
+		if _hit(mid - n * 0.5, mid + n * 0.5):
+			_fail("1 m ray through the gap at (%.2f, %.2f) hits something" % [d["x"], d["z"]])
+		checked += 1
+	print("%d door/gap checks" % checked)
+	_check(checked >= 40, "only %d doors" % checked)
+	# The back rooms: every BACK door (corridor row and outer walls) is free, and the wall beside one is not.
+	var back: Dictionary = GameData.load_data("depot6/buildings")["BACK"]
+	for d in back["doors"]:
+		var x := (float(d[0]) + float(d[2])) / 2.0
+		var z := (float(d[1]) + float(d[3])) / 2.0
+		if _capsule_blocked(x, z):
+			_fail("BACK door at (%.2f, %.2f) is blocked" % [x, z])
+	_check(_hit(Vector3(-82.5, 1, 53.5), Vector3(-79.5, 1, 53.5)), "partition between back rooms 1 and 2 does not block (interior is hidden, its collider must stay)")
+
+func _test_fences() -> void:
+	_check(not _capsule_blocked(31.5, 33.0), "the spawn outside the east gate is inside something")
+	_check(not _capsule_blocked(27.0, 33.0), "east gate of the works fence (27, 33) is closed")
+	_check(not _capsule_blocked(-60.0, 155.0), "north gate of the works fence (-60, 155) is closed")
+	_check(not _capsule_blocked(27.0, 104.0), "hole in the works fence (27, 104) is closed")
+	_check(not _capsule_blocked(56.0, 48.5), "yard gate (56, 48.5) is closed")
+	_check(_capsule_blocked(27.0, 60.0), "works fence does not block at (27, 60)")
+	_check(_capsule_blocked(-98.0, 90.0), "works fence does not block at (-98, 90)")
+
+# Can you WALK from the spawn into every part of the map? Flood fill on a 0.5 m grid with the player's capsule; the checked
+# places are the ones that need doors, gates or gaps: hall interiors, back rooms, shed, bund, garage alley, station.
+func _test_reachable() -> void:
+	var m: Dictionary = _builder.info["map"]
+	var step := 0.5
+	var x0 := float(m["minX"]) + 1.0
+	var z0 := float(m["minZ"]) + 1.0
+	var nx := int((float(m["maxX"]) - 1.0 - x0) / step) + 1
+	var nz := int((float(m["maxZ"]) - 1.0 - z0) / step) + 1
+	var seen := PackedByteArray()
+	seen.resize(nx * nz)
+	var start := Vector2i(int((31.5 - x0) / step), int((33.0 - z0) / step))
+	var queue: Array[Vector2i] = [start]
+	seen[start.y * nx + start.x] = 1
+	var t0 := Time.get_ticks_msec()
+	var qi := 0
+	var reached := 1
+	while qi < queue.size():
+		var c := queue[qi]
+		qi += 1
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if n.x < 0 or n.y < 0 or n.x >= nx or n.y >= nz or seen[n.y * nx + n.x] != 0:
+				continue
+			seen[n.y * nx + n.x] = 2  # tried
+			if _capsule_blocked(x0 + n.x * step, z0 + n.y * step):
+				continue
+			seen[n.y * nx + n.x] = 1
+			reached += 1
+			queue.append(n)
+	print("walkable flood fill: %d cells reached in %d ms" % [reached, Time.get_ticks_msec() - t0])
+	for place in [["wagon hall inside", -60.0, 42.0], ["paint shop inside", -60.0, 27.0], ["loco hall inside", -60.0, 65.0],
+			["back-rooms corridor", -60.0, 56.3], ["workshops", -65.0, 84.0], ["forge", -30.0, 85.0], ["foundry yard", -40.0, 143.5],
+			["garage alley", 50.0, 67.0], ["inside the garage row", -0.0, 0.0], ["station platform side", -30.0, -9.0],
+			["loco shed inside", 75.0, -15.0], ["fuel bund inside", 20.0, 137.0], ["warehouse yard", 80.0, 50.0], ["graveyard", 60.0, 112.0],
+			["far north-west corner", -95.0, 150.0], ["far south-east corner", 97.0, -37.0]]:
+		var ix := int((float(place[1]) - x0) / step)
+		var iz := int((float(place[2]) - z0) / step)
+		if place[0] == "inside the garage row":
+			continue  # garages are 3 x 5.4 m boxes with one 2.4 m gap each: checked through the door list above
+		_check(seen[iz * nx + ix] == 1, "cannot walk from the spawn to: %s (%.1f, %.1f)" % [place[0], place[1], place[2]])
+
+func _test_cells() -> void:
+	var lak: Variant = _builder.cells.get_cell("lakiernia")
+	var wag: Variant = _builder.cells.get_cell("halaWag")
+	_check(lak != null and wag != null, "cells lakiernia / halaWag missing")
+	if lak == null or wag == null:
+		return
+	_check(_builder.cells.cells.size() == 6, "expected 6 hall cells, have %d" % _builder.cells.cells.size())
+	_player.global_position = Vector3(31.5, 0.02, 33)  # outside the east gate, far from every hall
+	_builder.update_cells()
+	for c in _builder.cells.cells:
+		_check(not (c["interior"] as Node3D).visible, "interior %s shows from the gate (65 m away)" % c["id"])
+	_player.global_position = Vector3(-60, 0.02, 27)  # inside the paint shop
+	_builder.update_cells()
+	_check((lak["interior"] as Node3D).visible, "lakiernia interior hidden while the player stands in it")
+	_check(not (wag["interior"] as Node3D).visible, "wagon hall interior shows while the player is in the paint shop (28 m from its gates)")
+	_player.global_position = Vector3(-30, 0.02, 28)  # 4 m outside the paint shop gate (x -34, z 28)
+	_builder.update_cells()
+	_check((lak["interior"] as Node3D).visible, "lakiernia interior hidden 4 m from its open gate")
+	_player.global_position = Vector3(-18, 0.02, 28)  # 16 m from the gate: out of range
+	_builder.update_cells()
+	_check(not (lak["interior"] as Node3D).visible, "lakiernia interior still shown 16 m from its gate")
+	# The real update path (timer in _process) must run too: a few seconds' worth of frames.
+	_player.global_position = Vector3(-60, 0.02, 40)
+	_builder._process(1.0)
+	_check((wag["interior"] as Node3D).visible, "update from _process did not show the wagon hall interior")
+
+func _finish() -> void:
+	if _fails.is_empty():
+		print("DEPOT6 OK")
+		quit(0)
+	else:
+		for f in _fails:
+			printerr("DEPOT6 FAIL: " + f)
+		quit(1)

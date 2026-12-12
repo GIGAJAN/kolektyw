@@ -1,0 +1,235 @@
+# Depot 6 walls: every building is a list of rectangles. Where two rectangles touch there is ONE shared wall
+# (the taller one's height; parts of one building are open to each other up to the lower roof); the rest are outer
+# walls standing inside the rectangle. Doors are gaps with a lintel above. Port of the JS walls6.js (PR #377).
+class_name Depot6Walls
+extends RefCounted
+
+const EPS := 0.02
+const SIDES := [["W", "z", false], ["E", "z", true], ["S", "x", false], ["N", "x", true]]  # name, axis of the wall, is-max-side
+
+# Look an id up in a map whose keys may end in '*' (prefix match). Returns null when nothing matches.
+static func lookup(map: Dictionary, id: String) -> Variant:
+	if map.has(id):
+		return map[id]
+	for k in map:
+		var ks := String(k)
+		if ks.ends_with("*") and id.begins_with(ks.substr(0, ks.length() - 1)):
+			return map[k]
+	return null
+
+# Rectangles of one wall-building: { id, idx, item, x0..z1, h, color, T }.
+static func rects_of(item: Dictionary, cfg: Dictionary) -> Array:
+	var id := String(item["id"])
+	var parts: Array = item.get("parts", [item["rect"]])
+	var ckey: Variant = lookup(cfg["wallColor"], id)
+	var color: String = String(ckey) if ckey != null else String(cfg["wallColorDefault"])
+	var part_h: Dictionary = (cfg["partHeight"] as Dictionary).get(id, {})
+	var out := []
+	for idx in parts.size():
+		var p: Dictionary = parts[idx]
+		var h: Variant = part_h.get(str(idx))
+		if h == null:
+			h = lookup(cfg["height"], id)
+		if h == null:
+			h = cfg["heightDefault"]
+		out.append({
+			"id": id, "idx": idx, "item": item, "color": color, "h": float(h),
+			"x0": float(p["x0"]), "x1": float(p["x1"]), "z0": float(p["z0"]), "z1": float(p["z1"]),
+			"T": float(cfg["garageDoor"]["thick"]) if color == "rust" else float(cfg["wallT"]),  # thin sheet walls: a 2.4 m gap fits a 3 m garage
+		})
+	return out
+
+static func _c(n: String, r: Dictionary) -> float:
+	match n:
+		"W": return r["x0"]
+		"E": return r["x1"]
+		"S": return r["z0"]
+		_: return r["z1"]
+
+static func _opp(n: String, o: Dictionary) -> float:
+	match n:
+		"W": return o["x1"]
+		"E": return o["x0"]
+		"S": return o["z1"]
+		_: return o["z0"]
+
+static func _span(axis: String, o: Dictionary) -> Vector2:
+	return Vector2(o["z0"], o["z1"]) if axis == "z" else Vector2(o["x0"], o["x1"])
+
+# Cut every rectangle side into segments: 'outer' (stands inside its rect), 'shared' (two buildings touch: one wall
+# on the line) or 'step' (two parts of one building: only the part above the lower roof).
+static func layout(rects: Array) -> Array:
+	var segs := []
+	for i in rects.size():
+		var r: Dictionary = rects[i]
+		for s in SIDES:
+			var n: String = s[0]
+			var axis: String = s[1]
+			var is_max: bool = s[2]
+			var c := _c(n, r)
+			var sp := _span(axis, r)
+			var cover := []
+			for j in rects.size():
+				if i == j:
+					continue
+				var o: Dictionary = rects[j]
+				if absf(_opp(n, o) - c) > EPS:
+					continue
+				var os := _span(axis, o)
+				var a := maxf(sp.x, os.x)
+				var b := minf(sp.y, os.y)
+				if b - a < EPS:
+					continue
+				cover.append([a, b])
+				if not is_max:
+					continue  # the max side of a pair builds the shared wall once
+				var same: bool = o["id"] == r["id"]
+				var tall: Dictionary = r if r["h"] >= o["h"] else o
+				if same and absf(r["h"] - o["h"]) < 0.01:
+					continue
+				segs.append({
+					"kind": "step" if same else "shared", "axis": axis, "c": c, "a0": a, "a1": b, "r": r,
+					"base": minf(r["h"], o["h"]) if same else 0.0, "h": tall["h"], "color": tall["color"], "T": r["T"], "owner": r,
+				})
+			cover.sort_custom(func(p, q): return p[0] < q[0])
+			var from := sp.x
+			cover.append([sp.y, sp.y])
+			for cv in cover:
+				if cv[0] - from > EPS:
+					segs.append({"kind": "outer", "axis": axis, "c": c, "a0": from, "a1": cv[0], "r": r, "side": n,
+						"base": 0.0, "h": r["h"], "color": r["color"], "T": r["T"], "owner": r})
+				from = maxf(from, cv[1])
+	return segs
+
+# A data door [x0, z0, x1, z1, 'gate' | metres?] -> { axis, c, a, b, top, x, z }.
+static func norm_door(d: Array, wall_h: float, cfg: Dictionary) -> Dictionary:
+	var dc: Dictionary = cfg["door"]
+	var axis := "z" if absf(float(d[0]) - float(d[2])) < 1e-6 else "x"
+	var top: float
+	var kind: Variant = d[4] if d.size() > 4 else null
+	if kind is float or kind is int:
+		top = float(kind)
+	elif kind == "gate":
+		top = float(dc["gateTopLow"]) if wall_h < float(dc["lowWall"]) else float(dc["gateTop"])
+	else:
+		top = float(dc["top"])
+	var a := minf(float(d[1]), float(d[3])) if axis == "z" else minf(float(d[0]), float(d[2]))
+	var b := maxf(float(d[1]), float(d[3])) if axis == "z" else maxf(float(d[0]), float(d[2]))
+	var c := float(d[0]) if axis == "z" else float(d[1])
+	return {"axis": axis, "c": c, "a": a, "b": b, "top": top, "x": c if axis == "z" else (a + b) * 0.5, "z": (a + b) * 0.5 if axis == "z" else c}
+
+static func _road_dist(x: float, z: float, roads: Array) -> float:
+	var best := INF
+	for r in roads:
+		var d := INF
+		if r.has("rect"):
+			var q: Dictionary = r["rect"]
+			d = Vector2(maxf(maxf(q["x0"] - x, 0.0), x - q["x1"]), maxf(maxf(q["z0"] - z, 0.0), z - q["z1"])).length()
+		else:
+			var pts: Array = r["pts"]
+			for i in range(pts.size() - 1):
+				var ax: float = pts[i][0]
+				var az: float = pts[i][1]
+				var dx: float = pts[i + 1][0] - ax
+				var dz: float = pts[i + 1][1] - az
+				var t := clampf(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0.0, 1.0)
+				d = minf(d, Vector2(x - ax - t * dx, z - az - t * dz).length() - float(r["w"]) / 2.0)
+		best = minf(best, d)
+	return best
+
+# All doors: from the data (item.doors), the loco shed's track gaps, garage gaps, and one 1.2 m door in the wall facing
+# the nearest road for every building that has none.
+static func make_doors(items: Array, segs: Array, cfg: Dictionary, roads: Array) -> Array:
+	var doors := []
+	var gd: Dictionary = cfg["garageDoor"]
+	var dc: Dictionary = cfg["door"]
+	for it in items:
+		var id := String(it["id"])
+		var hv: Variant = lookup(cfg["height"], id)
+		var h := float(hv) if hv != null else float(cfg["heightDefault"])
+		var raw: Array = (it.get("doors", []) as Array).duplicate()
+		raw.append_array((cfg["extraDoors"] as Dictionary).get(id, []))
+		if not raw.is_empty():
+			for d in raw:
+				doors.append(norm_door(d, h, cfg))
+			continue
+		var gkey := ""
+		for k in gd["side"]:
+			if id.begins_with(k):
+				gkey = k
+		if gkey != "":  # a 2.4 m gap in the wall facing the alley
+			var side: String = gd["side"][gkey]
+			var r: Dictionary = rects_of(it, cfg)[0]
+			var x: float = (r["x0"] + r["x1"]) * 0.5
+			var w: float = float(gd["width"]) / 2.0
+			var cz: float = r["z1"] if side == "N" else r["z0"]
+			doors.append({"axis": "x", "c": cz, "a": x - w, "b": x + w, "top": float(gd["top"]), "x": x, "z": cz})
+			continue
+		var best := {}
+		for s in segs:
+			if s["kind"] != "outer" or s["r"]["id"] != id or s["a1"] - s["a0"] < float(dc["autoWidth"]) + 0.8:
+				continue
+			var m := _mid(s)
+			var dist := _road_dist(m.x, m.y, roads)
+			var len: float = s["a1"] - s["a0"]
+			if best.is_empty() or dist < best["d"] - 0.01 or (absf(dist - best["d"]) <= 0.01 and len > best["len"]):
+				best = {"s": s, "d": dist, "m": m, "len": len}
+		if best.is_empty():
+			push_warning("depot6: no wall for a door on " + id)
+			continue
+		var sg: Dictionary = best["s"]
+		var hw := float(dc["autoWidth"]) / 2.0
+		var mid_a: float = (sg["a0"] + sg["a1"]) * 0.5
+		var mm: Vector2 = best["m"]
+		doors.append({"axis": sg["axis"], "c": sg["c"], "a": mid_a - hw, "b": mid_a + hw, "top": float(dc["top"]), "x": mm.x, "z": mm.y})
+	return doors
+
+static func _mid(s: Dictionary) -> Vector2:
+	var m: float = (s["a0"] + s["a1"]) * 0.5
+	return Vector2(s["c"], m) if s["axis"] == "z" else Vector2(m, s["c"])
+
+# Build the wall boxes (with colliders) of every segment; zone_of(rect) -> Depot6Zone.
+static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictionary) -> void:
+	var P: Dictionary = cfg["pilaster"]
+	for s in segs:
+		if s["base"] > 0.0 and s["h"] <= s["base"]:
+			continue
+		var zone: Depot6Zone = zone_of.call(s["owner"])
+		var ops := []
+		if s["kind"] != "step":
+			for d in doors:
+				if d["axis"] == s["axis"] and absf(d["c"] - s["c"]) < 0.05 and minf(d["b"], s["a1"]) - maxf(d["a"], s["a0"]) > 0.05:
+					ops.append({"a": maxf(d["a"], s["a0"]), "b": minf(d["b"], s["a1"]), "top": minf(d["top"], s["h"] - 0.3)})
+			ops.sort_custom(func(p, q): return p["a"] < q["a"])
+		var c0: float
+		var c1: float
+		if s["kind"] == "outer":
+			if s["side"] == "W" or s["side"] == "S":
+				c0 = s["c"]
+				c1 = s["c"] + s["T"]
+			else:
+				c0 = s["c"] - s["T"]
+				c1 = s["c"]
+		else:
+			c0 = s["c"] - s["T"] / 2.0
+			c1 = s["c"] + s["T"] / 2.0
+		zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], s["color"], ops, true, s["base"])
+		# darker pilasters on the long outer faces of tall brick buildings
+		if s["kind"] != "outer" or s["color"] != "brick" or s["h"] < float(P["minH"]) or s["a1"] - s["a0"] < 2.0 * float(P["every"]):
+			continue
+		var out_dir := -1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0
+		var along := float(P["along"])
+		var a: float = s["a0"] + float(P["every"]) / 2.0
+		while a < s["a1"] - along:
+			var blocked := false
+			for o in ops:
+				if a > o["a"] - along - 0.3 and a < o["b"] + along + 0.3:
+					blocked = true
+			if not blocked:
+				var f: float = s["c"] + (0.0 if out_dir > 0.0 else -float(P["out"]))
+				var g: float = s["c"] + (float(P["out"]) if out_dir > 0.0 else 0.0)
+				if s["axis"] == "z":
+					zone.box(f, g, 0.0, s["h"], a - along / 2.0, a + along / 2.0, "brickDark", false)
+				else:
+					zone.box(a - along / 2.0, a + along / 2.0, 0.0, s["h"], f, g, "brickDark", false)
+			a += float(P["every"])
