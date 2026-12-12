@@ -52,6 +52,7 @@ func _run() -> void:
 	_test_pit()
 	_test_deck()
 	_test_stops()
+	_test_bushes()
 	if _fails.is_empty():
 		print("TRACKS6 OK")
 		quit(0)
@@ -221,3 +222,18 @@ func _test_stops() -> void:
 	_check(not _ray(Vector3(63, 1.0, 26), Vector3(60, 1.0, 26)).is_empty(), "no buffer stop at the end of whSiding (61, 26)")
 	var stops: Array = _b.info["stops"]
 	_check(stops.size() == 15, "expected 15 buffer stops (t1..t6, s1..s3, whSiding, shed1, shed2, old1..old3), have %d" % stops.size())
+
+# Thicket bushes (random, visual only) must never stand on a track: centre at least RAIL.clear + half the bush away.
+func _test_bushes() -> void:
+	var bushes: Array = _b.info["bushes"]
+	_check(bushes.size() > 0, "no thicket bushes were made")
+	var tracks: Array = GameData.load_data("depot6/tracks")["TRACKS"]
+	for bush in bushes:
+		var r: Rect2 = bush
+		var c := r.get_center()
+		var need := 3.1 + maxf(r.size.x, r.size.y) / 2.0 - 0.01
+		for t in tracks:
+			for p in t["pts"]:
+				if c.distance_to(Vector2(p["x"], p["z"])) < need:
+					_fails.append("a bush at %.1f, %.1f stands on track %s" % [c.x, c.y, t["id"]])
+					return

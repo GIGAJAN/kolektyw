@@ -18,11 +18,14 @@ static func _strip(zone: Depot6Zone, pts: Array, w: float, top: float, colour: S
 		var b: Array = pts[i]
 		zone.box_cut(minf(a[0], b[0]) - h, maxf(a[0], b[0]) + h, 0.0, top, minf(a[1], b[1]) - h, maxf(a[1], b[1]) + h, colour, holes, false)
 
-static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary, holes: Array = []) -> void:
+# Returns the bushes as [Rect2] (x, z, w, d) for the tests. A bush is never put on a track: it keeps bushes.trackClear
+# metres plus half its size from every track point (the siding and the warehouse siding run through thicket patches).
+static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary, holes: Array = [], tracks: Array = []) -> Array:
 	var g: Dictionary = cfg["ground"]
 	var top: Dictionary = g["top"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(g["bushes"]["seed"])
+	var bushes := []
 	for a in areas["AREAS"]:
 		var colour: Variant = (g["areaColor"] as Dictionary).get(a["kind"])
 		if colour == null:
@@ -33,8 +36,18 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 			for i in int(g["bushes"]["count"]):
 				var w := 1.2 + rng.randf() * 1.6
 				var d := 1.2 + rng.randf() * 1.6
-				var x: float = r["x0"] + 2.0 + rng.randf() * (r["x1"] - r["x0"] - 4.0)
-				var z: float = r["z0"] + 1.5 + rng.randf() * (r["z1"] - r["z0"] - 3.0)
+				var x := 0.0
+				var z := 0.0
+				var ok := false
+				for attempt in int(g["bushes"]["tries"]):  # draw again while the spot is on a track
+					x = r["x0"] + 2.0 + rng.randf() * (r["x1"] - r["x0"] - 4.0)
+					z = r["z0"] + 1.5 + rng.randf() * (r["z1"] - r["z0"] - 3.0)
+					ok = _clear_of_tracks(x, z, float(g["bushes"]["trackClear"]) + maxf(w, d) / 2.0, tracks)
+					if ok:
+						break
+				if not ok:
+					continue
+				bushes.append(Rect2(x - w / 2.0, z - d / 2.0, w, d))
 				zone.box(x - w / 2.0, x + w / 2.0, top["area"], top["area"] + 0.5 + rng.randf() * 0.4, z - d / 2.0, z + d / 2.0, "thicket", false)
 	for rd in areas["ROADS"]:
 		if rd.has("rect"):
@@ -44,6 +57,14 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 			_strip(zone, rd["pts"], rd["w"], top["road"], "asphalt", holes)
 	for p in areas["PATHS"]:
 		_strip(zone, p["pts"], p["w"], top["path"], "dirt", holes)
+	return bushes
+
+static func _clear_of_tracks(x: float, z: float, clear: float, tracks: Array) -> bool:
+	for t in tracks:
+		for p in t["pts"]:
+			if Vector2(x - float(p["x"]), z - float(p["z"])).length() < clear:
+				return false
+	return true
 
 # Where the gates sit along one fence segment a -> b: [{g, from, to}] in metres from a.
 static func _gaps_for(fence: Dictionary, a: Array, b: Array) -> Array:

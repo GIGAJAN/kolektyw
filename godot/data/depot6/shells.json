@@ -107,7 +107,7 @@
     "top": { "area": 0.05, "road": 0.07, "path": 0.09 },
     "areaColor": { "works": "dirt", "yardGround": "concrete", "thicket": "thicket", "allotment": "allotment", "cemetery": "gravel", "ditch": "mud" },
     "margin": 12,
-    "bushes": { "count": 7, "seed": 376 }
+    "bushes": { "count": 7, "seed": 376, "trackClear": 3.1, "tries": 12, "_trackClearComment": "a bush keeps this many metres (RAIL.clear) plus half its size from every track centre" }
   },
 
   "fence": {

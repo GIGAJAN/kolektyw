@@ -143,7 +143,7 @@ func _build() -> void:
 			holes.append(Depot6Table.hole(it))
 			Depot6Table.build(zone_cache["table"], it, float(trk["TABLE"]["stopZ"]), cfg["tracks"], cfg)
 	Depot6Ground.base(zones["base"], map, cfg, holes)
-	Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes)
+	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"])
 	for f in areas["FENCES"]:
 		Depot6Ground.fence(zones["fences"], f, cfg)
 	Depot6Ground.trees(zones["trees"], areas["TREES"], cfg)
@@ -178,4 +178,4 @@ func _build() -> void:
 		var range_end := float((st["zoneRange"] as Dictionary).get(n, st["range"]))
 		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
 	cells.finish(self)
-	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "map": map}
+	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "map": map}
