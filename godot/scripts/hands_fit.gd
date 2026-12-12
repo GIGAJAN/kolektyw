@@ -3,18 +3,32 @@
 # 15 cm long (a real adult hand is 18-19 cm). Bone Y is the bone's axis, so:
 #   upper arm + forearm: radial scale (thinner sleeve, same length)
 #   hand: uniform scale (longer fingers and palm; the wrist stays where it is because the hand origin is on the forearm axis)
-# The hand inherits the thinner forearm scale, so its own scale is the larger one and the net hand width ends about 1.0 and its length 1.3 (about 19 cm).
+# The hand inherits the thinner forearm scale, so its own scale is the larger one and the net hand width ends about 1.15 and its length 1.55 (about 23 cm: a bold hand so it reads on a small screen).
 extends SkeletonModifier3D
 
 @export var arm_radial := 0.75
-@export var hand_scale := 1.3
+@export var hand_scale := 1.55
+# Left hand only (it holds the torch): extra bend of every finger joint, positive = more open. Local X is the curl axis of these bones.
+@export var finger_open_deg := 14.0
+@export var thumb_open_deg := 8.0
 
 var _bones := {}  # bone index -> Vector3 scale
+var _fingers: Array[int] = []
+var _thumbs: Array[int] = []
 
 func _ready() -> void:
 	var sk := get_skeleton()
 	if sk == null:
 		return
+	for f in ["index", "middle", "ring", "pinky"]:
+		for j in ["1", "2", "3"]:
+			var fi := sk.find_bone(f + j + ".L")
+			if fi >= 0:
+				_fingers.append(fi)
+	for j in ["1", "2", "3"]:
+		var ti := sk.find_bone("thumb" + j + ".L")
+		if ti >= 0:
+			_thumbs.append(ti)
 	for side in ["L", "R"]:
 		for n in ["upperarm.", "forearm."]:
 			var i := sk.find_bone(n + side)
@@ -30,3 +44,11 @@ func _process_modification_with_delta(_delta: float) -> void:
 		return
 	for i in _bones:
 		sk.set_bone_pose_scale(i, _bones[i])
+	_loosen(sk, _fingers, finger_open_deg)
+	_loosen(sk, _thumbs, thumb_open_deg)
+
+# Bend each joint a little further than the animation did (runs after it, so it works on the animated pose).
+func _loosen(sk: Skeleton3D, list: Array[int], deg: float) -> void:
+	var q := Quaternion(Vector3.RIGHT, deg_to_rad(deg))
+	for i in list:
+		sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i) * q)
