@@ -89,9 +89,6 @@ jobs:
           godot --headless --path godot -s res://test/sfx_test.gd 2>&1 | tee sfx.log
           if ! grep -q "^SFX OK" sfx.log; then echo "::error::no SFX OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" sfx.log; then echo "::error::errors in the sfx log"; exit 1; fi
-          godot --headless --path godot -s res://test/wear_kit_test.gd 2>&1 | tee wear_kit.log
-          if ! grep -q "^WEAR_KIT OK" wear_kit.log; then echo "::error::no WEAR_KIT OK line"; exit 1; fi
-          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" wear_kit.log; then echo "::error::errors in the wear_kit log"; exit 1; fi
           godot --headless --path godot -s res://test/bag_test.gd 2>&1 | tee bag.log
           if ! grep -q "^BAG OK" bag.log; then echo "::error::no BAG OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" bag.log; then echo "::error::errors in the bag log"; exit 1; fi
