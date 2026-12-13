@@ -28,10 +28,20 @@ static func material(colour: String) -> Material:
 		if k != 1.0 and p is StandardMaterial3D:  # bigger bricks: a copy with a bigger tile (data: wear_materials.json DEPOT6 "scale")
 			p = p.duplicate()
 			(p as StandardMaterial3D).uv1_scale /= k
+		var tint := _tile_scale(colour.trim_prefix("ps1:"), "tint")
+		if tint != 1.0 and p is StandardMaterial3D:  # darker rustic red brick (data: DEPOT6 "tint" = albedo multiplier)
+			if p == load("res://materials/ps1/%s.tres" % colour.trim_prefix("ps1:")):
+				p = p.duplicate()
+			(p as StandardMaterial3D).albedo_color = Color(tint, tint, tint)
 		_materials[colour] = p
 		return p
 	if _palette.is_empty():
 		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
+	var look_key := colour
+	var look := 0  # "~k" suffix: which look-alike of a worn material (see _bucket)
+	if colour.contains("~"):
+		look = int(colour.get_slice("~", 1))
+		colour = colour.get_slice("~", 0)
 	var glow := colour.ends_with("@glow")  # fake lamp glow (#466): unshaded and dimmed, never a real light
 	var base := colour.trim_suffix("@glow")
 	if not _palette.has(base):
@@ -45,12 +55,15 @@ static func material(colour: String) -> Material:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.roughness = 0.95
 		m.metallic_specular = 0.2
-	_materials[colour] = m
+	if look > 0 and m.albedo_texture != null:
+		m.uv1_scale *= [1.0, 0.73, 1.37][look]
+		m.uv1_offset = Vector3(0.37, 0.61, 0.23) * look
+	_materials[look_key] = m
 	return m
 
 # Tile size factor of a PS1 material from data (the _light/_heavy variants share their base's factor).
-static func _tile_scale(ps1_name: String) -> float:
-	var table: Dictionary = _d6().get("scale", {})
+static func _tile_scale(ps1_name: String, what := "scale") -> float:
+	var table: Dictionary = _d6().get(what, {})
 	for suffix in ["_light", "_heavy", ""]:
 		if ps1_name.ends_with(suffix) and table.has(ps1_name.trim_suffix(suffix)):
 			return float(table[ps1_name.trim_suffix(suffix)])
@@ -96,6 +109,10 @@ func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 			i = mini(i + 1, (rm as Array).size() - 1)
 		rm = (rm as Array)[mini(i, (rm as Array).size() - 1)]
 	colour = String(rm)
+	if not colour.begins_with("ps1:") and not colour.contains("@") and _d6().has(colour) and not _d6().get("variants", {}).has(colour):
+		# Stain repetition (#477 feedback): 3 look-alikes of each worn material (other tile size + offset), picked per 6 m spot
+		var h3 := absi(((floori(cx / 6.0) * 73856093) ^ (floori(cz / 6.0) * 19349663)) * 1274126177 >> 9) % 3
+		colour = "%s~%d" % [colour, h3]
 	var key := colour
 	if cell > 0.0:
 		key = "%s|%d|%d" % [colour, floori(cx / cell), floori(cz / cell)]
