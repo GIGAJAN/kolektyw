@@ -1,0 +1,57 @@
+# PS1 texture pack (#472)
+
+A library of small, dirty, post-Soviet textures for building maps, drawn by code in the PS1 look: 64 or 128 px, sharp pixels (nearest filter), at most 16 colours each, every pixel exactly one colour of `godot/scripts/palette.gd`, a light ordered dither, no normal maps. Each one tiles without a seam and is mapped in world space (triplanar), so a wall needs no UVs and a big wall does not stretch. Existing maps and materials are untouched: the pack is separate, and maps move to it one at a time.
+
+Picture of all of them: `docs/img/ps1_pack.png` (each tiled 2x2, name and size under it).
+
+## Stage 1: walls and roofs (13)
+
+| Name | What for | Metres per tile | px |
+|---|---|---|---|
+| `brick_red_sooty` | red brick wall, soot blotches, chipped bricks | 1.04 | 128 |
+| `brick_silicate` | pale cream-grey silicate brick, water streaks | 1.04 | 128 |
+| `plaster_white_peeling` | whitewash peeling off to red brick, damp stains | 2.0 | 128 |
+| `plaster_grey_cracked` | grey cement render: cracks, patches, rain streaks | 2.0 | 128 |
+| `lamperia` | oil-green lower wall, dark stripe at 1.5 m, pale distemper above | 3.0 | 128 |
+| `panel_wall` | great-panel (wielka płyta) concrete, sealed seams on the tile edges, rust streaks | 3.0 | 128 |
+| `fence_concrete_rhombus` | concrete fence panels with a rhombus lattice, moss | 2.0 | 128 |
+| `tiles_15` | 15 cm kitchen / bathroom tiles, dirty grout, cracked and missing ones | 0.6 | 64 |
+| `wallpaper_faded` | faded yellowed wallpaper, damp stain, torn seam | 0.5 | 64 |
+| `boazeria` | varnished pine boards (about 10 cm), vertical | 1.0 | 64 |
+| `roofing_felt` | tar roofing felt, lap seams every 1 m, blisters, gravel, moss | 2.0 | 64 |
+| `eternit_corrugated` | grey fibre-cement corrugated roof, 6 waves per tile, moss and lichen | 1.06 | 128 |
+| `tin_corrugated_rust` | rusty corrugated tin over faded green paint, 10 waves per tile | 0.76 | 64 |
+
+Stage 2 adds metal (doors, plate, tread plate, galvanised), windows, floors, ground and a gallery scene to walk along the samples.
+
+## Wear variants (light and heavy)
+
+Every texture above also comes in two more worn versions: `<name>_light` (well kept, little damage) and `<name>_heavy` (a ruin, abandoned for years), for example `brick_red_sooty_light`, `brick_red_sooty`, `brick_red_sooty_heavy`. The plain `<name>` is the middle one. Each has its own `.tres` in `res://materials/ps1/`. Picture of all three side by side: `docs/img/ps1_pack_wear.png`.
+
+- **Only the damage changes, never the pattern.** Brick layout, tile grid, panel seams, waves and board widths are the same, and so are the metres per tile. Damage means soot, damp stains, streaks, peeled plaster, chips, cracks, missing or cracked tiles, moss, lichen, rust, torn wallpaper, blisters.
+- **The damage grows from the same spots.** What is damaged in `_light` is also damaged in the plain one and in `_heavy`, so a heavy patch is the light patch grown bigger.
+- **Mixing on one wall:** put `_light` and `_heavy` side by side (or light under a good roof and heavy near the leak) and it reads as one wall ageing, not as two different walls. The bricks, seams and waves line up because the tiles have the same size and the pattern is in world space.
+- **Changing the levels:** the numbers are in `godot/data/ps1_pack.json`. `wearLevels` gives one number for light and one for heavy (the plain texture is 1.0: below 1.0 less damage, above 1.0 more). A texture can have its own `"wear": {"light": .., "heavy": ..}` (a few do, set by eye). After a change run the bake and the test below.
+- Not every future texture needs variants: `Ps1Tiles.has_wear(kind)` says which kinds have them.
+
+## Using one when building a map
+
+- Assign `res://materials/ps1/<name>.tres` as the surface material (or `material_override`) of a box, wall or roof. The texture is mapped by world position, so no UVs are needed and neighbouring boxes line up.
+- Nothing is tinted: `albedo_color` is white, the colours are in the picture.
+- **`lamperia` is anchored to the world height:** the floor of the room must be at y = 0 (then the stripe is at 1.5 m, green below, distemper above). A floor at another height shifts the stripe by the same amount; a wall taller than 3 m repeats the pattern.
+- **`panel_wall`** has its seams on the tile edges, so one tile is one panel (3 x 3 m); the seams sit at multiples of 3 m in world space.
+- **Corrugated** textures have vertical waves; on a sloped roof use them on the roof surface as usual, the world mapping decides the direction.
+- Walls whose real size is much bigger than a tile just repeat: the sooty patches and chips repeat every tile, so mix two materials (brick and silicate, or the same brick on a different box) on very long walls.
+
+## Re-baking
+
+Numbers (size, metres per tile, seed, which palette colours each texture may use) live in `godot/data/ps1_pack.json`. The drawing is in `godot/scripts/ps1_walls.gd` (recipes), `ps1_draw.gd` (helpers) and `ps1_tiles.gd` (palette index to colour, dither).
+
+```
+godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (39: 13 plain + 26 wear variants)
+godot --headless --path godot -s res://tools/bake_ps1_pack.gd -- catalog   # also rewrites docs/img/ps1_pack.png and ps1_pack_wear.png (python3 + Pillow)
+godot --headless --path godot --import                                     # so the new pngs get their .import files
+godot --headless --path godot -s res://test/ps1_pack_test.gd               # prints PS1_PACK OK
+```
+
+The same seed always gives the same picture. The test checks that the committed pngs equal a fresh bake (variants too, and that light < plain < heavy in damage), so change the generator and the pack together. A new colour goes into `palette.gd` and the MOODBOARD section 2 table first.

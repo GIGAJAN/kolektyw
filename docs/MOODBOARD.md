@@ -144,6 +144,31 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#8a2a24](https://placehold.co/60x30/8a2a24/8a2a24.png) | `#8a2a24` | The HUD eye's veins, darkest `#6a1a18`; red lid rims `#a3433a`; wet lower-lid line `#e2bcac` |
 | ![#9a7262](https://placehold.co/60x30/9a7262/9a7262.png) | `#9a7262` | The HUD eye's lid skin at night, crease `#5e4034`, bag under the eye `#4a3330` |
 | ![#93a6b2](https://placehold.co/60x30/93a6b2/93a6b2.png) | `#93a6b2` | The HUD eye's pale grey-blue iris, dark rim `#4c5a62`, warm ring round the pupil `#8a7a5a` |
+| ![#2f2a26](https://placehold.co/60x30/2f2a26/2f2a26.png) | `#2f2a26` | PS1 pack (#472): soot-black brick, fire soot (`docs/PS1_TEXTURES.md`) |
+| ![#4f2f26](https://placehold.co/60x30/4f2f26/4f2f26.png) | `#4f2f26` | PS1 pack (#472): sooty dark brick (`docs/PS1_TEXTURES.md`) |
+| ![#a96548](https://placehold.co/60x30/a96548/a96548.png) | `#a96548` | PS1 pack (#472): sun-faded light brick (`docs/PS1_TEXTURES.md`) |
+| ![#6c6b63](https://placehold.co/60x30/6c6b63/6c6b63.png) | `#6c6b63` | PS1 pack (#472): shaded silicate brick (`docs/PS1_TEXTURES.md`) |
+| ![#aaa690](https://placehold.co/60x30/aaa690/aaa690.png) | `#aaa690` | PS1 pack (#472): cream-grey silicate brick (`docs/PS1_TEXTURES.md`) |
+| ![#c8c4b0](https://placehold.co/60x30/c8c4b0/c8c4b0.png) | `#c8c4b0` | PS1 pack (#472): fresh whitewash patches, tile highlight (`docs/PS1_TEXTURES.md`) |
+| ![#918e7e](https://placehold.co/60x30/918e7e/918e7e.png) | `#918e7e` | PS1 pack (#472): damp or old whitewash, distemper stains (`docs/PS1_TEXTURES.md`) |
+| ![#a4a299](https://placehold.co/60x30/a4a299/a4a299.png) | `#a4a299` | PS1 pack (#472): pale cement render and panel concrete (`docs/PS1_TEXTURES.md`) |
+| ![#2d4136](https://placehold.co/60x30/2d4136/2d4136.png) | `#2d4136` | PS1 pack (#472): dark oil-paint green (lamperia shade) (`docs/PS1_TEXTURES.md`) |
+| ![#5c7762](https://placehold.co/60x30/5c7762/5c7762.png) | `#5c7762` | PS1 pack (#472): glossy oil-paint green highlights (lamperia) (`docs/PS1_TEXTURES.md`) |
+| ![#a89c70](https://placehold.co/60x30/a89c70/a89c70.png) | `#a89c70` | PS1 pack (#472): faded wallpaper, lightest (`docs/PS1_TEXTURES.md`) |
+| ![#8a7f5a](https://placehold.co/60x30/8a7f5a/8a7f5a.png) | `#8a7f5a` | PS1 pack (#472): yellowed wallpaper (`docs/PS1_TEXTURES.md`) |
+| ![#6a6044](https://placehold.co/60x30/6a6044/6a6044.png) | `#6a6044` | PS1 pack (#472): wallpaper pattern ink (`docs/PS1_TEXTURES.md`) |
+| ![#6e4e30](https://placehold.co/60x30/6e4e30/6e4e30.png) | `#6e4e30` | PS1 pack (#472): darkened varnish of pine boards (boazeria) (`docs/PS1_TEXTURES.md`) |
+| ![#86603a](https://placehold.co/60x30/86603a/86603a.png) | `#86603a` | PS1 pack (#472): worn pine varnish (`docs/PS1_TEXTURES.md`) |
+| ![#1e1e1b](https://placehold.co/60x30/1e1e1b/1e1e1b.png) | `#1e1e1b` | PS1 pack (#472): tar roofing felt, darkest (`docs/PS1_TEXTURES.md`) |
+| ![#403f3a](https://placehold.co/60x30/403f3a/403f3a.png) | `#403f3a` | PS1 pack (#472): weathered roofing felt, lap seams (`docs/PS1_TEXTURES.md`) |
+| ![#5c5e58](https://placehold.co/60x30/5c5e58/5c5e58.png) | `#5c5e58` | PS1 pack (#472): fibre-cement roof, wave troughs (`docs/PS1_TEXTURES.md`) |
+| ![#7d7f78](https://placehold.co/60x30/7d7f78/7d7f78.png) | `#7d7f78` | PS1 pack (#472): fibre-cement (eternit) roof (`docs/PS1_TEXTURES.md`) |
+| ![#9a9c92](https://placehold.co/60x30/9a9c92/9a9c92.png) | `#9a9c92` | PS1 pack (#472): fibre-cement wave crests (`docs/PS1_TEXTURES.md`) |
+| ![#4f5a3a](https://placehold.co/60x30/4f5a3a/4f5a3a.png) | `#4f5a3a` | PS1 pack (#472): moss on roofs and fences (`docs/PS1_TEXTURES.md`) |
+| ![#6a7548](https://placehold.co/60x30/6a7548/6a7548.png) | `#6a7548` | PS1 pack (#472): fresh moss (`docs/PS1_TEXTURES.md`) |
+| ![#8c9a74](https://placehold.co/60x30/8c9a74/8c9a74.png) | `#8c9a74` | PS1 pack (#472): pale lichen patches (`docs/PS1_TEXTURES.md`) |
+| ![#86512c](https://placehold.co/60x30/86512c/86512c.png) | `#86512c` | PS1 pack (#472): orange-brown rust on tin and seams (`docs/PS1_TEXTURES.md`) |
+| ![#6a7466](https://placehold.co/60x30/6a7466/6a7466.png) | `#6a7466` | PS1 pack (#472): faded grey-green paint on old tin (`docs/PS1_TEXTURES.md`) |
 
 ## 3. Places and architecture
 
@@ -209,6 +234,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - The sky follows the world clock and the weather (`src/world/sky.js`, `precip.js`, numbers in `src/data/sky.js`): a low-poly dome in hard colour steps, cold and grey from night through a dull dusk to a pale day, never a saturated blue. At night a place's own night colour is the sky, with stars (hidden by cloud) and the moon as a disc in its real phase, dim behind cloud. By day only a vague sun glow. Clouds are a few dithered bands that drift with the wind; overcast flattens the sky to grey. Fog gets thicker with the weather's fog and drifts towards the horizon colour by day. Rain is thin pale streaks (snow below 1 °C: slow flakes) round the camera, with a very quiet hush of rain outdoors. The cellar windows show the same sky; the sun and its beams die at night and a little moonlight comes in instead. Rain covers your noise a bit; a bright moon on a clear night makes you a bit easier to see. The radio reads tomorrow's forecast and the moon's phase as text, never as words you can understand.
 - Sneaking (crouched or lying) softly darkens the screen edges with dark concrete `#2b2d27` (clear in the middle, about half dark at the corners, fades in and out in a third of a second): a quiet "you are low and hidden" hint that never covers the centre (`src/raid/sneakVignette.js`).
 - Flickering fluorescent tubes in the depot office.
+- The PS1 texture pack (#472, `docs/PS1_TEXTURES.md`, catalog `docs/img/ps1_pack.png`): small 64/128 px tiling textures drawn in colour from the palette only, with a light Bayer dither, for walls, roofs and later floors and ground; use them when building new maps.
 - The PS1 look (Settings: "Styl retro (PS1)", on by default; `src/ui/retroPass.js`): the 3D picture is drawn at about 60% of the window height (clamped to 420–720 px tall, so it reads on laptops and big monitors alike) and blown up with hard pixels, with a light ordered dither and slightly fewer colours. The "Ostrość retro" slider in Settings makes the pixels chunkier or sharper (60–160%). Poster and sign textures use mipmaps and anisotropic filtering so text stays readable at a slant. Menus and the HUD stay crisp. Lighter night skies behind darker fog make far silhouettes (roofs, bare trees) readable. The Godot port has the same look as one screen effect (`godot/scripts/retro_pass.gd`, same numbers from `data/retro.json`; F9 switches it off to compare), the same night sky as a shader (`godot/shaders/place_sky.gdshader`: stepped gradient, cloud bands, stars, moon in its phase) and a faint haze of dust motes around the player (`godot/scripts/dust_haze.gd`, concrete grey `#8f8d84` at half opacity, lit like everything else so they only show in the flashlight and lamp light).
 
 ## 5. Objects and scrap
@@ -322,6 +348,7 @@ Only as a reference for the **mood**. We don't copy their characters, art, music
 - ***Papers, Please*:** Eastern Bloc bleakness with a dry sense of humour, and money that never quite stretches.
 - ***Hardspace: Shipbreaker*:** the joy of knowing which material is worth what.
 - **PS1 horror look:** low polygons, fog, a few colours, a flashlight doing all the work.
+- ***Metro 2033*:** damp and dark underground. Tunnel and station tiles, damp concrete with salt bloom, tubbing rings, cables on the walls, and traces of the people who live there: patches of tin and boards, soot from fires, painted-over or scratched graffiti. Mood only, never its textures, logos, symbols or places (the PS1 pack's tunnel tiles and tin-and-board patches follow this).
 
 ### 📷 Our own photos (private)
 
