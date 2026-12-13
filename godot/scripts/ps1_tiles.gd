@@ -53,6 +53,18 @@ static func field(kind: String, n: int, seed: int) -> PackedFloat32Array:
 		"ballast": return Ps1Ground.ballast(n, seed)
 		"mud": return Ps1Ground.mud(n, seed)
 		"grass_dead": return Ps1Ground.grass_dead(n, seed)
+		"depot_yard_plaza": return Ps1Places.depot_yard_plaza(n, seed)
+		"earth_trodden": return Ps1Places.earth_trodden(n, seed)
+		"grass_autumn_dark": return Ps1Places.grass_autumn_dark(n, seed)
+		"gravel_track": return Ps1Places.gravel_track(n, seed)
+		"ditch_water": return Ps1Places.ditch_water(n, seed)
+		"wagon_boards_rust": return Ps1Places.wagon_boards_rust(n, seed)
+		"planks_door": return Ps1Places.planks_door(n, seed)
+		"asphalt_worn_grey": return Ps1Places.asphalt_worn_grey(n, seed)
+		"platform_slab": return Ps1Places.platform_slab(n, seed)
+		"tiles_greygreen": return Ps1Places.tiles_greygreen(n, seed)
+		"cellar_painted_wall": return Ps1Places.cellar_painted_wall(n, seed)
+		"ceiling_slab": return Ps1Places.ceiling_slab(n, seed)
 		"tunnel_tiles": return Ps1Metro.tunnel_tiles(n, seed)
 		"tubing_castiron": return Ps1Metro.tubing_castiron(n, seed)
 		"patch_tin_boards": return Ps1Metro.patch_tin_boards(n, seed)
@@ -69,13 +81,15 @@ static func field_wear(kind: String, n: int, seed: int, wear: float) -> PackedFl
 		return Ps1Floors.make(kind, n, seed, wear)
 	if kind in Ps1Ground.WEAR_KINDS:
 		return Ps1Ground.make(kind, n, seed, wear)
+	if kind in Ps1Places.WEAR_KINDS:
+		return Ps1Places.make(kind, n, seed, wear)
 	if kind in Ps1Metro.WEAR_KINDS:
 		return Ps1Metro.make(kind, n, seed, wear)
 	push_error("Ps1Tiles: %s has no wear variants" % kind)
 	return Ps1Draw.field(n)
 
 static func has_wear(kind: String) -> bool:
-	return kind in Ps1Walls.WEAR_KINDS or kind in Ps1Metal.WEAR_KINDS or kind in Ps1Floors.WEAR_KINDS or kind in Ps1Ground.WEAR_KINDS or kind in Ps1Metro.WEAR_KINDS
+	return kind in Ps1Walls.WEAR_KINDS or kind in Ps1Metal.WEAR_KINDS or kind in Ps1Floors.WEAR_KINDS or kind in Ps1Ground.WEAR_KINDS or kind in Ps1Metro.WEAR_KINDS or kind in Ps1Places.WEAR_KINDS
 
 # Everything the pack bakes, as {name, entry, wear, base}: each texture (wear 1.0), and for kinds with wear variants also
 # `<name>_light` and `<name>_heavy`. Wear levels: data/ps1_pack.json "wearLevels", per texture overridable by "wear": {"light": .., "heavy": ..}.

@@ -62,6 +62,27 @@ Recipes: `ps1_metal.gd` (metal, windows), `ps1_floors.gd`. Damage is always a th
 
 The Metro textures only take the mood of a grimy Soviet-era tunnel (generic materials, nothing from any game). Recipes: `ps1_ground.gd`, `ps1_metro.gd`.
 
+## Stage 2d: from our maps (12)
+
+Surfaces copied in mood from places that already exist (old depot, new depot, cellar). Recipes: `ps1_places.gd`. All have light / heavy wear variants. Picture at 10 m with the torch: `docs/img/ps1_gallery_places_10m.png`.
+
+| Name | Comes from | Metres per tile | px |
+|---|---|---|---|
+| `depot_yard_plaza` (floor) | old depot, goods-yard plaza (`depotYardFloor.js`): slabs 3 x 6 m in brickwork, tyre grime, lifting pockets, worn to earth | 6.0 | 128 |
+| `earth_trodden` (floor) | old depot, trodden paths round the doors and the gate (`depotGround.js`) | 2.0 | 64 |
+| `grass_autumn_dark` (floor) | old depot ground, dull dark autumn grass with bald dirt | 1.5 | 64 |
+| `gravel_track` (floor) | old depot, fine gravel along the tracks and the road; calmer than `ballast` | 1.0 | 64 |
+| `ditch_water` (floor) | old depot, the drainage ditch: swampy water, duckweed, dry rushes | 2.0 | 64 |
+| `wagon_boards_rust` (wall) | old depot, freight wagons (`depotWagons.js`): rust planks, dark ribs | 2.0 | 128 |
+| `planks_door` (wall) | doors, the dog kennel, boarded windows (`doors.js`): dark planks, gaps, nails | 1.0 | 128 |
+| `asphalt_worn_grey` (floor) | new depot (depot 6), road loop: faded dusty grey, never black | 3.0 | 128 |
+| `platform_slab` (floor) | new depot, station platform: slabs 2.5 m, faded yellow safety line, dark kerb; anchored (`seamlessY` false: row 0 is the building side, the bottom is the platform edge) | 5.0 | 128 |
+| `tiles_greygreen` (wall) | office toilet and tiled stove: grey-green 30 cm tiles, larger and calmer than `tiles_15` | 1.2 | 64 |
+| `cellar_painted_wall` (wall) | the cellar wall (`cellar/textures.js` `paintedWall`): green oil paint to 1.3 m, dark line, whitewash above; anchored (floor at the bottom, 2.4 m) | 2.4 | 128 |
+| `ceiling_slab` (wall) | the cellar ceiling slab (`ceilingSlab`): formwork ridges every 30 cm, stains, leaks | 2.4 | 64 |
+
+New palette colours: `SAFETY_YELLOW_FADED` `#b39a4a` (platform line) and `DITCH_WATER` `#262b22` (ditch), both already in the MOODBOARD section 2 table.
+
 ## Gallery (debug build, F8)
 
 **F8** (debug builds only) opens `scenes/places/ps1_gallery.tscn` from anywhere; **F8** again goes back to the cellar. It is a dark, foggy hall with the PS1 retro pass and your torch, built in code (`scripts/ps1_gallery.gd`) from `data/ps1_pack.json`, so a new texture appears by itself. One row per texture, 14 m apart, walking down the hall (-Z): three 3 x 3 m wall samples light | base | heavy with a label. Entries with `"surface": "floor"` in the JSON (floors and ground) also get a 3 x 3 m floor patch in front of each sample. Test: `test/ps1_gallery_test.gd` (`PS1_GALLERY OK`). Screenshots (torch on, 1280x720): `docs/img/ps1_gallery_panel_10m.png`, `_tin_10m.png`, `_metro_10m.png` (10 m from the wall), `_floor_6m.png` (6 m, looking down at `concrete_oil`), `_depot_slab_7m.png` (7 m, `depot_slab_road`). 10 m retune: `tin_corrugated_rust` has strong light and dark stripes and a few big vertical rust areas; `tunnel_tiles` has 25 cm tiles, clustered missing patches and a stepped soot gradient; `concrete_oil` stains are soft dark grey (never black); light wear is 0.55.
@@ -91,7 +112,7 @@ Every texture above also comes in two more worn versions: `<name>_light` (well k
 Numbers (size, metres per tile, seed, which palette colours each texture may use) live in `godot/data/ps1_pack.json`. The drawing is in `godot/scripts/ps1_walls.gd` (recipes), `ps1_draw.gd` (helpers) and `ps1_tiles.gd` (palette index to colour, dither).
 
 ```
-godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (39: 13 plain + 26 wear variants)
+godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (144: 48 plain + 96 wear variants)
 godot --headless --path godot -s res://tools/bake_ps1_pack.gd -- catalog   # also rewrites docs/img/ps1_pack.png and ps1_pack_wear.png (python3 + Pillow)
 godot --headless --path godot --import                                     # so the new pngs get their .import files
 godot --headless --path godot -s res://test/ps1_pack_test.gd               # prints PS1_PACK OK

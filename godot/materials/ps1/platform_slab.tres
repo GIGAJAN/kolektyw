@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/ps1/tex/platform_slab.png" id="1_tex"]
+
+; PS1 pack (#472): Station platform slab, seams every 2.5 m, faded yellow safety line and dark kerb strip along the edge (anchored: row 0 is the building side). One tile = 5.0 m, mapped in world space (triplanar). Baked from data/ps1_pack.json by tools/bake_ps1_pack.gd.
+[resource]
+albedo_color = Color(1, 1, 1, 1)
+metadata/ps1_name = "platform_slab"
+metadata/metres = 5.0
+albedo_texture = ExtResource("1_tex")
+roughness = 0.9
+metallic_specular = 0.2
+uv1_scale = Vector3(0.200000, 0.200000, 0.200000)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 2
