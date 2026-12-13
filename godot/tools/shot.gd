@@ -1,6 +1,7 @@
 # Takes a screenshot of a place (needs a real window, NOT --headless), for comparing with the JS game.
 #   godot --path godot -s res://tools/shot.gd -- <scene id> <out.png> [frames] [x y z yaw_deg pitch_deg] [stage=N]
 # stage=N (courtyard): the elevator build site at stage 0..6 (it can stand anywhere in the argument list).
+# layer=<name> (depot6): switch the brick wall look to a wear-layer variant (brick_mixed ...).
 # open=map (cellar): the wall map panel open, with the pin of place <id> (e.g. open=map:courtyard) selected.
 # Without a position it keeps the spawn of the scene. Handy while tuning looks (fog, sky, retro pass).
 # Also prints one PERF line (draw calls, primitives, texture memory, frame times averaged over the last 30 frames):
@@ -22,9 +23,13 @@ func _initialize() -> void:
 	var a := Array(OS.get_cmdline_user_args())
 	var stage := -1
 	var open_map := ""
+	var layer := ""
 	for arg in a.duplicate():
 		if String(arg).begins_with("stage="):
 			stage = int(String(arg).substr(6))
+			a.erase(arg)
+		elif String(arg).begins_with("layer="):  # depot 6: show brick wall variant <name> (e.g. layer=brick_mixed)
+			layer = String(arg).substr(6)
 			a.erase(arg)
 		elif String(arg).begins_with("open=map"):
 			open_map = String(arg).substr(9)
@@ -37,6 +42,8 @@ func _initialize() -> void:
 	if a.size() > 2:
 		_wait = int(a[2])
 	root.add_child(scene)
+	if layer != "":
+		LayerVariants.apply(Depot6Merge.material("layer:brick_wall") as ShaderMaterial, layer)
 	if stage >= 0 and scene.has_node("ElevatorSite"):
 		scene.get_node("ElevatorSite").call("set_stage", stage)
 	_map = "open=map" in OS.get_cmdline_user_args() or open_map != ""

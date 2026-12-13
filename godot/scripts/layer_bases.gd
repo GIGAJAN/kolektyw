@@ -56,40 +56,87 @@ static func noise_image(cfg: Dictionary) -> Image:
 			img.set_pixel(x, y, Color(c[0], c[1], c[2]))
 	return img
 
-# Red brick, running bond. One tile = tile metres; brickPx is the brick incl. its mortar joint.
-static func brick_red(e: Dictionary) -> Image:
+# Brick, running bond. One tile = tile metres; brickPx is the brick incl. its mortar joint.
+# Optional params (all default to "off", so the plain variant is unchanged): bases (list of palette names, one picked per brick),
+# satur / lift (washed-out colour), outlierChance / outlierTone / outlierHue (a few clearly different bricks), mortarDepth (darker
+# recessed joint), brickJitterPx / rowJitterPx (brick lengths and heights vary), wobblePx (joint lines wander), cornerRound,
+# edgeChip (chance a brick-edge pixel is chipped).
+static func brick(e: Dictionary) -> Image:
 	var n := int(e["size"])
 	var seed := int(e["seed"])
 	var bw := int((e["brickPx"] as Array)[0])
 	var bh := int((e["brickPx"] as Array)[1])
 	var mortar_px := int(e["mortarPx"])
-	var base := _col(String(e["base"]))
 	var mortar := _col(String(e["mortar"])) * float(e["mortarLift"])
+	var bases: Array[Color] = []
+	var names: Array = e["bases"] if e.has("bases") else [e["base"]]
+	var satur := float(e.get("satur", 1.0))
+	var lift := float(e.get("lift", 1.0))
+	for nm in names:
+		var bc := _col(String(nm))
+		if satur != 1.0:
+			var gl := bc.get_luminance()
+			bc = Color(gl, gl, gl).lerp(bc, satur)
+		bases.append(Color(bc.r * lift, bc.g * lift, bc.b * lift))
 	var tone_var := float(e["toneVar"])
 	var hue := float(e["hueShift"])
 	var grain := float(e["grain"])
+	var out_chance := float(e.get("outlierChance", 0.0))
+	var out_tone := float(e.get("outlierTone", 0.0))
+	var out_hue := float(e.get("outlierHue", 0.0))
+	var m_depth := float(e.get("mortarDepth", 0.06))
+	var wj := int(e.get("brickJitterPx", 0))
+	var hj := int(e.get("rowJitterPx", 0))
+	var wob := float(e.get("wobblePx", 0.0))
+	var cround := int(e.get("cornerRound", 0))
+	var edge_chip := float(e.get("edgeChip", 0.0))
 	var rows := n / bh
+	var cols := n / bw
 	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
 	for y in n:
-		var row := y / bh
-		var ry := y % bh
-		var off := (bw / 2) if row % 2 == 1 else 0
 		for x in n:
-			var xs := (x + n - off) % n
+			# joint lines wander a little (periodic noise, so the tile still repeats)
+			var gx := x
+			var gy := y
+			if wob > 0.0:
+				gx = posmod(x + roundi((_vn(float(x) / n, float(y) / n, 8, seed + 51) - 0.5) * 2.0 * wob), n)
+				gy = posmod(y + roundi((_vn(float(x) / n, float(y) / n, 8, seed + 53) - 0.5) * 2.0 * wob), n)
+			# row: its top edge is shifted by rowJitter, so rows differ in height
+			var row := gy / bh
+			if hj > 0 and gy < row * bh + _jit(row, rows, hj, seed + 61):
+				row -= 1
+			var top := row * bh + (_jit(row, rows, hj, seed + 61) if hj > 0 else 0)
+			var bh_row := bh + ((_jit(row + 1, rows, hj, seed + 61) - _jit(row, rows, hj, seed + 61)) if hj > 0 else 0)
+			var ry := gy - top
+			var prow := posmod(row, rows)
+			var off := (bw / 2) if prow % 2 == 1 else 0
+			var xs := (gx + n - off) % n
 			var col := xs / bw
-			var rx := xs % bw
+			if wj > 0:
+				if xs < col * bw + _cj(col, prow, cols, wj, seed):
+					col -= 1
+				elif xs >= (col + 1) * bw + _cj(col + 1, prow, cols, wj, seed):
+					col += 1
+			var left := col * bw + (_cj(col, prow, cols, wj, seed) if wj > 0 else 0)
+			var bw_c := bw + ((_cj(col + 1, prow, cols, wj, seed) - _cj(col, prow, cols, wj, seed)) if wj > 0 else 0)
+			var rx := xs - left
+			col = posmod(col, cols)
 			# per-brick tone: independent of its neighbours, built from two hashes (lightness + warm/cool)
-			var bid_a := col + 7 * posmod(row, rows)
-			var tone := (_h(bid_a, row, seed) - 0.5) * 2.0 * tone_var
-			var drift := (_h(bid_a, row, seed + 5) - 0.5) * 2.0 * hue
+			var bid_a := col + 7 * prow
+			var tone := (_h(bid_a, prow, seed) - 0.5) * 2.0 * tone_var
+			var drift := (_h(bid_a, prow, seed + 5) - 0.5) * 2.0 * hue
+			if out_chance > 0.0 and _h(bid_a, prow, seed + 71) < out_chance:
+				tone += (_h(bid_a, prow, seed + 73) - 0.5) * 2.0 * out_tone
+				drift += (_h(bid_a, prow, seed + 75) - 0.5) * 2.0 * out_hue
+			var base := bases[mini(int(_h(bid_a, prow, seed + 81) * bases.size()), bases.size() - 1)]
 			var c: Color
 			# Joint: the bed joint sits at the bottom of the brick cell, the head joint at its left end.
-			var in_joint := ry >= bh - mortar_px or rx < mortar_px
+			var in_joint := ry >= bh_row - mortar_px or rx < mortar_px
 			if in_joint:
-				var depth := 1.0 - float(minf(float(bh - 1 - ry) if ry >= bh - mortar_px else 99.0, float(rx) if rx < mortar_px else 99.0)) / float(mortar_px)
+				var depth := 1.0 - float(minf(float(bh_row - 1 - ry) if ry >= bh_row - mortar_px else 99.0, float(rx) if rx < mortar_px else 99.0)) / float(mortar_px)
 				var g := (_h(x, y, seed + 9) - 0.5) * 2.0 * float(e["mortarGrain"]) + (_vn(float(x) / n, float(y) / n, 32, seed + 11) - 0.5) * 0.12
 				c = mortar * (float(e["mortarShade"]) + g)
-				c = c.darkened(clampf(0.06 * depth, 0.0, 0.1))
+				c = c.darkened(clampf(m_depth * depth, 0.0, 0.3))
 			else:
 				var fine := (_vn(float(x) / n, float(y) / n, 64, seed + 21) - 0.5) * 0.10
 				var g2 := (_h(x, y, seed + 31) - 0.5) * 2.0 * grain
@@ -98,24 +145,44 @@ static func brick_red(e: Dictionary) -> Image:
 				# lit top edge / shaded bottom edge of the brick face: gives the 2 px relief, very soft
 				if ry == 0:
 					c = c.lightened(0.05)
-				elif ry == bh - mortar_px - 1:
+				elif ry == bh_row - mortar_px - 1:
 					c = c.darkened(0.06)
 				# chipped corner: a few pixels show the mortar-grey core
-				if _h(bid_a, row, seed + 41) < float(e["chipChance"]):
+				if _h(bid_a, prow, seed + 41) < float(e["chipChance"]):
 					var cp := int(e["chipPx"])
-					var cx := 0 if _h(bid_a, row, seed + 43) < 0.5 else bw - 1
+					var cx := 0 if _h(bid_a, prow, seed + 43) < 0.5 else bw_c - 1
 					var dx := (rx - cx) if cx == 0 else (cx - rx)
 					if dx + ry < cp and ry < cp:
 						c = c.lerp(mortar * 0.9, 0.7)
+				# rounded / eroded edges: face pixels near the brick outline fade into the mortar
+				var ex := mini(rx - mortar_px, bw_c - 1 - rx)
+				var ey := mini(ry, bh_row - mortar_px - 1 - ry)
+				if cround > 0 and ex + ey < cround:
+					c = c.lerp(mortar * 0.9, 0.6)
+				elif edge_chip > 0.0 and (ex == 0 or ey == 0) and _h(x, y, seed + 91) < edge_chip:
+					c = c.lerp(mortar * 0.85, 0.65)
 			img.set_pixel(x, y, Color(clampf(c.r, 0.0, 1.0), clampf(c.g, 0.0, 1.0), clampf(c.b, 0.0, 1.0)))
 	return img
 
+# Where a brick's left end sits (px shift), per row, wrapping across the tile.
+static func _cj(col: int, prow: int, cols: int, wj: int, seed: int) -> int:
+	return _jit(posmod(col, cols) + prow * cols, 1 << 20, wj, seed + 67)
+
+# Periodic integer jitter in [-j, j] for lattice index i (period `period`, so the tile repeats).
+static func _jit(i: int, period: int, j: int, seed: int) -> int:
+	return int(floorf(_h(posmod(i, period), 3, seed) * float(2 * j + 1))) - j
+
 static func bake(name: String, e: Dictionary) -> Image:
-	match name:
-		"brick_red":
-			return brick_red(e)
+	if String(e.get("kind", "brick")) == "brick":
+		return brick(e)
 	push_error("LayerBases: unknown base '%s'" % name)
 	return null
+
+# Shared shader numbers with the variant's own overrides on top.
+static func shader_for(cfg: Dictionary, name: String) -> Dictionary:
+	var s := (cfg["shader"] as Dictionary).duplicate()
+	s.merge((cfg["textures"][name] as Dictionary).get("shader", {}), true)
+	return s
 
 static func distinct_colours(img: Image) -> int:
 	var seen := {}

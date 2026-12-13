@@ -15,7 +15,7 @@ func _initialize() -> void:
 		var e := cfg["textures"][name] as Dictionary
 		var img := LayerBases.bake(name, e)
 		img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % name))
-		_write_material(name, e, cfg["shader"])
+		_write_material(name, e, LayerBases.shader_for(cfg, name))
 		print("%-12s %d px  %d colours  luminance std %.3f" % [name, img.get_width(), LayerBases.distinct_colours(img), LayerBases.luminance_std(img)])
 	print("BAKE_LAYERS OK")
 	quit()

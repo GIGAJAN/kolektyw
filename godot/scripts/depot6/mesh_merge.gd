@@ -20,7 +20,13 @@ static func material(colour: String) -> Material:
 	if _materials.has(colour):
 		return _materials[colour]
 	if colour.begins_with("layer:"):  # wear-layer shader material (#481): calm base + dirt by position, one shared material per name
-		var lm := load("res://materials/layers/%s.tres" % colour.trim_prefix("layer:")) as Material
+		var lname := colour.trim_prefix("layer:")
+		var lm: Material
+		if lname == "brick_wall":  # the chosen brick variant (wear_layers.json "active"), a private copy so F10 can switch it live
+			lm = (load("res://materials/layers/%s.tres" % LayerVariants.active_name()) as Material).duplicate()
+			lm.set_meta("layer_name", LayerVariants.active_name())
+		else:
+			lm = load("res://materials/layers/%s.tres" % lname) as Material
 		if lm == null:
 			push_error("Depot6Merge: no layer material '%s'" % colour)
 			return material("CONCRETE")

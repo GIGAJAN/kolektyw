@@ -15,7 +15,7 @@ func _ready() -> void:
 	var cfg := GameData.load_data("ps1_pack")["PS1"] as Dictionary
 	var texs := cfg["textures"] as Dictionary
 	var count := texs.size()
-	var length := ROW_PITCH * count + 20.0
+	var length := ROW_PITCH * (count + 1) + 20.0
 	_add_box("Ground", Vector3(40, 0.2, length), Vector3(0, -0.1, 12.0 - length * 0.5), PaletteScript.CONCRETE_DARK, true)
 	var row := 0
 	for name in texs:
@@ -40,6 +40,24 @@ func _ready() -> void:
 			label.position = Vector3(x, SAMPLE + 0.35, z + 0.2)
 			add_child(label)
 		row += 1
+	# Wear-layer brick variants A-E (#481): one more row, built from data/wear_layers.json
+	var layers := GameData.load_data("wear_layers")["textures"] as Dictionary
+	var lz := -ROW_PITCH * row
+	var li := 0
+	for lname in layers:
+		var lx := (li - (layers.size() - 1) * 0.5) * STEP
+		var lw := _add_box("Wall_%s" % lname, Vector3(SAMPLE, SAMPLE, 0.3), Vector3(lx, SAMPLE * 0.5, lz), Color.WHITE, true)
+		lw.get_node("Mesh").material_override = load("res://materials/layers/%s.tres" % lname) as Material
+		var ll := Label3D.new()
+		ll.name = "Label_%s" % lname
+		ll.text = "%s\n%s" % [layers[lname]["letter"], layers[lname]["name"]]
+		ll.font_size = 40
+		ll.pixel_size = 0.008
+		ll.modulate = PaletteScript.TEXT_PAPER
+		ll.outline_modulate = PaletteScript.PANEL_DARK
+		ll.position = Vector3(lx, SAMPLE + 0.35, lz + 0.2)
+		add_child(ll)
+		li += 1
 	_add_environment()
 
 # A box with a mesh child "Mesh" (and, when `solid`, a StaticBody3D so the player cannot walk through it).
