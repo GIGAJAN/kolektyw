@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ps1_gallery.gd" id="1_gal"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_ply"]
+[ext_resource type="Script" path="res://scripts/retro_pass.gd" id="3_ret"]
+
+[node name="Ps1Gallery" type="Node3D"]
+script = ExtResource("1_gal")
+
+[node name="Spawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 8)
+
+[node name="Player" parent="." instance=ExtResource("2_ply")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 8)
+
+[node name="RetroPass" type="CanvasLayer" parent="."]
+script = ExtResource("3_ret")

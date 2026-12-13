@@ -2,13 +2,13 @@
 
 [ext_resource type="Texture2D" path="res://materials/ps1/tex/brick_silicate_light.png" id="1_tex"]
 
-; PS1 pack (#472): Pale silicate brick wall with water streaks. Wear variant of brick_silicate (wear 0.35: less damage). One tile = 1.04 m, mapped in world space (triplanar). Baked from data/ps1_pack.json by tools/bake_ps1_pack.gd.
+; PS1 pack (#472): Pale silicate brick wall with water streaks. Wear variant of brick_silicate (wear 0.55: less damage). One tile = 1.04 m, mapped in world space (triplanar). Baked from data/ps1_pack.json by tools/bake_ps1_pack.gd.
 [resource]
 albedo_color = Color(1, 1, 1, 1)
 metadata/ps1_name = "brick_silicate_light"
 metadata/metres = 1.04
 metadata/ps1_base = "brick_silicate"
-metadata/ps1_wear = 0.35
+metadata/ps1_wear = 0.55
 albedo_texture = ExtResource("1_tex")
 roughness = 0.9
 metallic_specular = 0.2

@@ -83,6 +83,8 @@ const MOSS := Color("#4f5a3a")  # PS1 pack (#472): moss on roofs and fences
 const MOSS_LIGHT := Color("#6a7548")  # PS1 pack (#472): fresh moss
 const LICHEN := Color("#8c9a74")  # PS1 pack (#472): pale lichen patches
 const RUST_BRIGHT := Color("#86512c")  # PS1 pack (#472): orange-brown rust on tin and seams
+const SAFETY_YELLOW_FADED := Color("#b39a4a")  # PS1 pack (#472): faded yellow safety line on the station platform (MOODBOARD section 2)
+const DITCH_WATER := Color("#262b22")  # PS1 pack (#472): still swampy ditch water (MOODBOARD section 2)
 const PAINT_GREEN_FADED := Color("#6a7466")  # PS1 pack (#472): faded grey-green paint on old tin
 
 # Look up a ready flat material by file name (without .tres), e.g. Palette.material("brick").
