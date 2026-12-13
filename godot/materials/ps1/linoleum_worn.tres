@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/ps1/tex/linoleum_worn.png" id="1_tex"]
+
+; PS1 pack (#472): Green linoleum worn through to concrete along a walking path. One tile = 1.0 m, mapped in world space (triplanar). Baked from data/ps1_pack.json by tools/bake_ps1_pack.gd.
+[resource]
+albedo_color = Color(1, 1, 1, 1)
+metadata/ps1_name = "linoleum_worn"
+metadata/metres = 1.0
+albedo_texture = ExtResource("1_tex")
+roughness = 0.9
+metallic_specular = 0.2
+uv1_scale = Vector3(1.000000, 1.000000, 1.000000)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 2

@@ -1,0 +1,19 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/ps1/tex/depot_yard_plaza_light.png" id="1_tex"]
+
+; PS1 pack (#472): Goods-yard plaza of the old depot: slabs 3 x 6 m laid like brickwork, tyre grime, lifting pockets, worn to trodden earth in patches. Wear variant of depot_yard_plaza (wear 0.55: less damage). One tile = 6.0 m, mapped in world space (triplanar). Baked from data/ps1_pack.json by tools/bake_ps1_pack.gd.
+[resource]
+albedo_color = Color(1, 1, 1, 1)
+metadata/ps1_name = "depot_yard_plaza_light"
+metadata/metres = 6.0
+metadata/ps1_base = "depot_yard_plaza"
+metadata/ps1_wear = 0.55
+albedo_texture = ExtResource("1_tex")
+roughness = 0.9
+metallic_specular = 0.2
+uv1_scale = Vector3(0.166667, 0.166667, 0.166667)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 2
