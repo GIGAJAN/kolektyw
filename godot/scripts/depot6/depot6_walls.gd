@@ -236,7 +236,7 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			c0 = s["c"] - s["T"] / 2.0
 			c1 = s["c"] + s["T"] / 2.0
 		zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], s["color"], ops, true, s["base"])
-		if s["kind"] == "outer" and s["color"] == "brick":
+		if s["kind"] == "outer" and s["color"] == "brick" and cfg["wear"].get("strips", true):  # off: the wear-layer shader draws grime and streaks (#481)
 			_wear_strips(zone, s, ops, cfg["wear"])
 		# darker pilasters on the long outer faces of tall brick buildings
 		if s["kind"] != "outer" or s["color"] != "brick" or s["h"] < float(P["minH"]) or s["a1"] - s["a0"] < 2.0 * float(P["every"]):
