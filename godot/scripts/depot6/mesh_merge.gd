@@ -16,11 +16,15 @@ static func material(colour: String) -> StandardMaterial3D:
 		return _materials[colour]
 	if _palette.is_empty():
 		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
-	if not _palette.has(colour):
+	var glow := colour.ends_with("@glow")  # fake lamp glow (#466): unshaded and dimmed, never a real light
+	var base := colour.trim_suffix("@glow")
+	if not _palette.has(base):
 		push_error("Depot6Merge: no colour '%s' in palette.gd" % colour)
-		colour = "CONCRETE"
+		base = "CONCRETE"
 	var m := StandardMaterial3D.new()
-	m.albedo_color = _palette[colour]
+	m.albedo_color = (_palette[base] as Color).darkened(0.35) if glow else _palette[base]
+	if glow:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.roughness = 0.95
 	m.metallic_specular = 0.2
 	_materials[colour] = m

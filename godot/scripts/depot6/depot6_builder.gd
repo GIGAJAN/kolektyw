@@ -11,6 +11,7 @@ var build_ms := 0.0
 var zones := {}  # zone name -> Depot6Zone (kept for the tests and the perf script)
 var zone_nodes := {}  # zone name -> Node3D
 var cells := Depot6Cells.new()
+var halls := {}  # hall interiors (#466): collider boxes, prop counts and dropped props per hall, read by the tests
 var info := {}  # doors, rects, track runs ...: read by the tests
 var old_models := {}  # id -> what Depot6OldModels placed (footprint, scale, collider count), read by the tests
 var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pit, inspection pits, the tunnel, stairs down
@@ -167,6 +168,7 @@ func _build() -> void:
 	Depot6Old.graveyard(zones["old"], depot2["GRAVEYARD"], cfg)
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
 	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache)
+	halls = Depot6Halls.build(cells, trk["TRACKS"], lv, lh, doors, cfg)  # props of the wagon hall, loco hall and paint shop (#466)
 
 	# 5. floor and invisible walls round the map edge, so nobody falls off or walks into the fog
 	var bd: Dictionary = cfg["bounds"]
