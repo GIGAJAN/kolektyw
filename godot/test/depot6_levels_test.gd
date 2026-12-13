@@ -71,7 +71,15 @@ func _run() -> void:
 	_space = root.get_world_3d().direct_space_state
 	var lv: Dictionary = _builder.levels
 	_check(lv.get("slabs", []).size() >= 18, "too few walkways")
+	_check(int(lv.get("rails", 0)) >= 40, "see-through railings missing: %d quads" % int(lv.get("rails", 0)))
 	_check(lv.get("ladders", []).size() >= 10, "ladders missing: %d" % lv.get("ladders", []).size())
+	var rn := _builder.get_node_or_null("Railings")  # the see-through quads really have triangles
+	var rtris := 0
+	if rn != null:
+		for mi in rn.get_children():
+			if (mi as MeshInstance3D).mesh.get_surface_count() > 0:
+				rtris += (mi as MeshInstance3D).mesh.surface_get_array_len(0) / 3
+	_check(rtris >= 80, "railing meshes are empty (%d triangles)" % rtris)
 	_test_arrivals(lv)
 	_test_pits_and_tunnel(lv)
 	_test_sight(lv)

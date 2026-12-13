@@ -1,5 +1,5 @@
 # Depot 6, stage 5 (#464): the levels of godot/data/depot6/levels.json. Walkways and mezzanines (ELEVATED) as steel slabs
-# with posts and solid handrails, stairs up (STAIRS_UP) and down (UNDER.stairs) as a tilted collider the player walks plus
+# with posts and see-through handrails (Depot6Railings), stairs up (STAIRS_UP) and down (UNDER.stairs) as a tilted collider the player walks plus
 # visual treads, ladders (LADDERS, scripts/ladder.gd), the inspection pits between the rails of the hall tracks and the
 # tunnel 2.5 m down that links them. Slabs and floors are colliders, so they also block every ray (guards' sight later).
 # Numbers: shells.json "levels". The ground gets HOLES over pits, the tunnel and stairs down (holes()), the tunnel gets its
@@ -49,6 +49,7 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 	var c: Dictionary = cfg["levels"]
 	var info := {"slabs": [], "stairs": [], "ladders": [], "pits": pits(tracks), "tunnels": []}
 	var ground: Dictionary = holes(lv, tracks)
+	var rails := Depot6Railings.new()
 	var slabs := {}
 	for e in lv["ELEVATED"]:
 		var r := rect(e["rect"])
@@ -70,7 +71,7 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 				if lr.grow(0.05).intersects(r):
 					var g := float(c["rail"]["ladderGap"])
 					ladder_gaps.append(Rect2(_closest(r, lr.get_center()) - Vector2(g, g) * 0.5, Vector2(g, g)))
-		_slab(zone_at.call(mid.x, mid.y), r, h, cuts, ladder_gaps, stairs_in(lv, r), ground["all"], c)
+		_slab(zone_at.call(mid.x, mid.y), rails, r, h, cuts, ladder_gaps, stairs_in(lv, r), ground["all"], c)
 	for s in lv["STAIRS_UP"]:
 		var sr := rect(s["rect"])
 		var mid := sr.get_center()
@@ -87,7 +88,7 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 		var mid := sr.get_center()
 		var zone: Depot6Zone = zone_at.call(mid.x, mid.y)
 		info["stairs"].append(_stairs(zone, String(s["id"]), sr, String(s["up"]), -depth, 0.0, true, c))
-		_hole_rails(zone, rect(s["rect"]), String(s["up"]), c)
+		_hole_rails(zone, rails, rect(s["rect"]), String(s["up"]), c)
 	for p in info["pits"]:
 		var mid: Vector2 = (p as Rect2).get_center()
 		_pit(zone_at.call(mid.x, mid.y), p, tunnels, c)
@@ -96,6 +97,9 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 		var mid := tr.get_center()
 		_tunnel(zone_at.call(mid.x, mid.y), tr, float(t["depth"]), info["pits"], lv["UNDER"]["stairs"], c)
 		info["tunnels"].append({"id": t["id"], "rect": tr, "depth": float(t["depth"])})
+	var st: Dictionary = cfg["streaming"]
+	rails.finish(parent, float(st["range"]), float(st["margin"]))
+	info["rails"] = rails.quads
 	var holder := Node3D.new()
 	holder.name = "Ladders"
 	parent.add_child(holder)
@@ -109,7 +113,7 @@ static func _closest(r: Rect2, p: Vector2) -> Vector2:
 	return Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
 
 # A walkway: slab (top = h), posts down to the ground, handrails on both long sides (gaps where ladders land).
-static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary) -> void:
+static func _slab(zone: Depot6Zone, rails: Depot6Railings, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary) -> void:
 	var t := float(c["slabT"])
 	var x0 := r.position.x
 	var x1 := r.end.x
@@ -122,11 +126,11 @@ static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array
 	var along_x := r.size.x >= r.size.y
 	var rail_cuts: Array = cuts + gaps + stair_holes
 	if along_x:
-		zone.box_cut(x0, x1, h, h + rh, z0, z0 + rt, "steel", rail_cuts)
-		zone.box_cut(x0, x1, h, h + rh, z1 - rt, z1, "steel", rail_cuts)
+		rails.add(zone, x0, x1, h, h + rh, z0, z0 + rt, rail_cuts)
+		rails.add(zone, x0, x1, h, h + rh, z1 - rt, z1, rail_cuts)
 	else:
-		zone.box_cut(x0, x0 + rt, h, h + rh, z0, z1, "steel", rail_cuts)
-		zone.box_cut(x1 - rt, x1, h, h + rh, z0, z1, "steel", rail_cuts)
+		rails.add(zone, x0, x0 + rt, h, h + rh, z0, z1, rail_cuts)
+		rails.add(zone, x1 - rt, x1, h, h + rh, z0, z1, rail_cuts)
 	if h > float(c["postMaxH"]):
 		return  # crane walkways hang from the hall, the tank walkway sits on the tanks
 	var ps := float(c["post"])
@@ -207,7 +211,7 @@ static func _stairs(zone: Depot6Zone, id: String, r: Rect2, up: String, y0: floa
 	return {"id": id, "lo": Vector3(lo.x, y0, lo.y), "hi": Vector3(hi.x, y1, hi.y), "w": w - 2.0 * wt}
 
 # Handrails round a hole with stairs down: both long sides and the low end (the high end is where you walk in).
-static func _hole_rails(zone: Depot6Zone, r: Rect2, up: String, c: Dictionary) -> void:
+static func _hole_rails(zone: Depot6Zone, rails: Depot6Railings, r: Rect2, up: String, c: Dictionary) -> void:
 	var rl: Dictionary = c["rail"]
 	var t := float(rl["t"])
 	var h := float(rl["h"])
@@ -216,15 +220,15 @@ static func _hole_rails(zone: Depot6Zone, r: Rect2, up: String, c: Dictionary) -
 	var z0 := r.position.y
 	var z1 := r.end.y
 	if up == "+x" or up == "-x":
-		zone.box(x0, x1, 0.0, h, z0, z0 + t, "steel")
-		zone.box(x0, x1, 0.0, h, z1 - t, z1, "steel")
+		rails.add(zone, x0, x1, 0.0, h, z0, z0 + t)
+		rails.add(zone, x0, x1, 0.0, h, z1 - t, z1)
 		var xe := x0 if up == "+x" else x1 - t
-		zone.box(xe, xe + t, 0.0, h, z0, z1, "steel")
+		rails.add(zone, xe, xe + t, 0.0, h, z0, z1)
 	else:
-		zone.box(x0, x0 + t, 0.0, h, z0, z1, "steel")
-		zone.box(x1 - t, x1, 0.0, h, z0, z1, "steel")
+		rails.add(zone, x0, x0 + t, 0.0, h, z0, z1)
+		rails.add(zone, x1 - t, x1, 0.0, h, z0, z1)
 		var ze := z0 if up == "+z" else z1 - t
-		zone.box(x0, x1, 0.0, h, ze, ze + t, "steel")
+		rails.add(zone, x0, x1, 0.0, h, ze, ze + t)
 
 # An inspection pit: floor, walls inside the rect, steps out at the west end. Open where a tunnel crosses below.
 static func _pit(zone: Depot6Zone, r: Rect2, tunnels: Array, c: Dictionary) -> void:
