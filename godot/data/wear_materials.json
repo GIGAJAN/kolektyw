@@ -26,5 +26,15 @@
       "gas_green":      { "kind": "paint",    "size": 256, "seed": 117, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
       "guard_green":    { "kind": "canvas",   "size": 256, "seed": 118, "contrast": 0.55, "mean": 0.88, "metres": 0.5 }
     }
+  },
+  "DEPOT6": {
+    "_comment": "Depot 6 merged meshes (scripts/depot6/mesh_merge.gd): palette constant name -> wear material above. Not listed = stays flat (tar roofs, glass, coal ...).",
+    "BRICK_RED": "brick", "BRICK_DARK": "brick", "BRICK": "brick", "SILICATE": "brick",
+    "CONCRETE": "concrete", "FENCE_GREY": "concrete", "PLASTER": "concrete",
+    "CONCRETE_DARK": "concrete_dark", "ASPHALT": "concrete_dark", "BALLAST": "concrete_dark",
+    "WOOD": "wood", "WOOD_DARK": "wood_dark",
+    "RUST": "rust", "STEEL_DARK": "rust", "OXIDE_RED": "rust",
+    "DIRT": "dirt", "MUD": "dirt",
+    "GRASS_DULL": "grass_dull", "GRASS_DARK": "grass_dull", "GRASS_LIGHT": "grass_dull"
   }
 }
