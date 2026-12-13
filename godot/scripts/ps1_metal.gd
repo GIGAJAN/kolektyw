@@ -72,9 +72,9 @@ static func sheet_rust(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 	var f := Ps1Draw.field(n)
 	for i in n * n:
 		var v := 1.0 + nz[i] * 2.2 - drip[i] * 0.7
-		if hit(pit[i], 0.78, wear):
+		if hit(pit[i], 0.88, wear):
 			v = 0.0
-		elif hit(bare[i], 0.8, wear):
+		elif hit(bare[i], 0.9, wear):
 			v = 4.0
 		f[i] = v
 	return f
@@ -142,8 +142,8 @@ static func window_steel_grid(n: int, seed: int, wear := 1.0) -> PackedFloat32Ar
 	var rustn := Ps1Draw.noise(n, seed + 2, 10.0, 2)
 	var jag := Ps1Draw.noise(n, seed + 3, 4.0, 2)
 	var f := Ps1Draw.field(n)
-	var broke_t := 0.16 * wear
-	var patch_t := broke_t + 0.12 * wear
+	var broke_t := 0.07 * wear
+	var patch_t := broke_t + 0.09 * wear
 	for y in n:
 		for x in n:
 			var i := y * n + x
@@ -166,7 +166,13 @@ static func window_steel_grid(n: int, seed: int, wear := 1.0) -> PackedFloat32Ar
 			if (lx + ly) % 14 < 2 and lx > 3:
 				glass += 0.7
 			if h < broke_t:
-				var d := Vector2(lx - 14.5, ly - 14.5).length() - (6.0 + jag[i] * 11.0)
+				# Irregular hole: the radius changes with the angle (10 sectors, blended), so glass shards stay in the corners.
+				var off := Vector2(lx - 14.5 + (Ps1Draw.hash01(pi, pj, seed + 8) - 0.5) * 6.0, ly - 14.5 + (Ps1Draw.hash01(pi, pj, seed + 9) - 0.5) * 6.0)
+				var a := (atan2(off.y, off.x) + PI) / TAU * 10.0
+				var s0 := int(a) % 10
+				var r0 := 4.0 + Ps1Draw.hash01(pi * 10 + s0, pj, seed + 6) * 13.0
+				var r1 := 4.0 + Ps1Draw.hash01(pi * 10 + (s0 + 1) % 10, pj, seed + 6) * 13.0
+				var d := off.length() - lerpf(r0, r1, a - floorf(a)) - (jag[i] - 0.5) * 3.0
 				if d < 0.0:
 					glass = 0.0
 				elif d < 1.5:

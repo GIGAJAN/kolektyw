@@ -57,7 +57,27 @@
       "boards_painted": {"size": 64, "metres": 1.0, "seed": 4211, "use": "Floor boards painted brown-red and ochre, worn on the walkway",
         "palette": ["PANEL_DARK", "WOOD_DARK", "WOOD", "OXIDE_RED", "BRICK_DARK", "BRICK_RED", "STRAW"]},
       "terracotta": {"size": 64, "metres": 0.6, "seed": 4212, "use": "Terracotta (terakota) 15 cm floor tiles, dirty grout, chips",
-        "palette": ["CONCRETE_DARK", "OXIDE_RED", "BRICK_DARK", "BRICK_RED", "BRICK_LIGHT", "CONCRETE_LIGHT"]}
+        "palette": ["CONCRETE_DARK", "OXIDE_RED", "BRICK_DARK", "BRICK_RED", "BRICK_LIGHT", "CONCRETE_LIGHT"]},
+      "asphalt_cracked": {"size": 128, "metres": 2.0, "seed": 4301, "use": "Asphalt with crack networks, tar-sealed patches, gravel showing",
+        "palette": ["TAR", "ASPHALT", "BALLAST", "CONCRETE_DARK", "CONCRETE"]},
+      "road_slab": {"size": 128, "metres": 3.0, "seed": 4302, "use": "Concrete road slab 3 x 1.5 m, edge seams, chipped corners",
+        "palette": ["SOOT", "CONCRETE_DARK", "FENCE_GREY", "CONCRETE", "CONCRETE_LIGHT", "RUST"]},
+      "road_slab_openwork": {"size": 128, "metres": 1.2, "seed": 4303, "use": "Openwork slab (plyta azurowa), square holes with dirt and grass",
+        "palette": ["MUD", "DIRT", "GRASS_DARK", "GRASS_LIGHT", "CONCRETE_DARK", "CONCRETE", "CONCRETE_LIGHT"]},
+      "cobbles": {"size": 64, "metres": 0.7, "seed": 4304, "use": "Cobblestones (kocie lby) in sand, some missing",
+        "palette": ["MUD", "DIRT", "STRAW", "ETERNIT_DARK", "ETERNIT", "SILICATE"]},
+      "ballast": {"size": 64, "metres": 1.0, "seed": 4305, "use": "Ballast (tluczen), angular crushed stone, rusty stains",
+        "palette": ["ASPHALT", "BALLAST", "CONCRETE_DARK", "ETERNIT", "CONCRETE", "SILICATE", "RUST", "RUST_BRIGHT"]},
+      "mud": {"size": 64, "metres": 1.5, "seed": 4306, "use": "Mud with tyre ruts, puddles, a darker wet band",
+        "palette": ["COAL", "MUD", "DIRT", "WALLPAPER_DARK", "GLASS_DIRTY", "ETERNIT_DARK"]},
+      "grass_dead": {"size": 64, "metres": 1.0, "seed": 4307, "use": "Dry yellow-grey grass, green shoots, bare earth",
+        "palette": ["MUD", "DIRT", "STRAW", "WALLPAPER", "WHITEWASH_DARK", "SILICATE_LIGHT", "GRASS_LIGHT", "MOSS_LIGHT"]},
+      "tunnel_tiles": {"size": 128, "metres": 2.0, "seed": 4308, "seamlessY": false, "use": "Metro-mood station wall tiles, grimy, many missing, soot from the top (anchored to the ceiling)",
+        "palette": ["SOOT", "CONCRETE_DARK", "WHITEWASH_DARK", "PLASTER", "WHITEWASH_LIGHT", "ETERNIT_DARK", "TAR"]},
+      "tubing_castiron": {"size": 128, "metres": 1.5, "seed": 4309, "use": "Metro-mood cast-iron tunnel lining, flanges and bolts, rust and grime",
+        "palette": ["COAL", "STEEL_DARK", "SOOT", "FELT_GREY", "RUST", "OXIDE_RED", "RUST_BRIGHT"]},
+      "patch_tin_boards": {"size": 128, "metres": 1.2, "seed": 4310, "use": "Metro-mood makeshift patch of tin sheets and boards, rust, nails",
+        "palette": ["COAL", "PANEL_DARK", "WOOD_DARK", "WOOD", "RUST", "OXIDE_RED", "RUST_BRIGHT", "FENCE_GREY", "STEEL_DARK"]}
     }
   }
 }

@@ -45,6 +45,16 @@ static func field(kind: String, n: int, seed: int) -> PackedFloat32Array:
 		"parquet_herringbone": return Ps1Floors.parquet_herringbone(n, seed)
 		"boards_painted": return Ps1Floors.boards_painted(n, seed)
 		"terracotta": return Ps1Floors.terracotta(n, seed)
+		"asphalt_cracked": return Ps1Ground.asphalt_cracked(n, seed)
+		"road_slab": return Ps1Ground.road_slab(n, seed)
+		"road_slab_openwork": return Ps1Ground.road_slab_openwork(n, seed)
+		"cobbles": return Ps1Ground.cobbles(n, seed)
+		"ballast": return Ps1Ground.ballast(n, seed)
+		"mud": return Ps1Ground.mud(n, seed)
+		"grass_dead": return Ps1Ground.grass_dead(n, seed)
+		"tunnel_tiles": return Ps1Metro.tunnel_tiles(n, seed)
+		"tubing_castiron": return Ps1Metro.tubing_castiron(n, seed)
+		"patch_tin_boards": return Ps1Metro.patch_tin_boards(n, seed)
 	push_error("Ps1Tiles: unknown texture kind %s" % kind)
 	return Ps1Draw.field(n)
 
@@ -56,11 +66,15 @@ static func field_wear(kind: String, n: int, seed: int, wear: float) -> PackedFl
 		return Ps1Metal.make(kind, n, seed, wear)
 	if kind in Ps1Floors.WEAR_KINDS:
 		return Ps1Floors.make(kind, n, seed, wear)
+	if kind in Ps1Ground.WEAR_KINDS:
+		return Ps1Ground.make(kind, n, seed, wear)
+	if kind in Ps1Metro.WEAR_KINDS:
+		return Ps1Metro.make(kind, n, seed, wear)
 	push_error("Ps1Tiles: %s has no wear variants" % kind)
 	return Ps1Draw.field(n)
 
 static func has_wear(kind: String) -> bool:
-	return kind in Ps1Walls.WEAR_KINDS or kind in Ps1Metal.WEAR_KINDS or kind in Ps1Floors.WEAR_KINDS
+	return kind in Ps1Walls.WEAR_KINDS or kind in Ps1Metal.WEAR_KINDS or kind in Ps1Floors.WEAR_KINDS or kind in Ps1Ground.WEAR_KINDS or kind in Ps1Metro.WEAR_KINDS
 
 # Everything the pack bakes, as {name, entry, wear, base}: each texture (wear 1.0), and for kinds with wear variants also
 # `<name>_light` and `<name>_heavy`. Wear levels: data/ps1_pack.json "wearLevels", per texture overridable by "wear": {"light": .., "heavy": ..}.

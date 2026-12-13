@@ -39,7 +39,27 @@ Picture of all of them: `docs/img/ps1_pack.png` (each tiled 2x2, name and size u
 | `boards_painted` | floor boards painted brown-red and ochre, worn on the walkway | 1.0 | 64 |
 | `terracotta` | terracotta (terakota) 15 cm floor tiles, dirty grout, chips | 0.6 | 64 |
 
-Recipes: `ps1_metal.gd` (metal, windows), `ps1_floors.gd`. Damage is always a threshold on its own noise, so the `_light` / `_heavy` wear variants grow from the same spots. Ground, Metro and the gallery scene come in the next commits.
+Recipes: `ps1_metal.gd` (metal, windows), `ps1_floors.gd`. Damage is always a threshold on its own noise, so the `_light` / `_heavy` wear variants grow from the same spots. ## Stage 2: ground (7)
+
+| Name | What for | Metres per tile | px |
+|---|---|---|---|
+| `asphalt_cracked` | asphalt: crack network, tar-sealed patches, gravel showing | 2.0 | 128 |
+| `road_slab` | concrete road slab (plyta drogowa) 3 x 1.5 m, joints, chipped corners | 3.0 | 128 |
+| `road_slab_openwork` | openwork slab (plyta azurowa), square holes with dirt and grass | 1.2 | 128 |
+| `cobbles` | cobblestones (kocie lby) in sand, some missing | 0.7 | 64 |
+| `ballast` | ballast (tluczen), angular crushed stone, rusty stains | 1.0 | 64 |
+| `mud` | mud, tyre ruts, puddles, a darker wet band | 1.5 | 64 |
+| `grass_dead` | dry yellow-grey grass, green shoots, bare earth | 1.0 | 64 |
+
+## Stage 2: Metro (3)
+
+| Name | What for | Metres per tile | px |
+|---|---|---|---|
+| `tunnel_tiles` | grimy station wall tiles, many missing, soot from the top (anchored to the ceiling) | 2.0 | 128 |
+| `tubing_castiron` | cast-iron tunnel segments (tubingi), flanges, bolts, rust, grime | 1.5 | 128 |
+| `patch_tin_boards` | makeshift patch of tin sheets and boards, rust, nails | 1.2 | 128 |
+
+The Metro textures only take the mood of a grimy Soviet-era tunnel (generic materials, nothing from any game). Recipes: `ps1_ground.gd`, `ps1_metro.gd`. The gallery scene comes in the next commits.
 
 
 ## Wear variants (light and heavy)
