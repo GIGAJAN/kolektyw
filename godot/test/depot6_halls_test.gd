@@ -56,6 +56,17 @@ func _run() -> void:
 	_check((b.cells.get_cell("hale")["interior"] as Node3D).visible, "hale interior is not drawn inside the wagon hall")
 	b.cells.update(-60.0, 28.0)
 	_check((b.cells.get_cell("lakiernia")["interior"] as Node3D).visible, "paint shop interior is not drawn inside")
+	# Floors vary by bay (#466): >= 3 materials per big hall, same on every build.
+	var sh := GameData.load_data("depot6/shells")
+	for id in ["halaWag", "halaLok"]:
+		var r: Rect2 = HALL_RECT[id]
+		var rd := {"x0": r.position.x, "x1": r.end.x, "z0": r.position.y, "z1": r.end.y}
+		var p1 := Depot6Floor.pieces(rd, sh["hallFloor"][id])
+		var kinds := {}
+		for pc in p1:
+			kinds[pc[4]] = true
+		_check(kinds.size() >= 3, "%s floor uses only %d materials" % [id, kinds.size()])
+		_check(str(p1) == str(Depot6Floor.pieces(rd, sh["hallFloor"][id])), "%s floor choice is not deterministic" % id)
 	if _fails.is_empty():
 		print("DEPOT6 HALLS OK")
 		quit(0)

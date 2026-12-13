@@ -60,7 +60,16 @@ static func _wear(colour: String) -> StandardMaterial3D:
 	return m
 
 func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
-	colour = remap.get(colour, colour.trim_suffix("@duct"))
+	var rm: Variant = remap.get(colour, colour.trim_suffix("@duct"))
+	if rm is Array:  # [light, base, heavy]: stable pick per 2 m spot, heavier toward the gates (east end, #466)
+		var a := floori(cx / 2.0)
+		var c := floori(cz / 2.0)
+		var h := float(absi(((a * 73856093) ^ (c * 19349663)) * 1274126177 >> 7) % 1000) / 1000.0
+		var i := 0 if h < 0.25 else (1 if h < 0.75 else 2)
+		if cx > -42.0 and cx < -30.0:
+			i = mini(i + 1, (rm as Array).size() - 1)
+		rm = (rm as Array)[mini(i, (rm as Array).size() - 1)]
+	colour = String(rm)
 	var key := colour
 	if cell > 0.0:
 		key = "%s|%d|%d" % [colour, floori(cx / cell), floori(cz / cell)]
