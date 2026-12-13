@@ -10,6 +10,8 @@
     "textures": {
       "brick_red_sooty": {"size": 128, "metres": 1.04, "seed": 4101, "wear": {"light": 0.1, "heavy": 1.5}, "use": "Red brick wall, sooty",
         "palette": ["SOOT", "BRICK_SOOT", "BRICK_DARK", "BRICK_RED", "BRICK_LIGHT", "CONCRETE_DARK", "CONCRETE"]},
+      "brick_red_clean": {"size": 128, "metres": 1.04, "seed": 4101, "wear": {"light": 0.1, "heavy": 1.5}, "use": "Depot 6 wall brick: same bricks as brick_red_sooty but clean and calmer red (no LIGHT brick); soot and damp are wall strips",
+        "palette": ["SOOT", "BRICK_SOOT", "BRICK_DARK", "BRICK_RED", "BRICK_RED", "CONCRETE_DARK", "CONCRETE"]},
       "brick_silicate": {"size": 128, "metres": 1.04, "seed": 4102, "use": "Pale silicate brick wall with water streaks",
         "palette": ["SILICATE_DARK", "SILICATE", "SILICATE_LIGHT", "CONCRETE_DARK", "ASPHALT"]},
       "plaster_white_peeling": {"size": 128, "metres": 2.0, "seed": 4103, "wear": {"light": 0.1, "heavy": 1.9}, "use": "Whitewash peeling off to red brick",

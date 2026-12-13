@@ -139,7 +139,7 @@ Every texture above also comes in two more worn versions: `<name>_light` (well k
 Numbers (size, metres per tile, seed, which palette colours each texture may use) live in `godot/data/ps1_pack.json`. The drawing is in `godot/scripts/ps1_walls.gd` (recipes), `ps1_draw.gd` (helpers) and `ps1_tiles.gd` (palette index to colour, dither).
 
 ```
-godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (204: 68 plain + 136 wear variants)
+godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (207: 69 plain + 138 wear variants)
 godot --headless --path godot -s res://tools/bake_ps1_pack.gd -- catalog   # also rewrites docs/img/ps1_pack.png and ps1_pack_wear.png (python3 + Pillow)
 godot --headless --path godot --import                                     # so the new pngs get their .import files
 godot --headless --path godot -s res://test/ps1_pack_test.gd               # prints PS1_PACK OK

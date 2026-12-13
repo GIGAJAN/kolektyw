@@ -236,6 +236,8 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			c0 = s["c"] - s["T"] / 2.0
 			c1 = s["c"] + s["T"] / 2.0
 		zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], s["color"], ops, true, s["base"])
+		if s["kind"] == "outer" and s["color"] == "brick":
+			_wear_strips(zone, s, ops, cfg["wear"])
 		# darker pilasters on the long outer faces of tall brick buildings
 		if s["kind"] != "outer" or s["color"] != "brick" or s["h"] < float(P["minH"]) or s["a1"] - s["a0"] < 2.0 * float(P["every"]):
 			continue
@@ -262,6 +264,61 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 					zone.box(a - along / 2.0, a + along / 2.0, 0.0, s["h"], f, g, "brickDark", false)
 			a += float(P["every"])
 	_columns(col_lines.values(), cfg)
+
+# Soot and damp anchored to the wall (not stamped in the tile): a damp band at the foot with a ragged top, soot streaks
+# running down from the eaves and from above each gate/door. Thin flat boxes just in front of the outer face.
+static func _wear_strips(zone: Depot6Zone, s: Dictionary, ops: Array, W: Dictionary) -> void:
+	var out_dir := -1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0
+	var f0: float = s["c"] if out_dir > 0.0 else s["c"] - float(W["lift"])
+	var f1: float = s["c"] + float(W["lift"]) if out_dir > 0.0 else s["c"]
+	var h: float = s["h"]
+	var base: float = s["base"]
+	var seed_v := int(absf(s["c"]) * 7.0 + s["a0"] * 3.0 + h * 11.0)
+	var step := float(W["dampStep"])
+	var a: float = s["a0"]
+	while a < s["a1"] - 0.01:
+		var b := minf(a + step, s["a1"])
+		var r := _hash01(seed_v + int(a / step))
+		var dh := lerpf(float(W["dampMin"]), float(W["dampMax"]), r)
+		_strip(zone, s["axis"], a, b, base, base + dh, f0, f1, "damp")
+		a = b
+	# streaks from the roof edge, thinner and sparser with distance from the corners, plus above openings
+	var tops: Array = []
+	var x: float = s["a0"] + float(W["streakEvery"]) * 0.5
+	var i := 0
+	while x < s["a1"] - 0.3:
+		if _hash01(seed_v * 3 + i) < float(W["streakShare"]):
+			tops.append([x, h, 0.0])
+		x += float(W["streakEvery"])
+		i += 1
+	for o in ops:
+		tops.append([(o["a"] + o["b"]) * 0.5, base + float(o["top"]), (o["b"] - o["a"]) * 0.5])
+	for t in tops:
+		var r2 := _hash01(seed_v + int(t[0] * 13.0))
+		var w: float = lerpf(float(W["streakWMin"]), float(W["streakWMax"]), r2) + t[2] * 0.5
+		var ln: float = lerpf(float(W["streakLenMin"]), float(W["streakLenMax"]), _hash01(seed_v + int(t[0] * 29.0)))
+		# tapering: three stacked pieces, each narrower and shorter-lived than the last
+		for k in 3:
+			var wk: float = w * (1.0 - 0.3 * k)
+			var yk1: float = t[1] - ln * k / 3.0
+			var yk0: float = t[1] - ln * (k + 1) / 3.0
+			var cut := ops.any(func(o): return t[0] > o["a"] and t[0] < o["b"] and yk0 < base + float(o["top"]))
+			if yk0 > base and not cut:
+				_strip(zone, s["axis"], t[0] - wk / 2.0, t[0] + wk / 2.0, yk0, yk1, 0.0, 0.0, "soot", f0, f1)
+
+static func _strip(zone: Depot6Zone, axis: String, a0: float, a1: float, y0: float, y1: float, g0: float, g1: float, col: String, f0 := 0.0, f1 := 0.0) -> void:
+	var u0 := f0 if col == "soot" else g0
+	var u1 := f1 if col == "soot" else g1
+	if col == "damp":
+		u0 = g0
+		u1 = g1
+	if axis == "z":
+		zone.box(u0, u1, y0, y1, a0, a1, col, false)
+	else:
+		zone.box(a0, a1, y0, y1, u0, u1, col, false)
+
+static func _hash01(n: int) -> float:
+	return float(posmod(n * 1103515245 + 12345, 65536)) / 65536.0
 
 # A row of columns (solid) under a steel beam along each opened wall line; no column at the two ends (outer walls).
 static func _columns(lines: Array, cfg: Dictionary) -> void:

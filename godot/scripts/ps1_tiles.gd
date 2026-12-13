@@ -21,6 +21,7 @@ static func palette_colours(names: Array) -> Array[Color]:
 static func field(kind: String, n: int, seed: int) -> PackedFloat32Array:
 	match kind:
 		"brick_red_sooty": return Ps1Walls.brick_red_sooty(n, seed)
+		"brick_red_clean": return Ps1Walls.brick_red_sooty(n, seed, 0.0)  # depot 6: soot comes from wall strips, not the tile
 		"brick_silicate": return Ps1Walls.brick_silicate(n, seed)
 		"plaster_white_peeling": return Ps1Walls.plaster_white_peeling(n, seed)
 		"plaster_grey_cracked": return Ps1Walls.plaster_grey_cracked(n, seed)
