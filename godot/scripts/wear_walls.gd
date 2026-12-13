@@ -90,6 +90,7 @@ static func brick(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed: i
 	var salt := _toward(base, Palette.PLASTER)
 	var greybrick := _toward(Palette.BRICK_RED, Palette.SILICATE)
 	var soot := _toward(base, Palette.FLOOR_DARK)  # dark, grey-green: coal soot
+	var grime := _toward(base, Palette.DIRT)  # grey-brown road dust and soot (silicate)
 	var fine := WearTiles._fbm(n, n, seed + 1, 12.0, 2)
 	var stain := WearTiles._fbm(n, n, seed + 2, 40.0, 2)
 	var wob := WearTiles._fbm(n, n, seed + 3, 10.0, 2)
@@ -101,10 +102,13 @@ static func brick(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed: i
 	var smear: Array[bool] = []
 	for i in rows * cmax:
 		if silicate:
-			tone.append(rng.randf_range(0.04, 0.16))
+			var ts := rng.randf_range(0.06, 0.2)
+			if rng.randf() < 0.15:
+				ts += rng.randf_range(0.15, 0.3)  # a grimy brick
+			tone.append(ts)
 			jh.append(1 if rng.randf() < 0.65 else 2)
 			jv.append(1 if rng.randf() < 0.65 else 2)
-			mdepth.append(rng.randf_range(0.3, 0.45))
+			mdepth.append(rng.randf_range(0.4, 0.6))  # dirt and soot in the joints
 			smear.append(false)
 		else:
 			var t := rng.randf_range(0.1, 0.45)
@@ -186,21 +190,13 @@ static func brick(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed: i
 		for k in 30 * maxi(1, n / 512):  # sooty drips: rain washing soot down the wall
 			var sy := rng.randi_range(0, rows - 1) * rh
 			_streak(d, tint, n, rng.randf() * n, sy + rh, rng.randi_range(20, 90), rng.randf_range(1.0, 3.0), rng.randf_range(0.6, 0.8), soot, 0.5)
-		# Soot: decades of coal smoke, washed down by rain into tall soft vertical smears (noise stretched 4x downwards),
-		# plus a thin grime over everything, so no brick is clean. Lean kept low: a strong grey lean would make the
-		# bake lift (average = palette colour) push the clean bricks to a loud orange.
-		var q := n / 4
-		var smoke := WearTiles._fbm(n, q, seed + 5, n / 10.0, 3)
-		for y in n:
-			for x in n:
-				var i := y * n + x
-				var a := 0.25 + 0.75 * _s(0.4, 0.8, WearTiles._sample(smoke, n, q, x, y / 4.0))
-				d[i] = minf(1.0, d[i] + 0.28 * a)
-				_lean(tint, i, soot, 0.3 * a)
+		_smears(d, tint, n, seed + 5, 0.28, soot, 0.3)
 	else:
 		# Rain streaks (soft, grey) and a little dirt along the bottom of courses.
-		for k in 16 * maxi(1, n / 512):
-			_streak(d, tint, n, rng.randf() * n, rng.randf() * n, rng.randi_range(40, 120), rng.randf_range(2.0, 4.0), rng.randf_range(0.18, 0.3), Color.WHITE, 0.0)
+		for k in 30 * maxi(1, n / 512):
+			_streak(d, tint, n, rng.randf() * n, rng.randf() * n, rng.randi_range(40, 140), rng.randf_range(2.0, 4.0), rng.randf_range(0.3, 0.5), grime, 0.3)
+		# Grime: soot and road dust washed down into tall smears, leaning a little brown (dirty silicate goes grey-brown).
+		_smears(d, tint, n, seed + 6, 0.3, grime, 0.35)
 	WearTiles._speckle(d, n, rng, n / 3, 0.6, 1.4, 0.5, 0.9)  # pits
 
 static func _s(lo: float, hi: float, x: float) -> float:
@@ -222,6 +218,19 @@ static func _origin(r: int, c: int, n: int, rh: int) -> Vector3:
 	var L := 32 if k == 3 else 64
 	var off := 16 if k == 3 else (32 if k == 1 else 0)
 	return Vector3(posmod(c * 32 - off, n), r * rh, L)
+
+# Soot / grime: decades of coal smoke and dust, washed down by rain into tall soft vertical smears (noise stretched 4x
+# downwards), plus a thin layer over everything, so no brick is clean. Lean kept low: a strong lean would make the bake
+# lift push the clean bricks to a loud colour (red brick uses uniformLift for the same reason).
+static func _smears(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed: int, dark: float, col: Color, amt: float) -> void:
+	var q := n / 4
+	var smoke := WearTiles._fbm(n, q, seed, n / 10.0, 3)
+	for y in n:
+		for x in n:
+			var i := y * n + x
+			var a := 0.25 + 0.75 * _s(0.4, 0.8, WearTiles._sample(smoke, n, q, x, y / 4.0))
+			d[i] = minf(1.0, d[i] + dark * a)
+			_lean(tint, i, col, amt * a)
 
 # ---- plaster: whitewash that flakes off ----
 

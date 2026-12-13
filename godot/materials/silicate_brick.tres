@@ -4,9 +4,9 @@
 
 ; Palette.SILICATE (#85837b): Grey silicate brick (office, huts, canteen). Palette colour x dirty tiling texture (silicate, 2.4 m per tile; data/wear_materials.json).
 [resource]
-albedo_color = Color(0.5931, 0.5843, 0.5491, 1)
+albedo_color = Color(0.6006, 0.5916, 0.5560, 1)
 metadata/palette_hex = "85837b"
-metadata/lift = Vector3(1.3242, 1.3242, 1.3242)
+metadata/lift = Vector3(1.3609, 1.3609, 1.3609)
 albedo_texture = ExtResource("1_tex")
 roughness = 0.9
 metallic_specular = 0.2
