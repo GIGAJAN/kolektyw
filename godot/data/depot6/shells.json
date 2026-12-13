@@ -189,6 +189,16 @@
     "ramps": { "xs": [-30.2, -7.8], "w": 1.2, "run": 2.6, "steps": 6, "slabT": 0.3 }
   },
 
+  "levels": {
+    "_comment": "Stage 5 (#464, scripts/depot6/depot6_levels.gd): walkways of levels.json ELEVATED are steel slabs whose TOP is h, on posts (only up to postMaxH; higher ones hang from the hall or sit on the tanks), with a solid handrail on both long sides (a gap where a ladder lands). Slabs without a host are cut where a building taller than them stands. Stairs are a tilted collider (a ramp the player walks, at most 40 degrees) plus visual treads. Inspection pits lie between the rails of tracks with 'pit' (tracks.json); the tunnel (levels.json UNDER) runs under the halls and opens into every pit it crosses. Its ceiling is the ground slab (ceilT), so the headroom is depth - ceilT. noSlab: walkways that are already a floor of something else (antZap = the ceiling of the back rooms, built by depot6_cells.gd).",
+    "slabT": 0.2, "post": 0.2, "postStep": 6, "postMaxH": 7.5,
+    "rail": { "h": 1.0, "t": 0.05, "ladderGap": 1.4 },
+    "stairs": { "tread": 0.28, "slabT": 0.3, "wallT": 0.15 },
+    "pit": { "depth": 1.4, "floorT": 0.3, "wallT": 0.15, "rampRun": 2.4 },
+    "tunnel": { "floorT": 0.3, "wallT": 0.15, "ceilT": 0.3 },
+    "noSlab": ["antZap"]
+  },
+
   "bounds": { "wallH": 4, "wallT": 1, "groundDepth": 1 },
 
   "oldParts": {

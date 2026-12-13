@@ -177,7 +177,7 @@ func _test_reachable() -> void:
 	for place in [["wagon hall inside", -60.0, 38.5], ["paint shop inside", -60.0, 24.8], ["loco hall inside", -60.0, 65.0],
 			["back-rooms corridor", -60.0, 56.3], ["workshops", -65.0, 84.0], ["forge", -30.0, 85.0], ["foundry yard", -40.0, 143.5],
 			["garage alley", 50.0, 67.0], ["inside the garage row", -0.0, 0.0], ["station platform side", -30.0, -9.0],
-			["loco shed inside", 75.0, -15.0], ["fuel bund inside", 20.0, 137.0], ["warehouse yard", 80.0, 50.0], ["graveyard", 60.0, 112.0],
+			["loco shed inside", 75.0, -16.0], ["fuel bund inside", 20.0, 137.0], ["warehouse yard", 80.0, 50.0], ["graveyard", 60.0, 112.0],
 			["far north-west corner", -95.0, 150.0], ["far south-east corner", 97.0, -37.0]]:
 		var ix := int((float(place[1]) - x0) / step)
 		var iz := int((float(place[2]) - z0) / step)
