@@ -89,7 +89,7 @@
       "gravel_track": {"surface": "floor", "size": 64, "metres": 1.0, "seed": 4404, "use": "Fine grey gravel along the tracks and the road, calmer than ballast",
         "palette": ["ASPHALT", "BALLAST", "CONCRETE_DARK", "ETERNIT_DARK", "FENCE_GREY", "DIRT", "MOSS"]},
       "ditch_water": {"surface": "floor", "size": 64, "metres": 2.0, "seed": 4405, "use": "Still swampy ditch water with duckweed and a few dry rush stems",
-        "palette": ["DITCH_WATER", "MUD", "GRASS_DARK", "MOSS", "MOSS_LIGHT", "WOOD_DARK", "STRAW", "DIRT"]},
+        "palette": ["DITCH_WATER", "MUD", "GRASS_DARK", "MOSS", "MOSS_LIGHT", "WOOD_DARK", "STRAW", "DIRT", "GLASS_DIRTY"]},
       "wagon_boards_rust": {"size": 128, "metres": 2.0, "seed": 4406, "use": "Side of a rusty boxcar: vertical planks, dark ribs with bolts, flaked paint, rust streaks",
         "palette": ["WOOD_DARK", "OXIDE_RED", "RUST", "RUST_BRIGHT", "WOOD", "CONCRETE_DARK", "STEEL_DARK"]},
       "planks_door": {"size": 128, "metres": 1.0, "seed": 4407, "use": "Dark vertical plank door / kennel / boarded window: gaps, knots, nail heads, rot and splits",

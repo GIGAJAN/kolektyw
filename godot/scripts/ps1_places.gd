@@ -81,44 +81,51 @@ static func depot_yard_plaza(n: int, seed: int, wear := 1.0) -> PackedFloat32Arr
 	return f
 
 # Palette: 0 MUD, 1 WOOD_DARK, 2 DIRT, 3 STRAW, 4 CONCRETE_DARK, 5 GRASS_DULL.
-# Bare trodden earth: dark and mid brown blotches, a few big pebbles, (damage) wet dark patches and grass tufts.
+# Bare trodden earth: big calm tone areas, a smoother darker compacted band down the middle (along V), small pebbles,
+# (damage) wet patches and grass tufts at the edges only.
 static func earth_trodden(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
-	var nz := Ps1Draw.noise(n, seed + 1, 16.0, 3)
+	var nz := Ps1Draw.noise(n, seed + 1, 40.0, 2)
 	var fine := Ps1Draw.noise(n, seed + 2, 3.0, 1)
-	var wet := Ps1Draw.noise(n, seed + 3, 14.0, 2)
-	var tuft := Ps1Draw.noise(n, seed + 4, 9.0, 2)
-	var peb := _discs(n, seed + 5, int(round(6.0 * wear)), 1.3, 2.2)
+	var wet := Ps1Draw.noise(n, seed + 3, 16.0, 2)
+	var tuft := Ps1Draw.noise(n, seed + 4, 6.0, 2)
+	var peb := _discs(n, seed + 5, int(round(6.0 * wear)), 1.0, 1.7)
 	var f := Ps1Draw.field(n)
-	for i in n * n:
-		var s := 1.0 + nz[i] * 1.2 + (fine[i] - 0.5) * 0.5
-		var m := Ps1Metal.soft(wet[i], 0.62, 0.85, wear)
-		if m > 0.25:
-			s = 0.0 if m > 0.6 else 1.0
-		if Ps1Metal.hit(tuft[i], 0.9, wear):
-			s = 5.0
-		if peb[i] > 0.0:
-			s = 4.0
-		f[i] = s
+	for y in n:
+		for x in n:
+			var i := y * n + x
+			var dc := absf(x - n * 0.5)
+			var band := clampf(1.0 - dc / (0.28 * n), 0.0, 1.0)
+			var s := 1.95 + (nz[i] - 0.5) * 0.4 + (fine[i] - 0.5) * 0.3 * (1.0 - band) - band * 0.12
+			if Ps1Metal.soft(wet[i], 0.74, 0.92, wear) > 0.6:
+				s = 1.0
+			if dc > 0.34 * n and Ps1Metal.hit(tuft[i], 0.8, wear):
+				s = 5.0
+			if peb[i] > 0.0:
+				s = 4.0
+			f[i] = s
 	return f
 
 # Palette: 0 GRASS_DARK, 1 GRASS_DULL, 2 GRASS_LIGHT, 3 STRAW, 4 DIRT, 5 WOOD_DARK.
-# Dull dark autumn grass in big soft blotches, a few straw patches, (damage) bald dirt patches with a dark rim.
+# Short vertical blade strokes (1 x 4 px) in three close dark greens over soft big tone drifts, a little dry straw;
+# (damage) a few bald dirt patches whose edges break up into scattered dirt pixels.
 static func grass_autumn_dark(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
-	var nz := Ps1Draw.noise(n, seed + 1, 14.0, 3)
-	var fine := Ps1Draw.noise(n, seed + 2, 3.0, 1)
-	var straw := Ps1Draw.noise(n, seed + 3, 8.0, 2)
-	var bald := Ps1Draw.noise(n, seed + 4, 16.0, 2)
+	var nz := Ps1Draw.noise(n, seed + 1, 24.0, 2)
+	var straw := Ps1Draw.noise(n, seed + 3, 10.0, 2)
+	var bald := Ps1Draw.noise(n, seed + 4, 18.0, 2)
 	var f := Ps1Draw.field(n)
-	for i in n * n:
-		var s := 0.4 + nz[i] * 1.3 + (fine[i] - 0.5) * 0.5
-		if straw[i] > 0.88:
-			s = 3.0
-		var b := Ps1Metal.soft(bald[i], 0.6, 0.85, wear)
-		if b > 0.45:
-			s = 4.0
-		elif b > 0.12:
-			s = 5.0
-		f[i] = s
+	for y in n:
+		for x in n:
+			var i := y * n + x
+			var off := int(Ps1Draw.hash01(x, 99, seed) * 4.0)
+			var k := posmod((y + off) / 4, n / 4)
+			var v := Ps1Draw.hash01(x, k, seed)
+			var s := 0.3 + v * 1.4 + (nz[i] - 0.5) * 0.4
+			if v > 0.97 and straw[i] > 0.6:
+				s = 3.0
+			var b := Ps1Metal.soft(bald[i], 0.62, 0.9, wear)
+			if b > 0.7 or (b > 0.1 and Ps1Draw.hash01(x, y, seed + 7) < b):
+				s = 4.0
+			f[i] = s
 	return f
 
 # Palette: 0 ASPHALT, 1 BALLAST, 2 CONCRETE_DARK, 3 ETERNIT_DARK, 4 FENCE_GREY, 5 DIRT, 6 MOSS.
@@ -142,24 +149,37 @@ static func gravel_track(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 			f[i] = s
 	return f
 
-# Palette: 0 DITCH_WATER, 1 MUD, 2 GRASS_DARK, 3 MOSS, 4 MOSS_LIGHT, 5 WOOD_DARK, 6 STRAW, 7 DIRT.
-# Still swampy water with a faint brown tint, duckweed in rafts, a few dry rush stems; (damage) more duckweed and silt.
+# Palette: 0 DITCH_WATER, 1 MUD, 2 GRASS_DARK, 3 MOSS, 4 MOSS_LIGHT, 5 WOOD_DARK, 6 STRAW, 7 DIRT, 8 GLASS_DIRTY.
+# Still dark murky water, a faint brown tint, two or three pale reflection streaks, small dull olive duckweed rafts gathered on
+# one side (the bank), a few dry rush stems; (damage) more duckweed and silt.
 static func ditch_water(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 	var nz := Ps1Draw.noise(n, seed + 1, 22.0, 2)
-	var weed := Ps1Draw.noise(n, seed + 2, 12.0, 3)
+	var weed := Ps1Draw.noise(n, seed + 2, 7.0, 3)
 	var fine := Ps1Draw.noise(n, seed + 3, 2.5, 1)
 	var silt := Ps1Draw.noise(n, seed + 4, 18.0, 2)
-	var reed := _streaks(n, seed + 5, int(round(5.0 * wear)), 8, 13)
+	var reed := _streaks(n, seed + 5, int(round(4.0 * wear)), 8, 13)
 	var f := Ps1Draw.field(n)
+	for y in n:
+		var bank := 0.5 + 0.5 * cos(TAU * (float(y) / n - 0.2))
+		for x in n:
+			var i := y * n + x
+			var s := nz[i] * 0.8
+			if Ps1Metal.soft(silt[i], 0.65, 0.88, wear) > 0.3:
+				s = 1.0
+			if Ps1Metal.hit(weed[i] * 0.6 + bank * 0.4, 0.78, wear) and fine[i] < 0.8:
+				s = 2.0 + fine[i] * 1.0
+			f[i] = clampf(s, 0.0, 7.0)
+	var rng := Ps1Draw.rng_for(seed + 6)
+	for k in 3:
+		var sx := rng.randi_range(0, n - 1)
+		var sy := rng.randi_range(0, n - 1)
+		for j in rng.randi_range(10, 18):
+			var ii := Ps1Draw.at(n, sx + j, sy)
+			if f[ii] < 1.5:
+				f[ii] = 8.0
 	for i in n * n:
-		var s := nz[i] * 0.9
-		if Ps1Metal.soft(silt[i], 0.65, 0.88, wear) > 0.3:
-			s = 1.0
-		if Ps1Metal.hit(weed[i], 0.7, wear) and fine[i] < 0.85:
-			s = 2.0 + fine[i] * 1.4
 		if reed[i] > 0.0:
-			s = 6.0 if reed[i] > 0.7 else 5.0
-		f[i] = clampf(s, 0.0, 7.0)
+			f[i] = 6.0 if reed[i] > 0.7 else 5.0
 	return f
 
 # Palette: 0 WOOD_DARK, 1 OXIDE_RED, 2 RUST, 3 RUST_BRIGHT, 4 WOOD, 5 CONCRETE_DARK, 6 STEEL_DARK.
