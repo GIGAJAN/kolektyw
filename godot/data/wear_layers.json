@@ -189,10 +189,10 @@
       "seed": 4821,
       "metres": 2.0,
       "base": "BRICK_DARK",
-      "satur": 0.6,
-      "lift": 1.0,
-      "mortar": "MORTAR_GREY",
-      "mortarLift": 0.9,
+      "satur": 0.4,
+      "lift": 0.68,
+      "mortar": "MORTAR_DARK",
+      "mortarLift": 0.85,
       "brickPx": [
         64,
         16

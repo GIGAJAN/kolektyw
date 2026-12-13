@@ -32,7 +32,7 @@ static func _px(img: Image, x: int, y: int, base: Color, k: float, drift: float 
 	var b := base.b * k * (1.0 - drift) + (LayerBases._h(x, y, 905) - 0.5) * 2.0 * j
 	img.set_pixel(x, y, Color(clampf(r, 0.0, 1.0), clampf(g, 0.0, 1.0), clampf(b, 0.0, 1.0)))
 
-# Soft trowel waves, a few hairline cracks (thin ridges of a noise field, shown only where a second noise is high).
+# Soft trowel waves, rare short jagged cracks (thin ridges of a noise field, shown only where a second noise is high).
 static func plaster(e: Dictionary) -> Image:
 	var n := int(e["size"])
 	var s := int(e["seed"])
@@ -43,9 +43,11 @@ static func plaster(e: Dictionary) -> Image:
 			var u := float(x) / n
 			var v := float(y) / n
 			var k := 1.0 + (_fb(u, v, 3, s) - 0.5) * 0.12 + (_vn2(u, v, 6, 3, s + 3) - 0.5) * 0.05 + (LayerBases._h(x, y, s + 5) - 0.5) * 0.03
-			var r := absf(LayerBases._vn(u, v, 5, s + 9) - 0.5)
-			if r < 0.0035 and LayerBases._vn(u, v, 3, s + 11) > 0.58:
-				k -= 0.07
+			# Rare short cracks: a ridge of a low-frequency noise, jagged by a coarse offset, only where a second noise is high.
+			var jag := (LayerBases._vn(u, v, 24, s + 15) - 0.5) * 0.012
+			var r := absf(LayerBases._vn(u + jag, v, 4, s + 9) - 0.5)
+			if r < 0.0022 and LayerBases._vn(u, v, 2, s + 11) > 0.72:
+				k -= 0.035
 			_px(img, x, y, base, k, (_fb(u, v, 2, s + 13) - 0.5) * 0.03)
 	return img
 

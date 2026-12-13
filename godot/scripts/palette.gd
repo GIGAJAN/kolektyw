@@ -68,6 +68,7 @@ const SILICATE_LIGHT := Color("#aaa690")  # PS1 pack (#472): cream-grey silicate
 const WHITEWASH_LIGHT := Color("#c8c4b0")  # PS1 pack (#472): fresh whitewash patches, tile highlight
 const WHITEWASH_DARK := Color("#918e7e")  # PS1 pack (#472): damp or old whitewash, distemper stains
 const CONCRETE_LIGHT := Color("#a4a299")  # PS1 pack (#472): pale cement render and panel concrete
+const MORTAR_DARK := Color("#4a4540")  # Sooty brown-grey mortar of brick_dark (chimneys, #481)
 const MORTAR_GREY := Color("#74736f")  # Wear layers (#481): neutral grey brick mortar (no green cast), the brick_weathered wall
 const OIL_GREEN_DARK := Color("#2d4136")  # PS1 pack (#472): dark oil-paint green (lamperia shade)
 const OIL_GREEN_LIGHT := Color("#5c7762")  # PS1 pack (#472): glossy oil-paint green highlights (lamperia)

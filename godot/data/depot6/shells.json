@@ -126,12 +126,12 @@
   "cells": {
     "lakiernia": ["lakiernia"], "hale": ["halaWag", "zaplecze", "halaLok", "warsztaty", "przybudowka"], "kuznia": ["kuznia", "socjal"]
   },
-  "cellFloor": { "lakiernia": "ps1:concrete_floor_dirty_light", "halaWag": "ps1:concrete_floor_dirty", "halaLok": "ps1:concrete_floor_dirty_heavy" },
+  "cellFloor": { "lakiernia": "layer:concrete_floor", "halaWag": "layer:concrete_floor", "halaLok": "layer:concrete_floor" },
   "_hallFloorComment": "Hall floors by bay (Depot6Floor): steps = wear light/base/heavy of one texture; base/track/wall = step index per strip; jitter = chance a piece moves one step; gateMat on track strips within gateReach of gateX; patchMat on a patchChance share of between-track pieces; patches = fixed rects.",
   "hallFloor": {
-    "lakiernia": {"steps": ["ps1:concrete_floor_dirty_light", "ps1:concrete_floor_dirty", "ps1:concrete_floor_dirty_heavy"], "bay": 6, "trackHalf": 1.9, "wallW": 1.6, "gateX": [-34], "gateReach": 6, "gateMat": "ps1:concrete_floor_dirty_heavy", "base": 0, "track": 1, "wall": 0, "trackZ": [28], "jitter": 0.4, "patchChance": 0.0},
-    "halaWag": {"steps": ["ps1:concrete_floor_dirty_light", "ps1:concrete_floor_dirty", "ps1:concrete_floor_dirty_heavy"], "bay": 6, "trackHalf": 1.9, "wallW": 1.6, "gateX": [-34], "gateReach": 6, "gateMat": "ps1:concrete_floor_dirty_heavy", "base": 1, "track": 2, "wall": 0, "trackZ": [35, 42, 49], "jitter": 0.4},
-    "halaLok": {"steps": ["ps1:concrete_floor_dirty_light", "ps1:concrete_floor_dirty", "ps1:concrete_floor_dirty_heavy"], "bay": 6, "trackHalf": 1.9, "wallW": 1.6, "gateX": [-34], "gateReach": 6, "gateMat": "ps1:concrete_floor_dirty_heavy", "base": 1, "track": 2, "wall": 1, "trackZ": [60.5, 67.5], "jitter": 0.4}
+    "lakiernia": {"steps": ["layer:concrete_floor", "layer:concrete_floor", "layer:concrete_floor"], "bay": 6, "trackHalf": 1.9, "wallW": 1.6, "gateX": [-34], "gateReach": 6, "gateMat": "layer:concrete_floor", "base": 0, "track": 1, "wall": 0, "trackZ": [28], "jitter": 0.4, "patchChance": 0.0},
+    "halaWag": {"steps": ["layer:concrete_floor", "layer:concrete_floor", "layer:concrete_floor"], "bay": 6, "trackHalf": 1.9, "wallW": 1.6, "gateX": [-34], "gateReach": 6, "gateMat": "layer:concrete_floor", "base": 1, "track": 2, "wall": 0, "trackZ": [35, 42, 49], "jitter": 0.4},
+    "halaLok": {"steps": ["layer:concrete_floor", "layer:concrete_floor", "layer:concrete_floor"], "bay": 6, "trackHalf": 1.9, "wallW": 1.6, "gateX": [-34], "gateReach": 6, "gateMat": "layer:concrete_floor", "base": 1, "track": 2, "wall": 1, "trackZ": [60.5, 67.5], "jitter": 0.4}
   },
   "_cellsComment": "hale = one cell: the wagon hall, zaplecze, loco hall and workshops are open to each other (columns, see openWalls), so their interiors must show together. The paint shop keeps its fire wall (LOGISTICS in areas.json) and stays its own cell.",
   "openWalls": [

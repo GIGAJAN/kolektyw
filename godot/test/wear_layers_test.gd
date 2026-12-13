@@ -13,6 +13,13 @@ func _initialize() -> void:
 	for want in ["brick_weathered", "plaster", "concrete", "concrete_floor", "sheet_metal", "planks", "planks_dark", "tiles", "tar_paper", "earth", "silicate_brick", "brick_dark"]:
 		if not texs.has(want):
 			fails.append("missing texture %s" % want)
+	# Every "layer:" name that depot 6 data points at must have a baked material.
+	for f in ["wear_materials", "depot6/interiors", "depot6/shells"]:
+		var fa := FileAccess.open("res://data/%s.json" % f, FileAccess.READ)
+		var rx := RegEx.create_from_string("layer:([a-z_]+)")
+		for mt in rx.search_all(fa.get_as_text()):
+			if not ResourceLoader.exists("res://materials/layers/%s.tres" % mt.get_string(1)):
+				fails.append("%s.json: no material layer:%s" % [f, mt.get_string(1)])
 	var all_data := {}
 	for name in texs:
 		var e := texs[name] as Dictionary
