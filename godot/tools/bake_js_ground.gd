@@ -1,0 +1,279 @@
+# Bakes JS-depot style ground textures (#483 stage 3): concrete slabs, fence panels, plaster, asphalt, ballast gravel,
+# wood boards, dirt, mud, three grasses and the hall floor. Painted in code like src/raid/depotGround.js, depotRoad.js
+# (slab joints, cracks, oil stains), depotFence.js, depotWarehouseInside.js (floorTexture, crateTexture) with PS1-pack
+# detail (chips, grain, recessed joints). 40 px/m, hard pixels, tileable both ways. The average is scaled to the palette colour.
+#   godot --headless --path godot -s res://tools/bake_js_ground.gd      then --import
+extends SceneTree
+
+const DIR := "res://materials/js/"
+const PX_PER_M := 40.0
+# name -> palette colour it stands in for, base paint, pattern, size in px (4 m = 160, 3.2 m = 128), light/base/heavy variants
+const KINDS := {
+	"js_concrete": {"pal": "CONCRETE", "base": "#8f8d84", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 5},
+	"js_concrete_dark": {"pal": "CONCRETE_DARK", "base": "#5f5d56", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 5},
+	"js_plaster": {"pal": "PLASTER", "base": "#b5b1a0", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 3},
+	"js_fence": {"pal": "FENCE_GREY", "base": "#7a7870", "pattern": "fence", "n": 160, "cracks": 3},
+	"js_asphalt": {"pal": "ASPHALT", "base": "#3e3e3a", "pattern": "asphalt", "n": 160, "cracks": 9},
+	"js_ballast": {"pal": "BALLAST", "base": "#3a3d36", "pattern": "gravel", "n": 128},
+	"js_wood": {"pal": "WOOD", "base": "#5a4632", "pattern": "boards", "n": 128, "grime": true},
+	"js_wood_dark": {"pal": "WOOD_DARK", "base": "#41352a", "pattern": "boards", "n": 128, "grime": true},
+	"js_dirt": {"pal": "DIRT", "base": "#5b5443", "pattern": "dirt", "n": 160},
+	"js_mud": {"pal": "MUD", "base": "#2b2520", "pattern": "mud", "n": 160},
+	"js_grass_dull": {"pal": "GRASS_DULL", "base": "#3d4232", "pattern": "grass", "n": 160},
+	"js_grass_dark": {"pal": "GRASS_DARK", "base": "#383d2e", "pattern": "grass", "n": 160},
+	"js_grass_light": {"pal": "GRASS_LIGHT", "base": "#434934", "pattern": "grass", "n": 160},
+	"js_floor": {"pal": "CONCRETE_DARK", "base": "#5f5d56", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 6, "grime": true},
+}
+const GRIME := {"_light": {"k": 0.5, "seed": 3}, "": {"k": 1.0, "seed": 7}, "_heavy": {"k": 1.6, "seed": 13}}
+var _s := 1
+var N := 160
+
+func _initialize() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR + "tex"))
+	var pal := (Palette.new().get_script() as GDScript).get_script_constant_map()
+	for kind in KINDS:
+		var kd: Dictionary = KINDS[kind]
+		for suffix in (GRIME if kd.get("grime", false) else {"": GRIME[""]}):
+			var name: String = kind + suffix
+			N = kd["n"]
+			var img := bake(kd, GRIME[suffix], int(hash(kind)) & 0xFFFF)
+			_normalise(img, (pal[kd["pal"]] as Color).get_luminance() * 1.05)
+			img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % name))
+			_write_material(name)
+			print("%-22s avg %s" % [name, _avg(img).to_html(false)])
+	print("BAKE_JS_GROUND OK")
+	quit()
+
+func _rnd() -> float:  # JS xorshift (depotTextures.js l.11)
+	_s = (_s ^ (_s << 13)) & 0xFFFFFFFF
+	_s = _s ^ (_s >> 17)
+	_s = (_s ^ (_s << 5)) & 0xFFFFFFFF
+	return float(_s) / 4294967296.0
+
+func bake(kd: Dictionary, grime: Dictionary, salt: int) -> Image:
+	_s = int(grime["seed"]) * 977 + salt + 1
+	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
+	var base := Color.html(kd["base"])
+	var k: float = grime["k"]
+	match kd["pattern"]:
+		"slabs": _slabs(img, base, kd["slab"], int(kd["cracks"] * k), k)
+		"fence": _fence(img, base, int(kd["cracks"] * k), k)
+		"asphalt": _asphalt(img, base, int(kd["cracks"] * k))
+		"gravel": _gravel(img, base)
+		"boards": _boards(img, base, k)
+		"dirt": _dirt(img, base)
+		"mud": _mud(img, base)
+		"grass": _grass(img, base)
+	return img
+
+func _blend(img: Image, x: int, y: int, c: Color, a: float) -> void:
+	x = posmod(x, N)
+	y = posmod(y, N)
+	img.set_pixel(x, y, img.get_pixel(x, y).lerp(c, minf(a, 1.0)))
+
+func _grain(img: Image, base: Color, amt: float) -> void:
+	for y in N:
+		for x in N:
+			img.set_pixel(x, y, base * (1.0 + (_rnd() - 0.5) * amt))
+
+# Hard-edged ellipse blotch (JS stain), wrapping at the tile edge.
+func _blob(img: Image, cx: float, cy: float, rx: float, ry: float, c: Color, a: float) -> void:
+	var ang := _rnd() * 3.0
+	var cs := cos(ang)
+	var sn := sin(ang)
+	var ext := int(maxf(rx, ry)) + 1
+	for dy in range(-ext, ext + 1):
+		for dx in range(-ext, ext + 1):
+			var u := (dx * cs + dy * sn) / rx
+			var v := (-dx * sn + dy * cs) / ry
+			if u * u + v * v <= 1.0:
+				_blend(img, int(cx) + dx, int(cy) + dy, c, a)
+
+func _streak(img: Image, x: int, y: int, length: float, width: int, alpha: float, c: Color) -> void:
+	for dy in int(length):
+		for dx in width:
+			_blend(img, x + dx, y + dy, c, alpha * (1.0 - dy / length))
+
+# Hairline crack: a random walk that wraps; a lighter pixel beside it makes the edge chipped.
+func _crack(img: Image, x: float, y: float, steps: int, dark: Color, lite: Color) -> void:
+	var dx := _rnd() - 0.5
+	var dy := 0.3 + _rnd()
+	for i in steps:
+		_blend(img, int(x), int(y), dark, 0.85)
+		_blend(img, int(x) + 1, int(y), lite, 0.3)
+		dx = clampf(dx + (_rnd() - 0.5) * 0.7, -1.2, 1.2)
+		x += dx
+		y += dy
+		if _rnd() < 0.04:
+			dy = 0.2 + _rnd()
+			dx = (_rnd() - 0.5) * 2.0
+
+# Concrete slabs: recessed joints, grain, chips, cracks, oil blotches, soot streaks (depotRoad createSlabRoad).
+func _slabs(img: Image, base: Color, slab: int, cracks: int, k: float) -> void:
+	_grain(img, base, 0.1)
+	for y in N:
+		for x in N:
+			var px := x % slab
+			var py := y % slab
+			if px == 0 or py == 0:
+				img.set_pixel(x, y, base.darkened(0.45))
+			elif px == 1 or py == 1:
+				img.set_pixel(x, y, base.lightened(0.1))
+	for i in int(70 * k):  # chips and pits
+		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.18) if _rnd() < 0.5 else base.darkened(0.3), 0.8)
+	for i in cracks:
+		_crack(img, _rnd() * N, _rnd() * N, 12 + int(_rnd() * 40), base.darkened(0.55), base.lightened(0.15))
+	for i in int(4 * k):  # oil
+		_blob(img, _rnd() * N, _rnd() * N, 4 + _rnd() * 9, 3 + _rnd() * 7, Color.html("#24231f"), 0.35)
+	for i in int(8 * k):
+		_streak(img, int(_rnd() * N), int(_rnd() * N), 14 + _rnd() * 50, 1 + int(_rnd() * 2), 0.1 + _rnd() * 0.2 * k, Color.html("#17160f"))
+
+# Fence panels: 2 m posts, 1 m panels with grooves, bolt pairs, hairline cracks, rain streaks (depotFence).
+func _fence(img: Image, base: Color, cracks: int, k: float) -> void:
+	_grain(img, base, 0.1)
+	for y in N:
+		for x in N:
+			var px := x % 80
+			var py := y % 40
+			if px < 2:
+				img.set_pixel(x, y, base.darkened(0.45 if px == 0 else 0.25))
+			elif px == 2:
+				img.set_pixel(x, y, base.lightened(0.1))
+			elif py == 0:
+				img.set_pixel(x, y, base.darkened(0.3))
+			elif py == 1:
+				img.set_pixel(x, y, base.lightened(0.08))
+			elif py == 20 and (px == 10 or px == 70):
+				img.set_pixel(x, y, base.darkened(0.55))  # bolt hole
+	for i in cracks:
+		_crack(img, _rnd() * N, _rnd() * N, 10 + int(_rnd() * 25), base.darkened(0.55), base.lightened(0.15))
+	for i in int(8 * k):
+		_streak(img, int(_rnd() * N), int(_rnd() * N), 20 + _rnd() * 60, 1 + int(_rnd() * 3), 0.1 + _rnd() * 0.2, Color.html("#1c1b17"))
+	for i in int(3 * k):
+		_blob(img, _rnd() * N, _rnd() * N, 5 + _rnd() * 8, 3 + _rnd() * 6, Color.html("#4f5438"), 0.18)  # algae
+
+# Cracked dark tarmac: aggregate speckle, patched rectangles, many cracks, oil.
+func _asphalt(img: Image, base: Color, cracks: int) -> void:
+	_grain(img, base, 0.16)
+	for i in 5:  # repair patches, a touch different in tone
+		var w := 12 + int(_rnd() * 30)
+		var h := 10 + int(_rnd() * 24)
+		var x0 := int(_rnd() * N)
+		var y0 := int(_rnd() * N)
+		var t := base.lightened(0.08) if _rnd() < 0.5 else base.darkened(0.14)
+		for yy in h:
+			for xx in w:
+				var edge := xx == 0 or yy == 0 or xx == w - 1 or yy == h - 1
+				_blend(img, x0 + xx, y0 + yy, base.darkened(0.4) if edge else t, 0.9 if edge else 0.6)
+	for i in 110:  # light stones in the mix
+		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.18 + _rnd() * 0.12), 0.7)
+	for i in cracks:
+		_crack(img, _rnd() * N, _rnd() * N, 20 + int(_rnd() * 60), Color.html("#15150f"), base.lightened(0.12))
+	for i in 3:
+		_blob(img, _rnd() * N, _rnd() * N, 5 + _rnd() * 10, 4 + _rnd() * 7, Color.html("#1c1c19"), 0.4)
+
+# Ballast: tightly packed angular stones with a shadow edge.
+func _gravel(img: Image, base: Color) -> void:
+	_grain(img, base.darkened(0.25), 0.12)
+	for i in 800:
+		var cx := _rnd() * N
+		var cy := _rnd() * N
+		var r := 1.0 + _rnd() * 1.5
+		var tone := 0.9 + _rnd() * 0.25
+		var c := Color(base.r * tone, base.g * tone, base.b * tone * (0.95 + _rnd() * 0.1))
+		_blob(img, cx + 1, cy + 1, r, r * 0.8, base.darkened(0.55), 0.8)  # shadow
+		_blob(img, cx, cy, r, r * 0.8, c, 1.0)
+	for i in 4:  # oily dark patches between the stones
+		_blob(img, _rnd() * N, _rnd() * N, 5 + _rnd() * 9, 3 + _rnd() * 5, Color.html("#1d1e1a"), 0.2)
+
+# Boards 16 px (0.4 m) wide with dark gaps, grain lines, knots, nails every 64 px (crateTexture/floorTexture).
+func _boards(img: Image, base: Color, k: float) -> void:
+	for x in N:
+		var bi := x / 16
+		var shade := 1.0 + (float((bi * 7919) % 13) / 13.0 - 0.5) * 0.2
+		for y in N:
+			var c := base * shade * (1.0 + (_rnd() - 0.5) * 0.08)
+			if x % 16 == 0:
+				c = base.darkened(0.5)
+			elif x % 16 == 1:
+				c = c.lightened(0.08)
+			if y % 64 == 0 and x % 16 > 2:
+				c = base.darkened(0.45)  # butt joint
+			img.set_pixel(x, y, c)
+	for i in 70:  # long grain lines
+		_streak(img, int(_rnd() * N), int(_rnd() * N), 10 + _rnd() * 40, 1, 0.25, base.darkened(0.35))
+	for i in 5:  # knots
+		_blob(img, _rnd() * N, _rnd() * N, 2 + _rnd() * 2, 3 + _rnd() * 3, base.darkened(0.5), 0.8)
+	for bx in N / 16:
+		for ny in N / 64:
+			_blend(img, bx * 16 + 4, ny * 64 + 5, base.lightened(0.3), 1.0)  # nail heads
+			_blend(img, bx * 16 + 11, ny * 64 + 5, base.lightened(0.3), 1.0)
+	for i in int(6 * k):  # stains and wear
+		_blob(img, _rnd() * N, _rnd() * N, 4 + _rnd() * 9, 3 + _rnd() * 6, Color.html("#17130e"), 0.25 * k)
+	for i in int(8 * k):
+		_streak(img, int(_rnd() * N), int(_rnd() * N), 14 + _rnd() * 40, 1 + int(_rnd() * 2), 0.15 * k, Color.html("#17130e"))
+
+func _dirt(img: Image, base: Color) -> void:
+	_grain(img, base, 0.14)
+	for i in 14:  # drier / damper ground
+		_blob(img, _rnd() * N, _rnd() * N, 8 + _rnd() * 20, 6 + _rnd() * 14, base.lightened(0.08) if _rnd() < 0.5 else base.darkened(0.12), 0.25)
+	for i in 160:  # pebbles
+		var c := base.lightened(0.15 + _rnd() * 0.3) if _rnd() < 0.7 else base.darkened(0.4)
+		_blend(img, int(_rnd() * N), int(_rnd() * N), c, 0.9)
+		if _rnd() < 0.4:
+			_blend(img, int(_rnd() * N) + 1, int(_rnd() * N), c, 0.9)
+	for i in 4:  # wheel ruts: long faint dark lines
+		_streak(img, int(_rnd() * N), int(_rnd() * N), 30 + _rnd() * 60, 2, 0.3, base.darkened(0.45))
+
+func _mud(img: Image, base: Color) -> void:
+	_grain(img, base, 0.12)
+	for i in 12:
+		_blob(img, _rnd() * N, _rnd() * N, 8 + _rnd() * 18, 5 + _rnd() * 10, base.darkened(0.3), 0.5)
+	for i in 8:  # wet sheen
+		_blob(img, _rnd() * N, _rnd() * N, 4 + _rnd() * 9, 2 + _rnd() * 4, Color.html("#4a4a45"), 0.3)
+	for i in 70:
+		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.35), 0.8)
+
+# Grass: noise, dry and brown patches, short blade strokes (depotGround.js createGround).
+func _grass(img: Image, base: Color) -> void:
+	_grain(img, base, 0.14)
+	for i in 16:
+		_blob(img, _rnd() * N, _rnd() * N, 9 + _rnd() * 22, 7 + _rnd() * 14, base.lightened(0.12) if _rnd() < 0.5 else base.darkened(0.18), 0.4)
+	for i in 4:  # bare dirt showing through
+		_blob(img, _rnd() * N, _rnd() * N, 4 + _rnd() * 8, 3 + _rnd() * 5, Color.html("#5b5443"), 0.4)
+	for i in 700:  # blades
+		var x := int(_rnd() * N)
+		var y := int(_rnd() * N)
+		var h := 2 + int(_rnd() * 3)
+		var c := base.lightened(0.18 + _rnd() * 0.2) if _rnd() < 0.6 else base.darkened(0.35)
+		for j in h:
+			_blend(img, x, y - j, c, 0.85)
+	for i in 30:  # dry yellowish stalks
+		_blend(img, int(_rnd() * N), int(_rnd() * N), Color.html("#6b6a46"), 0.7)
+
+func _normalise(img: Image, want_lum: float) -> void:
+	var f := want_lum / maxf(_avg(img).get_luminance(), 0.001)
+	for y in N:
+		for x in N:
+			var c := img.get_pixel(x, y)
+			img.set_pixel(x, y, Color(minf(c.r * f, 1.0), minf(c.g * f, 1.0), minf(c.b * f, 1.0)))
+
+func _avg(img: Image) -> Color:
+	var t := Color(0, 0, 0)
+	for y in N:
+		for x in N:
+			t += img.get_pixel(x, y)
+	return t / float(N * N)
+
+func _write_material(name: String) -> void:
+	var k := 1.0 / (N / PX_PER_M)
+	var t := "[gd_resource type=\"StandardMaterial3D\" format=3]\n\n"
+	t += "[ext_resource type=\"Texture2D\" path=\"%stex/%s.png\" id=\"1_tex\"]\n\n" % [DIR, name]
+	t += "; JS-depot style ground (#483), painted in code. One tile = %.1f m, world triplanar. Baked by tools/bake_js_ground.gd.\n" % (N / PX_PER_M)
+	t += "[resource]\nalbedo_color = Color(1, 1, 1, 1)\nalbedo_texture = ExtResource(\"1_tex\")\n"
+	t += "roughness = 0.9\nmetallic_specular = 0.2\n"
+	t += "uv1_scale = Vector3(%.6f, %.6f, %.6f)\nuv1_triplanar = true\nuv1_triplanar_sharpness = 4.0\nuv1_world_triplanar = true\n" % [k, k, k]
+	t += "texture_filter = 2\n"
+	var f := FileAccess.open(DIR + "%s.tres" % name, FileAccess.WRITE)
+	f.store_string(t)
+	f.close()
