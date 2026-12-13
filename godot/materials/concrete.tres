@@ -4,9 +4,9 @@
 
 ; Palette.CONCRETE (#8f8d84): Concrete (scrapyard, panel-block sides). Palette colour x dirty tiling texture (concrete, 1.5 m per tile; data/wear_materials.json).
 [resource]
-albedo_color = Color(0.6386, 0.6348, 0.5991, 1)
+albedo_color = Color(0.6385, 0.6356, 0.6002, 1)
 metadata/palette_hex = "8f8d84"
-metadata/lift = Vector3(1.3304, 1.3542, 1.3759)
+metadata/lift = Vector3(1.3303, 1.3578, 1.3814)
 albedo_texture = ExtResource("1_tex")
 roughness = 0.9
 metallic_specular = 0.2

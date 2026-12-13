@@ -4,9 +4,9 @@
 
 ; Palette.FLOOR_DARK (#3a3d36): Dark floors of the telephone exchange. Palette colour x dirty tiling texture (concrete, 1.25 m per tile; data/wear_materials.json).
 [resource]
-albedo_color = Color(0.2631, 0.2797, 0.2512, 1)
+albedo_color = Color(0.2631, 0.2800, 0.2516, 1)
 metadata/palette_hex = "3a3d36"
-metadata/lift = Vector3(1.3298, 1.3622, 1.3918)
+metadata/lift = Vector3(1.3297, 1.3652, 1.3968)
 albedo_texture = ExtResource("1_tex")
 roughness = 0.9
 metallic_specular = 0.2

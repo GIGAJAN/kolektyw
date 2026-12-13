@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/tex/plaster.png" id="1_tex"]
+
+; Palette.PLASTER (#b5b1a0): Dirty whitewash, flaking (garage wall, paint store, goods shed). Palette colour x dirty tiling texture (plaster, 1.5 m per tile; data/wear_materials.json).
+[resource]
+albedo_color = Color(0.7971, 0.7873, 0.7124, 1)
+metadata/palette_hex = "b5b1a0"
+metadata/lift = Vector3(1.2962, 1.3250, 1.3252)
+albedo_texture = ExtResource("1_tex")
+roughness = 0.9
+metallic_specular = 0.2
+uv1_scale = Vector3(0.66666666666667, 0.66666666666667, 0.66666666666667)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 2

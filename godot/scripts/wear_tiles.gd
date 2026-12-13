@@ -90,7 +90,7 @@ static func _hue(c: Color) -> Color:
 
 # ---- bake ----
 
-# kind: concrete, moss, brick, tile, wood, rust, metal, dirt, grass, straw, circuit, paper, paint, canvas.
+# kind: concrete, moss, brick, silicate, plaster, tile, wood, rust, metal, dirt, grass, straw, circuit, paper, paint, canvas.
 static func bake(kind: String, n: int, seed: int, contrast: float, mean: float) -> Image:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -99,8 +99,14 @@ static func bake(kind: String, n: int, seed: int, contrast: float, mean: float) 
 	var hue_amt := PackedFloat32Array()  # how much each pixel leans toward `hue_col`, 0..1 (optional)
 	var hue_col := Color.WHITE
 	match kind:
-		"brick":
-			_brick(d, n, seed, rng)
+		"brick", "silicate":  # Eastern-bloc bond with its own per-pixel tints (scripts/wear_walls.gd)
+			var tint := WearWalls.new_tint(n)
+			WearWalls.brick(d, tint, n, seed, rng, kind == "silicate")
+			return WearWalls.finish(d, tint, n, contrast, mean)
+		"plaster":
+			var tint := WearWalls.new_tint(n)
+			WearWalls.plaster(d, tint, n, seed, rng)
+			return WearWalls.finish(d, tint, n, contrast, mean)
 		"tile":
 			_tile(d, n, seed, rng)
 		"wood":
@@ -144,6 +150,11 @@ static func bake(kind: String, n: int, seed: int, contrast: float, mean: float) 
 				hue_amt = _fbm(n, n, seed + 41, n / 3.0, 2)
 				for i in n * n:
 					hue_amt[i] = _smooth(0.55, 0.85, hue_amt[i]) * 0.25
+				var tint := WearWalls.new_tint(n)  # plus rust streaks, spalls and salt
+				for i in n * n:
+					tint[i] = Color.WHITE.lerp(hue_col, hue_amt[i])
+				WearWalls.concrete_extras(d, tint, n, rng, seed)
+				return WearWalls.finish(d, tint, n, contrast, mean)
 	return _finish(d, hue_amt, hue_col, n, contrast, mean)
 
 # d (0..1 darkness) -> RGBA8: value = 1 - contrast * d, then squeezed so the mean stays >= `mean` (colour stays the same).

@@ -8,8 +8,8 @@ const GameData := preload("res://scripts/game_data.gd")
 func _initialize() -> void:
 	var cfg := GameData.load_data("wear_materials")["WEAR"] as Dictionary
 	var mats := cfg["materials"] as Dictionary
-	if mats.size() != 18:
-		return _fail("expected 18 materials in wear_materials.json, got %d" % mats.size())
+	if mats.size() != 20:
+		return _fail("expected 20 materials in wear_materials.json, got %d" % mats.size())
 	for name in mats:
 		var m := mats[name] as Dictionary
 		var a := WearTiles.bake(String(m["kind"]), 64, int(m["seed"]), float(m["contrast"]), float(m["mean"]))

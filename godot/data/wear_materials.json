@@ -5,13 +5,13 @@
     "textureFilter": 2,
     "triplanarSharpness": 4.0,
     "nearestPaletteDistance": 0.12,
-    "nearestSkip": ["tile", "circuit_green", "paper", "guard_green", "concrete_mossy", "grass_dull"],
+    "nearestSkip": ["tile", "circuit_green", "paper", "guard_green", "silicate_brick", "concrete_mossy", "grass_dull"],
     "materials": {
       "concrete":       { "kind": "concrete", "size": 256, "seed": 101, "contrast": 0.55, "mean": 0.88, "metres": 1.5 },
       "concrete_dark":  { "kind": "concrete", "size": 256, "seed": 102, "contrast": 0.55, "mean": 0.88, "metres": 1.5 },
       "concrete_mossy": { "kind": "moss",     "size": 256, "seed": 103, "contrast": 0.55, "mean": 0.88, "metres": 1.5 },
       "floor_dark":     { "kind": "concrete", "size": 256, "seed": 104, "contrast": 0.55, "mean": 0.88, "metres": 1.25 },
-      "brick":          { "kind": "brick",    "size": 512, "seed": 105, "contrast": 0.55, "mean": 0.88, "metres": 2.0 },
+      "brick":          { "kind": "brick",    "size": 512, "seed": 105, "contrast": 0.55, "mean": 0.88, "metres": 2.4 },
       "tile":           { "kind": "tile",     "size": 256, "seed": 106, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
       "wood":           { "kind": "wood",     "size": 256, "seed": 107, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
       "wood_dark":      { "kind": "wood",     "size": 256, "seed": 108, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
@@ -24,13 +24,15 @@
       "circuit_green":  { "kind": "circuit",  "size": 256, "seed": 115, "contrast": 0.55, "mean": 0.88, "metres": 0.5 },
       "paper":          { "kind": "paper",    "size": 256, "seed": 116, "contrast": 0.55, "mean": 0.88, "metres": 0.6 },
       "gas_green":      { "kind": "paint",    "size": 256, "seed": 117, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
-      "guard_green":    { "kind": "canvas",   "size": 256, "seed": 118, "contrast": 0.55, "mean": 0.88, "metres": 0.5 }
+      "guard_green":    { "kind": "canvas",   "size": 256, "seed": 118, "contrast": 0.55, "mean": 0.88, "metres": 0.5 },
+      "silicate_brick": { "kind": "silicate", "size": 512, "seed": 119, "contrast": 0.55, "mean": 0.88, "metres": 2.4 },
+      "plaster":        { "kind": "plaster",  "size": 256, "seed": 120, "contrast": 0.55, "mean": 0.88, "metres": 1.5 }
     }
   },
   "DEPOT6": {
     "_comment": "Depot 6 merged meshes (scripts/depot6/mesh_merge.gd): palette constant name -> wear material above. Not listed = stays flat (tar roofs, glass, coal ...).",
-    "BRICK_RED": "brick", "BRICK_DARK": "brick", "BRICK": "brick", "SILICATE": "brick",
-    "CONCRETE": "concrete", "FENCE_GREY": "concrete", "PLASTER": "concrete",
+    "BRICK_RED": "brick", "BRICK_DARK": "brick", "BRICK": "brick", "SILICATE": "silicate_brick",
+    "CONCRETE": "concrete", "FENCE_GREY": "concrete", "PLASTER": "plaster",
     "CONCRETE_DARK": "concrete_dark", "ASPHALT": "concrete_dark", "BALLAST": "concrete_dark",
     "WOOD": "wood", "WOOD_DARK": "wood_dark",
     "RUST": "rust", "STEEL_DARK": "rust", "OXIDE_RED": "rust", "LOCO_GREEN": "gas_green",
