@@ -37,11 +37,6 @@ static func material(colour: String) -> Material:
 		return p
 	if _palette.is_empty():
 		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
-	var look_key := colour
-	var look := 0  # "~k" suffix: which look-alike of a worn material (see _bucket)
-	if colour.contains("~"):
-		look = int(colour.get_slice("~", 1))
-		colour = colour.get_slice("~", 0)
 	var glow := colour.ends_with("@glow")  # fake lamp glow (#466): unshaded and dimmed, never a real light
 	var base := colour.trim_suffix("@glow")
 	if not _palette.has(base):
@@ -55,10 +50,7 @@ static func material(colour: String) -> Material:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.roughness = 0.95
 		m.metallic_specular = 0.2
-	if look > 0 and m.albedo_texture != null:
-		m.uv1_scale *= [1.0, 0.73, 1.37][look]
-		m.uv1_offset = Vector3(0.37, 0.61, 0.23) * look
-	_materials[look_key] = m
+	_materials[colour] = m
 	return m
 
 # Tile size factor of a PS1 material from data (the _light/_heavy variants share their base's factor).
@@ -109,10 +101,6 @@ func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 			i = mini(i + 1, (rm as Array).size() - 1)
 		rm = (rm as Array)[mini(i, (rm as Array).size() - 1)]
 	colour = String(rm)
-	if not colour.begins_with("ps1:") and not colour.contains("@") and _d6().has(colour) and not _d6().get("variants", {}).has(colour):
-		# Stain repetition (#477 feedback): 3 look-alikes of each worn material (other tile size + offset), picked per 6 m spot
-		var h3 := absi(((floori(cx / 6.0) * 73856093) ^ (floori(cz / 6.0) * 19349663)) * 1274126177 >> 9) % 3
-		colour = "%s~%d" % [colour, h3]
 	var key := colour
 	if cell > 0.0:
 		key = "%s|%d|%d" % [colour, floori(cx / cell), floori(cz / cell)]
