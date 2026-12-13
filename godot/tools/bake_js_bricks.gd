@@ -5,20 +5,21 @@
 extends SceneTree
 
 const DIR := "res://materials/js/"
-const PX_PER_M := 40.0
-const BH := 3       # brick row height in px (JS: 0.085 m)
-const BW := 11      # brick width in px (JS: 0.27 m)
+const PX_PER_M := 80.0  # twice the JS density: same brick size (0.27 x 0.085 m) but room for chips and recessed joints (#483 feedback)
+const BH := 6       # brick row height in px incl. bed joint
+const BW := 22      # brick width in px incl. head joint
+const JT := 2       # joint thickness in px (the outer pixel of it is darker = recessed)
 const ROWS := 44    # even, so the stagger repeats vertically
 const COLS := 12
-const N := BW * COLS  # 132 px = 3.3 m
+const N := BW * COLS  # 264 px = 3.3 m
 # Colours of the baked pixels (bake-time only; the game never uses them directly).
 const MORTAR := "#6f6356"
 const SOOT := "#0c0b09"
 const STREAK := "#14120e"
 const KINDS := {
-	"js_brick_red": {"shades": ["#9a5a40", "#8d4f38", "#a4624a", "#864632", "#94543c"], "mortar": "#6f6356", "lift": 1.1},
-	"js_brick_dark": {"shades": ["#7e4430", "#743c2b", "#86513c", "#6c3626", "#7a4230"], "mortar": "#5e5348", "lift": 1.17},
-	"js_silicate": {"shades": ["#85837b", "#7a786f", "#8b8981", "#807e76", "#8e8c84"], "mortar": "#6b6a63", "lift": 1.17},
+	"js_brick_red": {"shades": ["#9a5a40", "#8d4f38", "#a4624a", "#864632", "#94543c"], "mortar": "#6f6356", "lift": 1.5, "satur": 0.78},
+	"js_brick_dark": {"shades": ["#7e4430", "#743c2b", "#86513c", "#6c3626", "#7a4230"], "mortar": "#5e5348", "lift": 1.42, "satur": 0.85},
+	"js_silicate": {"shades": ["#85837b", "#7a786f", "#8b8981", "#807e76", "#8e8c84"], "mortar": "#6b6a63", "lift": 1.38, "satur": 0.85},
 }
 # grime: soot blobs, streaks, their alpha scale. Dark brick is sooty already.
 const GRIME := {
@@ -61,28 +62,66 @@ func bake(kind: Dictionary, grime: Dictionary, dark: bool) -> Image:
 	_brick_fill(img, kind)
 	var a: float = grime["a"] * (1.4 if dark else 1.0)
 	for i in int(grime["soot"]):
-		_soot(img, int(_rnd() * N), int(_rnd() * N), 14 + _rnd() * 22, 18 + _rnd() * 26, 0.4 * a)
+		_soot(img, int(_rnd() * N), int(_rnd() * N), 28 + _rnd() * 44, 36 + _rnd() * 52, 0.4 * a)
 	for i in int(grime["streaks"]):
-		_streak(img, int(_rnd() * N), int(_rnd() * N), 14 + _rnd() * 50, 1 + int(_rnd() * 3), (0.1 + _rnd() * 0.25) * a)
-	for y in N:  # lift: grime darkens the JS shades, so the base variant lands near the palette colour
-		for x in N:
-			var p := img.get_pixel(x, y)
-			img.set_pixel(x, y, Color(minf(p.r * kind["lift"], 1.0), minf(p.g * kind["lift"], 1.0), minf(p.b * kind["lift"], 1.0)))
+		_streak(img, int(_rnd() * N), int(_rnd() * N), 28 + _rnd() * 100, 2 + int(_rnd() * 5), (0.1 + _rnd() * 0.25) * a)
 	return img
 
-# Stretcher bond like JS brickFill: mortar ground, 1 px joints, random shade per brick.
+# Stretcher bond like JS brickFill (random shade per brick out of 5), plus the detail of the old layer brick
+# (scripts/layer_bases.gd brick()): recessed darker joints, chipped corners and edge runs (dark break + 1 px lighter
+# fresh-brick rim), a little grain, a few chipped edge pixels.
 func _brick_fill(img: Image, kind: Dictionary) -> void:
-	img.fill(Color.html(kind["mortar"]))
+	var mortar := Color.html(kind["mortar"])
+	var break_c := mortar.darkened(0.45)
 	var shades: Array = kind["shades"]
+	var sat: float = kind["satur"]
+	var lift: float = kind["lift"]
 	for row in ROWS:
 		var off := 0 if row % 2 == 0 else -BW / 2
 		for col in COLS + 1:
 			var c := Color.html(shades[int(_rnd() * shades.size())])
-			var x0 := col * BW + off
-			var y0 := row * BH
-			for dy in BH - 1:
-				for dx in BW - 1:
-					img.set_pixel(posmod(x0 + 1 + dx, N), y0 + 1 + dy, c)
+			var gl := c.get_luminance()
+			c = Color(gl, gl, gl).lerp(c, sat) * lift
+			var chip_corner := _rnd() < 0.5
+			var corner_right := _rnd() < 0.5
+			var run_on := _rnd() < 0.3
+			var run_len := 3 + int(_rnd() * 4)
+			var run_at := 3 + int(_rnd() * (BW - JT - run_len - 6))
+			var run_bottom := _rnd() < 0.5
+			for ry in BH:
+				for rx in BW:
+					var px := posmod(col * BW + off + rx, N)
+					var py := row * BH + ry
+					var o: Color
+					var jx := rx < JT
+					var jy := ry >= BH - JT
+					if jx or jy:
+						o = mortar * (0.9 + (_rnd() - 0.5) * 0.12)
+						if rx == 0 or ry == BH - 1:
+							o = o.darkened(0.2)  # recessed joint
+					else:
+						var fx := rx - JT  # face x 0..BW-JT-1, face y ry 0..BH-JT-1
+						var fw := BW - JT
+						var fh := BH - JT
+						o = c * (1.0 + (_rnd() - 0.5) * 0.08)  # grain
+						if ry == 0:
+							o = o.lightened(0.05)
+						elif ry == fh - 1:
+							o = o.darkened(0.06)
+						var dx := (fw - 1 - fx) if corner_right else fx
+						if chip_corner and dx + ry < 2:
+							o = break_c
+						elif chip_corner and dx + ry == 2:
+							o = c.lightened(0.14)
+						if run_on and fx >= run_at and fx < run_at + run_len:
+							var depth := (fh - 1 - ry) if run_bottom else ry
+							if depth < 1:
+								o = break_c
+							elif depth == 1:
+								o = c.lightened(0.14)
+						if (fx == 0 or fx == fw - 1 or ry == 0 or ry == fh - 1) and _rnd() < 0.12:
+							o = o.lerp(mortar * 0.85, 0.65)
+					img.set_pixel(px, py, o)
 
 func _blend(img: Image, x: int, y: int, c: Color, a: float) -> void:
 	if a <= 0.0:

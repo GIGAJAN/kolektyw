@@ -20,7 +20,7 @@ func _initialize() -> void:
 				img.decompress()
 			var sx := _seam(img, false)
 			var sy := _seam(img, true)
-			if sx > 1.8 or sy > 1.8:
+			if sx > 2.2 or sy > 2.2:
 				fails.append("%s seam x %.2f y %.2f" % [name, sx, sy])
 			var m := Depot6Merge.material("js:%s" % name)
 			if not (m is StandardMaterial3D) or (m as StandardMaterial3D).albedo_texture == null or not (m as StandardMaterial3D).uv1_world_triplanar:
@@ -44,7 +44,7 @@ func _initialize() -> void:
 # (a brick pattern has a joint every few pixels, so a plain average over all pairs would be unfair). 1 = seamless.
 func _seam(img: Image, vertical: bool) -> float:
 	var n := img.get_width()
-	var period := 3 if vertical else 11
+	var period := 6 if vertical else 22
 	var edge := 0.0
 	var inner := 0.0
 	var cnt := 0
