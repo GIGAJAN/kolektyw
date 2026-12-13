@@ -33,6 +33,7 @@ Picture of all of them: `docs/img/ps1_pack.png` (each tiled 2x2, name and size u
 | `window_steel_grid` | industrial steel window, 4x4 opaque dirty panes, some broken or boarded | 1.2 | 128 |
 | `glass_block` | glass blocks (luksfery), 4x4 blocks of 20 cm, wavy greenish glass | 0.8 | 64 |
 | `concrete_oil` | concrete floor, 1 m slabs with joints, oil stains, cracks | 2.0 | 128 |
+| `concrete_floor_dirty` | dirty dark poured concrete, ONE slab, no joints or tiles: soft oil stains and drips, dust blotches, wheel tracks, thin cracks, chips, rust spots (depot 6 hall floors, #466) | 3.0 | 128 |
 | `terrazzo` | terrazzo (lastryko), grey with coloured chips, cracks | 0.8 | 64 |
 | `linoleum_worn` | green linoleum worn through to concrete along a walking path | 1.0 | 64 |
 | `parquet_herringbone` | herringbone parquet (jodelka), varnished oak, missing staves | 0.8 | 64 |
@@ -138,7 +139,7 @@ Every texture above also comes in two more worn versions: `<name>_light` (well k
 Numbers (size, metres per tile, seed, which palette colours each texture may use) live in `godot/data/ps1_pack.json`. The drawing is in `godot/scripts/ps1_walls.gd` (recipes), `ps1_draw.gd` (helpers) and `ps1_tiles.gd` (palette index to colour, dither).
 
 ```
-godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (201: 67 plain + 134 wear variants)
+godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (204: 68 plain + 136 wear variants)
 godot --headless --path godot -s res://tools/bake_ps1_pack.gd -- catalog   # also rewrites docs/img/ps1_pack.png and ps1_pack_wear.png (python3 + Pillow)
 godot --headless --path godot --import                                     # so the new pngs get their .import files
 godot --headless --path godot -s res://test/ps1_pack_test.gd               # prints PS1_PACK OK

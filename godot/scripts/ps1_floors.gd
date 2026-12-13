@@ -3,11 +3,12 @@
 class_name Ps1Floors
 extends RefCounted
 
-const WEAR_KINDS := ["concrete_oil", "terrazzo", "linoleum_worn", "parquet_herringbone", "boards_painted", "terracotta"]
+const WEAR_KINDS := ["concrete_oil", "concrete_floor_dirty", "terrazzo", "linoleum_worn", "parquet_herringbone", "boards_painted", "terracotta"]
 
 static func make(kind: String, n: int, seed: int, wear: float) -> PackedFloat32Array:
 	match kind:
 		"concrete_oil": return concrete_oil(n, seed, wear)
+		"concrete_floor_dirty": return concrete_floor_dirty(n, seed, wear)
 		"terrazzo": return terrazzo(n, seed, wear)
 		"linoleum_worn": return linoleum_worn(n, seed, wear)
 		"parquet_herringbone": return parquet_herringbone(n, seed, wear)
@@ -43,6 +44,50 @@ static func concrete_oil(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 					v = lerpf(1.0, 0.0, (o - 0.8) * 3.0)  # slightly darker core, never black
 			if crk[i] > 0.0:
 				v = 1.5
+			f[i] = v
+	return f
+
+# Palette: 0 ASPHALT (oil core, cracks), 1 CONCRETE_DARK (the floor), 2 FENCE_GREY (dust), 3 CONCRETE (rare chips), 4 RUST.
+# Poured industrial floor (#466): ONE continuous slab, no joints and no tiles. Dark concrete with soft oil stains and drips,
+# big blotches of dust, faint wheel tracks, thin cracks, chips and rust spots. 128 px = 3 m, so the repeat is hard to spot.
+static func concrete_floor_dirty(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
+	var rng := Ps1Draw.rng_for(seed)
+	var nz := Ps1Draw.noise(n, seed + 1, 34.0, 3)
+	var fine := Ps1Draw.noise(n, seed + 2, 3.0, 1)
+	var dust := Ps1Draw.noise(n, seed + 3, 46.0, 2)
+	var oil := Ps1Draw.noise(n, seed + 4, 24.0, 3)
+	var rst := Ps1Draw.noise(n, seed + 5, 9.0, 2)
+	var trk := Ps1Draw.noise(n, seed + 6, 14.0, 2)
+	var crk := Ps1Draw.field(n)
+	for k in int(round(2.0 * wear)):
+		Ps1Draw.crack(crk, n, Vector2(rng.randf() * n, rng.randf() * n), rng.randi_range(30, 60), 1.0, rng, 0.05)
+	var drips := Ps1Draw.field(n)
+	for k in int(round(5.0 * wear)):
+		Ps1Draw.dab(drips, n, rng.randf() * n, rng.randf() * n, rng.randf_range(1.5, 3.0), 1.0)
+	var chips := Ps1Draw.field(n)
+	Ps1Draw.speckle(chips, n, rng, 14, 0.5, 1.0)
+	var f := Ps1Draw.field(n)
+	for y in n:
+		for x in n:
+			var i := y * n + x
+			var v := 1.0 + (nz[i] - 0.5) * 0.55 + (fine[i] - 0.5) * 0.35
+			v += Ps1Metal.soft(dust[i], 0.55, 0.85, 1.0) * 0.9 * (1.15 - 0.3 * wear)  # dust is lighter on a heavily soiled floor
+			# two faint wheel tracks along x, broken up by noise
+			var ty := float((y + 11) % n)
+			var band := absf(ty - 0.30 * n) < 2.5 or absf(ty - 0.42 * n) < 2.5
+			if band and trk[i] > 0.42:
+				v -= 0.45 * minf(wear, 1.3)
+			var o := Ps1Metal.soft(oil[i], 0.6, 0.82, wear)
+			if o > 0.0:
+				v = lerpf(v, 0.55 if o > 0.5 else 0.8, minf(1.0, o * 1.6))  # dark grey, never black
+			if drips[i] > 0.0:
+				v = minf(v, 0.4)
+			if chips[i] > 0.0 and v > 1.0:
+				v = 3.0
+			if Ps1Metal.hit(rst[i], 0.93, wear):
+				v = 4.0
+			if crk[i] > 0.0:
+				v = 0.2
 			f[i] = v
 	return f
 

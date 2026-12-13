@@ -48,6 +48,8 @@
         "palette": ["CONCRETE_DARK", "CONCRETE", "GLASS_DIRTY", "LOCO_GREEN", "TILE_GREEN_GREY", "ETERNIT_LIGHT"]},
       "concrete_oil": {"surface": "floor", "size": 128, "metres": 2.0, "seed": 4207, "use": "Concrete floor, 1 m slabs with joints, oil stains, cracks",
         "palette": ["ASPHALT", "CONCRETE_DARK", "SILICATE_DARK", "SILICATE", "CONCRETE", "CONCRETE_LIGHT"]},
+      "concrete_floor_dirty": {"surface": "floor", "size": 128, "metres": 3.0, "seed": 4601, "use": "Dirty dark poured concrete floor (#466), one continuous slab with no joints: oil stains and drips, dust blotches, wheel tracks, thin cracks, chips, rust spots",
+        "palette": ["ASPHALT", "CONCRETE_DARK", "FENCE_GREY", "CONCRETE", "RUST"]},
       "terrazzo": {"surface": "floor", "size": 64, "metres": 0.8, "seed": 4208, "use": "Terrazzo (lastryko), grey with coloured chips, cracks",
         "palette": ["CONCRETE_DARK", "ETERNIT", "CONCRETE_LIGHT", "WHITEWASH_LIGHT", "BRICK_LIGHT", "WALLPAPER_LIGHT", "OIL_GREEN_LIGHT", "ETERNIT_DARK"]},
       "linoleum_worn": {"surface": "floor", "size": 64, "metres": 1.0, "seed": 4209, "use": "Green linoleum worn through to concrete along a walking path",

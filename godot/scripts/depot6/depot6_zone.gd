@@ -115,10 +115,26 @@ func wall(axis: String, a0: float, a1: float, c0: float, c1: float, h: float, co
 func _wall_piece(axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, colour: String, solid: bool) -> void:
 	if b - a < 0.01 or y1 - y0 < 0.01:
 		return
+	if colour in ["brick", "brickDark", "silicate"] and b - a > 1.5 * _split():
+		# Long brick wall: the mesh is cut every few metres so each piece can pick its own wear (#466); one collider.
+		var n := ceili((b - a) / _split())
+		for i in n:
+			var a2 := a + (b - a) * float(i) / float(n)
+			var b2 := a + (b - a) * float(i + 1) / float(n)
+			if axis == "z":
+				merge.box(c0, c1, y0, y1, a2, b2, palette_name(colour))
+			else:
+				merge.box(a2, b2, y0, y1, c0, c1, palette_name(colour))
+		if solid:
+			collider(c0, c1, y0, y1, a, b) if axis == "z" else collider(a, b, y0, y1, c0, c1)
+		return
 	if axis == "z":
 		box(c0, c1, y0, y1, a, b, colour, solid)
 	else:
 		box(a, b, y0, y1, c0, c1, colour, solid)
+
+func _split() -> float:
+	return float(Depot6Merge._d6().get("wallSplit", 8.0))
 
 # Meshes (distance-switched) and one StaticBody3D with a BoxShape3D per collider. Returns the zone node.
 func finish(parent: Node3D, range_end: float, margin: float, cast_shadow := true) -> Node3D:

@@ -24,6 +24,10 @@ static func material(colour: String) -> Material:
 		if p == null:
 			push_error("Depot6Merge: no PS1 material '%s'" % colour)
 			return material("CONCRETE")
+		var k := _tile_scale(colour.trim_prefix("ps1:"))
+		if k != 1.0 and p is StandardMaterial3D:  # bigger bricks: a copy with a bigger tile (data: wear_materials.json DEPOT6 "scale")
+			p = p.duplicate()
+			(p as StandardMaterial3D).uv1_scale /= k
 		_materials[colour] = p
 		return p
 	if _palette.is_empty():
@@ -44,6 +48,19 @@ static func material(colour: String) -> Material:
 	_materials[colour] = m
 	return m
 
+# Tile size factor of a PS1 material from data (the _light/_heavy variants share their base's factor).
+static func _tile_scale(ps1_name: String) -> float:
+	var table: Dictionary = _d6().get("scale", {})
+	for suffix in ["_light", "_heavy", ""]:
+		if ps1_name.ends_with(suffix) and table.has(ps1_name.trim_suffix(suffix)):
+			return float(table[ps1_name.trim_suffix(suffix)])
+	return 1.0
+
+static func _d6() -> Dictionary:
+	if _map.is_empty():
+		_map = GameData.load_data("wear_materials").get("DEPOT6", {})
+	return _map
+
 # Mapped colours borrow the shared wear material (#445): world triplanar, so merged meshes need no UVs.
 # albedo = palette colour x the material's stored lift, so colour x texture averages back to the palette colour.
 static func _wear(colour: String) -> StandardMaterial3D:
@@ -62,6 +79,12 @@ static func _wear(colour: String) -> StandardMaterial3D:
 
 func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 	var rm: Variant = remap.get(colour, colour.trim_suffix("@duct"))
+	var vl: Variant = _d6().get("variants", {}).get(colour) if not remap.has(colour) else null
+	if vl is Array:  # brick walls: a stable pick per 2 m spot of the piece centre, see wear_materials.json
+		var a2 := floori(cx / 2.0)
+		var c2 := floori(cz / 2.0)
+		var h2 := float(absi(((a2 * 73856093) ^ (c2 * 19349663)) * 1274126177 >> 7) % 1000) / 1000.0
+		rm = (vl as Array)[mini(floori(h2 * (vl as Array).size()), (vl as Array).size() - 1)]
 	if rm is Array:  # [light, base, heavy]: stable pick per 2 m spot, heavier toward the gates (east end, #466)
 		var vx := cx if prop_pt.x == INF else prop_pt.x  # a multi-box prop keeps one variant for all its boxes
 		var vz := cz if prop_pt.x == INF else prop_pt.y

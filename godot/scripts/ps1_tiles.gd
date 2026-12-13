@@ -40,6 +40,7 @@ static func field(kind: String, n: int, seed: int) -> PackedFloat32Array:
 		"window_steel_grid": return Ps1Metal.window_steel_grid(n, seed)
 		"glass_block": return Ps1Metal.glass_block(n, seed)
 		"concrete_oil": return Ps1Floors.concrete_oil(n, seed)
+		"concrete_floor_dirty": return Ps1Floors.concrete_floor_dirty(n, seed)
 		"terrazzo": return Ps1Floors.terrazzo(n, seed)
 		"linoleum_worn": return Ps1Floors.linoleum_worn(n, seed)
 		"parquet_herringbone": return Ps1Floors.parquet_herringbone(n, seed)

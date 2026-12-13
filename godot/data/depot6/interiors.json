@@ -21,7 +21,7 @@
   "mercury": {"_comment": "Cold mercury-vapour lamps (#466, scripts/depot6/depot6_hall_lamps.gd). pendant: r = shade radius at the rim, h = shade height, gear = gear box on top, bulb = bulb height under the rim. Per hall: pendants hang at `bottom` (rim y) from the roof tie underside `hangTo` on a grid xs x zs, minus `skip`; `flicker` = [x, z] of the stuttering ones; wall = bulkhead lamps {x, z of the wall face, face = the way it looks, y}. dead = share of lamps without glow (picked by a hash of the position). flicker timings in seconds.", "dead": 0.15, "pendant": {"r": 0.275, "h": 0.35, "gear": 0.16, "bulb": 0.18}, "bulkhead": {"w": 0.36, "h": 0.22, "d": 0.14}, "pool": {"r": 3.2, "col": "CONCRETE", "col2": "CONCRETE_LIGHT"}, "flicker": {"steady": [5, 14], "burstFor": [0.4, 1.4], "dropShare": 0.25, "off": [2.5, 6]}},
   "halls": {
     "halaWag": {
-      "rect": [-88, -34, 31.5, 52.3], "roofY": 9.8, "mercury": {"bottom": 5.7, "hangTo": 8.7, "xs": [-84, -76, -68, -60, -52, -44, -38], "zs": [38.5, 45.5], "flicker": [[-52, 38.5]], "wall": [{"x": -82, "z": 31.7, "face": "s", "y": 3.5}, {"x": -70, "z": 31.7, "face": "s", "y": 3.5}, {"x": -46, "z": 31.7, "face": "s", "y": 3.5}, {"x": -82, "z": 52.2, "face": "n", "y": 3.5}, {"x": -70, "z": 52.2, "face": "n", "y": 3.5}, {"x": -46, "z": 52.2, "face": "n", "y": 3.5}, {"x": -57, "z": 52.2, "face": "n", "y": 2.9}, {"x": -35.9, "z": 52.2, "face": "n", "y": 2.9}]},
+      "rect": [-88, -34, 31.5, 52.3], "roofY": 9.8, "mercury": {"bottom": 5.7, "hangTo": 8.7, "xs": [-84, -76, -68, -60, -52, -44, -38], "zs": [38.5, 45.5], "flicker": [[-52, 38.5]], "wall": [{"x": -82, "z": 31.9, "face": "s", "y": 3.5}, {"x": -70, "z": 31.9, "face": "s", "y": 3.5}, {"x": -46, "z": 31.9, "face": "s", "y": 3.5}, {"x": -82, "z": 51.9, "face": "n", "y": 3.5}, {"x": -70, "z": 51.9, "face": "n", "y": 3.5}, {"x": -46, "z": 51.9, "face": "n", "y": 3.5}, {"x": -57, "z": 51.9, "face": "n", "y": 2.9}, {"x": -35.9, "z": 51.9, "face": "n", "y": 2.9}]},
       "props": [
         {"k": "shelf", "x": -84.8, "z": 32.45, "l": 2.4, "d": 0.5},
         {"k": "bench", "x": -81.3, "z": 32.45},
@@ -71,7 +71,7 @@
       "ties": {"y": 8.7, "xs": [-84, -76, -68, -60, -52, -44, -38], "z0": 32.0, "z1": 51.8, "x0": -87.0, "x1": -35.0}
     },
     "halaLok": {
-      "rect": [-88, -34, 57.2, 73.2], "roofY": 9.8, "mercury": {"bottom": 5.7, "hangTo": 8.7, "xs": [-84, -76, -68, -60, -52, -44, -38], "zs": [64.0], "flicker": [[-60, 64.0]], "wall": [{"x": -82, "z": 57.3, "face": "s", "y": 3.5}, {"x": -66, "z": 57.3, "face": "s", "y": 3.5}, {"x": -46, "z": 57.3, "face": "s", "y": 3.5}, {"x": -82, "z": 73.1, "face": "n", "y": 3.5}, {"x": -70, "z": 73.1, "face": "n", "y": 3.5}, {"x": -58, "z": 73.1, "face": "n", "y": 3.5}, {"x": -46, "z": 73.1, "face": "n", "y": 3.5}, {"x": -75, "z": 57.3, "face": "s", "y": 2.9}, {"x": -57, "z": 57.3, "face": "s", "y": 2.9}, {"x": -35.9, "z": 57.3, "face": "s", "y": 2.9}]},
+      "rect": [-88, -34, 57.2, 73.2], "roofY": 9.8, "mercury": {"bottom": 5.7, "hangTo": 8.7, "xs": [-84, -76, -68, -60, -52, -44, -38], "zs": [64.0], "flicker": [[-60, 64.0]], "wall": [{"x": -82, "z": 57.6, "face": "s", "y": 3.5}, {"x": -66, "z": 57.6, "face": "s", "y": 3.5}, {"x": -46, "z": 57.6, "face": "s", "y": 3.5}, {"x": -82, "z": 72.8, "face": "n", "y": 3.5}, {"x": -70, "z": 72.8, "face": "n", "y": 3.5}, {"x": -58, "z": 72.8, "face": "n", "y": 3.5}, {"x": -46, "z": 72.8, "face": "n", "y": 3.5}, {"x": -75, "z": 57.6, "face": "s", "y": 2.9}, {"x": -57, "z": 57.6, "face": "s", "y": 2.9}, {"x": -35.9, "z": 57.6, "face": "s", "y": 2.9}]},
       "props": [
         {"k": "shelf", "x": -84.8, "z": 58.15, "l": 2.4, "d": 0.45},
         {"k": "bench", "x": -81.0, "z": 58.2, "d": 0.6},
@@ -116,7 +116,7 @@
       "ties": {"y": 8.7, "xs": [-84, -76, -68, -60, -52, -44, -38], "z0": 57.7, "z1": 72.7, "x0": -87.0, "x1": -35.0}
     },
     "lakiernia": {
-      "rect": [-88, -34, 23, 31.5], "roofY": 9.8, "mercury": {"bottom": 5.7, "hangTo": 8.7, "xs": [-84, -76, -68, -60, -52, -44, -38], "zs": [29.0], "flicker": [[-60, 29.0]], "wall": [{"x": -82, "z": 23.2, "face": "s", "y": 3.5}, {"x": -70, "z": 23.2, "face": "s", "y": 3.5}, {"x": -46, "z": 23.2, "face": "s", "y": 3.5}, {"x": -82, "z": 31.3, "face": "n", "y": 3.5}, {"x": -46, "z": 31.3, "face": "n", "y": 3.5}]},
+      "rect": [-88, -34, 23, 31.5], "roofY": 9.8, "mercury": {"bottom": 5.7, "hangTo": 8.7, "xs": [-84, -76, -68, -60, -52, -44, -38], "zs": [29.0], "flicker": [[-60, 29.0]], "wall": [{"x": -82, "z": 23.4, "face": "s", "y": 3.5}, {"x": -70, "z": 23.4, "face": "s", "y": 3.5}, {"x": -46, "z": 23.4, "face": "s", "y": 3.5}, {"x": -82, "z": 31.1, "face": "n", "y": 3.5}, {"x": -46, "z": 31.1, "face": "n", "y": 3.5}]},
       "props": [
         {"k": "shelf", "x": -72.9, "z": 23.8, "l": 2.0, "d": 0.5, "cans": ["OXIDE_RED", "LOCO_GREEN", "RUST", "PLASTER"]},
         {"k": "shelf", "x": -67.0, "z": 23.8, "l": 2.0, "d": 0.5, "cans": ["LOCO_GREEN", "RUST", "PLASTER", "OXIDE_RED"]},
