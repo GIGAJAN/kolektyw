@@ -118,6 +118,8 @@ func _build() -> void:
 	for it in items:
 		zone_cache[it["id"]] = zone_of_id.call(it["id"])
 	Depot6Walls.emit_walls(segs, doors, func(r): return zone_cache[r["id"]], cfg)
+	var cobra := Depot6CobraLamps.build(GameData.load_data("depot6/lamps"), rects, func(id: String): return zone_cache[id])  # #478
+	Depot6WallDetails.build(func(id): return zone_cache[id], cfg)  # gutters, gate leaves, signs, cables, junk (#477 B)
 	for r in rects:
 		if not Depot6Roofs.in_group(String(r["id"]), cfg):
 			Depot6Roofs.roof_for(zone_cache[r["id"]], r, cfg)
@@ -191,8 +193,9 @@ func _build() -> void:
 		var z: Depot6Zone = zones[n]
 		var range_end := float((st["zoneRange"] as Dictionary).get(n, st["range"]))
 		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
+		Depot6WallDetails.attach_labels(z, zone_nodes[n], range_end + float(st["margin"]))
 	cells.finish(self)
-	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map}
+	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map, "cobra": cobra}
 
 # Stage 5 (#464): walkways, stairs, ladders, pits and the tunnel go into the zone of the building they stand in (a hall
 # cell's interior when there is one), else into zone "levels".

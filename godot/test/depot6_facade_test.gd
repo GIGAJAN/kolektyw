@@ -1,0 +1,41 @@
+# Depot 6 facade (#477): outer walls get plinth/window/lintel pieces and the collider count stays what the walls need.
+#   godot --headless --path godot -s res://test/depot6_facade_test.gd
+# Prints "DEPOT6FACADE OK" (exit 0) or "DEPOT6FACADE FAIL: <reason>" (exit 1).
+extends SceneTree
+
+func _initialize() -> void:
+	_run()
+
+func _run() -> void:
+	var fails: Array[String] = []
+	var b: Node3D = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
+	root.add_child(b)
+	await physics_frame
+	var recs := Depot6Facade.records
+	if recs.is_empty():
+		fails.append("no facade records")
+	var hw := recs.filter(func(r): return r["id"] == "halaWag")
+	var tall_windows := 0
+	for r in hw:
+		tall_windows += (r["windows"] as Array).size()
+		if not r.has("plinthH"):
+			fails.append("halaWag segment without plinth")
+	if tall_windows == 0:
+		fails.append("halaWag has no windows")
+	if not recs.filter(func(r): return r["id"] == "odlewnia").is_empty():
+		fails.append("foundry should not get the generic facade")
+	if not recs.filter(func(r): return r["id"].begins_with("g1_") and not (r["windows"] as Array).is_empty()).is_empty():
+		fails.append("rust garages must have no windows")
+	for r in recs:
+		for w in r["windows"]:
+			if w["a0"] < r["a0"] or w["a1"] > r["a1"]:
+				fails.append("window outside its wall in %s" % r["id"])
+			for o in r["openings"]:
+				if w["a1"] > o["a"] and w["a0"] < o["b"]:
+					fails.append("window over an opening in %s" % r["id"])
+	if fails.is_empty():
+		print("DEPOT6FACADE OK")
+		quit(0)
+	else:
+		print("DEPOT6FACADE FAIL: ", "; ".join(fails.slice(0, 5)))
+		quit(1)

@@ -2,11 +2,11 @@
   "_comment": "Depot 6 grey-box numbers (#376), ported from the JS reference src/data/depot6/shells.js (PR #377, not merged) plus the ground/track/old-part numbers the Godot generator needs. All metres. Colours are NAMES of constants in scripts/palette.gd (never hex here). Keys ending in * match every id with that prefix (g1_* = g1_0, g1_1...). Walls stand INSIDE the item's rectangle.",
 
   "colors": {
-    "brick": "BRICK_RED", "damp": "BRICK_SOOT", "soot": "BRICK_SOOT", "brickDark": "BRICK_DARK", "silicate": "SILICATE", "plaster": "PLASTER", "rust": "RUST",
+    "brick": "BRICK_RED", "damp": "BRICK_SOOT", "soot": "BRICK_SOOT", "brickDark": "BRICK_DARK", "brickLight": "BRICK_LIGHT", "brickSoot": "BRICK_SOOT", "silicateDark": "SILICATE_DARK", "silicateLight": "SILICATE_LIGHT", "repair": "CONCRETE_LIGHT", "silicate": "SILICATE", "plaster": "PLASTER", "rust": "RUST",
     "concrete": "CONCRETE", "darkConcrete": "CONCRETE_DARK", "tar": "TAR", "dirt": "DIRT", "fence": "FENCE_GREY",
     "glass": "GLASS_DIRTY", "steel": "STEEL_DARK", "coal": "COAL", "asphalt": "ASPHALT", "grass": "GRASS_DULL",
     "thicket": "GRASS_DARK", "allotment": "GRASS_LIGHT", "mud": "MUD", "gravel": "CONCRETE_DARK", "ballast": "BALLAST",
-    "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "sleeper": "WOOD_DARK", "locoGreen": "LOCO_GREEN", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE"
+    "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "sleeper": "WOOD_DARK", "wood": "WOOD", "woodDark": "WOOD_DARK", "signPlate": "PLASTER", "locoGreen": "LOCO_GREEN", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE"
   },
 
   "wallT": 0.4,
@@ -80,6 +80,30 @@
   "noPilasters": [["odlewnia", "N"], ["odlewnia", "S"]],
   "wear": { "strips": false, "lift": 0.03, "dampStep": 0.9, "dampMin": 0.4, "dampMax": 0.8, "streakEvery": 3.0, "streakShare": 0.5, "streakWMin": 0.2, "streakWMax": 0.5, "streakLenMin": 1.2, "streakLenMax": 3.0 },
   "pilaster": { "minH": 6, "every": 6, "along": 0.6, "out": 0.25 },
+  "facade": {
+    "_comment": "Facade pieces on every outer wall (#477, depot6_facade.gd): all visual only. Heights in m above the floor, 'out' = how far a piece stands off the wall face. Foundry (odlewnia) draws its own.",
+    "skipIds": ["odlewnia"],
+    "plinthH": 0.6, "plinthOut": 0.05, "plinthPiece": 4.0, "plinthDarkShare": 0.4,
+    "corniceMinH": 3.5, "corniceH": 0.3, "corniceOut": 0.12,
+    "lintelH": 0.35, "lintelOut": 0.06, "lintelExtra": 0.25, "gateSootH": 1.8,
+    "tallMinH": 6, "tallW": 1.5, "tallH": 2.0, "tallTopGap": 1.1, "tallEvery": 6.0,
+    "lowMinH": 3.5, "lowW": 0.9, "lowY0": 1.1, "lowY1": 2.1, "lowEvery": 3.5, "gateWidth": 2.5,
+    "frame": 0.1, "sillOut": 0.12, "streakLen": 1.4,
+    "panelInset": 0.15, "panelLightShare": 0.35, "panelSootShare": 0.15, "lipH": 0.25, "lipOut": 0.04,
+    "patchEvery": 6.0, "patchShare": 0.5, "patchWMin": 0.9, "patchWMax": 1.8, "patchYMin": 0.8, "patchYMax": 1.6, "patchHMin": 0.7, "patchHMax": 1.3
+  },
+
+  "wallDetails": {
+    "_comment": "Stage B of #477 (depot6_wall_details.gd): gutters + downpipes, sliding gate leaves, signs (Label3D), cables and junk at the wall feet. Heights in m, 'out' = distance off the wall face. Foundry draws its own.",
+    "skipIds": ["odlewnia"],
+    "gutter": { "minH": 3.5, "minLen": 8, "y0": 0.58, "y1": 0.32, "out": 0.3, "pipeEvery": 13, "pipeW": 0.14, "pipeOut": 0.24, "footOut": 0.5, "rustShare": 0.3 },
+    "gate": { "minTop": 4, "needH": 1.0, "share": 0.55, "maxW": 3.2, "twoMinW": 4.5, "twoShare": 0.5, "out0": 0.14, "out1": 0.26 },
+    "sign": { "max": 12, "perId": 2, "w": 1.0, "h": 0.5, "doorY": 1.5, "gateY": 2.3, "fontSize": 40, "pixel": 0.0028,
+      "doorTexts": ["WSTĘP\nWZBRONIONY", "MAGAZYN\nMAT.", "TYLKO DLA\nPRACOWNIKÓW", "ZAMYKAĆ\nDRZWI"],
+      "gateTexts": ["UWAGA!\nSUWNICA", "HALA NR 2", "HALA NR 3", "UWAGA!\nPOCIĄGI"] },
+    "cable": { "share": 0.4, "minH": 3.5, "minLen": 6, "y": 2.9, "boxY": 1.7, "spanMin": 4, "spanMax": 9 },
+    "junk": { "minLen": 5, "one": 0.45, "two": 0.2, "doorGap": 1.5 }
+  },
 
   "door": { "top": 2.2, "gateTop": 5, "gateTopLow": 4, "lowWall": 6, "autoWidth": 1.2 },
   "garageDoor": { "width": 2.4, "top": 2.2, "thick": 0.25, "side": { "g1_": "N", "g2_": "S", "g2b_": "S" } },

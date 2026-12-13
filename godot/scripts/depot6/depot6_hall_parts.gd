@@ -93,14 +93,14 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 			ab(zone, p, hl - 0.4, hl - 0.2, -0.1, 0.1, fl + h, fl + h + 0.16, STEEL)
 			ab(zone, p, -0.4, 0.1, -hd + 0.1, hd - 0.1, fl + h, fl + h + 0.22, "WOOD_DARK")
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
-		"shelf":  # steel frame, plank levels; "cans" = a list of palette colours for rows of paint cans
+		"shelf":  # steel frame, steel-sheet levels (#477: boards read as brick); "cans" = a list of palette colours for rows of paint cans
 			var lv := int(q.get("levels", 3))
 			for sa in [-1.0, 1.0]:
 				for sc in [-1.0, 1.0]:
 					ab(zone, p, sa * (hl - 0.03) - 0.03, sa * (hl - 0.03) + 0.03, sc * (hd - 0.03) - 0.03, sc * (hd - 0.03) + 0.03, fl, fl + h, STEEL)
 			for i in lv:
 				var y := fl + 0.2 + (h - 0.3) * float(i) / float(maxi(lv - 1, 1))
-				ab(zone, p, -hl, hl, -hd, hd, y, y + 0.05, "WOOD")
+				ab(zone, p, -hl, hl, -hd, hd, y, y + 0.05, STEEL)
 				if p.has("cans"):
 					cans_row(zone, p, -hl + 0.2, hl - 0.2, 0.0, y + 0.05, p["cans"], 0.24)
 				elif i % 2 == 0:
