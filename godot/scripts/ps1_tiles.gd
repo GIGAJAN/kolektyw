@@ -36,6 +36,31 @@ static func field(kind: String, n: int, seed: int) -> PackedFloat32Array:
 	push_error("Ps1Tiles: unknown texture kind %s" % kind)
 	return Ps1Draw.field(n)
 
+# The same, drawn more or less worn (`wear` 1.0 = the base texture; see Ps1Walls). Kinds that have wear variants: has_wear().
+static func field_wear(kind: String, n: int, seed: int, wear: float) -> PackedFloat32Array:
+	if kind in Ps1Walls.WEAR_KINDS:
+		return Ps1Walls.make(kind, n, seed, wear)
+	push_error("Ps1Tiles: %s has no wear variants" % kind)
+	return Ps1Draw.field(n)
+
+static func has_wear(kind: String) -> bool:
+	return kind in Ps1Walls.WEAR_KINDS
+
+# Everything the pack bakes, as {name, entry, wear, base}: each texture (wear 1.0), and for kinds with wear variants also
+# `<name>_light` and `<name>_heavy`. Wear levels: data/ps1_pack.json "wearLevels", per texture overridable by "wear": {"light": .., "heavy": ..}.
+static func entries(cfg: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var levels := cfg.get("wearLevels", {}) as Dictionary
+	var texs := cfg["textures"] as Dictionary
+	for name in texs:
+		var e := texs[name] as Dictionary
+		out.append({"name": String(name), "entry": e, "wear": 1.0, "base": String(name)})
+		if has_wear(String(name)):
+			var own := e.get("wear", {}) as Dictionary
+			for level in ["light", "heavy"]:
+				out.append({"name": "%s_%s" % [name, level], "entry": e, "wear": float(own.get(level, levels.get(level, 1.0))), "base": String(name)})
+	return out
+
 # Palette index of one pixel: a whole number stays as it is, a fraction mixes the two neighbours by the Bayer pattern
 # (`dither` 0 = hard steps, 1 = full mix).
 static func index_at(v: float, x: int, y: int, dither: float, count: int) -> int:
@@ -43,12 +68,12 @@ static func index_at(v: float, x: int, y: int, dither: float, count: int) -> int
 	var t: float = 0.5 + (b - 0.5) * dither
 	return clampi(int(floorf(v + t)), 0, count - 1)
 
-# Bakes one entry of data/ps1_pack.json to an RGB8 image. `seed_override` >= 0 replaces the entry's seed (for the test).
-static func bake(kind: String, entry: Dictionary, dither: float, seed_override := -1) -> Image:
+# Bakes one entry of data/ps1_pack.json to an RGB8 image (`kind` = the base texture's name). `seed_override` >= 0 replaces the entry's seed (for the test).
+static func bake(kind: String, entry: Dictionary, dither: float, seed_override := -1, wear := 1.0) -> Image:
 	var n := int(entry["size"])
 	var seed := int(entry["seed"]) if seed_override < 0 else seed_override
 	var cols := palette_colours(entry["palette"] as Array)
-	var f := field(kind, n, seed)
+	var f := field(kind, n, seed) if wear == 1.0 else field_wear(kind, n, seed, wear)
 	var bytes := PackedByteArray()
 	bytes.resize(n * n * 3)
 	for y in n:

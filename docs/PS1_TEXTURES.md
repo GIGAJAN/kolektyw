@@ -24,6 +24,16 @@ Picture of all of them: `docs/img/ps1_pack.png` (each tiled 2x2, name and size u
 
 Stage 2 adds metal (doors, plate, tread plate, galvanised), windows, floors, ground and a gallery scene to walk along the samples.
 
+## Wear variants (light and heavy)
+
+Every texture above also comes in two more worn versions: `<name>_light` (well kept, little damage) and `<name>_heavy` (a ruin, abandoned for years), for example `brick_red_sooty_light`, `brick_red_sooty`, `brick_red_sooty_heavy`. The plain `<name>` is the middle one. Each has its own `.tres` in `res://materials/ps1/`. Picture of all three side by side: `docs/img/ps1_pack_wear.png`.
+
+- **Only the damage changes, never the pattern.** Brick layout, tile grid, panel seams, waves and board widths are the same, and so are the metres per tile. Damage means soot, damp stains, streaks, peeled plaster, chips, cracks, missing or cracked tiles, moss, lichen, rust, torn wallpaper, blisters.
+- **The damage grows from the same spots.** What is damaged in `_light` is also damaged in the plain one and in `_heavy`, so a heavy patch is the light patch grown bigger.
+- **Mixing on one wall:** put `_light` and `_heavy` side by side (or light under a good roof and heavy near the leak) and it reads as one wall ageing, not as two different walls. The bricks, seams and waves line up because the tiles have the same size and the pattern is in world space.
+- **Changing the levels:** the numbers are in `godot/data/ps1_pack.json`. `wearLevels` gives one number for light and one for heavy (the plain texture is 1.0: below 1.0 less damage, above 1.0 more). A texture can have its own `"wear": {"light": .., "heavy": ..}` (a few do, set by eye). After a change run the bake and the test below.
+- Not every future texture needs variants: `Ps1Tiles.has_wear(kind)` says which kinds have them.
+
 ## Using one when building a map
 
 - Assign `res://materials/ps1/<name>.tres` as the surface material (or `material_override`) of a box, wall or roof. The texture is mapped by world position, so no UVs are needed and neighbouring boxes line up.
@@ -38,10 +48,10 @@ Stage 2 adds metal (doors, plate, tread plate, galvanised), windows, floors, gro
 Numbers (size, metres per tile, seed, which palette colours each texture may use) live in `godot/data/ps1_pack.json`. The drawing is in `godot/scripts/ps1_walls.gd` (recipes), `ps1_draw.gd` (helpers) and `ps1_tiles.gd` (palette index to colour, dither).
 
 ```
-godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres
-godot --headless --path godot -s res://tools/bake_ps1_pack.gd -- catalog   # also rewrites docs/img/ps1_pack.png (python3 + Pillow)
+godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (39: 13 plain + 26 wear variants)
+godot --headless --path godot -s res://tools/bake_ps1_pack.gd -- catalog   # also rewrites docs/img/ps1_pack.png and ps1_pack_wear.png (python3 + Pillow)
 godot --headless --path godot --import                                     # so the new pngs get their .import files
 godot --headless --path godot -s res://test/ps1_pack_test.gd               # prints PS1_PACK OK
 ```
 
-The same seed always gives the same picture. The test checks that the committed pngs equal a fresh bake, so change the generator and the pack together. A new colour goes into `palette.gd` and the MOODBOARD section 2 table first.
+The same seed always gives the same picture. The test checks that the committed pngs equal a fresh bake (variants too, and that light < plain < heavy in damage), so change the generator and the pack together. A new colour goes into `palette.gd` and the MOODBOARD section 2 table first.

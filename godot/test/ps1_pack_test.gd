@@ -12,16 +12,22 @@ func _initialize() -> void:
 	var dither := float(cfg["dither"])
 	if texs.size() != 13:
 		return _fail("expected 13 textures in ps1_pack.json (stage 1), got %d" % texs.size())
-	for name in texs:
-		var e := texs[name] as Dictionary
+	var items := Ps1Tiles.entries(cfg)
+	var baked := {}  # name -> image, for the light / base / heavy comparison
+	for it in items:
+		var name := String(it["name"])
+		var kind := String(it["base"])
+		var wear := float(it["wear"])
+		var e := it["entry"] as Dictionary
 		var size := int(e["size"])
 		if size != 64 and size != 128:
 			return _fail("%s: size %d is not 64 or 128" % [name, size])
-		var a := Ps1Tiles.bake(String(name), e, dither)
-		var b := Ps1Tiles.bake(String(name), e, dither)
+		var a := Ps1Tiles.bake(kind, e, dither, -1, wear)
+		var b := Ps1Tiles.bake(kind, e, dither, -1, wear)
 		if a.get_data() != b.get_data():
 			return _fail("%s: same seed gave different pixels" % name)
-		if Ps1Tiles.bake(String(name), e, dither, int(e["seed"]) + 1).get_data() == a.get_data():
+		baked[name] = a
+		if Ps1Tiles.bake(kind, e, dither, int(e["seed"]) + 1, wear).get_data() == a.get_data():
 			return _fail("%s: another seed gave the same pixels" % name)
 		if a.get_width() != size or a.get_height() != size:
 			return _fail("%s: image is %dx%d, json says %d" % [name, a.get_width(), a.get_height(), size])
@@ -64,8 +70,35 @@ func _initialize() -> void:
 			return _fail("%s.tres uv1_scale %.4f, expected 1/%s" % [name, mat.uv1_scale.x, e["metres"]])
 		if mat.albedo_color != Color.WHITE:
 			return _fail("%s.tres albedo_color is not white" % name)
-	print("PS1_PACK OK: %d textures" % texs.size())
+	# Light, base and heavy differ, and the damage grows: more pixels differ from the light one the more worn it is.
+	# Only the damage changes, never the pattern, so the three share most of their pixels.
+	for base in texs:
+		if not Ps1Tiles.has_wear(String(base)):
+			continue
+		var light: Image = baked["%s_light" % base]
+		var mid: Image = baked[base]
+		var heavy: Image = baked["%s_heavy" % base]
+		var d_lm := _differing(light, mid)
+		var d_lh := _differing(light, heavy)
+		var d_mh := _differing(mid, heavy)
+		if d_lm == 0 or d_mh == 0:
+			return _fail("%s: light, base and heavy are not three different pictures (%d, %d pixels differ)" % [base, d_lm, d_mh])
+		if not d_lm < d_lh:
+			return _fail("%s: heavy is not more worn than base (light vs base %d px, light vs heavy %d px)" % [base, d_lm, d_lh])
+		var total := mid.get_width() * mid.get_height()
+		if d_lh > total * 0.9:
+			return _fail("%s: light and heavy share almost no pixels (%d of %d differ), the pattern must stay" % [base, d_lh, total])
+	print("PS1_PACK OK: %d textures (%d base, %d wear variants)" % [items.size(), texs.size(), items.size() - texs.size()])
 	quit(0)
+
+static func _differing(a: Image, b: Image) -> int:
+	var da := a.get_data()
+	var db := b.get_data()
+	var count := 0
+	for i in a.get_width() * a.get_height():
+		if da[i * 3] != db[i * 3] or da[i * 3 + 1] != db[i * 3 + 1] or da[i * 3 + 2] != db[i * 3 + 2]:
+			count += 1
+	return count
 
 func _fail(msg: String) -> void:
 	print("PS1_PACK FAIL: " + msg)

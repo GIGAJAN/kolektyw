@@ -53,25 +53,29 @@ static func rect(d: PackedFloat32Array, n: int, x0: int, y0: int, w: int, h: int
 			d[i] = maxf(d[i], a)
 
 # A wobbly vertical streak (rain, rust, soot drips); `a` fades to about half at the far end.
-static func vstreak(d: PackedFloat32Array, n: int, x: int, y: int, length: int, w: int, a: float, rng: RandomNumberGenerator, wobble := 0.3) -> void:
+# `write` false = walk it (use up the same random numbers) but draw nothing: how the wear variants keep every other shape in place.
+static func vstreak(d: PackedFloat32Array, n: int, x: int, y: int, length: int, w: int, a: float, rng: RandomNumberGenerator, wobble := 0.3, write := true) -> void:
 	var off := 0.0
 	for j in length:
 		off = clampf(off + rng.randf_range(-wobble, wobble), -2.0, 2.0)
+		if not write:
+			continue
 		for k in w:
 			var i := at(n, x + int(roundf(off)) + k, y + j)
 			d[i] = maxf(d[i], a * (1.0 - 0.5 * float(j) / length))
 
-# A crack: a random walk that keeps its heading roughly and sometimes forks.
-static func crack(d: PackedFloat32Array, n: int, start: Vector2, length: int, a: float, rng: RandomNumberGenerator, fork := 0.04) -> void:
+# A crack: a random walk that keeps its heading roughly and sometimes forks. `write` false: see vstreak.
+static func crack(d: PackedFloat32Array, n: int, start: Vector2, length: int, a: float, rng: RandomNumberGenerator, fork := 0.04, write := true) -> void:
 	var p := start
 	var ang := rng.randf() * TAU
 	for i in length:
 		ang += rng.randf_range(-0.5, 0.5)
 		p += Vector2.from_angle(ang)
-		var k := at(n, int(floorf(p.x)), int(floorf(p.y)))
-		d[k] = maxf(d[k], a)
+		if write:
+			var k := at(n, int(floorf(p.x)), int(floorf(p.y)))
+			d[k] = maxf(d[k], a)
 		if rng.randf() < fork and length - i > 8:
-			crack(d, n, p, (length - i) / 2, a, rng, 0.0)
+			crack(d, n, p, (length - i) / 2, a, rng, 0.0, write)
 
 # Single hard pixels (pebbles, grit, specks).
 static func speckle(d: PackedFloat32Array, n: int, rng: RandomNumberGenerator, count: int, a0: float, a1: float) -> void:
