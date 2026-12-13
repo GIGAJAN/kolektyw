@@ -32,7 +32,31 @@
       "eternit_corrugated": {"size": 128, "metres": 1.06, "seed": 4112, "use": "Grey fibre-cement corrugated roof, 6 waves per tile, moss and lichen",
         "palette": ["ASPHALT", "ETERNIT_DARK", "ETERNIT", "ETERNIT_LIGHT", "MOSS", "MOSS_LIGHT", "LICHEN"]},
       "tin_corrugated_rust": {"size": 64, "metres": 0.76, "seed": 4113, "use": "Rusty corrugated tin over faded green paint, 10 waves per tile",
-        "palette": ["STEEL_DARK", "RUST", "OXIDE_RED", "RUST_BRIGHT", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED"]}
+        "palette": ["STEEL_DARK", "RUST", "OXIDE_RED", "RUST_BRIGHT", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED"]},
+      "steel_door_green": {"size": 128, "metres": 1.5, "seed": 4201, "use": "Green-painted steel door sheet, chipped to primer and rust, rivet seams",
+        "palette": ["STEEL_DARK", "OIL_GREEN_DARK", "OIL_GREEN_LIGHT", "PAINT_GREEN_FADED", "RUST", "RUST_BRIGHT", "FENCE_GREY"]},
+      "sheet_rust": {"size": 64, "metres": 1.0, "seed": 4202, "use": "Flat rusty steel sheet, streaks, pits, bare scrapes",
+        "palette": ["STEEL_DARK", "RUST", "OXIDE_RED", "RUST_BRIGHT", "FENCE_GREY"]},
+      "sheet_checker": {"size": 64, "metres": 0.5, "seed": 4203, "use": "Tread plate (riflowana), worn shiny ridges, dirt in grooves",
+        "palette": ["STEEL_DARK", "ETERNIT_DARK", "ETERNIT", "ALUMINIUM", "ALUMINIUM_LIGHT"]},
+      "sheet_galvanized": {"size": 64, "metres": 0.8, "seed": 4204, "use": "Galvanised sheet (ocynkowana), spangles, white oxide, rust spots",
+        "palette": ["ETERNIT_DARK", "ETERNIT", "ETERNIT_LIGHT", "CONCRETE_LIGHT", "WHITEWASH_LIGHT", "RUST_BRIGHT"]},
+      "window_steel_grid": {"size": 128, "metres": 1.2, "seed": 4205, "use": "Industrial steel window, 4x4 opaque dirty panes, some broken or boarded",
+        "palette": ["COAL", "STEEL_DARK", "GLASS_DIRTY", "LOCO_GREEN", "TILE_GREEN_GREY", "RUST", "WOOD", "FENCE_GREY", "WOOD_DARK"]},
+      "glass_block": {"size": 64, "metres": 0.8, "seed": 4206, "use": "Glass blocks (luksfery), 4x4 blocks of 20 cm, wavy greenish glass, mortar",
+        "palette": ["CONCRETE_DARK", "CONCRETE", "GLASS_DIRTY", "LOCO_GREEN", "TILE_GREEN_GREY", "ETERNIT_LIGHT"]},
+      "concrete_oil": {"size": 128, "metres": 2.0, "seed": 4207, "use": "Concrete floor, 1 m slabs with joints, oil stains, cracks",
+        "palette": ["COAL", "SOOT", "CONCRETE_DARK", "SILICATE", "CONCRETE", "CONCRETE_LIGHT"]},
+      "terrazzo": {"size": 64, "metres": 0.8, "seed": 4208, "use": "Terrazzo (lastryko), grey with coloured chips, cracks",
+        "palette": ["CONCRETE_DARK", "ETERNIT", "CONCRETE_LIGHT", "WHITEWASH_LIGHT", "BRICK_LIGHT", "WALLPAPER_LIGHT", "OIL_GREEN_LIGHT", "ETERNIT_DARK"]},
+      "linoleum_worn": {"size": 64, "metres": 1.0, "seed": 4209, "use": "Green linoleum worn through to concrete along a walking path",
+        "palette": ["OIL_GREEN_DARK", "OIL_GREEN_LIGHT", "PAINT_GREEN_FADED", "CONCRETE_DARK", "CONCRETE", "CONCRETE_LIGHT", "SOOT"]},
+      "parquet_herringbone": {"size": 64, "metres": 0.8, "seed": 4210, "use": "Herringbone parquet (jodelka), varnished oak, missing staves",
+        "palette": ["PANEL_DARK", "WOOD_DARK", "WOOD", "VARNISH", "VARNISH_LIGHT", "CONCRETE_DARK"]},
+      "boards_painted": {"size": 64, "metres": 1.0, "seed": 4211, "use": "Floor boards painted brown-red and ochre, worn on the walkway",
+        "palette": ["PANEL_DARK", "WOOD_DARK", "WOOD", "OXIDE_RED", "BRICK_DARK", "BRICK_RED", "STRAW"]},
+      "terracotta": {"size": 64, "metres": 0.6, "seed": 4212, "use": "Terracotta (terakota) 15 cm floor tiles, dirty grout, chips",
+        "palette": ["CONCRETE_DARK", "OXIDE_RED", "BRICK_DARK", "BRICK_RED", "BRICK_LIGHT", "CONCRETE_LIGHT"]}
     }
   }
 }

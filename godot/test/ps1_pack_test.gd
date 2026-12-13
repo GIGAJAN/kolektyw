@@ -10,8 +10,8 @@ func _initialize() -> void:
 	var cfg := GameData.load_data("ps1_pack")["PS1"] as Dictionary
 	var texs := cfg["textures"] as Dictionary
 	var dither := float(cfg["dither"])
-	if texs.size() != 13:
-		return _fail("expected 13 textures in ps1_pack.json (stage 1), got %d" % texs.size())
+	if texs.size() != 25:
+		return _fail("expected 25 textures in ps1_pack.json (stages 1 and 2a), got %d" % texs.size())
 	for name in texs:
 		var e := texs[name] as Dictionary
 		var size := int(e["size"])
