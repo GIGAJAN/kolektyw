@@ -5,7 +5,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var fails: Array[String] = []
-	for c in ["BRICK_RED", "BRICK_DARK", "SILICATE", "CONCRETE", "CONCRETE_DARK", "ASPHALT", "BALLAST", "WOOD", "WOOD_DARK", "RUST", "STEEL_DARK", "DIRT", "MUD", "GRASS_DULL", "PLASTER"]:
+	for c in ["BRICK_RED", "BRICK_DARK", "SILICATE", "CONCRETE", "CONCRETE_DARK", "ASPHALT", "BALLAST", "WOOD", "WOOD_DARK", "RUST", "STEEL_DARK", "DIRT", "MUD", "GRASS_DULL", "PLASTER", "LOCO_GREEN"]:
 		var m := Depot6Merge.material(c)
 		if m.albedo_texture == null or not m.uv1_triplanar or not m.uv1_world_triplanar:
 			fails.append("%s not textured/triplanar" % c)
