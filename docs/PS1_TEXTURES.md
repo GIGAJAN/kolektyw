@@ -83,6 +83,32 @@ Surfaces copied in mood from places that already exist (old depot, new depot, ce
 
 New palette colours: `SAFETY_YELLOW_FADED` `#b39a4a` (platform line) and `DITCH_WATER` `#262b22` (ditch), both already in the MOODBOARD section 2 table.
 
+## Stage 3: industrial — railway (9), pipes and soot (10)
+
+Railway surfaces and pipes (#475). Recipes: `ps1_industry.gd` (railway + pipes), `ps1_smoke.gd` (soot and chimney). All have light / heavy wear variants. Stage B added two palette colours: `WOOL` and `WOOL_DARK` (mineral wool, MOODBOARD section 2). `sleeper_creosote` was lifted one step after the 10 m review (it read black). Picture at 10 m with the torch (sleepers, ballast, rail): `docs/img/ps1_gallery_railway_10m.png`; pipes and soot at 10 m (five rows stitched, brighter ambient only for the picture): `docs/img/ps1_gallery_pipes_10m.png`, `docs/img/ps1_gallery_soot_10m.png`.
+
+| Name | What it is | Metres per tile | px |
+|---|---|---|---|
+| `sleeper_creosote` | wooden sleeper soaked in creosote: near-black brown, grain along X, splits with pale dried wood, oily sheen; wear: more splits, grey weathered ends | 1.3 | 64 |
+| `sleeper_concrete` | prestressed concrete sleeper: two fastening plates, rust stains round them, chipped edges | 1.3 | 64 |
+| `ballast_oily` (floor) | track ballast darker than `ballast`, big stones, soft dark-grey oil patches (never black) | 1.0 | 64 |
+| `rail_side` | side of a rail, anchored (`seamlessY` false: row 0 = top of the head; one tile = one rail 16 cm high, put the rail's bottom on a multiple of 0.16 m): bright head band, rusty web, dark foot | 0.16 | 64 |
+| `wagon_wall_brown` | steel freight-wagon side: faded brown-red sheet, ribs every metre, rivets, rust streaks, repainted rectangles (no marks) | 3.0 | 128 |
+| `wagon_deck_boards` (floor) | wagon floor boards along X, grey-brown, steel strap with bolts, oil drips | 1.0 | 64 |
+| `loco_skin` | locomotive body sheet in loco green, seams, rivets, oil run-downs, soot toward the top; anchored (`seamlessY` false: row 0 = top) | 2.0 | 128 |
+| `grating_deck` (floor) | opaque steel walkway grating, square mesh, holes as dark grey shadow, rust at crossings | 0.5 | 64 |
+| `platform_edge` (floor) | concrete platform edge, anchored (`seamlessY` false: the bottom rows are the edge): faded yellow stripe (~30 cm), pale nosing, joints every metre | 2.0 | 128 |
+| `pipe_steel_rust` | rusty steel pipe, axis along X (rings round the pipe are vertical lines): horizontal rust streaks, weld ring at the tile edge, flaky scale | 0.5 | 64 |
+| `pipe_cladding_sheet` | sheet-metal insulation jacket: lap seam every metre with screws, lengthwise seam, dents; wear: more dents, rust at seams, one opened patch | 1.0 | 128 |
+| `pipe_wrap_felt` | tar-paper wrap, two wide diagonal strips (light grey / dark tar) with a dark and a light line at each lap, torn patches showing yellow mineral wool; wear: more tears, hanging strips | 0.5 | 64 |
+| `pipe_cast_tar` | tarred cast-iron pipe (dull brown-grey, not black): 6 px socket collar at the tile edge with a bright top and a dark shadow edge, big tar drips, rust where the tar flaked | 0.5 | 64 |
+| `pipe_painted_bands` | pipe with three faded bands 0.5 m each (yellow gas, green water, red-brown steam) and bare grey between, peeling to rust; no lettering | 2.0 | 128 |
+| `chimney_brick_sooty` | chimney brick much darker than `brick_red_sooty`, heavy soot, creosote runs | 1.04 | 128 |
+| `plaster_soot_streaks` | plaster under a smoke outlet: wide soot tongues from the top thinning down. Anchored like `tunnel_tiles` (`seamlessY` false: row 0 = the top, under the outlet) | 2.0 | 128 |
+| `ceiling_soot` | concrete ceiling blackened by campfires: big soft soot clouds in stepped shades, cleaner patches (never pure black) | 2.0 | 128 |
+| `chimney_steel` | rusty steel stack sheet: two ring seams with rivets, soot, rust runs | 1.0 | 64 |
+| `slag_ash` (floor) | boiler-house ground: grey ash, big dark porous slag lumps, a few burnt rusty pieces | 1.0 | 64 |
+
 ## Gallery (debug build, F8)
 
 **F8** (debug builds only) opens `scenes/places/ps1_gallery.tscn` from anywhere; **F8** again goes back to the cellar. It is a dark, foggy hall with the PS1 retro pass and your torch, built in code (`scripts/ps1_gallery.gd`) from `data/ps1_pack.json`, so a new texture appears by itself. One row per texture, 14 m apart, walking down the hall (-Z): three 3 x 3 m wall samples light | base | heavy with a label. Entries with `"surface": "floor"` in the JSON (floors and ground) also get a 3 x 3 m floor patch in front of each sample. Test: `test/ps1_gallery_test.gd` (`PS1_GALLERY OK`). Screenshots (torch on, 1280x720): `docs/img/ps1_gallery_panel_10m.png`, `_tin_10m.png`, `_metro_10m.png` (10 m from the wall), `_floor_6m.png` (6 m, looking down at `concrete_oil`), `_depot_slab_7m.png` (7 m, `depot_slab_road`). 10 m retune: `tin_corrugated_rust` has strong light and dark stripes and a few big vertical rust areas; `tunnel_tiles` has 25 cm tiles, clustered missing patches and a stepped soot gradient; `concrete_oil` stains are soft dark grey (never black); light wear is 0.55.
@@ -112,7 +138,7 @@ Every texture above also comes in two more worn versions: `<name>_light` (well k
 Numbers (size, metres per tile, seed, which palette colours each texture may use) live in `godot/data/ps1_pack.json`. The drawing is in `godot/scripts/ps1_walls.gd` (recipes), `ps1_draw.gd` (helpers) and `ps1_tiles.gd` (palette index to colour, dither).
 
 ```
-godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (144: 48 plain + 96 wear variants)
+godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (201: 67 plain + 134 wear variants)
 godot --headless --path godot -s res://tools/bake_ps1_pack.gd -- catalog   # also rewrites docs/img/ps1_pack.png and ps1_pack_wear.png (python3 + Pillow)
 godot --headless --path godot --import                                     # so the new pngs get their .import files
 godot --headless --path godot -s res://test/ps1_pack_test.gd               # prints PS1_PACK OK
