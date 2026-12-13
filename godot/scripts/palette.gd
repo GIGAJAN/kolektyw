@@ -86,6 +86,8 @@ const RUST_BRIGHT := Color("#86512c")  # PS1 pack (#472): orange-brown rust on t
 const SAFETY_YELLOW_FADED := Color("#b39a4a")  # PS1 pack (#472): faded yellow safety line on the station platform (MOODBOARD section 2)
 const DITCH_WATER := Color("#262b22")  # PS1 pack (#472): still swampy ditch water (MOODBOARD section 2)
 const PAINT_GREEN_FADED := Color("#6a7466")  # PS1 pack (#472): faded grey-green paint on old tin
+const WOOL := Color("#9a8a5c")  # PS1 pack (#475): yellowish mineral wool showing through torn pipe wrap
+const WOOL_DARK := Color("#6e6244")  # PS1 pack (#475): mineral wool in shadow; also the shaded side of faded yellow pipe paint
 
 # Look up a ready flat material by file name (without .tres), e.g. Palette.material("brick").
 static func material(material_name: String) -> StandardMaterial3D:

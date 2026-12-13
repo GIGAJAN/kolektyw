@@ -77,6 +77,16 @@ static func field(kind: String, n: int, seed: int) -> PackedFloat32Array:
 		"loco_skin": return Ps1Industry.loco_skin(n, seed)
 		"grating_deck": return Ps1Industry.grating_deck(n, seed)
 		"platform_edge": return Ps1Industry.platform_edge(n, seed)
+		"pipe_steel_rust": return Ps1Industry.pipe_steel_rust(n, seed)
+		"pipe_cladding_sheet": return Ps1Industry.pipe_cladding_sheet(n, seed)
+		"pipe_wrap_felt": return Ps1Industry.pipe_wrap_felt(n, seed)
+		"pipe_cast_tar": return Ps1Industry.pipe_cast_tar(n, seed)
+		"pipe_painted_bands": return Ps1Industry.pipe_painted_bands(n, seed)
+		"chimney_brick_sooty": return Ps1Smoke.chimney_brick_sooty(n, seed)
+		"plaster_soot_streaks": return Ps1Smoke.plaster_soot_streaks(n, seed)
+		"ceiling_soot": return Ps1Smoke.ceiling_soot(n, seed)
+		"chimney_steel": return Ps1Smoke.chimney_steel(n, seed)
+		"slag_ash": return Ps1Smoke.slag_ash(n, seed)
 	push_error("Ps1Tiles: unknown texture kind %s" % kind)
 	return Ps1Draw.field(n)
 
@@ -96,11 +106,13 @@ static func field_wear(kind: String, n: int, seed: int, wear: float) -> PackedFl
 		return Ps1Metro.make(kind, n, seed, wear)
 	if kind in Ps1Industry.WEAR_KINDS:
 		return Ps1Industry.make(kind, n, seed, wear)
+	if kind in Ps1Smoke.WEAR_KINDS:
+		return Ps1Smoke.make(kind, n, seed, wear)
 	push_error("Ps1Tiles: %s has no wear variants" % kind)
 	return Ps1Draw.field(n)
 
 static func has_wear(kind: String) -> bool:
-	return kind in Ps1Walls.WEAR_KINDS or kind in Ps1Metal.WEAR_KINDS or kind in Ps1Floors.WEAR_KINDS or kind in Ps1Ground.WEAR_KINDS or kind in Ps1Metro.WEAR_KINDS or kind in Ps1Places.WEAR_KINDS or kind in Ps1Industry.WEAR_KINDS
+	return kind in Ps1Walls.WEAR_KINDS or kind in Ps1Metal.WEAR_KINDS or kind in Ps1Floors.WEAR_KINDS or kind in Ps1Ground.WEAR_KINDS or kind in Ps1Metro.WEAR_KINDS or kind in Ps1Places.WEAR_KINDS or kind in Ps1Industry.WEAR_KINDS or kind in Ps1Smoke.WEAR_KINDS
 
 # Everything the pack bakes, as {name, entry, wear, base}: each texture (wear 1.0), and for kinds with wear variants also
 # `<name>_light` and `<name>_heavy`. Wear levels: data/ps1_pack.json "wearLevels", per texture overridable by "wear": {"light": .., "heavy": ..}.

@@ -1,0 +1,19 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/ps1/tex/plaster_soot_streaks_heavy.png" id="1_tex"]
+
+; PS1 pack (#472): Plaster under a smoke outlet: wide soot tongues from the top thinning downwards (anchored: row 0 is the top). Wear variant of plaster_soot_streaks (wear 1.9: more damage). One tile = 2.0 m, mapped in world space (triplanar). Baked from data/ps1_pack.json by tools/bake_ps1_pack.gd.
+[resource]
+albedo_color = Color(1, 1, 1, 1)
+metadata/ps1_name = "plaster_soot_streaks_heavy"
+metadata/metres = 2.0
+metadata/ps1_base = "plaster_soot_streaks"
+metadata/ps1_wear = 1.9
+albedo_texture = ExtResource("1_tex")
+roughness = 0.9
+metallic_specular = 0.2
+uv1_scale = Vector3(0.500000, 0.500000, 0.500000)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 2

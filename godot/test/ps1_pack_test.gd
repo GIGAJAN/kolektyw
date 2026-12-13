@@ -10,8 +10,8 @@ func _initialize() -> void:
 	var cfg := GameData.load_data("ps1_pack")["PS1"] as Dictionary
 	var texs := cfg["textures"] as Dictionary
 	var dither := float(cfg["dither"])
-	if texs.size() != 57:
-		return _fail("expected 57 textures in ps1_pack.json (stages 1, 2a, 2b, the depot slab road 2d and stage 3 railway), got %d" % texs.size())
+	if texs.size() != 67:
+		return _fail("expected 67 textures in ps1_pack.json (stages 1, 2a, 2b, the depot slab road 2d stage 3 railway and pipes + soot), got %d" % texs.size())
 	var items := Ps1Tiles.entries(cfg)
 	var baked := {}  # name -> image, for the light / base / heavy comparison
 	for it in items:

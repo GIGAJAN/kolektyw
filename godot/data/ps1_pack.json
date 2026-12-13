@@ -121,7 +121,27 @@
       "grating_deck": {"surface": "floor", "size": 64, "metres": 0.5, "seed": 4508, "use": "Opaque steel walkway grating, square mesh, holes drawn as dark grey shadow, rust at the crossings",
         "palette": ["TAR", "ASPHALT", "CONCRETE_DARK", "FENCE_GREY", "RUST", "RUST_BRIGHT"]},
       "platform_edge": {"surface": "floor", "size": 128, "metres": 2.0, "seed": 4509, "seamlessY": false, "use": "Concrete platform edge: faded yellow stripe at the edge, pale nosing, joints every metre (anchored: bottom rows are the edge)",
-        "palette": ["SOOT", "CONCRETE_DARK", "FENCE_GREY", "CONCRETE", "CONCRETE_LIGHT", "SAFETY_YELLOW_FADED", "RUST"]}
+        "palette": ["SOOT", "CONCRETE_DARK", "FENCE_GREY", "CONCRETE", "CONCRETE_LIGHT", "SAFETY_YELLOW_FADED", "RUST"]},
+      "pipe_steel_rust": {"size": 64, "metres": 0.5, "seed": 4510, "use": "Rusty steel pipe (axis along X): horizontal rust streaks, a weld ring at the tile edge, flaky scale patches",
+        "palette": ["STEEL_DARK", "RUST", "RUST_BRIGHT", "OXIDE_RED", "FENCE_GREY", "SOOT"]},
+      "pipe_cladding_sheet": {"size": 128, "metres": 1.0, "seed": 4511, "use": "Sheet-metal insulation jacket on a pipe: lap seam every metre with screws, lengthwise seam, dents",
+        "palette": ["ETERNIT_DARK", "ETERNIT", "ETERNIT_LIGHT", "FENCE_GREY", "RUST", "STEEL_DARK", "RUST_BRIGHT"]},
+      "pipe_wrap_felt": {"size": 64, "metres": 0.5, "seed": 4512, "use": "Pipe insulation wrapped in tar paper: diagonal overlapping wraps, torn patches showing yellow mineral wool",
+        "palette": ["FELT_BLACK", "TAR", "ASPHALT", "FELT_GREY", "WOOL", "WOOL_DARK"]},
+      "pipe_cast_tar": {"size": 64, "metres": 0.5, "seed": 4513, "use": "Tarred cast-iron pipe: dull black-brown, socket joint ring at the tile edge, tar drips, rust where the tar flaked",
+        "palette": ["FELT_BLACK", "TAR", "ASPHALT", "FELT_GREY", "RUST", "RUST_BRIGHT"]},
+      "pipe_painted_bands": {"size": 128, "metres": 2.0, "seed": 4514, "use": "Pipe painted in three faded bands (yellow, green, red-brown) 0.5 m each with bare grey between, peeling to rust; no lettering",
+        "palette": ["STEEL_DARK", "CONCRETE_DARK", "FENCE_GREY", "SAFETY_YELLOW_FADED", "WOOL_DARK", "PAINT_GREEN_FADED", "OIL_GREEN_LIGHT", "BRICK_LIGHT", "OXIDE_RED", "BRICK_SOOT", "RUST", "RUST_BRIGHT"]},
+      "chimney_brick_sooty": {"size": 128, "metres": 1.04, "seed": 4515, "use": "Chimney brick much darker than brick_red_sooty: heavy soot, creosote runs with a glossy edge",
+        "palette": ["FELT_BLACK", "SOOT", "BRICK_SOOT", "BRICK_DARK", "CONCRETE_DARK", "ASPHALT"]},
+      "plaster_soot_streaks": {"size": 128, "metres": 2.0, "seed": 4516, "seamlessY": false, "use": "Plaster under a smoke outlet: wide soot tongues from the top thinning downwards (anchored: row 0 is the top)",
+        "palette": ["SOOT", "CONCRETE_DARK", "FENCE_GREY", "WHITEWASH_DARK", "PLASTER", "WHITEWASH_LIGHT"]},
+      "ceiling_soot": {"size": 128, "metres": 2.0, "seed": 4517, "use": "Concrete ceiling blackened by campfires: big soft soot clouds in stepped shades, cleaner patches",
+        "palette": ["SOOT", "CONCRETE_DARK", "FENCE_GREY", "CONCRETE"]},
+      "chimney_steel": {"size": 64, "metres": 1.0, "seed": 4518, "use": "Rusty steel stack sheet: horizontal ring seams with rivets, soot darkening, rust runs",
+        "palette": ["SOOT", "STEEL_DARK", "RUST", "RUST_BRIGHT", "FENCE_GREY"]},
+      "slag_ash": {"surface": "floor", "size": 64, "metres": 1.0, "seed": 4519, "use": "Boiler-house ground: grey ash, big dark porous slag lumps, a few burnt rusty pieces",
+        "palette": ["SOOT", "FELT_GREY", "ASPHALT", "CONCRETE_DARK", "FENCE_GREY", "RUST", "RUST_BRIGHT"]}
     }
   }
 }

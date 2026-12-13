@@ -169,6 +169,8 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#8c9a74](https://placehold.co/60x30/8c9a74/8c9a74.png) | `#8c9a74` | PS1 pack (#472): pale lichen patches (`docs/PS1_TEXTURES.md`) |
 | ![#86512c](https://placehold.co/60x30/86512c/86512c.png) | `#86512c` | PS1 pack (#472): orange-brown rust on tin and seams (`docs/PS1_TEXTURES.md`) |
 | ![#6a7466](https://placehold.co/60x30/6a7466/6a7466.png) | `#6a7466` | PS1 pack (#472): faded grey-green paint on old tin (`docs/PS1_TEXTURES.md`) |
+| ![#9a8a5c](https://placehold.co/60x30/9a8a5c/9a8a5c.png) | `#9a8a5c` | PS1 pack (#475): yellowish mineral wool showing through torn pipe wrap (`docs/PS1_TEXTURES.md`) |
+| ![#6e6244](https://placehold.co/60x30/6e6244/6e6244.png) | `#6e6244` | PS1 pack (#475): mineral wool in shadow, shaded side of faded yellow pipe paint |
 
 ## 3. Places and architecture
 

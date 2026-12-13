@@ -83,9 +83,9 @@ Surfaces copied in mood from places that already exist (old depot, new depot, ce
 
 New palette colours: `SAFETY_YELLOW_FADED` `#b39a4a` (platform line) and `DITCH_WATER` `#262b22` (ditch), both already in the MOODBOARD section 2 table.
 
-## Stage 3: industrial — railway (9)
+## Stage 3: industrial — railway (9), pipes and soot (10)
 
-Railway surfaces (#475, stage A of 2; pipes and soot follow in stage B). Recipes: `ps1_industry.gd`. All have light / heavy wear variants. Only existing palette colours (no new ones). Picture at 10 m with the torch (sleepers, ballast, rail): `docs/img/ps1_gallery_railway_10m.png`.
+Railway surfaces and pipes (#475). Recipes: `ps1_industry.gd` (railway + pipes), `ps1_smoke.gd` (soot and chimney). All have light / heavy wear variants. Stage B added two palette colours: `WOOL` and `WOOL_DARK` (mineral wool, MOODBOARD section 2). `sleeper_creosote` was lifted one step after the 10 m review (it read black). Picture at 10 m with the torch (sleepers, ballast, rail): `docs/img/ps1_gallery_railway_10m.png`; pipes and soot at 10 m (five rows stitched, brighter ambient only for the picture): `docs/img/ps1_gallery_pipes_10m.png`, `docs/img/ps1_gallery_soot_10m.png`.
 
 | Name | What it is | Metres per tile | px |
 |---|---|---|---|
@@ -98,6 +98,16 @@ Railway surfaces (#475, stage A of 2; pipes and soot follow in stage B). Recipes
 | `loco_skin` | locomotive body sheet in loco green, seams, rivets, oil run-downs, soot toward the top; anchored (`seamlessY` false: row 0 = top) | 2.0 | 128 |
 | `grating_deck` (floor) | opaque steel walkway grating, square mesh, holes as dark grey shadow, rust at crossings | 0.5 | 64 |
 | `platform_edge` (floor) | concrete platform edge, anchored (`seamlessY` false: the bottom rows are the edge): faded yellow stripe (~30 cm), pale nosing, joints every metre | 2.0 | 128 |
+| `pipe_steel_rust` | rusty steel pipe, axis along X (rings round the pipe are vertical lines): horizontal rust streaks, weld ring at the tile edge, flaky scale | 0.5 | 64 |
+| `pipe_cladding_sheet` | sheet-metal insulation jacket: lap seam every metre with screws, lengthwise seam, dents; wear: more dents, rust at seams, one opened patch | 1.0 | 128 |
+| `pipe_wrap_felt` | tar-paper wrap, diagonal overlaps, torn patches showing yellow mineral wool; wear: more tears, hanging strips | 0.5 | 64 |
+| `pipe_cast_tar` | tarred cast-iron pipe: socket ring at the tile edge, tar drips, rust where the tar flaked | 0.5 | 64 |
+| `pipe_painted_bands` | pipe with three faded bands 0.5 m each (yellow gas, green water, red-brown steam) and bare grey between, peeling to rust; no lettering | 2.0 | 128 |
+| `chimney_brick_sooty` | chimney brick much darker than `brick_red_sooty`, heavy soot, creosote runs | 1.04 | 128 |
+| `plaster_soot_streaks` | plaster under a smoke outlet: wide soot tongues from the top thinning down. Anchored like `tunnel_tiles` (`seamlessY` false: row 0 = the top, under the outlet) | 2.0 | 128 |
+| `ceiling_soot` | concrete ceiling blackened by campfires: big soft soot clouds in stepped shades, cleaner patches (never pure black) | 2.0 | 128 |
+| `chimney_steel` | rusty steel stack sheet: two ring seams with rivets, soot, rust runs | 1.0 | 64 |
+| `slag_ash` (floor) | boiler-house ground: grey ash, big dark porous slag lumps, a few burnt rusty pieces | 1.0 | 64 |
 
 ## Gallery (debug build, F8)
 
@@ -128,7 +138,7 @@ Every texture above also comes in two more worn versions: `<name>_light` (well k
 Numbers (size, metres per tile, seed, which palette colours each texture may use) live in `godot/data/ps1_pack.json`. The drawing is in `godot/scripts/ps1_walls.gd` (recipes), `ps1_draw.gd` (helpers) and `ps1_tiles.gd` (palette index to colour, dither).
 
 ```
-godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (171: 57 plain + 114 wear variants)
+godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (201: 67 plain + 134 wear variants)
 godot --headless --path godot -s res://tools/bake_ps1_pack.gd -- catalog   # also rewrites docs/img/ps1_pack.png and ps1_pack_wear.png (python3 + Pillow)
 godot --headless --path godot --import                                     # so the new pngs get their .import files
 godot --headless --path godot -s res://test/ps1_pack_test.gd               # prints PS1_PACK OK

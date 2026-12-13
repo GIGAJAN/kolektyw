@@ -1,12 +1,13 @@
 # Recipes of PS1 pack stage 3, industrial: railway (#475, docs/PS1_TEXTURES.md): sleepers, ballast, rail, wagon and loco sheet,
-# walkway grating, platform edge. Same rules as the other recipes: a base pattern, damage as a threshold on its own noise so
+# walkway grating, platform edge; stage B: pipes (axis along X, so rings round the pipe are vertical lines). Same rules as the other recipes: a base pattern, damage as a threshold on its own noise so
 # `wear` scales only the damage; countable things are gated by a per-item hash against a limit that grows with wear, so
 # light / base / heavy share their spots.
 class_name Ps1Industry
 extends RefCounted
 
 const WEAR_KINDS := ["sleeper_creosote", "sleeper_concrete", "ballast_oily", "rail_side", "wagon_wall_brown", "wagon_deck_boards",
-	"loco_skin", "grating_deck", "platform_edge"]
+	"loco_skin", "grating_deck", "platform_edge", "pipe_steel_rust", "pipe_cladding_sheet", "pipe_wrap_felt", "pipe_cast_tar",
+	"pipe_painted_bands"]
 
 static func make(kind: String, n: int, seed: int, wear: float) -> PackedFloat32Array:
 	match kind:
@@ -19,6 +20,11 @@ static func make(kind: String, n: int, seed: int, wear: float) -> PackedFloat32A
 		"loco_skin": return loco_skin(n, seed, wear)
 		"grating_deck": return grating_deck(n, seed, wear)
 		"platform_edge": return platform_edge(n, seed, wear)
+		"pipe_steel_rust": return pipe_steel_rust(n, seed, wear)
+		"pipe_cladding_sheet": return pipe_cladding_sheet(n, seed, wear)
+		"pipe_wrap_felt": return pipe_wrap_felt(n, seed, wear)
+		"pipe_cast_tar": return pipe_cast_tar(n, seed, wear)
+		"pipe_painted_bands": return pipe_painted_bands(n, seed, wear)
 	push_error("Ps1Industry: unknown kind %s" % kind)
 	return Ps1Draw.field(n)
 
@@ -41,9 +47,9 @@ static func sleeper_creosote(n: int, seed: int, wear := 1.0) -> PackedFloat32Arr
 		var row := Ps1Draw.hash01(y / 2, 5, seed) - 0.5
 		for x in n:
 			var i := y * n + x
-			var s := 1.7 + row * 0.9 + (nz[i] - 0.5) * 0.7
+			var s := 2.25 + row * 0.7 + (nz[i] - 0.5) * 0.6
 			if Ps1Metal.soft(sheen[i], 0.6, 0.8, 1.0) > 0.5:
-				s = 1.1 + row * 0.4
+				s = 1.75 + row * 0.4
 			# weathered grey grows from the two ends (x near 0 / n)
 			var e := absf(x - n * 0.5) / (n * 0.5)
 			if e > 0.75 and Ps1Metal.hit(grey[i], 0.6, wear):
@@ -380,5 +386,213 @@ static func platform_edge(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 				s = 0.0 if u == 0 else 1.0
 				if Ps1Metal.hit(rs[i], 0.7, wear):
 					s = 6.0
+			f[i] = s
+	return f
+
+# Blob: fills a noisy disc (tears, flakes) with `v`, its outer rim with `rim` (if >= 0); `nz` wobbles the outline.
+static func _blob(n: int, f: PackedFloat32Array, nz: PackedFloat32Array, cx: float, cy: float, r: float, v: float, rim := -1.0) -> void:
+	var ri := int(ceilf(r * 1.4))
+	for y in range(int(cy) - ri, int(cy) + ri + 1):
+		for x in range(int(cx) - ri, int(cx) + ri + 1):
+			var i := Ps1Draw.at(n, x, y)
+			var d := Vector2(x + 0.5 - cx, y + 0.5 - cy).length() / r + (nz[i] - 0.5) * 0.7
+			if d < 1.0:
+				f[i] = rim if (rim >= 0.0 and d > 0.78) else v
+
+# Palette: 0 STEEL_DARK, 1 RUST, 2 RUST_BRIGHT, 3 OXIDE_RED, 4 FENCE_GREY, 5 SOOT.
+# Rusty steel pipe 0.5 m (axis along X): long horizontal rust streaks, a weld ring (vertical bead) at the tile edge, flaky scale
+# patches that show dark bare steel. Damage: bigger flaked patches.
+static func pipe_steel_rust(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
+	var nz := Ps1Draw.noise(n, seed + 1, 22.0, 2)
+	var flake := Ps1Draw.noise(n, seed + 2, 12.0, 2)
+	var bare := Ps1Draw.noise(n, seed + 3, 7.0, 2)
+	var f := Ps1Draw.field(n)
+	for y in n:
+		var row := Ps1Draw.hash01(y / 3, 4, seed) - 0.5
+		var cyl := 0.25 * cos(float(y) / n * TAU)  # lit from above, darker round the underside
+		for x in n:
+			var i := y * n + x
+			var s := 1.5 + row * 1.3 + (nz[i] - 0.5) * 0.7 + cyl
+			if Ps1Metal.hit(flake[i], 0.7, wear):
+				s = 3.0 + (nz[i] - 0.5) * 0.6
+				if Ps1Metal.hit(bare[i], 0.75, wear):
+					s = 0.0
+			elif nz[i] > 0.7:
+				s = 2.0
+			f[i] = s
+	var prof := [5.0, 4.0, 4.0, 2.4, 5.0]  # weld at x = 62..66 (wraps): dark toe, pale bead, shadow
+	for y in n:
+		for k in 5:
+			f[Ps1Draw.at(n, 62 + k, y)] = prof[k]
+	return f
+
+# Palette: 0 ETERNIT_DARK, 1 ETERNIT, 2 ETERNIT_LIGHT, 3 FENCE_GREY, 4 RUST, 5 STEEL_DARK, 6 RUST_BRIGHT.
+# Sheet-metal insulation jacket 1 m (axis along X): a lap seam at the tile edge (dark line, pale overlap lip, screw dots), a
+# lengthwise seam halfway round, shading round the pipe, big light/dark dents. Damage: more dents, rust at the seams, one patch
+# of the jacket opened up to the steel.
+static func pipe_cladding_sheet(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
+	var nz := Ps1Draw.noise(n, seed + 1, 30.0, 2)
+	var fine := Ps1Draw.noise(n, seed + 2, 3.0, 1)
+	var rn := Ps1Draw.noise(n, seed + 3, 6.0, 2)
+	var op := Ps1Draw.noise(n, seed + 4, 14.0, 2)
+	var f := Ps1Draw.field(n)
+	for y in n:
+		var cyl := 0.45 * cos(float(y) / n * TAU)
+		for x in n:
+			var i := y * n + x
+			var s := 1.15 + cyl + (nz[i] - 0.5) * 0.5 + (fine[i] - 0.5) * 0.25
+			var seam := false
+			if x < 2:
+				s = 0.0 if x == 0 else 1.0  # lap: dark gap, then the shaded edge
+				seam = true
+			elif x < 5:
+				s = 2.5 if x == 2 else 2.1  # the raised, lighter overlap lip
+				seam = true
+			if y == 64:
+				s = 0.0
+				seam = true
+			elif y == 65 or y == 66:
+				s = 2.3
+				seam = true
+			if seam and Ps1Metal.hit(rn[i], 0.74, wear):
+				s = 4.0 if rn[i] < 0.9 else 6.0
+			f[i] = s
+	for y in range(8, n, 16):  # screws along the lap seam
+		for x in [7, 8]:
+			f[Ps1Draw.at(n, x, y)] = 0.0
+			f[Ps1Draw.at(n, x, y + 1)] = 2.8
+	var rng := Ps1Draw.rng_for(seed + 5)
+	var keep := maxi(2, Ps1Walls._n(4, wear, 1.4))
+	var light := Vector2(0.6, 0.8)
+	for k in 12:  # a dent: light on the side facing the light, dark on the far side
+		var cx := rng.randf_range(12.0, n - 12.0)
+		var cy := rng.randf_range(10.0, n - 10.0)
+		var r := rng.randf_range(7.0, 12.0)
+		if k >= keep:
+			continue
+		for y in range(int(cy - r), int(cy + r) + 1):
+			for x in range(int(cx - r), int(cx + r) + 1):
+				var d := Vector2(x + 0.5 - cx, y + 0.5 - cy)
+				var i := Ps1Draw.at(n, x, y)
+				if d.length() < r and f[i] > 0.9 and f[i] < 3.0:
+					var side := d.dot(light)
+					if side > r * 0.3:
+						f[i] = 0.2
+					elif side < -r * 0.3:
+						f[i] = 2.7
+	var r0 := maxf(0.0, wear - 0.7) * 26.0  # the opened-up patch grows with wear
+	if r0 > 0.0:
+		for y in n:
+			for x in n:
+				var i := y * n + x
+				var d := Vector2(x + 0.5 - 92.0, y + 0.5 - 96.0).length() + (op[i] - 0.5) * 12.0
+				if d < r0 and f[i] > 0.9:
+					if d < r0 - 4.0:
+						f[i] = 4.0 if op[i] > 0.6 else 5.0
+					else:
+						f[i] = 2.6  # the curled lip of the sheet
+	return f
+
+# Palette: 0 FELT_BLACK, 1 TAR, 2 ASPHALT, 3 FELT_GREY, 4 WOOL, 5 WOOL_DARK.
+# Tar-paper wrap 0.5 m: diagonal overlapping bands 16 px wide (a dark shadow at each overlap, a grey lip), torn patches that show
+# yellowish mineral wool. Damage: more and bigger tears, with hanging strips of felt under them.
+static func pipe_wrap_felt(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
+	var nz := Ps1Draw.noise(n, seed + 1, 18.0, 2)
+	var tn := Ps1Draw.noise(n, seed + 2, 6.0, 2)
+	var f := Ps1Draw.field(n)
+	for y in n:
+		for x in n:
+			var i := y * n + x
+			var u := (x + y) % 16
+			var band := ((x + y) % n) / 16
+			var s := 1.5 + (Ps1Draw.hash01(band, 2, seed) - 0.5) * 0.9 + (nz[i] - 0.5) * 0.5
+			if u == 0:
+				s = 0.0
+			elif u == 1:
+				s = 3.0
+			elif u == 2:
+				s = 2.2
+			f[i] = s
+	var rng := Ps1Draw.rng_for(seed + 3)
+	var keep := maxi(2, Ps1Walls._n(3, wear, 1.5))
+	var tears: Array[Vector3] = []
+	for k in 9:
+		var t := Vector3(rng.randf_range(0.0, n), rng.randf_range(0.0, n), rng.randf_range(5.0, 8.5))
+		if k < keep:
+			tears.append(t)
+	for t in tears:
+		_blob(n, f, tn, t.x, t.y, t.z * (0.8 + minf(wear, 1.9) * 0.25), 4.0, 5.0)
+	var ln := int(roundf((wear - 0.8) * 14.0))  # hanging felt strip under each tear, worn variants only
+	for t in tears:
+		for j in maxi(ln, 0):
+			for w in 3:
+				f[Ps1Draw.at(n, int(t.x) - 1 + w, int(t.y + t.z * 0.8) + j)] = 3.0 if w == 0 else (1.0 if w == 1 else 0.0)
+	return f
+
+# Palette: 0 FELT_BLACK, 1 TAR, 2 ASPHALT, 3 FELT_GREY, 4 RUST, 5 RUST_BRIGHT.
+# Tarred cast-iron pipe 0.5 m: dull black-brown, a socket joint ring at the tile edge, tar drips, rust where the tar has flaked.
+# Damage: more drips, bigger flaked patches.
+static func pipe_cast_tar(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
+	var nz := Ps1Draw.noise(n, seed + 1, 20.0, 2)
+	var fl := Ps1Draw.noise(n, seed + 2, 9.0, 2)
+	var f := Ps1Draw.field(n)
+	for y in n:
+		var cyl := 0.3 * cos(float(y) / n * TAU)
+		for x in n:
+			var i := y * n + x
+			var s := 1.5 + cyl + (nz[i] - 0.5) * 0.9
+			if Ps1Metal.hit(fl[i], 0.76, wear):
+				s = 4.0 if fl[i] < 0.9 else 5.0
+			f[i] = s
+	var ring := [0.0, 3.0, 2.6, 2.4, 2.4, 3.0, 0.0]  # the socket: a raised collar with a dark groove each side
+	for y in n:
+		for k in 7:
+			f[Ps1Draw.at(n, 60 + k, y)] = ring[k]
+	var rng := Ps1Draw.rng_for(seed + 3)
+	var want := Ps1Walls._n(5, wear, 1.4)
+	var m := Ps1Draw.field(n)
+	for k in 12:
+		Ps1Draw.vstreak(m, n, rng.randi_range(8, n - 9), rng.randi_range(0, n - 1), rng.randi_range(8, 22), 2, 1.0, rng, 0.25, k < want)
+	for i in n * n:
+		if m[i] > 0.0 and f[i] > 0.2 and f[i] < 3.4:
+			f[i] = 0.0 if m[i] > 0.7 else minf(f[i], 1.0)
+	return f
+
+# Palette: 0 STEEL_DARK, 1 CONCRETE_DARK, 2 FENCE_GREY, 3 SAFETY_YELLOW_FADED, 4 WOOL_DARK, 5 PAINT_GREEN_FADED, 6 OIL_GREEN_LIGHT,
+# 7 BRICK_LIGHT, 8 OXIDE_RED, 9 BRICK_SOOT, 10 RUST, 11 RUST_BRIGHT.
+# Pipe 2 m, painted in three faded colour bands, each 0.5 m: yellow (gas), green (water), red-brown (steam), with 17 cm of bare grey
+# steel between them (no letters, no arrows). Each band has a shaded underside. Damage: paint peels to rust and bare steel.
+static func pipe_painted_bands(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
+	var nz := Ps1Draw.noise(n, seed + 1, 26.0, 2)
+	var peel := Ps1Draw.noise(n, seed + 2, 9.0, 2)
+	var core := Ps1Draw.noise(n, seed + 3, 5.0, 2)
+	var lit := [3.0, 5.0, 8.0]
+	var shade := [4.0, 6.0, 9.0]
+	var starts := [6, 49, 92]
+	var f := Ps1Draw.field(n)
+	for y in n:
+		var under := y > 84 and y < 124  # darker round the underside of the pipe
+		for x in n:
+			var i := y * n + x
+			var b := -1
+			var edge := false
+			for k in 3:
+				if x >= starts[k] and x < starts[k] + 32:
+					b = k
+				if x == starts[k] - 1 or x == starts[k] + 32:
+					edge = true
+			var s := 0.0
+			if b < 0:
+				s = 1.0 if (under or nz[i] > 0.62) else 2.0
+				if edge:
+					s = 0.0  # shadow along the paint edge
+				if Ps1Metal.hit(peel[i], 0.86, wear):
+					s = 10.0
+			else:
+				s = shade[b] if (under or nz[i] > 0.74) else lit[b]
+				if Ps1Metal.hit(peel[i], 0.72, wear):
+					s = 10.0
+					if Ps1Metal.hit(core[i], 0.7, wear):
+						s = 11.0 if core[i] < 0.9 else 0.0
 			f[i] = s
 	return f
