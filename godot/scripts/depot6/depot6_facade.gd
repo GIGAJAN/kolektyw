@@ -1,0 +1,190 @@
+# Depot 6 facade (#477): plinth, cornice, window rows, lintels, wall panels and repair patches on every OUTER wall segment.
+# Everything is visual only (no colliders) and sits just proud of the wall face, so the wall collider is untouched.
+# Numbers: shells.json "facade". Stage B (signs, gutters, gate leaves, cables, junk) reads `records`: one entry per
+# decorated outer segment {id, side, axis, c, out, a0, a1, h, color, openings, windows, pilasters}, see emit().
+class_name Depot6Facade
+extends RefCounted
+
+static var records: Array = []  # rebuilt on every map build (Depot6Walls.emit_walls calls reset())
+
+static func reset() -> void:
+	records = []
+
+# The pilaster centres Depot6Walls draws on this segment (same rule), or [] when it has none.
+static func pilaster_grid(s: Dictionary, cfg: Dictionary) -> Array:
+	var P: Dictionary = cfg["pilaster"]
+	var out: Array = []
+	if s["color"] != "brick" or s["h"] < float(P["minH"]) or s["a1"] - s["a0"] < 2.0 * float(P["every"]):
+		return out
+	for np in cfg.get("noPilasters", []):
+		if np[0] == s["r"]["id"] and np[1] == s["side"]:
+			return out
+	var a: float = s["a0"] + float(P["every"]) / 2.0
+	while a < s["a1"] - float(P["along"]):
+		out.append(a)
+		a += float(P["every"])
+	return out
+
+# A box standing on the wall face: o0..o1 is the distance out from the face (negative = into the wall).
+static func _b(zone: Depot6Zone, s: Dictionary, a0: float, a1: float, y0: float, y1: float, o0: float, o1: float, col: String) -> void:
+	var od := -1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0
+	var u0: float = s["c"] + od * o0
+	var u1: float = s["c"] + od * o1
+	if s["axis"] == "z":
+		zone.box(minf(u0, u1), maxf(u0, u1), y0, y1, a0, a1, col, false)
+	else:
+		zone.box(a0, a1, y0, y1, minf(u0, u1), maxf(u0, u1), col, false)
+
+# [a, b] minus the openings (grown by `m`): the pieces that fit between the doors.
+static func _free(a: float, b: float, ops: Array, m: float) -> Array:
+	var res: Array = []
+	var from := a
+	for o in ops:
+		if o["b"] + m <= from or o["a"] - m >= b:
+			continue
+		if o["a"] - m > from:
+			res.append([from, o["a"] - m])
+		from = maxf(from, o["b"] + m)
+	if from < b:
+		res.append([from, b])
+	return res
+
+static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -> void:
+	var F: Dictionary = cfg["facade"]
+	var id := String(s["r"]["id"])
+	if (F["skipIds"] as Array).has(id):
+		return
+	var col: String = s["color"]
+	var h: float = s["h"]
+	var a0: float = s["a0"]
+	var a1: float = s["a1"]
+	var masonry := col == "brick" or col == "silicate"
+	var seed_v := int(absf(s["c"]) * 5.0 + a0 * 7.0 + h * 13.0)
+	var rec := {"id": id, "side": s["side"], "axis": s["axis"], "c": s["c"], "out": (-1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0),
+		"a0": a0, "a1": a1, "h": h, "color": col, "openings": ops, "windows": [], "pilasters": []}
+	var dark: String = "brickDark" if col == "brick" else "silicateDark"
+	var light: String = "brickLight" if col == "brick" else "silicateLight"
+	# plinth: concrete foot, two shades by piece, broken at doors
+	if masonry:
+		var ph := float(F["plinthH"])
+		var k := 0
+		for sp in _free(a0, a1, ops, 0.0):
+			var n := maxi(1, ceili((sp[1] - sp[0]) / float(F["plinthPiece"])))
+			for i in n:
+				var c := "darkConcrete" if _hash01(seed_v + k * 31 + i) < float(F["plinthDarkShare"]) else "concrete"
+				_b(zone, s, lerpf(sp[0], sp[1], float(i) / n), lerpf(sp[0], sp[1], float(i + 1) / n), 0.0, ph, 0.0, float(F["plinthOut"]), c)
+			k += 1
+		rec["plinthH"] = ph
+	# cornice under the roof edge
+	if masonry and h >= float(F["corniceMinH"]):
+		_b(zone, s, a0, a1, h - float(F["corniceH"]), h, 0.0, float(F["corniceOut"]), dark)
+	# lintels over every door / gate
+	for o in ops:
+		var ext := float(F["lintelExtra"])
+		_b(zone, s, maxf(a0, o["a"] - ext), minf(a1, o["b"] + ext), o["top"], o["top"] + float(F["lintelH"]), 0.0, float(F["lintelOut"]), "concrete" if col != "brick" else "darkConcrete")
+		if col == "brick":  # soot above the gate
+			_b(zone, s, maxf(a0, o["a"] - 0.2), minf(a1, o["b"] + 0.2), o["top"] + float(F["lintelH"]), o["top"] + float(F["gateSootH"]), 0.0, 0.02, "brickSoot")
+	# windows
+	var wins: Array = _windows(s, ops, F, cfg, rec)
+	for w in wins:
+		_window(zone, s, w, F, col)
+	rec["windows"] = wins
+	# wall panels between pilasters (the wall reads as recessed) + repair patches
+	if masonry:
+		var grid := pilaster_grid(s, cfg)
+		rec["pilasters"] = grid
+		var ph2 := float(F["plinthH"])
+		var along := float(cfg["pilaster"]["along"])
+		for i in range(grid.size() - 1):
+			var pa: float = grid[i] + along * 0.5 + float(F["panelInset"])
+			var pb: float = grid[i + 1] - along * 0.5 - float(F["panelInset"])
+			var r := _hash01(seed_v * 7 + i)
+			var pc := ""
+			if r < float(F["panelLightShare"]):
+				pc = light
+			elif r < float(F["panelLightShare"]) + float(F["panelSootShare"]):
+				pc = "brickSoot" if col == "brick" else dark
+			for sp in _free(pa, pb, ops, 0.2):
+				if sp[1] - sp[0] < 0.6:
+					continue
+				if pc != "":
+					_b(zone, s, sp[0], sp[1], ph2, h - float(F["corniceH"]), 0.0, 0.02, pc)
+				# a darker lip along the top of the bay: the panel looks set back
+				_b(zone, s, sp[0], sp[1], h - float(F["corniceH"]) - float(F["lipH"]), h - float(F["corniceH"]), 0.0, float(F["lipOut"]), dark)
+		var np := int((a1 - a0) / float(F["patchEvery"]))
+		for i in np:
+			var pa2: float = a0 + (float(i) + 0.15 + 0.7 * _hash01(seed_v + i * 17)) * float(F["patchEvery"])
+			var pw := lerpf(float(F["patchWMin"]), float(F["patchWMax"]), _hash01(seed_v + i * 29))
+			var py := lerpf(float(F["patchYMin"]), float(F["patchYMax"]), _hash01(seed_v + i * 43))
+			var ph3 := lerpf(float(F["patchHMin"]), float(F["patchHMax"]), _hash01(seed_v + i * 59))
+			if pa2 + pw > a1 - 0.2 or py + ph3 > h - 0.6 or _hash01(seed_v + i * 71) > float(F["patchShare"]):
+				continue
+			if ops.any(func(o): return pa2 < o["b"] + 0.3 and pa2 + pw > o["a"] - 0.3):
+				continue
+			if wins.any(func(w): return pa2 < w["a1"] + 0.2 and pa2 + pw > w["a0"] - 0.2 and py < w["y1"] + 0.5 and py + ph3 > w["y0"] - 0.5):
+				continue
+			var patch_col: String = ("repair" if _hash01(seed_v + i * 83) < 0.5 else "plaster") if col == "brick" else ("plaster" if _hash01(seed_v + i * 83) < 0.5 else "silicateLight")
+			_b(zone, s, pa2, pa2 + pw, py, py + ph3, 0.0, 0.025, patch_col)
+	records.append(rec)
+
+# Window spans [{a0, a1, y0, y1}] for this segment: a tall row under the eaves, or a low row of small windows.
+static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, rec: Dictionary) -> Array:
+	var res: Array = []
+	var col: String = s["color"]
+	var h: float = s["h"]
+	var a0: float = s["a0"]
+	var a1: float = s["a1"]
+	if col == "rust" or a1 - a0 < 2.0:
+		return res
+	var tall := h >= float(F["tallMinH"])
+	if not tall and h < float(F["lowMinH"]):
+		return res
+	var ww: float = float(F["tallW"]) if tall else float(F["lowW"])
+	var y1: float = h - float(F["tallTopGap"]) if tall else float(F["lowY1"])
+	var y0: float = y1 - (float(F["tallH"]) if tall else (float(F["lowY1"]) - float(F["lowY0"])))
+	if not tall:
+		y0 = float(F["lowY0"])
+	if not tall and ops.any(func(o): return o["b"] - o["a"] > float(F["gateWidth"])):
+		return res  # garage-door side
+	var centres: Array = []
+	var grid := pilaster_grid(s, cfg)
+	if grid.size() >= 2 and tall:
+		for i in range(grid.size() - 1):
+			centres.append((grid[i] + grid[i + 1]) * 0.5)
+	else:
+		var sp: float = float(F["tallEvery"]) if tall else float(F["lowEvery"])
+		var n := maxi(1, roundi((a1 - a0 - 1.0) / sp))
+		for i in n:
+			centres.append(a0 + 0.5 + (a1 - a0 - 1.0) * (float(i) + 0.5) / n)
+	for c in centres:
+		if c - ww * 0.5 < a0 + 0.5 or c + ww * 0.5 > a1 - 0.5:
+			continue
+		if ops.any(func(o): return c + ww * 0.5 + 0.6 > o["a"] and c - ww * 0.5 - 0.6 < o["b"]):
+			continue
+		if grid.any(func(g): return absf(g - c) < float(cfg["pilaster"]["along"]) * 0.5 + ww * 0.5 + 0.1):
+			continue
+		res.append({"a0": c - ww * 0.5, "a1": c + ww * 0.5, "y0": y0, "y1": y1})
+	return res
+
+# Recessed look, cheaply: dark frame, glass set 2 cm proud of it, one cross of mullions, sill and brick lintel, damp streak below.
+static func _window(zone: Depot6Zone, s: Dictionary, w: Dictionary, F: Dictionary, col: String) -> void:
+	var fr := float(F["frame"])
+	var a0: float = w["a0"]
+	var a1: float = w["a1"]
+	var y0: float = w["y0"]
+	var y1: float = w["y1"]
+	var cx := (a0 + a1) * 0.5
+	var cy := (y0 + y1) * 0.5
+	_b(zone, s, a0 - fr, a1 + fr, y0 - fr, y1 + fr, 0.0, 0.05, "darkConcrete")
+	_b(zone, s, a0, a1, y0, y1, 0.0, 0.07, "glass")
+	_b(zone, s, cx - 0.03, cx + 0.03, y0, y1, 0.0, 0.1, "darkConcrete")
+	_b(zone, s, a0, a1, cy - 0.03, cy + 0.03, 0.0, 0.1, "darkConcrete")
+	_b(zone, s, a0 - fr - 0.1, a1 + fr + 0.1, y0 - fr - 0.1, y0 - fr, 0.0, float(F["sillOut"]), "concrete")
+	_b(zone, s, a0 - fr - 0.15, a1 + fr + 0.15, y1 + fr, y1 + fr + float(F["lintelH"]), 0.0, 0.06, "brickDark" if col == "brick" else "silicateDark")
+	# damp streak under the sill, tapering
+	var ln := float(F["streakLen"])
+	_b(zone, s, cx - 0.25, cx + 0.25, y0 - fr - 0.1 - ln * 0.5, y0 - fr - 0.1, 0.0, 0.03, "damp")
+	_b(zone, s, cx - 0.15, cx + 0.15, y0 - fr - 0.1 - ln, y0 - fr - 0.1 - ln * 0.5, 0.0, 0.03, "damp")
+
+static func _hash01(n: int) -> float:
+	return float(posmod(n * 1103515245 + 12345, 65536)) / 65536.0
