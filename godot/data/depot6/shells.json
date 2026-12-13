@@ -78,7 +78,7 @@
   "gableRise": 3,
 
   "noPilasters": [["odlewnia", "N"], ["odlewnia", "S"]],
-  "wear": { "lift": 0.03, "dampStep": 0.9, "dampMin": 0.4, "dampMax": 0.8, "streakEvery": 3.0, "streakShare": 0.5, "streakWMin": 0.2, "streakWMax": 0.5, "streakLenMin": 1.2, "streakLenMax": 3.0 },
+  "wear": { "strips": false, "lift": 0.03, "dampStep": 0.9, "dampMin": 0.4, "dampMax": 0.8, "streakEvery": 3.0, "streakShare": 0.5, "streakWMin": 0.2, "streakWMax": 0.5, "streakLenMin": 1.2, "streakLenMax": 3.0 },
   "pilaster": { "minH": 6, "every": 6, "along": 0.6, "out": 0.25 },
   "facade": {
     "_comment": "Facade pieces on every outer wall (#477, depot6_facade.gd): all visual only. Heights in m above the floor, 'out' = how far a piece stands off the wall face. Foundry (odlewnia) draws its own.",
