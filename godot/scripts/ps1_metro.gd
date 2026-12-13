@@ -14,39 +14,42 @@ static func make(kind: String, n: int, seed: int, wear: float) -> PackedFloat32A
 	push_error("Ps1Metro: unknown kind %s" % kind)
 	return Ps1Draw.field(n)
 
-# Palette: 0 SOOT, 1 CONCRETE_DARK (bare wall), 2 WHITEWASH_DARK, 3 PLASTER, 4 WHITEWASH_LIGHT, 5 ETERNIT_DARK (soot grey), 6 TAR.
-# 2 m tall wall anchored to the ceiling (seamlessY false): 8 px tiles (12 cm), pale and grimy, many missing, soot running down
-# from the top edge in a band and in drips.
+# Palette: 0 SOOT, 1 ETERNIT_DARK, 2 CONCRETE_DARK (bare wall, grout), 3 WHITEWASH_DARK, 4 PLASTER, 5 WHITEWASH_LIGHT.
+# 2 m tall wall anchored to the ceiling (seamlessY false): 16 px tiles (25 cm), every tile one flat tone with a light top edge.
+# Soot is a step gradient of 4 tones from the top plus a few long runs (no dither, so it stays calm from far away). Missing
+# tiles come in clusters: a blob noise sampled per tile, plus rare single ones.
 static func tunnel_tiles(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
-	var tn := n / 8
-	var grime := Ps1Draw.noise(n, seed + 1, 12.0, 3)
-	var gap := Ps1Draw.noise(n, seed + 2, 20.0, 2)
-	var soot := Ps1Draw.noise(n, seed + 3, 8.0, 2)
-	var drip := Ps1Draw.field(n)
-	var rng := Ps1Draw.rng_for(seed + 4)
-	for k in int(round(14.0 * wear)):
-		Ps1Draw.vstreak(drip, n, rng.randi_range(0, n - 1), rng.randi_range(0, n / 3), rng.randi_range(24, 70), 2, 1.0, rng)
+	var tw := 16
+	var blob := Ps1Draw.noise(n, seed + 2, 34.0, 2)
 	var f := Ps1Draw.field(n)
 	for y in n:
 		for x in n:
-			var i := y * n + x
-			var tx := x / 8
-			var ty := y / 8
-			var u := x % 8
-			var v := y % 8
+			var xx := (x + 1) % n # grout lines straddle the tile edge, so left and right edges match
+			var yy := (y + 1) % n
+			var tx := xx / tw
+			var ty := yy / tw
+			var u := xx % tw
+			var v := yy % tw
 			var h := Ps1Draw.hash01(tx, ty, seed)
-			var s := 3.0 + (h - 0.5) * 0.9 + (grime[i] - 0.5) * 0.9
-			if u == 0 or v == 0:
-				s = 2.0
-			elif u == 1 or v == 1:
-				s += 0.6
-			var s_band := clampf(1.0 - float(y) / (n * 0.55), 0.0, 1.0) * wear
-			var sooty := clampf(s_band * 1.5 + (soot[i] - 0.5) * 0.9 + drip[i] * 0.9 - 0.3, 0.0, 1.0)
-			s -= sooty * 2.6
-			var gone := Ps1Draw.hash01(tx, ty, seed + 3) < 0.1 * wear or Ps1Metal.hit(gap[i], 0.78, wear)
+			# Soot level of the tile: 0 clean .. 3 black. Top rows are sootier; a column's run reaches further down.
+			var run := Ps1Draw.hash01(tx, 0, seed + 4) < 0.45 * wear
+			var reach := 3.0 + (3.0 if run else 0.0) + maxf(wear - 1.0, 0.0) * 0.8 + (Ps1Draw.hash01(tx, 1, seed + 5) - 0.5) * 1.5
+			var lvl := clampi(int(floorf(reach - ty * 1.0)), 0, 3)
+			var cx := tx * tw + tw / 2 - 1
+			var cy := ty * tw + tw / 2 - 1
+			var gone := Ps1Metal.hit(blob[Ps1Draw.at(n, cx, cy)], 0.7, wear) or Ps1Draw.hash01(tx, ty, seed + 3) < 0.025 * wear
+			var s := 0.0
 			if gone:
-				s = 1.0 - (0.9 if (u < 2 or v < 2) else 0.0) - sooty * 0.6
-			f[i] = maxf(s, 0.0)
+				s = 2.0 - (1.0 if lvl >= 2 else 0.0)
+				if u < 3 or v < 3:
+					s = 1.0 if lvl < 3 else 0.0  # shadow in the hole's top-left corner
+			elif u < 2 or v < 2:
+				s = 2.0 if lvl < 2 else 1.0  # grout
+			else:
+				s = float(clampi(4 - lvl + (1 if (h > 0.8 and lvl == 0) else 0), 1, 5))
+				if (u == 2 or v == 2) and lvl < 3:
+					s = minf(s + 1.0, 5.0)
+			f[y * n + x] = s
 	return f
 
 # Palette: 0 COAL, 1 STEEL_DARK, 2 SOOT, 3 FELT_GREY, 4 RUST, 5 OXIDE_RED, 6 RUST_BRIGHT.

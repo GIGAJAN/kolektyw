@@ -3,12 +3,13 @@
 class_name Ps1Ground
 extends RefCounted
 
-const WEAR_KINDS := ["asphalt_cracked", "road_slab", "road_slab_openwork", "cobbles", "ballast", "mud", "grass_dead"]
+const WEAR_KINDS := ["asphalt_cracked", "road_slab", "depot_slab_road", "road_slab_openwork", "cobbles", "ballast", "mud", "grass_dead"]
 
 static func make(kind: String, n: int, seed: int, wear: float) -> PackedFloat32Array:
 	match kind:
 		"asphalt_cracked": return asphalt_cracked(n, seed, wear)
 		"road_slab": return road_slab(n, seed, wear)
+		"depot_slab_road": return depot_slab_road(n, seed, wear)
 		"road_slab_openwork": return road_slab_openwork(n, seed, wear)
 		"cobbles": return cobbles(n, seed, wear)
 		"ballast": return ballast(n, seed, wear)
@@ -238,4 +239,63 @@ static func grass_dead(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 		if Ps1Metal.hit(bare[i], 0.66, wear) and blade[i] < 3.6:
 			v = 0.5 + nz[i] * 1.2
 		f[i] = v
+	return f
+
+# Palette: 0 ASPHALT (oil core, pocket), 1 CONCRETE_DARK (seam, grime, oil), 2 FENCE_GREY (slab edge), 3 CONCRETE, 4 CONCRETE_LIGHT,
+# 5 RUST, 6 RUST_BRIGHT, 7 MOSS, 8 MOSS_LIGHT.
+# The slab road of the old depot (src/raid/depotRoad.js, as a look reference): a 3 x 3 m tile holding two 3 m x 1.5 m slabs laid
+# crosswise, U (x) across the road and V (y) along it. Seams straddle the tile edges and the middle so the road repeats along its
+# length. Two tyre-grime bands, two square lifting pockets per slab with a rusty rebar loop and rust bleeding out, chipped seams
+# and corners, aggregate showing, cracks, soft oil stains, moss in the seams. All of that but the pockets and the grime is damage.
+static func depot_slab_road(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
+	var half := n / 2
+	var nz := Ps1Draw.noise(n, seed + 1, 30.0, 3)
+	var fine := Ps1Draw.noise(n, seed + 2, 2.0, 1)
+	var agg := Ps1Draw.noise(n, seed + 3, 2.5, 1)
+	var chip := Ps1Draw.noise(n, seed + 4, 3.0, 2)
+	var oil := Ps1Draw.noise(n, seed + 5, 18.0, 3)
+	var moss := Ps1Draw.noise(n, seed + 6, 5.0, 2)
+	var crk := _cracks(n, seed + 7, int(round(3.0 * wear)), 20, 45, 0.03)
+	var f := Ps1Draw.field(n)
+	for y in n:
+		var slab := ((y + 2) / half) % 2
+		var v := (y + 2) % half
+		for x in n:
+			var i := y * n + x
+			var u := (x + 2) % n
+			var s := 3.0 + (nz[i] - 0.5) * 0.9 + (fine[i] - 0.5) * 0.6
+			var gr := 0.0
+			for c in [0.27, 0.73]:
+				gr = maxf(gr, 1.0 - absf(x - c * n) / (0.1 * n))
+			s -= maxf(gr, 0.0) * (0.5 + nz[i] * 0.8)
+			if Ps1Metal.hit(agg[i], 0.8, wear):
+				s = 1.8 if fine[i] > 0.5 else 4.0
+			var near := u < 8 or v < 8
+			if near and Ps1Metal.hit(chip[i], 0.66, wear):
+				s = 1.0 + chip[i]
+			elif u < 12 and v < 12 and Ps1Metal.hit(chip[i], 0.55, wear):
+				s = 1.0
+			var o := Ps1Metal.soft(oil[i], 0.6, 0.82, wear)
+			if o > 0.0:
+				s = lerpf(s, 1.0 if o > 0.4 else 2.0, minf(1.0, o * 2.0))
+				if o > 0.8:
+					s = lerpf(1.0, 0.0, (o - 0.8) * 3.0)
+			if u < 4 or v < 4:
+				s = 1.0 if (u == 1 or u == 2 or v == 1 or v == 2) else 2.0
+				if Ps1Metal.hit(moss[i], 0.6, wear):
+					s = 7.0 + (1.0 if fine[i] > 0.6 else 0.0)
+			# Lifting pockets (two per slab) with a rebar loop; the rust runs further down on a worn road.
+			for pc in [0.13, 0.87]:
+				var dx := x - int(pc * n)
+				var dy := y - (slab * half + 31)
+				if absi(dx) <= 4 and absi(dy) <= 4:
+					s = 1.0 if maxi(absi(dx), absi(dy)) == 4 else 0.0
+					var r := Vector2(dx, dy).length()
+					if r >= 2.0 and r <= 3.2:
+						s = 5.0
+				elif absi(dx) <= 3 and dy > 4 and dy <= 4 + int(3.0 + 7.0 * wear) and fine[i] > 0.3:
+					s = 5.0 + fine[i]
+			if crk[i] > 0.0 and u > 3 and v > 3:
+				s = 1.0
+			f[i] = s
 	return f

@@ -539,25 +539,34 @@ static func eternit_corrugated(n: int, seed: int, wear := 1.0) -> PackedFloat32A
 					f[i] = 6.0
 	return f
 
-# Palette: 0 STEEL_DARK (holes), 1 RUST, 2 OXIDE_RED, 3 RUST_BRIGHT, 4 GAS_BOTTLE_GREEN, 5 PAINT_GREEN_FADED.
-# Ten waves across the tile (every 6.4 px), faded green paint with rust blotches that run down the waves.
+# Palette: 0 STEEL_DARK (holes), 1 RUST, 2 OXIDE_RED, 3 RUST_BRIGHT, 4 OIL_GREEN_DARK, 5 GAS_BOTTLE_GREEN, 6 PAINT_GREEN_FADED.
+# Ten waves across the tile (every 6.4 px) in strong light / dark green stripes; rust comes in a few big vertical areas
+# (column-wise noise) plus long runs from the fixings at the wave crests, so it reads from 10 m and the stripes stay readable.
 static func tin_corrugated_rust(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 	var rng := Ps1Draw.rng_for(seed)
-	var blot := Ps1Draw.noise(n, seed + 1, 18.0, 3)
-	var drip := _streaks(n, rng, 9, 10, 30, 1, 1.0, _n(9, wear, 1.2), _extra(seed, 1))
-	var thr := 0.58 - _sh(wear, 0.25)  # rust spreads from the same blotches
+	var col := Ps1Draw.noise(n, seed + 1, 30.0, 2)  # row 0 gives a per-column amount: rust areas are vertical bands
+	var big := Ps1Draw.noise(n, seed + 2, 40.0, 2)
+	var drip := Ps1Draw.field(n)
+	var want := _n(8, wear, 1.2)
+	for k in 30:  # same stream for every wear level: a worn sheet keeps the runs of a lighter one
+		var cx := int(round((rng.randi_range(0, 9) + 0.5) * n / 10.0))
+		var y0 := rng.randi_range(0, 1) * (n / 2) + 4
+		var ln := rng.randi_range(22, 50)
+		var r2 := Ps1Draw.rng_for(seed + 100 + k)
+		if k < want:
+			Ps1Draw.vstreak(drip, n, cx - 1, y0, ln, 3, 1.0, r2, 0.2)
+	var thr := 0.64 - _sh(wear, 0.22)
 	var f := Ps1Draw.field(n)
 	for y in n:
 		for x in n:
 			var i := y * n + x
-			var c := 0.5 + 0.5 * cos(TAU * 10.0 * (x + 0.5) / n)
-			var rm := blot[i] + drip[i] * 0.35
+			var c := smoothstep(0.1, 0.9, 0.5 + 0.5 * cos(TAU * 10.0 * (x + 0.5) / n))
+			var rm := col[Ps1Draw.at(n, x, 0)] * 0.55 + big[i] * 0.45 + drip[i] * 0.5
+			var paint := 4.0 + c * 2.0
 			if rm > thr:
-				f[i] = clampf(1.0 + (rm - thr) * 7.0, 1.0, 3.0) - (1.0 - c) * 0.5
-			elif drip[i] > 0.5:
-				f[i] = 4.0
+				f[i] = clampf(1.0 + (rm - thr) * 6.0, 1.0, 3.0) - (1.0 - c) * 0.6
 			else:
-				f[i] = 4.0 + c * 1.1
+				f[i] = paint
 	for k in _n(6, wear, 3.0):
 		f[Ps1Draw.at(n, rng.randi_range(0, n - 1), rng.randi_range(0, n - 1))] = 0.0
 	return f

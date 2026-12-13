@@ -45,6 +45,7 @@ Recipes: `ps1_metal.gd` (metal, windows), `ps1_floors.gd`. Damage is always a th
 |---|---|---|---|
 | `asphalt_cracked` | asphalt: crack network, tar-sealed patches, gravel showing | 2.0 | 128 |
 | `road_slab` | concrete road slab (plyta drogowa) 3 x 1.5 m, joints, chipped corners | 3.0 | 128 |
+| `depot_slab_road` | slab road of the old depot: two 3 x 1.5 m slabs crosswise, tyre grime, lifting pockets with rusty rebar, chips, moss in the seams (floor) | 3.0 | 128 |
 | `road_slab_openwork` | openwork slab (plyta azurowa), square holes with dirt and grass | 1.2 | 128 |
 | `cobbles` | cobblestones (kocie lby) in sand, some missing | 0.7 | 64 |
 | `ballast` | ballast (tluczen), angular crushed stone, rusty stains | 1.0 | 64 |
@@ -63,7 +64,7 @@ The Metro textures only take the mood of a grimy Soviet-era tunnel (generic mate
 
 ## Gallery (debug build, F8)
 
-**F8** (debug builds only) opens `scenes/places/ps1_gallery.tscn` from anywhere; **F8** again goes back to the cellar. It is a dark, foggy hall with the PS1 retro pass and your torch, built in code (`scripts/ps1_gallery.gd`) from `data/ps1_pack.json`, so a new texture appears by itself. One row per texture, 14 m apart, walking down the hall (-Z): three 3 x 3 m wall samples light | base | heavy with a label. Entries with `"surface": "floor"` in the JSON (floors and ground) also get a 3 x 3 m floor patch in front of each sample. Test: `test/ps1_gallery_test.gd` (`PS1_GALLERY OK`). Screenshots (torch on, 1280x720): `docs/img/ps1_gallery_panel_10m.png`, `_tin_10m.png`, `_metro_10m.png` (10 m from the wall), `_floor_6m.png` (6 m, looking down at a floor).
+**F8** (debug builds only) opens `scenes/places/ps1_gallery.tscn` from anywhere; **F8** again goes back to the cellar. It is a dark, foggy hall with the PS1 retro pass and your torch, built in code (`scripts/ps1_gallery.gd`) from `data/ps1_pack.json`, so a new texture appears by itself. One row per texture, 14 m apart, walking down the hall (-Z): three 3 x 3 m wall samples light | base | heavy with a label. Entries with `"surface": "floor"` in the JSON (floors and ground) also get a 3 x 3 m floor patch in front of each sample. Test: `test/ps1_gallery_test.gd` (`PS1_GALLERY OK`). Screenshots (torch on, 1280x720): `docs/img/ps1_gallery_panel_10m.png`, `_tin_10m.png`, `_metro_10m.png` (10 m from the wall), `_floor_6m.png` (6 m, looking down at `concrete_oil`), `_depot_slab_7m.png` (7 m, `depot_slab_road`). 10 m retune: `tin_corrugated_rust` has strong light and dark stripes and a few big vertical rust areas; `tunnel_tiles` has 25 cm tiles, clustered missing patches and a stepped soot gradient; `concrete_oil` stains are soft dark grey (never black); light wear is 0.55.
 
 
 ## Wear variants (light and heavy)

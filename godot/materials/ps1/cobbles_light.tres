@@ -2,13 +2,13 @@
 
 [ext_resource type="Texture2D" path="res://materials/ps1/tex/cobbles_light.png" id="1_tex"]
 
-; PS1 pack (#472): Cobblestones (kocie lby) in sand, some missing. Wear variant of cobbles (wear 0.35: less damage). One tile = 0.7 m, mapped in world space (triplanar). Baked from data/ps1_pack.json by tools/bake_ps1_pack.gd.
+; PS1 pack (#472): Cobblestones (kocie lby) in sand, some missing. Wear variant of cobbles (wear 0.55: less damage). One tile = 0.7 m, mapped in world space (triplanar). Baked from data/ps1_pack.json by tools/bake_ps1_pack.gd.
 [resource]
 albedo_color = Color(1, 1, 1, 1)
 metadata/ps1_name = "cobbles_light"
 metadata/metres = 0.7
 metadata/ps1_base = "cobbles"
-metadata/ps1_wear = 0.35
+metadata/ps1_wear = 0.55
 albedo_texture = ExtResource("1_tex")
 roughness = 0.9
 metallic_specular = 0.2

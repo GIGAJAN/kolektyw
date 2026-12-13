@@ -16,7 +16,7 @@ static func make(kind: String, n: int, seed: int, wear: float) -> PackedFloat32A
 	push_error("Ps1Floors: unknown kind %s" % kind)
 	return Ps1Draw.field(n)
 
-# Palette: 0 COAL (oil core), 1 SOOT, 2 CONCRETE_DARK, 3 SILICATE, 4 CONCRETE, 5 CONCRETE_LIGHT.
+# Palette: 0 ASPHALT (oil core), 1 CONCRETE_DARK (stain), 2 SILICATE_DARK, 3 SILICATE, 4 CONCRETE, 5 CONCRETE_LIGHT.
 # 2 m of concrete floor in four 1 m slabs: expansion joints, aggregate grit, cracks, black oil stains with a dark rim.
 static func concrete_oil(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 	var rng := Ps1Draw.rng_for(seed)
@@ -36,11 +36,11 @@ static func concrete_oil(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 			var jy := (y + half / 2) % half
 			if jx < 2 or jy < 2:
 				v = 2.0 if (jx == 0 or jy == 0) else 3.0
-			var o := Ps1Metal.soft(oil[i], 0.68, 0.84, wear)
+			var o := Ps1Metal.soft(oil[i], 0.6, 0.82, wear)
 			if o > 0.0 and crk[i] == 0.0:
-				v = lerpf(v, 1.0 if o > 0.45 else 2.0, minf(1.0, o * 2.0))
-				if o > 0.95:
-					v = 0.0
+				v = lerpf(v, 1.0 if o > 0.4 else 2.0, minf(1.0, o * 2.0))
+				if o > 0.8:
+					v = lerpf(1.0, 0.0, (o - 0.8) * 3.0)  # slightly darker core, never black
 			if crk[i] > 0.0:
 				v = 1.5
 			f[i] = v
