@@ -193,8 +193,18 @@ static func _jit(i: int, period: int, j: int, seed: int) -> int:
 	return int(floorf(_h(posmod(i, period), 3, seed) * float(2 * j + 1))) - j
 
 static func bake(name: String, e: Dictionary) -> Image:
-	if String(e.get("kind", "brick")) == "brick":
+	var kind := String(e.get("kind", "brick"))
+	if kind == "brick":
 		return brick(e)
+	match kind:
+		"plaster": return LayerBasesMore.plaster(e)
+		"concrete": return LayerBasesMore.concrete(e)
+		"concrete_floor": return LayerBasesMore.concrete_floor(e)
+		"sheet_metal": return LayerBasesMore.sheet_metal(e)
+		"planks": return LayerBasesMore.planks(e)
+		"tiles": return LayerBasesMore.tiles(e)
+		"tar_paper": return LayerBasesMore.tar_paper(e)
+		"earth": return LayerBasesMore.earth(e)
 	push_error("LayerBases: unknown base '%s'" % name)
 	return null
 

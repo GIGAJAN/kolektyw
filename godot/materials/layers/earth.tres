@@ -1,0 +1,27 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/wear_layers.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/layers/tex/earth.png" id="2_base"]
+[ext_resource type="Texture2D" path="res://materials/layers/tex/layer_noise.png" id="3_noise"]
+
+; Wear layers (#481): calm earth base + dirt by position. Baked from data/wear_layers.json by tools/bake_layer_bases.gd.
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/base_tex = ExtResource("2_base")
+shader_parameter/noise_tex = ExtResource("3_noise")
+shader_parameter/tile_m = 2.0
+shader_parameter/roughness = 0.9
+shader_parameter/specular = 0.2
+shader_parameter/floor_y = 0.0
+shader_parameter/macro_scale = 7.3
+shader_parameter/macro_amount = 0.08
+shader_parameter/macro_warm = 0.05
+shader_parameter/grime_height = 0.7
+shader_parameter/grime_noise = 0.35
+shader_parameter/grime_strength = 0.0
+shader_parameter/streak_scale = 0.55
+shader_parameter/streak_stretch = 10.0
+shader_parameter/streak_density = 0.22
+shader_parameter/streak_strength = 0.0
+shader_parameter/grime_tint = Vector3(0.46, 0.42, 0.4)
+metadata/layer_name = "earth"

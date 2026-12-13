@@ -47,6 +47,171 @@
       "edgeRunChance": 0.6,
       "chipDark": 0.55,
       "chipRim": 0.16
+    },
+    "plaster": {
+      "letter": "-",
+      "name": "Tynk",
+      "kind": "plaster",
+      "seed": 4811,
+      "metres": 2.0,
+      "base": "PLASTER",
+      "lumStdMax": 0.04,
+      "size": 256
+    },
+    "concrete": {
+      "letter": "-",
+      "name": "Beton ścienny",
+      "kind": "concrete",
+      "seed": 4812,
+      "metres": 2.0,
+      "base": "CONCRETE",
+      "boards": 7,
+      "lumStdMax": 0.05,
+      "size": 256
+    },
+    "concrete_floor": {
+      "letter": "-",
+      "name": "Beton posadzka",
+      "kind": "concrete_floor",
+      "seed": 4813,
+      "metres": 3.0,
+      "base": "CONCRETE",
+      "lumStdMax": 0.05,
+      "size": 256
+    },
+    "sheet_metal": {
+      "letter": "-",
+      "name": "Blacha falista",
+      "kind": "sheet_metal",
+      "seed": 4814,
+      "metres": 1.0,
+      "base": "RUST",
+      "ribs": 10,
+      "rivetRows": [
+        0.25,
+        0.75
+      ],
+      "lumStdMax": 0.06,
+      "size": 256
+    },
+    "planks": {
+      "letter": "-",
+      "name": "Deski",
+      "kind": "planks",
+      "seed": 4815,
+      "metres": 1.0,
+      "base": "WOOD",
+      "boards": 6,
+      "lumStdMax": 0.07,
+      "size": 256
+    },
+    "planks_dark": {
+      "letter": "-",
+      "name": "Deski ciemne",
+      "kind": "planks",
+      "seed": 4816,
+      "metres": 1.0,
+      "base": "WOOD_DARK",
+      "boards": 6,
+      "lumStdMax": 0.06,
+      "size": 256
+    },
+    "tiles": {
+      "letter": "-",
+      "name": "Płytki",
+      "kind": "tiles",
+      "seed": 4817,
+      "metres": 1.0,
+      "base": "TILE_GREEN_GREY",
+      "grout": "MORTAR_GREY",
+      "groutLift": 0.85,
+      "tilesPerTile": 7,
+      "lumStdMax": 0.06,
+      "size": 256
+    },
+    "tar_paper": {
+      "letter": "-",
+      "name": "Papa",
+      "kind": "tar_paper",
+      "seed": 4818,
+      "metres": 2.0,
+      "base": "TAR",
+      "strips": 2,
+      "lumStdMax": 0.04,
+      "size": 256
+    },
+    "earth": {
+      "letter": "-",
+      "name": "Ziemia",
+      "kind": "earth",
+      "seed": 4819,
+      "metres": 2.0,
+      "base": "DIRT",
+      "stoneChance": 0.3,
+      "lumStdMax": 0.06,
+      "shader": {
+        "grimeStrength": 0.0,
+        "streakStrength": 0.0
+      },
+      "size": 256
+    },
+    "silicate_brick": {
+      "letter": "-",
+      "name": "Silikat",
+      "kind": "brick",
+      "seed": 4820,
+      "metres": 2.0,
+      "base": "SILICATE",
+      "satur": 1.0,
+      "lift": 1.0,
+      "mortar": "MORTAR_GREY",
+      "mortarLift": 1.2,
+      "brickPx": [
+        64,
+        16
+      ],
+      "mortarPx": 3,
+      "toneVar": 0.04,
+      "hueShift": 0.008,
+      "grain": 0.03,
+      "mortarGrain": 0.06,
+      "mortarShade": 0.85,
+      "mortarDepth": 0.08,
+      "chipChance": 0.15,
+      "chipPx": 4,
+      "lumStdMax": 0.06,
+      "size": 256
+    },
+    "brick_dark": {
+      "letter": "-",
+      "name": "Cegła ciemna",
+      "size": 256,
+      "seed": 4821,
+      "metres": 2.0,
+      "base": "BRICK_DARK",
+      "satur": 0.6,
+      "lift": 1.0,
+      "mortar": "MORTAR_GREY",
+      "mortarLift": 0.9,
+      "brickPx": [
+        64,
+        16
+      ],
+      "mortarPx": 4,
+      "toneVar": 0.09,
+      "hueShift": 0.02,
+      "grain": 0.05,
+      "mortarGrain": 0.08,
+      "mortarShade": 0.78,
+      "mortarDepth": 0.16,
+      "chipChance": 0.7,
+      "chipPx": 7,
+      "cornerRound": 2,
+      "edgeChip": 0.35,
+      "lumStdMax": 0.09,
+      "edgeRunChance": 0.6,
+      "chipDark": 0.55,
+      "chipRim": 0.16
     }
   },
   "shader": {
