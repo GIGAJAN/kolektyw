@@ -83,6 +83,22 @@ Surfaces copied in mood from places that already exist (old depot, new depot, ce
 
 New palette colours: `SAFETY_YELLOW_FADED` `#b39a4a` (platform line) and `DITCH_WATER` `#262b22` (ditch), both already in the MOODBOARD section 2 table.
 
+## Stage 3: industrial — railway (9)
+
+Railway surfaces (#475, stage A of 2; pipes and soot follow in stage B). Recipes: `ps1_industry.gd`. All have light / heavy wear variants. Only existing palette colours (no new ones). Picture at 10 m with the torch (sleepers, ballast, rail): `docs/img/ps1_gallery_railway_10m.png`.
+
+| Name | What it is | Metres per tile | px |
+|---|---|---|---|
+| `sleeper_creosote` | wooden sleeper soaked in creosote: near-black brown, grain along X, splits with pale dried wood, oily sheen; wear: more splits, grey weathered ends | 1.3 | 64 |
+| `sleeper_concrete` | prestressed concrete sleeper: two fastening plates, rust stains round them, chipped edges | 1.3 | 64 |
+| `ballast_oily` (floor) | track ballast darker than `ballast`, big stones, soft dark-grey oil patches (never black) | 1.0 | 64 |
+| `rail_side` | side of a rail, anchored (`seamlessY` false: row 0 = top of the head; one tile = one rail 16 cm high, put the rail's bottom on a multiple of 0.16 m): bright head band, rusty web, dark foot | 0.16 | 64 |
+| `wagon_wall_brown` | steel freight-wagon side: faded brown-red sheet, ribs every metre, rivets, rust streaks, repainted rectangles (no marks) | 3.0 | 128 |
+| `wagon_deck_boards` (floor) | wagon floor boards along X, grey-brown, steel strap with bolts, oil drips | 1.0 | 64 |
+| `loco_skin` | locomotive body sheet in loco green, seams, rivets, oil run-downs, soot toward the top; anchored (`seamlessY` false: row 0 = top) | 2.0 | 128 |
+| `grating_deck` (floor) | opaque steel walkway grating, square mesh, holes as dark grey shadow, rust at crossings | 0.5 | 64 |
+| `platform_edge` (floor) | concrete platform edge, anchored (`seamlessY` false: the bottom rows are the edge): faded yellow stripe (~30 cm), pale nosing, joints every metre | 2.0 | 128 |
+
 ## Gallery (debug build, F8)
 
 **F8** (debug builds only) opens `scenes/places/ps1_gallery.tscn` from anywhere; **F8** again goes back to the cellar. It is a dark, foggy hall with the PS1 retro pass and your torch, built in code (`scripts/ps1_gallery.gd`) from `data/ps1_pack.json`, so a new texture appears by itself. One row per texture, 14 m apart, walking down the hall (-Z): three 3 x 3 m wall samples light | base | heavy with a label. Entries with `"surface": "floor"` in the JSON (floors and ground) also get a 3 x 3 m floor patch in front of each sample. Test: `test/ps1_gallery_test.gd` (`PS1_GALLERY OK`). Screenshots (torch on, 1280x720): `docs/img/ps1_gallery_panel_10m.png`, `_tin_10m.png`, `_metro_10m.png` (10 m from the wall), `_floor_6m.png` (6 m, looking down at `concrete_oil`), `_depot_slab_7m.png` (7 m, `depot_slab_road`). 10 m retune: `tin_corrugated_rust` has strong light and dark stripes and a few big vertical rust areas; `tunnel_tiles` has 25 cm tiles, clustered missing patches and a stepped soot gradient; `concrete_oil` stains are soft dark grey (never black); light wear is 0.55.
@@ -112,7 +128,7 @@ Every texture above also comes in two more worn versions: `<name>_light` (well k
 Numbers (size, metres per tile, seed, which palette colours each texture may use) live in `godot/data/ps1_pack.json`. The drawing is in `godot/scripts/ps1_walls.gd` (recipes), `ps1_draw.gd` (helpers) and `ps1_tiles.gd` (palette index to colour, dither).
 
 ```
-godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (144: 48 plain + 96 wear variants)
+godot --headless --path godot -s res://tools/bake_ps1_pack.gd              # writes materials/ps1/tex/*.png and materials/ps1/*.tres (171: 57 plain + 114 wear variants)
 godot --headless --path godot -s res://tools/bake_ps1_pack.gd -- catalog   # also rewrites docs/img/ps1_pack.png and ps1_pack_wear.png (python3 + Pillow)
 godot --headless --path godot --import                                     # so the new pngs get their .import files
 godot --headless --path godot -s res://test/ps1_pack_test.gd               # prints PS1_PACK OK
