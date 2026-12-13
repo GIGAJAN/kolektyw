@@ -23,6 +23,7 @@ const FOG_RAID := Color("#2b2d27")  # Raid fog, damp concrete grey-green
 const FOG_DEPOT := Color("#14160f")  # Darker fog inside the depot
 const FIRE := Color("#ff8a3c")  # Cellar fire light
 const TORCH_BULB := Color("#ffd98a")  # Old-bulb yellow hand torch
+const MERCURY_LAMP := Color("#bcd0cc")  # Cold mercury-vapour lamp glow inside the depot 6 halls (#466)
 const FLASHLIGHT := Color("#ffe3a8")  # Flashlight beam, HUD highlights
 const DAYLIGHT_COLD := Color("#c8d6e8")  # Cold pale blue daylight down the cellar stairs
 const TEXT_PAPER := Color("#e8dfc8")  # Paper-warm UI text

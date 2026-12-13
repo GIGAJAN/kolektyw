@@ -2,7 +2,7 @@
   "_comment": "Depot 6 grey-box numbers (#376), ported from the JS reference src/data/depot6/shells.js (PR #377, not merged) plus the ground/track/old-part numbers the Godot generator needs. All metres. Colours are NAMES of constants in scripts/palette.gd (never hex here). Keys ending in * match every id with that prefix (g1_* = g1_0, g1_1...). Walls stand INSIDE the item's rectangle.",
 
   "colors": {
-    "brick": "BRICK_RED", "brickDark": "BRICK_DARK", "silicate": "SILICATE", "plaster": "PLASTER", "rust": "RUST",
+    "brick": "BRICK_RED", "damp": "BRICK_SOOT", "soot": "BRICK_SOOT", "brickDark": "BRICK_DARK", "silicate": "SILICATE", "plaster": "PLASTER", "rust": "RUST",
     "concrete": "CONCRETE", "darkConcrete": "CONCRETE_DARK", "tar": "TAR", "dirt": "DIRT", "fence": "FENCE_GREY",
     "glass": "GLASS_DIRTY", "steel": "STEEL_DARK", "coal": "COAL", "asphalt": "ASPHALT", "grass": "GRASS_DULL",
     "thicket": "GRASS_DARK", "allotment": "GRASS_LIGHT", "mud": "MUD", "gravel": "CONCRETE_DARK", "ballast": "BALLAST",
@@ -78,6 +78,7 @@
   "gableRise": 3,
 
   "noPilasters": [["odlewnia", "N"], ["odlewnia", "S"]],
+  "wear": { "lift": 0.03, "dampStep": 0.9, "dampMin": 0.4, "dampMax": 0.8, "streakEvery": 3.0, "streakShare": 0.5, "streakWMin": 0.2, "streakWMax": 0.5, "streakLenMin": 1.2, "streakLenMax": 3.0 },
   "pilaster": { "minH": 6, "every": 6, "along": 0.6, "out": 0.25 },
 
   "door": { "top": 2.2, "gateTop": 5, "gateTopLow": 4, "lowWall": 6, "autoWidth": 1.2 },
@@ -124,6 +125,13 @@
 
   "cells": {
     "lakiernia": ["lakiernia"], "hale": ["halaWag", "zaplecze", "halaLok", "warsztaty", "przybudowka"], "kuznia": ["kuznia", "socjal"]
+  },
+  "cellFloor": { "lakiernia": "ps1:concrete_floor_dirty_light", "halaWag": "ps1:concrete_floor_dirty", "halaLok": "ps1:concrete_floor_dirty_heavy" },
+  "_hallFloorComment": "Hall floors by bay (Depot6Floor): steps = wear light/base/heavy of one texture; base/track/wall = step index per strip; jitter = chance a piece moves one step; gateMat on track strips within gateReach of gateX; patchMat on a patchChance share of between-track pieces; patches = fixed rects.",
+  "hallFloor": {
+    "lakiernia": {"steps": ["ps1:concrete_floor_dirty_light", "ps1:concrete_floor_dirty", "ps1:concrete_floor_dirty_heavy"], "bay": 6, "trackHalf": 1.9, "wallW": 1.6, "gateX": [-34], "gateReach": 6, "gateMat": "ps1:concrete_floor_dirty_heavy", "base": 0, "track": 1, "wall": 0, "trackZ": [28], "jitter": 0.4, "patchChance": 0.0},
+    "halaWag": {"steps": ["ps1:concrete_floor_dirty_light", "ps1:concrete_floor_dirty", "ps1:concrete_floor_dirty_heavy"], "bay": 6, "trackHalf": 1.9, "wallW": 1.6, "gateX": [-34], "gateReach": 6, "gateMat": "ps1:concrete_floor_dirty_heavy", "base": 1, "track": 2, "wall": 0, "trackZ": [35, 42, 49], "jitter": 0.4},
+    "halaLok": {"steps": ["ps1:concrete_floor_dirty_light", "ps1:concrete_floor_dirty", "ps1:concrete_floor_dirty_heavy"], "bay": 6, "trackHalf": 1.9, "wallW": 1.6, "gateX": [-34], "gateReach": 6, "gateMat": "ps1:concrete_floor_dirty_heavy", "base": 1, "track": 2, "wall": 1, "trackZ": [60.5, 67.5], "jitter": 0.4}
   },
   "_cellsComment": "hale = one cell: the wagon hall, zaplecze, loco hall and workshops are open to each other (columns, see openWalls), so their interiors must show together. The paint shop keeps its fire wall (LOGISTICS in areas.json) and stays its own cell.",
   "openWalls": [

@@ -30,10 +30,19 @@
   "DEPOT6": {
     "_comment": "Depot 6 merged meshes (scripts/depot6/mesh_merge.gd): palette constant name -> wear material above. Not listed = stays flat (tar roofs, glass, coal ...).",
     "BRICK_RED": "brick", "BRICK_DARK": "brick", "BRICK": "brick", "SILICATE": "brick",
+    "_variantsComment": "Brick walls (#466 feedback): a colour listed here picks one PS1 material per wall piece from this list by a stable hash (index = hash x list length, so repeated names weight the pick). Bricks are twice as big: scale = factor on the tile size of the PS1 material (and its _light/_heavy variants).",
+    "variants": {
+      "BRICK_RED": ["ps1:brick_red_clean_light"],
+      "BRICK_DARK": ["ps1:chimney_brick_sooty"],
+      "SILICATE": ["ps1:brick_silicate_light", "ps1:brick_silicate", "ps1:brick_silicate", "ps1:brick_silicate_heavy", "ps1:brick_silicate_heavy", "ps1:brick_silicate_heavy"]
+    },
+    "scale": { "brick_red_sooty": 2.0, "brick_red_clean": 2.0, "chimney_brick_sooty": 2.0, "brick_silicate": 2.0 },
+    "wallSplit": 8.0,
     "CONCRETE": "concrete", "FENCE_GREY": "concrete", "PLASTER": "concrete",
     "CONCRETE_DARK": "concrete_dark", "ASPHALT": "concrete_dark", "BALLAST": "concrete_dark",
     "WOOD": "wood", "WOOD_DARK": "wood_dark",
     "RUST": "rust", "STEEL_DARK": "rust", "OXIDE_RED": "rust", "LOCO_GREEN": "gas_green",
+    "GAS_BOTTLE_GREEN": "gas_green",
     "DIRT": "dirt", "MUD": "dirt",
     "GRASS_DULL": "grass_dull", "GRASS_DARK": "grass_dull", "GRASS_LIGHT": "grass_dull"
   }

@@ -108,6 +108,12 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 static func _closest(r: Rect2, p: Vector2) -> Vector2:
 	return Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
 
+# Deck wear per walkway: stable hash of its corner, so every load looks the same (#466).
+static func _deck_mat(r: Rect2) -> String:
+	var n := (roundi(r.position.x * 10.0) * 73856093) ^ (roundi(r.position.y * 10.0) * 19349663)
+	var i := absi((n ^ (n >> 11)) * 1274126177 >> 5) % 3
+	return ["ps1:grating_deck_light", "ps1:grating_deck", "ps1:grating_deck_heavy"][i]
+
 # A walkway: slab (top = h), posts down to the ground, handrails on both long sides (gaps where ladders land).
 static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary) -> void:
 	var t := float(c["slabT"])
@@ -115,7 +121,7 @@ static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array
 	var x1 := r.end.x
 	var z0 := r.position.y
 	var z1 := r.end.y
-	zone.box_cut(x0, x1, h - t, h, z0, z1, "steel", cuts + stair_holes)
+	zone.box_cut(x0, x1, h - t, h, z0, z1, _deck_mat(r), cuts + stair_holes)
 	var rl: Dictionary = c["rail"]
 	var rt := float(rl["t"])
 	var rh := float(rl["h"])

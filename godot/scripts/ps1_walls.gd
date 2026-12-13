@@ -9,12 +9,13 @@
 class_name Ps1Walls
 extends RefCounted
 
-const WEAR_KINDS := ["brick_red_sooty", "brick_silicate", "plaster_white_peeling", "plaster_grey_cracked", "lamperia", "panel_wall",
+const WEAR_KINDS := ["brick_red_sooty", "brick_red_clean", "brick_silicate", "plaster_white_peeling", "plaster_grey_cracked", "lamperia", "panel_wall",
 	"fence_concrete_rhombus", "tiles_15", "wallpaper_faded", "boazeria", "roofing_felt", "eternit_corrugated", "tin_corrugated_rust"]
 
 static func make(kind: String, n: int, seed: int, wear: float) -> PackedFloat32Array:
 	match kind:
 		"brick_red_sooty": return brick_red_sooty(n, seed, wear)
+		"brick_red_clean": return brick_red_sooty(n, seed, wear * 0.25)
 		"brick_silicate": return brick_silicate(n, seed, wear)
 		"plaster_white_peeling": return plaster_white_peeling(n, seed, wear)
 		"plaster_grey_cracked": return plaster_grey_cracked(n, seed, wear)

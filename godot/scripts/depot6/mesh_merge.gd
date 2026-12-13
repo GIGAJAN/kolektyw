@@ -11,25 +11,55 @@ static var _palette := {}
 static var _map := {}  # DEPOT6 block of data/wear_materials.json
 
 var cell := 40.0  # chunk size in metres; 0 = one chunk per colour (small groups, huge ground plane)
+var remap := {}  # palette name -> "ps1:<name>", set while hall props are built (interiors.json "ps1")
+var prop_pt := Vector2(INF, INF)  # while set, wear variants are picked once per prop from this point (#466)
 var _b := {}  # "COLOUR|cx|cz" -> { mat, v, n, lo, hi }
 
 # Flat colour like godot/materials/*.tres (roughness .95, specular .2), looked up by palette constant name.
-static func material(colour: String) -> StandardMaterial3D:
+static func material(colour: String) -> Material:
 	if _materials.has(colour):
 		return _materials[colour]
+	if colour.begins_with("ps1:"):  # PS1 texture pack (#472): shared world-triplanar material, no UVs needed
+		var p := load("res://materials/ps1/%s.tres" % colour.trim_prefix("ps1:")) as Material
+		if p == null:
+			push_error("Depot6Merge: no PS1 material '%s'" % colour)
+			return material("CONCRETE")
+		var k := _tile_scale(colour.trim_prefix("ps1:"))
+		if k != 1.0 and p is StandardMaterial3D:  # bigger bricks: a copy with a bigger tile (data: wear_materials.json DEPOT6 "scale")
+			p = p.duplicate()
+			(p as StandardMaterial3D).uv1_scale /= k
+		_materials[colour] = p
+		return p
 	if _palette.is_empty():
 		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
-	if not _palette.has(colour):
+	var glow := colour.ends_with("@glow")  # fake lamp glow (#466): unshaded and dimmed, never a real light
+	var base := colour.trim_suffix("@glow")
+	if not _palette.has(base):
 		push_error("Depot6Merge: no colour '%s' in palette.gd" % colour)
-		colour = "CONCRETE"
-	var m := _wear(colour)
+		base = "CONCRETE"
+	var m: StandardMaterial3D = null if glow else _wear(base)  # lamp glow stays a flat unshaded colour, no wear texture
 	if m == null:
 		m = StandardMaterial3D.new()
-		m.albedo_color = _palette[colour]
+		m.albedo_color = (_palette[base] as Color).darkened(0.35) if glow else _palette[base]
+		if glow:
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.roughness = 0.95
 		m.metallic_specular = 0.2
 	_materials[colour] = m
 	return m
+
+# Tile size factor of a PS1 material from data (the _light/_heavy variants share their base's factor).
+static func _tile_scale(ps1_name: String) -> float:
+	var table: Dictionary = _d6().get("scale", {})
+	for suffix in ["_light", "_heavy", ""]:
+		if ps1_name.ends_with(suffix) and table.has(ps1_name.trim_suffix(suffix)):
+			return float(table[ps1_name.trim_suffix(suffix)])
+	return 1.0
+
+static func _d6() -> Dictionary:
+	if _map.is_empty():
+		_map = GameData.load_data("wear_materials").get("DEPOT6", {})
+	return _map
 
 # Mapped colours borrow the shared wear material (#445): world triplanar, so merged meshes need no UVs.
 # albedo = palette colour x the material's stored lift, so colour x texture averages back to the palette colour.
@@ -48,6 +78,24 @@ static func _wear(colour: String) -> StandardMaterial3D:
 	return m
 
 func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
+	var rm: Variant = remap.get(colour, colour.trim_suffix("@duct"))
+	var vl: Variant = _d6().get("variants", {}).get(colour) if not remap.has(colour) else null
+	if vl is Array:  # brick walls: a stable pick per 2 m spot of the piece centre, see wear_materials.json
+		var a2 := floori(cx / 2.0)
+		var c2 := floori(cz / 2.0)
+		var h2 := float(absi(((a2 * 73856093) ^ (c2 * 19349663)) * 1274126177 >> 7) % 1000) / 1000.0
+		rm = (vl as Array)[mini(floori(h2 * (vl as Array).size()), (vl as Array).size() - 1)]
+	if rm is Array:  # [light, base, heavy]: stable pick per 2 m spot, heavier toward the gates (east end, #466)
+		var vx := cx if prop_pt.x == INF else prop_pt.x  # a multi-box prop keeps one variant for all its boxes
+		var vz := cz if prop_pt.x == INF else prop_pt.y
+		var a := floori(vx / 2.0)
+		var c := floori(vz / 2.0)
+		var h := float(absi(((a * 73856093) ^ (c * 19349663)) * 1274126177 >> 7) % 1000) / 1000.0
+		var i := 0 if h < 0.25 else (1 if h < 0.75 else 2)
+		if vx > -42.0 and vx < -30.0:
+			i = mini(i + 1, (rm as Array).size() - 1)
+		rm = (rm as Array)[mini(i, (rm as Array).size() - 1)]
+	colour = String(rm)
 	var key := colour
 	if cell > 0.0:
 		key = "%s|%d|%d" % [colour, floori(cx / cell), floori(cz / cell)]

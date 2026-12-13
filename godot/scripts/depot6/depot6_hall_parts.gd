@@ -1,0 +1,217 @@
+# Depot 6 hall interiors (#466): the floor props of the repair halls, built from boxes and 8-sided prisms into the hall's
+# cell zone. Colours are palette.gd constant names (merged per zone and colour). Only the BIG props get a box collider
+# (cover to hide behind); bottles, cans, scrap heaps, hoses and decals are visual only.
+# A prop is a Dictionary {k, x, z, ax ("x"|"z" = its long side), l, d, h, r, col, ...}; numbers not given come from interiors.json "defs".
+class_name Depot6HallParts
+extends RefCounted
+
+const VISUAL := ["bottle", "heap", "cans", "hose", "pool"]
+const STEEL := "STEEL_DARK"
+
+# Footprint and top height: [Rect2 (x, z, w, d), top y] or [Rect2(), 0] for visual-only kinds.
+static func footprint(p: Dictionary, defs: Dictionary, fl: float) -> Array:
+	var k := String(p["k"])
+	if VISUAL.has(k):
+		return [Rect2(), 0.0]
+	var q := dims(p, defs)
+	var w: float = q["d"] if p.get("ax", "x") == "z" else q["l"]
+	var dd: float = q["l"] if p.get("ax", "x") == "z" else q["d"]
+	return [Rect2(float(p["x"]) - w / 2.0, float(p["z"]) - dd / 2.0, w, dd), fl + float(q["h"])]
+
+static func dims(p: Dictionary, defs: Dictionary) -> Dictionary:
+	var q: Dictionary = (defs.get(String(p["k"]), {}) as Dictionary).duplicate()
+	for key in ["l", "d", "h", "r"]:
+		if p.has(key):
+			q[key] = p[key]
+	if q.has("r"):  # round things: footprint = diameter
+		q["l"] = float(q["r"]) * 2.0
+		q["d"] = float(q["r"]) * 2.0
+	return q
+
+# (a along the long side, c across) -> world x, z
+static func at(p: Dictionary, a: float, c: float) -> Vector2:
+	var x := float(p["x"])
+	var z := float(p["z"])
+	return Vector2(x + c, z + a) if p.get("ax", "x") == "z" else Vector2(x + a, z + c)
+
+# A box in the prop's own frame.
+static func ab(zone: Depot6Zone, p: Dictionary, a0: float, a1: float, c0: float, c1: float, y0: float, y1: float, pal: String) -> void:
+	var u := at(p, a0, c0)
+	var v := at(p, a1, c1)
+	zone.merge.box(minf(u.x, v.x), maxf(u.x, v.x), y0, y1, minf(u.y, v.y), maxf(u.y, v.y), pal)
+
+static func solid(zone: Depot6Zone, p: Dictionary, a0: float, a1: float, c0: float, c1: float, y0: float, y1: float) -> void:
+	var u := at(p, a0, c0)
+	var v := at(p, a1, c1)
+	zone.collider(minf(u.x, v.x), maxf(u.x, v.x), y0, y1, minf(u.y, v.y), maxf(u.y, v.y))
+
+# Standing prism (drum, bottle, can).
+static func cyl(zone: Depot6Zone, cx: float, cz: float, y0: float, y1: float, r: float, pal: String, sides := 8) -> void:
+	var pts := PackedVector2Array()
+	for i in sides:
+		var a := TAU * i / sides
+		pts.append(Vector2(cx + cos(a) * r, cz + sin(a) * r))
+	zone.merge.prism(pts, y0, y1, pal)
+
+# A wheel disc whose axle runs along `norm` ("x"|"z").
+static func disc(zone: Depot6Zone, cx: float, cy: float, cz: float, norm: String, r: float, t: float, pal: String) -> void:
+	var prof := PackedVector2Array()
+	for i in 8:
+		var a := TAU * i / 8.0
+		prof.append(Vector2((cz if norm == "x" else cx) + cos(a) * r, cy + sin(a) * r))
+	zone.merge.extrude(prof, norm, (cx if norm == "x" else cz) - t / 2.0, (cx if norm == "x" else cz) + t / 2.0, pal)
+
+# Two wheels on an axle lying on the floor; axle along `norm`.
+static func wheelset(zone: Depot6Zone, cx: float, cz: float, norm: String, half: float, r: float, fl: float) -> void:
+	var u := Vector2(1, 0) if norm == "x" else Vector2(0, 1)
+	var yc := fl + r
+	for s in [-1.0, 1.0]:
+		var c: Vector2 = Vector2(cx, cz) + u * (half - 0.12) * s
+		disc(zone, c.x, yc, c.y, norm, r, 0.12, "COAL")
+		disc(zone, c.x, yc, c.y, norm, r * 0.45, 0.2, STEEL)
+	var a := Vector2(cx, cz) - u * half
+	var b := Vector2(cx, cz) + u * half
+	zone.merge.box(minf(a.x, b.x) - (0.0 if norm == "x" else 0.07), maxf(a.x, b.x) + (0.0 if norm == "x" else 0.07), yc - 0.07, yc + 0.07, minf(a.y, b.y) - (0.0 if norm == "z" else 0.07), maxf(a.y, b.y) + (0.0 if norm == "z" else 0.07), STEEL)
+
+static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -> void:
+	var k := String(p["k"])
+	var q := dims(p, defs)
+	var x := float(p["x"])
+	var z := float(p["z"])
+	var l := float(q.get("l", 1.0))
+	var d := float(q.get("d", 1.0))
+	var h := float(q.get("h", 1.0))
+	var col := String(p.get("col", "STEEL_DARK"))
+	var hl := l / 2.0
+	var hd := d / 2.0
+	match k:
+		"bench":
+			for s in [-1.0, 1.0]:  # legs, a low shelf, the top, a vice and a crate
+				ab(zone, p, s * (hl - 0.08) - 0.04, s * (hl - 0.08) + 0.04, -hd + 0.05, hd - 0.05, fl, fl + h - 0.08, STEEL)
+			ab(zone, p, -hl, hl, -hd, hd, fl + h - 0.08, fl + h, "WOOD")
+			ab(zone, p, -hl + 0.1, hl - 0.1, -hd + 0.08, hd - 0.08, fl + 0.25, fl + 0.3, "WOOD")
+			ab(zone, p, hl - 0.4, hl - 0.2, -0.1, 0.1, fl + h, fl + h + 0.16, STEEL)
+			ab(zone, p, -0.4, 0.1, -hd + 0.1, hd - 0.1, fl + h, fl + h + 0.22, "WOOD_DARK")
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
+		"shelf":  # steel frame, plank levels; "cans" = a list of palette colours for rows of paint cans
+			var lv := int(q.get("levels", 3))
+			for sa in [-1.0, 1.0]:
+				for sc in [-1.0, 1.0]:
+					ab(zone, p, sa * (hl - 0.03) - 0.03, sa * (hl - 0.03) + 0.03, sc * (hd - 0.03) - 0.03, sc * (hd - 0.03) + 0.03, fl, fl + h, STEEL)
+			for i in lv:
+				var y := fl + 0.2 + (h - 0.3) * float(i) / float(maxi(lv - 1, 1))
+				ab(zone, p, -hl, hl, -hd, hd, y, y + 0.05, "WOOD")
+				if p.has("cans"):
+					cans_row(zone, p, -hl + 0.2, hl - 0.2, 0.0, y + 0.05, p["cans"], 0.24)
+				elif i % 2 == 0:
+					ab(zone, p, -hl + 0.2, -hl + 0.7 + 0.2 * float(i), -hd + 0.07, hd - 0.07, y + 0.05, y + 0.35, "WOOD_DARK")
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
+		"drum":
+			var r := float(q.get("r", 0.3))
+			cyl(zone, x, z, fl, fl + h, r, col)
+			cyl(zone, x, z, fl + h * 0.3, fl + h * 0.3 + 0.05, r + 0.015, STEEL)
+			cyl(zone, x, z, fl + h * 0.7, fl + h * 0.7 + 0.05, r + 0.015, STEEL)
+			zone.collider(x - r, x + r, fl, fl + h, z - r, z + r)
+		"bottle":  # n gas bottles in a row, visual only
+			for i in int(p.get("n", 1)):
+				var c := at(p, float(i) * 0.26, 0.0)
+				cyl(zone, c.x, c.y, fl, fl + 1.25, 0.1, "GAS_BOTTLE_GREEN")
+				cyl(zone, c.x, c.y, fl + 1.25, fl + 1.4, 0.05, STEEL)
+		"cart":  # welding cart: platform, two bottles, a back frame, two wheels
+			ab(zone, p, -hl, hl, -hd, hd, fl + 0.22, fl + 0.3, STEEL)
+			ab(zone, p, -hl, -hl + 0.05, -hd, hd, fl + 0.3, fl + 1.3, STEEL)
+			for s in [-0.2, 0.2]:
+				var c := at(p, s, 0.0)
+				cyl(zone, c.x, c.y, fl + 0.3, fl + 1.45, 0.1, "GAS_BOTTLE_GREEN")
+			ab(zone, p, -0.15, 0.15, hd, hd + 0.04, fl + 0.05, fl + 0.4, "COAL")
+			ab(zone, p, -0.15, 0.15, -hd - 0.04, -hd, fl + 0.05, fl + 0.4, "COAL")
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + 1.0)
+		"wheelset":  # a removed wheelset lying on the floor; its axle runs along ax
+			wheelset(zone, x, z, String(p.get("ax", "x")), hl, h / 2.0, fl)
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
+		"bogie":  # a removed bogie: two side frames and two wheelsets across them
+			var norm := "z" if p.get("ax", "x") == "x" else "x"
+			for s in [-1.0, 1.0]:
+				ab(zone, p, -hl, hl, s * (hd - 0.12) - 0.09, s * (hd - 0.12) + 0.09, fl + h * 0.45, fl + h * 0.8, STEEL)
+				var c := at(p, s * (hl - 0.5), 0.0)
+				wheelset(zone, c.x, c.y, norm, hd - 0.05, 0.38, fl)
+			ab(zone, p, -0.15, 0.15, -hd + 0.1, hd - 0.1, fl + h * 0.5, fl + h * 0.7, "RUST")
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h * 0.85)
+		"jack":  # lifting jack: base plate, tall column, head and a lever
+			ab(zone, p, -hl, hl, -hd, hd, fl, fl + 0.12, STEEL)
+			ab(zone, p, -0.17, 0.17, -0.17, 0.17, fl + 0.12, fl + h, "OXIDE_RED")
+			ab(zone, p, -0.24, 0.24, -0.24, 0.24, fl + h, fl + h + 0.12, STEEL)
+			ab(zone, p, 0.17, 0.75, -0.04, 0.04, fl + 0.6, fl + 0.68, STEEL)
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + 0.12)
+			solid(zone, p, -0.2, 0.2, -0.2, 0.2, fl, fl + h)
+		"trestle":
+			for s in [-1.0, 1.0]:
+				ab(zone, p, s * (hl - 0.1) - 0.05, s * (hl - 0.1) + 0.05, -hd, hd, fl, fl + h - 0.12, STEEL)
+			ab(zone, p, -hl, hl, -hd + 0.03, hd - 0.03, fl + h - 0.12, fl + h, "WOOD_DARK")
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
+		"sandbox":  # sand box for the loco: boxy chest with a lid and a handle
+			ab(zone, p, -hl, hl, -hd, hd, fl, fl + h, col)
+			ab(zone, p, -hl - 0.03, hl + 0.03, -hd - 0.03, hd + 0.03, fl + h, fl + h + 0.06, "RUST")
+			ab(zone, p, -0.2, 0.2, hd, hd + 0.04, fl + h * 0.6, fl + h * 0.6 + 0.05, STEEL)
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
+		"trolley":  # tool trolley: cabinet with drawer lines and a top tray
+			ab(zone, p, -hl, hl, -hd, hd, fl + 0.12, fl + h, col)
+			ab(zone, p, -hl, hl, -hd + 0.03, hd - 0.03, fl + h, fl + h + 0.05, STEEL)
+			for i in 3:
+				var y := fl + 0.3 + 0.18 * float(i)
+				ab(zone, p, -hl + 0.04, hl - 0.04, hd, hd + 0.015, y, y + 0.03, "COAL")
+			ab(zone, p, -hl + 0.05, hl - 0.05, -hd + 0.05, hd - 0.05, fl, fl + 0.12, "COAL")
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
+		"compressor":  # air tank lying on legs plus a motor box
+			ab(zone, p, -hl, hl - 0.3, -hd + 0.1, hd - 0.1, fl + 0.3, fl + 0.3 + d - 0.2, "LOCO_GREEN")
+			ab(zone, p, hl - 0.3, hl, -hd + 0.05, hd - 0.05, fl + 0.1, fl + 0.7, STEEL)
+			for s in [-0.7, 0.2]:
+				ab(zone, p, s * hl - 0.04, s * hl + 0.04, -hd + 0.05, hd - 0.05, fl, fl + 0.3, STEEL)
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
+		"stepladder":  # painter's A-frame ladder, drawn as two frames with steps
+			for sc in [-1.0, 1.0]:
+				ab(zone, p, -hl, hl, sc * hd - 0.025, sc * hd + 0.025, fl, fl + h, "WOOD")
+			for i in 5:
+				var y := fl + 0.3 + 0.3 * float(i)
+				ab(zone, p, -hl + 0.03, hl - 0.03, -hd, hd, y, y + 0.04, "WOOD_DARK")
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
+		"pallet":  # wooden pallet with a stack of paint cans or a crate
+			ab(zone, p, -hl, hl, -hd, hd, fl, fl + 0.14, "WOOD_DARK")
+			if p.has("cans"):
+				for j in int(p.get("rows", 3)):
+					cans_row(zone, p, -hl + 0.15, hl - 0.15, -hd + 0.15 + (d - 0.3) * float(j) / 2.0, fl + 0.14, p["cans"], 0.3)
+			else:
+				ab(zone, p, -hl + 0.05, hl - 0.05, -hd + 0.05, hd - 0.05, fl + 0.14, fl + h, "WOOD")
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
+		"heap":  # scrap heap: a few tumbled boxes, deterministic by position
+			var rng := RandomNumberGenerator.new()
+			rng.seed = int(x * 100.0) * 31 + int(z * 100.0)
+			var r := float(p.get("r", 0.6))
+			for i in int(p.get("n", 6)):
+				var cx := x + rng.randf_range(-r, r)
+				var cz := z + rng.randf_range(-r, r)
+				var s := rng.randf_range(0.15, 0.4)
+				var y0 := fl + (0.0 if i < 3 else 0.2)
+				zone.merge.box(cx - s, cx + s, y0, y0 + rng.randf_range(0.15, 0.45), cz - s * 0.7, cz + s * 0.7, ["RUST", STEEL, "COAL", "RUST"][i % 4])
+		"cans":  # one free row of paint cans on the floor / a surface at y
+			cans_row(zone, p, 0.0, float(p.get("len", 1.0)), 0.0, float(p.get("y", fl)), p["cols"], 0.26)
+		"hose":  # flat dark strip along points [[x, z], ...]
+			var pts: Array = p["pts"]
+			for i in pts.size() - 1:
+				zone.merge.prism(strip_poly(pts[i], pts[i + 1], 0.06), fl, fl + 0.05, "COAL")
+		"pool":  # darker stain on the floor under a lamp
+			var hs := float(p.get("r", 1.2))
+			zone.merge.box(x - hs, x + hs, fl, fl + 0.012, z - hs, z + hs, "CONCRETE_DARK")
+
+static func strip_poly(a: Array, b: Array, w: float) -> PackedVector2Array:
+	var pa := Vector2(float(a[0]), float(a[1]))
+	var pb := Vector2(float(b[0]), float(b[1]))
+	var s := (pb - pa).orthogonal().normalized() * (w / 2.0)
+	return PackedVector2Array([pa + s, pb + s, pb - s, pa - s])
+
+# A row of small cans from a to b along the prop's axis, at across-offset c, standing on y.
+static func cans_row(zone: Depot6Zone, p: Dictionary, a0: float, a1: float, c: float, y: float, cols: Array, step: float) -> void:
+	var n := maxi(1, int((a1 - a0) / step))
+	for i in n:
+		var w := at(p, a0 + step * (float(i) + 0.5), c)
+		cyl(zone, w.x, w.y, y, y + 0.2, 0.08, String(cols[i % cols.size()]), 6)
