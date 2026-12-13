@@ -4,8 +4,11 @@
 class_name Depot6Merge
 extends RefCounted
 
+const GameData := preload("res://scripts/game_data.gd")
+
 static var _materials := {}  # palette constant name -> shared StandardMaterial3D (one per colour for the whole map)
 static var _palette := {}
+static var _map := {}  # DEPOT6 block of data/wear_materials.json
 
 var cell := 40.0  # chunk size in metres; 0 = one chunk per colour (small groups, huge ground plane)
 var _b := {}  # "COLOUR|cx|cz" -> { mat, v, n, lo, hi }
@@ -21,13 +24,31 @@ static func material(colour: String) -> StandardMaterial3D:
 	if not _palette.has(base):
 		push_error("Depot6Merge: no colour '%s' in palette.gd" % colour)
 		base = "CONCRETE"
-	var m := StandardMaterial3D.new()
-	m.albedo_color = (_palette[base] as Color).darkened(0.35) if glow else _palette[base]
-	if glow:
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.roughness = 0.95
-	m.metallic_specular = 0.2
+	var m: StandardMaterial3D = null if glow else _wear(base)  # lamp glow stays a flat unshaded colour, no wear texture
+	if m == null:
+		m = StandardMaterial3D.new()
+		m.albedo_color = (_palette[base] as Color).darkened(0.35) if glow else _palette[base]
+		if glow:
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.roughness = 0.95
+		m.metallic_specular = 0.2
 	_materials[colour] = m
+	return m
+
+# Mapped colours borrow the shared wear material (#445): world triplanar, so merged meshes need no UVs.
+# albedo = palette colour x the material's stored lift, so colour x texture averages back to the palette colour.
+static func _wear(colour: String) -> StandardMaterial3D:
+	if _map.is_empty():
+		_map = GameData.load_data("wear_materials").get("DEPOT6", {})
+	if not _map.has(colour):
+		return null
+	var src := load("res://materials/%s.tres" % _map[colour]) as StandardMaterial3D
+	if src == null or src.albedo_texture == null:
+		return null
+	var m := src.duplicate() as StandardMaterial3D
+	var lift: Vector3 = src.get_meta("lift", Vector3.ONE)
+	var lin := (_palette[colour] as Color).srgb_to_linear()
+	m.albedo_color = Color(lin.r * lift.x, lin.g * lift.y, lin.b * lift.z).linear_to_srgb()
 	return m
 
 func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
