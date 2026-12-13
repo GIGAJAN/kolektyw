@@ -66,7 +66,7 @@ static func build(cells: Depot6Cells, tracks: Array, lv: Dictionary, lh: Diction
 	var data := GameData.load_data("depot6/interiors")
 	var defs: Dictionary = data["defs"]
 	var fl := float(cfg["floorH"])
-	var res := {"boxes": {}, "props": {}, "skipped": {}}
+	var res := {"boxes": {}, "props": {}, "skipped": {}, "lamps": {}}
 	for id in data["halls"]:
 		var hall: Dictionary = data["halls"][id]
 		var zone: Depot6Zone = cells.zone_of(String(id))
@@ -92,13 +92,14 @@ static func build(cells: Depot6Cells, tracks: Array, lv: Dictionary, lh: Diction
 						skipped.append("%s at %.1f,%.1f: %s" % [p["k"], p["x"], p["z"], why])
 						continue
 					placed.append(r)
+				zone.merge.prop_pt = Vector2(float(p["x"]), float(p["z"]))
 				Depot6HallParts.make(zone, p, defs, fl)
+				zone.merge.prop_pt = Vector2(INF, INF)
 				count += 1
-		for l in hall.get("lamps", []):
-			Depot6HallOverhead.lamp(zone, float(l[0]), float(l[1]), float(l[2]), float(hall["roofY"]))
-			if l.size() > 3 and float(l[3]) > 0.0:
-				Depot6HallParts.make(zone, {"k": "pool", "x": l[0], "z": l[1], "r": l[3]}, defs, fl)
-			count += 1
+		if hall.has("mercury"):
+			var recs := Depot6HallLamps.build(zone, hall, data["mercury"], fl)
+			res["lamps"][id] = recs
+			count += recs.size()
 		for c in hall.get("cranes", []):
 			Depot6HallOverhead.crane(zone, c)
 			count += 1

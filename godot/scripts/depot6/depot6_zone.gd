@@ -8,6 +8,7 @@ var cfg: Dictionary
 var merge := Depot6Merge.new()
 var boxes: Array = []  # colliders: [centre Vector3, size Vector3, yaw float, pitch float]
 var tris := 0
+var lamp_nodes: Array = []  # flickering lamp bulbs (own mesh + material): [{pos, size, flicker, seed}] (#466)
 var meshes := 0
 var _shapes := {}  # size key -> shared BoxShape3D
 
@@ -127,6 +128,12 @@ func finish(parent: Node3D, range_end: float, margin: float, cast_shadow := true
 	for mi in merge.build(node, range_end, margin, cast_shadow):
 		meshes += 1
 		tris += int(mi.get_meta("tris"))
+	for ln in lamp_nodes:
+		var lamp := Depot6LampFlicker.new()
+		lamp.position = ln["pos"]
+		lamp.setup(ln["size"], ln["flicker"], float(ln["seed"]))
+		node.add_child(lamp)
+		meshes += 1
 	if not boxes.is_empty():
 		var body := StaticBody3D.new()
 		body.name = "Colliders"

@@ -12,6 +12,7 @@ static var _map := {}  # DEPOT6 block of data/wear_materials.json
 
 var cell := 40.0  # chunk size in metres; 0 = one chunk per colour (small groups, huge ground plane)
 var remap := {}  # palette name -> "ps1:<name>", set while hall props are built (interiors.json "ps1")
+var prop_pt := Vector2(INF, INF)  # while set, wear variants are picked once per prop from this point (#466)
 var _b := {}  # "COLOUR|cx|cz" -> { mat, v, n, lo, hi }
 
 # Flat colour like godot/materials/*.tres (roughness .95, specular .2), looked up by palette constant name.
@@ -62,11 +63,13 @@ static func _wear(colour: String) -> StandardMaterial3D:
 func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 	var rm: Variant = remap.get(colour, colour.trim_suffix("@duct"))
 	if rm is Array:  # [light, base, heavy]: stable pick per 2 m spot, heavier toward the gates (east end, #466)
-		var a := floori(cx / 2.0)
-		var c := floori(cz / 2.0)
+		var vx := cx if prop_pt.x == INF else prop_pt.x  # a multi-box prop keeps one variant for all its boxes
+		var vz := cz if prop_pt.x == INF else prop_pt.y
+		var a := floori(vx / 2.0)
+		var c := floori(vz / 2.0)
 		var h := float(absi(((a * 73856093) ^ (c * 19349663)) * 1274126177 >> 7) % 1000) / 1000.0
 		var i := 0 if h < 0.25 else (1 if h < 0.75 else 2)
-		if cx > -42.0 and cx < -30.0:
+		if vx > -42.0 and vx < -30.0:
 			i = mini(i + 1, (rm as Array).size() - 1)
 		rm = (rm as Array)[mini(i, (rm as Array).size() - 1)]
 	colour = String(rm)

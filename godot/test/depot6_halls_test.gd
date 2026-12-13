@@ -48,6 +48,35 @@ func _run() -> void:
 			for w in walks:
 				if (w[0] as Rect2).intersects(r):
 					_check(c.y + s.y / 2.0 <= float(w[1]) - 0.5, "%s: collider at (%.1f, %.1f) pokes into walkway at %.1f m" % [id, c.x, c.z, w[1]])
+	# Mercury lamps (#466): clear of walkways, floor and the crane bridge; some flicker; dead share as in the data.
+	var mer: Dictionary = GameData.load_data("depot6/interiors")["mercury"]
+	var inter: Dictionary = GameData.load_data("depot6/interiors")
+	var lamps_n := 0
+	var dead_n := 0
+	for id in HALL_RECT:
+		var recs: Array = b.halls["lamps"].get(id, [])
+		var flick := 0
+		var pend := 0
+		for rec in recs:
+			lamps_n += 1
+			dead_n += 1 if rec["dead"] else 0
+			flick += 1 if rec["flicker"] else 0
+			var lr := Rect2(float(rec["x"]) - float(rec["half"]), float(rec["z"]) - float(rec["half"]), 2.0 * float(rec["half"]), 2.0 * float(rec["half"]))
+			if rec["kind"] == "pendant":
+				pend += 1
+				_check(float(rec["bottom"]) >= 3.1, "%s: lamp at (%.1f, %.1f) only %.1f m above the floor" % [id, rec["x"], rec["z"], rec["bottom"]])
+				for w in _walkways(id, lv):
+					if (w[0] as Rect2).intersects(lr):
+						_check(float(rec["bottom"]) >= float(w[1]) + 1.0, "%s: lamp at (%.1f, %.1f) hangs %.1f m over a walkway" % [id, rec["x"], rec["z"], float(rec["bottom"]) - float(w[1])])
+				for c in inter["halls"][id].get("cranes", []):  # the bridge girder, its carriages and trolley
+					var cb := Rect2(float(c["x"]) - 1.2, float(c["z0"]), 2.4, float(c["z1"]) - float(c["z0"]))
+					if cb.intersects(lr):
+						_check(float(rec["bottom"]) > float(c["y"]) + 1.2 or float(rec["top"]) < float(c["y"]), "%s: lamp at (%.1f, %.1f) is inside the crane bridge" % [id, rec["x"], rec["z"]])
+		_check(pend >= 1, "%s: no pendant lamps" % id)
+		if id != "lakiernia":
+			_check(flick >= 1, "%s: no flickering lamp" % id)
+	_check(lamps_n >= 40, "only %d lamps" % lamps_n)
+	_check(float(dead_n) / float(maxi(lamps_n, 1)) <= float(mer["dead"]) + 0.12 and dead_n >= 1, "dead lamps %d of %d, data says %.2f" % [dead_n, lamps_n, mer["dead"]])
 	# the interiors are hidden from far away and shown inside
 	b.cells.update(31.5, 33.0)
 	for id in ["hale", "lakiernia"]:
@@ -73,6 +102,14 @@ func _run() -> void:
 	else:
 		print("DEPOT6 HALLS FAIL: " + "; ".join(_fails.slice(0, 8)))
 		quit(1)
+
+func _walkways(id: String, lv: Dictionary) -> Array:
+	var out := []
+	for e in lv["ELEVATED"]:
+		var wr := Depot6Levels.rect(e["rect"])
+		if HALL_RECT[id].encloses(wr):
+			out.append([wr, float(e["h"])])
+	return out
 
 # Plain re-statement of the rules (own numbers, not the builder's): [Rect2, what].
 func _blockers(id: String, tracks: Array, lv: Dictionary, lh: Dictionary, doors: Array) -> Array:

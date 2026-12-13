@@ -57,6 +57,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#c87533](https://placehold.co/60x30/c87533/c87533.png) | `#c87533` | Copper in every cable model (`src/raid/cableModels.js`) |
 | ![#ffe3a8](https://placehold.co/60x30/ffe3a8/ffe3a8.png) | `#ffe3a8` | Flashlight beam (`src/data/guards.js`), also HUD highlights |
 | ![#ffd98a](https://placehold.co/60x30/ffd98a/ffd98a.png) | `#ffd98a` | Old-bulb yellow: the beam of the starting hand torch, a cheap 1990s torch (`src/data/flashlight.js`) |
+| ![#bcd0cc](https://placehold.co/60x30/bcd0cc/bcd0cc.png) | `#bcd0cc` | Cold mercury-vapour lamp glow inside the depot 6 halls (#466): pale blue-white, drawn dimmed and unshaded as a fake glow, never a real light; pendant lamps have dark-green enamel shades with a pale rim, wall bulkheads a steel grid; about 15 % are dead and one lamp per hall stutters (`godot/scripts/depot6/depot6_hall_lamps.gd`). Outside the halls stays sodium orange |
 | ![#ff8a3c](https://placehold.co/60x30/ff8a3c/ff8a3c.png) | `#ff8a3c` | Cellar fire light (`src/cellar/fireplace.js`) |
 | ![#e8dfc8](https://placehold.co/60x30/e8dfc8/e8dfc8.png) | `#e8dfc8` | Paper-warm UI text (`src/market/scrapyard.js`, `src/raid/depot.js`) |
 | ![#9fdc7a](https://placehold.co/60x30/9fdc7a/9fdc7a.png) | `#9fdc7a` | The one "good news" green: price goes up (`src/market/priceBoard.js`) |
