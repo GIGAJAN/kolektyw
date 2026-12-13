@@ -1,0 +1,20 @@
+{
+  "_comment": "Wear-layer shader (#481, docs/STYLE_UNIFICATION_PLAN.md 3a). Calm base textures (many tones around palette hues, NO dirt painted in) + dirt added by shaders/wear_layers.gdshader by world position. Read by scripts/layer_bases.gd, tools/bake_layer_bases.gd (writes materials/layers/) and test/wear_layers_test.gd. base/mortar = Palette constant names; *_px in tile pixels; toneVar/grain/mortarShade are fractions of lightness; hueShift is a tiny warm/cool drift per brick.",
+  "noise": { "size": 128, "seed": 4810 },
+  "textures": {
+    "brick_red": {
+      "size": 256, "seed": 481, "metres": 2.0,
+      "base": "BRICK_RED", "mortar": "CONCRETE_DARK", "mortarLift": 1.15,
+      "brickPx": [64, 16], "mortarPx": 3,
+      "toneVar": 0.07, "hueShift": 0.012, "grain": 0.035, "mortarGrain": 0.05, "mortarShade": 0.82,
+      "chipChance": 0.12, "chipPx": 3
+    }
+  },
+  "shader": {
+    "roughness": 0.9, "specular": 0.2,
+    "floorY": 0.0,
+    "macroScale": 7.3, "macroAmount": 0.08, "macroWarm": 0.05,
+    "grimeHeight": 0.7, "grimeNoise": 0.35, "grimeStrength": 0.8, "grimeTint": [0.46, 0.42, 0.40],
+    "streakScale": 0.55, "streakStretch": 10.0, "streakDensity": 0.22, "streakStrength": 0.2
+  }
+}

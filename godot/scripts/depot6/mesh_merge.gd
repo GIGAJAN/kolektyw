@@ -19,6 +19,13 @@ var _b := {}  # "COLOUR|cx|cz" -> { mat, v, n, lo, hi }
 static func material(colour: String) -> Material:
 	if _materials.has(colour):
 		return _materials[colour]
+	if colour.begins_with("layer:"):  # wear-layer shader material (#481): calm base + dirt by position, one shared material per name
+		var lm := load("res://materials/layers/%s.tres" % colour.trim_prefix("layer:")) as Material
+		if lm == null:
+			push_error("Depot6Merge: no layer material '%s'" % colour)
+			return material("CONCRETE")
+		_materials[colour] = lm
+		return lm
 	if colour.begins_with("ps1:"):  # PS1 texture pack (#472): shared world-triplanar material, no UVs needed
 		var p := load("res://materials/ps1/%s.tres" % colour.trim_prefix("ps1:")) as Material
 		if p == null:
