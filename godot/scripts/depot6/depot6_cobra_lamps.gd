@@ -1,0 +1,107 @@
+# Depot 6 (#478): sodium "cobra" street lamps bolted to building walls: wall plate, bent pipe arm, an elongated cobra housing and a
+# glowing glass underneath, plus a faint orange pool on the ground. Fake glow only, no Light nodes (DEPOT6_BUILD.md 3.7).
+# Most lamps are merged into the zone of their building; the few 'alive' ones keep their glass as an own node (Depot6LampFlicker:
+# stutter, drop-out, slow warm-up from brick pink). Numbers and the lamp list: data/depot6/lamps.json. Reference: src/raid/depotLamp.js.
+class_name Depot6CobraLamps
+extends RefCounted
+
+const Pal := preload("res://scripts/palette.gd")
+const STEEL := "STEEL_DARK"
+const HOUSING := "CONCRETE_DARK"
+const GLOW := "SODIUM_LAMP@glow"
+const POOL_Y := 0.1  # above ground patches 0.05, roads 0.07, paths 0.09 (depot6_ground.gd)
+
+# Wall side -> the way the lamp looks (out of the wall), as (x, z).
+static func out_of(side: String) -> Vector2:
+	match side:
+		"W": return Vector2(-1, 0)
+		"E": return Vector2(1, 0)
+		"S": return Vector2(0, -1)
+		_: return Vector2(0, 1)
+
+# The point of the rect's wall face where the plate sits.
+static func wall_point(r: Dictionary, side: String, at: float) -> Vector2:
+	match side:
+		"W": return Vector2(float(r["x0"]), at)
+		"E": return Vector2(float(r["x1"]), at)
+		"S": return Vector2(at, float(r["z0"]))
+		_: return Vector2(at, float(r["z1"]))
+
+# Builds every lamp of lamps.json. rects = the wall rectangles (Depot6Walls.rects_of), zone_of(id) -> Depot6Zone.
+# Returns one record per lamp: {id, side, x, z (plate point on the wall face), y, out, dead, flicker}.
+static func build(lamps: Dictionary, rects: Array, zone_of: Callable) -> Array:
+	var recs: Array = []
+	var m: Dictionary = lamps["model"]
+	for l in lamps["lamps"]:
+		var r := _rect(rects, String(l["id"]), int(l.get("part", 0)))
+		if r.is_empty():
+			push_warning("depot6 cobra lamp: no rect for " + String(l["id"]))
+			continue
+		var side := String(l["side"])
+		var p := wall_point(r, side, float(l["at"]))
+		var fk := bool(l.get("flicker", false))
+		var dead := not fk and Depot6HallLamps.hash01(p.x, p.y) < float(lamps["dead"])
+		var zone: Depot6Zone = zone_of.call(String(l["id"]))
+		_lamp(zone, p, out_of(side), float(l["y"]), m, lamps, dead, fk)
+		recs.append({"id": l["id"], "side": side, "x": p.x, "z": p.y, "y": float(l["y"]), "out": out_of(side), "dead": dead, "flicker": fk})
+	return recs
+
+static func _rect(rects: Array, id: String, part: int) -> Dictionary:
+	for r in rects:
+		if r["id"] == id and int(r["idx"]) == part:
+			return r
+	return {}
+
+static func _lamp(zone: Depot6Zone, p: Vector2, out: Vector2, y: float, m: Dictionary, lamps: Dictionary, dead: bool, flicker: bool) -> void:
+	var along := Vector2(out.y, out.x)
+	var mg := zone.merge
+	# local frame: a along the wall, o out from the wall
+	var box := func(a0: float, a1: float, o0: float, o1: float, y0: float, y1: float, col: String) -> void:
+		var p0 := p + out * o0 + along * a0
+		var p1 := p + out * o1 + along * a1
+		mg.box(minf(p0.x, p1.x), maxf(p0.x, p1.x), y0, y1, minf(p0.y, p1.y), maxf(p0.y, p1.y), col)
+	var pw := float(m["plateW"]) / 2.0
+	var ph := float(m["plateH"]) / 2.0
+	var pt := float(m["plateT"])
+	var pipe := float(m["pipe"]) / 2.0
+	var out_len := float(m["armOut"])
+	var rise := float(m["rise"])
+	box.call(-pw, pw, 0.0, pt, y - ph, y + ph, STEEL)  # wall plate
+	var knee := out_len * 0.8
+	box.call(-pipe, pipe, pt, knee, y - pipe, y + pipe, STEEL)  # bent pipe: out, up, out again
+	box.call(-pipe, pipe, knee - pipe * 2.0, knee, y - pipe, y + rise + pipe, STEEL)
+	box.call(-pipe, pipe, knee - pipe * 2.0, out_len, y + rise - pipe, y + rise + pipe, STEEL)
+	var h0 := out_len - 0.2  # cobra head: long housing along the arm, lid on top, glass underneath
+	var hl := float(m["headL"])
+	var hw := float(m["headW"]) / 2.0
+	var hy0 := y + rise - 0.12
+	var hy1 := hy0 + float(m["headH"])
+	box.call(-hw, hw, h0, h0 + hl, hy0, hy1, HOUSING)
+	box.call(-hw + 0.02, hw - 0.02, h0 + 0.03, h0 + hl - 0.03, hy1, hy1 + 0.04, STEEL)
+	var gw := float(m["glassW"]) / 2.0
+	var gl := float(m["glassL"])
+	var gt := float(m["glassT"])
+	var g0 := h0 + (hl - gl) / 2.0
+	var centre := p + out * (g0 + gl / 2.0)
+	if dead:
+		box.call(-gw, gw, g0, g0 + gl, hy0 - gt, hy0, STEEL)  # dull dead glass
+		return
+	if flicker:  # own mesh: toggled by Depot6LampFlicker
+		var sz := Vector3(gl, gt, gw * 2.0) if absf(out.x) > 0.5 else Vector3(gw * 2.0, gt, gl)
+		zone.lamp_nodes.append({"pos": Vector3(centre.x, hy0 - gt / 2.0, centre.y), "size": sz, "flicker": lamps["flicker"], "seed": Depot6HallLamps.hash01(p.x + 0.3, p.y),
+			"opts": {"lit": (Pal.SODIUM_LAMP as Color).darkened(0.35), "warm": (Pal.BRICK as Color).darkened(0.35), "warmupFor": float(lamps["flicker"]["warmupFor"])}})
+	else:
+		box.call(-gw, gw, g0, g0 + gl, hy0 - gt, hy0, GLOW)
+	# faint orange pool on the ground, clipped at the wall so it does not poke into the building
+	var pl: Dictionary = lamps["pool"]
+	var pr := float(pl["r"])
+	var py := float(pl["y"])
+	var oc := g0 + gl / 2.0
+	for step in 2:
+		var rr := pr if step == 0 else pr * 0.5
+		var pts := PackedVector2Array()
+		for i in 10:
+			var a := TAU * (float(i) + 0.5) / 10.0
+			var o := maxf(oc + cos(a) * rr, 0.1)
+			pts.append(p + out * o + along * (sin(a) * rr))
+		mg.prism(pts, py + 0.008 * step, py + 0.008 * float(step + 1), String(pl["col" if step == 0 else "col2"]) + "@glow")

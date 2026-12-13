@@ -1,0 +1,24 @@
+{
+  "_comment": "Depot 6 sodium street lamps 'cobra' on building walls (#478, scripts/depot6/depot6_cobra_lamps.gd). Fake glow only, no Light nodes (DEPOT6_BUILD.md 3.7). Each lamp: id = building id, part = index of its rect in the item (parts), side = which edge of that rect (W x0 | E x1 | S z0 | N z1; the lamp looks away from the wall), at = metres along the wall (z for W/E, x for S/N), y = height of the wall plate centre, flicker = one of the few 'alive' lamps (own mesh: stutters, drops out, warms up from brick pink). The rest is merged into the zone of the building; dead ones (share 'dead', stable hash of the position) have no glow. Keep plates off door and gate gaps. Timing keys as interiors.json mercury.flicker plus warmupFor (s) = slow warm-up from pink after a drop-out. Sizes in metres.",
+  "dead": 0.25,
+  "model": {"plateW": 0.2, "plateH": 0.3, "plateT": 0.04, "pipe": 0.07, "armOut": 1.1, "rise": 0.22, "headW": 0.3, "headL": 0.62, "headH": 0.14, "glassW": 0.24, "glassL": 0.48, "glassT": 0.03},
+  "pool": {"r": 2.8, "col": "SODIUM_POOL", "col2": "SODIUM_POOL_CORE", "y": 0.1},
+  "flicker": {"steady": [6, 16], "burstFor": [0.4, 1.4], "dropShare": 0.25, "off": [2.5, 6], "warmupFor": 7},
+  "lamps": [
+    {"id": "halaWag", "part": 0, "side": "W", "at": 42, "y": 5.5},
+    {"id": "halaWag", "part": 0, "side": "E", "at": 38.5, "y": 5.5, "flicker": true},
+    {"id": "halaLok", "part": 0, "side": "W", "at": 68, "y": 5.5},
+    {"id": "halaLok", "part": 0, "side": "E", "at": 64, "y": 5.5},
+    {"id": "warsztaty", "part": 0, "side": "W", "at": 85, "y": 5.5},
+    {"id": "kuznia", "part": 0, "side": "E", "at": 83, "y": 5.5},
+    {"id": "odlewnia", "part": 0, "side": "W", "at": 125, "y": 5.5},
+    {"id": "odlewnia", "part": 0, "side": "N", "at": -44.3, "y": 5.5, "flicker": true},
+    {"id": "lokomotywownia", "part": 0, "side": "W", "at": -16, "y": 5.5},
+    {"id": "lokomotywownia", "part": 0, "side": "E", "at": -16, "y": 5.5},
+    {"id": "portiernia", "part": 0, "side": "W", "at": 38.7, "y": 2.7, "flicker": true},
+    {"id": "stolowka", "part": 0, "side": "W", "at": 71.5, "y": 3.8},
+    {"id": "magMat", "part": 0, "side": "W", "at": 91, "y": 3.8},
+    {"id": "kantor", "part": 0, "side": "S", "at": 6, "y": 5.5},
+    {"id": "garaz", "part": 0, "side": "E", "at": 114, "y": 4.5}
+  ]
+}

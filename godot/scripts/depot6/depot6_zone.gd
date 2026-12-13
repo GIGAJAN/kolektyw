@@ -147,7 +147,7 @@ func finish(parent: Node3D, range_end: float, margin: float, cast_shadow := true
 	for ln in lamp_nodes:
 		var lamp := Depot6LampFlicker.new()
 		lamp.position = ln["pos"]
-		lamp.setup(ln["size"], ln["flicker"], float(ln["seed"]))
+		lamp.setup(ln["size"], ln["flicker"], float(ln["seed"]), ln.get("opts", {}))
 		node.add_child(lamp)
 		meshes += 1
 	if not boxes.is_empty():

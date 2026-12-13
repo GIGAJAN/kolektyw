@@ -54,6 +54,7 @@ func _run() -> void:
 	_test_columns()
 	_test_foundry()
 	_test_warehouse()
+	_test_cobra_lamps()
 	_finish()
 
 func _hit(from: Vector3, to: Vector3) -> bool:
@@ -327,3 +328,55 @@ func _test_warehouse() -> void:
 	_check(last <= 0.4 and not _capsule_blocked_at(74.4, 0.12, 43.25), "the foot of the back steps is blocked")
 	_check(not _capsule_blocked_at(81.0 - 6.2 * 28.0 / 36.0, 1.22, 43.25), "the top of the back steps (the dock) is blocked")
 	print("warehouse checks OK")
+
+# Sodium cobra lamps (#478): plates sit on a wall face, never over a door or gate gap; some dead, a few alive (own nodes); an alive lamp
+# that drops out warms up slowly from brick pink to orange.
+func _test_cobra_lamps() -> void:
+	var recs: Array = _builder.info["cobra"]
+	_check(recs.size() >= 12 and recs.size() <= 16, "cobra lamps: %d (want 12..16)" % recs.size())
+	var dead := 0
+	var alive := 0
+	for l in recs:
+		dead += 1 if l["dead"] else 0
+		alive += 1 if l["flicker"] else 0
+		var x: float = l["x"]
+		var z: float = l["z"]
+		var on_wall := false
+		for r in _builder.info["rects"]:
+			if String(r["id"]) != String(l["id"]):
+				continue
+			var inside := x > r["x0"] - 0.05 and x < r["x1"] + 0.05 and z > r["z0"] - 0.05 and z < r["z1"] + 0.05
+			var edge := absf(x - r["x0"]) < 0.05 or absf(x - r["x1"]) < 0.05 or absf(z - r["z0"]) < 0.05 or absf(z - r["z1"]) < 0.05
+			on_wall = on_wall or (inside and edge)
+		_check(on_wall, "cobra lamp %s at (%.1f, %.1f) is not on a wall face" % [l["id"], x, z])
+		_check(float(l["y"]) >= 2.0 and float(l["y"]) <= 6.5, "cobra lamp %s at height %.1f" % [l["id"], l["y"]])
+		for d in _builder.info["doors"]:
+			var c: float = x if d["axis"] == "z" else z  # the wall line the door is in
+			var along: float = z if d["axis"] == "z" else x
+			if absf(c - float(d["c"])) < 0.5 and along > float(d["a"]) - 0.15 and along < float(d["b"]) + 0.15:
+				_fail("cobra lamp %s at (%.1f, %.1f) hangs over a door" % [l["id"], x, z])
+	var share := float(dead) / float(recs.size())
+	_check(share > 0.1 and share < 0.45, "cobra dead share %.2f (want about 0.25)" % share)
+	_check(alive >= 2 and alive <= 3, "cobra: %d alive lamps (want 2..3)" % alive)
+	var nodes := 0
+	for zn in _builder.zone_nodes:
+		for ch in (_builder.zone_nodes[zn] as Node).get_children():
+			nodes += 1 if ch is Depot6LampFlicker else 0
+	_check(nodes >= alive, "cobra: %d flicker nodes for %d alive lamps" % [nodes, alive])
+	# warm-up: out, then pink, then slowly orange
+	var pal: Script = load("res://scripts/palette.gd")
+	var warm: Color = pal.BRICK
+	var lit: Color = pal.SODIUM_LAMP
+	var lamp := Depot6LampFlicker.new()
+	lamp.setup(Vector3(0.2, 0.03, 0.4), {"steady": [5.0, 6.0], "burstFor": [0.4, 0.5], "dropShare": 0.0, "off": [1.0, 1.0], "warmupFor": 7.0}, 0.5,
+		{"lit": lit, "warm": warm, "warmupFor": 7.0})
+	lamp.force_out(1.0)
+	lamp._process(1.01)
+	_check(lamp.color().is_equal_approx(warm), "warm-up should start from brick pink, got %s" % lamp.color())
+	lamp._process(3.5)
+	var mid := lamp.color()
+	_check(mid.r > warm.r and mid.g > warm.g and mid.g < lit.g, "warm-up halfway should lie between pink and orange, got %s" % mid)
+	lamp._process(3.6)  # the 7 s are over: full orange
+	_check(lamp.color().is_equal_approx(lit), "after the warm-up the lamp should be full orange, got %s" % lamp.color())
+	lamp.free()
+	print("cobra lamps OK: %d lamps, %d dead, %d alive" % [recs.size(), dead, alive])
