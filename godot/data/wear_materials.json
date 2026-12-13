@@ -26,7 +26,7 @@
       "gas_green":      { "kind": "paint",    "size": 256, "seed": 117, "contrast": 0.55, "mean": 0.88, "metres": 1.0 },
       "guard_green":    { "kind": "canvas",   "size": 256, "seed": 118, "contrast": 0.55, "mean": 0.88, "metres": 0.5 },
       "silicate_brick": { "kind": "silicate", "size": 512, "seed": 119, "contrast": 0.55, "mean": 0.88, "metres": 2.4 },
-      "plaster":        { "kind": "plaster",  "size": 256, "seed": 120, "contrast": 0.55, "mean": 0.88, "metres": 1.5 }
+      "plaster":        { "kind": "plaster",  "size": 512, "seed": 120, "contrast": 0.55, "mean": 0.88, "metres": 3.0 }
     }
   },
   "DEPOT6": {

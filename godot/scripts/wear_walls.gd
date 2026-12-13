@@ -151,8 +151,8 @@ static func brick(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed: i
 				var dirt := (0.2 if not silicate else 0.1) * _s(0.5, 0.85, stain[i])
 				var tv := tone[id]
 				if kind[id] == 1:
-					tv = 0.12
-					_lean(tint, i, greybrick, 0.85)
+					tv = 0.0  # a grey brick plugged in, not a dark hole
+					_lean(tint, i, greybrick, 0.5)
 				elif kind[id] == 2:
 					tv = 0.0  # fresher, paler bricks
 					_lean(tint, i, salt, 0.3)
@@ -224,9 +224,9 @@ static func plaster(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed:
 	for i in n * n:  # chalky: soft blotches, very little grain
 		d[i] = 0.2 * big[i] * big[i] + 0.12 * fine[i] + 0.04 * rng.randf()
 	# Flakes: crisp irregular holes where the grey plaster under the wash shows; the two big ones show a few bricks.
-	var flakes := 7
+	var flakes := int(round(7.0 * s * s * 0.5))  # same density per square metre on a bigger tile (fewer visible repeats)
 	for f in flakes:
-		var big_one := f < 2
+		var big_one := f < 3
 		var cx := rng.randf() * n
 		var cy := rng.randf() * n
 		var rad := (rng.randf_range(32.0, 40.0) if big_one else rng.randf_range(10.0, 24.0)) * s
@@ -244,9 +244,10 @@ static func plaster(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed:
 				if bricks:
 					var bx := x - int(cx)
 					var by := y - int(cy)
-					var lx := posmod(bx + (posmod(by / 9, 2)) * 12, 24)
-					var ly := posmod(by, 9)
-					if lx < 2 or ly < 1:
+					var bh := int(9 * s)
+					var lx := posmod(bx + (posmod(by / bh, 2)) * int(12 * s), int(24 * s))
+					var ly := posmod(by, bh)
+					if lx < int(2 * s) or ly < int(s):
 						d[i] = 0.55
 						_lean(tint, i, grey, 0.7)
 					else:
@@ -262,8 +263,8 @@ static func plaster(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed:
 		WearTiles._crack(d, n, Vector2(rng.randf() * n, rng.randf() * n), int(rng.randf_range(n / 6.0, n / 3.5)), 0.55, rng, 0.08)
 
 static func _brick_hash(x: int, y: int, f: int) -> float:
-	# Which 24x9 cell of a flake shows a brick: stable per cell, not per pixel.
-	var h := (x / 12) * 73856093 ^ (y / 9) * 19349663 ^ f * 83492791
+	# Which 48x18 cell of a flake shows a brick: stable per cell, not per pixel.
+	var h := (x / 24) * 73856093 ^ (y / 18) * 19349663 ^ f * 83492791
 	return float(absi(h) % 1000) / 1000.0
 
 # ---- concrete extras: rust streaks, spalled patches, faint salt (kept subtle: floors use it too) ----

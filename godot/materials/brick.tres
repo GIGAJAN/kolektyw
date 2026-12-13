@@ -4,9 +4,9 @@
 
 ; Palette.BRICK (#8a4a35): Brick of the barrel stove. Palette colour x dirty tiling texture (brick, 2.4 m per tile; data/wear_materials.json).
 [resource]
-albedo_color = Color(0.6664, 0.3461, 0.2407, 1)
+albedo_color = Color(0.6661, 0.3459, 0.2407, 1)
 metadata/palette_hex = "8a4a35"
-metadata/lift = Vector3(1.5805, 1.4333, 1.3264)
+metadata/lift = Vector3(1.5784, 1.4322, 1.3263)
 albedo_texture = ExtResource("1_tex")
 roughness = 0.9
 metallic_specular = 0.2
