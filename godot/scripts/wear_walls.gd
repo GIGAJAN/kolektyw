@@ -242,6 +242,7 @@ static func plaster(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed:
 	var grey := _toward(Palette.PLASTER, Palette.CONCRETE)
 	var red := _toward(Palette.PLASTER, Palette.BRICK_RED)
 	var dirty := _toward(Palette.PLASTER, Palette.CONCRETE_DARK)
+	var brown := _toward(Palette.PLASTER, Palette.DIRT)  # grey-brown grime and damp
 	for i in n * n:  # chalky: soft blotches, very little grain
 		d[i] = 0.2 * big[i] * big[i] + 0.12 * fine[i] + 0.04 * rng.randf()
 	# Flakes: crisp irregular holes where the grey plaster under the wash shows; the two big ones show a few bricks.
@@ -277,8 +278,13 @@ static func plaster(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed:
 				else:
 					d[i] = 0.32 + 0.15 * fine[i]
 					_lean(tint, i, grey, 0.55)
+	# Grime: soot and dust washed down into tall smears (as on the brick), leaning grey-brown.
+	_smears(d, tint, n, seed + 7, 0.3, brown, 0.45)
+	# Damp stains: a few big soft grey-brown blotches (leaking roof, wet wall).
+	for k in int(round(3.0 * s * s * 0.5)):
+		_soft(d, tint, n, rng.randf() * n, rng.randf() * n, rng.randf_range(30.0, 55.0) * s, rng.randf_range(20.0, 40.0) * s, 0.35, 0.8, brown, 0.5, big)
 	# Dirty smudges at hand height: wide, low, soft.
-	for k in 6:
+	for k in int(round(6.0 * s * s * 0.5)):
 		_soft(d, tint, n, rng.randf() * n, rng.randf() * n, rng.randf_range(10.0, 20.0) * s, rng.randf_range(4.0, 8.0) * s, 0.5, 0.7, dirty, 0.3, big)
 	for k in 3:  # hairline crack network
 		WearTiles._crack(d, n, Vector2(rng.randf() * n, rng.randf() * n), int(rng.randf_range(n / 6.0, n / 3.5)), 0.55, rng, 0.08)
