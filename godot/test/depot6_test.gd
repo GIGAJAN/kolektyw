@@ -345,8 +345,12 @@ func _test_cobra_lamps() -> void:
 		for r in _builder.info["rects"]:
 			if String(r["id"]) != String(l["id"]):
 				continue
-			var inside := x > r["x0"] - 0.05 and x < r["x1"] + 0.05 and z > r["z0"] - 0.05 and z < r["z1"] + 0.05
-			var edge := absf(x - r["x0"]) < 0.05 or absf(x - r["x1"]) < 0.05 or absf(z - r["z0"]) < 0.05 or absf(z - r["z1"]) < 0.05
+			var x0: float = r["x0"]
+			var x1: float = r["x1"]
+			var z0: float = r["z0"]
+			var z1: float = r["z1"]
+			var inside: bool = x > x0 - 0.05 and x < x1 + 0.05 and z > z0 - 0.05 and z < z1 + 0.05
+			var edge: bool = absf(x - x0) < 0.05 or absf(x - x1) < 0.05 or absf(z - z0) < 0.05 or absf(z - z1) < 0.05
 			on_wall = on_wall or (inside and edge)
 		_check(on_wall, "cobra lamp %s at (%.1f, %.1f) is not on a wall face" % [l["id"], x, z])
 		_check(float(l["y"]) >= 2.0 and float(l["y"]) <= 6.5, "cobra lamp %s at height %.1f" % [l["id"], l["y"]])
