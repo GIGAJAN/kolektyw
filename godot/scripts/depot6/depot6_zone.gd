@@ -9,6 +9,7 @@ var merge := Depot6Merge.new()
 var boxes: Array = []  # colliders: [centre Vector3, size Vector3, yaw float, pitch float]
 var tris := 0
 var lamp_nodes: Array = []  # flickering lamp bulbs (own mesh + material): [{pos, size, flicker, seed}] (#466)
+var lights: Array = []  # weak real downward lights of cobra lamps: [{pos, cfg}] (#478)
 var meshes := 0
 var _shapes := {}  # size key -> shared BoxShape3D
 
@@ -150,6 +151,10 @@ func finish(parent: Node3D, range_end: float, margin: float, cast_shadow := true
 		lamp.setup(ln["size"], ln["flicker"], float(ln["seed"]), ln.get("opts", {}))
 		node.add_child(lamp)
 		meshes += 1
+	for lt in lights:  # parented to the zone node, so they switch off with the zone
+		var sl := Depot6CobraLamps.make_light(lt["cfg"])
+		sl.position = lt["pos"]
+		node.add_child(sl)
 	if not boxes.is_empty():
 		var body := StaticBody3D.new()
 		body.name = "Colliders"

@@ -1,5 +1,5 @@
 # Depot 6 (#478): sodium "cobra" street lamps bolted to building walls: wall plate, bent pipe arm, an elongated cobra housing and a
-# glowing glass underneath, plus a faint orange pool on the ground. Fake glow only, no Light nodes (DEPOT6_BUILD.md 3.7).
+# glowing glass underneath, plus a weak real SpotLight3D pointing down (no shadows, DEPOT6_BUILD.md 3.7: the cobra lamps are the exception).
 # Most lamps are merged into the zone of their building; the few 'alive' ones keep their glass as an own node (Depot6LampFlicker:
 # stutter, drop-out, slow warm-up from brick pink). Numbers and the lamp list: data/depot6/lamps.json. Reference: src/raid/depotLamp.js.
 class_name Depot6CobraLamps
@@ -92,16 +92,26 @@ static func _lamp(zone: Depot6Zone, p: Vector2, out: Vector2, y: float, m: Dicti
 			"opts": {"lit": (Pal.SODIUM_LAMP as Color).darkened(0.35), "warm": (Pal.BRICK as Color).darkened(0.35), "warmupFor": float(lamps["flicker"]["warmupFor"])}})
 	else:
 		box.call(-gw, gw, g0, g0 + gl, hy0 - gt, hy0, GLOW)
-	# faint orange pool on the ground, clipped at the wall so it does not poke into the building
-	var pl: Dictionary = lamps["pool"]
-	var pr := float(pl["r"])
-	var py := float(pl["y"])
-	var oc := g0 + gl / 2.0
-	for step in 2:
-		var rr := pr if step == 0 else pr * 0.5
-		var pts := PackedVector2Array()
-		for i in 10:
-			var a := TAU * (float(i) + 0.5) / 10.0
-			var o := maxf(oc + cos(a) * rr, 0.1)
-			pts.append(p + out * o + along * (sin(a) * rr))
-		mg.prism(pts, py + 0.008 * step, py + 0.008 * float(step + 1), String(pl["col" if step == 0 else "col2"]) + "@glow")
+	# weak real light straight down from the glass; no shadows, so it does not count against the shadowed-light budget
+	var lp := Vector3(centre.x, hy0 - gt - 0.03, centre.y)
+	if flicker:
+		zone.lamp_nodes[zone.lamp_nodes.size() - 1]["opts"]["light"] = lamps["light"]
+	else:
+		zone.lights.append({"pos": lp, "cfg": lamps["light"]})
+
+# A shadowless orange spot looking straight down (-Z turned to -Y). cfg = lamps.json "light". Fades out with distance.
+static func make_light(cfg: Dictionary) -> SpotLight3D:
+	var sl := SpotLight3D.new()
+	sl.set_meta("cobra", true)  # the test finds the lights by this (sibling names get renamed)
+	sl.rotation_degrees = Vector3(-90, 0, 0)
+	sl.light_color = Pal.SODIUM_LAMP
+	sl.light_energy = float(cfg["energy"])
+	sl.spot_range = float(cfg["range"])
+	sl.spot_angle = float(cfg["angle"])
+	sl.spot_attenuation = float(cfg["attenuation"])
+	sl.spot_angle_attenuation = float(cfg["angleAttenuation"])
+	sl.shadow_enabled = false
+	sl.distance_fade_enabled = true
+	sl.distance_fade_begin = float(cfg["fadeBegin"])
+	sl.distance_fade_length = float(cfg["fadeLength"])
+	return sl

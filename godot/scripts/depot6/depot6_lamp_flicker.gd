@@ -13,6 +13,9 @@ var _state := "steady"  # steady | burst | out | warm (warm only when opts "warm
 var _warm := Color.BLACK
 var _warm_for := 0.0
 var _on := true
+var _light: SpotLight3D  # optional (#478): the real light under the glass follows it
+var _light_full := 0.0
+var _light_col := Color.WHITE
 var _snap := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -31,6 +34,12 @@ func setup(size: Vector3, timing: Dictionary, seed_v: float, opts := {}) -> void
 	_warm = opts.get("warm", _lit)
 	_warm_for = float(opts.get("warmupFor", 0.0))
 	_mat.albedo_color = _lit
+	if opts.has("light"):
+		_light = Depot6CobraLamps.make_light(opts["light"])
+		_light_full = _light.light_energy
+		_light_col = _light.light_color
+		_light.position = Vector3(0, -0.03, 0)
+		add_child(_light)
 	material_override = _mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rng.seed = int(seed_v * 100000.0) + 7
@@ -43,6 +52,18 @@ func _range(key: String) -> float:
 func _set_on(v: bool) -> void:
 	_on = v
 	_mat.albedo_color = _lit if v else Pal.STEEL_DARK
+	_sync_light(1.0 if v else 0.0)
+
+# The light follows the glass: off when it is off, during the warm-up from dull pink at low energy up to full (k = 0..1).
+func _sync_light(k: float) -> void:
+	if _light == null:
+		return
+	_light.visible = k > 0.0
+	_light.light_energy = _light_full * (0.15 + 0.85 * k if _state == "warm" else k)
+	_light.light_color = (_warm if _warm_for > 0.0 else _light_col).lerp(_light_col, k) if _state == "warm" else _light_col
+
+func light() -> SpotLight3D:
+	return _light
 
 func color() -> Color:
 	return _mat.albedo_color
@@ -61,7 +82,9 @@ func _process(delta: float) -> void:
 			_set_on(not _on)
 			_snap = _rng.randf_range(0.03, 0.16)
 	if _state == "warm":  # slow warm-up: from dull pink to full orange
-		_mat.albedo_color = _warm.lerp(_lit, pow(clampf(1.0 - _left / _warm_for, 0.0, 1.0), 2.0))
+		var k := pow(clampf(1.0 - _left / _warm_for, 0.0, 1.0), 2.0)
+		_mat.albedo_color = _warm.lerp(_lit, k)
+		_sync_light(maxf(k, 0.001))
 	if _left > 0.0:
 		return
 	if _state == "out" and _warm_for > 0.0:
@@ -69,6 +92,7 @@ func _process(delta: float) -> void:
 		_on = true
 		_left = _warm_for
 		_mat.albedo_color = _warm
+		_sync_light(0.001)
 		return
 	match _state:
 		"steady":

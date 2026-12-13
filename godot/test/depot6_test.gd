@@ -7,6 +7,7 @@
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
+const Pal := preload("res://scripts/palette.gd")
 const MAX_BUILD_MS := 1500.0
 
 var _fails: Array[String] = []
@@ -331,6 +332,12 @@ func _test_warehouse() -> void:
 
 # Sodium cobra lamps (#478): plates sit on a wall face, never over a door or gate gap; some dead, a few alive (own nodes); an alive lamp
 # that drops out warms up slowly from brick pink to orange.
+func _collect_spots(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is SpotLight3D and c.has_meta("cobra"):
+			out.append(c)
+		_collect_spots(c, out)
+
 func _test_cobra_lamps() -> void:
 	var recs: Array = _builder.info["cobra"]
 	_check(recs.size() >= 12 and recs.size() <= 16, "cobra lamps: %d (want 12..16)" % recs.size())
@@ -367,20 +374,37 @@ func _test_cobra_lamps() -> void:
 		for ch in (_builder.zone_nodes[zn] as Node).get_children():
 			nodes += 1 if ch is Depot6LampFlicker else 0
 	_check(nodes >= alive, "cobra: %d flicker nodes for %d alive lamps" % [nodes, alive])
+	# real lights: one shadowless orange spot looking down per working lamp, none on dead ones
+	var spots: Array = []
+	_collect_spots(_builder, spots)
+	var working := recs.size() - dead
+	_check(spots.size() == working, "cobra: %d spot lights for %d working lamps" % [spots.size(), working])
+	_check(spots.size() <= 12, "cobra: %d real lights (want <= 12)" % spots.size())
+	for sl in spots:
+		var s3: SpotLight3D = sl
+		_check(not s3.shadow_enabled, "cobra light casts shadows")
+		_check(s3.light_color.is_equal_approx(Pal.SODIUM_LAMP), "cobra light is not sodium orange: %s" % s3.light_color)
+		_check((-s3.global_transform.basis.z).dot(Vector3.DOWN) > 0.99, "cobra light does not point down")
+		_check(s3.distance_fade_enabled, "cobra light has no distance fade")
 	# warm-up: out, then pink, then slowly orange
 	var pal: Script = load("res://scripts/palette.gd")
 	var warm: Color = pal.BRICK
 	var lit: Color = pal.SODIUM_LAMP
+	var lamps_cfg: Dictionary = GameData.load_data("depot6/lamps")
 	var lamp := Depot6LampFlicker.new()
 	lamp.setup(Vector3(0.2, 0.03, 0.4), {"steady": [5.0, 6.0], "burstFor": [0.4, 0.5], "dropShare": 0.0, "off": [1.0, 1.0], "warmupFor": 7.0}, 0.5,
-		{"lit": lit, "warm": warm, "warmupFor": 7.0})
+		{"lit": lit, "warm": warm, "warmupFor": 7.0, "light": lamps_cfg["light"]})
 	lamp.force_out(1.0)
+	_check(lamp.light().light_energy == 0.0 and not lamp.light().visible, "the light should be off while the lamp is out")
 	lamp._process(1.01)
+	var e0 := lamp.light().light_energy
+	_check(e0 > 0.0 and e0 < 0.3 * float(lamps_cfg["light"]["energy"]), "warm-up light should start weak, got %.2f" % e0)
 	_check(lamp.color().is_equal_approx(warm), "warm-up should start from brick pink, got %s" % lamp.color())
 	lamp._process(3.5)
 	var mid := lamp.color()
 	_check(mid.r > warm.r and mid.g > warm.g and mid.g < lit.g, "warm-up halfway should lie between pink and orange, got %s" % mid)
 	lamp._process(3.6)  # the 7 s are over: full orange
+	_check(is_equal_approx(lamp.light().light_energy, float(lamps_cfg["light"]["energy"])), "after the warm-up the light should be at full energy")
 	_check(lamp.color().is_equal_approx(lit), "after the warm-up the lamp should be full orange, got %s" % lamp.color())
 	lamp.free()
 	print("cobra lamps OK: %d lamps, %d dead, %d alive" % [recs.size(), dead, alive])
