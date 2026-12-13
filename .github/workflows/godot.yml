@@ -103,6 +103,9 @@ jobs:
           godot --headless --path godot -s res://test/wear_layers_test.gd 2>&1 | tee wear_layers.log
           if ! grep -q "^WEAR_LAYERS OK" wear_layers.log; then echo "::error::no WEAR_LAYERS OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" wear_layers.log; then echo "::error::errors in the wear_layers log"; exit 1; fi
+          godot --headless --path godot -s res://test/js_bricks_test.gd 2>&1 | tee js_bricks.log
+          if ! grep -q "^JS_BRICKS OK" js_bricks.log; then echo "::error::no JS_BRICKS OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" js_bricks.log; then echo "::error::errors in the js_bricks log"; exit 1; fi
           godot --headless --path godot -s res://test/ps1_gallery_test.gd 2>&1 | tee ps1_gallery.log
           if ! grep -q "^PS1_GALLERY OK" ps1_gallery.log; then echo "::error::no PS1_GALLERY OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" ps1_gallery.log; then echo "::error::errors in the ps1_gallery log"; exit 1; fi

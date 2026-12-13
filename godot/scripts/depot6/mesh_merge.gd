@@ -27,6 +27,13 @@ static func material(colour: String) -> Material:
 			return material("CONCRETE")
 		_materials[colour] = lm
 		return lm
+	if colour.begins_with("js:"):  # JS-depot style painted brick (#483): shared world-triplanar material, baked by tools/bake_js_bricks.gd
+		var jm := load("res://materials/js/%s.tres" % colour.trim_prefix("js:")) as Material
+		if jm == null:
+			push_error("Depot6Merge: no JS brick material '%s'" % colour)
+			return material("CONCRETE")
+		_materials[colour] = jm
+		return jm
 	if colour.begins_with("ps1:"):  # PS1 texture pack (#472): shared world-triplanar material, no UVs needed
 		var p := load("res://materials/ps1/%s.tres" % colour.trim_prefix("ps1:")) as Material
 		if p == null:
