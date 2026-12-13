@@ -27,7 +27,8 @@ func _initialize() -> void:
 				sum += v
 		if hi - lo < 0.1:
 			return _fail("%s is nearly flat (spread %.3f)" % [name, hi - lo])
-		if sum / 4096.0 < 0.8:
+		# uniformLift materials (sooty brick) are meant to be darker and greyer; the bake's lift brings the brightness back.
+		if sum / 4096.0 < (0.7 if bool(m.get("uniformLift", false)) else 0.8):
 			return _fail("%s is too dark on average (%.3f): the wall colour would change" % [name, sum / 4096.0])
 		# Seamless: the step across the wrap-around must be about as small as the steps inside (patterned kinds have crisp lines, hence the slack).
 		var edge := 0.0

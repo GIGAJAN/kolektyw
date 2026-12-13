@@ -24,6 +24,11 @@ func _initialize() -> void:
 		var img := WearTiles.bake(String(m["kind"]), size, int(m["seed"]), float(m["contrast"]), float(m["mean"]))
 		img.save_png(ProjectSettings.globalize_path(TEX_DIR + "%s.png" % name))
 		var lift := _lift(img)
+		if bool(m.get("uniformLift", false)):
+			# Lift brightness only, not hue: the texture's own tints (soot greying a red wall) stay visible on average,
+			# instead of being undone by making the clean bricks louder.
+			var l := 1.0 / (0.2126 / lift.x + 0.7152 / lift.y + 0.0722 / lift.z)
+			lift = Vector3(l, l, l)
 		_write_material(String(name), m, cfg, lift)
 		var avg := 0.0
 		for y in size:

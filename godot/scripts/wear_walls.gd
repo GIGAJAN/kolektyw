@@ -89,6 +89,7 @@ static func brick(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed: i
 	var grey := _toward(base, Palette.CONCRETE_DARK)
 	var salt := _toward(base, Palette.PLASTER)
 	var greybrick := _toward(Palette.BRICK_RED, Palette.SILICATE)
+	var soot := _toward(base, Palette.FLOOR_DARK)  # dark, grey-green: coal soot
 	var fine := WearTiles._fbm(n, n, seed + 1, 12.0, 2)
 	var stain := WearTiles._fbm(n, n, seed + 2, 40.0, 2)
 	var wob := WearTiles._fbm(n, n, seed + 3, 10.0, 2)
@@ -107,12 +108,12 @@ static func brick(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed: i
 			smear.append(false)
 		else:
 			var t := rng.randf_range(0.1, 0.45)
-			if rng.randf() < 0.12:
-				t += rng.randf_range(0.25, 0.4)  # a sooty brick
+			if rng.randf() < 0.25:
+				t += rng.randf_range(0.3, 0.5)  # a sooty brick (boiler-house smoke, steam locos)
 			tone.append(t)
 			jh.append(2 if rng.randf() < 0.55 else 3)
 			jv.append(2 if rng.randf() < 0.55 else 3)
-			mdepth.append(rng.randf_range(0.0, 0.3) if rng.randf() < 0.25 else rng.randf_range(0.02, 0.15))
+			mdepth.append(rng.randf_range(0.15, 0.45) if rng.randf() < 0.3 else rng.randf_range(0.1, 0.25))  # soot settles in the joints
 			smear.append(rng.randf() < 0.14)
 		kind.append(0)
 	if not silicate:
@@ -182,9 +183,20 @@ static func brick(d: PackedFloat32Array, tint: PackedColorArray, n: int, seed: i
 		# White salt: a few small soft patches (no grid), plus drips running down from some joints.
 		for k in rng.randi_range(3, 5) * maxi(1, n / 512 * 2):
 			_soft(d, tint, n, rng.randf() * n, rng.randf() * n, rng.randf_range(14.0, 34.0), rng.randf_range(10.0, 22.0), 0.0, 1.0, salt, 0.3, wob)
-		for k in 14 * maxi(1, n / 512):
+		for k in 30 * maxi(1, n / 512):  # sooty drips: rain washing soot down the wall
 			var sy := rng.randi_range(0, rows - 1) * rh
-			_streak(d, tint, n, rng.randf() * n, sy + rh, rng.randi_range(10, 40), 1.0, 0.6, grey, 0.4)
+			_streak(d, tint, n, rng.randf() * n, sy + rh, rng.randi_range(20, 90), rng.randf_range(1.0, 3.0), rng.randf_range(0.6, 0.8), soot, 0.5)
+		# Soot: decades of coal smoke, washed down by rain into tall soft vertical smears (noise stretched 4x downwards),
+		# plus a thin grime over everything, so no brick is clean. Lean kept low: a strong grey lean would make the
+		# bake lift (average = palette colour) push the clean bricks to a loud orange.
+		var q := n / 4
+		var smoke := WearTiles._fbm(n, q, seed + 5, n / 10.0, 3)
+		for y in n:
+			for x in n:
+				var i := y * n + x
+				var a := 0.25 + 0.75 * _s(0.4, 0.8, WearTiles._sample(smoke, n, q, x, y / 4.0))
+				d[i] = minf(1.0, d[i] + 0.28 * a)
+				_lean(tint, i, soot, 0.3 * a)
 	else:
 		# Rain streaks (soft, grey) and a little dirt along the bottom of courses.
 		for k in 16 * maxi(1, n / 512):
