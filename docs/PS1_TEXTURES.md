@@ -22,7 +22,25 @@ Picture of all of them: `docs/img/ps1_pack.png` (each tiled 2x2, name and size u
 | `eternit_corrugated` | grey fibre-cement corrugated roof, 6 waves per tile, moss and lichen | 1.06 | 128 |
 | `tin_corrugated_rust` | rusty corrugated tin over faded green paint, 10 waves per tile | 0.76 | 64 |
 
-Stage 2 adds metal (doors, plate, tread plate, galvanised), windows, floors, ground and a gallery scene to walk along the samples.
+## Stage 2: metal, windows, floors (12)
+
+| Name | What for | Metres per tile | px |
+|---|---|---|---|
+| `steel_door_green` | green-painted steel door sheet, chipped to primer and rust, rivet seams | 1.5 | 128 |
+| `sheet_rust` | flat rusty steel sheet, streaks, pits, bare scrapes | 1.0 | 64 |
+| `sheet_checker` | tread plate (riflowana), worn shiny ridges, dirt in grooves | 0.5 | 64 |
+| `sheet_galvanized` | galvanised sheet (ocynkowana), spangles, white oxide, rust spots | 0.8 | 64 |
+| `window_steel_grid` | industrial steel window, 4x4 opaque dirty panes, some broken or boarded | 1.2 | 128 |
+| `glass_block` | glass blocks (luksfery), 4x4 blocks of 20 cm, wavy greenish glass | 0.8 | 64 |
+| `concrete_oil` | concrete floor, 1 m slabs with joints, oil stains, cracks | 2.0 | 128 |
+| `terrazzo` | terrazzo (lastryko), grey with coloured chips, cracks | 0.8 | 64 |
+| `linoleum_worn` | green linoleum worn through to concrete along a walking path | 1.0 | 64 |
+| `parquet_herringbone` | herringbone parquet (jodelka), varnished oak, missing staves | 0.8 | 64 |
+| `boards_painted` | floor boards painted brown-red and ochre, worn on the walkway | 1.0 | 64 |
+| `terracotta` | terracotta (terakota) 15 cm floor tiles, dirty grout, chips | 0.6 | 64 |
+
+Recipes: `ps1_metal.gd` (metal, windows), `ps1_floors.gd`. Damage is always a threshold on its own noise, so the `_light` / `_heavy` wear variants grow from the same spots. Ground, Metro and the gallery scene come in the next commits.
+
 
 ## Wear variants (light and heavy)
 

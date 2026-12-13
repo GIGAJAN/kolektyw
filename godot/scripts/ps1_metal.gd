@@ -37,18 +37,18 @@ static func steel_door_green(n: int, seed: int, wear := 1.0) -> PackedFloat32Arr
 	for y in n:
 		for x in n:
 			var i := y * n + x
-			var v := 1.7 + base[i] * 1.1 + (Ps1Draw.hash01(x, 0, seed) - 0.5) * 0.5
-			var sx := x % 64
-			var sy := y % 64
+			var v := 1.3 + base[i] * 1.2 + (Ps1Draw.hash01(x, 0, seed) - 0.5) * 0.5
+			var sx := (x + 32) % 64 # seams away from the tile edge, so it tiles without a visible seam
+			var sy := (y + 32) % 64
 			if sx == 0 or sy == 0:
 				v = 1.0
 			elif sx == 1 or sy == 1:
 				v = 3.0
 			if (sx % 16 == 8 and sy >= 5 and sy <= 6) or (sy % 16 == 8 and sx >= 5 and sx <= 6):
 				v = 3.0 if (sx % 2 == 1 or sy % 2 == 1) else 1.0
-			if hit(chip[i], 0.68, wear):
+			if hit(chip[i], 0.75, wear):
 				v = 4.0 + (rustn[i] - 0.4) * 2.0 if rustn[i] > 0.45 else 6.0
-			elif hit(chip[i], 0.64, wear):
+			elif hit(chip[i], 0.72, wear):
 				v = 1.0
 			elif drip[i] > 0.5 and rustn[i] > 0.4:
 				v = 4.0 + (rustn[i] - 0.4)

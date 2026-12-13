@@ -32,9 +32,11 @@ static func concrete_oil(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 		for x in n:
 			var i := y * n + x
 			var v := 3.4 + (nz[i] - 0.5) * 1.8 + (fine[i] - 0.5) * 0.7
-			if x % half < 2 or y % half < 2:
-				v = 2.0 if (x % half == 0 or y % half == 0) else 3.0
-			var o := Ps1Metal.soft(oil[i], 0.6, 0.78, wear)
+			var jx := (x + half / 2) % half # joints away from the tile edge (no visible seam)
+			var jy := (y + half / 2) % half
+			if jx < 2 or jy < 2:
+				v = 2.0 if (jx == 0 or jy == 0) else 3.0
+			var o := Ps1Metal.soft(oil[i], 0.68, 0.84, wear)
 			if o > 0.0 and crk[i] == 0.0:
 				v = lerpf(v, 1.0 if o > 0.45 else 2.0, minf(1.0, o * 2.0))
 				if o > 0.95:
@@ -82,8 +84,6 @@ static func linoleum_worn(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 		for x in n:
 			var i := y * n + x
 			var v := 0.7 + marble[i] * 2.0
-			if x == 0:
-				v = 0.0
 			# Distance from the path centre line (x = n/2), wobbled by noise so the edge is ragged.
 			var path := 1.0 - absf(float(x) - n * 0.5) / (n * 0.34) + (wearn[i] - 0.5) * 0.9
 			var worn_through := Ps1Metal.hit(path, 0.62, wear)
