@@ -1,7 +1,7 @@
 # First-person player (port of src/raid/playerControls.js, phase 1b).
 # Walk / run / crouch / jump / flashlight. All numbers from data/player.json (PLAYER) and data/flashlight.json.
 # Also: stair stepping (player_stairs.gd), ledge climb (player_ledge.gd), lean (player_lean.gd), slide (player_slide.gd), coyote time and
-# a jump buffer. Later (not ported yet): prone, window vault, ladders, load weight.
+# a jump buffer. ladders (player_ladder.gd). Later (not ported yet): prone, window vault, load weight.
 extends CharacterBody3D
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -16,6 +16,7 @@ const StairsScript := preload("res://scripts/player_stairs.gd")
 const LedgeScript := preload("res://scripts/player_ledge.gd")
 const LeanScript := preload("res://scripts/player_lean.gd")
 const SlideScript := preload("res://scripts/player_slide.gd")
+const LadderScript := preload("res://scripts/player_ladder.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -64,6 +65,9 @@ var _stairs: StairsScript
 var _ledge: LedgeScript
 var _lean: LeanScript
 var _slide: SlideScript
+var _ladder: LadderScript
+var ladder_active: bool:  # read by Ladder to hide its prompt while climbing
+	get: return _ladder != null and _ladder.active
 var _slide_roll := 0.0   # eased camera tilt of the slide
 var _lean_want := Vector2.ZERO  # x: -1 left .. 1 right, y: 0..1 forward (Alt + A / D / W)
 var _stamina := 1.0
@@ -94,6 +98,7 @@ func _ready() -> void:
 	_ledge = LedgeScript.new(_cfg)
 	_lean = LeanScript.new(_cfg)
 	_slide = SlideScript.new(_cfg)
+	_ladder = LadderScript.new(_cfg)
 	_eye = _eye_stand
 	_base_fov = _camera.fov
 	_apply_capsule(false)
@@ -363,6 +368,9 @@ func _physics_process(delta: float) -> void:
 	if _ledge.active:
 		_climb_tick(delta)
 		return
+	if _ladder.active:
+		_ladder_tick(delta)
+		return
 	_jump_buf = maxf(0.0, _jump_buf - delta)
 	if on_floor:
 		_coyote = _coyote_time
@@ -511,6 +519,38 @@ func _climb_tick(delta: float) -> void:
 	_update_arm_pullback(delta)
 	if _hands != null:
 		_hands.call("set_walk", _bob_amt * _bob_scale(), _bob_phase)
+
+# Grab a ladder (called by Ladder's Interactable). From the ground you start at the bottom, from the walkway at the top.
+func start_climb(ladder: Node3D) -> void:
+	if _ladder.active or _ledge.active:
+		return
+	_crouch_toggle = false
+	_slide.stop()
+	if _crouched:
+		_apply_capsule(false)
+	_lean_want = Vector2.ZERO
+	_ladder.start(self, ladder)
+	_ladder_tick(0.0)
+
+# On a ladder: W up, S down, E lets go; nothing else moves you (the mouse still looks).
+func _ladder_tick(delta: float) -> void:
+	var dir := _axis("move_back", "move_forward")
+	var res: int = _ladder.tick(self, delta, dir, Input.is_action_pressed("interact"))
+	_lean_want = Vector2.ZERO
+	_hover = 0.0
+	_peak_y = global_position.y
+	_launch_y = global_position.y
+	_was_on_floor = res != LadderScript.Result.LET_GO
+	_coyote = 0.0
+	if res == LadderScript.Result.TOP or res == LadderScript.Result.BOTTOM:
+		_coyote = _coyote_time
+	if _ladder.active and _ladder.stepped >= 0.5:  # a rung sound every ~0.5 m, quieter than walking
+		_ladder.stepped = 0.0
+		_step_sound(float(_raid_sounds("player")["walkVolume"]) * 0.6)
+	_update_camera(delta, false)
+	_update_arm_pullback(delta)
+	if _hands != null:
+		_hands.call("set_walk", 0.0, _bob_phase)
 
 # Slide: C or Ctrl while sprinting (see player_slide.gd). Returns true if a slide started.
 func _try_slide(by_ctrl: bool) -> bool:
