@@ -32,7 +32,7 @@
     "BRICK_RED": "brick", "BRICK_DARK": "brick", "BRICK": "brick", "SILICATE": "brick",
     "_variantsComment": "Brick walls (#466 feedback): a colour listed here picks one PS1 material per wall piece from this list by a stable hash (index = hash x list length, so repeated names weight the pick). Bricks are twice as big: scale = factor on the tile size of the PS1 material (and its _light/_heavy variants).",
     "variants": {
-      "BRICK_RED": ["layer:brick_wall"],
+      "BRICK_RED": ["layer:brick_weathered"],
       "BRICK_DARK": ["ps1:chimney_brick_sooty"],
       "SILICATE": ["ps1:brick_silicate_light", "ps1:brick_silicate", "ps1:brick_silicate", "ps1:brick_silicate_heavy", "ps1:brick_silicate_heavy", "ps1:brick_silicate_heavy"]
     },

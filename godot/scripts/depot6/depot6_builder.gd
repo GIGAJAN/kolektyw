@@ -27,10 +27,6 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
 	_build()
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
-	if OS.is_debug_build():  # F10 = next brick wall look (#481)
-		var ld := preload("res://scripts/depot6/layer_debug.gd").new()
-		ld.name = "LayerDebug"
-		add_child(ld)
 	var meshes := 0
 	var tris := 0
 	var cols := 0

@@ -147,13 +147,33 @@ static func brick(e: Dictionary) -> Image:
 					c = c.lightened(0.05)
 				elif ry == bh_row - mortar_px - 1:
 					c = c.darkened(0.06)
-				# chipped corner: a few pixels show the mortar-grey core
+				# chipped corner: a recessed break (darker than the mortar) with a 1 px lighter fresh-brick rim, so it reads in the dark
+				var chip_dark := float(e.get("chipDark", 0.0))
+				var rim := c.lightened(float(e.get("chipRim", 0.0)))
 				if _h(bid_a, prow, seed + 41) < float(e["chipChance"]):
 					var cp := int(e["chipPx"])
 					var cx := 0 if _h(bid_a, prow, seed + 43) < 0.5 else bw_c - 1
 					var dx := (rx - cx) if cx == 0 else (cx - rx)
 					if dx + ry < cp and ry < cp:
-						c = c.lerp(mortar * 0.9, 0.7)
+						c = c.lerp(mortar * (chip_dark if chip_dark > 0.0 else 0.9), 0.7 if chip_dark <= 0.0 else 0.9)
+					elif chip_dark > 0.0 and dx + ry == cp and ry <= cp and dx >= 0:
+						c = rim
+				# chips along the long edges: a run of 4..10 px, 2 px deep, same break + rim look
+				var ech := float(e.get("edgeRunChance", 0.0))
+				if ech > 0.0:
+					var run := 4 + int(_h(bid_a, prow, seed + 101) * 7.0)
+					var start := 3 + int(_h(bid_a, prow, seed + 103) * maxf(bw_c - run - 6, 1.0))
+					var bot := ry >= bh_row - mortar_px - 3
+					if _h(bid_a, prow, seed + 105) < ech and rx >= start and rx < start + run:
+						var depth_e := (bh_row - mortar_px - 1 - ry) if bot else ry
+						if _h(bid_a, prow, seed + 107) < 0.5 and not bot and depth_e < 2:
+							c = c.lerp(mortar * chip_dark, 0.9)
+						elif _h(bid_a, prow, seed + 107) < 0.5 and not bot and depth_e == 2:
+							c = rim
+						elif _h(bid_a, prow, seed + 107) >= 0.5 and bot and depth_e < 2:
+							c = c.lerp(mortar * chip_dark, 0.9)
+						elif _h(bid_a, prow, seed + 107) >= 0.5 and bot and depth_e == 2:
+							c = rim
 				# rounded / eroded edges: face pixels near the brick outline fade into the mortar
 				var ex := mini(rx - mortar_px, bw_c - 1 - rx)
 				var ey := mini(ry, bh_row - mortar_px - 1 - ry)

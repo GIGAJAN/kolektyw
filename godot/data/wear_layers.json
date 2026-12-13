@@ -1,69 +1,10 @@
 {
-  "_comment": "Wear-layer shader (#481, docs/STYLE_UNIFICATION_PLAN.md 3a). Calm base textures (many tones around palette hues, NO dirt painted in) + dirt added by shaders/wear_layers.gdshader by world position. Read by scripts/layer_bases.gd, tools/bake_layer_bases.gd (writes materials/layers/) and test/wear_layers_test.gd. base/mortar = Palette constant names; *_px in tile pixels; toneVar/grain/mortarShade are fractions of lightness; hueShift is a tiny warm/cool drift per brick. Brick variants A-E (#481): 'active' = the one depot 6 BRICK_RED walls use; F10 in depot 6 cycles them live. Per-texture 'shader' overrides the shared 'shader' block; 'lumStdMax' = the test's contrast cap.",
-  "active": "brick_red",
+  "_comment": "Wear-layer shader (#481, docs/STYLE_UNIFICATION_PLAN.md 3a). Calm base textures (many tones around palette hues, NO dirt painted in) + dirt added by shaders/wear_layers.gdshader by world position. Read by scripts/layer_bases.gd, tools/bake_layer_bases.gd (writes materials/layers/) and test/wear_layers_test.gd. base/mortar = Palette constant names; *_px in tile pixels; toneVar/grain/mortarShade are fractions of lightness; hueShift is a tiny warm/cool drift per brick. The brick base is brick_weathered (variant C, chosen by people from 5, #481), used by depot 6 BRICK_RED walls. Per-texture 'shader' overrides the shared 'shader' block; 'lumStdMax' = the test's contrast cap.",
   "noise": {
     "size": 128,
     "seed": 4810
   },
   "textures": {
-    "brick_red": {
-      "size": 256,
-      "seed": 481,
-      "metres": 2.0,
-      "base": "BRICK_RED",
-      "mortar": "CONCRETE_DARK",
-      "mortarLift": 1.15,
-      "brickPx": [
-        64,
-        16
-      ],
-      "mortarPx": 3,
-      "toneVar": 0.07,
-      "hueShift": 0.012,
-      "grain": 0.035,
-      "mortarGrain": 0.05,
-      "mortarShade": 0.82,
-      "chipChance": 0.12,
-      "chipPx": 3,
-      "name": "Obecna",
-      "letter": "A"
-    },
-    "brick_mixed": {
-      "letter": "B",
-      "name": "Zróżnicowana",
-      "size": 256,
-      "seed": 482,
-      "metres": 2.0,
-      "bases": [
-        "BRICK_RED",
-        "BRICK_RED",
-        "BRICK_RED",
-        "BRICK_LIGHT",
-        "BRICK_DARK"
-      ],
-      "mortar": "MORTAR_GREY",
-      "mortarLift": 1.0,
-      "brickPx": [
-        64,
-        16
-      ],
-      "mortarPx": 3,
-      "toneVar": 0.14,
-      "hueShift": 0.03,
-      "grain": 0.05,
-      "mortarGrain": 0.06,
-      "mortarShade": 0.85,
-      "chipChance": 0.12,
-      "chipPx": 3,
-      "outlierChance": 0.12,
-      "outlierTone": 0.32,
-      "outlierHue": 0.06,
-      "lumStdMax": 0.1,
-      "shader": {
-        "streakDensity": 0.3,
-        "streakStrength": 0.4
-      }
-    },
     "brick_weathered": {
       "letter": "C",
       "name": "Stara, wypłukana",
@@ -86,10 +27,10 @@
       "mortarGrain": 0.08,
       "mortarShade": 0.78,
       "mortarDepth": 0.16,
-      "chipChance": 0.4,
-      "chipPx": 5,
+      "chipChance": 0.7,
+      "chipPx": 7,
       "cornerRound": 2,
-      "edgeChip": 0.22,
+      "edgeChip": 0.35,
       "lumStdMax": 0.09,
       "shader": {
         "macroAmount": 0.17,
@@ -102,84 +43,10 @@
         ],
         "streakDensity": 0.28,
         "streakStrength": 0.14
-      }
-    },
-    "brick_industrial": {
-      "letter": "D",
-      "name": "Przemysłowa, ciemna",
-      "size": 256,
-      "seed": 484,
-      "metres": 2.0,
-      "bases": [
-        "BRICK_DARK",
-        "BRICK_SOOT",
-        "BRICK_SOOT",
-        "BRICK_DARK"
-      ],
-      "mortar": "MORTAR_DARK",
-      "mortarLift": 1.0,
-      "brickPx": [
-        64,
-        16
-      ],
-      "mortarPx": 2,
-      "toneVar": 0.08,
-      "hueShift": 0.015,
-      "grain": 0.04,
-      "mortarGrain": 0.05,
-      "mortarShade": 0.85,
-      "chipChance": 0.08,
-      "chipPx": 2,
-      "lumStdMax": 0.08,
-      "shader": {
-        "grimeHeight": 1.2,
-        "grimeStrength": 0.92,
-        "grimeTint": [
-          0.3,
-          0.28,
-          0.28
-        ],
-        "streakDensity": 0.3,
-        "streakStrength": 0.45
       },
-      "lift": 0.95
-    },
-    "brick_handmade": {
-      "letter": "E",
-      "name": "Ręcznie formowana",
-      "size": 128,
-      "seed": 485,
-      "metres": 2.0,
-      "bases": [
-        "BRICK_RED",
-        "BRICK_LIGHT",
-        "RUST_BRIGHT",
-        "BRICK_DARK",
-        "BRICK_RED"
-      ],
-      "mortar": "MORTAR_GREY",
-      "mortarLift": 1.0,
-      "brickPx": [
-        32,
-        8
-      ],
-      "mortarPx": 2,
-      "toneVar": 0.12,
-      "hueShift": 0.03,
-      "grain": 0.05,
-      "mortarGrain": 0.07,
-      "mortarShade": 0.88,
-      "chipChance": 0.1,
-      "chipPx": 2,
-      "brickJitterPx": 3,
-      "rowJitterPx": 1,
-      "wobblePx": 0.9,
-      "cornerRound": 1,
-      "lumStdMax": 0.1,
-      "shader": {
-        "macroAmount": 0.1,
-        "streakStrength": 0.25
-      }
+      "edgeRunChance": 0.6,
+      "chipDark": 0.55,
+      "chipRim": 0.16
     }
   },
   "shader": {

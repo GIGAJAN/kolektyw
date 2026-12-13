@@ -40,7 +40,7 @@ func _ready() -> void:
 			label.position = Vector3(x, SAMPLE + 0.35, z + 0.2)
 			add_child(label)
 		row += 1
-	# Wear-layer brick variants A-E (#481): one more row, built from data/wear_layers.json
+	# Wear-layer brick (#481): one more row, built from data/wear_layers.json
 	var layers := GameData.load_data("wear_layers")["textures"] as Dictionary
 	var lz := -ROW_PITCH * row
 	var li := 0
