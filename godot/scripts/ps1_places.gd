@@ -95,7 +95,10 @@ static func earth_trodden(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 			var i := y * n + x
 			var dc := absf(x - n * 0.5)
 			var band := clampf(1.0 - dc / (0.28 * n), 0.0, 1.0)
-			var s := 1.95 + (nz[i] - 0.5) * 0.4 + (fine[i] - 0.5) * 0.3 * (1.0 - band) - band * 0.12
+			# whole tones only (no fractions, so Bayer never fires): DIRT, with a noisy-edged darker band and a few darker drifts
+			var s := 2.0
+			if band * 0.75 + (fine[i] - 0.5) * 0.5 > 0.45 or nz[i] < 0.12:
+				s = 1.0
 			if Ps1Metal.soft(wet[i], 0.74, 0.92, wear) > 0.6:
 				s = 1.0
 			if dc > 0.34 * n and Ps1Metal.hit(tuft[i], 0.8, wear):
