@@ -4,6 +4,7 @@ class_name Depot6HallOverhead
 extends RefCounted
 
 const STEEL := "STEEL_DARK"
+const DUCT := "PLASTER@duct"  # ductwork: flat PLASTER unless interiors.json "ps1" maps it
 
 static func b(zone: Depot6Zone, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, pal: String) -> void:
 	zone.merge.box(x0, x1, y0, y1, z0, z1, pal)
@@ -69,7 +70,7 @@ static func duct(zone: Depot6Zone, d: Dictionary) -> void:
 	var hw := float(d["w"]) / 2.0
 	var y0 := float(d["y0"])
 	var y1 := float(d["y1"])
-	b(zone, x0, x1, y0, y1, z - hw, z + hw, "PLASTER")
+	b(zone, x0, x1, y0, y1, z - hw, z + hw, DUCT)
 	var x := x0 + 1.5
 	while x < x1:
 		b(zone, x - 0.05, x + 0.05, y0 - 0.06, y1 + 0.06, z - hw - 0.06, z + hw + 0.06, STEEL)  # flange
@@ -80,8 +81,8 @@ static func duct(zone: Depot6Zone, d: Dictionary) -> void:
 		var dx := float(dr[0])
 		var dz := float(dr[1])
 		var s := float(dr[3]) / 2.0
-		b(zone, dx - s, dx + s, y0, y1, minf(z, dz) - s, maxf(z, dz) + s, "PLASTER")
-		b(zone, dx - s, dx + s, float(dr[2]), y1, dz - s, dz + s, "PLASTER")
+		b(zone, dx - s, dx + s, y0, y1, minf(z, dz) - s, maxf(z, dz) + s, DUCT)
+		b(zone, dx - s, dx + s, float(dr[2]), y1, dz - s, dz + s, DUCT)
 		b(zone, dx - s - 0.05, dx + s + 0.05, float(dr[2]), float(dr[2]) + 0.08, dz - s - 0.05, dz + s + 0.05, STEEL)
 
 # Spray booth: steel posts and rails with dirty foil sheets (thin boxes, some torn away). Walk-through, so no collider.

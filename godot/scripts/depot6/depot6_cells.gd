@@ -74,8 +74,11 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 	open_range = float(cfg["openRange"])
 	for id in cfg["cells"]:
 		var rs := []
+		var floor_of := []  # floor material per rectangle (cfg cellFloor by member, default concrete)
 		for m in cfg["cells"][id]:
 			rs.append_array(rects_by_id.get(m, []))
+			for _r in rects_by_id.get(m, []):
+				floor_of.append(String(cfg.get("cellFloor", {}).get(m, "concrete")))
 		if rs.is_empty():
 			push_warning("depot6: cell %s has no rectangles" % id)
 			continue
@@ -89,8 +92,9 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 			z0 = minf(z0, r["z0"])
 			z1 = maxf(z1, r["z1"])
 		var zone := Depot6Zone.new("cell_" + String(id), cfg, 0.0)
-		for r in rs:  # walls stand inside the rect; the floor covers it all
-			zone.box_cut(r["x0"], r["x1"], 0.0, float(cfg["floorH"]), r["z0"], r["z1"], "concrete", floor_holes, false)
+		for ri in rs.size():  # walls stand inside the rect; the floor covers it all
+			var r: Dictionary = rs[ri]
+			zone.box_cut(r["x0"], r["x1"], 0.0, float(cfg["floorH"]), r["z0"], r["z1"], floor_of[ri], floor_holes, false)
 		if (cfg["cells"][id] as Array).has("zaplecze"):
 			_partitions(zone, back, cfg)
 			var wt := float(cfg["wallT"])  # ceiling of the rooms = floor of the antresola (top at innerH, walkable, stage 5)

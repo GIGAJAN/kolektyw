@@ -74,6 +74,7 @@ static func build(cells: Depot6Cells, tracks: Array, lv: Dictionary, lh: Diction
 			push_warning("depot6 halls: no cell zone for %s" % id)
 			continue
 		var first := zone.boxes.size()
+		zone.merge.remap = data.get("ps1", {})  # PS1 textures on prop surfaces only (#472)
 		var outs := keep_outs(String(id), hall, tracks, lv, lh, doors, cfg, data["keepOut"])
 		var walks := walkways(hall, lv, cfg)
 		var inset := float(data["inset"])
@@ -113,6 +114,7 @@ static func build(cells: Depot6Cells, tracks: Array, lv: Dictionary, lh: Diction
 		for m in hall.get("masking", []):
 			Depot6HallOverhead.masking(zone, m)
 			count += 1
+		zone.merge.remap = {}
 		var bx := []
 		for i in range(first, zone.boxes.size()):
 			bx.append([zone.boxes[i][0], zone.boxes[i][1]])

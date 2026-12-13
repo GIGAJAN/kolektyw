@@ -115,7 +115,7 @@ static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array
 	var x1 := r.end.x
 	var z0 := r.position.y
 	var z1 := r.end.y
-	zone.box_cut(x0, x1, h - t, h, z0, z1, "steel", cuts + stair_holes)
+	zone.box_cut(x0, x1, h - t, h, z0, z1, "ps1:grating_deck", cuts + stair_holes)
 	var rl: Dictionary = c["rail"]
 	var rt := float(rl["t"])
 	var rh := float(rl["h"])

@@ -125,6 +125,7 @@
   "cells": {
     "lakiernia": ["lakiernia"], "hale": ["halaWag", "zaplecze", "halaLok", "warsztaty", "przybudowka"], "kuznia": ["kuznia", "socjal"]
   },
+  "cellFloor": { "lakiernia": "ps1:concrete_oil_light", "halaWag": "ps1:concrete_oil", "halaLok": "ps1:concrete_oil_heavy" },
   "_cellsComment": "hale = one cell: the wagon hall, zaplecze, loco hall and workshops are open to each other (columns, see openWalls), so their interiors must show together. The paint shop keeps its fire wall (LOGISTICS in areas.json) and stays its own cell.",
   "openWalls": [
     { "ids": ["halaLok", "warsztaty"], "wallH": 0 },

@@ -11,12 +11,20 @@ static var _palette := {}
 static var _map := {}  # DEPOT6 block of data/wear_materials.json
 
 var cell := 40.0  # chunk size in metres; 0 = one chunk per colour (small groups, huge ground plane)
+var remap := {}  # palette name -> "ps1:<name>", set while hall props are built (interiors.json "ps1")
 var _b := {}  # "COLOUR|cx|cz" -> { mat, v, n, lo, hi }
 
 # Flat colour like godot/materials/*.tres (roughness .95, specular .2), looked up by palette constant name.
-static func material(colour: String) -> StandardMaterial3D:
+static func material(colour: String) -> Material:
 	if _materials.has(colour):
 		return _materials[colour]
+	if colour.begins_with("ps1:"):  # PS1 texture pack (#472): shared world-triplanar material, no UVs needed
+		var p := load("res://materials/ps1/%s.tres" % colour.trim_prefix("ps1:")) as Material
+		if p == null:
+			push_error("Depot6Merge: no PS1 material '%s'" % colour)
+			return material("CONCRETE")
+		_materials[colour] = p
+		return p
 	if _palette.is_empty():
 		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
 	var glow := colour.ends_with("@glow")  # fake lamp glow (#466): unshaded and dimmed, never a real light
@@ -52,6 +60,7 @@ static func _wear(colour: String) -> StandardMaterial3D:
 	return m
 
 func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
+	colour = remap.get(colour, colour.trim_suffix("@duct"))
 	var key := colour
 	if cell > 0.0:
 		key = "%s|%d|%d" % [colour, floori(cx / cell), floori(cz / cell)]
