@@ -100,8 +100,8 @@ Railway surfaces and pipes (#475). Recipes: `ps1_industry.gd` (railway + pipes),
 | `platform_edge` (floor) | concrete platform edge, anchored (`seamlessY` false: the bottom rows are the edge): faded yellow stripe (~30 cm), pale nosing, joints every metre | 2.0 | 128 |
 | `pipe_steel_rust` | rusty steel pipe, axis along X (rings round the pipe are vertical lines): horizontal rust streaks, weld ring at the tile edge, flaky scale | 0.5 | 64 |
 | `pipe_cladding_sheet` | sheet-metal insulation jacket: lap seam every metre with screws, lengthwise seam, dents; wear: more dents, rust at seams, one opened patch | 1.0 | 128 |
-| `pipe_wrap_felt` | tar-paper wrap, diagonal overlaps, torn patches showing yellow mineral wool; wear: more tears, hanging strips | 0.5 | 64 |
-| `pipe_cast_tar` | tarred cast-iron pipe: socket ring at the tile edge, tar drips, rust where the tar flaked | 0.5 | 64 |
+| `pipe_wrap_felt` | tar-paper wrap, two wide diagonal strips (light grey / dark tar) with a dark and a light line at each lap, torn patches showing yellow mineral wool; wear: more tears, hanging strips | 0.5 | 64 |
+| `pipe_cast_tar` | tarred cast-iron pipe (dull brown-grey, not black): 6 px socket collar at the tile edge with a bright top and a dark shadow edge, big tar drips, rust where the tar flaked | 0.5 | 64 |
 | `pipe_painted_bands` | pipe with three faded bands 0.5 m each (yellow gas, green water, red-brown steam) and bare grey between, peeling to rust; no lettering | 2.0 | 128 |
 | `chimney_brick_sooty` | chimney brick much darker than `brick_red_sooty`, heavy soot, creosote runs | 1.04 | 128 |
 | `plaster_soot_streaks` | plaster under a smoke outlet: wide soot tongues from the top thinning down. Anchored like `tunnel_tiles` (`seamlessY` false: row 0 = the top, under the outlet) | 2.0 | 128 |
