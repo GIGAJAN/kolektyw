@@ -9,12 +9,19 @@ var _t := {}
 var _mat: StandardMaterial3D
 var _lit: Color
 var _left := 1.0
-var _state := "steady"  # steady | burst | out
+var _state := "steady"  # steady | burst | out | warm (warm only when opts "warmupFor" is set)
+var _warm := Color.BLACK
+var _warm_for := 0.0
 var _on := true
+var _light: SpotLight3D  # optional (#478): the real light under the glass follows it
+var _light_full := 0.0
+var _light_col := Color.WHITE
 var _snap := 0.0
 var _rng := RandomNumberGenerator.new()
 
-func setup(size: Vector3, timing: Dictionary, seed_v: float) -> void:
+# opts (optional, #478): "lit" Color of the lit glass, "warm" Color to start from, "warmupFor" s: after a drop-out the lamp warms up slowly
+# from "warm" to "lit" instead of snapping back (sodium lamps). Without opts it is the mercury lamp of #466, unchanged.
+func setup(size: Vector3, timing: Dictionary, seed_v: float, opts := {}) -> void:
 	_t = timing
 	var bm := BoxMesh.new()
 	bm.size = size
@@ -22,7 +29,17 @@ func setup(size: Vector3, timing: Dictionary, seed_v: float) -> void:
 	_mat = StandardMaterial3D.new()
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_lit = (Pal.MERCURY_LAMP as Color).darkened(0.35)  # same as Depot6Merge's "@glow"
+	if opts.has("lit"):
+		_lit = opts["lit"]
+	_warm = opts.get("warm", _lit)
+	_warm_for = float(opts.get("warmupFor", 0.0))
 	_mat.albedo_color = _lit
+	if opts.has("light"):
+		_light = Depot6CobraLamps.make_light(opts["light"])
+		_light_full = _light.light_energy
+		_light_col = _light.light_color
+		_light.position = Vector3(0, -0.03, 0)
+		add_child(_light)
 	material_override = _mat
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_rng.seed = int(seed_v * 100000.0) + 7
@@ -35,6 +52,27 @@ func _range(key: String) -> float:
 func _set_on(v: bool) -> void:
 	_on = v
 	_mat.albedo_color = _lit if v else Pal.STEEL_DARK
+	_sync_light(1.0 if v else 0.0)
+
+# The light follows the glass: off when it is off, during the warm-up from dull pink at low energy up to full (k = 0..1).
+func _sync_light(k: float) -> void:
+	if _light == null:
+		return
+	_light.visible = k > 0.0
+	_light.light_energy = _light_full * (0.15 + 0.85 * k if _state == "warm" else k)
+	_light.light_color = (_warm if _warm_for > 0.0 else _light_col).lerp(_light_col, k) if _state == "warm" else _light_col
+
+func light() -> SpotLight3D:
+	return _light
+
+func color() -> Color:
+	return _mat.albedo_color
+
+# For tests: drop out now for t seconds.
+func force_out(t: float) -> void:
+	_state = "out"
+	_set_on(false)
+	_left = t
 
 func _process(delta: float) -> void:
 	_left -= delta
@@ -43,7 +81,18 @@ func _process(delta: float) -> void:
 		if _snap <= 0.0:
 			_set_on(not _on)
 			_snap = _rng.randf_range(0.03, 0.16)
+	if _state == "warm":  # slow warm-up: from dull pink to full orange
+		var k := pow(clampf(1.0 - _left / _warm_for, 0.0, 1.0), 2.0)
+		_mat.albedo_color = _warm.lerp(_lit, k)
+		_sync_light(maxf(k, 0.001))
 	if _left > 0.0:
+		return
+	if _state == "out" and _warm_for > 0.0:
+		_state = "warm"
+		_on = true
+		_left = _warm_for
+		_mat.albedo_color = _warm
+		_sync_light(0.001)
 		return
 	match _state:
 		"steady":
