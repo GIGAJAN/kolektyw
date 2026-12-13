@@ -13,8 +13,9 @@ var zone_nodes := {}  # zone name -> Node3D
 var cells := Depot6Cells.new()
 var info := {}  # doors, rects, track runs ...: read by the tests
 var old_models := {}  # id -> what Depot6OldModels placed (footprint, scale, collider count), read by the tests
-var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pit now; hall pits and the tunnel in stage 5
+var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pit, inspection pits, the tunnel, stairs down
 var cfg := {}
+var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
 var _acc := 0.0
 
 func _ready() -> void:
@@ -83,10 +84,12 @@ func _build() -> void:
 	var areas := GameData.load_data("depot6/areas")
 	var bld := GameData.load_data("depot6/buildings")
 	var trk := GameData.load_data("depot6/tracks")
+	var lv := GameData.load_data("depot6/levels")
+	var lh := Depot6Levels.holes(lv, trk["TRACKS"])
 	var depot2 := GameData.load_data("depot2")
 	var st: Dictionary = cfg["streaming"]
 	var zone_cell: Dictionary = st["zoneCell"]
-	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds"]
+	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds", "levels"]
 	for n in names:
 		zones[n] = Depot6Zone.new(n, cfg, float(zone_cell.get(n, st["cell"])))
 
@@ -138,7 +141,8 @@ func _build() -> void:
 		if not rects_by_id.has(r["id"]):
 			rects_by_id[r["id"]] = []
 		rects_by_id[r["id"]].append(r)
-	cells.build_zones(rects_by_id, doors, bld["BACK"], cfg)  # nodes are made in step 6, after tracks and wagons joined them
+	var stairs_up := (lv["STAIRS_UP"] as Array).map(func(st): return Depot6Levels.rect(st["rect"]))
+	cells.build_zones(rects_by_id, doors, bld["BACK"], cfg, lh["open"], stairs_up)  # nodes are made in step 6, after tracks and wagons joined them
 
 	# 4. ground, fences, trees, and what the old depot had (grey)
 	var map: Dictionary = trk["MAP"]
@@ -146,6 +150,8 @@ func _build() -> void:
 		if it["id"] == "table":
 			holes.append(Depot6Table.hole(it))
 			Depot6Table.build(zone_cache["table"], it, float(trk["TABLE"]["stopZ"]), cfg["tracks"], cfg)
+	for h in lh["all"]:
+		holes.append(h)
 	Depot6Ground.base(zones["base"], map, cfg, holes)
 	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"])
 	for f in areas["FENCES"]:
@@ -160,6 +166,7 @@ func _build() -> void:
 	Depot6Old.station(zones["old"], bld["ITEMS"], cfg)
 	Depot6Old.graveyard(zones["old"], depot2["GRAVEYARD"], cfg)
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
+	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache)
 
 	# 5. floor and invisible walls round the map edge, so nobody falls off or walks into the fog
 	var bd: Dictionary = cfg["bounds"]
@@ -184,3 +191,26 @@ func _build() -> void:
 		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
 	cells.finish(self)
 	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map}
+
+# Stage 5 (#464): walkways, stairs, ladders, pits and the tunnel go into the zone of the building they stand in (a hall
+# cell's interior when there is one), else into zone "levels".
+func _build_levels(lv: Dictionary, tracks: Array, rects: Array, zone_cache: Dictionary) -> Dictionary:
+	var heights: Dictionary = cfg["height"]
+	var blds := []
+	for r in rects:
+		var id := String(r["id"])
+		var h := float(cfg["heightDefault"])
+		for k in heights:
+			if _is_member(String(k), id):
+				h = float(heights[k])
+		blds.append({"rect": Rect2(r["x0"], r["z0"], r["x1"] - r["x0"], r["z1"] - r["z0"]), "h": h, "id": id})
+	var zone_at := func(x: float, z: float) -> Depot6Zone:
+		for b in blds:
+			if (b["rect"] as Rect2).has_point(Vector2(x, z)):
+				var cz: Variant = cells.zone_of(String(b["id"]))
+				if cz != null:
+					return cz
+				if zone_cache.has(b["id"]):
+					return zone_cache[b["id"]]
+		return zones["levels"]
+	return Depot6Levels.build(self, zone_at, lv, tracks, blds, cfg)

@@ -1,0 +1,313 @@
+# Depot 6, stage 5 (#464): the levels of godot/data/depot6/levels.json. Walkways and mezzanines (ELEVATED) as steel slabs
+# with posts and solid handrails, stairs up (STAIRS_UP) and down (UNDER.stairs) as a tilted collider the player walks plus
+# visual treads, ladders (LADDERS, scripts/ladder.gd), the inspection pits between the rails of the hall tracks and the
+# tunnel 2.5 m down that links them. Slabs and floors are colliders, so they also block every ray (guards' sight later).
+# Numbers: shells.json "levels". The ground gets HOLES over pits, the tunnel and stairs down (holes()), the tunnel gets its
+# own ceiling slab back where nothing opens into it.
+class_name Depot6Levels
+extends RefCounted
+
+static func rect(d: Dictionary) -> Rect2:
+	return Rect2(float(d["x0"]), float(d["z0"]), float(d["x1"]) - float(d["x0"]), float(d["z1"]) - float(d["z0"]))
+
+# Inspection pits: [Rect2] of the tracks that have "pit" (a straight hall track along x, the pit between its rails).
+static func pits(tracks: Array) -> Array:
+	var out := []
+	for tr in tracks:
+		if not tr.has("pit"):
+			continue
+		var p: Dictionary = tr["pit"]
+		var z := float(tr["pts"][0]["z"])
+		var h := float(p["half"])
+		out.append(Rect2(float(p["x0"]), z - h, float(p["x1"]) - float(p["x0"]), 2.0 * h))
+	return out
+
+# Holes in the ground. all = pits + tunnels + stairs down (the ground colliders); open = what you can see into from the
+# floor (pits and stairs down; the tunnel is covered by its own ceiling, so floors above it stay whole).
+static func holes(lv: Dictionary, tracks: Array) -> Dictionary:
+	var open := pits(tracks)
+	for s in lv["UNDER"]["stairs"]:
+		open.append(rect(s["rect"]))
+	var all := open.duplicate()
+	for t in lv["UNDER"]["tunnels"]:
+		all.append(rect(t["rect"]))
+	return {"all": all, "open": open}
+
+# Holes cut into the ceiling of the back rooms (the antresola): stairs up that stand inside `r`.
+static func stairs_in(lv: Dictionary, r: Rect2) -> Array:
+	var out := []
+	for s in lv["STAIRS_UP"]:
+		var sr := rect(s["rect"])
+		if r.intersects(sr):
+			out.append(sr)
+	return out
+
+# Builds everything. zone_at(x, z) -> Depot6Zone picks the zone (a hall cell, a building's zone or "levels").
+# buildings = [{rect: Rect2, h: float}] of the shells (slabs outside a building are cut where a taller one stands).
+# Returns info for the tests: slabs, stairs, ladders, pits, tunnels.
+static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Array, buildings: Array, cfg: Dictionary) -> Dictionary:
+	var c: Dictionary = cfg["levels"]
+	var info := {"slabs": [], "stairs": [], "ladders": [], "pits": pits(tracks), "tunnels": []}
+	var ground: Dictionary = holes(lv, tracks)
+	var slabs := {}
+	for e in lv["ELEVATED"]:
+		var r := rect(e["rect"])
+		var h := float(e["h"])
+		slabs[e["id"]] = {"id": e["id"], "rect": r, "h": h}
+		info["slabs"].append(slabs[e["id"]])
+		if (c["noSlab"] as Array).has(e["id"]):
+			continue
+		var cuts := []
+		var mid := r.get_center()
+		for b in buildings:
+			var br: Rect2 = b["rect"]
+			if br.intersects(r) and not br.has_point(mid) and float(b["h"]) > h - 0.3:
+				cuts.append(br)
+		var ladder_gaps := []
+		for l in lv["LADDERS"]:
+			if is_equal_approx(float(l["to"]), h):
+				var lr := rect(l["rect"])
+				if lr.grow(0.05).intersects(r):
+					var g := float(c["rail"]["ladderGap"])
+					ladder_gaps.append(Rect2(_closest(r, lr.get_center()) - Vector2(g, g) * 0.5, Vector2(g, g)))
+		_slab(zone_at.call(mid.x, mid.y), r, h, cuts, ladder_gaps, stairs_in(lv, r), ground["all"], c)
+	for s in lv["STAIRS_UP"]:
+		var sr := rect(s["rect"])
+		var mid := sr.get_center()
+		info["stairs"].append(_stairs(zone_at.call(mid.x, mid.y), String(s["id"]), sr, String(s["up"]), 0.0, float(s["to"]), false, c))
+	var tunnels: Array = lv["UNDER"]["tunnels"]
+	for s in lv["UNDER"]["stairs"]:
+		var sr := rect(s["rect"])
+		var depth := 0.0
+		for t in tunnels:
+			if t["id"] == s["tunnel"]:
+				depth = float(t["depth"])
+				var tr := rect(t["rect"])
+				sr = _minus_along(sr, tr, String(s["up"]))  # the part over the tunnel is tunnel floor, not stairs
+		var mid := sr.get_center()
+		var zone: Depot6Zone = zone_at.call(mid.x, mid.y)
+		info["stairs"].append(_stairs(zone, String(s["id"]), sr, String(s["up"]), -depth, 0.0, true, c))
+		_hole_rails(zone, rect(s["rect"]), String(s["up"]), c)
+	for p in info["pits"]:
+		var mid: Vector2 = (p as Rect2).get_center()
+		_pit(zone_at.call(mid.x, mid.y), p, tunnels, c)
+	for t in tunnels:
+		var tr := rect(t["rect"])
+		var mid := tr.get_center()
+		_tunnel(zone_at.call(mid.x, mid.y), tr, float(t["depth"]), info["pits"], lv["UNDER"]["stairs"], c)
+		info["tunnels"].append({"id": t["id"], "rect": tr, "depth": float(t["depth"])})
+	var holder := Node3D.new()
+	holder.name = "Ladders"
+	parent.add_child(holder)
+	for l in lv["LADDERS"]:
+		var li := _ladder(holder, l, slabs.values())
+		if not li.is_empty():
+			info["ladders"].append(li)
+	return info
+
+static func _closest(r: Rect2, p: Vector2) -> Vector2:
+	return Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
+
+# A walkway: slab (top = h), posts down to the ground, handrails on both long sides (gaps where ladders land).
+static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary) -> void:
+	var t := float(c["slabT"])
+	var x0 := r.position.x
+	var x1 := r.end.x
+	var z0 := r.position.y
+	var z1 := r.end.y
+	zone.box_cut(x0, x1, h - t, h, z0, z1, "steel", cuts + stair_holes)
+	var rl: Dictionary = c["rail"]
+	var rt := float(rl["t"])
+	var rh := float(rl["h"])
+	var along_x := r.size.x >= r.size.y
+	var rail_cuts: Array = cuts + gaps + stair_holes
+	if along_x:
+		zone.box_cut(x0, x1, h, h + rh, z0, z0 + rt, "steel", rail_cuts)
+		zone.box_cut(x0, x1, h, h + rh, z1 - rt, z1, "steel", rail_cuts)
+	else:
+		zone.box_cut(x0, x0 + rt, h, h + rh, z0, z1, "steel", rail_cuts)
+		zone.box_cut(x1 - rt, x1, h, h + rh, z0, z1, "steel", rail_cuts)
+	if h > float(c["postMaxH"]):
+		return  # crane walkways hang from the hall, the tank walkway sits on the tanks
+	var ps := float(c["post"])
+	var length := r.size.x if along_x else r.size.y
+	var n := maxi(1, ceili(length / float(c["postStep"])))
+	for i in n + 1:
+		var a := (x0 if along_x else z0) + ps * 0.5 + (length - ps) * float(i) / float(n)
+		for side in [0, 1]:
+			var p: Vector2
+			if along_x:
+				p = Vector2(a, z0 + ps * 0.5 if side == 0 else z1 - ps * 0.5)
+			else:
+				p = Vector2(x0 + ps * 0.5 if side == 0 else x1 - ps * 0.5, a)
+			var skip := false
+			for hr in cuts + ground_holes + stair_holes:
+				skip = skip or (hr as Rect2).grow(ps).has_point(p)
+			if not skip:
+				zone.box(p.x - ps * 0.5, p.x + ps * 0.5, 0.0, h - t, p.y - ps * 0.5, p.y + ps * 0.5, "steel")
+
+# The low and high end of a stair rect rising towards `up` ("+x", "-x", "+z", "-z"): [low Vector2, high Vector2, width].
+static func _ends(r: Rect2, up: String) -> Array:
+	var m := r.get_center()
+	match up:
+		"+x": return [Vector2(r.position.x, m.y), Vector2(r.end.x, m.y), r.size.y]
+		"-x": return [Vector2(r.end.x, m.y), Vector2(r.position.x, m.y), r.size.y]
+		"+z": return [Vector2(m.x, r.position.y), Vector2(m.x, r.end.y), r.size.x]
+		_: return [Vector2(m.x, r.end.y), Vector2(m.x, r.position.y), r.size.x]
+
+# `r` without the part that overlaps `cut` at its LOW end (stairs that end in the tunnel).
+static func _minus_along(r: Rect2, cut: Rect2, up: String) -> Rect2:
+	if not r.intersects(cut):
+		return r
+	match up:
+		"+x": return Rect2(Vector2(maxf(r.position.x, cut.end.x), r.position.y), Vector2(r.end.x - maxf(r.position.x, cut.end.x), r.size.y))
+		"-x": return Rect2(r.position, Vector2(minf(r.end.x, cut.position.x) - r.position.x, r.size.y))
+		"+z": return Rect2(Vector2(r.position.x, maxf(r.position.y, cut.end.y)), Vector2(r.size.x, r.end.y - maxf(r.position.y, cut.end.y)))
+		_: return Rect2(r.position, Vector2(r.size.x, minf(r.end.y, cut.position.y) - r.position.y))
+
+# A ramp collider whose TOP surface runs from (lo, y0) up to (hi, y1), `w` wide, `t` thick.
+# Rotation (pitch, yaw, 0) = Ry(yaw) * Rx(pitch): local +z is turned onto the plan direction lo -> hi, pitch -a tilts it up.
+static func ramp(zone: Depot6Zone, lo: Vector2, hi: Vector2, y0: float, y1: float, w: float, t: float) -> void:
+	var d := hi - lo
+	var run := d.length()
+	var a := atan2(y1 - y0, run)
+	var u := d / run
+	var n := Vector3(-sin(a) * u.x, cos(a), -sin(a) * u.y)  # top normal
+	var mid := Vector3((lo.x + hi.x) * 0.5, (y0 + y1) * 0.5, (lo.y + hi.y) * 0.5)
+	zone.boxes.append([mid - n * (t * 0.5), Vector3(w, t, sqrt(run * run + (y1 - y0) * (y1 - y0))), atan2(u.x, u.y), -a])
+
+# Stairs in rect `r` rising towards `up` from y0 to y1. Up = floating steel treads; down = a solid concrete flight with
+# walls on both long sides of the hole. Returns {id, lo: Vector3, hi: Vector3, w} for the tests.
+static func _stairs(zone: Depot6Zone, id: String, r: Rect2, up: String, y0: float, y1: float, down: bool, c: Dictionary) -> Dictionary:
+	var st: Dictionary = c["stairs"]
+	var e := _ends(r, up)
+	var lo: Vector2 = e[0]
+	var hi: Vector2 = e[1]
+	var w: float = e[2]
+	var wt := float(st["wallT"]) if down else 0.0
+	ramp(zone, lo, hi, y0, y1, w - 2.0 * wt, float(st["slabT"]))
+	var run := lo.distance_to(hi)
+	var n := maxi(2, roundi(run / float(st["tread"])))
+	var u := (hi - lo) / run
+	var across := Vector2(-u.y, u.x) * ((w - 2.0 * wt) * 0.5)
+	for i in n:
+		var top := y0 + (y1 - y0) * (float(i) + 0.5) / float(n)
+		var a := lo + u * (run * float(i) / float(n))
+		var b := lo + u * (run if down else run * float(i + 1) / float(n))
+		var p0 := a + across
+		var p1 := b - across
+		var bottom := y0 if down else top - 0.06
+		zone.box(minf(p0.x, p1.x), maxf(p0.x, p1.x), bottom, top, minf(p0.y, p1.y), maxf(p0.y, p1.y), "concrete" if down else "steel", false)
+	if down:  # side walls of the hole
+		var side := Vector2(-u.y, u.x) * (w * 0.5)
+		for sg in [1.0, -1.0]:
+			var q0: Vector2 = lo + side * sg
+			var q1: Vector2 = hi + side * sg - Vector2(-u.y, u.x) * (wt * sg)
+			zone.box(minf(q0.x, q1.x), maxf(q0.x, q1.x), y0, 0.0, minf(q0.y, q1.y), maxf(q0.y, q1.y), "concrete")
+	return {"id": id, "lo": Vector3(lo.x, y0, lo.y), "hi": Vector3(hi.x, y1, hi.y), "w": w - 2.0 * wt}
+
+# Handrails round a hole with stairs down: both long sides and the low end (the high end is where you walk in).
+static func _hole_rails(zone: Depot6Zone, r: Rect2, up: String, c: Dictionary) -> void:
+	var rl: Dictionary = c["rail"]
+	var t := float(rl["t"])
+	var h := float(rl["h"])
+	var x0 := r.position.x
+	var x1 := r.end.x
+	var z0 := r.position.y
+	var z1 := r.end.y
+	if up == "+x" or up == "-x":
+		zone.box(x0, x1, 0.0, h, z0, z0 + t, "steel")
+		zone.box(x0, x1, 0.0, h, z1 - t, z1, "steel")
+		var xe := x0 if up == "+x" else x1 - t
+		zone.box(xe, xe + t, 0.0, h, z0, z1, "steel")
+	else:
+		zone.box(x0, x0 + t, 0.0, h, z0, z1, "steel")
+		zone.box(x1 - t, x1, 0.0, h, z0, z1, "steel")
+		var ze := z0 if up == "+z" else z1 - t
+		zone.box(x0, x1, 0.0, h, ze, ze + t, "steel")
+
+# An inspection pit: floor, walls inside the rect, steps out at the west end. Open where a tunnel crosses below.
+static func _pit(zone: Depot6Zone, r: Rect2, tunnels: Array, c: Dictionary) -> void:
+	var p: Dictionary = c["pit"]
+	var d := float(p["depth"])
+	var wt := float(p["wallT"])
+	var tun := []
+	for t in tunnels:
+		tun.append(rect(t["rect"]))
+	var x0 := r.position.x
+	var x1 := r.end.x
+	var z0 := r.position.y
+	var z1 := r.end.y
+	zone.box_cut(x0, x1, -d - float(p["floorT"]), -d, z0, z1, "darkConcrete", tun)
+	zone.box_cut(x0, x1, -d, 0.0, z0, z0 + wt, "concrete", tun)
+	zone.box_cut(x0, x1, -d, 0.0, z1 - wt, z1, "concrete", tun)
+	zone.box(x0, x0 + wt, -d, 0.0, z0 + wt, z1 - wt, "concrete")
+	zone.box(x1 - wt, x1, -d, 0.0, z0 + wt, z1 - wt, "concrete")
+	var sr := Rect2(x0 + wt, z0 + wt, float(p["rampRun"]), r.size.y - 2.0 * wt)
+	_stairs(zone, "", sr, "-x", -d, 0.0, false, {"stairs": {"tread": c["stairs"]["tread"], "slabT": c["stairs"]["slabT"], "wallT": 0.0}})
+
+# The tunnel: floor at -depth, side walls, a ceiling slab (the ground above) open where pits and stairs come in,
+# end walls where no stairs come in. Side walls are open into the pits it crosses above the pit floor.
+static func _tunnel(zone: Depot6Zone, r: Rect2, depth: float, pit_list: Array, stairs: Array, c: Dictionary) -> void:
+	var tc: Dictionary = c["tunnel"]
+	var wt := float(tc["wallT"])
+	var pd := float(c["pit"]["depth"])
+	var x0 := r.position.x
+	var x1 := r.end.x
+	var z0 := r.position.y
+	var z1 := r.end.y
+	var crossing := []
+	for p in pit_list:
+		if (p as Rect2).intersects(r):
+			crossing.append(p)
+	var stair_rects := []
+	for s in stairs:
+		stair_rects.append(rect(s["rect"]))
+	zone.box(x0, x1, -depth - float(tc["floorT"]), -depth, z0, z1, "darkConcrete")
+	zone.box_cut(x0, x1, -float(tc["ceilT"]), 0.0, z0, z1, "darkConcrete", crossing + stair_rects)
+	for side in [0, 1]:  # west, east
+		var wa := x0 if side == 0 else x1 - wt
+		var cuts: Array = crossing.duplicate()
+		for sr in stair_rects:  # a stair that comes in from this side opens the wall
+			var s: Rect2 = sr
+			if s.intersects(r) and ((side == 0 and s.position.x < x0 - 0.01) or (side == 1 and s.end.x > x1 + 0.01)):
+				cuts.append(s)
+		zone.box_cut(wa, wa + wt, -depth, 0.0, z0, z1, "concrete", cuts)
+		for p in crossing:  # below the pit floor the wall goes on
+			zone.box(wa, wa + wt, -depth, -pd, (p as Rect2).position.y, (p as Rect2).end.y, "concrete")
+	for ze in [[z0, z0 + wt], [z1 - wt, z1]]:
+		var open := false  # a stair that runs on beyond this end of the tunnel
+		for sr in stair_rects:
+			var s: Rect2 = sr
+			var beyond: bool = s.position.y < z0 - 0.01 if ze[0] == z0 else s.end.y > z1 + 0.01
+			open = open or (s.position.x < x1 and s.end.x > x0 and beyond)
+		if not open:
+			zone.box(x0, x1, -depth, 0.0, ze[0], ze[1], "concrete")
+
+# A ladder from the ground to the slab with the same height it touches. Returns {id, base, top, exit} or {} (no slab).
+static func _ladder(holder: Node3D, l: Dictionary, slabs: Array) -> Dictionary:
+	var lr := rect(l["rect"])
+	var to := float(l["to"])
+	var best: Variant = null
+	var best_d := INF
+	var m := lr.get_center()
+	for s in slabs:
+		if not is_equal_approx(float(s["h"]), to):
+			continue
+		var dd := m.distance_to(_closest(s["rect"], m))
+		if dd < best_d:
+			best_d = dd
+			best = s
+	if best == null or best_d > 1.5:
+		push_warning("depot6: ladder %s has no walkway at %.1f m" % [l["id"], to])
+		return {}
+	var edge := _closest(best["rect"], m)
+	var dir := edge - m
+	var face := Vector3(dir.x, 0.0, dir.y).normalized() if dir.length() > 0.01 else Vector3.FORWARD
+	var sr: Rect2 = best["rect"]  # step off well inside the walkway (a narrow one: on its middle line)
+	var ins := Vector2(minf(0.4, sr.size.x * 0.5), minf(0.4, sr.size.y * 0.5))
+	var exit2 := _closest(Rect2(sr.position + ins, sr.size - ins * 2.0), edge + Vector2(face.x, face.z) * 0.6)
+	var base := Vector3(m.x, 0.0, m.y)
+	var exit := Vector3(exit2.x, to, exit2.y)
+	Ladder.make(holder, base, to, face, exit)
+	return {"id": l["id"], "base": base, "top": to, "exit": exit}

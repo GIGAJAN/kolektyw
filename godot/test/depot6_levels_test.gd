@@ -1,0 +1,171 @@
+# Headless test of depot 6 stage 5 levels (#464, scripts/depot6/depot6_levels.gd).
+#   godot --headless --path godot -s res://test/depot6_levels_test.gd
+# Checks: every walkway of levels.json ELEVATED has a floor at its height where a stair or ladder arrives, with room to
+# stand; the player WALKS up every stair and down-and-up the stairs to the tunnel; walks the tunnel under the pits;
+# pit and tunnel floors are at their depth; ladders end on their walkway; a walkway blocks a ray from below (sight).
+# Prints "DEPOT6 LEVELS OK" (exit 0) or "DEPOT6 LEVELS FAIL: <reason>" (exit 1).
+extends SceneTree
+
+const TIMEOUT_MS := 240000
+
+var _fails: Array[String] = []
+var _builder: Node3D
+var _player: CharacterBody3D
+var _space: PhysicsDirectSpaceState3D
+var _started_ms := 0
+
+func _initialize() -> void:
+	_started_ms = Time.get_ticks_msec()
+	DirAccess.remove_absolute("user://save.json")
+	_run()
+
+func _check(ok: bool, why: String) -> void:
+	if not ok:
+		_fails.append(why)
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+# Height of the first floor under (x, z) below y `from`, or -INF.
+func _floor_y(x: float, z: float, from: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, from, z), Vector3(x, from - 30.0, z))
+	var hit := _space.intersect_ray(q)
+	return float((hit["position"] as Vector3).y) if not hit.is_empty() else -INF
+
+func _capsule_free(p: Vector3) -> bool:
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.8
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.transform = Transform3D(Basis(), p + Vector3(0, 0.95, 0))
+	return _space.intersect_shape(q, 1).is_empty()
+
+func _face(d: Vector2) -> void:
+	_player.rotation.y = atan2(-d.x, -d.y)
+
+# Puts the player at `from` facing `to`, holds W until it is past `to` (or time runs out). Returns where it ended.
+func _walk(from: Vector3, to: Vector3, seconds: float) -> Vector3:
+	_player.global_position = from
+	_player.velocity = Vector3.ZERO
+	_face(Vector2(to.x - from.x, to.z - from.z))
+	await _ticks(3)
+	Input.action_press("move_forward")
+	var d := Vector2(to.x - from.x, to.z - from.z)
+	for i in int(seconds * 60.0):
+		await physics_frame
+		var p := _player.global_position
+		if Vector2(p.x - from.x, p.z - from.z).dot(d) >= d.length_squared():
+			break
+	Input.action_release("move_forward")
+	await _ticks(10)
+	return _player.global_position
+
+func _run() -> void:
+	var packed := load("res://scenes/places/depot6.tscn") as PackedScene
+	_builder = packed.instantiate()
+	root.add_child(_builder)
+	await _ticks(3)
+	_player = _builder.get_node("Player") as CharacterBody3D
+	_space = root.get_world_3d().direct_space_state
+	var lv: Dictionary = _builder.levels
+	_check(lv.get("slabs", []).size() >= 18, "too few walkways")
+	_check(lv.get("ladders", []).size() >= 10, "ladders missing: %d" % lv.get("ladders", []).size())
+	_test_arrivals(lv)
+	_test_pits_and_tunnel(lv)
+	_test_sight(lv)
+	await _test_stairs(lv)
+	await _test_tunnel_walk(lv)
+	_finish()
+
+# Every walkway: where a stair or ladder arrives there is floor at its height and room to stand.
+func _test_arrivals(lv: Dictionary) -> void:
+	for s in lv["slabs"]:
+		var r: Rect2 = s["rect"]
+		var h: float = s["h"]
+		var spots := []
+		for st in lv["stairs"]:
+			var hi: Vector3 = st["hi"]
+			if absf(hi.y - h) < 0.01 and r.grow(0.05).has_point(Vector2(hi.x, hi.z)):
+				var lo: Vector3 = st["lo"]
+				var u := Vector2(hi.x - lo.x, hi.z - lo.z).normalized()
+				spots.append(Vector2(hi.x, hi.z) + u * 0.5)
+		for l in lv["ladders"]:
+			var ex: Vector3 = l["exit"]
+			if absf(ex.y - h) < 0.01 and r.has_point(Vector2(ex.x, ex.z)):
+				spots.append(Vector2(ex.x, ex.z))
+		_check(not spots.is_empty(), "walkway %s (%.1f m) has no stairs and no ladder" % [s["id"], h])
+		for p in spots:
+			var fy := _floor_y(p.x, p.y, h + 1.5)
+			_check(absf(fy - h) < 0.05, "walkway %s: floor at (%.1f, %.1f) is %.2f, wanted %.2f" % [s["id"], p.x, p.y, fy, h])
+			_check(_capsule_free(Vector3(p.x, h + 0.05, p.y)), "walkway %s: no room to stand at (%.1f, %.1f)" % [s["id"], p.x, p.y])
+	for l in lv["ladders"]:  # the climbing line is free from the ground to the top
+		var b: Vector3 = l["base"]
+		var y := 0.1
+		while y < float(l["top"]) - 1.0:
+			_check(_capsule_free(Vector3(b.x, y, b.z)), "ladder %s: blocked at %.1f m" % [l["id"], y])
+			y += 1.0
+
+func _test_pits_and_tunnel(lv: Dictionary) -> void:
+	for p in lv["pits"]:
+		var r: Rect2 = p
+		var fy := _floor_y(-60.0, r.get_center().y, -0.2)  # from inside the pit: wagons stand over it
+		_check(absf(fy + 1.4) < 0.05, "pit at z %.1f: floor %.2f, wanted -1.4" % [r.get_center().y, fy])
+	for t in lv["tunnels"]:
+		var r: Rect2 = t["rect"]
+		var c := r.get_center()
+		for p in lv["pits"]:  # where the tunnel crosses a pit you look down into the tunnel
+			var pr: Rect2 = p
+			if pr.intersects(r):
+				var fy := _floor_y(c.x, pr.get_center().y, -0.2)
+				_check(absf(fy + float(t["depth"])) < 0.05, "tunnel under the pit at z %.1f: floor %.2f" % [pr.get_center().y, fy])
+		var gy := _floor_y(c.x, 46.0, 1.0)  # between pits the ground is whole above the tunnel
+		_check(absf(gy) < 0.05, "ground over the tunnel at z 46 is %.2f, wanted 0" % gy)
+		_check(_floor_y(c.x, 46.0, -0.5) < -float(t["depth"]) + 0.05, "tunnel floor at z 46 missing")
+		_check(_capsule_free(Vector3(c.x, -float(t["depth"]) + 0.05, 46.0)), "no headroom in the tunnel at z 46")
+
+# Floors block sight: a ray from under a walkway up through it hits.
+func _test_sight(lv: Dictionary) -> void:
+	for s in lv["slabs"]:
+		if s["id"] != "pomWag1" and s["id"] != "antWar":
+			continue
+		var c: Vector2 = (s["rect"] as Rect2).get_center()
+		var q := PhysicsRayQueryParameters3D.create(Vector3(c.x, 1.6, c.y), Vector3(c.x, float(s["h"]) + 2.0, c.y))
+		_check(not _space.intersect_ray(q).is_empty(), "a ray goes up through walkway %s" % s["id"])
+
+# The player walks every stair: up from the bottom, ending at the top height.
+func _test_stairs(lv: Dictionary) -> void:
+	for st in lv["stairs"]:
+		var lo: Vector3 = st["lo"]
+		var hi: Vector3 = st["hi"]
+		var u := Vector2(hi.x - lo.x, hi.z - lo.z).normalized()
+		var start := Vector3(lo.x - u.x * 0.6, lo.y + 0.05, lo.z - u.y * 0.6)
+		var goal := Vector3(hi.x + u.x * 0.4, hi.y, hi.z + u.y * 0.4)
+		var end := await _walk(start, goal, 8.0)
+		_check(absf(end.y - hi.y) < 0.15 and Vector2(end.x - hi.x, end.z - hi.z).dot(u) > 0.0,
+			"stairs %s: walked from %s, ended at %s (top %s)" % [st["id"], start, end, hi])
+
+# Down the back-rooms stairs' bottom, along the tunnel under the loco-hall pits, to the workshop stairs.
+func _test_tunnel_walk(lv: Dictionary) -> void:
+	for t in lv["tunnels"]:
+		var r: Rect2 = t["rect"]
+		var x := r.get_center().x
+		var y := -float(t["depth"]) + 0.05
+		var end := await _walk(Vector3(x, y, 55.8), Vector3(x, y, r.end.y - 0.8), 12.0)
+		_check(end.z > r.end.y - 1.2 and absf(end.y + float(t["depth"])) < 0.15, "tunnel walk ended at %s" % end)
+
+func _finish() -> void:
+	if _fails.is_empty():
+		print("DEPOT6 LEVELS OK")
+		quit(0)
+	else:
+		for f in _fails:
+			print("DEPOT6 LEVELS FAIL: %s" % f)
+		quit(1)
+
+func _process(_delta: float) -> bool:
+	if Time.get_ticks_msec() - _started_ms > TIMEOUT_MS:
+		print("DEPOT6 LEVELS FAIL: timed out")
+		quit(1)
+	return false

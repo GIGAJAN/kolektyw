@@ -69,7 +69,8 @@ static func _bounds(rs: Array) -> Rect2:
 
 # Step 1: the zones with floors (and partitions). Nodes do not exist yet, so more can be added to the zones.
 # rects_by_id: id -> [wall rectangles]; doors: normalised door list.
-func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: Dictionary) -> void:
+# floor_holes: pits and stairs down cut out of the hall floor; ceiling_holes: stairs up through the back rooms' ceiling.
+func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: Dictionary, floor_holes: Array = [], ceiling_holes: Array = []) -> void:
 	open_range = float(cfg["openRange"])
 	for id in cfg["cells"]:
 		var rs := []
@@ -89,13 +90,13 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 			z1 = maxf(z1, r["z1"])
 		var zone := Depot6Zone.new("cell_" + String(id), cfg, 0.0)
 		for r in rs:  # walls stand inside the rect; the floor covers it all
-			zone.box(r["x0"], r["x1"], 0.0, float(cfg["floorH"]), r["z0"], r["z1"], "concrete", false)
+			zone.box_cut(r["x0"], r["x1"], 0.0, float(cfg["floorH"]), r["z0"], r["z1"], "concrete", floor_holes, false)
 		if (cfg["cells"][id] as Array).has("zaplecze"):
 			_partitions(zone, back, cfg)
-			var wt := float(cfg["wallT"])  # ceiling of the rooms under the tall hall roof: visual only, stage 5 adds the antresola
+			var wt := float(cfg["wallT"])  # ceiling of the rooms = floor of the antresola (top at innerH, walkable, stage 5)
 			var ih := float(cfg["innerH"])
 			var q: Rect2 = _bounds(rects_by_id.get("zaplecze", []))
-			zone.box(q.position.x + wt, q.end.x - wt, ih, ih + float(cfg["roofFlatT"]), q.position.y + wt, q.end.y - wt, "concrete", false)
+			zone.box_cut(q.position.x + wt, q.end.x - wt, ih - float(cfg["roofFlatT"]), ih, q.position.y + wt, q.end.y - wt, "concrete", ceiling_holes)
 		var openings := []
 		var seen := {}
 		for d in doors:
