@@ -1,0 +1,38 @@
+{
+  "_comment": "Hand-written. The PS1 texture pack (#472, docs/PS1_TEXTURES.md): small, colour-limited, seamless tiling textures for building maps. Read by scripts/ps1_tiles.gd, tools/bake_ps1_pack.gd (writes materials/ps1/tex/<name>.png and materials/ps1/<name>.tres) and test/ps1_pack_test.gd. Per texture: size = pixels (64 or 128), metres = how many metres one tile covers in the world, seed = same seed same picture, palette = the Palette constants it may use (at most 16, ordered the way scripts/ps1_walls.gd expects), seamlessY false = the top and bottom edge are meant to differ (lamperia is anchored to the floor).",
+  "PS1": {
+    "dither": 0.8,
+    "roughness": 0.9,
+    "metallicSpecular": 0.2,
+    "triplanarSharpness": 4,
+    "textureFilter": 2,
+    "textures": {
+      "brick_red_sooty": {"size": 128, "metres": 1.04, "seed": 4101, "use": "Red brick wall, sooty",
+        "palette": ["SOOT", "BRICK_SOOT", "BRICK_DARK", "BRICK_RED", "BRICK_LIGHT", "CONCRETE_DARK", "CONCRETE"]},
+      "brick_silicate": {"size": 128, "metres": 1.04, "seed": 4102, "use": "Pale silicate brick wall with water streaks",
+        "palette": ["SILICATE_DARK", "SILICATE", "SILICATE_LIGHT", "CONCRETE_DARK", "ASPHALT"]},
+      "plaster_white_peeling": {"size": 128, "metres": 2.0, "seed": 4103, "use": "Whitewash peeling off to red brick",
+        "palette": ["BRICK_DARK", "BRICK_RED", "BRICK_LIGHT", "CONCRETE_DARK", "FENCE_GREY", "WHITEWASH_DARK", "PLASTER", "WHITEWASH_LIGHT"]},
+      "plaster_grey_cracked": {"size": 128, "metres": 2.0, "seed": 4104, "use": "Grey cement render, cracks and patches",
+        "palette": ["ASPHALT", "CONCRETE_DARK", "FENCE_GREY", "CONCRETE", "CONCRETE_LIGHT"]},
+      "lamperia": {"size": 128, "metres": 3.0, "seed": 4105, "use": "Oil-green lower wall, border stripe at 1.5 m, distemper above (anchored to world y = 0)", "seamlessY": false,
+        "palette": ["STEEL_DARK", "OIL_GREEN_DARK", "LOCO_GREEN", "OIL_GREEN_LIGHT", "WHITEWASH_LIGHT", "PLASTER", "WHITEWASH_DARK", "FENCE_GREY"]},
+      "panel_wall": {"size": 128, "metres": 3.0, "seed": 4106, "use": "Great-panel concrete wall with sealed seams on the tile edges",
+        "palette": ["ASPHALT", "CONCRETE_DARK", "FENCE_GREY", "CONCRETE", "CONCRETE_LIGHT", "RUST", "RUST_BRIGHT"]},
+      "fence_concrete_rhombus": {"size": 128, "metres": 2.0, "seed": 4107, "use": "Concrete fence panels with a rhombus lattice, mossy",
+        "palette": ["ASPHALT", "CONCRETE_DARK", "FENCE_GREY", "CONCRETE", "CONCRETE_LIGHT", "MOSS", "MOSS_LIGHT"]},
+      "tiles_15": {"size": 64, "metres": 0.6, "seed": 4108, "use": "15 cm kitchen / bathroom tiles, dirty grout, some cracked or missing",
+        "palette": ["CONCRETE_DARK", "FENCE_GREY", "WHITEWASH_DARK", "PLASTER", "WHITEWASH_LIGHT"]},
+      "wallpaper_faded": {"size": 64, "metres": 0.5, "seed": 4109, "use": "Faded yellowed wallpaper, damp stain, torn seam",
+        "palette": ["WOOD", "WALLPAPER_DARK", "WALLPAPER", "WALLPAPER_LIGHT", "PLASTER"]},
+      "boazeria": {"size": 64, "metres": 1.0, "seed": 4110, "use": "Varnished pine boards on a wall, vertical, worn",
+        "palette": ["SOOT", "WOOD_DARK", "WOOD", "VARNISH", "VARNISH_LIGHT"]},
+      "roofing_felt": {"size": 64, "metres": 2.0, "seed": 4111, "use": "Tar roofing felt, lap seams every 1 m, blisters, gravel, moss",
+        "palette": ["FELT_BLACK", "TAR", "FELT_GREY", "CONCRETE_DARK", "MOSS"]},
+      "eternit_corrugated": {"size": 128, "metres": 1.06, "seed": 4112, "use": "Grey fibre-cement corrugated roof, 6 waves per tile, moss and lichen",
+        "palette": ["ASPHALT", "ETERNIT_DARK", "ETERNIT", "ETERNIT_LIGHT", "MOSS", "MOSS_LIGHT", "LICHEN"]},
+      "tin_corrugated_rust": {"size": 64, "metres": 0.76, "seed": 4113, "use": "Rusty corrugated tin over faded green paint, 10 waves per tile",
+        "palette": ["STEEL_DARK", "RUST", "OXIDE_RED", "RUST_BRIGHT", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED"]}
+    }
+  }
+}

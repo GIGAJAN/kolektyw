@@ -58,6 +58,33 @@ const BALLAST := Color("#3a3d36")  # Ballast under the rails (depot 6)
 const OXIDE_RED := Color("#6e3b2c")  # Faded oxide-red of old wagons in the graveyard (depot 6)
 const LOCO_GREEN := Color("#3f5a4a")  # Shunter / coach green (depot 6 wagons and loco, stage 4)
 
+# PS1 texture pack (#472): dirty colours for the brick, plaster, roof and wall textures (docs/PS1_TEXTURES.md); also in MOODBOARD section 2.
+const SOOT := Color("#2f2a26")  # PS1 pack (#472): soot-black brick, fire soot
+const BRICK_SOOT := Color("#4f2f26")  # PS1 pack (#472): sooty dark brick
+const BRICK_LIGHT := Color("#a96548")  # PS1 pack (#472): sun-faded light brick
+const SILICATE_DARK := Color("#6c6b63")  # PS1 pack (#472): shaded silicate brick
+const SILICATE_LIGHT := Color("#aaa690")  # PS1 pack (#472): cream-grey silicate brick
+const WHITEWASH_LIGHT := Color("#c8c4b0")  # PS1 pack (#472): fresh whitewash patches, tile highlight
+const WHITEWASH_DARK := Color("#918e7e")  # PS1 pack (#472): damp or old whitewash, distemper stains
+const CONCRETE_LIGHT := Color("#a4a299")  # PS1 pack (#472): pale cement render and panel concrete
+const OIL_GREEN_DARK := Color("#2d4136")  # PS1 pack (#472): dark oil-paint green (lamperia shade)
+const OIL_GREEN_LIGHT := Color("#5c7762")  # PS1 pack (#472): glossy oil-paint green highlights (lamperia)
+const WALLPAPER_LIGHT := Color("#a89c70")  # PS1 pack (#472): faded wallpaper, lightest
+const WALLPAPER := Color("#8a7f5a")  # PS1 pack (#472): yellowed wallpaper
+const WALLPAPER_DARK := Color("#6a6044")  # PS1 pack (#472): wallpaper pattern ink
+const VARNISH := Color("#6e4e30")  # PS1 pack (#472): darkened varnish of pine boards (boazeria)
+const VARNISH_LIGHT := Color("#86603a")  # PS1 pack (#472): worn pine varnish
+const FELT_BLACK := Color("#1e1e1b")  # PS1 pack (#472): tar roofing felt, darkest
+const FELT_GREY := Color("#403f3a")  # PS1 pack (#472): weathered roofing felt, lap seams
+const ETERNIT_DARK := Color("#5c5e58")  # PS1 pack (#472): fibre-cement roof, wave troughs
+const ETERNIT := Color("#7d7f78")  # PS1 pack (#472): fibre-cement (eternit) roof
+const ETERNIT_LIGHT := Color("#9a9c92")  # PS1 pack (#472): fibre-cement wave crests
+const MOSS := Color("#4f5a3a")  # PS1 pack (#472): moss on roofs and fences
+const MOSS_LIGHT := Color("#6a7548")  # PS1 pack (#472): fresh moss
+const LICHEN := Color("#8c9a74")  # PS1 pack (#472): pale lichen patches
+const RUST_BRIGHT := Color("#86512c")  # PS1 pack (#472): orange-brown rust on tin and seams
+const PAINT_GREEN_FADED := Color("#6a7466")  # PS1 pack (#472): faded grey-green paint on old tin
+
 # Look up a ready flat material by file name (without .tres), e.g. Palette.material("brick").
 static func material(material_name: String) -> StandardMaterial3D:
 	return load("res://materials/%s.tres" % material_name) as StandardMaterial3D
