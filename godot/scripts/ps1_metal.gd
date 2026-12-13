@@ -5,6 +5,19 @@
 class_name Ps1Metal
 extends RefCounted
 
+const WEAR_KINDS := ["steel_door_green", "sheet_rust", "sheet_checker", "sheet_galvanized", "window_steel_grid", "glass_block"]
+
+static func make(kind: String, n: int, seed: int, wear: float) -> PackedFloat32Array:
+	match kind:
+		"steel_door_green": return steel_door_green(n, seed, wear)
+		"sheet_rust": return sheet_rust(n, seed, wear)
+		"sheet_checker": return sheet_checker(n, seed, wear)
+		"sheet_galvanized": return sheet_galvanized(n, seed, wear)
+		"window_steel_grid": return window_steel_grid(n, seed, wear)
+		"glass_block": return glass_block(n, seed, wear)
+	push_error("Ps1Metal: unknown kind %s" % kind)
+	return Ps1Draw.field(n)
+
 # True where a damage noise value `v` (0..1) is above `thr`; a bigger `wear` lowers the threshold, so there is more damage.
 static func hit(v: float, thr: float, wear: float) -> bool:
 	return v > 1.0 - (1.0 - thr) * wear

@@ -3,6 +3,19 @@
 class_name Ps1Floors
 extends RefCounted
 
+const WEAR_KINDS := ["concrete_oil", "terrazzo", "linoleum_worn", "parquet_herringbone", "boards_painted", "terracotta"]
+
+static func make(kind: String, n: int, seed: int, wear: float) -> PackedFloat32Array:
+	match kind:
+		"concrete_oil": return concrete_oil(n, seed, wear)
+		"terrazzo": return terrazzo(n, seed, wear)
+		"linoleum_worn": return linoleum_worn(n, seed, wear)
+		"parquet_herringbone": return parquet_herringbone(n, seed, wear)
+		"boards_painted": return boards_painted(n, seed, wear)
+		"terracotta": return terracotta(n, seed, wear)
+	push_error("Ps1Floors: unknown kind %s" % kind)
+	return Ps1Draw.field(n)
+
 # Palette: 0 COAL (oil core), 1 SOOT, 2 CONCRETE_DARK, 3 SILICATE, 4 CONCRETE, 5 CONCRETE_LIGHT.
 # 2 m of concrete floor in four 1 m slabs: expansion joints, aggregate grit, cracks, black oil stains with a dark rim.
 static func concrete_oil(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
