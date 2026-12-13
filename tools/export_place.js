@@ -92,6 +92,24 @@ const PLACES = {
   },
 };
 
+// ONE old building as its own model (#461): ?place=depot&building=warehouse writes <building>.glb + <building>.place.json.
+// Everything is shifted so the building body's centre is x/z = 0 and the floor is y = 0; the colliders are the game's own boxes shifted the same way.
+// `centre` is the middle of the body in the JS building's local x/z; `body` its half sizes there (the plan rect is fitted to it).
+const BUILDINGS = {
+  warehouse: async () => {
+    const { createWarehouse } = await import('../src/raid/depotWarehouse.js');
+    const w = createWarehouse();
+    w.place(0, 0);
+    const centre = [0, -6]; // main shed z -12..12 plus the south annex z -24..-12, x -5..5
+    const scene = new THREE.Scene();
+    w.group.position.set(-centre[0], 0, -centre[1]);
+    scene.add(w.group);
+    const off = new THREE.Vector3(-centre[0], 0, -centre[1]);
+    const colliders = w.colliders.map((b) => b.clone().translate(off));
+    return { scene, colliders, spawn: { position: new THREE.Vector3(), lookAt: new THREE.Vector3(0, 0, 1) }, body: { halfX: 5, halfZ: 18 }, door: w.door };
+  },
+};
+
 const THREE_TONEMAP = { [THREE.NoToneMapping]: 'none', [THREE.LinearToneMapping]: 'linear', [THREE.ReinhardToneMapping]: 'reinhard', [THREE.ACESFilmicToneMapping]: 'aces' };
 const r4 = (n) => Math.round(n * 10000) / 10000;
 const vec = (v) => [r4(v.x), r4(v.y), r4(v.z)];
@@ -318,8 +336,10 @@ async function download(name, blob) {
 }
 
 async function run() {
-  const id = new URLSearchParams(location.search).get('place') || 'cellar';
-  const build = PLACES[id];
+  const qs = new URLSearchParams(location.search);
+  const building = qs.get('building');
+  const id = building || qs.get('place') || 'cellar';
+  const build = building ? BUILDINGS[building] : PLACES[id];
   if (!build) throw new Error('unknown place "' + id + '": add it to PLACES in tools/export_place.js');
   // The world clock decides day or night in the cellar (sun or moon in the windows). Default = what a new game shows; ?minutes=720 = noon.
   const minutes = new URLSearchParams(location.search).get('minutes');
@@ -328,8 +348,14 @@ async function run() {
   const scene = view.scene;
   scene.updateMatrixWorld(true);
   const json = placeJson(id, view);
+  if (building) { // a building is a model, not a place: no sky, lights, fog or spawn of its own
+    scene.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(scene);
+    json.building = { body: view.body, bounds: { min: vec(bb.min), max: vec(bb.max) } };
+    for (const k of ['lights', 'ambient', 'spawn', 'fog', 'background', 'sky', 'worldMinutes', 'groundY', 'toneMapping', 'exposure', 'ceiling', 'far', 'walkBoxes', 'walkMeshes']) delete json[k];
+  }
   if (view.site) json.stageColliders = siteColliders(view.site);
-  json.worldMinutes = (await import('../src/state.js')).state.minutes;
+  if (!building) json.worldMinutes = (await import('../src/state.js')).state.minutes;
   // The site leaves the main glb and becomes its own file with every stage visible (Godot shows the stage it is told to).
   let siteGlb = null;
   if (view.site) {
@@ -349,7 +375,7 @@ async function run() {
   await download(id + '.place.json', new Blob([jsonText], { type: 'application/json' }));
   window.exportResult = { id, glbBytes: glb.byteLength, json, report: { ...report, converted: [...report.converted] } };
   log(`${id}.glb ${(glb.byteLength / 1024).toFixed(0)} KB, ${report.meshes} meshes`);
-  log(`${json.colliders.length} colliders, ${json.lights.length} lights, ${json.ambient.length} ambient`);
+  log(`${json.colliders.length} colliders` + (building ? '' : `, ${json.lights.length} lights, ${json.ambient.length} ambient`));
   log('left out: ' + JSON.stringify(report.hidden));
   log('materials converted to standard: ' + [...report.converted].join(', '));
   document.getElementById('status').textContent = 'Gotowe: pobrano ' + id + '.glb i ' + id + '.place.json';

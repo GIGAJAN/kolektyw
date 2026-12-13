@@ -53,6 +53,7 @@ func _run() -> void:
 	_test_group_roof()
 	_test_columns()
 	_test_foundry()
+	_test_warehouse()
 	_finish()
 
 func _hit(from: Vector3, to: Vector3) -> bool:
@@ -263,3 +264,66 @@ func _test_foundry() -> void:
 	var hit := _space.intersect_ray(q)
 	_check(not hit.is_empty() and absf(hit["position"].x + 46.0) < 0.1, "west wall of the foundry is not at x -46 (windows opened it?)")
 	print("foundry checks OK")
+
+# Capsule like _capsule_blocked, but with the feet at height `feet` (the warehouse floor is 1.1 m up).
+func _capsule_blocked_at(x: float, feet: float, z: float) -> bool:
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.35
+	shape.height = 1.7
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = Transform3D(Basis.IDENTITY, Vector3(x, feet + 0.85, z))
+	q.exclude = [_player.get_rid()]
+	return not _space.intersect_shape(q, 1).is_empty()
+
+# Height of the first solid thing under (x, z), looking down from 3 m (under the roof walk); -1 = nothing.
+func _top_at(x: float, z: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 3.0, z), Vector3(x, -1.0, z))
+	q.exclude = [_player.get_rid()]
+	var hit := _space.intersect_ray(q)
+	return -1.0 if hit.is_empty() else float(hit["position"].y)
+
+# The old warehouse (#461): its own model, stretched to the plan rectangle (28 x 10, magazyn part 0), colliders stretched with it,
+# the gate from the rampa and the back door with its steps still wide enough for the player's capsule (0.7 m).
+func _test_warehouse() -> void:
+	var wm: Dictionary = _builder.old_models
+	_check(wm.has("magazyn") and not (wm["magazyn"] as Dictionary).is_empty(), "the old warehouse model was not placed")
+	if not wm.has("magazyn") or (wm["magazyn"] as Dictionary).is_empty():
+		return
+	var m: Dictionary = wm["magazyn"]
+	var r: Rect2 = m["rect"]
+	_check(absf(r.position.x - 67.0) < 0.3 and absf(r.end.x - 95.0) < 0.3 and absf(r.position.y - 32.0) < 0.3 and absf(r.end.y - 42.0) < 0.3,
+		"warehouse body %s is not the plan rectangle x 67..95, z 32..42" % r)
+	_check(int(m["colliders"]) > 20, "the warehouse model has no colliders")
+	_check(absf((m["scale"] as Vector2).y - 28.0 / 36.0) < 0.01 and absf((m["scale"] as Vector2).x - 1.0) < 0.01, "warehouse stretch is not 1.0 x 0.78: %s" % m["scale"])
+	# No grey shell any more: the model is the only thing with a roof there (the item is not a wall rectangle).
+	for rc in _builder.info["rects"]:
+		_check(rc["id"] != "magazyn", "magazyn still has a grey shell")
+	# The footprint as physics sees it: the raised floor (1.1 m) inside the rectangle, open ground just outside it.
+	for p in [Vector2(67.6, 33.5), Vector2(94.5, 37), Vector2(81, 32.5), Vector2(81, 41.5)]:
+		_check(absf(_top_at(p.x, p.y) - 1.1) < 0.05, "warehouse floor at %s is not 1.1 m (%.2f)" % [p, _top_at(p.x, p.y)])
+	for p in [Vector2(66.4, 37), Vector2(95.6, 37)]:
+		_check(_top_at(p.x, p.y) < 0.05, "something stands %s outside the warehouse rectangle" % p)
+	# The south gate (old west wall, the rampa side): x 76.3, 3.4 m * 0.78 = 2.6 m wide. From the rampa top (1.2) onto the floor (1.1).
+	var gx := 81.0 - 6.0 * 28.0 / 36.0
+	for z in [30.5, 31.6, 32.15, 33.0, 36.0]:
+		_check(not _capsule_blocked_at(gx, 1.22 if z > 32.0 else 1.32, z), "the warehouse gate is blocked at z %.1f" % z)
+	_check(_capsule_blocked_at(gx + 2.0, 1.22, 32.15), "the warehouse south wall has a hole beside the gate")
+	# The back door in the north wall: 1.3 m * 0.78 = 1.0 m wide, and the open door leaf (a collider, as in the JS shed) stands on its east
+	# side, so the free band for the capsule's centre is only x 79.68..79.90 (0.22 m; 0.48 m before the stretch). Pinned here so nobody tightens it.
+	var dx := 79.79
+	for off in [-0.08, 0.0, 0.08]:
+		for z in [40.5, 41.85, 43.0]:
+			_check(not _capsule_blocked_at(dx + off, 1.22, z), "the warehouse back door is too tight at x %.2f, z %.2f" % [dx + off, z])
+	_check(_capsule_blocked_at(dx - 0.5, 1.22, 41.85), "the back door is wider than expected (a capsule fits at -0.5)")
+	# Down the back steps (0.275 m risers, below the player's 0.4 m step height, 0.31 m treads after the stretch) to the ground.
+	var tops := [[6.2, 1.1], [6.6, 0.825], [7.0, 0.55], [7.4, 0.275]]
+	var last := 1.1
+	for t in tops:
+		var sx := 81.0 - float(t[0]) * 28.0 / 36.0
+		_check(absf(_top_at(sx, 43.25) - float(t[1])) < 0.05, "back step at x %.2f is not %.3f high (%.3f)" % [sx, t[1], _top_at(sx, 43.25)])
+		_check(last - float(t[1]) <= 0.4, "back step too high")
+		last = float(t[1])
+	_check(last <= 0.4 and not _capsule_blocked_at(74.4, 0.12, 43.25), "the foot of the back steps is blocked")
+	_check(not _capsule_blocked_at(81.0 - 6.2 * 28.0 / 36.0, 1.22, 43.25), "the top of the back steps (the dock) is blocked")
+	print("warehouse checks OK")
