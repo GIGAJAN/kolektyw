@@ -2,13 +2,13 @@
 
 [ext_resource type="Texture2D" path="res://materials/js/tex/js_brick_red_heavy.png" id="1_tex"]
 
-; JS-depot style brick (#483), painted in code. One tile = 3.3 m, world triplanar. Baked by tools/bake_js_bricks.gd.
+; JS-depot style brick (#483), painted in code. One tile = 6.6 m, world triplanar. Baked by tools/bake_js_bricks.gd.
 [resource]
 albedo_color = Color(1, 1, 1, 1)
 albedo_texture = ExtResource("1_tex")
 roughness = 0.9
 metallic_specular = 0.2
-uv1_scale = Vector3(0.303030, 0.303030, 0.303030)
+uv1_scale = Vector3(0.151515, 0.151515, 0.151515)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
 uv1_world_triplanar = true

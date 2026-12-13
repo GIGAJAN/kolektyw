@@ -5,7 +5,7 @@
 extends SceneTree
 
 const DIR := "res://materials/js/"
-const PX_PER_M := 80.0  # twice the JS density: same brick size (0.27 x 0.085 m) but room for chips and recessed joints (#483 feedback)
+const PX_PER_M := 40.0  # bricks twice the real size (0.54 x 0.17 m), like the earlier depot 6 brick; the player asked for bigger bricks (#483)
 const BH := 6       # brick row height in px incl. bed joint
 const BW := 22      # brick width in px incl. head joint
 const JT := 2       # joint thickness in px (the outer pixel of it is darker = recessed)
