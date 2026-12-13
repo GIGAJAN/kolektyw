@@ -201,6 +201,7 @@ static func open_wall(s: Dictionary, cfg: Dictionary) -> Dictionary:
 
 static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictionary) -> void:
 	var P: Dictionary = cfg["pilaster"]
+	Depot6Facade.reset()
 	var col_lines := {}  # "axis|c" -> {axis, c, a0, a1, h, zone}: open walls become one row of columns per line
 	for s in segs:
 		if s["base"] > 0.0 and s["h"] <= s["base"]:
@@ -238,6 +239,8 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 		zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], s["color"], ops, true, s["base"])
 		if s["kind"] == "outer" and s["color"] == "brick":
 			_wear_strips(zone, s, ops, cfg["wear"])
+		if s["kind"] == "outer":
+			Depot6Facade.emit(zone, s, ops, cfg)  # plinth, cornice, windows, lintels, panels (#477)
 		# darker pilasters on the long outer faces of tall brick buildings
 		if s["kind"] != "outer" or s["color"] != "brick" or s["h"] < float(P["minH"]) or s["a1"] - s["a0"] < 2.0 * float(P["every"]):
 			continue
