@@ -38,7 +38,7 @@
       "PLASTER": ["layer:plaster"],
       "CONCRETE": ["layer:concrete"], "FENCE_GREY": ["layer:concrete"],
       "CONCRETE_DARK": ["layer:concrete_floor"], "ASPHALT": ["layer:concrete_floor"],
-      "RUST": ["layer:sheet_metal"], "STEEL_DARK": ["layer:sheet_metal"],
+      "RUST": ["layer:sheet_metal"],
       "WOOD": ["layer:planks"], "WOOD_DARK": ["layer:planks_dark"],
       "TAR": ["layer:tar_paper"],
       "DIRT": ["layer:earth"], "MUD": ["layer:earth"]
