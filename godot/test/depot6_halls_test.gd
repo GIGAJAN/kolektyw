@@ -73,10 +73,13 @@ func _run() -> void:
 					if cb.intersects(lr):
 						_check(float(rec["bottom"]) > float(c["y"]) + 1.2 or float(rec["top"]) < float(c["y"]), "%s: lamp at (%.1f, %.1f) is inside the crane bridge" % [id, rec["x"], rec["z"]])
 		_check(pend >= 1, "%s: no pendant lamps" % id)
-		if id != "lakiernia":
+		if id != "lakiernia" and bool(mer.get("on", true)):
 			_check(flick >= 1, "%s: no flickering lamp" % id)
 	_check(lamps_n >= 40, "only %d lamps" % lamps_n)
-	_check(float(dead_n) / float(maxi(lamps_n, 1)) <= float(mer["dead"]) + 0.12 and dead_n >= 1, "dead lamps %d of %d, data says %.2f" % [dead_n, lamps_n, mer["dead"]])
+	if bool(mer.get("on", true)):
+		_check(float(dead_n) / float(maxi(lamps_n, 1)) <= float(mer["dead"]) + 0.12 and dead_n >= 1, "dead lamps %d of %d, data says %.2f" % [dead_n, lamps_n, mer["dead"]])
+	else:
+		_check(dead_n == lamps_n, "hall lamps switched off, yet %d of %d glow" % [lamps_n - dead_n, lamps_n])
 	# the interiors are hidden from far away and shown inside
 	b.cells.update(31.5, 33.0)
 	for id in ["hale", "lakiernia"]:

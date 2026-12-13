@@ -25,6 +25,10 @@ static func build(zone: Depot6Zone, hall: Dictionary, m: Dictionary, fl: float) 
 	var hm: Dictionary = hall["mercury"]
 	var dead_share := float(m["dead"])
 	var flick: Array = hm.get("flicker", [])
+	var on: bool = m.get("on", true)  # false: the whole hall lighting is switched off (#478)
+	if not on:
+		dead_share = 2.0
+		flick = []
 	var skip: Array = hm.get("skip", [])
 	for z in hm["zs"]:
 		for x in hm["xs"]:
