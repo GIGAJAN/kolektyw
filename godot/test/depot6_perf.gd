@@ -23,6 +23,7 @@ const VIEWPOINTS := [
 	["garage alley", 36.0, 67.0, -90.0],
 	["station platform", -30.0, -3.3, -90.0],
 	["loco shed south", 24.0, -34.5, -90.0],
+	["warehouse (magazyn)", 81.0, 20.0, 180.0],
 ]
 const SCENES := {"depot6": "res://scenes/places/depot6.tscn", "depot": "res://scenes/places/depot.tscn"}
 

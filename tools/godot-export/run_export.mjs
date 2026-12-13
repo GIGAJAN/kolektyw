@@ -1,6 +1,7 @@
 // Runs tools/export_place.html in headless Chromium and saves <place>.glb + <place>.place.json
 // into godot/places/<place>/. Needs the `playwright` package (not committed; CI and the dev machine have it).
 //   node tools/godot-export/run_export.mjs cellar
+//   node tools/godot-export/run_export.mjs depot --building warehouse   (one old building, see below)
 // Offline machines: Three.js normally comes from jsdelivr. Point THREE_DIR at an unpacked
 // three@0.160.0 npm package (the folder with build/ and examples/) and it is served from there instead:
 //   curl -sL https://registry.npmjs.org/three/-/three-0.160.0.tgz | tar xz -C /some/dir   -> THREE_DIR=/some/dir/package
@@ -16,8 +17,12 @@ const { chromium } = require('playwright'); // CommonJS lookup honours NODE_PATH
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const place = process.argv[2] || 'cellar';
+// One old building as its own model: `node tools/godot-export/run_export.mjs depot --building warehouse`
+// writes godot/places/depot6_old/warehouse.glb + warehouse.place.json (#461; the buildings are listed in tools/export_place.js BUILDINGS).
+const bi = process.argv.indexOf('--building');
+const building = bi > 0 ? process.argv[bi + 1] : null;
 const THREE_DIR = process.env.THREE_DIR;
-const OUT = path.join(ROOT, 'godot/places', place);
+const OUT = path.join(ROOT, 'godot/places', building ? 'depot6_old' : place);
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
 
 // Tiny static server for the repo (the page uses ES modules, so file:// does not work).
@@ -47,7 +52,7 @@ if (THREE_DIR) {
 await mkdir(OUT, { recursive: true });
 const saved = [];
 page.on('download', async (d) => { const target = path.join(OUT, d.suggestedFilename()); await d.saveAs(target); saved.push(target); });
-await page.goto(`http://localhost:${port}/tools/export_place.html?place=${place}`);
+await page.goto(`http://localhost:${port}/tools/export_place.html?place=${place}${building ? '&building=' + building : ''}`);
 await page.waitForFunction(() => window.exportDone || window.exportError, null, { timeout: 120000 });
 const err = await page.evaluate(() => window.exportError);
 const result = await page.evaluate(() => window.exportResult);

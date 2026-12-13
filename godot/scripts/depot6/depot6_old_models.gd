@@ -1,0 +1,120 @@
+# Depot 6: an OLD building of the JS depot placed as its own model (#461) instead of a grey box.
+# The model + its colliders come from tools/godot-export (`run_export.mjs depot --building <name>`), centred at x/z = 0 with the floor
+# at y = 0. Here it is turned by a multiple of 90 degrees and stretched in x/z ONLY, so its body fills a rectangle of buildings.json
+# (height is never scaled: doors, steps and the raised floor stay as they were). Colliders get the same turn and stretch.
+class_name Depot6OldModels
+extends RefCounted
+
+# cfg["oldModels"]: id -> { "model": res path without extension, "rot": degrees (multiple of 90), "fitPart": index into the item's parts }.
+# Returns what was built per id: { "node": Node3D, "colliders": int, "rect": Rect2 (plan footprint of the body), "scale": Vector2, "meshes": int }.
+static func build(parent: Node3D, items: Array, cfg: Dictionary) -> Dictionary:
+	var out := {}
+	var models: Dictionary = cfg.get("oldModels", {})
+	for id in models:
+		if String(id).begins_with("_"):
+			continue
+		var item: Variant = null
+		for it in items:
+			if it["id"] == id:
+				item = it
+		if item == null:
+			push_error("depot6: oldModels names %s, which is not in buildings.json" % id)
+			continue
+		var spec: Dictionary = models[id]
+		var parts: Array = item.get("parts", [item["rect"]])
+		var part: Dictionary = parts[int(spec.get("fitPart", 0))]
+		out[id] = _place(parent, String(id), spec, part, cfg)
+	return out
+
+static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionary, cfg: Dictionary) -> Dictionary:
+	var base := String(spec["model"])
+	var data := JSON.parse_string(FileAccess.get_file_as_string(base + ".place.json")) as Dictionary
+	var packed := load(base + ".glb") as PackedScene
+	if data.is_empty() or packed == null:
+		push_error("depot6: cannot load the old model %s (run the export, then import the project)" % base)
+		return {}
+	var body: Dictionary = data["building"]["body"]
+	var rot := deg_to_rad(float(spec.get("rot", 0.0)))
+	var swapped := int(roundf(absf(float(spec.get("rot", 0.0)) / 90.0))) % 2 == 1
+	var w := float(part["x1"]) - float(part["x0"])  # plan size of the part the body must fill
+	var d := float(part["z1"]) - float(part["z0"])
+	var sx := (d if swapped else w) / (2.0 * float(body["halfX"]))  # stretch along the model's own x
+	var sz := (w if swapped else d) / (2.0 * float(body["halfZ"]))  # and its own z
+	var pos := Vector3((float(part["x0"]) + float(part["x1"])) * 0.5, 0.0, (float(part["z0"]) + float(part["z1"])) * 0.5)
+	var basis := Basis(Vector3.UP, rot) * Basis.from_scale(Vector3(sx, 1.0, sz))
+	var xf := Transform3D(basis, pos)
+
+	var node := Node3D.new()
+	node.name = "Old_" + id
+	parent.add_child(node)
+	var look := packed.instantiate() as Node3D
+	var meshes := _merge(look, Transform3D(basis, Vector3.ZERO), pos, node, cfg)
+	look.free()
+
+	# Axis-aligned boxes stay axis-aligned under a 90-degree turn: map centre and size by hand, no scaled shapes.
+	var abs_b := Basis(basis.x.abs(), basis.y.abs(), basis.z.abs())
+	var holder := StaticBody3D.new()
+	holder.name = "Colliders"
+	node.add_child(holder)
+	var shapes := {}
+	for c in data["colliders"]:
+		var ctr := Vector3(c["center"][0], c["center"][1], c["center"][2])
+		var size := abs_b * Vector3(c["size"][0], c["size"][1], c["size"][2])
+		var key := "%.3f|%.3f|%.3f" % [size.x, size.y, size.z]
+		if not shapes.has(key):
+			var bs := BoxShape3D.new()
+			bs.size = size
+			shapes[key] = bs
+		var cs := CollisionShape3D.new()
+		cs.shape = shapes[key]
+		cs.position = xf * ctr
+		holder.add_child(cs)
+	var half := abs_b * Vector3(body["halfX"], 0.0, body["halfZ"])
+	return {"node": node, "colliders": (data["colliders"] as Array).size(), "rect": Rect2(pos.x - half.x, pos.z - half.z, half.x * 2.0, half.z * 2.0),
+		"scale": Vector2(sx, sz), "meshes": meshes}
+
+# The glb is ~1100 small meshes: far too many draw calls. All of them go into ONE mesh with one surface per material,
+# already turned and stretched (xf), the mesh node sits at the body's centre `pos` (Godot measures the distance switch to the node's origin). Returns the number of surfaces (= draw calls). The glb's own nodes are freed by the caller.
+static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, cfg: Dictionary) -> int:
+	var tools := {}  # material -> SurfaceTool
+	var order: Array[Material] = []
+	var stack: Array = [[look, Transform3D.IDENTITY]]
+	var lo := Vector3(1e9, 1e9, 1e9)
+	var hi := Vector3(-1e9, -1e9, -1e9)
+	while not stack.is_empty():
+		var top: Array = stack.pop_back()
+		var n: Node = top[0]
+		var local: Transform3D = top[1]
+		if n != look:
+			local = local * (n as Node3D).transform
+		if n is Node3D and not (n as Node3D).visible:
+			continue
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+			var mi := n as MeshInstance3D
+			for s in mi.mesh.get_surface_count():
+				var mat := mi.get_active_material(s)
+				if not tools.has(mat):
+					var st := SurfaceTool.new()
+					st.begin(Mesh.PRIMITIVE_TRIANGLES)
+					st.set_material(mat)
+					tools[mat] = st
+					order.append(mat)
+				(tools[mat] as SurfaceTool).append_from(mi.mesh, s, xf * local)
+			var bb := (xf * local) * mi.get_aabb()
+			lo = lo.min(bb.position)
+			hi = hi.max(bb.end)
+		for ch in n.get_children():
+			stack.append([ch, local])
+	var mesh := ArrayMesh.new()
+	for mat in order:
+		(tools[mat] as SurfaceTool).commit(mesh)
+	var mi := MeshInstance3D.new()
+	mi.name = "Look"
+	mi.mesh = mesh
+	mi.position = pos
+	var st_cfg: Dictionary = cfg["streaming"]
+	var range_end := float((st_cfg["zoneRange"] as Dictionary).get("yard", st_cfg["range"]))
+	mi.visibility_range_end = range_end + (hi - lo).length() * 0.5
+	mi.visibility_range_end_margin = float(st_cfg["margin"])
+	parent.add_child(mi)
+	return mesh.get_surface_count()

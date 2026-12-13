@@ -105,6 +105,10 @@
   "skip": ["peron", "dworzec", "skrzydlo", "nastawnia", "wieza", "budka"],
   "props": ["trafo", "wegiel", "wiata", "kontenery", "dystr", "tankH", "rampa", "bund"],
   "wallKinds": ["old", "oldObj", "new", "hall"],
+  "oldModels": {
+    "_comment": "Old JS buildings placed as their own exported model instead of a grey shell (#461, scripts/depot6/depot6_old_models.gd). The plan rectangle wins: the model is turned by rot (multiple of 90) and stretched in x/z only to fill part fitPart of the item; its height stays (so h in 'height' above is ignored for these). magazyn: the old west (track side, gate) face turns to the south, onto the rampa.",
+    "magazyn": { "model": "res://places/depot6_old/warehouse", "rot": -90, "fitPart": 0 }
+  },
 
   "zones": {
     "halls": ["przybudowka", "warsztaty", "kuznia", "socjal", "halaLok", "zaplecze", "halaWag", "lakiernia", "table", "magFarb", "trafo"],
