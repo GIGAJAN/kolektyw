@@ -59,7 +59,11 @@ Recipes: `ps1_metal.gd` (metal, windows), `ps1_floors.gd`. Damage is always a th
 | `tubing_castiron` | cast-iron tunnel segments (tubingi), flanges, bolts, rust, grime | 1.5 | 128 |
 | `patch_tin_boards` | makeshift patch of tin sheets and boards, rust, nails | 1.2 | 128 |
 
-The Metro textures only take the mood of a grimy Soviet-era tunnel (generic materials, nothing from any game). Recipes: `ps1_ground.gd`, `ps1_metro.gd`. The gallery scene comes in the next commits.
+The Metro textures only take the mood of a grimy Soviet-era tunnel (generic materials, nothing from any game). Recipes: `ps1_ground.gd`, `ps1_metro.gd`.
+
+## Gallery (debug build, F8)
+
+**F8** (debug builds only) opens `scenes/places/ps1_gallery.tscn` from anywhere; **F8** again goes back to the cellar. It is a dark, foggy hall with the PS1 retro pass and your torch, built in code (`scripts/ps1_gallery.gd`) from `data/ps1_pack.json`, so a new texture appears by itself. One row per texture, 14 m apart, walking down the hall (-Z): three 3 x 3 m wall samples light | base | heavy with a label. Entries with `"surface": "floor"` in the JSON (floors and ground) also get a 3 x 3 m floor patch in front of each sample. Test: `test/ps1_gallery_test.gd` (`PS1_GALLERY OK`). Screenshots (torch on, 1280x720): `docs/img/ps1_gallery_panel_10m.png`, `_tin_10m.png`, `_metro_10m.png` (10 m from the wall), `_floor_6m.png` (6 m, looking down at a floor).
 
 
 ## Wear variants (light and heavy)
