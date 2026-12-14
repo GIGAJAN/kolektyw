@@ -1,0 +1,381 @@
+{
+ "_comment": "Hall props texture atlas (#499). Painted by scripts/obj_sheets.gd (+ obj_sheets_draw.gd), baked by tools/bake_obj_sheets.gd. regions: name -> rect [x,y,w,h] px, draw = painter, colours = palette.gd names. Picture rule: top of the region = top of the object face, bottom = the floor, u left to right along the face. lumStdMin/lumStdMax: every region must vary, but not be noise soup.",
+ "atlas": "hall_props",
+ "size": 512,
+ "seed": 4990,
+ "lumStdMin": 0.012,
+ "lumStdMax": 0.14,
+ "regions": {
+  "drum_side_a": {
+   "rect": [
+    0,
+    0,
+    128,
+    128
+   ],
+   "draw": "drum_side",
+   "colours": [
+    "GLASS_DIRTY",
+    "STEEL_DARK",
+    "RUST"
+   ],
+   "text": "OLEJ"
+  },
+  "drum_side_b": {
+   "rect": [
+    128,
+    0,
+    128,
+    128
+   ],
+   "draw": "drum_side",
+   "colours": [
+    "OXIDE_RED",
+    "STEEL_DARK",
+    "RUST"
+   ],
+   "text": "SMAR"
+  },
+  "drum_side_c": {
+   "rect": [
+    256,
+    0,
+    128,
+    128
+   ],
+   "draw": "drum_side",
+   "colours": [
+    "LOCO_GREEN",
+    "STEEL_DARK",
+    "RUST"
+   ],
+   "text": "NIE PALIĆ"
+  },
+  "drum_lid": {
+   "rect": [
+    384,
+    0,
+    64,
+    64
+   ],
+   "draw": "drum_lid",
+   "colours": [
+    "STEEL_DARK",
+    "RUST",
+    "COAL"
+   ]
+  },
+  "steel_plain": {
+   "rect": [
+    448,
+    0,
+    64,
+    64
+   ],
+   "draw": "steel_plain",
+   "colours": [
+    "STEEL_DARK",
+    "RUST"
+   ]
+  },
+  "wood_plain": {
+   "rect": [
+    384,
+    64,
+    64,
+    64
+   ],
+   "draw": "wood_plain",
+   "colours": [
+    "WOOD",
+    "WOOD_DARK"
+   ]
+  },
+  "steel_grime": {
+   "rect": [
+    448,
+    64,
+    64,
+    64
+   ],
+   "draw": "steel_grime",
+   "colours": [
+    "STEEL_DARK",
+    "COAL",
+    "RUST"
+   ]
+  },
+  "bench_top_a": {
+   "rect": [
+    0,
+    128,
+    128,
+    64
+   ],
+   "draw": "bench_top",
+   "colours": [
+    "WOOD",
+    "WOOD_DARK",
+    "COAL"
+   ]
+  },
+  "bench_top_b": {
+   "rect": [
+    128,
+    128,
+    128,
+    64
+   ],
+   "draw": "bench_top",
+   "colours": [
+    "VARNISH",
+    "WOOD_DARK",
+    "COAL"
+   ]
+  },
+  "bench_frame": {
+   "rect": [
+    256,
+    128,
+    64,
+    128
+   ],
+   "draw": "painted_steel",
+   "colours": [
+    "OIL_GREEN_DARK",
+    "STEEL_DARK",
+    "RUST"
+   ]
+  },
+  "shelf_upright": {
+   "rect": [
+    320,
+    128,
+    32,
+    128
+   ],
+   "draw": "shelf_upright",
+   "colours": [
+    "STEEL_DARK",
+    "COAL",
+    "RUST"
+   ]
+  },
+  "shelf_board_a": {
+   "rect": [
+    352,
+    128,
+    128,
+    32
+   ],
+   "draw": "shelf_board",
+   "colours": [
+    "STEEL_DARK",
+    "COAL",
+    "RUST"
+   ],
+   "sheet": true
+  },
+  "shelf_board_b": {
+   "rect": [
+    352,
+    160,
+    128,
+    32
+   ],
+   "draw": "shelf_board",
+   "colours": [
+    "WOOD_DARK",
+    "COAL",
+    "WOOD"
+   ],
+   "sheet": false
+  },
+  "sandbox_top": {
+   "rect": [
+    352,
+    192,
+    64,
+    64
+   ],
+   "draw": "sandbox_top",
+   "colours": [
+    "RUST",
+    "STEEL_DARK",
+    "COAL"
+   ]
+  },
+  "jack_body": {
+   "rect": [
+    416,
+    192,
+    64,
+    64
+   ],
+   "draw": "jack_body",
+   "colours": [
+    "OXIDE_RED",
+    "COAL",
+    "RUST"
+   ],
+   "text": "5T"
+  },
+  "pallet_top": {
+   "rect": [
+    0,
+    192,
+    128,
+    64
+   ],
+   "draw": "pallet_top",
+   "colours": [
+    "WOOD",
+    "WOOD_DARK",
+    "COAL"
+   ]
+  },
+  "pallet_side": {
+   "rect": [
+    128,
+    192,
+    128,
+    64
+   ],
+   "draw": "pallet_side",
+   "colours": [
+    "WOOD",
+    "WOOD_DARK",
+    "COAL"
+   ]
+  },
+  "wheel_face": {
+   "rect": [
+    0,
+    256,
+    128,
+    128
+   ],
+   "draw": "wheel_face",
+   "colours": [
+    "STEEL_DARK",
+    "COAL",
+    "RUST"
+   ]
+  },
+  "wheel_tread": {
+   "rect": [
+    128,
+    256,
+    128,
+    32
+   ],
+   "draw": "wheel_tread",
+   "colours": [
+    "STEEL_DARK",
+    "ALUMINIUM",
+    "RUST"
+   ]
+  },
+  "bogie_side": {
+   "rect": [
+    128,
+    288,
+    128,
+    96
+   ],
+   "draw": "bogie_side",
+   "colours": [
+    "STEEL_DARK",
+    "COAL",
+    "RUST"
+   ]
+  },
+  "trestle": {
+   "rect": [
+    256,
+    256,
+    64,
+    128
+   ],
+   "draw": "trestle",
+   "colours": [
+    "STEEL_DARK",
+    "WOOD_DARK",
+    "RUST"
+   ]
+  },
+  "cart_side": {
+   "rect": [
+    320,
+    256,
+    128,
+    128
+   ],
+   "draw": "cart_side",
+   "colours": [
+    "STEEL_DARK",
+    "GAS_BOTTLE_GREEN",
+    "RUST"
+   ],
+   "text": "SPAWANIE"
+  },
+  "stepladder": {
+   "rect": [
+    448,
+    256,
+    64,
+    128
+   ],
+   "draw": "stepladder",
+   "colours": [
+    "WOOD",
+    "WOOD_DARK",
+    "PLASTER"
+   ]
+  },
+  "trolley_side": {
+   "rect": [
+    0,
+    384,
+    128,
+    128
+   ],
+   "draw": "trolley_side",
+   "colours": [
+    "OIL_GREEN_DARK",
+    "COAL",
+    "RUST"
+   ]
+  },
+  "sandbox_side": {
+   "rect": [
+    128,
+    384,
+    128,
+    128
+   ],
+   "draw": "sandbox_side",
+   "colours": [
+    "OXIDE_RED",
+    "COAL",
+    "RUST"
+   ],
+   "text": "PIASEK"
+  },
+  "compressor_side": {
+   "rect": [
+    256,
+    384,
+    192,
+    128
+   ],
+   "draw": "compressor_side",
+   "colours": [
+    "LOCO_GREEN",
+    "STEEL_DARK",
+    "RUST"
+   ],
+   "text": "6 BAR"
+  }
+ }
+}
