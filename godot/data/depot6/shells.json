@@ -6,7 +6,7 @@
     "concrete": "CONCRETE", "darkConcrete": "CONCRETE_DARK", "tar": "TAR", "dirt": "DIRT", "fence": "FENCE_GREY",
     "glass": "GLASS_DIRTY", "steel": "STEEL_DARK", "coal": "COAL", "asphalt": "ASPHALT", "grass": "GRASS_DULL",
     "thicket": "GRASS_DARK", "allotment": "GRASS_LIGHT", "mud": "MUD", "gravel": "CONCRETE_DARK", "ballast": "BALLAST",
-    "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "sleeper": "WOOD_DARK", "wood": "WOOD", "woodDark": "WOOD_DARK", "signPlate": "PLASTER", "locoGreen": "LOCO_GREEN", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE"
+    "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "sleeper": "WOOD_DARK", "wood": "WOOD", "woodDark": "WOOD_DARK", "signPlate": "PLASTER", "locoGreen": "LOCO_GREEN", "cabGlass": "CAB_GLASS", "yellow": "SAFETY_YELLOW_FADED", "warnBlack": "WARNING_BLACK", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE"
   },
 
   "wallT": 0.4,

@@ -62,6 +62,8 @@ const LOCO_GREEN := Color("#3f5a4a")  # Shunter / coach green (depot 6 wagons an
 const BIRCH_MARK := Color("#1e1d1b")  # Black marks on birch bark, thin birch branches (depot 6 groves, #490)
 const ROBINIA_BARK := Color("#332c24")  # Dark furrowed bark of the black locust, shrub twigs (depot 6 groves, #490)
 const LOCUST_POD := Color("#4a3f2e")  # Hanging seed pods of the black locust (depot 6 groves, #490)
+const CAB_GLASS := Color("#1a1f22")  # Shunter cab windows, darker than the dirty glass (depot 6 loco, #493)
+const WARNING_BLACK := Color("#1e1d1b")  # Black half of the shunter buffer-beam warning stripes (depot 6, #493)
 
 # PS1 texture pack (#472): dirty colours for the brick, plaster, roof and wall textures (docs/PS1_TEXTURES.md); also in MOODBOARD section 2.
 const SOOT := Color("#2f2a26")  # PS1 pack (#472): soot-black brick, fire soot
