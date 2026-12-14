@@ -1,4 +1,4 @@
-# Bakes JS-depot style ground textures (#483 stage 3): concrete slabs, fence panels, plaster, asphalt, ballast gravel,
+# Bakes JS-depot style ground textures (#483 stage 3): concrete slabs, the hall floor (js_floor: poured reinforced concrete with spalls and rebar, #488), fence panels, plaster, asphalt, ballast gravel,
 # wood boards, dirt, mud, three grasses and the hall floor. Painted in code like src/raid/depotGround.js, depotRoad.js
 # (slab joints, cracks, oil stains), depotFence.js, depotWarehouseInside.js (floorTexture, crateTexture) with PS1-pack
 # detail (chips, grain, recessed joints). 40 px/m, hard pixels, tileable both ways. The average is scaled to the palette colour.
@@ -22,7 +22,7 @@ const KINDS := {
 	"js_grass_dull": {"pal": "GRASS_DULL", "base": "#3d4232", "pattern": "grass", "n": 160},
 	"js_grass_dark": {"pal": "GRASS_DARK", "base": "#383d2e", "pattern": "grass", "n": 160},
 	"js_grass_light": {"pal": "GRASS_LIGHT", "base": "#434934", "pattern": "grass", "n": 160},
-	"js_floor": {"pal": "CONCRETE_DARK", "base": "#5f5d56", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 6, "grime": true},
+	"js_floor": {"pal": "CONCRETE_DARK", "base": "#5f5d56", "pattern": "poured", "n": 160, "cracks": 6, "grime": true},
 }
 const GRIME := {"_light": {"k": 0.5, "seed": 3}, "": {"k": 1.0, "seed": 7}, "_heavy": {"k": 1.6, "seed": 13}}
 var _s := 1
@@ -57,6 +57,7 @@ func bake(kd: Dictionary, grime: Dictionary, salt: int) -> Image:
 	var k: float = grime["k"]
 	match kd["pattern"]:
 		"slabs": _slabs(img, base, kd["slab"], int(kd["cracks"] * k), k)
+		"poured": _poured(img, base, int(kd["cracks"] * k), k)
 		"fence": _fence(img, base, int(kd["cracks"] * k), k)
 		"asphalt": _asphalt(img, base, int(kd["cracks"] * k))
 		"gravel": _gravel(img, base)
@@ -127,6 +128,51 @@ func _slabs(img: Image, base: Color, slab: int, cracks: int, k: float) -> void:
 		_blob(img, _rnd() * N, _rnd() * N, 4 + _rnd() * 9, 3 + _rnd() * 7, Color.html("#24231f"), 0.35)
 	for i in int(8 * k):
 		_streak(img, int(_rnd() * N), int(_rnd() * N), 14 + _rnd() * 50, 1 + int(_rnd() * 2), 0.1 + _rnd() * 0.2 * k, Color.html("#17160f"))
+
+# Hall floor: one poured, trowelled reinforced-concrete slab, no joints. Every feature wraps, so it tiles.
+func _poured(img: Image, base: Color, cracks: int, k: float) -> void:
+	_grain(img, base, 0.08)
+	for i in 14:  # soft cloudy patches and trowel swirls (wrapping low-alpha blobs)
+		_blob(img, _rnd() * N, _rnd() * N, 12 + _rnd() * 22, 10 + _rnd() * 18, base.lightened(0.07) if i % 2 == 0 else base.darkened(0.1), 0.18)
+	for i in 10:
+		_blob(img, _rnd() * N, _rnd() * N, 6 + _rnd() * 10, 5 + _rnd() * 7, base.lightened(0.05), 0.12)
+	for i in int(60 * k):  # chips and pits
+		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.18) if _rnd() < 0.5 else base.darkened(0.3), 0.8)
+	for i in cracks:
+		_crack(img, _rnd() * N, _rnd() * N, 12 + int(_rnd() * 40), base.darkened(0.55), base.lightened(0.15))
+	for i in int(4 * k):  # oil
+		_blob(img, _rnd() * N, _rnd() * N, 4 + _rnd() * 9, 3 + _rnd() * 7, Color.html("#24231f"), 0.35)
+	for i in int(8 * k):
+		_streak(img, int(_rnd() * N), int(_rnd() * N), 14 + _rnd() * 50, 1 + int(_rnd() * 2), 0.1 + _rnd() * 0.2 * k, Color.html("#17160f"))
+	for i in maxi(1, int(round(2.0 * k))):
+		_spall(img, base, _rnd() * N, _rnd() * N, 7 + _rnd() * 6)
+
+# Broken-off concrete: rough dark recess, lighter chipped rim, rusty rebar mesh (bars 6 px = 15 cm apart), rust bleed.
+func _spall(img: Image, base: Color, cx: float, cy: float, r: float) -> void:
+	var wob := PackedFloat32Array()
+	for a in 12:
+		wob.append(0.7 + _rnd() * 0.6)
+	var rust: Color = (Palette.new().get_script() as GDScript).get_script_constant_map()["RUST"]
+	var bright: Color = (Palette.new().get_script() as GDScript).get_script_constant_map()["RUST_BRIGHT"]
+	var ext := int(r * 1.5) + 3
+	var ox := int(_rnd() * 6)
+	var oy := int(_rnd() * 6)
+	for dy in range(-ext, ext + 1):
+		for dx in range(-ext, ext + 1):
+			var ang := fposmod(atan2(dy, dx), TAU) / TAU * 12.0
+			var i0 := int(ang) % 12
+			var rr := r * lerpf(wob[i0], wob[(i0 + 1) % 12], ang - floorf(ang))
+			var d := sqrt(float(dx * dx + dy * dy))
+			var x := int(cx) + dx
+			var y := int(cy) + dy
+			if d <= rr:
+				_blend(img, x, y, base.darkened(0.3 + _rnd() * 0.15), 0.95)
+				if posmod(x + ox, 6) == 0 or posmod(y + oy, 6) == 0:
+					_blend(img, x, y, rust if _rnd() < 0.6 else bright, 0.95)
+			elif d <= rr + 1.5:
+				_blend(img, x, y, base.lightened(0.22), 0.85)
+			elif d <= rr + 5.0 and _rnd() < 0.35:
+				_blend(img, x, y, rust, 0.25)  # rust bleeding into the concrete
 
 # Fence panels: 2 m posts, 1 m panels with grooves, bolt pairs, hairline cracks, rain streaks (depotFence).
 func _fence(img: Image, base: Color, cracks: int, k: float) -> void:
