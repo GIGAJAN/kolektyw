@@ -26,9 +26,12 @@ uniform float worn_scale = 11.0;
 uniform float worn_threshold = 0.62;
 uniform float worn_soft = 0.08;
 uniform float worn_speckle = 0.2;
-uniform float oil_scale = 15.0;
-uniform float oil_threshold = 0.63;
-uniform float oil_soft = 0.12;
+uniform float oil_cell_m = 4.0;
+uniform float oil_chance = 0.3;
+uniform float oil_min_m = 0.4;
+uniform float oil_max_m = 1.1;
+uniform float oil_wobble = 0.25;
+uniform float oil_soft = 0.35;
 uniform float oil_strength = 0.45;
 uniform vec4 oil_color : source_color = vec4(0.24, 0.24, 0.23, 1.0);
 uniform float oil_ring = 0.25;
@@ -81,15 +84,24 @@ void fragment() {
 	float sp = hash12(floor(xz * texels_per_m));
 	alb *= 1.0 + wm * (sp - 0.5) * 2.0 * worn_speckle * (0.6 + 0.4 * wear);
 
-	// d. old faded oil: brownish darkening, a slightly darker ring at the edge
-	float on = texture(noise_tex, sn / oil_scale + vec2(0.13, 0.71)).b;
-	float oth = oil_threshold - 0.04 * (wear - 1.0);
-	float om = smoothstep(oth, oth + oil_soft, on);
-	float ring = smoothstep(oth, oth + oil_soft * 0.35, on) * (1.0 - smoothstep(oth + oil_soft * 0.35, oth + oil_soft * 0.8, on));
-	vec3 oc = oil_color.rgb * vec3(1.05, 0.98, 0.9);
-	alb = mix(alb, oc, om * oil_strength * min(wear, 1.3));
-	alb *= 1.0 - ring * oil_ring * 0.3 * wear;
-	rough += oil_roughness * om;
+	// d. old faded oil: single stains from a cell grid (a noisy ellipse), soft edge, a slightly darker ring
+	vec2 oc_cell = floor(sn / oil_cell_m);
+	if (hash12(oc_cell + 23.0) < oil_chance * wear) {
+		vec2 opt = (oc_cell + vec2(0.35 + 0.3 * hash12(oc_cell + 29.0), 0.35 + 0.3 * hash12(oc_cell + 31.0))) * oil_cell_m;
+		float oa = hash12(oc_cell + 37.0) * 3.14159;
+		float orx = mix(oil_min_m, oil_max_m, hash12(oc_cell + 41.0));
+		float ory = orx * (0.55 + 0.4 * hash12(oc_cell + 43.0));
+		vec2 oq = sn - opt;
+		oq = vec2(dot(oq, vec2(cos(oa), sin(oa))) / orx, dot(oq, vec2(-sin(oa), cos(oa))) / ory);
+		float od = length(oq) + (texture(noise_tex, sn / 1.7 + oc_cell * 0.13).r - 0.5) * 2.0 * oil_wobble;
+		float om = 1.0 - smoothstep(1.0 - oil_soft, 1.0, od);
+		float ring = smoothstep(0.7, 0.85, od) * (1.0 - smoothstep(0.85, 1.0, od));
+		vec3 ocol = oil_color.rgb * vec3(1.05, 0.98, 0.9);
+		float fade = 0.75 + 0.25 * hash12(oc_cell + 47.0); // older stains are paler
+		alb = mix(alb, ocol, om * oil_strength * fade * min(wear, 1.3));
+		alb *= 1.0 - ring * oil_ring * 0.4;
+		rough += oil_roughness * om;
+	}
 
 	// e. rust run-off: sparse, one blob + a tapering streak per lucky cell
 	vec2 cell = floor(sn / rust_cell_m);
@@ -103,7 +115,7 @@ void fragment() {
 		float t = dot(q, dir);
 		float perp = abs(dot(q, vec2(-dir.y, dir.x)));
 		float ft = 1.0 - t / len;
-		float streak = (t > 0.0 && t < len && perp < rust_streak_width_m * ft) ? ft : 0.0;
+		float streak = (t > 0.0 && t < len && perp < rust_streak_width_m * (0.4 + 0.6 * ft)) ? 0.4 + 0.6 * ft : 0.0;
 		float blob = length(q) < rust_blob_m * (0.7 + 0.6 * hash12(cell + 13.0)) ? 1.0 : 0.0;
 		float ra = max(blob, streak * 0.8);
 		vec3 rc = hash12(cell + 17.0) < 0.6 ? rust_color.rgb : rust_bright_color.rgb;
