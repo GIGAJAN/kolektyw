@@ -17,7 +17,7 @@
   "height": {
     "halaWag": 10, "halaLok": 10, "lakiernia": 10, "warsztaty": 10, "przybudowka": 6, "kuznia": 7, "socjal": 4, "zaplecze": 10,
     "odlewnia": 14, "biuro": 10, "lokomotywownia": 8, "magazyn": 7, "kotlownia": 6, "kantor": 7, "garaz": 5.5,
-    "stolowka": 4.5, "magMat": 4.5, "g1_*": 2.6, "g2_*": 2.6, "g2b_*": 2.6, "garMur": 3
+    "stolowka": 4.5, "magMat": 5.5, "g1_*": 2.6, "g2_*": 2.6, "g2b_*": 2.6, "garMur": 3
   },
   "heightDefault": 3.2,
   "partHeight": {
