@@ -1,0 +1,78 @@
+{
+  "_comment": "Depot 6 stage 6c part A1 (#507): rooms, partitions, paint and floors of the office (biuro) and the two gatehouses, plus the two gate barriers. Read by scripts/depot6/depot6_office.gd. Same plan on all three floors. Part A2 adds furniture: put it in a room's \"props\" list. axis \"x\" = a wall running along x (c = its z range), \"z\" = along z (c = its x range). Colours are logical keys of shells.json \"colors\".",
+  "zone": "biuro",
+  "seed": "biuro",
+  "partColor": "silicate",
+  "partT": 0.2,
+  "doorW": 1.0,
+  "doorTop": 2.2,
+  "floors": [
+    {"y": 0.0, "h": 3.1, "shellTop": 3.1},
+    {"y": 3.3, "h": 3.1, "shellTop": 6.4},
+    {"y": 6.6, "h": 3.0, "shellTop": 10.0}
+  ],
+  "_wallsComment": "doors: a number = centre of a 1.0 wide door, or [a, b]. floors: which floors have it (default all). h: own height (default the floor's). lam: which faces get lamperia: both (default), lo, hi, none. The gatehouse partition is x -67.2..-66.8, the same 0.4 as the existing step wall above y 4, so the two make one clean wall.",
+  "walls": [
+    {"id": "corrS", "axis": "x", "c": [145.6, 145.8], "a": [-92.6, -67.2], "doors": [-89, -82.5, -76, -70]},
+    {"id": "corrN", "axis": "x", "c": [147.8, 148.0], "a": [-91.0, -67.2], "doors": [[-86.0, -84.8], -81, -75, -69.5]},
+    {"id": "crossS1", "axis": "z", "c": [-86.1, -85.9], "a": [140.9, 145.6]},
+    {"id": "crossS2", "axis": "z", "c": [-79.1, -78.9], "a": [140.9, 145.6]},
+    {"id": "crossS3", "axis": "z", "c": [-73.1, -72.9], "a": [140.9, 145.6]},
+    {"id": "stairE", "axis": "z", "c": [-84.6, -84.4], "a": [148.0, 152.1]},
+    {"id": "crossN1", "axis": "z", "c": [-78.1, -77.9], "a": [148.0, 152.1]},
+    {"id": "crossN2", "axis": "z", "c": [-72.1, -71.9], "a": [148.0, 152.1]},
+    {"id": "vest", "axis": "z", "c": [-92.7, -92.5], "a": [144.0, 145.6], "floors": [0]},
+    {"id": "gate", "axis": "z", "c": [-67.2, -66.8], "a": [143.5, 152.1], "h": 4.0, "floors": [0], "doors": [[146.2, 147.4]], "lam": "lo"}
+  ],
+  "_solidsComment": "Solid boxes of the stairwell [x0, x1, y0, y1, z0, z1]: the spine between the two flights, the balustrade beside flight 1, steel rails round the floor holes.",
+  "solids": [
+    {"id": "spine", "box": [-91.2, -86.2, 0.0, 7.6, 150.7, 150.9], "colour": "silicate"},
+    {"id": "balustrade", "box": [-91.2, -86.2, 0.0, 3.1, 149.4, 149.5], "colour": "silicate"},
+    {"id": "railP1s", "box": [-91.2, -86.2, 3.3, 4.3, 149.4, 149.5], "colour": "steel"},
+    {"id": "railP1w", "box": [-91.3, -91.2, 3.3, 4.3, 149.5, 150.7], "colour": "steel"},
+    {"id": "railP2e", "box": [-86.2, -86.1, 6.6, 7.6, 150.9, 152.1], "colour": "steel"}
+  ],
+  "_lamperiaComment": "Oil paint up to 1.4 m, a dark line, whitewash above. Quads 0.01 off the wall, visual only. faces = the inside faces of walls that are not partitions (partitions get theirs from \"walls\"); side +1 = the room is on the + side. open = [a, b, top, bottom] cut-outs (doors, windows) measured from the floor; top/y of a face default to the floor's.",
+  "lamperia": {
+    "off": 0.01,
+    "bands": [
+      {"h": 1.4, "colour": "lamperia"},
+      {"h": 0.06, "colour": "lamperiaLine"},
+      {"colour": "plaster"}
+    ],
+    "faces": [
+      {"id": "S", "axis": "x", "c": 140.9, "side": 1, "a": [-92.6, -67.4]},
+      {"id": "N", "axis": "x", "c": 152.1, "side": -1, "a": [-92.6, -67.2]},
+      {"id": "W1", "axis": "z", "c": -92.6, "side": 1, "a": [140.9, 144.0]},
+      {"id": "W2", "axis": "z", "c": -92.6, "side": 1, "a": [149.0, 152.1]},
+      {"id": "E1", "axis": "z", "c": -67.4, "side": -1, "a": [140.9, 143.5]},
+      {"id": "E2", "axis": "z", "c": -67.2, "side": -1, "a": [143.5, 152.1], "floors": [1, 2]},
+      {"id": "gW", "axis": "z", "c": -66.8, "side": 1, "a": [143.9, 151.6], "floors": [0], "top": 4.0, "open": [[146.2, 147.4, 2.2, 0.0]]},
+      {"id": "gE", "axis": "z", "c": -63.9, "side": -1, "a": [143.9, 151.6], "floors": [0], "top": 4.0, "open": [[145.2, 146.8, 2.1, 1.0], [148.0, 149.2, 2.2, 0.0]]},
+      {"id": "gS", "axis": "x", "c": 143.9, "side": 1, "a": [-66.8, -63.9], "floors": [0], "top": 4.0, "open": [[-66.4, -65.2, 2.2, 0.0]]},
+      {"id": "gN", "axis": "x", "c": 151.6, "side": -1, "a": [-66.8, -63.9], "floors": [0], "top": 4.0, "open": [[-66.4, -64.6, 2.1, 1.0]]},
+      {"id": "pW", "zone": "portiernia", "axis": "z", "c": 19.4, "side": 1, "a": [38.4, 41.6], "floors": [0], "top": 3.2},
+      {"id": "pE", "zone": "portiernia", "axis": "z", "c": 22.6, "side": -1, "a": [38.4, 41.6], "floors": [0], "top": 3.2, "open": [[38.6, 40.4, 2.1, 1.0]]},
+      {"id": "pS", "zone": "portiernia", "axis": "x", "c": 38.4, "side": 1, "a": [19.4, 22.6], "floors": [0], "top": 3.2, "open": [[20.4, 21.6, 2.2, 0.0], [21.9, 22.6, 2.1, 1.0]]},
+      {"id": "pN", "zone": "portiernia", "axis": "x", "c": 41.6, "side": -1, "a": [19.4, 22.6], "floors": [0], "top": 3.2}
+    ]
+  },
+  "_floorsComment": "Floor finishes, visual only (a quad 0.015 above the slab). Rooms = what you can walk between the wall faces; props: [] is where part A2 puts furniture. The stairwell and the vestibule stay bare concrete.",
+  "floorLift": 0.015,
+  "rooms": [
+    {"id": "corridor", "rect": [-92.6, -67.2, 145.8, 147.8], "floor": "lino", "props": []},
+    {"id": "S1", "rect": [-92.6, -86.1, 140.9, 145.6], "floor": "boards", "props": []},
+    {"id": "S2", "rect": [-85.9, -79.1, 140.9, 145.6], "floor": "boards", "props": []},
+    {"id": "S3", "rect": [-78.9, -73.1, 140.9, 145.6], "floor": "boards", "props": []},
+    {"id": "S4", "rect": [-72.9, -67.2, 140.9, 145.6], "floor": "boards", "props": []},
+    {"id": "N1", "rect": [-84.4, -78.1, 148.0, 152.1], "floor": "boards", "props": []},
+    {"id": "N2", "rect": [-77.9, -72.1, 148.0, 152.1], "floor": "boards", "props": []},
+    {"id": "N3", "rect": [-71.9, -67.2, 148.0, 152.1], "floor": "boards", "props": []}
+  ],
+  "_barriersComment": "Gate barriers (szlaban). axis: the way the arm runs; post = (x, z) centre; arm = [from, to] along its axis, at c across. Zone = the gatehouse building next to the gate.",
+  "barrier": {"post": 0.25, "postH": 1.1, "armY": [0.95, 1.05], "armT": 0.08, "stripe": 0.5, "colours": ["yellow", "warnBlack"]},
+  "barriers": [
+    {"id": "north", "zone": "biuro", "axis": "x", "post": [-63.3, 153.8], "arm": [-63.2, -57.0], "c": 153.8},
+    {"id": "east", "zone": "portiernia", "axis": "z", "post": [25.6, 37.3], "arm": [30.3, 37.2], "c": 25.6}
+  ]
+}

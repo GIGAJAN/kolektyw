@@ -18,6 +18,7 @@ var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pi
 var cfg := {}
 var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
+var office := {}  # office rooms, paint, floors and gate barriers (Depot6Office.build, stage 6c), read by the tests
 var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
 var _acc := 0.0
 
@@ -179,6 +180,7 @@ func _build() -> void:
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
 	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache)
 	halls = Depot6Halls.build(cells, trk["TRACKS"], lv, lh, doors, cfg)  # props of the wagon hall, loco hall and paint shop (#466)
+	office = Depot6Office.build(func(n: String) -> Depot6Zone: return zone_cache[n])  # rooms of the office and gatehouses, barriers (#507)
 
 	# 5. floor and invisible walls round the map edge, so nobody falls off or walks into the fog
 	var bd: Dictionary = cfg["bounds"]

@@ -97,6 +97,9 @@ const DITCH_WATER := Color("#262b22")  # PS1 pack (#472): still swampy ditch wat
 const PAINT_GREEN_FADED := Color("#6a7466")  # PS1 pack (#472): faded grey-green paint on old tin
 const WOOL := Color("#9a8a5c")  # PS1 pack (#475): yellowish mineral wool showing through torn pipe wrap
 const WOOL_DARK := Color("#6e6244")  # PS1 pack (#475): mineral wool in shadow; also the shaded side of faded yellow pipe paint
+const LAMPERIA_GREEN := Color("#4f6b4c")  # Oil-paint green lamperia (lower 1.4 m of the wall) inside the depot 6 office and gatehouses (MOODBOARD section 2)
+const LAMPERIA_LINE := Color("#2f4a2e")  # Dark line on top of the lamperia (depot 6 office and gatehouses; the darker edge of circuit green in section 2)
+const FLOORBOARDS := Color("#4f3d2b")  # Worn floorboards of the depot 6 office rooms (MOODBOARD section 2)
 
 # Look up a ready flat material by file name (without .tres), e.g. Palette.material("brick").
 static func material(material_name: String) -> StandardMaterial3D:
