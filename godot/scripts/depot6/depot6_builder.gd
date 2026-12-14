@@ -27,6 +27,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
 	_build()
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
 	var meshes := 0
 	var tris := 0
 	var cols := 0
@@ -45,6 +46,9 @@ func _ready() -> void:
 		spawn(at)
 	else:
 		update_cells()
+
+func _exit_tree() -> void:
+	Depot6Character.clear()  # other places keep the plain wear layers
 
 func _process(delta: float) -> void:
 	_acc += delta
