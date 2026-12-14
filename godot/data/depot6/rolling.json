@@ -20,7 +20,6 @@
     { "track": "t3", "kind": "coach", "s": 15.5 },
     { "track": "t3", "kind": "coach", "s": 40.5 },
     { "track": "t5", "kind": "loco", "s": 20 },
-    { "track": "t6", "kind": "covered", "s": 35 },
     { "track": "siding", "kind": "covered", "s": 8 },
     { "track": "siding", "kind": "covered", "s": 22.5 },
     { "track": "whSiding", "kind": "covered", "s": 15 },

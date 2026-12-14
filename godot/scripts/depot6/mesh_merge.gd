@@ -30,6 +30,19 @@ static func material(colour: String) -> Material:
 			return material("CONCRETE")
 		_materials[colour] = lm
 		return lm
+	if colour.begins_with("flat:"):  # plain painted colour, no tiled texture (VL10, #494): same look as the other flat materials
+		if _palette.is_empty():
+			_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
+		var fname := colour.trim_prefix("flat:")
+		if not _palette.has(fname):
+			push_error("Depot6Merge: no colour '%s' in palette.gd" % colour)
+			fname = "CONCRETE"
+		var fm := StandardMaterial3D.new()
+		fm.albedo_color = _palette[fname]
+		fm.roughness = 0.9
+		fm.metallic_specular = 0.2
+		_materials[colour] = fm
+		return fm
 	if colour.begins_with("js:"):  # JS-depot style painted brick (#483): shared world-triplanar material, baked by tools/bake_js_bricks.gd
 		var jm := load("res://materials/js/%s.tres" % colour.trim_prefix("js:")) as Material
 		if jm == null:
