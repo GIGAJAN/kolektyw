@@ -1,9 +1,11 @@
-# Bakes the JS-depot style brick textures (#483): bricks painted in code like src/raid/depotTextures.js
-# (brickFill, soot, streaks), 40 px per metre, hard pixels, tileable both ways (soot and streaks wrap).
+# Bakes the JS-depot style brick textures (#483): bricks painted in code like src/raid/depotTextures.js (brickFill),
+# 40 px per metre, hard pixels, tileable both ways. The tile is CALM: no soot, no streaks (#501). All dirt comes from
+# shaders/wall_wear.gdshader by world position on the whole building; its numbers are the "wall" block of data/wear_layers.json.
 #   godot --headless --path godot -s res://tools/bake_js_bricks.gd
-# Writes materials/js/tex/<name>.png and materials/js/<name>.tres (world triplanar, nearest filter). Then run --import.
+# Writes materials/js/tex/<name>.png and materials/js/<name>.tres (ShaderMaterial, world space). Then run --import.
 extends SceneTree
 
+const GameData := preload("res://scripts/game_data.gd")
 const DIR := "res://materials/js/"
 const PX_PER_M := 40.0  # bricks twice the real size (0.54 x 0.17 m), like the earlier depot 6 brick; the player asked for bigger bricks (#483)
 const BH := 6       # brick row height in px incl. bed joint
@@ -14,33 +16,22 @@ const COLS := 12
 const N := BW * COLS  # 264 px = 3.3 m
 # Colours of the baked pixels (bake-time only; the game never uses them directly).
 const MORTAR := "#6f6356"
-const SOOT := "#0c0b09"
-const STREAK := "#14120e"
 const KINDS := {
-	"js_brick_red": {"shades": ["#9a5a40", "#8d4f38", "#a4624a", "#864632", "#94543c"], "mortar": "#6f6356", "lift": 1.5, "satur": 0.78},
-	"js_brick_dark": {"shades": ["#7e4430", "#743c2b", "#86513c", "#6c3626", "#7a4230"], "mortar": "#5e5348", "lift": 1.42, "satur": 0.85},
-	"js_silicate": {"shades": ["#85837b", "#7a786f", "#8b8981", "#807e76", "#8e8c84"], "mortar": "#6b6a63", "lift": 1.38, "satur": 0.85},
+	"js_brick_red": {"shades": ["#9a5a40", "#8d4f38", "#a4624a", "#864632", "#94543c"], "mortar": "#6f6356", "lift": 1.25, "satur": 0.78},
+	"js_brick_dark": {"shades": ["#7e4430", "#743c2b", "#86513c", "#6c3626", "#7a4230"], "mortar": "#5e5348", "lift": 1.18, "satur": 0.85},
+	"js_silicate": {"shades": ["#85837b", "#7a786f", "#8b8981", "#807e76", "#8e8c84"], "mortar": "#6b6a63", "lift": 1.15, "satur": 0.85},
 }
-# grime: soot blobs, streaks, their alpha scale. Dark brick is sooty already.
-const GRIME := {
-	"_light": {"soot": 2, "streaks": 10, "a": 0.7, "seed": 11},
-	"": {"soot": 5, "streaks": 18, "a": 1.0, "seed": 23},
-	"_heavy": {"soot": 9, "streaks": 30, "a": 1.4, "seed": 37},
-}
+const SEED := 23  # same bricks as the earlier plain tile, only the painted dirt is gone
 
 var _r_state := 1
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR + "tex"))
 	for kind in KINDS:
-		for suffix in GRIME:
-			if kind == "js_brick_dark" and suffix == "_light":
-				continue
-			var name: String = kind + suffix
-			var img := bake(KINDS[kind], GRIME[suffix], kind == "js_brick_dark")
-			img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % name))
-			_write_material(name)
-			print("%-18s avg %s" % [name, average(img).to_html(false)])
+		var img := bake(KINDS[kind], kind == "js_brick_dark")
+		img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % kind))
+		_write_material(kind)
+		print("%-18s avg %s" % [kind, average(img).to_html(false)])
 	print("BAKE_JS_BRICKS OK")
 	quit()
 
@@ -56,15 +47,10 @@ func _rnd() -> float:
 	_r_state = s
 	return float(s) / 4294967296.0
 
-func bake(kind: Dictionary, grime: Dictionary, dark: bool) -> Image:
+func bake(kind: Dictionary, dark: bool) -> Image:
 	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
-	_seed(int(grime["seed"]) + (100 if dark else 0) + kind["shades"].size())
+	_seed(SEED + (100 if dark else 0) + kind["shades"].size())
 	_brick_fill(img, kind)
-	var a: float = grime["a"] * (1.4 if dark else 1.0)
-	for i in int(grime["soot"]):
-		_soot(img, int(_rnd() * N), int(_rnd() * N), 28 + _rnd() * 44, 36 + _rnd() * 52, 0.4 * a)
-	for i in int(grime["streaks"]):
-		_streak(img, int(_rnd() * N), int(_rnd() * N), 28 + _rnd() * 100, 2 + int(_rnd() * 5), (0.1 + _rnd() * 0.25) * a)
 	return img
 
 # Stretcher bond like JS brickFill (random shade per brick out of 5), plus the detail of the old layer brick
@@ -123,33 +109,6 @@ func _brick_fill(img: Image, kind: Dictionary) -> void:
 							o = o.lerp(mortar * 0.85, 0.65)
 					img.set_pixel(px, py, o)
 
-func _blend(img: Image, x: int, y: int, c: Color, a: float) -> void:
-	if a <= 0.0:
-		return
-	x = posmod(x, N)
-	y = posmod(y, N)
-	img.set_pixel(x, y, img.get_pixel(x, y).lerp(c, minf(a, 1.0)))
-
-# Soft soot cloud (JS soot(), radial fade 1 -> .45 -> 0), per pixel, wrapping at the tile edges.
-func _soot(img: Image, cx: int, cy: int, w: float, h: float, alpha: float) -> void:
-	var c := Color.html(SOOT)
-	var rad := maxf(w, h)
-	var oy := cy - h * 0.2
-	for y in range(int(oy - rad), int(oy + rad) + 1):
-		for x in range(int(cx - rad), int(cx + rad) + 1):
-			var d := Vector2((x - cx) / (w / rad), (y - oy) / (h / rad)).length() / rad
-			if d >= 1.0:
-				continue
-			var f := lerpf(1.0, 0.45, d / 0.5) if d < 0.5 else lerpf(0.45, 0.0, (d - 0.5) / 0.5)
-			_blend(img, x, y, c, alpha * f)
-
-# Rain streak running down from y, fading out (JS streaks()).
-func _streak(img: Image, x: int, y: int, length: float, width: int, alpha: float) -> void:
-	var c := Color.html(STREAK)
-	for dy in int(length):
-		for dx in width:
-			_blend(img, x + dx, y + dy, c, alpha * (1.0 - dy / length))
-
 static func average(img: Image) -> Color:
 	var r := 0.0
 	var g := 0.0
@@ -164,14 +123,26 @@ static func average(img: Image) -> Color:
 	return Color(r / n, g / n, b / n)
 
 func _write_material(name: String) -> void:
-	var k := 1.0 / (N / PX_PER_M)
-	var t := "[gd_resource type=\"StandardMaterial3D\" format=3]\n\n"
-	t += "[ext_resource type=\"Texture2D\" path=\"%stex/%s.png\" id=\"1_tex\"]\n\n" % [DIR, name]
-	t += "; JS-depot style brick (#483), painted in code. One tile = %.1f m, world triplanar. Baked by tools/bake_js_bricks.gd.\n" % (N / PX_PER_M)
-	t += "[resource]\nalbedo_color = Color(1, 1, 1, 1)\nalbedo_texture = ExtResource(\"1_tex\")\n"
-	t += "roughness = 0.9\nmetallic_specular = 0.2\n"
-	t += "uv1_scale = Vector3(%.6f, %.6f, %.6f)\nuv1_triplanar = true\nuv1_triplanar_sharpness = 4.0\nuv1_world_triplanar = true\n" % [k, k, k]
-	t += "texture_filter = 2\n"
+	var w: Dictionary = GameData.load_data("wear_layers")["wall"]
+	var pal := (Palette.new().get_script() as GDScript).get_script_constant_map()
+	var t := "[gd_resource type=\"ShaderMaterial\" format=3]\n\n"
+	t += "[ext_resource type=\"Shader\" path=\"res://shaders/wall_wear.gdshader\" id=\"1_sh\"]\n"
+	t += "[ext_resource type=\"Texture2D\" path=\"%stex/%s.png\" id=\"2_tex\"]\n" % [DIR, name]
+	t += "[ext_resource type=\"Texture2D\" path=\"res://materials/layers/tex/layer_noise.png\" id=\"3_noise\"]\n\n"
+	t += "; Depot 6 brick wall (#501): calm brick tile + dirt by world position on the whole building. Baked by tools/bake_js_bricks.gd.\n"
+	t += "[resource]\nshader = ExtResource(\"1_sh\")\nshader_parameter/base_tex = ExtResource(\"2_tex\")\nshader_parameter/noise_tex = ExtResource(\"3_noise\")\n"
+	t += "shader_parameter/wear = %s\n" % str(float(w["wearByKind"][name]))
+	t += "shader_parameter/tile_m = %s\nshader_parameter/texels_per_m = %s\n" % [str(N / PX_PER_M), str(float(w["texelsPerM"]))]
+	for key in w:
+		if key in ["_comment", "tileM", "texelsPerM", "wearByKind"]:
+			continue
+		var v: Variant = w[key]
+		var u := (key as String).to_snake_case()
+		if v is String:
+			var c: Color = pal[v]
+			t += "shader_parameter/%s = Color(%f, %f, %f, 1)\n" % [u, c.r, c.g, c.b]
+		else:
+			t += "shader_parameter/%s = %s\n" % [u, str(float(v))]
 	var f := FileAccess.open(DIR + "%s.tres" % name, FileAccess.WRITE)
 	f.store_string(t)
 	f.close()
