@@ -202,6 +202,7 @@ static func open_wall(s: Dictionary, cfg: Dictionary) -> Dictionary:
 static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictionary) -> void:
 	var P: Dictionary = cfg["pilaster"]
 	Depot6Facade.reset()
+	var touched: Array = []  # zones whose wall_data must be reset when done
 	var col_lines := {}  # "axis|c" -> {axis, c, a0, a1, h, zone}: open walls become one row of columns per line
 	for s in segs:
 		if s["base"] > 0.0 and s["h"] <= s["base"]:
@@ -236,9 +237,13 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 		else:
 			c0 = s["c"] - s["T"] / 2.0
 			c1 = s["c"] + s["T"] / 2.0
-		zone.wall_seed = float(hash(str(s["owner"]["id"])) % 1000) / 1000.0  # one tone per building (#501)
+		touched.append(zone)
+		zone.merge.wall_data = Vector2(INF, 0.5)
+		var wseed := float(hash(str(s["owner"]["id"])) % 1000) / 1000.0  # one tone per building (#501)
+		zone.wall_seed = wseed
 		zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], s["color"], ops, true, s["base"])
 		zone.wall_seed = 0.5
+		zone.merge.wall_data = Vector2(s["h"], wseed)  # facade and pilaster pieces share the wall's top and building seed (#501)
 		if s["kind"] == "outer" and s["color"] == "brick" and cfg["wear"].get("strips", true):  # off: the wear-layer shader draws grime and streaks (#481)
 			_wear_strips(zone, s, ops, cfg["wear"])
 		if s["kind"] == "outer":
@@ -268,6 +273,8 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 				else:
 					zone.box(a - along / 2.0, a + along / 2.0, 0.0, s["h"], f, g, "brickDark", false)
 			a += float(P["every"])
+	for z in touched:
+		(z as Depot6Zone).merge.wall_data = Vector2(INF, 0.5)
 	_columns(col_lines.values(), cfg)
 
 # Soot and damp anchored to the wall (not stamped in the tile): a damp band at the foot with a ragged top, soot streaks

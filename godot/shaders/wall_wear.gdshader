@@ -37,6 +37,13 @@ uniform float streak_min_m = 0.5;
 uniform float streak_max_m = 3.0;
 uniform float streak_width_m = 0.09;
 uniform float streak_strength = 0.3;
+uniform float streak_soft = 0.7;
+uniform float dust_amount = 0.2;
+uniform float dust_desat = 0.2;
+uniform float dust_top = 0.3;
+uniform float dust_noise_scale = 11.0;
+uniform float dust_noise = 0.2;
+uniform vec4 dust_color : source_color = vec4(0.48, 0.47, 0.44, 1.0);
 
 varying vec3 w_pos;
 varying vec3 w_nrm;
@@ -82,18 +89,25 @@ void fragment() {
 	float bs = seed - 0.5;
 	alb *= (1.0 + bs * 2.0 * building_tone) * vec3(1.0 + bs * 2.0 * building_warm, 1.0, 1.0 - bs * 2.0 * building_warm);
 
+	// b2. even dusty film (dirty air): grey tint + slight desaturation, a bit more under the eaves, a very slow low-contrast noise
+	float up = side ? clamp(1.0 - (top - v) / 5.0, 0.0, 1.0) : 1.0;
+	float dnz = texture(noise_tex, (pos + vec2(seed * 29.0, 0.0)) / dust_noise_scale + 0.13).r - 0.5;
+	float film = clamp(dust_amount * wear * (1.0 + dust_top * (up - 0.5) * 2.0) * (1.0 + dnz * 2.0 * dust_noise), 0.0, 0.6);
+	alb = mix(alb, vec3(dot(alb, vec3(0.299, 0.587, 0.114))), dust_desat * film / max(dust_amount, 0.01));
+	alb = mix(alb, dust_color.rgb, film);
+
 	// c. large slow soot / damp blotches (two unrelated scales never line up)
 	vec2 bp = pos + vec2(seed * 53.0, 0.0);
 	float m = 0.5 * (texture(noise_tex, bp / blotch_scale).r + texture(noise_tex, bp / (blotch_scale * 1.7) + 0.31).g);
-	alb = mix(alb, soot_color.rgb, smoothstep(0.52, 0.32, m) * blotch_amount * wear);
+	alb = mix(alb, soot_color.rgb, smoothstep(0.56, 0.30, m) * blotch_amount * wear);
 	float dn = texture(noise_tex, bp / damp_scale + 0.6).b;
 	alb = mix(alb, damp_color.rgb, smoothstep(damp_threshold - 0.1, damp_threshold + 0.1, dn) * damp_strength * wear);
 
 	if (side) {
 		// d. grime band from the ground up with a ragged noisy top edge, a bit of green-grey damp inside it
 		float edge = grime_height + (texture(noise_tex, vec2(sn.x / 1.3, 0.5) + seed).r - 0.5) * 2.0 * grime_noise_m
-			+ (hash12(floor(vec2(u * texels_per_m * 0.25, 3.0))) - 0.5) * 0.05;
-		float gk = 1.0 - smoothstep(edge - 0.05, edge, sn.y);
+			+ (hash12(floor(vec2(u * texels_per_m * 0.25, 3.0))) - 0.5) * 0.03;
+		float gk = 1.0 - smoothstep(edge - 0.6, edge, sn.y); // soft gradient, no hard line
 		alb = mix(alb, soot_color.rgb, gk * grime_strength * wear);
 		alb = mix(alb, damp_color.rgb, gk * grime_damp * smoothstep(0.35, 0.65, texture(noise_tex, sn / 2.1 + 0.2).g) * wear);
 
@@ -107,9 +121,8 @@ void fragment() {
 			float wob = (texture(noise_tex, vec2(sn.y / 1.1, cell.x * 0.37)).r - 0.5) * 0.08;
 			float ft = 1.0 - t / len;
 			float wd = streak_width_m * (0.5 + 0.5 * hash12(cell + 5.0)) * (0.75 + 0.25 * ft);
-			if (t > 0.05 && t < len && abs(sn.x - cx - wob) < wd) {
-				alb = mix(alb, soot_color.rgb, streak_strength * (0.5 + 0.5 * ft) * (0.7 + 0.3 * hash12(cell + 13.0)));
-			}
+			float sk = (1.0 - smoothstep(wd * (1.0 - streak_soft), wd, abs(sn.x - cx - wob))) * smoothstep(0.0, 0.3, t) * smoothstep(0.0, 0.3, len - t);
+			alb = mix(alb, soot_color.rgb, sk * streak_strength * (0.5 + 0.5 * ft) * (0.7 + 0.3 * hash12(cell + 13.0)));
 		}
 	}
 
