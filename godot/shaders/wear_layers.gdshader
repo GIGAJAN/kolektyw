@@ -51,6 +51,15 @@ uniform float paint_speckle = 0.45;
 uniform float paint_drip = 0.7;
 uniform vec4 paint_a : source_color = vec4(0.25, 0.35, 0.29, 1.0);
 uniform vec4 paint_b : source_color = vec4(0.43, 0.23, 0.17, 1.0);
+uniform float rain_strength = 0.3;
+uniform float rain_start = 0.5;
+uniform float rain_full = 3.0;
+uniform float plinth_h = 0.5;
+uniform float plinth_strength = 0.5;
+uniform vec3 plinth_tint = vec3(0.55, 0.58, 0.55);
+uniform float moss_h = 1.4;
+uniform float moss_strength = 0.55;
+uniform vec4 moss_color : source_color = vec4(0.31, 0.35, 0.23, 1.0);
 
 varying vec3 w_pos;
 varying vec3 w_nrm;
@@ -129,6 +138,18 @@ void fragment() {
 			} else if (up) {
 				float drip = smoothstep(0.78, 0.84, texture(noise_tex, uv * 1.3 + 0.2).g);
 				alb = mix(alb, pcol, c.b * drip * paint_drip);
+			}
+			// outdoors (wall faces looking at an unroofed texel): rain streaks from high up, a damp plinth, moss on north faces
+			if (wall) {
+				float outw = 1.0 - smoothstep(0.35, 0.65, c.a);
+				float rs = smoothstep(0.55, 0.8, texture(noise_tex, vec2(uv.x / 3.0, uv.y / 30.0) + 0.21).r);
+				alb *= 1.0 - rain_strength * rs * smoothstep(rain_start, rain_full, h) * outw;
+				float damp = 1.0 - smoothstep(0.5 * plinth_h, plinth_h * (0.7 + 0.6 * n3), h);
+				alb = mix(alb, alb * plinth_tint, damp * plinth_strength * outw);
+				float north = smoothstep(0.3, 0.9, w_nrm.z);
+				float mpatch = smoothstep(0.55, 0.75, 0.6 * texture(noise_tex, uv / 1.4 + 0.9).r + 0.4 * n1);
+				float low = 1.0 - smoothstep(0.15 * moss_h, moss_h * (0.6 + 0.8 * n2), h);
+				alb = mix(alb, moss_color.rgb * (0.85 + 0.3 * n3), mpatch * low * north * moss_strength * outw);
 			}
 		}
 	}
