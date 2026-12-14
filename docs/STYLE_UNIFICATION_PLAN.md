@@ -102,6 +102,9 @@ Zmiana planu z 2026-12-12, po sprawdzeniu, jak to robią studia (źródła na do
 - `cable_run.gd`: izolacja z przetarciami, spinacze z rdzą.
 - `raid_vehicle.gd`: Łada z odpryskami lakieru i rdzą na progach, rower z rdzą na ramie.
 
+#### Decyzja 2026-12-14: obiekty w halach mają własny arkusz (#499)
+Przedmioty w halach depot 6 (beczki, regały, stoły, wózki podwozi, lewarki, kompresor i reszta) dostają **po jednym narysowanym kawałku jednego wspólnego arkusza tekstury** (`materials/obj/hall_props.png`, styl PS1: napis „OLEJ”, rdza od dołu, przetarcia tam, gdzie łapie ręka). Dotyczy tylko takich przedmiotów: ściany dalej mają kafelki, a to zastępuje zasadę „bez tekstur na całą bryłę” **tylko dla przedmiotów**. Szczegóły: `PS1_TEXTURES.md`, „Object sheets (#499)”.
+
 ## Jak sprawdzamy (każdy PR)
 1. Zrzut ekranu **przed i po** z tego samego miejsca (`godot/tools/shot.gd`, menu: `menu_shot.gd`), wrzucony do PR.
 2. Test z `PROP_STYLE_LESSONS.md` pkt 10: stań 1 m od rzeczy, tylko latarka. Czy jakaś ściana wygląda jak jeden kolor? Czy jest plama, odprysk albo smuga, którą możesz pokazać palcem? Czy coś jest idealnie proste i idealnie na środku? Jeśli tak, popraw.
