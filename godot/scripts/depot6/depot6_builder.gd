@@ -16,6 +16,7 @@ var info := {}  # doors, rects, track runs ...: read by the tests
 var old_models := {}  # id -> what Depot6OldModels placed (footprint, scale, collider count), read by the tests
 var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pit, inspection pits, the tunnel, stairs down
 var cfg := {}
+var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
 var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
 var _acc := 0.0
@@ -160,7 +161,7 @@ func _build() -> void:
 	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"])
 	for f in areas["FENCES"]:
 		Depot6Ground.fence(zones["fences"], f, cfg)
-	Depot6Ground.trees(zones["trees"], areas["TREES"], cfg)
+	tree_info = Depot6Trees.build(zones["trees"], areas, trk, bld["ITEMS"], holes, GATE_SPAWN)  # groves of birches, locusts and shrubs (#490)
 	var tracks := Depot6Tracks.build(zones["tracks"], cells, rects_by_id, trk["TRACKS"], bld["ITEMS"], cfg)
 	Depot6Tracks.furniture(zones["tracks"], trk, cfg)
 	var rolling := GameData.load_data("depot6/rolling")
