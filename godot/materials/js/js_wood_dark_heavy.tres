@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/js/tex/js_wood_dark_heavy.png" id="1_tex"]
+
+; JS-depot style ground (#483), painted in code. One tile = 3.2 m, world triplanar. Baked by tools/bake_js_ground.gd.
+[resource]
+albedo_color = Color(1, 1, 1, 1)
+albedo_texture = ExtResource("1_tex")
+roughness = 0.9
+metallic_specular = 0.2
+uv1_scale = Vector3(0.312500, 0.312500, 0.312500)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 2
