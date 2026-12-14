@@ -206,6 +206,16 @@
       },
       "h": 3.5,
       "label": "pomost piaskowania"
+    },
+    {
+      "id": "biuroP1",
+      "rect": { "x0": -92.6, "x1": -67.1, "z0": 140.9, "z1": 152.1 },
+      "h": 3.3, "mat": "concrete", "rails": ["x0"], "posts": false, "host": "biuro", "label": ""
+    },
+    {
+      "id": "biuroP2",
+      "rect": { "x0": -92.6, "x1": -67.1, "z0": 140.9, "z1": 152.1 },
+      "h": 6.6, "mat": "concrete", "rails": ["x0"], "posts": false, "host": "biuro", "label": ""
     }
   ],
   "FIRE_WALLS": [
@@ -426,6 +436,16 @@
       "to": 4,
       "host": "zaplecze",
       "up": "-x"
+    },
+    {
+      "id": "stBiuro1",
+      "rect": { "x0": -91.2, "x1": -86.2, "z0": 149.5, "z1": 150.7 },
+      "to": 3.3, "host": "biuro", "up": "+x", "mat": "concrete"
+    },
+    {
+      "id": "stBiuro2",
+      "rect": { "x0": -91.2, "x1": -86.2, "z0": 150.9, "z1": 152.1 },
+      "from": 3.3, "to": 6.6, "host": "biuro", "up": "-x", "mat": "concrete"
     }
   ],
   "UNDER": {

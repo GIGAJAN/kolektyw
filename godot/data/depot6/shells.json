@@ -113,6 +113,11 @@
     "lokomotywownia": [[56, -15.5, 56, -10.5, 5], [96, -15.5, 96, -10.5, 5], [56, -21.5, 56, -16.5, 5], [96, -21.5, 96, -16.5, 5]]
   },
   "doorOverride": {},
+  "_windowsComment": "Real see-through window openings (#507): [x0, z0, x1, z1, top, sill] on an outer wall, wall below the sill and above the top. Gatehouses look onto their gates (guards of stage 7).",
+  "windows": {
+    "biuro": [[-66.4, 152, -64.6, 152, 2.1, 1.0], [-63.5, 145.2, -63.5, 146.8, 2.1, 1.0]],
+    "portiernia": [[23, 38.6, 23, 40.4, 2.1, 1.0], [21.9, 38, 22.7, 38, 2.1, 1.0]]
+  },
 
   "patchColor": { "waga": "concrete", "wegiel": "coal", "bund": "dirt" },
   "patchKinds": ["lot", "scale", "bund"],
