@@ -136,9 +136,15 @@ func _slabs(img: Image, base: Color, slab: int, cracks: int, k: float) -> void:
 # Hall floor (#488): calm poured concrete, no joints, no rebar: grain, cloudy patches, pits and hairline cracks only.
 # The dirt (dust, worn patches, oil, rust run-off, soot) is NOT painted here: shaders/floor_wear.gdshader adds it by position.
 func _poured(img: Image, base: Color, cracks: int, k: float) -> void:
-	_grain(img, base, 0.08)
+	_grain(img, base, 0.1)
 	for i in 14:  # soft cloudy patches and trowel swirls
 		_blob(img, _rnd() * N, _rnd() * N, 12 + _rnd() * 22, 10 + _rnd() * 18, base.lightened(0.07) if i % 2 == 0 else base.darkened(0.1), 0.18)
+	for i in 6:  # a few eroded / skin tone patches (the big ones come from the shader)
+		_blob(img, _rnd() * N, _rnd() * N, 10 + _rnd() * 16, 8 + _rnd() * 14, base.darkened(0.16) if i % 2 == 0 else base.lightened(0.1), 0.22)
+	for i in int(520 * k):  # fine aggregate: 1 px stones in several tones, 1 px dark pits
+		var c := base.lightened(0.12 + _rnd() * 0.22) if _rnd() < 0.6 else base.darkened(0.2 + _rnd() * 0.25)
+		c = c * Color(1.04, 1.0, 0.94) if _rnd() < 0.5 else c  # some stones beige
+		_blend(img, int(_rnd() * N), int(_rnd() * N), c, 0.7)
 	for i in int(60 * k):  # chips and pits
 		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.18) if _rnd() < 0.5 else base.darkened(0.3), 0.8)
 	for i in cracks:
