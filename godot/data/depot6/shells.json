@@ -110,12 +110,13 @@
   "extraDoors": {
     "przybudowka": [[-78.75, 95.2, -75.25, 95.2, "gate"]],
     "odlewnia": [[-41, 140, -35, 140, 6.5], [-22, 124, -22, 125.2]],
-    "lokomotywownia": [[56, -15.5, 56, -10.5, 5], [96, -15.5, 96, -10.5, 5], [56, -21.5, 56, -16.5, 5], [96, -21.5, 96, -16.5, 5]]
+    "lokomotywownia": [[56, -15.5, 56, -10.5, 5], [96, -15.5, 96, -10.5, 5], [56, -21.5, 56, -16.5, 5], [96, -21.5, 96, -16.5, 5]],
+    "budkaWag": [[61.5, 30.5, 61.5, 31.7]]
   },
   "doorOverride": {},
 
-  "patchColor": { "waga": "concrete", "wegiel": "coal", "bund": "dirt" },
-  "patchKinds": ["lot", "scale", "bund"],
+  "patchColor": { "wegiel": "coal", "bund": "dirt" },
+  "patchKinds": ["lot", "bund"],
   "patchH": 0.06,
 
   "dockH": 1.2,
