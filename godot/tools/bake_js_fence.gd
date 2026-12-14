@@ -1,21 +1,15 @@
-# Bakes the depot-6 Soviet concrete fence panel: albedo (js_fence.png), normal map (js_fence_n.png) and js_fence.tres.
-# One tile = 4.8 m (256 px, 53.3 px/m): the 16 px diamond cell = 0.3 m divides the period, so the lattice tiles both ways.
-# A height map (4-facet pyramids, flat grooves, flat frame) gives the normal map; the albedo is shaded per facet
-# (light from the upper left) and weathered: pores, chipped tips, hairline cracks, grime in grooves, rain streaks, damp+moss, rust.
+# Bakes the depot-6 Soviet concrete fence panel texture (js_fence.png) and js_fence.tres.
+# One tile = 6.4 m (256 px, 40 px/m). Plain weathered concrete only: the frame and pyramids are geometry (depot6_ground.gd).
+# Weathering: pores, hairline cracks, rain streaks, damp+moss at the foot, rust stains.
 #   godot --headless --path godot -s res://tools/bake_js_fence.gd      then --import
 extends SceneTree
 
 const DIR := "res://materials/js/"
 const N := 256
-const TILE := 4.8
-const CELL := 16
-const R := 7.0  # pyramid half-width in px (groove = 2 px wide where neighbours meet)
-const BAND_H := 107  # panel y 0.1-2.1 m = 2.0 m * 53.3 px/m
-const BORDER := 6  # plain frame, 0.11 m
-const NORMAL_SCALE := 0.7  # slope per px height; the material's normal_scale tunes the rest
-const FLIP := true  # triplanar maps world y to rows downwards: texture row = -y * px/m (panel bottom y=0.1 m -> row 250)
+const TILE := 6.4
+const BAND_H := 80  # panel y 0.1-2.1 m = 2.0 m * 53.3 px/m
+const FLIP := true  # triplanar maps world y to rows downwards: texture row = -y * px/m (panel bottom y=0.1 m -> row 251)
 var _s := 5150
-var _h := PackedFloat32Array()  # height map, px units
 var _img: Image
 
 func _rnd() -> float:
@@ -25,15 +19,12 @@ func _rnd() -> float:
 	return float(_s) / 4294967296.0
 
 func _row(t: int) -> int:  # texture row for t px above the panel bottom
-	return posmod(250 - t if FLIP else 5 + t, N)
+	return posmod(251 - t if FLIP else 4 + t, N)
 
 func _blend(x: int, y: int, c: Color, a: float) -> void:
 	x = posmod(x, N)
 	y = posmod(y, N)
 	_img.set_pixel(x, y, _img.get_pixel(x, y).lerp(c, clampf(a, 0.0, 1.0)))
-
-func _hadd(x: int, y: int, d: float) -> void:
-	_h[posmod(y, N) * N + posmod(x, N)] += d
 
 func _noise_img(freq: float, seed_: int) -> Image:
 	var n := FastNoiseLite.new()
@@ -46,51 +37,18 @@ func _initialize() -> void:
 	var pal := (Palette.new().get_script() as GDScript).get_script_constant_map()
 	var base := Color.html("#7e7c73")
 	_img = Image.create(N, N, false, Image.FORMAT_RGBA8)
-	_h.resize(N * N)
 	var big := _noise_img(0.012, 11)   # panel-scale blotches
 	var mid := _noise_img(0.05, 23)    # stains
 	var pore := _noise_img(0.35, 37)   # pits and grit
-	# 1. height + facet-shaded albedo
-	var chip := {}  # cell -> chipped tip
-	for cy in range(-1, N / CELL + 1):
-		for cx in N / CELL:
-			if _rnd() < 0.18:
-				chip[Vector2i(cx, cy)] = true
-	for t in range(-(N - BAND_H) / 2, BAND_H + (N - BAND_H) / 2 + 1):
-		var row := _row(t)
-		var in_band := t >= 0 and t < BAND_H
-		var frame := in_band and (t < BORDER or t >= BAND_H - BORDER)
-		var tt := posmod(t - BORDER, CELL)
-		var cell_y := int(floor(float(t - BORDER) / CELL))
+	# 1. plain concrete: fine grain, pores and pits (the frame and pyramids are real geometry, see depot6_ground.gd)
+	for y in N:
 		for x in N:
-			var fx := posmod(x, CELL) + 0.5 - CELL * 0.5
-			var ft := tt + 0.5 - CELL * 0.5  # > 0 is up
-			var d := absf(fx) + absf(ft)
-			var h := 0.0
-			var tone := 1.0
-			if frame:
-				h = R * 0.55
-				tone = 1.04
-			elif d < R:
-				h = R - d
-				var s := (-signf(fx) + signf(ft)) * 0.5  # upper-left +1, lower-right -1, the other two 0
-				tone = 1.0 + 0.26 * s + 0.06 * (h / R)
-				var key := Vector2i(x / CELL, posmod(cell_y, N / CELL))
-				if chip.has(key) and d < 2.6:
-					h = R - 2.6 - _rnd() * 0.6  # tip knocked off: flat, rough
-					tone = 0.72 - _rnd() * 0.2  # dark exposed aggregate
-			else:
-				tone = 0.74  # grime collects in the grooves
-			var pv := pore.get_pixel(x, row).r  # 0..1
-			var c := base * (tone * (0.94 + 0.12 * pv))
+			var pv := pore.get_pixel(x, y).r
+			var c := base * (0.93 + 0.14 * pv + (_rnd() - 0.5) * 0.06)
 			c.a = 1.0
-			if pv < 0.16 and not frame:
-				c = c * 0.78  # pores
-				h -= 0.8
-			elif pv > 0.9:
-				c = c * 1.1
-			_img.set_pixel(x, row, c)
-			_h[row * N + x] = h
+			if pv < 0.14:
+				c = c * 0.7  # pores
+			_img.set_pixel(x, y, c)
 	# panel-scale blotches: neighbouring panels differ
 	for y in N:
 		for x in N:
@@ -135,8 +93,7 @@ func _initialize() -> void:
 		var hm := 6.0 + 14.0 * big.get_pixel(x, 40).r
 		for t in int(hm):
 			var r := _row(t)
-			var groove := _h[r * N + x] <= 0.01
-			if groove or _rnd() < 0.12:
+			if _rnd() < 0.3:
 				_blend(x, r, Color.html("#8a9174") if _rnd() < 0.55 else Color.html("#4a4f3f"), 0.55 * (1.0 - t / hm))
 	# 6. normalise to the palette grey, save albedo
 	var f := (pal["FENCE_GREY"] as Color).get_luminance() * 1.05 / maxf(_avg().get_luminance(), 0.001)
@@ -145,21 +102,9 @@ func _initialize() -> void:
 			var c := _img.get_pixel(x, y)
 			_img.set_pixel(x, y, Color(minf(c.r * f, 1.0), minf(c.g * f, 1.0), minf(c.b * f, 1.0)))
 	_img.save_png(ProjectSettings.globalize_path(DIR + "tex/js_fence.png"))
-	# 7. normal map (OpenGL: green up; image up = world up as the rows run downwards)
-	var nm := Image.create(N, N, false, Image.FORMAT_RGBA8)
-	for y in N:
-		for x in N:
-			var dhx := (_hv(x + 1, y) - _hv(x - 1, y)) * 0.5
-			var dhy := (_hv(x, y + 1) - _hv(x, y - 1)) * 0.5  # per row (down)
-			var n := Vector3(-dhx * NORMAL_SCALE, dhy * NORMAL_SCALE, 1.0).normalized()
-			nm.set_pixel(x, y, Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5))
-	nm.save_png(ProjectSettings.globalize_path(DIR + "tex/js_fence_n.png"))
 	_write_material()
 	print("BAKE_JS_FENCE OK avg ", _avg().to_html(false))
 	quit()
-
-func _hv(x: int, y: int) -> float:
-	return _h[posmod(y, N) * N + posmod(x, N)]
 
 func _crack(x: float, y: float, steps: int) -> void:
 	var ang := _rnd() * TAU
@@ -168,7 +113,6 @@ func _crack(x: float, y: float, steps: int) -> void:
 		x += cos(ang)
 		y += sin(ang)
 		_blend(int(x), int(y), Color.html("#201f1c"), 0.6)
-		_hadd(int(x), int(y), -1.5)
 		if _rnd() < 0.08:
 			_crack(x, y, steps / 3)
 			break
@@ -183,12 +127,10 @@ func _avg() -> Color:
 func _write_material() -> void:
 	var k := 1.0 / TILE
 	var t := "[gd_resource type=\"StandardMaterial3D\" format=3]\n\n"
-	t += "[ext_resource type=\"Texture2D\" path=\"%stex/js_fence.png\" id=\"1_tex\"]\n"
-	t += "[ext_resource type=\"Texture2D\" path=\"%stex/js_fence_n.png\" id=\"2_nrm\"]\n\n"
-	t = t % [DIR, DIR]
-	t += "; Depot-6 concrete fence: normal-mapped diamond relief. One tile = 4.8 m, world triplanar. Baked by tools/bake_js_fence.gd.\n"
+	t += "[ext_resource type=\"Texture2D\" path=\"%stex/js_fence.png\" id=\"1_tex\"]\n\n" % DIR
+	t += "; Depot-6 concrete fence texture. One tile = 6.4 m, world triplanar. Baked by tools/bake_js_fence.gd.\n"
 	t += "[resource]\nalbedo_color = Color(1, 1, 1, 1)\nalbedo_texture = ExtResource(\"1_tex\")\n"
-	t += "roughness = 0.9\nmetallic_specular = 0.2\nnormal_enabled = true\nnormal_scale = 1.0\nnormal_texture = ExtResource(\"2_nrm\")\n"
+	t += "roughness = 0.9\nmetallic_specular = 0.2\n"
 	t += "uv1_scale = Vector3(%.6f, %.6f, %.6f)\nuv1_triplanar = true\nuv1_triplanar_sharpness = 4.0\nuv1_world_triplanar = true\n" % [k, k, k]
 	t += "texture_filter = 2\n"
 	var f := FileAccess.open(DIR + "js_fence.tres", FileAccess.WRITE)

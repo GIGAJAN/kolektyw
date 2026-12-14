@@ -140,6 +140,12 @@ func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3) -> void
 	nn.append(n)
 	nn.append(n)
 
+# One flat-shaded triangle with its own outward normal (fence pyramids). Winding is fixed by _tri.
+func tri(p: Vector3, q: Vector3, r: Vector3, n: Vector3, colour: String) -> void:
+	var b := _bucket(colour, (p.x + q.x + r.x) / 3.0, (p.z + q.z + r.z) / 3.0)
+	_grow(b, Vector3(minf(p.x, minf(q.x, r.x)), minf(p.y, minf(q.y, r.y)), minf(p.z, minf(q.z, r.z))), Vector3(maxf(p.x, maxf(q.x, r.x)), maxf(p.y, maxf(q.y, r.y)), maxf(p.z, maxf(q.z, r.z))))
+	_tri(b, p, q, r, n)
+
 func _grow(b: Dictionary, lo: Vector3, hi: Vector3) -> void:
 	var l: Vector3 = b["lo"]
 	var h: Vector3 = b["hi"]

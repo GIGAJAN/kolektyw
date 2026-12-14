@@ -1,18 +1,14 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
 [ext_resource type="Texture2D" path="res://materials/js/tex/js_fence.png" id="1_tex"]
-[ext_resource type="Texture2D" path="res://materials/js/tex/js_fence_n.png" id="2_nrm"]
 
-; Depot-6 concrete fence: normal-mapped diamond relief. One tile = 4.8 m, world triplanar. Baked by tools/bake_js_fence.gd.
+; Depot-6 concrete fence texture. One tile = 6.4 m, world triplanar. Baked by tools/bake_js_fence.gd.
 [resource]
 albedo_color = Color(1, 1, 1, 1)
 albedo_texture = ExtResource("1_tex")
 roughness = 0.9
 metallic_specular = 0.2
-normal_enabled = true
-normal_scale = 1.0
-normal_texture = ExtResource("2_nrm")
-uv1_scale = Vector3(0.208333, 0.208333, 0.208333)
+uv1_scale = Vector3(0.156250, 0.156250, 0.156250)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
 uv1_world_triplanar = true

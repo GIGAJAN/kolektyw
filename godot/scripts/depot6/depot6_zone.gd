@@ -92,6 +92,10 @@ func strip(ax: float, az: float, bx: float, bz: float, w: float, y0: float, y1: 
 	var s := Vector2(-d.y, d.x).normalized() * (w * 0.5)
 	merge.prism(PackedVector2Array([Vector2(ax, az) + s, Vector2(bx, bz) + s, Vector2(bx, bz) - s, Vector2(ax, az) - s]), y0, y1, palette_name(colour))
 
+# One flat-shaded triangle (outward normal n), merged like boxes: fence pyramids.
+func tri(p: Vector3, q: Vector3, r: Vector3, n: Vector3, colour: String) -> void:
+	merge.tri(p, q, r, n, palette_name(colour))
+
 # A box turned by yaw (radians) round its centre: used for the leaning graveyard wagon.
 func turned_box(cx: float, cz: float, half_l: float, half_w: float, y0: float, y1: float, yaw: float, colour: String, solid := true) -> void:
 	var u := Vector2(cos(yaw), -sin(yaw))
