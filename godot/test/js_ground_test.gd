@@ -20,7 +20,7 @@ func _initialize() -> void:
 			if img.is_compressed():
 				img.decompress()
 			var n := img.get_width()
-			if n < 120 or n > 200:
+			if (n < 120 or n > 200) and base != "js_fence":  # js_fence: 256 px, own baker (bake_js_fence.gd, PO-2 geometry #487)
 				fails.append("%s tile %d px is not 3-5 m" % [name, n])
 			# the wrap step must look like a step inside the tile (joints sit on 16/40/80 px lines)
 			var ex := 0.0

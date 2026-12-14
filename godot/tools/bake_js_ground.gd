@@ -12,7 +12,7 @@ const KINDS := {
 	"js_concrete": {"pal": "CONCRETE", "base": "#8f8d84", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 5},
 	"js_concrete_dark": {"pal": "CONCRETE_DARK", "base": "#5f5d56", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 5},
 	"js_plaster": {"pal": "PLASTER", "base": "#b5b1a0", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 3},
-	"js_fence": {"pal": "FENCE_GREY", "base": "#7a7870", "pattern": "fence", "n": 160, "cracks": 3},
+	# js_fence is baked by tools/bake_js_fence.gd (plain concrete for the PO-2 panel geometry, #487)
 	"js_asphalt": {"pal": "ASPHALT", "base": "#3e3e3a", "pattern": "asphalt", "n": 160, "cracks": 9},
 	"js_ballast": {"pal": "BALLAST", "base": "#3a3d36", "pattern": "gravel", "n": 128},
 	"js_wood": {"pal": "WOOD", "base": "#5a4632", "pattern": "boards", "n": 128, "grime": true},
