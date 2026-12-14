@@ -68,6 +68,10 @@ static func pick(p: Dictionary, n: int) -> int:
 	var c := roundi(float(p["z"]) * 10.0)
 	return absi(((a * 73856093) ^ (c * 19349663)) * 1274126177 >> 7) % n
 
+# A horizontal slice of a region (f0..f1 of its width), e.g. the tank and the motor halves of the compressor picture.
+static func slice(r: Rect2, f0: float, f1: float) -> Rect2:
+	return Rect2(r.position.x + r.size.x * f0, r.position.y, r.size.x * (f1 - f0), r.size.y)
+
 static func pick_region(p: Dictionary, list_key: String) -> Rect2:
 	var l: Array = _cfg()["hallProps"][list_key]
 	return reg(String(l[pick(p, l.size())]))
@@ -184,13 +188,15 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 				cyl(zone, c.x, c.y, fl, fl + 1.25, 0.1, "GAS_BOTTLE_GREEN")
 				cyl(zone, c.x, c.y, fl + 1.25, fl + 1.4, 0.05, STEEL)
 		"cart":  # welding cart: platform, two bottles, a back frame, two wheels
-			ab(zone, p, -hl, hl, -hd, hd, fl + 0.22, fl + 0.3, STEEL)
-			ab(zone, p, -hl, -hl + 0.05, -hd, hd, fl + 0.3, fl + 1.3, STEEL)
+			var cp := part("cart", "plain")
+			var cw := part("cart", "wheel")
+			abt(zone, p, -hl, hl, -hd, hd, fl + 0.22, fl + 0.3, cp, cp, cp)
+			abt(zone, p, -hl, -hl + 0.05, -hd, hd, fl + 0.3, fl + 1.3, cp, part("cart", "frame"), cp)  # the wide faces are its "ends"
 			for s in [-0.2, 0.2]:
 				var c := at(p, s, 0.0)
 				cyl(zone, c.x, c.y, fl + 0.3, fl + 1.45, 0.1, "GAS_BOTTLE_GREEN")
-			ab(zone, p, -0.15, 0.15, hd, hd + 0.04, fl + 0.05, fl + 0.4, "COAL")
-			ab(zone, p, -0.15, 0.15, -hd - 0.04, -hd, fl + 0.05, fl + 0.4, "COAL")
+			abt(zone, p, -0.15, 0.15, hd, hd + 0.04, fl + 0.05, fl + 0.4, cw, cw, cw)
+			abt(zone, p, -0.15, 0.15, -hd - 0.04, -hd, fl + 0.05, fl + 0.4, cw, cw, cw)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + 1.0)
 		"wheelset":  # a removed wheelset lying on the floor; its axle runs along ax
 			wheelset(zone, x, z, String(p.get("ax", "x")), hl, h / 2.0, fl)
@@ -198,56 +204,76 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 		"bogie":  # a removed bogie: two side frames and two wheelsets across them
 			var norm := "z" if p.get("ax", "x") == "x" else "x"
 			for s in [-1.0, 1.0]:
-				ab(zone, p, -hl, hl, s * (hd - 0.12) - 0.09, s * (hd - 0.12) + 0.09, fl + h * 0.45, fl + h * 0.8, STEEL)
+				var bg := part("bogie", "grime")
+				abt(zone, p, -hl, hl, s * (hd - 0.12) - 0.09, s * (hd - 0.12) + 0.09, fl + h * 0.45, fl + h * 0.8, part("bogie", "side"), bg, bg)
 				var c := at(p, s * (hl - 0.5), 0.0)
 				wheelset(zone, c.x, c.y, norm, hd - 0.05, 0.38, fl)
-			ab(zone, p, -0.15, 0.15, -hd + 0.1, hd - 0.1, fl + h * 0.5, fl + h * 0.7, "RUST")
+			var bb := part("bogie", "grime")
+			abt(zone, p, -0.15, 0.15, -hd + 0.1, hd - 0.1, fl + h * 0.5, fl + h * 0.7, bb, bb, bb)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h * 0.85)
 		"jack":  # lifting jack: base plate, tall column, head and a lever
-			ab(zone, p, -hl, hl, -hd, hd, fl, fl + 0.12, STEEL)
-			ab(zone, p, -0.17, 0.17, -0.17, 0.17, fl + 0.12, fl + h, "OXIDE_RED")
-			ab(zone, p, -0.24, 0.24, -0.24, 0.24, fl + h, fl + h + 0.12, STEEL)
-			ab(zone, p, 0.17, 0.75, -0.04, 0.04, fl + 0.6, fl + 0.68, STEEL)
+			var jb := part("jack", "base")
+			var jc := part("jack", "column")
+			var jh := part("jack", "head")
+			abt(zone, p, -hl, hl, -hd, hd, fl, fl + 0.12, jb, jb, jb)
+			abt(zone, p, -0.17, 0.17, -0.17, 0.17, fl + 0.12, fl + h, jc, jc, jh)
+			abt(zone, p, -0.24, 0.24, -0.24, 0.24, fl + h, fl + h + 0.12, jh, jh, jh)
+			abt(zone, p, 0.17, 0.75, -0.04, 0.04, fl + 0.6, fl + 0.68, jh, jh, jh)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + 0.12)
 			solid(zone, p, -0.2, 0.2, -0.2, 0.2, fl, fl + h)
 		"trestle":
 			for s in [-1.0, 1.0]:
-				ab(zone, p, s * (hl - 0.1) - 0.05, s * (hl - 0.1) + 0.05, -hd, hd, fl, fl + h - 0.12, STEEL)
-			ab(zone, p, -hl, hl, -hd + 0.03, hd - 0.03, fl + h - 0.12, fl + h, "WOOD_DARK")
+				var tp := part("trestle", "plain")  # the legs' wide faces are across the prop, so they are the "ends"
+				abt(zone, p, s * (hl - 0.1) - 0.05, s * (hl - 0.1) + 0.05, -hd, hd, fl, fl + h - 0.12, tp, part("trestle", "leg"), tp)
+			var tw := part("trestle", "beam")
+			abt(zone, p, -hl, hl, -hd + 0.03, hd - 0.03, fl + h - 0.12, fl + h, tw, tw, tw)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"sandbox":  # sand box for the loco: boxy chest with a lid and a handle
-			ab(zone, p, -hl, hl, -hd, hd, fl, fl + h, col)
-			ab(zone, p, -hl - 0.03, hl + 0.03, -hd - 0.03, hd + 0.03, fl + h, fl + h + 0.06, "RUST")
-			ab(zone, p, -0.2, 0.2, hd, hd + 0.04, fl + h * 0.6, fl + h * 0.6 + 0.05, STEEL)
+			var sc := part("sandbox", "chest")
+			var sr := part("sandbox", "rim")
+			abt(zone, p, -hl, hl, -hd, hd, fl, fl + h, sc, sc, part("sandbox", "top"))
+			abt(zone, p, -hl - 0.03, hl + 0.03, -hd - 0.03, hd + 0.03, fl + h, fl + h + 0.06, sr, sr, sr)
+			abt(zone, p, -0.2, 0.2, hd, hd + 0.04, fl + h * 0.4 - 0.02, fl + h * 0.4 + 0.03, sr, sr, sr)  # where the picture paints its hasp
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"trolley":  # tool trolley: cabinet with drawer lines and a top tray
-			ab(zone, p, -hl, hl, -hd, hd, fl + 0.12, fl + h, col)
-			ab(zone, p, -hl, hl, -hd + 0.03, hd - 0.03, fl + h, fl + h + 0.05, STEEL)
+			var tc := part("trolley", "cabinet")
+			var tt := part("trolley", "top")
+			var tg := part("trolley", "grime")
+			abt(zone, p, -hl, hl, -hd, hd, fl + 0.12, fl + h, tc, tc, tt)
+			abt(zone, p, -hl, hl, -hd + 0.03, hd - 0.03, fl + h, fl + h + 0.05, tt, tt, tt)
 			for i in 3:
 				var y := fl + 0.3 + 0.18 * float(i)
-				ab(zone, p, -hl + 0.04, hl - 0.04, hd, hd + 0.015, y, y + 0.03, "COAL")
-			ab(zone, p, -hl + 0.05, hl - 0.05, -hd + 0.05, hd - 0.05, fl, fl + 0.12, "COAL")
+				abt(zone, p, -hl + 0.04, hl - 0.04, hd, hd + 0.015, y, y + 0.03, tg, tg, tg)
+			abt(zone, p, -hl + 0.05, hl - 0.05, -hd + 0.05, hd - 0.05, fl, fl + 0.12, tg, tg, tg)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"compressor":  # air tank lying on legs plus a motor box
-			ab(zone, p, -hl, hl - 0.3, -hd + 0.1, hd - 0.1, fl + 0.3, fl + 0.3 + d - 0.2, "LOCO_GREEN")
-			ab(zone, p, hl - 0.3, hl, -hd + 0.05, hd - 0.05, fl + 0.1, fl + 0.7, STEEL)
+			var cr := part("compressor", "tank")  # one picture: the green tank on the left, the finned motor on the right
+			var cpl := part("compressor", "plain")
+			var cg := part("compressor", "grime")
+			abt(zone, p, -hl, hl - 0.3, -hd + 0.1, hd - 0.1, fl + 0.3, fl + 0.3 + d - 0.2, slice(cr, 0.0, 0.72), cpl, cpl)
+			abt(zone, p, hl - 0.3, hl, -hd + 0.05, hd - 0.05, fl + 0.1, fl + 0.7, cg, slice(cr, 0.72, 1.0), cg)
 			for s in [-0.7, 0.2]:
-				ab(zone, p, s * hl - 0.04, s * hl + 0.04, -hd + 0.05, hd - 0.05, fl, fl + 0.3, STEEL)
+				abt(zone, p, s * hl - 0.04, s * hl + 0.04, -hd + 0.05, hd - 0.05, fl, fl + 0.3, cpl, cpl, cpl)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"stepladder":  # painter's A-frame ladder, drawn as two frames with steps
 			for sc in [-1.0, 1.0]:
-				ab(zone, p, -hl, hl, sc * hd - 0.025, sc * hd + 0.025, fl, fl + h, "WOOD")
+				var sw := part("stepladder", "wood")
+				abt(zone, p, -hl, hl, sc * hd - 0.025, sc * hd + 0.025, fl, fl + h, part("stepladder", "frame"), sw, sw)
+			var rw := part("stepladder", "wood")
 			for i in 5:
 				var y := fl + 0.3 + 0.3 * float(i)
-				ab(zone, p, -hl + 0.03, hl - 0.03, -hd, hd, y, y + 0.04, "WOOD_DARK")
+				abt(zone, p, -hl + 0.03, hl - 0.03, -hd, hd, y, y + 0.04, rw, rw, rw)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"pallet":  # wooden pallet with a stack of paint cans or a crate
-			ab(zone, p, -hl, hl, -hd, hd, fl, fl + 0.14, "WOOD_DARK")
+			var ps := part("pallet", "side")
+			var pt := part("pallet", "top")
+			abt(zone, p, -hl, hl, -hd, hd, fl, fl + 0.14, ps, ps, pt)
 			if p.has("cans"):
 				for j in int(p.get("rows", 3)):
 					cans_row(zone, p, -hl + 0.15, hl - 0.15, -hd + 0.15 + (d - 0.3) * float(j) / 2.0, fl + 0.14, p["cans"], 0.3)
 			else:
-				ab(zone, p, -hl + 0.05, hl - 0.05, -hd + 0.05, hd - 0.05, fl + 0.14, fl + h, "WOOD")
+				var pw := part("pallet", "wood")
+				abt(zone, p, -hl + 0.05, hl - 0.05, -hd + 0.05, hd - 0.05, fl + 0.14, fl + h, pw, pw, pt)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"heap":  # scrap heap: a few tumbled boxes, deterministic by position
 			var rng := RandomNumberGenerator.new()

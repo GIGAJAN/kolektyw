@@ -74,7 +74,7 @@
    ],
    "draw": "steel_plain",
    "colours": [
-    "STEEL_DARK",
+    "GLASS_DIRTY",
     "RUST"
    ]
   },
@@ -100,7 +100,7 @@
    ],
    "draw": "steel_grime",
    "colours": [
-    "STEEL_DARK",
+    "GLASS_DIRTY",
     "COAL",
     "RUST"
    ]
@@ -142,7 +142,7 @@
    ],
    "draw": "painted_steel",
    "colours": [
-    "OIL_GREEN_DARK",
+    "OIL_GREEN_LIGHT",
     "STEEL_DARK",
     "RUST"
    ]
@@ -156,7 +156,7 @@
    ],
    "draw": "shelf_upright",
    "colours": [
-    "STEEL_DARK",
+    "PAINT_GREEN_FADED",
     "COAL",
     "RUST"
    ]
@@ -170,7 +170,7 @@
    ],
    "draw": "shelf_board",
    "colours": [
-    "STEEL_DARK",
+    "PAINT_GREEN_FADED",
     "COAL",
     "RUST"
    ],
@@ -257,8 +257,8 @@
    ],
    "draw": "wheel_face",
    "colours": [
+    "GLASS_DIRTY",
     "STEEL_DARK",
-    "COAL",
     "RUST"
    ]
   },
@@ -285,7 +285,7 @@
    ],
    "draw": "bogie_side",
    "colours": [
-    "STEEL_DARK",
+    "FENCE_GREY",
     "COAL",
     "RUST"
    ]
@@ -299,7 +299,7 @@
    ],
    "draw": "trestle",
    "colours": [
-    "STEEL_DARK",
+    "GLASS_DIRTY",
     "WOOD_DARK",
     "RUST"
    ]
@@ -313,7 +313,7 @@
    ],
    "draw": "cart_side",
    "colours": [
-    "STEEL_DARK",
+    "GLASS_DIRTY",
     "GAS_BOTTLE_GREEN",
     "RUST"
    ],
@@ -379,11 +379,12 @@
   }
  },
  "hallProps": {
-  "_comment": "Which atlas region each part of a hall prop uses (stage 2). drumByColour: the prop's data colour -> region; any other colour picks one of drumHash by a stable hash of (x, z). benchTop / shelfBoard: stable hash of (x, z). kinds: kind -> part -> region.",
+  "_comment": "Which atlas region each part of a hall prop uses (stage 2). drumByColour: the prop's data colour -> region (RUST and OXIDE_RED both use the rust-brown drum); any other colour picks one of drumHash by a stable hash of (x, z). benchTop / shelfBoard: stable hash of (x, z). kinds: kind -> part -> region.",
   "drumByColour": {
    "STEEL_DARK": "drum_side_a",
    "OXIDE_RED": "drum_side_b",
-   "LOCO_GREEN": "drum_side_c"
+   "LOCO_GREEN": "drum_side_c",
+   "RUST": "drum_side_b"
   },
   "drumHash": [
    "drum_side_a",
@@ -422,6 +423,49 @@
     "tread": "wheel_tread",
     "hub": "steel_grime",
     "axle": "steel_grime"
+   },
+   "bogie": {
+    "side": "bogie_side",
+    "grime": "steel_grime"
+   },
+   "jack": {
+    "base": "steel_grime",
+    "column": "jack_body",
+    "head": "steel_plain"
+   },
+   "trestle": {
+    "leg": "trestle",
+    "plain": "steel_plain",
+    "beam": "wood_plain"
+   },
+   "sandbox": {
+    "chest": "sandbox_side",
+    "top": "sandbox_top",
+    "rim": "steel_plain"
+   },
+   "trolley": {
+    "cabinet": "trolley_side",
+    "top": "steel_plain",
+    "grime": "steel_grime"
+   },
+   "compressor": {
+    "tank": "compressor_side",
+    "plain": "steel_plain",
+    "grime": "steel_grime"
+   },
+   "cart": {
+    "frame": "cart_side",
+    "plain": "steel_plain",
+    "wheel": "steel_grime"
+   },
+   "stepladder": {
+    "frame": "stepladder",
+    "wood": "wood_plain"
+   },
+   "pallet": {
+    "side": "pallet_side",
+    "top": "pallet_top",
+    "wood": "wood_plain"
    }
   }
  }

@@ -23,6 +23,8 @@ uniform float macro_warm = 0.05;
 uniform float grime_height = 0.6;
 uniform float grime_noise = 0.35;
 uniform float grime_strength = 0.7;
+uniform float prop_grime_height = 0.12;  // atlas props (use_uv): a low band only, the picture carries the rest
+uniform float prop_grime_strength = 0.35;
 uniform vec3 grime_tint = vec3(0.46, 0.42, 0.40);
 uniform float streak_scale = 0.55;
 uniform float streak_stretch = 10.0;
@@ -99,8 +101,8 @@ void fragment() {
 	if (vert > 0.0) {
 		// 2. grime: dark band from the floor, upper edge wobbles with a noise along the wall
 		float h = w_pos.y - floor_y;
-		float edge = grime_height * (1.0 + (texture(noise_tex, vec2(uv.x / 3.1, 0.31)).g - 0.5) * 2.0 * grime_noise);
-		float g = (1.0 - smoothstep(edge * 0.55, edge, h)) * grime_strength;
+		float edge = (use_uv ? prop_grime_height : grime_height) * (1.0 + (texture(noise_tex, vec2(uv.x / 3.1, 0.31)).g - 0.5) * 2.0 * grime_noise);
+		float g = (1.0 - smoothstep(edge * 0.55, edge, h)) * (use_uv ? prop_grime_strength : grime_strength);
 		alb = mix(alb, alb * grime_tint, g * vert);
 		// 3. streaks: noise stretched along Y, thresholded so only a few soft runs stay; fades near the floor (grime owns it)
 		float s = texture(noise_tex, vec2(uv.x / (streak_scale * 8.0), uv.y / (streak_scale * 8.0 * streak_stretch))).b;

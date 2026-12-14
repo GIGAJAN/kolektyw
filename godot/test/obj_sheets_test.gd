@@ -39,11 +39,11 @@ func _initialize() -> void:
 			print("OBJ_SHEETS FAIL: ", f)
 		quit(1)
 
-# Stage 2: props built with atlas UVs (#499). Drum, bench and shelf, long axis x and z.
+# Props built with atlas UVs (#499), every routed kind, long axis x and z.
 func _build(defs: Dictionary) -> Depot6Merge:
 	var zone := Depot6Zone.new("obj_test", {"colors": {}}, 0.0)
 	var i := 0
-	for k in ["drum", "bench", "shelf", "wheelset"]:
+	for k in ["drum", "bench", "shelf", "wheelset", "bogie", "jack", "trestle", "sandbox", "trolley", "compressor", "cart", "stepladder", "pallet"]:
 		for ax in ["x", "z"]:
 			Depot6HallParts.make(zone, {"k": k, "x": 3.0 + i * 5.0, "z": 7.0 + i * 2.0, "ax": ax}, defs, 0.0)
 			i += 1

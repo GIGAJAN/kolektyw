@@ -36,15 +36,30 @@ static func ring(img: Image, cx: float, cy: float, r: float, t: float, col: Colo
 			if d <= r and d > r - t:
 				WearKit._paint(img, i, j, col, a)
 
-# Rust creeping up from the bottom, ragged, to about `frac` of the height at most.
+# Rust creeping up from the bottom: a ragged band, uneven height, a few long runs and gaps, a frayed top edge.
 static func rust_up(img: Image, col: Color, seed: int, frac: float, a := 0.8) -> void:
 	var rng := _rng(seed)
+	var w := img.get_width()
 	var h := img.get_height()
-	var p := WearKit.profile(img.get_width(), rng, h * frac, 0.12, 2.0)
-	for x in img.get_width():
-		var top := int(h - p[x])
+	var amp := h * frac
+	var p := WearKit.profile(w, rng, amp * 0.7, 0.05, 0.9)
+	var x := 0
+	while x < w:  # long runs and gaps, a few columns to a third of the width
+		var run := rng.randi_range(3, maxi(4, w / 4))
+		var kind := rng.randf()
+		for k in range(x, mini(w, x + run)):
+			if kind < 0.18:
+				p[k] = minf(amp, p[k] + amp * rng.randf_range(0.35, 0.7))  # a long run creeping higher
+			elif kind < 0.4:
+				p[k] *= rng.randf_range(0.0, 0.35)  # a gap, paint still holds
+		x += run
+	for cx in w:
+		var top := int(h - p[cx])
 		for y in range(top, h):
-			WearKit._paint(img, x, y, col, a * clampf(float(y - top) / maxf(1.0, p[x]) * 1.6, 0.25, 1.0))
+			var depth := float(y - top) / maxf(1.0, p[cx])
+			if depth < 0.3 and rng.randf() > depth / 0.3 + 0.25:
+				continue  # frayed edge: flecks, not a solid line
+			WearKit._paint(img, cx, y, col, a * clampf(depth * 1.6, 0.25, 1.0))
 
 static func speckle(img: Image, seed: int, n: int, col: Color, a: float, rmax := 1.5) -> void:
 	var rng := _rng(seed)
@@ -167,7 +182,7 @@ static func _steel_grime(img: Image, c: Array[Color], seed: int, _e: Dictionary)
 static func _shelf_upright(img: Image, c: Array[Color], seed: int, _e: Dictionary) -> void:
 	var w := img.get_width()
 	var h := img.get_height()
-	_base(img, WearKit.shade(Palette.OIL_GREEN_DARK, 1.0), seed, 0.1)  # old dull green-grey paint on the angle steel
+	_base(img, c[0], seed, 0.1)  # old pale grey-green paint on the angle steel
 	box(img, w / 2 - 1, 0, 2, h, WearKit.shade(c[0], 0.7), 0.8)  # the angle's fold
 	for x in [7, w - 8]:  # perforation holes, two columns
 		var y := 6
@@ -246,7 +261,7 @@ static func _wheel_face(img: Image, c: Array[Color], seed: int, _e: Dictionary) 
 		for x in w:
 			if Vector2(x + 0.5, y + 0.5).distance_to(Vector2(m, m)) > m - 2:
 				img.set_pixel(x, y, c[1])
-	ring(img, m, m, m - 2, 6, WearKit.shade(c[0], 0.6))  # rim
+	ring(img, m, m, m - 2, 6, WearKit.shade(c[0], 1.3))  # rim, worn bright by the rail
 	ring(img, m, m, m - 8, 2, WearKit.shade(c[0], 1.5), 0.5)
 	ring(img, m, m, 40, 2, c[1], 0.7)  # web groove
 	disc(img, m, m, 18, WearKit.shade(c[0], 1.15))  # hub
