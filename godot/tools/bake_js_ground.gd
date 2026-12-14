@@ -17,7 +17,7 @@ const KINDS := {
 	"js_mud": {"pal": "MUD", "base": "#2d2722", "pattern": "mud"},
 	"js_asphalt": {"pal": "ASPHALT", "base": "#403f3b", "pattern": "asphalt"},
 	"js_ballast": {"pal": "BALLAST", "base": "#3d4038", "pattern": "ballast"},
-	"js_fence": {"pal": "FENCE_GREY", "base": "#7e7c73", "pattern": "fence"},
+	# js_fence has its own baker: tools/bake_js_fence.gd (normal map, 4.8 m tile)
 	"js_floor": {"pal": "CONCRETE_DARK", "base": "#4e4c46", "pattern": "floor", "grime": true},
 }
 const GRIME := {"_light": {"k": 0.5, "seed": 3}, "": {"k": 1.0, "seed": 7}, "_heavy": {"k": 1.6, "seed": 13}}
