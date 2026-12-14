@@ -59,6 +59,8 @@ const MUD := Color("#2b2520")  # Mud of the ditch banks (depot 6)
 const BALLAST := Color("#3a3d36")  # Ballast under the rails (depot 6)
 const OXIDE_RED := Color("#6e3b2c")  # Faded oxide-red of old wagons in the graveyard (depot 6)
 const LOCO_GREEN := Color("#3f5a4a")  # Shunter / coach green (depot 6 wagons and loco, stage 4)
+const CAB_GLASS := Color("#1a1f22")  # Shunter cab windows, darker than the dirty glass (depot 6 loco, #493)
+const WARNING_BLACK := Color("#1e1d1b")  # Black half of the shunter buffer-beam warning stripes (depot 6, #493)
 
 # PS1 texture pack (#472): dirty colours for the brick, plaster, roof and wall textures (docs/PS1_TEXTURES.md); also in MOODBOARD section 2.
 const SOOT := Color("#2f2a26")  # PS1 pack (#472): soot-black brick, fire soot
