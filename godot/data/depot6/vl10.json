@@ -31,11 +31,11 @@
   "repair": {
     "openings": [[-6.6, -4.9], [-4.7, -3.0]], "openH": [1.55, 3.15], "openDepth": 0.38, "coreV": -1.0,
     "cylinders": {"r": 0.17, "h": [1.9, 2.8], "sides": 8},
-    "lift": 0.5, "jackU": 5.0, "jackV": 2.0, "jackSize": 0.8, "armV": [1.2, 1.7], "armT": 0.2, "armU": 0.3,
+    "lift": 0.5, "jackU": 5.0, "jackV": 2.0, "jackSize": 0.8, "jackColumn": 0.6, "jackBase": [1.0, 0.1], "armV": [1.2, 1.7], "armT": 0.2, "armU": 0.3,
     "rolledOutX": -38.3,
     "trestles": {"x": [-70.65, -68.75], "z": 70.5, "bar": [1.2, 0.12], "barH": 0.78, "legH": 0.8, "leg": 0.1, "legV": 0.2},
     "panels": {"x": [[-71.5, -69.8], [-69.6, -67.9]], "footZ": 70.8, "lean": 0.45, "h": 1.55, "t": 0.08},
     "motor": {"x": -50.5, "z": 70.5, "r": 0.4, "len": 1.1, "windR": 0.3, "windLen": 0.13, "cradleH": 0.35, "cradleX": 0.4, "cradleT": 0.16, "cradleV": 0.4}
   },
-  "colour": {"body": "LOCO_GREEN", "band": "OXIDE_RED", "stripe": "SAFETY_YELLOW_FADED", "glass": "GLASS_DIRTY", "dark": "STEEL_DARK", "black": "COAL", "insulator": "PLASTER", "jack": "OXIDE_RED", "copper": "COPPER", "copperDark": "COPPER_DARK", "plateText": "SAFETY_YELLOW_FADED", "wood": "WOOD_DARK"}
+  "colour": {"body": "flat:LOCO_GREEN", "band": "flat:OXIDE_RED", "stripe": "flat:SAFETY_YELLOW_FADED", "glass": "flat:GLASS_DIRTY", "dark": "flat:STEEL_DARK", "black": "flat:COAL", "insulator": "flat:PLASTER", "jack": "flat:OXIDE_RED", "copper": "flat:COPPER", "copperDark": "flat:COPPER_DARK", "plateText": "SAFETY_YELLOW_FADED", "wood": "flat:WOOD_DARK"}
 }

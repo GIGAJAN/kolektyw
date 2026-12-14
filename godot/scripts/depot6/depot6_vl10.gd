@@ -136,10 +136,8 @@ static func _body(zone: Depot6Zone, f: Fr, d: Dictionary, col: Dictionary, repai
 		if float(o[0]) > u:
 			f.box(u, float(o[0]), -hw, hw, float(oh[0]), float(oh[1]), body)
 		f.box(float(o[0]), float(o[1]), -hw, core_v, float(oh[0]), float(oh[1]), body)
-		f.box(float(o[0]), float(o[1]), core_v, hw - depth, float(oh[0]), float(oh[1]), dark)  # dark recess
-		var cr: Dictionary = d["repair"]["cylinders"]
-		for i in 2:  # two machine cylinders lying in the recess
-			f.cyl_x(float(o[0]) + 0.12, float(o[1]) - 0.12, hw - depth + 0.2, float(cr["h"][i]), float(cr["r"]), String(col["copper"] if i == 0 else col["copperDark"]), int(cr["sides"]))
+		f.box(float(o[0]), float(o[1]), core_v, hw - depth, float(oh[0]), float(oh[1]), String(col["black"]))  # dark recess back
+		_machines(f, float(o[0]), float(o[1]), hw - depth, col)
 		u = float(o[1])
 	if u < nf:
 		f.box(u, nf, -hw, hw, float(oh[0]), float(oh[1]), body)
@@ -166,18 +164,28 @@ static func _body(zone: Depot6Zone, f: Fr, d: Dictionary, col: Dictionary, repai
 			_side(f, sd, hw, from, float(o[0]), float(st[0]), float(st[1]), sp, String(col["stripe"]))
 			from = float(o[1])
 		_side(f, sd, hw, from, front - 0.15, float(st[0]), float(st[1]), sp, String(col["stripe"]))
-		# doors and louvres, the same on both sides
+		# one smooth sheet: no door outlines or handles, only the windows and louvres
 		var dh: Array = s["doorH"]
-		var de := float(s["doorEdge"])
-		for dr in [s["cabDoor"], s["sideDoor"]]:
-			_side(f, sd, hw, float(dr[0]) - de, float(dr[1]) + de, float(dh[0]) - de, float(dh[1]) + de, 0.025, dark)
-			_side(f, sd, hw, float(dr[0]), float(dr[1]), float(dh[0]), float(dh[1]), float(s["doorProud"]), body)
-			_side(f, sd, hw, float(dr[1]) - 0.2, float(dr[1]) - 0.12, 2.5, 2.7, float(s["doorProud"]) + 0.03, dark)  # handle
 		var dw: Array = s["doorWindow"]
 		_side(f, sd, hw, float(dw[0]), float(dw[1]), float(dw[2]), float(dw[3]), float(s["doorProud"]) + 0.025, String(col["glass"]))
 		var lv: Dictionary = s["louvres"]
 		for lu in lv["u"]:
 			_side(f, sd, hw, float(lu) - float(lv["size"]) / 2.0, float(lu) + float(lv["size"]) / 2.0, float(lv["h"][0]), float(lv["h"][1]), float(lv["proud"]), String(col["black"]))
+
+# Machines in a stripped recess (u0..u1, back wall at v = vb): mostly dark gear, copper only in small accents.
+static func _machines(f: Fr, u0: float, u1: float, vb: float, col: Dictionary) -> void:
+	var dark := String(col["dark"])
+	var black := String(col["black"])
+	var cu := String(col["copperDark"])
+	f.box(u0 + 0.15, u0 + 0.85, vb, vb + 0.3, 1.7, 2.3, dark)  # motor-compressor housing
+	f.cyl_x(u0 + 0.2, u0 + 0.8, vb + 0.3, 2.0, 0.12, dark, 8)  # its drum
+	f.box(u0 + 1.0, u1 - 0.12, vb, vb + 0.07, 1.95, 2.9, dark)  # contactor panel
+	for h in [2.2, 2.45, 2.7]:
+		f.box(u0 + 1.12, u1 - 0.24, vb + 0.07, vb + 0.11, h, h + 0.07, cu)
+	for i in 3:  # short coil spools on the shelf above the housing
+		f.cyl_x(u0 + 0.12 + 0.25 * i, u0 + 0.32 + 0.25 * i, vb + 0.2, 2.7, 0.13, cu, 8)
+	f.box(u0 + 0.1, u1 - 0.1, vb + 0.3, vb + 0.36, 2.15, 2.21, black)  # cable runs
+	f.box(u0 + 0.9, u0 + 0.96, vb, vb + 0.1, 1.6, 3.1, black)
 
 # A thin plate on the outside of a side (sd = +1 north), from u0..u1, h0..h1, `proud` metres out of the body.
 static func _side(f: Fr, sd: float, hw: float, u0: float, u1: float, h0: float, h1: float, proud: float, pal: String) -> void:

@@ -93,11 +93,17 @@ static func bogie(f: Fr, b: Dictionary, col: Dictionary) -> void:
 # A lifting jack post at (u, v) of frame g (g.y0 = rail top) holding the body up at height `top` above the rail top:
 # a red post from the floor, a dark ram collar and a short arm reaching under the body edge.
 static func jack(g: Fr, floor_h: float, top: float, u: float, v: float, r: Dictionary, col: Dictionary) -> void:
-	var half := float(r["jackSize"]) / 2.0
+	var half := float(r["jackColumn"]) / 2.0
+	var bh := float(r["jackBase"][0]) / 2.0
+	var bt := float(r["jackBase"][1])
 	var s := 1.0 if v > 0.0 else -1.0
-	g.box(u - half, u + half, v - half, v + half, floor_h, top, String(col["jack"]))
-	g.box(u - half - 0.03, u + half + 0.03, v - half - 0.03, v + half + 0.03, top * 0.35, top * 0.35 + 0.12, String(col["dark"]))
-	g.box(u - float(r["armU"]), u + float(r["armU"]), s * float(r["armV"][0]), s * float(r["armV"][1]), top - float(r["armT"]), top, String(col["jack"]))
+	var dark := String(col["dark"])
+	g.box(u - bh, u + bh, v - bh, v + bh, floor_h, floor_h + bt, dark)  # wide base plate
+	g.box(u - half, u + half, v - half, v + half, floor_h + bt, top - float(r["armT"]), String(col["jack"]))  # square column
+	var fv := v - s * half  # the side facing the loco
+	g.box(u - 0.06, u + 0.06, fv - 0.04, fv + 0.04, floor_h + bt, top - float(r["armT"]), dark)  # screw / rack strip
+	g.box(u - float(r["armU"]), u + float(r["armU"]), s * float(r["armV"][0]), s * float(r["armV"][1]), top - float(r["armT"]), top, dark)  # carrier arm
+	g.box(u - 0.2, u + 0.2, minf(v - s * half, s * float(r["armV"][0])), maxf(v - s * half, s * float(r["armV"][0])), top - float(r["armT"]), top, dark)
 
 # The folded pantograph on the roof: four plaster-coloured insulators carrying a flat dark steel frame with the arms folded flat.
 static func pantograph(f: Fr, p: Dictionary, roof_h: float, col: Dictionary) -> void:
