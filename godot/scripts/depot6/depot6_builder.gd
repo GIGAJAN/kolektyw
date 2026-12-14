@@ -18,6 +18,7 @@ var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pi
 var cfg := {}
 var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
+var yard := {}  # scrap yard, tank farm, pump house, pipe bridges (#506 B): counts, dropped props, routes, read by the test
 var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
 var _acc := 0.0
 
@@ -178,6 +179,10 @@ func _build() -> void:
 	Depot6Old.graveyard(zones["old"], depot2["GRAVEYARD"], cfg)
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
 	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache)
+	var built_ladders: Array = (levels.get("ladders", []) as Array).map(func(l): return String(l["id"]))
+	yard = Depot6YardProps.build(zones, items, rects, doors, lv, areas, bld, built_ladders, cfg)  # scrap yard, tank farm, pipe bridges (#506 B)
+	if not (yard["dropped"] as Array).is_empty():
+		push_warning("depot6 yard: dropped %s" % str(yard["dropped"]))
 	halls = Depot6Halls.build(cells, trk["TRACKS"], lv, lh, doors, cfg)  # props of the wagon hall, loco hall and paint shop (#466)
 
 	# 5. floor and invisible walls round the map edge, so nobody falls off or walks into the fog
@@ -206,7 +211,7 @@ func _build() -> void:
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:
 			Depot6VL10.attach_labels(c["interior"])
-	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map, "cobra": cobra, "vl10": vl10}
+	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map, "cobra": cobra, "vl10": vl10, "yard": yard}
 
 # Stage 5 (#464): walkways, stairs, ladders, pits and the tunnel go into the zone of the building they stand in (a hall
 # cell's interior when there is one), else into zone "levels".

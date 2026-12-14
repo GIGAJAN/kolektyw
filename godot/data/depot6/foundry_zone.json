@@ -1,0 +1,72 @@
+{
+  "_comment": "Depot 6 scrap yard, tank farm, pump house and pipe bridges (#506 stage B). Read by scripts/depot6/depot6_yard_props.gd and depot6_pipes.gd. Colours are palette.gd names (PS1 textures come from interiors.json 'ps1'). A solid prop that would block a door (+-doorFront), a ladder foot, a road, the bund gap lane or another solid is DROPPED and listed in info.yard.dropped; the test fails if anything is dropped.",
+  "doorFront": 2.5,
+  "doorSide": 0.3,
+  "ladderFoot": 1.2,
+  "gap": 0.2,
+  "obstacles": ["kontenery", "dystr", "tankH"],
+  "keepOut": [
+    {"id": "dispenserLane", "rect": [1.4, 4.4, 122.0, 127.6]},
+    {"id": "bundGapLane", "rect": [6.6, 9.4, 129.0, 135.8]},
+    {"id": "bundSouthLane", "rect": [9.0, 23.0, 134.0, 135.8]}
+  ],
+  "yard": {
+    "seed": 506,
+    "heaps": [
+      {"x": -0.9, "z": 120.3, "w": 3.2, "d": 3.0, "h": 1.9},
+      {"x": 3.6, "z": 120.3, "w": 3.0, "d": 3.0, "h": 2.1}
+    ],
+    "skips": [
+      {"x": -1.7, "z": 123.9, "l": 1.8, "d": 1.2, "h": 1.0},
+      {"x": 0.35, "z": 123.9, "l": 1.8, "d": 1.2, "h": 1.0},
+      {"x": 6.2, "z": 123.7, "l": 1.8, "d": 1.2, "h": 1.0}
+    ],
+    "wheelsets": [{"x": 0.9, "z": 113.1}, {"x": 4.6, "z": 113.1}],
+    "wheelset": {"l": 2.2, "r": 0.46},
+    "cart": {"x": 7.0, "z": 116.0},
+    "sheets": {"x": -2.1, "z": 116.2, "w": 1.6, "d": 1.5},
+    "crane": {"x": 7.4, "z": 120.3, "mast": 7.0, "jibFrom": 3.3, "jibY": 6.7, "counter": 1.0, "magnetX": 3.6, "magnetY": 3.2}
+  },
+  "farm": {
+    "tankRings": [2.2, 5.0, 7.8],
+    "tankManholes": [[-1.0, 144.0, -1.0, 146.4], [11.0, 144.0, 11.0, 146.4], [20.0, 145.0, 20.0, 145.0]],
+    "tankHBands": [-3.5, 0.0, 3.5, 7.0],
+    "tankHManhole": 2.0,
+    "walkway": {"x0": -6.8, "x1": 16.0, "z0": 143.6, "z1": 144.4, "y": 10.02, "railY": 10.9, "posts": [-6.5, -1.0, 5.0, 11.0, 15.7]},
+    "pumps": [{"x": 13.0, "z": 137.0}, {"x": 19.5, "z": 136.8}],
+    "pumpSize": [1.2, 0.8, 0.9],
+    "pipes": [
+      {"axis": "x", "a": 4.0, "b": 6.0, "c": 141.0, "y": 0.7, "r": 0.15, "pal": "STEEL_DARK"},
+      {"axis": "x", "a": 16.0, "b": 17.5, "c": 144.0, "y": 0.7, "r": 0.15, "pal": "STEEL_DARK"},
+      {"axis": "z", "a": 132.5, "b": 137.6, "c": 19.5, "y": 0.5, "r": 0.12, "pal": "RUST_BRIGHT"},
+      {"axis": "z", "a": 137.6, "b": 142.5, "c": 19.5, "y": 0.5, "r": 0.12, "pal": "RUST_BRIGHT"},
+      {"axis": "x", "a": 13.0, "b": 19.5, "c": 138.2, "y": 0.5, "r": 0.1, "pal": "RUST_BRIGHT"},
+      {"axis": "z", "a": 137.4, "b": 138.2, "c": 13.0, "y": 0.5, "r": 0.1, "pal": "RUST_BRIGHT"},
+      {"axis": "x", "a": 16.0, "b": 17.0, "c": 131.5, "y": 2.7, "r": 0.1, "pal": "RUST_BRIGHT"}
+    ],
+    "valves": [[5.0, 0.95, 141.0, "z"], [16.75, 0.95, 144.0, "z"], [19.5, 0.8, 134.6, "x"], [19.5, 0.8, 140.0, "x"], [13.0, 0.8, 138.2, "z"]],
+    "standDeck": {"x0": 16.0, "x1": 19.0, "z0": 125.8, "z1": 127.0, "y": 3.4},
+    "ladders": [
+      {"id": "drCiep", "face": "x", "wallX": -3.0, "landing": [-4.4, -3.0]},
+      {"id": "drZb", "face": "x", "wallX": -6.0},
+      {"id": "drNal", "face": "x", "wallX": 17.0}
+    ]
+  },
+  "pumpHouse": {
+    "in": "pompownia",
+    "pumps": [{"x": 20.6, "z": 129.1}, {"x": 20.6, "z": 131.3}],
+    "panel": {"x0": 21.45, "x1": 21.6, "z0": 129.9, "z1": 130.9, "y0": 1.0, "y1": 2.0},
+    "riser": {"x": 19.5, "z0": 128.9, "z1": 132.4}
+  },
+  "pipes": {
+    "beam": 0.2,
+    "bandEvery": 1.6,
+    "post": 0.3,
+    "routes": [
+      {"id": "heat", "zone": "strip", "axis": "x", "a": -3.0, "b": -24.0, "c": 81.9, "lanes": [-0.45, 0.0, 0.45], "r": 0.2, "top": 5.0, "pal": "WOOL", "band": "WOOL_DARK", "posts": [-9.0, -14.0, -19.0], "halfW": 1.1},
+      {"id": "kantor", "zone": "strip", "axis": "z", "a": 85.0, "b": 88.5, "c": 1.5, "lanes": [-0.3, 0.3], "r": 0.2, "top": 3.8, "pal": "WOOL", "band": "WOOL_DARK", "posts": [], "halfW": 0.9},
+      {"id": "air", "zone": "foundry", "axis": "z", "a": 112.0, "b": 100.2, "c": -52.0, "lanes": [0.0, -0.5], "r": 0.2, "top": 5.5, "pal": "PAINT_GREEN_FADED", "band": "STEEL_DARK", "posts": [], "halfW": 0.0},
+      {"id": "airStub", "zone": "foundry", "axis": "x", "a": -48.0, "b": -46.0, "c": 116.6, "lanes": [0.0], "r": 0.15, "top": 3.3, "pal": "PAINT_GREEN_FADED", "band": "STEEL_DARK", "posts": [], "halfW": 0.0}
+    ]
+  }
+}

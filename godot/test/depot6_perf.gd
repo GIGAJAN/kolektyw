@@ -22,6 +22,7 @@ const VIEWPOINTS := [
 	["foundry", -58.0, 143.5, -90.0],
 	["foundry inside", -38.0, 139.0, 0.0],
 	["compressor house in", -52.5, 115.0, -90.0],
+	["scrap yard to tanks", 2.0, 128.0, 180.0],
 	["north office", -60.0, 108.0, 180.0],
 	["garage alley", 36.0, 67.0, -90.0],
 	["station platform", -30.0, -3.3, -90.0],
