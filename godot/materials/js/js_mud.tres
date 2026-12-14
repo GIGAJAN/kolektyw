@@ -2,13 +2,13 @@
 
 [ext_resource type="Texture2D" path="res://materials/js/tex/js_mud.png" id="1_tex"]
 
-; JS-depot style ground (#483 stage 3), painted in code. One tile = 6.4 m, world triplanar. Baked by tools/bake_js_ground.gd.
+; JS-depot style ground (#483), painted in code. One tile = 4.0 m, world triplanar. Baked by tools/bake_js_ground.gd.
 [resource]
 albedo_color = Color(1, 1, 1, 1)
 albedo_texture = ExtResource("1_tex")
 roughness = 0.9
 metallic_specular = 0.2
-uv1_scale = Vector3(0.156250, 0.156250, 0.156250)
+uv1_scale = Vector3(0.250000, 0.250000, 0.250000)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
 uv1_world_triplanar = true
