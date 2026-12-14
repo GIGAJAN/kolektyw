@@ -252,6 +252,7 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			continue
 		var out_dir := -1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0
 		var along := float(P["along"])
+		var pil_col: String = Depot6Facade.wall_or(String(P.get("color", "wall")), "brick")
 		var a: float = s["a0"] + float(P["every"]) / 2.0
 		while a < s["a1"] - along:
 			var blocked := false
@@ -262,9 +263,9 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 				var f: float = s["c"] + (0.0 if out_dir > 0.0 else -float(P["out"]))
 				var g: float = s["c"] + (float(P["out"]) if out_dir > 0.0 else 0.0)
 				if s["axis"] == "z":
-					zone.box(f, g, 0.0, s["h"], a - along / 2.0, a + along / 2.0, "brickDark", false)
+					zone.box(f, g, 0.0, s["h"], a - along / 2.0, a + along / 2.0, pil_col, false)
 				else:
-					zone.box(a - along / 2.0, a + along / 2.0, 0.0, s["h"], f, g, "brickDark", false)
+					zone.box(a - along / 2.0, a + along / 2.0, 0.0, s["h"], f, g, pil_col, false)
 			a += float(P["every"])
 	_columns(col_lines.values(), cfg)
 

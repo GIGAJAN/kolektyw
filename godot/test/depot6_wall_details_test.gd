@@ -28,7 +28,11 @@ func _run() -> void:
 	var hw := Depot6Facade.records.filter(func(r): return r["id"] == "halaWag")
 	if hw.is_empty():
 		fails.append("no halaWag records")
+	var leaf_col := {}  # one gate-leaf colour per building (#492c)
 	for l in Depot6WallDetails.leaves:
+		if leaf_col.has(l["id"]) and leaf_col[l["id"]] != l["col"]:
+			fails.append("gate leaves of %s differ in colour" % l["id"])
+		leaf_col[l["id"]] = l["col"]
 		for r in Depot6Facade.records:
 			if r["id"] != l["id"]:
 				continue
