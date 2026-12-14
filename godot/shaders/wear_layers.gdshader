@@ -12,6 +12,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D base_tex : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform bool use_uv = false;  // atlas props (#499): base colour from the mesh UVs; the world noise below still applies
 uniform float tile_m = 2.0;
 uniform float roughness = 0.9;
 uniform float specular = 0.2;
@@ -63,10 +64,12 @@ uniform vec4 moss_color : source_color = vec4(0.31, 0.35, 0.23, 1.0);
 
 varying vec3 w_pos;
 varying vec3 w_nrm;
+varying vec2 v_uv;
 
 void vertex() {
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_uv = UV;
 }
 
 void fragment() {
@@ -81,13 +84,15 @@ void fragment() {
 	} else {
 		uv = vec2(w_pos.x, -w_pos.y);
 	}
-	vec3 alb = texture(base_tex, uv / tile_m).rgb;
+	vec3 alb = use_uv ? texture(base_tex, v_uv).rgb : texture(base_tex, uv / tile_m).rgb;
 
 	// 1. macro: two samples at unrelated scales never line up, so the repeat is far longer than either
 	vec2 mp = w_pos.xz + vec2(w_pos.y * 1.3, w_pos.y * 0.7);
 	float m = 0.5 * (texture(noise_tex, mp / macro_scale).r + texture(noise_tex, mp / (macro_scale * 1.63) + 0.37).r) - 0.5;
-	alb *= 1.0 + m * 2.0 * macro_amount;
-	alb *= vec3(1.0 + m * macro_warm * 2.0, 1.0, 1.0 - m * macro_warm * 2.0);
+	if (!use_uv) {
+		alb *= 1.0 + m * 2.0 * macro_amount;
+		alb *= vec3(1.0 + m * macro_warm * 2.0, 1.0, 1.0 - m * macro_warm * 2.0);
+	}
 
 	// Vertical faces only: grime and streaks fade out as the normal turns up/down (floors, roofs, earth keep just the macro patches).
 	float vert = 1.0 - smoothstep(0.35, 0.7, a.y);

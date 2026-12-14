@@ -377,5 +377,52 @@
    ],
    "text": "6 BAR"
   }
+ },
+ "hallProps": {
+  "_comment": "Which atlas region each part of a hall prop uses (stage 2). drumByColour: the prop's data colour -> region; any other colour picks one of drumHash by a stable hash of (x, z). benchTop / shelfBoard: stable hash of (x, z). kinds: kind -> part -> region.",
+  "drumByColour": {
+   "STEEL_DARK": "drum_side_a",
+   "OXIDE_RED": "drum_side_b",
+   "LOCO_GREEN": "drum_side_c"
+  },
+  "drumHash": [
+   "drum_side_a",
+   "drum_side_b",
+   "drum_side_c"
+  ],
+  "benchTop": [
+   "bench_top_a",
+   "bench_top_b"
+  ],
+  "shelfBoard": [
+   "shelf_board_a",
+   "shelf_board_b"
+  ],
+  "kinds": {
+   "drum": {
+    "lid": "drum_lid",
+    "hoop": "steel_plain"
+   },
+   "bench": {
+    "frame": "bench_frame",
+    "frameTop": "steel_plain",
+    "worktopSide": "wood_plain",
+    "lowShelf": "wood_plain",
+    "vice": "steel_plain",
+    "crate": "wood_plain"
+   },
+   "shelf": {
+    "upright": "shelf_upright",
+    "uprightTop": "steel_plain",
+    "boardSide": "steel_plain",
+    "crate": "wood_plain"
+   },
+   "wheelset": {
+    "face": "wheel_face",
+    "tread": "wheel_tread",
+    "hub": "steel_grime",
+    "axle": "steel_grime"
+   }
+  }
  }
 }

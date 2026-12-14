@@ -5,6 +5,7 @@
 class_name Depot6HallParts
 extends RefCounted
 
+const GameData := preload("res://scripts/game_data.gd")
 const VISUAL := ["bottle", "heap", "cans", "hose", "pool"]
 const STEEL := "STEEL_DARK"
 
@@ -45,6 +46,61 @@ static func solid(zone: Depot6Zone, p: Dictionary, a0: float, a1: float, c0: flo
 	var v := at(p, a1, c1)
 	zone.collider(minf(u.x, v.x), maxf(u.x, v.x), y0, y1, minf(u.y, v.y), maxf(u.y, v.y))
 
+# Atlas props (#499): regions come from data/obj_sheets.json "hallProps" (ObjSheets regions, pixel rects).
+const OBJ := "obj:hall_props"
+static var _sheets := {}
+
+static func _cfg() -> Dictionary:
+	if _sheets.is_empty():
+		_sheets = GameData.load_data("obj_sheets")
+	return _sheets
+
+static func reg(name: String) -> Rect2:
+	return Rect2(ObjSheets.rect_of(_cfg()["regions"][name]))
+
+# Region of one part of a prop kind ("drum", "lid").
+static func part(kind: String, key: String) -> Rect2:
+	return reg(String(_cfg()["hallProps"]["kinds"][kind][key]))
+
+# Stable pick 0..n-1 from a prop's position (the same prop always looks the same).
+static func pick(p: Dictionary, n: int) -> int:
+	var a := roundi(float(p["x"]) * 10.0)
+	var c := roundi(float(p["z"]) * 10.0)
+	return absi(((a * 73856093) ^ (c * 19349663)) * 1274126177 >> 7) % n
+
+static func pick_region(p: Dictionary, list_key: String) -> Rect2:
+	var l: Array = _cfg()["hallProps"][list_key]
+	return reg(String(l[pick(p, l.size())]))
+
+static func drum_region(p: Dictionary) -> Rect2:
+	var hp: Dictionary = _cfg()["hallProps"]
+	var col := String(p.get("col", STEEL))
+	if (hp["drumByColour"] as Dictionary).has(col):
+		return reg(String(hp["drumByColour"][col]))
+	return pick_region(p, "drumHash")
+
+# Textured box in the prop's own frame: long faces, end faces, top. Region names are atlas regions.
+static func abt(zone: Depot6Zone, p: Dictionary, a0: float, a1: float, c0: float, c1: float, y0: float, y1: float, long_r: Rect2, end_r: Rect2, top_r: Rect2) -> void:
+	var pts := PackedVector2Array([at(p, a0, c0), at(p, a1, c0), at(p, a1, c1), at(p, a0, c1)])
+	var sides: Array = [long_r, end_r, long_r, end_r]  # edges 0 and 2 run along the prop's long axis
+	zone.merge.prism_uv(pts, y0, y1, OBJ, sides, top_r, Vector2(1, 0) if p.get("ax", "x") == "x" else Vector2(0, 1))
+
+# Textured standing prism (drum): the picture wraps once round, lid on top.
+static func cylt(zone: Depot6Zone, cx: float, cz: float, y0: float, y1: float, r: float, side_r: Rect2, top_r: Rect2, sides := 8) -> void:
+	var pts := PackedVector2Array()
+	for i in sides:
+		var a := TAU * i / sides
+		pts.append(Vector2(cx + cos(a) * r, cz + sin(a) * r))
+	zone.merge.prism_uv(pts, y0, y1, OBJ, [side_r], top_r, Vector2(1, 0), true)
+
+# Textured wheel disc (see disc()).
+static func disct(zone: Depot6Zone, cx: float, cy: float, cz: float, norm: String, r: float, t: float, tread_r: Rect2, cap_r: Rect2) -> void:
+	var prof := PackedVector2Array()
+	for i in 8:
+		var a := TAU * i / 8.0
+		prof.append(Vector2((cz if norm == "x" else cx) + cos(a) * r, cy + sin(a) * r))
+	zone.merge.extrude_uv(prof, norm, (cx if norm == "x" else cz) - t / 2.0, (cx if norm == "x" else cz) + t / 2.0, OBJ, tread_r, cap_r)
+
 # Standing prism (drum, bottle, can).
 static func cyl(zone: Depot6Zone, cx: float, cz: float, y0: float, y1: float, r: float, pal: String, sides := 8) -> void:
 	var pts := PackedVector2Array()
@@ -67,11 +123,16 @@ static func wheelset(zone: Depot6Zone, cx: float, cz: float, norm: String, half:
 	var yc := fl + r
 	for s in [-1.0, 1.0]:
 		var c: Vector2 = Vector2(cx, cz) + u * (half - 0.12) * s
-		disc(zone, c.x, yc, c.y, norm, r, 0.12, "COAL")
-		disc(zone, c.x, yc, c.y, norm, r * 0.45, 0.2, STEEL)
+		disct(zone, c.x, yc, c.y, norm, r, 0.12, part("wheelset", "tread"), part("wheelset", "face"))
+		disct(zone, c.x, yc, c.y, norm, r * 0.45, 0.2, part("wheelset", "hub"), part("wheelset", "hub"))
 	var a := Vector2(cx, cz) - u * half
 	var b := Vector2(cx, cz) + u * half
-	zone.merge.box(minf(a.x, b.x) - (0.0 if norm == "x" else 0.07), maxf(a.x, b.x) + (0.0 if norm == "x" else 0.07), yc - 0.07, yc + 0.07, minf(a.y, b.y) - (0.0 if norm == "z" else 0.07), maxf(a.y, b.y) + (0.0 if norm == "z" else 0.07), STEEL)
+	var x0 := minf(a.x, b.x) - (0.0 if norm == "x" else 0.07)
+	var x1 := maxf(a.x, b.x) + (0.0 if norm == "x" else 0.07)
+	var z0 := minf(a.y, b.y) - (0.0 if norm == "z" else 0.07)
+	var z1 := maxf(a.y, b.y) + (0.0 if norm == "z" else 0.07)
+	var ar := part("wheelset", "axle")
+	zone.merge.prism_uv(PackedVector2Array([Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]), yc - 0.07, yc + 0.07, OBJ, [ar], ar, u)
 
 static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -> void:
 	var k := String(p["k"])
@@ -86,31 +147,36 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 	var hd := d / 2.0
 	match k:
 		"bench":
-			for s in [-1.0, 1.0]:  # legs, a low shelf, the top, a vice and a crate
-				ab(zone, p, s * (hl - 0.08) - 0.04, s * (hl - 0.08) + 0.04, -hd + 0.05, hd - 0.05, fl, fl + h - 0.08, STEEL)
-			ab(zone, p, -hl, hl, -hd, hd, fl + h - 0.08, fl + h, "WOOD")
-			ab(zone, p, -hl + 0.1, hl - 0.1, -hd + 0.08, hd - 0.08, fl + 0.25, fl + 0.3, "WOOD")
-			ab(zone, p, hl - 0.4, hl - 0.2, -0.1, 0.1, fl + h, fl + h + 0.16, STEEL)
-			ab(zone, p, -0.4, 0.1, -hd + 0.1, hd - 0.1, fl + h, fl + h + 0.22, "WOOD_DARK")
+			var fr := part("bench", "frame")  # legs, a low shelf, the top, a vice and a crate
+			for s in [-1.0, 1.0]:
+				abt(zone, p, s * (hl - 0.08) - 0.04, s * (hl - 0.08) + 0.04, -hd + 0.05, hd - 0.05, fl, fl + h - 0.08, fr, fr, part("bench", "frameTop"))
+			abt(zone, p, -hl, hl, -hd, hd, fl + h - 0.08, fl + h, part("bench", "worktopSide"), part("bench", "worktopSide"), pick_region(p, "benchTop"))
+			abt(zone, p, -hl + 0.1, hl - 0.1, -hd + 0.08, hd - 0.08, fl + 0.25, fl + 0.3, part("bench", "lowShelf"), part("bench", "lowShelf"), part("bench", "lowShelf"))
+			abt(zone, p, hl - 0.4, hl - 0.2, -0.1, 0.1, fl + h, fl + h + 0.16, part("bench", "vice"), part("bench", "vice"), part("bench", "vice"))
+			abt(zone, p, -0.4, 0.1, -hd + 0.1, hd - 0.1, fl + h, fl + h + 0.22, part("bench", "crate"), part("bench", "crate"), part("bench", "crate"))
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"shelf":  # steel frame, steel-sheet levels (#477: boards read as brick); "cans" = a list of palette colours for rows of paint cans
 			var lv := int(q.get("levels", 3))
+			var up := part("shelf", "upright")
+			var board := pick_region(p, "shelfBoard")
 			for sa in [-1.0, 1.0]:
 				for sc in [-1.0, 1.0]:
-					ab(zone, p, sa * (hl - 0.03) - 0.03, sa * (hl - 0.03) + 0.03, sc * (hd - 0.03) - 0.03, sc * (hd - 0.03) + 0.03, fl, fl + h, STEEL)
+					abt(zone, p, sa * (hl - 0.03) - 0.03, sa * (hl - 0.03) + 0.03, sc * (hd - 0.03) - 0.03, sc * (hd - 0.03) + 0.03, fl, fl + h, up, up, part("shelf", "uprightTop"))
 			for i in lv:
 				var y := fl + 0.2 + (h - 0.3) * float(i) / float(maxi(lv - 1, 1))
-				ab(zone, p, -hl, hl, -hd, hd, y, y + 0.05, STEEL)
+				abt(zone, p, -hl, hl, -hd, hd, y, y + 0.05, part("shelf", "boardSide"), part("shelf", "boardSide"), board)
 				if p.has("cans"):
 					cans_row(zone, p, -hl + 0.2, hl - 0.2, 0.0, y + 0.05, p["cans"], 0.24)
 				elif i % 2 == 0:
-					ab(zone, p, -hl + 0.2, -hl + 0.7 + 0.2 * float(i), -hd + 0.07, hd - 0.07, y + 0.05, y + 0.35, "WOOD_DARK")
+					var wr := part("shelf", "crate")
+					abt(zone, p, -hl + 0.2, -hl + 0.7 + 0.2 * float(i), -hd + 0.07, hd - 0.07, y + 0.05, y + 0.35, wr, wr, wr)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"drum":
 			var r := float(q.get("r", 0.3))
-			cyl(zone, x, z, fl, fl + h, r, col)
-			cyl(zone, x, z, fl + h * 0.3, fl + h * 0.3 + 0.05, r + 0.015, STEEL)
-			cyl(zone, x, z, fl + h * 0.7, fl + h * 0.7 + 0.05, r + 0.015, STEEL)
+			cylt(zone, x, z, fl, fl + h, r, drum_region(p), part("drum", "lid"))
+			var hoop := part("drum", "hoop")
+			cylt(zone, x, z, fl + h * 0.3, fl + h * 0.3 + 0.05, r + 0.015, hoop, hoop)
+			cylt(zone, x, z, fl + h * 0.7, fl + h * 0.7 + 0.05, r + 0.015, hoop, hoop)
 			zone.collider(x - r, x + r, fl, fl + h, z - r, z + r)
 		"bottle":  # n gas bottles in a row, visual only
 			for i in int(p.get("n", 1)):
