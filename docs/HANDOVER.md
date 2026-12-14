@@ -38,6 +38,8 @@ For the next session, a person or Claude Code, so nobody rediscovers what alread
 
 Every one of these cost real time. Do not pay for them twice.
 
+**PNGs used in 3D must import with `mipmaps/generate=true`**, otherwise they shimmer at distance even with `texture_filter=2` (#497; project default now set in `[importer_defaults]`).
+
 **`Object3D.position` is read-only in three.js.** It is defined with
 `Object.defineProperties` and no writable flag, so `Object.assign(mesh, { position: ... })`
 throws in a module (strict mode) and takes the whole page down. Always `position.set(...)`.
