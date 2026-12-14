@@ -20,7 +20,7 @@ func _initialize() -> void:
 			if img.is_compressed():
 				img.decompress()
 			var n := img.get_width()
-			if n < 120 or n > 200:
+			if (n < 120 or n > 200) and base != "js_fence":  # js_fence: 256 px, own baker (bake_js_fence.gd, PO-2 geometry #487)
 				fails.append("%s tile %d px is not 3-5 m" % [name, n])
 			# the wrap step must look like a step inside the tile (joints sit on 16/40/80 px lines)
 			var ex := 0.0
@@ -37,7 +37,11 @@ func _initialize() -> void:
 			if ex > inner * 1.1 + 0.004 or ey > inner * 1.1 + 0.004:
 				fails.append("%s seam %.3f/%.3f vs %.3f" % [name, ex, ey, inner])
 			var m := Depot6Merge.material("js:%s" % name)
-			if not (m is StandardMaterial3D) or (m as StandardMaterial3D).albedo_texture == null or not (m as StandardMaterial3D).uv1_world_triplanar:
+			if base == "js_floor":  # hall floor: floor_wear shader (dirt by world position, #488)
+				var sm := m as ShaderMaterial
+				if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("floor_wear.gdshader") or sm.get_shader_parameter("base_tex") == null or sm.get_shader_parameter("noise_tex") == null:
+					fails.append("%s must be a floor_wear ShaderMaterial with base_tex + noise_tex" % name)
+			elif not (m is StandardMaterial3D) or (m as StandardMaterial3D).albedo_texture == null or not (m as StandardMaterial3D).uv1_world_triplanar:
 				fails.append("%s material not a textured world-triplanar one" % name)
 			if suffix == "":
 				var t := Color(0, 0, 0)

@@ -20,7 +20,7 @@ func _init(zname: String, shells: Dictionary, chunk: float) -> void:
 	merge.cell = chunk
 
 func palette_name(key: String) -> String:
-	if key.begins_with("ps1:") or key.begins_with("js:") or key.begins_with("layer:"):  # PS1 texture pack material (#472), see Depot6Merge.material
+	if key.begins_with("ps1:") or key.begins_with("js:") or key.begins_with("flat:") or key.begins_with("layer:"):  # PS1 texture pack material (#472), see Depot6Merge.material
 		return key
 	return String((cfg["colors"] as Dictionary).get(key, "CONCRETE"))
 
@@ -93,6 +93,10 @@ func strip(ax: float, az: float, bx: float, bz: float, w: float, y0: float, y1: 
 	var s := Vector2(-d.y, d.x).normalized() * (w * 0.5)
 	merge.prism(PackedVector2Array([Vector2(ax, az) + s, Vector2(bx, bz) + s, Vector2(bx, bz) - s, Vector2(ax, az) - s]), y0, y1, palette_name(colour))
 
+# One flat-shaded triangle (outward normal n), merged like boxes: fence pyramids.
+func tri(p: Vector3, q: Vector3, r: Vector3, n: Vector3, colour: String) -> void:
+	merge.tri(p, q, r, n, palette_name(colour))
+
 # A box turned by yaw (radians) round its centre: used for the leaning graveyard wagon.
 func turned_box(cx: float, cz: float, half_l: float, half_w: float, y0: float, y1: float, yaw: float, colour: String, solid := true) -> void:
 	var u := Vector2(cos(yaw), -sin(yaw))
@@ -106,13 +110,18 @@ func turned_box(cx: float, cz: float, half_l: float, half_w: float, y0: float, y
 
 # Port of worksKit wall(): a wall along `axis` ("x": runs along x, c0..c1 is its z thickness; "z": the other way)
 # from a0 to a1, height h above `base`, with openings [{a, b, top}] left free (a lintel stays above each gap).
+var wall_seed := 0.5  # building seed 0..1 for the brick wall shader, set by depot6_walls.emit_walls (#501)
+
 func wall(axis: String, a0: float, a1: float, c0: float, c1: float, h: float, colour: String, openings: Array = [], solid := true, base := 0.0) -> void:
+	if colour in ["brick", "brickDark", "silicate"]:  # the whole wall shares its top and building seed, so streaks start at the real eaves (#501)
+		merge.wall_data = Vector2(base + h, wall_seed)
 	var from := a0
 	for o in openings:
 		_wall_piece(axis, from, o["a"], c0, c1, base, base + h, colour, solid)
 		_wall_piece(axis, o["a"], o["b"], c0, c1, base + float(o["top"]), base + h, colour, solid)
 		from = o["b"]
 	_wall_piece(axis, from, a1, c0, c1, base, base + h, colour, solid)
+	merge.wall_data = Vector2(INF, 0.5)
 
 func _wall_piece(axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, colour: String, solid: bool) -> void:
 	if b - a < 0.01 or y1 - y0 < 0.01:

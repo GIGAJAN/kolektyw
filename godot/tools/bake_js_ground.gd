@@ -1,10 +1,11 @@
-# Bakes JS-depot style ground textures (#483 stage 3): concrete slabs, fence panels, plaster, asphalt, ballast gravel,
-# wood boards, dirt, mud, three grasses and the hall floor. Painted in code like src/raid/depotGround.js, depotRoad.js
+# Bakes JS-depot style ground textures (#483 stage 3): concrete slabs, the hall floor (js_floor: calm poured concrete tile; its dirt comes
+# from shaders/floor_wear.gdshader by world position, #488), fence panels, plaster, asphalt, ballast gravel, wood boards, dirt, mud, three grasses. Painted in code like src/raid/depotGround.js, depotRoad.js
 # (slab joints, cracks, oil stains), depotFence.js, depotWarehouseInside.js (floorTexture, crateTexture) with PS1-pack
 # detail (chips, grain, recessed joints). 40 px/m, hard pixels, tileable both ways. The average is scaled to the palette colour.
 #   godot --headless --path godot -s res://tools/bake_js_ground.gd      then --import
 extends SceneTree
 
+const GameData := preload("res://scripts/game_data.gd")
 const DIR := "res://materials/js/"
 const PX_PER_M := 40.0
 # name -> palette colour it stands in for, base paint, pattern, size in px (4 m = 160, 3.2 m = 128), light/base/heavy variants
@@ -12,7 +13,7 @@ const KINDS := {
 	"js_concrete": {"pal": "CONCRETE", "base": "#8f8d84", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 5},
 	"js_concrete_dark": {"pal": "CONCRETE_DARK", "base": "#5f5d56", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 5},
 	"js_plaster": {"pal": "PLASTER", "base": "#b5b1a0", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 3},
-	"js_fence": {"pal": "FENCE_GREY", "base": "#7a7870", "pattern": "fence", "n": 160, "cracks": 3},
+	# js_fence is baked by tools/bake_js_fence.gd (plain concrete for the PO-2 panel geometry, #487)
 	"js_asphalt": {"pal": "ASPHALT", "base": "#3e3e3a", "pattern": "asphalt", "n": 160, "cracks": 9},
 	"js_ballast": {"pal": "BALLAST", "base": "#3a3d36", "pattern": "gravel", "n": 128},
 	"js_wood": {"pal": "WOOD", "base": "#5a4632", "pattern": "boards", "n": 128, "grime": true},
@@ -22,7 +23,7 @@ const KINDS := {
 	"js_grass_dull": {"pal": "GRASS_DULL", "base": "#3d4232", "pattern": "grass", "n": 160},
 	"js_grass_dark": {"pal": "GRASS_DARK", "base": "#383d2e", "pattern": "grass", "n": 160},
 	"js_grass_light": {"pal": "GRASS_LIGHT", "base": "#434934", "pattern": "grass", "n": 160},
-	"js_floor": {"pal": "CONCRETE_DARK", "base": "#5f5d56", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 6, "grime": true},
+	"js_floor": {"pal": "CONCRETE_DARK", "base": "#5f5d56", "pattern": "poured", "n": 160, "cracks": 3, "grime": true},
 }
 const GRIME := {"_light": {"k": 0.5, "seed": 3}, "": {"k": 1.0, "seed": 7}, "_heavy": {"k": 1.6, "seed": 13}}
 var _s := 1
@@ -39,7 +40,10 @@ func _initialize() -> void:
 			var img := bake(kd, GRIME[suffix], int(hash(kind)) & 0xFFFF)
 			_normalise(img, (pal[kd["pal"]] as Color).get_luminance() * 1.05)
 			img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % name))
-			_write_material(name)
+			if kind == "js_floor":
+				_write_floor_material(name, suffix)
+			else:
+				_write_material(name)
 			print("%-22s avg %s" % [name, _avg(img).to_html(false)])
 	print("BAKE_JS_GROUND OK")
 	quit()
@@ -57,6 +61,7 @@ func bake(kd: Dictionary, grime: Dictionary, salt: int) -> Image:
 	var k: float = grime["k"]
 	match kd["pattern"]:
 		"slabs": _slabs(img, base, kd["slab"], int(kd["cracks"] * k), k)
+		"poured": _poured(img, base, int(kd["cracks"] * k), k)
 		"fence": _fence(img, base, int(kd["cracks"] * k), k)
 		"asphalt": _asphalt(img, base, int(kd["cracks"] * k))
 		"gravel": _gravel(img, base)
@@ -127,6 +132,23 @@ func _slabs(img: Image, base: Color, slab: int, cracks: int, k: float) -> void:
 		_blob(img, _rnd() * N, _rnd() * N, 4 + _rnd() * 9, 3 + _rnd() * 7, Color.html("#24231f"), 0.35)
 	for i in int(8 * k):
 		_streak(img, int(_rnd() * N), int(_rnd() * N), 14 + _rnd() * 50, 1 + int(_rnd() * 2), 0.1 + _rnd() * 0.2 * k, Color.html("#17160f"))
+
+# Hall floor (#488): calm poured concrete, no joints, no rebar: grain, cloudy patches, pits and hairline cracks only.
+# The dirt (dust, worn patches, oil, rust run-off, soot) is NOT painted here: shaders/floor_wear.gdshader adds it by position.
+func _poured(img: Image, base: Color, cracks: int, k: float) -> void:
+	_grain(img, base, 0.1)
+	for i in 14:  # soft cloudy patches and trowel swirls
+		_blob(img, _rnd() * N, _rnd() * N, 12 + _rnd() * 22, 10 + _rnd() * 18, base.lightened(0.07) if i % 2 == 0 else base.darkened(0.1), 0.18)
+	for i in 6:  # a few eroded / skin tone patches (the big ones come from the shader)
+		_blob(img, _rnd() * N, _rnd() * N, 10 + _rnd() * 16, 8 + _rnd() * 14, base.darkened(0.16) if i % 2 == 0 else base.lightened(0.1), 0.22)
+	for i in int(520 * k):  # fine aggregate: 1 px stones in several tones, 1 px dark pits
+		var c := base.lightened(0.12 + _rnd() * 0.22) if _rnd() < 0.6 else base.darkened(0.2 + _rnd() * 0.25)
+		c = c * Color(1.04, 1.0, 0.94) if _rnd() < 0.5 else c  # some stones beige
+		_blend(img, int(_rnd() * N), int(_rnd() * N), c, 0.7)
+	for i in int(60 * k):  # chips and pits
+		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.18) if _rnd() < 0.5 else base.darkened(0.3), 0.8)
+	for i in cracks:
+		_crack(img, _rnd() * N, _rnd() * N, 12 + int(_rnd() * 40), base.darkened(0.55), base.lightened(0.15))
 
 # Fence panels: 2 m posts, 1 m panels with grooves, bolt pairs, hairline cracks, rain streaks (depotFence).
 func _fence(img: Image, base: Color, cracks: int, k: float) -> void:
@@ -274,6 +296,34 @@ func _write_material(name: String) -> void:
 	t += "roughness = 0.9\nmetallic_specular = 0.2\n"
 	t += "uv1_scale = Vector3(%.6f, %.6f, %.6f)\nuv1_triplanar = true\nuv1_triplanar_sharpness = 4.0\nuv1_world_triplanar = true\n" % [k, k, k]
 	t += "texture_filter = 2\n"
+	var f := FileAccess.open(DIR + "%s.tres" % name, FileAccess.WRITE)
+	f.store_string(t)
+	f.close()
+
+# Hall floor material (#488): floor_wear shader on the calm tile; numbers from data/wear_layers.json "floor", colours by Palette name.
+func _write_floor_material(name: String, suffix: String) -> void:
+	var fl: Dictionary = GameData.load_data("wear_layers")["floor"]
+	var pal := (Palette.new().get_script() as GDScript).get_script_constant_map()
+	var t := "[gd_resource type=\"ShaderMaterial\" format=3]\n\n"
+	t += "[ext_resource type=\"Shader\" path=\"res://shaders/floor_wear.gdshader\" id=\"1_sh\"]\n"
+	t += "[ext_resource type=\"Texture2D\" path=\"%stex/%s.png\" id=\"2_tex\"]\n" % [DIR, name]
+	t += "[ext_resource type=\"Texture2D\" path=\"res://materials/layers/tex/layer_noise.png\" id=\"3_noise\"]\n\n"
+	t += "; Hall floor (#488): calm poured tile + dirt by world position. Baked by tools/bake_js_ground.gd.\n"
+	t += "[resource]\nshader = ExtResource(\"1_sh\")\nshader_parameter/base_tex = ExtResource(\"2_tex\")\nshader_parameter/noise_tex = ExtResource(\"3_noise\")\n"
+	t += "shader_parameter/wear = %s\n" % str(float(fl["wearByStep"][suffix]))
+	t += "shader_parameter/tile_m = %s\nshader_parameter/texels_per_m = %s\n" % [str(N / PX_PER_M), str(float(fl["texelsPerM"]))]
+	for key in fl:
+		if key in ["_comment", "tileM", "texelsPerM", "wearByStep"]:
+			continue
+		var v: Variant = fl[key]
+		var u := (key as String).to_snake_case()
+		if v is String:
+			var c: Color = pal[v]
+			if key == "dustColor":
+				c = c.lightened(float(fl["dustLighten"]))
+			t += "shader_parameter/%s = Color(%f, %f, %f, 1)\n" % [u, c.r, c.g, c.b]
+		elif key != "dustLighten":
+			t += "shader_parameter/%s = %s\n" % [u, str(float(v))]
 	var f := FileAccess.open(DIR + "%s.tres" % name, FileAccess.WRITE)
 	f.store_string(t)
 	f.close()
