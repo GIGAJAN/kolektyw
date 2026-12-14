@@ -1,0 +1,41 @@
+{
+  "_comment": "Depot 6 'character' (#492): each building gets its own kind of dirt so the one shared wear material stops looking like one tile. scripts/depot6/depot6_character.gd paints this into a small world map at start (R soot, G oil, B paint, A indoor) and shaders/wear_layers.gdshader reads it. Weights are 0..1. 'buildings' maps an item id to a profile (a trailing * matches every id with that prefix, unlisted = clean). 'indoorKinds' are the buildings kinds that have a roof (wiata counts as outdoor). 'sources' are soft soot blooms (chimneys: all CHIMNEYS of buildings.json; id: centre of that building; r metres, s strength). 'oilAlongTracks' draws oil stripes where a track runs inside a building whose oil weight is >= minOil. 'shader' = numbers/colours baked into the materials by tools/bake_layer_bases.gd (colours are Palette constant names, *Tint = multipliers).",
+  "mapResolution": 0.5,
+  "margin": 4,
+  "profiles": {
+    "loco": { "soot": 0.8, "oil": 0.9 },
+    "forge": { "soot": 1.0, "oil": 0.2 },
+    "boiler": { "soot": 1.0 },
+    "workshop": { "soot": 0.4, "oil": 0.6 },
+    "garage": { "oil": 0.7, "soot": 0.2 },
+    "paint": { "paint": 0.9, "soot": 0.1 },
+    "store": { "soot": 0.1, "oil": 0.2 },
+    "clean": {}
+  },
+  "buildings": {
+    "halaLok": "loco", "lokomotywownia": "loco",
+    "kuznia": "forge", "odlewnia": "forge",
+    "kotlownia": "boiler",
+    "warsztaty": "workshop", "przybudowka": "workshop", "halaWag": "workshop", "zaplecze": "workshop",
+    "g1_*": "garage", "g2_*": "garage", "g2b_*": "garage", "garMur": "garage", "garaz": "garage",
+    "lakiernia": "paint",
+    "magazyn": "store", "magMat": "store", "magFarb": "store"
+  },
+  "indoorKinds": ["hall", "old", "new", "oldObj"],
+  "sources": [
+    { "chimneys": true, "r": 6.0, "s": 0.8 },
+    { "id": "kuznia", "r": 9.0, "s": 1.0 },
+    { "id": "odlewnia", "r": 12.0, "s": 1.0 },
+    { "id": "kotlownia", "r": 6.0, "s": 1.0 }
+  ],
+  "oilAlongTracks": { "width": 1.5, "strength": 1.0, "minOil": 0.5, "run": 3, "gapChance": 0.3 },
+  "shader": {
+    "charStep": 0.75,
+    "sootStart": 1.2, "sootFull": 5.0, "sootStrength": 0.8, "sootFloor": 0.3, "sootTint": "SOOT",
+    "oilGain": 1.3, "oilWallH": 0.4, "oilStrength": 0.6, "oilTint": "TAR", "oilRoughDrop": 0.25,
+    "paintLo": 1.0, "paintHi": 4.0, "paintStrength": 0.5, "paintSpeckle": 0.25, "paintDrip": 0.7, "paintA": "LOCO_GREEN", "paintB": "OXIDE_RED",
+    "rainStrength": 0.3, "rainStart": 0.5, "rainFull": 3.0,
+    "plinthH": 0.5, "plinthStrength": 0.5, "plinthTint": [0.55, 0.58, 0.55],
+    "mossH": 1.4, "mossStrength": 0.55, "mossColor": "MOSS"
+  }
+}

@@ -39,6 +39,27 @@ inventory={
 3d_physics/layer_1="world"
 3d_physics/layer_8="interact"
 
+[shader_globals]
+
+place_char_on={
+"type": "float",
+"value": 0.0
+}
+place_char_rect={
+"type": "vec4",
+"value": Color(0, 0, 0, 0)
+}
+place_char_map={
+"type": "sampler2D",
+"value": ""
+}
+
 [rendering]
 
 renderer/rendering_method="forward_plus"
+
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}

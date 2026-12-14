@@ -13,7 +13,7 @@ Our boxes are one flat colour per part, lit evenly, with perfect edges and perfe
 | Texture sizes | tiling "base" materials 512x512; one unique "decal" sheet per prop up to 1024 px | 256x256, nearest filter |
 | Colours in a texture | tens of thousands: grainy, noisy, painted (not flat) | only 42 to 76: blobs of 3 or 4 tones |
 | Surface | metallic 0, roughness 0.85 on everything (no shine) | roughness 0.75 |
-| Filtering | nearest, no mipmaps (their README) | nearest |
+| Filtering | nearest with mipmaps (sharp pixels up close, no shimmer far away, #497) | nearest |
 
 The low-res PS1 feel comes from the **screen** (small render + dither, our retro pass), not from tiny textures. So 256 to 512 px textures are fine for us.
 
@@ -34,7 +34,7 @@ The low-res PS1 feel comes from the **screen** (small render + dither, our retro
 5. **Detail goes in the texture.** Do not add boxes for bolts, handles or panel lines; draw them. Spend triangles on the silhouette (rolled rims, feet, rounded corners).
 6. **Break the symmetry in the silhouette.** Tilt a door, lid or drawer 2 to 5 degrees, leave one drawer half open, give a stack a lean of 1 to 3 degrees, move a few vertices 1 to 3 cm with a seeded random so every copy differs, add one missing or bent part. Do it with a seed so a rebuilt building is the same each time.
 7. **Budget.** Props 100 to 600 triangles (median about 300); big hero pieces up to about 1700. Textures 512 px max for bases, 1024 only for a unique decal that fills the screen.
-8. **Filtering.** Nearest, no mipmaps, roughness about 0.85, metallic 0. No glossy plastic look (see MOODBOARD "What we avoid").
+8. **Filtering.** Nearest with mipmaps (sharp pixels up close, no shimmer far away, #497), roughness about 0.85, metallic 0. No glossy plastic look (see MOODBOARD "What we avoid").
 9. **UI panels and signs, same idea.** A panel is a dark paper or steel base with grain, edge wear and a few stains; text in a stencil or typewriter style with slight misregistration (1 to 2 px); no perfect rounded rectangles with soft drop shadows. Keep the palette hexes.
 10. **Check before you call it done.** Stand 1 m from it in the game, with only the flashlight. Does any face look like a flat colour? Is there a stain, chip or streak you can point to? Is anything perfectly straight and perfectly centred? If yes, fix that face.
 
