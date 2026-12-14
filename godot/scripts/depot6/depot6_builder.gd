@@ -16,6 +16,8 @@ var info := {}  # doors, rects, track runs ...: read by the tests
 var old_models := {}  # id -> what Depot6OldModels placed (footprint, scale, collider count), read by the tests
 var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pit, inspection pits, the tunnel, stairs down
 var cfg := {}
+var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
+var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
 var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
 var _acc := 0.0
 
@@ -27,6 +29,7 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
 	_build()
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
 	var meshes := 0
 	var tris := 0
 	var cols := 0
@@ -45,6 +48,9 @@ func _ready() -> void:
 		spawn(at)
 	else:
 		update_cells()
+
+func _exit_tree() -> void:
+	Depot6Character.clear()  # other places keep the plain wear layers
 
 func _process(delta: float) -> void:
 	_acc += delta
@@ -159,13 +165,15 @@ func _build() -> void:
 	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"])
 	for f in areas["FENCES"]:
 		Depot6Ground.fence(zones["fences"], f, cfg)
-	Depot6Ground.trees(zones["trees"], areas["TREES"], cfg)
+	tree_info = Depot6Trees.build(zones["trees"], areas, trk, bld["ITEMS"], holes, GATE_SPAWN)  # groves of birches, locusts and shrubs (#490)
 	var tracks := Depot6Tracks.build(zones["tracks"], cells, rects_by_id, trk["TRACKS"], bld["ITEMS"], cfg)
 	Depot6Tracks.furniture(zones["tracks"], trk, cfg)
 	var rolling := GameData.load_data("depot6/rolling")
-	var wagons := Depot6Rolling.build(func(host: Variant) -> Depot6Zone:
+	var zone_for := func(host: Variant) -> Depot6Zone:
 		var cz: Variant = cells.zone_of(String(host)) if host is String else null
-		return cz if cz != null else zones["rolling"], trk["TRACKS"], rolling, cfg)
+		return cz if cz != null else zones["rolling"]
+	var wagons := Depot6Rolling.build(zone_for, trk["TRACKS"], rolling, cfg)
+	vl10 = Depot6VL10.build(zone_for, trk["TRACKS"], cfg)  # the VL10 under repair in the loco hall (#494)
 	Depot6Old.station(zones["old"], bld["ITEMS"], cfg)
 	Depot6Old.graveyard(zones["old"], depot2["GRAVEYARD"], cfg)
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
@@ -195,7 +203,10 @@ func _build() -> void:
 		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
 		Depot6WallDetails.attach_labels(z, zone_nodes[n], range_end + float(st["margin"]))
 	cells.finish(self)
-	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map, "cobra": cobra}
+	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
+		if c["zone"] == Depot6VL10.label_zone:
+			Depot6VL10.attach_labels(c["interior"])
+	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map, "cobra": cobra, "vl10": vl10}
 
 # Stage 5 (#464): walkways, stairs, ladders, pits and the tunnel go into the zone of the building they stand in (a hall
 # cell's interior when there is one), else into zone "levels".

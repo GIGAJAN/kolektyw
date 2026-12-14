@@ -62,17 +62,20 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 	var seed_v := int(absf(s["c"]) * 5.0 + a0 * 7.0 + h * 13.0)
 	var rec := {"id": id, "side": s["side"], "axis": s["axis"], "c": s["c"], "out": (-1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0),
 		"a0": a0, "a1": a1, "h": h, "color": col, "openings": ops, "windows": [], "pilasters": []}
-	var dark: String = "brickDark" if col == "brick" else "silicateDark"
+	var dark: String = wall_or(String(F.get("lintelColor", "wall")), col) if masonry else "concrete"
 	var light: String = "brickLight" if col == "brick" else "silicateLight"
 	# plinth: concrete foot, two shades by piece, broken at doors
 	if masonry:
 		var ph := float(F["plinthH"])
 		var k := 0
+		# one plinth colour per building: data map by id, else a hash of the id against plinthDarkShare
+		var pcol: String = String((F.get("plinthColor", {}) as Dictionary).get(id, ""))
+		if pcol == "":
+			pcol = "darkConcrete" if building_roll(id, "plinth") < float(F["plinthDarkShare"]) else "concrete"
 		for sp in _free(a0, a1, ops, 0.0):
 			var n := maxi(1, ceili((sp[1] - sp[0]) / float(F["plinthPiece"])))
 			for i in n:
-				var c := "darkConcrete" if _hash01(seed_v + k * 31 + i) < float(F["plinthDarkShare"]) else "concrete"
-				_b(zone, s, lerpf(sp[0], sp[1], float(i) / n), lerpf(sp[0], sp[1], float(i + 1) / n), 0.0, ph, 0.0, float(F["plinthOut"]), c)
+				_b(zone, s, lerpf(sp[0], sp[1], float(i) / n), lerpf(sp[0], sp[1], float(i + 1) / n), 0.0, ph, 0.0, float(F["plinthOut"]), pcol)
 			k += 1
 		rec["plinthH"] = ph
 	# cornice under the roof edge
@@ -81,13 +84,13 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 	# lintels over every door / gate
 	for o in ops:
 		var ext := float(F["lintelExtra"])
-		_b(zone, s, maxf(a0, o["a"] - ext), minf(a1, o["b"] + ext), o["top"], o["top"] + float(F["lintelH"]), 0.0, float(F["lintelOut"]), "concrete" if col != "brick" else "darkConcrete")
-		if col == "brick":  # soot above the gate
+		_b(zone, s, maxf(a0, o["a"] - ext), minf(a1, o["b"] + ext), o["top"], o["top"] + float(F["lintelH"]), 0.0, float(F["lintelOut"]), dark)
+		if col == "brick" and float(F["gateSootH"]) > float(F["lintelH"]):  # soot above the gate (off at 0: no flat box on the brick, #501)
 			_b(zone, s, maxf(a0, o["a"] - 0.2), minf(a1, o["b"] + 0.2), o["top"] + float(F["lintelH"]), o["top"] + float(F["gateSootH"]), 0.0, 0.02, "brickSoot")
 	# windows
 	var wins: Array = _windows(s, ops, F, cfg, rec)
 	for w in wins:
-		_window(zone, s, w, F, col)
+		_window(zone, s, w, F, dark)
 	rec["windows"] = wins
 	# wall panels between pilasters (the wall reads as recessed) + repair patches
 	if masonry:
@@ -99,6 +102,8 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 			var pa: float = grid[i] + along * 0.5 + float(F["panelInset"])
 			var pb: float = grid[i + 1] - along * 0.5 - float(F["panelInset"])
 			var r := _hash01(seed_v * 7 + i)
+			if float(F["panelLightShare"]) + float(F["panelSootShare"]) <= 0.0:
+				r = 1.0
 			var pc := ""
 			if r < float(F["panelLightShare"]):
 				pc = light
@@ -167,7 +172,7 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 	return res
 
 # Recessed look, cheaply: dark frame, glass set 2 cm proud of it, one cross of mullions, sill and brick lintel, damp streak below.
-static func _window(zone: Depot6Zone, s: Dictionary, w: Dictionary, F: Dictionary, col: String) -> void:
+static func _window(zone: Depot6Zone, s: Dictionary, w: Dictionary, F: Dictionary, lintel: String) -> void:
 	var fr := float(F["frame"])
 	var a0: float = w["a0"]
 	var a1: float = w["a1"]
@@ -180,11 +185,19 @@ static func _window(zone: Depot6Zone, s: Dictionary, w: Dictionary, F: Dictionar
 	_b(zone, s, cx - 0.03, cx + 0.03, y0, y1, 0.0, 0.1, "darkConcrete")
 	_b(zone, s, a0, a1, cy - 0.03, cy + 0.03, 0.0, 0.1, "darkConcrete")
 	_b(zone, s, a0 - fr - 0.1, a1 + fr + 0.1, y0 - fr - 0.1, y0 - fr, 0.0, float(F["sillOut"]), "concrete")
-	_b(zone, s, a0 - fr - 0.15, a1 + fr + 0.15, y1 + fr, y1 + fr + float(F["lintelH"]), 0.0, 0.06, "brickDark" if col == "brick" else "silicateDark")
+	_b(zone, s, a0 - fr - 0.15, a1 + fr + 0.15, y1 + fr, y1 + fr + float(F["lintelH"]), 0.0, 0.06, lintel)
 	# damp streak under the sill, tapering
 	var ln := float(F["streakLen"])
 	_b(zone, s, cx - 0.25, cx + 0.25, y0 - fr - 0.1 - ln * 0.5, y0 - fr - 0.1, 0.0, 0.03, "damp")
 	_b(zone, s, cx - 0.15, cx + 0.15, y0 - fr - 0.1 - ln, y0 - fr - 0.1 - ln * 0.5, 0.0, 0.03, "damp")
+
+# One roll per building (stable hash of its id + a salt), so every piece of one hall matches (#492c).
+static func building_roll(id: String, salt: String) -> float:
+	return _hash01(absi((id + salt).hash()))
+
+# A colour key from data: "wall" = the wall's own colour, anything else is used as given.
+static func wall_or(key: String, col: String) -> String:
+	return col if key == "wall" else key
 
 static func _hash01(n: int) -> float:
 	return float(posmod(n * 1103515245 + 12345, 65536)) / 65536.0

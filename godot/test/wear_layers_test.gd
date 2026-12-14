@@ -10,8 +10,16 @@ func _initialize() -> void:
 	var fails: Array[String] = []
 	var cfg := GameData.load_data("wear_layers")
 	var texs := cfg["textures"] as Dictionary
-	if texs.size() != 1 or not texs.has("brick_weathered"):
-		fails.append("expected only brick_weathered, found %s" % str(texs.keys()))
+	for want in ["brick_weathered", "plaster", "concrete", "concrete_floor", "sheet_metal", "planks", "planks_dark", "tiles", "tar_paper", "earth", "silicate_brick", "brick_dark"]:
+		if not texs.has(want):
+			fails.append("missing texture %s" % want)
+	# Every "layer:" name that depot 6 data points at must have a baked material.
+	for f in ["wear_materials", "depot6/interiors", "depot6/shells"]:
+		var fa := FileAccess.open("res://data/%s.json" % f, FileAccess.READ)
+		var rx := RegEx.create_from_string("layer:([a-z_]+)")
+		for mt in rx.search_all(fa.get_as_text()):
+			if not ResourceLoader.exists("res://materials/layers/%s.tres" % mt.get_string(1)):
+				fails.append("%s.json: no material layer:%s" % [f, mt.get_string(1)])
 	var all_data := {}
 	for name in texs:
 		var e := texs[name] as Dictionary
@@ -40,28 +48,49 @@ func _initialize() -> void:
 		for k in sz:
 			sx += a.get_pixel(0, k).get_luminance() - a.get_pixel(sz - 1, k).get_luminance()
 			sy += a.get_pixel(k, 0).get_luminance() - a.get_pixel(k, sz - 1).get_luminance()
-		var gx := signf(sx)
-		var gy := signf(sy)
-		var ix := 0.0
-		var iy := 0.0
-		var nix := 0
-		var niy := 0
-		for k in sz:
+		if String(e.get("kind", "brick")) == "brick":
+			var gx := signf(sx)
+			var gy := signf(sy)
+			var ix := 0.0
+			var iy := 0.0
+			var nix := 0
+			var niy := 0
+			for k in sz:
+				for j in sz - 1:
+					var dx := (a.get_pixel(j + 1, k).get_luminance() - a.get_pixel(j, k).get_luminance()) * gx
+					var dy := (a.get_pixel(k, j + 1).get_luminance() - a.get_pixel(k, j).get_luminance()) * gy
+					if dx > 0.03:
+						ix += dx
+						nix += 1
+					if dy > 0.03:
+						iy += dy
+						niy += 1
+			var ex := absf(sx) / sz
+			var ey := absf(sy) / sz
+			var mx := ix / maxf(nix, 1)
+			var my := iy / maxf(niy, 1)
+			if ex > 1.6 * mx or ey > 1.6 * my:
+				fails.append("%s: seam visible (x %.3f vs %.3f, y %.3f vs %.3f)" % [name, ex, mx, ey, my])
+		else:
+			# Calm textures: the mean step across the tile edge must not be bigger than the biggest mean step between any two
+			# inner neighbour columns / rows (a feature line on the edge wraps to an equal step; a broken wrap gives a bigger one).
+			var ed := 0.0
+			var inn := 0.0
 			for j in sz - 1:
-				var dx := (a.get_pixel(j + 1, k).get_luminance() - a.get_pixel(j, k).get_luminance()) * gx
-				var dy := (a.get_pixel(k, j + 1).get_luminance() - a.get_pixel(k, j).get_luminance()) * gy
-				if dx > 0.03:
-					ix += dx
-					nix += 1
-				if dy > 0.03:
-					iy += dy
-					niy += 1
-		var ex := absf(sx) / sz
-		var ey := absf(sy) / sz
-		var mx := ix / maxf(nix, 1)
-		var my := iy / maxf(niy, 1)
-		if ex > 1.6 * mx or ey > 1.6 * my:
-			fails.append("%s: seam visible (x %.3f vs %.3f, y %.3f vs %.3f)" % [name, ex, mx, ey, my])
+				var cx := 0.0
+				var cy := 0.0
+				for k in sz:
+					cx += absf(a.get_pixel(j + 1, k).get_luminance() - a.get_pixel(j, k).get_luminance())
+					cy += absf(a.get_pixel(k, j + 1).get_luminance() - a.get_pixel(k, j).get_luminance())
+				inn = maxf(inn, maxf(cx, cy) / sz)
+			var exs := 0.0
+			var eys := 0.0
+			for k in sz:
+				exs += absf(a.get_pixel(0, k).get_luminance() - a.get_pixel(sz - 1, k).get_luminance())
+				eys += absf(a.get_pixel(k, 0).get_luminance() - a.get_pixel(k, sz - 1).get_luminance())
+			ed = maxf(exs, eys) / sz
+			if ed > 1.5 * inn + 0.002:
+				fails.append("%s: seam visible (edge step %.4f vs biggest inner %.4f)" % [name, ed, inn])
 		var m := load("res://materials/layers/%s.tres" % name) as ShaderMaterial
 		if m == null:
 			fails.append("%s.tres is not a ShaderMaterial" % name)
@@ -70,10 +99,12 @@ func _initialize() -> void:
 		var d := Depot6Merge.material("layer:%s" % name)
 		if not (d is ShaderMaterial) or Depot6Merge.material("layer:%s" % name) != d:
 			fails.append("%s: Depot6Merge layer material not a cached ShaderMaterial" % name)
-	# Depot 6 BRICK_RED walls now use the JS-style painted brick (#483); the layer material stays for other places.
+	# Depot 6 BRICK_RED walls use the calm JS brick + wall_wear shader (#483, #501): ONE material, a ShaderMaterial; the layer material stays for other places.
 	var wm := GameData.load_data("wear_materials")
-	if "js:js_brick_red" not in JSON.stringify(wm):
-		fails.append("wear_materials.json does not point BRICK_RED at js:js_brick_red (#483)")
+	if wm["DEPOT6"]["variants"]["BRICK_RED"] != ["js:js_brick_red"]:
+		fails.append("wear_materials.json must point BRICK_RED at the single js:js_brick_red (#501)")
+	if not (Depot6Merge.material("js:js_brick_red") is ShaderMaterial):
+		fails.append("js:js_brick_red is not a ShaderMaterial (#501)")
 	if fails.is_empty():
 		print("WEAR_LAYERS OK")
 		quit(0)

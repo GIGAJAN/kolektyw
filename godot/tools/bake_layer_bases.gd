@@ -9,18 +9,19 @@ const DIR := "res://materials/layers/"
 
 func _initialize() -> void:
 	var cfg := GameData.load_data("wear_layers")
+	var character := (GameData.load_data("depot6/character")["shader"] as Dictionary)  # per-building dirt numbers (#492)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR + "tex"))
 	LayerBases.noise_image(cfg["noise"]).save_png(ProjectSettings.globalize_path(DIR + "tex/layer_noise.png"))
 	for name in (cfg["textures"] as Dictionary):
 		var e := cfg["textures"][name] as Dictionary
 		var img := LayerBases.bake(name, e)
 		img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % name))
-		_write_material(name, e, LayerBases.shader_for(cfg, name))
+		_write_material(name, e, LayerBases.shader_for(cfg, name), character)
 		print("%-12s %d px  %d colours  luminance std %.3f" % [name, img.get_width(), LayerBases.distinct_colours(img), LayerBases.luminance_std(img)])
 	print("BAKE_LAYERS OK")
 	quit()
 
-func _write_material(name: String, e: Dictionary, s: Dictionary) -> void:
+func _write_material(name: String, e: Dictionary, s: Dictionary, character: Dictionary) -> void:
 	var t := "[gd_resource type=\"ShaderMaterial\" format=3]\n\n"
 	t += "[ext_resource type=\"Shader\" path=\"res://shaders/wear_layers.gdshader\" id=\"1_sh\"]\n"
 	t += "[ext_resource type=\"Texture2D\" path=\"%stex/%s.png\" id=\"2_base\"]\n" % [DIR, name]
@@ -35,6 +36,16 @@ func _write_material(name: String, e: Dictionary, s: Dictionary) -> void:
 		t += "shader_parameter/%s = %s\n" % [pair[1], float(s[pair[0]])]
 	var g := s["grimeTint"] as Array
 	t += "shader_parameter/grime_tint = Vector3(%s, %s, %s)\n" % [float(g[0]), float(g[1]), float(g[2])]
+	# Character numbers (#492): camelCase key -> snake_case uniform; a string is a Palette colour, an array a multiplier.
+	for k in character:
+		var v: Variant = character[k]
+		if v is String:
+			var c := Color(LayerBases._col(v))
+			t += "shader_parameter/%s = Color(%s, %s, %s, 1)\n" % [String(k).to_snake_case(), c.r, c.g, c.b]
+		elif v is Array:
+			t += "shader_parameter/%s = Vector3(%s, %s, %s)\n" % [String(k).to_snake_case(), float(v[0]), float(v[1]), float(v[2])]
+		else:
+			t += "shader_parameter/%s = %s\n" % [String(k).to_snake_case(), float(v)]
 	t += "metadata/layer_name = \"%s\"\n" % name
 	var f := FileAccess.open(DIR + "%s.tres" % name, FileAccess.WRITE)
 	f.store_string(t)
