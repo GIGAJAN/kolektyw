@@ -1,4 +1,4 @@
-# Bakes JS-depot style ground textures (#483 stage 3): concrete slabs, the hall floor (js_floor: poured reinforced concrete with spalls and rebar, #488), fence panels, plaster, asphalt, ballast gravel,
+# Bakes JS-depot style ground textures (#483 stage 3): concrete slabs, the hall floor (js_floor: poured concrete, dusty and worn, rust stains, faded oil, #488), fence panels, plaster, asphalt, ballast gravel,
 # wood boards, dirt, mud, three grasses and the hall floor. Painted in code like src/raid/depotGround.js, depotRoad.js
 # (slab joints, cracks, oil stains), depotFence.js, depotWarehouseInside.js (floorTexture, crateTexture) with PS1-pack
 # detail (chips, grain, recessed joints). 40 px/m, hard pixels, tileable both ways. The average is scaled to the palette colour.
@@ -129,50 +129,55 @@ func _slabs(img: Image, base: Color, slab: int, cracks: int, k: float) -> void:
 	for i in int(8 * k):
 		_streak(img, int(_rnd() * N), int(_rnd() * N), 14 + _rnd() * 50, 1 + int(_rnd() * 2), 0.1 + _rnd() * 0.2 * k, Color.html("#17160f"))
 
-# Hall floor: one poured, trowelled reinforced-concrete slab, no joints. Every feature wraps, so it tiles.
+# Hall floor (#488): one poured concrete floor, no joints, no exposed rebar. Dusty in patches, worn and pitted, rust
+# run-off stains and old faded oil soaked into the concrete. Every feature wraps, so it tiles.
 func _poured(img: Image, base: Color, cracks: int, k: float) -> void:
+	var pal := (Palette.new().get_script() as GDScript).get_script_constant_map()
+	var rust: Color = pal["RUST"]
+	var rust_hi: Color = pal["RUST_BRIGHT"]
+	var dust: Color = pal["FENCE_GREY"].lightened(0.15)
 	_grain(img, base, 0.08)
-	for i in 14:  # soft cloudy patches and trowel swirls (wrapping low-alpha blobs)
+	for i in 14:  # soft cloudy patches and trowel swirls
 		_blob(img, _rnd() * N, _rnd() * N, 12 + _rnd() * 22, 10 + _rnd() * 18, base.lightened(0.07) if i % 2 == 0 else base.darkened(0.1), 0.18)
-	for i in 10:
-		_blob(img, _rnd() * N, _rnd() * N, 6 + _rnd() * 10, 5 + _rnd() * 7, base.lightened(0.05), 0.12)
+	for i in int(5 * k):  # dust: wide pale drifts
+		_soft(img, _rnd() * N, _rnd() * N, 14 + _rnd() * 22, 10 + _rnd() * 16, dust, 0.07, 4)
+	for i in int(4 * k):  # worn patches: the top layer gone, aggregate speckle showing
+		_worn(img, base, _rnd() * N, _rnd() * N, 6 + _rnd() * 9)
 	for i in int(60 * k):  # chips and pits
 		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.18) if _rnd() < 0.5 else base.darkened(0.3), 0.8)
 	for i in cracks:
 		_crack(img, _rnd() * N, _rnd() * N, 12 + int(_rnd() * 40), base.darkened(0.55), base.lightened(0.15))
-	for i in int(4 * k):  # oil
-		_blob(img, _rnd() * N, _rnd() * N, 4 + _rnd() * 9, 3 + _rnd() * 7, Color.html("#24231f"), 0.35)
-	for i in int(8 * k):
-		_streak(img, int(_rnd() * N), int(_rnd() * N), 14 + _rnd() * 50, 1 + int(_rnd() * 2), 0.1 + _rnd() * 0.2 * k, Color.html("#17160f"))
-	for i in maxi(1, int(round(2.0 * k))):
-		_spall(img, base, _rnd() * N, _rnd() * N, 7 + _rnd() * 6)
+	for i in int(3 * k) + 1:  # old oil soaked in: faded brownish, soft edge, a slightly darker ring
+		var ox := _rnd() * N
+		var oy := _rnd() * N
+		var rx := 7 + _rnd() * 14
+		var ry := rx * (0.6 + _rnd() * 0.4)
+		_soft(img, ox, oy, rx, ry, pal["ASPHALT"], 0.09, 4)
+		_soft(img, ox + (_rnd() - 0.5) * rx * 0.6, oy + (_rnd() - 0.5) * ry * 0.6, rx * 0.5, ry * 0.5, pal["ASPHALT"].darkened(0.2), 0.07, 3)
+	for i in int(3 * k) + 1:  # rust run-off: a stain where something rusty stood, then a fading trail
+		var sx := int(_rnd() * N)
+		var sy := int(_rnd() * N)
+		var c: Color = rust if _rnd() < 0.6 else rust_hi
+		_soft(img, sx + 2, sy + 1, 4 + _rnd() * 5, 3 + _rnd() * 3, c, 0.16, 3)
+		for j in 2 + int(_rnd() * 3):
+			_streak(img, sx + int(_rnd() * 6), sy, 14 + _rnd() * 40, 1 + int(_rnd() * 3), 0.25 + _rnd() * 0.2, c)
+	for i in int(5 * k):  # faint soot/tyre streaks
+		_streak(img, int(_rnd() * N), int(_rnd() * N), 14 + _rnd() * 50, 1 + int(_rnd() * 2), 0.06 + _rnd() * 0.1 * k, Color.html("#17160f"))
 
-# Broken-off concrete: rough dark recess, lighter chipped rim, rusty rebar mesh (bars 6 px = 15 cm apart), rust bleed.
-func _spall(img: Image, base: Color, cx: float, cy: float, r: float) -> void:
-	var wob := PackedFloat32Array()
-	for a in 12:
-		wob.append(0.7 + _rnd() * 0.6)
-	var rust: Color = (Palette.new().get_script() as GDScript).get_script_constant_map()["RUST"]
-	var bright: Color = (Palette.new().get_script() as GDScript).get_script_constant_map()["RUST_BRIGHT"]
-	var ext := int(r * 1.5) + 3
-	var ox := int(_rnd() * 6)
-	var oy := int(_rnd() * 6)
+# Soft-edged stain: hard JS blotches stacked from big and faint to small, so the edge fades out.
+func _soft(img: Image, cx: float, cy: float, rx: float, ry: float, c: Color, a: float, layers: int) -> void:
+	for l in layers:
+		var f := 1.0 - float(l) / float(layers + 1)
+		_blob(img, cx, cy, maxf(rx * f, 1.0), maxf(ry * f, 1.0), c, a)
+
+# Worn surface: the cement skin is gone, the aggregate shows as dark and light speckle in a ragged patch.
+func _worn(img: Image, base: Color, cx: float, cy: float, r: float) -> void:
+	var ext := int(r) + 1
 	for dy in range(-ext, ext + 1):
 		for dx in range(-ext, ext + 1):
-			var ang := fposmod(atan2(dy, dx), TAU) / TAU * 12.0
-			var i0 := int(ang) % 12
-			var rr := r * lerpf(wob[i0], wob[(i0 + 1) % 12], ang - floorf(ang))
-			var d := sqrt(float(dx * dx + dy * dy))
-			var x := int(cx) + dx
-			var y := int(cy) + dy
-			if d <= rr:
-				_blend(img, x, y, base.darkened(0.3 + _rnd() * 0.15), 0.95)
-				if posmod(x + ox, 6) == 0 or posmod(y + oy, 6) == 0:
-					_blend(img, x, y, rust if _rnd() < 0.6 else bright, 0.95)
-			elif d <= rr + 1.5:
-				_blend(img, x, y, base.lightened(0.22), 0.85)
-			elif d <= rr + 5.0 and _rnd() < 0.35:
-				_blend(img, x, y, rust, 0.25)  # rust bleeding into the concrete
+			var d := sqrt(float(dx * dx + dy * dy)) / r
+			if d < 1.0 and _rnd() < 0.55 * (1.0 - d * d):
+				_blend(img, int(cx) + dx, int(cy) + dy, base.darkened(0.25) if _rnd() < 0.6 else base.lightened(0.15), 0.5)
 
 # Fence panels: 2 m posts, 1 m panels with grooves, bolt pairs, hairline cracks, rain streaks (depotFence).
 func _fence(img: Image, base: Color, cracks: int, k: float) -> void:
