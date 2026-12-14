@@ -131,21 +131,21 @@
     "buildingTone": 0.05,
     "buildingWarm": 0.03,
     "blotchScale": 3.5,
-    "blotchAmount": 0.45,
+    "blotchAmount": 0.6,
     "sootColor": "SOOT",
     "dampScale": 4.5,
     "dampThreshold": 0.6,
     "dampStrength": 0.3,
     "dampColor": "MOSS",
-    "grimeHeight": 0.8,
-    "grimeNoiseM": 0.3,
-    "grimeStrength": 0.5,
+    "grimeHeight": 1.0,
+    "grimeNoiseM": 0.4,
+    "grimeStrength": 0.8,
     "grimeDamp": 0.25,
     "streakCellM": 1.2,
-    "streakChance": 0.5,
+    "streakChance": 0.4,
     "streakMinM": 0.5,
     "streakMaxM": 3.0,
-    "streakWidthM": 0.13,
-    "streakStrength": 0.4
+    "streakWidthM": 0.18,
+    "streakStrength": 0.65
   }
 }

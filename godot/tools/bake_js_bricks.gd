@@ -17,9 +17,9 @@ const N := BW * COLS  # 264 px = 3.3 m
 # Colours of the baked pixels (bake-time only; the game never uses them directly).
 const MORTAR := "#6f6356"
 const KINDS := {
-	"js_brick_red": {"shades": ["#9a5a40", "#8d4f38", "#a4624a", "#864632", "#94543c"], "mortar": "#6f6356", "lift": 1.5, "satur": 0.78},
-	"js_brick_dark": {"shades": ["#7e4430", "#743c2b", "#86513c", "#6c3626", "#7a4230"], "mortar": "#5e5348", "lift": 1.42, "satur": 0.85},
-	"js_silicate": {"shades": ["#85837b", "#7a786f", "#8b8981", "#807e76", "#8e8c84"], "mortar": "#6b6a63", "lift": 1.38, "satur": 0.85},
+	"js_brick_red": {"shades": ["#9a5a40", "#8d4f38", "#a4624a", "#864632", "#94543c"], "mortar": "#6f6356", "lift": 1.25, "satur": 0.78},
+	"js_brick_dark": {"shades": ["#7e4430", "#743c2b", "#86513c", "#6c3626", "#7a4230"], "mortar": "#5e5348", "lift": 1.18, "satur": 0.85},
+	"js_silicate": {"shades": ["#85837b", "#7a786f", "#8b8981", "#807e76", "#8e8c84"], "mortar": "#6b6a63", "lift": 1.15, "satur": 0.85},
 }
 const SEED := 23  # same bricks as the earlier plain tile, only the painted dirt is gone
 

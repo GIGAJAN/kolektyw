@@ -30,7 +30,7 @@ func _initialize() -> void:
 				fails.append("%s material is not a wall_wear ShaderMaterial" % name)
 			elif absf(float(sm.get_shader_parameter("grime_height")) - float(wall["grimeHeight"])) > 0.001 or absf(float(sm.get_shader_parameter("streak_chance")) - float(wall["streakChance"])) > 0.001:
 				fails.append("%s: the wall block of wear_layers.json is not baked into the material (run tools/bake_js_bricks.gd)" % name)
-			# Calm base: the dirt comes from the shader, so no painted soot (near black) pixels. The tile is a bit brighter than the
+			# Calm base: the dirt comes from the shader, so no painted soot (near black) pixels. The tile is a little brighter than the
 			# palette colour because the shader dirt only darkens it.
 			var dark := 0
 			for y in img.get_height():
@@ -41,7 +41,7 @@ func _initialize() -> void:
 				fails.append("%s has %d near-black (painted soot) pixels" % [name, dark])
 			var avg := _average(img).get_luminance()
 			var want: float = (consts[pal[base]] as Color).get_luminance()
-			if avg < want * 0.95 or avg > want * 1.35:
+			if avg < want * 0.85 or avg > want * 1.15:
 				fails.append("%s average %.2f vs palette %.2f" % [name, avg, want])
 	for c in ["BRICK_RED", "BRICK_DARK", "SILICATE"]:
 		var vl: Array = GameData.load_data("wear_materials")["DEPOT6"]["variants"][c]
