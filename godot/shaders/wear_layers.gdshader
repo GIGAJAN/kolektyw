@@ -130,10 +130,12 @@ void fragment() {
 			alb = mix(alb, oil_tint.rgb, oil * oil_strength);
 			rough -= oil * oil_rough_drop;
 			// paint overspray: a dusty haze at wagon height with fine speckle; drips on the floor
-			vec3 pcol = mix(paint_a.rgb, paint_b.rgb, smoothstep(0.45, 0.55, texture(noise_tex, uv / 9.0 + 0.8).r));
+			// the two wagon colours blend softly over metres (no hard border between a green and a red patch)
+			vec3 pcol = mix(paint_a.rgb, paint_b.rgb, smoothstep(0.3, 0.7, texture(noise_tex, uv / 9.0 + 0.8).r));
 			if (wall) {
 				float band = smoothstep(paint_lo - 0.5, paint_lo + 0.5, h) * (1.0 - smoothstep(paint_hi - 0.5, paint_hi + 0.8, h));
-				float spk = step(0.8, texture(noise_tex, uv * 2.5).b);
+				// fine mist dots (a few cm), soft-edged: hard big dots read as peeling rust, not spray
+				float spk = smoothstep(0.78, 0.9, texture(noise_tex, uv * 7.0).b);
 				alb = mix(alb, pcol, clamp(c.b * band * ((0.3 + 0.9 * n2) * paint_strength + spk * paint_speckle), 0.0, 0.9));
 			} else if (up) {
 				float drip = smoothstep(0.78, 0.84, texture(noise_tex, uv * 1.3 + 0.2).g);

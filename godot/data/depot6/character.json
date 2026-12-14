@@ -33,7 +33,7 @@
     "charStep": 0.75,
     "sootStart": 1.2, "sootFull": 5.0, "sootStrength": 0.8, "sootFloor": 0.3, "sootTint": "SOOT",
     "oilGain": 1.3, "oilWallH": 0.4, "oilStrength": 0.6, "oilTint": "TAR", "oilRoughDrop": 0.25,
-    "paintLo": 1.0, "paintHi": 4.0, "paintStrength": 0.5, "paintSpeckle": 0.45, "paintDrip": 0.7, "paintA": "LOCO_GREEN", "paintB": "OXIDE_RED",
+    "paintLo": 1.0, "paintHi": 4.0, "paintStrength": 0.5, "paintSpeckle": 0.25, "paintDrip": 0.7, "paintA": "LOCO_GREEN", "paintB": "OXIDE_RED",
     "rainStrength": 0.3, "rainStart": 0.5, "rainFull": 3.0,
     "plinthH": 0.5, "plinthStrength": 0.5, "plinthTint": [0.55, 0.58, 0.55],
     "mossH": 1.4, "mossStrength": 0.55, "mossColor": "MOSS"
