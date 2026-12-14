@@ -85,7 +85,7 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 	for o in ops:
 		var ext := float(F["lintelExtra"])
 		_b(zone, s, maxf(a0, o["a"] - ext), minf(a1, o["b"] + ext), o["top"], o["top"] + float(F["lintelH"]), 0.0, float(F["lintelOut"]), dark)
-		if float(F.get("gateSootH", 0.0)) > 0.0 and col == "brick":  # soot above the gate (off by default: flat colour on a textured wall)
+		if col == "brick" and float(F["gateSootH"]) > float(F["lintelH"]):  # soot above the gate (off at 0: no flat box on the brick, #501)
 			_b(zone, s, maxf(a0, o["a"] - 0.2), minf(a1, o["b"] + 0.2), o["top"] + float(F["lintelH"]), o["top"] + float(F["gateSootH"]), 0.0, 0.02, "brickSoot")
 	# windows
 	var wins: Array = _windows(s, ops, F, cfg, rec)

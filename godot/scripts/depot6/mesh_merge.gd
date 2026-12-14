@@ -5,6 +5,7 @@ class_name Depot6Merge
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
+const WALL_MATERIALS := ["js:js_brick_red", "js:js_brick_dark", "js:js_silicate"]  # use shaders/wall_wear.gdshader
 
 static var _materials := {}  # palette constant name -> shared StandardMaterial3D (one per colour for the whole map)
 static var _palette := {}
@@ -14,6 +15,8 @@ var cell := 40.0  # chunk size in metres; 0 = one chunk per colour (small groups
 var remap := {}  # palette name -> "ps1:<name>", set while hall props are built (interiors.json "ps1")
 var prop_pt := Vector2(INF, INF)  # while set, wear variants are picked once per prop from this point (#466)
 var _b := {}  # "COLOUR|cx|cz" -> { mat, v, n, lo, hi }
+var wall_data := Vector2(INF, 0.5)  # (top y of the whole wall, building seed 0..1) while a brick wall is emitted (#501); INF = use the piece top
+var _piece_top := 0.0  # top y of the shape being emitted, the wall_data fallback
 
 # Flat colour like godot/materials/*.tres (roughness .95, specular .2), looked up by palette constant name.
 static func material(colour: String) -> Material:
@@ -27,6 +30,26 @@ static func material(colour: String) -> Material:
 			return material("CONCRETE")
 		_materials[colour] = lm
 		return lm
+	if colour.begins_with("flat:"):  # plain painted colour, no tiled texture (VL10, #494): same look as the other flat materials
+		if _palette.is_empty():
+			_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
+		var fname := colour.trim_prefix("flat:")
+		if not _palette.has(fname):
+			push_error("Depot6Merge: no colour '%s' in palette.gd" % colour)
+			fname = "CONCRETE"
+		var fm := StandardMaterial3D.new()
+		fm.albedo_color = _palette[fname]
+		fm.roughness = 0.9
+		fm.metallic_specular = 0.2
+		_materials[colour] = fm
+		return fm
+	if colour.begins_with("js:"):  # JS-depot style painted brick (#483): shared world-triplanar material, baked by tools/bake_js_bricks.gd
+		var jm := load("res://materials/js/%s.tres" % colour.trim_prefix("js:")) as Material
+		if jm == null:
+			push_error("Depot6Merge: no JS brick material '%s'" % colour)
+			return material("CONCRETE")
+		_materials[colour] = jm
+		return jm
 	if colour.begins_with("ps1:"):  # PS1 texture pack (#472): shared world-triplanar material, no UVs needed
 		var p := load("res://materials/ps1/%s.tres" % colour.trim_prefix("ps1:")) as Material
 		if p == null:
@@ -115,6 +138,8 @@ func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 	var b: Dictionary = _b.get(key, {})
 	if b.is_empty():
 		b = { "colour": colour, "v": PackedVector3Array(), "n": PackedVector3Array(), "lo": Vector3(1e9, 1e9, 1e9), "hi": Vector3(-1e9, -1e9, -1e9) }
+		if colour in WALL_MATERIALS:  # wall shader reads UV2 = (wall top, building seed), see shaders/wall_wear.gdshader
+			b["uv2"] = PackedVector2Array()
 		_b[key] = b
 	return b
 
@@ -132,6 +157,19 @@ func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3) -> void
 	nn.append(n)
 	nn.append(n)
 	nn.append(n)
+	if b.has("uv2"):
+		var d := wall_data if wall_data.x != INF else Vector2(_piece_top, 0.5)
+		var u2: PackedVector2Array = b["uv2"]
+		u2.append(d)
+		u2.append(d)
+		u2.append(d)
+
+# One flat-shaded triangle with its own outward normal (fence pyramids). Winding is fixed by _tri.
+func tri(p: Vector3, q: Vector3, r: Vector3, n: Vector3, colour: String) -> void:
+	var b := _bucket(colour, (p.x + q.x + r.x) / 3.0, (p.z + q.z + r.z) / 3.0)
+	_piece_top = maxf(p.y, maxf(q.y, r.y))
+	_grow(b, Vector3(minf(p.x, minf(q.x, r.x)), minf(p.y, minf(q.y, r.y)), minf(p.z, minf(q.z, r.z))), Vector3(maxf(p.x, maxf(q.x, r.x)), maxf(p.y, maxf(q.y, r.y)), maxf(p.z, maxf(q.z, r.z))))
+	_tri(b, p, q, r, n)
 
 func _grow(b: Dictionary, lo: Vector3, hi: Vector3) -> void:
 	var l: Vector3 = b["lo"]
@@ -155,6 +193,7 @@ func prism(pts: PackedVector2Array, y0: float, y1: float, colour: String) -> voi
 		c += p
 	c /= n
 	var b := _bucket(colour, (lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5)
+	_piece_top = y1
 	_grow(b, Vector3(lo.x, y0, lo.y), Vector3(hi.x, y1, hi.y))
 	for i in n:
 		var p := pts[i]
@@ -200,6 +239,7 @@ func extrude(profile: PackedVector2Array, axis: String, a0: float, a1: float, co
 	var cu := (lo.x + hi.x) * 0.5
 	var ca := (a0 + a1) * 0.5
 	var b := _bucket(colour, ca if along_x else cu, cu if along_x else ca)
+	_piece_top = hi.y
 	if along_x:
 		_grow(b, Vector3(a0, lo.y, lo.x), Vector3(a1, hi.y, hi.x))
 	else:
@@ -249,6 +289,8 @@ func build(parent: Node3D, range_end: float, margin: float, cast_shadow: bool) -
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = v
 		arrays[Mesh.ARRAY_NORMAL] = b["n"]
+		if b.has("uv2"):
+			arrays[Mesh.ARRAY_TEX_UV2] = b["uv2"]
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		mesh.surface_set_material(0, material(b["colour"]))

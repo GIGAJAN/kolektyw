@@ -1,6 +1,6 @@
 {
   "_comment": "Depot 6 hall interiors (#466, scripts/depot6/depot6_halls.gd). Positions are world metres on the plan; floor top = shells.json floorH. A prop that would block a track corridor (keepOut.corridor), pit, stairs foot, ladder foot, walkway post, door or gate front, or that is taller than the walkway above minus `headroom`, is dropped by the builder. k = kind (see depot6_hall_parts.gd), ax = long side (x or z), l/d/h/r override defs, rep+step = copies along ax, col = palette.gd name. Lamps: see mercury. crane: girder along z at x, bottom at y. Tracks: t2/t3/t4 z 35/42/49, t5/t6 z 60.5/67.5, t1 z 28.",
-  "ps1": { "WOOD": "layer:planks", "WOOD_DARK": "layer:planks_dark", "RUST": "layer:sheet_metal", "OXIDE_RED": ["ps1:sheet_rust", "ps1:sheet_rust_heavy", "OXIDE_RED"], "STEEL_DARK": ["ps1:sheet_rust_light", "ps1:sheet_galvanized", "ps1:sheet_rust"], "LOCO_GREEN": ["ps1:steel_door_green_light", "ps1:steel_door_green", "ps1:steel_door_green_heavy"], "PLASTER@duct": "ps1:sheet_galvanized" },
+  "ps1": { "WOOD": ["js:js_wood_light", "js:js_wood", "js:js_wood_heavy"], "WOOD_DARK": ["js:js_wood_dark_light", "js:js_wood_dark", "js:js_wood_dark_heavy"], "RUST": ["js:js_rust_light", "js:js_rust", "js:js_rust_heavy"], "OXIDE_RED": ["js:js_wagon_red", "js:js_wagon_red_heavy", "js:js_wagon_red_light"], "STEEL_DARK": ["js:js_steel_dark_light", "js:js_steel_dark", "ps1:sheet_galvanized"], "LOCO_GREEN": ["js:js_loco_green_light", "js:js_loco_green", "js:js_loco_green_heavy"], "PLASTER@duct": "ps1:sheet_galvanized" },
   "inset": 0.5, "headroom": 0.8,
   "keepOut": {"corridor": 1.7, "pitMargin": 0.3, "stairFoot": 1.5, "ladderFoot": 1.2, "doorFront": 2.5, "postMargin": 0.6, "gap": 0.05},
   "defs": {
@@ -94,7 +94,7 @@
         {"k": "bench", "x": -47.5, "z": 72.25},
         {"k": "shelf", "x": -43.0, "z": 72.3, "l": 2.4, "d": 0.5},
         {"k": "wheelset", "x": -38.6, "z": 71.5, "ax": "x"},
-        {"k": "hose", "x": 0, "z": 0, "pts": [[-69.0, 71.4], [-68.0, 70.4], [-64, 69.9], [-61, 68.5], [-58, 66.2], [-56.5, 64.6], [-55.5, 63.6]]},
+        {"k": "hose", "x": 0, "z": 0, "pts": [[-69.0, 71.4], [-66.5, 71.3], [-64.0, 70.5], [-62.5, 69.9]]},
         {"k": "wheelset", "x": -80.0, "z": 70.5, "ax": "x"},
         {"k": "bogie", "x": -73.5, "z": 70.6, "ax": "x"},
         {"k": "wheelset", "x": -60.0, "z": 70.4, "ax": "x"},
