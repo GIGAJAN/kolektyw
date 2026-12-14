@@ -191,7 +191,7 @@
   "fence": {
     "panelH": 2.0, "panelY": 0.1, "panelT": 0.14, "postH": 2.4, "post": 0.22, "step": 3,
     "colliderH": 2.2, "colliderT": 0.2, "gatePostH": 2.7, "gatePost": 0.36, "gatePostGap": 0.2,
-    "panelColor": "fence", "postColor": "fence"
+    "panelColor": "fence", "postColor": "concrete"
   },
 
   "tracks": {

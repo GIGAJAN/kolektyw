@@ -127,24 +127,66 @@ func _ballast(img: Image, base: Color) -> void:
 	_patches(img, 8, 25, 55, base.darkened(0.3), 0.1, 0.22)
 	_patches(img, 6, 20, 45, Color.html("#5a5448"), 0.08, 0.16)
 
-# createConcreteFence: 1.6 m panels (64 px) with a dark joint, a horizontal groove, streaks from the top.
+# createConcreteFence: Soviet PO-2 panel fence. A continuous diamond lattice relief (16 px = 0.4 m cell, light edge upper-left,
+# dark lower-right, flat recessed field between), a plain border at the top and bottom of the panel band, streaks from the top,
+# rust spots, damp and moss at the foot. No vertical joints: the world triplanar never lines them up, the posts split the panels.
+const FENCE_FLIP := true  # triplanar maps world y to texture rows downwards (row = -y * 40)
+const BAND_BOT := 4  # panel bottom: y = 0.1 m = 4 px above world 0
+const BAND_H := 80  # panel height 2.0 m
+const BORDER := 5  # 0.12 m plain frame
+
+func _frow(t: int) -> int:  # texture row for t px above the panel bottom
+	return posmod(251 - t if FENCE_FLIP else BAND_BOT + t, N)
+
 func _fence(img: Image, base: Color) -> void:
-	_noise(img, base, 0.1)
-	for i in 8:  # each panel a shade of its own
-		_rect(img, 64 * (i % 4), 128 * (i / 4), 64, 128, base.lightened(0.06) if _rnd() < 0.5 else base.darkened(0.08), 0.5)
-	_patches(img, 8, 20, 50, base.darkened(0.2), 0.1, 0.22)
-	for i in 4:
-		for t in N:
-			_blend(img, i * 64, t, Color.html("#2a2926"), 0.85)
-			_blend(img, i * 64 + 1, t, base.lightened(0.12), 0.4)
-	for t in N:
-		_blend(img, t, 0, Color.html("#2a2926"), 0.6)
-		_blend(img, t, 128, Color.html("#2a2926"), 0.6)
-	for i in 22:
-		_streak(img, int(_rnd() * N), int(_rnd() * N), 20 + _rnd() * 80, 1 + int(_rnd() * 2), 0.1 + _rnd() * 0.2, Color.html("#2c2a24"))
-	for i in 4:
-		_crack(img, _rnd() * N, _rnd() * N, 15 + int(_rnd() * 25), Color.html("#201f1c"), 0.6)
-	_patches(img, 5, 3, 7, Color.html("#5a5a30"), 0.18, 0.3)  # moss specks
+	_noise(img, base, 0.07)
+	_patches(img, 8, 20, 50, base.darkened(0.12), 0.08, 0.16)
+	var light := base.lightened(0.28)
+	var dark := base.darkened(0.38)
+	for t in range(-(N - BAND_H) / 2 - 0, BAND_H + (N - BAND_H) / 2):
+		var row := _frow(t)
+		var in_band := t >= 0 and t < BAND_H
+		var plain := in_band and (t < BORDER or t >= BAND_H - BORDER)
+		if plain:
+			continue
+		var dy := posmod(t - BORDER, 16) - 8
+		for x in N:
+			var dx := posmod(x, 16) - 8
+			var d := absi(dx) + absi(dy)
+			var c: Color
+			var a := 0.0
+			if d >= 7:
+				c = base.darkened(0.3); a = 0.25  # recessed field
+			elif d >= 5:
+				a = 0.8
+				if dx < 0 and dy < 0: c = light
+				elif dx >= 0 and dy >= 0: c = dark
+				else: c = base.darkened(0.08)
+			else:
+				c = base.lightened(0.07); a = 0.35  # raised face
+			_blend(img, x, row, c, a)
+	# a thin dark line where the frame meets the relief
+	for x in N:
+		_blend(img, x, _frow(BORDER), dark, 0.5)
+		_blend(img, x, _frow(BAND_H - BORDER - 1), dark, 0.5)
+	for i in 24:  # rain streaks from the top of the panel
+		_streak_row(img, int(_rnd() * N), BAND_H - 1 - int(_rnd() * 8), 20 + _rnd() * 50, 0.12 + _rnd() * 0.2)
+	for i in 10:  # rust spots
+		_blob(img, _rnd() * N, _frow(10 + int(_rnd() * 60)), 1.5 + _rnd() * 2, Color.html("#5a3a24"), 0.3)
+	for x in N:  # damp and moss at the foot
+		var h := 4 + int(_rnd() * 14)
+		for t in h:
+			_blend(img, x, _frow(t), Color.html("#4a4f3f"), 0.45 * (1.0 - float(t) / h))
+		if _rnd() < 0.4:
+			for t in 1 + int(_rnd() * 5):
+				_blend(img, x, _frow(t), Color.html("#8a9174"), 0.3)
+	for i in 3:
+		_crack(img, _rnd() * N, float(_frow(10 + int(_rnd() * 60))), 12 + int(_rnd() * 18), Color.html("#201f1c"), 0.5)
+
+# A streak going down the wall from panel height t0 (down = texture row direction away from the top).
+func _streak_row(img: Image, x: int, t0: int, length: float, alpha: float) -> void:
+	for i in int(length):
+		_blend(img, x, _frow(t0 - i), Color.html("#2c2a24"), alpha * (1.0 - i / length))
 
 # floorTexture: #4e4c46 base, 3.2 m slabs, blotches, oil stains, cracks; k = wear (light 0.5, heavy 1.6).
 func _floor(img: Image, base: Color, k: float) -> void:
