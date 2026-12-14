@@ -57,3 +57,9 @@ place_char_map={
 [rendering]
 
 renderer/rendering_method="forward_plus"
+
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}

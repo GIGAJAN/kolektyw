@@ -27,6 +27,7 @@ static func profile(n: int, rng: RandomNumberGenerator, amp: float, jump: float,
 static func to_texture(img: Image, scale := 1) -> ImageTexture:
 	if scale > 1:
 		img.resize(img.get_width() * scale, img.get_height() * scale, Image.INTERPOLATE_NEAREST)
+	img.generate_mipmaps() # no shimmer at distance (#497)
 	return ImageTexture.create_from_image(img)
 
 static func stamp(img: Image, p: Vector2, r: float, col: Color) -> void:

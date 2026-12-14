@@ -99,7 +99,7 @@ static func _gutter(zone: Depot6Zone, r: Dictionary, G: Dictionary, sv: int, cfg
 	if r["h"] < float(G["minH"]) or len < float(G["minLen"]):
 		return
 	var h: float = r["h"]
-	var col := "rust" if _hash01(sv * 3) < float(G["rustShare"]) else "fence"
+	var col := "rust" if Depot6Facade.building_roll(String(r["id"]), "gutter") < float(G["rustShare"]) else "fence"  # one per building
 	_box(zone, r, r["a0"] + 0.1, r["a1"] - 0.1, h - float(G["y0"]), h - float(G["y1"]), 0.06, float(G["out"]), col)
 	var every := float(G["pipeEvery"])
 	var n := maxi(1, roundi(len / every))
@@ -146,7 +146,9 @@ static func _gates(zone: Depot6Zone, r: Dictionary, G: Dictionary, sv: int) -> v
 		for u in use:
 			rail0 = minf(rail0, u[0])
 			rail1 = maxf(rail1, u[1])
-			var col := "rust" if _hash01(sv + oi * 5 + int(u[2])) < 0.5 else "steel"
+			var col: String = String((G.get("color", {}) as Dictionary).get(String(r["id"]), ""))  # one leaf colour per building
+			if col == "":
+				col = "rust" if Depot6Facade.building_roll(String(r["id"]), "gate") < float(G.get("rustShare", 0.5)) else "steel"
 			var yb := 0.12
 			var yt: float = top - 0.15
 			_box(zone, r, u[0], u[1], yb, yt, float(G["out0"]), float(G["out1"]), col, true)
@@ -155,7 +157,7 @@ static func _gates(zone: Depot6Zone, r: Dictionary, G: Dictionary, sv: int) -> v
 				_box(zone, r, u[0], u[1], yy, yy + 0.14, float(G["out1"]), float(G["out1"]) + 0.05, "steel")
 			var pa: float = u[1] - 0.12 if u[2] > 0 else u[0]
 			_box(zone, r, pa, pa + 0.12, yb, yt, float(G["out1"]), float(G["out1"]) + 0.05, "steel")
-			leaves.append({"id": r["id"], "a0": u[0], "a1": u[1]})
+			leaves.append({"id": r["id"], "a0": u[0], "a1": u[1], "col": col})
 			(r["leaves"] as Array).append([u[0], u[1]])
 			stats["leaves"] += 1
 		# rail beam above the opening, carrying the leaves
@@ -275,7 +277,7 @@ static func _pile(zone: Depot6Zone, r: Dictionary, kind: int, a: float, sv: int)
 		1:  # barrels (12-sided, collider square)
 			for j in 2:
 				var p := _xz(r, a + (j - 0.5) * 0.7, 0.4 + 0.15 * j)
-				Depot6Props.cylinder(zone, p.x, 0.45, p.y, 0.3, 0.9, "y", "rust" if _hash01(sv + j) < 0.6 else "steel")
+				Depot6Props.cylinder(zone, p.x, 0.45, p.y, 0.3, 0.9, "y", "rust" if Depot6Facade.building_roll(String(r["id"]), "junk") < 0.6 else "steel")
 		2:  # tyre pile: three flat rings, a bit off-centre each
 			var p2 := _xz(r, a, 0.5)
 			for j in 3:

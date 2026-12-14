@@ -24,8 +24,8 @@ static func build(zone: Depot6Zone, item: Dictionary, stop_z: float, trk_cfg: Di
 	var r: Dictionary = item["rect"]
 	var fy := float(tb["floorY"])
 	var wt := float(tb["wallT"])
-	# floor (solid, 0.5 thick: it is the ground of the pit) and the four walls inside the rect
-	zone.box(r["x0"], r["x1"], fy - float(tb["floorT"]), fy, r["z0"], r["z1"], "darkConcrete")
+	# floor (solid, 0.5 thick: it is the ground of the pit; poured concrete like the hall floors, #504) and the four walls inside the rect
+	zone.box(r["x0"], r["x1"], fy - float(tb["floorT"]), fy, r["z0"], r["z1"], String(tb.get("floorMat", "darkConcrete")))
 	zone.box(r["x0"], r["x0"] + wt, fy, 0.0, r["z0"], r["z1"], "concrete")
 	zone.box(r["x1"] - wt, r["x1"], fy, 0.0, r["z0"], r["z1"], "concrete")
 	zone.box(r["x0"] + wt, r["x1"] - wt, fy, 0.0, r["z0"], r["z0"] + wt, "concrete")

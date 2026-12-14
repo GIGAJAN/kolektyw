@@ -148,6 +148,7 @@ static func _fence_piece(zone: Depot6Zone, a: Array, ux: float, uz: float, t0: f
 		var s0 := t0 + step * k + 0.06
 		var s1 := t0 + step * (k + 1) - 0.06
 		zone.strip(a[0] + ux * s0, a[1] + uz * s0, a[0] + ux * s1, a[1] + uz * s1, float(fc["panelT"]), float(fc["panelY"]), float(fc["panelY"]) + float(fc["panelH"]), String(fc["panelColor"]))
+		_panel_relief(zone, a, ux, uz, s0, s1, fc)
 	var ph := float(fc["post"]) / 2.0
 	for k in n + 1:
 		var px: float = a[0] + ux * (t0 + step * k)
@@ -160,14 +161,50 @@ static func _fence_piece(zone: Depot6Zone, a: Array, ux: float, uz: float, t0: f
 	var ct := float(fc["colliderT"]) / 2.0
 	zone.collider(minf(ax, bx) - ct, maxf(ax, bx) + ct, 0.0, float(fc["colliderH"]), minf(az, bz) - ct, maxf(az, bz) + ct)
 
-# Simple trees: a trunk (solid) and a blocky crown.
-static func trees(zone: Depot6Zone, list: Array, cfg: Dictionary) -> void:
-	var tc: Dictionary = cfg["trees"]
-	var th := float(tc["trunk"]) / 2.0
-	var ch := float(tc["crown"]) / 2.0
-	for t in list:
-		var x: float = t[0]
-		var z: float = t[1]
-		zone.box(x - th, x + th, 0.0, float(tc["trunkH"]), z - th, z + th, "trunk")
-		var y0 := float(tc["trunkH"]) - 1.5
-		zone.box(x - ch, x + ch, y0, y0 + float(tc["crownH"]), z - ch, z + ch, "leaf", false)
+# PO-2 relief on both faces of one panel (s0..s1 along the run): frame, plinth, and a field of square pyramids.
+static func _panel_relief(zone: Depot6Zone, a: Array, ux: float, uz: float, s0: float, s1: float, fc: Dictionary) -> void:
+	var col := String(fc["panelColor"])
+	var y0 := float(fc["panelY"])
+	var y1 := y0 + float(fc["panelH"])
+	var t2 := float(fc["panelT"]) / 2.0
+	var fo := float(fc["frameOut"])
+	var fw := float(fc["frameW"])
+	var po := float(fc["plinthOut"])
+	var yf0 := y0 + float(fc["plinthH"])
+	var yf1 := y1 - float(fc["railH"])
+	var fx0 := s0 + fw
+	var fx1 := s1 - fw
+	var cols := maxi(1, roundi((fx1 - fx0) / float(fc["cellTarget"])))
+	var rows := int(fc["cellRows"])
+	var cw := (fx1 - fx0) / cols
+	var chh := (yf1 - yf0) / rows
+	var ha := cw / 2.0 - float(fc["pyrInset"])
+	var hb := chh / 2.0 - float(fc["pyrInset"])
+	var h := float(fc["pyrH"])
+	var u := Vector3(ux, 0, uz)
+	for side: float in [1.0, -1.0]:
+		var nrm := Vector3(-uz, 0, ux) * side
+		var o := t2 + fo / 2.0  # rims: strips centred this far from the axis
+		var ox: float = a[0] + nrm.x * o
+		var oz: float = a[1] + nrm.z * o
+		var po_c := t2 + po / 2.0
+		var px: float = a[0] + nrm.x * po_c
+		var pz: float = a[1] + nrm.z * po_c
+		zone.strip(ox + ux * s0, oz + uz * s0, ox + ux * s1, oz + uz * s1, fo, yf1, y1, col)  # top rail
+		zone.strip(ox + ux * s0, oz + uz * s0, ox + ux * fx0, oz + uz * fx0, fo, yf0, yf1, col)  # left stile
+		zone.strip(ox + ux * fx1, oz + uz * fx1, ox + ux * s1, oz + uz * s1, fo, yf0, yf1, col)  # right stile
+		zone.strip(px + ux * s0, pz + uz * s0, px + ux * s1, pz + uz * s1, po, y0, yf0, col)  # plinth
+		for i in cols:
+			for j in rows:
+				var c := Vector3(a[0] + ux * (fx0 + cw * (i + 0.5)), yf0 + chh * (j + 0.5), a[1] + uz * (fx0 + cw * (i + 0.5))) + nrm * t2
+				var au := u * ha
+				var by := Vector3.UP * hb
+				var p1 := c - au - by
+				var p2 := c + au - by
+				var p3 := c + au + by
+				var p4 := c - au + by
+				var ap := c + nrm * h
+				zone.tri(p1, p2, ap, (-h * Vector3.UP + hb * nrm).normalized(), col)
+				zone.tri(p4, p3, ap, (h * Vector3.UP + hb * nrm).normalized(), col)
+				zone.tri(p1, p4, ap, (-h * u + ha * nrm).normalized(), col)
+				zone.tri(p2, p3, ap, (h * u + ha * nrm).normalized(), col)

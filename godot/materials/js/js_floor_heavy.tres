@@ -1,0 +1,68 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/floor_wear.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/js/tex/js_floor_heavy.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://materials/layers/tex/layer_noise.png" id="3_noise"]
+
+; Hall floor (#488): calm poured tile + dirt by world position. Baked by tools/bake_js_ground.gd.
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/base_tex = ExtResource("2_tex")
+shader_parameter/noise_tex = ExtResource("3_noise")
+shader_parameter/wear = 1.6
+shader_parameter/tile_m = 4.0
+shader_parameter/texels_per_m = 40.0
+shader_parameter/macro_scale = 9.0
+shader_parameter/macro_amount = 0.07
+shader_parameter/macro_warm = 0.03
+shader_parameter/dust_scale = 26.0
+shader_parameter/dust_threshold = 0.5
+shader_parameter/dust_soft = 0.22
+shader_parameter/dust_strength = 0.35
+shader_parameter/dust_color = Color(0.556667, 0.550000, 0.523333, 1)
+shader_parameter/dust_roughness = 0.05
+shader_parameter/worn_scale = 11.0
+shader_parameter/worn_threshold = 0.7
+shader_parameter/worn_soft = 0.08
+shader_parameter/worn_speckle = 0.2
+shader_parameter/oil_cell_m = 4.0
+shader_parameter/oil_chance = 0.22
+shader_parameter/oil_min_m = 0.4
+shader_parameter/oil_max_m = 1.1
+shader_parameter/oil_wobble = 0.25
+shader_parameter/oil_soft = 0.35
+shader_parameter/oil_strength = 0.4
+shader_parameter/oil_color = Color(0.243137, 0.243137, 0.227451, 1)
+shader_parameter/oil_ring = 0.25
+shader_parameter/oil_roughness = -0.08
+shader_parameter/rust_cell_m = 3.0
+shader_parameter/rust_chance = 0.18
+shader_parameter/rust_blob_m = 0.12
+shader_parameter/rust_streak_min = 0.3
+shader_parameter/rust_streak_max = 1.2
+shader_parameter/rust_streak_width_m = 0.07
+shader_parameter/rust_strength = 0.55
+shader_parameter/rust_color = Color(0.352941, 0.227451, 0.149020, 1)
+shader_parameter/rust_bright_color = Color(0.525490, 0.317647, 0.172549, 1)
+shader_parameter/soot_scale = 5.0
+shader_parameter/soot_strength = 0.12
+shader_parameter/soot_color = Color(0.243137, 0.243137, 0.227451, 1)
+shader_parameter/eroded_scale = 5.0
+shader_parameter/eroded_threshold = 0.5
+shader_parameter/eroded_soft = 0.05
+shader_parameter/eroded_dark = 0.3
+shader_parameter/eroded_stone = 0.55
+shader_parameter/eroded_pit = 0.5
+shader_parameter/eroded_stone_chance = 0.22
+shader_parameter/eroded_pit_chance = 0.2
+shader_parameter/eroded_lip = 0.5
+shader_parameter/eroded_lip_width = 0.035
+shader_parameter/eroded_roughness = 0.1
+shader_parameter/eroded_stone_color = Color(0.560784, 0.552941, 0.517647, 1)
+shader_parameter/eroded_pit_color = Color(0.243137, 0.243137, 0.227451, 1)
+shader_parameter/eroded_lip_color = Color(0.643137, 0.635294, 0.600000, 1)
+shader_parameter/wash_scale = 14.0
+shader_parameter/wash_strength = 0.38
+shader_parameter/wash_rust = 0.25
+shader_parameter/wash_color = Color(0.356863, 0.329412, 0.262745, 1)
+shader_parameter/wash_rust_color = Color(0.352941, 0.227451, 0.149020, 1)
