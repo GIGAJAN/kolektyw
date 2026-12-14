@@ -236,7 +236,9 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 		else:
 			c0 = s["c"] - s["T"] / 2.0
 			c1 = s["c"] + s["T"] / 2.0
+		zone.wall_seed = float(hash(str(s["owner"]["id"])) % 1000) / 1000.0  # one tone per building (#501)
 		zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], s["color"], ops, true, s["base"])
+		zone.wall_seed = 0.5
 		if s["kind"] == "outer" and s["color"] == "brick" and cfg["wear"].get("strips", true):  # off: the wear-layer shader draws grime and streaks (#481)
 			_wear_strips(zone, s, ops, cfg["wear"])
 		if s["kind"] == "outer":

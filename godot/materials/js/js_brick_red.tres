@@ -1,15 +1,37 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://materials/js/tex/js_brick_red.png" id="1_tex"]
+[ext_resource type="Shader" path="res://shaders/wall_wear.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/js/tex/js_brick_red.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://materials/layers/tex/layer_noise.png" id="3_noise"]
 
-; JS-depot style brick (#483), painted in code. One tile = 6.6 m, world triplanar. Baked by tools/bake_js_bricks.gd.
+; Depot 6 brick wall (#501): calm brick tile + dirt by world position on the whole building. Baked by tools/bake_js_bricks.gd.
 [resource]
-albedo_color = Color(1, 1, 1, 1)
-albedo_texture = ExtResource("1_tex")
-roughness = 0.9
-metallic_specular = 0.2
-uv1_scale = Vector3(0.151515, 0.151515, 0.151515)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 4.0
-uv1_world_triplanar = true
-texture_filter = 2
+shader = ExtResource("1_sh")
+shader_parameter/base_tex = ExtResource("2_tex")
+shader_parameter/noise_tex = ExtResource("3_noise")
+shader_parameter/wear = 1.0
+shader_parameter/tile_m = 6.6
+shader_parameter/texels_per_m = 40.0
+shader_parameter/brick_w_px = 22.0
+shader_parameter/brick_h_px = 6.0
+shader_parameter/brick_tone = 0.06
+shader_parameter/brick_warm = 0.03
+shader_parameter/building_tone = 0.05
+shader_parameter/building_warm = 0.03
+shader_parameter/blotch_scale = 3.5
+shader_parameter/blotch_amount = 0.45
+shader_parameter/soot_color = Color(0.184314, 0.164706, 0.149020, 1)
+shader_parameter/damp_scale = 4.5
+shader_parameter/damp_threshold = 0.6
+shader_parameter/damp_strength = 0.3
+shader_parameter/damp_color = Color(0.309804, 0.352941, 0.227451, 1)
+shader_parameter/grime_height = 0.8
+shader_parameter/grime_noise_m = 0.3
+shader_parameter/grime_strength = 0.5
+shader_parameter/grime_damp = 0.25
+shader_parameter/streak_cell_m = 1.2
+shader_parameter/streak_chance = 0.5
+shader_parameter/streak_min_m = 0.5
+shader_parameter/streak_max_m = 3.0
+shader_parameter/streak_width_m = 0.13
+shader_parameter/streak_strength = 0.4

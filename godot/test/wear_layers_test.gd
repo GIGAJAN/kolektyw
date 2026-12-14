@@ -70,10 +70,12 @@ func _initialize() -> void:
 		var d := Depot6Merge.material("layer:%s" % name)
 		if not (d is ShaderMaterial) or Depot6Merge.material("layer:%s" % name) != d:
 			fails.append("%s: Depot6Merge layer material not a cached ShaderMaterial" % name)
-	# Depot 6 BRICK_RED walls now use the JS-style painted brick (#483); the layer material stays for other places.
+	# Depot 6 BRICK_RED walls use the calm JS brick + wall_wear shader (#483, #501): ONE material, a ShaderMaterial; the layer material stays for other places.
 	var wm := GameData.load_data("wear_materials")
-	if "js:js_brick_red" not in JSON.stringify(wm):
-		fails.append("wear_materials.json does not point BRICK_RED at js:js_brick_red (#483)")
+	if wm["DEPOT6"]["variants"]["BRICK_RED"] != ["js:js_brick_red"]:
+		fails.append("wear_materials.json must point BRICK_RED at the single js:js_brick_red (#501)")
+	if not (Depot6Merge.material("js:js_brick_red") is ShaderMaterial):
+		fails.append("js:js_brick_red is not a ShaderMaterial (#501)")
 	if fails.is_empty():
 		print("WEAR_LAYERS OK")
 		quit(0)
