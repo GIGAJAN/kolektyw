@@ -11,6 +11,7 @@ var tris := 0
 var lamp_nodes: Array = []  # flickering lamp bulbs (own mesh + material): [{pos, size, flicker, seed}] (#466)
 var lights: Array = []  # weak real downward lights of cobra lamps: [{pos, cfg}] (#478)
 var meshes := 0
+var custom_meshes: Array = []  # ready-made ArrayMeshes (the groves, #490): [{mesh, pos, radius, tris}]
 var _shapes := {}  # size key -> shared BoxShape3D
 
 func _init(zname: String, shells: Dictionary, chunk: float) -> void:
@@ -145,6 +146,18 @@ func finish(parent: Node3D, range_end: float, margin: float, cast_shadow := true
 	for mi in merge.build(node, range_end, margin, cast_shadow):
 		meshes += 1
 		tris += int(mi.get_meta("tris"))
+	for cm in custom_meshes:  # same distance switch as the merged meshes
+		var cmi := MeshInstance3D.new()
+		cmi.mesh = cm["mesh"]
+		cmi.position = cm["pos"]
+		cmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if range_end > 0.0:
+			cmi.visibility_range_end = range_end + float(cm["radius"])
+			cmi.visibility_range_end_margin = margin
+		cmi.set_meta("tris", cm["tris"])
+		node.add_child(cmi)
+		meshes += 1
+		tris += int(cm["tris"])
 	for ln in lamp_nodes:
 		var lamp := Depot6LampFlicker.new()
 		lamp.position = ln["pos"]

@@ -159,15 +159,3 @@ static func _fence_piece(zone: Depot6Zone, a: Array, ux: float, uz: float, t0: f
 	var bz: float = a[1] + uz * t1
 	var ct := float(fc["colliderT"]) / 2.0
 	zone.collider(minf(ax, bx) - ct, maxf(ax, bx) + ct, 0.0, float(fc["colliderH"]), minf(az, bz) - ct, maxf(az, bz) + ct)
-
-# Simple trees: a trunk (solid) and a blocky crown.
-static func trees(zone: Depot6Zone, list: Array, cfg: Dictionary) -> void:
-	var tc: Dictionary = cfg["trees"]
-	var th := float(tc["trunk"]) / 2.0
-	var ch := float(tc["crown"]) / 2.0
-	for t in list:
-		var x: float = t[0]
-		var z: float = t[1]
-		zone.box(x - th, x + th, 0.0, float(tc["trunkH"]), z - th, z + th, "trunk")
-		var y0 := float(tc["trunkH"]) - 1.5
-		zone.box(x - ch, x + ch, y0, y0 + float(tc["crownH"]), z - ch, z + ch, "leaf", false)
