@@ -16,6 +16,7 @@ const VIEWPOINTS := [
 	["east gate", 31.5, 33.0, 90.0],
 	["transfer table middle", -19.0, 43.0, 180.0],
 	["wagon hall inside", -37.0, 42.0, 90.0],
+	["loco hall (VL10)", -37.0, 62.0, 90.0],
 	["back-rooms corridor", -36.0, 55.3, 90.0],
 	["tunnel entrance", -40.8, 76.2, 0.0],
 	["foundry", -58.0, 143.5, -90.0],

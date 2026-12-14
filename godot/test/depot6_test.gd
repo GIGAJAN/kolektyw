@@ -49,6 +49,7 @@ func _run() -> void:
 	_test_floor_and_edge()
 	_test_walls_and_doors()
 	_test_fences()
+	_test_fence_relief()
 	_test_reachable()
 	_test_cells()
 	_test_group_roof()
@@ -144,6 +145,26 @@ func _test_fences() -> void:
 	_check(not _capsule_blocked(56.0, 48.5), "yard gate (56, 48.5) is closed")
 	_check(_capsule_blocked(27.0, 60.0), "works fence does not block at (27, 60)")
 	_check(_capsule_blocked(-98.0, 90.0), "works fence does not block at (-98, 90)")
+
+# One 3 m fence run: every panel gets a frame, a plinth and 6 x 4 pyramids per face, with flat outward normals (PO-2 look).
+func _test_fence_relief() -> void:
+	var cfg: Dictionary = GameData.load_data("depot6/shells")
+	var z := Depot6Zone.new("t", cfg, 64.0)
+	Depot6Ground.fence(z, {"id": "t", "pts": [[0, 0], [3, 0]], "gates": []}, cfg)
+	var pyr := 0
+	var up_ok := false
+	var up_back := false
+	for b in z.merge._b.values():
+		var n: PackedVector3Array = b["n"]
+		for i in range(0, n.size(), 3):
+			if absf(n[i].z) > 0.8 and absf(n[i].z) < 0.999 or absf(n[i].y) > 0.1 and absf(n[i].y) < 0.9:
+				pyr += 1
+			if n[i].y > 0.1 and n[i].y < 0.9 and n[i].z > 0.0:
+				up_ok = true
+			if n[i].y > 0.1 and n[i].y < 0.9 and n[i].z < 0.0:
+				up_back = true
+	_check(pyr >= 2 * 6 * 4 * 4, "fence panel has %d pyramid facets (< 192)" % pyr)
+	_check(up_ok and up_back, "no upward-tilted pyramid facet on one face of the panel")
 
 # Can you WALK from the spawn into every part of the map? Flood fill on a 0.5 m grid with the player's capsule; the checked
 # places are the ones that need doors, gates or gaps: hall interiors, back rooms, shed, bund, garage alley, station.

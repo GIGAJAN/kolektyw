@@ -1,0 +1,44 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/wall_wear.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/js/tex/js_silicate.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://materials/layers/tex/layer_noise.png" id="3_noise"]
+
+; Depot 6 brick wall (#501): calm brick tile + dirt by world position on the whole building. Baked by tools/bake_js_bricks.gd.
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/base_tex = ExtResource("2_tex")
+shader_parameter/noise_tex = ExtResource("3_noise")
+shader_parameter/wear = 0.85
+shader_parameter/tile_m = 6.6
+shader_parameter/texels_per_m = 40.0
+shader_parameter/brick_w_px = 22.0
+shader_parameter/brick_h_px = 6.0
+shader_parameter/brick_tone = 0.06
+shader_parameter/brick_warm = 0.03
+shader_parameter/building_tone = 0.05
+shader_parameter/building_warm = 0.03
+shader_parameter/blotch_scale = 9.0
+shader_parameter/blotch_amount = 0.12
+shader_parameter/soot_color = Color(0.184314, 0.164706, 0.149020, 1)
+shader_parameter/damp_scale = 4.5
+shader_parameter/damp_threshold = 0.6
+shader_parameter/damp_strength = 0.1
+shader_parameter/damp_color = Color(0.309804, 0.352941, 0.227451, 1)
+shader_parameter/grime_height = 0.9
+shader_parameter/grime_noise_m = 0.12
+shader_parameter/grime_strength = 0.4
+shader_parameter/grime_damp = 0.15
+shader_parameter/streak_cell_m = 1.2
+shader_parameter/streak_chance = 0.4
+shader_parameter/streak_min_m = 0.5
+shader_parameter/streak_max_m = 3.0
+shader_parameter/streak_width_m = 0.25
+shader_parameter/streak_strength = 0.2
+shader_parameter/streak_soft = 0.7
+shader_parameter/dust_amount = 0.22
+shader_parameter/dust_desat = 0.2
+shader_parameter/dust_top = 0.3
+shader_parameter/dust_noise_scale = 11.0
+shader_parameter/dust_noise = 0.2
+shader_parameter/dust_color = Color(0.478431, 0.470588, 0.439216, 1)
