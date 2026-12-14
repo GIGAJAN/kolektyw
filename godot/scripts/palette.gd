@@ -59,6 +59,9 @@ const MUD := Color("#2b2520")  # Mud of the ditch banks (depot 6)
 const BALLAST := Color("#3a3d36")  # Ballast under the rails (depot 6)
 const OXIDE_RED := Color("#6e3b2c")  # Faded oxide-red of old wagons in the graveyard (depot 6)
 const LOCO_GREEN := Color("#3f5a4a")  # Shunter / coach green (depot 6 wagons and loco, stage 4)
+const BIRCH_MARK := Color("#1e1d1b")  # Black marks on birch bark, thin birch branches (depot 6 groves, #490)
+const ROBINIA_BARK := Color("#332c24")  # Dark furrowed bark of the black locust, shrub twigs (depot 6 groves, #490)
+const LOCUST_POD := Color("#4a3f2e")  # Hanging seed pods of the black locust (depot 6 groves, #490)
 const CAB_GLASS := Color("#1a1f22")  # Shunter cab windows, darker than the dirty glass (depot 6 loco, #493)
 const WARNING_BLACK := Color("#1e1d1b")  # Black half of the shunter buffer-beam warning stripes (depot 6, #493)
 
@@ -71,6 +74,7 @@ const SILICATE_LIGHT := Color("#aaa690")  # PS1 pack (#472): cream-grey silicate
 const WHITEWASH_LIGHT := Color("#c8c4b0")  # PS1 pack (#472): fresh whitewash patches, tile highlight
 const WHITEWASH_DARK := Color("#918e7e")  # PS1 pack (#472): damp or old whitewash, distemper stains
 const CONCRETE_LIGHT := Color("#a4a299")  # PS1 pack (#472): pale cement render and panel concrete
+const MORTAR_DARK := Color("#4a4540")  # Sooty brown-grey mortar of brick_dark (chimneys, #481)
 const MORTAR_GREY := Color("#74736f")  # Wear layers (#481): neutral grey brick mortar (no green cast), the brick_weathered wall
 const OIL_GREEN_DARK := Color("#2d4136")  # PS1 pack (#472): dark oil-paint green (lamperia shade)
 const OIL_GREEN_LIGHT := Color("#5c7762")  # PS1 pack (#472): glossy oil-paint green highlights (lamperia)

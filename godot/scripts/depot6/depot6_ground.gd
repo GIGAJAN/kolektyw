@@ -208,15 +208,3 @@ static func _panel_relief(zone: Depot6Zone, a: Array, ux: float, uz: float, s0: 
 				zone.tri(p4, p3, ap, (h * Vector3.UP + hb * nrm).normalized(), col)
 				zone.tri(p1, p4, ap, (-h * u + ha * nrm).normalized(), col)
 				zone.tri(p2, p3, ap, (h * u + ha * nrm).normalized(), col)
-
-# Simple trees: a trunk (solid) and a blocky crown.
-static func trees(zone: Depot6Zone, list: Array, cfg: Dictionary) -> void:
-	var tc: Dictionary = cfg["trees"]
-	var th := float(tc["trunk"]) / 2.0
-	var ch := float(tc["crown"]) / 2.0
-	for t in list:
-		var x: float = t[0]
-		var z: float = t[1]
-		zone.box(x - th, x + th, 0.0, float(tc["trunkH"]), z - th, z + th, "trunk")
-		var y0 := float(tc["trunkH"]) - 1.5
-		zone.box(x - ch, x + ch, y0, y0 + float(tc["crownH"]), z - ch, z + ch, "leaf", false)
