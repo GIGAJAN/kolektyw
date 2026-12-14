@@ -39,7 +39,10 @@
       "RUST": ["js:js_rust"],
       "OXIDE_RED": ["js:js_wagon_red"],
       "STEEL_DARK": ["js:js_steel_dark"],
-      "LOCO_GREEN": ["js:js_loco_green"]
+      "LOCO_GREEN": ["js:js_loco_green"],
+      "GRASS_DULL": ["js:js_grass"], "GRASS_DARK": ["js:js_grass_dark"], "GRASS_LIGHT": ["js:js_grass_light"],
+      "DIRT": ["js:js_dirt"], "MUD": ["js:js_mud"], "ASPHALT": ["js:js_asphalt"], "BALLAST": ["js:js_ballast"],
+      "FENCE_GREY": ["js:js_fence"]
     },
     "scale": { "brick_red_sooty": 2.0, "brick_red_clean": 2.0, "chimney_brick_sooty": 2.0, "brick_silicate": 2.0 },
     "wallSplit": 8.0,
