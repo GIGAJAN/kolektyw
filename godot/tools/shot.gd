@@ -2,6 +2,7 @@
 #   godot --path godot -s res://tools/shot.gd -- <scene id> <out.png> [frames] [x y z yaw_deg pitch_deg] [stage=N]
 # stage=N (courtyard): the elevator build site at stage 0..6 (it can stand anywhere in the argument list).
 # open=map (cellar): the wall map panel open, with the pin of place <id> (e.g. open=map:courtyard) selected.
+# ambient=X: ambient light energy for reading dark surfaces (only the screenshot, the scene file is untouched).
 # Without a position it keeps the spawn of the scene. Handy while tuning looks (fog, sky, retro pass).
 # Also prints one PERF line (draw calls, primitives, texture memory, frame times averaged over the last 30 frames):
 # use a longer wait (e.g. 90) and --disable-vsync when comparing before/after.
@@ -22,7 +23,12 @@ func _initialize() -> void:
 	var a := Array(OS.get_cmdline_user_args())
 	var stage := -1
 	var open_map := ""
+	var ambient := -1.0
 	for arg in a.duplicate():
+		if String(arg).begins_with("ambient="):
+			ambient = float(String(arg).substr(8))
+			a.erase(arg)
+			continue
 		if String(arg).begins_with("stage="):
 			stage = int(String(arg).substr(6))
 			a.erase(arg)
@@ -37,6 +43,9 @@ func _initialize() -> void:
 	if a.size() > 2:
 		_wait = int(a[2])
 	root.add_child(scene)
+	if ambient >= 0.0:
+		for n in scene.find_children("*", "WorldEnvironment", true, false):
+			(n as WorldEnvironment).environment.ambient_light_energy = ambient
 	if stage >= 0 and scene.has_node("ElevatorSite"):
 		scene.get_node("ElevatorSite").call("set_stage", stage)
 	_map = "open=map" in OS.get_cmdline_user_args() or open_map != ""

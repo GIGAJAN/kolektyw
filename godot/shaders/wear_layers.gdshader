@@ -54,16 +54,18 @@ void fragment() {
 	alb *= 1.0 + m * 2.0 * macro_amount;
 	alb *= vec3(1.0 + m * macro_warm * 2.0, 1.0, 1.0 - m * macro_warm * 2.0);
 
-	if (!top) {
+	// Vertical faces only: grime and streaks fade out as the normal turns up/down (floors, roofs, earth keep just the macro patches).
+	float vert = 1.0 - smoothstep(0.35, 0.7, a.y);
+	if (vert > 0.0) {
 		// 2. grime: dark band from the floor, upper edge wobbles with a noise along the wall
 		float h = w_pos.y - floor_y;
 		float edge = grime_height * (1.0 + (texture(noise_tex, vec2(uv.x / 3.1, 0.31)).g - 0.5) * 2.0 * grime_noise);
 		float g = (1.0 - smoothstep(edge * 0.55, edge, h)) * grime_strength;
-		alb = mix(alb, alb * grime_tint, g);
+		alb = mix(alb, alb * grime_tint, g * vert);
 		// 3. streaks: noise stretched along Y, thresholded so only a few soft runs stay; fades near the floor (grime owns it)
 		float s = texture(noise_tex, vec2(uv.x / (streak_scale * 8.0), uv.y / (streak_scale * 8.0 * streak_stretch))).b;
 		float sm = smoothstep(1.0 - streak_density - 0.2, 1.0 - streak_density + 0.1, s);
-		alb *= 1.0 - streak_strength * sm * smoothstep(0.2, 1.2, h);
+		alb *= 1.0 - streak_strength * sm * smoothstep(0.2, 1.2, h) * vert;
 	}
 	ALBEDO = alb;
 	ROUGHNESS = roughness;
