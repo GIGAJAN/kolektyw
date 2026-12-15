@@ -1,7 +1,17 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-; Palette.ALUMINIUM (#a7adaf): Aluminium: elevator, hull. Flat colour, no texture.
+[ext_resource type="Texture2D" path="res://materials/tex/aluminium.png" id="1_tex"]
+
+; Palette.ALUMINIUM (#a7adaf): Aluminium: elevator, hull. Palette colour x dirty tiling texture (metal, 1.0 m per tile; data/wear_materials.json).
 [resource]
-albedo_color = Color(0.6549, 0.6784, 0.6863, 1)
-roughness = 0.95
+albedo_color = Color(0.7447, 0.7712, 0.7800, 1)
+metadata/palette_hex = "a7adaf"
+metadata/lift = Vector3(1.3308, 1.3308, 1.3308)
+albedo_texture = ExtResource("1_tex")
+roughness = 0.9
 metallic_specular = 0.2
+uv1_scale = Vector3(1.0, 1.0, 1.0)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 4.0
+uv1_world_triplanar = true
+texture_filter = 2
