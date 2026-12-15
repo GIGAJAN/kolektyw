@@ -78,6 +78,7 @@ Rzeczy, na które gracz patrzy z bliska, dostają własną naklejkę z przodu i 
 2. Test z `PROP_STYLE_LESSONS.md` pkt 10: stań 1 m od rzeczy, tylko latarka. Czy jakaś ściana wygląda jak jeden kolor? Czy jest plama, odprysk albo smuga, którą możesz pokazać palcem? Czy coś jest idealnie proste i idealnie na środku? Jeśli tak, popraw.
 3. Testy headless w `godot/test/` przechodzą; liczby wydajności przed/po w opisie PR (etapy 2–4).
 4. Sekcja 🎨 Moodboard w PR; nowe kolory dopisane do palety.
+5. Szkic stylu (etap 1, test): `docs/img/style-sketch-test.png`, robi go `godot/tools/style_sketch.gd`.
 
 ## Czego nie robimy
 - Nie przerabiamy wersji JS (archiwum).
