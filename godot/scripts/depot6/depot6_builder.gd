@@ -1,10 +1,11 @@
 # Depot 6, stage 3 (#376): builds the whole grey-box map in _ready() from godot/data/depot6/*.json, in zones that are
-# merged per colour (few draw calls), switch off by distance, and carry box colliders. No lights, no pickups yet.
+# merged per colour (few draw calls), switch off by distance, and carry box colliders. No lights. Loot and cables: data/depot6/loot.json (#404).
 # Debug spawn: `godot --path godot res://scenes/places/depot6.tscn -- at=x,z` (facing +z). Default: outside the east gate.
 # Coordinates are the plan's: world position = (x, height, z), exactly as the JS game and the baked depot.glb.
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
+const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const GATE_SPAWN := Vector2(31.5, 33)  # outside the east gate, looking west (yaw +90 degrees: the player looks along -Z)
 
 var build_ms := 0.0
@@ -52,6 +53,22 @@ func _ready() -> void:
 		spawn(at)
 	else:
 		update_cells()
+	_add_loot()
+
+# Floor items and wall cables of data/depot6/loot.json (#404). After the build, because the cables snap to the wall
+# colliders made in _build() (the flat boxes of the zones, not the hall props).
+func _add_loot() -> void:
+	var boxes := []
+	for z in zones.values():
+		for bx in (z as Depot6Zone).boxes:
+			if absf(float(bx[2])) < 0.001 and absf(float(bx[3])) < 0.001:  # axis-aligned only: snap_to_wall works on faces
+				boxes.append([bx[0], bx[1]])
+	var sp := PickupSpawnerScript.new()
+	sp.place_id = "depot6"
+	sp.data_name = "depot6/loot"
+	sp.wall_boxes = boxes
+	sp.name = "Loot"
+	add_child(sp)
 
 func _exit_tree() -> void:
 	Depot6Character.clear()  # other places keep the plain wear layers

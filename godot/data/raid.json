@@ -9,6 +9,11 @@
         "from": 1260,
         "to": 240,
         "leaveBeforeSunrise": 20
+      },
+      "depot6": {
+        "from": 1260,
+        "to": 240,
+        "leaveBeforeSunrise": 20
       }
     },
     "realMinutes": {

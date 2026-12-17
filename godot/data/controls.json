@@ -17,6 +17,7 @@
       {"id": "interact", "group": "Akcje", "label": "Użyj", "desc": "Drzwi, rzeczy, mapa, latarka z ziemi.", "key": "E"},
       {"id": "torch_toggle", "group": "Akcje", "label": "Latarka wł./wył.", "desc": "Zapala i gasi latarkę w ręce.", "key": "F"},
       {"id": "torch_drop", "group": "Akcje", "label": "Odłóż latarkę", "desc": "Upuszcza latarkę z ręki.", "key": "G"},
+      {"id": "exit_markers", "group": "Akcje", "label": "Pokaż wyjazdy (trzymaj)", "desc": "Póki trzymasz, nad wyjściami z miejsca pojawia się napis z odległością.", "key": "X"},
       {"id": "inventory", "group": "Inne", "label": "Plecak", "desc": "Otwiera i zamyka plecak.", "key": "Tab"}
     ]
   }

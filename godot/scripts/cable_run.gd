@@ -29,6 +29,7 @@ var length := 0.0    # 0: runLength of the item
 var snapped := false  # true once the spot found a wall
 var normal := Vector3(0, 0, 1)
 var tear_seconds := 0.0
+var wall_boxes: Array = []  # [[centre, size], ...] to snap to instead of the baked places/<id>.place.json (depot 6 builds its colliders at runtime)
 
 func _ready() -> void:
 	var C: Dictionary = GameData.load_data("cableSpots")["CABLE_SPOTS"]
@@ -113,19 +114,14 @@ func _segment(a: Vector3, b: Vector3, r: float, m: Material) -> void:
 # Nearest wall face (of the baked colliders) within `radius` of (x, z) that stands at height y. Returns {} or
 # {x, z, nx, nz, length}: the point on the face the cable is centred on, the way the face looks, the run length that fits.
 func snap_to_wall(x: float, z: float, y: float, radius: float, length: float) -> Dictionary:
-	var path := "res://places/%s/%s.place.json" % [place_id, place_id]
-	if not FileAccess.file_exists(path):
-		return {}
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not (data is Dictionary):
+	var cols := _collider_boxes()
+	if cols.is_empty():
 		return {}
 	var best := {}
 	var best_d := INF
-	for c in (data as Dictionary).get("colliders", []):
-		var ctr: Array = c["center"]
-		var sz: Array = c["size"]
-		var min_v := Vector3(ctr[0] - sz[0] * 0.5, ctr[1] - sz[1] * 0.5, ctr[2] - sz[2] * 0.5)
-		var max_v := Vector3(ctr[0] + sz[0] * 0.5, ctr[1] + sz[1] * 0.5, ctr[2] + sz[2] * 0.5)
+	for c in cols:
+		var min_v: Vector3 = c[0] - c[1] * 0.5
+		var max_v: Vector3 = c[0] + c[1] * 0.5
 		if max_v.y - min_v.y < 1.0 or min_v.y > y or max_v.y < y + 0.2:
 			continue
 		# [face coordinate, normal x, normal z, along range, along coordinate, face is on x?]
@@ -154,3 +150,20 @@ func snap_to_wall(x: float, z: float, y: float, radius: float, length: float) ->
 	var cc := clampf(float(best["along"]), float(f[3]) + len * 0.5 + 0.1, float(f[4]) - len * 0.5 - 0.1)
 	var on_x: bool = f[6]
 	return {"x": f[0] if on_x else cc, "z": cc if on_x else f[0], "nx": float(f[1]), "nz": float(f[2]), "length": len}
+
+# The boxes to snap to: wall_boxes when the place gave them, else the colliders of the baked place file.
+func _collider_boxes() -> Array:
+	if not wall_boxes.is_empty():
+		return wall_boxes
+	var path := "res://places/%s/%s.place.json" % [place_id, place_id]
+	if not FileAccess.file_exists(path):
+		return []
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (data is Dictionary):
+		return []
+	var out := []
+	for c in (data as Dictionary).get("colliders", []):
+		var ctr: Array = c["center"]
+		var sz: Array = c["size"]
+		out.append([Vector3(ctr[0], ctr[1], ctr[2]), Vector3(sz[0], sz[1], sz[2])])
+	return out

@@ -1,6 +1,6 @@
 # The paper map on the cellar wall: look at it, press E, a hand-drawn region map opens with one pin per place.
 # Click a pin: name + blurb + "Jedz". Ported places travel (scripts/travel.gd); the rest say "wkrotce".
-# Port of src/cellar/locationMap.js without vehicles, tiers and clock (Godot has none yet). Pins: data/travel_places.json.
+# Port of src/cellar/locationMap.js without vehicles and tiers (the trip adds minutes to the world clock, scripts/world_clock.gd). Pins: data/travel_places.json.
 # Esc or "Wroc do piwnicy" closes it. Placed by hand in cellar.tscn (and by bake_place.gd from place_setup.json "mapBoard").
 extends Node3D
 
@@ -11,6 +11,7 @@ const TravelScript := preload("res://scripts/travel.gd")
 const ScrapyardScript := preload("res://scripts/scrapyard_panel.gd")
 const MenuScrap := preload("res://scripts/menu_scrap.gd")
 const MapPin := preload("res://scripts/map_pin.gd")
+const NightGate := preload("res://scripts/night_gate.gd")
 
 @export var max_distance := 2.6
 @export var look_cone_deg := 35.0
@@ -205,8 +206,25 @@ func _select(id: String) -> void:
 			_go.disabled = true
 		else:
 			lines += "\n\nDojazd: %d min." % TravelScript.minutes_for(p)
-			_go.disabled = false
+			var why := _night_block(p)
+			if why != "":
+				lines += "\nZamknięte: %s." % why
+			_go.disabled = why != ""
 		_info_text.text = lines
+
+# Night-only places (depot): "" or the reason you can't go now, judged at arrival time (#431).
+func _night_block(p: Dictionary) -> String:
+	var gs := get_node_or_null("/root/GameState")
+	if gs == null or not NightGate.has_rule(String(p["id"])):
+		return ""
+	return NightGate.trip_block(String(p["id"]), gs, TravelScript.minutes_for(p))
+
+# Time moves between visits: grey out the pins that are closed right now.
+func _refresh_pins() -> void:
+	for p in _places:
+		var pin: Control = _pins.get(String(p["id"]))
+		if pin != null:
+			pin.modulate = PaletteScript.CONCRETE if _night_block(p) != "" else Color.WHITE
 
 func _on_go() -> void:
 	for p in _places:
@@ -254,6 +272,7 @@ func open() -> void:
 		_player.set_process_input(false)
 		_player.set_physics_process(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_refresh_pins()
 	_select(_selected if _selected != "" else _current_id())
 
 func _close() -> void:
