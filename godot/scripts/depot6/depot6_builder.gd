@@ -20,6 +20,7 @@ var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490)
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
 var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
 var nav := Depot6Nav.new()  # walkable mesh for the guards, baked at runtime (#535)
+var guards := Depot6Guards.new()  # patrolling guards, spawned when the mesh is ready (#538)
 var _acc := 0.0
 
 func _ready() -> void:
@@ -31,6 +32,7 @@ func _ready() -> void:
 	_build()
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	nav.start(self, GATE_SPAWN)  # before update_cells(): every hall interior still has its colliders
+	guards.start(self)
 	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
 	var meshes := 0
 	var tris := 0

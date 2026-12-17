@@ -183,6 +183,9 @@ jobs:
           godot --headless --path godot -s res://test/depot6_nav_test.gd 2>&1 | tee depot6_nav.log
           if ! grep -q "^DEPOT6 NAV OK" depot6_nav.log; then echo "::error::no DEPOT6 NAV OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6_nav.log; then echo "::error::errors in the depot6 nav log"; exit 1; fi
+          godot --headless --path godot -s res://test/guard_patrol_test.gd 2>&1 | tee guard_patrol.log
+          if ! grep -q "^GUARD PATROL OK" guard_patrol.log; then echo "::error::no GUARD PATROL OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" guard_patrol.log; then echo "::error::errors in the guard patrol log"; cat guard_patrol.log; exit 1; fi
           godot --headless --path godot -s res://test/guard_model_test.gd 2>&1 | tee guard_model.log
           if ! grep -q "^GUARD MODEL OK" guard_model.log; then echo "::error::no GUARD MODEL OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" guard_model.log; then echo "::error::errors in the guard model log"; exit 1; fi
