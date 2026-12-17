@@ -181,6 +181,12 @@ jobs:
           if ! grep -q "^VL10 OK" depot6_vl10.log; then echo "::error::no VL10 OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6_vl10.log; then echo "::error::errors in the depot6 VL10 log"; exit 1; fi
 
+      - name: Stealth test (#526)
+        run: |
+          godot --headless --path godot -s res://test/stealth_test.gd 2>&1 | tee stealth.log
+          if ! grep -q "^STEALTH OK" stealth.log; then echo "::error::no STEALTH OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" stealth.log; then echo "::error::errors in the stealth log"; exit 1; fi
+
       - name: Export Windows build
         run: |
           mkdir -p godot/build

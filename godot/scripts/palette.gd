@@ -98,6 +98,21 @@ const PAINT_GREEN_FADED := Color("#6a7466")  # PS1 pack (#472): faded grey-green
 const WOOL := Color("#9a8a5c")  # PS1 pack (#475): yellowish mineral wool showing through torn pipe wrap
 const WOOL_DARK := Color("#6e6244")  # PS1 pack (#475): mineral wool in shadow; also the shaded side of faded yellow pipe paint
 
+# The drunk's eye HUD (#322 / #526), hand-added from MOODBOARD section 2 (rows marked #322); all hexes are already in the table.
+const EYE_SCLERA := Color("#dcc6b4")  # Dirty pinkish white of the eye
+const EYE_SCLERA_RED := Color("#b8786c")  # Reddened white at the corners and when you are seen
+const EYE_VEIN := Color("#8a2a24")  # Veins
+const EYE_VEIN_DARK := Color("#6a1a18")  # Darkest veins
+const EYE_LID_RIM := Color("#a3433a")  # Red lid rims
+const EYE_SKIN := Color("#9a7262")  # Lid skin at night
+const EYE_CREASE := Color("#5e4034")  # Fold line of the upper lid
+const EYE_BAG := Color("#4a3330")  # Bag under the eye
+const EYE_IRIS_LIGHT := Color("#93a6b2")  # Pale grey-blue iris, light fibres
+const EYE_IRIS_DARK := Color("#4c5a62")  # Iris dark fibres and rim
+const EYE_IRIS_WARM := Color("#8a7a5a")  # Warm ring around the pupil
+const EYE_WET := Color("#e2bcac")  # Wet line on the lower lid
+const NEAR_BLACK := Color("#0b0c0a")  # Pupil and the black around the eye (the hiding-spot near-black)
+
 # Look up a ready flat material by file name (without .tres), e.g. Palette.material("brick").
 static func material(material_name: String) -> StandardMaterial3D:
 	return load("res://materials/%s.tres" % material_name) as StandardMaterial3D

@@ -1,5 +1,7 @@
 # The drunk's eye: one stealth indicator instead of two bars (#322)
 
+> **Godot port (#526):** `godot/scripts/stealth_eye.gd` + `stealth_eye_draw.gd`, fed by `player_stealth.gd` and the pure maths in `stealth_sense.gd`; numbers in `godot/data/stealth.json`. Guards do not exist in Godot yet, so the eye has no threshold tick (`set_tick` takes one later) and mirrors your own visibility.
+>
 > **Status: BUILT (#322): `src/raid/stealthEye.js` + `eyeDraw.js`, numbers in `EYE_HUD` in `src/data/stealth.js`. Planned and agreed on 6 December 2026.** It replaces the two stealth bars
 > HAŁAS / WIDOCZNOŚĆ (`src/raid/stealthBars.js`) with one bloodshot, tired eye under the crosshair.
 > Live sketch: open `tools/eye-preview.html` (three fixed states plus an eye driven by sliders).
