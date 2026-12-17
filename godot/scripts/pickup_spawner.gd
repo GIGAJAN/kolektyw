@@ -7,10 +7,12 @@ const PickupScript := preload("res://scripts/pickup_item.gd")
 const CableScript := preload("res://scripts/cable_run.gd")
 
 @export var place_id := ""
+@export var data_name := "pickups"  # which data file lists the spots ("depot6/loot" for depot 6)
+var wall_boxes: Array = []  # set before add_child: boxes the cables snap to (see cable_run.gd)
 
 func _ready() -> void:
 	var gs := get_node("/root/GameState")
-	for p in GameData.load_data("pickups").get(place_id, []):
+	for p in GameData.load_data(data_name).get(place_id, []):
 		if gs.is_picked(place_id, String(p["id"])):
 			continue
 		var n: Node3D
@@ -19,6 +21,7 @@ func _ready() -> void:
 			n.kind = String(p["spot"])
 			n.snap = bool(p.get("snap", false))
 			n.height = float(p.get("h", -1.0))
+			n.wall_boxes = wall_boxes
 		else:
 			n = PickupScript.new()
 		n.item_id = String(p["item"])
