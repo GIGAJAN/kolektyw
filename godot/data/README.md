@@ -14,6 +14,8 @@ Jeden plik `.js` = jeden `.json` (o tej samej nazwie), `src/data/depot6/` trafia
 
 **Wyjątek: `depot6/shells.json` jest pisany ręcznie** (wysokości ścian, dachy, drzwi, strefy i komórki hal Depo 6, etap 3, #376; odpowiednik JS `shells.js` żyje tylko w niezmergowanym PR #377). Kolory to nazwy stałych z `scripts/palette.gd`.
 
+**Wyjątek: `stealth.json` ma ręczne dodatki dla Godota (#526)**: `SURFACES.grass`, sekcje `LAMP` i `SENSE`, klucze `calm*`, `torchBeam`, `offPlaces` w `EYE_HUD`. Ponowny eksport z `src/data/stealth.js` je skasuje, więc po eksporcie trzeba je przywrócić (są w historii gita).
+
 ## Funkcje pominięte (trzeba je napisać jako kod w Godocie)
 
 | Plik | Funkcje |
