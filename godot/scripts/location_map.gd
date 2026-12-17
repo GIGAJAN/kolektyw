@@ -1,6 +1,6 @@
 # The paper map on the cellar wall: look at it, press E, a hand-drawn region map opens with one pin per place.
 # Click a pin: name + blurb + "Jedz". Ported places travel (scripts/travel.gd); the rest say "wkrotce".
-# Port of src/cellar/locationMap.js without vehicles, tiers and clock (Godot has none yet). Pins: data/travel_places.json.
+# Port of src/cellar/locationMap.js without vehicles and tiers (the trip adds minutes to the world clock, scripts/world_clock.gd). Pins: data/travel_places.json.
 # Esc or "Wroc do piwnicy" closes it. Placed by hand in cellar.tscn (and by bake_place.gd from place_setup.json "mapBoard").
 extends Node3D
 
