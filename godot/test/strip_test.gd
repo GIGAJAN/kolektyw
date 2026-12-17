@@ -28,9 +28,12 @@ func _fail(why: String) -> bool:
 	quit(1)
 	return true
 
+var _orphans: Array = []
+
 # Drags the knife along the whole cable holding `depth_of(t)`; returns the finished minigame.
 func _cut(item: String, depth_of: Callable) -> Node:
 	var g: Node = Minigame.new()
+	_orphans.append(g)
 	g.setup(_gs, item, 0.0)
 	g.held = true
 	var t := 0.0
@@ -90,6 +93,7 @@ func _process(_delta: float) -> bool:
 	var metals_before: Dictionary = (_gs.state["metals"] as Dictionary).duplicate()
 	var cancelled := []
 	var gc: Node = Minigame.new()
+	_orphans.append(gc)
 	gc.setup(_gs, "extension_cord", 0.0)
 	gc.finished.connect(func(r): cancelled.append(r))
 	gc.cancel()
@@ -114,6 +118,9 @@ func _process(_delta: float) -> bool:
 	bench._game.cancel()
 	if not bench.job.is_empty() or paused or Proc.count_cables(_gs) != 1:
 		return _fail("cancel left the job open or consumed the cable")
+	# Minigames made outside the tree are freed by hand, or Godot reports them as leaked at exit (CI greps ERROR:).
+	for o in _orphans:
+		o.free()
 	print("STRIP OK")
 	quit(0)
 	return true
