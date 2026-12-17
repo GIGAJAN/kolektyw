@@ -139,6 +139,9 @@ jobs:
           godot --headless --path godot -s res://test/clock_test.gd 2>&1 | tee clock.log
           if ! grep -q "^CLOCK OK" clock.log; then echo "::error::no CLOCK OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" clock.log; then echo "::error::errors in the clock log"; exit 1; fi
+          godot --headless --path godot -s res://test/night_test.gd 2>&1 | tee night.log
+          if ! grep -q "^NIGHT OK" night.log; then echo "::error::no NIGHT OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" night.log; then echo "::error::errors in the night log"; exit 1; fi
           godot --headless --path godot -s res://test/depot6_test.gd 2>&1 | tee depot6.log
           if ! grep -q "^DEPOT6 OK" depot6.log; then echo "::error::no DEPOT6 OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6.log; then echo "::error::errors in the depot6 log"; exit 1; fi
