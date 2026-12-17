@@ -1,0 +1,373 @@
+# The militia raid on the cellar (port of src/cellar/policeRaid.js; rules in heat_logic.gd). When state["policeDue"] is set
+# and the cellar is running, the game freezes: three knocks, a shout, the door bursts, three crude grey-green officers walk
+# in sweeping flashlights, then HeatLogic.carry_out_raid takes the stuff and a panel lists it (Esc / E closes).
+# Timings: data/police.json "POLICE_SCENE". Boxes only, faceless, no violence. Sounds are synthesised here (no files).
+# Baked by tools/bake_place.gd (place_setup.json "stations" -> "police"). Tests call begin() and tick(dt) by hand.
+extends Node3D
+
+const GameData := preload("res://scripts/game_data.gd")
+const HeatLogic := preload("res://scripts/heat_logic.gd")
+const MenuSheet := preload("res://scripts/menu_sheet.gd")
+
+@export var door_pos := Vector3(4.19, 0.0, 1.6)  # the cellar door (place_setup.json "doors")
+
+var running := false
+var phase := 0  # 0 knocking, 1 door gone and officers walking in, 2 summary panel open
+var report: Dictionary = {}  # what carry_out_raid took (for the test)
+var _gs: Node
+var _s: Dictionary
+var _t := 0.0
+var _knocked := 0
+var _shouted := false
+var _murmured := false
+var _step_clock := 0.0
+var _layer: CanvasLayer
+var _root: Control
+var _caption: Label
+var _panel_root: Control
+var _stage: Node3D
+var _officers: Array = []
+var _planks: Node3D
+var _flash: OmniLight3D
+var _audio: AudioStreamPlayer3D
+var _sounds := {}
+var _was_hud_visible := true
+var _type_font: Font
+var _hand_font: Font
+var _stops := [Vector2(1.6, 1.4), Vector2(2.4, 0.0), Vector2(2.2, 2.9)]  # where each officer ends up (x, z), from policeRaid.js
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # runs while the game is frozen for the scene
+	_gs = get_node("/root/GameState")
+	_s = GameData.load_data("police")["POLICE_SCENE"]
+	_type_font = _font(["Courier New", "Courier", "Consolas", "monospace"])
+	_hand_font = _font(["Segoe Print", "Ink Free", "Bradley Hand", "Marker Felt", "Comic Sans MS", "sans-serif"])
+	_layer = CanvasLayer.new()
+	_layer.layer = 41
+	add_child(_layer)
+	_audio = AudioStreamPlayer3D.new()
+	_audio.position = door_pos + Vector3(0, 1.2, 0)
+	_audio.unit_size = 6.0
+	add_child(_audio)
+
+func _font(names: Array) -> Font:
+	var f := SystemFont.new()
+	f.font_names = PackedStringArray(names)
+	f.font_weight = 700
+	return f
+
+func _process(delta: float) -> void:
+	if running:
+		tick(delta)
+	elif HeatLogic.raid_due(_gs) and not get_tree().paused and _gs.state.get("place", "cellar") == "cellar":
+		begin()  # the midnight check found the cellar still hot
+
+# Starts the scene: freeze the game, turn to the door, black bars on.
+func begin() -> void:
+	if running:
+		return
+	running = true
+	phase = 0
+	_t = 0.0
+	_knocked = 0
+	_shouted = false
+	_murmured = false
+	_step_clock = 0.0
+	get_tree().paused = true
+	var hud := _hud()
+	if hud != null:
+		_was_hud_visible = hud.visible
+		hud.visible = false
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player != null:
+		player.rotation.y = -PI / 2.0  # you turn to the door (+x)
+		var head := player.get_node_or_null("Head") as Node3D
+		if head != null:
+			head.rotation.x = 0.0
+	_build_stage()
+	_build_bars()
+
+func _build_stage() -> void:
+	_stage = Node3D.new()
+	add_child(_stage)
+	_planks = Node3D.new()
+	_planks.visible = false
+	_stage.add_child(_planks)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 435
+	var wood := _mat(Palette.WOOD)
+	for i in 5:  # splinters left by the door
+		var p := _box(_planks, Vector3(0.1, 0.03, 0.5 + rng.randf() * 0.4), Vector3(door_pos.x - 0.7 - rng.randf() * 0.7, 0.02, door_pos.z + (rng.randf() - 0.5) * 1.2), wood)
+		p.rotation.y = rng.randf() * 3.0
+	_flash = OmniLight3D.new()  # light flooding in from the corridor when the door goes
+	_flash.light_color = Palette.FLASHLIGHT
+	_flash.omni_range = 8.0
+	_flash.light_energy = 0.0
+	_flash.position = door_pos + Vector3(0.8, 0.4, 0)
+	_stage.add_child(_flash)
+	_officers.clear()
+	for i in int(_s["officers"]):
+		var o := build_officer()
+		o.visible = false
+		_stage.add_child(o)
+		_officers.append(o)
+
+# One officer: dark trousers, grey-green coat, flat cap, faceless grey head, a flashlight in the raised hand (policeRaid.js createOfficer).
+# Plain work-coat and flat cap on purpose: no parade uniform (moodboard "What we avoid").
+static func build_officer() -> Node3D:
+	var g := Node3D.new()
+	var dark := _mat(Palette.STEEL_DARK)
+	var coat := _mat(Palette.GUARD_GREEN)
+	var skin := _mat(Palette.CONCRETE)
+	_box(g, Vector3(0.2, 0.85, 0.22), Vector3(-0.12, 0.43, 0), dark)
+	_box(g, Vector3(0.2, 0.85, 0.22), Vector3(0.12, 0.43, 0), dark)
+	_box(g, Vector3(0.52, 0.62, 0.3), Vector3(0, 1.15, 0), coat)
+	_box(g, Vector3(0.14, 0.58, 0.16), Vector3(-0.34, 1.12, 0), coat)
+	_box(g, Vector3(0.14, 0.14, 0.5), Vector3(0.34, 1.2, 0.2), coat)
+	_box(g, Vector3(0.2, 0.2, 0.2), Vector3(0, 1.58, 0), skin)
+	_box(g, Vector3(0.3, 0.1, 0.3), Vector3(0, 1.72, 0), dark)
+	_box(g, Vector3(0.2, 0.03, 0.12), Vector3(0, 1.68, 0.14), dark)  # cap peak
+	var pivot := Node3D.new()  # the beam points along the officer's +z
+	pivot.name = "Beam"
+	pivot.position = Vector3(0.34, 1.25, 0.4)
+	g.add_child(pivot)
+	var lamp := SpotLight3D.new()
+	lamp.light_color = Palette.FLASHLIGHT
+	lamp.light_energy = 2.0
+	lamp.spot_range = 9.0
+	lamp.spot_angle = 22.0
+	lamp.rotation.y = PI  # Godot spots shine along -z
+	pivot.add_child(lamp)
+	return g
+
+static func _mat(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 1.0
+	return m
+
+static func _box(parent: Node3D, size: Vector3, pos: Vector3, m: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = m
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+func _build_bars() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer.add_child(_root)
+	for top in [true, false]:
+		var bar := ColorRect.new()
+		bar.color = Color.BLACK
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.anchor_right = 1.0
+		bar.anchor_top = 0.0 if top else 0.91
+		bar.anchor_bottom = 0.09 if top else 1.0
+		_root.add_child(bar)
+	_caption = Label.new()
+	_caption.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_caption.anchor_top = 0.78
+	_caption.anchor_bottom = 0.9
+	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_caption.add_theme_font_override("font", _type_font)
+	_caption.add_theme_font_size_override("font_size", 22)
+	_caption.add_theme_color_override("font_color", Palette.TEXT_PAPER)
+	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_caption)
+
+# One step of the scene (dt in seconds). Public so the test can run it without waiting.
+func tick(dt: float) -> void:
+	if not running or phase == 2:
+		return
+	_t += dt
+	var burst := float(_s["burst"])
+	var walk_end := float(_s["walkEnd"])
+	if phase == 0:
+		var knocks: Array = _s["knocks"]
+		if _knocked < knocks.size() and _t >= float(knocks[_knocked]):
+			_play("knock", 1.0, 0.95 + _knocked * 0.03)
+			_knocked += 1
+		if not _shouted and _t >= float(_s["shout"]):
+			_shouted = true
+			_caption.text = "„Milicja! Otwierać!”"
+			_play("murmur", 0.5, 1.0)
+		if _t >= burst:
+			phase = 1
+			_planks.visible = true
+			_flash.light_energy = 3.0
+			_play("bang", 1.0, 1.0)
+			_caption.text = ""
+			for o in _officers:
+				(o as Node3D).visible = true
+				(o as Node3D).position = Vector3(door_pos.x + 0.9, 0, door_pos.z)
+		return
+	var u := minf(1.0, (_t - burst) / (walk_end - burst))
+	var ease_u := 1.0 - (1.0 - u) * (1.0 - u)
+	_flash.light_energy = 3.0 * maxf(0.0, 1.0 - u * 1.4)
+	for i in _officers.size():
+		var o := _officers[i] as Node3D
+		var stop: Vector2 = _stops[i % _stops.size()]
+		var sx := door_pos.x + 0.9
+		o.position = Vector3(sx + (stop.x - sx) * ease_u, absf(sin(_t * 6.0 + i)) * 0.03 if u < 1.0 else 0.0, door_pos.z + (stop.y - door_pos.z) * ease_u)
+		# face the room (-x), then sweep left and right
+		o.rotation.y = -PI / 2.0 + sin(_t * 1.1 + i * 2.0) * 0.7 * (0.4 + u * 0.6)
+		(o.get_node("Beam") as Node3D).rotation.x = 0.15 + sin(_t * 1.7 + i) * 0.12
+	_step_clock -= dt
+	if u < 1.0 and _step_clock <= 0.0:
+		_step_clock = 0.4
+		_play("steps", 0.8, 0.9 + randf() * 0.2)
+	if not _murmured and u > 0.4:
+		_murmured = true
+		_play("murmur", 0.6, 1.0)
+		_caption.text = "„Rewizja. Nie ruszać się.”"
+	if _t >= float(_s["confiscate"]):
+		_open_summary()
+
+func _open_summary() -> void:
+	phase = 2
+	report = HeatLogic.carry_out_raid(_gs)  # takes the stuff, Heat drops, saved
+	_caption.text = ""
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_panel_root = Control.new()
+	_panel_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_panel_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_layer.add_child(_panel_root)
+	var centre := CenterContainer.new()
+	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel_root.add_child(centre)
+	var sheet := MenuSheet.new()
+	sheet.rnd_seed = 29
+	centre.add_child(sheet)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(420, 0)
+	box.add_theme_constant_override("separation", 6)
+	sheet.add_child(box)
+	box.add_child(_label("REWIZJA", 30, Palette.RUST, _hand_font))
+	var lines := summary_lines(report)
+	if lines.is_empty():
+		box.add_child(_label("Nic nie znaleźli i poszli. Tym razem się udało.", 18, Palette.PANEL_DARK, _type_font))
+	else:
+		box.add_child(_label("Milicja zabrała jako „dowody w sprawie”:", 18, Palette.PANEL_DARK, _type_font))
+		box.add_child(_label("\n".join(lines), 18, Palette.WARNING_RED, _type_font))
+	if bool(report["safeMetals"]):
+		box.add_child(_label("Metale szlachetne w zamkniętych szafkach przetrwały.", 16, Palette.PANEL_DARK, _type_font))
+	box.add_child(_label("Sąsiedzi się uspokoili. Następnym razem palcie mniej.", 16, Palette.PANEL_DARK, _type_font))
+	box.add_child(_label("[E] / [Esc] Zamknij", 14, Palette.RUST, _type_font))
+
+# "2× Przedłużacz", "0.6 kg Miedź" lines for the panel.
+static func summary_lines(r: Dictionary) -> Array:
+	var lines: Array = []
+	for i in r["items"]:
+		lines.append("%d× %s" % [int(i["count"]), String(i["name"])])
+	for m in r["metals"]:
+		lines.append("%s kg %s" % [str(snappedf(float(m["kg"]), 0.1)), String(m["name"])])
+	return lines
+
+func _input(event: InputEvent) -> void:
+	if not running:
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed:
+		var k := (event as InputEventKey).physical_keycode
+		if phase == 2 and (k == KEY_ESCAPE or k == KEY_E or k == KEY_ENTER or k == KEY_SPACE):
+			close()
+		if k == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()  # Esc must not open the pause menu mid-raid
+
+func close() -> void:
+	if not running:
+		return
+	running = false
+	phase = 0
+	if _root != null:
+		_root.queue_free()
+		_root = null
+	if _panel_root != null:
+		_panel_root.queue_free()
+		_panel_root = null
+	if _stage != null:
+		_stage.queue_free()
+		_stage = null
+	_officers.clear()
+	var hud := _hud()
+	if hud != null:
+		hud.visible = _was_hud_visible
+	get_tree().paused = false
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _exit_tree() -> void:
+	if running:
+		close()
+
+func _hud() -> CanvasLayer:
+	var scene := get_tree().current_scene
+	return scene.find_child("InteractHud", true, false) as CanvasLayer if scene != null else null
+
+func _label(text: String, size: int, ink: Color, font: Font) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", ink)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+# ---- sounds, synthesised on first use (policeRaid.js sound()) ----
+
+func _play(name: String, volume: float, rate: float) -> void:
+	if DisplayServer.get_name() == "headless":
+		return  # nothing to hear in tests
+	if not _sounds.has(name):
+		_sounds[name] = _make_sound(name)
+	_audio.stream = _sounds[name]
+	_audio.volume_db = linear_to_db(volume)
+	_audio.pitch_scale = rate
+	_audio.play()
+
+static func _make_sound(name: String) -> AudioStreamWAV:
+	var rate := 22050
+	var secs := {"knock": 0.22, "bang": 0.9, "murmur": 2.5, "steps": 0.2}[name] as float
+	var n := int(secs * rate)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 435
+	var lp := 0.0
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / float(rate)
+		var noise := rng.randf() * 2.0 - 1.0
+		var v := 0.0
+		match name:
+			"knock":  # dull knuckle thump on wood
+				lp += 0.12 * (noise - lp)
+				v = (sin(TAU * 95.0 * t) * 0.8 + lp * 0.7) * _env(t, 0.003, 0.04)
+			"bang":  # the door giving way: heavy thud plus splinters
+				lp += 0.2 * (noise - lp)
+				v = (sin(TAU * 55.0 * t) * _env(t, 0.004, 0.12) + lp * 0.8 * _env(t, 0.004, 0.2) + (noise - lp) * 0.5 * _env(t, 0.01, 0.07)) * 0.9
+			"murmur":  # radio chatter nobody can understand
+				lp += 0.1 * (noise - lp)
+				var talk := maxf(0.0, sin(TAU * 3.1 * t) * sin(TAU * 1.3 * t + 1.0))
+				ph += TAU * (140.0 + 60.0 * sin(TAU * 2.2 * t)) / float(rate)
+				v = (lp * 0.6 + sin(ph) * 0.15) * talk * minf(1.0, t / 0.1) * minf(1.0, (secs - t) / 0.3)
+			"steps":  # boots on concrete
+				lp += 0.15 * (noise - lp)
+				v = lp * _env(t, 0.003, 0.035) * 0.9
+		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = rate
+	w.data = data
+	return w
+
+# Attack/decay envelope (audio.js env).
+static func _env(t: float, attack: float, decay: float) -> float:
+	return minf(1.0, t / attack) * exp(-t / decay)

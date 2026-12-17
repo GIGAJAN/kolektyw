@@ -26,7 +26,12 @@ var _label: Label
 var _tape: TextureRect
 var _was_late := false
 const HudTape := preload("res://scripts/hud_tape.gd")
+const NightGate := preload("res://scripts/night_gate.gd")
 var _gs: Node
+var dawn_deadline := -1.0   # abs game minutes (night_gate.gd) when this night-only raid must be over; -1 = none
+var _dawn_warned := false
+var _edge: TextureRect      # dark vignette at the screen edges, lightens with the dawn (#431)
+var _edge_timer := 0.0
 
 # ---- numbers and rules (static, so the test can use them without a scene) ----
 
@@ -79,6 +84,9 @@ func _ready() -> void:
 	_build_vehicle()
 	_build_hud()
 	remaining = duration_for(place_id)
+	dawn_deadline = NightGate.dawn_deadline(place_id, NightGate.abs_now(_gs))
+	_dawn_warned = false
+	_update_edge()
 	running = true
 	_update_label()
 
@@ -90,6 +98,18 @@ func _process(delta: float) -> void:
 		_warned = true
 		_show_note("Zaraz świta — wracaj do auta" if vehicle_kind == "car" else "Zaraz świta — wracaj na rower", 3.5)
 	_update_label()
+	_edge_timer -= delta
+	if _edge_timer <= 0.0:
+		_edge_timer = 0.5
+		_update_edge()
+	if dawn_deadline >= 0.0:
+		var left := dawn_deadline - NightGate.abs_now(_gs)
+		if not _dawn_warned and left <= float(GameData.load_data("raid")["RAID"]["warnMinutes"]):
+			_dawn_warned = true
+			_show_note("Świta — wracaj do auta" if vehicle_kind == "car" else "Świta — wracaj na rower", 3.5)
+		if left <= 0.0:
+			time_up("dawn")
+			return
 	if remaining <= 0.0:
 		time_up()
 
@@ -117,7 +137,7 @@ func leave_clean() -> void:
 	_set_pending_note(brought_text((_gs.state["bag"] as Array).size(), _gs.bag_weight()))
 
 # Time is up: part of the bag stays behind, then home.
-func time_up() -> void:
+func time_up(reason := "time") -> void:
 	if _leaving:
 		return
 	var places := get_node_or_null("/root/Places")
@@ -126,8 +146,9 @@ func time_up() -> void:
 	_leaving = true
 	running = false
 	var lost := lose_share(_gs, float(GameData.load_data("raid")["RAID"]["failDropShare"]))
-	var text := "Czas minął. Na szczęście nic nie niosłeś." if lost.is_empty() \
-		else "Czas minął. Zgubiłeś po drodze: %s" % names_text(lost)
+	var head := "Świt. Musiałeś uciekać" if reason == "dawn" else "Czas minął"
+	var text := "%s. Na szczęście nic nie niosłeś." % head if lost.is_empty() \
+		else "%s. Zgubiłeś po drodze: %s" % [head, names_text(lost)]
 	_set_pending_note(text)
 	if places != null:
 		places.go("cellar")
@@ -177,6 +198,36 @@ func _build_hud() -> void:
 	_tape.offset_top = 14.0
 	_tape.offset_bottom = 14.0
 	_label = HudTape.label_of(_tape)
+	_build_edge()
+
+# Radial vignette: clear in the middle, dark at the edges. Alpha follows the night (see _update_edge).
+func _build_edge() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 1  # under the HUD tape (layer 2)
+	add_child(layer)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	g.colors = PackedColorArray([Color(PaletteScript.FOG_DEPOT, 0.0), Color(PaletteScript.FOG_DEPOT, 0.0), PaletteScript.FOG_DEPOT])
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 128
+	tex.height = 128
+	_edge = TextureRect.new()
+	_edge.texture = tex
+	_edge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_edge.stretch_mode = TextureRect.STRETCH_SCALE
+	_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_edge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(_edge)
+
+func _update_edge() -> void:
+	if _edge == null:
+		return
+	var dl := NightGate.daylight(int(_gs.state["day"]), float(_gs.state["minutes"]))
+	_edge.modulate.a = (1.0 - dl) * float(GameData.load_data("raid")["RAID"]["nightEdge"])
 
 func _update_label() -> void:
 	var text := "Czas: %s" % clock_text(remaining)

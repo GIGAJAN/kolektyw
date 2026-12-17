@@ -7,6 +7,14 @@
     "perKgPlastic": 6,
     "dailyCooldown": 15
   },
+  "BED": {
+    "morningHour": 7,
+    "eveningHour": 20,
+    "shortMinutes": 180,
+    "coolMinMinutes": 360,
+    "fadeSeconds": 1.0,
+    "noteSeconds": 1.8
+  },
   "STOVE": {
     "burnSeconds": 3
   }
