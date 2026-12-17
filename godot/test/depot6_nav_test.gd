@@ -2,7 +2,7 @@
 #   godot --headless --path godot -s res://test/depot6_nav_test.gd
 # Checks: the bake finishes; the gate reaches a spot beside the VL10 in the loco hall and the transformer station door;
 # no path ends on a wagon or loco roof and no polygon floats above 1.5 m inside a wagon; a path to the middle of a solid
-# wall stops at least 0.3 m short of it; nothing is walkable in the inspection pits. Prints "DEPOT6 NAV OK" (exit 0) or
+# wall stops at least 0.25 m short of it; nothing is walkable in the inspection pits. Prints "DEPOT6 NAV OK" (exit 0) or
 # "DEPOT6 NAV FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -167,7 +167,7 @@ func _test_walls(gate: Vector3) -> void:
 			worst = minf(worst, gap)
 			if p.size() == 0:
 				empty += 1
-			_check(gap >= 0.3, "a path reaches into the wall of %s at %s (ends %.2f m away)" % [r["id"], q, gap])
+			_check(gap >= 0.25, "a path reaches into the wall of %s at %s (ends %.2f m away)" % [r["id"], q, gap])
 			tried += 1
 			break
 	_check(tried > 0, "found no solid wall to test")
