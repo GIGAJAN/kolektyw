@@ -1,11 +1,12 @@
 # Scrapyard prices and selling (port of src/market/prices.js and selling.js). Pure logic, no nodes: every function takes the
 # GameState node, so tests can call them without a scene. Today's prices live in state.prices / state.priceHistory (saved).
-# Left out for now: news events (eventMultiplier) and the reputation bonus (priceBonus): neither exists in Godot yet.
+# News events (news_logic.gd) push prices here; left out for now: the reputation bonus (priceBonus).
 # advance_day() is ported but nothing calls it: Godot has no day clock yet.
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const Proc := preload("res://scripts/cellar_processing.gd")
+const News := preload("res://scripts/news_logic.gd")
 
 # The same numbers as hard-coded in prices.js (they are not in src/data/market.js).
 const FLOOR_FACTOR := 0.2  # a price never drops below a fifth of the base price...
@@ -101,13 +102,18 @@ static func advance_day(gs: Node) -> void:
 	ensure_prices(gs)
 	gs.state["day"] = int(gs.state["day"]) + 1
 	var cfg := _market()
+	# Take yesterday's news push off, let the price walk, then put today's push on (JS prices.js).
+	var before := {}
+	for id in metals().keys():
+		before[id] = News.event_multiplier(gs, String(id))
+	News.roll_news_day(gs)
 	for id in metals().keys():
 		var metal: Dictionary = metals()[id]
 		var base := float(metal["pricePerKg"])
-		var now := float(gs.state["prices"][id])
+		var now := float(gs.state["prices"][id]) / float(before[id])
 		var step := now * float(metal["volatility"]) * float(cfg["swing"]) * _wobble()
 		var pull := (base - now) * float(cfg["pullToBase"])
-		var next := minf(base * CAP_FACTOR, maxf(base * FLOOR_FACTOR, now + step + pull))
+		var next := minf(base * CAP_FACTOR, maxf(base * FLOOR_FACTOR, (now + step + pull) * News.event_multiplier(gs, String(id))))
 		gs.state["prices"][id] = roundf(next * 10.0) / 10.0
 		var h: Array = gs.state["priceHistory"][id]
 		h.append(gs.state["prices"][id])

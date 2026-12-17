@@ -82,6 +82,67 @@ static func stove_effects(gs: Node) -> Dictionary:
 	var lvl := clampi(int(gs.state["upgrades"]["stove"]), 1, levels.size() - 1)
 	return levels[lvl]["effects"]
 
+# ---- cable stripping (port of src/minigames/stripping.js logic + nextCableToStrip) ----
+
+# The next single cable to strip: the one with the most copper first.
+static func next_cable_to_strip(gs: Node) -> String:
+	var best := ""
+	var best_cu := -1.0
+	for e in gs.state["inventory"]:
+		var id := String(e["item"])
+		if not is_cable(id):
+			continue
+		var cu := float(_items()[id].get("contains", {}).get("copper", 0.0))
+		if cu > best_cu:
+			best_cu = cu
+			best = id
+	return best
+
+static func strip_tool(gs: Node) -> Dictionary:
+	var levels: Array = GameData.load_data("upgrades")["UPGRADES"]["strippingBench"]["levels"]
+	var lvl := clampi(int(gs.state["upgrades"]["strippingBench"]), 1, levels.size() - 1)
+	return levels[lvl]["effects"]
+
+# Minigame settings for one cable: default + byItem, widened/sped up by the bench tool (band capped at 0.6).
+static func strip_config(gs: Node, item_id: String) -> Dictionary:
+	var all: Dictionary = GameData.load_data("minigames")["STRIPPING"]
+	var cfg: Dictionary = (all["default"] as Dictionary).duplicate()
+	cfg.merge((all["byItem"] as Dictionary).get(item_id, {}), true)
+	var tool: Dictionary = strip_tool(gs).get("minigame", {"bandMult": 1, "speedMult": 1})
+	cfg["sweetWidth"] = minf(0.6, float(cfg["sweetWidth"]) * float(tool["bandMult"]))
+	cfg["seconds"] = float(cfg["seconds"]) / float(tool["speedMult"])
+	cfg["segments"] = int(all["segments"])
+	cfg["waves"] = float(all["waves"])
+	return cfg
+
+# slices: Array of "good" | "shallow" | "deep" -> {grade: "bright"|"nicked", quality, yieldMult}.
+static func strip_verdict(slices: Array) -> Dictionary:
+	var all: Dictionary = GameData.load_data("minigames")["STRIPPING"]
+	var n := maxi(1, slices.size())
+	var deep := float(slices.count("deep")) / n
+	return {
+		"grade": "nicked" if deep > float(all["nickLimit"]) else "bright",
+		"quality": float(slices.count("good")) / n,
+		"yieldMult": maxf(0.0, 1.0 - float(slices.count("shallow")) / n * float(all["shallowLoss"])),
+	}
+
+# Turns one cable into metal using the verdict: bright copper if clean, burnt if nicked, less if insulation stayed on,
+# then the bench tool's copperYield bonus. Returns the metal you got.
+static func strip_with_result(gs: Node, item_id: String, result: Dictionary) -> Dictionary:
+	var copper_as := "copper_bright" if result["grade"] == "bright" else "copper_burnt"
+	var got := process_cable(gs, item_id, 1, copper_as)
+	if got.has(copper_as):
+		var lost := float(got[copper_as]) * (1.0 - float(result["yieldMult"]))
+		if lost > 0.0 and gs.remove_metal(copper_as, lost):
+			got[copper_as] = float(got[copper_as]) - lost
+		var bonus := float(got.get("copper_bright", 0.0)) * (float(strip_tool(gs).get("copperYield", 1.0)) - 1.0)
+		if bonus > 0.0:
+			gs.add_metal("copper_bright", bonus)
+			got["copper_bright"] = float(got["copper_bright"]) + bonus
+		elif bonus < 0.0 and gs.remove_metal("copper_bright", -bonus):
+			got["copper_bright"] = float(got["copper_bright"]) + bonus
+	return got
+
 # New in Godot (extraction is not built yet): every piece in the raid bag goes into the stash. Returns the piece count.
 static func unload_bag(gs: Node) -> int:
 	var bag: Array = gs.state["bag"]

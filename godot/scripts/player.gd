@@ -17,6 +17,8 @@ const LedgeScript := preload("res://scripts/player_ledge.gd")
 const LeanScript := preload("res://scripts/player_lean.gd")
 const SlideScript := preload("res://scripts/player_slide.gd")
 const LadderScript := preload("res://scripts/player_ladder.gd")
+const PlayerStealthScript := preload("res://scripts/player_stealth.gd")
+const StealthEyeScript := preload("res://scripts/stealth_eye.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -87,6 +89,15 @@ var aimed: InteractableScript:
 	get:
 		return interactor.aimed if interactor != null else null
 
+# Stealth (#526): scripts/player_stealth.gd keeps `visibility`, `noise` and `light` (0..1) up to date; stealth_eye.gd shows them.
+var stealth: Node
+var stealth_visibility: float:
+	get: return stealth.visibility if stealth != null else 0.0
+var stealth_noise: float:
+	get: return stealth.noise if stealth != null else 0.0
+var stealth_light: float:
+	get: return stealth.light if stealth != null else 0.0
+
 @onready var _shape: CollisionShape3D = $CollisionShape3D
 @onready var _head: Node3D = $Head
 @onready var _camera: Camera3D = $Head/Camera3D
@@ -128,6 +139,13 @@ func _setup_interaction() -> void:
 	var bag_window := BagWindowScript.new()
 	bag_window.name = "BagWindow"
 	add_child(bag_window)
+	stealth = PlayerStealthScript.new()
+	stealth.name = "Stealth"
+	add_child(stealth)
+	var eye := StealthEyeScript.new()
+	eye.name = "StealthEye"
+	add_child(eye)
+	eye.setup(stealth)
 
 func _load_numbers() -> void:
 	_cfg = GameData.load_data("player")["PLAYER"] as Dictionary
@@ -475,6 +493,7 @@ func _physics_process(delta: float) -> void:
 			_dip = minf(_land_dip, _land_dip * drop / 1.5)
 			var ps := _raid_sounds("player")  # the landing is the loudest step (placeSounds.js footstep)
 			_step_sound(float(ps["landVolume"]) * minf(1.6, 0.6 + drop * 0.35))
+			stealth.report_landing()  # a landing is the loudest thing you do
 	if on_floor or global_position.y > _peak_y:
 		_peak_y = global_position.y  # highest point of this jump or fall
 	_was_on_floor = on_floor
@@ -567,6 +586,22 @@ func _try_slide(by_ctrl: bool) -> bool:
 	if not by_ctrl:
 		_crouch_toggle = true  # afterwards you stay crouched (C is a toggle)
 	return true
+
+# What the stealth numbers need to know about you right now (read by player_stealth.gd every frame).
+func stealth_state() -> Dictionary:
+	var climbing: bool = ladder_active
+	return {
+		"crouched": _crouched or _crouch_toggle,
+		"slide": _slide.active,
+		"torch": _flashlight.visible,   # a dropped torch has its own beam and is not "yours" any more
+		"speed": Vector2(velocity.x, velocity.z).length(),
+		"run_speed": _run_speed,
+		"on_floor": is_on_floor(),
+		"ledge": _ledge.active,
+		"climbing": climbing,
+		"climb_moving": climbing and absf(_axis("move_back", "move_forward")) > 0.0,
+		"panting": 1.0 - _stamina if _winded else 0.0,  # out of breath after a sprint: loud even standing still
+	}
 
 # Where the camera is in the world (the leaned head, bob and step easing included): guards will look at this.
 func head_world_position() -> Vector3:

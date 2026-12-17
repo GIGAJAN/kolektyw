@@ -1,0 +1,266 @@
+# A railway guard that WALKS (#538): a CharacterBody3D with the guard model (scenes/npc/railway_guard.tscn) as a child, a
+# capsule collider (radius 0.3, height 1.8) and a NavigationAgent3D that follows the baked walkable mesh. No brain yet:
+# he walks a looping route of points, stops at some and looks around. The brain (#539) takes the wheel through the API:
+#   go_to(point, run)     walk or run to a point and stop there (signal `arrived`)
+#   stop()                stand still (pose idle) until told otherwise
+#   resume_route(nearest) go back to the beat, to the nearest route point (default) or the one he was heading for
+#   is_arrived()          has he reached the point he was sent to (a route point or a go_to point)
+#   set_running(on)       walk speed / run speed (and the walk / run animation) while patrolling or going somewhere
+#   signals               waypoint_reached(index), arrived, stuck_skipped(index)
+# MULTIPLAYER LATER: movement and route logic should run on the HOST only. `drive_enabled` = false makes this node a
+# puppet (it never moves itself; a client would just copy the host's position, yaw and `state`). No networking here.
+# Facing: his forward is -Z (the model's), so rotation.y = atan2(-dir.x, -dir.z). Numbers: data/depot6/guards.json.
+# Test: test/guard_patrol_test.gd. Not handled yet: stairs (the capsule does not climb steps; the brain's job if it needs them).
+class_name GuardPatrol
+extends CharacterBody3D
+
+signal waypoint_reached(index: int)
+signal arrived
+signal stuck_skipped(index: int)
+
+const GUARD_SCENE := preload("res://scenes/npc/railway_guard.tscn")
+const WORLD_MASK := 1     # what he walks on and bumps into (physics layer "world")
+const GUARD_LAYER := 2    # his own layer: rays and the player's body do not hit him yet (the brain decides when they should)
+const RADIUS := 0.3       # = the navmesh agent (shells.json "nav")
+const HEIGHT := 1.8
+
+var guard_id := ""
+var variant := "kaban"
+var walk_speed := 1.05
+var run_speed := 2.25
+var route: Array = []         # [{pos: Vector3, pause: float, yaw: float (radians, NAN = keep heading)}]
+var start_index := 0
+var torch_on := true
+var drive_enabled := true     # false = a puppet: it does not move itself (see the header)
+var tuning := {}
+var model: RailwayGuard
+var agent: NavigationAgent3D
+var stuck_count := 0          # how many times he gave up a point (the test and the debug print read it)
+var visits := {}              # route index -> how many times he got there
+
+var _state := "patrol"        # patrol | pause | goto | hold
+var _idx := 0
+var _speed := 1.05
+var _running := false
+var _target := Vector3.ZERO
+var _arrived := false
+var _pause_left := 0.0
+var _pause_yaw := NAN
+var _stuck_ref := Vector3.ZERO
+var _stuck_t := 0.0
+
+## Builds a guard from one entry of data/depot6/guards.json ("tuning" = the shared numbers). Add him to the tree afterwards.
+static func create(def: Dictionary, tuning_cfg: Dictionary, night := true) -> GuardPatrol:
+	var g := GuardPatrol.new()
+	g.guard_id = String(def.get("id", ""))
+	g.name = "Guard" + g.guard_id
+	g.variant = String(def.get("variant", "kaban"))
+	g.walk_speed = float(def.get("speed", 1.05))
+	g.run_speed = float(def.get("runSpeed", 2.25))
+	g.start_index = int(def.get("start", 0))
+	g.tuning = tuning_cfg
+	g.torch_on = night
+	for p in def.get("route", []):
+		var yaw := NAN
+		if p.has("look_yaw"):
+			yaw = deg_to_rad(float(p["look_yaw"]))
+		g.route.append({"pos": Vector3(float(p["x"]), 0.0, float(p["z"])), "pause": float(p.get("pause_s", 0.0)), "yaw": yaw})
+	return g
+
+func _ready() -> void:
+	add_to_group("guard")
+	collision_layer = 1 << (GUARD_LAYER - 1)
+	collision_mask = WORLD_MASK
+	floor_snap_length = 0.2
+	var shape := CapsuleShape3D.new()
+	shape.radius = RADIUS
+	shape.height = HEIGHT
+	var col := CollisionShape3D.new()
+	col.name = "Collider"
+	col.shape = shape
+	col.position = Vector3(0.0, HEIGHT / 2.0, 0.0)
+	add_child(col)
+	agent = NavigationAgent3D.new()
+	agent.name = "NavAgent"
+	agent.radius = RADIUS
+	agent.height = HEIGHT
+	agent.path_desired_distance = float(tuning.get("pathDesired", 0.35))
+	agent.target_desired_distance = float(tuning.get("arriveRadius", 0.5))
+	agent.avoidance_enabled = false
+	add_child(agent)
+	model = GUARD_SCENE.instantiate() as RailwayGuard
+	model.variant = variant
+	add_child(model)
+	model.set_torch(torch_on)
+	_speed = walk_speed
+	_idx = clampi(start_index, 0, maxi(route.size() - 1, 0))
+	if not route.is_empty():
+		global_position = _snap(route[_idx].pos) + Vector3(0.0, 0.05, 0.0)
+		_go_to_waypoint()
+
+# --- API for the brain ---------------------------------------------------------------------------------
+
+func go_to(point: Vector3, run := false) -> void:
+	_state = "goto"
+	_running = run
+	_speed = run_speed if run else walk_speed
+	_set_target(point)
+	_play_move()
+
+func stop() -> void:
+	_state = "hold"
+	_arrived = false
+	model.play("idle")
+
+## Back to the beat: to the nearest route point (nearest = true) or to the one he was heading for before.
+func resume_route(nearest := true) -> void:
+	if route.is_empty():
+		return
+	if nearest:
+		var best := INF
+		for i in route.size():
+			var d := _flat(route[i].pos - global_position).length()
+			if d < best:
+				best = d
+				_idx = i
+	_running = false
+	_speed = walk_speed
+	_go_to_waypoint()
+
+func set_running(on: bool) -> void:
+	_running = on
+	_speed = run_speed if on else walk_speed
+	if _state == "patrol" or _state == "goto":
+		_play_move()
+
+func is_arrived() -> bool:
+	return _arrived
+
+func get_state() -> String:
+	return _state
+
+func current_index() -> int:
+	return _idx
+
+func forward() -> Vector3:
+	return -global_basis.z
+
+func eye_position() -> Vector3:
+	return global_position + Vector3(0.0, model.eye_height(), 0.0)
+
+# --- movement ------------------------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	if drive_enabled:
+		step(delta)
+
+## One movement step. _physics_process calls it with the physics step; tests call it by hand (with drive_enabled = false).
+func step(dt: float) -> void:
+	match _state:
+		"pause":
+			_step_pause(dt)
+		"hold":
+			_slow_down(dt)
+		_:
+			_step_walk(dt)
+	velocity.y -= float(tuning.get("gravity", 9.8)) * dt
+	move_and_slide()
+	if is_on_floor() and velocity.y < 0.0:
+		velocity.y = 0.0
+	if _state == "patrol" or _state == "goto":
+		_watch_stuck(dt)
+
+func _step_walk(dt: float) -> void:
+	var pos := global_position
+	if _flat(_target - pos).length() <= float(tuning.get("arriveRadius", 0.5)) or agent.is_navigation_finished():
+		_reached()
+		return
+	var to := _flat(agent.get_next_path_position() - pos)
+	if to.length() < 0.02:
+		_slow_down(dt)
+		return
+	var dir := to.normalized()
+	var diff := angle_difference(rotation.y, atan2(-dir.x, -dir.z))
+	var turn := float(tuning.get("turnRate", 4.0)) * dt
+	rotation.y += clampf(diff, -turn, turn)
+	# Slow down while he is still turning, so he does not walk sideways round a corner.
+	var align := clampf(1.0 - absf(diff) / (PI / 2.0), 0.0, 1.0)
+	var hv := Vector2(velocity.x, velocity.z).move_toward(Vector2(dir.x, dir.z) * _speed * align, float(tuning.get("accel", 4.0)) * dt)
+	velocity.x = hv.x
+	velocity.z = hv.y
+
+func _step_pause(dt: float) -> void:
+	_slow_down(dt)
+	if not is_nan(_pause_yaw):
+		var turn := float(tuning.get("turnRate", 4.0)) * dt
+		rotation.y += clampf(angle_difference(rotation.y, _pause_yaw), -turn, turn)
+	_pause_left -= dt
+	if _pause_left <= 0.0:
+		_next_waypoint()
+
+func _slow_down(dt: float) -> void:
+	var hv := Vector2(velocity.x, velocity.z).move_toward(Vector2.ZERO, float(tuning.get("accel", 4.0)) * dt)
+	velocity.x = hv.x
+	velocity.z = hv.y
+
+# He is at the point he was heading for.
+func _reached() -> void:
+	_arrived = true
+	if _state == "goto":
+		_state = "hold"
+		model.play("idle")
+		arrived.emit()
+		return
+	visits[_idx] = int(visits.get(_idx, 0)) + 1
+	waypoint_reached.emit(_idx)
+	var p: Dictionary = route[_idx]
+	if float(p.pause) > 0.0:
+		_state = "pause"
+		_pause_left = float(p.pause)
+		_pause_yaw = float(p.yaw)
+		model.play("look_around")
+	else:
+		_next_waypoint()
+
+func _next_waypoint() -> void:
+	_idx = (_idx + 1) % route.size()
+	_go_to_waypoint()
+
+func _go_to_waypoint() -> void:
+	_state = "patrol"
+	_set_target(route[_idx].pos)
+	_play_move()
+
+func _set_target(p: Vector3) -> void:
+	_target = _snap(p)
+	agent.target_position = _target
+	_arrived = false
+	_stuck_ref = global_position
+	_stuck_t = 0.0
+
+func _play_move() -> void:
+	model.play("run" if _running else "walk")
+	model.speed_scale = _speed / float(tuning.get("animRunSpeed" if _running else "animWalkSpeed", 1.0))
+
+# No progress for stuckSeconds: skip this point (debug builds say so).
+func _watch_stuck(dt: float) -> void:
+	_stuck_t += dt
+	if _flat(global_position - _stuck_ref).length() >= float(tuning.get("stuckDistance", 0.3)):
+		_stuck_ref = global_position
+		_stuck_t = 0.0
+	elif _stuck_t >= float(tuning.get("stuckSeconds", 4.0)):
+		stuck_count += 1
+		if OS.is_debug_build():
+			print("GUARD %s stuck at %s heading for %s (point %d), skipping" % [guard_id, global_position, _target, _idx])
+		stuck_skipped.emit(_idx)
+		if _state == "patrol":
+			_next_waypoint()
+		else:
+			stop()
+
+# The nearest spot on the walkable mesh.
+func _snap(p: Vector3) -> Vector3:
+	return NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, p)
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)

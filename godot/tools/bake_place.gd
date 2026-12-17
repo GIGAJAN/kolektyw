@@ -501,11 +501,13 @@ func _add_pickups() -> void:
 # place_setup.json "stations": cellar stash (wardrobe panel) and barrel stove, scripts that add their own interaction.
 func _add_cellar_stations() -> void:
 	var st := _setup.get("stations", {}) as Dictionary
-	for key in ["stash", "stove"]:
+	# To add a station: one line here + `"<key>": true` in place_setup.json "stations".
+	var scripts := {"stash": ["stash_panel", "Stash"], "stove": ["stove_station", "Stove"], "strip": ["strip_station", "StripBench"], "bed": ["bed_station", "Bed"], "radio": ["radio_station", "Radio"], "police": ["police_raid", "PoliceRaid"], "heat": ["heat_meter", "HeatMeter"]}
+	for key in scripts.keys():
 		if st.has(key):
 			var node := Node3D.new()
-			node.set_script(load("res://scripts/%s.gd" % ("stash_panel" if key == "stash" else "stove_station")))
-			_add(_root, node, "Stash" if key == "stash" else "Stove")
+			node.set_script(load("res://scripts/%s.gd" % scripts[key][0]))
+			_add(_root, node, scripts[key][1])
 
 # Props are plain glbs (not the place look): embed their textures in the glb (like place glbs) instead of PNGs beside it.
 func _ensure_props_import(files: PackedStringArray) -> void:

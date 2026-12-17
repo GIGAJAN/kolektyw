@@ -1,0 +1,117 @@
+# Headless test of the depot 6 loot (#404, data/depot6/loot.json, pickup_spawner.gd, cable_run.gd).
+#   godot --headless --path godot -s res://test/depot6_loot_test.gd
+# Checks: enough cables and loose pieces under place "depot6"; every cable snapped to a wall; every spot is inside a building
+# and clear of the hall props; the cables together weigh more than twice a bag; tearing one puts it in the bag and a new
+# visit no longer shows it. Prints "DEPOT6 LOOT OK" (exit 0) or "DEPOT6 LOOT FAIL: <reason>" (exit 1).
+extends SceneTree
+
+const GameData := preload("res://scripts/game_data.gd")
+const CableScript := preload("res://scripts/cable_run.gd")
+const PickupScript := preload("res://scripts/pickup_item.gd")
+
+var _fails: Array[String] = []
+
+func _initialize() -> void:
+	DirAccess.remove_absolute("user://save.json")
+	_run()
+
+func _check(ok: bool, why: String) -> void:
+	if not ok:
+		_fails.append(why)
+
+func _load() -> Node3D:
+	var b: Node3D = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
+	root.add_child(b)
+	await physics_frame
+	return b
+
+func _spots(b: Node3D) -> Array:
+	return b.get_node("Loot").get_children()
+
+func _run() -> void:
+	var gs := root.get_node("GameState")
+	var b := await _load()
+	var items: Dictionary = GameData.load_data("items")["ITEMS"]
+	var runs: Dictionary = GameData.load_data("cableSpots")["CABLE_SPOTS"]["runLength"]
+	var cables := []
+	var loose := []
+	for n in _spots(b):
+		if n is CableScript:
+			cables.append(n)
+		elif n is PickupScript:
+			loose.append(n)
+	_check(cables.size() >= 16 and cables.size() <= 20, "%d cables (want 16-20)" % cables.size())
+	_check(loose.size() >= 8 and loose.size() <= 12, "%d loose pieces (want 8-12)" % loose.size())
+	_check(GameData.load_data("depot6/loot")["depot6"].size() == cables.size() + loose.size(), "a spot of loot.json was not spawned")
+	var kg := 0.0
+	var bag: float = gs.bag_capacity()
+	for c in cables:
+		kg += float(items[c.item_id]["weightKg"])
+	_check(kg > 2.0 * bag and kg < 3.6 * bag, "cables weigh %.1f kg (bag %.1f): want 2-3.6 bags" % [kg, bag])
+	print("DEPOT6 LOOT: %d cables (%.1f kg = %.1f bags), %d loose" % [cables.size(), kg, kg / bag, loose.size()])
+
+	var rects := []  # the hall / building rectangles the loot must be in
+	for it in GameData.load_data("depot6/buildings")["ITEMS"]:
+		var r: Dictionary = it["rect"]
+		rects.append([String(it["id"]), Rect2(r["x0"], r["z0"], r["x1"] - r["x0"], r["z1"] - r["z0"])])
+	var prop_boxes := []
+	for id in b.halls["boxes"]:
+		prop_boxes.append_array(b.halls["boxes"][id])
+	for c in cables:
+		var tag := "cable %s at (%.1f, %.1f)" % [c.spot_id, c.position.x, c.position.z]
+		_check(c.snapped, tag + " did not snap to a wall")
+		_check(c.position.y == 0.0 and absf(c.normal.length() - 1.0) < 0.01, tag + " bad placement")
+		var inside := false
+		for r in rects:
+			inside = inside or (r[1] as Rect2).grow(0.4).has_point(Vector2(c.position.x, c.position.z))
+		_check(inside, tag + " is outside every building")
+		# footprint of the run along the wall, 0.5 m into the room
+		var along := Vector2(-c.normal.z, c.normal.x)
+		var half := float(runs.get(c.item_id, 1.7)) * 0.5
+		var ctr := Vector2(c.position.x, c.position.z) + Vector2(c.normal.x, c.normal.z) * 0.25
+		var fp := Rect2(ctr - Vector2(absf(along.x) * half + absf(c.normal.x) * 0.25, absf(along.y) * half + absf(c.normal.z) * 0.25), Vector2(absf(along.x) * half * 2.0 + absf(c.normal.x) * 0.5, absf(along.y) * half * 2.0 + absf(c.normal.z) * 0.5))
+		for bx in prop_boxes:
+			var s: Vector3 = bx[1]
+			var p: Vector3 = bx[0]
+			if p.y - s.y * 0.5 < 2.0 and p.y + s.y * 0.5 > 0.3 and Rect2(p.x - s.x * 0.5, p.z - s.z * 0.5, s.x, s.z).intersects(fp):
+				_fails.append(tag + " is covered by a prop at (%.1f, %.1f)" % [p.x, p.z])
+				break
+	for l in loose:
+		var tag := "piece %s at (%.1f, %.1f)" % [l.spot_id, l.position.x, l.position.z]
+		var inside := false
+		for r in rects:
+			inside = inside or (r[1] as Rect2).grow(-0.5).has_point(Vector2(l.position.x, l.position.z))
+		_check(inside, tag + " is not inside a building")
+		for bx in prop_boxes:
+			var s: Vector3 = bx[1]
+			var p: Vector3 = bx[0]
+			if p.y - s.y * 0.5 < 0.5 and Rect2(p.x - s.x * 0.5 - 0.4, p.z - s.z * 0.5 - 0.4, s.x + 0.8, s.z + 0.8).has_point(Vector2(l.position.x, l.position.z)):
+				_fails.append(tag + " is inside a prop at (%.1f, %.1f)" % [p.x, p.z])
+				break
+
+	# tearing one cable: into the bag, gone after a new visit
+	var pick = cables[0]
+	var before: float = gs.bag_weight()
+	var id: String = pick.spot_id
+	pick._on_used()
+	_check(is_equal_approx(gs.bag_weight() - before, float(items[pick.item_id]["weightKg"])), "tearing the cable did not fill the bag")
+	_check(gs.is_picked("depot6", id), "the cable was not marked picked")
+	_check(not gs.is_picked("depot", id), "picked state leaked into the old depot")
+	b.queue_free()
+	await process_frame
+	var b2 := await _load()
+	var n2 := 0
+	for n in _spots(b2):
+		if n.get("spot_id") == id:
+			n2 += 1
+	_check(n2 == 0, "a torn cable came back")
+	_check(_spots(b2).size() == cables.size() + loose.size() - 1, "wrong number of spots on the second visit")
+	b2.queue_free()
+	DirAccess.remove_absolute("user://save.json")
+	if _fails.is_empty():
+		print("DEPOT6 LOOT OK")
+		quit(0)
+	else:
+		for f in _fails:
+			print("DEPOT6 LOOT FAIL: ", f)
+		quit(1)
