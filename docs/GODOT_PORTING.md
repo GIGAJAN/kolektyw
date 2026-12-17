@@ -26,6 +26,7 @@ Postacie niezależne (strażnicy, kolejarz, pies) przenosimy 1:1 z kodu, nie pod
 - `materials/` materiały `.tres`
 - `data/` liczby do balansu (JSON)
 - `test/` testy; `test/smoke.gd` to test headless
+- `*.gd.uid`, `*.gdshader.uid`: stały numer pliku, który Godot 4.4+ tworzy obok skryptu/shadera. **Zawsze commitujcie go razem z nowym skryptem** (Godot zaleca); po przeniesieniu pliku przenieście i jego `.uid`.
 
 ## Kolory
 **Tylko z `Palette` (`godot/scripts/palette.gd`) i `godot/materials/`.** Nigdy surowy `Color(...)` w scenie czy skrypcie. Nowy kolor: najpierw tabela w `docs/MOODBOARD.md` (sekcja 2), potem `palette.gd` i materiał. Czego unikamy: `docs/MOODBOARD.md` sekcja 9 (żadnych jaskrawych kolorów poza ogniem i latarką).
