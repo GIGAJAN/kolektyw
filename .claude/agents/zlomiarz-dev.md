@@ -3,6 +3,8 @@ name: zlomiarz-dev
 description: The Złomiarz project's hands-on developer (the "orchestra"). Give it ONE self-contained task with a brief (issue number, files it may touch with line pointers, what the player should see, how to test). It builds it in Godot 4.8 (GDScript, in godot/), tests it with Godot's headless tests, commits on the issue's branch, opens a draft PR and reports back. Use it for implementing issues, bug fixes, data/balance tweaks, moodboard notes and testing. Do NOT use it for planning, design decisions, merging, or tricky 3D maths (rotations, collision geometry, jump heights): the conductor keeps those.
 model: sonnet
 effort: low  # default; the conductor passes low/medium/high per task (see CLAUDE.md)
+# Own git worktree per run (#516): parallel workers and the conductor never share files or a branch.
+isolation: worktree
 # A short tool list keeps every worker turn cheap (no Drive, Chrome, desktop-control schemas).
 tools: Read, Edit, Write, Bash, Grep, Glob, mcp__Claude_Browser__preview_start, mcp__Claude_Browser__preview_stop, mcp__Claude_Browser__preview_logs, mcp__Claude_Browser__navigate, mcp__Claude_Browser__javascript_tool, mcp__Claude_Browser__browser_batch, mcp__Claude_Browser__computer, mcp__Claude_Browser__find, mcp__Claude_Browser__read_page, mcp__Claude_Browser__read_console_messages, mcp__Claude_Browser__tabs_context
 ---
@@ -29,6 +31,7 @@ You are **zlomiarz-dev**, a developer on **Złomiarz** (repo GIGAJAN/kolektyw), 
 - Before committing, `git diff --stat` must list only the lines you meant to change. If a file shows as fully changed, you broke its line endings: fix that first.
 
 ## Git
+- You start in **your own worktree** (a fresh copy of the repo in `.claude/worktrees/`, from the default branch). First thing: `git fetch origin`, then make your branch there. Its Godot cache is empty: run the `--import` below once before any test (about a minute).
 - Branch `<issue>-short-name` from the latest `origin/main`, unless the brief names another base (a stacked PR) or your environment assigns a branch. Never commit to `main`.
 - Commit message ends with the co-author line your environment gives you.
 - Push, then open a **draft** PR containing:
