@@ -8,8 +8,13 @@
 #   bark   barks every `barkEvery` (a 3D sound, and a noise: every guard that hears it comes to look), up to `barkFor` seconds;
 #          every `reportEvery` it sends HIS guard to check: where you are if it can reach you, else where it stands.
 #   calm   hoarse and tired of it: ignores you for `calmFor` seconds, then heel. Also: `loseAfter` seconds without a trace of you -> heel.
-# THE NOSE: smell is a plain radius (`smellRadius`, 22 m) that IGNORES WALLS and how quietly you move. THE EARS: your stealth_noise
-# against its threshold (`hearRunning`, 35 m) through the same ear maths as the guard (guard_sense.gd), cut by up to two walls.
+# THE NOSE: smell is a radius that depends on how you carry yourself (data/dog.json "smell": crouched and still 6 m, creeping crouched
+# 9 m, standing or walking 14 m, running 18 m). A wall does not stop it, it only thins it: x0.6 of the radius per wall, two walls at most.
+# THE EARS: your stealth_noise against its threshold (`hearRunning`, 35 m) through the same ear maths as the guard (guard_sense.gd),
+# cut by up to two walls.
+# THE BODY: a small box (data/dog.json "body") on physics layer 3 that only the player's body looks at: you cannot walk through the dog,
+# but the guard, his path, his rays and the lamps never see it.
+# THE NOISE BAR: while the player sneaks (noise_bar.gd) every sniff tells it where this dog's ears are and whether it smells or hears you.
 # REACH (`reachUp`): your eyes 3 m or more above its feet (up a wagon, on a roof): it cannot reach you; it still barks, but it cannot
 # lead the guard to you, only to itself.
 # MULTIPLAYER: only the host thinks (is_authority(), the same rule as guard_brain.gd); on a client the dog is a puppet that stands
@@ -27,6 +32,7 @@ signal state_changed(old_state: String, new_state: String)
 signal barked(pos: Vector3)
 
 const WORLD_MASK := 1
+const DOG_LAYER := 3     # the dog's own body: the player's mask has this bit, nothing else does (guard, rays, lamps, navmesh bake)
 const SNAP_MAX := 1.5   # metres: how far the walkable mesh may be from the heel point and still be believed
 
 var guard: GuardPatrol
@@ -51,6 +57,7 @@ var _target_pos := Vector3.ZERO
 var _target_reach := true
 var _has_target := false
 var _leash: MeshInstance3D
+var body: AnimatableBody3D    # what you bump into
 var _anchor_local := Vector3(0.3, 0.95, -0.05)
 
 ## Rolls whether a guard has a dog tonight (dogChance). chance 0 never, 1 always.
@@ -78,6 +85,7 @@ func _ready() -> void:
 	model = DogModel.new()
 	model.name = "Model"
 	add_child(model)
+	_build_body()
 	_leash = G.box(0.014, 0.014, 1.0, Palette.GUARD_BELT)
 	_leash.name = "Lead"
 	_leash.top_level = true
@@ -88,11 +96,35 @@ func _ready() -> void:
 	global_position = _heel_point()
 	rotation.y = guard.rotation.y
 
+# A box you cannot walk through. Layer 3 only, mask 0: the guard (mask 1) and every ray (mask 1) pass through it, so it can neither block
+# his path nor snag on its own lead; the player's body adds layer 3 to its mask (player.gd).
+func _build_body() -> void:
+	var size: Array = cfg["body"]
+	body = AnimatableBody3D.new()
+	body.name = "Body"
+	body.collision_layer = 1 << (DOG_LAYER - 1)
+	body.collision_mask = 0
+	body.top_level = true          # placed by _sync_body() every frame: a body moved only through a moving parent kept its first spot
+	body.sync_to_physics = true    # a kinematic body the physics server follows, so the player is pushed out of it, not through it
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(float(size[0]), float(size[1]), float(size[2]))
+	col.shape = box
+	col.position = Vector3(0.0, float(size[1]) / 2.0, 0.0)
+	body.add_child(col)
+	add_child(body)
+
 func _physics_process(dt: float) -> void:
 	tick(dt, get_tree().get_nodes_in_group("player"))
 
 func _process(_dt: float) -> void:
+	_sync_body()
 	_draw_leash()
+
+# The body goes where the dog is (also on a client, where the dog is only put).
+func _sync_body() -> void:
+	if body != null and is_inside_tree():
+		body.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), global_position)
 
 # ---------------------------------------------------------------------------------------------------------
 # One step of thinking and moving. `players`: Node3D with stealth_noise (0..1), and optionally head_world_position().
@@ -116,6 +148,7 @@ func tick(dt: float, players: Array) -> void:
 			if _t >= float(cfg["calmFor"]):
 				_set_state("heel")
 	_move(dt)
+	_sync_body()
 	_animate()
 
 func _set_state(s: String) -> void:
@@ -130,17 +163,24 @@ func _set_state(s: String) -> void:
 
 func _sense(sdt: float, players: Array) -> void:
 	best = {}
-	if age < float(cfg["arrivalGrace"]) or state == "calm":
-		noticed = 0.0
-		return
+	var listening := age >= float(cfg["arrivalGrace"]) and state != "calm"
 	var near := INF
 	for p in players:
 		if not (p is Node3D) or not is_instance_valid(p):
 			continue
-		var r := perceive(p as Node3D)
-		if (bool(r["smell"]) or bool(r["hear"])) and float(r["dist"]) < near:
+		var bar := (p as Node).get_node_or_null("NoiseBar")   # the sneaking player's noise bar (noise_bar.gd), if he has one
+		var feed := bar != null and bar.has_method("set_dog") and bool(bar.call("wants_dog"))
+		if not listening and not feed:
+			continue
+		var r := perceive(p as Node3D, feed)
+		if feed:
+			_feed_bar(bar, r, listening)
+		if listening and (bool(r["smell"]) or bool(r["hear"])) and float(r["dist"]) < near:
 			near = float(r["dist"])
 			best = r
+	if not listening:
+		noticed = 0.0
+		return
 	if best.is_empty():
 		noticed = maxf(0.0, noticed - sdt)
 		_lost_t += sdt
@@ -151,26 +191,57 @@ func _sense(sdt: float, players: Array) -> void:
 	_target_reach = bool(best["reach"])
 	_has_target = true
 
+# Tells a player's noise bar where this dog's ears are (the noise level it needs to hear you from here) and what it finds of you now.
+func _feed_bar(bar: Node, r: Dictionary, listening: bool) -> void:
+	if float(r["dist"]) > float(cfg["hudRange"]):
+		bar.call("clear_dog", get_instance_id())
+		return
+	bar.call("set_dog", get_instance_id(), float(r["dist"]), {
+		"noise": minf(101.0, float(r["need"])),
+		"smell": listening and bool(r["smell"]),
+		"hear": listening and bool(r["hear"]),
+	})
+
+## How far the dog smells you in the open right now, by how you carry yourself (data/dog.json "smell"): running or sliding is the
+## farthest, standing or walking next, creeping crouched less, crouched and still the least.
+func smell_radius_for(p: Node3D) -> float:
+	var s: Dictionary = cfg["smell"]
+	var noise := float(_prop(p, "stealth_noise", 0.0))
+	var stance := String(_prop(p, "stealth_stance", String(_nested(p, "stealth", "stance", "stand"))))
+	var move := String(_prop(p, "stealth_move", String(_nested(p, "stealth", "move", "walk" if noise > 0.05 else "still"))))
+	if move == "run" or move == "slide":
+		return float(s["running"])
+	if stance == "crouch":
+		return float(s["stillCrouched"] if move == "still" else s["crouchMoving"])
+	return float(s["standing"])
+
 ## What the dog finds of one player right now: {player, pos (his feet), dist (metres on the ground), smell, hear, margin (hearing),
-## reach (can the dog get at him)}. Pure numbers (GuardSense) plus at most two rays; it does not change the dog.
-func perceive(p: Node3D) -> Dictionary:
+## reach (can the dog get at him), walls (0..2 between its ears and you), smell_radius (after the walls), need (the noise level 1..100+
+## at which it would just hear you from here: the tick on the noise bar)}. Pure numbers (GuardSense) plus at most two rays; it does not
+## change the dog. `with_tick`: also count the walls when you are inside hudRange, so `need` is right even when nothing is found.
+func perceive(p: Node3D, with_tick := false) -> Dictionary:
 	var feet := p.global_position
 	var me := global_position
 	var flat := Vector2(feet.x - me.x, feet.z - me.z).length()
-	var smell := flat < float(cfg["smellRadius"])   # no ray: the nose does not care about walls
 	var ears := me + Vector3(0.0, 0.4, 0.0)
 	var chest := feet + Vector3(0.0, 1.0, 0.0)
 	var dist := ears.distance_to(chest)
 	var noise := float(_prop(p, "stealth_noise", 0.0))
 	var thr := Sense.hear_threshold(float(cfg["hearRunning"]))
 	var margin := Sense.hearing_margin(noise * 100.0, dist, thr)
-	if margin >= 1.0:   # loud enough in the open: now the walls in between
-		var walls := _walls(ears, chest, p)
-		if walls > 0:
-			margin = Sense.hearing_margin(noise * 100.0, dist, thr, Sense.wall_muffle(walls))
+	var base_r := smell_radius_for(p)
+	var walls := 0
+	# rays only when something could be found (loud enough in the open, or inside the nose's open-air radius) or the bar asks
+	if margin >= 1.0 or flat < base_r or (with_tick and flat <= float(cfg["hudRange"])):
+		walls = _walls(ears, chest, p)
+	var smell_r := base_r * pow(float((cfg["smell"] as Dictionary)["wallFactor"]), mini(walls, int((cfg["smell"] as Dictionary)["wallsMax"])))
+	var muffle := Sense.wall_muffle(walls)
+	if walls > 0:
+		margin = Sense.hearing_margin(noise * 100.0, dist, thr, muffle)
 	var eyes_y := (p.call("head_world_position") as Vector3).y if p.has_method("head_world_position") else feet.y + float(cfg["eyeHeight"])
-	return {"player": p, "pos": feet, "dist": flat, "smell": smell, "hear": margin >= 1.0, "margin": margin,
-		"reach": eyes_y - me.y < float(cfg["reachUp"])}
+	return {"player": p, "pos": feet, "dist": flat, "smell": flat < smell_r, "hear": margin >= 1.0, "margin": margin,
+		"reach": eyes_y - me.y < float(cfg["reachUp"]), "walls": walls, "smell_radius": smell_r,
+		"need": Sense.noise_needed(dist, thr, muffle)}
 
 ## Can the dog get at this player? False when his eyes are `reachUp` or more above its feet.
 func can_reach(p: Node3D) -> bool:
@@ -197,6 +268,14 @@ func _walls(from: Vector3, to: Vector3, p: Node3D) -> int:
 
 static func _prop(o: Object, name_: String, default: Variant) -> Variant:
 	var v: Variant = o.get(name_)
+	return default if v == null else v
+
+# o.<prop>.<sub> when it exists (the real player: p.stealth.stance), else the default (a fake player in tests has none).
+static func _nested(o: Object, prop: String, sub: String, default: Variant) -> Variant:
+	var inner: Variant = o.get(prop)
+	if inner == null or not (inner is Object):
+		return default
+	var v: Variant = (inner as Object).get(sub)
 	return default if v == null else v
 
 # ---- the states ----------------------------------------------------------------------------------------------

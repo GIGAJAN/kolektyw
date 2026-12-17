@@ -3,8 +3,10 @@
 # A small world (a floor, a wall, a flat walkable mesh), a guard with a brain and a dog, and a fake player (a Node3D with the stealth_*
 # numbers the real player feeds). Guard, brain and dog are stepped BY HAND at a fixed step (no waiting).
 # Cases: (0) the dice (dogChance 0 / 1 / seeded), the model, the voice; (1) the dog walks at his heel, also when he runs;
-# (2) a still, dark player 15 m away BEHIND A WALL: the dog smells him, whines, barks, and the guard (who sees and hears nothing) is
-# sent to the spot; (3) 30 m away it smells nothing, but a RUNNING player 33 m away is heard, and a wall in between dulls that;
+# (2) a standing, dark player 6.5 m away BEHIND A WALL: the dog smells him (a wall only thins scent), whines, barks, and the guard (who
+# sees and hears nothing) is sent to the spot; the nose's reach by posture (crouched still 6 m, crouched moving 9 m, standing 14 m,
+# running 18 m), 0.6x per wall, two walls at most; 30 m away it smells nothing, but a RUNNING player 33 m away is heard, and a wall in
+# between dulls that (3); (2b) its body: a player's body stops against the dog, a guard's does not; (2c) the noise bar's feed;
 # (4) reachUp: a player up on a roof is smelled but out of reach: the dog does not strain, the guard is sent to the DOG; (5) the fit of
 # barking ends: tired -> calm -> heel; a player who leaves -> heel; (6) the host gate; (7) depot 6 itself: dogChance 1 gives every guard
 # a dog that follows him over the real mesh, dogChance 0 gives none.
@@ -13,6 +15,7 @@ extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const Sound := preload("res://scripts/npc/dog_sound.gd")
+const NoiseBarScript := preload("res://scripts/noise_bar.gd")
 const TIMEOUT_MS := 40000
 
 class FakePlayer extends Node3D:
@@ -20,6 +23,12 @@ class FakePlayer extends Node3D:
 	var stealth_noise := 0.0
 	var stealth_light := 0.0
 	var stealth_move := "still"
+	var stealth_stance := "stand"
+
+# What the noise bar reads from the player's stealth node.
+class FakeSrc extends Node:
+	var stance := "crouch"
+	var noise := 0.1
 
 class Rig extends RefCounted:
 	var guard: GuardPatrol
@@ -31,6 +40,7 @@ class Rig extends RefCounted:
 var _fails: Array[String] = []
 var _root: Node3D
 var _wall: StaticBody3D
+var _wall2: StaticBody3D
 var _dt := 1.0 / 60.0
 
 func _initialize() -> void:
@@ -59,6 +69,9 @@ func _run() -> void:
 	_case_model_and_voice()
 	await _case_heel()
 	await _case_smell_through_wall()
+	await _case_smell_by_posture()
+	await _case_body()
+	await _case_noise_bar()
 	await _case_hearing()
 	await _case_reach()
 	await _case_fit_and_lose()
@@ -92,7 +105,7 @@ func _case_dice() -> void:
 	_check(float(GameData.load_data("dog")["DOG"]["chance"]) == float(GameData.load_data("guards")["GUARD_TUNING"]["dogChance"]), "dog.json chance differs from guards.json dogChance")
 	var d: Dictionary = GameData.load_data("dog")["DOG"]
 	var g: Dictionary = GameData.load_data("guards")["DOG_TUNING"]
-	_check(float(d["smellRadius"]) == float(g["smellRadius"]) and float(d["leashMax"]) == float(g["leashMax"]) and float(d["followDistance"]) == float(g["followDistance"]), "dog.json numbers differ from DOG_TUNING")
+	_check(not d.has("smellRadius") and float(d["smell"]["standing"]) < float(g["smellRadius"]) and float(d["leashMax"]) == float(g["leashMax"]) and float(d["followDistance"]) == float(g["followDistance"]), "dog.json numbers differ from DOG_TUNING (the smell is balanced on purpose: no flat smellRadius, standing radius under the old 22)")
 
 func _case_model_and_voice() -> void:
 	var m := DogModel.new()
@@ -150,6 +163,12 @@ func _build_world() -> void:
 	_wall.add_child(ws)
 	_wall.position = Vector3(300, 2, 0)   # parked away; moved between the dog and the player when a case wants it
 	_root.add_child(_wall)
+	_wall2 = StaticBody3D.new()
+	var ws2 := CollisionShape3D.new()
+	ws2.shape = wb
+	_wall2.add_child(ws2)
+	_wall2.position = Vector3(300, 2, 10)
+	_root.add_child(_wall2)
 	var nm := NavigationMesh.new()
 	nm.vertices = PackedVector3Array([Vector3(-90, 0, -90), Vector3(90, 0, -90), Vector3(90, 0, 90), Vector3(-90, 0, 90)])
 	nm.add_polygon(PackedInt32Array([0, 1, 2, 3]))
@@ -263,10 +282,10 @@ func _case_smell_through_wall() -> void:
 	for i in 60:
 		_step(r, [])
 	_check(r.guard.global_position.length() < 0.6, "(2) the guard did not stand at the origin: %s" % r.guard.global_position)
-	await _move_wall(Vector3(0, 2, -8))
-	var p := _player(Vector3(0, 0, -15))   # still, dark, 15 m ahead, a wall between: the man sees and hears nothing
+	await _move_wall(Vector3(0, 2, -3))
+	var p := _player(Vector3(0, 0, -6.5))   # standing still, dark, 6.5 m ahead, a wall between: the man sees and hears nothing
 	var t := _steps(r, [p], 6.0, func(): return r.dog.barks >= 1)
-	_check(t > 0.0, "(2) the dog never barked at a player 15 m away behind a wall (state %s, noticed %.2f)" % [r.dog.state, r.dog.noticed])
+	_check(t > 0.0, "(2) the dog never barked at a player 6.5 m away behind a wall (state %s, noticed %.2f)" % [r.dog.state, r.dog.noticed])
 	_check(r.seen.size() >= 2 and r.seen[0] == "alert" and r.seen[1] == "bark", "(2) the dog should go alert, then bark (saw %s)" % str(r.seen))
 	_check(t > 1.5, "(2) the dog barked after only %.2f s: it should whine and strain first (alertFor)" % t)
 	_check(r.dog.model.mode == "bark" or r.dog.model.mode == "walk", "(2) a barking dog should play the bark (is %s)" % r.dog.model.mode)
@@ -291,15 +310,160 @@ func _case_smell_through_wall() -> void:
 	_steps(plain, [p], 8.0)
 	_check(plain.brain.state == "patrol", "(2) a guard with no dog should not notice a still dark player behind a wall (is %s)" % plain.brain.state)
 	await _free(plain)
-	# outside the nose's reach (22 m): nothing
+	# outside the nose's reach (even a runner is smelled only to 18 m): nothing
 	var r2 := await _rig([[40.0, 0.0, 1000.0]])
 	var p3 := _player(Vector3(40, 0, -30))
 	_steps(r2, [p3], 5.0)
-	_check(r2.dog.state == "heel" and r2.dog.barks == 0, "(2) a still player 30 m away should not be smelled (state %s)" % r2.dog.state)
-	_check(not bool(r2.dog.perceive(p3)["smell"]), "(2) 30 m is outside the smell radius")
+	_check(r2.dog.state == "heel" and r2.dog.barks == 0, "(2) a standing player 30 m away should not be smelled (state %s)" % r2.dog.state)
+	_check(not bool(r2.dog.perceive(p3)["smell"]), "(2) 30 m is outside the smell radius (standing 14 m)")
 	await _move_wall(Vector3(300, 2, 0))
 	await _free(r2)
 	p3.queue_free()
+	p.queue_free()
+	await _free(r)
+
+# ---- 2a. how far the nose reaches, by posture and walls ---------------------------------------------------------------
+
+func _smells(r: Rig, p: FakePlayer, z: float) -> bool:
+	p.global_position = Vector3(0, 0, z)
+	return bool(r.dog.perceive(p)["smell"])
+
+func _case_smell_by_posture() -> void:
+	var r := await _rig([[0.0, 0.0, 1000.0]])
+	for i in 60:
+		_step(r, [])
+	var sm: Dictionary = r.dog.cfg["smell"]
+	_check(float(sm["stillCrouched"]) < float(sm["crouchMoving"]) and float(sm["crouchMoving"]) < float(sm["standing"]) and float(sm["standing"]) < float(sm["running"]), "(2a) smell radii should grow: still crouched < crouched moving < standing < running")
+	var p := _player(Vector3(0, 0, -50))
+	# the dog stands about 0.7 m behind the guard (z +0.7): distances below are to the dog
+	p.stealth_stance = "crouch"   # crouched and still: 6 m
+	_check(_smells(r, p, -4.0), "(2a) a crouched, still player 4.7 m away should be smelled (radius %.0f)" % float(sm["stillCrouched"]))
+	_check(not _smells(r, p, -7.0), "(2a) a crouched, still player 7.7 m away should NOT be smelled")
+	p.stealth_move = "walk"       # creeping crouched: 9 m
+	p.stealth_noise = 0.1
+	_check(_smells(r, p, -7.0), "(2a) a creeping player 7.7 m away should be smelled (radius %.0f)" % float(sm["crouchMoving"]))
+	_check(not _smells(r, p, -10.0), "(2a) a creeping player 10.7 m away should NOT be smelled")
+	p.stealth_stance = "stand"    # walking upright: 14 m
+	p.stealth_noise = 0.5
+	_check(_smells(r, p, -12.0), "(2a) a walking player 12.7 m away in the open should be found (radius %.0f)" % float(sm["standing"]))
+	_check(not _smells(r, p, -15.0), "(2a) a walking player 15.7 m away should NOT be smelled")
+	p.stealth_move = "run"        # running: 18 m
+	p.stealth_noise = 1.0
+	_check(_smells(r, p, -17.0), "(2a) a runner 17.7 m away should be smelled (radius %.0f)" % float(sm["running"]))
+	_check(not _smells(r, p, -19.0), "(2a) a runner 19.7 m away should NOT be smelled by nose (he is heard instead)")
+	_check(bool(r.dog.perceive(p)["hear"]), "(2a) ...a runner 19.7 m away is heard")
+	# a crouched still player 8 m behind a wall: nothing (6 m x 0.6 = 3.6 m, and 8 m is beyond 6 m even in the open)
+	p.stealth_stance = "crouch"
+	p.stealth_move = "still"
+	p.stealth_noise = 0.0
+	await _move_wall(Vector3(0, 2, -3))
+	_check(not _smells(r, p, -7.3), "(2a) a crouched, still player 8 m behind a wall should not be found")
+	# a wall thins the nose: standing 6.4 m ahead, 14 m x 0.6 = 8.4 m
+	p.stealth_stance = "stand"
+	_check(_smells(r, p, -6.4), "(2a) one wall: a standing player 7.1 m away should still be smelled (radius x0.6 = 8.4)")
+	_check(not _smells(r, p, -9.5), "(2a) one wall: a standing player 10.2 m away should NOT be smelled (radius 8.4)")
+	var one: Dictionary = r.dog.perceive(p)
+	_check(int(one["walls"]) == 1 and absf(float(one["smell_radius"]) - 8.4) < 0.01, "(2a) one wall should leave 8.4 m, got %d walls and %.2f m" % [int(one["walls"]), float(one["smell_radius"])])
+	await _move_wall2(Vector3(0, 2, -4.5))
+	_check(not _smells(r, p, -6.4), "(2a) two walls: a standing player 7.1 m away should NOT be smelled (radius x0.36 = 5.0)")
+	var two: Dictionary = r.dog.perceive(p)
+	_check(int(two["walls"]) == 2 and absf(float(two["smell_radius"]) - 14.0 * 0.36) < 0.01, "(2a) two walls should leave 5.04 m, got %d walls and %.2f m" % [int(two["walls"]), float(two["smell_radius"])])
+	print("DOG smell radii: crouched still %.0f, creeping %.0f, standing %.0f, running %.0f m; one wall x%.1f -> %.1f m, two walls -> %.2f m" % [float(sm["stillCrouched"]), float(sm["crouchMoving"]), float(sm["standing"]), float(sm["running"]), float(sm["wallFactor"]), float(one["smell_radius"]), float(two["smell_radius"])])
+	await _move_wall(Vector3(300, 2, 0))
+	await _move_wall2(Vector3(300, 2, 10))
+	p.queue_free()
+	await _free(r)
+
+# ---- 2b. the body -------------------------------------------------------------------------------------------------------------
+
+func _walker(mask: int, from: Vector3) -> CharacterBody3D:
+	var b := CharacterBody3D.new()
+	b.collision_layer = 0
+	b.collision_mask = mask
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.7
+	cs.shape = cap
+	cs.position = Vector3(0, 0.85, 0)
+	b.add_child(cs)
+	_root.add_child(b)
+	b.global_position = from
+	return b
+
+func _case_body() -> void:
+	var r := await _rig([[0.0, 0.0, 1000.0]])
+	for i in 60:
+		_step(r, [])
+	await physics_frame
+	var body: AnimatableBody3D = r.dog.body
+	_check(body != null and body.collision_layer == 4 and body.collision_mask == 0, "(2b) the dog's body should be on layer 3 and look at nothing")
+	_check((r.guard.collision_mask & 4) == 0 and (r.guard.collision_layer & 4) == 0, "(2b) the guard must not collide with the dog (mask %d)" % r.guard.collision_mask)
+	var size: Vector3 = (body.get_child(0) as CollisionShape3D).shape.size
+	_check(absf(size.x - 0.3) < 0.01 and absf(size.y - 0.6) < 0.01 and absf(size.z - 0.8) < 0.01, "(2b) the body should be 0.3 x 0.6 x 0.8 m, is %s" % str(size))
+	var dpos: Vector3 = r.dog.global_position
+	# a body that looks at layer 3 (the player) walks into the dog from the side and stops
+	var player := _walker(1 | 4, Vector3(dpos.x, 0.02, dpos.z - 3.0))
+	var nearest := INF
+	for i in 240:
+		player.move_and_collide(Vector3(0, 0, 0.02))   # 1.2 m/s at 60 Hz
+		await physics_frame
+		nearest = minf(nearest, _flat(player.global_position, dpos))
+	_check(nearest >= 0.40, "(2b) the player should stop against the dog: came to %.2f m of its middle" % nearest)
+	_check(_flat(player.global_position, dpos) < 1.2, "(2b) the walker should have come right up to the dog, stopped %.2f m away" % _flat(player.global_position, dpos))
+	# a body that does not (a guard, the rays) goes straight through
+	var ghost := _walker(1, Vector3(dpos.x, 0.02, dpos.z - 3.0))
+	var through := INF
+	for i in 240:
+		ghost.move_and_collide(Vector3(0, 0, 0.02))
+		through = minf(through, _flat(ghost.global_position, dpos))
+	_check(through < 0.2, "(2b) a body that does not look at layer 3 should pass through the dog (came to %.2f m)" % through)
+	print("DOG body: a player's body stopped %.2f m from the dog's middle, a guard's walked through (%.2f m)" % [nearest, through])
+	player.queue_free()
+	ghost.queue_free()
+	await _free(r)
+
+# ---- 2c. the noise bar's feed -----------------------------------------------------------------------------------------------
+
+func _case_noise_bar() -> void:
+	var r := await _rig([[0.0, 0.0, 1000.0]])
+	for i in 60:
+		_step(r, [])
+	var p := _player(Vector3(0, 0, -10.0))
+	p.stealth_stance = "crouch"
+	var src := FakeSrc.new()
+	p.add_child(src)
+	var bar: NoiseBarScript = NoiseBarScript.new()
+	bar.name = "NoiseBar"
+	p.add_child(bar)
+	bar.setup(src)
+	await process_frame
+	# standing or not sneaking: the dog does not even ask
+	src.stance = "stand"
+	_steps(r, [p], 0.5)
+	_check(bar.dog_state() == "none", "(2c) a player who is not sneaking gets no dog on the bar (is %s)" % bar.dog_state())
+	src.stance = "crouch"
+	_steps(r, [p], 0.5)
+	_check(bar.dog_state() == "idle", "(2c) a crouched player 10 m from a dog that finds nothing: idle dog on the bar (is %s)" % bar.dog_state())
+	var thr := 100.0 / float(r.dog.cfg["hearRunning"])
+	var want := thr * float(r.dog.perceive(p)["dist"])
+	_check(bar.dog_tick > 0.0 and absf(bar.dog_tick - want) < 3.0, "(2c) the dog's tick should sit where its ears need you to be loud: %.1f (about %.1f)" % [bar.dog_tick, want])
+	# creeping crouched 7 m: the nose has it
+	p.global_position = Vector3(0, 0, -7.0)
+	p.stealth_move = "walk"
+	p.stealth_noise = 0.1
+	_steps(r, [p], 0.4)
+	_check(bar.dog_state() == "smell" or bar.dog_state() == "both", "(2c) a creeping player 7.7 m away is smelled: bar says %s" % bar.dog_state())
+	# a loud one (noise 1.0) 5 m away, crouched (a fall, a clang): heard as well
+	p.global_position = Vector3(0, 0, -5.0)
+	p.stealth_noise = 1.0
+	_steps(r, [p], 0.4)
+	_check(bar.dog_state() == "both", "(2c) a loud noise 5.7 m away is smelled and heard: bar says %s" % bar.dog_state())
+	# out of its range: the dog takes itself off the bar
+	p.global_position = Vector3(0, 0, -80.0)
+	_steps(r, [p], 0.4)
+	_check(bar.dog_state() == "none", "(2c) 80 m away the dog leaves the bar (is %s)" % bar.dog_state())
+	print("DOG noise bar: dog tick %.1f at 10.7 m, states idle / smell / both fed by the dog's sniff" % want)
 	p.queue_free()
 	await _free(r)
 
@@ -369,7 +533,7 @@ func _case_fit_and_lose() -> void:
 	var before := r.dog.barks
 	_steps(r, [p], float(r.dog.cfg["calmFor"]) - 1.0)
 	_check(r.dog.barks == before and r.dog.state == "calm", "(5) a calm dog should not bark")
-	_steps(r, [p], 2.0)
+	_steps(r, [p], float(r.dog.cfg["noticeTime"]) + 1.0)   # it must catch the scent for noticeTime again
 	_check(r.dog.state != "calm", "(5) after calmFor the dog should be itself again (is %s)" % r.dog.state)
 	_check(r.dog.state == "alert" or r.dog.state == "bark", "(5) the dog should be on you again (is %s)" % r.dog.state)
 	# the player goes away: the dog gives up
@@ -444,5 +608,10 @@ func _case_depot6() -> void:
 # A moved wall needs a physics frame or two before rays see it.
 func _move_wall(pos: Vector3) -> void:
 	_wall.position = pos
+	await physics_frame
+	await physics_frame
+
+func _move_wall2(pos: Vector3) -> void:
+	_wall2.position = pos
 	await physics_frame
 	await physics_frame
