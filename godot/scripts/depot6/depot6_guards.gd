@@ -9,6 +9,7 @@ const GameData := preload("res://scripts/game_data.gd")
 signal spawned
 
 var guards: Array[GuardPatrol] = []
+var brains: Array[GuardBrain] = []   # one per guard on the host (#539, scripts/npc/guard_brain.gd); "brain": false in guards.json = guards only walk
 var done := false   # spawning is finished (also true when guards are off), read by the test
 
 # `builder` = the depot6 builder (it owns `nav`).
@@ -27,6 +28,11 @@ func start(builder: Node3D) -> void:
 				var g := GuardPatrol.create(list[i], cfg["tuning"], bool(cfg.get("night", true)))
 				add_child(g)
 				guards.append(g)
+				# Only the host thinks and moves the guards (single-player counts as the host); a client will copy his position later.
+				var host := not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
+				g.drive_enabled = host
+				if host and bool(cfg.get("brain", true)):
+					brains.append(GuardBrain.attach(g))
 		else:
 			push_warning("Depot6Guards: no walkable mesh, no guards")
 	done = true
