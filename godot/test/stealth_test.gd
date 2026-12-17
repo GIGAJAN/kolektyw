@@ -4,7 +4,8 @@
 #  1. the pure functions (stealth_sense.gd): posture, torch, lamps, noise by floor, everything inside 0..1;
 #  2. a small scene: a floor, a lamp hanging over it, a wall: the player node measures light that rises when closer, a wall shuts the lamp out,
 #     a tagged floor changes the surface, the torch lights you up;
-#  3. the eye draws without errors and looks different when open and when a slit; one redraw is timed.
+#  3. the eye draws without errors and looks different when open and when a slit; one redraw is timed;
+#  4. the noise bar (#545): hidden standing, fades in crouched, shows a dog's tick and the little dog (idle / smell / hear / both).
 extends SceneTree
 
 const Sense := preload("res://scripts/stealth_sense.gd")
@@ -232,6 +233,58 @@ func _run() -> void:
 	var eye_open: float = eye.get("_open")
 	if eye_open < 0.05 or eye_open > 1.0:
 		return _fail("the eye's lid is out of range: %.2f" % eye_open)
+	# The noise bar (#545): hidden while standing, faded in while crouched, with the dog's tick and the little dog.
+	var bar: Node = _player.get_node_or_null("NoiseBar")
+	if bar == null:
+		return _fail("no NoiseBar on the player")
+	if (_player.collision_mask & 4) == 0 or (_player.collision_mask & 1) == 0:
+		return _fail("the player's body should look at the world (layer 1) and at the dog (layer 3), mask %d" % _player.collision_mask)
+	_player.set("_crouch_toggle", false)
+	await _ticks(40)
+	if st.stance != "stand" or float(bar.get("shown")) != 0.0 or bar.call("wants_dog"):
+		return _fail("standing, the noise bar should be hidden (stance %s, shown %.2f)" % [st.stance, float(bar.get("shown"))])
+	_player.set("_crouch_toggle", true)
+	await _ticks(2)
+	if st.stance != "crouch":
+		return _fail("the player should read as crouched, got %s" % st.stance)
+	await _ticks(3)
+	var half := float(bar.get("shown"))
+	if half <= 0.0 or half >= 1.0:
+		return _fail("the bar should be fading in, not jumping: %.2f" % half)
+	await _ticks(60)
+	if float(bar.get("shown")) < 1.0 or not bar.get("_canvas").visible or not bar.call("wants_dog"):
+		return _fail("crouched, the noise bar should be fully shown (shown %.2f)" % float(bar.get("shown")))
+	if int(bar.get("level")) < 1 or int(bar.get("level")) > 100:
+		return _fail("the number on the bar is out of 1..100: %d" % int(bar.get("level")))
+	if bar.call("dog_state") != "none" or float(bar.get("dog_tick")) > 0.0:
+		return _fail("no dog is near: no dog tick, no little dog (state %s)" % bar.call("dog_state"))
+	bar.call("set_dog", 11, 9.0, {"noise": 40.0, "smell": false, "hear": false})
+	if bar.call("dog_state") != "idle" or absf(float(bar.get("dog_tick")) - 40.0) > 0.01:
+		return _fail("a dog 9 m away that finds nothing: tick 40 and an idle dog (state %s tick %.1f)" % [bar.call("dog_state"), float(bar.get("dog_tick"))])
+	bar.call("set_dog", 12, 20.0, {"noise": 70.0, "smell": true, "hear": true})   # farther: must not take over
+	if absf(float(bar.get("dog_tick")) - 40.0) > 0.01:
+		return _fail("the nearest dog should decide the tick, got %.1f" % float(bar.get("dog_tick")))
+	bar.call("set_dog", 11, 9.0, {"noise": 40.0, "smell": true, "hear": false})
+	if bar.call("dog_state") != "smell":
+		return _fail("a dog with its nose on you should read smell (is %s)" % bar.call("dog_state"))
+	bar.call("set_dog", 11, 9.0, {"noise": 40.0, "smell": false, "hear": true})
+	if bar.call("dog_state") != "hear":
+		return _fail("a dog that hears you should read hear (is %s)" % bar.call("dog_state"))
+	bar.call("set_dog", 11, 9.0, {"noise": 101.0, "smell": true, "hear": true})
+	if bar.call("dog_state") != "both" or float(bar.get("dog_tick")) > 0.0:
+		return _fail("smell and hear = both; a dog out of earshot has no tick (state %s tick %.1f)" % [bar.call("dog_state"), float(bar.get("dog_tick"))])
+	bar.call("clear_dog", 11)
+	bar.call("clear_dog", 12)
+	if bar.call("dog_state") != "none":
+		return _fail("with no dog left the little dog should go (is %s)" % bar.call("dog_state"))
+	bar.call("set_dog", 13, 5.0, {"noise": 25.0, "smell": false, "hear": false})
+	await create_timer(0.8).timeout   # real time: nobody keeps telling it: the dog is forgotten after dogStale
+	if bar.call("dog_state") != "none":
+		return _fail("a dog that stops telling the bar should be forgotten (is %s)" % bar.call("dog_state"))
+	_player.set("_crouch_toggle", false)
+	await _ticks(60)
+	if float(bar.get("shown")) != 0.0 or bar.get("_canvas").visible:
+		return _fail("standing up, the noise bar should fade away (shown %.2f)" % float(bar.get("shown")))
 	print("scene: dark vis %.3f | light dark %.3f under %.3f aside %.3f | lit vis %.3f | running noise %.2f | eye draw %.1f ms (slit) %.1f ms (wide)" % [dark_vis, dark_light, under, aside, lit_vis, running_noise, slit_ms, wide_ms])
 	print("STEALTH OK")
 	quit(0)

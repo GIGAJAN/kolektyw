@@ -234,6 +234,15 @@ jobs:
           if ! grep -q "^STEALTH OK" stealth.log; then echo "::error::no STEALTH OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" stealth.log; then echo "::error::errors in the stealth log"; exit 1; fi
 
+      - name: Throwing test (#323)
+        run: |
+          godot --headless --path godot -s res://test/throwing_test.gd 2>&1 | tee throwing.log
+          if ! grep -q "^THROWING OK" throwing.log; then echo "::error::no THROWING OK line"; cat throwing.log; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" throwing.log; then echo "::error::errors in the throwing log"; cat throwing.log; exit 1; fi
+          godot --headless --path godot -s res://test/dog_test.gd 2>&1 | tee dog.log
+          if ! grep -q "^DOG OK" dog.log; then echo "::error::no DOG OK line"; cat dog.log; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" dog.log; then echo "::error::errors in the dog log"; cat dog.log; exit 1; fi
+
       - name: Export Windows build
         run: |
           mkdir -p godot/build

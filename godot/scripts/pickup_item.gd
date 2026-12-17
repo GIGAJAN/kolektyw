@@ -38,6 +38,14 @@ func _ready() -> void:
 			mesh.mesh = c
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.1
+		"rock":  # a lump of rubble (the throwing stone, #323)
+			var sp := SphereMesh.new()
+			sp.radius = 0.09
+			sp.height = 0.14
+			sp.radial_segments = 6
+			sp.rings = 4
+			mesh.mesh = sp
+			half_h = 0.06
 		_:  # medal: a small disc
 			var d := CylinderMesh.new()
 			d.top_radius = 0.07

@@ -19,6 +19,8 @@ const SlideScript := preload("res://scripts/player_slide.gd")
 const LadderScript := preload("res://scripts/player_ladder.gd")
 const PlayerStealthScript := preload("res://scripts/player_stealth.gd")
 const StealthEyeScript := preload("res://scripts/stealth_eye.gd")
+const NoiseBarScript := preload("res://scripts/noise_bar.gd")
+const ThrowingScript := preload("res://scripts/throwing.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -105,6 +107,7 @@ var stealth_light: float:
 
 func _ready() -> void:
 	_load_numbers()
+	collision_mask |= 1 << 2   # physics layer 3 "dog": you cannot walk through a guard's dog (nothing else looks at that layer)
 	_stairs = StairsScript.new(_cfg)
 	_ledge = LedgeScript.new(_cfg)
 	_lean = LeanScript.new(_cfg)
@@ -146,6 +149,14 @@ func _setup_interaction() -> void:
 	eye.name = "StealthEye"
 	add_child(eye)
 	eye.setup(stealth)
+	var noise_bar := NoiseBarScript.new()   # only while crouched: your noise, the guard's and the dog's hearing ticks, the dog's nose (#545)
+	noise_bar.name = "NoiseBar"
+	add_child(noise_bar)
+	noise_bar.setup(stealth)
+	var throwing := ThrowingScript.new()   # hold Q: a stone in the hand, let go: it flies and lures a guard (#323)
+	throwing.name = "Throwing"
+	throwing.setup(self, _camera)
+	add_child(throwing)
 
 func _load_numbers() -> void:
 	_cfg = GameData.load_data("player")["PLAYER"] as Dictionary

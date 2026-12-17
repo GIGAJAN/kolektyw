@@ -72,6 +72,18 @@
       "ps1_gallery"
     ]
   },
+  "NOISE_BAR": {
+    "_comment": "The sneaking noise bar (#545, scripts/noise_bar.gd): shown only while you are crouched. size = [width, height] in screen pixels; below = pixels under the crosshair (under the eye); fade = seconds to fade in or out (a quick, not abrupt, change when you crouch or stand); smooth = how fast the fill follows your noise (per second); tickWidth = pixels of the thresholds' ticks; dogStale = seconds after which a dog that stopped telling the bar is forgotten (it was freed, or you stopped sneaking); blinkHz = blinks per second of the little dog when it hears you (an ear twitching); dogUnit = pixel size of one box of the little dog; fontSize = size of the number on the bar.",
+    "size": [160, 16],
+    "below": 78,
+    "fade": 0.2,
+    "smooth": 14,
+    "tickWidth": 2,
+    "dogStale": 0.6,
+    "blinkHz": 3,
+    "dogUnit": 3,
+    "fontSize": 12
+  },
   "FALL": {
     "hurtFrom": 2.5,
     "slowPerInjury": 0.18,

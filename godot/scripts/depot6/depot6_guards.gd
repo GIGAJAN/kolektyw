@@ -11,6 +11,10 @@ signal spawned
 var guards: Array[GuardPatrol] = []
 var brains: Array[GuardBrain] = []   # one per guard on the host (#539, scripts/npc/guard_brain.gd); "brain": false in guards.json = guards only walk
 var done := false   # spawning is finished (also true when guards are off), read by the test
+var dogs: Array[DogBrain] = []   # a dog at the heel of some of them (#542, scripts/npc/dog_brain.gd): chance per guard from data/dog.json, "dogChance" in guards.json overrides
+# For the test: >= 0 replaces the chance, dog_seed >= 0 makes the roll repeatable (the dice of one raid).
+static var dog_chance_override := -1.0
+static var dog_seed := -1
 
 # `builder` = the depot6 builder (it owns `nav`).
 func start(builder: Node3D) -> void:
@@ -24,6 +28,12 @@ func start(builder: Node3D) -> void:
 		if nav.ready_ok:
 			var list: Array = cfg.get("guards", [])
 			var n := mini(int(cfg.get("count", list.size())), list.size())
+			var rng := RandomNumberGenerator.new()
+			if dog_seed >= 0:
+				rng.seed = dog_seed
+			else:
+				rng.randomize()
+			var chance := dog_chance_override if dog_chance_override >= 0.0 else float(cfg.get("dogChance", float(GameData.load_data("dog")["DOG"]["chance"])))
 			for i in n:
 				var g := GuardPatrol.create(list[i], cfg["tuning"], bool(cfg.get("night", true)))
 				add_child(g)
@@ -33,6 +43,9 @@ func start(builder: Node3D) -> void:
 				g.drive_enabled = host
 				if host and bool(cfg.get("brain", true)):
 					brains.append(GuardBrain.attach(g))
+				# Rolled for every guard, so the dice do not depend on who has a brain; only the host builds the dog.
+				if DogBrain.roll(chance, rng) and host:
+					dogs.append(DogBrain.attach(g))
 		else:
 			push_warning("Depot6Guards: no walkable mesh, no guards")
 	done = true
