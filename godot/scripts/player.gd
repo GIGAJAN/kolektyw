@@ -19,6 +19,7 @@ const SlideScript := preload("res://scripts/player_slide.gd")
 const LadderScript := preload("res://scripts/player_ladder.gd")
 const PlayerStealthScript := preload("res://scripts/player_stealth.gd")
 const StealthEyeScript := preload("res://scripts/stealth_eye.gd")
+const ThrowingScript := preload("res://scripts/throwing.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -146,6 +147,10 @@ func _setup_interaction() -> void:
 	eye.name = "StealthEye"
 	add_child(eye)
 	eye.setup(stealth)
+	var throwing := ThrowingScript.new()   # hold Q: a stone in the hand, let go: it flies and lures a guard (#323)
+	throwing.name = "Throwing"
+	throwing.setup(self, _camera)
+	add_child(throwing)
 
 func _load_numbers() -> void:
 	_cfg = GameData.load_data("player")["PLAYER"] as Dictionary

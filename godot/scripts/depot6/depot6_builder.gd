@@ -69,6 +69,19 @@ func _add_loot() -> void:
 	sp.wall_boxes = boxes
 	sp.name = "Loot"
 	add_child(sp)
+	var stones := PickupSpawnerScript.new()   # the throwing stones (#323): own file, so the loot numbers stay put
+	stones.place_id = "depot6"
+	stones.data_name = "depot6/stones"
+	stones.name = "Stones"
+	add_child(stones)
+	var floors := Depot6Surface.new()   # which floor a stone lands on (metal rings, grass swallows it)
+	floors.name = "Surface"
+	add_child(floors)
+	var tagged: Dictionary = GameData.load_data("throwing")["DEPOT6_SURFACE"]["tagged"]
+	for zn in tagged:   # wagons, buffer stops and fences are steel: tag their collider bodies (player_stealth.gd reads the same tag)
+		var body: Node = zone_nodes[zn].get_node_or_null("Colliders") if zone_nodes.has(zn) else null
+		if body != null:
+			body.set_meta("surface", String(tagged[zn]))
 
 func _exit_tree() -> void:
 	Depot6Character.clear()  # other places keep the plain wear layers
