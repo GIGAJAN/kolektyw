@@ -71,6 +71,7 @@ var _beam: SpotLight3D
 var _label: Label3D
 var _label_t := 0.0
 var _raid: Node
+var _cuff: CuffScene
 
 ## Gives `g` a brain (a child node named "Brain"). Call after g is in the tree.
 static func attach(g: GuardPatrol) -> GuardBrain:
@@ -137,6 +138,9 @@ func tick(dt: float, players: Array) -> void:
 			_act_chase(dt)
 		"search":
 			_act_search(dt)
+		"caught":
+			if _cuff != null:
+				_cuff.advance(dt)
 	_update_label(dt)
 	tick_usec += Time.get_ticks_usec() - t0
 	tick_count += 1
@@ -512,8 +516,13 @@ func _catch(p: Node3D) -> void:
 	caught_count += 1
 	_looking = false
 	guard.stop()
-	guard.model.play("cuff")   # the cuffing scene itself is a later step
+	guard.model.play("cuff")
 	caught.emit(p)
+	# The cuffing scene (#241) runs first; the raid ends when it is over (see _on_cuffed).
+	_cuff = CuffScene.start(guard, p, self)
+	_cuff.finished.connect(_on_cuffed)
+
+func _on_cuffed() -> void:
 	var raid := _find_raid()
 	if raid != null and raid.has_method("caught"):
 		raid.call("caught")
