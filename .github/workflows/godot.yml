@@ -198,6 +198,12 @@ jobs:
           godot --headless --path godot -s res://test/depot6_vl10_test.gd 2>&1 | tee depot6_vl10.log
           if ! grep -q "^VL10 OK" depot6_vl10.log; then echo "::error::no VL10 OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6_vl10.log; then echo "::error::errors in the depot6 VL10 log"; exit 1; fi
+          godot --headless --path godot -s res://test/depot6_loot_test.gd 2>&1 | tee depot6_loot.log
+          if ! grep -q "^DEPOT6 LOOT OK" depot6_loot.log; then echo "::error::no DEPOT6 LOOT OK line"; cat depot6_loot.log; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6_loot.log; then echo "::error::errors in the depot6 loot log"; cat depot6_loot.log; exit 1; fi
+          godot --headless --path godot -s res://test/exit_markers_test.gd 2>&1 | tee exit_markers.log
+          if ! grep -q "^EXIT MARKERS OK" exit_markers.log; then echo "::error::no EXIT MARKERS OK line"; cat exit_markers.log; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" exit_markers.log; then echo "::error::errors in the exit markers log"; cat exit_markers.log; exit 1; fi
 
       - name: Export Windows build
         run: |

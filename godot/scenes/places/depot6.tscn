@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 ; Depot 6, stage 3 (#376): grey boxes generated in code by depot6_builder.gd from godot/data/depot6/*.json.
-; Environment, sky, fog, moon, retro pass, sounds and dust are copied from depot.tscn. No pickups, guards or doors yet.
+; Environment, sky, fog, moon, retro pass, sounds and dust are copied from depot.tscn. Loot and cables: data/depot6/loot.json (#404). No guards yet.
 ; Reachable from the cellar wall map as the test pin "Depo 6 (test)" (data/travel_places.json) until stage 8 makes it the depot.
-; Also: open this scene in the editor (F6) or run it with `-- at=x,z`. The Łada behind the spawn takes you home (RaidRun + PlaceDoor, 15 min raid as the depot).
+; Also: open this scene in the editor (F6) or run it with `-- at=x,z`. The bike behind the spawn takes you home (RaidRun + PlaceDoor, 15 min raid as the depot).
 
 [ext_resource type="Script" path="res://scripts/depot6/depot6_builder.gd" id="1_builder"]
 [ext_resource type="Shader" path="res://shaders/place_sky.gdshader" id="2_sky"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/dust_haze.gd" id="6_dust"]
 [ext_resource type="Script" path="res://scripts/place_door.gd" id="7_door"]
 [ext_resource type="Script" path="res://scripts/raid_run.gd" id="8_raid"]
+[ext_resource type="Script" path="res://scripts/exit_markers.gd" id="9_exits"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
 shader = ExtResource("2_sky")
@@ -79,14 +80,18 @@ place_id = "depot"
 script = ExtResource("6_dust")
 place_id = "depot"
 
-[node name="CarDoor" type="Node3D" parent="."]
+[node name="BikeDoor" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 1, 35.5)
 script = ExtResource("7_door")
 target_place = "cellar"
-prompt_text = "Wsiądź do auta i wracaj do piwnicy"
+prompt_text = "Wsiądź na rower i wracaj do piwnicy"
 max_distance = 3.0
 
 [node name="RaidRun" type="Node3D" parent="."]
 script = ExtResource("8_raid")
 place_id = "depot"
 vehicle_position = Vector3(35, 0, 35.5)
+vehicle_kind = "bike"
+
+[node name="ExitMarkers" type="CanvasLayer" parent="."]
+script = ExtResource("9_exits")
