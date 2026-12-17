@@ -71,6 +71,14 @@ jobs:
             echo "::error::errors in the smoke log"; exit 1
           fi
 
+      # Team rules read from the source (#515): GameState.state written only in save_state.gd,
+      # hex colours only in palette.gd. The log lists every hit; old hex colours have a quota.
+      - name: Rules test
+        run: |
+          set +e
+          godot --headless --path godot -s res://test/rules_test.gd 2>&1 | tee rules.log
+          if ! grep -q "^RULES OK" rules.log; then echo "::error::$(grep "^RULES FAIL" rules.log)"; exit 1; fi
+
       # Every baked place must stand the same test, and the doors must switch places (courtyard <-> cellar).
       - name: Places and doors test
         run: |
