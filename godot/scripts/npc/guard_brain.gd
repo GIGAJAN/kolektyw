@@ -1,0 +1,535 @@
+# The brain of a railway guard (#539): a child of GuardPatrol that decides what he does about the player.
+# States:  patrol -> suspicious -> check | chase -> search -> return -> patrol       (+ caught, the end)
+#   patrol      GuardPatrol walks his beat (the brain only listens and looks).
+#   suspicious  something half-noticed (a shape in the dark, a sound he is not sure of: margin from `suspectMargin` up): he stops,
+#               turns and looks toward it. After `reactionDelay` of it being clearly there: SEEN -> chase, HEARD -> check.
+#               If it does not repeat for `suspiciousFor` seconds he shrugs and goes back to his beat.
+#   check       walks to the place he heard something, looks around for `checkLookSeconds`; sees you -> chase; nothing -> return.
+#   chase       runs at you (his run speed), re-aims every `chaseRepath`. Within `catchDistance` with a clear line -> CAUGHT.
+#               No sight of you for `giveUpTime`, or `chaseMaxTime` of running -> search.
+#   search      walks to where he saw you last and looks around (body swings `searchPan`) until `memoryTime` since he lost you.
+#   return      walks back to the beat (GuardPatrol.resume_route), a bit jumpy for `alertSeconds` (hears and sees farther).
+#   caught      terminal: cuff pose, raid ends (RaidRun.caught() when the place has one), signal `caught`.
+# HOW HE NOTICES YOU: only numbers from the player's side (StealthSense, fed as player.stealth_visibility / stealth_noise /
+# stealth_light) against his side (GuardSense: distance, angle off his gaze, walls, torch beam). Rays: one eye -> chest line of
+# sight per player per look (+ the head when the chest is hidden, + up to 2 wall counts when it is blocked and he may hear you).
+# MULTIPLAYER: only the host thinks. is_authority() = single-player or multiplayer.is_server(); on a client the brain does nothing
+# and the GuardPatrol is not driven either (Depot6Guards sets that). No networking code here.
+# Test: test/guard_brain_test.gd drives tick(dt, players) by hand. Numbers: data/guard_brain.json (BRAIN), data/stealth.json.
+class_name GuardBrain
+extends Node
+
+const GameData := preload("res://scripts/game_data.gd")
+const Sense := preload("res://scripts/npc/guard_sense.gd")
+const PlayerSense := preload("res://scripts/stealth_sense.gd")
+
+signal state_changed(old_state: String, new_state: String)
+signal caught(player: Node)
+
+var guard: GuardPatrol
+var cfg: Dictionary
+var state := "patrol"
+var age := 0.0                 # seconds since he appeared (arrivalGrace)
+var spot := 0.0                # 0..1: how sure he is he SEES you (fills at reactionDelay x fill_factor)
+var hear := 0.0                # 0..1: how sure he HEARD you
+var alert_left := 0.0          # seconds of being jumpy left
+var best: Dictionary = {}      # the most-noticed player at the last look: see _perceive_player
+var caught_count := 0
+var tick_usec := 0             # total microseconds spent in tick() (the test measures the average)
+var tick_count := 0
+
+static var debug_labels := false   # F11 in debug builds
+static var _eye_owner := 0         # which brain last set the little tick on the eye (the nearest guard wins)
+static var _eye_dist := INF
+static var _eye_stamp := 0
+static var _key_frame := -1        # so that one F11 press toggles once, not once per guard
+
+var _players: Array = []
+var _players_t := 0.0
+var _results: Array = []
+var _sense_acc := 0.0
+var _sway_t := randf() * 4.0
+var _state_t := 0.0
+var _quiet_t := 0.0
+var _stim_pos := Vector3.ZERO
+var _stim_sight := false
+var _target: Node3D
+var _last_seen_pos := Vector3.ZERO
+var _chase_seen := false
+var _chase_t := 0.0
+var _lost_t := 0.0
+var _repath_t := 0.0
+var _check_pos := Vector3.ZERO
+var _phase := "walk"           # check / search: walk | look
+var _phase_t := 0.0
+var _search_left := 0.0
+var _base_yaw := 0.0
+var _looking := false
+var _look_point := Vector3.ZERO
+var _beam: SpotLight3D
+var _label: Label3D
+var _label_t := 0.0
+var _raid: Node
+
+## Gives `g` a brain (a child node named "Brain"). Call after g is in the tree.
+static func attach(g: GuardPatrol) -> GuardBrain:
+	var b := GuardBrain.new()
+	b.name = "Brain"
+	b.guard = g
+	g.add_child(b)
+	return b
+
+## Single-player counts as the host.
+func is_authority() -> bool:
+	return not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
+
+func _ready() -> void:
+	if guard == null:
+		guard = get_parent() as GuardPatrol
+	cfg = (GameData.load_data("guard_brain")["BRAIN"] as Dictionary).duplicate()
+	set_physics_process(is_authority())
+	guard.waypoint_reached.connect(_on_waypoint)
+	var beams := guard.model.find_children("*", "SpotLight3D", true, false)
+	if not beams.is_empty():
+		_beam = beams[0] as SpotLight3D
+	set_process_unhandled_input(OS.is_debug_build())
+
+func _exit_tree() -> void:
+	if _eye_owner == get_instance_id():
+		_eye_owner = 0
+		_eye_dist = INF
+
+func _physics_process(dt: float) -> void:
+	_players_t -= dt
+	if _players_t <= 0.0:
+		_players_t = 0.5
+		_players = get_tree().get_nodes_in_group("player")
+	tick(dt, _players)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).physical_keycode == KEY_F11 and _key_frame != Engine.get_process_frames():
+		_key_frame = Engine.get_process_frames()
+		debug_labels = not debug_labels
+
+# ---------------------------------------------------------------------------------------------------------
+# One step of thinking. `players`: Node3D with stealth_visibility / stealth_noise (0..1), and optionally stealth_light, stealth
+# (player_stealth.gd: .stance .move), head_world_position().
+
+func tick(dt: float, players: Array) -> void:
+	var t0 := Time.get_ticks_usec()
+	age += dt
+	_sway_t += dt
+	_state_t += dt
+	alert_left = maxf(0.0, alert_left - dt)
+	_sense_acc += dt
+	if _sense_acc >= float(cfg["senseEvery"]):
+		_sense(_sense_acc, players)
+		_sense_acc = 0.0
+	match state:
+		"patrol", "return":
+			_act_unaware(dt)
+		"suspicious":
+			_act_suspicious(dt)
+		"check":
+			_act_check(dt)
+		"chase":
+			_act_chase(dt)
+		"search":
+			_act_search(dt)
+	_update_label(dt)
+	tick_usec += Time.get_ticks_usec() - t0
+	tick_count += 1
+
+func set_state(s: String) -> void:
+	if s == state:
+		return
+	var old := state
+	state = s
+	_state_t = 0.0
+	_label_t = 0.0
+	state_changed.emit(old, s)
+
+# ---- looking and listening ---------------------------------------------------------------------------------
+
+func _sense(sdt: float, players: Array) -> void:
+	_results.clear()
+	best = {}
+	if age < float(cfg["arrivalGrace"]) or state == "caught":
+		spot = 0.0
+		hear = 0.0
+		return
+	var top := -1.0
+	for p in players:
+		if not (p is Node3D) or not is_instance_valid(p):
+			continue
+		var r := _perceive_player(p as Node3D)
+		_results.append(r)
+		var score := maxf(float(r["sight"]), float(r["hear"]))
+		if score > top:
+			top = score
+			best = r
+	if best.is_empty():
+		spot = maxf(0.0, spot - float(GameData.load_data("stealth")["SPOT"]["forget"]) * sdt)
+		hear = maxf(0.0, hear - float(GameData.load_data("stealth")["SPOT"]["forget"]) * sdt)
+		return
+	var rd := float(cfg["reactionDelay"])
+	var forget := float(GameData.load_data("stealth")["SPOT"]["forget"])
+	var sm := float(best["sight"])
+	var hm := float(best["hear"])
+	spot = minf(1.0, spot + sdt / rd * Sense.fill_factor(sm)) if sm >= 1.0 else maxf(0.0, spot - forget * sdt)
+	hear = minf(1.0, hear + sdt / rd * Sense.fill_factor(hm)) if hm >= 1.0 else maxf(0.0, hear - forget * sdt)
+	var sus_s := float(cfg["suspectMargin"])
+	var sus_h := float(cfg["suspectHear"])
+	if sm >= sus_s or hm >= sus_h:
+		_stim_pos = best["pos"]
+		_stim_sight = sm >= sus_s and (sm / sus_s >= hm / sus_h)
+		_quiet_t = 0.0
+	if sm >= 1.0:
+		_last_seen_pos = best["pos"]
+	if state == "chase":
+		_chase_seen = false
+		for r in _results:
+			if r["player"] == _target:
+				_chase_seen = bool(r["los"]) and (float(r["dist"]) <= float(cfg["chaseKeepDistance"]) or float(r["sight"]) >= 1.0)
+				if _chase_seen:
+					_last_seen_pos = r["pos"]
+	_feed_eye()
+
+# What he notices about one player right now. Pure numbers (GuardSense) over a few rays.
+func _perceive_player(p: Node3D) -> Dictionary:
+	var crouched: bool = String(_num_of(p.get("stealth"), "stance", "stand")) == "crouch"
+	var h := float(cfg["crouchHeight"] if crouched else cfg["standHeight"])
+	var feet := p.global_position
+	var chest := feet + Vector3(0.0, h, 0.0)
+	var ears := guard.eye_position()
+	var to := chest - ears
+	var dist := to.length()
+	var alert := alert_left > 0.0
+	var vis := float(_prop(p, "stealth_visibility", 0.0))
+	var light := float(_prop(p, "stealth_light", vis))
+	var noise := float(_prop(p, "stealth_noise", 0.0))
+	var move_kind := String(_prop(p, "stealth_move", String(_num_of(p.get("stealth"), "move", "walk" if noise > 0.05 else "still"))))
+	var gaze := _gaze_yaw()
+	var bearing := atan2(-to.x, -to.z)
+	var inputs := {
+		"dist": dist,
+		"angle_off": absf(rad_to_deg(angle_difference(gaze, bearing))),
+		"vis": vis,
+		"noise": noise,
+		"move_level": Sense.move_level_of(move_kind),
+		"view_distance": float(cfg["viewDistance"]) * (float(cfg["alertView"]) if alert else 1.0),
+		"eye_scale": float(cfg["coneAngle"]) / float(GameData.load_data("stealth")["EYE"]["refCone"]),
+		"hear_running": float(cfg["hearRunning"]) * (float(cfg["alertHear"]) if alert else 1.0),
+		"muffle": 1.0,
+		"cover": 1.0,
+		"beam": 0.0,
+		"beam_range": float(cfg["beamRange"]),
+	}
+	# His own torch on you (the beam axis is the real light's): lights you up, in posture.
+	if _beam != null and guard.model.is_torch_on():
+		var lens := _beam.global_position
+		var v := chest - lens
+		var ang := (-_beam.global_basis.z).angle_to(v)
+		var b := PlayerSense.beam_strength(ang, deg_to_rad(_beam.spot_angle), v.length(), float(cfg["beamRange"]))
+		var posture := (vis / light) if light > 0.01 else 1.0
+		inputs["beam"] = Sense.beam_visibility(b, posture)
+	var res := Sense.perceive(inputs)
+	var los := false
+	var walls := 0
+	var need_rays := float(res["sight"]) >= float(cfg["suspectMargin"]) or float(res["hear"]) >= float(cfg["suspectHear"]) \
+		or (state == "chase" and p == _target and dist <= float(cfg["viewDistance"]) * 1.5)
+	if need_rays:
+		var chest_clear := not _blocked(ears, chest, p)
+		var head_clear := chest_clear
+		if not chest_clear and p.has_method("head_world_position"):
+			head_clear = not _blocked(ears, p.call("head_world_position"), p)
+		los = chest_clear or head_clear
+		inputs["cover"] = Sense.cover_of(head_clear, chest_clear)
+		if not chest_clear:
+			walls = _walls(ears, chest, p)
+			inputs["muffle"] = Sense.wall_muffle(walls)
+			if not los:
+				inputs["beam"] = 0.0   # a wall between: his torch does not light you
+		res = Sense.perceive(inputs)
+	return {"player": p, "dist": dist, "sight": res["sight"], "hear": res["hear"], "los": los, "walls": walls,
+		"pos": feet, "chest": chest, "angle_off": inputs["angle_off"], "inputs": inputs}
+
+# Where he looks (yaw, radians): at what he is looking at (head turn limited), else his heading plus the swinging of his gaze.
+func _gaze_yaw() -> float:
+	var body := guard.rotation.y
+	if _looking:
+		var d := _look_point - guard.global_position
+		var lim := deg_to_rad(float(cfg["headMaxYaw"]))
+		return body + clampf(angle_difference(body, atan2(-d.x, -d.z)), -lim, lim)
+	return body + deg_to_rad(float(cfg["coneSway"])) * sin(TAU * _sway_t / float(cfg["coneSwayPeriod"]))
+
+func _blocked(from: Vector3, to: Vector3, p: Node3D) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	q.exclude = _excluded(p)
+	return not guard.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+# How many walls (2 at most count) are between his ears and you.
+func _walls(from: Vector3, to: Vector3, p: Node3D) -> int:
+	var space := guard.get_world_3d().direct_space_state
+	var origin := from
+	var dir := (to - from).normalized()
+	var n := 0
+	for i in 2:
+		var q := PhysicsRayQueryParameters3D.create(origin, to, 1)
+		q.exclude = _excluded(p)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			break
+		n += 1
+		origin = (hit["position"] as Vector3) + dir * 0.2
+	return n
+
+func _excluded(p: Node3D) -> Array[RID]:
+	var ex: Array[RID] = [guard.get_rid()]
+	if p is CollisionObject3D:
+		ex.append((p as CollisionObject3D).get_rid())
+	return ex
+
+static func _prop(o: Object, name_: String, default: Variant) -> Variant:
+	var v: Variant = o.get(name_)
+	return default if v == null else v
+
+static func _num_of(o: Variant, name_: String, default: Variant) -> Variant:
+	if o == null or not (o is Object):
+		return default
+	var v: Variant = (o as Object).get(name_)
+	return default if v == null else v
+
+# The little tick on the player's eye HUD: the nearest guard that matters tells it where his threshold is.
+func _feed_eye() -> void:
+	for r in _results:
+		var eye := (r["player"] as Node).get_node_or_null("StealthEye")
+		if eye == null or not eye.has_method("set_tick"):
+			continue
+		var me := get_instance_id()
+		var now := Time.get_ticks_msec()
+		if float(r["dist"]) <= float(cfg["eyeFeedRange"]):
+			var th := Sense.thresholds_for(r["inputs"])
+			if th["noise"] != null or th["vis"] != null:
+				if _eye_owner == me or now - _eye_stamp > 400 or float(r["dist"]) <= _eye_dist:
+					eye.call("set_tick", {"vis": 101.0 if th["vis"] == null else float(th["vis"]), "noise": 101.0 if th["noise"] == null else float(th["noise"])})
+					_eye_owner = me
+					_eye_dist = float(r["dist"])
+					_eye_stamp = now
+				continue
+		if _eye_owner == me:
+			eye.call("set_tick", {})
+			_eye_owner = 0
+			_eye_dist = INF
+
+# ---- the states ----------------------------------------------------------------------------------------------
+
+func _stimulated() -> bool:
+	if best.is_empty():
+		return false
+	return float(best["sight"]) >= float(cfg["suspectMargin"]) or float(best["hear"]) >= float(cfg["suspectHear"])
+
+func _act_unaware(_dt: float) -> void:
+	if state == "return" and _state_t >= float(cfg["returnMaxSeconds"]):
+		set_state("patrol")   # he never got back to a route point (blocked?): the patrol takes over anyway
+	if _stimulated():
+		_enter_suspicious()
+
+func _enter_suspicious() -> void:
+	set_state("suspicious")
+	guard.stop()
+	_quiet_t = 0.0
+	_looking = true
+	_look_point = _stim_pos + Vector3(0.0, 1.0, 0.0)
+	guard.model.look_at_point(_look_point)
+	guard.model.play("shine_torch" if _stim_sight else "look_around")
+
+func _act_suspicious(dt: float) -> void:
+	_quiet_t += dt
+	_look_point = _stim_pos + Vector3(0.0, 1.0, 0.0)
+	guard.model.look_at_point(_look_point)
+	_turn_toward_point(_stim_pos, dt)
+	if spot >= 1.0 and not best.is_empty():
+		_enter_chase(best["player"] as Node3D)
+	elif hear >= 1.0:
+		_enter_check()
+	elif _quiet_t >= float(cfg["suspiciousFor"]) and spot <= 0.0 and hear <= 0.0:
+		_end_look()
+		_go_back(false)
+
+func _enter_check() -> void:
+	set_state("check")
+	hear = 0.0
+	_phase = "walk"
+	_looking = false
+	guard.model.clear_look()
+	_check_pos = _stim_pos
+	guard.go_to(_check_pos, false)
+
+func _act_check(dt: float) -> void:
+	if spot >= 1.0 and not best.is_empty():
+		_enter_chase(best["player"] as Node3D)
+		return
+	if hear >= 1.0 and _flat_dist(_stim_pos, _check_pos) > 3.0:
+		_phase = "walk"      # a new noise somewhere else: go there instead
+		hear = 0.0
+		_check_pos = _stim_pos
+		guard.go_to(_check_pos, false)
+	if _phase == "walk":
+		if guard.is_arrived() or guard.get_state() == "hold" or _state_t > float(cfg["checkMaxSeconds"]):
+			_phase = "look"
+			_phase_t = 0.0
+			_base_yaw = guard.rotation.y
+			guard.stop()
+			guard.model.play("look_around")
+	else:
+		_phase_t += dt
+		_pan(_phase_t, 0.6 * float(cfg["searchPan"]), dt)
+		if _phase_t >= float(cfg["checkLookSeconds"]):
+			_go_back(true)
+
+func _enter_chase(p: Node3D) -> void:
+	set_state("chase")
+	_target = p
+	spot = 0.0
+	hear = 0.0
+	_chase_t = 0.0
+	_lost_t = 0.0
+	_repath_t = 0.0
+	_chase_seen = true
+	_last_seen_pos = p.global_position
+	_looking = true
+	_look_point = p.global_position + Vector3(0.0, 1.0, 0.0)
+	guard.model.look_at_point(_look_point)
+	guard.go_to(_last_seen_pos, true)
+
+func _act_chase(dt: float) -> void:
+	if _target == null or not is_instance_valid(_target):
+		_enter_search()
+		return
+	_chase_t += dt
+	_lost_t = 0.0 if _chase_seen else _lost_t + dt
+	if _chase_seen:
+		_look_point = _target.global_position + Vector3(0.0, 1.0, 0.0)
+		guard.model.look_at_point(_look_point)
+	# Arm's reach, a clear line, same floor: got you.
+	var d := _target.global_position - guard.global_position
+	if _chase_seen and Vector2(d.x, d.z).length() <= float(cfg["catchDistance"]) and absf(d.y) < 1.5:
+		_catch(_target)
+		return
+	_repath_t -= dt
+	if _repath_t <= 0.0:
+		_repath_t = float(cfg["chaseRepath"])
+		guard.go_to(_target.global_position if _chase_seen else _last_seen_pos, true)
+	if _lost_t >= float(cfg["giveUpTime"]) or _chase_t >= float(cfg["chaseMaxTime"]):
+		_enter_search()
+
+func _enter_search() -> void:
+	set_state("search")
+	_looking = false
+	guard.model.clear_look()
+	_search_left = maxf(float(cfg["searchMinSeconds"]), float(cfg["memoryTime"]) - _lost_t)
+	_phase = "walk"
+	guard.go_to(_last_seen_pos, false)
+
+func _act_search(dt: float) -> void:
+	_search_left -= dt
+	if spot >= 1.0 and not best.is_empty():
+		_enter_chase(best["player"] as Node3D)
+		return
+	if hear >= 1.0:
+		_enter_check()
+		return
+	if _phase == "walk":
+		if guard.is_arrived() or guard.get_state() == "hold":
+			_phase = "look"
+			_phase_t = 0.0
+			_base_yaw = guard.rotation.y
+			guard.stop()
+			guard.model.play("look_around")
+	else:
+		_phase_t += dt
+		_pan(_phase_t, float(cfg["searchPan"]), dt)
+	if _search_left <= 0.0:
+		_go_back(true)
+
+# Back to the beat; `jumpy` = he stays on edge for a while after a real scare.
+func _go_back(jumpy: bool) -> void:
+	set_state("return")
+	_looking = false
+	guard.model.clear_look()
+	if jumpy:
+		alert_left = float(cfg["alertSeconds"])
+	spot = 0.0
+	hear = 0.0
+	guard.resume_route(true)
+
+func _end_look() -> void:
+	_looking = false
+	guard.model.clear_look()
+
+func _on_waypoint(_i: int) -> void:
+	if state == "return":
+		set_state("patrol")
+
+func _catch(p: Node3D) -> void:
+	set_state("caught")
+	caught_count += 1
+	_looking = false
+	guard.stop()
+	guard.model.play("cuff")   # the cuffing scene itself is a later step
+	caught.emit(p)
+	var raid := _find_raid()
+	if raid != null and raid.has_method("caught"):
+		raid.call("caught")
+
+func _find_raid() -> Node:
+	if _raid != null and is_instance_valid(_raid):
+		return _raid
+	var n: Node = self
+	while n != null:
+		var r := n.get_node_or_null("RaidRun")
+		if r != null:
+			_raid = r
+			return r
+		n = n.get_parent()
+	return null
+
+# ---- turning the body ---------------------------------------------------------------------------------
+
+func _turn_toward_point(p: Vector3, dt: float) -> void:
+	var d := p - guard.global_position
+	if Vector2(d.x, d.z).length() < 0.2:
+		return
+	_turn_to(atan2(-d.x, -d.z), dt)
+
+func _turn_to(yaw: float, dt: float) -> void:
+	var step := float(cfg["turnRate"]) * dt
+	guard.rotation.y += clampf(angle_difference(guard.rotation.y, yaw), -step, step)
+
+# His body swings to each side around the heading he stopped with: a man looking round for you.
+func _pan(t: float, amount_deg: float, dt: float) -> void:
+	_turn_to(_base_yaw + deg_to_rad(amount_deg) * sin(t * 0.9), dt)
+
+static func _flat_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+# ---- debug ---------------------------------------------------------------------------------------------------
+
+func _update_label(dt: float) -> void:
+	if not OS.is_debug_build():
+		return
+	if _label == null:
+		if not debug_labels:
+			return
+		_label = Label3D.new()
+		_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_label.no_depth_test = true
+		_label.pixel_size = 0.006
+		_label.position = Vector3(0.0, 2.3, 0.0)
+		guard.add_child(_label)
+	_label.visible = debug_labels
+	_label_t -= dt
+	if debug_labels and _label_t <= 0.0:
+		_label_t = 0.2
+		_label.text = "%s  see %d%%  hear %d%%" % [state, roundi(spot * 100.0), roundi(hear * 100.0)]

@@ -234,6 +234,11 @@
   },
 
   "bounds": { "wallH": 4, "wallT": 1, "groundDepth": 1 },
+  "nav": {
+    "_comment": "Walkable mesh for the guards (#535, scripts/depot6/depot6_nav.gd), baked at runtime from the static colliders, so it always matches the map. cellSize 0.15 makes agentRadius 0.3 exactly 2 cells; with 0.35 the 1.0 m back-room doors at z 55.3 closed (bake time the same, about 1 s). bakeY0/bakeY1 cut the bake box (roofs, wall tops). After the bake only what the main gate reaches is kept; polygons in the inspection pits below pitBelowY are dropped (guards stay out of them).",
+    "agentRadius": 0.3, "agentHeight": 1.8, "maxClimb": 0.3, "maxSlope": 40, "cellSize": 0.15, "cellHeight": 0.1,
+    "bakeY0": -4, "bakeY1": 11, "pitBelowY": -0.3, "debugAlpha": 0.35, "debugLift": 0.05
+  },
 
   "oldParts": {
     "_comment": "Station, signal box, water tower, guards' hut and wagon graveyard as plain boxes. Footprints come from buildings.json ITEMS (peron, dworzec, skrzydlo, nastawnia, wieza, budka); heights from depot2.json PLACES (platform 0.76, station 4.2, wing 3.4, signal box 3.2); tower and hut heights are our pick. Footbridge and its stairs are stage 5.",

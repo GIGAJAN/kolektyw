@@ -153,6 +153,22 @@ func time_up(reason := "time") -> void:
 	if places != null:
 		places.go("cellar")
 
+# A guard caught you (guard_brain.gd): like running out of time, part of the bag stays behind, then home.
+func caught() -> void:
+	if _leaving:
+		return
+	var places := get_node_or_null("/root/Places")
+	if places != null and places.fading:
+		return  # a door fade is already running; the bag is kept
+	_leaving = true
+	running = false
+	var lost := lose_share(_gs, float(GameData.load_data("raid")["RAID"]["failDropShare"]))
+	var text := "Złapali cię. Na szczęście nic nie niosłeś." if lost.is_empty() \
+		else "Złapali cię. Zabrali ci: %s" % names_text(lost)
+	_set_pending_note(text)
+	if places != null:
+		places.go("cellar")
+
 func _set_pending_note(text: String) -> void:
 	var places := get_node_or_null("/root/Places")
 	if places != null:
