@@ -33,3 +33,5 @@ Jeden plik `.js` = jeden `.json` (o tej samej nazwie), `src/data/depot6/` trafia
 Pozostałe pliki zawierają same dane.
 
 `godot_tuning.json` i `place_setup.json` są **pisane ręcznie** (nie z `src/data/`): przeliczniki świateł three.js → Godot oraz dodatki do miejsc (drzwi, dźwięki, pył, szczegóły nieba), oba czyta `godot/tools/bake_place.gd`.
+
+**Wyjątek: `dog.json` jest pisany ręcznie** (pies strażnika kolejowego, #542: węch i słuch, smycz, szczekanie, zasięg `reachUp`; liczby startowe z `DOG_TUNING` w `src/data/guards.js`; czyta go `scripts/npc/dog_brain.gd`, `dog_model.gd`, `depot6/depot6_guards.gd`). Szansa na psa przy strażniku (`chance`) to ta sama liczba co `dogChance` w `guards.json`; w `depot6/guards.json` można ją nadpisać kluczem `dogChance`.

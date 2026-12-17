@@ -167,6 +167,10 @@ const GUARD_CUFF_STEEL := Color("#8f9296")  # Railway guard: Handcuff steel
 const GUARD_HOLSTER := Color("#2a1f16")  # Railway guard: Kapiszon leather holster
 const GUARD_REVOLVER_GRIP := Color("#4a3524")  # Railway guard: Kapiszon revolver grip in the holster
 
+# The guard's dog (#542): the same hexes as the JS dog (GUARD_COLORS.dog / dogMuzzle); added to MOODBOARD section 2.
+const DOG_COAT := Color("#6d5a42")  # Guard's dog: coat (worn dull brown), legs, ears, tail
+const DOG_MUZZLE := Color("#7d6a52")  # Guard's dog: muzzle and the pale rib strips
+
 # The drunk's eye HUD (#322 / #526), hand-added from MOODBOARD section 2 (rows marked #322); all hexes are already in the table.
 const EYE_SCLERA := Color("#dcc6b4")  # Dirty pinkish white of the eye
 const EYE_SCLERA_RED := Color("#b8786c")  # Reddened white at the corners and when you are seen

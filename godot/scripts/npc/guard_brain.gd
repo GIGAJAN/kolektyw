@@ -393,19 +393,22 @@ func _act_check(dt: float) -> void:
 # player's noise (1 = a sprint, heard `hearRunning` metres away in the open). Same ear as for the player: loudness over distance,
 # cut by up to two walls, against his threshold (and jumpier while alert). Heard: he goes to look at that spot (check), then back
 # to his beat (the usual check -> return flow). A man who is chasing, cuffing, or just arrived pays no attention.
+# `source` (optional): where the sound really came from, if that is not where he should go to look (the dog barks at his heel
+# at something far away: he hears the bark at the dog, but walks to what it barks at, #542). Default: `pos` itself.
 # Host only (is_authority). Returns true if he turned to it.
-func hear_point(pos: Vector3, loudness: float) -> bool:
+func hear_point(pos: Vector3, loudness: float, source := Vector3.INF) -> bool:
 	if not is_authority() or guard == null or not guard.is_inside_tree():
 		return false
 	if state == "caught" or state == "chase" or age < float(cfg["arrivalGrace"]):
 		return false
 	var ears := guard.eye_position()
-	var aim := pos + Vector3(0.0, 0.1, 0.0)   # a hair above the floor, so the ray does not end inside it
+	var from := source if source.is_finite() else pos
+	var aim := from + Vector3(0.0, 0.1, 0.0)   # a hair above the floor, so the ray does not end inside it
 	var muffle := 1.0
 	if _blocked(ears, aim, null):
 		muffle = Sense.wall_muffle(_walls(ears, aim, null))
 	var run := float(cfg["hearRunning"]) * (float(cfg["alertHear"]) if alert_left > 0.0 else 1.0)
-	if Sense.hearing_margin(loudness * 100.0, ears.distance_to(pos), Sense.hear_threshold(run), muffle) < 1.0:
+	if Sense.hearing_margin(loudness * 100.0, ears.distance_to(from), Sense.hear_threshold(run), muffle) < 1.0:
 		return false
 	_stim_pos = pos
 	_stim_sight = false

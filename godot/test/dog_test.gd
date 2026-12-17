@@ -1,0 +1,448 @@
+# Headless test of the guard's dog (#542, scripts/npc/dog_brain.gd, dog_model.gd, dog_sound.gd, depot6_guards.gd).
+#   godot --headless --path godot -s res://test/dog_test.gd
+# A small world (a floor, a wall, a flat walkable mesh), a guard with a brain and a dog, and a fake player (a Node3D with the stealth_*
+# numbers the real player feeds). Guard, brain and dog are stepped BY HAND at a fixed step (no waiting).
+# Cases: (0) the dice (dogChance 0 / 1 / seeded), the model, the voice; (1) the dog walks at his heel, also when he runs;
+# (2) a still, dark player 15 m away BEHIND A WALL: the dog smells him, whines, barks, and the guard (who sees and hears nothing) is
+# sent to the spot; (3) 30 m away it smells nothing, but a RUNNING player 33 m away is heard, and a wall in between dulls that;
+# (4) reachUp: a player up on a roof is smelled but out of reach: the dog does not strain, the guard is sent to the DOG; (5) the fit of
+# barking ends: tired -> calm -> heel; a player who leaves -> heel; (6) the host gate; (7) depot 6 itself: dogChance 1 gives every guard
+# a dog that follows him over the real mesh, dogChance 0 gives none.
+# Prints "DOG OK" (exit 0) or "DOG FAIL: <reason>" (exit 1). Barks and the model cannot be heard or seen here.
+extends SceneTree
+
+const GameData := preload("res://scripts/game_data.gd")
+const Sound := preload("res://scripts/npc/dog_sound.gd")
+const TIMEOUT_MS := 40000
+
+class FakePlayer extends Node3D:
+	var stealth_visibility := 0.0
+	var stealth_noise := 0.0
+	var stealth_light := 0.0
+	var stealth_move := "still"
+
+class Rig extends RefCounted:
+	var guard: GuardPatrol
+	var brain: GuardBrain
+	var dog: DogBrain
+	var seen: Array[String] = []   # the dog's states in order
+	var dog_was_driven := false    # the dog drove itself when it was made (true on the host, false on a client)
+
+var _fails: Array[String] = []
+var _root: Node3D
+var _wall: StaticBody3D
+var _dt := 1.0 / 60.0
+
+func _initialize() -> void:
+	DirAccess.remove_absolute("user://save.json")
+	_run()
+
+func _check(ok: bool, why: String) -> void:
+	if not ok:
+		_fails.append(why)
+
+func _finish() -> void:
+	if _fails.is_empty():
+		print("DOG OK")
+		quit(0)
+	else:
+		for f in _fails:
+			printerr("DOG FAIL: " + f)
+		quit(1)
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+func _run() -> void:
+	_case_dice()
+	await _build_world()
+	_case_model_and_voice()
+	await _case_heel()
+	await _case_smell_through_wall()
+	await _case_hearing()
+	await _case_reach()
+	await _case_fit_and_lose()
+	await _case_host_gate()
+	await _case_depot6()
+	_finish()
+
+# ---- 0. the dice, the model, the voice -------------------------------------------------------------------------
+
+func _case_dice() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 542
+	var zero := 0
+	var one := 0
+	var half := 0
+	for i in 1000:
+		zero += 1 if DogBrain.roll(0.0, rng) else 0
+		one += 1 if DogBrain.roll(1.0, rng) else 0
+		half += 1 if DogBrain.roll(0.5, rng) else 0
+	_check(zero == 0, "dogChance 0 gave %d dogs in 1000 rolls" % zero)
+	_check(one == 1000, "dogChance 1 gave only %d dogs in 1000 rolls" % one)
+	_check(half > 420 and half < 580, "dogChance 0.5 gave %d dogs in 1000 rolls" % half)
+	var a := RandomNumberGenerator.new()
+	var b := RandomNumberGenerator.new()
+	a.seed = 7
+	b.seed = 7
+	var same := true
+	for i in 20:
+		same = same and DogBrain.roll(0.5, a) == DogBrain.roll(0.5, b)
+	_check(same, "the same seed should give the same dice")
+	_check(float(GameData.load_data("dog")["DOG"]["chance"]) == float(GameData.load_data("guards")["GUARD_TUNING"]["dogChance"]), "dog.json chance differs from guards.json dogChance")
+	var d: Dictionary = GameData.load_data("dog")["DOG"]
+	var g: Dictionary = GameData.load_data("guards")["DOG_TUNING"]
+	_check(float(d["smellRadius"]) == float(g["smellRadius"]) and float(d["leashMax"]) == float(g["leashMax"]) and float(d["followDistance"]) == float(g["followDistance"]), "dog.json numbers differ from DOG_TUNING")
+
+func _case_model_and_voice() -> void:
+	var m := DogModel.new()
+	root.add_child(m)
+	var meshes := m.find_children("*", "MeshInstance3D", true, false)
+	_check(meshes.size() >= 20, "the dog model has only %d meshes" % meshes.size())
+	var poses := {}
+	for mode in DogModel.MODES:
+		m.play(mode)
+		for i in 30:
+			m.advance(0.05)
+		poses[mode] = [(m._parts.head as Node3D).rotation, (m._parts.body as Node3D).position, ((m._parts.legs as Array)[0] as Node3D).rotation]
+	_check(poses["lie"][1].y < -0.2, "a lying dog should sit low, body y %.2f" % poses["lie"][1].y)
+	_check(poses["sniff"][0] != poses["idle"][0], "sniffing should lower the head")
+	_check(poses["bark"][0] != poses["idle"][0], "barking should raise the head")
+	m.play("walk")
+	m.play("nonsense")
+	m.advance(0.05)
+	_check(m.mode == "walk", "an unknown mode should be ignored (is %s)" % m.mode)
+	_check(m.collar_position().y > 0.3 and m.collar_position().y < 0.8, "the collar is at an odd height %.2f" % m.collar_position().y)
+	m.queue_free()
+	var b0 := Sound.bark(0)
+	var b1 := Sound.bark(1)
+	var w := Sound.whine()
+	_check(b0 != null and w != null, "the voice did not build")
+	if b0 != null and w != null:
+		_check(b0.data.size() == int(0.4 * 22050) * 2, "a bark should be 0.4 s, is %d bytes" % b0.data.size())
+		_check(w.data.size() == int(0.9 * 22050) * 2, "the whine should be 0.9 s, is %d bytes" % w.data.size())
+		var peak := 0
+		for i in range(0, b0.data.size(), 2):
+			peak = maxi(peak, absi(b0.data.decode_s16(i)))
+		_check(peak > 8000, "the bark is silent (peak %d)" % peak)
+		_check(b0.data != b1.data, "two barks should differ")
+		_check(Sound.bark(0) == b0, "a bark should be built once")
+
+# ---- the world ----------------------------------------------------------------------------------------------------
+
+func _build_world() -> void:
+	_root = Node3D.new()
+	_root.name = "TestWorld"
+	root.add_child(_root)
+	var floor_body := StaticBody3D.new()
+	var fs := CollisionShape3D.new()
+	var fb := BoxShape3D.new()
+	fb.size = Vector3(200, 1, 200)
+	fs.shape = fb
+	floor_body.position = Vector3(0, -0.5, 0)
+	floor_body.add_child(fs)
+	_root.add_child(floor_body)
+	_wall = StaticBody3D.new()
+	var ws := CollisionShape3D.new()
+	var wb := BoxShape3D.new()
+	wb.size = Vector3(14, 4, 0.4)
+	ws.shape = wb
+	_wall.add_child(ws)
+	_wall.position = Vector3(300, 2, 0)   # parked away; moved between the dog and the player when a case wants it
+	_root.add_child(_wall)
+	var nm := NavigationMesh.new()
+	nm.vertices = PackedVector3Array([Vector3(-90, 0, -90), Vector3(90, 0, -90), Vector3(90, 0, 90), Vector3(-90, 0, 90)])
+	nm.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	var region := NavigationRegion3D.new()
+	region.navigation_mesh = nm
+	_root.add_child(region)
+	for i in 3:
+		await physics_frame
+	var map := _root.get_world_3d().navigation_map
+	var n := 0
+	while NavigationServer3D.map_get_iteration_id(map) == 0 and n < 120:
+		await physics_frame
+		n += 1
+
+# A guard with a brain and a dog at `route` (list of [x, z, pause]); first point = where he stands. Everything stepped by hand.
+func _rig(route: Array, variant := "suchar") -> Rig:
+	var cfg := GameData.load_data("depot6/guards")
+	var pts := []
+	for p in route:
+		pts.append({"x": p[0], "z": p[1], "pause_s": p[2], "look_yaw": 0})
+	var def := {"id": "T", "variant": variant, "speed": 1.6, "runSpeed": 3.05, "start": 0, "route": pts}
+	var r := Rig.new()
+	r.guard = GuardPatrol.create(def, cfg["tuning"], true)
+	_root.add_child(r.guard)
+	r.guard.drive_enabled = false
+	r.brain = GuardBrain.attach(r.guard)
+	r.brain.set_physics_process(false)
+	r.brain.cfg["arrivalGrace"] = 0.0
+	r.dog = DogBrain.attach(r.guard)
+	r.dog_was_driven = r.dog.is_physics_processing()
+	r.dog.set_physics_process(false)
+	r.dog.cfg["arrivalGrace"] = 0.0
+	r.dog.state_changed.connect(func(_a, b): r.seen.append(b))
+	for i in 3:
+		await physics_frame
+	return r
+
+func _step(r: Rig, players: Array) -> void:
+	r.guard.step(_dt)
+	r.guard.model.advance(_dt)
+	r.brain.tick(_dt, players)
+	if is_instance_valid(r.dog):
+		r.dog.tick(_dt, players)
+		r.dog.model.advance(_dt)
+
+func _steps(r: Rig, players: Array, secs: float, done := Callable()) -> float:
+	var t := 0.0
+	while t < secs:
+		_step(r, players)
+		t += _dt
+		if done.is_valid() and done.call():
+			return t
+	return -1.0
+
+func _free(r: Rig) -> void:
+	r.guard.queue_free()
+	await physics_frame
+
+func _player(pos: Vector3, noise := 0.0) -> FakePlayer:
+	var p := FakePlayer.new()
+	p.name = "FakePlayer"
+	_root.add_child(p)
+	p.global_position = pos
+	p.stealth_noise = noise
+	return p
+
+# ---- 1. at his heel -------------------------------------------------------------------------------------------------
+
+func _case_heel() -> void:
+	var r := await _rig([[-20.0, 0.0, 0.0], [20.0, 0.0, 0.0]])
+	_check(r.dog.get_parent() == r.guard and r.dog.is_in_group("dog"), "(1) the dog should be a child of the guard, in the group dog")
+	_check(r.dog.top_level, "(1) the dog should walk by itself (top_level)")
+	var lead := float(r.dog.cfg["leashMax"])
+	var far := 0.0
+	var near := INF
+	var behind := 0.0
+	var n := 0
+	var x0 := r.guard.global_position.x
+	for i in 900:   # 15 s of walking
+		_step(r, [])
+		var d := _flat(r.dog.global_position, r.guard.global_position)
+		far = maxf(far, d)
+		if i > 120:
+			near = minf(near, d)
+			behind += (r.dog.global_position - r.guard.global_position).dot(r.guard.forward())
+			n += 1
+	_check(r.guard.global_position.x - x0 > 15.0, "(1) the guard only walked %.1f m in 15 s" % (r.guard.global_position.x - x0))
+	_check(far <= lead + 0.2, "(1) the dog got %.2f m from him (the lead is %.1f m)" % [far, lead])
+	_check(near > 0.25, "(1) the dog walked into the man (%.2f m)" % near)
+	_check(behind / n < -0.3, "(1) the dog should walk behind him, mean %.2f m along his heading" % (behind / n))
+	_check(absf(r.dog.global_position.y - r.guard.global_position.y) < 0.15, "(1) the dog is off the ground: %.2f vs %.2f" % [r.dog.global_position.y, r.guard.global_position.y])
+	_check(r.dog.state == "heel", "(1) with nobody about the dog should stay at heel (is %s)" % r.dog.state)
+	_check(r.dog.model.mode == "walk" or r.dog.model.mode == "run", "(1) a walking dog should play the walk (is %s)" % r.dog.model.mode)
+	# he runs: the dog keeps up
+	r.guard.go_to(Vector3(0, 0, 40), true)
+	var far_run := 0.0
+	for i in 480:
+		_step(r, [])
+		far_run = maxf(far_run, _flat(r.dog.global_position, r.guard.global_position))
+	_check(far_run <= lead + 0.35, "(1) running, the dog fell %.2f m behind (lead %.1f m)" % [far_run, lead])
+	_check(r.dog.model.mode == "run" or r.dog.model.mode == "walk", "(1) a dog trotting after a running man should play the run or walk (is %s)" % r.dog.model.mode)
+	# the lead is drawn from his belt to the collar
+	r.dog._draw_leash()
+	_check(r.dog._leash.visible, "(1) the lead should be drawn")
+	await _free(r)
+
+# ---- 2. the nose does not care about walls ------------------------------------------------------------------------------
+
+func _case_smell_through_wall() -> void:
+	var r := await _rig([[0.0, 0.0, 1000.0]])
+	for i in 60:
+		_step(r, [])
+	_check(r.guard.global_position.length() < 0.6, "(2) the guard did not stand at the origin: %s" % r.guard.global_position)
+	await _move_wall(Vector3(0, 2, -8))
+	var p := _player(Vector3(0, 0, -15))   # still, dark, 15 m ahead, a wall between: the man sees and hears nothing
+	var t := _steps(r, [p], 6.0, func(): return r.dog.barks >= 1)
+	_check(t > 0.0, "(2) the dog never barked at a player 15 m away behind a wall (state %s, noticed %.2f)" % [r.dog.state, r.dog.noticed])
+	_check(r.seen.size() >= 2 and r.seen[0] == "alert" and r.seen[1] == "bark", "(2) the dog should go alert, then bark (saw %s)" % str(r.seen))
+	_check(t > 1.5, "(2) the dog barked after only %.2f s: it should whine and strain first (alertFor)" % t)
+	_check(r.dog.model.mode == "bark" or r.dog.model.mode == "walk", "(2) a barking dog should play the bark (is %s)" % r.dog.model.mode)
+	# the guard was told at the first bark and walks to the player's place
+	_steps(r, [p], 0.2)
+	_check(r.dog.reports >= 1, "(2) the dog never told his guard")
+	_check(r.brain.state == "check", "(2) the guard should go and check what the dog barks at (is %s)" % r.brain.state)
+	_check(_flat(r.brain._check_pos, p.global_position) < 0.5, "(2) the guard should be sent to the player's spot, was sent to %s" % r.brain._check_pos)
+	_check(_flat(r.dog.last_report_pos, p.global_position) < 0.5, "(2) the dog's report should be where the player is, not %s" % r.dog.last_report_pos)
+	# on the way he strains toward what it smells: ahead of the guard, not behind
+	var ahead := -INF
+	for i in 120:
+		_step(r, [p])
+		ahead = maxf(ahead, (r.dog.global_position - r.guard.global_position).dot(Vector3(0, 0, -1)))
+	_check(ahead > 0.4, "(2) the dog should strain toward the player: at most %.2f m ahead of the man" % ahead)
+	print("DOG smell through a wall: first bark after %.2f s, strains %.2f m ahead of the man, guard sent to %s (player at %s)" % [t, ahead, r.brain._check_pos, p.global_position])
+	# the guard never saw or heard the player himself, so it was the dog that did it: a guard WITHOUT a dog stays on his beat
+	var plain := await _rig([[0.0, 0.0, 1000.0]])
+	plain.dog.queue_free()
+	await physics_frame
+
+	_steps(plain, [p], 8.0)
+	_check(plain.brain.state == "patrol", "(2) a guard with no dog should not notice a still dark player behind a wall (is %s)" % plain.brain.state)
+	await _free(plain)
+	# outside the nose's reach (22 m): nothing
+	var r2 := await _rig([[40.0, 0.0, 1000.0]])
+	var p3 := _player(Vector3(40, 0, -30))
+	_steps(r2, [p3], 5.0)
+	_check(r2.dog.state == "heel" and r2.dog.barks == 0, "(2) a still player 30 m away should not be smelled (state %s)" % r2.dog.state)
+	_check(not bool(r2.dog.perceive(p3)["smell"]), "(2) 30 m is outside the smell radius")
+	await _move_wall(Vector3(300, 2, 0))
+	await _free(r2)
+	p3.queue_free()
+	p.queue_free()
+	await _free(r)
+
+# ---- 3. the ears ----------------------------------------------------------------------------------------------------------
+
+func _case_hearing() -> void:
+	var r := await _rig([[0.0, 0.0, 1000.0]])
+	for i in 60:
+		_step(r, [])
+	var runner := _player(Vector3(0, 0, -33), 1.0)   # sprinting, 33 m away: the man hears 30 m, the dog 35 m
+	var res := r.dog.perceive(runner)
+	_check(bool(res["hear"]) and not bool(res["smell"]), "(3) a running player 33 m away should be heard, not smelled (hear %s smell %s margin %.2f)" % [res["hear"], res["smell"], res["margin"]])
+	var t := _steps(r, [runner], 4.0, func(): return r.dog.state != "heel")
+	_check(t > 0.0, "(3) the dog should react to a runner 33 m away (state %s)" % r.dog.state)
+	runner.stealth_noise = 0.5   # a walking step carries half as far
+	_check(not bool(r.dog.perceive(runner)["hear"]), "(3) a walking step should not be heard 33 m away")
+	runner.stealth_noise = 1.0
+	await _move_wall(Vector3(0, 2, -16))
+	_check(not bool(r.dog.perceive(runner)["hear"]), "(3) a wall should dull a runner 33 m away below what the dog hears")
+	await _move_wall(Vector3(300, 2, 0))
+	runner.queue_free()
+	await _free(r)
+
+# ---- 4. reachUp -------------------------------------------------------------------------------------------------------------
+
+func _case_reach() -> void:
+	var r := await _rig([[0.0, 0.0, 1000.0]])
+	for i in 60:
+		_step(r, [])
+	var up := float(r.dog.cfg["reachUp"])
+	var eye := float(r.dog.cfg["eyeHeight"])
+	var base := r.dog.global_position.y
+	var low := _player(Vector3(0, base + up - eye - 0.1, -12))
+	var high := _player(Vector3(0, base + up - eye + 0.1, -12))
+	_check(r.dog.can_reach(low), "(4) eyes %.1f m above its feet are within reach (reachUp %.1f)" % [up - 0.1, up])
+	_check(not r.dog.can_reach(high), "(4) eyes %.1f m above its feet are out of reach (reachUp %.1f)" % [up + 0.1, up])
+	_check(bool(r.dog.perceive(high)["smell"]), "(4) a player on a roof is still smelled")
+	var t := _steps(r, [high], 6.0, func(): return r.dog.reports >= 1)
+	_check(t > 0.0 and r.dog.barks >= 1, "(4) the dog should bark at a player it cannot reach (state %s)" % r.dog.state)
+	_check(r.dog.last_report_pos.distance_to(r.dog.global_position) < 0.5, "(4) it can only lead the guard to ITSELF: report %s, dog %s" % [r.dog.last_report_pos, r.dog.global_position])
+	_check(_flat(r.dog.last_report_pos, high.global_position) > 8.0, "(4) it should not give away where the roof player is")
+	var ahead := -INF
+	for i in 60:
+		_step(r, [high])
+		ahead = maxf(ahead, (r.dog.global_position - r.guard.global_position).dot(Vector3(0, 0, -1)))
+	_check(ahead < 0.35, "(4) the dog cannot get at him, so it should not strain on the lead (%.2f m ahead)" % ahead)
+	print("DOG roof player: strains %.2f m ahead (out of reach), guard sent to the dog at %s" % [ahead, r.dog.last_report_pos])
+	high.queue_free()
+	low.queue_free()
+	await _free(r)
+	# the same player down on the floor IS pointed out
+	var r2 := await _rig([[0.0, 0.0, 1000.0]])
+	var ground := _player(Vector3(0, 0, -12))
+	_steps(r2, [ground], 6.0, func(): return r2.dog.reports >= 1)
+	_check(_flat(r2.dog.last_report_pos, ground.global_position) < 0.5, "(4) a player on the floor should be pointed out (report %s)" % r2.dog.last_report_pos)
+	ground.queue_free()
+	await _free(r2)
+
+# ---- 5. the fit ends -----------------------------------------------------------------------------------------------------------
+
+func _case_fit_and_lose() -> void:
+	var r := await _rig([[0.0, 0.0, 1000.0]])
+	var p := _player(Vector3(0, 0, -10))
+	r.brain.state = "caught"   # the guard is busy (cuffing): he will not walk off and change what the dog finds
+	_steps(r, [p], float(r.dog.cfg["alertFor"]) + float(r.dog.cfg["barkFor"]) + 3.0, func(): return r.dog.state == "calm")
+	_check(r.dog.state == "calm", "(5) after barkFor seconds of barking the old dog should go hoarse (calm), state %s seen %s" % [r.dog.state, str(r.seen)])
+	var before := r.dog.barks
+	_steps(r, [p], float(r.dog.cfg["calmFor"]) - 1.0)
+	_check(r.dog.barks == before and r.dog.state == "calm", "(5) a calm dog should not bark")
+	_steps(r, [p], 2.0)
+	_check(r.dog.state != "calm", "(5) after calmFor the dog should be itself again (is %s)" % r.dog.state)
+	_check(r.dog.state == "alert" or r.dog.state == "bark", "(5) the dog should be on you again (is %s)" % r.dog.state)
+	# the player goes away: the dog gives up
+	p.global_position = Vector3(0, 0, -80)
+	var t := _steps(r, [p], 15.0, func(): return r.dog.state == "heel")
+	_check(t > 0.0 and t < float(r.dog.cfg["loseAfter"]) + 2.0, "(5) it should stop barking within loseAfter of losing you (took %.1f s, state %s)" % [t, r.dog.state])
+	p.queue_free()
+	await _free(r)
+
+# ---- 6. only the host ---------------------------------------------------------------------------------------------------------
+
+func _case_host_gate() -> void:
+	var r := await _rig([[0.0, 0.0, 1000.0]])
+	_check(r.dog.is_authority(), "(6) single-player must count as the host")
+	_check(r.dog_was_driven, "(6) the host's dog should drive itself")
+	# a client: a multiplayer peer that is not the server
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_client("127.0.0.1", 45542)
+	if err == OK:
+		var mp := root.multiplayer
+		mp.multiplayer_peer = peer
+		_check(not r.dog.is_authority(), "(6) a client must not run the dog's brain")
+		var late := await _rig([[10.0, 0.0, 1000.0]])
+		_check(not late.dog_was_driven, "(6) a client's dog should not be driven")
+		mp.multiplayer_peer = null
+		await _free(late)
+	await _free(r)
+
+# ---- 7. depot 6 -----------------------------------------------------------------------------------------------------------
+
+func _case_depot6() -> void:
+	_root.queue_free()
+	await physics_frame
+	for chance in [1.0, 0.0]:
+		Depot6Guards.dog_chance_override = chance
+		Depot6Guards.dog_seed = 542
+		var b := (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
+		root.add_child(b)
+		var t0 := Time.get_ticks_msec()
+		while not b.guards.done and Time.get_ticks_msec() - t0 < TIMEOUT_MS:
+			await physics_frame
+		var gs: Depot6Guards = b.guards
+		_check(gs.done, "(7) the guards were not spawned after %d ms" % TIMEOUT_MS)
+		var n: int = gs.guards.size()
+		if n == 0:
+			_check(false, "(7) depot 6 spawned no guards (switch them on in data/depot6/guards.json)")
+		elif chance == 0.0:
+			_check(gs.dogs.is_empty(), "(7) dogChance 0 should give no dog, got %d" % gs.dogs.size())
+			for g in gs.guards:
+				_check(g.get_node_or_null("Dog") == null, "(7) guard %s has a dog at dogChance 0" % g.guard_id)
+		else:
+			_check(gs.dogs.size() == n, "(7) dogChance 1 should give every guard a dog: %d dogs for %d guards" % [gs.dogs.size(), n])
+			# real physics frames: guards walk by themselves, the dogs follow them over the real mesh
+			var g0: GuardPatrol = gs.guards[0]
+			var start := g0.global_position
+			var worst := 0.0
+			for i in 600:
+				await physics_frame
+				for d in gs.dogs:
+					worst = maxf(worst, _flat(d.global_position, d.guard.global_position))
+			_check(_flat(g0.global_position, start) > 2.0, "(7) the guard barely moved (%.1f m)" % _flat(g0.global_position, start))
+			_check(worst <= float(gs.dogs[0].cfg["leashMax"]) + 0.3, "(7) a dog strayed %.2f m from its guard in depot 6" % worst)
+			for d in gs.dogs:
+				_check(absf(d.global_position.y - d.guard.global_position.y) < 0.4, "(7) a dog is off the floor: %.2f vs %.2f" % [d.global_position.y, d.guard.global_position.y])
+			print("DOG depot 6: %d dogs for %d guards, farthest from his man %.2f m" % [gs.dogs.size(), n, worst])
+		b.queue_free()
+		await physics_frame
+		await physics_frame
+	Depot6Guards.dog_chance_override = -1.0
+	Depot6Guards.dog_seed = -1
+
+# A moved wall needs a physics frame or two before rays see it.
+func _move_wall(pos: Vector3) -> void:
+	_wall.position = pos
+	await physics_frame
+	await physics_frame
