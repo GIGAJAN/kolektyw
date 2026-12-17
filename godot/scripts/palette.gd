@@ -98,6 +98,75 @@ const PAINT_GREEN_FADED := Color("#6a7466")  # PS1 pack (#472): faded grey-green
 const WOOL := Color("#9a8a5c")  # PS1 pack (#475): yellowish mineral wool showing through torn pipe wrap
 const WOOL_DARK := Color("#6e6244")  # PS1 pack (#475): mineral wool in shadow; also the shaded side of faded yellow pipe paint
 
+
+# Railway guard (#534): the colours of the OKT guard model, from src/data/guards.js; also in MOODBOARD section 2.
+const GUARD_COAT := Color("#262a31")  # Railway guard: black quilted work jacket (bushlat), his sleeves and kaban's coat
+const GUARD_COAT_DARK := Color("#1a1c21")  # Railway guard: jacket, dark: pockets, hem, collar tab, flap edges
+const GUARD_QUILT := Color("#14161a")  # Railway guard: jacket quilting seams
+const GUARD_COLLAR_FUR := Color("#4a4038")  # Railway guard: fake-fur collar
+const GUARD_ZIP := Color("#5a5d62")  # Railway guard: zip, keys, whistle, zip pull
+const GUARD_PATCH := Color("#111113")  # Railway guard: OKHRANA patch on the chest (black)
+const GUARD_PATCH_TEXT := Color("#c9a93a")  # Railway guard: Yellow stripe of the OKHRANA patch, the armband stripe, the tidy guard's badge
+const GUARD_BRASS := Color("#9a8a4e")  # Railway guard: brass: cap cord, wings, belt ring, key ring, pin (dull, not shiny)
+const GUARD_TRACKSUIT := Color("#1f2433")  # Railway guard: tracksuit bottoms
+const GUARD_STRIPE := Color("#d2d4d6")  # Railway guard: tracksuit side stripes
+const GUARD_BOOTS := Color("#1a1816")  # Railway guard: boots
+const GUARD_SWEATER := Color("#59564f")  # Railway guard: knitted sweater (kaban's belly) and neck collar
+const GUARD_BELT := Color("#241f1a")  # Railway guard: belt, torch end cap, whistle cord
+const GUARD_BUCKLE := Color("#6a6c6e")  # Railway guard: belt buckle
+const GUARD_CUFF := Color("#1c1e22")  # Railway guard: sleeve cuffs
+const GUARD_ARMBAND := Color("#2c3a63")  # Railway guard: OKT armband on the guard's left sleeve (navy)
+const GUARD_RIBBON := Color("#8a3a30")  # Railway guard: labour-veteran pin ribbon (faded red)
+const GUARD_BOTTLE := Color("#42603c")  # Railway guard: Bottle in the guard's pocket (green glass)
+const GUARD_TORCH := Color("#74786b")  # Railway guard: torch body and whistle (grey-olive metal)
+const GUARD_CAP_CROWN := Color("#1d2129")  # Railway guard: railway cap crown (dark navy)
+const GUARD_CAP_CROWN_TOP := Color("#232832")  # Railway guard: railway cap crown top
+const GUARD_CAP_BAND := Color("#111214")  # Railway guard: cap band
+const GUARD_CAP_PEAK := Color("#0d0d0e")  # Railway guard: cap lacquered peak
+const GUARD_COCKADE := Color("#2f5a3a")  # Railway guard: cap cockade centre (dull green)
+const GUARD_FUR := Color("#6a6054")  # Railway guard: ushanka fake fur (suchar)
+const GUARD_FUR_DARK := Color("#4a4339")  # Railway guard: ushanka tie strings and knot
+const GUARD_HAT_TOP := Color("#232427")  # Railway guard: ushanka leatherette crown
+const GUARD_SKIN_SWOLLEN := Color("#a8604c")  # Railway guard: Kaban skin (swollen, red)
+const GUARD_SKIN_SWOLLEN_SHADE := Color("#8a4536")  # Railway guard: Kaban skin shade: bags under the eyes, neck, double chin
+const GUARD_SKIN_DRIED := Color("#8d7059")  # Railway guard: Suchar and musor skin (dried, sallow)
+const GUARD_SKIN_DRIED_SHADE := Color("#6e5747")  # Railway guard: Suchar and musor skin shade: eye sockets, cheek hollows
+const GUARD_NOSE := Color("#bd6a50")  # Railway guard: bulbous nose
+const GUARD_NOSE_TIP := Color("#c9533c")  # Railway guard: red nose tip
+const GUARD_CAPILLARIES := Color("#b4503c")  # Railway guard: Kaban burst capillaries on the cheeks
+const GUARD_STUBBLE := Color("#4a4238")  # Railway guard: stubble over the jaw and cheeks; the dark grey-brown for boot tongues too
+const GUARD_EYE := Color("#24201c")  # Railway guard: pupil
+const GUARD_MOUTH := Color("#5a3228")  # Railway guard: mouth, frown lines, crow's feet
+const GUARD_EYE_WHITE := Color("#cbbd9c")  # Railway guard: eye white (yellowed, never white)
+const GUARD_BROW := Color("#4e463c")  # Railway guard: eyebrows
+const GUARD_HAIR := Color("#8c877c")  # Railway guard: hair (grey, at the temples and the back of the head)
+const GUARD_MOUSTACHE := Color("#5e5244")  # Railway guard: moustache
+const GUARD_NOSTRIL := Color("#4a2620")  # Railway guard: nostrils
+const GUARD_LIP := Color("#8a4a3c")  # Railway guard: lower lip
+const GUARD_VEINS := Color("#8e2f26")  # Railway guard: burst cheek veins
+const GUARD_GOLD_TOOTH := Color("#d4a83a")  # Railway guard: Suchar gold tooth
+const GUARD_LENS := Color("#fff1c8")  # Railway guard: torch lens when on: warm cream, drawn unshaded as a fake glow
+const GUARD_LENS_OFF := Color("#3a3c36")  # Railway guard: torch lens when switched off
+const GUARD_BATON := Color("#1b1b1d")  # Railway guard: black rubber baton
+const GUARD_BATON_GRIP := Color("#2c2926")  # Railway guard: baton grip, guard ring, tip
+const GUARD_TIDY_COAT := Color("#1c2638")  # Railway guard: Kapiszon (young guard) neat navy coat
+const GUARD_TIDY_COAT_DARK := Color("#141b29")  # Railway guard: Kapiszon coat, dark; his trousers
+const GUARD_TIDY_BELT := Color("#0e0e10")  # Railway guard: Kapiszon belt
+const GUARD_TIDY_CAP_CROWN := Color("#1a2336")  # Railway guard: Kapiszon cap crown
+const GUARD_TIDY_CAP_TOP := Color("#222d44")  # Railway guard: Kapiszon cap crown top
+const GUARD_SKIN_YOUNG := Color("#c08a6c")  # Railway guard: Kapiszon young skin
+const GUARD_SKIN_YOUNG_SHADE := Color("#a06f55")  # Railway guard: Kapiszon young skin shade
+const GUARD_OLD_COAT := Color("#3b4650")  # Railway guard: Musor (old militiaman) worn grey-blue coat
+const GUARD_OLD_COAT_DARK := Color("#2c353d")  # Railway guard: Musor coat, dark
+const GUARD_OLD_CAP_CROWN := Color("#48535c")  # Railway guard: Musor big flat cap crown
+const GUARD_OLD_CAP_TOP := Color("#56626b")  # Railway guard: Musor cap top
+const GUARD_OLD_TROUSERS := Color("#2a2f36")  # Railway guard: Musor trousers
+const GUARD_BATON_WHITE := Color("#d9d8d0")  # Railway guard: Musor white rubber baton
+const GUARD_BATON_WHITE_GRIP := Color("#a9a89e")  # Railway guard: Musor white baton grip
+const GUARD_CUFF_STEEL := Color("#8f9296")  # Railway guard: Handcuff steel
+const GUARD_HOLSTER := Color("#2a1f16")  # Railway guard: Kapiszon leather holster
+const GUARD_REVOLVER_GRIP := Color("#4a3524")  # Railway guard: Kapiszon revolver grip in the holster
+
 # Look up a ready flat material by file name (without .tres), e.g. Palette.material("brick").
 static func material(material_name: String) -> StandardMaterial3D:
 	return load("res://materials/%s.tres" % material_name) as StandardMaterial3D
