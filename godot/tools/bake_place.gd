@@ -502,7 +502,7 @@ func _add_pickups() -> void:
 func _add_cellar_stations() -> void:
 	var st := _setup.get("stations", {}) as Dictionary
 	# To add a station: one line here + `"<key>": true` in place_setup.json "stations".
-	var scripts := {"stash": ["stash_panel", "Stash"], "stove": ["stove_station", "Stove"], "strip": ["strip_station", "StripBench"], "bed": ["bed_station", "Bed"], "radio": ["radio_station", "Radio"]}
+	var scripts := {"stash": ["stash_panel", "Stash"], "stove": ["stove_station", "Stove"], "strip": ["strip_station", "StripBench"], "bed": ["bed_station", "Bed"], "radio": ["radio_station", "Radio"], "police": ["police_raid", "PoliceRaid"], "heat": ["heat_meter", "HeatMeter"]}
 	for key in scripts.keys():
 		if st.has(key):
 			var node := Node3D.new()

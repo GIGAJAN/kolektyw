@@ -5,6 +5,7 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const MarketLogic := preload("res://scripts/market_logic.gd")
+const HeatLogic := preload("res://scripts/heat_logic.gd")
 
 const WEEKDAYS := ["nd", "pn", "wt", "śr", "cz", "pt", "sb"]  # index 0 = Sunday
 
@@ -20,6 +21,7 @@ static func advance(gs: Node, minutes: float) -> void:
 	while m >= 1440.0:
 		m -= 1440.0
 		MarketLogic.advance_day(gs)
+		HeatLogic.new_day(gs)  # the neighbours cool a little; still hot = the militia knock (#435)
 	gs.state["minutes"] = m
 
 # "18:42"

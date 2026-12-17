@@ -26,6 +26,7 @@ func _fresh_state() -> Dictionary:
 		"worldSeed": randi() % 1000000000,
 		"heat": 0,
 		"summons": false,
+		"policeDue": false,  # set at midnight while Heat is still >= raidHeat; the cellar plays the raid (heat_logic.gd)
 		"inventory": [],  # [{ "item": "extension_cord", "count": 2 }]
 		"bag": [],  # the raid bag: item ids in pickup order (separate from the cellar stash above)
 		"picked": {},  # world pickups already taken: { "testBuilding": ["it1"] }

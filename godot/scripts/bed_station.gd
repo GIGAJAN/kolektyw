@@ -177,12 +177,13 @@ func _release() -> void:
 # The actual effect of a sleep: clock forward (new day past midnight), long sleep = less Heat, wake-up note. (Public for the test.)
 func apply(key: String) -> String:
 	var minutes := plan_minutes(_gs, key, _cfg)
+	var day_before := int(_gs.state["day"])
 	var clock := get_node_or_null("/root/WorldClock")
 	if clock != null:
 		clock.add_minutes(minutes)  # also refreshes the tape in the corner
 	else:
 		Clock.advance(_gs, minutes)
-	if minutes >= float(_cfg["coolMinMinutes"]):
+	if minutes >= float(_cfg["coolMinMinutes"]) and int(_gs.state["day"]) == day_before:  # past midnight the clock already cooled (#435)
 		var cool := float(GameData.load_data("cellar")["HEAT"]["dailyCooldown"])
 		_gs.state["heat"] = clampf(float(_gs.state["heat"]) - cool, 0.0, 100.0)  # a night's rest: the neighbours forget a little
 	_gs.save_game()
