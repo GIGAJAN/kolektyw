@@ -501,8 +501,9 @@ func _add_pickups() -> void:
 # place_setup.json "stations": cellar stash (wardrobe panel) and barrel stove, scripts that add their own interaction.
 func _add_cellar_stations() -> void:
 	var st := _setup.get("stations", {}) as Dictionary
-	var scripts := {"stash": ["stash_panel", "Stash"], "stove": ["stove_station", "Stove"], "strip": ["strip_station", "StripBench"]}
-	for key in ["stash", "stove", "strip"]:
+	# To add a station: one line here + `"<key>": true` in place_setup.json "stations".
+	var scripts := {"stash": ["stash_panel", "Stash"], "stove": ["stove_station", "Stove"], "strip": ["strip_station", "StripBench"], "bed": ["bed_station", "Bed"]}
+	for key in scripts.keys():
 		if st.has(key):
 			var node := Node3D.new()
 			node.set_script(load("res://scripts/%s.gd" % scripts[key][0]))

@@ -130,6 +130,9 @@ jobs:
           godot --headless --path godot -s res://test/strip_test.gd 2>&1 | tee strip.log
           if ! grep -q "^STRIP OK" strip.log; then echo "::error::no STRIP OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" strip.log; then echo "::error::errors in the strip log"; exit 1; fi
+          godot --headless --path godot -s res://test/bed_test.gd 2>&1 | tee bed.log
+          if ! grep -q "^BED OK" bed.log; then echo "::error::no BED OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" bed.log; then echo "::error::errors in the bed log"; exit 1; fi
           godot --headless --path godot -s res://test/elevator_test.gd 2>&1 | tee elevator.log
           if ! grep -q "^ELEVATOR OK" elevator.log; then echo "::error::no ELEVATOR OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" elevator.log; then echo "::error::errors in the elevator log"; exit 1; fi
