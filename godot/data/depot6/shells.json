@@ -114,7 +114,8 @@
     "odlewnia": [[-41, 140, -35, 140, 6.5], [-22, 124, -22, 125.2]],
     "lokomotywownia": [[56, -15.5, 56, -10.5, 5], [96, -15.5, 96, -10.5, 5], [56, -21.5, 56, -16.5, 5], [96, -21.5, 96, -16.5, 5]],
     "garMur": [[86, 60.9, 86, 63.5, 2.4], [86, 65.9, 86, 68.5, 2.4], [86, 70.9, 86, 73.5, 2.4]],
-    "garaz": [[-13, 122, -9, 122, 4.0], [-18.6, 125.5, -17.4, 125.5]]
+    "garaz": [[-13, 122, -9, 122, 4.0], [-18.6, 125.5, -17.4, 125.5]],
+    "budkaWag": [[61.5, 30.5, 61.5, 31.7]]
   },
   "doorOverride": {},
   "_windowsComment": "Real see-through window openings (#507): [x0, z0, x1, z1, top, sill] on an outer wall, wall below the sill and above the top. Gatehouses look onto their gates (guards of stage 7).",
@@ -123,8 +124,8 @@
     "portiernia": [[23, 38.6, 23, 40.4, 2.1, 1.0], [21.9, 38, 22.7, 38, 2.1, 1.0]]
   },
 
-  "patchColor": { "waga": "concrete", "wegiel": "coal", "bund": "dirt" },
-  "patchKinds": ["lot", "scale", "bund"],
+  "patchColor": { "wegiel": "coal", "bund": "dirt" },
+  "patchKinds": ["lot", "bund"],
   "patchH": 0.06,
 
   "dockH": 1.2,
@@ -142,7 +143,14 @@
   "wallKinds": ["old", "oldObj", "new", "hall"],
   "oldModels": {
     "_comment": "Old JS buildings placed as their own exported model instead of a grey shell (#461, scripts/depot6/depot6_old_models.gd). The plan rectangle wins: the model is turned by rot (multiple of 90) and stretched in x/z only to fill part fitPart of the item; its height stays (so h in 'height' above is ignored for these). magazyn: the old west (track side, gate) face turns to the south, onto the rampa.",
-    "magazyn": { "model": "res://places/depot6_old/warehouse", "rot": -90, "fitPart": 0 }
+    "magazyn": { "model": "res://places/depot6_old/warehouse", "rot": -90, "fitPart": 0 },
+    "_comment2": "#554: the JS station area as models, NOT stretched ('at' = where the JS depot 2 had the model's centre; the plan rectangles are the same as depot 2's). dworzec = station building + wing in one model (skrzydlo has no model of its own).",
+    "dworzec": { "model": "res://places/depot6_old/station", "at": [0, -11.5] },
+    "nastawnia": { "model": "res://places/depot6_old/signalBox", "at": [-87, -11] },
+    "wieza": { "model": "res://places/depot6_old/waterTower", "at": [-50, -17] },
+    "budka": { "model": "res://places/depot6_old/guardHut", "at": [36, -10] },
+    "_comment3": "#558: the wagon graveyard (wagons, loco skeleton, wheelset and sleeper stacks with colliders, JS bushes and weeds; no garages) has no buildings.json item: an 'at' model on its own, same depot 2 coordinates as depot2.json GRAVEYARD.",
+    "graveyard": { "model": "res://places/depot6_old/graveyard", "at": [75, 100] }
   },
 
   "zones": {
@@ -192,7 +200,7 @@
   "ground": {
     "baseColor": "grass",
     "top": { "area": 0.05, "road": 0.07, "path": 0.09 },
-    "areaColor": { "works": "dirt", "yardGround": "concrete", "thicket": "thicket", "allotment": "allotment", "cemetery": "gravel", "ditch": "mud" },
+    "areaColor": { "works": "dirt", "yardGround": "concrete", "thicket": "thicket", "allotment": "allotment", "cemetery": "thicket", "ditch": "mud" },
     "margin": 12,
     "bushes": { "count": 7, "seed": 376, "trackClear": 3.1, "tries": 12, "_trackClearComment": "a bush keeps this many metres (RAIL.clear) plus half its size from every track centre" }
   },
@@ -249,24 +257,35 @@
     "bakeY0": -4, "bakeY1": 11, "pitBelowY": -0.3, "debugAlpha": 0.35, "debugLift": 0.05
   },
 
+  "graveyardGrowth": {
+    "_comment": "Tall grass and bushes over the cemetery area (#558, depot6_graveyard_growth.gd), one mesh per cell, no colliders, no shadows needed. The area rect comes from areas.json (kind cemetery). tufts: count tried, h = height range, dry = share of straw-coloured tufts, railHalf/railScale/railChance = between the rails the grass is lower (scale) and sparser (chance). Nothing grows inside a wagon (halfLen, halfW), the loco, a wheelset or sleeper stack, plus the margin. bushes (#558, PS1 cards from materials/foliage/bush_atlas.png, data/foliage_cards.json): count (the 46 JS blobs left the glb, 90 were here), card width and height ranges in m, tiles = atlas tiles, lean = top shift as a share of the height, sink = how far the foot is below the ground, capChance = share with a tilted card on top, margin from solids, trackClear from a track centre line.",
+    "seed": 558, "cell": 20.0,
+    "tufts": {"count": 1500, "h": [0.6, 1.2], "dry": 0.35, "blades": [3, 5], "margin": 0.35, "railHalf": 1.0, "railScale": 0.5, "railChance": 0.4},
+    "wagon": {"halfLen": 6.0, "halfW": 1.7},
+    "stack": {"wheel": [1.6, 1.1], "sleeper": [1.4, 0.85]},
+    "locoPad": [1.0, 2.0, 2.0],
+    "bushes": {"count": 136, "_sizes": "size classes picked by share: height range (m) and width = height x aspect; margin and trackClear are kept beyond half the bush width; cardHeight = each of the 3 cards gets this share of the bush height (ragged top)",
+      "sizes": [
+        {"share": 0.35, "height": [0.4, 0.9], "aspect": [1.1, 1.8]},
+        {"share": 0.45, "height": [0.9, 1.8], "aspect": [0.9, 1.5]},
+        {"share": 0.20, "height": [1.9, 3.0], "aspect": [0.8, 1.3]}
+      ],
+      "cardHeight": [0.7, 1.0], "tiles": 3, "atlasTiles": 5, "lean": 0.15, "sink": 0.05, "capChance": 0.6, "margin": 0.3, "trackClear": 0.6},
+    "weeds": {"_comment": "tall weeds (#558): 2 crossed cards from the last two atlas tiles (green, dry), along the 3 graveyard tracks like the JS ones: narrow = z spread (m) of half of them (between the rails), wide = of the rest; they may stand under a wagon within railHalf of the track line, else margin from solids. width/height in m, lean = top shift as a share of the height, sink = foot below the ground, green = share of green ones.",
+      "count": 220, "green": 0.65, "width": [0.4, 0.9], "height": [0.7, 1.8], "lean": 0.12, "sink": 0.08, "narrow": 1.2, "wide": 7.0, "margin": 0.4, "railHalf": 1.0}
+  },
+
   "oldParts": {
-    "_comment": "Station, signal box, water tower, guards' hut and wagon graveyard as plain boxes. Footprints come from buildings.json ITEMS (peron, dworzec, skrzydlo, nastawnia, wieza, budka); heights from depot2.json PLACES (platform 0.76, station 4.2, wing 3.4, signal box 3.2); tower and hut heights are our pick. Footbridge and its stairs are stage 5.",
+    "_comment": "Platform (peron) and wagon graveyard as plain boxes. The station, wing, signal box, water tower and guards' hut are real models now (#554, oldModels above), so their grey boxes are gone; only 'peron' is drawn here, from the buildings.json footprint (platform 0.76). Footbridge and its stairs are stage 5.",
     "items": {
-      "peron": { "h": 0.76, "color": "concrete" },
-      "dworzec": { "h": 4.2, "color": "brick", "roofColor": "tar" },
-      "skrzydlo": { "h": 3.4, "color": "brick", "roofColor": "tar" },
-      "nastawnia": { "h": 3.2, "color": "silicate", "roofColor": "tar" },
-      "wieza": { "h": 12, "color": "brickDark", "round": true },
-      "budka": { "h": 2.6, "color": "silicate", "roofColor": "tar" }
+      "peron": { "h": 0.76, "color": "concrete" }
     },
-    "roofT": 0.2,
-    "graveyard": {
-      "len": 12, "w": 2.8, "default": { "h": 3.0, "color": "wagon" },
-      "kinds": {
-        "oldBox": { "h": 3.0, "color": "wagon" }, "oldBoxRed": { "h": 3.0, "color": "rust" }, "open": { "h": 1.6, "color": "rust" },
-        "flat": { "h": 1.2, "color": "steel" }, "tank": { "h": 3.0, "color": "steel" }, "bare": { "h": 0.6, "color": "steel" }
-      },
-      "loco": { "h": 3.6, "w": 3.0, "color": "steel" }
-    }
+    "bench": {
+      "_comment": "Plank benches on the platform (#554, depot6_old_platform.gd, shape of src/raid/depot2/parts.js bench()): len along x, halfDepth across; seatY / backY = heights above the platform top; back = which way the back rest stands (-1 = towards -z, the station wall); legs: legInset from the ends, legHalf = half x and z; colliderH = the low solid box. JS spots x -20, -6.5, 6.5, 13.5 at z -4.5, plus one on the east extension (x 25).",
+      "len": 2.2, "halfDepth": 0.25, "seatY": [0.42, 0.48], "backY": [0.5, 0.95], "back": -1, "backOff": 0.22, "backT": 0.03,
+      "legInset": 0.1, "legHalf": [0.04, 0.2], "colliderH": 0.5,
+      "list": [{"x": -20, "z": -4.5}, {"x": -6.5, "z": -4.5}, {"x": 6.5, "z": -4.5}, {"x": 13.5, "z": -4.5}, {"x": 25, "z": -4.5}]
+    },
+    "roofT": 0.2
   }
 }
