@@ -6,24 +6,27 @@
   },
   "kinds": {
     "coach": { "type": "closed", "len": 24.5, "body": 24.2, "w": 2.85, "h": 4.05, "floor": 1.25, "bogieAt": 8.5, "bogieLen": 3.0, "color": "locoGreen" },
-    "covered": { "type": "closed", "len": 14.0, "body": 13.0, "w": 2.9, "h": 4.0, "floor": 1.2, "bogieAt": 4.5, "bogieLen": 2.4, "color": "wagon" },
+    "covered": {
+      "type": "closed", "len": 13.2, "body": 13.0, "w": 3.2, "h": 4.5, "floor": 1.2, "bogieAt": 4.3, "bogieLen": 2.4, "color": "wagon",
+      "models": ["res://places/depot6_old/boxWagon1", "res://places/depot6_old/boxWagon2", "res://places/depot6_old/boxWagon3"]
+    },
     "open": { "type": "open", "len": 14.0, "body": 13.0, "w": 3.0, "h": 3.0, "floor": 1.2, "bogieAt": 4.3, "bogieLen": 2.4, "color": "rust" },
     "loco": {
-      "type": "loco", "len": 14.2, "w": 3.1, "h": 4.3, "bogieAt": 4.0, "bogieLen": 2.4, "color": "locoGreen",
+      "type": "loco", "model": "res://places/depot6_old/shunter", "len": 9.9, "w": 3.2, "h": 4.6, "bogieAt": 2.2, "bogieLen": 2.4, "color": "locoGreen",
       "frameY0": 1.0, "frameY1": 1.3, "hoodLen": 13.0, "hoodW": 2.6, "hoodTop": 3.2, "cabLen": 3.0, "cabW": 3.1, "cabAt": 2.5
     }
   },
   "placements": [
     { "track": "t1", "kind": "coach", "s": 28 },
-    { "track": "t2", "kind": "covered", "s": 11 },
+    { "track": "t2", "kind": "covered", "s": 11, "flip": true },
     { "track": "t2", "kind": "open", "s": 26 },
     { "track": "t3", "kind": "coach", "s": 15.5 },
     { "track": "t3", "kind": "coach", "s": 40.5 },
     { "track": "t5", "kind": "loco", "s": 20 },
     { "track": "siding", "kind": "covered", "s": 8 },
-    { "track": "siding", "kind": "covered", "s": 22.5 },
+    { "track": "siding", "kind": "covered", "s": 22.5, "flip": true },
     { "track": "whSiding", "kind": "covered", "s": 15 },
-    { "track": "whSiding", "kind": "covered", "s": 29 },
+    { "track": "whSiding", "kind": "covered", "s": 29, "flip": true },
     { "track": "whSiding", "kind": "open", "s": 43 },
     { "track": "shed1", "kind": "loco", "s": 36 },
     { "track": "shed2", "kind": "covered", "s": 46 }
