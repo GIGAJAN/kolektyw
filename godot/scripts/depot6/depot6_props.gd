@@ -74,10 +74,15 @@ static func prop_for(zone: Depot6Zone, it: Dictionary, cfg: Dictionary) -> void:
 			var mz: float = (r["z0"] + r["z1"]) * 0.5
 			var gate := float(tf["gate"])
 			zone.box(r["x0"] + ins, r["x1"] - ins, 0.0, float(tf["box"]), r["z0"] + ins, r["z1"] - ins, "steel")
-			zone.wall("x", r["x0"], r["x1"], r["z0"], r["z0"] + ft, fh, "fence")
-			zone.wall("x", r["x0"], r["x1"], r["z1"] - ft, r["z1"], fh, "fence")
-			zone.wall("z", r["z0"] + ft, r["z1"] - ft, r["x0"], r["x0"] + ft, fh, "fence")
-			zone.wall("z", r["z0"] + ft, r["z1"] - ft, r["x1"] - ft, r["x1"], fh, "fence", [{"a": mz - gate / 2.0, "b": mz + gate / 2.0, "top": fh}])
+			var fk := Depot6Sheds.key("fence")  # concrete fence shader (#555): each side is its own object for the shader
+			Depot6Sheds.aim(zone, r["x0"], r["z0"], r["x1"], r["z0"] + ft, fh)
+			zone.wall("x", r["x0"], r["x1"], r["z0"], r["z0"] + ft, fh, fk)
+			Depot6Sheds.aim(zone, r["x0"], r["z1"] - ft, r["x1"], r["z1"], fh)
+			zone.wall("x", r["x0"], r["x1"], r["z1"] - ft, r["z1"], fh, fk)
+			Depot6Sheds.aim(zone, r["x0"], r["z0"] + ft, r["x0"] + ft, r["z1"] - ft, fh)
+			zone.wall("z", r["z0"] + ft, r["z1"] - ft, r["x0"], r["x0"] + ft, fh, fk)
+			Depot6Sheds.aim(zone, r["x1"] - ft, r["z0"] + ft, r["x1"], r["z1"] - ft, fh)
+			zone.wall("z", r["z0"] + ft, r["z1"] - ft, r["x1"] - ft, r["x1"], fh, fk, [{"a": mz - gate / 2.0, "b": mz + gate / 2.0, "top": fh}])
 		_:
 			pass  # wegiel is a patch (handled by the caller)
 

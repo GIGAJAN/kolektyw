@@ -16,7 +16,7 @@ var remap := {}  # palette name -> "ps1:<name>", set while hall props are built 
 var prop_pt := Vector2(INF, INF)  # while set, wear variants are picked once per prop from this point (#466)
 var _b := {}  # "COLOUR|cx|cz" -> { mat, v, n, lo, hi }
 var roof_rect := Vector4()  # (x0, z0, x1, z1) and (eave y, ridge y) of the roof being emitted, read by shaders/roof_wear.gdshader (#553)
-var roof_y := Vector2()
+var roof_y := Vector2()  # shed shader (#555) reuses both: object rect and (top y, door side)
 var wall_data := Vector2(INF, 0.5)  # (top y of the whole wall, building seed 0..1) while a brick wall is emitted (#501); INF = use the piece top
 var _piece_top := 0.0  # top y of the shape being emitted, the wall_data fallback
 
@@ -28,6 +28,8 @@ static func material(colour: String) -> Material:
 		return Depot6GroundMap.material()
 	if colour.begins_with("roof:"):  # tar paper / rusty sheet roofs: procedural roof_wear shader (#553)
 		return Depot6Roofs.material(colour.trim_prefix("roof:"))
+	if colour.begins_with("shed:"):  # sheet-metal garage walls, fence panels and posts: shed_wear shader (#555)
+		return Depot6Sheds.material(colour.trim_prefix("shed:"))
 	if colour.begins_with("layer:"):  # wear-layer shader material (#481): calm base + dirt by position, one shared material per name
 		var lname := colour.trim_prefix("layer:")
 		var lm := load("res://materials/layers/%s.tres" % lname) as Material
@@ -179,7 +181,7 @@ func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 		b = { "colour": colour, "v": PackedVector3Array(), "n": PackedVector3Array(), "lo": Vector3(1e9, 1e9, 1e9), "hi": Vector3(-1e9, -1e9, -1e9) }
 		if colour in WALL_MATERIALS:  # wall shader reads UV2 = (wall top, building seed), see shaders/wall_wear.gdshader
 			b["uv2"] = PackedVector2Array()
-		if colour.begins_with("roof:"):  # roof shader reads the rect in CUSTOM0 and the slope heights in UV2
+		if colour.begins_with("roof:") or colour.begins_with("shed:"):  # roof / shed shaders read the rect in CUSTOM0 and the slope heights in UV2
 			b["rd"] = PackedFloat32Array()
 			b["lv"] = PackedVector2Array()
 		if colour.begins_with("obj:"):  # atlas props (#499): this bucket only takes geometry with UVs
