@@ -18,6 +18,7 @@ const KINDS := {
 	"js_ballast": {"pal": "BALLAST", "base": "#3a3d36", "pattern": "gravel", "n": 128},
 	"js_wood": {"pal": "WOOD", "base": "#5a4632", "pattern": "boards", "n": 128, "grime": true},
 	"js_wood_dark": {"pal": "WOOD_DARK", "base": "#41352a", "pattern": "boards", "n": 128, "grime": true},
+	"js_cinder": {"pal": "CINDER", "base": "#45403a", "pattern": "cinder", "n": 160},
 	"js_dirt": {"pal": "DIRT", "base": "#5b5443", "pattern": "dirt", "n": 160},
 	"js_mud": {"pal": "MUD", "base": "#2b2520", "pattern": "mud", "n": 160},
 	"js_grass_dull": {"pal": "GRASS_DULL", "base": "#3d4232", "pattern": "grass", "n": 160},
@@ -68,6 +69,7 @@ func bake(kd: Dictionary, grime: Dictionary, salt: int) -> Image:
 		"boards": _boards(img, base, k)
 		"dirt": _dirt(img, base)
 		"mud": _mud(img, base)
+		"cinder": _cinder(img, base)
 		"grass": _grass(img, base)
 	return img
 
@@ -207,6 +209,23 @@ func _gravel(img: Image, base: Color) -> void:
 		_blob(img, cx, cy, r, r * 0.8, c, 1.0)
 	for i in 4:  # oily dark patches between the stones
 		_blob(img, _rnd() * N, _rnd() * N, 5 + _rnd() * 9, 3 + _rnd() * 5, Color.html("#1d1e1a"), 0.2)
+
+# Cinder (#559): calm ash-grey grain, 1 px clinker specks (lighter and near-black), a few rust-red specks, no big shapes.
+func _cinder(img: Image, base: Color) -> void:
+	_grain(img, base, 0.1)
+	for i in 900:
+		var c := base.lightened(0.18 + _rnd() * 0.2) if _rnd() < 0.6 else base.darkened(0.35 + _rnd() * 0.25)
+		_blend(img, int(_rnd() * N), int(_rnd() * N), c, 0.9)
+	for i in 70:  # clinker lumps, 2 px
+		var x := int(_rnd() * N)
+		var y := int(_rnd() * N)
+		var c2 := base.darkened(0.4)
+		_blend(img, x, y, c2, 0.8)
+		_blend(img, x + 1, y, c2, 0.6)
+		_blend(img, x, y + 1, c2, 0.6)
+	var rust := (Palette.new().get_script() as GDScript).get_script_constant_map()["RUST"] as Color
+	for i in 28:
+		_blend(img, int(_rnd() * N), int(_rnd() * N), rust, 0.85)
 
 # Boards 16 px (0.4 m) wide with dark gaps, grain lines, knots, nails every 64 px (crateTexture/floorTexture).
 func _boards(img: Image, base: Color, k: float) -> void:

@@ -151,7 +151,7 @@ static func _run(zone: Depot6Zone, a: Vector2, b: Vector2, flush: bool, with_bed
 			zone.strip(a.x, a.y, b.x, b.y, float(tc["bedWNarrow"] if narrow else tc["bedW"]), 0.0, float(tc["bedTop"]), "concrete")
 	else:
 		y0 = float(tc["railY0"])
-		zone.strip(a.x, a.y, b.x, b.y, float(tc["ballastW"]), 0.0, float(tc["ballastTop"]), "ballast")
+		zone.strip(a.x, a.y, b.x, b.y, float(tc["ballastW"]), 0.0, float(tc["ballastTop"]), Depot6Ground.GROUND)
 	var side := (b - a).orthogonal().normalized() * (float(tc["gauge"]) / 2.0)
 	for sg in [1.0, -1.0]:
 		zone.strip(a.x + side.x * sg, a.y + side.y * sg, b.x + side.x * sg, b.y + side.y * sg, float(tc["railW"]), y0, float(tc["railTop"]), "rail")

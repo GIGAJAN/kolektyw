@@ -1,0 +1,26 @@
+{
+  "_comment": "Depot 6 ground map (#559, scripts/depot6/depot6_ground_map.gd + shaders/ground_wear.gdshader). All metres. The map says WHAT KIND of ground is where (weights 0..1, one 8-bit image per kind, 0.25 m per pixel); the shader turns the weights into ragged, texel-snapped edges. Stage 2 adds gravel apron, coal dust, oil, puddles as more images.",
+  "pxPerM": 4,
+  "margin": 16,
+  "bands": 6,
+  "track": { "_comment": "ballast weight 1 up to `full` m from the track line (rail +1 m, the strip is 1.7 m each side), fading to 0 at `spill` m so it scatters into the grass beyond the strip", "full": 1.75, "spill": 2.7 },
+  "road": { "crumble": 0.5, "shoulderMin": 0.5, "shoulderMax": 1.5, "chunk": 5.0, "seed": 7, "_comment": "asphalt weight 0 at the edge up to 1 at `crumble` m inside; cinder under the whole road and out to a shoulder that changes every `chunk` m between min and max" },
+  "path": { "inner": 0.85, "spill": 0.3, "_comment": "trodden dirt weight inside the path strip (below 1 so grass pokes through the middle), a ragged spill outside" },
+  "areaSpill": { "works": 0.8, "thicket": 0.6, "allotment": 0.4, "ditch": 0.5 },
+  "door": { "depth": 3.0, "gateDepth": 4.5, "widen": 0.45, "mudShare": 0.45, "mudWidenShare": 0.6, "_comment": "fan in front of a door: depth m out, half-width grows by `widen` per metre; gates also get mud in the first `mudShare` of the depth" },
+  "fenceGate": { "radius": 2.6, "mudShare": 0.4 },
+  "shader": {
+    "_comment": "uniforms of ground_wear.gdshader",
+    "rag": 0.6,
+    "macro_scale": 11.0,
+    "macro_amount": 0.07,
+    "grass_scale": 14.0,
+    "grass_dark_below": 0.36,
+    "grass_light_above": 0.66,
+    "bald_scale": 6.5,
+    "bald_threshold": 0.74,
+    "weed_cut": 0.45,
+    "puddle_mud_scale": 4.0,
+    "puddle_mud_threshold": 0.78
+  }
+}
