@@ -163,6 +163,22 @@ const BUILDINGS = {
     scene.add(createShunter(23).group);
     return [];
   }, [0, 0], { halfX: 1.6, halfZ: 4.6 }),
+  // The covered goods wagon of the JS depot (#565) in three variants (seed = graffiti sides + door roll), along +z, rails at y = 0.
+  boxWagon1: async () => centred(async (scene) => {
+    const { createBoxWagon } = await import('../src/raid/depotTrain.js');
+    scene.add(createBoxWagon(11).group);
+    return [];
+  }, [0, 0], { halfX: 1.7, halfZ: 6.7 }),
+  boxWagon2: async () => centred(async (scene) => {
+    const { createBoxWagon } = await import('../src/raid/depotTrain.js');
+    scene.add(createBoxWagon(29).group);
+    return [];
+  }, [0, 0], { halfX: 1.7, halfZ: 6.7 }),
+  boxWagon3: async () => centred(async (scene) => {
+    const { createBoxWagon } = await import('../src/raid/depotTrain.js');
+    scene.add(createBoxWagon(47).group);
+    return [];
+  }, [0, 0], { halfX: 1.7, halfZ: 6.7 }),
 };
 
 // Shared by the four above: `fill(scene, colliders)` builds the thing in world coordinates (and may return its own collider list);

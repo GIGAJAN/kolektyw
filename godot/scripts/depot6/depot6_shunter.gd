@@ -1,10 +1,10 @@
-# Depot 6 shunter (#562): the JS TGM23-like loco (godot/places/depot6_old/shunter.glb, from tools/export_place.js "shunter") as ONE mesh
+# Depot 6 JS rolling-stock models (#562 shunter, #565 covered wagons boxWagon1..3; godot/places/depot6_old/*.glb, from tools/export_place.js) as ONE mesh
 # with one surface per material, so its 136 small meshes cost about ten draw calls. Paint and texture materials become ShaderMaterials of
 # shaders/rolling_wear.gdshader (uv mode, same albedo); the cab glass stays as the model has it. The model runs along +z, rails at y = 0.
 class_name Depot6Shunter
 extends RefCounted
 
-const GLASS := ["1a1f22", "080807"]  # material names of the cab glass and the smashed pane: no wear on glass
+const GLASS := ["1a1f22", "080807", "0c0b09"]  # material names of the cab glass, the smashed pane and the dark ajar-door gap: no wear on these
 const WEAR_UV := "res://materials/rolling/rolling_uv.tres"
 
 static var _cache := {}  # model path -> { mesh, lo, hi, radius, tris }

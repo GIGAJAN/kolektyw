@@ -292,6 +292,36 @@ func _test_rolling_stock() -> void:
 				uv_mats += 1
 		_check(uv_mats >= 5 and uv_mats < mi.mesh.get_surface_count(), "shunter wear materials: %d of %d surfaces (glass must stay)" % [uv_mats, mi.mesh.get_surface_count()])
 		_check(mi.mesh.get_surface_count() <= 12, "the shunter has %d surfaces (draw calls)" % mi.mesh.get_surface_count())
+	# Covered wagons (#565): the JS box wagon in three variants, one model per "covered" placement, standing on the rails inside the collider
+	var covered := 0
+	for pl in rolling["placements"]:
+		if pl["kind"] == "covered":
+			covered += 1
+	var wagons: Array = _builder.find_children("*BoxWagon*", "MeshInstance3D", true, false)
+	_check(wagons.size() == covered and covered == 6, "%d box wagon models for %d covered placements (want 6)" % [wagons.size(), covered])
+	var cwant := Vector3(float(kinds["covered"]["len"]), rt + float(kinds["covered"]["h"]), float(kinds["covered"]["w"]))
+	for m in wagons:
+		var mi := m as MeshInstance3D
+		var bb := mi.mesh.get_aabb()
+		var best: CollisionShape3D = null
+		for cs in shapes:
+			var bs := (cs as CollisionShape3D).shape as BoxShape3D
+			if bs != null and bs.size.is_equal_approx(cwant) and (best == null or (cs as CollisionShape3D).global_position.distance_to(mi.global_position) < best.global_position.distance_to(mi.global_position)):
+				best = cs
+		_check(best != null, "no collider for the box wagon at %s" % mi.global_position)
+		var low := 1e9
+		for i in 8:
+			var w := mi.global_transform * bb.get_endpoint(i)
+			low = minf(low, w.y)
+			if best != null:
+				var l := best.global_transform.affine_inverse() * w
+				_check(absf(l.x) <= cwant.x * 0.5 + 0.02 and absf(l.z) <= cwant.z * 0.5 + 0.02 and absf(l.y) <= cwant.y * 0.5 + 0.02, "box wagon at %s sticks out of its collider (%s)" % [mi.global_position, l])
+		_check(absf(low - rt) < 0.03, "the box wagon at %s stands %.3f m off the rail top" % [mi.global_position, low - rt])
+		_check(mi.mesh.get_surface_count() <= 12, "the box wagon has %d surfaces (draw calls)" % mi.mesh.get_surface_count())
+	var distinct := {}
+	for m in wagons:
+		distinct[(m as MeshInstance3D).mesh] = true
+	_check(distinct.size() >= 2, "only %d different box wagon models in use (want 2 or more)" % distinct.size())
 	# Wagons: merged meshes with the wear shader; the rails (zone "tracks") keep their own materials
 	var roll_meshes := 0
 	for mi in _builder.find_children("*", "MeshInstance3D", true, false):

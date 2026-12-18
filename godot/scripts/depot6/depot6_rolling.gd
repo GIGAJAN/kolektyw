@@ -20,6 +20,7 @@ static func place(pts: PackedVector2Array, s: float, bogie_at: float) -> Diction
 # Builds all placements. `zone_for(host)` returns the zone for a track host (the hall interior zone or the rolling zone).
 static func build(zone_for: Callable, track_list: Array, rolling: Dictionary, cfg: Dictionary) -> int:
 	var n := 0
+	var per_kind := {}  # kind -> how many placements of it were built (picks the model variant of neighbours differently)
 	for pl in rolling["placements"]:
 		var tr: Variant = Depot6Tracks.find(track_list, String(pl["track"]))
 		if tr == null:
@@ -29,19 +30,30 @@ static func build(zone_for: Callable, track_list: Array, rolling: Dictionary, cf
 		var pts := Depot6Tracks.vec_pts(tr["pts"])
 		var at := place(pts, float(pl["s"]), float(kind["bogieAt"]))
 		var zone: Depot6Zone = zone_for.call(tr.get("host"))
-		_wagon(zone, at["c"], at["d"], at["yaw"], kind, rolling["common"], cfg)
+		var nth := int(per_kind.get(pl["kind"], 0))
+		per_kind[pl["kind"]] = nth + 1
+		var variant := int(pl.get("model", nth))  # index into the kind's "models" (wrapped), default = nth wagon of this kind
+		_wagon(zone, at["c"], at["d"], at["yaw"], kind, rolling["common"], cfg, variant, bool(pl.get("flip", false)))
 		n += 1
 	return n
 
-static func _wagon(zone: Depot6Zone, c: Vector2, d: Vector2, yaw: float, k: Dictionary, cm: Dictionary, cfg: Dictionary) -> void:
+static func _wagon(zone: Depot6Zone, c: Vector2, d: Vector2, yaw: float, k: Dictionary, cm: Dictionary, cfg: Dictionary, variant: int = 0, flip: bool = false) -> void:
 	var rt := float(cfg["tracks"]["railTop"])
 	var len := float(k["len"])
 	var w := float(k["w"])
 	var colour := String(k["color"])
-	if k.has("model"):  # the shunter: a ready-made JS model (#562), it runs along its local +z, so +90 degrees turns it onto the track
-		var sh := Depot6Shunter.model(String(k["model"]), rt)
+	var mpath := ""
+	var mname := "Shunter"
+	if k.has("model"):
+		mpath = String(k["model"])
+	elif k.has("models"):  # covered wagons (#565): one of the JS box wagon variants
+		var list: Array = k["models"]
+		mpath = String(list[posmod(variant, list.size())])
+		mname = "BoxWagon"
+	if mpath != "":  # a ready-made JS model (#562), it runs along its local +z, so +90 degrees turns it onto the track; flip turns it end for end
+		var sh := Depot6Shunter.model(mpath, rt)
 		if not sh.is_empty():
-			zone.custom_meshes.append({"mesh": sh["mesh"], "pos": Vector3(c.x, rt, c.y), "yaw": yaw + PI / 2.0, "radius": sh["radius"], "tris": sh["tris"], "name": "Shunter"})
+			zone.custom_meshes.append({"mesh": sh["mesh"], "pos": Vector3(c.x, rt, c.y), "yaw": yaw + PI / 2.0 + (PI if flip else 0.0), "radius": sh["radius"], "tris": sh["tris"], "name": mname})
 	else:
 		# The detail lives in depot6_rolling_parts.gd (#493); this file keeps placement and the ONE collider.
 		# While it is built its colours go to rolling_wear materials ("roll:..."); rails, halls and roofs keep theirs.
