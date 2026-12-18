@@ -56,6 +56,7 @@ func _run() -> void:
 	_test_columns()
 	_test_foundry()
 	_test_warehouse()
+	_test_graveyard()
 	_test_station_area()
 	_test_platform_furniture()
 	_test_cobra_lamps()
@@ -202,7 +203,7 @@ func _test_reachable() -> void:
 	for place in [["wagon hall inside", -60.0, 38.5], ["paint shop inside", -60.0, 24.8], ["loco hall inside", -60.0, 65.0],
 			["back-rooms corridor", -60.0, 56.3], ["workshops", -65.0, 84.0], ["forge", -30.0, 85.0], ["foundry yard", -40.0, 143.5],
 			["garage alley", 50.0, 67.0], ["inside the garage row", -0.0, 0.0], ["station platform side", -30.0, -9.0],
-			["loco shed inside", 75.0, -16.0], ["fuel bund inside", 20.0, 137.0], ["warehouse yard", 80.0, 50.0], ["graveyard", 60.0, 112.0],
+			["loco shed inside", 75.0, -16.0], ["fuel bund inside", 20.0, 137.0], ["warehouse yard", 80.0, 50.0], ["graveyard", 66.0, 112.0],
 			["far north-west corner", -95.0, 150.0], ["far south-east corner", 97.0, -37.0]]:
 		var ix := int((float(place[1]) - x0) / step)
 		var iz := int((float(place[2]) - z0) / step)
@@ -307,6 +308,25 @@ func _top_at(x: float, z: float) -> float:
 	q.exclude = [_player.get_rid()]
 	var hit := _space.intersect_ray(q)
 	return -1.0 if hit.is_empty() else float(hit["position"].y)
+
+# The wagon graveyard (#558): one old model (wagons, loco, stacks with colliders), no grey boxes, no concrete: tall grass instead.
+func _test_graveyard() -> void:
+	var cfg := GameData.load_data("depot6/shells")
+	var gm: Dictionary = _builder.old_models.get("graveyard", {})
+	_check(not gm.is_empty() and int(gm["colliders"]) > 10, "the graveyard model is missing or has no colliders")
+	_check(not (cfg["oldParts"] as Dictionary).has("graveyard"), "the grey graveyard boxes are still in shells.json")
+	_check(cfg["ground"]["areaColor"]["cemetery"] != "gravel", "the cemetery ground is still gravel")
+	var gy: Dictionary = GameData.load_data("depot2")["GRAVEYARD"]
+	var g: Dictionary = cfg["graveyardGrowth"]
+	var rc := Rect2(38.0, 92.0, 62.0, 38.0)  # areas.json kind cemetery
+	var out := Depot6GraveyardGrowth.generate(rc, gy, g)
+	var list: Array = out["tuft_list"]
+	_check(list.size() >= 1000, "too few grass tufts: %d" % list.size())
+	_check(int(out["bushes"]) >= 60, "too few bushes: %d" % out["bushes"])
+	var solids := Depot6GraveyardGrowth._solids(gy, g)
+	for t in list:
+		_check(rc.has_point(Vector2(t[0], t[1])), "a tuft is outside the cemetery at %s" % [t])
+		_check(not Depot6GraveyardGrowth._blocked(solids, t[0], t[1], 0.0), "a tuft stands inside a wagon or stack at %s" % [t])
 
 # The old warehouse (#461): its own model, stretched to the plan rectangle (28 x 10, magazyn part 0), colliders stretched with it,
 # the gate from the rampa and the back door with its steps still wide enough for the player's capsule (0.7 m).

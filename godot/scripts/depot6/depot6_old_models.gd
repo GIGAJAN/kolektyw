@@ -17,11 +17,12 @@ static func build(parent: Node3D, items: Array, cfg: Dictionary) -> Dictionary:
 		for it in items:
 			if it["id"] == id:
 				item = it
-		if item == null:
+		var spec: Dictionary = models[id]
+		if item == null and not spec.has("at"):
 			push_error("depot6: oldModels names %s, which is not in buildings.json" % id)
 			continue
-		var spec: Dictionary = models[id]
-		var parts: Array = item.get("parts", [item["rect"]])
+		# An "at" model may stand on its own without a buildings.json item (the wagon graveyard, #558): no rectangle to fit.
+		var parts: Array = [{"x0": 0.0, "x1": 0.0, "z0": 0.0, "z1": 0.0}] if item == null else item.get("parts", [item["rect"]])
 		var part: Dictionary = parts[int(spec.get("fitPart", 0))]
 		out[id] = _place(parent, String(id), spec, part, cfg)
 	return out

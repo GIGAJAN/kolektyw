@@ -209,7 +209,7 @@ func _build() -> void:
 	var wagons := Depot6Rolling.build(zone_for, trk["TRACKS"], rolling, cfg)
 	vl10 = Depot6VL10.build(zone_for, trk["TRACKS"], cfg)  # the VL10 under repair in the loco hall (#494)
 	Depot6Old.station(zones["old"], bld["ITEMS"], cfg)
-	Depot6Old.graveyard(zones["old"], depot2["GRAVEYARD"], cfg)
+	Depot6GraveyardGrowth.build(zones["old"], areas, depot2["GRAVEYARD"], cfg)  # tall grass and bushes in the wagon graveyard (#558); the wagons are an old model below
 	var platform := Depot6OldPlatform.build(zones["old"], cfg, GameData.load_data("depot6/lamps"))  # benches and lamp posts on the platform (#554)
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
 	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache)

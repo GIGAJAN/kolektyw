@@ -141,6 +141,22 @@ const BUILDINGS = {
     scene.add(stationInside(colliders).group);
     return colliders;
   }, [0, -11.5], { halfX: 12.25, halfZ: 6.5 }),
+  // The wagon graveyard of depot 6 (#558): aged wagons, the loco skeleton, wheelset and sleeper stacks (colliders) and the JS bushes and weeds,
+  // WITHOUT the garages (depot 6 has its own). World coordinates as in depot 2, placed with oldModels "at" (same seed 311 as graveyard.js).
+  graveyard: async () => centred(async (scene, colliders) => {
+    const { createZone, rng } = await import('../src/raid/depot2/kit.js');
+    const { placeAgedWagons } = await import('../src/raid/depot2/rollingStock.js');
+    const { buildLoco } = await import('../src/raid/depot2/locoSkeleton.js');
+    const { buildProps } = await import('../src/raid/depot2/graveyardProps.js');
+    const { GRAVEYARD: G } = await import('../src/data/depot2.js');
+    const zone = createZone('graveyard', { x0: 0, x1: 112, z0: 88, z1: 160 }, colliders);
+    scene.add(zone.group);
+    const r = rng(311);
+    placeAgedWagons(zone, G.wagons);
+    buildLoco(zone, G.loco, r);
+    buildProps(zone, r, G.wagons);
+    return colliders;
+  }, [75, 100], { halfX: 37, halfZ: 12 }),
 };
 
 // Shared by the four above: `fill(scene, colliders)` builds the thing in world coordinates (and may return its own collider list);
