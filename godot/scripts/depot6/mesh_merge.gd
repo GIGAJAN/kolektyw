@@ -5,7 +5,7 @@ class_name Depot6Merge
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
-const WALL_MATERIALS := ["js:js_brick_red", "js:js_brick_dark", "js:js_silicate"]  # use shaders/wall_wear.gdshader
+const WALL_MATERIALS := ["js:js_brick_red", "js:js_brick_dark", "js:js_silicate", "js:js_plaster_wall", "js:js_concrete_wall", "js:js_concrete_dark_wall"]  # use shaders/wall_wear.gdshader
 
 static var _materials := {}  # palette constant name -> shared StandardMaterial3D (one per colour for the whole map)
 static var _palette := {}

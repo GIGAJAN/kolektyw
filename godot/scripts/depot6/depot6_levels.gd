@@ -245,10 +245,10 @@ static func _pit(zone: Depot6Zone, r: Rect2, tunnels: Array, c: Dictionary) -> v
 	var z0 := r.position.y
 	var z1 := r.end.y
 	zone.box_cut(x0, x1, -d - float(p["floorT"]), -d, z0, z1, "darkConcrete", tun)
-	zone.box_cut(x0, x1, -d, 0.0, z0, z0 + wt, "concrete", tun)
-	zone.box_cut(x0, x1, -d, 0.0, z1 - wt, z1, "concrete", tun)
-	zone.box(x0, x0 + wt, -d, 0.0, z0 + wt, z1 - wt, "concrete")
-	zone.box(x1 - wt, x1, -d, 0.0, z0 + wt, z1 - wt, "concrete")
+	zone.box_cut(x0, x1, -d, 0.0, z0, z0 + wt, "js:js_concrete_wall", tun)
+	zone.box_cut(x0, x1, -d, 0.0, z1 - wt, z1, "js:js_concrete_wall", tun)
+	zone.box(x0, x0 + wt, -d, 0.0, z0 + wt, z1 - wt, "js:js_concrete_wall")
+	zone.box(x1 - wt, x1, -d, 0.0, z0 + wt, z1 - wt, "js:js_concrete_wall")
 	var sr := Rect2(x0 + wt, z0 + wt, float(p["rampRun"]), r.size.y - 2.0 * wt)
 	_stairs(zone, "", sr, "-x", -d, 0.0, false, {"stairs": {"tread": c["stairs"]["tread"], "slabT": c["stairs"]["slabT"], "wallT": 0.0}})
 
@@ -278,9 +278,9 @@ static func _tunnel(zone: Depot6Zone, r: Rect2, depth: float, pit_list: Array, s
 			var s: Rect2 = sr
 			if s.intersects(r) and ((side == 0 and s.position.x < x0 - 0.01) or (side == 1 and s.end.x > x1 + 0.01)):
 				cuts.append(s)
-		zone.box_cut(wa, wa + wt, -depth, 0.0, z0, z1, "concrete", cuts)
+		zone.box_cut(wa, wa + wt, -depth, 0.0, z0, z1, "js:js_concrete_wall", cuts)
 		for p in crossing:  # below the pit floor the wall goes on
-			zone.box(wa, wa + wt, -depth, -pd, (p as Rect2).position.y, (p as Rect2).end.y, "concrete")
+			zone.box(wa, wa + wt, -depth, -pd, (p as Rect2).position.y, (p as Rect2).end.y, "js:js_concrete_wall")
 	for ze in [[z0, z0 + wt], [z1 - wt, z1]]:
 		var open := false  # a stair that runs on beyond this end of the tunnel
 		for sr in stair_rects:
@@ -288,7 +288,7 @@ static func _tunnel(zone: Depot6Zone, r: Rect2, depth: float, pit_list: Array, s
 			var beyond: bool = s.position.y < z0 - 0.01 if ze[0] == z0 else s.end.y > z1 + 0.01
 			open = open or (s.position.x < x1 and s.end.x > x0 and beyond)
 		if not open:
-			zone.box(x0, x1, -depth, 0.0, ze[0], ze[1], "concrete")
+			zone.box(x0, x1, -depth, 0.0, ze[0], ze[1], "js:js_concrete_wall")
 
 # A ladder from the ground to the slab with the same height it touches. Returns {id, base, top, exit} or {} (no slab).
 static func _ladder(holder: Node3D, l: Dictionary, slabs: Array) -> Dictionary:
