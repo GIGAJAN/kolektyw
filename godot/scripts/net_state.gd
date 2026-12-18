@@ -20,6 +20,9 @@ signal changed   # ops or a welcome arrived: screens that show money / stash may
 const SKIP := ["place", "bag", "picked", "dropped", "minutes", "policeDue"]
 const MAX_PATHS := ["day", "elevator/stage", "upgrades", "orders/nextId", "orders/offeredDay"]   # only ever go up
 const CAP_PATHS := ["money", "metals", "inventory", "elevator/donated"]                         # never below 0 (a double spend)
+const ID_LISTS := ["tools", "ownedVehicles"]   # lists of ids: sent as "add this id" / "remove this id", so two buyers don't overwrite each other
+const FREE_DICTS := ["metals", "crafted", "prices", "priceHistory", "chemNotes", "elevator/donated"]   # dictionaries whose keys come and go
+const MAX_OPS := 400                           # a guest's single message is never bigger than this (a host is not to be flooded)
 
 var gs: Node                  # the GameState autoload (a test binds its own copy per side)
 var autosave := true          # host: write his save soon after a guest changed it (tests turn it off)
@@ -44,9 +47,13 @@ func setup(net: Node) -> void:
 func bind(g: Node) -> void:
 	if gs != null and gs.on_commit == flush:
 		gs.on_commit = Callable()
+	if gs != null and gs.state_replaced.is_connected(_on_replaced):
+		gs.state_replaced.disconnect(_on_replaced)
 	gs = g
 	if gs != null:
 		gs.on_commit = flush
+		if not gs.state_replaced.is_connected(_on_replaced):
+			gs.state_replaced.connect(_on_replaced)
 
 func is_guest() -> bool:
 	return gs != null and gs.net_guest
@@ -89,6 +96,12 @@ func _view(state: Dictionary) -> Dictionary:
 static func _num(x: Variant) -> bool:
 	return typeof(x) == TYPE_INT or typeof(x) == TYPE_FLOAT
 
+static func _all_strings(a: Array) -> bool:
+	for x in a:
+		if typeof(x) != TYPE_STRING:
+			return false
+	return true
+
 static func _under(path: Array, list: Array) -> bool:
 	var p := "/".join(PackedStringArray(path))
 	for q in list:
@@ -110,6 +123,13 @@ func _diff_dict(old: Dictionary, new: Dictionary, path: Array, ops: Array) -> vo
 		var n: Variant = new.get(k)
 		if (o is Dictionary or n is Dictionary) and (o is Dictionary or not in_old) and (n is Dictionary or not in_new):
 			_diff_dict(o if o is Dictionary else {}, n if n is Dictionary else {}, p, ops)
+		elif p.size() == 1 and p[0] in ID_LISTS and o is Array and n is Array and _all_strings(o) and _all_strings(n):
+			for id in n:
+				if not (id in o):
+					ops.append([p, "la", id])
+			for id in o:
+				if not (id in n):
+					ops.append([p, "lr", id])
 		elif (_num(o) or not in_old) and (_num(n) or not in_new) and (_num(o) or _num(n)):
 			if _under(p, MAX_PATHS):
 				if in_new and (not in_old or n > o):
@@ -155,6 +175,14 @@ func _apply_to(root: Dictionary, ops: Array) -> void:
 				cur[key] = v.duplicate(true) if (v is Array or v is Dictionary) else v
 			"d":
 				cur.erase(key)
+			"la":
+				if not (cur.get(key) is Array):
+					cur[key] = []
+				if not (op[2] in cur[key]):
+					cur[key].append(op[2])
+			"lr":
+				if cur.get(key) is Array:
+					cur[key].erase(op[2])
 
 func _added(old: Variant, delta: Variant, path: Array) -> Variant:
 	var o: Variant = old if _num(old) else 0
@@ -168,6 +196,7 @@ func _added(old: Variant, delta: Variant, path: Array) -> Variant:
 	return r
 
 func _apply_remote(ops: Array) -> void:
+	flush()   # my own unsent changes go out first, so _snap is current and nothing of mine is overwritten
 	var rest: Array = []
 	for op in ops:
 		var path: Array = op[0]
@@ -183,12 +212,80 @@ func _apply_remote(ops: Array) -> void:
 	_apply_to(_snap, ops)
 	changed.emit()
 
+# ---- checking a guest's ops (the host only) ----
+
+## The valid ops of a message, in order; everything else is dropped silently.
+func clean_ops(ops: Variant) -> Array:
+	var out: Array = []
+	if not (ops is Array) or (ops as Array).size() > MAX_OPS:
+		return out
+	for op in ops:
+		if _valid_op(op):
+			out.append(op)
+	return out
+
+# Same type, with int and float counting as one; null (an empty slot like news/today) fits anything.
+static func _same_type(a: Variant, b: Variant) -> bool:
+	if a == null or b == null:
+		return true
+	if _num(a) and _num(b):
+		return true
+	return typeof(a) == typeof(b)
+
+func _valid_op(op: Variant) -> bool:
+	if not (op is Array) or (op as Array).size() != 3 or not (op[0] is Array) or typeof(op[1]) != TYPE_STRING:
+		return false
+	var path: Array = op[0]
+	var kind: String = op[1]
+	var v: Variant = op[2]
+	if path.is_empty() or path.size() > 6 or not (kind in ["a", "s", "m", "d", "la", "lr"]):
+		return false
+	for k in path:
+		if typeof(k) != TYPE_STRING or (k as String).is_empty() or (k as String).length() > 64:
+			return false
+	var top: String = path[0]
+	if top in SKIP or not gs.state.has(top):
+		return false
+	if typeof(v) == TYPE_FLOAT and not is_finite(v):
+		return false
+	if top == "inventory":   # the stash is a list on the host, but ops speak { item: count }: only "add n pieces" makes sense
+		return kind == "a" and path.size() == 2 and _num(v)
+	# What is there now, to compare with (a missing branch is fine: it gets created)
+	var cur: Variant = gs.state
+	for i in path.size() - 1:
+		var d: Dictionary = cur
+		if not d.has(path[i]):
+			cur = null
+			break
+		if not (d[path[i]] is Dictionary):
+			return false
+		cur = d[path[i]]
+	var key: String = path[path.size() - 1]
+	var has_old: bool = cur != null and (cur as Dictionary).has(key)
+	var old: Variant = (cur as Dictionary)[key] if has_old else null
+	if kind == "a":
+		return _num(v) and (not has_old or _num(old))
+	if kind == "m":
+		return _num(v) and (not has_old or _num(old)) and not (_under(path, CAP_PATHS) and v < 0)
+	if kind == "s":
+		if has_old and not _same_type(old, v):
+			return false
+		return not (_num(v) and _under(path, CAP_PATHS) and v < 0)
+	if kind == "d":
+		return path.size() >= 2 and _under(path, FREE_DICTS)   # only entries of the loose lists (a metal used up...), never a fixed key like elevator/stage
+	# "la" / "lr": one id in a list of ids
+	return path.size() == 1 and top in ID_LISTS and typeof(v) == TYPE_STRING and (v as String).length() <= 64 \
+		and (not has_old or old is Array)
+
 @rpc("any_peer", "call_remote", "reliable")
 func _ops_up(ops: Array) -> void:
 	if not _net.is_host or gs == null:
 		return
 	var from := multiplayer.get_remote_sender_id()
 	if not _net.players.has(from):
+		return
+	ops = clean_ops(ops)   # a guest is not trusted: wrong ops are dropped before they touch the host's save
+	if ops.is_empty():
 		return
 	_apply_remote(ops)
 	for id in _net.players:
@@ -208,21 +305,38 @@ func _on_joined(id: int, _info: Dictionary) -> void:
 	if not _net.is_host or id == 1 or gs == null:
 		return
 	flush()   # the guests already inside hear about my latest changes first
+	_send_welcome(id)
+
+## The host's whole state to one guest (his place, bag and policeDue stay his own).
+func _send_welcome(id: int) -> void:
 	var st: Dictionary = gs.state.duplicate(true)
 	for k in ["place", "bag", "policeDue"]:
 		st.erase(k)
 	_welcome.rpc_id(id, st)
+
+## The host started a new game or loaded a save while the room is open: the guests get the new cellar whole,
+## because ops could never take it back down (day, stages and upgrades only go up) and the old diff must not be sent.
+func _on_replaced() -> void:
+	if _net == null or gs == null or not _net.online or not _net.is_host:
+		return
+	_snap = _view(gs.state)
+	for id in _net.players:
+		if id != 1:
+			_send_welcome(id)
 
 # The host's state arrives: keep mine aside and play in his cellar.
 @rpc("authority", "call_remote", "reliable")
 func _welcome(st: Dictionary) -> void:
 	if gs == null or _net.is_host:
 		return
-	if not gs.net_guest:
+	var was_guest: bool = gs.net_guest
+	if not was_guest:
 		_own = gs.state.duplicate(true)   # a second welcome keeps the first backup
 	var fresh: Dictionary = st.duplicate(true)
-	fresh["place"] = _own.get("place", gs.state.get("place", "cellar"))
-	fresh["bag"] = _own.get("bag", [])
+	# the first welcome: place and bag are the ones of my own save; a later welcome (the host started over): the ones I have now
+	var mine: Dictionary = gs.state if was_guest else _own
+	fresh["place"] = mine.get("place", "cellar")
+	fresh["bag"] = mine.get("bag", [])
 	fresh["policeDue"] = false
 	gs.state = fresh
 	gs.net_guest = true
@@ -231,6 +345,8 @@ func _welcome(st: Dictionary) -> void:
 
 # Left the room (or the host closed it): my own cellar comes back; the raid bag and the place stay as they are now.
 func _on_left() -> void:
+	if gs != null and not gs.net_guest and _save_in >= 0.0:
+		gs.save_game()   # host: a guest's work is still waiting for the 3 s timer, the room is closing now
 	if gs != null and not _own.is_empty():
 		var back: Dictionary = _own
 		back["place"] = gs.state.get("place", back.get("place", "cellar"))
@@ -250,6 +366,13 @@ func _clock(minutes: float, day: int) -> void:
 		gs.state["minutes"] = minutes
 		if day > int(gs.state["day"]):
 			gs.state["day"] = day
+
+# A guest closes the window: his own cellar (and the bag he carries) must be written, not the host's one.
+# (GameState's own close handler writes nothing while net_guest is on, so this has to restore first.)
+func _notification(what: int) -> void:
+	if what == Node.NOTIFICATION_WM_CLOSE_REQUEST and gs != null and gs.net_guest:
+		_on_left()
+		gs.save_game()
 
 func _process(delta: float) -> void:
 	if _net == null or gs == null or not _net.online:

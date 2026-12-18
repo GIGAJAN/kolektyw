@@ -107,6 +107,99 @@ func _state_part(host: Node, g2: Node, g3: Node, hgs: Node, g2gs: Node, g3gs: No
 	_check(ok, "guest 3 could not come back into the room and see the host's cellar")
 	_check(g2gs.net_guest and g2gs.state["bag"] == ["medal", "coin"], "guest 2's bag changed")
 
+# Hardening (#567 audit): a guest's wrong ops are dropped, two buyers don't overwrite each other, the host starting over
+# reaches the guests, the New game button is dead for a guest, a guest closing the window gets his own save written.
+func _hardening_part(host: Node, g2: Node, g3: Node, hgs: Node, g2gs: Node, g3gs: Node) -> void:
+	# 2: wrong ops never touch the host (called straight, and through the real RPC from guest 2)
+	var bad := [
+		[["money"], "s", "lots"], [["money"], "a", "x"], [["nope"], "s", 1], [["place"], "s", "x"], [["bag"], "a", 1],
+		[[], "a", 1], [["metals"], "s", 5], [["elevator", "stage"], "d", null], [["day"], "d", null], [["money"], "m", "x"],
+		[["money"], "s", -5], [["inventory"], "s", {}], [["inventory", "x"], "s", 3], [[1], "a", 1], [["money"], "zap", 1],
+		[["money"], "a"], "junk", [["money"], "a", INF], [["upgrades", "stove"], "s", "big"], [["tools"], "la", 5],
+		[["tools", "x"], "la", "y"], [["worldSeed", "x"], "a", 1], [["lightFilter"], "s", 7],
+	]
+	_check(host.state_sync.clean_ops(bad).is_empty(), "wrong ops were not all dropped: %s" % str(host.state_sync.clean_ops(bad)))
+	var good := [[["money"], "a", 5], [["metals", "copper_bright"], "a", 1.5], [["tools"], "la", "x"], [["upgrades", "stove"], "m", 2], [["metals", "gold"], "a", 1]]
+	_check(host.state_sync.clean_ops(good).size() == 5, "good ops were dropped (%d of 5 kept)" % host.state_sync.clean_ops(good).size())
+	var before := JSON.stringify(hgs.state, "", true)
+	for one in bad:   # one message each, so a crash on one wrong op cannot hide the others
+		g2.state_sync._ops_up.rpc_id(1, [one])
+	await _until(func(): return false, 500)
+	_check(JSON.stringify(hgs.state, "", true) == before, "the host's state changed after a guest sent wrong ops")
+
+	# 3: the host buys a tool (not sent yet) while guest 2 buys another: both stay, everywhere. Money added at once too.
+	hgs.state["tools"].append("hammer")
+	hgs.state["money"] = int(hgs.state["money"]) + 5
+	g2gs.state["tools"].append("saw")
+	g2gs.state["ownedVehicles"].append("van")
+	g2gs.add_metal("copper_bright", 1.0)
+	g2gs.save_game()
+	var all_there := func(g: Node) -> bool:
+		return "hammer" in g.state["tools"] and "saw" in g.state["tools"] and "van" in g.state["ownedVehicles"] and "bicycle" in g.state["ownedVehicles"]
+	var ok := await _until(func(): return all_there.call(hgs) and all_there.call(g2gs) and all_there.call(g3gs) and int(g2gs.state["money"]) == int(hgs.state["money"]))
+	_check(ok, "a tool or the money was lost when the host and a guest changed at once (%s / %s / %s, money %d / %d)" % [str(hgs.state["tools"]), str(g2gs.state["tools"]), str(g3gs.state["tools"]), int(hgs.state["money"]), int(g2gs.state["money"])])
+	# a tool removed on one side leaves the others' tools alone
+	g3gs.state["tools"].erase("saw")
+	g3gs.save_game()
+	ok = await _until(func(): return not ("saw" in hgs.state["tools"]) and not ("saw" in g2gs.state["tools"]))
+	_check(ok and "hammer" in hgs.state["tools"], "removing one tool went wrong (%s)" % str(hgs.state["tools"]))
+
+	# 4: the host starts a new game: the guests get it whole, even the things that only ever go up. Their bag stays theirs.
+	hgs.state["elevator"]["stage"] = 3
+	host.state_sync.flush()
+	await _until(func(): return int(g2gs.state["elevator"]["stage"]) == 3)
+	hgs.reset_state()
+	ok = await _until(func(): return int(g2gs.state["elevator"]["stage"]) == 0 and int(g3gs.state["elevator"]["stage"]) == 0)
+	_check(ok, "the guests did not get the host's new game (stage %d)" % int(g2gs.state["elevator"]["stage"]))
+	_check(int(g2gs.state["day"]) == 1 and int(g2gs.state["money"]) == 0 and g2gs.state["tools"].is_empty(), "the new game did not arrive whole")
+	_check(g2gs.net_guest and g2gs.state["bag"] == ["medal", "coin"] and g2gs.state["place"] == "Guest2", "a guest's bag/place changed when the host started over (%s, %s)" % [str(g2gs.state["bag"]), str(g2gs.state["place"])])
+	# ...and a normal change afterwards still travels
+	hgs.state["money"] = 40
+	host.state_sync.flush()
+	ok = await _until(func(): return int(g2gs.state["money"]) == 40)
+	_check(ok, "ops stopped working after the host started over")
+
+	# money never goes below 0, whatever a guest sends
+	g2.state_sync._ops_up.rpc_id(1, [[["money"], "a", -100000]])
+	ok = await _until(func(): return int(hgs.state["money"]) == 0)
+	_check(ok, "a guest could push the host's money below 0 (%d)" % int(hgs.state["money"]))
+
+	# 1: New game does nothing for a guest (the real Menu autoload and the real GameState; a marker file stands in for the save)
+	var menu := root.get_node_or_null("Menu")
+	var real_gs := root.get_node_or_null("GameState")
+	_check(menu != null and real_gs != null, "no Menu autoload in the test")
+	if menu != null and real_gs != null:
+		var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+		f.store_string("{\"marker\":1}")
+		f.close()
+		real_gs.net_guest = true
+		real_gs.state["money"] = 77
+		await menu._start_new()
+		real_gs.net_guest = false
+		_check(FileAccess.file_exists("user://save.json") and int(real_gs.state["money"]) == 77, "New game ran for a guest (marker file or money gone)")
+		DirAccess.remove_absolute("user://save.json")
+		real_gs.reset_state()
+
+	# 5: a guest closes the window: his own cellar and bag are written to the save file
+	g3gs.state["bag"] = ["pipe"]
+	g3.state_sync.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	_check(not g3gs.net_guest and int(g3gs.state["money"]) == 33, "the closing guest did not get his own cellar back")
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://save.json")) if FileAccess.file_exists("user://save.json") else null
+	_check(saved is Dictionary and int(saved["money"]) == 33 and saved["bag"] == ["pipe"], "the closing guest's own save was not written with his bag")
+	DirAccess.remove_absolute("user://save.json")
+
+	# 5b: the host closes the room with a guest's work still waiting for the timer: written at once
+	host.state_sync.autosave = true
+	g2gs.add_metal("copper_bright", 2.0)
+	g2gs.save_game()
+	ok = await _until(func(): return float(hgs.state["metals"].get("copper_bright", 0.0)) >= 2.0)
+	_check(ok and not FileAccess.file_exists("user://save.json"), "the host saved before the timer ran out (or the guest's copper did not arrive)")
+	host.state_sync.autosave = false
+	host.state_sync._save_in = 3.0   # as _ops_up leaves it (the real timer is 3 s)
+	host.state_sync._on_left()   # what the room closing does to the host (the real leave() comes at the end)
+	_check(FileAccess.file_exists("user://save.json"), "the host's pending save was not written when he closed the room")
+	DirAccess.remove_absolute("user://save.json")
+
 func _run() -> void:
 	await process_frame
 	var host := _make("HostSide")
@@ -211,6 +304,7 @@ func _run() -> void:
 	_check(ok, "freed slot could not be taken (status '%s')" % g3.status)
 
 	await _state_part(host, g2, g3, hgs, g2gs, g3gs)
+	await _hardening_part(host, g2, g3, hgs, g2gs, g3gs)
 
 	# The host closes the room: the guests are sent out with a reason.
 	var reasons: Array = []

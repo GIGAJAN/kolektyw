@@ -15,6 +15,7 @@ var on_commit: Callable  # multiplayer hook (net_state.gd): called by save_game(
 
 signal bag_changed
 signal bag_refused(item_id: String)  # tried to pick up something too heavy
+signal state_replaced  # the whole state was swapped (new game / load): a hosting room sends it to the guests again (net_state.gd)
 
 func _init() -> void:
 	reset_state()
@@ -55,6 +56,7 @@ func _fresh_state() -> Dictionary:
 
 func reset_state() -> void:
 	state = _fresh_state()
+	state_replaced.emit()
 
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
@@ -91,6 +93,7 @@ func load_game() -> bool:
 		elif parsed.has(key) and typeof(fresh[key]) in [TYPE_INT, TYPE_FLOAT] and typeof(parsed[key]) in [TYPE_INT, TYPE_FLOAT]:
 			fresh[key] = parsed[key]  # JSON has only floats
 	state = fresh
+	state_replaced.emit()
 	return true
 
 # ---- Items (pieces) ----
