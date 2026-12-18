@@ -246,7 +246,9 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			var gr: Dictionary = s["r"]
 			Depot6Sheds.aim(zone, gr["x0"], gr["z0"], gr["x1"], gr["z1"], s["h"], Depot6Sheds.door_side(String(gr["id"]), cfg))
 			wcol = Depot6Sheds.key("sheet")
-		zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], wcol, ops, true, s["base"])
+		var wins: Array = Depot6Facade.plan_windows(s, ops, cfg)  # windows are planned first: steel ones are real holes in the wall mesh (#579)
+		s["wins"] = wins
+		zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], wcol, ops, true, s["base"], Depot6Facade.holes_of(wins))
 		zone.wall_seed = 0.5
 		zone.merge.wall_data = Vector2(s["h"], wseed)  # facade and pilaster pieces share the wall's top and building seed (#501)
 		if s["kind"] == "outer" and s["color"] == "brick" and cfg["wear"].get("strips", true):  # off: the wear-layer shader draws grime and streaks (#481)
@@ -281,6 +283,7 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			a += float(P["every"])
 	for z in touched:
 		(z as Depot6Zone).merge.wall_data = Vector2(INF, 0.5)
+		Depot6SteelWindows.flush(z)  # one glass mesh per zone (#579)
 	_columns(col_lines.values(), cfg)
 
 # Soot and damp anchored to the wall (not stamped in the tile): a damp band at the foot with a ragged top, soot streaks

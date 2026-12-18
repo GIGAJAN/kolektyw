@@ -4,7 +4,7 @@
   "colors": {
     "brick": "BRICK_RED", "damp": "BRICK_SOOT", "soot": "BRICK_SOOT", "brickDark": "BRICK_DARK", "brickLight": "BRICK_LIGHT", "brickSoot": "BRICK_SOOT", "silicateDark": "SILICATE_DARK", "silicateLight": "SILICATE_LIGHT", "repair": "CONCRETE_LIGHT", "silicate": "SILICATE", "plaster": "PLASTER", "rust": "RUST",
     "concrete": "CONCRETE", "darkConcrete": "CONCRETE_DARK", "tar": "TAR", "dirt": "DIRT", "fence": "FENCE_GREY",
-    "glass": "GLASS_DIRTY", "steel": "STEEL_DARK", "coal": "COAL", "asphalt": "ASPHALT", "grass": "GRASS_DULL",
+    "glass": "GLASS_DIRTY", "glassBlock": "GLASS_BLOCK", "paintGreen": "PAINT_GREEN_FADED", "steel": "STEEL_DARK", "coal": "COAL", "asphalt": "ASPHALT", "grass": "GRASS_DULL",
     "thicket": "GRASS_DARK", "allotment": "GRASS_LIGHT", "mud": "MUD", "gravel": "CONCRETE_DARK", "ballast": "BALLAST",
     "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "sleeper": "WOOD_DARK", "wood": "WOOD", "woodDark": "WOOD_DARK", "signPlate": "PLASTER", "locoGreen": "LOCO_GREEN", "cabGlass": "CAB_GLASS", "yellow": "SAFETY_YELLOW_FADED", "warnBlack": "WARNING_BLACK", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE"
   },
@@ -91,6 +91,19 @@
     "frame": 0.1, "sillOut": 0.12, "streakLen": 0,
     "panelInset": 0.15, "panelLightShare": 0, "panelSootShare": 0, "lipH": 0.25, "lipOut": 0.04,
     "patchEvery": 6.0, "patchShare": 0, "patchWMin": 0.9, "patchWMax": 1.8, "patchYMin": 0.8, "patchYMax": 1.6, "patchHMin": 0.7, "patchHMax": 1.3
+  },
+
+  "steelWindow": {
+    "_comment": "Steel hall windows (#579, depot6_steel_windows.gd): a REAL hole in the visual wall (collider untouched), steel frame set 'recess' m in, glazing bars on a pane grid, dirty glass without shadow (the moon shines through). luksferIds get glass-block bands instead. Seeded by 'seed'.",
+    "luksferIds": ["zaplecze", "przybudowka", "socjal"],
+    "w": 3.6, "h": 4.0, "topGap": 1.6, "minSill": 1.2, "paneW": 0.4, "paneH": 0.5, "minPanes": 4,
+    "recess": 0.12, "frameW": 0.06, "frameD": 0.06, "barW": 0.025, "barD": 0.04,
+    "sillT": 0.04, "sillOut": 0.08, "sillRustShare": 0.4, "lintelH": 0.3, "lintelOut": 0.06, "innerSillH": 0.05, "innerSillOut": 0.05,
+    "sashShare": 0.35, "sashCols": 3, "sashRows": 2, "sashMinDeg": 15, "sashMaxDeg": 25, "sashBar": 0.04,
+    "brokenShare": 0.08, "shardShare": 0.4, "boardWindowShare": 0.35, "boardMin": 2, "boardMax": 3, "boardT": 0.03, "boardRustShare": 0.4,
+    "paintShare": 0.05, "paintPlasterShare": 0.4,
+    "glassAlpha": 0.45, "glassAlphaLow": 0.8, "smearShare": 0.12, "seed": 579,
+    "block": { "size": 0.19, "grid": 0.2, "tallH": 1.6, "lowY0": 1.4, "lowH": 0.8, "mortarD": 0.1, "mortarFront": 0.03, "facet": 0.11, "edgeTone": 0.85, "facetTone": 1.12, "toneVar": 0.1, "glow": 0.12, "sillOut": 0.06, "lintelH": 0.2 }
   },
 
   "wallDetails": {

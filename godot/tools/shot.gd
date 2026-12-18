@@ -2,6 +2,7 @@
 #   godot --path godot -s res://tools/shot.gd -- <scene id> <out.png> [frames] [x y z yaw_deg pitch_deg] [stage=N]
 # stage=N (courtyard): the elevator build site at stage 0..6 (it can stand anywhere in the argument list).
 # open=map (cellar): the wall map panel open, with the pin of place <id> (e.g. open=map:courtyard) selected.
+# torch=off: the hand torch is switched off (for moonlight and window checks, #579).
 # ambient=X: ambient light energy for reading dark surfaces (only the screenshot, the scene file is untouched).
 # Without a position it keeps the spawn of the scene. Handy while tuning looks (fog, sky, retro pass).
 # Also prints one PERF line (draw calls, primitives, texture memory, frame times averaged over the last 30 frames):
@@ -24,7 +25,12 @@ func _initialize() -> void:
 	var stage := -1
 	var open_map := ""
 	var ambient := -1.0
+	var torch_off := false
 	for arg in a.duplicate():
+		if String(arg) == "torch=off":
+			torch_off = true
+			a.erase(arg)
+			continue
 		if String(arg).begins_with("ambient="):
 			ambient = float(String(arg).substr(8))
 			a.erase(arg)
@@ -53,6 +59,8 @@ func _initialize() -> void:
 	_scene = scene
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	var player := scene.get_node("Player") as Node3D
+	if torch_off:
+		(player.get_node("Head/Camera3D/Flashlight") as Node3D).visible = false
 	player.set_process_input(false)  # the real mouse must not turn the camera (the PERF numbers would differ run to run)
 	if a.size() > 7:
 		player.position = Vector3(float(a[3]), float(a[4]), float(a[5]))

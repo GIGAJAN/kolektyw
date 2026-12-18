@@ -115,21 +115,27 @@ var wall_seed := 0.5  # building seed 0..1 for the brick wall shader, set by dep
 # Plaster / concrete WALLS (not props, slabs or facade trim: those go through box()) get the wall wear shader like brick (#552).
 const WEAR_WALL := {"plaster": "js:js_plaster_wall", "concrete": "js:js_concrete_wall", "darkConcrete": "js:js_concrete_dark_wall"}
 
-func wall(axis: String, a0: float, a1: float, c0: float, c1: float, h: float, colour: String, openings: Array = [], solid := true, base := 0.0) -> void:
+# holes (#579): VISUAL-only rects [{a0, a1, y0, y1}] (steel windows, glass blocks): the mesh is cut around them, the collider stays whole.
+func wall(axis: String, a0: float, a1: float, c0: float, c1: float, h: float, colour: String, openings: Array = [], solid := true, base := 0.0, holes: Array = []) -> void:
 	colour = WEAR_WALL.get(colour, colour)
 	if colour in ["brick", "brickDark", "silicate"] or colour in WEAR_WALL.values():  # the whole wall shares its top and building seed, so streaks start at the real eaves (#501)
 		merge.wall_data = Vector2(base + h, wall_seed)
 	var from := a0
 	for o in openings:
-		_wall_piece(axis, from, o["a"], c0, c1, base, base + h, colour, solid)
-		_wall_piece(axis, o["a"], o["b"], c0, c1, base + float(o["top"]), base + h, colour, solid)
+		_wall_piece(axis, from, o["a"], c0, c1, base, base + h, colour, solid, holes)
+		_wall_piece(axis, o["a"], o["b"], c0, c1, base + float(o["top"]), base + h, colour, solid, holes)
 		from = o["b"]
-	_wall_piece(axis, from, a1, c0, c1, base, base + h, colour, solid)
+	_wall_piece(axis, from, a1, c0, c1, base, base + h, colour, solid, holes)
 	merge.wall_data = Vector2(INF, 0.5)
 
-func _wall_piece(axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, colour: String, solid: bool) -> void:
+func _wall_piece(axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, colour: String, solid: bool, holes: Array = []) -> void:
 	if b - a < 0.01 or y1 - y0 < 0.01:
 		return
+	if not holes.is_empty():
+		var inside := holes.filter(func(hh): return hh["a1"] > a and hh["a0"] < b and hh["y1"] > y0 and hh["y0"] < y1)
+		if not inside.is_empty():
+			_wall_piece_cut(axis, a, b, c0, c1, y0, y1, colour, solid, inside)
+			return
 	if colour in ["brick", "brickDark", "silicate"] and b - a > 1.5 * _split():
 		# Long brick wall: the mesh is cut every few metres so each piece can pick its own wear (#466); one collider.
 		var n := ceili((b - a) / _split())
@@ -147,6 +153,25 @@ func _wall_piece(axis: String, a: float, b: float, c0: float, c1: float, y0: flo
 		box(c0, c1, y0, y1, a, b, colour, solid)
 	else:
 		box(a, b, y0, y1, c0, c1, colour, solid)
+
+# A piece with window holes (#579): a band under, a band over (full length), and the strips between the holes. The
+# holes of one wall share their height range. Visual only: the collider is one box for the whole piece, as without holes.
+func _wall_piece_cut(axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, colour: String, solid: bool, holes: Array) -> void:
+	holes.sort_custom(func(p, q): return p["a0"] < q["a0"])
+	var hy0 := y1
+	var hy1 := y0
+	for hh in holes:
+		hy0 = minf(hy0, maxf(y0, hh["y0"]))
+		hy1 = maxf(hy1, minf(y1, hh["y1"]))
+	_wall_piece(axis, a, b, c0, c1, y0, hy0, colour, false)
+	_wall_piece(axis, a, b, c0, c1, hy1, y1, colour, false)
+	var from := a
+	for hh in holes:
+		_wall_piece(axis, from, maxf(from, hh["a0"]), c0, c1, hy0, hy1, colour, false)
+		from = maxf(from, hh["a1"])
+	_wall_piece(axis, from, b, c0, c1, hy0, hy1, colour, false)
+	if solid:
+		collider(c0, c1, y0, y1, a, b) if axis == "z" else collider(a, b, y0, y1, c0, c1)
 
 func _split() -> float:
 	return float(Depot6Merge._d6().get("wallSplit", 8.0))

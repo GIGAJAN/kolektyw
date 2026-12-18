@@ -28,6 +28,10 @@ func _run() -> void:
 		fails.append("rust garages must have no windows")
 	for r in recs:
 		for w in r["windows"]:
+			if w["kind"] == "steel" and (w["y0"] < 1.2 - 0.001 or (w["a1"] - w["a0"]) < 3.5 or (w["y1"] - w["y0"]) < 2.0):
+				fails.append("steel window too low or small in %s" % r["id"])  # #579: sill never below 1.2 m
+			if w["kind"] == "flat" and r["h"] >= 6.0 and (r["color"] == "brick" or r["color"] == "silicate") and not ["zaplecze", "przybudowka", "socjal"].has(r["id"]):
+				fails.append("tall brick window left as a flat sticker in %s" % r["id"])
 			if w["a0"] < r["a0"] or w["a1"] > r["a1"]:
 				fails.append("window outside its wall in %s" % r["id"])
 			for o in r["openings"]:

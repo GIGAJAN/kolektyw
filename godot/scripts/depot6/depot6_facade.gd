@@ -88,9 +88,12 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 		if col == "brick" and float(F["gateSootH"]) > float(F["lintelH"]):  # soot above the gate (off at 0: no flat box on the brick, #501)
 			_b(zone, s, maxf(a0, o["a"] - 0.2), minf(a1, o["b"] + 0.2), o["top"] + float(F["lintelH"]), o["top"] + float(F["gateSootH"]), 0.0, 0.02, "brickSoot")
 	# windows
-	var wins: Array = _windows(s, ops, F, cfg, rec)
+	var wins: Array = s["wins"] if s.has("wins") else _windows(s, ops, F, cfg, rec)  # emit_walls plans them first, so the wall hole matches (#579)
 	for w in wins:
-		_window(zone, s, w, F, dark)
+		if w.get("kind", "flat") == "flat":
+			_window(zone, s, w, F, dark)
+		else:
+			Depot6SteelWindows.emit(zone, s, w, cfg)
 	rec["windows"] = wins
 	# wall panels between pilasters (the wall reads as recessed) + repair patches
 	if masonry:
@@ -132,7 +135,17 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 			_b(zone, s, pa2, pa2 + pw, py, py + ph3, 0.0, 0.025, patch_col)
 	records.append(rec)
 
-# Window spans [{a0, a1, y0, y1}] for this segment: a tall row under the eaves, or a low row of small windows.
+# The windows of an outer segment, planned BEFORE the wall is built (#579): the steel / glass-block ones are cut out of the wall.
+static func plan_windows(s: Dictionary, ops: Array, cfg: Dictionary) -> Array:
+	if s["kind"] != "outer" or (cfg["facade"]["skipIds"] as Array).has(String(s["r"]["id"])):
+		return []
+	return _windows(s, ops, cfg["facade"], cfg, {})
+
+# The rects the wall mesh is cut around: every window that is not a flat sticker.
+static func holes_of(wins: Array) -> Array:
+	return wins.filter(func(w): return w.get("kind", "flat") != "flat")
+
+# Window spans [{a0, a1, y0, y1, kind}] for this segment: a tall row under the eaves, or a low row of small windows.
 static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, rec: Dictionary) -> Array:
 	var res: Array = []
 	var col: String = s["color"]
@@ -149,6 +162,34 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 	var y0: float = y1 - (float(F["tallH"]) if tall else (float(F["lowY1"]) - float(F["lowY0"])))
 	if not tall:
 		y0 = float(F["lowY0"])
+	# steel hall windows on tall brick / silicate walls, glass-block bands on the back rooms and annexes (#579); the rest stay flat stickers
+	var kind := "flat"
+	var SW: Dictionary = cfg["steelWindow"]
+	if (SW["luksferIds"] as Array).has(String(s["r"]["id"])):
+		var B: Dictionary = SW["block"]
+		var g := float(B["grid"])
+		kind = "luksfer"
+		ww = snappedf(float(SW["w"]) if tall else float(F["lowW"]), g)
+		ww = minf(ww, floorf((a1 - a0 - 1.05) / g) * g)  # short back-room walls get a narrower band
+		if ww < 5.0 * g:
+			return res
+		if tall:
+			y1 = h - float(SW["topGap"])
+			y0 = y1 - float(B["tallH"])
+		else:
+			y0 = float(B["lowY0"])
+			y1 = y0 + float(B["lowH"])
+	elif tall and (col == "brick" or col == "silicate"):
+		kind = "steel"
+		ww = float(SW["w"])
+		y1 = h - float(SW["topGap"])
+		var ph := float(SW["paneH"])
+		var np := roundi(float(SW["h"]) / ph)
+		if y1 - np * ph < float(SW["minSill"]):  # never a sill below 1.2 m: fewer panes
+			np = floori((y1 - float(SW["minSill"])) / ph + 0.0001)
+		if np < int(SW["minPanes"]):
+			return res
+		y0 = y1 - np * ph
 	if not tall and ops.any(func(o): return o["b"] - o["a"] > float(F["gateWidth"])):
 		return res  # garage-door side
 	var centres: Array = []
@@ -161,14 +202,19 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 		var n := maxi(1, roundi((a1 - a0 - 1.0) / sp))
 		for i in n:
 			centres.append(a0 + 0.5 + (a1 - a0 - 1.0) * (float(i) + 0.5) / n)
-	for c in centres:
+	for c0 in centres:
+		var c: float = c0
+		if kind == "steel":  # wide windows slide along the bay to clear a door (#579)
+			c = _fit(c0, ww, a0, a1, ops, grid, cfg)
+			if is_nan(c):
+				continue
 		if c - ww * 0.5 < a0 + 0.5 or c + ww * 0.5 > a1 - 0.5:
 			continue
-		if ops.any(func(o): return c + ww * 0.5 + 0.6 > o["a"] and c - ww * 0.5 - 0.6 < o["b"]):
+		if kind != "steel" and ops.any(func(o): return c + ww * 0.5 + 0.6 > o["a"] and c - ww * 0.5 - 0.6 < o["b"]):
 			continue
-		if grid.any(func(g): return absf(g - c) < float(cfg["pilaster"]["along"]) * 0.5 + ww * 0.5 + 0.1):
+		if kind != "steel" and grid.any(func(g): return absf(g - c) < float(cfg["pilaster"]["along"]) * 0.5 + ww * 0.5 + 0.1):
 			continue
-		res.append({"a0": c - ww * 0.5, "a1": c + ww * 0.5, "y0": y0, "y1": y1})
+		res.append({"a0": c - ww * 0.5, "a1": c + ww * 0.5, "y0": y0, "y1": y1, "kind": kind})
 	return res
 
 # Recessed look, cheaply: dark frame, glass set 2 cm proud of it, one cross of mullions, sill and brick lintel, damp streak below.
@@ -190,6 +236,21 @@ static func _window(zone: Depot6Zone, s: Dictionary, w: Dictionary, F: Dictionar
 	var ln := float(F["streakLen"])
 	_b(zone, s, cx - 0.25, cx + 0.25, y0 - fr - 0.1 - ln * 0.5, y0 - fr - 0.1, 0.0, 0.03, "damp")
 	_b(zone, s, cx - 0.15, cx + 0.15, y0 - fr - 0.1 - ln, y0 - fr - 0.1 - ln * 0.5, 0.0, 0.03, "damp")
+
+# The centre nearest to `c` (slid by up to 1.5 m, 10 cm steps) where a window of width ww clears the wall ends, doors (0.3 m) and pilasters; NAN if none.
+static func _fit(c: float, ww: float, a0: float, a1: float, ops: Array, grid: Array, cfg: Dictionary) -> float:
+	var along := float(cfg["pilaster"]["along"])
+	for k in range(0, 31):
+		for sg in [1.0, -1.0]:
+			var c2: float = c + sg * k * 0.1
+			if c2 - ww * 0.5 < a0 + 0.5 or c2 + ww * 0.5 > a1 - 0.5:
+				continue
+			if ops.any(func(o): return c2 + ww * 0.5 + 0.3 > o["a"] and c2 - ww * 0.5 - 0.3 < o["b"]):
+				continue
+			if grid.any(func(g): return absf(g - c2) < along * 0.5 + ww * 0.5 + 0.05):
+				continue
+			return c2
+	return NAN
 
 # One roll per building (stable hash of its id + a salt), so every piece of one hall matches (#492c).
 static func building_roll(id: String, salt: String) -> float:
