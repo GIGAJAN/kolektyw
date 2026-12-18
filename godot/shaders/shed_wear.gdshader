@@ -130,33 +130,39 @@ void fragment() {
 					rub = door_w * hh * step(0.3, vnoise(hy * 7.0 + 2.0));
 				}
 			}
-			// ---- paint
-			float pn = 0.55 * vnoise(hy * 1.2 + seed * 13.0) + 0.3 * vnoise(hy * 3.6 + 5.0) + 0.15 * grit;
-			float pv = pn + mix(paint_bias_min, paint_bias_max, seed2);
-			pv -= 0.55 * (1.0 - smoothstep(0.0, peel_edge, edge + (wob - 0.5) * 0.35)); // peels from corners and the top edge
-			pv -= 0.35 * lap * 2.0 + 0.2 * (1.0 - smoothstep(0.0, 0.2, min(fa, 1.0 - fa) * sheet_w));
-			pv -= 0.6 * door_w * 0.5;
+			// ---- paint: a sheet's middle stays mostly intact with fine scatter; peeling is concentrated at corners, the top edge, laps and the door gap
+			float big = vnoise(hy * 0.7 + seed * 13.0); // slow variation: some patches of a garage lose more paint
+			float pv = 0.64 + 0.12 * big + 0.3 * (vnoise(hy * 14.0 + 5.0) - 0.5) + 0.12 * (grit - 0.5) + mix(paint_bias_min, paint_bias_max, seed2);
+			pv -= 0.45 * (1.0 - smoothstep(0.0, peel_edge, edge + (vnoise(hy * 16.0 + seed * 9.0) - 0.5) * 0.3)); // peels from corners and the top edge
+			pv -= 0.5 * lap + 0.3 * (1.0 - smoothstep(0.0, 0.14, min(fa, 1.0 - fa) * sheet_w + (wob - 0.5) * 0.1));
+			pv -= 0.6 * door_w;
 			pv -= 0.9 * rub;
 			float painted = step(paint_cut, pv);
-			vec3 paint = fit(c_paint * (0.92 + 0.1 * vnoise(hy * 0.8 + seed2 * 7.0)) * sheet_tone, cap);
+			vec3 pg = c_paint * (0.7 + 0.1 * vnoise(hy * 0.8 + seed2 * 7.0)) * sheet_tone;
+			vec3 paint = fit(mix(pg, vec3(dot(pg, vec3(0.333))), 0.2), c_paint); // slightly greyer, never lighter than the palette paint
 			col = mix(col, paint, painted);
-			// ---- rust: ground up, rows of bolts, streaks down from them and from the laps
+			// ---- rust: from the ground up (ragged), around the bolt rows, a few short thin streaks under bolts and laps
 			float rise = rust_rise_min + rust_rise_var * vnoise(vec2(hc * 2.2, seed * 17.0));
 			float from_ground = 1.0 - smoothstep(0.0, rise, y + (wob - 0.5) * 0.3);
 			float bolt_row = step(abs(y - 0.12), 0.03) + step(abs(to_top - 0.12), 0.03); // two bolt rows: low and under the eaves
-			float bolt = bolt_row * step(fract(hc / bolt_every + seed * 3.0), 0.14);
-			float sl = streak_len_min + streak_len_var * vnoise(vec2(hc * 9.0, seed * 3.0));
-			float stk_n = vnoise(vec2(hc * 24.0, y * 0.6 + seed * 5.0));
-			float stk = step(0.62, stk_n) * step(to_top, sl) * step(0.3, vnoise(vec2(hc * 5.0, 2.0 + seed * 9.0)));
-			float lap_stk = lap * step(to_top, 0.5 + 1.5 * hash12(vec2(sid, 3.0 + seed))) * step(0.4, stk_n + 0.2);
-			float rn = vnoise(hy * 3.0 + seed * 4.0);
-			float rusty = max(from_ground * step(0.35, rn + 0.4 * from_ground), max(stk * 0.8, lap_stk * 0.7));
-			rusty = max(rusty, bolt);
-			// bare steel patches (where paint is gone) go brown quickly; paint rusts later
-			rusty = max(rusty, (1.0 - painted) * step(0.62, vnoise(hy * 4.0 + seed * 21.0)) * 0.6);
+			float bi = floor(hc / bolt_every + seed * 3.0);
+			float in_col = step(fract(hc / bolt_every + seed * 3.0), 0.14);
+			float bolt = bolt_row * in_col;
+			// streak under a few bolts of the upper row: thin (one bolt column) and short
+			float bsel = step(0.8, hash12(vec2(bi, seed * 23.0)));
+			float stk = bsel * in_col * step(to_top, 0.12 + streak_len_min + streak_len_var * hash12(vec2(bi, 4.0 + seed))) * step(0.12, to_top);
+			// streak under some laps, starting at a random height
+			float ystart = top * (0.45 + 0.45 * hash12(vec2(sid, 8.0 + seed)));
+			float lap_stk = lap * step(y, ystart) * step(ystart - streak_len_min - 0.25 * streak_len_var, y) * step(0.5, hash12(vec2(sid, 6.0 + seed)));
+			float rn = vnoise(hy * 8.0 + seed * 4.0);
+			float rusty = from_ground * step(0.35, rn + 0.4 * from_ground);
+			rusty = max(rusty, max(stk * 0.7, lap_stk * 0.6));
+			rusty = max(rusty, bolt * 0.8);
+			// bare steel fleck-rusts a little; painted metal keeps its paint
+			rusty = max(rusty, (1.0 - painted) * step(0.7, vnoise(hy * 14.0 + seed * 21.0)) * 0.5);
 			rusty *= 1.0 - 0.6 * rub; // rubbed bare metal stays grey
-			vec3 rc = mix(c_rust, c_rust_bright, step(0.78, vnoise(hy * 6.0 + 9.0)) * 0.5);
-			col = mix(col, fit(rc, cap), rusty * 0.85);
+			vec3 rc = c_rust * (0.85 + 0.15 * vnoise(hy * 6.0 + 9.0));
+			col = mix(col, fit(rc, cap), rusty * 0.75);
 			// rubbed patch: bare, slightly lighter steel
 			col = mix(col, c_steel * 1.5, rub * 0.7);
 			col *= 1.0 - rib_str * (1.0 - rib); // ribs
