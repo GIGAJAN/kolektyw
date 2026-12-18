@@ -110,7 +110,7 @@ func _test_arrivals(lv: Dictionary) -> void:
 func _test_pits_and_tunnel(lv: Dictionary) -> void:
 	for p in lv["pits"]:
 		var r: Rect2 = p
-		var fy := _floor_y(-60.0, r.get_center().y, -0.2)  # from inside the pit: wagons stand over it
+		var fy := _floor_y(r.get_center().x, r.get_center().y, -0.2)  # from inside the pit: wagons stand over it
 		_check(absf(fy + 1.4) < 0.05, "pit at z %.1f: floor %.2f, wanted -1.4" % [r.get_center().y, fy])
 	for t in lv["tunnels"]:
 		var r: Rect2 = t["rect"]

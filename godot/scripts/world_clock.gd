@@ -18,6 +18,9 @@ static func minutes_per_second() -> float:
 # Adds game minutes; every full 1440 starts a new day (and new prices).
 static func advance(gs: Node, minutes: float) -> void:
 	var m := float(gs.state["minutes"]) + maxf(0.0, minutes)
+	if gs.net_guest:  # a guest never starts a new day himself: the host's clock does (net_state.gd)
+		gs.state["minutes"] = minf(m, 1439.99)
+		return
 	while m >= 1440.0:
 		m -= 1440.0
 		MarketLogic.advance_day(gs)

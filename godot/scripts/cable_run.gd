@@ -71,12 +71,28 @@ func _ready() -> void:
 	it.add_box(Vector3(L, 0.5, 0.3), Vector3(0, h - 0.1, 0.12))
 	add_child(it)
 	it.used.connect(_on_used)
+	var loot := NetLoot.shared(self)
+	if loot != null:
+		loot.register(self)
 
 func _on_used() -> void:
+	var loot := NetLoot.shared(self)  # in a joint raid the host decides who gets it (net_loot.gd)
+	if loot != null and loot.ask(self):
+		return
+	net_take()
+
+func net_take() -> bool:
 	var gs := get_node("/root/GameState")
 	if gs.bag_add(item_id):  # too heavy: refused, the cable stays
 		gs.mark_picked(place_id, spot_id)
 		queue_free()
+		return true
+	return false
+
+# Somebody else tore it off first.
+func net_gone() -> void:
+	get_node("/root/GameState").mark_picked(place_id, spot_id)
+	queue_free()
 
 func _mat(c: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

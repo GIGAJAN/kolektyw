@@ -1093,7 +1093,7 @@
       "id": "rampa",
       "kind": "dock",
       "rect": {
-        "x0": 67,
+        "x0": 78,
         "x1": 95,
         "z0": 27.9,
         "z1": 32
@@ -1105,10 +1105,10 @@
       "id": "budkaWag",
       "kind": "new",
       "rect": {
-        "x0": 58.5,
-        "x1": 63.5,
-        "z0": 40,
-        "z1": 44.5
+        "x0": 61.5,
+        "x1": 66.5,
+        "z0": 29,
+        "z1": 33.5
       },
       "label": "budka\nwagowego"
     },
@@ -1116,13 +1116,12 @@
       "id": "waga",
       "kind": "scale",
       "rect": {
-        "x0": 59,
-        "x1": 77,
-        "z0": 46.2,
-        "z1": 50.8
+        "x0": 63,
+        "x1": 75,
+        "z0": 24.6,
+        "z1": 27.4
       },
-      "label": "waga samochodowa 18 m",
-      "onRoad": true
+      "label": "waga wagonowa"
     },
     {
       "id": "g2_0",

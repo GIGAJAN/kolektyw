@@ -78,6 +78,7 @@
     "waitTime": "nie zdążył",
     "waitCaught": "złapany",
     "waitGone": "wyszedł z gry",
+    "lootTooSlow": "Ktoś był szybszy.",
     "waitHome": "Gdy wszyscy skończą, wrócicie do piwnicy razem."
   },
   "VOTE": {
