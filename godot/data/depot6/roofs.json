@@ -17,9 +17,9 @@
     "soot_dark": 0.3,
     "sheet_w": 0.9,
     "sheet_l": 2.0,
-    "rib_period": 0.14,
-    "rib_str": 0.06,
-    "lap_str": 0.05,
-    "paint_cut": 0.78
+    "rib_period": 0.075,
+    "rib_str": 0.04,
+    "lap_str": 0.03,
+    "paint_cut": 0.8
   }
 }
