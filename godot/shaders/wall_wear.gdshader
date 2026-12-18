@@ -61,6 +61,10 @@ uniform float flake_shadow = 0.6; // brightness of the brick texel just under a 
 uniform float flake_dark = 0.82; // the exposed brick is a bit sooty
 uniform float board_h_px = 7.0; // concrete formwork: board height, line strength, tone spread per board / panel, panel width range (m)
 uniform float board_line = 0.1;
+uniform float board_h_jitter = 0.3; // sloppy formwork: board height spread per panel (fraction), slope (px per px), line wander (px), share of missing joints
+uniform float board_slope = 0.015;
+uniform float board_wobble_px = 1.5;
+uniform float board_skip = 0.2;
 uniform float board_tone = 0.03;
 uniform float panel_min_m = 1.2;
 uniform float panel_max_m = 2.4;
@@ -136,19 +140,28 @@ void fragment() {
 		alb = mix(alb, br, fm * near_k + fm * (1.0 - near_k) * 0.5);
 	}
 	if (side && kind == 2) {
-		// concrete: formwork boards (one thin dark line per board, a tone per board) and vertical panel joints every 1.2-2.4 m
+		// concrete: formwork boards and vertical panel joints, set up by a sloppy crew: every form panel (one lift of ~6 boards
+		// high, 1.2-2.4 m wide) has its own board height, a slight slope and a vertical shift, so the lines never meet across a
+		// joint; the lines wander a pixel or two and some joints are missing (boards butted tight). A tone per board and per panel.
 		float ty = floor(v * texels_per_m);
-		float brow = floor(ty / board_h_px);
-		float by = ty - brow * board_h_px;
-		float tone = (hash12(vec2(brow, seed * 91.0) + 2.0) - 0.5) * 2.0 * board_tone;
-		float grp = floor(brow / 6.0);
-		float pw = mix(panel_min_m, panel_max_m, hash12(vec2(grp, seed * 53.0) + 9.0)) * texels_per_m;
-		float po = hash12(vec2(grp, seed * 53.0) + 21.0) * pw;
-		float tu = floor(u * texels_per_m) + po;
+		float tx = floor(u * texels_per_m);
+		float lift = floor(ty / (board_h_px * 6.0));
+		float pw = mix(panel_min_m, panel_max_m, hash12(vec2(lift, seed * 53.0) + 9.0)) * texels_per_m;
+		float po = hash12(vec2(lift, seed * 53.0) + 21.0) * pw;
+		float tu = tx + po;
 		float pidx = floor(tu / pw);
 		float px = tu - pidx * pw;
-		tone += (hash12(vec2(pidx, grp) + seed * 77.0) - 0.5) * 2.0 * panel_tone;
-		float ln = (by < 1.0 ? board_line : 0.0) + (px < 1.0 ? panel_line : 0.0);
+		vec2 pk = vec2(pidx, lift) + seed * 77.0;
+		float bh = board_h_px * (1.0 + (hash12(pk + 4.0) - 0.5) * 2.0 * board_h_jitter);
+		float slope = (hash12(pk + 6.0) - 0.5) * 2.0 * board_slope;
+		float wob = (textureLod(noise_tex, vec2(tx, ty * 0.25) / (texels_per_m * 1.7) + seed * 3.1, 0.0).g - 0.5) * 2.0 * board_wobble_px;
+		float yy = ty + hash12(pk + 8.0) * bh + slope * px + wob;
+		float brow = floor(yy / bh);
+		float by = yy - brow * bh;
+		float skip = step(hash12(vec2(brow, pidx) + seed * 13.0 + 31.0), board_skip);
+		float tone = (hash12(vec2(brow, pidx) + seed * 91.0 + 2.0) - 0.5) * 2.0 * board_tone;
+		tone += (hash12(pk) - 0.5) * 2.0 * panel_tone;
+		float ln = (by < 1.0 ? board_line * (1.0 - skip) : 0.0) + (px < 1.0 ? panel_line : 0.0);
 		alb *= 1.0 + tone * near_k - ln * near_k;
 	}
 

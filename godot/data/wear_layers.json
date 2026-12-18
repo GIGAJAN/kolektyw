@@ -368,7 +368,7 @@
     "flakeDark": 0.82
   },
   "wallConcrete": {
-    "_comment": "Depot 6 CONCRETE / CONCRETE_DARK walls (#552): same shader (kind 2). Formwork: boardHPx = board height in px (40 px/m: 7 = 0.175 m), boardLine = darkening of the joint line, boardTone = tone spread per board, panelMin/MaxM = width of a form panel, panelLine/panelTone = its joint and tone; streakTint 1 = streaks in rust (streakColor); grime = band from the ground. wearByKind per baked tile; tex = see wallPlaster, cracks = hairline cracks per tile.",
+    "_comment": "Depot 6 CONCRETE / CONCRETE_DARK walls (#552): same shader (kind 2). Formwork: boardHPx = board height in px (40 px/m: 7 = 0.175 m), boardLine = darkening of the joint line, boardHJitter/boardSlope/boardWobblePx/boardSkip = a sloppy crew (board height spread per panel, slope px per px, line wander px, share of missing joints), boardTone = tone spread per board, panelMin/MaxM = width of a form panel, panelLine/panelTone = its joint and tone; streakTint 1 = streaks in rust (streakColor); grime = band from the ground. wearByKind per baked tile; tex = see wallPlaster, cracks = hairline cracks per tile.",
     "kind": 2,
     "wearByKind": {"js_concrete_wall": 1.0, "js_concrete_dark_wall": 0.8},
     "tex": {
@@ -392,6 +392,10 @@
     "dustAmount": 0.08,
     "boardHPx": 7.0,
     "boardLine": 0.05,
+    "boardHJitter": 0.3,
+    "boardSlope": 0.015,
+    "boardWobblePx": 1.5,
+    "boardSkip": 0.2,
     "boardTone": 0.025,
     "panelMinM": 1.2,
     "panelMaxM": 2.4,
