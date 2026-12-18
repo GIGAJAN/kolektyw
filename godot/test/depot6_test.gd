@@ -326,6 +326,8 @@ func _test_graveyard() -> void:
 	_check(int(out["bushes"]) >= 130, "too few bushes: %d" % out["bushes"])
 	for bp in out["bush_list"]:
 		_check(rc.has_point(Vector2(bp[0], bp[1])) and not Depot6GraveyardGrowth._blocked(solids_b, bp[0], bp[1], 0.0), "a bush stands outside the cemetery or inside a wagon or stack at %s" % [bp])
+	var bh: Array = (out["bush_list"] as Array).map(func(b): return float(b[3]))
+	_check(bh.min() < 0.9 and bh.max() > 1.9, "bushes should range from low to tall: %.2f..%.2f m" % [bh.min(), bh.max()])  # sizes in shells.json graveyardGrowth.bushes
 	var mat := Depot6GraveyardGrowth.card_material()
 	_check(mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_DISABLED and mat.albedo_texture != null and mat.albedo_texture.get_width() == 192, "bush cards: need alpha scissor, both sides and the 192 px atlas")
 	_check((out["cards"] as Dictionary).size() >= 2, "bush cards were not grown")

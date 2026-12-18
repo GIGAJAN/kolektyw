@@ -128,10 +128,12 @@ static func generate(rc: Rect2, gy: Dictionary, g: Dictionary) -> Dictionary:
 		tries += 1
 		var bx := rc.position.x + r.randf() * rc.size.x
 		var bz := rc.position.y + r.randf() * rc.size.y
-		if _blocked(solids, bx, bz, float(bu["margin"])) or _near_track(gy, bz, bx, float(bu["trackClear"])):
+		var size := _bush_size(bu, r)  # [width, height]: drawn first, so a big bush keeps a bigger distance
+		var half := size.x * 0.5
+		if _blocked(solids, bx, bz, half + float(bu["margin"])) or _near_track(gy, bz, bx, half + float(bu["trackClear"])):
 			continue
-		_bush(_cards(cards, bx, bz, cell), bx, bz, bu, r)
-		bush_list.append([bx, bz])
+		_bush(_cards(cards, bx, bz, cell), bx, bz, size, bu, r)
+		bush_list.append([bx, bz, size.x, size.y])
 		bushes += 1
 	return {"cells": cells, "cards": cards, "tufts": tufts, "bushes": bushes, "tuft_list": tuft_list, "bush_list": bush_list}
 
@@ -143,9 +145,23 @@ static func _cards(cells: Dictionary, x: float, z: float, cell: float) -> Cards:
 
 # One bush: three upright cards crossed at 60 degrees (random yaw, size, a little lean, one of the atlas tiles) and
 # sometimes a tilted one on top; the bottom edge sits a hand below the ground, in the grass.
-static func _bush(c: Cards, x: float, z: float, bu: Dictionary, r: RandomNumberGenerator) -> void:
-	var w := lerpf(float(bu["width"][0]), float(bu["width"][1]), r.randf())
-	var h := lerpf(float(bu["height"][0]), float(bu["height"][1]), r.randf())
+# Width and height of one bush: a size class by share (small / medium / big in shells.json "sizes"), a height inside
+# the class, and a width = height x aspect, so low bushes are squat and big ones are tall clumps.
+static func _bush_size(bu: Dictionary, r: RandomNumberGenerator) -> Vector2:
+	var sizes: Array = bu["sizes"]
+	var pick := r.randf()
+	var cls: Dictionary = sizes[sizes.size() - 1]
+	for sc in sizes:
+		pick -= float(sc["share"])
+		if pick < 0.0:
+			cls = sc
+			break
+	var h := lerpf(float(cls["height"][0]), float(cls["height"][1]), r.randf())
+	return Vector2(h * lerpf(float(cls["aspect"][0]), float(cls["aspect"][1]), r.randf()), h)
+
+static func _bush(c: Cards, x: float, z: float, size: Vector2, bu: Dictionary, r: RandomNumberGenerator) -> void:
+	var w := size.x
+	var h := size.y
 	var tiles := int(bu["tiles"])
 	var tile := int(r.randf() * tiles) % tiles
 	var u0 := float(tile) / tiles
@@ -156,7 +172,8 @@ static func _bush(c: Cards, x: float, z: float, bu: Dictionary, r: RandomNumberG
 	for k in 3:
 		var a := yaw + k * PI / 3.0
 		var along := Vector3(cos(a), 0.0, sin(a)) * w * 0.5
-		var up := Vector3(0.0, h, 0.0) + lean * (0.6 + r.randf() * 0.8)
+		var ck := lerpf(float(bu["cardHeight"][0]), float(bu["cardHeight"][1]), r.randf())  # each card its own height: a ragged top
+		var up := Vector3(0.0, h * ck, 0.0) + lean * (0.6 + r.randf() * 0.8)
 		c.quad(foot - along, foot + along, foot + along + up, foot - along + up, u0, u1)
 	if r.randf() < float(bu["capChance"]):
 		# a card leaning over the top, hinged at about 60 % of the height
