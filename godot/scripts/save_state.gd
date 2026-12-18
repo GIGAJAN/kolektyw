@@ -10,9 +10,12 @@ const SAVE_VERSION := 1  # bump when the saved shape changes in a way old saves 
 const DEFAULT_PLACE := "cellar"
 
 var state: Dictionary = {}
+var net_guest := false  # a guest in a room (#567): the cellar is the host's, nothing of mine is written to disk
+var on_commit: Callable  # multiplayer hook (net_state.gd): called by save_game() so shared changes go to the room
 
 signal bag_changed
 signal bag_refused(item_id: String)  # tried to pick up something too heavy
+signal state_replaced  # the whole state was swapped (new game / load): a hosting room sends it to the guests again (net_state.gd)
 
 func _init() -> void:
 	reset_state()
@@ -53,11 +56,16 @@ func _fresh_state() -> Dictionary:
 
 func reset_state() -> void:
 	state = _fresh_state()
+	state_replaced.emit()
 
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
 
 func save_game() -> bool:
+	if on_commit.is_valid():
+		on_commit.call()
+	if net_guest:
+		return true  # my own save stays untouched while I play in the host's cellar
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:
 		return false  # the game still works, just doesn't save
@@ -85,6 +93,7 @@ func load_game() -> bool:
 		elif parsed.has(key) and typeof(fresh[key]) in [TYPE_INT, TYPE_FLOAT] and typeof(parsed[key]) in [TYPE_INT, TYPE_FLOAT]:
 			fresh[key] = parsed[key]  # JSON has only floats
 	state = fresh
+	state_replaced.emit()
 	return true
 
 # ---- Items (pieces) ----

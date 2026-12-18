@@ -22,20 +22,3 @@ static func station(zone: Depot6Zone, items: Array, cfg: Dictionary) -> void:
 			if spec.has("roofColor"):
 				Depot6Roofs.aim(zone, p["x0"] - 0.15, p["z0"] - 0.15, p["x1"] + 0.15, p["z1"] + 0.15, h, h + roof_t)
 				zone.box(p["x0"] - 0.15, p["x1"] + 0.15, h, h + roof_t, p["z0"] - 0.15, p["z1"] + 0.15, Depot6Roofs.key(zone, spec["roofColor"]), false)
-
-# The wagon graveyard (depot2.json GRAVEYARD): every wagon a box, the loco a bigger one.
-static func graveyard(zone: Depot6Zone, gy: Dictionary, cfg: Dictionary) -> void:
-	var g: Dictionary = cfg["oldParts"]["graveyard"]
-	for w in gy["wagons"]:
-		var kind: Dictionary = (g["kinds"] as Dictionary).get(w["kind"], g["default"])
-		var half_l := float(g["len"]) / 2.0
-		var half_w := float(g["w"]) / 2.0
-		var ry := float(w.get("ry", 0.0))
-		if absf(sin(ry)) < 0.01:  # turned by pi is the same box
-			zone.box(w["x"] - half_l, w["x"] + half_l, 0.0, kind["h"], w["z"] - half_w, w["z"] + half_w, kind["color"])
-		else:
-			zone.turned_box(w["x"], w["z"], half_l, half_w, 0.0, float(kind["h"]), ry, kind["color"])
-	var lo: Dictionary = gy["loco"]
-	var lc: Dictionary = g["loco"]
-	var hw := float(lc["w"]) / 2.0
-	zone.box(lo["x0"], lo["x1"], 0.0, lc["h"], lo["z"] - hw, lo["z"] + hw, lc["color"])

@@ -1,0 +1,125 @@
+{
+  "_comment": "Depot 6 stage 6d (#508, scripts/depot6/depot6_yard.gd + depot6_shed.gd): props of the warehouse yard and the loco shed, the ramp edge and steps, the wagon weighbridge plate, the sand tower. Prop format and keep-out rules are the hall ones (interiors.json, depot6_halls.gd): a prop that would block a track corridor (+-1.7 m), a pit, a door or gate front, or any of the area's `outs` is DROPPED (counted in `skipped`). Areas: zone = yard|shed, rect = [x0, x1, z0, z1] (the inner floor; `model` = fill the old model body of that id, `grow` shifts its edge), floor = y of the floor top (a model area reads it from the model), inset = free edge, tracks = ids of the tracks whose corridor must stay free, outs = extra no-go rectangles [x, z, w, d]. Coordinates are plan metres (x east, z north).",
+  "defs": {
+    "rack": {"l": 2.7, "d": 0.9, "h": 3.4},
+    "crate": {"l": 0.9, "d": 0.7, "h": 0.7},
+    "sack": {"l": 1.0, "d": 0.7, "h": 0.66},
+    "pallettruck": {"l": 1.3, "d": 0.6, "h": 0.25},
+    "lathe": {"l": 1.9, "d": 0.7, "h": 1.2},
+    "desk": {"l": 1.4, "d": 0.7, "h": 1.0},
+    "chair": {"l": 0.45, "d": 0.45, "h": 0.9},
+    "stove": {"l": 0.5, "d": 0.5, "h": 0.8}
+  },
+  "areas": {
+    "budkaWag": {
+      "zone": "yard", "rect": [61.9, 66.1, 29.4, 33.1], "floor": 0.0, "inset": 0.0, "tracks": ["whSiding"], "outs": [],
+      "props": [
+        {"k": "desk", "x": 65.0, "z": 29.85, "ax": "x"},
+        {"k": "chair", "x": 65.0, "z": 30.8, "ax": "x"},
+        {"k": "stove", "x": 65.6, "z": 32.7},
+        {"k": "shelf", "x": 63.0, "z": 32.85, "ax": "x", "l": 2.0, "d": 0.4, "h": 1.9},
+        {"k": "shelf", "x": 65.85, "z": 31.6, "ax": "z", "l": 1.4, "d": 0.4, "h": 1.9},
+        {"k": "crate", "x": 62.4, "z": 29.85, "l": 0.6, "d": 0.6, "h": 0.7}
+      ]
+    },
+    "magazyn": {
+      "zone": "yard", "model": "magazyn", "grow": -0.35, "inset": 0.1, "tracks": [],
+      "outs": [
+        {"r": [74.7, 32.3, 3.3, 9.4], "what": "aisle from the south gate to the north wall"},
+        {"r": [74.7, 29.5, 3.3, 5.2], "what": "front of the south gate"},
+        {"r": [78.9, 39.2, 1.8, 2.7], "what": "front of the north door"},
+        {"r": [83.05, 33.9, 5.0, 6.2], "what": "front of the passage in the partition"}
+      ],
+      "props": [
+        {"k": "rack", "x": 71.7, "z": 33.9, "ax": "z", "rep": 3, "step": 2.75},
+        {"k": "rack", "x": 72.7, "z": 33.9, "ax": "z", "rep": 3, "step": 2.75},
+        {"k": "rack", "x": 79.0, "z": 33.95, "ax": "z", "rep": 2, "step": 2.75},
+        {"k": "rack", "x": 80.0, "z": 33.95, "ax": "z", "rep": 2, "step": 2.75},
+        {"k": "pallet", "x": 81.6, "z": 33.3, "ax": "x", "h": 1.3},
+        {"k": "pallet", "x": 82.9, "z": 33.3, "ax": "x", "h": 0.9},
+        {"k": "pallet", "x": 81.6, "z": 38.6, "ax": "x", "h": 1.5},
+        {"k": "sack", "x": 82.0, "z": 36.0, "ax": "x"},
+        {"k": "crate", "x": 82.0, "z": 40.9, "ax": "x", "h": 1.4},
+        {"k": "pallettruck", "x": 82.0, "z": 34.9, "ax": "x"},
+        {"k": "rack", "x": 89.3, "z": 32.95, "ax": "x", "l": 2.4},
+        {"k": "rack", "x": 91.75, "z": 32.95, "ax": "x", "l": 2.4},
+        {"k": "rack", "x": 88.8, "z": 41.0, "ax": "x", "l": 2.4},
+        {"k": "pallet", "x": 90.4, "z": 36.3, "ax": "x", "h": 1.3},
+        {"k": "pallet", "x": 92.0, "z": 38.6, "ax": "x", "h": 0.9},
+        {"k": "sack", "x": 89.6, "z": 35.0, "ax": "x"},
+        {"k": "sack", "x": 92.6, "z": 35.6, "ax": "z"},
+        {"k": "crate", "x": 93.3, "z": 34.2, "ax": "x"},
+        {"k": "crate", "x": 87.0, "z": 41.0, "ax": "x", "h": 1.4},
+        {"k": "pallettruck", "x": 89.4, "z": 38.6, "ax": "x"}
+      ]
+    },
+    "lokomotywownia": {
+      "zone": "shed", "rect": [56, 96, -22.5, -9.5], "floor": 0.0, "inset": 0.5, "tracks": ["shed1", "shed2"],
+      "outs": [
+        {"r": [62.0, -22.5, 2.6, 2.0], "what": "mouth of the workshop annex"},
+        {"r": [72.4, -22.5, 2.0, 2.0], "what": "mouth of the small annex"},
+        {"r": [61.0, -17.3, 30.0, 2.6], "what": "walkway between the tracks"}
+      ],
+      "props": [
+        {"k": "bench", "x": 60.4, "z": -10.5, "ax": "x"},
+        {"k": "bench", "x": 62.9, "z": -10.5, "ax": "x"},
+        {"k": "shelf", "x": 65.4, "z": -10.3, "ax": "x", "l": 2.4, "d": 0.5},
+        {"k": "drum", "x": 67.6, "z": -10.5, "rep": 2, "step": 0.66, "col": "RUST"},
+        {"k": "jack", "x": 70.4, "z": -10.85},
+        {"k": "trestle", "x": 76.0, "z": -10.5, "ax": "x"},
+        {"k": "jack", "x": 82.0, "z": -10.85},
+        {"k": "sandbox", "x": 78.4, "z": -10.45, "ax": "x"},
+        {"k": "compressor", "x": 85.2, "z": -10.5, "ax": "x"},
+        {"k": "bogie", "x": 88.9, "z": -10.6, "ax": "x"},
+        {"k": "trolley", "x": 92.0, "z": -10.4, "ax": "x", "col": "OXIDE_RED"},
+        {"k": "jack", "x": 60.6, "z": -21.15},
+        {"k": "jack", "x": 66.4, "z": -21.15},
+        {"k": "trestle", "x": 70.5, "z": -21.6, "ax": "x"},
+        {"k": "wheelset", "x": 76.2, "z": -21.35, "ax": "x"},
+        {"k": "bench", "x": 79.5, "z": -21.5, "ax": "x"},
+        {"k": "sandbox", "x": 83.2, "z": -21.45, "ax": "x"},
+        {"k": "drum", "x": 85.6, "z": -21.5, "rep": 3, "step": 0.66, "col": "OXIDE_RED"},
+        {"k": "shelf", "x": 89.5, "z": -21.75, "ax": "x", "l": 2.4, "d": 0.5},
+        {"k": "drum", "x": 92.0, "z": -21.5, "rep": 2, "step": 0.66, "col": "LOCO_GREEN"},
+        {"k": "sandbox", "x": 59.8, "z": -16.0, "ax": "x"},
+        {"k": "heap", "x": 87.0, "z": -14.9, "r": 0.4, "n": 5}
+      ]
+    },
+    "warsztat": {
+      "zone": "shed", "rect": [58.4, 67.6, -27.6, -22.5], "floor": 0.0, "inset": 0.1, "tracks": [],
+      "outs": [{"r": [62.0, -26.5, 2.6, 4.0], "what": "lane into the workshop annex"}],
+      "props": [
+        {"k": "bench", "x": 60.2, "z": -27.1, "ax": "x"},
+        {"k": "lathe", "x": 66.0, "z": -27.0, "ax": "x"},
+        {"k": "bench", "x": 59.0, "z": -24.8, "ax": "z"},
+        {"k": "shelf", "x": 67.1, "z": -25.3, "ax": "z", "l": 2.4, "d": 0.5},
+        {"k": "drum", "x": 60.0, "z": -23.3, "rep": 2, "step": 0.66, "col": "STEEL_DARK"},
+        {"k": "trolley", "x": 65.5, "z": -23.3, "ax": "x"}
+      ]
+    },
+    "kamorka": {
+      "zone": "shed", "rect": [70.4, 76.6, -24.6, -22.5], "floor": 0.0, "inset": 0.1, "tracks": [],
+      "outs": [{"r": [72.4, -24.0, 2.0, 1.5], "what": "lane into the small annex"}],
+      "props": [
+        {"k": "bench", "x": 71.5, "z": -24.1, "ax": "x", "l": 1.8},
+        {"k": "shelf", "x": 75.6, "z": -24.2, "ax": "x", "l": 1.8, "d": 0.5}
+      ]
+    }
+  },
+  "ramp": {
+    "steps": {"x0": 75.6, "x1": 78.0, "z0": 28.0, "z1": 29.3},
+    "edge": {"w": 0.35, "seg": 0.5, "lift": 0.012, "wornEvery": 6},
+    "rail": {"z": 29.25, "t": 0.05, "h": 0.95, "post": 0.06}
+  },
+  "plate": {
+    "frame": 0.2, "frameTop": 0.08, "plateTop": 0.115, "rib": 0.06, "ribStep": 1.5, "ribLift": 0.006, "edge": 0.12,
+    "cover": {"x": 64.0, "z0": 26.7, "z1": 27.2, "w": 0.9, "lift": 0.012}
+  },
+  "hutWindow": {"x0": 64.3, "x1": 65.7, "y0": 1.25, "y1": 2.0, "z": 29.0, "wall": 0.4, "frame": 0.08, "out": 0.05},
+  "tower": {
+    "x": 91.5, "z": -26.5, "leg": 0.3, "half": 1.3, "legTop": 6.0,
+    "hopper": [[6.0, 6.3, 0.35], [6.3, 6.7, 0.9], [6.7, 7.2, 1.3], [7.2, 7.7, 1.5]],
+    "lid": 0.12, "chute": {"len": 3.0, "y0": 5.55, "y1": 4.35, "w": 0.4, "t": 0.15},
+    "ladder": {"rail": 0.04, "rung": 0.03, "step": 0.35, "width": 0.5, "top": 6.0}
+  }
+}

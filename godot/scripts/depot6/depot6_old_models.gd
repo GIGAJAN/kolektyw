@@ -5,7 +5,7 @@
 class_name Depot6OldModels
 extends RefCounted
 
-# cfg["oldModels"]: id -> { "model": res path without extension, "rot": degrees (multiple of 90), "fitPart": index into the item's parts }.
+# cfg["oldModels"]: id -> { "model": res path without extension, "rot": degrees (multiple of 90), "fitPart": index into the item's parts } or, instead of fitPart, "at": [x, z] to place it unstretched at its JS spot.
 # Returns what was built per id: { "node": Node3D, "colliders": int, "rect": Rect2 (plan footprint of the body), "scale": Vector2, "meshes": int }.
 static func build(parent: Node3D, items: Array, cfg: Dictionary) -> Dictionary:
 	var out := {}
@@ -17,11 +17,12 @@ static func build(parent: Node3D, items: Array, cfg: Dictionary) -> Dictionary:
 		for it in items:
 			if it["id"] == id:
 				item = it
-		if item == null:
+		var spec: Dictionary = models[id]
+		if item == null and not spec.has("at"):
 			push_error("depot6: oldModels names %s, which is not in buildings.json" % id)
 			continue
-		var spec: Dictionary = models[id]
-		var parts: Array = item.get("parts", [item["rect"]])
+		# An "at" model may stand on its own without a buildings.json item (the wagon graveyard, #558): no rectangle to fit.
+		var parts: Array = [{"x0": 0.0, "x1": 0.0, "z0": 0.0, "z1": 0.0}] if item == null else item.get("parts", [item["rect"]])
 		var part: Dictionary = parts[int(spec.get("fitPart", 0))]
 		out[id] = _place(parent, String(id), spec, part, cfg)
 	return out
@@ -41,6 +42,10 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 	var sx := (d if swapped else w) / (2.0 * float(body["halfX"]))  # stretch along the model's own x
 	var sz := (w if swapped else d) / (2.0 * float(body["halfZ"]))  # and its own z
 	var pos := Vector3((float(part["x0"]) + float(part["x1"])) * 0.5, 0.0, (float(part["z0"]) + float(part["z1"])) * 0.5)
+	if spec.has("at"):  # "at": [x, z] = no fit: the model keeps its JS size and stands where the JS depot had it (#554: tower, hut, signal box, station)
+		sx = 1.0
+		sz = 1.0
+		pos = Vector3(float(spec["at"][0]), 0.0, float(spec["at"][1]))
 	var basis := Basis(Vector3.UP, rot) * Basis.from_scale(Vector3(sx, 1.0, sz))
 	var xf := Transform3D(basis, pos)
 
@@ -57,6 +62,7 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 	holder.name = "Colliders"
 	node.add_child(holder)
 	var shapes := {}
+	var boxes := []  # [Rect2 footprint, y0, y1] in world coordinates, for props placed inside (#508)
 	for c in data["colliders"]:
 		var ctr := Vector3(c["center"][0], c["center"][1], c["center"][2])
 		var size := abs_b * Vector3(c["size"][0], c["size"][1], c["size"][2])
@@ -69,9 +75,10 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 		cs.shape = shapes[key]
 		cs.position = xf * ctr
 		holder.add_child(cs)
+		boxes.append([Rect2(cs.position.x - size.x / 2.0, cs.position.z - size.z / 2.0, size.x, size.z), cs.position.y - size.y / 2.0, cs.position.y + size.y / 2.0])
 	var half := abs_b * Vector3(body["halfX"], 0.0, body["halfZ"])
 	return {"node": node, "colliders": (data["colliders"] as Array).size(), "rect": Rect2(pos.x - half.x, pos.z - half.z, half.x * 2.0, half.z * 2.0),
-		"scale": Vector2(sx, sz), "meshes": meshes}
+		"scale": Vector2(sx, sz), "meshes": meshes, "boxes": boxes}
 
 # The glb is ~1100 small meshes: far too many draw calls. All of them go into ONE mesh with one surface per material,
 # already turned and stretched (xf), the mesh node sits at the body's centre `pos` (Godot measures the distance switch to the node's origin). Returns the number of surfaces (= draw calls). The glb's own nodes are freed by the caller.

@@ -5,7 +5,7 @@ import { BUILD_COLORS as C, GRAVEYARD as G, TRACKS as T, MAP } from '../../data/
 
 const PLANK = 0x5a4632;
 
-export function buildProps(zone, r, wagonItems) {
+export function buildProps(zone, r, wagonItems, opts = {}) {
   const solids = []; // footprints, so bushes stay out of them
   const stack = (x, z, hx, hz, top) => { zone.wall(x - hx, x + hx, 0, top, z - hz, z + hz); solids.push([x - hx, x + hx, z - hz, z + hz]); };
 
@@ -55,8 +55,10 @@ export function buildProps(zone, r, wagonItems) {
     n++;
   }
   const bush = new THREE.IcosahedronGeometry(1, 0);
-  zone.instances(bush, C.leaf, bushA, true);
-  zone.instances(bush, C.leaf2, bushB, true);
+  if (!opts.noBushes) { // depot 6 (Godot, #558) grows its own card bushes; the random numbers above are still drawn so the weeds keep their spots
+    zone.instances(bush, C.leaf, bushA, true);
+    zone.instances(bush, C.leaf2, bushB, true);
+  }
 
   // Tall weeds: a tuft of three thin cones, between the rails and along the track edges; some dry (wood brown).
   const tuft = [new THREE.ConeGeometry(0.16, 1.3, 4).translate(0, 0.65, 0), new THREE.ConeGeometry(0.13, 1.0, 4).rotateZ(0.3).translate(0.1, 0.5, 0.1),
@@ -68,11 +70,12 @@ export function buildProps(zone, r, wagonItems) {
     const x = tr.fromX + 1 + r() * (MAP.maxX - tr.fromX), z = tr.z + (r() - 0.5) * (r() < 0.5 ? 1.2 : 7);
     if (blocked(x, z, 0.4) && Math.abs(z - tr.z) > 1.0) continue; // between the rails, even under wagons
     const s = 0.7 + r() * 0.9;
-    (r() < 0.65 ? green : dry).push({ x, y: 0.1, z, ry: r() * 3, sx: s, sy: s * (0.8 + r() * 0.8), sz: s });
+    const spot = { x, y: 0.1, z, ry: r() * 3, sx: s, sy: s * (0.8 + r() * 0.8), sz: s }, isGreen = r() < 0.65;
+    if (!opts.noWeeds) (isGreen ? green : dry).push(spot); // depot 6 (Godot, #558) grows PS1 weed cards; same draws, same count
     n++;
   }
-  zone.instances(weedGeo, C.leaf2, green);
-  zone.instances(weedGeo, C.wood, dry);
+  if (green.length) zone.instances(weedGeo, C.leaf2, green);
+  if (dry.length) zone.instances(weedGeo, C.wood, dry);
 }
 
 function mergeSimple(geos) {

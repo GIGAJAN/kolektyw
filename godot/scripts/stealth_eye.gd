@@ -1,4 +1,5 @@
-# The drunk's eye (#322, Godot port #526): the one stealth indicator, under the crosshair, in every raid place.
+# The drunk's eye (#322, Godot port #526): the stealth hint under the crosshair, shown ONLY while you are crouched (almost transparent,
+# fading in and out), in every raid place. The noise and visibility bars (noise_bar.gd, visibility_bar.gd) sit in the top-left corner.
 # It shows what the guards will read (player_stealth.gd, the numbers of stealth_sense.gd), without words or numbers:
 #   how OPEN the eye is = your visibility (against the nearest guard's threshold once there are guards: `set_tick`; until then
 #   against nothing, so a dark crouch is a slit and a lit spot is wide open);
@@ -19,6 +20,8 @@ var _e: Dictionary
 var _src: Node            # player_stealth.gd: .visibility .noise .beam
 var _rect: TextureRect
 var _draw: Draw
+var _fade := 0.0          # 0..1: how much the eye is faded in (only while crouched), eased over EYE_HUD.fade seconds
+var _alpha := 0.0         # the see-through level of the eye before the fade
 var _off := false         # a place with no stealth (the cellar): no eye
 var _since := 99.0        # s since the last redraw
 var _time := 0.0
@@ -49,7 +52,8 @@ func _ready() -> void:
 	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rect.set_anchors_preset(Control.PRESET_CENTER)
 	_place(size, 0.0)
-	_rect.modulate.a = float(_e["opacityCalm"])
+	_rect.modulate.a = 0.0
+	_rect.visible = false
 	add_child(_rect)
 	_until_blink = _next_blink()
 	add_to_group("center_dot")  # Menu hides it while open and calls refresh() when it closes
@@ -110,6 +114,14 @@ func _blink_amount(bt: float, double: bool) -> float:
 func _process(delta: float) -> void:
 	if not visible or _src == null:
 		return
+	# Only while crouched: fade in and out, and do no drawing work while it is gone.
+	var crouched := String(_src.get("stance")) == "crouch"
+	_fade = move_toward(_fade, 1.0 if crouched else 0.0, delta / maxf(float(_e["fade"]), 0.01))
+	_rect.visible = _fade > 0.0
+	if _fade <= 0.0:
+		_since = 99.0   # redraw at once when it comes back
+		return
+	_rect.modulate.a = _alpha * _fade
 	_time += delta
 	_since += delta
 	# The slow drunk blink: the timer only runs while no blink is going on.
@@ -172,4 +184,5 @@ func _process(delta: float) -> void:
 		"pupil": p + (float(_e["pupilBright"]) - p) * beam,
 	})
 	var calm := float(_e["opacityCalm"])
-	_rect.modulate.a = calm + (float(_e["opacitySeen"]) - calm) * (1.0 if seen else clampf(_open - float(_e["calmOpen"]), 0.0, 1.0) * 0.6)
+	_alpha = calm + (float(_e["opacitySeen"]) - calm) * (1.0 if seen else clampf(_open - float(_e["calmOpen"]), 0.0, 1.0) * 0.6)
+	_rect.modulate.a = _alpha * _fade
