@@ -5,7 +5,7 @@
 class_name Depot6OldModels
 extends RefCounted
 
-# cfg["oldModels"]: id -> { "model": res path without extension, "rot": degrees (multiple of 90), "fitPart": index into the item's parts }.
+# cfg["oldModels"]: id -> { "model": res path without extension, "rot": degrees (multiple of 90), "fitPart": index into the item's parts } or, instead of fitPart, "at": [x, z] to place it unstretched at its JS spot.
 # Returns what was built per id: { "node": Node3D, "colliders": int, "rect": Rect2 (plan footprint of the body), "scale": Vector2, "meshes": int }.
 static func build(parent: Node3D, items: Array, cfg: Dictionary) -> Dictionary:
 	var out := {}
@@ -41,6 +41,10 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 	var sx := (d if swapped else w) / (2.0 * float(body["halfX"]))  # stretch along the model's own x
 	var sz := (w if swapped else d) / (2.0 * float(body["halfZ"]))  # and its own z
 	var pos := Vector3((float(part["x0"]) + float(part["x1"])) * 0.5, 0.0, (float(part["z0"]) + float(part["z1"])) * 0.5)
+	if spec.has("at"):  # "at": [x, z] = no fit: the model keeps its JS size and stands where the JS depot had it (#554: tower, hut, signal box, station)
+		sx = 1.0
+		sz = 1.0
+		pos = Vector3(float(spec["at"][0]), 0.0, float(spec["at"][1]))
 	var basis := Basis(Vector3.UP, rot) * Basis.from_scale(Vector3(sx, 1.0, sz))
 	var xf := Transform3D(basis, pos)
 
