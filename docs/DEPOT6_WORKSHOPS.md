@@ -1,0 +1,57 @@
+# Depot 6: workshops + loco hall gallery, layout D2 (agreed, not built yet)
+
+> Agreed with the Raider on 2026-12-18, **parked for a later stage** (stage 6a "hall complex interiors" of
+> `DEPOT6_BUILD.md`). Nothing here is in the game yet. Next step when picked up: `zlomiarz-plan` turns this into
+> issue text(s), then build in a fresh session. Before building, read the moodboard sections the rooms touch.
+
+![D2 plan, section and upper floors](img/depot6-workshops-d2.png)
+![Where trains stand and where the floor is free](img/depot6-halls-free-space.png)
+
+## Why
+Today the workshops (`warsztaty`, 46 × 22 m, 10 m, saw roof, `buildings.json`) are ~850 m² of empty floor with one
+small mezzanine (`antWar`, +3.5) and nothing to climb. The loco hall's free strip north of track t6 is empty too.
+Goal: use the space where trains do not stand, add vertical play (levels, loops, a route over the roof), and lay the
+rooms out like a real PKP/ZNTK workshop. **The loco hall keeps its size and both tracks (t5, t6) untouched.**
+
+## Real-workshop model it follows
+Tall production hall with a crane + a 2–3 storey service strip along one long wall; the foreman's glass booth up
+where he sees the floor; hazardous stores (oil, gas bottles) in a low annex at an outside wall.
+
+## Layout (coordinates in metres, same as `godot/data/depot6/*.json`; x west→east, z south→north)
+**Service strip (zaplecze) inside the workshops, along the north wall: x −88…−42, z 88.2…95.2, three floors.**
+
+| Floor | Rooms (x ranges) |
+|---|---|
+| 0 | tool issue window −88…−79 · drive-through −79…−75 (keeps the przybudówka gate and the wheelset track at x −77) · staircase −75…−69 · parts store −69…−58 · compressor room −58…−50 · battery room −50…−42 |
+| +3.5 | mini changing room (lockers) −88…−82 · washroom −82…−79 · WC −79…−75 · staircase · break room −69…−60 · dispatcher −60…−51 · section manager −51…−42; balcony along the hall side (z 87.2…88.2) |
+| +7 | chemical lab (fume hood, bottles) −88…−75 · staircase · quality control −69…−56 · drawings archive −56…−47 · door onto the przybudówka roof −47…−42 |
+
+Replaces today's `antWar` + `stWar`. Steel stairs from the hall floor to the +3.5 balcony at x −50…−44, z 85.4…87.2.
+
+**Workshop floor (z 73.2…87.2):** west = wheelset shop (lathe in a pit, wheel press, wheelsets along the existing
+wheelset track x −77); middle = two rows of machine tools (crouch cover); east by the forge = fitters' benches and a
+bogie. Tunnel stairs (`zejWar`) stay.
+
+**Foreman's gallery, +4 m: x −88…−49, z 70.0…75.0** (39 × 5 m), straddling the column line z 73.2 between the
+loco hall and the workshops; above the loco hall it stays north of the loco envelope (t6 at z 67.5 ± 1.6, locos
+~4.5 m tall), never over a track.
+- **Foreman's booth 10 × 4.4 m** on it: x −68…−58, z 70.3…74.7, height 2.6 m, glass to both halls.
+- Stairs: west end of the loco hall behind the buffer stops, x −87.8…−86.2, z 65.0…69.9 (north of the west door
+  z 63.4…64.6); and from the workshop floor at x −54…−50, z 75.1…76.7.
+- The crane-walkway ladder `drLok` (x −87.5, z 71.6…72.4) now starts from the gallery, up to `suwLok` +9.
+
+**Loco hall free strip under the gallery (z 69.2…73.2):** pantograph stands, traction motors, tool carts, oil
+drums (hiding spots by the track). South wall strip (z 57.2…58.8): shelves only.
+
+**Przybudówka roof (6 m, flat) is walkable:** reached from the +7 door, leads onto the compressed-air pipe bridge
+`estPow` (+5.5, x −51, z 99…112) over the road: a hidden route out over the top.
+
+## Loot by room (ideas)
+Parts store: brass, copper · tool issue: tools · battery room: lead · lab: silver ware, platinum crucible ·
+manager / dispatcher: papers, small valuables.
+
+## Open points for the build
+- Exact stair runs and the gallery/crane-ladder hole: conductor's 3D maths (CLAUDE.md).
+- Probably split into 2–3 issues: (1) service strip + floors + roof route, (2) gallery + booth + loco-hall strip,
+  (3) workshop floor machines + loot.
+- Guards (stage 7) need routes on the new levels.
