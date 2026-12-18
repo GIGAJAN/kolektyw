@@ -1,17 +1,18 @@
 # Depot 6 "ground map" (#559): a world map (0.25 m per pixel) of WHAT KIND of ground lies where, built at load from the map data
 # like the character map (#492), no asset file. One 8-bit weight image per kind (0..1): ballast, cinder, asphalt, dirt (trodden
-# earth: works yards, paths, fans in front of doors and gates), mud, thicket, allotment. shaders/ground_wear.gdshader reads them
-# and makes the ragged, texel-snapped edges, so the shapes here are smooth gradients, not final edges. Stage 2 adds more kinds
-# (gravel apron, coal dust, oil, puddles) as more images in KINDS. Numbers: data/depot6/ground.json.
+# earth: works yards, paths, fans in front of doors and gates), mud, thicket, allotment, apron (gravel/rubble under building walls),
+# coal (dust round the heap and a trail toward the boiler house), oil (stains in front of hall doors), puddle. shaders/ground_wear.gdshader
+# reads them and makes the ragged, texel-snapped edges, so the shapes here are smooth gradients, not final edges. Numbers: data/depot6/ground.json.
 # The ground material is ONE shared ShaderMaterial; its map parameters are set on install() and cleared in _exit_tree.
 class_name Depot6GroundMap
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
-const KINDS := ["ballast", "cinder", "asphalt", "dirt", "mud", "thicket", "allotment"]
+const KINDS := ["ballast", "cinder", "asphalt", "dirt", "mud", "thicket", "allotment", "apron", "coal", "oil", "puddle"]
 # palette colour -> shader uniform (the shader draws every kind itself, no tile textures)
 const COLORS := {"c_grass_dull": "GRASS_DULL", "c_grass_dark": "GRASS_DARK", "c_grass_light": "GRASS_LIGHT", "c_dirt": "DIRT",
-	"c_mud": "MUD", "c_ballast": "BALLAST", "c_cinder": "CINDER", "c_asphalt": "ASPHALT", "c_rust": "RUST"}
+	"c_mud": "MUD", "c_ballast": "BALLAST", "c_cinder": "CINDER", "c_asphalt": "ASPHALT", "c_rust": "RUST",
+	"c_concrete_dark": "CONCRETE_DARK", "c_brick_dark": "BRICK_DARK", "c_plaster": "PLASTER", "c_coal": "COAL"}
 
 static var on := false  # mirror of map_on (the headless renderer cannot read it back): read by the tests
 static var images := {}  # kind -> Image (L8)
@@ -83,7 +84,7 @@ class Painter:
 			rect(kind, c.x - ex, c.y - ez, c.x + ex, c.y + ez, 1.0 - float(j) / float(bands + 1))
 
 	# Slanted track pieces (curves): per pixel, weight 1 up to `plateau` metres from the segment, 0 at plateau + spill.
-	func segment(kind: String, a: Vector2, b: Vector2, plateau: float, spill: float) -> void:
+	func segment(kind: String, a: Vector2, b: Vector2, plateau: float, spill: float, taper := 1.0) -> void:
 		var r := plateau + spill
 		var p := px(minf(a.x, b.x) - r, minf(a.y, b.y) - r, maxf(a.x, b.x) + r, maxf(a.y, b.y) + r)
 		var im: Image = imgs[kind]
@@ -92,9 +93,11 @@ class Painter:
 		for y in range(maxi(p.position.y, 0), mini(p.end.y, im.get_height())):
 			for x in range(maxi(p.position.x, 0), mini(p.end.x, im.get_width())):
 				var q := Vector2(org.x + (x + 0.5) / res, org.y + (y + 0.5) / res)
-				var d := q.distance_to(a + ab * clampf((q - a).dot(ab) / l2, 0.0, 1.0))
-				if d < r:
-					var w := 1.0 if d <= plateau else 1.0 - (d - plateau) / spill
+				var t := clampf((q - a).dot(ab) / l2, 0.0, 1.0)
+				var d := q.distance_to(a + ab * t)
+				var k := lerpf(1.0, taper, t)  # taper: the far end is narrower
+				if d < r * k:
+					var w := 1.0 if d <= plateau * k else 1.0 - (d - plateau * k) / (spill * k)
 					if w > im.get_pixel(x, y).r:
 						im.set_pixel(x, y, Color(w, w, w, 1))
 
@@ -133,6 +136,100 @@ static func _strip_rect(a: Array, b: Array, w: float) -> Rect2:
 	var h := w / 2.0  # same extents as Depot6Ground._strip: expanded on both axes
 	return Rect2(minf(a[0], b[0]) - h, minf(a[1], b[1]) - h, absf(b[0] - a[0]) + w, absf(b[1] - a[1]) + w)
 
+# ---- stage 2 helpers
+# All doors of the buildings as {id, a, b, mid, n (outward), hw, gate}: item doors, extraDoors of shells.json and the 2.4 m garage gaps.
+static func _all_doors(bld: Dictionary) -> Array:
+	var sh: Dictionary = GameData.load_data("depot6/shells")
+	var extra: Dictionary = sh.get("extraDoors", {})
+	var gd: Dictionary = sh["garageDoor"]
+	var out := []
+	for it in bld["ITEMS"]:
+		var id := String(it["id"])
+		var r: Dictionary = it["rect"]
+		var centre := Vector2((r["x0"] + r["x1"]) * 0.5, (r["z0"] + r["z1"]) * 0.5)
+		var raw: Array = (it.get("doors", []) as Array).duplicate()
+		raw.append_array(extra.get(id, []))
+		if raw.is_empty():
+			for k in gd["side"]:
+				if id.begins_with(k):
+					var cz: float = r["z1"] if gd["side"][k] == "N" else r["z0"]
+					var hw := float(gd["width"]) * 0.5
+					raw.append([centre.x - hw, cz, centre.x + hw, cz])
+		for d in raw:
+			var a := Vector2(d[0], d[1])
+			var b := Vector2(d[2], d[3])
+			var mid := (a + b) * 0.5
+			var n := Vector2(0, 1) if absf(a.y - b.y) < 1e-4 else Vector2(1, 0)
+			if (mid - centre).dot(n) < 0.0:
+				n = -n
+			out.append({"id": id, "a": a, "b": b, "mid": mid, "n": n, "hw": maxf(a.distance_to(b) * 0.5, 0.5), "gate": d.size() > 4 and typeof(d[4]) == TYPE_STRING and d[4] == "gate"})
+	return out
+
+static func _oil_of(profiles: Dictionary, buildings: Dictionary, id: String) -> float:
+	for k in buildings:
+		var ks := String(k)
+		if ks == id or (ks.ends_with("*") and id.begins_with(ks.trim_suffix("*"))):
+			return float((profiles[buildings[k]] as Dictionary).get("oil", 0.0))
+	return 0.0
+
+# Gravel/rubble band along the outside of the walls, in chunks of changing depth, none in front of doors.
+static func _apron(p: Painter, bld: Dictionary, doors: Array, g: Dictionary) -> void:
+	var ag: Dictionary = g["apron"]
+	var chunk := float(ag["chunk"])
+	var pad := float(ag["doorPad"])
+	for it in bld["ITEMS"]:
+		if not String(it["kind"]) in (ag["kinds"] as Array):
+			continue
+		var r: Dictionary = it["rect"]
+		var id := String(it["id"])
+		var mine := doors.filter(func(d): return d["id"] == id)
+		for face in 4:  # 0 north (z0), 1 south (z1), 2 west (x0), 3 east (x1)
+			var along_x := face < 2
+			var a0: float = r["x0"] if along_x else r["z0"]
+			var a1: float = r["x1"] if along_x else r["z1"]
+			var wall: float = [r["z0"], r["z1"], r["x0"], r["x1"]][face]
+			var sgn := -1.0 if face % 2 == 0 else 1.0
+			var n := maxi(1, int(round((a1 - a0) / chunk)))
+			for i in n:
+				var s0 := lerpf(a0, a1, float(i) / n)
+				var s1 := lerpf(a0, a1, float(i + 1) / n)
+				var blocked := false
+				for d in mine:
+					var da: float = (d["a"] as Vector2).x if along_x else (d["a"] as Vector2).y
+					var db: float = (d["b"] as Vector2).x if along_x else (d["b"] as Vector2).y
+					var wall_of_d: float = (d["a"] as Vector2).y if along_x else (d["a"] as Vector2).x
+					if absf(wall_of_d - wall) < 0.05 and minf(da, db) - pad < s1 and maxf(da, db) + pad > s0:
+						blocked = true
+				if blocked:
+					continue
+				var dep := lerpf(float(ag["depthMin"]), float(ag["depthMax"]), _hash(i + face * 17 + int(wall * 10.0), int(ag["seed"])))
+				var wgt := float(ag["southW"])
+				if face == 0:
+					dep *= float(ag["northMul"])
+					wgt = 1.0
+				var q0 := wall if sgn > 0.0 else wall - dep
+				var q1 := wall + dep if sgn > 0.0 else wall
+				if along_x:
+					p.grow("apron", s0, q0, s1, q1, wgt, float(ag["spill"]))
+				else:
+					p.grow("apron", q0, s0, q1, s1, wgt, float(ag["spill"]))
+
+# A rough two-rect patch (so it is not a plain box) of `kind` centred at c.
+static func _patch(p: Painter, kind: String, c: Vector2, sx: float, sz: float, spill: float, h: float) -> void:
+	p.grow(kind, c.x - sx * 0.5, c.y - sz * 0.5, c.x + sx * 0.5, c.y + sz * 0.5, 1.0, spill)
+	var o := Vector2(sx * (h - 0.5), sz * (0.5 - h))
+	p.grow(kind, c.x + o.x - sx * 0.3, c.y + o.y - sz * 0.3, c.x + o.x + sx * 0.3, c.y + o.y + sz * 0.3, 1.0, spill)
+
+static func _door_patches(p: Painter, kind: String, d: Dictionary, count: int, dmin: float, dmax: float, smin: float, smax: float, spill: float, seed_: int) -> void:
+	var t := Vector2(-d["n"].y, d["n"].x)
+	var k0 := int(d["mid"].x * 10.0) * 31 + int(d["mid"].y * 10.0)
+	for i in count:
+		var dist := lerpf(dmin, dmax, _hash(k0 + i * 3, seed_))
+		var lat := lerpf(-1.0, 1.0, _hash(k0 + i * 3 + 1, seed_)) * (float(d["hw"]) + 0.3)
+		var sx := lerpf(smin, smax, _hash(k0 + i * 3 + 2, seed_ + 1))
+		var sz := lerpf(smin, smax, _hash(k0 + i * 5 + 1, seed_ + 2))
+		_patch(p, kind, d["mid"] + d["n"] * dist + t * lat, sx, sz, spill, _hash(k0 + i, seed_ + 3))
+
 static func _road(p: Painter, rc: Rect2, g: Dictionary, salt: int) -> void:
 	var rd: Dictionary = g["road"]
 	p.inset("asphalt", rc.position.x, rc.position.y, rc.end.x, rc.end.y, float(rd["crumble"]))
@@ -146,6 +243,22 @@ static func _road(p: Painter, rc: Rect2, g: Dictionary, salt: int) -> void:
 		var c := Rect2(rc.position.x + (rc.size.x * t0 if along_x else 0.0), rc.position.y + (0.0 if along_x else rc.size.y * t0),
 			rc.size.x * (t1 - t0) if along_x else rc.size.x, rc.size.y if along_x else rc.size.y * (t1 - t0))
 		p.grow("cinder", c.position.x, c.position.y, c.end.x, c.end.y, 1.0, 2.0 * s)
+
+# Coal dust round the heap plus a tapering trail toward the boiler house (per-pixel, so after flush()).
+static func _coal(p: Painter, bld: Dictionary, g: Dictionary) -> void:
+	var cg: Dictionary = g["coal"]
+	for it in bld["ITEMS"]:
+		if String(it["id"]) == String(cg["heap"]):
+			var r: Dictionary = it["rect"]
+			p.grow("coal", r["x0"], r["z0"], r["x1"], r["z1"], 1.0, 2.0 * float(cg["reach"]))
+			var im: Image = p.imgs["coal"]  # grow() ops need a flush of their own: coal is painted after the main one
+			var list: Array = p.ops["coal"]
+			list.sort_custom(func(a, b): return a[0] < b[0])
+			for o in list:
+				im.fill_rect(o[1], Color(o[0], o[0], o[0], 1))
+	var pts: Array = cg["trail"]
+	for i in range(1, pts.size()):
+		p.segment("coal", Vector2(pts[i - 1][0], pts[i - 1][1]), Vector2(pts[i][0], pts[i][1]), float(cg["trailPlateau"]), float(cg["trailSpill"]), float(cg["trailTaper"]) if i == pts.size() - 1 else 1.0)
 
 # bld = buildings.json, trk = tracks.json, areas = areas.json, g = ground.json. Returns {images, rect}.
 static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictionary) -> Dictionary:
@@ -212,6 +325,21 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 			var h := w * 0.4
 			p.grow("dirt", c.x - h, c.y - h, c.x + h, c.y + h, 1.0, 2.0 * float(fg["radius"]))
 			p.grow("mud", c.x - h * 0.6, c.y - h * 0.6, c.x + h * 0.6, c.y + h * 0.6, 1.0, 2.0 * float(fg["radius"]) * float(fg["mudShare"]))
+			for i in int(g["puddle"]["perFenceGate"]):
+				_patch(p, "puddle", c + Vector2(_hash(int(c.x * 10.0) + i, 5) - 0.5, _hash(int(c.y * 10.0) + i, 6) - 0.5) * w * 0.8, 0.9, 0.9, float(g["puddle"]["spill"]), 0.5)
+	# 4b. stage 2: gravel apron under the walls, oil in front of hall doors, puddles in the gate mud
+	var doors := _all_doors(bld)
+	_apron(p, bld, doors, g)
+	var og: Dictionary = g["oil"]
+	var ch: Dictionary = GameData.load_data("depot6/character")
+	for d in doors:
+		if _oil_of(ch["profiles"], ch["buildings"], String(d["id"])) >= float(og["minOil"]):
+			_door_patches(p, "oil", d, int(og["perDoor"]), float(og["distMin"]), float(og["distMax"]), float(og["sizeMin"]), float(og["sizeMax"]), float(og["spill"]), int(og["seed"]))
+	var pu: Dictionary = g["puddle"]
+	for d in doors:
+		if d["gate"]:
+			var gdepth := float(dg["gateDepth"])
+			_door_patches(p, "puddle", d, int(pu["perGate"]), float(pu["fanMin"]) * gdepth, float(pu["fanMax"]) * gdepth * 0.5, float(pu["sizeMin"]), float(pu["sizeMax"]), float(pu["spill"]), int(pu["seed"]))
 	# 5. tracks: ballast under the rails and ~1 m beside them, scattering into the grass at the brim
 	var tr: Dictionary = g["track"]
 	var full := float(tr["full"])
@@ -228,6 +356,7 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 	p.flush()  # rectangles first, then the slanted pieces keep the max themselves
 	for s in slanted:
 		p.segment("ballast", s[0], s[1], full, spill)
+	_coal(p, bld, g)
 	return {"images": p.imgs, "rect": Vector4(org.x, org.y, 1.0 / size.x, 1.0 / size.y)}
 
 # Weight 0..1 of one kind at a world position (tests and tools); 0 outside the map or with no map.

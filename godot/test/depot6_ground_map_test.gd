@@ -4,6 +4,8 @@
 # Prints "DEPOT6_GROUND_MAP OK" (exit 0) or "DEPOT6_GROUND_MAP FAIL: <reason>" (exit 1).
 extends SceneTree
 
+const GameData := preload("res://scripts/game_data.gd")
+
 var _fails: Array[String] = []
 
 func _check(ok: bool, why: String) -> void:
@@ -48,6 +50,31 @@ func _run() -> void:
 	# open field south of the main line (no track, road, area): only grass
 	for k in Depot6GroundMap.KINDS:
 		_check(_w(k, -75.0, -30.0) < 0.05, "open field should be plain grass, %s = %.2f" % [k, _w(k, -75.0, -30.0)])
+	# stage 2: apron under a wall (odlewnia west wall x -46, no door there), coal dust at the heap, oil at a hall gate
+	var apron := 0.0
+	for z in range(112, 138, 2):
+		apron = maxf(apron, _w("apron", -46.5, float(z)))
+	_check(apron > 0.3, "gravel apron 0.5 m outside a wall: %.2f" % apron)
+	_check(_w("apron", -46.0 - 4.0, 125.0) < 0.1, "no apron 4 m from the wall: %.2f" % _w("apron", -50.0, 125.0))
+	_check(_w("coal", 2.0, 64.5) > 0.5, "coal dust next to the heap: %.2f" % _w("coal", 2.0, 64.5))
+	_check(_w("coal", 2.0, 40.0) < 0.05, "no coal dust far from the heap")
+	var oil := 0.0
+	for x in range(0, 14):
+		for z in range(0, 20):
+			oil = maxf(oil, _w("oil", -34.0 + x * 0.25, 58.0 + z * 0.25))
+	_check(oil > 0.0, "oil in front of the loco hall gate: %.2f" % oil)
+	# what a stone lands on follows the map
+	var sm := get_nodes_in_group("surface_map")
+	_check(sm.size() == 1, "one surface node")
+	if sm.size() == 1:
+		var sf := sm[0]
+		_check(sf.surface_at(Vector3(-50.0, 0.0, 1.7)) == "gravel", "ballast = gravel: " + sf.surface_at(Vector3(-50.0, 0.0, 1.7)))
+		_check(sf.surface_at(Vector3(-89.6, 0.0, 60.0)) == "gravel", "cinder = gravel: " + sf.surface_at(Vector3(-89.6, 0.0, 60.0)))
+		_check(sf.surface_at(Vector3(-98.0, 0.0, -6.0)) == "dirt" and _w("mud", -98.0, -6.0) > 0.5, "mud (ditch) = dirt: " + sf.surface_at(Vector3(-98.0, 0.0, -6.0)))
+		_check(sf.surface_at(Vector3(-92.5, 0.0, 60.0)) == "concrete", "asphalt = concrete")
+		_check(sf.surface_at(Vector3(-60.0, 0.0, 65.0)) == "concrete", "inside a building = concrete")
+		var gauge := float(GameData.load_data("depot6/shells")["tracks"]["gauge"])
+		_check(sf.surface_at(Vector3(-50.0, 0.0, gauge * 0.5)) == "metal", "rail = metal")
 	d.queue_free()
 	await process_frame
 	await process_frame

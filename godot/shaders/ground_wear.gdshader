@@ -4,7 +4,8 @@
 // here from world XZ with procedural noise on the 40 px/m texel grid. Detail is DARKER variation only (gaps, tufts, pores);
 // no texel may pass `light_cap` x its palette colour (no white specks). A kind's edge is the map weight pushed around by hash noise and snapped to the texel grid (hard pixels,
 // like floor_wear / wall_wear). Slow macro noise picks the grass shade and bald patches so nothing repeats.
-// Order (later wins): grass -> allotment/thicket grass -> works dirt -> mud -> ballast -> cinder -> asphalt.
+// Order (later wins): grass -> allotment/thicket grass -> works dirt -> mud -> gravel apron -> ballast -> cinder -> asphalt.
+// Overlays on top of the winner (only a mix, never lighter than the cap): coal dust, oil stains (not on grass), puddles (mud/dirt only).
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
@@ -18,6 +19,10 @@ uniform vec3 c_ballast : source_color;
 uniform vec3 c_cinder : source_color;
 uniform vec3 c_asphalt : source_color;
 uniform vec3 c_rust : source_color;
+uniform vec3 c_concrete_dark : source_color;
+uniform vec3 c_brick_dark : source_color;
+uniform vec3 c_plaster : source_color;
+uniform vec3 c_coal : source_color;
 // ground map: weights 0..1, bilinear. Rect = min x, min z, 1/width, 1/depth (metres).
 uniform sampler2D map_ballast : filter_linear, repeat_disable;
 uniform sampler2D map_cinder : filter_linear, repeat_disable;
@@ -26,12 +31,23 @@ uniform sampler2D map_dirt : filter_linear, repeat_disable;
 uniform sampler2D map_mud : filter_linear, repeat_disable;
 uniform sampler2D map_thicket : filter_linear, repeat_disable;
 uniform sampler2D map_allotment : filter_linear, repeat_disable;
+uniform sampler2D map_apron : filter_linear, repeat_disable;
+uniform sampler2D map_coal : filter_linear, repeat_disable;
+uniform sampler2D map_oil : filter_linear, repeat_disable;
+uniform sampler2D map_puddle : filter_linear, repeat_disable;
 uniform vec4 map_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float map_on = 0.0; // 0 = no map (plain grass), set by Depot6GroundMap.install()
 
 uniform float texels_per_m = 40.0;
 uniform float light_cap = 1.08; // brightest texel vs the kind's palette colour
 uniform float ballast_cell = 12.0; // cells per metre (~8 cm stones)
+uniform float coal_cover = 0.85;
+uniform float oil_dark = 0.55;
+uniform float oil_cover = 0.75;
+uniform float oil_rough = 0.8;
+uniform float puddle_dark = 0.72;
+uniform float puddle_rough = 0.6;
+uniform float apron_damp = 0.8; // north (weight > 0.9) apron is damper = darker
 uniform float roughness = 0.92;
 uniform float specular = 0.15;
 uniform float rag = 0.6;
@@ -103,7 +119,7 @@ float fbm2(vec2 p) {
 }
 
 // kind: 0 grass (base = chosen shade), 1 dirt, 2 mud, 3 ballast, 4 cinder, 5 asphalt. Returns the colour for this texel.
-vec3 ground_kind(int kind, vec3 base, vec2 sn) {
+vec3 ground_kind(int kind, vec3 base, vec2 sn, float damp) {
 	vec2 t = floor(sn * texels_per_m);
 	float h = hash12(t);
 	float tone = 1.0;
@@ -128,6 +144,16 @@ vec3 ground_kind(int kind, vec3 base, vec2 sn) {
 		tone = 1.0 - 0.07 * hash12(t + 3.0) + 0.02 * (vnoise(sn * 4.0) - 0.5);
 		vec3 cl = cellular(sn * 5.0);
 		tone *= 1.0 - 0.2 * step(cl.x, 0.22) * step(0.5, cl.z); // clinker lumps
+	} else if (kind == 6) {
+		// gravel and rubble: small stones, dark gaps, bits of fallen brick and plaster (both kept darker than the gravel)
+		vec3 cl = cellular(sn * 16.0);
+		tone = (0.84 + 0.07 * cl.z - 0.02 * hash12(t + 12.0)) * mix(1.0, apron_damp, damp);
+		tone *= 1.0 - 0.16 * step(cl.y - cl.x, 0.09);
+		float bit = hash12(floor(sn * 20.0) + 77.0); // ~5 cm chips
+		vec3 col6 = base * min(tone, light_cap);
+		col6 = mix(col6, c_brick_dark * 0.55, step(bit, 0.035));
+		col6 = mix(col6, c_plaster * 0.34, step(0.97, bit));
+		return col6;
 	} else {
 		tone = 1.0 - 0.06 * hash12(t + 6.0) + 0.06 * (vnoise(sn * 1.3 + 2.0) - 0.5);
 		vec3 cl = cellular(sn * 0.8);
@@ -144,6 +170,11 @@ void fragment() {
 	vec2 xz = w_pos.xz;
 	vec2 sn = floor(xz * texels_per_m) / texels_per_m; // texel grid: hard edges
 	int kind = 0;
+	float w_apron = 0.0;
+	float w_coal = 0.0;
+	float w_oil = 0.0;
+	float w_puddle = 0.0;
+	float damp = 0.0;
 	vec3 base = c_grass_dull;
 
 	if (map_on > 0.5) {
@@ -155,6 +186,10 @@ void fragment() {
 		float w_mud = texture(map_mud, q).r;
 		float w_thicket = texture(map_thicket, q).r;
 		float w_allot = texture(map_allotment, q).r;
+		w_apron = texture(map_apron, q).r;
+		w_coal = texture(map_coal, q).r;
+		w_oil = texture(map_oil, q).r;
+		w_puddle = texture(map_puddle, q).r;
 
 		// grass: three shades in slow patches, lighter on allotments, darker and denser in thickets
 		float gn = 0.6 * vnoise(sn / grass_scale + 3.1) + 0.4 * vnoise(sn / (grass_scale * 0.37) + 8.7);
@@ -188,6 +223,11 @@ void fragment() {
 			kind = 2;
 			base = c_mud;
 		}
+		if (w_apron > 0.02 && cut(w_apron, edge_noise(sn, 8.0)) > 0.5) {
+			kind = 6;
+			base = c_concrete_dark;
+			damp = step(0.9, w_apron);
+		}
 		// ballast: sparser where the thicket has grown over old tracks
 		float bw = w_ballast - w_thicket * weed_cut;
 		if (w_ballast > 0.02 && cut(bw, edge_noise(sn, 5.0)) > 0.5) {
@@ -205,12 +245,27 @@ void fragment() {
 		}
 	}
 
-	vec3 col = ground_kind(kind, base, sn); // only the winning kind is evaluated
+	vec3 col = ground_kind(kind, base, sn, damp); // only the winning kind is evaluated
+	float rough = roughness;
+	if (kind == 1 || kind == 2) { // a puddle: flat, darker, slightly cooler mud; no shine, no highlight
+		if (w_puddle > 0.02 && cut(w_puddle, edge_noise(sn, 9.0)) > 0.5) {
+			col = c_mud * vec3(0.9, 0.97, 1.05) * puddle_dark * (1.0 - 0.06 * hash12(floor(sn * texels_per_m) + 4.0));
+			rough = puddle_rough;
+		}
+	}
+	if (kind != 0 && w_oil > 0.02 && cut(w_oil, edge_noise(sn, 10.0)) > 0.5) { // soaked patch over dirt, ballast, asphalt
+		col = mix(col, c_asphalt * oil_dark, oil_cover);
+		rough = oil_rough;
+	}
+	if (w_coal > 0.02 && cut(w_coal, edge_noise(sn, 11.0)) > 0.5) { // coal dust over whatever lies there
+		float ct = 1.0 - 0.3 * hash12(floor(sn * texels_per_m) + 13.0) - 0.15 * step(0.6, vnoise(sn * 6.0));
+		col = mix(col, c_coal * min(ct, light_cap), coal_cover);
+	}
 	// slow macro tone: two unrelated scales never line up; stays under the light cap
 	float m = 0.5 * (vnoise(sn / macro_scale + 1.7) + vnoise(sn / (macro_scale * 1.63) + 9.1)) - 0.5;
 	col *= 1.0 + min(m * 2.0 * macro_amount, 0.02);
 	ALBEDO = col;
-	ROUGHNESS = roughness;
+	ROUGHNESS = rough;
 	METALLIC = 0.0;
 	SPECULAR = specular;
 }
