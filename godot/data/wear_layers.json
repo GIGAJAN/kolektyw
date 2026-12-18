@@ -340,7 +340,7 @@
     "dustColor": "FENCE_GREY"
   },
   "wallPlaster": {
-    "_comment": "Depot 6 PLASTER walls (#552): same shader as the brick wall (kind 1). Overrides of the 'wall' block + flakes: patches of plaster fallen off with red brick under it (flakeScale = patch noise period m, flakeThreshold = how much of the wall, ~8%, flakeLow = extra at the foot, flakeRagged = texel-sized ragged edge), grime = the damp plinth, streak = rain from the eaves. tex = baked calm tile (tools/bake_js_walls.gd): lift = brighter than the palette colour because the dirt only darkens, grain/speck = fine noise.",
+    "_comment": "Depot 6 PLASTER walls (#552): same shader as the brick wall (kind 1). Overrides of the 'wall' block + flakes: patches of plaster fallen off with red brick under it (flakeScale = patch noise period m, flakeThreshold = how much of the wall, ~8%, flakeLow = extra at the foot, flakeRagged = texel-sized ragged edge, flakeDetail/flakeDetailScale = weight and relative period of the small noise that only roughens plate edges), grime = the damp plinth, streak = rain from the eaves. tex = baked calm tile (tools/bake_js_walls.gd): lift = brighter than the palette colour because the dirt only darkens, grain/speck = fine noise.",
     "kind": 1,
     "tex": {"pal": "PLASTER", "lift": 1.1, "grain": 0.035, "speck": 0.012},
     "wearByKind": 1.0,
@@ -357,21 +357,23 @@
     "streakWidthM": 0.14,
     "streakStrength": 0.2,
     "dustAmount": 0.08,
-    "flakeScale": 6.5,
-    "flakeThreshold": 0.2,
-    "flakeLow": 0.06,
+    "flakeScale": 22.0,
+    "flakeThreshold": 0.21,
+    "flakeLow": 0.1,
     "flakeLowM": 1.5,
-    "flakeRagged": 0.035,
+    "flakeRagged": 0.012,
+    "flakeDetail": 0.15,
+    "flakeDetailScale": 0.15,
     "flakeShadow": 0.7,
     "flakeDark": 0.82
   },
   "wallConcrete": {
-    "_comment": "Depot 6 CONCRETE / CONCRETE_DARK walls (#552): same shader (kind 2). Formwork: boardHPx = board height in px (40 px/m: 7 = 0.175 m), boardLine = darkening of the joint line, boardTone = tone spread per board, panelMin/MaxM = width of a form panel, panelLine/panelTone = its joint and tone; streakTint 1 = streaks in rust (streakColor); grime = band from the ground. wearByKind per baked tile; tex = see wallPlaster.",
+    "_comment": "Depot 6 CONCRETE / CONCRETE_DARK walls (#552): same shader (kind 2). Formwork: boardHPx = board height in px (40 px/m: 7 = 0.175 m), boardLine = darkening of the joint line, boardTone = tone spread per board, panelMin/MaxM = width of a form panel, panelLine/panelTone = its joint and tone; streakTint 1 = streaks in rust (streakColor); grime = band from the ground. wearByKind per baked tile; tex = see wallPlaster, cracks = hairline cracks per tile.",
     "kind": 2,
     "wearByKind": {"js_concrete_wall": 1.0, "js_concrete_dark_wall": 0.8},
     "tex": {
-      "js_concrete_wall": {"pal": "CONCRETE", "lift": 1.1, "grain": 0.04, "speck": 0.02},
-      "js_concrete_dark_wall": {"pal": "CONCRETE_DARK", "lift": 1.1, "grain": 0.04, "speck": 0.02}
+      "js_concrete_wall": {"pal": "CONCRETE", "lift": 1.1, "grain": 0.04, "speck": 0.02, "cracks": 4},
+      "js_concrete_dark_wall": {"pal": "CONCRETE_DARK", "lift": 1.1, "grain": 0.04, "speck": 0.02, "cracks": 4}
     },
     "brickTone": 0.0,
     "brickWarm": 0.0,
@@ -389,11 +391,11 @@
     "streakColor": "RUST",
     "dustAmount": 0.08,
     "boardHPx": 7.0,
-    "boardLine": 0.1,
-    "boardTone": 0.03,
+    "boardLine": 0.15,
+    "boardTone": 0.05,
     "panelMinM": 1.2,
     "panelMaxM": 2.4,
-    "panelLine": 0.08,
-    "panelTone": 0.03
+    "panelLine": 0.22,
+    "panelTone": 0.05
   }
 }

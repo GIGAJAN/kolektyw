@@ -41,9 +41,27 @@ func _bake(name: String, block: Dictionary, tex: Dictionary, wear: float, wl: Di
 			if _rnd() < float(tex["speck"]):  # a pore / grain of sand, one pixel
 				k *= 0.9 if _rnd() < 0.7 else 1.07
 			img.set_pixel(x, y, Color(base.r * k, base.g * k, base.b * k))
+	for i in int(tex.get("cracks", 0)):  # hairline cracks in concrete (kept from the old flat tile): mostly downwards, wandering
+		_crack(img, _rnd() * N, _rnd() * N * 0.6, 40 + int(_rnd() * 70), base * lift * 0.62, base * lift * 1.08)
 	img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % name))
 	_write_material(name, block, wear, wl, pal)
 	print("%-22s avg lum %.3f (palette %.3f)" % [name, _avg(img), base.get_luminance()])
+
+# A 1 px crack walking down with a lighter lip on its right (like tools/bake_js_ground.gd _crack), wrapped so the tile stays seamless.
+func _crack(img: Image, x: float, y: float, steps: int, dark: Color, lite: Color) -> void:
+	var dx := _rnd() - 0.5
+	var dy := 0.3 + _rnd()
+	for i in steps:
+		var px := posmod(int(x), N)
+		var py := posmod(int(y), N)
+		img.set_pixel(px, py, img.get_pixel(px, py).lerp(dark, 0.85))
+		img.set_pixel(posmod(px + 1, N), py, img.get_pixel(posmod(px + 1, N), py).lerp(lite, 0.3))
+		dx = clampf(dx + (_rnd() - 0.5) * 0.7, -1.2, 1.2)
+		x += dx
+		y += dy
+		if _rnd() < 0.04:
+			dy = 0.2 + _rnd()
+			dx = (_rnd() - 0.5) * 2.0
 
 func _avg(img: Image) -> float:
 	var t := 0.0

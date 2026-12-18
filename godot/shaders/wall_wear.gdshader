@@ -50,11 +50,13 @@ uniform float dust_noise_scale = 11.0;
 uniform float dust_noise = 0.2;
 uniform vec4 streak_color : source_color = vec4(0.35, 0.22, 0.15, 1.0);
 uniform float streak_tint = 0.0; // 0 = streaks are soot (brick), 1 = streak_color (rust on concrete)
-uniform float flake_scale = 1.1; // plaster flakes: noise period (m), threshold on the noise (area), extra at the foot, ragged edge
+uniform float flake_scale = 22.0; // plaster flakes: noise period (m; the noise has ~20 features per period, so 22 m = plates of ~0.5-1 m), threshold (area), extra at the foot, ragged edge
 uniform float flake_threshold = 0.24;
 uniform float flake_low = 0.07;
 uniform float flake_low_m = 1.5;
-uniform float flake_ragged = 0.05;
+uniform float flake_ragged = 0.012;
+uniform float flake_detail = 0.15; // weight and period (x flake_scale) of the small noise that only roughens the plate edges
+uniform float flake_detail_scale = 0.15;
 uniform float flake_shadow = 0.6; // brightness of the brick texel just under a plaster edge
 uniform float flake_dark = 0.82; // the exposed brick is a bit sooty
 uniform float board_h_px = 7.0; // concrete formwork: board height, line strength, tone spread per board / panel, panel width range (m)
@@ -80,7 +82,9 @@ float hash12(vec2 p) {
 float flake_mask(vec2 q, float seed) {
 	vec2 sp = floor(q * texels_per_m);
 	vec2 p = sp / texels_per_m;
-	float n = 0.6 * textureLod(noise_tex, (p + vec2(seed * 41.0, 0.0)) / flake_scale, 0.0).b + 0.4 * textureLod(noise_tex, (p + vec2(seed * 17.0 + 5.0, 3.0)) / (flake_scale * 0.43), 0.0).b; // lod 0: the snapped coords would pick a blurry mip
+	// a few big plates, not many small dots (moodboard: weathering, never spots): one slow noise picks the plates, a weak fast one
+	// only roughens their edges. lod 0: the snapped coords would pick a blurry mip
+	float n = (1.0 - flake_detail) * textureLod(noise_tex, (p + vec2(seed * 41.0, 0.0)) / flake_scale, 0.0).b + flake_detail * textureLod(noise_tex, (p + vec2(seed * 17.0 + 5.0, 3.0)) / (flake_scale * flake_detail_scale), 0.0).b;
 	n += (hash12(sp + 3.0) - 0.5) * flake_ragged;
 	float thr = flake_threshold + flake_low * (1.0 - smoothstep(0.0, flake_low_m, q.y));
 	return step(n, thr * wear);
