@@ -183,7 +183,7 @@ static func _apron(p: Painter, bld: Dictionary, doors: Array, g: Dictionary) -> 
 		var r: Dictionary = it["rect"]
 		var id := String(it["id"])
 		var mine := doors.filter(func(d): return d["id"] == id)
-		for face in 4:  # 0 north (z0), 1 south (z1), 2 west (x0), 3 east (x1)
+		for face in 4:  # 0 south (z0), 1 north (z1: +Z is north, as doors "N" above, roofs and tracks), 2 west (x0), 3 east (x1)
 			var along_x := face < 2
 			var a0: float = r["x0"] if along_x else r["z0"]
 			var a1: float = r["x1"] if along_x else r["z1"]
@@ -204,7 +204,7 @@ static func _apron(p: Painter, bld: Dictionary, doors: Array, g: Dictionary) -> 
 					continue
 				var dep := lerpf(float(ag["depthMin"]), float(ag["depthMax"]), _hash(i + face * 17 + int(wall * 10.0), int(ag["seed"])))
 				var wgt := float(ag["southW"])
-				if face == 0:
+				if face == 1:
 					dep *= float(ag["northMul"])
 					wgt = 1.0
 				var q0 := wall if sgn > 0.0 else wall - dep
