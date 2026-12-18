@@ -34,7 +34,8 @@ func _fresh_state() -> Dictionary:
 		"metals": {},  # kg: { "copper_burnt": 0.8 }
 		"prices": {},
 		"priceHistory": {},
-		"vehicle": "bicycle",  # data/vehicles.json START_VEHICLE
+		"vehicle": "bicycle",  # data/vehicles.json START_VEHICLE: the one you ride now
+		"ownedVehicles": ["bicycle"],  # bought in the garage (garage_panel.gd), you may switch between them
 		"elevator": {"stage": 0, "donated": {}},
 		"crafted": {},
 		"tools": [],
@@ -117,7 +118,9 @@ func count_item(item_id: String) -> int:
 # ---- The bag (src/raid/bag.js): a weight-limited list of item ids ----
 
 func bag_capacity() -> float:
-	return float(GameData.load_data("player")["PLAYER"]["bagCapacityKg"])
+	var vehicles: Dictionary = GameData.load_data("vehicles")["VEHICLES"]  # the vehicle adds kg (vehicles.json bonusKg)
+	var v: Dictionary = vehicles.get(String(state["vehicle"]), {})
+	return float(GameData.load_data("player")["PLAYER"]["bagCapacityKg"]) + float(v.get("bonusKg", 0))
 
 func _item_weight(item_id: String) -> float:
 	return float(GameData.load_data("items")["ITEMS"][item_id]["weightKg"])

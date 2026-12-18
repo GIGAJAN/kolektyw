@@ -12,6 +12,8 @@ const ScrapyardScript := preload("res://scripts/scrapyard_panel.gd")
 const MenuScrap := preload("res://scripts/menu_scrap.gd")
 const MapPin := preload("res://scripts/map_pin.gd")
 const NightGate := preload("res://scripts/night_gate.gd")
+const VehicleLogic := preload("res://scripts/vehicle_logic.gd")
+const GaragePanel := preload("res://scripts/garage_panel.gd")
 
 @export var max_distance := 2.6
 @export var look_cone_deg := 35.0
@@ -206,11 +208,21 @@ func _select(id: String) -> void:
 			_go.disabled = true
 		else:
 			lines += "\n\nDojazd: %d min." % TravelScript.minutes_for(p)
-			var why := _night_block(p)
+			var why := _vehicle_block(p)
+			if why == "":
+				why = _night_block(p)
 			if why != "":
 				lines += "\nZamknięte: %s." % why
 			_go.disabled = why != ""
 		_info_text.text = lines
+
+# The vehicle you ride can't get there: "" or the reason (port of mapAccess.js accessOf).
+func _vehicle_block(p: Dictionary) -> String:
+	var gs := get_node_or_null("/root/GameState")
+	if gs == null:
+		return ""
+	var acc := VehicleLogic.access_of(gs, p)
+	return "za daleko dla twojego pojazdu (wymaga: %s)" % acc["need"] if bool(acc["locked"]) else ""
 
 # Night-only places (depot): "" or the reason you can't go now, judged at arrival time (#431).
 func _night_block(p: Dictionary) -> String:
@@ -224,7 +236,7 @@ func _refresh_pins() -> void:
 	for p in _places:
 		var pin: Control = _pins.get(String(p["id"]))
 		if pin != null:
-			pin.modulate = PaletteScript.CONCRETE if _night_block(p) != "" else Color.WHITE
+			pin.modulate = PaletteScript.CONCRETE if _night_block(p) != "" or _vehicle_block(p) != "" else Color.WHITE
 
 func _on_go() -> void:
 	for p in _places:
@@ -291,6 +303,9 @@ func _input(event: InputEvent) -> void:
 		return
 	var k := event as InputEventKey
 	if not k.pressed or k.echo:
+		return
+	if OS.is_debug_build() and not _open and k.physical_keycode == KEY_F10:  # debug: the garage until the phone's "Garaż" call opens it
+		GaragePanel.open_in(get_parent())
 		return
 	if _open and k.physical_keycode == KEY_ESCAPE:
 		_close()
