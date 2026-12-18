@@ -41,7 +41,7 @@ For bigger pushes we use **waves** (the log is in [#66](https://github.com/GIGAJ
 
 ## When things go wrong
 
-- **"Merge conflict":** two people changed the same lines. Ask Claude: "Resolve the merge conflict with main and keep both features." Then test again.
+- **"Merge conflict":** two people changed the same lines. Ask Claude: "Resolve the merge conflict with main." Two different features are both kept; if both sides changed the same thing, the **newer** solution replaces the older one (Claude asks first if that would throw away a bigger feature). Then test again.
 - **The game shows a black screen or crashes:** open the failed `godot` check (or run the game from the Godot editor, the *Output* panel at the bottom) and paste the red error to Claude.
 - **Something broke after a merge:** ask Claude: "The last merge broke X. Find out which change caused it and fix it." Everything in git can be undone.
 
