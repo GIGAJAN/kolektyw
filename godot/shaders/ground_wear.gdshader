@@ -45,6 +45,9 @@ uniform float coal_cover = 0.85;
 uniform float oil_dark = 0.55;
 uniform float oil_cover = 0.75;
 uniform float oil_rough = 0.8;
+uniform float oil_break = 0.8; // oil: how much a 2-octave noise eats the patch outline and thins its inside (0 = flat drop)
+uniform float crack_scale = 0.5; // asphalt cracks: cell size 1/scale m; crack_keep = share of the cell edges that are cracked (short broken runs, not a net)
+uniform float crack_keep = 0.28;
 uniform float puddle_dark = 0.72;
 uniform float puddle_rough = 0.6;
 uniform float apron_damp = 0.8; // north (weight > 0.9) apron is damper = darker
@@ -61,6 +64,7 @@ uniform float bald_threshold = 0.74;
 uniform float weed_cut = 0.45;
 uniform float puddle_mud_scale = 4.0;
 uniform float puddle_mud_threshold = 0.78;
+uniform float dirt_mud_mix = 0.6; // how far the damp patches inside trodden dirt go toward MUD
 
 varying vec3 w_pos;
 
@@ -156,8 +160,9 @@ vec3 ground_kind(int kind, vec3 base, vec2 sn, float damp) {
 		return col6;
 	} else {
 		tone = 1.0 - 0.06 * hash12(t + 6.0) + 0.06 * (vnoise(sn * 1.3 + 2.0) - 0.5);
-		vec3 cl = cellular(sn * 0.8);
-		tone *= 1.0 - 0.4 * step(cl.y - cl.x, 0.02) * step(0.5, vnoise(sn * 0.7 + 13.0)); // thin cracks
+		vec3 cl = cellular(sn * crack_scale);
+		float keep = step(1.0 - crack_keep, 0.7 * vnoise(sn * 1.9 + 13.0) + 0.3 * vnoise(sn * 4.3 + 7.0)); // short broken runs, never a closed net
+		tone *= 1.0 - 0.4 * step(cl.y - cl.x, 0.02 * crack_scale / 0.8) * keep; // thin cracks
 	}
 	vec3 col = base * min(tone, light_cap);
 	if (kind == 4) {
@@ -214,9 +219,10 @@ void fragment() {
 			kind = 1;
 			base = c_dirt;
 			float pm = 0.6 * vnoise(sn / puddle_mud_scale + 21.0) + 0.4 * vnoise(sn / (puddle_mud_scale * 0.3) + 4.0);
+			pm += 0.14 * (vnoise(sn * 3.1 + 9.0) - 0.5) + 0.05 * (hash12(floor(sn * texels_per_m) + 61.0) - 0.5); // ragged outline, not a smooth drop
 			if (pm > puddle_mud_threshold) {
 				kind = 2;
-				base = c_mud;
+				base = mix(c_dirt, c_mud, dirt_mud_mix); // damp dirt, not a black hole in the yard
 			}
 		}
 		if (w_mud > 0.02 && cut(w_mud, edge_noise(sn, 4.0)) > 0.5) {
@@ -253,8 +259,9 @@ void fragment() {
 			rough = puddle_rough;
 		}
 	}
-	if (kind != 0 && w_oil > 0.02 && cut(w_oil, edge_noise(sn, 10.0)) > 0.5) { // soaked patch over dirt, ballast, asphalt
-		col = mix(col, c_asphalt * oil_dark, oil_cover);
+	float oil_n = 0.6 * vnoise(sn * 2.2 + 31.0) + 0.4 * vnoise(sn * 6.5 + 17.0);
+	if (kind != 0 && w_oil > 0.02 && cut(w_oil * (1.0 - oil_break * 0.5 + oil_break * oil_n), edge_noise(sn, 10.0)) > 0.5) { // soaked patch over dirt, ballast, asphalt: ragged outline, blotchy inside
+		col = mix(col, c_asphalt * oil_dark, oil_cover * (1.0 - oil_break * 0.55 + oil_break * 0.55 * oil_n));
 		rough = oil_rough;
 	}
 	if (w_coal > 0.02 && cut(w_coal, edge_noise(sn, 11.0)) > 0.5) { // coal dust over whatever lies there
