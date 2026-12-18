@@ -157,6 +157,28 @@ const BUILDINGS = {
     buildProps(zone, r, G.wagons, { noBushes: true, noWeeds: true }); // the Godot growth plants bushes and weeds as PS1 cards (#558)
     return colliders;
   }, [75, 100], { halfX: 37, halfZ: 12 }),
+  // The TGM23-like shunter of the JS depot (#562), built along +z with the rails at y = 0; depot 6 puts it on its tracks (rolling.json "model").
+  shunter: async () => centred(async (scene) => {
+    const { createShunter } = await import('../src/raid/depotTrain.js');
+    scene.add(createShunter(23).group);
+    return [];
+  }, [0, 0], { halfX: 1.6, halfZ: 4.6 }),
+  // The covered goods wagon of the JS depot (#565) in three variants (seed = graffiti sides + door roll), along +z, rails at y = 0.
+  boxWagon1: async () => centred(async (scene) => {
+    const { createBoxWagon } = await import('../src/raid/depotTrain.js');
+    scene.add(createBoxWagon(11).group);
+    return [];
+  }, [0, 0], { halfX: 1.7, halfZ: 6.7 }),
+  boxWagon2: async () => centred(async (scene) => {
+    const { createBoxWagon } = await import('../src/raid/depotTrain.js');
+    scene.add(createBoxWagon(29).group);
+    return [];
+  }, [0, 0], { halfX: 1.7, halfZ: 6.7 }),
+  boxWagon3: async () => centred(async (scene) => {
+    const { createBoxWagon } = await import('../src/raid/depotTrain.js');
+    scene.add(createBoxWagon(47).group);
+    return [];
+  }, [0, 0], { halfX: 1.7, halfZ: 6.7 }),
 };
 
 // Shared by the four above: `fill(scene, colliders)` builds the thing in world coordinates (and may return its own collider list);

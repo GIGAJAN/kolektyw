@@ -60,6 +60,7 @@ func _run() -> void:
 	_test_station_area()
 	_test_platform_furniture()
 	_test_cobra_lamps()
+	_test_rolling_stock()
 	_finish()
 
 func _hit(from: Vector3, to: Vector3) -> bool:
@@ -236,6 +237,106 @@ func _test_cells() -> void:
 	_player.global_position = Vector3(-60, 0.02, 40)
 	_builder._process(1.0)
 	_check((wag["interior"] as Node3D).visible, "update from _process did not show the wagon hall interior")
+# Rolling stock (#562): the shunter is the JS model (one per loco placement: tracks t5 and shed1), standing on the rails inside its ONE
+# collider; wagons keep one collider each; rolling meshes use the rolling_wear shader and the rails do not.
+func _test_rolling_stock() -> void:
+	var rt := float(GameData.load_data("depot6/shells")["tracks"]["railTop"])
+	var rolling := GameData.load_data("depot6/rolling")
+	var kinds: Dictionary = rolling["kinds"]
+	var shapes: Array = _builder.find_children("*", "CollisionShape3D", true, false)
+	var trk := GameData.load_data("depot6/tracks")["TRACKS"] as Array
+	var found := 0
+	for pl in rolling["placements"]:
+		var k: Dictionary = kinds[pl["kind"]]
+		var tr: Variant = Depot6Tracks.find(trk, String(pl["track"]))
+		var at := Depot6Rolling.place(Depot6Tracks.vec_pts(tr["pts"]), float(pl["s"]), float(k["bogieAt"]))
+		var want := Vector3(float(k["len"]), rt + float(k["h"]), float(k["w"]))
+		var ctr := Vector3(at["c"].x, want.y * 0.5, at["c"].y)
+		var n := 0
+		for cs in shapes:
+			var bs := (cs as CollisionShape3D).shape as BoxShape3D
+			if bs != null and bs.size.is_equal_approx(want) and (cs as CollisionShape3D).global_position.distance_to(ctr) < 0.05:
+				n += 1
+		_check(n == 1, "wagon %s on %s s %s has %d colliders (want 1)" % [pl["kind"], pl["track"], pl["s"], n])
+		found += n
+	_check(found == 13 and rolling["placements"].size() == 13, "rolling stock colliders: %d for %d placements (want 13)" % [found, rolling["placements"].size()])
+	# The shunter models: one per "loco" placement
+	var locos := 0
+	for pl in rolling["placements"]:
+		if pl["kind"] == "loco":
+			locos += 1
+	var models: Array = _builder.find_children("*Shunter*", "MeshInstance3D", true, false)
+	_check(models.size() == locos and locos == 2, "%d shunter models for %d loco placements (want 2)" % [models.size(), locos])
+	var lk: Dictionary = kinds["loco"]
+	var lwant := Vector3(float(lk["len"]), rt + float(lk["h"]), float(lk["w"]))
+	for m in models:
+		var mi := m as MeshInstance3D
+		var bb := mi.mesh.get_aabb()
+		var low := 1e9
+		var best: CollisionShape3D = null
+		for cs in shapes:
+			var bs := (cs as CollisionShape3D).shape as BoxShape3D
+			if bs != null and bs.size.is_equal_approx(lwant) and (best == null or (cs as CollisionShape3D).global_position.distance_to(mi.global_position) < best.global_position.distance_to(mi.global_position)):
+				best = cs
+		_check(best != null, "no collider for the shunter at %s" % mi.global_position)
+		for i in 8:
+			var w := mi.global_transform * bb.get_endpoint(i)
+			low = minf(low, w.y)
+			if best != null:
+				var l := best.global_transform.affine_inverse() * w
+				_check(absf(l.x) <= lwant.x * 0.5 + 0.02 and absf(l.z) <= lwant.z * 0.5 + 0.02 and absf(l.y) <= lwant.y * 0.5 + 0.02, "shunter at %s sticks out of its collider (%s)" % [mi.global_position, l])
+		_check(absf(low - rt) < 0.03, "the shunter at %s stands %.3f m off the rail top" % [mi.global_position, low - rt])
+		var uv_mats := 0
+		for s in mi.mesh.get_surface_count():
+			if _is_rolling_wear(mi.mesh.surface_get_material(s)):
+				uv_mats += 1
+		_check(uv_mats >= 5 and uv_mats < mi.mesh.get_surface_count(), "shunter wear materials: %d of %d surfaces (glass must stay)" % [uv_mats, mi.mesh.get_surface_count()])
+		_check(mi.mesh.get_surface_count() <= 12, "the shunter has %d surfaces (draw calls)" % mi.mesh.get_surface_count())
+	# Covered wagons (#565): the JS box wagon in three variants, one model per "covered" placement, standing on the rails inside the collider
+	var covered := 0
+	for pl in rolling["placements"]:
+		if pl["kind"] == "covered":
+			covered += 1
+	var wagons: Array = _builder.find_children("*BoxWagon*", "MeshInstance3D", true, false)
+	_check(wagons.size() == covered and covered == 6, "%d box wagon models for %d covered placements (want 6)" % [wagons.size(), covered])
+	var cwant := Vector3(float(kinds["covered"]["len"]), rt + float(kinds["covered"]["h"]), float(kinds["covered"]["w"]))
+	for m in wagons:
+		var mi := m as MeshInstance3D
+		var bb := mi.mesh.get_aabb()
+		var best: CollisionShape3D = null
+		for cs in shapes:
+			var bs := (cs as CollisionShape3D).shape as BoxShape3D
+			if bs != null and bs.size.is_equal_approx(cwant) and (best == null or (cs as CollisionShape3D).global_position.distance_to(mi.global_position) < best.global_position.distance_to(mi.global_position)):
+				best = cs
+		_check(best != null, "no collider for the box wagon at %s" % mi.global_position)
+		var low := 1e9
+		for i in 8:
+			var w := mi.global_transform * bb.get_endpoint(i)
+			low = minf(low, w.y)
+			if best != null:
+				var l := best.global_transform.affine_inverse() * w
+				_check(absf(l.x) <= cwant.x * 0.5 + 0.02 and absf(l.z) <= cwant.z * 0.5 + 0.02 and absf(l.y) <= cwant.y * 0.5 + 0.02, "box wagon at %s sticks out of its collider (%s)" % [mi.global_position, l])
+		_check(absf(low - rt) < 0.03, "the box wagon at %s stands %.3f m off the rail top" % [mi.global_position, low - rt])
+		_check(mi.mesh.get_surface_count() <= 12, "the box wagon has %d surfaces (draw calls)" % mi.mesh.get_surface_count())
+	var distinct := {}
+	for m in wagons:
+		distinct[(m as MeshInstance3D).mesh] = true
+	_check(distinct.size() >= 2, "only %d different box wagon models in use (want 2 or more)" % distinct.size())
+	# Wagons: merged meshes with the wear shader; the rails (zone "tracks") keep their own materials
+	var roll_meshes := 0
+	for mi in _builder.find_children("*", "MeshInstance3D", true, false):
+		var surf := (mi as MeshInstance3D).mesh.get_surface_count() if (mi as MeshInstance3D).mesh != null else 0
+		for s in surf:
+			if _is_rolling_wear((mi as MeshInstance3D).mesh.surface_get_material(s)):
+				roll_meshes += 1
+	_check(roll_meshes >= 12, "only %d rolling_wear surfaces in the depot" % roll_meshes)
+	for mi in (_builder.zone_nodes["tracks"] as Node).find_children("*", "MeshInstance3D", true, false):
+		for s in (mi as MeshInstance3D).mesh.get_surface_count():
+			_check(not _is_rolling_wear((mi as MeshInstance3D).mesh.surface_get_material(s)), "a rail / sleeper / ballast mesh uses the rolling wear shader")
+
+func _is_rolling_wear(m: Material) -> bool:
+	var sm := m as ShaderMaterial
+	return sm != null and sm.shader != null and sm.shader.resource_path.ends_with("rolling_wear.gdshader")
 
 func _finish() -> void:
 	if _fails.is_empty():
