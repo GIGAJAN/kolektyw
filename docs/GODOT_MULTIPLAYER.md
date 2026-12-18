@@ -69,13 +69,4 @@ Obszary: M1 i M3 to 🔦 raider, M2 to 🔥 cellar, M2 dotyka też 💰 trader (
 4. **Strażnicy wspólni** (liczeni u gospodarza) czy każdy swoich, jak w JS?
 
 ## 9. Tryby gospodarza (M1, #546)
-Pokój może prowadzić na dwa sposoby. W obu goście łączą się tak samo (adres IP, port z `NET.port` w `godot/data/net.json`, domyślnie 24680) i rozmawiają **tylko z gospodarzem**; gospodarz przekazuje dalej. Goście nigdy nie wysyłają nic do siebie nawzajem.
-
-**A) Gospodarz z głową** (to, co robi przycisk „Załóż pokój” w menu): gospodarz sam gra, ma własną figurkę i liczy się do limitu 3 osób (czyli gospodarz + 2 gości). Gra próbuje otworzyć port przez UPnP.
-
-**B) Serwer bez głowy** (dedykowany): osobny proces bez okna, który tylko pilnuje pokoju. Nie jest graczem: nie ma figurki, nie liczy się do limitu, więc może dołączyć 3 gości, czwarty dostaje „Pokój jest pełny”. W konsoli wypisuje, kto dołączył i kto wyszedł. UPnP jest wyłączone: port UDP (domyślnie 24680) trzeba otworzyć na routerze samemu albo używać Radmin VPN. Nie ma menu, gracza ani wczytanego miejsca.
-- Windows: dwuklik na `godot/tools/start_server.bat` (skopiuj go do folderu z grą, obok `zlomiarz.exe`; w repo działa też z `godot/tools/` po zbudowaniu `godot/build/`); możesz podać inny port: `start_server.bat 24700`.
-- Ręcznie: `zlomiarz.exe --headless -- --server --port 24700` (w edytorze: `Godot --headless --path godot -- --server`).
-- Goście dołączają tak samo: „Gra ze znajomymi”, adres serwera, „Dołącz”.
-
-**Strażnicy i pies** liczą się tam, gdzie `multiplayer.is_server()`, czyli u gospodarza. W trybie B serwer nie ma wczytanego żadnego miejsca, więc strażnicy tam jeszcze nie ruszą. **Na M3/M4:** serwer dedykowany musi sam wczytywać miejsca, w których są gracze (bez gracza lokalnego i bez grafiki), żeby tam liczyć strażników i psa.
+Jedno okno gry: gospodarz jest zwykłym graczem, a serwer działa w tle jego okna (osobnej konsoli ani osobnego programu nie ma). Gospodarz ma własną figurkę i liczy się do limitu 3 osób (on + 2 gości). Goście łączą się adresem IP z portem `NET.port` (domyślnie 24680) i rozmawiają tylko z gospodarzem, który przekazuje wiadomości dalej (nigdy gość do gościa). Strażnicy i pies liczą się u gospodarza (`multiplayer.is_server()`).

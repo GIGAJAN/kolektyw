@@ -28,7 +28,7 @@ func setup(net: Node) -> void:
 	_refresh_badge()
 
 func _on_joined(id: int, info: Dictionary) -> void:
-	if _net.dedicated or id == _net.my_id() or avatars.has(id):   # a dedicated server shows nobody
+	if id == _net.my_id() or avatars.has(id):
 		return
 	var a := NetAvatar.new()
 	a.setup(id, String(info["name"]), int(info["colour_idx"]))
@@ -49,7 +49,7 @@ func _on_pose(id: int, place: String, pos: Vector3, yaw: float, crouch: bool) ->
 		(avatars[id] as NetAvatar).apply_pose(place, pos, yaw, crouch)
 
 func _process(delta: float) -> void:
-	if not _net.online or _net.dedicated:
+	if not _net.online:
 		return
 	var here := _place_id()
 	for id in avatars:
@@ -104,5 +104,5 @@ func _build_badge() -> void:
 	panel.add_child(_badge_label)
 
 func _refresh_badge() -> void:
-	_badge.visible = _net.online and not _net.dedicated
+	_badge.visible = _net.online
 	_badge_label.text = _net.text("badge") % [_net.players.size(), _net.max_players()]

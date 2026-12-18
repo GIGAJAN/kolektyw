@@ -137,49 +137,9 @@ func _run() -> void:
 	_check(reasons == ["hostGone"], "left_room reason was %s" % str(reasons))
 	_check(view.avatars.is_empty(), "figures left after the room closed")
 
-	await _dedicated(port + 1)
-
 	if _fails.is_empty():
 		print("NET OK")
 		quit(0)
 	else:
 		print("NET FAIL: " + "; ".join(_fails))
 		quit(1)
-
-# Mode B: a dedicated server (id 1 is nobody's figure) with three guests; the 4th is refused; a pose goes
-# guest 2 -> server -> guest 3.
-func _dedicated(port: int) -> void:
-	var srv := _make("DedServer")
-	var c: Array = [_make("DedC1"), _make("DedC2"), _make("DedC3"), _make("DedC4")]
-	_check(srv.host_dedicated(port) == OK, "host_dedicated() failed")
-	_check(srv.dedicated and srv.online and srv.is_host and not srv.is_player_host(), "server flags wrong")
-	_check(srv.players.is_empty(), "the server is in its own player list")
-	for i in 3:
-		c[i].join("127.0.0.1:%d" % port, "Gracz%d" % i)
-		await _until(func(): return c[i].online)
-	var ok := await _until(func(): return srv.players.size() == 3 and c[0].players.size() == 3)
-	_check(ok, "3 guests did not all join the dedicated server (%d)" % srv.players.size())
-	_check(not srv.players.has(1) and not c[0].players.has(1), "id 1 appears as a player")
-	_check(srv.get_node("NetView").avatars.is_empty(), "the dedicated server made figures")
-	var colours := []
-	for id in srv.players:
-		colours.append(int(srv.players[id]["colour_idx"]))
-	colours.sort()
-	_check(colours == [0, 1, 2], "dedicated colours are %s" % str(colours))
-	c[3].join("127.0.0.1:%d" % port, "Czwarty")
-	ok = await _until(func(): return c[3].status == "full" and not c[3].online)
-	_check(ok, "4th guest was not refused by the dedicated server (status '%s')" % c[3].status)
-	_check(srv.players.size() == 3, "server list changed after the refusal")
-	var got: Array = []
-	c[2].pose_received.connect(func(id, place, _p, _y, crouch): got.append([id, place, crouch]))
-	var from: int = c[1].my_id()
-	for i in 10:
-		c[1].send_pose("yard", Vector3(4, 0, 5), 0.5, true)
-		await process_frame
-	ok = await _until(func(): return not got.is_empty())
-	_check(ok and got[0][0] == from and got[0][1] == "yard" and got[0][2] == true, "pose guest 2 -> server -> guest 3 failed: %s" % str(got))
-	_check(c[2].get_node("NetView").avatars.size() == 2, "guest 3 sees %d figures instead of 2" % c[2].get_node("NetView").avatars.size())
-	srv.send_pose("x", Vector3.ZERO, 0.0, false)   # must do nothing, not crash
-	srv.leave()
-	ok = await _until(func(): return not c[0].online and not c[1].online and not c[2].online)
-	_check(ok, "guests stayed after the dedicated server stopped")

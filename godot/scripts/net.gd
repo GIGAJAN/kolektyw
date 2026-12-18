@@ -10,11 +10,8 @@
 # ONLY this file touches ENetMultiplayerPeer, so the pipe can be swapped later (WebRTC / Steam: plan section 3).
 # It talks through `multiplayer` of its own node, so a test can run a host and a guest in one process
 # (SceneTree.set_multiplayer with a separate root path for each).
-# Two ways to host (docs/GODOT_MULTIPLAYER.md, "Tryby gospodarza"):
-#   A) host with a head: the host is a player (id 1), has a figure and counts toward NET.maxPlayers;
-#   B) dedicated server, started `Godot --headless -- --server [--port N]`: id 1 is NOT a player (not in `players`,
-#      no figure, not counted), no menu, no local player, no place loaded; it only relays and logs to stdout.
-# Either way guests talk only to id 1 and the host relays: there are no guest-to-guest messages.
+# The host is a player in his own game window: the server runs in the background of it (id 1, own figure, counts
+# toward NET.maxPlayers). Guests talk only to id 1 and the host relays: there are no guest-to-guest messages.
 # The host opens the router port with UPnP on a worker thread; when that fails the lobby tells the player
 # in plain words to use Radmin VPN and shows the Radmin address. UPnP is skipped when headless.
 extends Node
@@ -38,8 +35,7 @@ var status := ""         # key of NET texts: what the lobby says now ("", "joini
 var upnp_state := ""     # "", "wait", "ok", "fail" (host only)
 var upnp_address := ""   # "ip:port" the friends can use when UPnP worked
 var skip_upnp := false   # tests set this; headless skips it too
-var dedicated := false   # mode B: this process is a server only, not a player
-var port := 0            # the UDP port we host on (NET.port unless --port says otherwise)
+var port := 0            # the UDP port we host on (NET.port unless host() gets another)
 
 var _cfg: Dictionary
 var _texts: Dictionary
@@ -64,42 +60,6 @@ func _ready() -> void:
 	view.name = "NetView"
 	add_child(view)
 	view.setup(self)
-	var args := _server_args()
-	if args.has("server"):
-		_start_dedicated(int(args.get("port", port)))
-
-## --server and --port N / --port=N after the `--` on the command line.
-func _server_args() -> Dictionary:
-	var out := {}
-	var a := OS.get_cmdline_user_args()
-	for i in a.size():
-		var s := String(a[i])
-		if s == "--server":
-			out["server"] = true
-		elif s == "--port" and i + 1 < a.size():
-			out["port"] = int(a[i + 1])
-		elif s.begins_with("--port="):
-			out["port"] = int(s.get_slice("=", 1))
-	return out
-
-## Mode B: host with no player, no menu, no scene. The main scene is freed and Places is told not to load the save.
-func _start_dedicated(on_port: int) -> void:
-	var places := get_node_or_null("/root/Places")
-	if places != null:
-		places.set("autostart", false)
-	if host_dedicated(on_port) != OK:
-		push_error("Net: could not open the server port %d (is another server running?)" % on_port)
-		get_tree().quit(1)
-		return
-	_strip_world.call_deferred()
-
-func _strip_world() -> void:
-	var scene := get_tree().current_scene
-	if scene != null:
-		scene.queue_free()   # no cellar, no player: this process only relays
-	var menu := get_node_or_null("/root/Menu")
-	if menu != null:
-		menu.queue_free()
 
 func _exit_tree() -> void:
 	if online:
@@ -120,25 +80,13 @@ func max_players() -> int:
 func my_id() -> int:
 	return _my_id
 
-## True when the host is also a playing person (mode A), false for a dedicated server (B) or when offline.
-func is_player_host() -> bool:
-	return is_host and not dedicated
-
 # ---- room: host / join / leave ----
 
 ## Opens a room on the NET.port port and starts finding a way in for friends. Returns an Error.
 func host(player_name: String = "", on_port := 0) -> Error:
-	return _host(player_name, on_port, false)
-
-## Mode B: a server that is not a player (see the top of the file). Returns an Error.
-func host_dedicated(on_port := 0) -> Error:
-	return _host("", on_port, true)
-
-func _host(player_name: String, on_port: int, as_server: bool) -> Error:
 	if online or _peer != null:
 		return ERR_ALREADY_IN_USE
-	if not as_server:
-		_set_name(player_name)
+	_set_name(player_name)
 	if on_port > 0:
 		port = on_port
 	var peer := ENetMultiplayerPeer.new()
@@ -150,22 +98,18 @@ func _host(player_name: String, on_port: int, as_server: bool) -> Error:
 		return err
 	_open(peer)
 	is_host = true
-	dedicated = as_server
 	online = true
 	_my_id = 1
-	players = {} if as_server else {1: {"name": local_name, "colour_idx": 0}}
+	players = {1: {"name": local_name, "colour_idx": 0}}
 	status = "hosting"
 	_upnp_gen += 1
 	upnp_address = ""
-	if skip_upnp or as_server or DisplayServer.get_name() == "headless":
+	if skip_upnp or DisplayServer.get_name() == "headless":
 		upnp_state = ""
 	else:
 		upnp_state = "wait"
 		_start_upnp(_upnp_gen)
-	if as_server:
-		print("[serwer] Serwer dedykowany nasluchuje na UDP, port %d (max %d graczy). UPnP wylaczone: port musi byc otwarty recznie." % [port, max_players()])
-	else:
-		player_joined.emit(1, players[1])
+	player_joined.emit(1, players[1])
 	room_changed.emit()
 	address_changed.emit()
 	return OK
@@ -218,7 +162,6 @@ func leave(reason := "") -> void:
 		_peer = null
 	online = false
 	is_host = false
-	dedicated = false
 	players = {}
 	_pending = {}
 	_my_id = 0
@@ -286,8 +229,6 @@ func _on_peer_disconnected(id: int) -> void:
 		return   # a guest only ever loses the host: server_disconnected says so
 	_pending.erase(id)
 	if players.has(id):
-		if dedicated:
-			print("[serwer] wyszedl: %s (id %d), zostalo %d" % [players[id]["name"], id, players.size() - 1])
 		players.erase(id)
 		_send_roster()
 		player_left.emit(id)
@@ -329,8 +270,6 @@ func _hello(guest_name: String) -> void:
 		n = String(_texts["nameDefault"])
 	players[id] = {"name": n, "colour_idx": _pending[id]}
 	_pending.erase(id)
-	if dedicated:
-		print("[serwer] dolaczyl: %s (id %d), jest %d" % [n, id, players.size()])
 	_send_roster()
 	player_joined.emit(id, players[id])
 	room_changed.emit()
@@ -366,8 +305,8 @@ func _full() -> void:
 ## Sends where I am: place id, position, yaw and crouch. The host relays to the others. Unreliable on
 ## purpose: a lost packet is replaced by the next one 0.1 s later.
 func send_pose(place: String, pos: Vector3, yaw: float, crouch: bool) -> void:
-	if not online or dedicated:
-		return   # a dedicated server is nobody's figure
+	if not online:
+		return
 	if is_host:
 		_pose_down.rpc(1, place, pos, yaw, crouch)
 	else:
