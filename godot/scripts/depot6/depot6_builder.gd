@@ -37,6 +37,7 @@ func _ready() -> void:
 	nav.start(self, GATE_SPAWN)  # before update_cells(): every hall interior still has its colliders
 	guards.start(self)
 	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
+	Depot6GroundMap.install()  # what ground lies where, read by the ground shader (#559)
 	var meshes := 0
 	var tris := 0
 	var cols := 0
@@ -87,6 +88,7 @@ func _add_loot() -> void:
 
 func _exit_tree() -> void:
 	Depot6Character.clear()  # other places keep the plain wear layers
+	Depot6GroundMap.clear()
 
 func _process(delta: float) -> void:
 	_acc += delta
