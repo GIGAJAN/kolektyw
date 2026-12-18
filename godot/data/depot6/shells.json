@@ -134,7 +134,12 @@
   "wallKinds": ["old", "oldObj", "new", "hall"],
   "oldModels": {
     "_comment": "Old JS buildings placed as their own exported model instead of a grey shell (#461, scripts/depot6/depot6_old_models.gd). The plan rectangle wins: the model is turned by rot (multiple of 90) and stretched in x/z only to fill part fitPart of the item; its height stays (so h in 'height' above is ignored for these). magazyn: the old west (track side, gate) face turns to the south, onto the rampa.",
-    "magazyn": { "model": "res://places/depot6_old/warehouse", "rot": -90, "fitPart": 0 }
+    "magazyn": { "model": "res://places/depot6_old/warehouse", "rot": -90, "fitPart": 0 },
+    "_comment2": "#554: the JS station area as models, NOT stretched ('at' = where the JS depot 2 had the model's centre; the plan rectangles are the same as depot 2's). dworzec = station building + wing in one model (skrzydlo has no model of its own).",
+    "dworzec": { "model": "res://places/depot6_old/station", "at": [0, -11.5] },
+    "nastawnia": { "model": "res://places/depot6_old/signalBox", "at": [-87, -11] },
+    "wieza": { "model": "res://places/depot6_old/waterTower", "at": [-50, -17] },
+    "budka": { "model": "res://places/depot6_old/guardHut", "at": [36, -10] }
   },
 
   "zones": {
@@ -242,14 +247,15 @@
   },
 
   "oldParts": {
-    "_comment": "Station, signal box, water tower, guards' hut and wagon graveyard as plain boxes. Footprints come from buildings.json ITEMS (peron, dworzec, skrzydlo, nastawnia, wieza, budka); heights from depot2.json PLACES (platform 0.76, station 4.2, wing 3.4, signal box 3.2); tower and hut heights are our pick. Footbridge and its stairs are stage 5.",
+    "_comment": "Platform (peron) and wagon graveyard as plain boxes. The station, wing, signal box, water tower and guards' hut are real models now (#554, oldModels above), so their grey boxes are gone; only 'peron' is drawn here, from the buildings.json footprint (platform 0.76). Footbridge and its stairs are stage 5.",
     "items": {
-      "peron": { "h": 0.76, "color": "concrete" },
-      "dworzec": { "h": 4.2, "color": "brick", "roofColor": "tar" },
-      "skrzydlo": { "h": 3.4, "color": "brick", "roofColor": "tar" },
-      "nastawnia": { "h": 3.2, "color": "silicate", "roofColor": "tar" },
-      "wieza": { "h": 12, "color": "brickDark", "round": true },
-      "budka": { "h": 2.6, "color": "silicate", "roofColor": "tar" }
+      "peron": { "h": 0.76, "color": "concrete" }
+    },
+    "bench": {
+      "_comment": "Plank benches on the platform (#554, depot6_old_platform.gd, shape of src/raid/depot2/parts.js bench()): len along x, halfDepth across; seatY / backY = heights above the platform top; back = which way the back rest stands (-1 = towards -z, the station wall); legs: legInset from the ends, legHalf = half x and z; colliderH = the low solid box. JS spots x -20, -6.5, 6.5, 13.5 at z -4.5, plus one on the east extension (x 25).",
+      "len": 2.2, "halfDepth": 0.25, "seatY": [0.42, 0.48], "backY": [0.5, 0.95], "back": -1, "backOff": 0.22, "backT": 0.03,
+      "legInset": 0.1, "legHalf": [0.04, 0.2], "colliderH": 0.5,
+      "list": [{"x": -20, "z": -4.5}, {"x": -6.5, "z": -4.5}, {"x": 6.5, "z": -4.5}, {"x": 13.5, "z": -4.5}, {"x": 25, "z": -4.5}]
     },
     "roofT": 0.2,
     "graveyard": {

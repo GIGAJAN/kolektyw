@@ -56,6 +56,8 @@ func _run() -> void:
 	_test_columns()
 	_test_foundry()
 	_test_warehouse()
+	_test_station_area()
+	_test_platform_furniture()
 	_test_cobra_lamps()
 	_finish()
 
@@ -353,11 +355,86 @@ func _test_warehouse() -> void:
 
 # Sodium cobra lamps (#478): plates sit on a wall face, never over a door or gate gap; some dead, a few alive (own nodes); an alive lamp
 # that drops out warms up slowly from brick pink to orange.
-func _collect_spots(n: Node, out: Array) -> void:
+func _collect_spots(n: Node, out: Array, tag := "cobra") -> void:
 	for c in n.get_children():
-		if c is SpotLight3D and c.has_meta("cobra"):
+		if c is SpotLight3D and c.has_meta(tag):
 			out.append(c)
-		_collect_spots(c, out)
+		_collect_spots(c, out, tag)
+
+# Height of the first solid thing under (x, z), looking down from `from_y`; -1 = nothing.
+func _roof_at(x: float, z: float, from_y: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, from_y, z), Vector3(x, -1.0, z))
+	q.exclude = [_player.get_rid()]
+	var hit := _space.intersect_ray(q)
+	return -1.0 if hit.is_empty() else float(hit["position"].y)
+
+# The station building + wing, signal box, water tower and guards' hut (#554): the real JS models, not stretched, at the JS depot 2 spots,
+# with their own colliders, and no grey box left (the plan items are skipped as wall rectangles).
+func _test_station_area() -> void:
+	var wm: Dictionary = _builder.old_models
+	# id -> [model body rect x0, x1, z0, z1, min colliders]
+	var want := {
+		"dworzec": [-12.25, 12.25, -18.0, -5.0, 30],
+		"nastawnia": [-90.0, -84.0, -14.0, -8.0, 15],
+		"wieza": [-52.5, -47.5, -19.5, -14.5, 10],
+		"budka": [33.5, 38.5, -13.0, -7.0, 6],
+	}
+	for id in want:
+		var w: Array = want[id]
+		_check(wm.has(id) and not (wm[id] as Dictionary).is_empty(), "%s: the model was not placed" % id)
+		if not wm.has(id) or (wm[id] as Dictionary).is_empty():
+			continue
+		var m: Dictionary = wm[id]
+		var r: Rect2 = m["rect"]
+		_check(absf(r.position.x - w[0]) < 0.05 and absf(r.end.x - w[1]) < 0.05 and absf(r.position.y - w[2]) < 0.05 and absf(r.end.y - w[3]) < 0.05, "%s: footprint %s is not x %s..%s z %s..%s" % [id, r, w[0], w[1], w[2], w[3]])
+		_check(absf((m["scale"] as Vector2).x - 1.0) < 0.001 and absf((m["scale"] as Vector2).y - 1.0) < 0.001, "%s: model was stretched: %s" % [id, m["scale"]])
+		_check(int(m["colliders"]) >= int(w[4]), "%s: only %d colliders" % [id, m["colliders"]])
+		for rc in _builder.info["rects"]:
+			_check(rc["id"] != id, "%s still has a grey shell" % id)
+	for rc in _builder.info["rects"]:
+		_check(rc["id"] != "skrzydlo", "skrzydlo still has a grey shell")
+	# Walls are solid and doors are open: station north wall (platform side) next to its door gap, signal box north wall next to its door.
+	# (the platform slab touches the station wall, so rays, not capsules)
+	var wq := PhysicsRayQueryParameters3D.create(Vector3(6.0, 1.5, -4.0), Vector3(6.0, 1.5, -9.0))
+	wq.exclude = [_player.get_rid()]
+	var wh := _space.intersect_ray(wq)
+	_check(not wh.is_empty() and wh["position"].z < -4.9 and wh["position"].z > -5.4, "station north wall is not at z -5 (x 6): %s" % wh.get("position", "none"))
+	var dq := PhysicsRayQueryParameters3D.create(Vector3(0.0, 1.5, -4.0), Vector3(0.0, 1.5, -5.6))
+	dq.exclude = [_player.get_rid()]
+	_check(_space.intersect_ray(dq).is_empty(), "station platform door (x -1.2..1.2) is blocked")
+	_check(_capsule_blocked_at(-85.0, 0.12, -8.2), "signal box north wall has a hole at x -85")
+	_check(not _capsule_blocked_at(-86.9, 0.12, -8.2), "signal box door (x -87.6..-86.2) is blocked")
+	# the tower wall: a ray at 1 m from the east hits the wall ring at about x -47.7 (the JS tower is 2.5 m from the centre to a flat)
+	var q := PhysicsRayQueryParameters3D.create(Vector3(-44, 1, -17), Vector3(-50, 1, -17))
+	q.exclude = [_player.get_rid()]
+	var hit := _space.intersect_ray(q)
+	_check(not hit.is_empty() and hit["position"].x < -47.0 and hit["position"].x > -48.8, "water tower east wall is not at x -47.0..-48.8: %s" % hit.get("position", "none"))
+	print("station area checks OK")
+
+# Platform benches and lamp posts (#554): 5 benches and 5 lamps on the platform top, solid, the middle under the canopy dark,
+# real lights = one weak shadowless spot per working lamp (dead ones have none).
+func _test_platform_furniture() -> void:
+	var pf: Dictionary = _builder.info["platform"]
+	_check((pf["benches"] as Array).size() == 5, "platform: %d benches (want 5)" % (pf["benches"] as Array).size())
+	_check((pf["lamps"] as Array).size() == 5, "platform: %d lamps (want 5)" % (pf["lamps"] as Array).size())
+	for b in pf["benches"]:
+		_check(absf(float(b["y"]) - 0.76) < 0.001, "bench at x %.1f is not on the platform top" % b["x"])
+		_check(_roof_at(b["x"], b["z"], 3.0) > 0.76 + 0.45 and _roof_at(b["x"], b["z"], 3.0) < 0.76 + 0.55, "bench at x %.1f has no 0.5 m solid box" % b["x"])
+	var dead := 0
+	var flick := 0
+	for l in pf["lamps"]:
+		_check(absf(float(l["x"])) > 13.0 and float(l["x"]) != 0.0 or float(l["x"]) < -14.0, "platform lamp at x %.1f is under the canopy" % l["x"])
+		dead += 1 if l["dead"] else 0
+		flick += 1 if l["flicker"] else 0
+		_check(_roof_at(l["x"], l["z"], 6.0) > 0.76 + 3.5, "platform lamp pole at x %.1f has no collider" % l["x"])
+	_check(dead == 1 and flick == 1, "platform lamps: %d dead, %d flickering (want 1 and 1)" % [dead, flick])
+	var spots: Array = []
+	_collect_spots(_builder, spots, "platform_lamp")
+	_check(spots.size() == 5 - dead, "platform: %d spot lights for %d working lamps" % [spots.size(), 5 - dead])
+	for sl in spots:
+		var s3: SpotLight3D = sl
+		_check(not s3.shadow_enabled and s3.distance_fade_enabled and s3.light_color.is_equal_approx(Pal.SODIUM_LAMP), "platform lamp light is not a weak shadowless sodium spot")
+	print("platform furniture OK: %d benches, %d lamps (%d real lights)" % [(pf["benches"] as Array).size(), (pf["lamps"] as Array).size(), spots.size()])
 
 func _test_cobra_lamps() -> void:
 	var recs: Array = _builder.info["cobra"]
