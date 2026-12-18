@@ -33,6 +33,7 @@ var local_name := ""
 var last_address := ""
 var status := ""         # key of NET texts: what the lobby says now ("", "joining", "joined", "failed", "full", ...)
 var upnp_state := ""     # "", "wait", "ok", "fail" (host only)
+var state_sync: Node    # NetState: the shared cellar (net_state.gd)
 var raid: Node          # NetRaid: the joint-raid vote and the waiting screen (net_raid.gd)
 var loot: Node          # NetLoot: shared loot in a joint raid (net_loot.gd)
 var upnp_address := ""   # "ip:port" the friends can use when UPnP worked
@@ -70,6 +71,10 @@ func _ready() -> void:
 	loot.name = "NetLoot"
 	add_child(loot)
 	loot.setup(self)
+	state_sync = preload("res://scripts/net_state.gd").new()
+	state_sync.name = "NetState"
+	add_child(state_sync)
+	state_sync.setup(self)
 
 func _exit_tree() -> void:
 	if online:
