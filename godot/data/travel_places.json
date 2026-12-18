@@ -5,8 +5,6 @@
   "places": [
     { "id": "cellar", "name": "Piwnica (dom)", "scene": "cellar", "km": 0, "pin": [12, 88],
       "blurb": "Twoja piwnica: piec, półki i mapa na ścianie. Tu zaczyna się i kończy każda wyprawa." },
-    { "id": "scrapyard", "name": "Skup złomu", "scene": null, "screen": "scrapyard", "km": 0, "pin": [40, 82],
-      "blurb": "Skup za rogiem: płacą gotówką za metal z piwnicy, a ceny zmieniają się codziennie." },
     { "id": "building", "name": "Budynek testowy", "scene": "testBuilding", "km": 3, "pin": [27, 66],
       "blurb": "Pusta kotłownia z dwoma pokoikami i podwórkiem. Na razie bez łupu." },
     { "id": "depot", "name": "Zajezdnia (noc)", "scene": "depot", "km": 22, "pin": [66, 40],
