@@ -58,6 +58,29 @@
     "badge": "Pokój: %d/%d",
     "room": "W pokoju:",
     "copy": "Skopiuj adres",
-    "copied": "Skopiowano."
+    "copied": "Skopiowano.",
+    "voteAsk": "%s chce jechać na rajd: %s.",
+    "voteQuestion": "Jedziesz?",
+    "voteKeys": "[T] Tak     [N] Nie",
+    "voteWaiting": "Czekamy na zgodę kolegów.",
+    "voteSeconds": "Zostało %d s.",
+    "voteYes": "tak",
+    "voteNo": "nie",
+    "voteMaybe": "czeka…",
+    "voteSaidNo": "%s nie chce jechać. Zostajecie w domu.",
+    "voteTimeout": "Nikt nie odpowiedział na czas. Wyjazd odwołany.",
+    "voteGone": "Ktoś wyszedł z pokoju. Wyjazd odwołany.",
+    "voteBusy": "Już trwa głosowanie.",
+    "raidBusy": "Koledzy są jeszcze na rajdzie.",
+    "waitTitle": "Czekasz na kolegów",
+    "waitInside": "jeszcze w środku, zostało ok. %s",
+    "waitClean": "wrócił do auta",
+    "waitTime": "nie zdążył",
+    "waitCaught": "złapany",
+    "waitGone": "wyszedł z gry",
+    "waitHome": "Gdy wszyscy skończą, wrócicie do piwnicy razem."
+  },
+  "VOTE": {
+    "timeoutSeconds": 30
   }
 }

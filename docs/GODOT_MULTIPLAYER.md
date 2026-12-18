@@ -38,7 +38,7 @@ Wtedy podpięcie sieci to jedno miejsce (`GameState`), a nie 40 plików.
 - **Miejsca:** każdy może być w innym miejscu (jeden w piwnicy, dwóch na rajdzie). Figurkę widać tylko, gdy jesteście w tym samym miejscu.
 - **Łup na rajdzie:** podniesienie = prośba do gospodarza; pierwszy wygrywa, drugi dostaje „ktoś był szybszy” i przedmiot znika. Upuszczone przedmioty (`bag_drop`) też przez gospodarza.
 - **Torba:** każdy ma swoją torbę (to nie jest wspólny stan), wspólna robi się dopiero po zrzuceniu do schowka w piwnicy.
-- **Zegar rajdu i ewakuacja:** każdy ma swój czas wejścia na rajd, czyli własny zegar (jak dziś w `raid_run.gd`). Wspólny jest tylko dzień i godzina świata (gospodarz wygrywa, jak w JS).
+- **Rajd jest wspólny (#550, `scripts/net_raid.gd`):** na rajd jedzie się razem. Kto wybierze miejsce na mapie w piwnicy, zaczyna głosowanie (gospodarz je prowadzi, jedno naraz): kartka „Kuba chce jechać na rajd… [T] Tak / [N] Nie”. Wszyscy tak = wszyscy jadą naraz i zegar rajdu rusza u wszystkich razem; ktoś nie, wyszedł z pokoju albo 30 s ciszy = nic się nie dzieje. Każdy kończy rajd sam (auto, czas, złapany) i od razu dostaje swój wynik jak dotąd, a potem czeka na ekranie „Czekasz na kolegów” (jego figurka znika z rajdu). Gdy skończą wszyscy (kto się rozłączył, liczy się jako skończony), wszyscy razem wracają do piwnicy; ostatni wraca od razu. Wspólny jest też dzień i godzina świata (gospodarz wygrywa, jak w JS; to dopiero M2).
 
 ## 5. Strażnicy, pies, hałas (później, z etapem C planu gameplayu)
 - Mózg strażnika i psa liczy **tylko gospodarz**; goście dostają ich pozycję i stan (patrol / podejrzliwy / pościg).
