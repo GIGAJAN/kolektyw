@@ -144,6 +144,9 @@ jobs:
           godot --headless --path godot -s res://test/bed_test.gd 2>&1 | tee bed.log
           if ! grep -q "^BED OK" bed.log; then echo "::error::no BED OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" bed.log; then echo "::error::errors in the bed log"; exit 1; fi
+          godot --headless --path godot -s res://test/phone_test.gd 2>&1 | tee phone.log
+          if ! grep -q "^PHONE OK" phone.log; then echo "::error::no PHONE OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" phone.log; then echo "::error::errors in the phone log"; exit 1; fi
           godot --headless --path godot -s res://test/news_test.gd 2>&1 | tee news.log
           if ! grep -q "^NEWS OK" news.log; then echo "::error::no NEWS OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" news.log; then echo "::error::errors in the news log"; exit 1; fi

@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://scripts/bed_station.gd" id="21_gqxgt"]
 [ext_resource type="Script" path="res://scripts/radio_station.gd" id="22_2nus0"]
 [ext_resource type="Script" path="res://scripts/police_raid.gd" id="23_1mjey"]
+[ext_resource type="Script" path="res://scripts/phone_station.gd" id="24_phone"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_n7dqa"]
 size = Vector3(0.35, 2.4, 10.7)
@@ -515,6 +516,9 @@ script = ExtResource("22_2nus0")
 
 [node name="PoliceRaid" type="Node3D" parent="." unique_id=1040532900]
 script = ExtResource("23_1mjey")
+
+[node name="Phone" type="Node3D" parent="."]
+script = ExtResource("24_phone")
 
 [node name="HeatMeter" type="Node3D" parent="." unique_id=1180106490]
 
