@@ -1,4 +1,4 @@
-# Depot 6: workshops + loco hall gallery, layout D2 (agreed, not built yet)
+# Depot 6: hall complex proposal + workshops layout D2 (agreed, not built yet)
 
 > Agreed with the Raider on 2026-12-18, **parked for a later stage** (stage 6a "hall complex interiors" of
 > `DEPOT6_BUILD.md`). Nothing here is in the game yet. Next step when picked up: `zlomiarz-plan` turns this into
@@ -45,6 +45,36 @@ drums (hiding spots by the track). South wall strip (z 57.2…58.8): shelves onl
 
 **Przybudówka roof (6 m, flat) is walkable:** reached from the +7 door, leads onto the compressed-air pipe bridge
 `estPow` (+5.5, x −51, z 99…112) over the road: a hidden route out over the top.
+
+## Whole hall complex: proposal (2026-12-18, parked with D2)
+![Whole hall complex proposal](img/depot6-halls-proposal.png)
+
+**Allowed by the Raider:** the **walls of the complex may be re-laid**, and the **unconnected narrow wheelset track
+going north** (`tracks.json` id `wheelset`, x −77, z 79…128, through the workshops, the przybudówka gate and
+`placKol` / `wiata`) **may be removed**. Then D2 needs no drive-through in the service strip (that bay becomes a
+room) and the przybudówka gate can move or go. Open: keep `placKol` / `wiata` as yards without the track?
+
+Numbered as in the picture (orange = new):
+1. **Paint shop, west end** (x −88…−85.5): paint mixing room on the floor, extraction fan room at +4 above it,
+   entered from the paint-shop walkway (+3).
+2. **Wagon hall, west end** behind the buffer stops (x −88…−85.5, z 33.5…50.8): gallery at +3.8 joining the two
+   walkways `pomWag1` / `pomWag2` (today both dead ends) → a loop up high.
+3. **Workshop service strip** (D2), 4. **foreman's gallery** (D2), 5. **workshop floor** (D2), 6. **przybudówka roof
+   → pipe bridge** (D2).
+7. **Forge:** a platform at +5 where the heating pipe from `estCiep` enters (outside → inside link).
+8. **Later option:** a maintenance walkway on the sawtooth roof (+10, for cleaning the skylights), reached from the
+   crane walkways: a route over the whole complex. Big job, decide separately.
+9. **Glass blocks (luksfery)**, the element made in **#579**, also here: staircase and changing rooms of the
+   workshop strip (hall side), WC + staircase in the back rooms between the halls, a high band in the paint shop's
+   fire wall (glass blocks are fire-rated), the socjal.
+
+**Correction to D2:** the back rooms between the halls (`BACK` in `buildings.json`) already have a battery room,
+compressors and a foreman's office at +4. To avoid doubles, the D2 strip gets an **electrical shop (aparatownia)**
+and a **crack-testing room (defektoskopia)** instead of its battery and compressor rooms; the D2 booth is the
+loco-hall/workshop foreman, the one at +4 between the halls is the wagon-hall foreman.
+
+Unchanged: all 6 tracks, pits, gates, the transfer table, the back rooms between the halls, the tunnel, walkways
++3/+3.2/+3.8 and crane walkways +8/+9.
 
 ## Loot by room (ideas)
 Parts store: brass, copper · tool issue: tools · battery room: lead · lab: silver ware, platinum crucible ·
