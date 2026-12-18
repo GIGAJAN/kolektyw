@@ -9,7 +9,7 @@ const WORLD_MASK := 1
 const SKIN := 0.03           # capsule probes are this much thinner and lifted, so they don't touch the thing they test
 const DEEP := 0.45           # a top at least this deep is stood on
 const MIN_WALL := 0.15       # a top at least this deep (a low wall) is climbed over; thinner = a rail or a pipe
-const MAX_DROP := 2.5        # vaulting a wall: the far side's ground must be at most this far below its top
+const MAX_DROP := 1.6        # vaulting a wall: the far side's ground must be at most this far below its top (under the 1.8 m reach, so you can climb back)
 
 var active := false
 var rest := 0.0              # seconds left before the next grab is allowed
@@ -92,18 +92,17 @@ func find(body: CharacterBody3D, forward: Vector3, launch_y: float) -> Dictionar
 	# side (a low wall, #451). Thinner (a rail, a pipe, a sill) or narrow sideways (a rail lying along the view): no grab.
 	var side := Vector3(-forward.z, 0.0, forward.x) * (_radius * 0.7)
 	var depth := 0.0
-	var dd := 0.05
-	while dd <= DEEP:
+	for i in range(1, int(round(DEEP / 0.05)) + 1):   # integer steps: adding 0.05 nine times gives 0.4499.., which read every crate as a wall
+		var dd := i * 0.05
 		if not _supported(space, body, pos + forward * (d0 + dd), top):
 			break
 		depth = dd
-		dd += 0.05
 	if depth < MIN_WALL:
 		return {}
 	var mid := pos + forward * (d0 + minf(depth, _radius) * 0.5)
 	if not _supported(space, body, mid + side, top) or not _supported(space, body, mid - side, top):
 		return {}
-	var over := depth < DEEP
+	var over := depth < DEEP - 0.01
 	var td := d0 + _radius + 0.08 if not over else d0 + depth + _radius + 0.06
 	var to := pos + forward * td
 	to.y = top

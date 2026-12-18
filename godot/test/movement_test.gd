@@ -111,8 +111,8 @@ func _run() -> void:
 	await _ticks(90)
 	y = _player.global_position.y
 	z = _player.global_position.z
-	if absf(y - 1.5) > 0.03 or z > -1.7 or not _player.is_on_floor():
-		return _fail("ledge climb onto 1.5 m crate: feet y=%.3f (want 1.5), z=%.2f (want < -1.7), on_floor=%s" % [y, z, _player.is_on_floor()])
+	if absf(y - 1.5) > 0.03 or z > -1.7 or z < -2.15 or not _player.is_on_floor():
+		return _fail("ledge climb onto 1.5 m crate: feet y=%.3f (want 1.5), z=%.2f (want -2.15..-1.7: on the crate, not carried past its face), on_floor=%s" % [y, z, _player.is_on_floor()])
 	print("ledge climb ok (feet y=%.3f z=%.2f)" % [y, z])
 
 	# 3. A 2.5 m wall is out of reach: no climb (a jump is ~0.7 m).
