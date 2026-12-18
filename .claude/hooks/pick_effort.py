@@ -21,6 +21,8 @@ def pick(agent, text):
         if level == "high" and m.group(0).lower().startswith("effort") and not re.search(HIGH, first):
             return "medium", "Effort: high ignored: no hard topic in the task line"
         return level, "brief says so"
+    if agent == "zlomiarz-plan":
+        return "medium", "planning drafts need medium"
     if agent in CHEAP_AGENTS:
         return "low", f"{agent} is a cheap agent"
     # Only the task line counts: briefs mention colliders etc. as pointers.
@@ -28,7 +30,9 @@ def pick(agent, text):
     if re.search(HIGH, t):
         return "high", "hard topic: " + re.search(HIGH, t).group(0)
     if re.search(LOW, t):
-        return "low", "small exact task"
+        # Hint for the log: exact small jobs belong to the Haiku worker (CLAUDE.md).
+        hint = "; consider zlomiarz-quick" if agent in ("zlomiarz-dev", "zlomiarz-stealth") else ""
+        return "low", "small exact task" + hint
     # Godot files (the JS version is an archive, #420).
     files = len(set(re.findall(r"[\w/.-]+\.(?:gd|tscn|tres|gdshader|json)\b", text.lower())))
     if files > 3 or re.search(MEDIUM, t):
