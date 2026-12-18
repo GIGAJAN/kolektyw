@@ -20,7 +20,7 @@ const VIEWPOINTS := [
 	["back-rooms corridor", -36.0, 55.3, 90.0],
 	["tunnel entrance", -40.8, 76.2, 0.0],
 	["foundry", -58.0, 143.5, -90.0],
-	["foundry inside", -38.0, 139.0, 0.0],
+	["foundry inside", -38.0, 111.0, 180.0],  # south end looking north at the gate: a southward view counts the guards through the walls (#594)
 	["compressor house in", -52.5, 115.0, -90.0],
 	["scrap yard to tanks", 2.0, 128.0, 180.0],
 	["north office", -60.0, 108.0, 180.0],
