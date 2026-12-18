@@ -20,7 +20,8 @@ static func station(zone: Depot6Zone, items: Array, cfg: Dictionary) -> void:
 				continue
 			zone.box(p["x0"], p["x1"], 0.0, h, p["z0"], p["z1"], spec["color"])
 			if spec.has("roofColor"):
-				zone.box(p["x0"] - 0.15, p["x1"] + 0.15, h, h + roof_t, p["z0"] - 0.15, p["z1"] + 0.15, spec["roofColor"], false)
+				Depot6Roofs.aim(zone, p["x0"] - 0.15, p["z0"] - 0.15, p["x1"] + 0.15, p["z1"] + 0.15, h, h + roof_t)
+				zone.box(p["x0"] - 0.15, p["x1"] + 0.15, h, h + roof_t, p["z0"] - 0.15, p["z1"] + 0.15, Depot6Roofs.key(zone, spec["roofColor"]), false)
 
 # The wagon graveyard (depot2.json GRAVEYARD): every wagon a box, the loco a bigger one.
 static func graveyard(zone: Depot6Zone, gy: Dictionary, cfg: Dictionary) -> void:

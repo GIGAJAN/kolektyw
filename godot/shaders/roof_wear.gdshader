@@ -1,0 +1,189 @@
+// Depot 6 roofs (#553): tar paper and rusty corrugated sheet, generated from world XZ + the surface normal. NO tile textures:
+// everything is procedural noise snapped to the 40 px/m texel grid (hard PS1 pixels), like ground_wear.gdshader.
+// Detail is DARKER variation only; no texel passes `light_cap` x its palette colour (no white specks). Seams, laps and ribs are
+// faint and irregular (wandering, some missing). Per-vertex data from Depot6Merge: CUSTOM0 = roof rect (x0, z0, x1, z1),
+// UV2 = (eave y, ridge y) of the slope, so the shader knows edges, corners and the low (rain) edge without any map.
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+
+uniform vec3 c_base : source_color; // TAR or RUST (set from Palette)
+uniform vec3 c_moss : source_color;
+uniform vec3 c_moss_light : source_color;
+uniform vec3 c_paint : source_color;
+uniform vec3 c_oxide : source_color;
+uniform float rust_roof = 0.0; // 0 = tar paper, 1 = corrugated sheet
+uniform vec3 chimneys[4]; // x, z, unused
+uniform int chimney_n = 0;
+uniform float texels_per_m = 40.0;
+uniform float light_cap = 1.08;
+uniform float roughness = 0.95;
+uniform float specular = 0.1;
+uniform float strip_w = 0.9; // tar strips (m)
+uniform float seam_w = 0.045;
+uniform float seam_str = 0.05; // how much a seam darkens
+uniform float seam_keep = 0.6; // share of seams that exist
+uniform float patch_cell = 5.0;
+uniform float patch_prob = 0.7; // cell is patched when its hash is above this
+uniform float moss_cut = 1.0;
+uniform float moss_edge = 0.5;
+uniform float soot_r = 3.2;
+uniform float soot_dark = 0.3;
+uniform float sheet_w = 0.9;
+uniform float sheet_l = 2.0;
+uniform float rib_period = 0.14;
+uniform float rib_str = 0.06;
+uniform float lap_str = 0.05;
+uniform float paint_cut = 0.74;
+
+varying vec3 w_pos;
+varying vec3 w_n;
+varying flat vec4 w_rect;
+varying flat vec2 w_lv;
+
+void vertex() {
+	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	w_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	w_rect = CUSTOM0;
+	w_lv = UV2;
+}
+
+float hash12(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// Scale a colour down (never up) until every channel is under the cap: dark paint / moss that keeps its hue.
+vec3 fit(vec3 c, vec3 cap) {
+	vec3 r = cap / max(c, vec3(0.001));
+	return c * min(1.0, min(r.x, min(r.y, r.z)));
+}
+
+void fragment() {
+	vec3 n = normalize(w_n);
+	vec3 base = c_base;
+	vec3 cap = base * light_cap;
+	vec2 sn = floor(w_pos.xz * texels_per_m) / texels_per_m; // texel grid: hard edges
+	float grit = hash12(floor(sn * texels_per_m) + 3.0);
+	float seed = hash12(floor(w_rect.xy * 2.0 + 0.5) + floor(w_rect.zw * 2.0 + 0.5) * 0.37);
+	vec3 col = base;
+	ROUGHNESS = roughness;
+	SPECULAR = specular;
+	METALLIC = 0.0;
+	if (n.y < 0.35) { // side faces and undersides of the roof shape: plain, slightly streaked
+		col = base * (0.88 + 0.1 * vnoise(vec2(sn.x + sn.y, w_pos.y) * 3.0) - 0.04 * grit);
+		ALBEDO = min(col, cap);
+	} else {
+		float slope_len = length(n.xz);
+		vec2 along_long = (w_rect.z - w_rect.x >= w_rect.w - w_rect.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+		vec2 d = slope_len > 0.08 ? n.xz / slope_len : along_long; // down the slope; flat roofs: along the longer side
+		float ang = (seed - 0.5) * 0.14; // each roof laid a little skew
+		d = vec2(d.x * cos(ang) - d.y * sin(ang), d.x * sin(ang) + d.y * cos(ang));
+		vec2 pd = vec2(-d.y, d.x);
+		float a = dot(sn, pd);
+		float b = dot(sn, d);
+		a += (vnoise(vec2(b * 0.22, seed * 40.0)) - 0.5) * 0.3; // lines wander
+		// distance to the roof edge and corner, low-edge (eave) fade 0..1 (1 = at the eave)
+		float ex = max(min(sn.x - w_rect.x, w_rect.z - sn.x), 0.0);
+		float ez = max(min(sn.y - w_rect.y, w_rect.w - sn.y), 0.0);
+		float e = min(ex, ez);
+		float wob = vnoise(sn * 3.0 + seed * 11.0);
+		float eave;
+		if (w_lv.y - w_lv.x > 0.3) {
+			eave = 1.0 - smoothstep(0.0, 0.5, (w_pos.y - w_lv.x) / (w_lv.y - w_lv.x) + (wob - 0.5) * 0.3);
+		} else {
+			eave = 1.0 - smoothstep(0.0, 1.3, e + (wob - 0.5) * 0.9);
+		}
+		float sw = rust_roof > 0.5 ? sheet_w : strip_w;
+		float ac = a / sw + 0.6 * vnoise(vec2(a / sw * 0.5, seed * 20.0)); // uneven widths
+		float ci = floor(ac);
+		float fa = fract(ac);
+		float h_i = hash12(vec2(ci, seed * 31.0));
+		if (rust_roof < 0.5) {
+			// ---- tar paper
+			float tone = 1.0 - 0.07 * h_i;
+			float seam = step(fa, seam_w / sw) * step(1.0 - seam_keep, hash12(vec2(ci, seed * 7.0))) * step(0.3, vnoise(vec2(b * 1.3, ci * 7.3 + seed * 5.0)));
+			tone *= 1.0 - seam_str * seam;
+			vec2 pc = sn / patch_cell + seed * 7.0;
+			vec2 pi = floor(pc);
+			vec2 pf = fract(pc);
+			float ph = hash12(pi + 3.0);
+			if (ph > patch_prob) { // repair patch: a different tone, ragged edge
+				vec2 c = vec2(hash12(pi + 5.0), hash12(pi + 9.0)) * 0.3 + 0.35;
+				vec2 hs = vec2(0.1, 0.07) + vec2(hash12(pi + 11.0), hash12(pi + 13.0)) * 0.1;
+				vec2 q = abs(pf - c) / hs;
+				float inside = 1.0 - max(q.x, q.y) + (vnoise(sn * 6.0 + 2.0) - 0.5) * 0.6 + (grit - 0.5) * 0.15;
+				if (inside > 0.0) {
+					tone *= ph > (patch_prob + (1.0 - patch_prob) * 0.5) ? 0.9 : 1.05;
+				}
+			}
+			col = base * tone;
+			// faded greyer band toward the eave, broken into patches along the strips
+			float band = eave * step(0.4, vnoise(vec2(a * 0.9, b * 2.5 + seed * 9.0)) + (grit - 0.5) * 0.2);
+			col = mix(col, vec3(dot(col, vec3(0.333))) * 1.07, band * 0.6);
+			// moss: edges, corners, north-facing slopes, the eave
+			float edge_p = 1.0 - smoothstep(0.0, 1.4, e);
+			float corner_p = (1.0 - smoothstep(0.0, 2.2, ex)) * (1.0 - smoothstep(0.0, 2.2, ez));
+			float north = smoothstep(0.1, 0.5, n.z);
+			float mscore = moss_edge * edge_p + 0.7 * corner_p + 0.35 * north + 0.25 * eave;
+			float mn = 0.6 * vnoise(sn * 2.7 + seed * 9.0) + 0.25 * vnoise(sn * 7.0 + 4.0) + 0.15 * grit;
+			float mv = mn + 0.55 * mscore;
+			if (mv > moss_cut) {
+				col = mix(col, fit(mv > moss_cut + 0.16 ? c_moss_light : c_moss, cap), 0.85);
+			}
+			// soot round the chimneys (no moss there: the soot comes last)
+			for (int k = 0; k < 4; k++) {
+				if (k < chimney_n) {
+					float dd = distance(sn, chimneys[k].xy) + (vnoise(sn * 2.5 + float(k)) - 0.5) * 1.2;
+					col *= 1.0 - soot_dark * (1.0 - smoothstep(0.4, soot_r, dd));
+				}
+			}
+		} else {
+			// ---- rusty corrugated sheet
+			float off = hash12(vec2(ci, seed * 17.0)) * sheet_l;
+			float sl = sheet_l * (0.8 + 0.5 * hash12(vec2(ci, seed * 5.0))); // each column has its own sheet length
+			float bc = (b + off) / sl + 0.08 * vnoise(vec2(a * 0.4, seed * 5.0));
+			float cj = floor(bc);
+			float fb = fract(bc);
+			float sid = hash12(vec2(ci * 3.0 + cj * 7.0, seed * 11.0));
+			float tone = 1.0 - 0.1 * sid;
+			float ph = fract(a / rib_period);
+			float rib = smoothstep(0.0, 0.5, ph) * (1.0 - smoothstep(0.5, 1.0, ph));
+			tone *= 1.0 - rib_str * (1.0 - rib); // soft bands, no hard edge
+			col = base * tone;
+			float da = min(fa, 1.0 - fa) * sw;
+			float db = min(fb, 1.0 - fb) * sl;
+			float nz = vnoise(sn * 6.0 + seed * 3.0);
+			float rusty = (1.0 - smoothstep(0.02, 0.07 + 0.1 * nz, min(da, db))) * step(0.35, nz);
+			col = mix(col, base * vec3(0.84, 0.68, 0.62), rusty * 0.5); // darker, redder at edges and laps
+			float lap_a = step(fa * sw, 0.03) * step(0.4, hash12(vec2(ci, seed * 3.0)));
+			float lap_b = step(fb * sl, 0.035) * step(0.5, hash12(vec2(ci + cj * 5.0, seed * 2.0)));
+			col *= 1.0 - lap_str * max(lap_a, lap_b);
+			float bolt = step(abs(fb * sl - 0.14), 0.02) * step(fract(a / 0.32 + sid * 3.0), 0.16) * step(0.3, hash12(vec2(ci * 5.0 + cj, 9.0)));
+			col *= 1.0 - 0.18 * bolt; // bolt row, a few dark dots
+			float stk = vnoise(vec2(a * 16.0, b * 0.5 + seed * 5.0));
+			col *= 1.0 - 0.15 * smoothstep(0.62, 0.85, stk) * (0.5 + rusty); // rust streaks down the ribs
+			col *= 1.0 - 0.1 * eave;
+			float pn = vnoise(sn * 1.3 + seed * 3.0) + 0.3 * (vnoise(sn * 5.0) - 0.5) + 0.1 * grit;
+			if (pn > paint_cut && sid > 0.55) { // remnants of old paint, dark under the cap
+				vec3 pcol = hash12(vec2(ci, cj)) > 0.5 ? c_paint : c_oxide;
+				col = mix(col, fit(pcol, cap), 0.55 * (1.0 - 0.4 * rib));
+			}
+			for (int k = 0; k < 4; k++) {
+				if (k < chimney_n) {
+					float dd = distance(sn, chimneys[k].xy) + (vnoise(sn * 2.5 + float(k)) - 0.5) * 1.2;
+					col *= 1.0 - soot_dark * (1.0 - smoothstep(0.4, soot_r, dd));
+				}
+			}
+		}
+		col *= 1.0 - 0.05 * (1.0 - grit); // texel grit, darker only
+		ALBEDO = min(col, cap);
+	}
+}

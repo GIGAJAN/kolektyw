@@ -3,6 +3,42 @@
 class_name Depot6Roofs
 extends RefCounted
 
+const GameData := preload("res://scripts/game_data.gd")
+const COLORS := {"c_base": "", "c_moss": "MOSS", "c_moss_light": "MOSS_LIGHT", "c_paint": "PAINT_GREEN_FADED", "c_oxide": "OXIDE_RED"}
+
+static var _mats := {}  # "tar" / "rust" -> shared ShaderMaterial (#553)
+
+# Tar paper and rusty sheet roofs use the procedural roof shader (no tile texture); any other colour is left alone.
+static func key(zone: Depot6Zone, color: String) -> String:
+	var p := zone.palette_name(color)
+	return "roof:tar" if p == "TAR" else ("roof:rust" if p == "RUST" else p)
+
+# Tell the merge which roof the next shapes belong to: its footprint and the eave/ridge heights of the slope (per-vertex data for the shader).
+static func aim(zone: Depot6Zone, x0: float, z0: float, x1: float, z1: float, y_low: float, y_high: float) -> void:
+	zone.merge.roof_rect = Vector4(x0, z0, x1, z1)
+	zone.merge.roof_y = Vector2(y_low, y_high)
+
+static func material(kind: String) -> ShaderMaterial:
+	if not _mats.has(kind):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/roof_wear.gdshader") as Shader
+		var pal: Dictionary = (Palette.new().get_script() as GDScript).get_script_constant_map()
+		for k in COLORS:
+			m.set_shader_parameter(k, pal["TAR" if kind == "tar" else "RUST"] if k == "c_base" else pal[COLORS[k]])
+		var d: Dictionary = GameData.load_data("depot6/roofs")
+		for k in d["shader"]:
+			if not String(k).begins_with("_"):
+				m.set_shader_parameter(k, d["shader"][k])
+		m.set_shader_parameter("rust_roof", 1.0 if kind == "rust" else 0.0)
+		var chim := PackedVector3Array()
+		for c in GameData.load_data("depot6/buildings")["CHIMNEYS"]:
+			chim.append(Vector3(float(c[0]), float(c[1]), 0.0))
+		m.set_shader_parameter("chimney_n", mini(chim.size(), 4))
+		chim.resize(4)
+		m.set_shader_parameter("chimneys", chim)
+		_mats[kind] = m
+	return _mats[kind]
+
 # One roof per wall rectangle, by the item's kind in shells.json (default: flat 0.25 m slab).
 static func roof_for(zone: Depot6Zone, r: Dictionary, cfg: Dictionary) -> void:
 	var kind: Variant = Depot6Walls.lookup(cfg["roof"], r["id"])
@@ -10,11 +46,14 @@ static func roof_for(zone: Depot6Zone, r: Dictionary, cfg: Dictionary) -> void:
 		kind = "saw" if r["item"].get("roof", "") == "saw" else "flat"
 	var ck: Variant = Depot6Walls.lookup(cfg["roofColor"], r["id"])
 	var color: String = String(ck) if ck != null else String(cfg["roofColorDefault"])
+	color = key(zone, color)
 	match kind:
 		"saw": _saw(zone, r, color, cfg)
 		"gable": _gable(zone, r, color, cfg)
 		"none": pass  # the item builds its own roofs (odlewnia: depot6_foundry.gd)
-		_: zone.box(r["x0"], r["x1"], r["h"], r["h"] + float(cfg["roofFlatT"]), r["z0"], r["z1"], color, false)
+		_:
+			aim(zone, r["x0"], r["z0"], r["x1"], r["z1"], r["h"], r["h"] + float(cfg["roofFlatT"]))
+			zone.box(r["x0"], r["x1"], r["h"], r["h"] + float(cfg["roofFlatT"]), r["z0"], r["z1"], color, false)
 
 # Is this item under a shared group roof (shells.json roofGroups)? Then it gets no roof of its own.
 static func in_group(id: String, cfg: Dictionary) -> bool:
@@ -48,14 +87,16 @@ static func group_roofs(items: Array, zone_of: Callable, cfg: Dictionary) -> Arr
 			if not hit:
 				merged.append(q.duplicate())
 		var ck: Variant = Depot6Walls.lookup(cfg["roofColor"], String(g["id"]))
-		var color: String = String(ck) if ck != null else String(cfg["roofColorDefault"])
+		var color: String = key(zone, String(ck) if ck != null else String(cfg["roofColorDefault"]))
 		for m in merged:
 			var r := {"id": g["id"], "item": {}, "h": float(g["h"]), "T": float(cfg["wallT"]),
 				"x0": m["x0"], "x1": m["x1"], "z0": m["z0"], "z1": m["z1"]}
 			match String(g["kind"]):
 				"saw": _saw(zone, r, color, cfg, float(g.get("pitch", cfg["saw"]["pitch"])))
 				"gable": _gable(zone, r, color, cfg)
-				_: zone.box(r["x0"], r["x1"], r["h"], r["h"] + float(cfg["roofFlatT"]), r["z0"], r["z1"], color, false)
+				_:
+					aim(zone, r["x0"], r["z0"], r["x1"], r["z1"], r["h"], r["h"] + float(cfg["roofFlatT"]))
+					zone.box(r["x0"], r["x1"], r["h"], r["h"] + float(cfg["roofFlatT"]), r["z0"], r["z1"], color, false)
 			out.append(r)
 	return out
 
@@ -68,6 +109,7 @@ static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary
 	var t := float(cfg["roofFlatT"])
 	var h: float = r["h"]
 	var rise := float(sw["rise"])
+	aim(zone, r["x0"], r["z0"], r["x1"], r["z1"], h + t, h + rise)
 	var pts := PackedVector2Array([Vector2(r["z0"], h + t)])
 	for i in range(1, n + 1):
 		var z: float = r["z0"] + i * pitch
@@ -84,6 +126,7 @@ static func _gable(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictiona
 	var d: float = r["z1"] - r["z0"]
 	var y: float = r["h"]
 	var up := y + float(cfg["gableRise"])
+	aim(zone, r["x0"], r["z0"], r["x1"], r["z1"], y, up)
 	if d >= w:
 		zone.merge.extrude(PackedVector2Array([Vector2(r["x0"], y), Vector2(r["x1"], y), Vector2((r["x0"] + r["x1"]) * 0.5, up)]), "z", r["z0"], r["z1"], zone.palette_name(color))
 	else:
