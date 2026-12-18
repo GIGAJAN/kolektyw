@@ -1,15 +1,28 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://materials/js/tex/js_dirt.png" id="1_tex"]
+[ext_resource type="Shader" path="res://shaders/js_ground_wear.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/js/tex/js_dirt.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://materials/layers/tex/layer_noise.png" id="3_noise"]
 
-; JS-depot style ground (#483), painted in code. One tile = 4.0 m, world triplanar. Baked by tools/bake_js_ground.gd.
+; Outdoor ground (#587): calm tile + wear by world position. Baked by tools/bake_js_ground.gd.
 [resource]
-albedo_color = Color(1, 1, 1, 1)
-albedo_texture = ExtResource("1_tex")
-roughness = 0.9
-metallic_specular = 0.2
-uv1_scale = Vector3(0.250000, 0.250000, 0.250000)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 4.0
-uv1_world_triplanar = true
-texture_filter = 2
+shader = ExtResource("1_sh")
+shader_parameter/base_tex = ExtResource("2_tex")
+shader_parameter/noise_tex = ExtResource("3_noise")
+shader_parameter/tile_m = 4.0
+shader_parameter/texels_per_m = 40.0
+shader_parameter/macro_scale = 13.0
+shader_parameter/macro_amount = 0.12
+shader_parameter/macro_warm = 0.03
+shader_parameter/patch_scale = 7.0
+shader_parameter/speckle = 0.06
+shader_parameter/speckle_chance = 0.12
+shader_parameter/seed = 3.0
+shader_parameter/dark_strength = 1.0
+shader_parameter/dark_amount = 0.25
+shader_parameter/light_strength = 1.0
+shader_parameter/light_amount = 0.18
+shader_parameter/bare_strength = 0.0
+shader_parameter/wet_strength = 1.0
+shader_parameter/wet_threshold = 0.7
+shader_parameter/wet_dark = 0.3

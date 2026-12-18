@@ -41,6 +41,10 @@ func _initialize() -> void:
 				var sm := m as ShaderMaterial
 				if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("floor_wear.gdshader") or sm.get_shader_parameter("base_tex") == null or sm.get_shader_parameter("noise_tex") == null:
 					fails.append("%s must be a floor_wear ShaderMaterial with base_tex + noise_tex" % name)
+			elif base in ["js_asphalt", "js_ballast", "js_dirt", "js_mud", "js_grass_dull", "js_grass_dark", "js_grass_light"]:  # outdoor ground: js_ground_wear shader (#587)
+				var gm := m as ShaderMaterial
+				if gm == null or gm.shader == null or not gm.shader.resource_path.ends_with("js_ground_wear.gdshader") or gm.get_shader_parameter("base_tex") == null or gm.get_shader_parameter("noise_tex") == null or float(gm.get_shader_parameter("dark_strength")) <= 0.0:
+					fails.append("%s must be a js_ground_wear ShaderMaterial (wear by world position)" % name)
 			elif not (m is StandardMaterial3D) or (m as StandardMaterial3D).albedo_texture == null or not (m as StandardMaterial3D).uv1_world_triplanar:
 				fails.append("%s material not a textured world-triplanar one" % name)
 			if suffix == "":

@@ -14,7 +14,7 @@ const KINDS := {
 	"js_concrete_dark": {"pal": "CONCRETE_DARK", "base": "#5f5d56", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 5},
 	"js_plaster": {"pal": "PLASTER", "base": "#b5b1a0", "pattern": "slabs", "n": 160, "slab": 80, "cracks": 3},
 	# js_fence is baked by tools/bake_js_fence.gd (plain concrete for the PO-2 panel geometry, #487)
-	"js_asphalt": {"pal": "ASPHALT", "base": "#3e3e3a", "pattern": "asphalt", "n": 160, "cracks": 9},
+	"js_asphalt": {"pal": "ASPHALT", "base": "#3e3e3a", "pattern": "asphalt", "n": 160, "cracks": 3},
 	"js_ballast": {"pal": "BALLAST", "base": "#3a3d36", "pattern": "gravel", "n": 128},
 	"js_wood": {"pal": "WOOD", "base": "#5a4632", "pattern": "boards", "n": 128, "grime": true},
 	"js_wood_dark": {"pal": "WOOD_DARK", "base": "#41352a", "pattern": "boards", "n": 128, "grime": true},
@@ -25,6 +25,8 @@ const KINDS := {
 	"js_grass_light": {"pal": "GRASS_LIGHT", "base": "#434934", "pattern": "grass", "n": 160},
 	"js_floor": {"pal": "CONCRETE_DARK", "base": "#5f5d56", "pattern": "poured", "n": 160, "cracks": 3, "grime": true},
 }
+# Outdoor ground (#587): calm tile + shaders/js_ground_wear.gdshader (patches, wet spots, bare spots by world position).
+const GROUND_KINDS := ["js_asphalt", "js_ballast", "js_dirt", "js_mud", "js_grass_dull", "js_grass_dark", "js_grass_light"]
 const GRIME := {"_light": {"k": 0.5, "seed": 3}, "": {"k": 1.0, "seed": 7}, "_heavy": {"k": 1.6, "seed": 13}}
 var _s := 1
 var N := 160
@@ -42,6 +44,8 @@ func _initialize() -> void:
 			img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % name))
 			if kind == "js_floor":
 				_write_floor_material(name, suffix)
+			elif GROUND_KINDS.has(kind):
+				_write_ground_material(name)
 			else:
 				_write_material(name)
 			print("%-22s avg %s" % [name, _avg(img).to_html(false)])
@@ -177,7 +181,7 @@ func _fence(img: Image, base: Color, cracks: int, k: float) -> void:
 # Cracked dark tarmac: aggregate speckle, patched rectangles, many cracks, oil.
 func _asphalt(img: Image, base: Color, cracks: int) -> void:
 	_grain(img, base, 0.16)
-	for i in 5:  # repair patches, a touch different in tone
+	for i in 0:  # repair patches: now by position in the shader (#587)
 		var w := 12 + int(_rnd() * 30)
 		var h := 10 + int(_rnd() * 24)
 		var x0 := int(_rnd() * N)
@@ -191,8 +195,6 @@ func _asphalt(img: Image, base: Color, cracks: int) -> void:
 		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.18 + _rnd() * 0.12), 0.7)
 	for i in cracks:
 		_crack(img, _rnd() * N, _rnd() * N, 20 + int(_rnd() * 60), Color.html("#15150f"), base.lightened(0.12))
-	for i in 3:
-		_blob(img, _rnd() * N, _rnd() * N, 5 + _rnd() * 10, 4 + _rnd() * 7, Color.html("#1c1c19"), 0.4)
 
 # Ballast: tightly packed angular stones with a shadow edge.
 func _gravel(img: Image, base: Color) -> void:
@@ -205,8 +207,6 @@ func _gravel(img: Image, base: Color) -> void:
 		var c := Color(base.r * tone, base.g * tone, base.b * tone * (0.95 + _rnd() * 0.1))
 		_blob(img, cx + 1, cy + 1, r, r * 0.8, base.darkened(0.55), 0.8)  # shadow
 		_blob(img, cx, cy, r, r * 0.8, c, 1.0)
-	for i in 4:  # oily dark patches between the stones
-		_blob(img, _rnd() * N, _rnd() * N, 5 + _rnd() * 9, 3 + _rnd() * 5, Color.html("#1d1e1a"), 0.2)
 
 # Boards 16 px (0.4 m) wide with dark gaps, grain lines, knots, nails every 64 px (crateTexture/floorTexture).
 func _boards(img: Image, base: Color, k: float) -> void:
@@ -237,41 +237,21 @@ func _boards(img: Image, base: Color, k: float) -> void:
 
 func _dirt(img: Image, base: Color) -> void:
 	_grain(img, base, 0.14)
-	for i in 14:  # drier / damper ground
-		_blob(img, _rnd() * N, _rnd() * N, 8 + _rnd() * 20, 6 + _rnd() * 14, base.lightened(0.08) if _rnd() < 0.5 else base.darkened(0.12), 0.25)
 	for i in 160:  # pebbles
 		var c := base.lightened(0.15 + _rnd() * 0.3) if _rnd() < 0.7 else base.darkened(0.4)
 		_blend(img, int(_rnd() * N), int(_rnd() * N), c, 0.9)
 		if _rnd() < 0.4:
 			_blend(img, int(_rnd() * N) + 1, int(_rnd() * N), c, 0.9)
-	for i in 4:  # wheel ruts: long faint dark lines
-		_streak(img, int(_rnd() * N), int(_rnd() * N), 30 + _rnd() * 60, 2, 0.3, base.darkened(0.45))
 
 func _mud(img: Image, base: Color) -> void:
 	_grain(img, base, 0.12)
-	for i in 12:
-		_blob(img, _rnd() * N, _rnd() * N, 8 + _rnd() * 18, 5 + _rnd() * 10, base.darkened(0.3), 0.5)
-	for i in 8:  # wet sheen
-		_blob(img, _rnd() * N, _rnd() * N, 4 + _rnd() * 9, 2 + _rnd() * 4, Color.html("#4a4a45"), 0.3)
 	for i in 70:
 		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.35), 0.8)
 
-# Grass: noise, dry and brown patches, short blade strokes (depotGround.js createGround).
+# Grass: only a calm low-contrast grain; the blades are drawn by js_ground_wear.gdshader from world texels, so they never
+# repeat every 4 m (#587).
 func _grass(img: Image, base: Color) -> void:
-	_grain(img, base, 0.14)
-	for i in 16:
-		_blob(img, _rnd() * N, _rnd() * N, 9 + _rnd() * 22, 7 + _rnd() * 14, base.lightened(0.12) if _rnd() < 0.5 else base.darkened(0.18), 0.4)
-	for i in 4:  # bare dirt showing through
-		_blob(img, _rnd() * N, _rnd() * N, 4 + _rnd() * 8, 3 + _rnd() * 5, Color.html("#5b5443"), 0.4)
-	for i in 700:  # blades
-		var x := int(_rnd() * N)
-		var y := int(_rnd() * N)
-		var h := 2 + int(_rnd() * 3)
-		var c := base.lightened(0.18 + _rnd() * 0.2) if _rnd() < 0.6 else base.darkened(0.35)
-		for j in h:
-			_blend(img, x, y - j, c, 0.85)
-	for i in 30:  # dry yellowish stalks
-		_blend(img, int(_rnd() * N), int(_rnd() * N), Color.html("#6b6a46"), 0.7)
+	_grain(img, base, 0.1)
 
 func _normalise(img: Image, want_lum: float) -> void:
 	var f := want_lum / maxf(_avg(img).get_luminance(), 0.001)
@@ -323,6 +303,36 @@ func _write_floor_material(name: String, suffix: String) -> void:
 				c = c.lightened(float(fl["dustLighten"]))
 			t += "shader_parameter/%s = Color(%f, %f, %f, 1)\n" % [u, c.r, c.g, c.b]
 		elif key != "dustLighten":
+			t += "shader_parameter/%s = %s\n" % [u, str(float(v))]
+	var f := FileAccess.open(DIR + "%s.tres" % name, FileAccess.WRITE)
+	f.store_string(t)
+	f.close()
+
+# Outdoor ground material (#587): js_ground_wear shader on the calm tile; common numbers + per-kind overrides from
+# data/wear_layers.json "ground"; colours by Palette name.
+func _write_ground_material(name: String) -> void:
+	var g: Dictionary = GameData.load_data("wear_layers")["ground"]
+	var pal := (Palette.new().get_script() as GDScript).get_script_constant_map()
+	var vals := {}
+	for key in g:
+		if key not in ["_comment", "kinds", "tileM"]:
+			vals[key] = g[key]
+	for key in g["kinds"][name]:
+		vals[key] = g["kinds"][name][key]
+	var t := "[gd_resource type=\"ShaderMaterial\" format=3]\n\n"
+	t += "[ext_resource type=\"Shader\" path=\"res://shaders/js_ground_wear.gdshader\" id=\"1_sh\"]\n"
+	t += "[ext_resource type=\"Texture2D\" path=\"%stex/%s.png\" id=\"2_tex\"]\n" % [DIR, name]
+	t += "[ext_resource type=\"Texture2D\" path=\"res://materials/layers/tex/layer_noise.png\" id=\"3_noise\"]\n\n"
+	t += "; Outdoor ground (#587): calm tile + wear by world position. Baked by tools/bake_js_ground.gd.\n"
+	t += "[resource]\nshader = ExtResource(\"1_sh\")\nshader_parameter/base_tex = ExtResource(\"2_tex\")\nshader_parameter/noise_tex = ExtResource(\"3_noise\")\n"
+	t += "shader_parameter/tile_m = %s\n" % str(N / PX_PER_M)
+	for key in vals:
+		var v: Variant = vals[key]
+		var u := (key as String).to_snake_case()
+		if v is String:
+			var c: Color = pal[v]
+			t += "shader_parameter/%s = Color(%f, %f, %f, 1)\n" % [u, c.r, c.g, c.b]
+		else:
 			t += "shader_parameter/%s = %s\n" % [u, str(float(v))]
 	var f := FileAccess.open(DIR + "%s.tres" % name, FileAccess.WRITE)
 	f.store_string(t)
