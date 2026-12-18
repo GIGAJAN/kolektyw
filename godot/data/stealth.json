@@ -31,8 +31,9 @@
       48
     ],
     "below": 14,
-    "opacityCalm": 0.6,
-    "opacitySeen": 1,
+    "opacityCalm": 0.25,
+    "opacitySeen": 0.45,
+    "fade": 0.2,
     "calmOpen": 0.45,
     "calmOpenLight": 0.2,
     "slitOpen": 0.12,
@@ -61,7 +62,7 @@
     "rimFlash": 0.4,
     "jitterEvery": 0.4,
     "jitterOneIn": 9,
-    "_comment": "Godot port (#526): calmDark / calmLit / calmCurve = how open the eye is with no guard to compare with (a dark crouch is a slit, a torch or lamp opens it: open = calmDark + (calmLit - calmDark) x visibility^calmCurve); torchBeam = the pupil shrinks to this share when your own torch is on (a bright light in the eyes); offPlaces = scenes whose file name contains one of these show no eye (the cellar and courtyard are not raids).",
+    "_comment": "Godot port (#526): opacityCalm / opacitySeen = how see-through the eye is (almost invisible: it is only a hint while you crouch; the eye is shown only while crouched and fades in or out over fade seconds, like a lid that opens slowly); calmDark / calmLit / calmCurve = how open the eye is with no guard to compare with (a dark crouch is a slit, a torch or lamp opens it: open = calmDark + (calmLit - calmDark) x visibility^calmCurve); torchBeam = the pupil shrinks to this share when your own torch is on (a bright light in the eyes); offPlaces = scenes whose file name contains one of these show no eye (the cellar and courtyard are not raids).",
     "calmDark": 0.15,
     "calmLit": 0.85,
     "calmCurve": 0.6,
@@ -73,15 +74,25 @@
     ]
   },
   "NOISE_BAR": {
-    "_comment": "The sneaking noise bar (#545, scripts/noise_bar.gd): shown only while you are crouched. size = [width, height] in screen pixels; below = pixels under the crosshair (under the eye); fade = seconds to fade in or out (a quick, not abrupt, change when you crouch or stand); smooth = how fast the fill follows your noise (per second); tickWidth = pixels of the thresholds' ticks; dogStale = seconds after which a dog that stopped telling the bar is forgotten (it was freed, or you stopped sneaking); blinkHz = blinks per second of the little dog when it hears you (an ear twitching); dogUnit = pixel size of one box of the little dog; fontSize = size of the number on the bar.",
+    "_comment": "The noise bar (#545, scripts/noise_bar.gd): top-left corner, on in every raid. size = [width, height] in screen pixels; corner = [x, y] pixels from the top-left of the screen (x = a small margin, y = just under the world-clock tape, which fills the first 48 px); label = the tiny word on the bar (what it measures); fade = seconds to fade in when a raid starts; smooth = how fast the fill follows your noise (per second); tickWidth = pixels of the thresholds' ticks; dogStale = seconds after which a dog that stopped telling the bar is forgotten (it was freed, or you stopped sneaking); blinkHz = blinks per second of the little dog when it hears you (an ear twitching); dogUnit = pixel size of one box of the little dog; fontSize = size of the number on the bar.",
     "size": [160, 16],
-    "below": 78,
+    "corner": [16, 58],
+    "label": "HAŁAS",
     "fade": 0.2,
     "smooth": 14,
     "tickWidth": 2,
     "dogStale": 0.6,
     "blinkHz": 3,
     "dogUnit": 3,
+    "fontSize": 12
+  },
+  "VIS_BAR": {
+    "_comment": "The visibility bar (scripts/visibility_bar.gd): right under the noise bar, same look. size = [width, height] in pixels (same as the noise bar so they line up); gap = pixels between the two bars; label = the tiny word on the bar; smooth = how fast the fill follows your visibility (per second); tickWidth = pixels of the guard's tick (the level at which the nearest guard's eyes would just see you: in real life how bright and big you must look against the dark at his distance); fontSize = size of the number on the bar.",
+    "size": [160, 16],
+    "gap": 12,
+    "label": "WIDOCZNOŚĆ",
+    "smooth": 14,
+    "tickWidth": 2,
     "fontSize": 12
   },
   "FALL": {

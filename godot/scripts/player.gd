@@ -20,6 +20,7 @@ const LadderScript := preload("res://scripts/player_ladder.gd")
 const PlayerStealthScript := preload("res://scripts/player_stealth.gd")
 const StealthEyeScript := preload("res://scripts/stealth_eye.gd")
 const NoiseBarScript := preload("res://scripts/noise_bar.gd")
+const VisibilityBarScript := preload("res://scripts/visibility_bar.gd")
 const ThrowingScript := preload("res://scripts/throwing.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
@@ -149,10 +150,14 @@ func _setup_interaction() -> void:
 	eye.name = "StealthEye"
 	add_child(eye)
 	eye.setup(stealth)
-	var noise_bar := NoiseBarScript.new()   # only while crouched: your noise, the guard's and the dog's hearing ticks, the dog's nose (#545)
+	var noise_bar := NoiseBarScript.new()   # top-left, always on: your noise, the guard's and the dog's hearing ticks, the dog's nose (#545)
 	noise_bar.name = "NoiseBar"
 	add_child(noise_bar)
 	noise_bar.setup(stealth)
+	var vis_bar := VisibilityBarScript.new()   # top-left under the noise bar: your visibility and the guard's eyes tick
+	vis_bar.name = "VisibilityBar"
+	add_child(vis_bar)
+	vis_bar.setup(stealth)
 	var throwing := ThrowingScript.new()   # hold Q: a stone in the hand, let go: it flies and lures a guard (#323)
 	throwing.name = "Throwing"
 	throwing.setup(self, _camera)

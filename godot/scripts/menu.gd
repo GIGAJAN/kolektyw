@@ -253,10 +253,15 @@ func _home() -> void:
 	var first: Button
 	if _mode == "title":
 		_heading()
-		var saved: bool = get_node("/root/GameState").has_save()
+		var gs := get_node("/root/GameState")
+		var guest: bool = gs.net_guest   # a guest plays in the host's cellar: New game would wipe it (#567)
+		var saved: bool = gs.has_save() or guest
 		first = _button(_cfg["buttons"]["newGame"], _on_new, not saved)
+		first.disabled = guest
 		var cont := _button(_cfg["buttons"]["continue"], _on_continue, saved)
 		cont.disabled = not saved
+		if guest:
+			_note(String(_cfg["texts"]["guestNoNew"]), 15, "paper", 1.2, 10, 61)
 		_button(_cfg["buttons"]["friends"], _friends_screen, false)
 		_button(_cfg["buttons"]["settings"], _settings_screen, false)
 		_button(_cfg["buttons"]["keys"], _keys_screen, false)
@@ -335,6 +340,8 @@ func _friends_screen() -> void:
 
 func _on_new() -> void:
 	var gs := get_node("/root/GameState")
+	if gs.net_guest:
+		return
 	if gs.has_save():
 		_confirm_new()
 	else:
@@ -351,6 +358,8 @@ func _confirm_new() -> void:
 
 func _start_new() -> void:
 	var gs := get_node("/root/GameState")
+	if gs.net_guest:
+		return   # never wipe the host's cellar from a guest's menu (net_state.gd would send "minus everything")
 	DirAccess.remove_absolute(SAVE_PATH_ABS())
 	gs.reset_state()
 	_close()

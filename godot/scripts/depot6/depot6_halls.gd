@@ -83,11 +83,11 @@ static func build(cells: Depot6Cells, tracks: Array, lv: Dictionary, lh: Diction
 		var skipped: Array = []
 		var count := 0
 		for p0 in hall["props"]:
-			for p in _expand(p0):
+			for p in expand(p0):
 				var fp := Depot6HallParts.footprint(p, defs, fl)
 				var r: Rect2 = fp[0]
 				if r.size != Vector2.ZERO:
-					var why := _why_not(r, float(fp[1]), inner, outs, walks, placed, float(data["headroom"]), data["keepOut"])
+					var why := why_not(r, float(fp[1]), inner, outs, walks, placed, float(data["headroom"]), data["keepOut"])
 					if why != "":
 						skipped.append("%s at %.1f,%.1f: %s" % [p["k"], p["x"], p["z"], why])
 						continue
@@ -125,7 +125,7 @@ static func build(cells: Depot6Cells, tracks: Array, lv: Dictionary, lh: Diction
 	return res
 
 # Repeats: {"rep": n, "step": m} lays n copies along the prop's own axis (x or z).
-static func _expand(p: Dictionary) -> Array:
+static func expand(p: Dictionary) -> Array:
 	var n := int(p.get("rep", 1))
 	if n <= 1:
 		return [p]
@@ -140,7 +140,7 @@ static func _expand(p: Dictionary) -> Array:
 		out.append(q)
 	return out
 
-static func _why_not(r: Rect2, top: float, inner: Rect2, outs: Array, walks: Array, placed: Array[Rect2], headroom: float, k: Dictionary) -> String:
+static func why_not(r: Rect2, top: float, inner: Rect2, outs: Array, walks: Array, placed: Array[Rect2], headroom: float, k: Dictionary) -> String:
 	if not inner.encloses(r):
 		return "outside the hall"
 	for o in outs:

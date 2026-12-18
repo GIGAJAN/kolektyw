@@ -106,13 +106,23 @@ static func build(zone: Depot6Zone, cells: Depot6Cells, rects_by_id: Dictionary,
 				var r: Dictionary = it["rect"]
 				rects.append(Rect2(r["x0"], r["z0"], r["x1"] - r["x0"], r["z1"] - r["z0"]))
 				zones.append(zone)
+		var no_bed := -1  # rect index of a "flushX" stretch (the wagon weighbridge plate, #508): flush rails, no bed (the plate is drawn instead)
+		if tr.has("flushX"):
+			var fx: Array = tr["flushX"]
+			rects.append(Rect2(float(fx[0]), pts[0].y - 3.0, float(fx[1]) - float(fx[0]), 6.0))
+			zones.append(zone)
+			no_bed = rects.size() - 1
+		var pit: Variant = null  # an inspection pit under a track in the loco shed: the bed must not cover it
+		if tr.has("pit") and host == null:
+			var pd: Dictionary = tr["pit"]
+			pit = Rect2(float(pd["x0"]), pts[0].y - float(pd["half"]), float(pd["x1"]) - float(pd["x0"]), 2.0 * float(pd["half"]))
 		var flush_all := host != null
 		var narrow: bool = tr.get("narrow", false)
 		for piece in split(pts, rects):
 			var ri: int = piece["ri"]
 			var z: Depot6Zone = zone if ri < 0 else zones[ri]
 			var flush := flush_all or ri >= 0
-			runs += _piece(z, piece["pts"], flush, z == zone, narrow, tc)
+			runs += _piece(z, piece["pts"], flush, z == zone and ri != no_bed, narrow, tc, pit)
 		if tr.has("stop"):
 			var end_pt: Vector2 = pts[-1] if tr["stop"] == "end" else pts[0]
 			var next_pt: Vector2 = pts[-2] if tr["stop"] == "end" else pts[1]
@@ -126,7 +136,7 @@ static func build(zone: Depot6Zone, cells: Depot6Cells, rects_by_id: Dictionary,
 	return {"runs": runs, "stops": stops}
 
 # One piece of a polyline: straight runs are merged, curves keep their segments. Returns the runs emitted.
-static func _piece(zone: Depot6Zone, pts: PackedVector2Array, flush: bool, with_bed: bool, narrow: bool, tc: Dictionary) -> int:
+static func _piece(zone: Depot6Zone, pts: PackedVector2Array, flush: bool, with_bed: bool, narrow: bool, tc: Dictionary, pit: Variant = null) -> int:
 	var runs := 0
 	var start := pts[0]
 	var dir := (pts[1] - pts[0]).normalized()
@@ -134,27 +144,49 @@ static func _piece(zone: Depot6Zone, pts: PackedVector2Array, flush: bool, with_
 		var cur := pts[i - 1]
 		var nxt := (pts[i] - cur).normalized()
 		if absf(dir.cross(nxt)) > float(tc["collinearEps"]) or dir.dot(nxt) < 0.0:
-			_run(zone, start, cur, flush, with_bed, narrow, tc)
+			_run(zone, start, cur, flush, with_bed, narrow, tc, pit)
 			runs += 1
 			start = cur
 			dir = nxt
-	_run(zone, start, pts[-1], flush, with_bed, narrow, tc)
+	_run(zone, start, pts[-1], flush, with_bed, narrow, tc, pit)
 	if not flush:
 		_sleepers(zone, pts, tc)
 	return runs + 1
 
-static func _run(zone: Depot6Zone, a: Vector2, b: Vector2, flush: bool, with_bed: bool, narrow: bool, tc: Dictionary) -> void:
+static func _run(zone: Depot6Zone, a: Vector2, b: Vector2, flush: bool, with_bed: bool, narrow: bool, tc: Dictionary, pit: Variant = null) -> void:
 	var y0: float
 	if flush:
 		y0 = float(tc["flushRailY0"])
 		if with_bed:  # inside a hall the bed would sit under the floor (0.10): not drawn there
-			zone.strip(a.x, a.y, b.x, b.y, float(tc["bedWNarrow"] if narrow else tc["bedW"]), 0.0, float(tc["bedTop"]), "concrete")
+			_bed(zone, a, b, float(tc["bedWNarrow"] if narrow else tc["bedW"]), float(tc["bedTop"]), pit)
 	else:
 		y0 = float(tc["railY0"])
 		zone.strip(a.x, a.y, b.x, b.y, float(tc["ballastW"]), 0.0, float(tc["ballastTop"]), Depot6Ground.GROUND)
 	var side := (b - a).orthogonal().normalized() * (float(tc["gauge"]) / 2.0)
 	for sg in [1.0, -1.0]:
 		zone.strip(a.x + side.x * sg, a.y + side.y * sg, b.x + side.x * sg, b.y + side.y * sg, float(tc["railW"]), y0, float(tc["railTop"]), "rail")
+
+# The concrete bed of a flush track; over a pit (Rect2, the track runs along x) it is two strips either side of the opening.
+static func _bed(zone: Depot6Zone, a: Vector2, b: Vector2, w: float, top: float, pit: Variant) -> void:
+	if pit == null or absf(a.y - b.y) > 1e-6:
+		zone.strip(a.x, a.y, b.x, b.y, w, 0.0, top, "concrete")
+		return
+	var p: Rect2 = pit
+	var lo := minf(a.x, b.x)
+	var hi := maxf(a.x, b.x)
+	var in0 := clampf(p.position.x, lo, hi)
+	var in1 := clampf(p.end.x, lo, hi)
+	if in1 - in0 < 1e-6:
+		zone.strip(a.x, a.y, b.x, b.y, w, 0.0, top, "concrete")
+		return
+	for seg in [[lo, in0], [in1, hi]]:
+		if seg[1] - seg[0] > 1e-6:
+			zone.strip(seg[0], a.y, seg[1], a.y, w, 0.0, top, "concrete")
+	var half := p.size.y * 0.5
+	var side_w := w * 0.5 - half
+	if side_w > 0.0:
+		for sg in [-1.0, 1.0]:
+			zone.strip(in0, a.y + sg * (half + side_w * 0.5), in1, a.y + sg * (half + side_w * 0.5), side_w, 0.0, top, "concrete")
 
 # Sleepers every sleeperStep metres along the polyline, turned across the local direction.
 static func _sleepers(zone: Depot6Zone, pts: PackedVector2Array, tc: Dictionary) -> void:

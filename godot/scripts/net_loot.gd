@@ -1,0 +1,355 @@
+# Shared loot in a joint raid (#568, M3), a child of the Net autoload ("Net/NetLoot"; RPCs need the same path on every peer).
+# Online, inside a joint raid (net_raid.gd raid_place != ""), the building is one world:
+#   1. Taking a piece (pickup_item.gd, cable_run.gd): the player asks the HOST; the first request wins. The winner gets
+#      the piece into his own bag (the bag stays his own), everybody else loses it from the floor (and the loser of a
+#      race hears "ktos byl szybszy"). The host remembers what was taken in this raid.
+#   2. Dropping a piece from the bag (pickup_spawner.gd spawn_dropped): it appears for everybody at the same spot.
+#      Each drop gets an id that is unique in the room (the save's own "d1", "d2" would clash between two bags).
+# Messages go guest -> host -> everybody, never guest to guest. Offline (or outside a joint raid) shared() is null and
+# the pickups behave exactly as before. Tests set net_loot on a pickup or call ask() / announce_drop() directly.
+class_name NetLoot
+extends Node
+
+const GameData := preload("res://scripts/game_data.gd")
+const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
+
+var spawner_fn: Callable   # (place_id: String) -> the PickupSpawner for drops in the building I am in (null = none); tests replace it
+var respawn_fn: Callable   # (place_id: String, spot_id: String) -> put a spot of the building's list back on my floor; tests replace it
+var last_message := ""     # the latest "too slow" note (tests read it)
+
+var _net: Node
+var _items := {}           # "place|spot" -> the floor node (pickup_item.gd / cable_run.gd) so the answers find it
+var _taken := {}           # host only: "place|spot" -> id of the player who got it this raid
+var _grants := {}          # host only: "place|spot" -> {t, item, entry}: what was handed out (to give it back if the winner loses it)
+var _pending := {}         # keys I asked for and have no answer to yet: one piece at a time keeps the bag check honest
+var _uid_n := -1           # -1 = not scanned yet (see claim_uid)
+const GRANT_WINDOW_MS := 1000
+var _salt := ""            # short random part per launch, so a restarted host never repeats an old id
+
+func setup(net: Node) -> void:
+	_net = net
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	spawner_fn = _default_spawner
+	respawn_fn = _default_respawn
+	_salt = "%04x" % (randi() & 0xFFFF)
+	net.left_room.connect(func(_r): _reset())
+	net.player_left.connect(_on_player_left)
+
+## The NetLoot a floor piece must use, or null when it should behave as offline (no room, not in a joint raid).
+## A piece may carry its own `net_loot` (tests); otherwise the Net autoload's.
+static func shared(node: Node) -> NetLoot:
+	var own: Variant = node.get("net_loot")
+	if own != null:
+		return own as NetLoot
+	var net := node.get_node_or_null("/root/Net")
+	if net == null or not net.online or net.loot == null or net.raid == null or net.raid.raid_place == "":
+		return null
+	return net.loot as NetLoot
+
+func is_host() -> bool:
+	return _net.is_host
+
+static func key_of(place_id: String, spot_id: String) -> String:
+	return place_id + "|" + spot_id
+
+## A floor piece announces itself so the answers can find it. Called by the piece in _ready.
+func register(node: Node) -> void:
+	var k := key_of(String(node.get("place_id")), String(node.get("spot_id")))
+	_items[k] = node
+	node.tree_exited.connect(func():
+		if _items.get(k) == node:
+			_items.erase(k))
+
+# ---- 1. taking ----
+
+## The player pressed E on a piece. True = the request is on its way (the caller does nothing more; the answer
+## calls net_take() or net_gone() on the piece). False = the bag would not hold it: the caller plays its usual refusal.
+func ask(node: Node) -> bool:
+	var item_id := String(node.get("item_id"))
+	if not get_node("/root/GameState").bag_fits(item_id):
+		return false
+	if not _pending.is_empty():
+		return true   # still waiting for the last answer
+	register(node)
+	var place_id := String(node.get("place_id"))
+	var spot_id := String(node.get("spot_id"))
+	var dropped := bool(node.get("dropped"))   # only a hint for my own answer: the host works it out himself
+	_pending[key_of(place_id, spot_id)] = true
+	if _net.is_host:
+		_server_take(1, place_id, spot_id, dropped)
+	else:
+		_take.rpc_id(1, place_id, spot_id, dropped)
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func _take(place_id: String, spot_id: String, dropped: bool) -> void:
+	if _net.is_host:
+		_server_take(multiplayer.get_remote_sender_id(), place_id, spot_id, dropped)
+
+func _server_take(id: int, place_id: String, spot_id: String, claimed_dropped: bool) -> void:
+	if not _net.players.has(id):
+		return
+	var k := key_of(place_id, spot_id)
+	var gs := get_node("/root/GameState")
+	# Whether it is a drop and what it is comes from the host's own world, never from what the guest says.
+	var entry := _find_drop(gs, place_id, spot_id)
+	var is_drop := not entry.is_empty()
+	var item := String(entry.get("item", "")) if is_drop else _spot_item(place_id, spot_id)
+	# Taken this raid, or (a spot from the building's list) already picked in the host's world: not any more.
+	var ok: bool = _net.raid != null and _net.raid.raid_place == place_id and item != "" and not _taken.has(k) \
+			and (is_drop or id == 1 or not gs.is_picked(place_id, spot_id))
+	if ok:
+		_taken[k] = id
+		_grants[k] = {"t": Time.get_ticks_msec(), "item": item, "entry": entry}
+	var flag: bool = is_drop if ok else claimed_dropped
+	_answer(id, place_id, spot_id, flag, ok)
+	if not ok:
+		return
+	for other in _net.players:
+		if other != id:
+			_answer(other, place_id, spot_id, flag, false)   # for the others it is simply gone
+
+# A copy of my save's drop with this id ({} = none).
+func _find_drop(gs: Node, place_id: String, uid: String) -> Dictionary:
+	for e in gs.dropped_in(place_id):
+		if String(e.get("uid", "")) == uid:
+			return (e as Dictionary).duplicate(true)
+	return {}
+
+# The item lying at a spot of a building's list (pickups.json, depot 6 loot and stones); "" = no such spot.
+static func _spot_item(place_id: String, spot_id: String) -> String:
+	for file in ["pickups", "depot6/loot", "depot6/stones"]:
+		for p in GameData.load_data(file).get(place_id, []):
+			if String(p["id"]) == spot_id:
+				return String(p["item"])
+	return ""
+
+# One answer to one player: ok = "yours", otherwise "gone". The host's own is handled at once.
+func _answer(id: int, place_id: String, spot_id: String, dropped: bool, ok: bool) -> void:
+	if id == 1:
+		_on_answer(place_id, spot_id, dropped, ok)
+	else:
+		_answer_rpc.rpc_id(id, place_id, spot_id, dropped, ok)
+
+@rpc("authority", "call_remote", "reliable")
+func _answer_rpc(place_id: String, spot_id: String, dropped: bool, ok: bool) -> void:
+	_on_answer(place_id, spot_id, dropped, ok)
+
+func _on_answer(place_id: String, spot_id: String, dropped: bool, ok: bool) -> void:
+	var k := key_of(place_id, spot_id)
+	var node: Node = _items.get(k)
+	var asked := _pending.erase(k)   # "gone" for a piece I asked for = I lost the race; for a bystander there is nothing to say
+	if node == null or not is_instance_valid(node) or node.is_queued_for_deletion():
+		if ok:
+			_give_back_to_host(place_id, spot_id)   # it is mine but there is nothing here to take
+		else:
+			_forget(place_id, spot_id, dropped)   # not on my floor: keep my save in line anyway
+		return
+	if ok:
+		# net_take() says false when the bag did not take it after all: the piece must not vanish for everybody.
+		if node.call("net_take") == false:
+			_give_back_to_host(place_id, spot_id)
+	else:
+		node.call("net_gone")
+		if asked:
+			_note("lootTooSlow")
+
+# What the world looks like now in my save: the piece is gone for good.
+func _forget(place_id: String, spot_id: String, dropped: bool) -> void:
+	var gs := get_node("/root/GameState")
+	if dropped:
+		gs.remove_dropped(place_id, spot_id)
+	else:
+		gs.mark_picked(place_id, spot_id)
+
+func _note(key: String) -> void:
+	var t: String = _net.text(key)
+	last_message = t
+	var places := get_node_or_null("/root/Places")
+	if places != null and places.has_method("show_note") and DisplayServer.get_name() != "headless":
+		places.show_note(t, 3.0)
+
+# ---- 2. dropping ----
+
+## A piece of mine is about to be thrown on the floor: give it an id nobody else in the room has: "n<my id>_<launch>_<n>".
+## The host's id is always 1 and his drops are saved, so the counter starts above the highest saved one of mine.
+## Changes the entry in place (it is the very dictionary in my save's "dropped" list, so picking it up again finds it).
+func claim_uid(entry: Dictionary) -> void:
+	var prefix := "n%d_" % _net.my_id()
+	if _uid_n < 0:
+		_uid_n = 0
+		for list in (get_node("/root/GameState").state["dropped"] as Dictionary).values():
+			for e in list:
+				var uid := String(e.get("uid", ""))
+				if uid.begins_with(prefix):
+					_uid_n = maxi(_uid_n, int(uid.get_slice("_", uid.get_slice_count("_") - 1)))
+	_uid_n += 1
+	entry["uid"] = "%s%s_%d" % [prefix, _salt, _uid_n]
+
+## Tells the room about my drop (the entry already has its unique id).
+func announce_drop(place_id: String, entry: Dictionary) -> void:
+	if _net.is_host:
+		_relay_drop(1, place_id, entry)
+	else:
+		_drop_up.rpc_id(1, place_id, entry)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _drop_up(place_id: String, entry: Variant) -> void:
+	if not _net.is_host:
+		return
+	var from := multiplayer.get_remote_sender_id()
+	if _net.players.has(from) and _valid_drop(from, place_id, entry):
+		_relay_drop(from, place_id, _clean(entry))
+
+# A guest's drop must be a new piece with a number of his own, in the building the raid is in.
+func _valid_drop(from: int, place_id: String, entry: Variant) -> bool:
+	if not entry is Dictionary or not _valid_entry(entry):
+		return false
+	var uid: Variant = (entry as Dictionary)["uid"]
+	return uid is String and (uid as String).begins_with("n%d_" % from) and (uid as String).length() <= 40 \
+			and _net.raid != null and _net.raid.raid_place == place_id \
+			and _find_drop(get_node("/root/GameState"), place_id, uid).is_empty()
+
+# Only the three known fields travel on (nothing extra a guest tucked in).
+static func _clean(entry: Dictionary) -> Dictionary:
+	var pos: Array = entry["pos"]
+	return {"uid": String(entry["uid"]), "item": String(entry["item"]), "pos": [float(pos[0]), float(pos[1]), float(pos[2])]}
+
+func _relay_drop(from: int, place_id: String, entry: Dictionary) -> void:
+	if not _valid_entry(entry):
+		return
+	if from != 1:
+		_show_drop(place_id, entry)
+	for other in _net.players:
+		if other != from and other != 1:
+			_drop_down.rpc_id(other, place_id, entry)
+
+@rpc("authority", "call_remote", "reliable")
+func _drop_down(place_id: String, entry: Variant) -> void:
+	if entry is Dictionary and _valid_entry(entry):
+		_show_drop(place_id, entry)
+
+static func _valid_entry(entry: Dictionary) -> bool:
+	var items: Dictionary = GameData.load_data("items")["ITEMS"]
+	var pos: Variant = entry.get("pos")
+	if not (entry.get("uid") is String and entry.get("item") is String and items.has(entry["item"]) \
+			and pos is Array and (pos as Array).size() == 3):
+		return false
+	for c in pos:
+		if not (c is float or c is int) or not is_finite(float(c)):
+			return false
+	return true
+
+# A friend's drop lands in my save always, and on my floor only when I am standing in that building.
+func _show_drop(place_id: String, entry: Dictionary) -> void:
+	var gs := get_node("/root/GameState")
+	# The spawner first: a fresh one puts my saved drops out in its _ready, and this one must not be there twice.
+	var spawner: Node = spawner_fn.call(place_id)
+	var d: Dictionary = gs.state["dropped"]
+	if not d.has(place_id):
+		d[place_id] = []
+	if _find_drop(gs, place_id, String(entry["uid"])).is_empty():
+		(d[place_id] as Array).append(entry)
+	if spawner != null:
+		spawner.spawn_dropped(entry, false)
+
+func _here(place_id: String) -> bool:
+	var places := get_node_or_null("/root/Places")
+	return places != null and String(places.get("current")) == place_id
+
+func _default_spawner(place_id: String) -> Node:
+	var scene := get_tree().current_scene
+	if scene == null or not _here(place_id):   # never a spawner of the raid's building inside another place
+		return null
+	var sp := scene.get_node_or_null("Pickups")
+	if sp == null:   # a place without floor items yet (as bag_window.gd does)
+		sp = PickupSpawnerScript.new()
+		sp.name = "Pickups"
+		sp.place_id = place_id
+		scene.add_child(sp)
+	return sp
+
+# ---- 3. giving back ----
+# A grant can come to nothing: the winner's piece is already gone from his floor, his bag refuses it, or he drops out
+# of the room at that moment. Then the host clears it and the piece lies there again for everybody.
+
+func _give_back_to_host(place_id: String, spot_id: String) -> void:
+	if _net.is_host:
+		_server_give_back(1, place_id, spot_id)
+	else:
+		_give_back.rpc_id(1, place_id, spot_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _give_back(place_id: String, spot_id: String) -> void:
+	if _net.is_host:
+		_server_give_back(multiplayer.get_remote_sender_id(), place_id, spot_id)
+
+func _server_give_back(id: int, place_id: String, spot_id: String) -> void:
+	var k := key_of(place_id, spot_id)
+	if _taken.get(k, -1) == id:   # only the one who was given it can give it back
+		_release(place_id, spot_id)
+
+# The piece is free again: forget the grant and put it back on every floor (the host's own save and floor too).
+func _release(place_id: String, spot_id: String) -> void:
+	var k := key_of(place_id, spot_id)
+	var entry: Dictionary = (_grants.get(k, {}) as Dictionary).get("entry", {})
+	_taken.erase(k)
+	_grants.erase(k)
+	_on_respawn(place_id, spot_id, entry)
+	for other in _net.players:
+		if other != 1:
+			_respawn_rpc.rpc_id(other, place_id, spot_id, entry)
+
+@rpc("authority", "call_remote", "reliable")
+func _respawn_rpc(place_id: String, spot_id: String, entry: Variant) -> void:
+	if entry is Dictionary and (entry.is_empty() or _valid_entry(entry)):
+		_on_respawn(place_id, spot_id, entry)
+
+# entry = {} for a spot of the building's list, otherwise the dropped piece itself.
+func _on_respawn(place_id: String, spot_id: String, entry: Dictionary) -> void:
+	var gs := get_node("/root/GameState")
+	var live: Node = _items.get(key_of(place_id, spot_id))
+	var on_floor: bool = live != null and is_instance_valid(live) and not live.is_queued_for_deletion()
+	if entry.is_empty():
+		var picked: Array = (gs.state["picked"] as Dictionary).get(place_id, [])
+		picked.erase(spot_id)
+		if not on_floor:
+			respawn_fn.call(place_id, spot_id)
+		return
+	var spawner: Node = spawner_fn.call(place_id) if not on_floor else null   # before the save changes (see _show_drop)
+	var d: Dictionary = gs.state["dropped"]
+	if not d.has(place_id):
+		d[place_id] = []
+	if _find_drop(gs, place_id, String(entry["uid"])).is_empty():
+		(d[place_id] as Array).append(entry)
+	if spawner != null:
+		spawner.spawn_dropped(entry, false)
+
+func _default_respawn(place_id: String, spot_id: String) -> void:
+	var scene := get_tree().current_scene
+	if scene == null or not _here(place_id):
+		return
+	for ch in scene.get_children():
+		if ch.has_method("respawn_spot") and ch.get("place_id") == place_id and ch.respawn_spot(spot_id):
+			return
+
+# A friend left right after being given a piece: it was probably lost on the way (the 1 s window is the host's guess).
+func _on_player_left(id: int) -> void:
+	if not _net.is_host:
+		return
+	var now := Time.get_ticks_msec()
+	for k in _taken.keys():
+		if _taken[k] == id and now - int((_grants.get(k, {}) as Dictionary).get("t", 0)) < GRANT_WINDOW_MS:
+			var parts := String(k).split("|")
+			_release(parts[0], parts[1])
+
+func _process(_delta: float) -> void:
+	# A new raid starts with a clean list of what was taken.
+	if _net != null and _net.is_host and not _taken.is_empty() and _net.raid != null and _net.raid.raid_place == "":
+		_taken.clear()
+		_grants.clear()
+
+func _reset() -> void:
+	_taken.clear()
+	_grants.clear()
+	_pending.clear()
