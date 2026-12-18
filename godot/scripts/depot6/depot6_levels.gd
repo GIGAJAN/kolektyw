@@ -34,11 +34,13 @@ static func holes(lv: Dictionary, tracks: Array) -> Dictionary:
 	return {"all": all, "open": open}
 
 # Holes cut into the ceiling of the back rooms (the antresola): stairs up that stand inside `r`.
-static func stairs_in(lv: Dictionary, r: Rect2) -> Array:
+# Stair rects that open a hole in a slab of height h: only flights that LAND on it (an office floor must not get a hole
+# over the flight below, #507).
+static func stairs_in(lv: Dictionary, r: Rect2, h: float) -> Array:
 	var out := []
 	for s in lv["STAIRS_UP"]:
 		var sr := rect(s["rect"])
-		if r.intersects(sr):
+		if r.intersects(sr) and absf(float(s["to"]) - h) < 0.05:
 			out.append(sr)
 	return out
 
@@ -70,11 +72,11 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 				if lr.grow(0.05).intersects(r):
 					var g := float(c["rail"]["ladderGap"])
 					ladder_gaps.append(Rect2(_closest(r, lr.get_center()) - Vector2(g, g) * 0.5, Vector2(g, g)))
-		_slab(zone_at.call(mid.x, mid.y), r, h, cuts, ladder_gaps, stairs_in(lv, r), ground["all"], c)
+		_slab(zone_at.call(mid.x, mid.y), r, h, cuts, ladder_gaps, stairs_in(lv, r, h), ground["all"], c, e)
 	for s in lv["STAIRS_UP"]:
 		var sr := rect(s["rect"])
 		var mid := sr.get_center()
-		info["stairs"].append(_stairs(zone_at.call(mid.x, mid.y), String(s["id"]), sr, String(s["up"]), 0.0, float(s["to"]), false, c))
+		info["stairs"].append(_stairs(zone_at.call(mid.x, mid.y), String(s["id"]), sr, String(s["up"]), float(s.get("from", 0.0)), float(s["to"]), false, c, String(s.get("mat", "steel"))))
 	var tunnels: Array = lv["UNDER"]["tunnels"]
 	for s in lv["UNDER"]["stairs"]:
 		var sr := rect(s["rect"])
@@ -115,25 +117,30 @@ static func _deck_mat(r: Rect2) -> String:
 	return ["ps1:grating_deck_light", "ps1:grating_deck", "ps1:grating_deck_heavy"][i]
 
 # A walkway: slab (top = h), posts down to the ground, handrails on both long sides (gaps where ladders land).
-static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary) -> void:
+# Optional per entry `e` (office floors, #507): "mat" (deck material), "rails" (sides that get a handrail, of
+# "x0","x1","z0","z1"; default the two long sides), "posts": false (the floor rests on the building's walls).
+static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary, e := {}) -> void:
 	var t := float(c["slabT"])
 	var x0 := r.position.x
 	var x1 := r.end.x
 	var z0 := r.position.y
 	var z1 := r.end.y
-	zone.box_cut(x0, x1, h - t, h, z0, z1, _deck_mat(r), cuts + stair_holes)
+	zone.box_cut(x0, x1, h - t, h, z0, z1, String(e.get("mat", _deck_mat(r))), cuts + stair_holes)
 	var rl: Dictionary = c["rail"]
 	var rt := float(rl["t"])
 	var rh := float(rl["h"])
 	var along_x := r.size.x >= r.size.y
 	var rail_cuts: Array = cuts + gaps + stair_holes
-	if along_x:
+	var sides: Array = e.get("rails", ["z0", "z1"] if along_x else ["x0", "x1"])
+	if sides.has("z0"):
 		zone.box_cut(x0, x1, h, h + rh, z0, z0 + rt, "steel", rail_cuts)
+	if sides.has("z1"):
 		zone.box_cut(x0, x1, h, h + rh, z1 - rt, z1, "steel", rail_cuts)
-	else:
+	if sides.has("x0"):
 		zone.box_cut(x0, x0 + rt, h, h + rh, z0, z1, "steel", rail_cuts)
+	if sides.has("x1"):
 		zone.box_cut(x1 - rt, x1, h, h + rh, z0, z1, "steel", rail_cuts)
-	if h > float(c["postMaxH"]):
+	if h > float(c["postMaxH"]) or not bool(e.get("posts", true)):
 		return  # crane walkways hang from the hall, the tank walkway sits on the tanks
 	var ps := float(c["post"])
 	var length := r.size.x if along_x else r.size.y
@@ -184,7 +191,8 @@ static func ramp(zone: Depot6Zone, lo: Vector2, hi: Vector2, y0: float, y1: floa
 
 # Stairs in rect `r` rising towards `up` from y0 to y1. Up = floating steel treads; down = a solid concrete flight with
 # walls on both long sides of the hole. Returns {id, lo: Vector3, hi: Vector3, w} for the tests.
-static func _stairs(zone: Depot6Zone, id: String, r: Rect2, up: String, y0: float, y1: float, down: bool, c: Dictionary) -> Dictionary:
+# Up stairs: "from" (start height, default 0: office flights between floors, #507) and "mat" (tread material) in the data.
+static func _stairs(zone: Depot6Zone, id: String, r: Rect2, up: String, y0: float, y1: float, down: bool, c: Dictionary, mat := "steel") -> Dictionary:
 	var st: Dictionary = c["stairs"]
 	var e := _ends(r, up)
 	var lo: Vector2 = e[0]
@@ -203,7 +211,7 @@ static func _stairs(zone: Depot6Zone, id: String, r: Rect2, up: String, y0: floa
 		var p0 := a + across
 		var p1 := b - across
 		var bottom := y0 if down else top - 0.06
-		zone.box(minf(p0.x, p1.x), maxf(p0.x, p1.x), bottom, top, minf(p0.y, p1.y), maxf(p0.y, p1.y), "concrete" if down else "steel", false)
+		zone.box(minf(p0.x, p1.x), maxf(p0.x, p1.x), bottom, top, minf(p0.y, p1.y), maxf(p0.y, p1.y), "concrete" if down else mat, false)
 	if down:  # side walls of the hole
 		var side := Vector2(-u.y, u.x) * (w * 0.5)
 		for sg in [1.0, -1.0]:

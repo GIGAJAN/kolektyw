@@ -1,0 +1,36 @@
+{
+  "_comment": "Depot 6 stage 6c part B1 (#507): garage door leaves and interiors (scripts/depot6/depot6_garages.gd). Sizes in metres; colours are logical keys of shells.json colors.",
+  "seed": "garages-b1",
+  "leaf": { "w": 1.2, "t": 0.05, "colours": ["rust", "paintGreen", "rust", "rustBright"] },
+  "car": { "w": 1.6, "l": 3.4, "aisle": 0.1, "colours": ["paintGreen", "wagon", "rustBright", "silicateLight", "yellow"], "missingWheelChance": 0.5 },
+  "freeInside": 1.0,
+  "rows": [
+    { "prefix": "g1_", "ajar": 4 },
+    { "prefix": "g2_", "ajar": 2 },
+    { "prefix": "g2b_", "ajar": 1 }
+  ],
+  "brick": {
+    "id": "garMur", "face": "W", "wallT": 0.4, "height": 3.0, "ajarIndex": 1, "innerWallT": 0.2, "innerWallX": [86.3, 91.7],
+    "gates": [62.2, 67.2, 72.2], "gateW": 2.6, "gateTop": 2.4, "innerWallsZ": [64.7, 69.7], "colour": "plaster"
+  },
+  "garaz": {
+    "id": "garaz",
+    "keep": [[-13.3, -8.7, 119.4, 122.4], [-19.0, -17.0, 124.1, 125.5]],
+    "props": [
+      { "k": "van", "face": "N", "at": [-16.5, 115.5], "w": 1.9, "d": 4.6 },
+      { "k": "shelf", "face": "N", "at": [-12.3, 112.65], "w": 1.6, "d": 0.5, "h": 2.0 },
+      { "k": "shelf", "face": "N", "at": [-10.5, 112.65], "w": 1.6, "d": 0.5, "h": 2.0 },
+      { "k": "shelf", "face": "W", "at": [-6.65, 114.5], "w": 1.6, "d": 0.5, "h": 2.0 },
+      { "k": "shelf", "face": "W", "at": [-6.65, 116.3], "w": 1.6, "d": 0.5, "h": 2.0 },
+      { "k": "tyres", "face": "N", "at": [-8.0, 114.0], "w": 0.64, "d": 0.64, "n": 4 },
+      { "k": "canister", "face": "N", "at": [-7.4, 113.2], "w": 0.3, "d": 0.2 },
+      { "k": "canister", "face": "N", "at": [-8.8, 113.2], "w": 0.3, "d": 0.2 },
+      { "k": "bench", "face": "W", "at": [-6.7, 119.0], "w": 1.6, "d": 0.6 },
+      { "k": "bench", "face": "E", "at": [-19.3, 118.4], "w": 1.6, "d": 0.6 },
+      { "k": "engine", "face": "E", "at": [-19.25, 114.0], "w": 0.8, "d": 0.7 },
+      { "k": "desk", "face": "W", "at": [-14.75, 123.9], "w": 1.4, "d": 0.7, "h": 0.75, "padF": 0.65 },
+      { "k": "cabinet", "face": "E", "at": [-19.375, 123.4], "w": 0.8, "d": 0.45, "h": 1.85 },
+      { "k": "shelf", "face": "E", "at": [-19.4, 124.55], "w": 1.0, "d": 0.4, "h": 2.0 }
+    ]
+  }
+}

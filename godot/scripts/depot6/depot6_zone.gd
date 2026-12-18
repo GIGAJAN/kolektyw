@@ -122,6 +122,7 @@ func wall(axis: String, a0: float, a1: float, c0: float, c1: float, h: float, co
 	var from := a0
 	for o in openings:
 		_wall_piece(axis, from, o["a"], c0, c1, base, base + h, colour, solid)
+		_wall_piece(axis, o["a"], o["b"], c0, c1, base, base + float(o.get("bottom", 0.0)), colour, solid)  # sill of a real window (#507)
 		_wall_piece(axis, o["a"], o["b"], c0, c1, base + float(o["top"]), base + h, colour, solid)
 		from = o["b"]
 	_wall_piece(axis, from, a1, c0, c1, base, base + h, colour, solid)

@@ -61,7 +61,7 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 	var masonry := col == "brick" or col == "silicate"
 	var seed_v := int(absf(s["c"]) * 5.0 + a0 * 7.0 + h * 13.0)
 	var rec := {"id": id, "side": s["side"], "axis": s["axis"], "c": s["c"], "out": (-1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0),
-		"a0": a0, "a1": a1, "h": h, "color": col, "openings": ops, "windows": [], "pilasters": []}
+		"a0": a0, "a1": a1, "h": h, "color": col, "openings": ops.filter(func(o): return not o.has("bottom")), "windows": [], "pilasters": []}  # real windows (#507) get no signs or gate leaves
 	var dark: String = wall_or(String(F.get("lintelColor", "wall")), col) if masonry else "concrete"
 	var light: String = "brickLight" if col == "brick" else "silicateLight"
 	# plinth: concrete foot, two shades by piece, broken at doors

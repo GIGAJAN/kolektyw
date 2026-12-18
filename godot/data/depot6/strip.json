@@ -1,0 +1,984 @@
+{
+ "_comment": "Depot 6 stage 6c part B2 (#507): canteen + baths (stolowka) and material store (magMat) interiors. Partitions are 0.2 thick silicate; an opening is [a, b] (door, top doorTop) or [a, b, top, bottom] (window/hatch). Props: at = centre x,z; face = side the front looks to (N = +z, S = -z, E = +x, W = -x); w/d/h from kinds. Everything that would stand in a keep-out is DROPPED, never moved.",
+ "seed": "strip",
+ "doorW": 1.0,
+ "doorTop": 2.2,
+ "partColor": "silicate",
+ "floorLift": 0.015,
+ "doorGrow": 1.0,
+ "places": {
+  "stolowka": [
+   18,
+   25,
+   58,
+   73
+  ],
+  "magMat": [
+   18,
+   25,
+   79,
+   98
+  ]
+ },
+ "styles": {
+  "lam": {
+   "off": 0.01,
+   "bands": [
+    {
+     "h": 1.4,
+     "colour": "lamperia"
+    },
+    {
+     "h": 0.06,
+     "colour": "lamperiaLine"
+    },
+    {
+     "colour": "plaster"
+    }
+   ]
+  },
+  "tile": {
+   "off": 0.01,
+   "bands": [
+    {
+     "h": 1.8,
+     "colour": "tile"
+    },
+    {
+     "colour": "plaster"
+    }
+   ]
+  }
+ },
+ "walls": [
+  {
+   "id": "canteenBath",
+   "place": "stolowka",
+   "axis": "x",
+   "c": [
+    63.9,
+    64.1
+   ],
+   "a": [
+    19.9,
+    24.6
+   ],
+   "h": 4.5,
+   "doors": [
+    [
+     21.5,
+     22.5
+    ]
+   ],
+   "lo": "tile",
+   "hi": "lam"
+  },
+  {
+   "id": "kitchen",
+   "place": "stolowka",
+   "axis": "x",
+   "c": [
+    69.4,
+    69.6
+   ],
+   "a": [
+    18.4,
+    24.6
+   ],
+   "h": 4.5,
+   "doors": [
+    [
+     23.2,
+     24.2
+    ]
+   ],
+   "windows": [
+    [
+     20.0,
+     21.6,
+     1.7,
+     0.9
+    ]
+   ],
+   "lo": "lam",
+   "hi": "tile"
+  },
+  {
+   "id": "issue",
+   "place": "magMat",
+   "axis": "x",
+   "c": [
+    93.9,
+    94.1
+   ],
+   "a": [
+    19.9,
+    24.6
+   ],
+   "h": 4.5,
+   "doors": [
+    [
+     23.4,
+     24.4
+    ]
+   ],
+   "windows": [
+    [
+     21.0,
+     22.6,
+     1.7,
+     0.9
+    ]
+   ],
+   "lo": "none",
+   "hi": "lam"
+  }
+ ],
+ "faces": [
+  {
+   "id": "dW",
+   "place": "stolowka",
+   "axis": "z",
+   "c": 18.4,
+   "side": 1,
+   "a": [
+    64.4,
+    69.4
+   ],
+   "style": "lam"
+  },
+  {
+   "id": "dE",
+   "place": "stolowka",
+   "axis": "z",
+   "c": 24.6,
+   "side": -1,
+   "a": [
+    64.1,
+    69.4
+   ],
+   "style": "lam"
+  },
+  {
+   "id": "dS",
+   "place": "stolowka",
+   "axis": "x",
+   "c": 64.4,
+   "side": 1,
+   "a": [
+    18.4,
+    19.9
+   ],
+   "style": "lam"
+  },
+  {
+   "id": "kW",
+   "place": "stolowka",
+   "axis": "z",
+   "c": 18.4,
+   "side": 1,
+   "a": [
+    69.6,
+    72.6
+   ],
+   "style": "tile"
+  },
+  {
+   "id": "kE",
+   "place": "stolowka",
+   "axis": "z",
+   "c": 24.6,
+   "side": -1,
+   "a": [
+    69.6,
+    72.6
+   ],
+   "style": "tile"
+  },
+  {
+   "id": "kN",
+   "place": "stolowka",
+   "axis": "x",
+   "c": 72.6,
+   "side": -1,
+   "a": [
+    18.4,
+    24.6
+   ],
+   "style": "tile"
+  },
+  {
+   "id": "bW",
+   "place": "stolowka",
+   "axis": "z",
+   "c": 19.9,
+   "side": 1,
+   "a": [
+    58.4,
+    63.9
+   ],
+   "style": "tile"
+  },
+  {
+   "id": "bE",
+   "place": "stolowka",
+   "axis": "z",
+   "c": 24.6,
+   "side": -1,
+   "a": [
+    58.4,
+    63.9
+   ],
+   "style": "tile"
+  },
+  {
+   "id": "bS",
+   "place": "stolowka",
+   "axis": "x",
+   "c": 58.4,
+   "side": 1,
+   "a": [
+    19.9,
+    24.6
+   ],
+   "style": "tile"
+  },
+  {
+   "id": "iW",
+   "place": "magMat",
+   "axis": "z",
+   "c": 19.9,
+   "side": 1,
+   "a": [
+    94.1,
+    97.6
+   ],
+   "style": "lam"
+  },
+  {
+   "id": "iE",
+   "place": "magMat",
+   "axis": "z",
+   "c": 24.6,
+   "side": -1,
+   "a": [
+    94.1,
+    97.6
+   ],
+   "style": "lam"
+  },
+  {
+   "id": "iS",
+   "place": "magMat",
+   "axis": "x",
+   "c": 97.6,
+   "side": -1,
+   "a": [
+    19.9,
+    24.6
+   ],
+   "style": "lam"
+  }
+ ],
+ "floors": [
+  {
+   "id": "dining",
+   "place": "stolowka",
+   "rect": [
+    18.4,
+    24.6,
+    64.1,
+    69.4
+   ],
+   "floor": "lino"
+  },
+  {
+   "id": "issue",
+   "place": "magMat",
+   "rect": [
+    19.9,
+    24.6,
+    94.1,
+    97.6
+   ],
+   "floor": "lino"
+  }
+ ],
+ "counters": [
+  {
+   "id": "pass",
+   "place": "stolowka",
+   "box": [
+    20.0,
+    21.6,
+    0.9,
+    0.95,
+    69.1,
+    69.6
+   ],
+   "colour": "alu"
+  },
+  {
+   "id": "issueSill",
+   "place": "magMat",
+   "box": [
+    21.0,
+    22.6,
+    0.9,
+    0.96,
+    93.6,
+    94.1
+   ],
+   "colour": "wood"
+  }
+ ],
+ "keep": {
+  "hard": [
+   {
+    "id": "hatch",
+    "rect": [
+     19.2,
+     22.4,
+     68.3,
+     70.7
+    ]
+   },
+   {
+    "id": "issueWin",
+    "rect": [
+     20.2,
+     23.4,
+     93.1,
+     94.9
+    ]
+   },
+   {
+    "id": "stairs",
+    "rect": [
+     17.9,
+     20.9,
+     87.4,
+     93.2
+    ]
+   },
+   {
+    "id": "aisle",
+    "rect": [
+     20.9,
+     21.9,
+     84.9,
+     93.6
+    ]
+   },
+   {
+    "id": "doorway",
+    "rect": [
+     18.4,
+     21.9,
+     85.4,
+     87.4
+    ]
+   },
+   {
+    "id": "post1",
+    "rect": [
+     18.5,
+     18.7,
+     80.0,
+     80.2
+    ],
+    "grow": 0.3
+   },
+   {
+    "id": "post2",
+    "rect": [
+     18.5,
+     18.7,
+     83.9,
+     84.1
+    ],
+    "grow": 0.3
+   },
+   {
+    "id": "post3",
+    "rect": [
+     18.5,
+     18.7,
+     87.8,
+     88.0
+    ],
+    "grow": 0.3
+   },
+   {
+    "id": "post4",
+    "rect": [
+     24.3,
+     24.5,
+     80.0,
+     80.2
+    ],
+    "grow": 0.3
+   },
+   {
+    "id": "post5",
+    "rect": [
+     24.3,
+     24.5,
+     83.9,
+     84.1
+    ],
+    "grow": 0.3
+   },
+   {
+    "id": "post6",
+    "rect": [
+     24.3,
+     24.5,
+     87.8,
+     88.0
+    ],
+    "grow": 0.3
+   },
+   {
+    "id": "landing",
+    "rect": [
+     18.5,
+     20.9,
+     86.4,
+     88.0
+    ],
+    "floors": [
+     1
+    ]
+   }
+  ],
+  "soft": []
+ },
+ "kinds": {
+  "ctable": {
+   "w": 1.8,
+   "d": 1.7,
+   "h": 0.78,
+   "solid": true
+  },
+  "kettle": {
+   "w": 1.1,
+   "d": 1.1,
+   "h": 1.2,
+   "solid": true
+  },
+  "range": {
+   "w": 2.4,
+   "d": 0.7,
+   "h": 0.9,
+   "solid": true
+  },
+  "sink": {
+   "w": 1.2,
+   "d": 0.6,
+   "h": 0.9,
+   "solid": true
+  },
+  "potshelf": {
+   "w": 1.0,
+   "d": 0.35,
+   "h": 1.9,
+   "solid": true
+  },
+  "menu": {
+   "w": 1.2,
+   "d": 0.05,
+   "h": 1.9,
+   "flat": true
+  },
+  "locker": {
+   "w": 2.2,
+   "d": 0.5,
+   "h": 1.8,
+   "solid": true
+  },
+  "lbench": {
+   "w": 1.6,
+   "d": 0.4,
+   "h": 0.45,
+   "solid": true
+  },
+  "shower": {
+   "w": 0.8,
+   "d": 0.12,
+   "h": 2.2,
+   "flat": true
+  },
+  "drain": {
+   "w": 0.5,
+   "d": 0.5,
+   "h": 0.02,
+   "flat": true
+  },
+  "rack": {
+   "w": 2.0,
+   "d": 0.65,
+   "h": 2.4,
+   "solid": true
+  },
+  "crate": {
+   "w": 0.8,
+   "d": 0.8,
+   "h": 0.7,
+   "solid": true
+  },
+  "wagonik": {
+   "w": 1.0,
+   "d": 0.55,
+   "h": 0.9,
+   "solid": true
+  },
+  "kartoteka": {
+   "w": 0.9,
+   "d": 0.5,
+   "h": 1.3,
+   "solid": true
+  },
+  "desk": {
+   "w": 1.4,
+   "d": 0.7,
+   "h": 0.75,
+   "padF": 0.65,
+   "solid": true
+  },
+  "shelf": {
+   "w": 1.2,
+   "d": 0.4,
+   "h": 2.0,
+   "solid": true
+  }
+ },
+ "rooms": [
+  {
+   "id": "dining",
+   "floor": 0,
+   "y": 0.0,
+   "area": [
+    18.4,
+    24.6,
+    64.1,
+    69.4
+   ],
+   "props": [
+    {
+     "k": "ctable",
+     "at": [
+      19.8,
+      66.0
+     ],
+     "face": "N"
+    },
+    {
+     "k": "ctable",
+     "at": [
+      23.6,
+      66.0
+     ],
+     "face": "N"
+    },
+    {
+     "k": "menu",
+     "at": [
+      18.425,
+      64.9
+     ],
+     "face": "E"
+    }
+   ]
+  },
+  {
+   "id": "kitchen",
+   "floor": 0,
+   "y": 0.0,
+   "area": [
+    18.4,
+    24.6,
+    69.6,
+    72.6
+   ],
+   "props": [
+    {
+     "k": "kettle",
+     "at": [
+      19.75,
+      71.95
+     ],
+     "face": "S"
+    },
+    {
+     "k": "kettle",
+     "at": [
+      21.05,
+      71.95
+     ],
+     "face": "S"
+    },
+    {
+     "k": "range",
+     "at": [
+      23.2,
+      72.25
+     ],
+     "face": "S"
+    },
+    {
+     "k": "sink",
+     "at": [
+      18.7,
+      70.9
+     ],
+     "face": "E"
+    },
+    {
+     "k": "potshelf",
+     "at": [
+      24.425,
+      71.2
+     ],
+     "face": "W"
+    }
+   ]
+  },
+  {
+   "id": "bath",
+   "floor": 0,
+   "y": 0.0,
+   "area": [
+    19.9,
+    24.6,
+    58.4,
+    63.9
+   ],
+   "props": [
+    {
+     "k": "locker",
+     "at": [
+      20.15,
+      60.0
+     ],
+     "face": "E"
+    },
+    {
+     "k": "locker",
+     "at": [
+      20.15,
+      62.05
+     ],
+     "face": "E",
+     "w": 1.7
+    },
+    {
+     "k": "lbench",
+     "at": [
+      22.0,
+      59.8
+     ],
+     "face": "N"
+    },
+    {
+     "k": "lbench",
+     "at": [
+      22.0,
+      61.5
+     ],
+     "face": "N"
+    },
+    {
+     "k": "shower",
+     "at": [
+      24.54,
+      59.0
+     ],
+     "face": "W"
+    },
+    {
+     "k": "shower",
+     "at": [
+      24.54,
+      60.2
+     ],
+     "face": "W"
+    },
+    {
+     "k": "shower",
+     "at": [
+      24.54,
+      61.4
+     ],
+     "face": "W"
+    },
+    {
+     "k": "shower",
+     "at": [
+      24.54,
+      62.6
+     ],
+     "face": "W"
+    },
+    {
+     "k": "drain",
+     "at": [
+      23.9,
+      60.8
+     ],
+     "face": "N"
+    }
+   ]
+  },
+  {
+   "id": "store",
+   "floor": 0,
+   "y": 0.0,
+   "area": [
+    18.4,
+    24.6,
+    79.4,
+    93.6
+   ],
+   "props": [
+    {
+     "k": "rack",
+     "at": [
+      20.5,
+      79.75
+     ],
+     "face": "N"
+    },
+    {
+     "k": "rack",
+     "at": [
+      22.7,
+      79.75
+     ],
+     "face": "N"
+    },
+    {
+     "k": "rack",
+     "at": [
+      19.3,
+      81.6
+     ],
+     "face": "E"
+    },
+    {
+     "k": "rack",
+     "at": [
+      21.325,
+      82.0
+     ],
+     "face": "W",
+     "w": 1.6
+    },
+    {
+     "k": "rack",
+     "at": [
+      21.325,
+      83.7
+     ],
+     "face": "W",
+     "w": 1.6
+    },
+    {
+     "k": "rack",
+     "at": [
+      23.625,
+      81.5
+     ],
+     "face": "W"
+    },
+    {
+     "k": "rack",
+     "at": [
+      23.625,
+      83.7
+     ],
+     "face": "W"
+    },
+    {
+     "k": "rack",
+     "at": [
+      23.625,
+      85.9
+     ],
+     "face": "W"
+    },
+    {
+     "k": "rack",
+     "at": [
+      23.625,
+      88.1
+     ],
+     "face": "W"
+    },
+    {
+     "k": "rack",
+     "at": [
+      23.625,
+      90.3
+     ],
+     "face": "W"
+    },
+    {
+     "k": "crate",
+     "at": [
+      22.6,
+      91.0
+     ],
+     "face": "N"
+    },
+    {
+     "k": "crate",
+     "at": [
+      22.55,
+      89.8
+     ],
+     "face": "N",
+     "w": 0.9,
+     "d": 0.7,
+     "h": 1.3
+    },
+    {
+     "k": "wagonik",
+     "at": [
+      19.6,
+      83.3
+     ],
+     "face": "E"
+    }
+   ]
+  },
+  {
+   "id": "mezz",
+   "floor": 1,
+   "y": 3.0,
+   "area": [
+    18.6,
+    24.4,
+    80.1,
+    88.0
+   ],
+   "props": [
+    {
+     "k": "rack",
+     "at": [
+      24.05,
+      81.2
+     ],
+     "face": "W",
+     "h": 1.9
+    },
+    {
+     "k": "rack",
+     "at": [
+      24.05,
+      83.4
+     ],
+     "face": "W",
+     "h": 1.9
+    },
+    {
+     "k": "rack",
+     "at": [
+      24.05,
+      85.6
+     ],
+     "face": "W",
+     "h": 1.9
+    },
+    {
+     "k": "rack",
+     "at": [
+      18.95,
+      81.2
+     ],
+     "face": "E",
+     "h": 1.9
+    },
+    {
+     "k": "rack",
+     "at": [
+      18.95,
+      83.4
+     ],
+     "face": "E",
+     "h": 1.9
+    },
+    {
+     "k": "crate",
+     "at": [
+      21.2,
+      82.0
+     ],
+     "face": "N",
+     "w": 0.6,
+     "d": 0.6,
+     "h": 0.5
+    },
+    {
+     "k": "crate",
+     "at": [
+      22.0,
+      84.5
+     ],
+     "face": "N",
+     "w": 0.7,
+     "d": 0.6,
+     "h": 0.5
+    },
+    {
+     "k": "crate",
+     "at": [
+      21.4,
+      85.2
+     ],
+     "face": "N",
+     "w": 0.6,
+     "d": 0.6,
+     "h": 1.0
+    }
+   ]
+  },
+  {
+   "id": "issue",
+   "floor": 0,
+   "y": 0.0,
+   "area": [
+    19.9,
+    24.6,
+    94.1,
+    97.6
+   ],
+   "props": [
+    {
+     "k": "desk",
+     "at": [
+      21.0,
+      97.25
+     ],
+     "face": "S"
+    },
+    {
+     "k": "kartoteka",
+     "at": [
+      20.15,
+      95.75
+     ],
+     "face": "E"
+    },
+    {
+     "k": "shelf",
+     "at": [
+      24.4,
+      96.1
+     ],
+     "face": "W"
+    }
+   ]
+  }
+ ]
+}
