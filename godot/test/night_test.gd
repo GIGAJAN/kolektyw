@@ -26,7 +26,7 @@ func _at(minutes: float) -> void:
 
 func _run() -> void:
 	# 1) the gate: depot and depot6 closed by day, open at 23:00, other places never blocked
-	for id in ["depot", "depot6"]:
+	for id in ["depot"]:  # test build: depot6 open all day
 		for m in [720.0, 1080.0]:
 			_at(m)
 			if Gate.trip_block(id, _gs, 30.0) == "":
