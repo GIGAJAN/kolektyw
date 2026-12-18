@@ -1,0 +1,116 @@
+# Depot 6 steel windows and glass blocks (#579): real holes in the wall MESH, the wall COLLIDER stays whole.
+#   godot --headless --path godot -s res://test/depot6_steel_windows_test.gd
+# Prints "DEPOT6STEELWINDOWS OK" (exit 0) or "DEPOT6STEELWINDOWS FAIL: <reason>" (exit 1).
+extends SceneTree
+
+func _initialize() -> void:
+	_run()
+
+# The point of a window at (a along the wall, y) on the outer face plane, plus the outward direction.
+func _face(r: Dictionary, a: float, y: float, o: float) -> Vector3:
+	var u: float = float(r["c"]) + float(r["out"]) * o
+	return Vector3(u, y, a) if r["axis"] == "z" else Vector3(a, y, u)
+
+func _dir(r: Dictionary) -> Vector3:
+	return Vector3(float(r["out"]), 0, 0) if r["axis"] == "z" else Vector3(0, 0, float(r["out"]))
+
+# Depth (metres into the wall, negative = outside) of the first triangle of any mesh that the ray from 1 m outside meets; NAN = none.
+func _first_visual_depth(root_node: Node, r: Dictionary, a: float, y: float) -> float:
+	var from := _face(r, a, y, 1.0)
+	var to := _face(r, a, y, -1.0)
+	var best := INF
+	for mi in root_node.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var wb: AABB = m.global_transform * m.get_aabb()
+		if not wb.grow(0.05).intersects_segment(from, to):
+			continue
+		var tm := m.mesh.generate_triangle_mesh()
+		if tm == null:
+			continue
+		var inv := m.global_transform.affine_inverse()
+		var hit: Dictionary = tm.intersect_ray(inv * from, (inv.basis * (to - from)).normalized())
+		if hit.is_empty():
+			continue
+		var wp: Vector3 = m.global_transform * (hit["position"] as Vector3)
+		best = minf(best, from.distance_to(wp))
+	return NAN if best == INF else best - 1.0  # outer face is 1.0 m from `from`: depth 0 there, positive = into the wall
+
+func _run() -> void:
+	var fails: Array[String] = []
+	DirAccess.remove_absolute("user://save.json")
+	var b: Node3D = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
+	root.add_child(b)
+	await physics_frame
+	await physics_frame
+	var recs := Depot6Facade.records
+	# (a) halaWag has steel windows in its records
+	var steel := 0
+	var tested := 0
+	for r in recs.filter(func(r): return r["id"] == "halaWag"):
+		for w in r["windows"]:
+			if w["kind"] == "steel":
+				steel += 1
+	if steel == 0:
+		fails.append("halaWag has no steel windows")
+	# (d) zaplecze slots are glass blocks, never steel
+	var luks := 0
+	for r in recs.filter(func(r): return r["id"] == "zaplecze"):
+		for w in r["windows"]:
+			luks += 1 if w["kind"] == "luksfer" else 0
+			if w["kind"] != "luksfer":
+				fails.append("zaplecze window is not luksfer")
+	if luks == 0:
+		fails.append("zaplecze has no glass blocks")
+	var space := (b as Node3D).get_world_3d().direct_space_state
+	for r in recs:
+		for w in r["windows"]:
+			if w["kind"] == "flat":
+				continue
+			if r["id"] != "halaWag" and r["id"] != "zaplecze" and tested > 6:
+				continue
+			tested += 1
+			var cy: float = (float(w["y0"]) + float(w["y1"])) * 0.5
+			var ca: float = (float(w["a0"]) + float(w["a1"])) * 0.5
+			# (b) a ray through the window centre meets the wall collider (glass is hard)
+			var q := PhysicsRayQueryParameters3D.create(_face(r, ca, cy, 1.0), _face(r, ca, cy, -1.0))
+			if space.intersect_ray(q).is_empty():
+				fails.append("%s: ray through the window centre passes (collider has a hole)" % r["id"])
+			# (c) the wall MESH has a hole: the first visual thing is the frame / glass / blocks, inside the wall (depth > 5 cm)
+			var pa: float = float(w["a0"]) + 0.5 if w["kind"] == "luksfer" else float(w["a0"]) + 0.6
+			var py: float = float(w["y0"]) + (0.5 if w["kind"] == "luksfer" else 0.75)
+			var d := _first_visual_depth(b, r, pa, py)
+			if not is_nan(d) and d < 0.05:
+				fails.append("%s: wall mesh covers the window (depth %.2f)" % [r["id"], d])
+			# control: the same test beside the window must hit the brick face
+			var d2 := _first_visual_depth(b, r, float(w["a0"]) - 0.35, py)
+			if is_nan(d2) or d2 > 0.05:
+				fails.append("%s: no wall face beside the window (depth %s), the test is blind" % [r["id"], str(d2)])
+	# (e) painted moon patches: halaWag's west window has one, on the floor INSIDE the hall; none on S / E walls
+	var hw_patch := Depot6SteelWindows.patches.filter(func(p): return p["id"] == "halaWag" and p["side"] == "W")
+	if hw_patch.is_empty():
+		fails.append("no moon patch for the halaWag west window")
+	for p in Depot6SteelWindows.patches:
+		if p["side"] != "N" and p["side"] != "W":
+			fails.append("moon patch under a %s wall" % p["side"])
+		if absf(float(p["y"]) - 0.115) > 0.001:
+			fails.append("moon patch not on the floor in %s (y %.3f)" % [p["id"], p["y"]])
+	for p in hw_patch:  # inside halaWag (x -88..-34, z 31.5..52.3), on the floor at the window's side
+		var pr: Rect2 = p["rect"]
+		if pr.position.x < -88.0 or pr.end.x > -34.0 or pr.position.y < 31.5 or pr.end.y > 52.3:
+			fails.append("halaWag moon patch leaves the hall: %s" % str(pr))
+	var meshes := b.find_children("MoonPatch_*", "MeshInstance3D", true, false)
+	if meshes.is_empty():
+		fails.append("no MoonPatch mesh in the scene")
+	for m in meshes:
+		if (m as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			fails.append("moon patch casts a shadow")
+	if tested == 0:
+		fails.append("no windows tested")
+	if fails.is_empty():
+		print("DEPOT6STEELWINDOWS OK (%d windows probed)" % tested)
+		quit(0)
+	else:
+		print("DEPOT6STEELWINDOWS FAIL: ", "; ".join(fails.slice(0, 5)))
+		quit(1)

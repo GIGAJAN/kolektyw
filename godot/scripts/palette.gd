@@ -53,6 +53,7 @@ const FENCE_GREY := Color("#7a7870")  # Fence posts and gate posts, transformer 
 const GRASS_DARK := Color("#383d2e")  # Darker grass shade: thicket patches and bushes (depot 6)
 const GRASS_LIGHT := Color("#434934")  # Lighter grass shade: allotment plots (depot 6)
 const GLASS_DIRTY := Color("#3a4448")  # Dirty window glass: the saw-roof glazing (depot 6)
+const GLASS_BLOCK := Color("#7f9590")  # Pale dirty greenish-grey glass blocks (luksfer) in the back-room and annex walls (depot 6, #579)
 const STEEL_DARK := Color("#2b2d27")  # Dark steel: rails, tanks cladding, transformer box, roof posts (depot 6)
 const COAL := Color("#14160f")  # Coal heap, black wheels (depot 6)
 const MUD := Color("#2b2520")  # Mud of the ditch banks (depot 6)
