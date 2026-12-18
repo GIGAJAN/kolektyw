@@ -143,6 +143,8 @@ static func bake(kind: String, entry: Dictionary, dither: float, seed_override :
 	var n := int(entry["size"])
 	var seed := int(entry["seed"]) if seed_override < 0 else seed_override
 	var cols := palette_colours(entry["palette"] as Array)
+	if bool(entry.get("shaderWear", false)):  # #588: drawn calm, the damage is laid out by world position in surface_wear.gdshader
+		wear = 0.0
 	var f := field(kind, n, seed) if wear == 1.0 else field_wear(kind, n, seed, wear)
 	var bytes := PackedByteArray()
 	bytes.resize(n * n * 3)

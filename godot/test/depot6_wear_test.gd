@@ -16,7 +16,7 @@ func _initialize() -> void:
 	for c in ["TAR", "GLASS_DIRTY", "COPPER", "ALUMINIUM", "COAL"]:
 		if Depot6Merge.material(c).albedo_texture != null:
 			fails.append("%s should stay flat" % c)
-	# #552: plaster / concrete WALLS use the wall wear shader; props and trim in the same colours keep the old material.
+	# #552: plaster / concrete WALLS use the wall wear shader; props and trim in the same colours use the surface_wear material (#588).
 	var shells := (GameData.load_data("depot6/shells") as Dictionary)
 	var zone := Depot6Zone.new("t", shells, 0.0)
 	zone.wall_seed = 0.3
@@ -36,15 +36,25 @@ func _initialize() -> void:
 			wall_ok += 1
 			if uv2 == null or not (uv2 as PackedVector2Array).has(Vector2(3.0, 0.3)):
 				fails.append("wall shader mesh has no UV2 (top, seed)")
-		elif mat is StandardMaterial3D:
+		elif mat is ShaderMaterial and (mat as ShaderMaterial).shader.resource_path.ends_with("surface_wear.gdshader"):  # #588: props use surface_wear now
 			prop_ok += 1
 	holder.free()
 	if wall_ok != 3 or prop_ok != 3:
-		fails.append("plaster/concrete: %d wall shader meshes (want 3), %d old-material prop meshes (want 3)" % [wall_ok, prop_ok])
+		fails.append("plaster/concrete: %d wall shader meshes (want 3), %d surface_wear prop meshes (want 3)" % [wall_ok, prop_ok])
 	for n in ["js_plaster_wall", "js_concrete_wall", "js_concrete_dark_wall"]:
 		var sm := Depot6Merge.material("js:%s" % n) as ShaderMaterial
 		if sm == null or sm.get_shader_parameter("brick_tex") == null or int(sm.get_shader_parameter("kind")) == 0:
 			fails.append("%s is not a wall_wear plaster/concrete material (run tools/bake_js_walls.gd)" % n)
+	# #588: every tiled depot 6 surface is the calm tile + surface_wear.gdshader (wear by world position, no 4-6 m repeat)
+	var surf := ["js_concrete", "js_concrete_dark", "js_plaster", "js_fence", "js_roof_rust", "js_roof_rust_light", "js_roof_rust_heavy", "js_tar", "js_rust", "js_steel_dark", "js_wagon_red", "js_loco_green", "js_wood", "js_wood_dark_heavy"]
+	for n in surf:
+		var sm := Depot6Merge.material("js:%s" % n) as ShaderMaterial
+		if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or sm.get_shader_parameter("base_tex") == null:
+			fails.append("js:%s is not a surface_wear material" % n)
+	for n in ["sheet_galvanized", "sheet_galvanized_light", "grating_deck", "grating_deck_heavy"]:
+		var sm := Depot6Merge.material("ps1:%s" % n) as ShaderMaterial
+		if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or float(sm.get_shader_parameter("rust_strength")) <= 0.0:
+			fails.append("ps1:%s is not a surface_wear material with rust" % n)
 	if fails.is_empty():
 		print("DEPOT6WEAR OK")
 		quit(0)

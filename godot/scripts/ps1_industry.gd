@@ -342,7 +342,7 @@ static func grating_deck(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 					s = 0.0
 			f[i] = s
 	# rust blooms at the crossings, sized by wear
-	for cy in range(0, n, 16):
+	for cy in (range(0, n, 16) if wear > 0.0 else []):  # wear 0 = calm tile (#588): no blooms, rust is laid out by world position
 		for cx in range(0, n, 16):
 			var r := 2.0 + wear * 2.2
 			for dy in range(-6, 7):

@@ -11,7 +11,7 @@ func _initialize() -> void:
 	for base in pal:
 		for suffix in ["_light", "", "_heavy"]:
 			var name: String = base + suffix
-			var tex := load("res://materials/js/tex/%s.png" % name) as Texture2D
+			var tex := load("res://materials/js/tex/%s.png" % base) as Texture2D  # the _light / _heavy files share the base tile (#588)
 			if tex == null:
 				fails.append("%s.png missing" % name)
 				continue
@@ -41,9 +41,18 @@ func _initialize() -> void:
 				iy = maxf(iy, sy / cnt)
 			if ex > ix * 2.0 + 0.004 or ey > iy * 2.0 + 0.004:
 				fails.append("%s seam x %.3f/%.3f y %.3f/%.3f" % [name, ex, ix, ey, iy])
-			var m := Depot6Merge.material("js:%s" % name)
-			if not (m is StandardMaterial3D) or (m as StandardMaterial3D).albedo_texture == null or not (m as StandardMaterial3D).uv1_world_triplanar:
-				fails.append("%s material not a textured world-triplanar one" % name)
+			# #588: surface_wear shader on the calm tile; the three files differ only in `wear`, rust comes from the shader
+			var sm := Depot6Merge.material("js:%s" % name) as ShaderMaterial
+			if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or sm.get_shader_parameter("base_tex") == null or sm.get_shader_parameter("noise_tex") == null:
+				fails.append("%s must be a surface_wear ShaderMaterial (wear by world position)" % name)
+			else:
+				var want_wear: float = {"_light": 0.5, "": 1.0, "_heavy": 1.6}[suffix]
+				if absf(float(sm.get_shader_parameter("wear")) - want_wear) > 0.001:
+					fails.append("%s wear %.2f, want %.2f" % [name, float(sm.get_shader_parameter("wear")), want_wear])
+				if base != "js_tar" and float(sm.get_shader_parameter("rust_strength")) <= 0.0:
+					fails.append("%s has no rust layer in the shader" % name)
+				if sm.get_shader_parameter("base_tex") != tex:
+					fails.append("%s does not use the calm base tile" % name)
 			if suffix == "":
 				var t := Color(0, 0, 0)
 				for y in n:
