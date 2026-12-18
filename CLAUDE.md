@@ -23,6 +23,7 @@ The old browser version (plain JS + Three.js: `index.html`, `src/`, `tests/`, `t
 `docs/MOODBOARD.md` is the art direction for the whole game. **Read it before you build or change anything the player can see or hear**: models, textures, colours, lights, fog, UI, text style, sounds, music. It is long (~90 KB), so read it by section: the outline (`grep -n '^##'`), then the palette, "What we avoid" and the sections the task touches.
 - **Colours:** use the hex codes from the moodboard palette. If you need a colour that isn't there, pick one that fits the palette and **add it to the palette table in the same PR**, saying where it's used.
 - **Look and sound:** follow its places, light, objects, sounds and "What we avoid" sections. Never add anything from "What we avoid".
+- **Textures: the whole object, never tile by tile.** Design a texture for the whole object (a wall, a wagon, a building, a floor), not as a small repeating tile. Wear, dirt, soot and rust are laid out over the whole object by its shape, so no grid or repeat is visible. Details: "What we avoid" in the moodboard.
 - **New kinds of asset** (a new place, object type or sound): if the moodboard has nothing about it, add a short line or reference to the right section in the same PR.
 - **In every PR that changes something visible or audible,** add a short **🎨 Moodboard** section: which moodboard sections and colours you followed, and what you added to the board.
 - If a request conflicts with the moodboard, say so and ask before building it.
