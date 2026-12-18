@@ -2,9 +2,13 @@
 # dark steel, rusty green shunter paint, plain rust. Painted in code like src/raid/depotTextures.js (rust blotches,
 # streaks, roofTexture, wagonSideTexture, rustyPaintTexture) with PS1-pack detail (chips, grain, seams), 40 px/m,
 # hard pixels, tileable both ways. Colours are normalised to the palette colour they stand in for.
+# #588: the tile is CALM now (pattern + grain only). Rust, streaks, graffiti, chalky and dusty patches are laid out by world position
+# in shaders/surface_wear.gdshader (numbers: data/wear_layers.json "surface"), so no 6.4 m repeat. The _light / _heavy files keep
+# their names but share the base tile; they only differ in the shader's `wear` number.
 #   godot --headless --path godot -s res://tools/bake_js_metal.gd      then --import
 extends SceneTree
 
+const SurfaceWear := preload("res://tools/surface_wear_tres.gd")
 const DIR := "res://materials/js/"
 const PX_PER_M := 40.0
 const N := 256  # 6.4 m; every period below divides 256 so the pattern tiles
@@ -25,13 +29,12 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR + "tex"))
 	var pal := (Palette.new().get_script() as GDScript).get_script_constant_map()
 	for kind in KINDS:
-		for suffix in GRIME:
-			var name: String = kind + suffix
-			var img := bake(KINDS[kind], GRIME[suffix], int(hash(kind)) & 0xFFFF)
-			_normalise(img, (pal[KINDS[kind]["pal"]] as Color).get_luminance() * 1.05)
-			img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % name))
-			_write_material(name)
-			print("%-22s avg %s" % [name, _avg(img).to_html(false)])
+		var img := bake(KINDS[kind], GRIME[""], int(hash(kind)) & 0xFFFF)
+		_normalise(img, (pal[KINDS[kind]["pal"]] as Color).get_luminance() * 1.05)
+		img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % kind))
+		for suffix in ["", "_light", "_heavy"]:
+			SurfaceWear.write(DIR + "%s%s.tres" % [kind, suffix], kind, "%stex/%s.png" % [DIR, kind], N / PX_PER_M, suffix, "Calm %s tile, one tile = %.1f m." % [kind, N / PX_PER_M])
+		print("%-22s avg %s" % [kind, _avg(img).to_html(false)])
 	print("BAKE_JS_METAL OK")
 	quit()
 
@@ -45,26 +48,13 @@ func bake(kind: Dictionary, grime: Dictionary, salt: int) -> Image:
 	_s = int(grime["seed"]) * 977 + salt + 1
 	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
 	var base := Color.html(kind["base"])
-	var k: float = grime["k"]
-	var rk: float = kind["rust"] * k
 	match kind["pattern"]:
 		"ribs": _ribs(img, base)
 		"tar": _tar(img, base)
 		"planks": _planks(img, base)
 		"plates": _plates(img, base)
 		_: _plain(img, base)
-	if kind["pattern"] == "planks":
-		_graffiti(img, base, k)
-	if kind["pattern"] == "plates" and kind["pal"] == "LOCO_GREEN":
-		for i in int(30 * k):  # chalky faded paint (rustyPaintTexture)
-			_rect(img, int(_rnd() * N), int(_rnd() * N), 6 + int(_rnd() * 20), 3 + int(_rnd() * 10), Color.html("#e8dfc8"), 0.04 + _rnd() * 0.06)
-	for i in int(14 * rk):
-		_rust(img, _rnd() * N, _rnd() * N, 3 + _rnd() * 11)
-	for i in int(12 * k):
-		_streak(img, int(_rnd() * N), int(_rnd() * N), 20 + _rnd() * 90, 1 + int(_rnd() * 3), (0.08 + _rnd() * 0.22) * k, Color.html("#14120e" if kind["rust"] < 0.1 else "#3a2616"))
-	if kind["pattern"] == "tar":
-		for i in int(5 * k):  # lighter dusty / wet patches
-			_rust(img, _rnd() * N, _rnd() * N, 6 + _rnd() * 14, true)
+	# rust, streaks, graffiti, chalky / dusty patches: surface_wear.gdshader by world position (#588)
 	return img
 
 # Corrugated sheet: a dark groove and a light crest per 8 px rib, grain, seams every 64 px (JS roofTexture).
@@ -215,16 +205,3 @@ func _avg(img: Image) -> Color:
 		for x in N:
 			t += img.get_pixel(x, y)
 	return t / float(N * N)
-
-func _write_material(name: String) -> void:
-	var k := 1.0 / (N / PX_PER_M)
-	var t := "[gd_resource type=\"StandardMaterial3D\" format=3]\n\n"
-	t += "[ext_resource type=\"Texture2D\" path=\"%stex/%s.png\" id=\"1_tex\"]\n\n" % [DIR, name]
-	t += "; JS-depot style metal (#483), painted in code. One tile = %.1f m, world triplanar. Baked by tools/bake_js_metal.gd.\n" % (N / PX_PER_M)
-	t += "[resource]\nalbedo_color = Color(1, 1, 1, 1)\nalbedo_texture = ExtResource(\"1_tex\")\n"
-	t += "roughness = 0.9\nmetallic_specular = 0.2\n"
-	t += "uv1_scale = Vector3(%.6f, %.6f, %.6f)\nuv1_triplanar = true\nuv1_triplanar_sharpness = 4.0\nuv1_world_triplanar = true\n" % [k, k, k]
-	t += "texture_filter = 2\n"
-	var f := FileAccess.open(DIR + "%s.tres" % name, FileAccess.WRITE)
-	f.store_string(t)
-	f.close()

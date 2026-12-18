@@ -6,6 +6,7 @@
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
+const SurfaceWear := preload("res://tools/surface_wear_tres.gd")
 const DIR := "res://materials/ps1/"
 
 func _initialize() -> void:
@@ -54,6 +55,9 @@ static func seam_ratio(img: Image, vertical: bool) -> float:
 	return (edge / n) / maxf(inner / (n * (n - 1)), 0.0001)
 
 func _write_material(name: String, e: Dictionary, cfg: Dictionary, wear: float, base: String) -> void:
+	if bool(e.get("shaderWear", false)):  # #588: calm tile + surface_wear.gdshader, light / heavy = the `wear` uniform
+		SurfaceWear.write(DIR + "%s.tres" % name, base, "%stex/%s.png" % [DIR, name], float(e["metres"]), "", "PS1 pack (#472): %s." % e["use"], wear)
+		return
 	var k := 1.0 / float(e["metres"])
 	var text := "[gd_resource type=\"StandardMaterial3D\" format=3]\n\n"
 	text += "[ext_resource type=\"Texture2D\" path=\"%stex/%s.png\" id=\"1_tex\"]\n\n" % [DIR, name]

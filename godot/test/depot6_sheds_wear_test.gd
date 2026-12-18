@@ -10,6 +10,9 @@ func _check(ok: bool, why: String) -> void:
 	if not ok:
 		_fails.append(why)
 
+func _is_shed(m: Material) -> bool:
+	return m is ShaderMaterial and (m as ShaderMaterial).shader.resource_path.ends_with("shed_wear.gdshader")
+
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
 	_run()
@@ -43,8 +46,9 @@ func _run() -> void:
 	_check(Depot6Sheds.material("sheet") == Depot6Sheds.material("sheet"), "one shared material per kind")
 	_check(Depot6Sheds.material("sheet").get_shader_parameter("c_base") == Palette.RUST, "sheet base colour")
 	_check(Depot6Sheds.material("fence").get_shader_parameter("c_base") == Palette.FENCE_GREY, "fence base colour")
-	_check(not (Depot6Merge.material("js:js_rust") is ShaderMaterial), "generic RUST keeps its material")
-	_check(not (Depot6Merge.material("FENCE_GREY") is ShaderMaterial), "generic FENCE_GREY keeps its material")
+	# Since #588 js_rust / the fence tile are surface_wear ShaderMaterials; what matters is that they are not the shed shader.
+	_check(not _is_shed(Depot6Merge.material("js:js_rust")), "generic RUST must not get the shed shader")
+	_check(not _is_shed(Depot6Merge.material("FENCE_GREY")), "generic FENCE_GREY must not get the shed shader")
 	_check(generic_rust > 0, "something other than a garage should still use RUST (%d)" % generic_rust)
 	if _fails.is_empty():
 		print("DEPOT6_SHEDS_WEAR OK (triangles %s, other RUST meshes %d)" % [tris, generic_rust])

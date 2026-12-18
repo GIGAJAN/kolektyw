@@ -110,14 +110,22 @@ static func _rolling_material(pname: String) -> Material:
 		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
 	var m := (load("res://materials/rolling/rolling_triplanar.tres") as ShaderMaterial).duplicate() as ShaderMaterial
 	var vl: Variant = _d6().get("variants", {}).get(pname)
-	var src: StandardMaterial3D = null
+	var src: Material = null
 	if vl is Array and not (vl as Array).is_empty() and String((vl as Array)[0]).begins_with("js:"):
-		src = load("res://materials/js/%s.tres" % String((vl as Array)[0]).trim_prefix("js:")) as StandardMaterial3D
-	if src != null and src.albedo_texture != null:
+		src = load("res://materials/js/%s.tres" % String((vl as Array)[0]).trim_prefix("js:")) as Material
+	var sm := src as ShaderMaterial  # js_wagon_red etc. are surface_wear ShaderMaterials since #588: take their calm tile
+	if sm != null and sm.get_shader_parameter("base_tex") != null:
+		var tone := float(sm.get_shader_parameter("tone")) if sm.get_shader_parameter("tone") != null else 1.0
 		m.set_shader_parameter("use_tex", true)
-		m.set_shader_parameter("albedo_tex", src.albedo_texture)
-		m.set_shader_parameter("albedo_color", src.albedo_color)
-		m.set_shader_parameter("uv_scale", src.uv1_scale.x)
+		m.set_shader_parameter("albedo_tex", sm.get_shader_parameter("base_tex"))
+		m.set_shader_parameter("albedo_color", Color(tone, tone, tone))
+		m.set_shader_parameter("uv_scale", 1.0 / float(sm.get_shader_parameter("tile_m")))
+	elif src is StandardMaterial3D and (src as StandardMaterial3D).albedo_texture != null:
+		var st := src as StandardMaterial3D
+		m.set_shader_parameter("use_tex", true)
+		m.set_shader_parameter("albedo_tex", st.albedo_texture)
+		m.set_shader_parameter("albedo_color", st.albedo_color)
+		m.set_shader_parameter("uv_scale", st.uv1_scale.x)
 	else:
 		if not _palette.has(pname):
 			push_error("Depot6Merge: no colour '%s' in palette.gd" % pname)
