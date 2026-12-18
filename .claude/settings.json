@@ -44,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python .claude/hooks/pick_effort.py",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/pick_effort.py\"",
             "timeout": 5
           }
         ]
@@ -54,7 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python .claude/hooks/no_commit_on_main.py",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/no_commit_on_main.py\"",
             "timeout": 5
           }
         ]

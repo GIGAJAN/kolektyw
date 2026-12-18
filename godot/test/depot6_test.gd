@@ -421,9 +421,32 @@ func _test_graveyard() -> void:
 	var g: Dictionary = cfg["graveyardGrowth"]
 	var rc := Rect2(38.0, 92.0, 62.0, 38.0)  # areas.json kind cemetery
 	var out := Depot6GraveyardGrowth.generate(rc, gy, g)
+	var solids_b := Depot6GraveyardGrowth._solids(gy, g)
 	var list: Array = out["tuft_list"]
 	_check(list.size() >= 1000, "too few grass tufts: %d" % list.size())
-	_check(int(out["bushes"]) >= 60, "too few bushes: %d" % out["bushes"])
+	_check(int(out["bushes"]) >= 130, "too few bushes: %d" % out["bushes"])
+	for bp in out["bush_list"]:
+		_check(rc.has_point(Vector2(bp[0], bp[1])) and not Depot6GraveyardGrowth._blocked(solids_b, bp[0], bp[1], 0.0), "a bush stands outside the cemetery or inside a wagon or stack at %s" % [bp])
+	var bh: Array = (out["bush_list"] as Array).map(func(b): return float(b[3]))
+	_check(bh.min() < 0.9 and bh.max() > 1.9, "bushes should range from low to tall: %.2f..%.2f m" % [bh.min(), bh.max()])  # sizes in shells.json graveyardGrowth.bushes
+	var mat := Depot6GraveyardGrowth.card_material()
+	_check(mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_DISABLED and mat.albedo_texture != null and mat.albedo_texture.get_width() == 320, "bush cards: need alpha scissor, both sides and the 320 px atlas (3 bush + 2 weed tiles)")
+	var tr_all: Array = Depot6GraveyardGrowth._tracks()
+	_check(int(out["weeds"]) >= 180, "too few weeds: %d" % out["weeds"])
+	var dry_n := 0
+	for wp in out["weed_list"]:
+		var near := false
+		var rails := false
+		for tk in tr_all:
+			if wp[0] >= float(tk[1]) and absf(wp[1] - float(tk[0])) <= 3.6:
+				near = true
+			if absf(wp[1] - float(tk[0])) <= 1.0:
+				rails = true
+		_check(near, "a weed is not near a graveyard track: %s" % [wp])
+		_check(rails or not Depot6GraveyardGrowth._blocked(solids_b, wp[0], wp[1], 0.0), "a weed stands inside a wagon or stack outside the rails at %s" % [wp])
+		dry_n += 1 if wp[2] else 0
+	_check(dry_n > 0 and dry_n < int(out["weeds"]) * 0.6, "weeds should be mostly green with some dry: %d of %d dry" % [dry_n, out["weeds"]])
+	_check((out["cards"] as Dictionary).size() >= 2, "bush cards were not grown")
 	var solids := Depot6GraveyardGrowth._solids(gy, g)
 	for t in list:
 		_check(rc.has_point(Vector2(t[0], t[1])), "a tuft is outside the cemetery at %s" % [t])

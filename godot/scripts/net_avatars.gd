@@ -72,9 +72,13 @@ func _process(delta: float) -> void:
 		crouch = bool((player.call("stealth_state") as Dictionary).get("crouched", false))
 	_net.send_pose(here, player.global_position, player.rotation.y, crouch)
 
+# Which place I am in: the scene I stand in (a map trip changes the scene without telling Places), or "waiting"
+# on the waiting screen after a joint raid (net_raid.gd), where nobody can see me.
 func _place_id() -> String:
-	var places := get_node_or_null("/root/Places")
-	return String(places.get("current")) if places != null else ""
+	if _net.raid != null and _net.raid.waiting:
+		return "waiting"
+	var scene := get_tree().current_scene
+	return scene.scene_file_path.get_file().get_basename() if scene != null else ""
 
 # ---- badge ----
 

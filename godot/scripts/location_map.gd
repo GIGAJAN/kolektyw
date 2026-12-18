@@ -244,6 +244,11 @@ func _on_go() -> void:
 			_open_scrapyard()
 			return
 		if String(p["id"]) == _selected and p["scene"] != null and _selected != _current_id():
+			var net := get_node_or_null("/root/Net")
+			if net != null and net.online and bool(p.get("raid", false)):
+				_close()  # online a raid needs everybody's yes: the host runs a vote (net_raid.gd)
+				net.raid.propose(String(p["id"]))
+				return
 			_busy = true
 			_go.disabled = true
 			TravelScript.go(self, p)

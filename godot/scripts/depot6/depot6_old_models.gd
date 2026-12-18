@@ -62,6 +62,7 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 	holder.name = "Colliders"
 	node.add_child(holder)
 	var shapes := {}
+	var boxes := []  # [Rect2 footprint, y0, y1] in world coordinates, for props placed inside (#508)
 	for c in data["colliders"]:
 		var ctr := Vector3(c["center"][0], c["center"][1], c["center"][2])
 		var size := abs_b * Vector3(c["size"][0], c["size"][1], c["size"][2])
@@ -74,9 +75,10 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 		cs.shape = shapes[key]
 		cs.position = xf * ctr
 		holder.add_child(cs)
+		boxes.append([Rect2(cs.position.x - size.x / 2.0, cs.position.z - size.z / 2.0, size.x, size.z), cs.position.y - size.y / 2.0, cs.position.y + size.y / 2.0])
 	var half := abs_b * Vector3(body["halfX"], 0.0, body["halfZ"])
 	return {"node": node, "colliders": (data["colliders"] as Array).size(), "rect": Rect2(pos.x - half.x, pos.z - half.z, half.x * 2.0, half.z * 2.0),
-		"scale": Vector2(sx, sz), "meshes": meshes}
+		"scale": Vector2(sx, sz), "meshes": meshes, "boxes": boxes}
 
 # The glb is ~1100 small meshes: far too many draw calls. All of them go into ONE mesh with one surface per material,
 # already turned and stretched (xf), the mesh node sits at the body's centre `pos` (Godot measures the distance switch to the node's origin). Returns the number of surfaces (= draw calls). The glb's own nodes are freed by the caller.

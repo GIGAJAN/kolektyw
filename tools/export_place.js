@@ -154,7 +154,7 @@ const BUILDINGS = {
     const r = rng(311);
     placeAgedWagons(zone, G.wagons);
     buildLoco(zone, G.loco, r);
-    buildProps(zone, r, G.wagons);
+    buildProps(zone, r, G.wagons, { noBushes: true, noWeeds: true }); // the Godot growth plants bushes and weeds as PS1 cards (#558)
     return colliders;
   }, [75, 100], { halfX: 37, halfZ: 12 }),
   // The TGM23-like shunter of the JS depot (#562), built along +z with the rails at y = 0; depot 6 puts it on its tracks (rolling.json "model").

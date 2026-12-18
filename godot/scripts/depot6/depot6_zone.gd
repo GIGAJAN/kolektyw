@@ -112,8 +112,12 @@ func turned_box(cx: float, cz: float, half_l: float, half_w: float, y0: float, y
 # from a0 to a1, height h above `base`, with openings [{a, b, top}] left free (a lintel stays above each gap).
 var wall_seed := 0.5  # building seed 0..1 for the brick wall shader, set by depot6_walls.emit_walls (#501)
 
+# Plaster / concrete WALLS (not props, slabs or facade trim: those go through box()) get the wall wear shader like brick (#552).
+const WEAR_WALL := {"plaster": "js:js_plaster_wall", "concrete": "js:js_concrete_wall", "darkConcrete": "js:js_concrete_dark_wall"}
+
 func wall(axis: String, a0: float, a1: float, c0: float, c1: float, h: float, colour: String, openings: Array = [], solid := true, base := 0.0) -> void:
-	if colour in ["brick", "brickDark", "silicate"]:  # the whole wall shares its top and building seed, so streaks start at the real eaves (#501)
+	colour = WEAR_WALL.get(colour, colour)
+	if colour in ["brick", "brickDark", "silicate"] or colour in WEAR_WALL.values():  # the whole wall shares its top and building seed, so streaks start at the real eaves (#501)
 		merge.wall_data = Vector2(base + h, wall_seed)
 	var from := a0
 	for o in openings:

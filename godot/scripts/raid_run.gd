@@ -129,12 +129,14 @@ func stop() -> void:
 	running = false
 
 # The player walked to the vehicle and pressed E: keep everything. Called by PlaceDoor before it changes the place.
-func leave_clean() -> void:
+# Returns true when a joint raid took over (the waiting screen is up): then the caller must not go home itself.
+func leave_clean() -> bool:
 	if _leaving:
-		return
+		return false
 	_leaving = true
 	running = false
 	_set_pending_note(brought_text((_gs.state["bag"] as Array).size(), _gs.bag_weight()))
+	return _net_finish("clean")
 
 # Time is up: part of the bag stays behind, then home.
 func time_up(reason := "time") -> void:
@@ -150,7 +152,7 @@ func time_up(reason := "time") -> void:
 	var text := "%s. Na szczęście nic nie niosłeś." % head if lost.is_empty() \
 		else "%s. Zgubiłeś po drodze: %s" % [head, names_text(lost)]
 	_set_pending_note(text)
-	if places != null:
+	if places != null and not _net_finish("time"):
 		places.go("cellar")
 
 # A guard caught you (guard_brain.gd): like running out of time, part of the bag stays behind, then home.
@@ -166,8 +168,13 @@ func caught() -> void:
 	var text := "Złapali cię. Na szczęście nic nie niosłeś." if lost.is_empty() \
 		else "Złapali cię. Zabrali ci: %s" % names_text(lost)
 	_set_pending_note(text)
-	if places != null:
+	if places != null and not _net_finish("caught"):
 		places.go("cellar")
+
+# Online, a joint raid (net_raid.gd) may keep me on a waiting screen until my friends are done: true = it did.
+func _net_finish(outcome: String) -> bool:
+	var net := get_node_or_null("/root/Net")
+	return net != null and net.online and net.raid.finish(outcome, remaining)
 
 func _set_pending_note(text: String) -> void:
 	var places := get_node_or_null("/root/Places")

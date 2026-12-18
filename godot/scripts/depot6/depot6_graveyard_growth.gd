@@ -1,5 +1,6 @@
-# Depot 6 wagon graveyard (#558): the old rolling-stock yard is overgrown, not paved. Tall grass tufts and more bushes over the
-# whole cemetery area, one vertex-coloured mesh per cell (same material and flat look as the groves, depot6_trees.gd). No colliders:
+# Depot 6 wagon graveyard (#558): the old rolling-stock yard is overgrown, not paved. Tall grass tufts (one vertex-coloured mesh per
+# cell, same material and flat look as the groves, depot6_trees.gd) and PS1 bushes: crossed alpha-cutout cards from one atlas
+# (foliage_atlas.gd), one more mesh per cell. No colliders:
 # you wade through it. Nothing grows inside a wagon, the loco skeleton or a wheelset / sleeper stack; between the rails it is
 # lower and sparser. Every number is in shells.json "graveyardGrowth".
 class_name Depot6GraveyardGrowth
@@ -7,6 +8,28 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 static var _trk: Array = []
+static var _card_mat: StandardMaterial3D
+
+# Bush cards: lit, both sides, hard alpha cut (no blending), nearest pixels. Normals point up so both faces light the same.
+static func card_material() -> StandardMaterial3D:
+	if _card_mat == null:
+		_card_mat = StandardMaterial3D.new()
+		_card_mat.albedo_texture = load(FoliageAtlas.PNG_PATH) as Texture2D
+		_card_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		_card_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		_card_mat.alpha_scissor_threshold = 0.5
+		_card_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_card_mat.roughness = 0.95
+		_card_mat.metallic_specular = 0.1
+	return _card_mat
+
+class Cards:
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	# a quad from its four corners (bottom-left, bottom-right, top-right, top-left); u0..u1 = the atlas tile
+	func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, u0: float, u1: float) -> void:
+		v.append_array([a, b, c, a, c, d])
+		uv.append_array([Vector2(u0, 1), Vector2(u1, 1), Vector2(u1, 0), Vector2(u0, 1), Vector2(u1, 0), Vector2(u0, 0)])
 
 static func build(zone: Depot6Zone, areas: Dictionary, gy: Dictionary, cfg: Dictionary) -> Dictionary:
 	var g: Dictionary = cfg["graveyardGrowth"]
@@ -44,7 +67,31 @@ static func build(zone: Depot6Zone, areas: Dictionary, gy: Dictionary, cfg: Dict
 		zone.custom_meshes.append({"mesh": mesh, "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": b.v.size() / 3, "shadow": false})  # thousands of thin blades: no shadow pass, hardly visible at night anyway
 		tris += b.v.size() / 3
 		meshes += 1
-	return {"tufts": out["tufts"], "bushes": out["bushes"], "meshes": meshes, "tris": tris, "cell": cell, "tuft_list": out["tuft_list"]}
+	for key in out["cards"]:
+		var cd: Cards = out["cards"][key]
+		var lo2 := Vector3(INF, INF, INF)
+		var hi2 := Vector3(-INF, -INF, -INF)
+		for p in cd.v:
+			lo2 = lo2.min(p)
+			hi2 = hi2.max(p)
+		var c2 := (lo2 + hi2) * 0.5
+		for i in cd.v.size():
+			cd.v[i] -= c2
+		var nrm := PackedVector3Array()
+		nrm.resize(cd.v.size())
+		nrm.fill(Vector3.UP)
+		var arr2 := []
+		arr2.resize(Mesh.ARRAY_MAX)
+		arr2[Mesh.ARRAY_VERTEX] = cd.v
+		arr2[Mesh.ARRAY_NORMAL] = nrm
+		arr2[Mesh.ARRAY_TEX_UV] = cd.uv
+		var m2 := ArrayMesh.new()
+		m2.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2)
+		m2.surface_set_material(0, card_material())
+		zone.custom_meshes.append({"mesh": m2, "pos": c2, "radius": (hi2 - lo2).length() * 0.5, "tris": cd.v.size() / 3, "shadow": false})
+		tris += cd.v.size() / 3
+		meshes += 1
+	return {"tufts": out["tufts"], "bushes": out["bushes"], "weeds": out["weeds"], "meshes": meshes, "tris": tris, "cell": cell, "tuft_list": out["tuft_list"]}
 
 # Plans and grows everything: {cells: {key: Batch}, tufts: n, bushes: n, tuft_list: [[x, z]]}.
 static func generate(rc: Rect2, gy: Dictionary, g: Dictionary) -> Dictionary:
@@ -74,17 +121,103 @@ static func generate(rc: Rect2, gy: Dictionary, g: Dictionary) -> Dictionary:
 		tufts += 1
 	var bu: Dictionary = g["bushes"]
 	var bushes := 0
+	var cards := {}
+	var bush_list: Array = []
 	tries = 0
 	while bushes < int(bu["count"]) and tries < int(bu["count"]) * 20:
 		tries += 1
 		var bx := rc.position.x + r.randf() * rc.size.x
 		var bz := rc.position.y + r.randf() * rc.size.y
-		if _blocked(solids, bx, bz, float(bu["margin"])) or _near_track(gy, bz, bx, float(bu["trackClear"])):
+		var size := _bush_size(bu, r)  # [width, height]: drawn first, so a big bush keeps a bigger distance
+		var half := size.x * 0.5
+		if _blocked(solids, bx, bz, half + float(bu["margin"])) or _near_track(gy, bz, bx, half + float(bu["trackClear"])):
 			continue
-		var s := lerpf(float(bu["size"][0]), float(bu["size"][1]), r.randf())
-		Depot6Trees._shrub(_batch(cells, bx, bz, cell), bx, bz, r, s)
+		_bush(_cards(cards, bx, bz, cell), bx, bz, size, bu, r)
+		bush_list.append([bx, bz, size.x, size.y])
 		bushes += 1
-	return {"cells": cells, "tufts": tufts, "bushes": bushes, "tuft_list": tuft_list}
+	var wd: Dictionary = g["weeds"]
+	var weed_list: Array = []
+	var wn := 0
+	tries = 0
+	while wn < int(wd["count"]) and tries < 1200:
+		tries += 1
+		var tr: Array = _tracks()[tries % 3]
+		var wx := float(tr[1]) + 1.0 + r.randf() * (rc.end.x - float(tr[1]) - 1.0)
+		var wz := float(tr[0]) + (r.randf() - 0.5) * (float(wd["narrow"]) if r.randf() < 0.5 else float(wd["wide"]))
+		if not rc.has_point(Vector2(wx, wz)):
+			continue
+		if _blocked(solids, wx, wz, float(wd["margin"])) and absf(wz - float(tr[0])) > float(wd["railHalf"]):
+			continue  # between the rails even under a wagon, otherwise clear of the solids
+		var dry := r.randf() >= float(wd["green"])
+		_weed(_cards(cards, wx, wz, cell), wx, wz, wd, int(bu["atlasTiles"]), dry, r)
+		weed_list.append([wx, wz, dry])
+		wn += 1
+	return {"cells": cells, "cards": cards, "tufts": tufts, "bushes": bushes, "tuft_list": tuft_list, "bush_list": bush_list, "weeds": wn, "weed_list": weed_list}
+
+static func _cards(cells: Dictionary, x: float, z: float, cell: float) -> Cards:
+	var key := "%d,%d" % [floori(x / cell), floori(z / cell)]
+	if not cells.has(key):
+		cells[key] = Cards.new()
+	return cells[key]
+
+# One bush: three upright cards crossed at 60 degrees (random yaw, size, a little lean, one of the atlas tiles) and
+# sometimes a tilted one on top; the bottom edge sits a hand below the ground, in the grass.
+# Width and height of one bush: a size class by share (small / medium / big in shells.json "sizes"), a height inside
+# the class, and a width = height x aspect, so low bushes are squat and big ones are tall clumps.
+static func _bush_size(bu: Dictionary, r: RandomNumberGenerator) -> Vector2:
+	var sizes: Array = bu["sizes"]
+	var pick := r.randf()
+	var cls: Dictionary = sizes[sizes.size() - 1]
+	for sc in sizes:
+		pick -= float(sc["share"])
+		if pick < 0.0:
+			cls = sc
+			break
+	var h := lerpf(float(cls["height"][0]), float(cls["height"][1]), r.randf())
+	return Vector2(h * lerpf(float(cls["aspect"][0]), float(cls["aspect"][1]), r.randf()), h)
+
+static func _bush(c: Cards, x: float, z: float, size: Vector2, bu: Dictionary, r: RandomNumberGenerator) -> void:
+	var w := size.x
+	var h := size.y
+	var tiles := int(bu["tiles"])
+	var tile := int(r.randf() * tiles) % tiles
+	var at := int(bu["atlasTiles"])  # the atlas also holds the weed tiles
+	var u0 := float(tile) / at
+	var u1 := float(tile + 1) / at
+	var yaw := r.randf() * PI
+	var lean := Vector3(r.randf() - 0.5, 0.0, r.randf() - 0.5) * float(bu["lean"]) * h
+	var foot := Vector3(x, -float(bu["sink"]), z)
+	for k in 3:
+		var a := yaw + k * PI / 3.0
+		var along := Vector3(cos(a), 0.0, sin(a)) * w * 0.5
+		var ck := lerpf(float(bu["cardHeight"][0]), float(bu["cardHeight"][1]), r.randf())  # each card its own height: a ragged top
+		var up := Vector3(0.0, h * ck, 0.0) + lean * (0.6 + r.randf() * 0.8)
+		c.quad(foot - along, foot + along, foot + along + up, foot - along + up, u0, u1)
+	if r.randf() < float(bu["capChance"]):
+		# a card leaning over the top, hinged at about 60 % of the height
+		var a2 := r.randf() * TAU
+		var side := Vector3(cos(a2), 0.0, sin(a2))
+		var fwd := Vector3(-side.z, 0.0, side.x)
+		var hinge := foot + Vector3(0.0, h * 0.6, 0.0)
+		var run := fwd * h * 0.4 + Vector3(0.0, h * 0.35, 0.0)
+		c.quad(hinge - side * w * 0.35, hinge + side * w * 0.35, hinge + side * w * 0.35 + run, hinge - side * w * 0.35 + run, u0, u1)
+
+# One weed: two narrow upright cards crossed at 90 degrees, random yaw, a slight lean, the foot a hand below the ground.
+# Atlas tiles: the weed tiles are the last two (green, dry).
+static func _weed(c: Cards, x: float, z: float, wd: Dictionary, atlas_tiles: int, dry: bool, r: RandomNumberGenerator) -> void:
+	var w := lerpf(float(wd["width"][0]), float(wd["width"][1]), r.randf())
+	var h := lerpf(float(wd["height"][0]), float(wd["height"][1]), r.randf())
+	var tile := atlas_tiles - (1 if dry else 2)
+	var u0 := float(tile) / atlas_tiles
+	var u1 := float(tile + 1) / atlas_tiles
+	var yaw := r.randf() * PI
+	var lean := Vector3(r.randf() - 0.5, 0.0, r.randf() - 0.5) * float(wd["lean"]) * h
+	var foot := Vector3(x, -float(wd["sink"]), z)
+	for k in 2:
+		var a := yaw + k * PI * 0.5
+		var along := Vector3(cos(a), 0.0, sin(a)) * w * 0.5
+		var up := Vector3(0.0, h, 0.0) + lean
+		c.quad(foot - along, foot + along, foot + along + up, foot - along + up, u0, u1)
 
 static func _batch(cells: Dictionary, x: float, z: float, cell: float) -> Depot6Trees.Batch:
 	var key := "%d,%d" % [floori(x / cell), floori(z / cell)]

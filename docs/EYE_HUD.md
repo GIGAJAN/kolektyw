@@ -27,6 +27,7 @@
 | Reference | A photo of a friend's eyes (private, **not** in the repo): pale grey-blue irises, narrowed eyes, heavy upper lid, crow's feet, bags. |
 | Limits | No blood, no gore, no jump scares. Unsettling, not shocking. |
 | Rejected | 100% realism (needs a photo file, against the moodboard); flat icon (too cartoonish). |
+| Layout (Godot, Dec 2026) | The eye shows **only while crouched** (0.2 s fade) and is almost transparent (25% calm, 45% when seen). The **noise and visibility bars** sit in the top-left corner under the clock tape, always on in a raid, each with a tiny label (HAŁAS / WIDOCZNOŚĆ), a pale tick for the nearest guard's threshold, red where you reach it. The centre of the screen is empty unless you crouch (eye) or aim at something (`[E]` prompt). |
 
 ## 3. What the eye shows
 

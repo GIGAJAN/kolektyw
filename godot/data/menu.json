@@ -25,7 +25,8 @@
       "credits": "AUTORZY",
       "keys": "KLAWISZOLOGIA",
       "comfort": "WYGODA",
-      "confirmNew": "Na pewno? Zapis zostanie usunięty."
+      "confirmNew": "Na pewno? Zapis zostanie usunięty.",
+      "guestNoNew": "Jesteś gościem w cudzej piwnicy. Nowa gra dopiero po wyjściu z pokoju."
     }
   },
   "SETTINGS": {

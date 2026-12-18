@@ -110,12 +110,13 @@
   "extraDoors": {
     "przybudowka": [[-78.75, 95.2, -75.25, 95.2, "gate"]],
     "odlewnia": [[-41, 140, -35, 140, 6.5], [-22, 124, -22, 125.2]],
-    "lokomotywownia": [[56, -15.5, 56, -10.5, 5], [96, -15.5, 96, -10.5, 5], [56, -21.5, 56, -16.5, 5], [96, -21.5, 96, -16.5, 5]]
+    "lokomotywownia": [[56, -15.5, 56, -10.5, 5], [96, -15.5, 96, -10.5, 5], [56, -21.5, 56, -16.5, 5], [96, -21.5, 96, -16.5, 5]],
+    "budkaWag": [[61.5, 30.5, 61.5, 31.7]]
   },
   "doorOverride": {},
 
-  "patchColor": { "waga": "concrete", "wegiel": "coal", "bund": "dirt" },
-  "patchKinds": ["lot", "scale", "bund"],
+  "patchColor": { "wegiel": "coal", "bund": "dirt" },
+  "patchKinds": ["lot", "bund"],
   "patchH": 0.06,
 
   "dockH": 1.2,
@@ -248,13 +249,21 @@
   },
 
   "graveyardGrowth": {
-    "_comment": "Tall grass and bushes over the cemetery area (#558, depot6_graveyard_growth.gd), one mesh per cell, no colliders, no shadows needed. The area rect comes from areas.json (kind cemetery). tufts: count tried, h = height range, dry = share of straw-coloured tufts, railHalf/railScale/railChance = between the rails the grass is lower (scale) and sparser (chance). Nothing grows inside a wagon (halfLen, halfW), the loco, a wheelset or sleeper stack, plus the margin. bushes: count, size range (Depot6Trees._shrub scale), margin from solids, trackClear from a track centre line.",
+    "_comment": "Tall grass and bushes over the cemetery area (#558, depot6_graveyard_growth.gd), one mesh per cell, no colliders, no shadows needed. The area rect comes from areas.json (kind cemetery). tufts: count tried, h = height range, dry = share of straw-coloured tufts, railHalf/railScale/railChance = between the rails the grass is lower (scale) and sparser (chance). Nothing grows inside a wagon (halfLen, halfW), the loco, a wheelset or sleeper stack, plus the margin. bushes (#558, PS1 cards from materials/foliage/bush_atlas.png, data/foliage_cards.json): count (the 46 JS blobs left the glb, 90 were here), card width and height ranges in m, tiles = atlas tiles, lean = top shift as a share of the height, sink = how far the foot is below the ground, capChance = share with a tilted card on top, margin from solids, trackClear from a track centre line.",
     "seed": 558, "cell": 20.0,
     "tufts": {"count": 1500, "h": [0.6, 1.2], "dry": 0.35, "blades": [3, 5], "margin": 0.35, "railHalf": 1.0, "railScale": 0.5, "railChance": 0.4},
     "wagon": {"halfLen": 6.0, "halfW": 1.7},
     "stack": {"wheel": [1.6, 1.1], "sleeper": [1.4, 0.85]},
     "locoPad": [1.0, 2.0, 2.0],
-    "bushes": {"count": 90, "size": [0.7, 1.5], "margin": 1.0, "trackClear": 1.4}
+    "bushes": {"count": 136, "_sizes": "size classes picked by share: height range (m) and width = height x aspect; margin and trackClear are kept beyond half the bush width; cardHeight = each of the 3 cards gets this share of the bush height (ragged top)",
+      "sizes": [
+        {"share": 0.35, "height": [0.4, 0.9], "aspect": [1.1, 1.8]},
+        {"share": 0.45, "height": [0.9, 1.8], "aspect": [0.9, 1.5]},
+        {"share": 0.20, "height": [1.9, 3.0], "aspect": [0.8, 1.3]}
+      ],
+      "cardHeight": [0.7, 1.0], "tiles": 3, "atlasTiles": 5, "lean": 0.15, "sink": 0.05, "capChance": 0.6, "margin": 0.3, "trackClear": 0.6},
+    "weeds": {"_comment": "tall weeds (#558): 2 crossed cards from the last two atlas tiles (green, dry), along the 3 graveyard tracks like the JS ones: narrow = z spread (m) of half of them (between the rails), wide = of the rest; they may stand under a wagon within railHalf of the track line, else margin from solids. width/height in m, lean = top shift as a share of the height, sink = foot below the ground, green = share of green ones.",
+      "count": 220, "green": 0.65, "width": [0.4, 0.9], "height": [0.7, 1.8], "lean": 0.12, "sink": 0.08, "narrow": 1.2, "wide": 7.0, "margin": 0.4, "railHalf": 1.0}
   },
 
   "oldParts": {
