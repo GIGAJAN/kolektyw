@@ -36,6 +36,7 @@ export function createPlayerControls(camera, colliders) {
   // Standing on: the floor (0) or the top of a crate. feetY = where your feet are.
   let feetY = 0, vy = 0, grounded = true, crouch = false, eye = PLAYER.eyeHeight;
   let prone = false;                // V: lying down (#147)
+  let pushMul = 0;                  // pushing the scrap cart (#347): 0 = not, else the speed multiplier
   let under = false;                // something solid right over your head (a wagon): you're in its shadow
   let climb = null;                 // the ladder you're on (#148): { base, top, exit }; exit null = a pole, nowhere to step off
   let slide = null;                 // C while sprinting (#262): { dx, dz, t, release } direction is locked at the start
@@ -65,7 +66,7 @@ export function createPlayerControls(camera, colliders) {
   window.addEventListener('keydown', (e) => {
     pressed.add(e.code);
     if (e.code.startsWith('Alt')) e.preventDefault(); // Alt = slow walk, not the browser's menu
-    if (!isActive() || e.repeat || climb || vault || ledge || hidden || peeking) return; // on a ladder only W / S count
+    if (!isActive() || e.repeat || climb || vault || ledge || hidden || peeking || pushMul) return; // on a ladder only W / S count; pushing the cart: no crouch, lying, jump or slide
     // Getting up needs room above you: under a wagon you have to crawl out first.
     if (e.code === 'KeyV' && grounded) {
       if (!prone) { prone = true; crouch = false; }
@@ -262,7 +263,7 @@ export function createPlayerControls(camera, colliders) {
     if (winded && stamina >= PLAYER.sprintAgainAt) winded = false;
     const low = crouch || prone;
     const slow = !low && isDown('slow'); // hold Alt: quieter than walking, still standing
-    const running = !slide && wants && isDown('run') && !low && !slow && !winded;
+    const running = !pushMul && !slide && wants && isDown('run') && !low && !slow && !winded;
     // Wading: the real depth at your feet, followed smoothly so the slow-down never jerks.
     wade += (sampleWater(camera.position.x, camera.position.z, feetY) - wade) * Math.min(1, dt * WATER.easeIn);
     if (wade < 0.002) wade = 0;
@@ -277,7 +278,7 @@ export function createPlayerControls(camera, colliders) {
     const slideK = slide ? slide.t / PLAYER.slideTime : 0;
     const speed = slide ? THREE.MathUtils.lerp(PLAYER.slideSpeed, PLAYER.crouchSpeed, 1 - (1 - slideK) * (1 - slideK)) * (1 - PLAYER.loadSlow * load)
       : (prone ? PLAYER.proneSpeed : crouch ? PLAYER.crouchSpeed : running ? PLAYER.runSpeed : slow ? SLOW_WALK.speed : PLAYER.walkSpeed)
-      * (1 - PLAYER.loadSlow * load) * Math.max(0.3, 1 - FALL.slowPerInjury * injuries) // a heavy bag, a hurt leg
+      * (pushMul || 1) * (1 - PLAYER.loadSlow * load) * Math.max(0.3, 1 - FALL.slowPerInjury * injuries) // a heavy bag, a hurt leg
       * (wade > 0 ? byDepth(WATER.slow, wade) * (running ? WATER.runExtra : 1) : 1);       // wading
     if (slide) { // locked direction, straight from the speed curve (no easing: it is momentum)
       slide.t += dt;
@@ -293,7 +294,7 @@ export function createPlayerControls(camera, colliders) {
     // Holding Space against an edge (walking into it, or mid-jump): grab it and pull yourself up.
     if (grounded) launchY = feetY;
     ledgeRest = Math.max(0, ledgeRest - dt);
-    if (pressed.has('Space') && !prone && !ledgeRest && tryLedge(running)) { ledgeStep(0); return; }
+    if (pressed.has('Space') && !prone && !pushMul && !ledgeRest && tryLedge(running)) { ledgeStep(0); return; }
     if (vel.lengthSq() > 1e-6) {
       // Move along X and Z separately so you slide along walls instead of sticking.
       const reach = grounded ? PLAYER.stepHeight : PLAYER.mantle; // mid-jump you can grab an edge and climb up
@@ -597,6 +598,7 @@ export function createPlayerControls(camera, colliders) {
     setFrozen(v) { frozen = !!v; vel.set(0, 0); },
     resetVertical,
     setCeiling: (h, s = 0) => { ceiling = h ?? Infinity; storey = s || 0; },
+    setPushing: (on, mul = 1) => { pushMul = on ? mul : 0; },
     setLoad: (share) => { load = Math.max(0, Math.min(1, share || 0)); },
     setInjuries: (n) => { injuries = n; },
     stamina: () => stamina,
