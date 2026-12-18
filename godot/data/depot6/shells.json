@@ -156,9 +156,10 @@
   },
 
   "cells": {
-    "lakiernia": ["lakiernia"], "hale": ["halaWag", "zaplecze", "halaLok", "warsztaty", "przybudowka"], "kuznia": ["kuznia", "socjal"]
+    "lakiernia": ["lakiernia"], "hale": ["halaWag", "zaplecze", "halaLok", "warsztaty", "przybudowka"], "kuznia": ["kuznia", "socjal"],
+    "odlewnia": ["odlewnia"], "sprez": ["sprez"]
   },
-  "cellFloor": { "lakiernia": "js:js_floor_light", "halaWag": "js:js_floor", "halaLok": "js:js_floor_heavy" },
+  "cellFloor": { "lakiernia": "js:js_floor_light", "halaWag": "js:js_floor", "halaLok": "js:js_floor_heavy", "odlewnia": "js:js_floor_heavy", "sprez": "js:js_floor" },
   "_hallFloorComment": "Hall floors by bay (Depot6Floor): steps = wear light/base/heavy of one texture; base/track/wall = step index per strip; jitter = chance a piece moves one step; gateMat on track strips within gateReach of gateX; patchMat on a patchChance share of between-track pieces; patches = fixed rects.",
   "hallFloor": {
     "lakiernia": {"steps": ["js:js_floor_light", "js:js_floor", "js:js_floor_heavy"], "bay": 6, "trackHalf": 1.9, "wallW": 1.6, "gateX": [-34], "gateReach": 6, "gateMat": "js:js_floor_heavy", "base": 0, "track": 1, "wall": 0, "trackZ": [28], "jitter": 0.4, "patchChance": 0.0},
