@@ -10,6 +10,7 @@ const MenuArt := preload("res://scripts/menu_art.gd")
 const MenuScrap := preload("res://scripts/menu_scrap.gd")
 const MenuSheet := preload("res://scripts/menu_sheet.gd")
 const MenuKeys := preload("res://scripts/menu_keys.gd")
+const NetLobby := preload("res://scripts/net_lobby.gd")
 const ControlsScript := preload("res://scripts/controls.gd")
 const SETTINGS_PATH := "user://settings.json"
 
@@ -22,6 +23,7 @@ var _settings := {}
 var _font: Font      # handwriting (marker)
 var _type_font: Font # typewriter
 var _stencil: Font   # stencilled plate words
+var _lobby: RefCounted  # the "Gra ze znajomymi" screen, made on first use
 var _n := 0          # how many scraps are on this screen (picks the kind of scrap)
 
 func _ready() -> void:
@@ -255,6 +257,7 @@ func _home() -> void:
 		first = _button(_cfg["buttons"]["newGame"], _on_new, not saved)
 		var cont := _button(_cfg["buttons"]["continue"], _on_continue, saved)
 		cont.disabled = not saved
+		_button(_cfg["buttons"]["friends"], _friends_screen, false)
 		_button(_cfg["buttons"]["settings"], _settings_screen, false)
 		_button(_cfg["buttons"]["keys"], _keys_screen, false)
 		_button(_cfg["buttons"]["credits"], _credits_screen, false)
@@ -323,6 +326,12 @@ func _heading() -> void:
 	_add(holder)
 	_note(String(_cfg["subtitle"]), 20, "tape", 1.1, 150, 9, _type_font, Palette.FOG_CELLAR)
 	_gap(16)
+
+# "Gra ze znajomymi" (#546): the room screen lives in net_lobby.gd.
+func _friends_screen() -> void:
+	if _lobby == null:
+		_lobby = NetLobby.new(self)
+	_lobby.open()
 
 func _on_new() -> void:
 	var gs := get_node("/root/GameState")

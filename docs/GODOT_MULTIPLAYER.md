@@ -1,6 +1,6 @@
 # Plan: multiplayer w Godocie
 
-> **Status: PROPOZYCJA, 2026-12-12.** Do decyzji całej trójki (punkty w „Decyzje dla was” na końcu).
+> **Status: DECYZJE PODJĘTE 2026-12-18: rekomendacje z §8; M1 w budowie (#546).**
 > Źródło do portu: archiwum JS `src/net/` (777 linii: `net.js`, `lobby.js`, `avatars.js`, `sharedCellar.js`), liczby w `godot/data/net.json`.
 
 ## 1. Co było w wersji JS (i co bierzemy)
@@ -67,3 +67,15 @@ Obszary: M1 i M3 to 🔦 raider, M2 to 🔥 cellar, M2 dotyka też 💰 trader (
 2. **Rura:** ENet + UPnP + ewentualnie Radmin VPN (rekomendacja) czy od razu dodatek WebRTC/Steam?
 3. **Wspólny świat:** zostajemy przy modelu JS (zapis gospodarza = wspólna piwnica, gość nic nie traci)?
 4. **Strażnicy wspólni** (liczeni u gospodarza) czy każdy swoich, jak w JS?
+
+## 9. Tryby gospodarza (M1, #546)
+Pokój może prowadzić na dwa sposoby. W obu goście łączą się tak samo (adres IP, port z `NET.port` w `godot/data/net.json`, domyślnie 24680) i rozmawiają **tylko z gospodarzem**; gospodarz przekazuje dalej. Goście nigdy nie wysyłają nic do siebie nawzajem.
+
+**A) Gospodarz z głową** (to, co robi przycisk „Załóż pokój” w menu): gospodarz sam gra, ma własną figurkę i liczy się do limitu 3 osób (czyli gospodarz + 2 gości). Gra próbuje otworzyć port przez UPnP.
+
+**B) Serwer bez głowy** (dedykowany): osobny proces bez okna, który tylko pilnuje pokoju. Nie jest graczem: nie ma figurki, nie liczy się do limitu, więc może dołączyć 3 gości, czwarty dostaje „Pokój jest pełny”. W konsoli wypisuje, kto dołączył i kto wyszedł. UPnP jest wyłączone: port UDP (domyślnie 24680) trzeba otworzyć na routerze samemu albo używać Radmin VPN. Nie ma menu, gracza ani wczytanego miejsca.
+- Windows: dwuklik na `godot/tools/start_server.bat` (skopiuj go do folderu z grą, obok `zlomiarz.exe`; w repo działa też z `godot/tools/` po zbudowaniu `godot/build/`); możesz podać inny port: `start_server.bat 24700`.
+- Ręcznie: `zlomiarz.exe --headless -- --server --port 24700` (w edytorze: `Godot --headless --path godot -- --server`).
+- Goście dołączają tak samo: „Gra ze znajomymi”, adres serwera, „Dołącz”.
+
+**Strażnicy i pies** liczą się tam, gdzie `multiplayer.is_server()`, czyli u gospodarza. W trybie B serwer nie ma wczytanego żadnego miejsca, więc strażnicy tam jeszcze nie ruszą. **Na M3/M4:** serwer dedykowany musi sam wczytywać miejsca, w których są gracze (bez gracza lokalnego i bez grafiki), żeby tam liczyć strażników i psa.
