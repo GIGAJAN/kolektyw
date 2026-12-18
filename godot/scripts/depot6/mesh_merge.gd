@@ -22,6 +22,8 @@ var _piece_top := 0.0  # top y of the shape being emitted, the wall_data fallbac
 static func material(colour: String) -> Material:
 	if _materials.has(colour):
 		return _materials[colour]
+	if colour.begins_with("ground:"):  # flat ground outside the halls: ground_wear shader + ground map (#559)
+		return Depot6GroundMap.material()
 	if colour.begins_with("layer:"):  # wear-layer shader material (#481): calm base + dirt by position, one shared material per name
 		var lname := colour.trim_prefix("layer:")
 		var lm := load("res://materials/layers/%s.tres" % lname) as Material

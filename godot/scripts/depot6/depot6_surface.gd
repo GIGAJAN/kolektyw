@@ -67,6 +67,9 @@ func surface_at(p: Vector3) -> String:
 	for b in _buildings:
 		if (b as Rect2).has_point(q):
 			return String(_cfg["building"])
+	var from_map := _from_map(q)
+	if from_map != "":
+		return from_map
 	for pa in _paths:
 		if _dist(q, pa["pts"]) <= float(pa["half"]):
 			return String(_cfg["path"])
@@ -78,6 +81,16 @@ func surface_at(p: Vector3) -> String:
 		if (a["rect"] as Rect2).has_point(q):
 			found = String(a["surface"])
 	return found
+
+# The floor the ground map shows at q ("" without a map or a kind): what you see is what you hear.
+func _from_map(q: Vector2) -> String:
+	if not Depot6GroundMap.on:
+		return ""
+	var gm: Dictionary = _cfg["groundMap"]
+	for kind in gm["order"]:
+		if Depot6GroundMap.sample(kind, q.x, q.y) > float(gm["threshold"]):
+			return String(gm["surface"][kind])
+	return ""
 
 # Shortest distance from `q` to a polyline.
 static func _dist(q: Vector2, pts: PackedVector2Array) -> float:

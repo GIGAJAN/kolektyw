@@ -1,0 +1,88 @@
+# Depot 6 ground map (#559): ballast under tracks, cinder beside roads, trodden dirt and mud in front of doors, plain grass in the
+# open, and the map is off outside depot 6.
+#   godot --headless --path godot -s res://test/depot6_ground_map_test.gd
+# Prints "DEPOT6_GROUND_MAP OK" (exit 0) or "DEPOT6_GROUND_MAP FAIL: <reason>" (exit 1).
+extends SceneTree
+
+const GameData := preload("res://scripts/game_data.gd")
+
+var _fails: Array[String] = []
+
+func _check(ok: bool, why: String) -> void:
+	if not ok:
+		_fails.append(why)
+
+func _initialize() -> void:
+	DirAccess.remove_absolute("user://save.json")
+	_run()
+
+func _w(kind: String, x: float, z: float) -> float:
+	return Depot6GroundMap.sample(kind, x, z)
+
+func _run() -> void:
+	_check(not Depot6GroundMap.on, "ground map should start off")
+	var packed := load("res://scenes/places/depot6.tscn") as PackedScene
+	var d := packed.instantiate()
+	root.add_child(d)
+	await process_frame
+	_check(Depot6GroundMap.on and Depot6GroundMap.images.size() == Depot6GroundMap.KINDS.size(), "depot 6 should install the map")
+	var mat := Depot6GroundMap.material()
+	_check(mat.get_shader_parameter("map_on") == 1.0 and mat.get_shader_parameter("map_ballast") != null, "the shader should hold the map")
+	for prm in mat.shader.get_shader_uniform_list():  # samplers only for the ground map, never a tile
+		_check(prm["type"] != TYPE_OBJECT or String(prm["name"]).begins_with("map_"), "no tile texture: %s" % prm["name"])
+	# main line z = 0 (ballast strip 3.4 m wide): strongly ballast on the line, ~1 m beside the rail still, far off none
+	_check(_w("ballast", -50.0, 0.0) > 0.9, "ballast under the main line: %.2f" % _w("ballast", -50.0, 0.0))
+	_check(_w("ballast", -50.0, 1.7) > 0.9, "ballast 1.7 m beside the track: %.2f" % _w("ballast", -50.0, 1.7))
+	_check(_w("ballast", -75.0, -25.0) < 0.1, "no ballast 25 m from the track: %.2f" % _w("ballast", -75.0, -25.0))
+	# ring road x = -92.5, 6 m wide (edge at -89.5): asphalt inside, cinder shoulder just outside, grass further out
+	_check(_w("asphalt", -92.5, 60.0) > 0.9, "asphalt in the road middle: %.2f" % _w("asphalt", -92.5, 60.0))
+	_check(_w("asphalt", -89.6, 60.0) < 0.5, "asphalt edge crumbles: %.2f" % _w("asphalt", -89.6, 60.0))
+	_check(_w("cinder", -89.6, 60.0) > 0.9, "cinder under the road edge: %.2f" % _w("cinder", -89.6, 60.0))
+	var shoulder := 0.0
+	for z in range(20, 100, 5):
+		shoulder = maxf(shoulder, _w("cinder", -88.9, float(z)))
+	_check(shoulder > 0.5, "cinder shoulder 0.6 m beside the road: %.2f" % shoulder)
+	_check(_w("cinder", -85.5, 60.0) < 0.1, "no cinder 4 m from the road: %.2f" % _w("cinder", -85.5, 60.0))
+	# gate of the przybudowka (x -78.75..-75.25 on z 100.2, opens to +z): dirt and mud in front, none behind the wall far off
+	_check(_w("dirt", -77.0, 102.0) > 0.9, "trodden dirt in front of the gate: %.2f" % _w("dirt", -77.0, 102.0))
+	_check(_w("mud", -77.0, 101.0) > 0.5, "mud right at the gate: %.2f" % _w("mud", -77.0, 101.0))
+	_check(_w("mud", -77.0, 108.0) < 0.1, "no mud 8 m from the gate: %.2f" % _w("mud", -77.0, 108.0))
+	# open field south of the main line (no track, road, area): only grass
+	for k in Depot6GroundMap.KINDS:
+		_check(_w(k, -75.0, -30.0) < 0.05, "open field should be plain grass, %s = %.2f" % [k, _w(k, -75.0, -30.0)])
+	# stage 2: apron under a wall (odlewnia west wall x -46, no door there), coal dust at the heap, oil at a hall gate
+	var apron := 0.0
+	for z in range(112, 138, 2):
+		apron = maxf(apron, _w("apron", -46.5, float(z)))
+	_check(apron > 0.3, "gravel apron 0.5 m outside a wall: %.2f" % apron)
+	_check(_w("apron", -46.0 - 4.0, 125.0) < 0.1, "no apron 4 m from the wall: %.2f" % _w("apron", -50.0, 125.0))
+	_check(_w("coal", 2.0, 64.5) > 0.5, "coal dust next to the heap: %.2f" % _w("coal", 2.0, 64.5))
+	_check(_w("coal", 2.0, 40.0) < 0.05, "no coal dust far from the heap")
+	var oil := 0.0
+	for x in range(0, 14):
+		for z in range(0, 20):
+			oil = maxf(oil, _w("oil", -34.0 + x * 0.25, 58.0 + z * 0.25))
+	_check(oil > 0.0, "oil in front of the loco hall gate: %.2f" % oil)
+	# what a stone lands on follows the map
+	var sm := get_nodes_in_group("surface_map")
+	_check(sm.size() == 1, "one surface node")
+	if sm.size() == 1:
+		var sf := sm[0]
+		_check(sf.surface_at(Vector3(-50.0, 0.0, 1.7)) == "gravel", "ballast = gravel: " + sf.surface_at(Vector3(-50.0, 0.0, 1.7)))
+		_check(sf.surface_at(Vector3(-89.6, 0.0, 60.0)) == "gravel", "cinder = gravel: " + sf.surface_at(Vector3(-89.6, 0.0, 60.0)))
+		_check(sf.surface_at(Vector3(-98.0, 0.0, -6.0)) == "dirt" and _w("mud", -98.0, -6.0) > 0.5, "mud (ditch) = dirt: " + sf.surface_at(Vector3(-98.0, 0.0, -6.0)))
+		_check(sf.surface_at(Vector3(-92.5, 0.0, 60.0)) == "concrete", "asphalt = concrete")
+		_check(sf.surface_at(Vector3(-60.0, 0.0, 65.0)) == "concrete", "inside a building = concrete")
+		var gauge := float(GameData.load_data("depot6/shells")["tracks"]["gauge"])
+		_check(sf.surface_at(Vector3(-50.0, 0.0, gauge * 0.5)) == "metal", "rail = metal")
+	d.queue_free()
+	await process_frame
+	await process_frame
+	_check(not Depot6GroundMap.on and Depot6GroundMap.images.is_empty(), "the map should be off after leaving depot 6")
+	_check(Depot6GroundMap.material().get_shader_parameter("map_on") == 0.0, "the shader should be switched off")
+	if _fails.is_empty():
+		print("DEPOT6_GROUND_MAP OK")
+		quit(0)
+	else:
+		print("DEPOT6_GROUND_MAP FAIL: ", "; ".join(_fails))
+		quit(1)
