@@ -403,7 +403,7 @@
     "panelTone": 0.05
   },
 "ground": {
- "_comment": "Outdoor ground wear (#587): shaders/ground_wear.gdshader on the calm js_asphalt/ballast/dirt/mud/grass_* tiles, written into materials/js/*.tres by tools/bake_js_ground.gd. Scales are noise periods in metres; strengths 0..1 (0 = layer off); thresholds 0..1 on a noise; colours are Palette names. 'kinds' overrides the common numbers per material.",
+ "_comment": "Outdoor ground wear (#587): shaders/js_ground_wear.gdshader on the calm js_asphalt/ballast/dirt/mud/grass_* tiles, written into materials/js/*.tres by tools/bake_js_ground.gd. Scales are noise periods in metres; strengths 0..1 (0 = layer off); thresholds 0..1 on a noise; colours are Palette names. 'kinds' overrides the common numbers per material.",
  "tileM": 4.0,
  "texelsPerM": 40.0,
  "macroScale": 13.0,

@@ -4,11 +4,13 @@
 class_name Depot6Ground
 extends RefCounted
 
+const GROUND := "ground:map"  # one material for every flat ground piece: its look comes from the ground map (#559)
+
 # The big grass plane under everything, a little wider than the map so the track ends do not hang over nothing.
 # `holes` (Array of Rect2: pits, tunnels) are cut out of every ground box here and out of the floor collider (builder).
 static func base(zone: Depot6Zone, map: Dictionary, cfg: Dictionary, holes: Array = []) -> void:
 	var m := float(cfg["ground"]["margin"])
-	zone.box_cut(map["minX"] - m, map["maxX"] + m, -1.0, 0.0, map["minZ"] - m, map["maxZ"] + m, String(cfg["ground"]["baseColor"]), holes, false)
+	zone.box_cut(map["minX"] - m, map["maxX"] + m, -1.0, 0.0, map["minZ"] - m, map["maxZ"] + m, GROUND, holes, false)
 
 # A polyline of axis-aligned runs as flat boxes (corners overlap by half a width).
 static func _strip(zone: Depot6Zone, pts: Array, w: float, top: float, colour: String, holes: Array) -> void:
@@ -30,6 +32,8 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 		var colour: Variant = (g["areaColor"] as Dictionary).get(a["kind"])
 		if colour == null:
 			continue
+		if a["kind"] != "yardGround" and a["kind"] != "cemetery":  # concrete and gravel patches keep their own tile
+			colour = GROUND
 		var r: Dictionary = a["rect"]
 		zone.box_cut(r["x0"], r["x1"], 0.0, top["area"], r["z0"], r["z1"], colour, holes, false)
 		if a["kind"] == "thicket":  # a few low bushes so the patch is not a plain rectangle
@@ -52,11 +56,11 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 	for rd in areas["ROADS"]:
 		if rd.has("rect"):
 			var q: Dictionary = rd["rect"]
-			zone.box_cut(q["x0"], q["x1"], 0.0, top["road"], q["z0"], q["z1"], "asphalt", holes, false)
+			zone.box_cut(q["x0"], q["x1"], 0.0, top["road"], q["z0"], q["z1"], GROUND, holes, false)
 		else:
-			_strip(zone, rd["pts"], rd["w"], top["road"], "asphalt", holes)
+			_strip(zone, rd["pts"], rd["w"], top["road"], GROUND, holes)
 	for p in areas["PATHS"]:
-		_strip(zone, p["pts"], p["w"], top["path"], "dirt", holes)
+		_strip(zone, p["pts"], p["w"], top["path"], GROUND, holes)
 	return bushes
 
 static func _clear_of_tracks(x: float, z: float, clear: float, tracks: Array) -> bool:
@@ -133,13 +137,19 @@ static func fence(zone: Depot6Zone, f: Dictionary, cfg: Dictionary) -> void:
 					var cx: float = a[0] + ux * t - uz * off
 					var cz: float = a[1] + uz * t + ux * off
 					var y := 0.07 + rng.randf() * 0.05
-					zone.box(cx - w / 2.0, cx + w / 2.0, y, y + 0.12, cz - 0.3, cz + 0.3, String(fc["panelColor"]), false)
+					_aim(zone, cx - w / 2.0, cz - 0.3, cx + w / 2.0, cz + 0.3, 0.0, y + 0.12)
+					zone.box(cx - w / 2.0, cx + w / 2.0, y, y + 0.12, cz - 0.3, cz + 0.3, Depot6Sheds.key("fence"), false)
 			else:  # two gate posts just beside the opening, taller than the fence
 				var gp_w := float(fc["gatePost"]) / 2.0
 				for t in [gp["from"] - float(fc["gatePostGap"]), gp["to"] + float(fc["gatePostGap"])]:
 					var px: float = a[0] + ux * t
 					var pz: float = a[1] + uz * t
-					zone.box(px - gp_w, px + gp_w, 0.0, float(fc["gatePostH"]), pz - gp_w, pz + gp_w, String(fc["postColor"]), false)
+					_aim(zone, px - gp_w, pz - gp_w, px + gp_w, pz + gp_w, 0.0, float(fc["gatePostH"]))
+					zone.box(px - gp_w, px + gp_w, 0.0, float(fc["gatePostH"]), pz - gp_w, pz + gp_w, Depot6Sheds.key("post"), false)
+
+# Panel/post footprint for the shed shader: the bounding box of the run piece (+ pad), top y.
+static func _aim(zone: Depot6Zone, x0: float, z0: float, x1: float, z1: float, pad: float, top: float) -> void:
+	Depot6Sheds.aim(zone, minf(x0, x1) - pad * 0.5, minf(z0, z1) - pad * 0.5, maxf(x0, x1) + pad * 0.5, maxf(z0, z1) + pad * 0.5, top)
 
 static func _fence_piece(zone: Depot6Zone, a: Array, ux: float, uz: float, t0: float, t1: float, fc: Dictionary) -> void:
 	var n := maxi(1, roundi((t1 - t0) / float(fc["step"])))
@@ -147,13 +157,15 @@ static func _fence_piece(zone: Depot6Zone, a: Array, ux: float, uz: float, t0: f
 	for k in n:  # panels with a small gap between them
 		var s0 := t0 + step * k + 0.06
 		var s1 := t0 + step * (k + 1) - 0.06
-		zone.strip(a[0] + ux * s0, a[1] + uz * s0, a[0] + ux * s1, a[1] + uz * s1, float(fc["panelT"]), float(fc["panelY"]), float(fc["panelY"]) + float(fc["panelH"]), String(fc["panelColor"]))
+		_aim(zone, a[0] + ux * s0, a[1] + uz * s0, a[0] + ux * s1, a[1] + uz * s1, float(fc["panelT"]) + 0.3, float(fc["panelY"]) + float(fc["panelH"]))
+		zone.strip(a[0] + ux * s0, a[1] + uz * s0, a[0] + ux * s1, a[1] + uz * s1, float(fc["panelT"]), float(fc["panelY"]), float(fc["panelY"]) + float(fc["panelH"]), Depot6Sheds.key("fence"))
 		_panel_relief(zone, a, ux, uz, s0, s1, fc)
 	var ph := float(fc["post"]) / 2.0
 	for k in n + 1:
 		var px: float = a[0] + ux * (t0 + step * k)
 		var pz: float = a[1] + uz * (t0 + step * k)
-		zone.box(px - ph, px + ph, 0.0, float(fc["postH"]), pz - ph, pz + ph, String(fc["postColor"]), false)
+		_aim(zone, px - ph, pz - ph, px + ph, pz + ph, 0.0, float(fc["postH"]))
+		zone.box(px - ph, px + ph, 0.0, float(fc["postH"]), pz - ph, pz + ph, Depot6Sheds.key("post"), false)
 	var ax: float = a[0] + ux * t0
 	var az: float = a[1] + uz * t0
 	var bx: float = a[0] + ux * t1
@@ -163,7 +175,7 @@ static func _fence_piece(zone: Depot6Zone, a: Array, ux: float, uz: float, t0: f
 
 # PO-2 relief on both faces of one panel (s0..s1 along the run): frame, plinth, and a field of square pyramids.
 static func _panel_relief(zone: Depot6Zone, a: Array, ux: float, uz: float, s0: float, s1: float, fc: Dictionary) -> void:
-	var col := String(fc["panelColor"])
+	var col := Depot6Sheds.key("fence")  # the panel's rect/top were set by _fence_piece (#555)
 	var y0 := float(fc["panelY"])
 	var y1 := y0 + float(fc["panelH"])
 	var t2 := float(fc["panelT"]) / 2.0

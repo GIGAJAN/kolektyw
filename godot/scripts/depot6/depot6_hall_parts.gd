@@ -12,7 +12,7 @@ const STEEL := "STEEL_DARK"
 # Footprint and top height: [Rect2 (x, z, w, d), top y] or [Rect2(), 0] for visual-only kinds.
 static func footprint(p: Dictionary, defs: Dictionary, fl: float) -> Array:
 	var k := String(p["k"])
-	if VISUAL.has(k):
+	if VISUAL.has(k) or Depot6FoundryParts.VISUAL.has(k):
 		return [Rect2(), 0.0]
 	var q := dims(p, defs)
 	var w: float = q["d"] if p.get("ax", "x") == "z" else q["l"]
@@ -294,6 +294,8 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 		"pool":  # darker stain on the floor under a lamp
 			var hs := float(p.get("r", 1.2))
 			zone.merge.box(x - hs, x + hs, fl, fl + 0.012, z - hs, z + hs, "CONCRETE_DARK")
+		_:  # foundry and compressor house kinds (#506)
+			Depot6FoundryParts.make(zone, p, defs, fl)
 
 static func strip_poly(a: Array, b: Array, w: float) -> PackedVector2Array:
 	var pa := Vector2(float(a[0]), float(a[1]))

@@ -47,10 +47,10 @@ func _initialize() -> void:
 					fails.append("%s must be a surface_wear ShaderMaterial (wear by world position)" % name)
 				elif float(wm.get_shader_parameter("streak_strength")) <= 0.0 or float(wm.get_shader_parameter("wear")) != {"_light": 0.5, "": 1.0, "_heavy": 1.6}[suffix]:
 					fails.append("%s needs streaks and the wear step %s" % [name, suffix])
-			elif base in ["js_asphalt", "js_ballast", "js_dirt", "js_mud", "js_grass_dull", "js_grass_dark", "js_grass_light"]:  # outdoor ground: ground_wear shader (#587)
+			elif base in ["js_asphalt", "js_ballast", "js_dirt", "js_mud", "js_grass_dull", "js_grass_dark", "js_grass_light"]:  # outdoor ground: js_ground_wear shader (#587)
 				var gm := m as ShaderMaterial
-				if gm == null or gm.shader == null or not gm.shader.resource_path.ends_with("ground_wear.gdshader") or gm.get_shader_parameter("base_tex") == null or gm.get_shader_parameter("noise_tex") == null or float(gm.get_shader_parameter("dark_strength")) <= 0.0:
-					fails.append("%s must be a ground_wear ShaderMaterial (wear by world position)" % name)
+				if gm == null or gm.shader == null or not gm.shader.resource_path.ends_with("js_ground_wear.gdshader") or gm.get_shader_parameter("base_tex") == null or gm.get_shader_parameter("noise_tex") == null or float(gm.get_shader_parameter("dark_strength")) <= 0.0:
+					fails.append("%s must be a js_ground_wear ShaderMaterial (wear by world position)" % name)
 			elif not (m is StandardMaterial3D) or (m as StandardMaterial3D).albedo_texture == null or not (m as StandardMaterial3D).uv1_world_triplanar:
 				fails.append("%s material not a textured world-triplanar one" % name)
 			if suffix == "":

@@ -34,22 +34,27 @@ static func _roofs(zone: Depot6Zone, f: Dictionary) -> void:
 	var ov := float(h["overhang"])
 	var x0 := float(h["x0"])
 	var x1 := float(h["x1"])
+	Depot6Roofs.aim(zone, x0 - ov, float(h["z0"]), x1 + ov, float(h["z1"]), ey, ey + float(h["rise"]))
+	var tar := Depot6Roofs.key(zone, "tar")
 	# Tar roof between the brick gable ends (the brick triangles stand at its two ends, see below).
 	zone.merge.extrude(PackedVector2Array([Vector2(x0 - ov, ey), Vector2(x1 + ov, ey), Vector2(cx, ey + float(h["rise"]))]), "z",
-		float(h["z0"]) + float(h["gableT"]), float(h["z1"]) - float(h["gableT"]), zone.palette_name("tar"))
+		float(h["z0"]) + float(h["gableT"]), float(h["z1"]) - float(h["gableT"]), tar)
 	var tri_pts := PackedVector2Array([Vector2(x0, ey), Vector2(x1, ey), Vector2(cx, ey + float(h["rise"]))])
 	zone.merge.extrude(tri_pts, "z", float(h["z0"]) - 0.03, float(h["z0"]) + float(h["gableT"]), zone.palette_name("brick"))
 	zone.merge.extrude(tri_pts, "z", float(h["z1"]) - float(h["gableT"]), float(h["z1"]) + 0.03, zone.palette_name("brick"))
 	var l: Array = f["lantern"]  # x0, x1, y0, y1, z0, z1, capOut, capT
 	zone.box(l[0], l[1], l[2], l[3], l[4], l[5], "glass", false)
-	zone.box(l[0] - l[6], l[1] + l[6], l[3], l[3] + l[7], l[4] - l[6], l[5] + l[6], "tar", false)
+	Depot6Roofs.aim(zone, l[0] - l[6], l[4] - l[6], l[1] + l[6], l[5] + l[6], l[3], l[3] + l[7])
+	zone.box(l[0] - l[6], l[1] + l[6], l[3], l[3] + l[7], l[4] - l[6], l[5] + l[6], tar, false)
 	var a: Dictionary = f["annex"]  # mono-pitch slab: high side to the hall, falls to the outer wall
 	var t := float(cfg_t(f))
 	var xo := float(a["x1"]) + ov
+	Depot6Roofs.aim(zone, float(a["x0"]), float(a["z0"]), xo, float(a["z1"]), float(a["yLow"]), float(a["yHigh"]))
 	zone.merge.extrude(PackedVector2Array([Vector2(xo, float(a["yLow"]) - 0.0), Vector2(float(a["x0"]), float(a["yHigh"])),
-		Vector2(float(a["x0"]), float(a["yHigh"]) - t), Vector2(xo, float(a["yLow"]) - t)]), "z", float(a["z0"]), float(a["z1"]), zone.palette_name("tar"))
+		Vector2(float(a["x0"]), float(a["yHigh"]) - t), Vector2(xo, float(a["yLow"]) - t)]), "z", float(a["z0"]), float(a["z1"]), tar)
 	var tp: Array = f["topialnia"]  # x0, x1, z0, z1, y
-	zone.box(tp[0], tp[1], tp[4], tp[4] + t, tp[2], tp[3], "tar", false)
+	Depot6Roofs.aim(zone, tp[0], tp[2], tp[1], tp[3], tp[4], tp[4] + t)
+	zone.box(tp[0], tp[1], tp[4], tp[4] + t, tp[2], tp[3], tar, false)
 
 static func cfg_t(f: Dictionary) -> float:
 	return float(f["slabT"])

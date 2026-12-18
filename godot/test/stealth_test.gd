@@ -9,6 +9,7 @@
 extends SceneTree
 
 const Sense := preload("res://scripts/stealth_sense.gd")
+const GameData := preload("res://scripts/game_data.gd")
 const PlayerScene := preload("res://scenes/player.tscn")
 const TIMEOUT_MS := 60000
 
@@ -233,24 +234,47 @@ func _run() -> void:
 	var eye_open: float = eye.get("_open")
 	if eye_open < 0.05 or eye_open > 1.0:
 		return _fail("the eye's lid is out of range: %.2f" % eye_open)
-	# The noise bar (#545): hidden while standing, faded in while crouched, with the dog's tick and the little dog.
+	# The noise bar (#545): in the top-left corner, on while standing too; the eye is only there while crouched.
 	var bar: Node = _player.get_node_or_null("NoiseBar")
 	if bar == null:
 		return _fail("no NoiseBar on the player")
 	if (_player.collision_mask & 4) == 0 or (_player.collision_mask & 1) == 0:
 		return _fail("the player's body should look at the world (layer 1) and at the dog (layer 3), mask %d" % _player.collision_mask)
 	_player.set("_crouch_toggle", false)
-	await _ticks(40)
-	if st.stance != "stand" or float(bar.get("shown")) != 0.0 or bar.call("wants_dog"):
-		return _fail("standing, the noise bar should be hidden (stance %s, shown %.2f)" % [st.stance, float(bar.get("shown"))])
+	await _ticks(60)
+	var eye_rect := eye.get("_rect") as TextureRect
+	if st.stance != "stand" or float(bar.get("shown")) < 1.0 or not bar.get("_canvas").visible or bar.call("wants_dog"):
+		return _fail("standing, the noise bar should be shown but ask no dog (stance %s, shown %.2f)" % [st.stance, float(bar.get("shown"))])
+	if eye_rect.visible or float(eye.get("_fade")) != 0.0:
+		return _fail("standing, the eye should be hidden (fade %.2f)" % float(eye.get("_fade")))
+	var vbar: Node = _player.get_node_or_null("VisibilityBar")
+	if vbar == null or not vbar.is_in_group("center_dot"):
+		return _fail("no VisibilityBar (in group center_dot) on the player")
+	var corner: Array = GameData.load_data("stealth")["NOISE_BAR"]["corner"]
+	if float(corner[0]) > 40.0 or float(corner[1]) > 100.0:
+		return _fail("the bars belong in the top-left corner, corner %s" % str(corner))
+	vbar.set("guard_tick", 30.0)
+	await _ticks(3)
+	var vlvl := int(vbar.get("level"))
+	if vlvl < 1 or vlvl > 100 or not vbar.get("_canvas").is_visible_in_tree():
+		return _fail("the visibility bar should show 1..100 and be drawn (level %d)" % vlvl)
+	var th_free := Sense.level(float(st.visibility))
+	eye.call("set_tick", {"vis": 50.0, "noise": 60.0})
+	await _ticks(3)
+	if absf(float(vbar.get("guard_tick")) - 50.0) > 0.01 or bool(vbar.call("over_the_tick")) != (th_free >= 50):
+		return _fail("the visibility bar should take the guard's tick 50 from the eye (tick %.1f)" % float(vbar.get("guard_tick")))
+	eye.call("set_tick", {})
 	_player.set("_crouch_toggle", true)
 	await _ticks(2)
 	if st.stance != "crouch":
 		return _fail("the player should read as crouched, got %s" % st.stance)
 	await _ticks(3)
-	var half := float(bar.get("shown"))
-	if half <= 0.0 or half >= 1.0:
-		return _fail("the bar should be fading in, not jumping: %.2f" % half)
+	var eye_half := float(eye.get("_fade"))
+	if eye_half <= 0.0 or eye_half >= 1.0 or not eye_rect.visible:
+		return _fail("the eye should be fading in while crouching: %.2f" % eye_half)
+	await _ticks(60)
+	if float(eye.get("_fade")) < 1.0 or eye_rect.modulate.a <= 0.0 or eye_rect.modulate.a > 0.4:
+		return _fail("crouched, the eye should be fully in but almost transparent (alpha %.2f)" % eye_rect.modulate.a)
 	await _ticks(60)
 	if float(bar.get("shown")) < 1.0 or not bar.get("_canvas").visible or not bar.call("wants_dog"):
 		return _fail("crouched, the noise bar should be fully shown (shown %.2f)" % float(bar.get("shown")))
@@ -283,8 +307,8 @@ func _run() -> void:
 		return _fail("a dog that stops telling the bar should be forgotten (is %s)" % bar.call("dog_state"))
 	_player.set("_crouch_toggle", false)
 	await _ticks(60)
-	if float(bar.get("shown")) != 0.0 or bar.get("_canvas").visible:
-		return _fail("standing up, the noise bar should fade away (shown %.2f)" % float(bar.get("shown")))
+	if eye_rect.visible or float(bar.get("shown")) < 1.0:
+		return _fail("standing up, the eye should fade away and the noise bar stay (eye %s, bar %.2f)" % [eye_rect.visible, float(bar.get("shown"))])
 	print("scene: dark vis %.3f | light dark %.3f under %.3f aside %.3f | lit vis %.3f | running noise %.2f | eye draw %.1f ms (slit) %.1f ms (wide)" % [dark_vis, dark_light, under, aside, lit_vis, running_noise, slit_ms, wide_ms])
 	print("STEALTH OK")
 	quit(0)

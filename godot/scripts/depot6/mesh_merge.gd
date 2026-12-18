@@ -15,6 +15,8 @@ var cell := 40.0  # chunk size in metres; 0 = one chunk per colour (small groups
 var remap := {}  # palette name -> "ps1:<name>", set while hall props are built (interiors.json "ps1")
 var prop_pt := Vector2(INF, INF)  # while set, wear variants are picked once per prop from this point (#466)
 var _b := {}  # "COLOUR|cx|cz" -> { mat, v, n, lo, hi }
+var roof_rect := Vector4()  # (x0, z0, x1, z1) and (eave y, ridge y) of the roof being emitted, read by shaders/roof_wear.gdshader (#553)
+var roof_y := Vector2()  # shed shader (#555) reuses both: object rect and (top y, door side)
 var wall_data := Vector2(INF, 0.5)  # (top y of the whole wall, building seed 0..1) while a brick wall is emitted (#501); INF = use the piece top
 var _piece_top := 0.0  # top y of the shape being emitted, the wall_data fallback
 
@@ -22,6 +24,12 @@ var _piece_top := 0.0  # top y of the shape being emitted, the wall_data fallbac
 static func material(colour: String) -> Material:
 	if _materials.has(colour):
 		return _materials[colour]
+	if colour.begins_with("ground:"):  # flat ground outside the halls: ground_wear shader + ground map (#559)
+		return Depot6GroundMap.material()
+	if colour.begins_with("roof:"):  # tar paper / rusty sheet roofs: procedural roof_wear shader (#553)
+		return Depot6Roofs.material(colour.trim_prefix("roof:"))
+	if colour.begins_with("shed:"):  # sheet-metal garage walls, fence panels and posts: shed_wear shader (#555)
+		return Depot6Sheds.material(colour.trim_prefix("shed:"))
 	if colour.begins_with("layer:"):  # wear-layer shader material (#481): calm base + dirt by position, one shared material per name
 		var lname := colour.trim_prefix("layer:")
 		var lm := load("res://materials/layers/%s.tres" % lname) as Material
@@ -50,6 +58,10 @@ static func material(colour: String) -> Material:
 			return material("CONCRETE")
 		_materials[colour] = jm
 		return jm
+	if colour.begins_with("roll:"):  # rolling stock (#562): the same look as its js: material, plus the rolling_wear shader
+		var rm := _rolling_material(colour.trim_prefix("roll:"))
+		_materials[colour] = rm
+		return rm
 	if colour.begins_with("obj:"):  # hall props atlas (#499): UV-mapped, same wear shader
 		var om := load("res://materials/obj/%s.tres" % colour.trim_prefix("obj:")) as Material
 		if om == null:
@@ -89,6 +101,28 @@ static func material(colour: String) -> Material:
 		m.roughness = 0.95
 		m.metallic_specular = 0.2
 	_materials[colour] = m
+	return m
+
+# Rolling stock colour -> ShaderMaterial of shaders/rolling_wear.gdshader in triplanar mode (#562). Takes the texture and tile size of the
+# colour's js: material (wear_materials.json "variants"), so the wagons keep their paint; a colour without one is flat.
+static func _rolling_material(pname: String) -> Material:
+	if _palette.is_empty():
+		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
+	var m := (load("res://materials/rolling/rolling_triplanar.tres") as ShaderMaterial).duplicate() as ShaderMaterial
+	var vl: Variant = _d6().get("variants", {}).get(pname)
+	var src: StandardMaterial3D = null
+	if vl is Array and not (vl as Array).is_empty() and String((vl as Array)[0]).begins_with("js:"):
+		src = load("res://materials/js/%s.tres" % String((vl as Array)[0]).trim_prefix("js:")) as StandardMaterial3D
+	if src != null and src.albedo_texture != null:
+		m.set_shader_parameter("use_tex", true)
+		m.set_shader_parameter("albedo_tex", src.albedo_texture)
+		m.set_shader_parameter("albedo_color", src.albedo_color)
+		m.set_shader_parameter("uv_scale", src.uv1_scale.x)
+	else:
+		if not _palette.has(pname):
+			push_error("Depot6Merge: no colour '%s' in palette.gd" % pname)
+			pname = "STEEL_DARK"
+		m.set_shader_parameter("albedo_color", _palette[pname])
 	return m
 
 # Tile size factor of a PS1 material from data (the _light/_heavy variants share their base's factor).
@@ -147,6 +181,9 @@ func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 		b = { "colour": colour, "v": PackedVector3Array(), "n": PackedVector3Array(), "lo": Vector3(1e9, 1e9, 1e9), "hi": Vector3(-1e9, -1e9, -1e9) }
 		if colour in WALL_MATERIALS:  # wall shader reads UV2 = (wall top, building seed), see shaders/wall_wear.gdshader
 			b["uv2"] = PackedVector2Array()
+		if colour.begins_with("roof:") or colour.begins_with("shed:"):  # roof / shed shaders read the rect in CUSTOM0 and the slope heights in UV2
+			b["rd"] = PackedFloat32Array()
+			b["lv"] = PackedVector2Array()
 		if colour.begins_with("obj:"):  # atlas props (#499): this bucket only takes geometry with UVs
 			b["uv"] = PackedVector2Array()
 		_b[key] = b
@@ -177,6 +214,15 @@ func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3, uvp := 
 	nn.append(n)
 	nn.append(n)
 	nn.append(n)
+	if b.has("rd"):
+		var rd: PackedFloat32Array = b["rd"]
+		var lv: PackedVector2Array = b["lv"]
+		for _i in 3:
+			rd.append(roof_rect.x)
+			rd.append(roof_rect.y)
+			rd.append(roof_rect.z)
+			rd.append(roof_rect.w)
+			lv.append(roof_y)
 	if b.has("uv2"):
 		var d := wall_data if wall_data.x != INF else Vector2(_piece_top, 0.5)
 		var u2: PackedVector2Array = b["uv2"]
@@ -462,8 +508,13 @@ func build(parent: Node3D, range_end: float, margin: float, cast_shadow: bool) -
 			arrays[Mesh.ARRAY_TEX_UV2] = b["uv2"]
 		if b.has("uv"):
 			arrays[Mesh.ARRAY_TEX_UV] = b["uv"]
+		var flags := 0
+		if b.has("rd"):
+			arrays[Mesh.ARRAY_TEX_UV2] = b["lv"]
+			arrays[Mesh.ARRAY_CUSTOM0] = b["rd"]
+			flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		mesh.surface_set_material(0, material(b["colour"]))
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh

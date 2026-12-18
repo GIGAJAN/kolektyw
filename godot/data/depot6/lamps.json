@@ -4,6 +4,17 @@
   "model": {"plateW": 0.2, "plateH": 0.3, "plateT": 0.04, "pipe": 0.07, "armOut": 1.1, "rise": 0.22, "headW": 0.3, "headL": 0.62, "headH": 0.14, "glassW": 0.24, "glassL": 0.48, "glassT": 0.03},
   "light": {"energy": 1.5, "range": 9.0, "angle": 55.0, "attenuation": 1.0, "angleAttenuation": 1.0, "fadeBegin": 35.0, "fadeLength": 10.0},
   "flicker": {"steady": [6, 16], "burstFor": [0.4, 1.4], "dropShare": 0.25, "off": [2.5, 6], "warmupFor": 7},
+  "platform": {
+    "_comment": "Platform lamp posts (#554, scripts/depot6/depot6_old_platform.gd): JS depot 2 posts at x -22, -14.5, 13.5 (the middle under the canopy stays dark on purpose) plus two on the 16 m east extension. Same glass + weak light as the cobra lamps above. x, z = pole centre on the platform top (peron h); dead = dark glass, flicker = one of the alive ones. model (m): pole 0.14 m, flat head 0.5 m, pole height 3.6 m from the platform top.",
+    "model": {"height": 3.6, "poleHalf": 0.07, "headHalf": 0.25, "headT": 0.1, "glassHalf": 0.15, "glassT": 0.12},
+    "lamps": [
+      {"x": -22, "z": -4.4},
+      {"x": -14.5, "z": -4.4, "flicker": true},
+      {"x": 13.5, "z": -4.4},
+      {"x": 22, "z": -4.4, "dead": true},
+      {"x": 30, "z": -4.4}
+    ]
+  },
   "lamps": [
     {"id": "halaWag", "part": 0, "side": "W", "at": 42, "y": 5.5},
     {"id": "halaWag", "part": 0, "side": "E", "at": 38.5, "y": 5.5, "flicker": true},

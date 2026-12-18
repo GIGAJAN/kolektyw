@@ -108,7 +108,92 @@ const BUILDINGS = {
     const colliders = w.colliders.map((b) => b.clone().translate(off));
     return { scene, colliders, spawn: { position: new THREE.Vector3(), lookAt: new THREE.Vector3(0, 0, 1) }, body: { halfX: 5, halfZ: 18 }, door: w.door };
   },
+  // The four old station-area buildings for depot 6 (#554). Their world coordinates are the same as in depot 2, so the model keeps its
+  // world scale and is placed at `centre` again in Godot (shells.json oldModels "at"): nothing is stretched. Shell and rooms go in together.
+  waterTower: async () => centred(async (scene) => {
+    const { createWaterTower } = await import('../src/raid/depotWaterTower.js');
+    const t = createWaterTower(0, 0);
+    scene.add(t.group);
+    return t.colliders;
+  }, [0, 0], { halfX: 2.5, halfZ: 2.5 }),
+  guardHut: async () => centred(async (scene) => {
+    const { createGuardHut } = await import('../src/raid/guardHut.js');
+    const h = createGuardHut().place(0, 0);
+    scene.add(h.group);
+    return h.colliders();
+  }, [0, 0], { halfX: 2.5, halfZ: 3 }),
+  signalBox: async () => centred(async (scene, colliders) => {
+    const { createZone } = await import('../src/raid/depot2/kit.js');
+    const { signalShell, signalInside } = await import('../src/raid/depot2/signalBox.js');
+    const zone = createZone('station', { x0: -95, x1: 40, z0: -22, z1: 32 }, colliders);
+    scene.add(zone.group);
+    signalShell(zone);
+    scene.add(signalInside(colliders).group);
+    return colliders;
+  }, [-87, -11], { halfX: 3, halfZ: 3 }),
+  // The station building and its wing in one model (body = both rects together: x -12.25..12.25, z -18..-5).
+  station: async () => centred(async (scene, colliders) => {
+    const { createZone } = await import('../src/raid/depot2/kit.js');
+    const { stationShell, stationInside } = await import('../src/raid/depot2/stationBuilding.js');
+    const zone = createZone('station', { x0: -95, x1: 40, z0: -22, z1: 32 }, colliders);
+    scene.add(zone.group);
+    stationShell(zone);
+    scene.add(stationInside(colliders).group);
+    return colliders;
+  }, [0, -11.5], { halfX: 12.25, halfZ: 6.5 }),
+  // The wagon graveyard of depot 6 (#558): aged wagons, the loco skeleton, wheelset and sleeper stacks (colliders) and the JS bushes and weeds,
+  // WITHOUT the garages (depot 6 has its own). World coordinates as in depot 2, placed with oldModels "at" (same seed 311 as graveyard.js).
+  graveyard: async () => centred(async (scene, colliders) => {
+    const { createZone, rng } = await import('../src/raid/depot2/kit.js');
+    const { placeAgedWagons } = await import('../src/raid/depot2/rollingStock.js');
+    const { buildLoco } = await import('../src/raid/depot2/locoSkeleton.js');
+    const { buildProps } = await import('../src/raid/depot2/graveyardProps.js');
+    const { GRAVEYARD: G } = await import('../src/data/depot2.js');
+    const zone = createZone('graveyard', { x0: 0, x1: 112, z0: 88, z1: 160 }, colliders);
+    scene.add(zone.group);
+    const r = rng(311);
+    placeAgedWagons(zone, G.wagons);
+    buildLoco(zone, G.loco, r);
+    buildProps(zone, r, G.wagons, { noBushes: true, noWeeds: true }); // the Godot growth plants bushes and weeds as PS1 cards (#558)
+    return colliders;
+  }, [75, 100], { halfX: 37, halfZ: 12 }),
+  // The TGM23-like shunter of the JS depot (#562), built along +z with the rails at y = 0; depot 6 puts it on its tracks (rolling.json "model").
+  shunter: async () => centred(async (scene) => {
+    const { createShunter } = await import('../src/raid/depotTrain.js');
+    scene.add(createShunter(23).group);
+    return [];
+  }, [0, 0], { halfX: 1.6, halfZ: 4.6 }),
+  // The covered goods wagon of the JS depot (#565) in three variants (seed = graffiti sides + door roll), along +z, rails at y = 0.
+  boxWagon1: async () => centred(async (scene) => {
+    const { createBoxWagon } = await import('../src/raid/depotTrain.js');
+    scene.add(createBoxWagon(11).group);
+    return [];
+  }, [0, 0], { halfX: 1.7, halfZ: 6.7 }),
+  boxWagon2: async () => centred(async (scene) => {
+    const { createBoxWagon } = await import('../src/raid/depotTrain.js');
+    scene.add(createBoxWagon(29).group);
+    return [];
+  }, [0, 0], { halfX: 1.7, halfZ: 6.7 }),
+  boxWagon3: async () => centred(async (scene) => {
+    const { createBoxWagon } = await import('../src/raid/depotTrain.js');
+    scene.add(createBoxWagon(47).group);
+    return [];
+  }, [0, 0], { halfX: 1.7, halfZ: 6.7 }),
 };
+
+// Shared by the four above: `fill(scene, colliders)` builds the thing in world coordinates (and may return its own collider list);
+// everything is then shifted by -centre so the model sits at x/z = 0 with the floor at y = 0.
+async function centred(fill, centre, body) {
+  const scene = new THREE.Scene();
+  const inner = new THREE.Group();
+  scene.add(inner);
+  const list = [];
+  const own = await fill(inner, list);
+  const off = new THREE.Vector3(-centre[0], 0, -centre[1]);
+  inner.position.copy(off);
+  const colliders = (own || list).map((b) => b.clone().translate(off));
+  return { scene, colliders, spawn: { position: new THREE.Vector3(), lookAt: new THREE.Vector3(0, 0, 1) }, body };
+}
 
 const THREE_TONEMAP = { [THREE.NoToneMapping]: 'none', [THREE.LinearToneMapping]: 'linear', [THREE.ReinhardToneMapping]: 'reinhard', [THREE.ACESFilmicToneMapping]: 'aces' };
 const r4 = (n) => Math.round(n * 10000) / 10000;
