@@ -33,6 +33,13 @@ uniform float wet_scale = 6.0;
 uniform float wet_threshold = 0.66;
 uniform float wet_dark = 0.35;
 uniform float wet_roughness = -0.4;
+uniform float blade_strength = 0.0;   // grass blades drawn per world texel (0 = off)
+uniform float blade_density = 0.2;     // share of texels that root a blade, before the world-noise variation
+uniform float blade_len = 3.0;         // longest blade in texels
+uniform float blade_dark_chance = 0.4;
+uniform float blade_dark = 0.3;
+uniform float blade_light = 0.22;
+uniform float blade_scale = 5.0;       // metres: how fast tuft density changes
 uniform float speckle = 0.06;
 uniform float speckle_chance = 0.12;
 
@@ -74,6 +81,27 @@ void fragment() {
 	alb *= 1.0 - smoothstep(dark_threshold - 0.2, dark_threshold + 0.2, dn) * dark_strength * dark_amount;
 	float ln = floor(fbm(sn, patch_scale * 1.7, 0.63) * 5.0) / 5.0;
 	alb *= 1.0 + smoothstep(light_threshold - 0.2, light_threshold + 0.2, ln) * light_strength * light_amount;
+
+	// grass blades: short vertical strokes rooted in hashed world texels, denser or thinner by a world noise, so no
+	// tile of blades repeats. Thinned out in bare patches (see bm below, computed from the same noise).
+	vec2 cell = floor(p * texels_per_m);
+	float bl = 0.0;
+	if (blade_strength > 0.0) {
+		float tuft = fbm(sn, blade_scale, 0.29);
+		float dens = blade_density * clamp(0.25 + 1.6 * tuft, 0.2, 1.8);
+		float bn0 = fbm(sn, bare_scale, 0.41);
+		dens *= 1.0 - step(bare_threshold - 0.06, bn0) * bare_strength * 0.8;
+		for (int j = 0; j < 5; j++) {
+			vec2 rc = cell + vec2(0.0, float(j) - 0.0);
+			float hr = hash12(rc + seed * 31.7);
+			if (hr < dens && float(j) < 1.0 + floor(hash12(rc + 17.0 + seed) * blade_len)) {
+				float hc = hash12(rc + 43.0 + seed);
+				bl = hc < blade_dark_chance ? -blade_dark : blade_light * (0.5 + hc);
+				break;
+			}
+		}
+		alb *= 1.0 + bl * blade_strength;
+	}
 
 	// bare patches: ragged edge from per-texel jitter
 	float jit = (hash12(floor(p * texels_per_m) + 5.0) - 0.5) * 0.06;

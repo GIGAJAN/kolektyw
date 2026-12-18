@@ -248,18 +248,10 @@ func _mud(img: Image, base: Color) -> void:
 	for i in 70:
 		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.35), 0.8)
 
-# Grass: noise, dry and brown patches, short blade strokes (depotGround.js createGround).
+# Grass: only a calm low-contrast grain; the blades are drawn by ground_wear.gdshader from world texels, so they never
+# repeat every 4 m (#587).
 func _grass(img: Image, base: Color) -> void:
-	_grain(img, base, 0.14)
-	for i in 700:  # blades
-		var x := int(_rnd() * N)
-		var y := int(_rnd() * N)
-		var h := 2 + int(_rnd() * 3)
-		var c := base.lightened(0.18 + _rnd() * 0.2) if _rnd() < 0.6 else base.darkened(0.35)
-		for j in h:
-			_blend(img, x, y - j, c, 0.85)
-	for i in 30:  # dry yellowish stalks
-		_blend(img, int(_rnd() * N), int(_rnd() * N), Color.html("#6b6a46"), 0.7)
+	_grain(img, base, 0.1)
 
 func _normalise(img: Image, want_lum: float) -> void:
 	var f := want_lum / maxf(_avg(img).get_luminance(), 0.001)

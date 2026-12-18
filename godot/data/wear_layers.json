@@ -465,6 +465,10 @@
    "wetRoughness": -0.5
   },
   "js_grass_dull": {
+   "bladeStrength": 1.0,
+   "bladeDensity": 0.2,
+   "bladeLen": 4.0,
+   "bladeScale": 5.0,
    "seed": 5,
    "macroAmount": 0.12,
    "darkStrength": 1.0,
@@ -476,6 +480,10 @@
    "bareThreshold": 0.66
   },
   "js_grass_dark": {
+   "bladeStrength": 1.0,
+   "bladeDensity": 0.2,
+   "bladeLen": 4.0,
+   "bladeScale": 5.0,
    "seed": 6,
    "macroAmount": 0.12,
    "darkStrength": 1.0,
@@ -487,6 +495,10 @@
    "bareThreshold": 0.7
   },
   "js_grass_light": {
+   "bladeStrength": 1.0,
+   "bladeDensity": 0.2,
+   "bladeLen": 4.0,
+   "bladeScale": 5.0,
    "seed": 7,
    "macroAmount": 0.12,
    "darkStrength": 1.0,
