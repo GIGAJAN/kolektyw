@@ -19,6 +19,9 @@ var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pi
 var cfg := {}
 var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
+var garages := {}  # garage leaves and interiors (Depot6Garages.build, stage 6c part B1), read by the tests
+var strip := {}  # canteen + baths and material store interiors (Depot6Strip.build, stage 6c part B2), read by the tests
+var office := {}  # office rooms, paint, floors and gate barriers (Depot6Office.build, stage 6c), read by the tests
 var yard := {}  # stage 6d (#508): warehouse yard props, ramp steps, weighbridge plate (Depot6Yard.build), read by the tests
 var shed := {}  # stage 6d: loco shed props and the sand tower (Depot6Shed.build)
 var foundry_yard := {}  # scrap yard, tank farm, pump house, pipe bridges (#506 B): counts, dropped props, routes, read by the test
@@ -223,6 +226,9 @@ func _build() -> void:
 	if not (foundry_yard["dropped"] as Array).is_empty():
 		push_warning("depot6 foundry yard: dropped %s" % str(foundry_yard["dropped"]))
 	halls = Depot6Halls.build(cells, trk["TRACKS"], lv, lh, doors, cfg)  # props of the wagon hall, loco hall and paint shop (#466)
+	office = Depot6Office.build(func(n: String) -> Depot6Zone: return zone_cache[n])  # rooms of the office and gatehouses, barriers (#507)
+	garages = Depot6Garages.build(func(id: String) -> Depot6Zone: return zone_cache[id])  # leaves and interiors of the garages (#507)
+	strip = Depot6Strip.build(func(id: String) -> Depot6Zone: return zone_cache[id], doors)  # canteen + baths and material store interiors (#507)
 	yard = Depot6Yard.build(zones["yard"], bld["ITEMS"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # hut, warehouse, ramp steps, weighbridge (#508)
 	shed = Depot6Shed.build(zones["shed"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # loco shed interior and the sand tower (#508)
 

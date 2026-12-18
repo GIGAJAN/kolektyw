@@ -1,15 +1,42 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://materials/js/tex/js_tar.png" id="1_tex"]
+[ext_resource type="Shader" path="res://shaders/surface_wear.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/js/tex/js_tar.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://materials/layers/tex/layer_noise.png" id="3_noise"]
 
-; JS-depot style metal (#483), painted in code. One tile = 6.4 m, world triplanar. Baked by tools/bake_js_metal.gd.
+; Calm js_tar tile, one tile = 6.4 m. Surface wear (#588): calm tile + wear by world position. Baked by tools/surface_wear_tres.gd.
 [resource]
-albedo_color = Color(1, 1, 1, 1)
-albedo_texture = ExtResource("1_tex")
-roughness = 0.9
-metallic_specular = 0.2
-uv1_scale = Vector3(0.156250, 0.156250, 0.156250)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 4.0
-uv1_world_triplanar = true
-texture_filter = 2
+shader = ExtResource("1_sh")
+shader_parameter/base_tex = ExtResource("2_tex")
+shader_parameter/noise_tex = ExtResource("3_noise")
+shader_parameter/tile_m = 6.4
+shader_parameter/wear = 1.0
+shader_parameter/texels_per_m = 40.0
+shader_parameter/macro_scale = 13.0
+shader_parameter/macro_amount = 0.1
+shader_parameter/macro_warm = 0.03
+shader_parameter/patch_scale = 7.0
+shader_parameter/speckle = 0.06
+shader_parameter/speckle_chance = 0.12
+shader_parameter/ground_y = 0.0
+shader_parameter/crack_color = Color(0.117647, 0.117647, 0.105882, 1)
+shader_parameter/rust_rim_color = Color(0.525490, 0.317647, 0.172549, 1)
+shader_parameter/rust_core_color = Color(0.352941, 0.227451, 0.149020, 1)
+shader_parameter/streak_color = Color(0.117647, 0.117647, 0.105882, 1)
+shader_parameter/streak_rust_color = Color(0.352941, 0.227451, 0.149020, 1)
+shader_parameter/damp_color = Color(0.290196, 0.309804, 0.247059, 1)
+shader_parameter/moss_color = Color(0.309804, 0.352941, 0.227451, 1)
+shader_parameter/moss_light_color = Color(0.415686, 0.458824, 0.282353, 1)
+shader_parameter/tag_color_a = Color(0.701961, 0.603922, 0.290196, 1)
+shader_parameter/tag_color_b = Color(0.909804, 0.874510, 0.784314, 1)
+shader_parameter/tag_color_c = Color(0.415686, 0.454902, 0.400000, 1)
+shader_parameter/tag_color_d = Color(0.541176, 0.227451, 0.188235, 1)
+shader_parameter/seed = 22.0
+shader_parameter/dark_strength = 1.0
+shader_parameter/dark_amount = 0.25
+shader_parameter/light_strength = 1.0
+shader_parameter/light_amount = 0.3
+shader_parameter/light_threshold = 0.62
+shader_parameter/streak_strength = 0.6
+shader_parameter/streak_density = 0.08
+shader_parameter/streak_alpha = 0.2

@@ -13,6 +13,10 @@ func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
 	_run()
 
+# Since #588 js_rust / js_tar are surface_wear ShaderMaterials; what matters is that they are not the roof shader.
+func _is_roof(m: Material) -> bool:
+	return m is ShaderMaterial and (m as ShaderMaterial).shader.resource_path.ends_with("roof_wear.gdshader")
+
 func _meshes(n: Node, out: Array) -> void:
 	if n is MeshInstance3D:
 		out.append(n)
@@ -43,9 +47,12 @@ func _run() -> void:
 		for prm in sm.shader.get_shader_uniform_list():  # no sampler at all: nothing to tile
 			_check(prm["type"] != TYPE_OBJECT, "roof shader has a texture input: %s" % prm["name"])
 		_check(sm.get_shader_parameter("rust_roof") == (1.0 if kind == "rust" else 0.0), "%s flag" % kind)
-	_check(not (Depot6Merge.material("js:js_rust") is ShaderMaterial), "drums/wagons in RUST keep the old material")
+	_check(not _is_roof(Depot6Merge.material("js:js_rust")), "drums/wagons in RUST must not get the roof shader")
 	_check(rust_other > 0, "something other than a roof should still use RUST (%d)" % rust_other)
-	_check(not (Depot6Merge.material("js:js_tar") is ShaderMaterial), "plain TAR keeps its material")
+	_check(not _is_roof(Depot6Merge.material("js:js_tar")), "plain TAR must not get the roof shader")
+	for pname in ["OXIDE_RED", "LOCO_GREEN"]:  # rolling stock keeps its painted tile from the js: surface_wear material (#562 + #588)
+		var rm := Depot6Merge.material("roll:" + pname) as ShaderMaterial
+		_check(rm != null and rm.get_shader_parameter("use_tex") == true and rm.get_shader_parameter("albedo_tex") != null, "roll:%s lost its painted texture" % pname)
 	if _fails.is_empty():
 		print("DEPOT6_ROOFS_WEAR OK (roof triangles %s)" % [tris])
 		quit(0)

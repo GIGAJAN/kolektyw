@@ -48,9 +48,10 @@ func _initialize() -> void:
 				if not allowed.has(hex):
 					return _fail("%s: pixel %d,%d is #%s, not one of its palette colours" % [name, x, y, hex])
 		# Seamless: the step across the wrap-around must be about as small as the steps inside (crisp lines give some slack).
-		if Bake.seam_ratio(a, false) > 4.0:
+		var seam_max := float(e.get("seamMax", 4.0))
+		if Bake.seam_ratio(a, false) > seam_max:
 			return _fail("%s has a visible left/right seam (%.1f)" % [name, Bake.seam_ratio(a, false)])
-		if bool(e.get("seamlessY", true)) and Bake.seam_ratio(a, true) > 4.0:
+		if bool(e.get("seamlessY", true)) and Bake.seam_ratio(a, true) > seam_max:
 			return _fail("%s has a visible top/bottom seam (%.1f)" % [name, Bake.seam_ratio(a, true)])
 		# The committed files are what the generator makes now, so the pack and the code cannot drift apart.
 		var png := Image.load_from_file(ProjectSettings.globalize_path("res://materials/ps1/tex/%s.png" % name))
@@ -59,6 +60,15 @@ func _initialize() -> void:
 		png.convert(Image.FORMAT_RGB8)
 		if png.get_data() != a.get_data():
 			return _fail("%s.png differs from a fresh bake (run tools/bake_ps1_pack.gd)" % name)
+		if bool(e.get("shaderWear", false)):  # #588: calm tile + surface_wear shader; light / heavy are only the `wear` number
+			var sm := load("res://materials/ps1/%s.tres" % name) as ShaderMaterial
+			if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or sm.get_shader_parameter("base_tex") == null or sm.get_shader_parameter("noise_tex") == null:
+				return _fail("%s.tres must be a surface_wear ShaderMaterial (run tools/bake_ps1_pack.gd)" % name)
+			if absf(float(sm.get_shader_parameter("tile_m")) - float(e["metres"])) > 0.001 or absf(float(sm.get_shader_parameter("wear")) - wear) > 0.001:
+				return _fail("%s.tres tile_m / wear do not match ps1_pack.json" % name)
+			if float(sm.get_shader_parameter("rust_strength")) <= 0.0 and kind == "grating_deck":
+				return _fail("%s.tres has no rust layer: the rust now comes from the shader" % name)
+			continue
 		var mat := load("res://materials/ps1/%s.tres" % name) as StandardMaterial3D
 		if mat == null or mat.albedo_texture == null:
 			return _fail("%s.tres is missing or has no texture (run the bake, then godot --import)" % name)
@@ -74,6 +84,10 @@ func _initialize() -> void:
 	# Only the damage changes, never the pattern, so the three share most of their pixels.
 	for base in texs:
 		if not Ps1Tiles.has_wear(String(base)):
+			continue
+		if bool((texs[base] as Dictionary).get("shaderWear", false)):  # #588: the three files are the same calm tile
+			if baked["%s_light" % base].get_data() != baked[base].get_data() or baked["%s_heavy" % base].get_data() != baked[base].get_data():
+				return _fail("%s: shaderWear tiles must be identical, the wear is a shader number" % base)
 			continue
 		var light: Image = baked["%s_light" % base]
 		var mid: Image = baked[base]

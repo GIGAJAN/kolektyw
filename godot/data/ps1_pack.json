@@ -1,5 +1,5 @@
 {
-  "_comment": "Hand-written. The PS1 texture pack (#472, docs/PS1_TEXTURES.md): small, colour-limited, seamless tiling textures for building maps. Read by scripts/ps1_tiles.gd, tools/bake_ps1_pack.gd (writes materials/ps1/tex/<name>.png and materials/ps1/<name>.tres) and test/ps1_pack_test.gd. Per texture: size = pixels (64 or 128), metres = how many metres one tile covers in the world, seed = same seed same picture, palette = the Palette constants it may use (at most 16, ordered the way scripts/ps1_walls.gd expects), seamlessY false = the top and bottom edge are meant to differ (lamperia is anchored to the floor). wearLevels = how damaged the <name>_light and <name>_heavy variants are (the base texture is 1.0); a texture can override them with a wear entry holding light and heavy numbers. Only the damage changes between the three, never the pattern.",
+  "_comment": "Hand-written. The PS1 texture pack (#472, docs/PS1_TEXTURES.md): small, colour-limited, seamless tiling textures for building maps. Read by scripts/ps1_tiles.gd, tools/bake_ps1_pack.gd (writes materials/ps1/tex/<name>.png and materials/ps1/<name>.tres) and test/ps1_pack_test.gd. Per texture: size = pixels (64 or 128), metres = how many metres one tile covers in the world, seed = same seed same picture, palette = the Palette constants it may use (at most 16, ordered the way scripts/ps1_walls.gd expects), seamlessY false = the top and bottom edge are meant to differ (lamperia is anchored to the floor). wearLevels = how damaged the <name>_light and <name>_heavy variants are (the base texture is 1.0); a texture can override them with a wear entry holding light and heavy numbers. Only the damage changes between the three, never the pattern. seamMax = the allowed wrap-around step ratio when a regular grid (grating) makes the default 4.0 too strict. shaderWear true (#588: sheet_galvanized, grating_deck) = the tile is drawn CALM (no rust, no oxide blooms) for all three files, and the damage is shaders/surface_wear.gdshader laid out by world position; the .tres is a ShaderMaterial and the light / heavy numbers become its `wear` uniform.",
   "PS1": {
     "wearLevels": {"light": 0.55, "heavy": 1.9},
     "dither": 0.8,
@@ -42,7 +42,7 @@
         "palette": ["STEEL_DARK", "RUST", "OXIDE_RED", "RUST_BRIGHT", "FENCE_GREY"]},
       "sheet_checker": {"size": 64, "metres": 0.5, "seed": 4203, "use": "Tread plate (riflowana), worn shiny ridges, dirt in grooves",
         "palette": ["STEEL_DARK", "ETERNIT_DARK", "ETERNIT", "ALUMINIUM", "ALUMINIUM_LIGHT"]},
-      "sheet_galvanized": {"size": 64, "metres": 0.8, "seed": 4204, "use": "Galvanised sheet (ocynkowana), spangles, white oxide, rust spots",
+      "sheet_galvanized": {"shaderWear": true, "size": 64, "metres": 0.8, "seed": 4204, "use": "Galvanised sheet (ocynkowana), spangles, white oxide, rust spots",
         "palette": ["ETERNIT_DARK", "ETERNIT", "ETERNIT_LIGHT", "CONCRETE_LIGHT", "WHITEWASH_LIGHT", "RUST_BRIGHT"]},
       "window_steel_grid": {"size": 128, "metres": 1.2, "seed": 4205, "use": "Industrial steel window, 4x4 opaque dirty panes, some broken or boarded",
         "palette": ["COAL", "STEEL_DARK", "GLASS_DIRTY", "LOCO_GREEN", "TILE_GREEN_GREY", "RUST", "WOOD", "FENCE_GREY", "WOOD_DARK"]},
@@ -122,7 +122,7 @@
         "palette": ["SOOT", "WOOD_DARK", "WOOD", "CONCRETE_DARK", "STEEL_DARK", "RUST", "FENCE_GREY"]},
       "loco_skin": {"size": 128, "metres": 2.0, "seed": 4507, "seamlessY": false, "use": "Locomotive body sheet in loco green: seams, rivets, oil run-downs, soot toward the top (anchored: row 0 is the top)",
         "palette": ["SOOT", "OIL_GREEN_DARK", "LOCO_GREEN", "OIL_GREEN_LIGHT", "RUST", "RUST_BRIGHT", "FENCE_GREY"]},
-      "grating_deck": {"surface": "floor", "size": 64, "metres": 0.5, "seed": 4508, "use": "Opaque steel walkway grating, square mesh, holes drawn as dark grey shadow, rust at the crossings",
+      "grating_deck": {"shaderWear": true, "seamMax": 5.0, "surface": "floor", "size": 64, "metres": 0.5, "seed": 4508, "use": "Opaque steel walkway grating, square mesh, holes drawn as dark grey shadow, rust at the crossings",
         "palette": ["TAR", "ASPHALT", "CONCRETE_DARK", "FENCE_GREY", "RUST", "RUST_BRIGHT"]},
       "platform_edge": {"surface": "floor", "size": 128, "metres": 2.0, "seed": 4509, "seamlessY": false, "use": "Concrete platform edge: faded yellow stripe at the edge, pale nosing, joints every metre (anchored: bottom rows are the edge)",
         "palette": ["SOOT", "CONCRETE_DARK", "FENCE_GREY", "CONCRETE", "CONCRETE_LIGHT", "SAFETY_YELLOW_FADED", "RUST"]},

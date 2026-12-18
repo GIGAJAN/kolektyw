@@ -5,12 +5,8 @@
     "warnMinutes": 30,
     "nightEdge": 0.7,
     "nightOnly": {
+      "_comment": "depot6 is left out on purpose: open at any hour while it is a test place. When it replaces the old depot, give it the depot rule again.",
       "depot": {
-        "from": 1260,
-        "to": 240,
-        "leaveBeforeSunrise": 20
-      },
-      "depot6": {
         "from": 1260,
         "to": 240,
         "leaveBeforeSunrise": 20

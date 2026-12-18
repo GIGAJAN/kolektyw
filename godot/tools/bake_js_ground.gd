@@ -6,6 +6,7 @@
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
+const SurfaceWear := preload("res://tools/surface_wear_tres.gd")
 const DIR := "res://materials/js/"
 const PX_PER_M := 40.0
 # name -> palette colour it stands in for, base paint, pattern, size in px (4 m = 160, 3.2 m = 128), light/base/heavy variants
@@ -26,6 +27,9 @@ const KINDS := {
 	"js_floor": {"pal": "CONCRETE_DARK", "base": "#5f5d56", "pattern": "poured", "n": 160, "cracks": 3, "grime": true},
 }
 # Outdoor ground (#587): calm tile + shaders/js_ground_wear.gdshader (patches, wet spots, bare spots by world position).
+# Slabs, plaster and wood (#588): calm tile + shaders/surface_wear.gdshader (cracks, stains, streaks, damp by world position).
+# Wood keeps its _light / _heavy files, but they are only a `wear` number on the same tile.
+const SURFACE_KINDS := ["js_concrete", "js_concrete_dark", "js_plaster", "js_wood", "js_wood_dark"]
 const GROUND_KINDS := ["js_asphalt", "js_ballast", "js_dirt", "js_mud", "js_grass_dull", "js_grass_dark", "js_grass_light"]
 const GRIME := {"_light": {"k": 0.5, "seed": 3}, "": {"k": 1.0, "seed": 7}, "_heavy": {"k": 1.6, "seed": 13}}
 var _s := 1
@@ -36,13 +40,20 @@ func _initialize() -> void:
 	var pal := (Palette.new().get_script() as GDScript).get_script_constant_map()
 	for kind in KINDS:
 		var kd: Dictionary = KINDS[kind]
-		for suffix in (GRIME if kd.get("grime", false) else {"": GRIME[""]}):
+		var is_surface := SURFACE_KINDS.has(kind)
+		for suffix in (["", "_light", "_heavy"] if is_surface and kd.get("grime", false) else (GRIME.keys() if kd.get("grime", false) else [""])):
 			var name: String = kind + suffix
 			N = kd["n"]
-			var img := bake(kd, GRIME[suffix], int(hash(kind)) & 0xFFFF)
-			_normalise(img, (pal[kd["pal"]] as Color).get_luminance() * 1.05)
-			img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % name))
-			if kind == "js_floor":
+			var img: Image = null
+			if is_surface and suffix != "":  # same calm tile as the base file, only `wear` differs
+				img = Image.load_from_file(ProjectSettings.globalize_path(DIR + "tex/%s.png" % kind))
+			else:
+				img = bake(kd, GRIME[suffix], int(hash(kind)) & 0xFFFF)
+				_normalise(img, (pal[kd["pal"]] as Color).get_luminance() * 1.05)
+				img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % name))
+			if is_surface:
+				SurfaceWear.write(DIR + "%s.tres" % name, kind, "%stex/%s.png" % [DIR, kind], N / PX_PER_M, suffix, "Calm %s tile, one tile = %.1f m." % [kind, N / PX_PER_M])
+			elif kind == "js_floor":
 				_write_floor_material(name, suffix)
 			elif GROUND_KINDS.has(kind):
 				_write_ground_material(name)
@@ -117,8 +128,9 @@ func _crack(img: Image, x: float, y: float, steps: int, dark: Color, lite: Color
 			dy = 0.2 + _rnd()
 			dx = (_rnd() - 0.5) * 2.0
 
-# Concrete slabs: recessed joints, grain, chips, cracks, oil blotches, soot streaks (depotRoad createSlabRoad).
-func _slabs(img: Image, base: Color, slab: int, cracks: int, k: float) -> void:
+# Concrete slabs: recessed joints, grain, chips and pits (depotRoad createSlabRoad). Cracks, oil and soot streaks are NOT painted
+# here (#588): shaders/surface_wear.gdshader lays them out by world position, so they never repeat every 4 m.
+func _slabs(img: Image, base: Color, slab: int, _cracks: int, k: float) -> void:
 	_grain(img, base, 0.1)
 	for y in N:
 		for x in N:
@@ -130,12 +142,6 @@ func _slabs(img: Image, base: Color, slab: int, cracks: int, k: float) -> void:
 				img.set_pixel(x, y, base.lightened(0.1))
 	for i in int(70 * k):  # chips and pits
 		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.18) if _rnd() < 0.5 else base.darkened(0.3), 0.8)
-	for i in cracks:
-		_crack(img, _rnd() * N, _rnd() * N, 12 + int(_rnd() * 40), base.darkened(0.55), base.lightened(0.15))
-	for i in int(4 * k):  # oil
-		_blob(img, _rnd() * N, _rnd() * N, 4 + _rnd() * 9, 3 + _rnd() * 7, Color.html("#24231f"), 0.35)
-	for i in int(8 * k):
-		_streak(img, int(_rnd() * N), int(_rnd() * N), 14 + _rnd() * 50, 1 + int(_rnd() * 2), 0.1 + _rnd() * 0.2 * k, Color.html("#17160f"))
 
 # Hall floor (#488): calm poured concrete, no joints, no rebar: grain, cloudy patches, pits and hairline cracks only.
 # The dirt (dust, worn patches, oil, rust run-off, soot) is NOT painted here: shaders/floor_wear.gdshader adds it by position.
@@ -230,10 +236,7 @@ func _boards(img: Image, base: Color, k: float) -> void:
 		for ny in N / 64:
 			_blend(img, bx * 16 + 4, ny * 64 + 5, base.lightened(0.3), 1.0)  # nail heads
 			_blend(img, bx * 16 + 11, ny * 64 + 5, base.lightened(0.3), 1.0)
-	for i in int(6 * k):  # stains and wear
-		_blob(img, _rnd() * N, _rnd() * N, 4 + _rnd() * 9, 3 + _rnd() * 6, Color.html("#17130e"), 0.25 * k)
-	for i in int(8 * k):
-		_streak(img, int(_rnd() * N), int(_rnd() * N), 14 + _rnd() * 40, 1 + int(_rnd() * 2), 0.15 * k, Color.html("#17130e"))
+	# stains, wear and streaks: surface_wear.gdshader by world position (#588)
 
 func _dirt(img: Image, base: Color) -> void:
 	_grain(img, base, 0.14)

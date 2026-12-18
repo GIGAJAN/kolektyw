@@ -122,7 +122,12 @@ func _test_walls_and_doors() -> void:
 	# Every door of the generator (halls, back rooms, garages, huts, shed track gaps) must let the capsule through.
 	var doors: Array = _builder.info["doors"]
 	var checked := 0
+	var leafed := []  # garage gaps that have swing leaves (stage 6c B1): a shut leaf blocks half of them or all, by design
+	for gr in _builder.garages["garages"]:
+		leafed.append(gr["gap"])
 	for d in doors:
+		if leafed.any(func(g: Vector2) -> bool: return absf(g.x - float(d["x"])) < 0.05 and absf(g.y - float(d["z"])) < 0.05):
+			continue
 		if _capsule_blocked(d["x"], d["z"]):
 			_fail("door/gate gap at (%.2f, %.2f) is blocked for the player capsule" % [d["x"], d["z"]])
 		var n := Vector3(1, 0, 0) if d["axis"] == "z" else Vector3(0, 0, 1)

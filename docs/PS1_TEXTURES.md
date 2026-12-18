@@ -123,6 +123,7 @@ Every texture above also comes in two more worn versions: `<name>_light` (well k
 - **The damage grows from the same spots.** What is damaged in `_light` is also damaged in the plain one and in `_heavy`, so a heavy patch is the light patch grown bigger.
 - **Mixing on one wall:** put `_light` and `_heavy` side by side (or light under a good roof and heavy near the leak) and it reads as one wall ageing, not as two different walls. The bricks, seams and waves line up because the tiles have the same size and the pattern is in world space.
 - **Changing the levels:** the numbers are in `godot/data/ps1_pack.json`. `wearLevels` gives one number for light and one for heavy (the plain texture is 1.0: below 1.0 less damage, above 1.0 more). A texture can have its own `"wear": {"light": .., "heavy": ..}` (a few do, set by eye). After a change run the bake and the test below.
+- **Seamless exceptions (#588):** `sheet_galvanized` and `grating_deck` have `"shaderWear": true` in `ps1_pack.json`. Their tile is drawn calm (no rust, no oxide blooms; the grating mesh is a real regular grid) and the same for `_light` / base / `_heavy`; the damage is laid out by world position in `godot/shaders/surface_wear.gdshader` (numbers in `wear_layers.json` `surface`), so no rust pattern repeats every 0.5-0.8 m. Their `.tres` is a ShaderMaterial and the light / heavy numbers are its `wear` uniform. Writing it is `godot/tools/surface_wear_tres.gd`.
 - Not every future texture needs variants: `Ps1Tiles.has_wear(kind)` says which kinds have them.
 
 ## Using one when building a map
