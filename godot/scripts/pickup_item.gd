@@ -75,7 +75,8 @@ func _on_used() -> void:
 	net_take()
 
 # The pickup itself: into the bag, off the floor. Offline directly; in a joint raid when the host said "yours".
-func net_take() -> void:
+# Returns false when the bag refused it (net_loot.gd then gives the piece back to the room).
+func net_take() -> bool:
 	var ui := (GameData.load_data("raidSounds")["RAID_SOUNDS"] as Dictionary)["ui"] as Dictionary
 	if get_node("/root/GameState").bag_add(item_id):
 		# Heavier piece = louder (as actionSounds.js playPickup): 1 kg or less = pickupVolume, 10 kg or more = pickupVolumeHeavy.
@@ -87,8 +88,9 @@ func net_take() -> void:
 		else:
 			get_node("/root/GameState").mark_picked(place_id, spot_id)
 		queue_free()
-	else:
-		Sfx.play("bagFull", float(ui["bagFullVolume"]))  # the bag is full: a dull thud
+		return true
+	Sfx.play("bagFull", float(ui["bagFullVolume"]))  # the bag is full: a dull thud
+	return false
 
 # A friend (or somebody faster) took it: it is gone from the floor and from my save's list, with no sound or bag change.
 func net_gone() -> void:

@@ -81,11 +81,13 @@ func _on_used() -> void:
 		return
 	net_take()
 
-func net_take() -> void:
+func net_take() -> bool:
 	var gs := get_node("/root/GameState")
 	if gs.bag_add(item_id):  # too heavy: refused, the cable stays
 		gs.mark_picked(place_id, spot_id)
 		queue_free()
+		return true
+	return false
 
 # Somebody else tore it off first.
 func net_gone() -> void:

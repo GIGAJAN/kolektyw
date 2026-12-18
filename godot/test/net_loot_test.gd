@@ -1,14 +1,15 @@
 # Shared loot in a joint raid (#568, M3): a host and two guests in ONE process (like raid_vote_test.gd). Checks: two
 # requests for the same piece = only the first wins and the piece is gone for everybody; the loser hears "too slow";
 # a taken spot stays taken; a drop shows up on the other sides (and not on the dropper's), with room-wide unique ids;
-# the real pickup_item.gd goes through the host; a bag that cannot hold a piece never asks; offline nothing changes.
+# a guest cannot forge "this is a drop" or a drop of his own, a restarted host does not reuse old drop ids, a drop for
+# another place is only saved, a grant that came to nothing is given back; the real pickup_item.gd goes through the host; a bag that cannot hold a piece never asks; offline nothing changes.
 #   godot --headless --path godot -s res://test/net_loot_test.gd
 # Prints "NET LOOT OK" (exit 0) or "NET LOOT FAIL: <reason>" (exit 1). No scenes: floor pieces are fakes or bare nodes.
 extends SceneTree
 
 const NetScript := preload("res://scripts/net.gd")
 const PickupScript := preload("res://scripts/pickup_item.gd")
-const PLACE := "depot"
+const PLACE := "testBuilding"   # a building whose spots are in pickups.json (the host checks that)
 const SMALL := "medal"          # 0.05 kg
 const HEAVY := "traction_motor" # 26 kg, more than any bag holds
 
@@ -22,10 +23,17 @@ class FakeItem extends Node:
 	var dropped := false
 	var taken := 0
 	var gone := 0
-	func net_take() -> void:
+	func net_take() -> bool:
 		taken += 1
+		return true
 	func net_gone() -> void:
 		gone += 1
+
+# A piece whose bag refuses it (net_take() false): the grant must come back to the room.
+class FullItem extends FakeItem:
+	func net_take() -> bool:
+		taken += 1
+		return false
 
 # A spawner that only records what it is told to put down.
 class FakeSpawner extends Node:
@@ -33,6 +41,9 @@ class FakeSpawner extends Node:
 	func spawn_dropped(entry: Dictionary, mine := true) -> Node3D:
 		got.append([entry, mine])
 		return null
+	func respawn_spot(spot: String) -> bool:
+		got.append(spot)
+		return true
 
 func _check(ok: bool, why: String) -> void:
 	if not ok:
@@ -163,14 +174,131 @@ func _run() -> void:
 	# 7. The real pickup_item.gd through the host: two of them race for one spot; one bag gets it, both are freed.
 	gs.state["bag"] = []
 	var bag_before := (gs.state["bag"] as Array).size()
-	var rh: Node = _real(h, "r1")
-	var rg: Node = _real(g1, "r1")
+	var rh: Node = _real(h, "it3")
+	var rg: Node = _real(g1, "it3")
 	var wh: WeakRef = weakref(rh)
 	var wg: WeakRef = weakref(rg)
 	rg._on_used()
 	rh._on_used()
 	_check(await _until(func(): return wh.get_ref() == null and wg.get_ref() == null), "the real pieces were not both removed")
 	_check((gs.state["bag"] as Array).size() == bag_before + 1, "the bag got %d pieces from one spot" % ((gs.state["bag"] as Array).size() - bag_before))
+
+	# 7b. Forgeries (#571 audit): "dropped" is the host's own knowledge, a drop needs the sender's own id and the raid's place.
+	var gid1: int = g1.my_id()
+	var gid2: int = g2.my_id()
+	gs.mark_picked(PLACE, "it4")   # picked in the host's world: a guest may not get it
+	var fk := _piece(g1, "it4")
+	fk.dropped = true   # the lie
+	_check(g1.loot.ask(fk), "ask() refused")
+	_check(await _until(func(): return fk.gone >= 1), "a forged dropped=true took a spot the host had picked")
+	(gs.state["picked"][PLACE] as Array).erase("it4")
+	var fk2 := _piece(g1, "nowhere")
+	fk2.dropped = true
+	_check(g1.loot.ask(fk2), "ask() refused")
+	_check(await _until(func(): return fk2.gone >= 1), "a spot that is in no list was given out")
+	_check(fk.taken == 0 and fk2.taken == 0, "a forged take was granted")
+	var before := sh.got.size()
+	var bad := [
+		{"uid": "n1_x_1", "item": SMALL, "pos": [0.0, 0.0, 0.0]},            # the host's number
+		{"uid": "n%d_x_1" % gid2, "item": SMALL, "pos": [0.0, 0.0, 0.0]},    # a friend's number
+		{"uid": "n%d_x_2" % gid1, "item": SMALL, "pos": [0.0, 0.0]},          # not 3 numbers
+		{"uid": "n%d_x_3" % gid1, "item": SMALL, "pos": [0.0, "a", 0.0]},     # not numbers
+		{"uid": 7, "item": SMALL, "pos": [0.0, 0.0, 0.0]},                    # not a string
+	]
+	for e in bad:
+		g1.loot.announce_drop(PLACE, e)
+	g1.loot.announce_drop("depot6", {"uid": "n%d_x_4" % gid1, "item": SMALL, "pos": [0.0, 0.0, 0.0]})   # not the raid's place
+	await _quiet(300)
+	_check(sh.got.size() == before and s2.got.size() == 2, "a forged drop was relayed (%d, %d)" % [sh.got.size() - before, s2.got.size()])
+	var good := {"uid": "n%d_x_9" % gid1, "item": SMALL, "pos": [0.0, 0.0, 0.0]}
+	g1.loot.announce_drop(PLACE, good)
+	_check(await _until(func(): return sh.got.size() == before + 1), "a correct drop was refused after the forged ones")
+	g1.loot.announce_drop(PLACE, good)   # the same id again
+	await _quiet(200)
+	_check(sh.got.size() == before + 1, "the same drop id was accepted twice")
+
+	# 7c. Drop ids after a relaunch: the host's id is always 1, his old drops are saved; a new NetLoot must not repeat them.
+	var saved := {"uid": "n1_ab12_5", "item": SMALL, "pos": [0.0, 0.0, 0.0]}
+	(gs.state["dropped"] as Dictionary)["elsewhere"] = [saved]
+	var fresh := NetLoot.new()
+	root.add_child(fresh)
+	fresh.setup(h)
+	var e3 := {}
+	fresh.claim_uid(e3)
+	var u: String = e3["uid"]
+	_check(u.begins_with("n1_") and u != "n1_ab12_5" and int(u.get_slice("_", 2)) > 5, "a relaunched host reused or went below an old drop id: %s" % u)
+	var e4 := {}
+	fresh.claim_uid(e4)
+	_check(e4["uid"] != u, "two drops got the same id")
+	(gs.state["dropped"] as Dictionary).erase("elsewhere")
+	fresh.queue_free()
+
+	# 7d. A drop for another place is saved but never put on the floor of the place I am in (no spawner made for it).
+	var scene := Node3D.new()
+	scene.name = "OtherPlace"
+	root.add_child(scene)
+	current_scene = scene
+	var places: Node = root.get_node("Places")
+	var was: String = places.current
+	places.current = "cellar"
+	g2.loot.spawner_fn = g2.loot._default_spawner
+	var late := {"uid": "n%d_y_1" % gid1, "item": SMALL, "pos": [1.0, 0.0, 1.0]}
+	g2.loot._show_drop(PLACE, late)
+	_check(scene.get_node_or_null("Pickups") == null, "a spawner of another place was put in the cellar")
+	_check(not (gs.dropped_in(PLACE) as Array).filter(func(x): return x["uid"] == late["uid"]).is_empty(), "the late drop was not saved")
+	places.current = PLACE
+	var here := {"uid": "n%d_y_2" % gid1, "item": SMALL, "pos": [1.0, 0.0, 1.0]}
+	g2.loot._show_drop(PLACE, here)
+	var sp := scene.get_node_or_null("Pickups")
+	_check(sp != null, "no spawner in the place the drop is for")
+	if sp != null:
+		var n := 0
+		for ch in sp.get_children():
+			if String(ch.get("spot_id")) == here["uid"]:
+				n += 1
+		_check(n == 1, "the drop lay on the floor %d times" % n)
+	places.current = was
+	current_scene = null
+	scene.queue_free()
+	g2.loot.spawner_fn = func(_p): return s2
+	for pid in [PLACE]:
+		(gs.state["dropped"] as Dictionary).erase(pid)
+
+	# 7e. A grant that comes to nothing is given back: the piece lies there again for everybody and can be taken again.
+	var rh2 := FakeSpawner.new()
+	var rg1 := FakeSpawner.new()
+	var rg2 := FakeSpawner.new()
+	h.loot.respawn_fn = func(pl, sp2): rh2.respawn_spot(sp2)
+	g1.loot.respawn_fn = func(pl, sp2): rg1.respawn_spot(sp2)
+	g2.loot.respawn_fn = func(pl, sp2): rg2.respawn_spot(sp2)
+	var full := FullItem.new()   # a bag that refuses at the last moment
+	full.item_id = SMALL
+	full.place_id = PLACE
+	full.spot_id = "it5"
+	root.add_child(full)
+	g1.loot.register(full)
+	_check(g1.loot.ask(full), "ask() refused")
+	_check(await _until(func(): return rh2.got.has("it5") and rg2.got.has("it5")), "a refused grant was not put back (%s %s)" % [rh2.got, rg2.got])   # g1 keeps his own node
+	var again := _piece(g2, "it5")
+	_check(g2.loot.ask(again), "ask() refused")
+	_check(await _until(func(): return again.taken == 1), "a given-back piece could not be taken again")
+	var vanish := _piece(g1, "it6")   # the winner's node is gone by the time the answer comes
+	_check(g1.loot.ask(vanish), "ask() refused")
+	vanish.free()
+	_check(await _until(func(): return rh2.got.has("it6") and rg2.got.has("it6")), "a grant to a vanished piece was not put back")
+	# Somebody else cannot give a grant back.
+	var k3 := NetLoot.key_of(PLACE, "it5")
+	h.loot._server_give_back(gid1, PLACE, "it5")
+	_check((h.loot._taken as Dictionary).get(k3, -1) == gid2, "a friend gave back a piece that was not his")
+
+	# He drops out of the room right after being given a piece (the signal calls this on the host).
+	(gs.state["picked"] as Dictionary).erase(PLACE)   # the shared test save: nothing picked in the host's world
+	var late_p := _piece(g2, "it4")
+	(h.loot._taken as Dictionary).erase(NetLoot.key_of(PLACE, "it4"))
+	_check(g2.loot.ask(late_p), "ask() refused")
+	_check(await _until(func(): return late_p.taken == 1), "no grant to release (taken %s, pending %s, picked %s)" % [h.loot._taken, g2.loot._pending, gs.is_picked(PLACE, "it4")])
+	h.loot._on_player_left(gid2)
+	_check(rh2.got.has("it4") and not (h.loot._taken as Dictionary).has(NetLoot.key_of(PLACE, "it4")), "a grant to a peer who left at once was kept")
 
 	# 8. Offline: the real piece goes straight into the bag, no host, no answer needed.
 	gs.state["bag"] = []
