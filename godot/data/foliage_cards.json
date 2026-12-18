@@ -1,11 +1,13 @@
 {
-  "_comment": "PS1 foliage cards (#558, scripts/foliage_atlas.gd, baked by tools/bake_foliage.gd into materials/foliage/bush_atlas.png): 3 tiles of 64 px side by side (dark green, dull olive, autumn). Each tile: a ragged leafy dome with holes, twigs at the foot, Bayer-dithered between 4 palette colours; the outside is fully transparent (the material cuts it at alpha 0.5, no blending). seed = same seed, same pixels. blobs = leaf clumps per tile, blobR = clump radius range in px, holes = share of clumps cut out again, twigs = twig count, dome = [min, max] height of the dome as a share of the tile. palette = 4 Palette names from dark to light (ending in the warm ones for 'autumn'); warm = share of clumps pushed to the light end of the palette (autumn leaves).",
+  "_comment": "PS1 foliage cards (#558, scripts/foliage_atlas.gd, baked by tools/bake_foliage.gd into materials/foliage/bush_atlas.png): 5 tiles of 64 px side by side (bushes: dark green, dull olive, autumn; then 2 weed tiles, kind weed). Each tile: a ragged leafy dome with holes, twigs at the foot, Bayer-dithered between 4 palette colours; the outside is fully transparent (the material cuts it at alpha 0.5, no blending). seed = same seed, same pixels. blobs = leaf clumps per tile, blobR = clump radius range in px, holes = share of clumps cut out again, twigs = twig count, dome = [min, max] height of the dome as a share of the tile. palette = 4 Palette names from dark to light (ending in the warm ones for 'autumn'); warm = share of clumps pushed to the light end of the palette (autumn leaves). Weed tiles (kind weed): stalks = thin curved stems from the foot, height = [min, max] share of the tile, leaves = side blades per stalk, leafLen in px, heads = share of stalks with a seed head, headSize = [w, h] px range, broad = dock-like broad leaves at the foot.",
   "tile": 64,
   "seed": 5581,
   "twig": "WOOD_DARK",
   "variants": [
     {"name": "dark", "palette": ["GRASS_DARK", "GRASS_DULL", "GUARD_GREEN_DARK", "GUARD_GREEN"], "warm": 0.0, "blobs": 120, "blobR": [3, 6], "holes": 0.18, "twigs": 6, "dome": [0.62, 0.92]},
     {"name": "olive", "palette": ["GRASS_DULL", "GUARD_GREEN", "GRASS_LIGHT", "DIRT"], "warm": 0.0, "blobs": 110, "blobR": [3, 6], "holes": 0.22, "twigs": 7, "dome": [0.55, 0.88]},
-    {"name": "autumn", "palette": ["GRASS_DARK", "GUARD_GREEN", "DIRT", "STRAW"], "warm": 0.4, "blobs": 115, "blobR": [3, 6], "holes": 0.2, "twigs": 7, "dome": [0.58, 0.9]}
+    {"name": "autumn", "palette": ["GRASS_DARK", "GUARD_GREEN", "DIRT", "STRAW"], "warm": 0.4, "blobs": 115, "blobR": [3, 6], "holes": 0.2, "twigs": 7, "dome": [0.58, 0.9]},
+    {"name": "weed_green", "kind": "weed", "palette": ["GUARD_GREEN_DARK", "GRASS_DARK", "GRASS_DULL", "GUARD_GREEN"], "stalks": 7, "height": [0.6, 0.97], "leaves": 3, "leafLen": [8, 15], "heads": 0.4, "headSize": [2, 5], "broad": 2},
+    {"name": "weed_dry", "kind": "weed", "palette": ["WOOD_DARK", "WOOD", "DIRT", "STRAW"], "stalks": 8, "height": [0.55, 0.97], "leaves": 1, "leafLen": [6, 11], "heads": 0.85, "headSize": [3, 6], "broad": 0}
   ]
 }

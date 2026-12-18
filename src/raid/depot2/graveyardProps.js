@@ -70,11 +70,12 @@ export function buildProps(zone, r, wagonItems, opts = {}) {
     const x = tr.fromX + 1 + r() * (MAP.maxX - tr.fromX), z = tr.z + (r() - 0.5) * (r() < 0.5 ? 1.2 : 7);
     if (blocked(x, z, 0.4) && Math.abs(z - tr.z) > 1.0) continue; // between the rails, even under wagons
     const s = 0.7 + r() * 0.9;
-    (r() < 0.65 ? green : dry).push({ x, y: 0.1, z, ry: r() * 3, sx: s, sy: s * (0.8 + r() * 0.8), sz: s });
+    const spot = { x, y: 0.1, z, ry: r() * 3, sx: s, sy: s * (0.8 + r() * 0.8), sz: s }, isGreen = r() < 0.65;
+    if (!opts.noWeeds) (isGreen ? green : dry).push(spot); // depot 6 (Godot, #558) grows PS1 weed cards; same draws, same count
     n++;
   }
-  zone.instances(weedGeo, C.leaf2, green);
-  zone.instances(weedGeo, C.wood, dry);
+  if (green.length) zone.instances(weedGeo, C.leaf2, green);
+  if (dry.length) zone.instances(weedGeo, C.wood, dry);
 }
 
 function mergeSimple(geos) {

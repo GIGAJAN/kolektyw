@@ -154,7 +154,7 @@ const BUILDINGS = {
     const r = rng(311);
     placeAgedWagons(zone, G.wagons);
     buildLoco(zone, G.loco, r);
-    buildProps(zone, r, G.wagons, { noBushes: true }); // the Godot growth plants the bushes as PS1 cards (#558)
+    buildProps(zone, r, G.wagons, { noBushes: true, noWeeds: true }); // the Godot growth plants bushes and weeds as PS1 cards (#558)
     return colliders;
   }, [75, 100], { halfX: 37, halfZ: 12 }),
 };

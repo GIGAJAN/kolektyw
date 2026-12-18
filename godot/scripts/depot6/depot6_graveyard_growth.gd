@@ -91,7 +91,7 @@ static func build(zone: Depot6Zone, areas: Dictionary, gy: Dictionary, cfg: Dict
 		zone.custom_meshes.append({"mesh": m2, "pos": c2, "radius": (hi2 - lo2).length() * 0.5, "tris": cd.v.size() / 3, "shadow": false})
 		tris += cd.v.size() / 3
 		meshes += 1
-	return {"tufts": out["tufts"], "bushes": out["bushes"], "meshes": meshes, "tris": tris, "cell": cell, "tuft_list": out["tuft_list"]}
+	return {"tufts": out["tufts"], "bushes": out["bushes"], "weeds": out["weeds"], "meshes": meshes, "tris": tris, "cell": cell, "tuft_list": out["tuft_list"]}
 
 # Plans and grows everything: {cells: {key: Batch}, tufts: n, bushes: n, tuft_list: [[x, z]]}.
 static func generate(rc: Rect2, gy: Dictionary, g: Dictionary) -> Dictionary:
@@ -135,7 +135,24 @@ static func generate(rc: Rect2, gy: Dictionary, g: Dictionary) -> Dictionary:
 		_bush(_cards(cards, bx, bz, cell), bx, bz, size, bu, r)
 		bush_list.append([bx, bz, size.x, size.y])
 		bushes += 1
-	return {"cells": cells, "cards": cards, "tufts": tufts, "bushes": bushes, "tuft_list": tuft_list, "bush_list": bush_list}
+	var wd: Dictionary = g["weeds"]
+	var weed_list: Array = []
+	var wn := 0
+	tries = 0
+	while wn < int(wd["count"]) and tries < 1200:
+		tries += 1
+		var tr: Array = _tracks()[tries % 3]
+		var wx := float(tr[1]) + 1.0 + r.randf() * (rc.end.x - float(tr[1]) - 1.0)
+		var wz := float(tr[0]) + (r.randf() - 0.5) * (float(wd["narrow"]) if r.randf() < 0.5 else float(wd["wide"]))
+		if not rc.has_point(Vector2(wx, wz)):
+			continue
+		if _blocked(solids, wx, wz, float(wd["margin"])) and absf(wz - float(tr[0])) > float(wd["railHalf"]):
+			continue  # between the rails even under a wagon, otherwise clear of the solids
+		var dry := r.randf() >= float(wd["green"])
+		_weed(_cards(cards, wx, wz, cell), wx, wz, wd, int(bu["atlasTiles"]), dry, r)
+		weed_list.append([wx, wz, dry])
+		wn += 1
+	return {"cells": cells, "cards": cards, "tufts": tufts, "bushes": bushes, "tuft_list": tuft_list, "bush_list": bush_list, "weeds": wn, "weed_list": weed_list}
 
 static func _cards(cells: Dictionary, x: float, z: float, cell: float) -> Cards:
 	var key := "%d,%d" % [floori(x / cell), floori(z / cell)]
@@ -164,8 +181,9 @@ static func _bush(c: Cards, x: float, z: float, size: Vector2, bu: Dictionary, r
 	var h := size.y
 	var tiles := int(bu["tiles"])
 	var tile := int(r.randf() * tiles) % tiles
-	var u0 := float(tile) / tiles
-	var u1 := float(tile + 1) / tiles
+	var at := int(bu["atlasTiles"])  # the atlas also holds the weed tiles
+	var u0 := float(tile) / at
+	var u1 := float(tile + 1) / at
 	var yaw := r.randf() * PI
 	var lean := Vector3(r.randf() - 0.5, 0.0, r.randf() - 0.5) * float(bu["lean"]) * h
 	var foot := Vector3(x, -float(bu["sink"]), z)
@@ -183,6 +201,23 @@ static func _bush(c: Cards, x: float, z: float, size: Vector2, bu: Dictionary, r
 		var hinge := foot + Vector3(0.0, h * 0.6, 0.0)
 		var run := fwd * h * 0.4 + Vector3(0.0, h * 0.35, 0.0)
 		c.quad(hinge - side * w * 0.35, hinge + side * w * 0.35, hinge + side * w * 0.35 + run, hinge - side * w * 0.35 + run, u0, u1)
+
+# One weed: two narrow upright cards crossed at 90 degrees, random yaw, a slight lean, the foot a hand below the ground.
+# Atlas tiles: the weed tiles are the last two (green, dry).
+static func _weed(c: Cards, x: float, z: float, wd: Dictionary, atlas_tiles: int, dry: bool, r: RandomNumberGenerator) -> void:
+	var w := lerpf(float(wd["width"][0]), float(wd["width"][1]), r.randf())
+	var h := lerpf(float(wd["height"][0]), float(wd["height"][1]), r.randf())
+	var tile := atlas_tiles - (1 if dry else 2)
+	var u0 := float(tile) / atlas_tiles
+	var u1 := float(tile + 1) / atlas_tiles
+	var yaw := r.randf() * PI
+	var lean := Vector3(r.randf() - 0.5, 0.0, r.randf() - 0.5) * float(wd["lean"]) * h
+	var foot := Vector3(x, -float(wd["sink"]), z)
+	for k in 2:
+		var a := yaw + k * PI * 0.5
+		var along := Vector3(cos(a), 0.0, sin(a)) * w * 0.5
+		var up := Vector3(0.0, h, 0.0) + lean
+		c.quad(foot - along, foot + along, foot + along + up, foot - along + up, u0, u1)
 
 static func _batch(cells: Dictionary, x: float, z: float, cell: float) -> Depot6Trees.Batch:
 	var key := "%d,%d" % [floori(x / cell), floori(z / cell)]

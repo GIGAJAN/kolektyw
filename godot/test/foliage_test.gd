@@ -40,7 +40,8 @@ func _initialize() -> void:
 					if y == n - 1:
 						bottom_solid += 1
 		var share := float(solid) / (n * n)
-		if share < 0.25 or share > 0.7:
+		var weed: bool = String(vs[i].get("kind", "")) == "weed"
+		if share < (0.08 if weed else 0.25) or share > (0.4 if weed else 0.7):
 			fails.append("tile %d covers %.2f of the card (want 0.25..0.7: ragged, see-through)" % [i, share])
 		if seen.size() < 4:
 			fails.append("tile %d uses only %d colours" % [i, seen.size()])
