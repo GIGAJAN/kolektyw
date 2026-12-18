@@ -171,6 +171,15 @@ const GUARD_REVOLVER_GRIP := Color("#4a3524")  # Railway guard: Kapiszon revolve
 const DOG_COAT := Color("#6d5a42")  # Guard's dog: coat (worn dull brown), legs, ears, tail
 const DOG_MUZZLE := Color("#7d6a52")  # Guard's dog: muzzle and the pale rib strips
 
+# Kloszard (bum) figure, temporary friend model of multiplayer M1 (#546); added to MOODBOARD section 2.
+const BUM_TROUSERS := Color("#3b372f")  # Kloszard figure: Baggy, mud-dark trousers of the temporary kloszard figure
+const BUM_PATCH_A := Color("#5a5444")  # Kloszard figure: Khaki patch sewn on a knee or an elbow
+const BUM_PATCH_B := Color("#4d4350")  # Kloszard figure: Dull plum-grey patch on a knee or an elbow
+const BUM_BEANIE_A := Color("#4a3b36")  # Kloszard figure: Knit beanie, dusty brown
+const BUM_BEANIE_B := Color("#3f4a52")  # Kloszard figure: Knit beanie, faded blue-grey
+const BUM_CAP := Color("#3a342c")  # Kloszard figure: Worn flat cap
+const BUM_SCARF := Color("#6d3a30")  # Kloszard figure: Faded brick-red knitted scarf
+
 # The drunk's eye HUD (#322 / #526), hand-added from MOODBOARD section 2 (rows marked #322); all hexes are already in the table.
 const EYE_SCLERA := Color("#dcc6b4")  # Dirty pinkish white of the eye
 const EYE_SCLERA_RED := Color("#b8786c")  # Reddened white at the corners and when you are seen
@@ -189,3 +198,7 @@ const NEAR_BLACK := Color("#0b0c0a")  # Pupil and the black around the eye (the 
 # Look up a ready flat material by file name (without .tres), e.g. Palette.material("brick").
 static func material(material_name: String) -> StandardMaterial3D:
 	return load("res://materials/%s.tres" % material_name) as StandardMaterial3D
+
+# A colour stored as a plain 0xRRGGBB number in godot/data/*.json (net.json PLAYER_COLOURS): the one place that may turn a number into a colour.
+static func from_rgb_int(rgb: int) -> Color:
+	return Color.hex((rgb << 8) | 0xff)

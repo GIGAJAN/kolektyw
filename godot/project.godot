@@ -15,6 +15,7 @@ GameState="*res://scripts/save_state.gd"
 WorldClock="*res://scripts/world_clock_node.gd"
 Places="*res://scripts/places.gd"
 Menu="*res://scripts/menu.gd"
+Net="*res://scripts/net.gd"
 
 [display]
 

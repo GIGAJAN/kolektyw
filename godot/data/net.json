@@ -14,7 +14,11 @@
     "maxPlayers": 3,
     "sendPerSecond": 10,
     "smoothing": 10,
-    "forgetAfter": 5
+    "forgetAfter": 5,
+    "port": 24680,
+    "joinSeconds": 8,
+    "upnpSeconds": 3,
+    "nameMax": 14
   },
   "PLAYER_COLOURS": [
     {
@@ -29,5 +33,31 @@
       "jacket": 9062965,
       "name": "#ff8a3c"
     }
-  ]
+  ],
+  "TEXTS": {
+    "screen": "GRA ZE ZNAJOMYMI",
+    "nameLabel": "Twoje imię",
+    "nameDefault": "Złomiarz",
+    "addressLabel": "Adres kolegi (np. 192.168.0.5)",
+    "host": "Załóż pokój",
+    "join": "Dołącz",
+    "leave": "Wyjdź z pokoju",
+    "idle": "Załóż pokój albo wpisz adres kolegi i dołącz.",
+    "hosting": "Pokój otwarty. Kolegom podaj adres z ramki poniżej:",
+    "hostingWait": "Szukam sposobu, żeby kolegom dało się wejść z internetu…",
+    "upnpOk": "Port otwarty automatycznie. Adres dla kolegów z internetu:",
+    "upnpFail": "Router nie pozwolił otworzyć portu. Zainstalujcie wszyscy darmowy Radmin VPN, wejdźcie do jednej sieci i podaj kolegom swój adres z Radmina:",
+    "radminHint": "Adres z Radmina zaczyna się od 26.",
+    "lanHint": "W jednej sieci domowej wystarczy ten adres:",
+    "joining": "Łączę…",
+    "joined": "Jesteś w pokoju. Wróć do menu i graj: znajomi są w tym samym miejscu co ty.",
+    "failed": "Nie udało się połączyć. Sprawdź adres, a jeśli grasz przez internet: Radmin VPN u obu osób.",
+    "full": "Pokój jest pełny (3 osoby).",
+    "hostGone": "Gospodarz zamknął pokój albo zerwało się połączenie.",
+    "badAddress": "Wpisz adres kolegi.",
+    "badge": "Pokój: %d/%d",
+    "room": "W pokoju:",
+    "copy": "Skopiuj adres",
+    "copied": "Skopiowano."
+  }
 }

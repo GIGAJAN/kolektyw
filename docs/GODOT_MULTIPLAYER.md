@@ -1,6 +1,6 @@
 # Plan: multiplayer w Godocie
 
-> **Status: PROPOZYCJA, 2026-12-12.** Do decyzji całej trójki (punkty w „Decyzje dla was” na końcu).
+> **Status: DECYZJE PODJĘTE 2026-12-18: rekomendacje z §8; M1 w budowie (#546).**
 > Źródło do portu: archiwum JS `src/net/` (777 linii: `net.js`, `lobby.js`, `avatars.js`, `sharedCellar.js`), liczby w `godot/data/net.json`.
 
 ## 1. Co było w wersji JS (i co bierzemy)
@@ -67,3 +67,6 @@ Obszary: M1 i M3 to 🔦 raider, M2 to 🔥 cellar, M2 dotyka też 💰 trader (
 2. **Rura:** ENet + UPnP + ewentualnie Radmin VPN (rekomendacja) czy od razu dodatek WebRTC/Steam?
 3. **Wspólny świat:** zostajemy przy modelu JS (zapis gospodarza = wspólna piwnica, gość nic nie traci)?
 4. **Strażnicy wspólni** (liczeni u gospodarza) czy każdy swoich, jak w JS?
+
+## 9. Tryby gospodarza (M1, #546)
+Jedno okno gry: gospodarz jest zwykłym graczem, a serwer działa w tle jego okna (osobnej konsoli ani osobnego programu nie ma). Gospodarz ma własną figurkę i liczy się do limitu 3 osób (on + 2 gości). Goście łączą się adresem IP z portem `NET.port` (domyślnie 24680) i rozmawiają tylko z gospodarzem, który przekazuje wiadomości dalej (nigdy gość do gościa). Strażnicy i pies liczą się u gospodarza (`multiplayer.is_server()`).
