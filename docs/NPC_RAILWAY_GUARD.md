@@ -168,6 +168,11 @@ the ears. Together they are a real threat; alone, neither is.
 
 - **Smell does not need line of sight.** Hiding behind a crate stops the man but **not** the dog. This is
   the whole reason the dog exists: it forces the player to keep moving instead of camping in a corner.
+  **Godot balance (#545, `godot/data/dog.json` "smell"):** the flat 22 m was too sharp in the first playtest. The nose now reaches
+  **6 m** when you are crouched and still, **9 m** creeping crouched, **14 m** standing or walking, **18 m** running or sliding; every
+  wall between you thins it to **x0.6** (two walls at most). The dog must keep the scent for **1.2 s** before it whines (was 0.6). Hearing
+  is unchanged. The dog has a small body (0.3 x 0.6 x 0.8 m, physics layer 3) that the player's body cannot walk through; the guard,
+  his path and every ray ignore it.
 - **On the lead** (default) the dog pulls toward anything it smells and drags him off his patrol route. You
   hear the dog whine and growl *before* the man notices anything. He swears at it and gets yanked around.
 - **Off the lead** the dog is **faster than a sprinting player** and **bites** (about every second,

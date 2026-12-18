@@ -1,10 +1,11 @@
 # Depot 6, stage 3 (#376): builds the whole grey-box map in _ready() from godot/data/depot6/*.json, in zones that are
-# merged per colour (few draw calls), switch off by distance, and carry box colliders. No lights, no pickups yet.
+# merged per colour (few draw calls), switch off by distance, and carry box colliders. No lights. Loot and cables: data/depot6/loot.json (#404).
 # Debug spawn: `godot --path godot res://scenes/places/depot6.tscn -- at=x,z` (facing +z). Default: outside the east gate.
 # Coordinates are the plan's: world position = (x, height, z), exactly as the JS game and the baked depot.glb.
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
+const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const GATE_SPAWN := Vector2(31.5, 33)  # outside the east gate, looking west (yaw +90 degrees: the player looks along -Z)
 
 var build_ms := 0.0
@@ -20,6 +21,8 @@ var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490)
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
 var yard := {}  # scrap yard, tank farm, pump house, pipe bridges (#506 B): counts, dropped props, routes, read by the test
 var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
+var nav := Depot6Nav.new()  # walkable mesh for the guards, baked at runtime (#535)
+var guards := Depot6Guards.new()  # patrolling guards, spawned when the mesh is ready (#538)
 var _acc := 0.0
 
 func _ready() -> void:
@@ -30,6 +33,8 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
 	_build()
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	nav.start(self, GATE_SPAWN)  # before update_cells(): every hall interior still has its colliders
+	guards.start(self)
 	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
 	var meshes := 0
 	var tris := 0
@@ -49,6 +54,35 @@ func _ready() -> void:
 		spawn(at)
 	else:
 		update_cells()
+	_add_loot()
+
+# Floor items and wall cables of data/depot6/loot.json (#404). After the build, because the cables snap to the wall
+# colliders made in _build() (the flat boxes of the zones, not the hall props).
+func _add_loot() -> void:
+	var boxes := []
+	for z in zones.values():
+		for bx in (z as Depot6Zone).boxes:
+			if absf(float(bx[2])) < 0.001 and absf(float(bx[3])) < 0.001:  # axis-aligned only: snap_to_wall works on faces
+				boxes.append([bx[0], bx[1]])
+	var sp := PickupSpawnerScript.new()
+	sp.place_id = "depot6"
+	sp.data_name = "depot6/loot"
+	sp.wall_boxes = boxes
+	sp.name = "Loot"
+	add_child(sp)
+	var stones := PickupSpawnerScript.new()   # the throwing stones (#323): own file, so the loot numbers stay put
+	stones.place_id = "depot6"
+	stones.data_name = "depot6/stones"
+	stones.name = "Stones"
+	add_child(stones)
+	var floors := Depot6Surface.new()   # which floor a stone lands on (metal rings, grass swallows it)
+	floors.name = "Surface"
+	add_child(floors)
+	var tagged: Dictionary = GameData.load_data("throwing")["DEPOT6_SURFACE"]["tagged"]
+	for zn in tagged:   # wagons, buffer stops and fences are steel: tag their collider bodies (player_stealth.gd reads the same tag)
+		var body: Node = zone_nodes[zn].get_node_or_null("Colliders") if zone_nodes.has(zn) else null
+		if body != null:
+			body.set_meta("surface", String(tagged[zn]))
 
 func _exit_tree() -> void:
 	Depot6Character.clear()  # other places keep the plain wear layers

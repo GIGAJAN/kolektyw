@@ -10,6 +10,7 @@ const MenuArt := preload("res://scripts/menu_art.gd")
 const MenuScrap := preload("res://scripts/menu_scrap.gd")
 const MenuSheet := preload("res://scripts/menu_sheet.gd")
 const MenuKeys := preload("res://scripts/menu_keys.gd")
+const NetLobby := preload("res://scripts/net_lobby.gd")
 const ControlsScript := preload("res://scripts/controls.gd")
 const SETTINGS_PATH := "user://settings.json"
 
@@ -22,6 +23,7 @@ var _settings := {}
 var _font: Font      # handwriting (marker)
 var _type_font: Font # typewriter
 var _stencil: Font   # stencilled plate words
+var _lobby: RefCounted  # the "Gra ze znajomymi" screen, made on first use
 var _n := 0          # how many scraps are on this screen (picks the kind of scrap)
 
 func _ready() -> void:
@@ -251,10 +253,16 @@ func _home() -> void:
 	var first: Button
 	if _mode == "title":
 		_heading()
-		var saved: bool = get_node("/root/GameState").has_save()
+		var gs := get_node("/root/GameState")
+		var guest: bool = gs.net_guest   # a guest plays in the host's cellar: New game would wipe it (#567)
+		var saved: bool = gs.has_save() or guest
 		first = _button(_cfg["buttons"]["newGame"], _on_new, not saved)
+		first.disabled = guest
 		var cont := _button(_cfg["buttons"]["continue"], _on_continue, saved)
 		cont.disabled = not saved
+		if guest:
+			_note(String(_cfg["texts"]["guestNoNew"]), 15, "paper", 1.2, 10, 61)
+		_button(_cfg["buttons"]["friends"], _friends_screen, false)
 		_button(_cfg["buttons"]["settings"], _settings_screen, false)
 		_button(_cfg["buttons"]["keys"], _keys_screen, false)
 		_button(_cfg["buttons"]["credits"], _credits_screen, false)
@@ -324,8 +332,16 @@ func _heading() -> void:
 	_note(String(_cfg["subtitle"]), 20, "tape", 1.1, 150, 9, _type_font, Palette.FOG_CELLAR)
 	_gap(16)
 
+# "Gra ze znajomymi" (#546): the room screen lives in net_lobby.gd.
+func _friends_screen() -> void:
+	if _lobby == null:
+		_lobby = NetLobby.new(self)
+	_lobby.open()
+
 func _on_new() -> void:
 	var gs := get_node("/root/GameState")
+	if gs.net_guest:
+		return
 	if gs.has_save():
 		_confirm_new()
 	else:
@@ -342,6 +358,8 @@ func _confirm_new() -> void:
 
 func _start_new() -> void:
 	var gs := get_node("/root/GameState")
+	if gs.net_guest:
+		return   # never wipe the host's cellar from a guest's menu (net_state.gd would send "minus everything")
 	DirAccess.remove_absolute(SAVE_PATH_ABS())
 	gs.reset_state()
 	_close()

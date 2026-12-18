@@ -1,5 +1,9 @@
 {
   "ICONS": {
+    "stone": {
+      "shape": "rock",
+      "skin": "#5f5d56"
+    },
     "extension_cord": {
       "shape": "coil",
       "skin": "#d9792b",
@@ -104,6 +108,10 @@
     "cellPx": 46
   },
   "ITEM_SIZE": {
+    "stone": [
+      1,
+      1
+    ],
     "extension_cord": [
       1,
       1

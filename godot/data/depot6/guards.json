@@ -1,0 +1,71 @@
+{
+  "_comment": "Depot 6 patrolling guards (#538, scripts/depot6/depot6_guards.gd + scripts/npc/guard_patrol.gd). Metres on the plan (x, z); every route point is snapped to the walkable mesh (F10 shows it), so a point inside a wall just lands on the nearest floor. TO TURN GUARDS OFF: set enabled to false, or set count to 0 (none) / 1 (only the first guard in the list).",
+  "enabled": true,
+  "count": 2,
+  "night": true,
+  "_night": "true = torch on. Depot 6 has no day yet (the sky and the moon are fixed), so this is always on; switch it off here when a day appears.",
+  "tuning": {
+    "_comment": "How all patrol guards move. Real-life anchors: a man turns on the spot in about 1 s; a walking man starts and stops within about 0.3 s.",
+    "turnRate": 4.0,
+    "_turnRate": "radians per second he turns his body while walking (4 = a half turn in 0.8 s)",
+    "accel": 4.0,
+    "_accel": "metres per second gained per second when he starts or stops (4 = full walking speed in a quarter of a second)",
+    "arriveRadius": 0.5,
+    "_arriveRadius": "metres from a route point at which he counts as having got there",
+    "pathDesired": 0.35,
+    "_pathDesired": "metres from a corner of his path at which he aims for the next corner",
+    "stuckSeconds": 4.0,
+    "_stuckSeconds": "if he moves less than stuckDistance in this many seconds while walking, he gives up that point and goes to the next one (debug builds print it)",
+    "stuckDistance": 0.3,
+    "animWalkSpeed": 0.9,
+    "_animWalkSpeed": "metres per second at which the model's walk cycle looks right (feet do not slide); his animation speed is speed / this",
+    "animRunSpeed": 2.5,
+    "_animRunSpeed": "the same for the run cycle",
+    "gravity": 9.8,
+    "_gravity": "metres per second squared, keeps him on the floor"
+  },
+  "guards": [
+    {
+      "id": "A",
+      "_comment": "Kaban (the heavy one, walks slowly) round the open yard behind the east gate: gate, gatehouse, UAZ park, canteen. Look yaw: 0 = looks toward -Z, 90 = toward -X (west), -90 = toward +X (east, the gate), 180 = toward +Z.",
+      "variant": "kaban",
+      "speed": 1.05,
+      "runSpeed": 2.25,
+      "start": 1,
+      "route": [
+        { "x": 22, "z": 32, "pause_s": 4.0, "look_yaw": -90 },
+        { "x": 13, "z": 32 },
+        { "x": 13, "z": 46 },
+        { "x": 16, "z": 62, "pause_s": 4.0 },
+        { "x": 14, "z": 76, "pause_s": 3.0 },
+        { "x": 9, "z": 62 },
+        { "x": 9, "z": 46 },
+        { "x": 13, "z": 36 }
+      ]
+    },
+    {
+      "id": "B",
+      "_comment": "Suchar (the quick thin one) round the back: along the north road behind the halls, down the west lane and back by the fence.",
+      "variant": "suchar",
+      "speed": 1.6,
+      "runSpeed": 3.05,
+      "start": 1,
+      "route": [
+        { "x": -12, "z": 103, "pause_s": 4.0 },
+        { "x": -40, "z": 104 },
+        { "x": -65, "z": 104, "pause_s": 3.0 },
+        { "x": -90, "z": 103 },
+        { "x": -91, "z": 85, "pause_s": 4.0 },
+        { "x": -91, "z": 64, "pause_s": 5.0, "look_yaw": -90 },
+        { "x": -91, "z": 40, "pause_s": 3.0 },
+        { "x": -91, "z": 26, "pause_s": 4.0 },
+        { "x": -94, "z": 40 },
+        { "x": -94, "z": 70 },
+        { "x": -94, "z": 98 },
+        { "x": -80, "z": 107 },
+        { "x": -55, "z": 107 },
+        { "x": -30, "z": 106 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+# The player's side of stealth: a child of the Player that measures the light on you and how you move, and keeps three numbers
+# (0..1) up to date for everyone who reads them later (the eye HUD now, the guards' brain on the host later):
+#   visibility - how well you stand out (StealthSense.visibility), noise - how loud you are (StealthSense.noise),
+#   light - the light on your spot before posture (StealthSense.light_level).
+# The maths is all in stealth_sense.gd (pure functions); this node only gathers the inputs from the world:
+#  - your posture and speed: Player.stealth_state() (player.gd),
+#  - the lamps near you: every OmniLight3D / SpotLight3D of the place, found once and kept (new ones are caught as they appear);
+#    a lamp counts only if you are inside its range (and its cone) and nothing solid is between it and you; your own torch and
+#    hands are skipped (your torch gives you away instead). A torch lying on the ground is a lamp like any other.
+#  - the floor under you: a collider (or its parent) may carry the meta "surface" ("metal", "grass" ...; a SURFACES key of
+#    stealth.json). Nothing tagged = concrete. Places can tag floors later; nothing here has to change.
+# Numbers measured on the world are refreshed every LIGHT.updateEvery seconds (like the JS game), the rest every frame.
+extends Node
+
+const GameData := preload("res://scripts/game_data.gd")
+const Sense := preload("res://scripts/stealth_sense.gd")
+
+var visibility := 0.0     # 0..1
+var noise := 0.0          # 0..1
+var light := 0.0          # 0..1: the light on your spot (your own torch counted)
+var ambient := 0.0        # 0..1: the same without your own torch
+var beam := 0.0           # 0..1: how bright a light is on you (the eye's pupil shrinks); not a guard's beam yet
+var stance := "stand"     # "stand" / "crouch"
+var move := "still"       # "still" / "walk" / "run" / "slide" / "ladder" / "ledge" (what the noise is based on)
+var surface := "concrete"
+var torch_on := false
+var lamps_near := 0       # how many lamps lit you at the last measurement (tests, debugging)
+
+var _player: CharacterBody3D
+var _lights: Array = []       # OmniLight3D / SpotLight3D of the place
+var _lamps: Array = []        # last measurement: [{distance, range, energy}]
+var _every := 0.15
+var _timer := 0.0
+var _land_left := 0.0
+var _bump := 0.0
+var _bump_left := 0.0
+
+func _ready() -> void:
+	_player = get_parent() as CharacterBody3D
+	_every = float(GameData.load_data("stealth")["LIGHT"]["updateEvery"])
+	get_tree().node_added.connect(_on_node_added)
+	call_deferred("_scan_lights")  # the place's lights may be built after the player
+
+func _scan_lights() -> void:
+	for n in get_tree().root.find_children("*", "Light3D", true, false):
+		_add_light(n)
+
+func _on_node_added(n: Node) -> void:
+	if n is Light3D:
+		_add_light(n)
+
+func _add_light(n: Node) -> void:
+	if not (n is OmniLight3D or n is SpotLight3D) or _lights.has(n):
+		return
+	if _player != null and _player.is_ancestor_of(n):
+		return  # your own torch and the light on your hands
+	_lights.append(n)
+
+## A heavy landing: loud for NOISE.landFor seconds (player.gd calls this).
+func report_landing() -> void:
+	_land_left = float(GameData.load_data("stealth")["NOISE"]["landFor"])
+
+## Any one-off noise (a pickup, a torn cable): level 0..1 rings for `hold` seconds.
+func bump_noise(level: float, hold: float) -> void:
+	_bump = maxf(_bump, level)
+	_bump_left = maxf(_bump_left, hold)
+
+func _process(delta: float) -> void:
+	if _player == null or not _player.has_method("stealth_state"):
+		return
+	var st: Dictionary = _player.stealth_state()
+	_land_left = maxf(0.0, _land_left - delta)
+	_bump_left = maxf(0.0, _bump_left - delta)
+	if _bump_left <= 0.0:
+		_bump = 0.0
+	_timer -= delta
+	if _timer <= 0.0:
+		_timer = _every
+		_measure(st)
+	_update(st)
+
+# The cheap part, every frame: posture, speed, noise and visibility from the last light measurement.
+func _update(st: Dictionary) -> void:
+	var speed_frac := float(st["speed"]) / maxf(0.01, float(st["run_speed"]))
+	torch_on = bool(st["torch"])
+	stance = "crouch" if bool(st["crouched"]) else "stand"
+	if bool(st["ledge"]):
+		move = "ledge"
+	elif bool(st["climbing"]):
+		move = "ladder" if bool(st["climb_moving"]) else "still"
+		speed_frac = 0.4 if bool(st["climb_moving"]) else 0.0
+	elif bool(st["slide"]):
+		move = "slide"
+	elif not bool(st["on_floor"]):
+		move = "still"  # in the air no foot touches the floor; the landing is the noise
+	else:
+		move = Sense.move_kind(speed_frac)
+	noise = Sense.noise(stance, move, surface, {
+		"landing": _land_left > 0.0, "panting": float(st["panting"]), "bump": _bump
+	})
+	light = Sense.light_level(torch_on, _lamps)
+	visibility = Sense.visibility(light, stance, speed_frac, {"torch_on": torch_on})
+
+# The part that asks the world: lamps with a clear line to you, and the floor.
+func _measure(st: Dictionary) -> void:
+	var sense_cfg: Dictionary = GameData.load_data("stealth")["SENSE"]
+	var chest := _player.global_position + Vector3.UP * float(sense_cfg["crouchHeight"] if bool(st["crouched"]) else sense_cfg["standHeight"])
+	var space := _player.get_world_3d().direct_space_state
+	_lamps.clear()
+	var i := _lights.size() - 1
+	while i >= 0:  # (walking backwards: lights that were freed are dropped on the way)
+		var l = _lights[i]
+		if not is_instance_valid(l):
+			_lights.remove_at(i)
+		else:
+			var lamp := _lamp_data(l as Light3D, chest, space)
+			if not lamp.is_empty():
+				_lamps.append(lamp)
+		i -= 1
+	lamps_near = _lamps.size()
+	ambient = Sense.light_level(false, _lamps)
+	var l_cfg: Dictionary = GameData.load_data("stealth")["LIGHT"]
+	beam = clampf(ambient / float(l_cfg["beam"]), 0.0, 1.0)
+	surface = _surface_under()
+
+# {distance, range, energy} of one light if it reaches you, else {}.
+func _lamp_data(l: Light3D, chest: Vector3, space: PhysicsDirectSpaceState3D) -> Dictionary:
+	if not l.is_visible_in_tree() or l.light_energy <= 0.0 or l.light_negative or (l.light_cull_mask & 1) == 0:
+		return {}
+	var from := l.global_position
+	var reach := 0.0
+	if l is OmniLight3D:
+		reach = (l as OmniLight3D).omni_range
+	else:
+		var spot := l as SpotLight3D
+		reach = spot.spot_range
+		var axis := -spot.global_transform.basis.z.normalized()
+		var to_you := (chest - from).normalized()
+		if rad_to_deg(axis.angle_to(to_you)) > spot.spot_angle:
+			return {}  # outside the cone (a torch lying with its back to you does not light you)
+	var d := from.distance_to(chest)
+	if d >= reach:
+		return {}
+	var q := PhysicsRayQueryParameters3D.create(from, chest, 1, [_player.get_rid()])
+	if not space.intersect_ray(q).is_empty():
+		return {}  # a wall or a crate is in the way: no light
+	return {"distance": d, "range": reach, "energy": l.light_energy}
+
+# The floor under your feet: meta "surface" on the collider or one of its parents (three levels), else concrete.
+func _surface_under() -> String:
+	var all: Dictionary = GameData.load_data("stealth")["SURFACES"]
+	var q := PhysicsRayQueryParameters3D.create(_player.global_position + Vector3.UP * 0.2, _player.global_position + Vector3.DOWN * 0.6, 1, [_player.get_rid()])
+	var hit := _player.get_world_3d().direct_space_state.intersect_ray(q)
+	var n: Node = hit.get("collider") as Node if not hit.is_empty() else null
+	for _k in 4:
+		if n == null:
+			break
+		if n.has_meta("surface") and all.has(String(n.get_meta("surface"))):
+			return String(n.get_meta("surface"))
+		n = n.get_parent()
+	return "concrete"

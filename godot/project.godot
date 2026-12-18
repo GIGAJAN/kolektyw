@@ -12,8 +12,10 @@ config/features=PackedStringArray("4.8", "Forward Plus")
 [autoload]
 
 GameState="*res://scripts/save_state.gd"
+WorldClock="*res://scripts/world_clock_node.gd"
 Places="*res://scripts/places.gd"
 Menu="*res://scripts/menu.gd"
+Net="*res://scripts/net.gd"
 
 [display]
 
@@ -37,6 +39,7 @@ inventory={
 [layer_names]
 
 3d_physics/layer_1="world"
+3d_physics/layer_3="dog"
 3d_physics/layer_8="interact"
 
 [shader_globals]

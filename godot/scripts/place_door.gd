@@ -56,8 +56,8 @@ func use() -> void:
 		await get_tree().create_timer(0.6).timeout
 	var scene := get_tree().current_scene
 	var run := scene.get_node_or_null("RaidRun") if scene != null else null
-	if run != null:
-		run.leave_clean()  # a raid place: stop the timer, the bag goes home as it is
+	if run != null and run.leave_clean():  # a raid place: stop the timer, the bag goes home as it is
+		return  # ...but a joint raid keeps me on the waiting screen until my friends are done (net_raid.gd)
 	var places := get_node_or_null("/root/Places")
 	if places != null:
 		places.go(target_place)

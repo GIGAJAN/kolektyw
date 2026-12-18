@@ -1,6 +1,6 @@
 {
   "RAID": {
-    "seconds": 240,
+    "seconds": 1800,
     "maxHours": 3,
     "warnMinutes": 30,
     "nightEdge": 0.7,
@@ -9,10 +9,16 @@
         "from": 1260,
         "to": 240,
         "leaveBeforeSunrise": 20
+      },
+      "depot6": {
+        "from": 1260,
+        "to": 240,
+        "leaveBeforeSunrise": 20
       }
     },
     "realMinutes": {
-      "depot": 15
+      "depot": 30,
+      "depot6": 30
     },
     "flashlight": 24,
     "dimsBelow": 0.35,
