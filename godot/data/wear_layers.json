@@ -401,5 +401,102 @@
     "panelMaxM": 2.4,
     "panelLine": 0.06,
     "panelTone": 0.05
+  },
+"ground": {
+ "_comment": "Outdoor ground wear (#587): shaders/ground_wear.gdshader on the calm js_asphalt/ballast/dirt/mud/grass_* tiles, written into materials/js/*.tres by tools/bake_js_ground.gd. Scales are noise periods in metres; strengths 0..1 (0 = layer off); thresholds 0..1 on a noise; colours are Palette names. 'kinds' overrides the common numbers per material.",
+ "tileM": 4.0,
+ "texelsPerM": 40.0,
+ "macroScale": 13.0,
+ "macroAmount": 0.1,
+ "macroWarm": 0.03,
+ "patchScale": 7.0,
+ "speckle": 0.06,
+ "speckleChance": 0.12,
+ "kinds": {
+  "js_asphalt": {
+   "seed": 1,
+   "macroAmount": 0.08,
+   "darkStrength": 1.0,
+   "darkAmount": 0.22,
+   "lightStrength": 1.0,
+   "lightAmount": 0.12,
+   "bareStrength": 0.5,
+   "bareColor": "CONCRETE_DARK",
+   "bareThreshold": 0.7,
+   "wetStrength": 1.0,
+   "wetThreshold": 0.68,
+   "wetDark": 0.3
+  },
+  "js_ballast": {
+   "seed": 2,
+   "macroAmount": 0.1,
+   "darkStrength": 1.0,
+   "darkAmount": 0.25,
+   "lightStrength": 1.0,
+   "lightAmount": 0.14,
+   "bareStrength": 0.6,
+   "bareColor": "DIRT",
+   "bareThreshold": 0.7,
+   "speckle": 0.1,
+   "speckleChance": 0.2
+  },
+  "js_dirt": {
+   "seed": 3,
+   "macroAmount": 0.12,
+   "darkStrength": 1.0,
+   "darkAmount": 0.25,
+   "lightStrength": 1.0,
+   "lightAmount": 0.18,
+   "bareStrength": 0.0,
+   "wetStrength": 1.0,
+   "wetThreshold": 0.7,
+   "wetDark": 0.3
+  },
+  "js_mud": {
+   "seed": 4,
+   "macroAmount": 0.1,
+   "darkStrength": 1.0,
+   "darkAmount": 0.3,
+   "lightStrength": 1.0,
+   "lightAmount": 0.2,
+   "wetStrength": 1.0,
+   "wetThreshold": 0.6,
+   "wetDark": 0.2,
+   "wetRoughness": -0.5
+  },
+  "js_grass_dull": {
+   "seed": 5,
+   "macroAmount": 0.12,
+   "darkStrength": 1.0,
+   "darkAmount": 0.2,
+   "lightStrength": 1.0,
+   "lightAmount": 0.2,
+   "bareStrength": 0.85,
+   "bareColor": "DIRT",
+   "bareThreshold": 0.66
+  },
+  "js_grass_dark": {
+   "seed": 6,
+   "macroAmount": 0.12,
+   "darkStrength": 1.0,
+   "darkAmount": 0.2,
+   "lightStrength": 1.0,
+   "lightAmount": 0.2,
+   "bareStrength": 0.7,
+   "bareColor": "DIRT",
+   "bareThreshold": 0.7
+  },
+  "js_grass_light": {
+   "seed": 7,
+   "macroAmount": 0.12,
+   "darkStrength": 1.0,
+   "darkAmount": 0.2,
+   "lightStrength": 1.0,
+   "lightAmount": 0.2,
+   "bareStrength": 0.85,
+   "bareColor": "DIRT",
+   "bareThreshold": 0.64
   }
+ }
+}
 }
