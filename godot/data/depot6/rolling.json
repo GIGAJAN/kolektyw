@@ -7,7 +7,7 @@
   "kinds": {
     "coach": { "type": "closed", "len": 24.5, "body": 24.2, "w": 2.85, "h": 4.05, "floor": 1.25, "bogieAt": 8.5, "bogieLen": 3.0, "color": "locoGreen" },
     "covered": {
-      "type": "closed", "len": 13.2, "body": 13.0, "w": 3.2, "h": 4.5, "floor": 1.2, "bogieAt": 4.3, "bogieLen": 2.4, "color": "wagon",
+      "type": "closed", "len": 13.2, "body": 13.0, "w": 3.16, "h": 4.5, "floor": 1.2, "bogieAt": 4.3, "bogieLen": 2.4, "color": "wagon",
       "models": ["res://places/depot6_old/boxWagon1", "res://places/depot6_old/boxWagon2", "res://places/depot6_old/boxWagon3"]
     },
     "open": { "type": "open", "len": 14.0, "body": 13.0, "w": 3.0, "h": 3.0, "floor": 1.2, "bogieAt": 4.3, "bogieLen": 2.4, "color": "rust" },
