@@ -391,11 +391,11 @@
     "streakColor": "RUST",
     "dustAmount": 0.08,
     "boardHPx": 7.0,
-    "boardLine": 0.15,
-    "boardTone": 0.05,
+    "boardLine": 0.05,
+    "boardTone": 0.025,
     "panelMinM": 1.2,
     "panelMaxM": 2.4,
-    "panelLine": 0.22,
+    "panelLine": 0.12,
     "panelTone": 0.05
   }
 }
