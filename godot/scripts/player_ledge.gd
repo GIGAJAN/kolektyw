@@ -5,7 +5,7 @@
 # game's tryLedge/ledgeStep (src/raid/playerControls.js). A body with the meta "no_climb" is never grabbed (depot boost ledge).
 extends RefCounted
 
-const WORLD_MASK := 1
+const WORLD_MASK := 1 | (1 << 3)   # world + friends (physics layer 4): a crouching friend is a ledge (net_avatar.gd)
 const SKIN := 0.03           # capsule probes are this much thinner and lifted, so they don't touch the thing they test
 
 var active := false

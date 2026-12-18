@@ -7,9 +7,6 @@ extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const FRIEND_LAYER := 4   # physics layer 4: only the local player's mask has it, so guards' rays and the navmesh ignore friends
-const STAND_H := 1.7
-const CROUCH_H := 1.2
-const RADIUS := 0.33
 ## Name colour by colour index: brass, good green, fire orange (the same three as in the JS game).
 const NAME_COLOURS := [Palette.BRASS, Palette.GOOD_GREEN, Palette.FIRE]
 
@@ -20,6 +17,8 @@ var in_my_place := false # set by NetAvatars each frame
 var figure: BumFigure
 
 var _cfg: Dictionary
+var _boost: Dictionary   # net.json BOOST: box half width and top heights (standing / crouching)
+var _top := 0.0          # the box top now, metres above his feet; eases to the wanted one
 var _target := Vector3.ZERO
 var _yaw := 0.0
 var _have_pose := false
@@ -33,6 +32,8 @@ func setup(id: int, player_name: String, colour_idx: int) -> void:
 	net_id = id
 	display_name = player_name
 	_cfg = GameData.load_data("net")["NET"] as Dictionary
+	_boost = GameData.load_data("net")["BOOST"] as Dictionary
+	_top = float(_boost["standTop"])
 	var cols: Array = GameData.load_data("net")["PLAYER_COLOURS"]
 	var c: Dictionary = cols[colour_idx % cols.size()]
 	figure = BumFigure.create(Palette.from_rgb_int(int(c["jacket"])), id * 7919 + colour_idx)   # the seed is his id: the same man every time
@@ -51,11 +52,12 @@ func setup(id: int, player_name: String, colour_idx: int) -> void:
 	_body.collision_layer = 1 << (FRIEND_LAYER - 1)
 	_body.collision_mask = 0
 	_shape = CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = RADIUS
-	cap.height = STAND_H
-	_shape.shape = cap
-	_shape.position.y = STAND_H * 0.5
+	# A flat-topped box, not a capsule: a crouching friend is a step you can stand on (boost, #568).
+	var box := BoxShape3D.new()
+	var half := float(_boost["half"])
+	box.size = Vector3(half * 2.0, _top, half * 2.0)
+	_shape.shape = box
+	_shape.position.y = _top * 0.5
 	_body.add_child(_shape)
 	add_child(_body)
 	visible = false
@@ -96,7 +98,25 @@ func _process(delta: float) -> void:
 	_speed = lerpf(_speed, flat, 1.0 - exp(-8.0 * delta))
 	figure.set_speed(_speed if _speed > 0.15 else 0.0)
 	var crouched := figure.is_crouch_goal()
-	var h := CROUCH_H if crouched else STAND_H
-	(_shape.shape as CapsuleShape3D).height = h
-	_shape.position.y = h * 0.5
+	_top = lerpf(_top, float(_boost["crouchTop"] if crouched else _boost["standTop"]), 1.0 - exp(-12.0 * delta))
+	(_shape.shape as BoxShape3D).size.y = _top
+	_shape.position.y = _top * 0.5
+	# Standing, he is shoulder height: too high to jump onto, and the ledge climb must not grab him (player_ledge.gd
+	# skips bodies with this meta). Only a crouching friend is a way up.
+	if crouched:
+		_body.remove_meta("no_climb")
+	else:
+		_body.set_meta("no_climb", true)
+	# Never trap me: if he walked into me and my feet are low (I am not climbing onto him), he is empty this frame.
+	if not _shape.disabled and _overlaps_my_feet():
+		_shape.disabled = true
 	_label.position.y = lerpf(_label.position.y, 1.55 if crouched else 2.05, 1.0 - exp(-10.0 * delta))
+
+# True when my body already overlaps his box sideways and my feet are well below his top (he walked into me).
+func _overlaps_my_feet() -> bool:
+	var me := get_tree().get_first_node_in_group("player") as Node3D
+	if me == null:
+		return false
+	var d := me.global_position - global_position
+	var reach := float(_boost["half"]) + 0.35 - 0.03   # his half width + my radius (player.json), a little skin
+	return absf(d.x) < reach and absf(d.z) < reach and d.y < _top - 0.35 and d.y > -1.0
