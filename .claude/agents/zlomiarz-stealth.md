@@ -1,6 +1,6 @@
 ---
 name: zlomiarz-stealth
-description: Złomiarz specialist for stealth and detection. Use it for anything about how bots (guards, soldiers, residents, dogs) notice the player: noise, visibility, light, line of sight, hearing and seeing distances, the noise and visibility bars, and a minimal HUD. It knows how a normal human sees and hears and keeps the numbers realistic and tunable in src/data/. Give it ONE self-contained task with a brief. It does not plan, merge or do general 3D maths.
+description: Złomiarz specialist for stealth and detection. Use it for anything about how bots (guards, soldiers, residents, dogs) notice the player: noise, visibility, light, line of sight, hearing and seeing distances, the noise and visibility bars, and a minimal HUD. It knows how a normal human sees and hears and keeps the numbers realistic and tunable in godot/data/. Give it ONE self-contained task with a brief. It does not plan, merge or do general 3D maths.
 model: sonnet
 effort: low  # default; the conductor passes low/medium/high per task (see CLAUDE.md)
 # Own git worktree per run (#516): parallel workers and the conductor never share files or a branch.
