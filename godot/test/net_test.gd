@@ -7,6 +7,7 @@
 extends SceneTree
 
 const NetScript := preload("res://scripts/net.gd")
+const GameStateScript := preload("res://scripts/save_state.gd")
 
 var _fails: Array[String] = []
 
@@ -27,6 +28,14 @@ func _make(label: String) -> Node:
 	n.skip_upnp = true
 	side.add_child(n)
 	n.get_node("NetView").send_local = false   # only the test sends poses (a real player may exist in this process)
+	var gs: Node = GameStateScript.new()   # every side has its own save, as on separate computers
+	gs.state["money"] = {"HostSide": 1000, "Guest1": 11, "Guest2": 22, "Guest3": 33}[label]
+	gs.state["place"] = label   # a marker: the place stays each player's own
+	n.state_sync.bind(gs)
+	n.state_sync.autosave = false   # never write the real save.json of whoever runs the test
+	n.state_sync.clock_every = 0.2
+	n.state_sync.flush_every = 0.2
+	n.set_meta("gs", gs)
 	return n
 
 func _until(cond: Callable, ms := 4000) -> bool:
@@ -37,6 +46,67 @@ func _until(cond: Callable, ms := 4000) -> bool:
 		await process_frame
 	return cond.call()
 
+# M2: the shared cellar. g2 and g3 are guests in the host's room; nobody saves to disk (autosave off, guests never write).
+func _state_part(host: Node, g2: Node, g3: Node, hgs: Node, g2gs: Node, g3gs: Node) -> void:
+	var ok := await _until(func(): return g2gs.net_guest and g3gs.net_guest)
+	_check(ok, "guests did not get a welcome")
+	_check(int(g2gs.state["money"]) == 1000 and is_equal_approx(float(g2gs.state["metals"].get("copper_bright", 0.0)), 5.0) and g2gs.count_item("extension_cord") == 1 and int(g2gs.state["elevator"]["stage"]) == 2, "guest 2 does not see the host's cellar")
+	_check(g2gs.state["bag"] == ["medal"] and g2gs.state["place"] == "Guest2", "guest 2 lost his bag/place on joining")
+	ok = await _until(func(): return is_equal_approx(float(g2gs.state["minutes"]), 600.0))
+	_check(ok, "the host's clock did not reach guest 2 (%s)" % str(g2gs.state["minutes"]))
+
+	# A guest's save_game() sends his changes; it does not write a file.
+	g2gs.add_metal("copper_bright", 2.0)
+	g2gs.add_item("extension_cord", 2)
+	g2gs.save_game()
+	_check(not FileAccess.file_exists("user://save.json"), "a guest wrote a save file")
+	ok = await _until(func(): return is_equal_approx(float(hgs.state["metals"].get("copper_bright", 0.0)), 7.0) and is_equal_approx(float(g3gs.state["metals"].get("copper_bright", 0.0)), 7.0))
+	_check(ok, "guest 2's copper did not reach the host and guest 3 (%s / %s)" % [str(hgs.state["metals"]), str(g3gs.state["metals"])])
+	_check(hgs.count_item("extension_cord") == 3 and g3gs.count_item("extension_cord") == 3, "pieces did not add up (%d / %d)" % [hgs.count_item("extension_cord"), g3gs.count_item("extension_cord")])
+
+	# Two players at once: both results add up, nothing is overwritten.
+	g2gs.add_metal("copper_bright", 1.5)
+	g3gs.add_metal("copper_bright", 2.5)
+	g2gs.save_game()
+	g3gs.save_game()
+	ok = await _until(func(): return is_equal_approx(float(hgs.state["metals"].get("copper_bright", 0.0)), 11.0) and is_equal_approx(float(g2gs.state["metals"].get("copper_bright", 0.0)), 11.0) and is_equal_approx(float(g3gs.state["metals"].get("copper_bright", 0.0)), 11.0))
+	_check(ok, "two guests' copper did not add up to 11 on all three (%s / %s / %s)" % [str(hgs.state["metals"]), str(g2gs.state["metals"]), str(g3gs.state["metals"])])
+
+	# Spending: the host's money drops, the other guest sees it. A max-value (elevator stage) never goes down.
+	g2gs.state["money"] = int(g2gs.state["money"]) - 300
+	g3gs.state["elevator"]["stage"] = 1
+	g2gs.save_game()
+	ok = await _until(func(): return int(hgs.state["money"]) == 700 and int(g3gs.state["money"]) == 700)
+	_check(ok, "spent money did not reach the host / guest 3 (%d / %d)" % [int(hgs.state["money"]), int(g3gs.state["money"])])
+	g3gs.save_game()
+	await _until(func(): return false, 400)
+	_check(int(hgs.state["elevator"]["stage"]) == 2, "an old elevator stage lowered the host's")
+
+	# The host's own changes reach the guests (his save_game() would write the file: flush() is what it calls).
+	_check(hgs.on_commit.is_valid(), "host's save_game is not hooked")
+	hgs.state["money"] = int(hgs.state["money"]) + 50
+	hgs.remove_metal("copper_bright", 1.0)
+	host.state_sync.flush()
+	ok = await _until(func(): return int(g2gs.state["money"]) == 750 and is_equal_approx(float(g3gs.state["metals"].get("copper_bright", 0.0)), 10.0))
+	_check(ok, "the host's changes did not reach the guests (%d, %s)" % [int(g2gs.state["money"]), str(g3gs.state["metals"])])
+
+	# Not shared: the raid bag and the place.
+	g2gs.state["bag"].append("coin")
+	g2gs.save_game()
+	await _until(func(): return false, 400)
+	_check(hgs.state["bag"].is_empty() and g3gs.state["bag"].is_empty() and hgs.state["place"] == "HostSide", "bag or place leaked to the others")
+
+	# Leaving: the guest's own save is back (money 33, no copper); coming back he sees the host's cellar again.
+	g3.leave()
+	_check(not g3gs.net_guest and int(g3gs.state["money"]) == 33 and not g3gs.state["metals"].has("copper_bright") and g3gs.state["place"] == "Guest3", "guest 3's own save did not come back (money %d)" % int(g3gs.state["money"]))
+	await _until(func(): return false, 300)
+	_check(int(hgs.state["money"]) == 750, "the host's money changed when a guest left (%d)" % int(hgs.state["money"]))
+	var port := int(JSON.parse_string(FileAccess.get_file_as_string("res://data/net.json"))["NET"]["port"])
+	g3.join("127.0.0.1:%d" % port, "Ktos")
+	ok = await _until(func(): return g3gs.net_guest and int(g3gs.state["money"]) == 750)
+	_check(ok, "guest 3 could not come back into the room and see the host's cellar")
+	_check(g2gs.net_guest and g2gs.state["bag"] == ["medal", "coin"], "guest 2's bag changed")
+
 func _run() -> void:
 	await process_frame
 	var host := _make("HostSide")
@@ -46,6 +116,16 @@ func _run() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/net.json"))
 	var port := int(data["NET"]["port"])
 	_check(not host.online and not g1.online, "Net is online before anyone hosts or joins")
+	DirAccess.remove_absolute("user://save.json")
+	var hgs: Node = host.get_meta("gs")
+	var g1gs: Node = g1.get_meta("gs")
+	var g2gs: Node = g2.get_meta("gs")
+	var g3gs: Node = g3.get_meta("gs")
+	hgs.add_metal("copper_bright", 5.0)
+	hgs.add_item("extension_cord", 1)
+	hgs.state["elevator"]["stage"] = 2
+	hgs.state["minutes"] = 600.0
+	g2gs.state["bag"] = ["medal"]   # the raid bag is the player's own
 
 	var joined_ids: Array = []
 	host.player_joined.connect(func(id, _i): joined_ids.append(id))
@@ -113,8 +193,11 @@ func _run() -> void:
 
 	# A guest leaves: gone from the host's and the other guest's list.
 	var g1_id: int = g1.my_id()
+	var g1_money_in_room := int(g1gs.state["money"])
 	g1.leave()
 	_check(not g1.online and g1.players.is_empty(), "guest 1 is still online after leave()")
+	_check(g1_money_in_room == 1000, "guest 1 did not get the host's money on joining (had %d)" % g1_money_in_room)
+	_check(int(g1gs.state["money"]) == 11 and not g1gs.net_guest and not g1gs.state["metals"].has("copper_bright"), "guest 1's own save did not come back (money %d)" % int(g1gs.state["money"]))
 	ok = await _until(func(): return host.players.size() == 2 and g2.players.size() == 2)
 	_check(ok, "list not cleaned after a guest left (host %d, g2 %d)" % [host.players.size(), g2.players.size()])
 	_check(left_ids.has(g1_id), "host got no player_left for the guest")
@@ -126,6 +209,8 @@ func _run() -> void:
 	g3.join("127.0.0.1:%d" % port, "Ktoś")
 	ok = await _until(func(): return g3.online and host.players.size() == 3)
 	_check(ok, "freed slot could not be taken (status '%s')" % g3.status)
+
+	await _state_part(host, g2, g3, hgs, g2gs, g3gs)
 
 	# The host closes the room: the guests are sent out with a reason.
 	var reasons: Array = []

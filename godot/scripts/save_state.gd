@@ -10,6 +10,8 @@ const SAVE_VERSION := 1  # bump when the saved shape changes in a way old saves 
 const DEFAULT_PLACE := "cellar"
 
 var state: Dictionary = {}
+var net_guest := false  # a guest in a room (#567): the cellar is the host's, nothing of mine is written to disk
+var on_commit: Callable  # multiplayer hook (net_state.gd): called by save_game() so shared changes go to the room
 
 signal bag_changed
 signal bag_refused(item_id: String)  # tried to pick up something too heavy
@@ -58,6 +60,10 @@ func has_save() -> bool:
 	return FileAccess.file_exists(SAVE_PATH)
 
 func save_game() -> bool:
+	if on_commit.is_valid():
+		on_commit.call()
+	if net_guest:
+		return true  # my own save stays untouched while I play in the host's cellar
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:
 		return false  # the game still works, just doesn't save
