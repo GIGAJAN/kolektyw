@@ -210,6 +210,7 @@ func _build() -> void:
 	vl10 = Depot6VL10.build(zone_for, trk["TRACKS"], cfg)  # the VL10 under repair in the loco hall (#494)
 	Depot6Old.station(zones["old"], bld["ITEMS"], cfg)
 	Depot6Old.graveyard(zones["old"], depot2["GRAVEYARD"], cfg)
+	var platform := Depot6OldPlatform.build(zones["old"], cfg, GameData.load_data("depot6/lamps"))  # benches and lamp posts on the platform (#554)
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
 	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache)
 	halls = Depot6Halls.build(cells, trk["TRACKS"], lv, lh, doors, cfg)  # props of the wagon hall, loco hall and paint shop (#466)
@@ -240,7 +241,7 @@ func _build() -> void:
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:
 			Depot6VL10.attach_labels(c["interior"])
-	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map, "cobra": cobra, "vl10": vl10}
+	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map, "cobra": cobra, "platform": platform, "vl10": vl10}
 
 # Stage 5 (#464): walkways, stairs, ladders, pits and the tunnel go into the zone of the building they stand in (a hall
 # cell's interior when there is one), else into zone "levels".

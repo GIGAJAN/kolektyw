@@ -102,7 +102,7 @@ static func _lamp(zone: Depot6Zone, p: Vector2, out: Vector2, y: float, m: Dicti
 # A shadowless orange spot looking straight down (-Z turned to -Y). cfg = lamps.json "light". Fades out with distance.
 static func make_light(cfg: Dictionary) -> SpotLight3D:
 	var sl := SpotLight3D.new()
-	sl.set_meta("cobra", true)  # the test finds the lights by this (sibling names get renamed)
+	sl.set_meta("platform_lamp" if cfg.get("platform", false) else "cobra", true)  # the test finds the lights by this (sibling names get renamed); platform lamps (#554) are counted apart
 	sl.rotation_degrees = Vector3(-90, 0, 0)
 	sl.light_color = Pal.SODIUM_LAMP
 	sl.light_energy = float(cfg["energy"])
