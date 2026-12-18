@@ -1,7 +1,7 @@
 # Depot 6, stage 6c part A1 (#507): the rooms of the office (biuro) on its three floors and of both gatehouses, from
 # godot/data/depot6/office.json. Solid partitions with door gaps, green oil-paint lamperia under whitewash on every inside
 # face (flat quads 0.01 off the wall, no colliders), floor finishes (flat quads on the slabs) and the two gate barriers.
-# No furniture yet: each room has an empty "props" list for part A2.
+# Furniture (part A2): depot6_office_props.gd / depot6_office_parts.gd, the "props" of each room in the data.
 class_name Depot6Office
 extends RefCounted
 
@@ -36,6 +36,7 @@ static func build(zone_of: Callable) -> Dictionary:
 	for f in faces:
 		_face(zone_of.call(f["zone"]), d["lamperia"], f, info)
 	info["faces"] = faces
+	Depot6OfficeProps.place(zone_of, d, info)  # part A2: furniture, after the partitions are known (#507)
 	for b in d["barriers"]:
 		_barrier(zone_of.call(String(b["zone"])), d["barrier"], b, info)
 	return info

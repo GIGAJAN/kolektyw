@@ -5,6 +5,9 @@
 # from the west door through the vestibule and corridor to the gatehouse; a ray at eye height out through each gatehouse
 # window hits nothing within 1.5 m (and the wall next to a window is hit); no partition overlaps the stair flights or
 # landings; the barriers' posts and arms overlap no other collider.
+# Part A2 (furniture): no prop collider stands in a keep-out (stairs, stairwell, vestibule, 1 m round partition doors, 1.2 m round
+# outer doors, the corridor, 1 m in front of a gatehouse window for anything above the 1.0 m sill); at most 10 % of the props
+# were dropped; the manager's safe and both gatehouse tables exist.
 # Prints "DEPOT6 OFFICE OK" (exit 0) or "DEPOT6 OFFICE FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -70,6 +73,7 @@ func _run() -> void:
 	_test_partitions(off)
 	_test_windows()
 	_test_barriers(off)
+	_test_props(off)
 	for fi in 3:
 		await _walk_floor(fi, off)
 	await _walk_ground_through()
@@ -109,6 +113,63 @@ func _test_windows() -> void:
 		var wall: Vector2 = (s[3] as Vector2) - out  # 1 m in, beside the opening: must hit the wall
 		var q2 := PhysicsRayQueryParameters3D.create(Vector3(wall.x, 1.6, wall.y), Vector3(wall.x + out.x * 1.5, 1.6, wall.y + out.y * 1.5))
 		_check(not _space.intersect_ray(q2).is_empty(), "%s: the wall beside it is open too" % s[0])
+
+func _fl(y: float) -> int:
+	var f := 0
+	for i in 3:
+		if y >= FLOOR_Y[i] - 0.05:
+			f = i
+	return f
+
+# Furniture: independent keep-out list (the brief's numbers), checked against every prop collider.
+func _test_props(off: Dictionary) -> void:
+	var placed := int(off.get("props_placed", 0))
+	var dropped: Array = off.get("props_dropped", [])
+	print("office props: %d placed, %d dropped %s" % [placed, dropped.size(), dropped])
+	_check(placed >= 100, "too few props placed: %d" % placed)
+	_check(float(dropped.size()) <= 0.1 * float(placed + dropped.size()), "more than 10 %% of the props dropped: %d of %d" % [dropped.size(), placed + dropped.size()])
+	var cols: Array = off.get("prop_colliders", [])
+	_check(cols.size() >= 60, "too few prop colliders: %d" % cols.size())
+	var everywhere: Array[Rect2] = [
+		Rect2(-91.2, 149.5, 5.0, 1.2).grow(0.6), Rect2(-91.2, 150.9, 5.0, 1.2).grow(0.6),
+		Rect2(-92.6, 148.0, 8.2, 4.1), Rect2(-95.1, 144.4, 2.5, 4.2)]
+	var solid_only: Array[Rect2] = [Rect2(-92.6, 145.8, 25.4, 2.0)]  # the corridor
+	var ground: Array[Rect2] = [
+		Rect2(-63.5, 148.0, 0.0, 1.2).grow(1.2), Rect2(-66.4, 143.5, 1.2, 0.0).grow(1.2), Rect2(-95.5, 146.0, 0.0, 1.2).grow(1.2),
+		Rect2(20.4, 38.0, 1.2, 0.0).grow(1.0)]
+	var windows: Array[Rect2] = [Rect2(-66.4, 150.6, 1.8, 1.0), Rect2(-64.9, 145.2, 1.0, 1.6), Rect2(21.6, 38.6, 1.0, 1.8), Rect2(21.9, 38.4, 0.7, 1.0)]
+	var doors: Array[Array] = [[], [], []]  # per floor: partition door gaps grown 1 m
+	for pt in off["partitions"]:
+		var bb: AABB = pt["aabb"]
+		for g in pt["gaps"]:
+			var r := Rect2(float(g[0]), bb.position.z, float(g[1]) - float(g[0]), bb.size.z) if pt["axis"] == "x" else Rect2(bb.position.x, float(g[0]), bb.size.x, float(g[1]) - float(g[0]))
+			doors[int(pt["floor"])].append(r.grow(1.0))
+	var safes := 0
+	for cb in cols:
+		var a: AABB = cb
+		var fi := _fl(a.position.y)
+		var r := Rect2(a.position.x, a.position.z, a.size.x, a.size.z).grow(-0.005)
+		var tag := "prop collider at (%.2f, %.2f) floor %d" % [a.position.x, a.position.z, fi]
+		for k in everywhere:
+			_check(not k.intersects(r), tag + " blocks the stairs")
+		for k in solid_only:
+			_check(not k.intersects(r), tag + " stands in the corridor")
+		for k in doors[fi]:
+			_check(not (k as Rect2).intersects(r), tag + " is within 1 m of a door")
+		if fi == 0:
+			for k in ground:
+				_check(not k.intersects(r), tag + " is within reach of an outer door")
+			if a.position.y + a.size.y > 1.0:
+				for k in windows:
+					_check(not k.intersects(r), tag + " blocks the view out of a gatehouse window")
+		if absf(a.size.x - 0.6) < 1e-3 and absf(a.size.y - 0.8) < 1e-3 and fi == 2:
+			safes += 1
+	_check(safes == 1, "wanted one safe on the top floor, found %d" % safes)
+	var gate_tables := 0
+	for pr in off["prop_list"]:
+		if String(pr["kind"]) == "table" and String(pr["room"]).begins_with("gate"):
+			gate_tables += 1
+	_check(gate_tables == 2, "wanted a table in each gatehouse, found %d" % gate_tables)
 
 # The barriers do not poke into the fence, its gate posts or anything else.
 func _test_barriers(off: Dictionary) -> void:
