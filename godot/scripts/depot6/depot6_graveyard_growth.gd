@@ -41,7 +41,7 @@ static func build(zone: Depot6Zone, areas: Dictionary, gy: Dictionary, cfg: Dict
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		mesh.surface_set_material(0, Depot6Trees.material())
-		zone.custom_meshes.append({"mesh": mesh, "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": b.v.size() / 3})
+		zone.custom_meshes.append({"mesh": mesh, "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": b.v.size() / 3, "shadow": false})  # thousands of thin blades: no shadow pass, hardly visible at night anyway
 		tris += b.v.size() / 3
 		meshes += 1
 	return {"tufts": out["tufts"], "bushes": out["bushes"], "meshes": meshes, "tris": tris, "cell": cell, "tuft_list": out["tuft_list"]}

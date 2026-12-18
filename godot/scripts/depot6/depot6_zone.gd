@@ -159,7 +159,7 @@ func finish(parent: Node3D, range_end: float, margin: float, cast_shadow := true
 		var cmi := MeshInstance3D.new()
 		cmi.mesh = cm["mesh"]
 		cmi.position = cm["pos"]
-		cmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cm.get("shadow", cast_shadow) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # a mesh may opt out (grass, #558)
 		if range_end > 0.0:
 			cmi.visibility_range_end = range_end + float(cm["radius"])
 			cmi.visibility_range_end_margin = margin
