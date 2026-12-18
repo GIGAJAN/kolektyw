@@ -1,5 +1,5 @@
 {
-  "_comment": "Hand-written (not generated). The pins of the cellar wall map (scripts/location_map.gd). 'scene' = the Godot place to load; null = not ported yet, the pin shows 'wkrotce' and cannot be used. 'screen' (optional) = a 2D screen opened instead of travelling (\"scrapyard\", scripts/scrapyard_panel.gd), as the JS game opens the scrapyard from the phone. 'pin' = x,y on the 100x100 paper (as PIN_SPOTS in src/cellar/locationMap.js). Trip minutes = km / footKmh * 60 + loadingMinutes (src/data/raid.js TRAVEL, the first vehicle: no vehicles in Godot yet).",
+  "_comment": "Hand-written (not generated). The pins of the cellar wall map (scripts/location_map.gd). 'raid' (optional) = a raid place: online, going there needs everyone's vote (scripts/net_raid.gd). 'scene' = the Godot place to load; null = not ported yet, the pin shows 'wkrotce' and cannot be used. 'screen' (optional) = a 2D screen opened instead of travelling (\"scrapyard\", scripts/scrapyard_panel.gd), as the JS game opens the scrapyard from the phone. 'pin' = x,y on the 100x100 paper (as PIN_SPOTS in src/cellar/locationMap.js). Trip minutes = km / footKmh * 60 + loadingMinutes (src/data/raid.js TRAVEL, the first vehicle: no vehicles in Godot yet).",
   "footKmh": 14,
   "loadingMinutes": 10,
   "places": [
@@ -7,11 +7,11 @@
       "blurb": "Twoja piwnica: piec, półki i mapa na ścianie. Tu zaczyna się i kończy każda wyprawa." },
     { "id": "scrapyard", "name": "Skup złomu", "scene": null, "screen": "scrapyard", "km": 0, "pin": [40, 82],
       "blurb": "Skup za rogiem: płacą gotówką za metal z piwnicy, a ceny zmieniają się codziennie." },
-    { "id": "building", "name": "Budynek testowy", "scene": "testBuilding", "km": 3, "pin": [27, 66],
+    { "id": "building", "raid": true, "name": "Budynek testowy", "scene": "testBuilding", "km": 3, "pin": [27, 66],
       "blurb": "Pusta kotłownia z dwoma pokoikami i podwórkiem. Na razie bez łupu." },
-    { "id": "depot", "name": "Zajezdnia (noc)", "scene": "depot", "km": 22, "pin": [66, 40],
+    { "id": "depot", "raid": true, "name": "Zajezdnia (noc)", "scene": "depot", "km": 22, "pin": [66, 40],
       "blurb": "Nocna zajezdnia: dworzec, hala warsztatowa i cmentarz wagonów. Na razie pusta i cicha." },
-    { "id": "depot6", "name": "Depo 6 (test)", "scene": "depot6", "km": 22, "pin": [76, 34],
+    { "id": "depot6", "raid": true, "name": "Depo 6 (test)", "scene": "depot6", "km": 22, "pin": [76, 34],
       "blurb": "Nowa zajezdnia w budowie: szare bryły, tory, przesuwnica i wagony. Tylko do obejrzenia, bez łupu i strażników. Auto stoi za tobą." },
     { "id": "kolkhoz", "name": "Kołchoz: obora", "scene": null, "km": 8, "pin": [18, 28],
       "blurb": "Stara obora opuszczonego kołchozu: walające się przedłużacze i uzwojenia, a w ciemności węszą bezpańskie psy." },
