@@ -6,7 +6,9 @@
     "concrete": "CONCRETE", "darkConcrete": "CONCRETE_DARK", "tar": "TAR", "dirt": "DIRT", "fence": "FENCE_GREY",
     "glass": "GLASS_DIRTY", "steel": "STEEL_DARK", "coal": "COAL", "asphalt": "ASPHALT", "grass": "GRASS_DULL",
     "thicket": "GRASS_DARK", "allotment": "GRASS_LIGHT", "mud": "MUD", "gravel": "CONCRETE_DARK", "ballast": "BALLAST",
-    "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "sleeper": "WOOD_DARK", "wood": "WOOD", "woodDark": "WOOD_DARK", "signPlate": "PLASTER", "locoGreen": "LOCO_GREEN", "cabGlass": "CAB_GLASS", "yellow": "SAFETY_YELLOW_FADED", "warnBlack": "WARNING_BLACK", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE"
+    "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "sleeper": "WOOD_DARK", "wood": "WOOD", "woodDark": "WOOD_DARK", "signPlate": "PLASTER", "locoGreen": "LOCO_GREEN", "cabGlass": "CAB_GLASS", "yellow": "SAFETY_YELLOW_FADED", "warnBlack": "WARNING_BLACK", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE",
+    "lamperia": "LAMPERIA_GREEN", "lamperiaLine": "LAMPERIA_LINE", "boards": "FLOORBOARDS", "lino": "FLOOR_DARK",
+    "guard": "GUARD_GREEN", "guardDark": "GUARD_GREEN_DARK", "paper": "PAPER", "varnish": "VARNISH", "varnishLight": "VARNISH_LIGHT", "alu": "ALUMINIUM", "brassDark": "BRASS_DARK", "rug": "OXIDE_RED", "rugEdge": "BRICK_SOOT", "phone": "COAL", "sootBlack": "SOOT", "copper": "COPPER_DARK", "paintGreen": "PAINT_GREEN_FADED", "rustBright": "RUST_BRIGHT", "tile": "TILE_GREEN_GREY"
   },
 
   "wallT": 0.4,
@@ -16,7 +18,7 @@
   "height": {
     "halaWag": 10, "halaLok": 10, "lakiernia": 10, "warsztaty": 10, "przybudowka": 6, "kuznia": 7, "socjal": 4, "zaplecze": 10,
     "odlewnia": 14, "biuro": 10, "lokomotywownia": 8, "magazyn": 7, "kotlownia": 6, "kantor": 7, "garaz": 5.5,
-    "stolowka": 4.5, "magMat": 4.5, "g1_*": 2.6, "g2_*": 2.6, "g2b_*": 2.6, "garMur": 3
+    "stolowka": 4.5, "magMat": 5.5, "g1_*": 2.6, "g2_*": 2.6, "g2b_*": 2.6, "garMur": 3
   },
   "heightDefault": 3.2,
   "partHeight": {
@@ -111,9 +113,16 @@
     "przybudowka": [[-78.75, 95.2, -75.25, 95.2, "gate"]],
     "odlewnia": [[-41, 140, -35, 140, 6.5], [-22, 124, -22, 125.2]],
     "lokomotywownia": [[56, -15.5, 56, -10.5, 5], [96, -15.5, 96, -10.5, 5], [56, -21.5, 56, -16.5, 5], [96, -21.5, 96, -16.5, 5]],
+    "garMur": [[86, 60.9, 86, 63.5, 2.4], [86, 65.9, 86, 68.5, 2.4], [86, 70.9, 86, 73.5, 2.4]],
+    "garaz": [[-13, 122, -9, 122, 4.0], [-18.6, 125.5, -17.4, 125.5]],
     "budkaWag": [[61.5, 30.5, 61.5, 31.7]]
   },
   "doorOverride": {},
+  "_windowsComment": "Real see-through window openings (#507): [x0, z0, x1, z1, top, sill] on an outer wall, wall below the sill and above the top. Gatehouses look onto their gates (guards of stage 7).",
+  "windows": {
+    "biuro": [[-66.4, 152, -64.6, 152, 2.1, 1.0], [-63.5, 145.2, -63.5, 146.8, 2.1, 1.0]],
+    "portiernia": [[23, 38.6, 23, 40.4, 2.1, 1.0], [21.9, 38, 22.7, 38, 2.1, 1.0]]
+  },
 
   "patchColor": { "wegiel": "coal", "bund": "dirt" },
   "patchKinds": ["lot", "bund"],
