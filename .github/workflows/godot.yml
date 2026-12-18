@@ -129,6 +129,9 @@ jobs:
           godot --headless --path godot -s res://test/bag_test.gd 2>&1 | tee bag.log
           if ! grep -q "^BAG OK" bag.log; then echo "::error::no BAG OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" bag.log; then echo "::error::errors in the bag log"; exit 1; fi
+          godot --headless --path godot -s res://test/vehicles_test.gd 2>&1 | tee vehicles.log
+          if ! grep -q "^VEHICLES OK" vehicles.log; then echo "::error::no VEHICLES OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" vehicles.log; then echo "::error::errors in the vehicles log"; exit 1; fi
           godot --headless --path godot -s res://test/cable_test.gd 2>&1 | tee cable.log
           if ! grep -q "^CABLE OK" cable.log; then echo "::error::no CABLE OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" cable.log; then echo "::error::errors in the cable log"; exit 1; fi
@@ -141,6 +144,9 @@ jobs:
           godot --headless --path godot -s res://test/bed_test.gd 2>&1 | tee bed.log
           if ! grep -q "^BED OK" bed.log; then echo "::error::no BED OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" bed.log; then echo "::error::errors in the bed log"; exit 1; fi
+          godot --headless --path godot -s res://test/phone_test.gd 2>&1 | tee phone.log
+          if ! grep -q "^PHONE OK" phone.log; then echo "::error::no PHONE OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" phone.log; then echo "::error::errors in the phone log"; exit 1; fi
           godot --headless --path godot -s res://test/news_test.gd 2>&1 | tee news.log
           if ! grep -q "^NEWS OK" news.log; then echo "::error::no NEWS OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" news.log; then echo "::error::errors in the news log"; exit 1; fi

@@ -55,6 +55,8 @@ func _process(_delta: float) -> bool:
 			board.call("_select", "building")
 			if (board.get("_go") as Button).disabled:
 				return _fail("Jedz disabled for the boiler room")
+			# The depot is night-only (#431): move the clock to 21:00 so the trip lands at night.
+			preload("res://scripts/world_clock.gd").advance(root.get_node("GameState"), 180.0)
 			board.call("_select", "depot")
 			if (board.get("_go") as Button).disabled:
 				return _fail("Jedz disabled for the depot")
