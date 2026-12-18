@@ -9,6 +9,7 @@ static var records: Array = []  # rebuilt on every map build (Depot6Walls.emit_w
 
 static func reset() -> void:
 	records = []
+	Depot6SteelWindows.patches = []
 
 # The pilaster centres Depot6Walls draws on this segment (same rule), or [] when it has none.
 static func pilaster_grid(s: Dictionary, cfg: Dictionary) -> Array:

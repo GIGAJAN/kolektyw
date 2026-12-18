@@ -11,6 +11,10 @@ extends RefCounted
 
 const META_GLASS := "sw_glass"
 const META_BLOCK := "sw_block"
+const META_MOON := "sw_moon"
+
+static var patches: Array = []  # one entry per moon patch drawn: {id, side, y, rect (Rect2 in x,z, the bounds of all its polygons), polys}, for the test
+static var _moon_mat: StandardMaterial3D
 
 static var _block_mat: StandardMaterial3D
 
@@ -28,7 +32,7 @@ static func _out_normal(s: Dictionary) -> Vector3:
 
 static func _bucket(zone: Depot6Zone, meta: String) -> Dictionary:
 	if not zone.has_meta(meta):
-		zone.set_meta(meta, {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray()})
+		zone.set_meta(meta, {"v": [], "n": [], "c": []})  # plain Arrays: Packed arrays inside a Dictionary are copied on every access
 	return zone.get_meta(meta)
 
 # Two triangles; the normal is turned to look out of the wall (both sides are drawn, so it only shades).
@@ -36,19 +40,19 @@ static func _quad(g: Dictionary, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vect
 	var n := (p1 - p0).cross(p2 - p0).normalized()
 	if n.dot(out) < 0.0:
 		n = -n
-	(g["v"] as PackedVector3Array).append_array([p0, p1, p2, p0, p2, p3])
+	(g["v"] as Array).append_array([p0, p1, p2, p0, p2, p3])
 	for j in 6:
-		(g["n"] as PackedVector3Array).append(n)
-		(g["c"] as PackedColorArray).append(col)
+		(g["n"] as Array).append(n)
+		(g["c"] as Array).append(col)
 
 static func _tri(g: Dictionary, p0: Vector3, p1: Vector3, p2: Vector3, out: Vector3, col: Color) -> void:
 	var n := (p1 - p0).cross(p2 - p0).normalized()
 	if n.dot(out) < 0.0:
 		n = -n
-	(g["v"] as PackedVector3Array).append_array([p0, p1, p2])
+	(g["v"] as Array).append_array([p0, p1, p2])
 	for j in 3:
-		(g["n"] as PackedVector3Array).append(n)
-		(g["c"] as PackedColorArray).append(col)
+		(g["n"] as Array).append(n)
+		(g["c"] as Array).append(col)
 
 static func emit(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictionary) -> void:
 	if w.get("kind", "") == "luksfer":
@@ -133,10 +137,14 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 	# ---- panes ----
 	var g := _bucket(zone, META_GLASS)
 	var gcol: Color = Palette.GLASS_DIRTY
+	var moon_cells: Array = []  # [pa, pb, ya, yb, strength] of panes the moon shines through
+	var MO: Dictionary = SW["moon"]
 	for j in nr:
 		for i in nc:
 			var in_sash := tilted and i >= k0 and i < k0 + sc and j >= r0 and j < r0 + sr
+			var cell := [a0 + i * pw + (fw if i == 0 else bw * 0.5), a0 + (i + 1) * pw - (fw if i == nc - 1 else bw * 0.5), y0 + j * ph + (fw if j == 0 else bw * 0.5), y0 + (j + 1) * ph - (fw if j == nr - 1 else bw * 0.5), 0.55 + 0.45 * float(j) / float(maxi(1, nr - 1))]
 			if in_sash:
+				moon_cells.append(cell)  # an open sash lets the light through, a little more
 				continue
 			var pa := a0 + i * pw
 			var pb := pa + pw
@@ -156,16 +164,83 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 					var sc2 := gcol
 					sc2.a = float(SW["glassAlphaLow"])
 					_tri(g, _p(s, pa0, oc, pb0), _p(s, pa0 + da, oc, pb0), _p(s, pa0, oc, pb0 + db), out, sc2)
+				cell[4] = float(MO["brokenBoost"])  # no glass at all: brighter than a pane
+				moon_cells.append(cell)
 				continue
 			if hv < float(SW["brokenShare"]) + float(SW["paintShare"]):  # painted over: opaque, flat colour
 				var pcol := "plaster" if _h(wid, i * 31 + j, 15, seed) < float(SW["paintPlasterShare"]) else "paintGreen"
 				Depot6Facade._b(zone, s, pa, pb, pya, pyb, oc + 0.005, oc - 0.005, pcol)
 				continue
 			_glass_pane(g, s, SW, gcol, wid, i, j, nr, pa, pb, pya, pyb, oc, out, seed)
+			moon_cells.append(cell)
+	if s["side"] == "N" or s["side"] == "W":
+		_moon_patch(zone, s, w, SW, oc, moon_cells)
 	if board.size.x > 0:
 		var bcol := "rust" if _h(wid, 9, 0, seed) < float(SW["boardRustShare"]) else "wood"
 		var bt := float(SW["boardT"])
 		Depot6Facade._b(zone, s, a0 + board.position.x * pw, a0 + board.end.x * pw, y0 + board.position.y * ph, y0 + board.end.y * ph, -rc, -rc + bt, bcol)
+
+# Painted moonlight (#579): each lit pane (the bars and frame stay dark gaps) is projected along the moon direction from the glass
+# plane onto the hall floor and clipped to the hall interior. A flat unshaded alpha mesh, no real light: stealth light is untouched.
+static func _moon_patch(zone: Depot6Zone, s: Dictionary, w: Dictionary, SW: Dictionary, oc: float, cells: Array) -> void:
+	var MO: Dictionary = SW["moon"]
+	var d := Vector3(float(MO["dir"][0]), float(MO["dir"][1]), float(MO["dir"][2])).normalized()
+	if d.y > -0.05:
+		return
+	var yf := float(zone.cfg["floorH"]) + float(MO["lift"])
+	var r: Dictionary = s["r"]
+	var T := float(s["T"])
+	var rect := Rect2(float(r["x0"]) + T, float(r["z0"]) + T, float(r["x1"]) - float(r["x0"]) - 2.0 * T, float(r["z1"]) - float(r["z0"]) - 2.0 * T)
+	var col: Color = (Palette.new().get_script() as GDScript).get_script_constant_map()[String(MO["color"])]
+	var g := _bucket(zone, META_MOON)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	var n := 0
+	for c in cells:
+		var poly := PackedVector2Array()
+		for q in [[c[0], c[2]], [c[1], c[2]], [c[1], c[3]], [c[0], c[3]]]:
+			var p := _p(s, q[0], oc, q[1])
+			var t := (p.y - yf) / -d.y
+			poly.append(Vector2(p.x + d.x * t, p.z + d.z * t))
+		poly = _clip(poly, rect)
+		if poly.size() < 3:
+			continue
+		var cc := col
+		cc.a = float(MO["alpha"]) * float(c[4])
+		for k in range(1, poly.size() - 1):
+			for pt in [poly[0], poly[k], poly[k + 1]]:
+				(g["v"] as Array).append(Vector3(pt.x, yf, pt.y))
+				(g["n"] as Array).append(Vector3.UP)
+				(g["c"] as Array).append(cc)
+		for pt in poly:
+			lo = lo.min(pt)
+			hi = hi.max(pt)
+		n += 1
+	if n > 0:
+		patches.append({"id": String(r["id"]), "side": String(s["side"]), "y": yf, "rect": Rect2(lo, hi - lo), "cells": n})
+
+# Sutherland-Hodgman: a polygon clipped to an axis-aligned rectangle.
+static func _clip(poly: PackedVector2Array, rect: Rect2) -> PackedVector2Array:
+	var edges := [[0, rect.position.x, true], [0, rect.end.x, false], [1, rect.position.y, true], [1, rect.end.y, false]]
+	for e in edges:
+		var out := PackedVector2Array()
+		var ax: int = e[0]
+		var lim: float = e[1]
+		var keep_greater: bool = e[2]
+		for i in poly.size():
+			var a := poly[i]
+			var b := poly[(i + 1) % poly.size()]
+			var ina: bool = (a[ax] >= lim) == keep_greater
+			var inb: bool = (b[ax] >= lim) == keep_greater
+			if ina:
+				out.append(a)
+			if ina != inb:
+				var tt := (lim - a[ax]) / (b[ax] - a[ax])
+				out.append(a + (b - a) * tt)
+		poly = out
+		if poly.is_empty():
+			break
+	return poly
 
 # Dirty glass pane: the lower rows dirtier (rain runs down), per-pane tone, a dark smear running down from the top on some.
 static func _glass_pane(g: Dictionary, s: Dictionary, SW: Dictionary, gcol: Color, wid: int, i: int, j: int, nr: int, pa: float, pb: float, pya: float, pyb: float, oc: float, out: Vector3, seed: int) -> void:
@@ -282,12 +357,12 @@ static func _blocks(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Diction
 
 # Turns what the windows of a zone collected into one glass mesh and one block mesh (no shadows: the moon shines through).
 static func flush(zone: Depot6Zone) -> void:
-	for meta in [META_GLASS, META_BLOCK]:
+	for meta in [META_GLASS, META_BLOCK, META_MOON]:
 		if not zone.has_meta(meta):
 			continue
 		var g: Dictionary = zone.get_meta(meta)
 		zone.remove_meta(meta)
-		var gv: PackedVector3Array = g["v"]
+		var gv := PackedVector3Array(g["v"])
 		if gv.is_empty():
 			continue
 		var lo := Vector3(INF, INF, INF)
@@ -301,12 +376,25 @@ static func flush(zone: Depot6Zone) -> void:
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = gv
-		arrays[Mesh.ARRAY_NORMAL] = g["n"]
-		arrays[Mesh.ARRAY_COLOR] = g["c"]
+		arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array(g["n"])
+		arrays[Mesh.ARRAY_COLOR] = PackedColorArray(g["c"])
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		mesh.surface_set_material(0, Depot6Roofs.glass_material() if meta == META_GLASS else block_material(float(zone.cfg["steelWindow"]["block"]["glow"])))
-		zone.custom_meshes.append({"mesh": mesh, "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": gv.size() / 3, "shadow": false, "name": ("WindowGlass_%d_%d" if meta == META_GLASS else "GlassBlocks_%d_%d") % [roundi(centre.x), roundi(centre.z)]})
+		var mat: Material = Depot6Roofs.glass_material() if meta == META_GLASS else (moon_material() if meta == META_MOON else block_material(float(zone.cfg["steelWindow"]["block"]["glow"])))
+		mesh.surface_set_material(0, mat)
+		var mname: String = "WindowGlass_%d_%d" if meta == META_GLASS else ("MoonPatch_%d_%d" if meta == META_MOON else "GlassBlocks_%d_%d")
+		zone.custom_meshes.append({"mesh": mesh, "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": gv.size() / 3, "shadow": false, "name": mname % [roundi(centre.x), roundi(centre.z)]})
+
+# Painted moonlight: unshaded, alpha blended, never casts a shadow and gives no light.
+static func moon_material() -> StandardMaterial3D:
+	if _moon_mat == null:
+		_moon_mat = StandardMaterial3D.new()
+		_moon_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_moon_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_moon_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_moon_mat.vertex_color_use_as_albedo = true
+		_moon_mat.vertex_color_is_srgb = true
+	return _moon_mat
 
 # Frosted glass blocks: opaque (you can't see through), no gloss, a faint glow of its own so the bands read at night.
 static func block_material(glow: float) -> StandardMaterial3D:

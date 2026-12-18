@@ -87,6 +87,25 @@ func _run() -> void:
 			var d2 := _first_visual_depth(b, r, float(w["a0"]) - 0.35, py)
 			if is_nan(d2) or d2 > 0.05:
 				fails.append("%s: no wall face beside the window (depth %s), the test is blind" % [r["id"], str(d2)])
+	# (e) painted moon patches: halaWag's west window has one, on the floor INSIDE the hall; none on S / E walls
+	var hw_patch := Depot6SteelWindows.patches.filter(func(p): return p["id"] == "halaWag" and p["side"] == "W")
+	if hw_patch.is_empty():
+		fails.append("no moon patch for the halaWag west window")
+	for p in Depot6SteelWindows.patches:
+		if p["side"] != "N" and p["side"] != "W":
+			fails.append("moon patch under a %s wall" % p["side"])
+		if absf(float(p["y"]) - 0.115) > 0.001:
+			fails.append("moon patch not on the floor in %s (y %.3f)" % [p["id"], p["y"]])
+	for p in hw_patch:  # inside halaWag (x -88..-34, z 31.5..52.3), on the floor at the window's side
+		var pr: Rect2 = p["rect"]
+		if pr.position.x < -88.0 or pr.end.x > -34.0 or pr.position.y < 31.5 or pr.end.y > 52.3:
+			fails.append("halaWag moon patch leaves the hall: %s" % str(pr))
+	var meshes := b.find_children("MoonPatch_*", "MeshInstance3D", true, false)
+	if meshes.is_empty():
+		fails.append("no MoonPatch mesh in the scene")
+	for m in meshes:
+		if (m as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			fails.append("moon patch casts a shadow")
 	if tested == 0:
 		fails.append("no windows tested")
 	if fails.is_empty():
