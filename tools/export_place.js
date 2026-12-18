@@ -157,6 +157,12 @@ const BUILDINGS = {
     buildProps(zone, r, G.wagons);
     return colliders;
   }, [75, 100], { halfX: 37, halfZ: 12 }),
+  // The TGM23-like shunter of the JS depot (#562), built along +z with the rails at y = 0; depot 6 puts it on its tracks (rolling.json "model").
+  shunter: async () => centred(async (scene) => {
+    const { createShunter } = await import('../src/raid/depotTrain.js');
+    scene.add(createShunter(23).group);
+    return [];
+  }, [0, 0], { halfX: 1.6, halfZ: 4.6 }),
 };
 
 // Shared by the four above: `fill(scene, colliders)` builds the thing in world coordinates (and may return its own collider list);

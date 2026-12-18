@@ -4,6 +4,12 @@
 class_name Depot6Rolling
 extends RefCounted
 
+# Palette names of rolling stock paint -> "roll:" materials (rolling_wear shader, triplanar). Glass and coal keep their own.
+const ROLL_REMAP := {
+	"STEEL_DARK": "roll:STEEL_DARK", "OXIDE_RED": "roll:OXIDE_RED", "RUST": "roll:RUST", "LOCO_GREEN": "roll:LOCO_GREEN",
+	"WOOD_DARK": "roll:WOOD_DARK", "SAFETY_YELLOW_FADED": "roll:SAFETY_YELLOW_FADED", "WARNING_BLACK": "roll:WARNING_BLACK",
+}
+
 # Where a wagon of `kind` stands when its centre is s metres along the track: {c: centre, d: unit direction, yaw}.
 static func place(pts: PackedVector2Array, s: float, bogie_at: float) -> Dictionary:
 	var p1: Vector2 = Depot6Tracks.at(pts, s - bogie_at)[0]
@@ -32,18 +38,27 @@ static func _wagon(zone: Depot6Zone, c: Vector2, d: Vector2, yaw: float, k: Dict
 	var len := float(k["len"])
 	var w := float(k["w"])
 	var colour := String(k["color"])
-	# The detail lives in depot6_rolling_parts.gd (#493); this file keeps placement and the ONE collider.
-	var p := Depot6RollingParts.new(zone, c, d, rt)
-	p.bogies(k)
-	p.ends(k, cm, k["type"] == "loco")
-	match String(k["type"]):
-		"closed":
-			if colour == "locoGreen":
-				p.coach(k, colour)
-			else:
-				p.covered(k, colour)
-		"open":
-			p.open_wagon(k, colour)
-		"loco":
-			p.loco(k, cm, colour)
+	if k.has("model"):  # the shunter: a ready-made JS model (#562), it runs along its local +z, so +90 degrees turns it onto the track
+		var sh := Depot6Shunter.model(String(k["model"]), rt)
+		if not sh.is_empty():
+			zone.custom_meshes.append({"mesh": sh["mesh"], "pos": Vector3(c.x, rt, c.y), "yaw": yaw + PI / 2.0, "radius": sh["radius"], "tris": sh["tris"], "name": "Shunter"})
+	else:
+		# The detail lives in depot6_rolling_parts.gd (#493); this file keeps placement and the ONE collider.
+		# While it is built its colours go to rolling_wear materials ("roll:..."); rails, halls and roofs keep theirs.
+		var keep: Dictionary = zone.merge.remap
+		zone.merge.remap = ROLL_REMAP
+		var p := Depot6RollingParts.new(zone, c, d, rt)
+		p.bogies(k)
+		p.ends(k, cm, k["type"] == "loco")
+		match String(k["type"]):
+			"closed":
+				if colour == "locoGreen":
+					p.coach(k, colour)
+				else:
+					p.covered(k, colour)
+			"open":
+				p.open_wagon(k, colour)
+			"loco":
+				p.loco(k, cm, colour)
+		zone.merge.remap = keep
 	zone.collider(c.x - len / 2.0, c.x + len / 2.0, 0.0, rt + float(k["h"]), c.y - w / 2.0, c.y + w / 2.0, yaw)
