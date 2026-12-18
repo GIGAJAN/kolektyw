@@ -29,7 +29,8 @@ def pick(agent, text):
         return "high", "hard topic: " + re.search(HIGH, t).group(0)
     if re.search(LOW, t):
         return "low", "small exact task"
-    files = len(set(re.findall(r"[\w/.-]+\.(?:js|html|css)\b", text.lower())))
+    # Godot files (the JS version is an archive, #420).
+    files = len(set(re.findall(r"[\w/.-]+\.(?:gd|tscn|tres|gdshader|json)\b", text.lower())))
     if files > 3 or re.search(MEDIUM, t):
         return "medium", f"normal task ({files} files)"
     return "low", "small exact task"

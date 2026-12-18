@@ -7,6 +7,8 @@
 
 > ✍️ Starter draft written by Claude as a conversation starter — cross out, replace and add your own. This board is ours.
 
+> 📖 **Reading map (for Claude, to save tokens).** Never read this file whole. Sizes: 2. Colour palette ~38 KB, 3. Places ~43 KB, 5. Objects ~22 KB, Ambient sounds ~9 KB, everything else under 6 KB each. Read **9. What we avoid** always; for the big sections `grep -n` your keyword; for colours use `godot/scripts/palette.gd` (generated from section 2).
+
 ---
 
 ## ✍️ How to add things

@@ -20,7 +20,7 @@ The old browser version (plain JS + Three.js: `index.html`, `src/`, `tests/`, `t
 - Many docs (`HANDOVER.md`, `NPC_*.md`, `DEPOT_*.md`, `MOODBOARD.md` file pointers) name JS files: read those as "where the reference is", not "where to build".
 
 ## 🎨 The moodboard is mandatory
-`docs/MOODBOARD.md` is the art direction for the whole game. **Read it before you build or change anything the player can see or hear**: models, textures, colours, lights, fog, UI, text style, sounds, music. It is long (~90 KB), so read it by section: the outline (`grep -n '^##'`), then the palette, "What we avoid" and the sections the task touches.
+`docs/MOODBOARD.md` is the art direction for the whole game. **Read it before you build or change anything the player can see or hear**: models, textures, colours, lights, fog, UI, text style, sounds, music. It is long (~140 KB), so read it by section: the outline (`grep -n '^##'`), then "What we avoid" and the sections the task touches (in the two big ones, 2. palette and 3. places, `grep` for your keyword). For colours, `godot/scripts/palette.gd` is the same palette in a third of the size.
 - **Colours:** use the hex codes from the moodboard palette. If you need a colour that isn't there, pick one that fits the palette and **add it to the palette table in the same PR**, saying where it's used.
 - **Look and sound:** follow its places, light, objects, sounds and "What we avoid" sections. Never add anything from "What we avoid".
 - **New kinds of asset** (a new place, object type or sound): if the moodboard has nothing about it, add a short line or reference to the right section in the same PR.
