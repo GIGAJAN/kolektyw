@@ -4,11 +4,13 @@
 class_name Depot6Ground
 extends RefCounted
 
+const GROUND := "ground:map"  # one material for every flat ground piece: its look comes from the ground map (#559)
+
 # The big grass plane under everything, a little wider than the map so the track ends do not hang over nothing.
 # `holes` (Array of Rect2: pits, tunnels) are cut out of every ground box here and out of the floor collider (builder).
 static func base(zone: Depot6Zone, map: Dictionary, cfg: Dictionary, holes: Array = []) -> void:
 	var m := float(cfg["ground"]["margin"])
-	zone.box_cut(map["minX"] - m, map["maxX"] + m, -1.0, 0.0, map["minZ"] - m, map["maxZ"] + m, String(cfg["ground"]["baseColor"]), holes, false)
+	zone.box_cut(map["minX"] - m, map["maxX"] + m, -1.0, 0.0, map["minZ"] - m, map["maxZ"] + m, GROUND, holes, false)
 
 # A polyline of axis-aligned runs as flat boxes (corners overlap by half a width).
 static func _strip(zone: Depot6Zone, pts: Array, w: float, top: float, colour: String, holes: Array) -> void:
@@ -30,6 +32,8 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 		var colour: Variant = (g["areaColor"] as Dictionary).get(a["kind"])
 		if colour == null:
 			continue
+		if a["kind"] != "yardGround" and a["kind"] != "cemetery":  # concrete and gravel patches keep their own tile
+			colour = GROUND
 		var r: Dictionary = a["rect"]
 		zone.box_cut(r["x0"], r["x1"], 0.0, top["area"], r["z0"], r["z1"], colour, holes, false)
 		if a["kind"] == "thicket":  # a few low bushes so the patch is not a plain rectangle
@@ -52,11 +56,11 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 	for rd in areas["ROADS"]:
 		if rd.has("rect"):
 			var q: Dictionary = rd["rect"]
-			zone.box_cut(q["x0"], q["x1"], 0.0, top["road"], q["z0"], q["z1"], "asphalt", holes, false)
+			zone.box_cut(q["x0"], q["x1"], 0.0, top["road"], q["z0"], q["z1"], GROUND, holes, false)
 		else:
-			_strip(zone, rd["pts"], rd["w"], top["road"], "asphalt", holes)
+			_strip(zone, rd["pts"], rd["w"], top["road"], GROUND, holes)
 	for p in areas["PATHS"]:
-		_strip(zone, p["pts"], p["w"], top["path"], "dirt", holes)
+		_strip(zone, p["pts"], p["w"], top["path"], GROUND, holes)
 	return bushes
 
 static func _clear_of_tracks(x: float, z: float, clear: float, tracks: Array) -> bool:

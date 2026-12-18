@@ -16,7 +16,15 @@
     "trolley": {"l": 0.8, "d": 0.5, "h": 0.9},
     "compressor": {"l": 1.2, "d": 0.6, "h": 0.9},
     "stepladder": {"l": 0.5, "d": 0.6, "h": 1.9},
-    "pallet": {"l": 1.2, "d": 1.0, "h": 0.6}
+    "pallet": {"l": 1.2, "d": 1.0, "h": 0.6},
+    "cupola": {"r": 1.4, "h": 8.4},
+    "flaskstack": {"l": 1.4, "d": 1.2, "h": 1.6},
+    "mound": {"r": 1.2, "h": 1.3},
+    "ladle": {"r": 0.5, "h": 0.85},
+    "grinder": {"l": 1.6, "d": 0.7, "h": 0.95},
+    "castpile": {"l": 1.6, "d": 1.4, "h": 0.9},
+    "aircomp": {"l": 2.2, "d": 1.0, "h": 1.7},
+    "receiver": {"r": 0.5, "h": 2.4}
   },
   "mercury": {"_comment": "Cold mercury-vapour lamps (#466, scripts/depot6/depot6_hall_lamps.gd). pendant: r = shade radius at the rim, h = shade height, gear = gear box on top, bulb = bulb height under the rim. Per hall: pendants hang at `bottom` (rim y) from the roof tie underside `hangTo` on a grid xs x zs, minus `skip`; `flicker` = [x, z] of the stuttering ones; wall = bulkhead lamps {x, z of the wall face, face = the way it looks, y}. dead = share of lamps without glow (picked by a hash of the position). flicker timings in seconds. on = false: every hall lamp is switched off (no glow, no pool, no flicker; #478, the team wants dark halls).", "on": false, "dead": 0.15, "pendant": {"r": 0.275, "h": 0.35, "gear": 0.16, "bulb": 0.18}, "bulkhead": {"w": 0.36, "h": 0.22, "d": 0.14}, "pool": {"r": 3.2, "col": "CONCRETE", "col2": "CONCRETE_LIGHT"}, "flicker": {"steady": [5, 14], "burstFor": [0.4, 1.4], "dropShare": 0.25, "off": [2.5, 6]}},
   "halls": {
@@ -150,6 +158,67 @@
       "duct": {"x0": -86.5, "x1": -35.6, "z": 27.2, "w": 1.4, "y0": 7.4, "y1": 8.4, "roof_y": 9.7, "drops": [[-66.0, 25.1, 3.4, 0.7]]},
       "booths": [{"x0": -69.0, "x1": -61.0, "z0": 24.35, "z1": 25.95, "h": 2.6, "cols": ["GLASS_DIRTY", "PLASTER", "GLASS_DIRTY"]}],
       "masking": [{"x0": -70, "x1": -54, "z": 26.575, "out": -1, "y0": 1.9, "y1": 4.2}]
+    },
+    "odlewnia": {
+      "rect": [-46, -22, 109, 140],
+      "props": [
+        {"k": "soot", "x": -45.585, "z": 124.5, "l": 30.2, "d": 0.03, "ax": "z", "y0": 0.1, "y1": 1.9},
+        {"k": "soot", "x": -37.8, "z": 109.415, "l": 15.4, "d": 0.03, "ax": "x", "y0": 0.1, "y1": 1.4},
+        {"k": "soot", "x": -22.415, "z": 120.0, "l": 21.2, "d": 0.03, "ax": "z", "y0": 0.1, "y1": 1.4},
+        {"k": "soot", "x": -28.0, "z": 134.0, "l": 5.0, "d": 5.0, "ax": "x", "y0": 0.1, "y1": 0.112, "col": "COAL"},
+        {"k": "soot", "x": -42.7, "z": 119.0, "l": 3.6, "d": 6.0, "ax": "x", "y0": 0.1, "y1": 0.112, "col": "MUD"},
+        {"k": "cupola", "x": -28.0, "z": 135.0},
+        {"k": "ladle", "x": -28.0, "z": 132.8},
+        {"k": "mound", "x": -25.45, "z": 135.2, "r": 0.85, "col": "COAL"},
+        {"k": "castings", "x": -25.5, "z": 132.4, "r": 0.7, "n": 6},
+        {"k": "sandbed", "x": -42.7, "z": 117.6, "l": 3.0, "d": 1.4, "n": 3},
+        {"k": "sandbed", "x": -42.7, "z": 120.4, "l": 3.0, "d": 1.4, "n": 3},
+        {"k": "sandbed", "x": -42.7, "z": 129.0, "l": 3.0, "d": 1.4, "n": 3},
+        {"k": "sandbed", "x": -42.7, "z": 131.8, "l": 3.0, "d": 1.4, "n": 3},
+        {"k": "flaskstack", "x": -43.3, "z": 134.0},
+        {"k": "flaskstack", "x": -43.3, "z": 136.0, "h": 1.2},
+        {"k": "mound", "x": -43.0, "z": 138.2, "r": 1.2, "h": 1.4},
+        {"k": "castings", "x": -43.3, "z": 123.8, "r": 0.5, "n": 5},
+        {"k": "railcart", "x": -32.5, "z": 116.5, "l": 8.0, "ax": "z", "cart": -1.0},
+        {"k": "flaskstack", "x": -34.0, "z": 130.3},
+        {"k": "flaskstack", "x": -32.0, "z": 130.3, "h": 2.0},
+        {"k": "ladle", "x": -32.8, "z": 128.0},
+        {"k": "castings", "x": -31.4, "z": 121.0, "r": 0.6, "n": 6},
+        {"k": "ladlehang", "x": -38.0, "z": 118.0, "top": 3.05, "hook": 3.75},
+        {"k": "grinder", "x": -28.2, "z": 110.3, "ax": "x"},
+        {"k": "grinder", "x": -25.8, "z": 110.3, "ax": "x"},
+        {"k": "grinder", "x": -23.4, "z": 110.3, "ax": "x"},
+        {"k": "shelf", "x": -22.8, "z": 113.0, "l": 2.4, "d": 0.5, "ax": "z"},
+        {"k": "shelf", "x": -22.8, "z": 116.0, "l": 2.4, "d": 0.5, "ax": "z"},
+        {"k": "shelf", "x": -22.8, "z": 119.2, "l": 2.4, "d": 0.5, "ax": "z"},
+        {"k": "castpile", "x": -26.4, "z": 114.5},
+        {"k": "castpile", "x": -26.4, "z": 119.3},
+        {"k": "castpile", "x": -25.0, "z": 128.8},
+        {"k": "castings", "x": -24.2, "z": 116.8, "r": 0.5, "n": 6},
+        {"k": "drum", "x": -29.0, "z": 113.0, "rep": 3, "step": 0.66, "col": "RUST"},
+        {"k": "pallet", "x": -28.6, "z": 121.0}
+      ],
+      "cranes": [{"x": -38, "y": 10.0, "z0": 112.3, "z1": 137.4, "run_x0": -45.4, "run_x1": -30.4, "run_zs": [112.2, 137.3], "trolley_z": 118.0, "hook_y": 3.75, "roof_y": 15.9, "hang": 12.0}]
+    },
+    "sprez": {
+      "rect": [-54, -48, 112, 118],
+      "props": [
+        {"k": "aircomp", "x": -49.6, "z": 113.7, "ax": "z"},
+        {"k": "aircomp", "x": -49.6, "z": 116.05, "ax": "z"},
+        {"k": "receiver", "x": -52.7, "z": 113.1},
+        {"k": "pipe", "x": -48.6, "z": 115.0, "l": 5.0, "d": 0.14, "ax": "z", "y0": 2.5, "y1": 2.64, "flange": 1},
+        {"k": "pipe", "x": -50.65, "z": 112.7, "l": 4.1, "d": 0.14, "ax": "x", "y0": 2.5, "y1": 2.64},
+        {"k": "pipe", "x": -52.7, "z": 112.9, "l": 0.4, "d": 0.14, "ax": "z", "y0": 2.5, "y1": 2.64},
+        {"k": "pipe", "x": -52.7, "z": 113.1, "l": 0.1, "d": 0.12, "ax": "x", "y0": 2.4, "y1": 2.6},
+        {"k": "pipe", "x": -48.6, "z": 113.7, "l": 0.1, "d": 0.12, "ax": "x", "y0": 1.05, "y1": 2.5},
+        {"k": "pipe", "x": -48.85, "z": 113.7, "l": 0.5, "d": 0.12, "ax": "x", "y0": 1.05, "y1": 1.17},
+        {"k": "pipe", "x": -48.6, "z": 116.05, "l": 0.1, "d": 0.12, "ax": "x", "y0": 1.05, "y1": 2.5},
+        {"k": "pipe", "x": -48.85, "z": 116.05, "l": 0.5, "d": 0.12, "ax": "x", "y0": 1.05, "y1": 1.17},
+        {"k": "gauge", "x": -48.43, "z": 114.5, "y": 1.8, "norm": "x", "out": -1.0},
+        {"k": "gauge", "x": -48.43, "z": 116.8, "y": 1.8, "norm": "x", "out": -1.0},
+        {"k": "gauge", "x": -51.0, "z": 112.43, "y": 1.7, "norm": "z", "out": 1.0, "r": 0.14},
+        {"k": "soot", "x": -50.0, "z": 115.0, "l": 5.0, "d": 5.0, "ax": "x", "y0": 0.1, "y1": 0.112, "col": "COAL"}
+      ]
     }
   }
 }

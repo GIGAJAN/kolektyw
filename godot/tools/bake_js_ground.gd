@@ -25,7 +25,7 @@ const KINDS := {
 	"js_grass_light": {"pal": "GRASS_LIGHT", "base": "#434934", "pattern": "grass", "n": 160},
 	"js_floor": {"pal": "CONCRETE_DARK", "base": "#5f5d56", "pattern": "poured", "n": 160, "cracks": 3, "grime": true},
 }
-# Outdoor ground (#587): calm tile + shaders/ground_wear.gdshader (patches, wet spots, bare spots by world position).
+# Outdoor ground (#587): calm tile + shaders/js_ground_wear.gdshader (patches, wet spots, bare spots by world position).
 const GROUND_KINDS := ["js_asphalt", "js_ballast", "js_dirt", "js_mud", "js_grass_dull", "js_grass_dark", "js_grass_light"]
 const GRIME := {"_light": {"k": 0.5, "seed": 3}, "": {"k": 1.0, "seed": 7}, "_heavy": {"k": 1.6, "seed": 13}}
 var _s := 1
@@ -248,7 +248,7 @@ func _mud(img: Image, base: Color) -> void:
 	for i in 70:
 		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.35), 0.8)
 
-# Grass: only a calm low-contrast grain; the blades are drawn by ground_wear.gdshader from world texels, so they never
+# Grass: only a calm low-contrast grain; the blades are drawn by js_ground_wear.gdshader from world texels, so they never
 # repeat every 4 m (#587).
 func _grass(img: Image, base: Color) -> void:
 	_grain(img, base, 0.1)
@@ -308,7 +308,7 @@ func _write_floor_material(name: String, suffix: String) -> void:
 	f.store_string(t)
 	f.close()
 
-# Outdoor ground material (#587): ground_wear shader on the calm tile; common numbers + per-kind overrides from
+# Outdoor ground material (#587): js_ground_wear shader on the calm tile; common numbers + per-kind overrides from
 # data/wear_layers.json "ground"; colours by Palette name.
 func _write_ground_material(name: String) -> void:
 	var g: Dictionary = GameData.load_data("wear_layers")["ground"]
@@ -320,7 +320,7 @@ func _write_ground_material(name: String) -> void:
 	for key in g["kinds"][name]:
 		vals[key] = g["kinds"][name][key]
 	var t := "[gd_resource type=\"ShaderMaterial\" format=3]\n\n"
-	t += "[ext_resource type=\"Shader\" path=\"res://shaders/ground_wear.gdshader\" id=\"1_sh\"]\n"
+	t += "[ext_resource type=\"Shader\" path=\"res://shaders/js_ground_wear.gdshader\" id=\"1_sh\"]\n"
 	t += "[ext_resource type=\"Texture2D\" path=\"%stex/%s.png\" id=\"2_tex\"]\n" % [DIR, name]
 	t += "[ext_resource type=\"Texture2D\" path=\"res://materials/layers/tex/layer_noise.png\" id=\"3_noise\"]\n\n"
 	t += "; Outdoor ground (#587): calm tile + wear by world position. Baked by tools/bake_js_ground.gd.\n"
