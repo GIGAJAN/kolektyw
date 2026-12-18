@@ -129,9 +129,10 @@ void fragment() {
 			col = base * tone;
 			// broad ragged weathering (>= 0.5 m) toward dusty grey: eaves and south (-Z) slopes most, plus faint lighter seam edges
 			float south = smoothstep(0.1, 0.5, -n.z);
-			float wn = 0.6 * vnoise(sn * 1.5 + seed * 13.0) + 0.4 * vnoise(sn * 3.5 + 7.0);
-			float wt = smoothstep(0.42, 0.7, wn + 0.22 * eave + 0.18 * south);
-			col = mix(col, c_dust, 0.12 + 0.22 * wt * (0.6 + 0.4 * eave + 0.3 * south));
+			// soft and broad on purpose: sharp blotches read as camouflage from above
+			float wn = 0.8 * vnoise(sn * 0.8 + seed * 13.0) + 0.2 * vnoise(sn * 2.2 + 7.0);
+			float wt = smoothstep(0.3, 0.85, wn + 0.22 * eave + 0.18 * south);
+			col = mix(col, c_dust, 0.14 + 0.14 * wt * (0.6 + 0.4 * eave + 0.3 * south));
 			float lap_edge = step(seam_w / sw, fa) * step(fa, 2.2 * seam_w / sw) * step(1.0 - seam_keep, hash12(vec2(ci, seed * 7.0))) * step(0.3, vnoise(vec2(b * 1.3, ci * 7.3 + seed * 5.0)));
 			col = mix(col, c_dust, 0.14 * lap_edge); // strip overlap catches dust on one side
 			// faded greyer band toward the eave, broken into patches along the strips
