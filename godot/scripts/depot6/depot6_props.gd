@@ -52,7 +52,8 @@ static func prop_for(zone: Depot6Zone, it: Dictionary, cfg: Dictionary) -> void:
 			var y := float(w["y"])
 			var inset := float(w["inset"])
 			var post := float(w["post"])
-			zone.box(r["x0"], r["x1"], y, y + float(w["t"]), r["z0"], r["z1"], "tar", false)
+			Depot6Roofs.aim(zone, r["x0"], r["z0"], r["x1"], r["z1"], y, y + float(w["t"]))
+			zone.box(r["x0"], r["x1"], y, y + float(w["t"]), r["z0"], r["z1"], Depot6Roofs.key(zone, "tar"), false)
 			var rows := int(w["rows"])
 			for i in rows:
 				var z: float = r["z0"] + inset + i * (r["z1"] - r["z0"] - 2.0 * inset) / (rows - 1)

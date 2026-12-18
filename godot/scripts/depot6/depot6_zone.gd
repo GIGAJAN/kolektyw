@@ -20,7 +20,7 @@ func _init(zname: String, shells: Dictionary, chunk: float) -> void:
 	merge.cell = chunk
 
 func palette_name(key: String) -> String:
-	if key.begins_with("ps1:") or key.begins_with("js:") or key.begins_with("flat:") or key.begins_with("layer:") or key.begins_with("roll:") or key.begins_with("ground:"):  # PS1 texture pack material (#472), see Depot6Merge.material
+	if key.begins_with("ps1:") or key.begins_with("js:") or key.begins_with("flat:") or key.begins_with("layer:") or key.begins_with("roll:") or key.begins_with("ground:") or key.begins_with("roof:"):  # PS1 texture pack material (#472), see Depot6Merge.material
 		return key
 	return String((cfg["colors"] as Dictionary).get(key, "CONCRETE"))
 
