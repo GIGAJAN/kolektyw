@@ -81,18 +81,26 @@ static func group_roofs(items: Array, zone_of: Callable, cfg: Dictionary) -> Arr
 			var hit := false
 			for m in merged:
 				if is_equal_approx(m["x0"], q["x0"]) and is_equal_approx(m["x1"], q["x1"]) and absf(m["z1"] - q["z0"]) < 0.01:
+					(m["cuts"] as Array).append(q["z0"])  # where two items meet inside the strip (#578)
 					m["z1"] = q["z1"]
 					hit = true
 					break
 			if not hit:
-				merged.append(q.duplicate())
+				var qd: Dictionary = q.duplicate()
+				qd["cuts"] = []
+				merged.append(qd)
 		var ck: Variant = Depot6Walls.lookup(cfg["roofColor"], String(g["id"]))
 		var color: String = key(zone, String(ck) if ck != null else String(cfg["roofColorDefault"]))
 		for m in merged:
 			var r := {"id": g["id"], "item": {}, "h": float(g["h"]), "T": float(cfg["wallT"]),
 				"x0": m["x0"], "x1": m["x1"], "z0": m["z0"], "z1": m["z1"]}
 			match String(g["kind"]):
-				"saw": _saw(zone, r, color, cfg, float(g.get("pitch", cfg["saw"]["pitch"])))
+				"saw":
+					var pw := float(g.get("pitch", cfg["saw"]["pitch"]))
+					_saw(zone, r, color, cfg, pw)
+					var tt := teeth(r["z1"] - r["z0"], cfg, pw)
+					for zw in m["cuts"]:
+						partition_fill(zone, r, float(zw), tt, cfg)
 				"gable": _gable(zone, r, color, cfg)
 				_:
 					aim(zone, r["x0"], r["z0"], r["x1"], r["z1"], r["h"], r["h"] + float(cfg["roofFlatT"]))
@@ -100,26 +108,147 @@ static func group_roofs(items: Array, zone_of: Callable, cfg: Dictionary) -> Arr
 			out.append(r)
 	return out
 
-# Teeth ridges run along x, the glazed vertical face looks to +z (north).
+# Number of teeth and their true pitch for a saw roof over a rect of depth `length`.
+static func teeth(length: float, cfg: Dictionary, pitch_wanted := -1.0) -> Dictionary:
+	var n := maxi(1, roundi(length / (pitch_wanted if pitch_wanted > 0.0 else float(cfg["saw"]["pitch"]))))
+	return {"n": n, "pitch": length / n}
+
+static func _hash01(a: int, b: int, c: int, seed: int) -> float:
+	return float(absi(((a * 73856093) ^ (b * 19349663) ^ (c * 83492791) ^ (seed * 2654435)) * 1274126177 >> 7) % 1000) / 1000.0
+
+# Teeth ridges run along x, the glazed vertical face looks to +z (north). The roof is a thin shell (#578): a sloped
+# tar-paper skin, a steel-framed glazing on every north face (see-through, own mesh without shadows so the moon
+# shines in), open to the sky from inside. Pane hash: some panes broken (hole), some patched with rusty sheet.
 static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary, pitch_wanted := -1.0) -> void:
 	var sw: Dictionary = cfg["saw"]
-	var length: float = r["z1"] - r["z0"]
-	var n := maxi(1, roundi(length / (pitch_wanted if pitch_wanted > 0.0 else float(sw["pitch"]))))
-	var pitch := length / n
+	var tt := teeth(r["z1"] - r["z0"], cfg, pitch_wanted)
+	var n: int = tt["n"]
+	var pitch: float = tt["pitch"]
 	var t := float(cfg["roofFlatT"])
 	var h: float = r["h"]
 	var rise := float(sw["rise"])
-	aim(zone, r["x0"], r["z0"], r["x1"], r["z1"], h + t, h + rise)
-	var pts := PackedVector2Array([Vector2(r["z0"], h + t)])
+	var T: float = r["T"]
+	var x0: float = r["x0"]
+	var x1: float = r["x1"]
+	var kerb_h := float(sw["kerbH"])
+	var gy0 := h + t + kerb_h
+	var gy1 := h + rise - t
+	var gmid := (gy0 + gy1) * 0.5
+	var gt := float(sw["glassT"])
+	var mw := float(sw["mullionW"])
+	var md := float(sw["mullionD"])
+	var bh := float(sw["beamH"])
+	var tr_h := float(sw["transomH"])
+	var pal := zone.palette_name(color)
+	var rust := key(zone, "rust")
+	aim(zone, x0, r["z0"], x1, r["z1"], h + t, h + rise)
+	var gv := PackedVector3Array()  # glass triangles (world coordinates, centred later)
+	var gc := PackedColorArray()
+	var gcol: Color = Palette.GLASS_DIRTY
+	var galpha := float(sw["glassAlpha"])
+	var seed := int(sw["seed"])
 	for i in range(1, n + 1):
-		var z: float = r["z0"] + i * pitch
-		pts.append(Vector2(z, h + rise))
-		pts.append(Vector2(z, h + t) if i < n else Vector2(z, h))
-	pts.append(Vector2(r["z0"], h))
-	zone.merge.extrude(pts, "x", r["x0"], r["x1"], zone.palette_name(color))
-	for i in range(1, n + 1):  # glass strip on each vertical face
-		var z: float = r["z0"] + i * pitch
-		zone.box(r["x0"] + r["T"], r["x1"] - r["T"], h + t, h + rise, z, z + float(sw["glassT"]), "glass", false)
+		var za: float = r["z0"] + (i - 1) * pitch
+		var zb: float = r["z0"] + i * pitch
+		zone.merge.extrude(PackedVector2Array([Vector2(za, h), Vector2(zb, h + rise - t), Vector2(zb, h + rise), Vector2(za, h + t)]), "x", x0, x1, pal)
+		zone.box(x0, x1, h, h + t + kerb_h, zb - 0.15, zb + 0.15, color, false)  # gutter kerb
+		for ends in [[x0, x0 + T], [x1 - T, x1]]:  # gable ends: tar-coloured caps like before
+			zone.merge.extrude(PackedVector2Array([Vector2(za, h), Vector2(zb, h), Vector2(zb, h + rise - t)]), "x", ends[0], ends[1], pal)
+		# steel: head beam, valley beam under the kerb, transom, mullions
+		zone.box(x0, x1, gy1 - bh, gy1, zb - 0.05, zb + 0.10, "steel", false)
+		zone.box(x0 + T, x1 - T, h - float(sw["valleyBeamH"]), h, zb - 0.15, zb + 0.15, "steel", false)
+		zone.box(x0 + T, x1 - T, gmid - tr_h * 0.5, gmid + tr_h * 0.5, zb - 0.03, zb + 0.07, "steel", false)
+		var xs: Array[float] = []
+		var xm := x0 + T
+		while xm < x1 - T - 0.3:
+			xs.append(xm)
+			xm += float(sw["mullionEvery"])
+		xs.append(x1 - T)
+		for m in xs:
+			zone.box(m - mw * 0.5, m + mw * 0.5, gy0, gy1, zb - 0.03, zb - 0.03 + md, "steel", false)
+		# panes between the mullions, a lower and an upper row
+		for k in range(xs.size() - 1):
+			var pa: float = xs[k] + mw * 0.5
+			var pb: float = xs[k + 1] - mw * 0.5
+			if pb - pa < 0.05:
+				continue
+			for row in 2:
+				var ya := (gy0 if row == 0 else gmid + tr_h * 0.5)
+				var yb := (gmid - tr_h * 0.5 if row == 0 else gy1 - bh)
+				var hv := _hash01(roundi(xs[k] * 10.0), roundi(zb * 10.0), row, seed)
+				if hv < float(sw["brokenShare"]):
+					continue  # a missing pane
+				if hv < float(sw["brokenShare"]) + float(sw["sheetShare"]):
+					zone.box(pa, pb, ya, yb, zb, zb + gt, rust, false)  # patched with rusty sheet
+					continue
+				# grime: lower row dirtier (rain runs down), a smear near the kerb, per-pane variation, edges on the 2.5 cm grid
+				var v := 0.85 + 0.25 * _hash01(roundi(xs[k] * 10.0), roundi(zb * 10.0), row + 7, seed)
+				var base_a := galpha * (1.35 if row == 0 else 1.0)
+				var base_c := gcol * (0.75 if row == 0 else 1.0) * v
+				base_c.a = minf(base_a, 0.95)
+				_quad(gv, gc, pa, pb, ya, yb, zb + gt * 0.5, base_c)
+				if _hash01(roundi(xs[k] * 10.0), roundi(zb * 10.0), row + 13, seed) < 0.3:  # a dark smear running down from the top of the pane
+					var sx := snappedf(pa + (pb - pa) * _hash01(roundi(xs[k] * 10.0), i, row + 3, seed) * 0.7, 0.025)
+					var sl := snappedf((yb - ya) * (0.4 + 0.5 * _hash01(roundi(xs[k] * 10.0), i, row + 5, seed)), 0.025)
+					var sc := gcol * 0.5
+					sc.a = 0.5
+					_quad(gv, gc, sx, minf(sx + 0.2, pb), yb - sl, yb, zb + gt * 0.5 + 0.01, sc)
+	if not gv.is_empty():
+		var lo := Vector3(INF, INF, INF)
+		var hi := Vector3(-INF, -INF, -INF)
+		for p in gv:
+			lo = lo.min(p)
+			hi = hi.max(p)
+		var centre := (lo + hi) * 0.5
+		var nrm := PackedVector3Array()
+		for j in gv.size():
+			gv[j] -= centre
+			nrm.append(Vector3(0, 0, 1))
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = gv
+		arrays[Mesh.ARRAY_NORMAL] = nrm
+		arrays[Mesh.ARRAY_COLOR] = gc
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(0, glass_material())
+		zone.custom_meshes.append({"mesh": mesh, "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": gv.size() / 3, "shadow": false, "name": "SawGlass_%d_%d" % [roundi(centre.x), roundi(centre.z)]})  # no shadow: the moon shines through
+
+static func _quad(v: PackedVector3Array, c: PackedColorArray, xa: float, xb: float, ya: float, yb: float, z: float, col: Color) -> void:
+	v.append_array([Vector3(xa, ya, z), Vector3(xb, ya, z), Vector3(xb, yb, z), Vector3(xa, ya, z), Vector3(xb, yb, z), Vector3(xa, yb, z)])
+	for j in 6:
+		c.append(col)
+
+static var _glass: StandardMaterial3D
+
+# Dirty glass: see-through, seen from both sides, no gloss and no reflections.
+static func glass_material() -> StandardMaterial3D:
+	if _glass == null:
+		_glass = StandardMaterial3D.new()
+		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_glass.vertex_color_use_as_albedo = true
+		_glass.vertex_color_is_srgb = true
+		_glass.roughness = 0.9
+		_glass.metallic = 0.0
+		_glass.metallic_specular = 0.0
+	return _glass
+
+# A plain partition wall between two items under one sawtooth roof reaches up to the slope's underside.
+static func partition_fill(zone: Depot6Zone, r: Dictionary, zw: float, tt: Dictionary, cfg: Dictionary) -> void:
+	var t := float(cfg["roofFlatT"])
+	var rise := float(cfg["saw"]["rise"])
+	var p: float = tt["pitch"]
+	var f := (zw - float(r["z0"])) / p
+	var i := clampi(floori(f + 0.02), 0, int(tt["n"]) - 1)
+	var za: float = float(r["z0"]) + i * p
+	var yu: float = float(r["h"]) + (rise - t) * clampf((zw - za) / p, 0.0, 1.0)
+	if f - roundf(f) < 0.02 and absf(f - roundf(f)) < 0.02 and roundi(f) > 0:  # exactly under a glazing line: the lower tooth's full height
+		yu = float(r["h"]) + rise - t
+	if yu - float(r["h"]) < 0.1:
+		return
+	var T: float = r["T"]
+	zone.box(float(r["x0"]) + T, float(r["x1"]) - T, float(r["h"]), yu - 0.02, zw - T * 0.5, zw + T * 0.5, "concrete", false)
 
 static func _gable(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary) -> void:
 	var w: float = r["x1"] - r["x0"]
