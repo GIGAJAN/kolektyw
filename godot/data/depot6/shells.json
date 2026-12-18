@@ -74,7 +74,7 @@
     ]
   },
   "roofFlatT": 0.25,
-  "saw": { "pitch": 6, "rise": 2.5, "glassT": 0.06 },
+  "saw": { "pitch": 6, "rise": 2.5, "glassT": 0.06, "kerbH": 0.35, "mullionEvery": 1.2, "mullionW": 0.06, "mullionD": 0.10, "beamH": 0.12, "transomH": 0.06, "valleyBeamH": 0.45, "brokenShare": 0.08, "sheetShare": 0.06, "glassAlpha": 0.5, "seed": 578 },
   "gableRise": 3,
 
   "noPilasters": [["odlewnia", "N"], ["odlewnia", "S"]],
