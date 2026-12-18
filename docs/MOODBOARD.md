@@ -491,6 +491,14 @@ damp, hush, rust, patience, greedy, cosy, lonely, tired humour, cold breath, war
 - Bright, saturated colours (the only bright things are fire and a flashlight).
 - **Tsarist or parade-ground uniforms** for the guards: tall flared caps, coloured bands, gilt shoulder
   boards, rows of brass buttons. It reads as *The Nutcracker*, not the 1990s.
+- **Tiled textures that show as tiles.** Never build a texture as a small square stamped over and over
+  (a grid of the same stains, cracks or bricks every metre or two). Treat the object as a whole: one
+  wall, one wagon, one building, one floor is one piece, and its look follows that piece's shape and
+  story: dirt rises from the ground, soot gathers under the eaves, rust runs down from bolts, paint
+  wears at edges and where hands touch. A calm base pattern (bricks, boards) may repeat underneath,
+  but the wear, stains and colour changes on top are laid out over the whole object (by world
+  position or for that one object), so no seam or repeat is visible. If a repeat shows, it is a bug.
+  Good examples: the depot 6 brick walls (#501) and the VL10 painted as one smooth sheet (#494).
 
 ## 🛰️ The space elevator
 
