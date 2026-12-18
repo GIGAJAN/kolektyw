@@ -9,8 +9,9 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const KINDS := ["ballast", "cinder", "asphalt", "dirt", "mud", "thicket", "allotment"]
-const TILES := {"grass_dull_tex": "js_grass_dull", "grass_dark_tex": "js_grass_dark", "grass_light_tex": "js_grass_light", "dirt_tex": "js_dirt",
-	"mud_tex": "js_mud", "ballast_tex": "js_ballast", "cinder_tex": "js_cinder", "asphalt_tex": "js_asphalt"}
+# palette colour -> shader uniform (the shader draws every kind itself, no tile textures)
+const COLORS := {"c_grass_dull": "GRASS_DULL", "c_grass_dark": "GRASS_DARK", "c_grass_light": "GRASS_LIGHT", "c_dirt": "DIRT",
+	"c_mud": "MUD", "c_ballast": "BALLAST", "c_cinder": "CINDER", "c_asphalt": "ASPHALT", "c_rust": "RUST"}
 
 static var on := false  # mirror of map_on (the headless renderer cannot read it back): read by the tests
 static var images := {}  # kind -> Image (L8)
@@ -22,8 +23,9 @@ static func material() -> ShaderMaterial:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = load("res://shaders/ground_wear.gdshader") as Shader
-		for k in TILES:
-			_mat.set_shader_parameter(k, load("res://materials/js/tex/%s.png" % TILES[k]))
+		var pal: Dictionary = (Palette.new().get_script() as GDScript).get_script_constant_map()
+		for k in COLORS:
+			_mat.set_shader_parameter(k, pal[COLORS[k]])
 		var sh: Dictionary = GameData.load_data("depot6/ground")["shader"]
 		for k in sh:
 			if not String(k).begins_with("_"):

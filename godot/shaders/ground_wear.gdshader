@@ -1,20 +1,23 @@
 // Depot 6 ground (#559): the look of every flat ground piece outside the halls comes from the GROUND MAP (one 8-bit
 // weight image per ground kind, built by scripts/depot6/depot6_ground_map.gd), not from the box colour, so stacked boxes
-// (grass plane, patches, road, path, ballast strip) read as one continuous ground. Kinds are calm 40 px/m tiles mapped in
-// WORLD space; a kind's edge is the map weight pushed around by hash noise and snapped to the texel grid (hard pixels,
+// (grass plane, patches, road, path, ballast strip) read as one continuous ground. NO tile textures: every kind is generated
+// here from world XZ with procedural noise on the 40 px/m texel grid. Detail is DARKER variation only (gaps, tufts, pores);
+// no texel may pass `light_cap` x its palette colour (no white specks). A kind's edge is the map weight pushed around by hash noise and snapped to the texel grid (hard pixels,
 // like floor_wear / wall_wear). Slow macro noise picks the grass shade and bald patches so nothing repeats.
 // Order (later wins): grass -> allotment/thicket grass -> works dirt -> mud -> ballast -> cinder -> asphalt.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform sampler2D grass_dull_tex : source_color, filter_nearest_mipmap, repeat_enable;
-uniform sampler2D grass_dark_tex : source_color, filter_nearest_mipmap, repeat_enable;
-uniform sampler2D grass_light_tex : source_color, filter_nearest_mipmap, repeat_enable;
-uniform sampler2D dirt_tex : source_color, filter_nearest_mipmap, repeat_enable;
-uniform sampler2D mud_tex : source_color, filter_nearest_mipmap, repeat_enable;
-uniform sampler2D ballast_tex : source_color, filter_nearest_mipmap, repeat_enable;
-uniform sampler2D cinder_tex : source_color, filter_nearest_mipmap, repeat_enable;
-uniform sampler2D asphalt_tex : source_color, filter_nearest_mipmap, repeat_enable;
+// palette colours (set from Palette by Depot6GroundMap, never typed here)
+uniform vec3 c_grass_dull : source_color;
+uniform vec3 c_grass_dark : source_color;
+uniform vec3 c_grass_light : source_color;
+uniform vec3 c_dirt : source_color;
+uniform vec3 c_mud : source_color;
+uniform vec3 c_ballast : source_color;
+uniform vec3 c_cinder : source_color;
+uniform vec3 c_asphalt : source_color;
+uniform vec3 c_rust : source_color;
 // ground map: weights 0..1, bilinear. Rect = min x, min z, 1/width, 1/depth (metres).
 uniform sampler2D map_ballast : filter_linear, repeat_disable;
 uniform sampler2D map_cinder : filter_linear, repeat_disable;
@@ -27,8 +30,8 @@ uniform vec4 map_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float map_on = 0.0; // 0 = no map (plain grass), set by Depot6GroundMap.install()
 
 uniform float texels_per_m = 40.0;
-uniform float tile_m = 4.0;
-uniform float ballast_tile_m = 3.2;
+uniform float light_cap = 1.08; // brightest texel vs the kind's palette colour
+uniform float ballast_cell = 12.0; // cells per metre (~8 cm stones)
 uniform float roughness = 0.92;
 uniform float specular = 0.15;
 uniform float rag = 0.6;
@@ -72,11 +75,76 @@ float cut(float w, float n) {
 	return step(0.5, w + (n - 0.5) * rag);
 }
 
+vec3 cellular(vec2 p) { // x = nearest, y = second nearest distance, z = hash of the nearest cell
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	float d1 = 9.0;
+	float d2 = 9.0;
+	float id = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			vec2 o = vec2(hash12(i + g), hash12(i + g + 17.0));
+			float d = length(g + o - f);
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+				id = hash12(i + g + 41.0);
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	return vec3(d1, d2, id);
+}
+
+float fbm2(vec2 p) {
+	return 0.65 * vnoise(p) + 0.35 * vnoise(p * 2.3 + 7.0);
+}
+
+// kind: 0 grass (base = chosen shade), 1 dirt, 2 mud, 3 ballast, 4 cinder, 5 asphalt. Returns the colour for this texel.
+vec3 ground_kind(int kind, vec3 base, vec2 sn) {
+	vec2 t = floor(sn * texels_per_m);
+	float h = hash12(t);
+	float tone = 1.0;
+	if (kind == 0) {
+		tone = 1.0 + 0.04 * (fbm2(sn * 3.0) - 0.5) * 2.0 - 0.06 * hash12(t + 5.0);
+		vec3 cl = cellular(sn * 3.5); // tufts: dark cores
+		tone *= 1.0 - 0.14 * smoothstep(0.55, 0.15, cl.x) * step(0.35, cl.z);
+		tone *= 1.0 - 0.17 * step(hash12(vec2(t.x, floor(t.y * 0.5)) + 31.0), 0.06); // short dark blades
+	} else if (kind == 1) {
+		tone = 1.0 + 0.03 * (fbm2(sn * 2.5) - 0.5) * 2.0;
+		tone *= 1.0 - 0.1 * step(0.55, fbm2(sn * 7.0 + 3.0)) * step(0.5, h);
+		tone *= 1.0 - 0.2 * step(h, 0.025); // darker pebbles
+		tone *= 1.0 - 0.07 * step(vnoise(sn * vec2(1.4, 0.35) + 9.0), 0.3); // faint ruts
+	} else if (kind == 2) {
+		tone = 0.82 + 0.2 * fbm2(sn * 2.6 + 4.0) - 0.04 * hash12(t + 2.0);
+		tone *= 1.0 - 0.15 * step(0.62, fbm2(sn * 5.0 + 1.0));
+	} else if (kind == 3) {
+		vec3 cl = cellular(sn * ballast_cell);
+		tone = 0.93 + 0.15 * cl.z - 0.03 * hash12(t + 8.0); // stones +-8%
+		tone *= 1.0 - 0.22 * step(cl.y - cl.x, 0.09); // dark gaps
+	} else if (kind == 4) {
+		tone = 1.0 - 0.07 * hash12(t + 3.0) + 0.02 * (vnoise(sn * 4.0) - 0.5);
+		vec3 cl = cellular(sn * 5.0);
+		tone *= 1.0 - 0.2 * step(cl.x, 0.22) * step(0.5, cl.z); // clinker lumps
+	} else {
+		tone = 1.0 - 0.06 * hash12(t + 6.0) + 0.06 * (vnoise(sn * 1.3 + 2.0) - 0.5);
+		vec3 cl = cellular(sn * 0.8);
+		tone *= 1.0 - 0.4 * step(cl.y - cl.x, 0.02) * step(0.5, vnoise(sn * 0.7 + 13.0)); // thin cracks
+	}
+	vec3 col = base * min(tone, light_cap);
+	if (kind == 4) {
+		col = mix(col, c_rust, 0.8 * step(hash12(t + 99.0), 0.006)); // sparse rust specks
+	}
+	return col;
+}
+
 void fragment() {
 	vec2 xz = w_pos.xz;
 	vec2 sn = floor(xz * texels_per_m) / texels_per_m; // texel grid: hard edges
-	vec2 uv = xz / tile_m;
-	vec3 grass = texture(grass_dull_tex, uv).rgb;
+	int kind = 0;
+	vec3 base = c_grass_dull;
 
 	if (map_on > 0.5) {
 		vec2 q = (xz - map_rect.xy) * map_rect.zw;
@@ -93,49 +161,55 @@ void fragment() {
 		float dark = max(step(gn, grass_dark_below), cut(w_thicket, edge_noise(sn, 1.0)));
 		float light = step(grass_light_above, gn) * (1.0 - dark);
 		light = max(light, cut(w_allot, edge_noise(sn, 2.0)) * (1.0 - dark));
-		vec3 col = grass;
 		if (dark > 0.5) {
-			col = texture(grass_dark_tex, uv).rgb;
+			base = c_grass_dark;
 		} else if (light > 0.5) {
-			col = texture(grass_light_tex, uv).rgb;
+			base = c_grass_light;
 		}
 
-		// bald dirt patches in open grass (never in thickets)
+		// bald dirt patches in open grass (never in thickets): ragged, 2-octave noise threshold
 		float bn = 0.65 * vnoise(sn / bald_scale + 11.3) + 0.35 * vnoise(sn / (bald_scale * 0.31) + 5.9);
-		float bald = step(bald_threshold, bn) * step(w_thicket, 0.3);
-		if (bald > 0.5) {
-			col = texture(dirt_tex, uv).rgb;
+		bn += (vnoise(sn * 3.1 + 2.0) - 0.5) * 0.14 + (hash12(floor(sn * texels_per_m) + 6.0) - 0.5) * 0.04;
+		if (bn > bald_threshold && w_thicket <= 0.3) {
+			kind = 1;
+			base = c_dirt;
 		}
 		// works yards, paths, door fans: trodden dirt; with the odd darker mud patch inside it
 		if (w_dirt > 0.02 && cut(w_dirt, edge_noise(sn, 3.0)) > 0.5) {
-			col = texture(dirt_tex, uv).rgb;
+			kind = 1;
+			base = c_dirt;
 			float pm = 0.6 * vnoise(sn / puddle_mud_scale + 21.0) + 0.4 * vnoise(sn / (puddle_mud_scale * 0.3) + 4.0);
 			if (pm > puddle_mud_threshold) {
-				col = texture(mud_tex, uv).rgb;
+				kind = 2;
+				base = c_mud;
 			}
 		}
 		if (w_mud > 0.02 && cut(w_mud, edge_noise(sn, 4.0)) > 0.5) {
-			col = texture(mud_tex, uv).rgb;
+			kind = 2;
+			base = c_mud;
 		}
 		// ballast: sparser where the thicket has grown over old tracks
 		float bw = w_ballast - w_thicket * weed_cut;
 		if (w_ballast > 0.02 && cut(bw, edge_noise(sn, 5.0)) > 0.5) {
-			col = texture(ballast_tex, xz / ballast_tile_m).rgb;
+			kind = 3;
+			base = c_ballast;
 		}
 		// cinder shoulder, then asphalt whose edge crumbles into it
 		if (w_cinder > 0.02 && cut(w_cinder, edge_noise(sn, 6.0)) > 0.5) {
-			col = texture(cinder_tex, uv).rgb;
+			kind = 4;
+			base = c_cinder;
 		}
 		if (w_asphalt > 0.02 && cut(w_asphalt, edge_noise(sn, 7.0)) > 0.5) {
-			col = texture(asphalt_tex, uv).rgb;
+			kind = 5;
+			base = c_asphalt;
 		}
-		grass = col;
 	}
 
-	// slow macro tone: two unrelated scales never line up
+	vec3 col = ground_kind(kind, base, sn); // only the winning kind is evaluated
+	// slow macro tone: two unrelated scales never line up; stays under the light cap
 	float m = 0.5 * (vnoise(sn / macro_scale + 1.7) + vnoise(sn / (macro_scale * 1.63) + 9.1)) - 0.5;
-	grass *= 1.0 + m * 2.0 * macro_amount;
-	ALBEDO = grass;
+	col *= 1.0 + min(m * 2.0 * macro_amount, 0.02);
+	ALBEDO = col;
 	ROUGHNESS = roughness;
 	METALLIC = 0.0;
 	SPECULAR = specular;

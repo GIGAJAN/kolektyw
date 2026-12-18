@@ -21,6 +21,8 @@
     "bald_threshold": 0.74,
     "weed_cut": 0.45,
     "puddle_mud_scale": 4.0,
-    "puddle_mud_threshold": 0.78
+    "puddle_mud_threshold": 0.78,
+    "light_cap": 1.08,
+    "ballast_cell": 12.0
   }
 }
