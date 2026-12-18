@@ -128,18 +128,12 @@ func _crack(img: Image, x: float, y: float, steps: int, dark: Color, lite: Color
 			dy = 0.2 + _rnd()
 			dx = (_rnd() - 0.5) * 2.0
 
-# Concrete slabs: recessed joints, grain, chips and pits (depotRoad createSlabRoad). Cracks, oil and soot streaks are NOT painted
-# here (#588): shaders/surface_wear.gdshader lays them out by world position, so they never repeat every 4 m.
-func _slabs(img: Image, base: Color, slab: int, _cracks: int, k: float) -> void:
+# Concrete slabs, CALM (#599): grain, chips and pits only. The slab joints used to be painted here every 2 m, which made a big dark
+# grid on yards, ceilings and plaster walls. Now shaders/surface_wear.gdshader lays real slab joints out by world position
+# (staggered rows, some missing) on horizontal surfaces of concrete, and plaster / concrete walls stay joint-free. `slab` stays in
+# the KINDS table only as documentation of the old size.
+func _slabs(img: Image, base: Color, _slab: int, _cracks: int, k: float) -> void:
 	_grain(img, base, 0.1)
-	for y in N:
-		for x in N:
-			var px := x % slab
-			var py := y % slab
-			if px == 0 or py == 0:
-				img.set_pixel(x, y, base.darkened(0.45))
-			elif px == 1 or py == 1:
-				img.set_pixel(x, y, base.lightened(0.1))
 	for i in int(70 * k):  # chips and pits
 		_blend(img, int(_rnd() * N), int(_rnd() * N), base.lightened(0.18) if _rnd() < 0.5 else base.darkened(0.3), 0.8)
 
@@ -214,7 +208,8 @@ func _gravel(img: Image, base: Color) -> void:
 		_blob(img, cx + 1, cy + 1, r, r * 0.8, base.darkened(0.55), 0.8)  # shadow
 		_blob(img, cx, cy, r, r * 0.8, c, 1.0)
 
-# Boards 16 px (0.4 m) wide with dark gaps, grain lines, knots, nails every 64 px (crateTexture/floorTexture).
+# Boards 16 px (0.4 m) wide with soft dark gaps, grain lines and a few knots (crateTexture/floorTexture). #599: no butt joints and no
+# nail heads here: they sat on the same 64 px grid in every tile, so each sleeper and crate showed the same pale specks and cuts.
 func _boards(img: Image, base: Color, k: float) -> void:
 	for x in N:
 		var bi := x / 16
@@ -222,20 +217,14 @@ func _boards(img: Image, base: Color, k: float) -> void:
 		for y in N:
 			var c := base * shade * (1.0 + (_rnd() - 0.5) * 0.08)
 			if x % 16 == 0:
-				c = base.darkened(0.5)
+				c = base.darkened(0.32)
 			elif x % 16 == 1:
-				c = c.lightened(0.08)
-			if y % 64 == 0 and x % 16 > 2:
-				c = base.darkened(0.45)  # butt joint
+				c = c.lightened(0.05)
 			img.set_pixel(x, y, c)
 	for i in 70:  # long grain lines
 		_streak(img, int(_rnd() * N), int(_rnd() * N), 10 + _rnd() * 40, 1, 0.25, base.darkened(0.35))
-	for i in 5:  # knots
+	for i in 3:  # knots
 		_blob(img, _rnd() * N, _rnd() * N, 2 + _rnd() * 2, 3 + _rnd() * 3, base.darkened(0.5), 0.8)
-	for bx in N / 16:
-		for ny in N / 64:
-			_blend(img, bx * 16 + 4, ny * 64 + 5, base.lightened(0.3), 1.0)  # nail heads
-			_blend(img, bx * 16 + 11, ny * 64 + 5, base.lightened(0.3), 1.0)
 	# stains, wear and streaks: surface_wear.gdshader by world position (#588)
 
 func _dirt(img: Image, base: Color) -> void:

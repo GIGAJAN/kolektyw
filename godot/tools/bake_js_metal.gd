@@ -110,28 +110,40 @@ func _planks(img: Image, base: Color) -> void:
 					c = c.darkened(0.3)
 			img.set_pixel(x, y, c)
 
-# Dark painted steel plates 64 x 32 px with recessed joints and rivets, light chips on the paint.
+# Dark painted steel plates (#599): big sheets with ONE seam per plate, not a 64 x 32 px grid. Rows are 72 / 64 / 64 / 56 px (1.8 / 1.6 /
+# 1.6 / 1.4 m) and every row has its own vertical seams (two per 6.4 m), so no seam lines up with the next row and no regular
+# panel grid shows on a container, crate or coach side. Seams are low contrast (one dark texel and one light texel), a few rivets
+# sit beside the vertical ones. Rust and dirt come from the shader by world position.
+const PLATE_ROWS := [0, 72, 136, 200]
+const PLATE_SEAMS := [[40, 168], [112, 224], [8, 136], [72, 188]]  # per row: x of the vertical seams
+
 func _plates(img: Image, base: Color) -> void:
 	for y in N:
+		var row := 0
+		for r in PLATE_ROWS.size():
+			if y >= PLATE_ROWS[r]:
+				row = r
+		var ry: int = y - PLATE_ROWS[row]
 		for x in N:
 			var c := base * (1.0 + (_rnd() - 0.5) * 0.1)
-			var px := x % 64
-			var py := y % 32
-			if px == 0 or py == 0:
-				c = c.darkened(0.4)
-			elif px == 1 or py == 1:
-				c = c.lightened(0.1)
-			elif (px == 4 or px == 60) and py % 8 == 4:
-				c = c.lightened(0.22)  # rivet
+			var dx := N  # distance to the nearest vertical seam, right side (dr) is where the highlight sits
+			var dr := N
+			for sx in PLATE_SEAMS[row]:
+				dr = mini(dr, posmod(x - int(sx), N))
+				dx = mini(dx, mini(posmod(x - int(sx), N), posmod(int(sx) - x, N)))
+			if ry == 0 or dr == 0:
+				c = c.darkened(0.26)
+			elif ry == 1 or dr == 1:
+				c = c.lightened(0.06)
+			elif dx == 4 and ry % 12 == 6:
+				c = c.lightened(0.16)  # rivet
 			img.set_pixel(x, y, c)
 
+# Plain painted sheet (js_rust): grain only. #599: it had a dark line every 1.6 / 3.2 m, a grid on every rust box and container.
 func _plain(img: Image, base: Color) -> void:
 	for y in N:
 		for x in N:
-			var c := base * (1.0 + (_rnd() - 0.5) * 0.14)
-			if (y % 64 == 0) or (x % 128 == 0):
-				c = c.darkened(0.35)
-			img.set_pixel(x, y, c)
+			img.set_pixel(x, y, base * (1.0 + (_rnd() - 0.5) * 0.14))
 
 func _blend(img: Image, x: int, y: int, c: Color, a: float) -> void:
 	x = posmod(x, N)

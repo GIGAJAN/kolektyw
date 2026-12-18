@@ -11,6 +11,10 @@ static var _materials := {}  # palette constant name -> shared StandardMaterial3
 static var _palette := {}
 static var _map := {}  # DEPOT6 block of data/wear_materials.json
 
+# Brick colours whose wall shader (bricks drawn on the face) turns into a tile scrap on a narrow box (#599): door jambs, lintels, trims.
+const THIN_FLAT := ["BRICK_RED", "BRICK_DARK", "BRICK_SOOT", "BRICK_LIGHT", "SILICATE", "SILICATE_DARK", "SILICATE_LIGHT"]
+const THIN := 0.15  # a box thinner than this on any axis gets the plain palette colour instead of a brick texture
+
 var cell := 40.0  # chunk size in metres; 0 = one chunk per colour (small groups, huge ground plane)
 var remap := {}  # palette name -> "ps1:<name>", set while hall props are built (interiors.json "ps1")
 var prop_pt := Vector2(INF, INF)  # while set, wear variants are picked once per prop from this point (#466)
@@ -253,6 +257,8 @@ func _grow(b: Dictionary, lo: Vector3, hi: Vector3) -> void:
 
 # Axis-aligned box. The bottom face is skipped when the box stands on the ground (nobody sees it).
 func box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, colour: String) -> void:
+	if colour in THIN_FLAT and minf(minf(x1 - x0, z1 - z0), y1 - y0) < THIN:
+		colour = "flat:" + colour
 	prism(PackedVector2Array([Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]), y0, y1, colour)
 
 # Vertical prism over a CONVEX footprint (x, z points in order, either winding): boxes, strips, round tanks.

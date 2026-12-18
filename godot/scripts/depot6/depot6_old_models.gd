@@ -80,6 +80,21 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 	return {"node": node, "colliders": (data["colliders"] as Array).size(), "rect": Rect2(pos.x - half.x, pos.z - half.z, half.x * 2.0, half.z * 2.0),
 		"scale": Vector2(sx, sz), "meshes": meshes, "boxes": boxes}
 
+# The old models were exported with the old 1.5 m tiles (res://materials/tex/<name>.png, baked dirt, they repeat and show seams, #599).
+# Swap each of them for the shared wear material named in data/wear_materials.json DEPOT6 "oldTiles" (a "js:" shader material, or
+# "flat:<PALETTE>" for small trim kinds). UV-mapped textures embedded in the glb (signs, labels) stay: they are drawn for that object.
+static func _retex(mat: Material) -> Material:
+	var sm := mat as StandardMaterial3D
+	if sm == null or sm.albedo_texture == null:
+		return mat
+	var tp := sm.albedo_texture.resource_path
+	if not tp.begins_with("res://materials/tex/"):
+		return mat
+	var to: Variant = Depot6Merge._d6().get("oldTiles", {}).get(tp.get_file().get_basename())
+	if to == null:
+		return mat
+	return Depot6Merge.material(String(to))
+
 # The glb is ~1100 small meshes: far too many draw calls. All of them go into ONE mesh with one surface per material,
 # already turned and stretched (xf), the mesh node sits at the body's centre `pos` (Godot measures the distance switch to the node's origin). Returns the number of surfaces (= draw calls). The glb's own nodes are freed by the caller.
 static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, cfg: Dictionary) -> int:
@@ -99,7 +114,7 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
 			var mi := n as MeshInstance3D
 			for s in mi.mesh.get_surface_count():
-				var mat := mi.get_active_material(s)
+				var mat := _retex(mi.get_active_material(s))
 				if not tools.has(mat):
 					var st := SurfaceTool.new()
 					st.begin(Mesh.PRIMITIVE_TRIANGLES)

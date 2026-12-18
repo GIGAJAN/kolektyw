@@ -539,7 +539,7 @@
   "tagColorC": "PAINT_GREEN_FADED",
   "tagColorD": "GUARD_RIBBON",
   "kinds": {
-   "js_concrete": {
+   "js_concrete": {"jointStrength": 1.0, "jointSlabW": 4.5, "jointSlabD": 2.5, "jointKeep": 0.55, "jointAlpha": 0.35, 
     "seed": 11,
     "darkStrength": 1.0,
     "darkAmount": 0.2,
@@ -563,7 +563,7 @@
     "mossStrength": 0.0,
     "tone": 1.0
    },
-   "js_concrete_dark": {
+   "js_concrete_dark": {"jointStrength": 1.0, "jointSlabW": 4.5, "jointSlabD": 2.5, "jointKeep": 0.55, "jointAlpha": 0.35, 
     "seed": 12,
     "darkStrength": 1.0,
     "darkAmount": 0.16,
