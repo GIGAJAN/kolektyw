@@ -16,7 +16,7 @@
 
 ---
 
-> **🛠️ The game now lives in [`godot/`](godot/) (Godot 4.8).** That is the only active project. The browser version below (JS + Three.js in `src/`) is an **archive, kept for reference**: it still runs at the link above, but nothing new is built in it. **[⬇️ Download the newest version (Windows)](https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip)**, unzip it and run `zlomiarz.exe`. The link always gives the latest build of `main`.
+> **🛠️ The game lives in [`godot/`](godot/) (Godot 4.8).** That is the only active project. The old browser version (JS + Three.js in `src/`) is an **archive, kept for reference**. **[⬇️ Download the newest version (Windows)](https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip)**, unzip it and run `zlomiarz.exe`. The link always gives the latest build of `main`.
 
 ## 🔥 What is Złomiarz?
 
@@ -48,7 +48,7 @@ Everyone else is leaving by train, by bus or across the border. **You're leaving
   </tr>
 </table>
 
-<sub>Screenshots of the archived browser version (taken by <code>tests/smoke.mjs</code>).</sub>
+<sub>Screenshots of the archived browser version (taken by <code>tests/smoke.mjs</code>). The Godot version looks different: newer screenshots are welcome.</sub>
 
 ## 🔁 The loop
 
@@ -56,109 +56,61 @@ Everyone else is leaving by train, by bus or across the border. **You're leaving
   <img src="docs/img/core-loop.svg" alt="The core loop: plan, raid, extract, process, sell, upgrade" width="85%">
 </p>
 
-## 🎮 What the browser version had (archive)
+## 🎮 What already works (Godot version)
 
-Everything below describes the **archived browser version**, the reference for what the Godot version is catching up to (order: [`docs/GODOT_GAMEPLAY_PLAN.md`](docs/GODOT_GAMEPLAY_PLAN.md)). Open **https://gigajan.github.io/kolektyw/**. It runs in the browser with nothing to install, and your game **saves itself** (autosave when you come home and after selling).
+The game is built in **Godot 4.8** in [`godot/`](godot/). What you can play today in the [Windows download](https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip):
 
-### Goal
-Build the **space elevator** in your courtyard: six stages (foundation, tower, power, tether, control electronics, launch), each needing specific metals and, at the end, money. Every stage is visible in the courtyard. What happens at the top is for you to find out.
-
-### Places
-| Place | Tier | What's there | Dangers |
-|---|---|---|---|
-| 🏚️ **Boiler house** | 1 | Your first raid: side rooms full of cable, and a yard with your car | None, it's where you learn |
-| 🐄 **Kolkhoz barn** | 1 | A **new generated building every raid** (seeded, so a good map can be repeated) | Stray dogs in the dark |
-| 🏢 **Panel block** | 1 | Wiring torn from walls, old TVs and fridges | Residents hear every step and call the militia |
-| ☎️ **Telephone exchange** | 2 | Relay halls, trays of thin phone cable | Darkness, rotten floors |
-| 🚂 **Railway depot (night)** | 3 | Catenary wire, motors | A drunk OKT watchman and his dog. He'd rather take a bribe than do paperwork |
-| 📡 **Radar base** | 4 | Military boards with gold and palladium | Soldiers on patrol, mines, radiation |
-
-Across all places: **live wires and fuse boxes**, locked gates, a **noise meter**, a weight-limited bag, a wristwatch, a draining flashlight battery and nightfall. If you're caught or stay too long, you escape but **drop about half of your bag**.
-
-### Home
-| | Already in the game |
+### 🔦 Raids
+| | |
 |---|---|
-| 🔥 **Stove** | Rusty barrel, then brick stove, then a smelting furnace (levels 1-3). Burning is fast and smoky |
-| 🔪 **Stripping bench** | Knife, hand stripper, motorised stripper. A timing minigame gives **bright copper**, which pays best |
-| 🔧 **Electronics bench** | Screwdriver to full repair bench. A dismantling minigame: screws, desoldering, sorting parts |
-| 🧪 **Chemical lab** | Plastic tubs, glass set, fume hood. A recipe minigame with a notebook to recover precious metals |
-| ⚡ **Generator** | Petrol and diesel generators power the electric stations |
-| 🗺️ **Map** | On the cellar wall: pick your raid. Locked places tell you which vehicle you need |
-| 🚗 **Garage** | **Rower** (bicycle), **Łada 2105**, **Furgon UAZ**: more bag capacity and farther places |
-| 🛰️ **Courtyard** | The elevator build site: donate metal to a stage, watch it grow |
+| 🗺️ **Map on the cellar wall** | Pick where to go. Travel takes game time; some pins open only with the right vehicle |
+| 🚂 **The railway depot (night)** and **Depot 6** | Night-only places (the map won't let you go between 4:00 and 21:00). Depot 6 is the new, bigger depot: brick halls, tracks, a VL10 locomotive, sodium street lamps, a bike as the way out |
+| 🏚️ **Test building** | The small first raid: cables on the walls and things on the floor |
+| 🧲 **Loot** | Look at it and press `E`. Wall cables are torn off by holding `E` (noisy!). Everything weighs something, and the bag has a weight limit |
+| ⏱️ **Raid timer** | A raid lasts 30 minutes of game time and ends 20 minutes before dawn. Reach your vehicle in time and you keep the whole bag; if time runs out you lose part of it |
+| 💂 **The guard and his dog** (Depot 6) | The guard patrols, notices you, checks, chases and searches. If he catches you there is a cuffing scene. The dog smells and hears you, barks and sends the guard to check |
+| 👁️ **Stealth** | A **noise bar** and **the drunk's eye** (how visible you are): light, lamps, your own torch, crouching and the floor under your feet all count. Hold `Q` to throw a stone and lure a guard to the noise |
+| 🧗 **Movement** | Walk, sprint with stamina, crouch, slide, jump, lean round corners, climb ladders, pull yourself up onto ledges (up to 1.8 m) and **vault low walls** (but never grab a thin rail) |
 
-### Tools
-Bolt cutters (locked gates), angle grinder (thick cable), insulated gloves (live cable) and a voltage tester (shows which cable is live). Bought in the cellar's upgrade shop. You also **inspect cable with `F`** to see whether the core is copper, aluminium or steel.
+### 🔥 The cellar
+Barrel **stove** (burn cable to metal, but smoke raises **Heat**), **stripping bench** with a timing minigame, **bed** (sleep until a chosen hour), **radio** (news that moves prices), **stash** shelf, **phone** on the wall and the **space elevator panel**. The **world clock** runs: day and night, new prices at midnight. If Heat gets too high, the **militia raid your cellar** and take part of your stash.
 
-### Money
-| | Already in the game |
-|---|---|
-| 💰 **Scrapyard (skup złomu)** | Daily prices with a price board and history. Selling a lot lowers the price |
-| 📻 **Radio** | News events that move prices. Some are false rumours |
-| 💍 **Pawnshop** | Valuables, with haggling |
-| 🕶️ **Shady garage buyer** | Pays more, sometimes short-weighs you |
-| 📋 **Special orders and reputation** | The scrapyard owner asks for specific metals by a deadline. Reputation gives better prices |
-| 💎 **Rare metals** | Silver, gold, palladium: sold in grams, with limited demand |
+### 💰 Money
+The **scrapyard** with daily prices, the **pawnshop** and **Wiktor's shady garage** (pays more, sometimes short-weighs you), all reached by **phone** from the cellar. Wiktor also sells vehicles: **bicycle → Łada 2105 → UAZ van**; a bigger vehicle carries more and reaches farther places.
 
-### Feel
-- 🔊 **Sound and music:** everything is generated in code. 3D footsteps, the guard's keys, dogs, wind, a crackling fire, radio static, and a quiet score. `M` mutes sound, `N` toggles music.
-- 🕹️ **Retro look:** a low-res, dithered PS1-style picture with fog (can be switched off in settings).
-- 🧭 **Title screen, pause menu, settings and credits:** continue or start a new game, volume sliders, mouse sensitivity, invert Y, retro switch.
+### 🛰️ The goal
+The **space elevator** in the courtyard of your panel block: put metal and money into its stages and watch it grow.
 
-### Heat and the militia
-🌡️ **Heat** is the neighbours' suspicion. Burning smoke, the shady buyer, chemistry-lab fumes and elevator stages all raise it (the brick stove halves the smoke), and it cools each night. At 75 or more, the **militia raid your cellar** when you come home and confiscate 25-60% of your stored scrap. Locked cabinets (storage level 3) protect precious metals. The radio warns you from Heat 50, and a police scanner from 35.
+### 👥 Play with friends (up to 3)
+Pause → **Gra ze znajomymi**. One of you sets up a room, the others join by the host's address.
+- **Joint raid:** everyone votes for where to go and waits for the others before leaving.
+- **Shared cellar:** the host's save is everyone's cellar (money, metal, stash, elevator). A friend's own save comes back when they leave.
+- **Shared loot:** a piece one of you picks up is gone for everybody; things you drop show up for the others.
+- **Boost:** stand on a crouching friend's back to reach a higher ledge.
 
-### Not built
-Ideas we left out: catalytic converters, the abandoned hospital, winter weather. See the [game design](docs/GAME_DESIGN.md).
+Details: [`docs/GODOT_MULTIPLAYER.md`](docs/GODOT_MULTIPLAYER.md).
 
-### 👥 Play with friends
-Up to 3 people, each in their own browser. Pause (`Esc`) → **Gra ze znajomymi**.
-1. One of you picks **Załóż pokój** and gets a 4-letter code, e.g. `KXQP`.
-2. The others type the code and pick **Dołącz**.
-3. When you're in the same place you see each other (a figure with a name). In a random building you all get the same building, and a cable one of you picks up is gone for the others.
-4. **The cellar is shared: it's your hub.** You all play on the host's save: one storage, one pile of money, the same upgrades, tools and space elevator. Whatever anyone brings home lands in the same cellar. A friend's own save is left alone and comes back when they leave the room.
-
-The raid bag and the guards are separate for each player. It works browser to browser (WebRTC via [PeerJS](https://peerjs.com)); PeerJS's free public server is only used so the browsers can find each other.
-
-### Controls
+### Controls (change them in Settings)
 | Key | Action |
 |---|---|
 | `W` `A` `S` `D` | Walk |
-| `Shift` | Run (loud!). Uses stamina: run dry and you can't sprint for a while, and you pant (guards hear it). A heavy bag slows you down |
-| Mouse | Look around (or drag, if the mouse can't be captured) |
-| `F` | Pick up / use / talk / drive home / ride the elevator |
-| `R` | Inspect a cable: cut the end and look at the core |
-| `C` | Crouch / stand up: slower, much quieter, harder to see (watch the light gem at the bottom) |
-| `V` | Lie down / get up: crawl very slowly and almost silently. You fit under the depot's wagons, and in their shadow a guard walks right past (getting up needs room above you) |
-| `F` at a ladder | Grab it, then `W` climbs up and `S` climbs down. The depot wagons have one at the end: from the roof you see far, but against the sky you're easier to spot. Walking off the roof is a 3.6 m fall |
-| `F` at a window or low fence | Climb through / over it (under a second, a bit noisy). Generated buildings have broken windows in some outside walls, and their yards a low plank fence |
-| `F` at a door | Open / close it. Hinges creak (neighbours and soldiers hear it); crouched (`C`) you open it slowly and quietly. A closed door blocks eyes; a soldier who saw a door shut and later sees it open comes to check |
-| `F` at a wardrobe, locker or wagon door | Hide inside: you peek out through a crack and guards walk past. Panting still gives you away, and a dog can smell you. `F` or any walking key to step out (a small creak) |
-| `Space` | Jump: up onto crates and low things. Landing is loud. A fall from 2.5 m or more hurts your leg: you limp slower; the third bad fall in one raid sends you home |
-| `Alt` | Slow, quiet walk (quieter than walking, faster than crouching). Floors matter: glass, metal grating and puddles are loud, wood creaks, dirt and sand are quiet |
-| `L` | Flashlight on / off (buy a headlamp and coloured bulbs in the cellar shop, swap bulbs in the backpack). Off saves the battery, and guards only spot you when you are closer |
-| `Q` / `E` (hold) | Lean left / right to peek round a corner (your feet stay behind cover) |
-| `G` | Throw a sausage to the dog (depot) |
-| `Esc` | Pause menu, and close any screen |
-| `I` / `Tab` | Open the backpack: see what you carry, drop things you don't want |
-| `M` | Sound on/off |
-| `N` | Music on/off |
-| `T` / `Y` | Confirm the ride up when the elevator is finished (`N` or `Esc` to stay) |
+| `Shift` | Sprint, while you have breath |
+| `Space` | Jump; at a ledge or low wall: climb up / over |
+| `Ctrl` (hold) / `C` (toggle) | Crouch. While sprinting: slide |
+| `Alt` + direction | Lean round a corner |
+| `E` | Use: doors, loot, the map, a torch on the ground. Hold it to tear a cable |
+| `F` | Torch on / off |
+| `G` | Put the torch down (it keeps shining) |
+| `Q` (hold) | Throw a stone: hold longer to throw farther |
+| `X` (hold) | Show the ways out and how far they are |
+| `Tab` | Backpack |
+| `Esc` | Pause menu, close any screen |
 
-### 🧪 Debug links (for testers)
-Add these to the address. They only work with `?debug`, except `?newgame`.
+### Not built yet in Godot
+Other raid places (kolkhoz, panel block, telephone exchange, radar base), lying down and crawling, fall injuries, hiding in wardrobes, electronics and chemistry benches, special orders. The order is in [`docs/GODOT_GAMEPLAY_PLAN.md`](docs/GODOT_GAMEPLAY_PLAN.md) and [`docs/PLAYTEST_PLAN.md`](docs/PLAYTEST_PLAN.md).
 
-| Link | What it does |
-|---|---|
-| `?debug` | Shows a skip button (cellar to raid and back) |
-| `?debug&scene=<id>` | Start straight in a place: `cellar`, `building`, `depot`, `kolkhoz`, `panelBlock`, `phoneExchange`, `radarBase`, `courtyard` |
-| `&seed=<n>` | With `scene=kolkhoz`: repeat the same generated building |
-| `&elevator=<0-6>` | Set the elevator to that many finished stages |
-| `&rich` | 50 000 roubles and plenty of every metal the elevator needs |
-| `&ending` | In the courtyard: jump to the ending |
-| `?newgame` | Wipe the save and start fresh (works without `?debug`) |
-
-Example: `?debug&scene=courtyard&elevator=6&rich`.
+## 🗄️ The browser version (archive)
+Before Godot, the game was written in plain JavaScript with Three.js (`index.html`, `src/`). That version is an **archive, kept for reference only**: we read it to see how a place, a guard or a price worked, and port it to Godot. Nothing new is built in it. It still runs at **https://gigajan.github.io/kolektyw/** and its full feature list is in [`docs/GAME_DESIGN.md`](docs/GAME_DESIGN.md).
 
 ## 🖼️ Inspiration
 
@@ -196,27 +148,42 @@ Three friends who **don't write code** are learning to build a game together by 
 
 | Role | Owns |
 |---|---|
-| 🔦 **Raider** | The world, buildings, loot, dangers and extraction (`src/raid/`) |
-| 🔥 **Boss of the Cellar** | Home base, processing stations, upgrades, vehicles (`src/cellar/`) |
-| 💰 **Trader** | Scrapyard, metal prices, buyers, minigames (`src/market/`, `src/minigames/`) |
+| 🔦 **Raider** | Raids, places, loot, the raid HUD, the depot, guards and stealth |
+| 🔥 **Boss of the Cellar** | The cellar, its stations and screens, Heat and the militia |
+| 💰 **Trader** | The scrapyard, buyers, prices, minigames and their screens |
 
-## 🤖 How it was built
+Every issue and pull request carries the label of its area (`🔦 raider`, `🔥 cellar`, `💰 trader`), so you can see whose it is.
 
-Three friends and **Claude Code**. After the first playable loop we ran the rest as **waves**: a lead Claude (Opus) split each wave into issues, then **three Sonnet helpers worked in parallel**, one per role, each on its own branch and pull request. Every pull request had to pass an **automatic check** (the game loads in a headless browser, walks every place and fails on any red console error, and takes the screenshots above), and every change you can see or hear had to follow the **mandatory [moodboard](docs/MOODBOARD.md)**. After each wave the three of us played `main` and told the lead what felt wrong. The whole progress log is in [#66](https://github.com/GIGAJAN/kolektyw/issues/66); how we work is in [WORKFLOW.md](docs/WORKFLOW.md).
+## 🤖 How we work
+
+- **One issue, one branch, one pull request.** Nobody commits to `main` directly. A pull request says `Closes #<issue>` and has a "How to test" section.
+- **Review by playing.** Every change to `godot/` gets an automatic check: Godot's headless tests (`godot/test/`) run, and a Windows build of that pull request appears as a download (Actions → the `godot` run → Artifacts → `zlomiarz-windows`). Download it, play it, say what felt wrong.
+- **The moodboard is mandatory.** Everything you can see or hear follows [`docs/MOODBOARD.md`](docs/MOODBOARD.md).
+- **Conductor and orchestra.** The main Claude session reads the issue, decides and writes a short brief; cheaper Claude workers (in `.claude/agents/`) build it and open the pull request. A person says "merge" when it is good.
+
+The full process for people is in [`docs/WORKFLOW.md`](docs/WORKFLOW.md); the rules every Claude session follows are in [`CLAUDE.md`](CLAUDE.md). The progress log of the browser version's waves is in [#66](https://github.com/GIGAJAN/kolektyw/issues/66).
 
 ## 📚 Docs
 | Doc | What's inside |
 |---|---|
 | [Game design](docs/GAME_DESIGN.md) | The full idea: loop, locations, cables, cellar stations, market, minigames, the elevator |
-| [Roadmap and work split](docs/ROADMAP.md) | Milestones, folder layout, who builds what |
+| [Godot gameplay plan](docs/GODOT_GAMEPLAY_PLAN.md) | What gets built next in Godot, stage by stage |
+| [Playtest plan](docs/PLAYTEST_PLAN.md) | The current to-do order |
+| [Godot porting](docs/GODOT_PORTING.md) | How `godot/` is laid out, how to run the tests, how JS is ported |
+| [Multiplayer](docs/GODOT_MULTIPLAYER.md) | Rooms, the shared cellar, shared loot |
+| [Roadmap](docs/ROADMAP.md) | Milestones and the three roles |
 | [How we work](docs/WORKFLOW.md) | Branches, pull requests, reviewing, prompting Claude |
-| [The railway guard](docs/NPC_RAILWAY_GUARD.md) | The OKT watchman and his dog: looks, behaviour, every line he says |
-| [Moodboard](docs/MOODBOARD.md) | The look, sound and feeling of the game |
-| [Balance notes](docs/BALANCE.md) | Why the numbers are what they are: elevator stages, orders, reputation |
+| [Moodboard](docs/MOODBOARD.md) | The look, sound and feeling of the game (mandatory) |
+| [Balance notes](docs/BALANCE.md) | Prices, weights, why the numbers are what they are |
+| [Depot 6](docs/DEPOT6_BUILD.md) · [Overhead wires](docs/TRACTION.md) | The new depot and its catenary |
+| [The railway guard](docs/NPC_RAILWAY_GUARD.md) · [Railway worker](docs/NPC_RAILWAY_WORKER.md) · [NPC models](docs/NPC_MODEL_PIPELINE.md) | Characters: looks, behaviour, how their models are made |
+| [Stealth eye](docs/EYE_HUD.md) · [Acoustics](docs/ACOUSTICS.md) | Visibility indicator; echo and muffling |
+| [Test range](docs/TEST_RANGE.md) | Design of a debug place for testing movement, light and interaction |
+| [Handover](docs/HANDOVER.md) | Bugs we already paid for ("Traps") |
 | [CLAUDE.md](CLAUDE.md) | Rules that every Claude chat follows in this repo |
 
 ## 🛠️ Tech
-Plain HTML and JavaScript, with **[Three.js](https://threejs.org/)** loaded from a CDN. There's **no build step**: what's in the repo *is* the game, served by GitHub Pages. To run it locally, use `python3 -m http.server` in the repo folder and open `http://localhost:8000/`. Double-clicking `index.html` won't work, because browsers block modules over `file://`.
+**[Godot 4.8](https://godotengine.org/)** with GDScript only, and Godot's own physics. Tunable numbers (prices, weights, speeds) live in `godot/data/*.json`, colours only in `godot/scripts/palette.gd`. To run from source, open `godot/project.godot` in Godot 4.8. The newest Windows build of `main` is always at the [download link](https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip).
 
 ## 📸 Photo credits
 All photos are from [Wikimedia Commons](https://commons.wikimedia.org), resized and cropped.
