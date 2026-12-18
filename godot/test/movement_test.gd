@@ -24,6 +24,9 @@ func _initialize() -> void:
 	_box(Vector3(31.5, 1.5, 0), Vector3(2, 3, 10))             # wall beside the player: face at x = 30.5
 	_box(Vector3(50, 0.5, 0), Vector3(4, 1, 4))                # 1 m platform: its edge is at x = 52
 	_box(Vector3(60, 0.75, -3.5), Vector3(4, 1.5, 4)).set_meta("no_climb", true)  # a crate that is never grabbed
+	_box(Vector3(70, 0.6, -1.725), Vector3(4, 1.2, 0.25))       # 1.2 m low wall, 0.25 thick: climbed over (#451)
+	_box(Vector3(80, 0.3, -3.5), Vector3(4, 0.6, 4))            # 0.6 m scrap pile...
+	_box(Vector3(80, 0.8, -2.5), Vector3(0.08, 0.4, 2))         # ...with a rail lying along the view: never grabbed (#451)
 	_player = PlayerScene.instantiate() as CharacterBody3D
 	_root.add_child(_player)
 	_run()
@@ -135,6 +138,28 @@ func _run() -> void:
 	if top > 1.0:
 		return _fail("climbed a no_climb crate: highest feet y=%.2f" % top)
 	print("no_climb ok (highest feet y=%.2f)" % top)
+
+	# 3b. Space at a 1.2 m low wall (too thin to stand on): over it and down the far side (#451).
+	await _place(Vector3(70, 0, -1.1))
+	_key(KEY_SPACE, true)
+	await _ticks(8)
+	_key(KEY_SPACE, false)
+	await _ticks(120)
+	if _player.global_position.z > -2.0 or absf(_player.global_position.y) > 0.05:
+		return _fail("low wall: feet at y=%.2f z=%.2f (want on the floor past z=-2)" % [_player.global_position.y, _player.global_position.z])
+	print("low wall ok (feet y=%.2f z=%.2f)" % [_player.global_position.y, _player.global_position.z])
+
+	# 3c. A rail lying along the view on a scrap pile is not a ledge (#451): standing on the pile, Space only jumps.
+	await _place(Vector3(80, 0.6, -1.6))
+	_key(KEY_SPACE, true)
+	top = 0.0
+	for i in 90:
+		await physics_frame
+		top = maxf(top, _player.global_position.y)
+	_key(KEY_SPACE, false)
+	if absf(_player.global_position.y - 1.0) < 0.05 and _player.is_on_floor():
+		return _fail("climbed onto a rail (feet y=%.2f)" % _player.global_position.y)
+	print("rail ok (highest feet y=%.2f)" % top)
 
 	# 4. Leaning next to a wall: the head stops short of the wall; the other way it goes the full 0.7 m. The view rolls.
 	await _place(Vector3(30, 0, 0))
