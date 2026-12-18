@@ -320,9 +320,15 @@ func _test_graveyard() -> void:
 	var g: Dictionary = cfg["graveyardGrowth"]
 	var rc := Rect2(38.0, 92.0, 62.0, 38.0)  # areas.json kind cemetery
 	var out := Depot6GraveyardGrowth.generate(rc, gy, g)
+	var solids_b := Depot6GraveyardGrowth._solids(gy, g)
 	var list: Array = out["tuft_list"]
 	_check(list.size() >= 1000, "too few grass tufts: %d" % list.size())
-	_check(int(out["bushes"]) >= 60, "too few bushes: %d" % out["bushes"])
+	_check(int(out["bushes"]) >= 130, "too few bushes: %d" % out["bushes"])
+	for bp in out["bush_list"]:
+		_check(rc.has_point(Vector2(bp[0], bp[1])) and not Depot6GraveyardGrowth._blocked(solids_b, bp[0], bp[1], 0.0), "a bush stands outside the cemetery or inside a wagon or stack at %s" % [bp])
+	var mat := Depot6GraveyardGrowth.card_material()
+	_check(mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_DISABLED and mat.albedo_texture != null and mat.albedo_texture.get_width() == 192, "bush cards: need alpha scissor, both sides and the 192 px atlas")
+	_check((out["cards"] as Dictionary).size() >= 2, "bush cards were not grown")
 	var solids := Depot6GraveyardGrowth._solids(gy, g)
 	for t in list:
 		_check(rc.has_point(Vector2(t[0], t[1])), "a tuft is outside the cemetery at %s" % [t])
