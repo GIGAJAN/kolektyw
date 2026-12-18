@@ -19,7 +19,9 @@ var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pi
 var cfg := {}
 var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
-var yard := {}  # scrap yard, tank farm, pump house, pipe bridges (#506 B): counts, dropped props, routes, read by the test
+var yard := {}  # stage 6d (#508): warehouse yard props, ramp steps, weighbridge plate (Depot6Yard.build), read by the tests
+var shed := {}  # stage 6d: loco shed props and the sand tower (Depot6Shed.build)
+var foundry_yard := {}  # scrap yard, tank farm, pump house, pipe bridges (#506 B): counts, dropped props, routes, read by the test
 var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
 var nav := Depot6Nav.new()  # walkable mesh for the guards, baked at runtime (#535)
 var guards := Depot6Guards.new()  # patrolling guards, spawned when the mesh is ready (#538)
@@ -36,6 +38,7 @@ func _ready() -> void:
 	nav.start(self, GATE_SPAWN)  # before update_cells(): every hall interior still has its colliders
 	guards.start(self)
 	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
+	Depot6GroundMap.install()  # what ground lies where, read by the ground shader (#559)
 	var meshes := 0
 	var tris := 0
 	var cols := 0
@@ -86,6 +89,7 @@ func _add_loot() -> void:
 
 func _exit_tree() -> void:
 	Depot6Character.clear()  # other places keep the plain wear layers
+	Depot6GroundMap.clear()
 
 func _process(delta: float) -> void:
 	_acc += delta
@@ -210,14 +214,17 @@ func _build() -> void:
 	var wagons := Depot6Rolling.build(zone_for, trk["TRACKS"], rolling, cfg)
 	vl10 = Depot6VL10.build(zone_for, trk["TRACKS"], cfg)  # the VL10 under repair in the loco hall (#494)
 	Depot6Old.station(zones["old"], bld["ITEMS"], cfg)
-	Depot6Old.graveyard(zones["old"], depot2["GRAVEYARD"], cfg)
+	Depot6GraveyardGrowth.build(zones["old"], areas, depot2["GRAVEYARD"], cfg)  # tall grass and bushes in the wagon graveyard (#558); the wagons are an old model below
+	var platform := Depot6OldPlatform.build(zones["old"], cfg, GameData.load_data("depot6/lamps"))  # benches and lamp posts on the platform (#554)
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
 	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache)
 	var built_ladders: Array = (levels.get("ladders", []) as Array).map(func(l): return String(l["id"]))
-	yard = Depot6YardProps.build(zones, items, rects, doors, lv, areas, bld, built_ladders, cfg)  # scrap yard, tank farm, pipe bridges (#506 B)
-	if not (yard["dropped"] as Array).is_empty():
-		push_warning("depot6 yard: dropped %s" % str(yard["dropped"]))
+	foundry_yard = Depot6YardProps.build(zones, items, rects, doors, lv, areas, bld, built_ladders, cfg)  # scrap yard, tank farm, pipe bridges (#506 B)
+	if not (foundry_yard["dropped"] as Array).is_empty():
+		push_warning("depot6 foundry yard: dropped %s" % str(foundry_yard["dropped"]))
 	halls = Depot6Halls.build(cells, trk["TRACKS"], lv, lh, doors, cfg)  # props of the wagon hall, loco hall and paint shop (#466)
+	yard = Depot6Yard.build(zones["yard"], bld["ITEMS"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # hut, warehouse, ramp steps, weighbridge (#508)
+	shed = Depot6Shed.build(zones["shed"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # loco shed interior and the sand tower (#508)
 
 	# 5. floor and invisible walls round the map edge, so nobody falls off or walks into the fog
 	var bd: Dictionary = cfg["bounds"]
@@ -245,7 +252,7 @@ func _build() -> void:
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:
 			Depot6VL10.attach_labels(c["interior"])
-	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map, "cobra": cobra, "vl10": vl10, "yard": yard}
+	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map, "cobra": cobra, "platform": platform, "vl10": vl10, "foundry_yard": foundry_yard}
 
 # Stage 5 (#464): walkways, stairs, ladders, pits and the tunnel go into the zone of the building they stand in (a hall
 # cell's interior when there is one), else into zone "levels".

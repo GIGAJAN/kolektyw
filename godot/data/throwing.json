@@ -50,7 +50,7 @@
   },
   "DEPOT6_SURFACE": {
     "_comment": "Depot 6 floors are one big invisible-material slab, so which floor a stone lands on is read from the map data (scripts/depot6/depot6_surface.gd): rails are metal, the ballast strip gravel, roads concrete, paths and the works ground dirt, the rest grass. Wagons, buffer stops and fences carry a 'surface' tag instead (metal).",
-    "area": {"works": "dirt", "yardGround": "concrete", "thicket": "grass", "allotment": "grass", "cemetery": "gravel", "ditch": "dirt"},
+    "area": {"works": "dirt", "yardGround": "concrete", "thicket": "grass", "allotment": "grass", "cemetery": "grass", "ditch": "dirt"},
     "road": "concrete",
     "path": "dirt",
     "base": "grass",
@@ -63,6 +63,7 @@
     "upstairs": "concrete",
     "_upstairs": "anything above this height (m) counts as an indoor floor",
     "upstairsHeight": 0.6,
+    "groundMap": {"order": ["asphalt", "cinder", "apron", "ballast", "mud", "puddle", "dirt", "coal"], "surface": {"asphalt": "concrete", "cinder": "gravel", "apron": "gravel", "ballast": "gravel", "mud": "dirt", "puddle": "dirt", "dirt": "dirt", "coal": "gravel"}, "threshold": 0.5, "_comment": "outside buildings the ground map (#559) decides the floor: the first kind in `order` with weight above `threshold` wins, so what you see is what you hear; no map or no kind = the geometry checks below"},
     "tagged": {"rolling": "metal", "tracks": "metal", "fences": "metal"}
   }
 }

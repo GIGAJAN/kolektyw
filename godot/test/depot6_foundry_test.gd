@@ -111,7 +111,7 @@ func _door_of(b: Node3D, id: String) -> Array:
 	return out
 
 func _yard_checks(b: Node3D) -> void:
-	var y: Dictionary = b.info["yard"]
+	var y: Dictionary = b.info["foundry_yard"]
 	var c: Dictionary = y["counts"]
 	print("yard props: ", c, ", solids ", y["solids"], ", dropped ", y["dropped"])
 	for k in ["yard", "farm", "pumphouse", "pipes"]:

@@ -22,6 +22,8 @@ var _piece_top := 0.0  # top y of the shape being emitted, the wall_data fallbac
 static func material(colour: String) -> Material:
 	if _materials.has(colour):
 		return _materials[colour]
+	if colour.begins_with("ground:"):  # flat ground outside the halls: ground_wear shader + ground map (#559)
+		return Depot6GroundMap.material()
 	if colour.begins_with("layer:"):  # wear-layer shader material (#481): calm base + dirt by position, one shared material per name
 		var lname := colour.trim_prefix("layer:")
 		var lm := load("res://materials/layers/%s.tres" % lname) as Material
@@ -50,6 +52,10 @@ static func material(colour: String) -> Material:
 			return material("CONCRETE")
 		_materials[colour] = jm
 		return jm
+	if colour.begins_with("roll:"):  # rolling stock (#562): the same look as its js: material, plus the rolling_wear shader
+		var rm := _rolling_material(colour.trim_prefix("roll:"))
+		_materials[colour] = rm
+		return rm
 	if colour.begins_with("obj:"):  # hall props atlas (#499): UV-mapped, same wear shader
 		var om := load("res://materials/obj/%s.tres" % colour.trim_prefix("obj:")) as Material
 		if om == null:
@@ -89,6 +95,28 @@ static func material(colour: String) -> Material:
 		m.roughness = 0.95
 		m.metallic_specular = 0.2
 	_materials[colour] = m
+	return m
+
+# Rolling stock colour -> ShaderMaterial of shaders/rolling_wear.gdshader in triplanar mode (#562). Takes the texture and tile size of the
+# colour's js: material (wear_materials.json "variants"), so the wagons keep their paint; a colour without one is flat.
+static func _rolling_material(pname: String) -> Material:
+	if _palette.is_empty():
+		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
+	var m := (load("res://materials/rolling/rolling_triplanar.tres") as ShaderMaterial).duplicate() as ShaderMaterial
+	var vl: Variant = _d6().get("variants", {}).get(pname)
+	var src: StandardMaterial3D = null
+	if vl is Array and not (vl as Array).is_empty() and String((vl as Array)[0]).begins_with("js:"):
+		src = load("res://materials/js/%s.tres" % String((vl as Array)[0]).trim_prefix("js:")) as StandardMaterial3D
+	if src != null and src.albedo_texture != null:
+		m.set_shader_parameter("use_tex", true)
+		m.set_shader_parameter("albedo_tex", src.albedo_texture)
+		m.set_shader_parameter("albedo_color", src.albedo_color)
+		m.set_shader_parameter("uv_scale", src.uv1_scale.x)
+	else:
+		if not _palette.has(pname):
+			push_error("Depot6Merge: no colour '%s' in palette.gd" % pname)
+			pname = "STEEL_DARK"
+		m.set_shader_parameter("albedo_color", _palette[pname])
 	return m
 
 # Tile size factor of a PS1 material from data (the _light/_heavy variants share their base's factor).
