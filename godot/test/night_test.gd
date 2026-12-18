@@ -25,8 +25,8 @@ func _at(minutes: float) -> void:
 	_gs.state["minutes"] = minutes
 
 func _run() -> void:
-	# 1) the gate: depot and depot6 closed by day, open at 23:00, other places never blocked
-	for id in ["depot", "depot6"]:
+	# 1) the gate: depot closed by day, open at 23:00, other places never blocked
+	for id in ["depot"]:
 		for m in [720.0, 1080.0]:
 			_at(m)
 			if Gate.trip_block(id, _gs, 30.0) == "":
@@ -39,7 +39,9 @@ func _run() -> void:
 	if Gate.trip_block("depot", _gs, 30.0) != "":
 		return _fail("leaving 20:40 with a 30 min trip should be allowed")
 	_at(720.0)
-	if Gate.trip_block("building", _gs, 30.0) != "" or Gate.trip_block("testBuilding", _gs, 30.0) != "":
+	# depot6 is open at any hour (no night rule), so its raid has no dawn deadline either
+	if Gate.trip_block("building", _gs, 30.0) != "" or Gate.trip_block("testBuilding", _gs, 30.0) != "" \
+			or Gate.trip_block("depot6", _gs, 30.0) != "":
 		return _fail("non night-only place blocked")
 	print("OK: gate closed 12:00/18:00, open 23:00, arrival-time check, other places free")
 	# 2) the dawn deadline of a 23:00 start is next day's sunrise - 20
