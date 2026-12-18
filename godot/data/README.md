@@ -10,7 +10,13 @@ Jeden plik `.js` = jeden `.json` (o tej samej nazwie), `src/data/depot6/` trafia
 
 **Wyjątek: `sfx.json` jest pisany ręcznie** (lista plików `.wav` dla `scripts/sfx.gd`, jitter wysokości, głośność skrzypienia drzwi z `src/raid/doors.js`). Głośności reszty dźwięków idą z wygenerowanych plików (`raidSounds.json`, `cellarSounds.json`, `buyers.json`, `orders.json`).
 
+**Wyjątek: `guard_model.json` jest pisany ręcznie** (światło latarki strażnika kolejowego i tempo jego animacji, #534; czyta je `scripts/npc/railway_guard.gd`). Wygląd i proporcje strażników są w `scripts/npc/guard_variants.gd`.
+
 **Wyjątek: `depot6/shells.json` jest pisany ręcznie** (wysokości ścian, dachy, drzwi, strefy i komórki hal Depo 6, etap 3, #376; odpowiednik JS `shells.js` żyje tylko w niezmergowanym PR #377). Kolory to nazwy stałych z `scripts/palette.gd`.
+
+**Wyjątek: `depot6/guards.json` jest pisany ręcznie** (strażnicy patrolujący Depo 6, #538: trasy w metrach planu, prędkości, `enabled` / `count` wyłączają lub zmniejszają liczbę strażników; czyta go `scripts/depot6/depot6_guards.gd`).
+
+**Wyjątek: `stealth.json` ma ręczne dodatki dla Godota (#526)**: `SURFACES.grass`, sekcje `LAMP` i `SENSE`, klucze `calm*`, `torchBeam`, `offPlaces` w `EYE_HUD`. Ponowny eksport z `src/data/stealth.js` je skasuje, więc po eksporcie trzeba je przywrócić (są w historii gita).
 
 ## Funkcje pominięte (trzeba je napisać jako kod w Godocie)
 
@@ -27,3 +33,5 @@ Jeden plik `.js` = jeden `.json` (o tej samej nazwie), `src/data/depot6/` trafia
 Pozostałe pliki zawierają same dane.
 
 `godot_tuning.json` i `place_setup.json` są **pisane ręcznie** (nie z `src/data/`): przeliczniki świateł three.js → Godot oraz dodatki do miejsc (drzwi, dźwięki, pył, szczegóły nieba), oba czyta `godot/tools/bake_place.gd`.
+
+**Wyjątek: `dog.json` jest pisany ręcznie** (pies strażnika kolejowego, #542: węch i słuch, smycz, szczekanie, zasięg `reachUp`; liczby startowe z `DOG_TUNING` w `src/data/guards.js`; czyta go `scripts/npc/dog_brain.gd`, `dog_model.gd`, `depot6/depot6_guards.gd`). Szansa na psa przy strażniku (`chance`) to ta sama liczba co `dogChance` w `guards.json`; w `depot6/guards.json` można ją nadpisać kluczem `dogChance`.

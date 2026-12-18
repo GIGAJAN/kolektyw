@@ -1,0 +1,78 @@
+# Garage logic (port of src/cellar/garage.js + mapAccess.js accessOf): which vehicle you ride, which pins it reaches,
+# buying and switching, and what stays behind when the bag is heavier than the vehicle carries. Numbers: data/vehicles.json.
+# Pure static functions on the GameState node, so tests can call them without a scene.
+extends RefCounted
+
+const GameData := preload("res://scripts/game_data.gd")
+
+static func vehicles() -> Dictionary:
+	return GameData.load_data("vehicles")["VEHICLES"]
+
+# Cheapest first (the JSON order): bicycle, Lada, UAZ.
+static func order() -> Array:
+	return vehicles().keys()
+
+static func current_id(gs: Node) -> String:
+	var id := String(gs.state.get("vehicle", "bicycle"))
+	return id if vehicles().has(id) else String(GameData.load_data("vehicles")["START_VEHICLE"])
+
+static func current(gs: Node) -> Dictionary:
+	return vehicles()[current_id(gs)]
+
+static func owns(gs: Node, id: String) -> bool:
+	return id in (gs.state.get("ownedVehicles", []) as Array) or id == String(GameData.load_data("vehicles")["START_VEHICLE"])
+
+static func can_reach_tier(gs: Node, tier: int) -> bool:
+	return tier <= int(current(gs)["maxTier"])
+
+# The cheapest vehicle that reaches a tier, for "potrzebny: ..." texts ("" if none).
+static func name_for_tier(tier: int) -> String:
+	for id in order():
+		if int(vehicles()[id]["maxTier"]) >= tier:
+			return String(vehicles()[id]["name"])
+	return ""
+
+# { locked: bool, need: "Łada 2105" } for a pin of travel_places.json (tier 1 = open from the start; noVehicle = always open).
+static func access_of(gs: Node, place: Dictionary) -> Dictionary:
+	if bool(place.get("noVehicle", false)):
+		return {"locked": false, "need": ""}
+	var tier := int(place.get("tier", 1))
+	return {"locked": not can_reach_tier(gs, tier), "need": "" if tier <= 1 else name_for_tier(tier)}
+
+# Returns { ok, message } (Polish, ready to show). Buying also puts you on the new vehicle.
+static func buy(gs: Node, id: String) -> Dictionary:
+	if not vehicles().has(id):
+		return {"ok": false, "message": "Nie ma takiego pojazdu."}
+	if owns(gs, id):
+		return {"ok": false, "message": "Już to masz."}
+	var price := int(vehicles()[id]["price"])
+	if int(gs.state["money"]) < price:
+		return {"ok": false, "message": "Za mało pieniędzy: brakuje %d rub." % (price - int(gs.state["money"]))}
+	gs.state["money"] = int(gs.state["money"]) - price
+	(gs.state["ownedVehicles"] as Array).append(id)
+	var note := select(gs, id)
+	gs.save_game()
+	return {"ok": true, "message": ("Kupiono: %s!" % vehicles()[id]["name"]) + ("" if note == "" else " " + note)}
+
+# Switches to an owned vehicle. Returns the overflow note ("" if the bag fits).
+static func select(gs: Node, id: String) -> String:
+	if not vehicles().has(id) or not owns(gs, id):
+		return ""
+	gs.state["vehicle"] = id
+	return fit_bag(gs)
+
+# Getting in with a bag heavier than the vehicle carries: the last pieces picked up stay behind (go back to the cellar
+# shelves, as the garage is at home). Returns "Nie zmieści się: ..." or "".
+static func fit_bag(gs: Node) -> String:
+	var left: Array = []
+	while gs.bag_weight() > gs.bag_capacity() + 1e-9 and not (gs.state["bag"] as Array).is_empty():
+		var id: String = gs.bag_remove_at((gs.state["bag"] as Array).size() - 1)
+		gs.add_item(id)
+		left.append(id)
+	if left.is_empty():
+		return ""
+	var items: Dictionary = GameData.load_data("items")["ITEMS"]
+	var names: Array = []
+	for id in left:
+		names.append(String(items[id]["name"]).to_lower())
+	return "Nie zmieści się: %s (zostaje w piwnicy)." % ", ".join(names)

@@ -1,0 +1,418 @@
+# The guard's dog (#542): a child of GuardPatrol (named "Dog") that walks at his heel, smells and hears the player, barks, and sends
+# his guard to look at what it barks at. A port of the leashed dog of src/raid/guardAI.js (updateDog) and DOG_TUNING in
+# src/data/guards.js; numbers in data/dog.json. Only the LEASHED dog is here: no bites, no loose dog, no sausage (later issues).
+# States:  heel -> alert -> bark -> calm -> heel
+#   heel   walks at his right heel, a step behind him, on the walkable mesh (it never leaves the lead's length, so it never needs a path
+#          of its own: the heel point is snapped to the mesh). Sniffs the air every `senseEvery`.
+#   alert  it smells or hears you for `noticeTime` -> whines, stiffens, turns to you and strains on the lead for `alertFor`.
+#   bark   barks every `barkEvery` (a 3D sound, and a noise: every guard that hears it comes to look), up to `barkFor` seconds;
+#          every `reportEvery` it sends HIS guard to check: where you are if it can reach you, else where it stands.
+#   calm   hoarse and tired of it: ignores you for `calmFor` seconds, then heel. Also: `loseAfter` seconds without a trace of you -> heel.
+# THE NOSE: smell is a radius that depends on how you carry yourself (data/dog.json "smell": crouched and still 6 m, creeping crouched
+# 9 m, standing or walking 14 m, running 18 m). A wall does not stop it, it only thins it: x0.6 of the radius per wall, two walls at most.
+# THE EARS: your stealth_noise against its threshold (`hearRunning`, 35 m) through the same ear maths as the guard (guard_sense.gd),
+# cut by up to two walls.
+# THE BODY: a small box (data/dog.json "body") on physics layer 3 that only the player's body looks at: you cannot walk through the dog,
+# but the guard, his path, his rays and the lamps never see it.
+# THE NOISE BAR: while the player sneaks (noise_bar.gd) every sniff tells it where this dog's ears are and whether it smells or hears you.
+# REACH (`reachUp`): your eyes 3 m or more above its feet (up a wagon, on a roof): it cannot reach you; it still barks, but it cannot
+# lead the guard to you, only to itself.
+# MULTIPLAYER: only the host thinks (is_authority(), the same rule as guard_brain.gd); on a client the dog is a puppet that stands
+# where it was put (the lead and the model are drawn every frame). No networking code here.
+# Test: test/dog_test.gd drives tick(dt, players) by hand. Which guards have a dog: Depot6Guards (roll()).
+class_name DogBrain
+extends Node3D
+
+const GameData := preload("res://scripts/game_data.gd")
+const Sense := preload("res://scripts/npc/guard_sense.gd")
+const Sound := preload("res://scripts/npc/dog_sound.gd")
+const G := preload("res://scripts/npc/guard_gfx.gd")
+
+signal state_changed(old_state: String, new_state: String)
+signal barked(pos: Vector3)
+
+const WORLD_MASK := 1
+const DOG_LAYER := 3     # the dog's own body: the player's mask has this bit, nothing else does (guard, rays, lamps, navmesh bake)
+const SNAP_MAX := 1.5   # metres: how far the walkable mesh may be from the heel point and still be believed
+
+var guard: GuardPatrol
+var cfg: Dictionary
+var model: DogModel
+var state := "heel"
+var age := 0.0
+var noticed := 0.0            # seconds the nose or ears have kept finding someone
+var best: Dictionary = {}     # the nearest player found at the last sniff: see perceive()
+var barks := 0                # how many barks it has barked (the test reads it)
+var reports := 0              # how many times it sent a guard to check
+var last_report_pos := Vector3.ZERO
+var speed_now := 0.0          # m/s it is moving at
+
+var _t := 0.0                 # seconds in this state
+var _lost_t := 0.0            # seconds since it last found you
+var _sense_acc := 0.0
+var _bark_in := 0.0
+var _report_in := 0.0
+var _fit_t := 0.0             # seconds barked in this fit
+var _target_pos := Vector3.ZERO
+var _target_reach := true
+var _has_target := false
+var _leash: MeshInstance3D
+var body: AnimatableBody3D    # what you bump into
+var _anchor_local := Vector3(0.3, 0.95, -0.05)
+
+## Rolls whether a guard has a dog tonight (dogChance). chance 0 never, 1 always.
+static func roll(chance: float, rng: RandomNumberGenerator) -> bool:
+	return chance > 0.0 and rng.randf() < chance
+
+## Gives `g` a dog (a child node named "Dog"). Call after g is in the tree.
+static func attach(g: GuardPatrol) -> DogBrain:
+	var d := DogBrain.new()
+	d.name = "Dog"
+	d.guard = g
+	g.add_child(d)
+	return d
+
+## Single-player counts as the host.
+func is_authority() -> bool:
+	return not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
+
+func _ready() -> void:
+	if guard == null:
+		guard = get_parent() as GuardPatrol
+	cfg = (GameData.load_data("dog")["DOG"] as Dictionary).duplicate()
+	top_level = true   # it walks by itself: the guard's turns do not swing it round
+	add_to_group("dog")
+	model = DogModel.new()
+	model.name = "Model"
+	add_child(model)
+	_build_body()
+	_leash = G.box(0.014, 0.014, 1.0, Palette.GUARD_BELT)
+	_leash.name = "Lead"
+	_leash.top_level = true
+	add_child(_leash)
+	var v := GuardVariants.get_variant(guard.variant)
+	_anchor_local = Vector3(float((v.torso as Array)[0]) / 2.0 + 0.012, float(v.hipY) + 0.05, -0.05)   # the belt, on his right
+	set_physics_process(is_authority())
+	global_position = _heel_point()
+	rotation.y = guard.rotation.y
+
+# A box you cannot walk through. Layer 3 only, mask 0: the guard (mask 1) and every ray (mask 1) pass through it, so it can neither block
+# his path nor snag on its own lead; the player's body adds layer 3 to its mask (player.gd).
+func _build_body() -> void:
+	var size: Array = cfg["body"]
+	body = AnimatableBody3D.new()
+	body.name = "Body"
+	body.collision_layer = 1 << (DOG_LAYER - 1)
+	body.collision_mask = 0
+	body.top_level = true          # placed by _sync_body() every frame: a body moved only through a moving parent kept its first spot
+	body.sync_to_physics = true    # a kinematic body the physics server follows, so the player is pushed out of it, not through it
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(float(size[0]), float(size[1]), float(size[2]))
+	col.shape = box
+	col.position = Vector3(0.0, float(size[1]) / 2.0, 0.0)
+	body.add_child(col)
+	add_child(body)
+
+func _physics_process(dt: float) -> void:
+	tick(dt, get_tree().get_nodes_in_group("player"))
+
+func _process(_dt: float) -> void:
+	_sync_body()
+	_draw_leash()
+
+# The body goes where the dog is (also on a client, where the dog is only put).
+func _sync_body() -> void:
+	if body != null and is_inside_tree():
+		body.global_transform = Transform3D(Basis(Vector3.UP, rotation.y), global_position)
+
+# ---------------------------------------------------------------------------------------------------------
+# One step of thinking and moving. `players`: Node3D with stealth_noise (0..1), and optionally head_world_position().
+
+func tick(dt: float, players: Array) -> void:
+	age += dt
+	_t += dt
+	_sense_acc += dt
+	if _sense_acc >= float(cfg["senseEvery"]):
+		_sense(_sense_acc, players)
+		_sense_acc = 0.0
+	match state:
+		"heel":
+			if noticed >= float(cfg["noticeTime"]):
+				_enter_alert()
+		"alert":
+			_act_alert()
+		"bark":
+			_act_bark(dt)
+		"calm":
+			if _t >= float(cfg["calmFor"]):
+				_set_state("heel")
+	_move(dt)
+	_sync_body()
+	_animate()
+
+func _set_state(s: String) -> void:
+	if s == state:
+		return
+	var old := state
+	state = s
+	_t = 0.0
+	state_changed.emit(old, s)
+
+# ---- the nose and the ears -------------------------------------------------------------------------------------
+
+func _sense(sdt: float, players: Array) -> void:
+	best = {}
+	var listening := age >= float(cfg["arrivalGrace"]) and state != "calm"
+	var near := INF
+	for p in players:
+		if not (p is Node3D) or not is_instance_valid(p):
+			continue
+		var bar := (p as Node).get_node_or_null("NoiseBar")   # the sneaking player's noise bar (noise_bar.gd), if he has one
+		var feed := bar != null and bar.has_method("set_dog") and bool(bar.call("wants_dog"))
+		if not listening and not feed:
+			continue
+		var r := perceive(p as Node3D, feed)
+		if feed:
+			_feed_bar(bar, r, listening)
+		if listening and (bool(r["smell"]) or bool(r["hear"])) and float(r["dist"]) < near:
+			near = float(r["dist"])
+			best = r
+	if not listening:
+		noticed = 0.0
+		return
+	if best.is_empty():
+		noticed = maxf(0.0, noticed - sdt)
+		_lost_t += sdt
+		return
+	noticed += sdt
+	_lost_t = 0.0
+	_target_pos = best["pos"]
+	_target_reach = bool(best["reach"])
+	_has_target = true
+
+# Tells a player's noise bar where this dog's ears are (the noise level it needs to hear you from here) and what it finds of you now.
+func _feed_bar(bar: Node, r: Dictionary, listening: bool) -> void:
+	if float(r["dist"]) > float(cfg["hudRange"]):
+		bar.call("clear_dog", get_instance_id())
+		return
+	bar.call("set_dog", get_instance_id(), float(r["dist"]), {
+		"noise": minf(101.0, float(r["need"])),
+		"smell": listening and bool(r["smell"]),
+		"hear": listening and bool(r["hear"]),
+	})
+
+## How far the dog smells you in the open right now, by how you carry yourself (data/dog.json "smell"): running or sliding is the
+## farthest, standing or walking next, creeping crouched less, crouched and still the least.
+func smell_radius_for(p: Node3D) -> float:
+	var s: Dictionary = cfg["smell"]
+	var noise := float(_prop(p, "stealth_noise", 0.0))
+	var stance := String(_prop(p, "stealth_stance", String(_nested(p, "stealth", "stance", "stand"))))
+	var move := String(_prop(p, "stealth_move", String(_nested(p, "stealth", "move", "walk" if noise > 0.05 else "still"))))
+	if move == "run" or move == "slide":
+		return float(s["running"])
+	if stance == "crouch":
+		return float(s["stillCrouched"] if move == "still" else s["crouchMoving"])
+	return float(s["standing"])
+
+## What the dog finds of one player right now: {player, pos (his feet), dist (metres on the ground), smell, hear, margin (hearing),
+## reach (can the dog get at him), walls (0..2 between its ears and you), smell_radius (after the walls), need (the noise level 1..100+
+## at which it would just hear you from here: the tick on the noise bar)}. Pure numbers (GuardSense) plus at most two rays; it does not
+## change the dog. `with_tick`: also count the walls when you are inside hudRange, so `need` is right even when nothing is found.
+func perceive(p: Node3D, with_tick := false) -> Dictionary:
+	var feet := p.global_position
+	var me := global_position
+	var flat := Vector2(feet.x - me.x, feet.z - me.z).length()
+	var ears := me + Vector3(0.0, 0.4, 0.0)
+	var chest := feet + Vector3(0.0, 1.0, 0.0)
+	var dist := ears.distance_to(chest)
+	var noise := float(_prop(p, "stealth_noise", 0.0))
+	var thr := Sense.hear_threshold(float(cfg["hearRunning"]))
+	var margin := Sense.hearing_margin(noise * 100.0, dist, thr)
+	var base_r := smell_radius_for(p)
+	var walls := 0
+	# rays only when something could be found (loud enough in the open, or inside the nose's open-air radius) or the bar asks
+	if margin >= 1.0 or flat < base_r or (with_tick and flat <= float(cfg["hudRange"])):
+		walls = _walls(ears, chest, p)
+	var smell_r := base_r * pow(float((cfg["smell"] as Dictionary)["wallFactor"]), mini(walls, int((cfg["smell"] as Dictionary)["wallsMax"])))
+	var muffle := Sense.wall_muffle(walls)
+	if walls > 0:
+		margin = Sense.hearing_margin(noise * 100.0, dist, thr, muffle)
+	var eyes_y := (p.call("head_world_position") as Vector3).y if p.has_method("head_world_position") else feet.y + float(cfg["eyeHeight"])
+	return {"player": p, "pos": feet, "dist": flat, "smell": flat < smell_r, "hear": margin >= 1.0, "margin": margin,
+		"reach": eyes_y - me.y < float(cfg["reachUp"]), "walls": walls, "smell_radius": smell_r,
+		"need": Sense.noise_needed(dist, thr, muffle)}
+
+## Can the dog get at this player? False when his eyes are `reachUp` or more above its feet.
+func can_reach(p: Node3D) -> bool:
+	return bool(perceive(p)["reach"])
+
+# How many walls (2 at most count) are between its ears and you.
+func _walls(from: Vector3, to: Vector3, p: Node3D) -> int:
+	var space := get_world_3d().direct_space_state
+	var origin := from
+	var dir := (to - from).normalized()
+	var n := 0
+	var ex: Array[RID] = [guard.get_rid()]
+	if p is CollisionObject3D:
+		ex.append((p as CollisionObject3D).get_rid())
+	for i in 2:
+		var q := PhysicsRayQueryParameters3D.create(origin, to, WORLD_MASK)
+		q.exclude = ex
+		var hit := space.intersect_ray(q)
+		if hit.is_empty():
+			break
+		n += 1
+		origin = (hit["position"] as Vector3) + dir * 0.2
+	return n
+
+static func _prop(o: Object, name_: String, default: Variant) -> Variant:
+	var v: Variant = o.get(name_)
+	return default if v == null else v
+
+# o.<prop>.<sub> when it exists (the real player: p.stealth.stance), else the default (a fake player in tests has none).
+static func _nested(o: Object, prop: String, sub: String, default: Variant) -> Variant:
+	var inner: Variant = o.get(prop)
+	if inner == null or not (inner is Object):
+		return default
+	var v: Variant = (inner as Object).get(sub)
+	return default if v == null else v
+
+# ---- the states ----------------------------------------------------------------------------------------------
+
+func _enter_alert() -> void:
+	_set_state("alert")
+	Sound.play_on(self, "whine", float(cfg["whineVolume"]), float(cfg["unitSize"]))
+
+func _act_alert() -> void:
+	if _lost_t >= float(cfg["loseAfter"]):
+		_end_fit(false)
+	elif _t >= float(cfg["alertFor"]):
+		_set_state("bark")
+		_fit_t = 0.0
+		_bark_in = 0.0
+		_report_in = 0.0
+
+func _act_bark(dt: float) -> void:
+	_fit_t += dt
+	if _lost_t >= float(cfg["loseAfter"]):
+		_end_fit(false)
+		return
+	if _fit_t >= float(cfg["barkFor"]):
+		_end_fit(true)
+		return
+	_bark_in -= dt
+	_report_in -= dt
+	if _bark_in <= 0.0:
+		_bark_in = float(cfg["barkEvery"])
+		barks += 1
+		Sound.play_on(self, "bark", float(cfg["barkVolume"]), float(cfg["unitSize"]))
+		barked.emit(global_position)
+		if _report_in <= 0.0:
+			_report_in = float(cfg["reportEvery"])
+			_report()
+
+func _end_fit(tired: bool) -> void:
+	noticed = 0.0
+	_has_target = false
+	_set_state("calm" if tired else "heel")
+
+# Tells the guards. His own one is sent to what the dog barks at (where you are if it can reach you, else where it stands, so he
+# comes and finds you himself); the others just hear a bark at the dog (an ordinary noise). Each guard decides by his own ears.
+func _report() -> int:
+	var turned := 0
+	var loud := float(cfg["barkLoudness"])
+	var at := global_position
+	var look := _target_pos if (_has_target and _target_reach) else at
+	last_report_pos = look
+	for g in get_tree().get_nodes_in_group("guard"):
+		var brain := (g as Node).get_node_or_null("Brain")
+		if brain == null or not brain.has_method("hear_point"):
+			continue
+		var heard: bool = bool(brain.call("hear_point", look, loud, at)) if g == guard else bool(brain.call("hear_point", at, loud))
+		if heard:
+			turned += 1
+	reports += 1
+	return turned
+
+# ---- walking at heel ---------------------------------------------------------------------------------------------
+
+# Behind him and to his right, where the lead is tied on, so the pair reads as one unit.
+func _heel_point() -> Vector3:
+	var b := guard.global_basis
+	return guard.global_position + b.x * float(cfg["sideOffset"]) + b.z * float(cfg["followDistance"])
+
+func _move(dt: float) -> void:
+	var gpos := guard.global_position
+	var want := _heel_point()
+	var straining := (state == "alert" or state == "bark") and _has_target and _target_reach
+	if straining:   # pulls toward what it smells, as far as the lead lets it
+		var d := Vector3(_target_pos.x - gpos.x, 0.0, _target_pos.z - gpos.z)
+		if d.length() > 0.5:
+			want = gpos + d.normalized() * float(cfg["leashMax"]) * float(cfg["pullFraction"])
+	want = _on_the_lead(want, gpos)
+	want = _on_the_mesh(want)
+	var here := global_position
+	var to := Vector3(want.x - here.x, 0.0, want.z - here.z)
+	var dist := to.length()
+	var spd := minf(float(cfg["catchUpSpeed"]), maxf(float(cfg["walkSpeed"]), dist * 6.0))
+	var step := minf(dist, spd * dt)
+	var moved := Vector3.ZERO
+	if dist > 0.001 and dt > 0.0:
+		moved = to / dist * step
+	global_position = _on_the_lead(Vector3(here.x + moved.x, lerpf(here.y, gpos.y, minf(1.0, 12.0 * dt)), here.z + moved.z), gpos)   # the lead is a hard limit
+	speed_now = lerpf(speed_now, step / dt if dt > 0.0 else 0.0, minf(1.0, 10.0 * dt))
+	# which way it looks: at what it smells; else the way it walks; else the way he looks
+	var yaw := guard.rotation.y
+	if (state == "alert" or state == "bark") and _has_target:
+		var l := Vector3(_target_pos.x - here.x, 0.0, _target_pos.z - here.z)
+		if l.length() > 0.2:
+			yaw = atan2(-l.x, -l.z)
+	elif moved.length() > 0.002:
+		yaw = atan2(-moved.x, -moved.z)
+	rotation.y += clampf(angle_difference(rotation.y, yaw), -float(cfg["turnRate"]) * dt, float(cfg["turnRate"]) * dt)
+
+# The lead is `leashMax` long and no more, measured from him on the ground.
+func _on_the_lead(p: Vector3, gpos: Vector3) -> Vector3:
+	var d := Vector3(p.x - gpos.x, 0.0, p.z - gpos.z)
+	var m := float(cfg["leashMax"])
+	if d.length() > m:
+		d = d.normalized() * m
+	return Vector3(gpos.x + d.x, p.y, gpos.z + d.z)
+
+# The nearest walkable spot (a heel point inside a wall slides out onto the floor); no mesh nearby = left as it is.
+func _on_the_mesh(p: Vector3) -> Vector3:
+	var map := get_world_3d().navigation_map
+	if not map.is_valid():
+		return p
+	var c := NavigationServer3D.map_get_closest_point(map, p)
+	if Vector2(c.x - p.x, c.z - p.z).length() > SNAP_MAX:
+		return p
+	return Vector3(c.x, p.y, c.z)
+
+func _animate() -> void:
+	var m := "idle"
+	var moving := speed_now > float(GameData.load_data("dog")["MODEL"]["moveSpeed"])
+	match state:
+		"alert":
+			m = "walk" if moving else "sniff"
+		"bark":
+			m = "walk" if speed_now > 1.0 else "bark"
+		_:
+			if moving:
+				m = "run" if speed_now > float(GameData.load_data("dog")["MODEL"]["runSpeed"]) else "walk"
+	model.play(m)
+	model.speed_scale = clampf(speed_now / float(cfg["walkSpeed"]), 0.6, 2.0) if m == "walk" else 1.0
+
+# The lead: a thin dark strap from the belt ring to the collar, drawn every frame (also on a client).
+func _draw_leash() -> void:
+	if _leash == null or guard == null or not guard.is_inside_tree() or not is_inside_tree():
+		return
+	var a := guard.global_transform * _anchor_local
+	var b := model.collar_position()
+	var length := a.distance_to(b)
+	_leash.visible = length > 0.02
+	if _leash.visible:
+		var dir := (b - a) / length
+		var up := Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT
+		_leash.global_transform = Transform3D(Basis.looking_at(dir, up) * Basis.from_scale(Vector3(1.0, 1.0, length)), (a + b) / 2.0)

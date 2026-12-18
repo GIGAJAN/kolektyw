@@ -55,24 +55,14 @@ func _scrapyard_part(cellar: Node) -> bool:
 	if Market.sell_metal(_gs, "copper_burnt") != 0 or int(_gs.state["money"]) != 0:
 		_fail("sold metal that is not there")
 		return false
-	# The wall map's pin opens the screen and pauses the game.
-	var board := cellar.get_node_or_null("MapBoard")
-	if board == null:
-		_fail("no MapBoard in the cellar")
+	# The cellar phone's "Skup" call opens the screen and pauses the game (the map pin is gone, #433).
+	var phone := cellar.get_node_or_null("Phone")
+	if phone == null:
+		_fail("no Phone in the cellar")
 		return false
-	board.call("open")
-	board.call("_select", "scrapyard")
-	var go := board.get("_go") as Button
-	if go.disabled:
-		_fail("Jedz is disabled for the Skup złomu pin")
-		return false
-	go.pressed.emit()
-	var yard := board.get_node_or_null("Scrapyard")
+	var yard = phone.call("call_number", "scrapyard")
 	if yard == null or not yard.is_open or not paused:
-		_fail("the Skup złomu pin did not open the screen (paused=%s)" % paused)
-		return false
-	if board.get("_open"):
-		_fail("the map stayed open behind the scrapyard")
+		_fail("the phone's Skup call did not open the screen (paused=%s)" % paused)
 		return false
 	# 10 kg burnt copper: money 300, metal gone, the common price does not move.
 	_gs.add_metal("copper_burnt", 10.0)

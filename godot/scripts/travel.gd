@@ -1,6 +1,6 @@
 # Travelling between places: fade to dark, show the trip card ("Droga do ... · 35 min"), load the place.
 # Shared by the cellar wall map (location_map.gd). The scene change frees everything, the new place starts clear.
-# Trip minutes come from data/travel_places.json (no clock or vehicles in Godot yet, so nothing is advanced).
+# Trip minutes come from data/travel_places.json (on foot, no vehicles yet) and are added to the world clock (WorldClock).
 extends RefCounted
 
 const PaletteScript := preload("res://scripts/palette.gd")
@@ -32,4 +32,7 @@ static func go(owner: Node, place: Dictionary, fade_seconds := 0.3, card_seconds
 	tween.tween_property(card, "modulate:a", 1.0, 0.2)
 	tween.tween_interval(card_seconds)
 	tween.tween_callback(func() -> void:
+		var wc := owner.get_node_or_null("/root/WorldClock")
+		if wc != null:
+			wc.add_minutes(minutes_for(place))  # the trip takes time (may cross midnight: new day, new prices)
 		owner.get_tree().change_scene_to_file("res://scenes/places/%s.tscn" % String(place["scene"])))

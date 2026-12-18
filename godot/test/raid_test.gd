@@ -60,13 +60,13 @@ func _inside(body: Node3D, size: Vector3, p: Vector3, margin: float) -> bool:
 
 func _run() -> void:
 	# 1. Length of the raid per place.
-	if absf(RaidRun.duration_for("depot") - 900.0) > 1e-6:
-		return _fail("depot raid should be 900 s, got %s" % RaidRun.duration_for("depot"))
-	if absf(RaidRun.duration_for("testBuilding") - 240.0) > 1e-6:
-		return _fail("test building raid should be 240 s, got %s" % RaidRun.duration_for("testBuilding"))
+	if absf(RaidRun.duration_for("depot") - 1800.0) > 1e-6:
+		return _fail("depot raid should be 1800 s, got %s" % RaidRun.duration_for("depot"))
+	if absf(RaidRun.duration_for("testBuilding") - 1800.0) > 1e-6:
+		return _fail("test building raid should be 1800 s, got %s" % RaidRun.duration_for("testBuilding"))
 	if RaidRun.clock_text(872.1) != "14:33" or RaidRun.clock_text(59.0) != "0:59":
 		return _fail("clock text: %s / %s" % [RaidRun.clock_text(872.1), RaidRun.clock_text(59.0)])
-	print("OK: raid length depot 15:00, test building 4:00")
+	print("OK: raid length depot 30:00, test building 30:00")
 
 	# 2. The vehicle stands next to the door, off the spawn, and in free space.
 	for id in ["depot", "testBuilding"]:

@@ -10,6 +10,7 @@ var item_id := ""
 var spot_id := ""
 var place_id := ""
 var dropped := false  # thrown out of the bag by the player (kept in GameState "dropped", not "picked")
+var net_loot: Node = null  # tests only: a NetLoot to use instead of the Net autoload's (net_loot.gd shared())
 
 func _ready() -> void:
 	var name_pl := String(GameData.load_data("items")["ITEMS"][item_id]["name"])
@@ -38,6 +39,14 @@ func _ready() -> void:
 			mesh.mesh = c
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.1
+		"rock":  # a lump of rubble (the throwing stone, #323)
+			var sp := SphereMesh.new()
+			sp.radius = 0.09
+			sp.height = 0.14
+			sp.radial_segments = 6
+			sp.rings = 4
+			mesh.mesh = sp
+			half_h = 0.06
 		_:  # medal: a small disc
 			var d := CylinderMesh.new()
 			d.top_radius = 0.07
@@ -55,8 +64,19 @@ func _ready() -> void:
 	it.add_box(Vector3(0.6, 0.4, 0.6), Vector3(0, 0.15, 0))
 	add_child(it)
 	it.used.connect(_on_used)
+	var loot := NetLoot.shared(self)
+	if loot != null:
+		loot.register(self)
 
 func _on_used() -> void:
+	var loot := NetLoot.shared(self)  # in a joint raid the host decides who gets it (net_loot.gd)
+	if loot != null and loot.ask(self):
+		return
+	net_take()
+
+# The pickup itself: into the bag, off the floor. Offline directly; in a joint raid when the host said "yours".
+# Returns false when the bag refused it (net_loot.gd then gives the piece back to the room).
+func net_take() -> bool:
 	var ui := (GameData.load_data("raidSounds")["RAID_SOUNDS"] as Dictionary)["ui"] as Dictionary
 	if get_node("/root/GameState").bag_add(item_id):
 		# Heavier piece = louder (as actionSounds.js playPickup): 1 kg or less = pickupVolume, 10 kg or more = pickupVolumeHeavy.
@@ -68,5 +88,15 @@ func _on_used() -> void:
 		else:
 			get_node("/root/GameState").mark_picked(place_id, spot_id)
 		queue_free()
+		return true
+	Sfx.play("bagFull", float(ui["bagFullVolume"]))  # the bag is full: a dull thud
+	return false
+
+# A friend (or somebody faster) took it: it is gone from the floor and from my save's list, with no sound or bag change.
+func net_gone() -> void:
+	var gs := get_node("/root/GameState")
+	if dropped:
+		gs.remove_dropped(place_id, spot_id)
 	else:
-		Sfx.play("bagFull", float(ui["bagFullVolume"]))  # the bag is full: a dull thud
+		gs.mark_picked(place_id, spot_id)
+	queue_free()
