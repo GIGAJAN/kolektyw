@@ -76,6 +76,8 @@
     ]
   },
   "roofFlatT": 0.25,
+  "roofWalk": ["przybudowka"],
+  "_roofWalkComment": "#607: flat roofs that are a floor you walk on (the roof of the workshops' annex, reached from the +7 strip by a door and steps, leads to the compressed-air pipe bridge). Their top (h + roofFlatT) is a collider; levels.json has a matching walkway (noSlab) so the tests know the floor.",
   "saw": { "pitch": 6, "rise": 2.5, "glassT": 0.06, "kerbH": 0.35, "mullionEvery": 1.2, "mullionW": 0.06, "mullionD": 0.10, "beamH": 0.12, "transomH": 0.06, "valleyBeamH": 0.45, "brokenShare": 0.08, "sheetShare": 0.06, "glassAlpha": 0.5, "seed": 578 },
   "gableRise": 3,
 
@@ -132,10 +134,11 @@
     "budkaWag": [[61.5, 30.5, 61.5, 31.7]]
   },
   "doorOverride": {},
-  "_windowsComment": "Real see-through window openings (#507): [x0, z0, x1, z1, top, sill] on an outer wall, wall below the sill and above the top. Gatehouses look onto their gates (guards of stage 7).",
+  "_windowsComment": "Real see-through window openings (#507): [x0, z0, x1, z1, top, sill] on an outer wall, wall below the sill and above the top. Gatehouses look onto their gates (guards of stage 7). warsztaty (#607): the door from the +7 strip out onto the annex roof, sill 7.0 = the strip floor, top 9.2.",
   "windows": {
     "biuro": [[-66.4, 152, -64.6, 152, 2.1, 1.0], [-63.5, 145.2, -63.5, 146.8, 2.1, 1.0]],
-    "portiernia": [[23, 38.6, 23, 40.4, 2.1, 1.0], [21.9, 38, 22.7, 38, 2.1, 1.0]]
+    "portiernia": [[23, 38.6, 23, 40.4, 2.1, 1.0], [21.9, 38, 22.7, 38, 2.1, 1.0]],
+    "warsztaty": [[-45.1, 95.2, -43.9, 95.2, 9.2, 7.0]]
   },
 
   "patchColor": { "wegiel": "coal", "bund": "dirt" },
@@ -262,7 +265,7 @@
     "stairs": { "tread": 0.28, "slabT": 0.3, "wallT": 0.15 },
     "pit": { "depth": 1.4, "floorT": 0.3, "wallT": 0.15, "rampRun": 2.4 },
     "tunnel": { "floorT": 0.3, "wallT": 0.15, "ceilT": 0.3 },
-    "noSlab": ["antZap"]
+    "noSlab": ["antZap", "dachPrz"]
   },
 
   "bounds": { "wallH": 4, "wallT": 1, "groundDepth": 1 },

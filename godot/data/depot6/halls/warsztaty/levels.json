@@ -71,6 +71,38 @@
       "posts": false,
       "host": "warsztaty",
       "label": "podest schodów balkonu"
+    },
+    {
+      "id": "dachPrz",
+      "rect": {
+        "x0": -88,
+        "x1": -42,
+        "z0": 95.2,
+        "z1": 100.2
+      },
+      "h": 6.25,
+      "rails": [],
+      "posts": false,
+      "host": "przybudowka",
+      "label": "dach przybudówki (podłoga: dach z shells.json roofWalk)"
+    },
+    {
+      "id": "podDach",
+      "rect": {
+        "x0": -45.4,
+        "x1": -43.6,
+        "z0": 95.2,
+        "z1": 96.2
+      },
+      "h": 7.0,
+      "mat": "steel",
+      "rails": [
+        "x0",
+        "x1"
+      ],
+      "posts": false,
+      "host": "warsztaty",
+      "label": "podest przed drzwiami na dach"
     }
   ],
   "STAIRS_UP": [
@@ -112,6 +144,34 @@
       "mat": "concrete",
       "host": "warsztaty",
       "up": "-x"
+    },
+    {
+      "id": "stDach",
+      "rect": {
+        "x0": -45.4,
+        "x1": -43.6,
+        "z0": 96.2,
+        "z1": 98.8
+      },
+      "from": 6.25,
+      "to": 7.0,
+      "mat": "steel",
+      "host": "przybudowka",
+      "up": "-z"
+    },
+    {
+      "id": "stPow",
+      "rect": {
+        "x0": -51.6,
+        "x1": -50.4,
+        "z0": 100.2,
+        "z1": 102.3
+      },
+      "from": 5.5,
+      "to": 6.25,
+      "mat": "steel",
+      "host": "przybudowka",
+      "up": "-z"
     }
   ]
 }

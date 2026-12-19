@@ -1,5 +1,5 @@
 # Depot 6 roofs: flat slab, gable (ridge along the longer side) and sawtooth (one extruded mesh per hall).
-# Roofs have no collider. Port of the JS roofs6.js (PR #377).
+# Roofs have no collider, except the flat ones listed in shells.json roofWalk (#607). Port of the JS roofs6.js (PR #377).
 class_name Depot6Roofs
 extends RefCounted
 
@@ -53,7 +53,9 @@ static func roof_for(zone: Depot6Zone, r: Dictionary, cfg: Dictionary) -> void:
 		"none": pass  # the item builds its own roofs (odlewnia: depot6_foundry.gd)
 		_:
 			aim(zone, r["x0"], r["z0"], r["x1"], r["z1"], r["h"], r["h"] + float(cfg["roofFlatT"]))
-			zone.box(r["x0"], r["x1"], r["h"], r["h"] + float(cfg["roofFlatT"]), r["z0"], r["z1"], color, false)
+			# roofWalk (#607): a flat roof people walk on (the annex roof route) is a collider; every other roof is not
+			var walk: bool = (cfg.get("roofWalk", []) as Array).has(r["id"])
+			zone.box(r["x0"], r["x1"], r["h"], r["h"] + float(cfg["roofFlatT"]), r["z0"], r["z1"], color, walk)
 
 # Is this item under a shared group roof (shells.json roofGroups)? Then it gets no roof of its own.
 static func in_group(id: String, cfg: Dictionary) -> bool:
