@@ -343,3 +343,9 @@ jobs:
             echo "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             echo "Unzip it and run \`zlomiarz.exe\`."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Depot 6 repeat / seam gate (#616, needs a renderer; red until the texture stages land)
+        run: |
+          sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers
+          xvfb-run -a godot --path godot --rendering-driver vulkan -s res://test/depot6_repeat_test.gd 2>&1 | tee repeat.log
+          if ! grep -q "^REPEAT OK" repeat.log; then echo "::error::no REPEAT OK line"; grep "REPEAT" repeat.log; exit 1; fi
