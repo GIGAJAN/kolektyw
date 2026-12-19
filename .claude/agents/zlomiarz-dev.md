@@ -67,3 +67,4 @@ Questions: <or none>
 - Chain shell steps in one Bash call (`&&`); read many small ranges in one call.
 - Don't re-read a file you just edited; don't re-run a passing test.
 - Grep before Read; never read a whole file over ~300 lines.
+- Depot 6 data: read `godot/data/depot6/INDEX.md` first, then `sed -n` only the lines it points to; never read `tracks.json` whole. After changing depot6 JSON run `godot --headless --path godot -s res://tools/depot6_index.gd`.
