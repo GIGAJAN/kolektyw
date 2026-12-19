@@ -7,6 +7,8 @@
 #   coarse : image shrunk 8x (5 px/m), 32x32 windows, shifts 7..20 m, same score (median)
 #   seam   : mean |L(x)-L(x-1)| at each known mesh join column/row / median of that over all columns/rows
 # CALIBRATION on 616-whole-object-textures before the texture stages (software GL, 2400 px wide, ~15 s):
+#   grid / macro = highest 2D autocorrelation (FFT, whole image, high-passed) at any lag 1..20 m / 7..20 m, limit 0.30 each
+#   asphalt: roads use the same ground:map material (ground_wear) as rendered here; wall 0.20/0.20, floor 0.13/0.12, asphalt 0.03/0.04, fence 0.55/0.56, wagon 0.98/0.99
 #   scene            fine    coarse   seam      (limits: fine 0.60, coarse 0.40, seam 1.35)
 #   hall_wall        0.24    0.28     1.84  -> FAIL seam only (bricks already per-position; joins show)
 #   hall_floor       0.19    0.46     1.36  -> FAIL coarse (visible dark band grid) + seam, thin margin
@@ -20,6 +22,8 @@ const Merge := preload("res://scripts/depot6/mesh_merge.gd")
 const PPM := 40  # pixels per metre = the PS1 texel grid
 const FINE_MAX := 0.60    # NCC above this = a pattern repeats
 const COARSE_MAX := 0.40
+const GRID_MAX := 0.30
+const MACRO_MAX := 0.30
 const SEAM_MAX := 1.35
 const MIN_STD := 0.004  # flat windows carry no pattern: skip them
 
@@ -293,6 +297,8 @@ func _analyse(s: Dictionary, img: Image) -> void:
 	var fine := _repeat(l, W, H, float(PPM), 64, 1.0, 20.0, 0.1, 2)
 	var small := _shrink(l, W, H, 8)
 	var coarse := _repeat(small, W / 8, H / 8, PPM / 8.0, 32, 7.0, 20.0, 0.2, 1)
+	var g1 := _grid(_shrink(l, W, H, 4), W / 4, H / 4, PPM / 4.0, 1.0, 20.0)
+	var g2 := _grid(small, W / 8, H / 8, PPM / 8.0, 7.0, 20.0)
 	var jx: Array = []
 	var jy: Array = []
 	for i in range(1, int(s["px"])):
@@ -303,12 +309,133 @@ func _analyse(s: Dictionary, img: Image) -> void:
 	var sy := _seam(l, W, H, jy, false) if not jy.is_empty() else 0.0
 	var seam := maxf(sx, sy)
 	print("%-15s fine %.2f @%.2fm  coarse %.2f @%.2fm  seam %.2f (x %.2f y %.2f)" % [s["n"], fine[0], fine[1], coarse[0], coarse[1], seam, sx, sy])
+	print("                grid %.2f @(%.1f,%.1f)m  macro-grid %.2f @(%.1f,%.1f)m" % [g1[0], g1[1], g1[2], g2[0], g2[1], g2[2]])
+	if g1[0] > GRID_MAX:
+		_fails.append("%s: grid ACF %.2f at (%.1f, %.1f) m (> %.2f)" % [s["n"], g1[0], g1[1], g1[2], GRID_MAX])
+	if g2[0] > MACRO_MAX:
+		_fails.append("%s: macro grid ACF %.2f at (%.1f, %.1f) m (> %.2f)" % [s["n"], g2[0], g2[1], g2[2], MACRO_MAX])
 	if fine[0] > FINE_MAX:
 		_fails.append("%s: fine repeat NCC %.2f at %.2f m (> %.2f)" % [s["n"], fine[0], fine[1], FINE_MAX])
 	if coarse[0] > COARSE_MAX:
 		_fails.append("%s: coarse repeat NCC %.2f at %.2f m (> %.2f)" % [s["n"], coarse[0], coarse[1], COARSE_MAX])
 	if seam > SEAM_MAX:
 		_fails.append("%s: seam ratio %.2f (> %.2f)" % [s["n"], seam, SEAM_MAX])
+
+# ---- grid metric: 2D autocorrelation of the whole image (FFT) ---------------------------------------------------------------------------
+func _fft(re: PackedFloat32Array, im: PackedFloat32Array, off: int, st: int, n: int, inv: bool) -> void:
+	var j := 0
+	for i in range(1, n):  # bit reversal
+		var bit := n >> 1
+		while j & bit:
+			j ^= bit
+			bit >>= 1
+		j ^= bit
+		if i < j:
+			var a := off + i * st
+			var b := off + j * st
+			var t := re[a]
+			re[a] = re[b]
+			re[b] = t
+			t = im[a]
+			im[a] = im[b]
+			im[b] = t
+	var len_ := 2
+	while len_ <= n:
+		var ang := TAU / len_ * (1.0 if inv else -1.0)
+		var wr := cos(ang)
+		var wi := sin(ang)
+		for i in range(0, n, len_):
+			var cr := 1.0
+			var ci := 0.0
+			for k in len_ / 2:
+				var a := off + (i + k) * st
+				var b := off + (i + k + len_ / 2) * st
+				var xr := re[b] * cr - im[b] * ci
+				var xi := re[b] * ci + im[b] * cr
+				re[b] = re[a] - xr
+				im[b] = im[a] - xi
+				re[a] += xr
+				im[a] += xi
+				var nr := cr * wr - ci * wi
+				ci = cr * wi + ci * wr
+				cr = nr
+		len_ <<= 1
+
+# Highest autocorrelation (lag 0 = 1) at any lag 1..d_max m long, any direction. High-passed (own 1 m box mean removed) so a blotch's own width is not a "repeat".
+# Lags are only trusted where the two copies still overlap by >= 40 %. Returns [score, dx m, dy m].
+func _grid(l: PackedFloat32Array, W: int, H: int, ppm: float, d_min: float, d_max: float) -> Array:
+	var r := maxi(int(ppm * 0.5), 1)
+	var hp := PackedFloat32Array()
+	hp.resize(W * H)
+	var tmp := PackedFloat32Array()
+	tmp.resize(W * H)
+	for y in H:  # horizontal box mean, radius r
+		var acc := 0.0
+		var o := y * W
+		for x in range(0, mini(r, W)):
+			acc += l[o + x]
+		var cnt := mini(r, W)
+		for x in W:
+			var xa := x + r
+			if xa < W:
+				acc += l[o + xa]
+				cnt += 1
+			var xb := x - r - 1
+			if xb >= 0:
+				acc -= l[o + xb]
+				cnt -= 1
+			tmp[o + x] = acc / cnt
+	for x in W:  # vertical
+		for y in H:
+			var a := 0.0
+			var c := 0
+			for yy in range(maxi(y - r, 0), mini(y + r + 1, H)):
+				a += tmp[yy * W + x]
+				c += 1
+			hp[y * W + x] = l[y * W + x] - a / c
+	var P := 1
+	while P < W * 2:
+		P <<= 1
+	var Q := 1
+	while Q < H * 2:
+		Q <<= 1
+	var re := PackedFloat32Array()
+	re.resize(P * Q)
+	var im := PackedFloat32Array()
+	im.resize(P * Q)
+	for y in H:
+		for x in W:
+			re[y * P + x] = hp[y * W + x]
+	for y in Q:
+		_fft(re, im, y * P, 1, P, false)
+	for x in P:
+		_fft(re, im, x, P, Q, false)
+	for i in P * Q:
+		re[i] = re[i] * re[i] + im[i] * im[i]
+		im[i] = 0.0
+	for y in Q:
+		_fft(re, im, y * P, 1, P, true)
+	for x in P:
+		_fft(re, im, x, P, Q, true)
+	var z := re[0]
+	var best := -2.0
+	var bx := 0.0
+	var by := 0.0
+	var lmax := int(d_max * ppm)
+	for dy in range(0, mini(lmax, H - 1) + 1):  # the ACF is symmetric: dy >= 0, any dx
+		for dx in range(-mini(lmax, W - 1), mini(lmax, W - 1) + 1):
+			var len_m := sqrt(float(dx * dx + dy * dy)) / ppm
+			if len_m < d_min or len_m > d_max:
+				continue
+			var ov := float(W - absi(dx)) * float(H - dy) / float(W * H)
+			if ov < 0.4:
+				continue
+			var v := re[(dy % Q) * P + ((dx + P) % P)] / z / ov
+			if v > best:
+				best = v
+				bx = dx / ppm
+				by = dy / ppm
+	return [best, bx, by]
 
 func _to_bytes(l: PackedFloat32Array) -> PackedByteArray:
 	var b := PackedByteArray()
