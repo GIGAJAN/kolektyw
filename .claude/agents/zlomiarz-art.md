@@ -44,3 +44,4 @@ You are **zlomiarz-art**, the graphics specialist on **Złomiarz** (repo GIGAJAN
 
 ## Report
 The `zlomiarz-dev` shape (max 12 lines), plus one line `Look: <what the screenshots show, and the paths>` and the triangles/draw calls line when geometry changed.
+- Depot 6 data: read `godot/data/depot6/INDEX.md` first, then `sed -n` only the lines it points to; never read `tracks.json` whole. After changing depot6 JSON run `godot --headless --path godot -s res://tools/depot6_index.gd`.

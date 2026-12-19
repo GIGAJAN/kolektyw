@@ -99,6 +99,7 @@ Every stage ends with something you can walk through at `?debug&scene=depot6&at=
    that changed by more than 10 %.
 7. **Screenshots:** at most 2 per PR, `deviceScaleFactor: 1` for checks.
 8. **Review by diff stat**, then only the generator / levels / tracks diffs (the risky files).
+10. **Depot 6 data index (#613):** read `godot/data/depot6/INDEX.md` (ids, `file:line`, x/z, floor, building), then `sed -n` only those lines; never `tracks.json` whole. Regenerate: `godot --headless --path godot -s res://tools/depot6_index.gd`.
 9. **Cheap checks before the browser:** `tests/depot-plan.mjs` (≈ 15 s) catches overlaps and clearances in data
    before anyone loads the game.
 
