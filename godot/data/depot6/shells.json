@@ -137,6 +137,12 @@
     "biuro": [[-66.4, 152, -64.6, 152, 2.1, 1.0], [-63.5, 145.2, -63.5, 146.8, 2.1, 1.0]],
     "portiernia": [[23, 38.6, 23, 40.4, 2.1, 1.0], [21.9, 38, 22.7, 38, 2.1, 1.0]]
   },
+  "_windowRowsComment": "Hand-placed window rows (#618, depot6_facade.gd _row_windows) instead of the automatic row of a building: one steel window w wide for every x centre of a side (S/N/W/E) and every band [sill, top] (metres above the ground = one per floor; floor 0 / 1 / 2). {x, floors} puts a window on some floors only. A window never crosses a floor slab. The office (biuro) lists the same centres in the lamperia cut-outs of depot6_office.gd (it reads this list), so paint and windows agree.",
+  "windowRows": {
+    "biuro": {"w": 1.6, "bands": [[1.2, 2.6], [4.3, 5.8], [7.6, 9.1]],
+      "S": [-90.95, -87.85, -84.6, -81.5, -78.3, -75.2, -72.05, -68.95],
+      "N": [{"x": -88.4, "floors": [1, 2]}, -82.95, -80.35, -77.3, -74.7, -71.55, -68.95]}
+  },
 
   "patchColor": { "wegiel": "coal", "bund": "dirt" },
   "patchKinds": ["lot", "bund"],
