@@ -35,6 +35,11 @@ uniform float crack_width = 1.2;       // texels
 uniform float crack_zone_scale = 9.0;
 uniform float crack_zone_threshold = 0.5;
 uniform vec4 crack_color : source_color = vec4(0.1, 0.1, 0.09, 1.0);
+uniform float joint_strength = 0.0;  // slab joints on horizontal surfaces (#599): staggered rows, some joints missing, never a grid
+uniform float joint_slab_w = 4.5;    // metres along a row
+uniform float joint_slab_d = 2.5;    // metres between rows
+uniform float joint_keep = 0.6;      // share of joint segments that are visible
+uniform float joint_alpha = 0.4;
 uniform float rust_strength = 0.0;   // rust patches: rim + darker core, hard edges
 uniform float rust_scale = 3.0;
 uniform float rust_threshold = 0.66;
@@ -173,6 +178,29 @@ void fragment() {
 			float keep = step(hash12(id1 + id2 + 5.0 + sd), crack_keep);
 			alb = mix(alb, crack_color.rgb, step(edge_m, crack_width * 0.5 / texels_per_m) * keep * crack_strength);
 		}
+	}
+
+	// slab joints (#599), floors, yards and ceilings only: rows of slabs with a random shift per row, every joint segment is
+	// drawn only with chance joint_keep, one texel wide, 1 texel light edge. Replaces the 2 m grid that used to be baked in the tile.
+	if (joint_strength > 0.0 && !wall) {
+		vec2 jp = pw * texels_per_m;
+		float rowh = joint_slab_d * texels_per_m;
+		float row = floor(jp.y / rowh);
+		float rj = hash12(vec2(row, 3.0) + sd);
+		float shift = rj * joint_slab_w * texels_per_m;
+		float slw = joint_slab_w * texels_per_m * (0.8 + 0.4 * hash12(vec2(row, 9.0) + sd));
+		float ry = jp.y - row * rowh;
+		float col = floor((jp.x + shift) / slw);
+		float rx = (jp.x + shift) - col * slw;
+		float seg = floor(jp.x / (joint_slab_w * texels_per_m));
+		float jd = 0.0;
+		if (ry < 1.0 && hash12(vec2(row, seg) + 21.0 + sd) < joint_keep) jd = 1.0;     // joint between two rows
+		if (rx < 1.0 && hash12(vec2(row, col) + 44.0 + sd) < joint_keep) jd = 1.0;     // joint between two slabs of a row
+		float jl = 0.0;
+		if (ry >= 1.0 && ry < 2.0 && hash12(vec2(row, seg) + 21.0 + sd) < joint_keep) jl = 1.0;
+		if (rx >= 1.0 && rx < 2.0 && hash12(vec2(row, col) + 44.0 + sd) < joint_keep) jl = 1.0;
+		alb *= 1.0 - jd * joint_alpha * joint_strength;
+		alb = mix(alb, alb * 1.08, jl * (1.0 - jd) * joint_strength);
 	}
 
 	// rust patches: rim then darker core, hard edge from per-texel jitter; more wear = a lower threshold = more area

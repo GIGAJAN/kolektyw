@@ -2,7 +2,7 @@
   "_comment": "Depot 6 stage 6c part A1 (#507): rooms, partitions, paint and floors of the office (biuro) and the two gatehouses, plus the two gate barriers. Read by scripts/depot6/depot6_office.gd. Same plan on all three floors. Part A2 adds furniture: put it in a room's \"props\" list. axis \"x\" = a wall running along x (c = its z range), \"z\" = along z (c = its x range). Colours are logical keys of shells.json \"colors\".",
   "zone": "biuro",
   "seed": "biuro",
-  "partColor": "silicate",
+  "partColor": "plaster",
   "partT": 0.2,
   "doorW": 1.0,
   "doorTop": 2.2,
