@@ -28,6 +28,7 @@ The old browser version (plain JS + Three.js: `index.html`, `src/`, `tests/`, `t
   2. **Aware of the place:** what stands around it and what happened there (a wall by the tracks is oilier, a floor under a skylight is wetter, a gate side is more worn).
   3. **Seamless where the real object has no seam:** the pattern is computed from world/object position, so joints, boards and slabs run across mesh joins; seams only where the real thing has them (a slab joint, a plank end).
   4. **Varied:** regular things (bricks, boards, slabs) get object-scale irregularity (shifted rows, different lengths, patches, replaced bricks, crooked joints); no stain, crack or layout comes back within 60 m.
+  5. **True to the moodboard, the game design and the post-Soviet feel:** generated objects and their wear follow `docs/MOODBOARD.md` and `docs/GAME_DESIGN.md`: a worn-out PRL/post-Soviet railway depot (soot, oil, rust, peeling paint in faded state colours, crude repairs and patches, makeshift fixes), never clean, modern or Western-looking.
   The PS1 look stays (fat texels, snapping, dithering). Details: "What we avoid" in the moodboard; the check is `godot/test/depot6_repeat_test.gd`.
 - **New kinds of asset** (a new place, object type or sound): if the moodboard has nothing about it, add a short line or reference to the right section in the same PR.
 - **In every PR that changes something visible or audible,** add a short **🎨 Moodboard** section: which moodboard sections and colours you followed, and what you added to the board.
