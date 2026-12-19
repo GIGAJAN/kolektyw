@@ -116,14 +116,16 @@ func _planks(img: Image, base: Color) -> void:
 # sit beside the vertical ones. Rust and dirt come from the shader by world position.
 const PLATE_ROWS := [0, 72, 136, 200]
 const PLATE_SEAMS := [[40, 168], [112, 224], [8, 136], [72, 188]]  # per row: x of the vertical seams
+const PLATE_SHIFT := 24  # rows start 24 px below the tile edge, so no seam line sits on the tile join (the join test sees it as a seam)
 
 func _plates(img: Image, base: Color) -> void:
 	for y in N:
+		var yy := posmod(y - PLATE_SHIFT, N)
 		var row := 0
 		for r in PLATE_ROWS.size():
-			if y >= PLATE_ROWS[r]:
+			if yy >= PLATE_ROWS[r]:
 				row = r
-		var ry: int = y - PLATE_ROWS[row]
+		var ry: int = yy - PLATE_ROWS[row]
 		for x in N:
 			var c := base * (1.0 + (_rnd() - 0.5) * 0.1)
 			var dx := N  # distance to the nearest vertical seam, right side (dr) is where the highlight sits
