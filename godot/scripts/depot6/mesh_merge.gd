@@ -23,6 +23,28 @@ var roof_rect := Vector4()  # (x0, z0, x1, z1) and (eave y, ridge y) of the roof
 var roof_y := Vector2()  # shed shader (#555) reuses both: object rect and (top y, door side)
 var wall_data := Vector2(INF, 0.5)  # (top y of the whole wall, building seed 0..1) while a brick wall is emitted (#501); INF = use the piece top
 var _piece_top := 0.0  # top y of the shape being emitted, the wall_data fallback
+# Whole-object frame (#616): every vertex carries the world AABB of the OBJECT it belongs to plus a seed, so a procedural shader
+# can lay dirt, soot, rust and cracks out by the object's shape and the pattern never restarts at a mesh join.
+#   CUSTOM2 = (lo.x, lo.y, lo.z, seed 0..1), CUSTOM3 = (hi.x, hi.y, hi.z, tag)  (world metres; tag = free per-family number)
+# A builder brackets one object with begin_object() / end_object(); without one, the frame is the AABB of the shape itself.
+var _obj: Array = []  # stack of [lo, hi, seed, tag]
+var _piece_lo := Vector3.ZERO
+var _piece_hi := Vector3.ZERO
+
+# Start an object: every shape emitted until end_object() shares this frame (nesting allowed, the innermost wins).
+func begin_object(lo: Vector3, hi: Vector3, seed := -1.0, tag := 0.0) -> void:
+	if seed < 0.0:
+		seed = frame_seed((lo + hi) * 0.5)
+	_obj.append([lo, hi, seed, tag])
+
+func end_object() -> void:
+	if not _obj.is_empty():
+		_obj.pop_back()
+
+# Stable 0..1 seed from a world point (rounded to 0.1 m), the fallback when an object has no seed of its own.
+static func frame_seed(c: Vector3) -> float:
+	var h := hash(Vector3i(roundi(c.x * 10.0), roundi(c.y * 10.0), roundi(c.z * 10.0)))
+	return float(absi(h) % 10007) / 10007.0
 
 # Flat colour like godot/materials/*.tres (roughness .95, specular .2), looked up by palette constant name.
 static func material(colour: String) -> Material:
@@ -190,7 +212,7 @@ func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 		key = "%s|%d|%d" % [colour, floori(cx / cell), floori(cz / cell)]
 	var b: Dictionary = _b.get(key, {})
 	if b.is_empty():
-		b = { "colour": colour, "v": PackedVector3Array(), "n": PackedVector3Array(), "lo": Vector3(1e9, 1e9, 1e9), "hi": Vector3(-1e9, -1e9, -1e9) }
+		b = { "colour": colour, "v": PackedVector3Array(), "n": PackedVector3Array(), "lo": Vector3(1e9, 1e9, 1e9), "hi": Vector3(-1e9, -1e9, -1e9), "f0": PackedFloat32Array(), "f1": PackedFloat32Array() }
 		if colour in WALL_MATERIALS:  # wall shader reads UV2 = (wall top, building seed), see shaders/wall_wear.gdshader
 			b["uv2"] = PackedVector2Array()
 		if colour.begins_with("roof:") or colour.begins_with("shed:"):  # roof / shed shaders read the rect in CUSTOM0 and the slope heights in UV2
@@ -226,6 +248,23 @@ func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3, uvp := 
 	nn.append(n)
 	nn.append(n)
 	nn.append(n)
+	var f0: PackedFloat32Array = b["f0"]
+	var f1: PackedFloat32Array = b["f1"]
+	var flo := _piece_lo
+	var fhi := _piece_hi
+	var fseed := -1.0
+	var ftag := 0.0
+	if not _obj.is_empty():
+		var o: Array = _obj[_obj.size() - 1]
+		flo = o[0]
+		fhi = o[1]
+		fseed = o[2]
+		ftag = o[3]
+	if fseed < 0.0:
+		fseed = frame_seed((flo + fhi) * 0.5)
+	for _i in 3:
+		f0.append_array([flo.x, flo.y, flo.z, fseed])
+		f1.append_array([fhi.x, fhi.y, fhi.z, ftag])
 	if b.has("rd"):
 		var rd: PackedFloat32Array = b["rd"]
 		var lv: PackedVector2Array = b["lv"]
@@ -250,6 +289,8 @@ func tri(p: Vector3, q: Vector3, r: Vector3, n: Vector3, colour: String) -> void
 	_tri(b, p, q, r, n)
 
 func _grow(b: Dictionary, lo: Vector3, hi: Vector3) -> void:
+	_piece_lo = lo  # every shape calls _grow before its triangles: this is the fallback object frame
+	_piece_hi = hi
 	var l: Vector3 = b["lo"]
 	var h: Vector3 = b["hi"]
 	b["lo"] = Vector3(minf(l.x, lo.x), minf(l.y, lo.y), minf(l.z, lo.z))
@@ -522,11 +563,13 @@ func build(parent: Node3D, range_end: float, margin: float, cast_shadow: bool) -
 			arrays[Mesh.ARRAY_TEX_UV2] = b["uv2"]
 		if b.has("uv"):
 			arrays[Mesh.ARRAY_TEX_UV] = b["uv"]
-		var flags := 0
+		var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT
+		arrays[Mesh.ARRAY_CUSTOM2] = b["f0"]
+		arrays[Mesh.ARRAY_CUSTOM3] = b["f1"]
 		if b.has("rd"):
 			arrays[Mesh.ARRAY_TEX_UV2] = b["lv"]
 			arrays[Mesh.ARRAY_CUSTOM0] = b["rd"]
-			flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+			flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		mesh.surface_set_material(0, material(b["colour"]))
