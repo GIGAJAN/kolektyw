@@ -16,6 +16,7 @@ static func key(kind: String) -> String:
 static func aim(zone: Depot6Zone, x0: float, z0: float, x1: float, z1: float, top: float, door_side := 0.0) -> void:
 	zone.merge.roof_rect = Vector4(minf(x0, x1), minf(z0, z1), maxf(x0, x1), maxf(z0, z1))
 	zone.merge.roof_y = Vector2(top, door_side)
+	zone.merge.aim_object(Vector3(minf(x0, x1), 0.0, minf(z0, z1)), Vector3(maxf(x0, x1), top, maxf(z0, z1)))  # whole-shed frame (#616)
 
 # +1 when the garage door gap is in the north wall, -1 south, 0 none (shells.json garageDoor.side by id prefix).
 static func door_side(id: String, cfg: Dictionary) -> float:

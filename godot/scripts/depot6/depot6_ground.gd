@@ -10,15 +10,24 @@ const GROUND := "ground:map"  # one material for every flat ground piece: its lo
 # `holes` (Array of Rect2: pits, tunnels) are cut out of every ground box here and out of the floor collider (builder).
 static func base(zone: Depot6Zone, map: Dictionary, cfg: Dictionary, holes: Array = []) -> void:
 	var m := float(cfg["ground"]["margin"])
+	zone.merge.begin_object(Vector3(map["minX"] - m, -1.0, map["minZ"] - m), Vector3(map["maxX"] + m, 0.0, map["maxZ"] + m), 0.5)  # whole-object frame (#616)
 	zone.box_cut(map["minX"] - m, map["maxX"] + m, -1.0, 0.0, map["minZ"] - m, map["maxZ"] + m, GROUND, holes, false)
+	zone.merge.end_object()
 
 # A polyline of axis-aligned runs as flat boxes (corners overlap by half a width).
 static func _strip(zone: Depot6Zone, pts: Array, w: float, top: float, colour: String, holes: Array) -> void:
 	var h := w / 2.0
+	var lo := Vector2(INF, INF)  # one object per road / path: the whole polyline (#616)
+	var hi := Vector2(-INF, -INF)
+	for q in pts:
+		lo = Vector2(minf(lo.x, q[0]), minf(lo.y, q[1]))
+		hi = Vector2(maxf(hi.x, q[0]), maxf(hi.y, q[1]))
+	zone.merge.begin_object(Vector3(lo.x - h, 0.0, lo.y - h), Vector3(hi.x + h, top, hi.y + h))
 	for i in range(1, pts.size()):
 		var a: Array = pts[i - 1]
 		var b: Array = pts[i]
 		zone.box_cut(minf(a[0], b[0]) - h, maxf(a[0], b[0]) + h, 0.0, top, minf(a[1], b[1]) - h, maxf(a[1], b[1]) + h, colour, holes, false)
+	zone.merge.end_object()
 
 # Returns the bushes as [Rect2] (x, z, w, d) for the tests. A bush is never put on a track: it keeps bushes.trackClear
 # metres plus half its size from every track point (the siding and the warehouse siding run through thicket patches).
@@ -35,7 +44,9 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 		if a["kind"] != "yardGround" and a["kind"] != "cemetery":  # concrete and gravel patches keep their own tile
 			colour = GROUND
 		var r: Dictionary = a["rect"]
+		zone.merge.begin_object(Vector3(r["x0"], 0.0, r["z0"]), Vector3(r["x1"], top["area"], r["z1"]))  # one object per paved / ground area (#616)
 		zone.box_cut(r["x0"], r["x1"], 0.0, top["area"], r["z0"], r["z1"], colour, holes, false)
+		zone.merge.end_object()
 		if a["kind"] == "thicket":  # a few low bushes so the patch is not a plain rectangle
 			for i in int(g["bushes"]["count"]):
 				var w := 1.2 + rng.randf() * 1.6
@@ -56,7 +67,9 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 	for rd in areas["ROADS"]:
 		if rd.has("rect"):
 			var q: Dictionary = rd["rect"]
+			zone.merge.begin_object(Vector3(q["x0"], 0.0, q["z0"]), Vector3(q["x1"], top["road"], q["z1"]))
 			zone.box_cut(q["x0"], q["x1"], 0.0, top["road"], q["z0"], q["z1"], GROUND, holes, false)
+			zone.merge.end_object()
 		else:
 			_strip(zone, rd["pts"], rd["w"], top["road"], GROUND, holes)
 	for p in areas["PATHS"]:
@@ -117,6 +130,8 @@ static func fence(zone: Depot6Zone, f: Dictionary, cfg: Dictionary) -> void:
 		var ux: float = (b[0] - a[0]) / len
 		var uz: float = (b[1] - a[1]) / len
 		var gaps := _gaps_for(f, a, b)
+		var fpad := float(fc["panelT"]) + 0.3  # one object per straight fence run: every panel, post and gate post of it (#616)
+		zone.merge.begin_object(Vector3(minf(a[0], b[0]) - fpad, 0.0, minf(a[1], b[1]) - fpad), Vector3(maxf(a[0], b[0]) + fpad, float(fc["gatePostH"]), maxf(a[1], b[1]) + fpad), float(hash("%s|%d" % [f["id"], i]) % 1000) / 1000.0)
 		gaps.sort_custom(func(p, q): return p["from"] < q["from"])
 		var pieces := []
 		var from := 0.0
@@ -146,6 +161,7 @@ static func fence(zone: Depot6Zone, f: Dictionary, cfg: Dictionary) -> void:
 					var pz: float = a[1] + uz * t
 					_aim(zone, px - gp_w, pz - gp_w, px + gp_w, pz + gp_w, 0.0, float(fc["gatePostH"]))
 					zone.box(px - gp_w, px + gp_w, 0.0, float(fc["gatePostH"]), pz - gp_w, pz + gp_w, Depot6Sheds.key("post"), false)
+		zone.merge.end_object()
 
 # Panel/post footprint for the shed shader: the bounding box of the run piece (+ pad), top y.
 static func _aim(zone: Depot6Zone, x0: float, z0: float, x1: float, z1: float, pad: float, top: float) -> void:

@@ -126,7 +126,9 @@ static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array
 	var x1 := r.end.x
 	var z0 := r.position.y
 	var z1 := r.end.y
+	zone.merge.begin_object(Vector3(x0, h - t, z0), Vector3(x1, h, z1))  # the deck is one object, however many cut-outs split it (#616)
 	zone.box_cut(x0, x1, h - t, h, z0, z1, String(e.get("mat", _deck_mat(r))), cuts + stair_holes)
+	zone.merge.end_object()
 	var rl: Dictionary = c["rail"]
 	var rt := float(rl["t"])
 	var rh := float(rl["h"])

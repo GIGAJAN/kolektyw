@@ -59,6 +59,11 @@ static func _wagon(zone: Depot6Zone, c: Vector2, d: Vector2, yaw: float, k: Dict
 		# While it is built its colours go to rolling_wear materials ("roll:..."); rails, halls and roofs keep theirs.
 		var keep: Dictionary = zone.merge.remap
 		zone.merge.remap = ROLL_REMAP
+		var hl := len / 2.0 + 0.5  # AABB of the turned wagon: one object for body, bogies, ends and detail (#616)
+		var hw := w / 2.0 + 0.3
+		var ex := absf(d.x) * hl + absf(d.y) * hw
+		var ez := absf(d.y) * hl + absf(d.x) * hw
+		zone.merge.begin_object(Vector3(c.x - ex, 0.0, c.y - ez), Vector3(c.x + ex, rt + float(k["h"]), c.y + ez), Depot6Merge.frame_seed(Vector3(c.x, 0.0, c.y)))
 		var p := Depot6RollingParts.new(zone, c, d, rt)
 		p.bogies(k)
 		p.ends(k, cm, k["type"] == "loco")
@@ -72,5 +77,6 @@ static func _wagon(zone: Depot6Zone, c: Vector2, d: Vector2, yaw: float, k: Dict
 				p.open_wagon(k, colour)
 			"loco":
 				p.loco(k, cm, colour)
+		zone.merge.end_object()
 		zone.merge.remap = keep
 	zone.collider(c.x - len / 2.0, c.x + len / 2.0, 0.0, rt + float(k["h"]), c.y - w / 2.0, c.y + w / 2.0, yaw)

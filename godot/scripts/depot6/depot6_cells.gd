@@ -94,6 +94,7 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 			z0 = minf(z0, r["z0"])
 			z1 = maxf(z1, r["z1"])
 		var zone := Depot6Zone.new("cell_" + String(id), cfg, 0.0)
+		zone.merge.begin_object(Vector3(x0, 0.0, z0), Vector3(x1, float(cfg["floorH"]), z1), Depot6Merge.frame_seed(Vector3(x0, 0.0, z0)))  # one object: the whole hall floor (#616)
 		for ri in rs.size():  # walls stand inside the rect; the floor covers it all
 			var r: Dictionary = rs[ri]
 			if vary[ri] != null:
@@ -101,6 +102,7 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 					zone.box_cut(pc[0], pc[1], 0.0, float(cfg["floorH"]), pc[2], pc[3], pc[4], floor_holes, false)
 			else:
 				zone.box_cut(r["x0"], r["x1"], 0.0, float(cfg["floorH"]), r["z0"], r["z1"], floor_of[ri], floor_holes, false)
+		zone.merge.end_object()
 		if (cfg["cells"][id] as Array).has("zaplecze"):
 			_partitions(zone, back, cfg)
 			var wt := float(cfg["wallT"])  # ceiling of the rooms = floor of the antresola (top at innerH, walkable, stage 5)

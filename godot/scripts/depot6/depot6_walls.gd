@@ -245,6 +245,16 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 		zone.merge.wall_data = Vector2(INF, 0.5)
 		var wseed := float(hash(str(s["owner"]["id"])) % 1000) / 1000.0  # one tone per building (#501)
 		zone.wall_seed = wseed
+		# One whole-object frame for this building side: wall + wear strips + facade + pilasters (#616). Closed at each exit below.
+		var gar: Dictionary = s["r"] if s["color"] == "rust" else {}  # garage sheet walls: the frame is the whole garage, not one side
+		var ex: float = float(s["h"]) + (float(P["out"]) if s["kind"] == "outer" else 0.0)
+		if s["axis"] == "z":
+			zone.merge.begin_object(Vector3(c0 - (float(P["out"]) if s["kind"] == "outer" else 0.0), s["base"], s["a0"]), Vector3(c1 + (float(P["out"]) if s["kind"] == "outer" else 0.0), ex, s["a1"]), wseed)
+		else:
+			zone.merge.begin_object(Vector3(s["a0"], s["base"], c0 - (float(P["out"]) if s["kind"] == "outer" else 0.0)), Vector3(s["a1"], ex, c1 + (float(P["out"]) if s["kind"] == "outer" else 0.0)), wseed)
+		if not gar.is_empty():
+			zone.merge.end_object()
+			zone.merge.begin_object(Vector3(gar["x0"], s["base"], gar["z0"]), Vector3(gar["x1"], s["h"], gar["z1"]), wseed)
 		var wcol: String = s["color"]
 		if wcol == "rust":  # garage sheet walls: own wear shader, rect + top + door side per garage (#555)
 			var gr: Dictionary = s["r"]
@@ -252,6 +262,7 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			wcol = Depot6Sheds.key("sheet")
 		var wins: Array = Depot6Facade.plan_windows(s, ops, cfg)  # windows are planned first: steel ones are real holes in the wall mesh (#579)
 		s["wins"] = wins
+		zone.merge.wall_windows = _window_data(wins, s)
 		zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], wcol, ops, true, s["base"], Depot6Facade.holes_of(wins))
 		zone.wall_seed = 0.5
 		zone.merge.wall_data = Vector2(s["h"], wseed)  # facade and pilaster pieces share the wall's top and building seed (#501)
@@ -261,12 +272,16 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			Depot6Facade.emit(zone, s, ops, cfg)  # plinth, cornice, windows, lintels, panels (#477)
 		# darker pilasters on the long outer faces of tall brick buildings
 		if s["kind"] != "outer" or s["color"] != "brick" or s["h"] < float(P["minH"]) or s["a1"] - s["a0"] < 2.0 * float(P["every"]):
+			zone.merge.end_object()
+			zone.merge.wall_windows = Vector4()
 			continue
 		var own := false  # a building can draw its own pilasters on a side (foundry gables)
 		for np in cfg.get("noPilasters", []):
 			if np[0] == s["r"]["id"] and np[1] == s["side"]:
 				own = true
 		if own:
+			zone.merge.end_object()
+			zone.merge.wall_windows = Vector4()
 			continue
 		var out_dir := -1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0
 		var along := float(P["along"])
@@ -285,10 +300,28 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 				else:
 					zone.box(a - along / 2.0, a + along / 2.0, 0.0, s["h"], f, g, pil_col, false)
 			a += float(P["every"])
+		zone.merge.end_object()
+		zone.merge.wall_windows = Vector4()
 	for z in touched:
 		(z as Depot6Zone).merge.wall_data = Vector2(INF, 0.5)
 		Depot6SteelWindows.flush(z)  # one glass mesh per zone (#579)
 	_columns(col_lines.values(), cfg)
+
+# (sill y, lintel y, mean window pitch, first window centre along the wall) for the wall shader's streaks; zero = no windows (#616)
+static func _window_data(wins: Array, s: Dictionary) -> Vector4:
+	if wins.is_empty():
+		return Vector4()
+	var ws := wins.duplicate()
+	ws.sort_custom(func(p, q): return p["a0"] < q["a0"])
+	var sill := 1e9
+	var lintel := -1e9
+	for w in ws:
+		sill = minf(sill, float(w["y0"]))
+		lintel = maxf(lintel, float(w["y1"]))
+	var first := (float(ws[0]["a0"]) + float(ws[0]["a1"])) * 0.5
+	var last := (float(ws[-1]["a0"]) + float(ws[-1]["a1"])) * 0.5
+	var pitch := (last - first) / float(ws.size() - 1) if ws.size() > 1 else float(ws[0]["a1"]) - float(ws[0]["a0"])
+	return Vector4(sill, lintel, pitch, first)
 
 # Soot and damp anchored to the wall (not stamped in the tile): a damp band at the foot with a ragged top, soot streaks
 # running down from the eaves and from above each gate/door. Thin flat boxes just in front of the outer face.

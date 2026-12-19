@@ -22,6 +22,7 @@ var _b := {}  # "COLOUR|cx|cz" -> { mat, v, n, lo, hi }
 var roof_rect := Vector4()  # (x0, z0, x1, z1) and (eave y, ridge y) of the roof being emitted, read by shaders/roof_wear.gdshader (#553)
 var roof_y := Vector2()  # shed shader (#555) reuses both: object rect and (top y, door side)
 var wall_data := Vector2(INF, 0.5)  # (top y of the whole wall, building seed 0..1) while a brick wall is emitted (#501); INF = use the piece top
+var wall_windows := Vector4()  # wall buckets only, CUSTOM1: (sill y, lintel y, window pitch m, first window centre along the wall, world m); 0 = no windows (#616)
 var _piece_top := 0.0  # top y of the shape being emitted, the wall_data fallback
 # Whole-object frame (#616): every vertex carries the world AABB of the OBJECT it belongs to plus a seed, so a procedural shader
 # can lay dirt, soot, rust and cracks out by the object's shape and the pattern never restarts at a mesh join.
@@ -36,6 +37,13 @@ func begin_object(lo: Vector3, hi: Vector3, seed := -1.0, tag := 0.0) -> void:
 	if seed < 0.0:
 		seed = frame_seed((lo + hi) * 0.5)
 	_obj.append([lo, hi, seed, tag])
+
+# Roof / shed families only (buckets with CUSTOM0 rect data): the frame set by the last aim(), used when no begin_object is active.
+# aim() has no matching end, so it must not leak onto walls, props or ground that come after a roof.
+var _aimed: Array = []
+
+func aim_object(lo: Vector3, hi: Vector3, tag := 0.0) -> void:
+	_aimed = [lo, hi, -1.0, tag]
 
 func end_object() -> void:
 	if not _obj.is_empty():
@@ -215,6 +223,7 @@ func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 		b = { "colour": colour, "v": PackedVector3Array(), "n": PackedVector3Array(), "lo": Vector3(1e9, 1e9, 1e9), "hi": Vector3(-1e9, -1e9, -1e9), "f0": PackedFloat32Array(), "f1": PackedFloat32Array() }
 		if colour in WALL_MATERIALS:  # wall shader reads UV2 = (wall top, building seed), see shaders/wall_wear.gdshader
 			b["uv2"] = PackedVector2Array()
+			b["ww"] = PackedFloat32Array()
 		if colour.begins_with("roof:") or colour.begins_with("shed:"):  # roof / shed shaders read the rect in CUSTOM0 and the slope heights in UV2
 			b["rd"] = PackedFloat32Array()
 			b["lv"] = PackedVector2Array()
@@ -254,8 +263,12 @@ func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3, uvp := 
 	var fhi := _piece_hi
 	var fseed := -1.0
 	var ftag := 0.0
+	var o: Array = []
 	if not _obj.is_empty():
-		var o: Array = _obj[_obj.size() - 1]
+		o = _obj[_obj.size() - 1]
+	elif b.has("rd") and not _aimed.is_empty():
+		o = _aimed
+	if not o.is_empty():
 		flo = o[0]
 		fhi = o[1]
 		fseed = o[2]
@@ -280,6 +293,10 @@ func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3, uvp := 
 		u2.append(d)
 		u2.append(d)
 		u2.append(d)
+	if b.has("ww"):
+		var ww: PackedFloat32Array = b["ww"]
+		for _i in 3:
+			ww.append_array([wall_windows.x, wall_windows.y, wall_windows.z, wall_windows.w])
 
 # One flat-shaded triangle with its own outward normal (fence pyramids). Winding is fixed by _tri.
 func tri(p: Vector3, q: Vector3, r: Vector3, n: Vector3, colour: String) -> void:
@@ -289,6 +306,9 @@ func tri(p: Vector3, q: Vector3, r: Vector3, n: Vector3, colour: String) -> void
 	_tri(b, p, q, r, n)
 
 func _grow(b: Dictionary, lo: Vector3, hi: Vector3) -> void:
+	var l0 := lo  # tilted strips can hand over unordered corners
+	lo = Vector3(minf(lo.x, hi.x), minf(lo.y, hi.y), minf(lo.z, hi.z))
+	hi = Vector3(maxf(l0.x, hi.x), maxf(l0.y, hi.y), maxf(l0.z, hi.z))
 	_piece_lo = lo  # every shape calls _grow before its triangles: this is the fallback object frame
 	_piece_hi = hi
 	var l: Vector3 = b["lo"]
@@ -566,6 +586,9 @@ func build(parent: Node3D, range_end: float, margin: float, cast_shadow: bool) -
 		var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT
 		arrays[Mesh.ARRAY_CUSTOM2] = b["f0"]
 		arrays[Mesh.ARRAY_CUSTOM3] = b["f1"]
+		if b.has("ww"):
+			arrays[Mesh.ARRAY_CUSTOM1] = b["ww"]
+			flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
 		if b.has("rd"):
 			arrays[Mesh.ARRAY_TEX_UV2] = b["lv"]
 			arrays[Mesh.ARRAY_CUSTOM0] = b["rd"]
