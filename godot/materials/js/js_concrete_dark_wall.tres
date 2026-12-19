@@ -1,74 +1,53 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://shaders/wall_wear.gdshader" id="1_sh"]
-[ext_resource type="Texture2D" path="res://materials/js/tex/js_concrete_dark_wall.png" id="2_tex"]
-[ext_resource type="Texture2D" path="res://materials/layers/tex/layer_noise.png" id="3_noise"]
-[ext_resource type="Texture2D" path="res://materials/js/tex/js_brick_red.png" id="4_brick"]
 
-; Depot 6 plaster / concrete wall (#552): calm tile + wall_wear shader by world position. Baked by tools/bake_js_walls.gd.
+; Depot 6 wall (#616): drawn in the shader by world position and the box of the whole wall, no texture. Baked by tools/bake_js_bricks.gd / bake_js_walls.gd from data/wear_layers.json wallProc.
 [resource]
 shader = ExtResource("1_sh")
-shader_parameter/base_tex = ExtResource("2_tex")
-shader_parameter/noise_tex = ExtResource("3_noise")
-shader_parameter/brick_tex = ExtResource("4_brick")
 shader_parameter/kind = 2
 shader_parameter/wear = 0.8
-shader_parameter/tile_m = 6.6
 shader_parameter/texels_per_m = 40.0
-shader_parameter/brick_w_px = 22.0
-shader_parameter/brick_h_px = 6.0
-shader_parameter/brick_tone = 0.0
-shader_parameter/brick_warm = 0.0
+shader_parameter/roughness = 0.9
+shader_parameter/specular = 0.2
 shader_parameter/building_tone = 0.05
 shader_parameter/building_warm = 0.03
-shader_parameter/blotch_scale = 7.0
-shader_parameter/blotch_amount = 0.1
-shader_parameter/soot_color = Color(0.184314, 0.164706, 0.149020, 1)
-shader_parameter/damp_scale = 4.5
-shader_parameter/damp_threshold = 0.6
-shader_parameter/damp_strength = 0.16
-shader_parameter/damp_color = Color(0.309804, 0.352941, 0.227451, 1)
-shader_parameter/grime_height = 0.8
-shader_parameter/grime_noise_m = 0.15
-shader_parameter/grime_strength = 0.3
-shader_parameter/grime_damp = 0.12
-shader_parameter/streak_cell_m = 1.2
-shader_parameter/streak_chance = 0.4
-shader_parameter/streak_min_m = 0.5
-shader_parameter/streak_max_m = 3.0
-shader_parameter/streak_width_m = 0.08
-shader_parameter/streak_strength = 0.32
-shader_parameter/streak_soft = 0.7
-shader_parameter/dust_amount = 0.08
-shader_parameter/dust_desat = 0.2
-shader_parameter/dust_top = 0.3
-shader_parameter/dust_noise_scale = 11.0
-shader_parameter/dust_noise = 0.2
-shader_parameter/dust_color = Color(0.478431, 0.470588, 0.439216, 1)
-shader_parameter/streak_tint = 1.0
-shader_parameter/streak_color = Color(0.352941, 0.227451, 0.149020, 1)
-shader_parameter/board_h_px = 7.0
-shader_parameter/board_line = 0.025
-shader_parameter/board_h_jitter = 0.3
-shader_parameter/board_slope = 0.015
-shader_parameter/board_wobble_px = 1.5
-shader_parameter/board_skip = 0.2
-shader_parameter/board_tone = 0.025
-shader_parameter/panel_min_m = 1.2
-shader_parameter/panel_max_m = 2.4
-shader_parameter/panel_line = 0.06
-shader_parameter/panel_tone = 0.05
-shader_parameter/proc = 1.0
-shader_parameter/pb_c0 = Color(0.580392, 0.329412, 0.235294, 1)
-shader_parameter/pb_c1 = Color(0.454902, 0.235294, 0.168627, 1)
-shader_parameter/pb_c2 = Color(0.662745, 0.396078, 0.282353, 1)
-shader_parameter/pb_c3 = Color(0.580392, 0.329412, 0.235294, 1)
-shader_parameter/pb_mortar = Color(0.454902, 0.450980, 0.435294, 1)
-shader_parameter/pb_lift = 1.2
-shader_parameter/pb_satur = 0.8
-shader_parameter/pb_spread = 0.6
-shader_parameter/pb_header_every = 6.0
-shader_parameter/pb_chip = 0.3
+shader_parameter/op_brick_w = 0.55
+shader_parameter/op_brick_h = 0.15
+shader_parameter/op_brick_var = 0.3
+shader_parameter/op_course_wobble = 0.05
+shader_parameter/op_header_p = 0.12
+shader_parameter/op_repl_scale = 2.6
+shader_parameter/op_repl_amount = 0.12
+shader_parameter/op_chip = 0.25
+shader_parameter/op_grime_h = 0.8
+shader_parameter/op_grime_str = 0.35
+shader_parameter/op_damp_str = 0.22
+shader_parameter/op_soot_h = 2.0
+shader_parameter/op_soot_str = 0.38
+shader_parameter/op_win_soot = 0.5
+shader_parameter/op_win_frac = 0.5
+shader_parameter/op_rain_chance = 0.4
+shader_parameter/op_rain_str = 0.38
+shader_parameter/op_rain_cell = 1.1
+shader_parameter/op_edge_w = 0.45
+shader_parameter/op_edge_str = 0.4
+shader_parameter/op_crack_str = 0.6
+shader_parameter/op_crack_p_1 = 0.9
+shader_parameter/op_crack_p_2 = 0.6
+shader_parameter/op_big_amount = 0.14
+shader_parameter/op_big_frac = 0.25
+shader_parameter/op_patch_n = 5
+shader_parameter/op_patch_chance = 0.55
+shader_parameter/op_patch_str = 1.0
+shader_parameter/op_char_str = 1.0
+shader_parameter/op_soot_col = Color(0.184314, 0.164706, 0.149020, 1)
+shader_parameter/op_damp_col = Color(0.309804, 0.352941, 0.227451, 1)
+shader_parameter/op_rust_col = Color(0.352941, 0.227451, 0.149020, 1)
+shader_parameter/op_cement_col = Color(0.643137, 0.635294, 0.600000, 1)
+shader_parameter/op_paint_col = Color(0.415686, 0.454902, 0.400000, 1)
+shader_parameter/op_dust_col = Color(0.478431, 0.470588, 0.439216, 1)
+shader_parameter/op_oil_col = Color(0.184314, 0.164706, 0.149020, 1)
 shader_parameter/pb_plain = Color(0.409804, 0.401176, 0.370980, 1)
 shader_parameter/pb_plain_amount = 0.12
 shader_parameter/pb_plain_scale = 1.3

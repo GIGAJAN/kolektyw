@@ -159,7 +159,7 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 			var arr := (tools[mat] as SurfaceTool).commit_to_arrays()
 			var u2 := PackedVector2Array()
 			u2.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-			u2.fill(Vector2(hi.y, seed01))
+			u2.fill(Vector2(0.0, seed01))  # top y 0 = the shader takes the top of the frame below
 			arr[Mesh.ARRAY_TEX_UV2] = u2
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
@@ -174,4 +174,8 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 	mi.visibility_range_end = range_end + (hi - lo).length() * 0.5
 	mi.visibility_range_end_margin = float(st_cfg["margin"])
 	parent.add_child(mi)
+	# #616: wall_wear shapes its dirt by the box of the WHOLE building: world AABB + seed as instance uniforms (these meshes have no CUSTOM2/3)
+	var wb := (parent.global_transform if parent.is_inside_tree() else parent.transform) * mi.transform * AABB(lo, hi - lo)
+	mi.set_instance_shader_parameter("obj_lo_seed", Vector4(wb.position.x, wb.position.y, wb.position.z, seed01))
+	mi.set_instance_shader_parameter("obj_hi_tag", Vector4(wb.end.x, wb.end.y, wb.end.z, 0.0))
 	return mesh.get_surface_count()
