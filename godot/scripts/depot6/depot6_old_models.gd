@@ -98,7 +98,22 @@ static func _retex(mat: Material) -> Material:
 		to = Depot6Merge._d6().get("oldEmbedTiles", {}).get(tp.get_file())
 	if to == null:
 		return mat
-	return Depot6Merge.material(String(to))
+	return _sooty(Depot6Merge.material(String(to)))
+
+static var _sooty_cache := {}  # wall material -> its sootier copy for the old buildings (one shared copy per material, #603)
+
+# Old buildings stood next to the steam shed for decades: their brick gets more soot than the halls (numbers: wear_materials.json
+# DEPOT6 "oldBrickSoot"). Only wall_wear materials change; the halls keep the original material.
+static func _sooty(mat: Material) -> Material:
+	if not _is_wall(mat):
+		return mat
+	if not _sooty_cache.has(mat):
+		var m := (mat as ShaderMaterial).duplicate() as ShaderMaterial
+		var over: Dictionary = Depot6Merge._d6().get("oldBrickSoot", {})
+		for k in over:
+			m.set_shader_parameter(String(k), float(over[k]))
+		_sooty_cache[mat] = m
+	return _sooty_cache[mat]
 
 # True for a wall_wear material (it reads UV2 = wall top, building seed).
 static func _is_wall(mat: Material) -> bool:
