@@ -188,6 +188,10 @@ static func _floor_prop(zone: Depot6Zone, p: Dictionary, idata: Dictionary, area
 		taken.append(r)
 		info["solid"].append({"floor": fi, "rect": r})
 	zone.merge.prop_pt = Vector2(float(p["x"]), float(p["z"]))
+	if r.size != Vector2.ZERO:  # one frame per prop (#616)
+		zone.merge.begin_object(Vector3(r.position.x, fy, r.position.y), Vector3(r.end.x, float(fp[1]), r.end.y))
 	Depot6HallParts.make(zone, p, defs, fy)
+	if r.size != Vector2.ZERO:
+		zone.merge.end_object()
 	zone.merge.prop_pt = Vector2(INF, INF)
 	info["props"].append({"room": id, "floor": fi, "kind": String(p["k"]), "rect": r})

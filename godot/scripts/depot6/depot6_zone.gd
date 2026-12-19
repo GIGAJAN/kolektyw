@@ -118,6 +118,11 @@ const WEAR_WALL := {"plaster": "js:js_plaster_wall", "concrete": "js:js_concrete
 # holes (#579): VISUAL-only rects [{a0, a1, y0, y1}] (steel windows, glass blocks): the mesh is cut around them, the collider stays whole.
 func wall(axis: String, a0: float, a1: float, c0: float, c1: float, h: float, colour: String, openings: Array = [], solid := true, base := 0.0, holes: Array = []) -> void:
 	colour = WEAR_WALL.get(colour, colour)
+	var own_obj: bool = merge._obj.is_empty()  # a builder that already brackets the whole building side keeps its frame (#616)
+	if own_obj:
+		var lo := Vector3(a0, base, c0) if axis == "x" else Vector3(c0, base, a0)
+		var hi := Vector3(a1, base + h, c1) if axis == "x" else Vector3(c1, base + h, a1)
+		merge.begin_object(lo, hi, wall_seed)
 	if colour in ["brick", "brickDark", "silicate"] or colour in WEAR_WALL.values():  # the whole wall shares its top and building seed, so streaks start at the real eaves (#501)
 		merge.wall_data = Vector2(base + h, wall_seed)
 	var from := a0
@@ -128,6 +133,8 @@ func wall(axis: String, a0: float, a1: float, c0: float, c1: float, h: float, co
 		from = o["b"]
 	_wall_piece(axis, from, a1, c0, c1, base, base + h, colour, solid, holes)
 	merge.wall_data = Vector2(INF, 0.5)
+	if own_obj:
+		merge.end_object()
 
 func _wall_piece(axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, colour: String, solid: bool, holes: Array = []) -> void:
 	if b - a < 0.01 or y1 - y0 < 0.01:

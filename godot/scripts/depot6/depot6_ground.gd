@@ -117,6 +117,8 @@ static func fence(zone: Depot6Zone, f: Dictionary, cfg: Dictionary) -> void:
 		var ux: float = (b[0] - a[0]) / len
 		var uz: float = (b[1] - a[1]) / len
 		var gaps := _gaps_for(f, a, b)
+		var fpad := float(fc["panelT"]) + 0.3  # one object per straight fence run: every panel, post and gate post of it (#616)
+		zone.merge.begin_object(Vector3(minf(a[0], b[0]) - fpad, 0.0, minf(a[1], b[1]) - fpad), Vector3(maxf(a[0], b[0]) + fpad, float(fc["gatePostH"]), maxf(a[1], b[1]) + fpad), float(hash("%s|%d" % [f["id"], i]) % 1000) / 1000.0)
 		gaps.sort_custom(func(p, q): return p["from"] < q["from"])
 		var pieces := []
 		var from := 0.0
@@ -146,6 +148,7 @@ static func fence(zone: Depot6Zone, f: Dictionary, cfg: Dictionary) -> void:
 					var pz: float = a[1] + uz * t
 					_aim(zone, px - gp_w, pz - gp_w, px + gp_w, pz + gp_w, 0.0, float(fc["gatePostH"]))
 					zone.box(px - gp_w, px + gp_w, 0.0, float(fc["gatePostH"]), pz - gp_w, pz + gp_w, Depot6Sheds.key("post"), false)
+		zone.merge.end_object()
 
 # Panel/post footprint for the shed shader: the bounding box of the run piece (+ pad), top y.
 static func _aim(zone: Depot6Zone, x0: float, z0: float, x1: float, z1: float, pad: float, top: float) -> void:
