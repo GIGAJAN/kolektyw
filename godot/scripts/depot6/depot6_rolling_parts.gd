@@ -124,6 +124,68 @@ func roof(body: float, hw: float, h: float) -> void:
 	box(-body, body, -(hw - 0.25), hw - 0.25, h - 0.25, h - 0.17, "steel")
 	box(-body, body, -(hw - 0.6), hw - 0.6, h - 0.17, h - 0.1, "steel")
 
+# --- Detail helpers (#617). All inside the collider box; they add triangles only, colours are merged per colour. ---
+
+# Painted wagon number as seven-segment glyphs (stencil) on a side: a0 = left edge along the wagon, y0 = bottom, sg = side (+1 / -1).
+# Digits come from the placement position, so a rebuilt place shows the same numbers.
+func stencil_number(a0: float, y0: float, c: float, sg: float, col: String, digits: int = 6) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector2(roundf(o.x * 10.0), roundf(o.y * 10.0)))
+	var gw := 0.14  # glyph width; height 0.24, stroke 0.03
+	var hh := 0.21
+	# segments as [x0, v0, x1, v1] on a 0..1 grid: bottom, middle, top, lower-left, lower-right, upper-left, upper-right
+	var segs := [[0.0, 0.0, 1.0, 0.0], [0.0, 0.5, 1.0, 0.5], [0.0, 1.0, 1.0, 1.0], [0.0, 0.0, 0.0, 0.5], [1.0, 0.0, 1.0, 0.5], [0.0, 0.5, 0.0, 1.0], [1.0, 0.5, 1.0, 1.0]]
+	for g in digits:
+		var ga := a0 + float(g) * (gw + 0.08)
+		var mask := rng.randi_range(40, 126)
+		for si in 7:
+			if (mask >> si) & 1 == 0:
+				continue
+			var sm: Array = segs[si]
+			var xa: float = ga + float(sm[0]) * (gw - 0.03)
+			var ya: float = y0 + float(sm[1]) * hh
+			var yb: float = y0 + float(sm[3]) * hh + 0.03
+			if sm[1] == sm[3]:  # horizontal stroke
+				side_box(xa, xa + 0.03 + (gw - 0.06), ya, ya + 0.03, c, sg, col)
+			else:
+				side_box(xa, xa + 0.03, ya, yb, c, sg, col)
+
+# A flat strip proud of a side wall: c = wall face, 0.015 thick, on side sg.
+func side_box(a0: float, a1: float, y0: float, y1: float, c: float, sg: float, col: String) -> void:
+	box(a0, a1, minf(sg * c, sg * (c + 0.015)), maxf(sg * c, sg * (c + 0.015)), y0, y1, col)
+
+# Row of rivet heads (tiny cubes) on both sides, from a0 to a1, at height y, on the face at c.
+func rivets(a0: float, a1: float, c: float, y: float, pitch: float) -> void:
+	var a := a0
+	while a <= a1:
+		box2(a - 0.02, a + 0.02, c, c + 0.02, y, y + 0.04, "steel")
+		a += pitch
+
+# End ladder: two rails and rungs on the end face, between floor and top.
+func end_ladder(body: float, fl: float, top: float, rungs: int = 8) -> void:
+	for sg in [1.0, -1.0]:
+		abox(sg, body, body + 0.05, 0.3, 0.36, fl + 0.1, top - 0.1, "steel")
+		abox(sg, body, body + 0.05, -0.36, -0.3, fl + 0.1, top - 0.1, "steel")
+		for i in rungs:
+			var y := fl + 0.25 + float(i) * (top - fl - 0.6) / float(rungs - 1)
+			abox(sg, body, body + 0.05, -0.3, 0.3, y, y + 0.04, "steel")
+
+# Things hanging under the floor: air reservoir, water tank, battery boxes, brake rods, all between the bogies.
+func underframe_gear(body: float, fl: float, tank: bool) -> void:
+	cyl(0, 1.4, 0.0, 0.85, 0.2, 2.6, "steel")  # air reservoir along the centre line
+	box(-1.2, -0.1, -0.32, 0.32, 0.75, 0.95, "steel")  # brake distributor
+	for sg in [1.0, -1.0]:
+		box(sg * 4.1 - 0.7, sg * 4.1 + 0.7, 0.75, 1.15, 0.78, fl - 0.08, "coal")
+		box(sg * 4.1 - 0.7, sg * 4.1 + 0.7, -1.15, -0.75, 0.78, fl - 0.08, "coal")  # battery boxes (both sides)
+		box(sg * 4.1 - 0.72, sg * 4.1 + 0.72, 0.75, 1.17, fl - 0.12, fl - 0.08, "steel")  # their lids
+		box(sg * 4.1 - 0.72, sg * 4.1 + 0.72, -1.17, -0.75, fl - 0.12, fl - 0.08, "steel")
+	if tank:
+		cyl(0, -4.5, 0.0, 0.8, 0.3, 3.4, "steel")  # water tank
+		box(-4.2, -3.9, -0.34, 0.34, 0.6, 0.65, "steel")
+	var rod := body * 0.7
+	box(-rod, rod, -0.04, 0.04, 0.88, 0.92, "steel")  # brake pull rod
+	box(-rod, rod, 0.35, 0.39, 0.85, 0.89, "steel")
+
 func covered(k: Dictionary, colour: String) -> void:
 	var body := float(k["body"]) / 2.0
 	var hw := float(k["w"]) / 2.0
@@ -176,6 +238,34 @@ func open_wagon(k: Dictionary, colour: String) -> void:
 	for fa in [-4.0, -1.3, 1.3, 4.0]:
 		box2(fa - 0.02, fa + 0.02, hb, hw - 0.02, fl + 0.15, fl + 0.9, "steel")
 	box2(-4.0, 4.0, hb, hw - 0.02, fl + 0.15, fl + 0.19, "steel")
+	open_extra(k, hw, hb, fl, top, body)
+
+# Open wagon detail (#617): hinges and latches on the drop doors, rim rivets, end ladders, hand brake, a heap of scrap inside, number.
+func open_extra(k: Dictionary, hw: float, hb: float, fl: float, top: float, body: float) -> void:
+	underframe_gear(body, fl, false)
+	for fa in [-2.65, 2.65]:  # door pairs: latch bar and handle
+		box2(fa - 0.35, fa + 0.35, hw - 0.02, hw + 0.0, fl + 0.5, fl + 0.53, "steel")
+		box2(fa - 0.04, fa + 0.04, hw - 0.02, hw + 0.0, fl + 0.35, fl + 0.75, "steel")
+	for fa in [-5.6, -4.0, -1.3, 1.3, 4.0, 5.6]:  # hinges on the bottom of each flap
+		box2(fa - 0.06, fa + 0.06, hb, hw - 0.005, fl + 0.14, fl + 0.19, "steel")
+	rivets(-body + 0.3, body - 0.3, hw - 0.02, top - 0.2, 0.5)
+	rivets(-body + 0.3, body - 0.3, hw - 0.02, fl + 0.95, 0.5)
+	end_ladder(body, fl, top, 7)
+	# hand brake post + wheel on one end platform
+	box(body - 0.5, body - 0.3, 0.9, 1.1, fl, top - 0.55, "steel")
+	cyl(2, body - 0.4, 1.0, top - 0.55, 0.05, 0.4, "steel")
+	cyl(2, body - 0.4, 1.0, top - 0.17, 0.26, 0.04, "steel")  # hand brake wheel, flat on top of the post
+	# a heap of scrap inside, seeded by the wagon position, below the rim so the collider stays the same
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector2(roundf(o.x * 10.0), roundf(o.y * 10.0))) + 7
+	for i in 14:
+		var a := rng.randf_range(-body + 0.6, body - 0.6)
+		var c := rng.randf_range(-hb + 0.4, hb - 0.4)
+		var s := rng.randf_range(0.3, 0.9)
+		var hgt := rng.randf_range(0.15, 0.55) * (1.0 - absf(a) / body * 0.5)
+		box(a - s, a + s, c - s * 0.7, c + s * 0.7, fl + 0.12, fl + 0.12 + hgt, "rust" if rng.randf() < 0.6 else "coal")
+	stencil_number(-5.6, fl + 0.3, hw - 0.015, 1.0, "yellow")
+	stencil_number(3.0, fl + 0.3, hw - 0.015, -1.0, "yellow")
 
 func coach(k: Dictionary, colour: String) -> void:
 	var body := float(k["body"]) / 2.0
@@ -188,20 +278,64 @@ func coach(k: Dictionary, colour: String) -> void:
 	underframe(body, fl)
 	box(-body, body, -hb, hb, fl, top, colour)
 	roof(body, hw, h)
-	# window row: belts proud of the wall make the dirty glass look inset
+	# window row: belts proud of the wall, then every window gets a frame with a mullion, a drop-light bar and a latch (#617)
 	box2(-9.7, 9.7, hb, hw - 0.03, fl + 0.78, fl + 0.88, colour)
 	box2(-9.7, 9.7, hb, hw - 0.03, fl + 2.05, fl + 2.15, colour)
 	for i in 11:
 		var a := -9.0 + 1.8 * float(i)
-		box2(a - 0.55, a + 0.55, hb, hb + 0.025, fl + 0.9, fl + 2.05, "glass")
-	# end doors with two steps below, and the dark gangway bellows on both end faces
+		box2(a - 0.5, a + 0.5, hb, hb + 0.015, fl + 0.9, fl + 2.05, "glass")
+		box2(a - 0.55, a - 0.48, hb, hw - 0.03, fl + 0.88, fl + 2.05, "steel")  # frame posts, proud of the glass
+		box2(a + 0.48, a + 0.55, hb, hw - 0.03, fl + 0.88, fl + 2.05, "steel")
+		box2(a - 0.48, a + 0.48, hb, hw - 0.035, fl + 1.55, fl + 1.6, "steel")  # drop-light bar: the upper part opens
+		box2(a - 0.02, a + 0.02, hb, hw - 0.04, fl + 0.9, fl + 2.05, "steel")  # mullion
+		box2(a + 0.2, a + 0.3, hw - 0.04, hw - 0.02, fl + 1.5, fl + 1.65, "coal")  # latch
+		box2(a - 0.55, a + 0.55, hw - 0.03, hw - 0.01, fl + 0.78, fl + 0.82, "steel")  # sill drip
+		var pa := a + 0.9  # seam strip on the pillar between this window and the next
+		if i < 10:
+			box2(pa - 0.015, pa + 0.015, hb, hw - 0.03, fl + 0.1, fl + 0.78, "coal")
+			box2(pa - 0.015, pa + 0.015, hb, hw - 0.03, fl + 2.15, top - 0.15, "coal")
+	box2(-body, body, hb, hw - 0.03, fl + 0.4, fl + 0.43, "coal")  # skirt seam
+	box2(-body, body, hb, hw - 0.02, fl, fl + 0.12, "steel")  # lower skirt rail
+	rivets(-body + 0.4, body - 0.4, hw - 0.03, fl + 0.82, 0.45)
+	rivets(-body + 0.4, body - 0.4, hw - 0.03, fl + 2.09, 0.45)
+	box2(-body, body, hb, hw - 0.01, top - 0.15, top - 0.05, "steel")  # rain gutter along the eaves
+	box2(-body, body, hw - 0.05, hw, top - 0.05, top + 0.04, "steel")
+	stencil_number(-6.0, fl + 0.28, hw - 0.015, 1.0, "yellow")
+	stencil_number(3.5, fl + 0.28, hw - 0.015, -1.0, "yellow")
+	box2(-1.5, -0.4, hb, hw - 0.035, fl + 0.45, fl + 0.7, "coal")  # service hatch panel
+	underframe_gear(body, fl, true)
+	# end doors with two steps below, grab rails, handles and the gangway on both end faces
 	for sg in [1.0, -1.0]:
 		var a: float = sg * 10.7
 		box2(a - 0.5, a + 0.5, hb, hw - 0.04, fl + 0.05, fl + 2.35, "steel")
 		box2(a - 0.2, a + 0.2, hw - 0.04, hw - 0.02, fl + 1.4, fl + 2.1, "glass")
+		box2(a - 0.22, a - 0.18, hw - 0.04, hw - 0.01, fl + 1.38, fl + 2.12, "coal")  # window frame
+		box2(a + 0.18, a + 0.22, hw - 0.04, hw - 0.01, fl + 1.38, fl + 2.12, "coal")
+		box2(a - 0.2, a + 0.2, hw - 0.04, hw - 0.01, fl + 1.36, fl + 1.4, "coal")
+		box2(a - 0.2, a + 0.2, hw - 0.04, hw - 0.01, fl + 2.1, fl + 2.14, "coal")
+		box2(a - 0.4, a - 0.3, hw - 0.04, hw - 0.01, fl + 0.9, fl + 1.1, "steel")  # door handle plate
+		box2(a - 0.38, a - 0.32, hw - 0.01, hw - 0.003, fl + 0.95, fl + 1.05, "coal")
+		box2(a - 0.02, a + 0.02, hw - 0.04, hw - 0.01, fl + 0.1, fl + 2.3, "coal")  # door seam
+		var ga: float = a - sg * 0.6  # grab rail on the inner side of the door
+		box2(ga - 0.025, ga + 0.025, hw - 0.12, hw - 0.01, fl + 0.1, fl + 2.1, "steel")
+		box2(ga - 0.07, ga + 0.07, hw - 0.12, hw - 0.07, fl + 0.1, fl + 0.14, "steel")
+		box2(ga - 0.07, ga + 0.07, hw - 0.12, hw - 0.07, fl + 2.06, fl + 2.1, "steel")
 		box2(a - 0.45, a + 0.45, hw - 0.45, hw - 0.05, 0.55, 0.6, "steel")
 		box2(a - 0.45, a + 0.45, hw - 0.45, hw - 0.05, 0.9, 0.95, "steel")
-		abox(sg, body - 0.05, half, -0.55, 0.55, fl + 0.1, fl + 2.3, "coal")
+		box2(a - 0.45, a - 0.4, hw - 0.45, hw - 0.05, 0.55, 0.95, "steel")  # step stringers
+		box2(a + 0.4, a + 0.45, hw - 0.45, hw - 0.05, 0.55, 0.95, "steel")
+		abox(sg, body - 0.05, half - 0.03, -0.55, 0.55, fl + 0.1, fl + 2.3, "steel")  # bellows, with dark folds on its end face
+		for fc in 5:
+			var fx := -0.44 + 0.22 * float(fc)
+			abox(sg, half - 0.04, half, fx - 0.035, fx + 0.035, fl + 0.12, fl + 2.28, "coal")
+		abox(sg, body - 0.05, half, -0.62, -0.55, fl + 0.05, fl + 2.35, "steel")  # gangway frame
+		abox(sg, body - 0.05, half, 0.55, 0.62, fl + 0.05, fl + 2.35, "steel")
+		abox(sg, body - 0.05, half, -0.62, 0.62, fl + 2.3, fl + 2.35, "steel")
+		abox(sg, body - 0.05, half, -0.62, 0.62, fl + 0.05, fl + 0.1, "steel")
+		abox(sg, body + 0.02, half - 0.04, -0.58, 0.58, fl + 0.75, fl + 0.79, "steel")
+		abox(sg, body + 0.02, half - 0.04, -0.58, 0.58, fl + 1.5, fl + 1.54, "steel")
+		abox(sg, body, body + 0.03, -0.2, 0.2, top - 0.65, top - 0.35, "steel")  # marker lamp: housing, faded lens
+		abox(sg, body + 0.03, body + 0.05, -0.13, 0.13, top - 0.58, top - 0.42, "yellow")
 	for va in [-6.0, 0.0, 6.0]:
 		box(va - 0.15, va + 0.15, -0.15, 0.15, h - 0.1, h - 0.04, "steel")
 		box(va - 0.25, va + 0.25, -0.25, 0.25, h - 0.04, h, "steel")
