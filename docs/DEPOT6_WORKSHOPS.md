@@ -89,6 +89,8 @@ Unchanged: all 6 tracks, pits, gates, the transfer table, the back rooms between
    C. foreman's gallery +4 with booth + loco-hall strip under it · D. workshop floor machines + loot ·
    E. paint-shop rooms + wagon-hall gallery loop + forge platform · F. glass blocks (#579, merged in #598) in the new
    rooms · G. sawtooth-roof walkway +10 (last). Stairs, holes, ladders and roof heights are the conductor's 3D maths.
+   **Issues:** 0 #605 · A #606 · B #607 · C #608 · D #609 · E #610 · F #611 · G #612. #605 first; then #606 → #607 →
+   #608 → #609 in a row, #610 beside them; #611 after #606 and #610; #612 last.
 
 ## Loot by room (ideas)
 Parts store: brass, copper · tool issue: tools · battery room: lead · lab: silver ware, platinum crucible ·
