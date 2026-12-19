@@ -1,0 +1,1182 @@
+[
+ {
+  "name": "aer_halls_s",
+  "pos": [
+   -61,
+   38,
+   6
+  ],
+  "yaw": 180.0,
+  "pitch": -40.8
+ },
+ {
+  "name": "aer_halls_n",
+  "pos": [
+   -61,
+   38,
+   125
+  ],
+  "yaw": 0.0,
+  "pitch": -34.6
+ },
+ {
+  "name": "aer_table",
+  "pos": [
+   -19,
+   35,
+   5
+  ],
+  "yaw": 180.0,
+  "pitch": -41.2
+ },
+ {
+  "name": "aer_office",
+  "pos": [
+   -80,
+   25,
+   170
+  ],
+  "yaw": 0.0,
+  "pitch": -45.0
+ },
+ {
+  "name": "aer_foundry",
+  "pos": [
+   -34,
+   35,
+   165
+  ],
+  "yaw": 0.0,
+  "pitch": -41.2
+ },
+ {
+  "name": "aer_garages",
+  "pos": [
+   55,
+   28,
+   95
+  ],
+  "yaw": 0.0,
+  "pitch": -43.0
+ },
+ {
+  "name": "aer_garages_s",
+  "pos": [
+   55,
+   28,
+   40
+  ],
+  "yaw": 180.0,
+  "pitch": -45.0
+ },
+ {
+  "name": "aer_yard_east",
+  "pos": [
+   110,
+   30,
+   38
+  ],
+  "yaw": 90.0,
+  "pitch": -43.2
+ },
+ {
+  "name": "aer_loco",
+  "pos": [
+   75,
+   30,
+   -45
+  ],
+  "yaw": 180.0,
+  "pitch": -48.0
+ },
+ {
+  "name": "aer_platform",
+  "pos": [
+   0,
+   25,
+   -35
+  ],
+  "yaw": 180.0,
+  "pitch": -40.8
+ },
+ {
+  "name": "aer_fuel",
+  "pos": [
+   8,
+   30,
+   165
+  ],
+  "yaw": 0.0,
+  "pitch": -45.0
+ },
+ {
+  "name": "aer_scrap",
+  "pos": [
+   -20,
+   30,
+   100
+  ],
+  "yaw": -143.1,
+  "pitch": -50.2
+ },
+ {
+  "name": "hall_lakiernia",
+  "pos": [
+   -60,
+   1.7,
+   24
+  ],
+  "yaw": 180.0,
+  "pitch": 2.5
+ },
+ {
+  "name": "hall_wagon",
+  "pos": [
+   -75,
+   1.7,
+   33
+  ],
+  "yaw": -115.6,
+  "pitch": 0.6
+ },
+ {
+  "name": "hall_wagon2",
+  "pos": [
+   -50,
+   1.7,
+   50
+  ],
+  "yaw": 65.0,
+  "pitch": 0.5
+ },
+ {
+  "name": "hall_lok",
+  "pos": [
+   -60,
+   1.7,
+   58
+  ],
+  "yaw": 180.0,
+  "pitch": 1.2
+ },
+ {
+  "name": "hall_lok2",
+  "pos": [
+   -85,
+   1.7,
+   60
+  ],
+  "yaw": -97.6,
+  "pitch": 0.4
+ },
+ {
+  "name": "hall_warsztaty",
+  "pos": [
+   -85,
+   1.7,
+   75
+  ],
+  "yaw": -110.4,
+  "pitch": 0.5
+ },
+ {
+  "name": "hall_kuznia",
+  "pos": [
+   -40,
+   1.7,
+   75
+  ],
+  "yaw": -132.9,
+  "pitch": 0.9
+ },
+ {
+  "name": "hall_socjal",
+  "pos": [
+   -33,
+   1.7,
+   92
+  ],
+  "yaw": 119.7,
+  "pitch": 2.1
+ },
+ {
+  "name": "hall_zaplecze",
+  "pos": [
+   -60,
+   1.7,
+   53
+  ],
+  "yaw": 180.0,
+  "pitch": 5.7
+ },
+ {
+  "name": "out_halls_east",
+  "pos": [
+   -26,
+   2.5,
+   45
+  ],
+  "yaw": 90.0,
+  "pitch": 3.6
+ },
+ {
+  "name": "out_halls_east_far",
+  "pos": [
+   -12,
+   4,
+   60
+  ],
+  "yaw": 55.7,
+  "pitch": -2.2
+ },
+ {
+  "name": "out_halls_south",
+  "pos": [
+   -61,
+   2.5,
+   15
+  ],
+  "yaw": 180.0,
+  "pitch": 3.6
+ },
+ {
+  "name": "out_halls_north",
+  "pos": [
+   -61,
+   2.5,
+   104
+  ],
+  "yaw": 0.0,
+  "pitch": 4.1
+ },
+ {
+  "name": "out_halls_west",
+  "pos": [
+   -96,
+   2.5,
+   60
+  ],
+  "yaw": -90.0,
+  "pitch": 3.6
+ },
+ {
+  "name": "out_kuznia",
+  "pos": [
+   -20,
+   2,
+   85
+  ],
+  "yaw": 77.9,
+  "pitch": 4.0
+ },
+ {
+  "name": "table_top",
+  "pos": [
+   -19,
+   4,
+   18
+  ],
+  "yaw": 180.0,
+  "pitch": -7.8
+ },
+ {
+  "name": "table_side",
+  "pos": [
+   -36,
+   2,
+   40
+  ],
+  "yaw": -90.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "off_south",
+  "pos": [
+   -80,
+   2,
+   133
+  ],
+  "yaw": 180.0,
+  "pitch": 7.1
+ },
+ {
+  "name": "off_in",
+  "pos": [
+   -80,
+   1.7,
+   146
+  ],
+  "yaw": -90.0,
+  "pitch": -1.1
+ },
+ {
+  "name": "off_in2",
+  "pos": [
+   -70,
+   1.7,
+   150
+  ],
+  "yaw": 78.7,
+  "pitch": -0.6
+ },
+ {
+  "name": "off_east",
+  "pos": [
+   -55,
+   2,
+   146
+  ],
+  "yaw": 90.0,
+  "pitch": 7.1
+ },
+ {
+  "name": "off_north",
+  "pos": [
+   -80,
+   2,
+   158
+  ],
+  "yaw": 0.0,
+  "pitch": 9.5
+ },
+ {
+  "name": "fnd_south",
+  "pos": [
+   -34,
+   2,
+   102
+  ],
+  "yaw": 180.0,
+  "pitch": 23.2
+ },
+ {
+  "name": "fnd_in",
+  "pos": [
+   -34,
+   1.7,
+   114
+  ],
+  "yaw": 180.0,
+  "pitch": 3.5
+ },
+ {
+  "name": "fnd_in2",
+  "pos": [
+   -30,
+   1.7,
+   135
+  ],
+  "yaw": 26.6,
+  "pitch": 0.8
+ },
+ {
+  "name": "fnd_east",
+  "pos": [
+   -14,
+   2,
+   125
+  ],
+  "yaw": 90.0,
+  "pitch": 14.0
+ },
+ {
+  "name": "fnd_north",
+  "pos": [
+   -34,
+   2,
+   146
+  ],
+  "yaw": 0.0,
+  "pitch": 26.6
+ },
+ {
+  "name": "fnd_yard",
+  "pos": [
+   -50,
+   2,
+   125
+  ],
+  "yaw": -90.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "gar_front1",
+  "pos": [
+   55,
+   2,
+   50
+  ],
+  "yaw": 180.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "gar_front2",
+  "pos": [
+   55,
+   2,
+   66
+  ],
+  "yaw": 180.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "gar_back",
+  "pos": [
+   55,
+   2,
+   82
+  ],
+  "yaw": 0.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "gar_side",
+  "pos": [
+   36,
+   2,
+   60
+  ],
+  "yaw": -90.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "gar_row_close",
+  "pos": [
+   48,
+   1.7,
+   64
+  ],
+  "yaw": 51.3,
+  "pitch": -1.8
+ },
+ {
+  "name": "gar_garaz",
+  "pos": [
+   -13,
+   2,
+   105
+  ],
+  "yaw": 180.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "gar_garaz_in",
+  "pos": [
+   -13,
+   1.7,
+   118
+  ],
+  "yaw": 180.0,
+  "pitch": -1.9
+ },
+ {
+  "name": "shed_garMur",
+  "pos": [
+   80,
+   2,
+   66
+  ],
+  "yaw": -90.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "shed_stolowka",
+  "pos": [
+   10,
+   2,
+   66
+  ],
+  "yaw": -90.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "shed_magMat",
+  "pos": [
+   10,
+   2,
+   90
+  ],
+  "yaw": -90.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "yard_magazyn",
+  "pos": [
+   80,
+   2,
+   52
+  ],
+  "yaw": 0.0,
+  "pitch": 7.1
+ },
+ {
+  "name": "yard_ramp",
+  "pos": [
+   85,
+   2,
+   20
+  ],
+  "yaw": 180.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "yard_waga",
+  "pos": [
+   69,
+   2,
+   18
+  ],
+  "yaw": 180.0,
+  "pitch": -8.1
+ },
+ {
+  "name": "yard_ground1",
+  "pos": [
+   80,
+   1.7,
+   50
+  ],
+  "yaw": -56.3,
+  "pitch": -5.4
+ },
+ {
+  "name": "yard_slab_close",
+  "pos": [
+   84,
+   1.2,
+   24
+  ],
+  "yaw": 180.0,
+  "pitch": -11.3
+ },
+ {
+  "name": "yard_slab_wide",
+  "pos": [
+   70,
+   3,
+   52
+  ],
+  "yaw": -41.4,
+  "pitch": -7.5
+ },
+ {
+  "name": "yard_budka",
+  "pos": [
+   58,
+   2,
+   34
+  ],
+  "yaw": -56.3,
+  "pitch": 0.0
+ },
+ {
+  "name": "scrap_place",
+  "pos": [
+   -20,
+   2,
+   108
+  ],
+  "yaw": -125.2,
+  "pitch": -5.5
+ },
+ {
+  "name": "tanks_close",
+  "pos": [
+   2,
+   2,
+   128
+  ],
+  "yaw": 180.0,
+  "pitch": 5.7
+ },
+ {
+  "name": "fuel_bund",
+  "pos": [
+   0,
+   3,
+   150
+  ],
+  "yaw": -38.7,
+  "pitch": -13.2
+ },
+ {
+  "name": "old_dworzec",
+  "pos": [
+   0,
+   2,
+   2
+  ],
+  "yaw": 0.0,
+  "pitch": 11.3
+ },
+ {
+  "name": "old_dworzec2",
+  "pos": [
+   -20,
+   2,
+   -5
+  ],
+  "yaw": -67.4,
+  "pitch": 4.4
+ },
+ {
+  "name": "old_peron",
+  "pos": [
+   -20,
+   1.7,
+   -4
+  ],
+  "yaw": -90.0,
+  "pitch": -1.3
+ },
+ {
+  "name": "old_wieza",
+  "pos": [
+   -52,
+   2,
+   -8
+  ],
+  "yaw": -15.9,
+  "pitch": 22.4
+ },
+ {
+  "name": "old_nastawnia",
+  "pos": [
+   -80,
+   2,
+   -6
+  ],
+  "yaw": 54.5,
+  "pitch": 6.6
+ },
+ {
+  "name": "old_budka",
+  "pos": [
+   30,
+   2,
+   -4
+  ],
+  "yaw": -45.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "old_loko",
+  "pos": [
+   70,
+   2,
+   -5
+  ],
+  "yaw": -31.0,
+  "pitch": 4.9
+ },
+ {
+  "name": "old_loko_in",
+  "pos": [
+   76,
+   1.7,
+   -12
+  ],
+  "yaw": 26.6,
+  "pitch": 1.3
+ },
+ {
+  "name": "old_magazyn",
+  "pos": [
+   80,
+   3,
+   56
+  ],
+  "yaw": -4.8,
+  "pitch": 0.0
+ },
+ {
+  "name": "trk_main",
+  "pos": [
+   -60,
+   1.7,
+   3
+  ],
+  "yaw": -84.3,
+  "pitch": -3.2
+ },
+ {
+  "name": "trk_siding",
+  "pos": [
+   40,
+   1.7,
+   80
+  ],
+  "yaw": 180.0,
+  "pitch": -3.2
+ },
+ {
+  "name": "trk_far",
+  "pos": [
+   110,
+   4,
+   60
+  ],
+  "yaw": 90.0,
+  "pitch": -4.6
+ },
+ {
+  "name": "rol_wagon",
+  "pos": [
+   -14,
+   2,
+   9
+  ],
+  "yaw": 141.3,
+  "pitch": 0.0
+ },
+ {
+  "name": "rol_loco",
+  "pos": [
+   76,
+   2,
+   -3
+  ],
+  "yaw": 0.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "fence_front",
+  "pos": [
+   0,
+   2,
+   10
+  ],
+  "yaw": 180.0,
+  "pitch": -11.3
+ },
+ {
+  "name": "fence_east",
+  "pos": [
+   100,
+   2,
+   60
+  ],
+  "yaw": -90.0,
+  "pitch": -7.1
+ },
+ {
+  "name": "fence_long",
+  "pos": [
+   -80,
+   2,
+   12
+  ],
+  "yaw": -90.8,
+  "pitch": -1.0
+ },
+ {
+  "name": "fence_close",
+  "pos": [
+   10,
+   1.6,
+   11.2
+  ],
+  "yaw": 180.0,
+  "pitch": -14.0
+ },
+ {
+  "name": "fx_station_front",
+  "pos": [
+   0,
+   1.7,
+   -1.0
+  ],
+  "yaw": 0.0,
+  "pitch": 6.7
+ },
+ {
+  "name": "fx_station_side",
+  "pos": [
+   -16,
+   2,
+   -12
+  ],
+  "yaw": -106.7,
+  "pitch": 5.5
+ },
+ {
+  "name": "fx_station_wing",
+  "pos": [
+   -8,
+   2,
+   -20
+  ],
+  "yaw": -122.0,
+  "pitch": 6.1
+ },
+ {
+  "name": "fx_station_far",
+  "pos": [
+   22,
+   3,
+   10
+  ],
+  "yaw": 45.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "fx_nastawnia",
+  "pos": [
+   -80,
+   1.7,
+   -3
+  ],
+  "yaw": 41.2,
+  "pitch": 1.6
+ },
+ {
+  "name": "fx_tower_low",
+  "pos": [
+   -52,
+   1.7,
+   -8
+  ],
+  "yaw": -15.9,
+  "pitch": 17.5
+ },
+ {
+  "name": "fx_tower_top",
+  "pos": [
+   -44,
+   8,
+   -6
+  ],
+  "yaw": 28.6,
+  "pitch": 17.7
+ },
+ {
+  "name": "fx_budka",
+  "pos": [
+   30,
+   1.7,
+   -4
+  ],
+  "yaw": -45.0,
+  "pitch": 2.0
+ },
+ {
+  "name": "fx_magazyn_gate",
+  "pos": [
+   81,
+   1.7,
+   50
+  ],
+  "yaw": 0.0,
+  "pitch": 2.9
+ },
+ {
+  "name": "fx_magazyn_side",
+  "pos": [
+   98,
+   2,
+   38
+  ],
+  "yaw": 90.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "fx_gal_garage",
+  "pos": [
+   44,
+   1.5,
+   66
+  ],
+  "yaw": 9.5,
+  "pitch": 0.0
+ },
+ {
+  "name": "fx_gal_foundry",
+  "pos": [
+   -50,
+   2,
+   104
+  ],
+  "yaw": 180.0,
+  "pitch": 18.4
+ },
+ {
+  "name": "fx_gal_tank",
+  "pos": [
+   22,
+   2,
+   120
+  ],
+  "yaw": 125.5,
+  "pitch": 19.2
+ },
+ {
+  "name": "fx_gal_tank2",
+  "pos": [
+   2,
+   2,
+   130
+  ],
+  "yaw": 166.0,
+  "pitch": 17.9
+ },
+ {
+  "name": "fx_gal_hale",
+  "pos": [
+   -70,
+   2,
+   54
+  ],
+  "yaw": -77.5,
+  "pitch": 18.0
+ },
+ {
+  "name": "fx_grate_strip",
+  "pos": [
+   21.5,
+   4.5,
+   80
+  ],
+  "yaw": -180.0,
+  "pitch": -16.7
+ },
+ {
+  "name": "fx_grate_loco",
+  "pos": [
+   70,
+   5,
+   -14
+  ],
+  "yaw": -76.0,
+  "pitch": -10.3
+ },
+ {
+  "name": "fx_grate_foundry",
+  "pos": [
+   -22,
+   7.5,
+   135
+  ],
+  "yaw": 126.9,
+  "pitch": -16.7
+ },
+ {
+  "name": "fx_grate_lak",
+  "pos": [
+   -70,
+   4.5,
+   27
+  ],
+  "yaw": -90.0,
+  "pitch": -7.1
+ },
+ {
+  "name": "fx_grate_hale",
+  "pos": [
+   -70,
+   5,
+   66
+  ],
+  "yaw": -90.0,
+  "pitch": -14.0
+ },
+ {
+  "name": "fx_roof_rust",
+  "pos": [
+   55,
+   7,
+   60
+  ],
+  "yaw": 180.0,
+  "pitch": -41.2
+ },
+ {
+  "name": "fx_roof_rust2",
+  "pos": [
+   48,
+   4.8,
+   70
+  ],
+  "yaw": -49.4,
+  "pitch": -8.0
+ },
+ {
+  "name": "fx_roof_tar",
+  "pos": [
+   -61,
+   14,
+   30
+  ],
+  "yaw": 180.0,
+  "pitch": -21.8
+ },
+ {
+  "name": "fx_roof_flat",
+  "pos": [
+   -60,
+   6,
+   110
+  ],
+  "yaw": 18.4,
+  "pitch": -25.4
+ },
+ {
+  "name": "fx_wagon_close",
+  "pos": [
+   -16,
+   1.6,
+   5
+  ],
+  "yaw": 161.6,
+  "pitch": -7.2
+ },
+ {
+  "name": "fx_loco_close",
+  "pos": [
+   76,
+   2,
+   -1
+  ],
+  "yaw": 0.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "fx_slab_a",
+  "pos": [
+   78,
+   1.6,
+   48
+  ],
+  "yaw": -45.0,
+  "pitch": -8.0
+ },
+ {
+  "name": "fx_slab_b",
+  "pos": [
+   90,
+   3.0,
+   36
+  ],
+  "yaw": 116.6,
+  "pitch": -18.5
+ },
+ {
+  "name": "fx_slab_c",
+  "pos": [
+   84,
+   1.5,
+   30
+  ],
+  "yaw": -158.2,
+  "pitch": -7.9
+ },
+ {
+  "name": "fx_slab_far",
+  "pos": [
+   100,
+   8,
+   45
+  ],
+  "yaw": 70.7,
+  "pitch": -20.7
+ },
+ {
+  "name": "fx_peron_slab",
+  "pos": [
+   5,
+   1.6,
+   -3
+  ],
+  "yaw": 82.4,
+  "pitch": -6.0
+ },
+ {
+  "name": "fx_peron_slab2",
+  "pos": [
+   20,
+   5,
+   -4
+  ],
+  "yaw": 90.0,
+  "pitch": -14.0
+ },
+ {
+  "name": "fx_loco_slab",
+  "pos": [
+   70,
+   2.5,
+   -3
+  ],
+  "yaw": 58.0,
+  "pitch": -14.8
+ },
+ {
+  "name": "fx_wagon_a",
+  "pos": [
+   2,
+   1.9,
+   23
+  ],
+  "yaw": 0.0,
+  "pitch": -1.0
+ },
+ {
+  "name": "fx_wagon_b",
+  "pos": [
+   -4,
+   2,
+   10
+  ],
+  "yaw": -139.4,
+  "pitch": 0.0
+ },
+ {
+  "name": "fx_shunter",
+  "pos": [
+   76,
+   1.8,
+   -5
+  ],
+  "yaw": 0.0,
+  "pitch": 1.4
+ },
+ {
+  "name": "fx_shunter2",
+  "pos": [
+   70,
+   2.0,
+   -8
+  ],
+  "yaw": -53.1,
+  "pitch": 0.0
+ },
+ {
+  "name": "fx_pit_a",
+  "pos": [
+   -60,
+   1.5,
+   46
+  ],
+  "yaw": 0.0,
+  "pitch": -26.6
+ },
+ {
+  "name": "fx_pit_b",
+  "pos": [
+   -50,
+   1.4,
+   50
+  ],
+  "yaw": 63.4,
+  "pitch": -3.6
+ },
+ {
+  "name": "fx_pit_c",
+  "pos": [
+   -55,
+   1.2,
+   44
+  ],
+  "yaw": 0.0,
+  "pitch": -28.8
+ }
+]

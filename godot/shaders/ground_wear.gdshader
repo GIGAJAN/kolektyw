@@ -172,8 +172,16 @@ vec3 ground_kind(int kind, vec3 base, vec2 sn, float damp) {
 }
 
 void fragment() {
-	vec2 xz = w_pos.xz;
-	vec2 sn = floor(xz * texels_per_m) / texels_per_m; // texel grid: hard edges
+	vec2 xz = w_pos.xz;  // where the ground map is read (the kind of ground under this point)
+	vec2 np = xz;        // where the noise is read
+	// #601: the side of a pit, a kerb or a ballast bed is a vertical face: its XZ is a line, so the noise would be smeared down it as
+	// streaks. There the noise uses the wall plane instead; the map is still read at the face's own XZ (the kind stays the same).
+	// The face direction comes from the screen derivatives (the exported side faces carry up-pointing vertex normals).
+	vec3 gn_face = normalize(cross(dFdx(w_pos), dFdy(w_pos)));
+	if (abs(gn_face.y) < 0.7) {
+		np = abs(gn_face.x) > abs(gn_face.z) ? vec2(w_pos.z, w_pos.y) : vec2(w_pos.x, w_pos.y);
+	}
+	vec2 sn = floor(np * texels_per_m) / texels_per_m; // texel grid: hard edges
 	int kind = 0;
 	float w_apron = 0.0;
 	float w_coal = 0.0;

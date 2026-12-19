@@ -1,6 +1,7 @@
 # Depot 6 material audit (#599): walks every MeshInstance3D surface of the built map and fails on
 #   1. a StandardMaterial3D with an albedo texture (an old tile with baked wear: it repeats and shows seams), or a ShaderMaterial that is
 #      not one of the approved world-position wear shaders (flat untextured materials, glass, glow, flat: are fine);
+#   (#601) an embedded old-model picture that is repeated (uv scale above 1) counts as a tile and is an offence too;
 #   2. a thin box (< Depot6Merge.THIN on any axis) of a brick colour that still gets a patterned tile instead of a flat palette colour.
 # Exceptions live in data/depot6/material_allowlist.json (ideally empty).
 #   godot --headless --path godot -s res://test/test_depot6_materials.gd
@@ -86,6 +87,10 @@ func _offence(mat: Material) -> String:
 	if mat is StandardMaterial3D and (mat as StandardMaterial3D).albedo_texture != null:
 		var tp := (mat as StandardMaterial3D).albedo_texture.resource_path
 		if _allow_tex.any(func(p): return tp.begins_with(String(p))):
+			# one-off pictures may be UV-mapped, but one that the export REPEATS (uv scale above 1) is a tile in disguise (#601)
+			var sc := (mat as StandardMaterial3D).uv1_scale
+			if tp.begins_with("res://places/") and (sc.x > 1.01 or sc.y > 1.01):
+				return "embedded texture repeated %.1f x %.1f times (a tile with its seam and baked stains): list it in wear_materials.json oldEmbedTiles: %s" % [sc.x, sc.y, tp]
 			return ""
 		return "textured StandardMaterial3D (old tile, no world-position wear): %s" % nm
 	if mat is ShaderMaterial:
