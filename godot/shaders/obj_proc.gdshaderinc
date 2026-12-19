@@ -281,12 +281,12 @@ OpCell irregular_cells(vec2 p, vec2 cell, vec2 jit, float stagger, float row_ran
 vec3 op_brick(vec2 p, float salt, float sd, float near, out float joint) {
 	vec2 sp = floor(p * texels_per_m) / texels_per_m;
 	// crooked courses: the joints drift up and down by up to op_course_wobble over ~9 m (two slow noises, never in phase)
-	float wob = (op_vn(vec2(sp.x / 9.0, 0.5), salt + 40.0) - 0.5) * 2.0 * op_course_wobble + (op_vn(vec2(sp.x / 2.3, 1.5), salt + 41.0) - 0.5) * 0.012;
+	float wob = (op_vn(vec2(sp.x / 9.0, 0.5), salt + 40.0) - 0.5) * 2.0 * op_course_wobble + (op_vn(vec2(sp.x / 1.7, 1.5 + sp.y / 2.5), salt + 41.0) - 0.5) * 0.06;
 	float yy = floor((sp.y + wob) * texels_per_m) / texels_per_m;
 	float row = floor(yy / op_brick_h);
 	bool header = op_hash(vec2(row, 3.0), salt) < op_header_p;
 	float bw = header ? op_brick_w * 0.5 : op_brick_w;
-	OpCell c = irregular_cells(vec2(sp.x, yy), vec2(bw, op_brick_h), vec2(op_brick_var, 0.0), 1.0, 0.35, salt);
+	OpCell c = irregular_cells(vec2(sp.x, yy), vec2(bw, op_brick_h), vec2(op_brick_var, 0.0), 0.5, 1.0, salt);
 	vec2 id = c.id + sd * 131.0;
 	float t = 1.0 / texels_per_m;
 	// joint widths: head joint 1 or 2 texels per brick, bed joint 2 texels (1 in a few rows)
@@ -304,10 +304,10 @@ vec3 op_brick(vec2 p, float salt, float sd, float near, out float joint) {
 		col = pb_repl.rgb;
 	}
 	float gl = dot(col, vec3(0.2126, 0.7152, 0.0722));
-	col = mix(vec3(gl), col, pb_satur) * pb_lift * (1.0 + (op_hash(id, salt + 7.0) - 0.5) * 0.14);
+	col = mix(vec3(gl), col, pb_satur) * pb_lift * (1.0 + (op_hash(id, salt + 7.0) - 0.5) * 0.26);
 	// mortar: its own tone drifts over metres (cement mixed in batches); newer mortar next to replaced bricks
 	vec3 mortar = pb_mortar.rgb * pb_lift * (0.85 + 0.3 * op_vn(sp / 3.0, salt + 9.0)) * (repl ? 1.12 : 1.0);
-	mortar *= 0.92 + (op_hash(sp * texels_per_m, salt + 3.0) - 0.5) * 0.12;
+	mortar *= 0.9 + (op_hash(sp * texels_per_m, salt + 3.0) - 0.5) * 0.3;
 	vec3 o;
 	float lx = c.local.x + 0.001;
 	float ly = c.local.y + 0.001;
@@ -323,9 +323,9 @@ vec3 op_brick(vec2 p, float salt, float sd, float near, out float joint) {
 		float fw = bw_m - jx * t;
 		float fh = bh_m - jy * t;
 		float fy = bh_m - ly; // distance from the brick top
-		o = col * (1.0 + (op_hash(sp * texels_per_m, salt + 17.0) - 0.5) * 0.08);
-		if (fy < t) o *= 1.06;
-		else if (ly < jy * t + t) o *= 0.94;
+		o = col * (1.0 + (op_hash(sp * texels_per_m, salt + 17.0) - 0.5) * 0.3); // coarse grain like fired clay
+		if (fy < t) o *= 1.03;
+		else if (ly < jy * t + t) o *= 0.97;
 		if (op_hash(id, salt + 31.0) < op_chip) { // chipped corner: dark break + lighter fresh rim
 			float dx = op_hash(id, salt + 33.0) < 0.5 ? (fw - fx) : fx;
 			float dy = op_hash(id, salt + 35.0) < 0.5 ? fy : (fh - (ly - jy * t));
@@ -402,16 +402,18 @@ float op_win(OpCtx c, out float lintel_soot) {
 
 // rain streaks running down from the top: a cell column holds at most one, jittered, different length and width, soot at the top
 float op_rain(OpCtx c) {
-	float ci = floor(c.sp.x / op_rain_cell);
+	float b0;
+	float b1;
+	float ci = op_cut(c.sp.x, op_rain_cell, 0.95, 0.0, c.salt + 79.0, b0, b1); // cells of unequal width: no 1.1 m rhythm
 	float h0 = op_hash(vec2(ci, 1.0), c.salt + 80.0);
 	if (h0 >= op_rain_chance || !c.side) return 0.0;
-	float cx = (ci + 0.15 + 0.7 * op_hash(vec2(ci, 2.0), c.salt + 80.0)) * op_rain_cell;
+	float cx = b0 + (0.1 + 0.8 * op_hash(vec2(ci, 2.0), c.salt + 80.0)) * (b1 - b0);
 	float len = mix(0.8, 4.5, pow(op_hash(vec2(ci, 3.0), c.salt + 80.0), 2.0)) * min(1.0, c.hgt / 4.0);
-	float wd = mix(0.04, 0.16, op_hash(vec2(ci, 4.0), c.salt + 80.0));
+	float wd = mix(0.07, 0.2, op_hash(vec2(ci, 4.0), c.salt + 80.0));
 	float wob = (op_vn(vec2(c.sp.y / 1.1, ci * 0.37), c.salt + 81.0) - 0.5) * 0.1;
 	float ft = 1.0 - c.t / len;
 	if (ft <= 0.0 || c.t < 0.0) return 0.0;
-	float s = 1.0 - smoothstep(wd * 0.4, wd, abs(c.sp.x - cx - wob));
+	float s = 1.0 - smoothstep(0.0, wd, abs(c.sp.x - cx - wob)); // a graded edge: soft like running water, still 4 hard levels
 	return op_q(s * (0.4 + 0.6 * ft) * smoothstep(0.0, 0.25, c.t), c.sp, c.salt + 82.0);
 }
 
