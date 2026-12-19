@@ -7,7 +7,7 @@
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
-const SKIP_FIT := ["s1", "s2", "s3", "wheelset"]  # 11 m stubs (bogies only) and the narrow wheelset track
+const SKIP_FIT := ["s1", "s2", "s3"]  # 11 m stubs (bogies only)
 const FIT_LEN := 14.0
 const FIT_W := 3.1
 const COACH_LEN := 24.5
@@ -221,7 +221,7 @@ func _test_stops() -> void:
 	_check(_ray(Vector3(-82, 1.0, 42), Vector3(-84.5, 1.0, 42)).is_empty(), "something blocks t3 before its buffer stop")
 	_check(not _ray(Vector3(63, 1.0, 26), Vector3(60, 1.0, 26)).is_empty(), "no buffer stop at the end of whSiding (61, 26)")
 	var stops: Array = _b.info["stops"]
-	_check(stops.size() == 16, "expected 16 buffer stops (t1..t6, s1..s3, whSiding, shed1, shed2, old1..old3, wheelset inside the workshops), have %d" % stops.size())
+	_check(stops.size() == 15, "expected 15 buffer stops (t1..t6, s1..s3, whSiding, shed1, shed2, old1..old3), have %d" % stops.size())
 
 # Thicket bushes (random, visual only) must never stand on a track: centre at least RAIL.clear + half the bush away.
 func _test_bushes() -> void:

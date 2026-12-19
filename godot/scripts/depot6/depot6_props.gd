@@ -47,7 +47,7 @@ static func prop_for(zone: Depot6Zone, it: Dictionary, cfg: Dictionary) -> void:
 		"tankH":
 			var tr := float(cfg["tankHR"])
 			cylinder(zone, (r["x0"] + r["x1"]) * 0.5, tr, (r["z0"] + r["z1"]) * 0.5, tr, r["x1"] - r["x0"], "x", "rust")
-		"wiata":  # a roof on six posts, no walls; posts keep clear of the wheelset track at x -77
+		"wiata":  # a roof on six posts, no walls; (the wheelset track at x -77 is gone since #606, the posts stay)
 			var w: Dictionary = cfg["wiata"]
 			var y := float(w["y"])
 			var inset := float(w["inset"])
