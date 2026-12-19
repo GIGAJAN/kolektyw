@@ -1,6 +1,6 @@
 # Depot 6: hall complex proposal + workshops layout D2 (agreed, not built yet)
 
-> Agreed with the Raider on 2026-12-18, **parked for a later stage** (stage 6a "hall complex interiors" of
+> Agreed with the Raider on 2026-12-18, decisions 2026-12-19 (below), **parked for a later stage** (stage 6a "hall complex interiors" of
 > `DEPOT6_BUILD.md`). Nothing here is in the game yet. Next step when picked up: `zlomiarz-plan` turns this into
 > issue text(s), then build in a fresh session. Before building, read the moodboard sections the rooms touch.
 
@@ -75,6 +75,14 @@ loco-hall/workshop foreman, the one at +4 between the halls is the wagon-hall fo
 
 Unchanged: all 6 tracks, pits, gates, the transfer table, the back rooms between the halls, the tunnel, walkways
 +3/+3.2/+3.8 and crane walkways +8/+9.
+
+## Decisions (Raider, 2026-12-19)
+1. **Accepted, all of them:** 1 paint-shop rooms, 2 wagon-hall gallery loop, 3–6 D2, 7 forge platform, 9 glass blocks.
+2. **Item 8, the sawtooth-roof walkway (+10), is in this plan now**, not "later": its own issue, built after the rest.
+3. **The wheelset track goes.** `placKol` and `wiata` stay as yards (scrap, wheels) without it. The D2
+   drive-through bay (x −79…−75, floor 0) becomes a room; the przybudówka gate may move or go.
+4. The "Correction to D2" above applies (electrical shop + crack-testing room in the strip).
+5. The split into issues is drafted by `zlomiarz-plan` and approved by the people before any issue is created.
 
 ## Loot by room (ideas)
 Parts store: brass, copper · tool issue: tools · battery room: lead · lab: silver ware, platinum crucible ·
