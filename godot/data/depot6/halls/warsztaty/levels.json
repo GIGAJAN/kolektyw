@@ -1,0 +1,29 @@
+{
+  "ELEVATED": [
+    {
+      "id": "antWar",
+      "rect": {
+        "x0": -88,
+        "x1": -70,
+        "z0": 88.2,
+        "z1": 94.7
+      },
+      "h": 3.5,
+      "label": "antresola: narzędziownia"
+    }
+  ],
+  "STAIRS_UP": [
+    {
+      "id": "stWar",
+      "rect": {
+        "x0": -70,
+        "x1": -64.5,
+        "z0": 92.7,
+        "z1": 94.5
+      },
+      "to": 3.5,
+      "host": "warsztaty",
+      "up": "-x"
+    }
+  ]
+}

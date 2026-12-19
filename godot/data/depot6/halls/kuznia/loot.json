@@ -1,0 +1,37 @@
+{
+  "depot6": [
+    {
+      "id": "w12",
+      "item": "coax_cable",
+      "spot": "wall",
+      "pos": [
+        -24.4,
+        0.0,
+        82.0
+      ],
+      "h": 1.5,
+      "snap": true
+    },
+    {
+      "id": "w13",
+      "item": "extension_cord",
+      "spot": "wall",
+      "pos": [
+        -33.0,
+        0.0,
+        90.8
+      ],
+      "h": 1.1,
+      "snap": true
+    },
+    {
+      "id": "f7",
+      "item": "scrap_rod",
+      "pos": [
+        -30.0,
+        0.0,
+        78.0
+      ]
+    }
+  ]
+}
