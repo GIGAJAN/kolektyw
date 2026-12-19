@@ -6,12 +6,18 @@
 // Numbers come from data/wear_layers.json "surface" via tools/surface_wear_tres.gd (uniforms); a layer with strength 0 is
 // off. `wear` (0.5 / 1 / 1.6) is the light / base / heavy step: it scales every strength and grows the rust area.
 // Colours are Palette names written as uniforms. Same ideas as ground_wear.gdshader (#587), tuned for upright surfaces.
+// #616: `proc` = 1 swaps the repeating base tile for a hash value-noise fbm (3 octaves) of `pb_plain` in world space on the texel
+// grid (concrete, plaster); `tone` still applies. proc = 0 (default) keeps the tile.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D base_tex : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float tile_m = 4.0;
+uniform float proc = 0.0;
+uniform vec4 pb_plain : source_color = vec4(0.56, 0.55, 0.52, 1.0);
+uniform float pb_plain_amount = 0.12;
+uniform float pb_plain_scale = 1.3;
 uniform float texels_per_m = 40.0;
 uniform float seed = 0.0;
 uniform float wear = 1.0;
@@ -94,6 +100,13 @@ float hash12(vec2 p) {
 	return fract((p3.x + p3.y) * p3.z);
 }
 
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0)), f.x), f.y);
+}
+
 float fbm(vec2 p, float sc, float off) {
 	vec2 r = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8);
 	return 0.45 * texture(noise_tex, p / (sc * 1.47) + off).r + 0.35 * texture(noise_tex, r / (sc * 2.31) + off * 1.7).g + 0.2 * texture(noise_tex, p / (sc * 0.61) + off * 0.3).b;
@@ -134,7 +147,16 @@ void fragment() {
 	vec2 cell = floor(pw * texels_per_m);
 	vec2 sn = cell / texels_per_m + vec2(seed * 17.3, seed * 9.1);
 	float sd = seed * 31.7;
-	vec3 alb = texture(base_tex, pt / tile_m).rgb;
+	vec3 alb;
+	if (proc > 0.5) {
+		vec2 pp = floor(pt * texels_per_m);
+		vec2 q = pp / texels_per_m + vec2(seed * 5.7, seed * 3.1);
+		float fn = 0.5 * vnoise(q / pb_plain_scale) + 0.3 * vnoise(q / (pb_plain_scale * 0.37) + 11.0) + 0.2 * vnoise(q / (pb_plain_scale * 0.13) + 29.0);
+		float sp0 = hash12(pp + 9.0);
+		alb = pb_plain.rgb * (1.0 + (fn - 0.5) * 2.0 * pb_plain_amount) * (1.0 + (hash12(pp + 2.0) - 0.5) * 0.06 + (sp0 < 0.03 ? (sp0 < 0.015 ? -0.1 : 0.08) : 0.0));
+	} else {
+		alb = texture(base_tex, pt / tile_m).rgb;
+	}
 	float rough = roughness;
 	float jit = (hash12(cell + 5.0) - 0.5) * 0.06;
 

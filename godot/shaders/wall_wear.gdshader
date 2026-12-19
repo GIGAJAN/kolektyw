@@ -6,12 +6,30 @@
 // #552: the same shader also draws PLASTER (kind 1: flaked patches with red brick under them, drawn from brick_tex) and CONCRETE
 // (kind 2: formwork board lines + panel joints). Kind 0 (brick) is unchanged: every new layer is off unless its uniform is set.
 // All numbers are uniforms written by tools/bake_js_bricks.gd from data/wear_layers.json ("wall"); `wear` scales every strength.
+// #616 stage 1: `proc` = 1 computes the base in the shader instead of sampling the repeating tiles: a brick bond by world position
+// (stretcher bond, a header course every `pb_header_every` rows, a colour per brick from a hash of its id out of 4 palette uniforms,
+// mortar joints of jittered width, chipped corners) and, for plaster / concrete, a hash value-noise fbm (3 octaves) on the texel grid.
+// Nothing repeats on a 60 m facade. proc = 0 (default) keeps the old tile path.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D base_tex : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D brick_tex : source_color, filter_nearest_mipmap, repeat_enable; // plaster flakes show this brick tile
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform float proc = 0.0;
+uniform vec4 pb_c0 : source_color = vec4(0.58, 0.33, 0.24, 1.0); // brick shades (palette colours, written by the bakers)
+uniform vec4 pb_c1 : source_color = vec4(0.45, 0.23, 0.17, 1.0);
+uniform vec4 pb_c2 : source_color = vec4(0.66, 0.4, 0.28, 1.0);
+uniform vec4 pb_c3 : source_color = vec4(0.58, 0.33, 0.24, 1.0);
+uniform vec4 pb_mortar : source_color = vec4(0.45, 0.45, 0.43, 1.0);
+uniform vec4 pb_plain : source_color = vec4(0.56, 0.55, 0.52, 1.0); // plaster / concrete base colour
+uniform float pb_lift = 1.0;          // the baked tiles were lifted + desaturated; this keeps the average where it was
+uniform float pb_satur = 1.0;
+uniform float pb_header_every = 6.0;  // every Nth row is a header course (bricks laid end-on: half length); 0 = none
+uniform float pb_spread = 1.0;        // 1 = the shades as given, less = closer to their mean
+uniform float pb_chip = 0.3;          // share of bricks with a chipped corner
+uniform float pb_plain_amount = 0.12; // plaster / concrete: size of the fbm tone swing
+uniform float pb_plain_scale = 1.3;   // metres of the biggest fbm octave
 uniform int kind = 0; // 0 brick, 1 plaster, 2 concrete
 uniform float brick_tile_m = 3.3;
 uniform float tile_m = 6.6;
@@ -94,6 +112,64 @@ float flake_mask(vec2 q, float seed) {
 	return step(n, thr * wear);
 }
 
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0)), f.x), f.y);
+}
+
+// 3 octaves of value noise in metres, sampled on the texel grid so the steps stay hard pixels. 0..1
+float pfbm(vec2 p, float sc, float sd) {
+	return 0.5 * vnoise(p / sc + sd) + 0.3 * vnoise(p / (sc * 0.37) + sd * 1.7 + 11.0) + 0.2 * vnoise(p / (sc * 0.13) + sd * 2.3 + 29.0);
+}
+
+// Procedural brick wall, tx = texel coords (x along the wall, y DOWN). Returns the colour; `near` 0..1 fades the joint detail out
+// when a brick is under a pixel (no moire). Brick 22 x 6 px incl. joints (like the tile) = 0.55 x 0.15 m.
+vec3 brick_proc(vec2 tx, float sd, float near) {
+	float row = floor(tx.y / brick_h_px);
+	bool header = pb_header_every > 0.5 && mod(row, pb_header_every) > pb_header_every - 1.5;
+	float bw = header ? brick_w_px * 0.5 : brick_w_px;
+	float off = header ? 0.0 : mod(row, 2.0) * brick_w_px * 0.5;
+	float xx = tx.x + off;
+	float col = floor(xx / bw);
+	float rx = xx - col * bw;
+	float ry = tx.y - row * brick_h_px;
+	vec2 id = vec2(col, row) + sd * 131.0;
+	float h0 = hash12(id + 7.0);
+	float pick = hash12(id + 13.0);
+	vec3 c = pick < 0.25 ? pb_c0.rgb : (pick < 0.5 ? pb_c1.rgb : (pick < 0.75 ? pb_c2.rgb : pb_c3.rgb));
+	c = mix((pb_c0.rgb + pb_c1.rgb + pb_c2.rgb + pb_c3.rgb) * 0.25, c, pb_spread);
+	float gl = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	c = mix(vec3(gl), c, pb_satur) * pb_lift * (1.0 + (h0 - 0.5) * 0.12);
+	vec3 mortar = pb_mortar.rgb * pb_lift * (0.9 + (hash12(tx + 3.0) - 0.5) * 0.12);
+	// joint width jitter: the head joint is 1 or 2 px per brick, the bed joint 2 px (1 px in a few rows)
+	float jx = hash12(id + 21.0) < 0.35 ? 1.0 : 2.0;
+	float jy = hash12(vec2(row, sd * 3.0) + 5.0) < 0.2 ? 1.0 : 2.0;
+	vec3 o;
+	if (rx < jx || ry >= brick_h_px - jy) {
+		o = mortar;
+		if (rx < 1.0 || ry >= brick_h_px - 1.0) o *= 0.8; // recessed outer pixel
+	} else {
+		float fx = rx - jx;
+		float fw = bw - jx;
+		float fh = brick_h_px - jy;
+		o = c * (1.0 + (hash12(tx + 17.0) - 0.5) * 0.08);
+		if (ry < 1.0) o *= 1.06;
+		else if (ry >= fh - 1.0) o *= 0.94;
+		if (hash12(id + 31.0) < pb_chip) { // chipped corner: dark break + lighter fresh rim
+			float dx = hash12(id + 33.0) < 0.5 ? fw - 1.0 - fx : fx;
+			float dy = hash12(id + 35.0) < 0.5 ? ry : fh - 1.0 - ry;
+			float dd = dx + dy;
+			if (dd < 2.0) o = mortar * 0.7;
+			else if (dd < 3.0) o *= 1.12;
+		}
+		if ((fx < 1.0 || fx >= fw - 1.0 || ry < 1.0 || ry >= fh - 1.0) && hash12(tx + 41.0) < 0.12) o = mix(o, mortar * 0.85, 0.65);
+	}
+	vec3 avg = c * 0.82 + mortar * 0.18;
+	return mix(avg, o, near);
+}
+
 void vertex() {
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w_nrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
@@ -107,8 +183,23 @@ void fragment() {
 	float v = side ? w_pos.y : w_pos.z;
 	vec2 pos = vec2(u, v);
 	vec2 tex_uv = vec2(u, -v) / tile_m;
-	vec3 alb = texture(base_tex, tex_uv).rgb;
 	float seed = w_data.y;
+	float near_p = 1.0 - smoothstep(1.0, 3.0, fwidth(u * texels_per_m) + fwidth(v * texels_per_m));
+	float near_b = 1.0 - smoothstep(2.5, 6.0, max(fwidth(u * texels_per_m), fwidth(v * texels_per_m))); // bricks stay readable until ~3 px per row
+	vec3 alb;
+	if (proc > 0.5) {
+		if (kind == 0) {
+			alb = brick_proc(floor(vec2(u, -v) * texels_per_m), seed, near_b);
+		} else {
+			// plaster / concrete: calm fbm tone on the texel grid + a pale / dark speck now and then
+			vec2 tp = floor(vec2(u, v) * texels_per_m) / texels_per_m;
+			float fn = pfbm(tp, pb_plain_scale, seed * 17.0);
+			float sp0 = hash12(floor(vec2(u, v) * texels_per_m) + 9.0);
+			alb = pb_plain.rgb * (1.0 + (fn - 0.5) * 2.0 * pb_plain_amount) * (1.0 + (hash12(floor(vec2(u, v) * texels_per_m) + 2.0) - 0.5) * 0.05 + (sp0 < 0.04 ? (sp0 < 0.02 ? -0.1 : 0.08) : 0.0));
+		}
+	} else {
+		alb = texture(base_tex, tex_uv).rgb;
+	}
 	float top = w_data.x;
 	vec2 sn = floor(pos * texels_per_m) / texels_per_m; // texel grid: hard stain edges
 
@@ -119,11 +210,11 @@ void fragment() {
 	vec2 bc = vec2(floor((tx.x + shift) / brick_w_px), row);
 	float bt = hash12(bc + 7.0 + seed * 131.0) - 0.5;
 	float bw = hash12(bc + 19.0 + seed * 131.0) - 0.5;
-	float near_k = 1.0 - smoothstep(1.0, 3.0, fwidth(u * texels_per_m) + fwidth(v * texels_per_m)); // far away a brick is under a pixel: no tone noise (moire)
+	float near_k = near_p; // far away a brick is under a pixel: no tone noise (moire)
 	bt *= near_k;
 	bw *= near_k;
 	vec3 btone = (1.0 + bt * 2.0 * brick_tone) * vec3(1.0 + bw * 2.0 * brick_warm, 1.0, 1.0 - bw * 2.0 * brick_warm);
-	if (kind == 0) {
+	if (kind == 0 && proc < 0.5) {
 		alb *= btone;
 	}
 
@@ -133,7 +224,7 @@ void fragment() {
 
 	if (side && kind == 1) {
 		// plaster: bare red brick where the whitewash flaked off, darker rim of plaster thickness on the edge facing up
-		vec3 br = texture(brick_tex, vec2(u, -v) / brick_tile_m).rgb * btone * flake_dark;
+		vec3 br = (proc > 0.5 ? brick_proc(floor(vec2(u, -v) * texels_per_m), seed + 0.37, near_b) : texture(brick_tex, vec2(u, -v) / brick_tile_m).rgb * btone) * flake_dark;
 		float fm = flake_mask(pos, seed);
 		float above = flake_mask(pos + vec2(0.0, 1.0 / texels_per_m), seed);
 		br *= mix(1.0, flake_shadow, (1.0 - above) * fm);

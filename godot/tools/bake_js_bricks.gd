@@ -143,6 +143,7 @@ func _write_material(name: String) -> void:
 			t += "shader_parameter/%s = Color(%f, %f, %f, 1)\n" % [u, c.r, c.g, c.b]
 		else:
 			t += "shader_parameter/%s = %s\n" % [u, str(float(v))]
+	t += WallProc.lines(name, "")  # #616: bricks drawn in the shader, the tile above is only the fallback
 	var f := FileAccess.open(DIR + "%s.tres" % name, FileAccess.WRITE)
 	f.store_string(t)
 	f.close()
