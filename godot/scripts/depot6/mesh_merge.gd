@@ -306,6 +306,9 @@ func tri(p: Vector3, q: Vector3, r: Vector3, n: Vector3, colour: String) -> void
 	_tri(b, p, q, r, n)
 
 func _grow(b: Dictionary, lo: Vector3, hi: Vector3) -> void:
+	var l0 := lo  # tilted strips can hand over unordered corners
+	lo = Vector3(minf(lo.x, hi.x), minf(lo.y, hi.y), minf(lo.z, hi.z))
+	hi = Vector3(maxf(l0.x, hi.x), maxf(l0.y, hi.y), maxf(l0.z, hi.z))
 	_piece_lo = lo  # every shape calls _grow before its triangles: this is the fallback object frame
 	_piece_hi = hi
 	var l: Vector3 = b["lo"]
