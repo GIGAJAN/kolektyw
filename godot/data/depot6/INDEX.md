@@ -129,18 +129,21 @@ ITEMS@1 L1
 ### ITEMS (1)
 - halaLok · L4 · old/HALA LOKOMOTYW (obecna, obr… · x -88…-34 · z 57.2…73.2
 
-## halls/halaLok/interiors.json (394 lines)
+## halls/halaLok/interiors.json (629 lines)
 halls@1 D1
 
-## halls/halaLok/levels.json (53 lines)
-ELEVATED@1 L2 · LADDERS@25 L1 · STAIRS_UP@38 L1
-### ELEVATED (2)
-- pomLok · L4 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
-- suwLok · L15 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
+## halls/halaLok/levels.json (111 lines)
+ELEVATED@1 L3 · LADDERS@58 L1 · STAIRS_UP@72 L3
+### ELEVATED (3)
+- galLok · L4 · galeria brygadzisty · x -88…-49 · z 70…75 · h 4 · in halaLok
+- pomLok · L37 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
+- suwLok · L48 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
 ### LADDERS (1)
-- drLok · L28 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
-### STAIRS_UP (1)
-- stLok · L41 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
+- drLok · L61 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
+### STAIRS_UP (3)
+- stGalE · L99 · x -49…-44 · z 73.5…75 · to 4 · in warsztaty
+- stGalW · L87 · x -87.8…-86.2 · z 65…70 · to 4 · in halaLok
+- stLok · L75 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
 
 ## halls/halaLok/loot.json (70 lines)
 depot6@1 L6

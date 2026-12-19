@@ -52,25 +52,25 @@
             "x": -82,
             "z": 72.8,
             "face": "n",
-            "y": 3.5
+            "y": 3.2
           },
           {
             "x": -70,
             "z": 72.8,
             "face": "n",
-            "y": 3.5
+            "y": 3.2
           },
           {
             "x": -58,
             "z": 72.8,
             "face": "n",
-            "y": 3.5
+            "y": 3.2
           },
           {
             "x": -46,
             "z": 72.8,
             "face": "n",
-            "y": 3.5
+            "y": 3.2
           },
           {
             "x": -75,
@@ -101,10 +101,11 @@
           "d": 0.45
         },
         {
-          "k": "bench",
+          "k": "shelf",
           "x": -81.0,
-          "z": 58.2,
-          "d": 0.6
+          "z": 58.15,
+          "l": 2.4,
+          "d": 0.45
         },
         {
           "k": "shelf",
@@ -114,36 +115,32 @@
           "d": 0.45
         },
         {
-          "k": "drum",
-          "x": -73.0,
-          "z": 58.2,
-          "rep": 3,
-          "step": 0.66,
-          "col": "OXIDE_RED"
+          "k": "shelf",
+          "x": -72.4,
+          "z": 58.15,
+          "l": 2.4,
+          "d": 0.45
         },
         {
-          "k": "trolley",
+          "k": "shelf",
           "x": -68.5,
-          "z": 58.2,
-          "col": "LOCO_GREEN"
+          "z": 58.15,
+          "l": 2.4,
+          "d": 0.45
         },
         {
-          "k": "cart",
+          "k": "shelf",
           "x": -64.5,
-          "z": 58.2
+          "z": 58.15,
+          "l": 2.4,
+          "d": 0.45
         },
         {
-          "k": "bottle",
-          "x": -63.0,
-          "z": 58.1,
-          "n": 3,
-          "ax": "z"
-        },
-        {
-          "k": "bench",
+          "k": "shelf",
           "x": -60.0,
-          "z": 58.2,
-          "d": 0.6
+          "z": 58.15,
+          "l": 2.4,
+          "d": 0.45
         },
         {
           "k": "shelf",
@@ -153,11 +150,11 @@
           "d": 0.45
         },
         {
-          "k": "heap",
-          "x": -48.0,
-          "z": 58.2,
-          "r": 0.4,
-          "n": 5
+          "k": "shelf",
+          "x": -46.8,
+          "z": 58.15,
+          "l": 2.4,
+          "d": 0.45
         },
         {
           "k": "shelf",
@@ -174,9 +171,33 @@
           "d": 0.5
         },
         {
+          "k": "wheelset",
+          "x": -80.0,
+          "z": 70.6,
+          "ax": "x"
+        },
+        {
+          "k": "jack",
+          "x": -75.5,
+          "z": 70.9,
+          "h": 2.2
+        },
+        {
+          "k": "jack",
+          "x": -74.5,
+          "z": 70.9,
+          "h": 2.2
+        },
+        {
           "k": "bench",
           "x": -74.5,
           "z": 72.25
+        },
+        {
+          "k": "bogie",
+          "x": -68.8,
+          "z": 70.7,
+          "ax": "x"
         },
         {
           "k": "compressor",
@@ -192,12 +213,24 @@
           "col": "OXIDE_RED"
         },
         {
+          "k": "wheelset",
+          "x": -62.5,
+          "z": 70.7,
+          "ax": "x"
+        },
+        {
           "k": "trolley",
           "x": -61.5,
           "z": 71.9,
           "rep": 2,
           "step": 1.0,
           "col": "OXIDE_RED"
+        },
+        {
+          "k": "wheelset",
+          "x": -57.0,
+          "z": 70.7,
+          "ax": "x"
         },
         {
           "k": "drum",
@@ -208,9 +241,32 @@
           "col": "LOCO_GREEN"
         },
         {
+          "k": "jack",
+          "x": -51.5,
+          "z": 70.8,
+          "h": 2.2
+        },
+        {
+          "k": "jack",
+          "x": -50.5,
+          "z": 70.8,
+          "h": 2.2
+        },
+        {
           "k": "cart",
           "x": -52.0,
           "z": 72.2
+        },
+        {
+          "k": "trolley",
+          "x": -46.0,
+          "z": 70.8,
+          "col": "LOCO_GREEN"
+        },
+        {
+          "k": "cart",
+          "x": -44.8,
+          "z": 70.8
         },
         {
           "k": "bench",
@@ -229,6 +285,22 @@
           "x": -38.6,
           "z": 71.5,
           "ax": "x"
+        },
+        {
+          "k": "drum",
+          "x": -78.5,
+          "z": 69.6,
+          "rep": 3,
+          "step": 0.66,
+          "col": "OXIDE_RED"
+        },
+        {
+          "k": "drum",
+          "x": -63.5,
+          "z": 69.6,
+          "rep": 2,
+          "step": 0.66,
+          "col": "RUST"
         },
         {
           "k": "hose",
@@ -255,40 +327,15 @@
         },
         {
           "k": "wheelset",
-          "x": -80.0,
-          "z": 70.5,
-          "ax": "x"
-        },
-        {
-          "k": "bogie",
-          "x": -73.5,
-          "z": 70.6,
-          "ax": "x"
-        },
-        {
-          "k": "wheelset",
-          "x": -60.0,
-          "z": 70.4,
-          "ax": "x"
-        },
-        {
-          "k": "wheelset",
           "x": -86.3,
           "z": 60.8,
           "ax": "z"
         },
         {
           "k": "bogie",
-          "x": -86.3,
-          "z": 66.6,
+          "x": -83.6,
+          "z": 70.7,
           "ax": "z"
-        },
-        {
-          "k": "heap",
-          "x": -86.3,
-          "z": 58.3,
-          "r": 0.4,
-          "n": 5
         },
         {
           "k": "bogie",
@@ -388,6 +435,194 @@
         "z1": 72.7,
         "x0": -87.0,
         "x1": -35.0
+      },
+      "booth": {
+        "_comment": "Foreman's glass booth on the gallery (#608, scripts/depot6/depot6_foreman_booth.gd). x/z = the outer rect, floor = the gallery deck. Long sides (z0, z1) face the loco hall and the workshops: steel sill, glass up to glassTop, steel band to wallH. The two short sides are painted steel walls with a door gap (doorC = z of its centre, doorW x doorH): the gallery is only 5 m wide, so the way west to east goes THROUGH the booth. Furniture boxes: [x0,x1,y0,y1,z0,z1,colour,solid], y above the floor.",
+        "x0": -68.0,
+        "x1": -58.0,
+        "z0": 70.3,
+        "z1": 74.7,
+        "floor": 4.0,
+        "wallT": 0.2,
+        "wallH": 2.6,
+        "roofT": 0.15,
+        "roofOver": 0.1,
+        "sillH": 0.9,
+        "glassTop": 2.3,
+        "doorW": 0.9,
+        "doorH": 2.1,
+        "doorC": 72.3,
+        "mullionEvery": 2.5,
+        "mullionW": 0.1,
+        "glassAlpha": 0.3,
+        "colors": {
+          "frame": "steel",
+          "sill": "paintGreen",
+          "wall": "paintGreen",
+          "roof": "steel"
+        },
+        "furniture": [
+          [
+            -66.6,
+            -64.8,
+            0.72,
+            0.77,
+            70.55,
+            71.25,
+            "wood",
+            true
+          ],
+          [
+            -66.6,
+            -66.5,
+            0.0,
+            0.72,
+            70.55,
+            71.25,
+            "woodDark",
+            true
+          ],
+          [
+            -64.9,
+            -64.8,
+            0.0,
+            0.72,
+            70.55,
+            71.25,
+            "woodDark",
+            true
+          ],
+          [
+            -66.6,
+            -64.8,
+            0.0,
+            0.72,
+            70.55,
+            70.6,
+            "woodDark",
+            false
+          ],
+          [
+            -66.0,
+            -65.5,
+            0.43,
+            0.48,
+            71.3,
+            71.75,
+            "woodDark",
+            true
+          ],
+          [
+            -66.0,
+            -65.5,
+            0.0,
+            0.43,
+            71.5,
+            71.55,
+            "steel",
+            false
+          ],
+          [
+            -66.0,
+            -65.5,
+            0.48,
+            0.95,
+            71.7,
+            71.75,
+            "woodDark",
+            false
+          ],
+          [
+            -66.3,
+            -65.9,
+            0.77,
+            0.78,
+            70.7,
+            71.0,
+            "paper",
+            false
+          ],
+          [
+            -65.6,
+            -65.3,
+            0.77,
+            0.785,
+            70.8,
+            71.1,
+            "paper",
+            false
+          ],
+          [
+            -65.2,
+            -64.95,
+            0.77,
+            0.78,
+            70.65,
+            70.9,
+            "paper",
+            false
+          ],
+          [
+            -58.65,
+            -58.2,
+            0.0,
+            1.85,
+            70.55,
+            71.35,
+            "alu",
+            true
+          ],
+          [
+            -67.8,
+            -67.35,
+            0.0,
+            1.85,
+            73.7,
+            74.5,
+            "alu",
+            true
+          ],
+          [
+            -63.6,
+            -61.4,
+            0.0,
+            0.88,
+            73.9,
+            74.5,
+            "wood",
+            true
+          ],
+          [
+            -63.3,
+            -62.4,
+            0.88,
+            0.89,
+            74.05,
+            74.35,
+            "paper",
+            false
+          ],
+          [
+            -62.0,
+            -61.6,
+            0.0,
+            0.02,
+            71.2,
+            71.5,
+            "paper",
+            false
+          ],
+          [
+            -60.6,
+            -60.3,
+            0.0,
+            0.02,
+            72.6,
+            72.9,
+            "paper",
+            false
+          ]
+        ]
       }
     }
   }
