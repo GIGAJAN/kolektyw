@@ -1,0 +1,154 @@
+{
+  "depot6": [
+    {
+      "id": "w10",
+      "item": "telephone_cable",
+      "spot": "wall",
+      "pos": [
+        -44.2,
+        0.0,
+        94.8
+      ],
+      "h": 1.4,
+      "snap": true
+    },
+    {
+      "id": "w11",
+      "item": "extension_cord",
+      "spot": "inWall",
+      "pos": [
+        -87.6,
+        0.0,
+        85.0
+      ],
+      "h": 0.6,
+      "snap": true
+    },
+    {
+      "id": "f6",
+      "item": "old_radio",
+      "pos": [
+        -80.0,
+        0.0,
+        78.0
+      ]
+    },
+    {
+      "id": "f9",
+      "item": "old_tv",
+      "pos": [
+        -62.0,
+        3.5,
+        91.0
+      ]
+    },
+    {
+      "id": "s1",
+      "item": "scrap_rod",
+      "pos": [
+        -86.5,
+        0.0,
+        92.5
+      ]
+    },
+    {
+      "id": "s2",
+      "item": "motor_winding",
+      "pos": [
+        -63.0,
+        0.0,
+        93.0
+      ]
+    },
+    {
+      "id": "s3",
+      "item": "power_cable_copper",
+      "pos": [
+        -62.0,
+        0.0,
+        90.8
+      ]
+    },
+    {
+      "id": "s4",
+      "item": "circuit_board",
+      "pos": [
+        -56.0,
+        0.0,
+        93.2
+      ]
+    },
+    {
+      "id": "s5",
+      "item": "lead_sheathed_cable",
+      "pos": [
+        -52.6,
+        0.0,
+        92.6
+      ]
+    },
+    {
+      "id": "s6",
+      "item": "relay_silver",
+      "pos": [
+        -44.0,
+        0.0,
+        89.4
+      ]
+    },
+    {
+      "id": "s7",
+      "item": "wristwatch",
+      "pos": [
+        -46.0,
+        3.5,
+        92.6
+      ]
+    },
+    {
+      "id": "s8",
+      "item": "medal",
+      "pos": [
+        -49.5,
+        3.5,
+        91.5
+      ]
+    },
+    {
+      "id": "s9",
+      "item": "old_coins",
+      "pos": [
+        -55.5,
+        3.5,
+        92.0
+      ]
+    },
+    {
+      "id": "s10",
+      "item": "silver_spoons",
+      "pos": [
+        -63.5,
+        3.5,
+        92.0
+      ]
+    },
+    {
+      "id": "s11",
+      "item": "silver_spoons",
+      "pos": [
+        -80.0,
+        7.0,
+        92.5
+      ]
+    },
+    {
+      "id": "s12",
+      "item": "military_board",
+      "pos": [
+        -83.0,
+        7.0,
+        92.8
+      ]
+    }
+  ]
+}

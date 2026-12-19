@@ -1,0 +1,53 @@
+{
+  "ELEVATED": [
+    {
+      "id": "pomLok",
+      "rect": {
+        "x0": -78,
+        "x1": -40,
+        "z0": 62.4,
+        "z1": 65.6
+      },
+      "h": 3.2,
+      "label": "pomost dachowy"
+    },
+    {
+      "id": "suwLok",
+      "rect": {
+        "x0": -88,
+        "x1": -34,
+        "z0": 72.4,
+        "z1": 73.2
+      },
+      "h": 9,
+      "label": "chodnik suwnicy"
+    }
+  ],
+  "LADDERS": [
+    {
+      "id": "drLok",
+      "rect": {
+        "x0": -87.5,
+        "x1": -86.7,
+        "z0": 71.6,
+        "z1": 72.4
+      },
+      "to": 9,
+      "host": "halaLok"
+    }
+  ],
+  "STAIRS_UP": [
+    {
+      "id": "stLok",
+      "rect": {
+        "x0": -84,
+        "x1": -78,
+        "z0": 63.1,
+        "z1": 64.9
+      },
+      "to": 3.2,
+      "host": "halaLok",
+      "up": "+x"
+    }
+  ]
+}

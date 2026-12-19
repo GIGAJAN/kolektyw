@@ -1,111 +1,31 @@
 {
   "ELEVATED": [
     {
-      "id": "pomWag1",
-      "rect": {
-        "x0": -78,
-        "x1": -40,
-        "z0": 36.9,
-        "z1": 40.1
-      },
-      "h": 3.8,
-      "label": "pomost"
+      "$part": "pomWag1"
     },
     {
-      "id": "pomWag2",
-      "rect": {
-        "x0": -78,
-        "x1": -40,
-        "z0": 43.9,
-        "z1": 47.1
-      },
-      "h": 3.8,
-      "label": "pomost"
+      "$part": "pomWag2"
     },
     {
-      "id": "suwWag",
-      "rect": {
-        "x0": -88,
-        "x1": -34,
-        "z0": 51.5,
-        "z1": 52.3
-      },
-      "h": 8,
-      "label": "",
-      "tagAt": [
-        -38,
-        50.9
-      ]
+      "$part": "suwWag"
     },
     {
-      "id": "pomLok",
-      "rect": {
-        "x0": -78,
-        "x1": -40,
-        "z0": 62.4,
-        "z1": 65.6
-      },
-      "h": 3.2,
-      "label": "pomost dachowy"
+      "$part": "pomLok"
     },
     {
-      "id": "suwLok",
-      "rect": {
-        "x0": -88,
-        "x1": -34,
-        "z0": 72.4,
-        "z1": 73.2
-      },
-      "h": 9,
-      "label": "chodnik suwnicy"
+      "$part": "suwLok"
     },
     {
-      "id": "antZap",
-      "rect": {
-        "x0": -60,
-        "x1": -34,
-        "z0": 52.3,
-        "z1": 57.2
-      },
-      "h": 4,
-      "label": "",
-      "tagAt": [
-        -37,
-        56.3
-      ]
+      "$part": "antZap"
     },
     {
-      "id": "pomLakS",
-      "rect": {
-        "x0": -76,
-        "x1": -40,
-        "z0": 23.3,
-        "z1": 26.1
-      },
-      "h": 3,
-      "label": "pomost lakierniczy"
+      "$part": "pomLakS"
     },
     {
-      "id": "pomLakN",
-      "rect": {
-        "x0": -76,
-        "x1": -40,
-        "z0": 29.9,
-        "z1": 31.1
-      },
-      "h": 3,
-      "label": ""
+      "$part": "pomLakN"
     },
     {
-      "id": "antWar",
-      "rect": {
-        "x0": -88,
-        "x1": -70,
-        "z0": 88.2,
-        "z1": 94.7
-      },
-      "h": 3.5,
-      "label": "antresola: narzędziownia"
+      "$part": "warP1"
     },
     {
       "id": "zasyp",
@@ -209,13 +129,37 @@
     },
     {
       "id": "biuroP1",
-      "rect": { "x0": -92.6, "x1": -67.1, "z0": 140.9, "z1": 152.1 },
-      "h": 3.3, "mat": "concrete", "rails": ["x0"], "posts": false, "host": "biuro", "label": ""
+      "rect": {
+        "x0": -92.6,
+        "x1": -67.1,
+        "z0": 140.9,
+        "z1": 152.1
+      },
+      "h": 3.3,
+      "mat": "concrete",
+      "rails": [
+        "x0"
+      ],
+      "posts": false,
+      "host": "biuro",
+      "label": ""
     },
     {
       "id": "biuroP2",
-      "rect": { "x0": -92.6, "x1": -67.1, "z0": 140.9, "z1": 152.1 },
-      "h": 6.6, "mat": "concrete", "rails": ["x0"], "posts": false, "host": "biuro", "label": ""
+      "rect": {
+        "x0": -92.6,
+        "x1": -67.1,
+        "z0": 140.9,
+        "z1": 152.1
+      },
+      "h": 6.6,
+      "mat": "concrete",
+      "rails": [
+        "x0"
+      ],
+      "posts": false,
+      "host": "biuro",
+      "label": ""
     }
   ],
   "FIRE_WALLS": [
@@ -235,37 +179,13 @@
   ],
   "LADDERS": [
     {
-      "id": "drWag",
-      "rect": {
-        "x0": -87.5,
-        "x1": -86.7,
-        "z0": 50.699999999999996,
-        "z1": 51.5
-      },
-      "to": 8,
-      "host": "halaWag"
+      "$part": "drWag"
     },
     {
-      "id": "drLok",
-      "rect": {
-        "x0": -87.5,
-        "x1": -86.7,
-        "z0": 71.6,
-        "z1": 72.4
-      },
-      "to": 9,
-      "host": "halaLok"
+      "$part": "drLok"
     },
     {
-      "id": "drLak",
-      "rect": {
-        "x0": -76.8,
-        "x1": -76,
-        "z0": 30.2,
-        "z1": 31.0
-      },
-      "to": 3,
-      "host": "lakiernia"
+      "$part": "drLak"
     },
     {
       "id": "drOdl",
@@ -343,64 +263,19 @@
   ],
   "STAIRS_UP": [
     {
-      "id": "stWag1",
-      "rect": {
-        "x0": -84,
-        "x1": -78,
-        "z0": 37.6,
-        "z1": 39.4
-      },
-      "to": 3.8,
-      "host": "halaWag",
-      "up": "+x"
+      "$part": "stWag1"
     },
     {
-      "id": "stWag2",
-      "rect": {
-        "x0": -84,
-        "x1": -78,
-        "z0": 44.6,
-        "z1": 46.4
-      },
-      "to": 3.8,
-      "host": "halaWag",
-      "up": "+x"
+      "$part": "stWag2"
     },
     {
-      "id": "stLok",
-      "rect": {
-        "x0": -84,
-        "x1": -78,
-        "z0": 63.1,
-        "z1": 64.9
-      },
-      "to": 3.2,
-      "host": "halaLok",
-      "up": "+x"
+      "$part": "stLok"
     },
     {
-      "id": "stLak",
-      "rect": {
-        "x0": -82,
-        "x1": -76,
-        "z0": 23.4,
-        "z1": 25.2
-      },
-      "to": 3,
-      "host": "lakiernia",
-      "up": "+x"
+      "$part": "stLak"
     },
     {
-      "id": "stWar",
-      "rect": {
-        "x0": -70,
-        "x1": -64.5,
-        "z0": 92.7,
-        "z1": 94.5
-      },
-      "to": 3.5,
-      "host": "warsztaty",
-      "up": "-x"
+      "$part": "stWarB"
     },
     {
       "id": "stZasyp",
@@ -426,26 +301,34 @@
       "up": "-z"
     },
     {
-      "id": "stZap",
-      "rect": {
-        "x0": -43.6,
-        "x1": -38.4,
-        "z0": 52.6,
-        "z1": 53.8
-      },
-      "to": 4,
-      "host": "zaplecze",
-      "up": "-x"
+      "$part": "stZap"
     },
     {
       "id": "stBiuro1",
-      "rect": { "x0": -91.2, "x1": -86.2, "z0": 149.5, "z1": 150.7 },
-      "to": 3.3, "host": "biuro", "up": "+x", "mat": "concrete"
+      "rect": {
+        "x0": -91.2,
+        "x1": -86.2,
+        "z0": 149.5,
+        "z1": 150.7
+      },
+      "to": 3.3,
+      "host": "biuro",
+      "up": "+x",
+      "mat": "concrete"
     },
     {
       "id": "stBiuro2",
-      "rect": { "x0": -91.2, "x1": -86.2, "z0": 150.9, "z1": 152.1 },
-      "from": 3.3, "to": 6.6, "host": "biuro", "up": "-x", "mat": "concrete"
+      "rect": {
+        "x0": -91.2,
+        "x1": -86.2,
+        "z0": 150.9,
+        "z1": 152.1
+      },
+      "from": 3.3,
+      "to": 6.6,
+      "host": "biuro",
+      "up": "-x",
+      "mat": "concrete"
     }
   ],
   "UNDER": {
@@ -495,7 +378,7 @@
   },
   "VERTICAL": [
     "Hale: pomosty między torami (+3,2 i +3,8 m) z schodami od strony kozłów, chodniki suwnic pod dachem (+8 i +9 m) z drabiną w narożniku.",
-    "Lakiernia: pomosty po obu stronach wagonu (+3 m). Warsztaty i magazyn materiałów: antresole (+3–3,5 m).",
+    "Lakiernia: pomosty po obu stronach wagonu (+3 m). Warsztaty: pas służbowy na 3 kondygnacjach (+3,5 i +7 m) z balkonem od strony hali (#606); magazyn materiałów: antresola (+3 m).",
     "Odlewnia: pomost zasypowy żeliwiaka (+6 m) ze schodami z zewnątrz, chodnik suwnicy (+7 m).",
     "Estakady: ciepłociąg z kotłowni do kuźni (+5 m), sprężone powietrze nad drogą (+5,5 m); galeria przenośnika węgla (+7 m).",
     "Zbiorniki: drabina i kładka po dachach (+10 m), nalewak cystern (+3,4 m). Lokomotywownia: pomost piaskowania (+3,5 m).",
@@ -515,5 +398,12 @@
       "x1": 94,
       "kind": "coal"
     }
+  ],
+  "_parts": [
+    "depot6/halls/lakiernia/levels",
+    "depot6/halls/halaWag/levels",
+    "depot6/halls/tyly/levels",
+    "depot6/halls/halaLok/levels",
+    "depot6/halls/warsztaty/levels"
   ]
 }

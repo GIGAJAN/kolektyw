@@ -1,0 +1,117 @@
+{
+  "ELEVATED": [
+    {
+      "id": "warP1",
+      "rect": {
+        "x0": -88,
+        "x1": -42,
+        "z0": 88.2,
+        "z1": 95.2
+      },
+      "h": 3.5,
+      "mat": "concrete",
+      "rails": [],
+      "posts": false,
+      "host": "warsztaty",
+      "label": "pas służbowy +3,5"
+    },
+    {
+      "id": "warP2",
+      "rect": {
+        "x0": -88,
+        "x1": -42,
+        "z0": 88.2,
+        "z1": 95.2
+      },
+      "h": 7.0,
+      "mat": "concrete",
+      "rails": [],
+      "posts": false,
+      "host": "warsztaty",
+      "label": "pas służbowy +7"
+    },
+    {
+      "id": "warBal",
+      "rect": {
+        "x0": -88,
+        "x1": -42,
+        "z0": 87.2,
+        "z1": 88.2
+      },
+      "h": 3.5,
+      "rails": [
+        "z0",
+        "x0"
+      ],
+      "railGaps": [
+        {
+          "x0": -51.4,
+          "x1": -50,
+          "z0": 87.0,
+          "z1": 87.4
+        }
+      ],
+      "posts": false,
+      "host": "warsztaty",
+      "label": "balkon od hali"
+    },
+    {
+      "id": "warBalL",
+      "rect": {
+        "x0": -51.4,
+        "x1": -50,
+        "z0": 85.4,
+        "z1": 87.2
+      },
+      "h": 3.5,
+      "rails": [
+        "z0",
+        "x0"
+      ],
+      "posts": false,
+      "host": "warsztaty",
+      "label": "podest schodów balkonu"
+    }
+  ],
+  "STAIRS_UP": [
+    {
+      "id": "stWarB",
+      "rect": {
+        "x0": -50,
+        "x1": -44,
+        "z0": 85.4,
+        "z1": 87.2
+      },
+      "to": 3.5,
+      "host": "warsztaty",
+      "up": "-x"
+    },
+    {
+      "id": "stWar1",
+      "rect": {
+        "x0": -74,
+        "x1": -69,
+        "z0": 93.4,
+        "z1": 94.9
+      },
+      "to": 3.5,
+      "mat": "concrete",
+      "host": "warsztaty",
+      "up": "+x"
+    },
+    {
+      "id": "stWar2",
+      "rect": {
+        "x0": -74,
+        "x1": -69,
+        "z0": 91.8,
+        "z1": 93.3
+      },
+      "from": 3.5,
+      "to": 7.0,
+      "mat": "concrete",
+      "host": "warsztaty",
+      "up": "-x"
+    }
+  ]
+}

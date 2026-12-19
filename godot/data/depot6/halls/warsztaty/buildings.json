@@ -1,0 +1,320 @@
+{
+  "ITEMS": [
+    {
+      "id": "przybudowka",
+      "kind": "old",
+      "rect": {
+        "x0": -88,
+        "x1": -42,
+        "z0": 95.2,
+        "z1": 100.2
+      },
+      "label": "przybudówka (obecna)",
+      "doors": [
+        [
+          -78.75,
+          100.2,
+          -75.25,
+          100.2,
+          "gate"
+        ]
+      ]
+    },
+    {
+      "id": "warsztaty",
+      "kind": "old",
+      "rect": {
+        "x0": -88,
+        "x1": -42,
+        "z0": 73.2,
+        "z1": 95.2
+      },
+      "label": "warsztaty, dach „piła” (obecne)\nobróbka, zestawy kołowe, wózki",
+      "roof": "saw",
+      "doors": [
+        [
+          -88,
+          80,
+          -88,
+          81.2
+        ],
+        [
+          -88,
+          89,
+          -88,
+          90.2
+        ],
+        [
+          -42,
+          80,
+          -42,
+          81.2
+        ]
+      ]
+    },
+    {
+      "id": "placKol",
+      "kind": "lot",
+      "rect": {
+        "x0": -88,
+        "x1": -66,
+        "z0": 112,
+        "z1": 136.5
+      },
+      "label": "plac zestawów kołowych",
+      "labelAt": [
+        -77,
+        133.5
+      ]
+    },
+    {
+      "id": "wiata",
+      "kind": "oldObj",
+      "rect": {
+        "x0": -86,
+        "x1": -70,
+        "z0": 115,
+        "z1": 131
+      },
+      "label": "wiata kół\n(obecna)",
+      "in": "placKol",
+      "labelAt": [
+        -81.8,
+        123
+      ]
+    }
+  ],
+  "STRIP": {
+    "_comment": "Workshop service strip (#606, scripts/depot6/depot6_workshop_strip.gd): 3 floors of rooms along the north wall of the workshops, x -88..-42, z 88.2..95.2. The slabs (warP1, warP2), balcony and stairs are in halls/warsztaty/levels.json. A floor: h0..h1 = its height range (walls stop under the slab above unless ceiling is false), hall = doors in the hall-side wall z 88.2 [a, b], windows = [a, b, top, sill] above the floor, part = doors in the partition at x [x, z0, z1]; rooms = x range + props. Wall props: wall S/N/W/E (S = the hall wall), u = along the wall (negative = from its end), v = gap to the wall, w/d/h override the kind. Floor props (hall kinds, interiors.json defs): x, z, ax. A prop in a keep-out is dropped, never moved. rails = steel handrails round stair holes {y, rect [x0, x1, z0, z1]}. keep = areas kept clear (the future roof door, #607).",
+    "host": "warsztaty", "seed": "wstrip", "color": "silicate", "doorTop": 2.2, "doorGrow": 1.0,
+    "x0": -88, "x1": -42, "z0": 88.2, "z1": 95.2,
+    "kinds": {
+      "stall": {"w": 1.1, "d": 1.5, "h": 1.95, "solid": true},
+      "hood": {"w": 1.6, "d": 0.8, "h": 2.4, "solid": true},
+      "bottles": {"w": 1.2, "d": 0.35, "h": 1.9, "solid": true},
+      "toolboard": {"w": 1.2, "d": 0.05, "h": 2.0, "flat": true}
+    },
+    "rails": [
+      {"y": 3.5, "rect": [-74.0, -69.0, 93.35, 93.4]},
+      {"y": 3.5, "rect": [-74.05, -74.0, 93.4, 94.9]},
+      {"y": 7.0, "rect": [-74.0, -69.0, 91.75, 91.8]},
+      {"y": 7.0, "rect": [-74.0, -69.0, 93.3, 93.35]},
+      {"y": 7.0, "rect": [-69.0, -68.95, 91.8, 93.3]}
+    ],
+    "keep": [{"id": "roofDoor", "rect": [-46.9, -42.4, 93.2, 95.0], "floors": [2]}],
+    "floors": [
+      {
+        "name": "parter", "h0": 0.0, "h1": 3.5,
+        "hall": [[-81.0, -79.8], [-77.6, -76.4], [-72.6, -71.4], [-64.1, -62.9], [-56.0, -54.8]],
+        "windows": [[-86.0, -83.0, 2.0, 1.0]],
+        "part": [[-50.0, 89.5, 90.7]],
+        "rooms": [
+          {"id": "wydawka", "name": "wydawka narzędzi", "x": [-88, -79],
+            "props": [
+              {"k": "counter", "wall": "S", "u": 1.5, "w": 3.2, "d": 0.45, "h": 0.95},
+              {"k": "toolboard", "wall": "S", "u": 4.9},
+              {"k": "toolboard", "wall": "W", "u": 3.0},
+              {"k": "rack", "wall": "N", "u": 0.3},
+              {"k": "rack", "wall": "N", "u": 2.5},
+              {"k": "rack", "wall": "N", "u": 4.7}
+            ],
+            "floor": [
+              {"k": "bench", "x": -84.5, "z": 91.2},
+              {"k": "trolley", "x": -81.8, "z": 92.0, "ax": "z"}
+            ]
+          },
+          {"id": "pokoj", "name": "pokój (dawny przejazd)", "x": [-79, -75],
+            "props": [
+              {"k": "crate", "wall": "W", "u": 1.6},
+              {"k": "crate", "wall": "W", "u": 2.6},
+              {"k": "shelf", "wall": "E", "u": 1.4}
+            ],
+            "floor": []
+          },
+          {"id": "schody0", "name": "schody", "x": [-75, -68],
+            "props": [
+              {"k": "crate", "wall": "E", "u": 0.5},
+              {"k": "board", "wall": "W", "u": 1.0}
+            ],
+            "floor": [
+              {"k": "drum", "x": -70.0, "z": 90.8, "r": 0.28}
+            ]
+          },
+          {"id": "magazyn", "name": "magazyn części", "x": [-68, -58],
+            "props": [
+              {"k": "rack", "wall": "N", "u": 0.2},
+              {"k": "rack", "wall": "N", "u": 2.3},
+              {"k": "rack", "wall": "N", "u": 4.4},
+              {"k": "rack", "wall": "N", "u": 6.5},
+              {"k": "rack", "wall": "W", "u": 0.9},
+              {"k": "rack", "wall": "W", "u": 3.0}
+            ],
+            "floor": [
+              {"k": "pallet", "x": -65.8, "z": 91.2},
+              {"k": "pallet", "x": -60.2, "z": 91.8},
+              {"k": "drum", "x": -59.0, "z": 89.4},
+              {"k": "drum", "x": -59.0, "z": 90.1}
+            ]
+          },
+          {"id": "aparatownia", "name": "aparatownia", "x": [-58, -50],
+            "props": [
+              {"k": "cabinet", "wall": "N", "u": 0.3},
+              {"k": "cabinet", "wall": "N", "u": 1.2},
+              {"k": "cabinet", "wall": "N", "u": 2.1},
+              {"k": "cabinet", "wall": "N", "u": 3.0},
+              {"k": "cabinet", "wall": "N", "u": 3.9},
+              {"k": "desk", "wall": "S", "u": 4.3}
+            ],
+            "floor": [
+              {"k": "bench", "x": -54.4, "z": 91.8},
+              {"k": "compressor", "x": -51.8, "z": 94.1},
+              {"k": "trolley", "x": -56.8, "z": 91.6}
+            ]
+          },
+          {"id": "defektoskopia", "name": "defektoskopia", "x": [-50, -42],
+            "props": [
+              {"k": "cabinet", "wall": "N", "u": 0.4},
+              {"k": "cabinet", "wall": "N", "u": 1.3},
+              {"k": "cabinet", "wall": "N", "u": 2.2},
+              {"k": "shelf", "wall": "E", "u": 2.0}
+            ],
+            "floor": [
+              {"k": "bench", "x": -45.8, "z": 90.8},
+              {"k": "bench", "x": -45.8, "z": 92.6},
+              {"k": "cart", "x": -43.4, "z": 91.6, "ax": "z"}
+            ]
+          }
+        ]
+      },
+      {
+        "name": "I piętro", "h0": 3.5, "h1": 7.0,
+        "hall": [[-85.6, -84.4], [-81.1, -79.9], [-71.0, -69.8], [-65.1, -63.9], [-56.1, -54.9], [-47.1, -45.9]],
+        "part": [[-79.0, 90.0, 91.2]],
+        "rooms": [
+          {"id": "przebieralnia", "name": "przebieralnia", "x": [-88, -82],
+            "props": [
+              {"k": "locker", "wall": "N", "u": 0.2},
+              {"k": "locker", "wall": "N", "u": 2.6},
+              {"k": "lbench", "wall": "N", "u": 0.5, "v": 0.7},
+              {"k": "lbench", "wall": "N", "u": 2.9, "v": 0.7},
+              {"k": "hanger", "wall": "W", "u": 3.0},
+              {"k": "hanger", "wall": "W", "u": 4.0}
+            ]
+          },
+          {"id": "umywalnia", "name": "umywalnia", "x": [-82, -79],
+            "props": [
+              {"k": "sink", "wall": "N", "u": 0.1},
+              {"k": "sink", "wall": "N", "u": 1.4},
+              {"k": "drain", "wall": "S", "u": 1.2, "v": 2.6}
+            ]
+          },
+          {"id": "wc", "name": "WC", "x": [-79, -75],
+            "props": [
+              {"k": "stall", "wall": "N", "u": 0.1},
+              {"k": "stall", "wall": "N", "u": 1.25},
+              {"k": "stall", "wall": "N", "u": 2.4},
+              {"k": "sink", "wall": "E", "u": 1.0}
+            ]
+          },
+          {"id": "schody1", "name": "schody", "x": [-75, -68],
+            "props": [
+              {"k": "board", "wall": "W", "u": 1.0}
+            ]
+          },
+          {"id": "socjalny", "name": "pokój socjalny", "x": [-68, -60],
+            "props": [
+              {"k": "ctable", "wall": "N", "u": 0.5},
+              {"k": "ctable", "wall": "N", "u": 2.7},
+              {"k": "stove", "wall": "E", "u": 1.0},
+              {"k": "sink", "wall": "E", "u": 3.5},
+              {"k": "shelf", "wall": "N", "u": -0.2},
+              {"k": "calendar", "wall": "S", "u": 6.0}
+            ]
+          },
+          {"id": "dyspozytor", "name": "dyspozytor", "x": [-60, -51],
+            "props": [
+              {"k": "desk", "wall": "N", "u": 0.4},
+              {"k": "desk", "wall": "N", "u": 2.2},
+              {"k": "desk", "wall": "N", "u": 4.0},
+              {"k": "planboard", "wall": "W", "u": 1.2},
+              {"k": "cabinet", "wall": "E", "u": 1.0},
+              {"k": "keyboard", "wall": "E", "u": 3.0},
+              {"k": "safe", "wall": "E", "u": 4.2}
+            ]
+          },
+          {"id": "kierownik", "name": "kierownik sekcji", "x": [-51, -42],
+            "props": [
+              {"k": "desk", "wall": "N", "u": 3.0},
+              {"k": "bookcase", "wall": "W", "u": 2.6},
+              {"k": "bookcase", "wall": "W", "u": 3.9},
+              {"k": "safe", "wall": "N", "u": 0.2},
+              {"k": "table", "wall": "S", "u": 0.4, "w": 2.4, "chairsEach": 2, "chair": false},
+              {"k": "rug", "wall": "N", "u": 2.4, "v": 1.2}
+            ]
+          }
+        ]
+      },
+      {
+        "name": "II piętro", "h0": 7.0, "h1": 10.0, "ceiling": false,
+        "hall": [],
+        "part": [[-75.0, 89.0, 90.2], [-68.0, 89.0, 90.2], [-56.0, 89.0, 90.2], [-47.0, 89.0, 90.2]],
+        "rooms": [
+          {"id": "lab", "name": "laboratorium chemiczne", "x": [-88, -75],
+            "props": [
+              {"k": "hood", "wall": "N", "u": 0.5},
+              {"k": "hood", "wall": "N", "u": 2.5},
+              {"k": "hood", "wall": "N", "u": 4.5},
+              {"k": "sink", "wall": "N", "u": 7.0},
+              {"k": "bottles", "wall": "S", "u": 0.5},
+              {"k": "bottles", "wall": "S", "u": 2.0},
+              {"k": "bottles", "wall": "S", "u": 3.5},
+              {"k": "bottles", "wall": "S", "u": 5.0},
+              {"k": "table", "wall": "S", "u": 1.0, "v": 2.0, "w": 2.4, "d": 0.9, "chair": false},
+              {"k": "table", "wall": "S", "u": 4.5, "v": 2.0, "w": 2.4, "d": 0.9, "chair": false},
+              {"k": "table", "wall": "S", "u": 8.0, "v": 2.0, "w": 2.4, "d": 0.9, "chair": false}
+            ]
+          },
+          {"id": "schody2", "name": "schody", "x": [-75, -68],
+            "props": []
+          },
+          {"id": "kontrola", "name": "kontrola jakości", "x": [-68, -56],
+            "props": [
+              {"k": "shelf", "wall": "N", "u": 0.3},
+              {"k": "shelf", "wall": "N", "u": 1.6},
+              {"k": "shelf", "wall": "N", "u": 2.9},
+              {"k": "shelf", "wall": "N", "u": 4.2},
+              {"k": "cabinet", "wall": "N", "u": 8.0},
+              {"k": "cabinet", "wall": "N", "u": 8.9},
+              {"k": "cabinet", "wall": "N", "u": 9.8},
+              {"k": "table", "wall": "S", "u": 1.6, "v": 2.0, "w": 2.0, "chair": false},
+              {"k": "table", "wall": "S", "u": 5.0, "v": 2.0, "w": 2.0, "chair": false},
+              {"k": "desk", "wall": "E", "u": 3.5}
+            ],
+            "floor": [
+              {"k": "bench", "x": -62.5, "z": 92.5}
+            ]
+          },
+          {"id": "archiwum", "name": "archiwum rysunków", "x": [-56, -47],
+            "props": [
+              {"k": "kartoteka", "wall": "N", "u": 0.2},
+              {"k": "kartoteka", "wall": "N", "u": 1.15},
+              {"k": "kartoteka", "wall": "N", "u": 2.1},
+              {"k": "kartoteka", "wall": "N", "u": 3.05},
+              {"k": "bookcase", "wall": "N", "u": 4.2},
+              {"k": "bookcase", "wall": "N", "u": 5.5},
+              {"k": "bookcase", "wall": "N", "u": 6.8},
+              {"k": "drawing", "wall": "S", "u": 3.0, "v": 2.0}
+            ]
+          },
+          {"id": "dach", "name": "pomieszczenie z wyjściem na dach", "x": [-47, -42],
+            "props": [
+              {"k": "shelf", "wall": "S", "u": 2.0},
+              {"k": "hanger", "wall": "E", "u": 2.0},
+              {"k": "crate", "wall": "S", "u": 3.6}
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
