@@ -15,13 +15,13 @@ static func keep_outs(d: Dictionary, fi: int, partitions: Array) -> Dictionary:
 	var k: Dictionary = d["keep"]
 	var out := {"hard": [], "soft": [], "tall": []}
 	for e in k["hard"]:
-		if (e.get("floors", [0, 1, 2]) as Array).has(fi):
+		if Depot6Office.on_floor(e, fi):
 			out["hard"].append(_r(e["rect"], float(e.get("grow", 0.0))))
 	for e in k["soft"]:
-		if (e.get("floors", [0, 1, 2]) as Array).has(fi):
+		if Depot6Office.on_floor(e, fi):
 			out["soft"].append(_r(e["rect"], float(e.get("grow", 0.0))))
 	for e in k["tall"]:
-		if (e.get("floors", [0, 1, 2]) as Array).has(fi):
+		if Depot6Office.on_floor(e, fi):
 			out["tall"].append(_r(e["rect"], float(e.get("grow", 0.0))))
 	for p in partitions:  # every partition door: the gap itself (flat things too) and 1 m round it (anything solid)
 		if int(p["floor"]) != fi:
@@ -93,7 +93,7 @@ static func _room(z: Depot6Zone, d: Dictionary, id: String, fi: int, fy: float, 
 		var fp := _bounds(c, 0.0, w, -pad_b, dd + pad_f)
 		var why := _why_not(fp, area, ko, taken, flat, solid, float(k["h"]))
 		if why != "":
-			dropped.append("%s f%d %s (%s)" % [id, fi, kind, why])
+			dropped.append("%s f%d %s (%s) at (%.1f, %.1f)" % [id, fi, kind, why, fp.position.x, fp.position.y])
 			continue
 		Depot6OfficeParts.make(c, kind, p, k, rng)
 		cols.append_array(c["cols"])
