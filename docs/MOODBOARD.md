@@ -518,9 +518,13 @@ damp, hush, rust, patience, greedy, cosy, lonely, tired humour, cold breath, war
   (a grid of the same stains, cracks or bricks every metre or two). Treat the object as a whole: one
   wall, one wagon, one building, one floor is one piece, and its look follows that piece's shape and
   story: dirt rises from the ground, soot gathers under the eaves, rust runs down from bolts, paint
-  wears at edges and where hands touch. A calm base pattern (bricks, boards) may repeat underneath,
-  but the wear, stains and colour changes on top are laid out over the whole object (by world
-  position or for that one object), so no seam or repeat is visible. If a repeat shows, it is a bug.
+  wears at edges and where hands touch. **Never the old way (unconditional, #616):** no surface is
+  filled with a repeating pattern, not even a "calm base" of bricks or boards. Every texture is a
+  shader that is procedural for the whole object (it knows the object's bounds and seed), takes the
+  place around it into account, has no seam where the real object has none (pattern from world or
+  object position, running across mesh joins), and is varied (shifted rows, uneven lengths, patches,
+  replaced bricks, crooked joints; no stain, crack or layout comes back within 60 m). The PS1 look
+  stays: fat texels, snapping, dithering. If a repeat or a seam shows, it is a bug.
   Good examples: the depot 6 brick walls (#501) and the VL10 painted as one smooth sheet (#494).
 
 ## 🛰️ The space elevator
