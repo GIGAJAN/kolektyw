@@ -23,7 +23,7 @@ uniform vec4 pb_plain : source_color = vec4(0.56, 0.55, 0.52, 1.0); // plaster /
 uniform float pb_plain_amount = 0.12;
 uniform float pb_plain_scale = 1.3;
 uniform float flake_scale = 3.2;    // plaster: wavelength of the plates (m), share of the wall flaked, tone of the brick under it
-uniform float flake_thr = 0.2;
+uniform float flake_thr = 0.38;
 uniform float flake_dark = 0.82;
 uniform float panel_w = 1.8;        // concrete: form panel width / height (m), spread of both, board height (m), line strengths
 uniform float panel_h = 1.05;
@@ -35,7 +35,9 @@ uniform float board_skip = 0.2;
 uniform float tie_str = 0.35;
 
 void vertex() {
-	op_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize(mat3(MODEL_MATRIX) * NORMAL), CUSTOM2, CUSTOM3, CUSTOM1);
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	OP_VERTEX(wp, wn)
 }
 
 void fragment() {
@@ -130,7 +132,7 @@ void fragment() {
 
 	// dusty film, a bit more under the eaves
 	float up = c.side ? 1.0 - smoothstep(0.0, 5.0, c.t) : 1.0;
-	alb = mix(alb, op_dust_col.rgb, clamp(0.16 * W * (0.7 + 0.6 * up), 0.0, 0.5));
+	alb = mix(alb, op_dust_col.rgb, clamp(op_dust * W * (0.7 + 0.6 * up), 0.0, 0.6));
 
 	ALBEDO = alb;
 	ROUGHNESS = roughness - oil * 0.15;

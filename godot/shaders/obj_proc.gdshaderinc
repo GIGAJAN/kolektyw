@@ -15,14 +15,14 @@
 //
 // HOW TO USE (in the shader):
 //   #include "res://shaders/obj_proc.gdshaderinc"            (it declares texels_per_m and its own uniforms: do NOT redeclare them)
-//   void vertex() { op_vertex((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, normalize(mat3(MODEL_MATRIX) * NORMAL), CUSTOM2, CUSTOM3, CUSTOM1); }
+//   void vertex() { vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 wn = normalize(mat3(MODEL_MATRIX) * NORMAL); OP_VERTEX(wp, wn) }
 //   void fragment() { OpCtx c = op_ctx(top_override);  ...call the layers below and mix colours... }
 //
 // FUNCTIONS
 //   op_hash(vec2 cell, float salt) -> 0..1      integer pcg hash, not periodic (cell = integer lattice point, salt = any float)
 //   op_vn(p, salt), op_fbm(p, salt)             value noise / 3-octave fbm (the max for every layer), 0..1, p in lattice units
 //   op_q(m, sp, salt)                           quantise a 0..1 mask to 4 hard levels with a texel-sized ragged edge
-//   op_vertex(world_pos, world_nrm, c2, c3, c1) fills the varyings (call in vertex())
+//   OP_VERTEX(world_pos, world_nrm)             macro for vertex(): fills the varyings from CUSTOM1/2/3 or the instance uniforms (plain variable names)
 //   op_ctx(top_override) -> OpCtx               face coords of this fragment: p = (u metres along the face, y), sp snapped to texels,
 //        h above object bottom, t below object top, e to nearest vertical edge, a position along 0..1, len, hgt, sd seed, ax face id
 //   op_cut(x, size, jit, rowid, salt, ...)      1-D irregular cuts: cell boundaries (k + jitter) * size, snapped to texels
@@ -84,6 +84,7 @@ uniform float op_big_frac = 0.25;
 uniform int op_patch_n = 5;          // repair patches tried per face, chance each, strength
 uniform float op_patch_chance = 0.6;
 uniform float op_patch_str = 1.0;
+uniform float op_dust = 0.16;        // even dusty film over everything (more under the eaves)
 uniform float op_char_str = 1.0;     // how much the place character map (soot / oil / roofed) counts
 uniform vec4 op_soot_col : source_color = vec4(0.18, 0.16, 0.15, 1.0);
 uniform vec4 op_damp_col : source_color = vec4(0.31, 0.35, 0.23, 1.0);
@@ -105,32 +106,6 @@ varying flat vec3 op_lo;
 varying flat vec3 op_hi;
 varying flat vec2 op_st;  // seed, tag (tag -1 = world mode)
 varying flat vec4 op_wd;  // window data (CUSTOM1)
-
-void op_vertex(vec3 world_pos, vec3 world_nrm, vec4 c2, vec4 c3, vec4 c1) {
-	op_wp = world_pos;
-	op_wn = world_nrm;
-	vec3 lo = c2.xyz;
-	vec3 hi = c3.xyz;
-	float sd = c2.w;
-	float tg = c3.w;
-	if (dot(abs(hi - lo), vec3(1.0)) < 0.01) {
-		lo = obj_lo_seed.xyz;
-		hi = obj_hi_tag.xyz;
-		sd = obj_lo_seed.w;
-		tg = obj_hi_tag.w;
-	}
-	if (dot(abs(hi - lo), vec3(1.0)) < 0.01) { // world mode: a virtual 16 m cell, ground at y 0, 6 m high
-		vec3 cell = floor(world_pos / 16.0);
-		lo = vec3(cell.x * 16.0, 0.0, cell.z * 16.0);
-		hi = vec3(lo.x + 16.0, 6.0, lo.z + 16.0);
-		sd = fract(sin(dot(cell.xz, vec2(12.9898, 78.233))) * 43758.5453);
-		tg = -1.0;
-	}
-	op_lo = lo;
-	op_hi = hi;
-	op_st = vec2(sd, tg);
-	op_wd = c1;
-}
 
 // ---------------------------------------------------------------- hash / noise (integer, non periodic)
 float op_hash(vec2 cell, float salt) {
@@ -156,6 +131,41 @@ float op_vn(vec2 p, float salt) {
 float op_fbm(vec2 p, float salt) {
 	return 0.55 * op_vn(p, salt) + 0.3 * op_vn(p * 2.7 + vec2(17.3, 5.1), salt + 1.0) + 0.15 * op_vn(p * 7.3 + vec2(3.7, 29.9), salt + 2.0);
 }
+
+struct OpFrame {
+	vec3 lo;
+	vec3 hi;
+	vec2 st;  // seed, tag (tag -1 = world mode)
+};
+
+OpFrame op_frame(vec3 world_pos, vec4 c2, vec4 c3) {
+	OpFrame f;
+	vec3 lo = c2.xyz;
+	vec3 hi = c3.xyz;
+	float sd = c2.w;
+	float tg = c3.w;
+	if (dot(abs(hi - lo), vec3(1.0)) < 0.01) {
+		lo = obj_lo_seed.xyz;
+		hi = obj_hi_tag.xyz;
+		sd = obj_lo_seed.w;
+		tg = obj_hi_tag.w;
+	}
+	if (dot(abs(hi - lo), vec3(1.0)) < 0.01) { // world mode: a virtual 16 m cell, ground at y 0, 6 m high
+		vec3 cell = floor(world_pos / 16.0);
+		lo = vec3(cell.x * 16.0, 0.0, cell.z * 16.0);
+		hi = vec3(lo.x + 16.0, 6.0, lo.z + 16.0);
+		sd = op_hash(cell.xz, 5.0);
+		tg = -1.0;
+	}
+	f.lo = lo;
+	f.hi = hi;
+	f.st = vec2(sd, tg);
+	return f;
+}
+
+// Godot does not let a function assign varyings, so this is a macro: call OP_VERTEX(world_pos_vec3, world_nrm_vec3) in vertex()
+// with plain variable names (no commas inside the arguments).
+#define OP_VERTEX(WPOS, WNRM) { OpFrame op_f = op_frame(WPOS, CUSTOM2, CUSTOM3); op_wp = WPOS; op_wn = WNRM; op_lo = op_f.lo; op_hi = op_f.hi; op_st = op_f.st; op_wd = CUSTOM1; }
 
 // 0..1 mask -> 4 hard levels, the edge ragged by a texel hash (no soft gradient on a PS1 surface)
 float op_q(float m, vec2 sp, float salt) {
@@ -460,7 +470,7 @@ float op_patch(OpCtx c, out float kind, out float edge) {
 		float hh = min(mix(0.5, 1.6, op_hash(vec2(fi, 5.0), c.salt + 120.0)), c.hgt * 0.5);
 		float dx = abs(c.sp.x - cu) - w * 0.5;
 		float dy = abs(c.sp.y - cy) - hh * 0.5;
-		float rag = (op_hash(c.sp * texels_per_m, c.salt + 121.0) - 0.5) * 0.07 + (op_vn(c.sp / 0.3, c.salt + 122.0 + fi) - 0.5) * 0.2;
+		float rag = (op_hash(c.sp * texels_per_m, c.salt + 121.0) - 0.5) * 0.035 + (op_vn(c.sp / 0.4, c.salt + 122.0 + fi) - 0.5) * 0.09;
 		float d = max(dx, dy) + rag;
 		if (d < 0.0) {
 			kind = op_hash(vec2(fi, 6.0), c.salt + 120.0) < 0.7 ? 0.0 : 1.0;
