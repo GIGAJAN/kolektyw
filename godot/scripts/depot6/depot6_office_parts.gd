@@ -27,6 +27,12 @@ static func make(c: Dictionary, kind: String, p: Dictionary, k: Dictionary, rng:
 		"rug": _rug(c, w, d)
 		"planboard": _planboard(c, w)
 		"keyboard": _keyboard(c, w)
+		"bench": _bench(c, w, d, h)
+		"locker": _locker(c, w, d, h)
+		"sofa": _sofa(c, w, d, h)
+		"toilet": _toilet(c, w, d, h)
+		"sink": _sink(c, w, d, h)
+		"stall": _stall(c, w, d, h)
 
 # --- helpers ------------------------------------------------------------------------------------------------------
 
@@ -199,3 +205,46 @@ static func _keyboard(c: Dictionary, w: float) -> void:  # board of keys on hook
 		for i in 4:
 			var u := 0.08 + float(i) * (w - 0.2) / 4.0
 			_b(c, u, u + 0.05, 0.04, 0.06, 1.38 + 0.2 * row, 1.5 + 0.2 * row, "brassDark")
+
+# --- #618: changing room, waiting room and WC --------------------------------------------------------------------
+
+static func _bench(c: Dictionary, w: float, d: float, h: float) -> void:  # plank bench on two steel legs, changing room
+	_b(c, 0.1, 0.16, 0.05, d - 0.05, 0.0, h - 0.04, "steel")
+	_b(c, w - 0.16, w - 0.1, 0.05, d - 0.05, 0.0, h - 0.04, "steel")
+	_b(c, 0.0, w, 0.0, d, h - 0.04, h, "woodDark")
+	_col(c, 0.0, w, 0.0, d, h)
+
+static func _locker(c: Dictionary, w: float, d: float, h: float) -> void:  # guard-green steel locker, vent slits at the top
+	_b(c, 0.0, w, 0.0, d, 0.0, h, "guard")
+	_col(c, 0.0, w, 0.0, d, h)
+	_b(c, 0.02, w - 0.02, d, d + 0.01, 0.0, 0.03, "guardDark")
+	for i in 3:
+		_b(c, 0.08, w - 0.08, d, d + 0.01, h - 0.3 + 0.07 * i, h - 0.3 + 0.07 * i + 0.025, "sootBlack")
+	_b(c, w - 0.1, w - 0.06, d, d + 0.03, 0.95, 1.1, "steel")
+
+static func _sofa(c: Dictionary, w: float, d: float, h: float) -> void:  # worn waiting-room sofa, back at v 0
+	_b(c, 0.0, w, 0.0, d, 0.0, 0.2, "woodDark")
+	_b(c, 0.05, w - 0.05, 0.12, d, 0.2, 0.45, "rug")
+	_b(c, 0.0, w, 0.0, 0.2, 0.2, h, "rug")
+	_b(c, 0.0, 0.14, 0.0, d, 0.45, 0.65, "rug")
+	_b(c, w - 0.14, w, 0.0, d, 0.45, 0.65, "rug")
+	_col(c, 0.0, w, 0.0, d, h)
+
+static func _toilet(c: Dictionary, w: float, d: float, h: float) -> void:  # porcelain pan on the floor, cistern high on the wall
+	_b(c, 0.05, w - 0.05, 0.12, d, 0.0, h, "plaster")
+	_b(c, 0.0, w, 0.0, 0.2, 0.0, 0.04, "concrete")
+	_b(c, 0.04, w - 0.04, 0.0, 0.18, 1.05, 1.4, "plaster")  # cistern
+	_b(c, w * 0.5 - 0.02, w * 0.5 + 0.02, 0.05, 0.09, 0.45, 1.05, "steel")  # flush pipe
+	_col(c, 0.0, w, 0.0, d, h)
+
+static func _sink(c: Dictionary, w: float, d: float, h: float) -> void:  # wall basin with one brass tap
+	_b(c, 0.0, w, 0.0, d, h - 0.15, h, "plaster")
+	_b(c, 0.05, w - 0.05, 0.04, d - 0.04, h - 0.01, h + 0.01, "alu")
+	_b(c, w * 0.5 - 0.02, w * 0.5 + 0.02, 0.02, 0.06, h, h + 0.2, "brassDark")
+	_b(c, w * 0.5 - 0.03, w * 0.5 + 0.03, 0.04, 0.16, h + 0.17, h + 0.2, "brassDark")
+	_b(c, w * 0.5 - 0.03, w * 0.5 + 0.03, 0.05, 0.09, 0.0, h - 0.15, "steel")  # drain pipe
+	_col(c, 0.0, w, 0.0, d, h)
+
+static func _stall(c: Dictionary, w: float, d: float, h: float) -> void:  # a cubicle divider, off the floor
+	_b(c, 0.0, w, 0.0, d, 0.15, h, "guardDark")
+	_col(c, 0.0, w, 0.0, d, h)

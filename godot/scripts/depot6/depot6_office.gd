@@ -2,6 +2,8 @@
 # godot/data/depot6/office.json. Solid partitions with door gaps, green oil-paint lamperia under whitewash on every inside
 # face (flat quads 0.01 off the wall, no colliders), floor finishes (flat quads on the slabs) and the two gate barriers.
 # Furniture (part A2): depot6_office_props.gd / depot6_office_parts.gd, the "props" of each room in the data.
+# #618: one plan on all floors; the shell faces get their window cut-outs from shells.json "windowRows" (the same list the
+# facade builds the windows from), and the WC gets tile instead of lamperia.
 class_name Depot6Office
 extends RefCounted
 
@@ -15,24 +17,29 @@ static func build(zone_of: Callable) -> Dictionary:
 	var oz: Depot6Zone = zone_of.call(String(d["zone"]))
 	var faces: Array = []  # every lamperia face: {zone, axis, c, side, a0, a1, y, top, open}
 	var wseed := float(hash(String(d["seed"])) % 1000) / 1000.0  # one tone per building, like emit_walls (#501)
+	var win_rows: Dictionary = ((GameData.load_data("depot6/shells").get("windowRows", {}) as Dictionary).get(String(d["zone"]), {}) as Dictionary)
 	for fi in floors.size():
 		var fl: Dictionary = floors[fi]
 		var y := float(fl["y"])
 		for w in d["walls"]:
-			if not (w.get("floors", [0, 1, 2]) as Array).has(fi):
+			if not on_floor(w, fi):
 				continue
 			_partition(oz, d, fl, fi, w, wseed, info, faces)
 		for f in d["lamperia"]["faces"]:
-			if not (f.get("floors", [0, 1, 2]) as Array).has(fi):
+			if not on_floor(f, fi):
 				continue
+			var cuts: Array = (f.get("open", []) as Array).duplicate()
+			if f.has("windows"):  # the window openings of this side on this floor, from the facade's own list
+				cuts.append_array(_window_cuts(win_rows, String(f["windows"]), fi, y))
 			faces.append({"zone": String(f.get("zone", d["zone"])), "axis": f["axis"], "c": float(f["c"]), "side": float(f["side"]), "a0": float(f["a"][0]), "a1": float(f["a"][1]),
-				"y": y, "top": float(f.get("top", fl["shellTop"])), "open": f.get("open", []), "id": String(f["id"])})
+				"y": y, "top": float(f.get("top", fl["shellTop"])), "open": cuts, "id": String(f["id"])})
 		for r in d["rooms"]:
 			_floor(oz, d, r, y, info)
 	for s in d["solids"]:
 		var b: Array = s["box"]
 		oz.box(b[0], b[1], b[2], b[3], b[4], b[5], String(s["colour"]), true)
 		info["solids"].append({"id": s["id"], "aabb": AABB(Vector3(b[0], b[2], b[4]), Vector3(b[1] - b[0], b[3] - b[2], b[5] - b[4]))})
+	faces = _split_wet(faces, d)
 	for f in faces:
 		_face(zone_of.call(f["zone"]), d["lamperia"], f, info)
 	info["faces"] = faces
@@ -40,6 +47,77 @@ static func build(zone_of: Callable) -> Dictionary:
 	for b in d["barriers"]:
 		_barrier(zone_of.call(String(b["zone"])), d["barrier"], b, info)
 	return info
+
+# True when the data entry e applies on floor fi ("floors" missing = all). JSON numbers are floats and Array.has(int) is false for
+# them in Godot, so this compares as ints: before #618 every "floors": [0] entry (gate wall, vestibule wall, keep-outs) was silently ignored.
+static func on_floor(e: Dictionary, fi: int) -> bool:
+	if not e.has("floors"):
+		return true
+	for v in e["floors"]:
+		if int(v) == fi:
+			return true
+	return false
+
+# Lamperia cut-outs [a, b, top, bottom] (metres from the floor) for the windows of one side on floor fi.
+static func _window_cuts(rows: Dictionary, side: String, fi: int, floor_y: float) -> Array:
+	var out := []
+	var half := float(rows["w"]) * 0.5
+	var band: Array = rows["bands"][fi]
+	for e in rows.get(side, []):
+		if e is Dictionary and not on_floor(e, fi):
+			continue
+		var c := float(e["x"]) if e is Dictionary else float(e)
+		out.append([c - half, c + half, float(band[1]) - floor_y, float(band[0]) - floor_y])
+	return out
+
+# Faces on the boundary of a wet room (the WC) are cut into pieces so the part inside it gets the tile bands ("bands" of the face).
+static func _split_wet(faces: Array, d: Dictionary) -> Array:
+	var wet: Dictionary = d["lamperia"].get("wet", {})
+	if wet.is_empty():
+		return faces
+	var out := []
+	for f in faces:
+		var parts := [[float(f["a0"]), float(f["a1"]), false]]
+		for r in d["rooms"]:
+			if not (wet["rooms"] as Array).has(r["id"]):
+				continue
+			var rc: Array = r["rect"]
+			var c := float(f["c"])
+			var s := float(f["side"])
+			var lo: float
+			var hi: float
+			var on: bool
+			if f["axis"] == "x":  # the face runs along x: the room's south edge faces +z, its north edge -z
+				on = (absf(c - float(rc[2])) < 0.02 and s > 0.0) or (absf(c - float(rc[3])) < 0.02 and s < 0.0)
+				lo = float(rc[0])
+				hi = float(rc[1])
+			else:
+				on = (absf(c - float(rc[0])) < 0.02 and s > 0.0) or (absf(c - float(rc[1])) < 0.02 and s < 0.0)
+				lo = float(rc[2])
+				hi = float(rc[3])
+			if not on:
+				continue
+			var next := []
+			for p in parts:
+				var m0 := maxf(float(p[0]), lo)
+				var m1 := minf(float(p[1]), hi)
+				if m1 - m0 < 0.01:
+					next.append(p)
+					continue
+				if m0 - float(p[0]) > 0.01:
+					next.append([p[0], m0, p[2]])
+				next.append([m0, m1, true])
+				if float(p[1]) - m1 > 0.01:
+					next.append([m1, p[1], p[2]])
+			parts = next
+		for p in parts:
+			var g: Dictionary = f.duplicate()
+			g["a0"] = p[0]
+			g["a1"] = p[1]
+			if p[2]:
+				g["bands"] = wet["bands"]
+			out.append(g)
+	return out
 
 # Door gaps of a wall as [[a, b], ...] sorted: a number = centre of a doorW wide door, [a, b] = explicit.
 static func _gaps(w: Dictionary, door_w: float) -> Array:
@@ -100,7 +178,7 @@ static func _strip(z: Depot6Zone, lam: Dictionary, f: Dictionary, a: float, b: f
 	if b - a < 0.01 or yb - ya < 0.01:
 		return
 	var by := float(f["y"])
-	for band in lam["bands"]:
+	for band in (f["bands"] if f.has("bands") else lam["bands"]):
 		var by1 := float(f["top"]) if not band.has("h") else minf(by + float(band["h"]), float(f["top"]))
 		var lo := maxf(by, ya)
 		var hi := minf(by1, yb)

@@ -4,7 +4,7 @@
 #              drip lip and a concrete lintel outside, a concrete inner sill inside. Dirty wired glass quads (own mesh per zone, NO shadow,
 #              so the moon shines through and the bars draw their shadow on the floor). Per pane, seeded: broken (a hole, sometimes a shard),
 #              a boarded cluster, painted over. About a third of the windows have a 3 x 2 pane sash tilted open into the hall.
-#   "luksfer": glass blocks (0.19 m on a 0.2 m grid) between thin concrete mortar lines, flush at mid-wall: opaque frosted, casts no shadow.
+#   "luksfer": glass blocks (0.19 m on a 0.2 m grid) between thin concrete mortar lines, flush at mid-wall: see-through green-tinted glass (alpha blend, no glow, no gloss), casts no shadow.
 # Numbers: shells.json "steelWindow". Colours: logical keys of shells.json "colors". Each window is seeded by its place on the map.
 class_name Depot6SteelWindows
 extends RefCounted
@@ -181,7 +181,7 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 		Depot6Facade._b(zone, s, a0 + board.position.x * pw, a0 + board.end.x * pw, y0 + board.position.y * ph, y0 + board.end.y * ph, -rc, -rc + bt, bcol)
 
 # Painted moonlight (#579): each lit pane (the bars and frame stay dark gaps) is projected along the moon direction from the glass
-# plane onto the hall floor and clipped to the hall interior. A flat unshaded alpha mesh, no real light: stealth light is untouched.
+# plane onto the hall floor and clipped to the hall interior. A flat unshaded additive mesh (#619: tuned to match the real moon strips of the saw roof), no real light: stealth light is untouched.
 static func _moon_patch(zone: Depot6Zone, s: Dictionary, w: Dictionary, SW: Dictionary, oc: float, cells: Array) -> void:
 	var MO: Dictionary = SW["moon"]
 	var d := Vector3(float(MO["dir"][0]), float(MO["dir"][1]), float(MO["dir"][2])).normalized()
@@ -205,8 +205,10 @@ static func _moon_patch(zone: Depot6Zone, s: Dictionary, w: Dictionary, SW: Dict
 		poly = _clip(poly, rect)
 		if poly.size() < 3:
 			continue
-		var cc := col
-		cc.a = float(MO["alpha"]) * float(c[4])
+		# ADDITIVE like real light: it brightens the floor and keeps its texture. The strength is folded into RGB
+		# (linear), alpha stays 1: an 8-bit vertex alpha this small would band in coarse steps (#619).
+		var lin := col.srgb_to_linear() * (float(MO["gain"]) * float(c[4]))
+		var cc := Color(lin.r, lin.g, lin.b, 1.0).linear_to_srgb()
 		for k in range(1, poly.size() - 1):
 			for pt in [poly[0], poly[k], poly[k + 1]]:
 				(g["v"] as Array).append(Vector3(pt.x, yf, pt.y))
@@ -345,10 +347,10 @@ static func _blocks(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Diction
 			var pya := y0 + j * grid + (grid - size) * 0.5
 			var pyb := pya + size
 			var edge := base * (tone * float(B["edgeTone"]))
-			edge.a = 1.0
+			edge.a = float(B["alpha"])
 			_quad(g, _p(s, pa, oq, pya), _p(s, pb, oq, pya), _p(s, pb, oq, pyb), _p(s, pa, oq, pyb), out, edge)
 			var mid := base * (tone * float(B["facetTone"]))
-			mid.a = 1.0
+			mid.a = float(B["facetAlpha"])  # the facet is denser: the block looks thick, not flat
 			var fa := (pa + pb) * 0.5 - facet * 0.5
 			var fy := (pya + pyb) * 0.5 - facet * 0.5
 			for side in [1.0, -1.0]:  # a lighter centre facet on both faces
@@ -380,33 +382,33 @@ static func flush(zone: Depot6Zone) -> void:
 		arrays[Mesh.ARRAY_COLOR] = PackedColorArray(g["c"])
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var mat: Material = Depot6Roofs.glass_material() if meta == META_GLASS else (moon_material() if meta == META_MOON else block_material(float(zone.cfg["steelWindow"]["block"]["glow"])))
+		var mat: Material = Depot6Roofs.glass_material() if meta == META_GLASS else (moon_material() if meta == META_MOON else block_material())
 		mesh.surface_set_material(0, mat)
 		var mname: String = "WindowGlass_%d_%d" if meta == META_GLASS else ("MoonPatch_%d_%d" if meta == META_MOON else "GlassBlocks_%d_%d")
 		zone.custom_meshes.append({"mesh": mesh, "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": gv.size() / 3, "shadow": false, "name": mname % [roundi(centre.x), roundi(centre.z)]})
 
-# Painted moonlight: unshaded, alpha blended, never casts a shadow and gives no light.
+# Painted moonlight: unshaded, additive, never casts a shadow and gives no light.
 static func moon_material() -> StandardMaterial3D:
 	if _moon_mat == null:
 		_moon_mat = StandardMaterial3D.new()
 		_moon_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_moon_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_moon_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_moon_mat.no_depth_test = false
 		_moon_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_moon_mat.vertex_color_use_as_albedo = true
 		_moon_mat.vertex_color_is_srgb = true
 	return _moon_mat
 
-# Frosted glass blocks: opaque (you can't see through), no gloss, a faint glow of its own so the bands read at night.
-static func block_material(glow: float) -> StandardMaterial3D:
+# Glass blocks: alpha blended (alpha is in the vertex colour, so the mortar meshes stay opaque), no glow, no gloss.
+static func block_material() -> StandardMaterial3D:
 	if _block_mat == null:
 		_block_mat = StandardMaterial3D.new()
 		_block_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_block_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_block_mat.vertex_color_use_as_albedo = true
 		_block_mat.vertex_color_is_srgb = true
-		_block_mat.roughness = 0.9
+		_block_mat.roughness = 1.0
 		_block_mat.metallic = 0.0
 		_block_mat.metallic_specular = 0.0
-		_block_mat.emission_enabled = true
-		_block_mat.emission = Palette.GLASS_BLOCK
-		_block_mat.emission_energy_multiplier = glow
 	return _block_mat
