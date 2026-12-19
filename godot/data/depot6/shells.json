@@ -77,6 +77,11 @@
   },
   "roofFlatT": 0.25,
   "roofWalk": ["przybudowka"],
+  "roofKerb": {
+    "_comment": "#607: a low concrete kerb (attyka) on the open edges of the walkable annex roof, inside its edge. h 0.45 is just above the player's step-up (player.json stepHeight 0.4: lower and you would walk over it) and under what a jump clears, so you have to jump to fall off. No kerb on z0 (the workshops' wall); the north kerb stops for the steps stPow (x -51.6..-50.4).",
+    "h": 0.45, "t": 0.25, "color": "concrete",
+    "przybudowka": { "sides": ["x0", "z1", "x1"], "gaps": [{ "side": "z1", "a": -51.6, "b": -50.4 }] }
+  },
   "_roofWalkComment": "#607: flat roofs that are a floor you walk on (the roof of the workshops' annex, reached from the +7 strip by a door and steps, leads to the compressed-air pipe bridge). Their top (h + roofFlatT) is a collider; levels.json has a matching walkway (noSlab) so the tests know the floor.",
   "saw": { "pitch": 6, "rise": 2.5, "glassT": 0.06, "kerbH": 0.35, "mullionEvery": 1.2, "mullionW": 0.06, "mullionD": 0.10, "beamH": 0.12, "transomH": 0.06, "valleyBeamH": 0.45, "brokenShare": 0.08, "sheetShare": 0.06, "glassAlpha": 0.5, "seed": 578 },
   "gableRise": 3,

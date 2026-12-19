@@ -56,6 +56,41 @@ static func roof_for(zone: Depot6Zone, r: Dictionary, cfg: Dictionary) -> void:
 			# roofWalk (#607): a flat roof people walk on (the annex roof route) is a collider; every other roof is not
 			var walk: bool = (cfg.get("roofWalk", []) as Array).has(r["id"])
 			zone.box(r["x0"], r["x1"], r["h"], r["h"] + float(cfg["roofFlatT"]), r["z0"], r["z1"], color, walk)
+			if walk and (cfg.get("roofKerb", {}) as Dictionary).has(r["id"]):
+				_kerb(zone, r, cfg)
+
+# Low parapet (kerb) on the open edges of a walkable flat roof (#607): sits on the roof inside its edge, solid. It is
+# higher than the player's step-up (player.json stepHeight 0.4), so you must jump over it to fall. shells.json roofKerb:
+# {id: {sides: ["x0","z1",...], gaps: [{side, a, b}]}, h, t, color}; a gap is the span a..b along its side (a stair lands there).
+static func _kerb(zone: Depot6Zone, r: Dictionary, cfg: Dictionary) -> void:
+	var k: Dictionary = cfg["roofKerb"]
+	var e: Dictionary = k[r["id"]]
+	var y0: float = r["h"] + float(cfg["roofFlatT"])
+	var y1: float = y0 + float(k["h"])
+	var t := float(k["t"])
+	var col := String(k["color"])
+	var x0: float = r["x0"]
+	var x1: float = r["x1"]
+	var z0: float = r["z0"]
+	var z1: float = r["z1"]
+	for side in e["sides"]:
+		var lo: float = z0 if side in ["x0", "x1"] else x0
+		var hi: float = z1 if side in ["x0", "x1"] else x1
+		var cuts := []  # open spans along the side, sorted
+		for g in e.get("gaps", []):
+			if g["side"] == side:
+				cuts.append([float(g["a"]), float(g["b"])])
+		cuts.sort_custom(func(a, b): return a[0] < b[0])
+		var pos := lo
+		cuts.append([hi, hi])
+		for c in cuts:
+			if c[0] - pos > 0.005:
+				match side:
+					"x0": zone.box(x0, x0 + t, y0, y1, pos, c[0], col)
+					"x1": zone.box(x1 - t, x1, y0, y1, pos, c[0], col)
+					"z0": zone.box(pos, c[0], y0, y1, z0, z0 + t, col)
+					"z1": zone.box(pos, c[0], y0, y1, z1 - t, z1, col)
+			pos = c[1]
 
 # Is this item under a shared group roof (shells.json roofGroups)? Then it gets no roof of its own.
 static func in_group(id: String, cfg: Dictionary) -> bool:
