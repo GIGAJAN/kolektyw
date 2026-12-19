@@ -95,6 +95,8 @@ func _write_material(name: String, block: Dictionary, wear: float, wl: Dictionar
 			t += "shader_parameter/%s = Color(%f, %f, %f, 1)\n" % [u, c.r, c.g, c.b]
 		else:
 			t += "shader_parameter/%s = %s\n" % [u, str(float(v))]
+	var wp: Dictionary = wl["wallProc"]
+	t += WallProc.lines(String(wp["plasterBrick"]), name)  # #616: base and flake bricks drawn in the shader
 	var f := FileAccess.open(DIR + "%s.tres" % name, FileAccess.WRITE)
 	f.store_string(t)
 	f.close()
