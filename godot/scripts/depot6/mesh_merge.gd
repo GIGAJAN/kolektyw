@@ -107,6 +107,8 @@ static func material(colour: String) -> Material:
 	_materials[colour] = m
 	return m
 
+const PROC_PARAMS := ["proc", "seed", "pb_plain", "pb_plain_amount", "pb_plain_scale", "pb_dir", "pb_cell_a", "pb_cell_b", "pb_tone_var", "pb_seam", "pb_post_m", "pb_rivets", "pb_grain", "pb_knots", "pb_ribs_m"]
+
 # Rolling stock colour -> ShaderMaterial of shaders/rolling_wear.gdshader in triplanar mode (#562). Takes the texture and tile size of the
 # colour's js: material (wear_materials.json "variants"), so the wagons keep their paint; a colour without one is flat.
 static func _rolling_material(pname: String) -> Material:
@@ -124,6 +126,11 @@ static func _rolling_material(pname: String) -> Material:
 		m.set_shader_parameter("albedo_tex", sm.get_shader_parameter("base_tex"))
 		m.set_shader_parameter("albedo_color", Color(tone, tone, tone))
 		m.set_shader_parameter("uv_scale", 1.0 / float(sm.get_shader_parameter("tile_m")))
+		# #616: a js paint with a procedural base (proc > 0) gives the same base to the wagon, so it does not repeat either
+		if sm.get_shader_parameter("proc") != null and float(sm.get_shader_parameter("proc")) > 0.5:
+			for u in PROC_PARAMS:
+				if sm.get_shader_parameter(u) != null:
+					m.set_shader_parameter(u, sm.get_shader_parameter(u))
 	elif src is StandardMaterial3D and (src as StandardMaterial3D).albedo_texture != null:
 		var st := src as StandardMaterial3D
 		m.set_shader_parameter("use_tex", true)

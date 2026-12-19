@@ -235,6 +235,16 @@
     "streakStrength": 0.2
   },
   "floor": {
+    "proc": 1,
+    "seed": 17,
+    "pbPlain": "CONCRETE_DARK",
+    "pbPlainAmount": 0.1,
+    "pbPlainScale": 1.6,
+    "pbToneVar": 0.05,
+    "slabW": 5.0,
+    "slabD": 5.0,
+    "slabJoint": 0.5,
+    "slabCrackChance": 0.4,
     "_comment": "Hall floor wear (#488): godot/shaders/floor_wear.gdshader on the calm js_floor* tiles; written into materials/js/js_floor*.tres by tools/bake_js_ground.gd. Scales are the noise period in metres; oil and rust are single stains from a cell grid (cellM, chance per cell scaled by wear, size in metres, soft edge as a fraction of the radius); thresholds 0..1 on a noise; strengths are the max mix; colours are Palette names; wearByStep scales every strength per grime step.",
     "tileM": 4.0,
     "texelsPerM": 40.0,
@@ -612,6 +622,10 @@
     "tone": 1.05
    },
    "js_fence": {
+    "proc": 1,
+    "pbPlain": "FENCE_GREY",
+    "pbPlainAmount": 0.14,
+    "pbPlainScale": 1.0,
     "seed": 14,
     "darkStrength": 1.0,
     "darkAmount": 0.3,
@@ -639,6 +653,15 @@
     "tone": 1.05
    },
    "js_wood": {
+    "proc": 2,
+    "pbPlain": "WOOD",
+    "pbDir": 0,
+    "pbCellA": 0.4,
+    "pbCellB": 2.4,
+    "pbToneVar": 0.14,
+    "pbSeam": 0.3,
+    "pbGrain": 0.5,
+    "pbKnots": 0.2,
     "seed": 15,
     "darkStrength": 1.0,
     "darkAmount": 0.16,
@@ -656,6 +679,15 @@
     "tone": 1.04
    },
    "js_wood_dark": {
+    "proc": 2,
+    "pbPlain": "WOOD_DARK",
+    "pbDir": 0,
+    "pbCellA": 0.4,
+    "pbCellB": 2.4,
+    "pbToneVar": 0.14,
+    "pbSeam": 0.3,
+    "pbGrain": 0.5,
+    "pbKnots": 0.2,
     "seed": 16,
     "darkStrength": 1.0,
     "darkAmount": 0.15,
@@ -673,6 +705,16 @@
     "tone": 1.02
    },
    "js_roof_rust": {
+    "proc": 3,
+    "pbPlain": "RUST",
+    "pbPlainAmount": 0.08,
+    "pbPlainScale": 1.2,
+    "pbCellA": 1.0,
+    "pbCellB": 1.6,
+    "pbToneVar": 0.08,
+    "pbSeam": 0.4,
+    "pbRivets": 1,
+    "pbRibsM": 0.2,
     "seed": 21,
     "darkStrength": 1.0,
     "darkAmount": 0.16,
@@ -693,6 +735,15 @@
     "tone": 1.02
    },
    "js_tar": {
+    "proc": 3,
+    "pbPlain": "TAR",
+    "pbPlainAmount": 0.1,
+    "pbPlainScale": 1.5,
+    "pbCellA": 30.0,
+    "pbCellB": 0.8,
+    "pbToneVar": 0.1,
+    "pbSeam": 0.25,
+    "pbRivets": 0,
     "seed": 22,
     "darkStrength": 1.0,
     "darkAmount": 0.25,
@@ -706,6 +757,16 @@
     "streakColor": "FELT_BLACK"
    },
    "js_wagon_red": {
+    "proc": 2,
+    "pbPlain": "OXIDE_RED",
+    "pbDir": 1,
+    "pbCellA": 0.2,
+    "pbCellB": 7.0,
+    "pbToneVar": 0.1,
+    "pbSeam": 0.35,
+    "pbPostM": 0.8,
+    "pbGrain": 0.15,
+    "pbKnots": 0.0,
     "seed": 23,
     "darkStrength": 1.0,
     "darkAmount": 0.16,
@@ -729,6 +790,15 @@
     "tagAlpha": 0.4
    },
    "js_steel_dark": {
+    "proc": 3,
+    "pbPlain": "STEEL_DARK",
+    "pbPlainAmount": 0.08,
+    "pbPlainScale": 1.4,
+    "pbCellA": 1.8,
+    "pbCellB": 1.6,
+    "pbToneVar": 0.06,
+    "pbSeam": 0.26,
+    "pbRivets": 1,
     "seed": 24,
     "darkStrength": 1.0,
     "darkAmount": 0.16,
@@ -747,6 +817,15 @@
     "streakRustShare": 0.6
    },
    "js_loco_green": {
+    "proc": 3,
+    "pbPlain": "LOCO_GREEN",
+    "pbPlainAmount": 0.08,
+    "pbPlainScale": 1.4,
+    "pbCellA": 1.8,
+    "pbCellB": 1.6,
+    "pbToneVar": 0.06,
+    "pbSeam": 0.26,
+    "pbRivets": 1,
     "seed": 25,
     "darkStrength": 1.0,
     "darkAmount": 0.1,
@@ -765,6 +844,10 @@
     "streakRustShare": 0.6
    },
    "js_rust": {
+    "proc": 1,
+    "pbPlain": "RUST",
+    "pbPlainAmount": 0.1,
+    "pbPlainScale": 1.1,
     "seed": 26,
     "darkStrength": 1.0,
     "darkAmount": 0.16,
@@ -784,6 +867,7 @@
     "tone": 1.03
    },
    "sheet_galvanized": {
+    "pbCellTone": 0.06,
     "seed": 31,
     "tileM": 0.8,
     "darkStrength": 1.0,
@@ -804,6 +888,7 @@
     "tone": 1.07
    },
    "grating_deck": {
+    "pbCellTone": 0.06,
     "seed": 32,
     "tileM": 0.5,
     "macroAmount": 0.1,

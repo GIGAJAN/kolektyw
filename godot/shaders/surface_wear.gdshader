@@ -8,18 +8,17 @@
 // Colours are Palette names written as uniforms. Same ideas as ground_wear.gdshader (#587), tuned for upright surfaces.
 // #616: `proc` = 1 swaps the repeating base tile for a hash value-noise fbm (3 octaves) of `pb_plain` in world space on the texel
 // grid (concrete, plaster); `tone` still applies. proc = 0 (default) keeps the tile.
+// #616 stage 2: proc 1 also fence, rust; proc 2 planks (wood, wagon sides); proc 3 plates (steel, loco, roof sheet, tar strips),
+// all in shaders/proc_base.gdshaderinc. Small regular tiles (grating, sheet) keep their tile but get a random flip + tone per tile.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D base_tex : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float tile_m = 4.0;
-uniform float proc = 0.0;
-uniform vec4 pb_plain : source_color = vec4(0.56, 0.55, 0.52, 1.0);
-uniform float pb_plain_amount = 0.12;
-uniform float pb_plain_scale = 1.3;
 uniform float texels_per_m = 40.0;
-uniform float seed = 0.0;
+#include "res://shaders/proc_base.gdshaderinc"
+uniform float pb_cell_tone = 0.0;   // proc 0 only: per tile cell random flip + tone, for the small regular tiles (grating, sheet): the blemishes never repeat
 uniform float wear = 1.0;
 uniform float roughness = 0.9;
 uniform float specular = 0.2;
@@ -94,19 +93,6 @@ void vertex() {
 	w_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
-float hash12(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
-
-float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0)), f.x), f.y);
-}
-
 float fbm(vec2 p, float sc, float off) {
 	vec2 r = vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8);
 	return 0.45 * texture(noise_tex, p / (sc * 1.47) + off).r + 0.35 * texture(noise_tex, r / (sc * 2.31) + off * 1.7).g + 0.2 * texture(noise_tex, p / (sc * 0.61) + off * 0.3).b;
@@ -149,13 +135,18 @@ void fragment() {
 	float sd = seed * 31.7;
 	vec3 alb;
 	if (proc > 0.5) {
-		vec2 pp = floor(pt * texels_per_m);
-		vec2 q = pp / texels_per_m + vec2(seed * 5.7, seed * 3.1);
-		float fn = 0.5 * vnoise(q / pb_plain_scale) + 0.3 * vnoise(q / (pb_plain_scale * 0.37) + 11.0) + 0.2 * vnoise(q / (pb_plain_scale * 0.13) + 29.0);
-		float sp0 = hash12(pp + 9.0);
-		alb = pb_plain.rgb * (1.0 + (fn - 0.5) * 2.0 * pb_plain_amount) * (1.0 + (hash12(pp + 2.0) - 0.5) * 0.06 + (sp0 < 0.03 ? (sp0 < 0.015 ? -0.1 : 0.08) : 0.0));
+		alb = proc_base(pt);
 	} else {
-		alb = texture(base_tex, pt / tile_m).rgb;
+		vec2 tuv = pt / tile_m;
+		if (pb_cell_tone > 0.0) {
+			vec2 tid = floor(tuv);
+			vec2 fl = vec2(hash12(tid + sd) < 0.5 ? -1.0 : 1.0, hash12(tid + sd + 5.0) < 0.5 ? -1.0 : 1.0);
+			vec2 fuv = fract(tuv);
+			fuv = vec2(fl.x < 0.0 ? 1.0 - fuv.x : fuv.x, fl.y < 0.0 ? 1.0 - fuv.y : fuv.y);
+			alb = textureGrad(base_tex, fuv, dFdx(tuv) * fl, dFdy(tuv) * fl).rgb * (1.0 + (hash12(tid + sd + 9.0) - 0.5) * 2.0 * pb_cell_tone);
+		} else {
+			alb = texture(base_tex, tuv).rgb;
+		}
 	}
 	float rough = roughness;
 	float jit = (hash12(cell + 5.0) - 0.5) * 0.06;

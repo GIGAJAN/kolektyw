@@ -20,6 +20,7 @@ uniform float triplanar_sharpness = 4.0;
 uniform float roughness = 0.92;
 uniform float specular = 0.2;
 uniform float texels_per_m = 40.0;
+#include "res://shaders/proc_base.gdshaderinc"
 uniform float wear = 1.0;
 uniform float rail_top = 0.26; // world y of the rail head: all heights below are measured from it
 
@@ -51,12 +52,6 @@ uniform vec4 top_color : source_color = vec4(0.357, 0.329, 0.263, 1.0); // DIRT
 varying vec3 w_pos;
 varying vec3 w_nrm;
 
-float hash12(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
-
 void vertex() {
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	w_nrm = normalize(mat3(MODEL_MATRIX) * NORMAL);
@@ -64,7 +59,12 @@ void vertex() {
 
 void fragment() {
 	vec3 alb = albedo_color.rgb;
-	if (use_tex) {
+	bool pside = abs(w_nrm.y) < 0.7;
+	float pu = abs(w_nrm.x) > abs(w_nrm.z) ? w_pos.z : w_pos.x;
+	if (use_tex && proc > 0.5 && triplanar) {
+		// #616: the same procedural base as the js_* paint it copies, by world position (u, -y on sides, x z on roofs)
+		alb *= proc_base(pside ? vec2(pu, -w_pos.y) : w_pos.xz);
+	} else if (use_tex) {
 		if (triplanar) {
 			vec3 bw = pow(abs(w_nrm), vec3(triplanar_sharpness));
 			bw /= (bw.x + bw.y + bw.z);

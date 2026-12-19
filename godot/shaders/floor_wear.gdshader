@@ -2,7 +2,7 @@
 // stains differ everywhere and nothing repeats every 4 m. Layers: macro tone, dust drifts, worn patches (aggregate
 // speckle), faded oil, rust run-off (sparse, from a cell grid), faint soot. Stain coordinates are snapped to the texel
 // grid (40 px/m) so their edges are hard pixels like the tile. All numbers are uniforms, written by tools/bake_js_ground.gd
-// from data/wear_layers.json ("floor"); `wear` (0.5 / 1 / 1.6) scales every strength for the light/base/heavy grime steps.
+// from data/wear_layers.json ("floor"); #616: `proc` = 1 swaps the repeating tile for a procedural slab floor (proc_base.gdshaderinc); `wear` (0.5 / 1 / 1.6) scales every strength for the light/base/heavy grime steps.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
@@ -10,6 +10,11 @@ uniform sampler2D base_tex : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float tile_m = 4.0;
 uniform float texels_per_m = 40.0;
+#include "res://shaders/proc_base.gdshaderinc"
+uniform float slab_w = 5.0;       // proc: slab grid of the hall floor, metres
+uniform float slab_d = 5.0;
+uniform float slab_joint = 0.35;  // joint darkness
+uniform float slab_crack_chance = 0.4;
 uniform float wear = 1.0;
 uniform float roughness = 0.9;
 uniform float specular = 0.2;
@@ -71,12 +76,6 @@ uniform vec4 wash_rust_color : source_color = vec4(0.35, 0.23, 0.15, 1.0);
 
 varying vec3 w_pos;
 
-float hash12(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
-
 void vertex() {
 	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -84,7 +83,37 @@ void vertex() {
 void fragment() {
 	vec2 xz = w_pos.xz;
 	vec2 sn = floor(xz * texels_per_m) / texels_per_m; // texel grid: hard stain edges
-	vec3 alb = texture(base_tex, xz / tile_m).rgb;
+	vec3 alb;
+	if (proc > 0.5) {
+		// poured slabs on a world grid: calm 3-octave concrete, tone per slab, real joints, a crack in some slabs
+		float sdd = seed * 31.7;
+		vec2 slab = floor(xz / vec2(slab_w, slab_d));
+		vec2 pp = floor(xz * texels_per_m);
+		alb = proc_plain(xz) * (1.0 + (hash12(slab + sdd) - 0.5) * 2.0 * pb_tone_var);
+		vec2 loc = pp - slab * vec2(slab_w, slab_d) * texels_per_m;   // texels from the slab corner
+		vec2 far = vec2(slab_w, slab_d) * texels_per_m - loc;
+		float jd = 0.0;
+		float jl = 0.0;
+		if (loc.x < 1.0 || loc.y < 1.0) jd = 1.0;
+		else if (loc.x < 2.0 || loc.y < 2.0) jl = 1.0;
+		alb *= 1.0 - jd * slab_joint;
+		alb *= 1.0 + jl * 0.05;
+		// crack: a wandering line through the slab, only in some slabs, one to two texels wide, ends inside the slab
+		if (hash12(slab + sdd + 7.0) < slab_crack_chance) {
+			vec2 cm = loc / texels_per_m;
+			vec2 c0 = vec2(slab_w, slab_d) * vec2(0.25 + 0.5 * hash12(slab + sdd + 11.0), 0.25 + 0.5 * hash12(slab + sdd + 13.0));
+			float ang = hash12(slab + sdd + 17.0) * 3.14159;
+			vec2 dir = vec2(cos(ang), sin(ang));
+			vec2 dq = cm - c0;
+			float t = dot(dq, dir);
+			float perp = dot(dq, vec2(-dir.y, dir.x)) + (vnoise(vec2(t * 5.0, hash12(slab + sdd + 19.0) * 40.0)) - 0.5) * 0.3;
+			float clen = (0.6 + 1.6 * hash12(slab + sdd + 23.0));
+			float ft = clamp(1.0 - abs(t) / clen, 0.0, 1.0);
+			if (abs(t) < clen && abs(perp) < (0.5 + 0.6 * ft) / texels_per_m) alb *= 0.55;
+		}
+	} else {
+		alb = texture(base_tex, xz / tile_m).rgb;
+	}
 	float rough = roughness;
 
 	// a. macro tone: two samples at unrelated scales never line up
