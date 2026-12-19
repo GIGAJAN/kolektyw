@@ -58,12 +58,21 @@
       "STEEL_DARK": ["js:js_steel_dark"],
       "LOCO_GREEN": ["js:js_loco_green"]
     },
-    "_oldTilesComment": "#599: the exported old buildings (station, signal box, tower, hut, warehouse) came with the old 1.5 m tiles res://materials/tex/<name>.png. name -> the material they get instead (js: wear shader material, or flat:<PALETTE>). brick is flat because wall_wear needs wall UV2 data the merged model does not have.",
+    "_oldTilesComment": "#599: the exported old buildings (station, signal box, tower, hut, warehouse) came with the old 1.5 m tiles res://materials/tex/<name>.png. name -> the material they get instead (js: wear shader material, or flat:<PALETTE>). brick (#601) is the js_brick_red wall shader: Depot6OldModels._merge writes the UV2 wall data (top, building seed) per old model.",
     "oldTiles": {
       "concrete": "js:js_concrete", "concrete_dark": "js:js_concrete_dark", "concrete_mossy": "js:js_concrete", "rust": "js:js_rust",
       "wood": "js:js_wood", "wood_dark": "js:js_wood_dark", "grass_dull": "js:js_grass_dull", "floor_dark": "js:js_floor",
-      "circuit_green": "js:js_loco_green", "gas_green": "flat:GAS_BOTTLE_GREEN", "brick": "flat:BRICK_RED", "tile": "flat:TILE_GREEN_GREY",
+      "circuit_green": "js:js_loco_green", "gas_green": "flat:GAS_BOTTLE_GREEN", "brick": "js:js_brick_red", "tile": "flat:TILE_GREEN_GREY",
       "copper": "flat:COPPER_DARK", "aluminium": "flat:ALUMINIUM", "guard_green": "flat:GUARD_GREEN", "paper": "flat:PAPER"
+    },
+    "_oldEmbedTilesComment": "#601: textures embedded in the old glb files that the export REPEATED (uv scale above 1): a rust band, a brick course and boards. glb file :: texture id -> material, same names as oldTiles.",
+    "oldEmbedTiles": {
+      "guardHut.glb::ImageTexture_3alxd": "js:js_silicate",
+      "waterTower.glb::ImageTexture_qr63i": "js:js_rust",
+      "waterTower.glb::ImageTexture_825ag": "js:js_brick_red",
+      "waterTower.glb::ImageTexture_leogh": "js:js_brick_red",
+      "warehouse.glb::ImageTexture_8jox5": "js:js_brick_dark",
+      "warehouse.glb::ImageTexture_nedbs": "js:js_wood_dark"
     },
     "scale": { "brick_red_sooty": 2.0, "brick_red_clean": 2.0, "chimney_brick_sooty": 2.0, "brick_silicate": 2.0 },
     "wallSplit": 8.0,

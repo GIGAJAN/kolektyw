@@ -107,7 +107,8 @@ static func sheet_checker(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
 # Palette: 0 ETERNIT_DARK, 1 ETERNIT, 2 ETERNIT_LIGHT, 3 CONCRETE_LIGHT, 4 WHITEWASH_LIGHT (white zinc oxide), 5 RUST_BRIGHT.
 # Galvanised sheet: crystal "spangles" (a jittered 8 px grid, each cell its own shade), white oxide blooms, a few rust spots.
 static func sheet_galvanized(n: int, seed: int, wear := 1.0) -> PackedFloat32Array:
-	var g := n / 8
+	var cs := 8 if wear > 0.0 else 4  # calm tile (#601): a finer grain, so no 0.4 m blotch of it repeats
+	var g := n / cs
 	var oxide := Ps1Draw.noise(n, seed + 1, 14.0, 2)
 	var rustn := Ps1Draw.noise(n, seed + 2, 4.0, 2)
 	var f := Ps1Draw.field(n)
@@ -117,15 +118,18 @@ static func sheet_galvanized(n: int, seed: int, wear := 1.0) -> PackedFloat32Arr
 			var cell := Vector2i.ZERO
 			for oy in range(-1, 2):
 				for ox in range(-1, 2):
-					var cx := x / 8 + ox
-					var cy := y / 8 + oy
-					var px := cx * 8.0 + Ps1Draw.hash01(posmod(cx, g), posmod(cy, g), seed) * 8.0
-					var py := cy * 8.0 + Ps1Draw.hash01(posmod(cx, g), posmod(cy, g), seed + 5) * 8.0
+					var cx := x / cs + ox
+					var cy := y / cs + oy
+					var px := cx * float(cs) + Ps1Draw.hash01(posmod(cx, g), posmod(cy, g), seed) * float(cs)
+					var py := cy * float(cs) + Ps1Draw.hash01(posmod(cx, g), posmod(cy, g), seed + 5) * float(cs)
 					var dd := (x + 0.5 - px) * (x + 0.5 - px) + (y + 0.5 - py) * (y + 0.5 - py)
 					if dd < best:
 						best = dd
 						cell = Vector2i(posmod(cx, g), posmod(cy, g))
 			var i := y * n + x
+			if wear <= 0.0:  # calm tile (#588, #601): only the fine crystal grain, two close shades; blooms and big dark spangles are laid out by the wear shader (a baked blotch repeats every 0.8 m)
+				f[i] = 1.2 + Ps1Draw.hash01(cell.x, cell.y, seed + 9) * 0.8
+				continue
 			var v := 0.8 + Ps1Draw.hash01(cell.x, cell.y, seed + 9) * 2.0
 			v += oxide[i] * 0.4
 			v += soft(oxide[i], 0.58, 0.75, wear) * 1.6

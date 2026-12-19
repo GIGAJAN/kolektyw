@@ -82,18 +82,28 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 
 # The old models were exported with the old 1.5 m tiles (res://materials/tex/<name>.png, baked dirt, they repeat and show seams, #599).
 # Swap each of them for the shared wear material named in data/wear_materials.json DEPOT6 "oldTiles" (a "js:" shader material, or
-# "flat:<PALETTE>" for small trim kinds). UV-mapped textures embedded in the glb (signs, labels) stay: they are drawn for that object.
+# "flat:<PALETTE>" for small trim kinds). Textures embedded in the glb are one-off pictures (signs, labels, painted facades, UV-mapped
+# for that object) and stay, EXCEPT the few that the export repeated with a UV scale above 1 (#601): those are tiles too (a rust band,
+# a brick course, boards) and show their seam and their baked stains again and again. "oldEmbedTiles" maps "<model>.glb::<texture id>"
+# to a material name for each of them; test/test_depot6_materials.gd fails on a repeated embedded texture that is not listed.
 static func _retex(mat: Material) -> Material:
 	var sm := mat as StandardMaterial3D
 	if sm == null or sm.albedo_texture == null:
 		return mat
 	var tp := sm.albedo_texture.resource_path
-	if not tp.begins_with("res://materials/tex/"):
-		return mat
-	var to: Variant = Depot6Merge._d6().get("oldTiles", {}).get(tp.get_file().get_basename())
+	var to: Variant = null
+	if tp.begins_with("res://materials/tex/"):
+		to = Depot6Merge._d6().get("oldTiles", {}).get(tp.get_file().get_basename())
+	elif tp.contains(".glb::") and tp.begins_with("res://places/depot6_old/"):
+		to = Depot6Merge._d6().get("oldEmbedTiles", {}).get(tp.get_file())
 	if to == null:
 		return mat
 	return Depot6Merge.material(String(to))
+
+# True for a wall_wear material (it reads UV2 = wall top, building seed).
+static func _is_wall(mat: Material) -> bool:
+	var sh := (mat as ShaderMaterial).shader if mat is ShaderMaterial else null
+	return sh != null and sh.resource_path.ends_with("wall_wear.gdshader")
 
 # The glb is ~1100 small meshes: far too many draw calls. All of them go into ONE mesh with one surface per material,
 # already turned and stretched (xf), the mesh node sits at the body's centre `pos` (Godot measures the distance switch to the node's origin). Returns the number of surfaces (= draw calls). The glb's own nodes are freed by the caller.
@@ -128,8 +138,18 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 		for ch in n.get_children():
 			stack.append([ch, local])
 	var mesh := ArrayMesh.new()
+	var seed01 := float(absi(String(parent.name).hash()) % 1000) / 1000.0  # one tone shift per old building (wall_wear reads it from UV2.y)
 	for mat in order:
-		(tools[mat] as SurfaceTool).commit(mesh)
+		if _is_wall(mat):  # brick / plaster of the old models: wall_wear gets the wall top and the building seed per vertex (#601)
+			var arr := (tools[mat] as SurfaceTool).commit_to_arrays()
+			var u2 := PackedVector2Array()
+			u2.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+			u2.fill(Vector2(hi.y, seed01))
+			arr[Mesh.ARRAY_TEX_UV2] = u2
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+		else:
+			(tools[mat] as SurfaceTool).commit(mesh)
 	var mi := MeshInstance3D.new()
 	mi.name = "Look"
 	mi.mesh = mesh
