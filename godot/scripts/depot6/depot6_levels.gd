@@ -72,7 +72,11 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 				if lr.grow(0.05).intersects(r):
 					var g := float(c["rail"]["ladderGap"])
 					ladder_gaps.append(Rect2(_closest(r, lr.get_center()) - Vector2(g, g) * 0.5, Vector2(g, g)))
-		_slab(zone_at.call(mid.x, mid.y), r, h, cuts, ladder_gaps, stairs_in(lv, r, h), ground["all"], c, e)
+		var holes := stairs_in(lv, r, h)
+		for l in lv["LADDERS"]:  # a ladder that comes up THROUGH this deck (#607 roof landing): a hatch for its rails
+			if is_equal_approx(float(l["to"]), h) and r.has_point(rect(l["rect"]).get_center()):
+				holes.append(rect(l["rect"]).grow(0.1))
+		_slab(zone_at.call(mid.x, mid.y), r, h, cuts, ladder_gaps, holes, ground["all"], c, e)
 	for s in lv["STAIRS_UP"]:
 		var sr := rect(s["rect"])
 		var mid := sr.get_center()
@@ -321,10 +325,14 @@ static func _ladder(holder: Node3D, l: Dictionary, slabs: Array) -> Dictionary:
 	var edge := _closest(best["rect"], m)
 	var dir := edge - m
 	var face := Vector3(dir.x, 0.0, dir.y).normalized() if dir.length() > 0.01 else Vector3.FORWARD
+	if l.has("face"):  # optional: rungs side (a ladder on a wall, #607)
+		face = Vector3(float(l["face"][0]), 0.0, float(l["face"][1])).normalized()
 	var sr: Rect2 = best["rect"]  # step off well inside the walkway (a narrow one: on its middle line)
 	var ins := Vector2(minf(0.4, sr.size.x * 0.5), minf(0.4, sr.size.y * 0.5))
 	var exit2 := _closest(Rect2(sr.position + ins, sr.size - ins * 2.0), edge + Vector2(face.x, face.z) * 0.6)
-	var base := Vector3(m.x, 0.0, m.y)
+	if l.has("exit"):  # optional: where you step off (default: inside the walkway, past its edge)
+		exit2 = Vector2(float(l["exit"][0]), float(l["exit"][1]))
+	var base := Vector3(m.x, float(l.get("from", 0.0)), m.y)  # optional "from": the ladder starts on a roof, not the ground (#607)
 	var exit := Vector3(exit2.x, to, exit2.y)
 	Ladder.make(holder, base, to, face, exit)
 	return {"id": l["id"], "base": base, "top": to, "exit": exit}

@@ -113,7 +113,7 @@ func _test_arrivals(lv: Dictionary) -> void:
 			_check(_capsule_free(Vector3(p.x, h + 0.05, p.y)), "walkway %s: no room to stand at (%.1f, %.1f)" % [s["id"], p.x, p.y])
 	for l in lv["ladders"]:  # the climbing line is free from the ground to the top
 		var b: Vector3 = l["base"]
-		var y := 0.1
+		var y: float = b.y + 0.1  # a roof ladder (#607) starts on the roof
 		while y < float(l["top"]) - 1.0:
 			_check(_capsule_free(Vector3(b.x, y, b.z)), "ladder %s: blocked at %.1f m" % [l["id"], y])
 			y += 1.0
