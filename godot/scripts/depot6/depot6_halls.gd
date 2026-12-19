@@ -93,7 +93,11 @@ static func build(cells: Depot6Cells, tracks: Array, lv: Dictionary, lh: Diction
 						continue
 					placed.append(r)
 				zone.merge.prop_pt = Vector2(float(p["x"]), float(p["z"]))
+				if r.size != Vector2.ZERO:  # one frame per prop (#616)
+					zone.merge.begin_object(Vector3(r.position.x, fl, r.position.y), Vector3(r.end.x, float(fp[1]), r.end.y))
 				Depot6HallParts.make(zone, p, defs, fl)
+				if r.size != Vector2.ZERO:
+					zone.merge.end_object()
 				zone.merge.prop_pt = Vector2(INF, INF)
 				count += 1
 		if hall.has("mercury"):

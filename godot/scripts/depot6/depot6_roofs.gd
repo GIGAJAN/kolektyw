@@ -17,6 +17,7 @@ static func key(zone: Depot6Zone, color: String) -> String:
 static func aim(zone: Depot6Zone, x0: float, z0: float, x1: float, z1: float, y_low: float, y_high: float) -> void:
 	zone.merge.roof_rect = Vector4(x0, z0, x1, z1)
 	zone.merge.roof_y = Vector2(y_low, y_high)
+	zone.merge.aim_object(Vector3(minf(x0, x1), minf(y_low, y_high), minf(z0, z1)), Vector3(maxf(x0, x1), maxf(y_low, y_high), maxf(z0, z1)))  # whole-roof frame (#616)
 
 static func material(kind: String) -> ShaderMaterial:
 	if not _mats.has(kind):

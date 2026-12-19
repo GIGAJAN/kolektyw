@@ -67,7 +67,11 @@ static func props(zone: Depot6Zone, zone_name: String, tracks: Array, lv: Dictio
 						continue
 					placed.append(r)
 				zone.merge.prop_pt = Vector2(float(p["x"]), float(p["z"]))
+				if r.size != Vector2.ZERO:  # one frame per prop (#616)
+					zone.merge.begin_object(Vector3(r.position.x, fl, r.position.y), Vector3(r.end.x, float(fp[1]), r.end.y))
 				Depot6YardParts.make(zone, p, defs, fl)
+				if r.size != Vector2.ZERO:
+					zone.merge.end_object()
 				zone.merge.prop_pt = Vector2(INF, INF)
 				count += 1
 		zone.merge.remap = {}
