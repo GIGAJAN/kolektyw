@@ -65,6 +65,8 @@
       "circuit_green": "js:js_loco_green", "gas_green": "flat:GAS_BOTTLE_GREEN", "brick": "js:js_brick_red", "tile": "flat:TILE_GREEN_GREY",
       "copper": "flat:COPPER_DARK", "aluminium": "flat:ALUMINIUM", "guard_green": "flat:GUARD_GREEN", "paper": "flat:PAPER"
     },
+    "_oldBrickSootComment": "#603: the old buildings' brick (wall_wear via oldTiles/oldEmbedTiles) is sootier than the halls. Shader uniforms of shaders/wall_wear.gdshader set on a copy of the material used only by the old models (scripts/depot6/depot6_old_models.gd _retex). Hall values: data/wear_layers.json 'wall'.",
+    "oldBrickSoot": {"wear": 1.3, "blotch_amount": 0.4, "blotch_scale": 5.0, "grime_height": 1.1, "grime_noise_m": 0.35, "grime_strength": 0.45, "streak_chance": 0.7, "streak_strength": 0.45, "streak_max_m": 5.0, "streak_width_m": 0.3, "dust_amount": 0.1},
     "_oldEmbedTilesComment": "#601: textures embedded in the old glb files that the export REPEATED (uv scale above 1): a rust band, a brick course and boards. glb file :: texture id -> material, same names as oldTiles.",
     "oldEmbedTiles": {
       "guardHut.glb::ImageTexture_3alxd": "js:js_silicate",
