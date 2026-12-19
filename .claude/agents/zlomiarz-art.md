@@ -1,7 +1,7 @@
 ---
 name: zlomiarz-art
 description: Złomiarz graphics specialist. Use it for how things LOOK: shaders (godot/shaders/), code-painted and baked textures, wear layers (dirt, soot, rust, grime by world position), atlases and object sheets, materials, light and fog, the PS1 retro look, and simple geometry (walls, props built from boxes and cylinders) from dimensions the conductor already decided. It follows the moodboard and PROP_STYLE_LESSONS and checks its work with before/after screenshots. Give it ONE self-contained task with a brief. It does not plan, merge, or do tricky 3D maths (collisions, stairs, rotations, jump heights): the conductor keeps those.
-model: sonnet
+model: opus  # decided 2026-12-19: textures made on Sonnet looked too weak, so graphics get the stronger model
 effort: low  # default; the conductor passes low/medium/high per task (see CLAUDE.md)
 # Own git worktree per run (#516): parallel workers and the conductor never share files or a branch.
 isolation: worktree
