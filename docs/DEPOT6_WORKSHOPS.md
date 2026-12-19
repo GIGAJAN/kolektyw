@@ -82,7 +82,13 @@ Unchanged: all 6 tracks, pits, gates, the transfer table, the back rooms between
 3. **The wheelset track goes.** `placKol` and `wiata` stay as yards (scrap, wheels) without it. The D2
    drive-through bay (x −79…−75, floor 0) becomes a room; the przybudówka gate may move or go.
 4. The "Correction to D2" above applies (electrical shop + crack-testing room in the strip).
-5. The split into issues is drafted by `zlomiarz-plan` and approved by the people before any issue is created.
+5. **The przybudówka gate stays a big gate**, just without the track.
+6. **Build order (approved):** first a cleanup issue that splits the depot 6 data (`levels.json`, `interiors.json`,
+   ...) into one file per hall, so later issues don't edit the same file and can run in parallel. Then 7 issues:
+   A. workshop service strip (3 floors) + wheelset track removal · B. przybudówka roof → pipe bridge `estPow` ·
+   C. foreman's gallery +4 with booth + loco-hall strip under it · D. workshop floor machines + loot ·
+   E. paint-shop rooms + wagon-hall gallery loop + forge platform · F. glass blocks (#579, merged in #598) in the new
+   rooms · G. sawtooth-roof walkway +10 (last). Stairs, holes, ladders and roof heights are the conductor's 3D maths.
 
 ## Loot by room (ideas)
 Parts store: brass, copper · tool issue: tools · battery room: lead · lab: silver ware, platinum crucible ·
