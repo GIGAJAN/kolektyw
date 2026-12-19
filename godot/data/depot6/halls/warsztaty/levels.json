@@ -1,29 +1,217 @@
 {
   "ELEVATED": [
     {
-      "id": "antWar",
+      "id": "warP1",
       "rect": {
         "x0": -88,
-        "x1": -70,
+        "x1": -42,
         "z0": 88.2,
-        "z1": 94.7
+        "z1": 95.2
       },
       "h": 3.5,
-      "label": "antresola: narzędziownia"
+      "mat": "concrete",
+      "rails": [],
+      "posts": false,
+      "host": "warsztaty",
+      "label": "pas służbowy +3,5"
+    },
+    {
+      "id": "warP2",
+      "rect": {
+        "x0": -88,
+        "x1": -42,
+        "z0": 88.2,
+        "z1": 95.2
+      },
+      "h": 7.0,
+      "mat": "concrete",
+      "rails": [],
+      "posts": false,
+      "host": "warsztaty",
+      "label": "pas służbowy +7"
+    },
+    {
+      "id": "warBal",
+      "rect": {
+        "x0": -88,
+        "x1": -42,
+        "z0": 87.2,
+        "z1": 88.2
+      },
+      "h": 3.5,
+      "rails": [
+        "z0",
+        "x0"
+      ],
+      "railGaps": [
+        {
+          "x0": -51.4,
+          "x1": -50,
+          "z0": 87.0,
+          "z1": 87.4
+        }
+      ],
+      "posts": false,
+      "host": "warsztaty",
+      "label": "balkon od hali"
+    },
+    {
+      "id": "warBalL",
+      "rect": {
+        "x0": -51.4,
+        "x1": -50,
+        "z0": 85.4,
+        "z1": 87.2
+      },
+      "h": 3.5,
+      "rails": [
+        "z0",
+        "x0"
+      ],
+      "posts": false,
+      "host": "warsztaty",
+      "label": "podest schodów balkonu"
+    },
+    {
+      "id": "dachPrz",
+      "rect": {
+        "x0": -88,
+        "x1": -42,
+        "z0": 95.2,
+        "z1": 100.2
+      },
+      "h": 6.25,
+      "rails": [],
+      "posts": false,
+      "host": "przybudowka",
+      "label": "dach przybudówki (podłoga: dach z shells.json roofWalk)"
+    },
+    {
+      "id": "podDach",
+      "rect": {
+        "x0": -45.4,
+        "x1": -43.6,
+        "z0": 95.2,
+        "z1": 96.2
+      },
+      "h": 7.0,
+      "mat": "steel",
+      "rails": [
+        "x0",
+        "x1"
+      ],
+      "posts": false,
+      "host": "warsztaty",
+      "label": "podest przed drzwiami na dach"
+    },
+    {
+      "id": "dachHal",
+      "rect": {
+        "x0": -62,
+        "x1": -58,
+        "z0": 95.4,
+        "z1": 97.4
+      },
+      "h": 10.0,
+      "rails": [
+        "x0",
+        "x1",
+        "z1"
+      ],
+      "posts": false,
+      "host": "warsztaty",
+      "label": "podest na szczycie drabiny (ściana hali +10, tu zacznie się pomost #612)"
+    }
+  ],
+  "LADDERS": [
+    {
+      "id": "drHal",
+      "rect": {
+        "x0": -60.4,
+        "x1": -59.6,
+        "z0": 95.4,
+        "z1": 96.2
+      },
+      "from": 6.25,
+      "to": 10.0,
+      "face": [
+        0,
+        -1
+      ],
+      "exit": [
+        -60.0,
+        96.8
+      ],
+      "host": "przybudowka"
     }
   ],
   "STAIRS_UP": [
     {
-      "id": "stWar",
+      "id": "stWarB",
       "rect": {
-        "x0": -70,
-        "x1": -64.5,
-        "z0": 92.7,
-        "z1": 94.5
+        "x0": -50,
+        "x1": -44,
+        "z0": 85.4,
+        "z1": 87.2
       },
       "to": 3.5,
       "host": "warsztaty",
       "up": "-x"
+    },
+    {
+      "id": "stWar1",
+      "rect": {
+        "x0": -74,
+        "x1": -69,
+        "z0": 93.4,
+        "z1": 94.9
+      },
+      "to": 3.5,
+      "mat": "concrete",
+      "host": "warsztaty",
+      "up": "+x"
+    },
+    {
+      "id": "stWar2",
+      "rect": {
+        "x0": -74,
+        "x1": -69,
+        "z0": 91.8,
+        "z1": 93.3
+      },
+      "from": 3.5,
+      "to": 7.0,
+      "mat": "concrete",
+      "host": "warsztaty",
+      "up": "-x"
+    },
+    {
+      "id": "stDach",
+      "rect": {
+        "x0": -45.4,
+        "x1": -43.6,
+        "z0": 96.2,
+        "z1": 98.8
+      },
+      "from": 6.25,
+      "to": 7.0,
+      "mat": "steel",
+      "host": "przybudowka",
+      "up": "-z"
+    },
+    {
+      "id": "stPow",
+      "rect": {
+        "x0": -51.6,
+        "x1": -50.4,
+        "z0": 100.2,
+        "z1": 102.3
+      },
+      "from": 5.5,
+      "to": 6.25,
+      "mat": "steel",
+      "host": "przybudowka",
+      "up": "-z"
     }
   ]
 }

@@ -28,7 +28,9 @@ func _run() -> void:
 		fails.append("rust garages must have no windows")
 	for r in recs:
 		for w in r["windows"]:
-			if w["kind"] == "steel" and (w["y0"] < 1.2 - 0.001 or (w["a1"] - w["a0"]) < 3.5 or (w["y1"] - w["y0"]) < 2.0):
+			# Hand-placed rows (#618, shells.json windowRows: one small window per floor) keep the sill rule but not the hall size.
+			var rows: bool = ((preload("res://scripts/game_data.gd").load_data("depot6/shells") as Dictionary).get("windowRows", {}) as Dictionary).has(String(r["id"]))
+			if w["kind"] == "steel" and (w["y0"] < 1.2 - 0.001 or (not rows and ((w["a1"] - w["a0"]) < 3.5 or (w["y1"] - w["y0"]) < 2.0))):
 				fails.append("steel window too low or small in %s" % r["id"])  # #579: sill never below 1.2 m
 			if w["kind"] == "flat" and r["h"] >= 6.0 and (r["color"] == "brick" or r["color"] == "silicate") and not ["zaplecze", "przybudowka", "socjal"].has(r["id"]):
 				fails.append("tall brick window left as a flat sticker in %s" % r["id"])

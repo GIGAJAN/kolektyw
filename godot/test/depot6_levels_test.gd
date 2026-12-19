@@ -79,6 +79,13 @@ func _run() -> void:
 	await _test_tunnel_walk(lv)
 	_finish()
 
+func _has_stairs(lv: Dictionary, slab: Dictionary) -> bool:
+	for st in lv["stairs"]:
+		var hi: Vector3 = st["hi"]
+		if absf(hi.y - float(slab["h"])) < 0.01 and (slab["rect"] as Rect2).grow(0.05).has_point(Vector2(hi.x, hi.z)):
+			return true
+	return false
+
 # Every walkway: where a stair or ladder arrives there is floor at its height and room to stand.
 func _test_arrivals(lv: Dictionary) -> void:
 	for s in lv["slabs"]:
@@ -95,6 +102,10 @@ func _test_arrivals(lv: Dictionary) -> void:
 			var ex: Vector3 = l["exit"]
 			if absf(ex.y - h) < 0.01 and r.has_point(Vector2(ex.x, ex.z)):
 				spots.append(Vector2(ex.x, ex.z))
+		if spots.is_empty():  # a walkway that joins one with stairs (the workshop balcony and its landing, #606)
+			for o in lv["slabs"]:
+				if o != s and absf(float(o["h"]) - h) < 0.01 and (o["rect"] as Rect2).grow(0.05).intersects(r) and _has_stairs(lv, o):
+					spots.append(r.get_center())
 		_check(not spots.is_empty(), "walkway %s (%.1f m) has no stairs and no ladder" % [s["id"], h])
 		for p in spots:
 			var fy := _floor_y(p.x, p.y, h + 1.5)
@@ -102,7 +113,7 @@ func _test_arrivals(lv: Dictionary) -> void:
 			_check(_capsule_free(Vector3(p.x, h + 0.05, p.y)), "walkway %s: no room to stand at (%.1f, %.1f)" % [s["id"], p.x, p.y])
 	for l in lv["ladders"]:  # the climbing line is free from the ground to the top
 		var b: Vector3 = l["base"]
-		var y := 0.1
+		var y: float = b.y + 0.1  # a roof ladder (#607) starts on the roof
 		while y < float(l["top"]) - 1.0:
 			_check(_capsule_free(Vector3(b.x, y, b.z)), "ladder %s: blocked at %.1f m" % [l["id"], y])
 			y += 1.0
@@ -128,7 +139,7 @@ func _test_pits_and_tunnel(lv: Dictionary) -> void:
 # Floors block sight: a ray from under a walkway up through it hits.
 func _test_sight(lv: Dictionary) -> void:
 	for s in lv["slabs"]:
-		if s["id"] != "pomWag1" and s["id"] != "antWar":
+		if s["id"] != "pomWag1" and s["id"] != "warP1":
 			continue
 		var c: Vector2 = (s["rect"] as Rect2).get_center()
 		var q := PhysicsRayQueryParameters3D.create(Vector3(c.x, 1.6, c.y), Vector3(c.x, float(s["h"]) + 2.0, c.y))
