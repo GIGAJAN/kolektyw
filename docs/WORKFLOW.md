@@ -26,7 +26,7 @@ The old browser version is an archive (#420). Its `smoke` check (`tests/smoke.mj
 
 For bigger pushes we use **waves** (the log is in [#66](https://github.com/GIGAJAN/kolektyw/issues/66)):
 1. The **lead** (Claude Opus) turns the plan into small issues, one or more per role.
-2. **Helpers** (Claude Sonnet, one per role) build in parallel, each on its own branch and pull request, each in its own folder, so they don't collide.
+2. **Helpers** (Claude Sonnet, one per role; the graphics helper `zlomiarz-art` runs on Opus) build in parallel, each on its own branch and pull request, each in its own folder, so they don't collide.
 3. Each pull request passes the automatic check and a review.
 4. After the wave, **all three of us play `main`** and report what feels wrong, and the lead re-plans. Any of us can stop a merge with the `do-not-merge` label.
 
