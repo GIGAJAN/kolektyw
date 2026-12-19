@@ -1,0 +1,53 @@
+{
+  "ELEVATED": [
+    {
+      "id": "pomLakS",
+      "rect": {
+        "x0": -76,
+        "x1": -40,
+        "z0": 23.3,
+        "z1": 26.1
+      },
+      "h": 3,
+      "label": "pomost lakierniczy"
+    },
+    {
+      "id": "pomLakN",
+      "rect": {
+        "x0": -76,
+        "x1": -40,
+        "z0": 29.9,
+        "z1": 31.1
+      },
+      "h": 3,
+      "label": ""
+    }
+  ],
+  "LADDERS": [
+    {
+      "id": "drLak",
+      "rect": {
+        "x0": -76.8,
+        "x1": -76,
+        "z0": 30.2,
+        "z1": 31.0
+      },
+      "to": 3,
+      "host": "lakiernia"
+    }
+  ],
+  "STAIRS_UP": [
+    {
+      "id": "stLak",
+      "rect": {
+        "x0": -82,
+        "x1": -76,
+        "z0": 23.4,
+        "z1": 25.2
+      },
+      "to": 3,
+      "host": "lakiernia",
+      "up": "+x"
+    }
+  ]
+}

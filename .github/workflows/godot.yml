@@ -174,6 +174,9 @@ jobs:
           godot --headless --path godot -s res://test/depot6_test.gd 2>&1 | tee depot6.log
           if ! grep -q "^DEPOT6 OK" depot6.log; then echo "::error::no DEPOT6 OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6.log; then echo "::error::errors in the depot6 log"; exit 1; fi
+          godot --headless --path godot -s res://test/depot6_data_parts_test.gd 2>&1 | tee depot6parts.log
+          if ! grep -q "^DEPOT6DATAPARTS OK" depot6parts.log; then echo "::error::no DEPOT6DATAPARTS OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6parts.log; then echo "::error::errors in the depot6 parts log"; exit 1; fi
           godot --headless --path godot -s res://test/depot6_wear_test.gd 2>&1 | tee depot6wear.log
           if ! grep -q "^DEPOT6WEAR OK" depot6wear.log; then echo "::error::no DEPOT6WEAR OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6wear.log; then echo "::error::errors in the depot6 wear log"; cat depot6wear.log; exit 1; fi

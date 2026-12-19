@@ -1,0 +1,34 @@
+{
+  "ITEMS": [
+    {
+      "id": "lakiernia",
+      "kind": "hall",
+      "rect": {
+        "x0": -88,
+        "x1": -34,
+        "z0": 23,
+        "z1": 31.5
+      },
+      "label": "LAKIERNIA (ściana ogniowa, osobny wyciąg)",
+      "labelAt": [
+        -58,
+        27.05
+      ],
+      "doors": [
+        [
+          -88,
+          24,
+          -88,
+          25.2
+        ],
+        [
+          -34,
+          25.75,
+          -34,
+          30.25,
+          "gate"
+        ]
+      ]
+    }
+  ]
+}

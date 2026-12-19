@@ -1,0 +1,70 @@
+{
+  "depot6": [
+    {
+      "id": "w4",
+      "item": "lead_sheathed_cable",
+      "spot": "inWall",
+      "pos": [
+        -87.6,
+        0.0,
+        65.0
+      ],
+      "h": 0.8,
+      "snap": true
+    },
+    {
+      "id": "w5",
+      "item": "coax_cable",
+      "spot": "wall",
+      "pos": [
+        -60.0,
+        0.0,
+        72.8
+      ],
+      "h": 1.3,
+      "snap": true
+    },
+    {
+      "id": "w6",
+      "item": "extension_cord",
+      "spot": "wall",
+      "pos": [
+        -70.0,
+        0.0,
+        57.6
+      ],
+      "h": 1.0,
+      "snap": true
+    },
+    {
+      "id": "w7",
+      "item": "power_cable_copper",
+      "spot": "inWall",
+      "pos": [
+        -34.4,
+        0.0,
+        70.0
+      ],
+      "h": 0.9,
+      "snap": true
+    },
+    {
+      "id": "f4",
+      "item": "scrap_rod",
+      "pos": [
+        -84.0,
+        0.0,
+        60.0
+      ]
+    },
+    {
+      "id": "f5",
+      "item": "circuit_board",
+      "pos": [
+        -40.0,
+        0.0,
+        68.0
+      ]
+    }
+  ]
+}
