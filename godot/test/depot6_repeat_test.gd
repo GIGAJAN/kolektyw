@@ -9,6 +9,13 @@
 # CALIBRATION on 616-whole-object-textures before the texture stages (software GL, 2400 px wide, ~15 s):
 #   grid / macro = highest 2D autocorrelation (FFT, whole image, high-passed) at any lag 1..20 m / 7..20 m, limit 0.30 each
 #   asphalt: roads use the same ground:map material (ground_wear) as rendered here; wall 0.20/0.20, floor 0.13/0.12, asphalt 0.03/0.04, fence 0.55/0.56, wagon 0.98/0.99
+#   joints = ACF of the column (and row, top views) mean profile of the 1 m high-passed luminance, 0.5 m smoothed, lags 1..20 m, limit 0.55
+#   structure (4 m cells): length-var = std of cell means / mean >= 0.03; vertical surfaces: bottom band darker than middle >= 0.20,
+#   top band differs from middle >= 0.08; detail-CV = coefficient of variation of per-cell fine-detail std >= 0.28.
+#   Sanity (built in, printed): synthetic layered image (dark bottom, soot top, blotches, uneven noise) joints 0.42 len .056 bot .296 top .189 cv .354 = passes;
+#   uniform noise field len .001 bot 0 top 0 cv .013 = fails.
+#   Today: wall joints .42 len .012 bot .129 top .016 cv .057; floor joints y .67 len .054 cv .186; asphalt len .006 cv .178;
+#          fence len .004 bot .160 top .033 cv .049; wagon joints .97 len .002 bot .115 top .001 cv .021
 #   scene            fine    coarse   seam      (limits: fine 0.60, coarse 0.40, seam 1.35)
 #   hall_wall        0.24    0.28     1.84  -> FAIL seam only (bricks already per-position; joins show)
 #   hall_floor       0.19    0.46     1.36  -> FAIL coarse (visible dark band grid) + seam, thin margin
@@ -24,6 +31,11 @@ const FINE_MAX := 0.60    # NCC above this = a pattern repeats
 const COARSE_MAX := 0.40
 const GRID_MAX := 0.30
 const MACRO_MAX := 0.30
+const JOINTS_MAX := 0.55
+const LENVAR_MIN := 0.03
+const BOTTOM_MIN := 0.20
+const TOP_MIN := 0.08
+const DETAIL_CV_MIN := 0.28
 const SEAM_MAX := 1.35
 const MIN_STD := 0.004  # flat windows carry no pattern: skip them
 
@@ -50,6 +62,10 @@ func _run() -> void:
 		{"n": "concrete_fence", "k": "shed:fence", "w": 60.0, "h": 2.5, "v": "wall", "px": 6, "py": 1},
 		{"n": "wagon_side", "k": "roll:OXIDE_RED", "w": 40.0, "h": 3.0, "v": "wall", "px": 3, "py": 1},
 	]
+	var sy := _synthetic(true)
+	var su := _synthetic(false)
+	print("synthetic layered: joints %.2f %.2f len %.3f bot %.3f top %.3f cv %.3f" % sy)
+	print("synthetic uniform: joints %.2f %.2f len %.3f bot %.3f top %.3f cv %.3f" % su)
 	var t0 := Time.get_ticks_msec()
 	for s in scenes:
 		var img: Image = await _render(s)
@@ -299,6 +315,10 @@ func _analyse(s: Dictionary, img: Image) -> void:
 	var coarse := _repeat(small, W / 8, H / 8, PPM / 8.0, 32, 7.0, 20.0, 0.2, 1)
 	var g1 := _grid(_shrink(l, W, H, 4), W / 4, H / 4, PPM / 4.0, 1.0, 20.0)
 	var g2 := _grid(small, W / 8, H / 8, PPM / 8.0, 7.0, 20.0)
+	var l10 := _shrink(l, W, H, 4)
+	var st := _structure(l10, W / 4, H / 4, PPM / 4.0, s["v"] == "wall")
+	print("                joints x %.2f y %.2f | length-var %.3f bottom %.3f top %.3f detail-CV %.3f" % st)
+	_check_structure(s, st)
 	var jx: Array = []
 	var jy: Array = []
 	for i in range(1, int(s["px"])):
@@ -361,10 +381,8 @@ func _fft(re: PackedFloat32Array, im: PackedFloat32Array, off: int, st: int, n: 
 				cr = nr
 		len_ <<= 1
 
-# Highest autocorrelation (lag 0 = 1) at any lag 1..d_max m long, any direction. High-passed (own 1 m box mean removed) so a blotch's own width is not a "repeat".
-# Lags are only trusted where the two copies still overlap by >= 40 %. Returns [score, dx m, dy m].
-func _grid(l: PackedFloat32Array, W: int, H: int, ppm: float, d_min: float, d_max: float) -> Array:
-	var r := maxi(int(ppm * 0.5), 1)
+# Image minus its own box mean of radius r (a high-pass).
+func _hp(l: PackedFloat32Array, W: int, H: int, r: int) -> PackedFloat32Array:
 	var hp := PackedFloat32Array()
 	hp.resize(W * H)
 	var tmp := PackedFloat32Array()
@@ -393,6 +411,12 @@ func _grid(l: PackedFloat32Array, W: int, H: int, ppm: float, d_min: float, d_ma
 				a += tmp[yy * W + x]
 				c += 1
 			hp[y * W + x] = l[y * W + x] - a / c
+	return hp
+
+# Highest autocorrelation (lag 0 = 1) at any lag 1..d_max m long, any direction. High-passed (own 1 m box mean removed) so a blotch's own width is not a "repeat".
+# Lags are only trusted where the two copies still overlap by >= 40 %. Returns [score, dx m, dy m].
+func _grid(l: PackedFloat32Array, W: int, H: int, ppm: float, d_min: float, d_max: float) -> Array:
+	var hp := _hp(l, W, H, maxi(int(ppm * 0.5), 1))
 	var P := 1
 	while P < W * 2:
 		P <<= 1
@@ -436,6 +460,169 @@ func _grid(l: PackedFloat32Array, W: int, H: int, ppm: float, d_min: float, d_ma
 				bx = dx / ppm
 				by = dy / ppm
 	return [best, bx, by]
+
+
+# ---- joints + structure metrics ------------------------------------------------------------------------------------------------------
+# Autocorrelation of a 1D profile (mean removed), highest value at lags d_min..d_max m.
+func _acf1d(p: PackedFloat32Array, ppm: float, d_min: float, d_max: float) -> float:
+	var n := p.size()
+	var m := 0.0
+	for v in p:
+		m += v
+	m /= n
+	var q := PackedFloat32Array()
+	q.resize(n)
+	var z := 0.0
+	for i in n:
+		q[i] = p[i] - m
+		z += q[i] * q[i]
+	var best := -2.0
+	for lag in range(int(d_min * ppm), mini(int(d_max * ppm), n * 6 / 10) + 1):
+		var c := 0.0
+		for i in n - lag:
+			c += q[i] * q[i + lag]
+		var v := (c / (n - lag)) / maxf(z / n, 1e-12)
+		best = maxf(best, v)
+	return best
+
+func _profile(hp: PackedFloat32Array, W: int, H: int, ppm: float, cols: bool) -> PackedFloat32Array:
+	var n := W if cols else H
+	var o := PackedFloat32Array()
+	o.resize(n)
+	var cnt := (H if cols else W)
+	for y in H:
+		for x in W:
+			o[x if cols else y] += hp[y * W + x]
+	var sm := PackedFloat32Array()
+	sm.resize(n)
+	var r := maxi(int(ppm * 0.25), 1)  # 0.5 m box
+	for i in n:
+		var a := 0.0
+		var c := 0
+		for j in range(maxi(i - r, 0), mini(i + r + 1, n)):
+			a += o[j]
+			c += 1
+		sm[i] = a / c / cnt
+	return sm
+
+# [joints score x, joints score y, length variation, bottom darker, top differs, detail CV] on the 10 px/m luminance.
+func _structure(l: PackedFloat32Array, W: int, H: int, ppm: float, vertical: bool) -> Array:
+	var hp := _hp(l, W, H, int(ppm))  # 1 m high-pass
+	var jx := _acf1d(_profile(hp, W, H, ppm, true), ppm, 1.0, 20.0)
+	var jy := _acf1d(_profile(hp, W, H, ppm, false), ppm, 1.0, 20.0) if not vertical else 0.0
+	var cw := int(4.0 * ppm)
+	var nx := W / cw
+	var ny := maxi(H / cw, 1)
+	var chh := mini(cw, H)
+	var gm := 0.0
+	for v in l:
+		gm += v
+	gm /= l.size()
+	var means := PackedFloat32Array()
+	for ix in nx:
+		var a := 0.0
+		for y in H:
+			for x in range(ix * cw, ix * cw + cw):
+				a += l[y * W + x]
+		means.append(a / (H * cw))
+	var mm := 0.0
+	for v in means:
+		mm += v
+	mm /= nx
+	var sd := 0.0
+	for v in means:
+		sd += (v - mm) * (v - mm)
+	var lenvar := sqrt(sd / nx) / gm
+	var bot := 0.0
+	var top := 0.0
+	if vertical:
+		var hb := int(minf(1.0, H / ppm * 0.2) * ppm)
+		var ht := int(minf(1.5, H / ppm * 0.2) * ppm)
+		var sb := 0.0
+		var st := 0.0
+		var sm := 0.0
+		var nb := 0
+		var nt := 0
+		var nm := 0
+		for y in H:
+			var rs := 0.0
+			for x in W:
+				rs += l[y * W + x]
+			if y < ht:
+				st += rs
+				nt += W
+			elif y >= H - hb:
+				sb += rs
+				nb += W
+			else:
+				sm += rs
+				nm += W
+		sm /= nm
+		bot = (sm - sb / nb) / sm
+		top = absf(st / nt - sm) / sm
+	var es := PackedFloat32Array()
+	for iy in ny:
+		for ix in nx:
+			var a := 0.0
+			var a2 := 0.0
+			var c := 0
+			for y in range(iy * chh, mini(iy * chh + chh, H)):
+				for x in range(ix * cw, ix * cw + cw):
+					var v := hp[y * W + x]
+					a += v
+					a2 += v * v
+					c += 1
+			es.append(sqrt(maxf(a2 / c - (a / c) * (a / c), 0.0)))
+	var em := 0.0
+	for v in es:
+		em += v
+	em /= es.size()
+	var ev := 0.0
+	for v in es:
+		ev += (v - em) * (v - em)
+	var cv := sqrt(ev / es.size()) / maxf(em, 1e-6)
+	return [jx, jy, lenvar, bot, top, cv]
+
+func _synthetic(layered: bool) -> Array:
+	var W := 600
+	var H := 100
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var l := PackedFloat32Array()
+	l.resize(W * H)
+	var blobs: Array = []
+	for i in 6:
+		blobs.append([rng.randf() * W, rng.randf() * H, 30.0 + rng.randf() * 30.0, (rng.randf() - 0.5) * 0.3])
+	for y in H:
+		for x in W:
+			var amp := 0.05
+			if layered:
+				amp = 0.02 + 0.05 * (0.5 + 0.5 * sin(float(x) / 53.0 + float(y) / 80.0) * sin(float(x) / 131.0 + 1.0)) * (1.0 if (x / 40) % 3 != 0 else 0.1)
+			var v := 0.5 + (rng.randf() - 0.5) * 2.0 * amp
+			if layered:
+				for b in blobs:
+					var d := Vector2(x - b[0], y - b[1]).length()
+					v += b[3] * exp(-d * d / (b[2] * b[2]))
+				if y >= H - 10:
+					v *= 0.7
+				elif y < 15:
+					v *= 0.82 + 0.1 * sin(float(x) / 9.0 + float(x * x) / 4000.0)
+			l[y * W + x] = v
+	return _structure(l, W, H, 10.0, true)
+
+func _check_structure(s: Dictionary, st: Array) -> void:
+	var n: String = s["n"]
+	if st[0] > JOINTS_MAX or st[1] > JOINTS_MAX:
+		_fails.append("%s: even joint/band grid, profile ACF x %.2f y %.2f (> %.2f)" % [n, st[0], st[1], JOINTS_MAX])
+	if st[2] < LENVAR_MIN:
+		_fails.append("%s: no big light/dark areas along the object, variation %.3f (< %.3f)" % [n, st[2], LENVAR_MIN])
+	if s["v"] == "wall":
+		if st[3] < BOTTOM_MIN:
+			_fails.append("%s: bottom band not darker than middle %.3f (< %.3f)" % [n, st[3], BOTTOM_MIN])
+		if st[4] < TOP_MIN:
+			_fails.append("%s: top band not different from middle %.3f (< %.3f)" % [n, st[4], TOP_MIN])
+	if st[5] < DETAIL_CV_MIN:
+		_fails.append("%s: fine detail is the same everywhere, CV %.3f (< %.3f)" % [n, st[5], DETAIL_CV_MIN])
 
 func _to_bytes(l: PackedFloat32Array) -> PackedByteArray:
 	var b := PackedByteArray()
