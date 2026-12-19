@@ -25,7 +25,7 @@
       "$part": "pomLakN"
     },
     {
-      "$part": "antWar"
+      "$part": "warP1"
     },
     {
       "id": "zasyp",
@@ -275,7 +275,7 @@
       "$part": "stLak"
     },
     {
-      "$part": "stWar"
+      "$part": "stWarB"
     },
     {
       "id": "stZasyp",
@@ -378,7 +378,7 @@
   },
   "VERTICAL": [
     "Hale: pomosty między torami (+3,2 i +3,8 m) z schodami od strony kozłów, chodniki suwnic pod dachem (+8 i +9 m) z drabiną w narożniku.",
-    "Lakiernia: pomosty po obu stronach wagonu (+3 m). Warsztaty i magazyn materiałów: antresole (+3–3,5 m).",
+    "Lakiernia: pomosty po obu stronach wagonu (+3 m). Warsztaty: pas służbowy na 3 kondygnacjach (+3,5 i +7 m) z balkonem od strony hali (#606); magazyn materiałów: antresola (+3 m).",
     "Odlewnia: pomost zasypowy żeliwiaka (+6 m) ze schodami z zewnątrz, chodnik suwnicy (+7 m).",
     "Estakady: ciepłociąg z kotłowni do kuźni (+5 m), sprężone powietrze nad drogą (+5,5 m); galeria przenośnika węgla (+7 m).",
     "Zbiorniki: drabina i kładka po dachach (+10 m), nalewak cystern (+3,4 m). Lokomotywownia: pomost piaskowania (+3,5 m).",

@@ -31,6 +31,8 @@ const VIEWPOINTS := [
 	["platform at the station (#554)", 20.0, -3.3, 90.0],
 	["water tower + signal box (#554)", -70.0, -3.0, 90.0],
 	["warehouse (magazyn)", 81.0, 20.0, 180.0],
+	["workshops hall (#606)", -65.0, 78.0, 180.0],
+	["workshops strip in (#606)", -62.0, 91.5, 180.0],
 	["wagon graveyard (#558)", 34.0, 112.0, -90.0],
 	["graveyard from the south (#558)", 70.0, 135.0, 0.0],
 ]

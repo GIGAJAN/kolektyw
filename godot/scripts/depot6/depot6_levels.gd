@@ -118,7 +118,8 @@ static func _deck_mat(r: Rect2) -> String:
 
 # A walkway: slab (top = h), posts down to the ground, handrails on both long sides (gaps where ladders land).
 # Optional per entry `e` (office floors, #507): "mat" (deck material), "rails" (sides that get a handrail, of
-# "x0","x1","z0","z1"; default the two long sides), "posts": false (the floor rests on the building's walls).
+# "x0","x1","z0","z1"; default the two long sides), "posts": false (the floor rests on the building's walls),
+# "railGaps" (rects {x0,x1,z0,z1} where the handrails are left out, #606).
 static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary, e := {}) -> void:
 	var t := float(c["slabT"])
 	var x0 := r.position.x
@@ -131,6 +132,8 @@ static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array
 	var rh := float(rl["h"])
 	var along_x := r.size.x >= r.size.y
 	var rail_cuts: Array = cuts + gaps + stair_holes
+	for g in e.get("railGaps", []):  # where a landing joins the walkway (workshop balcony, #606)
+		rail_cuts.append(rect(g))
 	var sides: Array = e.get("rails", ["z0", "z1"] if along_x else ["x0", "x1"])
 	if sides.has("z0"):
 		zone.box_cut(x0, x1, h, h + rh, z0, z0 + rt, "steel", rail_cuts)

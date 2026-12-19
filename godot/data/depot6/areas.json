@@ -158,12 +158,7 @@
     "Po audycie: zaplecze techniczne między halami (7 pomieszczeń, korytarz, 3 przejścia), kantor mistrza na antresoli +4 m, tunel pod torami.",
     "Po audycie końcowym: hala lokomotyw znów 16 m jak w grze (warsztaty i kuźnia 1,2 m na północ); bramy rolowane na 6 torach, drzwi hal od drogi pożarowej; portiernia przy bramie północnej."
   ],
-  "CROSSINGS": [
-    {
-      "track": "wheelset",
-      "road": "ring"
-    }
-  ],
+  "CROSSINGS": [],
   "FENCES": [
     {
       "id": "works",

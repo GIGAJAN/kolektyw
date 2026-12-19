@@ -124,7 +124,7 @@
   "door": { "top": 2.2, "gateTop": 5, "gateTopLow": 4, "lowWall": 6, "autoWidth": 1.2 },
   "garageDoor": { "width": 2.4, "top": 2.2, "thick": 0.25, "side": { "g1_": "N", "g2_": "S", "g2b_": "S" } },
   "extraDoors": {
-    "przybudowka": [[-78.75, 95.2, -75.25, 95.2, "gate"]],
+    "przybudowka": [[-77.6, 95.2, -76.4, 95.2]],
     "odlewnia": [[-41, 140, -35, 140, 6.5], [-22, 124, -22, 125.2]],
     "lokomotywownia": [[56, -15.5, 56, -10.5, 5], [96, -15.5, 96, -10.5, 5], [56, -21.5, 56, -16.5, 5], [96, -21.5, 96, -16.5, 5]],
     "garMur": [[86, 60.9, 86, 63.5, 2.4], [86, 65.9, 86, 68.5, 2.4], [86, 70.9, 86, 73.5, 2.4]],
@@ -229,7 +229,7 @@
   },
 
   "tracks": {
-    "_comment": "ONE profile for every track (Depot6Tracks). Ballasted: ballast strip + sleepers + rails. Flush (tracks with a host hall, the wheelset, and the loco shed floor): a concrete bed + rails. railTop is 0.26 everywhere so wagons sit at one height. The bed top 0.095 hides under the hall floor (0.10) on purpose. Rails, beds and sleepers have no colliders. Gauge 1.52 m.",
+    "_comment": "ONE profile for every track (Depot6Tracks). Ballasted: ballast strip + sleepers + rails. Flush (tracks with a host hall and the loco shed floor): a concrete bed + rails. railTop is 0.26 everywhere so wagons sit at one height. The bed top 0.095 hides under the hall floor (0.10) on purpose. Rails, beds and sleepers have no colliders. Gauge 1.52 m.",
     "gauge": 1.52, "railW": 0.08, "railTop": 0.26, "collinearEps": 0.002,
     "ballastW": 3.4, "ballastTop": 0.10, "railY0": 0.14,
     "sleeperL": 2.6, "sleeperT": 0.26, "sleeperY0": 0.04, "sleeperY1": 0.14, "sleeperStep": 0.65,
