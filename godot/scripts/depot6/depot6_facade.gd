@@ -149,6 +149,9 @@ static func holes_of(wins: Array) -> Array:
 # Window spans [{a0, a1, y0, y1, kind}] for this segment: a tall row under the eaves, or a low row of small windows.
 static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, rec: Dictionary) -> Array:
 	var res: Array = []
+	var rows: Dictionary = (cfg.get("windowRows", {}) as Dictionary).get(String(s["r"]["id"]), {})
+	if not rows.is_empty():
+		return _row_windows(s, rows)  # hand-placed rows, one window per floor (#618)
 	var col: String = s["color"]
 	var h: float = s["h"]
 	var a0: float = s["a0"]
@@ -216,6 +219,24 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 		if kind != "steel" and grid.any(func(g): return absf(g - c) < float(cfg["pilaster"]["along"]) * 0.5 + ww * 0.5 + 0.1):
 			continue
 		res.append({"a0": c - ww * 0.5, "a1": c + ww * 0.5, "y0": y0, "y1": y1, "kind": kind})
+	return res
+
+# shells.json "windowRows": the listed x centres of this side, one steel window per floor band (never across a slab). Wall pieces
+# that do not reach a listed centre (the low gatehouse walls) get none.
+static func _row_windows(s: Dictionary, rows: Dictionary) -> Array:
+	var res: Array = []
+	var half := float(rows["w"]) * 0.5
+	for e in rows.get(String(s["side"]), []):
+		var c := float(e["x"]) if e is Dictionary else float(e)
+		if c - half < float(s["a0"]) + 0.4 or c + half > float(s["a1"]) - 0.4:
+			continue
+		var bands: Array = rows["bands"]
+		for fi in bands.size():
+			if e is Dictionary and e.has("floors") and not (e["floors"] as Array).any(func(v): return int(v) == fi):  # JSON floats: has(int) fails
+				continue
+			if float(bands[fi][1]) > float(s["h"]) - 0.3:
+				continue
+			res.append({"a0": c - half, "a1": c + half, "y0": float(bands[fi][0]), "y1": float(bands[fi][1]), "kind": "steel"})
 	return res
 
 # Recessed look, cheaply: dark frame, glass set 2 cm proud of it, one cross of mullions, sill and brick lintel, damp streak below.
