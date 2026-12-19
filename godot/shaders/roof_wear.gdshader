@@ -35,6 +35,20 @@ uniform float rib_period = 0.14;
 uniform float rib_str = 0.06;
 uniform float lap_str = 0.05;
 uniform float paint_cut = 0.74;
+// #616 stage 3 (style 1; 0 = the old look): tar paper as strips with real overlaps (a dusty lip and a dark shadow line), pieces
+// of a few metres with staggered butt joints, rectangular repair patches of fresher tar, dried puddle rings on flat roofs and
+// only very broad weathering. Before this, ~1 m noise blotches over the whole roof read as camouflage from above.
+uniform float style = 0.0;
+uniform float piece_l = 7.0;       // metres: length of one strip piece (butt joints staggered per strip)
+uniform float lap_w = 0.07;        // metres: the overlap lip
+uniform float lap_dust = 0.3;      // how far the lip goes toward dust grey
+uniform float strip_tone = 0.07;
+uniform float tpatch_chance = 0.35; // share of patch cells that hold a repair patch
+uniform float tpatch_tone = 0.82;
+uniform float puddle_scale = 5.0;   // metres: size of the dried puddle stains
+uniform float puddle_cut = 0.68;
+uniform float puddle_ring = 0.08;   // metres: width of the dusty ring
+uniform float weather_scale = 9.0;  // metres: broad weathering
 
 varying vec3 w_pos;
 varying vec3 w_n;
@@ -108,7 +122,61 @@ void fragment() {
 		float ci = floor(ac);
 		float fa = fract(ac);
 		float h_i = hash12(vec2(ci, seed * 31.0));
-		if (rust_roof < 0.5) {
+		if (rust_roof < 0.5 && style > 0.5) {
+			// ---- tar paper, strips with overlaps
+			float pidx = floor((b + hash12(vec2(ci, seed * 19.0)) * piece_l) / piece_l);
+			float pfb = fract((b + hash12(vec2(ci, seed * 19.0)) * piece_l) / piece_l) * piece_l;
+			float tone = 1.0 - strip_tone * hash12(vec2(ci * 3.0 + pidx, seed * 31.0));
+			float lip = step(fa * sw, lap_w);                       // the upper strip's edge lying on the lower one
+			float shadow = step(fa * sw, 0.025) * step(0.25, vnoise(vec2(b * 0.9, ci * 7.3 + seed * 5.0))); // dark line under the lip, broken
+			float butt = step(pfb, 0.03) * step(0.3, hash12(vec2(ci, pidx + seed)));
+			tone *= 1.0 - 0.18 * shadow - 0.12 * butt;
+			// repair patches: axis-aligned to the strips, fresher (darker) tar, a tar-blob edge
+			vec2 pq = vec2(a, b) / patch_cell + seed * 7.0;
+			vec2 pi = floor(pq);
+			if (hash12(pi + 3.0) < tpatch_chance) {
+				vec2 lo = pi + 0.1 + 0.3 * vec2(hash12(pi + 5.0), hash12(pi + 9.0));
+				vec2 hi = lo + vec2(0.15, 0.2) + 0.35 * vec2(hash12(pi + 11.0), hash12(pi + 13.0));
+				vec2 dl = (pq - lo) * patch_cell;
+				vec2 dh = (hi - pq) * patch_cell;
+				float dm = min(min(dl.x, dl.y), min(dh.x, dh.y)) + (grit - 0.5) * 0.03;
+				if (dm > 0.0) {
+					tone = (dm < 0.06 ? tpatch_tone * 0.85 : tpatch_tone) * (1.0 - 0.03 * grit);
+					lip = 0.0;
+				}
+			}
+			col = base * tone;
+			// very broad weathering toward dust grey: south slopes and the eave more
+			float south = smoothstep(0.1, 0.5, -n.z);
+			float wn = vnoise(sn / weather_scale + seed * 13.0);
+			col = mix(col, c_dust, 0.1 + 0.1 * smoothstep(0.35, 0.8, wn) + 0.08 * eave + 0.06 * south);
+			col = mix(col, c_dust, lap_dust * lip * (0.6 + 0.4 * vnoise(vec2(b * 0.5, ci))));
+			// dried puddles on flat roofs: darker damp inside, a ragged dusty ring where the water stood
+			if (slope_len < 0.08) {
+				float pn = 0.75 * vnoise(sn / puddle_scale + seed * 23.0) + 0.25 * vnoise(sn / (puddle_scale * 0.3) + 5.0);
+				float pg = length(vec2(vnoise((sn + vec2(0.05, 0.0)) / puddle_scale + seed * 23.0), vnoise((sn + vec2(0.0, 0.05)) / puddle_scale + seed * 23.0)) - vnoise(sn / puddle_scale + seed * 23.0)) / 0.05 * 0.75;
+				float pdist = (pn - puddle_cut) / max(pg, 0.02); // metres inside the puddle outline
+				col *= 1.0 - 0.12 * step(0.0, pdist);
+				col = mix(col, c_dust, 0.35 * step(abs(pdist), puddle_ring) * step(0.3, grit + 0.4));
+			}
+			bcol = col;
+			// moss: edges, corners, north-facing slopes, the eave
+			float edge_p = 1.0 - smoothstep(0.0, 1.4, e);
+			float corner_p = (1.0 - smoothstep(0.0, 2.2, ex)) * (1.0 - smoothstep(0.0, 2.2, ez));
+			float north = smoothstep(0.1, 0.5, n.z);
+			float mscore = moss_edge * edge_p + 0.7 * corner_p + 0.35 * north + 0.25 * eave;
+			float mn = 0.6 * vnoise(sn * 2.7 + seed * 9.0) + 0.25 * vnoise(sn * 7.0 + 4.0) + 0.15 * grit;
+			float mv = mn + 0.55 * mscore + 0.15 * lip; // moss likes the lap lips
+			if (mv > moss_cut) {
+				col = mix(col, fit(mv > moss_cut + 0.16 ? c_moss_light : c_moss, cap), 0.85);
+			}
+			for (int k = 0; k < 4; k++) {
+				if (k < chimney_n) {
+					float dd = distance(sn, chimneys[k].xy) + (vnoise(sn * 2.5 + float(k)) - 0.5) * 1.2;
+					col *= 1.0 - soot_dark * (1.0 - smoothstep(0.4, soot_r, dd));
+				}
+			}
+		} else if (rust_roof < 0.5) {
 			// ---- tar paper
 			float tone = 1.0 - 0.07 * h_i;
 			float seam = step(fa, seam_w / sw) * step(1.0 - seam_keep, hash12(vec2(ci, seed * 7.0))) * step(0.3, vnoise(vec2(b * 1.3, ci * 7.3 + seed * 5.0)));

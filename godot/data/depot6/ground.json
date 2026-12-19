@@ -38,6 +38,20 @@
     "oil_rough": 0.8,
     "puddle_dark": 0.72,
     "puddle_rough": 0.6,
-    "apron_damp": 0.8
+    "apron_damp": 0.8,
+    "style": 1.0,
+    "tuft_cells": 4.0,
+    "tuft_soft": 0.14,
+    "bald_dither": 0.1,
+    "blade_chance": 0.1,
+    "asph_patch_cell": 5.0,
+    "asph_patch_chance": 0.3,
+    "asph_patch_tone": 0.86,
+    "asph_seal": 0.62,
+    "asph_crack_freq": 0.55,
+    "asph_crack_keep": 0.6,
+    "asph_crack_w": 0.012,
+    "asph_seal_w": 0.045,
+    "oil_freq": 5.0
   }
 }

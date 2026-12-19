@@ -49,6 +49,18 @@ uniform float moss_h = 0.7;
 uniform float rain_len = 0.7;
 uniform float rain_str = 0.14;
 uniform float tone_shift = 0.12;
+// #616 stage 3 (style 1; 0 = the old look): the sheet garage wall is a PAINTED wall first. The paint is one calm coat per garage
+// (slow tone drift only); it chips where wear happens (corners, the eaves, sheet laps, the door gap, the foot), a few big flakes
+// per garage show rusty steel, damp rises from the ground with a ragged top, and dark rain streaks run down from the roof edge.
+// Before this, high-frequency peeling over the whole face read as a camouflage pattern.
+uniform float style = 0.0;
+uniform float chip_reach = 0.35;   // metres: how far chipping reaches in from a corner, the eaves or a lap
+uniform float flake_cut = 0.8;     // big flakes: slow-noise threshold (higher = fewer)
+uniform float damp_rise = 0.4;     // metres: damp from the ground, mean height
+uniform float damp_dark = 0.22;
+uniform float streak_chance = 0.3; // share of wall columns with a rain streak from the eaves
+uniform float streak_len = 1.2;    // metres, longest streak
+uniform float streak_dark = 0.22;
 
 varying vec3 w_pos;
 varying vec3 w_n;
@@ -130,6 +142,49 @@ void fragment() {
 					rub = door_w * hh * step(0.3, vnoise(hy * 7.0 + 2.0));
 				}
 			}
+			if (style > 0.5) {
+				// ---- paint coat: one calm tone per garage, slow drift, a little per sheet
+				float fade = mix(paint_bias_min, paint_bias_max, seed2);
+				vec3 pg = c_paint * (0.74 + 0.05 * vnoise(hy * 0.3 + seed2 * 7.0) + 0.3 * fade) * sheet_tone;
+				vec3 paint = fit(mix(pg, vec3(dot(pg, vec3(0.333))), 0.15 + 0.3 * seed), c_paint);
+				// ---- where the paint fails: chips in 2-3 texel blocks, clustered near edges
+				float lapz = 1.0 - smoothstep(0.0, chip_reach * 0.5, min(fa, 1.0 - fa) * sheet_w);
+				float wz = max(1.0 - smoothstep(0.0, chip_reach, edge), lapz * 0.75 * step(0.55, hash12(vec2(sid, seed * 29.0))) * (0.4 + 0.6 * vnoise(vec2(y * 1.3, sid + seed * 5.0)))); // only some laps, and only along stretches
+				wz = max(wz, max(door_w, 1.0 - smoothstep(0.0, chip_reach, y)));
+				vec2 cb = floor(hy * texels_per_m / 2.5);
+				float cn = 0.55 * vnoise(hy * 9.0 + seed * 9.0) + 0.45 * hash12(cb + seed * 7.0);
+				float bare = step(1.0 - wz * 0.75, cn);
+				// a few big flakes per garage, ragged outline
+				float fl = 0.75 * vnoise(hy * 0.9 + seed * 13.0) + 0.25 * vnoise(hy * 11.0 + seed * 3.0);
+				bare = max(bare, step(flake_cut - 0.15 * fade, fl));
+				bare = max(bare, rub);
+				// bare steel is rusty, with a darker rim round each chip edge in the paint
+				vec3 steel_r = mix(c_steel, fit(c_rust * (0.8 + 0.2 * vnoise(hy * 6.0 + 9.0)), cap), 0.35 + 0.45 * step(0.4, vnoise(hy * 5.0 + seed * 21.0)));
+				steel_r = mix(steel_r, c_steel * 1.4, rub * 0.7);
+				col = mix(paint, steel_r, bare);
+				// rust running DOWN from bolts of the eaves row and from some laps (the old streak rules)
+				float bi = floor(hc / bolt_every + seed * 3.0);
+				float in_col = step(fract(hc / bolt_every + seed * 3.0), 0.14);
+				float bolt = (step(abs(y - 0.12), 0.03) + step(abs(to_top - 0.12), 0.03)) * in_col;
+				float stk = step(0.8, hash12(vec2(bi, seed * 23.0))) * in_col * step(to_top, 0.12 + streak_len_min + streak_len_var * hash12(vec2(bi, 4.0 + seed))) * step(0.12, to_top);
+				col = mix(col, fit(c_rust * 0.85, cap), max(bolt * 0.7, stk * 0.55));
+				// ---- rain streaks from the roof edge: dirty water, darker, thinning out downwards
+				float sc = floor(hc * texels_per_m / 2.0);
+				float sh = hash12(vec2(sc, seed * 17.0));
+				float sl = streak_len * (0.3 + 0.7 * hash12(vec2(sc, 5.0 + seed))) * step(sh, streak_chance) * (0.6 + 0.8 * vnoise(vec2(hc * 1.5, seed * 3.0)));
+				float sf = step(to_top, sl) * (1.0 - to_top / max(sl, 0.01));
+				col *= 1.0 - streak_dark * step(0.15, sf) * (0.5 + 0.5 * sf);
+				// ---- damp from the ground: darker foot with a ragged top, a little rust in it
+				float dr = damp_rise * (0.6 + 0.8 * vnoise(vec2(hc * 1.7, seed * 11.0))) + 0.08 * (vnoise(hy * 9.0 + 3.0) - 0.5);
+				float dm = step(y, dr);
+				col = mix(col, fit(mix(col, c_rust, 0.25), cap), dm * step(0.6, vnoise(hy * 6.0 + seed * 5.0)));
+				col *= 1.0 - damp_dark * dm * (0.6 + 0.4 * (1.0 - y / max(dr, 0.01)));
+				col *= 1.0 - rib_str * (1.0 - rib);
+				col *= 1.0 - lap_str * lap;
+				col *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.08, y));
+				col *= 1.0 - 0.06 * (1.0 - grit);
+				ALBEDO = min(col, cap);
+			} else {
 			// ---- paint: a sheet's middle stays mostly intact with fine scatter; peeling is concentrated at corners, the top edge, laps and the door gap
 			float big = vnoise(hy * 0.7 + seed * 13.0); // slow variation: some patches of a garage lose more paint
 			float pv = 0.64 + 0.12 * big + 0.3 * (vnoise(hy * 14.0 + 5.0) - 0.5) + 0.12 * (grit - 0.5) + mix(paint_bias_min, paint_bias_max, seed2);
@@ -170,6 +225,7 @@ void fragment() {
 			col *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.08, y)); // dark foot
 			col *= 1.0 - 0.08 * (1.0 - grit);
 			ALBEDO = min(col, cap);
+			}
 		}
 	} else {
 		// ---------------- concrete fence panel / post

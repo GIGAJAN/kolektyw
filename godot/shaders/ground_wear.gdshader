@@ -65,6 +65,24 @@ uniform float weed_cut = 0.45;
 uniform float puddle_mud_scale = 4.0;
 uniform float puddle_mud_threshold = 0.78;
 uniform float dirt_mud_mix = 0.6; // how far the damp patches inside trodden dirt go toward MUD
+// #616 stage 3 (style 1; 0 = the old look). Grass shades no longer come as big hard-edged blobs (read as camouflage from above):
+// each ~25 cm tuft picks its shade with a probability that follows the slow noise, so areas only get denser in dark or light
+// tufts. Bald patches fray into grass. Asphalt gets aggregate grain, rectangular repair patches with tar-sealed edges, long
+// wandering cracks and tar-sealed crack lines, all by world position. Oil comes as drip spots, not one big blot.
+uniform float style = 0.0;
+uniform float tuft_cells = 4.0;        // tufts per metre
+uniform float tuft_soft = 0.14;        // width (noise units) of the dark/light shade transitions
+uniform float bald_dither = 0.1;       // how far bald-patch edges fray into the grass
+uniform float blade_chance = 0.1;      // share of grass texels that are a dark blade
+uniform float asph_patch_cell = 5.0;   // metres: one possible repair patch per cell
+uniform float asph_patch_chance = 0.3;
+uniform float asph_patch_tone = 0.86;
+uniform float asph_seal = 0.62;        // tar seal (patch edges, sealed cracks) vs asphalt
+uniform float asph_crack_freq = 0.35;  // per metre: how fast the crack lines wander
+uniform float asph_crack_w = 0.012;      // metres
+uniform float asph_crack_keep = 0.55;  // share of the crack lines that are really cracked
+uniform float asph_seal_w = 0.045;       // metres
+uniform float oil_freq = 2.2;          // oil noise: higher = smaller drip spots
 
 varying vec3 w_pos;
 
@@ -118,6 +136,13 @@ vec3 cellular(vec2 p) { // x = nearest, y = second nearest distance, z = hash of
 	return vec3(d1, d2, id);
 }
 
+// Distance (in noise units) to the 0.5 isoline of a value noise: |n - 0.5| / |gradient|.
+float iso_dist(vec2 p) {
+	float n = vnoise(p);
+	vec2 g = vec2(vnoise(p + vec2(0.01, 0.0)) - n, vnoise(p + vec2(0.0, 0.01)) - n) / 0.01;
+	return abs(n - 0.5) / max(length(g), 0.05);
+}
+
 float fbm2(vec2 p) {
 	return 0.65 * vnoise(p) + 0.35 * vnoise(p * 2.3 + 7.0);
 }
@@ -127,7 +152,11 @@ vec3 ground_kind(int kind, vec3 base, vec2 sn, float damp) {
 	vec2 t = floor(sn * texels_per_m);
 	float h = hash12(t);
 	float tone = 1.0;
-	if (kind == 0) {
+	if (kind == 0 && style > 0.5) {
+		tone = 1.0 + 0.05 * (fbm2(sn * 2.0) - 0.5) * 2.0 - 0.05 * hash12(t + 5.0);
+		float bh = hash12(vec2(t.x, floor(t.y * 0.5)) + 31.0); // 1x2 texel blades
+		tone *= 1.0 - 0.2 * step(bh, blade_chance) + 0.06 * step(1.0 - blade_chance * 0.4, bh);
+	} else if (kind == 0) {
 		tone = 1.0 + 0.04 * (fbm2(sn * 3.0) - 0.5) * 2.0 - 0.06 * hash12(t + 5.0);
 		vec3 cl = cellular(sn * 3.5); // tufts: dark cores
 		tone *= 1.0 - 0.14 * smoothstep(0.55, 0.15, cl.x) * step(0.35, cl.z);
@@ -158,6 +187,33 @@ vec3 ground_kind(int kind, vec3 base, vec2 sn, float damp) {
 		col6 = mix(col6, c_brick_dark * 0.55, step(bit, 0.035));
 		col6 = mix(col6, c_plaster * 0.34, step(0.97, bit));
 		return col6;
+	} else if (style > 0.5) {
+		// asphalt: aggregate grain (pores darker, a few pale stones under the cap)
+		tone = 0.97 - 0.06 * hash12(t + 6.0) + 0.05 * (vnoise(sn * 1.1 + 2.0) - 0.5) + 0.03 * (vnoise(sn * 7.0 + 4.0) - 0.5);
+		tone *= 1.0 - 0.14 * step(h, 0.05) + 0.07 * step(0.975, h);
+		// repair patches: an axis-aligned rectangle of newer, darker asphalt in some cells, edged with a tar seal
+		vec2 pc = floor(sn / asph_patch_cell);
+		if (hash12(pc + 51.0) < asph_patch_chance) {
+			vec2 lo = (pc + 0.08 + 0.35 * vec2(hash12(pc + 3.0), hash12(pc + 5.0))) * asph_patch_cell;
+			vec2 hi = lo + (0.2 + 0.4 * vec2(hash12(pc + 7.0), hash12(pc + 9.0))) * asph_patch_cell;
+			vec2 dlo = sn - lo;
+			vec2 dhi = hi - sn;
+			float dm = min(min(dlo.x, dlo.y), min(dhi.x, dhi.y));
+			if (dm > 0.0) {
+				float sw = 0.05 + 0.04 * hash12(t * 0.25 + pc); // seal strip width wobbles a little
+				tone = dm < sw ? asph_seal * (0.95 + 0.05 * hash12(t + 2.0)) : asph_patch_tone * (0.97 - 0.04 * hash12(t + 8.0));
+			}
+		}
+		// long wandering cracks: the 0.5 isoline of a noise, drawn a constant width in METRES (value / gradient), so flat noise
+		// never makes a blob; a small jagged warp keeps them from reading as smooth curves; only some stretches are cracked
+		vec2 cj = sn + 0.12 * (vec2(vnoise(sn * 3.0 + 7.0), vnoise(sn * 3.0 + 19.0)) - 0.5);
+		float cd = iso_dist(cj * asph_crack_freq + 13.0) / asph_crack_freq;
+		float ck = step(1.0 - asph_crack_keep, vnoise(sn * 0.6 + 21.0));
+		tone *= 1.0 - 0.45 * step(cd, asph_crack_w) * ck;
+		// tar-sealed crack lines: wider, flat dark, straighter (old repair)
+		float sd = iso_dist(cj * asph_crack_freq * 0.7 + 41.0) / (asph_crack_freq * 0.7);
+		float sk = step(0.55, vnoise(sn * 0.45 + 61.0));
+		tone = mix(tone, asph_seal * (0.95 + 0.05 * hash12(t + 12.0)), step(sd, asph_seal_w) * sk);
 	} else {
 		tone = 1.0 - 0.06 * hash12(t + 6.0) + 0.06 * (vnoise(sn * 1.3 + 2.0) - 0.5);
 		vec3 cl = cellular(sn * crack_scale);
@@ -209,6 +265,17 @@ void fragment() {
 		float dark = max(step(gn, grass_dark_below), cut(w_thicket, edge_noise(sn, 1.0)));
 		float light = step(grass_light_above, gn) * (1.0 - dark);
 		light = max(light, cut(w_allot, edge_noise(sn, 2.0)) * (1.0 - dark));
+		if (style > 0.5) {
+			// per tuft: the shade follows the slow noise only as a probability, so there is no blob outline
+			vec3 tc = cellular(sn * tuft_cells);
+			float pd = smoothstep(grass_dark_below + tuft_soft, grass_dark_below - tuft_soft, gn);
+			float pl = smoothstep(grass_light_above - tuft_soft, grass_light_above + tuft_soft, gn);
+			float in_tuft = step(tc.x + 0.12 * (hash12(floor(sn * texels_per_m) + 19.0) - 0.5), 0.42);
+			float thick = cut(w_thicket, edge_noise(sn, 1.0));
+			dark = max(thick, in_tuft * step(tc.z, pd));
+			dark = max(dark, step(0.9, pd) * step(hash12(floor(sn * texels_per_m) + 23.0), pd - 0.3)); // deep dark areas fill in between tufts
+			light = (1.0 - dark) * max(in_tuft * step(1.0 - pl, tc.z), cut(w_allot, edge_noise(sn, 2.0)));
+		}
 		if (dark > 0.5) {
 			base = c_grass_dark;
 		} else if (light > 0.5) {
@@ -217,7 +284,7 @@ void fragment() {
 
 		// bald dirt patches in open grass (never in thickets): ragged, 2-octave noise threshold
 		float bn = 0.65 * vnoise(sn / bald_scale + 11.3) + 0.35 * vnoise(sn / (bald_scale * 0.31) + 5.9);
-		bn += (vnoise(sn * 3.1 + 2.0) - 0.5) * 0.14 + (hash12(floor(sn * texels_per_m) + 6.0) - 0.5) * 0.04;
+		bn += (vnoise(sn * 3.1 + 2.0) - 0.5) * 0.14 + (hash12(floor(sn * texels_per_m) + 6.0) - 0.5) * max(0.04, bald_dither * style);
 		if (bn > bald_threshold && w_thicket <= 0.3) {
 			kind = 1;
 			base = c_dirt;
@@ -267,7 +334,7 @@ void fragment() {
 			rough = puddle_rough;
 		}
 	}
-	float oil_n = 0.6 * vnoise(sn * 2.2 + 31.0) + 0.4 * vnoise(sn * 6.5 + 17.0);
+	float oil_n = 0.6 * vnoise(sn * oil_freq + 31.0) + 0.4 * vnoise(sn * oil_freq * 2.95 + 17.0);
 	if (kind != 0 && w_oil > 0.02 && cut(w_oil * (1.0 - oil_break * 0.5 + oil_break * oil_n), edge_noise(sn, 10.0)) > 0.5) { // soaked patch over dirt, ballast, asphalt: ragged outline, blotchy inside
 		col = mix(col, c_asphalt * oil_dark, oil_cover * (1.0 - oil_break * 0.55 + oil_break * 0.55 * oil_n));
 		rough = oil_rough;

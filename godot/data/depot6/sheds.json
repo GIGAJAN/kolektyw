@@ -30,6 +30,14 @@
     "moss_h": 0.7,
     "rain_len": 0.7,
     "rain_str": 0.14,
-    "tone_shift": 0.12
+    "tone_shift": 0.12,
+    "style": 1.0,
+    "chip_reach": 0.35,
+    "flake_cut": 0.8,
+    "damp_rise": 0.4,
+    "damp_dark": 0.22,
+    "streak_chance": 0.3,
+    "streak_len": 1.2,
+    "streak_dark": 0.22
   }
 }

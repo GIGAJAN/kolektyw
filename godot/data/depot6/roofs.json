@@ -20,6 +20,17 @@
     "rib_period": 0.075,
     "rib_str": 0.04,
     "lap_str": 0.03,
-    "paint_cut": 0.8
+    "paint_cut": 0.8,
+    "style": 1.0,
+    "piece_l": 7.0,
+    "lap_w": 0.07,
+    "lap_dust": 0.2,
+    "strip_tone": 0.07,
+    "tpatch_chance": 0.35,
+    "tpatch_tone": 0.82,
+    "puddle_scale": 5.0,
+    "puddle_cut": 0.68,
+    "puddle_ring": 0.08,
+    "weather_scale": 9.0
   }
 }
