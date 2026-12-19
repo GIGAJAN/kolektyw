@@ -539,7 +539,7 @@
   "tagColorC": "PAINT_GREEN_FADED",
   "tagColorD": "GUARD_RIBBON",
   "kinds": {
-   "js_concrete": {"jointStrength": 1.0, "jointSlabW": 4.5, "jointSlabD": 2.5, "jointKeep": 0.55, "jointAlpha": 0.35, 
+   "js_concrete": {"proc": 1, "pbPlain": "CONCRETE", "pbPlainAmount": 0.12, "pbPlainScale": 1.3, "jointStrength": 1.0, "jointSlabW": 4.5, "jointSlabD": 2.5, "jointKeep": 0.55, "jointAlpha": 0.35, 
     "seed": 11,
     "darkStrength": 1.0,
     "darkAmount": 0.2,
@@ -563,7 +563,7 @@
     "mossStrength": 0.0,
     "tone": 1.0
    },
-   "js_concrete_dark": {"jointStrength": 1.0, "jointSlabW": 4.5, "jointSlabD": 2.5, "jointKeep": 0.55, "jointAlpha": 0.35, 
+   "js_concrete_dark": {"proc": 1, "pbPlain": "CONCRETE_DARK", "pbPlainAmount": 0.12, "pbPlainScale": 1.3, "jointStrength": 1.0, "jointSlabW": 4.5, "jointSlabD": 2.5, "jointKeep": 0.55, "jointAlpha": 0.35, 
     "seed": 12,
     "darkStrength": 1.0,
     "darkAmount": 0.16,
@@ -587,7 +587,7 @@
     "mossStrength": 0.0,
     "tone": 1.03
    },
-   "js_plaster": {
+   "js_plaster": {"proc": 1, "pbPlain": "PLASTER", "pbPlainAmount": 0.12, "pbPlainScale": 1.3,
     "seed": 13,
     "darkStrength": 1.0,
     "darkAmount": 0.18,
@@ -820,5 +820,6 @@
     "rustCoreAlpha": 0.7
    }
   }
- }
+ },
+ "wallProc": {"_comment": "#616: depot 6 walls draw their base in the shader (shaders/wall_wear.gdshader, proc = 1) instead of a repeating tile. brick = palette names of the 4 brick shades + mortar, lift/satur keep the old tile average (the tile was lifted and desaturated), headerEvery = every Nth row is a header course (0 = none), chip = share of chipped bricks. plain = base colour of plaster / concrete (fbm tone swing = amount, biggest octave in metres = scale). Written into the wall materials by tools/bake_js_bricks.gd and tools/bake_js_walls.gd (scripts/wall_proc.gd); remove 'enabled' to go back to the tile.", "enabled": 1, "brick": {"js_brick_red": {"colors": ["BRICK_RED", "BRICK_DARK", "BRICK_LIGHT", "BRICK_RED"], "mortar": "MORTAR_GREY", "lift": 1.2, "satur": 0.8, "spread": 0.6, "headerEvery": 6, "chip": 0.3}, "js_brick_dark": {"colors": ["BRICK_DARK", "BRICK_SOOT", "BRICK_RED", "BRICK_DARK"], "mortar": "MORTAR_DARK", "lift": 1.3, "satur": 0.85, "spread": 0.6, "headerEvery": 6, "chip": 0.3}, "js_silicate": {"colors": ["SILICATE", "SILICATE_DARK", "SILICATE_LIGHT", "SILICATE"], "mortar": "MORTAR_GREY", "lift": 1.05, "satur": 0.85, "spread": 0.6, "headerEvery": 0, "chip": 0.25}}, "plain": {"js_plaster_wall": {"color": "PLASTER", "lift": 1.1, "amount": 0.1, "scale": 1.4}, "js_concrete_wall": {"color": "CONCRETE", "lift": 1.1, "amount": 0.12, "scale": 1.3}, "js_concrete_dark_wall": {"color": "CONCRETE_DARK", "lift": 1.1, "amount": 0.12, "scale": 1.3}}, "plasterBrick": "js_brick_red"}
 }

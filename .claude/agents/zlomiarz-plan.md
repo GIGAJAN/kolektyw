@@ -28,3 +28,4 @@ Issues created: <#n list, or "draft only">
 Read: <docs/sections you used, so the conductor needn't>
 Questions: <or none>
 ```
+- Depot 6 data: read `godot/data/depot6/INDEX.md` first, then `sed -n` only the lines it points to; never read `tracks.json` whole. After changing depot6 JSON run `godot --headless --path godot -s res://tools/depot6_index.gd`.

@@ -1,5 +1,5 @@
 # Depot 6 track profile (#456): ONE routine for every track, old and new, so they look alike.
-#   ballasted: ballast strip + sleepers + two rails      flush: concrete bed + two rails (halls, wheelset, loco shed floor)
+#   ballasted: ballast strip + sleepers + two rails      flush: concrete bed + two rails (halls, loco shed floor)
 # railTop is the same everywhere (shells.json tracks.railTop) so wagons can stand on any track. No colliders except the
 # buffer stops and the two lever stands. Tracks that run into a hall: the part INSIDE goes into that hall's interior zone
 # (drawn only near the hall), the apron and everything else into zone "tracks".

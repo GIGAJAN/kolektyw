@@ -23,3 +23,4 @@ Detection of the player = **hearing** (noise) + **seeing** (visibility). Each is
 - The two HUD bars show the player's own levels (1–100) and a small tick for the detection threshold of the nearest bot that matters, so the player can *play* it without reading numbers. Minimal text: the number sits on the bar, no sentences.
 - Never change how bots walk (pathing is somebody else's task).
 - In the report, say in plain words how the detection works now and give a short table: situation → noise, visibility, and how far a guard notices you.
+- Depot 6 data: read `godot/data/depot6/INDEX.md` first, then `sed -n` only the lines it points to; never read `tracks.json` whole. After changing depot6 JSON run `godot --headless --path godot -s res://tools/depot6_index.gd`.

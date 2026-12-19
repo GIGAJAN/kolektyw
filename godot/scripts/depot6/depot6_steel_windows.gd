@@ -181,7 +181,7 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 		Depot6Facade._b(zone, s, a0 + board.position.x * pw, a0 + board.end.x * pw, y0 + board.position.y * ph, y0 + board.end.y * ph, -rc, -rc + bt, bcol)
 
 # Painted moonlight (#579): each lit pane (the bars and frame stay dark gaps) is projected along the moon direction from the glass
-# plane onto the hall floor and clipped to the hall interior. A flat unshaded alpha mesh, no real light: stealth light is untouched.
+# plane onto the hall floor and clipped to the hall interior. A flat unshaded additive mesh (#619: tuned to match the real moon strips of the saw roof), no real light: stealth light is untouched.
 static func _moon_patch(zone: Depot6Zone, s: Dictionary, w: Dictionary, SW: Dictionary, oc: float, cells: Array) -> void:
 	var MO: Dictionary = SW["moon"]
 	var d := Vector3(float(MO["dir"][0]), float(MO["dir"][1]), float(MO["dir"][2])).normalized()
@@ -205,8 +205,10 @@ static func _moon_patch(zone: Depot6Zone, s: Dictionary, w: Dictionary, SW: Dict
 		poly = _clip(poly, rect)
 		if poly.size() < 3:
 			continue
-		var cc := col
-		cc.a = float(MO["alpha"]) * float(c[4])
+		# ADDITIVE like real light: it brightens the floor and keeps its texture. The strength is folded into RGB
+		# (linear), alpha stays 1: an 8-bit vertex alpha this small would band in coarse steps (#619).
+		var lin := col.srgb_to_linear() * (float(MO["gain"]) * float(c[4]))
+		var cc := Color(lin.r, lin.g, lin.b, 1.0).linear_to_srgb()
 		for k in range(1, poly.size() - 1):
 			for pt in [poly[0], poly[k], poly[k + 1]]:
 				(g["v"] as Array).append(Vector3(pt.x, yf, pt.y))
@@ -385,12 +387,14 @@ static func flush(zone: Depot6Zone) -> void:
 		var mname: String = "WindowGlass_%d_%d" if meta == META_GLASS else ("MoonPatch_%d_%d" if meta == META_MOON else "GlassBlocks_%d_%d")
 		zone.custom_meshes.append({"mesh": mesh, "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": gv.size() / 3, "shadow": false, "name": mname % [roundi(centre.x), roundi(centre.z)]})
 
-# Painted moonlight: unshaded, alpha blended, never casts a shadow and gives no light.
+# Painted moonlight: unshaded, additive, never casts a shadow and gives no light.
 static func moon_material() -> StandardMaterial3D:
 	if _moon_mat == null:
 		_moon_mat = StandardMaterial3D.new()
 		_moon_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_moon_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_moon_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_moon_mat.no_depth_test = false
 		_moon_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_moon_mat.vertex_color_use_as_albedo = true
 		_moon_mat.vertex_color_is_srgb = true
