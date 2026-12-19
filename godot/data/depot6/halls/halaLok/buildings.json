@@ -1,0 +1,42 @@
+{
+  "ITEMS": [
+    {
+      "id": "halaLok",
+      "kind": "old",
+      "rect": {
+        "x0": -88,
+        "x1": -34,
+        "z0": 57.2,
+        "z1": 73.2
+      },
+      "label": "HALA LOKOMOTYW (obecna, obrócona), dach szedowy",
+      "roof": "saw",
+      "labelAt": [
+        -60,
+        58.9
+      ],
+      "doors": [
+        [
+          -88,
+          63.4,
+          -88,
+          64.6
+        ],
+        [
+          -34,
+          58.25,
+          -34,
+          62.75,
+          "gate"
+        ],
+        [
+          -34,
+          65.25,
+          -34,
+          69.75,
+          "gate"
+        ]
+      ]
+    }
+  ]
+}

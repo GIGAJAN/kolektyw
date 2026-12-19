@@ -2,7 +2,7 @@
 
 Regenerate: `godot --headless --path godot -s res://tools/depot6_index.gd` (the test `depot6_index_test.gd` fails when this page is stale).
 Coordinates: x west→east, z south→north, y up, metres, rounded to 0.1. `Lnnn` = line in that file: read only that part with `sed -n`.
-`in X` = the centre lies inside building X (buildings.json ITEMS). Track points are never listed: only count, start→end.
+`in X` = the centre lies inside building X (ITEMS of every buildings.json). Track points are never listed: only count, start→end.
 
 ## areas.json (992 lines)
 AREAS@1 L14 · CHANGES@140 L18 · CROSSINGS@160 L1 · FENCES@166 L2 · GAME_NOTES@321 L7 · LOGISTICS@330 L9 · NOTES@341 L16 · PATHS@478 L4 · PIPES@532 L5
@@ -35,80 +35,70 @@ ROADS@599 L19 · TREES@877 L19 · VEHICLES@955 L3
 - lorryOut2 · L981 · x 34.7…37.2 · z 120.5…129
 - lorryWorks · L958 · x 20…22.5 · z 112…120.5 · in parkCiez
 
-## buildings.json (1523 lines)
-BACK@1 D5 · BRIDGE@141 D2 · CHIMNEYS@170 L2 · ITEMS@182 L68 · ROOMS@1496 L7 · TANKS@1505 L3
+## buildings.json (983 lines)
+BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L68 · ROOMS@948 L7 · TANKS@957 L3 · _parts@974 L6
 ### BRIDGE (2)
-- stairsN · L151 · x 30.6…32.4 · z 21…30
-- stairsS · L160 · x 22.6…30.6 · z -7…-5.2 · in peron
-### ITEMS (68)
-- biuro · L881 · new/BIURO ZAKŁADU · x -95.5…-63.5 · z 140.5…152.5
-- budka · L1430 · oldObj/budka · x 33.5…38.5 · z -12…-8
-- budkaWag · L1105 · new/budka · x 61.5…66.5 · z 29…33.5
-- bund · L1041 · bund/zbiorniki oleju napędowego … · x -8…24 · z 134…152
-- dworzec · L1378 · oldObj/dworzec · x -12.3…12.3 · z -13…-5
-- dystr · L1028 · oldObj · x 2…3.4 · z 125.6…126.8
-- g1_0 · L1226 · new · x 40…43 · z 57.7…63.2
-- g1_1 · L1237 · new · x 43…46 · z 57.7…63.2
-- g1_2 · L1248 · new · x 46…49 · z 57.7…63.2
-- g1_3 · L1259 · new · x 49…52 · z 57.7…63.2
-- g1_4 · L1270 · new · x 52…55 · z 57.7…63.2
-- g1_5 · L1281 · new · x 55…58 · z 57.7…63.2
-- g1_6 · L1292 · new · x 58…61 · z 57.7…63.2
-- g1_7 · L1303 · new · x 61…64 · z 57.7…63.2
-- g1_8 · L1314 · new · x 64…67 · z 57.7…63.2
-- g1_9 · L1325 · new · x 67…70 · z 57.7…63.2
-- g2_0 · L1127 · new · x 40…43 · z 71.3…76.7
-- g2_1 · L1138 · new · x 43…46 · z 71.3…76.7
-- g2_2 · L1149 · new · x 46…49 · z 71.3…76.7
-- g2_3 · L1160 · new · x 49…52 · z 71.3…76.7
-- g2_4 · L1171 · new · x 52…55 · z 71.3…76.7
-- g2_5 · L1182 · new · x 55…58 · z 71.3…76.7
-- g2b_0 · L1193 · new · x 61…64 · z 71.3…76.7
-- g2b_1 · L1204 · new · x 64…67 · z 71.3…76.7
-- g2b_2 · L1215 · new · x 67…70 · z 71.3…76.7
-- garMur · L1336 · oldObj/garaże · x 86…92 · z 59.7…74.7
-- garaz · L949 · new/garaż zakładowy · x -20…-6 · z 112…125.5
-- halaLok · L295 · old/HALA LOKOMOTYW (obecna, obr… · x -88…-34 · z 57.2…73.2
-- halaWag · L512 · hall/HALA WAGONOWA, dach szedowy · x -88…-34 · z 31.5…52.3
-- kantor · L681 · oldObj/biuro kierownika · x -5…8 · z 88.5…98.5
-- kontenery · L990 · oldObj/kontenery (obecne) · x -1…6 · z 114…117 · in placZlomu
-- kotlownia · L666 · oldObj/kotłownia · x -3…6 · z 78…85
-- kuznia · L237 · hall/kuźnia, · x -42…-24 · z 73.2…91.2
-- lakiernia · L563 · hall/LAKIERNIA (ściana ogniowa, … · x -88…-34 · z 23…31.5
-- lokomotywownia · L1446 · new/LOKOMOTYWOWNIA · x 56…96 · z -28…-9.5
-- magFarb · L609 · new/magazyn · x -66…-59 · z 14.5…21
-- magMat · L754 · new/magazyn · x 18…25 · z 79…98
-- magazyn · L1068 · oldObj/magazyn (obecny, przesunięt… · x 67…95 · z 32…44.5
-- nastawnia · L1401 · oldObj/nastawnia · x -90…-84 · z -14…-8
-- odlewnia · L825 · new/ODLEWNIA · x -46…-22 · z 109…140
-- parkCiez · L1002 · lot/parking · x 17…25 · z 110…126
-- parkOs · L938 · lot/parking · x -56.5…-51 · z 147…153.5
-- parkUAZ · L717 · lot/parking UAZ · x 18…25 · z 46…54
-- peron · L1347 · platform/peron (+16 m na wschód) · x -35…33.5 · z -7.2…-1.7
-- piasek · L859 · lot/zasieki piasku · x -50…-41 · z 147…153
-- piaskownica · L1486 · new/piaskownica · x 80…88 · z -30…-24 · in lokomotywownia
-- placKol · L783 · lot/plac zestawów kołowych · x -88…-66 · z 112…136.5 · in wiata
-- placWoz · L644 · lot/plac wózków · x -4…7 · z 45.5…58
-- placZlomu · L975 · lot/plac złomu · x -3…8 · z 112…125
-- pompownia · L1017 · new/pompownia · x 17…22 · z 128…132.5
-- portiernia · L706 · new/portiernia · x 19…23 · z 38…42
-- przybudowka · L185 · old/przybudówka (obecna) · x -88…-42 · z 95.2…100.2
-- rampa · L1093 · dock/rampa · x 78…95 · z 27.9…32
-- sklBlach · L870 · lot/skład blach · x -39…-28 · z 147…153
-- sklSzyn · L633 · lot/skład szyn (stojaki 28 m, r… · x -4…24 · z 20.5…24.5
-- skrzydlo · L1390 · oldObj/skrzydło dworca · x -4.5…4.5 · z -18…-13
-- socjal · L276 · hall/pom. socjalne · x -42…-31 · z 91.2…97.2
-- sprez · L814 · new/sprężarkownia · x -54…-48 · z 112…118
-- stolowka · L728 · new/stołówka · x 18…25 · z 58…73
-- table · L593 · table/PRZESUWNICA 26 m · x -32…-6 · z 14.3…71.5
-- tankH · L1056 · tank · x -5…9 · z 135.5…138.5 · in bund
-- trafo · L621 · oldObj/stacja · x -50…-44 · z 14.5…20
-- waga · L1116 · scale/waga wagonowa · x 63…75 · z 24.6…27.4
-- warsztaty · L205 · old/warsztaty, dach „piła” (obe… · x -88…-42 · z 73.2…95.2
-- wegiel · L655 · oldObj/skład węgla · x -3…7 · z 66…76
-- wiata · L798 · oldObj/wiata kół · x -86…-70 · z 115…131 · in placKol
-- wieza · L1413 · oldObj/wieża ciśnień · x -52.5…-47.5 · z -19.5…-14.5
-- zaplecze · L333 · hall · x -88…-34 · z 52.3…57.2
+- stairsN · L12 · x 30.6…32.4 · z 21…30
+- stairsS · L21 · x 22.6…30.6 · z -7…-5.2 · in peron
+### ITEMS (58)
+- biuro · L333 · new/BIURO ZAKŁADU · x -95.5…-63.5 · z 140.5…152.5
+- budka · L882 · oldObj/budka · x 33.5…38.5 · z -12…-8
+- budkaWag · L557 · new/budka · x 61.5…66.5 · z 29…33.5
+- bund · L493 · bund/zbiorniki oleju napędowego … · x -8…24 · z 134…152
+- dworzec · L830 · oldObj/dworzec · x -12.3…12.3 · z -13…-5
+- dystr · L480 · oldObj · x 2…3.4 · z 125.6…126.8
+- g1_0 · L678 · new · x 40…43 · z 57.7…63.2
+- g1_1 · L689 · new · x 43…46 · z 57.7…63.2
+- g1_2 · L700 · new · x 46…49 · z 57.7…63.2
+- g1_3 · L711 · new · x 49…52 · z 57.7…63.2
+- g1_4 · L722 · new · x 52…55 · z 57.7…63.2
+- g1_5 · L733 · new · x 55…58 · z 57.7…63.2
+- g1_6 · L744 · new · x 58…61 · z 57.7…63.2
+- g1_7 · L755 · new · x 61…64 · z 57.7…63.2
+- g1_8 · L766 · new · x 64…67 · z 57.7…63.2
+- g1_9 · L777 · new · x 67…70 · z 57.7…63.2
+- g2_0 · L579 · new · x 40…43 · z 71.3…76.7
+- g2_1 · L590 · new · x 43…46 · z 71.3…76.7
+- g2_2 · L601 · new · x 46…49 · z 71.3…76.7
+- g2_3 · L612 · new · x 49…52 · z 71.3…76.7
+- g2_4 · L623 · new · x 52…55 · z 71.3…76.7
+- g2_5 · L634 · new · x 55…58 · z 71.3…76.7
+- g2b_0 · L645 · new · x 61…64 · z 71.3…76.7
+- g2b_1 · L656 · new · x 64…67 · z 71.3…76.7
+- g2b_2 · L667 · new · x 67…70 · z 71.3…76.7
+- garMur · L788 · oldObj/garaże · x 86…92 · z 59.7…74.7
+- garaz · L401 · new/garaż zakładowy · x -20…-6 · z 112…125.5
+- kantor · L158 · oldObj/biuro kierownika · x -5…8 · z 88.5…98.5
+- kontenery · L442 · oldObj/kontenery (obecne) · x -1…6 · z 114…117 · in placZlomu
+- kotlownia · L143 · oldObj/kotłownia · x -3…6 · z 78…85
+- lokomotywownia · L898 · new/LOKOMOTYWOWNIA · x 56…96 · z -28…-9.5
+- magFarb · L86 · new/magazyn · x -66…-59 · z 14.5…21
+- magMat · L231 · new/magazyn · x 18…25 · z 79…98
+- magazyn · L520 · oldObj/magazyn (obecny, przesunięt… · x 67…95 · z 32…44.5
+- nastawnia · L853 · oldObj/nastawnia · x -90…-84 · z -14…-8
+- odlewnia · L277 · new/ODLEWNIA · x -46…-22 · z 109…140
+- parkCiez · L454 · lot/parking · x 17…25 · z 110…126
+- parkOs · L390 · lot/parking · x -56.5…-51 · z 147…153.5
+- parkUAZ · L194 · lot/parking UAZ · x 18…25 · z 46…54
+- peron · L799 · platform/peron (+16 m na wschód) · x -35…33.5 · z -7.2…-1.7
+- piasek · L311 · lot/zasieki piasku · x -50…-41 · z 147…153
+- piaskownica · L938 · new/piaskownica · x 80…88 · z -30…-24 · in lokomotywownia
+- placWoz · L121 · lot/plac wózków · x -4…7 · z 45.5…58
+- placZlomu · L427 · lot/plac złomu · x -3…8 · z 112…125
+- pompownia · L469 · new/pompownia · x 17…22 · z 128…132.5
+- portiernia · L183 · new/portiernia · x 19…23 · z 38…42
+- rampa · L545 · dock/rampa · x 78…95 · z 27.9…32
+- sklBlach · L322 · lot/skład blach · x -39…-28 · z 147…153
+- sklSzyn · L110 · lot/skład szyn (stojaki 28 m, r… · x -4…24 · z 20.5…24.5
+- skrzydlo · L842 · oldObj/skrzydło dworca · x -4.5…4.5 · z -18…-13
+- sprez · L266 · new/sprężarkownia · x -54…-48 · z 112…118
+- stolowka · L205 · new/stołówka · x 18…25 · z 58…73
+- table · L70 · table/PRZESUWNICA 26 m · x -32…-6 · z 14.3…71.5
+- tankH · L508 · tank · x -5…9 · z 135.5…138.5 · in bund
+- trafo · L98 · oldObj/stacja · x -50…-44 · z 14.5…20
+- waga · L568 · scale/waga wagonowa · x 63…75 · z 24.6…27.4
+- wegiel · L132 · oldObj/skład węgla · x -3…7 · z 66…76
+- wieza · L865 · oldObj/wieża ciśnień · x -52.5…-47.5 · z -19.5…-14.5
 
 ## character.json (41 lines)
 _comment@1 "Depot 6 'charac…" · mapResolution@2 0.5 · margin@3 4 · profiles@4 D8 · buildings@14 D18 · indoorKinds@23 L4 · sources@24 L4
@@ -134,70 +124,159 @@ coal@11 D7 · oil@12 D9 · puddle@13 D9 · fenceGate@14 D2 · shader@15 D25
 ## guards.json (71 lines)
 _comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 2 · night@4 true · _night@5 "true = torch on…" · tuning@6 D18 · guards@26 L2
 
-## interiors.json (224 lines)
-_comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@3 0.5 · headroom@4 0.8 · keepOut@4 D7 · defs@5 D21 · mercury@28 D7 · halls@29 D5
-### halls (5)
-- halaLok · L81 · x -88…-34 · z 57.2…73.2 · roofY 9.8
-- halaWag · L31 · x -88…-34 · z 31.5…52.3 · roofY 9.8
-- lakiernia · L126 · x -88…-34 · z 23…31.5 · roofY 9.8
-- odlewnia · L162 · x -46…-22 · z 109…140
-- sprez · L203 · x -54…-48 · z 112…118
+## halls/halaLok/buildings.json (42 lines)
+ITEMS@1 L1
+### ITEMS (1)
+- halaLok · L4 · old/HALA LOKOMOTYW (obecna, obr… · x -88…-34 · z 57.2…73.2
+
+## halls/halaLok/interiors.json (394 lines)
+halls@1 D1
+
+## halls/halaLok/levels.json (53 lines)
+ELEVATED@1 L2 · LADDERS@25 L1 · STAIRS_UP@38 L1
+### ELEVATED (2)
+- pomLok · L4 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
+- suwLok · L15 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
+### LADDERS (1)
+- drLok · L28 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
+### STAIRS_UP (1)
+- stLok · L41 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
+
+## halls/halaLok/loot.json (70 lines)
+depot6@1 L6
+
+## halls/halaWag/buildings.json (55 lines)
+ITEMS@1 L1
+### ITEMS (1)
+- halaWag · L4 · hall/HALA WAGONOWA, dach szedowy · x -88…-34 · z 31.5…52.3
+
+## halls/halaWag/interiors.json (410 lines)
+halls@1 D1
+
+## halls/halaWag/levels.json (80 lines)
+ELEVATED@1 L3 · LADDERS@40 L1 · STAIRS_UP@53 L2
+### ELEVATED (3)
+- pomWag1 · L4 · pomost · x -78…-40 · z 36.9…40.1 · h 3.8 · in halaWag
+- pomWag2 · L15 · pomost · x -78…-40 · z 43.9…47.1 · h 3.8 · in halaWag
+- suwWag · L26 · x -88…-34 · z 51.5…52.3 · h 8 · in halaWag
+### LADDERS (1)
+- drWag · L43 · x -87.5…-86.7 · z 50.7…51.5 · to 8 · in halaWag
+### STAIRS_UP (2)
+- stWag1 · L56 · x -84…-78 · z 37.6…39.4 · to 3.8 · in halaWag
+- stWag2 · L68 · x -84…-78 · z 44.6…46.4 · to 3.8 · in halaWag
+
+## halls/halaWag/loot.json (58 lines)
+depot6@1 L5
+
+## halls/kuznia/buildings.json (62 lines)
+ITEMS@1 L2
+### ITEMS (2)
+- kuznia · L4 · hall/kuźnia, · x -42…-24 · z 73.2…91.2
+- socjal · L43 · hall/pom. socjalne · x -42…-31 · z 91.2…97.2
+
+## halls/kuznia/interiors.json (3 lines)
+halls@1 D0
+
+## halls/kuznia/loot.json (37 lines)
+depot6@1 L3
+
+## halls/lakiernia/buildings.json (34 lines)
+ITEMS@1 L1
+### ITEMS (1)
+- lakiernia · L4 · hall/LAKIERNIA (ściana ogniowa, … · x -88…-34 · z 23…31.5
+
+## halls/lakiernia/interiors.json (433 lines)
+halls@1 D1
+
+## halls/lakiernia/levels.json (53 lines)
+ELEVATED@1 L2 · LADDERS@25 L1 · STAIRS_UP@38 L1
+### ELEVATED (2)
+- pomLakN · L15 · x -76…-40 · z 29.9…31.1 · h 3 · in lakiernia
+- pomLakS · L4 · pomost lakierniczy · x -76…-40 · z 23.3…26.1 · h 3 · in lakiernia
+### LADDERS (1)
+- drLak · L28 · x -76.8…-76 · z 30.2…31 · to 3 · in lakiernia
+### STAIRS_UP (1)
+- stLak · L41 · x -82…-76 · z 23.4…25.2 · to 3 · in lakiernia
+
+## halls/lakiernia/loot.json (37 lines)
+depot6@1 L3
+
+## halls/tyly/buildings.json (323 lines)
+ITEMS@1 L1 · BACK@182 D5
+### ITEMS (1)
+- zaplecze · L4 · hall · x -88…-34 · z 52.3…57.2
+
+## halls/tyly/levels.json (33 lines)
+ELEVATED@1 L1 · STAIRS_UP@18 L1
+### ELEVATED (1)
+- antZap · L4 · x -60…-34 · z 52.3…57.2 · h 4 · in zaplecze
+### STAIRS_UP (1)
+- stZap · L21 · x -43.6…-38.4 · z 52.6…53.8 · to 4 · in zaplecze
+
+## halls/warsztaty/buildings.json (87 lines)
+ITEMS@1 L4
+### ITEMS (4)
+- placKol · L56 · lot/plac zestawów kołowych · x -88…-66 · z 112…136.5 · in wiata
+- przybudowka · L4 · old/przybudówka (obecna) · x -88…-42 · z 95.2…100.2
+- warsztaty · L24 · old/warsztaty, dach „piła” (obe… · x -88…-42 · z 73.2…95.2
+- wiata · L71 · oldObj/wiata kół · x -86…-70 · z 115…131 · in placKol
+
+## halls/warsztaty/interiors.json (3 lines)
+halls@1 D0
+
+## halls/warsztaty/levels.json (29 lines)
+ELEVATED@1 L1 · STAIRS_UP@14 L1
+### ELEVATED (1)
+- antWar · L4 · antresola: narzędziownia · x -88…-70 · z 88.2…94.7 · h 3.5 · in warsztaty
+### STAIRS_UP (1)
+- stWar · L17 · x -70…-64.5 · z 92.7…94.5 · to 3.5 · in warsztaty
+
+## halls/warsztaty/loot.json (46 lines)
+depot6@1 L4
+
+## interiors.json (618 lines)
+_comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D7 · halls@185 D5 · _parts@610 L5
+### halls (2)
+- odlewnia · L190 · x -46…-22 · z 109…140
+- sprez · L466 · x -54…-48 · z 112…118
 
 ## lamps.json (35 lines)
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D7 · flicker@5 D5 · platform@6 D3 · lamps@17 L15
 
-## levels.json (519 lines)
-ELEVATED@1 L20 · FIRE_WALLS@220 L1 · LADDERS@235 L10 · STAIRS_UP@343 L10 · UNDER@450 D2 · VERTICAL@495 L7 · WAGONS@504 L2
-### ELEVATED (20)
-- antMag · L189 · x 18.5…24.5 · z 80…88 · h 3 · in magMat
-- antWar · L100 · antresola: narzędziownia · x -88…-70 · z 88.2…94.7 · h 3.5 · in warsztaty
-- antZap · L63 · x -60…-34 · z 52.3…57.2 · h 4 · in zaplecze
-- biuroP1 · L211 · x -92.6…-67.1 · z 140.9…152.1 · h 3.3 · in biuro
-- biuroP2 · L216 · x -92.6…-67.1 · z 140.9…152.1 · h 6.6 · in biuro
-- dachZb · L167 · kładka po dachach zbiorników · x -6…16 · z 143.4…144.6 · h 10 · in bund
-- estCiep · L133 · estakada ciepłociągu · x -24…-3 · z 80.9…82.1 · h 5
-- estPow · L144 · x -51.6…-50.4 · z 99…112 · h 5.5
-- galWeg · L155 · x 1.2…2.8 · z 74…79.5 · h 7
-- nalewak · L178 · x 16…17 · z 127…132.5 · h 3.4
-- pomLakN · L89 · x -76…-40 · z 29.9…31.1 · h 3 · in lakiernia
-- pomLakS · L78 · pomost lakierniczy · x -76…-40 · z 23.3…26.1 · h 3 · in lakiernia
-- pomLok · L41 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
-- pomPiask · L200 · pomost piaskowania · x 64…92 · z -17.3…-14.7 · h 3.5 · in lokomotywownia
-- pomWag1 · L4 · pomost · x -78…-40 · z 36.9…40.1 · h 3.8 · in halaWag
-- pomWag2 · L15 · pomost · x -78…-40 · z 43.9…47.1 · h 3.8 · in halaWag
-- suwLok · L52 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
-- suwOdl · L122 · x -45.6…-44.8 · z 112…139 · h 7 · in odlewnia
-- suwWag · L26 · x -88…-34 · z 51.5…52.3 · h 8 · in halaWag
-- zasyp · L111 · pomost zasypowy · x -31…-23 · z 137…139 · h 6 · in odlewnia
-### LADDERS (10)
-- drCiep · L282 · x -4.4…-3.6 · z 80.1…80.9 · to 5
-- drLak · L260 · x -76.8…-76 · z 30.2…31 · to 3 · in lakiernia
-- drLok · L249 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
-- drNal · L313 · x 16…17 · z 126.2…127 · to 3.4
-- drOdl · L271 · x -44.8…-44 · z 112.2…113 · to 7 · in odlewnia
-- drPiask · L323 · x 92…92.8 · z -16.4…-15.6 · to 3.5 · in lokomotywownia
-- drPow · L292 · x -50.4…-49.6 · z 104…104.8 · to 5.5
-- drWag · L238 · x -87.5…-86.7 · z 50.7…51.5 · to 8 · in halaWag
-- drWeg · L334 · x 1.6…2.4 · z 73.2…74 · to 7 · in wegiel
-- drZb · L302 · x -6.8…-6 · z 143.6…144.4 · to 10 · in bund
-### STAIRS_UP (10)
-- stBiuro1 · L441 · x -91.2…-86.2 · z 149.5…150.7 · to 3.3 · in biuro
-- stBiuro2 · L446 · x -91.2…-86.2 · z 150.9…152.1 · to 6.6 · in biuro
-- stLak · L382 · x -82…-76 · z 23.4…25.2 · to 3 · in lakiernia
-- stLok · L370 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
-- stMag · L417 · x 18.5…20.3 · z 88…92 · to 3 · in magMat
-- stWag1 · L346 · x -84…-78 · z 37.6…39.4 · to 3.8 · in halaWag
-- stWag2 · L358 · x -84…-78 · z 44.6…46.4 · to 3.8 · in halaWag
-- stWar · L394 · x -70…-64.5 · z 92.7…94.5 · to 3.5 · in warsztaty
-- stZap · L429 · x -43.6…-38.4 · z 52.6…53.8 · to 4 · in zaplecze
-- stZasyp · L406 · x -23…-14.5 · z 137.2…139 · to 6
+## levels.json (409 lines)
+ELEVATED@1 L20 · FIRE_WALLS@164 L1 · LADDERS@179 L10 · STAIRS_UP@263 L10 · UNDER@333 D2 · VERTICAL@378 L7 · WAGONS@387 L2 · _parts@401 L5
+### ELEVATED (11)
+- antMag · L109 · x 18.5…24.5 · z 80…88 · h 3 · in magMat
+- biuroP1 · L131 · x -92.6…-67.1 · z 140.9…152.1 · h 3.3 · in biuro
+- biuroP2 · L148 · x -92.6…-67.1 · z 140.9…152.1 · h 6.6 · in biuro
+- dachZb · L87 · kładka po dachach zbiorników · x -6…16 · z 143.4…144.6 · h 10 · in bund
+- estCiep · L53 · estakada ciepłociągu · x -24…-3 · z 80.9…82.1 · h 5
+- estPow · L64 · x -51.6…-50.4 · z 99…112 · h 5.5
+- galWeg · L75 · x 1.2…2.8 · z 74…79.5 · h 7
+- nalewak · L98 · x 16…17 · z 127…132.5 · h 3.4
+- pomPiask · L120 · pomost piaskowania · x 64…92 · z -17.3…-14.7 · h 3.5 · in lokomotywownia
+- suwOdl · L42 · x -45.6…-44.8 · z 112…139 · h 7 · in odlewnia
+- zasyp · L31 · pomost zasypowy · x -31…-23 · z 137…139 · h 6 · in odlewnia
+### LADDERS (7)
+- drCiep · L202 · x -4.4…-3.6 · z 80.1…80.9 · to 5
+- drNal · L233 · x 16…17 · z 126.2…127 · to 3.4
+- drOdl · L191 · x -44.8…-44 · z 112.2…113 · to 7 · in odlewnia
+- drPiask · L243 · x 92…92.8 · z -16.4…-15.6 · to 3.5 · in lokomotywownia
+- drPow · L212 · x -50.4…-49.6 · z 104…104.8 · to 5.5
+- drWeg · L254 · x 1.6…2.4 · z 73.2…74 · to 7 · in wegiel
+- drZb · L222 · x -6.8…-6 · z 143.6…144.4 · to 10 · in bund
+### STAIRS_UP (4)
+- stBiuro1 · L307 · x -91.2…-86.2 · z 149.5…150.7 · to 3.3 · in biuro
+- stBiuro2 · L320 · x -91.2…-86.2 · z 150.9…152.1 · to 6.6 · in biuro
+- stMag · L292 · x 18.5…20.3 · z 88…92 · to 3 · in magMat
+- stZasyp · L281 · x -23…-14.5 · z 137.2…139 · to 6
 ### UNDER (3)
-- tunel · L454 · tunel −2,5 m · x -43.6…-42 · z 34…77.2 · in zaplecze
-- zejWar · L483 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
-- zejZap · L471 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
+- tunel · L337 · tunel −2,5 m · x -43.6…-42 · z 34…77.2 · in zaplecze
+- zejWar · L366 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
+- zejZap · L354 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (32 lines)
-depot6@1 L28
+## loot.json (149 lines)
+depot6@1 L28 · _parts@141 L5
 
 ## material_allowlist.json (11 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L2 · materials@4 L0 · why@5 D3

@@ -1,4 +1,4 @@
-# Builds the short index page of godot/data/depot6/*.json (#613): ids, file:line, position, floor, which building.
+# Builds the short index page of godot/data/depot6/**/*.json (#613): ids, file:line, position, floor, which building.
 # Workers read INDEX.md instead of 20k lines of JSON. Generic on purpose: reads every *.json in the folder
 # (#605 splits them per hall) and skips shapes it doesn't know. Deterministic: sorted, 0.1 m, no timestamps.
 extends RefCounted
@@ -180,14 +180,31 @@ static func _scalar(v: Variant) -> String:
 # Building footprints (buildings.json ITEMS rects) for "contained in".
 static func _footprints(files: Dictionary) -> Array:
 	var res: Array = []
-	var b: Variant = files.get("buildings.json")
-	if b is Dictionary and (b as Dictionary).get("ITEMS") is Array:
+	# Every buildings.json counts: the top one and the per-hall parts in halls/<hall>/ (#605).
+	for n in files.keys():
+		if not str(n).get_file() == "buildings.json":
+			continue
+		var b: Variant = files[n]
+		if not (b is Dictionary and (b as Dictionary).get("ITEMS") is Array):
+			continue
 		for it in b.ITEMS:
 			if it is Dictionary and it.get("id") is String and it.get("rect") is Dictionary:
 				var e := extent(it)
 				if e.x.size() == 2 and e.z.size() == 2:
 					res.append({"id": it.id, "x": e.x, "z": e.z, "a": (e.x[1] - e.x[0]) * (e.z[1] - e.z[0])})
+	res.sort_custom(func(a, b): return a.id < b.id)
 	return res
+
+# All *.json under DIR, sub-folders too (halls/<hall>/*.json since #605), as paths relative to DIR.
+static func _json_files(rel: String) -> Array[String]:
+	var out: Array[String] = []
+	var dir := DIR if rel == "" else "%s/%s" % [DIR, rel]
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".json"):
+			out.append(f if rel == "" else "%s/%s" % [rel, f])
+	for sub in DirAccess.get_directories_at(dir):
+		out.append_array(_json_files(sub if rel == "" else "%s/%s" % [rel, sub]))
+	return out
 
 static func _container(self_id: String, e: Dictionary, fps: Array) -> String:
 	if e.x.size() < 2 or e.z.size() < 2:
@@ -252,10 +269,7 @@ static func _keys_block(text: String, data: Variant) -> Array[String]:
 	return lines
 
 static func generate() -> String:
-	var names: Array[String] = []
-	for f in DirAccess.get_files_at(DIR):
-		if f.ends_with(".json"):
-			names.append(f)
+	var names := _json_files("")
 	names.sort()
 	var files := {}
 	var texts := {}
@@ -268,7 +282,7 @@ static func generate() -> String:
 	o.append("")
 	o.append("Regenerate: `godot --headless --path godot -s res://tools/depot6_index.gd` (the test `depot6_index_test.gd` fails when this page is stale).")
 	o.append("Coordinates: x west→east, z south→north, y up, metres, rounded to 0.1. `Lnnn` = line in that file: read only that part with `sed -n`.")
-	o.append("`in X` = the centre lies inside building X (buildings.json ITEMS). Track points are never listed: only count, start→end.")
+	o.append("`in X` = the centre lies inside building X (ITEMS of every buildings.json). Track points are never listed: only count, start→end.")
 	for n in names:
 		var data: Variant = files[n]
 		var text: String = texts[n]
