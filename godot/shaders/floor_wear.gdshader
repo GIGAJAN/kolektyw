@@ -1,183 +1,241 @@
-// Hall floor wear (#488): a calm poured-concrete tile mapped in WORLD space plus the dirt added BY POSITION, so the
-// stains differ everywhere and nothing repeats every 4 m. Layers: macro tone, dust drifts, worn patches (aggregate
-// speckle), faded oil, rust run-off (sparse, from a cell grid), faint soot. Stain coordinates are snapped to the texel
-// grid (40 px/m) so their edges are hard pixels like the tile. All numbers are uniforms, written by tools/bake_js_ground.gd
-// from data/wear_layers.json ("floor"); `wear` (0.5 / 1 / 1.6) scales every strength for the light/base/heavy grime steps.
+// Hall floor (#488, #616): a poured concrete floor drawn entirely in the shader for the WHOLE hall (one object per hall cell: its
+// bounds + seed come from Depot6Merge, see obj_proc.gdshaderinc). No texture, no tile, no repeat. By the shape of the hall and the place:
+//   - bays of DIFFERENT sizes (irregular_cells: rows of unequal height, every row shifted), joints of three kinds per bay: hairline,
+//     sawn, or cracked open and filled with tar; some bays are newer concrete (paler, cleaner);
+//   - worn smooth lanes along the long axis of the hall (where people and carts walk): paler, polished, little pitting;
+//   - oil soaked in big ragged stains along those lanes (where locos stand) and wherever the place character map says oil (G);
+//   - damp patches with a pale tide ring in some bays (roof leaks, skylights), crude pothole repairs (darker cement, tar rim), tar blobs;
+//   - 2-3 long cracks that run across many bays; dirt along the walls and in the corners; slow light / dark areas over the whole floor.
+// Masks are quantised hard steps with ragged texel edges (40 px/m), fine detail comes last. `wear` (0.5 / 1 / 1.6) scales the dirt.
+// Numbers: data/wear_layers.json "floor", written into materials/js/js_floor*.tres by tools/bake_js_ground.gd; colours are palette names.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/obj_proc.gdshaderinc"
 
-uniform sampler2D base_tex : source_color, filter_nearest_mipmap, repeat_enable;
-uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
-uniform float tile_m = 4.0;
-uniform float texels_per_m = 40.0;
 uniform float wear = 1.0;
 uniform float roughness = 0.9;
 uniform float specular = 0.2;
-uniform float macro_scale = 9.0;
-uniform float macro_amount = 0.07;
-uniform float macro_warm = 0.03;
-uniform float dust_scale = 26.0;
-uniform float dust_threshold = 0.5;
-uniform float dust_soft = 0.22;
-uniform float dust_strength = 0.35;
-uniform vec4 dust_color : source_color = vec4(0.55, 0.54, 0.5, 1.0);
-uniform float dust_roughness = 0.05;
-uniform float worn_scale = 11.0;
-uniform float worn_threshold = 0.62;
-uniform float worn_soft = 0.08;
-uniform float worn_speckle = 0.2;
-uniform float oil_cell_m = 4.0;
-uniform float oil_chance = 0.3;
-uniform float oil_min_m = 0.4;
-uniform float oil_max_m = 1.1;
-uniform float oil_wobble = 0.25;
-uniform float oil_soft = 0.35;
-uniform float oil_strength = 0.45;
-uniform vec4 oil_color : source_color = vec4(0.24, 0.24, 0.23, 1.0);
-uniform float oil_ring = 0.25;
-uniform float oil_roughness = -0.08;
-uniform float rust_cell_m = 3.0;
-uniform float rust_chance = 0.25;
-uniform float rust_blob_m = 0.18;
-uniform float rust_streak_min = 0.3;
-uniform float rust_streak_max = 1.2;
-uniform float rust_streak_width_m = 0.1;
-uniform float rust_strength = 0.5;
-uniform vec4 rust_color : source_color = vec4(0.35, 0.23, 0.15, 1.0);
-uniform vec4 rust_bright_color : source_color = vec4(0.53, 0.32, 0.17, 1.0);
-uniform float soot_scale = 5.0;
-uniform float soot_strength = 0.12;
-uniform vec4 soot_color : source_color = vec4(0.1, 0.1, 0.09, 1.0);
-
-uniform float eroded_scale = 5.0;
-uniform float eroded_threshold = 0.5;
-uniform float eroded_soft = 0.05;
-uniform float eroded_dark = 0.3;
-uniform float eroded_stone = 0.55;
-uniform float eroded_pit = 0.5;
-uniform float eroded_stone_chance = 0.22;
-uniform float eroded_pit_chance = 0.2;
-uniform float eroded_lip = 0.5;
-uniform float eroded_lip_width = 0.035;
-uniform float eroded_roughness = 0.1;
-uniform vec4 eroded_stone_color : source_color = vec4(0.56, 0.55, 0.52, 1.0);
-uniform vec4 eroded_pit_color : source_color = vec4(0.24, 0.24, 0.23, 1.0);
-uniform vec4 eroded_lip_color : source_color = vec4(0.64, 0.63, 0.6, 1.0);
-uniform float wash_scale = 14.0;
-uniform float wash_strength = 0.5;
-uniform float wash_rust = 0.35;
-uniform vec4 wash_color : source_color = vec4(0.36, 0.33, 0.26, 1.0);
-uniform vec4 wash_rust_color : source_color = vec4(0.35, 0.23, 0.15, 1.0);
-
-varying vec3 w_pos;
-
-float hash12(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
+uniform vec4 fl_base : source_color = vec4(0.37, 0.36, 0.34, 1.0);
+uniform vec4 fl_new : source_color = vec4(0.56, 0.55, 0.52, 1.0);
+uniform vec4 fl_tar : source_color = vec4(0.16, 0.16, 0.15, 1.0);
+uniform vec4 fl_oil : source_color = vec4(0.1, 0.09, 0.08, 1.0);
+uniform vec4 fl_damp : source_color = vec4(0.31, 0.35, 0.23, 1.0);
+uniform vec4 fl_dust : source_color = vec4(0.48, 0.47, 0.44, 1.0);
+uniform vec4 fl_soot : source_color = vec4(0.18, 0.16, 0.15, 1.0);
+uniform vec4 fl_rust : source_color = vec4(0.35, 0.23, 0.15, 1.0);
+uniform float bay_w = 5.6;        // bay size (m), spread of width / height
+uniform float bay_h = 4.6;
+uniform float bay_jit_w = 0.7;
+uniform float bay_jit_h = 0.5;
+uniform float bay_tone = 0.06;    // tone swing between bays
+uniform float bay_new = 0.12;     // share of newer bays
+uniform float joint_str = 0.2;    // darkening of a hairline joint
+uniform float tar_joint = 0.28;   // share of bays whose joints are cracked open and tar-filled
+uniform float lane_count = 3.0;   // worn lanes along the long axis
+uniform float lane_w = 1.0;       // mean half width (m)
+uniform float lane_str = 0.14;    // lighter, polished
+uniform float oil_count = 6.0;    // big oil stains along the lanes
+uniform float oil_r = 1.7;        // mean radius (m)
+uniform float oil_str = 0.7;
+uniform float damp_chance = 0.24; // share of bays with a damp patch (x wear)
+uniform float damp_str = 0.5;
+uniform float patch_chance = 0.2; // share of bays with a pothole repair (x wear)
+uniform float crack_n = 3.0;      // long cracks across the hall
+uniform float crack_str = 0.6;
+uniform float edge_w = 1.3;       // dirt along walls (m)
+uniform float edge_str = 0.45;
+uniform float big_amount = 0.09;  // slow light / dark areas
+uniform float grime_str = 0.3;    // overall mottled grime (dust drifts, soot)
+uniform float pit = 0.012;        // share of texels that are pits
 
 void vertex() {
-	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	OP_VERTEX(wp, wn)
 }
 
+float fl_vn(vec2 p, float s) { return op_vn(p, s); }
+
 void fragment() {
-	vec2 xz = w_pos.xz;
-	vec2 sn = floor(xz * texels_per_m) / texels_per_m; // texel grid: hard stain edges
-	vec3 alb = texture(base_tex, xz / tile_m).rgb;
+	OpCtx c = op_ctx(0.0);
+	float W = wear;
+	float S = c.sd * 977.0;
+	vec2 p = op_wp.xz;
+	vec2 sp = floor(p * texels_per_m) / texels_per_m;
+	float t1 = 1.0 / texels_per_m;
+	float near_k = 1.0 - smoothstep(1.0, 3.0, fwidth(p.x * texels_per_m) + fwidth(p.y * texels_per_m));
+	vec3 alb = fl_base.rgb;
 	float rough = roughness;
+	if (!c.up) { // the thin edge of the slab: base only
+		ALBEDO = alb * 0.8;
+		ROUGHNESS = roughness;
+		METALLIC = 0.0;
+		SPECULAR = specular;
+	} else {
+	vec2 lo = op_lo.xz;
+	vec2 hi = op_hi.xz;
+	bool lx = (hi.x - lo.x) >= (hi.y - lo.y); // long axis of the hall is x
+	float along = lx ? sp.x : sp.y;
+	float across = lx ? sp.y : sp.x;
+	float lo_al = lx ? lo.x : lo.y;
+	float lo_ac = lx ? lo.y : lo.x;
+	float len_al = lx ? hi.x - lo.x : hi.y - lo.y;
+	float len_ac = lx ? hi.y - lo.y : hi.x - lo.x;
+	vec4 ch = op_char(c);
 
-	// a. macro tone: two samples at unrelated scales never line up
-	float m = 0.5 * (texture(noise_tex, xz / macro_scale).r + texture(noise_tex, xz / (macro_scale * 1.63) + 0.37).g) - 0.5;
-	alb *= 1.0 + m * 2.0 * macro_amount * wear;
-	alb *= vec3(1.0 + m * macro_warm * 2.0, 1.0, 1.0 - m * macro_warm * 2.0);
+	// base concrete: slow big light / dark areas over the whole floor, a calm 3-octave swing
+	float wl = clamp(len_al * 0.18, 4.0, 16.0);
+	float big = (op_fbm(sp / wl, S + 1.0) - 0.5) * 2.0;
+	alb *= 1.0 + big * big_amount * W;
+	alb *= 1.0 + (op_fbm(sp / 1.4, S + 2.0) - 0.5) * 0.12;
 
-	// b. dust: wide pale drifts
-	float dn = 0.6 * texture(noise_tex, sn / dust_scale).r + 0.4 * texture(noise_tex, sn / (dust_scale * 0.43) + 0.2).g;
-	float dm = smoothstep(dust_threshold - dust_soft, dust_threshold + dust_soft, dn) * clamp(dust_strength * wear, 0.0, 0.6);
-	alb = mix(alb, dust_color.rgb, dm);
-	rough += dust_roughness * dm / max(dust_strength, 0.01);
+	// bays
+	OpCell bc = irregular_cells(p, vec2(bay_w, bay_h), vec2(bay_jit_w, bay_jit_h), 0.0, 1.0, S + 20.0);
+	float bh = op_hash(bc.id, S + 21.0);
+	float bh2 = op_hash(bc.id, S + 22.0);
+	float bh3 = op_hash(bc.id, S + 23.0);
+	float bh4 = op_hash(bc.id, S + 24.0);
+	bool newer = bh < bay_new;
+	alb *= 1.0 + (bh2 - 0.5) * 2.0 * bay_tone;
+	if (newer) alb = mix(alb, fl_new.rgb * (0.9 + 0.2 * bh2), 0.45);
+	float clean = newer ? 0.45 : 1.0; // newer concrete holds less dirt
 
-	// c. worn patches: the top skin is gone, aggregate speckle shows inside
-	float wn = texture(noise_tex, sn / worn_scale + 0.5).g;
-	float wm = smoothstep(worn_threshold - worn_soft * (2.0 - clamp(wear, 0.5, 1.6)), worn_threshold + worn_soft, wn);
-	float sp = hash12(floor(xz * texels_per_m));
-	alb *= 1.0 + wm * (sp - 0.5) * 2.0 * worn_speckle * (0.6 + 0.4 * wear);
+	// worn smooth lanes along the hall, a few, wandering, broken
+	float lane = 0.0;
+	float lane_oil_ac = 0.0;
+	for (int i = 0; i < 5; i++) {
+		if (float(i) >= lane_count) break;
+		float fi = float(i);
+		float cf = (fi + 0.15 + 0.7 * op_hash(vec2(fi, 1.0), S + 30.0)) / lane_count;
+		float wob = (op_vn(vec2(along / 11.0, fi), S + 31.0) - 0.5) * 3.0 + (op_vn(vec2(along / 2.6, fi), S + 32.0) - 0.5) * 0.4;
+		float cc = lo_ac + cf * len_ac + wob;
+		float hw = lane_w * (0.6 + 0.9 * op_hash(vec2(fi, 2.0), S + 30.0));
+		float rag = (op_fbm(sp / 0.7, S + 33.0 + fi) - 0.5) * 0.7;
+		float broke = smoothstep(0.25, 0.5, op_vn(vec2(along / 8.0, fi * 3.0), S + 34.0));
+		float m = (1.0 - smoothstep(hw - 0.15, hw + 0.15, abs(across - cc) + rag)) * broke;
+		lane = max(lane, m);
+	}
+	lane = op_q(lane, sp, S + 35.0);
+	alb = mix(alb, fl_new.rgb * 0.88, lane * lane_str * 3.0);
+	rough -= lane * 0.12;
 
-	// c2. eroded skin (the photo's look): big ragged areas, darker, full of exposed aggregate; calmer intact skin between.
-	// Domain-warped noise on the texel grid gives the ragged edge; a thin pale lip sits on the skin side of it.
-	vec2 wp = sn + (vec2(texture(noise_tex, sn / 1.3).r, texture(noise_tex, sn / 1.3 + 0.5).g) - 0.5) * 0.5;
-	// three incommensurate periods on rotated axes: the 4 m noise texture's own repeat never lines up
-	vec2 rp = vec2(wp.x * 0.8 - wp.y * 0.6, wp.x * 0.6 + wp.y * 0.8);
-	float en = 0.45 * texture(noise_tex, wp / (eroded_scale * 1.47) + 0.21).r + 0.35 * texture(noise_tex, rp / (eroded_scale * 2.31) + 0.64).g + 0.2 * texture(noise_tex, wp / (eroded_scale * 0.53) + 0.9).b;
-	float thr = eroded_threshold - (wear - 1.0) * 0.12; // heavier grime = more eroded
-	float em = step(thr, en);
-	float lip = (1.0 - em) * step(thr - eroded_lip_width, en) * eroded_lip; // thin pale skin edge
-	float spe = hash12(floor(xz * texels_per_m) + 91.0);
-	float spf = hash12(floor(xz * texels_per_m) + 57.0);
-	float cl = hash12(floor(xz * texels_per_m * 0.5) + 13.0); // 2 px clusters
-	alb *= mix(1.0, 1.0 - eroded_dark, em);
-	float stone = em * step(1.0 - eroded_stone_chance, mix(spe, cl, 0.5));
-	float pit = em * step(spf, eroded_pit_chance) * (1.0 - stone);
-	alb = mix(alb, eroded_stone_color.rgb * (0.8 + 0.4 * spf), stone * eroded_stone);
-	alb = mix(alb, eroded_pit_color.rgb, pit * eroded_pit);
-	alb = mix(alb, eroded_lip_color.rgb, lip * 0.6);
-	rough += eroded_roughness * em;
-
-	// c3. warm discolouration wash: low-frequency brown / rust-grey mottling soaked into everything
-	float wn1 = texture(noise_tex, sn / wash_scale + 0.13).b;
-	float wn2 = texture(noise_tex, sn / (wash_scale * 0.45) + 0.71).r;
-	vec2 wr = vec2(sn.x * 0.6 + sn.y * 0.8, sn.y * 0.6 - sn.x * 0.8);
-	float wv = 0.5 * texture(noise_tex, wr / (wash_scale * 1.7) + 0.13).b + 0.3 * texture(noise_tex, sn / (wash_scale * 1.13) + 0.71).r + 0.2 * texture(noise_tex, wr / (wash_scale * 0.43)).g;
-	wv = floor(wv * 7.0) / 7.0; // posterised: hard tone steps, not a smooth blur
-	float wsh = smoothstep(0.42, 0.62, wv) * clamp(wash_strength * wear, 0.0, 0.8);
-	alb = mix(alb, wash_color.rgb, wsh);
-	alb = mix(alb, wash_rust_color.rgb, smoothstep(0.58, 0.75, wv) * wash_rust * clamp(wear, 0.0, 1.3));
-
-	// d. old faded oil: single stains from a cell grid (a noisy ellipse), soft edge, a slightly darker ring
-	vec2 oc_cell = floor(sn / oil_cell_m);
-	if (hash12(oc_cell + 23.0) < oil_chance * wear) {
-		vec2 opt = (oc_cell + vec2(0.35 + 0.3 * hash12(oc_cell + 29.0), 0.35 + 0.3 * hash12(oc_cell + 31.0))) * oil_cell_m;
-		float oa = hash12(oc_cell + 37.0) * 3.14159;
-		float orx = mix(oil_min_m, oil_max_m, hash12(oc_cell + 41.0));
-		float ory = orx * (0.55 + 0.4 * hash12(oc_cell + 43.0));
-		vec2 oq = sn - opt;
-		oq = vec2(dot(oq, vec2(cos(oa), sin(oa))) / orx, dot(oq, vec2(-sin(oa), cos(oa))) / ory);
-		float od = length(oq) + (texture(noise_tex, sn / 1.7 + oc_cell * 0.13).r - 0.5) * 2.0 * oil_wobble;
-		float om = 1.0 - smoothstep(1.0 - oil_soft, 1.0, od);
-		float ring = smoothstep(0.7, 0.85, od) * (1.0 - smoothstep(0.85, 1.0, od));
-		vec3 ocol = oil_color.rgb * vec3(1.05, 0.98, 0.9);
-		float fade = 0.75 + 0.25 * hash12(oc_cell + 47.0); // older stains are paler
-		alb = mix(alb, ocol, om * oil_strength * fade * min(wear, 1.3));
-		alb *= 1.0 - ring * oil_ring * 0.4;
-		rough += oil_roughness * om;
+	// patches of newer concrete / pothole repairs: darker crude cement, tar rim, in some bays, outline from the bay
+	float pm = 0.0;
+	float prim = 0.0;
+	if (bh3 < patch_chance * W) {
+		vec2 bsz = bc.hi - bc.lo;
+		vec2 pc0 = bc.lo + bsz * (0.25 + 0.5 * vec2(op_hash(bc.id, S + 40.0), op_hash(bc.id, S + 41.0)));
+		vec2 ps = vec2(0.5 + 1.1 * op_hash(bc.id, S + 42.0), 0.4 + 0.9 * op_hash(bc.id, S + 43.0));
+		vec2 q = (sp - pc0) / ps;
+		float d = max(abs(q.x), abs(q.y)) + (op_fbm(sp / 0.5, S + 44.0) - 0.5) * 0.5;
+		pm = 1.0 - step(1.0, d);
+		prim = (1.0 - step(1.0, d)) * step(0.86, d);
+		vec3 pcol = fl_base.rgb * (0.75 + 0.2 * op_vn(sp / 0.3, S + 45.0));
+		alb = mix(alb, pcol, pm);
+		alb = mix(alb, fl_tar.rgb, prim * 0.8);
 	}
 
-	// e. rust run-off: sparse, one blob + a tapering streak per lucky cell
-	vec2 cell = floor(sn / rust_cell_m);
-	float h0 = hash12(cell + 11.0);
-	if (h0 < rust_chance * wear) {
-		vec2 pt = (cell + vec2(0.4 + 0.2 * hash12(cell + 3.0), 0.4 + 0.2 * hash12(cell + 5.0))) * rust_cell_m;
-		float ang = hash12(cell + 7.0) * 6.2831853;
-		vec2 dir = vec2(cos(ang), sin(ang));
-		float len = mix(rust_streak_min, rust_streak_max, hash12(cell + 9.0));
-		vec2 q = sn - pt;
-		float t = dot(q, dir);
-		float perp = abs(dot(q, vec2(-dir.y, dir.x)));
-		float ft = 1.0 - t / len;
-		float streak = (t > 0.0 && t < len && perp < rust_streak_width_m * (0.4 + 0.6 * ft)) ? 0.4 + 0.6 * ft : 0.0;
-		float blob = length(q) < rust_blob_m * (0.7 + 0.6 * hash12(cell + 13.0)) ? 1.0 : 0.0;
-		float ra = max(blob, streak * 0.8);
-		vec3 rc = hash12(cell + 17.0) < 0.6 ? rust_color.rgb : rust_bright_color.rgb;
-		alb = mix(alb, rc, ra * clamp(rust_strength * (0.8 + 0.3 * hash12(cell + 19.0)), 0.0, 0.7));
-	}
+	// dust drifts and soot (character map R), mottled, not even
+	float dn = op_fbm(sp / 3.0, S + 50.0);
+	float dm = op_q(smoothstep(0.5, 0.68, dn), sp, S + 51.0);
+	alb = mix(alb, fl_dust.rgb * 0.8, dm * grime_str * W * clean * (1.0 - 0.6 * lane));
+	float sm = op_q(smoothstep(0.55, 0.75, op_fbm(sp / 4.0, S + 52.0)) * (0.3 + 0.7 * ch.r), sp, S + 53.0);
+	alb = mix(alb, fl_soot.rgb, sm * 0.5 * W * clean);
 
-	// f. faint soot / tyre streaks, stretched along X
-	float sn2 = texture(noise_tex, vec2(sn.x / (soot_scale * 4.0), sn.y / soot_scale) + 0.6).r;
-	alb = mix(alb, soot_color.rgb, smoothstep(0.7, 0.85, sn2) * soot_strength * wear);
+	// damp patch with a pale tide ring in some bays
+	float damp = 0.0;
+	float tide = 0.0;
+	if (bh4 < damp_chance * W) {
+		vec2 bsz = bc.hi - bc.lo;
+		vec2 dc0 = bc.lo + bsz * (0.3 + 0.4 * vec2(op_hash(bc.id, S + 60.0), op_hash(bc.id, S + 61.0)));
+		float r = (0.3 + 0.18 * op_hash(bc.id, S + 62.0)) * min(bsz.x, bsz.y);
+		vec2 q = (sp - dc0) / vec2(r * (0.8 + 0.6 * op_hash(bc.id, S + 63.0)), r);
+		float d = length(q) + (op_fbm(sp / 0.9, S + 64.0) - 0.5) * 0.7;
+		damp = 1.0 - step(1.0, d);
+		tide = step(1.0, d) * (1.0 - step(1.1 + 0.08 * op_hash(sp * texels_per_m, S + 65.0), d));
+		damp *= step(0.18, op_vn(sp / 0.25, S + 66.0)); // mottled, not a flat stamp
+	}
+	alb = mix(alb, fl_damp.rgb * 0.9, damp * damp_str * 0.8);
+	alb *= 1.0 - damp * 0.18;
+	alb = mix(alb, fl_dust.rgb, tide * 0.55);
+	rough -= damp * 0.15;
+
+	// oil soaked in: big ragged stains on the lanes (where locos stand) plus wherever the place map says oil
+	float oil = 0.0;
+	for (int i = 0; i < 12; i++) {
+		if (float(i) >= oil_count) break;
+		float fi = float(i);
+		float oa = lo_al + (0.05 + 0.9 * op_hash(vec2(fi, 1.0), S + 70.0)) * len_al;
+		float oc = lo_ac + (0.1 + 0.8 * op_hash(vec2(fi, 2.0), S + 70.0)) * len_ac;
+		float r = oil_r * (0.4 + 1.3 * op_hash(vec2(fi, 3.0), S + 70.0));
+		float asp = 0.5 + 0.9 * op_hash(vec2(fi, 4.0), S + 70.0);
+		vec2 q = vec2((along - oa) / (r * (1.0 + asp)), (across - oc) / r);
+		float d = length(q) + (op_fbm(sp / 0.8, S + 71.0 + fi) - 0.5) * 0.8;
+		oil = max(oil, clamp((1.0 - d) * 2.2, 0.0, 1.0));
+	}
+	oil = max(oil, ch.g * op_char_str * smoothstep(0.38, 0.55, op_fbm(sp / 1.5, S + 72.0)));
+	oil = op_q(oil, sp, S + 73.0) * (0.55 + 0.45 * step(0.3, op_vn(sp / 0.35, S + 74.0)));
+	alb = mix(alb, fl_oil.rgb * (0.8 + 0.5 * op_vn(sp / 0.5, S + 75.0)), oil * oil_str * min(W, 1.3));
+	rough -= oil * 0.2;
+
+	// dirt along the walls and in the corners: ragged band, stronger where two walls meet
+	float ex = min(p.x - lo.x, hi.x - p.x);
+	float ez = min(p.y - lo.y, hi.y - p.y);
+	float ew = edge_w * (0.4 + 1.2 * op_vn(vec2(along / 1.3, 4.0), S + 80.0));
+	float em = max(1.0 - smoothstep(0.0, ew, min(ex, ez)), (1.0 - smoothstep(0.0, 2.6, ex)) * (1.0 - smoothstep(0.0, 2.6, ez)));
+	em = op_q(em * (0.55 + 0.45 * op_vn(vec2(across / 1.1, along / 1.7), S + 81.0)), sp, S + 82.0);
+	alb = mix(alb, mix(fl_soot.rgb, fl_dust.rgb, 0.25), em * edge_str * W);
+
+	// joints: hairline, sawn, or open and filled with tar (per bay)
+	float jt = op_hash(bc.id, S + 90.0);
+	float j = bc.joint;
+	if (jt < tar_joint) {
+		float wd = (1.2 + 2.0 * op_vn(vec2(along / 0.9, across / 0.9), S + 91.0)) * t1;
+		if (j < wd) alb = mix(alb, fl_tar.rgb * (0.9 + 0.2 * op_hash(sp * texels_per_m, S + 92.0)), 0.9);
+		else if (j < wd + 2.0 * t1) alb *= 0.88;
+	} else if (jt < 0.6) { // sawn: one crisp texel
+		if (j < t1) alb *= 1.0 - 0.3 * near_k;
+	} else if (j < t1) {
+		alb *= 1.0 - joint_str * near_k * (0.5 + 0.5 * op_hash(sp * texels_per_m, S + 93.0));
+	}
+	// pale lip along the new-concrete edge of a patch stays dirty: dirt layers above already ran over it
+
+	// long cracks running across many bays
+	float ck = 0.0;
+	for (int i = 0; i < 4; i++) {
+		if (float(i) >= crack_n) break;
+		float fi = float(i);
+		bool ca = op_hash(vec2(fi, 1.0), S + 100.0) < 0.6; // runs along the hall, else across
+		float s = ca ? along : across;
+		float perp = ca ? across : along;
+		float slo = ca ? lo_al : lo_ac;
+		float slen = ca ? len_al : len_ac;
+		float plo = ca ? lo_ac : lo_al;
+		float plen = ca ? len_ac : len_al;
+		float s0 = slo + (0.05 + 0.3 * op_hash(vec2(fi, 2.0), S + 100.0)) * slen;
+		float s1 = s0 + (0.3 + 0.55 * op_hash(vec2(fi, 3.0), S + 100.0)) * slen;
+		if (s < s0 || s > s1) continue;
+		float pc1 = plo + (0.1 + 0.8 * op_hash(vec2(fi, 4.0), S + 100.0)) * plen;
+		float slope = (op_hash(vec2(fi, 5.0), S + 100.0) - 0.5) * 0.12;
+		float xc = pc1 + slope * (s - s0) + (op_vn(vec2(s / 5.0, fi), S + 101.0) - 0.5) * 2.4 + (op_vn(vec2(s / 0.6, fi), S + 102.0) - 0.5) * 0.18;
+		float d = (perp - xc) * texels_per_m;
+		float w = step(0.5, op_hash(vec2(floor(s * 3.0), fi), S + 103.0)) * 0.6;
+		if (abs(d) < 0.5 + w) ck = max(ck, 1.0);
+		else if (d > 0.0 && d < 1.6 && s > s0 + 0.3) ck = max(ck, 0.5);
+	}
+	alb *= 1.0 - step(0.9, ck) * crack_str * 0.6 * near_k;
+	alb *= 1.0 + step(0.4, ck) * (1.0 - step(0.9, ck)) * 0.05;
+	alb = mix(alb, fl_rust.rgb, step(0.9, ck) * damp * 0.5);
+
+	// fine: aggregate speckle, pits (fewer on the polished lane and the new patch)
+	float h = op_hash(sp * texels_per_m, S + 110.0);
+	alb *= 1.0 + (h - 0.5) * 0.09 * (1.0 - 0.5 * lane) * near_k + (h < pit * (1.0 - 0.6 * lane) * W ? -0.18 : 0.0);
+	float h2 = op_hash(sp * texels_per_m, S + 111.0);
+	alb *= 1.0 + (h2 > 0.992 ? 0.1 : 0.0);
 
 	ALBEDO = alb;
-	ROUGHNESS = clamp(rough, 0.3, 1.0);
+	ROUGHNESS = clamp(rough, 0.55, 1.0);
 	METALLIC = 0.0;
 	SPECULAR = specular;
+	}
 }

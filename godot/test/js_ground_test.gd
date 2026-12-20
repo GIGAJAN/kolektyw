@@ -39,8 +39,8 @@ func _initialize() -> void:
 			var m := Depot6Merge.material("js:%s" % name)
 			if base == "js_floor":  # hall floor: floor_wear shader (dirt by world position, #488)
 				var sm := m as ShaderMaterial
-				if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("floor_wear.gdshader") or sm.get_shader_parameter("base_tex") == null or sm.get_shader_parameter("noise_tex") == null:
-					fails.append("%s must be a floor_wear ShaderMaterial with base_tex + noise_tex" % name)
+				if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("floor_wear.gdshader") or sm.get_shader_parameter("base_tex") != null or sm.get_shader_parameter("noise_tex") != null:
+					fails.append("%s must be a floor_wear ShaderMaterial with NO base_tex / noise_tex (whole object, #616)" % name)
 			elif base in ["js_concrete", "js_concrete_dark", "js_plaster", "js_fence", "js_wood", "js_wood_dark"]:  # surface_wear shader (#588)
 				var wm := m as ShaderMaterial
 				if wm == null or wm.shader == null or not wm.shader.resource_path.ends_with("surface_wear.gdshader") or wm.get_shader_parameter("base_tex") == null or wm.get_shader_parameter("noise_tex") == null or float(wm.get_shader_parameter("dark_strength")) <= 0.0 and base != "js_fence":
