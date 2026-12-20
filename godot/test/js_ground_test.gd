@@ -43,10 +43,10 @@ func _initialize() -> void:
 					fails.append("%s must be a floor_wear ShaderMaterial with base_tex + noise_tex" % name)
 			elif base in ["js_concrete", "js_concrete_dark", "js_plaster", "js_fence", "js_wood", "js_wood_dark"]:  # surface_wear shader (#588)
 				var wm := m as ShaderMaterial
-				if wm == null or wm.shader == null or not wm.shader.resource_path.ends_with("surface_wear.gdshader") or wm.get_shader_parameter("base_tex") == null or wm.get_shader_parameter("noise_tex") == null or float(wm.get_shader_parameter("dark_strength")) <= 0.0 and base != "js_fence":
-					fails.append("%s must be a surface_wear ShaderMaterial (wear by world position)" % name)
-				elif float(wm.get_shader_parameter("streak_strength")) <= 0.0 or float(wm.get_shader_parameter("wear")) != {"_light": 0.5, "": 1.0, "_heavy": 1.6}[suffix]:
-					fails.append("%s needs streaks and the wear step %s" % [name, suffix])
+				if wm == null or wm.shader == null or not wm.shader.resource_path.ends_with("surface_wear.gdshader") or wm.get_shader_parameter("base_tex") != null or wm.get_shader_parameter("fam") == null:
+					fails.append("%s must be a whole-object surface_wear ShaderMaterial (no tile, #616)" % name)
+				elif float(wm.get_shader_parameter("wear")) != {"_light": 0.5, "": 1.0, "_heavy": 1.6}[suffix]:
+					fails.append("%s needs the wear step %s" % [name, suffix])
 			elif base in ["js_asphalt", "js_ballast", "js_dirt", "js_mud", "js_grass_dull", "js_grass_dark", "js_grass_light"]:  # outdoor ground: js_ground_wear shader (#587)
 				var gm := m as ShaderMaterial
 				if gm == null or gm.shader == null or not gm.shader.resource_path.ends_with("js_ground_wear.gdshader") or gm.get_shader_parameter("base_tex") == null or gm.get_shader_parameter("noise_tex") == null or float(gm.get_shader_parameter("dark_strength")) <= 0.0:

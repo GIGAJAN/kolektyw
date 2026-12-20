@@ -376,14 +376,14 @@ void fragment() {
 	}
 
 	// dirt and damp: rising from the ground on walls, creeping in from the edges on tops
-	vec2 gd;
+	vec3 gd = vec3(0.0);
 	if (c.side) {
 		gd = op_ground(c);
 	} else {
 		float pe2 = c.world ? 1000.0 : min(min(op_wp.x - op_lo.x, op_hi.x - op_wp.x), min(op_wp.z - op_lo.z, op_hi.z - op_wp.z));
 		float wl = min(0.35, 0.3 * min(op_hi.x - op_lo.x, op_hi.z - op_lo.z)) * (0.4 + 1.3 * op_vn(c.sp / 0.7, S + 347.0));
 		float g = c.up ? 1.0 - smoothstep(0.0, max(wl, 0.04), pe2) : 1.0;
-		gd = vec2(op_q(g * 0.8, c.sp, S + 348.0), op_q(g * 0.5, c.sp, S + 349.0));
+		gd = vec3(op_q(g * 0.8, c.sp, S + 348.0), op_q(g * 0.5, c.sp, S + 349.0), 0.0);
 	}
 	float dn = op_vn(c.sp / 0.5, S + 350.0);
 	alb = mix(alb, op_damp_col.rgb, gd.y * op_damp_str * W * smoothstep(0.35, 0.7, dn));
