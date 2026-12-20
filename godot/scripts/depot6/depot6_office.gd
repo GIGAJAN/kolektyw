@@ -199,8 +199,12 @@ static func _quad(z: Depot6Zone, f: Dictionary, a: float, b: float, y0: float, y
 	else:
 		p = [Vector3(c, y0, a), Vector3(c, y0, b), Vector3(c, y1, b), Vector3(c, y1, a)]
 		n = Vector3(s, 0, 0)
+	if colour == "plaster":  # the whitewash above the paint is the plaster wall material (shaders/wall_wear.gdshader), not a flat colour (#616)
+		colour = "js:js_plaster_wall"
+		z.merge.wall_data = Vector2(float(f["top"]), z.wall_seed)
 	z.tri(p[0], p[1], p[2], n, colour)
 	z.tri(p[0], p[2], p[3], n, colour)
+	z.merge.wall_data = Vector2(INF, 0.5)
 
 # --- floors -------------------------------------------------------------------------------------------------------
 
