@@ -123,8 +123,8 @@ void fragment() {
 			OpCell pc = irregular_cells(vec2(b, aw), vec2(strip_len, strip_w), vec2(strip_jit, 0.45), 0.0, 1.0, salt + 10.0);
 			float h1 = op_hash(pc.id, salt + 11.0);
 			float h3 = op_hash(vec2(pc.id.y, 3.0), salt + 13.0);
-			vec3 fresh = c_base * (0.78 + 0.26 * h3);
-			col = mix(fresh, c_dust, 0.03 + 0.26 * h1 * h1);
+			vec3 fresh = c_base * (0.92 + 0.1 * h3);
+			col = mix(fresh, c_dust, 0.03 + 0.09 * h1 * h1);
 			col *= (0.93 + 0.14 * op_fbm(sn / 0.5, salt + 14.0)) * (0.95 + 0.1 * grit);
 			// lap seam along the slope: dark line, a dusty lip next to it; butt joint across the strip
 			float ss = 0.5 + 0.5 * op_hash(vec2(pc.id.y, 5.0), salt + 15.0);
@@ -133,8 +133,8 @@ void fragment() {
 			if (pc.local.x < 2.0 * t1) col *= 1.0 - seam_str * 1.2 * nr;
 			else if (pc.local.x < 5.0 * t1 && h1 > 0.5) col *= 0.88;
 			// torn bits along the lower lap of some pieces: the underlayer shows
-			float tr = step(0.66, op_fbm(vec2(b / 0.45, aw / 0.3), salt + 20.0)) * step(pc.local.y, 0.08 + 0.3 * h1) * step(1.0 - tear_chance, h1);
-			col = mix(col, col * 0.72, tr);
+			float tr = step(0.72, op_fbm(vec2(b / 0.45, aw / 0.3), salt + 20.0)) * step(pc.local.y, 0.03 + 0.06 * h1) * step(1.0 - tear_chance, h1);
+			col = mix(col, col * 0.8, tr);
 			// bitumen blisters: a few, by a jittered 0.7 m lattice (chance, place and size all random)
 			vec2 bi = floor(sn / 0.7);
 			if (op_hash(bi, salt + 21.0) < blister_chance) {
@@ -153,8 +153,10 @@ void fragment() {
 				vec2 dq = abs(sn - ce) - hs;
 				float dpa = max(dq.x, dq.y) + (op_hash(sn * texels_per_m, salt + 41.0) - 0.5) * 0.04 + (op_vn(sn / 0.35, salt + 42.0 + fi) - 0.5) * 0.1;
 				if (dpa < 0.0) {
-					vec3 pcol = op_hash(vec2(fi, 6.0), salt + 40.0) < 0.55 ? c_base * 0.66 : mix(c_base, c_dust, 0.3);
+					vec3 pcol = op_hash(vec2(fi, 6.0), salt + 40.0) < 0.55 ? c_base * 0.7 : c_base * 0.8;
 					col = pcol * (0.92 + 0.12 * op_fbm(sn / 0.4, salt + 43.0 + fi)) * (dpa > -2.0 * t1 ? 0.62 : 1.0);
+					SPECULAR = 0.35;
+					ROUGHNESS = 0.6;
 					break;
 				}
 			}
@@ -209,7 +211,7 @@ void fragment() {
 			col = c_base * (0.85 + 0.3 * h2) * (0.92 + 0.16 * op_fbm(sn / 0.6, salt + 74.0)) * grain;
 			// rust blooms by patches; brighter orange where it is thick
 			float rb = op_fbm(sn / 0.75, salt + 75.0) + 0.3 * (h2 - 0.5);
-			col = mix(col, c_rustb * 0.9, 0.35 * step(0.62, rb));
+			col = mix(col, c_rustb * 0.7, 0.22 * step(0.62, rb));
 			// rust running down the ribs: from the top lap of every sheet, from the ridge, and under the bolts
 			float lx = sc.local.x;
 			float rs = 0.0;
@@ -221,7 +223,7 @@ void fragment() {
 				if (lx > 0.12 && lx < 0.12 + 2.0 * t1) col *= 0.45; // the bolt head
 				else if (lx > 0.12 + 2.0 * t1 && lx < 0.12 + 0.25 + 1.1 * bh && bh > 0.35) col = mix(col, c_rustb * 0.8, 0.8); // rust under it
 			}
-			if (rs > 0.5 && ph > 0.15 && ph < 0.85) col = mix(col, c_rustb * 0.75, 0.55);
+			if (rs > 0.5 && ph > 0.15 && ph < 0.85) col = mix(col, c_rustb * 0.65, 0.4);
 			// galvanized replaced sheet: light grey with its own rust at the seams only; or repainted sheet peeling
 			if (galv) {
 				col = c_dust * (0.7 + 0.12 * h2) * (0.93 + 0.1 * op_fbm(sn / 0.5, salt + 77.0)) * grain;
@@ -255,7 +257,7 @@ void fragment() {
 			float em = op_q((1.0 - smoothstep(0.0, 0.5 + 1.2 * op_fbm(vec2(aw / 2.0, 1.5), salt + 92.0), de)), sn, salt + 93.0);
 			float mm = 0.65 * op_vn(sn / 0.33, salt + 94.0) + 0.35 * op_vn(sn / 0.12, salt + 95.0);
 			col *= 1.0 - 0.15 * em;
-			if (mm + 0.4 * em > 1.05) col = mix(col, c_moss, 0.75);
+			if (mm + 0.5 * em > 1.2 && (de < 1.2 || bd < 0.15)) col = mix(col, c_moss * 0.8, 0.6);
 			col *= 1.0 - soot_dark * op_q(chim_soot(sn, salt), sn, salt + 96.0);
 		}
 		// the place: soot from the character map, big lighter / darker areas along the roof, dust
