@@ -153,10 +153,13 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 		for ch in n.get_children():
 			stack.append([ch, local])
 	var mesh := ArrayMesh.new()
+	var wall_top := -1e9  # top of the WALL surfaces only: the roof and chimney must not push the 'top of the object' above the eaves
 	var seed01 := float(absi(String(parent.name).hash()) % 1000) / 1000.0  # one tone shift per old building (wall_wear reads it from UV2.y)
 	for mat in order:
 		if _is_wall(mat):  # brick / plaster of the old models: wall_wear gets the wall top and the building seed per vertex (#601)
 			var arr := (tools[mat] as SurfaceTool).commit_to_arrays()
+			for v in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				wall_top = maxf(wall_top, v.y)
 			var u2 := PackedVector2Array()
 			u2.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 			u2.fill(Vector2(0.0, seed01))  # top y 0 = the shader takes the top of the frame below
@@ -175,7 +178,7 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 	mi.visibility_range_end_margin = float(st_cfg["margin"])
 	parent.add_child(mi)
 	# #616: wall_wear shapes its dirt by the box of the WHOLE building: world AABB + seed as instance uniforms (these meshes have no CUSTOM2/3)
-	var wb := (parent.global_transform if parent.is_inside_tree() else parent.transform) * mi.transform * AABB(lo, hi - lo)
+	var wb := (parent.global_transform if parent.is_inside_tree() else parent.transform) * mi.transform * AABB(lo, Vector3(hi.x, wall_top if wall_top > lo.y else hi.y, hi.z) - lo)
 	mi.set_instance_shader_parameter("obj_lo_seed", Vector4(wb.position.x, wb.position.y, wb.position.z, seed01))
 	mi.set_instance_shader_parameter("obj_hi_tag", Vector4(wb.end.x, wb.end.y, wb.end.z, 0.0))
 	return mesh.get_surface_count()
