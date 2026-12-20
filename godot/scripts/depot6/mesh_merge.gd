@@ -137,35 +137,35 @@ static func material(colour: String) -> Material:
 	_materials[colour] = m
 	return m
 
-# Rolling stock colour -> ShaderMaterial of shaders/rolling_wear.gdshader in triplanar mode (#562). Takes the texture and tile size of the
-# colour's js: material (wear_materials.json "variants"), so the wagons keep their paint; a colour without one is flat.
+# Rolling stock colour -> ShaderMaterial of shaders/rolling_wear.gdshader (#562, #616): painted entirely in the shader as one object, no
+# texture and no tile. kind and strengths per palette name: data/wear_layers.json "rollingProc" (apply_rolling_entry).
 static func _rolling_material(pname: String) -> Material:
 	if _palette.is_empty():
 		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
 	var m := (load("res://materials/rolling/rolling_triplanar.tres") as ShaderMaterial).duplicate() as ShaderMaterial
-	var vl: Variant = _d6().get("variants", {}).get(pname)
-	var src: Material = null
-	if vl is Array and not (vl as Array).is_empty() and String((vl as Array)[0]).begins_with("js:"):
-		src = load("res://materials/js/%s.tres" % String((vl as Array)[0]).trim_prefix("js:")) as Material
-	var sm := src as ShaderMaterial  # js_wagon_red etc. are surface_wear ShaderMaterials since #588: take their calm tile
-	if sm != null and sm.get_shader_parameter("base_tex") != null:
-		var tone := float(sm.get_shader_parameter("tone")) if sm.get_shader_parameter("tone") != null else 1.0
-		m.set_shader_parameter("use_tex", true)
-		m.set_shader_parameter("albedo_tex", sm.get_shader_parameter("base_tex"))
-		m.set_shader_parameter("albedo_color", Color(tone, tone, tone))
-		m.set_shader_parameter("uv_scale", 1.0 / float(sm.get_shader_parameter("tile_m")))
-	elif src is StandardMaterial3D and (src as StandardMaterial3D).albedo_texture != null:
-		var st := src as StandardMaterial3D
-		m.set_shader_parameter("use_tex", true)
-		m.set_shader_parameter("albedo_tex", st.albedo_texture)
-		m.set_shader_parameter("albedo_color", st.albedo_color)
-		m.set_shader_parameter("uv_scale", st.uv1_scale.x)
-	else:
-		if not _palette.has(pname):
-			push_error("Depot6Merge: no colour '%s' in palette.gd" % pname)
-			pname = "STEEL_DARK"
-		m.set_shader_parameter("albedo_color", _palette[pname])
+	if not _palette.has(pname):
+		push_error("Depot6Merge: no colour '%s' in palette.gd" % pname)
+		pname = "STEEL_DARK"
+	m.set_shader_parameter("albedo_color", _palette[pname])
+	var entry: Dictionary = GameData.load_data("wear_layers")["rollingProc"]["kinds"].get(pname, {"kind": 4})
+	apply_rolling_entry(m, entry)
 	return m
+
+# Writes one "rollingProc" entry into a rolling_wear material: camelCase key -> snake_case uniform, strings are Palette names.
+static func apply_rolling_entry(m: ShaderMaterial, entry: Dictionary) -> void:
+	if _palette.is_empty():
+		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
+	for key in entry:
+		var v: Variant = entry[key]
+		if v is String:
+			v = _palette[v]
+		m.set_shader_parameter(_snake(String(key)), v)
+
+static func _snake(key: String) -> String:
+	var out := ""
+	for ch in key:
+		out += ("_" + ch.to_lower()) if ch != ch.to_lower() else ch
+	return out
 
 # Tile size factor of a PS1 material from data (the _light/_heavy variants share their base's factor).
 static func _tile_scale(ps1_name: String, what := "scale") -> float:

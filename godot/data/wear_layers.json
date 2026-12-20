@@ -746,5 +746,20 @@
    "js_concrete_wall": {"kind": 2, "wear": 1.0, "plain": "CONCRETE", "lift": 1.1, "amount": 0.12, "scale": 1.3, "opGrimeH": 0.8, "opGrimeStr": 0.35, "opRainStr": 0.38, "opCrackP1": 0.9, "opCrackP2": 0.6, "opEdgeStr": 0.4},
    "js_concrete_dark_wall": {"kind": 2, "wear": 0.8, "plain": "CONCRETE_DARK", "lift": 1.1, "amount": 0.12, "scale": 1.3, "opGrimeH": 0.8, "opGrimeStr": 0.35, "opRainStr": 0.38, "opCrackP1": 0.9, "opCrackP2": 0.6, "opEdgeStr": 0.4}
   }
+ },
+ "rollingProc": {
+  "_comment": "#616 rolling stock: shaders/rolling_wear.gdshader, whole-object procedural (no texture, no tile). Key = palette name of the paint (the wagon part colour). kind: 0 planks (covered wagon side), 1 riveted steel sheets (open wagon), 2 smooth enamel panels (coach / loco green), 3 dark steel (bogies, frames, roof), 4 plain paint, 5 bare wood planks. 'color' = Palette name of the paint (default the key); any other key is a shader uniform in camelCase (lossAmount -> loss_amount; strings are Palette names). 'glbKinds' = the same for the colours of the .glb models (box wagons, shunter): the nearest of these palette names picks the kind. 'glbDecalMinWidth' = a texture at least this wide is a one-off painted decal (box wagon lettering) and is kept, sampled once by UV; anything smaller or tiled is replaced by shader paint ('glbHazardHeight' = textures this high are the buffer-beam warning stripes, drawn in the shader).",
+  "kinds": {
+   "OXIDE_RED": {"kind": 0, "lossAmount": 0.55, "rustAmount": 0.5, "repaintP": 0.5, "stencilP": 0.7},
+   "RUST": {"kind": 1, "lossAmount": 0.5, "rustAmount": 0.6, "repaintP": 0.5},
+   "LOCO_GREEN": {"kind": 2, "lossAmount": 0.3, "rustAmount": 0.4, "repaintP": 0.5, "toneVar": 0.35},
+   "STEEL_DARK": {"kind": 3, "lossAmount": 0.45, "rustAmount": 0.5},
+   "WOOD_DARK": {"kind": 5},
+   "SAFETY_YELLOW_FADED": {"kind": 4},
+   "WARNING_BLACK": {"kind": 4}
+  },
+  "glbKinds": {"OXIDE_RED": 0, "RUST": 1, "LOCO_GREEN": 2, "STEEL_DARK": 3, "WARNING_BLACK": 3, "SAFETY_YELLOW_FADED": 4, "WOOD_DARK": 5},
+  "glbDecalMinWidth": 256,
+  "glbHazardHeight": 16
  }
 }
