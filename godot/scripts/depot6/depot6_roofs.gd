@@ -4,7 +4,7 @@ class_name Depot6Roofs
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
-const COLORS := {"c_base": "", "c_moss": "MOSS", "c_moss_light": "MOSS_LIGHT", "c_paint": "PAINT_GREEN_FADED", "c_oxide": "OXIDE_RED", "c_dust": "FENCE_GREY"}
+const COLORS := {"c_base": "", "c_moss": "MOSS", "c_moss_light": "MOSS_LIGHT", "c_paint": "PAINT_GREEN_FADED", "c_oxide": "OXIDE_RED", "c_dust": "FENCE_GREY", "c_rustb": "RUST_BRIGHT", "op_soot_col": "SOOT", "op_damp_col": "MOSS", "op_rust_col": "RUST", "op_dust_col": "FENCE_GREY", "op_oil_col": "SOOT", "op_cement_col": "CONCRETE_LIGHT", "op_paint_col": "PAINT_GREEN_FADED"}
 
 static var _mats := {}  # "tar" / "rust" -> shared ShaderMaterial (#553)
 
@@ -29,7 +29,8 @@ static func material(kind: String) -> ShaderMaterial:
 		var d: Dictionary = GameData.load_data("depot6/roofs")
 		for k in d["shader"]:
 			if not String(k).begins_with("_"):
-				m.set_shader_parameter(k, d["shader"][k])
+				var v: Variant = d["shader"][k]
+				m.set_shader_parameter(k, Vector2(v[0], v[1]) if v is Array else (int(v) if k in ["patch_n", "hole_n"] else v))
 		m.set_shader_parameter("rust_roof", 1.0 if kind == "rust" else 0.0)
 		var chim := PackedVector3Array()
 		for c in GameData.load_data("depot6/buildings")["CHIMNEYS"]:

@@ -1,207 +1,270 @@
-// Depot 6 garages and fences (#555): faded-paint sheet metal and poured concrete panels, generated from world position, the face
-// direction and the object's own rect. NO tile textures: noise snapped to the 40 px/m texel grid (hard PS1 pixels).
-// kind 0 = sheet-metal garage wall: STEEL_DARK + peeling PAINT_GREEN_FADED (more or less per garage), RUST from the ground up and
-//   around bolt rows, streaks running down from bolts and laps, rubbed bare patches beside the door gap, faint ribs and sheet laps.
-// kind 1 = fence panel / post: dirt splash from the ground (ragged), damp foot, moss low on the +Z (north) side, rain streaks from
-//   the top rail, a tone shift per object so no two panels match.
+// Depot 6 garages and fences as WHOLE objects (#555, #616): sheet-metal garage walls and concrete slab fences / posts drawn in the shader
+// from the world position and the box of the whole object (shaders/obj_proc.gdshaderinc has the kit). No texture, no tile, no repeat.
+// kind 0 = sheet-metal garage: corrugated sheets of uneven widths, some cut across (a lower sheet replaced), every garage repainted in its
+//   own faded colour (green or oxide-red) with some sheets in the other repaint or bare; paint peels from the sheet edges, the foot, the roof
+//   edge and the door gap; rust blooms from the ground and along the seams, runs down from the bolt rows, the hinges and the roof edge;
+//   dents (hard-edged, lit from above), mud splashed at the foot, a rubbed bare patch beside the door.
+// kind 1 = concrete fence panel / post: stacked slabs of uneven width and height with a recessed border, each its own tone, a few replaced
+//   (newer) ones, chipped corners with rust bleeding from the rebar, cracks, damp and mud from the ground (ragged), moss low on the north
+//   side, rain runs from the top rail, cement patches.
+// Per-vertex frame: CUSTOM2/3 (the AABB of the whole garage / fence run, from Depot6Merge aim()); UV2 = (top y, door side +1 N / -1 S / 0).
 // Detail is mostly DARKER than the base; nothing passes `light_cap` x the lightest palette colour of the material.
-// Per-vertex data from Depot6Merge (same slots as roofs): CUSTOM0 = object rect (x0, z0, x1, z1), UV2 = (top y, door side +1 N / -1 S / 0).
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/obj_proc.gdshaderinc"
 
 uniform float kind = 0.0;
 uniform vec3 c_base : source_color;
 uniform vec3 c_steel : source_color;
 uniform vec3 c_paint : source_color;
+uniform vec3 c_oxide : source_color;
 uniform vec3 c_rust : source_color;
 uniform vec3 c_rust_bright : source_color;
 uniform vec3 c_moss : source_color;
 uniform vec3 c_dirt : source_color;
-uniform float texels_per_m = 40.0;
 uniform float light_cap = 1.08;
 uniform float roughness = 0.95;
 uniform float specular = 0.1;
 // sheet metal
 uniform float rib_period = 0.075;
-uniform float rib_str = 0.07;
+uniform float rib_str = 0.2;
 uniform float sheet_w = 0.9;
-uniform float lap_str = 0.1;
+uniform float sheet_cut = 0.3;       // share of sheets cut across (a lower sheet replaced)
 uniform float paint_cut = 0.5;
 uniform float paint_bias_min = -0.22; // per garage: some almost bare, some mostly painted
 uniform float paint_bias_max = 0.22;
-uniform float peel_edge = 0.55; // how far (m) paint peels in from corners, top and laps
-uniform float rust_rise_min = 0.35; // rust from the ground up: height (m) it reaches, min / extra
+uniform float peel_edge = 0.3;       // how far (m) paint peels in from sheet edges
+uniform float rust_rise_min = 0.35;  // rust from the ground up: height (m) it reaches, min / extra
 uniform float rust_rise_var = 0.7;
-uniform float streak_len_min = 0.4;
-uniform float streak_len_var = 1.6;
-uniform float bolt_every = 0.3;
+uniform float dent_n = 4.0;
 uniform float door_half = 1.2;
 uniform float rub_lo = 0.85;
 uniform float rub_hi = 1.3;
 uniform float rub_reach = 0.55;
 // concrete
-uniform float dirt_h = 0.32;
-uniform float dirt_var = 0.2;
-uniform float damp_h = 0.12;
-uniform float damp_str = 0.2;
+uniform float slab_w = 2.4;
+uniform float slab_h = 0.5;
+uniform float slab_jit = 0.18;
+uniform float tone_shift = 0.14;
+uniform float chip_chance = 0.25;
 uniform float moss_cut = 1.0;
 uniform float moss_h = 0.7;
-uniform float rain_len = 0.7;
-uniform float rain_str = 0.14;
-uniform float tone_shift = 0.12;
-
-varying vec3 w_pos;
-varying vec3 w_n;
-varying flat vec4 w_rect;
-varying flat vec2 w_lv;
 
 void vertex() {
-	w_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	w_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	w_rect = CUSTOM0;
-	w_lv = UV2;
-}
-
-float hash12(vec2 p) {
-	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-	p3 += dot(p3, p3.yzx + 33.33);
-	return fract((p3.x + p3.y) * p3.z);
-}
-
-float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
-// Scale a colour down (never up) until every channel is under the cap.
-vec3 fit(vec3 c, vec3 cap) {
-	vec3 r = cap / max(c, vec3(0.001));
-	return c * min(1.0, min(r.x, min(r.y, r.z)));
+	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	OP_VERTEX(wp, wn)
 }
 
 void fragment() {
-	vec3 n = normalize(w_n);
-	vec3 p3 = floor(w_pos * texels_per_m) / texels_per_m; // texel grid: hard edges
-	bool run_x = abs(n.z) > abs(n.x); // the face looks along Z, so the wall runs along X
-	float hc = run_x ? p3.x : p3.z; // coordinate along the wall
-	float y = p3.y;
-	vec2 hy = vec2(hc, y);
-	float grit = hash12(floor(vec2(hc, y) * texels_per_m) + 3.0);
-	float seed = hash12(floor(w_rect.xy * 2.0 + 0.5) + floor(w_rect.zw * 2.0 + 0.5) * 0.37);
-	float seed2 = hash12(vec2(seed * 91.0, 1.7));
-	float top = w_lv.x;
-	float h0 = run_x ? w_rect.x : w_rect.y;
-	float h1 = run_x ? w_rect.z : w_rect.w;
-	float to_top = top - y;
+	OpCtx c = op_ctx(UV2.x > op_lo.y + 0.5 && UV2.x <= op_hi.y + 0.01 ? UV2.x : 0.0);
+	float salt = c.salt;
+	float t1 = 1.0 / texels_per_m;
+	float grit = op_hash(c.sp * texels_per_m, salt + 3.0);
+	float sd2 = op_hash(vec2(c.sd * 91.0, 1.7), 1.0);
+	float nr = 1.0 - smoothstep(2.5, 6.0, fwidth(c.p.x * texels_per_m) + fwidth(c.p.y * texels_per_m));
+	vec4 ch = op_char(c);
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
 	METALLIC = 0.0;
-	vec3 cap = max(c_base, kind < 0.5 ? c_paint : c_base) * light_cap;
+	vec3 cap = max(max(c_base, c_oxide), max(c_paint, kind < 0.5 ? c_steel : op_cement_col.rgb)) * light_cap;
 	vec3 col;
 	if (kind < 0.5) {
-		// ---------------- sheet-metal garage
-		col = c_steel * (0.92 + 0.12 * vnoise(hy * 2.0 + seed * 5.0));
-		if (abs(n.y) > 0.6) { // roof edge / sill: bare dark steel with rust specks
-			col = mix(col, c_rust, step(0.72, vnoise(vec2(p3.x, p3.z) * 6.0 + seed * 3.0)) * 0.5);
+		// ---------------------------------------------------------------- sheet-metal garage
+		col = c_steel * (0.92 + 0.14 * op_fbm(c.sp / 0.7, salt + 4.0));
+		if (!c.side) { // roof edge / sill: bare dark steel with rust specks, dirt
+			col = mix(col, c_rust, step(0.7, op_fbm(c.p / 0.17, salt + 5.0)) * 0.55);
+			col = mix(col, c_dirt * 0.8, c.up ? 0.25 * step(0.5, op_vn(c.p / 0.6, salt + 6.0)) : 0.0);
 			ALBEDO = min(col, cap);
 		} else {
-			float ph = fract(hc / rib_period + seed * 3.0);
-			float rib = smoothstep(0.0, 0.5, ph) * (1.0 - smoothstep(0.5, 1.0, ph));
-			float sx = (hc - h0) / sheet_w + 0.07 * vnoise(vec2(y * 0.5, seed * 7.0)); // laps wander a little
-			float sid = floor(sx);
-			float fa = fract(sx);
-			float lap = step(fa * sheet_w, 0.04) * step(0.35, hash12(vec2(sid, seed * 5.0))); // some laps missing
-			float sheet_tone = 0.95 + 0.08 * hash12(vec2(sid, seed * 13.0));
-			float eh = min(hc - h0, h1 - hc); // distance to the corner
-			float edge = min(min(eh, to_top), 1.0);
-			float wob = vnoise(hy * 5.0 + seed * 9.0);
-			// door gap geometry (only on the wall that has it)
+			float sb0;
+			float sb1;
+			float sid = op_cut(c.sp.x, sheet_w, 0.4, 0.0, salt + 1.0, sb0, sb1);
+			float hs = op_hash(vec2(sid, 1.0), salt + 2.0);
+			float yc = c.lo_y + c.hgt * (0.38 + 0.27 * op_hash(vec2(sid, 2.0), salt + 2.0));
+			bool cut = hs < sheet_cut;
+			bool lower = cut && c.sp.y < yc;
+			float pid = sid * 2.0 + (lower ? 1.0 : 0.0);
+			float ptone = op_hash(vec2(pid, 3.0), salt + 3.0);
+			float pbias = op_hash(vec2(pid, 4.0), salt + 3.0);
+			float yb0 = lower || !cut ? c.lo_y : yc;
+			float yb1 = lower ? yc : c.lo_y + c.hgt;
+			float lx = c.sp.x - sb0;
+			float bd = min(min(lx, sb1 - c.sp.x), min(c.sp.y - yb0, yb1 - c.sp.y)); // to the edge of this sheet
+			float sdx = min(lx, sb1 - c.sp.x);
+			float ph = fract(lx / rib_period);
+			// the door gap (only on the wall that has it)
 			float door_w = 0.0;
 			float rub = 0.0;
-			float dd = 9.0;
-			if (run_x && w_lv.y != 0.0) {
-				float wz = w_lv.y > 0.0 ? w_rect.w : w_rect.y;
-				if (abs(w_pos.z - wz) < 0.4) {
-					dd = abs(hc - (w_rect.x + w_rect.z) * 0.5) - door_half; // distance from the opening's side
-					door_w = 1.0 - smoothstep(0.0, rub_reach, dd + (wob - 0.5) * 0.3);
-					float hh = smoothstep(rub_lo - 0.15, rub_lo, y) * (1.0 - smoothstep(rub_hi, rub_hi + 0.15, y));
-					rub = door_w * hh * step(0.3, vnoise(hy * 7.0 + 2.0));
+			float cu = (op_lo.x + op_hi.x) * 0.5;
+			bool has_door = UV2.y * c.n.z > 0.5 && abs(op_wp.z - (UV2.y > 0.0 ? op_hi.z : op_lo.z)) < 0.4;
+			float wob = op_fbm(c.sp / 0.2, salt + 7.0);
+			if (has_door) {
+				float dd = abs(c.sp.x - cu) - door_half;
+				door_w = 1.0 - smoothstep(0.0, rub_reach, dd + (wob - 0.5) * 0.3);
+				float hh = smoothstep(rub_lo - 0.15, rub_lo, c.sp.y) * (1.0 - smoothstep(rub_hi, rub_hi + 0.15, c.sp.y));
+				rub = door_w * hh * step(0.3, op_vn(c.sp / 0.14, salt + 8.0));
+			}
+			// paint: the garage's own repaint (green or oxide), some sheets in the other repaint, a few bare
+			bool main_green = sd2 < 0.55;
+			float which = op_hash(vec2(pid, 5.0), salt + 3.0);
+			vec3 pg = (which < 0.66 ? main_green : !main_green) ? c_paint : c_oxide;
+			pg *= 0.62 + 0.3 * ptone;
+			pg = mix(pg, vec3(dot(pg, vec3(0.333))), 0.2);
+			float pv = 0.62 + 0.3 * (pbias - 0.5) + 0.35 * (op_fbm(c.sp / 0.5, salt + 9.0) - 0.5) + 0.12 * (grit - 0.5) + mix(paint_bias_min, paint_bias_max, sd2);
+			pv -= 0.5 * (1.0 - smoothstep(0.0, peel_edge, bd + (op_vn(c.sp / 0.15, salt + 10.0) - 0.5) * 0.2));
+			pv -= 0.5 * (1.0 - smoothstep(0.0, 0.5, c.h + (wob - 0.5) * 0.3)) + 0.25 * (1.0 - smoothstep(0.0, 0.25, c.t));
+			pv -= 0.6 * door_w + 0.9 * rub;
+			pv -= which > 0.92 ? 1.0 : 0.0; // a bare sheet, never painted
+			float painted = step(paint_cut, pv);
+			col = mix(col, pg, painted);
+			// rust: from the ground up (ragged, per sheet), along the seams, under bolts, hinges and the roof edge
+			float rise = rust_rise_min + rust_rise_var * op_fbm(vec2(c.sp.x / 1.3, 0.5), salt + 11.0) + 0.3 * ptone;
+			float fg = op_q(1.0 - smoothstep(0.0, rise, c.h + (wob - 0.5) * 0.3), c.sp, salt + 12.0);
+			float rusty = fg * step(0.3, op_vn(c.sp / 0.12, salt + 13.0) + 0.45 * fg);
+			float seam = (1.0 - smoothstep(0.0, 0.06 + 0.08 * wob, sdx)) * step(0.3, hs) * (0.35 + 0.65 * (1.0 - smoothstep(0.0, 2.0, c.h)));
+			rusty = max(rusty, op_q(seam, c.sp, salt + 14.0) * 0.8);
+			if (cut) rusty = max(rusty, (1.0 - smoothstep(0.0, 0.05, abs(c.sp.y - yc))) * 0.7); // rust along the cross lap
+			// bolt rows (low and under the eaves): positions at uneven spacing; rust runs down from some of the upper ones
+			float bb0;
+			float bb1;
+			op_cut(c.sp.x, 0.33, 0.4, 0.0, salt + 15.0, bb0, bb1);
+			float bx = (bb0 + bb1) * 0.5;
+			float bhh = op_hash(vec2(bx * 7.0, 1.0), salt + 16.0);
+			float in_col = step(abs(c.sp.x - bx), 1.5 * t1);
+			float bolt = in_col * max(step(abs(c.h - 0.12), 1.5 * t1), step(abs(c.t - 0.12), 1.5 * t1));
+			float stk = in_col * step(0.12 + 2.0 * t1, c.t) * step(c.t, 0.12 + 0.2 + 1.0 * bhh * bhh) * step(0.62, bhh);
+			rusty = max(rusty, max(stk * 0.8, bolt * 0.9));
+			// hinges on the door wall: rust streak down from each
+			if (has_door) {
+				for (int i = 0; i < 2; i++) {
+					float hx = cu + (i == 0 ? -1.0 : 1.0) * (door_half + 0.06);
+					for (int k = 0; k < 3; k++) {
+						float hy = 0.35 + float(k) * 0.65;
+						if (hy > c.hgt - 0.4) continue;
+						float hl = 0.3 + 0.7 * op_hash(vec2(float(i * 3 + k), 2.0), salt + 17.0);
+						float within = step(abs(c.sp.x - hx), 2.0 * t1) * step(c.sp.y, hy) * step(hy - hl, c.sp.y);
+						float hinge = step(abs(c.sp.x - hx), 4.0 * t1) * step(abs(c.sp.y - hy), 3.0 * t1);
+						rusty = max(rusty, max(within * 0.7, hinge));
+						if (hinge > 0.5) col = c_steel * 0.6;
+					}
 				}
 			}
-			// ---- paint: a sheet's middle stays mostly intact with fine scatter; peeling is concentrated at corners, the top edge, laps and the door gap
-			float big = vnoise(hy * 0.7 + seed * 13.0); // slow variation: some patches of a garage lose more paint
-			float pv = 0.64 + 0.12 * big + 0.3 * (vnoise(hy * 14.0 + 5.0) - 0.5) + 0.12 * (grit - 0.5) + mix(paint_bias_min, paint_bias_max, seed2);
-			pv -= 0.45 * (1.0 - smoothstep(0.0, peel_edge, edge + (vnoise(hy * 16.0 + seed * 9.0) - 0.5) * 0.3)); // peels from corners and the top edge
-			pv -= 0.5 * lap + 0.3 * (1.0 - smoothstep(0.0, 0.14, min(fa, 1.0 - fa) * sheet_w + (wob - 0.5) * 0.1));
-			pv -= 0.6 * door_w;
-			pv -= 0.9 * rub;
-			float painted = step(paint_cut, pv);
-			vec3 pg = c_paint * (0.7 + 0.1 * vnoise(hy * 0.8 + seed2 * 7.0)) * sheet_tone;
-			vec3 paint = fit(mix(pg, vec3(dot(pg, vec3(0.333))), 0.2), c_paint); // slightly greyer, never lighter than the palette paint
-			col = mix(col, paint, painted);
-			// ---- rust: from the ground up (ragged), around the bolt rows, a few short thin streaks under bolts and laps
-			float rise = rust_rise_min + rust_rise_var * vnoise(vec2(hc * 2.2, seed * 17.0));
-			float from_ground = 1.0 - smoothstep(0.0, rise, y + (wob - 0.5) * 0.3);
-			float bolt_row = step(abs(y - 0.12), 0.03) + step(abs(to_top - 0.12), 0.03); // two bolt rows: low and under the eaves
-			float bi = floor(hc / bolt_every + seed * 3.0);
-			float in_col = step(fract(hc / bolt_every + seed * 3.0), 0.14);
-			float bolt = bolt_row * in_col;
-			// streak under a few bolts of the upper row: thin (one bolt column) and short
-			float bsel = step(0.8, hash12(vec2(bi, seed * 23.0)));
-			float stk = bsel * in_col * step(to_top, 0.12 + streak_len_min + streak_len_var * hash12(vec2(bi, 4.0 + seed))) * step(0.12, to_top);
-			// streak under some laps, starting at a random height
-			float ystart = top * (0.45 + 0.45 * hash12(vec2(sid, 8.0 + seed)));
-			float lap_stk = lap * step(y, ystart) * step(ystart - streak_len_min - 0.25 * streak_len_var, y) * step(0.5, hash12(vec2(sid, 6.0 + seed)));
-			float rn = vnoise(hy * 8.0 + seed * 4.0);
-			float rusty = from_ground * step(0.35, rn + 0.4 * from_ground);
-			rusty = max(rusty, max(stk * 0.7, lap_stk * 0.6));
-			rusty = max(rusty, bolt * 0.8);
-			// bare steel fleck-rusts a little; painted metal keeps its paint
-			rusty = max(rusty, (1.0 - painted) * step(0.7, vnoise(hy * 14.0 + seed * 21.0)) * 0.5);
-			rusty *= 1.0 - 0.6 * rub; // rubbed bare metal stays grey
-			vec3 rc = c_rust * (0.85 + 0.15 * vnoise(hy * 6.0 + 9.0));
-			col = mix(col, fit(rc, cap), rusty * 0.75);
-			// rubbed patch: bare, slightly lighter steel
-			col = mix(col, c_steel * 1.5, rub * 0.7);
-			col *= 1.0 - rib_str * (1.0 - rib); // ribs
-			col *= 1.0 - lap_str * lap;
-			col *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.08, y)); // dark foot
-			col *= 1.0 - 0.08 * (1.0 - grit);
+			rusty = max(rusty, (1.0 - painted) * step(0.72, op_vn(c.sp / 0.07, salt + 18.0)) * 0.5); // bare steel flecks
+			rusty *= 1.0 - 0.6 * rub;
+			vec3 rc = mix(c_rust, c_rust_bright, 0.3 * step(0.55, op_fbm(c.sp / 0.4, salt + 19.0))) * (0.85 + 0.15 * wob);
+			col = mix(col, rc, rusty * 0.8);
+			col = mix(col, c_steel * 1.5, rub * 0.7); // rubbed patch: bare, slightly lighter steel
+			// corrugation and laps
+			col *= 1.0 - mix(0.0, rib_str, nr) * (ph < 0.34 ? 1.0 : 0.0);
+			if (sdx < t1) col *= 0.55;
+			else if (sdx < 2.0 * t1) col *= 1.12;
+			if (cut && abs(c.sp.y - yc) < t1) col *= 0.6;
+			// dents: hard-edged hollows, light above the shadowed lower rim
+			for (int i = 0; i < 6; i++) {
+				if (float(i) >= dent_n) break;
+				float fi = float(i);
+				if (op_hash(vec2(fi, 1.0), salt + 20.0) > 0.7) continue;
+				vec2 ce = vec2(op_lo.x + (0.1 + 0.8 * op_hash(vec2(fi, 2.0), salt + 20.0)) * c.len, c.lo_y + (0.2 + 0.55 * op_hash(vec2(fi, 3.0), salt + 20.0)) * c.hgt);
+				float rr = 0.18 + 0.3 * op_hash(vec2(fi, 4.0), salt + 20.0);
+				float dq = length((c.sp - ce) / vec2(1.0, 0.75)) / rr;
+				if (dq < 1.0) col *= (c.sp.y > ce.y ? 0.86 : 1.1);
+				else if (dq < 1.0 + 3.0 * t1 / rr && c.sp.y < ce.y) col *= 0.82;
+			}
+			// mud splashed at the foot, soot under the roof edge, oil near the ground, corner dirt, big darker areas, rust runs from the top
+			vec3 gd = op_ground(c);
+			col = mix(col, c_dirt * 0.8, gd.x * 0.5 * clamp(op_grime_str, 0.0, 1.0));
+			col *= 1.0 - 0.1 * gd.y;
+			col = mix(col, op_oil_col.rgb, ch.g * op_char_str * (1.0 - smoothstep(0.1, 0.6, c.h)) * step(0.4, op_vn(c.sp / 0.5, salt + 21.0)) * 0.6);
+			col = mix(col, op_soot_col.rgb, clamp(op_soot(c) * op_soot_str * (0.5 + ch.r * op_char_str), 0.0, 0.6));
+			col = mix(col, c_rust, op_edge(c) * op_edge_str * 0.6);
+			col = mix(col, c_rust_bright * 0.8, op_rain(c) * op_rain_str * 0.7);
+			col *= 1.0 + op_big(c) * op_big_amount * 0.4;
+			col *= 1.0 - 0.06 * (1.0 - grit);
 			ALBEDO = min(col, cap);
 		}
 	} else {
-		// ---------------- concrete fence panel / post
-		float tone = 1.0 - tone_shift * 0.5 + tone_shift * seed;
-		col = c_base * tone * (0.94 + 0.1 * vnoise(hy * 1.3 + seed * 9.0));
-		if (n.y > 0.6) { // top of a rail or post: dusty, a little moss
-			col = mix(col, c_dirt, 0.18 * step(0.5, vnoise(vec2(p3.x, p3.z) * 5.0)));
+		// ---------------------------------------------------------------- concrete fence slabs / posts
+		if (c.up) { // top of a rail or post: dusty, a little moss
+			col = c_base * (0.9 + 0.15 * op_fbm(c.p / 0.9, salt + 30.0));
+			col = mix(col, c_dirt, 0.25 * step(0.5, op_vn(c.p / 0.2, salt + 31.0)));
+			col = mix(col, c_moss, 0.5 * step(0.7, op_fbm(c.p / 0.3, salt + 32.0)));
 			ALBEDO = min(col, cap);
+		} else if (!c.side) {
+			ALBEDO = min(c_base * 0.6, cap);
 		} else {
-			// splash and dirt from the ground, ragged edge on the texel grid
-			float dh = dirt_h + dirt_var * vnoise(vec2(hc * 7.0, seed * 3.0)) + 0.12 * (grit - 0.5);
-			float dirty = step(y, dh);
-			col = mix(col, fit(c_dirt, cap), dirty * 0.5 * (0.7 + 0.3 * vnoise(hy * 6.0 + 1.0)));
-			// wet dark foot
-			float foot = damp_h * (0.6 + 0.8 * vnoise(vec2(hc * 5.0, 7.0 + seed * 3.0)));
-			col *= 1.0 - damp_str * step(y, foot);
-			// moss, low and on the +Z side
-			float north = smoothstep(-0.1, 0.5, n.z);
-			float mm = 0.6 * vnoise(hy * 3.0 + seed * 9.0) + 0.3 * vnoise(hy * 8.0 + 4.0) + 0.1 * grit;
-			float mv = mm + 0.4 * north - 0.5 * (y / moss_h) + 0.15;
-			if (mv > moss_cut && y < moss_h) {
-				col = mix(col, fit(c_moss, cap), 0.8);
+			// slabs stacked in rows of uneven height, every row shifted by its own offset, slabs of different widths: joints are short, never a straight post line
+			vec2 qp = vec2(c.p.x, c.p.y + (op_vn(vec2(c.p.x / 6.0, 0.5), salt + 30.0) - 0.5) * 0.9 + (op_vn(vec2(c.p.x / 1.7, 1.5), salt + 31.0) - 0.5) * 0.2); // slabs sag and rise along the run
+			OpCell sl = irregular_cells(qp, vec2(slab_w, slab_h), vec2(slab_jit, 0.3), 0.0, 1.0, salt + 40.0);
+			float sci = sl.id.x;
+			float sid = op_hash(sl.id, salt + 41.0);
+			float repl = step(0.9, op_hash(sl.id, salt + 42.0)); // a newer plain slab: no cast relief
+			col = c_base * (1.0 - tone_shift * 0.5 + tone_shift * sid) * (1.0 + 0.08 * repl) * (1.0 + 0.1 * (op_hash(vec2(sci, 9.0), salt + 39.0) - 0.5));
+			col *= 0.95 + 0.1 * op_fbm(c.sp / 1.1, salt + 43.0);
+			col *= 0.92 + 0.16 * op_hash(c.sp * texels_per_m, salt + 36.0); // fine grain, the same everywhere
+			// cast relief: the same mould on every slab, a row of shallow pyramids 0.5 m across, shaded softly (lit from above)
+			float sw = sl.hi.x - sl.lo.x;
+			float sh = sl.hi.y - sl.lo.y;
+			float nx = max(1.0, floor(sw / (0.38 + 0.4 * op_hash(sl.id, salt + 37.0)) + 0.5));
+			float ny = max(1.0, floor(sh / 0.5 + 0.5));
+			vec2 pu = (sl.local / vec2(sw / nx, sh / ny));
+			vec2 pf = fract(pu) * 2.0 - 1.0;
+			if (repl < 0.5 && sw > 0.3 && sh > 0.3) {
+				float rv = 1.0;
+				if (pf.y > abs(pf.x)) rv = 1.11;       // face towards the sky
+				else if (pf.y < -abs(pf.x)) rv = 0.86; // face towards the ground
+				else rv = pf.x < 0.0 ? 1.0 : 0.94;
+				col *= mix(1.0, mix(1.0, rv, 0.6 + 0.4 * sid), nr);
 			}
-			// rain streaks running down from the top rail
-			float rl = rain_len * (0.5 + 1.1 * vnoise(vec2(hc * 6.0, seed * 11.0)));
-			float rs = step(0.66, vnoise(vec2(hc * 15.0, y * 0.5 + seed * 5.0))) * step(to_top, rl);
-			col *= 1.0 - rain_str * rs;
-			// a hairline crack on some panels
-			col *= 1.0 - 0.12 * step(0.5, seed2) * step(abs(hc - h0 - (h1 - h0) * (0.3 + 0.4 * seed) - 0.15 * sin(y * 9.0 + seed * 6.0)), 0.012);
-			col *= 1.0 - 0.06 * (1.0 - grit);
-			col *= 1.0 - 0.16 * step(0.94, hash12(floor(vec2(hc, y) * texels_per_m * 0.5) + seed * 50.0)); // air-hole pits
-			col *= 1.0 - 0.08 * step(0.55, vnoise(hy * 9.0 + seed * 2.0)); // mottled grain
+			// recessed joint between slabs
+			float bdx = min(sl.local.x, sl.hi.x - qp.x);
+			float bdy = min(sl.local.y, sl.hi.y - qp.y);
+			float bdm = min(bdx, bdy);
+			if (bdm < t1) col *= (bdx < bdy ? 0.93 : 0.74);
+			else if (bdm < 2.0 * t1) col *= 1.05;
+			// chipped corner with the rebar showing and rust bleeding down from it
+			float chp = op_hash(sl.id, salt + 44.0);
+			if (chp < chip_chance) {
+				bool right = op_hash(sl.id, salt + 45.0) < 0.5;
+				bool top = op_hash(sl.id, salt + 46.0) < 0.6;
+				vec2 cn = vec2(right ? sl.hi.x : sl.lo.x, top ? sl.hi.y : sl.lo.y);
+				float cs = 0.08 + 0.17 * op_hash(sl.id, salt + 47.0);
+				vec2 dq = abs(qp - cn);
+				float rag = (op_hash(c.sp * texels_per_m, salt + 48.0) - 0.5) * 0.04;
+				if (dq.x + dq.y < cs + rag) {
+					col = c_base * 0.55;
+					if (abs(dq.y - cs * 0.4) < t1 && dq.x < cs) col = c_rust_bright * 0.8; // the rebar
+				} else if (dq.x + dq.y < cs + 3.0 * t1 + rag) col *= 1.12;
+				if (top && abs(qp.x - cn.x) < 2.5 * t1 + 0.04 * op_vn(vec2(c.sp.y / 0.3, 1.0), salt + 49.0) && qp.y < cn.y - cs && qp.y > cn.y - cs - 0.25 - 0.8 * op_hash(sl.id, salt + 50.0)) col = mix(col, c_rust, 0.3);
+			}
+			// air-hole pits: sparse, everywhere
+			col *= 1.0 - 0.14 * step(0.97, op_hash(floor(c.sp * texels_per_m * 0.5), salt + 52.0));
+			// cement patches (kind 0 smears, 1 faded paint), dirt layers continue over them
+			float pk;
+			float pe;
+			float pm = op_patch(c, pk, pe);
+			if (pm > 0.0) {
+				vec3 pc2 = pk < 0.5 ? op_cement_col.rgb * (0.86 + 0.2 * op_fbm(c.sp / 0.35, salt + 53.0)) : op_paint_col.rgb * (0.8 + 0.2 * op_fbm(c.sp / 0.3, salt + 54.0));
+				col = mix(col, pc2 * (1.0 - 0.3 * pe), 0.85);
+			}
+			col *= 1.0 + op_big(c) * op_big_amount * 0.9;
+			// mud splash and damp from the ground, moss low on the north side, soot, rain runs, cracks, corners
+			vec3 gd = op_ground(c);
+			col = mix(col, c_dirt * 0.6, clamp(gd.x * 0.8 * clamp(op_grime_str, 0.0, 1.0), 0.0, 0.85));
+			col *= 1.0 - 0.15 * gd.y;
+			col = mix(col, op_damp_col.rgb, gd.y * op_damp_str * 0.8 * step(0.35, op_vn(c.sp / 0.45, salt + 55.0)));
+			float north = smoothstep(-0.1, 0.5, c.n.z); // moss and damp climb higher on the north side
+			col = mix(col, op_damp_col.rgb, gd.y * 0.5 * north * step(0.45, op_vn(c.sp / 0.6, salt + 59.0)));
+			float mv = 0.6 * op_vn(c.sp / 0.33, salt + 56.0) + 0.3 * op_vn(c.sp / 0.12, salt + 57.0) + 0.1 * grit + 0.4 * north - 0.5 * (c.h / moss_h) + 0.15;
+			if (mv > moss_cut && c.h < moss_h) col = mix(col, c_moss, 0.8);
+			col = mix(col, op_oil_col.rgb, ch.g * op_char_str * (1.0 - smoothstep(0.1, 0.5, c.h)) * 0.5 * step(0.4, op_vn(c.sp / 0.5, salt + 58.0)));
+			col = mix(col, op_soot_col.rgb, clamp(op_soot(c) * op_soot_str * (0.4 + ch.r * op_char_str) * (0.5 + 1.0 * op_vn(vec2(c.sp.x / 9.0, 4.5), salt + 35.0)), 0.0, 0.6));
+			col = mix(col, op_rust_col.rgb * 1.2, op_rain(c) * op_rain_str * 0.7);
+			col = mix(col, mix(op_soot_col.rgb, op_rust_col.rgb, 0.5), op_edge(c) * op_edge_str * 0.5);
+			float ck = op_crack(c);
+			col *= 1.0 - step(0.9, ck) * op_crack_str * 0.5 * nr;
+			col *= 1.0 - 0.05 * (1.0 - grit);
+			col = mix(col, op_dust_col.rgb, op_dust * 0.4);
 			ALBEDO = min(col, cap);
 		}
 	}

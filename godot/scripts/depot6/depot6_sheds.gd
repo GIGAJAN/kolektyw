@@ -7,6 +7,8 @@ extends RefCounted
 const GameData := preload("res://scripts/game_data.gd")
 const KINDS := {"sheet": "RUST", "fence": "FENCE_GREY", "post": "CONCRETE"}  # key -> base palette colour
 
+const OP_COLORS := {"op_soot_col": "SOOT", "op_damp_col": "MOSS", "op_rust_col": "RUST", "op_cement_col": "CONCRETE_LIGHT", "op_paint_col": "PAINT_GREEN_FADED", "op_dust_col": "FENCE_GREY", "op_oil_col": "SOOT"}
+
 static var _mats := {}  # kind -> shared ShaderMaterial
 
 static func key(kind: String) -> String:
@@ -41,9 +43,13 @@ static func material(kind: String) -> ShaderMaterial:
 		m.set_shader_parameter("c_rust_bright", pal["RUST_BRIGHT"])
 		m.set_shader_parameter("c_moss", pal["MOSS"])
 		m.set_shader_parameter("c_dirt", pal["DIRT"])
+		m.set_shader_parameter("c_oxide", pal["OXIDE_RED"])
+		for oc in OP_COLORS:  # the shared obj_proc layer colours (palette names)
+			m.set_shader_parameter(oc, pal[OP_COLORS[oc]])
 		var d: Dictionary = GameData.load_data("depot6/sheds")
 		for k in d["shader"]:
 			if not String(k).begins_with("_"):
-				m.set_shader_parameter(k, d["shader"][k])
+				var v: Variant = d["shader"][k]
+				m.set_shader_parameter(k, int(v) if k == "op_patch_n" else v)
 		_mats[kind] = m
 	return _mats[kind]
