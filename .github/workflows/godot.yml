@@ -186,6 +186,8 @@ jobs:
           if ! grep -q "^DEPOT6MATERIALS OK" depot6mat.log; then echo "::error::depot 6 material audit failed (old tile or patterned thin box)"; grep OFFENDER depot6mat.log | head -30; exit 1; fi
           godot --headless --path godot -s res://test/depot6_tile_seams_test.gd 2>&1 | tee depot6seams.log
           if ! grep -q "^DEPOT6_TILE_SEAMS OK" depot6seams.log; then echo "::error::depot 6 tile seam audit failed (a join, a regular dark-line grid or a baked blotch in a tiling texture)"; grep FLAG depot6seams.log | head -30; exit 1; fi
+          godot --headless --path godot -s res://test/depot6_whole_object_test.gd 2>&1 | tee depot6whole.log
+          if ! grep -q "^DEPOT6_WHOLE_OBJECT OK" depot6whole.log; then echo "::error::depot 6 whole-object audit failed (a tile with baked dirt, or proc/style 0)"; grep FLAG depot6whole.log | head -30; exit 1; fi
           godot --headless --path godot -s res://test/depot6_ground_map_test.gd 2>&1 | tee depot6ground.log
           if ! grep -q "^DEPOT6_GROUND_MAP OK" depot6ground.log; then echo "::error::no DEPOT6_GROUND_MAP OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6ground.log; then echo "::error::errors in the depot6 ground log"; cat depot6ground.log; exit 1; fi

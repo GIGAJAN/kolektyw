@@ -25,7 +25,11 @@ var wall_data := Vector2(INF, 0.5)  # (top y of the whole wall, building seed 0.
 var _piece_top := 0.0  # top y of the shape being emitted, the wall_data fallback
 
 # Flat colour like godot/materials/*.tres (roughness .95, specular .2), looked up by palette constant name.
+# Every material of the map goes through Depot6WholeObject (#634): no style 0 / proc 0 tile look in depot 6.
 static func material(colour: String) -> Material:
+	return Depot6WholeObject.ensure(_material(colour))
+
+static func _material(colour: String) -> Material:
 	if _materials.has(colour):
 		return _materials[colour]
 	if colour.begins_with("ground:"):  # flat ground outside the halls: ground_wear shader + ground map (#559)

@@ -12,7 +12,7 @@ static func _col(pal: Dictionary, name: String) -> String:
 # `brick` = key in wallProc.brick whose colours draw the bricks (also under plaster flakes); `plain` = key in wallProc.plain or "".
 static func lines(brick: String, plain: String) -> String:
 	var wp: Dictionary = GameData.load_data("wear_layers")["wallProc"]
-	if not bool(wp.get("enabled", 0)):
+	if not bool(wp.get("enabled", 1)):
 		return ""
 	var pal := (Palette.new().get_script() as GDScript).get_script_constant_map()
 	var b: Dictionary = wp["brick"][brick]
