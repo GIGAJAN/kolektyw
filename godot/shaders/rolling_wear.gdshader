@@ -105,20 +105,23 @@ vec3 body_panels(OpCtx c, vec3 paint, float near, float ps, int style, out float
 	float pitch = (style == 0 ? 1.5 : (style == 1 ? 1.9 : (style == 3 ? 3.3 : 1.5))) * (0.85 + 0.3 * op_hash(vec2(c.sd * 61.0, 1.0), 4.0));
 	float b0;
 	float b1;
-	float bi = op_cut(p.x, pitch, 0.65, 0.0, ps + 500.0, b0, b1);
+	float bi = op_cut(p.x, pitch, 0.9, 0.0, ps + 500.0, b0, b1);
 	float ph = op_hash(vec2(bi, 2.0), ps + 501.0);
 	vec3 col = style == 2 ? mix(wood_col.rgb * 0.8, bare_col.rgb, 0.4 + 0.3 * ph) : paint;
-	col *= 1.0 + (ph - 0.5) * 0.05;
-	// one or two panels were replaced: the same colour family, a little off (newer or older tin), not a pale sticker
-	bool rep = style <= 1 && op_hash(vec2(bi, 3.0), ps + 502.0) < 0.1;
-	if (rep) col = st == 1 ? mix(paint / 0.78, vec3(0.62, 0.42, 0.38), 0.4) : paint * vec3(0.86, 0.84, 0.86);
-	// old wooden covered wagon (the rusty state): long boards from post to post over the whole panel
-	if (style == 2 || (style == 0 && st == 2)) {
-		float y0;
-		float y1;
-		float r = op_cut(p.y, 0.16, 0.1, 0.0, ps + 503.0, y0, y1);
-		col *= 1.0 + (op_hash(vec2(bi, r), ps + 504.0) - 0.5) * 0.12;
-		if (p.y - y0 < t) col *= 0.62;
+	// every bay is one steel sheet of its own tone (a touch lighter or darker, a touch warmer), not a mosaic
+	col *= 1.0 + (ph - 0.5) * (style == 2 ? 0.05 : 0.16);
+	if (style <= 1) {
+		col *= vec3(1.0 + (ph - 0.5) * 0.08, 1.0, 1.0 - (ph - 0.5) * 0.08);
+		// soft dents: broad, shallow, in three hard levels (no fine speckle)
+		float dn = floor(op_vn(vec2(p.x / 0.9, p.y / 0.7), ps + 514.0) * 3.0) - 1.0;
+		col *= 1.0 + dn * 0.035;
+		// at most one straight welded seam across the bay, at its own height, a dark texel and a lit one
+		if (op_hash(vec2(bi, 4.0), ps + 515.0) < 0.5) {
+			float wy = c.lo_y + sill_h + body_h * (0.35 + 0.35 * op_hash(vec2(bi, 5.0), ps + 516.0));
+			float dy = p.y - wy;
+			if (dy > 0.0 && dy < t) col *= 0.8;
+			else if (dy >= t && dy < 2.0 * t) col *= 1.08;
+		}
 	}
 	float ds0 = abs(p.x - b0);
 	float ds1 = abs(p.x - b1);
@@ -209,12 +212,29 @@ vec3 body_panels(OpCtx c, vec3 paint, float near, float ps, int style, out float
 			}
 		}
 	}
-	// paint chips: bare steel at stiffener edges and along the foot of every panel, rusty; a rusty wagon has more
-	float edge_c = min(abs(ds - sw), c.h - sill_h < 0.3 && c.h - sill_h > -0.05 ? 0.0 : 1.0);
-	float chip_p = (ds > sw - 0.01 && ds < sw + 0.04 ? 0.4 : 0.0) + (edge_c == 0.0 ? 0.25 : 0.0);
-	if (style != 2 && op_vn(c.sp / 0.35, ps + 512.0) > 0.5 && op_hash(c.sp * texels_per_m, ps + 511.0) < chip_p * lossk * loss_amount * 2.2 * wear) {
+	// paint chips only where hands and knocks land: along the stiffener edges and the panel foot, in coarse hard blocks
+	float edge_c = c.h - sill_h < 0.25 && c.h - sill_h > -0.05 ? 1.0 : 0.0;
+	float chip_p = (ds > sw - 0.01 && ds < sw + 0.05 ? 0.35 : 0.0) + edge_c * 0.2;
+	vec2 cb = floor(c.sp * texels_per_m / 2.0);
+	if (style != 2 && op_vn(c.sp / 0.5, ps + 512.0) > 0.45 && op_hash(cb, ps + 511.0) < chip_p * lossk * loss_amount * 1.6 * wear) {
 		lost = 1.0;
 		col = mix(col, op_rust_col.rgb * 0.75, 0.85);
+	}
+	// rust runs down in a few wide vertical streaks, from the top rim and from the bottom edge of the bay, one or two per bay
+	if (style <= 1) {
+		for (int k = 0; k < 2; k++) {
+			float hk = op_hash(vec2(bi, 30.0 + float(k)), ps + 520.0);
+			if (hk < 0.55) {
+				float sx = b0 + (b1 - b0) * (0.15 + 0.7 * op_hash(vec2(bi, 40.0 + float(k)), ps + 521.0));
+				float w = (2.0 + 2.0 * op_hash(vec2(bi, 50.0 + float(k)), ps + 522.0)) * t;
+				float ln = (0.3 + 0.9 * op_hash(vec2(bi, 60.0 + float(k)), ps + 523.0)) * body_h * 0.5;
+				bool from_top = k == 0;
+				float dd = from_top ? c.t : (c.h - sill_h);
+				float fall = 1.0 - clamp(dd / ln, 0.0, 1.0);
+				if (abs(p.x - sx) < w * 0.5 && dd > -0.02 && dd < ln && fall > 0.2 + 0.3 * op_hash(floor(vec2(sx, dd) * texels_per_m / 3.0), ps + 524.0))
+					col = mix(col, op_rust_col.rgb * 0.9, 0.5 * rustk * rust_amount * (0.5 + fall));
+			}
+		}
 	}
 	return col;
 }
@@ -323,16 +343,7 @@ void fragment() {
 	float sm = op_soot(cd) * op_soot_str * (1.0 + ch.r * op_char_str * 1.5);
 	alb = dirty(alb, op_soot_col.rgb, clamp(sm * sootk, 0.0, 0.8) * W);
 	float rn2 = op_rain(c) * (1.0 - 0.85 * roofed);
-	alb = mix(alb, mix(op_soot_col.rgb, op_rust_col.rgb, 0.45), rn2 * op_rain_str * 1.3 * W);
-
-	// scrapes where loading happened: short pale dashes along the middle of the side, at hand and cart height
-	if (c.side && c.len > 6.0 && kind != 7 && kind != 6) {
-		float mid = exp(-pow((c.a - 0.5 - (op_hash(vec2(0.0, 1.0), ps + 378.0) - 0.5) * 0.2) / 0.16, 2.0));
-		float hb = smoothstep(0.3, 0.9, sd_h) * (1.0 - smoothstep(1.5, 2.3, sd_h));
-		float sc = op_vn(vec2(c.sp.x / 0.45, c.sp.y / 0.035), ps + 379.0);
-		float sm2 = step(0.8, sc) * mid * hb * scrape_str * W;
-		alb = mix(alb, mix(chalk_col.rgb, bare_col.rgb, 0.5) * 0.9, sm2 * near_k);
-	}
+	alb = mix(alb, mix(op_soot_col.rgb, op_rust_col.rgb, 0.45), rn2 * op_rain_str * (kind <= 1 ? 0.5 : 1.3) * W);
 
 	// corners and ends: dirt bleeding at the vertical edges
 	alb = mix(alb, mix(op_soot_col.rgb, op_rust_col.rgb, 0.4), op_edge(c) * op_edge_str * W);
