@@ -33,7 +33,7 @@ uniform float board_line = 0.05;
 uniform float panel_line = 0.09;
 uniform float board_skip = 0.2;
 uniform float tie_str = 0.35;
-uniform float lime_thr = 0.6;      // limewash flakes: threshold on the slow pattern (higher = less) and strength
+uniform float lime_thr = 0.7;      // limewash flakes: threshold on the slow pattern (higher = less) and strength
 uniform float lime_amount = 0.75;
 
 void vertex() {
@@ -88,8 +88,10 @@ void fragment() {
 	// coverage and each texel is ragged, so the bricks show through everywhere and the flakes never form a smooth blob
 	if (c.side) {
 		float lw = op_fbm(vec2(c.sp.x * 0.8, c.sp.y * 1.5) / clamp(c.len * 0.1, 2.5, 7.0), c.salt + 140.0);
-		float th = op_hash(c.sp * texels_per_m, c.salt + 141.0) - 0.5;
-		float fl = step(lime_thr, lw + (op_bj(c) - 0.5) * 0.5 + th * 0.4) * lime_amount;
+		// coherent flakes: per-brick coverage, ragged in clusters of 3x3 texels (never single texels), favouring the mortar and the lower bricks
+		float cl = op_hash(floor(c.sp * texels_per_m / 3.0), c.salt + 141.0) - 0.5;
+		float lowb = 1.0 - smoothstep(0.0, 2.5, c.h);
+		float fl = step(lime_thr, lw + (op_bj(c) - 0.5) * 0.7 + cl * 0.3 + joint * 0.18 + lowb * 0.12) * lime_amount;
 		if (fl > 0.0) {
 			vec3 lime = mix(op_cement_col.rgb * 1.9, op_dust_col.rgb * 1.15, 0.5) * (0.85 + 0.3 * op_vn(c.sp / 0.4, c.salt + 143.0));
 			float lum = dot(alb, vec3(0.299, 0.587, 0.114)) / max(dot(op_dust_col.rgb, vec3(0.299, 0.587, 0.114)), 0.05);
