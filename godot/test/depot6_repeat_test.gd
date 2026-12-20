@@ -36,6 +36,9 @@ const LENVAR_MIN := 0.03
 const BOTTOM_MIN := 0.20
 const TOP_MIN := 0.08
 const DETAIL_CV_MIN := 0.28
+# Brick bond: the mortar joints dominate the high-pass energy evenly by nature, so the per-cell detail CV of even a well-weathered
+# wall stays near 0.19 (#616 conductor decision); the bond's own regularity is policed by fine / grid / joints. Today's tiled wall: 0.057.
+const DETAIL_CV_MIN_SCENE := {"hall_wall": 0.15}
 const SEAM_MAX := 1.35
 const MIN_STD := 0.004  # flat windows carry no pattern: skip them
 
@@ -51,6 +54,9 @@ func _initialize() -> void:
 	if args.size() > 0:
 		_out = args[0]
 	DirAccess.make_dir_recursive_absolute(_out)
+	# A saved game would make the Places autoload load its place into the same 3D world and cover the test scenes (#616 review).
+	root.get_node("Places").set("autostart", false)
+	root.get_node("Menu").queue_free()
 	_run()
 
 func _run() -> void:
@@ -621,8 +627,9 @@ func _check_structure(s: Dictionary, st: Array) -> void:
 			_fails.append("%s: bottom band not darker than middle %.3f (< %.3f)" % [n, st[3], BOTTOM_MIN])
 		if st[4] < TOP_MIN:
 			_fails.append("%s: top band not different from middle %.3f (< %.3f)" % [n, st[4], TOP_MIN])
-	if st[5] < DETAIL_CV_MIN:
-		_fails.append("%s: fine detail is the same everywhere, CV %.3f (< %.3f)" % [n, st[5], DETAIL_CV_MIN])
+	var cv_min: float = DETAIL_CV_MIN_SCENE.get(n, DETAIL_CV_MIN)
+	if st[5] < cv_min:
+		_fails.append("%s: fine detail is the same everywhere, CV %.3f (< %.3f)" % [n, st[5], cv_min])
 
 func _to_bytes(l: PackedFloat32Array) -> PackedByteArray:
 	var b := PackedByteArray()

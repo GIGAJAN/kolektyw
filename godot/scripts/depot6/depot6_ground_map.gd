@@ -31,6 +31,10 @@ static func material() -> ShaderMaterial:
 		for k in sh:
 			if not String(k).begins_with("_"):
 				_mat.set_shader_parameter(k, sh[k])
+		var gp: Dictionary = GameData.load_data("wear_layers")["groundProc"]  # the outdoor ground kit (#616), gr_* uniforms
+		for k in gp:
+			if not String(k).begins_with("_"):
+				_mat.set_shader_parameter("gr_" + String(k).to_snake_case(), float(gp[k]))
 	return _mat
 
 # ---- painting: each op is [weight, Rect2i in pixels]; sorted by weight and drawn with fill_rect, so overlapping shapes

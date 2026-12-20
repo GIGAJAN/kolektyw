@@ -63,6 +63,11 @@ uniform float op_header_p = 0.12;    // share of header courses (bricks end-on: 
 uniform float op_repl_scale = 2.6;   // clusters of replaced bricks: noise wavelength (m) and share of the wall
 uniform float op_repl_amount = 0.12;
 uniform float op_chip = 0.25;
+uniform float op_brick_steps = 1.0;  // 1 = outlines step along brick courses (brick only); 0 = texel-ragged edges (plaster, concrete)
+uniform float op_damp_lo = 0.4;     // rising damp reaches between these heights (m) along the wall
+uniform float op_damp_hi = 1.5;
+uniform float op_scuff = 0.0;       // roofed rooms: scuffs and dirt at hand / shoulder height and along the floor (strength)
+uniform float op_bj_amp = 1.0;      // how strongly a stain varies brick by brick (small for concrete / plaster, which have no bricks)
 
 uniform float op_grime_h = 0.9;      // damp / grime rises from the bottom: mean height (m), strengths
 uniform float op_grime_str = 0.4;
@@ -77,8 +82,8 @@ uniform float op_rain_cell = 1.1;
 uniform float op_edge_w = 0.45;      // corner dirt width (m), strength
 uniform float op_edge_str = 0.3;
 uniform float op_crack_str = 0.6;    // cracks: strength; chance of the first / second crack per face
-uniform float op_crack_p1 = 0.7;
-uniform float op_crack_p2 = 0.35;
+uniform float op_crack_p_1 = 0.7;
+uniform float op_crack_p_2 = 0.35;
 uniform float op_big_amount = 0.1;   // big light / dark areas: tone swing, wavelength as a fraction of the object length
 uniform float op_big_frac = 0.25;
 uniform int op_patch_n = 5;          // repair patches tried per face, chance each, strength
@@ -350,9 +355,10 @@ vec3 op_plain(vec2 p, vec3 col, float amount, float scale, float salt) {
 // ---------------------------------------------------------------- macro layers (all by the shape of the object)
 // A brick-sized random 0..1 (the courses of op_brick, close enough): a stain stops and varies brick by brick instead of making a smooth edge
 float op_bj(OpCtx c) {
+	if (op_brick_steps < 0.5) return 0.5 + (op_hash(c.sp * texels_per_m, c.salt + 34.0) - 0.5) * op_bj_amp;
 	float r = floor(c.sp.y / op_brick_h);
 	float k = floor(c.sp.x / op_brick_w + 0.5 * mod(r, 2.0));
-	return op_hash(vec2(k, r), c.salt + 33.0);
+	return 0.5 + (op_hash(vec2(k, r), c.salt + 33.0) - 0.5) * op_bj_amp;
 }
 
 // rising damp: (x splash dirt, y damp, z salt tide-line). The damp edge wanders 0.4..1.5 m along the wall, steps course by course with
@@ -361,14 +367,15 @@ vec3 op_ground(OpCtx c) {
 	float bj = op_bj(c) - 0.5;
 	float slow = op_vn(vec2(c.sp.x / max(c.len * 0.07, 2.0), 0.5), c.salt + 50.0);
 	float mid = op_vn(vec2(c.sp.x / 0.9, 1.5), c.salt + 51.0);
-	float edge = mix(0.4, 1.5, slow * 0.75 + mid * 0.25);
-	float hc = floor(c.h / op_brick_h) * op_brick_h; // follows the courses: a toothed top edge
+	float edge = mix(op_damp_lo, op_damp_hi, slow * 0.75 + mid * 0.25);
+	float hc = op_brick_steps > 0.5 ? floor(c.h / op_brick_h) * op_brick_h : c.h; // follows the courses: a toothed top edge
 	float d = 1.0 - smoothstep(edge - 0.3, edge, hc);
 	d = op_q(d + bj * 0.5, c.sp, c.salt + 54.0) * step(0.01, d + bj * 0.5 + 0.05);
-	float g = 1.0 - smoothstep(0.0, 0.18 + 0.25 * mid, c.h);
+	float g = 1.0 - smoothstep(0.0, 0.45 + 0.35 * mid, c.h);
 	g = op_q(g + bj * 0.3, c.sp, c.salt + 53.0);
 	float tide = step(0.5, op_vn(vec2(c.sp.x / 1.9, 4.0), c.salt + 52.0));
-	float salt = tide * step(edge, hc + op_brick_h) * (1.0 - step(edge + op_brick_h * (1.0 + step(0.6, bj + 0.5)), hc + op_brick_h * 0.5)) * step(0.35, bj + 0.5);
+	float sstep = op_brick_steps > 0.5 ? op_brick_h : 0.04;
+	float salt = tide * step(edge, hc + sstep) * (1.0 - step(edge + sstep * (1.0 + step(0.6, bj + 0.5)), hc + sstep * 0.5)) * step(0.35, bj + 0.5);
 	return vec3(g, d, salt);
 }
 
@@ -456,7 +463,7 @@ float op_crack(OpCtx c) {
 	for (int i = 0; i < 2; i++) {
 		float fi = float(i);
 		float on = op_hash(vec2(fi, 1.0), c.salt + 100.0);
-		if (on > (i == 0 ? op_crack_p1 : op_crack_p2)) continue;
+		if (on > (i == 0 ? op_crack_p_1 : op_crack_p_2)) continue;
 		float u0 = c.lo_u + (0.08 + 0.84 * op_hash(vec2(fi, 2.0), c.salt + 100.0)) * c.len;
 		float slope = (op_hash(vec2(fi, 3.0), c.salt + 100.0) - 0.5) * 0.7;
 		float ext = (0.35 + 0.6 * op_hash(vec2(fi, 4.0), c.salt + 100.0)) * c.hgt;
@@ -486,39 +493,45 @@ float op_patch(OpCtx c, out float kind, out float edge) {
 	kind = 0.0;
 	edge = 0.0;
 	if (!c.side || op_patch_str <= 0.0) return 0.0;
-	vec2 q = vec2(floor(c.sp.x / (op_brick_w * 0.5)) * (op_brick_w * 0.5), floor(c.sp.y / op_brick_h) * op_brick_h);
+	vec2 qs = op_brick_steps > 0.5 ? vec2(op_brick_w * 0.5, op_brick_h) : vec2(0.06, 0.06); // brick courses, or a fine ragged grid
+	vec2 q = floor(c.sp / qs) * qs;
 	bool win = c.wd.z > 0.3;
 	for (int i = 0; i < 8; i++) {
 		if (i >= op_patch_n) break;
 		float fi = float(i);
 		if (op_hash(vec2(fi, 1.0), c.salt + 120.0) > op_patch_chance) continue;
 		float mode = op_hash(vec2(fi, 7.0), c.salt + 120.0);
+		float slot = (fi + 0.15 + 0.7 * op_hash(vec2(fi, 16.0), c.salt + 120.0)) / float(op_patch_n); // one slot along the wall per patch: they never stack
 		float h2 = op_hash(vec2(fi, 3.0), c.salt + 120.0);
 		float cu;
 		float cy;
 		if (mode < 0.35) { // low on the wall (knocks, damp repairs)
-			cu = c.lo_u + (0.05 + 0.9 * op_hash(vec2(fi, 2.0), c.salt + 120.0)) * c.len;
+			cu = c.lo_u + slot * c.len;
 			cy = c.lo_y + 0.25 + 1.1 * h2 * h2;
 		} else if (mode < 0.6) { // at the ends / corners of the wall
 			float side = op_hash(vec2(fi, 8.0), c.salt + 120.0) < 0.5 ? 0.0 : 1.0;
 			cu = c.lo_u + mix(0.5 + 0.8 * h2, c.len - 0.5 - 0.8 * h2, side);
 			cy = c.lo_y + (0.3 + 0.5 * op_hash(vec2(fi, 9.0), c.salt + 120.0)) * c.hgt;
 		} else if (mode < 0.85 && win) { // beside a window: reveals and sills get patched
-			float wi = floor(op_hash(vec2(fi, 10.0), c.salt + 120.0) * 6.0);
+			float wi = clamp(floor((slot * c.len - (c.wd.w - c.lo_u)) / c.wd.z + 0.5), 0.0, 40.0);
 			float hw = min(c.wd.z * op_win_frac * 0.5, 1.2);
 			cu = c.wd.w + wi * c.wd.z + (op_hash(vec2(fi, 11.0), c.salt + 120.0) < 0.5 ? -hw : hw);
 			cy = c.wd.x + (op_hash(vec2(fi, 12.0), c.salt + 120.0) - 0.4) * 1.2;
 		} else { // anywhere else: rare, a flat bit of repair
-			cu = c.lo_u + (0.05 + 0.9 * op_hash(vec2(fi, 2.0), c.salt + 120.0)) * c.len;
+			cu = c.lo_u + slot * c.len;
 			cy = c.lo_y + (0.15 + 0.6 * h2) * c.hgt;
 		}
 		float w = mix(0.55, 1.9, op_hash(vec2(fi, 4.0), c.salt + 120.0));
 		float hh = min(mix(0.4, 1.1, op_hash(vec2(fi, 5.0), c.salt + 120.0)), c.hgt * 0.4);
-		float dx = abs(q.x + op_brick_w * 0.25 - cu) - w * 0.5;
-		float dy = abs(q.y + op_brick_h * 0.5 - cy) - hh * 0.5;
+		if (op_hash(vec2(fi, 13.0), c.salt + 120.0) < 0.3) { // a big repair: a whole bay patched with render
+			w = mix(2.5, 5.5, op_hash(vec2(fi, 14.0), c.salt + 120.0));
+			hh = min(mix(1.0, 2.2, op_hash(vec2(fi, 15.0), c.salt + 120.0)), c.hgt * 0.45);
+		}
+		float dx = abs(q.x + qs.x * 0.5 - cu) - w * 0.5;
+		float dy = abs(q.y + qs.y * 0.5 - cy) - hh * 0.5;
 		// a ragged but brick-stepped outline: whole half-bricks flip in and out near the rim
 		float jig = (op_hash(q * 40.0, c.salt + 121.0) - 0.5) * 0.3;
-		if (max(dx, dy) + jig * 0.5 < 0.0) {
+		if (max(dx, dy) + jig * (op_brick_steps > 0.5 ? 0.5 : 0.12) < 0.0) {
 			edge = 1.0 - smoothstep(0.0, 0.12, -max(dx, dy));
 			return 1.0;
 		}
