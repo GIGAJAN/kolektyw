@@ -87,7 +87,7 @@ void fragment() {
 	float wl = clamp(len_al * 0.18, 4.0, 16.0);
 	float big = (op_fbm(sp / wl, S + 1.0) - 0.5) * 2.0;
 	alb *= 1.0 + big * big_amount * W;
-	alb *= 1.0 + (op_fbm(sp / 1.4, S + 2.0) - 0.5) * 0.12;
+	alb *= 1.0 + (op_fbm(sp / 1.4, S + 2.0) - 0.5) * 0.05;
 
 	// bays
 	OpCell bc = irregular_cells(p, vec2(bay_w, bay_h), vec2(bay_jit_w, bay_jit_h), 0.0, 1.0, S + 20.0);
@@ -97,7 +97,7 @@ void fragment() {
 	float bh4 = op_hash(bc.id, S + 24.0);
 	bool newer = bh < bay_new;
 	alb *= 1.0 + (bh2 - 0.5) * 2.0 * bay_tone;
-	if (newer) alb = mix(alb, fl_new.rgb * (0.9 + 0.2 * bh2), 0.45);
+	if (newer) alb = mix(alb, fl_new.rgb * (0.9 + 0.2 * bh2), 0.3);
 	float clean = newer ? 0.45 : 1.0; // newer concrete holds less dirt
 
 	// worn smooth lanes along the hall, a few, wandering, broken
@@ -189,16 +189,17 @@ void fragment() {
 	// joints: hairline, sawn, or open and filled with tar (per bay)
 	float jt = op_hash(bc.id, S + 90.0);
 	// the row joints (long, along x) are cut / open only in some bays and run out in others: broken lines, not a grid
-	float jy = min(p.y - bc.lo.y, bc.hi.y - p.y);
+	float wob = (op_vn(vec2(p.x / 1.6, bc.id.y), S + 96.0) - 0.5) * 0.36; // crooked cut: the line wanders a few texels
+	float jy = min(p.y + wob - bc.lo.y, bc.hi.y - p.y - wob);
 	float jxx = min(p.x - bc.lo.x, bc.hi.x - p.x);
-	float yon = step(0.3, op_vn(vec2(p.x / 2.6, bc.id.y * 3.0), S + 95.0)) * step(op_hash(bc.id, S + 94.0), 0.55); // row joints silt up and show only in stretches
+	float yon = step(0.3, op_vn(vec2(p.x / 2.6, bc.id.y * 3.0), S + 95.0)) * step(op_hash(bc.id, S + 94.0), 0.6); // row joints silt up and show only in stretches
 	float j = yon > 0.5 ? min(jxx, jy) : jxx;
 	if (jt < tar_joint) {
 		float wd = (1.2 + 2.0 * op_vn(vec2(along / 0.9, across / 0.9), S + 91.0)) * t1;
-		if (j < wd) alb = mix(alb, fl_tar.rgb * (0.9 + 0.2 * op_hash(sp * texels_per_m, S + 92.0)), 0.9);
+		if (j < wd) alb = mix(alb, fl_tar.rgb * (1.0 + 0.4 * op_hash(sp * texels_per_m, S + 92.0)), 0.7);
 		else if (j < wd + 2.0 * t1) alb *= 0.88;
 	} else if (jt < 0.6) { // sawn: one crisp texel
-		if (j < t1) alb *= 1.0 - 0.3 * near_k;
+		if (j < t1) alb *= 1.0 - 0.2 * near_k;
 	} else if (j < t1) {
 		alb *= 1.0 - joint_str * near_k * (0.5 + 0.5 * op_hash(sp * texels_per_m, S + 93.0));
 	}
