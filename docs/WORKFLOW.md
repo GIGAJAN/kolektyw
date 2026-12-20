@@ -34,10 +34,24 @@ For bigger pushes we use **waves** (the log is in [#66](https://github.com/GIGAJ
 
 - 🚫 **Never push straight to `main`.** Always use a branch and a PR.
 - 🧩 **Small tasks.** One issue = one feature = one PR. Small PRs are easy to review and rarely conflict.
-- 📁 **Stay in your folder.** 🔦 Raider: `src/raid/`. 🔥 Boss of the Cellar: `src/cellar/`. 💰 Trader: `src/market/` and `src/minigames/`. If you need to change a **shared file** (`state.js`, `data/*`, `main.js`, `index.html`), tell the other two first.
+- 📁 **Stay in your area.** 🔦 Raider: raids, places, guards. 🔥 Boss of the Cellar: the cellar and its stations. 💰 Trader: the scrapyard, buyers and minigames. The game is in `godot/`; `src/` is the old version. If you need to change a **shared file** (the list is in `CLAUDE.md`, "Avoiding conflicts"), tell the other two first.
 - 🎨 **The moodboard is the law for assets.** Anything you can see or hear (models, colours, lights, UI, sounds) follows [MOODBOARD.md](MOODBOARD.md). Something new that isn't on the board? Add it to the board in the same PR. Reviewers: if it doesn't look or sound like the board, say so.
 - 🔄 **Start from fresh `main`.** Before a new task, ask Claude: "Update to the latest main first."
 - 💬 **Talk.** A quick message ("I'm changing how items work") saves an hour of untangling.
+
+## What saves time and tokens
+
+Lessons from this game and from about 25 game mods made the same way (added 2026-12-20).
+
+- **Long chats are the biggest cost.** In the largest of those projects, 57 % of the cost was Claude re-reading the conversation; only 18 % was new work. Do one issue per chat and start a new chat when Claude suggests it. Group tiny fixes, because every new chat also costs something to start.
+- **Say how we will know it worked, before the fix.** "Looks better" can't be checked. "No stain repeats within 20 m" can. One fix in another project only moved the fault somewhere else, because nobody had said what to measure.
+- **Let Claude check first, people last.** In this order: it builds, a test passes, a number is right, Claude looks at a screenshot, a person plays. Your time is for looks and feel.
+- **A green test is not proof.** In another project every check passed while some streets hung 70 m in the air. Ask Claude for the real numbers too.
+- **For looks: one wall first.** Accept one sample in the game, then ask for the rest. Try to settle the direction before the big work: changing the style means redoing everything that already has it.
+- **Rejected twice? Stop.** Ask Claude: "Why did this fail twice? Suggest a different approach." Another round of tuning rarely helps.
+- **Find the cause before tuning.** When a setting seems to do nothing, ask Claude to read the code or shader that uses it.
+- **In a bigger PR, add one line: what was done twice, and why.** If the same reason comes up again, we change a rule.
+- **New rules reach only new work.** After a change to `CLAUDE.md` or the helpers, ask Claude to merge `main` into your open branch, then start a new chat.
 
 ## When things go wrong
 
