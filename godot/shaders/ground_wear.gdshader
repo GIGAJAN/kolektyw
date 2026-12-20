@@ -7,7 +7,7 @@
 // Order (later wins): grass -> allotment/thicket grass -> works dirt -> mud -> gravel apron -> ballast -> cinder -> asphalt.
 // #616: the big layers of asphalt, ballast, dirt, mud and grass follow the SHAPE of the piece of ground: the map is probed for the distance
 // to the rim of the kind and for which way the strip runs (see probe()), then obj_proc_ground.gdshaderinc draws lay seams, wheel tracks,
-// patches, potholes, tar, oil, crumbling rims, ruts, sinking ballast and thinning grass from the world position. No tile anywhere.
+// patches, potholes, tar, oil, crumbling rims, sinking ballast and thinning grass from the world position. No tile anywhere.
 // Overlays on top of the winner (only a mix, never lighter than the cap): coal dust, oil stains (not on grass), puddles (mud/dirt only).
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;

@@ -29,6 +29,4 @@ shader_parameter/gr_crumble_w = 0.6
 shader_parameter/gr_weed = 0.4
 shader_parameter/gr_ballast_sink = 0.7
 shader_parameter/gr_ballast_oil = 0.3
-shader_parameter/gr_rut_w = 0.62
-shader_parameter/gr_rut_chance = 0.65
 shader_parameter/gr_thin_w = 1.8

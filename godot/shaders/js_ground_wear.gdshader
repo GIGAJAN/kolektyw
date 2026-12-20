@@ -5,7 +5,7 @@
 //   kind 0 asphalt: lay strips with wandering seams, crocodile cracking in the wheel tracks and at the rim, repair patches, potholes,
 //                   tar sealing, oil drips, wet dips, faded areas, a crumbling rim with weeds in the cracks
 //   kind 1 ballast: irregular stones, oily and dark in the middle, sinking into dirt at the rim, sparse weeds
-//   kind 2 dirt, 3 mud: tyre ruts (two wheel lines per wandering lane, broken, wet in places), dry tufts at the rim, bare pebbles
+//   kind 2 dirt, 3 mud: dry tufts at the rim, bare pebbles (no tyre ruts, #616)
 //   kind 4 grass: slow shade patches, dark-cored tufts, short blades, thinning to bare soil toward the rim
 // Vertical faces (embankments, kerbs) use the wall plane: dirt at the foot, no strips. Pixels are hard (40 px/m), masks are steps.
 // Numbers: data/wear_layers.json "ground" (per material) and "groundProc" (shared), written into materials/js/*.tres by tools/bake_js_ground.gd.

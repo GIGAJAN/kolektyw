@@ -9,7 +9,7 @@
 //               sealing (transverse lines and sealed seams), edges crumbling into gravel and dirt with weeds in the cracks there,
 //               oil drips at stopping spots, wet dark dips, faded grey areas.
 //   gr_ballast  irregular stones (warped cells), oily and darker in the middle of the bed, stones sinking into dirt at the rim, sparse weeds
-//   gr_ruts     tyre ruts for dirt and mud (two wheel lines per wandering lane, broken, wet in places), dry tufts at the rim
+//   gr_ruts     dirt and mud path rim: dry tufts (no tyre ruts: removed on request, #616)
 //   gr_thin     grass thinning to bare soil near paths and walls
 // Numbers: data/wear_layers.json "groundProc" (gr_* uniforms below, set from code / the bake tool).
 // Colours come from the caller as palette uniforms.
@@ -32,8 +32,6 @@ uniform float gr_crumble_w = 0.6;    // width (m) of the crumbling road rim
 uniform float gr_weed = 0.4;         // weeds in cracks near the rim
 uniform float gr_ballast_sink = 0.7; // ballast: width (m) of the rim where stones sink into dirt
 uniform float gr_ballast_oil = 0.3;
-uniform float gr_rut_w = 0.62;       // ruts: half gauge (m)
-uniform float gr_rut_chance = 0.65;
 uniform float gr_thin_w = 1.8;       // grass thinning reach (m) next to paths and walls
 
 struct GrOut {
@@ -260,28 +258,12 @@ GrOut gr_ballast(vec2 sn, float edge, float oilm, float salt, vec3 base, vec3 di
 }
 
 // ------------------------------------------------------------------------------------------------ ruts (dirt, mud)
-// strength 0..1 (how much of a track the spot is); returns the colour with ruts + dry tufts at the rim
+// NO tyre ruts: the team does not want dark stripes on the ground (#616 playtest). Only dry tufts at the rim of a path.
 GrOut gr_ruts(vec2 sn, bool ax_x, float edge, float strength, float salt, vec3 col_in, vec3 mud, vec3 dry) {
 	GrOut o;
 	o.col = col_in;
 	o.rough = 0.92;
 	vec2 t = floor(sn * GR_T);
-	float u = ax_x ? sn.x : sn.y;
-	float v = ax_x ? sn.y : sn.x;
-	float vw = v + (gr_vn(vec2(u / 9.0, 2.5), salt + 1.0) - 0.5) * 1.1;
-	float b0;
-	float b1;
-	float li = gr_cut(vw, 2.3, 0.5, salt + 2.0, b0, b1);
-	float r = abs(abs(vw - (b0 + b1) * 0.5) - gr_rut_w * (0.9 + 0.2 * gr_h(vec2(li, 1.0), salt + 3.0)));
-	float on = step(gr_h(vec2(li, 2.0), salt + 4.0), gr_rut_chance * strength);
-	float run = gr_vn(vec2(u / 5.0 + li * 7.0, 3.5), salt + 5.0);
-	float rut = step(r, 0.1 + 0.04 * gr_vn(vec2(u / 1.3, li), salt + 6.0)) * on * step(0.3, run) * step(0.3, edge);
-	float wetn = gr_vn(vec2(u / 2.4 + li * 3.0, 6.5), salt + 7.0);
-	float wet = rut * step(0.62, wetn);
-	o.col = mix(o.col, mud * 0.95, rut * 0.55);
-	o.col *= 1.0 - 0.1 * rut;
-	o.col = mix(o.col, mud * 0.7, wet * 0.6);
-	o.rough = mix(0.92, 0.6, wet);
 	// at the rim of a path the grass gives way to dry tufts
 	float rimn = 1.0 - clamp(edge / 0.7, 0.0, 1.0);
 	if (gr_h(t, salt + 8.0) < rimn * 0.22) {

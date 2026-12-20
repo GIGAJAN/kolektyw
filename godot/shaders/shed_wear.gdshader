@@ -4,8 +4,8 @@
 //   own faded colour (green or oxide-red) with some sheets in the other repaint or bare; paint peels from the sheet edges, the foot, the roof
 //   edge and the door gap; rust blooms from the ground and along the seams, runs down from the bolt rows, the hinges and the roof edge;
 //   dents (hard-edged, lit from above), mud splashed at the foot, a rubbed bare patch beside the door.
-// kind 1 = concrete fence panel / post: stacked slabs of uneven width and height with a recessed border, each its own tone, a few replaced
-//   (newer) ones, chipped corners with rust bleeding from the rebar, cracks, damp and mud from the ground (ragged), moss low on the north
+// kind 1 = concrete fence panel / post: ONE cast panel per bay (the geometry's panel, its rect in CUSTOM0), each its own tone and soft
+//   cast relief, a few replaced by a plain or differently ribbed casting, chipped corners with rust bleeding from the rebar, cracks, damp and mud from the ground (ragged), moss low on the north
 //   side, rain runs from the top rail, cement patches.
 // Per-vertex frame: CUSTOM2/3 (the AABB of the whole garage / fence run, from Depot6Merge aim()); UV2 = (top y, door side +1 N / -1 S / 0).
 // Detail is mostly DARKER than the base; nothing passes `light_cap` x the lightest palette colour of the material.
@@ -42,15 +42,19 @@ uniform float rub_lo = 0.85;
 uniform float rub_hi = 1.3;
 uniform float rub_reach = 0.55;
 // concrete
-uniform float slab_w = 2.4;
-uniform float slab_h = 0.5;
-uniform float slab_jit = 0.18;
+uniform float panel_pad = 0.22;      // Depot6Sheds.aim pads the panel rect by (panelT + 0.3) / 2 each side (depot6_ground.gd _fence_piece)
+uniform float panel_y0 = 0.1;        // shells.json fence panelY
+uniform float replaced_share = 0.08; // panels replaced by a newer plain casting
+uniform float ribbed_share = 0.12;   // panels from another mould (horizontal ribs)
 uniform float tone_shift = 0.14;
 uniform float chip_chance = 0.25;
 uniform float moss_cut = 1.0;
 uniform float moss_h = 0.7;
 
+varying flat vec4 pr; // this panel's rect (x0, z0, x1, z1), CUSTOM0
+
 void vertex() {
+	pr = CUSTOM0;
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	OP_VERTEX(wp, wn)
@@ -193,49 +197,54 @@ void fragment() {
 		} else if (!c.side) {
 			ALBEDO = min(c_base * 0.6, cap);
 		} else {
-			// slabs stacked in rows of uneven height, every row shifted by its own offset, slabs of different widths: joints are short, never a straight post line
-			vec2 qp = vec2(c.p.x, c.p.y + (op_vn(vec2(c.p.x / 6.0, 0.5), salt + 30.0) - 0.5) * 0.9 + (op_vn(vec2(c.p.x / 1.7, 1.5), salt + 31.0) - 0.5) * 0.2); // slabs sag and rise along the run
-			OpCell sl = irregular_cells(qp, vec2(slab_w, slab_h), vec2(slab_jit, 0.3), 0.0, 1.0, salt + 40.0);
-			float sci = sl.id.x;
-			float sid = op_hash(sl.id, salt + 41.0);
-			float repl = step(0.9, op_hash(sl.id, salt + 42.0)); // a newer plain slab: no cast relief
-			col = c_base * (1.0 - tone_shift * 0.5 + tone_shift * sid) * (1.0 + 0.08 * repl) * (1.0 + 0.1 * (op_hash(vec2(sci, 9.0), salt + 39.0) - 0.5));
+			// ONE cast panel per bay, post to post, as the geometry builds it (depot6_ground.gd _fence_piece / _panel_relief): no joints
+			// of its own inside a panel. The panel's ends come from its rect in CUSTOM0 (Depot6Sheds.aim, padded by panel_pad).
+			bool pxn = abs(c.n.x) > 0.5;
+			float pu0 = (pxn ? pr.y : pr.x) + panel_pad;
+			float pu1 = (pxn ? pr.w : pr.z) - panel_pad;
+			float plen = max(pu1 - pu0, 0.3);
+			bool in_panel = pr.z > pr.x && c.p.x > pu0 - 0.05 && c.p.x < pu1 + 0.05 && plen < 8.0;
+			vec2 pid = in_panel ? vec2(floor(pu0 * 10.0 + 0.5), floor((pxn ? pr.x : pr.y) * 10.0 + 0.5)) : vec2(floor(c.p.x / 3.0), 0.0);
+			vec2 pl = vec2(in_panel ? c.p.x - pu0 : mod(c.p.x, 3.0), c.p.y - panel_y0); // panel-local metres
+			float pw = in_panel ? plen : 3.0;
+			float ph = max(c.lo_y + c.hgt - panel_y0, 0.5);
+			float sid = op_hash(pid, salt + 41.0);
+			float mould = op_hash(pid, salt + 42.0); // < replaced: a newer plain casting; < replaced + ribbed: another mould
+			bool plain = mould < replaced_share;
+			bool ribbed = !plain && mould < replaced_share + ribbed_share;
+			col = c_base * (1.0 - tone_shift * 0.5 + tone_shift * sid) * (plain ? 1.07 : 1.0) * (ribbed ? 0.96 : 1.0);
 			col *= 0.95 + 0.1 * op_fbm(c.sp / 1.1, salt + 43.0);
-			col *= 0.92 + 0.16 * op_hash(c.sp * texels_per_m, salt + 36.0); // fine grain, the same everywhere
-			// cast relief: the same mould on every slab, a row of shallow pyramids 0.5 m across, shaded softly (lit from above)
-			float sw = sl.hi.x - sl.lo.x;
-			float sh = sl.hi.y - sl.lo.y;
-			float nx = max(1.0, floor(sw / (0.38 + 0.4 * op_hash(sl.id, salt + 37.0)) + 0.5));
-			float ny = max(1.0, floor(sh / 0.5 + 0.5));
-			vec2 pu = (sl.local / vec2(sw / nx, sh / ny));
-			vec2 pf = fract(pu) * 2.0 - 1.0;
-			if (repl < 0.5 && sw > 0.3 && sh > 0.3) {
+			col *= 0.94 + 0.12 * op_hash(c.sp * texels_per_m, salt + 36.0);
+			// cast relief, the panel's own mould laid out on the panel: soft pyramids (or ribs), shaded as if lit from above
+			if (!plain && nr > 0.0) {
 				float rv = 1.0;
-				if (pf.y > abs(pf.x)) rv = 1.11;       // face towards the sky
-				else if (pf.y < -abs(pf.x)) rv = 0.86; // face towards the ground
-				else rv = pf.x < 0.0 ? 1.0 : 0.94;
-				col *= mix(1.0, mix(1.0, rv, 0.6 + 0.4 * sid), nr);
+				if (ribbed) {
+					float fy = fract(pl.y / 0.25);
+					rv = fy < 0.18 ? 0.88 : (fy > 0.82 ? 1.08 : 1.0);
+				} else {
+					float nx = max(1.0, floor(pw / 0.5 + 0.5));
+					float ny = max(1.0, floor(ph / 0.5 + 0.5));
+					vec2 pf = fract(pl / vec2(pw / nx, ph / ny)) * 2.0 - 1.0;
+					if (pf.y > abs(pf.x)) rv = 1.1;
+					else if (pf.y < -abs(pf.x)) rv = 0.87;
+					else rv = pf.x < 0.0 ? 1.0 : 0.94;
+				}
+				col *= mix(1.0, rv, (0.55 + 0.35 * sid) * nr);
 			}
-			// recessed joint between slabs
-			float bdx = min(sl.local.x, sl.hi.x - qp.x);
-			float bdy = min(sl.local.y, sl.hi.y - qp.y);
-			float bdm = min(bdx, bdy);
-			if (bdm < t1) col *= (bdx < bdy ? 0.93 : 0.74);
-			else if (bdm < 2.0 * t1) col *= 1.05;
-			// chipped corner with the rebar showing and rust bleeding down from it
-			float chp = op_hash(sl.id, salt + 44.0);
+			// chipped corner of THIS panel, rebar showing, rust bleeding down from it
+			float chp = op_hash(pid, salt + 44.0);
 			if (chp < chip_chance) {
-				bool right = op_hash(sl.id, salt + 45.0) < 0.5;
-				bool top = op_hash(sl.id, salt + 46.0) < 0.6;
-				vec2 cn = vec2(right ? sl.hi.x : sl.lo.x, top ? sl.hi.y : sl.lo.y);
-				float cs = 0.08 + 0.17 * op_hash(sl.id, salt + 47.0);
-				vec2 dq = abs(qp - cn);
+				bool right = op_hash(pid, salt + 45.0) < 0.5;
+				bool top = op_hash(pid, salt + 46.0) < 0.6;
+				vec2 cn = vec2(right ? pw : 0.0, top ? ph : 0.0);
+				float cs = 0.08 + 0.17 * op_hash(pid, salt + 47.0);
+				vec2 dq = abs(pl - cn);
 				float rag = (op_hash(c.sp * texels_per_m, salt + 48.0) - 0.5) * 0.04;
 				if (dq.x + dq.y < cs + rag) {
 					col = c_base * 0.55;
 					if (abs(dq.y - cs * 0.4) < t1 && dq.x < cs) col = c_rust_bright * 0.8; // the rebar
 				} else if (dq.x + dq.y < cs + 3.0 * t1 + rag) col *= 1.12;
-				if (top && abs(qp.x - cn.x) < 2.5 * t1 + 0.04 * op_vn(vec2(c.sp.y / 0.3, 1.0), salt + 49.0) && qp.y < cn.y - cs && qp.y > cn.y - cs - 0.25 - 0.8 * op_hash(sl.id, salt + 50.0)) col = mix(col, c_rust, 0.3);
+				if (top && abs(pl.x - cn.x) < 2.5 * t1 + 0.04 * op_vn(vec2(c.sp.y / 0.3, 1.0), salt + 49.0) && pl.y < cn.y - cs && pl.y > cn.y - cs - 0.25 - 0.8 * op_hash(pid, salt + 50.0)) col = mix(col, c_rust, 0.3);
 			}
 			// air-hole pits: sparse, everywhere
 			col *= 1.0 - 0.14 * step(0.97, op_hash(floor(c.sp * texels_per_m * 0.5), salt + 52.0));
