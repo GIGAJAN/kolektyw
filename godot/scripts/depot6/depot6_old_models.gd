@@ -88,7 +88,10 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 # to a material name for each of them; test/test_depot6_materials.gd fails on a repeated embedded texture that is not listed.
 static func _retex(mat: Material) -> Material:
 	var sm := mat as StandardMaterial3D
-	if sm == null or sm.albedo_texture == null:
+	if sm != null and sm.albedo_texture == null:  # flat-coloured facade (modelled bricks): "oldFlat" colour hex -> wear material (#616)
+		var fl: Variant = Depot6Merge._d6().get("oldFlat", {}).get(sm.albedo_color.to_html(false))
+		return _sooty(Depot6Merge.material(String(fl))) if fl != null else mat
+	if sm == null:
 		return mat
 	var tp := sm.albedo_texture.resource_path
 	var to: Variant = null
