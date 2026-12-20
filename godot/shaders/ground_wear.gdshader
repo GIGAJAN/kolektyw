@@ -5,9 +5,13 @@
 // no texel may pass `light_cap` x its palette colour (no white specks). A kind's edge is the map weight pushed around by hash noise and snapped to the texel grid (hard pixels,
 // like floor_wear / wall_wear). Slow macro noise picks the grass shade and bald patches so nothing repeats.
 // Order (later wins): grass -> allotment/thicket grass -> works dirt -> mud -> gravel apron -> ballast -> cinder -> asphalt.
+// #616: the big layers of asphalt, ballast, dirt, mud and grass follow the SHAPE of the piece of ground: the map is probed for the distance
+// to the rim of the kind and for which way the strip runs (see probe()), then obj_proc_ground.gdshaderinc draws lay seams, wheel tracks,
+// patches, potholes, tar, oil, crumbling rims, ruts, sinking ballast and thinning grass from the world position. No tile anywhere.
 // Overlays on top of the winner (only a mix, never lighter than the cap): coal dust, oil stains (not on grass), puddles (mud/dirt only).
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://shaders/obj_proc_ground.gdshaderinc"
 
 // palette colours (set from Palette by Depot6GroundMap, never typed here)
 uniform vec3 c_grass_dull : source_color;
@@ -122,8 +126,34 @@ float fbm2(vec2 p) {
 	return 0.65 * vnoise(p) + 0.35 * vnoise(p * 2.3 + 7.0);
 }
 
+// Distance (m, max 4) from here to the rim of a kind (inside = true: nearest map texel that is NOT this kind; false: nearest that IS), and
+// the way the strip runs (ax_x: along world x). 12 taps, only for the kinds that need it.
+float probe(sampler2D m, vec2 q, bool inside, out bool ax_x) {
+	float dist = 4.0;
+	float gx = 0.0;
+	float gz = 0.0;
+	for (int i = 0; i < 4; i++) {
+		float d = i == 0 ? 0.6 : (i == 1 ? 1.3 : (i == 2 ? 2.2 : 3.5));
+		vec2 s = d * map_rect.zw;
+		float e = textureLod(m, q + vec2(s.x, 0.0), 0.0).r;
+		float w = textureLod(m, q - vec2(s.x, 0.0), 0.0).r;
+		float n = textureLod(m, q + vec2(0.0, s.y), 0.0).r;
+		float so = textureLod(m, q - vec2(0.0, s.y), 0.0).r;
+		float mx = inside ? min(min(e, w), min(n, so)) : max(max(e, w), max(n, so));
+		if (inside ? mx < 0.5 : mx > 0.5) {
+			dist = min(dist, d);
+		}
+		if (i == 2) {
+			gx = abs(e - w);
+			gz = abs(n - so);
+		}
+	}
+	ax_x = gz >= gx;
+	return dist;
+}
+
 // kind: 0 grass (base = chosen shade), 1 dirt, 2 mud, 3 ballast, 4 cinder, 5 asphalt. Returns the colour for this texel.
-vec3 ground_kind(int kind, vec3 base, vec2 sn, float damp) {
+vec3 ground_kind(int kind, vec3 base, vec2 sn, float damp, float edge, bool ax_x, float oilm, float near, inout float rough) {
 	vec2 t = floor(sn * texels_per_m);
 	float h = hash12(t);
 	float tone = 1.0;
@@ -132,18 +162,23 @@ vec3 ground_kind(int kind, vec3 base, vec2 sn, float damp) {
 		vec3 cl = cellular(sn * 3.5); // tufts: dark cores
 		tone *= 1.0 - 0.14 * smoothstep(0.55, 0.15, cl.x) * step(0.35, cl.z);
 		tone *= 1.0 - 0.17 * step(hash12(vec2(t.x, floor(t.y * 0.5)) + 31.0), 0.06); // short dark blades
+		return gr_thin(sn, near, 3.0, base * min(tone, light_cap), c_dirt);
 	} else if (kind == 1) {
 		tone = 1.0 + 0.03 * (fbm2(sn * 2.5) - 0.5) * 2.0;
 		tone *= 1.0 - 0.1 * step(0.55, fbm2(sn * 7.0 + 3.0)) * step(0.5, h);
 		tone *= 1.0 - 0.2 * step(h, 0.025); // darker pebbles
-		tone *= 1.0 - 0.07 * step(vnoise(sn * vec2(1.4, 0.35) + 9.0), 0.3); // faint ruts
+		GrOut gd = gr_ruts(sn, ax_x, edge, 1.0, 5.0, base * min(tone, light_cap), c_mud, c_grass_dull);
+		rough = gd.rough;
+		return gd.col;
 	} else if (kind == 2) {
 		tone = 0.82 + 0.2 * fbm2(sn * 2.6 + 4.0) - 0.04 * hash12(t + 2.0);
 		tone *= 1.0 - 0.15 * step(0.62, fbm2(sn * 5.0 + 1.0));
+		GrOut gm = gr_ruts(sn, ax_x, edge, 1.0, 6.0, base * min(tone, light_cap), c_mud * 0.8, c_grass_dark);
+		rough = gm.rough;
+		return gm.col;
 	} else if (kind == 3) {
-		vec3 cl = cellular(sn * ballast_cell);
-		tone = 0.93 + 0.15 * cl.z - 0.03 * hash12(t + 8.0); // stones +-8%
-		tone *= 1.0 - 0.22 * step(cl.y - cl.x, 0.09); // dark gaps
+		GrOut gb = gr_ballast(sn, edge, oilm, 2.0, base, c_dirt, c_grass_dark);
+		return gb.col;
 	} else if (kind == 4) {
 		tone = 1.0 - 0.07 * hash12(t + 3.0) + 0.02 * (vnoise(sn * 4.0) - 0.5);
 		vec3 cl = cellular(sn * 5.0);
@@ -159,10 +194,9 @@ vec3 ground_kind(int kind, vec3 base, vec2 sn, float damp) {
 		col6 = mix(col6, c_plaster * 0.34, step(0.97, bit));
 		return col6;
 	} else {
-		tone = 1.0 - 0.06 * hash12(t + 6.0) + 0.06 * (vnoise(sn * 1.3 + 2.0) - 0.5);
-		vec3 cl = cellular(sn * crack_scale);
-		float keep = step(1.0 - crack_keep, 0.7 * vnoise(sn * 1.9 + 13.0) + 0.3 * vnoise(sn * 4.3 + 7.0)); // short broken runs, never a closed net
-		tone *= 1.0 - 0.4 * step(cl.y - cl.x, 0.02 * crack_scale / 0.8) * keep; // thin cracks
+		GrOut ga = gr_asphalt(sn, ax_x, edge, oilm, 4.0, base, c_dirt, c_concrete_dark, c_grass_dark);
+		rough = ga.rough;
+		return min(ga.col, base * light_cap * 1.2 + c_dirt * 0.5); // never a white speck
 	}
 	vec3 col = base * min(tone, light_cap);
 	if (kind == 4) {
@@ -259,8 +293,28 @@ void fragment() {
 		}
 	}
 
-	vec3 col = ground_kind(kind, base, sn, damp); // only the winning kind is evaluated
 	float rough = roughness;
+	// the shape of the piece of ground under this texel (rim distance, direction), only for the kinds that use it
+	float edge = 99.0;
+	bool ax_x = true;
+	float near = 9.0;
+	if (map_on > 0.5 && abs(gn_face.y) >= 0.7) {
+		vec2 q0 = (xz - map_rect.xy) * map_rect.zw;
+		if (kind == 5) {
+			edge = probe(map_asphalt, q0, true, ax_x);
+		} else if (kind == 3) {
+			edge = probe(map_ballast, q0, true, ax_x);
+		} else if (kind == 1) {
+			edge = probe(map_dirt, q0, true, ax_x);
+		} else if (kind == 2) {
+			edge = probe(map_mud, q0, true, ax_x);
+		} else if (kind == 0) {
+			bool a2;
+			near = min(probe(map_dirt, q0, false, a2), probe(map_apron, q0, false, a2));
+		}
+	}
+	float oilm_k = map_on > 0.5 ? texture(map_oil, (xz - map_rect.xy) * map_rect.zw).r : 0.0;
+	vec3 col = ground_kind(kind, base, sn, damp, edge, ax_x, oilm_k, near, rough); // only the winning kind is evaluated
 	if (kind == 1 || kind == 2) { // a puddle: flat, darker, slightly cooler mud; no shine, no highlight
 		if (w_puddle > 0.02 && cut(w_puddle, edge_noise(sn, 9.0)) > 0.5) {
 			col = c_mud * vec3(0.9, 0.97, 1.05) * puddle_dark * (1.0 - 0.06 * hash12(floor(sn * texels_per_m) + 4.0));

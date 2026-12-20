@@ -41,6 +41,10 @@ func _initialize() -> void:
 	for kind in KINDS:
 		var kd: Dictionary = KINDS[kind]
 		var is_surface := SURFACE_KINDS.has(kind)
+		if GROUND_KINDS.has(kind):  # outdoor ground is drawn whole-object in the shader (#616): no tile PNG at all
+			_write_ground_material(kind)
+			print("%-22s shader only" % kind)
+			continue
 		for suffix in (["", "_light", "_heavy"] if is_surface and kd.get("grime", false) else (GRIME.keys() if kd.get("grime", false) else [""])):
 			var name: String = kind + suffix
 			N = kd["n"]
@@ -303,29 +307,24 @@ func _write_floor_material(name: String, suffix: String) -> void:
 # Outdoor ground material (#587): js_ground_wear shader on the calm tile; common numbers + per-kind overrides from
 # data/wear_layers.json "ground"; colours by Palette name.
 func _write_ground_material(name: String) -> void:
-	var g: Dictionary = GameData.load_data("wear_layers")["ground"]
+	var gd: Dictionary = GameData.load_data("wear_layers")
+	var g: Dictionary = gd["ground"]
 	var pal := (Palette.new().get_script() as GDScript).get_script_constant_map()
-	var vals := {}
-	for key in g:
-		if key not in ["_comment", "kinds", "tileM"]:
-			vals[key] = g[key]
-	for key in g["kinds"][name]:
-		vals[key] = g["kinds"][name][key]
+	var k: Dictionary = g["kinds"][name]
 	var t := "[gd_resource type=\"ShaderMaterial\" format=3]\n\n"
-	t += "[ext_resource type=\"Shader\" path=\"res://shaders/js_ground_wear.gdshader\" id=\"1_sh\"]\n"
-	t += "[ext_resource type=\"Texture2D\" path=\"%stex/%s.png\" id=\"2_tex\"]\n" % [DIR, name]
-	t += "[ext_resource type=\"Texture2D\" path=\"res://materials/layers/tex/layer_noise.png\" id=\"3_noise\"]\n\n"
-	t += "; Outdoor ground (#587): calm tile + wear by world position. Baked by tools/bake_js_ground.gd.\n"
-	t += "[resource]\nshader = ExtResource(\"1_sh\")\nshader_parameter/base_tex = ExtResource(\"2_tex\")\nshader_parameter/noise_tex = ExtResource(\"3_noise\")\n"
-	t += "shader_parameter/tile_m = %s\n" % str(N / PX_PER_M)
-	for key in vals:
-		var v: Variant = vals[key]
-		var u := (key as String).to_snake_case()
-		if v is String:
-			var c: Color = pal[v]
-			t += "shader_parameter/%s = Color(%f, %f, %f, 1)\n" % [u, c.r, c.g, c.b]
-		else:
-			t += "shader_parameter/%s = %s\n" % [u, str(float(v))]
+	t += "[ext_resource type=\"Shader\" path=\"res://shaders/js_ground_wear.gdshader\" id=\"1_sh\"]\n\n"
+	t += "; Outdoor ground (#587, whole-object #616): drawn in the shader from the world position and the shape of the piece, no texture. Baked by tools/bake_js_ground.gd.\n"
+	t += "[resource]\nshader = ExtResource(\"1_sh\")\n"
+	t += "shader_parameter/kind = %d\n" % int(k["gkind"])
+	t += "shader_parameter/seed = %s\n" % str(float(k["seed"]))
+	t += "shader_parameter/macro_amount = %s\n" % str(float(k["macroAmount"]))
+	for pair in [["base_col", k["base"]], ["dirt_col", g["dirt"]], ["mud_col", g["mud"]], ["weed_col", g["weed"]], ["fade_col", g["fade"]]]:
+		var c: Color = pal[pair[1]]
+		t += "shader_parameter/%s = Color(%f, %f, %f, 1)\n" % [pair[0], c.r, c.g, c.b]
+	var gp: Dictionary = gd["groundProc"]
+	for key in gp:
+		if not (key as String).begins_with("_"):
+			t += "shader_parameter/gr_%s = %s\n" % [(key as String).to_snake_case(), str(float(gp[key]))]
 	var f := FileAccess.open(DIR + "%s.tres" % name, FileAccess.WRITE)
 	f.store_string(t)
 	f.close()
