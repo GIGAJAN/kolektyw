@@ -114,7 +114,7 @@ float sf_crack_top(OpCtx c) {
 	float res = 0.0;
 	for (int i = 0; i < 2; i++) {
 		float fi = float(i);
-		if (op_hash(vec2(fi, 1.0), c.salt + 400.0) > (i == 0 ? op_crack_p1 : op_crack_p2)) continue;
+		if (op_hash(vec2(fi, 1.0), c.salt + 400.0) > (i == 0 ? op_crack_p_1 : op_crack_p_2)) continue;
 		float s0 = lo_al + 0.25 * op_hash(vec2(fi, 2.0), c.salt + 400.0) * len_al;
 		float ext = (0.3 + 0.6 * op_hash(vec2(fi, 3.0), c.salt + 400.0)) * len_al;
 		float k = al - s0;
