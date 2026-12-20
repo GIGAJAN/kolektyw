@@ -106,21 +106,22 @@ void fragment() {
 	}
 
 	// a pane (block) with a crack, or mended: low panes more often (stones come from the ground)
-	float lowness = clamp(1.0 - y / max(hgt, 0.2), 0.0, 1.0);
+	// mended panes (cardboard, cement) only where stones reach: near the ground, never up in the skylights
+	float lowness = clamp(1.0 - y / max(hgt, 0.2), 0.0, 1.0) * clamp(1.0 - (v_wp.y - 3.0) / 3.0, 0.0, 1.0);
 	float pc = h21(cell, sd + 21.0);
 	vec2 lp = vec2(u - cell.x * pitch, y - cell.y * pitch) / pitch; // 0..1 in the pane
 	if (pc < crack_chance) {
 		float t = lp.x - (0.15 + 0.7 * h21(cell, sd + 22.0)) - (lp.y - 0.5) * (h21(cell, sd + 23.0) * 1.2 - 0.6) + (vn(vec2(lp.y * 5.0, cell.x), sd) - 0.5) * 0.12;
 		float wdt = 0.5 * texels_per_m * pitch; // crack width of about one texel
 		if (abs(t) * wdt < 0.5) { col = soot_col.rgb * 0.6; a = 0.9; }
-	} else if (pc < crack_chance + patch_chance * (0.4 + 1.6 * lowness) && !blocks) {
+	} else if (pc < crack_chance + patch_chance * 2.0 * lowness && !blocks) {
 		// cardboard nailed over a pane: dirty, darker, uneven edge (the frame bars are drawn separately)
 		float e = min(min(lp.x, 1.0 - lp.x), min(lp.y, 1.0 - lp.y));
 		if (e > 0.06 + 0.06 * h21(vec2(floor(u * 40.0), 2.0), sd)) {
-			col = card_col.rgb * (0.8 + 0.3 * fbm(sp.xy * 18.0 + sp.z * 18.0, sd));
+			col = card_col.rgb * (0.45 + 0.2 * fbm(sp.xy * 18.0 + sp.z * 18.0, sd)); // dull, dark grey-brown
 			a = 1.0;
 		}
-	} else if (pc < crack_chance + patch_chance * (0.4 + 1.6 * lowness) && blocks) {
+	} else if (pc < crack_chance + patch_chance * 2.0 * lowness && blocks) {
 		col = cement_col.rgb * (0.75 + 0.35 * vn(sp.xy * 30.0 + sp.z * 30.0, sd + 2.0)); // block replaced by cement
 		a = 1.0;
 	}
