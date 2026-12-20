@@ -50,7 +50,20 @@ uniform float sf_rain_rust = 0.3;   // share of rain streaks that are rust colou
 uniform float sf_objtone = 0.05;    // each object has its own tone
 uniform float sf_detail = 0.0;      // how much the crispness of the surface changes along the object (0 = even): coats of limewash / paint hide the fine detail
 uniform float sf_foot = 0.0;        // extra darkening of dirt at the foot / under the top (luminance), so dark steel still shows the dirt band
-uniform float sf_chip = 0.15;       // chipped arrises along joints
+uniform float sf_chip = 0.15;
+uniform float sf_grain = 1.0;       // aggregate / paint grain strength       // chipped arrises along joints
+
+// calm base: tone areas in 5 HARD steps with ragged texel edges (never a soft cloud), plus aggregate grain in 1 and 2 texel clumps and pale / dark specks
+vec3 sf_plain(vec2 p, vec3 col, float amount, float scale, float salt) {
+	vec2 tp = floor(p * texels_per_m) / texels_per_m;
+	float fn = op_fbm(tp / scale, salt);
+	fn = floor(clamp(fn + (op_hash(tp * texels_per_m, salt + 5.0) - 0.5) * 0.1, 0.0, 1.0) * 5.0) / 5.0;
+	float g = op_hash(tp * texels_per_m, salt + 2.0);
+	float g2 = op_hash(floor(tp * texels_per_m * 0.5), salt + 8.0);
+	float sp0 = op_hash(tp * texels_per_m, salt + 9.0);
+	float agg = ((g - 0.5) * 0.14 + (g2 - 0.5) * 0.1 + (sp0 < 0.05 ? (sp0 < 0.025 ? -0.16 : 0.12) : 0.0)) * sf_grain;
+	return col * (1.0 + (fn - 0.5) * 2.0 * amount) * (1.0 + agg);
+}
 
 float sf_snap(float v, float s) {
 	return floor(v * s + 0.5) / s;
@@ -122,8 +135,10 @@ void fragment() {
 	float W = wear;
 	float t1 = 1.0 / texels_per_m;
 	float S = c.salt;
-	float crisp = 1.0 - sf_detail * (1.0 - smoothstep(0.35, 0.65, op_vn(vec2(c.sp.x / 5.0, c.sp.y / 3.5), S + 370.0)));
-	float near = (1.0 - smoothstep(1.0, 3.0, fwidth(c.p.x * texels_per_m) + fwidth(c.p.y * texels_per_m))) * mix(0.2, 1.0, crisp);
+	float crisp = 1.0 - sf_detail * (1.0 - op_q(smoothstep(0.35, 0.65, op_vn(vec2(c.sp.x / 5.0, c.sp.y / 3.5), S + 370.0)), c.sp, S + 371.0));
+	float near0 = 1.0 - smoothstep(1.0, 3.0, fwidth(c.p.x * texels_per_m) + fwidth(c.p.y * texels_per_m));
+	float near = near0 * mix(0.2, 1.0, crisp);
+	float jnear = mix(0.65, 1.0, near0); // joints stay readable from 10-20 m
 
 	// ---- face coordinates of the pattern: boards run along the long side (vertical on walls), the rest uses (u, y) / world (x, z)
 	vec2 q = c.p;
@@ -149,23 +164,54 @@ void fragment() {
 		cl_size = pc.hi - pc.lo;
 		dtop = pc.hi.y - qs.y;
 	}
+	if (has_cells && c.side && (fam == 4 || fam == 7)) {
+		// real sheet cladding: sheets of jittered width run the FULL height (no brick bond), one or two horizontal seams at uneven heights
+		float b0;
+		float b1;
+		float ci = op_cut(qs.x, sf_cell.x, sf_jit.x, 0.0, S + 330.0, b0, b1);
+		float hg = c.hgt;
+		float ylo = c.lo_y;
+		float yhi = c.lo_y + hg;
+		float r = 0.0;
+		float y1 = sf_snap(c.lo_y + hg * (0.3 + 0.22 * op_hash(vec2(0.0, 1.0), S + 331.0)) + (op_hash(vec2(ci, 3.0), S + 332.0) < 0.4 ? (op_hash(vec2(ci, 4.0), S + 332.0) - 0.5) * 0.5 : 0.0), texels_per_m);
+		float y2 = sf_snap(c.lo_y + hg * (0.68 + 0.2 * op_hash(vec2(0.0, 2.0), S + 331.0)) + (op_hash(vec2(ci, 5.0), S + 332.0) < 0.4 ? (op_hash(vec2(ci, 6.0), S + 332.0) - 0.5) * 0.5 : 0.0), texels_per_m);
+		if (hg > sf_cell.y * 1.9) {
+			if (qs.y >= y2) { ylo = y2; r = 2.0; } else if (qs.y >= y1) { ylo = y1; yhi = y2; r = 1.0; } else { yhi = y1; }
+		} else if (hg > sf_cell.y * 0.8) {
+			if (qs.y >= y1) { ylo = y1; r = 1.0; } else { yhi = y1; }
+		}
+		pc = OpCell(vec2(ci, r), vec2(qs.x - b0, qs.y - ylo), vec2(b0, ylo), vec2(b1, yhi), min(min(qs.x - b0, b1 - qs.x), min(qs.y - ylo, yhi - qs.y)));
+		pid = op_hash(pc.id, S + 301.0);
+		cj = pc.joint;
+		cl_local = pc.local;
+		cl_size = pc.hi - pc.lo;
+		dtop = pc.hi.y - qs.y;
+	}
 	float pid2 = op_hash(pc.id, S + 302.0);
 	float pid3 = op_hash(pc.id, S + 303.0);
 	float joint_dark = 0.0;
 
 	if (fam == 0) {
 		// concrete slabs
-		alb = op_plain(qs, sf_c0.rgb, sf_amount, sf_scale, S);
+		alb = sf_plain(qs, sf_c0.rgb, sf_amount, sf_scale, S);
 		bool repl = pid3 < sf_repl;
 		alb *= 1.0 + (pid - 0.5) * 2.0 * sf_tonevar;
-		if (repl) alb = mix(alb, sf_c1.rgb * (0.9 + 0.2 * op_vn(qs / 0.5, S + 304.0)), 0.75); // a newer, differently mixed slab laid into the old
+		if (repl) alb = sf_plain(qs, sf_c1.rgb * 0.8, sf_amount, sf_scale, S + 304.0) * 0.95; // a newer, differently mixed slab laid into the old
 		alb *= 1.0 + ((cl_local.x / cl_size.x - 0.5) * (pid2 - 0.5) + (cl_local.y / cl_size.y - 0.5) * (pid - 0.5)) * 0.14; // each slab dishes a bit
-		float jd = sf_joint * (0.6 + 0.8 * op_hash(pc.id, S + 305.0)) * (repl ? 1.4 : 1.0);
-		if (cl_local.x < t1 || cl_local.y < t1) {
-			alb *= 1.0 - jd * near;
-			joint_dark = 1.0;
-		} else if (cl_local.x < 2.0 * t1 || cl_local.y < 2.0 * t1) {
-			alb *= 1.0 + 0.035 * near;
+		// joints: tar-sealed (black, 2 texels), open and chipped (3 texels, ragged), or a plain hairline
+		float jk = op_hash(pc.id, S + 305.0);
+		float lx = cl_local.x;
+		float ly = cl_local.y;
+		float jh = op_hash(qs * texels_per_m, S + 373.0);
+		if (jk < 0.4) {
+			if (lx < 2.0 * t1 || ly < 2.0 * t1) { alb *= 1.0 - 0.62 * sf_joint * 2.0 * jnear; joint_dark = 1.0; }
+		} else if (jk < 0.65) {
+			float w = jh < 0.4 ? 3.0 : 2.0;
+			if (lx < w * t1 || ly < w * t1) { alb *= 1.0 - 0.55 * jnear * (jh < 0.15 ? 0.6 : 1.0); joint_dark = 1.0; }
+			else if (lx < (w + 1.0) * t1 && jh < 0.3) alb *= 1.12;
+		} else {
+			if (lx < t1 || ly < t1) { alb *= 1.0 - sf_joint * 1.4 * (0.6 + 0.8 * jk) * jnear; joint_dark = 1.0; }
+			else if (lx < 2.0 * t1 || ly < 2.0 * t1) alb *= 1.0 + 0.05 * near;
 		}
 		// chipped arrises along the joints
 		if (pc.joint < 3.0 * t1 && joint_dark < 0.5) {
@@ -183,7 +229,7 @@ void fragment() {
 		}
 	} else if (fam == 1) {
 		// plaster
-		alb = op_plain(qs, sf_c0.rgb, sf_amount, sf_scale, S);
+		alb = sf_plain(qs, sf_c0.rgb, sf_amount, sf_scale, S);
 		if (c.side) {
 			vec2 fl = op_flake(c, 3.2, sf_flake * W);
 			vec3 under = sf_c1.rgb * (0.88 + 0.24 * op_vn(qs / 0.3, S + 311.0));
@@ -192,21 +238,36 @@ void fragment() {
 		}
 	} else if (fam == 2) {
 		// concrete fence: stacked slabs between posts
-		alb = op_plain(qs, sf_c0.rgb, sf_amount, sf_scale, S);
+		alb = sf_plain(qs, sf_c0.rgb, sf_amount, sf_scale, S);
 		alb *= 1.0 + (pid - 0.5) * 2.0 * sf_tonevar;
-		bool post = cl_local.x < 3.0 * t1 && pid2 < 0.5;
-		if (cl_local.y < t1) alb *= 1.0 - sf_joint * near;           // the bed of the slab
-		else if (cl_local.y < 2.0 * t1) alb *= 1.0 + 0.05 * near;
-		if (cl_local.x < t1 || (c.side && cl_local.x < 2.0 * t1 && pid3 < 0.6)) alb *= 1.0 - sf_joint * 1.2 * near; // slot of the post
-		if (c.side && pid3 < sf_relief) {
-			// rhombus relief; its own pitch and phase for every slab; eroded where the weather got it
-			float pitch = 0.27 + 0.1 * pid2;
-			float g1 = mod(cl_local.x + cl_local.y + pid * 3.0, pitch);
-			float g2 = mod(cl_local.x - cl_local.y + 30.0 + pid2 * 3.0, pitch);
-			float worn = step(0.3 + 0.2 * (W - 1.0), op_fbm(qs / 0.55, S + 312.0));
-			if (cl_local.y > 3.0 * t1 && (cl_size.y - cl_local.y) > 3.0 * t1) {
-				if (g1 < t1 || g2 < t1) alb *= 1.0 - 0.3 * near * worn;
-				else if (g1 < 2.0 * t1 || g2 < 2.0 * t1) alb *= 1.0 + 0.07 * near * worn;
+		// slab bed and the slot of the post: dark, 2 texels, readable from afar
+		if (cl_local.y < 2.0 * t1) alb *= 1.0 - sf_joint * 1.6 * jnear;
+		else if (cl_local.y < 3.0 * t1) alb *= 1.0 + 0.07 * near;
+		if (cl_local.x < 2.0 * t1 || (cl_local.x < 4.0 * t1 && pid3 < 0.5)) alb *= 1.0 - sf_joint * 1.6 * jnear;
+		if (c.side) {
+			// every slab has its own relief: rhombus (40 %), vertical ribs (35 %) or flat; eroded where the weather got it
+			float worn = step(0.28 + 0.2 * (W - 1.0), op_fbm(qs / 0.55, S + 312.0));
+			float inner = min(cl_local.y, cl_size.y - cl_local.y);
+			if (inner > 3.0 * t1 && cl_local.x > 4.0 * t1 && cl_size.x - cl_local.x > 4.0 * t1) {
+				float g = 9.0;
+				if (pid3 < 0.4) {
+					float pitch = 0.26 + 0.1 * pid2;
+					g = min(mod(cl_local.x + cl_local.y + pid * 3.0, pitch), mod(cl_local.x - cl_local.y + 30.0 + pid2 * 3.0, pitch));
+				} else if (pid3 < 0.75) {
+					g = mod(cl_local.x + pid * 0.3, 0.09 + 0.05 * pid2);
+				}
+				if (g < 2.0 * t1) alb *= 1.0 - (g < t1 ? 0.55 : 0.35) * jnear * worn;
+				else if (g < 3.0 * t1) alb *= 1.0 + 0.2 * jnear * worn;
+			}
+			// a broken corner showing the rebar rusting in the break
+			if (pid < 0.22) {
+				vec2 cc = vec2(pid2 < 0.5 ? cl_local.x : cl_size.x - cl_local.x, pid3 < 0.5 ? cl_local.y : cl_size.y - cl_local.y);
+				float A = 0.18 + 0.4 * pid3;
+				float B = 0.12 + 0.2 * pid2;
+				float ln = B * (1.0 - cc.x / A);
+				if (cc.x < A && cc.y < ln) alb = mix(alb * 0.55, op_rust_col.rgb, 0.5 * step(0.5, op_hash(qs * texels_per_m, S + 379.0)));
+				else if (cc.x < A && cc.y < ln + 2.0 * t1) alb *= 0.7;
+				if (cc.x < A * 1.6 && abs(cc.y - B * 0.45) < t1 * 0.6 && cc.y < ln + 0.3) alb = op_rust_col.rgb * 1.1; // bare rebar
 			}
 		}
 		if (pc.joint < 3.0 * t1 && op_hash(qs * texels_per_m, S + 313.0) < sf_chip * 0.7) alb *= 0.8;
@@ -237,7 +298,7 @@ void fragment() {
 	} else if (fam == 4 || fam == 7 || fam == 8) {
 		// plates / sheets / felt strips
 		float rep = op_hash(pc.id, S + 316.0);
-		alb = op_plain(qs, sf_c0.rgb, sf_amount, sf_scale, S);
+		alb = sf_plain(qs, sf_c0.rgb, sf_amount, sf_scale, S);
 		alb *= 1.0 + (pid - 0.5) * 2.0 * sf_tonevar;
 		if (rep < sf_repl) alb = mix(alb, sf_c1.rgb * (0.9 + 0.2 * op_vn(qs / 0.6, S + 317.0)), 0.8); // a replaced plate, other paint batch
 		if (fam == 7) { // spangles and white oxide
@@ -252,19 +313,25 @@ void fragment() {
 		}
 		// seams
 		if (cl_local.x < t1 || cl_local.y < t1) {
-			alb *= 1.0 - sf_joint * near;
+			alb *= 1.0 - sf_joint * jnear;
 			joint_dark = 1.0;
 		} else if (cl_local.x < 2.0 * t1 || cl_local.y < 2.0 * t1) {
-			alb *= 1.0 + 0.05 * near;
+			alb *= 1.0 + 0.08 * jnear;
 		}
 		if (fam == 7) { // standing seam: a raised 2 texel rib along the plate side
 			float ds = min(cl_local.x - 3.0 * t1, (cl_size.x - cl_local.x) - 3.0 * t1);
 			if (ds > -t1 && ds < t1) alb *= 1.09; else if (ds >= t1 && ds < 2.0 * t1) alb *= 0.9;
 		}
+		if (fam == 4 && c.side && pid3 < 0.55) { // a dent: shaded like a dish, lit from above left, 4 hard steps
+			vec2 dc = vec2(cl_size.x * (0.2 + 0.6 * pid), cl_size.y * (0.2 + 0.6 * pid2));
+			vec2 dd = (cl_local - dc) / vec2(0.1 + 0.25 * pid2, 0.08 + 0.2 * pid);
+			float dr = dot(dd, dd);
+			if (dr < 1.0) alb *= 1.0 + floor((dd.x * -0.5 + dd.y * -0.5 + (op_hash(qs * texels_per_m, S + 374.0) - 0.5) * 0.3) * 2.0) * 0.045 * near;
+		}
 		if (sf_rivet > 0.0) {
 			float spc = sf_snap(mix(0.14, 0.2, pid2), texels_per_m);
 			rivet = sf_rivets(pc, qs, spc, 3.0 * t1, S + 321.0);
-			alb *= 1.0 + rivet * 0.16 * near * sf_rivet;
+			alb *= 1.0 + rivet * 0.3 * jnear * sf_rivet;
 		}
 		if (sf_rib > 0.0 && c.side) {
 			float rb0;
@@ -274,17 +341,25 @@ void fragment() {
 			if (dr < t1) alb *= 0.78; else if (dr < 2.0 * t1) alb *= 1.1;
 		}
 	} else if (fam == 5) {
-		// corroded sheet: three ages of rust, scale, no seams
-		float n1 = op_fbm(qs / 1.4, S + 323.0);
-		float n2 = op_vn(qs / 0.3, S + 324.0);
-		vec3 dark = sf_c0.rgb * 0.9;
+		// corroded sheet: scale and pitting with gravity. Runs go DOWN (noise stretched along y), heavier at the top edge and the foot, dark wet
+		// runs in narrow columns, tone by exposure, never cell blobs
+		float stretch = c.side ? 7.0 : 1.5;
+		vec2 gp = vec2(qs.x / 0.35, qs.y / (0.35 * stretch));
+		float run = op_vn(gp, S + 323.0) * 0.6 + op_vn(gp * vec2(2.3, 1.7) + 5.0, S + 324.0) * 0.4;
+		float wet = step(0.78, op_vn(vec2(qs.x / 0.13, qs.y / 2.2 + 3.0), S + 375.0)); // thin dark wet run
+		float expo = c.side ? max(1.0 - smoothstep(0.0, 0.6, c.t) * 1.0, 1.0 - smoothstep(0.0, 0.9, c.h)) : 0.4 * op_vn(qs / 1.5, S + 376.0);
+		float tone = clamp(run * 0.8 + expo * 0.35 + (op_hash(qs * texels_per_m, S + 377.0) - 0.5) * 0.08, 0.0, 1.0);
+		tone = floor(tone * 4.0) / 4.0;
+		vec3 dark = sf_c0.rgb * 0.8;
 		vec3 mid = sf_c0.rgb;
-		vec3 bright = mix(sf_c0.rgb, sf_c2.rgb, 0.45);
-		alb = n1 < 0.42 ? dark : (n1 < 0.62 ? mid : bright);
-		alb *= 1.0 + (n2 - 0.5) * 0.22 + (op_hash(qs * texels_per_m, S + 325.0) - 0.5) * 0.1;
-		// flaking scale: little blocks that are paler / darker
-		float fb = op_hash(floor(qs * texels_per_m / 4.0), S + 326.0);
-		if (fb < 0.03) alb *= 0.8; else if (fb > 0.97) alb = mix(alb, bright * 1.1, 0.5);
+		vec3 bright = mix(sf_c0.rgb, sf_c2.rgb, 0.5);
+		alb = tone < 0.3 ? mid : (tone < 0.55 ? mix(mid, bright, 0.5) : (tone < 0.8 ? bright : dark));
+		alb = mix(alb, dark * 0.75, wet * 0.7);
+		alb *= 1.0 + (op_hash(qs * texels_per_m, S + 325.0) - 0.5) * 0.1;
+		float pit = op_hash(qs * texels_per_m, S + 378.0);
+		if (pit < 0.05) alb *= 0.6; // pitting
+		float fb = op_hash(floor(qs * texels_per_m / 3.0), S + 326.0);
+		if (fb < 0.07 * (0.5 + expo)) alb *= 0.78; else if (fb > 0.95) alb = mix(alb, bright * 1.15, 0.5); // flakes of scale
 	} else if (fam == 6) {
 		// walkway grating: lattice of bars; every panel has its own phase; the frame is a heavier angle iron
 		float pitch = 5.0 * t1;
@@ -322,6 +397,7 @@ void fragment() {
 	// each object has its own tone, big lighter / darker areas along its whole length
 	alb *= (1.0 + (c.sd - 0.5) * 2.0 * sf_objtone) * vec3(1.0 + (c.sd - 0.5) * 0.06, 1.0, 1.0 - (c.sd - 0.5) * 0.06);
 	float bg = op_big(c);
+	bg = floor(clamp(bg * 0.5 + 0.5 + (op_hash(c.sp * texels_per_m, S + 372.0) - 0.5) * 0.1, 0.0, 1.0) * 4.0) / 4.0 * 2.0 - 1.0; // hard steps, ragged
 	alb *= (1.0 + bg * op_big_amount * W) * vec3(1.0 + bg * 0.04, 1.0, 1.0 - bg * 0.04);
 
 	// the place around: character map, shared noise
@@ -406,7 +482,7 @@ void fragment() {
 	}
 	// oil / tyre marks: where the place map says oil, plus blotches on tops
 	float oil = ch.g * op_char_str * (c.side ? (1.0 - smoothstep(0.1, 0.7, c.h)) : 1.0);
-	if (sf_stain > 0.0 && c.up) oil = max(oil, step(0.72 + (op_hash(c.sp * texels_per_m, S + 361.0) - 0.5) * 0.06, op_fbm(c.sp / 1.9, S + 352.0)) * sf_stain * 0.5);
+	if (sf_stain > 0.0 && c.up) oil = max(oil, step(0.72 + (op_hash(c.sp * texels_per_m, S + 361.0) - 0.5) * 0.06, op_fbm(c.sp / 1.9, S + 352.0)) * sf_stain * 0.9);
 	alb = mix(alb, op_oil_col.rgb, oil * 0.7 * step(0.35, op_vn(c.sp / 0.6, S + 353.0)));
 
 	// soot under the top of the object, more where the place says so

@@ -70,7 +70,7 @@ func _shot(key: String, wall: bool) -> Image:
 	else:
 		cam.transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3(0, 0, -1)), Vector3(w * 0.5, 50.0, h * 0.5))
 		sun.rotation_degrees = Vector3(-60, 0, 0)
-	for _i in 10:
+	for _i in 40:
 		await process_frame
 	var img := vp.get_texture().get_image()
 	img.convert(Image.FORMAT_RGB8)
