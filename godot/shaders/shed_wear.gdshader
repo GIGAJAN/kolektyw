@@ -172,7 +172,7 @@ void fragment() {
 				else if (dq < 1.0 + 3.0 * t1 / rr && c.sp.y < ce.y) col *= 0.82;
 			}
 			// mud splashed at the foot, soot under the roof edge, oil near the ground, corner dirt, big darker areas, rust runs from the top
-			vec2 gd = op_ground(c);
+			vec3 gd = op_ground(c);
 			col = mix(col, c_dirt * 0.8, gd.x * 0.5 * clamp(op_grime_str, 0.0, 1.0));
 			col *= 1.0 - 0.1 * gd.y;
 			col = mix(col, op_oil_col.rgb, ch.g * op_char_str * (1.0 - smoothstep(0.1, 0.6, c.h)) * step(0.4, op_vn(c.sp / 0.5, salt + 21.0)) * 0.6);
@@ -193,17 +193,31 @@ void fragment() {
 		} else if (!c.side) {
 			ALBEDO = min(c_base * 0.6, cap);
 		} else {
-			OpCell sl = irregular_cells(c.p, vec2(slab_w, slab_h), vec2(slab_jit, 0.1), 0.0, 0.0, salt + 40.0);
+			// panels between posts (uneven widths), each stacked from slabs of ITS OWN heights: horizontal joints do not run through
+			float sx0;
+			float sx1;
+			float sci = op_cut(c.p.x, slab_w, slab_jit, 0.0, salt + 40.0, sx0, sx1);
+			float sy0;
+			float sy1;
+			float syi = op_cut(c.p.y, slab_h, 0.4, sci, salt + 47.0, sy0, sy1);
+			OpCell sl;
+			sl.id = vec2(sci, syi);
+			sl.lo = vec2(sx0, sy0);
+			sl.hi = vec2(sx1, sy1);
+			sl.local = c.p - sl.lo;
+			sl.joint = 0.0;
+			float dv = op_vn(vec2(c.sp.x / max(c.len * 0.12, 3.0), 0.5), salt + 38.0); // how crisp the surface is changes along the run: new concrete next to weathered
+			float dvk = 3.0 * smoothstep(0.4, 0.6, dv * 0.6 + 0.4 * op_hash(vec2(sci, 3.0), salt + 34.0)); // per panel and along the run
 			float sid = op_hash(sl.id, salt + 41.0);
 			float repl = step(0.9, op_hash(sl.id, salt + 42.0)); // a newer slab, lighter
-			col = c_base * (1.0 - tone_shift * 0.5 + tone_shift * sid) * (1.0 + 0.1 * repl);
-			col *= 0.93 + 0.14 * op_fbm(c.sp / 0.9, salt + 43.0);
+			col = c_base * (1.0 - tone_shift * 0.5 + tone_shift * sid) * (1.0 + 0.1 * (op_hash(vec2(sl.id.x, 9.0), salt + 39.0) - 0.5)) * (1.0 + 0.1 * repl);
+			col *= (0.97 + 0.1 * dvk * (op_fbm(c.sp / 0.9, salt + 43.0) - 0.4)) * (1.0 + (0.14 * op_hash(c.sp * texels_per_m, salt + 36.0) - 0.07) * min(dvk, 1.0));
 			// recessed border + joint between slabs
 			float bdx = min(sl.local.x, sl.hi.x - c.sp.x);
 			float bdy = min(sl.local.y, sl.hi.y - c.sp.y);
 			float bdm = min(bdx, bdy);
-			if (bdm < t1) col *= 0.62;
-			else if (bdm < 2.0 * t1) col *= 1.06;
+			if (bdm < t1) col *= (bdx < bdy ? 0.88 : 0.7);
+			else if (bdm < 2.0 * t1) col *= 1.0 + 0.06 * dvk;
 			else if (nr > 0.5 && bdm >= 0.06 && bdm < 0.06 + t1) col *= (bdy <= bdx && sl.hi.y - c.sp.y < sl.local.y ? 1.07 : 0.88); // the border relief, lit from above
 			// chipped corner with the rebar showing and rust bleeding down from it
 			float chp = op_hash(sl.id, salt + 44.0);
@@ -221,8 +235,8 @@ void fragment() {
 				if (top && abs(c.sp.x - cn.x) < 2.5 * t1 + 0.04 * op_vn(vec2(c.sp.y / 0.3, 1.0), salt + 49.0) && c.sp.y < cn.y - cs && c.sp.y > cn.y - cs - 0.25 - 0.8 * op_hash(sl.id, salt + 50.0)) col = mix(col, c_rust, 0.6);
 			}
 			// mottled grain, air-hole pits
-			col *= 1.0 - 0.07 * step(0.55, op_vn(c.sp / 0.11, salt + 51.0));
-			col *= 1.0 - 0.16 * step(0.95, op_hash(floor(c.sp * texels_per_m * 0.5), salt + 52.0));
+			col *= 1.0 - 0.1 * dvk * step(0.55, op_vn(c.sp / 0.11, salt + 51.0)) - 0.1 * dvk * step(0.88, op_hash(c.sp * texels_per_m, salt + 51.0));
+			col *= 1.0 - 0.2 * dvk * step(0.95, op_hash(floor(c.sp * texels_per_m * 0.5), salt + 52.0));
 			// cement patches (kind 0 smears, 1 faded paint), dirt layers continue over them
 			float pk;
 			float pe;
@@ -231,16 +245,19 @@ void fragment() {
 				vec3 pc2 = pk < 0.5 ? op_cement_col.rgb * (0.86 + 0.2 * op_fbm(c.sp / 0.35, salt + 53.0)) : op_paint_col.rgb * (0.8 + 0.2 * op_fbm(c.sp / 0.3, salt + 54.0));
 				col = mix(col, pc2 * (1.0 - 0.3 * pe), 0.85);
 			}
-			col *= 1.0 + op_big(c) * op_big_amount * 0.5;
+			col *= 1.0 + op_big(c) * op_big_amount * 0.9;
 			// mud splash and damp from the ground, moss low on the north side, soot, rain runs, cracks, corners
-			vec2 gd = op_ground(c);
-			col = mix(col, c_dirt * 0.9, gd.x * 0.6 * clamp(op_grime_str, 0.0, 1.0));
+			vec3 gd = op_ground(c);
+			float bandm = (0.7 + 1.0 * op_hash(vec2(sci, 5.0), salt + 33.0)) * (0.5 + 1.5 * smoothstep(0.3, 0.7, op_vn(vec2(c.sp.x / 7.0, 2.5), salt + 37.0))); // dirt and damp strong in stretches, almost absent in others
+			col = mix(col, c_dirt * 0.5, clamp(gd.x * 1.1 * clamp(op_grime_str, 0.0, 1.0) * bandm, 0.0, 0.9));
+			col *= 1.0 - 0.3 * gd.y * bandm;
+			col *= 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.18 + 0.1 * op_vn(vec2(c.sp.x / 0.8, 1.5), salt + 32.0), c.h)); // the wet dark foot
 			col = mix(col, op_damp_col.rgb, gd.y * op_damp_str * 0.8 * step(0.35, op_vn(c.sp / 0.45, salt + 55.0)));
 			float north = smoothstep(-0.1, 0.5, c.n.z);
 			float mv = 0.6 * op_vn(c.sp / 0.33, salt + 56.0) + 0.3 * op_vn(c.sp / 0.12, salt + 57.0) + 0.1 * grit + 0.4 * north - 0.5 * (c.h / moss_h) + 0.15;
 			if (mv > moss_cut && c.h < moss_h) col = mix(col, c_moss, 0.8);
 			col = mix(col, op_oil_col.rgb, ch.g * op_char_str * (1.0 - smoothstep(0.1, 0.5, c.h)) * 0.5 * step(0.4, op_vn(c.sp / 0.5, salt + 58.0)));
-			col = mix(col, op_soot_col.rgb, clamp(op_soot(c) * op_soot_str * (0.4 + ch.r * op_char_str), 0.0, 0.5));
+			col = mix(col, op_soot_col.rgb, clamp(op_soot(c) * op_soot_str * (0.4 + ch.r * op_char_str) * (0.45 + 1.6 * smoothstep(0.3, 0.7, op_vn(vec2(c.sp.x / 9.0, 4.5), salt + 35.0))), 0.0, 0.8));
 			col = mix(col, op_rust_col.rgb * 1.2, op_rain(c) * op_rain_str * 0.7);
 			col = mix(col, mix(op_soot_col.rgb, op_rust_col.rgb, 0.5), op_edge(c) * op_edge_str * 0.5);
 			float ck = op_crack(c);

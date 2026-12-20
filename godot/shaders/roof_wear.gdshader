@@ -124,7 +124,7 @@ void fragment() {
 			float h1 = op_hash(pc.id, salt + 11.0);
 			float h3 = op_hash(vec2(pc.id.y, 3.0), salt + 13.0);
 			vec3 fresh = c_base * (0.78 + 0.26 * h3);
-			col = mix(fresh, c_dust, 0.04 + 0.4 * h1 * h1);
+			col = mix(fresh, c_dust, 0.03 + 0.26 * h1 * h1);
 			col *= (0.93 + 0.14 * op_fbm(sn / 0.5, salt + 14.0)) * (0.95 + 0.1 * grit);
 			// lap seam along the slope: dark line, a dusty lip next to it; butt joint across the strip
 			float ss = 0.5 + 0.5 * op_hash(vec2(pc.id.y, 5.0), salt + 15.0);
@@ -134,7 +134,7 @@ void fragment() {
 			else if (pc.local.x < 5.0 * t1 && h1 > 0.5) col *= 0.88;
 			// torn bits along the lower lap of some pieces: the underlayer shows
 			float tr = step(0.66, op_fbm(vec2(b / 0.45, aw / 0.3), salt + 20.0)) * step(pc.local.y, 0.08 + 0.3 * h1) * step(1.0 - tear_chance, h1);
-			col = mix(col, c_base * 0.55, tr);
+			col = mix(col, col * 0.72, tr);
 			// bitumen blisters: a few, by a jittered 0.7 m lattice (chance, place and size all random)
 			vec2 bi = floor(sn / 0.7);
 			if (op_hash(bi, salt + 21.0) < blister_chance) {
