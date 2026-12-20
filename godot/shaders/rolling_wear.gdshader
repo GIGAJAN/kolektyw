@@ -28,9 +28,9 @@ uniform float specular = 0.2;
 uniform float wear = 1.0;
 uniform float sill_h = 1.2;          // height of the body floor above the rail head (m): rust and the lower grime line sit here
 uniform float bog_a = 0.32;          // bogies sit at 0.5 +- bog_a of the wagon length: brake dust gathers there
-uniform float tone_var = 0.3;        // how much the paint tone differs between wagons (family resemblance)
+uniform float tone_var = 0.5;        // how much the paint tone differs between wagons (family resemblance)
 uniform float plank_h = 0.145;       // board height (m), strap pitch (m)
-uniform float strap_pitch = 0.9;
+uniform float strap_pitch = 1.1;
 uniform float sheet_w = 1.9;         // steel sheets (m)
 uniform float sheet_h = 1.1;
 uniform float loss_amount = 0.5;     // how much paint is gone (0..1)
@@ -38,13 +38,18 @@ uniform float rust_amount = 0.5;
 uniform float repaint_p = 0.45;      // share of stretches repainted in another shade
 uniform float stencil_p = 0.6;       // chance that a wagon side carries a stencil panel
 uniform float scrape_str = 0.5;
-uniform float brake_str = 0.7;
+uniform float brake_str = 1.0;
 uniform vec4 wood_col : source_color = vec4(0.353, 0.275, 0.196, 1.0);   // WOOD: fresh replacement boards
 uniform vec4 bare_col : source_color = vec4(0.357, 0.329, 0.263, 1.0);   // DIRT: weathered grey wood where paint is gone
 uniform vec4 chalk_col : source_color = vec4(0.569, 0.557, 0.494, 1.0);  // WHITEWASH_DARK: faded stencil
 uniform vec4 rust_hot : source_color = vec4(0.525, 0.318, 0.173, 1.0);   // RUST_BRIGHT
 uniform vec4 yellow_col : source_color = vec4(0.702, 0.604, 0.29, 1.0);  // SAFETY_YELLOW_FADED
 uniform vec4 black_col : source_color = vec4(0.118, 0.114, 0.106, 1.0);  // WARNING_BLACK
+
+// dirt that keeps the structure underneath: the dirt colour is scaled by the pixel's own brightness (boards, seams and rivets show through)
+vec3 dirty(vec3 alb, vec3 dirt, float k) {
+	return mix(alb, dirt * (0.4 + 2.2 * dot(alb, vec3(0.299, 0.587, 0.114))), clamp(k, 0.0, 1.0));
+}
 
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -71,57 +76,59 @@ float glyph(vec2 lp, float salt) {
 	return clamp(on, 0.0, 1.0);
 }
 
-// planks, kind 0 (also the wood of kind 5). paint = the wagon's paint tone. lost = paint gone (0..1), metal = strap / rivet pixel
+// vertical boards (the old PKP / PRL covered wagons: boards stand on end, held by horizontal steel belts), kind 0; also the wood of kind 5.
+// paint = the wagon's paint tone. lost = paint gone (0..1), metal = belt / rivet pixel. Cell space: x = along the board (up), y = across.
 vec3 body_planks(OpCtx c, vec3 paint, float near, float ps, bool painted, out float lost, out float metal) {
 	float t = 1.0 / texels_per_m;
 	vec2 p = c.p;
 	metal = 0.0;
-	float len = max(c.len, 3.0);
-	OpCell pc = irregular_cells(p, vec2(painted ? 2.5 : 2.2, plank_h), vec2(0.55, 0.14), 0.0, 1.0, ps + 310.0);
+	OpCell pc = irregular_cells(vec2(p.y, p.x), vec2(painted ? 1.9 : 1.6, plank_h), vec2(0.8, 0.22), 0.0, 1.0, ps + 310.0);
 	float idr = op_hash(pc.id, ps + 311.0);
 	float idr2 = op_hash(pc.id, ps + 312.0);
 	// how crisp the surface is changes along the wagon: weathered, contrasty stretches next to smooth repainted ones
-	float crisp = 0.25 + 1.5 * smoothstep(0.25, 0.75, op_vn(vec2(p.x / 4.3, 0.5), ps + 400.0));
-	vec2 bc = (pc.lo + pc.hi) * 0.5;
+	float crisp = 0.08 + 2.2 * smoothstep(0.3, 0.7, op_vn(vec2(p.x / 8.0, 0.5), ps + 400.0));
+	vec2 bc = vec2((pc.lo.y + pc.hi.y) * 0.5, (pc.lo.x + pc.hi.x) * 0.5); // board centre (x, y) in face coords
 	// replaced boards: a fresh greyer batch, mostly in clusters (one bay got a repair)
-	float clus = op_vn(bc / vec2(3.1, 1.3), ps + 313.0);
-	bool fresh = painted && idr < 0.03 + 0.28 * smoothstep(0.62, 0.8, clus);
+	float clus = op_vn(bc / vec2(1.7, 3.1), ps + 313.0);
+	bool fresh = painted && idr < 0.03 + 0.3 * smoothstep(0.62, 0.8, clus);
 	vec3 col = paint * (1.0 + (idr - 0.5) * 0.14 * crisp);
-	// repainted stretches: lower part of a stretch of the wagon painted over in another shade; the edges follow the boards
+	// repainted stretches: whole boards in a stretch of the wagon painted over in another shade (own tin), the edges follow the boards
 	float zb0;
 	float zb1;
 	float zk = op_cut(p.x + (op_hash(vec2(pc.id.y, 3.0), ps + 314.0) - 0.5) * 0.5, 3.4, 0.5, 0.0, ps + 315.0, zb0, zb1);
 	float zr = op_hash(vec2(zk, 1.0), ps + 316.0);
+	if (painted) col *= 0.7 + 0.6 * op_hash(vec2(zk, 7.0), ps + 319.5);
 	float ztop = c.lo_y + sill_h + 0.2 + op_hash(vec2(zk, 2.0), ps + 317.0) * 1.6;
-	if (painted && zr < repaint_p && pc.lo.y < ztop) {
+	if (painted && zr < repaint_p && pc.lo.x < ztop) {
 		bool dark = op_hash(vec2(zk, 3.0), ps + 318.0) < 0.55;
-		vec3 rp = dark ? paint * vec3(0.8, 0.78, 0.8) : mix(paint, op_paint_col.rgb * 0.8, 0.4);
+		vec3 rp = dark ? paint * vec3(0.68, 0.66, 0.68) : mix(paint, op_paint_col.rgb * 0.8, 0.55);
 		col = rp * (1.0 + (idr2 - 0.5) * 0.1 * crisp);
 	}
 	// grain: long fine streaks along the board
-	float grain = op_vn(vec2(p.x / 0.7, p.y / 0.014), ps + 319.0);
-	// paint loss: streaky, more along board edges, at the foot of the wagon and near the ends
-	float edge_d = min(pc.local.y, (pc.hi.y - p.y));
-	float ln = op_fbm(vec2(p.x / 1.1, p.y / 0.18), ps + 320.0);
+	float grain = op_vn(vec2(p.x / 0.014, p.y / 0.5), ps + 319.0);
+	// paint loss: streaky along the boards, more at board edges, the foot of the wagon and near the ends
+	float edge_d = min(pc.local.y, pc.hi.y - p.x);
+	float ln = op_fbm(vec2(p.x / 0.16, p.y / 0.55), ps + 320.0);
 	float foot = 1.0 - smoothstep(0.0, 1.0, c.h - sill_h);
-	float lm = ln * 0.7 + (edge_d < 0.03 ? 0.18 : 0.0) + foot * 0.25 + (pc.joint < 0.05 ? 0.1 : 0.0) + (idr - 0.5) * 0.15 + (1.0 - smoothstep(0.0, 1.5, min(c.p.x - c.lo_u, c.lo_u + c.len - c.p.x))) * 0.15;
+	float lm = ln * 0.7 + (edge_d < 0.03 ? 0.18 : 0.0) + foot * 0.08 + (min(pc.local.x, pc.hi.x - p.y) < 0.06 ? 0.12 : 0.0) + (idr - 0.5) * 0.15 + (1.0 - smoothstep(0.0, 1.5, min(c.p.x - c.lo_u, c.lo_u + c.len - c.p.x))) * 0.15;
 	lost = op_q(smoothstep(0.62 - loss_amount * 0.35, 0.95 - loss_amount * 0.35, lm), c.sp, ps + 321.0) * wear;
 	vec3 wood = mix(bare_col.rgb, wood_col.rgb, 0.5) * (1.0 + (grain - 0.5) * 0.8 * crisp);
 	if (!painted) {
 		col = mix(wood_col.rgb * 0.8, bare_col.rgb, 0.4 + 0.4 * idr) * (0.75 + 0.5 * grain) * (1.0 + (idr2 - 0.5) * 0.3);
 		lost = 0.0;
 	} else if (fresh) {
-		col = mix(wood_col.rgb, op_dust_col.rgb, 0.3 + 0.3 * idr2) * (0.8 + 0.5 * grain);
+		col = mix(wood_col.rgb, op_dust_col.rgb, 0.3 + 0.3 * idr2) * (0.55 + 0.35 * grain);
 		lost *= 0.15;
 	}
-	col = mix(col, wood, lost);
+	col = mix(col, wood, lost * min(crisp, 1.2));
+	col *= 1.0 + (op_hash(c.sp * texels_per_m, ps + 401.0) - 0.5) * 0.14 * crisp;
 	// stencil panel: a dark repainted rectangle whose edges are board edges and butts, with number-like marks
 	float side_s = c.n.x + c.n.z > 0.0 ? 1.0 : 0.0;
 	if (painted && c.len > 6.0 && op_hash(vec2(side_s, 9.0), ps + 322.0) < stencil_p) {
 		float px = c.lo_u + c.len * (0.12 + 0.62 * op_hash(vec2(side_s, 10.0), ps + 323.0));
 		float pw = 1.7 + 0.8 * op_hash(vec2(side_s, 11.0), ps + 324.0);
-		float py0 = c.lo_y + sill_h + 0.55 + 0.9 * op_hash(vec2(side_s, 12.0), ps + 325.0);
-		if (bc.x > px && bc.x < px + pw && pc.lo.y > py0 && pc.hi.y < py0 + 0.62) {
+		float py0 = c.lo_y + sill_h + 0.5 + 0.9 * op_hash(vec2(side_s, 12.0), ps + 325.0);
+		if (bc.x > px && bc.x < px + pw && p.y > py0 && p.y < py0 + 0.6) {
 			col = mix(col, black_col.rgb * 1.1, 0.8) * (1.0 + (idr - 0.5) * 0.1);
 			if (op_hash(vec2(side_s, 13.0), ps + 326.0) < 0.65) { // stencilled, or left blank
 				vec2 lp = p - vec2(px + 0.1, py0 + 0.11);
@@ -131,48 +138,47 @@ vec3 body_planks(OpCtx c, vec3 paint, float near, float ps, bool painted, out fl
 		}
 	}
 	// gaps and butts (crisp up close)
-	if (pc.local.y < t) col *= 1.0 - 0.45 * min(crisp, 1.0);
-	else if ((pc.hi.y - p.y) < t) col *= 1.0 + 0.07 * crisp;
-	if (pc.local.x < t || (pc.hi.x - p.x) < t) col *= 1.0 - 0.4 * min(crisp, 1.0);
-	// vertical straps with rivets: irregular pitch (spread of +-0.8), some missing, some doubled by a second grid
+	if (pc.local.y < t || pc.hi.y - p.x < t) col *= 1.0 - 0.45 * min(crisp, 1.0);
+	if (pc.local.x < t) col *= 1.0 - 0.4 * min(crisp, 1.0);
+	else if (pc.hi.x - p.y < t) col *= 1.0 + 0.07 * crisp;
+	// horizontal steel belts with rivets: irregular heights, some missing
 	float b0;
 	float b1;
-	float bi = op_cut(p.x, strap_pitch, 0.8, 0.0, ps + 330.0, b0, b1);
-	float d0 = abs(p.x - b0);
-	float d1 = abs(p.x - b1);
-	float bx = d0 < d1 ? b0 : b1;
+	float bi = op_cut(p.y, strap_pitch, 0.6, 0.0, ps + 330.0, b0, b1);
+	float d0 = abs(p.y - b0);
+	float d1 = abs(p.y - b1);
+	float by = d0 < d1 ? b0 : b1;
 	float bk = d0 < d1 ? bi : bi + 1.0;
 	float ds = min(d0, d1);
-	if (op_hash(vec2(bk, 8.0), ps + 334.0) > 0.7) ds = 1.0; // a strap missing here (or never there)
-	float c0;
-	float c1;
-	float ci = op_cut(p.x, strap_pitch * 3.1, 0.6, 1.0, ps + 335.0, c0, c1); // a second, sparser grid: heavy corner-like straps
-	float cd = min(abs(p.x - c0), abs(p.x - c1));
-	if (cd < ds) {
-		ds = cd;
-		bx = abs(p.x - c0) < abs(p.x - c1) ? c0 : c1;
-	}
+	if (op_hash(vec2(bk, 8.0), ps + 334.0) > 0.6) ds = 1.0; // a belt missing here
 	if (painted && ds < 0.04) {
-		float sh = op_hash(vec2(floor(bx * 20.0), 5.0), ps + 331.0);
-		vec3 sc = paint * vec3(0.72, 0.7, 0.72) * (0.9 + 0.2 * sh);
+		float sh = op_hash(vec2(floor(by * 20.0), 5.0), ps + 331.0);
+		vec3 sc = paint * mix(vec3(0.95), vec3(0.72, 0.7, 0.72), min(crisp, 1.0)) * (0.9 + 0.2 * sh);
 		sc = mix(sc, bare_col.rgb * 0.5, lost * 0.7);
-		float ry = p.y + sh * 0.3;
-		bool riv = ds < 0.014 && mod(floor(ry * texels_per_m), 10.0) < 2.0;
-		bool rsh = ds < 0.014 && mod(floor((ry + t) * texels_per_m), 10.0) < 2.0 && !riv;
+		float rp = 7.0 + floor(sh * 7.0); // rivet pitch in texels: its own for every belt
+		float rx = floor((p.x + sh * 0.7) * texels_per_m);
+		float rk = floor(rx / rp);
+		bool rv_on = op_hash(vec2(rk, floor(by * 20.0)), ps + 336.0) > 0.18;
+		bool riv = rv_on && ds < 0.014 && mod(rx, rp) < 2.0;
+		bool rsh = rv_on && ds < 0.014 && mod(rx - 1.0, rp) < 2.0 && !riv;
 		if (ds > 0.034) sc *= 0.75;
-		if (riv) sc *= 1.25;
-		if (rsh) sc *= 0.7;
+		if (riv) sc *= 1.0 + 0.25 * min(crisp, 1.0);
+		if (rsh) sc *= 1.0 - 0.3 * min(crisp, 1.0);
 		col = sc;
 		metal = 1.0;
-		// rust running down from the rivets: a thin streak of random length below some of them
-		float ph = op_hash(vec2(floor(bx * 20.0), 6.0), ps + 332.0) * 0.28;
-		float kk = floor((p.y - ph) / 0.28);
-		for (int j = 0; j < 3; j++) {
-			float yk = ph + (kk + float(j)) * 0.28;
-			float dd = yk - p.y;
-			float hk = op_hash(vec2(floor(bx * 20.0) * 31.0 + kk + float(j), 1.0), ps + 333.0);
-			if (dd >= 0.0 && dd < 0.15 + hk * 0.9 && hk < 0.55) {
-				col = mix(col, op_rust_col.rgb, 0.7 * (1.0 - dd / (0.15 + hk * 0.9)) * rust_amount * 1.6);
+	}
+	// rust running down from the rivets of the belt above this point: a thin streak of random length
+	{
+		float sh2 = op_hash(vec2(floor(b1 * 20.0), 5.0), ps + 331.0);
+		float rp2 = 7.0 + floor(sh2 * 7.0);
+		float rx2 = floor((p.x + sh2 * 0.7) * texels_per_m);
+		float rk2 = floor(rx2 / rp2);
+		float hk = op_hash(vec2(rk2, floor(b1 * 20.0) + 3.0), ps + 333.0);
+		float below = b1 - p.y;
+		if (painted && op_hash(vec2(bi + 1.0, 8.0), ps + 334.0) <= 0.6 && mod(rx2, rp2) < 2.0 && hk < 0.55 && op_hash(vec2(rk2, floor(b1 * 20.0)), ps + 336.0) > 0.18) {
+			float len = 0.15 + hk * 0.9;
+			if (below >= 0.03 && below < len) {
+				col = mix(col, op_rust_col.rgb, 0.7 * (1.0 - below / len) * rust_amount * 1.6);
 			}
 		}
 	}
@@ -199,7 +205,7 @@ vec3 body_sheets(OpCtx c, vec3 paint, float near, float ps, vec2 cell, vec2 jit,
 	// paint loss: worn at the seams, the foot and in blotches, showing orange / dark rust
 	float ln = op_fbm(p / 0.9, ps + 345.0);
 	float seam_d = pc.joint;
-	float lm = ln * 0.75 + (seam_d < 0.04 ? 0.2 : 0.0) + (1.0 - smoothstep(0.0, 1.2, c.h - sill_h)) * 0.2 + (idr - 0.5) * 0.2;
+	float lm = ln * 0.75 + (seam_d < 0.04 ? 0.2 : 0.0) + (1.0 - smoothstep(0.0, 1.2, c.h - sill_h)) * 0.06 + (idr - 0.5) * 0.2;
 	lost = op_q(smoothstep(0.66 - loss_amount * 0.35, 0.97 - loss_amount * 0.35, lm), c.sp, ps + 346.0) * wear;
 	vec3 rcol = mix(op_rust_col.rgb, rust_hot.rgb, op_hash(c.sp * texels_per_m, ps + 347.0) * 0.6 + 0.2 * op_vn(c.sp / 0.3, ps + 348.0));
 	col = mix(col, rcol, lost * (kind == 3 ? 0.55 : 0.8));
@@ -274,6 +280,7 @@ void fragment() {
 
 	// ---- layers by the shape of the wagon (everything above is the material itself)
 	// big lighter / darker stretches along the whole length, and faded paint
+	alb *= 1.0 + (op_fbm(vec2(c.sp.x / 2.2, c.sp.y / 3.0), ps + 410.0) - 0.5) * 0.9 * W;
 	float bg = op_big(c);
 	alb *= (1.0 + bg * op_big_amount * 1.6 * W) * vec3(1.0 + bg * 0.04, 1.0, 1.0 - bg * 0.04);
 	if (kind != 6 && kind != 7) {
@@ -284,6 +291,13 @@ void fragment() {
 	vec4 ch = op_char(c);
 	float roofed = ch.a * op_char_str;
 	float sd_h = c.h - sill_h;
+	// dirt runs in ragged tongues, every one with its own reach (rain and hands wash it unevenly), not in one even band
+	float cf = 0.2 + 2.7 * op_vn(vec2(c.sp.x / 0.38, 4.5), ps + 421.0) * op_vn(vec2(c.sp.x / 1.7, 6.5), ps + 422.0);
+	OpCtx cd = c;
+	cd.h = c.h / cf;
+	cd.t = c.t / cf;
+	// dirt is not the same along the whole wagon: some stretches are filthy, others hardly touched (rain washed, recently handled)
+	float sv = 0.2 + 1.6 * smoothstep(0.3, 0.7, op_vn(vec2(c.sp.x / 4.5, 0.5), ps + 420.0));
 
 	// rust at the sill: a ragged band along the bottom of the body, long runs where water collects
 	if (c.side && kind != 7) {
@@ -303,19 +317,19 @@ void fragment() {
 		float a2 = (c.a - 0.5 + bog_a - jt) / 0.08;
 		bog = max(exp(-a1 * a1), exp(-a2 * a2)) * smoothstep(5.0, 9.0, c.len) * (0.4 + 0.6 * op_vn(vec2(c.sp.x / 0.8, c.sd * 30.0), ps + 382.0));
 	}
-	float reach = (0.35 + 0.8 * bog) * (0.5 + 1.0 * op_fbm(vec2(c.sp.x / 1.4, 5.5), ps + 374.0));
-	float bm = 1.0 - smoothstep(0.0, reach, c.h);
+	float reach = (0.55 + 0.8 * bog) * (0.5 + 1.0 * op_fbm(vec2(c.sp.x / 1.4, 5.5), ps + 374.0));
+	float bm = 1.0 - smoothstep(0.0, reach, cd.h);
 	bm = op_q(bm * (0.6 + 0.4 * op_vn(vec2(c.sp.x / 0.5, c.sp.y / 0.3), ps + 375.0)), c.sp, ps + 376.0);
 	vec3 brk = mix(bare_col.rgb * 0.8, op_oil_col.rgb * 2.0, 0.35 + 0.4 * bog);
-	alb = mix(alb, brk, bm * brake_str * W);
-	vec2 gd = op_ground(c);
-	alb = mix(alb, op_soot_col.rgb, gd.x * op_grime_str * W);
+	alb = dirty(alb, brk, bm * brake_str * W * sv);
+	vec2 gd = op_ground(cd);
+	alb = dirty(alb, op_soot_col.rgb, gd.x * op_grime_str * W * sv);
 	float oil = ch.g * op_char_str * (1.0 - smoothstep(0.1, 0.9, c.h));
 	alb = mix(alb, op_oil_col.rgb, oil * 0.6 * step(0.4, op_vn(c.sp / 0.7, ps + 377.0)));
 
 	// soot under the roof edge, rain streaks from it (roofed halls get none)
-	float sm = op_soot(c) * op_soot_str * (1.0 + ch.r * op_char_str * 1.5);
-	alb = mix(alb, op_soot_col.rgb, clamp(sm, 0.0, 0.8) * W);
+	float sm = op_soot(cd) * op_soot_str * (1.0 + ch.r * op_char_str * 1.5);
+	alb = dirty(alb, op_soot_col.rgb, clamp(sm, 0.0, 0.8) * W * sv);
 	float rn2 = op_rain(c) * (1.0 - 0.85 * roofed);
 	alb = mix(alb, mix(op_soot_col.rgb, op_rust_col.rgb, 0.45), rn2 * op_rain_str * 1.3 * W);
 
@@ -339,10 +353,16 @@ void fragment() {
 	// even dusty film
 	alb = mix(alb, op_dust_col.rgb, clamp(op_dust * W, 0.0, 0.5));
 
+	// roof edge: the gutter lip shades the top of the side and soot collects under it, ragged along the length
+	if (c.side && kind <= 2) {
+		float lip = 1.0 - smoothstep(0.1, 0.35 + 0.35 * op_fbm(vec2(c.sp.x / 0.9, 2.5), ps + 411.0), cd.t);
+		alb = dirty(alb, op_soot_col.rgb, op_q(lip, c.sp, ps + 412.0) * 0.7 * W * sv);
+	}
+
 	// corner posts: where a plank / sheet side reaches the end of the wagon, a plain dark angle iron; it looks the same on every wagon
 	if (c.side && !c.world && (kind <= 2) && c.e < 0.12) {
 		float ph = op_hash(vec2(floor(c.p.y * texels_per_m), 3.0), 21.0);
-		alb = albedo_color.rgb * 0.5 * (0.88 + 0.24 * ph) * (0.85 + 0.15 * smoothstep(0.0, 1.5, c.h));
+		alb = mix(albedo_color.rgb * 0.72, op_soot_col.rgb, 0.15) * (0.9 + 0.2 * ph) * (0.7 + 0.3 * smoothstep(0.0, 1.5, c.h));
 	}
 
 	ALBEDO = alb;
