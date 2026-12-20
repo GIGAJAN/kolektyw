@@ -61,7 +61,7 @@
     "_oldTilesComment": "#599: the exported old buildings (station, signal box, tower, hut, warehouse) came with the old 1.5 m tiles res://materials/tex/<name>.png. name -> the material they get instead (js: wear shader material, or flat:<PALETTE>). brick (#601) is the js_brick_red wall shader: Depot6OldModels._merge writes the UV2 wall data (top, building seed) per old model.",
     "oldTiles": {
       "concrete": "js:js_concrete", "concrete_dark": "js:js_concrete_dark", "concrete_mossy": "js:js_concrete", "rust": "js:js_rust",
-      "wood": "js:js_wood", "wood_dark": "js:js_wood_dark", "grass_dull": "js:js_grass_dull", "floor_dark": "js:js_floor",
+      "wood": "js:js_wood", "wood_dark": "js:js_wood_dark", "grass_dull": "js:js_grass_dull", "floor_dark": "js:js_concrete",
       "circuit_green": "js:js_loco_green", "gas_green": "flat:GAS_BOTTLE_GREEN", "brick": "js:js_brick_red", "tile": "flat:TILE_GREEN_GREY",
       "copper": "flat:COPPER_DARK", "aluminium": "flat:ALUMINIUM", "guard_green": "flat:GUARD_GREEN", "paper": "flat:PAPER"
     },

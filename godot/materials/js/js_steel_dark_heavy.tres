@@ -59,3 +59,4 @@ shader_parameter/sf_streak = 1.0
 shader_parameter/sf_rain_rust = 0.6
 shader_parameter/sf_patch = 0.0
 shader_parameter/sf_grain = 0.6
+shader_parameter/sf_paint = 0.85

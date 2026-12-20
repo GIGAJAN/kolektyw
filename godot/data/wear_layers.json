@@ -768,7 +768,8 @@
     "opDust": 0.06,
     "opSootStr": 0.3,
     "sfGrain": 0.6,
-    "opBigAmount": 0.12
+    "opBigAmount": 0.12,
+    "sfPaint": 0.85
    },
    "js_loco_green": {
     "fam": 4,
@@ -923,8 +924,8 @@
    "grating_deck": {
     "fam": 6,
     "c0": "FENCE_GREY",
-    "lift": 1.15,
-    "c1": "STEEL_DARK",
+    "lift": 1.0,
+    "c1": "CONCRETE_DARK",
     "c2": "TAR",
     "cell": [
      1.0,

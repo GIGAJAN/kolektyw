@@ -51,6 +51,7 @@ uniform float sf_objtone = 0.05;    // each object has its own tone
 uniform float sf_detail = 0.0;      // how much the crispness of the surface changes along the object (0 = even): coats of limewash / paint hide the fine detail
 uniform float sf_foot = 0.0;        // extra darkening of dirt at the foot / under the top (luminance), so dark steel still shows the dirt band
 uniform float sf_chip = 0.15;
+uniform float sf_paint = 0.0;       // steel: faded state paint (op_paint_col) left in stretches over the bare dark metal, flaked at edges and the foot (0 off)
 uniform float sf_grain = 1.0;       // aggregate / paint grain strength       // chipped arrises along joints
 
 // calm base: tone areas in 5 HARD steps with ragged texel edges (never a soft cloud), plus aggregate grain in 1 and 2 texel clumps and pale / dark specks
@@ -538,13 +539,13 @@ void fragment() {
 		} else if (fam == 6) {
 		// walkway grating: lattice of bars; every panel has its own phase; the frame is a heavier angle iron
 		float pitch = 5.0 * t1;
-		float bw = 2.0 * t1;
-		vec2 gl2 = cl_local + vec2(pid, pid2) * pitch;
+		float bw = t1;
+		vec2 gl2 = qs;   // one lattice for the whole object: the bars are regular, panels only add frames
 		// a bent bar: a short run displaced by a texel
 		float bi = floor(gl2.x / pitch);
 		float bj = floor(gl2.y / pitch);
-		float bent = step(0.94, op_hash(vec2(bi, floor(gl2.y / 0.6)), S + 327.0 + pid * 7.0)) * t1;
-		float bent2 = step(0.95, op_hash(vec2(bj, floor(gl2.x / 0.6)), S + 328.0 + pid * 7.0)) * t1;
+		float bent = step(0.992, op_hash(vec2(bi, floor(gl2.y / 0.6)), S + 327.0 + pid * 7.0)) * t1;
+		float bent2 = step(0.992, op_hash(vec2(bj, floor(gl2.x / 0.6)), S + 328.0 + pid * 7.0)) * t1;
 		float mx = mod(gl2.x + bent, pitch);
 		float my = mod(gl2.y + bent2, pitch);
 		bool barx = mx < bw;
@@ -565,6 +566,18 @@ void fragment() {
 		}
 		joint_dark = frame ? 1.0 : 0.0;
 		oilp = (barx || bary || frame) ? 1.0 : 0.0; // marks "metal" for the rust mask
+	}
+
+	if (sf_paint > 0.0 && fam == 4) {
+		// the paint that is left: vertical stretches (it flakes in runs), gone near the object's edges, at the foot and in small chips
+		float pn = op_vn(vec2(qs.x / 0.3, qs.y / 1.6), S + 402.0) * 0.6 + op_vn(vec2(qs.x / 0.9, qs.y / 0.5) + 3.0, S + 403.0) * 0.4;
+		float de7 = sf_edge_dist(c);
+		float gone = 0.0;
+		if (!c.world) gone += (1.0 - smoothstep(0.0, 0.05 + 0.05 * op_hash(floor(qs * texels_per_m / 2.0), S + 404.0), de7)) * 0.5;
+		if (c.side) gone += (1.0 - smoothstep(0.0, 0.5, c.h)) * 0.5;
+		float keep = step(0.36 + gone, pn + (op_hash(qs * texels_per_m, S + 405.0) - 0.5) * 0.1);
+		vec3 pcol7 = op_paint_col.rgb * (0.9 + 0.2 * op_vn(vec2(qs.x / 0.2, qs.y / 1.0), S + 406.0));
+		alb = mix(alb, pcol7, keep * sf_paint);
 	}
 
 	alb = mix(alb, sf_c0.rgb, (1.0 - crisp) * 0.45); // a coat of paint / limewash over the detail
@@ -606,9 +619,19 @@ void fragment() {
 			float tpe = sf_edge_dist(c);
 			float te = c.world ? 0.0 : 1.0 - smoothstep(0.0, 0.5 * (0.4 + 1.2 * nA), tpe);
 			if (fam == 6) {
-				float area = op_vn(vec2(c.sp.x / 2.6, c.sp.y / 1.5), S + 394.0) * 0.75 + 0.25 * pid;
-				m = max(te * 0.9, smoothstep(0.4, 0.7, area));
-				thr = 0.12;
+				// long rusty stretches along the walls (long edges) and in the walking line down the middle, noise stretched along the run
+				bool zl6 = (op_hi.z - op_lo.z) > (op_hi.x - op_lo.x);
+				float al6 = zl6 ? c.sp.y : c.sp.x;
+				float ac6 = zl6 ? c.sp.x : c.sp.y;
+				float lo6 = zl6 ? op_lo.x : op_lo.z;
+				float wd6 = max(zl6 ? op_hi.x - op_lo.x : op_hi.z - op_lo.z, 0.5);
+				float de6 = c.world ? 9.0 : min(ac6 - lo6, lo6 + wd6 - ac6);
+				float wall6 = 1.0 - smoothstep(0.0, 0.9 + 1.2 * op_vn(vec2(al6 / 2.2, 1.0), S + 396.0), de6);
+				float cen6 = lo6 + wd6 * (0.5 + (op_vn(vec2(al6 / 6.0, 2.0), S + 397.0) - 0.5) * 0.3);
+				float walk6 = (1.0 - smoothstep(0.3, 0.55 + 0.3 * op_vn(vec2(al6 / 1.7, 3.0), S + 398.0), abs(ac6 - cen6))) * step(0.12, op_vn(vec2(al6 / 5.0, 4.0), S + 399.0));
+				float bulk6 = smoothstep(0.42, 0.58, op_vn(vec2(al6 / 7.0, ac6 / 1.1), S + 402.5)) * 0.85;
+				m = max(max(wall6, walk6 * 0.9), bulk6) * (0.6 + 0.4 * smoothstep(0.1, 0.3, op_vn(vec2(al6 / 3.0, ac6 / 0.7), S + 400.0) * 0.75 + 0.25 * op_vn(vec2(al6 / 0.9, ac6 / 0.2), S + 401.0)));
+				thr = -1.0;
 			} else {
 				// a plate whose paint went first rusts inward from its own seams; the others only at seams and the object's edge
 				float inward = step(0.8, pid2) * (1.0 - smoothstep(0.0, 0.25 + 0.5 * pid3, cj));
@@ -616,7 +639,7 @@ void fragment() {
 				thr = 0.2;
 			}
 		}
-		m *= smoothstep(thr, thr + (seam > 0.5 ? 0.2 : 0.28), nA + (op_hash(c.sp * texels_per_m, S + 360.0) - 0.5) * 0.05);
+		if (thr > 0.0 || c.side || fam != 6) m *= smoothstep(thr, thr + (seam > 0.5 ? 0.2 : 0.28), nA + (op_hash(c.sp * texels_per_m, S + 360.0) - 0.5) * 0.05);
 		float rm = op_q(m, c.sp, S + 343.0) * sf_rust * W;
 		float bright = step(0.5, op_vn(c.sp / 0.14, S + 344.0));
 		vec3 rc = mix(op_rust_col.rgb, sf_c2.rgb, bright * 0.8);
