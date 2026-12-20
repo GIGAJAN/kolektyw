@@ -695,7 +695,7 @@
   "seamW": 3.4,
   "seamJit": 0.45,
   "crocBase": 0.04,
-  "crocTrack": 0.85,
+  "crocTrack": 0.65,
   "crocEdge": 0.55,
   "crocSeam": 0.3,
   "patchChance": 0.55,

@@ -19,7 +19,7 @@
 uniform float gr_seam_w = 3.4;       // lay strip width (m) and its spread (fraction)
 uniform float gr_seam_jit = 0.45;
 uniform float gr_croc_base = 0.04;   // crocodile crack density: everywhere, in the wheel tracks, at the rim, along the seams
-uniform float gr_croc_track = 0.85;
+uniform float gr_croc_track = 0.65;
 uniform float gr_croc_edge = 0.55;
 uniform float gr_croc_seam = 0.3;
 uniform float gr_patch_chance = 0.55;
@@ -107,7 +107,7 @@ GrOut gr_asphalt(vec2 sn, bool ax_x, float edge, float oilm, float salt, vec3 ba
 	float u = ax_x ? sn.x : sn.y;
 	float v = ax_x ? sn.y : sn.x;
 	// lay strips: a seam that wanders along the road (two slow noises), every strip its own batch of asphalt
-	float vw = v + (gr_vn(vec2(u / 11.0, 1.5), salt + 2.0) - 0.5) * 0.9 + (gr_vn(vec2(u / 3.1, 4.5), salt + 3.0) - 0.5) * 0.14;
+	float vw = v + (gr_vn(vec2(u / 11.0, 1.5), salt + 2.0) - 0.5) * 0.9 + (gr_vn(vec2(u / 1.3, 4.5), salt + 3.0) - 0.5) * 0.3 + (gr_vn(vec2(u / 0.45, 8.5), salt + 61.0) - 0.5) * 0.07;
 	float b0;
 	float b1;
 	float si = gr_cut(vw, gr_seam_w, gr_seam_jit, salt + 4.0, b0, b1);
@@ -119,7 +119,7 @@ GrOut gr_asphalt(vec2 sn, bool ax_x, float edge, float oilm, float salt, vec3 ba
 	// big lighter / darker stretches along the road (a wavelength of ~20 m by 9 m), grain whose crispness changes from place to place
 	float big = gr_vn(sn / vec2(20.0, 9.0) + 3.0, salt + 55.0) * 0.7 + 0.3 * gr_vn(sn / vec2(7.0, 4.0), salt + 56.0);
 	float crisp = 0.3 + 1.4 * gr_vn(sn / 8.0, salt + 57.0);
-	float tone = 1.0 + (sh - 0.5) * 0.09 + (big - 0.5) * 0.26 - 0.06 * hpx * crisp + (gr_vn(sn * 1.3, salt + 8.0) - 0.5) * 0.06 * crisp + (slow - 0.5) * 0.05;
+	float tone = 1.0 + (sh - 0.5) * 0.09 + (big - 0.5) * 0.26 - 0.16 * hpx * (0.9 + 0.1 * crisp) + (gr_vn(sn * 1.3, salt + 8.0) - 0.5) * 0.06 * crisp + (slow - 0.5) * 0.05 + (gr_vn(sn * 4.3, salt + 63.0) - 0.5) * 0.07 * (0.8 + 0.2 * crisp) + (gr_vn(sn * 9.0, salt + 64.0) - 0.5) * 0.05 * (0.8 + 0.2 * crisp); // chip-seal blotches
 	vec3 col = base * tone;
 	o.rough = 0.92;
 	// wheel tracks: two lines per lane, heavy in stretches, light in others, each lane its own traffic
@@ -127,6 +127,7 @@ GrOut gr_asphalt(vec2 sn, bool ax_x, float edge, float oilm, float salt, vec3 ba
 	float tr = clamp(1.0 - abs(r - 0.8) / 0.42, 0.0, 1.0);
 	float ti = clamp(gr_vn(vec2(u / 13.0, si * 3.7), salt + 9.0) * 1.5 - 0.15, 0.0, 1.0) * (0.35 + 0.65 * gr_h(vec2(si, 7.0), salt + 10.0));
 	float wheel = gr_q(tr * ti);
+	col *= 1.0 - 0.07 * wheel * step(0.4, gr_vn(vec2(u / 0.8, vw / 0.3), salt + 62.0)); // polished / oily stretches in the tracks, broken
 	// crocodile cracking: where the road is worn (tracks, rim, seams); broken runs, never a closed net everywhere
 	float dens = gr_croc_base + gr_croc_track * wheel + gr_croc_edge * ep + gr_croc_seam * (1.0 - smoothstep(0.0, 0.5, dseam));
 	vec2 wrp = vec2(gr_vn(sn * 0.7, salt + 11.0), gr_vn(sn * 0.7 + 5.0, salt + 12.0)) - 0.5;
@@ -136,8 +137,11 @@ GrOut gr_asphalt(vec2 sn, bool ax_x, float edge, float oilm, float salt, vec3 ba
 	vec3 cl2 = gr_cell(sn * 0.45 + wrp * 0.3, salt + 16.0); // the long ones: 2 m blocks
 	crack = max(crack, step(cl2.y - cl2.x, 0.022) * step(0.8 - 0.3 * ep - 0.25 * wheel, nz));
 	// lay seams: 1 texel groove, broken; some strips are sealed with tar (2 texels, black)
-	float seam_on = step(0.22, gr_h(vec2(floor(u / 1.7), si), salt + 17.0));
-	bool sealed = gr_h(vec2(si, 9.0), salt + 18.0) < 0.35;
+	float sb0;
+	float sb1;
+	float sk = gr_cut(u + si * 13.7, 2.4, 0.95, salt + 17.0, sb0, sb1); // runs of unequal length: the seam is there, then gone
+	float seam_on = step(0.42, gr_h(vec2(sk, si), salt + 17.5));
+	bool sealed = gr_h(vec2(si, 9.0) + floor(sk * 0.5), salt + 18.0) < 0.25;
 	float sline = step(dseam * GR_T, sealed ? 2.0 : 1.0) * seam_on;
 	float lip = step(dseam * GR_T, 3.0) * (1.0 - sline) * step(0.5, gr_h(t, salt + 19.0));
 	col *= 1.0 - 0.04 * lip;
@@ -156,7 +160,7 @@ GrOut gr_asphalt(vec2 sn, bool ax_x, float edge, float oilm, float salt, vec3 ba
 		patch_m = step(d, 0.0);
 		patch_rim = step(-0.05, d) * patch_m;
 	}
-	col = mix(col, base * (0.74 + 0.1 * gr_h(pk, salt + 26.0)) * (1.0 - 0.05 * hpx), patch_m * (1.0 - patch_rim * 0.0));
+	col = mix(col, base * (0.8 + 0.08 * gr_h(pk, salt + 26.0)) * (1.0 - 0.05 * hpx), patch_m * (1.0 - patch_rim * 0.0));
 	col *= 1.0 - 0.3 * patch_rim * (hpx < 0.7 ? 1.0 : 0.0);
 	crack *= 1.0 - patch_m * 0.85; // new asphalt is whole
 	// potholes: small dark ellipses, a cracked ring round them, mostly where the wheels run
@@ -211,7 +215,7 @@ GrOut gr_asphalt(vec2 sn, bool ax_x, float edge, float oilm, float salt, vec3 ba
 	}
 	// cracks, tar, seams, oil, weeds (last: they sit on top)
 	col *= 1.0 - 0.42 * crack;
-	col = mix(col, base * 0.3, max(tar, sline * (sealed ? 1.0 : 0.0)));
+	col = mix(col, base * 0.5, max(tar, sline * (sealed ? 1.0 : 0.0)));
 	col *= 1.0 - 0.18 * sline * (sealed ? 0.0 : 1.0);
 	if (oil > 0.5) {
 		col = base * 0.4;
