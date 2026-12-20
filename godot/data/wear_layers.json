@@ -438,8 +438,8 @@
   "buildingWarm": 0.03,
   "common": {
    "opBrickW": 0.55, "opBrickH": 0.15, "opBrickVar": 0.36, "opCourseWobble": 0.07, "opHeaderP": 0.12, "opReplScale": 2.6, "opReplAmount": 0.12, "opChip": 0.25,
-   "opGrimeH": 1.0, "opGrimeStr": 0.9, "opDampStr": 0.3, "opDust": 0.34,
-   "opSootH": 3.0, "opSootStr": 0.95,
+   "opGrimeH": 1.0, "opGrimeStr": 1.0, "opDampStr": 0.75, "opDust": 0.18,
+   "opSootH": 3.0, "opSootStr": 1.0,
    "opWinSoot": 0.5, "opWinFrac": 0.5,
    "opRainChance": 0.3, "opRainStr": 0.3, "opRainCell": 1.1,
    "opEdgeW": 0.5, "opEdgeStr": 0.42,
@@ -447,7 +447,7 @@
    "opBigAmount": 0.3, "opBigFrac": 0.25,
    "opPatchN": 5, "opPatchChance": 0.42, "opPatchStr": 1.0,
    "opCharStr": 1.0,
-   "opSootCol": "SOOT", "opDampCol": "MOSS", "opRustCol": "RUST", "opCementCol": "CONCRETE_LIGHT", "opPaintCol": "PAINT_GREEN_FADED", "opDustCol": "FENCE_GREY", "opOilCol": "SOOT"
+   "opSootCol": "SOOT", "opDampCol": "MOSS", "opRustCol": "RUST", "opCementCol": "CONCRETE_DARK", "opPaintCol": "PAINT_GREEN_FADED", "opDustCol": "FENCE_GREY", "opOilCol": "SOOT"
   },
   "kinds": {
    "js_brick_red": {"kind": 0, "wear": 1.0, "colors": ["BRICK_RED", "BRICK_DARK", "BRICK_LIGHT", "BRICK_RED"], "repl": "BRICK_LIGHT", "mortar": "MORTAR_GREY", "lift": 1.05, "satur": 0.7, "spread": 0.6},
