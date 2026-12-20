@@ -4,6 +4,7 @@
 class_name Depot6Shunter
 extends RefCounted
 
+const GameData := preload("res://scripts/game_data.gd")
 const GLASS := ["1a1f22", "080807", "0c0b09"]  # material names of the cab glass, the smashed pane and the dark ajar-door gap: no wear on these
 const WEAR_UV := "res://materials/rolling/rolling_uv.tres"
 
