@@ -202,7 +202,7 @@ void fragment() {
 			float g2 = mod(cl_local.x - cl_local.y + 30.0 + pid2 * 3.0, pitch);
 			float worn = step(0.3 + 0.2 * (W - 1.0), op_fbm(qs / 0.55, S + 312.0));
 			if (cl_local.y > 3.0 * t1 && (cl_size.y - cl_local.y) > 3.0 * t1) {
-				if (g1 < t1 || g2 < t1) alb *= 1.0 - 0.2 * near * worn;
+				if (g1 < t1 || g2 < t1) alb *= 1.0 - 0.3 * near * worn;
 				else if (g1 < 2.0 * t1 || g2 < 2.0 * t1) alb *= 1.0 + 0.07 * near * worn;
 			}
 		}
@@ -240,8 +240,8 @@ void fragment() {
 		if (fam == 7) { // spangles and white oxide
 			float sp = op_hash(floor(qs * texels_per_m / 3.0), S + 318.0);
 			alb *= 1.0 + (sp - 0.5) * 0.16;
-			float ox = step(0.62, op_fbm(qs / 0.7, S + 319.0));
-			alb = mix(alb, sf_c1.rgb, ox * 0.5);
+			float ox = step(0.66, op_fbm(qs / 0.7, S + 319.0));
+			alb = mix(alb, sf_c1.rgb, ox * 0.28);
 		}
 		if (fam == 8) { // blisters and a lighter weathered stretch
 			float bl = step(0.7, op_vn(qs / 0.4, S + 320.0));
@@ -274,14 +274,14 @@ void fragment() {
 		// corroded sheet: three ages of rust, scale, no seams
 		float n1 = op_fbm(qs / 1.4, S + 323.0);
 		float n2 = op_vn(qs / 0.3, S + 324.0);
-		vec3 dark = sf_c0.rgb * 0.82;
+		vec3 dark = sf_c0.rgb * 0.9;
 		vec3 mid = sf_c0.rgb;
-		vec3 bright = mix(sf_c0.rgb, sf_c2.rgb, 0.7);
+		vec3 bright = mix(sf_c0.rgb, sf_c2.rgb, 0.45);
 		alb = n1 < 0.42 ? dark : (n1 < 0.62 ? mid : bright);
 		alb *= 1.0 + (n2 - 0.5) * 0.22 + (op_hash(qs * texels_per_m, S + 325.0) - 0.5) * 0.1;
 		// flaking scale: little blocks that are paler / darker
 		float fb = op_hash(floor(qs * texels_per_m / 4.0), S + 326.0);
-		if (fb < 0.08) alb *= 0.7; else if (fb > 0.94) alb = mix(alb, bright * 1.15, 0.6);
+		if (fb < 0.03) alb *= 0.8; else if (fb > 0.97) alb = mix(alb, bright * 1.1, 0.5);
 	} else if (fam == 6) {
 		// walkway grating: lattice of bars; every panel has its own phase; the frame is a heavier angle iron
 		float pitch = 5.0 * t1;
@@ -331,10 +331,10 @@ void fragment() {
 		float pm = op_patch(c, pk, pe) * op_patch_str * sf_patch;
 		if (pm > 0.0) {
 			float n1 = op_fbm(c.sp / 0.35, S + 341.0);
-			vec3 pcol = (fam == 4 || fam == 7) ? op_paint_col.rgb * (0.75 + 0.25 * n1) : op_cement_col.rgb * (0.7 + 0.25 * n1);
+			vec3 pcol = mix(alb, op_cement_col.rgb * (0.7 + 0.25 * n1), 0.3) * (0.9 + 0.12 * n1);
 			float hole = step(0.8, op_fbm(c.sp / 0.18, S + 342.0));
 			pcol *= 1.0 - 0.3 * pe;
-			alb = mix(alb, pcol * 0.9, (1.0 - hole) * 0.8);
+			alb = mix(alb, pcol, (1.0 - hole) * 0.85);
 		}
 	}
 
@@ -343,8 +343,8 @@ void fragment() {
 		float seam = (fam == 4 || fam == 7) ? 1.0 - smoothstep(0.0, 0.12, cj) : 0.0;
 		float foot = c.side ? 1.0 - smoothstep(0.0, 0.5 * (0.4 + 1.2 * nA), c.h) : 0.0;
 		float oe = c.side ? (c.world ? 0.0 : 1.0 - smoothstep(0.0, 0.18, c.e)) : 0.0;
-		float m = max(seam * 0.8, max(foot * 0.95, oe * 0.8));
-		m *= smoothstep(0.32, 0.6, nA);
+		float m = max(seam * 0.5, max(foot * 0.95, oe * 0.6));
+		m *= smoothstep(seam > 0.5 ? 0.55 : 0.32, seam > 0.5 ? 0.75 : 0.6, nA + (op_hash(c.sp * texels_per_m, S + 360.0) - 0.5) * 0.12);
 		float rm = op_q(m, c.sp, S + 343.0) * sf_rust * W;
 		float bright = step(0.5, op_vn(c.sp / 0.14, S + 344.0));
 		vec3 rc = mix(op_rust_col.rgb, sf_c2.rgb, bright * 0.8);
@@ -400,7 +400,7 @@ void fragment() {
 	}
 	// oil / tyre marks: where the place map says oil, plus blotches on tops
 	float oil = ch.g * op_char_str * (c.side ? (1.0 - smoothstep(0.1, 0.7, c.h)) : 1.0);
-	if (sf_stain > 0.0 && c.up) oil = max(oil, step(0.7, op_fbm(c.sp / 1.9, S + 352.0)) * sf_stain * 0.6);
+	if (sf_stain > 0.0 && c.up) oil = max(oil, step(0.72 + (op_hash(c.sp * texels_per_m, S + 361.0) - 0.5) * 0.06, op_fbm(c.sp / 1.9, S + 352.0)) * sf_stain * 0.5);
 	alb = mix(alb, op_oil_col.rgb, oil * 0.7 * step(0.35, op_vn(c.sp / 0.6, S + 353.0)));
 
 	// soot under the top of the object, more where the place says so

@@ -55,4 +55,4 @@ shader_parameter/sf_rust = 0.9
 shader_parameter/sf_streak = 1.0
 shader_parameter/sf_rain_rust = 0.6
 shader_parameter/sf_grime_rust = 0.5
-shader_parameter/sf_patch = 0.4
+shader_parameter/sf_patch = 0.0
