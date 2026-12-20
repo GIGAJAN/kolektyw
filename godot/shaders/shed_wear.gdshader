@@ -193,19 +193,40 @@ void fragment() {
 		} else if (!c.side) {
 			ALBEDO = min(c_base * 0.6, cap);
 		} else {
-			// slabs stacked in rows of uneven height, every row shifted by its own offset, slabs of different widths: joints are short, never a straight post line
-			vec2 qp = vec2(c.p.x, c.p.y + (op_vn(vec2(c.p.x / 6.0, 0.5), salt + 30.0) - 0.5) * 0.9 + (op_vn(vec2(c.p.x / 1.7, 1.5), salt + 31.0) - 0.5) * 0.2); // slabs sag and rise along the run
-			OpCell sl = irregular_cells(qp, vec2(slab_w, slab_h), vec2(slab_jit, 0.3), 0.0, 1.0, salt + 40.0);
+			// a real precast fence: bays between posts (2-2.5 m, a few cm different each), vertical joints ONLY at the bay ends; in a bay the panels
+			// (about 0.5 m tall) are stacked with straight joints; a panel may sit a few cm high or low or be tilted 1-2 cm along its length
+			vec2 qp = c.p;
+			float bx0;
+			float bx1;
+			float bay = op_cut(qp.x, slab_w, slab_jit, 0.0, salt + 40.0, bx0, bx1);
+			float ph = slab_h * (0.92 + 0.16 * op_hash(vec2(bay, 1.0), salt + 41.0));
+			float r0 = floor(qp.y / ph);
+			float ru = (qp.x - bx0) / max(bx1 - bx0, 0.1) - 0.5;
+			float lo_y = r0 * ph;
+			float rsel = r0;
+			for (int k = 0; k < 3; k++) {
+				float rr = r0 + float(1 - k);
+				float off = (op_hash(vec2(bay, rr), salt + 42.0) - 0.5) * 0.06 + (op_hash(vec2(bay, rr), salt + 43.0) - 0.5) * 0.03 * ru;
+				float lr = rr * ph + off;
+				if (qp.y >= lr && qp.y < lr + ph) { lo_y = lr; rsel = rr; break; }
+			}
+			OpCell sl;
+			sl.id = vec2(bay, rsel);
+			sl.lo = vec2(bx0, lo_y);
+			sl.hi = vec2(bx1, lo_y + ph);
+			sl.local = qp - sl.lo;
+			sl.joint = 0.0;
 			float sci = sl.id.x;
 			float sid = op_hash(sl.id, salt + 41.0);
-			float repl = step(0.9, op_hash(sl.id, salt + 42.0)); // a newer plain slab: no cast relief
+			float repl = step(0.92, op_hash(sl.id, salt + 44.5)); // a newer plain panel from a repair: no cast relief
+			float mould = step(0.85, op_hash(sl.id, salt + 45.5)); // a few panels cast in another mould (horizontal ribs)
 			col = c_base * (1.0 - tone_shift * 0.5 + tone_shift * sid) * (1.0 + 0.08 * repl) * (1.0 + 0.1 * (op_hash(vec2(sci, 9.0), salt + 39.0) - 0.5));
 			col *= 0.95 + 0.1 * op_fbm(c.sp / 1.1, salt + 43.0);
 			col *= 0.92 + 0.16 * op_hash(c.sp * texels_per_m, salt + 36.0); // fine grain, the same everywhere
 			// cast relief: the same mould on every slab, a row of shallow pyramids 0.5 m across, shaded softly (lit from above)
 			float sw = sl.hi.x - sl.lo.x;
 			float sh = sl.hi.y - sl.lo.y;
-			float nx = max(1.0, floor(sw / (0.38 + 0.4 * op_hash(sl.id, salt + 37.0)) + 0.5));
+			float nx = max(1.0, floor(sw / (0.4 + 0.3 * op_hash(sl.id, salt + 37.0)) + 0.5));
 			float ny = max(1.0, floor(sh / 0.5 + 0.5));
 			vec2 pu = (sl.local / vec2(sw / nx, sh / ny));
 			vec2 pf = fract(pu) * 2.0 - 1.0;
@@ -214,6 +235,7 @@ void fragment() {
 				if (pf.y > abs(pf.x)) rv = 1.11;       // face towards the sky
 				else if (pf.y < -abs(pf.x)) rv = 0.86; // face towards the ground
 				else rv = pf.x < 0.0 ? 1.0 : 0.94;
+				if (mould > 0.5) rv = fract(sl.local.y / 0.1) < 0.5 ? 1.06 : 0.9;
 				col *= mix(1.0, mix(1.0, rv, 0.6 + 0.4 * sid), nr);
 			}
 			// recessed joint between slabs
