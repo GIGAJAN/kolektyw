@@ -130,6 +130,7 @@ func _is_member(m: String, id: String) -> bool:
 	return m == id or (m.ends_with("*") and id.begins_with(m.substr(0, m.length() - 1)))
 
 func _build() -> void:
+	Depot6Merge.reset_registry()  # object frames of this build only (#616)
 	cfg = GameData.load_data("depot6/shells")
 	var areas := GameData.load_data("depot6/areas")
 	var bld := GameData.load_data("depot6/buildings")
@@ -250,6 +251,7 @@ func _build() -> void:
 	bz.collider(x1, x1 + t, 0.0, wh, z0, z1)
 
 	# 6. nodes: meshes (switched by distance) and colliders
+	Depot6Merge.unify()  # one frame for pieces of one surface across buildings / zones (#616 seams)
 	var no_shadow: Array = st["noShadow"]
 	for n in zones:
 		var z: Depot6Zone = zones[n]

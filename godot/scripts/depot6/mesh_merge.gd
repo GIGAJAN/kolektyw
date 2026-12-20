@@ -28,7 +28,16 @@ var _piece_top := 0.0  # top y of the shape being emitted, the wall_data fallbac
 # can lay dirt, soot, rust and cracks out by the object's shape and the pattern never restarts at a mesh join.
 #   CUSTOM2 = (lo.x, lo.y, lo.z, seed 0..1), CUSTOM3 = (hi.x, hi.y, hi.z, tag)  (world metres; tag = free per-family number)
 # A builder brackets one object with begin_object() / end_object(); without one, the frame is the AABB of the shape itself.
-var _obj: Array = []  # stack of [lo, hi, seed, tag]
+var _obj: Array = []  # stack of [lo, hi, seed, tag, registry id]
+# Object registry shared by every zone of one depot build (#616 seams): pieces of ONE real surface are often bracketed as separate
+# objects (a facade line running across several hall buildings, a hall floor split per hall, roof pieces). unify() joins objects
+# that are flat in the same plane slab and touch edge to edge, so the shaders lay their pattern out across the join.
+static var _reg_lo := PackedVector3Array()
+static var _reg_hi := PackedVector3Array()
+static var _reg_seed := PackedFloat32Array()
+static var _reg_root: Array[int] = []  # after unify(): the id whose frame every member uses
+static var _reg_key := {}
+static var _unified := false
 var _piece_lo := Vector3.ZERO
 var _piece_hi := Vector3.ZERO
 
@@ -36,14 +45,85 @@ var _piece_hi := Vector3.ZERO
 func begin_object(lo: Vector3, hi: Vector3, seed := -1.0, tag := 0.0) -> void:
 	if seed < 0.0:
 		seed = frame_seed((lo + hi) * 0.5)
-	_obj.append([lo, hi, seed, tag])
+	_obj.append([lo, hi, seed, tag, _register(lo, hi, seed)])
 
 # Roof / shed families only (buckets with CUSTOM0 rect data): the frame set by the last aim(), used when no begin_object is active.
 # aim() has no matching end, so it must not leak onto walls, props or ground that come after a roof.
 var _aimed: Array = []
 
 func aim_object(lo: Vector3, hi: Vector3, tag := 0.0) -> void:
-	_aimed = [lo, hi, -1.0, tag]
+	var sd := frame_seed((lo + hi) * 0.5)
+	_aimed = [lo, hi, sd, tag, _register(lo, hi, sd)]
+
+static func _register(lo: Vector3, hi: Vector3, seed: float) -> int:
+	var k := "%.2f,%.2f,%.2f|%.2f,%.2f,%.2f|%.4f" % [lo.x, lo.y, lo.z, hi.x, hi.y, hi.z, seed]
+	if _reg_key.has(k):
+		return _reg_key[k]
+	var id := _reg_lo.size()
+	_reg_lo.append(lo)
+	_reg_hi.append(hi)
+	_reg_seed.append(seed)
+	_reg_root.append(id)
+	_reg_key[k] = id
+	return id
+
+# Start of a depot build: forget the objects of the previous one.
+static func reset_registry() -> void:
+	_reg_lo = PackedVector3Array()
+	_reg_hi = PackedVector3Array()
+	_reg_seed = PackedFloat32Array()
+	_reg_root = []
+	_reg_key = {}
+	_unified = false
+
+static func _find(i: int) -> int:
+	while _reg_root[i] != i:
+		_reg_root[i] = _reg_root[_reg_root[i]]
+		i = _reg_root[i]
+	return i
+
+# Join objects that are flat (<= UNIFY_THIN m) along one axis, share that axis' range (same plane slab, 5 cm) and touch or overlap
+# along the other two with a real shared edge (> 0.1 m). Called once after every zone has emitted, before any build().
+const UNIFY_THIN := 1.2
+static func unify() -> void:
+	var groups := {}
+	for i in _reg_lo.size():
+		var lo := _reg_lo[i]
+		var hi := _reg_hi[i]
+		for k in 3:
+			if hi[k] - lo[k] <= UNIFY_THIN:
+				var g := "%d|%d|%d" % [k, roundi(lo[k] * 20.0), roundi(hi[k] * 20.0)]
+				if not groups.has(g):
+					groups[g] = []
+				(groups[g] as Array).append(i)
+	for g in groups:
+		var ids: Array = groups[g]
+		var k := int(String(g).get_slice("|", 0))
+		var a1 := (k + 1) % 3
+		var a2 := (k + 2) % 3
+		for x in ids.size():
+			for y in range(x + 1, ids.size()):
+				var i: int = ids[x]
+				var j: int = ids[y]
+				var g1 := maxf(_reg_lo[i][a1], _reg_lo[j][a1]) - minf(_reg_hi[i][a1], _reg_hi[j][a1])  # < 0: overlap
+				var g2 := maxf(_reg_lo[i][a2], _reg_lo[j][a2]) - minf(_reg_hi[i][a2], _reg_hi[j][a2])
+				if g1 <= 0.05 and g2 <= 0.05 and (g1 < -0.1 or g2 < -0.1):
+					var ri := _find(i)
+					var rj := _find(j)
+					if ri != rj:
+						_reg_root[maxi(ri, rj)] = mini(ri, rj)
+	# each root takes the union box of its members; the seed stays the root's (the first object of the set)
+	for i in _reg_lo.size():
+		var r := _find(i)
+		if r != i:
+			_reg_lo[r] = _reg_lo[r].min(_reg_lo[i])
+			_reg_hi[r] = _reg_hi[r].max(_reg_hi[i])
+	_unified = true
+	var joined := 0
+	for i in _reg_lo.size():
+		if _find(i) != i:
+			joined += 1
+	print("DEPOT6 frames: %d objects, %d joined into another" % [_reg_lo.size(), joined])
 
 func end_object() -> void:
 	if not _obj.is_empty():
@@ -264,6 +344,7 @@ func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3, uvp := 
 	var fseed := -1.0
 	var ftag := 0.0
 	var o: Array = []
+	var oid := -1
 	if not _obj.is_empty():
 		o = _obj[_obj.size() - 1]
 	elif b.has("rd") and not _aimed.is_empty():
@@ -273,8 +354,16 @@ func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3, uvp := 
 		fhi = o[1]
 		fseed = o[2]
 		ftag = o[3]
+		oid = o[4]
+	if not b.has("oid"):
+		b["oid"] = PackedInt32Array()
+	var oids: PackedInt32Array = b["oid"]
+	oids.append(oid)  # one per triangle
+	b["oid"] = oids
 	if fseed < 0.0:
 		fseed = frame_seed((flo + fhi) * 0.5)
+	if oid < 0:  # a loose piece is an object of its own, so unify() can join it to its neighbours
+		oids[oids.size() - 1] = _register(flo, fhi, fseed)
 	for _i in 3:
 		f0.append_array([flo.x, flo.y, flo.z, fseed])
 		f1.append_array([fhi.x, fhi.y, fhi.z, ftag])
@@ -563,6 +652,31 @@ func _at(p: Vector2, a: float, along_x: bool) -> Vector3:
 # One MeshInstance3D per (colour x chunk), parented to `parent`. Each mesh is centred on its own AABB, so Godot's
 # distance test (it measures to the mesh centre) is exact: hidden when the nearest point is farther than range_end.
 # range_end = 0 keeps the meshes always visible. Returns the instances.
+# Rewrite the frames (lo, hi, seed; the tag stays) of triangles whose object was joined to another by unify().
+static func _apply_unified(b: Dictionary) -> void:
+	var oids: PackedInt32Array = b["oid"]
+	var f0: PackedFloat32Array = b["f0"]
+	var f1: PackedFloat32Array = b["f1"]
+	for t in oids.size():
+		var id := oids[t]
+		if id < 0:
+			continue
+		var r := _find(id)
+		var lo := _reg_lo[r]
+		var hi := _reg_hi[r]
+		var sd := _reg_seed[r]
+		for v in 3:
+			var o := (t * 3 + v) * 4
+			f0[o] = lo.x
+			f0[o + 1] = lo.y
+			f0[o + 2] = lo.z
+			f0[o + 3] = sd
+			f1[o] = hi.x
+			f1[o + 1] = hi.y
+			f1[o + 2] = hi.z
+	b["f0"] = f0
+	b["f1"] = f1
+
 func build(parent: Node3D, range_end: float, margin: float, cast_shadow: bool) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	for key in _b:
@@ -583,6 +697,8 @@ func build(parent: Node3D, range_end: float, margin: float, cast_shadow: bool) -
 			arrays[Mesh.ARRAY_TEX_UV2] = b["uv2"]
 		if b.has("uv"):
 			arrays[Mesh.ARRAY_TEX_UV] = b["uv"]
+		if _unified and b.has("oid"):
+			_apply_unified(b)
 		var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT
 		arrays[Mesh.ARRAY_CUSTOM2] = b["f0"]
 		arrays[Mesh.ARRAY_CUSTOM3] = b["f1"]
