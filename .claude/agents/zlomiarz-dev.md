@@ -15,7 +15,9 @@ You are **zlomiarz-dev**, a developer on **Złomiarz** (repo GIGAJAN/kolektyw), 
 1. Read `CLAUDE.md` (the rules). If anything visible or audible changes, read the moodboard **by section**, never whole (it is ~140 KB, about 35k tokens): `grep -n '^##' docs/MOODBOARD.md` for the outline, then `sed -n a,bp` for **9. What we avoid** and the sections your brief names (a place, light, objects, sounds, HUD). Sections 2 (palette) and 3 (places) are ~40 KB each: in those, `grep -n` for your keyword instead of reading them. For colours read `godot/scripts/palette.gd` (names + hex, the same palette, a third of the size); open moodboard section 2 only to add a new colour. Skim the **Traps** in `docs/HANDOVER.md` once.
 2. **Trust the brief.** The conductor already read the code and gives you file:line pointers. Read those ranges (`sed -n a,bp`), not whole files, and don't survey the repo again. Look further only when a pointer turns out wrong, and say so in the report.
 3. **Effort check.** If the task turns out harder than the effort you were started with (e.g. low, but it needs collision maths or a multi-file change), stop early and report `needs: medium` or `needs: high` with one line why. Don't grind at the wrong level.
-4. If the brief is unclear, contradicts the moodboard, or needs a decision (gameplay, design, which files): **stop and report the question** instead of guessing.
+4. **Looks are not your job** (unless you are `zlomiarz-art` reading this file): if the task is mainly a texture, shader, wear or light, stop and report `needs: zlomiarz-art`.
+5. **Know what will prove it** before you change anything: the number, test or screenshot from the brief. For a new formula print the real numbers too, not only OK: a test can pass while the result is absurd.
+6. If the brief is unclear, contradicts the moodboard, or needs a decision (gameplay, design, which files): **stop and report the question** instead of guessing.
 
 ## Rules (from CLAUDE.md, the short version)
 - **Build only in `godot/`** (Godot 4.8, GDScript). Layout and porting how-to: `docs/GODOT_PORTING.md` (read by section).
