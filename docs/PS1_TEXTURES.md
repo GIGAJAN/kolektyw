@@ -128,12 +128,15 @@ Every texture above also comes in two more worn versions: `<name>_light` (well k
 
 ## Using one when building a map
 
-- Assign `res://materials/ps1/<name>.tres` as the surface material (or `material_override`) of a box, wall or roof. The texture is mapped by world position, so no UVs are needed and neighbouring boxes line up.
-- Nothing is tinted: `albedo_color` is white, the colours are in the picture.
-- **`lamperia` is anchored to the world height:** the floor of the room must be at y = 0 (then the stripe is at 1.5 m, green below, distemper above). A floor at another height shifts the stripe by the same amount; a wall taller than 3 m repeats the pattern.
+**Rule (#634): the tile gives only a calm pattern, the shader gives all the wear.** A tile from this pack may decide the layout of the material (brick bond, planks, corrugation waves, plate seams) and nothing else. Dirt, soot, rust, streaks, stains and chips always come from a wear shader, laid out over the **whole object** by its world position and shape (denser at the ground, soot under the eaves, streaks under flashings). A stain painted into a 1 m tile repeats every metre, and that is the grid the player sees.
+
+- **Depot 6 and every new place:** do not assign a pack `.tres` (`res://materials/ps1/<name>.tres`) to a surface directly. Use the whole-object materials: walls `wall_wear.gdshader` (`proc` on), other surfaces `surface_wear` / `floor_wear` / `rolling_wear` (`proc` 1 plain, 2 planks, 3 plates), ground, roofs and sheds `ground_wear` / `roof_wear` / `shed_wear` (`style` 1 or higher). In depot 6 whole-object is the default: a material that arrives with `proc` / `style` 0 is switched on (`scripts/depot6/depot6_whole_object.gd`).
+- **The guard:** `godot/test/depot6_whole_object_test.gd` fails when a depot 6 surface is a pack tile with baked dirt, or a wear shader with `proc` / `style` 0. Its exception list `godot/data/depot6/whole_object_exceptions.json` has a fixed length written in the test: adding an entry needs a person's approval in the PR.
+- **Old maps** (built before #634) still use pack tiles directly; leave them as they are unless a task is about them.
+- Pack textures are mapped by world position, so no UVs are needed and neighbouring boxes line up; `albedo_color` is white, the colours are in the picture.
+- **`lamperia` is anchored to the world height:** the floor of the room must be at y = 0 (then the stripe is at 1.5 m, green below, distemper above). A floor at another height shifts the stripe by the same amount.
 - **`panel_wall`** has its seams on the tile edges, so one tile is one panel (3 x 3 m); the seams sit at multiples of 3 m in world space.
-- **Corrugated** textures have vertical waves; on a sloped roof use them on the roof surface as usual, the world mapping decides the direction.
-- Walls whose real size is much bigger than a tile just repeat: the sooty patches and chips repeat every tile, so mix two materials (brick and silicate, or the same brick on a different box) on very long walls.
+- **Corrugated** textures have vertical waves; on a sloped roof the world mapping decides the direction.
 
 ## Object sheets (#499)
 
