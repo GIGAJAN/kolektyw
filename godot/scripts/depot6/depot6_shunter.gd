@@ -78,6 +78,7 @@ static func _worn(mat: Material, rail_top: float) -> Material:
 		if tex.get_width() >= int(rp["glbDecalMinWidth"]):
 			m.set_shader_parameter("kind", 6)
 			m.set_shader_parameter("decal_tex", tex)
+			m.set_shader_parameter("decal_paint", Palette.new().get_script().get_script_constant_map()["OXIDE_RED"])
 			m.set_shader_parameter("albedo_color", sm.albedo_color)
 		elif tex.get_height() <= int(rp["glbHazardHeight"]):
 			m.set_shader_parameter("kind", 7)
