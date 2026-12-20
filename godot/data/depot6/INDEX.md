@@ -226,17 +226,24 @@ ITEMS@1 L4 · STRIP@86 D14
 ## halls/warsztaty/interiors.json (3 lines)
 halls@1 D0
 
-## halls/warsztaty/levels.json (117 lines)
-ELEVATED@1 L4 · STAIRS_UP@75 L3
-### ELEVATED (4)
+## halls/warsztaty/levels.json (217 lines)
+ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
+### ELEVATED (7)
+- dachHal · L108 · podest na szczycie drabiny … · x -62…-58 · z 95.4…97.4 · h 10 · in przybudowka
+- dachPrz · L76 · dach przybudówki (podłoga: … · x -88…-42 · z 95.2…100.2 · h 6.3 · in przybudowka
+- podDach · L90 · podest przed drzwiami na da… · x -45.4…-43.6 · z 95.2…96.2 · h 7 · in przybudowka
 - warBal · L34 · balkon od hali · x -88…-42 · z 87.2…88.2 · h 3.5 · in warsztaty
 - warBalL · L59 · podest schodów balkonu · x -51.4…-50 · z 85.4…87.2 · h 3.5 · in warsztaty
 - warP1 · L4 · pas służbowy +3,5 · x -88…-42 · z 88.2…95.2 · h 3.5 · in warsztaty
 - warP2 · L19 · pas służbowy +7 · x -88…-42 · z 88.2…95.2 · h 7 · in warsztaty
-### STAIRS_UP (3)
-- stWar1 · L90 · x -74…-69 · z 93.4…94.9 · to 3.5 · in warsztaty
-- stWar2 · L103 · x -74…-69 · z 91.8…93.3 · to 7 · in warsztaty
-- stWarB · L78 · x -50…-44 · z 85.4…87.2 · to 3.5 · in warsztaty
+### LADDERS (1)
+- drHal · L128 · x -60.4…-59.6 · z 95.4…96.2 · to 10 · in przybudowka
+### STAIRS_UP (5)
+- stDach · L189 · x -45.4…-43.6 · z 96.2…98.8 · to 7 · in przybudowka
+- stPow · L203 · x -51.6…-50.4 · z 100.2…102.3 · to 6.3 · in przybudowka
+- stWar1 · L162 · x -74…-69 · z 93.4…94.9 · to 3.5 · in warsztaty
+- stWar2 · L175 · x -74…-69 · z 91.8…93.3 · to 7 · in warsztaty
+- stWarB · L150 · x -50…-44 · z 85.4…87.2 · to 3.5 · in warsztaty
 
 ## halls/warsztaty/loot.json (154 lines)
 depot6@1 L16
@@ -343,17 +350,18 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D20
 ## sheds.json (35 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D30
 
-## shells.json (312 lines)
+## shells.json (320 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D60 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
 wallColor@32 D16 · wallColorDefault@38 "brick" · roofColor@39 D3 · roofColorDefault@40 "tar" · roof@42 D6 · roofGroups@46 L1 · foundry@52 D17
-roofFlatT@77 0.3 · saw@78 D14 · gableRise@79 3 · noPilasters@81 L2 · wear@82 D11 · pilaster@83 D5 · facade@84 D42 · steelWindow@97 D42
-wallDetails@111 D7 · door@123 D5 · garageDoor@124 D4 · extraDoors@125 D6 · doorOverride@133 D0 · _windowsComment@134 "Real see-throug…" · windows@135 D2
-_windowRowsComment@139 "Hand-placed win…" · windowRows@140 D1 · patchColor@146 D2 · patchKinds@147 L2 · patchH@148 0.1 · dockH@150 1.2 · bund@151 D3
-tankVH@152 10 · tankHR@153 1.5 · chimneyH@154 L2 · wiata@155 D5 · containerH@156 2.6 · dystrH@157 1.8 · trafo@158 D5 · skip@160 L6 · props@161 L8
-wallKinds@162 L4 · oldModels@163 D9 · zones@175 D8 · cells@186 D5 · cellFloor@190 D5 · _hallFloorComment@191 "Hall floors by …" · hallFloor@192 D3
-_cellsComment@197 "hale = one cell…" · openWalls@198 L3 · _openWallsComment@203 "Shared walls re…" · columns@204 D6 · openRange@205 12
-cellCheckSeconds@206 0.3 · floorH@207 0.1 · _floorHComment@208 "The JS floor wa…" · streaming@210 D7 · ground@220 D5 · fence@228 D23 · tracks@236 D22
-table@252 D12 · levels@263 D10 · bounds@273 D3 · nav@274 D12 · graveyardGrowth@280 D9 · oldParts@298 D4
+roofFlatT@77 0.3 · roofWalk@78 L1 · roofKerb@79 D5 · _roofWalkComment@84 "#607: flat roof…" · saw@85 D14 · gableRise@86 3 · noPilasters@88 L2
+wear@89 D11 · pilaster@90 D5 · facade@91 D42 · steelWindow@104 D42 · wallDetails@118 D7 · door@130 D5 · garageDoor@131 D4 · extraDoors@132 D6
+doorOverride@140 D0 · _windowsComment@141 "Real see-throug…" · windows@142 D3 · _windowRowsComment@147 "Hand-placed win…" · windowRows@148 D1
+patchColor@154 D2 · patchKinds@155 L2 · patchH@156 0.1 · dockH@158 1.2 · bund@159 D3 · tankVH@160 10 · tankHR@161 1.5 · chimneyH@162 L2 · wiata@163 D5
+containerH@164 2.6 · dystrH@165 1.8 · trafo@166 D5 · skip@168 L6 · props@169 L8 · wallKinds@170 L4 · oldModels@171 D9 · zones@183 D8 · cells@194 D5
+cellFloor@198 D5 · _hallFloorComment@199 "Hall floors by …" · hallFloor@200 D3 · _cellsComment@205 "hale = one cell…" · openWalls@206 L3
+_openWallsComment@211 "Shared walls re…" · columns@212 D6 · openRange@213 12 · cellCheckSeconds@214 0.3 · floorH@215 0.1
+_floorHComment@216 "The JS floor wa…" · streaming@218 D7 · ground@228 D5 · fence@236 D23 · tracks@244 D22 · table@260 D12 · levels@271 D10
+bounds@281 D3 · nav@282 D12 · graveyardGrowth@288 D9 · oldParts@306 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot6@2 L8

@@ -276,29 +276,24 @@ func _write_material(name: String) -> void:
 	f.store_string(t)
 	f.close()
 
-# Hall floor material (#488): floor_wear shader on the calm tile; numbers from data/wear_layers.json "floor", colours by Palette name.
+# Hall floor material (#488, #616): floor_wear shader draws the whole floor (no texture); numbers from data/wear_layers.json "floor", colours by Palette name.
 func _write_floor_material(name: String, suffix: String) -> void:
 	var fl: Dictionary = GameData.load_data("wear_layers")["floor"]
 	var pal := (Palette.new().get_script() as GDScript).get_script_constant_map()
 	var t := "[gd_resource type=\"ShaderMaterial\" format=3]\n\n"
-	t += "[ext_resource type=\"Shader\" path=\"res://shaders/floor_wear.gdshader\" id=\"1_sh\"]\n"
-	t += "[ext_resource type=\"Texture2D\" path=\"%stex/%s.png\" id=\"2_tex\"]\n" % [DIR, name]
-	t += "[ext_resource type=\"Texture2D\" path=\"res://materials/layers/tex/layer_noise.png\" id=\"3_noise\"]\n\n"
-	t += "; Hall floor (#488): calm poured tile + dirt by world position. Baked by tools/bake_js_ground.gd.\n"
-	t += "[resource]\nshader = ExtResource(\"1_sh\")\nshader_parameter/base_tex = ExtResource(\"2_tex\")\nshader_parameter/noise_tex = ExtResource(\"3_noise\")\n"
+	t += "[ext_resource type=\"Shader\" path=\"res://shaders/floor_wear.gdshader\" id=\"1_sh\"]\n\n"
+	t += "; Hall floor (#616): whole-object procedural, no texture. Baked by tools/bake_js_ground.gd.\n"
+	t += "[resource]\nshader = ExtResource(\"1_sh\")\n"
 	t += "shader_parameter/wear = %s\n" % str(float(fl["wearByStep"][suffix]))
-	t += "shader_parameter/tile_m = %s\nshader_parameter/texels_per_m = %s\n" % [str(N / PX_PER_M), str(float(fl["texelsPerM"]))]
 	for key in fl:
-		if key in ["_comment", "tileM", "texelsPerM", "wearByStep"]:
+		if key in ["_comment", "wearByStep"]:
 			continue
 		var v: Variant = fl[key]
 		var u := (key as String).to_snake_case()
 		if v is String:
 			var c: Color = pal[v]
-			if key == "dustColor":
-				c = c.lightened(float(fl["dustLighten"]))
 			t += "shader_parameter/%s = Color(%f, %f, %f, 1)\n" % [u, c.r, c.g, c.b]
-		elif key != "dustLighten":
+		else:
 			t += "shader_parameter/%s = %s\n" % [u, str(float(v))]
 	var f := FileAccess.open(DIR + "%s.tres" % name, FileAccess.WRITE)
 	f.store_string(t)
