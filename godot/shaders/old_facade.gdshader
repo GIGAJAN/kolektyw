@@ -12,6 +12,8 @@ render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 #include "res://shaders/obj_proc.gdshaderinc"
 
 uniform sampler2D pic : source_color, filter_nearest, repeat_disable;
+uniform vec2 pic_scale = vec2(1.0);  // the glb material's uv1_scale / uv1_offset: some pictures sit on a quad whose UV runs 0..10, not 0..1
+uniform vec2 pic_offset = vec2(0.0);
 uniform float red_thr = 0.28;      // how red a texel must be (r minus the mean of g, b, over r) to count as brick
 uniform float wear = 1.0;
 uniform float roughness = 0.9;
@@ -26,7 +28,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 px = texture(pic, UV);
+	vec4 px = texture(pic, UV * pic_scale + pic_offset);
 	if (px.a < 0.5) {
 		discard;
 	}

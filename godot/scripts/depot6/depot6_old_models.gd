@@ -98,7 +98,11 @@ static func _retex(mat: Material) -> Material:
 	var tp := sm.albedo_texture.resource_path
 	var to: Variant = null
 	if tp.begins_with("res://materials/tex/"):
-		to = Depot6Merge._d6().get("oldTiles", {}).get(tp.get_file().get_basename())
+		var tname := tp.get_file().get_basename()
+		# glass is not a wall surface: window panes the export textured with floor_dark.png (tint = dirty glass) stay a flat glass colour
+		to = Depot6Merge._d6().get("oldTileTints", {}).get("%s|%s" % [tname, sm.albedo_color.to_html(false)])
+		if to == null:
+			to = Depot6Merge._d6().get("oldTiles", {}).get(tname)
 	elif tp.contains(".glb::") and tp.begins_with("res://places/depot6_old/"):
 		to = Depot6Merge._d6().get("oldEmbedTiles", {}).get(tp.get_file())
 	if to == null:
@@ -110,7 +114,7 @@ static var _facade_cache := {}  # picture path -> its old_facade material (one p
 # A baked facade picture (data "oldFacadePics") becomes a picture-mask material: the picture sampled once, brick texels replaced by the
 # procedural brick of the whole building, every number copied from the sooty wall_wear brick material (shaders/old_facade.gdshader).
 static func _facade_material(sm: StandardMaterial3D) -> Material:
-	var key := sm.albedo_texture.resource_path
+	var key := "%s|%s|%s" % [sm.albedo_texture.resource_path, sm.uv1_scale, sm.uv1_offset]
 	if not _facade_cache.has(key):
 		var src := _sooty(Depot6Merge.material("js:js_brick_red")) as ShaderMaterial
 		var m := ShaderMaterial.new()
@@ -120,6 +124,8 @@ static func _facade_material(sm: StandardMaterial3D) -> Material:
 			if src.get_shader_parameter(nm) != null:
 				m.set_shader_parameter(nm, src.get_shader_parameter(nm))
 		m.set_shader_parameter("pic", sm.albedo_texture)
+		m.set_shader_parameter("pic_scale", Vector2(sm.uv1_scale.x, sm.uv1_scale.y))  # the picture keeps the glb material's UV mapping (gate and gable pictures use 0.1)
+		m.set_shader_parameter("pic_offset", Vector2(sm.uv1_offset.x, sm.uv1_offset.y))
 		_facade_cache[key] = m
 	return _facade_cache[key]
 
