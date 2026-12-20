@@ -214,7 +214,9 @@ void fragment() {
 			bool ribbed = !plain && mould < replaced_share + ribbed_share;
 			col = c_base * (1.0 - tone_shift * 0.5 + tone_shift * sid) * (plain ? 1.07 : 1.0) * (ribbed ? 0.96 : 1.0);
 			col *= 0.95 + 0.1 * op_fbm(c.sp / 1.1, salt + 43.0);
-			col *= 0.94 + 0.12 * op_hash(c.sp * texels_per_m, salt + 36.0);
+			// surface grain: each casting weathered its own way (a fresh smooth one beside a pitted one), coarser low by the ground
+			float ga = (0.015 + 0.09 * op_hash(pid, salt + 60.0)) * (0.6 + 0.8 * (1.0 - smoothstep(0.0, 1.2, c.h)));
+			col *= 1.0 - ga + 2.0 * ga * op_hash(c.sp * texels_per_m, salt + 36.0);
 			// cast relief, the panel's own mould laid out on the panel: soft pyramids (or ribs), shaded as if lit from above
 			if (!plain && nr > 0.0) {
 				float rv = 1.0;
@@ -229,7 +231,9 @@ void fragment() {
 					else if (pf.y < -abs(pf.x)) rv = 0.87;
 					else rv = pf.x < 0.0 ? 1.0 : 0.94;
 				}
-				col *= mix(1.0, rv, (0.55 + 0.35 * sid) * nr);
+				// how crisp the mould came out differs per casting, and the relief wears flat where mud and boots reach it
+				float crisp = 0.1 + 1.3 * op_hash(pid, salt + 61.0) * op_hash(pid, salt + 62.0) + 0.3 * step(0.7, op_hash(pid, salt + 63.0));
+				col *= mix(1.0, rv, crisp * (0.55 + 0.45 * smoothstep(0.2, 1.0, c.h)) * nr);
 			}
 			// chipped corner of THIS panel, rebar showing, rust bleeding down from it
 			float chp = op_hash(pid, salt + 44.0);
