@@ -89,7 +89,7 @@ uniform float op_char_str = 1.0;     // how much the place character map (soot /
 uniform vec4 op_soot_col : source_color = vec4(0.18, 0.16, 0.15, 1.0);
 uniform vec4 op_damp_col : source_color = vec4(0.31, 0.35, 0.23, 1.0);
 uniform vec4 op_rust_col : source_color = vec4(0.35, 0.23, 0.15, 1.0);
-uniform vec4 op_cement_col : source_color = vec4(0.64, 0.63, 0.6, 1.0);
+uniform vec4 op_cement_col : source_color = vec4(0.4, 0.39, 0.37, 1.0);
 uniform vec4 op_paint_col : source_color = vec4(0.42, 0.45, 0.4, 1.0);
 uniform vec4 op_dust_col : source_color = vec4(0.48, 0.47, 0.44, 1.0);
 uniform vec4 op_oil_col : source_color = vec4(0.1, 0.09, 0.08, 1.0);
@@ -306,7 +306,7 @@ vec3 op_brick(vec2 p, float salt, float sd, float near, out float joint) {
 	float gl = dot(col, vec3(0.2126, 0.7152, 0.0722));
 	col = mix(vec3(gl), col, pb_satur) * pb_lift * (1.0 + (op_hash(id, salt + 7.0) - 0.5) * 0.26);
 	// mortar: its own tone drifts over metres (cement mixed in batches); newer mortar next to replaced bricks
-	vec3 mortar = pb_mortar.rgb * pb_lift * (0.85 + 0.3 * op_vn(sp / 3.0, salt + 9.0)) * (repl ? 1.12 : 1.0);
+	vec3 mortar = pb_mortar.rgb * pb_lift * 1.2 * (0.85 + 0.3 * op_vn(sp / 3.0, salt + 9.0)) * (repl ? 1.12 : 1.0);
 	mortar *= 0.9 + (op_hash(sp * texels_per_m, salt + 3.0) - 0.5) * 0.3;
 	vec3 o;
 	float lx = c.local.x + 0.001;
@@ -323,7 +323,7 @@ vec3 op_brick(vec2 p, float salt, float sd, float near, out float joint) {
 		float fw = bw_m - jx * t;
 		float fh = bh_m - jy * t;
 		float fy = bh_m - ly; // distance from the brick top
-		o = col * (1.0 + (op_hash(sp * texels_per_m, salt + 17.0) - 0.5) * 0.3); // coarse grain like fired clay
+		o = col * (1.0 + (op_hash(sp * texels_per_m, salt + 17.0) - 0.5) * 0.22); // coarse grain like fired clay
 		if (fy < t) o *= 1.03;
 		else if (ly < jy * t + t) o *= 0.97;
 		if (op_hash(id, salt + 31.0) < op_chip) { // chipped corner: dark break + lighter fresh rim
@@ -348,24 +348,47 @@ vec3 op_plain(vec2 p, vec3 col, float amount, float scale, float salt) {
 }
 
 // ---------------------------------------------------------------- macro layers (all by the shape of the object)
-// dirt (x) and damp (y) rising from the object bottom: the edge is ragged, higher in places (slow noise along the object), with
-// fingers of damp reaching further, and always dark in the splash zone at the foot
-vec2 op_ground(OpCtx c) {
-	float slow = op_vn(vec2(c.sp.x / max(c.len * 0.1, 2.5), 0.5), c.salt + 50.0) - 0.5;
-	float fine = op_fbm(vec2(c.sp.x / 0.9, 3.5), c.salt + 51.0) - 0.5;
-	float edge = op_grime_h * (1.0 + 1.5 * slow) + 0.22 * fine;
-	float finger = step(0.62, op_vn(vec2(c.sp.x / 0.45, 7.5), c.salt + 52.0)) * 0.35;
-	float g = 1.0 - smoothstep(edge * 0.35, edge, c.h);
-	g = max(g, 1.0 - smoothstep(0.0, 0.3, c.h));
-	float d = 1.0 - smoothstep(edge * 0.8, edge * 1.5 + finger, c.h);
-	return vec2(op_q(g, c.sp, c.salt + 53.0), op_q(d, c.sp, c.salt + 54.0));
+// A brick-sized random 0..1 (the courses of op_brick, close enough): a stain stops and varies brick by brick instead of making a smooth edge
+float op_bj(OpCtx c) {
+	float r = floor(c.sp.y / op_brick_h);
+	float k = floor(c.sp.x / op_brick_w + 0.5 * mod(r, 2.0));
+	return op_hash(vec2(k, r), c.salt + 33.0);
 }
 
-// soot / smoke under the top of the object (eaves, roof line): reaches further in places
+// rising damp: (x splash dirt, y damp, z salt tide-line). The damp edge wanders 0.4..1.5 m along the wall, steps course by course with
+// per-brick jitter, a pale salt line crusts its top in places, and the foot is darkest (splash)
+vec3 op_ground(OpCtx c) {
+	float bj = op_bj(c) - 0.5;
+	float slow = op_vn(vec2(c.sp.x / max(c.len * 0.07, 2.0), 0.5), c.salt + 50.0);
+	float mid = op_vn(vec2(c.sp.x / 0.9, 1.5), c.salt + 51.0);
+	float edge = mix(0.4, 1.5, slow * 0.75 + mid * 0.25);
+	float hc = floor(c.h / op_brick_h) * op_brick_h; // follows the courses: a toothed top edge
+	float d = 1.0 - smoothstep(edge - 0.3, edge, hc);
+	d = op_q(d + bj * 0.5, c.sp, c.salt + 54.0) * step(0.01, d + bj * 0.5 + 0.05);
+	float g = 1.0 - smoothstep(0.0, 0.18 + 0.25 * mid, c.h);
+	g = op_q(g + bj * 0.3, c.sp, c.salt + 53.0);
+	float tide = step(0.5, op_vn(vec2(c.sp.x / 1.9, 4.0), c.salt + 52.0));
+	float salt = tide * step(edge, hc + op_brick_h) * (1.0 - step(edge + op_brick_h * (1.0 + step(0.6, bj + 0.5)), hc + op_brick_h * 0.5)) * step(0.35, bj + 0.5);
+	return vec3(g, d, salt);
+}
+
+// soot from the top of the object: a thin dark band at the eaves and vertical TONGUES running down (cells of unequal width, each its
+// own length, leaning with the wind), the stain stopping brick by brick
 float op_soot(OpCtx c) {
-	float reach = op_soot_h * (0.35 + 1.5 * op_fbm(vec2(c.sp.x / 3.5, 1.5), c.salt + 60.0));
-	float m = 1.0 - smoothstep(0.0, reach, c.t);
-	return op_q(m * (0.5 + 0.5 * op_vn(vec2(c.sp.x / 1.2, c.sp.y / 0.8), c.salt + 61.0)), c.sp, c.salt + 62.0);
+	float b0;
+	float b1;
+	float ci = op_cut(c.sp.x, 1.7, 0.95, 0.0, c.salt + 60.0, b0, b1);
+	float hh = op_hash(vec2(ci, 1.0), c.salt + 61.0);
+	float reach = op_soot_h * (0.15 + 1.2 * hh * hh * hh);
+	float ft = clamp(c.t / reach, 0.0, 1.0);
+	float lean = 0.12 * c.t; // the wind pushes the smoke sideways
+	float cx = (b0 + b1) * 0.5 + (op_hash(vec2(ci, 2.0), c.salt + 61.0) - 0.5) * (b1 - b0) * 0.4;
+	float hw = (b1 - b0) * 0.5 * (0.15 + 0.4 * op_hash(vec2(ci, 3.0), c.salt + 61.0)) * (1.0 - 0.6 * ft);
+	float rag = (op_vn(vec2(c.sp.y / 0.5, ci), c.salt + 63.0) - 0.5) * 0.25;
+	float tongue = (1.0 - smoothstep(hw * 0.5, hw, abs(c.sp.x - cx - lean + rag))) * (1.0 - ft);
+	float band = 1.0 - smoothstep(0.0, 0.7 + 0.5 * hh, c.t);
+	float bj = op_bj(c) - 0.5;
+	return op_q(max(band * 0.8, tongue) + bj * 0.55 * step(0.05, max(band, tongue)), c.sp, c.salt + 62.0);
 }
 
 // windows (CUSTOM1: sill y, lintel y, pitch, centre of the first window): soot plume above the lintel, wet run under the sill
@@ -383,9 +406,10 @@ float op_win(OpCtx c, out float lintel_soot) {
 	// plume above the lintel, wider with height, ragged
 	float dy = c.sp.y - c.wd.y;
 	if (dy > 0.0 && dy < 1.6) {
-		float w = hw * (0.9 + 0.7 * dy) * (0.8 + 0.4 * wid);
+		float w = hw * (0.75 - 0.25 * dy) * (0.7 + 0.5 * wid);
+		dx -= 0.1 * dy; // wind lean
 		float edge = 1.0 - smoothstep(w * 0.6, w, abs(dx) + (op_vn(vec2(c.sp.y / 0.3, wn), c.salt + 71.0) - 0.5) * 0.25);
-		lintel_soot = op_q(edge * (1.0 - dy / 1.6) * (0.5 + 0.5 * wid), c.sp, c.salt + 72.0);
+		lintel_soot = op_q(edge * (1.0 - dy / 1.6) * (0.5 + 0.5 * wid) + (op_bj(c) - 0.5) * 0.5 * step(0.05, edge), c.sp, c.salt + 72.0);
 	}
 	// rain run under the sill: two ragged streaks from its ends, a thin wet film between
 	float ds = c.wd.x - c.sp.y;
@@ -395,7 +419,7 @@ float op_win(OpCtx c, out float lintel_soot) {
 		float s1 = 1.0 - smoothstep(0.05, 0.12, abs(abs(dx + wob) - (hw - 0.08)));
 		float film = (1.0 - smoothstep(hw * 0.6, hw, abs(dx))) * 0.3;
 		rain = max(s1, film) * (1.0 - ds / len) * step(ds, len);
-		rain = op_q(rain, c.sp, c.salt + 75.0);
+		rain = op_q(rain + (op_bj(c) - 0.5) * 0.4 * step(0.05, rain), c.sp, c.salt + 75.0);
 	}
 	return rain;
 }
@@ -414,7 +438,7 @@ float op_rain(OpCtx c) {
 	float ft = 1.0 - c.t / len;
 	if (ft <= 0.0 || c.t < 0.0) return 0.0;
 	float s = 1.0 - smoothstep(0.0, wd, abs(c.sp.x - cx - wob)); // a graded edge: soft like running water, still 4 hard levels
-	return op_q(s * (0.4 + 0.6 * ft) * smoothstep(0.0, 0.25, c.t), c.sp, c.salt + 82.0);
+	return op_q(s * (0.4 + 0.6 * ft) * smoothstep(0.0, 0.25, c.t) + (op_bj(c) - 0.5) * 0.4 * step(0.05, s), c.sp, c.salt + 82.0);
 }
 
 // dirt / rust bleeding at the vertical edges and corners of the object, broken up along the height
@@ -456,27 +480,46 @@ float op_big(OpCtx c) {
 	return (a * 0.7 + b * 0.3 - 0.5) * 2.0;
 }
 
-// repair patches, placed by the seed on this face; returns a mask, kind 0 = cement smear, 1 = faded paint, edge 0..1 near the rim
+// Repair patches of dirty cement, placed where repairs happen: low on the wall, at the ends / corners, beside windows, rarely mid-wall.
+// The outline is stepped along the brick courses (half-brick teeth). Returns the mask; kind is always 0, edge 0..1 near the rim.
 float op_patch(OpCtx c, out float kind, out float edge) {
 	kind = 0.0;
 	edge = 0.0;
 	if (!c.side || op_patch_str <= 0.0) return 0.0;
+	vec2 q = vec2(floor(c.sp.x / (op_brick_w * 0.5)) * (op_brick_w * 0.5), floor(c.sp.y / op_brick_h) * op_brick_h);
+	bool win = c.wd.z > 0.3;
 	for (int i = 0; i < 8; i++) {
 		if (i >= op_patch_n) break;
 		float fi = float(i);
 		if (op_hash(vec2(fi, 1.0), c.salt + 120.0) > op_patch_chance) continue;
-		float cu = c.lo_u + (0.05 + 0.9 * op_hash(vec2(fi, 2.0), c.salt + 120.0)) * c.len;
+		float mode = op_hash(vec2(fi, 7.0), c.salt + 120.0);
 		float h2 = op_hash(vec2(fi, 3.0), c.salt + 120.0);
-		float cy = c.lo_y + (0.1 + 0.75 * h2 * h2) * c.hgt;
-		float w = mix(0.7, 2.6, op_hash(vec2(fi, 4.0), c.salt + 120.0));
-		float hh = min(mix(0.5, 1.6, op_hash(vec2(fi, 5.0), c.salt + 120.0)), c.hgt * 0.5);
-		float dx = abs(c.sp.x - cu) - w * 0.5;
-		float dy = abs(c.sp.y - cy) - hh * 0.5;
-		float rag = (op_hash(c.sp * texels_per_m, c.salt + 121.0) - 0.5) * 0.035 + (op_vn(c.sp / 0.4, c.salt + 122.0 + fi) - 0.5) * 0.09;
-		float d = max(dx, dy) + rag;
-		if (d < 0.0) {
-			kind = op_hash(vec2(fi, 6.0), c.salt + 120.0) < 0.7 ? 0.0 : 1.0;
-			edge = 1.0 - smoothstep(0.0, 0.07, -d);
+		float cu;
+		float cy;
+		if (mode < 0.35) { // low on the wall (knocks, damp repairs)
+			cu = c.lo_u + (0.05 + 0.9 * op_hash(vec2(fi, 2.0), c.salt + 120.0)) * c.len;
+			cy = c.lo_y + 0.25 + 1.1 * h2 * h2;
+		} else if (mode < 0.6) { // at the ends / corners of the wall
+			float side = op_hash(vec2(fi, 8.0), c.salt + 120.0) < 0.5 ? 0.0 : 1.0;
+			cu = c.lo_u + mix(0.5 + 0.8 * h2, c.len - 0.5 - 0.8 * h2, side);
+			cy = c.lo_y + (0.3 + 0.5 * op_hash(vec2(fi, 9.0), c.salt + 120.0)) * c.hgt;
+		} else if (mode < 0.85 && win) { // beside a window: reveals and sills get patched
+			float wi = floor(op_hash(vec2(fi, 10.0), c.salt + 120.0) * 6.0);
+			float hw = min(c.wd.z * op_win_frac * 0.5, 1.2);
+			cu = c.wd.w + wi * c.wd.z + (op_hash(vec2(fi, 11.0), c.salt + 120.0) < 0.5 ? -hw : hw);
+			cy = c.wd.x + (op_hash(vec2(fi, 12.0), c.salt + 120.0) - 0.4) * 1.2;
+		} else { // anywhere else: rare, a flat bit of repair
+			cu = c.lo_u + (0.05 + 0.9 * op_hash(vec2(fi, 2.0), c.salt + 120.0)) * c.len;
+			cy = c.lo_y + (0.15 + 0.6 * h2) * c.hgt;
+		}
+		float w = mix(0.55, 1.9, op_hash(vec2(fi, 4.0), c.salt + 120.0));
+		float hh = min(mix(0.4, 1.1, op_hash(vec2(fi, 5.0), c.salt + 120.0)), c.hgt * 0.4);
+		float dx = abs(q.x + op_brick_w * 0.25 - cu) - w * 0.5;
+		float dy = abs(q.y + op_brick_h * 0.5 - cy) - hh * 0.5;
+		// a ragged but brick-stepped outline: whole half-bricks flip in and out near the rim
+		float jig = (op_hash(q * 40.0, c.salt + 121.0) - 0.5) * 0.3;
+		if (max(dx, dy) + jig * 0.5 < 0.0) {
+			edge = 1.0 - smoothstep(0.0, 0.12, -max(dx, dy));
 			return 1.0;
 		}
 	}
