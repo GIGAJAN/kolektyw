@@ -145,12 +145,15 @@ static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary
 	aim(zone, x0, r["z0"], x1, r["z1"], h + t, h + rise)
 	var gv := PackedVector3Array()  # glass triangles (world coordinates, centred later)
 	var gc := PackedColorArray()
+	_gf0 = []
+	_gf1 = []
 	var gcol: Color = Palette.GLASS_DIRTY
 	var galpha := float(sw["glassAlpha"])
 	var seed := int(sw["seed"])
 	for i in range(1, n + 1):
 		var za: float = r["z0"] + (i - 1) * pitch
 		var zb: float = r["z0"] + i * pitch
+		_fr = Depot6Glass.frame_pair(Vector3(x0 + T, gy0, zb - 0.1), Vector3(x1 - T, gy1, zb + 0.1), float(absi(hash(Vector3i(roundi(x0), i, roundi(zb)))) % 997) / 997.0, float(sw["mullionEvery"]))  # glazing strip frame for glass_proc
 		zone.merge.extrude(PackedVector2Array([Vector2(za, h), Vector2(zb, h + rise - t), Vector2(zb, h + rise), Vector2(za, h + t)]), "x", x0, x1, pal)
 		zone.box(x0, x1, h, h + t + kerb_h, zb - 0.15, zb + 0.15, color, false)  # gutter kerb
 		for ends in [[x0, x0 + T], [x1 - T, x1]]:  # gable ends: tar-coloured caps like before
@@ -210,30 +213,22 @@ static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary
 		arrays[Mesh.ARRAY_VERTEX] = gv
 		arrays[Mesh.ARRAY_NORMAL] = nrm
 		arrays[Mesh.ARRAY_COLOR] = gc
+		Depot6Glass.add_custom(arrays, _gf0, _gf1)
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		mesh.surface_set_material(0, glass_material())
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Depot6Glass.FORMAT_CUSTOM)
+		mesh.surface_set_material(0, Depot6Glass.material())
 		zone.custom_meshes.append({"mesh": mesh, "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": gv.size() / 3, "shadow": false, "name": "SawGlass_%d_%d" % [roundi(centre.x), roundi(centre.z)]})  # no shadow: the moon shines through
 
 static func _quad(v: PackedVector3Array, c: PackedColorArray, xa: float, xb: float, ya: float, yb: float, z: float, col: Color) -> void:
 	v.append_array([Vector3(xa, ya, z), Vector3(xb, ya, z), Vector3(xb, yb, z), Vector3(xa, ya, z), Vector3(xb, yb, z), Vector3(xa, yb, z)])
 	for j in 6:
 		c.append(col)
+		_gf0.append(_fr[0])
+		_gf1.append(_fr[1])
 
-static var _glass: StandardMaterial3D
-
-# Dirty glass: see-through, seen from both sides, no gloss and no reflections.
-static func glass_material() -> StandardMaterial3D:
-	if _glass == null:
-		_glass = StandardMaterial3D.new()
-		_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_glass.vertex_color_use_as_albedo = true
-		_glass.vertex_color_is_srgb = true
-		_glass.roughness = 0.9
-		_glass.metallic = 0.0
-		_glass.metallic_specular = 0.0
-	return _glass
+static var _fr: Array = [Color(), Color()]  # frame of the glazing strip being built (Depot6Glass), appended per vertex by _quad
+static var _gf0: Array = []
+static var _gf1: Array = []
 
 # A plain partition wall between two items under one sawtooth roof reaches up to the slope's underside.
 static func partition_fill(zone: Depot6Zone, r: Dictionary, zw: float, tt: Dictionary, cfg: Dictionary) -> void:
