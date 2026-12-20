@@ -6,14 +6,20 @@ class_name Depot6WholeObject
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
-static var _fixed := {}  # source material -> its fixed copy (one per material, so surfaces still merge by material)
+static var _fixed := {}  # source material -> what depot 6 uses (itself, or one fixed copy, so surfaces still merge by material)
 
 static func ensure(m: Material) -> Material:
+	if m == null:
+		return m
+	if _fixed.has(m):  # material() is called for every piece of the map: decide once per material (build time, #634)
+		return _fixed[m]
+	_fixed[m] = _decide(m)
+	return _fixed[m]
+
+static func _decide(m: Material) -> Material:
 	var sm := m as ShaderMaterial
 	if sm == null or sm.shader == null:
 		return m
-	if _fixed.has(sm):
-		return _fixed[sm]
 	var need_style := _is_zero(sm, "style")
 	if _excepted(sm.resource_path):  # data/depot6/whole_object_exceptions.json (e.g. the calm #588 grating tile): keep as it is
 		return m
@@ -28,7 +34,6 @@ static func ensure(m: Material) -> Material:
 	if need_proc:
 		c.set_shader_parameter("proc", 1.0)
 		push_warning("Depot6WholeObject: %s had proc 0 (old tile), now 1 (plain): choose a proc mode in its data" % (sm.resource_path if sm.resource_path != "" else sm.shader.resource_path))
-	_fixed[sm] = c
 	return c
 
 static func _has(sm: ShaderMaterial, uname: String) -> bool:

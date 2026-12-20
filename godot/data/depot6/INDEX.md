@@ -117,9 +117,9 @@ _comment@1 "Depot 6 stage 6…" · seed@2 "garages-b1" · leaf@3 D3 · car@4 D5 
 
 ## geometry.json (1 lines)
 
-## ground.json (43 lines)
+## ground.json (68 lines)
 _comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · path@7 D3 · areaSpill@8 D4 · door@9 D6 · apron@10 D10
-coal@11 D7 · oil@12 D9 · puddle@13 D9 · fenceGate@14 D2 · shader@15 D25
+coal@11 D7 · oil@12 D9 · puddle@13 D9 · fenceGate@14 D2 · shader@15 D50
 
 ## guards.json (71 lines)
 _comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 2 · night@4 true · _night@5 "true = torch on…" · tuning@6 D18 · guards@26 L2
@@ -344,11 +344,11 @@ gatehouses@79 L2 · _barriersComment@83 "Gate barriers (…" · barrier@84 D6 ·
 ## rolling.json (34 lines)
 _comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L13
 
-## roofs.json (25 lines)
-_comment@1 "Depot 6 roofs (…" · shader@2 D20
+## roofs.json (49 lines)
+_comment@1 "Depot 6 roofs (…" · shader@2 D44
 
-## sheds.json (35 lines)
-_comment@1 "Depot 6 garages…" · shader@2 D30
+## sheds.json (43 lines)
+_comment@1 "Depot 6 garages…" · shader@2 D38
 
 ## shells.json (320 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D60 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
@@ -449,6 +449,9 @@ siding@13879 L181 · sidingAtFence@14967 D4
 
 ## vl10.json (41 lines)
 _comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D32 · bogie@18 D19 · roof@24 D4 · repair@30 D18 · colour@39 D12
+
+## whole_object_exceptions.json (9 lines)
+_comment@1 "Exceptions to t…" · entries@2 L4
 
 ## yard.json (125 lines)
 _comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · plate@113 D8 · hutWindow@117 D8 · tower@118 D9
