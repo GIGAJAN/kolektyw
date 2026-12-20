@@ -706,8 +706,8 @@
   "fadeThr": 0.64,
   "crumbleW": 0.6,
   "weed": 0.4,
-  "ballastSink": 0.9,
-  "ballastOil": 0.5,
+  "ballastSink": 0.7,
+  "ballastOil": 0.3,
   "rutW": 0.62,
   "rutChance": 0.65,
   "thinW": 1.8

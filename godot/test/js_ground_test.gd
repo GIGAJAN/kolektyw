@@ -12,6 +12,17 @@ func _initialize() -> void:
 	for base in pal:
 		for suffix in (["_light", "", "_heavy"] if base in ["js_wood", "js_wood_dark", "js_floor"] else [""]):
 			var name: String = base + suffix
+			if base in ["js_asphalt", "js_ballast", "js_dirt", "js_mud", "js_grass_dull", "js_grass_dark", "js_grass_light"]:  # outdoor ground: whole-object shader, NO tile texture (#616)
+				var gm := Depot6Merge.material("js:%s" % name) as ShaderMaterial
+				if gm == null or gm.shader == null or not gm.shader.resource_path.ends_with("js_ground_wear.gdshader"):
+					fails.append("%s must be a js_ground_wear ShaderMaterial" % name)
+				else:
+					for pn in ["base_tex", "noise_tex", "albedo_tex"]:
+						if gm.get_shader_parameter(pn) != null:
+							fails.append("%s still has the tile sampler %s" % [name, pn])
+					if float(gm.get_shader_parameter("gr_seam_w")) <= 0.0:
+						fails.append("%s misses the ground kit numbers (gr_*)" % name)
+				continue
 			var tex := load("res://materials/js/tex/%s.png" % (base if base in ["js_wood", "js_wood_dark"] else name)) as Texture2D  # wood variants share the calm tile (#588)
 			if tex == null:
 				fails.append("%s.png missing" % name)

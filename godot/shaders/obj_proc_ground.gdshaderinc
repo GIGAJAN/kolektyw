@@ -30,8 +30,8 @@ uniform float gr_wet_thr = 0.7;
 uniform float gr_fade_thr = 0.64;
 uniform float gr_crumble_w = 0.6;    // width (m) of the crumbling road rim
 uniform float gr_weed = 0.4;         // weeds in cracks near the rim
-uniform float gr_ballast_sink = 0.9; // ballast: width (m) of the rim where stones sink into dirt
-uniform float gr_ballast_oil = 0.5;
+uniform float gr_ballast_sink = 0.7; // ballast: width (m) of the rim where stones sink into dirt
+uniform float gr_ballast_oil = 0.3;
 uniform float gr_rut_w = 0.62;       // ruts: half gauge (m)
 uniform float gr_rut_chance = 0.65;
 uniform float gr_thin_w = 1.8;       // grass thinning reach (m) next to paths and walls
@@ -234,13 +234,13 @@ GrOut gr_ballast(vec2 sn, float edge, float oilm, float salt, vec3 base, vec3 di
 	vec2 t = floor(sn * GR_T);
 	vec2 warp = vec2(gr_vn(sn * 1.1, salt + 1.0), gr_vn(sn * 1.1 + 5.0, salt + 2.0)) - 0.5;
 	float coarse = gr_vn(sn / 4.0, salt + 3.0); // patches of coarser / finer stones
-	vec3 cl = gr_cell(sn * (10.0 + 4.0 * coarse) + warp * 1.6, salt + 4.0);
-	float tone = 0.72 + 0.46 * cl.z - 0.03 * gr_h(t, salt + 5.0);
+	vec3 cl = gr_cell(sn * 11.0 + warp * 1.2, salt + 4.0);
+	float tone = 0.84 + 0.3 * cl.z - 0.03 * gr_h(t, salt + 5.0);
 	float rim = edge + (gr_vn(sn * 2.7, salt + 6.0) - 0.5) * 0.5;
 	// oily and darker in the middle of the bed (between the rails) and where the map says oil
 	float mid = smoothstep(0.4, 2.0, rim) * (0.35 + 0.65 * gr_vn(sn / 4.3, salt + 7.0));
 	float oily = clamp(0.12 + gr_ballast_oil * mid + oilm * 0.5, 0.0, 0.85);
-	tone *= mix(1.0, 0.6, step(fract(cl.z * 7.31), oily));
+	tone *= mix(1.0, 0.8, step(fract(cl.z * 7.31), oily));
 	tone *= 1.0 - 0.28 * step(cl.y - cl.x, 0.09);
 	vec3 col = base * min(tone, 1.12);
 	// stones sink into the dirt at the rim: whole stones, more of them the closer to the edge
@@ -249,7 +249,7 @@ GrOut gr_ballast(vec2 sn, float edge, float oilm, float salt, vec3 base, vec3 di
 		col = dirt * (0.72 + 0.25 * cl.z) * (1.0 - 0.15 * step(cl.y - cl.x, 0.09));
 	}
 	// sparse weeds in the gaps, more near the rim
-	float wp = 0.01 + 0.1 * (1.0 - smoothstep(0.2, 1.6, rim));
+	float wp = 0.006 + 0.05 * (1.0 - smoothstep(0.2, 1.6, rim));
 	wp *= step(0.45, gr_vn(sn / 3.3, salt + 8.0));
 	if (step(gr_h(floor(sn * GR_T * 0.5), salt + 9.0), wp) > 0.5 && (cl.y - cl.x < 0.14 || sink > 0.3)) {
 		col = weed * (0.8 + 0.4 * gr_h(t, salt + 10.0));

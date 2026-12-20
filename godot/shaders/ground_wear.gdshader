@@ -127,13 +127,13 @@ float fbm2(vec2 p) {
 }
 
 // Distance (m, max 4) from here to the rim of a kind (inside = true: nearest map texel that is NOT this kind; false: nearest that IS), and
-// the way the strip runs (ax_x: along world x). 12 taps, only for the kinds that need it.
+// the way the strip runs (ax_x: along world x). up to 24 taps, only for the kinds that need it.
 float probe(sampler2D m, vec2 q, bool inside, out bool ax_x) {
 	float dist = 4.0;
 	float gx = 0.0;
 	float gz = 0.0;
-	for (int i = 0; i < 4; i++) {
-		float d = i == 0 ? 0.6 : (i == 1 ? 1.3 : (i == 2 ? 2.2 : 3.5));
+	for (int i = 0; i < 6; i++) {
+		float d = i == 0 ? 0.3 : (i == 1 ? 0.6 : (i == 2 ? 1.0 : (i == 3 ? 1.5 : (i == 4 ? 2.2 : 3.2))));
 		vec2 s = d * map_rect.zw;
 		float e = textureLod(m, q + vec2(s.x, 0.0), 0.0).r;
 		float w = textureLod(m, q - vec2(s.x, 0.0), 0.0).r;
@@ -143,7 +143,7 @@ float probe(sampler2D m, vec2 q, bool inside, out bool ax_x) {
 		if (inside ? mx < 0.5 : mx > 0.5) {
 			dist = min(dist, d);
 		}
-		if (i == 2) {
+		if (i == 4) {
 			gx = abs(e - w);
 			gz = abs(n - so);
 		}
