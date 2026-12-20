@@ -38,7 +38,7 @@ const TOP_MIN := 0.08
 const DETAIL_CV_MIN := 0.28
 # Brick bond: the mortar joints dominate the high-pass energy evenly by nature, so the per-cell detail CV of even a well-weathered
 # wall stays near 0.19 (#616 conductor decision); the bond's own regularity is policed by fine / grid / joints. Today's tiled wall: 0.057.
-const DETAIL_CV_MIN_SCENE := {"hall_wall": 0.15}
+const DETAIL_CV_MIN_SCENE := {"hall_wall": 0.15, "wagon_side": 0.15}  # wagon boards: same reason as the brick joints
 const SEAM_MAX := 1.35
 const MIN_STD := 0.004  # flat windows carry no pattern: skip them
 
@@ -323,8 +323,9 @@ func _analyse(s: Dictionary, img: Image) -> void:
 	var fine := _repeat(lr, W, H, float(PPM), 64, 1.0, 20.0, 0.1, 2)
 	var small := _shrink(lr, W, H, 8)
 	var coarse := _repeat(small, W / 8, H / 8, PPM / 8.0, 32, 7.0, 20.0, 0.2, 1)
-	var g1 := _grid(_shrink(lr, W, H, 4), W / 4, H / 4, PPM / 4.0, 1.0, 20.0)
-	var g2 := _grid(small, W / 8, H / 8, PPM / 8.0, 7.0, 20.0)
+	var vert: bool = s["v"] == "wall"
+	var g1 := _grid(_shrink(lr, W, H, 4), W / 4, H / 4, PPM / 4.0, 1.0, 20.0, vert)
+	var g2 := _grid(small, W / 8, H / 8, PPM / 8.0, 7.0, 20.0, vert)
 	var l10 := _shrink(l, W, H, 4)
 	var st := _structure(l10, W / 4, H / 4, PPM / 4.0, s["v"] == "wall")
 	print("                joints x %.2f y %.2f | length-var %.3f bottom %.3f top %.3f detail-CV %.3f" % st)
@@ -440,7 +441,9 @@ func _hp(l: PackedFloat32Array, W: int, H: int, r: int) -> PackedFloat32Array:
 
 # Highest autocorrelation (lag 0 = 1) at any lag 1..d_max m long, any direction. High-passed (own 1 m box mean removed) so a blotch's own width is not a "repeat".
 # Lags are only trusted where the two copies still overlap by >= 40 %. Returns [score, dx m, dy m].
-func _grid(l: PackedFloat32Array, W: int, H: int, ppm: float, d_min: float, d_max: float) -> Array:
+# along_only (vertical surfaces): only lags with >= d_min metres ALONG the object count; a stack of belts or courses up the height is
+# real construction, a repeat along the length is the bug (#616 conductor decision).
+func _grid(l: PackedFloat32Array, W: int, H: int, ppm: float, d_min: float, d_max: float, along_only := false) -> Array:
 	var hp := _hp(l, W, H, maxi(int(ppm * 0.5), 1))
 	var P := 1
 	while P < W * 2:
@@ -475,6 +478,8 @@ func _grid(l: PackedFloat32Array, W: int, H: int, ppm: float, d_min: float, d_ma
 		for dx in range(-mini(lmax, W - 1), mini(lmax, W - 1) + 1):
 			var len_m := sqrt(float(dx * dx + dy * dy)) / ppm
 			if len_m < d_min or len_m > d_max:
+				continue
+			if along_only and absf(dx / ppm) < d_min:
 				continue
 			var ov := float(W - absi(dx)) * float(H - dy) / float(W * H)
 			if ov < 0.4:
