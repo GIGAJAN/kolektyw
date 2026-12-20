@@ -18,8 +18,8 @@ func _initialize() -> void:
 			fails.append("glass must not cast shadows")
 		if int(cm["tris"]) < 20:
 			fails.append("glass has too few triangles: %s" % cm["tris"])
-		var m := (cm["mesh"] as ArrayMesh).surface_get_material(0) as StandardMaterial3D
-		if m == null or m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED or m.cull_mode != BaseMaterial3D.CULL_DISABLED:
+		var m := (cm["mesh"] as ArrayMesh).surface_get_material(0) as ShaderMaterial  # glass_proc (#616): alpha blend, cull_disabled in render_mode
+		if m == null or m.shader == null or not m.shader.code.contains("blend_mix") or not m.shader.code.contains("cull_disabled"):
 			fails.append("glass material must be transparent and double sided")
 	# open face: no tar-coloured vertex at a glazing line between h+0.7 and h+2.2
 	var bad := 0
