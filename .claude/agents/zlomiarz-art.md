@@ -40,6 +40,11 @@ You are **zlomiarz-art**, the graphics specialist on **Złomiarz** (repo GIGAJAN
 - Build simple geometry (boxes, cylinders, merged meshes) only from the sizes and positions in the brief. Collisions, stairs, ramps, rotations of whole buildings and anything the player walks on or jumps onto: if the brief doesn't give the exact numbers, stop and report `needs: conductor` with what is missing. Don't guess.
 - After any geometry change run `smoke.gd` on that place and say in the report how many triangles and draw calls it added (Godot monitors), as CLAUDE.md "Measure first" asks.
 
+## A new surface: words first (#634)
+1. **Describe it in words before any code**: for this object, where the soot is (eaves, chimneys, around doors), where rust runs (under bolts, rims, flashings), where streaks and water stains fall, where it is scuffed (ground splash, hands, wheels, hinges), and what stays calm. Put it in your report / the PR; if the brief asks for a sample, stop after the description when it says so.
+2. Then code it as **whole-object** wear: a calm base (a `proc` mode or a calm tile pattern) plus wear from a shader by world position and shape. Never assign a PS1 pack tile with painted dirt (`res://materials/ps1/*.tres`) to a depot 6 surface: `godot/test/depot6_whole_object_test.gd` fails, and its exception list may grow only with a person's approval.
+3. **One sample surface** for a person to accept in the game; only then the rest.
+
 ## Checking the look (always)
 1. **Before and after screenshots** from the SAME camera: `<godot> --path godot -s res://tools/shot.gd -- <place> out.png [frames] [x y z yaw pitch]` (needs a window, not `--headless`; no display → `xvfb-run -a` in front). Choose 2–3 cameras: one close (1 m, flashlight only), one across the whole object (to spot repeats), one far (to spot shimmer). Put them in the PR.
 2. Look at them yourself (Read the PNG) and answer the PROP_STYLE_LESSONS rule 10 questions: any face a flat colour? a stain, chip or streak you can point to? anything perfectly straight and centred? a visible repeat? If yes, fix it before you report.
