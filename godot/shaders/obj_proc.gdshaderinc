@@ -78,8 +78,8 @@ uniform float op_rain_cell = 1.1;
 uniform float op_edge_w = 0.45;      // corner dirt width (m), strength
 uniform float op_edge_str = 0.3;
 uniform float op_crack_str = 0.6;    // cracks: strength; chance of the first / second crack per face
-uniform float op_crack_p1 = 0.7;
-uniform float op_crack_p2 = 0.35;
+uniform float op_crack_p_1 = 0.7;
+uniform float op_crack_p_2 = 0.35;
 uniform float op_big_amount = 0.1;   // big light / dark areas: tone swing, wavelength as a fraction of the object length
 uniform float op_big_frac = 0.25;
 uniform int op_patch_n = 5;          // repair patches tried per face, chance each, strength
@@ -457,7 +457,7 @@ float op_crack(OpCtx c) {
 	for (int i = 0; i < 2; i++) {
 		float fi = float(i);
 		float on = op_hash(vec2(fi, 1.0), c.salt + 100.0);
-		if (on > (i == 0 ? op_crack_p1 : op_crack_p2)) continue;
+		if (on > (i == 0 ? op_crack_p_1 : op_crack_p_2)) continue;
 		float u0 = c.lo_u + (0.08 + 0.84 * op_hash(vec2(fi, 2.0), c.salt + 100.0)) * c.len;
 		float slope = (op_hash(vec2(fi, 3.0), c.salt + 100.0) - 0.5) * 0.7;
 		float ext = (0.35 + 0.6 * op_hash(vec2(fi, 4.0), c.salt + 100.0)) * c.hgt;
