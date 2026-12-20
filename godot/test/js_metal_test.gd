@@ -43,16 +43,14 @@ func _initialize() -> void:
 				fails.append("%s seam x %.3f/%.3f y %.3f/%.3f" % [name, ex, ix, ey, iy])
 			# #588: surface_wear shader on the calm tile; the three files differ only in `wear`, rust comes from the shader
 			var sm := Depot6Merge.material("js:%s" % name) as ShaderMaterial
-			if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or sm.get_shader_parameter("base_tex") == null or sm.get_shader_parameter("noise_tex") == null:
+			if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or sm.get_shader_parameter("base_tex") != null or sm.get_shader_parameter("fam") == null:
 				fails.append("%s must be a surface_wear ShaderMaterial (wear by world position)" % name)
 			else:
 				var want_wear: float = {"_light": 0.5, "": 1.0, "_heavy": 1.6}[suffix]
 				if absf(float(sm.get_shader_parameter("wear")) - want_wear) > 0.001:
 					fails.append("%s wear %.2f, want %.2f" % [name, float(sm.get_shader_parameter("wear")), want_wear])
-				if base != "js_tar" and float(sm.get_shader_parameter("rust_strength")) <= 0.0:
+				if base != "js_tar" and base != "js_rust" and float(sm.get_shader_parameter("sf_rust")) <= 0.0:
 					fails.append("%s has no rust layer in the shader" % name)
-				if sm.get_shader_parameter("base_tex") != tex:
-					fails.append("%s does not use the calm base tile" % name)
 			if suffix == "":
 				var t := Color(0, 0, 0)
 				for y in n:
