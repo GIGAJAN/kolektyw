@@ -28,8 +28,8 @@ func _run() -> void:
 	_check(Depot6GroundMap.on and Depot6GroundMap.images.size() == Depot6GroundMap.KINDS.size(), "depot 6 should install the map")
 	var mat := Depot6GroundMap.material()
 	_check(mat.get_shader_parameter("map_on") == 1.0 and mat.get_shader_parameter("map_ballast") != null, "the shader should hold the map")
-	for prm in mat.shader.get_shader_uniform_list():  # samplers only for the ground map, never a tile
-		_check(prm["type"] != TYPE_OBJECT or String(prm["name"]).begins_with("map_"), "no tile texture: %s" % prm["name"])
+	for prm in mat.shader.get_shader_uniform_list():  # samplers only for the ground map (and its blurred near_ copies, #616), never a tile
+		_check(prm["type"] != TYPE_OBJECT or String(prm["name"]).begins_with("map_") or String(prm["name"]).begins_with("near_"), "no tile texture: %s" % prm["name"])
 	# main line z = 0 (ballast strip 3.4 m wide): strongly ballast on the line, ~1 m beside the rail still, far off none
 	_check(_w("ballast", -50.0, 0.0) > 0.9, "ballast under the main line: %.2f" % _w("ballast", -50.0, 0.0))
 	_check(_w("ballast", -50.0, 1.7) > 0.9, "ballast 1.7 m beside the track: %.2f" % _w("ballast", -50.0, 1.7))

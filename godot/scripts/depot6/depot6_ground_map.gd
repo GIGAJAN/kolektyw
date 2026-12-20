@@ -12,7 +12,8 @@ const KINDS := ["ballast", "cinder", "asphalt", "dirt", "mud", "thicket", "allot
 # palette colour -> shader uniform (the shader draws every kind itself, no tile textures)
 const COLORS := {"c_grass_dull": "GRASS_DULL", "c_grass_dark": "GRASS_DARK", "c_grass_light": "GRASS_LIGHT", "c_dirt": "DIRT",
 	"c_mud": "MUD", "c_ballast": "BALLAST", "c_cinder": "CINDER", "c_asphalt": "ASPHALT", "c_rust": "RUST",
-	"c_concrete_dark": "CONCRETE_DARK", "c_brick_dark": "BRICK_DARK", "c_plaster": "PLASTER", "c_coal": "COAL"}
+	"c_concrete_dark": "CONCRETE_DARK", "c_brick_dark": "BRICK_DARK", "c_plaster": "PLASTER", "c_coal": "COAL", "c_straw": "STRAW"}
+const NEAR := ["asphalt", "dirt", "apron", "ballast", "mud"]  # mip-mapped copies read blurred by style 2 grass
 
 static var on := false  # mirror of map_on (the headless renderer cannot read it back): read by the tests
 static var images := {}  # kind -> Image (L8)
@@ -378,6 +379,10 @@ static func install() -> void:
 	var mat := material()
 	for k in KINDS:
 		mat.set_shader_parameter("map_" + k, ImageTexture.create_from_image(images[k]))
+	for k in NEAR:  # blurred copies: mip level n = 2^n map pixels, so the shader gets "how near is a road/wall" for free
+		var im: Image = (images[k] as Image).duplicate()
+		im.generate_mipmaps()
+		mat.set_shader_parameter("near_" + k, ImageTexture.create_from_image(im))
 	mat.set_shader_parameter("map_rect", rect)
 	mat.set_shader_parameter("map_on", 1.0)
 	on = true
@@ -388,5 +393,7 @@ static func clear() -> void:
 		_mat.set_shader_parameter("map_on", 0.0)
 		for k in KINDS:
 			_mat.set_shader_parameter("map_" + k, null)
+		for k in NEAR:
+			_mat.set_shader_parameter("near_" + k, null)
 	on = false
 	images = {}

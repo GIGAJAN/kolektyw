@@ -83,6 +83,27 @@ uniform float asph_crack_w = 0.012;      // metres
 uniform float asph_crack_keep = 0.55;  // share of the crack lines that are really cracked
 uniform float asph_seal_w = 0.045;       // metres
 uniform float oil_freq = 2.2;          // oil noise: higher = smaller drip spots
+// #616 stage 3b (style 2: grass only; asphalt keeps its style 1 look). Grass is built big-to-small: a moisture field first
+// (dry straw-yellow open ground, lush dark grass under walls, in the ditch mud and in slow low spots, drier near the tracks),
+// trampled grass and bare earth along asphalt, paths and door fans, then ragged clumps of tall grass, then texel-sized blades
+// that dither between two neighbouring shades. The "near" maps are mip-mapped copies of the ground map (read blurred:
+// distance to roads, walls, tracks, mud without any extra pass). No cellular tufts (they read as round spots).
+uniform sampler2D near_asphalt : filter_linear_mipmap, repeat_disable;
+uniform sampler2D near_dirt : filter_linear_mipmap, repeat_disable;
+uniform sampler2D near_apron : filter_linear_mipmap, repeat_disable;
+uniform sampler2D near_ballast : filter_linear_mipmap, repeat_disable;
+uniform sampler2D near_mud : filter_linear_mipmap, repeat_disable;
+uniform vec3 c_straw : source_color;
+uniform float g2_dry_scale = 16.0;   // metres: size of the dry / lush areas
+uniform float g2_dry = 0.7;          // how strongly the slow field swings between dry and lush
+uniform float g2_straw = 0.38;       // driest shade: GRASS_LIGHT this far toward STRAW
+uniform float g2_wall = 0.7;         // lush grass along walls (apron nearby)
+uniform float g2_damp = 0.5;         // lush grass round mud and in low spots
+uniform float g2_track = 0.35;       // drier grass beside the ballast
+uniform float g2_trample = 1.0;      // trampled / bare earth along asphalt, paths and fans
+uniform float g2_clump_scale = 1.4;  // metres: tall grass and weed clumps
+uniform float g2_clump_cut = 0.56;
+uniform float g2_blade = 0.12;       // share of extra-dark blades
 
 varying vec3 w_pos;
 
@@ -227,6 +248,25 @@ vec3 ground_kind(int kind, vec3 base, vec2 sn, float damp) {
 	return col;
 }
 
+// Style 2 grass for one texel: clumps of tall grass on the moisture field, then blades dithering between two shades.
+vec3 grass2(vec2 sn, float wet, float trample) {
+	vec2 t = floor(sn * texels_per_m);
+	vec2 cw = sn + 0.8 * (vec2(vnoise(sn * 1.3 + 11.0), vnoise(sn * 1.3 + 23.0)) - 0.5);
+	float cn = 0.6 * vnoise(cw / g2_clump_scale + 4.0) + 0.3 * vnoise(cw / (g2_clump_scale * 0.35) + 9.0) + 0.1 * hash12(t + 41.0);
+	float cc = g2_clump_cut - 0.18 * clamp(wet, 0.0, 1.2) + 0.3 * trample;
+	float clump = step(cc, cn);
+	// a clump's sunny side is its top, the shadow falls on the +Z side (one texel row band), so it reads as standing up
+	float shade_side = clump * (1.0 - step(cc, 0.6 * vnoise((cw - vec2(0.0, 0.1)) / g2_clump_scale + 4.0) + 0.3 * vnoise((cw - vec2(0.0, 0.1)) / (g2_clump_scale * 0.35) + 9.0) + 0.1 * hash12(t + 41.0)));
+	float s = clamp(wet, 0.0, 1.0) * 3.0 + clump * 1.1 + shade_side * 0.9;
+	float bh = hash12(vec2(t.x, floor(t.y * 0.5)) + 31.0); // 1x2 texel blades
+	float lv = floor(s + bh); // dither: the share of the upper shade follows the fraction of s
+	vec3 dry = mix(c_grass_light, c_straw, g2_straw);
+	vec3 col = lv < 0.5 ? dry : (lv < 1.5 ? c_grass_light : (lv < 2.5 ? c_grass_dull : (lv < 3.5 ? c_grass_dark : c_grass_dark * 0.86)));
+	float tone = 1.0 + 0.06 * (fbm2(sn * 1.5 + 2.0) - 0.5) - 0.05 * hash12(t + 5.0);
+	tone *= 1.0 - 0.18 * step(hash12(t + 77.0), g2_blade * (0.5 + clump));
+	return col * min(tone, light_cap);
+}
+
 void fragment() {
 	vec2 xz = w_pos.xz;  // where the ground map is read (the kind of ground under this point)
 	vec2 np = xz;        // where the noise is read
@@ -245,6 +285,8 @@ void fragment() {
 	float w_puddle = 0.0;
 	float damp = 0.0;
 	vec3 base = c_grass_dull;
+	float g_wet = 0.5;      // style 2 grass: moisture 0 (dry) .. 1 (lush)
+	float g_trample = 0.0;  // style 2 grass: 0 .. 1 near roads, paths and door fans
 
 	if (map_on > 0.5) {
 		vec2 q = (xz - map_rect.xy) * map_rect.zw;
@@ -282,9 +324,23 @@ void fragment() {
 			base = c_grass_light;
 		}
 
+		if (style > 1.5) {
+			vec2 qn = (xz - map_rect.xy) * map_rect.zw; // the map is 4 px/m: lod 2 = ~1 m blur, lod 4 = ~4 m
+			float hard1 = max(textureLod(near_asphalt, qn, 2.0).r, textureLod(near_dirt, qn, 2.0).r);
+			float hard2 = max(textureLod(near_asphalt, qn, 4.0).r, textureLod(near_dirt, qn, 4.0).r);
+			vec2 wp = sn + 4.0 * (vec2(vnoise(sn / 9.0 + 1.3), vnoise(sn / 9.0 + 7.7)) - 0.5); // warped: no round outlines
+			float dn = 0.6 * vnoise(wp / g2_dry_scale + 2.0) + 0.4 * vnoise(wp / (g2_dry_scale * 0.43) + 5.0);
+			float low = smoothstep(0.62, 0.82, vnoise(wp / 7.0 + 31.0)); // damp hollows
+			g_trample = g2_trample * clamp(smoothstep(0.03, 0.5, hard1) * 0.85 + 0.35 * hard2 + 0.2 * (vnoise(wp * 0.7 + 3.0) - 0.5), 0.0, 1.0);
+			g_wet = 0.5 + (0.5 - dn) * 2.0 * g2_dry + g2_wall * textureLod(near_apron, qn, 3.5).r + g2_damp * (textureLod(near_mud, qn, 4.0).r + low)
+				+ 0.4 * w_thicket - g2_track * textureLod(near_ballast, qn, 3.0).r - 0.35 * g_trample - 0.15 * w_allot;
+		}
 		// bald dirt patches in open grass (never in thickets): ragged, 2-octave noise threshold
 		float bn = 0.65 * vnoise(sn / bald_scale + 11.3) + 0.35 * vnoise(sn / (bald_scale * 0.31) + 5.9);
 		bn += (vnoise(sn * 3.1 + 2.0) - 0.5) * 0.14 + (hash12(floor(sn * texels_per_m) + 6.0) - 0.5) * max(0.04, bald_dither * style);
+		if (style > 1.5) { // bare earth where it is trampled; open-field bald patches only on the driest ground
+			bn = max(bn - 0.3 * (clamp(g_wet, 0.0, 1.0) - 0.3), step(hash12(floor(sn * texels_per_m) + 71.0), smoothstep(0.45, 0.95, g_trample + 0.2 * (vnoise(sn * 1.7 + 9.0) - 0.5))) * 2.0);
+		}
 		if (bn > bald_threshold && w_thicket <= 0.3) {
 			kind = 1;
 			base = c_dirt;
@@ -327,6 +383,9 @@ void fragment() {
 	}
 
 	vec3 col = ground_kind(kind, base, sn, damp); // only the winning kind is evaluated
+	if (kind == 0 && style > 1.5) {
+		col = grass2(sn, g_wet, g_trample);
+	}
 	float rough = roughness;
 	if (kind == 1 || kind == 2) { // a puddle: flat, darker, slightly cooler mud; no shine, no highlight
 		if (w_puddle > 0.02 && cut(w_puddle, edge_noise(sn, 9.0)) > 0.5) {

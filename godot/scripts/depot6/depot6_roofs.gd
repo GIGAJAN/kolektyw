@@ -4,7 +4,7 @@ class_name Depot6Roofs
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
-const COLORS := {"c_base": "", "c_moss": "MOSS", "c_moss_light": "MOSS_LIGHT", "c_paint": "PAINT_GREEN_FADED", "c_oxide": "OXIDE_RED", "c_dust": "FENCE_GREY"}
+const COLORS := {"c_base": "", "c_moss": "MOSS", "c_moss_light": "MOSS_LIGHT", "c_paint": "PAINT_GREEN_FADED", "c_oxide": "OXIDE_RED", "c_dust": "FENCE_GREY", "c_dirt": "DIRT"}
 
 static var _mats := {}  # "tar" / "rust" -> shared ShaderMaterial (#553)
 
