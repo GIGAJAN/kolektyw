@@ -11,7 +11,7 @@
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
-const EXCEPTIONS_EXPECTED := 2
+const EXCEPTIONS_EXPECTED := 4
 const NODE_PREFIXES_EXPECTED := 1
 const TEXTURE_PREFIXES_EXPECTED := 2
 const ALLOW_MATERIALS_EXPECTED := 0
@@ -169,6 +169,9 @@ func classify(mat: Material) -> String:
 			return ""
 		if _has_uniform(sh, "triplanar") and not bool(sm.get_shader_parameter("triplanar")):
 			_count("uv_mapped")  # rolling stock model in uv mode: its own one-off picture, proc does not apply
+			return ""
+		if _has_uniform(sh, "use_tex") and not bool(sm.get_shader_parameter("use_tex")):
+			_count("flat")  # rolling stock colour without a paint tile: one flat colour, nothing can repeat
 			return ""
 		var has_proc := _has_uniform(sh, "proc")
 		var has_style := _has_uniform(sh, "style")

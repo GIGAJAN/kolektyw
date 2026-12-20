@@ -2,6 +2,8 @@
   "_comment": "Exceptions to test/depot6_whole_object_test.gd (#634): materials allowed to stay as they are. Each entry: match (shader path, texture path prefix or material path prefix) + why. The length is pinned in the test; a person must approve any change in the PR.",
   "entries": [
     {"match": "res://shaders/js_ground_wear.gdshader", "why": "outdoor ground (grass, dirt, mud, ballast): a small calm tile in WORLD space under macro tone, patches and speckle by position; the stains are not in the tile. Moving it to a procedural base is a ground job (#616)"},
-    {"match": "res://shaders/wear_layers.gdshader", "why": "hall props atlas (obj:hall_props): one UV-mapped picture drawn for those props (use_uv), nothing tiles; the other wear-layer materials are not used by depot 6 surfaces"}
+    {"match": "res://shaders/wear_layers.gdshader", "why": "hall props atlas (obj:hall_props): one UV-mapped picture drawn for those props (use_uv), nothing tiles; the other wear-layer materials are not used by depot 6 surfaces"},
+    {"match": "res://materials/ps1/grating_deck", "why": "#588 seamless exception: the tile is only the calm steel grating (a real regular grid), rust and oil come from surface_wear by world position; proc 1 would erase the grate. Already whole-object by the #634 rule (calm pattern tile + wear from the shader)"},
+    {"match": "res://materials/ps1/sheet_galvanized", "why": "#588 seamless exception: calm galvanized sheet tile (seams and ribs only), oxide and rust from surface_wear by world position. Already whole-object by the #634 rule; a proc 3 plates mode for it is #616 work"}
   ]
 }

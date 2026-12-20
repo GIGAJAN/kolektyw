@@ -5,6 +5,7 @@
 class_name Depot6WholeObject
 extends RefCounted
 
+const GameData := preload("res://scripts/game_data.gd")
 static var _fixed := {}  # source material -> its fixed copy (one per material, so surfaces still merge by material)
 
 static func ensure(m: Material) -> Material:
@@ -14,8 +15,11 @@ static func ensure(m: Material) -> Material:
 	if _fixed.has(sm):
 		return _fixed[sm]
 	var need_style := _is_zero(sm, "style")
+	if _excepted(sm.resource_path):  # data/depot6/whole_object_exceptions.json (e.g. the calm #588 grating tile): keep as it is
+		return m
 	var uv_mode := _has(sm, "triplanar") and not bool(sm.get_shader_parameter("triplanar"))  # one-off model picture: proc does not apply
-	var need_proc := _is_zero(sm, "proc") and not uv_mode
+	var flat := _has(sm, "use_tex") and not bool(sm.get_shader_parameter("use_tex"))  # flat rolling colour: nothing can repeat
+	var need_proc := _is_zero(sm, "proc") and not uv_mode and not flat
 	if not need_style and not need_proc:
 		return m
 	var c := sm.duplicate() as ShaderMaterial
@@ -41,3 +45,12 @@ static func _is_zero(sm: ShaderMaterial, uname: String) -> bool:
 				v = RenderingServer.shader_get_parameter_default(sm.shader.get_rid(), uname)
 			return v == null or float(v) < 0.5
 	return false
+
+static var _exc: Array = []
+
+static func _excepted(path: String) -> bool:
+	if path == "":
+		return false
+	if _exc.is_empty():
+		_exc = GameData.load_data("depot6/whole_object_exceptions").get("entries", [])
+	return _exc.any(func(e): return path.begins_with(String(e.get("match", "@"))))
