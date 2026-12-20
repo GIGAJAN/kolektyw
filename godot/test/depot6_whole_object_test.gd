@@ -175,6 +175,8 @@ func classify(mat: Material) -> String:
 			return ""
 		var has_proc := _has_uniform(sh, "proc")
 		var has_style := _has_uniform(sh, "style")
+		if (has_proc or has_style) and Depot6WholeObject.SWITCH.get(sh.resource_path, "") != ("proc" if has_proc else "style"):
+			return "%s has a %s switch but is missing from Depot6WholeObject.SWITCH, so depot 6 would not switch it on by default" % [sh.resource_path, "proc" if has_proc else "style"]
 		if not has_proc and not has_style:
 			return "ShaderMaterial %s has no proc/style switch and is not on the exception list" % sh.resource_path
 		if has_proc and _param(sm, "proc") < 1.0:

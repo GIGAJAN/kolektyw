@@ -16,40 +16,34 @@ static func ensure(m: Material) -> Material:
 	_fixed[m] = _decide(m)
 	return _fixed[m]
 
+# Which switch each wear shader has. A table, not get_shader_uniform_list(): asking a shader for its uniforms parses it during the
+# map build (+50 ms, over the depot6_test build limit). test/depot6_whole_object_test.gd checks the table against the real shaders.
+const SWITCH := {
+	"res://shaders/wall_wear.gdshader": "proc", "res://shaders/surface_wear.gdshader": "proc",
+	"res://shaders/floor_wear.gdshader": "proc", "res://shaders/rolling_wear.gdshader": "proc",
+	"res://shaders/ground_wear.gdshader": "style", "res://shaders/roof_wear.gdshader": "style", "res://shaders/shed_wear.gdshader": "style",
+}
+
 static func _decide(m: Material) -> Material:
 	var sm := m as ShaderMaterial
-	if sm == null or sm.shader == null:
+	if sm == null or sm.shader == null or not SWITCH.has(sm.shader.resource_path):
 		return m
-	var need_style := _is_zero(sm, "style")
 	if _excepted(sm.resource_path):  # data/depot6/whole_object_exceptions.json (e.g. the calm #588 grating tile): keep as it is
 		return m
-	var uv_mode := _has(sm, "triplanar") and not bool(sm.get_shader_parameter("triplanar"))  # one-off model picture: proc does not apply
-	var flat := _has(sm, "use_tex") and not bool(sm.get_shader_parameter("use_tex"))  # flat rolling colour: nothing can repeat
-	var need_proc := _is_zero(sm, "proc") and not uv_mode and not flat
-	if not need_style and not need_proc:
+	var sw: String = SWITCH[sm.shader.resource_path]
+	if sw == "proc" and sm.shader.resource_path.ends_with("rolling_wear.gdshader"):
+		if not bool(sm.get_shader_parameter("triplanar")):  # model in uv mode: its own one-off picture, proc does not apply
+			return m
+		if not bool(sm.get_shader_parameter("use_tex")):  # flat rolling colour: nothing can repeat
+			return m
+	var v: Variant = sm.get_shader_parameter(sw)  # null = the shader default, which is 0 for proc and style
+	if v != null and float(v) >= 0.5:
 		return m
 	var c := sm.duplicate() as ShaderMaterial
-	if need_style:
-		c.set_shader_parameter("style", 1.0)
-	if need_proc:
-		c.set_shader_parameter("proc", 1.0)
+	c.set_shader_parameter(sw, 1.0)
+	if sw == "proc":
 		push_warning("Depot6WholeObject: %s had proc 0 (old tile), now 1 (plain): choose a proc mode in its data" % (sm.resource_path if sm.resource_path != "" else sm.shader.resource_path))
 	return c
-
-static func _has(sm: ShaderMaterial, uname: String) -> bool:
-	for u in sm.shader.get_shader_uniform_list():
-		if String(u["name"]) == uname:
-			return true
-	return false
-
-static func _is_zero(sm: ShaderMaterial, uname: String) -> bool:
-	for u in sm.shader.get_shader_uniform_list():
-		if String(u["name"]) == uname:
-			var v: Variant = sm.get_shader_parameter(uname)
-			if v == null:
-				v = RenderingServer.shader_get_parameter_default(sm.shader.get_rid(), uname)
-			return v == null or float(v) < 0.5
-	return false
 
 static var _exc: Array = []
 

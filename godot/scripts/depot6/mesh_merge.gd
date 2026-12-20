@@ -9,6 +9,7 @@ const WALL_MATERIALS := ["js:js_brick_red", "js:js_brick_dark", "js:js_silicate"
 
 static var _materials := {}  # palette constant name -> shared StandardMaterial3D (one per colour for the whole map)
 static var _palette := {}
+static var _final := {}  # colour -> the material depot 6 really uses (after Depot6WholeObject, #634)
 static var _map := {}  # DEPOT6 block of data/wear_materials.json
 
 # Brick colours whose wall shader (bricks drawn on the face) turns into a tile scrap on a narrow box (#599): door jambs, lintels, trims.
@@ -27,7 +28,11 @@ var _piece_top := 0.0  # top y of the shape being emitted, the wall_data fallbac
 # Flat colour like godot/materials/*.tres (roughness .95, specular .2), looked up by palette constant name.
 # Every material of the map goes through Depot6WholeObject (#634): no style 0 / proc 0 tile look in depot 6.
 static func material(colour: String) -> Material:
-	return Depot6WholeObject.ensure(_material(colour))
+	var r: Material = _final.get(colour)
+	if r == null:  # called for every piece of the map: resolve + check once per colour (build time limit in depot6_test)
+		r = Depot6WholeObject.ensure(_material(colour))
+		_final[colour] = r
+	return r
 
 static func _material(colour: String) -> Material:
 	if _materials.has(colour):
