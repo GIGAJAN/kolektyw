@@ -48,6 +48,8 @@ uniform float sf_relief = 0.6;      // fence: share of slabs with rhombus relief
 uniform float sf_grime_rust = 0.0;  // 0 grime is soot, 1 it is brake dust / rust brown
 uniform float sf_rain_rust = 0.3;   // share of rain streaks that are rust coloured
 uniform float sf_objtone = 0.05;    // each object has its own tone
+uniform float sf_detail = 0.0;      // how much the crispness of the surface changes along the object (0 = even): coats of limewash / paint hide the fine detail
+uniform float sf_foot = 0.0;        // extra darkening of dirt at the foot / under the top (luminance), so dark steel still shows the dirt band
 uniform float sf_chip = 0.15;       // chipped arrises along joints
 
 float sf_snap(float v, float s) {
@@ -119,13 +121,14 @@ void fragment() {
 	OpCtx c = op_ctx(0.0);
 	float W = wear;
 	float t1 = 1.0 / texels_per_m;
-	float near = 1.0 - smoothstep(1.0, 3.0, fwidth(c.p.x * texels_per_m) + fwidth(c.p.y * texels_per_m));
 	float S = c.salt;
+	float crisp = 1.0 - sf_detail * (1.0 - smoothstep(0.35, 0.65, op_vn(vec2(c.sp.x / 5.0, c.sp.y / 3.5), S + 370.0)));
+	float near = (1.0 - smoothstep(1.0, 3.0, fwidth(c.p.x * texels_per_m) + fwidth(c.p.y * texels_per_m))) * mix(0.2, 1.0, crisp);
 
 	// ---- face coordinates of the pattern: boards run along the long side (vertical on walls), the rest uses (u, y) / world (x, z)
 	vec2 q = c.p;
 	bool zlong = (op_hi.z - op_lo.z) > (op_hi.x - op_lo.x);
-	if (fam == 3 && (c.side || zlong)) q = vec2(c.p.y, c.p.x);
+	if (fam == 3 && (c.side || !zlong)) q = vec2(c.p.y, c.p.x); // walls: vertical boards; decks: boards run across the short side
 	vec2 qs = floor(q * texels_per_m) / texels_per_m;
 
 	vec3 alb = sf_c0.rgb;
@@ -314,6 +317,8 @@ void fragment() {
 		oilp = (barx || bary || frame) ? 1.0 : 0.0; // marks "metal" for the rust mask
 	}
 
+	alb = mix(alb, sf_c0.rgb, (1.0 - crisp) * 0.45); // a coat of paint / limewash over the detail
+
 	// each object has its own tone, big lighter / darker areas along its whole length
 	alb *= (1.0 + (c.sd - 0.5) * 2.0 * sf_objtone) * vec3(1.0 + (c.sd - 0.5) * 0.06, 1.0, 1.0 - (c.sd - 0.5) * 0.06);
 	float bg = op_big(c);
@@ -389,6 +394,7 @@ void fragment() {
 	alb = mix(alb, op_damp_col.rgb, gd.y * op_damp_str * W * smoothstep(0.35, 0.7, dn));
 	vec3 gcol = mix(op_soot_col.rgb, op_rust_col.rgb * 1.1, sf_grime_rust);
 	alb = mix(alb, gcol, gd.x * op_grime_str * W);
+	alb *= 1.0 - gd.x * sf_foot * W;
 	// moss at the foot: hard pixels, thicker low down
 	if (sf_moss > 0.0 && c.side) {
 		float mt = 0.35 * (0.4 + 1.2 * nA);
@@ -407,6 +413,7 @@ void fragment() {
 	float sm2 = c.side ? op_soot(c) : 0.0;
 	sm2 = sm2 * op_soot_str * (1.0 + ch.r * op_char_str * 1.5) + (c.up ? ch.r * op_char_str * 0.25 : 0.0);
 	alb = mix(alb, op_soot_col.rgb, clamp(sm2, 0.0, 0.85) * W);
+	alb *= 1.0 - clamp(sm2, 0.0, 0.85) * sf_foot * W;
 
 	// rain running down from the top (less in roofed places): soot, or rust where the object is steel
 	if (c.side) {
