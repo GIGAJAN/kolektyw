@@ -33,7 +33,8 @@ uniform float board_line = 0.05;
 uniform float panel_line = 0.09;
 uniform float board_skip = 0.2;
 uniform float tie_str = 0.35;
-uniform float detail_var = 0.92;   // how much the crispness of the surface changes along the wall (0 = even)
+uniform float lime_thr = 0.7;      // limewash flakes: threshold on the slow pattern (higher = less) and strength
+uniform float lime_amount = 0.75;
 
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -83,26 +84,25 @@ void fragment() {
 			alb *= 1.0 - tie_str * near_k;
 		}
 	}
-	// stretches where the bricks are hidden: a crude coat of limewash / cement render, or a thick film of old soot, with the bricks only
-	// ghosting through. Big irregular areas (wavelength scaled to the wall length), 4 hard levels with ragged texel edges; the rest stays crisp.
-	float dwl = clamp(c.len * 0.12, 3.0, 9.0);
-	vec2 zp = vec2(c.sp.x * 0.7, c.sp.y * 1.4);
-	zp += (vec2(op_vn(zp / (dwl * 0.7), c.salt + 144.0), op_vn(zp / (dwl * 0.7) + 7.0, c.salt + 145.0)) - 0.5) * dwl * 0.9; // warped: no straight lattice edges
-	float zm = op_q(smoothstep(0.46, 0.64, op_fbm(zp / dwl, c.salt + 140.0)), c.sp, c.salt + 141.0) * detail_var * smoothstep(8.0, 24.0, c.len); // short walls get no big areas (they would read as camouflage)
-	if (zm > 0.0 && c.side) {
-		bool lime = op_fbm(zp / (dwl * 1.9), c.salt + 142.0) > 0.5;
-		float avgl = dot(kind == 0 ? (pb_c0.rgb + pb_c1.rgb + pb_c2.rgb + pb_c3.rgb) * 0.25 * pb_lift : pb_plain.rgb, vec3(0.299, 0.587, 0.114));
-		float ghost = pow(clamp(dot(alb, vec3(0.299, 0.587, 0.114)) / max(avgl, 0.05), 0.3, 2.0), 0.2);
-		vec3 avgc = kind == 0 ? (pb_c0.rgb + pb_c1.rgb + pb_c2.rgb + pb_c3.rgb) * 0.25 * pb_lift : pb_plain.rgb;
-		vec3 tgt = lime ? mix(op_cement_col.rgb, op_dust_col.rgb, 0.4) * (0.8 + 0.3 * op_vn(c.sp / 0.5, c.salt + 143.0)) : op_soot_col.rgb * 1.5;
-		vec3 over = mix(avgc * 0.9, tgt, 0.55); // stays close to the wall's own colour: dirt and old paint, never a camouflage pattern
-		alb = mix(alb, over * ghost, zm * 0.95);
+	// flakes of old limewash / render left on the wall: a big slow pattern says where there is more of it, then every BRICK gets its own
+	// coverage and each texel is ragged, so the bricks show through everywhere and the flakes never form a smooth blob
+	if (c.side) {
+		float lw = op_fbm(vec2(c.sp.x * 0.8, c.sp.y * 1.5) / clamp(c.len * 0.1, 2.5, 7.0), c.salt + 140.0);
+		// coherent flakes: per-brick coverage, ragged in clusters of 3x3 texels (never single texels), favouring the mortar and the lower bricks
+		float cl = op_hash(floor(c.sp * texels_per_m / 3.0), c.salt + 141.0) - 0.5;
+		float lowb = 1.0 - smoothstep(0.0, 2.5, c.h);
+		float fl = step(lime_thr, lw + (op_bj(c) - 0.5) * 0.7 + cl * 0.3 + joint * 0.18 + lowb * 0.12) * lime_amount;
+		if (fl > 0.0) {
+			vec3 lime = mix(op_cement_col.rgb * 1.9, op_dust_col.rgb * 1.15, 0.5) * (0.85 + 0.3 * op_vn(c.sp / 0.4, c.salt + 143.0));
+			float lum = dot(alb, vec3(0.299, 0.587, 0.114)) / max(dot(op_dust_col.rgb, vec3(0.299, 0.587, 0.114)), 0.05);
+			alb = mix(alb, lime * pow(clamp(lum, 0.4, 1.6), 0.9), fl);
+		}
 	}
 	// one tone for a whole building, a bit different between buildings
 	alb *= (1.0 + bs * 2.0 * building_tone) * vec3(1.0 + bs * 2.0 * building_warm, 1.0, 1.0 - bs * 2.0 * building_warm);
 
 	// big lighter / darker areas along the whole length (very low frequency, scaled to the object)
-	float bg = op_big(c);
+	float bg = c.side ? op_big(c) : 0.0;
 	alb *= (1.0 + bg * op_big_amount * W) * vec3(1.0 + bg * 0.04, 1.0, 1.0 - bg * 0.04);
 
 	// repair patches: cement smears (brick still showing through here and there) and patches of faded paint
@@ -122,26 +122,35 @@ void fragment() {
 	float roofed = ch.a * op_char_str;
 
 	// damp and dirt rising from the ground
-	vec2 gd = op_ground(c);
+	vec3 gd = c.side ? op_ground(c) : vec3(0.0);
+	gd.y *= 1.0 - 0.5 * roofed; // indoors the damp is weaker
 	float dn = op_vn(c.sp / 0.5, c.salt + 170.0);
-	alb = mix(alb, op_damp_col.rgb, gd.y * op_damp_str * W * smoothstep(0.35, 0.7, dn));
+	alb = mix(alb, op_damp_col.rgb, gd.y * op_damp_str * W * (0.45 + 0.55 * step(0.35, dn)));
 	alb = mix(alb, op_soot_col.rgb, gd.x * op_grime_str * W);
+	alb = mix(alb, op_dust_col.rgb * 1.35, gd.z * 0.55); // pale salt line at the top of the damp
 	float oil = ch.g * op_char_str * (1.0 - smoothstep(0.1, 0.7, c.h));
 	alb = mix(alb, op_oil_col.rgb, oil * 0.7 * step(0.35, op_vn(c.sp / 0.6, c.salt + 171.0)));
 
 	// soot under the top and above windows; more where the place map says so
-	float sm = op_soot(c) * op_soot_str * (1.0 + ch.r * op_char_str * 1.5);
+	float sm = (c.side ? op_soot(c) : 0.0) * op_soot_str * (1.0 + ch.r * op_char_str * 1.5) * (1.0 - 0.7 * roofed); // no sky soot indoors
 	float ls;
 	float sill = op_win(c, ls);
 	alb = mix(alb, op_soot_col.rgb, clamp(sm + ls * op_win_soot, 0.0, 0.85) * W);
 
+	// indoors: scuffs where hands and shoulders rub (0.8-1.6 m), a dirty run along the floor, and the mop line
+	if (c.side && roofed > 0.0 && op_scuff > 0.0) {
+		float hs = smoothstep(0.7, 0.95, c.h) * (1.0 - smoothstep(1.4, 1.7, c.h));
+		float nz = op_fbm(vec2(c.sp.x / 1.3, c.sp.y / 0.5), c.salt + 180.0);
+		float scuff = op_q(hs * smoothstep(0.5, 0.75, nz) + (1.0 - smoothstep(0.1, 0.3, c.h)) * 0.6 * (0.5 + 0.5 * nz), c.sp, c.salt + 181.0);
+		alb = mix(alb, op_soot_col.rgb, scuff * op_scuff * roofed);
+	}
 	// rain: from the top and under the sills; brick streaks are soot, concrete rusts
 	vec3 rcol = kind == 2 ? op_rust_col.rgb : mix(op_soot_col.rgb, op_rust_col.rgb, 0.2);
 	float rn = max(op_rain(c), sill) * (1.0 - 0.85 * roofed);
 	alb = mix(alb, rcol, rn * op_rain_str * W);
 
 	// corners, cracks
-	alb = mix(alb, mix(op_soot_col.rgb, op_rust_col.rgb, 0.5), op_edge(c) * op_edge_str * W);
+	alb = mix(alb, mix(op_soot_col.rgb, op_rust_col.rgb, 0.5), (c.side ? op_edge(c) : 0.0) * op_edge_str * W);
 	float ck = op_crack(c);
 	alb *= 1.0 - step(0.9, ck) * op_crack_str * 0.6 * near_k;
 	alb *= 1.0 + step(0.4, ck) * (1.0 - step(0.9, ck)) * 0.06;

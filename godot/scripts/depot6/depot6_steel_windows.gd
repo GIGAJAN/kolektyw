@@ -16,7 +16,6 @@ const META_MOON := "sw_moon"
 static var patches: Array = []  # one entry per moon patch drawn: {id, side, y, rect (Rect2 in x,z, the bounds of all its polygons), polys}, for the test
 static var _moon_mat: StandardMaterial3D
 
-static var _block_mat: StandardMaterial3D
 
 static func _h(a: int, b: int, c: int, seed: int) -> float:
 	return float(absi(((a * 73856093) ^ (b * 19349663) ^ (c * 83492791) ^ (seed * 2654435)) * 1274126177 >> 7) % 1000) / 1000.0
@@ -32,7 +31,7 @@ static func _out_normal(s: Dictionary) -> Vector3:
 
 static func _bucket(zone: Depot6Zone, meta: String) -> Dictionary:
 	if not zone.has_meta(meta):
-		zone.set_meta(meta, {"v": [], "n": [], "c": []})  # plain Arrays: Packed arrays inside a Dictionary are copied on every access
+		zone.set_meta(meta, {"v": [], "n": [], "c": [], "f0": [], "f1": [], "fr": [Color(), Color()]})  # plain Arrays: Packed arrays inside a Dictionary are copied on every access
 	return zone.get_meta(meta)
 
 # Two triangles; the normal is turned to look out of the wall (both sides are drawn, so it only shades).
@@ -44,6 +43,8 @@ static func _quad(g: Dictionary, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vect
 	for j in 6:
 		(g["n"] as Array).append(n)
 		(g["c"] as Array).append(col)
+		(g["f0"] as Array).append((g["fr"] as Array)[0])
+		(g["f1"] as Array).append((g["fr"] as Array)[1])
 
 static func _tri(g: Dictionary, p0: Vector3, p1: Vector3, p2: Vector3, out: Vector3, col: Color) -> void:
 	var n := (p1 - p0).cross(p2 - p0).normalized()
@@ -53,6 +54,8 @@ static func _tri(g: Dictionary, p0: Vector3, p1: Vector3, p2: Vector3, out: Vect
 	for j in 3:
 		(g["n"] as Array).append(n)
 		(g["c"] as Array).append(col)
+		(g["f0"] as Array).append((g["fr"] as Array)[0])
+		(g["f1"] as Array).append((g["fr"] as Array)[1])
 
 static func emit(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictionary) -> void:
 	if w.get("kind", "") == "luksfer":
@@ -136,6 +139,7 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 	Depot6Facade._b(zone, s, a0, a1, y0, y0 + float(SW["innerSillH"]), -(rc + fd), -(float(s["T"]) + float(SW["innerSillOut"])), "concrete")
 	# ---- panes ----
 	var g := _bucket(zone, META_GLASS)
+	g["fr"] = Depot6Glass.frame_pair(_p(s, a0, -rc, y0), _p(s, a1, oc, y1), float(absi(wid) % 997) / 997.0, pw)  # the whole window, for the glass shader
 	var gcol: Color = Palette.GLASS_DIRTY
 	var moon_cells: Array = []  # [pa, pb, ya, yb, strength] of panes the moon shines through
 	var MO: Dictionary = SW["moon"]
@@ -336,6 +340,7 @@ static func _blocks(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Diction
 	Depot6Facade._b(zone, s, a0 - 0.05, a1 + 0.05, y0 - 0.04, y0, -rc, float(B["sillOut"]), "concrete")
 	Depot6Facade._b(zone, s, a0 - 0.1, a1 + 0.1, y1, y1 + float(B["lintelH"]), 0.0, float(SW["lintelOut"]), "concrete")
 	var g := _bucket(zone, META_BLOCK)
+	g["fr"] = Depot6Glass.frame_pair(_p(s, a0, m0, y0), _p(s, a1, m0 - 0.1, y1), float(absi(wid) % 997) / 997.0, grid)  # the whole band
 	var base: Color = Palette.GLASS_BLOCK
 	var facet := float(B["facet"])
 	var oq := m0 - 0.02  # block plane, just behind the mortar front
@@ -381,8 +386,12 @@ static func flush(zone: Depot6Zone) -> void:
 		arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array(g["n"])
 		arrays[Mesh.ARRAY_COLOR] = PackedColorArray(g["c"])
 		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var mat: Material = Depot6Roofs.glass_material() if meta == META_GLASS else (moon_material() if meta == META_MOON else block_material())
+		var fmt := 0
+		if meta != META_MOON:  # glass and blocks: the whole-window frame per vertex for glass_proc
+			Depot6Glass.add_custom(arrays, g["f0"], g["f1"])
+			fmt = Depot6Glass.FORMAT_CUSTOM
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, fmt)
+		var mat: Material = Depot6Glass.material() if meta != META_MOON else moon_material()
 		mesh.surface_set_material(0, mat)
 		var mname: String = "WindowGlass_%d_%d" if meta == META_GLASS else ("MoonPatch_%d_%d" if meta == META_MOON else "GlassBlocks_%d_%d")
 		zone.custom_meshes.append({"mesh": mesh, "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": gv.size() / 3, "shadow": false, "name": mname % [roundi(centre.x), roundi(centre.z)]})
@@ -399,16 +408,3 @@ static func moon_material() -> StandardMaterial3D:
 		_moon_mat.vertex_color_use_as_albedo = true
 		_moon_mat.vertex_color_is_srgb = true
 	return _moon_mat
-
-# Glass blocks: alpha blended (alpha is in the vertex colour, so the mortar meshes stay opaque), no glow, no gloss.
-static func block_material() -> StandardMaterial3D:
-	if _block_mat == null:
-		_block_mat = StandardMaterial3D.new()
-		_block_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_block_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_block_mat.vertex_color_use_as_albedo = true
-		_block_mat.vertex_color_is_srgb = true
-		_block_mat.roughness = 1.0
-		_block_mat.metallic = 0.0
-		_block_mat.metallic_specular = 0.0
-	return _block_mat

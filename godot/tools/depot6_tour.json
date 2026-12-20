@@ -1178,5 +1178,55 @@
   ],
   "yaw": 0.0,
   "pitch": -28.8
+ },
+ {
+  "name": "wot_win_przybudowka",
+  "pos": [
+   -95.5,
+   2.4,
+   97.7
+  ],
+  "yaw": -90.0,
+  "pitch": 2.0
+ },
+ {
+  "name": "wot_win_far",
+  "pos": [
+   -103,
+   3.0,
+   97.7
+  ],
+  "yaw": -90.0,
+  "pitch": 2.0
+ },
+ {
+  "name": "wot_wagon_1",
+  "pos": [
+   97.0,
+   1.8,
+   31.5
+  ],
+  "yaw": 0.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "wot_wagon_2",
+  "pos": [
+   69.0,
+   1.8,
+   32.0
+  ],
+  "yaw": 0.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "wot_shunter",
+  "pos": [
+   -36.5,
+   1.8,
+   60.5
+  ],
+  "yaw": 90.0,
+  "pitch": 0.0
  }
 ]

@@ -50,9 +50,9 @@ func _run() -> void:
 	_check(not _is_roof(Depot6Merge.material("js:js_rust")), "drums/wagons in RUST must not get the roof shader")
 	_check(rust_other > 0, "something other than a roof should still use RUST (%d)" % rust_other)
 	_check(not _is_roof(Depot6Merge.material("js:js_tar")), "plain TAR must not get the roof shader")
-	for pname in ["OXIDE_RED", "LOCO_GREEN"]:  # rolling stock keeps its painted tile from the js: surface_wear material (#562 + #588)
+	for pname in ["OXIDE_RED", "LOCO_GREEN"]:  # rolling stock is whole-object procedural (#616): rolling_wear shader, no texture, no tile
 		var rm := Depot6Merge.material("roll:" + pname) as ShaderMaterial
-		_check(rm != null and rm.get_shader_parameter("use_tex") == true and rm.get_shader_parameter("albedo_tex") != null, "roll:%s lost its painted texture" % pname)
+		_check(rm != null and rm.shader.resource_path.ends_with("rolling_wear.gdshader") and rm.get_shader_parameter("albedo_tex") == null and rm.get_shader_parameter("use_tex") == null, "roll:%s must be procedural rolling_wear without a texture" % pname)
 	if _fails.is_empty():
 		print("DEPOT6_ROOFS_WEAR OK (roof triangles %s)" % [tris])
 		quit(0)

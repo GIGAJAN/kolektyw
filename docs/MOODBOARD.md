@@ -504,6 +504,8 @@ black quilted jacket, tracksuit bottoms), not a parade uniform. See [NPC_RAILWAY
 
 damp, hush, rust, patience, greedy, cosy, lonely, tired humour, cold breath, warm stove, nostalgia, small victories, "just one more cable"
 
+**Outdoor ground (#616):** asphalt, ballast, dirt, mud and grass are drawn whole-piece in shaders (`obj_proc_ground.gdshaderinc`): PRL asphalt in lay strips with wandering seams, crocodile cracks in the wheel tracks and at the rim, darker rectangular patches, potholes, cold-tar sealing, oil drips, crumbling edges with weeds; ballast oily in the middle and sinking into dirt at the edges; tyre ruts in dirt and mud. No palette colour added.
+
 ## 9. What we avoid
 
 - Guns and combat: you sneak, negotiate and run.

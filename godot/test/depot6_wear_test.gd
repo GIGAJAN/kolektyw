@@ -51,11 +51,11 @@ func _initialize() -> void:
 	var surf := ["js_concrete", "js_concrete_dark", "js_plaster", "js_fence", "js_roof_rust", "js_roof_rust_light", "js_roof_rust_heavy", "js_tar", "js_rust", "js_steel_dark", "js_wagon_red", "js_loco_green", "js_wood", "js_wood_dark_heavy"]
 	for n in surf:
 		var sm := Depot6Merge.material("js:%s" % n) as ShaderMaterial
-		if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or sm.get_shader_parameter("base_tex") == null:
-			fails.append("js:%s is not a surface_wear material" % n)
+		if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or sm.get_shader_parameter("base_tex") != null:
+			fails.append("js:%s is not a tile-free surface_wear material (#616)" % n)
 	for n in ["sheet_galvanized", "sheet_galvanized_light", "grating_deck", "grating_deck_heavy"]:
 		var sm := Depot6Merge.material("ps1:%s" % n) as ShaderMaterial
-		if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or float(sm.get_shader_parameter("rust_strength")) <= 0.0:
+		if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or float(sm.get_shader_parameter("sf_rust")) <= 0.0:
 			fails.append("ps1:%s is not a surface_wear material with rust" % n)
 	if fails.is_empty():
 		print("DEPOT6WEAR OK")

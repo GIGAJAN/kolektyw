@@ -205,6 +205,10 @@ func finish(parent: Node3D, range_end: float, margin: float, cast_shadow := true
 			cmi.visibility_range_end_margin = margin
 		cmi.set_meta("tris", cm["tris"])
 		node.add_child(cmi)
+		if cm.has("frame"):  # #616: rolling_wear paints the model as ONE object: its world box + seed as instance uniforms (zone node sits at the origin)
+			var wb: AABB = cmi.transform * (cm["frame"] as AABB)
+			cmi.set_instance_shader_parameter("obj_lo_seed", Vector4(wb.position.x, wb.position.y, wb.position.z, Depot6Merge.frame_seed(cm["pos"])))
+			cmi.set_instance_shader_parameter("obj_hi_tag", Vector4(wb.end.x, wb.end.y, wb.end.z, 0.0))
 		meshes += 1
 		tris += int(cm["tris"])
 	for ln in lamp_nodes:

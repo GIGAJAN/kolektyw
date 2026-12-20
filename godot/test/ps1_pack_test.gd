@@ -62,11 +62,11 @@ func _initialize() -> void:
 			return _fail("%s.png differs from a fresh bake (run tools/bake_ps1_pack.gd)" % name)
 		if bool(e.get("shaderWear", false)):  # #588: calm tile + surface_wear shader; light / heavy are only the `wear` number
 			var sm := load("res://materials/ps1/%s.tres" % name) as ShaderMaterial
-			if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or sm.get_shader_parameter("base_tex") == null or sm.get_shader_parameter("noise_tex") == null:
+			if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or sm.get_shader_parameter("base_tex") != null or sm.get_shader_parameter("fam") == null:
 				return _fail("%s.tres must be a surface_wear ShaderMaterial (run tools/bake_ps1_pack.gd)" % name)
-			if absf(float(sm.get_shader_parameter("tile_m")) - float(e["metres"])) > 0.001 or absf(float(sm.get_shader_parameter("wear")) - wear) > 0.001:
-				return _fail("%s.tres tile_m / wear do not match ps1_pack.json" % name)
-			if float(sm.get_shader_parameter("rust_strength")) <= 0.0 and kind == "grating_deck":
+			if absf(float(sm.get_shader_parameter("wear")) - wear) > 0.001:
+				return _fail("%s.tres wear does not match ps1_pack.json" % name)
+			if float(sm.get_shader_parameter("sf_rust")) <= 0.0 and kind == "grating_deck":
 				return _fail("%s.tres has no rust layer: the rust now comes from the shader" % name)
 			continue
 		var mat := load("res://materials/ps1/%s.tres" % name) as StandardMaterial3D

@@ -1,31 +1,32 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://shaders/js_ground_wear.gdshader" id="1_sh"]
-[ext_resource type="Texture2D" path="res://materials/js/tex/js_grass_dark.png" id="2_tex"]
-[ext_resource type="Texture2D" path="res://materials/layers/tex/layer_noise.png" id="3_noise"]
 
-; Outdoor ground (#587): calm tile + wear by world position. Baked by tools/bake_js_ground.gd.
+; Outdoor ground (#587, whole-object #616): drawn in the shader from the world position and the shape of the piece, no texture. Baked by tools/bake_js_ground.gd.
 [resource]
 shader = ExtResource("1_sh")
-shader_parameter/base_tex = ExtResource("2_tex")
-shader_parameter/noise_tex = ExtResource("3_noise")
-shader_parameter/tile_m = 4.0
-shader_parameter/texels_per_m = 40.0
-shader_parameter/macro_scale = 13.0
-shader_parameter/macro_amount = 0.12
-shader_parameter/macro_warm = 0.03
-shader_parameter/patch_scale = 7.0
-shader_parameter/speckle = 0.06
-shader_parameter/speckle_chance = 0.12
-shader_parameter/blade_strength = 1.0
-shader_parameter/blade_density = 0.2
-shader_parameter/blade_len = 4.0
-shader_parameter/blade_scale = 5.0
+shader_parameter/kind = 4
 shader_parameter/seed = 6.0
-shader_parameter/dark_strength = 1.0
-shader_parameter/dark_amount = 0.2
-shader_parameter/light_strength = 1.0
-shader_parameter/light_amount = 0.2
-shader_parameter/bare_strength = 0.7
-shader_parameter/bare_color = Color(0.356863, 0.329412, 0.262745, 1)
-shader_parameter/bare_threshold = 0.7
+shader_parameter/macro_amount = 0.12
+shader_parameter/base_col = Color(0.219608, 0.239216, 0.180392, 1)
+shader_parameter/dirt_col = Color(0.356863, 0.329412, 0.262745, 1)
+shader_parameter/mud_col = Color(0.168627, 0.145098, 0.125490, 1)
+shader_parameter/weed_col = Color(0.219608, 0.239216, 0.180392, 1)
+shader_parameter/fade_col = Color(0.372549, 0.364706, 0.337255, 1)
+shader_parameter/gr_seam_w = 3.4
+shader_parameter/gr_seam_jit = 0.45
+shader_parameter/gr_croc_base = 0.04
+shader_parameter/gr_croc_track = 0.65
+shader_parameter/gr_croc_edge = 0.55
+shader_parameter/gr_croc_seam = 0.3
+shader_parameter/gr_patch_chance = 0.55
+shader_parameter/gr_hole_chance = 0.3
+shader_parameter/gr_tar_chance = 0.22
+shader_parameter/gr_oil_chance = 0.24
+shader_parameter/gr_wet_thr = 0.7
+shader_parameter/gr_fade_thr = 0.64
+shader_parameter/gr_crumble_w = 0.6
+shader_parameter/gr_weed = 0.4
+shader_parameter/gr_ballast_sink = 0.7
+shader_parameter/gr_ballast_oil = 0.3
+shader_parameter/gr_thin_w = 1.8

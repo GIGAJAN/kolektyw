@@ -88,8 +88,13 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 # to a material name for each of them; test/test_depot6_materials.gd fails on a repeated embedded texture that is not listed.
 static func _retex(mat: Material) -> Material:
 	var sm := mat as StandardMaterial3D
-	if sm == null or sm.albedo_texture == null:
+	if sm != null and sm.albedo_texture == null:  # flat-coloured facade (modelled bricks): "oldFlat" colour hex -> wear material (#616)
+		var fl: Variant = Depot6Merge._d6().get("oldFlat", {}).get(sm.albedo_color.to_html(false))
+		return _sooty(Depot6Merge.material(String(fl))) if fl != null else mat
+	if sm == null:
 		return mat
+	if sm.albedo_texture != null and Depot6Merge._d6().get("oldFacadePics", []).has(sm.albedo_texture.resource_path.get_file()):
+		return _facade_material(sm)
 	var tp := sm.albedo_texture.resource_path
 	var to: Variant = null
 	if tp.begins_with("res://materials/tex/"):
@@ -99,6 +104,24 @@ static func _retex(mat: Material) -> Material:
 	if to == null:
 		return mat
 	return _sooty(Depot6Merge.material(String(to)))
+
+static var _facade_cache := {}  # picture path -> its old_facade material (one per picture)
+
+# A baked facade picture (data "oldFacadePics") becomes a picture-mask material: the picture sampled once, brick texels replaced by the
+# procedural brick of the whole building, every number copied from the sooty wall_wear brick material (shaders/old_facade.gdshader).
+static func _facade_material(sm: StandardMaterial3D) -> Material:
+	var key := sm.albedo_texture.resource_path
+	if not _facade_cache.has(key):
+		var src := _sooty(Depot6Merge.material("js:js_brick_red")) as ShaderMaterial
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/old_facade.gdshader") as Shader
+		for u in m.shader.get_shader_uniform_list():
+			var nm := String(u["name"])
+			if src.get_shader_parameter(nm) != null:
+				m.set_shader_parameter(nm, src.get_shader_parameter(nm))
+		m.set_shader_parameter("pic", sm.albedo_texture)
+		_facade_cache[key] = m
+	return _facade_cache[key]
 
 static var _sooty_cache := {}  # wall material -> its sootier copy for the old buildings (one shared copy per material, #603)
 
@@ -118,7 +141,7 @@ static func _sooty(mat: Material) -> Material:
 # True for a wall_wear material (it reads UV2 = wall top, building seed).
 static func _is_wall(mat: Material) -> bool:
 	var sh := (mat as ShaderMaterial).shader if mat is ShaderMaterial else null
-	return sh != null and sh.resource_path.ends_with("wall_wear.gdshader")
+	return sh != null and (sh.resource_path.ends_with("wall_wear.gdshader") or sh.resource_path.ends_with("old_facade.gdshader"))
 
 # The glb is ~1100 small meshes: far too many draw calls. All of them go into ONE mesh with one surface per material,
 # already turned and stretched (xf), the mesh node sits at the body's centre `pos` (Godot measures the distance switch to the node's origin). Returns the number of surfaces (= draw calls). The glb's own nodes are freed by the caller.
@@ -153,10 +176,13 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 		for ch in n.get_children():
 			stack.append([ch, local])
 	var mesh := ArrayMesh.new()
+	var wall_top := -1e9  # top of the WALL surfaces only: the roof and chimney must not push the 'top of the object' above the eaves
 	var seed01 := float(absi(String(parent.name).hash()) % 1000) / 1000.0  # one tone shift per old building (wall_wear reads it from UV2.y)
 	for mat in order:
 		if _is_wall(mat):  # brick / plaster of the old models: wall_wear gets the wall top and the building seed per vertex (#601)
 			var arr := (tools[mat] as SurfaceTool).commit_to_arrays()
+			for v in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				wall_top = maxf(wall_top, v.y)
 			var u2 := PackedVector2Array()
 			u2.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 			u2.fill(Vector2(0.0, seed01))  # top y 0 = the shader takes the top of the frame below
@@ -175,7 +201,7 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 	mi.visibility_range_end_margin = float(st_cfg["margin"])
 	parent.add_child(mi)
 	# #616: wall_wear shapes its dirt by the box of the WHOLE building: world AABB + seed as instance uniforms (these meshes have no CUSTOM2/3)
-	var wb := (parent.global_transform if parent.is_inside_tree() else parent.transform) * mi.transform * AABB(lo, hi - lo)
+	var wb := (parent.global_transform if parent.is_inside_tree() else parent.transform) * mi.transform * AABB(lo, Vector3(hi.x, wall_top if wall_top > lo.y else hi.y, hi.z) - lo)
 	mi.set_instance_shader_parameter("obj_lo_seed", Vector4(wb.position.x, wb.position.y, wb.position.z, seed01))
 	mi.set_instance_shader_parameter("obj_hi_tag", Vector4(wb.end.x, wb.end.y, wb.end.z, 0.0))
 	return mesh.get_surface_count()

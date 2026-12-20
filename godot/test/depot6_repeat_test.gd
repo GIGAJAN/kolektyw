@@ -5,7 +5,8 @@
 # Metrics run on luminance after a 4x4 box filter (kills dither):
 #   fine   : 64x64 px windows (32 for shifts < 1.6 m), shifts 1..20 m step 0.1 m (coarse 0.2 m = 1 px), median over positions of the normalized cross-correlation, worst shift
 #   coarse : image shrunk 8x (5 px/m), 32x32 windows, shifts 7..20 m, same score (median)
-#   seam   : mean |L(x)-L(x-1)| at each known mesh join column/row / median of that over all columns/rows
+#   seam   : the surface is rendered twice, in pieces and as one piece; mean |difference| at the joins and overall must stay <= 0.01
+#            (the old join-edge ratio is still printed, for information). Control: a material reading model-space VERTEX gives 0.11 = FAIL.
 # CALIBRATION on 616-whole-object-textures before the texture stages (software GL, 2400 px wide, ~15 s):
 #   grid / macro = highest 2D autocorrelation (FFT, whole image, high-passed) at any lag 1..20 m / 7..20 m, limit 0.30 each
 #   asphalt: roads use the same ground:map material (ground_wear) as rendered here; wall 0.20/0.20, floor 0.13/0.12, asphalt 0.03/0.04, fence 0.55/0.56, wagon 0.98/0.99
@@ -36,7 +37,11 @@ const LENVAR_MIN := 0.03
 const BOTTOM_MIN := 0.20
 const TOP_MIN := 0.08
 const DETAIL_CV_MIN := 0.28
-const SEAM_MAX := 1.35
+# Brick bond: the mortar joints dominate the high-pass energy evenly by nature, so the per-cell detail CV of even a well-weathered
+# wall stays near 0.19 (#616 conductor decision); the bond's own regularity is policed by fine / grid / joints. Today's tiled wall: 0.057.
+const DETAIL_CV_MIN_SCENE := {"hall_wall": 0.15, "wagon_side": 0.15}  # wagon boards: same reason as the brick joints
+const SEAM_MAX := 1.35  # old join-edge ratio: printed for information only
+const TWIN_MAX := 0.01  # mean luminance difference (0..1) between the pieces render and the one-piece render
 const MIN_STD := 0.004  # flat windows carry no pattern: skip them
 
 var _out := "user://repeat"
@@ -51,6 +56,9 @@ func _initialize() -> void:
 	if args.size() > 0:
 		_out = args[0]
 	DirAccess.make_dir_recursive_absolute(_out)
+	# A saved game would make the Places autoload load its place into the same 3D world and cover the test scenes (#616 review).
+	root.get_node("Places").set("autostart", false)
+	root.get_node("Menu").queue_free()
 	_run()
 
 func _run() -> void:
@@ -69,8 +77,18 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	for s in scenes:
 		var img: Image = await _render(s)
+		# Seam twin: the same surface as ONE piece. A whole-object pattern draws the same pixels either way, so any difference
+		# at a join is a seam (#616 conductor decision; replaces the old seam ratio, which tripped on any crack or slab joint
+		# that happened to land on a join). Wagons are separate objects by design: no twin.
+		var twin: Image = null
+		if s["n"] != "wagon_side":
+			var s1: Dictionary = s.duplicate()
+			s1["px"] = 1
+			s1["py"] = 1
+			s1["n"] = String(s["n"]) + "_whole"
+			twin = await _render(s1)
 		var t1 := Time.get_ticks_msec()
-		_analyse(s, img)
+		_analyse(s, img, twin)
 		print("  (%s: render %d ms, analyse %d ms)" % [s["n"], t1 - t0, Time.get_ticks_msec() - t1])
 		t0 = Time.get_ticks_msec()
 	if _fails.is_empty():
@@ -304,17 +322,22 @@ func _seam(l: PackedFloat32Array, W: int, H: int, joints: Array, vertical: bool)
 			worst = maxf(worst, stat[i] / med)
 	return worst
 
-func _analyse(s: Dictionary, img: Image) -> void:
+func _analyse(s: Dictionary, img: Image, twin: Image = null) -> void:
 	var W := img.get_width()
 	var H := img.get_height()
 	var l := _lum(img)
 	var lim := Image.create_from_data(W, H, false, Image.FORMAT_L8, _to_bytes(l))
 	lim.save_png("%s/%s_lum.png" % [_out, s["n"]])
-	var fine := _repeat(l, W, H, float(PPM), 64, 1.0, 20.0, 0.1, 2)
-	var small := _shrink(l, W, H, 8)
+	# Vertical surfaces: the rule REQUIRES the same height layering on every object (dirt from the ground, soot at the top, belts),
+	# so the repeat metrics look at what is left after removing each row's mean (#616 conductor decision); structure and seams
+	# still read the raw image. Tiles and identical objects keep their repeat in the residual (today's wagons: still 0.99).
+	var lr := _row_residual(l, W, H) if s["v"] == "wall" else l
+	var fine := _repeat(lr, W, H, float(PPM), 64, 1.0, 20.0, 0.1, 2)
+	var small := _shrink(lr, W, H, 8)
 	var coarse := _repeat(small, W / 8, H / 8, PPM / 8.0, 32, 7.0, 20.0, 0.2, 1)
-	var g1 := _grid(_shrink(l, W, H, 4), W / 4, H / 4, PPM / 4.0, 1.0, 20.0)
-	var g2 := _grid(small, W / 8, H / 8, PPM / 8.0, 7.0, 20.0)
+	var vert: bool = s["v"] == "wall"
+	var g1 := _grid(_shrink(lr, W, H, 4), W / 4, H / 4, PPM / 4.0, 1.0, 20.0, vert)
+	var g2 := _grid(small, W / 8, H / 8, PPM / 8.0, 7.0, 20.0, vert)
 	var l10 := _shrink(l, W, H, 4)
 	var st := _structure(l10, W / 4, H / 4, PPM / 4.0, s["v"] == "wall")
 	print("                joints x %.2f y %.2f | length-var %.3f bottom %.3f top %.3f detail-CV %.3f" % st)
@@ -328,7 +351,8 @@ func _analyse(s: Dictionary, img: Image) -> void:
 	var sx := _seam(l, W, H, jx, true) if not jx.is_empty() else 0.0
 	var sy := _seam(l, W, H, jy, false) if not jy.is_empty() else 0.0
 	var seam := maxf(sx, sy)
-	print("%-15s fine %.2f @%.2fm  coarse %.2f @%.2fm  seam %.2f (x %.2f y %.2f)" % [s["n"], fine[0], fine[1], coarse[0], coarse[1], seam, sx, sy])
+	var tw := _twin(l, _lum(twin), W, H, jx, jy) if twin != null else [0.0, 0.0]
+	print("%-15s fine %.2f @%.2fm  coarse %.2f @%.2fm  join-edge ratio %.2f (info)  twin diff at joins %.4f, overall %.4f" % [s["n"], fine[0], fine[1], coarse[0], coarse[1], seam, tw[0], tw[1]])
 	print("                grid %.2f @(%.1f,%.1f)m  macro-grid %.2f @(%.1f,%.1f)m" % [g1[0], g1[1], g1[2], g2[0], g2[1], g2[2]])
 	if g1[0] > GRID_MAX:
 		_fails.append("%s: grid ACF %.2f at (%.1f, %.1f) m (> %.2f)" % [s["n"], g1[0], g1[1], g1[2], GRID_MAX])
@@ -338,8 +362,42 @@ func _analyse(s: Dictionary, img: Image) -> void:
 		_fails.append("%s: fine repeat NCC %.2f at %.2f m (> %.2f)" % [s["n"], fine[0], fine[1], FINE_MAX])
 	if coarse[0] > COARSE_MAX:
 		_fails.append("%s: coarse repeat NCC %.2f at %.2f m (> %.2f)" % [s["n"], coarse[0], coarse[1], COARSE_MAX])
-	if seam > SEAM_MAX:
-		_fails.append("%s: seam ratio %.2f (> %.2f)" % [s["n"], seam, SEAM_MAX])
+	if tw[0] > TWIN_MAX or tw[1] > TWIN_MAX:
+		_fails.append("%s: seam, pieces differ from the whole object by %.4f at joins / %.4f overall (> %.4f)" % [s["n"], tw[0], tw[1], TWIN_MAX])
+
+# Mean |pieces - whole| in a 5 px band around each join, and over the whole image.
+func _twin(a: PackedFloat32Array, b: PackedFloat32Array, W: int, H: int, jx: Array, jy: Array) -> Array:
+	var tot := 0.0
+	for i in W * H:
+		tot += absf(a[i] - b[i])
+	var band := 0.0
+	var n := 0
+	for j in jx:
+		for x in range(maxi(int(j) - 2, 0), mini(int(j) + 3, W)):
+			for y in H:
+				band += absf(a[y * W + x] - b[y * W + x])
+				n += 1
+	for j in jy:
+		for y in range(maxi(int(j) - 2, 0), mini(int(j) + 3, H)):
+			for x in W:
+				band += absf(a[y * W + x] - b[y * W + x])
+				n += 1
+	return [band / maxi(n, 1), tot / (W * H)]
+
+func _row_residual(l: PackedFloat32Array, W: int, H: int) -> PackedFloat32Array:
+	var out := l.duplicate()
+	var g := 0.0
+	for v in l:
+		g += v
+	g /= maxf(l.size(), 1.0)
+	for y in H:
+		var m := 0.0
+		for x in W:
+			m += l[y * W + x]
+		m /= W
+		for x in W:
+			out[y * W + x] = l[y * W + x] - m + g
+	return out
 
 # ---- grid metric: 2D autocorrelation of the whole image (FFT) ---------------------------------------------------------------------------
 func _fft(re: PackedFloat32Array, im: PackedFloat32Array, off: int, st: int, n: int, inv: bool) -> void:
@@ -415,7 +473,9 @@ func _hp(l: PackedFloat32Array, W: int, H: int, r: int) -> PackedFloat32Array:
 
 # Highest autocorrelation (lag 0 = 1) at any lag 1..d_max m long, any direction. High-passed (own 1 m box mean removed) so a blotch's own width is not a "repeat".
 # Lags are only trusted where the two copies still overlap by >= 40 %. Returns [score, dx m, dy m].
-func _grid(l: PackedFloat32Array, W: int, H: int, ppm: float, d_min: float, d_max: float) -> Array:
+# along_only (vertical surfaces): only lags with >= d_min metres ALONG the object count; a stack of belts or courses up the height is
+# real construction, a repeat along the length is the bug (#616 conductor decision).
+func _grid(l: PackedFloat32Array, W: int, H: int, ppm: float, d_min: float, d_max: float, along_only := false) -> Array:
 	var hp := _hp(l, W, H, maxi(int(ppm * 0.5), 1))
 	var P := 1
 	while P < W * 2:
@@ -450,6 +510,8 @@ func _grid(l: PackedFloat32Array, W: int, H: int, ppm: float, d_min: float, d_ma
 		for dx in range(-mini(lmax, W - 1), mini(lmax, W - 1) + 1):
 			var len_m := sqrt(float(dx * dx + dy * dy)) / ppm
 			if len_m < d_min or len_m > d_max:
+				continue
+			if along_only and absf(dx / ppm) < d_min:
 				continue
 			var ov := float(W - absi(dx)) * float(H - dy) / float(W * H)
 			if ov < 0.4:
@@ -621,8 +683,9 @@ func _check_structure(s: Dictionary, st: Array) -> void:
 			_fails.append("%s: bottom band not darker than middle %.3f (< %.3f)" % [n, st[3], BOTTOM_MIN])
 		if st[4] < TOP_MIN:
 			_fails.append("%s: top band not different from middle %.3f (< %.3f)" % [n, st[4], TOP_MIN])
-	if st[5] < DETAIL_CV_MIN:
-		_fails.append("%s: fine detail is the same everywhere, CV %.3f (< %.3f)" % [n, st[5], DETAIL_CV_MIN])
+	var cv_min: float = DETAIL_CV_MIN_SCENE.get(n, DETAIL_CV_MIN)
+	if st[5] < cv_min:
+		_fails.append("%s: fine detail is the same everywhere, CV %.3f (< %.3f)" % [n, st[5], cv_min])
 
 func _to_bytes(l: PackedFloat32Array) -> PackedByteArray:
 	var b := PackedByteArray()
