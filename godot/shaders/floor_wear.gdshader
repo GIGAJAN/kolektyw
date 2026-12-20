@@ -131,8 +131,8 @@ void fragment() {
 		pm = 1.0 - step(1.0, d);
 		prim = (1.0 - step(1.0, d)) * step(0.86, d);
 		vec3 pcol = fl_base.rgb * (0.75 + 0.2 * op_vn(sp / 0.3, S + 45.0));
-		alb = mix(alb, pcol, pm);
-		alb = mix(alb, fl_tar.rgb, prim * 0.8);
+		alb = mix(alb, pcol, pm * 0.7);
+		alb = mix(alb, fl_tar.rgb, prim * 0.5);
 	}
 
 	// dust drifts and soot (character map R), mottled, not even
@@ -151,13 +151,13 @@ void fragment() {
 		float r = (0.3 + 0.18 * op_hash(bc.id, S + 62.0)) * min(bsz.x, bsz.y);
 		vec2 q = (sp - dc0) / vec2(r * (0.8 + 0.6 * op_hash(bc.id, S + 63.0)), r);
 		float d = length(q) + (op_fbm(sp / 0.9, S + 64.0) - 0.5) * 0.7;
-		damp = 1.0 - step(1.0, d);
+		damp = op_q(clamp((1.0 - d) * 3.0, 0.0, 1.0), sp, S + 67.0);
 		tide = step(1.0, d) * (1.0 - step(1.1 + 0.08 * op_hash(sp * texels_per_m, S + 65.0), d));
-		damp *= step(0.18, op_vn(sp / 0.25, S + 66.0)); // mottled, not a flat stamp
+		damp *= 0.7 + 0.3 * op_vn(sp / 0.3, S + 66.0); // mottled, not a flat stamp
 	}
-	alb = mix(alb, fl_damp.rgb * 0.9, damp * damp_str * 0.8);
-	alb *= 1.0 - damp * 0.18;
-	alb = mix(alb, fl_dust.rgb, tide * 0.55);
+	alb = mix(alb, fl_damp.rgb * 0.7, damp * damp_str * 0.6);
+	alb *= 1.0 - damp * 0.2;
+	alb = mix(alb, fl_dust.rgb, tide * 0.35);
 	rough -= damp * 0.15;
 
 	// oil soaked in: big ragged stains on the lanes (where locos stand) plus wherever the place map says oil
@@ -174,7 +174,7 @@ void fragment() {
 		oil = max(oil, clamp((1.0 - d) * 2.2, 0.0, 1.0));
 	}
 	oil = max(oil, ch.g * op_char_str * smoothstep(0.38, 0.55, op_fbm(sp / 1.5, S + 72.0)));
-	oil = op_q(oil, sp, S + 73.0) * (0.55 + 0.45 * step(0.3, op_vn(sp / 0.35, S + 74.0)));
+	oil = op_q(oil, sp, S + 73.0) * (0.7 + 0.3 * op_vn(sp / 0.35, S + 74.0));
 	alb = mix(alb, fl_oil.rgb * (0.8 + 0.5 * op_vn(sp / 0.5, S + 75.0)), oil * oil_str * min(W, 1.3));
 	rough -= oil * 0.2;
 
@@ -188,7 +188,11 @@ void fragment() {
 
 	// joints: hairline, sawn, or open and filled with tar (per bay)
 	float jt = op_hash(bc.id, S + 90.0);
-	float j = bc.joint;
+	// the row joints (long, along x) are cut / open only in some bays and run out in others: broken lines, not a grid
+	float jy = min(p.y - bc.lo.y, bc.hi.y - p.y);
+	float jxx = min(p.x - bc.lo.x, bc.hi.x - p.x);
+	float yon = step(0.3, op_vn(vec2(p.x / 2.6, bc.id.y * 3.0), S + 95.0)) * step(op_hash(bc.id, S + 94.0), 0.55); // row joints silt up and show only in stretches
+	float j = yon > 0.5 ? min(jxx, jy) : jxx;
 	if (jt < tar_joint) {
 		float wd = (1.2 + 2.0 * op_vn(vec2(along / 0.9, across / 0.9), S + 91.0)) * t1;
 		if (j < wd) alb = mix(alb, fl_tar.rgb * (0.9 + 0.2 * op_hash(sp * texels_per_m, S + 92.0)), 0.9);
