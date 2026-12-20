@@ -121,6 +121,7 @@ void fragment() {
 
 	// damp and dirt rising from the ground
 	vec3 gd = c.side ? op_ground(c) : vec3(0.0);
+	gd.y *= 1.0 - 0.5 * roofed; // indoors the damp is weaker
 	float dn = op_vn(c.sp / 0.5, c.salt + 170.0);
 	alb = mix(alb, op_damp_col.rgb, gd.y * op_damp_str * W * (0.45 + 0.55 * step(0.35, dn)));
 	alb = mix(alb, op_soot_col.rgb, gd.x * op_grime_str * W);
@@ -129,11 +130,18 @@ void fragment() {
 	alb = mix(alb, op_oil_col.rgb, oil * 0.7 * step(0.35, op_vn(c.sp / 0.6, c.salt + 171.0)));
 
 	// soot under the top and above windows; more where the place map says so
-	float sm = (c.side ? op_soot(c) : 0.0) * op_soot_str * (1.0 + ch.r * op_char_str * 1.5);
+	float sm = (c.side ? op_soot(c) : 0.0) * op_soot_str * (1.0 + ch.r * op_char_str * 1.5) * (1.0 - 0.7 * roofed); // no sky soot indoors
 	float ls;
 	float sill = op_win(c, ls);
 	alb = mix(alb, op_soot_col.rgb, clamp(sm + ls * op_win_soot, 0.0, 0.85) * W);
 
+	// indoors: scuffs where hands and shoulders rub (0.8-1.6 m), a dirty run along the floor, and the mop line
+	if (c.side && roofed > 0.0 && op_scuff > 0.0) {
+		float hs = smoothstep(0.7, 0.95, c.h) * (1.0 - smoothstep(1.4, 1.7, c.h));
+		float nz = op_fbm(vec2(c.sp.x / 1.3, c.sp.y / 0.5), c.salt + 180.0);
+		float scuff = op_q(hs * smoothstep(0.5, 0.75, nz) + (1.0 - smoothstep(0.1, 0.3, c.h)) * 0.6 * (0.5 + 0.5 * nz), c.sp, c.salt + 181.0);
+		alb = mix(alb, op_soot_col.rgb, scuff * op_scuff * roofed);
+	}
 	// rain: from the top and under the sills; brick streaks are soot, concrete rusts
 	vec3 rcol = kind == 2 ? op_rust_col.rgb : mix(op_soot_col.rgb, op_rust_col.rgb, 0.2);
 	float rn = max(op_rain(c), sill) * (1.0 - 0.85 * roofed);
