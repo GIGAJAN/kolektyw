@@ -316,10 +316,14 @@ func _analyse(s: Dictionary, img: Image) -> void:
 	var l := _lum(img)
 	var lim := Image.create_from_data(W, H, false, Image.FORMAT_L8, _to_bytes(l))
 	lim.save_png("%s/%s_lum.png" % [_out, s["n"]])
-	var fine := _repeat(l, W, H, float(PPM), 64, 1.0, 20.0, 0.1, 2)
-	var small := _shrink(l, W, H, 8)
+	# Vertical surfaces: the rule REQUIRES the same height layering on every object (dirt from the ground, soot at the top, belts),
+	# so the repeat metrics look at what is left after removing each row's mean (#616 conductor decision); structure and seams
+	# still read the raw image. Tiles and identical objects keep their repeat in the residual (today's wagons: still 0.99).
+	var lr := _row_residual(l, W, H) if s["v"] == "wall" else l
+	var fine := _repeat(lr, W, H, float(PPM), 64, 1.0, 20.0, 0.1, 2)
+	var small := _shrink(lr, W, H, 8)
 	var coarse := _repeat(small, W / 8, H / 8, PPM / 8.0, 32, 7.0, 20.0, 0.2, 1)
-	var g1 := _grid(_shrink(l, W, H, 4), W / 4, H / 4, PPM / 4.0, 1.0, 20.0)
+	var g1 := _grid(_shrink(lr, W, H, 4), W / 4, H / 4, PPM / 4.0, 1.0, 20.0)
 	var g2 := _grid(small, W / 8, H / 8, PPM / 8.0, 7.0, 20.0)
 	var l10 := _shrink(l, W, H, 4)
 	var st := _structure(l10, W / 4, H / 4, PPM / 4.0, s["v"] == "wall")
@@ -346,6 +350,21 @@ func _analyse(s: Dictionary, img: Image) -> void:
 		_fails.append("%s: coarse repeat NCC %.2f at %.2f m (> %.2f)" % [s["n"], coarse[0], coarse[1], COARSE_MAX])
 	if seam > SEAM_MAX:
 		_fails.append("%s: seam ratio %.2f (> %.2f)" % [s["n"], seam, SEAM_MAX])
+
+func _row_residual(l: PackedFloat32Array, W: int, H: int) -> PackedFloat32Array:
+	var out := l.duplicate()
+	var g := 0.0
+	for v in l:
+		g += v
+	g /= maxf(l.size(), 1.0)
+	for y in H:
+		var m := 0.0
+		for x in W:
+			m += l[y * W + x]
+		m /= W
+		for x in W:
+			out[y * W + x] = l[y * W + x] - m + g
+	return out
 
 # ---- grid metric: 2D autocorrelation of the whole image (FFT) ---------------------------------------------------------------------------
 func _fft(re: PackedFloat32Array, im: PackedFloat32Array, off: int, st: int, n: int, inv: bool) -> void:
