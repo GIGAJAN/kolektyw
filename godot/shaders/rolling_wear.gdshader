@@ -365,6 +365,12 @@ void fragment() {
 	float gr = (op_grime_h * 1.5) * (0.6 + 0.8 * op_fbm(vec2(c.sp.x / 2.2, 1.5), ps + 430.0));
 	vec2 gd = vec2(op_q(1.0 - smoothstep(0.0, gr, cd.h), c.sp, ps + 431.0), 0.0);
 	alb = dirty(alb, op_soot_col.rgb, gd.x * op_grime_str * W * sv);
+	// the foot: sill and frame grime splashed up by the wheels (ragged top, 0.2-0.5 m), brake dust thrown up around the bogies, oil at the axle boxes
+	float fh = (0.2 + 0.3 * op_fbm(vec2(c.sp.x / 0.8, 7.5), ps + 432.0)) * (1.0 + 0.5 * bog);
+	float foot_m = op_q(1.0 - smoothstep(fh * 0.4, fh, c.h), c.sp, ps + 433.0);
+	alb = dirty(alb, mix(op_soot_col.rgb, op_oil_col.rgb, 0.4), foot_m * 0.85 * W);
+	alb = dirty(alb, bare_col.rgb * 0.7, op_q(1.0 - smoothstep(fh, fh * 1.8, c.h), c.sp, ps + 434.0) * bog * 0.5 * W);
+	alb = mix(alb, op_oil_col.rgb, step(0.55, op_vn(c.sp / vec2(0.3, 0.12), ps + 435.0)) * bog * (1.0 - smoothstep(0.1, 0.5, c.h)) * 0.7 * W);
 	float oil = ch.g * op_char_str * (1.0 - smoothstep(0.1, 0.9, c.h));
 	alb = mix(alb, op_oil_col.rgb, oil * 0.6 * step(0.4, op_vn(c.sp / 0.7, ps + 377.0)));
 
