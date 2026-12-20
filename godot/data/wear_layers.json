@@ -574,7 +574,9 @@
    "opOilCol": "SOOT",
    "sfObjtone": 0.05,
    "sfDetail": 0.9,
-   "sfFoot": 0.3
+   "sfFoot": 0.3,
+   "opBrickSteps": 0.0,
+   "opBjAmp": 0.5
   },
   "kinds": {
    "js_concrete": {
@@ -590,8 +592,8 @@
      0.28
     ],
     "rowrand": 1.0,
-    "sfAmount": 0.14,
-    "sfScale": 1.3,
+    "sfAmount": 0.08,
+    "sfScale": 2.2,
     "sfJoint": 0.4,
     "sfTonevar": 0.06,
     "sfRepl": 0.09,
@@ -601,10 +603,11 @@
     "sfStain": 1.0,
     "sfChip": 0.16,
     "opRainStr": 0.3,
-    "sfGrain": 1.7,
+    "sfGrain": 0.8,
     "opDust": 0.04,
     "opGrimeStr": 0.9,
-    "sfFoot": 0.35
+    "sfFoot": 0.35,
+    "opBigAmount": 0.12
    },
    "js_concrete_dark": {
     "fam": 0,
@@ -619,8 +622,8 @@
      0.28
     ],
     "rowrand": 1.0,
-    "sfAmount": 0.14,
-    "sfScale": 1.3,
+    "sfAmount": 0.08,
+    "sfScale": 2.2,
     "sfJoint": 0.45,
     "sfTonevar": 0.06,
     "sfRepl": 0.09,
@@ -630,8 +633,9 @@
     "sfStain": 1.0,
     "sfChip": 0.16,
     "opDust": 0.04,
-    "sfGrain": 1.7,
-    "opGrimeStr": 0.9
+    "sfGrain": 0.8,
+    "opGrimeStr": 0.9,
+    "opBigAmount": 0.12
    },
    "js_plaster": {
     "fam": 1,
@@ -676,7 +680,9 @@
     "opRainChance": 0.4,
     "opRainStr": 0.4,
     "opDust": 0.04,
-    "sfGrain": 1.5
+    "sfGrain": 1.5,
+    "opBrickSteps": 1.0,
+    "opBjAmp": 1.0
    },
    "js_wood": {
     "fam": 3,
@@ -684,19 +690,20 @@
     "lift": 1.1,
     "c1": "FENCE_GREY",
     "cell": [
-     2.4,
-     0.15
+     2.6,
+     0.28
     ],
     "jit": [
-     0.55,
-     0.45
+     0.8,
+     0.85
     ],
     "rowrand": 1.0,
-    "sfTonevar": 0.09,
+    "sfTonevar": 0.07,
     "sfStreak": 1.0,
     "sfRainRust": 0.1,
     "opDust": 0.08,
-    "opGrimeStr": 0.7
+    "opGrimeStr": 0.7,
+    "opBigAmount": 0.12
    },
    "js_wood_dark": {
     "fam": 3,
@@ -704,19 +711,20 @@
     "lift": 1.1,
     "c1": "FENCE_GREY",
     "cell": [
-     2.4,
-     0.15
+     2.6,
+     0.28
     ],
     "jit": [
-     0.55,
-     0.45
+     0.8,
+     0.85
     ],
     "rowrand": 1.0,
-    "sfTonevar": 0.09,
+    "sfTonevar": 0.07,
     "sfStreak": 1.0,
     "sfRainRust": 0.1,
     "opDust": 0.06,
-    "opGrimeStr": 0.7
+    "opGrimeStr": 0.7,
+    "opBigAmount": 0.12
    },
    "js_steel_dark": {
     "fam": 4,
@@ -725,18 +733,18 @@
     "c1": "FELT_GREY",
     "c2": "RUST_BRIGHT",
     "cell": [
-     1.3,
-     2.4
+     2.2,
+     1.6
     ],
     "jit": [
      0.3,
      0.2
     ],
     "rowrand": 0.0,
-    "sfAmount": 0.1,
-    "sfScale": 1.0,
+    "sfAmount": 0.05,
+    "sfScale": 2.0,
     "sfJoint": 0.65,
-    "sfTonevar": 0.1,
+    "sfTonevar": 0.12,
     "sfRepl": 0.1,
     "sfRivet": 1.0,
     "sfRust": 0.9,
@@ -745,7 +753,8 @@
     "sfPatch": 0.0,
     "opDust": 0.06,
     "opSootStr": 0.3,
-    "sfGrain": 0.6
+    "sfGrain": 0.6,
+    "opBigAmount": 0.12
    },
    "js_loco_green": {
     "fam": 4,
@@ -754,18 +763,18 @@
     "c1": "OIL_GREEN_DARK",
     "c2": "RUST_BRIGHT",
     "cell": [
-     1.2,
-     2.4
+     2.2,
+     1.6
     ],
     "jit": [
      0.3,
      0.2
     ],
     "rowrand": 0.0,
-    "sfAmount": 0.07,
-    "sfScale": 1.2,
+    "sfAmount": 0.05,
+    "sfScale": 2.0,
     "sfJoint": 0.65,
-    "sfTonevar": 0.06,
+    "sfTonevar": 0.12,
     "sfRepl": 0.1,
     "sfRivet": 1.0,
     "sfRust": 0.9,
@@ -775,7 +784,8 @@
     "sfPatch": 0.0,
     "opDust": 0.12,
     "opSootStr": 0.8,
-    "sfGrain": 0.6
+    "sfGrain": 0.6,
+    "opBigAmount": 0.12
    },
    "js_wagon_red": {
     "fam": 4,
@@ -815,25 +825,26 @@
     "c1": "RUST_BRIGHT",
     "c2": "RUST_BRIGHT",
     "cell": [
-     1.2,
-     2.4
+     2.2,
+     1.6
     ],
     "jit": [
      0.3,
      0.2
     ],
     "rowrand": 0.0,
-    "sfAmount": 0.15,
-    "sfScale": 1.1,
+    "sfAmount": 0.05,
+    "sfScale": 2.0,
     "sfJoint": 0.65,
-    "sfTonevar": 0.1,
+    "sfTonevar": 0.12,
     "sfRepl": 0.1,
     "sfRivet": 1.0,
     "sfRust": 0.7,
     "sfStreak": 0.6,
     "sfRainRust": 0.7,
     "opDust": 0.05,
-    "sfGrain": 0.6
+    "sfGrain": 0.6,
+    "opBigAmount": 0.12
    },
    "js_tar": {
     "fam": 8,
@@ -864,7 +875,9 @@
     "c2": "RUST_BRIGHT",
     "opDust": 0.03,
     "sfRainRust": 1.0,
-    "opRainStr": 0.5
+    "opRainStr": 0.5,
+    "c1": "OXIDE_RED",
+    "opBigAmount": 0.1
    },
    "sheet_galvanized": {
     "fam": 7,
@@ -896,8 +909,8 @@
    "grating_deck": {
     "fam": 6,
     "c0": "FENCE_GREY",
-    "lift": 1.0,
-    "c1": "FENCE_GREY",
+    "lift": 1.15,
+    "c1": "STEEL_DARK",
     "c2": "TAR",
     "cell": [
      1.0,
@@ -911,7 +924,8 @@
     "sfTonevar": 0.1,
     "sfRust": 1.0,
     "opDust": 0.04,
-    "opGrimeStr": 0.5
+    "opGrimeStr": 0.5,
+    "sfDetail": 0.0
    }
   }
  },
