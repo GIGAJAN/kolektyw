@@ -5,7 +5,7 @@
 ; Hall floor (#616): whole-object procedural, no texture. Baked by tools/bake_js_ground.gd.
 [resource]
 shader = ExtResource("1_sh")
-shader_parameter/wear = 1.6
+shader_parameter/wear = 1.25
 shader_parameter/texels_per_m = 40.0
 shader_parameter/fl_base = Color(0.372549, 0.364706, 0.337255, 1)
 shader_parameter/fl_new = Color(0.560784, 0.552941, 0.517647, 1)

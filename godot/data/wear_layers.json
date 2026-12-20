@@ -238,9 +238,9 @@
   "_comment": "Hall floor (#488, #616): godot/shaders/floor_wear.gdshader draws the whole hall floor in the shader (no texture, no tile): irregular bays and joints, worn lanes along the long axis, oil stains, damp with tide rings, pothole repairs, long cracks, dirt along the walls. Written into materials/js/js_floor*.tres by tools/bake_js_ground.gd. Sizes in metres; strengths are the max mix; colours are Palette names; wearByStep scales the dirt per grime step.",
   "texelsPerM": 40.0,
   "wearByStep": {
-   "_light": 0.5,
+   "_light": 0.8,
    "": 1.0,
-   "_heavy": 1.6
+   "_heavy": 1.25
   },
   "flBase": "CONCRETE_DARK",
   "flNew": "CONCRETE",
