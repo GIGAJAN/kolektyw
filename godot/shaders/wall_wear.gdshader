@@ -33,7 +33,7 @@ uniform float board_line = 0.05;
 uniform float panel_line = 0.09;
 uniform float board_skip = 0.2;
 uniform float tie_str = 0.35;
-uniform float lime_thr = 0.7;      // limewash flakes: threshold on the slow pattern (higher = less) and strength
+uniform float lime_thr = 0.6;      // limewash flakes: threshold on the slow pattern (higher = less) and strength
 uniform float lime_amount = 0.75;
 
 void vertex() {
@@ -100,7 +100,7 @@ void fragment() {
 	alb *= (1.0 + bs * 2.0 * building_tone) * vec3(1.0 + bs * 2.0 * building_warm, 1.0, 1.0 - bs * 2.0 * building_warm);
 
 	// big lighter / darker areas along the whole length (very low frequency, scaled to the object)
-	float bg = op_big(c);
+	float bg = c.side ? op_big(c) : 0.0;
 	alb *= (1.0 + bg * op_big_amount * W) * vec3(1.0 + bg * 0.04, 1.0, 1.0 - bg * 0.04);
 
 	// repair patches: cement smears (brick still showing through here and there) and patches of faded paint
@@ -120,7 +120,7 @@ void fragment() {
 	float roofed = ch.a * op_char_str;
 
 	// damp and dirt rising from the ground
-	vec3 gd = op_ground(c);
+	vec3 gd = c.side ? op_ground(c) : vec3(0.0);
 	float dn = op_vn(c.sp / 0.5, c.salt + 170.0);
 	alb = mix(alb, op_damp_col.rgb, gd.y * op_damp_str * W * (0.45 + 0.55 * step(0.35, dn)));
 	alb = mix(alb, op_soot_col.rgb, gd.x * op_grime_str * W);
@@ -129,7 +129,7 @@ void fragment() {
 	alb = mix(alb, op_oil_col.rgb, oil * 0.7 * step(0.35, op_vn(c.sp / 0.6, c.salt + 171.0)));
 
 	// soot under the top and above windows; more where the place map says so
-	float sm = op_soot(c) * op_soot_str * (1.0 + ch.r * op_char_str * 1.5);
+	float sm = (c.side ? op_soot(c) : 0.0) * op_soot_str * (1.0 + ch.r * op_char_str * 1.5);
 	float ls;
 	float sill = op_win(c, ls);
 	alb = mix(alb, op_soot_col.rgb, clamp(sm + ls * op_win_soot, 0.0, 0.85) * W);
@@ -140,7 +140,7 @@ void fragment() {
 	alb = mix(alb, rcol, rn * op_rain_str * W);
 
 	// corners, cracks
-	alb = mix(alb, mix(op_soot_col.rgb, op_rust_col.rgb, 0.5), op_edge(c) * op_edge_str * W);
+	alb = mix(alb, mix(op_soot_col.rgb, op_rust_col.rgb, 0.5), (c.side ? op_edge(c) : 0.0) * op_edge_str * W);
 	float ck = op_crack(c);
 	alb *= 1.0 - step(0.9, ck) * op_crack_str * 0.6 * near_k;
 	alb *= 1.0 + step(0.4, ck) * (1.0 - step(0.9, ck)) * 0.06;
