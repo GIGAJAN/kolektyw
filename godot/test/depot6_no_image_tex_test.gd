@@ -17,7 +17,6 @@ const ALLOW := {
 	"res://materials/rolling/boxWagon": "the same lettering and graffiti, cleaned of the old picture's planks, door and rust (tools/bake_boxwagon_letters.gd)",
 	"res://materials/foliage/bush_atlas.png": "bush and weed sprites: every card is its own picture, nothing is a surface fill",
 	"res://props/fp_arms/": "first-person arms of the player, not a map surface",
-	"res://materials/layers/tex/layer_noise.png": "generated noise LUT that wear_layers reads for its stains (no picture of anything)",
 }
 # "<shader file>:<parameter>" (a trailing * = any parameter starting so) -> why the texture is allowed there: masks and data maps only,
 # the colour always comes from the procedural shader.

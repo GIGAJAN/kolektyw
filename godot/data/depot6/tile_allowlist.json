@@ -1,7 +1,5 @@
 {
   "_comment": "Justified exceptions for test/depot6_tile_seams_test.gd (#601). textures: base name of a PNG -> which checks it may fail (join / grid / blotch), each with the reason. A line that BREAKS the rhythm at the wrap is never allowed. skipPrefixes: textures that are not tiles (one-off pictures, atlases).",
   "skipPrefixes": ["res://materials/obj/"],
-  "textures": {
-    "layer_noise": {"blotch": "a noise lookup for the wear shaders, not a picture: its blotches are the point"}
-  }
+  "textures": {}
 }

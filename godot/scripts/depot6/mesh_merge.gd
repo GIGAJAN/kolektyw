@@ -35,11 +35,17 @@ var _obj: Array = []  # stack of [lo, hi, seed, tag, registry id]
 static var _reg_lo := PackedVector3Array()
 static var _reg_hi := PackedVector3Array()
 static var _reg_seed := PackedFloat32Array()
+static var _reg_grew := {}  # roots whose box unify() widened
 static var _reg_root: Array[int] = []  # after unify(): the id whose frame every member uses
 static var _reg_key := {}
 static var _unified := false
 var _piece_lo := Vector3.ZERO
 var _piece_hi := Vector3.ZERO
+var _piece_id := -1
+var _fc_id := -2  # cache of the last object's per-triangle frame data (see _tri)
+var _fc_tag := 0.0
+var _fc0 := PackedFloat32Array()
+var _fc1 := PackedFloat32Array()  # registry id of the current loose piece, registered once on its first triangle (not per triangle: build time)
 
 # Start an object: every shape emitted until end_object() shares this frame (nesting allowed, the innermost wins).
 func begin_object(lo: Vector3, hi: Vector3, seed := -1.0, tag := 0.0) -> void:
@@ -72,6 +78,7 @@ static func reset_registry() -> void:
 	_reg_lo = PackedVector3Array()
 	_reg_hi = PackedVector3Array()
 	_reg_seed = PackedFloat32Array()
+	_reg_grew = {}
 	_reg_root = []
 	_reg_key = {}
 	_unified = false
@@ -101,10 +108,15 @@ static func unify() -> void:
 		var k := int(String(g).get_slice("|", 0))
 		var a1 := (k + 1) % 3
 		var a2 := (k + 2) % 3
+		# sweep along a1: sorted by lo, a pair can only touch while the next lo is within the current hi (+5 cm); O(n log n) not O(n^2)
+		ids.sort_custom(func(p: int, q: int) -> bool: return _reg_lo[p][a1] < _reg_lo[q][a1])
 		for x in ids.size():
+			var i: int = ids[x]
+			var reach: float = _reg_hi[i][a1] + 0.05
 			for y in range(x + 1, ids.size()):
-				var i: int = ids[x]
 				var j: int = ids[y]
+				if _reg_lo[j][a1] > reach:
+					break
 				var g1 := maxf(_reg_lo[i][a1], _reg_lo[j][a1]) - minf(_reg_hi[i][a1], _reg_hi[j][a1])  # < 0: overlap
 				var g2 := maxf(_reg_lo[i][a2], _reg_lo[j][a2]) - minf(_reg_hi[i][a2], _reg_hi[j][a2])
 				if g1 <= 0.05 and g2 <= 0.05 and (g1 < -0.1 or g2 < -0.1):
@@ -116,6 +128,7 @@ static func unify() -> void:
 	for i in _reg_lo.size():
 		var r := _find(i)
 		if r != i:
+			_reg_grew[r] = true
 			_reg_lo[r] = _reg_lo[r].min(_reg_lo[i])
 			_reg_hi[r] = _reg_hi[r].max(_reg_hi[i])
 	_unified = true
@@ -363,13 +376,29 @@ func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3, uvp := 
 	var oids: PackedInt32Array = b["oid"]
 	oids.append(oid)  # one per triangle
 	b["oid"] = oids
-	if fseed < 0.0:
-		fseed = frame_seed((flo + fhi) * 0.5)
 	if oid < 0:  # a loose piece is an object of its own, so unify() can join it to its neighbours
-		oids[oids.size() - 1] = _register(flo, fhi, fseed)
-	for _i in 3:
-		f0.append_array([flo.x, flo.y, flo.z, fseed])
-		f1.append_array([fhi.x, fhi.y, fhi.z, ftag])
+		if _piece_id < 0:
+			if fseed < 0.0:
+				fseed = frame_seed((flo + fhi) * 0.5)
+			_piece_id = _register(flo, fhi, fseed)
+		oid = _piece_id
+		oids[oids.size() - 1] = oid
+	# the three vertices' frame data, built once per object and copied natively (per-triangle Array temporaries doubled the build time)
+	if oid != _fc_id or ftag != _fc_tag:
+		if oid >= 0:  # the registry's values: near-equal frames merged by key get one exact value (the seam test compares exactly)
+			flo = _reg_lo[oid]
+			fhi = _reg_hi[oid]
+			fseed = _reg_seed[oid]
+		elif fseed < 0.0:
+			fseed = frame_seed((flo + fhi) * 0.5)
+		var a0 := PackedFloat32Array([flo.x, flo.y, flo.z, fseed])
+		var a1 := PackedFloat32Array([fhi.x, fhi.y, fhi.z, ftag])
+		_fc0 = a0 + a0 + a0
+		_fc1 = a1 + a1 + a1
+		_fc_id = oid
+		_fc_tag = ftag
+	f0.append_array(_fc0)
+	f1.append_array(_fc1)
 	if b.has("rd"):
 		var rd: PackedFloat32Array = b["rd"]
 		var lv: PackedVector2Array = b["lv"]
@@ -403,6 +432,7 @@ func _grow(b: Dictionary, lo: Vector3, hi: Vector3) -> void:
 	hi = Vector3(maxf(l0.x, hi.x), maxf(l0.y, hi.y), maxf(l0.z, hi.z))
 	_piece_lo = lo  # every shape calls _grow before its triangles: this is the fallback object frame
 	_piece_hi = hi
+	_piece_id = -1
 	var l: Vector3 = b["lo"]
 	var h: Vector3 = b["hi"]
 	b["lo"] = Vector3(minf(l.x, lo.x), minf(l.y, lo.y), minf(l.z, lo.z))
@@ -670,6 +700,8 @@ static func _apply_unified(b: Dictionary) -> void:
 		if id < 0:
 			continue
 		var r := _find(id)
+		if r == id and not _reg_grew.has(r):  # untouched by unify(): _tri already wrote the registry's frame
+			continue
 		var lo := _reg_lo[r]
 		var hi := _reg_hi[r]
 		var sd := _reg_seed[r]
