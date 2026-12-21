@@ -132,6 +132,7 @@ func _build_crate(at: Dictionary) -> void:
 	_mesh(_crate, dark, "woodDark")
 	_mesh(_crate, steel, "rust")
 	var sign := Label3D.new()
+	sign.name = "CrateSign"   # not one of the wall signs (depot6_wall_details_test counts those)
 	sign.text = "DEPOZYT"
 	sign.font_size = 40
 	sign.outline_size = 0
