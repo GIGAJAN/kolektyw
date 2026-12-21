@@ -1,3 +1,5 @@
 # Godot port: editor cache and exported builds (see docs/GODOT_PORTING.md)
 godot/.godot/
 godot/build/
+# Local worker run log written by .claude/hooks/report_gate.py (#656)
+.claude/logs/
