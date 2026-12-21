@@ -12,7 +12,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const FL := 1.2      # wagon floor above the rail top
 const HW := 1.58     # half width of the body (= the old door rails' outer face)
 const HB := HW - 0.05
-const LEAF := Vector4(-0.95, FL + 0.1, 0.95, FL + 2.3)  # z0, y0, z1, y1
+const LEAF := Vector4(-0.95, FL + 0.1, 0.95, FL + 2.75)  # z0, y0, z1, y1
 const RAIL_Z := Vector2(-2.9, 1.0)  # the rails run on past the opening on the side the leaf slides to (-z), as the old ones did
 const LETTERS := "res://materials/rolling/%s_letters.png"  # tools/bake_boxwagon_letters.gd
 
@@ -62,9 +62,9 @@ static func add(mesh: ArrayMesh, sides: Dictionary, base: ShaderMaterial) -> voi
 	m.set_shader_parameter("albedo_color", pal["OXIDE_RED"])
 	m.set_shader_parameter("steel_col", pal["STEEL_DARK"])
 	m.set_shader_parameter("door_box", LEAF)
-	m.set_shader_parameter("door_band_y", 1.1)
+	m.set_shader_parameter("door_band_y", 1.33)
 	m.set_shader_parameter("door_handle", Vector2(0.75, FL + 1.1))
-	m.set_shader_parameter("door_rail", Vector3(RAIL_Z.x, RAIL_Z.y, FL + 2.35))
+	m.set_shader_parameter("door_rail", Vector3(RAIL_Z.x, RAIL_Z.y, FL + 2.8))
 	m.set_shader_parameter("door_shoe_z", 0.7)
 	if sides.has(-1.0):
 		m.set_shader_parameter("decal_tex", letters(sides[-1.0]["tex"]))
@@ -80,12 +80,12 @@ static func add(mesh: ArrayMesh, sides: Dictionary, base: ShaderMaterial) -> voi
 		# hardware (UV < 0 = painted as steel): leaf edge stiles, top and bottom rail, two roller hangers, locking bar + lever, guide shoes
 		_box(st, sg, -0.98, -0.92, HB, HW, LEAF.y, LEAF.w, {})
 		_box(st, sg, 0.92, 0.98, HB, HW, LEAF.y, LEAF.w, {})
-		_box(st, sg, RAIL_Z.x, RAIL_Z.y, HB, HW - 0.005, FL + 2.35, FL + 2.43, {})
+		_box(st, sg, RAIL_Z.x, RAIL_Z.y, HB, HW - 0.005, FL + 2.8, FL + 2.88, {})
 		_box(st, sg, RAIL_Z.x, RAIL_Z.y, HB, HW - 0.02, FL + 0.02, FL + 0.08, {})
 		for hz in [-0.7, 0.7]:
-			_box(st, sg, hz - 0.07, hz + 0.07, HW - 0.035, HW, FL + 2.3, FL + 2.45, {})
+			_box(st, sg, hz - 0.07, hz + 0.07, HW - 0.035, HW, FL + 2.75, FL + 2.9, {})
 			_box(st, sg, hz - 0.06, hz + 0.06, HW - 0.03, HW, FL + 0.01, FL + 0.13, {})
-		_box(st, sg, 0.86, 0.90, HW - 0.02, HW, FL + 0.2, FL + 2.2, {})
+		_box(st, sg, 0.86, 0.90, HW - 0.02, HW, FL + 0.2, FL + 2.65, {})
 		_box(st, sg, 0.61, 0.86, HW - 0.015, HW, FL + 1.08, FL + 1.13, {})
 	st.commit(mesh)
 
