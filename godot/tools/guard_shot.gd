@@ -3,7 +3,8 @@
 # Saves the overview (front row: one pose each, back row: the four variants walking), then optionally the
 # close-up of kaban's face and torch and the variants view. "perf" instead loads ONE walking kaban and
 # prints its draw calls and triangles (one PERF line, like tools/shot.gd). views= names the camera of each
-# picture (see GuardViewer.view: poses, closeup, variants, side:<state>); the default is the three above.
+# picture (see GuardViewer.view: poses, closeup, variants, side:<state>, cuff, dog); the default is the three above.
+# Add --fixed-fps 60 before -s to get the same poses on every run (for before / after pictures).
 extends SceneTree
 
 var _viewer: Node
@@ -15,6 +16,7 @@ var _step := 0
 var _wait := 60
 
 func _initialize() -> void:
+	seed(1)   # the sway of each guard is random: fix it, so two runs show the same poses
 	var a := Array(OS.get_cmdline_user_args())
 	if "perf" in a:
 		_perf = true

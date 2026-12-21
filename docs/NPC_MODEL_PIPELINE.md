@@ -39,3 +39,7 @@ Autor modeli: **Noze-w-zupie** (@Noze-w-zupie). Przy wątpliwościach co do wygl
 Przy przenosinach te postacie przenosimy **1:1 z kodu** (pudełka → `BoxMesh`, walce → `CylinderMesh`, kolory z `Palette`),
 a nie podmieniamy na gotowe paczki. Gotowe postacie i ręce (np. „Characters PSX”, „PSX Survivor Hands”
 z `docs/GODOT_ASSET_CANDIDATES.md`) wchodzą tylko po wspólnej decyzji i jeśli pasują do tego wzoru.
+
+Postać budujemy z prostych brył, a potem sklejamy je w jedną siatkę na każdą ruchomą część, z kolorami zapisanymi
+w siatce (`GuardGfx.merge_parts`, #594): dzięki temu gra rysuje ją dużo taniej. Część, którą coś później przesuwa,
+chowa albo przełącza, musi zostać osobno. Postać ma też limit odległości rysowania (60 m + 5 m z `shells.json`, `streaming`).

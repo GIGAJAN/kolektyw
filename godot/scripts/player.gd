@@ -230,7 +230,7 @@ func _setup_hands() -> void:
 	var fill := OmniLight3D.new()
 	fill.omni_range = 1.1
 	fill.light_energy = 0.25
-	fill.light_color = Color("#ffd98a")
+	fill.light_color = Palette.TORCH_BULB
 	fill.light_specular = 0.0
 	fill.light_cull_mask = HANDS_LAYER
 	fill.layers = HANDS_LAYER

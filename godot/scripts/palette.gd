@@ -207,3 +207,11 @@ static func material(material_name: String) -> StandardMaterial3D:
 # A colour stored as a plain 0xRRGGBB number in godot/data/*.json (net.json PLAYER_COLOURS): the one place that may turn a number into a colour.
 static func from_rgb_int(rgb: int) -> Color:
 	return Color.hex((rgb << 8) | 0xff)
+
+# Cable runs (cable_run.gd, #644); also in MOODBOARD section 2.
+const CORD_ORANGE := Color("#d9792b")  # Orange sheath of the extension cord (cable_run.gd)
+const PHONE_GREY := Color("#7d8086")  # Grey sheath of the telephone cable (cable_run.gd)
+const CABLE_BLACK := Color("#1c1c1c")  # Black sheath of the copper and aluminium power cables (also the fallback) (cable_run.gd)
+const COAX_CREAM := Color("#e6e3d6")  # Off-white sheath of the coax cable (cable_run.gd)
+const LEAD_GREY := Color("#55585a")  # Dull lead sheath of the lead-covered cable (cable_run.gd)
+const PLASTER_GROOVE := Color("#332c24")  # Dark channel cut in the plaster behind a torn-out cable (cable_run.gd)
