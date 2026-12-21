@@ -103,7 +103,7 @@ Zmiana planu z 2026-12-12, po sprawdzeniu, jak to robią studia (źródła na do
 - `raid_vehicle.gd`: Łada z odpryskami lakieru i rdzą na progach, rower z rdzą na ramie.
 
 #### Decyzja 2026-12-14: obiekty w halach mają własny arkusz (#499)
-Przedmioty w halach depot 6 (beczki, regały, stoły, wózki podwozi, lewarki, kompresor i reszta) dostają **po jednym narysowanym kawałku jednego wspólnego arkusza tekstury** (`materials/obj/hall_props.png`, styl PS1: napis „OLEJ”, rdza od dołu, przetarcia tam, gdzie łapie ręka). Dotyczy tylko takich przedmiotów: ściany dalej mają kafelki, a to zastępuje zasadę „bez tekstur na całą bryłę” **tylko dla przedmiotów**. Szczegóły: `PS1_TEXTURES.md`, „Object sheets (#499)”.
+Przedmioty w halach depot 6 (beczki, regały, stoły, wózki podwozi, lewarki, kompresor i reszta) miały wspólny arkusz tekstury `hall_props.png`. **Od #616 nie ma żadnego obrazka:** każdy przedmiot rysuje shader `prop_wear.gdshader` jako całość (deski i listwy skrzynek, żebra beczek, szuflady i klamki szafek, szablonowe napisy jako bloki, rdza od podłogi, przetarcia tam, gdzie łapie ręka). Szczegóły: `PS1_TEXTURES.md`, „Hall props”.
 
 ## Jak sprawdzamy (każdy PR)
 1. Zrzut ekranu **przed i po** z tego samego miejsca (`godot/tools/shot.gd`, menu: `menu_shot.gd`), wrzucony do PR.

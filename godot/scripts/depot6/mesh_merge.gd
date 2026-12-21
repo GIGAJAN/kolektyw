@@ -176,11 +176,8 @@ static func material(colour: String) -> Material:
 		var rm := _rolling_material(colour.trim_prefix("roll:"))
 		_materials[colour] = rm
 		return rm
-	if colour.begins_with("obj:"):  # hall props atlas (#499): UV-mapped, same wear shader
-		var om := load("res://materials/obj/%s.tres" % colour.trim_prefix("obj:")) as Material
-		if om == null:
-			push_error("Depot6Merge: no obj material '%s'" % colour)
-			return material("CONCRETE")
+	if colour.begins_with("obj:"):  # hall props (#499, #616): drawn whole-object by shaders/prop_wear.gdshader, no image
+		var om := ObjSheets.material()
 		_materials[colour] = om
 		return om
 	if colour.begins_with("ps1:"):  # PS1 texture pack (#472): shared world-triplanar material, no UVs needed
@@ -307,13 +304,16 @@ func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 		if colour.begins_with("roof:") or colour.begins_with("shed:"):  # roof / shed shaders read the rect in CUSTOM0 and the slope heights in UV2
 			b["rd"] = PackedFloat32Array()
 			b["lv"] = PackedVector2Array()
-		if colour.begins_with("obj:"):  # atlas props (#499): this bucket only takes geometry with UVs
+		if colour.begins_with("obj:"):  # hall props (#499, #616): UV = place on the part face, CUSTOM0 = part index + face size
 			b["uv"] = PackedVector2Array()
+			b["pf"] = PackedFloat32Array()
 		_b[key] = b
 	return b
 
 # One triangle; the winding is fixed here so every caller only has to give the OUTWARD normal (Godot: front face = clockwise).
-# uvp/uvq/uvr: only for "obj:" buckets (#499); they follow their vertex when the winding swap happens.
+# uvp/uvq/uvr: only for "obj:" buckets (#499); they follow their vertex when the winding swap happens. The face data
+# (part index, width m, height m, wrap) comes from obj_face, set by prism_uv / extrude_uv before each face.
+var obj_face := Vector4()
 func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3, uvp := Vector2.INF, uvq := Vector2.INF, uvr := Vector2.INF) -> void:
 	if (q - p).cross(r - p).dot(n) > 0.0:
 		var t := q
@@ -329,6 +329,9 @@ func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3, uvp := 
 		uvs.append(uvp)
 		uvs.append(uvq)
 		uvs.append(uvr)
+		var pf: PackedFloat32Array = b["pf"]
+		for _i in 3:
+			pf.append_array([obj_face.x, obj_face.y, obj_face.z, obj_face.w])
 	var v: PackedVector3Array = b["v"]
 	var nn: PackedVector3Array = b["n"]
 	v.append(p)
@@ -446,19 +449,14 @@ func prism(pts: PackedVector2Array, y0: float, y1: float, colour: String) -> voi
 		if y0 > 0.001:
 			_tri(b, Vector3(pts[0].x, y0, pts[0].y), Vector3(pts[i].x, y0, pts[i].y), Vector3(pts[i + 1].x, y0, pts[i + 1].y), Vector3.DOWN)
 
-# Atlas pixel size (data/obj_sheets.json), for turning region rects into UVs.
-static var _atlas_px := 0.0
+# Place on a part face (#616: no atlas any more): the UV is t itself, 0..1 across the face; the part rides in CUSTOM0.
+static func region_uv(_part: int, t: Vector2) -> Vector2:
+	return t
 
-# Region pixel rect + t (0..1 inside the region) -> UV. Half-pixel inset so nearest filtering never bleeds a neighbour region in.
-static func region_uv(rect: Rect2, t: Vector2) -> Vector2:
-	if _atlas_px == 0.0:
-		_atlas_px = float(GameData.load_data("obj_sheets")["size"])
-	return (rect.position + Vector2(0.5, 0.5) + t * (rect.size - Vector2.ONE)) / _atlas_px
-
-# prism() with atlas UVs (#499). `colour` must be "obj:<atlas>". sides: one Rect2 per footprint edge (or one for all);
-# top: region of the top (and bottom) face, planar along `along`. wrap: cylinders, the picture runs once round the drum.
-# Picture rules: v = 0 at the top edge, 1 at the floor; u grows toward the viewer's right (never mirrored).
-func prism_uv(pts: PackedVector2Array, y0: float, y1: float, colour: String, sides: Array, top: Rect2, along: Vector2, wrap := false) -> void:
+# prism() for hall props (#499, #616). `colour` must be "obj:<name>". sides: one part index per footprint edge (or one for all);
+# top: part index of the top (and bottom) face, planar along `along`. wrap: cylinders, u runs once round the drum.
+# Face rules: v = 0 at the top edge, 1 at the floor; u grows toward the viewer's right (never mirrored).
+func prism_uv(pts: PackedVector2Array, y0: float, y1: float, colour: String, sides: Array, top: int, along: Vector2, wrap := false) -> void:
 	var n := pts.size()
 	var lo := Vector2(1e9, 1e9)
 	var hi := Vector2(-1e9, -1e9)
@@ -470,6 +468,9 @@ func prism_uv(pts: PackedVector2Array, y0: float, y1: float, colour: String, sid
 	c /= n
 	var b := _bucket(colour, (lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5)
 	_grow(b, Vector3(lo.x, y0, lo.y), Vector3(hi.x, y1, hi.y))
+	var perim := 0.0
+	for i in n:
+		perim += pts[i].distance_to(pts[(i + 1) % n])
 	for i in n:
 		var p := pts[i]
 		var q := pts[(i + 1) % n]
@@ -488,7 +489,8 @@ func prism_uv(pts: PackedVector2Array, y0: float, y1: float, colour: String, sid
 		elif e.dot(Vector2(nrm2.y, -nrm2.x)) < 0.0:
 			tp = 1.0
 			tq = 0.0
-		var rect: Rect2 = sides[0] if sides.size() == 1 else sides[i]
+		var rect: int = sides[0] if sides.size() == 1 else sides[i]
+		obj_face = Vector4(rect, perim if wrap else e.length(), y1 - y0, 1.0 if wrap else 0.0)
 		var a0 := Vector3(p.x, y0, p.y)
 		var a1 := Vector3(q.x, y0, q.y)
 		var a2 := Vector3(q.x, y1, q.y)
@@ -511,6 +513,7 @@ func prism_uv(pts: PackedVector2Array, y0: float, y1: float, colour: String, sid
 		cmin = minf(cmin, p.dot(cr))
 		cmax = maxf(cmax, p.dot(cr))
 	var tuv := PackedVector2Array()
+	obj_face = Vector4(top, amax - amin, cmax - cmin, 0.0)
 	for p in pts:
 		tuv.append(region_uv(top, Vector2((p.dot(ax) - amin) / maxf(amax - amin, 1e-6), (p.dot(cr) - cmin) / maxf(cmax - cmin, 1e-6))))
 	for i in range(1, n - 1):
@@ -520,7 +523,7 @@ func prism_uv(pts: PackedVector2Array, y0: float, y1: float, colour: String, sid
 
 # extrude() with atlas UVs for wheel discs (#499): the rim wraps like a cylinder (u from the ORIGINAL point order, even when
 # extrude() reverses the list for winding), the two caps show `cap` planar on the profile plane.
-func extrude_uv(profile: PackedVector2Array, axis: String, a0: float, a1: float, colour: String, tread: Rect2, cap: Rect2) -> void:
+func extrude_uv(profile: PackedVector2Array, axis: String, a0: float, a1: float, colour: String, tread: int, cap: int) -> void:
 	var pts := profile
 	var idx: Array[int] = []
 	for i in pts.size():
@@ -551,6 +554,10 @@ func extrude_uv(profile: PackedVector2Array, axis: String, a0: float, a1: float,
 		_grow(b, Vector3(a0, lo.y, lo.x), Vector3(a1, hi.y, hi.x))
 	else:
 		_grow(b, Vector3(lo.x, lo.y, a0), Vector3(hi.x, hi.y, a1))
+	var perim := 0.0
+	for i in n:
+		perim += pts[i].distance_to(pts[(i + 1) % n])
+	obj_face = Vector4(tread, perim, absf(a1 - a0), 1.0)
 	for i in n:
 		var p := pts[i]
 		var q := pts[(i + 1) % n]
@@ -580,6 +587,7 @@ func extrude_uv(profile: PackedVector2Array, axis: String, a0: float, a1: float,
 	var tris := Geometry2D.triangulate_polygon(pts)
 	var cap0 := Vector3(-1, 0, 0) if along_x else Vector3(0, 0, -1)
 	var span := hi - lo
+	obj_face = Vector4(cap, span.x, span.y, 0.0)
 	for k in range(0, tris.size(), 3):
 		var pp: Array[Vector2] = [pts[tris[k]], pts[tris[k + 1]], pts[tris[k + 2]]]
 		var cuv: Array[Vector2] = []
@@ -705,6 +713,9 @@ func build(parent: Node3D, range_end: float, margin: float, cast_shadow: bool) -
 		if b.has("ww"):
 			arrays[Mesh.ARRAY_CUSTOM1] = b["ww"]
 			flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+		if b.has("pf"):
+			arrays[Mesh.ARRAY_CUSTOM0] = b["pf"]
+			flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 		if b.has("rd"):
 			arrays[Mesh.ARRAY_TEX_UV2] = b["lv"]
 			arrays[Mesh.ARRAY_CUSTOM0] = b["rd"]
