@@ -14,7 +14,7 @@ const ALLOW := {
 	"res://places/depot6_old/station.glb::ImageTexture_cvsg8": "station signs (КАССА, ЗАЛ ОЖИДАНИЯ, timetable, clock, track diagram): lettering decals",
 	"res://places/depot6_old/signalBox.glb::ImageTexture_4vikd": "signal box name plate and track diagram: lettering decals (same sheet as the station)",
 	"res://places/depot6_old/guardHut.glb::ImageTexture_c2f2m": "ОХРАНА plate over the guard hut door: lettering decal",
-	"res://places/depot6_old/boxWagon": "wagon lettering decals (number, owner, stencils) over the procedural rolling_wear paint",
+	"res://materials/rolling/boxWagon": "the same lettering and graffiti, cleaned of the old picture's planks, door and rust (tools/bake_boxwagon_letters.gd)",
 	"res://materials/foliage/bush_atlas.png": "bush and weed sprites: every card is its own picture, nothing is a surface fill",
 	"res://props/fp_arms/": "first-person arms of the player, not a map surface",
 	"res://materials/layers/tex/layer_noise.png": "generated noise LUT that wear_layers reads for its stains (no picture of anything)",
