@@ -34,10 +34,15 @@ func start(builder: Node3D) -> void:
 			else:
 				rng.randomize()
 			var chance := dog_chance_override if dog_chance_override >= 0.0 else float(cfg.get("dogChance", float(GameData.load_data("dog")["DOG"]["chance"])))
+			# Guards and dogs stop being drawn past the fog, at the same distance as the map zones (#594).
+			var streaming: Dictionary = GameData.load_data("depot6/shells")["streaming"]
+			var draw_end := float(streaming["range"])
+			var draw_margin := float(streaming["margin"])
 			for i in n:
 				var g := GuardPatrol.create(list[i], cfg["tuning"], bool(cfg.get("night", true)))
 				add_child(g)
 				guards.append(g)
+				g.model.set_draw_range(draw_end, draw_margin)
 				# Only the host thinks and moves the guards (single-player counts as the host); a client will copy his position later.
 				var host := not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
 				g.drive_enabled = host
@@ -45,7 +50,9 @@ func start(builder: Node3D) -> void:
 					brains.append(GuardBrain.attach(g))
 				# Rolled for every guard, so the dice do not depend on who has a brain; only the host builds the dog.
 				if DogBrain.roll(chance, rng) and host:
-					dogs.append(DogBrain.attach(g))
+					var dog := DogBrain.attach(g)
+					dog.set_draw_range(draw_end, draw_margin)
+					dogs.append(dog)
 		else:
 			push_warning("Depot6Guards: no walkable mesh, no guards")
 	done = true

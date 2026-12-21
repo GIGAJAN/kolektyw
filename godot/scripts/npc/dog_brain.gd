@@ -121,6 +121,12 @@ func _process(_dt: float) -> void:
 	_sync_body()
 	_draw_leash()
 
+## The dog and its lead are not drawn beyond `end` metres (#594). Call after the dog is in the tree.
+func set_draw_range(end: float, margin: float) -> void:
+	model.set_draw_range(end, margin)
+	_leash.visibility_range_end = end
+	_leash.visibility_range_end_margin = margin
+
 # The body goes where the dog is (also on a client, where the dog is only put).
 func _sync_body() -> void:
 	if body != null and is_inside_tree():

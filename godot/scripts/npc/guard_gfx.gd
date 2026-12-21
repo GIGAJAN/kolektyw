@@ -8,6 +8,14 @@ extends RefCounted
 static var _mats := {}
 static var _geos := {}
 
+## Stops drawing every mesh under `node` farther than `end` metres (+ `margin` of hysteresis), with the renderer's own switch,
+## like the map zones: nothing is hidden or paused, so brains and lights keep running (#594). end 0 = no limit.
+static func set_draw_range(node: Node, end: float, margin: float) -> void:
+	for n in node.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		mi.visibility_range_end = end
+		mi.visibility_range_end_margin = margin
+
 ## One matte StandardMaterial3D per colour, shared by every guard (roughness 1, no specular shine).
 static func mat(color: Color, double_sided := false) -> StandardMaterial3D:
 	var key := color.to_html(false) + ("d" if double_sided else "")
