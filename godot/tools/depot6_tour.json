@@ -210,6 +210,56 @@
   "pitch": 5.7
  },
  {
+  "name": "hall_props_lok",
+  "pos": [
+   -63.0,
+   1.5,
+   61.4
+  ],
+  "yaw": 180.0,
+  "pitch": -18.0
+ },
+ {
+  "name": "hall_props_lok2",
+  "pos": [
+   -62.0,
+   1.5,
+   69.6
+  ],
+  "yaw": 180.0,
+  "pitch": -18.0
+ },
+ {
+  "name": "hall_props_wag",
+  "pos": [
+   -66.0,
+   1.5,
+   49.2
+  ],
+  "yaw": 180.0,
+  "pitch": -18.0
+ },
+ {
+  "name": "hall_props_wag2",
+  "pos": [
+   -77.0,
+   1.5,
+   34.8
+  ],
+  "yaw": 0.0,
+  "pitch": -20.0
+ },
+ {
+  "name": "hall_props_bogie",
+  "pos": [
+   -50.0,
+   1.4,
+   36.6
+  ],
+  "yaw": 180.0,
+  "pitch": -25.0
+ },
+ {
   "name": "out_halls_east",
   "pos": [
    -26,

@@ -1,55 +1,80 @@
-# Hall props texture atlas (#499): one picture, every object kind has its own drawn regions (PS1 style).
-# Layout and colour names live in data/obj_sheets.json; the drawing is in obj_sheets_draw.gd. Deterministic:
-# same seed, same pixels. Picture rule for every region: top of the region = top of the object face, bottom = floor,
-# u runs left to right along the face. Baked by tools/bake_obj_sheets.gd, checked by test/obj_sheets_test.gd.
+# Hall props of depot 6 (#499, whole-object since #616): no picture any more. Each PART of a prop (drum side, lid, crate, cabinet...)
+# has an index; Depot6Merge writes it per vertex (CUSTOM0) with the face size, and shaders/prop_wear.gdshader draws the part's own
+# features and the wear from the shape of the whole prop. This file turns data/obj_sheets.json "parts" into the shader's uniform
+# arrays (pattern, material class, palette colours, stencil letter count). Checked by test/obj_sheets_test.gd.
 class_name ObjSheets
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
-const PNG_PATH := "res://materials/obj/hall_props.png"
+const SHADER := "res://shaders/prop_wear.gdshader"
+const MAX_PARTS := 32
+# "draw" names in the order of the shader's part_kind numbers (see the prop_wear.gdshader header).
+const DRAWS := ["steel_plain", "wood_plain", "steel_grime", "drum_side", "drum_lid", "bench_top", "painted_steel", "shelf_upright",
+	"shelf_board", "sandbox_top", "jack_body", "pallet_top", "pallet_side", "wheel_face", "wheel_tread", "bogie_side", "trestle",
+	"cart_side", "stepladder", "trolley_side", "sandbox_side", "compressor_tank", "compressor_motor", "crate"]
+const MATS := ["paint", "steel", "wood"]
+
+static var _mat: ShaderMaterial
 
 static func config() -> Dictionary:
 	return GameData.load_data("obj_sheets")
 
-static func rect_of(e: Dictionary) -> Rect2i:
-	var r: Array = e["rect"]
-	return Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
+static func part_names(cfg: Dictionary) -> Array:
+	return (cfg["parts"] as Dictionary).keys()
 
-# Stable per-region seed (String.hash is stable across runs).
-static func region_seed(cfg: Dictionary, name: String) -> int:
-	return int(cfg["seed"]) + int(name.hash() % 100000)
+# Part index (what the mesh carries) of a part name; -1 if unknown.
+static func part_index(cfg: Dictionary, name: String) -> int:
+	return part_names(cfg).find(name)
+
+static func _palette() -> Dictionary:
+	return (load("res://scripts/palette.gd") as Script).get_script_constant_map()
 
 static func colours_of(e: Dictionary) -> Array[Color]:
-	var map: Dictionary = (load("res://scripts/palette.gd") as Script).get_script_constant_map()
+	var map := _palette()
 	var out: Array[Color] = []
 	for n in e["colours"]:
 		out.append(map[n])
 	return out
 
-static func paint_region(cfg: Dictionary, name: String) -> Image:
-	var e: Dictionary = cfg["regions"][name]
-	var r := rect_of(e)
-	var img := Image.create(r.size.x, r.size.y, false, Image.FORMAT_RGBA8)
-	ObjSheetsDraw.draw(String(e["draw"]), img, colours_of(e), region_seed(cfg, name), e)
-	return img
+# Letters of the stencil field (spaces count: they become gaps).
+static func letters(e: Dictionary) -> int:
+	return String(e.get("text", "")).length()
 
-static func paint(cfg: Dictionary) -> Image:
-	var size := int(cfg["size"])
-	var atlas := Image.create(size, size, false, Image.FORMAT_RGBA8)
-	atlas.fill(Palette.COAL)  # unused corners read as dark soot, not as a hole
-	for name in cfg["regions"]:
-		var img := paint_region(cfg, name)
-		atlas.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), rect_of(cfg["regions"][name]).position)
-	return atlas
-
-static func luminance_std(img: Image) -> float:
-	var s := 0.0
-	var s2 := 0.0
-	var n := img.get_width() * img.get_height()
-	for y in img.get_height():
-		for x in img.get_width():
-			var l := img.get_pixel(x, y).get_luminance()
-			s += l
-			s2 += l * l
-	var m := s / n
-	return sqrt(maxf(s2 / n - m * m, 0.0))
+# The one shared material of every hall prop bucket (one per zone, so draw calls stay as they were).
+static func material() -> ShaderMaterial:
+	if _mat != null:
+		return _mat
+	var cfg := config()
+	var m := ShaderMaterial.new()
+	m.shader = load(SHADER)
+	var kinds := PackedInt32Array()
+	var mats := PackedInt32Array()
+	var txt := PackedInt32Array()
+	var cs: Array[PackedColorArray] = [PackedColorArray(), PackedColorArray(), PackedColorArray()]
+	for name in part_names(cfg):
+		var e: Dictionary = cfg["parts"][name]
+		kinds.append(maxi(DRAWS.find(String(e["draw"])), 0))
+		mats.append(maxi(MATS.find(String(e.get("mat", "paint"))), 0))
+		txt.append(letters(e))
+		var cl := colours_of(e)
+		for i in 3:
+			cs[i].append(cl[mini(i, cl.size() - 1)])
+	while kinds.size() < MAX_PARTS:
+		kinds.append(0)
+		mats.append(0)
+		txt.append(0)
+		for i in 3:
+			cs[i].append(Color.BLACK)
+	m.set_shader_parameter("part_kind", kinds)
+	m.set_shader_parameter("part_mat", mats)
+	m.set_shader_parameter("part_txt", txt)
+	m.set_shader_parameter("part_c0", cs[0])
+	m.set_shader_parameter("part_c1", cs[1])
+	m.set_shader_parameter("part_c2", cs[2])
+	var pal := _palette()
+	for key in cfg["wearColours"]:
+		m.set_shader_parameter(key, pal[cfg["wearColours"][key]] as Color)
+	for key in cfg["wear"]:
+		m.set_shader_parameter(key, float(cfg["wear"][key]))
+	_mat = m
+	return m

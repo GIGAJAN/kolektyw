@@ -46,7 +46,8 @@ static func solid(zone: Depot6Zone, p: Dictionary, a0: float, a1: float, c0: flo
 	var v := at(p, a1, c1)
 	zone.collider(minf(u.x, v.x), maxf(u.x, v.x), y0, y1, minf(u.y, v.y), maxf(u.y, v.y))
 
-# Atlas props (#499): regions come from data/obj_sheets.json "hallProps" (ObjSheets regions, pixel rects).
+# Hall props (#499, #616): each piece names a PART of data/obj_sheets.json ("hallProps" says which); the part index rides in the
+# mesh and shaders/prop_wear.gdshader draws it whole-object (no image).
 const OBJ := "obj:hall_props"
 static var _sheets := {}
 
@@ -55,11 +56,14 @@ static func _cfg() -> Dictionary:
 		_sheets = GameData.load_data("obj_sheets")
 	return _sheets
 
-static func reg(name: String) -> Rect2:
-	return Rect2(ObjSheets.rect_of(_cfg()["regions"][name]))
+static func reg(name: String) -> int:
+	var i := ObjSheets.part_index(_cfg(), name)
+	if i < 0:
+		push_error("Depot6HallParts: no prop part '%s' in obj_sheets.json" % name)
+	return maxi(i, 0)
 
 # Region of one part of a prop kind ("drum", "lid").
-static func part(kind: String, key: String) -> Rect2:
+static func part(kind: String, key: String) -> int:
 	return reg(String(_cfg()["hallProps"]["kinds"][kind][key]))
 
 # Stable pick 0..n-1 from a prop's position (the same prop always looks the same).
@@ -68,37 +72,33 @@ static func pick(p: Dictionary, n: int) -> int:
 	var c := roundi(float(p["z"]) * 10.0)
 	return absi(((a * 73856093) ^ (c * 19349663)) * 1274126177 >> 7) % n
 
-# A horizontal slice of a region (f0..f1 of its width), e.g. the tank and the motor halves of the compressor picture.
-static func slice(r: Rect2, f0: float, f1: float) -> Rect2:
-	return Rect2(r.position.x + r.size.x * f0, r.position.y, r.size.x * (f1 - f0), r.size.y)
-
-static func pick_region(p: Dictionary, list_key: String) -> Rect2:
+static func pick_region(p: Dictionary, list_key: String) -> int:
 	var l: Array = _cfg()["hallProps"][list_key]
 	return reg(String(l[pick(p, l.size())]))
 
-static func drum_region(p: Dictionary) -> Rect2:
+static func drum_region(p: Dictionary) -> int:
 	var hp: Dictionary = _cfg()["hallProps"]
 	var col := String(p.get("col", STEEL))
 	if (hp["drumByColour"] as Dictionary).has(col):
 		return reg(String(hp["drumByColour"][col]))
 	return pick_region(p, "drumHash")
 
-# Textured box in the prop's own frame: long faces, end faces, top. Region names are atlas regions.
-static func abt(zone: Depot6Zone, p: Dictionary, a0: float, a1: float, c0: float, c1: float, y0: float, y1: float, long_r: Rect2, end_r: Rect2, top_r: Rect2) -> void:
+# Drawn box in the prop's own frame: long faces, end faces, top (part indices).
+static func abt(zone: Depot6Zone, p: Dictionary, a0: float, a1: float, c0: float, c1: float, y0: float, y1: float, long_r: int, end_r: int, top_r: int) -> void:
 	var pts := PackedVector2Array([at(p, a0, c0), at(p, a1, c0), at(p, a1, c1), at(p, a0, c1)])
 	var sides: Array = [long_r, end_r, long_r, end_r]  # edges 0 and 2 run along the prop's long axis
 	zone.merge.prism_uv(pts, y0, y1, OBJ, sides, top_r, Vector2(1, 0) if p.get("ax", "x") == "x" else Vector2(0, 1))
 
-# Textured standing prism (drum): the picture wraps once round, lid on top.
-static func cylt(zone: Depot6Zone, cx: float, cz: float, y0: float, y1: float, r: float, side_r: Rect2, top_r: Rect2, sides := 8) -> void:
+# Drawn standing prism (drum): u wraps once round, lid on top.
+static func cylt(zone: Depot6Zone, cx: float, cz: float, y0: float, y1: float, r: float, side_r: int, top_r: int, sides := 8) -> void:
 	var pts := PackedVector2Array()
 	for i in sides:
 		var a := TAU * i / sides
 		pts.append(Vector2(cx + cos(a) * r, cz + sin(a) * r))
 	zone.merge.prism_uv(pts, y0, y1, OBJ, [side_r], top_r, Vector2(1, 0), true)
 
-# Textured wheel disc (see disc()).
-static func disct(zone: Depot6Zone, cx: float, cy: float, cz: float, norm: String, r: float, t: float, tread_r: Rect2, cap_r: Rect2) -> void:
+# Drawn wheel disc (see disc()).
+static func disct(zone: Depot6Zone, cx: float, cy: float, cz: float, norm: String, r: float, t: float, tread_r: int, cap_r: int) -> void:
 	var prof := PackedVector2Array()
 	for i in 8:
 		var a := TAU * i / 8.0
@@ -247,11 +247,11 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 			abt(zone, p, -hl + 0.05, hl - 0.05, -hd + 0.05, hd - 0.05, fl, fl + 0.12, tg, tg, tg)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"compressor":  # air tank lying on legs plus a motor box
-			var cr := part("compressor", "tank")  # one picture: the green tank on the left, the finned motor on the right
+			var cr := part("compressor", "tank")  # the green tank on the left, the finned motor on the right
 			var cpl := part("compressor", "plain")
 			var cg := part("compressor", "grime")
-			abt(zone, p, -hl, hl - 0.3, -hd + 0.1, hd - 0.1, fl + 0.3, fl + 0.3 + d - 0.2, slice(cr, 0.0, 0.72), cpl, cpl)
-			abt(zone, p, hl - 0.3, hl, -hd + 0.05, hd - 0.05, fl + 0.1, fl + 0.7, cg, slice(cr, 0.72, 1.0), cg)
+			abt(zone, p, -hl, hl - 0.3, -hd + 0.1, hd - 0.1, fl + 0.3, fl + 0.3 + d - 0.2, cr, cpl, cpl)
+			abt(zone, p, hl - 0.3, hl, -hd + 0.05, hd - 0.05, fl + 0.1, fl + 0.7, cg, part("compressor", "motor"), cg)
 			for s in [-0.7, 0.2]:
 				abt(zone, p, s * hl - 0.04, s * hl + 0.04, -hd + 0.05, hd - 0.05, fl, fl + 0.3, cpl, cpl, cpl)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
