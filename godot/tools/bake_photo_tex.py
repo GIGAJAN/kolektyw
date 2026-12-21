@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Bakes the photo wall textures of #648: godot/textures/photo/<name>.png, 256x128 px for ONE 6 x 3 m wall (43 px/m).
 
-  python godot/tools/bake_photo_tex.py <photo folder> [<preview folder>]     (needs Pillow + numpy)
+  python godot/tools/bake_photo_tex.py <photo folder> [<preview folder>] [<wall>]     (needs Pillow + numpy)
 
 <photo folder> = a copy of the private repo kolektyw-moodboard (ZNTK/*.jpg, osiedle/*.jpg; "own/x.jpg" below finds x.jpg in
 either), plus cc0/<name>/<name>.jpg (Poly Haven, 1K colour map).
 RAW PHOTOS NEVER GO INTO THIS PUBLIC REPO, only the small results. <preview folder> gets x4 pictures of every wall before
-and after the palette cut (keep it outside the repo too).
+and after the palette cut (keep it outside the repo too). <wall> (e.g. lamperia_own) bakes only that one.
 CC0 photos, https://polyhaven.com/a/<name>: red_bricks_04, concrete_wall_006, concrete_wall_007, concrete_wall_003 (dirt shapes).
 Steps: crop + straighten -> flatten the light -> lay out the whole wall -> shrink -> dirt by height -> at most 24 palette colours.
 """
@@ -19,12 +19,12 @@ PPM = W / 6.0                  # pixels per metre
 MAX_COLOURS, DITHER = 24, 0.013  # dither: how far (OKLab lightness) the 4x4 pattern pushes a pixel
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "textures", "photo")
-# Never on a wall: figures, the eye HUD, and the bright UI / lamp colours.
-SKIP = re.compile(r"^(GUARD_(?!GREEN)|EYE_|BUM_|DOG_|FIRE|TORCH|FLASH|MERCURY|SODIUM|DAYLIGHT|GOOD_|WARNING|BRASS|TEXT_|SAFETY|NIGHT|COPPER)")
+# Never on a wall: figures, the eye HUD, cable sheaths, and the bright UI / lamp colours.
+SKIP = re.compile(r"^(GUARD_(?!GREEN)|EYE_|BUM_|DOG_|FIRE|TORCH|FLASH|MERCURY|SODIUM|DAYLIGHT|GOOD_|WARNING|BRASS|TEXT_|SAFETY|NIGHT|COPPER|CORD_|PHONE_|CABLE_|COAX_|LEAD_|PLASTER_GROOVE)")
 # Per wall: palette colours whose hue is wrong there (soot turning olive, mortar turning yellow, paint turning mustard).
-OLIVE = "DIRT|STRAW|WOOL|WALLPAPER|PAPER|MOSS|LICHEN|GRASS|DITCH|FOG_|GUARD_GREEN|GAS_|CONCRETE_MOSSY|GRID_|STEEL_DARK|COAL|FLOOR_DARK|BALLAST"
+OLIVE = "DIRT|STRAW|WOOL|WALLPAPER|PAPER|MOSS|LICHEN|GRASS|DITCH|FOG_|GUARD_GREEN|GAS_|CONCRETE_MOSSY|GRID_|STEEL_DARK|COAL|FLOOR_DARK|BALLAST|LAMPERIA_PALE"
 AVOID = {"brick_cc0": OLIVE + "|ALUMINIUM|GLASS|RUST_BRIGHT|VARNISH", "brick_own": OLIVE + "|ALUMINIUM|GLASS|RUST_BRIGHT|VARNISH",
-         "lamperia_own": "CIRCUIT|TILE_GREEN|LICHEN|CONCRETE_MOSSY|MOSS|ALUMINIUM|GLASS|WALLPAPER|WOOL|STRAW|DIRT|GUARD_GREEN|GRASS|DITCH|FOG_",
+         "lamperia_own": "CIRCUIT|LICHEN|CONCRETE_MOSSY|MOSS|ALUMINIUM|GLASS_DIRTY|WALLPAPER|WOOL|STRAW|DIRT|GUARD_GREEN|GRASS|DITCH|FOG_",
          "panel_cc0": OLIVE + "|ALUMINIUM|GLASS"}
 
 
@@ -272,9 +272,10 @@ def lamperia(root, pal, grime):
     top = grade(sharpen(resize(top, W, H), 0.9), pal["PLASTER"] * 0.94, 1.35, 1.2)
     # The oil paint keeps the unevenness of the plaster under it: the lower, more scarred part of the same wall, mirrored.
     under = lum(sharpen(resize(flatten(white[90:420, 1500:250:-1], 25, 0.0), W, H), 0.8))
-    paint = np.ones((H, W, 3)) * (0.6 * pal["OIL_GREEN_LIGHT"] + 0.4 * pal["PAINT_GREEN_FADED"])
+    paint = np.ones((H, W, 3)) * pal["LAMPERIA_PALE"]
     grain = lum(resize(np.hstack([clean, clean[:, ::-1]] * 4), W, H))
-    paint *= (1.03 + (under - under.mean()) * 2.3 + (grain - grain.mean()) * 2.0 + (noise(rng, 50, 20) - 0.5) * 0.16)[..., None]
+    shade = 0.96 + (under - under.mean()) * 2.6 + (grain - grain.mean()) * 3.5 + (noise(rng, 50, 20) - 0.5) * 0.24
+    paint *= np.minimum(shade, 1.04)[..., None]                  # nothing brighter: the palette has no paler green than the paint
 
     big = np.repeat(np.repeat(paint, S, 0), S, 1)
     bits = flakes(left) + flakes(right)
@@ -312,7 +313,7 @@ def lamperia(root, pal, grime):
             free = ~covered[yy, xx]
             big[yy[free], xx[free]] = paint[yy[free] // S, xx[free] // S] * f
         c = col[ys, xs]
-        big[ys + y, xs + x] = pal["SILICATE_LIGHT"] * 0.93 + (c - np.median(c, 0)) * 1.25
+        big[ys + y, xs + x] = pal["WHITEWASH_LIGHT"] * 0.97 + (c - np.median(c, 0)) * 1.25
         covered[ys + y, xs + x] = True
         placed += 1
     low = sharpen(resize(big, W, H), 0.35)
@@ -326,6 +327,19 @@ def lamperia(root, pal, grime):
     worn = noise(rng, 7, 5)
     line = ((rows >= edge - 1) & (rows <= edge)) & (worn > 0.27)
     a = mix(a, pal["LAMPERIA_LINE"], line * 0.85)
+    # dust and soot washed off the whitewash: it sits under the painted edge and runs down the oil paint in thin drips
+    r2 = np.random.default_rng(6481)
+    shelf = np.round(1 + 3.5 * ss(0.35, 0.8, noise(r2, 12, 200)[0]) * r2.random(W))
+    drip = ((rows > edge) & (rows <= edge + shelf)) * 0.6
+    for _ in range(34):
+        at, long, wide = r2.uniform(0, W), 5 + 42 * r2.random() ** 1.6, 1 + (r2.random() < 0.25)
+        for k in range(int(long)):
+            at += (r2.random() < 0.09) * r2.choice([-1, 1])                  # a drip wanders on uneven plaster
+            c = int(at) % W
+            fade = 0.95 * (1 - k / long) ** 0.7
+            if r2.random() < 0.9:
+                drip[edge[c] + 1 + k, c:c + (wide if k < long * 0.4 else 1)] = fade
+    a = mix(a, pal["CONCRETE_DARK"], drip * 0.8)
     # greasy band where hands and shoulders rub, soot under the ceiling, dirt splashed up from the floor
     n = 0.6 * grime + 0.4 * noise(rng, 9, 5)
     hands = ss(0.5, 0.75, n) * np.exp(-((up - 1.15) / 0.22) ** 2)
@@ -395,6 +409,7 @@ def main():
     own_strips = [strips_of(b, [l])[0] for b, l in ((own, (0, False)), (own, (n2 - 32, True)), (mended, (15, True)),
                                                     (mended, (n2 - 34, False)), (own, (4, True)))]
     print("brick courses found: cc0 %d, own %d" % (n1, n2))
+    only = sys.argv[3] if len(sys.argv) > 3 else ""
     walls = {
         "brick_cc0": brick_wall(strips_of(cc0, [(1, False), (n1 - 33, True)]), pal["MORTAR_DARK"], 0.3, pal, mould, 11,
                                 pal["BRICK_DARK"] * 1.02, 1.3, 0.75),
@@ -405,6 +420,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     allowed = {tuple((v * 255 + 0.5).astype(int)) for v in pal.values()}
     for name, a in walls.items():
+        if only and name != only:
+            continue
         px, used = palette_cut(a, pal, AVOID[name])
         path = os.path.join(OUT, name + ".png")
         Image.fromarray(px).save(path)

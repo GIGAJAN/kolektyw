@@ -115,6 +115,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#2a2926](https://placehold.co/60x30/2a2926/2a2926.png) | `#2a2926` | Tar paper (papa) on the hut roof, seams `#1e1d1b` |
 | ![#3e3e3a](https://placehold.co/60x30/3e3e3a/3e3e3a.png) | `#3e3e3a` | Worn grey asphalt of the road loop in front of the new depot's station, faded and dusty, never black (`src/raid/depot2/terrain.js`); the pavement beside it is concrete slabs `#8f8d84` with a dark kerb `#5f5d56` |
 | ![#4f6b4c](https://placehold.co/60x30/4f6b4c/4f6b4c.png) | `#4f6b4c` | Green oil-paint lamperia inside the hut, edged with a dark line `#2f4a2e` |
+| ![#9ab5a0](https://placehold.co/60x30/9ab5a0/9ab5a0.png) | `#9ab5a0` | Pale, dulled mint oil paint (`LAMPERIA_PALE`): lamperia (painted lower wall), photo textures #648; hue from our own photo zntk-11 |
 | ![#b5b1a0](https://placehold.co/60x30/b5b1a0/b5b1a0.png) | `#b5b1a0` | Dirty whitewash above the lamperia and on the hut ceiling |
 | ![#5b3a30](https://placehold.co/60x30/5b3a30/5b3a30.png) | `#5b3a30` | Worn sofa fabric in the hut (sat-flat patches `#4a2f27`) |
 | ![#8fa3b0](https://placehold.co/60x30/8fa3b0/8fa3b0.png) | `#8fa3b0` | Cold blue-grey glow of the old tube TV when it's on |
