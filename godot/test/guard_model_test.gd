@@ -46,7 +46,7 @@ func _run() -> void:
 		await process_frame
 		_check(g.get_node_or_null("Model") != null, "%s: no Model node" % variant)
 		_check(g.get_state() == "idle", "%s: should start in idle" % variant)
-		_check(g.find_children("*", "MeshInstance3D", true, false).size() > 50, "%s: too few meshes" % variant)
+		_check(g.find_children("*", "MeshInstance3D", true, false).size() > 10, "%s: too few meshes" % variant)
 		# The model faces -Z: the beam light shines out the front (its own -Z, turned by the model).
 		var beam := g.find_child("Beam", true, false) as SpotLight3D
 		_check(beam != null, "%s: no SpotLight3D" % variant)

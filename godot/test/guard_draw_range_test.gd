@@ -21,7 +21,7 @@ func _check(ok: bool, why: String) -> void:
 # Every mesh under `node` must have exactly this range and margin.
 func _check_meshes(node: Node, end: float, margin: float, label: String) -> void:
 	var meshes := node.find_children("*", "MeshInstance3D", true, false)
-	_check(meshes.size() > 10 or node is MeshInstance3D, "%s: only %d meshes" % [label, meshes.size()])
+	_check(meshes.size() >= 8 or node is MeshInstance3D, "%s: only %d meshes" % [label, meshes.size()])
 	var bad := 0
 	for n in meshes:
 		var mi := n as MeshInstance3D

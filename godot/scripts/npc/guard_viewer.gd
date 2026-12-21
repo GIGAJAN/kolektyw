@@ -73,15 +73,20 @@ func _environment() -> void:
 	ground.material_override = Palette.material("concrete_dark")
 	add_child(ground)
 
-## Places the camera: "poses" (default), "closeup", "variants", "side" or "side:<state>", "single".
+## Places the camera: "poses" (default), "closeup", "variants", "side" or "side:<state>", "single",
+## "cuff" (the cuffing guard as the caught player sees him), "dog" (four dogs: idle, sniff, lie, run).
 func view(mode: String) -> void:
+	if mode == "dog":
+		_dog_view()
+		return
 	# The variants row is behind the pose row: hide the front row for its own picture.
 	for key in guards:
 		var shown := true
 		if mode == "variants":
 			shown = key.begins_with("walk_")
-		elif mode.begins_with("side:") or mode == "closeup":
-			shown = key == (mode.substr(5) if mode != "closeup" else "shine_torch")   # alone, so nobody stands in the way
+		elif mode.begins_with("side:") or mode == "closeup" or mode == "cuff":
+			var only := {"closeup": "shine_torch", "cuff": "cuff"}
+			shown = key == only.get(mode, mode.substr(5))   # alone, so nobody stands in the way
 		(guards[key] as Node3D).visible = shown
 	if mode.begins_with("side:"):
 		var side_guard := guards[mode.substr(5)] as Node3D
@@ -93,6 +98,10 @@ func view(mode: String) -> void:
 			var g := guards.get("shine_torch") as Node3D
 			camera.position = g.position + Vector3(0.5, 1.68, 1.55)
 			camera.look_at(g.position + Vector3(-0.1, 1.5, 0.0))
+		"cuff":
+			var g := guards.get("cuff") as Node3D
+			camera.position = g.position + Vector3(0.0, 1.6, 1.15)
+			camera.look_at(g.position + Vector3(0.0, 1.25, 0.0))
 		"variants":
 			camera.position = Vector3(0.0, 1.9, 2.4)
 			camera.look_at(Vector3(0.0, 1.0, -3.2))
@@ -106,6 +115,20 @@ func view(mode: String) -> void:
 		_:
 			camera.position = Vector3(0.0, 2.3, 8.6)
 			camera.look_at(Vector3(0.0, 1.0, -0.8))
+
+# The guard's dog (dog_model.gd), made only when asked for, so the other pictures stay as they were.
+func _dog_view() -> void:
+	for key in guards:
+		(guards[key] as Node3D).visible = false
+	var modes := ["idle", "sniff", "lie", "run"]
+	for i in modes.size():
+		var d := DogModel.new()
+		d.position = Vector3((i - 1.5) * 1.1, 0.0, 2.0)
+		d.rotation.y = PI * 0.75   # three quarters: head, flank and legs all show
+		add_child(d)
+		d.play(modes[i])
+	camera.position = Vector3(0.0, 1.2, 5.4)
+	camera.look_at(Vector3(0.0, 0.35, 2.0))
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
