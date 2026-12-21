@@ -5,12 +5,12 @@
 # PROXY columns (work headless, which has no renderer): mesh surfaces ~ draw calls and triangles of the meshes that pass the
 # distance switch (visibility_range_end, measured to the mesh centre like Godot does), interior hidden-or-shown, and the camera frustum.
 # REAL columns (only with a window): RenderingServer total draw calls / primitives in the frame, shadow passes included.
-# Budget: <= 300 draws, <= 300 k triangles at every viewpoint; building the map <= 5 s (#616). Prints "PERF OK" or "PERF OVER BUDGET".
+# Budget (Godot limits, replaced the browser-era 300 / 300 k / 1.5 s; DEPOT6_BUILD.md section 2): <= 1000 draws, <= 1 M triangles at every viewpoint; building the map <= 3 s. Prints "PERF OK" or "PERF OVER BUDGET".
 extends SceneTree
 
-const BUDGET_DRAWS := 300
-const BUDGET_TRIS := 300000
-const BUDGET_BUILD_MS := 5000.0  # #616 (limit raised to 5 s by the team): same as depot6_test MAX_BUILD_MS (main sat at 1496-1499 ms in CI; whole-object frames + unify add ~0.6 s)
+const BUDGET_DRAWS := 1000
+const BUDGET_TRIS := 1000000
+const BUDGET_BUILD_MS := 3000.0
 # name, x, z, yaw degrees (0 looks -z, 90 looks -x, -90 looks +x, 180 looks +z). Coordinates come from the plan data.
 const VIEWPOINTS := [
 	["east gate", 31.5, 33.0, 90.0],

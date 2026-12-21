@@ -46,6 +46,8 @@ Lessons from this game and from about 25 game mods made the same way (added 2026
 - **Long chats are the biggest cost.** In the largest of those projects, 57 % of the cost was Claude re-reading the conversation; only 18 % was new work. Do one issue per chat and start a new chat when Claude suggests it. Group tiny fixes, because every new chat also costs something to start.
 - **Say how we will know it worked, before the fix.** "Looks better" can't be checked. "No stain repeats within 20 m" can. One fix in another project only moved the fault somewhere else, because nobody had said what to measure.
 - **Let Claude check first, people last.** In this order: it builds, a test passes, a number is right, Claude looks at a screenshot, a person plays. Your time is for looks and feel.
+- **Look at the pictures before you start the game.** For anything visible, Claude hands over screenshots and says what they show and what they don't. If the pictures are enough, say so, and play only to check the rest.
+- **Every commit is pushed right away** to its branch, so work is never on one computer only and others can continue it.
 - **A green test is not proof.** In another project every check passed while some streets hung 70 m in the air. Ask Claude for the real numbers too.
 - **For looks: one wall first.** Accept one sample in the game, then ask for the rest. Try to settle the direction before the big work: changing the style means redoing everything that already has it.
 - **Rejected twice? Stop.** Ask Claude: "Why did this fail twice? Suggest a different approach." Another round of tuning rarely helps.
