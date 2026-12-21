@@ -48,6 +48,12 @@ func _build(colour: String) -> void:
 	mi.mesh = st.commit()
 	mi.material_override = Depot6Merge.material(colour)
 	add_child(mi)
+	# #616: a whole-object wear shader (js: materials) lays its rust out by the box of the whole ladder: world AABB + a seed from where it
+	# stands, as instance uniforms (the ladder sits in a parent at the world origin, see make()).
+	var wb := transform * mi.mesh.get_aabb()
+	var sd := float(absi(("%.1f|%.1f" % [position.x, position.z]).hash()) % 1000) / 1000.0
+	mi.set_instance_shader_parameter("obj_lo_seed", Vector4(wb.position.x, wb.position.y, wb.position.z, sd))
+	mi.set_instance_shader_parameter("obj_hi_tag", Vector4(wb.end.x, wb.end.y, wb.end.z, 0.0))
 
 	_spot = Interactable.new()
 	_spot.name = "ClimbSpot"

@@ -833,6 +833,36 @@
     "opSootStr": 0.7,
     "sfGrain": 0.6
    },
+   "js_corrugated": {
+    "_comment": "#616 corrugated rusty sheet of the old warehouse (was a picture with round rust rings): sheets ~1 x 2.5 m, the profile as hard 4-texel light / dark bands (sfCorr = pitch m), rust from the seams, edges, foot and the screw rows.",
+    "fam": 4,
+    "c0": "RUST",
+    "lift": 1.0,
+    "c1": "RUST_BRIGHT",
+    "c2": "RUST_BRIGHT",
+    "cell": [
+     0.95,
+     2.5
+    ],
+    "jit": [
+     0.12,
+     0.25
+    ],
+    "rowrand": 1.0,
+    "sfAmount": 0.06,
+    "sfScale": 2.0,
+    "sfJoint": 0.5,
+    "sfTonevar": 0.1,
+    "sfRepl": 0.15,
+    "sfRivet": 0.8,
+    "sfRust": 0.8,
+    "sfStreak": 0.7,
+    "sfRainRust": 0.8,
+    "sfCorr": 0.1,
+    "opDust": 0.05,
+    "sfGrain": 0.4,
+    "opBigAmount": 0.12
+   },
    "js_roof_rust": {
     "fam": 4,
     "c0": "RUST",
