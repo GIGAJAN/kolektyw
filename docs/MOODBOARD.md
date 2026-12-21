@@ -467,6 +467,12 @@ Only as a reference for the **mood**. We don't copy their characters, art, music
 - ***Papers, Please*:** Eastern Bloc bleakness with a dry sense of humour, and money that never quite stretches.
 - ***Hardspace: Shipbreaker*:** the joy of knowing which material is worth what.
 - **PS1 horror look:** low polygons, fog, a few colours, a flashlight doing all the work.
+- **The style in one line (decided 2026-12-21, replaces "simple geometry, flat colours"):** 1990s Russia, post-Soviet, PS1 graphics, horror, semi-realistic. Shapes simple but true to real objects; realism in the surface and in the light. Our own reference character is the Kaban guard (section "Kaban's silhouette").
+- ***ШХД: ЗИМА / IT'S WINTER*** ([Steam](https://store.steampowered.com/app/1003360/)): picked by the team as "very good" for the look: a panel block at night, snow, an empty stairwell, ordinary worn things, a few weak lamps.
+- ***BoomerPunk*** ([Steam](https://store.steampowered.com/app/3617350/BoomerPunk/)): picked by the team as "very good" for the look: the Russian Far North in 1998, PS1 low-poly, grim 1990s.
+- ***Thalassomania*** ([Steam](https://store.steampowered.com/app/3050090/Thalassomania/)): picked by the team for the look: PS1-style co-op horror on a fishing trawler; a working place with worn machinery, where the job itself is the game.
+- ***Standard Procedures*** ([Steam](https://store.steampowered.com/app/3585490/Standard_Procedures/)): picked by the team for the look only: low-poly factory gangsters and militia in a post-Soviet factory town. Its guns and fights are not for us (section 9).
+- ***Ignite the Depths*** ([Steam](https://store.steampowered.com/app/4910490/Ignite_the_Depths/)): picked by the team for the look only: a dark dungeon crawler; darkness with small sources of light. Its fantasy setting is not ours.
 - ***Metro 2033*:** damp and dark underground. Tunnel and station tiles, damp concrete with salt bloom, tubbing rings, cables on the walls, and traces of the people who live there: patches of tin and boards, soot from fires, painted-over or scratched graffiti. Mood only, never its textures, logos, symbols or places (the PS1 pack's tunnel tiles and tin-and-board patches follow this).
 
 ### 📷 Our own photos (private)
@@ -511,7 +517,8 @@ damp, hush, rust, patience, greedy, cosy, lonely, tired humour, cold breath, war
 - Real brands, logos and real state symbols. Posters and signs are invented.
 - Mocking real people who lived through the 90s collapse. The humour is warm, never cruel.
 - Gore and shock scares.
-- Photorealism. We want low-poly and moody, not simulation.
+- Photorealism and modern effects (bloom, soft ambient shadows, volumetric light). We want semi-realistic PS1: low-poly and moody, not simulation.
+- Toy-like looks: one flat colour on a visible face, clean bright boxes, even lighting with no darkness.
 - Bright, saturated colours (the only bright things are fire and a flashlight).
 - **Tsarist or parade-ground uniforms** for the guards: tall flared caps, coloured bands, gilt shoulder
   boards, rows of brass buttons. It reads as *The Nutcracker*, not the 1990s.

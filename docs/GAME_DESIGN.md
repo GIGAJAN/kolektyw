@@ -17,7 +17,7 @@ It plays like an **extraction game**: going in is easy, getting out with a full 
 
 **The goal:** everyone else is leaving the republic, and you are leaving by building a **space elevator out of scrap** in the courtyard (section 8). 
 
-**Visual style:** simple 3D geometry (boxes, cylinders, flat colours), fog, a flashlight cone and a grey-green-rust colour palette. Think "PS1 horror meets Soviet brutalism". Simple shapes are cheap to make and still look moody.
+**Visual style** (since the move to Godot, 2026-12-21): 1990s Russia, post-Soviet decay, PS1 graphics, horror, semi-realistic. Low-poly shapes true to real objects, worn and dirty surfaces with fat pixels, hard light and deep darkness, fog, a flashlight cone and a grey-green-rust colour palette. Details: `MOODBOARD.md`.
 
 ---
 
