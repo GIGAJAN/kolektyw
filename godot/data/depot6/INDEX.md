@@ -292,8 +292,8 @@ ELEVATED@1 L20 · FIRE_WALLS@164 L1 · LADDERS@179 L10 · STAIRS_UP@263 L10 · U
 ## loot.json (149 lines)
 depot6@1 L28 · _parts@141 L5
 
-## material_allowlist.json (11 lines)
-_comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L2 · materials@4 L0 · why@5 D3
+## material_allowlist.json (12 lines)
+_comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L3 · materials@4 L0 · why@5 D4
 
 ## office.json (90 lines)
 _comment@1 "Depot 6 office …" · zone@2 "biuro" · seed@3 "biuro" · partColor@4 "plaster" · partT@5 0.2 · doorW@6 0.9 · doorTop@7 2.2 · floors@8 L3
