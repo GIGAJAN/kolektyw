@@ -9,6 +9,8 @@ extends SceneTree
 const PERF := {
 	"station": [Vector3(0, 2.36, -3.3), 0.0, 0.0],
 	"platform": [Vector3(20, 2.36, -3.3), 90.0, 0.0],
+	"east_gate": [Vector3(31.5, 1.6, 33.0), 90.0, 0.0],
+	"wagon_hall": [Vector3(-37.0, 1.8, 42.0), 90.0, 0.0],
 }
 const SHOTS := {
 	"view1": [Vector3(21.5, 1.7, 0.4), 72.0, 2.0],
@@ -19,6 +21,9 @@ const SHOTS := {
 	"back": [Vector3(17.0, 1.7, -21.0), 130.0, 2.0],
 	"away": [Vector3(21.5, 1.7, 0.4), 252.0, 0.0],
 	"east_gate": [Vector3(31.5, 1.6, 33.0), 90.0, 0.0],
+	"moon_sky": [Vector3(31.5, 1.6, 33.0), 106.0, 14.0],
+	"wagon_hall": [Vector3(-37.0, 1.8, 42.0), 90.0, -8.0],
+	"loco_hall": [Vector3(-37.0, 1.8, 62.0), 90.0, -8.0],
 }
 const FRAMES := 120
 

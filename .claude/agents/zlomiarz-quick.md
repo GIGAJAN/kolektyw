@@ -3,6 +3,8 @@ name: zlomiarz-quick
 description: Cheap Złomiarz helper (Haiku, low effort) for tiny, exact jobs where the brief already says what to do: change one number in godot/data/, fix a typo or a label, add a moodboard line, answer "where is X / what is the value of Y", run the Godot smoke test, check a PR's diff stat. Not for features, anything that needs a browser test of gameplay, design choices or 3D maths: use zlomiarz-dev for those.
 model: haiku
 effort: low  # default; the conductor passes low/medium/high per task (see CLAUDE.md)
+# Hard stop for a runaway run (#656); a normal task ends far below this.
+maxTurns: 30
 tools: Read, Edit, Bash, Grep, Glob
 ---
 
