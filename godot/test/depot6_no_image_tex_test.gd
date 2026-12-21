@@ -18,7 +18,6 @@ const ALLOW := {
 	"res://materials/foliage/bush_atlas.png": "bush and weed sprites: every card is its own picture, nothing is a surface fill",
 	"res://props/fp_arms/": "first-person arms of the player, not a map surface",
 	"res://materials/layers/tex/layer_noise.png": "generated noise LUT that wear_layers reads for its stains (no picture of anything)",
-	"res://materials/obj/hall_props.png": "#616 other worker: the hall prop atlas is being made procedural in its own branch",
 }
 # "<shader file>:<parameter>" (a trailing * = any parameter starting so) -> why the texture is allowed there: masks and data maps only,
 # the colour always comes from the procedural shader.
