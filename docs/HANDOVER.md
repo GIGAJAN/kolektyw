@@ -8,15 +8,23 @@ For the next session, a person or Claude Code, so nobody rediscovers what alread
 
 ## Where things stand (December 2026)
 
-- **Every milestone (M0-M6) and every wave of the upgrade plan is merged.** The history is
-  in issue #66 and in `docs/ROADMAP.md`.
-- The game is finished end to end: raids on 6 places, cellar processing, scrapyard,
-  pawnshop, Heat and police raids, the space elevator and the ending.
-- **Almost nobody has played most of it yet.** The next real work is a full playthrough by
-  the three of you, filing an issue for anything that feels wrong (sound levels, difficulty,
-  where things stand in rooms). Fix those one issue per PR.
-- Debug links for jumping anywhere are in `README.md` ("Debug links for testers").
-- Balance: `docs/BALANCE.md` and the simulation in `tools/balance/sim.py`.
+- **The browser (JS) version is finished and archived** (CLAUDE.md, "Archive"): all milestones
+  and upgrade waves are merged (history: issue #66, `docs/ROADMAP.md`). Read it, don't build in it.
+- **The active game is the Godot one, in `godot/`.** What to build next:
+  [`GODOT_GAMEPLAY_PLAN.md`](GODOT_GAMEPLAY_PLAN.md).
+- **In Godot today:** cellar (stove, cable stripping, bed, radio, phone, elevator payments),
+  world clock and night-only raids, scrapyard, pawnshop, shady garage, news moving prices,
+  bicycle → Łada → UAZ, Heat and the militia raid, the depot raid with loot, cables and exit
+  markers, throwing stones, the eye under the crosshair, a key rebinding screen, and
+  multiplayer steps M1-M3 (`GODOT_MULTIPLAYER.md`).
+- **Guards and dogs** (patrol, chase, cuffing) are only in "Depo 6 (test)", the new depot
+  still being built. The dog is leashed only. Cuffing ends the raid; the rest of #241 is open.
+- **Not ported yet:** the other raid places, the electronics and chemistry stations, buying
+  station upgrades, orders and reputation, the generator and power, the sausage (#324), music.
+- **Tests:** 75 test scripts in `godot/test/`, run by the `godot` check on every pull request
+  that changes `godot/` (the last two were added to it in #644).
+- **Nobody has written down a full playthrough of the Godot game yet.** That is the next real
+  check: GitHub → New issue → "Test gry (playtest)", then one issue and PR per problem.
 
 ## How to run it
 

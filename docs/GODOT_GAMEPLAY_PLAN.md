@@ -2,10 +2,12 @@
 
 Napisane 2026-12-12. Ciąg dalszy `GODOT_MIGRATION_PLAN.md`: tamten plan przeniósł **wygląd** (piwnica, podwórko, winda, budynek testowy, zajezdnia, mapa na ścianie, podróż, zapis). Ten plan przenosi **grę**: to, co gracz robi.
 
-## Gdzie jesteśmy (aktualizacja 2026-12-12)
-**Etapy A i B są zrobione** (#403–#407, #416): celowanie i „[E]”, torba z wagą, kable na ścianach, zegar rajdu z pojazdem i utratą połowy torby, piec i szafa w piwnicy, skup z cenami dnia, panel windy.
+## Gdzie jesteśmy (aktualizacja 2026-12-21)
+**Etapy A, B i B2 są zrobione** (#403–#407, #416, #429–#435): pełna pętla działa, płynie czas, zajezdnia jest tylko nocą, jest łóżko, radio z wiadomościami, które ruszają ceny, telefon (skup, lombard, szemrany garaż), rower → Łada → UAZ, Ciepło i nalot milicji.
 
-Czego brakuje, żeby pętla działała **jak w JS**: w Godocie nie płynie czas. Nie ma dnia ani godziny, więc ceny nigdy się nie zmieniają (`advance_day()` w `market_logic.gd` jest, ale nikt go nie woła), zajezdnia nie jest „tylko nocą”, nie ma snu, radia, pojazdów do kupienia ani ryzyka w domu. To jest nowy etap **B2** niżej. Pola zapisu już są w `save_state.gd` (`day`, `minutes`, `vehicle`, `heat`, `orders`, `news`), trzeba je tylko ożywić.
+**Z dalszych etapów jest już:** hałas i widoczność z okiem, rzucanie kamieniami, rozbieranie kabla, wyjazdy z opisem (X), ekran klawiszy, multiplayer M1–M3 (`GODOT_MULTIPLAYER.md`). Strażnicy (patrol, mózg, zakucie) i pies na smyczy chodzą tylko po „Depo 6 (test)”, nowej zajezdni w budowie.
+
+**Czego jeszcze nie ma:** innych miejsc rajdu, elektroniki, chemii, kupowania ulepszeń stanowisk, zleceń i reputacji, generatora i prądu, kiełbasy (#324), muzyki. Testów jest 75 w `godot/test/`. Pełnego grania z zapisanymi wrażeniami jeszcze nie było (szablon: nowe zgłoszenie „Test gry (playtest)”).
 
 Dane są już w JSON, więc **żadnej liczby nie przepisujemy ręcznie**: każdy krok czyta istniejący plik z `godot/data/`.
 
@@ -31,13 +33,13 @@ Z 27 tys. linii rajdu do przeniesienia zostaje realnie **~5–6 tys.** logiki.
 
 ## Etapy
 
-### A. Fundament interakcji (~150–250 tys. tokenów, 2 PR-y)
+### A. Fundament interakcji (~150–250 tys. tokenów, 2 PR-y) ✅
 1. **Celowanie i podpowiedź.** Promień z kamery, węzeł `Interactable` (nazwa, czas trzymania E, co się dzieje). Kółko postępu przy trzymaniu. Drzwi przechodzą na ten sam system. *(port: `interact.js`, `inspect.js`)*
 2. **Ekwipunek i torba.** Przedmioty z `items.json`, waga i limit z `inventory.json`, okno torby pod Tab, ikonki. Zapis w `GameState.inventory`. *(port: `raid/inventory.js`, `bag.js`, `inventoryIcons.js`)*
 
 Test: w budynku testowym leżą 3 przedmioty, podnosisz je, widać je w torbie, torba się zapełnia, po wyjściu i wejściu do gry dalej tam są.
 
-### B. Pierwsza pełna pętla (~350–500 tys., 4 PR-y)
+### B. Pierwsza pełna pętla (~350–500 tys., 4 PR-y) ✅
 3. **Łup w zajezdni.** Punkty łupu i kable z `depot2Loot.json` / `cableSpots.json` rozstawione na mapie zajezdni, cięcie kabla trzymaniem E (czas z danych). *(port: `pickup.js`, `cableRuns.js`, `cableSpots.js`, `depot2/loot.js`)*
 4. **Rajd: zegar i ewakuacja.** Pojazd przy wjeździe, licznik czasu rajdu, wyjście do pojazdu zabiera torbę do domu; koniec czasu = tracisz część łupu (liczby z `extraction.json`, `raid.json`). *(port: `raidTimer.js`, `extraction.js`, `exits.js`, `car.js`)*
 5. **Piwnica: jedno stanowisko.** Piec: opalanie kabla → metal w kg (`metals.json`, `scrap.json`). Schowek w piwnicy (torba → półka). *(port: `stoveStation.js`, `processing.js`, `stash.js`)*
@@ -45,7 +47,7 @@ Test: w budynku testowym leżą 3 przedmioty, podnosisz je, widać je w torbie, 
 
 **Tu zatrzymujemy się na playtest całej trójki.** Jeśli pętla nie bawi bez strażników, to jest najtańszy moment, żeby to zauważyć.
 
-### B2. Pętla dnia jak w JS (~400–550 tys., 7 PR-ów)
+### B2. Pętla dnia jak w JS (~400–550 tys., 7 PR-ów) ✅
 Pętla z JS (`GAME_DESIGN.md` §2): **rano/wieczór w piwnicy sprawdzasz radio i ceny → w nocy jedziesz na rajd → wracasz przed świtem → przerabiasz → sprzedajesz albo czekasz na lepszą cenę → śpisz → nowy dzień, nowe ceny.** Kroki w kolejności:
 
 13. (#429) **Zegar świata** *(🔦+🔥+💰, plik wspólny `save_state.gd`, idzie pierwszy, sam)*. `state.day` / `state.minutes` płyną w grze (`time.json`: start 18:00, 0,75 min na sekundę), stoją w menu. Mały zegar i data na ekranie. Podróż przesuwa czas o minuty z `travel_places.json`, rajd o swój czas. Północ = nowy dzień → `market_logic.advance_day()` (nowe ceny). *(port: `src/world/clock.js`, `calendar.js`, `src/ui/clockHud.js`)*
