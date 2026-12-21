@@ -59,6 +59,12 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#c87533](https://placehold.co/60x30/c87533/c87533.png) | `#c87533` | Copper in every cable model (`src/raid/cableModels.js`) |
 | ![#ffe3a8](https://placehold.co/60x30/ffe3a8/ffe3a8.png) | `#ffe3a8` | Flashlight beam (`src/data/guards.js`), also HUD highlights |
 | ![#ffd98a](https://placehold.co/60x30/ffd98a/ffd98a.png) | `#ffd98a` | Old-bulb yellow: the beam of the starting hand torch, a cheap 1990s torch (`src/data/flashlight.js`) |
+| ![#d9792b](https://placehold.co/60x30/d9792b/d9792b.png) | `#d9792b` | Orange sheath of the extension cord (`godot/scripts/cable_run.gd`) |
+| ![#7d8086](https://placehold.co/60x30/7d8086/7d8086.png) | `#7d8086` | Grey sheath of the telephone cable (`godot/scripts/cable_run.gd`) |
+| ![#1c1c1c](https://placehold.co/60x30/1c1c1c/1c1c1c.png) | `#1c1c1c` | Black sheath of the copper and aluminium power cables (also the fallback) (`godot/scripts/cable_run.gd`) |
+| ![#e6e3d6](https://placehold.co/60x30/e6e3d6/e6e3d6.png) | `#e6e3d6` | Off-white sheath of the coax cable (`godot/scripts/cable_run.gd`) |
+| ![#55585a](https://placehold.co/60x30/55585a/55585a.png) | `#55585a` | Dull lead sheath of the lead-covered cable (`godot/scripts/cable_run.gd`) |
+| ![#332c24](https://placehold.co/60x30/332c24/332c24.png) | `#332c24` | Dark channel cut in the plaster behind a torn-out cable (`godot/scripts/cable_run.gd`) |
 | ![#bcd0cc](https://placehold.co/60x30/bcd0cc/bcd0cc.png) | `#bcd0cc` | Cold mercury-vapour lamp glow inside the depot 6 halls (#466): pale blue-white, drawn dimmed and unshaded as a fake glow, never a real light; pendant lamps have dark-green enamel shades with a pale rim, wall bulkheads a steel grid; about 15 % are dead and one lamp per hall stutters (`godot/scripts/depot6/depot6_hall_lamps.gd`). Outside the halls stays sodium orange |
 | ![#ff8a3c](https://placehold.co/60x30/ff8a3c/ff8a3c.png) | `#ff8a3c` | Cellar fire light (`src/cellar/fireplace.js`) |
 | ![#e8dfc8](https://placehold.co/60x30/e8dfc8/e8dfc8.png) | `#e8dfc8` | Paper-warm UI text (`src/market/scrapyard.js`, `src/raid/depot.js`) |

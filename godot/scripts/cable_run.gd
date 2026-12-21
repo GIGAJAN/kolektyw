@@ -9,15 +9,15 @@ const InteractableScript := preload("res://scripts/interactable.gd")
 
 # Sheath colour, radius and cut-end metal per item (cableRuns.js STYLE).
 const STYLE := {
-	"extension_cord": [Color("#d9792b"), 0.016],
-	"telephone_cable": [Color("#7d8086"), 0.022],
-	"power_cable_copper": [Color("#1c1c1c"), 0.035],
-	"power_cable_aluminium": [Color("#1c1c1c"), 0.035],
-	"coax_cable": [Color("#e6e3d6"), 0.016],
-	"lead_sheathed_cable": [Color("#55585a"), 0.055],
+	"extension_cord": [Palette.CORD_ORANGE, 0.016],
+	"telephone_cable": [Palette.PHONE_GREY, 0.022],
+	"power_cable_copper": [Palette.CABLE_BLACK, 0.035],
+	"power_cable_aluminium": [Palette.CABLE_BLACK, 0.035],
+	"coax_cable": [Palette.COAX_CREAM, 0.016],
+	"lead_sheathed_cable": [Palette.LEAD_GREY, 0.055],
 }
-const CLIP := Color("#2b2d27")    # little steel brackets
-const GROOVE := Color("#332c24")  # the dark channel cut in the plaster
+const CLIP := Palette.STEEL_DARK    # little steel brackets
+const GROOVE := Palette.PLASTER_GROOVE  # the dark channel cut in the plaster
 
 var item_id := ""
 var spot_id := ""
@@ -48,7 +48,7 @@ func _ready() -> void:
 	# Local frame: +X along the wall, +Y up, +Z out of the wall.
 	var up := Vector3.UP
 	basis = Basis(up.cross(normal), up, normal)
-	var st: Array = STYLE.get(item_id, [Color("#1c1c1c"), 0.03])
+	var st: Array = STYLE.get(item_id, [Palette.CABLE_BLACK, 0.03])
 	var r := float(st[1])
 	var o := r + float(C["wallGap"])
 	var mat := _mat(st[0])
