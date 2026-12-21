@@ -11,7 +11,13 @@
 //   kind 3 steel   : bogies, frames, roof: dark plates, oil, brake dust, orange rust at the edges
 //   kind 4 plain   : one painted colour (yellow, black) with the dirt layers
 //   kind 5 wood    : bare dark floor planks
-//   kind 6 decal   : a one-off painted picture of the model (box wagon .glb: lettering and graffiti, sampled once by UV, never repeated) + dirt
+//   kind 6 side    : the box wagon .glb side (PKP Gags type): plain steel sheets between vertical stakes (irregular spacing and a tone per
+//                    sheet, per wagon), heavier posts either side of the door, rust running down below the door's top rail; on top only the
+//                    LETTERING decal (tools/bake_boxwagon_letters.gd: graffiti and stencil numbers, alpha; the old painted picture with planks,
+//                    an X-braced door and rust rings is gone), sampled once by UV, never repeated
+//   kind 8 door    : the sliding door assembly added by Depot6Shunter (leaf + steel hardware, model frame of the .glb): vertical trapezoid
+//                    corrugation drawn as lit / shaded rib sides, one stiffener band at mid-height, rust running down the rib valleys from
+//                    the top rail, oily grime at the bottom guide shoes, paint worn to steel at hand height round the lever. UV < 0 = hardware.
 //   kind 7 hazard  : yellow / black diagonal warning stripes of the buffer beams, worn
 // Dirt by the shape of the wagon: grime and brake dust rising from the rail (thicker around the bogies), oil, rust at the sill, soot and rain
 // streaks from the roof edge, scrapes where loading happened (middle of the side), corner dirt, big lighter / darker stretches. Everything on the
@@ -21,6 +27,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://shaders/obj_proc.gdshaderinc"
 
 uniform sampler2D decal_tex : source_color, filter_nearest_mipmap, repeat_disable;
+uniform sampler2D decal_tex2 : source_color, filter_nearest_mipmap, repeat_disable;  // kind 8: the lettering of the model's +x side
 uniform int kind = 0;
 uniform vec4 albedo_color : source_color = vec4(0.431, 0.231, 0.173, 1.0);
 uniform float roughness = 0.92;
@@ -46,6 +53,16 @@ uniform vec4 rust_hot : source_color = vec4(0.525, 0.318, 0.173, 1.0);   // RUST
 uniform vec4 yellow_col : source_color = vec4(0.702, 0.604, 0.29, 1.0);  // SAFETY_YELLOW_FADED
 uniform vec4 decal_paint : source_color = vec4(0.431, 0.231, 0.173, 1.0);
 uniform vec4 black_col : source_color = vec4(0.118, 0.114, 0.106, 1.0);  // WARNING_BLACK
+uniform vec4 steel_col : source_color = vec4(0.169, 0.176, 0.153, 1.0);  // STEEL_DARK: door hardware (kind 8)
+// kind 8 door assembly, model frame of the box wagon .glb (metres; set from data/wear_layers.json "rollingProc" "door")
+uniform vec4 door_box = vec4(-0.95, 1.3, 0.95, 3.5);   // leaf: z0, y0, z1, y1
+uniform float door_rib = 0.19;                          // corrugation pitch
+uniform float door_band_y = 1.1;                        // stiffener band centre above the leaf foot
+uniform vec2 door_handle = vec2(0.75, 2.3);             // lever (z, y): paint worn round it
+uniform vec3 door_rail = vec3(-2.9, 1.0, 3.55);         // top rail z0, z1, underside y: rust runs down from it
+uniform float door_shoe_z = 0.7;                        // bottom guide shoes at z = +-this: grime gathers there
+
+varying vec3 v_m;  // model-space position: the box wagon side and door are laid out in the .glb's own frame (kinds 6 and 8 only)
 
 // dirt that keeps the structure underneath: the dirt colour is scaled by the pixel's own brightness (boards, seams and rivets show through)
 vec3 dirty(vec3 alb, vec3 dirt, float k) {
@@ -56,6 +73,7 @@ void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	OP_VERTEX(wp, wn)
+	v_m = VERTEX;
 }
 
 // ---------------------------------------------------------------- small pieces
@@ -88,7 +106,14 @@ int wagon_state(float sd) {
 // rim), 2 = bare wooden floor boards laid post to post, 3 = smooth sheet (coach, shunter hood, bogie steel): a few seams, sparse rivets, on a
 // shunter hood two louvre grilles. Wear comes from the shape: paint chips at stiffener and panel edges, rust running from the roof edge and
 // the door rail, the foot dirt is added in fragment(). paint = the wagon's coat. lost = bare steel showing (0..1), metal = stiffener pixel.
-vec3 body_panels(OpCtx c, vec3 paint, float near, float ps, int style, out float lost, out float metal) {
+vec3 state_paint(vec3 paint, int st) {
+	if (st == 0) return mix(paint, vec3(0.62, 0.42, 0.38), 0.4) * 1.12;      // old, faded pinkish
+	if (st == 1) return paint * 0.78;                                        // freshly repainted, darker
+	return mix(paint, op_rust_col.rgb * 1.3, 0.3);                           // heavily rusted
+}
+
+// dm = (z, y) in the box wagon's model frame for kind 6 (the door sits at z = 0), dm.x = 1e6 = no door
+vec3 body_panels(OpCtx c, vec3 paint, float near, float ps, int style, vec2 dm, out float lost, out float metal) {
 	float t = 1.0 / texels_per_m;
 	vec2 p = c.p;
 	metal = 0.0;
@@ -96,11 +121,8 @@ vec3 body_panels(OpCtx c, vec3 paint, float near, float ps, int style, out float
 	int st = wagon_state(c.sd);
 	float lossk = st == 0 ? 0.8 : (st == 1 ? 0.35 : 1.6);
 	float rustk = st == 0 ? 0.7 : (st == 1 ? 0.5 : 1.4);
-	if (style <= 1) {
-		if (st == 0) paint = mix(paint, vec3(0.62, 0.42, 0.38), 0.4) * 1.12;      // old, faded pinkish
-		else if (st == 1) paint *= 0.78;                                         // freshly repainted, darker
-		else paint = mix(paint, op_rust_col.rgb * 1.3, 0.3);                      // heavily rusted
-	}
+	if (style <= 1) paint = state_paint(paint, st);
+	bool has_door = dm.x < 1e5;
 	float body_h = max(c.hgt - sill_h, 0.5);
 	float pitch = (style == 0 ? 1.5 : (style == 1 ? 1.9 : (style == 3 ? 3.3 : 1.5))) * (0.85 + 0.3 * op_hash(vec2(c.sd * 61.0, 1.0), 4.0));
 	float b0;
@@ -129,6 +151,7 @@ vec3 body_panels(OpCtx c, vec3 paint, float near, float ps, int style, out float
 	float bx = ds0 < ds1 ? b0 : b1;
 	// stiffeners / posts: a strip a bit darker, a lit edge and a shadow edge, rivets in a row
 	float sw = style == 3 ? 0.012 : 0.05;
+	if (has_door && abs(dm.x) < 1.25) ds = 1.0;  // no stake behind or right beside the door: the door posts stand there
 	if (ds < sw) {
 		float sh = op_hash(vec2(floor(bx * 20.0), 5.0), ps + 505.0);
 		col = col * (style == 3 ? 0.85 : 0.8);
@@ -149,46 +172,36 @@ vec3 body_panels(OpCtx c, vec3 paint, float near, float ps, int style, out float
 	if (style <= 1) {
 		if (c.t < 0.1) col *= 0.9;
 		float sdv = c.h - sill_h;
-		if (sdv > -0.03 && sdv < 0.1) col *= 0.9;
+		if (sdv > -0.03 && sdv < 0.1) col *= 0.8 + 0.16 * op_hash(vec2(bi, 6.0), ps + 517.0);  // the sill beam: each sheet's stretch its own shade
 		if (style == 1 && abs(sdv - body_h * 0.55) < 0.04) col *= 0.85; // an open wagon's side has a stiffening bar
 	}
-	// door (covered wagon): a big sliding panel, its frame, and the rail above it; rust runs down from the rail
 	float side_s = c.n.x + c.n.z > 0.0 ? 1.0 : 0.0;
-	bool has_door = style == 0 && c.len > 6.0 && (st != 2 || side_s > 0.5);
-	float dx = c.lo_u + c.len * ((st == 0 ? 0.14 : (st == 1 ? 0.58 : 0.38)) + 0.1 * op_hash(vec2(side_s, 21.0), ps + 341.5));
-	float dw = 1.7 + 0.4 * op_hash(vec2(side_s, 22.0), ps + 342.5);
-	float dy0 = c.lo_y + sill_h + 0.08;
-	float dy1 = dy0 + min(2.1, body_h - 0.5);
-	bool in_door = has_door && p.x > dx && p.x < dx + dw && p.y > dy0 && p.y < dy1;
+	// box wagon (kind 6): the heavy posts either side of the door opening (the leaf and its rails are geometry, kind 8), and rust
+	// running down the sheets from the top rail where the leaf slides along it
 	if (has_door) {
-		if (in_door) {
-			float fd = min(min(p.x - dx, dx + dw - p.x), min(p.y - dy0, dy1 - p.y));
-			col = paint * 0.95;
-			if (fd < 0.05) col *= 0.7;
-			else if (fd < 0.065) col *= 0.85;
-		}
-		float rail_y = dy1 + 0.12;
-		if (p.x > dx - 0.4 && p.x < dx + dw + 0.9 && abs(p.y - rail_y) < 0.03) {
-			col = paint * 0.55;
+		float pd = abs(dm.x) - door_box.z - 0.03;
+		if (pd > 0.0 && pd < 0.11 && dm.y > door_box.y - 0.1 && dm.y < door_rail.z + 0.1) {
+			col = paint * 0.78;
+			if (pd < t) col *= 1.12;
+			else if (pd > 0.11 - t) col *= 0.75;
 			metal = 1.0;
 		}
-		if (p.x > dx - 0.2 && p.x < dx + dw + 0.6 && p.y < rail_y - 0.03) {
+		if (dm.x > door_rail.x && dm.x < door_rail.y && dm.y < door_rail.z) {
 			float k0;
 			float k1;
-			float ki = op_cut(p.x, 0.45, 0.8, 1.0, ps + 508.0, k0, k1);
+			float ki = op_cut(dm.x, 0.35, 0.8, 1.0, ps + 508.0, k0, k1);
 			float hk = op_hash(vec2(ki, 9.0), ps + 509.0);
-			float len = 0.25 + 1.2 * hk;
-			float cxk = (k0 + k1) * 0.5;
-			if (hk < 0.55 && abs(p.x - cxk) < 0.025 && rail_y - p.y < len) col = mix(col, op_rust_col.rgb, 0.65 * (1.0 - (rail_y - p.y) / len) * rust_amount * rustk);
+			float len = 0.2 + 1.1 * hk * hk;
+			float fall = (door_rail.z - dm.y) / len;
+			if (hk < 0.6 && abs(dm.x - (k0 + k1) * 0.5) < 0.02 + 0.02 * hk && fall < 1.0)
+				col = mix(col, op_rust_col.rgb, floor((1.0 - fall) * 3.0 + 0.5) / 3.0 * 0.7 * rust_amount * rustk);
 		}
 	}
-	// stencil field (covered wagon): a dark repainted rectangle with number-like marks, on the other half of the side
-	if (style == 0 && c.len > 6.0 && op_hash(vec2(side_s, 9.0), ps + 322.0) < stencil_p) {
-		float dc = has_door ? (dx - c.lo_u + dw * 0.5) / c.len : 0.5;
+	// stencil field (merged covered wagon only; the .glb sides carry their own stencil numbers): a dark repainted rectangle with marks
+	if (style == 0 && !has_door && kind == 0 && c.len > 6.0 && op_hash(vec2(side_s, 9.0), ps + 322.0) < stencil_p) {
 		float pw = 1.5 + 0.8 * op_hash(vec2(side_s, 11.0), ps + 324.0);
-		float px = dc > 0.5 ? c.lo_u + 0.8 + (dx - c.lo_u - pw - 1.6) * op_hash(vec2(side_s, 10.0), ps + 323.0) : dx + dw + 0.8 + (c.lo_u + c.len - dx - dw - pw - 1.6) * op_hash(vec2(side_s, 10.0), ps + 323.0);
 		float py0 = c.lo_y + sill_h + 0.5 + 0.9 * op_hash(vec2(side_s, 12.0), ps + 325.0);
-		if (!has_door) px = c.lo_u + c.len * (0.12 + 0.62 * op_hash(vec2(side_s, 10.0), ps + 323.0));
+		float px = c.lo_u + c.len * (0.12 + 0.62 * op_hash(vec2(side_s, 10.0), ps + 323.0));
 		if (p.x > px && p.x < px + pw && p.y > py0 && p.y < py0 + 0.6) {
 			col = mix(col, black_col.rgb * 1.1, 0.8);
 			if (op_hash(vec2(side_s, 13.0), ps + 326.0) < 0.65) {
@@ -239,6 +252,65 @@ vec3 body_panels(OpCtx c, vec3 paint, float near, float ps, int style, out float
 	return col;
 }
 
+// The sliding door assembly (kind 8), in the .glb's model frame (v_m). Hardware (UV < 0): dark steel with rust at the edges. The leaf:
+// a PKP Gags door is pressed steel with vertical trapezoid ribs; each rib reads as a lit flank, a crest, a shaded flank and a valley
+// (hard texel steps, no gradient), a flat stiffener band crosses it at mid-height, a flat frame runs round the edge.
+vec3 door_leaf(OpCtx c, vec3 paint, float ps, float near, vec2 uv) {
+	float t = 1.0 / texels_per_m;
+	int st = wagon_state(c.sd);
+	float rustk = st == 0 ? 0.7 : (st == 1 ? 0.5 : 1.4);
+	float lossk = st == 0 ? 0.8 : (st == 1 ? 0.35 : 1.6);
+	vec2 q = floor(v_m.zy * texels_per_m) / texels_per_m;
+	if (uv.x < -0.5) {
+		vec3 sc = steel_col.rgb * (0.9 + 0.2 * op_hash(floor(q * texels_per_m / 2.0), ps + 600.0));
+		float rr = step(0.55, op_vn(q / 0.12, ps + 601.0)) * rust_amount * rustk;
+		return mix(sc, op_rust_col.rgb * 0.85, clamp(rr, 0.0, 0.8));
+	}
+	// a door is often replaced or repainted on its own: a shade off the body
+	float dh = op_hash(vec2(c.sd * 91.0, 8.0), 17.0);
+	vec3 col = state_paint(paint, st) * (0.92 + 0.14 * dh) * vec3(1.0 + (dh - 0.5) * 0.06, 1.0, 1.0);
+	float lx = q.x - door_box.x;
+	float ly = q.y - door_box.y;
+	float lw = door_box.z - door_box.x;
+	float lh = door_box.w - door_box.y;
+	float edge = min(min(lx, lw - lx), min(ly, lh - ly));
+	float band = ly - (door_band_y - 0.06);
+	float shade = 1.0;
+	if (edge < 0.06) {
+		shade = edge < t ? 0.72 : 1.0;                    // flat frame round the leaf, a dark texel at its rim
+	} else if (band >= 0.0 && band < 0.12) {
+		shade = band < t ? 0.7 : (band > 0.12 - t ? 1.15 : 0.97);  // stiffener: shadow under it, a lit top
+	} else {
+		float rk = floor(lx / door_rib);
+		float r = floor((lx - rk * door_rib) * texels_per_m);   // texel within the rib, 0..7
+		shade = r < 1.0 ? 1.16 : (r < 3.0 ? 1.04 : (r < 4.0 ? 0.7 : 0.9));
+	}
+	col *= shade;
+	// rust runs down the rib valleys from the top rail, each its own length
+	float rk2 = floor(lx / door_rib);
+	float vr = floor((lx - rk2 * door_rib) * texels_per_m);
+	float hk = op_hash(vec2(rk2, 3.0), ps + 610.0);
+	float rl = 0.15 + 1.3 * hk * hk;
+	float fall = (lh - ly) / rl;
+	if (vr >= 3.0 && vr < 6.0 && hk < 0.7 && fall < 1.0 && edge >= 0.06)
+		col = mix(col, op_rust_col.rgb * 0.9, floor((1.0 - fall) * 3.0 + 0.5) / 3.0 * 0.7 * rust_amount * rustk);
+	// oily grime splashed round the bottom guide shoes
+	float shoe = min(abs(q.x - door_shoe_z), abs(q.x + door_shoe_z));
+	float gm = (1.0 - smoothstep(0.0, 0.3 + 0.2 * op_vn(vec2(q.x / 0.2, 1.0), ps + 611.0), ly)) * (1.0 - smoothstep(0.1, 0.4, shoe));
+	col = mix(col, op_oil_col.rgb * 1.4, op_q(gm, q, ps + 612.0) * 0.8);
+	// the lettering painted across the door: the ribs show through it
+	vec4 dt = v_m.x > 0.0 ? texture(decal_tex2, uv) : texture(decal_tex, uv);
+	if (dt.a > 0.5) col = dt.rgb * shade;
+	// paint worn through to dark steel where hands grab the lever, scuffed darker round it
+	float hd = length((q - door_handle) / vec2(0.35, 0.3));
+	vec2 cb = floor(q * texels_per_m / 2.0);
+	if (hd < 1.0) col *= 0.85 + 0.15 * hd;
+	if (op_hash(cb, ps + 613.0) < (1.0 - hd) * 1.2 * lossk * loss_amount * wear) col = mix(steel_col.rgb, op_rust_col.rgb, 0.3 * op_hash(cb, ps + 614.0));
+	// knocks along the lower edge (pallets, forklift forks): chips in 2-texel blocks
+	if (ly < 0.45 && op_hash(cb, ps + 615.0) < (0.45 - ly) * 0.35 * lossk * loss_amount * wear) col = mix(col, op_rust_col.rgb * 0.75, 0.85);
+	return col;
+}
+
 void fragment() {
 	OpCtx c = op_ctx(0.0);
 	float W = wear;
@@ -255,18 +327,19 @@ void fragment() {
 
 	if (kind == 0 || kind == 1 || kind == 2 || kind == 3 || kind == 5) {
 		if (c.side) {
-			alb = body_panels(c, paint, near_k, ps, kind == 0 ? 0 : (kind == 1 ? 1 : (kind == 5 ? 2 : 3)), lost, metal);
+			alb = body_panels(c, paint, near_k, ps, kind == 0 ? 0 : (kind == 1 ? 1 : (kind == 5 ? 2 : 3)), vec2(1e6, 0.0), lost, metal);
 		} else {
 			alb = paint * (0.93 + 0.14 * op_fbm(c.sp / 2.0, ps + 350.0));
 		}
 	} else if (kind == 6) {
-		// the model's own painted picture (lettering, graffiti, door, planks), sampled once by UV, never repeated. Its round olive-brown rust
-		// blotches (a dark core with a ring) are painted out with the plain plank colour: rust here comes as runs and scabs from the layers below.
+		// the box wagon side: sheets between stakes in its own paint (the material's albedo is white: the paint is decal_paint), then the
+		// lettering on top, hard alpha. Paint loss and dirt from the layers below run over the letters too.
+		vec3 p6 = decal_paint.rgb * (paint / max(albedo_color.rgb, vec3(0.01)));
+		alb = c.side ? body_panels(c, p6, near_k, ps, 0, v_m.zy, lost, metal) : p6;
 		vec4 dt = texture(decal_tex, UV);
-		float ratio = dt.g / max(dt.r, 0.01);
-		bool blob = (dt.r > 0.25 && dt.r < 0.37 && ratio > 0.6 && ratio < 0.8) || length(dt.rgb - vec3(0.404, 0.227, 0.16)) < 0.035 || length(dt.rgb - vec3(0.38, 0.2, 0.14)) < 0.03 && ratio > 0.5 && dt.r > 0.37;
-		vec3 plank6 = vec3(0.361, 0.204, 0.149) * (0.94 + 0.12 * op_hash(c.sp * texels_per_m, ps + 440.0));
-		alb = (blob ? plank6 : dt.rgb) * albedo_color.rgb;
+		if (dt.a > 0.5 && lost < 0.5) alb = dt.rgb * (metal > 0.5 ? 0.85 : 1.0);
+	} else if (kind == 8) {
+		alb = door_leaf(c, paint, ps, near_k, UV);
 	} else if (kind == 7) {
 		float s = (c.p.x + c.p.y * (c.side ? 1.0 : 0.6) + c.sd * 3.0) / 0.2;
 		float sp = fract(s);
@@ -286,7 +359,7 @@ void fragment() {
 	alb *= 1.0 + (op_fbm(vec2(c.sp.x / 2.2, c.sp.y / 3.0), ps + 410.0) - 0.5) * 0.2 * W;
 	float bg = op_big(c);
 	alb *= (1.0 + bg * op_big_amount * 1.6 * W) * vec3(1.0 + bg * 0.04, 1.0, 1.0 - bg * 0.04);
-	if (kind != 6 && kind != 7) {
+	if (kind != 7) {
 		float lum0 = dot(alb, vec3(0.299, 0.587, 0.114));
 		alb = mix(alb, mix(vec3(lum0), op_paint_col.rgb, 0.35), 0.1 * W);
 	}
@@ -306,12 +379,18 @@ void fragment() {
 
 	// rust at the sill: a ragged band along the bottom of the body, long runs where water collects
 	if (c.side && kind != 7) {
-		float rl = 0.15 + 0.65 * op_fbm(vec2(c.sp.x / 1.7, 2.5), ps + 370.0);
-		float rm = (1.0 - smoothstep(0.0, rl, sd_h)) * step(-0.08, sd_h);
+		// in patches where water stood, each with its own height; between them the sill is sound (a repainted wagon has fewer)
+		float r0;
+		float r1;
+		float ri = op_cut(c.sp.x, 0.55, 0.9, 3.0, ps + 374.5, r0, r1);
+		float rh = op_hash(vec2(ri, 1.0), ps + 375.5);
+		float rkeep = wagon_state(c.sd) == 1 ? 0.3 : 0.6;
+		float rl = (0.15 + 0.65 * op_fbm(vec2(c.sp.x / 1.7, 2.5), ps + 370.0)) * (0.4 + 0.9 * op_hash(vec2(ri, 2.0), ps + 376.5)) * step(rh, rkeep);
+		float rm = (1.0 - smoothstep(0.0, max(rl, 0.001), sd_h)) * step(-0.08, sd_h) * step(0.001, rl);
 		float rn = op_vn(vec2(c.sp.x / 0.25, c.sp.y / 0.4), ps + 371.0);
 		rm = op_q(rm * smoothstep(0.25, 0.7, rn + 0.25), c.sp, ps + 372.0);
 		vec3 rc = mix(op_rust_col.rgb, rust_hot.rgb, op_hash(c.sp * texels_per_m, ps + 373.0) * 0.5);
-		alb = mix(alb, rc, rm * rust_amount * W * (kind == 6 ? 0.5 : 0.85));
+		alb = mix(alb, rc, rm * rust_amount * W * 0.85);
 	}
 
 	// brake dust and grime rising from the rail, thicker around the bogies; oil near the foot
@@ -326,14 +405,20 @@ void fragment() {
 	float bm = 1.0 - smoothstep(0.0, reach, cd.h);
 	bm = op_q(bm * (0.6 + 0.4 * op_vn(vec2(c.sp.x / 0.5, c.sp.y / 0.3), ps + 375.0)), c.sp, ps + 376.0);
 	vec3 brk = mix(bare_col.rgb * 0.8, op_oil_col.rgb * 2.0, 0.35 + 0.4 * bog);
-	alb = dirty(alb, brk, bm * brake_str * W * sv);
+	// thrown up by the wheels in fingers a hand or two wide, each with its own reach and thickness (rain washes some almost clean)
+	float f0;
+	float f1;
+	float fi = op_cut(c.sp.x, 0.28, 0.9, 7.0, ps + 436.0, f0, f1);
+	float fk = op_hash(vec2(fi, 1.0), ps + 437.0);
+	alb = dirty(alb, brk, bm * brake_str * W * sv * (0.5 + 0.7 * fk));
 	float gr = (op_grime_h * 1.5) * (0.6 + 0.8 * op_fbm(vec2(c.sp.x / 2.2, 1.5), ps + 430.0));
 	vec2 gd = vec2(op_q(1.0 - smoothstep(0.0, gr, cd.h), c.sp, ps + 431.0), 0.0);
 	alb = dirty(alb, op_soot_col.rgb, gd.x * op_grime_str * W * sv);
 	// the foot: sill and frame grime splashed up by the wheels (ragged top, 0.2-0.5 m), brake dust thrown up around the bogies, oil at the axle boxes
 	float fh = (0.2 + 0.3 * op_fbm(vec2(c.sp.x / 0.8, 7.5), ps + 432.0)) * (1.0 + 0.5 * bog);
+	fh *= 0.45 + 1.0 * op_hash(vec2(fi, 2.0), ps + 438.0);
 	float foot_m = op_q(1.0 - smoothstep(fh * 0.4, fh, c.h), c.sp, ps + 433.0);
-	alb = dirty(alb, mix(op_soot_col.rgb, op_oil_col.rgb, 0.4), foot_m * 0.85 * W);
+	alb = dirty(alb, mix(op_soot_col.rgb, op_oil_col.rgb, 0.4), foot_m * (0.3 + 0.6 * fk) * W);
 	alb = dirty(alb, bare_col.rgb * 0.7, op_q(1.0 - smoothstep(fh, fh * 1.8, c.h), c.sp, ps + 434.0) * bog * 0.5 * W);
 	alb = mix(alb, op_oil_col.rgb, step(0.55, op_vn(c.sp / vec2(0.3, 0.12), ps + 435.0)) * bog * (1.0 - smoothstep(0.1, 0.5, c.h)) * 0.7 * W);
 	float oil = ch.g * op_char_str * (1.0 - smoothstep(0.1, 0.9, c.h));
@@ -343,7 +428,7 @@ void fragment() {
 	float sm = op_soot(cd) * op_soot_str * (1.0 + ch.r * op_char_str * 1.5);
 	alb = dirty(alb, op_soot_col.rgb, clamp(sm * sootk, 0.0, 0.8) * W);
 	float rn2 = op_rain(c) * (1.0 - 0.85 * roofed);
-	alb = mix(alb, mix(op_soot_col.rgb, op_rust_col.rgb, 0.45), rn2 * op_rain_str * (kind <= 1 ? 0.5 : 1.3) * W);
+	alb = mix(alb, mix(op_soot_col.rgb, op_rust_col.rgb, 0.45), rn2 * op_rain_str * (kind <= 1 || kind >= 6 ? 0.5 : 1.3) * W);
 
 	// corners and ends: dirt bleeding at the vertical edges
 	alb = mix(alb, mix(op_soot_col.rgb, op_rust_col.rgb, 0.4), op_edge(c) * op_edge_str * W);
@@ -357,7 +442,7 @@ void fragment() {
 	alb = mix(alb, op_dust_col.rgb, clamp(op_dust * W, 0.0, 0.5));
 
 	// roof edge: the gutter lip shades the top of the side and soot collects under it, ragged along the length
-	if (c.side && kind <= 2) {
+	if (c.side && (kind <= 2 || kind == 6)) {
 		float lip = 1.0 - smoothstep(0.1, 0.35 + 0.35 * op_fbm(vec2(c.sp.x / 0.9, 2.5), ps + 411.0), cd.t);
 		alb = dirty(alb, op_soot_col.rgb, op_q(lip, c.sp, ps + 412.0) * 0.4 * W * sv);
 	}

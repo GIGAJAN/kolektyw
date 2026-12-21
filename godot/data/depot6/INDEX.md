@@ -344,11 +344,11 @@ gatehouses@79 L2 · _barriersComment@83 "Gate barriers (…" · barrier@84 D6 ·
 ## rolling.json (34 lines)
 _comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L13
 
-## roofs.json (25 lines)
-_comment@1 "Depot 6 roofs (…" · shader@2 D20
+## roofs.json (38 lines)
+_comment@1 "Depot 6 roofs (…" · shader@2 D30
 
-## sheds.json (35 lines)
-_comment@1 "Depot 6 garages…" · shader@2 D30
+## sheds.json (51 lines)
+_comment@1 "Depot 6 garages…" · shader@2 D46
 
 ## shells.json (320 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D60 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
@@ -397,8 +397,8 @@ styles@23 D2 · walls@53 L3 · faces@137 L12 · floors@283 L2 · counters@307 L2
 - mezz · L856 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
 - store · L734 · x 18.4…24.6 · z 79.4…93.6 · y 0 · in magMat
 
-## tile_allowlist.json (18 lines)
-_comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D12
+## tile_allowlist.json (7 lines)
+_comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D1
 
 ## tracks.json (14974 lines)
 DERAILER@1 D3 · MAP@6 D5 · RAIL@13 D8 · SIDING_INFO@23 D2 · TABLE@27 D5 · TRACKS@34 L20 · TURNOUTS@10272 L5 · east@10300 112 · game@10301 D3

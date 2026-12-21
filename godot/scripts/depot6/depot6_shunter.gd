@@ -19,6 +19,8 @@ static func model(path: String, rail_top: float) -> Dictionary:
 		push_error("depot6 shunter: cannot load %s.glb (run the export, then import the project)" % path)
 		return {}
 	var look := packed.instantiate() as Node3D
+	var box_wagon := path.contains("boxWagon")
+	var sides := {}  # box wagon: side sign (-1 / +1) -> {tex, uv map} of its lettering plane
 	var tools := {}  # source material -> SurfaceTool
 	var order: Array = []
 	var stack: Array = [[look, Transform3D.IDENTITY]]
@@ -32,6 +34,13 @@ static func model(path: String, rail_top: float) -> Dictionary:
 			local = local * (n as Node3D).transform
 		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
 			var mi := n as MeshInstance3D
+			if box_wagon:
+				var mb := local * mi.get_aabb()
+				if Depot6BoxDoor.is_old_door_part(mb):  # the old door rails, handle and gap: replaced by the real sliding door below
+					for ch in n.get_children():
+						stack.append([ch, local])
+					continue
+				Depot6BoxDoor.note_side(sides, mi, local)
 			for s in mi.mesh.get_surface_count():
 				var mat := mi.get_active_material(s)
 				if not tools.has(mat):
@@ -50,6 +59,8 @@ static func model(path: String, rail_top: float) -> Dictionary:
 	var mesh := ArrayMesh.new()
 	for mat in order:
 		(tools[mat] as SurfaceTool).commit(mesh)
+	if box_wagon:
+		Depot6BoxDoor.add(mesh, sides, load(WEAR_UV) as ShaderMaterial)
 	var tris := 0
 	for i in mesh.get_surface_count():
 		var arr := mesh.surface_get_arrays(i)
@@ -77,7 +88,7 @@ static func _worn(mat: Material, rail_top: float) -> Material:
 		var tex := sm.albedo_texture
 		if tex.get_width() >= int(rp["glbDecalMinWidth"]):
 			m.set_shader_parameter("kind", 6)
-			m.set_shader_parameter("decal_tex", tex)
+			m.set_shader_parameter("decal_tex", Depot6BoxDoor.letters(tex))  # lettering only, not the old painted picture
 			m.set_shader_parameter("decal_paint", Palette.new().get_script().get_script_constant_map()["OXIDE_RED"])
 			m.set_shader_parameter("albedo_color", sm.albedo_color)
 		elif tex.get_height() <= int(rp["glbHazardHeight"]):

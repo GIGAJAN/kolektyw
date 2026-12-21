@@ -1,5 +1,5 @@
 {
-  "_comment": "Depot 6 garages and fences (#555, #616): numbers for shaders/shed_wear.gdshader, which draws the whole object (no tile, no texture). Garage walls: sheet_w m sheets, sheet_cut share cut across, repaint peel / rust numbers, dents; fences: one cast panel per bay (the geometry panel), replaced_share plain and ribbed_share ribbed replacement castings, tone_shift, chip_chance. Every length is in metres. Paint amount, repaint colour, slab tones and cracks vary per object (seeded from its frame). op_* are the shared obj_proc layers (mud / damp from the ground, soot, rain runs, corner dirt, cracks, cement patches), same meaning as wallProc in wear_layers.json.",
+  "_comment": "Depot 6 garages and fences (#555, #616): numbers for shaders/shed_wear.gdshader, which draws the whole object (no tile, no texture). Garage walls: sheet_w m sheets, sheet_cut share cut across, repaint peel / rust numbers, dents; fences: one cast panel per bay (the geometry panel), replaced_share plain and ribbed_share ribbed replacement castings, tone_shift, chip_chance, spall_amount (how far the cement skin has weathered off, per panel: 0 = off). Every length is in metres. Paint amount, repaint colour, slab tones and cracks vary per object (seeded from its frame). op_* are the shared obj_proc layers (mud / damp from the ground, soot, rain runs, corner dirt, cracks, cement patches), same meaning as wallProc in wear_layers.json.",
   "shader": {
     "texels_per_m": 40.0,
     "light_cap": 1.08,
@@ -22,6 +22,7 @@
     "rub_reach": 0.55,
     "replaced_share": 0.08,
     "ribbed_share": 0.12,
+    "spall_amount": 1.0,
     "tone_shift": 0.3,
     "chip_chance": 0.25,
     "moss_cut": 1.0,

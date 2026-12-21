@@ -46,6 +46,7 @@ uniform float panel_pad = 0.22;      // Depot6Sheds.aim pads the panel rect by (
 uniform float panel_y0 = 0.1;        // shells.json fence panelY
 uniform float replaced_share = 0.08; // panels replaced by a newer plain casting
 uniform float ribbed_share = 0.12;   // panels from another mould (horizontal ribs)
+uniform float spall_amount = 0.0;    // fence: how far the cement skin has weathered off, per panel (0 = layer off; sheds.json)
 uniform float tone_shift = 0.14;
 uniform float chip_chance = 0.25;
 uniform float moss_cut = 1.0;
@@ -216,7 +217,18 @@ void fragment() {
 			col *= 0.95 + 0.1 * op_fbm(c.sp / 1.1, salt + 43.0);
 			// surface grain: each casting weathered its own way (a fresh smooth one beside a pitted one), coarser low by the ground
 			float ga = (0.015 + 0.09 * op_hash(pid, salt + 60.0)) * (0.6 + 0.8 * (1.0 - smoothstep(0.0, 1.2, c.h)));
+			ga *= plain ? 0.3 : 1.0;  // a replaced casting is newer: its skin is still smooth
 			col *= 1.0 - ga + 2.0 * ga * op_hash(c.sp * texels_per_m, salt + 36.0);
+			// weathered skin: on some castings the cement skin has gone in hand-sized blotches (rougher, darker aggregate showing, a
+			// lighter rim where it broke off), on others hardly at all; more low down where frost and splash work on it
+			// (the oldest castings: rain and sun have bleached them lightest, sid, and taken the most skin)
+			float wk = smoothstep(0.4, 0.95, sid) * spall_amount * (0.25 + 1.0 * (1.0 - smoothstep(0.4, 1.4, c.h)));
+			if (wk > 0.0 && !plain) {
+				float sv = op_vn(c.sp / 0.3, salt + 65.0) * 0.7 + op_vn(c.sp / 0.11, salt + 66.0) * 0.3;
+				float sp_cut = 1.0 - 0.9 * wk;
+				if (sv > sp_cut) col *= 0.62 + 0.16 * op_hash(floor(c.sp * texels_per_m * 0.5), salt + 67.0);
+				else if (sv > sp_cut - 0.04) col *= 1.08;
+			}
 			// cast relief, the panel's own mould laid out on the panel: soft pyramids (or ribs), shaded as if lit from above
 			if (!plain && nr > 0.0) {
 				float rv = 1.0;
