@@ -5,15 +5,17 @@
   "light": {"energy": 1.5, "range": 9.0, "angle": 55.0, "attenuation": 1.0, "angleAttenuation": 1.0, "fadeBegin": 35.0, "fadeLength": 10.0},
   "flicker": {"steady": [6, 16], "burstFor": [0.4, 1.4], "dropShare": 0.25, "off": [2.5, 6], "warmupFor": 7},
   "platform": {
-    "_comment": "Platform lamp posts (#554, scripts/depot6/depot6_old_platform.gd): JS depot 2 posts at x -22, -14.5, 13.5 (the middle under the canopy stays dark on purpose) plus two on the 16 m east extension. Same glass + weak light as the cobra lamps above. x, z = pole centre on the platform top (peron h); dead = dark glass, flicker = one of the alive ones. model (m): pole 0.14 m, flat head 0.5 m, pole height 3.6 m from the platform top.",
+    "_comment": "Platform lamp posts (#554, scripts/depot6/depot6_old_platform.gd): JS depot 2 posts at x -22, -14.5, 13.5 (the middle under the canopy stays dark on purpose) plus two on the 16 m east extension. Since #648 only the post by the lit window works, with its own light (light: keys as above, shadow = hard shadows); the rest are dead. x, z = pole centre on the platform top (peron h); dead = dark glass, flicker = one of the alive ones. window (#648) = the lit station window: rect = glass x0, y0, x1, y1, glassZ = its plane, light = where the lamp stands behind it, energy, range (m), margin = degrees the cone is wider than the glass, sashHalf = half the width (m) of the sash shadows. model (m): pole 0.14 m, flat head 0.5 m, pole height 3.6 m from the platform top.",
     "model": {"height": 3.6, "poleHalf": 0.07, "headHalf": 0.25, "headT": 0.1, "glassHalf": 0.15, "glassT": 0.12},
     "lamps": [
-      {"x": -22, "z": -4.4},
-      {"x": -14.5, "z": -4.4, "flicker": true},
+      {"x": -22, "z": -4.4, "dead": true},
+      {"x": -14.5, "z": -4.4, "dead": true},
       {"x": 13.5, "z": -4.4},
       {"x": 22, "z": -4.4, "dead": true},
-      {"x": 30, "z": -4.4}
-    ]
+      {"x": 30, "z": -4.4, "dead": true}
+    ],
+    "light": {"energy": 2.4, "range": 7.0, "angle": 50.0, "attenuation": 1.2, "angleAttenuation": 0.4, "fadeBegin": 45.0, "fadeLength": 10.0, "shadow": true},
+    "window": {"rect": [5.3, 1.35, 8.8, 2.95], "glassZ": -4.925, "light": [7.6, 4.3, -6.9], "energy": 6.0, "range": 12.0, "attenuation": 0.6, "angleAttenuation": 0.4, "margin": 8.0, "sashHalf": 0.045, "fadeBegin": 45.0, "fadeLength": 10.0}
   },
   "lamps": [
     {"id": "halaWag", "part": 0, "side": "W", "at": 42, "y": 5.5},

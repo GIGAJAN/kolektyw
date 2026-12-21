@@ -3,7 +3,8 @@
 
   python godot/tools/bake_photo_tex.py <photo folder> [<preview folder>]     (needs Pillow + numpy)
 
-<photo folder> holds own/*.jpg (private repo kolektyw-moodboard) and cc0/<name>/<name>.jpg (Poly Haven, 1K colour map).
+<photo folder> = a copy of the private repo kolektyw-moodboard (ZNTK/*.jpg, osiedle/*.jpg; "own/x.jpg" below finds x.jpg in
+either), plus cc0/<name>/<name>.jpg (Poly Haven, 1K colour map).
 RAW PHOTOS NEVER GO INTO THIS PUBLIC REPO, only the small results. <preview folder> gets x4 pictures of every wall before
 and after the palette cut (keep it outside the repo too).
 CC0 photos, https://polyhaven.com/a/<name>: red_bricks_04, concrete_wall_006, concrete_wall_007, concrete_wall_003 (dirt shapes).
@@ -28,6 +29,9 @@ AVOID = {"brick_cc0": OLIVE + "|ALUMINIUM|GLASS|RUST_BRIGHT|VARNISH", "brick_own
 
 
 def load(root, rel):
+    if rel.startswith("own/"):                                            # own/zntk-..., own/osiedle-... -> the repo's folders
+        name = rel[4:]
+        rel = ("ZNTK/" if name.startswith("zntk") else "osiedle/") + name
     return np.asarray(ImageOps.exif_transpose(Image.open(os.path.join(root, rel))).convert("RGB"), float) / 255
 
 

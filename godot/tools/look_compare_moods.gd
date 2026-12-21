@@ -6,9 +6,7 @@
 # Everything is changed at runtime in this script only; the game itself stays as it is.
 extends "res://tools/look_compare.gd"
 
-const PHOTO := preload("res://shaders/look_compare_photo.gdshader")
 const DIR := "res://../docs/img/look_compare2/"
-const TEX := "res://textures/photo/"
 const NAMES := {"1": "SODOWA", "2": "RTECIOWA", "3": "JEDNA ZAROWKA", "4": "CIEPLO-ZIMNO"}
 const BRICK_MESHES := ["Mesh176", "Mesh177"]
 const CONCRETE_MESHES := ["Mesh76", "Mesh169"]
@@ -65,20 +63,8 @@ func _stage() -> void:
 	_split_glass()
 	_build_window()
 	for m: String in BRICK_MESHES + CONCRETE_MESHES:
-		var mat := ShaderMaterial.new()
-		mat.shader = PHOTO
-		mat.set_shader_parameter("kind", 0 if m in BRICK_MESHES else 1)
-		mat.set_shader_parameter("gable", load(TEX + "station_gable.png"))
-		mat.set_shader_parameter("steps", load(TEX + "platform_steps.png"))
-		mat.set_shader_parameter("front", _series("station_front_%d.png", 4))
-		mat.set_shader_parameter("top", _series("platform_%d.png", 5))
+		var mat := StationPhoto.material(StationPhoto.BRICK if m in BRICK_MESHES else StationPhoto.OLD_PLATFORM)
 		_photo.append([_scene.get_node("Look/station/" + m), mat])
-
-func _series(pattern: String, n: int) -> Array:
-	var out := []
-	for i in n:
-		out.append(load(TEX + pattern % i))
-	return out
 
 func _spot(at: Vector3, casters: int) -> SpotLight3D:
 	var l := SpotLight3D.new()

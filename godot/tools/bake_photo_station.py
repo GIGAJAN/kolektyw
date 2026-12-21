@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
-"""Bakes the depot station's brick walls and platform from OUR OWN photos (#648, second look sheet, preview only).
+"""Bakes the depot station's brick walls and platform from OUR OWN photos (#648).
 
   python godot/tools/bake_photo_station.py <photo folder> [<preview folder>]     (needs Pillow + numpy)
 
-<photo folder>/own/*.jpg: private repo kolektyw-moodboard, NEVER put the raw photos into this public repo.
+<photo folder>: a copy of the private repo kolektyw-moodboard (ZNTK/, osiedle/). NEVER put the raw photos into this public
+repo. No internet pictures are used here.
   brick    osiedle-07  real bricks cut out one by one and laid again, so every joint sits on a whole pixel
   dirt     zntk-08     the mould and damp of that wall give the soot and damp their shape
   platform zntk-08, zntk-09  cracked, damp-stained render: one different piece per slab; zntk-13: speckle of a dirty floor
+  window   zntk-24     cracked, dirty panes of a hall window (only the glass, no person in the crop)
 Each surface is ONE picture of the whole object, only cut into files of at most 512 px. Coordinates are the depot's metres:
   station_gable    x=12.25, z -13..-5, y 0..6.5      64 px/m, left edge = z -5 (seen from outside)
   station_front_*  z=-5, x -12.25..12.25, y 0..4.25  64 px/m, 4 files side by side
   platform_*       x -35..17.5 along, 5 files, 48 px/m; rows 0..160 = top (z -5..-1.65), below = track side (y 0.76..0)
-  platform_steps   the end wall and the two steps, see STEPS
-Shown by tools/look_compare_moods.gd through shaders/look_compare_photo.gdshader.
+  platform_steps   the end wall and the two steps of the OLD depot's platform, see STEPS
+Depot 6 (same station, longer platform):
+  station_back_*   z=-13, left edge = x 12.25, y 0..4.25   4 files      station_gable_w  x=-12.25, left edge = z -13
+  station_wing_*   the wing unrolled: x=4.5 (z -13..-18), z=-18 (x 4.5..-4.5), x=-4.5 (z -18..-13), y 0..3.4   4 files
+  platform_east_*  x 17.5..33.5, 2 files; rows 0..263 = top (z -7.15..-1.65), then 37 rows track side, 37 rows back side
+  platform_east_ends  east end (264 px, left = z -1.65), then the return at x=17.5 (103 px, left = z -7.15)
+  station_window   the lit window x 5.3..8.8, y 1.35..2.95; scripts/station_photo.gd also throws its shadow with it
+Shown by shaders/station_photo.gdshader (scripts/station_photo.gd).
 """
-import os, re, sys
+import os, sys
 import numpy as np
 from PIL import Image
 import bake_photo_tex as B
@@ -25,18 +33,23 @@ from bake_photo_tex import load, img, resize, blur, lum, flatten, grade, ss, sha
 PPM, COURSE, JOINT = 64, 7, 2
 FACE = COURSE - JOINT
 PP = 48                        # platform
-OLIVE = B.OLIVE + "|ALUMINIUM|GLASS|RUST_BRIGHT|VARNISH_LIGHT|COPPER|BUM_"
 SEED = 6482
+# The colours of the look accepted on 2026-12-21, fixed: otherwise a new colour in palette.gd would change every picture.
+BRICK_COLOURS = ("ASPHALT BIRCH_MARK BRICK_DARK BRICK_SOOT CINDER CONCRETE_DARK FELT_BLACK FELT_GREY FENCE_GREY FLOORBOARDS "
+    "MORTAR_DARK MUD NEAR_BLACK PANEL_DARK ROBINIA_BARK RUST SILICATE SILICATE_DARK SOOT TAR VARNISH WHITEWASH_DARK"
+    " WOOD WOOD_DARK").split()
+CONCRETE_COLOURS = ("ASPHALT CINDER CONCRETE CONCRETE_DARK CONCRETE_LIGHT ETERNIT ETERNIT_DARK ETERNIT_LIGHT FELT_BLACK FELT_GREY "
+    "FENCE_GREY LOCUST_POD MORTAR_DARK MORTAR_GREY MOSS NEAR_BLACK OIL_GREEN_DARK PANEL_DARK ROBINIA_BARK SILICATE "
+    "SILICATE_DARK SOOT TAR WOOD_DARK").split()
 
 
 def noise(rng, cx, cy, w, h):
     return B.noise(rng, cx, cy, w, h)
 
 
-def cut(a, pal, avoid):
-    """Like bake_photo_tex.palette_cut, in chunks (these pictures are big)."""
+def cut(a, pal, names):
+    """Like bake_photo_tex.palette_cut, in chunks (these pictures are big). names = the colours to use."""
     h, w = a.shape[:2]
-    names = [n for n in pal if not B.SKIP.match(n) and not re.match(avoid, n)]
     cols = np.array([pal[n] for n in names])
     bay = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 15 - 0.5
     lab = oklab(np.clip(a, 0, 1))
@@ -45,7 +58,7 @@ def cut(a, pal, avoid):
     dist = lambda p, q: ((p[:, None] - q[None]) ** 2 * np.array([1, 2.5, 2.5])).sum(2)
     d = dist(flat[::7], pl)
     best, chosen = np.full(len(d), 9.0), []
-    for _ in range(B.MAX_COLOURS):
+    for _ in range(min(B.MAX_COLOURS, len(names))):
         i = int(np.argmin(np.minimum(d, best[:, None]).sum(0)))
         chosen.append(i)
         best = np.minimum(best, d[:, i])
@@ -329,6 +342,90 @@ def steps(root, pal):
     return out
 
 
+def platform_east(root, pal):
+    """The 16 m added later at the east end: 5.5 m deep, two rows of slabs, poured apart from the old platform."""
+    rng = np.random.default_rng(SEED + 4)
+    w, top, side, split = 768, 264, 37, 103
+    def cuts():
+        j = [0]
+        while j[-1] < w - 100:
+            j.append(j[-1] + 72 + int(rng.integers(-3, 4)))
+        return j[:-1] + [w]
+    back, front = cuts(), cuts()
+    a = np.vstack([concrete_field(root, rng, pal, w, split, back), concrete_field(root, rng, pal, w, top - split, front)])
+    # the black fan-shaped smears of that photo came back on slab after slab: keep only their shadow
+    soft = np.dstack([blur(a[..., i], 16) for i in range(3)])
+    a = np.maximum(a, soft * 0.80)
+    X, Y = np.arange(w)[None], np.arange(top)[:, None]
+    g = 0.5 * grime_map(root, w, top, True) + 0.25 * noise(rng, 60, 40, w, top) + 0.25 * noise(rng, 130, 60, w, top)
+    a *= (0.80 + 0.36 * noise(rng, 150, 45, w, top))[..., None]
+    a = mix(a, pal["MUD"], ss(0.3, 0.95, (1.3 - Y / PP) / 1.3 + (g - 0.45) * 1.7) * 0.68)   # nobody walks at the back
+    a = mix(a, pal["SOOT"], ss(0.35, 1.0, (Y / PP - 4.9) / 0.6 + (g - 0.55) * 1.5) * 0.55)
+    a = mix(a, pal["ASPHALT"], ss(0.60, 0.68, noise(rng, 70, 34, w, top) * 0.75 + noise(rng, 9, 7, w, top) * 0.25) * 0.5)
+    for _ in range(22):
+        cx, cz, r = rng.uniform(0, w), rng.uniform(14, top - 8), rng.uniform(1.5, 9)
+        q = np.sqrt((X - cx) ** 2 + ((Y - cz) * 1.4) ** 2) / r + (noise(rng, 4, 4, w, top) - 0.5) * 0.9
+        a = mix(a, pal["TAR"], (q < 1) * 0.55)
+    full, wob = noise(rng, 9, 400, w, top), np.round((noise(rng, 22, 400, w, top) - 0.5) * 2.4)
+    lines = [(Y + 0.5 - split - wob, full, 1.0)]
+    for js, row in ((back, Y < split), (front, Y >= split)):
+        for j in js:
+            wob = np.round((noise(rng, 400, 22, w, top) - 0.5) * 2.4)
+            lines.append((X + 0.5 - j - wob, noise(rng, 400, 9, w, top), row))
+    for d, full, on in lines:
+        a = mix(a, pal["CONCRETE_DARK"], np.clip(1 - np.abs(d) / 5, 0, 1) * 0.45 * on)
+        a = mix(a, pal["TAR"], (np.abs(d) < 0.9) * np.where(full > 0.75, 0.35, 0.92) * on)
+        a = np.where(((d > 1) & (d < 2.1) & (full > 0.35) & (np.asarray(on) > 0))[..., None], a * 1.18, a)
+        a = mix(a, pal["MOSS"] * 0.72, ((np.abs(d) < 2.4) & (full > 0.62) & (g > 0.48)) * 0.75 * on)
+    a[:split] = crack(rng, a[:split].copy(), pal, back)
+    a[split:] = crack(rng, a[split:].copy(), pal, front)
+    a = mix(a, pal["CONCRETE_DARK"] * 0.7, (Y >= top - 1 - (noise(rng, 7, 300, w, top)[:1] > 0.62)) * 0.8)
+    def face(fw, js):
+        b = concrete_field(root, rng, pal, fw, 104, js)[:side]
+        down = np.arange(side)[:, None] / side
+        runs = noise(rng, 3, 60, fw, side)
+        b = mix(b * 0.85, pal["SOOT"], np.clip(0.25 + 0.5 * down + (noise(rng, 60, 20, fw, side) - 0.5) * 0.9 + (runs - 0.5) * 0.7, 0, 0.85))
+        for j in js:
+            d = np.abs(np.arange(fw)[None] + 0.5 - j)
+            b = mix(b, pal["TAR"], np.clip((d < 1) * 0.9 + np.exp(-(d / 4.0) ** 2) * 0.5 * runs, 0, 1))
+        b[0] *= 1.2
+        return b
+    return np.vstack([a, face(w, front), face(w, back)]), np.hstack([face(264, [0, 161, 264]), face(103, [0, 103])])
+
+
+def window(root, pal):
+    """The lit station window, 224 x 102 px: 4 x 2 panes, each its own piece of the cracked glass in the photo."""
+    rng = np.random.default_rng(SEED + 7)
+    glass = load(root, "own/zntk-24-selfie-okno.jpg")[430:660, 345:680]
+    glass = lum(flatten(glass, 60, 0.3))
+    glass = np.clip((glass - np.percentile(glass, 2)) / (np.percentile(glass, 92) - np.percentile(glass, 2)), 0, 1)
+    w, h, bar = 224, 102, 5
+    a = np.zeros((h, w, 3))
+    dirt = grime_map(root, w, h, False)
+    for r in range(2):
+        for c in range(4):
+            y0, x0 = r * h // 2, c * w // 4
+            s = rng.uniform(0.55, 0.95)
+            ch, cw = int(230 * s), int(250 * s)
+            y, x = int(rng.integers(0, 230 - ch + 1)), int(rng.integers(0, 335 - cw + 1))
+            p = resize(glass[y:y + ch, x:x + cw][::int(rng.choice([-1, 1])), ::int(rng.choice([-1, 1]))], 56, 51)
+            whole = (r, c) not in ((0, 1), (1, 2), (1, 0))                     # most panes are only dirty, three are cracked
+            p = 0.72 + 0.28 * p if whole else 0.35 + 0.65 * p
+            a[y0:y0 + 51, x0:x0 + 56] = (p * rng.uniform(0.82, 1.0))[..., None]
+    a[:51, 168:] = resize(load(root, "own/zntk-08-czerwony-piasek-pokoj.jpg")[60:200, 950:1100], 56, 51).mean(2)[..., None] * 0.22   # one pane is boarded up
+    up = np.arange(h)[:, None] % 51 / 51.0
+    a = a * (1 - 0.55 * ss(0.45, 1.1, up + (dirt - 0.5) * 1.1))[..., None]
+    a = a * (0.80 + 0.35 * noise(rng, 60, 40, w, h))[..., None]
+    a = a * pal["GLASS_BLOCK"] * 1.45
+    X, Y = np.arange(w)[None], np.arange(h)[:, None]
+    on = np.zeros((h, w), bool)
+    for x in (56, 112, 168):
+        on |= np.abs(X + 0.5 - x) < bar / 2 + 0.3
+    on |= np.abs(Y + 0.5 - 51) < bar / 2 + 0.3
+    on |= (X < 2) | (X >= w - 2) | (Y < 2) | (Y >= h - 2)
+    return np.where(on[..., None], pal["NEAR_BLACK"], a), on
+
+
 def main():
     root, prev = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else ""
     pal = B.read_palette()
@@ -344,12 +441,28 @@ def main():
     stp = steps(root, pal)
     conc = np.zeros((198 + 104, 2520, 3)) + pal["CINDER"]
     conc[:198], conc[198:, :504] = plat, stp
+    # depot 6: the other walls of the station, the longer platform and the lit window (same colours, so no join shows)
+    back = wall(root, rows, pal, 1568, 272, lambda x: 4.2 + 0 * x, 0.38,
+                [(1.61, 3.39), (4.11, 5.89), (18.11, 19.79), (20.51, 22.19)], SEED + 5, False, [(0.3, 0.35), (16.9, 0.45)])
+    gable_w = wall(root, rows, pal, 512, 416, ridge, 0.38, [(3.46, 5.24)], SEED + 6, True, [(0.3, 0.4)])
+    wing = wall(root, rows, pal, 1216, 218, lambda x: 3.4 + 0 * x, 0.38, [], SEED + 8, False, [(0.2, 0.35), (13.9, 0.45)])
+    brick2 = np.zeros((416, 512 + 1568 + 1216, 3)) + pal["MUD"]
+    brick2[:, :512], brick2[-272:, 512:2080], brick2[-218:, 2080:] = gable_w, back, wing
+    east, ends = platform_east(root, pal)
+    conc2 = np.zeros((338 + 37, 768, 3)) + pal["CINDER"]
+    conc2[:338], conc2[338:, :367] = east, ends
+    pane, _ = window(root, pal)
     allowed = {tuple((v * 255 + 0.5).astype(int)) for v in pal.values()}
     files = {}
-    for a, avoid, parts in ((brick, OLIVE + "|BRICK$|BRICK_LIGHT|BRICK_RED|OXIDE_RED", [("station_gable", 0, 0, 512, 416)] + [("station_front_%d" % i, 512 + 392 * i, 144, 392, 272) for i in range(4)]),
-                            (conc, OLIVE.replace("|MOSS", ""), [("platform_%d" % i, 504 * i, 0, 504, 198) for i in range(5)] + [("platform_steps", 0, 198, 504, 104)])):
-        px, used = cut(a, pal, avoid)
-        print("  colours:", " ".join(used))
+    for a, names, parts in (
+            (brick, BRICK_COLOURS, [("station_gable", 0, 0, 512, 416)] + [("station_front_%d" % i, 512 + 392 * i, 144, 392, 272) for i in range(4)]),
+            (conc, CONCRETE_COLOURS, [("platform_%d" % i, 504 * i, 0, 504, 198) for i in range(5)] + [("platform_steps", 0, 198, 504, 104)]),
+            (brick2, BRICK_COLOURS, [("station_gable_w", 0, 0, 512, 416)] + [("station_back_%d" % i, 512 + 392 * i, 144, 392, 272) for i in range(4)]
+             + [("station_wing_%d" % i, 2080 + 304 * i, 198, 304, 218) for i in range(4)]),
+            (conc2, CONCRETE_COLOURS, [("platform_east_%d" % i, 384 * i, 0, 384, 338) for i in range(2)] + [("platform_east_ends", 0, 338, 367, 37)]),
+            (pane, "NEAR_BLACK FELT_BLACK ASPHALT GLASS_DIRTY GLASS_BLOCK SILICATE_DARK CONCRETE_DARK LEAD_GREY ALUMINIUM TILE_GREEN_GREY".split(), [("station_window", 0, 0, 224, 102)])):
+        px, names = cut(a, pal, names)
+        print("  colours:", " ".join(names))
         for name, x, y, w, h in parts:
             files[name] = px[y:y + h, x:x + w]
         if prev:
