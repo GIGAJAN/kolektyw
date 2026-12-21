@@ -37,7 +37,7 @@ func _ready() -> void:
 	# The beam of the dropped torch (the held one uses the player's flashlight light).
 	_beam = SpotLight3D.new()
 	_beam.name = "Beam"
-	_beam.light_color = Color("#ffd98a")
+	_beam.light_color = Palette.TORCH_BULB
 	_beam.light_energy = 4.0
 	_beam.spot_range = 14.0
 	_beam.spot_angle = 24.0
