@@ -27,16 +27,18 @@ file**, so the plan and the game can never drift apart, and the 25 automatic che
    (a small perf script in `godot/test/`, made in stage 3).
 
 ## 2. Budget (the game must stay smooth)
+> **Godot limits (2026-12-21, replaced the browser-era ones: 300 draws, 300 k triangles, 4 shadowed lights, 1.5 s).** Measured in Godot on the dev PC (#640): halls about 400 draws and 125-271 k triangles at 2.2-2.7 ms a frame, map build 1.4-2.3 s. The numbers below are **provisional** until one windowed `depot6_perf.gd` run on the team's weakest laptop confirms them. Measure with `godot/test/depot6_perf.gd` (the line about `tests/depot-perf.mjs` below is the old JS tool).
 Measured with `tests/depot-perf.mjs` (stage 1), in a headless browser at fixed viewpoints, before and after every PR:
 
 | What | Limit per frame | Why |
 |---|---|---|
-| draw calls (`renderer.info.render.calls`, incl. shadow passes) | **≤ 300** | the biggest cost on laptops |
-| triangles in view | **≤ 300 k** | low-poly style, cheap GPUs |
+| draw calls (Godot's renderer total, incl. shadow passes) | **≤ 1000** | the biggest cost on laptops |
+| triangles in the frame (incl. shadow passes) | **≤ 1 M** | low-poly style, cheap GPUs |
 | frame time (CPU, headless) | **no PR may add > 10 %** vs. the previous PR at any viewpoint | headless fps isn't real fps, the trend is |
 | guards + bots (AI) | **≤ 2 ms** | `DEPOT_REBUILD.md` §5 |
-| shadowed lights at once | **≤ 4** (moon, flashlight, 2 guard torches) | each one redraws the scene |
-| building the map on load | **≤ 1.5 s** | the generator runs on every load |
+| frame time on the dev PC (windowed `depot6_perf.gd`) | **≤ 8 ms** at every viewpoint | half of a 60 fps frame; the other half is the reserve for weaker laptops |
+| shadowed lights at once | **≤ 8** (moon, flashlight, guard torches, nearest lamps) | each one redraws the scene |
+| building the map on load | **≤ 3 s** | the generator runs on every load |
 
 Viewpoints (camera at eye height, looking along the longest view): east gate, transfer table middle, inside the
 wagon hall (the worst: 54 × 26 m open interior), back-rooms corridor, tunnel, foundry, north office, garage alley,
