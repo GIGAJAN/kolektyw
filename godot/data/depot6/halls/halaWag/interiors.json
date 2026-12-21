@@ -9,6 +9,7 @@
       ],
       "roofY": 9.8,
       "mercury": {
+        "on": true,
         "bottom": 5.7,
         "hangTo": 8.7,
         "xs": [

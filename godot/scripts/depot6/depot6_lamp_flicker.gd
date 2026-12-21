@@ -35,7 +35,7 @@ func setup(size: Vector3, timing: Dictionary, seed_v: float, opts := {}) -> void
 	_warm_for = float(opts.get("warmupFor", 0.0))
 	_mat.albedo_color = _lit
 	if opts.has("light"):
-		_light = Depot6CobraLamps.make_light(opts["light"])
+		_light = Depot6HallLamps.make_light(opts["light"]) if (opts["light"] as Dictionary).has("mercury") else Depot6CobraLamps.make_light(opts["light"])
 		_light_full = _light.light_energy
 		_light_col = _light.light_color
 		_light.position = Vector3(0, -0.03, 0)

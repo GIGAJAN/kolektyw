@@ -257,6 +257,7 @@ func _build() -> void:
 		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
 		Depot6WallDetails.attach_labels(z, zone_nodes[n], range_end + float(st["margin"]))
 	cells.finish(self)
+	add_child(Depot6LampShadows.new())  # shadows for the hall lamps nearest to the camera (#637)
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:
 			Depot6VL10.attach_labels(c["interior"])

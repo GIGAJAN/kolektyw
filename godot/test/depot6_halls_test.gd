@@ -52,14 +52,18 @@ func _run() -> void:
 	var mer: Dictionary = GameData.load_data("depot6/interiors")["mercury"]
 	var inter: Dictionary = GameData.load_data("depot6/interiors")
 	var lamps_n := 0
-	var dead_n := 0
+	var lit_n := 0  # lamps in halls that are switched on (a hall can override the global "on", #637)
+	var lit_dead := 0
 	for id in HALL_RECT:
 		var recs: Array = b.halls["lamps"].get(id, [])
 		var flick := 0
 		var pend := 0
+		var on := Depot6HallLamps.is_on(inter["halls"][id], mer)
 		for rec in recs:
+			_check(on or rec["dead"], "%s: switched off, yet the lamp at (%.1f, %.1f) glows" % [id, rec["x"], rec["z"]])
+			lit_n += 1 if on else 0
+			lit_dead += 1 if on and rec["dead"] else 0
 			lamps_n += 1
-			dead_n += 1 if rec["dead"] else 0
 			flick += 1 if rec["flicker"] else 0
 			var lr := Rect2(float(rec["x"]) - float(rec["half"]), float(rec["z"]) - float(rec["half"]), 2.0 * float(rec["half"]), 2.0 * float(rec["half"]))
 			if rec["kind"] == "pendant":
@@ -73,13 +77,11 @@ func _run() -> void:
 					if cb.intersects(lr):
 						_check(float(rec["bottom"]) > float(c["y"]) + 1.2 or float(rec["top"]) < float(c["y"]), "%s: lamp at (%.1f, %.1f) is inside the crane bridge" % [id, rec["x"], rec["z"]])
 		_check(pend >= 1, "%s: no pendant lamps" % id)
-		if id != "lakiernia" and bool(mer.get("on", true)):
+		if id != "lakiernia" and on:
 			_check(flick >= 1, "%s: no flickering lamp" % id)
 	_check(lamps_n >= 40, "only %d lamps" % lamps_n)
-	if bool(mer.get("on", true)):
-		_check(float(dead_n) / float(maxi(lamps_n, 1)) <= float(mer["dead"]) + 0.12 and dead_n >= 1, "dead lamps %d of %d, data says %.2f" % [dead_n, lamps_n, mer["dead"]])
-	else:
-		_check(dead_n == lamps_n, "hall lamps switched off, yet %d of %d glow" % [lamps_n - dead_n, lamps_n])
+	if lit_n > 0:
+		_check(float(lit_dead) / float(lit_n) <= float(mer["dead"]) + 0.12 and lit_dead >= 1, "dead lamps %d of %d in the lit halls, data says %.2f" % [lit_dead, lit_n, mer["dead"]])
 	# the interiors are hidden from far away and shown inside
 	b.cells.update(31.5, 33.0)
 	for id in ["hale", "lakiernia"]:

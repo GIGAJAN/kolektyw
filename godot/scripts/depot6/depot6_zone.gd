@@ -9,7 +9,7 @@ var merge := Depot6Merge.new()
 var boxes: Array = []  # colliders: [centre Vector3, size Vector3, yaw float, pitch float]
 var tris := 0
 var lamp_nodes: Array = []  # flickering lamp bulbs (own mesh + material): [{pos, size, flicker, seed}] (#466)
-var lights: Array = []  # weak real downward lights of cobra lamps: [{pos, cfg}] (#478)
+var lights: Array = []  # real lights of cobra lamps (#478) and hall lamps (#637): [{pos, cfg}]
 var meshes := 0
 var custom_meshes: Array = []  # ready-made ArrayMeshes (the groves, #490): [{mesh, pos, radius, tris, optional yaw, name}]
 var _shapes := {}  # size key -> shared BoxShape3D
@@ -207,7 +207,7 @@ func finish(parent: Node3D, range_end: float, margin: float, cast_shadow := true
 		node.add_child(lamp)
 		meshes += 1
 	for lt in lights:  # parented to the zone node, so they switch off with the zone
-		var sl := Depot6CobraLamps.make_light(lt["cfg"])
+		var sl := Depot6HallLamps.make_light(lt["cfg"]) if (lt["cfg"] as Dictionary).has("mercury") else Depot6CobraLamps.make_light(lt["cfg"])
 		sl.position = lt["pos"]
 		node.add_child(sl)
 	if not boxes.is_empty():
