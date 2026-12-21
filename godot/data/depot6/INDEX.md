@@ -397,8 +397,8 @@ styles@23 D2 · walls@53 L3 · faces@137 L12 · floors@283 L2 · counters@307 L2
 - mezz · L856 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
 - store · L734 · x 18.4…24.6 · z 79.4…93.6 · y 0 · in magMat
 
-## tile_allowlist.json (7 lines)
-_comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D1
+## tile_allowlist.json (5 lines)
+_comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D0
 
 ## tracks.json (14974 lines)
 DERAILER@1 D3 · MAP@6 D5 · RAIL@13 D8 · SIDING_INFO@23 D2 · TABLE@27 D5 · TRACKS@34 L20 · TURNOUTS@10272 L5 · east@10300 112 · game@10301 D3
