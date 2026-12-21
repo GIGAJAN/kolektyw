@@ -79,6 +79,8 @@ func _build() -> void:
 	tail_pivot.add_child(G.at(G.cyl(0.022, 0.012, 0.30, coat, 6), 0.0, 0.15, 0.0))
 	body.add_child(tail_pivot)
 	_parts = {"body": body, "legs": legs, "head": head_pivot, "tail": tail_pivot, "ring": ring}
+	# One mesh per moving part (#594). The ring stays on its own: collar_position() reads where it is.
+	G.merge_parts(self, [body, head_pivot, tail_pivot] + legs, [ring])
 
 func _leg(x: float, z: float, length: float) -> Node3D:
 	var pivot := G.at(Node3D.new(), x, 0.36, z)

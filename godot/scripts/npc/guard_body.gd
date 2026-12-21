@@ -48,7 +48,17 @@ static func build(model: Node3D, v: Dictionary, beam: Dictionary) -> Dictionary:
 	_left_arm(trunk, v, beam, parts)
 	_right_arm(trunk, v, parts)
 	_head(trunk, v, parts)
+	_merge(model, trunk, parts)
 	return parts
+
+# One mesh per moving part (#594). Every node in `parts` is something the poses move or hide; the lens stays on its
+# own because it switches on and off (the light and its material are not meshes).
+static func _merge(model: Node3D, trunk: Node3D, parts: Dictionary) -> void:
+	var pivots: Array = [trunk]
+	for p in parts.values():
+		if p is Node3D and p != parts.lens and not p is Light3D:
+			pivots.append(p)
+	G.merge_parts(model, pivots, [parts.lens])
 
 # Legs (tracksuit bottoms, not regulation). The JS legs are one straight limb; here each is a thigh and a
 # shin on a knee pivot, so the crouch can bend them. Straight, they are the same shape as in JS.
