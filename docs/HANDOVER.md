@@ -21,8 +21,8 @@ For the next session, a person or Claude Code, so nobody rediscovers what alread
   still being built. The dog is leashed only. Cuffing ends the raid; the rest of #241 is open.
 - **Not ported yet:** the other raid places, the electronics and chemistry stations, buying
   station upgrades, orders and reputation, the generator and power, the sausage (#324), music.
-- **Tests:** 75 test scripts in `godot/test/`. The `godot` check runs all but two
-  (`depot6_skylights_test`, `map_test`).
+- **Tests:** 75 test scripts in `godot/test/`, run by the `godot` check on every pull request
+  that changes `godot/` (the last two were added to it in #644).
 - **Nobody has written down a full playthrough of the Godot game yet.** That is the next real
   check: GitHub → New issue → "Test gry (playtest)", then one issue and PR per problem.
 
