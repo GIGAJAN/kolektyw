@@ -17,6 +17,12 @@
     "light": {"energy": 2.4, "range": 7.0, "angle": 50.0, "attenuation": 1.2, "angleAttenuation": 0.4, "fadeBegin": 45.0, "fadeLength": 10.0, "shadow": true},
     "window": {"rect": [5.3, 1.35, 8.8, 2.95], "glassZ": -4.925, "light": [7.6, 4.3, -6.9], "energy": 6.0, "range": 12.0, "attenuation": 0.6, "angleAttenuation": 0.4, "margin": 8.0, "sashHalf": 0.045, "fadeBegin": 45.0, "fadeLength": 10.0}
   },
+  "moon": {
+    "_comment": "The moon over the whole map (#648, scripts/depot6/depot6_moon.gd): ONE place for the disc in the sky, the real moonlight and the painted patches under the steel windows. yaw = where it stands, as the player's yaw (90 = straight ahead at the arrival point, looking west at the halls; more = further left), height = degrees over the horizon. energy = strength of the light, color = a palette constant name, shadowBlur 0 = hard edge, shadowSplits 1 | 2 | 4, shadowDistance m. disc = place_sky.gdshader: size (0.055 = 3 degrees), pixels across, dirt 0..1, vis 0..1, cloudMax = how much of it a cloud may hide. No halo and no glow, on purpose (moodboard 9).",
+    "yaw": 106.0, "height": 28.0,
+    "energy": 0.35, "color": "DAYLIGHT_COLD", "shadowBlur": 0.0, "shadowSplits": 2, "shadowDistance": 60.0,
+    "disc": {"size": 0.055, "pixels": 16, "dirt": 1.0, "vis": 0.8, "cloudMax": 0.6}
+  },
   "lamps": [
     {"id": "halaWag", "part": 0, "side": "W", "at": 42, "y": 5.5},
     {"id": "halaWag", "part": 0, "side": "E", "at": 38.5, "y": 5.5, "flicker": true},

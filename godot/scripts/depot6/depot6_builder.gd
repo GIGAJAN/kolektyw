@@ -132,6 +132,7 @@ func _is_member(m: String, id: String) -> bool:
 
 func _build() -> void:
 	cfg = GameData.load_data("depot6/shells")
+	Depot6Moon.apply(self)  # disc in the sky + moonlight from one direction (#648)
 	var areas := GameData.load_data("depot6/areas")
 	var bld := GameData.load_data("depot6/buildings")
 	var trk := GameData.load_data("depot6/tracks")

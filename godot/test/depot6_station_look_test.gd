@@ -1,5 +1,5 @@
 # The depot 6 station platform look (#648): photo materials on the station and platform, exactly one working lamp with hard
-# shadows, the cold window light, dark ambient; the numbers come from data/depot6/lamps.json. Guards against a re-export of the
+# shadows, the cold window light, dark ambient, the moon; the numbers come from data/depot6/lamps.json. Guards against a re-export of the
 # station model that renames its brick, or a platform that falls back to the old concrete.
 #   godot --headless --path godot -s res://test/depot6_station_look_test.gd      prints "DEPOT6_STATION_LOOK OK"
 extends SceneTree
@@ -79,6 +79,23 @@ func _run() -> void:
 	_check(reach < -1.65, "the window light runs past the platform edge")
 	var env := (map.get_node("WorldEnvironment") as WorldEnvironment).environment
 	_check(env.ambient_light_energy <= 0.2, "ambient %.2f: the night is too bright for this look" % env.ambient_light_energy)
+	_check(is_equal_approx(env.ambient_light_energy, 0.15), "ambient %.2f, want 0.15: the moon lights the map, not the ambient" % env.ambient_light_energy)
+
+	# the moon: one direction for the disc, the light and the painted window patches (lamps.json "moon")
+	var moon := map.get_node_or_null("Moon") as DirectionalLight3D
+	_check(moon != null, "no Moon light")
+	if moon != null:
+		print("moon energy %.2f, light travels %s, disc towards %s" % [moon.light_energy, -moon.global_basis.z, Depot6Moon.direction()])
+		_check(moon.is_visible_in_tree() and moon.shadow_enabled, "the moon is off or casts no shadow")
+		_check(moon.light_energy >= 0.25 and moon.light_energy <= 0.45, "moon energy %.2f is outside 0.25..0.45" % moon.light_energy)
+		_check(moon.light_color.is_equal_approx(Pal.DAYLIGHT_COLD), "the moonlight is not the cold palette colour")
+		var sky := env.sky.sky_material as ShaderMaterial
+		var to_disc: Vector3 = sky.get_shader_parameter("moon_dir")
+		_check(to_disc.normalized().dot(moon.global_basis.z.normalized()) > 0.9999, "the disc in the sky is not where the moonlight comes from")
+		_check(to_disc.normalized().y > 0.3 and to_disc.normalized().y < 0.6, "the moon does not hang fairly low")
+		_check(float(sky.get_shader_parameter("moon_vis")) > 0.5 and float(sky.get_shader_parameter("moon_cloud_max")) < 0.8, "clouds or haze can hide the moon")
+		_check(float(sky.get_shader_parameter("moon_pixels")) >= 8.0 and float(sky.get_shader_parameter("moon_size")) > 0.03, "the moon lost its hard pixels")
+		_check(float(sky.get_shader_parameter("moon_halo")) == 0.0, "the moon has a halo (moodboard 9: no glow)")
 	map.queue_free()
 	await process_frame
 	print("DEPOT6_STATION_LOOK OK" if _fails == 0 else "DEPOT6_STATION_LOOK FAIL: %d" % _fails)
