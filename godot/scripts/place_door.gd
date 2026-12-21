@@ -25,6 +25,7 @@ func _ready() -> void:
 	_interactable.name = "Interactable"
 	_interactable.prompt_text = prompt_text
 	_interactable.max_distance = max_distance
+	_interactable.usable_cuffed = true  # a way out
 	_interactable.add_box(BOX_SIZE)
 	add_child(_interactable)
 	_interactable.used.connect(use)
