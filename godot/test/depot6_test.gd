@@ -8,7 +8,7 @@ extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const Pal := preload("res://scripts/palette.gd")
-const MAX_BUILD_MS := 5000.0  # #616 (limit raised to 5 s by the team): main sat at 1496-1499 ms in CI (limit 1500); whole-object frames (per-triangle CUSTOM2/3) and unify() add ~0.6 s locally
+const MAX_BUILD_MS := 3000.0  # the Godot map build limit, same as depot6_perf BUDGET_BUILD_MS (#641)
 
 var _fails: Array[String] = []
 var _builder: Node3D
