@@ -125,6 +125,14 @@ static func _facade_material(sm: StandardMaterial3D) -> Material:
 			var nm := String(u["name"])
 			if src.get_shader_parameter(nm) != null:
 				m.set_shader_parameter(nm, src.get_shader_parameter(nm))
+		# the inner walls are older and dirtier than the outside (no rain, decades of goods and soot): data "oldFacadeOver" per kind,
+		# numbers as they are, colours as Palette names
+		var over: Dictionary = Depot6Merge._d6().get("oldFacadeOver", {}).get(kind, {})
+		for k in over:
+			var v: Variant = over[k]
+			if v is String:
+				v = (Palette.new().get_script() as GDScript).get_script_constant_map()[v]
+			m.set_shader_parameter(String(k), v)
 		m.set_shader_parameter("pic", sm.albedo_texture)  # alpha only
 		m.set_shader_parameter("pic_scale", Vector2(sm.uv1_scale.x, sm.uv1_scale.y))  # the mask keeps the glb material's UV mapping (gate and gable pictures use 0.1)
 		m.set_shader_parameter("pic_offset", Vector2(sm.uv1_offset.x, sm.uv1_offset.y))

@@ -1270,16 +1270,6 @@
   "pitch": 5.0
  },
  {
-  "name": "fx_magazyn_in2",
-  "pos": [
-   81.0,
-   1.7,
-   42.5
-  ],
-  "yaw": 180.0,
-  "pitch": -5.0
- },
- {
   "name": "fx_magazyn_in3",
   "pos": [
    90.0,
@@ -1298,5 +1288,45 @@
   ],
   "yaw": -130.0,
   "pitch": -25.0
+ },
+ {
+  "name": "fx_magazyn_in2",
+  "pos": [
+   76.0,
+   3.0,
+   41.0
+  ],
+  "yaw": 0.0,
+  "pitch": -3.0
+ },
+ {
+  "name": "fx_magazyn_in4",
+  "pos": [
+   87.0,
+   3.0,
+   37.0
+  ],
+  "yaw": -90.0,
+  "pitch": -3.0
+ },
+ {
+  "name": "fx_magazyn_in5",
+  "pos": [
+   84.0,
+   3.0,
+   34.0
+  ],
+  "yaw": 160.0,
+  "pitch": -3.0
+ },
+ {
+  "name": "fx_magazyn_roof2",
+  "pos": [
+   80.0,
+   10.5,
+   27.0
+  ],
+  "yaw": 180.0,
+  "pitch": -35.0
  }
 ]

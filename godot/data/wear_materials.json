@@ -79,6 +79,10 @@
       "warehouse.glb::ImageTexture_875pg": "js:js_plaster_wall", "warehouse.glb::ImageTexture_t04rt": "js:js_plaster_wall"
     },
     "oldFacadePics": ["warehouse.glb::ImageTexture_t04rt", "warehouse.glb::ImageTexture_g3twu", "warehouse.glb::ImageTexture_gshoe", "warehouse.glb::ImageTexture_th3ql", "warehouse.glb::ImageTexture_am0aa", "warehouse.glb::ImageTexture_875pg", "warehouse.glb::ImageTexture_hxkm0", "warehouse.glb::ImageTexture_nox6i", "warehouse.glb::ImageTexture_5auy6", "warehouse.glb::ImageTexture_0bfml", "warehouse.glb::ImageTexture_htit8", "warehouse.glb::ImageTexture_ho6nd", "warehouse.glb::ImageTexture_4hx28"],
+    "_oldFacadeOverComment": "#616: uniform overrides for the facade masks per wall kind (inner walls of the goods shed: grey old whitewash #918e7e flaking off the brick more, scuffed at hand height, fewer paint patches). Colours = Palette names.",
+    "oldFacadeOver": {
+      "js:js_plaster_wall": {"pb_plain": "WHITEWASH_DARK", "pb_plain_amount": 0.12, "flake_thr": 0.42, "wear": 1.3, "op_scuff": 0.5, "op_patch_str": 0.45}
+    },
     "oldFlat": {"6e3a2a": "js:js_brick_red"},
     "oldEmbedTiles": {
       "guardHut.glb::ImageTexture_3alxd": "js:js_silicate",
