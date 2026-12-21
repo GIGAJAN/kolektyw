@@ -32,6 +32,8 @@ var _look_point := Vector3.ZERO
 var _look_w := 0.0
 var _beam_home := Basis()
 var _built := false
+var _draw_end := 0.0   # set_draw_range(); 0 = drawn at any distance (the viewer)
+var _draw_margin := 0.0
 
 func _ready() -> void:
 	_cfg = GameData.load_data("guard_model")
@@ -56,6 +58,7 @@ func build(variant_name: String) -> void:
 	_goal = GuardPose.target_weights(_state)
 	_w = _goal.duplicate()
 	_built = true
+	_apply_draw_range()   # a rebuild makes new meshes
 	set_torch(_torch_on)
 	_apply()
 
@@ -89,6 +92,20 @@ func look_at_point(p: Vector3) -> void:
 
 func clear_look() -> void:
 	_look_on = false
+
+## Not drawn beyond `end` metres (+ margin); the torch beam fades out over the margin instead of snapping off.
+func set_draw_range(end: float, margin: float) -> void:
+	_draw_end = end
+	_draw_margin = margin
+	if _built:
+		_apply_draw_range()
+
+func _apply_draw_range() -> void:
+	GuardGfx.set_draw_range(self, _draw_end, _draw_margin)
+	var beam := _parts.beam as SpotLight3D
+	beam.distance_fade_enabled = _draw_end > 0.0
+	beam.distance_fade_begin = _draw_end
+	beam.distance_fade_length = _draw_margin
 
 ## Where the beam comes out of the lens, in world space.
 func lens_position() -> Vector3:

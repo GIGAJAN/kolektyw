@@ -26,11 +26,11 @@ func _run() -> void:
 	for p in PASSES:
 		for on in [true, false]:
 			await _measure(on)
-	print("%-20s | %-6s | %9s | %6s" % ["viewpoint", "guards", "frame ms", "draws"])
+	print("%-20s | %-6s | %9s | %6s | %8s" % ["viewpoint", "guards", "frame ms", "draws", "3D draws"])
 	for v in VIEWS:
 		for on in [true, false]:
 			var r: Array = _res["%s|%s" % [v[0], on]]
-			print("%-20s | %-6s | %9.3f | %6d" % [v[0], "on" if on else "off", r[0] / PASSES, r[1]])
+			print("%-20s | %-6s | %9.3f | %6d | %8d" % [v[0], "on" if on else "off", r[0] / PASSES, r[1], r[2]])
 	quit()
 
 func _measure(on: bool) -> void:
@@ -40,6 +40,15 @@ func _measure(on: bool) -> void:
 	Depot6Guards.dog_chance_override = 1.0
 	var scene := (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
+	# Our camera from the very first frame: the range switch has hysteresis, so if the player's camera at the east gate drew
+	# while the guards were being spawned (and not in the "off" run), zones in the margin would stay drawn in one run only.
+	var cam := Camera3D.new()
+	cam.fov = 75.0
+	cam.far = 1000.0
+	root.add_child(cam)
+	cam.global_position = Vector3(VIEWS[0][1], 1.6, VIEWS[0][2])
+	cam.rotation = Vector3(0.0, deg_to_rad(float(VIEWS[0][3])), 0.0)
+	cam.make_current()
 	while not scene.guards.done:
 		await physics_frame
 	for i in scene.guards.guards.size():
@@ -50,12 +59,8 @@ func _measure(on: bool) -> void:
 		g.rotation.y = -PI / 2.0   # facing east, toward the camera
 	for d in scene.guards.dogs:
 		d.global_position = d.guard.global_position + Vector3(0.0, 0.0, 1.0)
-	var cam := Camera3D.new()
-	cam.fov = 75.0
-	cam.far = 1000.0
-	root.add_child(cam)
-	cam.make_current()
 	var player := scene.get_node("Player") as Node3D
+	player.visible = false   # his hand torch is not part of the question
 	player.process_mode = Node.PROCESS_MODE_DISABLED
 	for v in VIEWS:
 		cam.global_position = Vector3(v[1], 1.6, v[2])
@@ -69,10 +74,14 @@ func _measure(on: bool) -> void:
 		for i in FRAMES:
 			await process_frame
 		var ms := (Time.get_ticks_usec() - t0) / 1000.0 / FRAMES
+		# total = what the HUD adds too; 3D = the world with its shadow passes, the part the guards can cost
 		var draws := int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		var draws_3d := 0
+		for t in [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW]:
+			draws_3d += RenderingServer.viewport_get_render_info(root.get_viewport_rid(), t, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		var key := "%s|%s" % [v[0], on]
-		var old: Array = _res.get(key, [0.0, 0])
-		_res[key] = [old[0] + ms, draws]
+		var old: Array = _res.get(key, [0.0, 0, 0])
+		_res[key] = [old[0] + ms, draws, draws_3d]
 	cam.queue_free()
 	scene.queue_free()
 	await process_frame
