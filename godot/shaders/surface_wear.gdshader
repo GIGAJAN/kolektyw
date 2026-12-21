@@ -37,6 +37,7 @@ uniform float sf_tonevar = 0.06;    // tone jitter per slab / plate / board
 uniform float sf_repl = 0.0;        // share of slabs / plates that are a newer replacement
 uniform float sf_rivet = 0.0;       // rivet rows on plates (0 off, spacing 0.14-0.2 m)
 uniform float sf_rib = 0.0;         // vertical ribs every ~sf_rib m (wagon boxes)
+uniform float sf_corr = 0.0;        // plates (fam 4): corrugated sheet, profile pitch in m (0 off): hard light / dark bands, own phase per sheet
 uniform float sf_rust = 0.0;        // paint peels to rust at seams, edges, the foot (0 off)
 uniform float sf_streak = 0.0;      // rust runs from rivets / nails
 uniform float sf_crack = 0.0;       // long cracks (0 off, 1 as op_crack_str)
@@ -505,6 +506,16 @@ void fragment() {
 			op_cut(qs.x, sf_rib, 0.35, 0.0, S + 322.0, rb0, rb1);
 			float dr = qs.x - rb0;
 			if (dr < t1) alb *= 0.78; else if (dr < 2.0 * t1) alb *= 1.1;
+		}
+		if (sf_corr > 0.0) {
+			// corrugated sheet (#616): the profile is drawn as hard bands, whole texels (crest lit, flank, trough, flank), never a picture.
+			// Walls: the ribs run up and down; tops: down the slope, i.e. the bands change along the longer side of the object.
+			// Every sheet starts its profile at its own texel, so a lapped or replaced sheet does not line up with its neighbour.
+			float cu = c.side ? qs.x : (zlong ? qs.y : qs.x);
+			float pt = max(2.0, floor(sf_corr * texels_per_m + 0.5));
+			float ti = mod(floor(cu * texels_per_m + 0.5) + floor(pid * pt), pt) / pt;
+			float prof = ti < 0.25 ? 0.12 : (ti < 0.5 ? 0.0 : (ti < 0.75 ? -0.18 : -0.06));
+			alb *= 1.0 + prof * mix(0.25, 1.0, near0);  // far away the bands melt into one tone instead of shimmering
 		}
 	} else if (fam == 5) {
 		// painted sheet that has rusted by the SHAPE of the object: heaviest at the foot, along the edges and where water runs down from the

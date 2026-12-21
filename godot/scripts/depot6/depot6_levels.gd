@@ -336,5 +336,5 @@ static func _ladder(holder: Node3D, l: Dictionary, slabs: Array) -> Dictionary:
 		exit2 = Vector2(float(l["exit"][0]), float(l["exit"][1]))
 	var base := Vector3(m.x, float(l.get("from", 0.0)), m.y)  # optional "from": the ladder starts on a roof, not the ground (#607)
 	var exit := Vector3(exit2.x, to, exit2.y)
-	Ladder.make(holder, base, to, face, exit)
+	Ladder.make(holder, base, to, face, exit, "js:js_rust")  # procedural rusty steel (#616), not the old rust.png tile
 	return {"id": l["id"], "base": base, "top": to, "exit": exit}

@@ -109,22 +109,32 @@ static func _retex(mat: Material) -> Material:
 		return mat
 	return _sooty(Depot6Merge.material(String(to)))
 
-static var _facade_cache := {}  # picture path -> its old_facade material (one per picture)
+static var _facade_cache := {}  # picture path + UV mapping -> its old_facade material (one per picture)
 
-# A baked facade picture (data "oldFacadePics") becomes a picture-mask material: the picture sampled once, brick texels replaced by the
-# procedural brick of the whole building, every number copied from the sooty wall_wear brick material (shaders/old_facade.gdshader).
+# A facade picture (data "oldFacadePics") becomes a CUT-OUT MASK only (#616): its alpha cuts the window holes and the gate arch, and the
+# colour is the procedural wall of the whole building (shaders/old_facade.gdshader = wall_wear + mask). Which wall: data "oldFacadeKind"
+# (picture -> a js: wall_wear material, brick or limewashed plaster), default js:js_brick_red; every number is copied from its sooty copy.
 static func _facade_material(sm: StandardMaterial3D) -> Material:
 	var key := "%s|%s|%s" % [sm.albedo_texture.resource_path, sm.uv1_scale, sm.uv1_offset]
 	if not _facade_cache.has(key):
-		var src := _sooty(Depot6Merge.material("js:js_brick_red")) as ShaderMaterial
+		var kind := String(Depot6Merge._d6().get("oldFacadeKind", {}).get(sm.albedo_texture.resource_path.get_file(), "js:js_brick_red"))
+		var src := _sooty(Depot6Merge.material(kind)) as ShaderMaterial
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/old_facade.gdshader") as Shader
 		for u in m.shader.get_shader_uniform_list():
 			var nm := String(u["name"])
 			if src.get_shader_parameter(nm) != null:
 				m.set_shader_parameter(nm, src.get_shader_parameter(nm))
-		m.set_shader_parameter("pic", sm.albedo_texture)
-		m.set_shader_parameter("pic_scale", Vector2(sm.uv1_scale.x, sm.uv1_scale.y))  # the picture keeps the glb material's UV mapping (gate and gable pictures use 0.1)
+		# the inner walls are older and dirtier than the outside (no rain, decades of goods and soot): data "oldFacadeOver" per kind,
+		# numbers as they are, colours as Palette names
+		var over: Dictionary = Depot6Merge._d6().get("oldFacadeOver", {}).get(kind, {})
+		for k in over:
+			var v: Variant = over[k]
+			if v is String:
+				v = (Palette.new().get_script() as GDScript).get_script_constant_map()[v]
+			m.set_shader_parameter(String(k), v)
+		m.set_shader_parameter("pic", sm.albedo_texture)  # alpha only
+		m.set_shader_parameter("pic_scale", Vector2(sm.uv1_scale.x, sm.uv1_scale.y))  # the mask keeps the glb material's UV mapping (gate and gable pictures use 0.1)
 		m.set_shader_parameter("pic_offset", Vector2(sm.uv1_offset.x, sm.uv1_offset.y))
 		_facade_cache[key] = m
 	return _facade_cache[key]
