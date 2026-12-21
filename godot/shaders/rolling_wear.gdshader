@@ -172,7 +172,7 @@ vec3 body_panels(OpCtx c, vec3 paint, float near, float ps, int style, vec2 dm, 
 	if (style <= 1) {
 		if (c.t < 0.1) col *= 0.9;
 		float sdv = c.h - sill_h;
-		if (sdv > -0.03 && sdv < 0.1) col *= 0.8 + 0.16 * op_hash(vec2(bi, 6.0), ps + 517.0);  // the sill beam: each sheet's stretch its own shade
+		if (sdv > -0.03 && sdv < 0.1) col *= 0.8 + 0.24 * op_hash(vec2(bi, 6.0), ps + 517.0);  // the sill beam: each sheet's stretch its own shade
 		if (style == 1 && abs(sdv - body_h * 0.55) < 0.04) col *= 0.85; // an open wagon's side has a stiffening bar
 	}
 	float side_s = c.n.x + c.n.z > 0.0 ? 1.0 : 0.0;
@@ -227,7 +227,7 @@ vec3 body_panels(OpCtx c, vec3 paint, float near, float ps, int style, vec2 dm, 
 	}
 	// paint chips only where hands and knocks land: along the stiffener edges and the panel foot, in coarse hard blocks
 	float edge_c = c.h - sill_h < 0.25 && c.h - sill_h > -0.05 ? 1.0 : 0.0;
-	float chip_p = (ds > sw - 0.01 && ds < sw + 0.05 ? 0.35 : 0.0) + edge_c * 0.2;
+	float chip_p = (ds > sw - 0.01 && ds < sw + 0.05 ? 0.35 : 0.0) + edge_c * 0.12;
 	vec2 cb = floor(c.sp * texels_per_m / 2.0);
 	if (style != 2 && op_vn(c.sp / 0.5, ps + 512.0) > 0.45 && op_hash(cb, ps + 511.0) < chip_p * lossk * loss_amount * 1.6 * wear) {
 		lost = 1.0;
@@ -384,7 +384,7 @@ void fragment() {
 		float r1;
 		float ri = op_cut(c.sp.x, 0.55, 0.9, 3.0, ps + 374.5, r0, r1);
 		float rh = op_hash(vec2(ri, 1.0), ps + 375.5);
-		float rkeep = wagon_state(c.sd) == 1 ? 0.3 : 0.6;
+		float rkeep = wagon_state(c.sd) == 1 ? 0.2 : 0.3;
 		float rl = (0.15 + 0.65 * op_fbm(vec2(c.sp.x / 1.7, 2.5), ps + 370.0)) * (0.4 + 0.9 * op_hash(vec2(ri, 2.0), ps + 376.5)) * step(rh, rkeep);
 		float rm = (1.0 - smoothstep(0.0, max(rl, 0.001), sd_h)) * step(-0.08, sd_h) * step(0.001, rl);
 		float rn = op_vn(vec2(c.sp.x / 0.25, c.sp.y / 0.4), ps + 371.0);
@@ -418,7 +418,7 @@ void fragment() {
 	float fh = (0.2 + 0.3 * op_fbm(vec2(c.sp.x / 0.8, 7.5), ps + 432.0)) * (1.0 + 0.5 * bog);
 	fh *= 0.45 + 1.0 * op_hash(vec2(fi, 2.0), ps + 438.0);
 	float foot_m = op_q(1.0 - smoothstep(fh * 0.4, fh, c.h), c.sp, ps + 433.0);
-	alb = dirty(alb, mix(op_soot_col.rgb, op_oil_col.rgb, 0.4), foot_m * (0.3 + 0.6 * fk) * W);
+	alb = dirty(alb, mix(op_soot_col.rgb, op_oil_col.rgb, 0.4), foot_m * (0.3 + 0.6 * fk) * clamp(sv, 0.42, 1.0) * W);
 	alb = dirty(alb, bare_col.rgb * 0.7, op_q(1.0 - smoothstep(fh, fh * 1.8, c.h), c.sp, ps + 434.0) * bog * 0.5 * W);
 	alb = mix(alb, op_oil_col.rgb, step(0.55, op_vn(c.sp / vec2(0.3, 0.12), ps + 435.0)) * bog * (1.0 - smoothstep(0.1, 0.5, c.h)) * 0.7 * W);
 	float oil = ch.g * op_char_str * (1.0 - smoothstep(0.1, 0.9, c.h));
@@ -447,10 +447,10 @@ void fragment() {
 		alb = dirty(alb, op_soot_col.rgb, op_q(lip, c.sp, ps + 412.0) * 0.4 * W * sv);
 	}
 
-	// corner posts: where a plank / sheet side reaches the end of the wagon, a plain dark angle iron; it looks the same on every wagon
-	if (c.side && !c.world && (kind <= 2) && c.e < 0.12) {
+	// corner posts: where a plank / sheet side reaches the end of the wagon, an angle iron in the darker shade of its own coat (#616: a fixed pale colour here came back every 13 m)
+	if (c.side && !c.world && (kind <= 2) && c.e < 0.08) {
 		float ph = op_hash(vec2(floor(c.p.y * texels_per_m), 3.0), 21.0);
-		alb = vec3(0.3, 0.215, 0.185) * (0.9 + 0.2 * ph) * (0.75 + 0.25 * smoothstep(0.0, 1.5, c.h));
+		alb = state_paint(paint, wagon_state(c.sd)) * 0.72 * (0.9 + 0.2 * ph) * (0.75 + 0.25 * smoothstep(0.0, 1.5, c.h));
 	}
 
 	ALBEDO = alb;

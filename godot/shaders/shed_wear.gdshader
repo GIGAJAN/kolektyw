@@ -216,17 +216,17 @@ void fragment() {
 			col = c_base * (1.0 - tone_shift * 0.5 + tone_shift * sid) * (plain ? 1.07 : 1.0) * (ribbed ? 0.96 : 1.0);
 			col *= 0.95 + 0.1 * op_fbm(c.sp / 1.1, salt + 43.0);
 			// surface grain: each casting weathered its own way (a fresh smooth one beside a pitted one), coarser low by the ground
-			float ga = (0.015 + 0.09 * op_hash(pid, salt + 60.0)) * (0.6 + 0.8 * (1.0 - smoothstep(0.0, 1.2, c.h)));
+			float ga = (0.01 + 0.2 * op_hash(pid, salt + 60.0) * op_hash(pid, salt + 60.0)) * (0.6 + 0.8 * (1.0 - smoothstep(0.0, 1.2, c.h)));
 			ga *= plain ? 0.3 : 1.0;  // a replaced casting is newer: its skin is still smooth
 			col *= 1.0 - ga + 2.0 * ga * op_hash(c.sp * texels_per_m, salt + 36.0);
 			// weathered skin: on some castings the cement skin has gone in hand-sized blotches (rougher, darker aggregate showing, a
 			// lighter rim where it broke off), on others hardly at all; more low down where frost and splash work on it
 			// (the oldest castings: rain and sun have bleached them lightest, sid, and taken the most skin)
-			float wk = smoothstep(0.4, 0.95, sid) * spall_amount * (0.25 + 1.0 * (1.0 - smoothstep(0.4, 1.4, c.h)));
+			float wk = smoothstep(0.55, 0.9, sid) * spall_amount * (0.25 + 1.0 * (1.0 - smoothstep(0.4, 1.4, c.h)));
 			if (wk > 0.0 && !plain) {
 				float sv = op_vn(c.sp / 0.3, salt + 65.0) * 0.7 + op_vn(c.sp / 0.11, salt + 66.0) * 0.3;
 				float sp_cut = 1.0 - 0.9 * wk;
-				if (sv > sp_cut) col *= 0.62 + 0.16 * op_hash(floor(c.sp * texels_per_m * 0.5), salt + 67.0);
+				if (sv > sp_cut) col *= 0.5 + 0.26 * op_hash(floor(c.sp * texels_per_m * 0.5), salt + 67.0);
 				else if (sv > sp_cut - 0.04) col *= 1.08;
 			}
 			// cast relief, the panel's own mould laid out on the panel: soft pyramids (or ribs), shaded as if lit from above
@@ -236,15 +236,16 @@ void fragment() {
 					float fy = fract(pl.y / 0.25);
 					rv = fy < 0.18 ? 0.88 : (fy > 0.82 ? 1.08 : 1.0);
 				} else {
-					float nx = max(1.0, floor(pw / 0.5 + 0.5));
-					float ny = max(1.0, floor(ph / 0.5 + 0.5));
+					float mp = 0.42 + 0.26 * op_hash(pid, salt + 64.0); // the moulds were not all alike: pyramid size (m) per casting
+					float nx = max(1.0, floor(pw / mp + 0.5));
+					float ny = max(1.0, floor(ph / mp + 0.5));
 					vec2 pf = fract(pl / vec2(pw / nx, ph / ny)) * 2.0 - 1.0;
 					if (pf.y > abs(pf.x)) rv = 1.1;
 					else if (pf.y < -abs(pf.x)) rv = 0.87;
 					else rv = pf.x < 0.0 ? 1.0 : 0.94;
 				}
 				// how crisp the mould came out differs per casting, and the relief wears flat where mud and boots reach it
-				float crisp = 0.1 + 1.3 * op_hash(pid, salt + 61.0) * op_hash(pid, salt + 62.0) + 0.3 * step(0.7, op_hash(pid, salt + 63.0));
+				float crisp = 0.05 + 1.1 * op_hash(pid, salt + 61.0) * op_hash(pid, salt + 62.0) + 0.15 * step(0.7, op_hash(pid, salt + 63.0));
 				col *= mix(1.0, rv, crisp * (0.55 + 0.45 * smoothstep(0.2, 1.0, c.h)) * nr);
 			}
 			// chipped corner of THIS panel, rebar showing, rust bleeding down from it
@@ -263,7 +264,7 @@ void fragment() {
 				if (top && abs(pl.x - cn.x) < 2.5 * t1 + 0.04 * op_vn(vec2(c.sp.y / 0.3, 1.0), salt + 49.0) && pl.y < cn.y - cs && pl.y > cn.y - cs - 0.25 - 0.8 * op_hash(pid, salt + 50.0)) col = mix(col, c_rust, 0.3);
 			}
 			// air-hole pits: sparse, everywhere
-			col *= 1.0 - 0.14 * step(0.97, op_hash(floor(c.sp * texels_per_m * 0.5), salt + 52.0));
+			col *= 1.0 - 0.14 * step(1.0 - 0.08 * sid * sid, op_hash(floor(c.sp * texels_per_m * 0.5), salt + 52.0));
 			// cement patches (kind 0 smears, 1 faded paint), dirt layers continue over them
 			float pk;
 			float pe;
@@ -275,20 +276,23 @@ void fragment() {
 			col *= 1.0 + op_big(c) * op_big_amount * 0.9;
 			// mud splash and damp from the ground, moss low on the north side, soot, rain runs, cracks, corners
 			vec3 gd = op_ground(c);
-			col = mix(col, c_dirt * 0.6, clamp(gd.x * 0.8 * clamp(op_grime_str, 0.0, 1.0), 0.0, 0.85));
-			col *= 1.0 - 0.15 * gd.y;
-			col = mix(col, op_damp_col.rgb, gd.y * op_damp_str * 0.8 * step(0.35, op_vn(c.sp / 0.45, salt + 55.0)));
+			// the oldest, rough castings hold the dirt, smoother ones shed it: every panel has its own dirt level, not one even band (#616)
+			float hold = plain ? 0.5 : mix(0.5, 1.8, smoothstep(0.3, 0.9, sid));
+			gd = min(gd * hold, vec3(1.0));
+			col = mix(col, c_dirt * 0.6, clamp(gd.x * op_grime_str, 0.0, 0.92));
+			col *= 1.0 - 0.36 * gd.y;
+			col = mix(col, op_damp_col.rgb * 0.75, gd.y * op_damp_str * 0.8 * step(0.35, op_vn(c.sp / 0.45, salt + 55.0)));
 			float north = smoothstep(-0.1, 0.5, c.n.z); // moss and damp climb higher on the north side
-			col = mix(col, op_damp_col.rgb, gd.y * 0.5 * north * step(0.45, op_vn(c.sp / 0.6, salt + 59.0)));
+			col = mix(col, op_damp_col.rgb * 0.75, gd.y * 0.5 * north * step(0.45, op_vn(c.sp / 0.6, salt + 59.0)));
 			float mv = 0.6 * op_vn(c.sp / 0.33, salt + 56.0) + 0.3 * op_vn(c.sp / 0.12, salt + 57.0) + 0.1 * grit + 0.4 * north - 0.5 * (c.h / moss_h) + 0.15;
 			if (mv > moss_cut && c.h < moss_h) col = mix(col, c_moss, 0.8);
 			col = mix(col, op_oil_col.rgb, ch.g * op_char_str * (1.0 - smoothstep(0.1, 0.5, c.h)) * 0.5 * step(0.4, op_vn(c.sp / 0.5, salt + 58.0)));
-			col = mix(col, op_soot_col.rgb, clamp(op_soot(c) * op_soot_str * (0.4 + ch.r * op_char_str) * (0.5 + 1.0 * op_vn(vec2(c.sp.x / 9.0, 4.5), salt + 35.0)), 0.0, 0.6));
+			col = mix(col, op_soot_col.rgb, clamp(op_soot(c) * op_soot_str * hold * (0.4 + ch.r * op_char_str) * (0.5 + 1.0 * op_vn(vec2(c.sp.x / 9.0, 4.5), salt + 35.0)), 0.0, 0.6));
 			col = mix(col, op_rust_col.rgb * 1.2, op_rain(c) * op_rain_str * 0.7);
 			col = mix(col, mix(op_soot_col.rgb, op_rust_col.rgb, 0.5), op_edge(c) * op_edge_str * 0.5);
 			float ck = op_crack(c);
 			col *= 1.0 - step(0.9, ck) * op_crack_str * 0.5 * nr;
-			col *= 1.0 - 0.05 * (1.0 - grit);
+			col *= 1.0 - 0.05 * sid * (1.0 - grit);
 			col = mix(col, op_dust_col.rgb, op_dust * 0.4);
 			ALBEDO = min(col, cap);
 		}

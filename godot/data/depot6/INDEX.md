@@ -347,8 +347,8 @@ _comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L
 ## roofs.json (38 lines)
 _comment@1 "Depot 6 roofs (…" · shader@2 D30
 
-## sheds.json (51 lines)
-_comment@1 "Depot 6 garages…" · shader@2 D46
+## sheds.json (59 lines)
+_comment@1 "Depot 6 garages…" · shader@2 D46 · fence@50 D6
 
 ## shells.json (320 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D60 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6

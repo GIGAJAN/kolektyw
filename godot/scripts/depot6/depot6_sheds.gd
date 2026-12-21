@@ -51,5 +51,9 @@ static func material(kind: String) -> ShaderMaterial:
 			if not String(k).begins_with("_"):
 				var v: Variant = d["shader"][k]
 				m.set_shader_parameter(k, int(v) if k == "op_patch_n" else v)
+		if kind != "sheet": # concrete has no bricks: its stains must not step along courses (#616)
+			for k in d["fence"]:
+				if not String(k).begins_with("_"):
+					m.set_shader_parameter(k, d["fence"][k])
 		_mats[kind] = m
 	return _mats[kind]

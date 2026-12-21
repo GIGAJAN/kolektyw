@@ -192,7 +192,7 @@ void fragment() {
 	float wob = (op_vn(vec2(p.x / 1.6, bc.id.y), S + 96.0) - 0.5) * 0.36; // crooked cut: the line wanders a few texels
 	float jy = min(p.y + wob - bc.lo.y, bc.hi.y - p.y - wob);
 	float jxx = min(p.x - bc.lo.x, bc.hi.x - p.x);
-	float yon = step(0.3, op_vn(vec2(p.x / 2.6, bc.id.y * 3.0), S + 95.0)) * step(op_hash(bc.id, S + 94.0), 0.6); // row joints silt up and show only in stretches
+	float yon = step(0.5, op_vn(vec2(p.x / 1.1, bc.id.y * 3.0), S + 95.0)) * step(op_hash(bc.id, S + 94.0), 0.5); // row joints silt up and show only in stretches
 	float j = yon > 0.5 ? min(jxx, jy) : jxx;
 	if (jt < tar_joint) {
 		float wd = (1.2 + 2.0 * op_vn(vec2(along / 0.9, across / 0.9), S + 91.0)) * t1;
