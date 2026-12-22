@@ -7,13 +7,15 @@
     "magMat": {
       "parts": [[18, 25, 79, 94.2], [19.5, 25, 94, 98]], "turn": 97.8, "partitionTop": 5.5,
       "brickFrom": ["js:js_silicate"],
-      "brick": { "soot_share": 0.27, "soot_max": 1.5, "soot_strength": 1.0, "damp_share": 0.12, "damp_max": 0.65, "damp_strength": 0.9, "streak_amount": 0.75, "old_soot": 0.25, "washed": 0.4, "far_calm": 1.25 },
+      "brick": { "soot_share": 0.27, "soot_max": 1.5, "soot_strength": 0.8, "damp_share": 0.12, "damp_max": 0.65, "damp_strength": 0.7, "streak_amount": 0.0, "old_soot": 0.4, "washed": 0.4, "far_calm": 1.25,
+        "calm_on": 1.0, "calm_tone": 0.95, "calm_spread": 0.32, "calm_joint": 0.3, "calm_dirt": 0.6, "calm_steps": 6.0, "calm_trace": 0.9, "calm_trace_m": 8.0 },
       "plasterRoom": [19.5, 25, 94, 98],
       "plasterFrom": ["js:js_plaster", "LAMPERIA_GREEN", "LAMPERIA_LINE"],
       "wall": { "foot": 0.0, "top": 4.5, "edge_h": 1.4, "damp_h": 0.35, "peel": 0.18, "fallen": 0.04, "soot_from": 0.68, "streaks": 0.35, "aside": 612.3 },
       "slabTop": 0.06, "slabs": [[18.4, 24.6, 79.4, 93.9], [23.4, 24.4, 93.9, 94.1], [18.0, 18.4, 85.9, 87.1], [19.9, 24.6, 94.1, 97.6]],
       "floorFrom": ["FLOOR_DARK"],
-      "floor": { "aside": 455.1, "worn": 0.75, "bay": 3.0, "gate_mud": 0.0, "blots": 0.8, "patches": 1.0, "dry_edge": 0.8 }
+      "floor": { "aside": 455.1, "worn": 0.75, "bay": 3.0, "gate_mud": 0.0, "blots": 0.0, "patches": 0.3, "dry_edge": 0.8,
+        "calm_on": 1.0, "calm_tone": 1.0, "calm_spread": 0.6, "calm_joint": 0.5, "calm_dirt": 0.5, "calm_steps": 6.0, "calm_pale": 0.5, "calm_line": 0.4 }
     }
   },
   "_warehouse": "The goods shed (#714, shaders/warehouse_photo.gdshader). walls = its painted pictures inside warehouse.glb (texture id: openings as [left, right, bottom, top] shares of the picture); trim = the material of its brick course (pilasters, chimney), trimColour = its flat brick colour (teeth of the cornice, edges of the openings). The pictures stay only as cut-outs for the windows and gates. foot = cast concrete at the foot (m). letters = the faded lettering over the gate, one string per row of dots: at [left, bottom] share of the picture, dot = its size in picture pixels.",
