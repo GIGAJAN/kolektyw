@@ -61,7 +61,7 @@ func place(dt: float) -> void:
 	if ended == "opened":
 		jaw = lerpf(jaw, float(cfg["sprungDeg"]), 1.0 - exp(-dt * 26.0))
 		jerk += exp(-since * 7.0) * sin(since * 38.0) * 7.0 + float(cfg["sprungTurnDeg"]) * smoothstep(0.03, 0.22, since)
-		away = Vector3(0.028, -0.03, 0.02) * smoothstep(0.05, 0.4, since)
+		away = Vector3(0.040, -0.03, 0.02) * smoothstep(0.05, 0.4, since)
 	elif ended == "broke":
 		away = Vector3(0.045, -0.05, 0.02) * smoothstep(0.0, 0.12, since)
 	(left.get_node("Ring") as Node3D).transform = _about_ring(deg_to_rad(jerk), deg_to_rad(float(cfg["sprungTiltDeg"])) * smoothstep(0.05, 0.25, since) if ended == "opened" else 0.0)
