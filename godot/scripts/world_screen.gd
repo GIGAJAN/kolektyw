@@ -2,10 +2,16 @@
 # front of the thing; the thing's controls are picked by where they are on the picture (no physics), the torch is the cursor.
 # Knows nothing about what the thing is. The owner feeds it events (point / key), reads `goal` for its torch, and draws the values.
 # A control is a Dictionary, all points in world space:
-#   id, kind ("toggle" | "dial" | "button"), at: Vector3 (its middle), half: Vector2 (half its size in metres, label included),
+#   id, kind ("toggle" | "dial" | "button" | "key" | "still"), at: Vector3 (its middle), half: Vector2 (half its size in metres, label included),
+#   aim: Vector3 (optional: where the torch rests on it, if not in its middle)
 #   get: Callable -> value, set: Callable(value)          (toggle, dial)
 #   min, max, step, track: PackedVector3Array (where the pointer sits from min to max), grab: metres round the track (dial)
-#   plate: {at: Vector3, half: Vector2, text: String}     (optional: ink written on a painted label)
+#   catch: Callable(physical keycode)                     (key: picking it waits for the next key press; Esc or a click gives up)
+#   plate: {at: Vector3, half: Vector2, text: String}     (optional: ink written on a painted label; it may also have
+#     ink: Color, hug: Vector2 = where the words sit in it, tail: String = typed at the right end after dots, tail_ink,
+#     lines: int = room to keep for this many lines, so a short text is not written bigger)
+# "still" does nothing, it can only be looked at. `notes` are plates with an id that belong to no control.
+# enter() with another pose while you already stand in front of the thing moves the camera from one part of it to the other.
 extends Node
 
 const WorldInk := preload("res://scripts/world_ink.gd")
@@ -13,6 +19,7 @@ const WorldInk := preload("res://scripts/world_ink.gd")
 signal focus_changed(id: String)
 signal changed(id: String)
 signal pressed(id: String)
+signal waiting_changed(id: String)   # a "key" control waits for a key press; "" = no longer
 signal arrived
 signal left
 
@@ -20,11 +27,15 @@ var camera: Camera3D
 var goal := Vector3.ZERO   # where the torch should point
 var focused := ""
 var k := 0.0               # 0 = home, 1 = in front of the thing
+var turn := 1.0            # from the part of the thing you looked at before (0) to this one (1)
+var waiting := ""          # the "key" control that waits for a key press
 var controls: Array = []
 
 var _cfg: Dictionary       # seconds, pickRadius (part of the picture's height), magnet 0..1; optional roam: true + sideways (#680, see neighbour)
 var _home: Dictionary      # {pos: Vector3, rot: Vector3 in degrees, fov: float, wide: float = the narrowest shape (width / height) it was framed for}
 var _there: Dictionary     # the same, plus look: Vector3 (what the torch rests on)
+var _from: Dictionary      # the pose we came from inside the thing
+var _plates: Array = []    # everything written: {id, at, half, text ...}
 var _dir := 0
 var _drag := ""
 var _ink: Node             # world_ink.gd: the words on the painted labels
@@ -33,6 +44,7 @@ func setup(cam: Camera3D, home: Dictionary, cfg: Dictionary, labels_in: Node) ->
 	camera = cam
 	_home = home
 	_there = home
+	_from = home
 	_cfg = cfg
 	_ink = WorldInk.new()
 	labels_in.add_child(_ink)
@@ -40,18 +52,26 @@ func setup(cam: Camera3D, home: Dictionary, cfg: Dictionary, labels_in: Node) ->
 
 # ---- the walk ----
 
-func enter(pose: Dictionary, list: Array, first := "", instant := false) -> void:
+func enter(pose: Dictionary, list: Array, first := "", instant := false, notes: Array = []) -> void:
+	_from = _pose() if k > 0.0 else pose
+	turn = 1.0 if _from == pose else 0.0
 	_there = pose
 	controls = list
-	_ink.write(controls)
+	_plates = notes.duplicate()
+	for c: Dictionary in list:
+		if c.has("plate"):
+			_plates.append((c["plate"] as Dictionary).merged({"id": c["id"]}))
+	_ink.write(_plates)
 	_dir = 1
 	_drag = ""
+	_wait("")
 	focus(first)
-	if instant or k >= 1.0:
+	if instant or (k >= 1.0 and turn >= 1.0):
 		_finish(1.0)
 
 func leave(instant := false) -> void:
 	_drag = ""
+	_wait("")
 	if k <= 0.0:
 		return
 	_dir = -1
@@ -68,14 +88,17 @@ func _process(delta: float) -> void:
 	if _dir == 0:
 		return
 	var to := 1.0 if _dir > 0 else 0.0
-	k = move_toward(k, to, delta / float(_cfg["seconds"]))
-	if k == to:
+	var step := delta / float(_cfg["seconds"])
+	k = move_toward(k, to, step)
+	turn = minf(1.0, turn + step)
+	if k == to and (to == 0.0 or turn >= 1.0):
 		_finish(to)
 	else:
 		place()
 
 func _finish(to: float) -> void:
 	k = to
+	turn = 1.0
 	_dir = 0
 	place()
 	if to > 0.0:
@@ -83,18 +106,39 @@ func _finish(to: float) -> void:
 	else:
 		_ink.clear()
 		controls = []
+		_plates = []
 		focused = ""
 		left.emit()
+
+# Where you stand in front of the thing, or between two of its parts.
+func _pose() -> Dictionary:
+	if turn >= 1.0:
+		return _there
+	var e := smoothstep(0.0, 1.0, turn)
+	var p := _there.duplicate()
+	for part: String in ["pos", "rot", "fov", "wide"]:
+		p[part] = lerp(_from[part], _there[part], e)
+	return p
 
 # Puts the camera where it belongs; call it again when the picture changes size.
 func place() -> void:
 	var e := smoothstep(0.0, 1.0, k)
-	camera.position = (_home["pos"] as Vector3).lerp(_there["pos"], e)
-	camera.rotation_degrees = (_home["rot"] as Vector3).lerp(_there["rot"], e)
-	camera.fov = _fit_fov(lerpf(_home["fov"], _there["fov"], e), lerpf(_home["wide"], _there["wide"], e))
-	for c: Dictionary in controls:
-		if c.has("plate"):  # words only once we stand there: their pixels cannot grow smoothly
-			_ink.place(c["id"], _rect(c["plate"]["at"], c["plate"]["half"]), k >= 1.0)
+	var there := _pose()
+	camera.position = (_home["pos"] as Vector3).lerp(there["pos"], e)
+	camera.rotation_degrees = (_home["rot"] as Vector3).lerp(there["rot"], e)
+	camera.fov = _fit_fov(lerpf(_home["fov"], there["fov"], e), lerpf(_home["wide"], there["wide"], e))
+	for p: Dictionary in _plates:  # words only once we stand there: their pixels cannot grow smoothly
+		_place_words(p)
+
+func _place_words(p: Dictionary) -> void:
+	_ink.place(p["id"], _rect(p["at"], p["half"]), k >= 1.0 and turn >= 1.0)
+
+# New words (or ink) on a label or a note.
+func say(id: String, more: Dictionary) -> void:
+	for p: Dictionary in _plates:
+		if p["id"] == id:
+			_ink.say(id, more)
+			_place_words(p)
 
 # On a squarer picture than the pose was framed for look wider, so the things at the sides stay in it.
 func _fit_fov(fov: float, wide: float) -> float:
@@ -175,8 +219,11 @@ func pick_at_any(p: Vector2) -> String:  # the nearest control, however far
 
 func focus(id: String) -> void:
 	focused = id
-	goal = control(id)["at"] if id != "" else _there["look"]
+	goal = _aim_at(id) if id != "" else _there["look"]
 	focus_changed.emit(id)
+
+func _aim_at(id: String) -> Vector3:
+	return control(id).get("aim", control(id)["at"])
 
 func set_value(id: String, v: Variant) -> void:
 	var c := control(id)
@@ -198,6 +245,27 @@ func activate(id: String) -> void:
 	match c.get("kind", ""):
 		"toggle": set_value(id, not c["get"].call())
 		"button": pressed.emit(id)
+		"key": _wait(id)
+
+func _wait(id: String) -> void:
+	if waiting != id:
+		waiting = id
+		waiting_changed.emit(id)
+
+# The next key goes to the control that waits for it, whatever that key does elsewhere.
+func _catch(event: InputEvent) -> bool:
+	if event is InputEventJoypadButton and event.is_pressed():
+		_wait("")
+		return true
+	var e := event as InputEventKey
+	if e == null:
+		return false
+	if e.pressed and not e.echo:
+		var c := control(waiting)
+		_wait("")
+		if e.physical_keycode != KEY_ESCAPE and e.physical_keycode != 0:
+			c["catch"].call(int(e.physical_keycode))
+	return true
 
 # ---- events; `p` = the pointer in pixels of the small picture ----
 
@@ -205,6 +273,10 @@ func point(event: InputEventMouse, p: Vector2) -> void:
 	if k < 1.0 or is_moving():
 		return
 	var b := event as InputEventMouseButton
+	if waiting != "":
+		if b == null or not b.pressed:
+			return
+		_wait("")  # a click gives up; on a line it asks for that one
 	if b != null and not b.pressed:
 		if b.button_index == MOUSE_BUTTON_LEFT:
 			_drag = ""
@@ -215,7 +287,7 @@ func point(event: InputEventMouse, p: Vector2) -> void:
 			focus(id)
 	# The beam follows the hand, pulled a little towards the thing it is on
 	var ray := camera.project_position(p, camera.global_position.distance_to(_there["look"]))
-	goal = ray if focused == "" else ray.lerp(control(focused)["at"], float(_cfg["magnet"]) if _drag == "" else 0.0)
+	goal = ray if focused == "" else ray.lerp(_aim_at(focused), float(_cfg["magnet"]) if _drag == "" else 0.0)
 	if focused == "":
 		return
 	if b != null and b.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -232,6 +304,8 @@ func point(event: InputEventMouse, p: Vector2) -> void:
 
 # Up / down: the next control of the list; left / right: its value; Enter: flip or press. True = the key was for us.
 func key(event: InputEvent) -> bool:
+	if waiting != "":
+		return _catch(event)
 	var ours := true
 	var ready := k >= 1.0 and not is_moving()
 	if _cfg.get("roam", false):
