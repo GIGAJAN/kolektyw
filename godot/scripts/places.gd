@@ -29,6 +29,16 @@ const HudPixel := preload("res://scripts/hud_pixel.gd")
 const NOTE_BELOW := 150.0  # screen px below the screen centre
 var _note_tween: Tween
 
+# Look samples (#875, data/samples.json): F9 walks through them, in the release build too. A visit leaves no trace:
+# the save is put back as it was when you leave, the clock stands still, and a sample is never the save's place.
+const PLAYER_SCENE := "res://scenes/player.tscn"
+const SAMPLE_PREFIX := "sample_"
+var samples: Array = []
+var _before_visit: Dictionary = {}  # the whole save state from before the first sample; empty = not visiting
+var _warned_samples := {}
+var _sample_words: HudPixel
+var _sample_line: Label
+
 func _ready() -> void:
 	_layer = CanvasLayer.new()
 	_layer.layer = 100
@@ -38,6 +48,8 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_layer.add_child(_fade)
+	samples = (GameData.load_data("samples").get("samples", []) as Array).duplicate(true)
+	get_node("/root/GameState").state_replaced.connect(func() -> void: _before_visit = {})  # new game / load: nothing to put back
 	_start()
 
 # Debug builds only: F8 goes to the PS1 texture gallery and back to the cellar (docs/PS1_TEXTURES.md).
@@ -47,6 +59,78 @@ func _input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if k.pressed and not k.echo and k.physical_keycode == KEY_F8:
 		go("cellar" if current == "ps1_gallery" else "ps1_gallery")
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if k != null and k.pressed and not k.echo and k.physical_keycode == KEY_F9 and can_show_sample():
+		next_sample()
+
+# Not in a raid, with cuffed hands, with a screen or the pause open, or while a room is open (host and guests alike).
+func can_show_sample() -> bool:
+	var scene := get_tree().current_scene
+	if fading or scene == null or get_tree().paused:
+		return false
+	var net := get_node_or_null("/root/Net")
+	var menu := get_node_or_null("/root/Menu")
+	if (net != null and net.online) or (menu != null and str(menu.get("_mode")) != ""):
+		return false
+	var run := scene.get_node_or_null("RaidRun")
+	if run != null and bool(run.get("running")):
+		return false
+	var player := scene.get_node_or_null("Player")
+	if player == null:
+		return true
+	var cuffs: Node = player.get("cuffs")
+	if cuffs != null and (bool(cuffs.get("cuffed")) or bool(cuffs.get("grabbed"))):
+		return false
+	# A screen you walked up to looks through its own camera; the map and a knock-out take the player's input away.
+	var eyes := player.find_children("*", "Camera3D", true, false)
+	var view := get_viewport().get_camera_3d()
+	return player.can_process() and player.is_processing_input() and (view == null or eyes.has(view))
+
+# The next sample in the list; after the last one, home.
+func next_sample() -> void:
+	var from := -1
+	for i in samples.size():
+		if current == SAMPLE_PREFIX + str(samples[i]["id"]):
+			from = i
+	for i in range(from + 1, samples.size()):
+		var id := str(samples[i]["id"])
+		if ResourceLoader.exists(str(samples[i]["scene"])):
+			await go(SAMPLE_PREFIX + id)
+			return
+		if not _warned_samples.has(id):
+			_warned_samples[id] = true
+			push_warning("samples.json: no scene for '%s' (%s), skipped" % [id, samples[i]["scene"]])
+	await go("cellar")
+
+func _entry(id: String) -> Dictionary:
+	if PLACES.has(id):
+		return PLACES[id]
+	for s: Dictionary in samples:
+		if id == SAMPLE_PREFIX + str(s["id"]) and ResourceLoader.exists(str(s["scene"])):
+			return s
+	return {}
+
+# The line in the bottom left corner while you stand in a sample.
+func _show_sample_line(text: String) -> void:
+	if _sample_line == null:
+		_sample_words = HudPixel.new()
+		_sample_words.layer = 4
+		add_child(_sample_words)
+		_sample_line = _sample_words.words(PaletteScript.TEXT_PAPER)
+	_sample_words.visible = text != ""
+	if text != "":
+		_sample_words.put(_sample_line, text, 6.0, _sample_words.pic.y - 18.0, -1)
+
+func _process(_delta: float) -> void:
+	if not current.begins_with(SAMPLE_PREFIX):
+		if _sample_words != null:
+			_sample_words.visible = false
+		return
+	# placed every frame: the picture's size can change (window, "Styl retro")
+	var entry := _entry(current)
+	_show_sample_line("" if get_tree().paused or entry.is_empty() else "%s · F9: dalej" % entry["name"])
 
 # The main scene starts as the cellar; if the save says elsewhere, jump there (scene is not in the tree before the first frame).
 func _start() -> void:
@@ -58,30 +142,49 @@ func _start() -> void:
 			await go(saved, "", false)
 
 func go(id: String, spawn: String = "", fade := true) -> void:
-	if fading or not PLACES.has(id):
+	var entry := _entry(id)
+	if fading or entry.is_empty():
 		return
+	var sample := not PLACES.has(id)
+	var clock := get_node("/root/WorldClock")
+	if sample:
+		clock.set_process(false)
 	fading = true
 	_set_player_active(false)
 	if fade:
 		await _fade_to(1.0)
 	var tree := get_tree()
-	var packed := load(PLACES[id]["scene"]) as PackedScene
+	var packed := load(entry["scene"]) as PackedScene
 	var old := tree.current_scene
 	if old != null:
 		tree.root.remove_child(old)
 		old.queue_free()
+	# Between the two scenes: the old one has written what it had to (health on exit), the new one has not read yet.
+	var gs := get_node("/root/GameState")
+	if sample and _before_visit.is_empty():
+		_before_visit = (gs.state as Dictionary).duplicate(true)
+	elif not sample and not _before_visit.is_empty():
+		gs.state = _before_visit
+		_before_visit = {}
+		gs.save_game()
+		gs.bag_changed.emit()
 	var scene := packed.instantiate()
+	if sample and scene.get_node_or_null("Player") == null:
+		var made := (load(PLAYER_SCENE) as PackedScene).instantiate()
+		made.name = "Player"
+		scene.add_child(made)
 	tree.root.add_child(scene)
 	tree.current_scene = scene
 	current = id
-	_place_player(scene, spawn if spawn != "" else str(PLACES[id]["spawn"]))
+	_place_player(scene, spawn if spawn != "" else str(entry["spawn"]))
 	_set_player_active(false)  # the new player is made fresh and must also wait for the fade
-	var gs := get_node("/root/GameState")
-	if id != "ps1_gallery":  # the debug gallery is never "where the save is"
+	if not sample and id != "ps1_gallery":  # the debug gallery and the samples are never "where the save is"
 		gs.state["place"] = id
 		gs.save_game()
 	if fade:
 		await _fade_to(0.0)
+	if not sample:
+		clock.set_process(true)
 	fading = false
 	_set_player_active(true)
 	if pending_note != "":
