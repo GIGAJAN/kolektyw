@@ -28,6 +28,7 @@ static func play_at(tree: SceneTree, pos: Vector3, volume: float, pitch: float) 
 	p.finished.connect(p.queue_free)
 	tree.root.add_child(p)
 	p.global_position = pos
+	Acoustics.muffle(p)
 	p.play()
 	return p
 

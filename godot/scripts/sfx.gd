@@ -68,6 +68,7 @@ static func play_at(at: Node3D, sound: String, volume: float, unit_size := 3.0) 
 		return null
 	p.pitch_scale = _pitch(_default_jitter())
 	p.finished.connect(p.queue_free)
+	Acoustics.muffle(p)
 	p.play()
 	return p
 
@@ -77,6 +78,7 @@ static func loop_at(at: Node3D, sound: String, volume: float, unit_size := 3.0) 
 	if p == null:
 		return null
 	p.finished.connect(p.play)  # in case the wav carries no loop marks
+	Acoustics.muffle(p, true)
 	p.play()
 	return p
 

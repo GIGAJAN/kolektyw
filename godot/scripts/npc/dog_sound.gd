@@ -44,6 +44,7 @@ static func play_on(at: Node3D, sound: String, volume: float, unit_size := 5.0) 
 	p.pitch_scale = (1.8 if sound == "yelp" else 1.0) + randf_range(-0.08, 0.08)
 	p.finished.connect(p.queue_free)
 	at.add_child(p)
+	Acoustics.muffle(p)
 	p.play()
 	return p
 

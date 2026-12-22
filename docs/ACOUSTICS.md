@@ -79,7 +79,7 @@ the echo), `occlusion.js` (walls between), `debugView.js`, `index.js` (runs it e
 ## Godot
 
 The sections above describe the old browser version. The Godot port comes in stages (#967); stage 2 (#975) gives every
-place its own echo. No muffling yet (stage 3).
+place its own echo; stage 3 (#980) muffles what is behind walls.
 
 - `godot/scripts/acoustics.gd` (added by `place_sounds.gd`; `plots.tscn` and `pgr.tscn` have the node themselves) builds
   the bus `Room` with one reverb, checks which box the camera is in 4 times a second and blends to that preset over
@@ -93,3 +93,16 @@ place its own echo. No muffling yet (stage 3).
   `damping` (higher = duller and shorter). `"enabled": false` turns it all off.
 - Not covered (they were not on `main`): an inside for the plots shelter, the PGR cowshed and workshop. Wagons are solid.
 - TEMPORARY: F4 claps, to compare places (stage 5 removes it). Test: `godot/test/acoustics_test.gd`.
+
+### Behind walls and shut doors (#980)
+
+- `godot/scripts/muffle.gd`: buses `Wall1` (one wall or a shut door) and `Wall2` (two or more), each a low-pass plus a
+  lower volume, both into `Room`. Never silent. Numbers: `"GODOT"."muffle"` in `godot/data/acoustics.json`
+  (`db`, `cutoffHz`).
+- The walls are counted by `godot/scripts/wall_count.gd`, the same code the guards' ears use (rays on layer 1, two at
+  most, from the listener to the sound). One difference: a solid thing the sound sits inside (the stove round its fire,
+  a door's or dog's own body) does not count.
+- One-shots are decided when they start; loops twice a second. The bus switches at once (Godot's mixer cross-fades it)
+  and the loudness step is ramped on the player's own `volume_db` over 0.3 s.
+- Your own steps, breath and the cart you push are never muffled. No bending round corners yet (stage 4).
+- Off switch: the same `"enabled": false`. Test: `godot/test/muffle_test.gd`.

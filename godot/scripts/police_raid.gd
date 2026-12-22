@@ -382,6 +382,7 @@ func _play(name: String, volume: float, rate: float) -> void:
 	_audio.stream = _sounds[name]
 	_audio.volume_db = linear_to_db(volume)
 	_audio.pitch_scale = rate
+	Acoustics.muffle(_audio)
 	_audio.play()
 
 static func _make_sound(name: String) -> AudioStreamWAV:

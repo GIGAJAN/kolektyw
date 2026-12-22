@@ -38,6 +38,8 @@ func _ready() -> void:
 		p.stream = _load(String(cfg["file"]))
 		p.volume_db = linear_to_db(float(cfg["volume"]) * _master)
 		p.finished.connect(p.play)  # in case the wav carries no loop marks
+		if p is AudioStreamPlayer3D:
+			Acoustics.muffle(p, true)
 		p.play()
 	for cfg in sounds.get("spots", []):
 		var c := cfg as Dictionary
@@ -63,6 +65,8 @@ func _process(delta: float) -> void:
 		p.stream = _load(String(files[randi() % files.size()]))
 		p.volume_db = linear_to_db(float(c["volume"]) * jitter * _master)
 		p.pitch_scale = _rnd(c["rate"]) if c.has("rate") else 1.0
+		if p is AudioStreamPlayer3D:
+			Acoustics.muffle(p)
 		p.play()
 
 # A 3D player when the entry has a position, a flat one when it has none.
