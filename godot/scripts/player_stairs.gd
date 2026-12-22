@@ -1,32 +1,182 @@
-# Stair and kerb stepping for the player (called from player.gd).
-# Idea and constants (step height, camera lerp 2.5) from COGITO's step_check (MIT, Copyright (c) 2023 Phazorknight,
-# see godot/THIRD_PARTY.md). Rewritten: a short ray finds the tread instead of a second capsule test, because a capsule
-# touches a step edge with a tilted normal and COGITO's "flat normal" test then misses it. Stepping DOWN is Godot's own
-# floor snap (floor_snap_length = stepHeight, set in player.gd); here we only smooth the camera over the drop.
+# Stair and kerb walking for the player (called from player.gd).
+# Over steps the feet do not hop from tread to tread: they follow a smooth line through the step edges ("glide"), so there
+# is nothing to jam on, the camera has no hops to hide and the body stays standing all the way (#878).
+# How: short rays find the step edges ahead, behind and beside the feet. Every edge holds the feet up at least at
+# (its height - a penalty that grows with the distance): the capsule's own round bottom close to the edge, a straight
+# line as steep as the stairs further away. The highest of these is where the feet are. No invisible ramps in the places.
+# The older one-step lift (step_up, idea from COGITO's step_check, MIT, see godot/THIRD_PARTY.md) and snap_down stay as a
+# fallback for what the rays can miss (something thinner than the probe spacing).
 extends RefCounted
 
 const MIN_RISE := 0.05       # lower than this the capsule just rolls over it
-const CAM_MAX := 0.3         # the camera never lags more than this behind the body
-const FLAT_FLOOR := 0.98     # floor normal.y: we only step from flat ground (not from a ramp)
+const CAM_MAX := 0.1         # the camera never lags more than this behind the body
+const FLAT_FLOOR := 0.98     # floor normal.y: the fallback only steps from flat ground (not from a ramp)
 const WORLD_MASK := 1
 
-var cam_offset := 0.0        # metres to add to the head height: a step up gives a negative value that eases back to 0
+const PROBE := 0.05          # spacing of the rays along a probe line (a rail thinner than this could slip between them)
+const REACH := 0.7           # how far ahead and behind the line of a step is felt (a 0.4 m kerb starts to lift here)
+const SIDE_ANGLES := [45.0, -45.0, 90.0, -90.0, 135.0, -135.0]  # beside the walking line only the round bottom counts
+const EDGE_JUMP := 0.03      # a rise this big within a few millimetres is a step edge (a ramp is not)
+const CLEARANCE := 0.005     # the feet ride this much above what the edges ask, so the capsule does not scrape them
+const LIFT_FROM := 0.008     # less lift than this is plain ground: ordinary physics
+const DEFAULT_SLOPE := 0.65  # of the line over a single edge (kerb, first and last step)
+const MIN_SLOPE := 0.45
+const MAX_SLOPE := 0.85
+
+var cam_offset := 0.0        # metres to add to the head height: a fallback step gives a small value that eases back to 0
+var active := false          # the feet are held by step edges this tick: standing, although Godot says "in the air"
 
 var _step_height: float
 var _min_tread_y: float      # cos(max slope): the top must be at least this flat
 var _cam_lerp: float
 var _radius: float
+var _climb_speed: float      # fastest the feet go up or down on steps, m/s (it also caps the pace on steep stairs)
+var _slope := DEFAULT_SLOPE
+var _dir := Vector3.FORWARD  # the last walking direction: the probe line while standing
+var _near: PhysicsShapeQueryParameters3D  # "is anything standing around the feet?", asked before the rays
 
 func _init(cfg: Dictionary) -> void:
 	_step_height = float(cfg["stepHeight"])
 	_min_tread_y = cos(deg_to_rad(float(cfg["stepMaxSlopeDeg"])))
 	_cam_lerp = float(cfg["stepCameraLerp"])
 	_radius = float(cfg["radius"])
+	_climb_speed = float(cfg["stairClimbSpeed"])
+	var around := BoxShape3D.new()
+	around.size = Vector3(REACH * 2.0, _step_height - EDGE_JUMP, REACH * 2.0)
+	_near = PhysicsShapeQueryParameters3D.new()
+	_near.shape = around
+	_near.collision_mask = WORLD_MASK
+
+# Jumping, falling, climbing or a teleport: forget the stairs under the feet.
+func stop() -> void:
+	active = false
+	_slope = DEFAULT_SLOPE
+
+# Instead of move_and_slide while standing: if step edges hold the feet, move the body over them and return true.
+# False = plain ground, nothing was done.
+func walk(body: CharacterBody3D, delta: float) -> bool:
+	var flat := Vector3(body.velocity.x, 0.0, body.velocity.z)
+	if flat.length() > 0.05:
+		_dir = flat.normalized()
+	elif not active:
+		return false  # standing still on plain ground
+	if active:  # not faster than the feet can climb: a sprint up steep stairs is a little slower
+		flat = flat.limit_length(_climb_speed / _slope)
+	var space := body.get_world_3d().direct_space_state
+	var target := _feet_height(space, body, body.global_position + flat * delta)
+	if is_nan(target):
+		stop()
+		return false
+	active = true
+	var y := move_toward(body.global_position.y, target, _climb_speed * delta)
+	var up := y - body.global_position.y
+	if up > 0.0 and body.test_move(body.global_transform, Vector3.UP * up):
+		stop()  # no headroom: leave it to ordinary physics
+		return false
+	body.velocity = flat
+	var snap := body.floor_snap_length
+	body.floor_snap_length = 0.0  # the snap would pull the feet back down onto the tread
+	if up > 0.0:  # up first, then along: the other way round scrapes the edge we are climbing
+		body.global_position.y = y
+		body.move_and_slide()
+		body.global_position.y = y
+	else:
+		body.move_and_slide()
+		body.global_position.y = y
+	body.floor_snap_length = snap
+	body.velocity.y = 0.0
+	return true
+
+# Where the feet belong at `at` (the body's position after this tick), or NAN when no step edge lifts them.
+func _feet_height(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, at: Vector3) -> float:
+	var skip: Array[RID] = [body.get_rid()]
+	# Look further down than up: going down fast, the feet can be a little behind the line.
+	var ground := _ground(space, skip, at, body.global_position.y, _step_height * 2.0)
+	if is_nan(ground):
+		return NAN
+	# Open floor has nothing to stand on around the feet: one cheap question instead of seventy rays.
+	_near.transform = Transform3D(Basis.IDENTITY, Vector3(at.x, ground + EDGE_JUMP + (_step_height - EDGE_JUMP) * 0.5, at.z))
+	_near.exclude = skip
+	if space.intersect_shape(_near, 1).is_empty():
+		return NAN
+	var feet := ground
+	var slope := 0.0
+	var lines: Array = []
+	for d: Vector3 in [_dir, -_dir]:  # along the walking line: find the edges and how steep the flight is
+		var edges := _edges(space, skip, at, d, ground, REACH)
+		if edges.size() > 1:
+			var run: float = edges[1].x - edges[0].x
+			if run > PROBE * 0.5 and slope == 0.0:
+				slope = clampf((edges[1].y - edges[0].y) / run, MIN_SLOPE, MAX_SLOPE)
+		lines.append(edges)
+	if slope > 0.0:
+		_slope = slope
+	var touch := _radius * _slope / sqrt(1.0 + _slope * _slope)  # where the round bottom is as steep as the line
+	for edges: Array[Vector2] in lines:
+		for e in edges:
+			feet = maxf(feet, _held(e, touch))
+	for a: float in SIDE_ANGLES:
+		# Walking into a step at a slant: its slant rays draw the line too. Walking past something: only the round bottom.
+		var toward: bool = (absf(a) < 90.0 and not (lines[0] as Array).is_empty()) or (absf(a) > 90.0 and not (lines[1] as Array).is_empty())
+		for e in _edges(space, skip, at, _dir.rotated(Vector3.UP, deg_to_rad(a)), ground, REACH if toward else _radius):
+			feet = maxf(feet, _held(e, touch) if toward else e.y - _round(e.x) + CLEARANCE)
+	feet = minf(feet, ground + _step_height)
+	return feet if feet - ground > LIFT_FROM else NAN
+
+# The height an edge (distance, height) holds the feet at: round bottom up to `touch`, the straight line further out.
+func _held(e: Vector2, touch: float) -> float:
+	return e.y - _round(minf(e.x, touch)) - _slope * maxf(0.0, e.x - touch) + CLEARANCE
+
+# How far below an edge `d` metres away the capsule's round bottom rests on it.
+func _round(d: float) -> float:
+	return _radius - sqrt(maxf(0.0, _radius * _radius - d * d))
+
+# Top of walkable ground under (at.x, at.z), at most a step above `ref` (and `down` below). NAN: a wall, a hole or too steep.
+func _ground(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, ref: float, down := 0.0) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, ref + _step_height + 0.02, at.z),
+		Vector3(at.x, ref - (down if down > 0.0 else _step_height) - 0.02, at.z), WORLD_MASK, skip)
+	q.hit_from_inside = true  # a ray that starts inside a block is a wall, not the floor underneath it
+	var r := space.intersect_ray(q)
+	if r.is_empty() or (r["normal"] as Vector3).y < _min_tread_y:
+		return NAN
+	return (r["position"] as Vector3).y
+
+# The step edges going up along `dir` from `at`: Vector2(distance, height of the tread behind the edge).
+func _edges(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, dir: Vector3, ground: float, reach: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var h := ground
+	var from := 0.0
+	while from < reach - 0.001:
+		var to := minf(from + PROBE, reach)
+		var top := _ground(space, skip, at + dir * to, h)
+		if is_nan(top):
+			break
+		if top - h > EDGE_JUMP:
+			var lo := from
+			var hi := to
+			var low := h
+			var high := top
+			for i in 5:  # close in on the edge (to about 3 mm)
+				var mid := (lo + hi) * 0.5
+				var y := _ground(space, skip, at + dir * mid, h)
+				if is_nan(y):
+					break
+				if y - h > EDGE_JUMP:
+					hi = mid
+					high = y
+				else:
+					lo = mid
+					low = y
+			if high - low > EDGE_JUMP:
+				out.append(Vector2(hi, high))
+		h = top
+		from = to
+	return out
 
 func is_flat_floor(body: CharacterBody3D) -> bool:
 	return body.is_on_floor() and body.get_floor_normal().y >= FLAT_FLOOR
 
-# Before move_and_slide: `motion` (horizontal, this tick) would run into something low: lift the body onto its top.
+# Fallback, before move_and_slide: `motion` (horizontal, this tick) would run into something low: lift the body onto its top.
 # Returns the lift in metres (0 = nothing done).
 func step_up(body: CharacterBody3D, motion: Vector3) -> float:
 	motion.y = 0.0
@@ -44,10 +194,14 @@ func step_up(body: CharacterBody3D, motion: Vector3) -> float:
 	var space := body.get_world_3d().direct_space_state
 	var feet := xf.origin.y
 	for d in dirs:
-		var p := xf.origin + d * (_radius + 0.04)
-		var q := PhysicsRayQueryParameters3D.create(
-			Vector3(p.x, feet + _step_height + 0.02, p.z), Vector3(p.x, feet + MIN_RISE, p.z), WORLD_MASK, [body.get_rid()])
-		var r := space.intersect_ray(q)
+		var r := {}
+		for past in [0.04, 0.005]:  # the second, nearer probe catches something thinner than the first one reaches past
+			var p: Vector3 = xf.origin + d * (_radius + float(past))
+			var q := PhysicsRayQueryParameters3D.create(
+				Vector3(p.x, feet + _step_height + 0.02, p.z), Vector3(p.x, feet + MIN_RISE, p.z), WORLD_MASK, [body.get_rid()])
+			r = space.intersect_ray(q)
+			if not r.is_empty():
+				break
 		if r.is_empty() or (r["normal"] as Vector3).y < _min_tread_y:
 			continue
 		var rise: float = (r["position"] as Vector3).y - feet

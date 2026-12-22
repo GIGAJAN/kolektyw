@@ -13,7 +13,7 @@ const NAMES := ["cmf_in", "cmf_flap_in", "cmf_dial", "cmf_knob", "cmf_core", "cm
 const LABELS := {
 	"headBob": Rect2(0.0, 0.0, 0.2, 0.07), "fov": Rect2(0.21, 0.0, 0.15, 0.096), "tilt": Rect2(0.0, 0.1, 0.355, 0.0615),
 	"sprintFov": Rect2(0.0, 0.17, 0.345, 0.0615), "landDip": Rect2(0.0, 0.24, 0.362, 0.0615), "dot": Rect2(0.0, 0.31, 0.315, 0.0615),
-	"back": Rect2(0.0, 0.38, 0.08, 0.075),
+	"back": Rect2(0.0, 0.38, 0.08, 0.075), "fullscreen": Rect2(0.09, 0.38, 0.25, 0.0615),
 }
 const LABEL_SHEET := Vector2(0.38, 0.46)
 const KNOB := {"swing": 125.0}
@@ -37,15 +37,16 @@ func _cmf_in() -> Sheet:  # back of the box, 0.5 x 0.5: a slab of grey asbestos 
 	s.base([Palette.CONCRETE_DARK, Palette.ETERNIT_DARK, Palette.CONCRETE_DARK], 0.16)
 	s.lip(0.012, 0.012, 0.476, 0.476, Palette.CONCRETE, Palette.NEAR_BLACK, 0.8)
 	var cols := [Palette.BRICK, Palette.CABLE_BLACK, Palette.WHITEWASH_DARK, Palette.GUARD_OLD_CAP_TOP]
-	for i in 4:
+	for i in 4:  # one wire per colour; the fifth breaker hangs on the last one
 		var x := 0.232 + i * 0.008
 		s.line(Vector2(0.3, 0.06 + i * 0.01), Vector2(x, 0.075 + i * 0.012), 0.0035, cols[i], 1.0, 0.002, 0.1)
 		s.line(Vector2(x, 0.075 + i * 0.012), Vector2(x - 0.002, 0.23), 0.0035, cols[i], 1.0, 0.002, 0.1)
-		s.line(Vector2(x - 0.002, 0.23), Vector2(0.1 + i * 0.006, 0.245 + i * 0.062), 0.0035, cols[i], 1.0, 0.002, 0.1)
+		s.line(Vector2(x - 0.002, 0.23), Vector2(0.1 + i * 0.006, 0.239 + i * 0.049), 0.0035, cols[i], 1.0, 0.002, 0.1)
 	s.crack(0.3, 0.0, 0.5, 1.7, Palette.NEAR_BLACK, 0.9)
 	# It stands low: damp came up from below, soot of the breakers over each of them
 	for i in 4:
-		s.disc(0.05, 0.255 + i * 0.062, 0.03, Palette.SOOT, 0.55, 0.5)
+		s.disc(0.05, 0.249 + i * 0.049, 0.03, Palette.SOOT, 0.55, 0.5)
+	s.disc(0.05, 0.445, 0.03, Palette.SOOT, 0.45, 0.5)
 	s.dirt(Palette.RUST, 0.6, 0.05, 43, 0.45, func(_x: float, y: float) -> float: return maxf(0.0, y - 0.72) * 3.0)
 	s.dirt(Palette.FOG_CELLAR, 0.65, 0.09, 41, 0.45, func(_x: float, y: float) -> float: return 0.4 + absf(y - 0.5) * 0.6)
 	for q: Vector2 in [Vector2(0.026, 0.026), Vector2(0.474, 0.026), Vector2(0.474, 0.474), Vector2(0.026, 0.474)]:
@@ -202,7 +203,7 @@ func _cmf_labels() -> Sheet:  # still without words, like cab_labels
 		match id:
 			"headBob", "fov": Cab._enamel(s, LABELS[id])
 			"back": Cab._card(s, LABELS[id])
-			_: Cab._sticking_plaster(s, LABELS[id], id == "dot")
+			_: Cab._sticking_plaster(s, LABELS[id], id == "dot" or id == "fullscreen")
 	return s
 
 # The list of keys: thin office paper, folded in four, glued to the tin by its corners; read with dirty hands for years.

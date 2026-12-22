@@ -75,6 +75,7 @@
     "sprintFov": {"label": "Poszerzanie obrazu przy sprincie", "def": true},
     "landDip": {"label": "Przysiad kamery (lądowanie, wspinanie)", "def": true},
     "fov": {"label": "Pole widzenia (°)", "min": 47, "max": 70, "step": 1, "def": 59},
-    "dot": {"label": "Kropka na środku ekranu", "def": false}
+    "dot": {"label": "Kropka na środku ekranu", "def": false},
+    "fullscreen": {"label": "Pełny ekran", "def": true}
   }
 }
