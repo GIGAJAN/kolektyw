@@ -86,6 +86,7 @@ res://test/raid_test.gd | RAID OK | all
 res://test/raid_watch_test.gd --fixed-fps 60 | RAID WATCH OK | all
 res://test/cuffed_state_test.gd | CUFFED OK | all
 res://test/cuffs_rub_test.gd | CUFFS RUB OK | all
+res://test/cuff_hands_test.gd | CUFF HANDS OK | all
 res://test/cuffed_left_alone_test.gd --fixed-fps 60 | CUFFED LEFT ALONE OK | all
 res://test/market_test.gd | MARKET OK | all
 res://test/clock_test.gd | CLOCK OK | all
