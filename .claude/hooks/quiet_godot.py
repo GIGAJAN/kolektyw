@@ -25,6 +25,8 @@ for part in re.split(r"&&|\|\||[;\n|]", cmd):
     if re.search(r"Godot_v[\w.\-]*\.exe", part) and "--headless" not in part:
         print("Blocked: this would open a Godot window on the person's screen. Run it in the background instead: "
               "`python godot/tools/quiet.py <the same Godot arguments>` (e.g. `python godot/tools/quiet.py -s "
-              "res://tools/shot.gd -- cellar out.png`). Tests: add `--headless`.", file=sys.stderr)
+              "res://tools/shot.gd -- cellar out.png`). Tests: add `--headless`. If your branch has no quiet.py yet, call the "
+              "main checkout's copy from your folder: `python \"$CLAUDE_PROJECT_DIR/godot/tools/quiet.py\" ...` "
+              "(it uses the `godot/` of the folder you run it from).", file=sys.stderr)
         sys.exit(2)
 sys.exit(0)

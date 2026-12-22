@@ -47,7 +47,9 @@ def build_args(argv: list[str]) -> list[str]:
     cut = argv.index("--") if "--" in argv else len(argv)
     engine, user = argv[:cut], argv[cut:]
     if "--path" not in engine:
-        engine = ["--path", os.path.join(REPO, "godot")] + engine
+        # The project of the folder we are called from (a worker's own worktree), else the one this file sits in.
+        here = os.path.join(os.getcwd(), "godot")
+        engine = ["--path", here if os.path.exists(os.path.join(here, "project.godot")) else os.path.join(REPO, "godot")] + engine
     if "--headless" not in engine and "--audio-driver" not in engine:
         engine = ["--audio-driver", "Dummy"] + engine  # --headless is already silent
     return engine + user
@@ -163,7 +165,10 @@ def run_hidden_desktop(cmd: list[str]) -> int:
     try:
         end = time.monotonic() + TIMEOUT
         # Short waits, so Ctrl+C reaches Python and the job object takes Godot down with us.
-        while k32.WaitForSingleObject(pi.hProcess, 200) == 0x102:  # WAIT_TIMEOUT
+        while k32.WaitForSingleObject(pi.hProcess, 10) == 0x102:  # WAIT_TIMEOUT
+            # A game that captures the mouse confines the cursor for the whole session, even from a hidden
+            # desktop (measured, #733): hand the cursor back at once, every 10 ms.
+            u32.ClipCursor(None)
             if time.monotonic() > end:
                 k32.TerminateProcess(pi.hProcess, 124)
                 print("quiet.py: TIMEOUT after %.0f s, Godot was stopped" % TIMEOUT, file=sys.stderr)
