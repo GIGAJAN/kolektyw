@@ -1,0 +1,15 @@
+{"_comment": "Written by tools/bake_plots_site.py, never by hand (#828).", "meshes": [
+  {"piece": "leafa", "layer": "solid", "at": 0, "vertices": 123, "corners": 420},
+  {"piece": "leafa", "layer": "cut", "at": 3402, "vertices": 42, "corners": 180},
+  {"piece": "leafb", "layer": "solid", "at": 4710, "vertices": 123, "corners": 420},
+  {"piece": "leafb", "layer": "cut", "at": 8112, "vertices": 42, "corners": 180},
+  {"piece": "arch", "layer": "solid", "at": 9420, "vertices": 197, "corners": 504},
+  {"piece": "chain", "layer": "solid", "at": 14194, "vertices": 109, "corners": 330},
+  {"piece": "tin", "layer": "cut", "at": 17040, "vertices": 39, "corners": 144},
+  {"piece": "bedhead", "layer": "solid", "at": 18162, "vertices": 175, "corners": 624},
+  {"piece": "slats", "layer": "solid", "at": 23108, "vertices": 168, "corners": 252},
+  {"piece": "door", "layer": "solid", "at": 26468, "vertices": 172, "corners": 258},
+  {"piece": "rag", "layer": "cut", "at": 29908, "vertices": 42, "corners": 180},
+  {"piece": "holespan", "layer": "solid", "at": 31216, "vertices": 64, "corners": 210},
+  {"piece": "holespan", "layer": "cut", "at": 32952, "vertices": 77, "corners": 360}
+]}

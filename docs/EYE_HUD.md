@@ -4,6 +4,7 @@
 > Your steps (#931) are as loud as your real speed: full at the full pace of a walk, run or creep on your own legs, down to 0.2 of it when you barely move (`NOISE.paceFloor` / `paceFrom` / `paceFull`).
 
 > **Godot port (#526):** `godot/scripts/stealth_eye.gd` + `stealth_eye_draw.gd`, fed by `player_stealth.gd` and the pure maths in `stealth_sense.gd`; numbers in `godot/data/stealth.json`. Guards do not exist in Godot yet, so the eye has no threshold tick (`set_tick` takes one later) and mirrors your own visibility.
+> In a joint raid the guest's eye and bars get their ticks from the host's brains, through the same `set_tick` / `set_dog` calls (#914, `net_guards.gd`).
 >
 > **Status: BUILT (#322): `src/raid/stealthEye.js` + `eyeDraw.js`, numbers in `EYE_HUD` in `src/data/stealth.js`. Planned and agreed on 6 December 2026.** It replaces the two stealth bars
 > HAŁAS / WIDOCZNOŚĆ (`src/raid/stealthBars.js`) with one bloodshot, tired eye under the crosshair.

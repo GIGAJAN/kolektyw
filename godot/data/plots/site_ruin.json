@@ -1,0 +1,6 @@
+{"_comment": "Written by tools/bake_plots_site.py, never by hand (#828).", "meshes": [
+  {"piece": "ruin", "layer": "solid", "at": 0, "vertices": 1160, "corners": 1740},
+  {"piece": "ruin", "layer": "cut", "at": 23200, "vertices": 64, "corners": 294},
+  {"piece": "privy", "layer": "solid", "at": 25272, "vertices": 834, "corners": 1332},
+  {"piece": "privy", "layer": "cut", "at": 42276, "vertices": 152, "corners": 648}
+]}

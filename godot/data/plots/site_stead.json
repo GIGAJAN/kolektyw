@@ -1,0 +1,9 @@
+{"_comment": "Written by tools/bake_plots_site.py, never by hand (#828).", "meshes": [
+  {"piece": "well", "layer": "solid", "at": 0, "vertices": 636, "corners": 2034},
+  {"piece": "greenhouse", "layer": "solid", "at": 17040, "vertices": 552, "corners": 828},
+  {"piece": "greenhouse", "layer": "cut", "at": 28080, "vertices": 126, "corners": 540},
+  {"piece": "compost", "layer": "solid", "at": 32004, "vertices": 392, "corners": 756},
+  {"piece": "trough", "layer": "solid", "at": 40516, "vertices": 309, "corners": 1062},
+  {"piece": "block0", "layer": "solid", "at": 49090, "vertices": 44, "corners": 90},
+  {"piece": "block1", "layer": "solid", "at": 50066, "vertices": 68, "corners": 150}
+]}

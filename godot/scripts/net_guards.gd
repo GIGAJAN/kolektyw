@@ -4,7 +4,10 @@
 # has turned `turnDegrees` since the last batch sends the next at once (a dog spins 40 degrees between two ordinary ones). A change
 # of brain or dog state (stagger, dog let go, called back) is also sent at once as a reliable message. A guest's guards and dogs
 # have no brain: they slide from where they are to the newest sample, take its heading, and pose through the brains' model calls.
-# Offline, or outside a joint raid, nothing is sent or applied. Not shared yet: sounds (#914).
+# Offline, or outside a joint raid, nothing is sent or applied.
+# Heard and shown (#914): the host passes on every bark, whine, growl and yelp of a dog and every line a guard says, and the
+# guest plays them on his copy, with the same sound and the same call a lone player gets. The eye's tick and the dog's figures
+# for the noise bar are worked out on the stand-in by the brains themselves and sent to him `hudPerSecond` times a second.
 # A guest caught (#912): the host's brain tells him (reliable), and his machine runs the cuffing scene on its own player
 # against its copy of that guard, then takes its own bag and puts on the cuffs, as for a lone player (RaidRun.cuffed). While
 # the scene runs, the copy is the scene's, not the host's samples.
@@ -18,6 +21,12 @@ class_name NetGuards
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
+const DogSound := preload("res://scripts/npc/dog_sound.gd")
+const DOG_SOUNDS := ["bark", "whine", "growl", "yelp"]
+const HAS_TICK := 1   # flags of one HUD message
+const HAS_NOSE := 2
+const SMELLS := 4
+const HEARS := 8
 const BRAIN_STATES := ["patrol", "suspicious", "check", "chase", "search", "return", "stagger", "caught"]
 const DOG_STATES := ["heel", "alert", "bark", "calm", "sausage", "loose", "return"]
 const TORCH := 1
@@ -33,10 +42,14 @@ const GRABBED := 4
 const FROZEN := 8    # a screen that stops his game
 const OUT := 16      # knocked out, or out of the raid
 
+signal voiced_here(what: String, at: Node3D)   # guest: a sound or a line of the host's has been played here
+
 var sent_bytes := 0   # message bytes sent to EACH guest, and how many messages (the test prints the rate)
 var sent_count := 0
 var sense_bytes := 0      # guest: message bytes of his senses sent to the host, and how many messages
 var sense_count := 0
+var hud_bytes := 0        # host: message bytes of HUD figures sent to the guests
+var voice_bytes := 0      # host: message bytes of sounds and lines sent to EACH guest
 var player_fn := Callable()   # tests give a guest his own player; the game's is the group "player"
 var stand_ins := {}       # host: guest id -> StandIn
 
@@ -56,8 +69,11 @@ var _stale := 1.0
 var _sense_acc := 0.0
 var _peak := 0.0         # guest: the loudest since the last send, so a short bump is not lost between two
 var _scene: CuffScene    # guest: a guard is cuffing me
-var _says: Label3D       # guest: his "Spadaj.", and how long it still shows
-var _says_left := 0.0
+var _bubbles := {}       # guest: a copy's "Spadaj." -> how long it still shows
+var _hud_per_second := 10.0
+var _hud_acc := 0.0
+var _hud_age := INF      # guest: seconds since the host's last figures
+var _nose := -1          # guest: the guard whose dog is on my noise bar
 var _grips := {}          # guest: guard index -> [holder, speed factor] of a dog that has hold of me
 var _body_sent := -1      # guest: the body flags the host last heard
 
@@ -105,6 +121,28 @@ class StandIn extends Node3D:
 		if on_catch.is_valid():
 			on_catch.call(g)
 
+# A stand-in's "StealthEye": the guards' brains write the tick here, as on the eye of a lone player.
+class RemoteEye extends Node:
+	var tick := {}
+	func set_tick(t: Dictionary) -> void:
+		tick = t
+
+# A stand-in's "NoiseBar": the dogs tell it where their ears are, as they tell the bar of a lone player (noise_bar.gd).
+class RemoteBar extends Node:
+	var dogs := {}   # dog instance id -> {dist, noise, smell, hear, age}
+
+	func wants_dog() -> bool:
+		return (get_parent() as StandIn).stealth.stance == "crouch"
+
+	func set_dog(id: int, dist: float, data: Dictionary) -> void:
+		var d := data.duplicate()
+		d["dist"] = dist
+		d["age"] = 0.0
+		dogs[id] = d
+
+	func clear_dog(id: int) -> void:
+		dogs.erase(id)
+
 # A stand-in's "Health": what the host's dog takes hold of and bites (the calls of player_health.gd), passed on to the guest.
 class RemoteHealth extends Node:
 	var on_grip := Callable()   # (the dog's guard, share of speed left; 0 = let go)
@@ -132,6 +170,8 @@ func setup(net: Node) -> void:
 	_per_second = float(c["sendPerSecond"])
 	_snap = float(c["snapMetres"])
 	_turn = deg_to_rad(float(c["turnDegrees"]))
+	_hud_per_second = float(c["hudPerSecond"])
+	add_to_group(GuardBrain.HEARERS_GROUP)
 	var s: Dictionary = GameData.load_data("net")["GUEST_SENSE"]
 	_sense_per_second = float(s["sendPerSecond"])
 	_stale = float(s["staleSeconds"])
@@ -154,11 +194,15 @@ func arrived(guards: Node) -> void:
 	_seen.clear()
 	_slides.clear()
 	_scene = null   # it went with its place
-	_says_left = 0.0
+	_bubbles.clear()
+	_hud_age = INF
+	_nose = -1
 	_body_sent = -1
 	_grips.clear()
 	for s: StandIn in stand_ins.values():   # what he said in the last raid does not count in this one
 		s.age = INF
+		(s.get_node("StealthEye") as RemoteEye).tick = {}
+		(s.get_node("NoiseBar") as RemoteBar).dogs.clear()
 
 func _physics_process(dt: float) -> void:
 	_tick_cuffed(dt)
@@ -168,11 +212,13 @@ func _physics_process(dt: float) -> void:
 	if _net.is_host:
 		_tick_stand_ins(dt)
 		_host_tick(dt)
+		_hud_tick(dt)
 	else:
 		for s: Slide in _slides.values():
 			s.step(dt, 1.0 / _per_second)
 		_tell_body()
 		_guest_tick(dt)
+		_tick_hud_stale(dt)
 
 # ---- host ----
 
@@ -203,6 +249,146 @@ func _host_tick(dt: float) -> void:
 		_acc = 0.0
 		_yaws = yaws
 		_send(all, false)
+
+# ---- heard and shown (#914) ----
+
+# The index of this guard in my place, or -1 when there is nobody to tell.
+func _told_about(guard: Node) -> int:
+	if _net.is_host and _net.online and _here != null and is_instance_valid(_here) and _net.raid != null \
+			and _net.raid.raid_place == String(_here.place_id):
+		return _here.guards.find(guard)
+	return -1
+
+# Host: his dog has made a sound (DogBrain._voice).
+func dog_voiced(guard: Node, sound: String, volume: float) -> void:
+	var i := _told_about(guard)
+	var kind := DOG_SOUNDS.find(sound)
+	if i < 0 or kind < 0 or _net.players.size() < 2:
+		return
+	voice_bytes += 6   # guard, sound, volume
+	for id in _net.players:
+		if id != 1:
+			_dog_voice.rpc_id(id, i, kind, volume)
+
+# Host: a guard has said his line (GuardBrain._say_line).
+func guard_said(guard: Node) -> void:
+	var i := _told_about(guard)
+	if i < 0:
+		return
+	if _net.players.size() > 1:
+		voice_bytes += 1
+	for id in _net.players:
+		if id != 1:
+			_said.rpc_id(id, i)
+
+@rpc("authority", "call_remote", "reliable")
+func _dog_voice(i: int, kind: int, volume: float) -> void:
+	if not _in_raid() or i < 0 or i >= _here.guards.size() or kind < 0 or kind >= DOG_SOUNDS.size() or not is_finite(volume):
+		return
+	var g: Node3D = _here.guards[i]
+	var dog := g.get_node_or_null("Dog") as DogBrain
+	var at: Node3D = dog if dog != null else g
+	var unit: float = float((GameData.load_data("dog")["DOG"] as Dictionary)["unitSize"])
+	DogSound.play_on(at, DOG_SOUNDS[kind], clampf(volume, 0.0, 2.0), unit)
+	voiced_here.emit(DOG_SOUNDS[kind], at)
+
+@rpc("authority", "call_remote", "reliable")
+func _said(i: int) -> void:
+	if not _in_raid() or i < 0 or i >= _here.guards.size():
+		return
+	var g: GuardPatrol = _here.guards[i]
+	if _scene != null and is_instance_valid(_scene) and _scene.guard == g:
+		return   # he is still cuffing me: my own scene says it at its end
+	_show_line(g)
+	voiced_here.emit("say", g)
+
+func _show_line(g: GuardPatrol) -> void:
+	_bubbles[GuardBrain.speech_bubble(g)] = float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]["seconds"])
+
+# Host: what each guest's HUD should show, as the brains have just worked it out on his stand-in.
+func _hud_tick(dt: float) -> void:
+	_hud_acc += dt
+	if _hud_acc < 1.0 / _hud_per_second - 0.001 or _net.raid == null or _net.raid.raid_place != String(_here.place_id):
+		return
+	_hud_acc = 0.0
+	for id: int in stand_ins:
+		var s: StandIn = stand_ins[id]
+		if not s.is_sensed() or not _net.players.has(id):
+			continue
+		var data := _pack_hud(s)
+		hud_bytes += data.size()
+		_hud.rpc_id(id, data)
+
+func _pack_hud(s: StandIn) -> PackedByteArray:
+	var tick: Dictionary = (s.get_node("StealthEye") as RemoteEye).tick
+	var nose: Dictionary = {}
+	var nose_i := -1
+	var dogs: Dictionary = (s.get_node("NoiseBar") as RemoteBar).dogs
+	for id: int in dogs:
+		var d: Dictionary = dogs[id]
+		var dog := instance_from_id(id) as Node if is_instance_id_valid(id) else null
+		var i: int = _here.guards.find(dog.get_parent()) if dog != null else -1
+		if i >= 0 and (nose.is_empty() or float(d["dist"]) < float(nose["dist"])):   # the nearest, as the bar picks
+			nose = d
+			nose_i = i
+	var b := StreamPeerBuffer.new()
+	var flags := 0 if tick.is_empty() else HAS_TICK
+	if nose_i >= 0:
+		flags |= HAS_NOSE | (SMELLS if nose["smell"] else 0) | (HEARS if nose["hear"] else 0)
+	b.put_u8(flags)
+	if flags & HAS_TICK:
+		b.put_float(float(tick["vis"]))
+		b.put_float(float(tick["noise"]))
+	if flags & HAS_NOSE:
+		b.put_u8(nose_i)
+		b.put_float(float(nose["dist"]))
+		b.put_float(float(nose["noise"]))
+	return b.data_array
+
+# Guest: onto my own eye and noise bar, through the same calls the brains use on a lone machine.
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _hud(data: PackedByteArray) -> void:
+	if not _in_raid() or data.is_empty():
+		return
+	var b := StreamPeerBuffer.new()
+	b.data_array = data
+	var flags := b.get_u8()
+	var tick := {}
+	if flags & HAS_TICK:
+		tick = {"vis": b.get_float(), "noise": b.get_float()}
+	var nose := -1
+	var figures := {}
+	var dist := 0.0
+	if flags & HAS_NOSE:
+		nose = b.get_u8()
+		dist = b.get_float()
+		figures = {"noise": b.get_float(), "smell": bool(flags & SMELLS), "hear": bool(flags & HEARS)}
+	_hud_age = 0.0
+	_put_hud(tick, nose, dist, figures)
+
+func _put_hud(tick: Dictionary, nose: int, dist: float, figures: Dictionary) -> void:
+	var player := _my_player()
+	if player == null:
+		return
+	var eye := player.get_node_or_null("StealthEye")
+	if eye != null and eye.has_method("set_tick"):
+		eye.call("set_tick", tick)
+	var bar := player.get_node_or_null("NoiseBar")
+	if bar != null and bar.has_method("set_dog"):
+		if _nose >= 0 and _nose != nose:
+			bar.call("clear_dog", _nose)
+		if nose >= 0:
+			bar.call("set_dog", nose, dist, figures)
+	_nose = nose
+
+# Guest: the host has gone quiet (or I am out of the raid): no guard's tick stays on my eye.
+func _tick_hud_stale(dt: float) -> void:
+	if _hud_age == INF:
+		return
+	_hud_age += dt
+	if _hud_age > _stale or not _in_raid():
+		_hud_age = INF
+		_put_hud({}, -1, 0.0, {})
 
 func _send(indices: Array, sure: bool) -> void:
 	_seq += 1
@@ -393,10 +579,14 @@ func _caught(i: int, pos: Vector3, yaw: float) -> void:
 	_scene.finished.connect(_on_cuffed)
 
 func _tick_cuffed(dt: float) -> void:
-	if _says_left > 0.0:
-		_says_left -= dt
-		if is_instance_valid(_says):
-			_says.visible = _says_left > 0.0
+	for say: Variant in _bubbles.keys():
+		if not is_instance_valid(say):
+			_bubbles.erase(say)
+			continue
+		_bubbles[say] -= dt
+		(say as Label3D).visible = _bubbles[say] > 0.0
+		if _bubbles[say] <= 0.0:
+			_bubbles.erase(say)
 	if _scene == null or not is_instance_valid(_scene):
 		_scene = null
 		return
@@ -412,8 +602,7 @@ func _on_cuffed() -> void:
 	var raid := _find_raid()
 	if raid != null:
 		raid.call("cuffed", _scene.player if is_instance_valid(_scene.player) else null)
-	_says = GuardBrain.speech_bubble(_scene.guard)
-	_says_left = float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]["seconds"])
+	_show_line(_scene.guard)
 	_scene.release()
 	_scene = null
 
@@ -552,6 +741,12 @@ func _stand_in(id: int) -> StandIn:
 		health.on_grip = _tell_grip.bind(id)
 		health.on_bite = _tell_bite.bind(id)
 		s.add_child(health)
+		var eye := RemoteEye.new()
+		eye.name = "StealthEye"
+		s.add_child(eye)
+		var bar := RemoteBar.new()
+		bar.name = "NoiseBar"
+		s.add_child(bar)
 		add_child(s)
 		stand_ins[id] = s
 		_follow_figure(id, s)
@@ -569,6 +764,12 @@ func _tick_stand_ins(dt: float) -> void:
 		var s: StandIn = stand_ins[id]
 		s.age += dt
 		_follow_figure(id, s)
+		var bar := s.get_node("NoiseBar") as RemoteBar
+		var keep := float(GameData.load_data("stealth")["NOISE_BAR"]["dogStale"])
+		for dog: int in bar.dogs.keys():   # a dog that stopped telling (freed, or he stood up)
+			bar.dogs[dog]["age"] += dt
+			if float(bar.dogs[dog]["age"]) > keep:
+				bar.dogs.erase(dog)
 
 func _drop_stand_in(id: int) -> void:
 	if stand_ins.has(id):

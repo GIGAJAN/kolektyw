@@ -459,8 +459,7 @@ Only the host's guards think. They sense the guest by the same eye and ear rules
   game takes the leg HP, the caption and the slow. A ladder or ledge, a paused screen, the cuffs, a knock-out, a sausage or a
   thrown thing that hits the dog end the hold as alone, whoever threw. With lag his game has the last word: a bite that arrives
   after he is already up the ladder does nothing. A guest who leaves or is silent for 1 s: the dog goes back.
-- **Not yet:** the guest does not hear the dog's sounds (#914), and his HUD bars have no tick for the guard's threshold or
-  the dog's ears.
+- **What the guest hears and sees (#914):** every bark, whine, growl and yelp and the guard's "Spadaj." come from his copy of the dog and guard; his eye and noise bar have the guard's and the dog's ticks, worked out by the host's brains for him (`GUARDS.hudPerSecond`, 10 a second).
 
 ## Still to decide
 
