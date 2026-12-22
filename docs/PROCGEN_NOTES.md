@@ -1,8 +1,26 @@
 # Random maps later: what depot 6 teaches us
 
-Notes for a possible future feature (idea from 2026-12-22, **not approved, nothing to build yet**).
-**Direction the people are thinking of (2026-12-22): like 7 Days to Die.** While the place loads, the game lays out the area at random from a seed: a road and track skeleton with plots, and **whole hand-made buildings** put on the plots. The inside of a building stays hand-made; loot, locked doors, lamps and guards vary.
-Shuffling rooms inside a building is a possible later step, not the start.
+Notes for a possible future feature. **Status 2026-12-22: discussion only, parked for later. Nothing is approved to build.**
+
+## Direction now preferred: a few finished layouts, buildings with swappable segments
+The idea began as "like 7 Days to Die" (the game invents the map). After talking it through, the preferred version is smaller:
+- **Per place, a few hand-made layouts:** for example 3 road and track variants with 3 building arrangements each. The game picks one per raid; people have walked every one. Start with 2, grow to 6 to 9.
+- **Buildings with swappable segments:** most 6 m bays stay fixed, 2 or 3 per building have about 3 ready versions (facade, room, side passage). Every version has its openings in the same places and carries its own loot, lamps and guard points. The main way through never changes; landmarks and building length stay fixed.
+- **Contents vary every raid:** way in, loot, locked doors, patrols, fumes.
+- Segments multiply the cases beyond what people can walk, so they need the automatic path check.
+
+| Version | Realistic? (opinion, not tested) |
+|---|---|
+| A. One fixed map, contents vary | very likely; good on its own |
+| **A+. A few finished layouts, then swappable segments** | **likely; preferred** |
+| B. Fixed skeletons, buildings drawn at random onto plots | possible, a lot of work; A+ leaves it open |
+| C. Everything random | doubtful that it would ever feel polished; dropped |
+
+**Cost, honestly:** a polished full generator (B or C) is more like 50 to 100 PRs, 5 to 10 M tokens, not the 3 to 5 M first quoted: depot 6 was planned as 12 stages of one PR each and took about 70. A+ should cost clearly less; no number until the trial below. All of this assumes about 100 k tokens per PR, which nobody has measured.
+
+**Trial that answers the most:** one depot hall, moved and turned, with one swappable segment in 3 versions. It shows how much code has to change.
+
+**The sections below were written for the full random version (B/C).** Real-plant measurements, the module, routes, building cards, fumes and risks still apply; the planner that invents roads and plots is not needed for A+.
 
 ## Answers so far (Noze-w-zupie, 2026-12-22; the other two have not commented yet)
 - **A new map every raid**, not one per saved game.
@@ -40,7 +58,7 @@ Skip it when there is nothing new. Never do extra work, or widen a task, only to
 | 8. Guards' walkable mesh, doors, patrols, dog | `depot6_nav.gd`, `depot6_doors.gd`, `guard_patrol.gd` | mesh is baked at load; routes need points from the cards |
 | 9. Second check: can one walk from the way in to the loot and out? | path checks of `depot6_nav_test.gd` | small |
 
-**Works on any map as it is:** noise and visibility, the eye, throwing, bag, wounds, cuffing, watch, vehicles, raid rules. **Fits any wall:** the photo brick wall is made for any length and height and never repeats, so modules can join without a visible pattern.
+**Should work on any map (read in the code, not tried on another map):** noise and visibility, the eye, throwing, bag, wounds, cuffing, watch, vehicles, raid rules. **Fits any wall:** the photo brick wall is made for any length and height and never repeats, so modules can join without a visible pattern.
 
 **Tied to depot 6 today:**
 - insides, loot, lamps and guard routes: positions on the one plan;
@@ -53,13 +71,12 @@ Skip it when there is nothing new. Never do extra work, or widen a task, only to
 
 **First place (proposal):** a **small chemical works** (see "Chemical works"). It reuses the halls, workshops, office, siding and tank farm of depot 6; a machine works is then the same recipe without the chemistry.
 
-### Order of work, each step useful for depot 6 too
-1. Finish depot 6 with guards. The shared code gets proven there.
-2. Port the plan rules to Godot and run them on depot 6. **Useful at once:** catches mistakes in the hand-made map.
-3. Let the builder take any plan; test: depot 6 looks and measures the same as before.
-4. One building with a card, put in 4 directions, with its loot, lamps and guard points.
-5. Planner with grey boxes, about 8 plots; the judge runs over many seeds. **Play it, then decide.**
-6. Only then art: new parts for the module, one sample accepted first (as with the car in #801).
+### Order of work, if it is ever approved
+1. Finish depot 6 with guards.
+2. Vary the contents of depot 6 (version A). Play it: does variety make it more fun?
+3. The trial above: one hall, moved, turned, one swappable segment.
+4. Chemical works in 2 grey-box layouts. **Play it, then decide.**
+5. More layouts and segments with the automatic check; only then art, one sample accepted first.
 
 ## What is missing
 1. **Buildings that can be moved and turned.** Buildings, props, loot and guard routes use positions on the one depot plan. A reusable building needs positions counted from its own corner, in 4 directions.
@@ -148,5 +165,3 @@ Works: PKP Cargo Tabor Ostrów Wlkp. (way 334993649), ZNTK Oleśnica (162568404)
 
 ## Decide before building
 - After the full raid loop works with guards, and after playing depot 6: do people get bored because they **know the map**? If not, new hand-made places are the better buy.
-- Cheaper step first: the same depot with shuffled loot, locked doors, guard routes and lamps.
-- First prototype: one track skeleton, about 8 plots, 5 or 6 grey-box buildings, no art. Stop there if it is no fun.
