@@ -17,6 +17,7 @@ var _fails: Array[String] = []
 var _space: PhysicsDirectSpaceState3D
 
 func _initialize() -> void:
+	Depot6Doors.start_open = true  # this test walks through the doorways; the doors themselves: doors_test.gd
 	DirAccess.remove_absolute("user://save.json")
 	_run()
 

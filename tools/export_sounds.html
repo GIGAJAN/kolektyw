@@ -33,6 +33,8 @@ const JOBS = [
   ...[0, 1, 2].map((i) => ['common', rv(i), 'pickup', false, 'pickup' + i]),
   ...[0, 1, 2].map((i) => ['common', rv(i), 'stepConcrete', false, 'stepConcrete' + i]),
   ...[0, 1].map((i) => ['common', rv(i), 'doorCreak', false, 'doorCreak' + i]),
+  ...[0, 1].map((i) => ['common', rv(i), 'doorCreakSteel', false, 'doorCreakSteel' + i]),
+  ...[0, 1].map((i) => ['common', rv(i), 'doorShut', false, 'doorShut' + i]), ['common', rv(0), 'doorShutSteel', false],
   ['common', rv(0), 'bagFull', false], ['common', rv(0), 'click', false],
   ['common', buyerBuffer, 'coins', false], ['common', orderBuffer, 'accepted', false],
   ['cellar', cellarBuffer, 'hatch', false], ['cellar', cellarBuffer, 'stoveRoar', true],
