@@ -462,3 +462,9 @@ _comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · pl
 ### ramp (2)
 - rail · L112 · z 29.3 · h 1
 - steps · L110 · x 75.6…78 · z 28…29.3
+
+## yard_slabs.json (55 lines)
+_comment@1 "Old concrete ro…" · seed@2 1987 · length@3 6 · width@4 3 · _bond@5 "every other row…" · bond@6 3 · fenceGap@7 0.3
+_rows@8 "z of the rows: …" · trackStrip@9 L2 · _gate@10 "rows that touch…" · gate@11 D4 · jointHalf@12 L2 · _height@13 "top of a slab a…" · top@14 0.1
+wobble@15 0 · tilt@16 0 · _foot@17 "earth under the…" · earthTop@18 0 · foot@19 0 · _minShow@20 "a slab is dropp…" · minShow@21 0.2 · chip@22 D3
+bite@23 D3 · break@24 D4 · rebar@25 D6 · under@26 D3 · shader@31 D19 · _oil@52 "oil stains [x, …" · oil@53 L8

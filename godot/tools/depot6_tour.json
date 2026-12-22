@@ -1178,5 +1178,25 @@
   ],
   "yaw": 0.0,
   "pitch": -28.8
+ },
+ {
+  "name": "yard_paving_gate",
+  "pos": [
+   57.5,
+   1.7,
+   48.5
+  ],
+  "yaw": -90.0,
+  "pitch": -14.0
+ },
+ {
+  "name": "yard_paving_above",
+  "pos": [
+   77,
+   24,
+   58
+  ],
+  "yaw": 0.0,
+  "pitch": -62.0
  }
 ]
