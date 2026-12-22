@@ -294,11 +294,11 @@ ELEVATED@1 L20 · FIRE_WALLS@164 L1 · LADDERS@179 L10 · STAIRS_UP@263 L10 · U
 - zejWar · L366 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L354 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (158 lines)
-depot@1 L29 · _parts@150 L5
+## loot.json (167 lines)
+depot@1 L30 · _parts@159 L5
 
-## material_allowlist.json (13 lines)
-_comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L4 · materials@4 L0 · why@5 D5
+## material_allowlist.json (14 lines)
+_comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D6
 
 ## office.json (90 lines)
 _comment@1 "Depot 6 office …" · zone@2 "biuro" · seed@3 "biuro" · partColor@4 "plaster" · partT@5 0.2 · doorW@6 0.9 · doorTop@7 2.2 · floors@8 L3
@@ -345,6 +345,9 @@ gatehouses@79 L2 · _barriersComment@83 "Gate barriers (…" · barrier@84 D6 ·
 ### gatehouses (2)
 - gateOffice · L81 · x -66.8…-63.9 · z 143.9…151.6 · in biuro
 - gatePortiernia · L82 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
+
+## props_cars.json (5 lines)
+_comment@1 "Written by tool…" · meshes@1 L3
 
 ## rolling.json (34 lines)
 _comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L13

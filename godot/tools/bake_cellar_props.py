@@ -58,15 +58,39 @@ LAYERS = {"solid": "", "cut": "transparency = 4\ncull_mode = 2\n",      # wire, 
           "glow": "emission_enabled = true\nemission = Color(0.4, 0.4, 0.4, 1)\nemission_operator = 1\nemission_texture = ExtResource(\"1_t\")\n"}
 
 
-def write_materials(name, used):
+def write_materials(name, used, mats=MATS, res="res://materials/cellar", stem=None, note=None):
+    """One .tres per layer used. The defaults are the cellar's; bake_depot_props.py passes its own folder and names."""
+    stem = stem or "props_%s" % name
+    note = note or "The cellar's props, set '%s', layer '%%s' (#659). Written by tools/bake_cellar_props.py, never by hand." % name
     for layer, extra in LAYERS.items():
         if layer not in used:
             continue
-        t = '[gd_resource type="StandardMaterial3D" format=3]\n\n[ext_resource type="Texture2D" path="res://materials/cellar/props_%s.png" id="1_t"]\n' % name
-        t += "\n; The cellar's props, set '%s', layer '%s' (#659). Written by tools/bake_cellar_props.py, never by hand.\n[resource]\n" % (name, layer)
+        t = '[gd_resource type="StandardMaterial3D" format=3]\n\n[ext_resource type="Texture2D" path="%s/%s.png" id="1_t"]\n' % (res, stem)
+        t += "\n; %s\n[resource]\n" % (note % layer)
         t += extra + 'albedo_texture = ExtResource("1_t")\nroughness = 0.9\nmetallic_specular = 0.2\ntexture_filter = 2\ntexture_repeat = false\n'
-        with open(os.path.join(MATS, "props_%s%s.tres" % (name, "" if layer == "solid" else "_" + layer)), "w", encoding="utf8", newline="\n") as f:
+        with open(os.path.join(mats, "%s%s.tres" % (stem, "" if layer == "solid" else "_" + layer)), "w", encoding="utf8", newline="\n") as f:
             f.write(t)
+
+
+def save_meshes(meshes, base, comment):
+    """base.bin + base.json (layout: see the top of this file). Returns the json's mesh list and the .bin size."""
+    blob, info = b"", []
+    for (piece, layer), v in meshes.items():
+        rows = np.array([np.concatenate([p, n, t]) for p, n, t in v])
+        q = np.zeros(len(rows), dtype=[("p", "<i2", 3), ("n", "i1", 4), ("t", "<u2", 2)])
+        q["p"] = np.round(rows[:, :3] * 2000)
+        q["n"][:, :3] = np.round(rows[:, 3:6] * 127)
+        q["t"] = np.round(rows[:, 6:] * 65535)
+        u, inv = np.unique(q, return_inverse=True)
+        vb, ib = u.tobytes(), inv.astype("<u4").tobytes()
+        info.append({"piece": piece, "layer": layer, "at": len(blob), "vertices": len(u), "corners": len(inv)})
+        blob += vb + ib
+    with open(base + ".bin", "wb") as f:
+        f.write(blob)
+    with open(base + ".json", "w", encoding="utf8", newline="\n") as f:
+        f.write('{"_comment": "%s", "meshes": [\n' % comment)
+        f.write(",\n".join("  " + json.dumps(i) for i in info) + "\n]}\n")
+    return info, len(blob)
 
 
 def main():
@@ -80,26 +104,12 @@ def main():
         path = os.path.join(MATS, "props_%s.png" % name)
         save_png(img, path)
         write_materials(name, {l for _, l in meshes})
-        blob, info, first = b"", [], [0, 0]
-        for (piece, layer), v in meshes.items():
-            rows = np.array([np.concatenate([p, n, t]) for p, n, t in v])
-            q = np.zeros(len(rows), dtype=[("p", "<i2", 3), ("n", "i1", 4), ("t", "<u2", 2)])
-            q["p"] = np.round(rows[:, :3] * 2000)
-            q["n"][:, :3] = np.round(rows[:, 3:6] * 127)
-            q["t"] = np.round(rows[:, 6:] * 65535)
-            u, inv = np.unique(q, return_inverse=True)
-            vb, ib = u.tobytes(), inv.astype("<u4").tobytes()
-            info.append({"piece": piece, "layer": layer, "at": len(blob), "vertices": len(u), "corners": len(inv)})
-            blob += vb + ib
-        with open(os.path.join(DATA, "props_%s.bin" % name), "wb") as f:
-            f.write(blob)
-        with open(os.path.join(DATA, "props_%s.json" % name), "w", encoding="utf8", newline="\n") as f:
-            f.write('{"_comment": "Written by tools/bake_cellar_props.py, never by hand (#659). Layout of the .bin: see there.", "meshes": [\n')
-            f.write(",\n".join("  " + json.dumps(i) for i in info) + "\n]}\n")
+        info, size = save_meshes(meshes, os.path.join(DATA, "props_%s" % name),
+                                 "Written by tools/bake_cellar_props.py, never by hand (#659). Layout of the .bin: see there.")
         tri = sum(i["corners"] for i in info) // 3
         cols = len(np.unique(img[..., :3].reshape(-1, 3), axis=0))
         print("CELLAR PROPS OK: %s %dx%d px (filled to %d), %d faces, %d meshes, %d triangles, %d colours, png %d B, bin %d B, %.0f s"
-              % (name, img.shape[1], img.shape[0], high, len(s.charts), len(info), tri, cols, os.path.getsize(path), len(blob), time.time() - t0))
+              % (name, img.shape[1], img.shape[0], high, len(s.charts), len(info), tri, cols, os.path.getsize(path), size, time.time() - t0))
 
 
 if __name__ == "__main__":

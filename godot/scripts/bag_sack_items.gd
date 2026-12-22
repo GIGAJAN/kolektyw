@@ -372,6 +372,14 @@ func _i_bandage() -> void:
 		_disc("gauze_end", Vector3(s * 0.045, 0.035, 0), Vector3(s, 0, 0), 0.032, 12)
 	_flat("gauze", Vector3(0.004, 0.003, 0.055), Vector3(0.042, 0, 0), Vector3(0, 0, 0.028), Vector3.UP)
 
+# The personal dressing pack (#784): a flat rubberised cushion, its two welded ends pressed thin and notched to tear.
+# A bit bigger than life, like the gauze roll. The whole look is here and in _p_ipp / _p_ipp_side.
+func _i_dressing() -> void:
+	_box("ipp", "ipp_side", Vector3(0, 0.017, 0), Vector3(0.088, 0.034, 0.07))
+	_box("ipp", "ipp_side", Vector3(0, 0.035, 0), Vector3(0.07, 0.004, 0.054))  # the swell of the wad inside
+	for s in [-1.0, 1.0]:
+		_box("ipp_side", "ipp_side", Vector3(s * 0.052, 0.012, 0), Vector3(0.016, 0.006, 0.064), Basis(Vector3.UP, s * 0.06))
+
 # ---- valuables: a bit bigger than life, or they would be a few pixels ----
 
 func _i_medal() -> void:

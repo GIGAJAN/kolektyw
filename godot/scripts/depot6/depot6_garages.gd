@@ -18,7 +18,7 @@ static func build(zone_of: Callable) -> Dictionary:
 	var d: Dictionary = GameData.load_data("depot6/garages")
 	var bld: Dictionary = GameData.load_data("depot6/buildings")
 	var sh: Dictionary = GameData.load_data("depot6/shells")
-	var info := {"garages": [], "colliders": [], "leaf_colliders": [], "dropped": [], "keep": [], "props": 0}
+	var info := {"garages": [], "colliders": [], "leaf_colliders": [], "dropped": [], "keep": [], "props": 0, "cars": 0}
 	var items := {}
 	for it in bld["ITEMS"]:
 		items[String(it["id"])] = it
@@ -67,6 +67,9 @@ static func _leaves(z: Depot6Zone, d: Dictionary, g: Dictionary, open_side: int,
 	var jamb := s * hw  # the open leaf stands just outside the jamb, 90 deg to the facade
 	_wbox(z, p, a, n, minf(jamb, jamb + s * t), maxf(jamb, jamb + s * t), 0.0, hw, h, col2, info)
 
+# The baked car shapes (#801): taken in turn by the order of the cars, so all of them show.
+const CARS := ["car_a", "car_b", "car_c"]
+
 # Frame (Dictionary of Depot6GarageParts) of the inner rect of a garage whose door looks to `face`.
 static func _frame(z: Depot6Zone, inner: Rect2, face: String) -> Dictionary:
 	var uv: Vector2 = FACES[face][1]
@@ -93,9 +96,13 @@ static func _interior(z: Depot6Zone, d: Dictionary, g: Dictionary, rng: RandomNu
 		var cw := float(cd["w"])
 		var l := minf(float(cd["l"]), free - 0.45)
 		var u0 := float(cd["aisle"]) if rng.randf() < 0.5 else w - float(cd["aisle"]) - cw  # the car hugs one side, an aisle on the other
-		var paint := String((cd["colours"] as Array)[rng.randi() % (cd["colours"] as Array).size()])
-		var miss := rng.randi() % 4 if rng.randf() < float(cd["missingWheelChance"]) else -1
-		GP.car(GP.sub(c, u0, 0.45), cw, l, paint, miss)
+		rng.randi()  # the old box car's paint and missing wheel: still drawn, so the rest of the garage stays as it was
+		if rng.randf() < float(cd["missingWheelChance"]):
+			rng.randi()
+		var car := GP.sub(c, u0, 0.45)
+		Depot6Shapes.place(z, "cars", CARS[info["cars"] % CARS.size()], car)
+		info["cars"] += 1
+		Depot6OfficeParts._col(car, 0.0, cw, 0.0, l, 1.4)  # the look is shaped, the collider stays one box
 	else:
 		GP.engine(GP.sub(c, 0.1, 0.45), 0.8, 0.7)
 		GP.tyres(GP.sub(c, 0.1, 1.5), 0.6, 0.6, 3)

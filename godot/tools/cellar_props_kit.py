@@ -111,7 +111,7 @@ class Set:
             self.quad(k[a], k[b], k[d], k[e], mat, grain="u" if axis == au else "v" if axis == av else "end", part=p)
             self.charts[-1].face = name
         if solid:
-            self.solids.append((self.at + self.B @ c, self.B @ B, s / 2))
+            self.solids.append((self.at + self.B @ c, self.B @ B, s / 2, self.name))
         return part
 
     def tube(self, path, r, n, mat, caps=True, closed=False, flat=False, capmat=None, solid=True, squash=None, bump=0.0, **o):
@@ -171,7 +171,7 @@ class Set:
                 if L > 0.02 and max(ra, rb) > 0.012:
                     w = unit(b - a)
                     x = unit(np.cross(w, A(0, 0, 1) if abs(w[2]) < 0.9 else A(0, 1, 0)))
-                    self.solids.append(((a + b) / 2, np.array([x, w, np.cross(x, w)]).T, A(max(ra, rb) * 0.9, L / 2, max(ra, rb) * 0.9)))
+                    self.solids.append(((a + b) / 2, np.array([x, w, np.cross(x, w)]).T, A(max(ra, rb) * 0.9, L / 2, max(ra, rb) * 0.9), self.name))
         return part
 
     def lathe(self, base, profile, n, mat, axis=(0, 1, 0), **o):
@@ -227,11 +227,20 @@ class Photos:
     def __init__(self, root):
         self.root, self.raw, self.cut = root, {}, {}
 
+    @staticmethod
+    def _noise(name):
+        """Stand-in when there are no photos (root "-"): seeded blotches and grain, its own for every photo name."""
+        r = np.random.default_rng(hash_name(name))
+        a = 0.0
+        for cells, k in ((8, 0.3), (32, 0.3), (128, 0.2), (512, 0.2)):
+            a = a + k * np.dstack([resize(r.random((cells, cells)), 512, 512) for _ in range(3)])
+        return np.clip(a, 0, 1)
+
     def get(self, name, kind, size_m, dens):
         key = (name, kind, size_m, round(dens))
         if key not in self.cut:
             if (name, kind) not in self.raw:
-                a = load(self.root, name + ".jpg")
+                a = self._noise(name) if self.root == "-" else load(self.root, name + ".jpg")
                 if a.shape[0] > 1024:
                     a = resize(a, 1024 * a.shape[1] / a.shape[0], 1024)
                 if kind == "l":                               # brightness against its surroundings
@@ -572,13 +581,14 @@ def lagging(c, tin=False, torn=0.3, **_):
     return mix(rgb, rust(c, -0.08), deep)
 
 
-def grime(c, rgb, dirt=1.0, dust=1.0, damp=1.0):
-    """The dirt every prop shares, laid out over the cellar and not over the prop."""
+def grime(c, rgb, dirt=1.0, dust=1.0, damp=1.0, place=True):
+    """The dirt every prop shares, laid out over the cellar and not over the prop. place=False: for props modelled round
+    their own origin (#801): y is the height above their floor, and the cellar's stairs, wet corridor and stove are off."""
     P, N = c.P, c.N
     x, y, z = P[..., 0], P[..., 1], P[..., 2]
-    h = np.where((x > 7.3) & (z > 4.4), y - 1.4, y)
+    h = np.where((x > 7.3) & (z > 4.4), y - 1.4, y) if place else y
     mid = n3(P, 0.28, 101, 3)
-    north = ss(-3.5, -9.5, z) * (x > 3.7)                      # the corridor gets wetter toward the flooded end
+    north = ss(-3.5, -9.5, z) * (x > 3.7) if place else 0.0     # the corridor gets wetter toward the flooded end
     foot = ss(0.30 + 0.5 * north, 0.0, h - 0.35 * (mid - 0.45)) * damp
     rgb = rgb * (1 - 0.52 * foot[..., None] * dirt)
     rgb = mix(rgb, "MUD", ss(0.12, 0.0, h - 0.12 * (mid - 0.4)) * 0.6 * dirt * damp)
@@ -590,8 +600,9 @@ def grime(c, rgb, dirt=1.0, dust=1.0, damp=1.0):
     rgb = rgb * (1 - 0.28 * blot[..., None] * dirt)
     top = ss(0.55, 0.9, N[..., 1])
     rgb = mix(rgb, "MORTAR_GREY", top * ss(0.42, 0.7, n3(P, 0.16, 105, 3)) * 0.5 * dust)
-    fire = ss(1.5, 0.1, np.linalg.norm(P - A(-2.75, 1.3, 1.2), axis=-1))
-    rgb = mix(rgb, "SOOT", fire * (0.35 + 0.5 * mid) * 0.75)
+    if place:
+        fire = ss(1.5, 0.1, np.linalg.norm(P - A(-2.75, 1.3, 1.2), axis=-1))
+        rgb = mix(rgb, "SOOT", fire * (0.35 + 0.5 * mid) * 0.75)
     a = np.clip(c.ao * 1.25 - 0.10, 0, 1)
     rgb = rgb * (1 - 0.62 * a[..., None])
     return mix(rgb, "TAR", a * ss(0.4, 0.7, mid) * 0.35)
@@ -639,17 +650,21 @@ def to_palette(rgb, dither=0.010):
     return (cols[pick] * 255 + 0.5).astype(np.uint8)
 
 
-def bake(props, rooms, photos, width, lift=1.0):
-    """Paints every face. rooms = the building's boxes (for the dark corners). Returns picture (RGBA) and meshes."""
+def _boxes(al):
+    C, B, S = np.array([s[0] for s in al]), np.array([s[1] for s in al]), np.array([s[2] for s in al])
+    return C, B, S, (np.abs(B) @ S[..., None])[..., 0]
+
+
+def bake(props, rooms, photos, width, lift=1.0, place=True):
+    """Paints every face. rooms = the building's boxes (for the dark corners). Returns picture (RGBA) and meshes.
+    place=False: every piece stands alone round its own origin, so only its own parts darken it and grime() has no places."""
     global PH
     PH = Photos(photos)
-    al = props.solids + rooms
-    C, B, S = np.array([s[0] for s in al]), np.array([s[1] for s in al]), np.array([s[2] for s in al])
-    solids = (C, B, S, np.abs(B) @ S[..., None])
-    solids = (C, B, S, solids[3][..., 0])
+    everything = _boxes(props.solids + rooms) if place else None
+    own = {} if place else {p: _boxes([s for s in props.solids if s[3] == p] + rooms) for p in {s[3] for s in props.solids}}
     tiles, turned = [], []
     for ch in props.charts:
-        c = Ctx(ch, solids)
+        c = Ctx(ch, everything if place else own[ch.part["piece"]])
         o = dict(c.o)
         decal, dirt, dust, damp, gain = o.pop("decal", None), o.pop("dirt", 1.0), o.pop("dust", 1.0), o.pop("damp", 1.0), o.pop("gain", 1.0)
         rgb = MATS[ch.part["mat"]](c, **o)
@@ -657,7 +672,7 @@ def bake(props, rooms, photos, width, lift=1.0):
         if decal:
             q = decal(c, rgb)
             rgb, alpha = q if isinstance(q, tuple) else (q, None)
-        rgb = np.clip(grime(c, rgb, dirt, dust, damp) * lift * gain, 0, 1)
+        rgb = np.clip(grime(c, rgb, dirt, dust, damp, place) * lift * gain, 0, 1)
         sm = resize(rgb, c.pw, c.ph, Image.BOX)
         l = lum(sm)
         if min(c.pw, c.ph) > 3:

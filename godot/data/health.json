@@ -29,7 +29,8 @@
     "better": { "legs": "Noga boli mniej.", "arms": "Ręce bolą mniej.", "both": "Noga i ręce bolą mniej." }
   },
   "ITEMS": {
-    "bandage": { "effect": "heal", "heal": 20, "useSeconds": 4.0, "priceRub": 15, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Nic ci nie jest", "done": { "legs": "Zabandażowałeś nogę", "arms": "Zabandażowałeś rękę" } }
+    "bandage": { "effect": "heal", "heal": 20, "useSeconds": 4.0, "priceRub": 15, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Nic ci nie jest", "done": { "legs": "Zabandażowałeś nogę", "arms": "Zabandażowałeś rękę" } },
+    "dressing": { "effect": "heal", "heal": 35, "useSeconds": 7.0, "priceRub": 40, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Nic ci nie jest", "done": { "legs": "Opatrzyłeś nogę", "arms": "Opatrzyłeś rękę" } }
   },
   "KNOCKOUT": {
     "_comment": "Both zones at 0 (#765, knockout.gd, raid_run.gd knocked_out): you go home. wake: the HP you come back with (a sleep mends the rest). bagWeightShare: the heaviest pieces stay behind until this share of the bag's weight is gone. wakeHour: you wake at this hour, but never sooner than minMinutes. In a joint raid the clock is not moved (the others are still in it). sinkToM: how high above the floor the eyes end up; rollDeg: how far the head tips over (off with the camera tilt setting).",
