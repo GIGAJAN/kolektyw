@@ -2,6 +2,7 @@
   "_comment": "The lean-to on the allotments where you live (#830). Metres in its own frame: x along the front, y up, z towards the open front, 0, 0 = the middle of its floor; 'at' and 'ry' put it on the site (site.json axes). Read by tools/bake_plots_shelter.py (shapes and pictures), tools/build_plots_shelter.gd (one scene) and scripts/plots/plots_shelter.gd (colliders, lamp, bed, wardrobe). After moving a wall or a thing here: bake, --import, build. After moving only 'at', 'ry', 'lamp', 'bodies': nothing to bake (but 'clear' weeds: bake_plots_site.py layout).",
   "seed": 830,
   "at": [10.3, 14.4], "ry": -30,
+  "small_things_m": 18,
   "size": [4.5, 3.0], "back": 1.85, "front": 2.27, "overhang": {"back": 0.28, "front": 0.48, "side": 0.24},
   "open": {"_comment": "the open part of the front, from x to x", "x": [-2.25, 0.35]},
   "clear": {"_comment": "no weeds here: half width, half depth, middle z", "half": [2.7, 2.1], "z": 0.3},

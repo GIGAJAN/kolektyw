@@ -67,7 +67,7 @@ func _lamp(c: Dictionary) -> void:
 	lamp.shadow_enabled = true  # the walls keep it in: outside only the gaps and the open front show it
 	lamp.distance_fade_enabled = true
 	lamp.distance_fade_begin = 45.0
-	lamp.distance_fade_shadow = 25.0
+	lamp.distance_fade_shadow = float(_cfg["small_things_m"])
 	lamp.distance_fade_length = 10.0
 	add_child(lamp)
 	_noise.seed = int(_cfg["seed"])
@@ -92,6 +92,8 @@ func _stations(site: Node3D) -> void:
 			skin = mi.material_override.duplicate()
 			skin.albedo_color = _color(_cfg["stash"]["tint"])
 		mi.material_override = skin
+	for g: GeometryInstance3D in bed.find_children("*", "GeometryInstance3D", true, false) + stash.find_children("*", "GeometryInstance3D", true, false):
+		g.visibility_range_end = float(_cfg["small_things_m"])  # many small meshes: from across the garden nobody can tell the clock
 
 # A wick in a draught: it trembles, and now and then nearly goes out.
 func _process(delta: float) -> void:
