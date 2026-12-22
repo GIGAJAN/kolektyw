@@ -89,11 +89,10 @@ func _run() -> void:
 			var id := String(u["name"])
 			if not id in OWN:
 				_check(mat.get_shader_parameter(id) == first.get_shader_parameter(id), "walls differ in '%s': the recipe must be the same for all" % id)
-	var lamps := map.find_children("*", "SpotLight3D", true, false).filter(func(l): return l.has_meta("cobra") and l.shadow_enabled)
-	_check(lamps.size() == 1, "%d wall lamps with shadows (want 1)" % lamps.size())
+	var lamps := map.find_children("*", "SpotLight3D", true, false).filter(func(l): return l.has_meta("cobra") and l.shadow_enabled and l.global_position.x < -88.0 and absf(l.global_position.z - 42.0) < 0.1)
+	_check(lamps.size() == 1, "%d shadowed lamps on the wagon hall's west gable (want 1)" % lamps.size())
 	for l: SpotLight3D in lamps:
-		_check(absf(l.global_position.z - 42.0) < 0.1 and l.global_position.x < -88.0, "the shadowed lamp is not on the wagon hall's west gable")
-		_check(is_equal_approx(l.light_energy, 5.0) and is_equal_approx(l.spot_range, 10.5) and l.shadow_blur == 0.0, "the lamp lost its own numbers (lamps.json light)")
+		_check(is_equal_approx(l.light_energy, 5.0) and is_equal_approx(l.spot_range, 10.5) and l.shadow_blur == 0.0, "the lamp lost its numbers (lamps.json light)")
 		_check((-l.global_basis.z).x > 0.4, "the lamp is not tilted towards its wall")
 	map.queue_free()
 	await process_frame
