@@ -22,7 +22,7 @@ def states(now):
 
 def label(st, entry, mins, agent):
     if entry and entry.get("end"):
-        return "finished"
+        return "refused" if entry.get("refused") else "finished"
     flags = (st or {}).get("flags") or {}
     for name in ("loop", "failing"):
         if flags.get(name):
