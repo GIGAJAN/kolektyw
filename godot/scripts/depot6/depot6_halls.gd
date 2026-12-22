@@ -67,7 +67,7 @@ static func build(cells: Depot6Cells, tracks: Array, lv: Dictionary, lh: Diction
 	var defs: Dictionary = data["defs"]
 	var fl := float(cfg["floorH"])
 	var res := {"boxes": {}, "props": {}, "skipped": {}, "lamps": {}}
-	Depot6HallSkin.interior(cells.zone_of("halaWag"), tracks)  # photo floor and pits (#698), before the props come in
+	Depot6HallSkin.interior(cells.zone_of("halaWag"), tracks)  # photo floors and pits of the halls (#698, #648), before the props come in
 	for id in data["halls"]:
 		var hall: Dictionary = data["halls"][id]
 		var zone: Depot6Zone = cells.zone_of(String(id))

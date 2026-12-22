@@ -12,6 +12,7 @@ uniform float slab = 1.5;           // width of a roof slab along x (m)
 uniform float valley_z = 9.6;       // where the first tooth of the saw roof starts, and how long a tooth is
 uniform float pitch = 5.6;
 uniform float leaks = 1.0;
+uniform float aside = 0.0;          // reads the wear this many metres further on: no two halls wear the same stains
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -29,6 +30,7 @@ vec3 state(int i, vec2 uv, vec2 dx, vec2 dy) {
 void fragment() {
 	bool lies = abs(n.y) > 0.5;
 	vec2 p = lies ? at.xz : vec2(abs(n.x) > 0.5 ? at.z : at.x, at.y);
+	p.x += aside;
 	vec2 px = p * PPM;
 	vec2 dx = dFdx(px);
 	vec2 dy = dFdy(px);

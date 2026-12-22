@@ -138,7 +138,7 @@ static func group_roofs(items: Array, zone_of: Callable, cfg: Dictionary) -> Arr
 					var tt := teeth(r["z1"] - r["z0"], cfg, pw)
 					for zw in m["cuts"]:
 						partition_fill(zone, r, float(zw), tt, cfg)
-					Depot6HallSkin.shell(zone, r, float(tt["pitch"]))  # photo surfaces on the inside of the wagon hall (#698)
+					Depot6HallSkin.shell(zone, r, float(tt["pitch"]))  # photo surfaces on the inside of the halls (#698, #648)
 				"gable": _gable(zone, r, color, cfg)
 				_:
 					aim(zone, r["x0"], r["z0"], r["x1"], r["z1"], r["h"], r["h"] + float(cfg["roofFlatT"]))

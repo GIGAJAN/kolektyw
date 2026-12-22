@@ -20,6 +20,7 @@ static func build(zone: Depot6Zone, bld: Dictionary, lv: Dictionary, cfg: Dictio
 	var wseed := float(hash(String(d["seed"])) % 1000) / 1000.0
 	for fi in floors.size():
 		_walls(zone, d, floors[fi], fi, slab_t, wseed, cfg, info)
+	Depot6HallSkin.back_wall(zone, String(d["host"]))  # the hall side of these walls wears the hall's photo plaster (#648)
 	var rh := float(cfg["levels"]["rail"]["h"])
 	for r in d["rails"]:  # steel handrails on the open edge of a stair hole (a flat box, solid like every handrail)
 		var a: Array = r["rect"]

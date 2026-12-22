@@ -1,11 +1,21 @@
 {
-  "_comment": "Photo surfaces inside the wagon hall (#698): scripts/depot6/depot6_hall_skin.gd + shaders/hall_*_photo.gdshader, pictures from tools/bake_photo_hall.py. rect = the hall (x0, x1, z0, z1). from = which of the hall's old materials each surface replaces. Every other key is a number of that surface's shader (its comments say what each does).",
-  "rect": [-88, -34, 31.5, 52.3],
+  "_comment": "Photo surfaces inside the wagon hall (#698), the loco hall and the workshops (#648): scripts/depot6/depot6_hall_skin.gd + shaders/hall_*_photo.gdshader, pictures from tools/bake_photo_hall.py. halls = the rooms: id = its materials layers/<id>_*.tres, host = its id in buildings and tracks, rect = x0, x1, z0, z1, ownRoof = false: the roof belongs to another hall's strip, columnRows = z of its lines of columns, cutZ = the middle of the wall to the rooms behind it (floor and end walls are cut there); any number below can be overruled inside a hall. aside = metres by which a room reads its stains further on, so no two rooms wear the same ones. from = which of the hall's old materials each surface replaces. Every other key is a number of that surface's shader (its comments say what each does).",
+  "halls": [
+    { "id": "hall", "host": "halaWag", "rect": [-88, -34, 31.5, 52.3], "ownRoof": true, "columnRows": [52.3] },
+    { "id": "lok", "host": "halaLok", "rect": [-88, -34, 57.2, 73.2], "ownRoof": false, "columnRows": [57.2, 73.2],
+      "floor": { "aside": 143.7, "worn": 0.55, "rail_oil": 1.7, "under_wagon": 0.7, "blots": 0.7 },
+      "wall": { "aside": 211.3 }, "column": { "aside": 163.9 }, "pit": { "aside": 87.1 } },
+    { "id": "war", "host": "warsztaty", "rect": [-88, -42, 73.2, 88.2], "ownRoof": true, "columnRows": [73.2], "cutZ": 88.3, "backWall": true,
+      "from": { "floor": ["js:js_concrete"] },
+      "floor": { "aside": 318.9, "worn": 0.45, "gate_mud": 0.0, "blots": 0.8, "patches": 1.3 },
+      "wall": { "aside": 407.5 }, "column": { "aside": 263.3 }, "roof": { "aside": 129.0 } }
+  ],
   "wallBand": 0.6,
   "columnHalf": 0.3,
   "from": {
     "floor": ["js:js_floor", "js:js_floor_light", "js:js_floor_heavy"],
     "wall": ["js:js_brick_red", "js:js_brick_dark", "js:js_silicate", "js:js_plaster_wall", "js:js_concrete_wall", "js:js_concrete_dark_wall", "roof:tar"],
+    "backWall": ["js:js_silicate", "js:js_concrete"],
     "column": ["js:js_concrete"],
     "pit": ["js:js_concrete_wall", "js:js_concrete_dark", "js:js_concrete"],
     "roof": ["roof:tar"]
