@@ -150,3 +150,4 @@ res://test/plots_sample_test.gd | PLOTS_SAMPLE OK | all
 res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all
 res://test/samples_test.gd | SAMPLES OK | all
 res://test/pgr_sample_test.gd | PGR SAMPLE OK | all
+res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit
