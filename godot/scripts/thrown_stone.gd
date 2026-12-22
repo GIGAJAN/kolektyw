@@ -25,19 +25,23 @@ var _mesh: MeshInstance3D
 func _ready() -> void:
 	_cfg = GameData.load_data("throwing")["THROW"] as Dictionary
 	_mesh = MeshInstance3D.new()
+	_shape(_mesh)
+	add_child(_mesh)
+
+# What it looks like (the sausage, thrown_sausage.gd, has its own).
+func _shape(m: MeshInstance3D) -> void:
 	var sph := SphereMesh.new()
 	sph.radial_segments = 6
 	sph.rings = 4
 	sph.radius = 1.0
 	sph.height = 2.0
-	_mesh.mesh = sph
+	m.mesh = sph
 	var sz := _cfg["stoneSize"] as Array
-	_mesh.scale = Vector3(float(sz[0]), float(sz[1]), float(sz[2]))
+	m.scale = Vector3(float(sz[0]), float(sz[1]), float(sz[2]))
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Palette.CONCRETE_DARK
 	mat.roughness = 1.0
-	_mesh.material_override = mat
-	add_child(_mesh)
+	m.material_override = mat
 
 func _physics_process(dt: float) -> void:
 	if has_landed:
@@ -63,11 +67,22 @@ func _physics_process(dt: float) -> void:
 func _land(hit: Dictionary) -> void:
 	has_landed = true
 	var normal := hit["normal"] as Vector3
-	global_position = (hit["position"] as Vector3) + normal * float((_cfg["stoneSize"] as Array)[1])
+	global_position = (hit["position"] as Vector3) + normal * _radius()
 	land_pos = global_position
 	land_surface = Throwing.surface_of_hit(hit, self)
 	var row := Throwing.impact_row(land_surface)
-	land_level = float(row["level"])
-	StoneSound.play_at(get_tree(), String(row["sound"]), land_pos, float(_cfg["volume"]) * clampf(0.35 + 0.65 * land_level, 0.0, 1.0))
+	land_level = _level_of(row)
+	_ring(row)
 	Throwing.make_noise(get_tree(), land_pos, land_level)
 	landed.emit(land_pos, land_surface, land_level)
+
+# How far above the hit it comes to rest.
+func _radius() -> float:
+	return float((_cfg["stoneSize"] as Array)[1])
+
+# The noise a guard may hear, 0..1.
+func _level_of(row: Dictionary) -> float:
+	return float(row["level"])
+
+func _ring(row: Dictionary) -> void:
+	StoneSound.play_at(get_tree(), String(row["sound"]), land_pos, float(_cfg["volume"]) * clampf(0.35 + 0.65 * land_level, 0.0, 1.0))
