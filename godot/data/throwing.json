@@ -21,6 +21,8 @@
     "spawnRight": 0.18,
     "spawnDown": 0.12,
     "_spawn": "metres from the camera where the stone leaves the hand (forward, to the right, down)",
+    "wheelDebounce": 0.15,
+    "_wheelDebounce": "seconds between two steps of the mouse wheel while choosing what to throw (a touchpad sends a burst)",
     "handRest": [0.06, -0.15, -0.32],
     "handWound": [0.22, -0.11, -0.26],
     "_hand": "where the stone sits in view (camera space: right, up, forward) at rest, and wound up fully drawn back; it slides between them while you hold (the right hand holds the torch, so the stone floats just in front of that fist)",
@@ -40,11 +42,10 @@
     "unitSize": 6,
     "_unitSize": "metres at which the impact sound is at full volume before it fades"
   },
-  "_ITEMS": "One entry per throwable, keyed by its bag item id (items.json; one is used up per throw); a new throwable is a new entry. order: which key is checked first. key: the input action (data/controls.json) to hold. loudness: the noise a guard may hear = the floor's level (THROW.impact) x factor, never under min; how far he hears it follows from that. sound: 'floor' = the floor's sound, louder the louder the landing; 'metal'/'hard'/'soft' = always that one. volume: playing volume of that sound (a Three.js style gain). mesh: 'sausage', or anything else = a lump of rubble of 'size' (three radii, metres). radius: metres it rests above the ground (else size[1]). handScale: share of the real size it is drawn at in view (it sits close to the eye); handRot: its turn in the hand. landsFlat: lies flat any which way. reacts: who minds it landing ('guard' hears it; 'dog' runs to it, numbers in data/dog.json). effect (distract | stagger), breaks, pickupAgain: written down for later stages, nothing reads them yet. Any THROW number (minRange, maxRange, liftDeg, gravity, handRest, ...) can be overridden in an entry.",
+  "_ITEMS": "One entry per throwable, keyed by its bag item id (items.json; one is used up per throw); a new throwable is a new entry. order: the order of switching (wheel / Q while the throw key is held). loudness: the noise a guard may hear = the floor's level (THROW.impact) x factor, never under min; how far he hears it follows from that. sound: 'floor' = the floor's sound, louder the louder the landing; 'metal'/'hard'/'soft' = always that one. volume: playing volume of that sound (a Three.js style gain). mesh: 'sausage', or anything else = a lump of rubble of 'size' (three radii, metres). radius: metres it rests above the ground (else size[1]). handScale: share of the real size it is drawn at in view (it sits close to the eye); handRot: its turn in the hand. landsFlat: lies flat any which way. reacts: who minds it landing ('guard' hears it; 'dog' runs to it, numbers in data/dog.json). effect (distract | stagger), breaks, pickupAgain: written down for later stages, nothing reads them yet. Any THROW number (minRange, maxRange, liftDeg, gravity, handRest, ...) can be overridden in an entry.",
   "ITEMS": {
     "stone": {
       "order": 1,
-      "key": "throw",
       "loudness": {"factor": 1.0, "min": 0.0},
       "sound": "floor",
       "volume": 0.9,
@@ -61,7 +62,6 @@
     },
     "sausage": {
       "order": 2,
-      "key": "sausage",
       "loudness": {"factor": 0.4, "min": 0.0},
       "_loudness": "a soft thing: 0.24 on concrete, 0.4 on steel",
       "sound": "soft",
