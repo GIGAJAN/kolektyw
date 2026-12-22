@@ -8,7 +8,7 @@
 #     difference into small OPS: numbers = "add" (two players stripping cable at once: both results add up), a few = "max"
 #     (day, elevator stage, upgrades), everything else = "set". A guest sends his ops to the host, the host applies them,
 #     saves, and passes them on to the other guests; the host's own changes go out the same way.
-#   * NOT shared: place, bag (each player's raid bag), picked / dropped (the raid world: M3), minutes (the host's clock is
+#   * NOT shared: place, bag (each player's raid bag), confiscated (what guards took from that bag), picked / dropped (the raid world: M3), minutes (the host's clock is
 #     sent every few seconds and a guest never starts a new day himself, see world_clock.gd), policeDue (only the host's
 #     window plays the militia raid; its confiscations then arrive as ops).
 # Offline (Net.online false) flush() returns at once and the game is exactly as before. Messages go guest -> host -> guests.
@@ -17,7 +17,7 @@ extends Node
 
 signal changed   # ops or a welcome arrived: screens that show money / stash may refresh
 
-const SKIP := ["place", "bag", "picked", "dropped", "minutes", "policeDue"]
+const SKIP := ["place", "bag", "picked", "dropped", "confiscated", "minutes", "policeDue"]
 const MAX_PATHS := ["day", "elevator/stage", "upgrades", "orders/nextId", "orders/offeredDay"]   # only ever go up
 const CAP_PATHS := ["money", "metals", "inventory", "elevator/donated"]                         # never below 0 (a double spend)
 const ID_LISTS := ["tools", "ownedVehicles"]   # lists of ids: sent as "add this id" / "remove this id", so two buyers don't overwrite each other
@@ -310,7 +310,7 @@ func _on_joined(id: int, _info: Dictionary) -> void:
 ## The host's whole state to one guest (his place, bag and policeDue stay his own).
 func _send_welcome(id: int) -> void:
 	var st: Dictionary = gs.state.duplicate(true)
-	for k in ["place", "bag", "policeDue"]:
+	for k in ["place", "bag", "confiscated", "policeDue"]:
 		st.erase(k)
 	_welcome.rpc_id(id, st)
 
@@ -337,6 +337,7 @@ func _welcome(st: Dictionary) -> void:
 	var mine: Dictionary = gs.state if was_guest else _own
 	fresh["place"] = mine.get("place", "cellar")
 	fresh["bag"] = mine.get("bag", [])
+	fresh["confiscated"] = mine.get("confiscated", {})
 	fresh["policeDue"] = false
 	gs.state = fresh
 	gs.net_guest = true
@@ -351,6 +352,7 @@ func _on_left() -> void:
 		var back: Dictionary = _own
 		back["place"] = gs.state.get("place", back.get("place", "cellar"))
 		back["bag"] = gs.state.get("bag", [])
+		back["confiscated"] = gs.state.get("confiscated", {})
 		gs.state = back
 	_own = {}
 	if gs != null:

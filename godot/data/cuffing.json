@@ -28,5 +28,31 @@
     },
     "vignette": 0.85,
     "clickVolume": 0.9
+  },
+  "CUFFED": {
+    "_comment": "After the cuffing scene the raid goes on (#241). peaceSeconds: how long no guard and no dog pays THAT player any attention. fadeIn: seconds the screen takes to come back from black.",
+    "peaceSeconds": 30,
+    "fadeIn": 1.2,
+    "speech": { "text": "Spadaj.", "seconds": 3.5, "range": 10 }
+  },
+  "PICK": {
+    "_comment": "Getting the cuffs off with a bit of wire. holdSeconds: stay on the sweet spot this long. sweetWidth: its width as a share of the whole travel (0.09 = 9 percent). travelPx: mouse pixels from one end to the other. maxSpeedPx: faster than this (pixels a second) strains the wire; after breakSeconds of strain it snaps. smoothSeconds: how much mouse jitter is evened out. startAwayFrom: the sweet spot is never this close to where you start (the middle). trembleM: screen shake on the sweet spot, metres of camera offset.",
+    "holdSeconds": 2.0,
+    "sweetWidth": 0.09,
+    "travelPx": 900,
+    "maxSpeedPx": 650,
+    "breakSeconds": 0.12,
+    "smoothSeconds": 0.08,
+    "startAwayFrom": 0.15,
+    "trembleM": 0.0035,
+    "clickVolume": 0.3,
+    "openVolume": 0.85
+  },
+  "PLACES": {
+    "_comment": "Per place: the crate in the guards' hut where taken things lie (a place with none: they are gone), and the spots where a bit of wire lies. Metres [x, y, z] on the place's plan.",
+    "depot6": {
+      "crate": { "pos": [19.85, 0.0, 40.45], "yawDeg": -90 },
+      "wires": [[21.0, 0.0, 39.2], [3.0, 0.0, 19.0], [17.0, 0.0, 13.2], [83.0, 0.0, 23.0], [-48.0, 0.0, 44.5], [-52.0, 0.0, 63.1]]
+    }
   }
 }

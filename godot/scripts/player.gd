@@ -22,6 +22,7 @@ const StealthEyeScript := preload("res://scripts/stealth_eye.gd")
 const NoiseBarScript := preload("res://scripts/noise_bar.gd")
 const VisibilityBarScript := preload("res://scripts/visibility_bar.gd")
 const ThrowingScript := preload("res://scripts/throwing.gd")
+const CuffsScript := preload("res://scripts/cuffs.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -91,6 +92,23 @@ var interactor: Node
 var aimed: InteractableScript:
 	get:
 		return interactor.aimed if interactor != null else null
+
+# Handcuffs (#241, scripts/cuffs.gd): cuffed hands can walk the body but use almost nothing.
+var cuffs: Node
+var hands_free: bool:
+	get: return cuffs == null or bool(cuffs.hands_free)
+
+func may_use(it: InteractableScript) -> bool:
+	return cuffs == null or bool(cuffs.may_use(it))
+
+# A guard has grabbed you: off the ladder.
+func on_hands_bound() -> void:
+	_ladder.stop()
+
+# The arms rig (and the torch model in it) gives way to the cuffed hands, or comes back (cuffs.gd).
+func show_arms(on: bool) -> void:
+	if _hands != null:
+		_hands.visible = on
 
 # Stealth (#526): scripts/player_stealth.gd keeps `visibility`, `noise` and `light` (0..1) up to date; stealth_eye.gd shows them.
 var stealth: Node
@@ -162,6 +180,10 @@ func _setup_interaction() -> void:
 	throwing.name = "Throwing"
 	throwing.setup(self, _camera)
 	add_child(throwing)
+	cuffs = CuffsScript.new()
+	cuffs.name = "Cuffs"
+	cuffs.setup(self, _camera)
+	add_child(cuffs)
 
 func _load_numbers() -> void:
 	_cfg = GameData.load_data("player")["PLAYER"] as Dictionary
@@ -272,8 +294,11 @@ func _process(_delta: float) -> void:
 		_hands_cam.global_transform = _camera.global_transform
 		# The beam starts at the lens of the torch (sideways and down only: straight ahead it could sit inside a near wall).
 		if _flashlight.visible:
-			var p := _camera.to_local(_hands.call("lens_position") as Vector3)
-			_flashlight.position = Vector3(p.x, p.y, 0.0)
+			if cuffs != null and cuffs.cuffed:
+				_flashlight.position = Vector3(0.0, -0.18, 0.0)  # the torch is held in the joined hands
+			else:
+				var p := _camera.to_local(_hands.call("lens_position") as Vector3)
+				_flashlight.position = Vector3(p.x, p.y, 0.0)
 		var win := get_window().size
 		if _hands_view.size != win:
 			_hands_view.size = win
@@ -328,7 +353,7 @@ func _take_torch() -> void:
 
 # Door hook (place_door.gd): the left hand pushes. Returns true if there are hands to show (the caller waits a moment).
 func hand_door_push() -> bool:
-	if _hands == null:
+	if _hands == null or not hands_free:
 		return false
 	_hands.call("push_door")
 	return true
@@ -351,6 +376,8 @@ func _room_to_stand() -> bool:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if cuffs != null and cuffs.picking != null:
+			return  # the mouse is working the wire, not turning your head
 		var m := event as InputEventMouseMotion
 		var sens := _mouse_sens * float(Engine.get_meta("mouse_mult", 1.0))  # menu setting
 		rotate_y(-m.relative.x * MOUSE_RAD_PER_PX * sens)
@@ -374,6 +401,8 @@ func _input(event: InputEvent) -> void:
 			if _crouched and not _room_to_stand():
 				return  # no room to stand
 			_crouch_toggle = not _crouch_toggle
+		elif not hands_free and (k.is_action_pressed("torch_drop") or k.is_action_pressed("interact") or k.is_action_pressed("torch_toggle")):
+			return  # cuffed: the torch stays as it was
 		elif k.is_action_pressed("torch_drop"):
 			_drop_torch()
 		elif k.is_action_pressed("interact"):
@@ -523,6 +552,8 @@ func _physics_process(delta: float) -> void:
 
 # Space at a ledge (see player_ledge.gd). True = the climb started (input is off until it ends; the mouse still looks).
 func _try_ledge() -> bool:
+	if not hands_free:
+		return false  # cuffed (#241): no hands to pull up with; Space is a plain jump
 	if _ledge.rest > 0.0:
 		return false
 	var found: Dictionary = _ledge.find(self, -global_transform.basis.z, _launch_y)
