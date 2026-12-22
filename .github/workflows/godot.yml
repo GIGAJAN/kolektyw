@@ -162,6 +162,9 @@ jobs:
           godot --headless --path godot -s res://test/heat_test.gd 2>&1 | tee heat.log
           if ! grep -q "^HEAT OK" heat.log; then echo "::error::no HEAT OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" heat.log; then echo "::error::errors in the heat log"; exit 1; fi
+          godot --headless --path godot -s res://test/heat_signs_test.gd 2>&1 | tee heat_signs.log
+          if ! grep -q "^HEAT_SIGNS OK" heat_signs.log; then echo "::error::no HEAT_SIGNS OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" heat_signs.log; then echo "::error::errors in the heat signs log"; exit 1; fi
           godot --headless --path godot -s res://test/elevator_test.gd 2>&1 | tee elevator.log
           if ! grep -q "^ELEVATOR OK" elevator.log; then echo "::error::no ELEVATOR OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" elevator.log; then echo "::error::errors in the elevator log"; exit 1; fi

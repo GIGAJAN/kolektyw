@@ -85,20 +85,20 @@ func _watcher() -> Title.Sheet:  # a man bent down to the glass, the torch in hi
 	# The near knee, a lit edge on its top
 	_shape(s, [Vector2(0.05, 0.42), Vector2(0.075, 0.275), Vector2(0.15, 0.235), Vector2(0.24, 0.27), Vector2(0.27, 0.42)], [Palette.NEAR_BLACK, Palette.COAL, Palette.STEEL_DARK], 1.0)
 	s.line(Vector2(0.09, 0.262), Vector2(0.235, 0.268), 0.002, Palette.CONCRETE_DARK, 0.7, 0.003, 0.3, 0.2)
-	# Fur collar, the face, big and close, the flat cap down to the brows
-	_shape(s, [Vector2(0.27, 0.36), Vector2(0.30, 0.22), Vector2(0.59, 0.22), Vector2(0.61, 0.345), Vector2(0.52, 0.415), Vector2(0.36, 0.415)], [Palette.NEAR_BLACK, Palette.GUARD_COLLAR_FUR, Palette.GUARD_FUR], 1.0, 0.012)
-	_shape(s, [Vector2(0.345, 0.11), Vector2(0.55, 0.11), Vector2(0.565, 0.22), Vector2(0.545, 0.30), Vector2(0.495, 0.355), Vector2(0.42, 0.355), Vector2(0.365, 0.30), Vector2(0.34, 0.21)], [Palette.EYE_CREASE, Palette.GUARD_SKIN_DRIED_SHADE, Palette.GUARD_SKIN_DRIED, Palette.GUARD_SKIN_DRIED], 1.0, 0.002)
-	s.rect(0.345, 0.15, 0.21, 0.052, Palette.NEAR_BLACK, 0.96)       # no eyes: the peak keeps them in the dark
+	# Fur collar, the face, big and close, the flat cap down to the brows; the window frame hides the top 5 cm
+	_shape(s, [Vector2(0.27, 0.405), Vector2(0.30, 0.265), Vector2(0.59, 0.265), Vector2(0.61, 0.39), Vector2(0.52, 0.46), Vector2(0.36, 0.46)], [Palette.GUARD_COLLAR_FUR, Palette.GUARD_FUR_DARK, Palette.GUARD_FUR], 1.0, 0.012)
+	_shape(s, [Vector2(0.345, 0.155), Vector2(0.55, 0.155), Vector2(0.565, 0.265), Vector2(0.545, 0.345), Vector2(0.495, 0.4), Vector2(0.42, 0.4), Vector2(0.365, 0.345), Vector2(0.34, 0.255)], [Palette.EYE_CREASE, Palette.GUARD_SKIN_DRIED_SHADE, Palette.GUARD_SKIN_DRIED, Palette.GUARD_SKIN_DRIED], 1.0, 0.002)
+	s.rect(0.345, 0.195, 0.21, 0.052, Palette.NEAR_BLACK, 0.96)       # no eyes: the peak keeps them in the dark
 	for x: float in [0.40, 0.505]:
-		s.disc(x, 0.206, 0.02, Palette.NEAR_BLACK, 0.95, 0.3)
-	_shape(s, [Vector2(0.445, 0.18), Vector2(0.475, 0.18), Vector2(0.497, 0.262), Vector2(0.44, 0.266)], [Palette.GUARD_SKIN_DRIED_SHADE, Palette.GUARD_SKIN_YOUNG_SHADE], 1.0, 0.0)
-	s.line(Vector2(0.438, 0.267), Vector2(0.49, 0.265), 0.003, Palette.NEAR_BLACK, 0.8)
-	s.line(Vector2(0.408, 0.302), Vector2(0.515, 0.297), 0.004, Palette.NEAR_BLACK, 0.95, 0.002)
+		s.disc(x, 0.251, 0.02, Palette.NEAR_BLACK, 0.95, 0.3)
+	_shape(s, [Vector2(0.445, 0.225), Vector2(0.475, 0.225), Vector2(0.497, 0.307), Vector2(0.44, 0.311)], [Palette.GUARD_SKIN_DRIED_SHADE, Palette.GUARD_SKIN_YOUNG_SHADE], 1.0, 0.0)
+	s.line(Vector2(0.438, 0.312), Vector2(0.49, 0.31), 0.003, Palette.NEAR_BLACK, 0.8)
+	s.line(Vector2(0.408, 0.347), Vector2(0.515, 0.342), 0.004, Palette.NEAR_BLACK, 0.95, 0.002)
 	for i in 150:
-		s.mix(int(s.rng.randf_range(0.37, 0.54) * PPM), int(s.rng.randf_range(0.275, 0.35) * PPM), Palette.GUARD_STUBBLE, 0.55)
-	_shape(s, [Vector2(0.29, 0.07), Vector2(0.34, 0.015), Vector2(0.56, 0.012), Vector2(0.61, 0.065), Vector2(0.60, 0.115), Vector2(0.30, 0.118)], [Palette.GUARD_BOOTS, Palette.CINDER, Palette.CINDER], 1.0, 0.002)
-	_shape(s, [Vector2(0.315, 0.112), Vector2(0.585, 0.108), Vector2(0.56, 0.158), Vector2(0.45, 0.17), Vector2(0.34, 0.16)], [Palette.NEAR_BLACK, Palette.GUARD_BOOTS], 1.0, 0.0)
-	s.line(Vector2(0.32, 0.112), Vector2(0.585, 0.108), 0.0, Palette.CONCRETE_DARK, 0.8, 0.0, 0.0, 0.1)
+		s.mix(int(s.rng.randf_range(0.37, 0.54) * PPM), int(s.rng.randf_range(0.32, 0.395) * PPM), Palette.GUARD_STUBBLE, 0.55)
+	_shape(s, [Vector2(0.29, 0.115), Vector2(0.34, 0.06), Vector2(0.56, 0.057), Vector2(0.61, 0.11), Vector2(0.60, 0.16), Vector2(0.30, 0.163)], [Palette.GUARD_BOOTS, Palette.CINDER, Palette.CINDER], 1.0, 0.002)
+	_shape(s, [Vector2(0.315, 0.157), Vector2(0.585, 0.153), Vector2(0.56, 0.203), Vector2(0.45, 0.215), Vector2(0.34, 0.205)], [Palette.NEAR_BLACK, Palette.GUARD_BOOTS], 1.0, 0.0)
+	s.line(Vector2(0.32, 0.157), Vector2(0.585, 0.153), 0.0, Palette.CONCRETE_DARK, 0.8, 0.0, 0.0, 0.1)
 	# The fist with the torch
 	_shape(s, [Vector2(0.70, 0.19), Vector2(0.86, 0.28), Vector2(0.88, 0.45), Vector2(0.70, 0.45), Vector2(0.65, 0.36)], coat, 1.0)
 	_shape(s, [Vector2(0.63, 0.24), Vector2(0.71, 0.22), Vector2(0.755, 0.26), Vector2(0.75, 0.33), Vector2(0.66, 0.35), Vector2(0.62, 0.30)], [Palette.EYE_CREASE, Palette.GUARD_SKIN_DRIED_SHADE, Palette.GUARD_SKIN_DRIED], -1.0, 0.002)

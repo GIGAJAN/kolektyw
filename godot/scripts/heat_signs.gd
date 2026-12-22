@@ -336,4 +336,5 @@ func _build_door() -> void:
 		it.prompt_text = "Przeczytaj kartkę"
 		it.add_box(Vector3(float(n["size"][0]), 0.05, float(n["size"][1])))
 		it.used.connect(say.bind(String(n["say"])))
+		notes[id] = node
 		node.add_child(it)

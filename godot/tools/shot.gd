@@ -135,6 +135,9 @@ func _play_raid() -> void:
 	gs.state["inventory"] = [{"item": "extension_cord", "count": 8}, {"item": "power_cable_copper", "count": 5}, {"item": "old_radio", "count": 3}]
 	gs.state["metals"] = {"copper_burnt": 14.0, "aluminium": 6.5, "lead": 3.0}
 	var raid := _scene.get_node("PoliceRaid")
+	var player := _scene.get_node("Player") as Node3D
+	var head := player.get_node("Head") as Node3D
+	var stood := [player.transform, head.rotation]
 	raid.begin()
 	raid.set_process(false)
 	var seconds := float(_raid) if _raid.is_valid_float() else 60.0
@@ -146,3 +149,5 @@ func _play_raid() -> void:
 		raid.protocol.set("_k", 1.0)
 	elif _raid == "lying":
 		raid.close()
+		player.transform = stood[0]
+		head.rotation = stood[1]
