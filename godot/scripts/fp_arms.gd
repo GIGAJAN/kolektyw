@@ -15,6 +15,7 @@ const TORCH_SCENE := preload("res://scenes/torch.tscn")
 const ThrowHand := preload("res://scripts/fp_throw_hand.gd")
 const PoseScript := preload("res://scripts/fp_arms_pose.gd")
 const SackItems := preload("res://scripts/bag_sack_items.gd")
+const Rag := preload("res://scripts/fp_rag.gd")
 const MEDICINE_AT := Vector3(-0.07, -0.13, -0.36)  # in view: lower middle, a little left of the torch hand
 const TORCH_CLIP := "guard_idle"
 const TORCH_TIME := 1.0           # seconds into the clip: the fist we freeze
@@ -61,6 +62,8 @@ var shake := Vector2.ZERO                 # what is applied now, degrees (x yaw,
 var _medicine: MeshInstance3D = null      # what you are applying (#771)
 var _medicine_id := ""
 var _medicine_age := 0.0
+var _rag: Rag = null                      # wound round the hand while the arms are hurt (#773)
+var _torch_axis := []                     # [point, direction, barrel radius] in the skeleton's space, from the fist measurement
 
 func _ready() -> void:
 	_model = (load(MODEL) as PackedScene).instantiate() as Node3D
@@ -183,6 +186,7 @@ func _process(delta: float) -> void:
 	if not _captured and _frame >= 2:
 		_capture()
 	_tremble(delta)
+	_wrap()
 	_place(delta)
 
 # Hurt arms (#766): a small smooth wobble of the hands and the beam's aim, never a jerk; the camera stays still.
@@ -203,6 +207,34 @@ func _tremble(delta: float) -> void:
 	shake = wave.limit_length(1.0) * _shake_amp
 	if _beam != null:
 		_beam.rotation = Vector3(deg_to_rad(shake.y), deg_to_rad(shake.x), 0.0)
+
+# A dirty rag on the hand exactly while the arms are hurt or bad (#773).
+func _wrap() -> void:
+	if not _captured or _health == null:
+		return
+	var hurt := int(_health.wound_level("arms")) > 0
+	if hurt and _rag == null:
+		_apply_snapshot(_pose.get("snapshot"))   # a push clip may have left the raw arm bones elsewhere
+		_rag = Rag.new()
+		_rag.fit(_skel, _skin(), _torch_axis, _to_eye())
+		_rag.layers = HANDS_LAYER
+		_att.add_child(_rag)
+	elif not hurt and _rag != null:
+		_rag.queue_free()
+		_rag = null
+
+func _skin() -> MeshInstance3D:
+	return _skel.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+
+# From the wrist to the eyes, in the skeleton's space (the model is turned by 180 degrees).
+func _to_eye() -> Vector3:
+	var from_cam := _skel.get_bone_global_pose(_hand_bone).origin - _skel.get_bone_global_pose(_cam_bone).origin
+	return -(from_cam + Basis(Vector3.UP, PI) * OFFSET).normalized()
+
+## The rag's shape on this hand, for tools/bake_rag.gd (its sheet is painted by place on the hand).
+func rag_strips() -> Array:
+	_apply_snapshot(_pose.get("snapshot"))
+	return Rag.strips(_skel, _skin(), _torch_axis, _to_eye())
 
 # --- measuring the fist ---------------------------------------------------------------------------------------------------------
 
@@ -434,6 +466,7 @@ func _capture() -> void:
 	var y := z.cross(x).normalized()
 	var body_skel := Transform3D(Basis(x, y, z), c) * Transform3D(Basis.IDENTITY, -_torch.call("grip_position") as Vector3)
 	_socket.transform = hand_g.affine_inverse() * body_skel
+	_torch_axis = [c, d, radius]
 	_torch.global_transform = _socket.global_transform
 	_set_layers(_torch, HANDS_LAYER, false)
 	_torch.visible = true
