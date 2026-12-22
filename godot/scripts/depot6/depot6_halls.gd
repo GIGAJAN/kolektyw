@@ -97,6 +97,8 @@ static func build(cells: Depot6Cells, tracks: Array, lv: Dictionary, lh: Diction
 				Depot6HallParts.make(zone, p, defs, fl)
 				zone.merge.prop_pt = Vector2(INF, INF)
 				count += 1
+		if (Depot6PropPhoto.cfg()["photoHalls"] as Array).has(id):  # lamps, cranes, ties and ducts wear photos too (#648)
+			zone.merge.remap = (data.get("ps1", {}) as Dictionary).merged(Depot6PropPhoto.cfg()["remap"], true)
 		if hall.has("mercury"):
 			var recs := Depot6HallLamps.build(zone, hall, data["mercury"], fl)
 			res["lamps"][id] = recs

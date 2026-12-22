@@ -1,472 +1,70 @@
 {
- "_comment": "Hall props texture atlas (#499). Painted by scripts/obj_sheets.gd (+ obj_sheets_draw.gd), baked by tools/bake_obj_sheets.gd. regions: name -> rect [x,y,w,h] px, draw = painter, colours = palette.gd names. Picture rule: top of the region = top of the object face, bottom = the floor, u left to right along the face. lumStdMin/lumStdMax: every region must vary, but not be noise soup.",
- "atlas": "hall_props",
- "size": 512,
- "seed": 4990,
- "lumStdMin": 0.012,
- "lumStdMax": 0.14,
- "regions": {
-  "drum_side_a": {
-   "rect": [
-    0,
-    0,
-    128,
-    128
-   ],
-   "draw": "drum_side",
-   "colours": [
-    "GLASS_DIRTY",
-    "STEEL_DARK",
-    "RUST"
-   ],
-   "text": "OLEJ"
+  "_comment": "Photo look of the props in the depot 6 halls (#499, #648): scripts/depot6/depot6_prop_photo.gd + shaders/prop_photo.gdshader. pictures = files of textures/photo with four 256 px states each (base, pale, dirty, rusting through), in the order the shader counts them (its layer numbers); the first three and props_junk, gallery_paper must keep their places. draws = what the shader can lay out on a face (its DRAW_ numbers are the places in this list). parts = what a piece can be: pic = its picture, paint true = the paint of its prop instead (paintByColour: the prop's data colour; paintByKind: else one of these, by place), draw, rust = how rusty (1 = usual, 0 = never), dirt and pale = more of them, size = stains this much larger. kinds = which part each piece of a prop kind is. remap = in the halls of photoHalls, what the plain palette colours of the overhead things (beams, cranes, lamps) wear. wear = numbers of the shader (its comments say what each does).",
+  "pictures": ["rolling_steel", "rolling_black", "rolling_rust", "props_junk", "gallery_paper", "rolling_red", "rolling_green", "props_tank", "props_brown", "gallery_cabinet", "gallery_wood"],
+  "draws": ["plain", "drum", "lid", "planks", "slots", "wheel", "tread", "bogie", "rack", "trestle", "chest", "drawers", "tank", "grille", "cart", "ladder", "pallet", "bottle", "can", "junk", "ribs", "stain", "beam", "tray"],
+  "parts": {
+    "drum_side": {"pic": "rolling_steel", "draw": "drum", "paint": true, "rust": 1.0, "dirt": 0.08},
+    "drum_lid": {"pic": "rolling_steel", "draw": "lid", "paint": true, "rust": 1.1, "dirt": 0.15},
+    "drum_hoop": {"pic": "rolling_steel", "paint": true, "rust": 1.25, "dirt": 0.1},
+    "steel": {"pic": "rolling_steel", "dirt": 0.1},
+    "steel_dark": {"pic": "rolling_black", "dirt": 0.05},
+    "greasy": {"pic": "rolling_black", "rust": 0.75, "dirt": 0.3},
+    "sheet": {"pic": "props_junk", "draw": "tray", "rust": 0.7},
+    "wood": {"pic": "gallery_wood", "draw": "planks", "rust": 0.0},
+    "bench_top": {"pic": "gallery_wood", "draw": "planks", "rust": 0.0, "dirt": 0.22, "pale": 0.1},
+    "bench_frame": {"pic": "props_brown", "paint": true, "rust": 0.9, "dirt": 0.05},
+    "crate": {"pic": "gallery_wood", "draw": "planks", "rust": 0.0, "dirt": 0.12},
+    "upright": {"pic": "props_brown", "draw": "slots", "rust": 0.9},
+    "wheel_face": {"pic": "rolling_black", "draw": "wheel", "rust": 1.0, "dirt": 0.1},
+    "wheel_tread": {"pic": "rolling_steel", "draw": "tread", "rust": 1.0},
+    "hub": {"pic": "rolling_black", "draw": "lid", "rust": 0.9, "dirt": 0.2},
+    "bogie_side": {"pic": "rolling_black", "draw": "bogie", "rust": 0.8},
+    "jack_column": {"pic": "gallery_cabinet", "draw": "rack", "paint": true, "rust": 0.9},
+    "machine": {"pic": "gallery_cabinet", "paint": true, "rust": 0.9, "dirt": 0.1},
+    "trestle_leg": {"pic": "props_brown", "draw": "trestle", "rust": 1.0, "paint": true},
+    "chest": {"pic": "rolling_red", "draw": "chest", "paint": true, "rust": 1.0},
+    "chest_top": {"pic": "rolling_red", "draw": "chest", "paint": true, "rust": 1.1, "dirt": 0.2},
+    "drawers": {"pic": "gallery_cabinet", "draw": "drawers", "paint": true, "rust": 0.9},
+    "tank": {"pic": "gallery_cabinet", "draw": "tank", "paint": true, "rust": 0.9, "dirt": 0.05},
+    "grille": {"pic": "props_junk", "draw": "grille", "rust": 0.6},
+    "cart_frame": {"pic": "rolling_steel", "draw": "cart", "rust": 1.1, "paint": true},
+    "ladder": {"pic": "gallery_wood", "draw": "ladder", "rust": 0.0},
+    "pallet_top": {"pic": "gallery_wood", "draw": "planks", "rust": 0.0, "dirt": 0.15, "pale": 0.1},
+    "pallet_side": {"pic": "gallery_wood", "draw": "pallet", "rust": 0.0},
+    "bottle": {"pic": "rolling_green", "draw": "bottle", "rust": 0.8, "paint": true},
+    "can": {"pic": "rolling_steel", "draw": "can", "paint": true, "rust": 0.9},
+    "junk": {"pic": "rolling_rust", "draw": "junk", "rust": 1.2, "dirt": 0.1},
+    "hose": {"pic": "rolling_black", "draw": "ribs", "rust": 0.0, "dirt": 0.2},
+    "stain": {"pic": "rolling_rust", "draw": "stain", "rust": 0.0},
+    "beam": {"pic": "rolling_steel", "draw": "beam", "rust": 0.95, "dirt": 0.12, "size": 2.2},
+    "beam_red": {"pic": "rolling_red", "draw": "beam", "rust": 1.1, "dirt": 0.15, "size": 2.0},
+    "beam_rust": {"pic": "props_tank", "draw": "beam", "rust": 1.2, "dirt": 0.15, "size": 1.6},
+    "shade": {"pic": "rolling_green", "rust": 0.9, "dirt": 0.1},
+    "shade_in": {"pic": "gallery_paper", "rust": 0.6, "dirt": 0.3}
   },
-  "drum_side_b": {
-   "rect": [
-    128,
-    0,
-    128,
-    128
-   ],
-   "draw": "drum_side",
-   "colours": [
-    "OXIDE_RED",
-    "STEEL_DARK",
-    "RUST"
-   ],
-   "text": "SMAR"
-  },
-  "drum_side_c": {
-   "rect": [
-    256,
-    0,
-    128,
-    128
-   ],
-   "draw": "drum_side",
-   "colours": [
-    "LOCO_GREEN",
-    "STEEL_DARK",
-    "RUST"
-   ],
-   "text": "NIE PALIĆ"
-  },
-  "drum_lid": {
-   "rect": [
-    384,
-    0,
-    64,
-    64
-   ],
-   "draw": "drum_lid",
-   "colours": [
-    "STEEL_DARK",
-    "RUST",
-    "COAL"
-   ]
-  },
-  "steel_plain": {
-   "rect": [
-    448,
-    0,
-    64,
-    64
-   ],
-   "draw": "steel_plain",
-   "colours": [
-    "GLASS_DIRTY",
-    "RUST"
-   ]
-  },
-  "wood_plain": {
-   "rect": [
-    384,
-    64,
-    64,
-    64
-   ],
-   "draw": "wood_plain",
-   "colours": [
-    "WOOD",
-    "WOOD_DARK"
-   ]
-  },
-  "steel_grime": {
-   "rect": [
-    448,
-    64,
-    64,
-    64
-   ],
-   "draw": "steel_grime",
-   "colours": [
-    "GLASS_DIRTY",
-    "COAL",
-    "RUST"
-   ]
-  },
-  "bench_top_a": {
-   "rect": [
-    0,
-    128,
-    128,
-    64
-   ],
-   "draw": "bench_top",
-   "colours": [
-    "WOOD",
-    "WOOD_DARK",
-    "COAL"
-   ]
-  },
-  "bench_top_b": {
-   "rect": [
-    128,
-    128,
-    128,
-    64
-   ],
-   "draw": "bench_top",
-   "colours": [
-    "VARNISH",
-    "WOOD_DARK",
-    "COAL"
-   ]
-  },
-  "bench_frame": {
-   "rect": [
-    256,
-    128,
-    64,
-    128
-   ],
-   "draw": "painted_steel",
-   "colours": [
-    "OIL_GREEN_LIGHT",
-    "STEEL_DARK",
-    "RUST"
-   ]
-  },
-  "shelf_upright": {
-   "rect": [
-    320,
-    128,
-    32,
-    128
-   ],
-   "draw": "shelf_upright",
-   "colours": [
-    "PAINT_GREEN_FADED",
-    "COAL",
-    "RUST"
-   ]
-  },
-  "shelf_board_a": {
-   "rect": [
-    352,
-    128,
-    128,
-    32
-   ],
-   "draw": "shelf_board",
-   "colours": [
-    "PAINT_GREEN_FADED",
-    "COAL",
-    "RUST"
-   ],
-   "sheet": true
-  },
-  "shelf_board_b": {
-   "rect": [
-    352,
-    160,
-    128,
-    32
-   ],
-   "draw": "shelf_board",
-   "colours": [
-    "WOOD_DARK",
-    "COAL",
-    "WOOD"
-   ],
-   "sheet": false
-  },
-  "sandbox_top": {
-   "rect": [
-    352,
-    192,
-    64,
-    64
-   ],
-   "draw": "sandbox_top",
-   "colours": [
-    "RUST",
-    "STEEL_DARK",
-    "COAL"
-   ]
-  },
-  "jack_body": {
-   "rect": [
-    416,
-    192,
-    64,
-    64
-   ],
-   "draw": "jack_body",
-   "colours": [
-    "OXIDE_RED",
-    "COAL",
-    "RUST"
-   ],
-   "text": "5T"
-  },
-  "pallet_top": {
-   "rect": [
-    0,
-    192,
-    128,
-    64
-   ],
-   "draw": "pallet_top",
-   "colours": [
-    "WOOD",
-    "WOOD_DARK",
-    "COAL"
-   ]
-  },
-  "pallet_side": {
-   "rect": [
-    128,
-    192,
-    128,
-    64
-   ],
-   "draw": "pallet_side",
-   "colours": [
-    "WOOD",
-    "WOOD_DARK",
-    "COAL"
-   ]
-  },
-  "wheel_face": {
-   "rect": [
-    0,
-    256,
-    128,
-    128
-   ],
-   "draw": "wheel_face",
-   "colours": [
-    "GLASS_DIRTY",
-    "STEEL_DARK",
-    "RUST"
-   ]
-  },
-  "wheel_tread": {
-   "rect": [
-    128,
-    256,
-    128,
-    32
-   ],
-   "draw": "wheel_tread",
-   "colours": [
-    "STEEL_DARK",
-    "ALUMINIUM",
-    "RUST"
-   ]
-  },
-  "bogie_side": {
-   "rect": [
-    128,
-    288,
-    128,
-    96
-   ],
-   "draw": "bogie_side",
-   "colours": [
-    "FENCE_GREY",
-    "COAL",
-    "RUST"
-   ]
-  },
-  "trestle": {
-   "rect": [
-    256,
-    256,
-    64,
-    128
-   ],
-   "draw": "trestle",
-   "colours": [
-    "GLASS_DIRTY",
-    "WOOD_DARK",
-    "RUST"
-   ]
-  },
-  "cart_side": {
-   "rect": [
-    320,
-    256,
-    128,
-    128
-   ],
-   "draw": "cart_side",
-   "colours": [
-    "GLASS_DIRTY",
-    "GAS_BOTTLE_GREEN",
-    "RUST"
-   ],
-   "text": "SPAWANIE"
-  },
-  "stepladder": {
-   "rect": [
-    448,
-    256,
-    64,
-    128
-   ],
-   "draw": "stepladder",
-   "colours": [
-    "WOOD",
-    "WOOD_DARK",
-    "PLASTER"
-   ]
-  },
-  "trolley_side": {
-   "rect": [
-    0,
-    384,
-    128,
-    128
-   ],
-   "draw": "trolley_side",
-   "colours": [
-    "OIL_GREEN_DARK",
-    "COAL",
-    "RUST"
-   ]
-  },
-  "sandbox_side": {
-   "rect": [
-    128,
-    384,
-    128,
-    128
-   ],
-   "draw": "sandbox_side",
-   "colours": [
-    "OXIDE_RED",
-    "COAL",
-    "RUST"
-   ],
-   "text": "PIASEK"
-  },
-  "compressor_side": {
-   "rect": [
-    256,
-    384,
-    192,
-    128
-   ],
-   "draw": "compressor_side",
-   "colours": [
-    "LOCO_GREEN",
-    "STEEL_DARK",
-    "RUST"
-   ],
-   "text": "6 BAR"
-  }
- },
- "hallProps": {
-  "_comment": "Which atlas region each part of a hall prop uses (stage 2). drumByColour: the prop's data colour -> region (RUST and OXIDE_RED both use the rust-brown drum); any other colour picks one of drumHash by a stable hash of (x, z). benchTop / shelfBoard: stable hash of (x, z). kinds: kind -> part -> region.",
-  "drumByColour": {
-   "STEEL_DARK": "drum_side_a",
-   "OXIDE_RED": "drum_side_b",
-   "LOCO_GREEN": "drum_side_c",
-   "RUST": "drum_side_b"
-  },
-  "drumHash": [
-   "drum_side_a",
-   "drum_side_b",
-   "drum_side_c"
-  ],
-  "benchTop": [
-   "bench_top_a",
-   "bench_top_b"
-  ],
-  "shelfBoard": [
-   "shelf_board_a",
-   "shelf_board_b"
-  ],
+  "paintByColour": {"STEEL_DARK": "rolling_steel", "OXIDE_RED": "rolling_red", "LOCO_GREEN": "rolling_green", "RUST": "props_tank", "PLASTER": "gallery_cabinet"},
+  "paintByKind": {"drum": ["rolling_steel", "props_tank", "rolling_green"], "bench": ["props_brown", "rolling_steel"], "jack": ["gallery_cabinet", "props_tank", "rolling_green"], "trolley": ["gallery_cabinet", "rolling_green"], "compressor": ["gallery_cabinet"], "sandbox": ["rolling_red", "props_tank"], "trestle": ["props_brown", "rolling_steel"], "cart": ["rolling_steel", "props_brown"], "bottle": ["rolling_green"]},
   "kinds": {
-   "drum": {
-    "lid": "drum_lid",
-    "hoop": "steel_plain"
-   },
-   "bench": {
-    "frame": "bench_frame",
-    "frameTop": "steel_plain",
-    "worktopSide": "wood_plain",
-    "lowShelf": "wood_plain",
-    "vice": "steel_plain",
-    "crate": "wood_plain"
-   },
-   "shelf": {
-    "upright": "shelf_upright",
-    "uprightTop": "steel_plain",
-    "boardSide": "steel_plain",
-    "crate": "wood_plain"
-   },
-   "wheelset": {
-    "face": "wheel_face",
-    "tread": "wheel_tread",
-    "hub": "steel_grime",
-    "axle": "steel_grime"
-   },
-   "bogie": {
-    "side": "bogie_side",
-    "grime": "steel_grime"
-   },
-   "jack": {
-    "base": "steel_grime",
-    "column": "jack_body",
-    "head": "steel_plain"
-   },
-   "trestle": {
-    "leg": "trestle",
-    "plain": "steel_plain",
-    "beam": "wood_plain"
-   },
-   "sandbox": {
-    "chest": "sandbox_side",
-    "top": "sandbox_top",
-    "rim": "steel_plain"
-   },
-   "trolley": {
-    "cabinet": "trolley_side",
-    "top": "steel_plain",
-    "grime": "steel_grime"
-   },
-   "compressor": {
-    "tank": "compressor_side",
-    "plain": "steel_plain",
-    "grime": "steel_grime"
-   },
-   "cart": {
-    "frame": "cart_side",
-    "plain": "steel_plain",
-    "wheel": "steel_grime"
-   },
-   "stepladder": {
-    "frame": "stepladder",
-    "wood": "wood_plain"
-   },
-   "pallet": {
-    "side": "pallet_side",
-    "top": "pallet_top",
-    "wood": "wood_plain"
-   }
-  }
- }
+    "drum": {"side": "drum_side", "lid": "drum_lid", "hoop": "drum_hoop"},
+    "bench": {"frame": "bench_frame", "frameTop": "steel", "worktopSide": "wood", "top": "bench_top", "lowShelf": "wood", "vice": "steel_dark", "crate": "crate"},
+    "shelf": {"upright": "upright", "uprightTop": "steel", "board": "sheet", "boardSide": "steel", "crate": "crate"},
+    "wheelset": {"face": "wheel_face", "tread": "wheel_tread", "hub": "hub", "axle": "greasy"},
+    "bogie": {"side": "bogie_side", "grime": "greasy"},
+    "jack": {"base": "greasy", "column": "jack_column", "head": "machine"},
+    "trestle": {"leg": "trestle_leg", "plain": "steel", "beam": "wood"},
+    "sandbox": {"chest": "chest", "top": "chest_top", "rim": "steel"},
+    "trolley": {"cabinet": "drawers", "top": "sheet", "grime": "greasy"},
+    "compressor": {"tank": "tank", "motor": "grille", "plain": "machine", "grime": "greasy"},
+    "cart": {"frame": "cart_frame", "plain": "steel", "wheel": "greasy", "bottle": "bottle"},
+    "stepladder": {"frame": "ladder", "wood": "wood"},
+    "pallet": {"side": "pallet_side", "top": "pallet_top", "wood": "crate"},
+    "bottle": {"body": "bottle", "neck": "steel_dark"},
+    "cans": {"can": "can"},
+    "heap": {"piece": "junk"},
+    "hose": {"piece": "hose"},
+    "pool": {"piece": "stain"}
+  },
+  "photoHalls": ["halaWag", "halaLok", "lakiernia"],
+  "remap": {"STEEL_DARK": "prop:beam", "RUST": "prop:beam_rust", "OXIDE_RED": "prop:beam_red", "LOCO_GREEN": "prop:shade", "PLASTER": "prop:shade_in"},
+  "wear": {"rust": 1.0, "dirt": 0.0, "ragged": 0.4, "far_calm": 1.25, "marked": 0.6}
 }

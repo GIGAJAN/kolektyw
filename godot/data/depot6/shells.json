@@ -210,7 +210,7 @@
     { "ids": ["zaplecze", "halaLok"], "wallH": 4 }
   ],
   "_openWallsComment": "Shared walls replaced by a row of columns under a steel beam (one big hall under the saw roof). wallH > 0 keeps a low wall up to that height: the zaplecze rooms (ceiling at innerH 4) stand inside the hall, above them it is open.",
-  "columns": { "size": 0.5, "every": 6, "color": "concrete", "beamH": 0.8, "beamW": 0.4, "beamColor": "steel" },
+  "columns": { "size": 0.5, "every": 6, "color": "concrete", "beamH": 0.8, "beamW": 0.4, "beamColor": "prop:beam" },
   "openRange": 12,
   "cellCheckSeconds": 0.25,
   "floorH": 0.1,
