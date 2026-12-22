@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bk6e60pwpkg87"
-path="res://.godot/imported/padlock.png-79a88c5ff6b1af48a7b2391ccb72bfab.ctex"
+uid="uid://b8erah62ax5qy"
+path="res://.godot/imported/pallet_edge.png-dd8fb5868c3a1dc86b785e0d19dcff20.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://materials/title/padlock.png"
-dest_files=["res://.godot/imported/padlock.png-79a88c5ff6b1af48a7b2391ccb72bfab.ctex"]
+source_file="res://materials/elevator/pallet_edge.png"
+dest_files=["res://.godot/imported/pallet_edge.png-dd8fb5868c3a1dc86b785e0d19dcff20.ctex"]
 
 [params]
 
