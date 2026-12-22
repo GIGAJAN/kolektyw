@@ -43,12 +43,12 @@
 <table>
   <tr>
     <td width="33%" valign="top"><a href="docs/img/readme/gatehouse.webp"><img src="docs/img/readme/thumb/gatehouse.webp" width="400" alt="Night at the depot gate: a small brick gatehouse under one orange lamp, a crooked barrier, the moon"></a><br><sub><b>🔦 The depot gate.</b> One lamp works. Stay out of it.</sub></td>
-    <td width="33%" valign="top"><a href="docs/img/readme/guard.webp"><img src="docs/img/readme/thumb/guard.webp" width="400" alt="A heavy railway guard with a torch and a dog stands in front of you, the visibility bar is full and red"></a><br><sub><b>🔦 The guard and his dog.</b> The red bar means he sees you.</sub></td>
+    <td width="33%" valign="top"><a href="docs/img/readme/guard.webp"><img src="docs/img/readme/thumb/guard.webp" width="400" alt="A heavy railway guard stands in front of you and shines his torch at you, the visibility bar is full and red"></a><br><sub><b>🔦 The guard.</b> Red bar: he sees you.</sub></td>
     <td width="33%" valign="top"><a href="docs/img/readme/bag.webp"><img src="docs/img/readme/thumb/bag.webp" width="400" alt="An open sack marked with the Russian word for salt, full of cables, a motor winding, a radio and a watch"></a><br><sub><b>🔦 The bag.</b> An old salt sack. It holds 20 kg.</sub></td>
   </tr>
   <tr>
     <td width="33%" valign="top"><a href="docs/img/readme/cellar.webp"><img src="docs/img/readme/thumb/cellar.webp" width="400" alt="A big cellar room with peeling green and white walls, lit by the fire of a barrel stove"></a><br><sub><b>🔥 The cellar.</b> Your den under the panel block.</sub></td>
-    <td width="33%" valign="top"><a href="docs/img/readme/corridor.webp"><img src="docs/img/readme/thumb/corridor.webp" width="400" alt="A long concrete cellar corridor with wrapped pipes, storage cages and weak bulbs"></a><br><sub><b>🔥 The corridor.</b> Cages, pipes, and water at the far end.</sub></td>
+    <td width="33%" valign="top"><a href="docs/img/readme/corridor.webp"><img src="docs/img/readme/thumb/corridor.webp" width="400" alt="A long concrete cellar corridor with wrapped pipes, storage cages and weak bulbs"></a><br><sub><b>🔥 The corridor.</b> Cages, pipes, bad bulbs.</sub></td>
     <td width="33%" valign="top"><a href="docs/img/readme/strip.webp"><img src="docs/img/readme/thumb/strip.webp" width="400" alt="A knife made from a saw blade peels the sheath off a thick copper cable"></a><br><sub><b>🔥 Stripping cable.</b> Slower than burning, pays better.</sub></td>
   </tr>
   <tr>
@@ -58,7 +58,7 @@
   </tr>
   <tr>
     <td width="33%" valign="top"><a href="docs/img/readme/scrapyard.webp"><img src="docs/img/readme/thumb/scrapyard.webp" width="400" alt="A scrapyard counter with a dial scale, a price book and heaps of metal"></a><br><sub><b>💰 The scrapyard.</b> New prices every day.</sub></td>
-    <td width="33%" valign="top"><a href="docs/img/readme/lombard.webp"><img src="docs/img/readme/thumb/lombard.webp" width="400" alt="A pawnshop counter behind bars with hand-written price tags"></a><br><sub><b>💰 The pawnshop.</b> You can haggle once a day per thing.</sub></td>
+    <td width="33%" valign="top"><a href="docs/img/readme/lombard.webp"><img src="docs/img/readme/thumb/lombard.webp" width="400" alt="A pawnshop counter behind bars with hand-written price tags"></a><br><sub><b>💰 The pawnshop.</b> Haggle, but only once.</sub></td>
     <td width="33%" valign="top"><a href="docs/img/readme/garage.webp"><img src="docs/img/readme/thumb/garage.webp" width="400" alt="A garage yard at night: a bicycle, a red Lada and a van behind open doors"></a><br><sub><b>💰 The garages.</b> A bigger car carries more, farther.</sub></td>
   </tr>
 </table>

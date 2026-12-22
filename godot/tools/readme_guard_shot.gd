@@ -1,4 +1,4 @@
-# The guard and his dog catching the player in the beam, for the front page of the repo (#749); needs a real window, NOT --headless:
+# The guard catching the player in the beam, for the front page of the repo (#749); needs a real window, NOT --headless:
 #   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/readme_guard_shot.gd -- <out.png>
 # Nothing is posed: guard A walks his own route in depot 6 at 22:00, the player is put on his way and he reacts by himself.
 extends SceneTree
