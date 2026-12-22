@@ -197,7 +197,8 @@ func _comfort() -> void:
 			_check(is_equal_approx(_on_disk(id), _setting(id)), "%s is not saved" % id)
 		_key(KEY_LEFT)
 		_check(_setting(id) < lerpf(c["min"], c["max"], 0.75) + 0.001, "left does not turn %s down" % id)
-	_check(_s._cap.text == "Pole widzenia (°): %d" % int(_setting("fov")), "the caption says '%s'" % _s._cap.text)
+	var wide := roundi(rad_to_deg(2.0 * atan(tan(deg_to_rad(_setting("fov")) * 0.5) * 16.0 / 9.0)))  # shown as the width angle (#824)
+	_check(_s._cap.text == "Pole widzenia (°): %d" % wide, "the caption says '%s'" % _s._cap.text)
 	_check(is_equal_approx(Engine.get_meta("fov"), _setting("fov")) and is_equal_approx(Engine.get_meta("bob_scale"), _setting("headBob") / 100.0), "the dials do not reach the player")
 	for a: Array in [["tilt", "tilt_on"], ["sprintFov", "sprint_fov_on"], ["landDip", "dip_on"], ["dot", "center_dot"]]:
 		var was: bool = _setting(a[0])
