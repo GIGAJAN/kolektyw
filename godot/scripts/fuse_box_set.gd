@@ -158,12 +158,12 @@ static func main_switch(parent: Node3D, at: Vector3, draw_range: float) -> Dicti
 	var arm := Kit.node(root, Vector3(0, 0, 0.062))
 	Kit.bar(red, Vector3.ZERO, Vector3(0, 0, 0.085), 0.022, arm)
 	Kit.box(red, Vector3(0, 0, 0.098), Vector3(0.062, 0.028, 0.03), arm)
-	Kit.box(bake, Vector3(0, 0.125, 0.018), Vector3(0.042, 0.042, 0.024), root)   # the lamp's collar
+	Kit.box(bake, Vector3(0, 0.12, 0.018), Vector3(0.042, 0.042, 0.024), root)   # the lamp's collar
 	var lamp := MeshInstance3D.new()
 	var glass := BoxMesh.new()
 	glass.size = Vector3(0.022, 0.022, 0.016)
 	lamp.mesh = glass
-	lamp.position = Vector3(0, 0.125, 0.036)
+	lamp.position = Vector3(0, 0.12, 0.036)
 	root.add_child(lamp)
 	_range(root, draw_range)
 	return {"arm": arm, "lamp": lamp}

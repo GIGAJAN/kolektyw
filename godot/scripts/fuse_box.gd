@@ -360,7 +360,7 @@ func _hold_live(delta: float) -> void:
 	elif not _pressing():
 		if _pull_t > float(power["tapSeconds"]):
 			_let_go()
-		elif rng.randf() < float(power["shockChance"]):
+		elif hot(_pull.spot_id) and rng.randf() < float(power["shockChance"]):   # (a friend may just have thrown the switch)
 			_shock()
 		else:   # lucky: it comes out as any other part
 			_holding = false
