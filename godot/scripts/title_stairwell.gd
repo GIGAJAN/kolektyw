@@ -313,6 +313,8 @@ func value_line(id: String) -> String:
 	if c.is_empty() or not c.has("get") or c["kind"] == "text":  # what you write is read where you write it
 		return String(_names.get(id, ""))
 	var v: Variant = c["get"].call()
+	if id == "fov":  # kept as the camera's height angle, shown as the width angle on a 16:9 screen, as games name it
+		v = roundf(rad_to_deg(2.0 * atan(tan(deg_to_rad(float(v)) * 0.5) * 16.0 / 9.0)))
 	return "%s: %s" % [_names[id], _number(v) if c["kind"] == "dial" else _words["on" if v else "off"]]
 
 static func _number(v: float) -> String:  # 60, 0.35, 1.2

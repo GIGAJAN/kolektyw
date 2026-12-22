@@ -12,6 +12,7 @@ var lamp_nodes: Array = []  # flickering lamp bulbs (own mesh + material): [{pos
 var lights: Array = []  # weak real downward lights of cobra lamps: [{pos, cfg}] (#478)
 var meshes := 0
 var custom_meshes: Array = []  # ready-made ArrayMeshes (the groves, #490): [{mesh, pos, radius, tris, optional yaw, name}]
+var shapes: Array = []  # placed real-shaped props (#801): Depot6Shapes.place() fills it, finish() merges it (#809)
 var _shapes := {}  # size key -> shared BoxShape3D
 
 func _init(zname: String, shells: Dictionary, chunk: float) -> void:
@@ -205,6 +206,7 @@ func finish(parent: Node3D, range_end: float, margin: float, cast_shadow := true
 		node.add_child(cmi)
 		meshes += 1
 		tris += int(cm["tris"])
+	Depot6Shapes.merge(self, node, range_end, margin, cast_shadow)  # counts its own meshes and tris
 	for ln in lamp_nodes:
 		var lamp := Depot6LampFlicker.new()
 		lamp.position = ln["pos"]
