@@ -31,6 +31,8 @@ func _run() -> void:
 	_check(insides.has("magMat"), "the material store is not on the list")
 	for id: String in insides if not insides.is_empty() else {"magMat": {}}:
 		_building(map, id)
+	for m: ShaderMaterial in [WallPhoto.material(WallPhoto.SHARED), load("res://materials/layers/hall_floor.tres")]:
+		_check(m.get_shader_parameter("calm_on") == null, "the calm look leaked into %s" % m.shader.resource_path)  # outer walls and halls keep theirs
 	map.queue_free()
 	await process_frame
 	print("DEPOT6_ROOM_SKIN OK" if _fails == 0 else "DEPOT6_ROOM_SKIN FAIL: %d" % _fails)
