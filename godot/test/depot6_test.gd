@@ -638,6 +638,17 @@ func _test_cobra_lamps() -> void:
 		_check(is_equal_approx(s3.light_energy, float(common["energy"])) or s3.get_parent() is Depot6LampFlicker, "cobra light at %s has its own strength" % s3.global_position)
 		_check(s3.spot_range >= float(common["minRange"]) and s3.spot_range <= float(common["range"]), "cobra light reaches %.1f m" % s3.spot_range)
 		_check(s3.distance_fade_enabled, "cobra light has no distance fade")
+	# the gatehouse (#693): its wall lamp stands over the doorway and the barrier post, a weak warm bulb with hard shadows burns inside
+	var front := spots.filter(func(s): return Vector2(s.global_position.x - 22.87, s.global_position.z - 36.8).length() < 0.2)
+	_check(front.size() == 1, "no working lamp on the gate side of the gatehouse")
+	for s: SpotLight3D in front:
+		for p in [Vector3(21.0, 0.1, 37.0), Vector3(25.6, 0.6, 37.3)]:
+			var to: Vector3 = p - s.global_position
+			_check(to.length() < s.spot_range and rad_to_deg((-s.global_basis.z).angle_to(to)) < s.spot_angle, "the gatehouse lamp does not reach %s" % p)
+	var bulbs: Array = []
+	_collect_spots(_builder, bulbs, "gatehouse")
+	_check(bulbs.size() == 1 and bulbs[0].shadow_enabled and bulbs[0].shadow_blur == 0.0 and bulbs[0].light_color.is_equal_approx(Pal.TORCH_BULB), "the gatehouse has no warm bulb with hard shadows")
+	_check(bulbs.size() == 1 and bulbs[0].light_energy < float(common["energy"]) * 0.5, "the gatehouse bulb is not weak")
 	# warm-up: out, then pink, then slowly orange
 	var pal: Script = load("res://scripts/palette.gd")
 	var warm: Color = pal.BRICK

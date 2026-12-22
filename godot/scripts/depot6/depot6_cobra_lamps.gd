@@ -127,4 +127,5 @@ static func make_light(cfg: Dictionary) -> SpotLight3D:
 	sl.distance_fade_enabled = true
 	sl.distance_fade_begin = float(cfg["fadeBegin"])
 	sl.distance_fade_length = float(cfg["fadeLength"])
+	sl.distance_fade_shadow = float(cfg.get("fadeShadow", sl.distance_fade_shadow))
 	return sl

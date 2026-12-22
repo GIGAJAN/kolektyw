@@ -237,6 +237,8 @@ func _build() -> void:
 	yard = Depot6Yard.build(zones["yard"], bld["ITEMS"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # hut, warehouse, ramp steps, weighbridge (#508)
 	shed = Depot6Shed.build(zones["shed"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # loco shed interior and the sand tower (#508)
 
+	Depot6GatehouseLight.props(zone_cache["portiernia"], GameData.load_data("depot6/lamps")["gatehouse"])  # window bars and the bulb (#693)
+
 	# 5. floor and invisible walls round the map edge, so nobody falls off or walks into the fog
 	var bd: Dictionary = cfg["bounds"]
 	var bz: Depot6Zone = zones["bounds"]
@@ -259,6 +261,7 @@ func _build() -> void:
 		var range_end := float((st["zoneRange"] as Dictionary).get(n, st["range"]))
 		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
 		Depot6WallDetails.attach_labels(z, zone_nodes[n], range_end + float(st["margin"]))
+	Depot6GatehouseLight.build(zone_nodes[zone_cache["portiernia"].zone_name], GameData.load_data("depot6/lamps")["gatehouse"])  # the weak warm light in its windows (#693)
 	cells.finish(self)
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:

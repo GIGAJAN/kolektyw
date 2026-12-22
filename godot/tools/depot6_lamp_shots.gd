@@ -3,7 +3,7 @@
 #   godot --path godot --resolution 1280x720 -s res://tools/depot6_lamp_shots.gd     (cost, two rounds per view)
 # Cost: draw calls and triangles standing still (Godot keeps a lamp's shadow picture until something in its light moves), "worst" = the
 # draws of a frame in which every lamp redraws its shadows, GPU ms, and how many lamps light the view (how many of them with shadows).
-# Stuttering lamps are held lit and the torch is off. "lit" = brightness of patches of ground (0-255), for lamp against moonlight.
+# Stuttering lamps are held lit and the torch is off.
 extends SceneTree
 
 # name -> [eye position, yaw, pitch]
@@ -19,7 +19,9 @@ const PERF := {
 const SHOTS := {
 	"gate_12m": [Vector3(31.5, 1.7, 30.5), 131.0, 1.0],
 	"gate_5m": [Vector3(25.0, 1.7, 33.4), 149.0, 0.0],
+	"gate_close": [Vector3(26.6, 1.7, 36.2), 118.0, -6.0],
 	"gate_west": [Vector3(12.0, 1.7, 35.0), -115.0, 0.0],
+	"gate_window": [Vector3(25.0, 1.7, 41.6), 14.0, -26.0],
 	"wide": [Vector3(9.0, 1.7, 57.0), 180.0, 2.0],
 	"canteen": [Vector3(12.0, 1.7, 64.5), 212.0, 0.0],
 	"loco_shed": [Vector3(47.0, 1.7, -9.0), -52.0, 2.0],
@@ -87,7 +89,7 @@ func _aim(v: Array) -> void:
 
 # The lights of the place itself: wall lamps, platform lamp, lit windows (not torches).
 func _lamps() -> Array:
-	return _scene.find_children("*", "Light3D", true, false).filter(func(l): return ["cobra", "platform_lamp", "station_window"].any(func(t): return l.has_meta(t)))
+	return _scene.find_children("*", "Light3D", true, false).filter(func(l): return ["cobra", "platform_lamp", "station_window", "gatehouse"].any(func(t): return l.has_meta(t)))
 
 static func _reach(l: Light3D) -> float:
 	return (l as SpotLight3D).spot_range if l is SpotLight3D else (l as OmniLight3D).omni_range
