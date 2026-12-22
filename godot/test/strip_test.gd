@@ -134,13 +134,12 @@ func _picture(open_game: Node) -> String:
 	if open_game._view == null or open_game._view.bench.knife == null:
 		return "the bench picture was not built"
 	var v: Control = open_game._view
-	v._intro = 1.0
 	v.vp.size = Vector2i(768, 432)  # --headless has a tiny window
 	v.camera.fov = float(v._cfg["camera"]["fov"])
-	v._place_camera()
+	v._measure()
 	var share := float(v._cfg["mouse"]["depthShare"])
 	for want: Vector2 in [Vector2(0.0, 0.2), Vector2(0.5, 0.5), Vector2(1.0, 0.8)]:  # window -> board: there and back
-		var ab: Array[Vector2] = v._track()
+		var ab: Array[Vector2] = v._track
 		var p: Vector2 = ab[0].lerp(ab[1], want.x) + Vector2(0.0, (want.y - 0.5) * share * 432.0)
 		var b: Vector2 = v.to_board(p / Vector2(768.0, 432.0))
 		var d: float = (b.y - Minigame.Y_MIN) / (Minigame.Y_MAX - Minigame.Y_MIN)

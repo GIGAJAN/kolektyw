@@ -9,9 +9,9 @@ const DIR := "res://materials/strip/"
 const SHEATH := {
 	"power_cable_copper": [Palette.CABLE_BLACK, Palette.NEAR_BLACK, Palette.FELT_GREY, Palette.SAFETY_YELLOW_FADED],
 	"power_cable_aluminium": [Palette.CABLE_BLACK, Palette.NEAR_BLACK, Palette.FELT_GREY, Palette.CONCRETE],
-	"extension_cord": [Palette.RUST_BRIGHT, Palette.OXIDE_RED, Palette.CORD_ORANGE, Palette.MUD],
+	"extension_cord": [Palette.RUST_BRIGHT, Palette.OXIDE_RED, Palette.CORD_ORANGE, Palette.CABLE_BLACK],
 	"telephone_cable": [Palette.PHONE_GREY, Palette.CONCRETE_DARK, Palette.CONCRETE, Palette.BRICK_DARK],
-	"coax_cable": [Palette.WALLPAPER_LIGHT, Palette.WALLPAPER_DARK, Palette.PAPER, Palette.BRICK_SOOT],
+	"coax_cable": [Palette.WALLPAPER_LIGHT, Palette.WALLPAPER_DARK, Palette.PAPER, Palette.SOOT],
 	"lead_sheathed_cable": [Palette.LEAD_GREY, Palette.STEEL_DARK, Palette.CONCRETE, Palette.PAPER],
 	"motor_winding": [Palette.VARNISH, Palette.RUST, Palette.VARNISH_LIGHT, Palette.PAPER],
 }
@@ -123,13 +123,14 @@ func _sheath(c: Array) -> Sheet:  # once round (height) by LONG metres of cable
 	var y1 := V_STRIPE.y * 0.13
 	# The marking stripe printed along the cable, rubbed through where it was dragged: it is where the sheath should be opened
 	var n := s.noise(0.02, 3, Vector2(2.5, 1.0))
+	var strong := 1.0 if (c[3] as Color).v > (c[0] as Color).v else 1.5  # dark ink on a pale sheath needs more of it
 	for y in range(int(y0 * s.ppm), int(y1 * s.ppm) + 1):
 		for x in s.w:
 			var edge := minf(y - y0 * s.ppm, y1 * s.ppm - y)
 			var v := n[y * s.w + x]
 			if edge < 1.0 and v < 0.55:
 				continue
-			s.mix(x, y, c[3], 0.62 if v > 0.42 else (0.46 if v > 0.33 else 0.26))
+			s.mix(x, y, c[3], (0.62 if v > 0.42 else (0.46 if v > 0.33 else 0.26)) * strong)
 	s.line(Vector2(0.0, (y0 + y1) * 0.5), Vector2(LONG, (y0 + y1) * 0.5), 0.0, c[1], 0.7, 0.0006, 0.0, 0.25)  # an old score line
 	# Kinks went white, floor dirt stuck underneath, scrapes along the drag
 	for k in 9:

@@ -29,6 +29,7 @@ var _curl_from := 0.0  # where along the cable the present paring began
 var _curl_zone := ""
 var _touched := false
 var _away := 0.0
+var _track: Array[Vector2] = []
 
 func setup(game: Node, item: String, intro := true) -> void:
 	_g = game
@@ -156,18 +157,26 @@ func _fit() -> void:
 	_hint.reset_size()
 	_hint.size.x = vp.size.x
 	_hint.position = Vector2(0.0, roundf(h * (1.0 - float(t["bottom"])) - _hint.size.y))
+	_measure()
 
 # ---- the mouse ----
 
-# Where the cut starts and ends on the picture, in its pixels.
-func _track() -> Array[Vector2]:
+# Where the cut starts and ends on the picture, in its pixels, with the camera at rest (not while it comes down or leans in).
+func _measure() -> void:
+	var was := Vector2(_intro, _away)
+	_intro = 1.0
+	_away = 0.0
+	_place_camera()
 	var y: float = cable.edge_height(0.5)
-	return [camera.unproject_position(Vector3(cable.x_at(0.0), y, 0.02)), camera.unproject_position(Vector3(cable.x_at(1.0), y, 0.02))]
+	_track = [camera.unproject_position(Vector3(cable.x_at(0.0), y, 0.02)), camera.unproject_position(Vector3(cable.x_at(1.0), y, 0.02))]
+	_intro = was.x
+	_away = was.y
+	_place_camera()
 
 # A point of the window (0..1 across and down) as the minigame's board coordinates: x along the cable, y = depth.
 func to_board(at: Vector2) -> Vector2:
 	var p := at * Vector2(vp.size)
-	var ab := _track()
+	var ab := _track
 	var along := ab[1] - ab[0]
 	var t := (p - ab[0]).dot(along) / along.length_squared()
 	var down := (p - ab[0]).dot(along.orthogonal().normalized() * -1.0)
@@ -177,7 +186,7 @@ func to_board(at: Vector2) -> Vector2:
 # Where to put the mouse when the knife is picked up: at the start of the cable, held high.
 func start_point() -> Vector2:
 	var up := (float(_cfg["mouse"]["startDepth"]) - 0.5) * float(_cfg["mouse"]["depthShare"])
-	return _track()[0] / Vector2(vp.size) + Vector2(0.0, up)
+	return _track[0] / Vector2(vp.size) + Vector2(0.0, up)
 
 # ---- every frame ----
 
