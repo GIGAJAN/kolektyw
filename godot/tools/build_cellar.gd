@@ -94,7 +94,7 @@ func _add(node: Node, node_name: String, parent: Node = null) -> void:
 	(parent if parent != null else _root).add_child(node)
 	node.owner = _root
 
-# materials/layers/<name>.tres, or one of the three specials (colours from the palette only).
+# materials/layers/<name>.tres, materials/cellar/<name>.tres for "cellar/<name>", or one of the three specials (colours from the palette only).
 func _mat(mat_name: String) -> Material:
 	if _mats.has(mat_name):
 		return _mats[mat_name]
@@ -124,9 +124,11 @@ func _mat(mat_name: String) -> Material:
 			bd.albedo_color = PaletteScript.GLASS_DIRTY
 			m = bd
 		_:
-			m = load(MAT_DIR % mat_name) as Material
+			# "cellar/x" = a wall painted as one picture, materials/cellar/x.tres; a plain name = a shared wear material
+			var path := "res://materials/%s.tres" % mat_name if mat_name.begins_with("cellar/") else MAT_DIR % mat_name
+			m = load(path) as Material
 			if m == null:
-				push_error("no material %s" % (MAT_DIR % mat_name))
+				push_error("no material %s" % path)
 	_mats[mat_name] = m
 	return m
 
