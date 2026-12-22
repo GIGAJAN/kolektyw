@@ -32,7 +32,7 @@ func _initialize() -> void:
 	# 2) travel adds minutes
 	var depot: Dictionary = {}
 	for p in GameData_places():
-		if str(p["scene"]) == "depot":
+		if str(p["scene"]) == "depot6":
 			depot = p
 	if depot.is_empty():
 		return _fail("no depot in travel_places")

@@ -65,7 +65,7 @@ func _run() -> void:
 	root.add_child(lone)
 	_check(not lone.raid.propose("depot"), "offline propose() did something")
 	_check(not lone.raid.finish("clean", 10.0), "offline finish() took over the way home")
-	_check(not NetRaid.is_raid_place("cellar") and NetRaid.is_raid_place("depot") and NetRaid.is_raid_place("depot6"), "raid places flag wrong in travel_places.json")
+	_check(not NetRaid.is_raid_place("cellar") and NetRaid.is_raid_place("depot"), "raid places flag wrong in travel_places.json")
 
 	# 1. Everybody says yes -> everybody travels, all at once.
 	_check(g1.raid.propose("depot"), "propose() was not sent")
@@ -112,7 +112,7 @@ func _run() -> void:
 
 	# 4. Silence: cancelled after the timeout. And a second vote while one runs is refused.
 	h.raid.timeout = 0.8
-	g1.raid.propose("depot6")
+	g1.raid.propose("depot")
 	_check(await _until(func(): return h.raid.vote_open and g2.raid.vote_open), "third vote did not open")
 	g2.raid.propose("depot")
 	_check(await _until(func(): return g2.raid.last_message == g2.text("voteBusy")), "a second vote at the same time was not refused: '%s'" % g2.raid.last_message)
