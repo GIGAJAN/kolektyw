@@ -191,6 +191,9 @@ jobs:
           godot --headless --path godot -s res://test/depot6_station_look_test.gd 2>&1 | tee depot6station.log
           if ! grep -q "^DEPOT6_STATION_LOOK OK" depot6station.log; then echo "::error::no DEPOT6_STATION_LOOK OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6station.log; then echo "::error::errors in the depot6 station log"; cat depot6station.log; exit 1; fi
+          godot --headless --path godot -s res://test/depot6_wall_photo_test.gd 2>&1 | tee depot6wallphoto.log
+          if ! grep -q "^DEPOT6_WALL_PHOTO OK" depot6wallphoto.log; then echo "::error::no DEPOT6_WALL_PHOTO OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6wallphoto.log; then echo "::error::errors in the depot6 wall photo log"; cat depot6wallphoto.log; exit 1; fi
           godot --headless --path godot -s res://test/retro_pass_test.gd 2>&1 | tee retropass.log
           if ! grep -q "^RETRO_PASS OK" retropass.log; then echo "::error::no RETRO_PASS OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" retropass.log; then echo "::error::errors in the retro pass log"; cat retropass.log; exit 1; fi

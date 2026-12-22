@@ -63,7 +63,7 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 	var seed_v := int(absf(s["c"]) * 5.0 + a0 * 7.0 + h * 13.0)
 	var rec := {"id": id, "side": s["side"], "axis": s["axis"], "c": s["c"], "out": (-1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0),
 		"a0": a0, "a1": a1, "h": h, "color": col, "openings": ops.filter(func(o): return not o.has("bottom")), "windows": [], "pilasters": []}  # real windows (#507) get no signs or gate leaves
-	var dark: String = wall_or(String(F.get("lintelColor", "wall")), col) if masonry else "concrete"
+	var dark: String = wall_or(String(F.get("lintelColor", "wall")), s.get("photo", col)) if masonry else "concrete"
 	var light: String = "brickLight" if col == "brick" else "silicateLight"
 	# plinth: concrete foot, two shades by piece, broken at doors
 	if masonry:
@@ -86,7 +86,7 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 	for o in ops:
 		var ext := float(F["lintelExtra"])
 		_b(zone, s, maxf(a0, o["a"] - ext), minf(a1, o["b"] + ext), o["top"], o["top"] + float(F["lintelH"]), 0.0, float(F["lintelOut"]), dark)
-		if col == "brick" and float(F["gateSootH"]) > float(F["lintelH"]):  # soot above the gate (off at 0: no flat box on the brick, #501)
+		if col == "brick" and not s.has("photo") and float(F["gateSootH"]) > float(F["lintelH"]):  # soot above the gate (off at 0: no flat box on the brick, #501)
 			_b(zone, s, maxf(a0, o["a"] - 0.2), minf(a1, o["b"] + 0.2), o["top"] + float(F["lintelH"]), o["top"] + float(F["gateSootH"]), 0.0, 0.02, "brickSoot")
 	# windows
 	var wins: Array = s["wins"] if s.has("wins") else _windows(s, ops, F, cfg, rec)  # emit_walls plans them first, so the wall hole matches (#579)
@@ -116,11 +116,11 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 			for sp in _free(pa, pb, ops, 0.2):
 				if sp[1] - sp[0] < 0.6:
 					continue
-				if pc != "":
+				if pc != "" and not s.has("photo"):  # the photo recipe paints its own dirt (#660)
 					_b(zone, s, sp[0], sp[1], ph2, h - float(F["corniceH"]), 0.0, 0.02, pc)
 				# a darker lip along the top of the bay: the panel looks set back
 				_b(zone, s, sp[0], sp[1], h - float(F["corniceH"]) - float(F["lipH"]), h - float(F["corniceH"]), 0.0, float(F["lipOut"]), dark)
-		var np := int((a1 - a0) / float(F["patchEvery"]))
+		var np := int((a1 - a0) / float(F["patchEvery"])) if not s.has("photo") else 0
 		for i in np:
 			var pa2: float = a0 + (float(i) + 0.15 + 0.7 * _hash01(seed_v + i * 17)) * float(F["patchEvery"])
 			var pw := lerpf(float(F["patchWMin"]), float(F["patchWMax"]), _hash01(seed_v + i * 29))

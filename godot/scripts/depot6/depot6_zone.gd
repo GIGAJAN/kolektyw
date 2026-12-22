@@ -20,7 +20,7 @@ func _init(zname: String, shells: Dictionary, chunk: float) -> void:
 	merge.cell = chunk
 
 func palette_name(key: String) -> String:
-	if key.begins_with("ps1:") or key.begins_with("js:") or key.begins_with("flat:") or key.begins_with("layer:") or key.begins_with("ground:") or key.begins_with("roof:") or key.begins_with("shed:") or key.begins_with("roll:") or key.begins_with("photo:"):  # PS1 texture pack material (#472), see Depot6Merge.material
+	if key.begins_with("ps1:") or key.begins_with("js:") or key.begins_with("flat:") or key.begins_with("layer:") or key.begins_with("ground:") or key.begins_with("roof:") or key.begins_with("shed:") or key.begins_with("roll:") or key.begins_with("photo:") or key.begins_with(WallPhoto.PREFIX):  # PS1 texture pack material (#472), see Depot6Merge.material
 		return key
 	return String((cfg["colors"] as Dictionary).get(key, "CONCRETE"))
 
@@ -147,6 +147,11 @@ func _wall_piece(axis: String, a: float, b: float, c0: float, c1: float, y0: flo
 				merge.box(c0, c1, y0, y1, a2, b2, palette_name(colour))
 			else:
 				merge.box(a2, b2, y0, y1, c0, c1, palette_name(colour))
+		if solid:
+			collider(c0, c1, y0, y1, a, b) if axis == "z" else collider(a, b, y0, y1, c0, c1)
+		return
+	if colour.begins_with(WallPhoto.PREFIX):  # photo brick outside, old brick inside, the same one collider (#660)
+		WallPhoto.piece(merge, colour, axis, a, b, c0, c1, y0, y1)
 		if solid:
 			collider(c0, c1, y0, y1, a, b) if axis == "z" else collider(a, b, y0, y1, c0, c1)
 		return

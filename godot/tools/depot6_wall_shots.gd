@@ -52,7 +52,7 @@ func _run() -> void:
 				var name := id + ("_torch" if torch else "")
 				if only.is_empty() or name in only:
 					_aim(VIEWS[id], torch)
-					for i in 20:
+					for i in 60:
 						await process_frame
 					root.get_texture().get_image().save_png("%s_%s.png" % [out, name])
 	print("DEPOT6 WALL SHOTS OK")
