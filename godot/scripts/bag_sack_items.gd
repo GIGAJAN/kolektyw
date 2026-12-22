@@ -346,6 +346,18 @@ func _i_stone() -> void:
 				n = -n
 			_quad4(pts, [n, n, n, n], uvs)  # flat faces: broken concrete
 
+# A ring-end of smoked sausage: bent, pinched and tied at both ends with string (#324)
+func _i_sausage() -> void:
+	var p := PackedVector3Array()
+	for k in 9:
+		var a := lerpf(-0.95, 0.95, k / 8.0)
+		p.append(Vector3(sin(a) * 0.1, 0.024, 0.07 - cos(a) * 0.1))
+	_tube("sausage", p, 0.024, 7, "sausage")
+	for e: Array in [[0, 1], [8, 7]]:
+		var d := (p[e[0]] - p[e[1]]).normalized()
+		_tube("string", PackedVector3Array([p[e[0]], p[e[0]] + d * 0.012]), 0.008, 5, "string")
+		_tube("string", PackedVector3Array([p[e[0]] + d * 0.012, p[e[0]] + d * 0.03 + Vector3(0, -0.012, 0)]), 0.0025, 3)
+
 # ---- valuables: a bit bigger than life, or they would be a few pixels ----
 
 func _i_medal() -> void:

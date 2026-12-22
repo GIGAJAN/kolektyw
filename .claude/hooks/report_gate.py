@@ -109,6 +109,11 @@ def main():
                 "What you cannot fix goes under `NOT tested / marginal:` with the reason."}))
         return
     log_run(data, st, problems, bool(st.get("gate_sent_back")))
+    try:
+        import registry
+        registry.finish(key, agent, st, time.time())
+    except Exception:
+        pass
     if key:
         try:
             os.remove(watchdog.state_path(key))

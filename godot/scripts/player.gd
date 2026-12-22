@@ -23,6 +23,8 @@ const NoiseBarScript := preload("res://scripts/noise_bar.gd")
 const VisibilityBarScript := preload("res://scripts/visibility_bar.gd")
 const ThrowingScript := preload("res://scripts/throwing.gd")
 const CuffsScript := preload("res://scripts/cuffs.gd")
+const HealthScript := preload("res://scripts/player_health.gd")
+const LimpScript := preload("res://scripts/player_limp.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -110,6 +112,10 @@ func show_arms(on: bool) -> void:
 	if _hands != null:
 		_hands.visible = on
 
+# Legs and arms (#762, scripts/player_health.gd): hurt legs slow you down.
+var health: HealthScript
+var _limp := LimpScript.new()   # #763: the uneven step and view of hurt legs
+
 # Stealth (#526): scripts/player_stealth.gd keeps `visibility`, `noise` and `light` (0..1) up to date; stealth_eye.gd shows them.
 var stealth: Node
 var stealth_visibility: float:
@@ -185,6 +191,9 @@ func _setup_interaction() -> void:
 	cuffs.name = "Cuffs"
 	cuffs.setup(self, _camera)
 	add_child(cuffs)
+	health = HealthScript.new()
+	health.name = "Health"
+	add_child(health)
 
 func _load_numbers() -> void:
 	_cfg = GameData.load_data("player")["PLAYER"] as Dictionary
@@ -384,7 +393,7 @@ func _update_arm_pullback(delta: float) -> void:
 	_pull = lerpf(_pull, _pull_target, 1.0 - exp(-float(hd.get("armsWallLerp", 10.0)) * delta))
 	_hands.call("set_pullback", _pull)
 
-# G: let go of the torch (it is its own object, scenes/torch.tscn): it falls in front of you and keeps its own beam. E: pick it up again.
+# The "torch_drop" key (T): let go of the torch (it is its own object, scenes/torch.tscn): it falls in front of you and keeps its own beam. E: pick it up again.
 func _drop_torch() -> void:
 	if _hands == null or not _hands.has_method("holding") or not bool(_hands.call("holding")):
 		return
@@ -483,6 +492,9 @@ func _physics_process(delta: float) -> void:
 	_hover = 0.0 if is_on_floor() else maxf(0.0, _hover - delta)
 	var on_floor := is_on_floor() or hovering
 	var start_floor := on_floor
+	if global_position != _tick_body:
+		_peak_y = global_position.y  # moved by someone else (spawn, a place change, a raid scene): that is not a fall
+		_launch_y = global_position.y
 	_ledge.tick_rest(delta)
 	if _ledge.active:
 		_climb_tick(delta)
@@ -518,7 +530,7 @@ func _physics_process(delta: float) -> void:
 
 	# Jump (Space, buffered a moment): the ground or just-left ground (coyote time) and room above; it also gets you out of a crouch.
 	if _jump_buf > 0.0 and (on_floor or _coyote > 0.0) and _room_to_stand():
-		velocity.y = _jump_speed
+		velocity.y = _jump_speed * health.jump_speed_factor()
 		_slide.stop()
 		_crouch_toggle = false
 		if _crouched:
@@ -542,7 +554,7 @@ func _physics_process(delta: float) -> void:
 	# Sprint with stamina: runs dry -> winded until it refills a bit.
 	if _winded and _stamina >= _sprint_again_at:
 		_winded = false
-	_running = Input.is_action_pressed("sprint") and moving and not _crouched and not _winded and on_floor and not _slide.active
+	_running = Input.is_action_pressed("sprint") and moving and not _crouched and not _winded and on_floor and not _slide.active and health.can_sprint()
 	if _running:
 		_stamina = maxf(0.0, _stamina - delta / _sprint_seconds)
 		if _stamina <= 0.0:
@@ -553,6 +565,7 @@ func _physics_process(delta: float) -> void:
 		_stamina = minf(1.0, _stamina + delta / refill)
 
 	var speed := _crouch_speed if _crouched else (_run_speed if _running else _walk_speed)
+	speed *= health.speed_factor()
 	var wish := Vector3(input.x, 0.0, input.y)
 	wish = (global_transform.basis * wish) * speed
 	var target := Vector2(wish.x, wish.z)
@@ -561,7 +574,7 @@ func _physics_process(delta: float) -> void:
 	var accel := _run_speed / maxf(ramp, 0.001)
 	var slide_speed := 0.0
 	if _slide.active:
-		slide_speed = _slide.tick(delta)  # locked direction: momentum, no steering
+		slide_speed = _slide.tick(delta) * health.speed_factor()  # locked direction: momentum, no steering
 		horizontal = Vector2(_slide.dir.x, _slide.dir.z) * slide_speed
 	elif on_floor:
 		horizontal = horizontal.move_toward(target, accel * delta)
@@ -596,11 +609,13 @@ func _physics_process(delta: float) -> void:
 	# Landing dip: how far the feet fell from their highest point.
 	on_floor = is_on_floor() or snapped or _hover > 0.0
 	if on_floor and not _was_on_floor:
+		health.fell(_launch_y - global_position.y)  # from the ground you left: a jump's own height does not count
 		var drop := _peak_y - global_position.y
 		if drop >= _land_dip_min_fall:
 			_dip = minf(_land_dip, _land_dip * drop / 1.5)
 			var ps := _raid_sounds("player")  # the landing is the loudest step (placeSounds.js footstep)
 			_step_sound(float(ps["landVolume"]) * minf(1.6, 0.6 + drop * 0.35))
+			health.landed(drop)
 			stealth.report_landing()  # a landing is the loudest thing you do
 	if on_floor or global_position.y > _peak_y:
 		_peak_y = global_position.y  # highest point of this jump or fall
@@ -625,7 +640,7 @@ func _try_ledge() -> bool:
 	_slide.stop()
 	_jump_buf = 0.0
 	velocity = Vector3.ZERO
-	_ledge.start(self, found, _eye)
+	_ledge.start(self, found, _eye, health.climb_time_factor())
 	_step_sound(float(_raid_sounds("player")["walkVolume"]))  # hands on the edge
 	return true
 
@@ -665,7 +680,7 @@ func start_climb(ladder: Node3D) -> void:
 # On a ladder: W up, S down, E lets go; nothing else moves you (the mouse still looks).
 func _ladder_tick(delta: float) -> void:
 	var dir := _axis("move_back", "move_forward")
-	var res: int = _ladder.tick(self, delta, dir, Input.is_action_pressed("interact"))
+	var res: int = _ladder.tick(self, delta, dir, Input.is_action_pressed("interact"), 0.0, health.climb_time_factor())
 	_lean_want = Vector2.ZERO
 	_hover = 0.0
 	_peak_y = global_position.y
@@ -688,6 +703,8 @@ func _ladder_tick(delta: float) -> void:
 func _try_slide(by_ctrl: bool) -> bool:
 	if _slide.active or _ledge.active or _crouched or not _running or _winded or not is_on_floor():
 		return false
+	if not health.can_slide():
+		return false
 	if _stamina < _slide.stamina_cost():
 		return false
 	var h := Vector3(velocity.x, 0.0, velocity.z)
@@ -706,6 +723,7 @@ func stealth_state() -> Dictionary:
 	return {
 		"crouched": _crouched or _crouch_toggle,
 		"slide": _slide.active,
+		"limp": health.noise_factor(),
 		"torch": _flashlight.visible,   # a dropped torch has its own beam and is not "yours" any more
 		"speed": Vector2(velocity.x, velocity.z).length(),
 		"run_speed": _run_speed,
@@ -729,15 +747,20 @@ func _raid_sounds(section: String) -> Dictionary:
 func _sfx_volume(key: String) -> float:
 	return float(_raid_sounds("ui")[key + "Volume"])
 
-# One concrete step sound (3 variants, pitch jitter as placeSounds.js).
-func _step_sound(volume: float) -> void:
-	Sfx.play("step", volume, float(_raid_sounds("player")["pitchJitter"]))
+# One concrete step sound (3 variants, pitch jitter as placeSounds.js). `bad`: the hurt leg's foot, heavy and dragged (#763).
+func _step_sound(volume: float, bad := false) -> void:
+	var cfg: Dictionary = GameData.load_data("health")["LIMP"]
+	if bad:
+		volume *= float((cfg["heavyStep"] as Array)[health.level("legs")])
+		health.drag_step()
+	var p := Sfx.play("step", volume, float(_raid_sounds("player")["pitchJitter"]))
+	if bad and p != null:
+		p.pitch_scale *= float(cfg["heavyPitch"])
 
 # Footsteps by distance walked, not time (as placeSounds.js): slow creeping is slow and quiet, running is louder.
 # Concrete only for now: no floor types yet.
+# (Counted in --headless too, where nothing is heard: the limping view follows these steps.)
 func _footsteps(_delta: float, on_floor: bool) -> void:
-	if not Sfx.available():
-		return
 	var ps := _raid_sounds("player")
 	var walk_stride := float(ps["walkStride"])
 	var dist := Vector2(velocity.x, velocity.z).length() * _delta
@@ -745,10 +768,11 @@ func _footsteps(_delta: float, on_floor: bool) -> void:
 		_walked = minf(_walked, walk_stride * 0.5) if on_floor else _walked  # standing still: silence
 		return
 	_walked += dist
-	if _walked >= (float(ps["runStride"]) if _running else walk_stride):
+	var legs: int = health.level("legs")
+	if _walked >= _limp.stride(float(ps["runStride"]) if _running else walk_stride, legs):
 		_walked = 0.0
 		var vol := float(ps["runVolume"]) if _running else float(ps["walkVolume"]) * (float(ps["crouchVolume"]) if _crouched else 1.0)
-		_step_sound(vol)
+		_step_sound(vol, _limp.footfall(legs))
 
 func _update_camera(delta: float, on_floor: bool) -> void:
 	var target_eye := _eye_crouch if (_crouched or _crouch_toggle) else _eye_stand
@@ -769,10 +793,14 @@ func _update_camera(delta: float, on_floor: bool) -> void:
 	_dip -= _dip * minf(1.0, delta * _land_dip_recover)
 	_stairs.update(delta)
 	_lean.update(self, delta, _lean_want.x, _lean_want.y, _eye, _crouched)
-	_head.position = Vector3(_lean.offset.x, _eye + bob - (_dip if bool(Engine.get_meta("dip_on", true)) else 0.0) + _stairs.cam_offset + _lean.offset.y, _lean.offset.z)
+	var ps := _raid_sounds("player")
+	var legs: int = health.level("legs")
+	var step_len: float = _limp.stride(float(ps["runStride"] if _running else ps["walkStride"]), legs)
+	_limp.update(delta, legs, on_floor and hspeed > 0.3 and not _slide.active, _walked / step_len, _bob_scale(), bool(Engine.get_meta("tilt_on", true)))
+	_head.position = Vector3(_lean.offset.x, _eye + _limp.cam_y + bob - (_dip if bool(Engine.get_meta("dip_on", true)) else 0.0) + _stairs.cam_offset + _lean.offset.y, _lean.offset.z)
 	# Camera roll: the lean tilts it, a slide tilts it a little the other way round.
 	_slide_roll = lerpf(_slide_roll, _slide.tilt() if _slide.active else 0.0, 1.0 - exp(-10.0 * delta))
-	_head.rotation.z = (_lean.roll + _slide_roll) if bool(Engine.get_meta("tilt_on", true)) else 0.0  # comfort: no roll
+	_head.rotation.z = (_lean.roll + _slide_roll + _limp.cam_roll) if bool(Engine.get_meta("tilt_on", true)) else 0.0  # comfort: no roll
 
 	# A little wider field of view while sprinting (and sliding).
 	var boost_on := bool(Engine.get_meta("sprint_fov_on", true))

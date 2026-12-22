@@ -22,7 +22,7 @@ const PARTS := {
 	"spoon": [112, 32], "tv_front": [224, 168], "veneer": [224, 80], "radio_front": [168, 112], "radio_side": [168, 40],
 	"board_a": [112, 88], "board_b": [128, 104], "chip": [40, 20], "chip_gold": [32, 32], "can": [40, 24], "contacts": [96, 16],
 	"dome": [320, 128], "dome_top": [128, 128], "steel": [96, 64], "relay_base": [40, 32], "relay_coil": [48, 32], "silver": [32, 24],
-	"parcel": [96, 96], "bolt": [64, 24],
+	"parcel": [96, 96], "bolt": [64, 24], "sausage": [256, 48],
 }
 
 static var _rects := {}
@@ -281,6 +281,15 @@ func _p_stone(s: Sheet) -> void:
 		s.disc(s.rng.randf() * s.w, s.rng.randf() * s.h, s.rng.randf_range(0.8, 3.5), [Palette.CONCRETE_LIGHT, Palette.FLOOR_DARK, Palette.DIRT][i % 3], 0.8, 0.4)
 	s.crack(20, 10, 70, 0.6, Palette.NEAR_BLACK, 0.7)
 	s.grain(0.12)
+
+# The smoked skin: darker and lighter along it, pale fat showing through, shrivelled creases round it
+func _p_sausage(s: Sheet) -> void:
+	s.base([Palette.SAUSAGE.lerp(Palette.WOOD_DARK, 0.45), Palette.SAUSAGE, Palette.SAUSAGE.lerp(Palette.RUST_BRIGHT, 0.4), Palette.SAUSAGE], 24)
+	for i in 90:
+		s.disc(s.rng.randf() * s.w, s.rng.randf() * s.h, s.rng.randf_range(0.7, 2.0), Palette.SAUSAGE.lerp(Palette.PAPER, 0.55), 0.85, 0.3)
+	for x in range(9, s.w, 17):
+		s.run(x, s.rng.randf() * s.h * 0.5, 22, 1, Palette.WOOD_DARK, 0.55)
+	s.grain(0.1)
 
 # ---- iron ----
 

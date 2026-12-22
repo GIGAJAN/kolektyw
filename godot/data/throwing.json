@@ -48,6 +48,20 @@
     "unitSize": 6,
     "_unitSize": "metres at which the impact sound is at full volume before it fades"
   },
+  "SAUSAGE": {
+    "_comment": "Throwing a sausage to the dog (#324, scripts/thrown_sausage.gd; key 'sausage' in data/controls.json). Aim, range, wind-up and flight are the stone's (THROW above). The dog's side of it is in data/dog.json.",
+    "item": "sausage",
+    "startInStash": 2,
+    "_startInStash": "sausages in the cellar wardrobe in a new game (a save from before the sausage gets them once)",
+    "noiseFactor": 0.4,
+    "_noiseFactor": "the landing noise a guard may hear: the floor's stone level (THROW.impact) times this (a soft thing: 0.24 on concrete, 0.4 on steel)",
+    "sound": "soft",
+    "volume": 0.6,
+    "radius": 0.024,
+    "_radius": "metres: half the thickness of the sausage",
+    "handScale": 0.55,
+    "_handScale": "the sausage in view is drawn this share of its real size (it sits close to the eye)"
+  },
   "DEPOT6_SURFACE": {
     "_comment": "Depot 6 floors are one big invisible-material slab, so which floor a stone lands on is read from the map data (scripts/depot6/depot6_surface.gd): rails are metal, the ballast strip gravel, roads concrete, paths and the works ground dirt, the rest grass. Wagons, buffer stops and fences carry a 'surface' tag instead (metal).",
     "area": {"works": "dirt", "yardGround": "concrete", "thicket": "grass", "allotment": "grass", "cemetery": "grass", "ditch": "dirt"},
