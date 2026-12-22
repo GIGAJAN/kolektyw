@@ -171,7 +171,7 @@ def track(root, rng, pal, allowed):
                          (crop(root, "own/zntk-04-wozki-wagonowe.jpg", (300, 910, 520, 990), 0.6, 8), 2)], 700, 22, 70, False)
     dark = np.clip(-lum(stones) - 0.7, 0, 1)[..., None]                    # the gaps between the stones stay dark
     layers = {
-        "ballast": (paint(stones, colour(pal, {"CONCRETE_DARK": 0.35, "CINDER": 0.65}), 0.042, 0.5), STONES),
+        "ballast": (paint(stones, colour(pal, {"CONCRETE_DARK": 0.35, "CINDER": 0.65}), 0.034, 0.5), STONES),
         "ballast_oil": (paint(stones, colour(pal, {"SOOT": 0.6, "TAR": 0.4}), 0.036, 0.2), STONES),
         "ballast_rust": (paint(stones, colour(pal, {"RUST": 0.45, "GUARD_BROW": 0.55}), 0.048, 0.3), STONES + ["VARNISH", "GUARD_MOUSTACHE"]),
         "weeds": (np.where((lum(weeds) > -0.1)[..., None], paint(weeds, colour(pal, {"GRASS_DULL": 0.7, "LOCUST_POD": 0.3}), 0.05, 0.4), paint(stones, colour(pal, {"SOOT": 0.6, "CINDER": 0.4}), 0.04)), WEEDS),
@@ -183,7 +183,7 @@ def track(root, rng, pal, allowed):
     out = []
     for name, (a, colours) in layers.items():
         if name.startswith("ballast"):
-            a = a * (1 - 0.35 * dark)
+            a = a * (1 - 0.28 * dark)
         out.append(save("track_" + name, a, pal, colours, allowed))
     return out
 
