@@ -397,12 +397,11 @@ styles@23 D2 · walls@53 L3 · faces@137 L12 · floors@283 L2 · counters@307 L2
 - mezz · L856 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
 - store · L734 · x 18.4…24.6 · z 79.4…93.6 · y 0 · in magMat
 
-## surroundings.json (35 lines)
-_comment@1 "What lies beyon…" · seed@2 746 · side@3 D5 · ground@12 D8 · tracks@13 D5 · forest@14 D9 · above@26 D4 · shader@32 D7 · colors@33 D1
-### side (3)
-- line · L9 · x 232 · z -24…14.5
-- road · L8 · x 152 · z -38.5…-30.5
-- siding · L10 · x 150 · z 21.5…30.5
+## surroundings.json (78 lines)
+_comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · tracks@49 D1 · forest@50 D9 · above@62 D5 · shader@75 D8 · colors@76 D1
+### above (2)
+- chimney · L67 · x 335 · z -34
+- waterTower · L68 · x -14 · z 262
 
 ## tile_allowlist.json (18 lines)
 _comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D12
