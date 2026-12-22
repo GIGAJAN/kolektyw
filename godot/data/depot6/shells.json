@@ -3,7 +3,7 @@
 
   "colors": {
     "brick": "BRICK_RED", "damp": "BRICK_SOOT", "soot": "BRICK_SOOT", "brickDark": "BRICK_DARK", "brickLight": "BRICK_LIGHT", "brickSoot": "BRICK_SOOT", "silicateDark": "SILICATE_DARK", "silicateLight": "SILICATE_LIGHT", "repair": "CONCRETE_LIGHT", "silicate": "SILICATE", "plaster": "PLASTER", "rust": "RUST",
-    "concrete": "CONCRETE", "darkConcrete": "CONCRETE_DARK", "tar": "TAR", "dirt": "DIRT", "fence": "FENCE_GREY",
+    "concrete": "CONCRETE", "rampConcrete": "yard:ramp", "hutBoards": "yard:boards", "darkConcrete": "CONCRETE_DARK", "tar": "TAR", "dirt": "DIRT", "fence": "FENCE_GREY",
     "glass": "GLASS_DIRTY", "glassBlock": "GLASS_BLOCK", "paintGreen": "PAINT_GREEN_FADED", "steel": "STEEL_DARK", "coal": "COAL", "asphalt": "ASPHALT", "grass": "GRASS_DULL",
     "thicket": "GRASS_DARK", "allotment": "GRASS_LIGHT", "mud": "MUD", "gravel": "CONCRETE_DARK", "ballast": "BALLAST",
     "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "sleeper": "WOOD_DARK", "wood": "WOOD", "woodDark": "WOOD_DARK", "signPlate": "PLASTER", "locoGreen": "LOCO_GREEN", "cabGlass": "CAB_GLASS", "yellow": "SAFETY_YELLOW_FADED", "warnBlack": "WARNING_BLACK", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE",
@@ -171,7 +171,7 @@
   "wallKinds": ["old", "oldObj", "new", "hall"],
   "oldModels": {
     "_comment": "Old JS buildings placed as their own exported model instead of a grey shell (#461, scripts/depot6/depot6_old_models.gd). The plan rectangle wins: the model is turned by rot (multiple of 90) and stretched in x/z only to fill part fitPart of the item; its height stays (so h in 'height' above is ignored for these). magazyn: the old west (track side, gate) face turns to the south, onto the rampa.",
-    "magazyn": { "model": "res://places/depot6_old/warehouse", "rot": -90, "fitPart": 0 },
+    "magazyn": { "model": "res://places/depot6_old/warehouse", "rot": -90, "fitPart": 0, "tiles": { "concrete": "yard:ramp" }, "_tiles": "old tile -> material for this model only (wear_materials.json oldTiles serves all of them): its only plain concrete is the yard-side ramp with the steps" },
     "_comment2": "#554: the JS station area as models, NOT stretched ('at' = where the JS depot 2 had the model's centre; the plan rectangles are the same as depot 2's). dworzec = station building + wing in one model (skrzydlo has no model of its own). photoBrick (#648) = its brick comes from our own photos (scripts/station_photo.gd); the value is the spot the pictures were drawn for.",
     "dworzec": { "model": "res://places/depot6_old/station", "at": [0, -11.5], "photoBrick": [0, -11.5] },
     "nastawnia": { "model": "res://places/depot6_old/signalBox", "at": [-87, -11], "photoWall": "flat", "photoLook": "signalBox" },
@@ -210,7 +210,7 @@
     { "ids": ["zaplecze", "halaLok"], "wallH": 4 }
   ],
   "_openWallsComment": "Shared walls replaced by a row of columns under a steel beam (one big hall under the saw roof). wallH > 0 keeps a low wall up to that height: the zaplecze rooms (ceiling at innerH 4) stand inside the hall, above them it is open.",
-  "columns": { "size": 0.5, "every": 6, "color": "concrete", "beamH": 0.8, "beamW": 0.4, "beamColor": "steel" },
+  "columns": { "size": 0.5, "every": 6, "color": "concrete", "beamH": 0.8, "beamW": 0.4, "beamColor": "prop:beam" },
   "openRange": 12,
   "cellCheckSeconds": 0.25,
   "floorH": 0.1,

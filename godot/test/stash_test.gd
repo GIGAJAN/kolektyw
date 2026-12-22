@@ -4,6 +4,7 @@
 #  - open: one heap per stored kind, things and metal on their own shelves, more pieces = more drawn, never more than fit;
 #  - the captions say exactly what is stored; the arrow keys reach every heap, each is on the picture, pointing finds it;
 #  - Enter and a mouse click on the sack move exactly the bag's contents; Esc and E close; nothing of the paper sheet is left;
+#  - E on a lit thing takes one piece into the bag (#780): saved, refused with a note when too heavy, never a metal;
 #  - the baked picture is what the painter paints.
 #   godot --headless --path godot -s res://test/stash_test.gd
 # Prints "STASH OK ..." (exit 0) or "STASH FAIL: <reason>" (exit 1).
@@ -45,7 +46,7 @@ func _process(_delta: float) -> bool:
 	if _frames < 3:
 		return false
 	_stash = _place.get_node("Stash")
-	for part: Callable in [_places_for_all, _empty, _heaps, _captions, _unload_by.bind(true), _unload_by.bind(false), _picture]:
+	for part: Callable in [_places_for_all, _empty, _heaps, _captions, _unload_by.bind(true), _unload_by.bind(false), _take, _picture]:
 		part.call()
 		if _failed:
 			return true
@@ -190,7 +191,7 @@ func _captions() -> void:
 	_open()
 	var view: Node = _stash.view
 	var sum := "Rzeczy: %s kg\nMetal: %s kg" % [Proc.kg_text(Proc.stash_weight(_gs)), Proc.kg_text(3.845)]
-	var want := {"extension_cord": ["Przedłużacz", "7 szt. · 10.5 kg"], "medal": ["Medal za pracę", "2 szt. · 0.1 kg"],
+	var want := {"extension_cord": ["Przedłużacz", "7 szt. · 10.5 kg\nE: do torby"], "medal": ["Medal za pracę", "2 szt. · 0.1 kg\nE: do torby"],
 		"copper_burnt": ["Miedź opalona", "%s kg · metal do sprzedania" % Proc.kg_text(2.345)], "lead": ["Ołów", "1.5 kg · metal do sprzedania"], "money": ["Pieniądze", "1 234 rub."]}
 	for id: String in want:
 		view.choose(id)
@@ -243,6 +244,50 @@ func _unload_by(key: bool) -> void:
 		_fail("E did not close it")
 	_stash.view.walk._finish(0.0)
 	_stash.cupboard._process(5.0)
+
+func _take() -> void:
+	_gs.reset_state()  # a new game: two sausages in the wardrobe
+	_gs.add_metal("lead", 1.5)
+	_open()
+	var view: Node = _stash.view
+	view.choose("sausage")
+	_key(KEY_E)
+	if not _stash.is_open or _gs.count_item("sausage") != 1 or _gs.state["bag"] != ["sausage"]:
+		_fail("E on the sausage: stash %d, bag %s, open %s" % [_gs.count_item("sausage"), _gs.state["bag"], _stash.is_open])
+		return
+	if view.walk.focused != "sausage" or _stash.cupboard.heaps["sausage"]["drawn"] != 1 or not _stash.cupboard.heaps.has("bag"):
+		_fail("after taking: lit %s, heaps %s" % [view.walk.focused, _stash.cupboard.heaps.keys()])
+	_gs.reset_state()
+	if not _gs.load_game() or _gs.count_item("sausage") != 1 or _gs.state["bag"] != ["sausage"]:
+		_fail("save and load: stash %d, bag %s" % [_gs.count_item("sausage"), _gs.state["bag"]])
+
+	while _gs.bag_fits("sausage"):
+		_gs.bag_add("stone")
+		if not _gs.bag_fits("stone"):
+			break
+	while _gs.bag_fits("sausage"):
+		_gs.bag_add("sausage")
+	var bag: Array = (_gs.state["bag"] as Array).duplicate()
+	view.choose("sausage")
+	_key(KEY_E)
+	var note: String = view.captions()[1]
+	if _gs.count_item("sausage") != 1 or _gs.state["bag"] != bag or not note.begins_with("Za ciężko: torba"):
+		_fail("full bag: stash %d, note '%s'" % [_gs.count_item("sausage"), note])
+	print("full bag note: ", note)
+
+	view.choose("bag")  # put back: the sack
+	_gs.state["bag"] = ["sausage"]
+	_key(KEY_E)
+	if _gs.count_item("sausage") != 2 or not (_gs.state["bag"] as Array).is_empty() or not _stash.is_open:
+		_fail("put back: stash %d, bag %s" % [_gs.count_item("sausage"), _gs.state["bag"]])
+
+	if _gs.can_take("lead") or _gs.stash_to_bag("lead") or _stash.use("lead"):
+		_fail("a metal can be taken")
+	view.choose("lead")
+	_key(KEY_E)  # nothing to take: E closes as before
+	if _stash.is_open or float(_gs.state["metals"]["lead"]) != 1.5 or not (_gs.state["bag"] as Array).is_empty():
+		_fail("E on a metal: open %s, bag %s" % [_stash.is_open, _gs.state["bag"]])
+	_shut()
 
 func _picture() -> void:
 	var baked := Image.load_from_file(ProjectSettings.globalize_path(Art.PATH))

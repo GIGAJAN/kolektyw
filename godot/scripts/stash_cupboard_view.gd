@@ -6,7 +6,7 @@ extends Node
 const WorldScreen := preload("res://scripts/world_screen.gd")
 const PixelFont := preload("res://scripts/pixel_font.gd")
 
-signal unload   # the sack was picked
+signal used(id: String)   # a thing or the sack was picked (click or Enter)
 signal done     # stepped back, everything is as before
 
 var walk: WorldScreen
@@ -25,6 +25,7 @@ var _lean_to := 0.35
 var _texts := {}                # id -> [name, about]
 var _rest: Array = ["", ""]     # what stands there when nothing is lit
 var _total := ""
+var _note := ""                # why the lit thing stayed where it is; gone when the light moves on
 var _hidden: Array = []         # screens and lights of the player that wait until we are done
 var _layer: CanvasLayer
 var _name: Label
@@ -57,9 +58,7 @@ func _ready() -> void:
 	add_child(walk)
 	walk.setup(_camera, _home, _cfg["walk"], _layer)
 	walk.focus_changed.connect(_on_focus)
-	walk.pressed.connect(func(id: String) -> void:
-		if id == "bag":
-			unload.emit())
+	walk.pressed.connect(func(id: String) -> void: used.emit(id))
 	walk.arrived.connect(func() -> void: _layer.visible = true)
 	walk.left.connect(_finish)
 	_camera.make_current()
@@ -183,6 +182,7 @@ func show_things(texts: Dictionary, rest: Array, total: String) -> void:
 	_texts = texts
 	_rest = rest
 	_total = total
+	_note = ""
 	var list := []
 	for id: String in _set.heaps:
 		var h: Dictionary = _set.heaps[id]
@@ -205,6 +205,11 @@ func _row(y: float) -> int:
 
 func _on_focus(id: String) -> void:
 	_set.chosen = id
+	_note = ""
+	_write()
+
+func say(note: String) -> void:
+	_note = note
 	_write()
 
 # ---- mouse and keys ----
@@ -259,7 +264,7 @@ func _label(f: FontFile, side: HorizontalAlignment, ink: Color) -> Label:
 # What is written now: [name, about, total] (for the test too).
 func captions() -> Array:
 	var now: Array = _texts.get(walk.focused, _rest)
-	return [now[0], now[1], _total]
+	return [now[0], _note if _note != "" else now[1], _total]
 
 func _resized() -> void:
 	if _camera != null:
