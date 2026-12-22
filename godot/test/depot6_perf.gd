@@ -5,10 +5,11 @@
 # PROXY columns (work headless, which has no renderer): mesh surfaces ~ draw calls and triangles of the meshes that pass the
 # distance switch (visibility_range_end, measured to the mesh centre like Godot does), interior hidden-or-shown, and the camera frustum.
 # REAL columns (only with a window): RenderingServer total draw calls / primitives in the frame, shadow passes included.
-# Budget (Godot limits, replaced the browser-era 300 / 300 k / 1.5 s; DEPOT6_BUILD.md section 2): <= 1000 draws, <= 1 M triangles at every viewpoint; building the map <= 3 s. Prints "PERF OK" or "PERF OVER BUDGET".
+# Budget (Godot limits, replaced the browser-era 300 / 300 k / 1.5 s; DEPOT6_BUILD.md section 2): <= 2000 real draws, <= 400 proxy draws (the only ones CI sees), <= 1 M triangles at every viewpoint; building the map <= 3 s. Prints "PERF OK" or "PERF OVER BUDGET".
 extends SceneTree
 
-const BUDGET_DRAWS := 1000
+const BUDGET_DRAWS := 2000  # real renderer, shadow passes included; provisional until the weakest laptop is measured (#844)
+const BUDGET_DRAWS_PROXY := 400  # the proxy sees no shadows and no HUD, so it reads far lower and needs its own limit
 const BUDGET_TRIS := 1000000
 const BUDGET_BUILD_MS := 3000.0
 # name, x, z, yaw degrees (0 looks -z, 90 looks -x, -90 looks +x, 180 looks +z). Coordinates come from the plan data.
@@ -45,6 +46,8 @@ var _rows: Array[String] = []
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
+	root.get_node("Places").set("autostart", false)
+	root.get_node("Menu").queue_free()  # its title stairwell would be drawn behind the depot and counted
 	_run()
 
 func _run() -> void:
@@ -60,7 +63,7 @@ func _run() -> void:
 	print("")
 	for r in _rows:
 		print(r)
-	print("(draws~/tris~ = proxy: surfaces and triangles in range and in view; draws/tris = real renderer incl. shadow passes, '-' = no window. Budget: <= %d draws, <= %d tris.)" % [BUDGET_DRAWS, BUDGET_TRIS])
+	print("(draws~/tris~ = proxy: surfaces and triangles in range and in view; draws/tris = real renderer incl. shadow passes, '-' = no window. Budget: <= %d draws~, <= %d draws, <= %d tris.)" % [BUDGET_DRAWS_PROXY, BUDGET_DRAWS, BUDGET_TRIS])
 	print("PERF OVER BUDGET" if _over else "PERF OK")
 	quit(1 if _over else 0)
 
@@ -104,7 +107,7 @@ func _measure(sc: String, real: bool) -> void:
 			rd = str(int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
 			rt = str(int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
 		_rows.append("%-6s | %-22s | %6d | %9d | %7s | %9s | %8s" % [sc, vp[0], proxy[0], proxy[1], rd, rt, ("%.0f" % build_ms) if build_ms != null else "baked"])
-		if sc == "depot6" and (proxy[0] > BUDGET_DRAWS or proxy[1] > BUDGET_TRIS):
+		if sc == "depot6" and (proxy[0] > BUDGET_DRAWS_PROXY or proxy[1] > BUDGET_TRIS):
 			_over = true
 		if real and sc == "depot6" and (int(rd) > BUDGET_DRAWS or int(rt) > BUDGET_TRIS):
 			_over = true
