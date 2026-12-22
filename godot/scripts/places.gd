@@ -23,8 +23,10 @@ var pending_note := ""  # shown once the next place has faded in ("Przywiozłeś
 var _layer: CanvasLayer
 var _fade: ColorRect
 var last_note := ""  # the text of the latest note (tests read it)
-var _note: TextureRect
-const HudTape := preload("res://scripts/hud_tape.gd")
+var _note: Label
+var _words: HudPixel      # the layer the note stands on: the game's font in fat pixels (hud_pixel.gd)
+const HudPixel := preload("res://scripts/hud_pixel.gd")
+const NOTE_BELOW := 150.0  # screen px below the screen centre
 var _note_tween: Tween
 
 func _ready() -> void:
@@ -89,12 +91,11 @@ func go(id: String, spawn: String = "", fade := true) -> void:
 # A short line of paper-coloured text in the lower third; replaces the one on screen.
 func show_note(text: String, seconds: float) -> void:
 	if _note == null:
-		_note = HudTape.make(24, 9, null, "center", 0.015)  # note on a strip of tape (hud_tape.gd)
-		_note.set_anchors_preset(Control.PRESET_CENTER)
-		_note.offset_top = 150.0
-		_note.offset_bottom = 150.0
-		_layer.add_child(_note)
-	HudTape.set_text(_note, text, PaletteScript.FOG_CELLAR)
+		_words = HudPixel.new()
+		_words.layer = 100
+		add_child(_words)
+		_note = _words.words(PaletteScript.TEXT_PAPER)
+	_words.put(_note, text, _words.pic.x * 0.5, _words.pic.y * 0.5 + _words.units(Vector2(0, NOTE_BELOW)).y, 0, true)
 	last_note = text
 	_note.modulate.a = 1.0
 	if _note_tween != null:

@@ -26,6 +26,7 @@ var _label: Label
 var _tape: TextureRect
 var _was_late := false
 const HudTape := preload("res://scripts/hud_tape.gd")
+const PixelFont := preload("res://scripts/pixel_font.gd")
 const NightGate := preload("res://scripts/night_gate.gd")
 const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 var _gs: Node
@@ -228,10 +229,9 @@ func _build_hud() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 2
 	add_child(layer)
-	var font := SystemFont.new()
-	font.font_names = PackedStringArray(["Consolas", "Courier New", "monospace"])
+	var font := PixelFont.body()
 	# The timer is marker on a slightly crooked strip of tape (texture cached, only the text changes).
-	_tape = HudTape.make(22, 3, font, "center", -0.02)
+	_tape = HudTape.make(PixelFont.size_of(font, 1), 3, font, "center", -0.02)  # moves to the wristwatch in #676
 	layer.add_child(_tape)
 	_tape.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_tape.offset_top = 14.0
