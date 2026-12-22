@@ -75,6 +75,7 @@ func _run() -> void:
 	_test_gaps()
 	# canteen: in from the west door, to the hatch, into the kitchen, into the bath
 	await _reach("canteen door to hatch", Vector3(16.5, 0.0, 68.5), Vector3(20.8, 0.0, 68.6))
+	await _test_porch()
 	await _reach("kitchen door", Vector3(23.7, 0.0, 68.6), Vector3(23.7, 0.0, 71.0))
 	await _reach("bath door", Vector3(22.0, 0.0, 65.0), Vector3(22.0, 0.0, 62.4))
 	# store: door, aisle, foot of the stairs, up the stairs, then the issue room
@@ -101,6 +102,38 @@ func _test_props(st: Dictionary) -> void:
 				if int(k[0]) == int(e[0]) and (k[1] as Rect2).intersects(r):
 					_fails.append("a collider at (%.2f, %.2f) floor %d stands in the keep-out %s" % [bb.position.x, bb.position.z, int(e[0]), k[1]])
 	_check((st["colliders"] as Array).size() > 30, "too few prop colliders: %d" % (st["colliders"] as Array).size())
+
+# The canteen's porch (#804): in from the road and out again, past both door posts; its walls and roof are solid, the door leaf
+# still swings both ways, and a guard's path from the road to the dining room goes through it.
+func _test_porch() -> void:
+	await _reach("road to porch to canteen", Vector3(14.0, 0.0, 68.5), Vector3(20.5, 0.0, 68.5))
+	await _reach("canteen to porch to road", Vector3(20.5, 0.0, 68.5), Vector3(14.0, 0.0, 68.5))
+	await _reach("in along the south post", Vector3(14.5, 0.0, 68.3), Vector3(20.5, 0.0, 68.3))
+	await _reach("out along the north post", Vector3(20.5, 0.0, 68.7), Vector3(14.5, 0.0, 68.7))
+	_check(not _ray_open(Vector3(17.3, 1.3, 66.5), Vector3(17.3, 1.3, 68.5)), "the porch has no south wall")
+	_check(not _ray_open(Vector3(17.3, 1.3, 70.5), Vector3(17.3, 1.3, 68.5)), "the porch has no north wall")
+	_check(not _ray_open(Vector3(17.3, 2.0, 68.5), Vector3(17.3, 4.0, 68.5)), "the porch has no roof")
+	var found := false
+	for d in (_builder.find_child("Doors", true, false) as Depot6Doors).doors:
+		if d.global_position.distance_to(Vector3(18.2, 0.0, 67.9)) < 1.5 and d.width > 1.1:
+			found = true
+			_check(d.free_sides[1] and d.free_sides[-1], "the canteen door hits the porch: free sides %s" % d.free_sides)
+	_check(found, "no leaf in the canteen's outer door")
+	var nav := _builder.find_children("*", "NavigationRegion3D", true, false)
+	_check(not nav.is_empty(), "no walkable mesh")
+	if not nav.is_empty():
+		var map := (nav[0] as NavigationRegion3D).get_navigation_map()
+		for i in 120:  # the mesh joins its map a few steps after the build
+			if NavigationServer3D.map_get_iteration_id(map) > 0:
+				break
+			await physics_frame
+		var goal := Vector3(22.0, 0.0, 68.5)
+		var path := NavigationServer3D.map_get_path(map, Vector3(13.0, 0.0, 60.0), goal, true)
+		var through := false
+		for i in range(1, path.size()):
+			var hit: Variant = Geometry2D.segment_intersects_segment(Vector2(path[i - 1].x, path[i - 1].z), Vector2(path[i].x, path[i].z), Vector2(16.5, 67.9), Vector2(16.5, 69.1))
+			through = through or hit != null
+		_check(path.size() > 1 and path[-1].distance_to(goal) < 0.6 and through, "a guard's path into the canteen does not use the porch: %s" % [path])
 
 # The hatch and the issue window are open at eye height (1.3 m) and the wall beside them is closed.
 func _test_gaps() -> void:
