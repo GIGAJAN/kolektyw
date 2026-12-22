@@ -2,7 +2,8 @@
 #   godot --headless --path godot -s res://test/depot6_levels_test.gd
 # Checks: every walkway of levels.json ELEVATED has a floor at its height where a stair or ladder arrives, with room to
 # stand; the player WALKS up every stair and down-and-up the stairs to the tunnel; walks the tunnel under the pits;
-# pit and tunnel floors are at their depth; ladders end on their walkway; a walkway blocks a ray from below (sight).
+# pit and tunnel floors are at their depth; ladders end on their walkway; a walkway blocks a ray from below (sight);
+# every step of the stairs up is carried by a beam or slab.
 # Prints "DEPOT6 LEVELS OK" (exit 0) or "DEPOT6 LEVELS FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -75,6 +76,7 @@ func _run() -> void:
 	_test_arrivals(lv)
 	_test_pits_and_tunnel(lv)
 	_test_sight(lv)
+	_test_support(lv)
 	await _test_stairs(lv)
 	await _test_tunnel_walk(lv)
 	_finish()
@@ -144,6 +146,27 @@ func _test_sight(lv: Dictionary) -> void:
 		var c: Vector2 = (s["rect"] as Rect2).get_center()
 		var q := PhysicsRayQueryParameters3D.create(Vector3(c.x, 1.6, c.y), Vector3(c.x, float(s["h"]) + 2.0, c.y))
 		_check(not _space.intersect_ray(q).is_empty(), "a ray goes up through walkway %s" % s["id"])
+
+# No stairs hang in the air: every step of a flight up touches the beam (or slab) that carries it, and that beam reaches
+# from the floor to the deck.
+func _test_support(lv: Dictionary) -> void:
+	var flights := 0
+	for st in lv["stairs"]:
+		if not st.has("support"):
+			continue  # stairs down are solid concrete
+		flights += 1
+		var prof: PackedVector2Array = st["support"]
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for p in prof:
+			lo = lo.min(p)
+			hi = hi.max(p)
+		_check(absf(lo.y - (st["lo"] as Vector3).y) < 0.01, "stairs %s: the beam does not stand on the floor" % st["id"])
+		_check(absf(hi.y - (st["hi"] as Vector3).y) < 0.15, "stairs %s: the beam does not reach the deck" % st["id"])
+		for t in st["treads"]:
+			var box := PackedVector2Array([Vector2(t[0], t[2]), Vector2(t[1], t[2]), Vector2(t[1], t[3]), Vector2(t[0], t[3])])
+			_check(not Geometry2D.intersect_polygons(box, prof).is_empty(), "stairs %s: the step at %.2f m hangs in the air" % [st["id"], t[3]])
+	_check(flights >= 10, "only %d flights up have a support" % flights)
 
 # The player walks every stair: up from the bottom, ending at the top height.
 func _test_stairs(lv: Dictionary) -> void:
