@@ -74,9 +74,9 @@
     ]
   },
   "NOISE_BAR": {
-    "_comment": "The noise bar (#545, scripts/noise_bar.gd): top-left corner, on in every raid. size = [width, height] in fat pixels of the small picture (hud_pixel.gd; 1.67 screen pixels in a 1280x720 window), so 94 pixels of fill for levels 0..100; corner = [x, y] pixels from the top-left of the screen (x = a small margin, y = just under the world-clock tape, which fills the first 48 px); label = the tiny word on the bar (what it measures), written right of the bar after the number; fade = seconds to fade in when a raid starts; smooth = how fast the fill follows your noise (per second); tickWidth = fat pixels of the thresholds' ticks; dogStale = seconds after which a dog that stopped telling the bar is forgotten (it was freed, or you stopped sneaking); blinkHz = blinks per second of the little dog when it hears you (an ear twitching).",
+    "_comment": "The noise bar (#545, scripts/noise_bar.gd): top-left corner, on in every raid. size = [width, height] in fat pixels of the small picture (hud_pixel.gd; 1.67 screen pixels in a 1280x720 window), so 94 pixels of fill for levels 0..100; corner = [x, y] pixels from the top-left of the screen (x = a small margin, y = the same small margin); label = the tiny word on the bar (what it measures), written right of the bar after the number; fade = seconds to fade in when a raid starts; smooth = how fast the fill follows your noise (per second); tickWidth = fat pixels of the thresholds' ticks; dogStale = seconds after which a dog that stopped telling the bar is forgotten (it was freed, or you stopped sneaking); blinkHz = blinks per second of the little dog when it hears you (an ear twitching).",
     "size": [96, 10],
-    "corner": [16, 58],
+    "corner": [16, 16],
     "label": "HAŁAS",
     "fade": 0.2,
     "smooth": 14,
