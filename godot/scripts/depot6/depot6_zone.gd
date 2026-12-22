@@ -130,6 +130,19 @@ func wall(axis: String, a0: float, a1: float, c0: float, c1: float, h: float, co
 	_wall_piece(axis, from, a1, c0, c1, base, base + h, colour, solid, holes)
 	merge.wall_data = Vector2(INF, 0.5)
 
+# Only the colliders of wall(): the look comes from a baked shape (#804).
+func wall_collider(axis: String, a0: float, a1: float, c0: float, c1: float, h: float, openings: Array = [], base := 0.0) -> void:
+	var from := a0
+	for o in openings + [{"a": a1, "b": a1, "top": h}]:
+		for p in [[from, o["a"], base, base + h], [o["a"], o["b"], base, base + float(o.get("bottom", 0.0))], [o["a"], o["b"], base + float(o["top"]), base + h]]:
+			if p[1] - p[0] < 0.01 or p[3] - p[2] < 0.01:
+				continue
+			if axis == "z":
+				collider(c0, c1, p[2], p[3], p[0], p[1])
+			else:
+				collider(p[0], p[1], p[2], p[3], c0, c1)
+		from = o["b"]
+
 func _wall_piece(axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, colour: String, solid: bool, holes: Array = []) -> void:
 	if b - a < 0.01 or y1 - y0 < 0.01:
 		return

@@ -186,6 +186,7 @@ func _build() -> void:
 		zone_cache[it["id"]] = zone_of_id.call(it["id"])
 	Depot6Walls.emit_walls(segs, doors, func(r): return zone_cache[r["id"]], cfg)
 	var cobra := Depot6CobraLamps.build(GameData.load_data("depot6/lamps"), rects, func(id: String): return zone_cache[id])  # #478
+	Depot6Skins.build(items, func(id): return zone_cache[id], cfg)  # whole-building shapes and their porches (#804)
 	Depot6WallDetails.build(func(id): return zone_cache[id], cfg)  # gutters, gate leaves, signs, cables, junk (#477 B)
 	for r in rects:
 		if not Depot6Roofs.in_group(String(r["id"]), cfg):

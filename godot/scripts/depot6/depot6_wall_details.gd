@@ -23,11 +23,12 @@ static func build(zone_of: Callable, cfg: Dictionary) -> void:
 		var zone: Depot6Zone = zone_of.call(r["id"])
 		var seed_v := int(absf(r["c"]) * 3.0 + r["a0"] * 11.0 + r["h"] * 5.0) + 17
 		r["leaves"] = []
-		_gutter(zone, r, W["gutter"], seed_v, cfg)
-		_gates(zone, r, W["gate"], seed_v)
-		_cable(zone, r, W["cable"], seed_v)
+		if not r.get("skin", false):  # a baked shape brings its own (#804)
+			_gutter(zone, r, W["gutter"], seed_v, cfg)
+			_gates(zone, r, W["gate"], seed_v)
+			_cable(zone, r, W["cable"], seed_v)
 		_junk(zone, r, W["junk"], seed_v)
-		for o in r["openings"]:
+		for o in ([] if r.get("skin", false) else r["openings"]):
 			cands.append({"r": r, "o": o, "zone": zone, "k": _hash01(seed_v + int(o["a"] * 9.0))})
 	# signs: the luckiest few, at most `perId` per building so they spread over the map
 	cands.sort_custom(func(x, y): return x["k"] < y["k"])

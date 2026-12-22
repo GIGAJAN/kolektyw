@@ -89,7 +89,15 @@
   "noPilasters": [["odlewnia", "N"], ["odlewnia", "S"]],
   "wear": { "strips": false, "lift": 0.03, "dampStep": 0.9, "dampMin": 0.4, "dampMax": 0.8, "streakEvery": 3.0, "streakShare": 0.5, "streakWMin": 0.2, "streakWMax": 0.5, "streakLenMin": 1.2, "streakLenMax": 3.0 },
   "pilaster": { "minH": 6, "every": 6, "along": 0.6, "out": 0.25, "color": "wall" },
-  "facade": {
+  "skins": {
+  "_comment": "Buildings whose outside is one baked shape (#804, scripts/depot6/depot6_skins.gd, which explains every key). stolowka: the porch stands 1.6 m out of the west wall round the door (z 67.9..69.1), 1.9 m wide inside so the door leaf swings free, and leaves 0.4 m to the ring road (its edge is x 16).",
+  "stolowka": {"set": "canteen", "piece": "canteen", "depth": 0.2, "porch": [
+   [16.4, 18, 0, 2.5, 67.35, 67.55], [16.4, 18, 0, 2.5, 69.45, 69.65],
+   [16.4, 16.6, 0, 2.5, 67.55, 67.9], [16.4, 16.6, 0, 2.5, 69.1, 69.45], [16.4, 16.6, 2.2, 2.5, 67.9, 69.1],
+   [16.3, 18, 2.5, 2.65, 67.25, 69.75]
+  ]}
+ },
+ "facade": {
     "_comment": "Facade pieces on every outer wall (#477, depot6_facade.gd): all visual only. Heights in m above the floor, 'out' = how far a piece stands off the wall face. Foundry (odlewnia) draws its own.",
     "skipIds": ["odlewnia"],
     "plinthH": 0.6, "plinthOut": 0.05, "plinthPiece": 4.0, "plinthDarkShare": 0.4,
