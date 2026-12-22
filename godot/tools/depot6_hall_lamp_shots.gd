@@ -1,5 +1,5 @@
 # Hanging lamps of the depot 6 wagon hall (#637): pictures without the torch and the cost of the lamps (needs a real window, NOT --headless):
-#   python godot/tools/quiet.py --resolution 1920x1080 -s res://tools/depot6_hall_lamp_shots.gd -- shots=<folder>/<prefix> [only=<view,view>]
+#   python godot/tools/quiet.py --resolution 1920x1080 -s res://tools/depot6_hall_lamp_shots.gd -- shots=<folder>/<prefix> [only=<view,view>] [cost]
 #   python godot/tools/quiet.py --resolution 1920x1080 -s res://tools/depot6_hall_lamp_shots.gd         (cost, two rounds per view)
 # Cost columns as in depot6_lamp_shots.gd; "worst" = the draws of a frame in which every hall lamp redraws its shadows. Also prints the
 # player's light and visibility (the WIDOCZNOŚĆ bar) standing under a lamp and in the dark between two. The stuttering lamp is held lit.
@@ -10,15 +10,11 @@ extends SceneTree
 const VIEWS := {
 	"length": [Vector3(-35.2, 1.7, 49.0), 90.0, 0.0],
 	"under": [Vector3(-34.9, 1.7, 47.9), 52.0, -13.0],
-	"between": [Vector3(-46.0, 1.7, 49.0), 90.0, 0.0],
-	"wagon": [Vector3(-35.3, 1.7, 37.4), 145.0, -8.0],
-	"wagon_b": [Vector3(-81.5, 1.7, 48.5), 60.0, -4.0],
-	"wagon_c": [Vector3(-86.8, 1.7, 33.6), -115.0, -4.0],
-	"wagon_d": [Vector3(-84.2, 1.7, 49.2), -28.0, -8.0],
-	"mid": [Vector3(-62.5, 1.7, 48.6), 108.0, -4.0],
-	"walkway": [Vector3(-42.0, 5.5, 45.6), 90.0, -8.0],
+	"between": [Vector3(-49.5, 1.7, 48.2), 97.0, 0.0],
+	"wagon": [Vector3(-34.4, 1.9, 44.4), 72.0, -14.0],
+	"west_end": [Vector3(-87.0, 1.9, 40.0), -108.0, -10.0],
+	"aisle": [Vector3(-62.5, 1.7, 48.6), 108.0, -4.0],
 	"flicker": [Vector3(-60.0, 5.5, 38.6), -90.0, -12.0],
-	"door": [Vector3(-64.0, 1.7, 49.4), -112.0, -4.0],
 }
 const PERF := ["length", "between", "wagon"]
 const STAND := {"under the east lamp": Vector3(-36.6, 0.0, 47.2), "between two lamps": Vector3(-52.0, 0.0, 49.0)}
@@ -58,12 +54,13 @@ func _run() -> void:
 		elif a == "off":
 			for l: Light3D in _lamps():
 				l.visible = false
-	if out == "":
+	var cost := out == "" or "cost" in OS.get_cmdline_user_args()
+	if cost:
 		await _stealth(player)
-		paused = true  # people stand still, so before and after can be compared
+	paused = true  # people stand still, so before and after can be compared
+	if cost:
 		await _perf()
-	else:
-		paused = true
+	if out != "":
 		for id: String in VIEWS:
 			if only.is_empty() or id in only:
 				_aim(VIEWS[id])
