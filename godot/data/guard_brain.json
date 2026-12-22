@@ -65,5 +65,14 @@
     "_crouchHeight": "the same when you crouch",
     "debugLabelKey": "F11",
     "_debugLabelKey": "debug builds only: F11 shows the state of every guard above his head"
+  },
+  "stagger": {
+    "_comment": "A glass bottle on the head (#758): he stops and sways, a hand to his head, sees, hears and catches nobody; then runs to where it was thrown from and searches, jumpy (BRAIN.alertSeconds). A hit on the chest does none of this.",
+    "seconds": 2.5,
+    "_seconds": "how long he is out of it (real life: a bottle to the head stuns a man for a few seconds)",
+    "headRadius": 0.18,
+    "_headRadius": "metres round his eyes that count as the head (a head with a cap is about 0.3 to 0.4 m across)",
+    "againAfter": 10,
+    "_againAfter": "seconds from a hit before another one can stagger him, so two bottles cannot freeze him"
   }
 }
