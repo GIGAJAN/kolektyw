@@ -204,12 +204,15 @@ static func _crate(c: Dictionary, w: float, d: float, h: float, photo := false) 
 	merge.prop_floor = INF
 	OP._col(c, 0.0, w, 0.0, d, h)
 
-# Hand trolley (wagonik ręczny): flat bed on four small wheels, a push bar at the back, a load of two boxes (only they wear
-# the photo look). The collider is the bed only, the bar is visual.
+# Hand trolley (wagonik ręczny): flat bed on four small wheels, a push bar at the back, a load of two boxes (bed and load wear
+# the photo look, wheels and bar do not; the bed takes the paler boards, the darker ones came out one even brown). The collider is the bed only, the bar is visual.
 static func _wagonik(c: Dictionary, w: float, d: float, photo := false) -> void:
 	var look := rack_look(photo)
 	var merge := (c["z"] as Depot6Zone).merge
-	OP._b(c, 0.0, w, 0.0, d, 0.14, 0.19, "woodDark")
+	if photo:
+		merge.prop_floor = float(c["fy"])
+	OP._b(c, 0.0, w, 0.0, d, 0.14, 0.19, look["wood"] if photo else "woodDark")
+	merge.prop_floor = INF
 	for u in [0.06, w - 0.14]:
 		for v in [0.04, d - 0.12]:
 			OP._b(c, u, u + 0.08, v, v + 0.08, 0.0, 0.14, "coal")

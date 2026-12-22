@@ -1,5 +1,5 @@
 # The photo look of the material store (#869, "photo": true on a prop in data/depot6/strip.json), ground floor and mezzanine:
-# every rack, crate and the load of the hand trolley has it, and it changes ONLY the look. Same shapes and colliders, the same goods
+# every rack, crate and the bed and load of the hand trolley has it, and it changes ONLY the look. Same shapes and colliders, the same goods
 # (they all share the room's rng), nothing plain left on them, nothing else in the room touched, dirt climbs from the floor they stand on.
 #   godot --headless --path godot -s res://test/depot6_store_rack_test.gd      prints "DEPOT6_STORE_RACK OK"
 extends SceneTree
@@ -8,7 +8,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const OPR := preload("res://scripts/depot6/depot6_office_props.gd")
 const WORN := ["rack", "crate", "wagonik"]
 const OVERHANG := 0.12  # m, the last box on a shelf may stick out past the end of its rack
-const LOAD_TRIS := 24  # the two boxes on the trolley, 12 triangles each
+const TROLLEY_TRIS := 36  # the bed of the trolley and the two boxes on it, 12 triangles each
 
 var _fails := 0
 var _parts: Array
@@ -66,7 +66,7 @@ func _room(d: Dictionary, room: Dictionary) -> void:
 		var kind := String(room["props"][i]["k"])
 		if kind not in WORN:
 			continue
-		_check(worn.get(i, 0) == LOAD_TRIS if kind == "wagonik" else worn.get(i, 0) > 0, "%s: %s at %s has %d triangles in the store's look" % [id, kind, room["props"][i]["at"], worn.get(i, 0)])
+		_check(worn.get(i, 0) == TROLLEY_TRIS if kind == "wagonik" else worn.get(i, 0) > 0, "%s: %s at %s has %d triangles in the store's look" % [id, kind, room["props"][i]["at"], worn.get(i, 0)])
 		var key := str(wears.get(i, {}).keys())
 		_check(not seen.has(key), "%s: two props are worn alike (%s at %s)" % [id, kind, room["props"][i]["at"]])
 		seen[key] = true
