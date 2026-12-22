@@ -39,7 +39,7 @@ func _give(id: String, amount: float, look: bool) -> float:
 		return 0.0
 	_gs.save_game()
 	Sfx.play("accepted", float(GameData.load_data("orders")["ORDER_SOUNDS"]["accepted"]))  # the rubber stamp
-	note = "Dołożono: %s, %s." % [_name(id), Market.format_need(id, used)]
+	note = "Dołożono: %s, %s" % [_name(id), Market.format_need(id, used)]
 	if is_open:
 		view.giving(id)
 	if Elevator.stage_index(_gs) != before:
@@ -107,11 +107,8 @@ func bill_entries() -> Array:
 # "20 / 50 KG": the unit is written once when both have the same.
 static func _amounts(id: String, done: float, need: float) -> String:
 	var b := Market.format_need(id, need).to_upper()
-	if done <= 0.0:
-		return "0 / " + b
-	var a := Market.format_need(id, done).to_upper()
-	var cut := b.rfind(" ")
-	return "%s / %s" % [a.trim_suffix(b.substr(cut)), b.trim_suffix(" RUB.") if id == "money" else b]
+	var a := Market.format_need(id, done).to_upper().trim_suffix(b.substr(b.rfind(" "))) if done > 0.0 else "0"
+	return "%s / %s" % [a, b.trim_suffix(" RUB.")]  # money has its unit in its name on the bill
 
 static func _name(id: String) -> String:
 	return "Pieniądze" if id == "money" else String(Market.metals()[id]["name"])
@@ -145,7 +142,7 @@ func _need_caption(need: String, some: bool) -> void:
 	var have := Elevator.have(_gs, need)
 	var can := Elevator.can_donate(_gs, need)
 	var missing := float(Elevator.still_needed(_gs).get(need, 0.0))
-	var text := "Brakuje jeszcze: %s." % Market.format_need(need, missing) if missing > 0.0 else "Komplet, więcej nie trzeba."
+	var text := "Brakuje jeszcze: %s" % Market.format_need(need, missing) if missing > 0.0 else "Komplet, więcej nie trzeba."
 	var foot := "Co dołożysz, zostaje w windzie: nie da się tego sprzedać."
 	if can > 0.0:
 		foot = ("Kliknij: dołóż %s" % Market.format_need(need, step_of(need)) if some else "Kliknij: dołóż wszystko (%s)" % Market.format_need(need, can)) + "    Zostaje w windzie na zawsze"

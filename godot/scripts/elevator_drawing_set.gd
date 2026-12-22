@@ -8,12 +8,12 @@ const Art := preload("res://scripts/elevator_drawing_art.gd")
 const Metals := preload("res://scripts/scrapyard_scale_set.gd")
 
 const BOARD := Vector2(1.4, 0.68)
-const BOARD_AT := Vector3(0.0, 0.535, -0.34)
+const BOARD_AT := Vector3(0.0, 0.515, -0.36)
 const LEAN := -9.0
 const PLAN := Vector2(0.8, 0.595)
 const BILL := Vector2(0.37, 0.53)
-const SACK_AT := Vector3(-0.37, 0.0, -0.04)
-const PALLET_AT := Vector3(0.4, 0.0, -0.05)
+const SACK_AT := Vector3(-0.37, 0.0, -0.09)
+const PALLET_AT := Vector3(0.4, 0.0, -0.1)
 const PALLET := Vector3(0.72, 0.075, 0.36)
 
 var board: Node3D
@@ -176,7 +176,7 @@ func _pallet() -> void:
 func _things() -> void:
 	# A shovel leaning on the board
 	var g := Node3D.new()
-	g.position = Vector3(0.79, 0.015, -0.12)
+	g.position = Vector3(0.82, 0.015, -0.15)
 	g.rotation_degrees = Vector3(-17.0, 24.0, 6.0)
 	add_child(g)
 	var st := _st()
@@ -188,7 +188,7 @@ func _things() -> void:
 	_done(st, "shaft", g)
 	# Bricks: one holds the tarpaulin, two are left over
 	st = _st()
-	for q: Array in [[Vector3(-0.71, 0.034, 0.1), Vector3(0, 24, 0)], [Vector3(-0.82, 0.034, -0.3), Vector3(0, -12, 0)], [Vector3(-0.8, 0.1, -0.29), Vector3(0, 31, 0)]]:
+	for q: Array in [[Vector3(-0.8, 0.034, 0.1), Vector3(0, 24, 0)], [Vector3(-0.93, 0.034, -0.32), Vector3(0, -12, 0)], [Vector3(-0.91, 0.1, -0.31), Vector3(0, 31, 0)]]:
 		_bx(st, _at(q[0], q[1]), Vector3(0.2, 0.062, 0.1), 0.45)
 	_done(st, "brick")
 

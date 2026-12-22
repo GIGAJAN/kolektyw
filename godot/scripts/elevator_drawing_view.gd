@@ -7,6 +7,7 @@ extends "res://scripts/bench_view.gd"
 
 const DrawingSet := preload("res://scripts/elevator_drawing_set.gd")
 const Art := preload("res://scripts/elevator_drawing_art.gd")
+const Market := preload("res://scripts/market_logic.gd")
 
 var heaps := {}      # id -> Node3D on the tarpaulin
 var portions := {}   # id -> Node3D beside it
@@ -15,6 +16,7 @@ var ringed := -1     # the stage with the red ring (0 = first), -1 = none
 var stamped := false
 
 var _needs: Array = []  # ids of the stage, in the order of the bill
+var _given_now := ""    # the need the last gift was for
 var _tween: Tween
 
 func _ready() -> void:
@@ -88,7 +90,8 @@ func _lay(entries: Array) -> void:
 func _heap_scale(id: String, have: float) -> float:
 	var h: Dictionary = _cfg["heap"]
 	var kg := have / 400.0 if id == "money" else have
-	return lerpf(float(h["min"]), float(h["max"]), clampf(log(1.0 + kg) / log(1.0 + float(h["fullKg"])), 0.0, 1.0))
+	var precious := float(h["precious"]) if Market.is_precious(id) else 1.0  # a few grams must still be seen
+	return precious * lerpf(float(h["min"]), float(h["max"]), clampf(log(1.0 + kg) / log(1.0 + float(h["fullKg"])), 0.0, 1.0))
 
 # How many pieces of the delivered pile lie there: none for nothing, all of them only when the need is full.
 func pieces_for(ratio: float) -> int:
@@ -100,7 +103,7 @@ func _stack(id: String, i: int, n: int, ratio: float, from: Vector3) -> void:
 	var first := not stacks.has(id)
 	var lying: Array = stacks.get(id, [])
 	var want := pieces_for(ratio)
-	var k: float = c["scale"][clampi(n - 1, 0, 2)]
+	var k: float = float(c["scale"][clampi(n - 1, 0, 2)]) * (float(_cfg["heap"]["precious"]) if Market.is_precious(id) else 1.0)
 	var mid := DrawingSet.PALLET_AT + Vector3((i - (n - 1) * 0.5) * (0.66 / maxf(n, 1.0)), DrawingSet.PALLET.y, 0.0)
 	var spread := 0.075 * k * (1.45 if n == 1 else 1.0)
 	var places := [Vector3(-1, 0, -0.65), Vector3(1, 0, -0.7), Vector3(0.05, 0, 0.75), Vector3(-0.5, 0.055 * k / spread, 0.05), Vector3(0.55, 0.055 * k / spread, 0.0), Vector3(0.0, 0.11 * k / spread, -0.05)]
@@ -114,10 +117,10 @@ func _stack(id: String, i: int, n: int, ratio: float, from: Vector3) -> void:
 		piece.position = mid + (places[q] as Vector3) * spread
 		lying.append(piece)
 	stacks[id] = lying
-	if first and _needs.size() > 0 and _t < 0.2:
+	if first:
 		return  # it lay there when you came
 	var flying: Array = lying.slice(fresh)
-	if flying.is_empty() and want > 0 and from != Vector3.ZERO and _given_now == id:
+	if flying.is_empty() and want > 0 and _given_now == id:
 		flying = [lying[-1]]  # a small gift still goes over: the top piece is laid again
 	if flying.is_empty():
 		return
@@ -129,8 +132,6 @@ func _stack(id: String, i: int, n: int, ratio: float, from: Vector3) -> void:
 		var to := piece.position
 		piece.position = from
 		_tween.tween_method(func(t: float) -> void: piece.position = from.lerp(to, t) + Vector3.UP * sin(t * PI) * float(c["arc"]), 0.0, 1.0, float(c["travel"])).set_delay(q * float(c["every"]))
-
-var _given_now := ""
 
 # Says which need the next show_state() / finish() is about.
 func giving(id: String) -> void:

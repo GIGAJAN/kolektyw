@@ -172,7 +172,7 @@ static func bill(paper: Image, head: Array, entries: Array, stamp: bool) -> Imag
 			Scale._pen(img, Vector2(17, y + 25), Vector2(24 + amounts.length() * p2, y + 21), Palette.EYE_VEIN, 0.95, rng)
 			_tick(img, Vector2(wide - 18, y + 17), 1.1, rng)
 	if stamp:
-		_stamp(img, "ZROBIONE", Vector2(wide * 0.5 - 2, 138), rng)
+		_stamp(img, "ZROBIONE", Vector2(wide * 0.5 - 2, minf(195.0, LINE_TOP + entries.size() * LINE_STEP + 22.0)), rng)  # under the last line
 	img.generate_mipmaps()
 	return img
 
@@ -282,7 +282,7 @@ func _blueprint() -> Title.Sheet:  # 0.8 x 0.595, landscape
 	for i in 14:
 		s.line(Vector2(130, 58 + i * 11) * px, Vector2(130, 64 + i * 11) * px, 0.0, ink, 0.3)
 	_letters(s, "37 М", 64 * px, 58 * px, 5 * px, 8 * px, 2.5 * px, 0.0, ink, 0.6)
-	_letters(s, "КОСМОЛИФТ", 245 * px, 223 * px, 6.6 * px, 14 * px, 2.9 * px, 0.0014, ink, 0.9)
+	_letters(s, "КОСМОЛИФТ", 245 * px, 223 * px, 6.6 * px, 14 * px, 2.9 * px, 0.002, ink, 0.9)
 	# Somebody asked himself in pencil
 	_letters(s, "ПОЧЕМУ", 246 * px, 176 * px, 7 * px, 10 * px, 4 * px, 0.0, Palette.PAPER, 0.75)
 	_letters(s, "БЫ И НЕТ?", 243 * px, 191 * px, 7 * px, 10 * px, 3 * px, 0.0, Palette.PAPER, 0.75)
