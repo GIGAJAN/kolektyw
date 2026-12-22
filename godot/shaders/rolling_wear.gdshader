@@ -36,6 +36,7 @@ uniform float body_eave = 4.2;     // where the roof starts
 uniform float body_eave2 = 4.2;    // a second, higher roof edge (the cab of the shunter)
 uniform float board_m = 0.0;       // height of a board, 0 = steel sheets
 uniform float post_m = 1.5;        // steel straps on boards / joints between sheets every so many metres
+uniform float stake_w = 0.0;       // steel sheets between stakes this wide (m), 0 = the sheets just meet
 uniform float door_half = 0.0;     // no straps across the door in the middle
 uniform float door_post = 0.0;     // width of the steel posts beside the door, 0 = none
 // the sliding door (depot6_box_door.gd sets the places, all in the vehicle's frame, m)
@@ -121,6 +122,7 @@ void fragment() {
 	float family = paint >= 0.0 ? paint : floor(fam.x + 0.5);
 	vec2 shift = vec2(0.0);
 	bool groove = false;    // a dark joint, one hard pixel wide
+	int stake = 0;          // 1 = the lit edge of a stake between steel sheets, 2 = the rest of it
 	bool strap = false;     // steel strap bolted over the boards
 	float rust;
 	float dirt;
@@ -225,6 +227,34 @@ void fragment() {
 				seam = 0.45;
 				if (abs(in_row - 0.5 * board_m) < 0.018 && post < 0.018 && cell < 3.0) groove = true;  // bolt
 			}
+		} else if (stake_w > 0.0) {
+			// big flat sheets between stakes (#705): every sheet its own coat, a stake catches the light on one edge and throws a shadow
+			float a = side ? z : w.x - (n.z > 0.0 ? 80.0 : 120.0);
+			float to = (fract(a / post_m + 0.5) - 0.5) * post_m;                 // m from the nearest stake, signed
+			float half_w = stake_w * 0.5;
+			float beside = abs(a) - door_half;
+			if (side && beside < stake_w) to = beside < 0.0 ? 9.0 : (beside - half_w) * sign(a);  // the opening, and the posts beside it
+			vec2 sheet = vec2(floor(a / post_m), n.x + 3.0 * n.z);
+			float coat = hash(sheet + seed * 40.0);
+			shift = vec2(hash(sheet + seed), hash(sheet + 17.0));
+			if (coat < 0.22) pale += 0.30;                                       // sun-bleached
+			else if (coat > 0.80) { pale -= 0.6; peel -= 0.35; dirt = 0.0; }     // painted again not long ago
+			strap = abs(to) < half_w;
+			float weld = body_floor + high * (0.38 + 0.3 * hash(sheet + 5.0));   // some sheets are two pieces, welded across
+			bool welded = hash(sheet + 9.0 + seed * 11.0) < 0.55 && !strap;
+			seam = exp(-max(abs(to) - half_w, 0.0) / 0.05) * seam_rust * 0.8;
+			if (strap) {
+				seam *= 0.2;
+				stake = to < -half_w + 0.0157 * cell && cell < 5.0 ? 1 : 2;
+				if (cell < 3.0 && abs(to) < 0.016 && fract(w.y * 4.0) < 0.19) groove = true;    // rivet
+				if (cell < 5.0 && abs(to) > half_w - 0.0157 * cell) tilt.z = sign(to) * 0.8;
+			} else {
+				if (cell < 5.0 && to > half_w && to < half_w + max(0.032, 0.0157 * cell)) groove = true;     // its shadow on the sheet
+				if (welded) {
+					seam = max(seam, exp(-abs(w.y - weld) / 0.035) * 0.55 * seam_rust);
+					if (cell < 3.0 && abs(w.y - weld) < 0.0079 * cell) groove = true;
+				}
+			}
 		} else {
 			vec2 plate = vec2(bay, side ? 0.0 : 1.0);
 			shift = vec2(hash(plate + seed), hash(plate + 17.0));
@@ -259,6 +289,9 @@ void fragment() {
 	else if (peel > 1.0 - peel_share) layer = family * 4.0 + float(PEEL);
 	else if (dirt > 0.72 - dirt_share) layer = family * 4.0 + float(DIRTY);
 	else if (pale > 1.0 - pale_share) layer = family * 4.0 + float(PALE);
+	if (stake == 1 && layer != RUST_DARK) layer = family * 4.0 + float(PALE);
+	else if (stake == 2 && layer == family * 4.0 + float(BASE)) layer = family * 4.0 + float(DIRTY);
+	else if (stake == 2 && layer == family * 4.0 + float(PALE)) layer = family * 4.0 + float(BASE);
 	if (bare) layer = 3.0 * 4.0 + float(part == 2 || s2 > 0.7 ? PALE : BASE);
 	vec2 uv = w / PIC_M + floor(shift * 64.0) / 64.0;
 	vec4 mark = vec4(0.0);

@@ -47,6 +47,7 @@ func _run() -> void:
 	var tracks := 0
 	var spots := {}
 	var doors := 0
+	var steel := 0
 	for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
 		var id := String(mi.name)
 		if id.begins_with("Track_"):
@@ -64,12 +65,18 @@ func _run() -> void:
 			_check(painted > 0, id + " has no photo paint")
 			if id.begins_with("BoxWagon"):
 				doors += _door(mi, id)
+				for s in mi.mesh.get_surface_count():
+					var side := mi.mesh.surface_get_material(s) as ShaderMaterial
+					if side != null and side.get_shader_parameter("marks") != null and side.get_shader_parameter("stake_w") != null:
+						steel += 1  # its two sides
+						_check(side.get_shader_parameter("paint") == 1.0, id + ": steel sides are not painted steel")
 	_check(vehicles == 16, "%d vehicle meshes (want 13 wagons and shunters + 2 VL10 sections + its gear)" % vehicles)
 	_check(spots.size() >= 15, "only %d different wear seeds for %d vehicles" % [spots.size(), vehicles])  # the VL10 gear stands where its section B stands
 	_check(doors == 6, "%d of 6 covered wagons have their sliding door" % doors)
+	_check(steel == 4, "%d steel wagon sides (want 4: 2 of the 6 covered wagons)" % steel)
 	_check(tracks > 20, "only %d track meshes" % tracks)
 	if _fails.is_empty():
-		print("DEPOT6_ROLLING_PHOTO OK (%d vehicles, %d track meshes)" % [vehicles, tracks])
+		print("DEPOT6_ROLLING_PHOTO OK (%d vehicles, %d covered wagons of steel and %d of boards, %d track meshes)" % [vehicles, steel / 2, doors - steel / 2, tracks])
 	else:
 		print("DEPOT6_ROLLING_PHOTO FAIL: ", "; ".join(_fails))
 	quit(0 if _fails.is_empty() else 1)

@@ -75,6 +75,7 @@ func _run() -> void:
 		{"n": "concrete_fence", "k": "shed:fence", "w": 60.0, "h": 2.5, "v": "wall", "px": 6, "py": 1},
 		# the sides of three wagons in a row, from the rail-side frame to the roof edge, painted by Depot6RollingLook as in the game (#723)
 		{"n": "wagon_side", "k": "covered", "fam": "boards", "w": 40.0, "h": 3.7, "v": "wall", "px": 3, "py": 1},
+		{"n": "wagon_side_steel", "k": "covered_steel", "fam": "red", "w": 40.0, "h": 3.7, "v": "wall", "px": 3, "py": 1, "loose": true},  # sheet steel sides: as the open wagon below
 		{"n": "wagon_side_open", "k": "open", "fam": "red", "w": 40.0, "h": 2.5, "v": "wall", "px": 3, "py": 1, "loose": true},  # new in #723: gate for repeats, its light / dark layout is only printed (rusty sheets on a rusty frame are equally bright)
 	]
 	if not _all:
@@ -151,7 +152,7 @@ func _build_wagons(s: Dictionary, parent: Node3D) -> void:
 		var own := Depot6RollingLook.open(zone)
 		own.merge.remap = Depot6Rolling.ROLL_REMAP
 		var sill := float(Depot6RollingLook.cfg()["kinds"][s["k"]]["body_floor"])
-		own.merge.box(one * i, one * (i + 1), 0.5, sill, -0.2, 0.0, "COAL" if s["k"] == "covered" else "STEEL_DARK")  # the frame under the body, paint as on the real ones
+		own.merge.box(one * i, one * (i + 1), 0.5, sill, -0.2, 0.0, "COAL" if String(s["k"]).begins_with("covered") else "STEEL_DARK")  # the frame under the body, paint as on the real ones
 		own.merge.box(one * i, one * (i + 1), sill, 0.5 + float(s["h"]), -0.2, 0.0, paint)
 		Depot6RollingLook.finish(own, zone, s["k"], Vector2(one * (i + 0.5), -0.1), Vector2(1.0, 0.0), 0.0, "Wagon_%d" % i)
 	zone.finish(parent, 0.0, 0.0, false)

@@ -44,7 +44,7 @@ static func model(path: String) -> Dictionary:
 				if not tools.has(mat):
 					var st := SurfaceTool.new()
 					st.begin(Mesh.PRIMITIVE_TRIANGLES)
-					st.set_material(_worn(mat, "covered" if box_wagon else "shunter"))
+					st.set_material(_worn(mat, Depot6RollingLook.covered_kind(path) if box_wagon else "shunter"))
 					tools[mat] = st
 					order.append(mat)
 				(tools[mat] as SurfaceTool).append_from(mi.mesh, s, local)
@@ -79,6 +79,6 @@ static func _worn(mat: Material, kind: String) -> Material:
 	var m := Depot6RollingLook.for_model(kind, sm)
 	if m == null:
 		return mat
-	if kind == "covered":
+	if kind.begins_with("covered"):
 		Depot6BoxDoor.place(m)  # the side knows its door: posts beside it, rust under its rail
 	return m
