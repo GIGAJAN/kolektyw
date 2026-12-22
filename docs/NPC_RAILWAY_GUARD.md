@@ -444,6 +444,14 @@ between 8 m and 3 m from you); МУСОР no longer stands behind while КАПИ
 and stops at cuffing range. КАПИШОН now closes to 5 m before he aims. No drinking or smoking while a mate within 20 m
 is after you, for 45 s after any pursuit, or at all after the cap gun. Numbers: `CALL_TUNING` in `src/data/guards.js`.
 
+## Two players (Godot, joint raid, #911)
+Only the host's guards think. They sense the guest by the same eye and ear rules as the host:
+- The guest's own computer says how visible, loud and lit he is, 10 times a second (`godot/data/net.json`, `GUEST_SENSE`);
+  the host takes its word. Silent for 1 s: the guest is unseen and unheard, and the guard loses him as usual.
+- A guard stays with the one he started on: in a chase he never switches to a nearer player until he has lost the first.
+- **Not yet:** he cannot cuff the guest (he runs up and stands by him), the dog is not let go at him and does not smell him,
+  and the guest's HUD bars have no tick for the guard's threshold.
+
 ## Still to decide
 
 1. Bribe with money, with a bottle, or both?
