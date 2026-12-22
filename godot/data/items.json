@@ -31,6 +31,11 @@
       "kind": "medicine",
       "weightKg": 0.8
     },
+    "vodka": {
+      "name": "Czekuszka",
+      "kind": "medicine",
+      "weightKg": 0.45
+    },
     "extension_cord": {
       "name": "Przedłużacz",
       "kind": "cable",

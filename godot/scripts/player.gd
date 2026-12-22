@@ -561,7 +561,7 @@ func _physics_process(delta: float) -> void:
 			_winded = true
 			_running = false
 	else:
-		var refill := _refill_walking if moving else _refill_still
+		var refill := (_refill_walking if moving else _refill_still) * health.breath_time_factor()  # a hangover (#786)
 		_stamina = minf(1.0, _stamina + delta / refill)
 
 	var speed := _crouch_speed if _crouched else (_run_speed if _running else _walk_speed)
@@ -796,7 +796,7 @@ func _update_camera(delta: float, on_floor: bool) -> void:
 	var ps := _raid_sounds("player")
 	var legs: int = health.level("legs")
 	var step_len: float = _limp.stride(float(ps["runStride"] if _running else ps["walkStride"]), legs)
-	_limp.update(delta, legs, on_floor and hspeed > 0.3 and not _slide.active, _walked / step_len, _bob_scale(), bool(Engine.get_meta("tilt_on", true)))
+	_limp.update(delta, legs, on_floor and hspeed > 0.3 and not _slide.active, _walked / step_len, _bob_scale(), bool(Engine.get_meta("tilt_on", true)), health.sway_deg(), health.sway_dip_m())
 	_head.position = Vector3(_lean.offset.x, _eye + _limp.cam_y + bob - (_dip if bool(Engine.get_meta("dip_on", true)) else 0.0) + _stairs.cam_offset + _lean.offset.y, _lean.offset.z)
 	# Camera roll: the lean tilts it, a slide tilts it a little the other way round.
 	_slide_roll = lerpf(_slide_roll, _slide.tilt() if _slide.active else 0.0, 1.0 - exp(-10.0 * delta))

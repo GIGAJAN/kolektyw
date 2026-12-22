@@ -54,6 +54,7 @@ var _walk_phase := 0.0
 var _time := 0.0
 var _medicine: MeshInstance3D = null      # what you are applying (#771)
 var _medicine_id := ""
+var _medicine_age := 0.0
 
 func _ready() -> void:
 	_model = (load(MODEL) as PackedScene).instantiate() as Node3D
@@ -128,6 +129,7 @@ func hold_medicine(id: String) -> void:
 	if id == "":
 		return
 	_medicine_id = id
+	_medicine_age = 0.0
 	_medicine = _medicine_model(id)
 	add_child(_medicine)
 
@@ -196,6 +198,10 @@ func _process(delta: float) -> void:
 	if _medicine != null and _medicine_id == "splint":  # long slats: held along the leg, worked a little as the rag is tied
 		var tie := sin(_time * 4.0) * 0.012
 		_medicine.transform = Transform3D(Basis(Vector3.RIGHT, 0.45) * Basis(Vector3.UP, 1.15) * Basis(Vector3.RIGHT, tie * 6.0), MEDICINE_AT + Vector3(0.02, tie - 0.03, -0.06))
+	elif _medicine != null and _medicine_id == "vodka":  # held up, then tipped neck first towards your mouth
+		_medicine_age += delta
+		var up := smoothstep(0.2, 1.3, _medicine_age)
+		_medicine.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5 + up * 1.2), MEDICINE_AT + Vector3(0.04, -0.02 + up * 0.07, up * 0.03))
 	elif _medicine != null:  # turned over and over, as if being wound round
 		var wind := Vector3(cos(_time * 5.0), sin(_time * 5.0), 0.0) * 0.018
 		_medicine.transform = Transform3D(Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.BACK, _time * 5.0), MEDICINE_AT + wind)

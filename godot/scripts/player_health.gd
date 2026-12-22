@@ -36,7 +36,11 @@ func hp(zone: String) -> float:
 	var saved: Dictionary = _state().state["health"]
 	return clampf(float(saved.get(zone, max_hp(zone))), 0.0, max_hp(zone))
 
+# What the body obeys: vodka (#786) mutes the legs for a while. How hurt they really are: wound_level().
 func level(zone: String) -> Level:
+	return Level.HEALTHY if zone == "legs" and relieved() else wound_level(zone)
+
+func wound_level(zone: String) -> Level:
 	var share := hp(zone) / max_hp(zone)
 	if share <= float(_cfg["STATE"]["badAt"]):
 		return Level.HURT if zone == "legs" and splinted() else Level.BAD  # a splint (#785): as hurt, not bad
@@ -59,7 +63,69 @@ func _limp(key: String) -> float:
 
 # How much louder your footfalls are to a guard (player_stealth.gd).
 func noise_factor() -> float:
-	return _limp("noise")
+	return _limp("noise") * _drink_value("noise", 1.0)
+
+# ---- vodka (#786, data/health.json PAINKILLER) ----
+# Kept in the health dictionary ({left, hangover, drinks}): saved and per player like the HP.
+
+func _drink() -> Dictionary:
+	return (_state().state["health"] as Dictionary).get("vodka", {}) as Dictionary
+
+func drinks() -> int:
+	return int(_drink().get("drinks", 0))
+
+func relieved() -> bool:
+	return float(_drink().get("left", 0.0)) > 0.0
+
+func hungover() -> bool:
+	return float(_drink().get("hangover", 0.0)) > 0.0
+
+# A value by the number of drinks, only while the drink lasts.
+func _drink_value(key: String, sober: float) -> float:
+	if not relieved():
+		return sober
+	var list := _cfg["PAINKILLER"][key] as Array
+	return float(list[clampi(drinks(), 1, list.size()) - 1])
+
+func sway_deg() -> float:
+	return _drink_value("swayDeg", 0.0)
+
+func sway_dip_m() -> float:
+	return _drink_value("swayDipM", 0.0)
+
+func spread_deg() -> float:
+	return _drink_value("spreadDeg", 0.0)
+
+# How many times longer your breath takes to come back (player.gd): 30 % slower = 1 / 0.7.
+func breath_time_factor() -> float:
+	return 1.0 / (1.0 - float(_cfg["PAINKILLER"]["hangoverBreath"])) if hungover() else 1.0
+
+func _drink_tick(delta: float) -> void:
+	var v := _drink()
+	if v.is_empty():
+		return
+	if float(v.get("left", 0.0)) > 0.0:
+		v["left"] = maxf(0.0, float(v["left"]) - delta)
+		if float(v["left"]) == 0.0:
+			var list := _cfg["PAINKILLER"]["hangoverSeconds"] as Array
+			v["hangover"] = float(list[clampi(drinks(), 1, list.size()) - 1])
+			_state().save_game()
+	else:
+		v["hangover"] = float(v.get("hangover", 0.0)) - delta
+		if float(v["hangover"]) <= 0.0:
+			(_state().state["health"] as Dictionary).erase("vodka")
+			_state().save_game()
+
+func _can_painkiller(item: Dictionary) -> bool:
+	return not relieved() or drinks() < (_cfg[item["block"]]["spreadDeg"] as Array).size()
+
+func _apply_painkiller(item: Dictionary) -> String:
+	var more := relieved()   # a drink on top: no more relief, no more time, only more cost
+	var block: Dictionary = _cfg[item["block"]]
+	var left := float(_drink().get("left", 0.0)) if more else float(block["seconds"])
+	var count := mini(drinks() + 1, (block["spreadDeg"] as Array).size())
+	_state().state["health"]["vodka"] = {"left": left, "hangover": 0.0, "drinks": count}
+	return String(item["nothing" if more else "done"])
 
 # The jump's height is the share in the data; the take-off speed goes with its square root.
 func jump_speed_factor() -> float:
@@ -112,7 +178,7 @@ func hurt(zone: String, amount: float) -> void:
 	if hp("legs") <= 0.0 and hp("arms") <= 0.0:
 		_knock_out.call_deferred()  # after the physics step that hurt you has finished
 	else:
-		_say(String(_cfg["CAPTION"][told][level(told)]))
+		_say(String(_cfg["CAPTION"][told][wound_level(told)]))
 
 # Both zones gone (#765): you come to with a little of each back, and the raid (if you are in one) is over for you.
 func _knock_out() -> void:
@@ -120,6 +186,7 @@ func _knock_out() -> void:
 		return  # already handled
 	var wake: Dictionary = _cfg["KNOCKOUT"]["wake"]
 	var saved: Dictionary = _state().state["health"]
+	saved.erase("vodka")  # you lie there for hours
 	for zone: String in wake:
 		saved[zone] = float(wake[zone])
 	_state().save_game()
@@ -180,6 +247,7 @@ func _show_in_hand(id: String) -> void:
 		hands.hold_medicine(id)
 
 func _physics_process(delta: float) -> void:
+	_drink_tick(delta)
 	if using == "":
 		return
 	var player := get_parent() as Node3D
@@ -220,7 +288,7 @@ func _apply_heal(item: Dictionary) -> String:
 	return String(item["done"][zone])
 
 func _can_splint(_item: Dictionary) -> bool:
-	return level("legs") == Level.BAD  # a splint already on counts as hurt, so no second one
+	return wound_level("legs") == Level.BAD  # a splint already on counts as hurt, so no second one
 
 func _apply_splint(item: Dictionary) -> String:
 	heal("legs", float(item["heal"]))
@@ -234,6 +302,7 @@ func rest(minutes: float, long_from: float) -> String:
 	if minutes < long_from:
 		return ""
 	(_state().state["health"] as Dictionary).erase("splint")  # you take it off for the night
+	(_state().state["health"] as Dictionary).erase("vodka")  # and sleep the vodka off (#786)
 	var sleep: Dictionary = _cfg["SLEEP"]
 	var zones: Array = _cfg["ZONES"].keys()
 	zones.sort_custom(func(a: String, b: String) -> bool: return hp(a) / max_hp(a) < hp(b) / max_hp(b))

@@ -210,11 +210,22 @@ func release() -> Node3D:
 	if left != "":   # the last one gone: the next carried kind is already chosen
 		gs.state["throwKind"] = left
 	var stone := launch(camera, [player.get_rid()], f, player.global_position.y, kind)
+	var health: Node = player.get_node_or_null("Health")
+	if health != null:
+		stone.velocity = spread(stone.velocity, float(health.spread_deg()))  # an unsteady hand (vodka, #786)
 	player.get_parent().add_child(stone)
 	stone.global_position = stone.get_meta("start")
 	stone.reset_physics_interpolation()  # no streak from the origin on its first tick (#701)
 	thrown.emit(stone)
 	return stone
+
+# `v` turned off its line by a random angle of up to `deg` degrees, any way round, evenly over the cone.
+static func spread(v: Vector3, deg: float) -> Vector3:
+	if deg <= 0.0:
+		return v
+	var side := v.cross(Vector3.UP if absf(v.normalized().y) < 0.9 else Vector3.RIGHT).normalized()
+	side = side.rotated(v.normalized(), randf() * TAU)
+	return v.rotated(side, deg_to_rad(deg) * sqrt(randf()))
 
 # Makes the flying stone (not in the tree yet; its start is in meta "start"): from the camera, along where it looks, `f` 0..1 of the power.
 static func launch(cam: Camera3D, exclude: Array[RID], f: float, feet_y: float, what := "stone") -> ThrownStone:
