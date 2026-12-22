@@ -1,0 +1,7 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/hall_wall_photo.gdshader" id="1_sh"]
+
+; Workshops' service rooms, floor 2 (#606, #648). Pictures and numbers are set by scripts/depot6/depot6_hall_skin.gd from data/hall_photo.json.
+[resource]
+shader = ExtResource("1_sh")

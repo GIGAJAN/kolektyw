@@ -1,4 +1,4 @@
-# Wagon hall of depot 6 from the inside (#698): pictures and frame cost of its photo surfaces (needs a real window, NOT --headless):
+# Wagon hall (#698), loco hall and workshops (#648) of depot 6 from the inside: pictures and frame cost of its photo surfaces (needs a real window, NOT --headless):
 #   godot --path godot --resolution 1920x1080 -s res://tools/depot6_hall_shots.gd -- shots=<folder>/<prefix> [only=<view,view>]
 #   godot --path godot --resolution 1920x1080 -s res://tools/depot6_hall_shots.gd          (cost: two rounds per view, torch on)
 # Pictures: <prefix>_<view>.png with the picture settings of the game and the hand torch on; views in DARK also as <view>_dark.
@@ -17,9 +17,19 @@ const VIEWS := {
 	"column": [Vector3(-63.2, 1.7, 48.6), 160.0, 10.0],
 	"roof": [Vector3(-41.0, 1.7, 49.0), 100.0, 42.0],
 	"wall_long": [Vector3(-83.0, 1.7, 34.2), -66.0, 6.0],
+	"lok_track": [Vector3(-40.0, 1.7, 64.0), 90.0, -5.0],
+	"lok_wall_3m": [Vector3(-70.0, 1.7, 60.3), 0.0, 6.0],
+	"lok_pit": [Vector3(-60.0, 1.7, 65.2), 200.0, -35.0],
+	"war_wide": [Vector3(-46.0, 1.7, 80.0), 60.0, 0.0],
+	"war_columns": [Vector3(-60.0, 1.7, 80.0), 25.0, 10.0],
+	"war_back": [Vector3(-60.0, 1.7, 82.0), 180.0, 6.0],
+	"strip_0": [Vector3(-57.2, 1.7, 89.3), -135.0, -4.0],
+	"strip_door": [Vector3(-63.5, 1.7, 92.6), 0.0, -3.0],
+	"strip_1": [Vector3(-82.8, 5.2, 89.2), 130.0, -4.0],
+	"strip_2": [Vector3(-75.8, 8.7, 89.2), 118.0, -2.0],
 }
 const DARK := ["gate", "track"]
-const PERF := ["gate", "track", "wall_long"]
+const PERF := ["gate", "track", "wall_long", "lok_track", "war_wide", "strip_0", "strip_2"]
 const LENS := Vector3(0.12, -0.165, 0.0)  # where the hand holds the torch, from the eye
 const FRAMES := 200
 
@@ -89,7 +99,7 @@ func _aim(v: Array, torch: bool) -> void:
 	_scene.call("update_cells")
 
 func _perf() -> void:
-	print("%-9s | %5s | %8s | %8s | %6s" % ["view", "draws", "tris", "frame ms", "gpu ms"])
+	print("%-11s | %5s | %8s | %8s | %6s" % ["view", "draws", "tris", "frame ms", "gpu ms"])
 	for turn in 2:
 		for id: String in PERF:
 			_aim(VIEWS[id], true)
@@ -100,5 +110,5 @@ func _perf() -> void:
 			for i in FRAMES:
 				await process_frame
 				gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
-			print("%-9s | %5d | %8d | %8.2f | %6.2f" % [id, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			print("%-11s | %5d | %8d | %8.2f | %6.2f" % [id, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 				Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), (Time.get_ticks_usec() - t0) / 1000.0 / FRAMES, gpu / FRAMES])

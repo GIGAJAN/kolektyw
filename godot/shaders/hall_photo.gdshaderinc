@@ -11,6 +11,11 @@ uniform float far_calm = 3.0;   // how much coarser the picture is read far away
 uniform float far_from = 2.5;   // "far" starts at this many texels per screen pixel
 uniform float ragged = 0.22;    // how much the grain breaks up the edges
 
+// A floor of small rooms side by side along x (the service strip of the workshops, #606): each reads its own stains and its own wear.
+uniform int rooms = 0;          // 0 = one big hall
+uniform vec2 room_x[8];         // from, to (middle of the partitions)
+uniform vec4 room_wear[8];      // more dirt, damp, smoke, bare plaster than the numbers of the floor say
+
 varying vec3 at;
 varying vec3 n;
 
@@ -18,6 +23,15 @@ float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
 	q += dot(q, q.yzx + 33.33);
 	return fract((q.x + q.y) * q.z);
+}
+
+// Room of a point; asked a little in front of the face, so the two sides of a partition belong to two rooms.
+int room_at(float x) {
+	int r = 0;
+	for (int i = 1; i < rooms; i++) {
+		if (x > room_x[i].x) r = i;
+	}
+	return r;
 }
 
 vec2 turned(vec2 p) {
