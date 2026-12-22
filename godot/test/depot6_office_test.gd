@@ -74,6 +74,11 @@ func _run() -> void:
 	var off: Dictionary = _builder.office
 	_check(not off.is_empty(), "Depot6Office.build gave nothing")
 	_check(int(off.get("lamperia_quads", 0)) > 100, "too few lamperia quads: %s" % off.get("lamperia_quads"))
+	var bulbs := root.find_children("*", "SpotLight3D", true, false).filter(func(l: Node) -> bool: return l.has_meta("office"))  # the porter and the dispatcher have a light on
+	_check(bulbs.size() == 2, "office lights: %d, wanted 2" % bulbs.size())
+	for id: String in ["N1", "N2"]:
+		var rc: Array = (off["rooms"] as Array).filter(func(r: Dictionary) -> bool: return r["id"] == id)[0]["rect"]
+		_check(bulbs.any(func(l: SpotLight3D) -> bool: return l.shadow_enabled and l.global_position.y < 3.0 and l.global_position.x > rc[0] and l.global_position.x < rc[1] and l.global_position.z > rc[2] and l.global_position.z < rc[3]), "no light in room %s" % id)
 	_check(int(off.get("floor_quads", 0)) == 3 * (off["rooms"] as Array).size(), "floor quads %s, wanted 3 x %d rooms" % [off.get("floor_quads"), (off["rooms"] as Array).size()])
 	_test_partitions(off)
 	_test_layout(off)
