@@ -165,7 +165,7 @@ static func _run(zone: Depot6Zone, a: Vector2, b: Vector2, flush: bool, with_bed
 			_bed(zone, a, b, float(tc["bedWNarrow"] if narrow else tc["bedW"]), float(tc["bedTop"]), pit)
 	else:
 		y0 = float(tc["railY0"])
-		Depot6TrackMesh.of(zone).ballast(a, b, float(tc["ballastW"]), float(tc["ballastTop"]))
+		Depot6TrackMesh.of(zone).ballast(a, b, float(tc["ballastTop"]))
 	for sg in [1.0, -1.0]:
 		Depot6TrackMesh.of(zone).rail(a, b, sg * float(tc["gauge"]) / 2.0, float(tc["railW"]), y0, float(tc["railTop"]))
 

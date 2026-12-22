@@ -56,10 +56,12 @@ static func _col(c: Dictionary, u0: float, u1: float, v0: float, v1: float, y1: 
 
 # A chair at u centre uc, v centre vc. sit = +1: the sitter looks towards +v (back of the chair at the -v side).
 static func _chair(c: Dictionary, uc: float, vc: float, sit: float) -> void:
-	_b(c, uc - 0.04, uc + 0.04, vc - 0.04, vc + 0.04, 0.0, 0.42, "steel")
+	for su in [-0.18, 0.18]:  # four steel legs, the back pair goes on up as the posts of the backrest
+		_b(c, uc + su - 0.015, uc + su + 0.015, vc + sit * 0.18 - 0.015, vc + sit * 0.18 + 0.015, 0.0, 0.42, "steel")
+		_b(c, uc + su - 0.015, uc + su + 0.015, vc - sit * 0.225 - 0.015, vc - sit * 0.225 + 0.015, 0.0, 0.9, "steel")
 	_b(c, uc - 0.21, uc + 0.21, vc - 0.21, vc + 0.21, 0.42, 0.47, "wood")
-	var b0 := vc - sit * 0.21
-	_b(c, uc - 0.2, uc + 0.2, minf(b0, b0 - sit * 0.04), maxf(b0, b0 - sit * 0.04), 0.47, 0.9, "wood")
+	var b0 := vc - sit * 0.195
+	_b(c, uc - 0.2, uc + 0.2, b0 - 0.015, b0 + 0.015, 0.64, 0.9, "wood")
 
 # --- kinds --------------------------------------------------------------------------------------------------------
 
@@ -195,8 +197,8 @@ static func _rug(c: Dictionary, w: float, d: float) -> void:  # faded rug on the
 static func _planboard(c: Dictionary, w: float) -> void:  # plan of the works: coloured rectangles, no text
 	_b(c, 0.0, w, 0.0, 0.05, 1.2, 2.4, "woodDark")
 	_b(c, 0.05, w - 0.05, 0.05, 0.06, 1.25, 2.35, "paper")
-	var rects := [[0.15, 0.9, 1.9, 2.25, "yellow"], [1.05, 1.5, 1.6, 2.25, "locoGreen"], [1.65, 2.05, 1.9, 2.25, "wagon"],
-		[0.15, 0.6, 1.35, 1.75, "brickLight"], [0.75, 1.3, 1.3, 1.5, "guard"], [1.45, 2.05, 1.3, 1.7, "locoGreen"]]
+	var rects := [[0.15, 0.9, 1.9, 2.25, "yellow"], [1.05, 1.5, 1.6, 2.25, "flat:LOCO_GREEN"], [1.65, 2.05, 1.9, 2.25, "flat:OXIDE_RED"],
+		[0.15, 0.6, 1.35, 1.75, "brickLight"], [0.75, 1.3, 1.3, 1.5, "guard"], [1.45, 2.05, 1.3, 1.7, "flat:LOCO_GREEN"]]
 	for r in rects:
 		_b(c, minf(float(r[0]) * w / 2.2, w - 0.1), minf(float(r[1]) * w / 2.2, w - 0.06), 0.06, 0.066, float(r[2]), float(r[3]), String(r[4]))
 

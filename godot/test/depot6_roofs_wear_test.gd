@@ -39,7 +39,7 @@ func _run() -> void:
 			var kind := "rust" if (m as ShaderMaterial).get_shader_parameter("rust_roof") == 1.0 else "tar"
 			seen[kind] = true
 			tris[kind] = int(tris.get(kind, 0)) + int(mi.get_meta("tris", 0))
-		elif m is Material and Depot6Merge.material("js:js_rust") == m:
+		elif m == Depot6PropPhoto.material():  # everyday RUST is photo metal since #896
 			rust_other += 1
 	_check(seen.has("tar") and seen.has("rust"), "both a tar and a rusty roof should exist: %s" % [seen.keys()])
 	for kind in ["tar", "rust"]:
@@ -47,7 +47,7 @@ func _run() -> void:
 		for prm in sm.shader.get_shader_uniform_list():  # only the stack of photo pictures (#714)
 			_check(prm["type"] != TYPE_OBJECT or prm["name"] == "pics", "roof shader has a texture input: %s" % prm["name"])
 		_check(sm.get_shader_parameter("rust_roof") == (1.0 if kind == "rust" else 0.0), "%s flag" % kind)
-	_check(not _is_roof(Depot6Merge.material("js:js_rust")), "drums/wagons in RUST must not get the roof shader")
+	_check(String(Depot6PropPhoto.depot()["RUST"]).begins_with("prop:") and not _is_roof(Depot6PropPhoto.material()), "drums/tanks in RUST must not get the roof shader")
 	_check(rust_other > 0, "something other than a roof should still use RUST (%d)" % rust_other)
 	_check(not _is_roof(Depot6Merge.material("js:js_tar")), "plain TAR must not get the roof shader")
 	if _fails.is_empty():
