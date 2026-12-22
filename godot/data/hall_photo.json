@@ -1,5 +1,5 @@
 {
-  "_comment": "Photo surfaces inside the wagon hall (#698), the loco hall and the workshops (#648): scripts/depot6/depot6_hall_skin.gd + shaders/hall_*_photo.gdshader, pictures from tools/bake_photo_hall.py. halls = the rooms: id = its materials layers/<id>_*.tres, host = its id in buildings and tracks, rect = x0, x1, z0, z1, ownRoof = false: the roof belongs to another hall's strip, columnRows = z of its lines of columns (the line between the loco hall and the workshops belongs to the loco hall), doorEdges = the brick edges of doors in the end walls are plastered too, well = a stair down that wears the pit surface, strip = the rooms behind the workshops, cutZ = the middle of the wall to the rooms behind it (floor and end walls are cut there); any number below can be overruled inside a hall. aside = metres by which a room reads its stains further on, so no two rooms wear the same ones. from = which of the hall's old materials each surface replaces. Every other key is a number of that surface's shader (its comments say what each does).",
+  "_comment": "Photo surfaces inside the wagon hall (#698), the loco hall and the workshops (#648): scripts/depot6/depot6_hall_skin.gd + shaders/hall_*_photo.gdshader, pictures from tools/bake_photo_hall.py. halls = the rooms: id = its materials layers/<id>_*.tres, host = its id in buildings and tracks, rect = x0, x1, z0, z1, ownRoof = false: the roof belongs to another hall's strip, columnRows = z of its lines of columns (the line between the loco hall and the workshops belongs to the loco hall), doorEdges = the brick edges of doors in the end walls are plastered too, well = a stair down that wears the pit surface, strip = the rooms behind the workshops, back = the rooms between the wagon hall and the loco hall (#897), cutZ = the middle of the wall to the rooms behind it (floor and end walls are cut there); any number below can be overruled inside a hall. aside = metres by which a room reads its stains further on, so no two rooms wear the same ones. from = which of the hall's old materials each surface replaces. Every other key is a number of that surface's shader (its comments say what each does).",
   "halls": [
     { "id": "hall", "host": "halaWag", "rect": [-88, -34, 31.5, 52.3], "ownRoof": true, "columnRows": [52.3] },
     { "id": "lok", "host": "halaLok", "rect": [-88, -34, 57.2, 73.2], "doorEdges": true, "ownRoof": false, "columnRows": [57.2, 73.2],
@@ -29,6 +29,21 @@
     },
     "sheet": 0.24,
     "furniture": { "STEEL_DARK": "post", "ALUMINIUM": "post", "RUST": "post", "GUARD_GREEN": "locker", "GUARD_GREEN_DARK": "locker", "WOOD": "wood", "VARNISH_LIGHT": "wood", "VARNISH": "woodDark", "WOOD_DARK": "woodDark", "PAPER": "paper" }
+  },
+  "back": {
+    "_comment": "The back rooms between the wagon hall and the loco hall (#897, scripts/depot6/depot6_back_skin.gd): a corridor and seven rooms, shape from halls/tyly/buildings.json BACK. rooms = x from, x to, then how a room differs: dirt, damp, smoke, bare plaster (eight rows, from west to east: rooms 1 2 3 4, the second passage, rooms 5 6 7; the first passage belongs to the corridor). corridor = numbers in which it differs. track_half = half the width of a cast bay: joints fall under the partition along the corridor.",
+    "from": { "wall": ["js:js_silicate"], "shell": ["js:js_brick_red", "layer:hall_wall"], "floor": ["js:js_concrete"], "ceil": ["js:js_concrete"] },
+    "wall": { "top": 4.0, "aside": 911.7, "edge_h": 1.5, "peel": 0.26, "fallen": 0.03, "soot_from": 0.55, "damp_h": 0.5, "streaks": 0.5 },
+    "floor": { "aside": 859.3, "worn": -0.2, "bay": 2.1, "track_half": 0.8, "gate_mud": 0.0, "blots": 0.45, "patches": 0.5, "dry_edge": 0.4 },
+    "ceil": { "aside": 97.5, "slab": 1.5, "leaks": 0.7, "smoke": 1.0 },
+    "corridor": {
+      "wall": { "aside": 1033.1 },
+      "floor": { "aside": 983.9, "worn": 0.1, "bay": 2.6, "track_half": 0.85 }
+    },
+    "rooms": [
+      [-88, -81, 0.4, 0.2, 0.1, 0.03], [-81, -76, 0.1, 0.9, 0.0, 0.08], [-74, -65, 0.2, 0.1, 0.3, 0.02], [-65, -58, 0.0, 0.3, -0.2, 0.06],
+      [-58, -56, 0.4, 0.0, 0.1, 0.0], [-56, -49, 0.5, 0.1, 0.5, 0.0], [-49, -44, 0.1, 0.6, -0.1, 0.07], [-44, -34, 0.4, 0.4, 0.1, 0.04]
+    ]
   },
   "wallBand": 0.6,
   "columnHalf": 0.3,
