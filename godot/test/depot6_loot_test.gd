@@ -134,7 +134,13 @@ func _run() -> void:
 			n2 += 1
 	_check(n2 == 0, "a torn cable came back")
 	_check(_spots(b2).size() == cables.size() + loose.size() - 1, "wrong number of spots on the second visit")
+	# picking a stone must not take a workshop's piece with it (#890: both lists used s1..s8)
+	b2.get_node("Stones").get_child(2)._on_used()
 	b2.queue_free()
+	await process_frame
+	var b3 := await _load()
+	_check(_spots(b3).any(func(n: Node) -> bool: return n.get("spot_id") == "s3"), "picking stone 3 took the workshop piece s3 with it")
+	b3.queue_free()
 	DirAccess.remove_absolute("user://save.json")
 	if _fails.is_empty():
 		print("DEPOT6 LOOT OK")

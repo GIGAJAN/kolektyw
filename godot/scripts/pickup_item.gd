@@ -69,6 +69,10 @@ func _ready() -> void:
 			mat = SausageScript.material()
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.036
+		"rod":  # a sausage lying on its bend: the same model as the thrown one (#890)
+			mesh.mesh = SausageScript.build_mesh()
+			mat = SausageScript.material()
+			half_h = float(Throwing.spec("sausage")["radius"])
 		_:  # medal: a small disc
 			var d := CylinderMesh.new()
 			d.top_radius = 0.07
