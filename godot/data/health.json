@@ -33,6 +33,21 @@
     "dressing": { "effect": "heal", "heal": 35, "useSeconds": 7.0, "priceRub": 40, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Nic ci nie jest", "done": { "legs": "Opatrzyłeś nogę", "arms": "Opatrzyłeś rękę" } },
     "splint": { "effect": "splint", "heal": 10, "useSeconds": 10.0, "priceRub": 25, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Łubki nic tu nie dadzą", "done": "Założyłeś łubki" }
   },
+  "FELDSHER": {
+    "_comment": "The nurse on the cellar phone (#788, phone_calls.gd): rubPerHp for every missing HP point of legs and arms, never under minRub or over maxRub (maxAfterKnockout while the health flag knockedOut is set). %d in a line is the price.",
+    "rubPerHp": 2,
+    "minRub": 30,
+    "maxRub": 200,
+    "maxAfterKnockout": 150,
+    "lines": {
+      "legs": "Felczerka: \"Noga. %d rubli. Przyjść?\"",
+      "arms": "Felczerka: \"Ręce. %d rubli. Przyjść?\"",
+      "both": "Felczerka: \"Noga i ręce. %d rubli. Przyjść?\"",
+      "poor": "Felczerka: \"%d rubli. Bez pieniędzy nie przyjdę.\"",
+      "nothing": "Felczerka: \"Nic panu nie jest. Nie ma czego leczyć.\"",
+      "done": "Felczerka: \"Gotowe. Dziś się nie forsować.\""
+    }
+  },
   "KNOCKOUT": {
     "_comment": "Both zones at 0 (#765, knockout.gd, raid_run.gd knocked_out): you go home. wake: the HP you come back with (a sleep mends the rest). bagWeightShare: the heaviest pieces stay behind until this share of the bag's weight is gone. wakeHour: you wake at this hour, but never sooner than minMinutes. In a joint raid the clock is not moved (the others are still in it). sinkToM: how high above the floor the eyes end up; rollDeg: how far the head tips over (off with the camera tilt setting).",
     "wake": { "legs": 15, "arms": 10 },

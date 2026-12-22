@@ -273,3 +273,23 @@ func _process(delta: float) -> void:
 	elif not low and _breath != null:
 		_breath.queue_free()
 		_breath = null
+
+# ---- the feldsher (#788, phone_calls.gd) ----
+
+func missing_hp() -> float:
+	return max_hp("legs") - hp("legs") + max_hp("arms") - hp("arms")
+
+# Read for her lower price ceiling; her visit clears it.
+func after_knockout() -> bool:
+	return bool((_state().state["health"] as Dictionary).get("knockedOut", false))
+
+# Both zones full, the splint off, the vodka out of you. The caller saves.
+func heal_all() -> void:
+	for zone: String in _cfg["ZONES"]:
+		heal(zone, max_hp(zone))
+	_clear_ailments()
+
+# By name, so this does not depend on the code that sets them (#786 was built alongside).
+func _clear_ailments() -> void:
+	for key: String in ["splint", "knockedOut", "vodka", "drunk", "hangover", "painkiller"]:
+		(_state().state["health"] as Dictionary).erase(key)
