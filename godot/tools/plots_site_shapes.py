@@ -452,7 +452,7 @@ def stead(S, cfg):
                     rgb = mix(rgb, "RUST", ss(0.085, 0.02, np.hypot(c.u - u, c.v - v) + 0.05 * (c.n(0.05, 241) - 0.5)) * 0.75)
                     rgb = mix(rgb, "COAL", c.disc(u, v, 0.018))
             return mix(rgb, "MUD", ss(0.07, 0.0, c.edge + 0.12 * (c.n(0.09, 242, 3) - 0.35)) * 0.8)
-        S.box((0, 0.01, 0), (0.62, 0.17, 0.60), "concrete", rot=(r.normal(0, 1), 0, r.normal(0, 1)), j=0.022, skip="-y", decal=bolts, dens=1.2, gain=1.7, dirt=0.35, damp=0.3)
+        S.box((0, 0.01, 0), (0.62, 0.17, 0.60), "concrete", rot=(r.normal(0, 1), 0, r.normal(0, 1)), j=0.022, skip="-y", decal=bolts, dens=1.2, gain=1.12, dirt=0.5, damp=0.5)
         for x, z in ((-0.18, -0.17), (0.18, 0.17)) if i else ((-0.18, 0.16),):
             S.tube([(x, 0.08, z), (x + r.normal(0, 0.015), 0.17, z)], 0.011, 5, "metal", amount=0.9)
 
