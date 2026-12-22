@@ -12,9 +12,9 @@ extends Node3D
 const MODEL := "res://props/fp_arms/arms_rig.glb"
 const TEXTURE := "res://props/fp_arms/arms_grimy.png"
 const TORCH_SCENE := preload("res://scenes/torch.tscn")
+const ThrowHand := preload("res://scripts/fp_throw_hand.gd")
 const PoseScript := preload("res://scripts/fp_arms_pose.gd")
 const SackItems := preload("res://scripts/bag_sack_items.gd")
-const ThrowHand := preload("res://scripts/fp_throw_hand.gd")
 const MEDICINE_AT := Vector3(-0.07, -0.13, -0.36)  # in view: lower middle, a little left of the torch hand
 const TORCH_CLIP := "guard_idle"
 const TORCH_TIME := 1.0           # seconds into the clip: the fist we freeze
@@ -40,6 +40,7 @@ var _pose: SkeletonModifier3D
 var _att: BoneAttachment3D
 var _socket: Marker3D                     # on the hand bone: where the torch's Grip marker goes (the palm)
 var _torch: Node3D
+var _throw_hand: ThrowHand                # the free hand with the sausage (#324)
 var print_fit := false             # true: print what the fist measurement found (tools, tests)
 var _hand_bone := -1
 var _cam_bone := -1
@@ -60,7 +61,6 @@ var shake := Vector2.ZERO                 # what is applied now, degrees (x yaw,
 var _medicine: MeshInstance3D = null      # what you are applying (#771)
 var _medicine_id := ""
 var _medicine_age := 0.0
-var _throw_hand: ThrowHand                # the free hand with the sausage (#324)
 
 func _ready() -> void:
 	_model = (load(MODEL) as PackedScene).instantiate() as Node3D
