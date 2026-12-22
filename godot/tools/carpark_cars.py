@@ -44,11 +44,11 @@ def pipe(c, x, y, z, tag, **_):
         rgb = kit.rust(c, 0.06)
         return mix(rgb, "COAL", ss(0.6, 0.8, c.n(0.07, 204, 3)) * 0.5)
     t = 0.60 + 0.55 * (c.n(0.08, 205, 3) - 0.5) + 0.2 * (c.fine - 0.5)
-    rgb = ramp(t, ["CINDER", "LEAD_GREY", "FENCE_GREY", "SILICATE", "ALUMINIUM"])
+    rgb = ramp(t, ["TAR", "CINDER", "LEAD_GREY", "FENCE_GREY", "SILICATE"])
     e = np.minimum(z - CAT[0], CAT[1] - z)
-    rgb = mix(rgb, kit.rust(c, 0.12), ss(0.10, 0.02, e + 0.06 * (c.n(0.04, 206, 3) - 0.5)) * 0.9)       # the cones and welds rust first
+    rgb = mix(rgb, kit.rust(c, 0.12), ss(0.13, 0.03, e + 0.06 * (c.n(0.04, 206, 3) - 0.5)) * 0.9)       # the cones and welds rust first
     rgb = mix(rgb, "RUST_BRIGHT", ss(0.62, 0.78, c.n(0.06, 207, 3)) * 0.7)
-    rgb = mix(rgb, "COAL", (np.abs(y - 0.098) < 0.006) * 0.75)                                            # the seam where its two halves meet
+    rgb = mix(rgb, "COAL", (np.abs(y - 0.066) < 0.006) * 0.75)                                            # the seam where its two halves meet
     for q in (CAT[0] + 0.15, (CAT[0] + CAT[1]) / 2, CAT[1] - 0.15):                                       # pressed ribs
         rgb = mix(rgb, "TAR", ss(0.010, 0.003, np.abs(z - q)) * 0.7)
     return rgb
@@ -194,15 +194,15 @@ class Estate(Parked):
     def underside(self):
         """Seen from a crouch beside the front wheel: the exhaust hangs on the side of the lamp, a hand's width inside the sill."""
         self.skin([[(0.1, 0.222, 3.2), (0.8, 0.236, 3.2), (1.5, 0.222, 3.2)], [(0.1, 0.222, 1.6), (0.8, 0.25, 1.6), (1.5, 0.222, 1.6)], [(0.1, 0.222, 0.12), (0.8, 0.236, 0.12), (1.5, 0.222, 0.12)]], (0, -1, 0), "under", 0.55)
-        x = 1.28
-        self.pipe([(x - 0.24, 0.25, 2.86), (x - 0.05, 0.14, 2.62), (x, 0.095, CAT[1] - 0.02)], [0.026] * 3, 7, "pipe")
+        x = 1.21
+        self.pipe([(x - 0.24, 0.25, 2.86), (x - 0.05, 0.14, 2.62), (x, 0.064, CAT[1] - 0.02)], [0.026] * 3, 7, "pipe")
         a, b = CAT
-        self.pipe([(x, 0.098, b), (x, 0.098, b - 0.07), (x, 0.098, b - 0.09), (x, 0.098, a + 0.09), (x, 0.098, a + 0.07), (x, 0.098, a)], [0.030, 0.094, 0.102, 0.102, 0.094, 0.030], 10, "cat", 2.0, (1.0, 0.78))
-        self.pipe([(x, 0.095, a + 0.02), (x - 0.02, 0.135, 1.62), (x - 0.05, 0.14, 1.32)], [0.024] * 3, 7, "pipe")
+        self.pipe([(x, 0.066, b), (x, 0.066, b - 0.07), (x, 0.066, b - 0.09), (x, 0.066, a + 0.09), (x, 0.066, a + 0.07), (x, 0.066, a)], [0.030, 0.094, 0.102, 0.102, 0.094, 0.030], 10, "cat", 2.0, (1.0, 0.78))
+        self.pipe([(x, 0.064, a + 0.02), (x - 0.02, 0.135, 1.62), (x - 0.05, 0.14, 1.32)], [0.024] * 3, 7, "pipe")
         self.pipe([(x - 0.05, 0.14, 1.34), (x - 0.05, 0.14, 1.31), (x - 0.06, 0.14, 0.98), (x - 0.06, 0.14, 0.95)], [0.03, 0.078, 0.078, 0.03], 8, "pipe", 1.2, (1.15, 0.85))
         self.pipe([(x - 0.06, 0.14, 0.97), (x - 0.02, 0.19, 0.62), (x + 0.05, 0.17, 0.30), (x + 0.06, 0.165, -0.02)], [0.02] * 4, 6, "pipe")
         for z, d in ((CAT[1] + 0.05, 0.012), (CAT[0] - 0.05, 0.012)):                                      # flanges with their bolts
-            self.pipe([(x, 0.096, z + d), (x, 0.096, z - d)], [0.045, 0.045], 6, "pipe")
+            self.pipe([(x, 0.064, z + d), (x, 0.064, z - d)], [0.045, 0.045], 6, "pipe")
         self.pipe([(0.2, 0.15, 0.62), (0.68, 0.15, 0.62), (0.8, 0.15, 0.62), (0.92, 0.15, 0.62), (1.4, 0.15, 0.62)], [0.03, 0.035, 0.085, 0.035, 0.03], 7, "drum", 0.8)     # rear axle
         self.pipe([(0.22, 0.17, 2.74), (1.38, 0.17, 2.74)], [0.032, 0.032], 5, "drum", 0.8)
         self.pipe([(0.8, 0.15, 0.70), (0.8, 0.185, 2.2)], [0.03, 0.03], 6, "drum", 0.7)
