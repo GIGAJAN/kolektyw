@@ -2,6 +2,7 @@
 #   Hold the key "throw" (data/controls.json, Q): a stone appears in your hand and is drawn back; the longer you hold, the farther
 #   it will fly (THROW.minRange .. maxRange, ~15 m). Let go: the stone leaves your hand in an arc along where you look
 #   (thrown_stone.gd). A stone is taken from the bag (item "stone", items.json); no stone, nothing to hold.
+#   The key "sausage" (G) does the same with a sausage from the bag (#324, thrown_sausage.gd): same aim, the dog runs to it.
 #   Where it lands it makes a noise: Throwing.make_noise() asks every guard (group "guard") to hear_point() it; only the host's
 #   guard brains act on it (GuardBrain.is_authority). Numbers: data/throwing.json. Test: test/throwing_test.gd.
 # MULTIPLAYER (not built yet in the project): a client's stone would need to tell the host where it landed; for now the thrower's
@@ -12,22 +13,28 @@ extends Node
 const GameData := preload("res://scripts/game_data.gd")
 const HANDS_LAYER := 1 << 19   # render layer 20: only the hands camera sees it (same value as player.gd)
 const ThrownStoneScript := preload("res://scripts/thrown_stone.gd")
+const ThrownSausageScript := preload("res://scripts/thrown_sausage.gd")
+const KEYS := {"stone": "throw", "sausage": "sausage"}   # what is held -> its input action
 
 signal thrown(stone: Node3D)
 
 var player: CharacterBody3D
 var camera: Camera3D
 var holding := false
+var kind := "stone"    # what is (or was last) in the hand: a KEYS entry
 var charge := 0.0      # seconds held
 var cfg: Dictionary
 var _hand: MeshInstance3D
+var _sausage_hand: MeshInstance3D
 var _wait_release := false   # the key was already down when a stone became available: ignore it until it is let go
 
 func setup(p: CharacterBody3D, cam: Camera3D) -> void:
 	player = p
 	camera = cam
-	if _hand != null and _hand.get_parent() == null and camera != null:   # set up after _ready (the tests do)
-		camera.add_child(_hand)
+	if camera != null:   # set up after _ready (the tests do)
+		for h in [_hand, _sausage_hand]:
+			if h != null and h.get_parent() == null:
+				camera.add_child(h)
 
 func _ready() -> void:
 	cfg = GameData.load_data("throwing")["THROW"] as Dictionary
@@ -49,20 +56,35 @@ func _ready() -> void:
 	_hand.layers = HANDS_LAYER
 	if camera != null:
 		camera.add_child(_hand)   # the hands camera copies the main camera's transform, so it sits in view at the same spot
+	var sc: Dictionary = GameData.load_data("throwing")["SAUSAGE"]
+	_sausage_hand = MeshInstance3D.new()
+	_sausage_hand.mesh = ThrownSausageScript.build_mesh()
+	_sausage_hand.material_override = ThrownSausageScript.material()
+	_sausage_hand.scale = Vector3.ONE * float(sc["handScale"])
+	_sausage_hand.rotation = Vector3(0.0, 0.4, 0.9)   # held by one end, leaning across the view
+	_sausage_hand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sausage_hand.visible = false
+	_sausage_hand.layers = HANDS_LAYER
+	if camera != null:
+		camera.add_child(_sausage_hand)
 
 func _process(delta: float) -> void:
-	var key := InputMap.has_action("throw") and Input.is_action_pressed("throw")
-	if not key:
+	var down := {}
+	for k in KEYS:
+		down[k] = InputMap.has_action(KEYS[k]) and Input.is_action_pressed(KEYS[k])
+	if not down.values().has(true):
 		_wait_release = false
 	if holding:
 		charge += delta
 		_place_hand()
-		if not key:
+		if not down[kind]:
 			release()
 		elif not _can_throw():
 			cancel()
-	elif key and not _wait_release and _can_throw():
-		begin()
+	elif not _wait_release and _can_throw():
+		for k in KEYS:
+			if down[k] and begin(k):
+				break
 
 # Not while a menu or the bag has the mouse, not on a ladder.
 func _can_throw() -> bool:
@@ -73,19 +95,31 @@ func _can_throw() -> bool:
 	return player.get("ladder_active") != true and player.get("hands_free") != false
 
 func stone_count() -> int:
+	return count_of("stone")
+
+func count_of(what: String) -> int:
 	var n := 0
+	var item := _item_of(what)
 	for id in get_node("/root/GameState").state["bag"]:
-		if String(id) == String(cfg["item"]):
+		if String(id) == item:
 			n += 1
 	return n
 
-# Starts the wind-up. False if there is no stone in the bag or you are already winding up.
-func begin() -> bool:
-	if holding or stone_count() == 0 or (player != null and player.get("hands_free") == false):
+func _item_of(what: String) -> String:
+	return String(GameData.load_data("throwing")["SAUSAGE"]["item"] if what == "sausage" else cfg["item"])
+
+# The thing in view for what is held.
+func _held() -> MeshInstance3D:
+	return _sausage_hand if kind == "sausage" else _hand
+
+# Starts the wind-up. False if there is none of `what` in the bag or you are already winding up.
+func begin(what := "stone") -> bool:
+	if holding or count_of(what) == 0 or (player != null and player.get("hands_free") == false):
 		return false
+	kind = what
 	holding = true
 	charge = 0.0
-	_hand.visible = true
+	_held().visible = true
 	_place_hand()
 	return true
 
@@ -96,28 +130,29 @@ func power() -> float:
 func cancel() -> void:
 	holding = false
 	charge = 0.0
-	_hand.visible = false
+	_held().visible = false
 	_wait_release = true
 
-# Lets go: takes the stone out of the bag and sends it flying. Returns the stone (null if nothing was thrown).
+# Lets go: takes the held thing out of the bag and sends it flying. Returns it (null if nothing was thrown).
 func release() -> Node3D:
 	if not holding:
 		return null
 	var f := power()
 	holding = false
 	charge = 0.0
-	_hand.visible = false
+	_held().visible = false
 	var gs := get_node("/root/GameState")
 	var bag: Array = gs.state["bag"]
 	var idx := -1
 	for i in bag.size():
-		if String(bag[i]) == String(cfg["item"]):
+		if String(bag[i]) == _item_of(kind):
 			idx = i
 			break
 	if idx < 0:
 		return null
 	gs.bag_remove_at(idx)
-	var stone := launch(camera, [player.get_rid()], f, player.global_position.y)
+	var proj: ThrownStone = ThrownSausageScript.new() if kind == "sausage" else null
+	var stone := launch(camera, [player.get_rid()], f, player.global_position.y, proj)
 	player.get_parent().add_child(stone)
 	stone.global_position = stone.get_meta("start")
 	stone.reset_physics_interpolation()  # no streak from the origin on its first tick (#701)
@@ -125,7 +160,7 @@ func release() -> Node3D:
 	return stone
 
 # Makes the flying stone (not in the tree yet; its start is in meta "start"): from the camera, along where it looks, `f` 0..1 of the power.
-static func launch(cam: Camera3D, exclude: Array[RID], f: float, feet_y: float) -> ThrownStone:
+static func launch(cam: Camera3D, exclude: Array[RID], f: float, feet_y: float, proj: ThrownStone = null) -> ThrownStone:
 	var c: Dictionary = GameData.load_data("throwing")["THROW"]
 	var fwd := -cam.global_transform.basis.z
 	var flat := Vector3(fwd.x, 0.0, fwd.z)
@@ -138,7 +173,7 @@ static func launch(cam: Camera3D, exclude: Array[RID], f: float, feet_y: float) 
 	var start := cam.global_position + flat * float(c["spawnForward"]) + right * float(c["spawnRight"]) - Vector3.UP * float(c["spawnDown"])
 	var rng := lerpf(float(c["minRange"]), float(c["maxRange"]), f)
 	var v := speed_for(rng, elev, start.y - feet_y, float(c["gravity"]))
-	var s: ThrownStone = ThrownStoneScript.new()
+	var s: ThrownStone = proj if proj != null else ThrownStoneScript.new()
 	s.velocity = (flat * cos(elev) + Vector3.UP * sin(elev)) * v
 	s.exclude = exclude
 	s.set_meta("start", start)
@@ -163,7 +198,7 @@ func _place_hand() -> void:
 	var rest := cfg["handRest"] as Array
 	var wound := cfg["handWound"] as Array
 	var k := power()
-	_hand.position = Vector3(lerpf(float(rest[0]), float(wound[0]), k), lerpf(float(rest[1]), float(wound[1]), k), lerpf(float(rest[2]), float(wound[2]), k))
+	_held().position = Vector3(lerpf(float(rest[0]), float(wound[0]), k), lerpf(float(rest[1]), float(wound[1]), k), lerpf(float(rest[2]), float(wound[2]), k))
 
 # ---- where it lands: floor and noise ----------------------------------------------------------------------------
 
