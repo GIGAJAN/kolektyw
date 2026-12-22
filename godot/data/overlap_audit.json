@@ -1,0 +1,41 @@
+{
+ "_why": "Rules of tools/overlap_audit.gd (#653). Hand-written. Patterns match the object label '<node path> [material]#<island>' (only * and ? are wildcards); 'map' limits a rule to one map.",
+ "min_depth_cm": 2.0,
+ "flat_cm": 1.5,
+ "_why_flat": "Thinner than this = sticker, stain, poster, sign lying on a surface.",
+ "sample_step_cm": 10.0,
+ "max_samples": 1500,
+ "pair_time_ms": 1500,
+ "max_solid_triangles": 20000,
+ "skip_nodes": [],
+ "band": {"max_proud_cm": 10.0, "max_off_centre_cm": 2.0, "_why": "Hoops, straps and rims round barrels, tanks, tank wagons and skips are made to cut into the body."},
+ "ignore": [
+  {"map": "depot", "pattern": "Look/tracks/* [m9_3a3d36]#*", "_why": "Ballast bed: it is the ground under the track."},
+  {"map": "depot6", "pattern": "tracks/* [ground_wear]#*", "_why": "Ballast and ground strips under the tracks."},
+  {"map": "depot6", "pattern": "ground/*", "_why": "Ground, roads and grass patches."}
+ ],
+ "soft": [
+  {"map": "depot", "pattern": "Look/Mesh* [m130_ffffff]#*", "_why": "Bush blobs."},
+  {"map": "depot", "pattern": "Look/graveyard/Mesh777 *", "_why": "Tall grass and weeds in the wagon graveyard."},
+  {"map": "depot", "pattern": "Look/graveyard/Mesh778 *", "_why": "Weeds in the wagon graveyard."},
+  {"map": "depot", "pattern": "Look/graveyard/Mesh775 *", "_why": "Bush blobs of the wagon graveyard."},
+  {"map": "depot", "pattern": "Look/graveyard/Mesh776 *", "_why": "Bush blobs of the wagon graveyard."},
+  {"map": "depot6", "pattern": "trees/*", "_why": "Groves: trunks and leaf blobs."},
+  {"map": "depot6", "pattern": "old/* [#ffffff]#*", "_why": "Grass and bushes of the wagon graveyard."}
+ ],
+ "allowed_pairs": [
+  {"map": "courtyard", "a": "Look/Group1/Mesh1? [m26_6d6b63]#*", "b": "Look/Group1/Mesh1? [m26_6d6b63]#*", "_why": "The four blocks closing the yard overlap at the corners, outside the playable side."},
+  {"map": "courtyard", "a": "Look/Group1/*Mesh* [m37_3e3022]#*", "b": "Look/Group1/*Mesh* [m37_3e3022]#*", "_why": "Branches grow out of their tree trunks."},
+  {"map": "depot6", "a": "cell_hale/* [OXIDE_RED]#*", "b": "cell_hale/* [LOCO_GREEN]#*", "_why": "The two paint colours of the VL10 body: parts of one locomotive."}
+ ],
+ "same_object": [
+  {"map": "depot", "pattern": "Look/tracks/*", "levels": 2, "_why": "Rails, fastenings and sleepers are sunk into each other on purpose."},
+  {"map": "depot6", "pattern": "tracks/*", "levels": 1, "_why": "Rails, fastenings and sleepers."},
+  {"map": "depot6", "pattern": "Ladders/*", "levels": 0, "same_mesh": true, "_why": "Rungs go into the ladder rails."},
+  {"map": "depot6", "pattern": "* [js_steel_dark]#*", "levels": 0, "same_mesh": true, "_why": "Welded steelwork (roof trusses, railings, frames) merged into one mesh: joints pass through each other."},
+  {"map": "depot6", "pattern": "Old_dworzec/*", "levels": 0, "same_mesh": true, "_why": "One exported building model: frames and trim are set into its own walls."},
+  {"map": "depot6", "pattern": "Old_nastawnia/*", "levels": 0, "same_mesh": true, "_why": "One exported building model."},
+  {"map": "depot6", "pattern": "Old_magazyn/*", "levels": 0, "same_mesh": true, "_why": "One exported building model (timber frame)."},
+  {"map": "depot6", "pattern": "Old_wieza/*", "levels": 0, "same_mesh": true, "_why": "One exported model (water tower)."}
+ ]
+}
