@@ -25,6 +25,7 @@ func _initialize() -> void:
 		places.current = "cellar"
 	_gs = root.get_node("GameState")
 	_gs.reset_state()
+	_gs.state["inventory"] = []  # a new game has sausages in it (#324, sausage_test)
 	_items = (load("res://scripts/game_data.gd") as GDScript).load_data("items")["ITEMS"]
 	_place = (load("res://scenes/places/cellar.tscn") as PackedScene).instantiate()
 	root.add_child(_place)
@@ -151,6 +152,7 @@ func _second_part(stash: Node, stove: Node) -> bool:
 	if not _gs.save_game():
 		return _fail("save_game failed")
 	_gs.reset_state()
+	_gs.state["inventory"] = []  # a new game has sausages in it (#324, sausage_test)
 	if not _gs.load_game():
 		return _fail("load_game failed")
 	if absf(float(_gs.state["metals"].get("copper_burnt", 0.0)) - want_copper) > 1e-6 or _gs.count_item("medal") != 1:

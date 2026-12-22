@@ -4,6 +4,10 @@
       "shape": "rock",
       "skin": "#5f5d56"
     },
+    "sausage": {
+      "shape": "rod",
+      "skin": "#8a4232"
+    },
     "extension_cord": {
       "shape": "coil",
       "skin": "#d9792b",
@@ -109,6 +113,10 @@
   },
   "ITEM_SIZE": {
     "stone": [
+      1,
+      1
+    ],
+    "sausage": [
       1,
       1
     ],
