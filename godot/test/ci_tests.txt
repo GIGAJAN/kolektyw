@@ -35,6 +35,7 @@ res://test/fall_health_test.gd --fixed-fps 60 | FALL HEALTH OK | all
 res://test/bandage_test.gd --fixed-fps 60 | BANDAGE OK | all
 res://test/splint_test.gd --fixed-fps 60 | SPLINT OK | all
 res://test/vodka_test.gd --fixed-fps 60 | VODKA OK | all
+res://test/quick_heal_test.gd --fixed-fps 60 | QUICK HEAL OK | all
 res://test/knockout_test.gd --fixed-fps 60 | KNOCKOUT OK | all
 res://test/limp_test.gd --fixed-fps 60 | LIMP OK | all
 res://test/hurt_arms_test.gd --fixed-fps 60 | HURT ARMS OK | all

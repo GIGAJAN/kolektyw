@@ -458,6 +458,8 @@ func _input(event: InputEvent) -> void:
 			if _crouched and not _room_to_stand():
 				return  # no room to stand
 			_crouch_toggle = not _crouch_toggle
+		elif k.is_action_pressed("quick_heal"):
+			health.quick_heal()
 		elif cuffs != null and not cuffs.hands_free and k.is_action_pressed("torch_toggle"):
 			return  # cuffed: the torch stays as it was
 		elif k.is_action_pressed("torch_toggle"):

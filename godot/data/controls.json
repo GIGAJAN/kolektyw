@@ -22,6 +22,7 @@
       {"id": "throw_next", "group": "Akcje", "label": "Następna rzecz", "desc": "Przy wciśniętym rzucie: bierze do ręki następną rzecz z plecaka.", "key": "Q"},
       {"id": "exit_markers", "group": "Akcje", "label": "Pokaż wyjazdy (trzymaj)", "desc": "Póki trzymasz, nad wyjściami z miejsca pojawia się napis z odległością.", "key": "X"},
       {"id": "watch", "group": "Akcje", "label": "Zegarek (trzymaj)", "desc": "Na wyprawie: podnosisz rękę i patrzysz, ile zostało czasu. Wskazówka na 12: koniec.", "key": "V"},
+      {"id": "quick_heal", "group": "Akcje", "label": "Opatrz się", "desc": "Bierze z plecaka to, co pasuje na ranę, i opatruje. Stój w miejscu. Wódki nie bierze.", "key": "H"},
       {"id": "inventory", "group": "Inne", "label": "Plecak", "desc": "Otwiera i zamyka plecak.", "key": "Tab"}
     ]
   }
