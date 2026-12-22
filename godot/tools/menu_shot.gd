@@ -1,5 +1,5 @@
 # Screenshots of the menus (needs a real window, NOT --headless):
-#   godot --path godot -s res://tools/menu_shot.gd -- <title|title_settings|pause|settings|credits|confirm|friends> <out.png> [focus=<id>] [state=saved|new|guest]
+#   godot --path godot -s res://tools/menu_shot.gd -- <title|title_settings|pause|settings|comfort|credits|confirm|friends> <out.png> [focus=<id>] [state=saved|new|guest]
 #   settings (from the pause) / title_settings: focus=<volume|mouse|invertY|retro|keys|comfort|back>, values to show: volume=0.3 retro=0 ..., walk=<0..1>, frames=<n>
 # title: focus=<newGame|continue|friends|settings|credits|quit> puts the torch on that thing; state fakes what the title shows
 # (without touching the save file). Prints the draw calls of the title picture.
@@ -24,6 +24,9 @@ func _process(_d: float) -> bool:
 		menu.call("open_pause")
 		if _kind == "settings":
 			menu.call("_settings_screen")
+		elif _kind == "comfort":  # its old sheet over the cabinet (until #672)
+			menu.call("_settings_screen")
+			menu.call("_comfort_screen")
 		elif _kind == "confirm":
 			menu.call("_confirm_new")
 		elif _kind == "credits":

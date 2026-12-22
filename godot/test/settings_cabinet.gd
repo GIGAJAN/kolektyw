@@ -111,6 +111,8 @@ func _from_title() -> void:
 		_check(plate.grow(0.5).encloses(Rect2(ink.position, ink.size)), "the words of %s stick out of their label" % id)
 		_check(ink.position == ink.position.round() and ink.visible, "the words of %s are not on whole pixels" % id)
 	_check(WorldInk.wrap_words("Odwróć oś Y myszy", 10) == "Odwróć oś\nY myszy", "words are broken wrong")
+	_check(WorldInk.wrap_words("Odwróć oś Y myszy", 14) == "Odwróć oś\nY myszy", "lines are not evened out")
+	_shapes()
 	_by_mouse()
 	_by_keys()
 	# A new start of the game reads the same values back
@@ -135,6 +137,16 @@ func _from_title() -> void:
 	for id: String in _s.ids():
 		_mouse(_s.on_picture(id))
 		_check(_s.focused == id, "after Esc pointing at %s gives '%s'" % [id, _s.focused])
+
+func _shapes() -> void:  # other windows: 1080p, 4:3, an old laptop, retro off
+	for size: Vector2i in [Vector2i(1152, 648), Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(614, 461), Vector2i(691, 432), Vector2i(1032, 432)]:
+		_s.vp.size = size
+		_w.place()
+		for c: Dictionary in _w.controls:
+			var plate: Rect2 = _w._rect(c["plate"]["at"], c["plate"]["half"])
+			var ink: Label = _w._ink._labels[c["id"]]
+			_check(Rect2(Vector2.ZERO, Vector2(size)).encloses(plate) and plate.grow(0.5).encloses(Rect2(ink.position, ink.size)), "%s does not fit at %s" % [c["id"], str(size)])
+	_picture()
 
 func _by_mouse() -> void:
 	for id: String in ["volume", "mouse"]:

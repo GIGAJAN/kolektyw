@@ -72,7 +72,7 @@ func _ready() -> void:
 	screen = WorldScreen.new()
 	add_child(screen)
 	var c: Dictionary = _cfg["camera"]
-	screen.setup(camera, {"pos": _v(c["pos"]), "rot": Vector3(c["pitch"], c["yaw"], 0.0), "fov": float(c["fov"])}, _cfg["cabinet"], vp)
+	screen.setup(camera, {"pos": _v(c["pos"]), "rot": Vector3(c["pitch"], c["yaw"], 0.0), "fov": float(c["fov"]), "wide": 16.0 / 9.0}, _cfg["cabinet"], vp)
 	screen.focus_changed.connect(func(_id: String) -> void: _show_caption())
 	screen.changed.connect(_on_value)
 	screen.pressed.connect(func(id: String) -> void: picked.emit(id))
@@ -179,7 +179,7 @@ func open_cabinet(defs: Dictionary, read: Callable, write: Callable, words: Dict
 	var first := "volume" if _by_keys else ""
 	if screen.is_open():
 		first = screen.focused
-	screen.enter({"pos": _v(p["pos"]), "rot": Vector3.ZERO, "fov": float(p["fov"]), "look": _v(p["look"])}, list, first, instant)
+	screen.enter({"pos": _v(p["pos"]), "rot": Vector3.ZERO, "fov": float(p["fov"]), "wide": float(p["wide"]), "look": _v(p["look"])}, list, first, instant)
 	for c: Dictionary in list:
 		if c["kind"] != "button":
 			_show_value(c["id"])
@@ -347,6 +347,6 @@ func _process(delta: float) -> void:
 	_torch.look_at(_aim + shake)
 	var want := float(t["focusEnergy"] if focused != "" else t["energy"])
 	want *= clampf(_aim.distance_to(camera.position) / float(t["evenAt"]), 0.55, 1.3)  # near things must not burn out
-	want = lerpf(want, float(near["torchEnergy"]), k)
+	want = lerpf(want, float(near["torchEnergy"]) * clampf(_aim.distance_to(camera.position) / float(near["evenAt"]), 0.4, 1.1), k)
 	_torch.light_energy = lerpf(_torch.light_energy, want, 1.0 - exp(-8.0 * delta))
 	_set.animate(_t)

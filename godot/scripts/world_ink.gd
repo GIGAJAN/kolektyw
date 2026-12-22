@@ -34,7 +34,7 @@ func place(id: String, r: Rect2, shown: bool) -> void:
 	var size := Vector2.ZERO
 	for grow: int in [4, 3, 2, 1]:
 		var px := PixelFont.size_of(f, grow)
-		l.text = wrap_words(_words[id], int(r.size.x / (PixelFont.ADVANCE * grow)))
+		l.text = wrap_words(_words[id], int((r.size.x - 5.0) / (PixelFont.ADVANCE * grow)))
 		size = f.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
 		l.add_theme_font_size_override("font_size", px)
 		if size.x <= r.size.x and size.y <= r.size.y:
@@ -42,7 +42,17 @@ func place(id: String, r: Rect2, shown: bool) -> void:
 	l.size = size
 	l.position = (r.get_center() - size * 0.5).round()
 
+# Lines of about the same length, never "a long line / one word".
 static func wrap_words(text: String, letters: int) -> String:
+	var best := _wrap(text, letters)
+	for tighter in range(letters - 1, 3, -1):
+		var other := _wrap(text, tighter)
+		if other.count("\n") > best.count("\n") or Array(other.split("\n")).any(func(l: String) -> bool: return l.length() > tighter):
+			break
+		best = other
+	return best
+
+static func _wrap(text: String, letters: int) -> String:
 	var out := ""
 	var line := 0
 	for w in text.split(" "):

@@ -23,7 +23,7 @@ var k := 0.0               # 0 = home, 1 = in front of the thing
 var controls: Array = []
 
 var _cfg: Dictionary       # seconds, pickRadius (part of the picture's height), magnet 0..1
-var _home: Dictionary      # {pos: Vector3, rot: Vector3 in degrees, fov: float}
+var _home: Dictionary      # {pos: Vector3, rot: Vector3 in degrees, fov: float, wide: float = the narrowest shape (width / height) it was framed for}
 var _there: Dictionary     # the same, plus look: Vector3 (what the torch rests on)
 var _dir := 0
 var _drag := ""
@@ -91,15 +91,15 @@ func place() -> void:
 	var e := smoothstep(0.0, 1.0, k)
 	camera.position = (_home["pos"] as Vector3).lerp(_there["pos"], e)
 	camera.rotation_degrees = (_home["rot"] as Vector3).lerp(_there["rot"], e)
-	camera.fov = _fit_fov(lerpf(_home["fov"], _there["fov"], e))
+	camera.fov = _fit_fov(lerpf(_home["fov"], _there["fov"], e), lerpf(_home["wide"], _there["wide"], e))
 	for c: Dictionary in controls:
 		if c.has("plate"):  # words only once we stand there: their pixels cannot grow smoothly
 			_ink.place(c["id"], _rect(c["plate"]["at"], c["plate"]["half"]), k >= 1.0)
 
-# On a squarer picture than 16:9 look wider, so the things at the sides stay in it.
-func _fit_fov(fov: float) -> float:
+# On a squarer picture than the pose was framed for look wider, so the things at the sides stay in it.
+func _fit_fov(fov: float, wide: float) -> float:
 	var s := camera.get_viewport().get_visible_rect().size
-	return rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) * 0.5) * maxf(1.0, 16.0 / 9.0 * s.y / maxf(1.0, s.x))))
+	return rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) * 0.5) * maxf(1.0, wide * s.y / maxf(1.0, s.x))))
 
 # ---- where things are on the picture ----
 

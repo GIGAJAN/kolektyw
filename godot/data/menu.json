@@ -40,7 +40,7 @@
       "stove": {"energy": 0.9, "range": 1.7, "flicker": 0.2, "ajar": 5.0},
       "moon": {"energy": 0.8, "from": [-0.55, 2.75, -5.7], "to": [0.0, 0.0, -3.0], "angle": 17.0},
       "caption": {"pixelEvery": 500, "bottom": 0.05},
-      "cabinet": {"pos": [1.0, 1.396, -1.746], "look": [1.0, 1.44, -2.94], "fov": 40.0, "seconds": 0.55, "pickRadius": 0.05, "magnet": 0.45, "sway": 0.003, "torchOffset": [0.16, -0.2, 0.0], "torchAngle": 14.0, "torchEnergy": 2.4, "ambient": 0.18},
+      "cabinet": {"pos": [1.0, 1.396, -1.746], "look": [1.0, 1.44, -2.94], "fov": 40.0, "wide": 1.25, "seconds": 0.55, "pickRadius": 0.05, "magnet": 0.45, "sway": 0.003, "torchOffset": [0.16, -0.2, 0.0], "torchAngle": 14.0, "torchEnergy": 2.4, "evenAt": 1.2, "ambient": 0.18},
       "dim": 0.3,
       "hotspots": {
         "credits": [-1.17, 1.5, -1.42],
