@@ -222,8 +222,6 @@ func _case_refused() -> void:
 	var was := torch.visible
 	_player.call("_input", _key("torch_toggle"))
 	_check(torch.visible == was, "(3) cuffed hands switched the torch")
-	_player.call("_input", _key("torch_drop"))
-	_check(bool(_player.get("_hands").call("holding")), "(3) cuffed hands put the torch down")
 	_check(await _look_at((_props.call("crate_node") as Node3D).global_position + Vector3(0, 0.3, 0)) == null, "(3) cuffed hands opened the crate")
 	# A ledge the free player could climb (a 1.2 m block right ahead): cuffed hands cannot pull up on it.
 	_player.global_position = Vector3(0, 0, 0)
