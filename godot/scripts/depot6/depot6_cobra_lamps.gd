@@ -42,7 +42,7 @@ static func build(lamps: Dictionary, rects: Array, zone_of: Callable) -> Array:
 		var fk := bool(l.get("flicker", false))
 		var dead := not fk and Depot6HallLamps.hash01(p.x, p.y) < float(lamps["dead"])
 		var zone: Depot6Zone = zone_of.call(String(l["id"]))
-		_lamp(zone, p, out_of(side), float(l["y"]), m, lamps, dead, fk)
+		_lamp(zone, p, out_of(side), float(l["y"]), m, lamps, dead, fk, (l.get("light", {}) as Dictionary).merged(lamps["light"]))
 		recs.append({"id": l["id"], "side": side, "x": p.x, "z": p.y, "y": float(l["y"]), "out": out_of(side), "dead": dead, "flicker": fk})
 	return recs
 
@@ -52,7 +52,7 @@ static func _rect(rects: Array, id: String, part: int) -> Dictionary:
 			return r
 	return {}
 
-static func _lamp(zone: Depot6Zone, p: Vector2, out: Vector2, y: float, m: Dictionary, lamps: Dictionary, dead: bool, flicker: bool) -> void:
+static func _lamp(zone: Depot6Zone, p: Vector2, out: Vector2, y: float, m: Dictionary, lamps: Dictionary, dead: bool, flicker: bool, light: Dictionary) -> void:
 	var along := Vector2(out.y, out.x)
 	var mg := zone.merge
 	# local frame: a along the wall, o out from the wall
@@ -92,12 +92,12 @@ static func _lamp(zone: Depot6Zone, p: Vector2, out: Vector2, y: float, m: Dicti
 			"opts": {"lit": (Pal.SODIUM_LAMP as Color).darkened(0.35), "warm": (Pal.BRICK as Color).darkened(0.35), "warmupFor": float(lamps["flicker"]["warmupFor"])}})
 	else:
 		box.call(-gw, gw, g0, g0 + gl, hy0 - gt, hy0, GLOW)
-	# weak real light straight down from the glass; no shadows, so it does not count against the shadowed-light budget
+	# weak real light straight down from the glass; no shadows unless the lamp's own "light" in lamps.json says so (#660)
 	var lp := Vector3(centre.x, hy0 - gt - 0.03, centre.y)
 	if flicker:
-		zone.lamp_nodes[zone.lamp_nodes.size() - 1]["opts"]["light"] = lamps["light"]
+		zone.lamp_nodes[zone.lamp_nodes.size() - 1]["opts"]["light"] = light
 	else:
-		zone.lights.append({"pos": lp, "cfg": lamps["light"]})
+		zone.lights.append({"pos": lp, "cfg": light})
 
 # An orange spot (shadowless unless cfg "shadow") looking straight down (-Z turned to -Y). cfg = lamps.json "light". Fades out with distance.
 static func make_light(cfg: Dictionary) -> SpotLight3D:
@@ -110,7 +110,7 @@ static func make_light(cfg: Dictionary) -> SpotLight3D:
 	sl.spot_angle = float(cfg["angle"])
 	sl.spot_attenuation = float(cfg["attenuation"])
 	sl.spot_angle_attenuation = float(cfg["angleAttenuation"])
-	sl.shadow_enabled = bool(cfg.get("shadow", false))  # only the one working platform lamp (#648)
+	sl.shadow_enabled = bool(cfg.get("shadow", false))  # only the working platform lamp (#648) and the lamp of the wagon hall's west gable (#660)
 	sl.shadow_blur = 0.0  # hard shadow edges
 	sl.distance_fade_enabled = true
 	sl.distance_fade_begin = float(cfg["fadeBegin"])

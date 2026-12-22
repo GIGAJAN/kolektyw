@@ -622,15 +622,16 @@ func _test_cobra_lamps() -> void:
 		for ch in (_builder.zone_nodes[zn] as Node).get_children():
 			nodes += 1 if ch is Depot6LampFlicker else 0
 	_check(nodes >= alive, "cobra: %d flicker nodes for %d alive lamps" % [nodes, alive])
-	# real lights: one shadowless orange spot looking down per working lamp, none on dead ones
+	# real lights: one orange spot looking down per working lamp, none on dead ones; only a lamp with its own "shadow" in lamps.json (#660) casts shadows
 	var spots: Array = []
 	_collect_spots(_builder, spots)
 	var working := recs.size() - dead
 	_check(spots.size() == working, "cobra: %d spot lights for %d working lamps" % [spots.size(), working])
 	_check(spots.size() <= 12, "cobra: %d real lights (want <= 12)" % spots.size())
+	var with_shadow: int = (GameData.load_data("depot6/lamps")["lamps"] as Array).filter(func(l): return l.get("light", {}).get("shadow", false)).size()
+	_check(with_shadow == 1 and spots.filter(func(s): return s.shadow_enabled).size() == with_shadow, "cobra lights with shadows: want the 1 of lamps.json")
 	for sl in spots:
 		var s3: SpotLight3D = sl
-		_check(not s3.shadow_enabled, "cobra light casts shadows")
 		_check(s3.light_color.is_equal_approx(Pal.SODIUM_LAMP), "cobra light is not sodium orange: %s" % s3.light_color)
 		_check((-s3.global_transform.basis.z).dot(Vector3.DOWN) > 0.99, "cobra light does not point down")
 		_check(s3.distance_fade_enabled, "cobra light has no distance fade")
