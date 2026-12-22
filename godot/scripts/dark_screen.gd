@@ -1,7 +1,7 @@
-# Base of the dark 2D screens (the scrapyard "Skup złomu" and the elevator build panel). Same way of working as stash_panel.gd:
+# Base of the dark 2D screens; only the cellar phone (phone_screen.gd) is one still (#690). Same way of working as stash_panel.gd:
 # the game is paused while open, Esc / the close button closes (and does not open the pause menu), the mouse is free
 # and captured again afterwards. Look: a torn paper sheet held by tape, handwritten title, typed text, paper-scrap buttons
-# (like stash_panel.gd; docs/MOODBOARD.md, the space elevator + scrapyard notes). Children only write _fill() (rebuild the content) and call refill() after a change.
+# (docs/MOODBOARD.md "Menus"). Children only write _fill() (rebuild the content) and call refill() after a change.
 extends Node
 
 @export var panel_width := 640.0
@@ -111,14 +111,6 @@ func _fill() -> void:
 
 # ---- small widget helpers ----
 
-func _box(fill: Color, border: Color, border_w: int, margin: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = fill
-	sb.border_color = border
-	sb.set_border_width_all(border_w)
-	sb.set_content_margin_all(margin)
-	return sb
-
 # Callers name light inks (made for a dark panel); on paper they become dark pen / marker colours.
 func _ink(c: Color) -> Color:
 	if c == Palette.TEXT_PAPER:
@@ -158,10 +150,6 @@ func _button(text: String, colour: Color = Palette.BRASS, disabled := false) -> 
 	b.disabled = disabled
 	b.focus_mode = Control.FOCUS_NONE
 	return b
-
-# A progress bar as a yellowed tape measure with a red marker.
-func _bar(fraction: float, _colour: Color, width: float) -> Control:
-	return RaggedUI.tape_measure_bar(fraction, int(width), 22, int(width) + 3)
 
 # A row of children at the right edge.
 func _row_right() -> HBoxContainer:

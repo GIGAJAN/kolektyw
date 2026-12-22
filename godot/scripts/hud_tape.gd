@@ -1,4 +1,4 @@
-# A HUD text on a strip of masking tape, in marker ink (raid timer, bag counter, notes, travel card).
+# A text on a strip of masking tape, in marker ink (cellar clock, cuffs hint, multiplayer waiting screen).
 # The tape texture is cached per size, so changing the text every second does not redraw anything.
 class_name HudTape
 extends RefCounted
@@ -7,7 +7,8 @@ const MenuArt := preload("res://scripts/menu_art.gd")
 static var _cache := {}
 static var _marker: SystemFont
 
-# Same handwriting stack as the menu (menu.gd), so HUD ink looks written with a marker, not typed.
+# A system handwriting stack, so the ink looks written with a marker. Not pixel_font.gd yet: the callers use sizes 14-40
+# on the full-size canvas, the game's font only draws 17 / 34 (follow-up to #690).
 static func marker_font() -> Font:
 	if _marker == null:
 		_marker = SystemFont.new()

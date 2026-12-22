@@ -1,4 +1,4 @@
-# One menu entry made to look like a scrap pinned on a wall: torn paper, cardboard, a rusty plate or a strip of tape
+# One button of dark_screen.gd (the phone) made to look like a scrap: torn paper, cardboard or a strip of tape
 # with the word on it. Tilted a little, different width every time. Hover / keyboard focus: the scrap slides a bit,
 # a scribbled underline appears and an arrow is scrawled next to it. Look rules: docs/MOODBOARD.md "Menus".
 extends Button
@@ -10,7 +10,7 @@ var kind := "paper"
 var font: Font
 var fsize := 22
 var ink := Color.BLACK
-var mark_col := Color.RED     # underline colour (red marker on paper, white chalk on the plate)
+var mark_col := Color.RED     # underline colour (red marker)
 var indent := 0.0             # the scrap hangs a bit further right than its neighbours
 var nudge := 9.0              # how far it slides when marked
 var angle := 0.0
@@ -49,7 +49,7 @@ func setup(text_label: String, cfg: Dictionary, scrap_kind: String, rnd_seed: in
 	custom_minimum_size = Vector2(indent + s.x + nudge + 6.0, s.y + 6.0)
 	for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
 		add_theme_stylebox_override(st, StyleBoxEmpty.new())  # the scrap is the button
-	mark_col = Palette.TEXT_PAPER if kind == "plate" else Palette.WARNING_RED
+	mark_col = Palette.WARNING_RED
 	var lx := -s.x * 0.5 + pad - 4.0
 	var uy := s.y * 0.5 + fsize * 0.5 + 2.0
 	_under = MenuArt.scribble(lx, lx + _text_w + 10.0, minf(uy, s.y * 0.5 - 4.0), 2, rnd_seed + 1)
