@@ -364,6 +364,35 @@ func _i_bottle() -> void:
 		Vector2(0.027, 0.062), Vector2(0.036, 0.04), Vector2(0.036, -0.132), Vector2(0.03, -0.14), Vector2(0.0, -0.128)]
 	_lathe("bottle", prof, 9, Vector3(0, 0.036, 0), Basis(Vector3.RIGHT, -PI * 0.5))
 
+# An empty food tin on its side (#756): 10 cm, rolled rims, the body crushed in on one side, the lid cut and bent up. No
+# label. The whole model is here (bag, hand, flight, floor), the picture in _p_tin / _p_tin_end.
+func _i_tin_can() -> void:
+	const SEGS := 10
+	var rc := Art.rect("tin")
+	var rings := [[0.0355, -0.05], [0.037, -0.046], [0.0345, -0.041], [0.0345, -0.012], [0.0345, 0.012], [0.0345, 0.041], [0.037, 0.046], [0.0355, 0.05]]
+	var at := func(i: int, k: int) -> Vector3:
+		var a := TAU * (k % SEGS) / SEGS
+		var r := float(rings[i][0])
+		if (i == 3 or i == 4) and k % SEGS in [2, 3]:
+			r *= 0.72 if i == 3 else 0.84   # the dent
+		return Vector3(cos(a) * r, 0.037 - sin(a) * r, -float(rings[i][1]))   # axis along -z: "stand" sets it upright
+	for i in rings.size() - 1:
+		for k in SEGS:
+			var p := [at.call(i, k), at.call(i, k + 1), at.call(i + 1, k + 1), at.call(i + 1, k)]
+			var n: Vector3 = ((p[2] - p[0]) as Vector3).cross(p[3] - p[1]).normalized()
+			var mid: Vector3 = (p[0] + p[2]) * 0.5
+			if n.dot(mid - Vector3(0, 0.037, mid.z)) < 0.0:
+				n = -n
+			var u0 := float(k) / SEGS
+			var u1 := float(k + 1) / SEGS
+			var v0 := float(i) / (rings.size() - 1)
+			var v1 := float(i + 1) / (rings.size() - 1)
+			_quad4(p, [n, n, n, n], [_uv(rc, u0, v0), _uv(rc, u1, v0), _uv(rc, u1, v1), _uv(rc, u0, v1)])
+	_disc("tin_end", Vector3(0, 0.037, 0.048), Vector3.BACK, 0.0355, SEGS)
+	_disc("tin_end", Vector3(0, 0.037, -0.046), Vector3.FORWARD, 0.0355, SEGS)
+	# the lid, cut round with a knife and left bent up from the far end
+	_disc("tin_end", Vector3(0, 0.0915, -0.064), Vector3(0, 0.6, 0.8), 0.027, 8, 0.4)
+
 # A roll of gauze lying on its side, its loose end unrolled a little (#771): a touch bigger than life, or it is a few pixels
 func _i_bandage() -> void:
 	var lie := Basis(Vector3.BACK, -PI * 0.5)  # the lathe's axis laid along x

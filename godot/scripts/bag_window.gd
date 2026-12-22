@@ -8,6 +8,7 @@ extends CanvasLayer
 const GameData := preload("res://scripts/game_data.gd")
 const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
 const SackView := preload("res://scripts/bag_sack_view.gd")
+const ScrapCart := preload("res://scripts/scrap_cart.gd")
 
 const DROP_DISTANCE := 1.0  # metres in front of the player
 const POLISH := {"copper": "miedź", "steel": "stal", "aluminium": "aluminium", "lead": "ołów", "plastic": "plastik", "rust": "rdza"}
@@ -33,6 +34,12 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()  # Esc must not also open the pause menu
 		elif _is_throw_out(event):
 			drop_selected()
+			get_viewport().set_input_as_handled()
+		elif event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).physical_keycode in [KEY_W, KEY_Z]:
+			if (event as InputEventKey).physical_keycode == KEY_W:
+				put_on_cart()
+			else:
+				take_from_cart()
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("inventory") and not get_tree().paused:
 		var places := get_node_or_null("/root/Places")
@@ -122,7 +129,15 @@ func _caption() -> void:
 		title = String(it["name"])
 		var keys := "Klik albo Enter: użyj\nPrawy klik albo Delete: wyrzuć" if _is_medicine(id) else "Klik albo Enter: wyrzuć"
 		about = "%s kg%s\n%s" % [_fmt(float(it["weightKg"])), "" if inside == "" else " · w środku: " + inside, keys]
-	_view.show_choice(selected, title, about, "Torba: %s / %s kg" % [_fmt(_gs.bag_weight()), _fmt(_gs.bag_capacity())], fullness() > 0.95)
+	var load_text := "Torba: %s / %s kg" % [_fmt(_gs.bag_weight()), _fmt(_gs.bag_capacity())]
+	var cart := ScrapCart.reachable(self)
+	if cart != null:  # the cart at hand (#850)
+		load_text += " · wózek: %s / %s kg" % [_fmt(cart.load_kg()), _fmt(cart.capacity())]
+		if title != "":
+			about += "\nW: połóż na wózek"
+		if not cart.load_ids.is_empty():
+			about += "\nZ: zdejmij z wózka (%s)" % String(GameData.load_data("items")["ITEMS"][cart.load_ids.back()]["name"]).to_lower()
+	_view.show_choice(selected, title, about, load_text, fullness() > 0.95)
 
 func select(index: int) -> void:
 	selected = index
@@ -148,6 +163,29 @@ func drop_selected() -> bool:
 	spawner.spawn_dropped(entry)
 	if is_open:
 		_view.take_out(selected)
+	selected = -1
+	if is_open:
+		_fill()
+	return true
+
+# W: the chosen thing goes onto the cart. Z: the cart's top thing comes back into the bag (#850).
+func put_on_cart() -> bool:
+	var cart := ScrapCart.reachable(self)
+	var bag: Array = _gs.state["bag"]
+	if cart == null or selected < 0 or selected >= bag.size() or not cart.add_item(String(bag[selected])):
+		return false
+	_gs.bag_remove_at(selected)
+	if is_open:
+		_view.take_out(selected)
+	selected = -1
+	if is_open:
+		_fill()
+	return true
+
+func take_from_cart() -> bool:
+	var cart := ScrapCart.reachable(self)
+	if cart == null or not cart.take_top():
+		return false
 	selected = -1
 	if is_open:
 		_fill()

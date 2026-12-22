@@ -86,11 +86,13 @@ func _add_loot() -> void:
 	sp.rest_on_floor = true
 	sp.name = "Loot"
 	add_child(sp)
+	add_child(preload("res://scripts/scrap_cart.gd").placed("depot"))  # the handcart by the vehicle (#850, data/cart.json)
 	var stones := PickupSpawnerScript.new()   # the throwing stones (#323): own file, so the loot numbers stay put
 	stones.place_id = "depot"
 	stones.data_name = "depot6/stones"
 	stones.name = "Stones"
 	add_child(stones)
+	preload("res://scripts/fuse_box.gd").add_all(self, boxes)  # electrical boxes on the walls (#846, data/depot6/boxes.json)
 	var cuff_props := CuffPropsScript.new()   # the guards' crate and the bits of wire (#241, data/cuffing.json)
 	cuff_props.place_id = "depot6"
 	cuff_props.name = "CuffProps"

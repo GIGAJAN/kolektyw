@@ -65,6 +65,8 @@ Lessons from this game and from about 25 game mods made the same way (added 2026
 
 Download the PR's build: open the PR's `godot` check → *Summary* → *Artifacts* → **zlomiarz-windows**, unzip, run `zlomiarz.exe`. Or open the `godot/` folder in the Godot editor and press F5. (The old browser version at https://gigajan.github.io/kolektyw/ is an archive and no longer changes.)
 
+**Look samples** (a first piece of a new place, only to judge how it looks): press **F9** in the game, also in the downloaded `.exe`. F9 again shows the next one, after the last you are back in the cellar. Nothing is saved there.
+
 ## Good prompts for Claude
 
 - Describe **what the player sees and does**, not the code: "When I walk up to a cable and press E, it disappears and my bag weight goes up."

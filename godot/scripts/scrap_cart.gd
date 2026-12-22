@@ -1,0 +1,516 @@
+# The scrap cart (#850): a handcart by your vehicle. E on the handle takes it, E or Esc lets go. While you hold it, this
+# script moves both of you (player.gd calls push_tick): the cart goes where its nose points, you walk behind the handle.
+# Nothing is pushed by physics forces, so nothing can jitter or be thrown through a wall: each tick a new pose is tried and
+# taken only if the cart's box is free, the floor under it has no step, and you can walk to the handle.
+# Its load is not the bag: it is the take-home only if the cart stands at the exit when you leave (raid_run.gd).
+# Online the host's cart is the truth (net_loot.gd section 4). Numbers: data/cart.json. Test: test/cart_test.gd.
+extends CharacterBody3D
+
+const GameData := preload("res://scripts/game_data.gd")
+const InteractableScript := preload("res://scripts/interactable.gd")
+const Art := preload("res://scripts/scrap_cart_art.gd")
+const SackItems := preload("res://scripts/bag_sack_items.gd")
+const Sfx := preload("res://scripts/sfx.gd")
+
+const GROUP := "scrap_cart"
+const HANDLE_Z := 1.1       # where your feet are, behind the axle
+const BOX_SIZE := Vector3(0.84, 0.67, 1.2)
+const BOX_AT := Vector3(0.0, 0.465, -0.1)  # bottom at 0.13: kerbs are judged by the floor rays, not by the box
+const SAMPLE_X := [-0.38, 0.0, 0.38]
+const SAMPLE_Z := [-0.66, -0.44, -0.22, 0.0, 0.23, 0.45]
+const MASK := 1 | (1 << 2)  # world and the guard's dog
+
+# Stage 2 (#851, the rattle guards hear) hooks in here.
+signal rolled(metres: float, load_kg: float)
+
+var place_id := ""
+var load_ids: Array = []    # item ids on the bed, bottom first
+var pusher: Node3D = null   # my player while I hold it
+var holder := 0             # online: who holds it (player id, 0 = nobody)
+var net_loot: Node = null   # tests only, as in pickup_item.gd
+var finished := false       # the raid is over: nothing is written to the save any more
+var cfg: Dictionary
+var _speed := 0.0
+var _want_yaw := 0.0
+var _was_e := true
+var _let_go_frame := -1
+var _pose_left := 0.0
+var _load_view: Node3D
+
+static func placed(id: String) -> Node:
+	var cart: Node = load("res://scripts/scrap_cart.gd").new()
+	cart.place_id = id
+	return cart
+
+# The place's cart (null = none here).
+static func of(node: Node) -> Node:
+	return node.get_tree().get_first_node_in_group(GROUP) if node.is_inside_tree() else null
+
+# The cart close enough to the player to load onto (null = none).
+static func reachable(node: Node) -> Node:
+	var cart := of(node)
+	if cart == null:
+		return null
+	var player := node.get_tree().get_first_node_in_group("player") as Node3D
+	if player == null or player.global_position.distance_to(cart.global_position) > float(cart.cfg["loadReachM"]):
+		return null
+	return cart
+
+func _ready() -> void:
+	name = "ScrapCart"
+	add_to_group(GROUP)
+	var data := GameData.load_data("cart")
+	cfg = data["CART"]
+	collision_layer = 1
+	collision_mask = 0
+	set_meta("no_climb", true)
+	set_meta("surface", "metal")
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = BOX_SIZE
+	shape.shape = box
+	shape.position = BOX_AT
+	add_child(shape)
+	add_child(Art.build())
+	_load_view = Node3D.new()
+	_load_view.name = "Load"
+	add_child(_load_view)
+	var it := InteractableScript.new()
+	it.name = "Handle"
+	it.prompt_text = "Złap wózek"
+	it.max_distance = float(cfg["grabM"])
+	it.add_box(Vector3(0.9, 0.5, 0.45), Vector3(0, 0.8, Art.HANDLE.z))
+	add_child(it)
+	it.used.connect(_on_handle)
+	var spot: Dictionary = (data["PLACES"] as Dictionary).get(place_id, {})
+	var entry: Dictionary = {}
+	var loot := _link()
+	if loot == null or loot.is_host():
+		entry = (_gs().state["cart"] as Dictionary).get(place_id, {})
+	if _valid(entry):
+		_apply(entry)
+	elif not spot.is_empty():
+		var p: Array = spot["pos"]
+		position = Vector3(p[0], p[1], p[2])
+		rotation.y = deg_to_rad(float(spot["yawDeg"]))
+		_show_load()
+	if loot != null:
+		loot.cart = self
+		if not loot.is_host():
+			loot.cart_send("hello", {})
+
+func _gs() -> Node:
+	return get_node("/root/GameState")
+
+func _link() -> Node:
+	return net_loot if net_loot != null else NetLoot.shared(self)
+
+func _my_id() -> int:
+	var loot := _link()
+	return 1 if loot == null else int(loot.my_id())
+
+# ---- the load ----
+
+func weight_of(id: String) -> float:
+	return float(GameData.load_data("items")["ITEMS"][id]["weightKg"])
+
+func load_kg() -> float:
+	var kg := 0.0
+	for id in load_ids:
+		kg += weight_of(String(id))
+	return kg
+
+func capacity() -> float:
+	return float(cfg["capacityKg"])
+
+func has_room(id: String) -> bool:
+	return not finished and load_kg() + weight_of(id) <= capacity() + 1e-9
+
+func push_speed() -> float:
+	return lerpf(float(cfg["pushSpeed"]), float(cfg["fullSpeed"]), clampf(load_kg() / capacity(), 0.0, 1.0))
+
+func add_item(id: String) -> bool:
+	if not has_room(id):
+		return false
+	load_ids.append(id)
+	_changed()
+	var loot := _link()
+	if loot != null and not loot.is_host():
+		loot.cart_send("add", {"item": id})
+	return true
+
+# The top piece goes back into the bag. Online a guest asks the host, so two friends cannot get the same piece.
+func take_top() -> bool:
+	if load_ids.is_empty():
+		return false
+	var id := String(load_ids.back())
+	if not _gs().bag_fits(id):
+		return false
+	var loot := _link()
+	if loot != null and not loot.is_host():
+		loot.cart_send("take", {"item": id})
+		return true
+	load_ids.pop_back()
+	_gs().bag_add(id)
+	_changed()
+	return true
+
+# Caught: what was on the bed is gone. A guest only loses it if it was in his hands.
+func lose_load() -> void:
+	var loot := _link()
+	var mine := pusher != null
+	release()
+	if loot != null and not loot.is_host():
+		if mine:
+			loot.cart_send("lost", {})
+		return
+	load_ids.clear()
+	_changed()
+
+# The raid is over. `collect`: a clean exit; with the cart at `exit_at` its load goes into the bag, past the bag's limit.
+# Either way the next raid finds an empty cart by the vehicle again.
+func finish_raid(exit_at: Vector3, collect: bool) -> Array:
+	release()
+	var loot := _link()
+	if loot != null and not loot.is_host():
+		finished = true
+		return []
+	var brought: Array = []
+	if collect and Vector2(global_position.x - exit_at.x, global_position.z - exit_at.z).length() <= float(cfg["exitRadiusM"]):
+		brought = load_ids.duplicate()
+		(_gs().state["bag"] as Array).append_array(brought)
+		if not brought.is_empty():
+			_gs().bag_changed.emit()
+	load_ids.clear()
+	_changed()
+	finished = true
+	(_gs().state["cart"] as Dictionary).erase(place_id)
+	return brought
+
+# ---- holding ----
+
+func _on_handle() -> void:
+	if Engine.get_physics_frames() == _let_go_frame or pusher != null or finished:
+		return
+	var loot := _link()
+	if loot != null:
+		if holder != 0 and holder != _my_id():
+			return  # a friend has it
+		if not loot.is_host():
+			loot.cart_send("grab", {})
+			return
+	grab(get_tree().get_first_node_in_group("player") as Node3D)
+
+func handle_spot() -> Vector3:
+	return global_position + global_basis.z * HANDLE_Z
+
+func grab(player: Node3D) -> bool:
+	if player == null or pusher != null or player.get("hands_free") == false or player.get("ladder_active") == true:
+		return false
+	var body := player as CharacterBody3D
+	add_collision_exception_with(body)
+	body.add_collision_exception_with(self)
+	var motion := handle_spot() - body.global_position
+	motion.y = 0.0
+	var from := body.global_transform
+	from.origin.y += float(cfg["maxStepM"]) + 0.03
+	if body.test_move(from, motion):
+		_free_player(body)
+		_note("Nie ma jak stanąć za wózkiem.")
+		return false
+	body.global_position += motion
+	body.rotation.y = rotation.y
+	body.velocity = Vector3.ZERO
+	pusher = body
+	holder = _my_id()
+	_speed = 0.0
+	_want_yaw = rotation.y
+	_was_e = true
+	body.set("cart", self)
+	var throwing := body.get_node_or_null("Throwing")
+	if throwing != null:
+		throwing.call("cancel")
+	_note("Pchasz wózek. E albo Esc: puść.")
+	var loot := _link()
+	if loot != null and loot.is_host():
+		loot.cart_broadcast(entry())
+	return true
+
+func release() -> void:
+	if pusher == null:
+		return
+	var body := pusher as CharacterBody3D
+	pusher = null
+	holder = 0
+	_let_go_frame = Engine.get_physics_frames()
+	_speed = 0.0
+	if is_instance_valid(body):
+		body.set("cart", null)
+		body.velocity = Vector3.ZERO
+		_free_player(body)
+	_changed()
+	var loot := _link()
+	if loot != null and not loot.is_host():
+		loot.cart_send("release", _pose())
+
+func _free_player(body: CharacterBody3D) -> void:
+	remove_collision_exception_with(body)
+	body.remove_collision_exception_with(self)
+
+func _input(event: InputEvent) -> void:
+	var k := event as InputEventKey
+	if pusher != null and k != null and k.pressed and not k.echo and k.physical_keycode == KEY_ESCAPE:
+		release()
+		get_viewport().set_input_as_handled()  # Esc lets go; it does not open the pause as well
+
+# The mouse (player.look): it only says where you want to go, the cart turns there at its own pace.
+func turn(radians: float) -> void:
+	_want_yaw += radians
+
+# One physics tick of pushing, called by player.gd instead of its own walking.
+func push_tick(body: CharacterBody3D, delta: float, speed_factor: float, gravity: float) -> void:
+	var e := Input.is_action_pressed("interact")
+	if e and not _was_e:
+		release()
+		return
+	_was_e = e
+	var drive := Input.get_axis("move_back", "move_forward")
+	var rate := deg_to_rad(float(cfg["turnRateDeg"]))
+	var lead_max := deg_to_rad(float(cfg["maxTurnLeadDeg"]))
+	var lead := clampf(wrapf(_want_yaw + Input.get_axis("move_right", "move_left") * rate * delta - rotation.y, -PI, PI), -lead_max, lead_max)
+	_want_yaw = rotation.y + lead
+	var yaw_step := clampf(lead, -rate * delta, rate * delta)
+	_speed = move_toward(_speed, drive * push_speed() * speed_factor, float(cfg["accel"]) * delta)
+	var before := global_position
+	var motion := Vector3.ZERO
+	var moved := false
+	for attempt: Array in [[_speed, yaw_step], [_speed, 0.0], [0.0, yaw_step]]:
+		var found: Variant = _try(body, float(attempt[0]) * delta, float(attempt[1]))
+		if found != null:
+			motion = found
+			moved = true
+			break
+	if not moved:
+		_speed = 0.0
+		_want_yaw = rotation.y
+	body.rotation.y = rotation.y
+	body.velocity = Vector3(motion.x / delta, 0.0 if body.is_on_floor() else body.velocity.y - gravity * delta, motion.z / delta)
+	body.move_and_slide()
+	var went := Vector2(global_position.x - before.x, global_position.z - before.z).length()
+	if went > 0.001:
+		rolled.emit(went, load_kg())
+	_send_pose(delta)
+
+# Moves the cart if it can go there and returns the walk the player has to make; null = blocked (nothing changes).
+func _try(body: CharacterBody3D, dist: float, dyaw: float) -> Variant:
+	var yaw := rotation.y + dyaw
+	var back := Basis(Vector3.UP, yaw).z
+	var to := global_position - back * dist
+	var ground: Variant = _ground(body, to, yaw)
+	if ground == null:
+		return null
+	to.y = ground
+	var walk := to + back * HANDLE_Z - body.global_position
+	walk.y = 0.0
+	var from := body.global_transform
+	from.origin.y += float(cfg["maxStepM"]) + 0.03
+	if walk.length() > 0.0005 and body.test_move(from, walk):
+		return null
+	# Already stuck in something (a door shut on it): backing out is allowed.
+	if not _clear(body, to, yaw) and (dist >= 0.0 or _clear(body, global_position, rotation.y)):
+		return null
+	global_position = to
+	rotation.y = yaw
+	return walk
+
+func _clear(body: CharacterBody3D, at: Vector3, yaw: float) -> bool:
+	var box := BoxShape3D.new()
+	box.size = BOX_SIZE
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	q.transform = Transform3D(Basis(Vector3.UP, yaw), at) * Transform3D(Basis.IDENTITY, BOX_AT)
+	q.collision_mask = MASK
+	q.exclude = [get_rid(), body.get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+# The floor height under the axle at this pose; null when there is a step, a kerb, too steep a slope or no floor.
+func _ground(body: CharacterBody3D, at: Vector3, yaw: float) -> Variant:
+	var space := get_world_3d().direct_space_state
+	var basis_at := Basis(Vector3.UP, yaw)
+	var slope := tan(deg_to_rad(float(cfg["maxSlopeDeg"])))
+	var step := float(cfg["maxStepM"])
+	var h: Array = []
+	for z: float in SAMPLE_Z:
+		var row: Array = []
+		for x: float in SAMPLE_X:
+			var p := at + basis_at * Vector3(x, 0.0, z)
+			var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 0.6, 1, [get_rid(), body.get_rid()])
+			var hit := space.intersect_ray(q)
+			if hit.is_empty():
+				return null
+			row.append((hit["position"] as Vector3).y)
+		h.append(row)
+	for i in SAMPLE_Z.size():
+		for j in SAMPLE_X.size():
+			if i > 0 and absf(h[i][j] - h[i - 1][j]) > step + slope * (SAMPLE_Z[i] - SAMPLE_Z[i - 1]):
+				return null
+			if j > 0 and absf(h[i][j] - h[i][j - 1]) > step + slope * (SAMPLE_X[j] - SAMPLE_X[j - 1]):
+				return null
+	var axle: float = h[3][1]
+	if absf(axle - global_position.y) > step + slope * 0.1:
+		return null
+	return axle
+
+# ---- save and the room ----
+
+func entry() -> Dictionary:
+	var e := _pose()
+	e["load"] = load_ids.duplicate()
+	e["holder"] = holder
+	return e
+
+func _pose() -> Dictionary:
+	return {"pos": [global_position.x, global_position.y, global_position.z], "yaw": rotation.y}
+
+static func _valid(e: Dictionary) -> bool:
+	var pos: Variant = e.get("pos")
+	if not (pos is Array and (pos as Array).size() == 3 and e.get("load") is Array):
+		return false
+	var items: Dictionary = GameData.load_data("items")["ITEMS"]
+	return (e["load"] as Array).all(func(id: Variant) -> bool: return id is String and items.has(id))
+
+func _apply(e: Dictionary) -> void:
+	var p: Array = e["pos"]
+	position = Vector3(p[0], p[1], p[2])
+	rotation.y = float(e.get("yaw", 0.0))
+	load_ids = (e["load"] as Array).duplicate()
+	_show_load()
+
+# Kept in the save the way thrown-out things are (in place; the game writes the file). Online the host tells the room.
+func _persist() -> void:
+	if finished:
+		return
+	var loot := _link()
+	if loot != null and not loot.is_host():
+		return
+	(_gs().state["cart"] as Dictionary)[place_id] = {"pos": _pose()["pos"], "yaw": rotation.y, "load": load_ids.duplicate()}
+
+func _changed() -> void:
+	_show_load()
+	_persist()
+	var loot := _link()
+	if loot != null and loot.is_host():
+		loot.cart_broadcast(entry())
+
+func _send_pose(delta: float) -> void:
+	_persist()
+	var loot := _link()
+	_pose_left -= delta
+	if loot == null or _pose_left > 0.0:
+		return
+	_pose_left = 1.0 / float(cfg["netPosesPerSecond"])
+	if loot.is_host():
+		loot.cart_broadcast(entry())
+	else:
+		loot.cart_send("pose", _pose())
+
+# Host: a guest's wish (net_loot.gd has checked he is in the room).
+func net_op(from: int, op: String, data: Dictionary) -> void:
+	var loot := _link()
+	if loot == null or finished:
+		return
+	var id := String(data.get("item", ""))
+	var known: bool = (GameData.load_data("items")["ITEMS"] as Dictionary).has(id)
+	match op:
+		"grab":
+			if holder == 0:
+				holder = from
+		"release", "pose":
+			if holder != from:
+				return
+			var pos: Variant = data.get("pos")
+			if pos is Array and (pos as Array).size() == 3 and (pos as Array).all(func(c: Variant) -> bool: return (c is float or c is int) and is_finite(float(c))):
+				position = Vector3(pos[0], pos[1], pos[2])
+				rotation.y = float(data.get("yaw", rotation.y))
+			if op == "release":
+				holder = 0
+		"add":
+			if known:
+				load_ids.append(id)  # he has it off the floor already: never lose it, even a little over the limit
+		"take":
+			var i := load_ids.rfind(id)
+			if i >= 0:
+				load_ids.remove_at(i)
+				loot.cart_to(from, "give", {"item": id})
+		"lost":
+			load_ids.clear()
+			holder = 0
+		"hello":
+			pass
+		_:
+			return
+	_changed()
+
+# Guest: what the host says.
+func net_down(op: String, data: Dictionary) -> void:
+	if op == "give":
+		var id := String(data.get("item", ""))
+		if not _gs().bag_add(id):
+			_link().cart_send("add", {"item": id})
+		return
+	if op != "sync" or not _valid(data):
+		return
+	var who := int(data.get("holder", 0))
+	if pusher != null and who == _my_id():
+		load_ids = (data["load"] as Array).duplicate()  # I drive: only the load is news
+		_show_load()
+		return
+	_apply(data)
+	var was := holder
+	holder = who
+	if who == _my_id() and was != who:
+		if not grab(get_tree().get_first_node_in_group("player") as Node3D):
+			_link().cart_send("release", _pose())
+
+func _physics_process(_delta: float) -> void:
+	var loot := _link()
+	if loot != null and loot.is_host() and holder > 1 and not loot.has_player(holder):
+		holder = 0  # he left the room with it
+		_changed()
+
+# A simple stack of the things' own models on the bed: rows from the front, then the next layer.
+func _show_load() -> void:
+	if _load_view == null:
+		return
+	for c in _load_view.get_children():
+		_load_view.remove_child(c)
+		c.queue_free()
+	var at := Vector3(-0.31, Art.BED_Y, -0.62)
+	var row_d := 0.0
+	var layer_h := 0.0
+	for id in load_ids:
+		var mi := MeshInstance3D.new()
+		mi.mesh = SackItems.mesh_of(String(id))
+		mi.material_override = SackItems.material()
+		var box := mi.mesh.get_aabb()
+		var k := minf(1.0, minf(0.62 / maxf(box.size.x, 0.01), 0.6 / maxf(box.size.z, 0.01)))
+		var s := box.size * k
+		if at.x + s.x > 0.32:
+			at.x = -0.31
+			at.z += row_d
+			row_d = 0.0
+		if at.z + s.z > 0.42:
+			at = Vector3(-0.31, at.y + layer_h, -0.62)
+			row_d = 0.0
+			layer_h = 0.0
+		mi.scale = Vector3.ONE * k
+		mi.position = at - box.position * k
+		_load_view.add_child(mi)
+		at.x += s.x + 0.02
+		row_d = maxf(row_d, s.z + 0.02)
+		layer_h = maxf(layer_h, s.y * 0.9)
+
+func _note(text: String) -> void:
+	var places := get_node_or_null("/root/Places")
+	if places != null and DisplayServer.get_name() != "headless":
+		places.show_note(text, 2.5)

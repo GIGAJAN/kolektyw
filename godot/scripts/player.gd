@@ -76,6 +76,7 @@ var _slide: SlideScript
 var _ladder: LadderScript
 var ladder_active: bool:  # read by Ladder to hide its prompt while climbing
 	get: return _ladder != null and _ladder.active
+var cart: Node = null    # the scrap cart in my hands (#850, scrap_cart.gd): it drives, both hands are on it
 var _slide_roll := 0.0   # eased camera tilt of the slide
 var _lean_want := Vector2.ZERO  # x: -1 left .. 1 right, y: 0..1 forward (Alt + A / D / W)
 var _stamina := 1.0
@@ -99,14 +100,16 @@ var aimed: InteractableScript:
 # Handcuffs (#241, scripts/cuffs.gd): cuffed hands can walk the body but use almost nothing.
 var cuffs: Node
 var hands_free: bool:
-	get: return cuffs == null or bool(cuffs.hands_free)
+	get: return cart == null and (cuffs == null or bool(cuffs.hands_free))
 
 func may_use(it: InteractableScript) -> bool:
-	return cuffs == null or bool(cuffs.may_use(it))
+	return cart == null and (cuffs == null or bool(cuffs.may_use(it)))
 
 # A guard has grabbed you: off the ladder.
 func on_hands_bound() -> void:
 	_ladder.stop()
+	if cart != null:
+		cart.release()
 
 # The arms rig (and the torch model in it) gives way to the cuffed hands, or comes back (cuffs.gd).
 func show_arms(on: bool) -> void:
@@ -425,7 +428,10 @@ func _room_to_stand() -> bool:
 # Turns the view by a mouse movement, at once (no smoothing). Separate from _input so a headless test can call it.
 func look(counts: Vector2) -> void:
 	var sens := _mouse_rad * _mouse_sens * float(Engine.get_meta("mouse_mult", 1.0))  # menu setting
-	rotate_y(-counts.x * sens)
+	if cart != null:
+		cart.turn(-counts.x * sens)
+	else:
+		rotate_y(-counts.x * sens)
 	_head.rotation.x = clampf(_head.rotation.x - counts.y * sens * (-1.0 if bool(Engine.get_meta("invert_y", false)) else 1.0), -PITCH_LIMIT, PITCH_LIMIT)
 
 func _input(event: InputEvent) -> void:
@@ -452,7 +458,7 @@ func _input(event: InputEvent) -> void:
 			if _crouched and not _room_to_stand():
 				return  # no room to stand
 			_crouch_toggle = not _crouch_toggle
-		elif not hands_free and k.is_action_pressed("torch_toggle"):
+		elif cuffs != null and not cuffs.hands_free and k.is_action_pressed("torch_toggle"):
 			return  # cuffed: the torch stays as it was
 		elif k.is_action_pressed("torch_toggle"):
 			_flashlight.visible = not _flashlight.visible
@@ -485,6 +491,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if _ladder.active:
 		_ladder_tick(delta)
+		return
+	if cart != null:
+		_cart_tick(delta)
 		return
 	_jump_buf = maxf(0.0, _jump_buf - delta)
 	if on_floor:
@@ -617,6 +626,26 @@ func _physics_process(delta: float) -> void:
 		_footsteps(delta, on_floor)  # a slide scrapes, it has no steps
 
 	_update_camera(delta, on_floor)
+	_update_arm_pullback(delta)
+	if _hands != null:
+		_hands.call("set_walk", _bob_amt * _bob_scale(), _bob_phase)
+
+# Pushing the cart: no running, jumping, crouching or leaning; the cart moves me (scrap_cart.gd push_tick).
+func _cart_tick(delta: float) -> void:
+	_jump_buf = 0.0
+	_slide.stop()
+	_crouch_toggle = false
+	_running = false
+	_air_run = false
+	_lean_want = Vector2.ZERO
+	if _crouched and _room_to_stand():
+		_apply_capsule(false)
+	_stamina = minf(1.0, _stamina + delta / _refill_walking)
+	cart.push_tick(self, delta, health.speed_factor(), _gravity)
+	_peak_y = global_position.y
+	_was_on_floor = true
+	_footsteps(delta, true)
+	_update_camera(delta, true)
 	_update_arm_pullback(delta)
 	if _hands != null:
 		_hands.call("set_walk", _bob_amt * _bob_scale(), _bob_phase)

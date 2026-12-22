@@ -18,9 +18,11 @@
 res://test/depot6_office_test.gd --fixed-fps 60 | DEPOT6 OFFICE OK | all
 res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
 res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
+res://test/cart_test.gd --fixed-fps 60 | CART OK | script
 res://test/sausage_test.gd --fixed-fps 60 | SAUSAGE OK | all
 res://test/throw_switch_test.gd --fixed-fps 60 | THROW SWITCH OK | all
 res://test/bottle_test.gd --fixed-fps 60 | BOTTLE OK | all
+res://test/tin_can_test.gd --fixed-fps 60 | TIN CAN OK | all
 res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
 res://test/depot6_shapes_test.gd | DEPOT6SHAPES OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
@@ -144,3 +146,5 @@ res://test/retro_pass_test.gd | RETRO_PASS OK | all
 res://test/pause_watch_test.gd | PAUSE WATCH OK | all | lock=net
 res://test/depot6_catenary_test.gd | DEPOT6 CATENARY OK | all
 res://test/plots_sample_test.gd | PLOTS_SAMPLE OK | all
+res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all
+res://test/samples_test.gd | SAMPLES OK | all

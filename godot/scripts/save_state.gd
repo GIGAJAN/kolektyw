@@ -38,6 +38,7 @@ func _fresh_state() -> Dictionary:
 		"picked": {},  # world pickups already taken: { "depot": ["it1"] }
 		"dropped": {},  # pieces thrown out of the bag, per place: { "depot": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
 		"confiscated": {},  # what guards took and locked in their crate, per place (cuff_props.gd): { "depot6": ["medal"] }
+		"cart": {},  # the scrap cart mid-raid, per place (scrap_cart.gd): { "depot": { "pos": [x, y, z], "yaw": 0.0, "load": ["medal"] } }
 		"health": {},  # legs / arms HP, only what was hurt: { "legs": 40 } (player_health.gd); each player's own
 		"metals": {},  # kg: { "copper_burnt": 0.8 }
 		"prices": {},
@@ -115,7 +116,7 @@ func load_game() -> bool:
 func _forget_removed_places() -> void:
 	if not _place_exists(str(state["place"])):
 		state["place"] = DEFAULT_PLACE
-	for key: String in ["picked", "dropped", "confiscated"]:
+	for key: String in ["picked", "dropped", "confiscated", "cart"]:
 		for place_id: String in (state[key] as Dictionary).keys():
 			if not _place_exists(place_id):
 				state[key].erase(place_id)

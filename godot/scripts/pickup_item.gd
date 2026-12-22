@@ -8,6 +8,7 @@ const Sfx := preload("res://scripts/sfx.gd")
 const BottleScript := preload("res://scripts/thrown_bottle.gd")
 const SausageScript := preload("res://scripts/thrown_sausage.gd")
 const SackItems := preload("res://scripts/bag_sack_items.gd")
+const ScrapCart := preload("res://scripts/scrap_cart.gd")
 
 var item_id := ""
 var spot_id := ""
@@ -51,7 +52,7 @@ func _ready() -> void:
 			mesh.mesh = g
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.035
-		"pack", "splint", "flask":  # the same model as in the bag (#784, #785, #786); it lies on its own base
+		"pack", "splint", "flask", "tin":  # the same model as in the bag (#784, #785, #786); it lies on its own base
 			mesh.mesh = SackItems.mesh_of(item_id)
 			mat = SackItems.material()
 			half_h = 0.0
@@ -99,7 +100,11 @@ func _on_used() -> void:
 # Returns false when the bag refused it (net_loot.gd then gives the piece back to the room).
 func net_take() -> bool:
 	var ui := (GameData.load_data("raidSounds")["RAID_SOUNDS"] as Dictionary)["ui"] as Dictionary
-	if get_node("/root/GameState").bag_add(item_id):
+	# Too heavy for the bag and the cart is at hand: it goes onto the cart (#850).
+	var gs := get_node("/root/GameState")
+	var cart := ScrapCart.reachable(self)
+	var on_cart: bool = cart != null and not gs.bag_fits(item_id) and cart.add_item(item_id)
+	if on_cart or gs.bag_add(item_id):
 		# Heavier piece = louder (as actionSounds.js playPickup): 1 kg or less = pickupVolume, 10 kg or more = pickupVolumeHeavy.
 		var kg := float(GameData.load_data("items")["ITEMS"][item_id]["weightKg"])
 		var k := clampf((kg - 1.0) / 9.0, 0.0, 1.0)
