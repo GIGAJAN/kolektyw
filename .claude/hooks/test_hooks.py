@@ -5,7 +5,9 @@ import json, os, subprocess, sys, tempfile, time, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import report_gate, watchdog
+os.environ["ZLOMIARZ_WATCHDOG_DIR"] = tempfile.mkdtemp()  # never touch real runs' state
+os.environ["CLAUDE_PROJECT_DIR"] = tempfile.mkdtemp()     # nor the real worker log
+import registry, report_gate, watchdog
 
 
 def run(script, data, env=None):
@@ -106,5 +108,99 @@ assert quiet(G + " --headless --path godot -s res://test/smoke.gd 2>&1 | tail -3
 assert quiet("python godot/tools/quiet.py -s res://tools/shot.gd -- cellar out.png") == 0
 assert quiet("QUIET_SHOW=1 " + G + " --path godot -s res://tools/shot.gd -- cellar out.png") == 0
 assert quiet("ls /c/Godot/ && grep -rn Godot_v4.8-stable_win64.exe docs") == 0
+
+# 9. loops of two and of three calls: warned on the third round, refused on the fourth
+def steps(st, calls, agent="zlomiarz-dev", at=0.0):
+    return [watchdog.check({"agent_type": agent, "tool_name": t, "tool_input": i}, st, st["start"] + at * 60)
+            for t, i in calls]
+
+def fresh():
+    return watchdog.load("fresh-" + uuid.uuid4().hex)
+
+A, B, C = ("Bash", {"command": "a"}), ("Read", {"file_path": "b"}), ("Grep", {"pattern": "c"})
+for block in ([A, B], [A, B, C]):
+    got = steps(fresh(), block * 4)
+    n = len(block)
+    assert [g[0] for g in got[:n * 3 - 1]] == [None] * (n * 3 - 1), got
+    assert got[n * 3 - 1][0] == "warn" and "loop" in got[n * 3 - 1][1], got
+    assert got[n * 4 - 1][0] == "deny", got
+    assert len([g for g in got if g[0] == "warn" and "loop:" in g[1]]) == 1, got
+
+# 10. ping-pong edit: warned when the text comes back, refused if it goes on; one spot 4 times warns once
+def edit(old, new):
+    return ("Edit", {"file_path": "p.gd", "old_string": old, "new_string": new})
+
+got = []
+st = fresh()
+for i, e in enumerate([edit("1", "2"), edit("2", "1"), edit("1", "2"), edit("2", "1")]):
+    got += steps(st, [e, ("Grep", {"pattern": str(i)})])
+assert [g[0] for g in got[::2]] == [None, "warn", None, "deny"] and "ping-pong" in got[2][1], got
+got = steps(fresh(), [edit(str(i), str(i + 1)) for i in range(6)])
+assert [g[0] for g in got] == [None, None, None, "warn", None, None], got
+
+# 11. no false alarm: edit-test rounds that change the file each time; a commit clears the slate
+got = steps(fresh(), [c for i in range(4) for c in (edit(f"line{i}", f"new{i}"), A)])
+assert all(g[0] is None for g in got), got
+got = steps(fresh(), [edit("1", "2"), ("Bash", {"command": "git commit -m x"}), edit("2", "1")])
+assert all(g[0] is None for g in got), got
+
+# 12. failures: 4 in a row, the same error 3 times, and a success resets the count
+def post(st, error=None, stdout=""):
+    d = {"tool_name": "Bash", "tool_input": {"command": "x"}}
+    d.update({"hook_event_name": "PostToolUseFailure", "error": error} if error
+             else {"hook_event_name": "PostToolUse", "tool_response": {"stdout": stdout, "stderr": ""}})
+    return watchdog.check_result(d, st)[0]
+
+st = fresh()
+assert [post(st, f"Exit code 1\nboom {i}") for i in range(6)] == [None] * 3 + ["warn", None, None]
+st = fresh()
+assert [post(st, "Exit code 1\nboom 1"), post(st, "Exit code 1\nboom 2"), post(st, "Exit code 1\nboom 3"),
+        post(st), post(st, "Exit code 1\nboom 4")] == [None] * 5 and st["fails"] == 1
+st = fresh()
+assert [post(st, stdout="SCRIPT ERROR: bad thing\nok") for _ in range(3)] == [None, None, "warn"]
+assert watchdog.check_result({"hook_event_name": "PostToolUse"}, fresh()) == (None, None)  # no response field
+k = "test-" + uuid.uuid4().hex
+outs = [run("watchdog.py", {"agent_id": k, "hook_event_name": "PostToolUseFailure", "tool_name": "Bash",
+                            "tool_input": {}, "error": "Exit code 2\nnope", "is_interrupt": False}) for _ in range(3)]
+assert outs[:2] == [None, None] and outs[2]["hookSpecificOutput"]["hookEventName"] == "PostToolUseFailure", outs
+
+# 13. slow: the fallback with an empty log, then a log of past runs (slow mark 14 min, budget 30)
+def edits_at(st, minutes):
+    return [steps(st, [edit(f"a{m}", f"b{m}")], at=m)[0] for m in minutes]
+
+got = edits_at(fresh(), [29, 31, 32])  # one warning only: the budget one, not a second "slow"
+assert [g[0] for g in got] == [None, "warn", None] and "budgeted" in got[1][1] and "slow:" not in got[1][1], got
+logs = os.path.join(os.environ["CLAUDE_PROJECT_DIR"], ".claude", "logs")
+os.makedirs(logs)
+with open(os.path.join(logs, "workers.jsonl"), "w") as f:
+    f.writelines(json.dumps({"agent": "zlomiarz-dev", "minutes": m}) + "\n" for m in (5, 6, 7, 8, 14))
+got = edits_at(fresh(), [13, 15, 16, 31])
+assert [g[0] for g in got] == [None, "warn", None, "warn"] and "slow:" in got[1][1] and "usually takes 7" in got[1][1], got
+
+# 14. duplicates: same issue running, finished a moment ago, different issues
+def brief(use, issue, event="PreToolUse", response=None, agent="zlomiarz-dev"):
+    out = run("watchdog.py", {"session_id": "boss", "hook_event_name": event, "tool_name": "Agent", "tool_use_id": use,
+                              "tool_response": response,
+                              "tool_input": {"subagent_type": agent, "description": f"Build #{issue}",
+                                             "prompt": f"Task #{issue}. Rules as in #656.\nBranch: `{issue}-thing`"}})
+    return out["hookSpecificOutput"].get("additionalContext", "") if out else ""
+
+assert brief("u1", 900) == ""
+brief("u1", 900, "PostToolUse", {"status": "async_launched", "agentId": "w1"})
+assert brief("u2", 901) == ""
+assert "already running since" in brief("u3", 900, agent="zlomiarz-art")
+registry.finish("w1", "zlomiarz-dev", {"calls": 7}, time.time())
+brief("u3", 900, "PostToolUse", {"status": "completed", "agentId": "w3"})
+assert "finished 0 min ago" in brief("u5", 900)
+
+# 15. the status command lists them; a broken registry is read as empty
+def status():
+    return subprocess.run([sys.executable, os.path.join(HERE, "task_status.py")],
+                          capture_output=True, text=True, check=True).stdout
+
+out = status()
+assert "finished" in out and "duplicate" in out and "#901" in out, out
+open(registry.path(), "w").write("{broken")
+assert registry.load(time.time()) == [] and "worker" in status()
 
 print("HOOKS OK")

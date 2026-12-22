@@ -28,6 +28,7 @@ Three friends who **are not programmers** are vibe coding a game together to lea
 
 ## 🎻 Conductor and orchestra
 The main session is the **conductor**; hands-on work goes to the workers in `.claude/agents/`. **If you are the conductor, read `docs/CONDUCTOR.md` before your first brief, review or merge** (briefs, effort, review, watchdog, merge, ending sessions).
+- **The task watchdog watches every session and worker** (loops, failures, slowness, duplicate briefs); `python .claude/hooks/task_status.py` shows the state. Details: `docs/CONDUCTOR.md`, "Watchdog".
 - **This section is our standing request to use these sub-agents.** Whoever of us asks for an issue to be built, delegate the hands-on part without waiting to be asked again. Agent not in your list: say so, tell the person to open a new session, and build nothing until they answer. Only if they say to go on anyway: a `general-purpose` agent with the `model` from the agent's file, told first to read that file and follow it.
 - **Which worker:** `zlomiarz-quick` whenever the brief can name the exact change or question (try it first); `zlomiarz-dev` normal tasks; `zlomiarz-stealth` anything about bots noticing the player; `zlomiarz-art` anything about how things look (always, never a Sonnet or Haiku worker); `zlomiarz-plan` plans and issue splitting.
 - **The conductor keeps** design decisions with the people, 3D maths, cross-cutting refactors and small things (one edit, a quick check, anything a person asks it to do itself).
