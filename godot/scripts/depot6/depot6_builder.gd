@@ -192,6 +192,7 @@ func _build() -> void:
 		if not Depot6Roofs.in_group(String(r["id"]), cfg):
 			Depot6Roofs.roof_for(zone_cache[r["id"]], r, cfg)
 	var group_roofs := Depot6Roofs.group_roofs(items, func(id): return zone_cache[id], cfg)
+	var roof_ladders := Depot6RoofWalk.ladders(self, group_roofs, cfg)  # over the hall roof, tooth by tooth
 
 	# 2. patches, dock, bund, shelter, containers, tanks, chimneys
 	for it in items:
@@ -285,7 +286,7 @@ func _build() -> void:
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:
 			Depot6VL10.attach_labels(c["interior"])
-	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map, "cobra": cobra, "platform": platform, "vl10": vl10, "foundry_yard": foundry_yard}
+	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "roof_ladders": roof_ladders, "map": map, "cobra": cobra, "platform": platform, "vl10": vl10, "foundry_yard": foundry_yard}
 
 # Stage 5 (#464): walkways, stairs, ladders, pits and the tunnel go into the zone of the building they stand in (a hall
 # cell's interior when there is one), else into zone "levels".
