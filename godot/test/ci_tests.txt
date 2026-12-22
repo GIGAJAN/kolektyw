@@ -120,6 +120,7 @@ res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
 res://test/dog_loose_test.gd --fixed-fps 60 | DOG LOOSE OK | all
+res://test/dog_bite_test.gd --fixed-fps 60 | DOG BITE OK | all
 res://test/bum_figure_test.gd | BUM FIGURE OK | script
 res://test/net_test.gd | NET OK | script | lock=net
 res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
