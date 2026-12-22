@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Bakes the whole allotment garden (#828): everything the accepted sample (bake_plots_sample.py, #827) does not have yet.
 
-  python godot/tools/bake_plots_site.py [mesh] [gate] [tinshed] [ruin] [stead] [green] [trees] [ground] [layout]     (Pillow + numpy; no name = all)
+  python godot/tools/bake_plots_site.py [mesh] [gate] [tinshed] [ruin] [stead] [green] [trees] [wrecks] [heaps] [grown] [ground] [layout]     (Pillow + numpy; no name = all)
   godot --headless --path godot --import
   godot --headless --path godot -s res://tools/build_plots_site.gd
 
-Sizes and places: data/plots/site.json. Shapes: plots_site_shapes.py. Ground: plots_site_ground.py. Kit, paint and limits are the sample's.
+Sizes and places: data/plots/site.json. Shapes: plots_site_shapes.py, plots_middle_shapes.py (#949). Ground: plots_site_ground.py. Kit, paint and limits are the sample's.
 Out: materials/plots/site_<set>.png (at most 512 px, 24 palette colours) + .tres, materials/plots/site_ground_<row><column>.png,
 data/plots/site_<set>.json + .bin (every piece round its own 0, 0), data/plots/site_layout.json (where each piece stands).
 """
@@ -20,10 +20,12 @@ import cellar_props_kit as kit                                          # noqa: 
 import bake_plots_sample as sample                                      # noqa: E402
 from bake_cellar_props import save_meshes, save_png                     # noqa: E402
 import plots_site_ground as ground, plots_site_shapes as shapes         # noqa: E402
+import plots_middle_shapes as middle                                    # noqa: E402
 
 DATA, MATS = sample.DATA, sample.MATS
 NOTE = "Written by tools/bake_plots_site.py, never by hand (#828)."
 NORMAL_PPM = kit.PPM
+SETS = {**shapes.SETS, **middle.SETS}
 
 
 def high(s, width=512):
@@ -44,7 +46,7 @@ def bake_set(args):
     for k in np.arange(1.0, 0.4, -0.04):                       # as fine as the sample if it fits, else a little coarser
         kit.PPM = NORMAL_PPM * k
         s = kit.Set(cfg["seed"] + len(name))
-        shapes.SETS[name](s, cfg)
+        SETS[name](s, cfg)
         if high(s) <= 512:
             break
     for piece in {c.part["piece"] for c in s.charts} - {q[3] for q in s.solids}:   # the kit wants something solid in every piece
@@ -95,6 +97,13 @@ def bake_ground(cfg, pool):
     meshes = {(n, "solid"): ground.tile_mesh(cfg, b) for n, b in zip(names[:small], boxes)}
     info, size = save_meshes(meshes, os.path.join(DATA, "site_ground"), NOTE)
     print("PLOTS SITE OK: ground, %d tiles, %d triangles, bin %d B, %.0f s" % (len(info), sum(i["corners"] for i in info) // 3, size, time.time() - t0))
+
+
+def beside(x, z, b):
+    """Metres from a spot to the nearest side of a body (0 = inside it)."""
+    a = np.radians(b[4])
+    dx, dz = x - b[0], z - b[1]
+    return float(np.hypot(max(abs(dx * np.cos(a) - dz * np.sin(a)) - b[2], 0), max(abs(dx * np.sin(a) + dz * np.cos(a)) - b[3], 0)))
 
 
 def layout(cfg):
@@ -157,24 +166,40 @@ def layout(cfg):
         q = ground.shape(np.array([[x]], float), np.array([[z]], float), cfg)
         return [float(m[0, 0]) for m in q]                     # height, bed, path, flat, water, wetness, metres to a path
     for x0, z0, x1, z1 in cfg["plots"]:
-        boards(x0, z0, x1, z1, 2.2, 0.24, lambda p: masks(*p)[2] < 0.3)
+        boards(x0, z0, x1, z1, 2.2, 0.36, lambda p: masks(*p)[2] < 0.3)
     for x0, z0, x1, z1 in cfg["beds"][cfg["sample_beds"]:]:
         boards(x0, z0, x1, z1, 2.0, 0.14, lambda p: True)
 
-    # weeds: thick at the foot of the fence and along the plot boards, thin in the open
+    # rows of cut cabbages: some stumps pulled out, none quite in line
+    for q in cfg["rows"]:
+        a, b = np.array(q["from"], float), np.array(q["to"], float)
+        n = int(np.linalg.norm(b - a) / q["step"]) + 1
+        for i in range(n):
+            if r.random() < q["gone"]:
+                continue
+            x, z = a + (b - a) * i / max(n - 1, 1) + r.normal(0, 0.05, 2)
+            put("site_grown", "cabbage%d" % r.integers(4), x, z, r.uniform(0, 360), y=max(0.0, float(ground.shape(np.array([[x]]), np.array([[z]]), cfg)[0][0, 0])) - 0.01, flip=r.random() < 0.5, tint=r.uniform(0.8, 1.15), s=r.uniform(0.85, 1.35))
+
+    # weeds: thick at the foot of the fence, along the plot boards and round whatever stands here, thin in the open
     solid = ground.bodies(cfg)
     rects = cfg["plots"]
     n = 0
-    for _ in range(9000):
+    for _ in range(cfg["weeds"]["tries"]):
         x, z = r.uniform(-hx - 1.6, hx + 1.6), r.uniform(-hz - 1.6, hz + 1.6)
         rim = min(abs(abs(x) - hx), abs(abs(z) - hz)) if abs(x) < hx + 1.7 and abs(z) < hz + 1.7 else 9
         board = min(max(max(a - x, x - c, b - z, z - d), min(x - a, c - x, z - b, d - z)) if a - 1 < x < c + 1 and b - 1 < z < d + 1 else 9 for a, b, c, d in rects)
-        want = max(0.75 * np.exp(-(rim / 0.35) ** 2), 0.34 * np.exp(-(board / 0.3) ** 2), 0.075)
+        foot = min((beside(x, z, b) for b in solid), default=9.0)
+        lush = max(0.75 * np.exp(-(rim / 0.45) ** 2), 0.55 * np.exp(-(board / 0.38) ** 2), 0.60 * np.exp(-((foot - 0.25) / 0.35) ** 2))
+        want = max(lush, cfg["weeds"]["open"])
         want *= 0.25 + 1.5 * float(kit.n3(np.array([[x, 0.0, z]]), 4.5, 301, 2)[0])     # they grow in patches
         if r.random() > want:
             continue
         _y, bed, path, flat, _w, wet, _d = masks(x, z)
-        if path > 0.12 or flat > 0.02 or wet < 1.0 or abs(x - gx) < 1.9 and z > hz - 2.5 or any((x - b[0]) ** 2 + (z - b[1]) ** 2 < (min(b[2], b[3]) * 0.95) ** 2 for b in solid):
+        if path > 0.12 or flat > 0.02 or wet < 1.0 or abs(x - gx) < 1.9 and z > hz - 2.5 or foot < 0.08:
+            continue
+        if bed < 0.5 and r.random() < cfg["weeds"]["tall"] * lush:
+            put("site_grown", "tall%d" % r.integers(5), x, z, r.uniform(0, 360), flip=r.random() < 0.5, tint=r.uniform(0.6, 1.1), s=r.uniform(0.65, 1.15))
+            n += 1
             continue
         k = int(r.choice(12, p=[0.055] * 4 + [0.07] * 3 + [0.114] * 5))
         put("site_green", "weed%d" % k, x, z, r.uniform(0, 360), flip=r.random() < 0.5, tint=r.uniform(0.6, 1.15), s=r.uniform(0.7, 1.2) * (0.7 if bed > 0.5 else 1.0))
@@ -186,9 +211,9 @@ def layout(cfg):
 
 def main():
     cfg = json.load(open(os.path.join(DATA, "site.json"), encoding="utf8"))
-    asked = sys.argv[1:] or list(shapes.SETS) + ["ground", "layout"]
+    asked = sys.argv[1:] or list(SETS) + ["ground", "layout"]
     with Pool() as pool:
-        for line in pool.imap_unordered(bake_set, [(n, cfg) for n in asked if n in shapes.SETS], 1):
+        for line in pool.imap_unordered(bake_set, [(n, cfg) for n in asked if n in SETS], 1):
             print(line, flush=True)
         if "ground" in asked:
             bake_ground(cfg, pool)

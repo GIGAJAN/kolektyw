@@ -1,6 +1,7 @@
 # Pictures of the whole allotment garden (#828) with their cost (needs a real window):
 #   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/plots_site_shots.gd -- out=<absolute folder> [only=gate,well] [bright]
 # bright = the same picture with strong even light and no fog, to judge the surfaces (file name ends in _brightened).
+# brightness = mean of the grey picture, 0..255 (#949).
 # "above" is always bright: the layout seen from straight above, no player ever sees it.
 extends SceneTree
 
@@ -9,6 +10,7 @@ const VIEWS := {
 	"gate_looking_in": [Vector3(2.0, 1.7, 21.0), 4.0, -3.0, false],
 	"gate_looking_in_torch": [Vector3(2.0, 1.7, 21.0), 4.0, -5.0, true],
 	"mid_path": [Vector3(1.7, 1.7, 9.6), 12.0, -4.0, true],
+	"mid_path_no_torch": [Vector3(1.7, 1.7, 9.6), 12.0, -4.0, false],
 	"far_end_looking_back": [Vector3(1.5, 1.7, -19.6), 176.0, 0.0, false],
 	"elevator_plot": [Vector3(3.4, 1.7, 4.9), -52.0, -13.0, true],
 	"well": [Vector3(-1.5, 1.7, 5.0), 43.0, -19.0, true],
@@ -22,6 +24,18 @@ const VIEWS := {
 	"sample_corner": [Vector3(-6.2, 1.7, 20.5), 13.0, -9.0, false],
 	"chimney": [Vector3(3.0, 1.7, 12.0), 27.0, 9.0, false],
 	"pylons": [Vector3(-8.0, 1.7, 7.0), -42.0, 9.0, false],
+	"middle_scarecrow": [Vector3(2.4, 1.7, 3.7), -58.0, -30.0, true],
+	"middle_barrow": [Vector3(2.7, 1.7, -4.0), -57.0, -32.0, true],
+	"middle_bench": [Vector3(-6.0, 1.7, 7.3), -8.0, -26.0, true],
+	"middle_roll": [Vector3(-6.0, 1.7, 7.6), 48.0, -34.0, true],
+	"middle_trunk": [Vector3(0.6, 1.7, 1.7), 50.0, -24.0, true],
+	"middle_fence": [Vector3(1.5, 1.7, -1.4), 60.0, -22.0, true],
+	"middle_foil": [Vector3(5.4, 1.7, -11.6), -28.0, -22.0, true],
+	"middle_tyres": [Vector3(1.9, 1.7, 8.8), -57.0, -32.0, true],
+	"middle_bricks": [Vector3(2.8, 1.7, 13.4), -68.0, -32.0, true],
+	"middle_cabbage": [Vector3(-1.4, 1.7, -9.6), 47.0, -26.0, true],
+	"middle_east": [Vector3(15.6, 1.7, 7.4), -62.0, -6.0, false],
+	"middle_west": [Vector3(-9.0, 1.7, 7.4), 62.0, -6.0, false],
 	"above": [Vector3(0, 80, 0), 0.0, -90.0, false],
 }
 const BRIGHT := 7.0
@@ -76,11 +90,17 @@ func _run() -> void:
 			cam.make_current()
 		for i in 12:
 			await process_frame
-		root.get_texture().get_image().save_png("%s/%s%s.png" % [out, v, "_brightened" if bright or v == "above" else ""])
-		print("SHOT %s draw_calls=%d primitives=%d" % [v, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		var img := root.get_texture().get_image()
+		img.save_png("%s/%s%s.png" % [out, v, "_brightened" if bright or v == "above" else ""])
+		img.convert(Image.FORMAT_L8)
+		var sum := 0.0
+		for b in img.get_data():
+			sum += b
+		print("SHOT %s brightness=%.2f draw_calls=%d primitives=%d" % [v, sum / (img.get_width() * img.get_height()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	quit(0)
 
 func _light(place: Node) -> void:
 	var env := (place.get_node("WorldEnvironment") as WorldEnvironment).environment
 	env.ambient_light_energy = BRIGHT
+	env.ambient_light_color = preload("res://scripts/palette.gd").BALLAST
 	env.fog_enabled = false

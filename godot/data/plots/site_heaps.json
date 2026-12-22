@@ -1,0 +1,8 @@
+{"_comment": "Written by tools/bake_plots_site.py, never by hand (#828).", "meshes": [
+  {"piece": "bricks", "layer": "solid", "at": 0, "vertices": 660, "corners": 990},
+  {"piece": "rubble", "layer": "solid", "at": 13200, "vertices": 336, "corners": 522},
+  {"piece": "tyrea", "layer": "solid", "at": 19992, "vertices": 207, "corners": 768},
+  {"piece": "tyreb", "layer": "solid", "at": 25962, "vertices": 318, "corners": 1248},
+  {"piece": "stump", "layer": "solid", "at": 35406, "vertices": 182, "corners": 396},
+  {"piece": "trunk", "layer": "solid", "at": 39538, "vertices": 288, "corners": 960}
+]}
