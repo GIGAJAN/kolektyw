@@ -4,10 +4,15 @@
 #     walk=<0..1> (from the stairs to the cabinet), turn=<0..1> (from the cabinet to its other part), frames=<n>
 #   credits (the notice board) and confirm (the key asks), both walked up to from the title: focus=<people|poster|note|strip|office|back>
 #     or <hangBack|confirmYes>, walk=<0..1>, open=<seconds since the key went to the padlock>
+#   friends (the mailboxes, with a made-up network, tools/fake_net.gd): room=<idle|typing|joining|failed|full|hostGone|badAddress|host|hostWait|hostRadmin|hostFail|copied|guest>,
+#     friends=<0..2>, focus=<name|host|addr|join|copy|leave|start|back>, type=<text>, walk=<0..1>
 #   keys: wait=<action> (its line waits for a key), press=<key name> (that key is pressed then), stamp=1 (back to the defaults)
 # title: focus=<newGame|continue|friends|settings|credits|quit> puts the torch on that thing; state fakes what the title shows
 # (without touching the save file). Prints the draw calls of the title picture.
 extends SceneTree
+
+const FakeNet := preload("res://tools/fake_net.gd")
+const NetLobby := preload("res://scripts/net_lobby.gd")
 
 var _frames := 0
 var _kind := ""
@@ -35,7 +40,25 @@ func _process(_d: float) -> bool:
 	if _frames == 30 and _kind == "friends":
 		menu.call("open_title")
 	if _frames == 32 and _kind == "friends":
+		var net := FakeNet.new()
+		menu.set("_lobby", NetLobby.new(menu, net))
 		menu.call("_friends_screen")
+		var s: Control = menu.get("_stair")
+		s.active = false
+		net.pretend(_opt.get("room", "idle"), int(_opt.get("friends", 2)))
+		s.screen._finish(1.0)
+		s.screen._walk_to(_opt.get("focus", s.screen.controls[0]["id"]))
+		for l: String in _opt.get("type", ""):
+			var e := InputEventKey.new()
+			e.unicode = l.unicode_at(0)
+			e.pressed = true
+			s.screen.key(e)
+		if _opt.get("room", "") == "failed":
+			net.last_address = _opt.get("type", "")
+			net.pretend("failed")
+		if _opt.has("walk"):
+			s.screen.k = float(_opt["walk"])
+			s.screen.place()
 	if _frames == 32 and _kind in ["credits", "confirm"]:
 		menu.call("_credits_screen" if _kind == "credits" else "_confirm_new")
 	if _frames == 34 and _kind in ["credits", "confirm"]:
