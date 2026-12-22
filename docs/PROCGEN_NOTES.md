@@ -4,7 +4,7 @@ Notes for a possible future feature (idea from 2026-12-22, **not approved, nothi
 **Direction the people are thinking of (2026-12-22): like 7 Days to Die.** While the place loads, the game lays out the area at random from a seed: a road and track skeleton with plots, and **whole hand-made buildings** put on the plots. The inside of a building stays hand-made; loot, locked doors, lamps and guards vary.
 Shuffling rooms inside a building is a possible later step, not the start.
 
-## Answers so far (Raider, 2026-12-22; the other two have not commented yet)
+## Answers so far (Noze-w-zupie, 2026-12-22; the other two have not commented yet)
 - **A new map every raid**, not one per saved game.
 - **Size to start with:** about 200 x 200 m, like the depot.
 - **Not only railway places.** Ideas, still open: PGR (state farm), housing block, radar base, building site, industrial area; more later.
