@@ -183,7 +183,7 @@ func _setup_interaction() -> void:
 	vis_bar.name = "VisibilityBar"
 	add_child(vis_bar)
 	vis_bar.setup(stealth)
-	var throwing := ThrowingScript.new()   # hold Q: a stone in the hand, let go: it flies and lures a guard (#323)
+	var throwing := ThrowingScript.new()   # hold G: the chosen thing in the hand, let go: it flies (#323, #754)
 	throwing.name = "Throwing"
 	throwing.setup(self, _camera)
 	add_child(throwing)

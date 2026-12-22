@@ -19,6 +19,7 @@ res://test/depot6_office_test.gd --fixed-fps 60 | DEPOT6 OFFICE OK | all
 res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
 res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
 res://test/sausage_test.gd --fixed-fps 60 | SAUSAGE OK | all
+res://test/throw_switch_test.gd --fixed-fps 60 | THROW SWITCH OK | all
 res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
