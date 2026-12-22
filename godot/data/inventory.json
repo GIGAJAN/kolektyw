@@ -1,5 +1,9 @@
 {
   "ICONS": {
+    "bottle": {
+      "shape": "bottle",
+      "skin": "#42603c"
+    },
     "stone": {
       "shape": "rock",
       "skin": "#5f5d56"
@@ -112,6 +116,10 @@
     "cellPx": 46
   },
   "ITEM_SIZE": {
+    "bottle": [
+      1,
+      1
+    ],
     "stone": [
       1,
       1
