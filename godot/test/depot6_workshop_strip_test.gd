@@ -118,6 +118,7 @@ func _run() -> void:
 			if fi == 0 and String(rooms[i]["id"]) == "pokoj":
 				doors += 1  # the door to the annex in the north wall
 			_check(doors >= 1, "room %s (floor %d) has no door" % [rooms[i]["id"], fi])
+	_furniture_makes_sense(d, w)
 	# reachability
 	var seeds := [[Vector2(-60, 85.5), Vector2(-66, 85.5), Vector2(-52, 85.0), Vector2(-60, 83.0)], [Vector2(-60, 87.7), Vector2(-70, 87.7)], [Vector2(-74.45, 92.5), Vector2(-74.45, 91.4)]]
 	var fy := [0.0, 3.5, 7.0]
@@ -170,6 +171,28 @@ func _run() -> void:
 		for f in _fails:
 			print("DEPOT6 WSTRIP FAIL: ", f)
 		quit(1)
+
+# Chairs on both sides of a table need room behind it (else they stick out through the wall), and lockers must open.
+func _furniture_makes_sense(d: Dictionary, w: Dictionary) -> void:
+	for f in d["floors"]:
+		for rm in f["rooms"]:
+			for p in rm.get("props", []):
+				if int(p.get("chairsEach", 0)) > 0:
+					_check(float(p.get("padB", 0.0)) + float(p.get("v", 0.0)) >= 0.65, "room %s: the chairs behind the table stand in the wall" % rm["id"])
+	var lockers := 0
+	for a in w["props"]:
+		if a["kind"] != "locker":
+			continue
+		lockers += 1
+		var r: Rect2 = a["rect"]  # every locker of the strip stands on the north wall and opens towards -z
+		var front := Rect2(r.position.x, r.position.y - 0.9, r.size.x, 0.89)
+		for s in w["solid"]:
+			_check(int(s["floor"]) != int(a["floor"]) or not front.intersects(s["rect"]), "room %s: something stands in front of the lockers" % a["room"])
+	_check(lockers == 2, "expected 2 lockers in the strip, have %d" % lockers)
+	for kind in ["lbench", "table"]:
+		var room := "przebieralnia" if kind == "lbench" else "kierownik"
+		var n := (w["props"] as Array).filter(func(q): return q["room"] == room and q["kind"] == kind).size()
+		_check(n == (2 if kind == "lbench" else 1), "room %s: %d of %s placed" % [room, n, kind])
 
 func _any_near(r: Dictionary, p: Vector2) -> bool:
 	for v in r.values():
