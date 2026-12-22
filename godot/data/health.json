@@ -22,6 +22,16 @@
     "lowTotal": 35,
     "breathVolume": 0.22
   },
+  "ARMS": {
+    "_comment": "Hurt arms (#766). Proposals, not confirmed. Lists are [healthy, hurt, bad]. shakeDeg: how far the hands and the torch beam tremble off their aim at most (the view itself does not move; vodka mutes it like the legs), shakeHz: how fast, shakeEaseDeg: degrees per second it comes and goes. throwRange: share of the normal throwing distance. throwSpreadDeg: how far off a throw may go. climbSpeed: share of the speed on ladders and pull-ups (on top of hurt legs). pickWidth: share of the sweet spot when picking the cuffs.",
+    "shakeDeg": [0.0, 0.4, 1.1],
+    "shakeHz": 3.0,
+    "shakeEaseDeg": 1.5,
+    "throwRange": [1.0, 0.75, 0.55],
+    "throwSpreadDeg": [0.0, 2.0, 5.0],
+    "climbSpeed": [1.0, 0.8, 0.6],
+    "pickWidth": [1.0, 0.8, 0.6]
+  },
   "SLEEP": {
     "longHeals": 50,
     "fullNightMinutes": 420,

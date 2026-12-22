@@ -166,6 +166,34 @@ func can_sprint() -> bool:
 func very_low() -> bool:
 	return hp("legs") + hp("arms") < float(_cfg["LIMP"]["lowTotal"])
 
+# ---- hurt arms (#766, data/health.json ARMS: one value per arm level) ----
+
+func _arm(key: String) -> float:
+	return float((_cfg["ARMS"][key] as Array)[level("arms")])
+
+# Degrees the hands and the torch tremble (fp_arms.gd). Vodka mutes it, like the legs' effects.
+func shake_deg() -> float:
+	return 0.0 if relieved() else _arm("shakeDeg")
+
+func shake_hz() -> float:
+	return float(_cfg["ARMS"]["shakeHz"])
+
+func shake_ease_deg() -> float:
+	return float(_cfg["ARMS"]["shakeEaseDeg"])
+
+func throw_range_factor() -> float:
+	return _arm("throwRange")
+
+func throw_spread_deg() -> float:
+	return _arm("throwSpreadDeg")
+
+# Share of the normal speed on a ladder or pulling up a ledge.
+func arm_climb_factor() -> float:
+	return _arm("climbSpeed")
+
+func pick_width_factor() -> float:
+	return _arm("pickWidth")
+
 # You came down `drop` metres from the top of a jump or fall: hurt legs make you grunt.
 func landed(drop: float) -> void:
 	if level("legs") == Level.HEALTHY or drop < float(_cfg["LIMP"]["gruntFromM"]):
