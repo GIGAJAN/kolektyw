@@ -82,7 +82,7 @@ func _pure() -> void:
 			_check(Controls.default_key(String(d["id"])) != key, "the throw key is also used by %s" % d["id"])
 	var item: Dictionary = GameData.load_data("items")["ITEMS"][c["item"]]
 	_check(float(item["weightKg"]) <= 0.5, "a stone should weigh little")
-	var stones: Array = GameData.load_data("depot6/stones")["depot6"]
+	var stones: Array = GameData.load_data("depot6/stones")["depot"]
 	_check(stones.size() >= 5, "only %d stones on depot 6" % stones.size())
 	for s in stones:
 		_check(s["item"] == c["item"], "stones.json lists %s" % s["item"])
@@ -351,7 +351,7 @@ func _case_depot6_stones() -> void:
 	root.add_child(b)
 	for i in 3:
 		await physics_frame
-	var spots: Array = GameData.load_data("depot6/stones")["depot6"]
+	var spots: Array = GameData.load_data("depot6/stones")["depot"]
 	var node := b.get_node_or_null("Stones")
 	_check(node != null and node.get_child_count() == spots.size(), "depot 6 should have %d stones on the ground" % spots.size())
 	var rects := []
