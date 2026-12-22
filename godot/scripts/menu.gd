@@ -13,9 +13,10 @@ const NetLobby := preload("res://scripts/net_lobby.gd")
 const ControlsScript := preload("res://scripts/controls.gd")
 const SETTINGS_PATH := "user://settings.json"
 # Bumped when a setting's numbers change their meaning: an older file's values for RETUNED keys go back to the default, once.
-# 2 (#824): the mouse turned 3.6x too fast, so every saved sensitivity was fighting that base.
+# 2 (#824): the mouse turned 3.6x too fast, so every saved sensitivity was fighting that base; the field of view was 107 degrees
+# wide and the dial had another range.
 const SETTINGS_VERSION := 2
-const RETUNED := ["mouse"]
+const RETUNED := ["mouse", "fov"]
 
 var _cfg: Dictionary
 var _set_cfg: Dictionary

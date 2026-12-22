@@ -88,7 +88,7 @@ var _dip := 0.0
 var _peak_y := 0.0
 var _was_on_floor := true
 var _walked := 0.0  # metres walked since the last footstep sound
-var _base_fov := 75.0
+var _base_fov := 59.0  # the camera's HEIGHT angle from player.tscn (59 = 90 degrees wide on 16:9)
 
 # "Look at it and press E" (scripts/interactor.gd); `aimed` is the Interactable under the crosshair, or null.
 var interactor: Node

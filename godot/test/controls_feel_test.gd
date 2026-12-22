@@ -1,5 +1,6 @@
 extends SceneTree
-# The first-person control feel (#824): how far the mouse turns the view, and old saved settings being converted once.
+# The first-person control feel (#824): how far the mouse turns the view, the sprint jump, the field of view, and old saved
+# settings being converted once.
 #   godot --headless --path godot -s res://test/controls_feel_test.gd   -> CONTROLS FEEL OK
 # Headless cannot capture the mouse, so it calls player.look(), the same function the mouse event calls.
 
@@ -45,6 +46,7 @@ func _run() -> void:
 	await _ticks(10)
 	await _mouse()
 	await _sprint_jump()
+	await _view()
 	_old_settings()
 	if not _failed:
 		print("CONTROLS FEEL OK")
@@ -103,18 +105,27 @@ func _sprint_jump() -> void:
 	_check(left and slowest >= takeoff - 0.1, "the air speed drops to %.2f from %.2f" % [slowest, takeoff])
 	_check(far >= run * 0.6, "a sprint jump covers %.2f m (want >= %.2f)" % [far, run * 0.6])
 
+# 3. The default view is 90 degrees wide on a 16:9 screen (the camera holds the height angle).
+func _view() -> void:
+	await _ticks(90)  # let the sprint widening ease back
+	var cam: Camera3D = _player.get("_camera")
+	var wide := rad_to_deg(2.0 * atan(tan(deg_to_rad(cam.fov) * 0.5) * 16.0 / 9.0))
+	print("field of view: %.1f high -> %.1f wide at 16:9" % [cam.fov, wide])
+	_check(absf(wide - 90.0) <= 1.0, "the view is %.1f degrees wide (want 90 +- 1)" % wide)
+
 # A settings file from before #824 starts the retuned settings afresh once; what is saved after that is kept.
 func _old_settings() -> void:
 	var menu := root.get_node("Menu")
 	var had := FileAccess.get_file_as_string(FILE) if FileAccess.file_exists(FILE) else ""
-	_write({"mouse": 2.0, "volume": 0.5})
+	_write({"mouse": 2.0, "fov": 90.0, "volume": 0.5})
 	menu._load_settings()
 	_check(menu._settings["mouse"] == 1.0, "an old sensitivity of 2.0 loads as %s (want the default 1.0)" % menu._settings["mouse"])
+	_check(menu._settings["fov"] == 59.0, "an old field of view of 90 loads as %s (want the default 59)" % menu._settings["fov"])
 	_check(menu._settings["volume"] == 0.5, "the old volume is lost: %s" % menu._settings["volume"])
 	menu._set_setting("mouse", 1.4)
 	menu._load_settings()
 	_check(menu._settings["mouse"] == 1.4, "a sensitivity saved now comes back as %s (want 1.4)" % menu._settings["mouse"])
-	print("old settings ok (old mouse 2.0 -> 1.0, new 1.4 kept)")
+	print("old settings ok (old mouse 2.0 -> 1.0 and fov 90 -> 59, new mouse 1.4 kept)")
 	if had == "":
 		DirAccess.remove_absolute(FILE)
 	else:
