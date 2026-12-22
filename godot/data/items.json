@@ -6,6 +6,11 @@
       "weightKg": 0.5,
       "priceRub": 10
     },
+    "tin_can": {
+      "name": "Puszka",
+      "kind": "tool",
+      "weightKg": 0.1
+    },
     "stone": {
       "name": "Kamień do rzucania",
       "kind": "tool",

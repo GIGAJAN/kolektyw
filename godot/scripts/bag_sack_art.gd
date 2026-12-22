@@ -25,6 +25,7 @@ const PARTS := {
 	"dome": [320, 128], "dome_top": [128, 128], "steel": [96, 64], "relay_base": [40, 32], "relay_coil": [48, 32], "silver": [32, 24],
 	"parcel": [96, 96], "bolt": [64, 24], "sausage": [256, 48],
 	"bottle": [160, 128],
+	"tin": [224, 96], "tin_end": [64, 64],
 	"gauze": [192, 96], "gauze_end": [64, 64],
 	"ipp": [96, 64], "ipp_side": [96, 20],
 	"slat": [384, 40], "splint_rag": [96, 64],
@@ -310,6 +311,37 @@ func _p_bottle(s: Sheet) -> void:
 	for i in 34:
 		s.disc(s.rng.randf() * s.w, s.rng.randf_range(62.0, float(s.h)), s.rng.randf_range(0.8, 3.0), Palette.DIRT, 0.7, 0.4)
 	s.grain(0.1)
+
+# A food tin that lost its label (#756): dull tinplate with its ribs, rust in spots and along the rims, a few strips of the old
+# paper and glue still stuck on. Nothing to read.
+func _p_tin(s: Sheet) -> void:
+	s.base([Palette.ALUMINIUM.lerp(Palette.STEEL_DARK, 0.45), Palette.CONCRETE, Palette.ALUMINIUM, Palette.CONCRETE.lerp(Palette.STEEL_DARK, 0.3)], 30)
+	for y: int in [5, 12, 30, 38, 56, 64, 82, 90]:
+		s.rect(0, y, s.w, 2, Palette.STEEL_DARK, 0.6)
+		s.rect(0, y + 2, s.w, 1, Palette.ALUMINIUM, 0.7)
+	for x: int in [22, 29, 141]:   # what is left of the label
+		s.rect(x, 40, s.rng.randi_range(4, 12), s.rng.randi_range(14, 34), Palette.PAPER.lerp(Palette.DIRT, 0.5), 0.75)
+	s.rect(108, 0, 3, s.h, Palette.STEEL_DARK, 0.8)   # the seam
+	for i in 46:
+		var y := s.rng.randf() * s.h if i % 3 else (s.rng.randf_range(0.0, 12.0) if i % 2 else s.rng.randf_range(84.0, 96.0))
+		var x := s.rng.randf() * s.w
+		s.disc(x, y, s.rng.randf_range(1.5, 6.0), Palette.RUST, 0.85, 0.6)
+		s.disc(x, y, s.rng.randf_range(0.6, 2.0), Palette.RUST_BRIGHT, 0.8, 0.4)
+	s.dirt(Palette.DIRT, 0.6, 24, 31, 0.62, func(_x: float, _y: float) -> float: return 0.95)
+	s.scratches(0, 0, s.w, s.h, 10, Palette.ALUMINIUM, 0.6, 14)
+	s.grain(0.09)
+
+# Its end: the pressed rings, grease gone dark in the middle, rust round the edge
+func _p_tin_end(s: Sheet) -> void:
+	s.base([Palette.CONCRETE, Palette.CONCRETE.lerp(Palette.STEEL_DARK, 0.4), Palette.ALUMINIUM], 14)
+	for r: float in [30.0, 23.0, 15.0]:
+		s.disc(32, 32, r, Palette.STEEL_DARK, 0.7)
+		s.disc(32, 32, r - 2.0, Palette.ALUMINIUM.lerp(Palette.CONCRETE, 0.5), 0.9)
+	s.disc(32, 32, 11, Palette.WOOD_DARK, 0.65, 0.6)
+	for i in 14:
+		var p := Vector2(32, 32) + Vector2.from_angle(s.rng.randf() * TAU) * s.rng.randf_range(20.0, 31.0)
+		s.disc(p.x, p.y, s.rng.randf_range(1.5, 5.0), Palette.RUST, 0.85, 0.6)
+	s.grain(0.09)
 
 # Gauze: an open weave greyed by handling, the edge of each turn showing, a brown thumb mark
 func _p_gauze(s: Sheet) -> void:
