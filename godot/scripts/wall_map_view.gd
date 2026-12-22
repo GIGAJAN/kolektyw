@@ -25,6 +25,7 @@ var _was_lit := false
 var _hidden: Array[CanvasLayer] = []
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # the map and its camera are moved per drawn frame (#701)
 	_cfg = GameData.load_data("wall_map")["WALL_MAP"]
 	_camera = Camera3D.new()
 	_camera.near = 0.03

@@ -36,6 +36,7 @@ var _draw_end := 0.0   # set_draw_range(); 0 = drawn at any distance (the viewer
 var _draw_margin := 0.0
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed in _process; the walker above is interpolated (#701)
 	_cfg = GameData.load_data("guard_model")
 	build(variant)
 

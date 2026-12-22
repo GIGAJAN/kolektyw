@@ -343,6 +343,9 @@ jobs:
           godot --headless --path godot -s res://test/radio_bed_test.gd 2>&1 | tee radio_bed.log
           if ! grep -q "^RADIO BED OK" radio_bed.log; then echo "::error::no RADIO BED OK line"; cat radio_bed.log; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error" radio_bed.log; then echo "::error::errors in the radio_bed log"; cat radio_bed.log; exit 1; fi
+          godot --headless --path godot -s res://test/title_board_key.gd 2>&1 | tee title_board_key.log
+          if ! grep -q "^TITLE BOARD KEY OK" title_board_key.log; then echo "::error::no TITLE BOARD KEY OK line"; cat title_board_key.log; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error" title_board_key.log; then echo "::error::errors in the title_board_key log"; cat title_board_key.log; exit 1; fi
           godot --headless --path godot -s res://test/stash_test.gd 2>&1 | tee stash.log
           if ! grep -q "^STASH OK" stash.log; then echo "::error::no STASH OK line"; cat stash.log; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error" stash.log; then echo "::error::errors in the stash log"; cat stash.log; exit 1; fi
