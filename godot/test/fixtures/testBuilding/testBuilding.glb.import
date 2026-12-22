@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bnq1btrnsy7ty"
-path="res://.godot/imported/testBuilding.glb-c1adf76d6208139398477a7d1d403a20.scn"
+path="res://.godot/imported/testBuilding.glb-a3136419415e961500f9c2a21351684d.scn"
 
 [deps]
 
-source_file="res://places/testBuilding/testBuilding.glb"
-dest_files=["res://.godot/imported/testBuilding.glb-c1adf76d6208139398477a7d1d403a20.scn"]
+source_file="res://test/fixtures/testBuilding/testBuilding.glb"
+dest_files=["res://.godot/imported/testBuilding.glb-a3136419415e961500f9c2a21351684d.scn"]
 
 [params]
 

@@ -4,6 +4,7 @@
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
+const PlacesScript := preload("res://scripts/places.gd")  # only its PLACES list
 
 const SAVE_PATH := "user://save.json"
 const SAVE_VERSION := 1  # bump when the saved shape changes in a way old saves can't cope with
@@ -34,8 +35,8 @@ func _fresh_state() -> Dictionary:
 		"sausagesGiven": true,  # the stash already got its starting sausages (#324); a save without this key gets them once
 		"throwKind": "stone",  # what G throws: the last choice (throwing.gd, #754)
 		"bag": [],  # the raid bag: item ids in pickup order (separate from the cellar stash above)
-		"picked": {},  # world pickups already taken: { "testBuilding": ["it1"] }
-		"dropped": {},  # pieces thrown out of the bag, per place: { "testBuilding": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
+		"picked": {},  # world pickups already taken: { "depot": ["it1"] }
+		"dropped": {},  # pieces thrown out of the bag, per place: { "depot": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
 		"confiscated": {},  # what guards took and locked in their crate, per place (cuff_props.gd): { "depot6": ["medal"] }
 		"health": {},  # legs / arms HP, only what was hurt: { "legs": 40 } (player_health.gd); each player's own
 		"metals": {},  # kg: { "copper_burnt": 0.8 }
@@ -102,11 +103,27 @@ func load_game() -> bool:
 		elif parsed.has(key) and typeof(fresh[key]) in [TYPE_INT, TYPE_FLOAT] and typeof(parsed[key]) in [TYPE_INT, TYPE_FLOAT]:
 			fresh[key] = parsed[key]  # JSON has only floats
 	state = fresh
+	_forget_removed_places()
 	if not parsed.has("sausagesGiven") and parsed.get("inventory") is Array:  # a save from before the sausage
 		for e: Dictionary in _starting_stash():
 			add_item(e["item"], e["count"])
 	state_replaced.emit()
 	return true
+
+# A save may name a place that has left the game (#822): wake up in the cellar, forget what lay there.
+func _forget_removed_places() -> void:
+	if not _place_exists(str(state["place"])):
+		state["place"] = DEFAULT_PLACE
+	for key: String in ["picked", "dropped", "confiscated"]:
+		for place_id: String in (state[key] as Dictionary).keys():
+			if not _place_exists(place_id):
+				state[key].erase(place_id)
+
+static func _place_exists(id: String) -> bool:
+	if PlacesScript.PLACES.has(id) or ResourceLoader.exists("res://scenes/places/%s.tscn" % id):
+		return true
+	return (GameData.load_data("travel_places")["places"] as Array).any(
+			func(p: Dictionary) -> bool: return p["id"] == id or p["scene"] == id)
 
 # ---- Items (pieces) ----
 

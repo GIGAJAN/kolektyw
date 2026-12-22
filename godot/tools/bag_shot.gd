@@ -4,7 +4,7 @@
 extends SceneTree
 
 var _frames := 0
-var _opt := {"select": "-1", "place": "testBuilding", "frames": "60"}
+var _opt := {"select": "-1", "place": "cellar", "frames": "60"}
 var _args: PackedStringArray
 var _win: Node
 

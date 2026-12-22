@@ -4,11 +4,14 @@
 # Prints "BAG_TRAVEL OK" (exit 0) or "BAG_TRAVEL FAIL: <reason>" (exit 1).
 extends SceneTree
 
+const Fixture := preload("res://test/fixtures/testBuilding/fixture.gd")
+
 const TravelScript := preload("res://scripts/travel.gd")
 const PickupItem := preload("res://scripts/pickup_item.gd")
 const GameData := preload("res://scripts/game_data.gd")
 
 func _initialize() -> void:
+	Fixture.register()
 	_run.call_deferred()
 
 func _run() -> void:
