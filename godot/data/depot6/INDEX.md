@@ -322,8 +322,8 @@ ELEVATED@1 L20 · FIRE_WALLS@165 L1 · LADDERS@180 L10 · STAIRS_UP@264 L10 · U
 - zejWar · L368 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L356 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (185 lines)
-depot@1 L32 · _parts@177 L5
+## loot.json (266 lines)
+depot@1 L41 · _parts@258 L5
 
 ## material_allowlist.json (14 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D6
