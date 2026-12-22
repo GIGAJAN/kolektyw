@@ -5,9 +5,9 @@
 extends RefCounted
 
 const DIR := "res://materials/title/"
-const NAMES := ["wall_left", "wall_far", "wall_right", "wall_side", "beam", "pier", "floor", "ceiling", "door_leaf", "pane",
+const NAMES := ["wall_left", "wall_far", "wall_right", "wall_pit", "wall_side", "beam", "pier", "floor", "ceiling", "door_leaf", "pane",
 	"mail", "mail_side", "mail_in", "board", "board_frame", "cab_in", "cab_door", "cab_side", "meter", "keyboard", "key", "tag",
-	"cellar", "padlock", "beam_spot", "stove", "steel", "step_front", "step_top", "rag"]
+	"cellar", "padlock", "beam_spot", "stove", "steel", "step_front", "step_top", "step_down", "rag"]
 
 # Letters as strokes on a 4 x 6 grid, y down. Latin and Cyrillic letters that look the same share one entry.
 const GLYPHS := {
@@ -179,6 +179,66 @@ class Sheet:
 				elif hit.call(x, y - 1):
 					mix(x, y, Palette.TEXT_PAPER, 0.3)
 
+	# A smooth change of tone in hard pixels: 4 steps mixed by an ordered dither, no blotches. `weight` 0..1 by place.
+	func wash(c: Color, a: float, weight: Callable) -> void:
+		var bayer := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+		for y in h:
+			for x in w:
+				var v: float = clampf(weight.call(float(x) / w, float(y) / h), 0.0, 1.0) * 4.0
+				var q := floorf(v + (float(bayer[(y % 4) * 4 + x % 4]) + 0.5) / 16.0)
+				mix(x, y, c, a * q * 0.25)
+
+	# Paint that let go only where something made it: each site is [x, y, half width, half height, strength] in metres.
+	# In a site the layers open one after another: `coats` = older paint, plaster, concrete; the very worst shows brick.
+	# Few big sheets, and small chips scattered round their edges. Everywhere else the paint is whole.
+	func worn(sites: Array, coats: Array, y0m: float, y1m: float, off: int, deepest := 4) -> void:
+		var big := noise(0.42, off, Vector2.ONE, 5)
+		var fine := noise(0.035, off + 1)
+		var chip := noise(0.05, off + 2, Vector2.ONE, 2)
+		var depth := PackedByteArray()
+		depth.resize(w * h)
+		var ya := maxi(0, int(y0m * ppm))
+		var yb := mini(h, int(y1m * ppm))
+		for y in range(ya, yb):
+			for x in w:
+				var k := 0.0
+				for s: Array in sites:
+					var d := Vector2((x / ppm - s[0]) / s[2], (y / ppm - s[1]) / s[3]).length()
+					if d < 1.0:
+						k = maxf(k, float(s[4]) * minf(1.0, (1.0 - d) * 1.5))
+				if k <= 0.0:
+					continue
+				var i := y * w + x
+				var v := k + (big[i] - 0.5) * 1.5 + (fine[i] - 0.5) * 0.12 - 0.12
+				if v > 1.12:
+					depth[i] = 4
+				elif v > 0.78:
+					depth[i] = 3
+				elif v > 0.5:
+					depth[i] = 2
+				elif v > 0.4 or (v > 0.16 and chip[i] > 0.79):
+					depth[i] = 1
+				depth[i] = mini(depth[i], deepest)
+		for y in range(ya, yb):
+			for x in w:
+				var i := y * w + x
+				var d := depth[i]
+				var up := depth[i - w] if y > ya else d
+				if d == 0:
+					if up > 0:
+						mix(x, y, Palette.WHITEWASH_LIGHT, 0.22)  # the lifted lower lip
+					continue
+				var c: Color
+				if d < 4:
+					c = (coats[d - 1] as Color).lerp(Palette.FOG_CELLAR, 0.22 * fine[i])
+				else:
+					var row := int(y / ppm / 0.075)
+					var bx := fposmod(x / ppm + (0.125 if row % 2 else 0.0), 0.25)
+					c = Palette.MORTAR_DARK if bx < 0.014 or fposmod(y / ppm, 0.075) < 0.013 else Palette.BRICK_DARK.lerp(Palette.BRICK_SOOT, Ps1Draw.hash01(row, int((x / ppm + (0.125 if row % 2 else 0.0)) / 0.25), sd))
+				if up < d:  # every layer throws a small shadow on the deeper one
+					c = c.lerp(Palette.FOG_CELLAR, 0.65)
+				mix(x, y, c, 1.0)
+
 	func crack(xm: float, ym: float, len_m: float, ang: float, c := Palette.SOOT, a := 0.8) -> void:
 		var q := Vector2(xm, ym) * ppm
 		for i in int(len_m * ppm):
@@ -226,29 +286,30 @@ static func paint(name: String) -> Image:
 static func _s(wm: float, hm: float, ppm: float, rnd_seed: int) -> Sheet:
 	return Sheet.new(wm, hm, ppm, rnd_seed)
 
-# Two-tone stairwell wall: green oil paint up to `line_y` metres from the top, dirty whitewash above it.
-static func _two_tone(s: Sheet, line_y: float, peel_thr := 0.72) -> void:
+const UNDER_WHITE := [Palette.WALLPAPER, Palette.SILICATE_DARK, Palette.CONCRETE_DARK]  # yellow distemper, plaster, concrete
+const UNDER_GREEN := [Palette.GUARD_OLD_CAP_CROWN, Palette.SILICATE_DARK, Palette.CONCRETE_DARK]  # the old blue oil paint first
+
+# Two-tone stairwell wall: green oil paint up to `line_y` metres from the top, dirty whitewash above it. The coats are calm;
+# the wear comes only from `sites` (see Sheet.worn), each with a reason on that wall.
+static func _two_tone(s: Sheet, line_y: float, sites: Array) -> void:
 	var ly := int(line_y * s.ppm)
-	s.base([Palette.SILICATE_DARK, Palette.WHITEWASH_DARK, Palette.WHITEWASH_DARK, Palette.PLASTER], 0.55, 0, 0, 99999, ly)
+	var white := Palette.WHITEWASH_DARK
+	s.base([white.lerp(Palette.SILICATE_DARK, 0.3), white.lerp(Palette.SILICATE_DARK, 0.12), white], 1.1, 0, 0, 99999, ly)
 	# Roller stripes of the last coat of whitewash
 	var brush := s.noise(0.5, 5, Vector2(0.06, 1.6))
 	for y in ly:
 		for x in s.w:
-			if brush[y * s.w + x] > 0.6:
-				s.mix(x, y, Palette.WHITEWASH_DARK, 0.3)
-	s.dirt(Palette.WALLPAPER_DARK, 0.32, 0.5, 11, 0.36, func(_x: float, y: float) -> float: return 1.0 - y * 1.1)
-	s.peel([Palette.CONCRETE, Palette.CONCRETE_DARK], 0.88, 0.38, 12, 0.0, line_y, func(_x: float, y: float) -> float: return 0.12 - y * 0.3)
-	# Decades of smoke under the ceiling
-	s.dirt(Palette.SOOT, 0.45, 0.6, 13, 0.4, func(_x: float, y: float) -> float: return clampf(1.05 - y * 4.2, 0.0, 1.0))
-	# Oil paint
-	var n := s.noise(0.7, 21)
+			if brush[y * s.w + x] > 0.62:
+				s.mix(x, y, Palette.SILICATE_DARK, 0.22)
+	# Oil paint, pulled down with a wide brush
+	var green := Palette.LAMPERIA_GREEN.lerp(Palette.GUARD_GREEN, 0.55)
+	var n := s.noise(1.1, 21)
 	var gloss := s.noise(0.5, 22, Vector2(0.09, 1.5))
 	for y in range(ly, s.h):
 		for x in s.w:
-			var v := n[y * s.w + x] + s.rng.randf_range(-0.05, 0.05)
-			var c := Palette.LAMPERIA_GREEN.lerp(Palette.GUARD_GREEN, 0.5) if v > 0.4 else Palette.OIL_GREEN_DARK.lerp(Palette.GUARD_GREEN_DARK, 0.5)
-			if gloss[y * s.w + x] > 0.62:
-				c = c.lerp(Palette.OIL_GREEN_LIGHT, 0.45)
+			var c := green if n[y * s.w + x] + s.rng.randf_range(-0.08, 0.08) > 0.45 else green.lerp(Palette.OIL_GREEN_DARK, 0.3)
+			if gloss[y * s.w + x] > 0.64:
+				c = c.lerp(Palette.OIL_GREEN_LIGHT, 0.25)
 			s.p[y * s.w + x] = c
 	# The dark line between them, pulled by hand along a string: it wanders and is thin in places
 	var wander := s.noise(0.6, 23)
@@ -259,33 +320,42 @@ static func _two_tone(s: Sheet, line_y: float, peel_thr := 0.72) -> void:
 				s.mix(x, yy + k, Palette.LAMPERIA_LINE, 0.95)
 		if s.rng.randf() < 0.02:
 			s.run(x / s.ppm, yy / s.ppm, s.rng.randf_range(0.03, 0.12), 0.01, Palette.LAMPERIA_LINE, 0.8)
-	s.peel([Palette.PLASTER, Palette.WHITEWASH_DARK], peel_thr, 0.32, 24, line_y + 0.03, 9.0,
-		func(_x: float, y: float) -> float: return maxf(0.0, y - 0.72) * 0.35)
+	s.worn(sites, UNDER_WHITE, 0.0, line_y - 0.01, 60)
+	s.worn(sites, UNDER_GREEN, line_y + 0.02, 99.0, 60)
+	# Decades of smoke under the ceiling
+	s.wash(Palette.SOOT, 0.6, func(_x: float, y: float) -> float: return 1.0 - y * 3.4)
 
 # What the floor throws at a wall: mop marks, splashes, soot packed in the corner.
 static func _wall_foot(s: Sheet) -> void:
-	s.dirt(Palette.FOG_CELLAR, 0.5, 0.35, 31, 0.32, func(_x: float, y: float) -> float: return clampf((y - 0.66) * 2.1, 0.0, 0.75))
-	s.dirt(Palette.MUD, 0.55, 0.12, 32, 0.4, func(_x: float, y: float) -> float: return clampf((y - 0.86) * 5.0, 0.0, 0.8))
+	s.wash(Palette.FOG_CELLAR, 0.7, func(_x: float, y: float) -> float: return (y - 0.8) * 4.0)
+	s.dirt(Palette.MUD, 0.55, 0.08, 32, 0.42, func(_x: float, y: float) -> float: return clampf((y - 0.88) * 5.5, 0.0, 0.8))
 
 func _wall_left() -> Sheet:  # x of the picture = distance from the camera end, 4.5 m
 	var s := _s(4.5, 2.6, 96.0, 6551)
-	_two_tone(s, 1.1, 0.78)
-	# A leak from the flat above, dried in rings
-	s.dirt(Palette.STRAW, 0.42, 0.45, 41, 0.42, func(x: float, y: float) -> float: return clampf(1.15 - absf(x - 0.56) * 5.0 - y * 1.7, 0.0, 1.0))
-	for i in 16:
-		s.run(2.2 + s.rng.randf() * 0.7, s.rng.randf() * 0.15, s.rng.randf_range(0.3, 1.2), 0.02, Palette.WALLPAPER_DARK, 0.4)
+	_two_tone(s, 1.1, [
+		[2.05, 0.0, 0.6, 1.25, 1.35],   # the big leak from the flat above, the plaster came off in one sheet
+		[1.35, 2.6, 0.8, 0.42, 0.95],  # rising damp by the entry
+		[3.25, 1.7, 0.16, 1.1, 0.9],   # the corner of the stair opening, knocked by everything carried up
+	])
+	# The leak itself: brown tide marks round the bare plaster and runs down over the green
+	for ring: float in [1.0, 1.16]:
+		for i in 900:
+			var an := i / 900.0 * PI
+			var wob := 1.0 + 0.09 * sin(an * 7.0 + ring * 5.0) + 0.05 * sin(an * 17.0)
+			s.disc(2.0 + cos(an) * 0.68 * ring * wob, sin(an) * 1.0 * ring * wob, 0.012, Palette.WALLPAPER_DARK, 0.16, 0.6)
+	for i in 14:
+		s.run(2.0 + s.rng.randfn(0.0, 0.22), s.rng.randf_range(0.5, 0.95), s.rng.randf_range(0.4, 1.2), 0.02, Palette.WALLPAPER_DARK, 0.4)
 	# Hands and sleeves: the paint around the notice board and mailboxes is rubbed greasy-dark, then polished pale in the middle
 	for c: Array in [[1.72, 1.55, 0.5], [2.6, 1.6, 0.62]]:
 		for i in 260:
 			var o := Vector2(c[0], c[1]) + Vector2(s.rng.randfn(0.0, 0.5), s.rng.randfn(0.0, 0.26)) * float(c[2])
 			s.line(o, o + Vector2(s.rng.randf_range(0.03, 0.12), s.rng.randf_range(-0.03, 0.03)), 0.0, Palette.OIL_GREEN_LIGHT if i % 3 else Palette.FOG_CELLAR, 0.4)
 	_wall_foot(s)
-	for i in 5:
-		s.crack(s.rng.randf_range(0.3, 4.2), s.rng.randf_range(0.0, 0.5), s.rng.randf_range(0.4, 1.0), s.rng.randf_range(0.8, 2.3))
+	s.crack(1.5, 0.0, 0.8, 1.9)
+	s.crack(2.9, 0.0, 0.6, 1.2)
 	# Scratched with a nail through the green, down to the whitewash
 	s.write("ВИТЯ+ЛЕНА", 1.25, 1.52, 0.075, 0.11, 0.028, 0.006, Palette.PLASTER, 0.85, 0.006, 0.5, 0.1)
 	s.write("ДМБ 91", 2.05, 2.02, 0.1, 0.15, 0.035, 0.008, Palette.WHITEWASH_DARK, 0.85, 0.008, 0.5, 0.1)
-	s.write("38 5", 1.45, 0.72, 0.06, 0.09, 0.03, 0.006, Palette.SOOT, 0.75, 0.004, 0.4, 0.1)
 	# Matches stubbed out on the whitewash
 	for i in 7:
 		var o := Vector2(s.rng.randf_range(2.2, 3.1), s.rng.randf_range(0.1, 0.6))
@@ -296,9 +366,8 @@ func _wall_left() -> Sheet:  # x of the picture = distance from the camera end, 
 
 func _wall_far() -> Sheet:  # x -2.9 .. 1.3, the wall with the entrance door
 	var s := _s(4.2, 2.6, 80.0, 6552)
-	_two_tone(s, 1.1, 0.77)
-	# Frost and damp around the door frame (door x -0.7 .. 0.6 = 2.2 .. 3.5 in the picture)
-	s.dirt(Palette.WALLPAPER_DARK, 0.45, 0.25, 41, 0.5, func(x: float, _y: float) -> float: return clampf(1.1 - absf(x * 4.2 - 2.85) * 0.7, 0.0, 0.8))
+	# The door (x 2.2 .. 3.5 in the picture) has slammed for thirty years: the plaster let go round its frame
+	_two_tone(s, 1.1, [[2.12, 0.62, 0.3, 0.4, 0.9], [3.56, 0.9, 0.16, 0.7, 0.85], [2.08, 2.5, 0.3, 0.5, 0.95]])
 	for x: float in [2.12, 3.5]:
 		s.rect(x, 0.5, 0.08, 2.1, Palette.CONCRETE_DARK, 0.8)
 	_wall_foot(s)
@@ -309,31 +378,43 @@ func _wall_far() -> Sheet:  # x -2.9 .. 1.3, the wall with the entrance door
 
 func _wall_right() -> Sheet:  # the wall at x 1.3 behind the beam and the pier's side; x of the picture = from the far end
 	var s := _s(2.0, 2.6, 96.0, 6553)
-	_two_tone(s, 1.1, 0.77)
+	_two_tone(s, 1.1, [[0.2, 2.6, 0.7, 0.5, 0.9], [1.5, 0.95, 0.09, 0.9, 0.8]])
 	_wall_foot(s)
 	s.crack(1.2, 0.0, 0.9, 1.4)
 	s.grain(0.05)
 	return s
 
-func _wall_side() -> Sheet:  # wall with the cellar door, x 1.3 .. 2.3, y -0.68 .. 2.6, facing the camera
-	var s := _s(1.0, 3.28, 112.0, 6554)
-	_two_tone(s, 1.1, 0.77)
-	# Soot and warm grease breathed out of the cellar over the door top (1.38 m from the top)
-	s.dirt(Palette.SOOT, 0.6, 0.22, 41, 0.42, func(x: float, y: float) -> float: return clampf(1.05 - absf(x - 0.5) * 0.9 - absf(y * 3.28 - 1.25) * 1.3, 0.0, 1.0))
-	s.dirt(Palette.FOG_CELLAR, 0.55, 0.3, 42, 0.4, func(_x: float, y: float) -> float: return clampf((y - 0.6) * 1.8, 0.0, 0.8))
-	s.write("ПОДВАЛ", 0.36, 0.4, 0.056, 0.1, 0.03, 0.012, Palette.OXIDE_RED, 0.85, 0.002, 0.4, 0.15, 0.1)
-	s.crack(0.1, 0.0, 0.9, 1.2)
-	# Corner knocked by crates carried down
-	for i in 14:
-		s.disc(s.rng.randf_range(0.0, 0.02), s.rng.randf_range(1.2, 2.6), s.rng.randf_range(0.01, 0.045), Palette.CONCRETE if i % 2 else Palette.BRICK_DARK, 0.95, 0.4)
+func _wall_pit() -> Sheet:  # the wall right of the cellar steps, 3.4 x 3.08 m; x of the picture = from the cellar door
+	var s := _s(3.4, 3.08, 96.0, 6581)
+	# The heating pipe stands 0.55 m from the door corner: heat and condensation stripped a long narrow strip behind it.
+	# Further on the paint is whole; low down the crates scrape along the steps.
+	_two_tone(s, 1.1, [[0.55, 1.35, 0.17, 1.6, 0.95], [0.5, 2.95, 0.8, 0.4, 1.0]])
+	for i in 8:
+		s.run(0.55 + s.rng.randf_range(-0.03, 0.03), s.rng.randf_range(0.0, 1.6), s.rng.randf_range(0.3, 0.9), 0.018, Palette.RUST, 0.5)
+	for i in 5:  # long scrapes of sacks and crates, parallel to the steps
+		var o := Vector2(s.rng.randf_range(0.1, 0.5), 2.45 + i * 0.045)
+		s.line(o, o + Vector2(s.rng.randf_range(0.5, 1.1), -0.35), 0.006, Palette.SILICATE_DARK, 0.7, 0.004, 0.5, 0.35)
+	_wall_foot(s)
+	s.crack(1.2, 0.0, 0.7, 1.9)
+	s.grain(0.05)
+	return s
+
+func _wall_side() -> Sheet:  # wall with the cellar door, x 1.3 .. 2.3, y -0.48 .. 2.6, facing the camera
+	var s := _s(1.0, 3.08, 112.0, 6554)
+	# The outer corner takes the knocks; plaster loose just over the door frame (1.3 m from the top)
+	_two_tone(s, 1.1, [[0.0, 1.5, 0.13, 1.2, 1.0], [0.86, 1.3, 0.26, 0.2, 0.8]])
+	# Warm grease breathed out of the cellar over the door
+	s.wash(Palette.SOOT, 0.55, func(x: float, y: float) -> float: return 1.0 - absf(x - 0.5) * 1.2 - absf(y * 3.08 - 1.25) * 2.4)
+	_wall_foot(s)
+	s.write("ПОДВАЛ", 0.16, 0.42, 0.08, 0.14, 0.036, 0.015, Palette.OXIDE_RED.lerp(Palette.BRICK_RED, 0.3), 0.95, 0.002, 0.25, 0.05, 0.1)
 	s.grain(0.05)
 	return s
 
 func _beam() -> Sheet:  # the lintel across the stairwell, 2.6 x 0.45 m: the game's name, sprayed
 	var s := _s(2.6, 0.45, 224.0, 6555)
-	s.base([Palette.WHITEWASH_DARK, Palette.PLASTER, Palette.WHITEWASH_LIGHT, Palette.PLASTER], 0.3)
-	s.dirt(Palette.WALLPAPER_DARK, 0.35, 0.3, 11, 0.42, func(_x: float, y: float) -> float: return 0.95 - y * 0.6)
-	s.peel([Palette.CONCRETE, Palette.CONCRETE_DARK], 0.85, 0.2, 12, 0.0, 0.45, func(x: float, _y: float) -> float: return absf(x - 0.5) * 0.16)
+	s.base([Palette.PLASTER, Palette.PLASTER.lerp(Palette.WHITEWASH_LIGHT, 0.5), Palette.PLASTER.lerp(Palette.WHITEWASH_DARK, 0.4)], 0.6)
+	# Only its lower edge is broken, where wardrobes hit it on the way up, and the end under the old leak
+	s.worn([[2.42, 0.45, 0.3, 0.2, 0.95], [0.0, 0.1, 0.1, 0.5, 0.95], [1.2, 0.47, 0.8, 0.035, 0.85]], UNDER_WHITE, 0.0, 9.0, 60)
 	s.crack(0.4, 0.0, 0.5, 1.2)
 	s.crack(2.1, 0.45, 0.5, -1.9)
 	# Overspray first, then the strokes, then runs where the can stood still
@@ -345,7 +426,7 @@ func _beam() -> Sheet:  # the lintel across the stairwell, 2.6 x 0.45 m: the gam
 			s.write("ZŁOMIARZ", x, 0.075, 0.2, 0.225, 0.07, 0.036, red, 0.13, 0.004, 0.95, 0.3)
 		else:
 			s.write("ZŁOMIARZ", x, 0.075, 0.2, 0.225, 0.07, 0.0175, red, 0.95, 0.004, 0.22, 0.0, 0.3)
-	s.write("WINDA KOSMICZNA ZE ZŁOMU", 0.17, 0.348, 0.043, 0.064, 0.028, 0.0072, Palette.FOG_CELLAR, 1.0, 0.0012, 0.15, 0.0)
+	s.write("WINDA KOSMICZNA ZE ZŁOMU", 0.17, 0.348, 0.043, 0.066, 0.028, 0.0085, Palette.FOG_CELLAR, 1.0, 0.0012, 0.15, 0.0)
 	# The bulb hangs under the beam: soot above it
 	s.dirt(Palette.SOOT, 0.45, 0.12, 41, 0.62, func(px: float, y: float) -> float: return clampf(0.98 - absf(px - 0.93) * 4.0 - (1.0 - y) * 0.25, 0.0, 1.0))
 	s.edge_wear(Palette.CONCRETE_DARK, 0.7, 0.025, 51)
@@ -354,12 +435,13 @@ func _beam() -> Sheet:  # the lintel across the stairwell, 2.6 x 0.45 m: the gam
 
 func _pier() -> Sheet:
 	var s := _s(0.6, 2.6, 112.0, 6556)
-	_two_tone(s, 1.1, 0.78)
+	# Broken open under the cabinet when its cable was pulled, and at the foot of the corner
+	_two_tone(s, 1.1, [[0.34, 1.62, 0.24, 0.3, 1.05], [0.0, 2.3, 0.1, 0.5, 0.95]])
 	# Rust under the cabinet's four bolts (cabinet spans y 0.8 .. 1.5 m from the top)
 	for x: float in [0.09, 0.51]:
 		s.run(x, 1.48, 0.6, 0.03, Palette.RUST, 0.7)
 		s.run(x + 0.02, 1.48, 0.35, 0.015, Palette.RUST_BRIGHT, 0.6)
-	s.dirt(Palette.SOOT, 0.5, 0.15, 41, 0.45, func(_x: float, y: float) -> float: return clampf(1.0 - absf(y * 2.6 - 0.7) * 2.4, 0.0, 1.0))
+	s.wash(Palette.SOOT, 0.6, func(_x: float, y: float) -> float: return 1.0 - absf(y * 2.6 - 0.72) * 3.5)
 	_wall_foot(s)
 	s.grain(0.05)
 	return s
@@ -388,6 +470,8 @@ func _floor() -> Sheet:  # x left to right, top of the picture = the entrance do
 	# Dirt pushed to the walls, melted snow by the door
 	s.dirt(Palette.FOG_CELLAR, 0.65, 0.3, 42, 0.42, func(x: float, _y: float) -> float: return clampf(0.35 + absf(x - 0.5) * 1.3, 0.0, 1.0))
 	s.dirt(Palette.FOG_CELLAR, 0.55, 0.3, 43, 0.5, func(x: float, y: float) -> float: return clampf(1.15 - y * 2.2 - absf(x - 0.47) * 0.9, 0.0, 1.0))
+	# Trodden black towards the camera and in the corners
+	s.wash(Palette.FOG_CELLAR, 0.8, func(x: float, y: float) -> float: return (y - 0.45) * 1.9 + absf(x - 0.5) * 0.5 - 0.1)
 	for i in 9:  # wet boot prints
 		var o := Vector2(1.2 + (0.13 if i % 2 else -0.08) + i * 0.02, 0.5 + i * 0.3)
 		s.disc(o.x, o.y, 0.045, Palette.FOG_CELLAR, 0.5, 0.35)
@@ -398,9 +482,9 @@ func _floor() -> Sheet:  # x left to right, top of the picture = the entrance do
 
 func _ceiling() -> Sheet:
 	var s := _s(2.6, 4.5, 64.0, 6558)
-	s.base([Palette.SILICATE_DARK, Palette.WHITEWASH_DARK, Palette.SILICATE_DARK], 0.5)
-	s.dirt(Palette.SOOT, 0.5, 0.4, 41, 0.45, func(x: float, y: float) -> float: return clampf(1.0 - Vector2(x - 0.7, (y - 0.5) * 1.7).length() * 1.4, 0.0, 1.0))
-	s.peel([Palette.CONCRETE, Palette.CONCRETE_DARK], 0.8, 0.4, 12, 0.0, 9.0, func(x: float, _y: float) -> float: return absf(x - 0.5) * 0.2)
+	s.base([Palette.SILICATE_DARK, Palette.SILICATE_DARK.lerp(Palette.WHITEWASH_DARK, 0.3)], 0.9)
+	s.wash(Palette.SOOT, 0.7, func(x: float, y: float) -> float: return 1.0 - Vector2(x - 0.8, (y - 0.46) * 1.7).length() * 2.2)
+	s.worn([[0.0, 2.5, 0.8, 0.7, 1.1]], UNDER_WHITE, 0.0, 9.0, 60)  # the same leak as on the left wall
 	s.grain(0.05)
 	return s
 
@@ -420,8 +504,8 @@ func _door_leaf() -> Sheet:  # the whole entrance door, 1.3 x 2.05 m, two leaves
 		if lx > 0.0:
 			s.lip(px, 0.2, pw, 0.72, Palette.VARNISH_LIGHT, Palette.FOG_CELLAR, 0.85, false)
 			s.lip(px + 0.025, 0.225, pw - 0.05, 0.67, Palette.VARNISH_LIGHT, Palette.FOG_CELLAR, 0.6)
-	s.peel([Palette.WOOD, Palette.VARNISH], 0.84, 0.2, 12, 0.0, 9.0,
-		func(x: float, y: float) -> float: return maxf(0.0, y - 0.45) * 0.4 + maxf(0.0, 0.12 - absf(x - 0.6)) * 1.3)
+	# Flaked where it is slapped open, along the closing edge, and where the wet kick plate meets the wood
+	s.worn([[0.78, 1.45, 0.14, 0.5, 0.95], [0.1, 1.66, 0.5, 0.16, 0.9], [1.25, 0.1, 0.16, 0.4, 0.8]], [Palette.VARNISH, Palette.WOOD, Palette.WOOD_DARK], 0.0, 9.0, 60, 3)
 	# Tin kick plate, dented and scuffed by boots
 	s.rect(0.02, 1.7, 0.76, 0.32, Palette.FENCE_GREY)
 	s.rect(0.82, 1.7, 0.46, 0.32, Palette.FENCE_GREY)
@@ -522,35 +606,22 @@ func _board() -> Sheet:  # notice board 0.7 x 0.5: the tenants' list and what el
 	s.dirt(Palette.WOOD_DARK, 0.6, 0.1, 11, 0.45, func(_x: float, y: float) -> float: return 0.55 + y * 0.35)
 	for i in 40:  # old pin holes
 		s.disc(s.rng.randf() * 0.7, s.rng.randf() * 0.5, 0.003, Palette.NEAR_BLACK)
-	_sheet_on(s, Vector2(0.04, 0.04), Vector2(0.33, 0.42), 0.012, Palette.PAPER)
-	s.write("СПИСОК", 0.085, 0.066, 0.024, 0.036, 0.0115, 0.0035, Palette.PANEL_DARK, 0.95, 0.0006, 0.2)
-	s.write("ЖИЛЬЦОВ", 0.085, 0.112, 0.021, 0.032, 0.0105, 0.0032, Palette.PANEL_DARK, 0.95, 0.0006, 0.2)
-	for r in 13:  # typed: number, surname, initials
-		var y := 0.165 + r * 0.0215
-		var x := 0.06
-		s.rect(x, y, 0.012, 0.009, Palette.PANEL_DARK, 0.9)
-		x += 0.026
-		for part: float in [s.rng.randf_range(0.07, 0.14), 0.016, 0.016]:
-			var e := x + part
-			while x < e:
-				if s.rng.randf() < 0.85:
-					s.rect(x, y + s.rng.randf_range(0.0, 0.003), 0.0065, 0.009, Palette.PANEL_DARK, s.rng.randf_range(0.65, 0.95))
-				x += 0.0085
-			x += 0.011
-		s.write(str(s.rng.randi_range(1, 5)), 0.325, y - 0.001, 0.008, 0.011, 0.0, 0.0018, Palette.PANEL_DARK, 0.8)
-		if r == 4 or r == 9:  # moved out, or worse
-			s.line(Vector2(0.055, y + 0.006), Vector2(0.31, y + 0.002), 0.0025, Palette.EYE_VEIN, 0.9, 0.002)
-	_sheet_on(s, Vector2(0.42, 0.05), Vector2(0.22, 0.17), -0.035, Palette.WHITEWASH_LIGHT)
-	s.write("ВОДЫ", 0.445, 0.075, 0.025, 0.04, 0.013, 0.004, Palette.EYE_VEIN, 0.95, 0.001)
-	s.write("НЕТ", 0.455, 0.135, 0.034, 0.05, 0.016, 0.005, Palette.EYE_VEIN, 0.95, 0.001)
-	_sheet_on(s, Vector2(0.44, 0.27), Vector2(0.18, 0.18), 0.05, Palette.WALLPAPER_LIGHT)
-	for r in 5:
-		var x := 0.465
-		while x < 0.59:
-			s.rect(x, 0.3 + r * 0.02 + (x - 0.46) * 0.05, s.rng.randf_range(0.008, 0.025), 0.007, Palette.GUARD_TRACKSUIT, 0.8)
-			x += 0.03
-	for i in 6:  # tear-off phone strips, two gone
-		s.rect(0.456 + i * 0.027, 0.405 + i * 0.0014, 0.003 if i != 2 and i != 3 else 0.026, 0.046, Palette.WOOD_DARK, 0.9)
+	# Few words in thick strokes: it has to read across the stairwell at 720p
+	_sheet_on(s, Vector2(0.025, 0.025), Vector2(0.42, 0.45), 0.008, Palette.PAPER)
+	s.write("ЖИЛЬЦЫ", 0.055, 0.055, 0.04, 0.07, 0.0205, 0.0078, Palette.PANEL_DARK, 1.0, 0.0008, 0.1)
+	s.rect(0.055, 0.142, 0.36, 0.007, Palette.PANEL_DARK, 0.9)
+	var names := ["1 КИМ", "2 ЛАПИН", "3 БОКОВ", "4 СОМОВА"]
+	for r in 4:
+		var y := 0.172 + r * 0.07
+		s.write(names[r], 0.055, y, 0.028, 0.044, 0.0165, 0.0062, Palette.PANEL_DARK, 1.0, 0.0006, 0.1)
+		if r == 2:  # moved out, or worse
+			s.line(Vector2(0.05, y + 0.026), Vector2(0.37, y + 0.018), 0.0035, Palette.EYE_VEIN, 0.95, 0.002)
+	_sheet_on(s, Vector2(0.47, 0.05), Vector2(0.205, 0.21), -0.035, Palette.WHITEWASH_LIGHT)
+	s.write("ВОДЫ", 0.49, 0.075, 0.03, 0.06, 0.0165, 0.0072, Palette.EYE_VEIN, 1.0, 0.001, 0.15)
+	s.write("НЕТ", 0.495, 0.155, 0.04, 0.075, 0.021, 0.009, Palette.EYE_VEIN, 1.0, 0.001, 0.15)
+	_sheet_on(s, Vector2(0.52, 0.31), Vector2(0.12, 0.13), 0.06, Palette.WALLPAPER_LIGHT)
+	s.line(Vector2(0.535, 0.35), Vector2(0.62, 0.352), 0.004, Palette.GUARD_TRACKSUIT, 0.8, 0.003, 0.3, 0.2)
+	s.line(Vector2(0.535, 0.375), Vector2(0.6, 0.377), 0.004, Palette.GUARD_TRACKSUIT, 0.8, 0.003, 0.3, 0.2)
 	s.dirt(Palette.VARNISH, 0.35, 0.1, 43, 0.56, func(_x: float, y: float) -> float: return 0.6 + y * 0.35)
 	s.edge_wear(Palette.FOG_CELLAR, 0.6, 0.02, 51)
 	s.grain(0.05)
@@ -655,18 +726,18 @@ func _keyboard() -> Sheet:  # the plank with hooks, 0.42 x 0.3; four hooks are e
 	for i in s.p.size():
 		if gr[i] > 0.56:
 			s.mix(i % s.w, i / s.w, Palette.WOOD_DARK, 0.5)
-	s.write("КЛЮЧИ", 0.125, 0.022, 0.024, 0.036, 0.012, 0.004, Palette.TEXT_PAPER, 0.8, 0.0008, 0.4, 0.1)
+	s.write("КЛЮЧИ", 0.045, 0.024, 0.047, 0.066, 0.0225, 0.0085, Palette.TEXT_PAPER, 0.95, 0.0008, 0.2, 0.0)
 	for i in 4:
 		var x := 0.055 + i * 0.104
 		# Ghost of the key that hung here for thirty years
 		if i != 1:
-			s.disc(x, 0.13, 0.017, Palette.VARNISH_LIGHT, 0.8, 0.2)
-			s.rect(x - 0.005, 0.14, 0.01, 0.09, Palette.VARNISH_LIGHT, 0.7)
-			s.rect(x - 0.005, 0.2, 0.022, 0.024, Palette.VARNISH_LIGHT, 0.7)
-		s.disc(x, 0.093, 0.009, Palette.RUST)
-		s.line(Vector2(x, 0.092), Vector2(x, 0.114), 0.004, Palette.ALUMINIUM, 1.0)
-		s.line(Vector2(x, 0.114), Vector2(x + 0.009, 0.108), 0.004, Palette.ALUMINIUM, 1.0)
-		s.run(x, 0.1, 0.07, 0.007, Palette.RUST, 0.5)
+			s.disc(x, 0.155, 0.017, Palette.VARNISH_LIGHT, 0.8, 0.2)
+			s.rect(x - 0.005, 0.165, 0.01, 0.09, Palette.VARNISH_LIGHT, 0.7)
+			s.rect(x - 0.005, 0.225, 0.022, 0.024, Palette.VARNISH_LIGHT, 0.7)
+		s.disc(x, 0.118, 0.009, Palette.RUST)
+		s.line(Vector2(x, 0.117), Vector2(x, 0.139), 0.004, Palette.ALUMINIUM, 1.0)
+		s.line(Vector2(x, 0.139), Vector2(x + 0.009, 0.133), 0.004, Palette.ALUMINIUM, 1.0)
+		s.run(x, 0.125, 0.07, 0.007, Palette.RUST, 0.5)
 	for q: Vector2 in [Vector2(0.018, 0.02), Vector2(0.402, 0.28)]:
 		s.bolt(q.x, q.y, 0.007, 0.03)
 	s.crack(0.0, 0.235, 0.2, 0.0, Palette.FOG_CELLAR)
@@ -804,6 +875,16 @@ func _step_top() -> Sheet:
 	s.base([Palette.CONCRETE, Palette.CONCRETE_DARK, Palette.CONCRETE], 0.2)
 	s.dirt(Palette.CONCRETE_LIGHT, 0.5, 0.2, 11, 0.45, func(_x: float, y: float) -> float: return 1.0 - absf(y - 0.45) * 1.4)
 	s.dirt(Palette.FOG_CELLAR, 0.6, 0.15, 12, 0.45, func(_x: float, y: float) -> float: return absf(y - 0.5) * 1.8)
+	s.grain(0.07)
+	return s
+
+func _step_down() -> Sheet:  # a cellar tread, 1.0 x 0.3, picture bottom = the edge you step off: once painted yellow
+	var s := _s(1.0, 0.3, 112.0, 6582)
+	s.base([Palette.CONCRETE, Palette.CONCRETE_DARK, Palette.CONCRETE], 0.2)
+	s.wash(Palette.FOG_CELLAR, 0.75, func(_x: float, y: float) -> float: return 0.9 - y * 2.2)
+	s.rect(0.0, 0.235, 1.0, 0.065, Palette.SAFETY_YELLOW_FADED)
+	s.worn([[0.5, 0.31, 0.3, 0.1, 0.8]], [Palette.STRAW, Palette.CONCRETE, Palette.CONCRETE_DARK], 0.22, 9.0, 60, 3)
+	s.dirt(Palette.FOG_CELLAR, 0.6, 0.1, 12, 0.45, func(x: float, _y: float) -> float: return absf(x - 0.5) * 1.7)
 	s.grain(0.07)
 	return s
 

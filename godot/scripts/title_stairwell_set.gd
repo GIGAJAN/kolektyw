@@ -112,14 +112,16 @@ func _group(pos: Vector3, yaw := 0.0, roll := 0.0) -> Node3D:
 func _shell() -> void:
 	var down := Vector3(0, -2.6, 0)
 	# Left wall, then its strip past the stair opening (z -3.25 .. -4.4), then the bit of wall over the flight
+	_quad("wall_right", Vector3(-1.3, 2.6, 0.9), Vector3(0, 0, -0.9), down, null, Rect2(0.5, 0, 0.4, 1))
 	_quad("wall_left", Vector3(-1.3, 2.6, 0.0), Vector3(0, 0, -3.25), down, null, Rect2(0, 0, 3.25 / 4.5, 1))
 	_quad("wall_right", Vector3(-1.3, 2.6, -3.25), Vector3(-1.6, 0, 0), down, null, Rect2(0, 0, 0.8, 1))
 	# The far wall leaves the doorway open (x -0.75 .. 0.65), or it would keep the moonlight out
 	for w: Array in [[-2.9, 2.15, 2.6], [-0.75, 1.4, 0.55], [0.65, 0.65, 2.6]]:
 		_quad("wall_far", Vector3(w[0], 2.6, -4.5), Vector3(w[1], 0, 0), Vector3(0, -w[2], 0), null, Rect2((w[0] + 2.9) / 4.2, 0, w[1] / 4.2, w[2] / 2.6))
 	# Right: the front pit wall, the lintel wall with the cellar door, the corridor wall, the pier with the cabinet
-	_quad("wall_right", Vector3(2.3, 2.6, -2.5), Vector3(0, 0, 2.5), Vector3(0, -3.28, 0))
-	_quad("wall_side", Vector3(1.3, 2.6, -2.5), Vector3(1.0, 0, 0), Vector3(0, -3.28, 0))
+	_quad("wall_pit", Vector3(2.3, 2.6, -2.5), Vector3(0, 0, 3.4), Vector3(0, -3.08, 0))
+	_bar("cab_side", Vector3(2.26, -0.48, -1.95), Vector3(2.26, 2.6, -1.95), 0.05, 0.05)  # the heating pipe that ruined it
+	_quad("wall_side", Vector3(1.3, 2.6, -2.5), Vector3(1.0, 0, 0), Vector3(0, -3.08, 0))
 	_quad("wall_right", Vector3(1.3, 2.6, -3.0), Vector3(0, 0, 0.5), down, null, Rect2(0.75, 0, 0.25, 1))
 	_quad("pier", Vector3(0.7, 2.6, -3.0), Vector3(0.6, 0, 0), down)
 	_quad("wall_right", Vector3(0.7, 2.6, -4.5), Vector3(0, 0, 1.5), down, null, Rect2(0, 0, 0.75, 1))
@@ -128,10 +130,10 @@ func _shell() -> void:
 	_quad("ceiling", Vector3(-1.3, 2.15, -2.7), Vector3(2.6, 0, 0), Vector3(0, 0, 0.2), null, Rect2(0, 0.4, 1, 0.05))
 	_quad("ceiling", Vector3(-1.3, 2.6, -2.7), Vector3(2.6, 0, 0), Vector3(0, -0.45, 0), null, Rect2(0, 0.5, 1, 0.1))
 	_quad("floor", Vector3(-1.3, 0, -4.5), Vector3(2.6, 0, 0), Vector3(0, 0, 4.5))
-	_quad("ceiling", Vector3(-1.3, 2.6, -4.5), Vector3(2.6, 0, 0), Vector3(0, 0, 4.9))
-	_quad("ceiling", Vector3(1.3, 2.6, -2.5), Vector3(1.0, 0, 0), Vector3(0, 0, 2.9), null, Rect2(0, 0, 0.4, 0.6))
+	_quad("ceiling", Vector3(-1.3, 2.6, -4.5), Vector3(2.6, 0, 0), Vector3(0, 0, 5.4))
+	_quad("ceiling", Vector3(1.3, 2.6, -2.5), Vector3(1.0, 0, 0), Vector3(0, 0, 3.4), null, Rect2(0.5, 0, 0.4, 0.6))
 	_quad("ceiling", Vector3(-2.9, 2.6, -4.5), Vector3(1.6, 0, 0), Vector3(0, 0, 1.25), null, Rect2(0, 0, 0.6, 0.3))
-	_quad("wall_right", Vector3(-1.3, 2.6, 0.4), Vector3(3.6, 0, 0), Vector3(0, -3.28, 0))  # behind the camera: keeps the light in
+	_quad("wall_right", Vector3(-1.3, 2.6, 0.9), Vector3(3.6, 0, 0), Vector3(0, -3.08, 0))  # behind the camera: keeps the light in
 	# Conduit from the cabinet up into the beam, and the bulb's cable stapled along the beam
 	_bar("steel", Vector3(0.82, 1.82, -2.97), Vector3(0.82, 2.6, -2.97), 0.035, 0.035)
 	_quad("rag", Vector3(-0.55, 0.012, -4.4), Vector3(0.95, 0, 0.06), Vector3(-0.04, 0, 0.55))
@@ -153,7 +155,7 @@ func _stairs_up() -> void:
 	for i: float in [0.1, 2.0, 5.0]:
 		_bar("steel", a + slope * i + Vector3(0.0, -0.86, 0), a + slope * i, 0.035, 0.018)
 	# A jam-jar of cigarette ends on the second step
-	var jar := _cyl(0.035, 0.09, _glow(Palette.GLASS_DIRTY.darkened(0.6)), Vector3(-1.22, 0.385, -3.42))
+	var jar := _cyl(0.035, 0.09, _mat("mail_in"), Vector3(-1.22, 0.385, -3.42))
 	jar.name = "Jar"
 
 func _cyl(r: float, h: float, m: Material, pos: Vector3, parent: Node3D = null) -> MeshInstance3D:
@@ -232,7 +234,8 @@ func _mailboxes() -> void:  # "friends": a tin block, one bracket gone, so it ha
 	p.name = "Newspaper"
 
 func _notices() -> void:  # "credits"
-	var g := _group(Vector3(-1.27, 1.5, -1.72), 88.0, 1.8)
+	var g := _group(Vector3(-1.2, 1.5, -1.42), 80.0, 1.8)
+	g.scale = Vector3.ONE * 1.12
 	_quad("board", Vector3(-0.35, 0.25, 0.012), Vector3(0.7, 0, 0), Vector3(0, -0.5, 0), g)
 	for y: float in [0.26, -0.26]:
 		_box("board_frame", Vector3(0.0, y, 0.015), Vector3(0.76, 0.035, 0.035), g)
@@ -258,36 +261,49 @@ func _keys() -> void:  # "newGame": one key left on the plank
 	g.scale = Vector3.ONE * 1.35
 	_box("keyboard", Vector3.ZERO, Vector3(0.42, 0.3, 0.024), g)
 	var k := Node3D.new()
-	k.position = Vector3(-0.051, 0.03, 0.05)
+	k.position = Vector3(-0.051, 0.008, 0.05)
 	k.rotation_degrees = Vector3(0, -8, 5)
 	g.add_child(k)
 	_quad("key", Vector3(-0.03, 0.02, 0.0), Vector3(0.07, 0, 0), Vector3(0, -0.17, 0), k)
 	_bar("tag", Vector3(0.0, 0.0, 0.004), Vector3(0.105, -0.035, 0.014), 0.004, 0.004, k)
 	_quad("tag", Vector3(0.068, -0.03, 0.014), Vector3(0.074, 0.012, 0.004), Vector3(-0.014, -0.1, 0.012), k)
 
-func _cellar(saved: bool) -> void:  # "continue": a pit with four steps down, the door at its end
-	# Side of the floor slab and the steps down
-	_quad("step_front", Vector3(1.3, 0.0, 0.4), Vector3(0, 0, -2.9), Vector3(0, -0.68, 0), null, Rect2(0, 0.2, 1, 0.6))
-	for i in 5:
-		var z := -0.82 - i * 0.28
-		var y := -i * 0.17
-		_quad("step_top", Vector3(1.3, y, z), Vector3(0, 0, -0.28 if i < 4 else -0.6), Vector3(1.0, 0, 0))
-		_quad("step_front", Vector3(1.3, y, z), Vector3(1.0, 0, 0), Vector3(0, 0.17, 0), null, Rect2(0, 0.1 * i, 0.9, 0.17))
-	_box("steel", Vector3(1.29, 0.0, -1.25), Vector3(0.03, 0.03, 2.5))
-	var c := Vector3(1.83, 0.27, -2.49)
+func _cellar(saved: bool) -> void:  # "continue": three steps down in the floor on the right, the door at their end
+	const EDGE := -1.5   # where the floor ends
+	const RUN := 0.3
+	const RISE := 0.16
+	# The floor beside the camera, up to the first step
+	_quad("floor", Vector3(1.3, 0.0, EDGE), Vector3(1.0, 0, 0), Vector3(0, 0, 0.9 - EDGE), null, Rect2(0, 0.35, 0.38, 0.55))
+	_quad("floor", Vector3(-1.3, 0.0, 0.0), Vector3(2.6, 0, 0), Vector3(0, 0, 0.9), null, Rect2(0, 0.75, 1, 0.2))
+	for i in 4:  # the painted edge of the floor, then the treads
+		var z := EDGE - i * RUN
+		var y := -i * RISE
+		if i < 3:
+			_quad("step_front", Vector3(1.3, y, z), Vector3(1.0, 0, 0), Vector3(0, -RISE, 0), null, Rect2(0, 0.1 * i, 0.9, 0.16))
+		if i == 0:
+			_quad("step_down", Vector3(2.3, 0.004, z + 0.3), Vector3(-1.0, 0, 0), Vector3(0, 0, -0.3))
+		elif i < 3:
+			_quad("step_down", Vector3(2.3, y, z + RUN), Vector3(-1.0, 0, 0), Vector3(0, 0, -RUN))
+		else:
+			_quad("step_top", Vector3(1.3, y, -2.5), Vector3(1.0, 0, 0), Vector3(0, 0, z + RUN + 2.5))
+	# Cut side of the floor slab, a worn concrete kerb on its edge, the sawn-off post of a rail
+	_quad("step_front", Vector3(1.3, 0.0, EDGE), Vector3(0, 0, -2.5 - EDGE), Vector3(0, -3 * RISE, 0), null, Rect2(0, 0.2, 0.8, 0.57))
+	_box("step_down", Vector3(1.26, 0.035, -2.0), Vector3(0.1, 0.07, 1.0), null, Rect2(0, 0.0, 0.1, 0.7))
+	_bar("steel", Vector3(1.26, 0.07, -1.54), Vector3(1.275, 0.36, -1.52), 0.035, 0.018)  # the rail itself went for scrap
+	var c := Vector3(1.83, 0.42, -2.49)
 	# Frame, black doorway behind the planks
 	for x: float in [-0.47, 0.47]:
-		_box("cellar", c + Vector3(x, 0.03, 0.03), Vector3(0.09, 1.96, 0.1), null, Rect2(0.02, 0, 0.1, 1))
-	_box("board_frame", c + Vector3(0.0, 0.99, 0.03), Vector3(1.03, 0.09, 0.1))
+		_box("cellar", c + Vector3(x, 0.03, 0.03), Vector3(0.09, 1.86, 0.1), null, Rect2(0.02, 0, 0.1, 1))
+	_box("board_frame", c + Vector3(0.0, 0.95, 0.03), Vector3(1.03, 0.09, 0.1))
 	var s: Dictionary = _cfg["stove"]
-	var o := c + Vector3(-0.43, 0.95, 0.004)
-	var back := _quad("stove" if saved else "mail_in", o, Vector3(0.86, 0, 0), Vector3(0, -1.9, 0), null, Rect2(0, 0, 1, 1 if saved else 0), not saved)
+	var o := c + Vector3(-0.43, 0.91, 0.004)
+	var back := _quad("stove" if saved else "mail_in", o, Vector3(0.86, 0, 0), Vector3(0, -1.81, 0), null, Rect2(0, 0, 1, 1 if saved else 0), not saved)
 	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var h := Node3D.new()
 	h.position = c + Vector3(0.415, 0.0, 0.06)
 	h.rotation_degrees = Vector3(0, float(s["ajar"]) if saved else 0.0, 0.8)
 	add_child(h)
-	_box("cellar", Vector3(-0.415, 0.0, 0.0), Vector3(0.83, 1.88, 0.035), h, Rect2(1, 0, -1, 1))
+	_box("cellar", Vector3(-0.415, 0.0, 0.0), Vector3(0.83, 1.78, 0.035), h, Rect2(1, 0, -1, 1))
 	if saved:
 		_stove = OmniLight3D.new()
 		_stove.light_color = Palette.FIRE
@@ -295,7 +311,7 @@ func _cellar(saved: bool) -> void:  # "continue": a pit with four steps down, th
 		_stove.light_specular = 0.0
 		_stove.shadow_enabled = true  # or it would shine through the wall onto the pier
 		_stove.shadow_bias = 0.03
-		_stove.position = c + Vector3(-0.36, -0.1, 0.3)
+		_stove.position = c + Vector3(-0.33, -0.35, 0.34)
 		add_child(_stove)
 	else:
 		_quad("padlock", c + Vector3(-0.42, 0.05, 0.11), Vector3(0.12, 0.004, 0), Vector3(-0.004, -0.17, 0))
