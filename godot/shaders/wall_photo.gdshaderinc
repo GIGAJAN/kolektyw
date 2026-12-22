@@ -5,7 +5,6 @@ const float STRIP = 6.0;    // courses shuffled together
 const float STRIPS = 12.0;  // strips in the picture
 const vec2 PIC = vec2(512.0, 504.0);
 const int MAX_HOLES = 16;
-#include "calm.gdshaderinc"
 
 #ifdef SHARED
 // One material for many walls (#714): the numbers of a wall stand in one row of `sheet`, its row number comes with every corner (UV2.x).
@@ -54,8 +53,6 @@ uniform float far_from = 2.5;         // "far" starts at this many texels per sc
 uniform float stain_m = 11.0;        // size of the stain picture (m), twice
 uniform float stain2_m = 4.3;
 uniform float streak_m = 5.5;
-uniform float calm_trace = 0.7;      // calm walls only (calm.gdshaderinc): a few runs of water from the roof, each one drawn on purpose; how dark
-uniform float calm_trace_m = 8.0;    // one per this many metres of wall, never more than three
 
 varying vec3 at;
 varying vec3 n;
@@ -96,22 +93,6 @@ float stains(vec2 p, float k) {
 float streaks(vec2 p) {
 	return 0.55 * textureLod(masks, vec2(p.x / streak_m + seed * 5.7, p.y / (streak_m * 2.3)), 0.0).g
 		+ 0.45 * textureLod(masks, vec2(p.x / (streak_m * 0.37) + seed * 2.9, p.y / (streak_m * 1.7) + 0.4), 0.0).g;
-}
-
-// Calm walls: the wall's own few runs. Each starts under the roof at its own place and thins out at its own height. 0..1
-float trace(float wa, float below, float run, vec4 whole) {
-	float len = whole.y - whole.x;
-	int count = int(min(floor(len / calm_trace_m + 0.5), 3.0));
-	float k = 0.0;
-	for (int i = 0; i < count; i++) {
-		vec2 id = vec2(whole.x * 1.7 + float(i) * 5.3, whole.y + seed * 11.0);
-		float middle = whole.x + len * (float(i) + 0.2 + 0.6 * hash(id)) / float(count);
-		float far = below / (1.6 + 1.8 * hash(id + 3.1));                  // 0 at the roof, 1 where it ends
-		float half_w = mix(0.34, 0.07, clamp(far, 0.0, 1.0));
-		float side = 1.0 - abs(wa - middle) / half_w;
-		k = max(k, smoothstep(0.0, 0.7, side + (run - 0.5) * 0.9) * step(-0.6, side) * (1.0 - smoothstep(0.55, 1.0, far)));
-	}
-	return k;
 }
 
 // Metres round a round body, a whole number of bricks, so the bond closes behind it.
@@ -254,24 +235,6 @@ void fragment() {
 #ifdef SHARED
 	float layer = float(i) + (kind == RED ? 8.0 : 0.0);
 	ALBEDO = textureGrad(pics, vec3(uv, layer), gx, gy).rgb;
-#else
-	ALBEDO = state(i, uv, gx, gy);
-#endif
-	if (calm_on > 0.0) {                                                      // the same dirt, quietly: one picture in low contrast, darkened in small steps
-#ifdef SHARED
-		float first = kind == RED ? 8.0 : 0.0;
-		vec3 clean = textureGrad(pics, vec3(uv, first), gx, gy).rgb;
-		vec3 mean = textureLod(pics, vec3(0.5, 0.5, first), 12.0).rgb;
-		vec3 worst = textureLod(pics, vec3(0.5, 0.5, first + 3.0), 12.0).rgb;
-#else
-		vec3 clean = state(0, uv, gx, gy);
-		vec3 mean = textureLod(bricks[0], vec2(0.5), 12.0).rgb;
-		vec3 worst = textureLod(bricks[3], vec2(0.5), 12.0).rgb;
-#endif
-		float dirt = max(max(dark, wet), trace(wa, below, run, whole) * calm_trace) - pale * 0.4;
-		ALBEDO = mix(ALBEDO, calm_dirty(calm_base(clean, mean), dirt, worst / mean, g), calm_on);
-	}
-#ifdef SHARED
 	bool foot = trim.z > 0.0 && w.y < whole.z + trim.z;
 	if (kind == PLASTER || foot) {
 		// ---- plaster over the bricks: it comes off low down, at the corners and round openings, in ragged pieces with a dark lower edge
@@ -291,6 +254,8 @@ void fragment() {
 			ALBEDO = textureGrad(plasters, vec3(q.x, 1.0 - q.y, skin), gq, gq.yx).rgb;
 		}
 	}
+#else
+	ALBEDO = state(i, uv, gx, gy);
 #endif
 	ROUGHNESS = 0.9;
 	METALLIC = 0.0;

@@ -2,7 +2,6 @@
 # damp like the big halls; a plastered room at the end; a cast concrete floor. The rooms are the list "insides" of data/wall_photo.json.
 # Like the hall skins it only gives triangles another material, so shapes and colliders stay; the one thing added is the flat floor.
 # Bricks: WallPhoto's shared shader and table of walls, with wear numbers per building. Plaster and floor: the halls' shaders (#698).
-# Bricks and floor are CALM (shaders/calm.gdshaderinc, the calm_ numbers): one muted tone, quiet dirt, one clear trace of wear per surface.
 class_name Depot6RoomSkin
 extends RefCounted
 
@@ -36,14 +35,8 @@ static func _brick(zone: Depot6Zone, id: String, d: Dictionary, partitions: Arra
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv2 := PackedVector2Array()
-	for w: Dictionary in walls:  # the edges of an outer door: the room's half, up to the door leaf, is seen from the room
-		if w.has("mid"):
-			Depot6HallSkin._cut(zone, [WallPhoto.SHARED], w["mid"], func(c: Vector3, nn: Vector3) -> bool: return _edge(w, c, nn), 0 if w["along_z"] else 2)
-	for colour: String in d["brickFrom"] + [WallPhoto.SHARED]:
-		var got := Depot6OldSkin._pull(zone, colour, func(c: Vector3, nn: Vector3) -> bool:
-			if colour == WallPhoto.SHARED:
-				return walls.any(func(w: Dictionary) -> bool: return w.has("mid") and _edge(w, c, nn) and ((c.x if w["along_z"] else c.z) - w["mid"]) * w["inward"] > 0.0)
-			return _within(d["parts"], c) and _row(walls, c, nn) >= 0)
+	for colour: String in d["brickFrom"]:
+		var got := Depot6OldSkin._pull(zone, colour, func(c: Vector3, nn: Vector3) -> bool: return _within(d["parts"], c) and _row(walls, c, nn) >= 0)
 		var gv: PackedVector3Array = got[0]
 		var gn: PackedVector3Array = got[1]
 		for i in range(0, gv.size(), 3):
@@ -68,8 +61,7 @@ static func _brick(zone: Depot6Zone, id: String, d: Dictionary, partitions: Arra
 
 # The building's walls seen from inside, one row each in the table of the shared brick shader: {box (plan), y0, y1, along_z, row}.
 static func _walls(id: String, d: Dictionary, partitions: Array) -> Array:
-	var shells := GameData.load_data("depot6/shells")
-	var f: Dictionary = shells["facade"]
+	var f: Dictionary = GameData.load_data("depot6/shells")["facade"]
 	var lintel := Vector2(float(f["lintelH"]), float(f["lintelExtra"]))
 	var turn := float(d["turn"])
 	var out := []
@@ -83,8 +75,7 @@ static func _walls(id: String, d: Dictionary, partitions: Array) -> Array:
 		var back := face + (0.42 if w["side"] in ["W", "S"] else -0.42)
 		var box := Rect2(minf(face, back), a0, 0.42, a1 - a0) if along_z else Rect2(a0, minf(face, back), a1 - a0, 0.42)
 		# only real openings: the outer windows are stickers, there is plain wall behind them. S and E walls count backwards, so the bond runs round the corners
-		var inward := 1.0 if w["side"] in ["W", "S"] else -1.0
-		out.append({"box": box.grow(0.01), "y0": w["from"], "y1": w["h"], "along_z": along_z, "inward": inward, "mid": face + inward * float(shells["wallT"]) * 0.5, "doors": (w["holes"] as Array).slice(0, w["cut"]),
+		out.append({"box": box.grow(0.01), "y0": w["from"], "y1": w["h"], "along_z": along_z,
 			"row": WallPhoto.add_row(WallPhoto.GREY, along_z, a0, a1, 0.0, w["h"], turn if w["side"] in ["S", "E"] else -1000.0, (w["holes"] as Array).slice(0, w["cut"]), lintel)})
 	for p: Dictionary in partitions:
 		var bb: AABB = p["aabb"]
@@ -99,13 +90,6 @@ static func _walls(id: String, d: Dictionary, partitions: Array) -> Array:
 		out.append({"box": box.grow(0.01), "y0": 0.0, "y1": bb.end.y, "along_z": along_z,
 			"row": WallPhoto.add_row(WallPhoto.GREY, along_z, a.x, a.y, 0.0, float(d["partitionTop"]), -1000.0, holes, lintel)})
 	return out
-
-# Is this face the edge of an opening in that wall (its sides or its top)?
-static func _edge(w: Dictionary, c: Vector3, n: Vector3) -> bool:
-	if absf(n.x if w["along_z"] else n.z) > 0.5 or not (w["box"] as Rect2).has_point(Vector2(c.x, c.z)):
-		return false
-	var a := c.z if w["along_z"] else c.x
-	return (w["doors"] as Array).any(func(h: Vector4) -> bool: return a > h.x - 0.01 and a < h.y + 0.01 and c.y > h.z - 0.01 and c.y < h.w + 0.01)
 
 # Which wall a face belongs to; where two walls meet, the one that runs along the face. -1 = none.
 static func _row(walls: Array, c: Vector3, n: Vector3) -> int:

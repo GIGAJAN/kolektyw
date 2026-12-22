@@ -3,7 +3,6 @@
 // feet in the aisles, dry pale dust along the walls. Numbers: data/hall_photo.json, pictures: tools/bake_photo_hall.py.
 shader_type spatial;
 #include "res://shaders/hall_photo.gdshaderinc"
-#include "res://shaders/calm.gdshaderinc"
 
 uniform sampler2D states[5] : source_color, filter_nearest_mipmap, repeat_enable;  // dry, base, grime, oil, soaked
 uniform vec4 hall = vec4(-88.0, 31.5, -34.0, 52.3);  // x0, z0, x1, z1
@@ -19,8 +18,6 @@ uniform float gate_mud = 1.0;
 uniform float worn = 1.0;          // how dirty the floor is where nothing special happens (0 = dry, 1 = base)
 uniform float patches = 0.0;       // big oily places anywhere: where machines stood in a room without tracks
 uniform float aside = 0.0;         // reads the stains this many metres further on: no two halls wear the same ones
-uniform float calm_pale = 0.6;     // calm floors only (calm.gdshaderinc): a few big pale stains, how pale
-uniform float calm_line = 0.4;     // and how dark the joints are, against the heaviest dirt
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -105,14 +102,6 @@ void fragment() {
 		i = min(i + 2, 4);
 	}
 	ALBEDO = state(i, uv, dx / PIC_PX, dy / PIC_PX);
-	if (calm_on > 0.0) {                                       // the same dirt, quietly: one picture in low contrast, darkened in small steps
-		vec3 mean = textureLod(states[1], vec2(0.5), 12.0).rgb;
-		float quiet = clamp((dirt - 1.0) / 3.0, 0.0, 1.0);
-		quiet -= smoothstep(0.55, 0.68, stains(q + 23.0, 15.0)) * calm_pale;
-		quiet = to_joint < 0.017 && cell < 3.0 ? max(quiet, 0.0) + calm_line : quiet;
-		ALBEDO = mix(ALBEDO, calm_dirty(calm_base(state(1, uv, dx / PIC_PX, dy / PIC_PX), mean), quiet, textureLod(states[3], vec2(0.5), 12.0).rgb / mean, g), calm_on);
-		i = 1;                                              // matt: no wet oil
-	}
 	ROUGHNESS = i > 3 ? 0.62 : (i > 2 ? 0.75 : 0.9);
 	METALLIC = 0.0;
 	SPECULAR = i > 2 ? 0.3 : 0.2;
