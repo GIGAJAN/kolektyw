@@ -1,0 +1,47 @@
+{
+  "_comment": "Overhead traction wires of depot 6 (#767, scripts/depot6/depot6_catenary.gd; what and why: docs/TRACTION.md, 'In Godot'). SCENERY for now, the burn is #768. Heights are metres above the RAIL HEAD unless said otherwise. Wire heights, mast sizes, zigzag and the insulator counts come from data/catenary.json CATENARY; here is only where things stand in this depot and how worn they are. x, z = plan coordinates.",
+  "_supportsComment": "kind: mast = concrete pole, lattice = steel anchor mast with counterweights (weights = on which side in x they hang), portal = beam across the tracks on two legs (z, z2; only where no pole fits between the tracks; lengths from CATENARY.cross.lengths), wall = the bolt over a hall door (y = the wire's anchor, yCarrier = the carrying cable's). lean = how far the top stands off in x and z (m).",
+  "supports": [
+    { "id": "W1", "kind": "lattice", "x": -111, "z": -3.1, "weights": -1, "lean": [-0.05, 0] },
+    { "id": "W2", "kind": "mast", "x": -96, "z": -3.1, "lean": [0.04, -0.12], "no": 14 },
+    { "id": "W3", "kind": "lattice", "x": -92, "z": 4.2, "weights": -1, "lean": [-0.05, 0.02] },
+    { "id": "W4", "kind": "mast", "x": -62, "z": -3.1, "lean": [-0.07, -0.16], "no": 16 },
+    { "id": "W5", "kind": "mast", "x": -62, "z": 5.6, "lean": [0.05, 0.1], "no": 17 },
+    { "id": "W6", "kind": "mast", "x": -44, "z": -3.1, "lean": [0.03, -0.06], "no": 18 },
+    { "id": "W7", "kind": "mast", "x": -44, "z": 7.95, "lean": [-0.1, 0.17], "no": 19 },
+    { "id": "P1", "kind": "portal", "x": 14, "z": -8.5, "z2": 14.0, "no": 20 },
+    { "id": "P2", "kind": "portal", "x": 36, "z": -4.7, "z2": 12.2, "no": 22 },
+    { "id": "E1", "kind": "mast", "x": 54, "z": -3.1, "lean": [0.08, -0.15], "no": 24 },
+    { "id": "E2", "kind": "mast", "x": 54, "z": 5.0, "lean": [-0.04, 0.13], "no": 25 },
+    { "id": "E3", "kind": "lattice", "x": 84, "z": 4.6, "weights": 1, "lean": [0.05, 0] },
+    { "id": "E4", "kind": "mast", "x": 91, "z": -3.1, "lean": [-0.06, -0.1], "no": 26 },
+    { "id": "E5", "kind": "lattice", "x": 111, "z": -3.1, "weights": 1, "lean": [0.05, 0] },
+    { "id": "S1", "kind": "mast", "x": 104, "z": -16, "lean": [0.05, 0.06], "no": 3 },
+    { "id": "S2", "kind": "lattice", "x": 111, "z": -16, "weights": 1, "lean": [0.05, 0] },
+    { "id": "H1", "kind": "wall", "x": 96, "z": -13, "y": 6.5, "yCarrier": 7.2 },
+    { "id": "H2", "kind": "wall", "x": 96, "z": -19, "y": 6.5, "yCarrier": 7.2 }
+  ],
+  "_linesComment": "The wires, from support to support in order. zigzag = +1 / -1 side the contact wire is pulled to there (times CATENARY.zigzag). The first and the last support of a line are its dead ends. Not wired on purpose: goods and the works siding, the warehouse siding, the graveyard, the transfer table and the halls (a depot hall has no wire inside).",
+  "lines": [
+    { "id": "main", "track": "main", "at": [["W1", 0], ["W2", 1], ["W4", -1], ["W6", 1], ["P1", -1], ["P2", 1], ["E1", -1], ["E4", 1], ["E5", 0]] },
+    { "id": "loop", "track": "loop", "at": [["W3", 0], ["W5", 1], ["W7", 1], ["P1", 1], ["P2", 1], ["E2", 1], ["E3", 0]] },
+    { "id": "shed1", "track": "shed1", "at": [["H1", 0], ["S1", 1], ["S2", 0]] },
+    { "id": "shed2", "track": "shed2", "at": [["H2", 0], ["S1", -1], ["S2", 0]] }
+  ],
+  "hang": {
+    "_comment": "How the wires hang. carrierSag * span^2 = how deep the carrying cable hangs (60 m: about 1.1 m), minDropper = never closer to the contact wire. The contact wire hangs CATENARY.sagPerM * span. uneven = +- share by which every span differs. broken = share of droppers that are snapped (some gone, some dangling); under them the contact wire drops by brokenDrop.",
+    "carrierSag": 0.0003, "minDropper": 0.35, "uneven": 0.4, "broken": 0.17, "brokenDrop": 0.07, "seed": 767
+  },
+  "parts": {
+    "_comment": "Sizes in metres. bracket = the arm that holds the carrying cable (its foot and the tie's foot on the pole), register = the arm that pulls the contact wire sideways, brace = flat bars of the lattice, panel = one bay of it, wireSides = corners of a wire.",
+    "bracketY": 7.75, "tieY": 9.35, "registerY": 6.85, "hangLen": 0.5, "bandY": [7.75, 9.35, 6.85],
+    "latticeH": 10.0, "latticeW": 0.42, "latticeTop": 0.3, "post": 0.06, "brace": 0.045, "braceT": 0.012, "panel": 0.95,
+    "discR": 0.135, "discH": 0.15, "dropperW": 0.016, "strapW": 0.05, "weightDiscs": 12, "weightFoot": 0.9, "weightOff": 0.52,
+    "colliderHalf": 0.26, "plateSize": [0.32, 0.18], "signSize": [0.42, 0.21], "triangleSize": 0.17, "wireSides": 3, "chunk": 60
+  },
+  "look": {
+    "_comment": "shaders/catenary_photo.gdshader. The wear follows each mast from foot to top: damp and moss at the foot, rust running down from the clamps, cracks along it, droppings under the top and on everything that lies flat. 0..1 shares unless in metres.",
+    "foot_m": 1.5, "moss_share": 0.34, "rust_run": 1.7, "rust_share": 0.5, "pale_share": 0.24, "grime_share": 0.36,
+    "crack_share": 0.55, "droppings": 0.5, "steel_rust": 0.56, "far_calm": 1.2
+  }
+}
