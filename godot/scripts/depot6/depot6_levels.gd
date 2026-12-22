@@ -84,7 +84,7 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 		var sr := rect(s["rect"])
 		var mid := sr.get_center()
 		var skin := Depot6GalleryPhoto.begin(zone_at.call(mid.x, mid.y)) if s.has("look") else null
-		info["stairs"].append(_stairs(zone_at.call(mid.x, mid.y), String(s["id"]), sr, String(s["up"]), float(s.get("from", 0.0)), float(s["to"]), false, c, Depot6GalleryPhoto.part(s.get("look", ""), "tread", String(s.get("mat", "steel")))))
+		info["stairs"].append(_stairs(zone_at.call(mid.x, mid.y), String(s["id"]), sr, String(s["up"]), float(s.get("from", 0.0)), float(s["to"]), false, c, Depot6GalleryPhoto.part(s.get("look", ""), "tread", String(s.get("mat", "steel"))), Depot6GalleryPhoto.part(s.get("look", ""), "post", "")))
 		if skin != null:
 			skin.end("Gallery_" + String(s["id"]))
 	var tunnels: Array = lv["UNDER"]["tunnels"]
@@ -209,8 +209,9 @@ static func ramp(zone: Depot6Zone, lo: Vector2, hi: Vector2, y0: float, y1: floa
 # Stairs in rect `r` rising towards `up` from y0 to y1. Up = steel treads held between two side beams (stringers),
 # or concrete steps on a sloped slab (mat "concrete"); down = a solid concrete flight with walls on both long sides of the
 # hole. Returns {id, lo: Vector3, hi: Vector3, w, treads, support} for the tests (treads / support: see _support, up only).
-# Up stairs: "from" (start height, default 0: office flights between floors, #507) and "mat" (tread material) in the data.
-static func _stairs(zone: Depot6Zone, id: String, r: Rect2, up: String, y0: float, y1: float, down: bool, c: Dictionary, mat := "steel") -> Dictionary:
+# Up stairs: "from" (start height, default 0: office flights between floors, #507) and "mat" (tread material) in the data;
+# beam_mat = the side beams, when they wear something else than the treads (photo surfaces, #608).
+static func _stairs(zone: Depot6Zone, id: String, r: Rect2, up: String, y0: float, y1: float, down: bool, c: Dictionary, mat := "steel", beam_mat := "") -> Dictionary:
 	var st: Dictionary = c["stairs"]
 	var e := _ends(r, up)
 	var lo: Vector2 = e[0]
@@ -227,13 +228,14 @@ static func _stairs(zone: Depot6Zone, id: String, r: Rect2, up: String, y0: floa
 	var inset := 0.0 if down or solid_flight else float(beam["t"])  # steel treads end at the inner face of the beams
 	var across := Vector2(-u.y, u.x) * ((w - 2.0 * wt) * 0.5 - inset)
 	var treads := []
+	var deck := y1 - float(c["slabT"]) if solid_flight else y1  # underside of the floor a concrete flight lands on
 	for i in n:
 		var top := y0 + (y1 - y0) * (float(i) + 0.5) / float(n)
 		var a := lo + u * (run * float(i) / float(n))
 		var b := lo + u * (run if down else run * float(i + 1) / float(n))
 		var p0 := a + across
 		var p1 := b - across
-		var bottom := y0 if down else (maxf(y0, top - rise) if solid_flight else top - 0.06)
+		var bottom := y0 if down else (maxf(y0, minf(top - 0.06, maxf(top - rise, deck if i == n - 1 else y0))) if solid_flight else top - 0.06)
 		treads.append([run * float(i) / float(n), run * float(i + 1) / float(n), bottom, top])
 		zone.box(minf(p0.x, p1.x), maxf(p0.x, p1.x), bottom, top, minf(p0.y, p1.y), maxf(p0.y, p1.y), "concrete" if down else mat, false)
 	if down:  # side walls of the hole
@@ -245,13 +247,13 @@ static func _stairs(zone: Depot6Zone, id: String, r: Rect2, up: String, y0: floa
 	var info := {"id": id, "lo": Vector3(lo.x, y0, lo.y), "hi": Vector3(hi.x, y1, hi.y), "w": w - 2.0 * wt}
 	if not down:
 		info["treads"] = treads
-		info["support"] = _support(zone, lo, hi, y0, y1, w, rise, solid_flight, st, mat)
+		info["support"] = _support(zone, lo, hi, y0, y1, w, rise, solid_flight, st, beam_mat if beam_mat != "" else mat, deck)
 	return info
 
 # What carries a flight of stairs up (visual only, the ramp is the collider): two steel side beams the treads sit between, or
 # one sloped concrete slab under the steps. It stands on the floor at y0 and meets the deck at y1.
 # Returns the side profile, points (distance along the run, height).
-static func _support(zone: Depot6Zone, lo: Vector2, hi: Vector2, y0: float, y1: float, w: float, rise: float, slab: bool, st: Dictionary, mat: String) -> PackedVector2Array:
+static func _support(zone: Depot6Zone, lo: Vector2, hi: Vector2, y0: float, y1: float, w: float, rise: float, slab: bool, st: Dictionary, mat: String, deck: float) -> PackedVector2Array:
 	var beam: Dictionary = st["stringer"]
 	var up := -rise * 0.5 if slab else float(beam["up"])  # top edge above the walking line (a slab stays inside its steps)
 	var dn := float(st["slabT"]) if slab else float(beam["down"])
@@ -261,7 +263,7 @@ static func _support(zone: Depot6Zone, lo: Vector2, hi: Vector2, y0: float, y1: 
 	if up > 0.0:  # cut level with the deck at the top, upright at the foot
 		prof.append_array([Vector2(run, y1), Vector2(run - up / m, y1), Vector2(0.0, y0 + up), Vector2(0.0, y0)])
 	else:
-		prof.append_array([Vector2(run, y1 + up), Vector2(-up / m, y0)])
+		prof.append_array([Vector2(run, deck), Vector2(run, y1 + up), Vector2(-up / m, y0)])  # split at the deck's underside: below it the end shows in the lower room
 	var u := (hi - lo) / run
 	var along_x := absf(u.x) > 0.5
 	var pts := PackedVector2Array()

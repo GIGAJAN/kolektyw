@@ -163,10 +163,35 @@ func _test_support(lv: Dictionary) -> void:
 			hi = hi.max(p)
 		_check(absf(lo.y - (st["lo"] as Vector3).y) < 0.01, "stairs %s: the beam does not stand on the floor" % st["id"])
 		_check(absf(hi.y - (st["hi"] as Vector3).y) < 0.15, "stairs %s: the beam does not reach the deck" % st["id"])
+		_check(_drawn(st, prof), "stairs %s: the beam is not drawn" % st["id"])
 		for t in st["treads"]:
 			var box := PackedVector2Array([Vector2(t[0], t[2]), Vector2(t[1], t[2]), Vector2(t[1], t[3]), Vector2(t[0], t[3])])
 			_check(not Geometry2D.intersect_polygons(box, prof).is_empty(), "stairs %s: the step at %.2f m hangs in the air" % [st["id"], t[3]])
 	_check(flights >= 10, "only %d flights up have a support" % flights)
+
+# The beam is really in the meshes you see: its two lower corners (foot and top), on both sides of the flight.
+func _drawn(st: Dictionary, prof: PackedVector2Array) -> bool:
+	var lo: Vector3 = st["lo"]
+	var hi: Vector3 = st["hi"]
+	var u := Vector3(hi.x - lo.x, 0, hi.z - lo.z).normalized()
+	var side := Vector3(-u.z, 0, u.x) * (float(st["w"]) * 0.5)
+	var want: Array[Vector3] = []
+	for p in [prof[0], prof[1]]:
+		for sg in [-1.0, 1.0]:
+			want.append(Vector3(lo.x, p.y, lo.z) + u * p.x + side * sg)
+	for m: MeshInstance3D in _builder.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or want.is_empty():
+			continue
+		var box := (m.global_transform * m.mesh.get_aabb()).grow(0.03)
+		if not want.any(func(p: Vector3) -> bool: return box.has_point(p)):
+			continue
+		for s in m.mesh.get_surface_count():
+			for q: Vector3 in m.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var g := m.global_transform * q
+				for i in range(want.size() - 1, -1, -1):
+					if g.distance_squared_to(want[i]) < 0.0004:
+						want.remove_at(i)
+	return want.is_empty()
 
 # The player walks every stair: up from the bottom, ending at the top height.
 func _test_stairs(lv: Dictionary) -> void:
