@@ -16,6 +16,7 @@ func setup(cfg: Dictionary) -> void:
 	_cfg = cfg
 	layer = 3
 	_vp = SubViewport.new()
+	_vp.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # this small scene is moved per drawn frame (#701)
 	_vp.transparent_bg = true
 	_vp.disable_3d = true
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
