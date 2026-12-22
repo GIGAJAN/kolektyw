@@ -1,7 +1,7 @@
 # Painter of everything written in chalk (#953, #954): the hand-drawn alphabet (chalk.png, two of each letter so that no two
 # neighbours are the same) and the black patch on the cellar wall (board.png with half-wiped older chalk; board_pits.png = only
 # the pits of the same patch, laid over fresh chalk, because chalk skips them; board_rub.png = the patch with pinholes, laid over
-# chalk that a sleeve has wiped). Same brush as the title stairwell
+# chalk that a sleeve has wiped); wall.png + wall_pits.png = the brick wall you wait at (#954). Same brush as the title stairwell
 # (class Sheet), colours only from Palette, at most 24 of them. Baked by tools/bake_chalk.gd; writing at play time: chalk_hand.gd.
 extends RefCounted
 
@@ -10,9 +10,10 @@ const Pen := preload("res://scripts/scrapyard_scale_art.gd")
 const Sheet := Title.Sheet
 
 const DIR := "res://materials/chalk/"
-const NAMES := ["chalk", "board", "board_pits", "board_rub"]
+const NAMES := ["chalk", "board", "board_pits", "board_rub", "wall", "wall_pits"]
 const COLOURS := [Palette.NEAR_BLACK, Palette.GUARD_BOOTS, Palette.FELT_BLACK, Palette.TAR, Palette.SOOT, Palette.FELT_GREY, Palette.CONCRETE_DARK,
 	Palette.SILICATE_DARK, Palette.FENCE_GREY, Palette.WHITEWASH_DARK, Palette.PLASTER, Palette.WHITEWASH_LIGHT, Palette.TEXT_PAPER, Palette.PLASTER_GROOVE]
+const BRICKS := [Palette.NEAR_BLACK, Palette.GUARD_BOOTS, Palette.MUD, Palette.SOOT, Palette.WOOD_DARK, Palette.MORTAR_DARK, Palette.CONCRETE_DARK, Palette.BRICK_SOOT, Palette.BRICK_DARK, Palette.BRICK_RED]
 
 # ---- the alphabet sheet ----
 const SHEET := 512
@@ -61,9 +62,9 @@ static func cell_rect(i: int) -> Rect2i:
 
 static func paint(n: String) -> Image:
 	var me: RefCounted = (load("res://scripts/chalk_art.gd") as GDScript).new()
-	return _few_colours(me.call("_" + n))
+	return _few_colours(me.call("_" + n), BRICKS if n.begins_with("wall") else COLOURS)
 
-static func _few_colours(img: Image) -> Image:
+static func _few_colours(img: Image, colours: Array) -> Image:
 	var seen := {}
 	for y in img.get_height():
 		for x in img.get_width():
@@ -72,7 +73,7 @@ static func _few_colours(img: Image) -> Image:
 			c.a = 1.0
 			if not seen.has(c):
 				var best := INF
-				for p: Color in COLOURS:
+				for p: Color in colours:
 					var d := (c.r - p.r) * (c.r - p.r) * 0.8 + (c.g - p.g) * (c.g - p.g) * 1.2 + (c.b - p.b) * (c.b - p.b)
 					if d < best:
 						best = d
@@ -160,7 +161,8 @@ func _chalk() -> Image:
 				line[k] = o + ((v - Vector2(2, 3)) * grow + Vector2((3.0 - v.y) * lean * UNIT, 0)).rotated(turn) + Vector2(2, 3) * UNIT
 			if line.size() == 2 and line[0].distance_to(line[1]) < 3.0:
 				line[1] = line[0] + Vector2(1.5, 2.0)   # a dot is a dab
-			stroke(img, line, 5.6 if mark else 4.9, rng, tooth(953 + i), 1.08)
+			var dot := line.size() == 2 and line[0].distance_to(line[1]) < 4.0
+			stroke(img, line, 6.6 if dot else (5.6 if mark else 4.9), rng, tooth(953 + i), 1.08)
 		out.blit_rect(img, Rect2i(Vector2i.ZERO, CELL), cell_rect(i).position)
 	return out
 
@@ -240,3 +242,76 @@ func _patch(only: String) -> Image:
 			elif (only == "pits" and not hole) or (only == "rub" and not hole and fine[i] + dust[i] * 0.35 > 0.86):
 				img.set_pixel(x, y, Color(Palette.TAR, 0.0))
 	return img
+
+# ---- the brick wall you wait at (#954) ----
+const WALL := Vector2i(960, 540)     # more than the small picture ever is; the middle 640 x 360 is what most screens see
+const BRICK := Vector2(62.0, 21.0)   # a brick with its joint
+
+func _wall() -> Image:
+	return _bricks(false)
+
+func _wall_pits() -> Image:
+	return _bricks(true)
+
+# Raw brick behind the garages at night: laid by somebody in a hurry, sooty from the top, damp from the ground, one weak lamp from
+# the left. Every brick has its own tone; dirt, damp and light go over the whole wall. The joints are where chalk does not reach.
+func _bricks(only_pits: bool) -> Image:
+	var s := Sheet.new(WALL.x / 100.0, WALL.y / 100.0, 100.0, 9541)
+	var rng := RandomNumberGenerator.new()
+	var fine := s.noise(0.035, 81, Vector2.ONE, 2)
+	var mid := s.noise(0.16, 82)
+	var wide := s.noise(1.7, 83)
+	var bend := s.noise(0.9, 84, Vector2.ONE, 2)
+	var run := s.noise(0.12, 85, Vector2(1.0, 9.0))
+	var tones := [Palette.BRICK_SOOT, Palette.BRICK_SOOT, Palette.BRICK_DARK, Palette.BRICK_SOOT, Palette.SOOT, Palette.BRICK_SOOT, Palette.MUD]
+	var bayer := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+	var down := [Palette.SOOT, Palette.MUD, Palette.GUARD_BOOTS, Palette.NEAR_BLACK]   # what a tone sinks into as the light goes
+	var out := Image.create(WALL.x, WALL.y, false, Image.FORMAT_RGBA8)
+	for y in WALL.y:
+		for x in WALL.x:
+			var i := y * WALL.x + x
+			var yy := y + (bend[i] - 0.5) * 9.0
+			var row := int(floorf(yy / BRICK.y))
+			rng.seed = 9541 + row * 7919
+			var xx := x + (BRICK.x * 0.5 if posmod(row, 2) else 0.0) + rng.randf_range(-7.0, 7.0)
+			var col := int(floorf(xx / BRICK.x))
+			rng.seed = 9541 + row * 7919 + col * 104729
+			var tone: Color = tones[rng.randi() % tones.size()]
+			var gap := Vector2(rng.randf_range(2.0, 3.4), rng.randf_range(2.0, 3.2))
+			var inside := Vector2(fposmod(xx, BRICK.x) - gap.x, fposmod(yy, BRICK.y) - gap.y)
+			var bite := (fine[i] - 0.5) * 5.0 + (mid[i] - 0.5) * 4.0      # broken arrises
+			var lost := rng.randf() < 0.03 and (absf(x - 480.0) > 300.0 or absf(y - 270.0) > 150.0)                                # a brick knocked out
+			var joint := minf(inside.x, inside.y) < bite * 0.5 or minf(BRICK.x - gap.x - inside.x, BRICK.y - gap.y - inside.y) < bite * 0.28
+			var c := tone
+			if lost and not joint:
+				c = Palette.NEAR_BLACK if inside.y < 12.0 + bite else Palette.SOOT
+			elif joint:
+				c = Palette.MORTAR_DARK if mid[i] + fine[i] * 0.4 > 0.62 else (Palette.SOOT if mid[i] > 0.36 else Palette.GUARD_BOOTS)
+			else:
+				if mid[i] * 0.6 + fine[i] * 0.55 > 0.68:
+					c = Palette.BRICK_DARK if tone == Palette.BRICK_SOOT else Palette.BRICK_SOOT
+				elif mid[i] * 0.5 + fine[i] * 0.6 < 0.42:
+					c = Palette.SOOT
+				if inside.y < 1.6 and fine[i] > 0.42:       # the upper arris catches the lamp
+					c = Palette.BRICK_RED if tone == Palette.BRICK_DARK else Palette.BRICK_DARK
+			# White salts where the damp stands, rain and soot running from the top
+			var v := float(y) / WALL.y
+			if wide[i] * 0.6 + v * 0.75 > 0.93 and mid[i] + fine[i] * 0.5 > 0.84:
+				c = Palette.MORTAR_DARK if fine[i] < 0.6 else Palette.CONCRETE_DARK
+			# The lamp: a hard-pixelled pool left of the middle, nothing smooth
+			var far := Vector2((x - 420.0) / 430.0, (y - 235.0) / 265.0).length() + (wide[i] - 0.5) * 0.5 + clampf(run[i] - 0.52, 0.0, 1.0) * 1.3 * (1.0 - v)
+			var dark := (far - 0.42) * 3.2 + (float(bayer[(y % 4) * 4 + x % 4]) + 0.5) / 16.0
+			if dark > 1.0:
+				c = _sink(c, int(dark), down)
+			var pit := (joint and fine[i] > 0.36) or lost or fine[i] < 0.2
+			out.set_pixel(x, y, Color(c, 1.0 if pit or not only_pits else 0.0))
+	return out
+
+static func _sink(c: Color, steps: int, down: Array) -> Color:
+	var l := c.get_luminance()
+	var at := 0 if l > 0.16 else (1 if l > 0.13 else 2)
+	if l < Palette.NEAR_BLACK.get_luminance() + 0.005:
+		return c
+	if steps == 1 and l > 0.2:
+		return Palette.BRICK_SOOT if c.r > c.b * 1.3 else Palette.MORTAR_DARK
+	return down[mini(at + steps - 1, down.size() - 1)]

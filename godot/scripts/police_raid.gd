@@ -8,6 +8,7 @@
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 const HeatLogic := preload("res://scripts/heat_logic.gd")
 const HeatSigns := preload("res://scripts/heat_signs.gd")
 const Protocol := preload("res://scripts/raid_protocol.gd")
@@ -56,6 +57,7 @@ func _ready() -> void:
 	_layer.layer = 41
 	add_child(_layer)
 	_audio = AudioStreamPlayer3D.new()
+	_audio.bus = Acoustics.world_bus()
 	_audio.position = door_pos + Vector3(0, 1.2, 0)
 	_audio.unit_size = 6.0
 	add_child(_audio)

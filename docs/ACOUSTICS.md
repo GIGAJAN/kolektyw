@@ -78,14 +78,18 @@ the echo), `occlusion.js` (walls between), `debugView.js`, `index.js` (runs it e
 
 ## Godot
 
-The sections above describe the old browser version. The Godot port comes in stages (#967); stage 1 (#968) is a
-sample to judge by ear: echo in the cellar corridor and in depot 6's wagon hall, dry everywhere else. No muffling yet.
+The sections above describe the old browser version. The Godot port comes in stages (#967); stage 2 (#975) gives every
+place its own echo. No muffling yet (stage 3).
 
-- `godot/scripts/acoustics.gd` (added by `place_sounds.gd`) builds the bus `Room` with one reverb, checks which box
-  the camera is in 4 times a second and blends to that room's preset over 0.35 s.
-- On `Room`: your footsteps and landings (`Sfx.ROOM_SOUNDS`), every 3D sound made by `sfx.gd` (doors, hatch, stove,
-  drips, pipes, bulb) and the 3D sounds of `place_sounds.gd`. Guards, dogs, cans, bottles, stones, the cart, the
-  radio and fuse box sounds are still dry (stage 2). Menu, UI, coins, stamp and music stay on `Master`.
-- Rooms and presets: `godot/data/acoustics.json`, `"GODOT"`. To tune a preset: `wet` (how loud the echo),
-  `room_size` (how long it rings), `damping` (higher = duller and shorter). `"enabled": false` turns it all off.
+- `godot/scripts/acoustics.gd` (added by `place_sounds.gd`; `plots.tscn` and `pgr.tscn` have the node themselves) builds
+  the bus `Room` with one reverb, checks which box the camera is in 4 times a second and blends to that preset over
+  0.35 s. The smallest box wins; outside every box the place's `"outside"` preset.
+- Presets: `small` (rooms), `corridor`, `hall`, `yard`, `open` (almost dry), `dry` (the bus after leaving a place).
+- On `Room` (through `Acoustics.world_bus()`): footsteps, doors, stove, drips, pipes, dogs, guard cuffs, stones,
+  bottles, cans, cart, radio, fuse box, limping and breath, police raid. Menu, UI, coins, stamp, phone and music stay on
+  `Master`.
+- Data: `godot/data/acoustics.json`, `"GODOT"`. The boxes are generated: after a layout moves run
+  `python godot/tools/gen_echo_rooms.py`. To tune a preset: `wet` (how loud the echo), `room_size` (how long it rings),
+  `damping` (higher = duller and shorter). `"enabled": false` turns it all off.
+- Not covered (they were not on `main`): an inside for the plots shelter, the PGR cowshed and workshop. Wagons are solid.
 - TEMPORARY: F4 claps, to compare places (stage 5 removes it). Test: `godot/test/acoustics_test.gd`.

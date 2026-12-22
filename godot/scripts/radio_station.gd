@@ -6,6 +6,7 @@
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 const News := preload("res://scripts/news_logic.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const RadioSet := preload("res://scripts/radio_set.gd")
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_cfg = GameData.load_data("news")["RADIO"]
 	_look = GameData.load_data("radio_and_bed")["RADIO_SET"]
 	_player = AudioStreamPlayer3D.new()
+	_player.bus = Acoustics.world_bus()
 	_player.position = radio_pos
 	_player.unit_size = float(_cfg["refDistance"])
 	_player.volume_db = linear_to_db(float(_cfg["sweepVolume"]))
