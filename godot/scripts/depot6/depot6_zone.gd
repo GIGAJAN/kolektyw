@@ -118,7 +118,7 @@ const WEAR_WALL := {"plaster": "js:js_plaster_wall", "concrete": "js:js_concrete
 # holes (#579): VISUAL-only rects [{a0, a1, y0, y1}] (steel windows, glass blocks): the mesh is cut around them, the collider stays whole.
 func wall(axis: String, a0: float, a1: float, c0: float, c1: float, h: float, colour: String, openings: Array = [], solid := true, base := 0.0, holes: Array = []) -> void:
 	colour = WEAR_WALL.get(colour, colour)
-	if colour in ["brick", "brickDark", "silicate"] or colour in WEAR_WALL.values():  # the whole wall shares its top and building seed, so streaks start at the real eaves (#501)
+	if colour in ["brick", "brickDark", "silicate"] or colour in WEAR_WALL.values() or colour.begins_with(WallPhoto.PREFIX):  # the whole wall shares its top and building seed, so streaks start at the real eaves (#501)
 		merge.wall_data = Vector2(base + h, wall_seed)
 	var from := a0
 	for o in openings:

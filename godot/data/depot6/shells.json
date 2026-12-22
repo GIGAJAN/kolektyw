@@ -174,8 +174,8 @@
     "magazyn": { "model": "res://places/depot6_old/warehouse", "rot": -90, "fitPart": 0 },
     "_comment2": "#554: the JS station area as models, NOT stretched ('at' = where the JS depot 2 had the model's centre; the plan rectangles are the same as depot 2's). dworzec = station building + wing in one model (skrzydlo has no model of its own). photoBrick (#648) = its brick comes from our own photos (scripts/station_photo.gd); the value is the spot the pictures were drawn for.",
     "dworzec": { "model": "res://places/depot6_old/station", "at": [0, -11.5], "photoBrick": [0, -11.5] },
-    "nastawnia": { "model": "res://places/depot6_old/signalBox", "at": [-87, -11] },
-    "wieza": { "model": "res://places/depot6_old/waterTower", "at": [-50, -17] },
+    "nastawnia": { "model": "res://places/depot6_old/signalBox", "at": [-87, -11], "photoWall": "flat" },
+    "wieza": { "model": "res://places/depot6_old/waterTower", "at": [-50, -17], "photoWall": "round" },
     "budka": { "model": "res://places/depot6_old/guardHut", "at": [36, -10] },
     "_comment3": "#558: the wagon graveyard (wagons, loco skeleton, wheelset and sleeper stacks with colliders, JS bushes and weeds; no garages) has no buildings.json item: an 'at' model on its own, same depot 2 coordinates as depot2.json GRAVEYARD.",
     "graveyard": { "model": "res://places/depot6_old/graveyard", "at": [75, 100] }
