@@ -1,0 +1,4 @@
+{"_comment": "Written by tools/bake_pgr_sample.py, never by hand (#854).", "meshes": [
+  {"piece": "shed", "layer": "solid", "at": 0, "vertices": 652, "corners": 978},
+  {"piece": "shed", "layer": "cut", "at": 13040, "vertices": 72, "corners": 108}
+]}

@@ -76,6 +76,7 @@ var _slide: SlideScript
 var _ladder: LadderScript
 var ladder_active: bool:  # read by Ladder to hide its prompt while climbing
 	get: return _ladder != null and _ladder.active
+var cart: Node = null    # the scrap cart in my hands (#850, scrap_cart.gd): it drives, both hands are on it
 var _slide_roll := 0.0   # eased camera tilt of the slide
 var _lean_want := Vector2.ZERO  # x: -1 left .. 1 right, y: 0..1 forward (Alt + A / D / W)
 var _stamina := 1.0
@@ -99,14 +100,16 @@ var aimed: InteractableScript:
 # Handcuffs (#241, scripts/cuffs.gd): cuffed hands can walk the body but use almost nothing.
 var cuffs: Node
 var hands_free: bool:
-	get: return cuffs == null or bool(cuffs.hands_free)
+	get: return cart == null and (cuffs == null or bool(cuffs.hands_free))
 
 func may_use(it: InteractableScript) -> bool:
-	return cuffs == null or bool(cuffs.may_use(it))
+	return cart == null and (cuffs == null or bool(cuffs.may_use(it)))
 
 # A guard has grabbed you: off the ladder.
 func on_hands_bound() -> void:
 	_ladder.stop()
+	if cart != null:
+		cart.release()
 
 # The arms rig (and the torch model in it) gives way to the cuffed hands, or comes back (cuffs.gd).
 func show_arms(on: bool) -> void:
@@ -412,6 +415,10 @@ func _apply_capsule(crouched: bool) -> void:
 	_shape.position.y = h * 0.5
 	_crouched = crouched
 
+# Standing: on Godot's floor, or held by step edges on stairs (player_stairs.gd).
+func is_grounded() -> bool:
+	return is_on_floor() or _stairs.active
+
 # Would the tall capsule fit? Sweep the short one up by the height difference.
 func _room_to_stand() -> bool:
 	if not _crouched:
@@ -421,7 +428,10 @@ func _room_to_stand() -> bool:
 # Turns the view by a mouse movement, at once (no smoothing). Separate from _input so a headless test can call it.
 func look(counts: Vector2) -> void:
 	var sens := _mouse_rad * _mouse_sens * float(Engine.get_meta("mouse_mult", 1.0))  # menu setting
-	rotate_y(-counts.x * sens)
+	if cart != null:
+		cart.turn(-counts.x * sens)
+	else:
+		rotate_y(-counts.x * sens)
 	_head.rotation.x = clampf(_head.rotation.x - counts.y * sens * (-1.0 if bool(Engine.get_meta("invert_y", false)) else 1.0), -PITCH_LIMIT, PITCH_LIMIT)
 
 func _input(event: InputEvent) -> void:
@@ -448,7 +458,7 @@ func _input(event: InputEvent) -> void:
 			if _crouched and not _room_to_stand():
 				return  # no room to stand
 			_crouch_toggle = not _crouch_toggle
-		elif not hands_free and k.is_action_pressed("torch_toggle"):
+		elif cuffs != null and not cuffs.hands_free and k.is_action_pressed("torch_toggle"):
 			return  # cuffed: the torch stays as it was
 		elif k.is_action_pressed("torch_toggle"):
 			_flashlight.visible = not _flashlight.visible
@@ -466,9 +476,10 @@ func _axis(negative: StringName, positive: StringName) -> float:
 func _physics_process(delta: float) -> void:
 	var hovering := _hover > 0.0
 	_hover = 0.0 if is_on_floor() else maxf(0.0, _hover - delta)
-	var on_floor := is_on_floor() or hovering
+	var on_floor := is_on_floor() or hovering or _stairs.active
 	var start_floor := on_floor
 	if global_position != _tick_body:
+		_stairs.stop()
 		_peak_y = global_position.y  # moved by someone else (spawn, a place change, a raid scene): that is not a fall
 		_launch_y = global_position.y
 		_air_run = false
@@ -480,6 +491,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if _ladder.active:
 		_ladder_tick(delta)
+		return
+	if cart != null:
+		_cart_tick(delta)
 		return
 	_jump_buf = maxf(0.0, _jump_buf - delta)
 	if on_floor:
@@ -575,23 +589,27 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 
 	# Stairs and kerbs: walk up onto a low step (the camera eases up), and down again (floor snap does the drop).
-	var flat_before: bool = _stairs.is_flat_floor(self)
-	if start_floor and on_floor and velocity.y <= 0.01 and _stairs.step_up(self, Vector3(velocity.x, 0.0, velocity.z) * delta) > 0.0:
-		_hover = 0.25  # lifted onto the tread: hold there until the body has walked over the edge
-		hovering = true
-	var y_before := global_position.y
-	move_and_slide()
 	var snapped := false
-	if start_floor and on_floor:
-		if not hovering and not is_on_floor() and velocity.y <= 0.0 and _stairs.snap_down(self, y_before):
-			snapped = true
-		else:
-			_stairs.note_drop(self, y_before, flat_before)
+	if start_floor and on_floor and velocity.y <= 0.01 and _stairs.walk(self, delta):
+		_hover = 0.0  # over steps: walk() has moved the body along their edges
+	else:
+		_stairs.stop()
+		var flat_before: bool = _stairs.is_flat_floor(self)
+		if start_floor and on_floor and velocity.y <= 0.01 and _stairs.step_up(self, Vector3(velocity.x, 0.0, velocity.z) * delta) > 0.0:
+			_hover = 0.25  # lifted onto the tread: hold there until the body has walked over the edge
+			hovering = true
+		var y_before := global_position.y
+		move_and_slide()
+		if start_floor and on_floor:
+			if not hovering and not is_on_floor() and velocity.y <= 0.0 and _stairs.snap_down(self, y_before):
+				snapped = true
+			else:
+				_stairs.note_drop(self, y_before, flat_before)
 	if slide_speed > 0.0 and Vector2(get_real_velocity().x, get_real_velocity().z).length() < slide_speed * 0.4:
 		_slide.stop()  # ran into something: the slide just stops
 
 	# Landing dip: how far the feet fell from their highest point.
-	on_floor = is_on_floor() or snapped or _hover > 0.0
+	on_floor = is_grounded() or snapped or _hover > 0.0
 	if on_floor and not _was_on_floor:
 		health.fell(_launch_y - global_position.y)  # from the ground you left: a jump's own height does not count
 		var drop := _peak_y - global_position.y
@@ -608,6 +626,27 @@ func _physics_process(delta: float) -> void:
 		_footsteps(delta, on_floor)  # a slide scrapes, it has no steps
 
 	_update_camera(delta, on_floor)
+	_update_arm_pullback(delta)
+	if _hands != null:
+		_hands.call("set_walk", _bob_amt * _bob_scale(), _bob_phase)
+
+# Pushing the cart: no running, jumping, crouching or leaning; the cart moves me (scrap_cart.gd push_tick).
+func _cart_tick(delta: float) -> void:
+	_stairs.stop()
+	_jump_buf = 0.0
+	_slide.stop()
+	_crouch_toggle = false
+	_running = false
+	_air_run = false
+	_lean_want = Vector2.ZERO
+	if _crouched and _room_to_stand():
+		_apply_capsule(false)
+	_stamina = minf(1.0, _stamina + delta / _refill_walking)
+	cart.push_tick(self, delta, health.speed_factor(), _gravity)
+	_peak_y = global_position.y
+	_was_on_floor = true
+	_footsteps(delta, true)
+	_update_camera(delta, true)
 	_update_arm_pullback(delta)
 	if _hands != null:
 		_hands.call("set_walk", _bob_amt * _bob_scale(), _bob_phase)
@@ -629,6 +668,7 @@ func _try_ledge() -> bool:
 	return true
 
 func _climb_tick(delta: float) -> void:
+	_stairs.stop()
 	var done: bool = _ledge.step(self, delta)
 	_eye = _ledge.eye
 	velocity = Vector3.ZERO
@@ -663,6 +703,7 @@ func start_climb(ladder: Node3D) -> void:
 
 # On a ladder: W up, S down, E lets go; nothing else moves you (the mouse still looks).
 func _ladder_tick(delta: float) -> void:
+	_stairs.stop()
 	var dir := _axis("move_back", "move_forward")
 	var res: int = _ladder.tick(self, delta, dir, Input.is_action_pressed("interact"), 0.0, health.climb_time_factor())
 	_lean_want = Vector2.ZERO
@@ -685,7 +726,7 @@ func _ladder_tick(delta: float) -> void:
 
 # Slide: C or Ctrl while sprinting (see player_slide.gd). Returns true if a slide started.
 func _try_slide(by_ctrl: bool) -> bool:
-	if _slide.active or _ledge.active or _crouched or not _running or _winded or not is_on_floor():
+	if _slide.active or _ledge.active or _crouched or not _running or _winded or not is_grounded():
 		return false
 	if not health.can_slide():
 		return false
@@ -711,7 +752,7 @@ func stealth_state() -> Dictionary:
 		"torch": _flashlight.visible,
 		"speed": Vector2(velocity.x, velocity.z).length(),
 		"run_speed": _run_speed,
-		"on_floor": is_on_floor(),
+		"on_floor": is_grounded(),
 		"ledge": _ledge.active,
 		"climbing": climbing,
 		"climb_moving": climbing and absf(_axis("move_back", "move_forward")) > 0.0,

@@ -49,6 +49,7 @@ func _run() -> void:
 	await _sprint_jump()
 	await _view()
 	_old_settings()
+	_fullscreen()
 	if not _failed:
 		print("CONTROLS FEEL OK")
 	quit(1 if _failed else 0)
@@ -147,6 +148,29 @@ func _old_settings() -> void:
 	menu._load_settings()
 	_check(menu._settings["mouse"] == 1.4, "a sensitivity saved now comes back as %s (want 1.4)" % menu._settings["mouse"])
 	print("old settings ok (old mouse 2.0 -> 1.0 and fov 90 -> 59, new mouse 1.4 kept)")
+	if had == "":
+		DirAccess.remove_absolute(FILE)
+	else:
+		FileAccess.open(FILE, FileAccess.WRITE).store_string(had)
+
+# Fullscreen (#878): on for new and old settings files, saved, and applied as a window mode (never to a headless window).
+func _fullscreen() -> void:
+	var menu := root.get_node("Menu")
+	var had := FileAccess.get_file_as_string(FILE) if FileAccess.file_exists(FILE) else ""
+	DirAccess.remove_absolute(FILE)
+	menu._load_settings()
+	_check(menu._settings["fullscreen"] == true, "new settings are not fullscreen")
+	_write({"volume": 0.5, "version": 2})  # saved before the setting existed
+	menu._load_settings()
+	_check(menu._settings["fullscreen"] == true, "old settings without the key are not fullscreen")
+	menu._apply_settings()
+	_check(Engine.get_meta("window_mode") == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN, "fullscreen asks for window mode %s" % Engine.get_meta("window_mode"))
+	menu._set_setting("fullscreen", false)
+	_check(Engine.get_meta("window_mode") == DisplayServer.WINDOW_MODE_WINDOWED, "switching off does not ask for a window")
+	menu._settings["fullscreen"] = true
+	menu._load_settings()
+	_check(menu._settings["fullscreen"] == false, "the window choice does not survive a reload")
+	print("fullscreen ok (default on, old file on, off saved and reloaded)")
 	if had == "":
 		DirAccess.remove_absolute(FILE)
 	else:

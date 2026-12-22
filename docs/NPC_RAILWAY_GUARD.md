@@ -180,6 +180,12 @@ the ears. Together they are a real threat; alone, neither is.
   **seen you and you ignored him for 15 s** (see *Summon* below), so the dog is the punishment for
   hiding from him, not for being spotted. At zero health: **POGRYZIONY**, the raid ends.
   Still no shooting, still no killing: a bitten player limps home.
+- **Godot, off the lead (#769, `godot/data/dog.json` "loose", no bites yet):** after **3 s** of chase with you in sight without a break
+  (`guard_brain.json` `releaseDogAfter`; no summon in Godot yet, a staggered guard cannot do it) the dog runs after you at **6.6 m/s**,
+  barking (other guards hear it and come). It follows by sight, then your trail for **4 s**, then goes to where the trail ends; with no
+  contact for **8 s**, or after **16 s** (tired), or when you are cuffed or its man gives up, it trots back. **1.1 m** from you it stops and
+  snarls (`reached_player`, where the bite will go). A shut door, a ladder, a wagon or a ledge stops it: it waits there barking while it
+  still smells you. A sausage pulls it off the chase (12 s), then it goes back to its man, and is not sent again for **20 s**.
 - **Sausage beats the dog.** Throw колбаса, the dog goes for it, loses your scent — and on the lead, drags
   the man with it. One throw buys you about twelve seconds.
 - The dog is old too. It tires after about sixteen seconds off the lead.

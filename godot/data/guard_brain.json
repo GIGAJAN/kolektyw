@@ -35,6 +35,8 @@
     "_chaseRepath": "seconds between two times he re-aims at where you are (a person re-plans about 3 times a second while running after someone)",
     "chaseKeepDistance": 8,
     "_chaseKeepDistance": "metres: running after you, with a clear line to you, he keeps you in sight this close even in the dark (he hears your steps and sees your shape against the lit ground); farther he needs to see you as usual",
+    "releaseDogAfter": 3.0,
+    "_releaseDogAfter": "seconds of chase with you in sight, without a break, after which he lets his dog off the lead (#769; a man needs a moment to unclip the lead and see he will not catch you)",
     "catchDistance": 1.2,
     "_catchDistance": "metres at which he grabs you (arm's reach), with a clear line to you",
     "giveUpTime": 5,

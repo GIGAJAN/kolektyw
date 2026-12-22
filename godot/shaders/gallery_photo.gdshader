@@ -55,6 +55,10 @@ uniform float deck_rust = 0.52;      // the same for rust on the deck and the tr
 uniform float peel = 0.30;         // share of the booth's paint that is gone
 uniform float sheet_m = 2.5;       // sheets of the booth's walls and of the parapet
 uniform float far_calm = 1.25;     // hard pixels grow with distance: 1 = one screen pixel, more = calmer
+uniform vec2 bars_fade = vec2(0.6, 2.0);    // the grating's bars fade out between these sizes: log2 of texels per screen pixel
+uniform vec2 rods_fade = vec2(1.4, 3.0);    // its cross rods
+uniform vec2 frame_fade = vec2(1.6, 4.0);   // the flat bars round its panels
+uniform float far_light = 1.2;      // and there it is this much lighter than its picture's average: small bright bars give more light than the average colour of the file
 uniform float ragged = 0.4;        // how much the grain breaks up the edges
 
 varying vec3 at;
@@ -117,6 +121,8 @@ void fragment() {
 
 	vec2 uv = w / PIC_M;
 	float layer = STEEL;
+	float under = -1.0;                                           // grating: the layer whose average it fades to far away
+	vec2 uv_bars = uv;
 	int coat = -1;                                                // 0..2 = a picture of the green paint instead of a layer
 
 	if (kind == KIND_DECK && lies || kind == KIND_TREAD && lies) {
@@ -124,6 +130,8 @@ void fragment() {
 		vec2 q;                                                   // x along the bars, y across them
 		vec2 full;                                                // size of the panel
 		vec2 id;
+		float fine = min(cell, 2.0);                              // bars are 4 texels apart: coarser pixels cannot show them, so they fade instead (below)
+		vec2 to_fine = (floor(p * PPM / fine) + 0.5) * fine / PPM - w;
 		if (kind == KIND_DECK) {
 			q = w - vec2(booth.x, 0.0);
 			full = vec2(panel_x, panel_z);
@@ -131,16 +139,20 @@ void fragment() {
 			q -= id * full;
 		} else {                                                  // a tread is one panel; its bars lie along it
 			q = (floor(face.xy * PPM / cell) + 0.5) * cell / PPM;
+			to_fine = (floor(face.xy * PPM / fine) + 0.5) * fine / PPM - q;
 			full = face.zw;
 			if (full.y > full.x) {
 				q = q.yx;
+				to_fine = to_fine.yx;
 				full = full.yx;
 			}
 			id = vec2(floor(seed * 97.0), 3.0);
 		}
 		vec2 shift = vec2(floor(hash(id + 3.0) * 64.0) * 4.0, floor(hash(id + 11.0) * 16.0) * 16.0) / 256.0;
 		uv = q.yx / PIC_M + shift;
-		float edge = min(min(q.x, full.x - q.x), min(q.y, full.y - q.y));
+		uv_bars = uv + to_fine.yx / PIC_M;
+		vec2 qf = q + to_fine;
+		float edge = min(min(abs(qf.x), abs(full.x - qf.x)), min(abs(qf.y), abs(full.y - qf.y)));
 		float luck = hash(id + 23.0) - 0.5;                       // some panels are older than others
 		bool inside = at.x > booth.x && at.x < booth.z && at.z > booth.y && at.z < booth.w;
 		float walk = 1.0 - smoothstep(-0.35, 0.55, abs(w.y - door.x) - walk_half + (s2 - 0.5) * 1.1);
@@ -148,6 +160,7 @@ void fragment() {
 		if (n.y < 0.0) {                                          // from below: dark, rusting, the panels lie on beams
 			float r = (s1 - 0.5) * 1.1 + luck * 0.5 + g;
 			layer = GRATE + (r * rust > 0.22 ? 3.0 : (s3 + g > 0.45 ? 2.0 : 1.0));
+			under = layer;
 			if (edge < 0.06) layer = r > 0.1 ? RUST_DARK : BLACK + 2.0;
 		} else {
 			float oily = walk * 0.55 + (s1 - 0.5) * 1.0 + luck * 0.35 + (inside ? 0.12 : 0.0) + g;
@@ -157,12 +170,11 @@ void fragment() {
 			if (rubbed > 0.55) layer = GRATE;
 			if (rusty * rust > deck_rust) layer = GRATE + 3.0;
 			if (oily > deck_oil) layer = GRATE + 2.0;
-			if (oily > deck_oil + 0.36 && near) layer = OIL;                  // clogged: holes full of dirt
+			if (oily > deck_oil + 0.36) layer = OIL;                  // clogged: holes full of dirt
+			under = layer;
 			// the flat bar round a panel, a dark gap to the next one
 			if (edge < 3.0 * PX) layer = oily > deck_oil - 0.07 ? BLACK + 2.0 : (rusty * rust > deck_rust - 0.07 ? RUST_DARK : (walk > 0.5 ? STEEL + 1.0 : STEEL));
 			if (edge < PX && kind == KIND_DECK && near) layer = OIL;
-			// far away you look along the bars, not into the holes: the grating closes to a sheet of steel
-			if (cell > 3.0) layer = layer == GRATE && walk > 0.5 ? STEEL + 1.0 : layer == GRATE || layer == STEEL + 1.0 ? STEEL : (layer == GRATE + 3.0 || layer == RUST_DARK ? STEEL + 3.0 : (oily > deck_oil + 0.2 ? STEEL + 2.0 : STEEL));
 		}
 	} else if (kind == KIND_RAIL) {
 		// ---- parapet: sheet between uprights, a handrail on top, a kick plate at the foot
@@ -326,6 +338,16 @@ void fragment() {
 	} else {
 		if (layer < GRATE || layer >= CABINET) uv = (floor(uv * 256.0 / cell) + 0.5) * cell / 256.0;
 		c = textureLod(pics, vec3(uv, layer), lod).rgb;
+		if (under >= 0.0) {
+			// Far away the grating calms down to its own average colour: first the bars, then the rods, then the frames of the panels.
+			// By how small they are on the screen, slowly and without steps, so no line runs ahead of the player and nothing sparkles.
+			float far = log2(max(size, 1.0));
+			vec3 bars = textureLod(pics, vec3(uv_bars, under), min(lod, 1.0)).rgb;
+			vec3 rods = textureLod(pics, vec3(uv_bars, under), 2.0).rgb * far_light;
+			vec3 calm = textureLod(pics, vec3(uv_bars, under), 4.0).rgb * far_light;
+			vec3 grating = mix(mix(bars, rods, smoothstep(bars_fade.x, bars_fade.y, far)), calm, smoothstep(rods_fade.x, rods_fade.y, far));
+			c = layer == under ? grating : mix(c, grating, smoothstep(frame_fade.x, frame_fade.y, far));
+		}
 	}
 	ALBEDO = c;
 	ROUGHNESS = coat >= 0 ? 0.82 : 0.88;

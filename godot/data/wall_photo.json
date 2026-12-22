@@ -2,6 +2,20 @@
   "_comment": "The photo brick wall recipe (#660): scripts/wall_photo.gd + shaders/wall_photo.gdshader, pictures from tools/bake_photo_wall.py. Every outer red brick wall of depot 6 uses it (#691); skip = exceptions: [building id, side W | E | S | N]. Nothing else is set per wall: the shader gets the wall's own ends, top and openings from the builder. seed and start_m = one pattern for the whole depot, measured round the corners. recipe = the shader's numbers (its comments say what each does); heights are shares of the wall height, kept between the two metres that follow.",
   "_grey": "Grey brick and plaster walls (#714, one shared material): the same recipe with these numbers instead. plasterFoot = height of the cast concrete under plaster (m).",
   "skip": [], "plasterFoot": 0.3,
+  "_insides": "Rooms whose INSIDE wears photo surfaces too (#811, scripts/depot6/depot6_room_skin.gd): building id -> settings; a building not listed keeps the old look inside. All rects are x0, x1, z0, z1. parts = the building's outline, turn = x + z of its inner SW corner (the bricks run on round the corners from there), partitionTop = where the soot over a partition begins (the roof of the main room). brickFrom / plasterFrom / floorFrom = the old materials that go. brick = numbers of the grey recipe that differ inside. plasterRoom = the room with plaster over lamperia. slabs = the concrete floor, laid on the ground (no collider), slabTop = its height: over the yard's ground patch at 0.05, low enough that things on the floor don't sink in. wall and floor = numbers of hall_photo.json that differ here. Each id needs materials/layers/in_<id>_wall.tres and _floor.tres.",
+  "insides": {
+    "magMat": {
+      "parts": [[18, 25, 79, 94.2], [19.5, 25, 94, 98]], "turn": 97.8, "partitionTop": 5.5,
+      "brickFrom": ["js:js_silicate"],
+      "brick": { "soot_share": 0.27, "soot_max": 1.5, "soot_strength": 1.0, "damp_share": 0.12, "damp_max": 0.65, "damp_strength": 0.9, "streak_amount": 0.75, "old_soot": 0.25, "washed": 0.4, "far_calm": 1.25 },
+      "plasterRoom": [19.5, 25, 94, 98],
+      "plasterFrom": ["js:js_plaster", "LAMPERIA_GREEN", "LAMPERIA_LINE"],
+      "wall": { "foot": 0.0, "top": 4.5, "edge_h": 1.4, "damp_h": 0.35, "peel": 0.18, "fallen": 0.04, "soot_from": 0.68, "streaks": 0.35, "aside": 612.3 },
+      "slabTop": 0.06, "slabs": [[18.4, 24.6, 79.4, 93.9], [23.4, 24.4, 93.9, 94.1], [18.0, 18.4, 85.9, 87.1], [19.9, 24.6, 94.1, 97.6]],
+      "floorFrom": ["FLOOR_DARK"],
+      "floor": { "aside": 455.1, "worn": 0.75, "bay": 3.0, "gate_mud": 0.0, "blots": 0.8, "patches": 1.0, "dry_edge": 0.8 }
+    }
+  },
   "_warehouse": "The goods shed (#714, shaders/warehouse_photo.gdshader). walls = its painted pictures inside warehouse.glb (texture id: openings as [left, right, bottom, top] shares of the picture); trim = the material of its brick course (pilasters, chimney), trimColour = its flat brick colour (teeth of the cornice, edges of the openings). The pictures stay only as cut-outs for the windows and gates. foot = cast concrete at the foot (m). letters = the faded lettering over the gate, one string per row of dots: at [left, bottom] share of the picture, dot = its size in picture pixels.",
   "warehouse": {
     "foot": 0.7, "trim": "js:js_brick_dark", "trimColour": "6e3a2a",

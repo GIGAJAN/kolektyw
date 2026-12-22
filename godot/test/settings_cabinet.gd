@@ -182,7 +182,7 @@ func _esc_to_cabinet(id: String) -> void:
 
 func _comfort() -> void:
 	await _open("comfort")
-	_check(_w.controls.size() == 7, "%d comfort controls" % _w.controls.size())
+	_check(_w.controls.size() == 8, "%d comfort controls" % _w.controls.size())
 	_all_in_place()
 	_shapes()
 	for id: String in ["headBob", "fov"]:
@@ -205,6 +205,10 @@ func _comfort() -> void:
 		_mouse(_w.on_picture(a[0]), MOUSE_BUTTON_LEFT)
 		_mouse(_w.on_picture(a[0]), MOUSE_BUTTON_LEFT, false)
 		_check(_setting(a[0]) == not was and _on_disk(a[0]) == not was and Engine.get_meta(a[1]) == not was, "a click does not flip %s" % a[0])
+	var full: bool = _setting("fullscreen")
+	_mouse(_w.on_picture("fullscreen"), MOUSE_BUTTON_LEFT)
+	_mouse(_w.on_picture("fullscreen"), MOUSE_BUTTON_LEFT, false)
+	_check(_setting("fullscreen") == not full and _on_disk("fullscreen") == not full, "a click does not flip fullscreen")
 	var before: Dictionary = (_menu.get("_settings") as Dictionary).duplicate(true)
 	_menu.call("_load_settings")
 	_check(_menu.get("_settings") == before, "the comfort settings do not survive a reload")

@@ -556,6 +556,7 @@ func _case_host_gate() -> void:
 		var mp := root.multiplayer
 		mp.multiplayer_peer = peer
 		_check(not r.dog.is_authority(), "(6) a client must not run the dog's brain")
+		_check(not r.dog.let_go(r.guard), "(6) a client must not let the dog go (#769)")
 		var late := await _rig([[10.0, 0.0, 1000.0]])
 		_check(not late.dog_was_driven, "(6) a client's dog should not be driven")
 		mp.multiplayer_peer = null

@@ -360,3 +360,9 @@ func _clear_ailments() -> void:
 	saved.erase("splint")
 	for key: String in _cfg["FELDSHER"]["clears"]:
 		saved.erase(key)
+
+# A burn from a live wire (#847, fuse_box.gd): the same damage as any hurt, but the line says what happened.
+func burn(zone: String, amount: float, words: String) -> void:
+	hurt(zone, amount)
+	if hp("legs") > 0.0 or hp("arms") > 0.0:
+		_say(words)

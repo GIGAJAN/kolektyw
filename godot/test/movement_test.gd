@@ -95,7 +95,7 @@ func _run() -> void:
 	var fastest_fall := 0.0
 	for i in 120:
 		await physics_frame
-		if not _player.is_on_floor():
+		if not _player.is_grounded():  # standing, also while on a step edge (#878)
 			airborne += 1
 		fastest_fall = minf(fastest_fall, _player.velocity.y)
 	_key(KEY_W, false)

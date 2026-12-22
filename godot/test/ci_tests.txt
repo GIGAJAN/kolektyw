@@ -18,6 +18,7 @@
 res://test/depot6_office_test.gd --fixed-fps 60 | DEPOT6 OFFICE OK | all
 res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
 res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
+res://test/cart_test.gd --fixed-fps 60 | CART OK | script
 res://test/sausage_test.gd --fixed-fps 60 | SAUSAGE OK | all
 res://test/throw_switch_test.gd --fixed-fps 60 | THROW SWITCH OK | all
 res://test/bottle_test.gd --fixed-fps 60 | BOTTLE OK | all
@@ -26,6 +27,8 @@ res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
 res://test/depot6_shapes_test.gd | DEPOT6SHAPES OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
+res://test/stairs_test.gd --fixed-fps 60 -- synthetic | STAIRS OK | all
+res://test/stairs_test.gd --fixed-fps 60 -- real | STAIRS OK | all
 res://test/controls_feel_test.gd --fixed-fps 60 | CONTROLS FEEL OK | all
 res://test/fall_health_test.gd --fixed-fps 60 | FALL HEALTH OK | all
 res://test/bandage_test.gd --fixed-fps 60 | BANDAGE OK | all
@@ -118,6 +121,7 @@ res://test/depot6_loot_test.gd | DEPOT6 LOOT OK | all
 res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
+res://test/dog_loose_test.gd --fixed-fps 60 | DOG LOOSE OK | all
 res://test/bum_figure_test.gd | BUM FIGURE OK | script
 res://test/net_test.gd | NET OK | script | lock=net
 res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
@@ -136,6 +140,7 @@ res://test/depot6_wall_photo_test.gd | DEPOT6_WALL_PHOTO OK | all
 res://test/depot6_rolling_photo_test.gd | DEPOT6_ROLLING_PHOTO OK | all
 res://test/depot6_old_photo_test.gd | DEPOT6_OLD_PHOTO OK | all
 res://test/depot6_hall_skin_test.gd | DEPOT6_HALL_SKIN OK | all
+res://test/depot6_room_skin_test.gd | DEPOT6_ROOM_SKIN OK | all
 res://test/depot6_gallery_photo_test.gd | DEPOT6_GALLERY_PHOTO OK | all
 res://test/depot6_surroundings_test.gd | DEPOT6_SURROUNDINGS OK | all
 res://test/depot6_hall_lamp_lights_test.gd | DEPOT6_HALL_LAMP_LIGHTS OK | all
@@ -144,3 +149,6 @@ res://test/pause_watch_test.gd | PAUSE WATCH OK | all | lock=net
 res://test/depot6_catenary_test.gd | DEPOT6 CATENARY OK | all
 res://test/plots_sample_test.gd | PLOTS_SAMPLE OK | all
 res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all
+res://test/samples_test.gd | SAMPLES OK | all
+res://test/pgr_sample_test.gd | PGR SAMPLE OK | all
+res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit

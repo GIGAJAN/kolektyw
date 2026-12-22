@@ -1,6 +1,6 @@
 # The guard's dog (#542): a child of GuardPatrol (named "Dog") that walks at his heel, smells and hears the player, barks, and sends
-# his guard to look at what it barks at. A port of the leashed dog of src/raid/guardAI.js (updateDog) and DOG_TUNING in
-# src/data/guards.js; numbers in data/dog.json. Only the LEASHED dog is here: no bites, no loose dog (later issues).
+# his guard to look at what it barks at. A port of the dog of src/raid/guardAI.js (updateDog) and DOG_TUNING in
+# src/data/guards.js; numbers in data/dog.json. No bites yet (#770: see reached_player).
 # States:  heel -> alert -> bark -> calm -> heel
 #   heel   walks at his right heel, a step behind him, on the walkable mesh (it never leaves the lead's length, so it never needs a path
 #          of its own: the heel point is snapped to the mesh). Sniffs the air every `senseEvery`.
@@ -8,6 +8,12 @@
 #   bark   barks every `barkEvery` (a 3D sound, and a noise: every guard that hears it comes to look), up to `barkFor` seconds;
 #          every `reportEvery` it sends HIS guard to check: where you are if it can reach you, else where it stands.
 #   calm   hoarse and tired of it: ignores you for `calmFor` seconds, then heel. Also: `loseAfter` seconds without a trace of you -> heel.
+# LOOSE (#769): the guard lets it go in a chase (let_go). "loose": runs over the walkable mesh after that player, barking all the
+#          way. Contact = a clear line to him within `sightRange`; stopped short of him (below a wagon or a ladder, at a shut door) the
+#          nose counts too. Without contact it follows his last positions for `scentSeconds`, then goes to where the trail ends.
+#          Within `stopDistance` -> it stands and snarls, `at_player`, signal reached_player once. No contact for `giveUpSeconds`,
+#          `tireSeconds` in all, call_back() (the guard gave up) or a catch -> "return". It cannot open a door (a ray ahead of its
+#          nose) or leave the mesh (no ladders, no ledges). Numbers: data/dog.json "loose".
 # SAUSAGE (#324): lure(pos) lets it off the lead: "sausage" (runs there over the walkable mesh and eats, `sausageDistract` seconds,
 #          deaf and nose-blind to you) -> "return" (trots back) -> heel.
 # THE NOSE: smell is a radius that depends on how you carry yourself (data/dog.json "smell": crouched and still 6 m, creeping crouched
@@ -33,6 +39,7 @@ const NavReady := preload("res://scripts/npc/nav_ready.gd")
 
 signal state_changed(old_state: String, new_state: String)
 signal barked(pos: Vector3)
+signal reached_player(player: Node)   # loose and a lunge from him: once per time it is let go (the bite of #770 hangs here)
 
 const WORLD_MASK := 1
 const DOG_LAYER := 3     # the dog's own body: the player's mask has this bit, nothing else does (guard, rays, lamps, navmesh bake)
@@ -51,6 +58,9 @@ var last_report_pos := Vector3.ZERO
 var speed_now := 0.0          # m/s it is moving at
 var peace: Dictionary = {}    # player instance id -> seconds left in which the dog pays him no attention (#241, after a cuffing)
 var lure_pos := Vector3.ZERO  # where the sausage it goes for lies (#324)
+var quarry: Node3D            # who it was let go after (#769)
+var at_player := false        # loose and holding at biting distance
+var path_queries := 0         # walkable-mesh path queries made (the test reads it)
 
 var _t := 0.0                 # seconds in this state
 var _lost_t := 0.0            # seconds since it last found you
@@ -65,6 +75,16 @@ var _nav_ok := false           # the walkable mesh has answered (#791): until th
 var _leash: MeshInstance3D
 var body: AnimatableBody3D    # what you bump into
 var _anchor_local := Vector3(0.3, 0.95, -0.05)
+var _rest := 0.0              # seconds in which it cannot be let go (tired, or just had a sausage)
+var _contact := false         # loose: it knows where he is right now
+var _blind := 0.0             # loose: seconds without contact
+var _look_in := 0.0
+var _crumb_in := 0.0
+var _crumbs: Array[Vector3] = []   # loose: the scent trail, his positions since it lost sight of him
+var _seen_pos := Vector3.ZERO      # loose: where it last had him
+var _waiting := false              # loose: it cannot get any nearer (door, height, end of the trail)
+var _told := false                 # reached_player already sent this time
+var _pace := 0.0                   # loose: m/s it is building up to
 
 ## Rolls whether a guard has a dog tonight (dogChance). chance 0 never, 1 always.
 static func roll(chance: float, rng: RandomNumberGenerator) -> bool:
@@ -150,6 +170,7 @@ func tick(dt: float, players: Array) -> void:
 		peace[id] = float(peace[id]) - dt
 		if float(peace[id]) <= 0.0:
 			peace.erase(id)
+	_rest = maxf(0.0, _rest - dt)
 	_sense_acc += dt
 	if _sense_acc >= float(cfg["senseEvery"]):
 		_sense(_sense_acc, players)
@@ -168,6 +189,8 @@ func tick(dt: float, players: Array) -> void:
 		"sausage":
 			if _t >= float(cfg["sausageDistract"]):
 				_set_state("return")
+		"loose":
+			_act_loose(dt)
 	_move(dt)
 	_sync_body()
 	_animate()
@@ -185,6 +208,8 @@ func lure(pos: Vector3) -> bool:
 	if not is_authority():
 		return false
 	lure_pos = pos
+	_rest = float((cfg["loose"] as Dictionary)["restSeconds"])   # a fed dog is not sent after you again at once (#769)
+	_forget_quarry()
 	noticed = 0.0
 	best = {}
 	_has_target = false
@@ -192,9 +217,167 @@ func lure(pos: Vector3) -> bool:
 	_t = 0.0   # a second sausage starts the meal again
 	return true
 
-## Off the lead: after a sausage or on the way back.
+## Off the lead: let go after somebody, after a sausage, or on the way back.
 func is_off_lead() -> bool:
-	return state == "sausage" or state == "return"
+	return state == "loose" or state == "sausage" or state == "return"
+
+# ---- let go (#769) -------------------------------------------------------------------------------------------------
+
+## His guard lets it off the lead after `p`. False: a client, at a sausage, already loose, tired, or `p` is left alone after a catch.
+func let_go(p: Node3D) -> bool:
+	if not is_authority() or p == null or not is_instance_valid(p) or state == "loose" or state == "sausage":
+		return false
+	if _rest > 0.0 or peace.has(p.get_instance_id()):
+		return false
+	_forget_quarry()
+	quarry = p
+	noticed = 0.0
+	best = {}
+	_told = false
+	_pace = speed_now
+	_blind = 0.0
+	_look_in = 0.0
+	_bark_in = 0.0
+	_report_in = 0.0
+	_seen_pos = p.global_position
+	_contact = true   # its man points at him
+	_set_state("loose")
+	return true
+
+## The guard has given up: a loose dog comes back (one at a sausage finishes it first).
+func call_back() -> void:
+	if state == "loose":
+		_end_loose(false)
+
+func _end_loose(tired: bool) -> void:
+	if tired:
+		_rest = float((cfg["loose"] as Dictionary)["restSeconds"])
+	_forget_quarry()
+	_set_state("return")
+
+func _forget_quarry() -> void:
+	quarry = null
+	at_player = false
+	_contact = false
+	_waiting = false
+	_has_target = false
+	_crumbs.clear()
+
+func _act_loose(dt: float) -> void:
+	var c: Dictionary = cfg["loose"]
+	if quarry == null or not is_instance_valid(quarry):
+		_end_loose(false)
+		return
+	_look_in -= dt
+	if _look_in <= 0.0:
+		_look_in = 0.1
+		_look()
+	_blind = 0.0 if _contact else _blind + dt
+	if _blind >= float(c["giveUpSeconds"]):
+		_end_loose(false)
+		return
+	if _t >= float(c["tireSeconds"]):
+		_end_loose(true)
+		return
+	if _contact:
+		_seen_pos = quarry.global_position
+		_crumbs.clear()
+	elif _blind <= float(c["scentSeconds"]):   # the trail: where he goes now, a few seconds more
+		_crumb_in -= dt
+		if _crumb_in <= 0.0:
+			_crumb_in = float(c["crumbEvery"])
+			_crumbs.append(quarry.global_position)
+	_bark_in -= dt
+	_report_in -= dt
+	if _bark_in <= 0.0:
+		_bark_out()
+
+# Has it got him? A clear line within sightRange; stopped short of him, the nose will do (he is up there, behind that door).
+func _look() -> void:
+	var feet := quarry.global_position
+	var head := global_position + Vector3(0.0, 0.55, 0.0)
+	var sees := false
+	if global_position.distance_to(feet) <= float((cfg["loose"] as Dictionary)["sightRange"]):
+		var top: Vector3 = quarry.call("head_world_position") if quarry.has_method("head_world_position") else feet + Vector3(0.0, float(cfg["eyeHeight"]), 0.0)
+		sees = _clear(head, feet.lerp(top, 0.6)) or _clear(head, top)
+	_contact = sees or (_waiting and bool(perceive(quarry)["smell"]))
+	_has_target = _contact
+	if _contact:
+		_target_pos = feet
+		_target_reach = absf(feet.y - global_position.y) < float(cfg["reachUp"])
+
+# Nothing solid (walls, a shut door, a roof edge) between the two points; players are not in the way.
+func _clear(from: Vector3, to: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(from, to, WORLD_MASK)
+	q.exclude = _bodies()
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+func _bodies() -> Array[RID]:
+	var ex: Array[RID] = [guard.get_rid()]
+	for p in get_tree().get_nodes_in_group("player"):
+		if p is CollisionObject3D:
+			ex.append((p as CollisionObject3D).get_rid())
+	return ex
+
+# Runs after him (or along his trail) over the walkable mesh, up to a lunge away. Never through a shut door.
+func _run_loose(dt: float) -> void:
+	var c: Dictionary = cfg["loose"]
+	if quarry == null or not is_instance_valid(quarry):
+		return
+	var here := global_position
+	var feet := quarry.global_position
+	var stop := float(c["stopDistance"])
+	var level := absf(feet.y - here.y) <= float(c["biteHeight"])
+	var near := Vector2(feet.x - here.x, feet.z - here.z).length()
+	at_player = level and near <= stop + (0.6 if at_player else 0.2) and _clear(here + Vector3(0.0, 0.55, 0.0), feet + Vector3(0.0, 0.8, 0.0))
+	if at_player:
+		if not _told:
+			_told = true
+			reached_player.emit(quarry)
+		if near <= stop + 0.01:   # there: hold, facing him (the pace is kept: a step away and it is on him again)
+			_waiting = false
+			speed_now = 0.0
+			_face(Vector3(feet.x - here.x, 0.0, feet.z - here.z), dt)
+			return
+	while not _crumbs.is_empty() and Vector2(_crumbs[0].x - here.x, _crumbs[0].z - here.z).length() < 0.6:
+		_crumbs.pop_front()
+	var goal := feet if _contact else (_crumbs[0] if not _crumbs.is_empty() else _seen_pos)
+	var path := _path(here, goal)
+	var next := here
+	for p in path:
+		next = p
+		if Vector2(p.x - here.x, p.z - here.z).length() > 0.1:   # no corner cutting: at this speed a skipped corner is a wall
+			break
+	var to := Vector3(next.x - here.x, 0.0, next.z - here.z)
+	_pace = move_toward(_pace, float(c["runSpeed"]), float(c["accel"]) * dt)
+	var step := minf(to.length(), _pace * dt)
+	if level and (_contact or at_player):
+		step = minf(step, maxf(0.0, near - stop))   # it does not run into him
+	var moving := step > 0.001 and to.length() > 0.05
+	if moving:
+		var dir := to.normalized()
+		# the mesh runs through every doorway (depot6_doors.gd), so a shut leaf is only found by looking
+		var nose := here + Vector3(0.0, 0.45, 0.0)
+		moving = _clear(nose, nose + dir * minf(step + float((cfg["body"] as Array)[2]) / 2.0, to.length()))
+		if moving:
+			here += dir * step
+			_face(to, dt)
+	if moving:
+		_waiting = false
+	else:
+		_waiting = true
+		step = 0.0
+		_pace = 0.0
+		if not _crumbs.is_empty():
+			_crumbs.pop_front()   # as near to this one as it gets
+		_face(Vector3(feet.x - here.x, 0.0, feet.z - here.z) if _contact else Vector3.ZERO, dt)
+	global_position = _on_floor(here, dt)
+	speed_now = step / dt if dt > 0.0 else 0.0
+
+func _face(dir: Vector3, dt: float) -> void:
+	if Vector2(dir.x, dir.z).length() < 0.05:
+		return
+	rotation.y += clampf(angle_difference(rotation.y, atan2(-dir.x, -dir.z)), -float(cfg["turnRate"]) * dt, float(cfg["turnRate"]) * dt)
 
 # ---- the nose and the ears -------------------------------------------------------------------------------------
 
@@ -238,6 +421,8 @@ func leave_alone(p: Node, seconds: float) -> void:
 		_has_target = false
 		if state == "alert" or state == "bark":
 			_set_state("heel")
+	if state == "loose" and quarry == p:   # caught: the dog is called off
+		_end_loose(false)
 
 # Tells a player's noise bar where this dog's ears are (the noise level it needs to hear you from here) and what it finds of you now.
 func _feed_bar(bar: Node, r: Dictionary, listening: bool) -> void:
@@ -352,13 +537,17 @@ func _act_bark(dt: float) -> void:
 	_bark_in -= dt
 	_report_in -= dt
 	if _bark_in <= 0.0:
-		_bark_in = float(cfg["barkEvery"])
-		barks += 1
-		Sound.play_on(self, "bark", float(cfg["barkVolume"]), float(cfg["unitSize"]))
-		barked.emit(global_position)
-		if _report_in <= 0.0:
-			_report_in = float(cfg["reportEvery"])
-			_report()
+		_bark_out()
+
+# One bark; every `reportEvery` of them tells the guards.
+func _bark_out() -> void:
+	_bark_in = float(cfg["barkEvery"])
+	barks += 1
+	Sound.play_on(self, "bark", float(cfg["barkVolume"]), float(cfg["unitSize"]))
+	barked.emit(global_position)
+	if _report_in <= 0.0:
+		_report_in = float(cfg["reportEvery"])
+		_report()
 
 func _end_fit(tired: bool) -> void:
 	noticed = 0.0
@@ -396,6 +585,9 @@ func _move(dt: float) -> void:
 		if not _nav_ok:
 			speed_now = 0.0
 			return
+	if state == "loose":
+		_run_loose(dt)
+		return
 	if is_off_lead():
 		_run_free(dt)
 		return
@@ -434,15 +626,13 @@ func _run_free(dt: float) -> void:
 	var goal := _heel_point() if back else lure_pos
 	var here := global_position
 	var next := goal
-	var map := get_world_3d().navigation_map
-	if map.is_valid():
-		var path := NavigationServer3D.map_get_path(map, here, goal, true)
-		for p in path:
-			if Vector2(p.x - here.x, p.z - here.z).length() > 0.3:
-				next = p
-				break
-		if not path.is_empty():   # a sausage off the mesh (on a crate, a roof): as near as the dog can get
-			goal = path[path.size() - 1]
+	var path := _path(here, goal)
+	for p in path:
+		if Vector2(p.x - here.x, p.z - here.z).length() > 0.3:
+			next = p
+			break
+	if not path.is_empty():   # a sausage off the mesh (on a crate, a roof): as near as the dog can get
+		goal = path[path.size() - 1]
 	var left := Vector2(goal.x - here.x, goal.z - here.z).length()
 	var to := Vector3(next.x - here.x, 0.0, next.z - here.z)
 	var step := 0.0
@@ -452,12 +642,25 @@ func _run_free(dt: float) -> void:
 		rotation.y += clampf(angle_difference(rotation.y, atan2(-to.x, -to.z)), -float(cfg["turnRate"]) * dt, float(cfg["turnRate"]) * dt)
 	elif back:
 		_set_state("heel")
+	global_position = _on_floor(here, dt)
+	speed_now = lerpf(speed_now, step / dt if dt > 0.0 else 0.0, minf(1.0, 10.0 * dt))
+
+# Over the walkable mesh, which has answered already (_move asks NavReady first). Empty without a map.
+func _path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var map := get_world_3d().navigation_map
+	if not map.is_valid():
+		return PackedVector3Array()
+	path_queries += 1
+	return NavigationServer3D.map_get_path(map, from, to, true)
+
+# The feet stay on whatever floor is under them.
+func _on_floor(here: Vector3, dt: float) -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(here + Vector3.UP * 0.6, here + Vector3.DOWN * 3.0, WORLD_MASK)
+	q.exclude = _bodies()
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
 		here.y = lerpf(here.y, (hit["position"] as Vector3).y, minf(1.0, 12.0 * dt))
-	global_position = here
-	speed_now = lerpf(speed_now, step / dt if dt > 0.0 else 0.0, minf(1.0, 10.0 * dt))
+	return here
 
 # The lead is `leashMax` long and no more, measured from him on the ground.
 func _on_the_lead(p: Vector3, gpos: Vector3) -> Vector3:
@@ -487,11 +690,15 @@ func _animate() -> void:
 			m = "walk" if speed_now > 1.0 else "bark"
 		"sausage" when not moving:
 			m = "sniff"
+		"loose":
+			m = "snarl" if at_player else ("run" if moving else "bark")
 		_:
 			if moving:
 				m = "run" if speed_now > float(GameData.load_data("dog")["MODEL"]["runSpeed"]) else "walk"
 	model.play(m)
 	model.speed_scale = clampf(speed_now / float(cfg["walkSpeed"]), 0.6, 2.0) if m == "walk" else 1.0
+	if state == "loose" and m == "run":
+		model.speed_scale = clampf(speed_now / float(cfg["catchUpSpeed"]), 0.8, 1.6)   # legs keep up with the ground
 
 # The lead: a thin dark strap from the belt ring to the collar, drawn every frame (also on a client).
 func _draw_leash() -> void:
