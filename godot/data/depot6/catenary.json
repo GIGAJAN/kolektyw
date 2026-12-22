@@ -18,8 +18,8 @@
     { "id": "E5", "kind": "lattice", "x": 111, "z": -3.1, "weights": 1, "lean": [0.05, 0] },
     { "id": "S1", "kind": "mast", "x": 104, "z": -16, "lean": [0.05, 0.06], "no": 3 },
     { "id": "S2", "kind": "lattice", "x": 111, "z": -16, "weights": 1, "lean": [0.05, 0] },
-    { "id": "H1", "kind": "wall", "x": 96, "z": -13, "y": 6.5, "yCarrier": 7.2 },
-    { "id": "H2", "kind": "wall", "x": 96, "z": -19, "y": 6.5, "yCarrier": 7.2 }
+    { "id": "H1", "kind": "wall", "x": 96, "z": -13, "y": 6.5, "yCarrier": 6.95 },
+    { "id": "H2", "kind": "wall", "x": 96, "z": -19, "y": 6.5, "yCarrier": 6.95 }
   ],
   "_linesComment": "The wires, from support to support in order. zigzag = +1 / -1 side the contact wire is pulled to there (times CATENARY.zigzag). The first and the last support of a line are its dead ends. Not wired on purpose: goods and the works siding, the warehouse siding, the graveyard, the transfer table and the halls (a depot hall has no wire inside).",
   "lines": [

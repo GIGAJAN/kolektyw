@@ -291,6 +291,7 @@ static func _hold(sh: Shape, s: Dictionary, p: Dictionary, parts: Dictionary, k:
 		for w: Vector3 in [c, t]:
 			var to := Vector3(float(s["x"]), w.y, w.z)
 			if s["kind"] == "wall":  # an iron plate bolted through the wall over the door
+				to.x += dir * 0.032
 				sh.bar(to - Vector3(0, 0.16, 0), to + Vector3(0, 0.16, 0), 0.03, 0.13, STEEL, 0.0)
 			else:
 				to = _axis(s, w.y, float(parts["latticeH"])) + Vector3(dir * float(parts["latticeW"]) * 0.36, 0, 0)
