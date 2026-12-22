@@ -68,9 +68,11 @@ def cut(a, pal, names):
 
 # ---------------------------------------------------------------- bricks
 
-def photo_bricks(root):
-    """Straighten the courses of the photo wall, find the upright joints, return rows of single bricks (FACE px high)."""
-    a = load(root, "own/osiedle-07-lacznik-luksfery.jpg")[285:770, 316:452]   # above the painted sign, left of the pipe
+def photo_bricks(root, box=(285, 770, 316, 452), brick=27):
+    """Straighten the courses of the photo wall, find the upright joints, return rows of single bricks (FACE px high).
+    box = rows and columns of the photo (the default: above the painted sign, left of the pipe), brick = photo px of one with its joint."""
+    a = load(root, "own/osiedle-07-lacznik-luksfery.jpg")[box[0]:box[1], box[2]:box[3]]
+    lo, hi, end = round(11 * brick / 27), round(30 * brick / 27), round(14 * brick / 27)
     a = flatten(a, 40, 0.25)
     g = lum(a)
     h, w = g.shape
@@ -80,7 +82,7 @@ def photo_bricks(root):
     at = np.array([[y + int(np.argmin([s[min(max(y + o, 0), h - 1)] + abs(o) * 0.002 for o in range(-3, 4)])) - 3 for y in ref] for s in part], float)
     mid = (np.arange(3) + 0.5) * w / 3
     lines = np.array([np.interp(np.arange(w), mid, at[:, k]) for k in range(len(ref))])
-    rows, step = [], 20.0 / 27.0                                          # 27 photo px = one brick = 20 px with its joint
+    rows, step = [], 20.0 / brick                                         # one brick = 20 px with its joint
     for y0, y1 in zip(lines[:-1], lines[1:]):
         v = np.linspace(0.16, 0.92, 7)[:, None]
         yy = np.clip((y0 * (1 - v) + y1 * v + 0.5).astype(int), 0, h - 1)
@@ -92,14 +94,14 @@ def photo_bricks(root):
         off = off / (off.std() + 1e-6)
         n = off.size
         score, prev = np.full(n, -1e9), np.full(n, -1)
-        score[:14] = off[:14]
-        for x in range(11, n):
-            for s in range(11, min(x, 30) + 1):
-                want = min(abs(s - 13.5), abs(s - 27))                    # a header or a stretcher
+        score[:end] = off[:end]
+        for x in range(lo, n):
+            for s in range(lo, min(x, hi) + 1):
+                want = min(abs(s - brick / 2), abs(s - brick))                    # a header or a stretcher
                 c = score[x - s] + off[x] - 0.12 * want
                 if c > score[x]:
                     score[x], prev[x] = c, x - s
-        x, js = n - 14 + int(np.argmax(score[-14:])), []
+        x, js = n - end + int(np.argmax(score[-end:])), []
         while x >= 0:
             js.append(x)
             x = prev[x]

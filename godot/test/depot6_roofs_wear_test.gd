@@ -1,4 +1,4 @@
-# Depot 6 roofs (#553): tar and rusty roofs use the procedural roof shader (no tile textures), other RUST things keep their material.
+# Depot 6 roofs (#553): tar and rusty roofs use the roof shader with photo pictures (#714), other RUST things keep their material.
 #   godot --headless --path godot -s res://test/depot6_roofs_wear_test.gd
 # Prints "DEPOT6_ROOFS_WEAR OK" (exit 0) or "DEPOT6_ROOFS_WEAR FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -44,8 +44,8 @@ func _run() -> void:
 	_check(seen.has("tar") and seen.has("rust"), "both a tar and a rusty roof should exist: %s" % [seen.keys()])
 	for kind in ["tar", "rust"]:
 		var sm := Depot6Roofs.material(kind)
-		for prm in sm.shader.get_shader_uniform_list():  # no sampler at all: nothing to tile
-			_check(prm["type"] != TYPE_OBJECT, "roof shader has a texture input: %s" % prm["name"])
+		for prm in sm.shader.get_shader_uniform_list():  # only the stack of photo pictures (#714)
+			_check(prm["type"] != TYPE_OBJECT or prm["name"] == "pics", "roof shader has a texture input: %s" % prm["name"])
 		_check(sm.get_shader_parameter("rust_roof") == (1.0 if kind == "rust" else 0.0), "%s flag" % kind)
 	_check(not _is_roof(Depot6Merge.material("js:js_rust")), "drums/wagons in RUST must not get the roof shader")
 	_check(rust_other > 0, "something other than a roof should still use RUST (%d)" % rust_other)

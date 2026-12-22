@@ -253,14 +253,16 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			wcol = Depot6Sheds.key("sheet")
 		var wins: Array = Depot6Facade.plan_windows(s, ops, cfg)  # windows are planned first: steel ones are real holes in the wall mesh (#579)
 		s["wins"] = wins
-		var photo := WallPhoto.key_for(s, ops, wins, cfg, segs)  # brick wall from our own photos (#660, #691): bricks and ALL its dirt come from one shader
-		if photo != "":
-			wcol = photo
-			photo = WallPhoto.skin_of(photo)
-			s["photo"] = photo
+		var wall_key := WallPhoto.key_for(s, ops, wins, cfg, segs)  # brick wall from our own photos (#660, #691): bricks and ALL its dirt come from one shader
+		var photo := ""
+		if wall_key != "":
+			wcol = wall_key
+			photo = WallPhoto.skin_of(wall_key)
+			if photo != "":
+				s["photo"] = photo
 		zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], wcol, ops, true, s["base"], Depot6Facade.holes_of(wins))
 		zone.wall_seed = 0.5
-		zone.merge.wall_data = Vector2(s["h"], wseed)  # facade and pilaster pieces share the wall's top and building seed (#501)
+		zone.merge.wall_data = WallPhoto.corner_data(wall_key, Vector2(s["h"], wseed))  # facade and pilaster pieces share the wall's top and building seed (#501)
 		if s["kind"] == "outer" and s["color"] == "brick" and photo == "" and cfg["wear"].get("strips", true):  # off: the wear-layer shader draws grime and streaks (#481)
 			_wear_strips(zone, s, ops, cfg["wear"])
 		if s["kind"] == "outer":

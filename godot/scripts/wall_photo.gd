@@ -11,14 +11,80 @@ const STATES := ["clean", "soot1", "soot2", "soot3", "damp1", "damp2", "wash1", 
 const PREFIX := "wallphoto:"
 const MAX_HOLES := 16
 const INSIDE := "js:js_brick_red"  # the hall side of the same wall keeps the old brick
+# Grey brick and plaster walls (#714): ONE material for all of them, SHARED; a wall is a row in its table (shaders/wall_photo.gdshaderinc).
+const SHARED := "wallphoto:shared"
+const GREY := 0.0
+const RED := 1.0
+const PLASTER := 2.0
+const KINDS := {"silicate": GREY, "plaster": PLASTER}
+const INSIDES := {"silicate": "js:js_silicate", "plaster": "js:js_plaster_wall"}
+const PLASTERS := ["hall_plaster_pale", "hall_plaster_base", "hall_plaster_grime", "hall_plaster_soot", "hall_plaster_damp",
+	"hall_cast_pale", "hall_cast_base", "hall_cast_grime", "hall_cast_soot", "hall_cast_wet"]
+const ROW_HOLES := 40
 const SKIN := 0.02  # thickness of that inner side; its ends stay this far from the wall's ends, or they would show in the outer face of the next wall
 const NO_LINTEL := 1000.0  # top of an arched window: no upright bricks over it, the arch has its own band
 
 static var walls: Array = []  # the built brick walls: {id, side ("" = no outside), c, face (c of its outer face), a0, a1, from, h, mat}; rebuilt with the map (reset())
 static var _materials := {}
+static var _rows: Array[PackedVector4Array] = []  # the table behind SHARED
+static var _shown := -1  # rows already in the picture the shader reads
 
 static func reset() -> void:
 	walls = []
+	_rows = []
+	_shown = -1
+
+# One wall for the shared material; returns its row. top = its roof edge, foot = height of the cast concrete at its foot (0 = none).
+static func add_row(kind: float, along_z: bool, a0: float, a1: float, from: float, top: float, turn: float, holes: Array, lintel := Vector2.ZERO, foot := 0.0, cut_v := 0.0) -> int:
+	if holes.size() > ROW_HOLES:
+		push_warning("wall photo: %d openings in a wall, the table takes %d" % [holes.size(), ROW_HOLES])
+	var row := PackedVector4Array([Vector4(a0, a1, from, top), Vector4(turn, kind, 1.0 if along_z else 0.0, mini(holes.size(), ROW_HOLES)), Vector4(lintel.x, lintel.y, foot, cut_v)])
+	for h: Vector4 in holes.slice(0, ROW_HOLES):
+		row.append(h)
+	row.resize(3 + ROW_HOLES)
+	_rows.append(row)
+	return _rows.size() - 1
+
+# The numbers every corner of a shared wall carries (UV2), or `other` for walls with a material of their own.
+static func corner_data(key: String, other: Vector2) -> Vector2:
+	if key == "" or not walls[int(key.trim_prefix(PREFIX))].has("row"):
+		return other
+	return Vector2(float(walls[int(key.trim_prefix(PREFIX))]["row"]), 0.0)
+
+# A material of the shared recipe: SHARED itself, or one for the warehouse (its own shader and wear numbers).
+static func shared(shader: Shader, recipe: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	m.set_shader_parameter("pics", _stack(STATES.map(func(n: String) -> String: return "wall_grey_" + n) + STATES.map(func(n: String) -> String: return "wall_brick_" + n)))
+	m.set_shader_parameter("plasters", _stack(PLASTERS))
+	m.set_shader_parameter("masks", load(TEX + "wall_masks.png"))
+	var data := GameData.load_data("wall_photo")
+	for part: Dictionary in [data["recipe"], data["grey"] if recipe == "grey" else data["warehouse"]["wear"]]:
+		for k: String in part:
+			m.set_shader_parameter(k, float(part[k]))
+	return m
+
+static var _stacks := {}
+
+static func _stack(names: Array) -> Texture2DArray:
+	var id := "|".join(names)
+	if not _stacks.has(id):
+		var pics: Array[Image] = []
+		for n: String in names:
+			pics.append((load(TEX + n + ".png") as Texture2D).get_image())
+		var t := Texture2DArray.new()
+		t.create_from_images(pics)
+		_stacks[id] = t
+	return _stacks[id]
+
+# The table as a picture, four numbers per texel.
+static func sheet() -> ImageTexture:
+	var img := Image.create_empty(3 + ROW_HOLES, maxi(_rows.size(), 1), false, Image.FORMAT_RGBAF)
+	for y in _rows.size():
+		for x in _rows[y].size():
+			var v := _rows[y][x]
+			img.set_pixel(x, y, Color(v.x, v.y, v.z, v.w))
+	return ImageTexture.create_from_image(img)
 
 # Where an E or S wall starts counting its bricks (x + z of a corner): the end of the whole straight row it stands in, so halls side by
 # side share one pattern and it runs on round the corner to the N or W wall. segs = all wall segments (Depot6Walls.layout).
@@ -29,7 +95,7 @@ static func _turn(w: Dictionary, segs: Array) -> float:
 	while moved:
 		moved = false
 		for s: Dictionary in segs:
-			if s["kind"] == "outer" and s["side"] == w["side"] and s["color"] == "brick" and absf(float(s["c"]) - float(w["c"])) < 0.01:
+			if s["kind"] == "outer" and s["side"] == w["side"] and s["color"] == w["color"] and absf(float(s["c"]) - float(w["c"])) < 0.01:
 				var near: float = s["a0"] if at_end else s["a1"]
 				var far: float = s["a1"] if at_end else s["a0"]
 				if absf(near - e) < 0.05 and absf(far - e) > 0.05:
@@ -41,10 +107,11 @@ static func _turn(w: Dictionary, segs: Array) -> float:
 # looks outside: all of an outer wall, and of a wall between two houses the part over the lower roof.
 # ops = its doors and see-through windows, wins = its other windows (Depot6Walls.emit_walls).
 static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, segs: Array) -> String:
-	if s["color"] != "brick":
+	var is_shared := KINDS.has(s["color"])
+	if s["color"] != "brick" and not is_shared:
 		return ""
 	var data := GameData.load_data("wall_photo")
-	var w := {"id": s["owner"]["id"], "side": "", "c": s["c"], "face": s["c"], "a0": s["a0"], "a1": s["a1"], "from": s["base"], "h": s["h"], "mat": ""}
+	var w := {"id": s["owner"]["id"], "side": "", "c": s["c"], "face": s["c"], "a0": s["a0"], "a1": s["a1"], "from": s["base"], "h": s["h"], "mat": "", "color": s["color"], "inside": INSIDES.get(s["color"], INSIDE)}
 	if s["kind"] == "outer":
 		w["side"] = s["side"]
 	else:  # built from the W or S house, whose E or N side it is
@@ -56,14 +123,15 @@ static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, seg
 			w["id"] = r["id"] if up else o["id"]
 			w["side"] = ("E" if up else "W") if s["axis"] == "z" else ("N" if up else "S")
 			w["face"] = float(s["c"]) + float(s["T"]) * (0.5 if up else -0.5)
-	if (data["skip"] as Array).has([w["id"], w["side"]]):
+	if (data["skip"] as Array).has([w["id"], w["side"]]) or (is_shared and w["side"] == ""):
 		return ""
 	if w["side"] != "":
 		var holes: Array[Vector4] = []
 		for o in ops:
 			holes.append(Vector4(o["a"], o["b"], s["base"] + float(o.get("bottom", 0.0)), s["base"] + float(o["top"])))
 		for v in wins:
-			holes.append(Vector4(v["a0"], v["a1"], v["y0"], v["y1"]))
+			var fr := float(cfg["facade"]["frame"]) if is_shared and v.get("kind", "flat") == "flat" else 0.0  # its lintel lies on the frame
+			holes.append(Vector4(v["a0"], v["a1"], float(v["y0"]) - fr, float(v["y1"]) + fr))
 		var gable := Vector3.ZERO
 		if w["id"] == "odlewnia":  # the foundry draws its own windows and gables (Depot6Foundry)
 			var f: Dictionary = cfg["foundry"]
@@ -73,11 +141,21 @@ static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, seg
 			var hall: Dictionary = f["hall"]
 			if s["axis"] == "x" and s["kind"] == "outer" and float(w["a0"]) < float(hall["ridgeX"]) and float(w["a1"]) > float(hall["ridgeX"]):
 				gable = Vector3(hall["ridgeX"], float(hall["eave"]) + float(hall["rise"]), float(hall["rise"]) / (float(hall["x1"]) - float(hall["ridgeX"])))
+		w["holes"] = holes
+		w["cut"] = ops.size() + wins.filter(func(v: Dictionary) -> bool: return v.get("kind", "flat") != "flat").size()  # real holes; flat windows lie on the wall
+		w["turn"] = _turn(w, segs) if w["side"] in ["E", "S"] else -1000.0
+		if is_shared:
+			var foot := float(cfg["facade"]["plinthH"]) if s["color"] == "silicate" else float(data["plasterFoot"])
+			w["row"] = add_row(KINDS[s["color"]], s["axis"] == "z", w["a0"], w["a1"], w["from"], s["h"], w["turn"], holes,
+				Vector2(float(cfg["facade"]["lintelH"]), float(cfg["facade"]["lintelExtra"])) if s["color"] == "silicate" else Vector2.ZERO, foot if w["from"] < 0.01 else 0.0)
+			w["mat"] = SHARED
+			walls.append(w)
+			return "%s%d" % [PREFIX, walls.size() - 1]
 		if holes.size() > MAX_HOLES:
 			push_warning("wall photo: %s has %d openings, the shader takes %d" % [w["id"], holes.size(), MAX_HOLES])
 			holes.resize(MAX_HOLES)
 		w["mat"] = _make({
-			"turn_m": _turn(w, segs) if w["side"] in ["E", "S"] else -1000.0, "along_z": s["axis"] == "z", "wall": Vector4(0.0, 0.0, w["from"], maxf(s["h"], gable.y)), "holes": holes, "gable": gable,
+			"turn_m": w["turn"], "along_z": s["axis"] == "z", "wall": Vector4(0.0, 0.0, w["from"], maxf(s["h"], gable.y)), "holes": holes, "gable": gable,
 			"lintel_h": float(cfg["facade"]["lintelH"]), "lintel_extra": float(cfg["facade"]["lintelExtra"])})
 	walls.append(w)
 	return "%s%d" % [PREFIX, walls.size() - 1]
@@ -125,6 +203,12 @@ static func _make(own: Dictionary) -> String:
 	return key
 
 static func material(key: String) -> ShaderMaterial:
+	if key == SHARED:
+		if not _materials.has(key):
+			_materials[key] = shared(preload("res://shaders/wall_shared_photo.gdshader"), "grey")
+		if _shown != _rows.size():
+			_shown = _rows.size()
+			(_materials[key] as ShaderMaterial).set_shader_parameter("sheet", sheet())
 	return _materials[key]
 
 # The visual boxes of one wall piece: photo brick outside and on the edges of openings, the old brick on the hall side.
@@ -134,14 +218,17 @@ static func piece(mg: Depot6Merge, key: String, axis: String, a: float, b: float
 	var ib := minf(b, float(w["a1"]) - SKIN)
 	var from: float = minf(y1, w["from"]) if w["side"] != "" else y1
 	if from > y0 + 0.005:
-		_box(mg, axis, ia, ib, c0, c1, y0, from, INSIDE)
+		_box(mg, axis, ia, ib, c0, c1, y0, from, w["inside"])
 		y0 = from
 	if y1 < y0 + 0.005:
 		return
 	var low: bool = w["side"] in ["W", "S"]  # the outside is the c0 face
 	var cut := c1 - SKIN if low else c0 + SKIN
+	var was := mg.wall_data
+	mg.wall_data = corner_data(key, was)
 	_photo(mg, axis, a, b, ia, ib, c0 if low else c1, cut, y0, y1, w["mat"])
-	_box(mg, axis, ia, ib, cut if low else c0, c1 if low else cut, y0, y1, INSIDE)
+	mg.wall_data = was
+	_box(mg, axis, ia, ib, cut if low else c0, c1 if low else cut, y0, y1, w["inside"])
 
 # Outer face, top, bottom and the two ends. At the ends of the wall the end faces stand back (ia, ib): in the plane of the next wall's
 # face they would flicker through it.

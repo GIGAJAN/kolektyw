@@ -344,11 +344,11 @@ gatehouses@79 L2 · _barriersComment@83 "Gate barriers (…" · barrier@84 D6 ·
 ## rolling.json (34 lines)
 _comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L13
 
-## roofs.json (25 lines)
-_comment@1 "Depot 6 roofs (…" · shader@2 D20
+## roofs.json (21 lines)
+_comment@1 "Depot 6 roofs (…" · shader@2 D16
 
-## sheds.json (32 lines)
-_comment@1 "Depot 6 garages…" · shader@2 D21 · fencePhoto@25 D12
+## sheds.json (14 lines)
+_comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
 ## shells.json (320 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D60 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
