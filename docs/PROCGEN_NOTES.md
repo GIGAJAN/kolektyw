@@ -25,15 +25,41 @@ Archive types and room templates: `src/data/generator.js` (`types`, `templates`)
 Add one line to "Lessons" when a depot task taught something **a generator would need**: a size that works, a rule that keeps a room walkable, a thing that broke, a real cost.
 Skip it when there is nothing new. Never do extra work, or widen a task, only to feed this file. Mark guesses as guesses.
 
-## What we already have
-| Piece | Where | Use for random maps |
+## How a map is made, built on what we have (plan, checked in the code 2026-12-22)
+**Main idea: do not write a second map builder. Write a planner that produces the same kind of plan the depot has** (`buildings`, `tracks`, `areas`, `levels`, `loot`, `guards`), and let the working depot code build it. All depot code reads its plan through one function, `GameData.load_data()`, so a random plan can be handed over in one place.
+
+| Step while loading | Uses | State |
 |---|---|---|
-| Random layout: rooms joined by doorways, all reachable | archive: `src/raid/generator/layout.js` | the algorithm can be ported; it is numbers only, no 3D |
-| Map built from data at load | `godot/scripts/depot6/depot6_builder.gd` | proven way of working; the code itself expects the one depot plan |
-| Guards' walkable mesh baked at load | `depot6_nav.gd` | needed: a random map cannot have a saved mesh |
-| Seeded variety (same seed = same result) | `depot6_garages.gd` | the pattern to copy, also needed for co-op |
-| Prop that blocks a passage is dropped, not moved | `depot6_garages.gd`, `depot6_office_props.gd` | the simplest safe rule for random furniture |
-| Checks without a window: paths, loot, doors, levels | `godot/test/depot6_*_test.gd` | become the "is this map playable?" judge over many seeds |
+| 1. Seed and recipe of the place | seeds as in `depot6_garages.gd`; the host shares it (`GODOT_MULTIPLAYER.md`) | small |
+| 2. Tracks, gates, roads, plots | rail curves and road data of depot 6; idea of the archive `layout.js` | **new** |
+| 3. Buildings on plots, by their cards | building module, `LOGISTICS` | **new** |
+| 4. Judge: reject a bad plan before anything 3D is built | the 16 groups of rules in `tools/depot-plan/checks.js` | port to Godot |
+| 5. Walls, doors, roofs, floors, stairs, fences, tracks | `depot6_walls`, `_roofs`, `_levels`, `_ground`, `_tracks` | works from data |
+| 6. Dirt, worn paths, oil, soot | ground map and dirt map | **worked out from the plan at load**, so they follow a random map |
+| 7. Insides, loot, lamps | room and prop code of depot 6, `pickup_spawner.gd`, `cable_run.gd` (snaps to walls) | positions must move with the building |
+| 8. Guards' walkable mesh, doors, patrols, dog | `depot6_nav.gd`, `depot6_doors.gd`, `guard_patrol.gd` | mesh is baked at load; routes need points from the cards |
+| 9. Second check: can one walk from the way in to the loot and out? | path checks of `depot6_nav_test.gd` | small |
+
+**Works on any map as it is:** noise and visibility, the eye, throwing, bag, wounds, cuffing, watch, vehicles, raid rules. **Fits any wall:** the photo brick wall is made for any length and height and never repeats, so modules can join without a visible pattern.
+
+**Tied to depot 6 today:**
+- insides, loot, lamps and guard routes: positions on the one plan;
+- photo surfaces inside halls: hall rectangles listed by hand in `hall_photo.json`;
+- the builder itself knows some buildings by name (transfer table, gatehouse, station, loco hall) and always makes them;
+- old models (station, goods shed) are whole shapes, not modules: use them as landmarks;
+- the wood beyond the fence and the overhead wires have their own hand-set numbers.
+
+**Trap to expect:** data and materials are remembered between loads (`GameData._cache`, `static var` in the depot scripts). With a new map every raid they must be cleared, or the second raid gets pieces of the first.
+
+**First place (proposal):** a machine works next to depot 6 in style, because it reuses the most: halls, workshops, office, garages, scrap yard, siding. Then a transport base.
+
+### Order of work, each step useful for depot 6 too
+1. Finish depot 6 with guards. The shared code gets proven there.
+2. Port the plan rules to Godot and run them on depot 6. **Useful at once:** catches mistakes in the hand-made map.
+3. Let the builder take any plan; test: depot 6 looks and measures the same as before.
+4. One building with a card, put in 4 directions, with its loot, lamps and guard points.
+5. Planner with grey boxes, about 8 plots; the judge runs over many seeds. **Play it, then decide.**
+6. Only then art: new parts for the module, one sample accepted first (as with the car in #801).
 
 ## What is missing
 1. **Buildings that can be moved and turned.** Buildings, props, loot and guard routes use positions on the one depot plan. A reusable building needs positions counted from its own corner, in 4 directions.
@@ -90,7 +116,7 @@ Works: PKP Cargo Tabor Ostrów Wlkp. (way 334993649), ZNTK Oleśnica (162568404)
 - **Sameness:** with few buildings every map looks alike after a few raids. The number of good buildings decides, not the algorithm.
 - **Fairness:** a bad seed can give no way out, loot by the gate or a guard at the start. Needs the judge above and a safe spare map.
 - **Load time:** the budget is 3 s for building the map (`DEPOT6_BUILD.md` §2); layout, retries and the guards' mesh come on top.
-- **Look:** dirt and ground maps are made for the one depot plan; joins between plots can show.
+- **Look:** ground dirt follows the plan by itself, but the insides of halls do not yet (see "Tied to depot 6 today").
 - **Co-op and bug reports:** everyone must build the same map from the seed; show the seed so a bad map can be repeated.
 - **Saves:** picked-up loot is remembered by id, so ids must include the seed and the plot.
 
