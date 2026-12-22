@@ -67,12 +67,12 @@ void fragment() {
 		float o = oil(w + 9.0);
 		float run = runs(w + 3.0);
 		if (lies) {                                             // the floor of the pit (and its rim)
-			float dirt = 3.0 + (s1 - 0.5) * 2.0 + smoothstep(0.45, 0.7, o) * 1.2;
+			float dirt = 2.6 + (s1 - 0.5) * 2.0 + smoothstep(0.45, 0.7, o) * 1.2;
 			i = int(clamp(floor(dirt + g + 0.5), 1.0, 4.0));
 		} else {
 			float up = w.y - bottom;
 			float down = -w.y;
-			float dirt = 1.7 + (s1 - 0.5) * 2.0 + smoothstep(0.5, 0.75, run) * 1.6 * smoothstep(1.3, 0.2, down);
+			float dirt = 1.3 + (s1 - 0.5) * 2.0 + smoothstep(0.5, 0.75, run) * 1.6 * smoothstep(1.3, 0.2, down);
 			dirt = max(dirt, smoothstep(0.55, 0.75, o) * 3.0);
 			dirt -= smoothstep(0.10, 0.02, down + (s2 - 0.5) * 0.15) * 1.5;                                   // chipped rim
 			float tide = wet_h * (0.55 + 0.9 * s2);

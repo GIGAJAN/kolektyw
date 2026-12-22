@@ -60,7 +60,7 @@ void fragment() {
 	float s2 = stains(w.yx + 13.7, 5.2);
 	float o = oil(w * vec2(0.8, 1.0));
 	float ad = abs(d);
-	float dirt = 1.25 + (h1 - 0.5) * 0.7 + (s1 - 0.5) * 1.7;
+	float dirt = 1.0 + (h1 - 0.5) * 0.7 + (s1 - 0.5) * 1.7;
 	dirt += exp(-pow((ad - 0.8) / 0.42, 2.0)) * rail_oil * (0.55 + 0.9 * s2);                      // grease along each rail
 	dirt += (1.0 - smoothstep(1.1, 2.1, ad + (s2 - 0.5) * 1.6)) * under_wagon;                     // drips under the wagons
 	dirt += smoothstep(0.62, 0.86, o) * 2.6 * blots * mix(0.6, 1.0, smoothstep(3.4, 1.0, ad));     // blots and puddles

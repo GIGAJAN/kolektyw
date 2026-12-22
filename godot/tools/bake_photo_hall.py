@@ -58,8 +58,8 @@ def floor(root, pal, rng):
     return {
         "dry": t("CONCRETE", 0.76) + d * 1.15,
         "base": t("CONCRETE_DARK", 0.98) + d,
-        "grime": t("CINDER", 1.0) * 0.55 + t("MUD", 1.0) * 0.45 + d * 0.8 + fine[..., None] * 0.02,
-        "oil": t("SOOT", 0.7) + t("MUD", 0.32) + d * 0.35 + oil * 0.5,
+        "grime": t("CINDER", 0.85) + t("MUD", 0.30) + d * 0.85 + fine[..., None] * 0.02,
+        "oil": t("SOOT", 0.85) + t("MUD", 0.30) + d * 0.4 + oil * 0.5,
         "soak": t("TAR", 0.75) + oil * 0.55,
     }, GREYS
 

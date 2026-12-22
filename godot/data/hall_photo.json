@@ -10,7 +10,7 @@
     "pit": ["js:js_concrete_wall", "js:js_concrete_dark", "js:js_concrete"],
     "roof": ["roof:tar"]
   },
-  "floor": { "bay": 3.0, "track_half": 1.62, "rail_oil": 1.5, "under_wagon": 0.8, "blots": 1.0, "dry_edge": 1.7, "gate_mud": 1.0 },
+  "floor": { "bay": 3.0, "track_half": 1.62, "rail_oil": 1.2, "under_wagon": 0.6, "blots": 1.0, "dry_edge": 1.7, "gate_mud": 1.0 },
   "wall": { "foot": 0.1, "top": 10.0, "edge_h": 1.62, "peel": 0.30, "fallen": 0.14, "soot_from": 0.30, "damp_h": 0.9, "streaks": 1.0 },
   "column": { "foot": 0.1, "top": 10.0, "edge_h": 1.62, "peel": 0.42, "fallen": 0.26, "soot_from": 0.30, "damp_h": 0.6, "streaks": 1.0 },
   "pit": { "bottom": -1.4, "wet_h": 0.45 },

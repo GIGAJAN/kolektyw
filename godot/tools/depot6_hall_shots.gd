@@ -14,15 +14,17 @@ const VIEWS := {
 	"wall_4m": [Vector3(-58.6, 1.7, 48.2), 186.0, 6.0],
 	"wall_1m5": [Vector3(-59.4, 1.7, 50.6), 180.0, -4.0],
 	"wall_west": [Vector3(-81.5, 1.7, 41.8), 93.0, 12.0],
-	"column": [Vector3(-64.3, 1.7, 49.0), 212.0, 8.0],
+	"column": [Vector3(-63.2, 1.7, 48.6), 160.0, 10.0],
 	"roof": [Vector3(-41.0, 1.7, 49.0), 100.0, 42.0],
 	"wall_long": [Vector3(-83.0, 1.7, 34.2), -66.0, 6.0],
 }
 const DARK := ["gate", "track"]
 const PERF := ["gate", "track", "wall_long"]
+const LENS := Vector3(0.12, -0.165, 0.0)  # where the hand holds the torch, from the eye
 const FRAMES := 200
 
 var _scene: Node3D
+var _torch: SpotLight3D
 
 func _initialize() -> void:
 	_run()
@@ -42,6 +44,11 @@ func _run() -> void:
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	for i in 60:
 		await process_frame
+	# The hand moves the torch light every frame, and after a jump of the camera it can be metres off: hold it still. After _ready, which
+	# would switch the processing on again.
+	player.set_process(false)
+	_torch = player.get_node("Head/Camera3D/Flashlight") as SpotLight3D
+	_torch.position = LENS
 	for n in root.find_children("*", "CanvasLayer", true, false):
 		if not n.is_in_group("retro_pass"):
 			(n as CanvasLayer).visible = false
@@ -78,7 +85,7 @@ func _aim(v: Array, torch: bool) -> void:
 	var head := player.get_node("Head") as Node3D
 	head.position = Vector3(0, 1.7, 0)
 	head.rotation = Vector3(deg_to_rad(v[2]), 0, 0)
-	(head.get_node("Camera3D/Flashlight") as Node3D).visible = torch
+	_torch.visible = torch
 	_scene.call("update_cells")
 
 func _perf() -> void:
