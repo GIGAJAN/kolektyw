@@ -1,6 +1,8 @@
-# A stone in the air (#323): flies in an arc (straight maths, no physics body), lands where a ray between two steps hits something,
-# rings out (stone_sound.gd) and makes a NOISE that guards may hear (Throwing.make_noise -> GuardBrain.hear_point).
-# How loud depends on the floor it hit (data/throwing.json THROW.impact): metal carries far, grass almost nowhere.
+# A thrown thing in the air (#323, #753): the stone, and the base of every other throwable. Flies in an arc (straight maths, no
+# physics body), lands where a ray between two steps hits something, rings out (stone_sound.gd), makes a NOISE that guards may hear
+# (Throwing.make_noise -> GuardBrain.hear_point) and may lure the nearest dog (DogBrain.lure).
+# Everything about the thing (`what`) comes from its entry in data/throwing.json ITEMS.
+# How loud depends on the floor it hit (THROW.impact) and the item's loudness: metal carries far, grass almost nowhere.
 # Which floor: a "surface" tag on the collider or one of its parents (same tags as player_stealth.gd), else a node of the group
 # "surface_map" that knows the place (depot 6: depot6_surface.gd), else concrete.
 class_name ThrownStone
@@ -11,6 +13,8 @@ const StoneSound := preload("res://scripts/stone_sound.gd")
 
 signal landed(pos: Vector3, surface: String, level: float)
 
+var what := "stone"   # the ITEMS id; set before it enters the tree
+var lured: Node = null   # the dog that went for it
 var velocity := Vector3.ZERO
 var exclude: Array[RID] = []   # the thrower
 var has_landed := false
@@ -23,25 +27,10 @@ var _rest := 0.0
 var _mesh: MeshInstance3D
 
 func _ready() -> void:
-	_cfg = GameData.load_data("throwing")["THROW"] as Dictionary
+	_cfg = Throwing.spec(what)
 	_mesh = MeshInstance3D.new()
-	_shape(_mesh)
+	Throwing.shape_mesh(_mesh, _cfg)
 	add_child(_mesh)
-
-# What it looks like (the sausage, thrown_sausage.gd, has its own).
-func _shape(m: MeshInstance3D) -> void:
-	var sph := SphereMesh.new()
-	sph.radial_segments = 6
-	sph.rings = 4
-	sph.radius = 1.0
-	sph.height = 2.0
-	m.mesh = sph
-	var sz := _cfg["stoneSize"] as Array
-	m.scale = Vector3(float(sz[0]), float(sz[1]), float(sz[2]))
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Palette.CONCRETE_DARK
-	mat.roughness = 1.0
-	m.material_override = mat
 
 func _physics_process(dt: float) -> void:
 	if has_landed:
@@ -73,16 +62,43 @@ func _land(hit: Dictionary) -> void:
 	var row := Throwing.impact_row(land_surface)
 	land_level = _level_of(row)
 	_ring(row)
-	Throwing.make_noise(get_tree(), land_pos, land_level)
+	var reacts := _cfg.get("reacts", []) as Array
+	if reacts.has("guard"):
+		Throwing.make_noise(get_tree(), land_pos, land_level)
 	landed.emit(land_pos, land_surface, land_level)
+	if bool(_cfg.get("landsFlat", false)):
+		_mesh.rotation = Vector3(0.0, randf() * TAU, 0.0)   # flat on the ground, any which way
+	if reacts.has("dog"):
+		_lure_dog()
 
 # How far above the hit it comes to rest.
 func _radius() -> float:
-	return float((_cfg["stoneSize"] as Array)[1])
+	return float(_cfg["radius"]) if _cfg.has("radius") else float((_cfg["size"] as Array)[1])
 
 # The noise a guard may hear, 0..1.
 func _level_of(row: Dictionary) -> float:
-	return float(row["level"])
+	var loud := _cfg["loudness"] as Dictionary
+	return maxf(float(row["level"]) * float(loud["factor"]), float(loud["min"]))
 
 func _ring(row: Dictionary) -> void:
-	StoneSound.play_at(get_tree(), String(row["sound"]), land_pos, float(_cfg["volume"]) * clampf(0.35 + 0.65 * land_level, 0.0, 1.0))
+	var sound := String(_cfg["sound"])
+	var volume := float(_cfg["volume"])
+	if sound == "floor":   # the floor picks the sound, and a loud floor rings louder
+		sound = String(row["sound"])
+		volume *= clampf(0.35 + 0.65 * land_level, 0.0, 1.0)
+	StoneSound.play_at(get_tree(), sound, land_pos, volume)
+
+# The nearest dog within its own reach (data/dog.json) goes for it.
+func _lure_dog() -> void:
+	var best: Node3D = null
+	var near := INF
+	for d in get_tree().get_nodes_in_group("dog"):
+		var dog := d as DogBrain
+		if dog == null:
+			continue
+		var dist := dog.global_position.distance_to(land_pos)
+		if dist < near and dist <= float(dog.cfg["sausageRange"]):
+			near = dist
+			best = dog
+	if best != null and (best as DogBrain).lure(land_pos):
+		lured = best
