@@ -2,7 +2,7 @@
 # The guest's numbers (a fake player) and his position go over the real network; the host senses a stand-in. Checks: a lit
 # guest in front is chased within 3 s; behind a wall, or dark and crouched where a lone player is not seen, nothing; running
 # behind him -> check; silence -> he is lost; he stays on the guest when the host steps nearer; catching the guest calls
-# nothing of the host's (no bag taken, no dog, his eye tick not fed); a guest's cuff rubbing is heard. Prints the same-distance table and
+# nothing of the host's (no bag taken, the dog called off after it (#913), his eye tick not fed); a guest's cuff rubbing is heard. Prints the same-distance table and
 # the bytes a second.
 #   godot --headless --path godot -s res://test/net_guard_sense_test.gd --fixed-fps 60
 # Prints "NET GUARD SENSE OK" (exit 0) or "NET GUARD SENSE FAIL: <reasons>" (exit 1). Lag and two real machines cannot be checked.
@@ -322,7 +322,7 @@ func _reaches() -> void:
 			changed.append(k)
 	print("save keys changed: %s; bag %s, health %s" % [str(changed), str(gs.state.get("bag")), str(gs.state.get("health"))])
 	_check(var_to_str(gs.state.get("bag")) == var_to_str(before.get("bag")) and var_to_str(gs.state.get("health")) == var_to_str(before.get("health")), "the host's bag or health changed")
-	_check(not dog.is_off_lead() and dog.state != "loose", "the dog was let go at a guest (%s)" % dog.state)
+	_check(not dog.is_off_lead() and dog.state != "loose", "the dog is still loose after the guest was caught (%s)" % dog.state)
 	_check(_eye.ticks == 0, "the host's eye tick was fed %d times by a guest" % _eye.ticks)
 
 # Rubbing the cuffs through on an edge behind him: the stroke itself, sent by the guest's cuffs.

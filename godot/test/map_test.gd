@@ -65,7 +65,7 @@ func _process(_delta: float) -> bool:
 				why = _marks_ok(board)
 			if why != "":
 				return _fail(why)
-			if board.call("can_go", "kolkhoz"):
+			if board.call("can_go", "panelBlock"):
 				return _fail("can go to a not-ported place")
 			if board.call("can_go", "cellar"):
 				return _fail("can go to where you are")
@@ -87,16 +87,16 @@ func _process(_delta: float) -> bool:
 			if not board.call("can_go", "depot"):
 				return _fail("cannot go to the depot at night")
 			# Click and Enter on places you cannot go to: nothing happens
-			_mouse(screen.on_picture("kolkhoz"), true)
+			_mouse(screen.on_picture("panelBlock"), true)
 			_step = 3
 			_wait = 3
 		3:
 			var board := cellar.get_node("MapBoard")
 			var view: Node = board.get("_view")
-			if view.screen.focused != "kolkhoz" or board.get("_busy"):
-				return _fail("a click on the kolkhoz: focused '%s', busy %s" % [view.screen.focused, board.get("_busy")])
-			if not "Jeszcze niedostępne" in view.caption.lines[1].text.replace("\n", " ") or view.caption.lines[0].text != "Kołchoz: obora":
-				return _fail("no note for the kolkhoz: %s %s" % [view.caption._vp.size, view.caption.lines[1].text.c_escape()])
+			if view.screen.focused != "panelBlock" or board.get("_busy"):
+				return _fail("a click on the panel block: focused '%s', busy %s" % [view.screen.focused, board.get("_busy")])
+			if not "Jeszcze niedostępne" in view.caption.lines[1].text.replace("\n", " ") or view.caption.lines[0].text != "Blok z wielkiej płyty":
+				return _fail("no note for the panel block: %s %s" % [view.caption._vp.size, view.caption.lines[1].text.c_escape()])
 			_press(KEY_ENTER)
 			_step = 4
 			_wait = 3
@@ -117,7 +117,7 @@ func _process(_delta: float) -> bool:
 			_wait = 3
 		5:
 			var board := cellar.get_node("MapBoard")
-			if board.get("_selected") in ["", "kolkhoz"]:
+			if board.get("_selected") in ["", "panelBlock"]:
 				return _fail("the right arrow did not move on")
 			_press(KEY_ESCAPE)
 			_wait = 3

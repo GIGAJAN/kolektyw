@@ -1,7 +1,7 @@
 # The dark wood that closes the view round an outdoor place (#854; first used by the farm sample, meant for the night car park #860 too):
 #   DarkEdge.build(parent, cfg, environment)      # adds the node "DarkEdge" with one mesh; no colliders, no lights, no shadows
 # cfg: line [[x, z], ...] = the edge of the wood, the trees stand to the LEFT of the way you walk along it; seed, tall, rows, jitter, turn, kinds,
-# thicket, brush, shader, dry, far (see _far) (see data/pgr/sample.json "edge"). The method, the shader and the picture are those of depot 6 (#746,
+# thicket, brush, shader, dry, far (see _far) (see data/pgr/sample.json "edge"); optional gaps [[x0, x1, z0, z1], ...] = nothing grows there (a road, #855). The method, the shader and the picture are those of depot 6 (#746,
 # scripts/depot6/depot6_surroundings.gd), without what is tied to the depot's four sides, tracks and roads.
 class_name DarkEdge
 extends RefCounted
@@ -42,7 +42,7 @@ static func build(parent: Node3D, cfg: Dictionary, env: Environment) -> Node3D:
 				var yaw := rng.randf_range(-1.0, 1.0) * float(cfg["turn"])
 				var c := Color(rng.randf(), 0.0, 0.0, rng.randf())
 				var mirror := rng.randf() < 0.5
-				for k in (2 if row["cross"] else 1):
+				for k in (0 if _in_gap(cfg, p) else 2 if row["cross"] else 1):
 					_card(st, p, d.rotated(yaw + k * PI * 0.5), h * 0.5, h, px, c, mirror)
 				t += float(row["step"]) * rng.randf_range(0.75, 1.25)
 		var th: Dictionary = cfg["thicket"]
@@ -115,10 +115,19 @@ static func _band(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2, off:
 	var t := 0.0
 	while t < a.distance_to(b):
 		var p := a + d * t + off
+		if _in_gap(cfg, p):
+			t += float(n["step"])
+			continue
 		var px := Rect2(THICKET.position + Vector2(THICKET.size.x * rng.randf() * (1.0 - share), 0.0), Vector2(THICKET.size.x * share, THICKET.size.y))
 		_card(st, p, d.rotated(rng.randf_range(-0.12, 0.12)), float(n["w"]) * rng.randf_range(0.4, 0.62), rng.randf_range(n["h"][0], n["h"][1]) * _tall(cfg, p), px,
 			Color(rng.randf() * 0.5, 0.0, 0.0, rng.randf()), rng.randf() < 0.5)
 		t += float(n["step"])
+
+static func _in_gap(cfg: Dictionary, p: Vector2) -> bool:
+	for g: Array in cfg.get("gaps", []):
+		if p.x > g[0] and p.x < g[1] and p.y > g[2] and p.y < g[3]:
+			return true
+	return false
 
 static func _card(st: SurfaceTool, p: Vector2, d: Vector2, half: float, h: float, px: Rect2, c: Color, mirror: bool, top := -1.0) -> void:
 	var u0 := (px.end.x if mirror else px.position.x) / 512.0
