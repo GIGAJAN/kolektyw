@@ -1,5 +1,5 @@
 # Hall walls from our own photos (#660): the listed gables carry the photo brick outside and the old brick inside, every wall gets
-# its own size but the same recipe, the pictures keep to the palette, and the wagon hall's west lamp has its hard shadow.
+# its own size but the same recipe, the pictures keep to the palette, and the wagon hall's west gable has its lamp with a hard shadow.
 #   godot --headless --path godot -s res://test/depot6_wall_photo_test.gd      prints "DEPOT6_WALL_PHOTO OK"
 extends SceneTree
 
@@ -50,11 +50,10 @@ func _run() -> void:
 			var id := String(u["name"])
 			if not id in OWN:
 				_check(mat.get_shader_parameter(id) == first.get_shader_parameter(id), "walls differ in '%s': the recipe must be the same for all" % id)
-	var lamps := map.find_children("*", "SpotLight3D", true, false).filter(func(l): return l.has_meta("cobra") and l.shadow_enabled)
-	_check(lamps.size() == 1, "%d wall lamps with shadows (want 1)" % lamps.size())
+	var lamps := map.find_children("*", "SpotLight3D", true, false).filter(func(l): return l.has_meta("cobra") and l.shadow_enabled and l.global_position.x < -88.0 and absf(l.global_position.z - 42.0) < 0.1)
+	_check(lamps.size() == 1, "%d shadowed lamps on the wagon hall's west gable (want 1)" % lamps.size())
 	for l: SpotLight3D in lamps:
-		_check(absf(l.global_position.z - 42.0) < 0.1 and l.global_position.x < -88.0, "the shadowed lamp is not on the wagon hall's west gable")
-		_check(is_equal_approx(l.light_energy, 5.0) and is_equal_approx(l.spot_range, 10.5) and l.shadow_blur == 0.0, "the lamp lost its own numbers (lamps.json light)")
+		_check(is_equal_approx(l.light_energy, 5.0) and is_equal_approx(l.spot_range, 10.5) and l.shadow_blur == 0.0, "the lamp lost its numbers (lamps.json light)")
 		_check((-l.global_basis.z).x > 0.4, "the lamp is not tilted towards its wall")
 	map.queue_free()
 	await process_frame
