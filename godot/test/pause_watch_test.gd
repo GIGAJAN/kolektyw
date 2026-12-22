@@ -42,6 +42,7 @@ func _run() -> void:
 	await process_frame
 	_menu = root.get_node("Menu")
 	_net = root.get_node("Net")
+	_check(not _menu.get("_hold").holds(), "the keys are held before any pause")
 	_new_place()
 	for i in 5:
 		await physics_frame

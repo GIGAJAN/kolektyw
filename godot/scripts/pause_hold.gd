@@ -11,6 +11,8 @@ func _init() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = -1000
 	process_physics_priority = -1000
+
+func _ready() -> void:   # not in _init: Godot switches both on when the node becomes ready
 	set_process(false)
 	set_physics_process(false)
 
