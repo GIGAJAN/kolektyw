@@ -435,8 +435,9 @@ func _test_graveyard() -> void:
 		_check(rc.has_point(Vector2(bp[0], bp[1])) and not Depot6GraveyardGrowth._blocked(solids_b, bp[0], bp[1], 0.0), "a bush stands outside the cemetery or inside a wagon or stack at %s" % [bp])
 	var bh: Array = (out["bush_list"] as Array).map(func(b): return float(b[3]))
 	_check(bh.min() < 0.9 and bh.max() > 1.9, "bushes should range from low to tall: %.2f..%.2f m" % [bh.min(), bh.max()])  # sizes in shells.json graveyardGrowth.bushes
-	var mat := Depot6GraveyardGrowth.card_material()
-	_check(mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_DISABLED and mat.albedo_texture != null and mat.albedo_texture.get_width() == 320, "bush cards: need alpha scissor, both sides and the 320 px atlas (3 bush + 2 weed tiles)")
+	var mat := Depot6Trees.material()  # one photo material for all growth (#713)
+	var code := mat.shader.code
+	_check(code.contains("ALPHA_SCISSOR_THRESHOLD") and code.contains("cull_disabled") and (mat.get_shader_parameter("cards") as Texture2D).get_width() == 512, "growth cards: need alpha scissor, both sides and the 512 px sheet of 16 cards")
 	var tr_all: Array = Depot6GraveyardGrowth._tracks()
 	_check(int(out["weeds"]) >= 180, "too few weeds: %d" % out["weeds"])
 	var dry_n := 0
