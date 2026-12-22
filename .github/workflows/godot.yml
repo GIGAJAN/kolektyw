@@ -329,6 +329,9 @@ jobs:
           godot --headless --path godot -s res://test/title_stairwell.gd 2>&1 | tee title_stairwell.log
           if ! grep -q "^TITLE STAIRWELL OK" title_stairwell.log; then echo "::error::no TITLE STAIRWELL OK line"; cat title_stairwell.log; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error" title_stairwell.log; then echo "::error::errors in the title_stairwell log"; cat title_stairwell.log; exit 1; fi
+          godot --headless --path godot -s res://test/pixel_font.gd 2>&1 | tee pixel_font.log
+          if ! grep -q "^PIXEL FONT OK" pixel_font.log; then echo "::error::no PIXEL FONT OK line"; cat pixel_font.log; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error" pixel_font.log; then echo "::error::errors in the pixel_font log"; cat pixel_font.log; exit 1; fi
 
       - name: Export Windows build
         run: |
