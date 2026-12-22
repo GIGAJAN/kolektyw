@@ -393,29 +393,6 @@ func _update_arm_pullback(delta: float) -> void:
 	_pull = lerpf(_pull, _pull_target, 1.0 - exp(-float(hd.get("armsWallLerp", 10.0)) * delta))
 	_hands.call("set_pullback", _pull)
 
-# The "torch_drop" key (T): let go of the torch (it is its own object, scenes/torch.tscn): it falls in front of you and keeps its own beam. E: pick it up again.
-func _drop_torch() -> void:
-	if _hands == null or not _hands.has_method("holding") or not bool(_hands.call("holding")):
-		return
-	var b := Basis(Vector3.UP, rotation.y)  # level, lens forward: it lands flat
-	var at := Transform3D(b, _camera.global_position - _camera.global_transform.basis.z * 0.7 + Vector3(0.0, -0.15, 0.0))
-	var torch := _hands.call("drop_torch", get_parent(), at) as Node3D
-	if torch != null:
-		torch.reset_physics_interpolation()   # it is in the world now: do not streak from the hand bone
-	_flashlight.visible = false  # the held beam is gone; the dropped torch has its own
-
-func _take_torch() -> void:
-	if _hands == null or not _hands.has_method("holding") or bool(_hands.call("holding")):
-		return
-	var forward := -_camera.global_transform.basis.z
-	for t in get_tree().get_nodes_in_group("torch_item"):
-		var to := (t as Node3D).global_position - _camera.global_position
-		if to.length() <= 2.2 and forward.angle_to(to) <= deg_to_rad(35.0):
-			_hands.call("take_torch", t)
-			_flashlight.visible = true
-			_hands.call("set_torch", true)
-			return
-
 # Door hook (place_door.gd): the left hand pushes. Returns true if there are hands to show (the caller waits a moment).
 func hand_door_push() -> bool:
 	if _hands == null or not hands_free:
@@ -466,15 +443,9 @@ func _input(event: InputEvent) -> void:
 			if _crouched and not _room_to_stand():
 				return  # no room to stand
 			_crouch_toggle = not _crouch_toggle
-		elif not hands_free and (k.is_action_pressed("torch_drop") or k.is_action_pressed("interact") or k.is_action_pressed("torch_toggle")):
+		elif not hands_free and k.is_action_pressed("torch_toggle"):
 			return  # cuffed: the torch stays as it was
-		elif k.is_action_pressed("torch_drop"):
-			_drop_torch()
-		elif k.is_action_pressed("interact"):
-			_take_torch()  # (doors also use "interact": place_door.gd; a torch is only taken when you look at it from close by)
 		elif k.is_action_pressed("torch_toggle"):
-			if _hands != null and _hands.has_method("holding") and not _hands.call("holding"):
-				return  # no torch in the hand
 			_flashlight.visible = not _flashlight.visible
 			Sfx.play("click", _sfx_volume("click"))
 			if _hands != null:
@@ -724,7 +695,7 @@ func stealth_state() -> Dictionary:
 		"crouched": _crouched or _crouch_toggle,
 		"slide": _slide.active,
 		"limp": health.noise_factor(),
-		"torch": _flashlight.visible,   # a dropped torch has its own beam and is not "yours" any more
+		"torch": _flashlight.visible,
 		"speed": Vector2(velocity.x, velocity.z).length(),
 		"run_speed": _run_speed,
 		"on_floor": is_on_floor(),
