@@ -24,6 +24,21 @@ Skip it when there is nothing new. Never do extra work, or widen a task, only to
 3. **Loot spots, guard points and lamps stored with the building**, not with the map.
 4. **A judge:** many seeds, each checked for a way in and out, reachable loot, guards able to walk, and the performance budget (`DEPOT6_BUILD.md` §2).
 
+## Routes first, buildings second (asked for by the people, 2026-12-22)
+The map must read like a real industrial plant, and buildings must be modular. So the generator works in this order:
+1. **Station line and works siding** (from a few hand-made skeletons).
+2. **Gates and roads:** ring road, lorry route, people's path from the platform to the gatehouse.
+3. **Zones along the routes:** each building goes where its work needs it.
+4. **Quiet ways for the player:** a tunnel, a gap in the fence, a back passage. At least two ways into every important building.
+
+**What the depot already gives:** `LOGISTICS` in `godot/data/depot6/areas.json` says in words how wagons, wheelsets, lorries, coal, oil and people move. `tools/depot-plan/checks.js` (archive) has 16 groups of rules as code: track clearance, a road within 8 m of every building, no long dead ends, fire distance for paint and fuel, a way out within 40 m. Port these to Godot as the judge.
+
+**A building's card (data, one per building):** size; which sides are walls that may touch a neighbour; doors and gates with their kind (person, lorry, wagon); what it needs (track, road, chimney side); what it must be near or far from; loot, guard and lamp spots; how rare it is.
+
+**Modular building:** repeated bays of one width, plus end walls, gates, a roof per bay and annexes. Measure the depot halls before choosing the bay width.
+
+**Real plants to learn from:** OpenStreetMap has the building outlines, tracks and roads (checked 2026-12-22: PKP Cargo Tabor in Ostrów Wlkp., PESA in Mińsk Mazowiecki). `api.openstreetmap.org` works from a cloud session, `overpass-api.de` reset every connection. Measure proportions and distances, do not copy a layout: OSM data is under the ODbL licence.
+
 ## Risks to remember
 - **Tracks do not shuffle:** curves and switches need exact geometry. Pick from a few hand-made track skeletons and shuffle the buildings around them.
 - **Sameness:** with few buildings every map looks alike after a few raids. The number of good buildings decides, not the algorithm.
