@@ -268,7 +268,7 @@ void fragment() {
 	bool oily = (wettable || is_ballast) && layer != PUDDLE && w_oil > 0.02
 		&& cut(w_oil * (1.0 - oil_break * 0.5 + oil_break * oil_n), edge_noise(sn, 10.0)) > 0.5;  // soaked patch, ragged outline
 	if (oily) layer = oil_n > 0.55 ? COAL : ASPHALT_WET;
-	bool coaly = w_coal > 0.02 && cut(w_coal, edge_noise(sn, 11.0)) > 0.5;  // coal dust over whatever lies there
+	bool coaly = w_coal > 0.02 && w_coal < 0.98 && cut(w_coal + (stains(sn, 0.35, 44.0) - 0.5) * 0.7, edge_noise(sn, 11.0)) > 0.5 || w_coal >= 0.98;  // coal dust over whatever lies there
 	if (coaly) layer = COAL;
 
 	vec3 col;

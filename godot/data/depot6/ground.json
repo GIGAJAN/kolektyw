@@ -16,7 +16,7 @@
   "shader": {
     "_comment": "uniforms of ground_wear.gdshader (its comments say what each does). The look of each kind is a photo picture (#692, tools/bake_photo_ground.py); shares are 0..1 of the area.",
     "roughness": 0.92, "puddle_rough": 0.6, "specular": 0.15,
-    "rag": 0.6, "ragged": 0.5, "far_calm": 1.0,
+    "rag": 0.6, "ragged": 0.5, "far_calm": 1.6,
     "stain_m": 17.0, "stain2_m": 6.1, "area_m": 9.0,
     "wet_share": 0.22, "worn_share": 0.24,
     "crack_share": 0.6, "patch_m": 9.0, "patch_share": 0.55, "hole_share": 0.035,
