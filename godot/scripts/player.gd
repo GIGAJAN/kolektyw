@@ -552,6 +552,8 @@ func _physics_process(delta: float) -> void:
 
 # Space at a ledge (see player_ledge.gd). True = the climb started (input is off until it ends; the mouse still looks).
 func _try_ledge() -> bool:
+	if not hands_free:
+		return false  # cuffed (#241): no hands to pull up with; Space is a plain jump
 	if _ledge.rest > 0.0:
 		return false
 	var found: Dictionary = _ledge.find(self, -global_transform.basis.z, _launch_y)

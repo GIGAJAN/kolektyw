@@ -225,6 +225,28 @@ func _case_refused() -> void:
 	_player.call("_input", _key("torch_drop"))
 	_check(bool(_player.get("_hands").call("holding")), "(3) cuffed hands put the torch down")
 	_check(await _look_at((_props.call("crate_node") as Node3D).global_position + Vector3(0, 0.3, 0)) == null, "(3) cuffed hands opened the crate")
+	# A ledge the free player could climb (a 1.2 m block right ahead): cuffed hands cannot pull up on it.
+	_player.global_position = Vector3(0, 0, 0)
+	_player.velocity = Vector3.ZERO
+	var block := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(3, 1.2, 2)
+	shape.shape = box
+	block.add_child(shape)
+	_world.add_child(block)
+	(_player as Node3D).rotation.y = 0.0   # face -z, square on to the block
+	var fwd := Vector3(0, 0, -1)
+	block.global_position = Vector3(0, 0.6, -1.45)
+	_player.global_position = Vector3(0, 0, 0)
+	await _frames(4)
+	await _player.get_tree().physics_frame
+	var ledge: Dictionary = _player.get("_ledge").call("find", _player, fwd, 0.0)
+	_check(not ledge.is_empty(), "(3) test setup: the block should be a climbable ledge")
+	_check(not _player.call("_try_ledge"), "(3) cuffed hands pulled up on a ledge")
+	block.queue_free()
+	_player.global_position = Vector3(0, 0, 0)
+	await _frames(2)
 	door.queue_free()
 	scrap.queue_free()
 
