@@ -6,7 +6,8 @@
 #               turns and looks toward it. After `reactionDelay` of it being clearly there: SEEN -> chase, HEARD -> check.
 #               If it does not repeat for `suspiciousFor` seconds he shrugs and goes back to his beat.
 #   check       walks to the place he heard something, looks around for `checkLookSeconds`; sees you -> chase; nothing -> return.
-#               Also entered by hear_point(): a noise that is not the player (a thrown stone, #323) heard by his ear maths.
+#               Also entered by hear_point(): a noise that is not the player (a thrown stone, #323) heard by his ear maths,
+#               and when a loaded scrap cart left standing is in his eye (#851, _notice_cart).
 #   chase       runs at you (his run speed), re-aims every `chaseRepath`. Within `catchDistance` with a clear line -> CAUGHT.
 #               No sight of you for `giveUpTime`, or `chaseMaxTime` of running -> search.
 #   search      walks to where he saw you last and looks around (body swings `searchPan`) until `memoryTime` since he lost you.
@@ -90,6 +91,7 @@ var _say_left := 0.0
 var smashed_on_me := Vector3.INF   # where the last bottle broke on him (set by ThrownBottle before it rings out)
 var _stagger_wait := 0.0       # seconds until a bottle can stagger him again
 var _thrown_from := Vector3.ZERO   # where the one who staggered him stood when he threw
+var _odd_seen := Vector3.INF      # where the last abandoned cart he went to look at stood
 
 ## Gives `g` a brain (a child node named "Brain"). Call after g is in the tree.
 static func attach(g: GuardPatrol) -> GuardBrain:
@@ -367,6 +369,35 @@ func _act_unaware(_dt: float) -> void:
 		set_state("patrol")   # he never got back to a route point (blocked?): the patrol takes over anyway
 	if _stimulated():
 		_enter_suspicious()
+	elif _sense_acc == 0.0 and age >= float(cfg["arrivalGrace"]):
+		_notice_cart()
+
+# A loaded scrap cart left standing, close and in his eye (#851, numbers in cart.json): he walks up to look, the same way he
+# goes to a noise. Once per spot it stands in, or he would stop at it on every round.
+func _notice_cart() -> void:
+	var cart := get_tree().get_first_node_in_group("scrap_cart") as Node3D
+	if cart == null or int(cart.get("holder")) != 0 or cart.get("pusher") != null or (cart.get("load_ids") as Array).is_empty():
+		return
+	var at := cart.global_position
+	if _odd_seen.distance_to(at) < 1.0:
+		return
+	var cart_cfg: Dictionary = cart.get("cfg")
+	var eyes := guard.eye_position()
+	var aim := at + Vector3.UP * 0.6
+	var to := aim - eyes
+	if to.length() > float(cart_cfg["guardSeesM"]) \
+			or absf(angle_difference(_gaze_yaw(), atan2(-to.x, -to.z))) > deg_to_rad(float(cart_cfg["guardSeesDeg"])) \
+			or _blocked(eyes, aim, cart):
+		return
+	_odd_seen = at
+	var short := guard.global_position - at
+	short.y = 0.0
+	_stim_pos = at + short.limit_length(1.5)  # he stops beside it, not in it
+	_about = null
+	_stim_sight = false
+	_quiet_t = 0.0
+	_end_look()
+	_enter_check()
 
 func _enter_suspicious() -> void:
 	set_state("suspicious")

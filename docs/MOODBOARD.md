@@ -458,6 +458,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 - Dripping water, steps in puddles
 - Distant trains and a horn that never gets closer (trains never come into the yard)
 - Stove crackle, kettle starting to sing
+- The pushed scrap cart (#851, `godot/scripts/cart_sound.gd`, made in code): a dry axle squeak once a wheel turn, loose planks knocking on angle iron (more with a load and on slabs or ballast), one dull iron clank into a wall, a step or a rail. Quiet and worn, never a cartoon squeal.
 - Keys jingling (the guard), a dog panting, a growl behind a fence
 - Fluorescent hum, a tube clicking on
 - Radio static, a half-heard voice in Russian (the cellar radio: tuning sweep, a warbly four-note shortwave chime, then a murmuring announcer that is never intelligible, over low static)
