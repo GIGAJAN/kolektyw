@@ -4,13 +4,12 @@
 # Text stays sharp (layer 50 is above the retro pass, which only pixelates the 3D picture behind).
 # The title screen itself is a place, not a list: a night stairwell whose things are the options (title_stairwell.gd, #655);
 # the settings are inside its fuse cabinet (#671, #672), the credits on its notice board, "new game?" is asked with the cellar key
-# (#673); only the friends screen is still a sheet over it. Esc during play opens the pause menu, on top of the live place, with the game paused.
+# (#673), friends are at its mailboxes (#674). Esc during play opens the pause menu, on top of the live place, with the game paused.
 extends CanvasLayer
 
 const GameData := preload("res://scripts/game_data.gd")
 const MenuArt := preload("res://scripts/menu_art.gd")
 const MenuScrap := preload("res://scripts/menu_scrap.gd")
-const MenuSheet := preload("res://scripts/menu_sheet.gd")
 const MenuKeys := preload("res://scripts/menu_keys.gd")
 const TitleStairwell := preload("res://scripts/title_stairwell.gd")
 const NetLobby := preload("res://scripts/net_lobby.gd")
@@ -24,9 +23,8 @@ var _box: VBoxContainer
 var _mode := ""  # "", "title", "pause"
 var _settings := {}
 var _font: Font      # handwriting (marker)
-var _type_font: Font # typewriter
 var _stencil: Font   # stencilled plate words
-var _lobby: RefCounted  # the "Gra ze znajomymi" screen, made on first use
+var _lobby: RefCounted  # net_lobby.gd: what stands on the mailboxes, made on first use
 var _stair: Control  # the title's stairwell (#655), only in title mode
 var _keys: RefCounted  # menu_keys.gd: the list of keys inside the cabinet's door, while you read it
 var _n := 0          # how many scraps are on this screen (picks the kind of scrap)
@@ -37,15 +35,11 @@ func _ready() -> void:
 	var d := GameData.load_data("menu")
 	_cfg = d["MENU"] as Dictionary
 	_set_cfg = d["SETTINGS"] as Dictionary
-	# System fonts only (nothing shipped, no licence): handwriting, typewriter and a heavy plate font, with plain fallbacks.
+	# System fonts only (nothing shipped, no licence): handwriting and a heavy plate font, with plain fallbacks.
 	var hand := SystemFont.new()
 	hand.font_names = PackedStringArray(["Segoe Print", "Ink Free", "Bradley Hand", "Marker Felt", "Comic Sans MS", "sans-serif"])
 	hand.font_weight = 700
 	_font = hand
-	var tw := SystemFont.new()
-	tw.font_names = PackedStringArray(["Courier New", "Courier", "Consolas", "monospace"])
-	tw.font_weight = 700
-	_type_font = tw
 	var st := SystemFont.new()
 	st.font_names = PackedStringArray(["Impact", "Arial Black", "Haettenschweiler", "sans-serif"])
 	var sv := FontVariation.new()
@@ -298,6 +292,7 @@ func _on_thing(id: String) -> void:
 		"confirmYes": _start_new()
 		"credits": _credits_screen()
 		"quit": get_tree().quit()
+		_: if _lobby != null: _lobby.act(id)
 
 # A piece of text on its own scrap (tape strip, paper...), tilted by `deg`, hung `indent` px from the left.
 func _note(text: String, size: int, kind: String, deg: float, indent: float, rnd_seed: int, font: Font = null, ink: Color = Palette.PANEL_DARK) -> Control:
@@ -334,7 +329,7 @@ func _note(text: String, size: int, kind: String, deg: float, indent: float, rnd
 	_add(holder)
 	return holder
 
-# "Gra ze znajomymi" (#546): the room screen lives in net_lobby.gd.
+# "Gra ze znajomymi" (#546): at the mailboxes (net_lobby.gd). From a pause you would stand in front of them at once.
 func _friends_screen() -> void:
 	if _lobby == null:
 		_lobby = NetLobby.new(self)
@@ -386,7 +381,7 @@ func _keys_screen() -> void:
 	_keys = MenuKeys.new()
 	_keys.open(_stair, _cfg["texts"], _cfg["buttons"]["back"], fresh, func() -> void: _set_setting("keys", ControlsScript.overrides()))
 
-# Leaves whatever was on screen for the cabinet. True = there was no stairwell yet, so there is nowhere to walk from.
+# Leaves whatever was on screen for a part of the stairwell. True = there was no stairwell yet, so there is nowhere to walk from.
 func _to_cabinet(part: bool) -> bool:
 	var fresh := _stair == null
 	var inside: bool = not fresh and _stair.screen.is_open()
@@ -395,20 +390,13 @@ func _to_cabinet(part: bool) -> bool:
 	_under = part and inside
 	if fresh:
 		_make_stair()
-		_root.move_child(_stair, _box.get_parent().get_index())  # under the sheets of the sub-screens
+		_root.move_child(_stair, _box.get_parent().get_index())  # under the box of the pause
 	return fresh
 
 func _set_setting(key: String, v: Variant) -> void:
 	_settings[key] = v
 	_apply_settings()
 	_save_settings()
-
-# A torn sheet of paper the content sits on.
-func _sheet(rnd_seed: int) -> Control:
-	var sh := MenuSheet.new()
-	sh.rnd_seed = rnd_seed
-	_add(sh)
-	return sh
 
 # The papers on the stairwell's notice board (#673).
 func _credits_screen() -> void:

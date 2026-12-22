@@ -3,7 +3,8 @@
 # with the same PS1 pixels and dither as the game. No physics: a thing is picked by the distance of its centre on the picture.
 # The settings are the inside of its fuse cabinet: the camera walks up to it (world_screen.gd, title_cabinet.gd, #671);
 # the comfort settings and the list of keys are two more parts of it (#672). In the same way you walk up to the notice board to
-# read the credits (title_board.gd) and to the cellar key when a new game would wipe a save (title_key.gd, #673).
+# read the credits (title_board.gd) and to the cellar key when a new game would wipe a save (title_key.gd, #673), and to the
+# mailboxes to play with friends (title_mailboxes.gd, #674).
 # Pictures: title_stairwell_art.gd (baked to materials/title/). The set itself: title_stairwell_set.gd. Numbers: data/menu.json.
 extends Control
 
@@ -23,13 +24,14 @@ var vp: SubViewport
 var screen: Node  # world_screen.gd: the walk up to the cabinet and its controls
 
 var _cfg: Dictionary
-var _page := ""       # what you look at: "cabinet", "comfort", "keys", "board", "newGame"
+var _page := ""       # what you look at: "cabinet", "comfort", "keys", "board", "newGame", "mail"
 var _before := ""     # and which one before it
 var _words := {}      # the words of the settings: on, off, and the names of its buttons
 var _names := {}      # id -> name shown under the picture
 var _off := {}        # id -> reason, for things that can't be used now
 var _says := {}       # id -> a second line under its name, while the key asks
 var _credits := []
+var _status := {}     # what the room of the mailboxes says now: {text, bad}
 var _thing := "settings"  # the thing you walked up to: you turn back to it
 var _set: Node3D
 var _view: TextureRect
@@ -225,6 +227,21 @@ func open_key(question: String, yes: String, no: String, says: Dictionary) -> vo
 	_look_at("newGame", _set.key.controls(yes, no), false, [_set.key.question(question)], _set.key.pose())
 	screen.focus("hangBack")  # the harmless answer first
 
+# Playing with friends, at the mailboxes. `room`: what stands there (title_mailboxes.gd); called again whenever it changes.
+func open_mail(room: Dictionary, names: Dictionary, instant := false) -> void:
+	_names.merge(names, true)
+	_status = {"text": room["status"], "bad": room["bad"]}
+	var paper: Dictionary = _set.mail.show_room(room)
+	_look_at("mail", paper["controls"], instant, paper["notes"], _set.mail.pose(_near("mail")))
+
+func at_mail() -> bool:
+	return _page == "mail" and screen.is_open()
+
+func uncross() -> void:
+	_status["bad"] = false
+	_set.mail.uncross()
+	_show_caption()
+
 func _part_of(page: String) -> Node3D:
 	return _set.cabinet.comfort if page == "comfort" else _set.cabinet
 
@@ -232,14 +249,14 @@ func _near(page: String) -> Dictionary:  # the numbers of one part; what it does
 	return (_cfg["cabinet"] as Dictionary).merged(_cfg["cabinet"].get(page, _cfg.get(page, {})), true)
 
 func _look_at(page: String, list: Array, instant: bool, notes: Array = [], pose := {}) -> void:
-	_thing = {"board": "credits", "newGame": "newGame"}.get(page, "settings")
+	_thing = {"board": "credits", "newGame": "newGame", "mail": "friends"}.get(page, "settings")
 	var was := _page if screen.is_open() else ""
 	_before = was if was != "" else page
 	_page = page
 	var ids := list.map(func(c: Dictionary) -> String: return c["id"])
 	var first := ""
 	if was == page:
-		first = screen.focused
+		first = screen.focused if screen.focused in ids or ids.is_empty() else ids[0]  # what you were on may be gone
 	elif was in ids:  # back from a part to the thing that led there
 		first = was
 	elif _by_keys:
@@ -264,7 +281,7 @@ func _on_value(id: String) -> void:
 
 func _show_value(id: String) -> void:
 	var c: Dictionary = screen.control(id)
-	if not c.has("get"):
+	if not c.has("get") or c["kind"] == "text":  # words show themselves
 		return
 	var v: Variant = c["get"].call()
 	_part_of(_page).show_value(id, inverse_lerp(c["min"], c["max"], v) if c["kind"] == "dial" else float(v))
@@ -272,7 +289,7 @@ func _show_value(id: String) -> void:
 # "Czułość myszy: 1.2", "Styl retro (PS1): tak"; a button has only its name.
 func value_line(id: String) -> String:
 	var c: Dictionary = screen.control(id)
-	if c.is_empty() or not c.has("get"):
+	if c.is_empty() or not c.has("get") or c["kind"] == "text":  # what you write is read where you write it
 		return String(_names.get(id, ""))
 	var v: Variant = c["get"].call()
 	return "%s: %s" % [_names[id], _number(v) if c["kind"] == "dial" else _words["on" if v else "off"]]
@@ -351,11 +368,13 @@ func _show_caption() -> void:
 	# The list of keys and the notices say everything on their own paper
 	_cap.text = (value_line(screen.focused) if not _page in ["keys", "board"] else "") if walk and screen.is_open() else ("" if walk else String(_names.get(focused, "")))
 	_why.text = String(_off[focused]) if off else (String(_says.get(screen.focused, "")) if walk and screen.is_open() and _page == "newGame" else "")
+	if at_mail():
+		_why.text = _status["text"]
 	if _set.key.opening >= 0.0:  # answered
 		_cap.text = ""
 		_why.text = ""
 	_cap.add_theme_color_override("font_color", Palette.CONCRETE if off else Palette.TEXT_PAPER)
-	_why.add_theme_color_override("font_color", Palette.WARNING_RED if walk and screen.focused == "confirmYes" else Palette.PAPER)
+	_why.add_theme_color_override("font_color", Palette.WARNING_RED if walk and (screen.focused == "confirmYes" or (_page == "mail" and _status["bad"])) else Palette.PAPER)
 	var y := vp.size.y * (1.0 - float(c["bottom"]))
 	for l: Label in [_why, _cap]:
 		if l.text == "":
@@ -418,6 +437,7 @@ func _process(delta: float) -> void:
 	var at := func(what: String) -> float: return lerpf(float(there[what]), float(here[what]), e)
 	var on := func(page: String) -> float: return k * lerpf(float(_before == page), float(_page == page), e)
 	_set.cabinet.open(screen.k if _thing == "settings" else 0.0, on.call("keys"))
+	_set.mail.follow(screen, at_mail())
 	_set.board.from_afar(_page != "board" or screen.k < 1.0)
 	_set.key.show_at(screen.k if _page == "newGame" else 0.0, delta)
 	if _set.key.opening > 0.0:  # through the door, into the dark

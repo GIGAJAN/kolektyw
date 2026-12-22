@@ -38,6 +38,8 @@ godot --headless --path godot -s res://test/smoke.gd
 ```
 Ma wypisać `SMOKE OK`. Przy błędzie: `SMOKE FAIL: <powód>`.
 
+Wszystkie testy naraz, tak jak na GitHubie (#737): `python godot/test/run_tests.py` (po 4 naraz, każdy z własnym pustym folderem zapisu; bez okien, z niskim priorytetem). Jeden test: `python godot/test/run_tests.py stove`. Lista testów i warunek zaliczenia każdego: `godot/test/ci_tests.txt`; nowy test to nowa linijka w tej liście, nie nowy krok w `.github/workflows/godot.yml`.
+
 ## Jak przetestować PR
 1. GitHub → PR → zakładka **Checks** → workflow **godot** (zielony).
 2. Na dole strony przebiegu: **Artifacts → zlomiarz-windows** (ZIP).
