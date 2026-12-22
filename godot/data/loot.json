@@ -448,42 +448,6 @@
         ]
       ]
     },
-    "testBuilding": {
-      "count": [
-        4,
-        6
-      ],
-      "cables": [
-        [
-          "extension_cord",
-          5
-        ],
-        [
-          "telephone_cable",
-          4
-        ],
-        [
-          "power_cable_aluminium",
-          3
-        ],
-        [
-          "coax_cable",
-          2.5
-        ],
-        [
-          "motor_winding",
-          2
-        ],
-        [
-          "power_cable_copper",
-          1.5
-        ],
-        [
-          "lead_sheathed_cable",
-          0.7
-        ]
-      ]
-    },
     "valuables": [
       [
         "wristwatch",

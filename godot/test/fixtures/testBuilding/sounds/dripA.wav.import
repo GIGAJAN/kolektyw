@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://cadf30kxypd25"
-path="res://.godot/imported/dripA.wav-348b2afe1eb938692066b079506c59cf.sample"
+path="res://.godot/imported/dripA.wav-e7a75a7fb2fb38c8739c435b7d77e3aa.sample"
 
 [deps]
 
-source_file="res://places/testBuilding/sounds/dripA.wav"
-dest_files=["res://.godot/imported/dripA.wav-348b2afe1eb938692066b079506c59cf.sample"]
+source_file="res://test/fixtures/testBuilding/sounds/dripA.wav"
+dest_files=["res://.godot/imported/dripA.wav-e7a75a7fb2fb38c8739c435b7d77e3aa.sample"]
 
 [params]
 

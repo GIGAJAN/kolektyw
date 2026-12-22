@@ -52,6 +52,7 @@ res://test/js_ground_test.gd | JS_GROUND OK | all
 res://test/obj_sheets_test.gd | OBJ_SHEETS OK | all
 res://test/foliage_test.gd | FOLIAGE OK | all
 res://test/ps1_gallery_test.gd | PS1_GALLERY OK | all
+res://test/removed_place_test.gd | REMOVED PLACE OK | all
 res://test/bag_test.gd | BAG OK | all
 res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all

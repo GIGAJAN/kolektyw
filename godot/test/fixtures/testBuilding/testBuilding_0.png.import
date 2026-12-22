@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5gjrtne7ri8q"
-path="res://.godot/imported/testBuilding_1.png-b3e0cd4c1eb7b32ad895dc50bbf2b0f8.ctex"
+uid="uid://b3ext7u6j4r6a"
+path="res://.godot/imported/testBuilding_0.png-af7b621cdc1d3eee52209122a64e7e17.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "2e6114ab40c52684fca653d86610f7fe"
+"md5": "94ee963580dbe1c1b6caee496f83ef6e"
 }
 
 [deps]
 
-source_file="res://places/testBuilding/testBuilding_1.png"
-dest_files=["res://.godot/imported/testBuilding_1.png-b3e0cd4c1eb7b32ad895dc50bbf2b0f8.ctex"]
+source_file="res://test/fixtures/testBuilding/testBuilding_0.png"
+dest_files=["res://.godot/imported/testBuilding_0.png-af7b621cdc1d3eee52209122a64e7e17.ctex"]
 
 [params]
 
