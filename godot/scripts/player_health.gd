@@ -8,6 +8,7 @@ extends Node
 const GameData := preload("res://scripts/game_data.gd")
 const Caption := preload("res://scripts/world_caption.gd")
 const LimpSound := preload("res://scripts/limp_sound.gd")
+const Knockout := preload("res://scripts/knockout.gd")
 
 enum Level { HEALTHY, HURT, BAD }
 
@@ -90,13 +91,41 @@ func hurt(zone: String, amount: float) -> void:
 	var first := minf(amount, hp(zone))
 	var rest := minf(amount - first, hp(other))
 	if first + rest <= 0.0:
-		return  # both gone: going home is #765
+		if amount > 0.0:
+			_knock_out.call_deferred()  # an old save already at 0 and 0: the next hit still sends you home
+		return
 	var saved: Dictionary = _state().state["health"]
 	saved[zone] = hp(zone) - first
 	saved[other] = hp(other) - rest
 	var told := zone if first > 0.0 else other
-	_say(String(_cfg["CAPTION"][told][level(told)]))
 	_state().save_game()  # quitting must not heal
+	if hp("legs") <= 0.0 and hp("arms") <= 0.0:
+		_knock_out.call_deferred()  # after the physics step that hurt you has finished
+	else:
+		_say(String(_cfg["CAPTION"][told][level(told)]))
+
+# Both zones gone (#765): you come to with a little of each back, and the raid (if you are in one) is over for you.
+func _knock_out() -> void:
+	if hp("legs") > 0.0 or hp("arms") > 0.0:
+		return  # already handled
+	var wake: Dictionary = _cfg["KNOCKOUT"]["wake"]
+	var saved: Dictionary = _state().state["health"]
+	for zone: String in wake:
+		saved[zone] = float(wake[zone])
+	_state().save_game()
+	if _caption != null:
+		_caption.visible = false
+	var player := get_parent()
+	var run := player.get_parent().get_node_or_null("RaidRun")
+	if run != null:
+		run.knocked_out(player)
+		return
+	# A fall outside a raid (cellar, yard): home as well, the bag stays as it is.
+	Knockout.play(player, [], func(note: String) -> bool:
+		var places := player.get_node_or_null("/root/Places")
+		if places != null:
+			places.pending_note = note
+		return false)
 
 # Gives a zone back up to `amount` HP; returns how much it really took.
 func heal(zone: String, amount: float) -> float:

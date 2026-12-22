@@ -29,6 +29,8 @@ const HudTape := preload("res://scripts/hud_tape.gd")
 const PixelFont := preload("res://scripts/pixel_font.gd")
 const NightGate := preload("res://scripts/night_gate.gd")
 const CuffPropsScript := preload("res://scripts/cuff_props.gd")
+const Knockout := preload("res://scripts/knockout.gd")
+const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
 var _gs: Node
 var dawn_deadline := -1.0   # abs game minutes (night_gate.gd) when this night-only raid must be over; -1 = none
 var _dawn_warned := false
@@ -187,6 +189,51 @@ func caught() -> void:
 	_set_pending_note(text)
 	if places != null and not _net_finish("caught"):
 		places.go("cellar")
+
+# Your legs and arms gave out (#765, player_health.gd): the heaviest part of the bag stays where you fell, and your raid
+# ends the way caught() ends it (in a joint raid the others play on).
+func knocked_out(player: Node3D) -> void:
+	if _leaving:
+		return
+	var places := get_node_or_null("/root/Places")
+	if places != null and places.fading:
+		return  # a door fade is already running; the bag is kept
+	_leaving = true
+	running = false
+	var lost := _leave_behind(player)
+	_gs.state["place"] = "cellar"  # quitting during the fade must not put you back in the raid
+	_gs.save_game()
+	Knockout.play(player, lost, func(note: String) -> bool:
+		_set_pending_note(note)
+		return _net_finish("caught"))
+
+# Heaviest pieces first until the data's share of the bag's weight is gone. They lie where you fell, to be picked up on
+# a later visit (the same "dropped" list as throwing things out of the bag); a place without floor items just loses them.
+func _leave_behind(player: Node3D) -> Array:
+	var kg_left: float = _gs.bag_weight() * float(GameData.load_data("health")["KNOCKOUT"]["bagWeightShare"])
+	var items: Dictionary = GameData.load_data("items")["ITEMS"]
+	var spawner: Node = null
+	for n in get_parent().find_children("*", "Node3D", true, false):
+		if n.get_script() == PickupSpawner:
+			spawner = n
+			break
+	var lost: Array = []
+	while kg_left > 1e-6 and not (_gs.state["bag"] as Array).is_empty():
+		var bag: Array = _gs.state["bag"]
+		var heaviest := 0
+		for i in bag.size():
+			if float(items[bag[i]]["weightKg"]) > float(items[bag[heaviest]]["weightKg"]):
+				heaviest = i
+		var id := String(bag[heaviest])
+		kg_left -= float(items[id]["weightKg"])
+		lost.append(id)
+		if spawner == null:
+			_gs.bag_remove_at(heaviest)
+			continue
+		# A small ring round your feet, so the pieces do not lie inside each other.
+		var at := player.global_position + Vector3(0.5, 0.0, 0.0).rotated(Vector3.UP, lost.size() * 2.4)
+		spawner.spawn_dropped(_gs.bag_drop(heaviest, spawner.place_id, at))
+	return lost
 
 # Online, a joint raid (net_raid.gd) may keep me on a waiting screen until my friends are done: true = it did.
 func _net_finish(outcome: String) -> bool:
