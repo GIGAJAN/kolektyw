@@ -102,7 +102,7 @@ func _vehicle_block(p: Dictionary) -> String:
 	var acc := VehicleLogic.access_of(gs, p)
 	return "za daleko dla twojego pojazdu (wymaga: %s)" % acc["need"] if bool(acc["locked"]) else ""
 
-# Night-only places (depot): "" or the reason you can't go now, judged at arrival time (#431).
+# Night-only places: "" or the reason you can't go now, judged at arrival time (#431). The depot waits instead (#816).
 func _night_block(p: Dictionary) -> String:
 	var gs := get_node_or_null("/root/GameState")
 	if gs == null or not NightGate.has_rule(String(p["id"])):
@@ -138,6 +138,9 @@ func _show(id: String) -> void:
 		"shut": lines += "Dojazd: %d min. Zamknięte: %s." % [TravelScript.minutes_for(p), _block(p)]
 		_:
 			lines += "Bez dojazdu: otwiera ekran skupu." if String(p.get("screen", "")) != "" else "Dojazd: %d min." % TravelScript.minutes_for(p)
+			var wait := NightGate.wait_text(String(p["id"]), gs, TravelScript.minutes_for(p)) if gs != null else ""
+			if wait != "":
+				lines += " " + wait
 	_view.caption.write(String(p["name"]), lines, foot + ("Kliknij albo Enter: jedź    " if can_go(id) else "") + "Esc: odejdź od mapy")
 
 func _on_go() -> void:

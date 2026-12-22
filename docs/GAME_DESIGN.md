@@ -63,7 +63,7 @@ Each raid generates a building from **room templates** (corridors, halls, office
 | **Military radar base** | 4 | Soviet electronics with **gold and palladium**, rare capacitors | Patrols, mines in the fields | UAZ van + radiation detector |
 | **Abandoned hospital** | 4 | Lead shielding, X-ray machines, sterile silver instruments | Radioactive "hot" rooms | Dosimeter |
 
-> **Built:** boiler house (tier 1, the tutorial), kolkhoz barn (generated every raid), panel block, telephone exchange, railway depot (night) and the military radar base. **Not built:** shop/univermag, power substation, kombinat, abandoned hospital. The depot and the radar base are hand-made; the kolkhoz is generated from room templates, with a seed you can repeat (`?debug&scene=kolkhoz&seed=1`). Vehicles gate the places: bicycle (tier 1), Łada 2105 (up to tier 3), UAZ (tier 4).
+> **Built:** boiler house (tier 1, the tutorial), kolkhoz barn (generated every raid), panel block, telephone exchange, railway depot (night; picked by day on the map, you wait until 21:00) and the military radar base. **Not built:** shop/univermag, power substation, kombinat, abandoned hospital. The depot and the radar base are hand-made; the kolkhoz is generated from room templates, with a seed you can repeat (`?debug&scene=kolkhoz&seed=1`). Vehicles gate the places: bicycle (tier 1), Łada 2105 (up to tier 3), UAZ (tier 4).
 
 ### Raid rules
 - **Weight limit:** your bag fills up. Thick cable is heavy, so choosing *what* to carry out is the main decision of a raid.

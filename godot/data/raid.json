@@ -8,7 +8,8 @@
       "depot": {
         "from": 1260,
         "to": 240,
-        "leaveBeforeSunrise": 20
+        "leaveBeforeSunrise": 20,
+        "waitAllowed": true
       }
     },
     "realMinutes": {
