@@ -19,7 +19,7 @@ const WIDTH_WOBBLE := 0.004
 const LIFT := 0.0012            # cloth above skin; every turn lies a little higher than the one under it
 const LIFT_TURN := 0.0007
 const PUFF := 0.0016            # the middle of the strip bulges
-const TORCH_GAP := 0.0008
+const TORCH_GAP := 0.0045      # between two corners the strip runs straight, so a little nearer than this
 const SKIP := ["thumb.02", "thumb.03", "f_"]   # the rag goes past the fingers and the free part of the thumb
 
 ## `torch`: [a point on the axis, its direction, barrel radius], in the skeleton's space. `to_eye`: unit vector to the eyes, same space.
@@ -123,19 +123,21 @@ static func _way(turn: float) -> float:
 			return lerpf(WAY[i][1], WAY[i + 1][1], smoothstep(WAY[i][0], WAY[i + 1][0], turn))
 	return WAY[-1][1]
 
+# In the palm the rag lies between the hand and the torch: the point is drawn back along its ray to where the barrel begins.
 static func _clear_of_torch(p: Vector3, inner: Vector3, torch: Array) -> Vector3:
 	var d: Vector3 = torch[1]
-	var off := p - (torch[0] as Vector3)
-	var along := d * off.dot(d)
-	var r := off - along
+	var from := inner - (torch[0] as Vector3)
+	from -= d * from.dot(d)
+	var ray := p - inner
+	var flat := ray - d * ray.dot(d)
 	var need := float(torch[2]) + TORCH_GAP
-	var to_hand := inner - (torch[0] as Vector3)
-	to_hand = (to_hand - d * to_hand.dot(d)).normalized()
-	if r.length() >= need:
+	var a := flat.length_squared()
+	var b := from.dot(flat)
+	var root := b * b - a * (from.length_squared() - need * need)
+	if a < 1e-9 or root < 0.0 or b >= 0.0:
 		return p
-	if r.dot(to_hand) < 0.0:
-		r -= to_hand * r.dot(to_hand)
-	return (torch[0] as Vector3) + along + (r + to_hand * 0.002).normalized() * need
+	var t := (-b - sqrt(root)) / a
+	return inner + ray * clampf(t, 0.0, 1.0)
 
 # The posed skin of the wrist and the palm, three corners per triangle, in the skeleton's space.
 static func _skin_faces(skel: Skeleton3D, mi: MeshInstance3D) -> PackedVector3Array:
@@ -210,7 +212,13 @@ static func _mesh(all: Array) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for piece: Array in pieces(all):
 		for k in 2:
-			for c: Array in [[0, k], [1, k], [1, k + 1], [0, k], [1, k + 1], [0, k + 1]]:
+			var a: Array = piece[0]["p"]
+			var b: Array = piece[1]["p"]
+			var corners := [[0, k], [1, k], [1, k + 1], [0, k], [1, k + 1], [0, k + 1]]
+			# The front faces outwards (Godot: clockwise): a double-sided material turns the normal of a back face round, it would go black.
+			if ((b[k + 1] as Vector3) - a[k]).cross((b[k] as Vector3) - a[k]).dot(piece[0]["out"]) < 0.0:
+				corners.reverse()
+			for c: Array in corners:
 				var col: Dictionary = piece[c[0]]
 				var edge: Vector3 = ((col["p"][2] as Vector3) - col["p"][0]).normalized()
 				st.set_normal(((col["out"] as Vector3) + edge * (float(c[1]) - 1.0) * 0.7).normalized())

@@ -1,16 +1,17 @@
 # Paints the sheet of the rag on the hurt hand (#773): the whole rag in one picture, laid out by where each spot sits on the hand
 # (so one dark patch runs across several turns), never a repeating tile.
 #   godot --headless --path godot -s res://tools/bake_rag.gd ; then --import
+# (test/rag_test.gd paints it again and compares).
 # Hard pixels, only palette colours, nothing mixed, no red (dirt and grease, not blood). Seeded: the same picture every time.
 extends SceneTree
 
 const Rag := preload("res://scripts/fp_rag.gd")
 const FpArms := preload("res://scripts/fp_arms.gd")
 # Dark to light.
-const TONES: Array[Color] = [Palette.SOOT, Palette.PLASTER_GROOVE, Palette.WOOD_DARK, Palette.WOOD, Palette.DIRT, Palette.WOOL_DARK, Palette.SILICATE_DARK, Palette.SILICATE]
+const TONES: Array[Color] = [Palette.SOOT, Palette.PLASTER_GROOVE, Palette.WOOD_DARK, Palette.DIRT, Palette.SILICATE_DARK, Palette.SILICATE, Palette.SILICATE_LIGHT]
 const STAIN: Array[Color] = [Palette.NEAR_BLACK, Palette.MUD, Palette.SOOT, Palette.PLASTER_GROOVE]
 
-var _n := FastNoiseLite.new()
+static var _n := FastNoiseLite.new()
 
 func _initialize() -> void:
 	_run()
@@ -29,10 +30,10 @@ func _run() -> void:
 	print("BAKE_RAG OK: %d colours" % seen.size())
 	quit()
 
-func _noise(p: Vector3, mm: float, off: float) -> float:
+static func _noise(p: Vector3, mm: float, off: float) -> float:
 	return clampf(0.5 + 0.7 * _n.get_noise_3dv(p * 1000.0 / mm + Vector3.ONE * off), 0.0, 1.0)
 
-func paint(all: Array) -> Image:
+static func paint(all: Array) -> Image:
 	_n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_n.seed = 773
 	_n.frequency = 1.0
@@ -57,7 +58,7 @@ func paint(all: Array) -> Image:
 	return img
 
 # Is the edge of a later turn lying right beside this spot? It throws a thin shadow.
-func _under(main: Array, p: Vector3, s: float) -> bool:
+static func _under(main: Array, p: Vector3, s: float) -> bool:
 	for i in main.size() - 1:
 		if float(main[i]["px"]) < s + 120.0:
 			continue
@@ -66,12 +67,12 @@ func _under(main: Array, p: Vector3, s: float) -> bool:
 				return true
 	return false
 
-func _pixel(p: Vector3, s: float, v: float, x: int, y: int, patches: Array, under: bool, tail: bool, rng: RandomNumberGenerator) -> Color:
+static func _pixel(p: Vector3, s: float, v: float, x: int, y: int, patches: Array, under: bool, tail: bool, rng: RandomNumberGenerator) -> Color:
 	var from_edge := minf(v, 1.0 - v) * Rag.STRIP_PX
 	var torn := _noise(Vector3(s, signf(v - 0.5) * 40.0, 0.0) * 0.001, 5.0, 3.0) * 4.0 - 0.9
 	if from_edge < torn and rng.randf() > 0.12:   # the odd thread stays
 		return Color(Palette.DIRT, 0.0)
-	var q := 4.3 + (_noise(p, 24.0, 0.0) - 0.5) * 3.4 + (_noise(p, 5.0, 9.0) - 0.5) * 1.6
+	var q := 4.1 + (_noise(p, 24.0, 0.0) - 0.5) * 3.4 + (_noise(p, 5.0, 9.0) - 0.5) * 1.6
 	# folds along the strip, wandering across it: a dark line with a light ridge beside it
 	for f in 3:
 		var at := 0.2 + 0.3 * f + (_noise(Vector3(s, f * 50.0, 0.0) * 0.001, 38.0, 20.0) - 0.5) * 0.5

@@ -19,6 +19,8 @@ func _run() -> void:
 	var scene := (load("res://scenes/places/%s.tscn" % a[1]) as PackedScene).instantiate()
 	root.add_child(scene)
 	current_scene = scene
+	if scene.has_node("Guards"):
+		scene.get_node("Guards").queue_free()   # nobody walks up to you in the middle of the pictures
 	var player := scene.get_node("Player") as Node3D
 	player.set_process_input(false)   # the real mouse must not turn the camera
 	for arg in a:
