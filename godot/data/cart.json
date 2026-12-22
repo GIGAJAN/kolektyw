@@ -1,0 +1,21 @@
+{
+  "CART": {
+    "_comment": "The scrap cart (#850, scripts/scrap_cart.gd). Speeds m/s, kg, metres, degrees. Walking is 4.0: the cart is slower, more so when loaded.",
+    "pushSpeed": 2.4,
+    "fullSpeed": 1.6,
+    "accel": 4.0,
+    "capacityKg": 60,
+    "grabM": 2.2,
+    "loadReachM": 2.5,
+    "turnRateDeg": 80,
+    "maxTurnLeadDeg": 45,
+    "maxStepM": 0.05,
+    "maxSlopeDeg": 8,
+    "exitRadiusM": 6,
+    "netPosesPerSecond": 10
+  },
+  "PLACES": {
+    "_comment": "Where the cart stands at the start of a raid, by the vehicle. yawDeg 0 = the bed points to -z.",
+    "depot": { "pos": [33.2, 0.0, 38.2], "yawDeg": 90 }
+  }
+}

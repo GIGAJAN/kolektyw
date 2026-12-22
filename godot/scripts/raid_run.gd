@@ -30,6 +30,7 @@ const NightGate := preload("res://scripts/night_gate.gd")
 const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 const Knockout := preload("res://scripts/knockout.gd")
 const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
+const ScrapCart := preload("res://scripts/scrap_cart.gd")
 var _gs: Node
 var dawn_deadline := -1.0   # abs game minutes (night_gate.gd) when this night-only raid must be over; -1 = none
 var _dawn_warned := false
@@ -148,6 +149,7 @@ func leave_clean() -> bool:
 		return false
 	_leaving = true
 	running = false
+	_end_cart(true)  # a cart standing at the exit: its load comes home with the bag (#850)
 	_set_pending_note(brought_text((_gs.state["bag"] as Array).size(), _gs.bag_weight()))
 	return _net_finish("clean")
 
@@ -160,6 +162,7 @@ func time_up(reason := "time") -> void:
 		return  # a door fade is already running; the bag is kept
 	_leaving = true
 	running = false
+	_end_cart(false)
 	var lost := lose_share(_gs, float(GameData.load_data("raid")["RAID"]["failDropShare"]))
 	var head := "Świt. Musiałeś uciekać" if reason == "dawn" else "Czas minął"
 	var text := "%s. Na szczęście nic nie niosłeś." % head if lost.is_empty() \
@@ -167,6 +170,18 @@ func time_up(reason := "time") -> void:
 	_set_pending_note(text)
 	if places != null and not _net_finish("time"):
 		places.go("cellar")
+
+# The raid is over: the cart pays out (clean exit, cart at the exit) or does not; next raid it is back by the vehicle.
+func _end_cart(collect: bool) -> void:
+	var cart := ScrapCart.of(self)
+	if cart != null:
+		cart.finish_raid(vehicle_position, collect)
+
+func _lose_cart() -> void:
+	var cart := ScrapCart.of(self)
+	if cart != null:
+		cart.lose_load()
+		cart.finish_raid(vehicle_position, false)
 
 # A guard cuffed you (guard_brain.gd, #241): the raid goes on. Everything in the bag is taken into the guards' crate of this
 # place (cuff_props.gd; a place without one: it is just gone) and you stay cuffed until you pick the lock.
@@ -177,6 +192,9 @@ func cuffed(player: Node) -> void:
 	var taken := CuffPropsScript.confiscate(_gs, "" if crate == null else String(crate.get("place_id")))
 	if crate != null:
 		crate.call("refresh")
+	var cart := ScrapCart.of(self)
+	if cart != null:
+		cart.lose_load()  # caught: what was on the cart is gone (#850)
 	var cuffs: Node = null if player == null else player.get_node_or_null("Cuffs")
 	if cuffs != null:
 		cuffs.call("put_on")
@@ -192,6 +210,7 @@ func caught() -> void:
 		return  # a door fade is already running; the bag is kept
 	_leaving = true
 	running = false
+	_lose_cart()
 	var lost := lose_share(_gs, float(GameData.load_data("raid")["RAID"]["failDropShare"]))
 	var text := "Złapali cię. Na szczęście nic nie niosłeś." if lost.is_empty() \
 		else "Złapali cię. Zabrali ci: %s" % names_text(lost)
@@ -209,6 +228,7 @@ func knocked_out(player: Node3D) -> void:
 		return  # a door fade is already running; the bag is kept
 	_leaving = true
 	running = false
+	_lose_cart()
 	var lost := _leave_behind(player)
 	_gs.state["place"] = "cellar"  # quitting during the fade must not put you back in the raid
 	_gs.save_game()
