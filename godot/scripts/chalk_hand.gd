@@ -35,7 +35,7 @@ static func width(text: String, gap := GAP) -> float:
 # Returns the box the chalk takes.
 static func write(img: Image, text: String, at: Vector2, rnd_seed: int, slope := 0.0, max_w := 0.0) -> Rect2:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = rnd_seed * 131 + text.hash() % 9973
+	rng.seed = rnd_seed * 131   # not from the words: a clock may change its last digit and the rest must stand still
 	var gap := GAP
 	if max_w > 0.0 and width(text) > max_w and text.length() > 1:
 		gap = maxf(-7.0, GAP - (width(text) - max_w) / (text.length() - 1))

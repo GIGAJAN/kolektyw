@@ -10,10 +10,24 @@
     "keepSeconds": 7.0
   },
   "LINE": {"top": 42},
+  "WAIT": {
+    "_comment": "The wall you wait at (#954, chalk_wait.gd). x, y = pixels of the small picture from its middle, drawn for one 640 x 360; nameWidth = names are squeezed to this; wordGap = from the end of a name to the word about him; homeUp = the last line, up from the bottom edge.",
+    "title": {"x": -262, "y": -138, "slope": -0.012},
+    "names": [{"x": -236, "y": -76, "slope": 0.014}, {"x": -222, "y": -12, "slope": -0.018}, {"x": -240, "y": 48, "slope": 0.01}],
+    "nameWidth": 300,
+    "wordGap": 46,
+    "clock": {"x": -90, "y": 104, "slope": -0.02},
+    "left": "zostało ok. %s",
+    "homeUp": 26
+  },
   "WORDS": {
     "ask": "Jedziemy na:",
     "place": "%s?",
     "keys": "[T] tak   [N] nie   · %d s",
-    "answered": "Czekamy na kolegów   · %d s"
+    "answered": "Czekamy na kolegów   · %d s",
+    "clean": "wrócił",
+    "caught": "złapany",
+    "time": "nie zdążył",
+    "gone": "wyszedł"
   }
 }

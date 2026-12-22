@@ -82,11 +82,48 @@ func _run() -> void:
 		board.set("_keep", 0.01)
 		await create_timer(0.1).timeout
 		_check(board.written == "" and _picture(board) != asked, "the wall was not wiped")
+	await _wall()
 	if _fails.is_empty():
 		print("CHALK OK")
 	else:
 		print("CHALK FAIL: " + "; ".join(_fails.slice(0, 8)))
 	quit(0 if _fails.is_empty() else 1)
+
+# The wall you wait at (#954): fits every picture shape, the longest name and word stay on it, only a change is drawn.
+func _wall() -> void:
+	var wall: Node = load("res://scripts/chalk_wait.gd").new()
+	root.add_child(wall)
+	var ola := [{"name": "Ola", "state": "inside"}]
+	wall.say("Czekasz na kolegów", ola, "3:12", "Razem.")
+	_check(wall.written == "Czekasz na kolegów\nOla inside\n3:12", "wrong words on the wall: " + wall.written)
+	var pictures := {wall.shown.get_data(): "inside"}
+	for state: String in ["clean", "caught", "time", "gone"]:
+		ola[0]["state"] = state
+		wall.say("Czekasz na kolegów", ola, "3:12", "Razem.")
+		_check(not pictures.has(wall.shown.get_data()), "%s looks like %s" % [state, pictures.get(wall.shown.get_data(), "")])
+		pictures[wall.shown.get_data()] = state
+	var before: Image = wall.shown
+	wall.say("Czekasz na kolegów", ola, "3:12", "Razem.")
+	_check(wall.shown == before, "drawn again though nothing changed")
+	for win: Vector2 in [Vector2(1280, 720), Vector2(1920, 1080), Vector2(1024, 768), Vector2(2560, 1080), Vector2(1280, 1024)]:
+		wall.fit(win, true)
+		wall.set("_names_of", "")
+		var friends := []
+		for n: String in ["WWWWWWWWWWWWWW", "Zdzisław Żółć", "ŻŻŻŻŻŻŻŻŻŻŻŻŻŻ"]:
+			friends.append({"name": n, "state": ["caught", "time", "clean"][friends.size()]})
+		wall.say("Czekasz na kolegów", friends, "12:34", "Gdy wszyscy skończą, wrócicie do piwnicy razem.")
+		var view: TextureRect = wall.get("_view")
+		_check(view.position.x <= 0.0 and view.position.y <= 0.0 and (view.position + view.size).x >= wall.pic.x and (view.position + view.size).y >= wall.pic.y, "the wall does not fill %s" % win)
+		# everything that differs from the bare wall is chalk
+		var bare := Hand.picture("wall")
+		var used := Rect2i()
+		for y in range(0, Art.WALL.y, 2):
+			for x in range(0, Art.WALL.x, 2):
+				if bare.get_pixel(x, y) != wall.shown.get_pixel(x, y):
+					used = Rect2i(x, y, 1, 1) if not used.has_area() else used.expand(Vector2i(x, y))
+		var sees := Rect2i(Vector2i(-view.position / (view.size.x / Art.WALL.x)), wall.pic)
+		_check(sees.grow(-3).encloses(used), "chalk leaves a %s picture: %s in %s" % [win, used, sees])
+	wall.queue_free()
 
 static func _picture(board: Node) -> PackedByteArray:
 	return board.picture.get_data()
