@@ -1,6 +1,6 @@
 # The OKT railway guard as a model you can drop anywhere (#534): body, torch with a real SpotLight3D, and
 # poses as code. No movement, no navigation, no AI: a future brain calls only the API below.
-#   play(state)          idle | walk | run | look_around | crouch_look | shine_torch | cuff
+#   play(state)          idle | walk | run | look_around | crouch_look | shine_torch | cuff | stagger
 #   set_torch(on)        beam and lens glow on / off
 #   look_at_point(p)     head (and the torch beam) follow a world point; the body does not turn. clear_look() lets go
 #   get_state()          the current state name;  speed_scale  scales the walk / run cycle
@@ -156,6 +156,10 @@ func _apply() -> void:
 	_rot(_parts.footR, o.footR, 0.0, 0.0)
 	_rot(_parts.armL, o.armL_x, 0.0, o.armL_z)
 	_rot(_parts.armR, o.armR_x, 0.0, o.armR_z)
+	# A shortened arm reads as a bent one (no elbow); the fist and what is in it keep their size.
+	var arm_len: float = o.armR_len
+	(_parts.armR as Node3D).scale = Vector3(1.0, arm_len, 1.0)
+	(_parts.handR as Node3D).scale = Vector3(1.0, 1.0 / arm_len, 1.0)
 	_rot(_parts.torch, o.torch_tilt, 0.0, 0.0)
 	var hx: float = o.head_x
 	var hy: float = o.head_y
@@ -167,7 +171,7 @@ func _apply() -> void:
 	# Cuffing: the cuffs come out into the right hand, the baton and the belt pair are out of the way.
 	var cuffing := float(_w.cuff) > 0.35
 	(_parts.handCuffs as Node3D).visible = cuffing
-	(_parts.baton as Node3D).visible = not cuffing
+	(_parts.baton as Node3D).visible = not cuffing and float(_w.stagger) <= 0.35   # that hand is on his head
 	if _parts.has("hipCuffs"):
 		(_parts.hipCuffs as Node3D).visible = not cuffing
 

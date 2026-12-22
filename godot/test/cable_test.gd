@@ -5,12 +5,15 @@
 # Prints "CABLE OK" (exit 0) or "CABLE FAIL: <reason>" (exit 1).
 extends SceneTree
 
+const Fixture := preload("res://test/fixtures/testBuilding/fixture.gd")
+
 var _frames := 0
 var _place: Node
 var _gs: Node
 var _stage := 0
 
 func _initialize() -> void:
+	Fixture.register()
 	DirAccess.remove_absolute("user://save.json")
 	var places := root.get_node_or_null("Places")
 	if places != null:

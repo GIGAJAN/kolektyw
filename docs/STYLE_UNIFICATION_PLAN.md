@@ -2,6 +2,8 @@
 
 > Propozycja do dyskusji (2026-12-12). Nic tu nie jest jeszcze zbudowane. Każdy etap = osobne issue i osobny PR.
 
+> **Część o ekranach jest nieaktualna (zastąpiona przez #655, sprzątanie #690).** Ekrany nie są już kartkami ani taśmą, tylko miejscami i przedmiotami w grze z własną czcionką (MOODBOARD, sekcja „🚪 Menus”). Poniższe punkty o menu, „Ekrany i HUD” oraz etap 1 zostają tylko jako historia. Reszta planu (materiały, obiekty, zużycie) obowiązuje.
+
 ## Co to jest „nowy styl”
 Ustaliliśmy go w dwóch miejscach i tego się trzymamy:
 - **Menu w Godocie** (`godot/scripts/menu.gd`, `menu_art.gd`, `menu_sheet.gd`, `menu_scrap.gd`; opis w MOODBOARD, sekcja „🚪 Menus”): kartki podarte, taśma, zardzewiała blacha z szablonowym napisem, krzywo, każda inna, rysowane w kodzie, ostry tekst na brudnym tle.

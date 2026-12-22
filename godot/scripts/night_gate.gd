@@ -54,12 +54,39 @@ static func dawn_deadline(place_id: String, start_abs: float) -> float:
 static func _clk(abs_min: float) -> String:
 	return Clock.time_text(fposmod(abs_min, 1440.0))
 
-# "" when you may go, else a short Polish reason. Judged at ARRIVAL (now + trip), like tripInfo in JS.
+# "" when you may go, else a short Polish reason. A place with "waitAllowed" never refuses: you wait first (#816).
 static func trip_block(place_id: String, gs: Node, trip_minutes: float) -> String:
 	var rule := rule_for(place_id)
-	if rule.is_empty():
+	if rule.is_empty() or bool(rule.get("waitAllowed", false)):
 		return ""
-	var arrive := abs_now(gs) + trip_minutes
+	return _arrival_block(place_id, rule, abs_now(gs) + trip_minutes)
+
+# Minutes to wait before setting off so that you ARRIVE at the opening hour; 0 when arriving now is fine
+# (or waiting is not allowed). Too close to dawn counts as closed, so that waits for the next opening.
+static func wait_minutes(place_id: String, now_abs: float, trip_minutes: float) -> float:
+	var rule := rule_for(place_id)
+	if rule.is_empty() or not bool(rule.get("waitAllowed", false)):
+		return 0.0
+	var arrive := now_abs + trip_minutes
+	if _arrival_block(place_id, rule, arrive) == "":
+		return 0.0
+	var opens := floorf(arrive / 1440.0) * 1440.0 + float(rule["from"])
+	if opens < arrive:
+		opens += 1440.0
+	return opens - arrive + 0.001  # a hair past, so float sums never read 20:59
+
+# The line the map shows instead of a refusal: "" when there is nothing to wait for.
+static func wait_text(place_id: String, gs: Node, trip_minutes: float) -> String:
+	var now := abs_now(gs)
+	var wait := wait_minutes(place_id, now, trip_minutes)
+	if wait <= 0.0:
+		return ""
+	var arrive := now + wait + trip_minutes
+	var tomorrow := "jutra, " if floorf(arrive / 1440.0) > floorf(now / 1440.0) else ""
+	return "Poczekasz do %s%s." % [tomorrow, _clk(arrive)]
+
+# Why arriving at this moment is no good ("" = fine), like tripInfo in JS.
+static func _arrival_block(place_id: String, rule: Dictionary, arrive: float) -> String:
 	var arrive_min := fposmod(arrive, 1440.0)
 	var deadline := dawn_deadline(place_id, arrive)
 	var closes := minf(float(rule["to"]), fposmod(deadline, 1440.0))

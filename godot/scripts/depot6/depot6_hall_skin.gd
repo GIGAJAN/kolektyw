@@ -133,9 +133,9 @@ static func strip_floors() -> Array:
 static func _dress_floor(what: String, d: Dictionary, extra: Dictionary) -> void:
 	_dress(what, d, extra.merged({"rooms": d["rooms"], "room_x": d["room_x"], "room_wear": d["room_wear"]}))
 
-# Which floor a height belongs to. A slab's own edge counts to the floor it carries.
+# Which floor a height belongs to. A slab's own edge (0.2 thick) counts to the floor it carries, what hangs below it to the room under it.
 static func _on_floor(y: float, i: int, floors: Array) -> bool:
-	return (i == 0 or y > float(floors[i]["h0"]) - 0.25) and (i == floors.size() - 1 or y < float(floors[i + 1]["h0"]) - 0.25)
+	return (i == 0 or y > float(floors[i]["h0"]) - 0.2) and (i == floors.size() - 1 or y < float(floors[i + 1]["h0"]) - 0.2)
 
 # Outer walls of the rooms, from inside: they stand in the zone of the halls and run through all floors, so they are cut first.
 static func _strip_shell(zone: Depot6Zone, r: Dictionary) -> void:

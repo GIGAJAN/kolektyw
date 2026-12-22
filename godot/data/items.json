@@ -21,6 +21,21 @@
       "kind": "medicine",
       "weightKg": 0.1
     },
+    "dressing": {
+      "name": "Opatrunek osobisty",
+      "kind": "medicine",
+      "weightKg": 0.2
+    },
+    "splint": {
+      "name": "Łubki",
+      "kind": "medicine",
+      "weightKg": 0.8
+    },
+    "vodka": {
+      "name": "Czekuszka",
+      "kind": "medicine",
+      "weightKg": 0.45
+    },
     "extension_cord": {
       "name": "Przedłużacz",
       "kind": "cable",

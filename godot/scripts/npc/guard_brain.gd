@@ -1,5 +1,6 @@
 # The brain of a railway guard (#539): a child of GuardPatrol that decides what he does about the player.
 # States:  patrol -> suspicious -> check | chase -> search -> return -> patrol       (+ caught: cuffing you -> return)
+#          (+ stagger: a bottle on the head, from any state but caught -> search)
 #   patrol      GuardPatrol walks his beat (the brain only listens and looks).
 #   suspicious  something half-noticed (a shape in the dark, a sound he is not sure of: margin from `suspectMargin` up): he stops,
 #               turns and looks toward it. After `reactionDelay` of it being clearly there: SEEN -> chase, HEARD -> check.
@@ -10,6 +11,10 @@
 #               No sight of you for `giveUpTime`, or `chaseMaxTime` of running -> search.
 #   search      walks to where he saw you last and looks around (body swings `searchPan`) until `memoryTime` since he lost you.
 #   return      walks back to the beat (GuardPatrol.resume_route), a bit jumpy for `alertSeconds` (hears and sees farther).
+#   stagger     a bottle on the head (#758, stagger()): he stops and sways, a hand to his head, and for `seconds` sees, hears and
+#               catches nobody. Then he runs to where the thrower stood at the throw and searches there, jumpy. Not again for
+#               `againAfter` seconds, and in that time a bottle that breaks on him does not call him off the search either.
+#               Numbers: data/guard_brain.json "stagger".
 #   caught      cuffing you (CuffScene). Then your bag is taken (RaidRun.cuffed()), you stay cuffed and the raid goes on, he
 #               says "Spadaj." and goes back to his beat (return). Signal `caught`.
 # PEACE (#241): after a catch no guard and no dog pays THAT player any attention for CUFFED.peaceSeconds (cuffing.json): he is
@@ -33,6 +38,7 @@ signal caught(player: Node)
 
 var guard: GuardPatrol
 var cfg: Dictionary
+var stagger_cfg: Dictionary
 var state := "patrol"
 var age := 0.0                 # seconds since he appeared (arrivalGrace)
 var spot := 0.0                # 0..1: how sure he is he SEES you (fills at reactionDelay x fill_factor)
@@ -81,6 +87,9 @@ var _cuff_player: Node3D
 var _about: Object            # the player the current suspicion / check / search is about (null: a thrown stone and such)
 var _say: Label3D
 var _say_left := 0.0
+var smashed_on_me := Vector3.INF   # where the last bottle broke on him (set by ThrownBottle before it rings out)
+var _stagger_wait := 0.0       # seconds until a bottle can stagger him again
+var _thrown_from := Vector3.ZERO   # where the one who staggered him stood when he threw
 
 ## Gives `g` a brain (a child node named "Brain"). Call after g is in the tree.
 static func attach(g: GuardPatrol) -> GuardBrain:
@@ -97,7 +106,9 @@ func is_authority() -> bool:
 func _ready() -> void:
 	if guard == null:
 		guard = get_parent() as GuardPatrol
-	cfg = (GameData.load_data("guard_brain")["BRAIN"] as Dictionary).duplicate()
+	var data := GameData.load_data("guard_brain")
+	cfg = (data["BRAIN"] as Dictionary).duplicate()
+	stagger_cfg = (data["stagger"] as Dictionary).duplicate()
 	set_physics_process(is_authority())
 	guard.waypoint_reached.connect(_on_waypoint)
 	var beams := guard.model.find_children("*", "SpotLight3D", true, false)
@@ -132,6 +143,7 @@ func tick(dt: float, players: Array) -> void:
 	_sway_t += dt
 	_state_t += dt
 	alert_left = maxf(0.0, alert_left - dt)
+	_stagger_wait = maxf(0.0, _stagger_wait - dt)
 	_tick_peace(dt)
 	_sense_acc += dt
 	if _sense_acc >= float(cfg["senseEvery"]):
@@ -148,6 +160,8 @@ func tick(dt: float, players: Array) -> void:
 			_act_chase(dt)
 		"search":
 			_act_search(dt)
+		"stagger":
+			_act_stagger()
 		"caught":
 			if _cuff != null:
 				_cuff.advance(dt)
@@ -172,7 +186,7 @@ func set_state(s: String) -> void:
 func _sense(sdt: float, players: Array) -> void:
 	_results.clear()
 	best = {}
-	if age < float(cfg["arrivalGrace"]) or state == "caught":
+	if age < float(cfg["arrivalGrace"]) or state == "caught" or state == "stagger":
 		spot = 0.0
 		hear = 0.0
 		return
@@ -410,15 +424,17 @@ func _act_check(dt: float) -> void:
 # A noise that is not the player's footsteps: a thrown stone landing (#323, Throwing.make_noise). `loudness` is 0..1 like the
 # player's noise (1 = a sprint, heard `hearRunning` metres away in the open). Same ear as for the player: loudness over distance,
 # cut by up to two walls, against his threshold (and jumpier while alert). Heard: he goes to look at that spot (check), then back
-# to his beat (the usual check -> return flow). A man who is chasing, cuffing, or just arrived pays no attention.
+# to his beat (the usual check -> return flow). A man who is chasing, cuffing, staggering, or just arrived pays no attention.
 # `source` (optional): where the sound really came from, if that is not where he should go to look (the dog barks at his heel
 # at something far away: he hears the bark at the dog, but walks to what it barks at, #542). Default: `pos` itself.
 # Host only (is_authority). Returns true if he turned to it.
 func hear_point(pos: Vector3, loudness: float, source := Vector3.INF) -> bool:
 	if not is_authority() or guard == null or not guard.is_inside_tree():
 		return false
-	if state == "caught" or state == "chase" or age < float(cfg["arrivalGrace"]):
+	if state == "caught" or state == "chase" or state == "stagger" or age < float(cfg["arrivalGrace"]):
 		return false
+	if _stagger_wait > 0.0 and pos == smashed_on_me:
+		return false   # another bottle on him too soon (#758): it must not pull him off the search. Others hear it.
 	var ears := guard.eye_position()
 	var from := source if source.is_finite() else pos
 	var aim := from + Vector3(0.0, 0.1, 0.0)   # a hair above the floor, so the ray does not end inside it
@@ -478,13 +494,13 @@ func _act_chase(dt: float) -> void:
 	if _lost_t >= float(cfg["giveUpTime"]) or _chase_t >= float(cfg["chaseMaxTime"]):
 		_enter_search()
 
-func _enter_search() -> void:
+func _enter_search(run := false) -> void:
 	set_state("search")
 	_looking = false
 	guard.model.clear_look()
 	_search_left = maxf(float(cfg["searchMinSeconds"]), float(cfg["memoryTime"]) - _lost_t)
 	_phase = "walk"
-	guard.go_to(_last_seen_pos, false)
+	guard.go_to(_last_seen_pos, run)
 
 func _act_search(dt: float) -> void:
 	_search_left -= dt
@@ -506,6 +522,42 @@ func _act_search(dt: float) -> void:
 		_pan(_phase_t, float(cfg["searchPan"]), dt)
 	if _search_left <= 0.0:
 		_go_back(true)
+
+# ---- hit on the head (#758) ----------------------------------------------------------------------------------
+
+## A bottle on his head (ThrownBottle). `thrown_from`: where the thrower stood at the throw; `thrower` may be null. Returns false
+## when it does not stagger him: cuffing somebody, just arrived, or staggered less than `againAfter` seconds ago. Host only.
+func stagger(thrown_from: Vector3, thrower: Object = null) -> bool:
+	if not is_authority() or guard == null or not guard.is_inside_tree():
+		return false
+	if state == "caught" or age < float(cfg["arrivalGrace"]) or _stagger_wait > 0.0:
+		return false
+	_stagger_wait = float(stagger_cfg["againAfter"])
+	_thrown_from = thrown_from
+	_about = thrower
+	for r in _results:   # he notices nobody now: his tick leaves the player's HUD
+		_drop_eye_tick(r["player"] as Node)
+	_results.clear()
+	best = {}
+	spot = 0.0
+	hear = 0.0
+	_end_look()
+	guard.stop()
+	set_state("stagger")
+	guard.model.play("stagger")
+	return true
+
+func _act_stagger() -> void:
+	if _state_t < float(stagger_cfg["seconds"]):
+		return
+	# Somebody else has cuffed the thrower meanwhile: the peace holds for this one too.
+	if _about != null and is_instance_valid(_about) and peace.has(_about.get_instance_id()):
+		_go_back(true)
+		return
+	_last_seen_pos = _thrown_from
+	_lost_t = 0.0
+	alert_left = float(cfg["alertSeconds"])
+	_enter_search(true)
 
 # Back to the beat; `jumpy` = he stays on edge for a while after a real scare.
 func _go_back(jumpy: bool) -> void:
@@ -576,12 +628,17 @@ func leave_alone(p: Node, seconds: float) -> void:
 	var mine := (state == "chase" and _target == p) or (state in ["suspicious", "check", "search"] and _about == p)
 	if mine:
 		_go_back(false)
-	if _eye_owner == get_instance_id():
-		var eye := p.get_node_or_null("StealthEye")
-		if eye != null and eye.has_method("set_tick"):
-			eye.call("set_tick", {})
-			_eye_owner = 0
-			_eye_dist = INF
+	_drop_eye_tick(p)
+
+# Takes this guard's tick off `p`'s eye HUD, if it is his.
+func _drop_eye_tick(p: Node) -> void:
+	if p == null or not is_instance_valid(p) or _eye_owner != get_instance_id():
+		return
+	var eye := p.get_node_or_null("StealthEye")
+	if eye != null and eye.has_method("set_tick"):
+		eye.call("set_tick", {})
+		_eye_owner = 0
+		_eye_dist = INF
 
 func _tick_peace(dt: float) -> void:
 	for id in peace.keys():

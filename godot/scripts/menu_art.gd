@@ -1,7 +1,7 @@
-# Hand-made look of the menu, drawn in code (no image files, no fonts shipped): torn paper, cardboard,
-# rusty plates, masking tape, a stencilled title, tape-measure slider, scratched-in tick boxes.
+# The torn scraps the few old-style pieces still use (#690), drawn in code: torn paper, cardboard, masking tape,
+# a tape-measure bar and marker scribbles.
 # Everything is made of Palette colours, low-res (one texture pixel = PX screen pixels) and dirty on purpose.
-# Used by menu.gd, menu_scrap.gd, menu_sheet.gd. Textures are cached by their parameters.
+# Used by menu_scrap.gd, menu_sheet.gd, ragged_ui.gd, hud_tape.gd, net_raid.gd. Textures are cached by their parameters.
 extends RefCounted
 
 const PX := 2  # one texture pixel = 2 screen pixels: chunky and a bit rough
@@ -10,7 +10,6 @@ const PX := 2  # one texture pixel = 2 screen pixels: chunky and a bit rough
 const KINDS := {
 	"paper": {"amp": 3.5, "jump": 0.07, "smooth": 0.55},
 	"card": {"amp": 3.0, "jump": 0.05, "smooth": 0.5},
-	"plate": {"amp": 1.4, "jump": 0.02, "smooth": 0.25},
 	"tape": {"amp": 0.9, "jump": 0.0, "smooth": 0.25},
 }
 
@@ -22,8 +21,6 @@ static func base_color(kind: String) -> Color:
 			return Palette.PAPER.lerp(Palette.TEXT_PAPER, 0.12)
 		"card":
 			return Palette.STRAW.lerp(Palette.PAPER, 0.4)
-		"plate":
-			return Palette.RUST
 		_:
 			return Palette.PAPER.lerp(Palette.TEXT_PAPER, 0.4)
 
@@ -61,9 +58,6 @@ static func _scrap_images(kind: String, w: int, h: int, seed: int) -> Array:
 	var stain := FastNoiseLite.new()
 	stain.seed = seed + 7
 	stain.frequency = 0.025
-	var streak := FastNoiseLite.new()
-	streak.seed = seed + 11
-	streak.frequency = 0.12
 	var base := base_color(kind)
 	if kind == "tape":
 		base.a = 0.94
@@ -87,15 +81,11 @@ static func _scrap_images(kind: String, w: int, h: int, seed: int) -> Array:
 			var col := WearKit.shade(base, 1.0 + noise.get_noise_2d(x, y) * 0.16)
 			var s := stain.get_noise_2d(x, y)
 			if s > 0.2:
-				col = col.lerp(Palette.FOG_CELLAR if kind == "plate" else Palette.WOOD_DARK, minf(0.7, (s - 0.2) * 1.1))
-			if kind == "plate":  # rust runs down in streaks
-				var st := streak.get_noise_2d(x * 0.3, y * 1.8)
-				if st > 0.25:
-					col = col.lerp(Palette.COPPER.darkened(0.55), minf(0.8, (st - 0.25) * 1.6))
+				col = col.lerp(Palette.WOOD_DARK, minf(0.7, (s - 0.2) * 1.1))
 			if rng.randf() < 0.012:
 				col = col.darkened(0.4)  # a speck of dirt
 			if d < 1.2:
-				col = col.lerp(Palette.TEXT_PAPER, 0.45) if kind != "plate" else col.darkened(0.4)  # torn fibres / bent metal edge
+				col = col.lerp(Palette.TEXT_PAPER, 0.45)  # torn fibres
 			elif kind == "card" and d < 2.6 and (x + y) % 2 == 0:
 				col = col.lerp(Palette.PAPER, 0.3)  # corrugated layer showing at the tear
 			var cx := x if crease_vertical else y
@@ -104,11 +94,6 @@ static func _scrap_images(kind: String, w: int, h: int, seed: int) -> Array:
 			elif cx == crease + 1:
 				col = WearKit.shade(col, 1.1)
 			img.set_pixel(x, y, col)
-	if kind == "plate" and iw >= 20 and ih >= 12:  # four bolts
-		for bp in [Vector2i(4, 4), Vector2i(iw - 5, 4), Vector2i(4, ih - 5), Vector2i(iw - 5, ih - 5)]:
-			if img.get_pixel(bp.x, bp.y).a > 0.0:
-				WearKit.stamp(img, Vector2(bp) + Vector2(0.5, 0.5), 1.7, Palette.ALUMINIUM.darkened(0.5))
-				img.set_pixel(bp.x, bp.y, Palette.ALUMINIUM.darkened(0.15))
 	var wear := Image.create(iw, ih, false, Image.FORMAT_RGBA8)
 	var wn := FastNoiseLite.new()
 	wn.seed = seed + 3
@@ -139,117 +124,9 @@ static func scrap(kind: String, w: int, h: int, seed: int) -> Dictionary:
 	_cache[key] = out
 	return out
 
-# ---- the stencilled title ----
+# ---- bar and pencil lines ----
 
-static func _rect(x0: float, y0: float, x1: float, y1: float) -> PackedVector2Array:
-	return PackedVector2Array([Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)])
-
-static func _poly(pts: Array) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	for p in pts:
-		out.append(Vector2(p[0], p[1]))
-	return out
-
-# Stencil letters on a grid 8 units high: [width, parts]. Gaps between parts are the stencil bridges.
-static func _glyph(ch: String) -> Array:
-	match ch:
-		"Z":
-			return [5.0, [_rect(0, 0, 5, 1.4), _poly([[3.5, 1.7], [5, 1.7], [1.5, 6.3], [0, 6.3]]), _rect(0, 6.6, 5, 8)]]
-		"Ł":
-			return [5.0, [_rect(0, 0, 1.6, 6.3), _rect(0, 6.6, 5, 8), _poly([[-0.5, 4.4], [2.3, 2.8], [2.5, 3.6], [-0.3, 5.2]])]]
-		"O":
-			return [5.0, [_rect(0.5, 0, 4.5, 1.4), _rect(0.5, 6.6, 4.5, 8), _rect(0, 1.7, 1.5, 6.3), _rect(3.5, 1.7, 5, 6.3)]]
-		"M":
-			return [6.6, [_rect(0, 0, 1.5, 8), _rect(5.1, 0, 6.6, 8), _poly([[1.8, 0], [3.0, 0], [4.0, 5.4], [2.7, 5.4]]), _poly([[4.8, 0], [3.6, 0], [2.6, 5.4], [3.9, 5.4]])]]
-		"I":
-			return [1.6, [_rect(0, 0, 1.6, 8)]]
-		"A":
-			return [5.6, [_poly([[0, 8], [1.5, 8], [2.7, 0], [2.0, 0]]), _poly([[2.9, 0], [3.6, 0], [5.6, 8], [4.1, 8]]), _rect(1.6, 5.0, 4.0, 6.2)]]
-		"R":
-			return [5.2, [_rect(0, 0, 1.5, 8), _rect(1.8, 0, 4.2, 1.3), _rect(1.8, 3.4, 4.2, 4.7), _rect(3.7, 1.6, 5.2, 3.1), _poly([[2.4, 5.0], [3.8, 5.0], [5.2, 8], [3.7, 8]])]]
-	return [3.0, []]
-
-# A rusty plate with the word stencilled and sprayed on it: crooked letters, ink bleed, worn paint, drips.
-static func title_plate(text: String, seed: int) -> ImageTexture:
-	var key := "title_%s_%d" % [text, seed]
-	if _cache.has(key):
-		return _cache[key]
-	var u := 5.0  # texture pixels per grid unit
-	var gap := 1.5
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var total := 0.0
-	for ch in text:
-		total += float(_glyph(ch)[0]) + gap
-	var pad := 15
-	var iw := int((total - gap) * u) + pad * 2
-	var ih := int(8.0 * u) + pad * 2 + 6
-	var im := _scrap_images("plate", iw * PX, ih * PX, seed)
-	var img: Image = im[0]
-	var wear: Image = im[1]
-	var mask := PackedByteArray()
-	mask.resize(iw * ih)
-	var cx := float(pad)
-	for ch in text:
-		var g := _glyph(ch)
-		var gw: float = g[0]
-		var rot := rng.randf_range(-0.07, 0.07)  # each letter a little crooked
-		var sc := rng.randf_range(0.95, 1.05)
-		var dy := rng.randf_range(-0.35, 0.35) * u
-		var origin := Vector2(cx, pad + 3.0 + dy)
-		var centre := Vector2(gw * 0.5, 4.0)
-		for part in (g[1] as Array):
-			var pts := PackedVector2Array()
-			for p in (part as PackedVector2Array):
-				pts.append((((p - centre).rotated(rot)) * sc + centre) * u + origin)
-			var lo := Vector2(1e9, 1e9)
-			var hi := Vector2(-1e9, -1e9)
-			for p in pts:
-				lo = lo.min(p)
-				hi = hi.max(p)
-			for y in range(maxi(0, int(lo.y)), mini(ih, int(hi.y) + 1)):
-				for x in range(maxi(0, int(lo.x)), mini(iw, int(hi.x) + 1)):
-					if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), pts):
-						mask[y * iw + x] = 1
-		cx += (gw + gap) * u
-	var wn := FastNoiseLite.new()
-	wn.seed = seed + 5
-	wn.frequency = 0.3
-	for y in ih:  # worn paint: the metal shows through in patches
-		for x in iw:
-			if mask[y * iw + x] == 1 and (wn.get_noise_2d(x, y) > 0.4 or rng.randf() < 0.02):
-				mask[y * iw + x] = 0
-	var paint := Palette.PAPER.lerp(Palette.TEXT_PAPER, 0.55)
-	var drips: Array = []
-	for y in ih:
-		for x in iw:
-			var here := mask[y * iw + x] == 1
-			if here:
-				img.set_pixel(x, y, WearKit.shade(paint, rng.randf_range(0.88, 1.04)))
-				if y + 1 < ih and mask[(y + 1) * iw + x] == 0 and rng.randf() < 0.05:
-					drips.append(Vector2i(x, y))
-			elif img.get_pixel(x, y).a > 0.0:
-				var near := (x > 0 and mask[y * iw + x - 1] == 1) or (x + 1 < iw and mask[y * iw + x + 1] == 1) \
-					or (y > 0 and mask[(y - 1) * iw + x] == 1) or (y + 1 < ih and mask[(y + 1) * iw + x] == 1)
-				if near and rng.randf() < 0.55:
-					img.set_pixel(x, y, img.get_pixel(x, y).lerp(paint, 0.4))  # ink bleeds into the rust
-	for dp in drips:  # spray runs
-		var dl := rng.randi_range(3, 9)
-		for j in dl:
-			var yy: int = dp.y + 1 + j
-			if yy < ih and img.get_pixel(dp.x, yy).a > 0.0:
-				img.set_pixel(dp.x, yy, img.get_pixel(dp.x, yy).lerp(paint, 0.7 - float(j) / dl * 0.6))
-	for y in ih:  # a little of the old plate over the paint again
-		for x in iw:
-			if wear.get_pixel(x, y).a > 0.0 and mask[y * iw + x] == 1:
-				img.set_pixel(x, y, wear.get_pixel(x, y))
-	var out := WearKit.to_texture(img, PX)
-	_cache[key] = out
-	return out
-
-# ---- settings widgets ----
-
-# Slider track: a yellowed tape measure with notches.
+# Bar track: a yellowed tape measure with notches.
 static func tape_measure(w: int, h: int, seed: int) -> ImageTexture:
 	var key := "measure_%d_%d_%d" % [w, h, seed]
 	if _cache.has(key):
@@ -285,7 +162,7 @@ static func tape_measure(w: int, h: int, seed: int) -> ImageTexture:
 	_cache[key] = out
 	return out
 
-# The slider handle: a thick red marker stroke with a blob on top.
+# The marker on the bar: a thick red marker stroke with a blob on top.
 static func slider_mark(h: int, seed: int) -> ImageTexture:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed

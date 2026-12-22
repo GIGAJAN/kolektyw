@@ -46,7 +46,7 @@ func _initialize() -> void:
 	if r.get_data() == before:
 		return _fail("rust/chips/grime/scratches changed nothing")
 	var sheet := RaggedUI.paper_sheet(2)
-	var ui: Array = [sheet, RaggedUI.tape_label("TEST", 3), RaggedUI.plate(120, 40, 4), RaggedUI.tape_measure_bar(0.5), RaggedUI.marker_underline(0, 80, 10)]
+	var ui: Array = [sheet, RaggedUI.tape_label("TEST", 3), RaggedUI.tape_measure_bar(0.5)]
 	for n in ui:
 		if n == null:
 			return _fail("a RaggedUI helper returned null")

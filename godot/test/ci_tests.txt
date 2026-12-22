@@ -27,6 +27,8 @@ res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
 res://test/fall_health_test.gd --fixed-fps 60 | FALL HEALTH OK | all
 res://test/bandage_test.gd --fixed-fps 60 | BANDAGE OK | all
+res://test/splint_test.gd --fixed-fps 60 | SPLINT OK | all
+res://test/vodka_test.gd --fixed-fps 60 | VODKA OK | all
 res://test/knockout_test.gd --fixed-fps 60 | KNOCKOUT OK | all
 res://test/limp_test.gd --fixed-fps 60 | LIMP OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
@@ -50,6 +52,7 @@ res://test/js_ground_test.gd | JS_GROUND OK | all
 res://test/obj_sheets_test.gd | OBJ_SHEETS OK | all
 res://test/foliage_test.gd | FOLIAGE OK | all
 res://test/ps1_gallery_test.gd | PS1_GALLERY OK | all
+res://test/removed_place_test.gd | REMOVED PLACE OK | all
 res://test/bag_test.gd | BAG OK | all
 res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all
@@ -61,10 +64,12 @@ res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
 res://test/phone_test.gd | PHONE OK | all
 res://test/lombard_test.gd | LOMBARD OK | all
+res://test/shop_test.gd | SHOP OK | all
 res://test/news_test.gd | NEWS OK | all
 res://test/heat_test.gd | HEAT OK | all
 res://test/elevator_test.gd | ELEVATOR OK | all
 res://test/raid_test.gd | RAID OK | all
+res://test/raid_watch_test.gd --fixed-fps 60 | RAID WATCH OK | all
 res://test/cuffed_state_test.gd | CUFFED OK | all
 res://test/cuffs_rub_test.gd | CUFFS RUB OK | all
 res://test/market_test.gd | MARKET OK | all
@@ -102,6 +107,7 @@ res://test/depot6_nav_test.gd | DEPOT6 NAV OK | all
 res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all
 res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
+res://test/stagger_test.gd --fixed-fps 60 | STAGGER OK | all
 res://test/cuff_scene_test.gd | CUFF SCENE OK | all
 res://test/guard_model_test.gd | GUARD MODEL OK | all
 res://test/guard_merge.gd | GUARD MERGE OK | all
@@ -131,5 +137,7 @@ res://test/depot6_hall_skin_test.gd | DEPOT6_HALL_SKIN OK | all
 res://test/depot6_room_skin_test.gd | DEPOT6_ROOM_SKIN OK | all
 res://test/depot6_gallery_photo_test.gd | DEPOT6_GALLERY_PHOTO OK | all
 res://test/depot6_surroundings_test.gd | DEPOT6_SURROUNDINGS OK | all
+res://test/depot6_hall_lamp_lights_test.gd | DEPOT6_HALL_LAMP_LIGHTS OK | all
 res://test/retro_pass_test.gd | RETRO_PASS OK | all
 res://test/pause_watch_test.gd | PAUSE WATCH OK | all | lock=net
+res://test/depot6_catenary_test.gd | DEPOT6 CATENARY OK | all

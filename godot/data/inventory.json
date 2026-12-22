@@ -16,6 +16,18 @@
       "shape": "roll",
       "skin": "#b5b1a0"
     },
+    "dressing": {
+      "shape": "pack",
+      "skin": "#6a7466"
+    },
+    "splint": {
+      "shape": "splint",
+      "skin": "#7a7870"
+    },
+    "vodka": {
+      "shape": "flask",
+      "skin": "#7f9590"
+    },
     "extension_cord": {
       "shape": "coil",
       "skin": "#d9792b",
@@ -127,6 +139,18 @@
     "bandage": [
       1,
       1
+    ],
+    "dressing": [
+      1,
+      1
+    ],
+    "splint": [
+      1,
+      3
+    ],
+    "vodka": [
+      1,
+      2
     ],
     "stone": [
       1,

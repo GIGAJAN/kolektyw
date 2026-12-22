@@ -53,6 +53,7 @@ func _run() -> void:
 	var inter: Dictionary = GameData.load_data("depot6/interiors")
 	var lamps_n := 0
 	var dead_n := 0
+	var lit_n := 0  # working lamps of the halls that have them listed by name (#637)
 	for id in HALL_RECT:
 		var recs: Array = b.halls["lamps"].get(id, [])
 		var flick := 0
@@ -60,6 +61,7 @@ func _run() -> void:
 		for rec in recs:
 			lamps_n += 1
 			dead_n += 1 if rec["dead"] else 0
+			lit_n += 1 if not rec["dead"] and (mer["lit"] as Dictionary).has(id) else 0
 			flick += 1 if rec["flicker"] else 0
 			var lr := Rect2(float(rec["x"]) - float(rec["half"]), float(rec["z"]) - float(rec["half"]), 2.0 * float(rec["half"]), 2.0 * float(rec["half"]))
 			if rec["kind"] == "pendant":
@@ -79,7 +81,7 @@ func _run() -> void:
 	if bool(mer.get("on", true)):
 		_check(float(dead_n) / float(maxi(lamps_n, 1)) <= float(mer["dead"]) + 0.12 and dead_n >= 1, "dead lamps %d of %d, data says %.2f" % [dead_n, lamps_n, mer["dead"]])
 	else:
-		_check(dead_n == lamps_n, "hall lamps switched off, yet %d of %d glow" % [lamps_n - dead_n, lamps_n])
+		_check(dead_n + lit_n == lamps_n, "hall lamps switched off, yet %d glow outside the halls of mercury.lit" % (lamps_n - dead_n - lit_n))
 	# the interiors are hidden from far away and shown inside
 	b.cells.update(31.5, 33.0)
 	for id in ["hale", "lakiernia"]:

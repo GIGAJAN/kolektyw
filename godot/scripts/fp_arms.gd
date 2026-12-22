@@ -1,10 +1,10 @@
 # First-person arms from the CC0 pack "PSX First Person Arms" by Drillimpact (props/fp_arms/, see CREDITS.txt there), with OUR diffuse
 # (props/fp_arms/arms_grimy.png, made by tools/make_arms_texture.gd on the pack's UVs). Same interface as fp_hand.gd (our own built-from-code
-# hands, kept as a fallback: player.gd flag USE_PACK_ARMS), plus drop_torch / take_torch / holding.
+# hands, kept as a fallback: player.gd flag USE_PACK_ARMS).
 #   - The pack's rig is used as authored: the "camera" bone is placed at our eyes, the model is turned to face -Z, and its clips drive it.
 #   - RIGHT hand: the pack's "guard_idle" fist, frozen; the whole arm is turned a little about the shoulder so the torch points forward.
-#     The torch is its OWN object (scenes/torch.tscn, a RigidBody3D, scripts/torch.gd): it is held through a BoneAttachment3D on the hand bone,
-#     frozen and without collisions, with its Grip marker lined up with the middle of the curled fingers (the fist closes round the barrel).
+#     The torch is its OWN object (scenes/torch.tscn, scripts/torch.gd): it is held through a BoneAttachment3D on the hand bone,
+#     with its Grip marker lined up with the middle of the curled fingers (the fist closes round the barrel).
 #   - LEFT hand: hidden, except while the pack's "push_L" clip pushes a door.
 # Drawn by player.gd on its own render layer with its own camera (no wall clipping). Local axes: x right, y up, -z forward, eyes at the origin.
 extends Node3D
@@ -38,8 +38,7 @@ var _ap: AnimationPlayer
 var _pose: SkeletonModifier3D
 var _att: BoneAttachment3D
 var _socket: Marker3D                     # on the hand bone: where the torch's Grip marker goes (the palm)
-var _torch: RigidBody3D
-var _holding := true
+var _torch: Node3D
 var print_fit := false             # true: print what the fist measurement found (tools, tests)
 var _hand_bone := -1
 var _cam_bone := -1
@@ -53,6 +52,8 @@ var _pull := 0.0
 var _walk_phase := 0.0
 var _time := 0.0
 var _medicine: MeshInstance3D = null      # what you are applying (#771)
+var _medicine_id := ""
+var _medicine_age := 0.0
 
 func _ready() -> void:
 	_model = (load(MODEL) as PackedScene).instantiate() as Node3D
@@ -87,7 +88,7 @@ func _ready() -> void:
 	_att.add_child(_socket)
 	# The torch body is NOT a child of the moving bone: a frozen (kinematic) rigid body is moved by setting its global transform to the
 	# socket's every frame, which is the reliable way (a physics body under a moving parent can drift).
-	_torch = TORCH_SCENE.instantiate() as RigidBody3D
+	_torch = TORCH_SCENE.instantiate() as Node3D
 	_torch.visible = false
 	add_child(_torch)
 	_ap.play(TORCH_CLIP)
@@ -126,6 +127,8 @@ func hold_medicine(id: String) -> void:
 		_medicine = null
 	if id == "":
 		return
+	_medicine_id = id
+	_medicine_age = 0.0
 	_medicine = _medicine_model(id)
 	add_child(_medicine)
 
@@ -138,40 +141,6 @@ func _medicine_model(id: String) -> MeshInstance3D:
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	m.position = MEDICINE_AT
 	return m
-
-# --- the torch as an object ---------------------------------------------------------------------------------------------------
-
-func holding() -> bool:
-	return _holding
-
-## Let go of the torch: it becomes a normal body in `parent` (the place), at `at`, and falls. Returns it (or null if the hand was empty).
-func drop_torch(parent: Node, at: Transform3D) -> RigidBody3D:
-	if not _holding or not _captured:
-		return null
-	_holding = false
-	remove_child(_torch)
-	parent.add_child(_torch)
-	_torch.global_transform = at
-	_set_layers(_torch, 1, true)          # the main camera sees it again
-	_torch.call("set_held", false)
-	_torch.add_to_group("torch_item")
-	_torch.visible = true
-	return _torch
-
-## Pick a dropped torch up again: it goes back into the fist.
-func take_torch(t: RigidBody3D) -> void:
-	if _holding:
-		return
-	_holding = true
-	_torch.remove_from_group("torch_item")
-	t.get_parent().remove_child(t)
-	_torch = t
-	add_child(_torch)
-	_torch.call("set_held", true)
-	_torch.linear_velocity = Vector3.ZERO
-	_torch.angular_velocity = Vector3.ZERO
-	_torch.global_transform = _socket.global_transform
-	_set_layers(_torch, HANDS_LAYER, false)
 
 func _set_layers(n: Node, layer: int, shadow: bool) -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
@@ -191,7 +160,14 @@ func _process(delta: float) -> void:
 			_ap.play(TORCH_CLIP)
 			_ap.seek(TORCH_TIME, true)
 			_ap.pause()
-	if _medicine != null:  # turned over and over, as if being wound round
+	if _medicine != null and _medicine_id == "splint":  # long slats: held along the leg, worked a little as the rag is tied
+		var tie := sin(_time * 4.0) * 0.012
+		_medicine.transform = Transform3D(Basis(Vector3.RIGHT, 0.45) * Basis(Vector3.UP, 1.15) * Basis(Vector3.RIGHT, tie * 6.0), MEDICINE_AT + Vector3(0.02, tie - 0.03, -0.06))
+	elif _medicine != null and _medicine_id == "vodka":  # held up, then tipped neck first towards your mouth
+		_medicine_age += delta
+		var up := smoothstep(0.2, 1.3, _medicine_age)
+		_medicine.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5 + up * 1.2), MEDICINE_AT + Vector3(0.04, -0.02 + up * 0.07, up * 0.03))
+	elif _medicine != null:  # turned over and over, as if being wound round
 		var wind := Vector3(cos(_time * 5.0), sin(_time * 5.0), 0.0) * 0.018
 		_medicine.transform = Transform3D(Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.BACK, _time * 5.0), MEDICINE_AT + wind)
 	if not _captured and _frame >= 2:
@@ -528,5 +504,5 @@ func _place(_delta: float) -> void:
 	var tilt := deg_to_rad(float(w.get("armsWallTilt", 35.0))) * _pull
 	rb = Basis(Vector3.RIGHT, tilt) * Basis(Vector3.UP, -tilt * 0.4) * rb
 	_model.transform = Transform3D(rb, off - rb * cam)
-	if _holding and _captured:
+	if _captured:
 		_torch.global_transform = _socket.global_transform

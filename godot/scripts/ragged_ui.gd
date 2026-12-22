@@ -1,5 +1,5 @@
-# Raggedy UI pieces any screen can reuse (torn paper, tape label, rusty plate, tape-measure bar, marker underline).
-# Thin wrappers over menu_art.gd / menu_sheet.gd so later screens look like the menu without redoing the drawing.
+# Raggedy UI pieces any screen can reuse (torn paper, tape label, tape-measure bar).
+# Thin wrappers over menu_art.gd / menu_sheet.gd for the pieces not yet moved into the world (#655).
 # Look rules: docs/MOODBOARD.md "Menus", docs/PROP_STYLE_LESSONS.md "Rules for our own props and UI".
 class_name RaggedUI
 extends RefCounted
@@ -32,14 +32,6 @@ static func tape_label(text: String, seed := 1, font_size := 18, font: Font = nu
 	tr.custom_minimum_size = (art["tex"] as ImageTexture).get_size()
 	return tr
 
-# A rusty plate of the given size (draw text or stencil on it).
-static func plate(w: int, h: int, seed := 1) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = MenuArt.scrap("plate", w, h, seed)["tex"]
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	tr.custom_minimum_size = (tr.texture as ImageTexture).get_size()
-	return tr
-
 # Progress bar as a yellowed tape measure with a red marker at value 0..1.
 static func tape_measure_bar(value: float, w := 340, h := 22, seed := 1) -> Control:
 	var track := TextureRect.new()
@@ -52,11 +44,3 @@ static func tape_measure_bar(value: float, w := 340, h := 22, seed := 1) -> Cont
 	mark.position = Vector2(clampf(value, 0.0, 1.0) * (w - mark.texture.get_width()), -5.0)
 	track.add_child(mark)
 	return track
-
-# A hand-drawn red marker underline from x0 to x1 at y (a Line2D, add it to any Control).
-static func marker_underline(x0: float, x1: float, y: float, seed := 1) -> Line2D:
-	var ln := Line2D.new()
-	ln.points = MenuArt.scribble(x0, x1, y, 2, seed)
-	ln.width = 2.0
-	ln.default_color = Palette.WARNING_RED
-	return ln

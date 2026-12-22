@@ -6,7 +6,8 @@ extends RefCounted
 const Sheet := preload("res://scripts/title_stairwell_art.gd").Sheet
 const DIR := "res://materials/bag/"
 const NAMES := ["cloth_in", "cloth_out", "cloth_floor", "ground", "things"]
-const ATLAS := 1024
+const ATLAS := 1024      # width of the things sheet
+const ATLAS_H := 1536    # its height (#785): the square was full
 const PAD := 4  # each part's rim is repeated outwards, so far mipmaps don't pull in the neighbour
 
 # Part of a thing -> [width, height]. Wires: the whole length of the coil runs along the width.
@@ -25,6 +26,9 @@ const PARTS := {
 	"parcel": [96, 96], "bolt": [64, 24], "sausage": [256, 48],
 	"bottle": [160, 128],
 	"gauze": [192, 96], "gauze_end": [64, 64],
+	"ipp": [96, 64], "ipp_side": [96, 20],
+	"slat": [384, 40], "splint_rag": [96, 64],
+	"vodka_glass": [96, 64], "vodka_label": [96, 48],
 }
 
 static var _rects := {}
@@ -45,13 +49,14 @@ static func rect(part: String) -> Rect2:
 			_rects[n] = Rect2(at + Vector2i(PAD, PAD), Vector2i(PARTS[n][0], PARTS[n][1]))
 			at.x += s.x
 	var r: Rect2 = _rects[part]
-	return Rect2(r.position / ATLAS, r.size / ATLAS)
+	var sheet := Vector2(ATLAS, ATLAS_H)
+	return Rect2(r.position / sheet, r.size / sheet)
 
 static func paint(name: String) -> Image:
 	var me: RefCounted = load("res://scripts/bag_sack_art.gd").new()
 	if name != "things":
 		return (me.call("_" + name) as Sheet).image()
-	var img := Image.create(ATLAS, ATLAS, false, Image.FORMAT_RGBA8)
+	var img := Image.create(ATLAS, ATLAS_H, false, Image.FORMAT_RGBA8)
 	img.fill(Palette.SOOT)
 	for n: String in PARTS:
 		rect(n)
@@ -327,6 +332,73 @@ func _p_gauze_end(s: Sheet) -> void:
 		s.disc(32, 32, 28.5 - i * 5.0, Palette.PLASTER.lerp(Palette.PAPER, 0.15 * i))
 	s.disc(32, 32, 6, Palette.SOOT, 0.85)
 	s.grain(0.08)
+
+# Rubberised cloth of the dressing pack: grey-green, creased, rubbed pale on the folds, grime in the seams
+func _rubber(s: Sheet) -> void:
+	var green := Palette.PAINT_GREEN_FADED.lerp(Palette.GUARD_GREEN, 0.4)
+	s.base([green.lerp(Palette.GUARD_GREEN_DARK, 0.45), green, green.lerp(Palette.CONCRETE, 0.25), green], 22)
+	_wrinkles(s, 9)
+	s.dirt(Palette.DIRT, 0.55, 26, 61, 0.62, func(_x: float, _y: float) -> float: return 0.95)
+	_edge(s, Palette.WOOD_DARK, 0.6, 4, 7)
+
+# The top: a red cross almost rubbed away, the smudged lines of an ink stamp under it
+func _p_ipp(s: Sheet) -> void:
+	_rubber(s)
+	var red := Palette.GUARD_RIBBON
+	s.rect(41, 10, 14, 36, red, 0.65)
+	s.rect(30, 21, 11, 14, red, 0.65)
+	s.rect(55, 21, 11, 14, red, 0.65)
+	for i in 24:  # the paint flaked off where fingers and pockets rubbed it
+		s.disc(s.rng.randf_range(28, 68), s.rng.randf_range(8, 48), s.rng.randf_range(0.8, 2.8), Palette.PAINT_GREEN_FADED, 0.6, 0.5)
+	for k: Array in [[30, 51, 36], [36, 56, 22]]:
+		s.rect(k[0], k[1], k[2], 2, Palette.GUARD_COAT, 0.45)
+	s.grain(0.09)
+
+func _p_ipp_side(s: Sheet) -> void:
+	_rubber(s)
+	s.rect(0, 9, s.w, 2, Palette.WOOD_DARK, 0.7)  # the welded seam
+	s.grain(0.09)
+
+# A splint's slat: wood weathered grey, long grain, a knot, dirty worn ends
+func _p_slat(s: Sheet) -> void:
+	s.base([Palette.FENCE_GREY, Palette.MORTAR_GREY, Palette.FENCE_GREY.lerp(Palette.PLASTER, 0.3), Palette.FENCE_GREY], 40)
+	for i in 26:
+		s.rect(s.rng.randi_range(-40, s.w - 20), s.rng.randi_range(1, s.h - 2), s.rng.randi_range(30, 140), 1, Palette.GUARD_STUBBLE, 0.6)
+	s.disc(s.w * 0.64, s.h * 0.45, 5, Palette.WOOD_DARK, 0.8, 0.4)
+	_edge(s, Palette.WOOD_DARK, 0.65, 6, 9)
+	s.grain(0.1)
+
+# The rag that ties it: old greyed linen with a faded check, creases and grime
+func _p_splint_rag(s: Sheet) -> void:
+	s.base([Palette.PLASTER, Palette.WALLPAPER_LIGHT, Palette.PLASTER.lerp(Palette.CONCRETE, 0.5), Palette.PLASTER], 24)
+	for x in range(8, s.w, 22):
+		s.rect(x, 0, 5, s.h, Palette.GUARD_RIBBON, 0.4)
+	for y in range(10, s.h, 22):
+		s.rect(0, y, s.w, 4, Palette.GUARD_RIBBON, 0.35)
+	_wrinkles(s, 7)
+	s.dirt(Palette.DIRT, 0.6, 22, 17, 0.6, func(_x: float, _y: float) -> float: return 0.95)
+	_edge(s, Palette.DIRT, 0.7, 5, 11)
+	s.grain(0.09)
+
+# A quarter bottle (#786): pale greenish glass with the clear spirit in it, a highlight down one side
+func _p_vodka_glass(s: Sheet) -> void:
+	s.base([Palette.GLASS_BLOCK, Palette.GLASS_BLOCK.lerp(Palette.CONCRETE_LIGHT, 0.35), Palette.GLASS_BLOCK.lerp(Palette.GLASS_DIRTY, 0.45), Palette.GLASS_BLOCK], 20)
+	for x: int in [16, 34, 66]:
+		s.rect(x, 0, 3, s.h, Palette.PAPER.lerp(Palette.GLASS_BLOCK, 0.3), 0.75)
+	s.rect(84, 0, 6, s.h, Palette.GLASS_DIRTY, 0.6)
+	s.dirt(Palette.DIRT, 0.35, 18, 23, 0.68, func(_x: float, _y: float) -> float: return 0.9)
+	s.grain(0.07)
+
+# Its paper label, worn: a red band, smudged print, torn and rubbed edges; the face of it is a quarter round (u 0.25)
+func _p_vodka_label(s: Sheet) -> void:
+	s.base([Palette.PAPER, Palette.PAPER.lerp(Palette.PLASTER, 0.5), Palette.PAPER.lerp(Palette.DIRT, 0.25), Palette.PAPER], 18)
+	s.rect(0, 7, s.w, 9, Palette.GUARD_RIBBON, 0.8)
+	for k: Array in [[8, 22, 34], [12, 28, 24], [15, 36, 18]]:
+		s.rect(k[0], k[1], k[2], 3, Palette.GUARD_COAT, 0.55)
+	for i in 30:  # rubbed off in a pocket
+		s.disc(s.rng.randf() * s.w, s.rng.randf() * s.h, s.rng.randf_range(0.8, 3.0), Palette.PLASTER, 0.65, 0.5)
+	_edge(s, Palette.DIRT, 0.75, 5, 13)
+	s.grain(0.09)
 
 # ---- iron ----
 

@@ -4,12 +4,12 @@
 class_name Depot6Shapes
 extends RefCounted
 
-static var _sets := {}  # set -> piece -> [{mesh, radius, tris, layer}], loaded once, dropped by clear()
+static var _sets := {}  # set -> piece -> [{pos, nrm, uv, idx, material, bounds, radius, layer}], loaded once, dropped by clear()
 
 static func clear() -> void:
 	_sets.clear()
 
-# Stands `piece` in a prop's frame c = {o, uv, vv, fy} (depot6_garage_parts.gd), one mesh per layer.
+# Stands `piece` in a prop's frame c = {o, uv, vv, fy} (depot6_garage_parts.gd). Only records it: merge() draws it.
 static func place(zone: Depot6Zone, set_name: String, piece: String, c: Dictionary) -> void:
 	var o: Vector2 = c["o"]
 	var vv: Vector2 = c["vv"]
@@ -18,9 +18,73 @@ static func place(zone: Depot6Zone, set_name: String, piece: String, c: Dictiona
 		push_error("no piece %s in depot prop set %s" % [piece, set_name])
 		return
 	for m in pieces[piece]:
-		var layer := "" if m["layer"] == "solid" else "_" + String(m["layer"])
-		zone.custom_meshes.append({"mesh": m["mesh"], "pos": Vector3(o.x, float(c["fy"]), o.y), "yaw": atan2(vv.x, vv.y), "radius": m["radius"], "tris": m["tris"],
-			"name": "%s%s_%d_%d" % [piece, layer, roundi(o.x), roundi(o.y)]})  # unique: Godot renames duplicate names
+		zone.shapes.append({"set": set_name, "piece": piece, "layer": m, "pos": Vector3(o.x, float(c["fy"]), o.y), "yaw": atan2(vv.x, vv.y),
+			"id": "%s_%d_%d" % [piece, roundi(o.x), roundi(o.y)]})
+
+# All placements of a zone -> one mesh per (set, layer, cell): they share the picture, so they can share a draw (#809).
+# Cells (streaming.shapeCell metres, 0 = the whole zone) keep a large zone from being drawn whole when one corner is in
+# view. Each placement learns its mesh and its slice of it ("node", "from_v", "verts", "from_i", "corners"), for the tests.
+static func merge(zone: Depot6Zone, parent: Node3D, range_end: float, margin: float, cast_shadow: bool) -> void:
+	var cell := float((zone.cfg.get("streaming", {}) as Dictionary).get("shapeCell", 0.0))
+	var groups := {}  # node name -> placements
+	for p in zone.shapes:
+		var layer := String(p["layer"]["layer"])
+		var pos: Vector3 = p["pos"]
+		var cx := floori(pos.x / cell) if cell > 0.0 else 0
+		var cz := floori(pos.z / cell) if cell > 0.0 else 0
+		var key := "shapes_%s%s_%d_%d" % [p["set"], "" if layer == "solid" else "_" + layer, cx, cz]
+		if not groups.has(key):
+			groups[key] = []
+		(groups[key] as Array).append(p)
+	for key in groups:
+		var list: Array = groups[key]
+		var box := AABB()
+		for i in list.size():
+			var p: Dictionary = list[i]
+			var b: AABB = Transform3D(Basis(Vector3.UP, p["yaw"]), p["pos"]) * (p["layer"]["bounds"] as AABB)
+			box = b if i == 0 else box.merge(b)
+		var centre := box.get_center()
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var ix := PackedInt32Array()
+		var reach := 0.0
+		for p in list:
+			var m: Dictionary = p["layer"]
+			var basis := Basis(Vector3.UP, p["yaw"])  # a pure turn: the winding stays
+			var from_v := v.size()
+			var from_i := ix.size()
+			var src: PackedInt32Array = m["idx"]
+			v.append_array(Transform3D(basis, (p["pos"] as Vector3) - centre) * (m["pos"] as PackedVector3Array))
+			n.append_array(Transform3D(basis, Vector3.ZERO) * (m["nrm"] as PackedVector3Array))
+			uv.append_array(m["uv"])
+			ix.resize(from_i + src.size())
+			for i in src.size():
+				ix[from_i + i] = src[i] + from_v
+			# Far enough that nothing hides sooner than it did alone (measured to its own origin, range + radius).
+			reach = maxf(reach, centre.distance_to(p["pos"]) + float(m["radius"]))
+			p.merge({"node": key, "from_v": from_v, "verts": v.size() - from_v, "from_i": from_i, "corners": src.size()}, true)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = v
+		arrays[Mesh.ARRAY_NORMAL] = n
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		arrays[Mesh.ARRAY_INDEX] = ix
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(0, list[0]["layer"]["material"])
+		var mi := MeshInstance3D.new()
+		mi.name = key
+		mi.mesh = mesh
+		mi.position = centre
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if range_end > 0.0:
+			mi.visibility_range_end = range_end + reach
+			mi.visibility_range_end_margin = margin
+		mi.set_meta("tris", ix.size() / 3)
+		parent.add_child(mi)
+		zone.meshes += 1
+		zone.tris += ix.size() / 3
 
 static func _load(set_name: String) -> Dictionary:
 	if _sets.has(set_name):
@@ -49,19 +113,15 @@ static func _load(set_name: String) -> Dictionary:
 			uv[i] = Vector2(bin.decode_u16(p + 10), bin.decode_u16(p + 12)) / 65535.0
 			radius = maxf(radius, pos[i].length())
 		var from := at + count * 14
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = pos
-		arrays[Mesh.ARRAY_NORMAL] = nrm
-		arrays[Mesh.ARRAY_TEX_UV] = uv
-		arrays[Mesh.ARRAY_INDEX] = bin.slice(from, from + int(m["corners"]) * 4).to_int32_array()
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var layer := String(m["layer"])
-		mesh.surface_set_material(0, load("res://materials/depot6_props/%s%s.tres" % [set_name, "" if layer == "solid" else "_" + layer]))
+		var bounds := AABB(pos[0], Vector3.ZERO)
+		for p in pos:
+			bounds = bounds.expand(p)
 		var piece := String(m["piece"])
 		if not out.has(piece):
 			out[piece] = []
-		(out[piece] as Array).append({"mesh": mesh, "radius": radius, "tris": int(m["corners"]) / 3, "layer": layer})
+		(out[piece] as Array).append({"pos": pos, "nrm": nrm, "uv": uv, "idx": bin.slice(from, from + int(m["corners"]) * 4).to_int32_array(),
+			"material": load("res://materials/depot6_props/%s%s.tres" % [set_name, "" if layer == "solid" else "_" + layer]),
+			"bounds": bounds, "radius": radius, "layer": layer})
 	_sets[set_name] = out
 	return out

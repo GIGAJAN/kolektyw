@@ -1,17 +1,53 @@
 {
-  "_comment": "What lies beyond the fence of depot 6 (#746, scripts/depot6/depot6_surroundings.gd). SAMPLE: the east side only. Metres; x west->east, z south->north. Everything is visual: no colliders, no lights, no shadows. The wood is the sight blocker, so nothing is built behind it except what shows above the tree tops.",
+  "_comment": "What lies beyond the fence of depot 6 (#746, scripts/depot6/depot6_surroundings.gd). All four sides; the east one was the accepted sample. Metres; x west->east, z south->north. Everything is visual: no colliders, no lights, no shadows. The wood is the sight blocker, so nothing is built behind it except what shows above the tree tops.",
   "seed": 746,
-  "side": {
-    "_comment": "edgeX = foot of the first trees (the invisible wall stands at x 100), z0..z1 = how far the wood runs. gaps = clearings cut into it: from edgeX to x1, closed by trees at the far end. The three old tracks of the wagon graveyard (z 98, 108, 122) get no gap: the wood has swallowed them.",
-    "edgeX": 107.0, "z0": -75.0, "z1": 205.0,
-    "gaps": [
-      { "id": "road", "z0": -38.5, "z1": -30.5, "x1": 152.0 },
-      { "id": "line", "z0": -24.0, "z1": 14.5, "x1": 232.0 },
-      { "id": "siding", "z0": 21.5, "z1": 30.5, "x1": 150.0 }
-    ]
+  "sides": {
+    "_comment": "out = direction out of the map [x, z]; every other number of a side is metres along that direction (edge, end, ground) or metres along the side = the world x or z (from, to, at). edge = foot of the first trees, 7 m outside the invisible wall; the rows of two sides cross at each corner, so it is closed. gaps = clearings, from the edge to end, closed by trees at the far end. ground: from = where the ground of the map stops, side to side s0..s1, map = the stretch the ground picture covers. The three old tracks of the wagon graveyard (z 98, 108, 122) get no gap: the wood has swallowed them. tall / swell = height of this wood and how much its tops rise and fall, trim = no bush hangs into a clearing or over a path (off in the east, which was accepted as it is), mix = share of a tree picture on this side (the rest as in forest.kinds).",
+    "east": {
+      "out": [1, 0], "edge": 107.0, "from": -75.0, "to": 205.0, "seed": 0, "tall": 1.0, "swell": 0.0, "mix": {},
+      "gaps": [
+        { "id": "road", "from": -38.5, "to": -30.5, "end": 152.0 },
+        { "id": "line", "from": -24.0, "to": 14.5, "end": 232.0 },
+        { "id": "siding", "from": 21.5, "to": 30.5, "end": 150.0 }
+      ],
+      "ground": { "from": 112.0, "s0": -75.0, "s1": 205.0, "map": [88.0, 154.0] },
+      "roads": [ { "at": -34.5, "w": 5.0, "gap": 0, "from": 97.0 } ],
+      "paths": [],
+      "tracks": [ { "id": "shed2", "at": -19.0, "to": 164.0 }, { "id": "shed1", "at": -13.0, "to": 164.0 }, { "id": "main", "at": 0.0, "to": 164.0 }, { "id": "goods", "at": 9.6, "to": 164.0 }, { "id": "whSiding", "at": 26.0, "to": 146.0 } ]
+    },
+    "north": {
+      "out": [0, 1], "edge": 163.0, "from": -107.0, "to": 107.0, "seed": 11, "trim": true, "tall": 1.0, "swell": 0.1, "mix": { "0": 0.08, "1": 0.07, "2": 0.09, "3": 0.07, "4": 0.05, "9": 0.04, "5": 0.18, "6": 0.17, "7": 0.13, "8": 0.12 },
+      "gaps": [
+        { "id": "north", "from": -64.2, "to": -55.8, "end": 214.0 },
+        { "id": "outer", "from": 28.0, "to": 35.0, "end": 196.0 }
+      ],
+      "ground": { "from": 168.0, "s0": -123.0, "s1": 112.0, "map": [144.0, 210.0] },
+      "roads": [ { "at": -60.0, "w": 6.0, "gap": 0, "from": 156.0 }, { "at": 31.5, "w": 5.0, "gap": 1, "from": 156.0 } ],
+      "paths": [],
+      "tracks": []
+    },
+    "west": {
+      "out": [-1, 0], "edge": 107.0, "from": -47.0, "to": 163.0, "seed": 22, "trim": true, "tall": 1.06, "swell": 0.13, "mix": { "0": 0.21, "1": 0.2, "2": 0.12, "3": 0.19, "4": 0.03, "9": 0.05, "5": 0.06, "6": 0.05, "7": 0.05, "8": 0.04 },
+      "gaps": [ { "id": "line", "from": -6.5, "to": 5.5, "end": 226.0 } ],
+      "ground": { "from": 112.0, "s0": -52.0, "s1": 168.0, "map": [88.0, 154.0] },
+      "roads": [],
+      "paths": [ { "at": 60.0, "w": 1.2, "from": 99.0, "to": 119.0 } ],
+      "tracks": [ { "id": "main", "at": 0.0, "to": 164.0 } ]
+    },
+    "south": {
+      "out": [0, -1], "edge": 47.0, "from": -107.0, "to": 107.0, "seed": 38, "trim": true, "tall": 0.95, "swell": 0.1, "mix": { "0": 0.12, "1": 0.1, "2": 0.17, "3": 0.08, "4": 0.1, "9": 0.09, "5": 0.09, "6": 0.09, "7": 0.1, "8": 0.06 },
+      "gaps": [
+        { "id": "stationW", "from": -26.2, "to": -18.8, "end": 82.0 },
+        { "id": "stationE", "from": 18.4, "to": 26.6, "end": 104.0 }
+      ],
+      "ground": { "from": 52.0, "s0": -123.0, "s1": 112.0, "map": [28.0, 94.0] },
+      "roads": [ { "at": -22.5, "w": 5.0, "gap": 0, "from": 40.0 }, { "at": 22.5, "w": 5.0, "gap": 1, "from": 40.0 } ],
+      "paths": [],
+      "tracks": []
+    }
   },
-  "ground": { "x0": 112.0, "deep": 16.0, "mapX0": 88.0, "mapX1": 154.0, "roadZ": -34.5, "roadW": 5.0, "roadFrom": 97.0, "roadTop": 0.05 },
-  "tracks": { "from": 112.0, "sleepersTo": 146.0, "to": { "line": 164.0, "siding": 146.0 }, "z": { "line": [-19.0, -13.0, 0.0, 9.6], "siding": [26.0] }, "ids": { "-19": "shed2", "-13": "shed1", "0": "main", "9.6": "goods", "26": "whSiding" } },
+  "ground": { "deep": 16.0, "roadTop": 0.05, "pathStrip": 3.4 },
+  "tracks": { "sleepers": 34.0 },
   "forest": {
     "_comment": "rows: d = metres behind the edge, step = metres between trees, cross = two crossed cards. kinds: tile = picture 0..9 on the sheet, share = how often, h = height of the card (m). thicket = the closed dark wood behind the rows, brush = the undergrowth in front.",
     "rows": [ { "d": 0.5, "step": 5.2, "cross": true }, { "d": 5.0, "step": 4.6, "cross": false }, { "d": 9.5, "step": 4.4, "cross": false } ],
@@ -25,11 +61,18 @@
     "brush": { "d": -0.8, "w": [5, 9], "step": 3.6, "h": [2.2, 4.4], "share": 0.3 }
   },
   "above": {
-    "_comment": "What shows over the tree tops. The pylon line runs through at[], arms turned by yaw. far = the painted tree line on the horizon: an arc of radius r round c.",
-    "chimney": { "at": [335, -34], "h": 92, "r0": 4.2, "r1": 2.7, "haze": 0.12, "lamp": 3.0 },
-    "pylons": { "at": [[235, -210], [210, -128], [185, -46], [160, 36], [135, 118], [110, 200]], "h": 44, "w": 22, "yaw": 0.9, "sag": 6.0, "haze": 0.05 },
+    "_comment": "What shows over the tree tops. Each pylon line runs through at[], arms turned by yaw. far = the painted tree line on the horizon: an arc of radius r round c.",
+    "_round": "round towers: rings = [radius, height] from the ground up. The chimney stands in the east, the water tower of the settlement in the north.",
+    "round": [
+      { "id": "chimney", "at": [335, -34], "rings": [[4.2, 0], [3.825, 23], [3.45, 46], [3.075, 69], [2.7, 92]], "haze": 0.12, "lamp": 3.0 },
+      { "id": "waterTower", "at": [-14, 262], "rings": [[3.0, 0], [2.7, 32], [6.6, 38], [6.9, 46], [6.2, 47.2], [0.9, 50]], "haze": 0.1, "lamp": 0.0 }
+    ],
+    "pylons": [
+      { "at": [[235, -210], [210, -128], [185, -46], [160, 36], [135, 118], [110, 200]], "h": 44, "w": 22, "yaw": 0.9, "sag": 6.0, "haze": 0.05 },
+      { "at": [[-128, -215], [-150, -140], [-168, -66], [-190, 12], [-206, 84], [-229, 160], [-247, 236]], "h": 54, "w": 19, "yaw": 0.25, "sag": 5.5, "haze": 0.09 }
+    ],
     "far": { "c": [100, 50], "r": 430, "from": -80, "to": 80, "w": 96, "h": 34, "y": -6, "haze": 0.4, "lights": [[-31, 13], [-12, 11], [-10.8, 12.5], [17, 12], [42, 13]] }
   },
-  "shader": { "cut": 0.4, "fog_most": 0.9, "tone_spread": 0.6, "patch_m": 23.0, "dry_most": 0.5, "foot_m": 5.0, "foot_dark": 0.4 },
+  "shader": { "cut": 0.4, "fog_most": 0.9, "tone_spread": 0.6, "patch_m": 23.0, "dry_most": 0.5, "foot_m": 5.0, "foot_dark": 0.4, "fallback_light": 0.8 },
   "colors": { "dry_color": "LOCUST_POD" }
 }

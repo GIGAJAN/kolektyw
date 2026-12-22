@@ -4,12 +4,15 @@
 # Prints "MAP OK" (exit 0) or "MAP FAIL: <reason>" (exit 1).
 extends SceneTree
 
+const Fixture := preload("res://test/fixtures/testBuilding/fixture.gd")
+
 const TIMEOUT_MS := 60000  # only a guard against hanging; tests run four at a time (#737)
 var _step := 0
 var _wait := 0
 var _started_ms := 0
 
 func _initialize() -> void:
+	Fixture.register()
 	_started_ms = Time.get_ticks_msec()
 	var cellar := (load("res://scenes/places/cellar.tscn") as PackedScene).instantiate()
 	root.add_child(cellar)
@@ -68,9 +71,13 @@ func _process(_delta: float) -> bool:
 				return _fail("can go to where you are")
 			if not board.call("can_go", "building"):
 				return _fail("cannot go to the boiler room")
-			if board.call("can_go", "depot"):
-				return _fail("can go to the depot by day")
-			# The depot is night-only (#431): move the clock to 21:00 so the trip lands at night.
+			# The depot is night-only (#431), but by day you can still pick it: the map says you will wait (#816).
+			if not board.call("can_go", "depot"):
+				return _fail("cannot pick the depot by day")
+			board.call("_show", "depot")
+			var said: String = board.get("_view").caption.lines[1].text.replace("\n", " ")
+			if not "Poczekasz do 21:00" in said:
+				return _fail("no waiting line for the depot: %s" % said)
 			preload("res://scripts/world_clock.gd").advance(root.get_node("GameState"), 180.0)
 			# Exactly one depot on the map (#667): travel id "depot", scene depot6.
 			var depots: Array = (JSON.parse_string(FileAccess.get_file_as_string("res://data/travel_places.json"))["places"] as Array).filter(

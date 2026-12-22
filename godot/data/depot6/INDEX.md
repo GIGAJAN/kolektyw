@@ -102,6 +102,29 @@ BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L68 · ROOMS@948 L7 · TA
 - wegiel · L132 · oldObj/skład węgla · x -3…7 · z 66…76
 - wieza · L865 · oldObj/wieża ciśnień · x -52.5…-47.5 · z -19.5…-14.5
 
+## catenary.json (47 lines)
+_comment@1 "Overhead tracti…" · _supportsComment@2 "kind: mast = co…" · supports@3 L18 · _linesComment@23 "The wires, from…" · lines@24 L4 · hang@30 D7
+parts@34 D26 · look@41 D11
+### supports (18)
+- E1 · L14 · mast · x 54 · z -3.1
+- E2 · L15 · mast · x 54 · z 5
+- E3 · L16 · lattice · x 84 · z 4.6
+- E4 · L17 · mast · x 91 · z -3.1
+- E5 · L18 · lattice · x 111 · z -3.1
+- H1 · L21 · wall · x 96 · z -13 · y 6.5 · in lokomotywownia
+- H2 · L22 · wall · x 96 · z -19 · y 6.5 · in lokomotywownia
+- P1 · L12 · portal · x 14 · z -8.5…14
+- P2 · L13 · portal · x 36 · z -4.7…12.2
+- S1 · L19 · mast · x 104 · z -16
+- S2 · L20 · lattice · x 111 · z -16
+- W1 · L5 · lattice · x -111 · z -3.1
+- W2 · L6 · mast · x -96 · z -3.1
+- W3 · L7 · lattice · x -92 · z 4.2
+- W4 · L8 · mast · x -62 · z -3.1
+- W5 · L9 · mast · x -62 · z 5.6
+- W6 · L10 · mast · x -44 · z -3.1
+- W7 · L11 · mast · x -44 · z 8
+
 ## character.json (41 lines)
 _comment@1 "Depot 6 'charac…" · mapResolution@2 0.5 · margin@3 4 · profiles@4 D8 · buildings@14 D18 · indoorKinds@23 L4 · sources@24 L4
 oilAlongTracks@30 D5 · shader@31 D27
@@ -170,8 +193,8 @@ ELEVATED@1 L3 · LADDERS@40 L1 · STAIRS_UP@53 L2
 - stWag1 · L56 · x -84…-78 · z 37.6…39.4 · to 3.8 · in halaWag
 - stWag2 · L68 · x -84…-78 · z 44.6…46.4 · to 3.8 · in halaWag
 
-## halls/halaWag/loot.json (58 lines)
-depot@1 L5
+## halls/halaWag/loot.json (67 lines)
+depot@1 L6
 
 ## halls/kuznia/buildings.json (62 lines)
 ITEMS@1 L2
@@ -253,11 +276,11 @@ ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
 ## halls/warsztaty/loot.json (163 lines)
 depot@1 L17
 
-## interiors.json (618 lines)
-_comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D7 · halls@185 D5 · _parts@610 L5
+## interiors.json (626 lines)
+_comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D8 · halls@193 D5 · _parts@618 L5
 ### halls (2)
-- odlewnia · L190 · x -46…-22 · z 109…140
-- sprez · L466 · x -54…-48 · z 112…118
+- odlewnia · L198 · x -46…-22 · z 109…140
+- sprez · L474 · x -54…-48 · z 112…118
 
 ## lamps.json (52 lines)
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · platform@6 D5 · gatehouse@19 D13 · moon@28 D9 · lamps@34 L15
@@ -294,8 +317,8 @@ ELEVATED@1 L20 · FIRE_WALLS@165 L1 · LADDERS@180 L10 · STAIRS_UP@264 L10 · U
 - zejWar · L368 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L356 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (158 lines)
-depot@1 L29 · _parts@150 L5
+## loot.json (176 lines)
+depot@1 L31 · _parts@168 L5
 
 ## material_allowlist.json (14 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D6
@@ -358,7 +381,7 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (320 lines)
+## shells.json (322 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
 wallColor@32 D16 · wallColorDefault@38 "brick" · roofColor@39 D3 · roofColorDefault@40 "tar" · roof@42 D6 · roofGroups@46 L1 · foundry@52 D17
 roofFlatT@77 0.3 · roofWalk@78 L1 · roofKerb@79 D5 · _roofWalkComment@84 "#607: flat roof…" · saw@85 D14 · gableRise@86 3 · noPilasters@88 L2
@@ -368,8 +391,8 @@ patchColor@154 D2 · patchKinds@155 L2 · patchH@156 0.1 · dockH@158 1.2 · bun
 containerH@164 2.6 · dystrH@165 1.8 · trafo@166 D5 · skip@168 L6 · props@169 L8 · wallKinds@170 L4 · oldModels@171 D9 · zones@183 D8 · cells@194 D5
 cellFloor@198 D5 · _hallFloorComment@199 "Hall floors by …" · hallFloor@200 D3 · _cellsComment@205 "hale = one cell…" · openWalls@206 L3
 _openWallsComment@211 "Shared walls re…" · columns@212 D6 · openRange@213 12 · cellCheckSeconds@214 0.3 · floorH@215 0.1
-_floorHComment@216 "The JS floor wa…" · streaming@218 D7 · ground@228 D5 · fence@236 D23 · tracks@244 D22 · table@260 D12 · levels@271 D10
-bounds@281 D3 · nav@282 D12 · graveyardGrowth@288 D9 · oldParts@306 D4
+_floorHComment@216 "The JS floor wa…" · streaming@218 D9 · ground@230 D5 · fence@238 D23 · tracks@246 D22 · table@262 D12 · levels@273 D10
+bounds@283 D3 · nav@284 D12 · graveyardGrowth@290 D9 · oldParts@308 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8
@@ -405,12 +428,11 @@ styles@23 D2 · walls@53 L3 · faces@137 L12 · floors@283 L2 · counters@307 L2
 - mezz · L856 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
 - store · L734 · x 18.4…24.6 · z 79.4…93.6 · y 0 · in magMat
 
-## surroundings.json (35 lines)
-_comment@1 "What lies beyon…" · seed@2 746 · side@3 D5 · ground@12 D8 · tracks@13 D5 · forest@14 D9 · above@26 D4 · shader@32 D7 · colors@33 D1
-### side (3)
-- line · L9 · x 232 · z -24…14.5
-- road · L8 · x 152 · z -38.5…-30.5
-- siding · L10 · x 150 · z 21.5…30.5
+## surroundings.json (78 lines)
+_comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · tracks@49 D1 · forest@50 D9 · above@62 D5 · shader@75 D8 · colors@76 D1
+### above (2)
+- chimney · L67 · x 335 · z -34
+- waterTower · L68 · x -14 · z 262
 
 ## tile_allowlist.json (18 lines)
 _comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D12

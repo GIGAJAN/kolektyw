@@ -8,7 +8,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const KINDS := ["drum", "bench", "shelf", "wheelset", "bogie", "jack", "trestle", "sandbox", "trolley", "compressor", "cart", "stepladder", "pallet", "bottle", "cans", "heap", "hose", "pool"]
 const MAX_COLOURS := 24
 const TRACKS := [35.0, 42.0, 49.0, 60.5, 67.5]  # z; the rolling stock and the wires over them have their own tests
-const NOT_PROPS := ["b8662e"]  # copper of the VL10's motor on its stand: belongs to the locomotive (vl10.json)
+const NOT_PROPS := ["b8662e", "7a8785"]  # copper of the VL10's motor on its stand: belongs to the locomotive (vl10.json); lit glass of the working mercury lamps (#637): it glows, so no picture on it
 const HALLS := [Rect2(-87.5, 31.9, 53.0, 20.0), Rect2(-87.5, 57.6, 53.0, 15.3)]  # wagon hall, loco hall (x, z)
 
 var _fails: Array[String] = []

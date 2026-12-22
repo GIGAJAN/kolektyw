@@ -1,5 +1,6 @@
-# The old wall phone in the cellar (port of src/cellar/phone.js, #433): look at it, press E, a small sheet offers three
-# calls: Skup (the scrapyard screen), Lombard (the pawnshop screen), Garaż (a hook for the vehicle screen, see phone_calls.gd).
+# The old wall phone in the cellar (port of src/cellar/phone.js, #433): look at it, press E, a small sheet offers the
+# calls: Skup (the scrapyard screen), Lombard (the pawnshop screen), Garaż (a hook for the vehicle screen), Felczerka (she
+# mends your legs and arms for money, #788; see phone_calls.gd), Kiosk (shop_panel.gd).
 # Replaces the "Skup złomu" pin of the wall map. Baked by tools/bake_place.gd (place_setup.json "stations" -> "phone").
 # Model: shelf, bakelite body, cream dial, handset on the cradle (boxes and cylinders, moodboard colours).
 extends Node3D
@@ -9,6 +10,7 @@ const PhoneScreen := preload("res://scripts/phone_screen.gd")
 const ScrapyardScript := preload("res://scripts/scrapyard_panel.gd")
 const LombardScript := preload("res://scripts/lombard_panel.gd")
 const GaragePanel := preload("res://scripts/garage_panel.gd")  # vehicles (#434)
+const ShopScript := preload("res://scripts/shop_panel.gd")  # the kiosk (#760)
 
 @export var phone_centre := Vector3(3.84, 1.35, 0.55)  # right wall, a few steps from the door (JS X, Y, Z)
 @export var max_distance := 2.6
@@ -16,6 +18,7 @@ const GaragePanel := preload("res://scripts/garage_panel.gd")  # vehicles (#434)
 var screen: Node
 var scrapyard: Node
 var lombard: Node
+var shop: Node
 var _ring: AudioStreamPlayer
 
 func _ready() -> void:
@@ -32,6 +35,7 @@ func _ready() -> void:
 	screen = PhoneScreen.new()
 	screen.name = "PhoneScreen"
 	screen.picked.connect(call_number)
+	screen.agreed.connect(agree_feldsher)
 	add_child(screen)
 	scrapyard = ScrapyardScript.new()
 	scrapyard.name = "Scrapyard"
@@ -39,6 +43,9 @@ func _ready() -> void:
 	lombard = LombardScript.new()
 	lombard.name = "Lombard"
 	add_child(lombard)
+	shop = ShopScript.new()
+	shop.name = "Shop"
+	add_child(shop)
 
 func open() -> void:
 	screen.open()
@@ -54,11 +61,48 @@ func call_number(key: String) -> Node:
 		"pawnshop":
 			lombard.open()
 			return lombard
+		"shop":
+			shop.open()
+			return shop
 		"garage":
 			if PhoneCalls.open_garage():  # a handler set elsewhere wins (tests, later multiplayer)
 				return null
 			return GaragePanel.open_in(get_parent())
+		"feldsher":
+			var call := PhoneCalls.feldsher_call(_gs(), _health())
+			screen.open(call["line"], call["offer"])
+			return screen
 	return null
+
+# Your own legs and arms: in a room a guest pays for and heals only himself.
+func _health() -> Node:
+	return get_parent().get_node("Player/Health")
+
+func _gs() -> Node:
+	return get_node("/root/GameState")
+
+func agree_feldsher() -> void:
+	var paid := int(_gs().state["money"])
+	screen.line = PhoneCalls.feldsher_visit(_gs(), _health())
+	screen.offer = 0
+	screen.refill.call_deferred()  # not while the pressed button is still emitting
+	if int(_gs().state["money"]) < paid:
+		_dim()
+
+# A short blackout while she does her work (the clock does not move).
+func _dim() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 45  # over the phone sheet, under the menu (50)
+	var dark := ColorRect.new()
+	dark.color = Palette.FOG_CELLAR
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(dark)
+	add_child(layer)
+	var tween := create_tween()
+	tween.tween_interval(0.5)
+	tween.tween_property(dark, "color:a", 0.0, 0.7)
+	tween.tween_callback(layer.queue_free)
 
 func _play_ring() -> void:
 	if DisplayServer.get_name() == "headless":

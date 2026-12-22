@@ -148,7 +148,7 @@
     }
   },
   "mercury": {
-    "_comment": "Cold mercury-vapour lamps (#466, scripts/depot6/depot6_hall_lamps.gd). pendant: r = shade radius at the rim, h = shade height, gear = gear box on top, bulb = bulb height under the rim. Per hall: pendants hang at `bottom` (rim y) from the roof tie underside `hangTo` on a grid xs x zs, minus `skip`; `flicker` = [x, z] of the stuttering ones; wall = bulkhead lamps {x, z of the wall face, face = the way it looks, y}. dead = share of lamps without glow (picked by a hash of the position). flicker timings in seconds. on = false: every hall lamp is switched off (no glow, no pool, no flicker; #478, the team wants dark halls).",
+    "_comment": "Cold mercury-vapour lamps (#466, scripts/depot6/depot6_hall_lamps.gd). pendant: r = shade radius at the rim, h = shade height, gear = gear box on top, bulb = bulb height under the rim. Per hall: pendants hang at `bottom` (rim y) from the roof tie underside `hangTo` on a grid xs x zs, minus `skip`; `flicker` = [x, z] of the stuttering ones; wall = bulkhead lamps {x, z of the wall face, face = the way it looks, y}. dead = share of lamps without glow (picked by a hash of the position). flicker timings in seconds. on = false: every hall lamp is switched off (no glow, no flicker; #478, the team wants dark halls), except in the halls named in lit (#637): there exactly the listed lamps work (pendants [x, z], wall and wallBig [x, z]: wallBig = the stronger bulkhead that lights an aisle, with shadows), each with a real SpotLight3D, and all the rest are dead. light = those real lights: common = for both kinds, pendant / bulkhead / bulkheadBig = own numbers: energy, range m, angle deg, attenuation, angleAttenuation, tilt = degrees from straight down into the hall, shadow = hard shadows (AT MOST 4 lamps of a hall may have it: each one draws the hall again), fadeBegin/fadeLength m = distance fade, fadeShadow = where the shadow starts to go (same as fadeBegin: a lamp that loses its shadow first would shine through the walkway).",
     "on": false,
     "dead": 0.15,
     "pendant": {
@@ -162,10 +162,18 @@
       "h": 0.22,
       "d": 0.14
     },
-    "pool": {
-      "r": 3.2,
-      "col": "CONCRETE",
-      "col2": "CONCRETE_LIGHT"
+    "lit": {
+      "halaWag": {
+        "pendants": [[-38, 45.5], [-52, 38.5], [-84, 38.5]],
+        "wallBig": [[-70, 51.9]],
+        "wall": [[-57, 51.9]]
+      }
+    },
+    "light": {
+      "common": {"attenuation": 1.0, "angleAttenuation": 0.4, "fadeBegin": 50.0, "fadeLength": 8.0, "fadeShadow": 50.0},
+      "pendant": {"energy": 8.0, "range": 13.0, "angle": 75.0, "shadow": true},
+      "bulkhead": {"energy": 6.0, "range": 4.8, "angle": 45.0, "tilt": 35.0, "shadow": false},
+      "bulkheadBig": {"energy": 7.0, "range": 9.0, "angle": 65.0, "tilt": 35.0, "shadow": true}
     },
     "flicker": {
       "steady": [
