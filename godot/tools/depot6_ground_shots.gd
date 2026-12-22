@@ -14,9 +14,10 @@ const VIEWS := {
 	"puddle": [Vector3(29.6, 1.7, 31.6), 60.0, -26.0],
 	"border": [Vector3(31.5, 6.0, 40.0), 180.0, -50.0],
 	"top": [Vector3(21.0, 42.0, 45.0), 90.0, -90.0],
+	"fence_in": [Vector3(24.0, 1.7, 41.0), -110.0, -6.0],
 	"fence": [Vector3(30.2, 1.7, 41.0), 70.0, -4.0],
 }
-const TORCH := ["arrival", "east_gate", "fence", "puddle"]
+const TORCH := ["arrival", "east_gate", "fence", "fence_in", "puddle"]
 const FRAMES := 200
 
 var _scene: Node3D

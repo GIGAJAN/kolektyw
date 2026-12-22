@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Bakes the ground pictures of depot 6 (#692), laid on by shaders/ground_wear.gdshader (WHERE each kind lies = the ground map).
+"""Bakes the ground pictures of depot 6 (#692), laid on by shaders/ground_wear.gdshader (WHERE each kind lies = the ground map), and
+the concrete of its fence (fence_<state>.png), laid on by shaders/fence_photo.gdshader.
 
   python godot/tools/bake_photo_ground.py <photo folder> [<preview folder>]     (needs Pillow + numpy)
 
@@ -7,6 +8,7 @@
 this public repo, only the small results.
   own  zntk-09  trodden red sand with boot prints = the relief of trodden earth (its colour is not used)
   own  zntk-01  dead grass along the works road = the straw in the grass
+  own  zntk-08, zntk-09 (clean panel), zntk-13 = the poured concrete of the fence, as on the station platform (bake_photo_station.py)
   own  zntk-08, zntk-13 (through bake_photo_wall.masks) = the big stain shapes and the ragged grain
   CC0  https://polyhaven.com/a/<name> (licence CC0, https://polyhaven.com/license), 1K colour map:
        asphalt_02, tarred_gravel, worn_asphalt, road_damaged (asphalt), cracked_concrete_02, aerial_asphalt_01 (shapes of cracks),
@@ -51,6 +53,15 @@ LAYERS = {
     "cinder":       ["cinder", {"CINDER": 0.75, "SOOT": 0.25}, 0.045, 0.6, ASHES],
     "coal":         ["cinder", {"COAL": 0.7, "FELT_BLACK": 0.3}, 0.026, 0.1, ASHES],
     "puddle":       ["water", {"CAB_GLASS": 0.75, "DITCH_WATER": 0.25}, 0.016, 0.3, WATERS],
+}
+
+# The same poured concrete in seven states: state -> [colour laid over it, how much, extra darkening, contrast]
+FENCE_COLOURS = ("CONCRETE CONCRETE_DARK FENCE_GREY SILICATE SILICATE_DARK MORTAR_GREY MORTAR_DARK CINDER ASPHALT FELT_GREY SOOT TAR MOSS "
+    "GUARD_GREEN GRASS_LIGHT DITCH_WATER DIRT WOOD_DARK GRID_FILLED MUD RUST RUST_BRIGHT BRICK_SOOT WHITEWASH_DARK LOCUST_POD VARNISH").split()
+FENCE = {
+    "clean": [None, 0.0, 1.0, 0.050], "grime1": ["MORTAR_DARK", 0.42, 0.95, 0.045], "grime2": ["SOOT", 0.72, 0.95, 0.040],
+    "damp": ["GRID_FILLED", 0.62, 0.9, 0.045], "moss": ["MOSS", 0.62, 0.8, 0.060], "rust": ["RUST", 0.66, 0.88, 0.055],
+    "bare": ["MORTAR_DARK", 0.55, 0.9, 0.0],
 }
 
 
@@ -136,6 +147,32 @@ def water(root, rng, mud):
     return out
 
 
+def fence(root, rng, pal, gravel, allowed, prev):
+    """The concrete of our own photos, sewn like the ground, in seven states of the same pixels."""
+    raw = P.concrete_field(root, rng, pal, 700, 200, [0, 230, 470, 700])
+    d = sew(rng, [(detail(raw, 26), 1, "crop")], 260, 70, 170)
+    sheet = []
+    for name, (over, amount, dark, contrast) in FENCE.items():
+        base = 0.6 * pal["FENCE_GREY"] + 0.4 * pal["CONCRETE_DARK"]
+        g = np.clip(lum(d), -2.6, 1.9)[..., None]
+        if name == "bare":                                                # the skin has come off: stones and sand
+            a = base * 0.55 + pal["MORTAR_DARK"] * 0.4 + np.clip(lum(gravel), -2, 1.9)[..., None] * 0.07
+        else:
+            a = base if over is None else base * (1 - amount) + pal[over] * amount
+            a = a * dark + (g + (d - lum(d)[..., None]) * 0.4) * contrast
+        if name == "rust":
+            a = a + np.clip(g, 0, 2) * (pal["RUST_BRIGHT"] - pal["RUST"]) * 0.25
+        px, _ = P.cut(a, pal, FENCE_COLOURS)
+        path = os.path.join(B.OUT, "fence_%s.png" % name)
+        Image.fromarray(px).convert("P", palette=Image.ADAPTIVE, colors=32).save(path, optimize=True)
+        got = {tuple(c) for c in np.asarray(Image.open(path).convert("RGB")).reshape(-1, 3).tolist()}
+        print("fence_%-13s colours %2d  outside the palette %d  mean brightness %.0f" % (name, len(got), len(got - allowed), lum(px.astype(float)).mean()))
+        assert len(got) <= B.MAX_COLOURS and got <= allowed
+        sheet.append(px[:256, :256])
+    if prev:
+        Image.fromarray(np.hstack(sheet)).save(os.path.join(prev, "fence_states.png"))
+
+
 def main():
     root, prev = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else ""
     pal = B.read_palette()
@@ -176,6 +213,7 @@ def main():
     wall = V.masks(root)
     m = np.dstack([wall[..., 0], crack_mask(root, rng), wall[..., 2]])
     Image.fromarray((np.clip(m, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(B.OUT, "ground_masks.png"))
+    fence(root, np.random.default_rng(SEED + 1), pal, fields["gravel"], allowed, prev)
     if prev:
         rows = [np.hstack(sheet[i:i + 5]) for i in range(0, 15, 5)]
         Image.fromarray(np.vstack(rows)).save(os.path.join(prev, "ground_layers.png"))
