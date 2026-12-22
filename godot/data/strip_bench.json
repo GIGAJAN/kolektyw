@@ -1,0 +1,11 @@
+{
+  "_comment": "The cable-stripping bench picture (#684, scripts/strip_bench_view.gd). Metres, degrees. Rules of the cut itself live in minigames.json STRIPPING.",
+  "camera": {"pos": [0.0, 0.355, 0.44], "target": [0.0, 0.0, 0.034], "fov": 36.0, "roll": -1.2, "introFrom": [0.1, 0.62, 0.72], "introSeconds": 0.7, "resultFrom": 0.86},
+  "lamp": {"pos": [0.2, 0.62, 0.4], "target": [0.0, 0.0, 0.0], "energy": 2.7, "angle": 25.0, "attenuation": 0.9, "range": 1.8, "flicker": 0.05},
+  "ambient": 0.1,
+  "cable": {"x0": -0.21, "x1": 0.21, "span": 0.038, "bite": 0.05, "coreBase": 0.006, "corePerThickness": 0.00024, "sideWander": 0.004, "lift": 0.0015},
+  "knife": {"yaw": 17.0, "tang": 9.0, "pitch": 3.0, "roll": -11.0, "idlePull": 0.075, "settle": 14.0, "judder": 0.0012},
+  "mouse": {"depthShare": 0.42, "startDepth": 0.2},
+  "curl": {"maxLength": 0.17, "nearRadius": 0.024, "endRadius": 0.009, "thickness": 0.0035},
+  "hint": {"text": "Trzymaj lewy przycisk i prowadź nóż po pasku na kablu. Esc: odłóż.", "size": 0.034, "bottom": 0.035}
+}

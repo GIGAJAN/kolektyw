@@ -18,6 +18,10 @@ Jeden plik `.js` = jeden `.json` (o tej samej nazwie), `src/data/depot6/` trafia
 
 **Wyjątek: `stealth.json` ma ręczne dodatki dla Godota (#526)**: `SURFACES.grass`, sekcje `LAMP` i `SENSE`, klucze `calm*`, `torchBeam`, `offPlaces` w `EYE_HUD`. Ponowny eksport z `src/data/stealth.js` je skasuje, więc po eksporcie trzeba je przywrócić (są w historii gita).
 
+**Wyjątek: `overlap_audit.json` jest pisany ręcznie** (progi i wykluczenia narzędzia `tools/overlap_audit.gd`, które wypisuje przenikające się bryły, #653; każda reguła ma pole `_why`).
+
+**Wyjątek: `stove_fire.json` jest pisany ręcznie** (co widać na piecu podczas palenia kabli, #682: światło, płomienie i żar na beczce na kolejnych etapach, migotanie, stygnięcie; czyta go `scripts/stove_fire.gd`).
+
 ## Funkcje pominięte (trzeba je napisać jako kod w Godocie)
 
 | Plik | Funkcje |

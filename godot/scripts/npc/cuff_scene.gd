@@ -1,7 +1,7 @@
 # The cuffing scene (#241 part 1, port of src/raid/cuffScene.js; numbers: data/cuffing.json).
 # A guard has caught you: your input is locked, the view turns to him, he walks up, leans in, your hands rise into view and
-# the cuffs snap shut with a dry click, the edges darken and the screen fades to black. Only then `finished` fires and the
-# raid ends as before (GuardBrain calls RaidRun.caught()).
+# the cuffs snap shut with a dry click, the edges darken and the screen fades to black. Only then `finished` fires: the bag
+# is taken and you stay cuffed (GuardBrain -> RaidRun.cuffed()), and release() fades back in and hands control back.
 # Runs on the caught player's own machine; no networking yet. Without a player or a camera (headless) only the clock runs.
 # Driven by hand: GuardBrain.tick() calls advance(dt) while he is in the "caught" state.
 class_name CuffScene
@@ -29,6 +29,9 @@ var _pitch0 := 0.0
 var _eye_pos := Vector3.ZERO
 var _arrived := false
 var _sound: AudioStreamPlayer
+var _cam_local := Transform3D.IDENTITY   # how the camera sat on the head, to put it back
+var _releasing := false
+var _release_t := 0.0
 
 static func start(g: GuardPatrol, p: Node3D, parent: Node) -> CuffScene:
 	var s := CuffScene.new()
@@ -43,6 +46,9 @@ func _begin() -> void:
 	k = (GameData.load_data("cuffing")["CUFFING"] as Dictionary).duplicate(true)
 	active = true
 	if player != null and is_instance_valid(player):
+		var cuffs := player.get_node_or_null("Cuffs")
+		if cuffs != null:
+			cuffs.call("grab")   # nothing in your hands from now on, not even the way out
 		# Locked: no walking, no jumping, no mouse look (player.gd stays untouched; these are Godot's own switches).
 		player.set_physics_process(false)
 		player.set_process_input(false)
@@ -51,6 +57,7 @@ func _begin() -> void:
 		camera = player.get_node_or_null("Head/Camera3D") as Camera3D
 		_eye_pos = camera.global_position if camera != null else player.global_position
 		if camera != null:
+			_cam_local = camera.transform
 			var e := camera.global_basis.get_euler(EULER_ORDER_YXZ)
 			_yaw0 = e.y
 			_pitch0 = e.x
@@ -71,7 +78,45 @@ func _begin() -> void:
 		add_child(_sound)
 
 func _exit_tree() -> void:
+	if not _releasing:
+		_unlock()
+
+# The fade back in (after `finished`): control returns at once, the black lifts over `fadeIn` seconds, the node frees itself.
+func release() -> void:
+	if _releasing:
+		return
+	_releasing = true
+	active = false
+	_restore_view()
 	_unlock()
+	if _hands != null:
+		_hands.queue_free()
+		_hands = null
+		_rings = null
+	if overlay == null:
+		queue_free()
+
+# The scene turned the camera alone; the look now goes back into the body (yaw) and the head (pitch).
+func _restore_view() -> void:
+	if camera == null or player == null or not is_instance_valid(player):
+		return
+	var e := camera.global_basis.get_euler(EULER_ORDER_YXZ)
+	var head := camera.get_parent() as Node3D
+	camera.transform = _cam_local
+	player.global_rotation.y = e.y
+	if head != null:
+		head.rotation.x = clampf(e.x, -1.4, 1.4)
+
+func _process(dt: float) -> void:
+	if not _releasing or overlay == null:
+		return
+	_release_t += dt
+	var fade_in := float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["fadeIn"])
+	var left := 1.0 - _span(_release_t, 0.0, fade_in)
+	_fade.color.a = left
+	_vignette.modulate.a = left * float(k["vignette"])
+	if _release_t >= fade_in:
+		queue_free()
 
 func _unlock() -> void:
 	if player != null and is_instance_valid(player) and player.is_inside_tree():
@@ -183,19 +228,29 @@ func _build_overlay() -> void:
 
 # Your two forearms pressed together at the bottom of the view, with the cuff rings (hidden until the snap).
 func _build_hands() -> void:
-	_hands = Node3D.new()
+	var built := build_hands(false)
+	_hands = built[0]
+	_rings = built[1]
 	_hands.visible = false
-	camera.add_child(_hands)
-	_rings = Node3D.new()
 	_rings.visible = false
-	_rings.position = Vector3(0.0, 0.01, -0.1)
+	camera.add_child(_hands)
+
+# The same model for this scene and for the hands you keep seeing while cuffed (cuffs.gd): [hands, rings], rings a child of
+# hands. Grey matte steel, no shine. `lit`: shaded by the night's lights (the lasting view); else flat (the short scene).
+static func build_hands(lit: bool) -> Array:
+	var hands := Node3D.new()
+	hands.name = "CuffedHands"
+	var rings := Node3D.new()
+	rings.name = "Rings"
+	rings.position = Vector3(0.0, 0.01, -0.1)
 	for side in [-1.0, 1.0]:
 		var arm := Node3D.new()
 		arm.position = Vector3(side * 0.05, 0.0, 0.0)
-		arm.rotation = Vector3(-0.25, side * 0.12, 0.0)   # forearms slope up and away, wrists meet in the middle
-		_hands.add_child(arm)
-		_box(arm, Vector3(0.1, 0.1, 0.34), Palette.GUARD_COAT, Vector3(0.0, 0.0, -0.17))   # sleeve
-		_box(arm, Vector3(0.09, 0.09, 0.12), Palette.GUARD_COAT_DARK, Vector3(0.0, 0.0, 0.04))   # fist
+		# forearms slope toward the wrists, which meet in the middle; seen for long (lit) the elbows stand well apart, as your own do
+		arm.rotation = Vector3(-0.25, side * (-0.42 if lit else 0.12), 0.0)
+		hands.add_child(arm)
+		_box(arm, Vector3(0.1, 0.1, 0.34), Palette.GUARD_COAT, Vector3(0.0, 0.0, -0.17), lit)   # sleeve
+		_box(arm, Vector3(0.09, 0.09, 0.12), Palette.GUARD_SKIN_DRIED_SHADE if lit else Palette.GUARD_COAT_DARK, Vector3(0.0, 0.0, 0.04), lit)   # fist
 		var ring := MeshInstance3D.new()
 		var tm := TorusMesh.new()
 		tm.inner_radius = 0.05
@@ -203,26 +258,29 @@ func _build_hands() -> void:
 		tm.rings = 14
 		tm.ring_segments = 6
 		ring.mesh = tm
-		ring.material_override = _flat_mat(Palette.GUARD_CUFF_STEEL)
+		ring.material_override = _flat_mat(Palette.GUARD_CUFF_STEEL, lit)
 		ring.position = Vector3(side * 0.05, 0.0, 0.0)
 		ring.rotation.x = PI / 2.0
-		_rings.add_child(ring)
-	_box(_rings, Vector3(0.06, 0.012, 0.012), Palette.GUARD_CUFF_STEEL, Vector3.ZERO)   # the chain
-	_hands.add_child(_rings)
+		rings.add_child(ring)
+	_box(rings, Vector3(0.06, 0.012, 0.012), Palette.GUARD_CUFF_STEEL, Vector3.ZERO, lit)   # the chain
+	hands.add_child(rings)
+	return [hands, rings]
 
-func _box(parent: Node3D, size: Vector3, c: Color, pos: Vector3) -> void:
+static func _box(parent: Node3D, size: Vector3, c: Color, pos: Vector3, lit: bool) -> void:
 	var m := MeshInstance3D.new()
 	var b := BoxMesh.new()
 	b.size = size
 	m.mesh = b
-	m.material_override = _flat_mat(c)
+	m.material_override = _flat_mat(c, lit)
 	m.position = pos
 	parent.add_child(m)
 
-func _flat_mat(c: Color) -> StandardMaterial3D:
+static func _flat_mat(c: Color, lit: bool) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = c
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.roughness = 1.0
+	mat.metallic_specular = 0.0
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL if lit else BaseMaterial3D.SHADING_MODE_UNSHADED
 	return mat
 
 # The cuff click, made in code: two short metallic ticks (a ratchet), a little ring on top.

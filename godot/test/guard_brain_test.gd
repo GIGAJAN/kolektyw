@@ -5,7 +5,7 @@
 # Cases: (0) the pure maths; (1) a lit player 8 m in front -> suspicious -> chase; (2) a dark crouching still player 4 m behind
 # him: nothing; (3) running 10 m behind him -> suspicious -> check, he walks there; (4) a wall between him and a lit player: no
 # chase, with the wall gone: chase; (5) chase, then the player vanishes: search -> return -> patrol, jumpy for a while;
-# (6) he catches you: RaidRun.caught() once; (7) two players: he picks the one he notices; the eye tick is fed; the host gate.
+# (6) he catches you: RaidRun.cuffed() once, then he goes back to his beat and leaves you alone; (7) two players: he picks the one he notices; the eye tick is fed; the host gate.
 # Prints "GUARD BRAIN OK" (exit 0) or "GUARD BRAIN FAIL: <reason>" (exit 1) and the measured cost of a tick.
 extends SceneTree
 
@@ -20,7 +20,7 @@ class FakePlayer extends Node3D:
 
 class FakeRaid extends Node:
 	var calls := 0
-	func caught() -> void:
+	func cuffed(_player: Node) -> void:
 		calls += 1
 
 class FakeEye extends Node:
@@ -280,11 +280,13 @@ func _case_catch() -> void:
 	_brain.caught.connect(func(_who): got[0] += 1)
 	var t := _until([p], func(): return _brain.state == "caught", 12.0)
 	_check(t > 0.0, "(6) he never caught a lit player 3 m away (states %s)" % str(_seen))
-	_until([p], func(): return false, 5.0)
-	_check(_raid.calls == 1, "(6) RaidRun.caught() was called %d times, expected 1" % _raid.calls)
+	_until([p], func(): return false, 2.5)
+	_check(_brain.state == "caught" and _guard.model.get_state() == "cuff", "(6) he should hold you in the cuff pose (%s / %s)" % [_brain.state, _guard.model.get_state()])
+	_until([p], func(): return false, 2.5)
+	_check(_raid.calls == 1, "(6) RaidRun.cuffed() was called %d times, expected 1" % _raid.calls)
 	_check(got[0] == 1 and _brain.caught_count == 1, "(6) the caught signal fired %d times" % got[0])
-	_check(_brain.state == "caught" and _guard.model.get_state() == "cuff", "(6) after the catch he should hold you in the cuff pose (%s / %s)" % [_brain.state, _guard.model.get_state()])
-	print("GUARD BRAIN case 6: caught after %.1f s, RaidRun.caught() calls %d, states %s" % [t, _raid.calls, str(_seen)])
+	_check(_brain.state in ["return", "patrol"] and _brain.peace.has(p.get_instance_id()), "(6) after the cuffs he should walk back and leave you alone (%s)" % _brain.state)
+	print("GUARD BRAIN case 6: caught after %.1f s, RaidRun.cuffed() calls %d, states %s" % [t, _raid.calls, str(_seen)])
 	p.queue_free()
 
 # ---- 6b. his torch beam on you ----------------------------------------------------------------------------------------

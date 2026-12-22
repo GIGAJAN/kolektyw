@@ -70,7 +70,7 @@ func _can_throw() -> bool:
 		return false
 	if DisplayServer.get_name() != "headless" and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return false
-	return player.get("ladder_active") != true
+	return player.get("ladder_active") != true and player.get("hands_free") != false
 
 func stone_count() -> int:
 	var n := 0
@@ -81,7 +81,7 @@ func stone_count() -> int:
 
 # Starts the wind-up. False if there is no stone in the bag or you are already winding up.
 func begin() -> bool:
-	if holding or stone_count() == 0:
+	if holding or stone_count() == 0 or (player != null and player.get("hands_free") == false):
 		return false
 	holding = true
 	charge = 0.0

@@ -31,6 +31,7 @@ func _initialize() -> void:
 	root.get_node("Menu").queue_free()
 	var scene := (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
+	_scene = scene
 	for n in scene.find_children("*", "WorldEnvironment", true, false):
 		var env := (n as WorldEnvironment).environment
 		env.ambient_light_energy = ambient
@@ -51,6 +52,8 @@ func _initialize() -> void:
 		return
 	_place()
 
+var _scene: Node = null
+
 func _place() -> void:
 	_wait = 0
 	_aim()
@@ -58,6 +61,9 @@ func _place() -> void:
 func _aim() -> void:
 	var c: Dictionary = _cams[_i]
 	var p: Array = c["pos"]
+	# hall interiors (floors, inner walls) show only around the PLAYER; the body stays at spawn, so switch them by the camera (#616)
+	if _scene != null and _scene.get("cells") != null:
+		_scene.cells.update(float(p[0]), float(p[2]))
 	_cam.global_transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(float(c["pitch"])), deg_to_rad(float(c["yaw"])), 0.0)), Vector3(p[0], p[1], p[2]))
 
 func _process(_d: float) -> bool:

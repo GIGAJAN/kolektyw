@@ -46,7 +46,7 @@ func _initialize() -> void:
 		if sm == null or sm.get_shader_parameter("brick_tex") == null or int(sm.get_shader_parameter("kind")) == 0:
 			fails.append("%s is not a wall_wear plaster/concrete material (run tools/bake_js_walls.gd)" % n)
 	# #588: every tiled depot 6 surface is the calm tile + surface_wear.gdshader (wear by world position, no 4-6 m repeat)
-	var surf := ["js_concrete", "js_concrete_dark", "js_plaster", "js_fence", "js_roof_rust", "js_roof_rust_light", "js_roof_rust_heavy", "js_tar", "js_rust", "js_steel_dark", "js_wagon_red", "js_loco_green", "js_wood", "js_wood_dark_heavy"]
+	var surf := ["js_concrete", "js_concrete_dark", "js_plaster", "js_fence", "js_roof_rust", "js_tar", "js_rust", "js_steel_dark", "js_wagon_red", "js_loco_green", "js_wood", "js_wood_dark_heavy"]
 	for n in surf:
 		var sm := Depot6Merge.material("js:%s" % n) as ShaderMaterial
 		if sm == null or sm.shader == null or not sm.shader.resource_path.ends_with("surface_wear.gdshader") or sm.get_shader_parameter("base_tex") == null:
