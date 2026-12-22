@@ -1,0 +1,22 @@
+{
+  "_comment": "Hand-written (not generated). The cellar radio and the alarm clock by the bed (#681): how you walk up to them and what they show (scripts/walk_up_view.gd, radio_set.gd, bed_clock.gd). pose = where the eye stops, metres from the thing's own origin (radio: middle of its bottom; clock: the floor under the stool), rot in degrees; wide = the picture shape (width / height) it was framed for; arc = how high the walk goes when it starts behind the thing. pickRadius and caption.bottom are parts of the picture's height. What sleeping does is in cellar.json BED, the news in news.json.",
+  "RADIO_SET": {
+    "yawDeg": 90, "caseBelow": 0.15,
+    "stations": ["Jamsk", "Tleń", "Pieńki", "Bołoto", "Dyra"],
+    "lamp": {"glow": 0.5, "energy": 0.16, "range": 0.55},
+    "walk": {"seconds": 0.55, "pickRadius": 0.03, "magnet": 0.6},
+    "pose": {"pos": [0.0, 0.2, 0.74], "rot": [-9.0, 0.0, 0.4], "fov": 40.0, "wide": 1.7778, "look": [0.0, 0.12, 0.1]},
+    "arc": 0.45,
+    "torch": {"offset": [0.16, 0.16, 0.0], "energy": 0.7, "focusEnergy": 0.8, "range": 3.0, "angle": 21.0, "attenuation": 0.4, "ease": 11.0, "sway": 0.003},
+    "caption": {"pixelEvery": 500, "bottom": 0.015}
+  },
+  "BED_CLOCK": {
+    "stool": [-0.42, 0.0, 0.72],
+    "candleLight": {"energy": 0.24, "range": 0.8},
+    "walk": {"seconds": 0.6, "pickRadius": 0.03, "magnet": 0.6},
+    "pose": {"pos": [0.012, 0.67, 0.45], "rot": [-18.5, 0.0, -0.6], "fov": 38.0, "wide": 1.7778, "look": [0.0, 0.52, 0.0]},
+    "arc": 0.0,
+    "torch": {"offset": [0.15, 0.12, 0.0], "energy": 0.6, "focusEnergy": 0.7, "range": 3.0, "angle": 22.0, "attenuation": 0.4, "ease": 11.0, "sway": 0.003},
+    "caption": {"pixelEvery": 500, "bottom": 0.015}
+  }
+}
