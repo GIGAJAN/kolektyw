@@ -16,6 +16,7 @@ class_name NetState
 extends Node
 
 const Shop := preload("res://scripts/shop_logic.gd")
+const PlacesScript := preload("res://scripts/places.gd")  # home_id
 
 signal changed   # ops or a welcome arrived: screens that show money / stash may refresh
 
@@ -341,7 +342,7 @@ func _welcome(st: Dictionary) -> void:
 	var fresh: Dictionary = st.duplicate(true)
 	# the first welcome: place and bag are the ones of my own save; a later welcome (the host started over): the ones I have now
 	var mine: Dictionary = gs.state if was_guest else _own
-	fresh["place"] = mine.get("place", "cellar")
+	fresh["place"] = mine.get("place", PlacesScript.home_id)
 	fresh["bag"] = mine.get("bag", [])
 	fresh["confiscated"] = mine.get("confiscated", {})
 	fresh["health"] = mine.get("health", {})
@@ -357,7 +358,7 @@ func _on_left() -> void:
 		gs.save_game()   # host: a guest's work is still waiting for the 3 s timer, the room is closing now
 	if gs != null and not _own.is_empty():
 		var back: Dictionary = _own
-		back["place"] = gs.state.get("place", back.get("place", "cellar"))
+		back["place"] = gs.state.get("place", back.get("place", PlacesScript.home_id))
 		back["bag"] = gs.state.get("bag", [])
 		back["confiscated"] = gs.state.get("confiscated", {})
 		back["health"] = gs.state.get("health", {})
