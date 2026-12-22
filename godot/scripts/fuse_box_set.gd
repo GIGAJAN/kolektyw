@@ -13,40 +13,56 @@ static var _mats := {}
 const HALF := {"relay_silver": Vector2(0.055, 0.075), "circuit_board": Vector2(0.095, 0.075), "telephone_cable": Vector2(0.09, 0.09)}
 
 # The whole case with its door. Returns {node, door}; turn door.rotation.y to open it (0 = shut). `slots` = [[x, y, item]]:
-# the back board keeps a clean patch with screw holes under each thing, which shows once it has been taken.
-static func build_model(size: Vector3, slots: Array, draw_range: float) -> Dictionary:
+# the back board keeps a clean patch with screw holes under each thing, which shows once it has been taken. `up` = how high
+# the middle of the box hangs (the lower conduit reaches the floor), `drop` = how far the rust has run down the wall.
+static func build_model(size: Vector3, slots: Array, draw_range: float, up: float, drop: float) -> Dictionary:
 	var root := Node3D.new()
 	var w := size.x
 	var h := size.y
 	var d := size.z
-	var shell := _mat("shell", func() -> Art.Sheet: return _paint_steel(0.7, 0.3, 8461, false))
+	var shell := _mat("shell", func() -> Art.Sheet: return _paint_steel(0.8, 0.3, 8461, false))
 	var back := _mat("back" + str(slots.hash()), func() -> Art.Sheet: return _paint_back(w, h, slots))
-	Kit.quad(back, Vector3(-w * 0.5, h * 0.5, 0.004), Vector3(w, 0, 0), Vector3(0, -h, 0), root)
+	var frame := _mat("frame", func() -> Art.Sheet: return _paint_skin([Palette.STEEL_DARK, Palette.FOG_RAID, Palette.RUST], 8466))
+	Kit.quad(back, Vector3(-w * 0.5, h * 0.5, 0.012), Vector3(w, 0, 0), Vector3(0, -h, 0), root)
 	for side: float in [-1.0, 1.0]:
 		Kit.box(shell, Vector3(side * (w - WALL_T) * 0.5, 0, d * 0.5), Vector3(WALL_T, h, d), root, Rect2(0.1 if side < 0 else 0.55, 0, 0.3, 1))
 		Kit.box(shell, Vector3(0, side * (h - WALL_T) * 0.5, d * 0.5), Vector3(w - WALL_T * 2.0, WALL_T, d), root, Rect2(0, 0.6 if side < 0 else 0.1, 1, 0.35))
-	# A conduit comes down the wall into the top and leaves below
+		# the dark gasket frame round the opening: the outline of the thing from far away
+		Kit.box(frame, Vector3(side * (w * 0.5 - 0.012), 0, d + 0.002), Vector3(0.03, h + 0.012, 0.012), root)
+		Kit.box(frame, Vector3(0, side * (h * 0.5 - 0.012), d + 0.002), Vector3(w + 0.012, 0.03, 0.012), root)
+	Kit.box(shell, Vector3(0, h * 0.5 + 0.012, d * 0.55), Vector3(w + 0.05, 0.022, d * 1.1 + 0.02), root, Rect2(0, 0.05, 1, 0.3))   # a rain lip
+	# Conduits: up the wall from the top, down to the floor, each with its saddle clips
 	var pipe := _mat("pipe", func() -> Art.Sheet: return _paint_steel(0.1, 0.4, 8462, true))
-	Kit.bar(pipe, Vector3(-0.1, h * 0.5, 0.04), Vector3(-0.1, h * 0.5 + 0.55, 0.035), 0.032, root)
-	Kit.bar(pipe, Vector3(0.14, -h * 0.5, 0.04), Vector3(0.14, -h * 0.5 - 0.4, 0.035), 0.022, root)
+	Kit.bar(pipe, Vector3(-0.14, h * 0.5, 0.06), Vector3(-0.14, h * 0.5 + 1.5, 0.04), 0.055, root)
+	Kit.bar(pipe, Vector3(0.14, -h * 0.5, 0.06), Vector3(0.14, -up, 0.04), 0.05, root)
+	for at: Vector3 in [Vector3(-0.14, h * 0.5 + 0.35, 0.045), Vector3(-0.14, h * 0.5 + 1.1, 0.04), Vector3(0.14, -h * 0.5 - 0.3, 0.045), Vector3(0.14, -up + 0.12, 0.04)]:
+		Kit.box(frame, at, Vector3(0.11, 0.03, 0.07), root)
+	# Rust that rain has carried down the wall under it
+	var stain := _mat("stain", func() -> Art.Sheet: return _paint_streaks(w + 0.1, drop), true)
+	Kit.quad(stain, Vector3(-(w + 0.1) * 0.5, -h * 0.5 + 0.01, 0.006), Vector3(w + 0.1, 0, 0), Vector3(0, -drop, 0), root)
 	var hinge := _mat("hinge", func() -> Art.Sheet: return _paint_rusty(8463))
-	for y: float in [-0.23, 0.23]:
-		Kit.bar(hinge, Vector3(-w * 0.5, y - 0.04, d + 0.008), Vector3(-w * 0.5, y + 0.04, d + 0.008), 0.018, root)
+	for y: float in [-h * 0.32, h * 0.32]:
+		Kit.bar(hinge, Vector3(-w * 0.5 - 0.008, y - 0.065, d + 0.016), Vector3(-w * 0.5 - 0.008, y + 0.065, d + 0.016), 0.036, root)
 
-	var door := Kit.node(root, Vector3(-w * 0.5, 0, d + 0.008))
+	var door := Kit.node(root, Vector3(-w * 0.5, 0, d + 0.01))
 	door.name = "Door"
 	var front := _mat("door", func() -> Art.Sheet: return _paint_door(w, h))
 	var inside := _mat("door_in", func() -> Art.Sheet: return _paint_steel(w, h, 8464, true))
-	_door_face(front, w, h, 0.012, 1.0, door)
+	_door_face(front, w, h, 0.018, 1.0, door)
 	_door_face(inside, w, h, 0.0, -1.0, door)
 	for y: float in [-h * 0.5, h * 0.5]:
-		Kit.box(shell, Vector3(w * 0.5, y, 0.006), Vector3(w, 0.008, 0.014), door, Rect2(0, 0, 1, 0.1))
+		Kit.box(frame, Vector3(w * 0.5, y, 0.01), Vector3(w, 0.014, 0.022), door)
 	for x: float in [0.0, w]:
-		Kit.box(shell, Vector3(x, 0, 0.006), Vector3(0.008, h, 0.014), door, Rect2(0, 0, 0.05, 1))
-	# The padlock hasp, painted over long ago with the rest
-	var hasp := _mat("hasp", func() -> Art.Sheet: return _paint_steel(0.1, 0.1, 8465, false))
-	Kit.box(hasp, Vector3(w - 0.035, -0.02, 0.018), Vector3(0.055, 0.03, 0.01), door)
-	Kit.bar(hasp, Vector3(w - 0.022, -0.035, 0.022), Vector3(w - 0.022, -0.005, 0.022), 0.012, door)
+		Kit.box(frame, Vector3(x, 0, 0.01), Vector3(0.014, h, 0.022), door)
+	# The pressed frame line a hand's width inside the edge
+	for y: float in [-h * 0.5 + 0.045, h * 0.5 - 0.045]:
+		Kit.box(frame, Vector3(w * 0.5, y, 0.021), Vector3(w - 0.09, 0.012, 0.006), door)
+	for x: float in [0.045, w - 0.045]:
+		Kit.box(frame, Vector3(x, 0, 0.021), Vector3(0.012, h - 0.09, 0.006), door)
+	# Lock plate with its keyhole, and the hasp painted over long ago
+	Kit.box(hinge, Vector3(w - 0.085, -0.03, 0.024), Vector3(0.065, 0.13, 0.012), door)
+	Kit.box(_mat("hole", func() -> Art.Sheet: return _paint_skin([Palette.NEAR_BLACK, Palette.WARNING_BLACK, Palette.RUST], 8467)), Vector3(w - 0.085, -0.045, 0.031), Vector3(0.014, 0.034, 0.003), door)
+	Kit.bar(_mat("silver", func() -> Art.Sheet: return _paint_skin([Palette.ALUMINIUM, Palette.ALUMINIUM_LIGHT, Palette.STEEL_DARK], 8471)), Vector3(w - 0.085, 0.0, 0.032), Vector3(w - 0.085, 0.016, 0.032), 0.022, door)
 	_range(root, draw_range)
 	return {"node": root, "door": door}
 
@@ -130,7 +146,7 @@ static func _range(node: Node, far: float) -> void:
 	for m: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		m.visibility_range_end = far
 
-static func _mat(key: String, paint: Callable) -> StandardMaterial3D:
+static func _mat(key: String, paint: Callable, see_through := false) -> StandardMaterial3D:
 	if not _mats.has(key):
 		var img: Image = (paint.call() as Art.Sheet).image()
 		img.generate_mipmaps()
@@ -140,6 +156,8 @@ static func _mat(key: String, paint: Callable) -> StandardMaterial3D:
 		m.roughness = 0.9
 		m.metallic_specular = 0.15
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if see_through:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_mats[key] = m
 	return _mats[key]
 
@@ -163,11 +181,23 @@ static func _paint_rusty(seed_: int) -> Art.Sheet:
 # Grey enamel: chalky in places, grime at the bottom, rust creeping from the edges.
 static func _paint_steel(w: float, h: float, seed_: int, bare: bool) -> Art.Sheet:
 	var s := Art._s(w, h, 380.0, seed_)
-	s.base([Palette.SILICATE_DARK, Palette.GUARD_TORCH, Palette.SILICATE_DARK, Palette.CONCRETE_DARK] if not bare else [Palette.CONCRETE_DARK, Palette.FELT_GREY, Palette.CONCRETE_DARK], 0.09)
-	s.dirt(Palette.STEEL_DARK, 0.55, 0.1, 2, 0.58, func(_u: float, v: float) -> float: return 0.25 + v * 0.35)
+	s.base([Palette.GUARD_GREEN_DARK, Palette.GUARD_GREEN, Palette.GUARD_GREEN_DARK, Palette.FLOOR_DARK] if not bare else [Palette.CONCRETE_DARK, Palette.FELT_GREY, Palette.CONCRETE_DARK], 0.09)
+	s.dirt(Palette.STEEL_DARK, 0.6, 0.1, 2, 0.58, func(_u: float, v: float) -> float: return 0.25 + v * 0.35)
 	s.dirt(Palette.RUST, 0.85, 0.035, 5, 0.72, func(u: float, v: float) -> float: return maxf(pow(v, 4.0), pow(absf(u - 0.5) * 2.0, 8.0)) * 0.6)
 	for i in 5:
 		s.run(s.rng.randf() * w, s.rng.randf() * h * 0.4, h * 0.35, 0.006, Palette.STEEL_DARK, 0.35)
+	return s
+
+# Only the runs themselves, the wall shows between them.
+static func _paint_streaks(w: float, h: float) -> Art.Sheet:
+	var s := Art._s(w, h, 200.0, 8492)
+	s.p.fill(Color(Palette.RUST, 0.0))
+	for i in 11:
+		var x := 0.05 + s.rng.randf() * (w - 0.1)
+		var long := h * s.rng.randf_range(0.35, 1.0)
+		s.run(x, 0.0, long, s.rng.randf_range(0.008, 0.026), Palette.RUST, 0.85)
+		s.run(x + 0.006, 0.0, long * 0.5, 0.006, Palette.RUST_BRIGHT, 0.6)
+	s.rect(0.05, 0.0, w - 0.1, 0.02, Palette.SOOT, 0.6)
 	return s
 
 static func _paint_door(w: float, h: float) -> Art.Sheet:
@@ -178,7 +208,7 @@ static func _paint_door(w: float, h: float) -> Art.Sheet:
 		s.disc(0.01, y, 0.035, Palette.RUST, 0.8, 0.7)
 		s.run(0.022, y, 0.14, 0.018, Palette.RUST, 0.8)
 		s.run(0.012, y, 0.08, 0.008, Palette.RUST_BRIGHT, 0.6)
-	s.lip(0.025, 0.025, w - 0.05, h - 0.05, Palette.CONCRETE_LIGHT, Palette.STEEL_DARK, 0.55)
+	s.lip(0.025, 0.025, w - 0.05, h - 0.05, Palette.PAINT_GREEN_FADED, Palette.STEEL_DARK, 0.7)
 	# The kick (the same place as the dent in the mesh): scraped to bare metal, shaded above
 	s.disc(w * 0.7, h * 0.72, 0.055, Palette.STEEL_DARK, 0.3, 0.6)
 	s.line(Vector2(w * 0.62, h * 0.75), Vector2(w * 0.8, h * 0.69), 0.003, Palette.ALUMINIUM, 0.7, 0.004, 0.5, 0.2)
@@ -194,19 +224,19 @@ static func _paint_door(w: float, h: float) -> Art.Sheet:
 		s.line(e[0], e[1], 0.004, Palette.WARNING_BLACK, 0.85, 0.001, 0.4, 0.1)
 	for e: Array in [[Vector2(cx + 0.012, top + 0.055), Vector2(cx - 0.018, top + 0.11)], [Vector2(cx - 0.018, top + 0.11), Vector2(cx + 0.014, top + 0.105)], [Vector2(cx + 0.014, top + 0.105), Vector2(cx - 0.012, top + 0.155)]]:
 		s.line(e[0], e[1], 0.005, Palette.WARNING_BLACK, 0.9, 0.001, 0.3)
-	s.write("ОПАСНО", cx - 0.135, top + tall + 0.035, 0.032, 0.055, 0.015, 0.0045, Palette.OXIDE_RED, 0.85, 0.002, 0.4, 0.15, 0.2)
-	s.dirt(Palette.FENCE_GREY, 0.8, 0.02, 9, 0.7, func(_u: float, v: float) -> float: return 0.4 if v > 0.18 and v < 0.6 else 0.0)  # the paint has flaked off the sign
+	s.write("ОПАСНО", cx - 0.135, top + tall + 0.035, 0.032, 0.055, 0.015, 0.0045, Palette.WHITEWASH_DARK, 0.85, 0.002, 0.4, 0.15, 0.2)
+	s.dirt(Palette.GUARD_GREEN, 0.8, 0.02, 9, 0.7, func(_u: float, v: float) -> float: return 0.4 if v > 0.18 and v < 0.6 else 0.0)  # the paint has flaked off the sign
 	return s
 
 static func _paint_back(w: float, h: float, slots: Array) -> Art.Sheet:
 	var s := Art._s(w, h, 380.0, 8491)
-	s.base([Palette.PAINT_GREEN_FADED, Palette.PAINT_GREEN_FADED, Palette.SILICATE_DARK], 0.08)
+	s.base([Palette.SILICATE_DARK, Palette.GUARD_TORCH, Palette.CONCRETE_DARK], 0.08)
 	s.dirt(Palette.SOOT, 0.7, 0.12, 2, 0.55, func(u: float, v: float) -> float: return 0.2 + maxf(pow(absf(u - 0.5) * 2.0, 3.0), pow(v, 3.0)) * 0.5)
 	s.dirt(Palette.RUST, 0.8, 0.03, 6, 0.72, func(_u: float, v: float) -> float: return maxf(0.0, v - 0.7) * 2.0)
 	for slot: Array in slots:   # the cleaner patch where each thing sat for thirty years, with its screw holes
 		var half: Vector2 = HALF[slot[2]]
 		var c := Vector2(w * 0.5 + slot[0], h * 0.5 - slot[1])
-		s.rect(c.x - half.x, c.y - half.y, half.x * 2.0, half.y * 2.0, Palette.LAMPERIA_PALE, 0.35)
+		s.rect(c.x - half.x, c.y - half.y, half.x * 2.0, half.y * 2.0, Palette.PAINT_GREEN_FADED, 0.5)
 		s.lip(c.x - half.x, c.y - half.y, half.x * 2.0, half.y * 2.0, Palette.CONCRETE_LIGHT, Palette.SOOT, 0.5, false)
 		for k: Vector2 in [Vector2(-0.7, -0.7), Vector2(0.7, 0.7)]:
 			s.disc(c.x + k.x * half.x, c.y + k.y * half.y, 0.006, Palette.NEAR_BLACK)

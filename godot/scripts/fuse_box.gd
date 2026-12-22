@@ -1,7 +1,7 @@
 # An electrical box on a wall of depot 6 (#846, first stage of #845). Look at it and hold E: the camera walks up
 # (walk_up_view.gd), the door swings open, the torch is the cursor, and a click or Enter pulls a thing out into the bag if it
-# fits by weight. The game is NOT paused: the raid clock and the guards run on; only the player's feet and hands stand still.
-# What is taken is "picked" in the save like any other loot, and shared in a joint raid (net_loot.gd). No electricity, noise
+# fits by weight. Opening and pulling make noise the guards hear. The game is NOT paused: the raid clock and the guards run on; only the player's feet and hands stand still.
+# What is taken is "picked" in the save like any other loot, and shared in a joint raid (net_loot.gd). No electricity
 # or damage yet: part_pulled() is where stage 2 (#847) adds them. Numbers, words, places: data/depot6/boxes.json.
 # Model: fuse_box_set.gd. Test: test/fuse_box_test.gd.
 extends Node3D
@@ -86,7 +86,7 @@ func _ready() -> void:
 	var slots := []
 	for e in _entries():
 		slots.append([float(e["slot"][0]), float(e["slot"][1]), String(e["item"])])
-	var model := BoxSet.build_model(size, slots, float(_cfg["drawRangeM"]))
+	var model := BoxSet.build_model(size, slots, float(_cfg["drawRangeM"]), position.y, float(_cfg["wallDropM"]))
 	add_child(model["node"])
 	_door = model["door"]
 	BoxSet.fittings(self, float(_cfg["drawRangeM"]))
@@ -181,6 +181,13 @@ func open() -> void:
 		lamp.light_energy = 0.0
 		lamp.visible = true
 	Sfx.play("hatch", float(_cfg["openVolume"]))
+	_noise(_cfg["openNoise"])
+
+# The same way as any noise of the player (player_stealth.gd): the noise bar and the guards' ears get it.
+func _noise(n: Dictionary) -> void:
+	var stealth: Variant = _player.get("stealth") if is_instance_valid(_player) else null
+	if stealth != null:
+		stealth.bump_noise(float(n["level"]), float(n["holdS"]))
 
 func close(instant := false) -> void:
 	if not _view.is_open():
@@ -250,9 +257,9 @@ func _refuse() -> void:
 	Sfx.play("bagFull", float(GameData.load_data("raidSounds")["RAID_SOUNDS"]["ui"]["bagFullVolume"]))
 	_say()
 
-# Stage 2 (#847): live wires, the noise of rummaging and the burnt hand go here, once per pulled thing.
+# Once per pulled thing: the rummaging is heard. Stage 2 (#847) adds the live wires and the burnt hand here.
 func part_pulled(_spot_id: String, _item_id: String) -> void:
-	pass
+	_noise(_cfg["pullNoise"])
 
 # The thing is mine (at once offline, or when the host of the room said so). False = the bag would not take it.
 func took(p: Part) -> bool:

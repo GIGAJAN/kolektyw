@@ -1,26 +1,29 @@
 {
   "depot": [
-    { "id": "b1_k1", "item": "relay_silver", "slot": [-0.11, 0.17] },
-    { "id": "b1_k2", "item": "relay_silver", "slot": [0.08, 0.17] },
-    { "id": "b1_k3", "item": "circuit_board", "slot": [-0.07, -0.04] },
-    { "id": "b1_k4", "item": "telephone_cable", "slot": [0.1, -0.2] }
+    { "id": "b1_k1", "item": "relay_silver", "slot": [-0.13, 0.21] },
+    { "id": "b1_k2", "item": "relay_silver", "slot": [0.11, 0.21] },
+    { "id": "b1_k3", "item": "circuit_board", "slot": [-0.09, -0.04] },
+    { "id": "b1_k4", "item": "telephone_cable", "slot": [0.12, -0.23] }
   ],
   "BOXES": [
     { "id": "b1", "pos": [-34.4, 0.0, 45.5], "h": 1.4, "items": ["b1_k1", "b1_k2", "b1_k3", "b1_k4"] }
   ],
-  "size": [0.5, 0.7, 0.15],
+  "size": [0.6, 0.8, 0.22],
   "snapRadius": 0.8,
   "openHoldSeconds": 1.2,
   "pullSeconds": 1.5,
   "pullOutM": 0.1,
   "doorSeconds": 0.4,
-  "doorAngle": -115.0,
+  "doorAngle": -165.0,
   "drawRangeM": 60.0,
   "openVolume": 0.4,
+  "openNoise": { "level": 0.4, "holdS": 1.0 },
+  "pullNoise": { "level": 0.35, "holdS": 1.0 },
+  "wallDropM": 0.75,
   "walk": { "seconds": 0.6, "pickRadius": 0.04, "magnet": 0.6 },
-  "pose": { "pos": [0.0, 0.03, 0.95], "rot": [-1.8, 0.0, 0.0], "fov": 48.0, "wide": 1.7778, "look": [0.0, 0.0, 0.05] },
+  "pose": { "pos": [-0.17, 0.03, 1.24], "rot": [-1.4, 0.0, 0.0], "fov": 50.0, "wide": 1.7778, "look": [-0.17, 0.0, 0.05] },
   "arc": 0.0,
-  "torch": { "offset": [0.2, 0.16, 0.0], "energy": 0.55, "focusEnergy": 0.65, "range": 3.0, "angle": 28.0, "attenuation": 0.4, "ease": 11.0, "sway": 0.004 },
+  "torch": { "offset": [0.2, 0.16, 0.0], "energy": 0.22, "focusEnergy": 0.28, "range": 3.0, "angle": 28.0, "attenuation": 0.4, "ease": 11.0, "sway": 0.004 },
   "caption": { "pixelEvery": 500, "bottom": 0.015 },
   "words": {
     "prompt": "Otwórz skrzynkę",
