@@ -930,10 +930,10 @@
    "bulb": true,
    "castShadow": true,
    "color": "#e8dfc8",
-   "decay": 2.0,
+   "decay": 1.2,
    "distance": 7.0,
    "id": "bulb_landing",
-   "intensity": 11.0,
+   "intensity": 3.2,
    "name": "bulb_landing",
    "position": [
     7.2,
@@ -962,10 +962,10 @@
    "bulb": true,
    "castShadow": false,
    "color": "#e8dfc8",
-   "decay": 2.0,
-   "distance": 6.0,
+   "decay": 1.4,
+   "distance": 5.5,
    "id": "bulb_heat_node",
-   "intensity": 6.0,
+   "intensity": 7.0,
    "name": "bulb_heat_node",
    "position": [
     0.5,
@@ -978,16 +978,56 @@
    "bulb": true,
    "castShadow": false,
    "color": "#e8dfc8",
-   "decay": 2.0,
-   "distance": 4.0,
-   "flicker": true,
+   "decay": 1.5,
+   "distance": 4.4,
+   "flicker": {
+    "_comment": "seconds, [from, to]: steady light, then 1-3 drop-outs of 'out' s with at least 'gap' s of light between them; longChance = how often a drop-out is a longer one",
+    "drops": [
+     1.0,
+     3.0
+    ],
+    "gap": [
+     0.35,
+     1.1
+    ],
+    "longChance": 0.12,
+    "longOut": [
+     0.7,
+     1.5
+    ],
+    "out": [
+     0.06,
+     0.18
+    ],
+    "seed": 659.0,
+    "steady": [
+     7.0,
+     24.0
+    ]
+   },
    "id": "bulb_dead_end",
-   "intensity": 3.0,
+   "intensity": 2.8,
    "name": "bulb_dead_end",
    "position": [
     4.7,
     2.12,
-    -7.6
+    -8.5
+   ],
+   "type": "point"
+  },
+  {
+   "bulb": true,
+   "castShadow": true,
+   "color": "#e8dfc8",
+   "decay": 1.4,
+   "distance": 4.5,
+   "id": "bulb_bicycle",
+   "intensity": 2.4,
+   "name": "bulb_bicycle",
+   "position": [
+    4.7,
+    2.12,
+    3.0
    ],
    "type": "point"
   },
@@ -995,15 +1035,15 @@
    "bulb": true,
    "castShadow": false,
    "color": "#e8dfc8",
-   "decay": 2.0,
-   "distance": 4.0,
-   "id": "bulb_dead",
-   "intensity": 0.0,
-   "name": "bulb_dead",
+   "decay": 1.4,
+   "distance": 2.0,
+   "id": "bulb_niche",
+   "intensity": 3.0,
+   "name": "bulb_niche",
    "position": [
-    4.7,
-    2.12,
-    3.0
+    2.9,
+    1.9,
+    4.9
    ],
    "type": "point"
   },
