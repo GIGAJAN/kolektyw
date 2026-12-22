@@ -152,7 +152,7 @@ func _fit() -> void:
 	m.set_shader_parameter("strength", float(r["dither"]))
 	m.set_shader_parameter("res", Vector2(vp.size))
 	var t: Dictionary = _cfg["hint"]
-	_hint.add_theme_font_size_override("font_size", int(roundf(float(t["size"]) * h)))
+	_hint.add_theme_font_size_override("font_size", int(minf(roundf(float(t["size"]) * h), 0.95 * vp.size.x / (_hint.text.length() * 0.61))))  # one line, also on a squarer window
 	_hint.add_theme_constant_override("outline_size", 4)
 	_hint.reset_size()
 	_hint.size.x = vp.size.x

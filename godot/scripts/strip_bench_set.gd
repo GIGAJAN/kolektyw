@@ -1,10 +1,9 @@
-# The set of the stripping bench (#684): bench top, cutting board, what lies about, the knife with the hand, and the paring that
+# The set of the stripping bench (#684): bench top, cutting board, what lies about, the knife, and the paring that
 # lifts off the cable. Only for looking at: no collisions. x runs along the cable, y up from the board, z towards the player.
 extends Node3D
 
 const Art := preload("res://scripts/strip_bench_art.gd")
 const Cable := preload("res://scripts/strip_cable.gd")
-const HAND_SKIN := "res://props/fp_arms/arms_grimy.png"
 
 var knife: Node3D       # origin = the point of the edge that meets the cable; the edge runs along its z, cuts towards +x
 var glint: StandardMaterial3D
@@ -182,22 +181,29 @@ func _knife() -> void:
 		var b := Vector3(edge[i + 1].x, 0.0003, edge[i + 1].y)
 		_face(st, a, Vector3(-0.0014, 0.0003, 0.0), b - a)
 	_add(st, glint, knife).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The handle: a stick wound with old cloth tape, longer than it needs to be. No hand: the arms of the game hold things across the
+	# palm, so the forearm would have to come through the bench or break at the wrist. The tang is bent up, so the blade lies flat
+	# across the cable while the handle rises to the player and leaves the picture at its bottom edge.
 	var g := Node3D.new()
-	g.position = Vector3(-0.0125, 0.0, 0.043)
+	g.position = Vector3(-0.0125, 0.0, 0.066)
+	g.rotation_degrees.x = -float(_cfg["knife"]["tang"])
 	knife.add_child(g)
 	st = _st()
-	_tube(st, [[0.054, 0.0005, 0.0005, 0.0], [0.055, 0.011, 0.007, 0.0], [0.062, 0.0125, 0.0095, 0.0], [0.09, 0.0118, 0.0105, 0.0004], [0.125, 0.0125, 0.011, 0.0], [0.158, 0.0135, 0.0115, -0.0005], [0.165, 0.009, 0.008, 0.0], [0.166, 0.0005, 0.0005, 0.0]], 10)
+	var rings: Array = [[-0.006, 0.0005, 0.0005, 0.0], [-0.005, 0.0105, 0.0062, 0.0]]
+	var turns := 22
+	for k in turns + 1:  # every turn of tape lies a little differently; a lump where it was mended
+		var z := 0.35 * k / turns
+		var lump := 0.0016 * exp(-pow((z - 0.055) / 0.016, 2.0))
+		var r := 0.0112 + 0.0016 * sin(z * 17.0) + 0.0007 * sin(k * 2.7) + lump
+		rings.append([z, r * 1.12, r * 0.92, 0.0008 * sin(k * 1.9)])
+		if k < turns:
+			rings.append([z + 0.35 / turns * 0.86, r * 1.12 + 0.0005, r * 0.92 + 0.0005, 0.0008 * sin(k * 1.9)])
+	_tube(st, rings, 12)
 	_add(st, _mat("handle"), g)
-	var hand := MeshInstance3D.new()
-	hand.mesh = load(Art.DIR + "hand.res")
-	var skin := StandardMaterial3D.new()
-	skin.albedo_texture = load(HAND_SKIN)
-	skin.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	skin.roughness = 0.9
-	skin.metallic_specular = 0.0
-	hand.material_override = skin
-	hand.position = Vector3(0.0, 0.0, 0.112)
-	g.add_child(hand)
+	st = _st()  # an end of tape that came loose
+	for q: Array in [[Vector3(0.011, 0.006, 0.05), Vector3(0.009, -0.002, 0.004)], [Vector3(0.02, 0.004, 0.054), Vector3(0.006, -0.009, 0.004)]]:
+		_face(st, q[0], q[1], Vector3(-0.001, 0.0, 0.011), Rect2(0.3, 0.4, 0.06, 0.12), Vector3(0.2, 0.9, 0.3).normalized())
+	_add(st, _mat("handle"), g)
 
 # The paring: `length` metres of sheath that came off in one piece, sliding up the blade and rolling over itself.
 func set_curl(length: float, wide: float, base: Vector3, torn: bool, lean: float) -> void:

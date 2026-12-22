@@ -206,16 +206,35 @@ func _blade() -> Sheet:  # ground out of an old hacksaw blade: 0.12 x 0.026 m, x
 	s.grain(0.06)
 	return s
 
-func _handle() -> Sheet:  # wound with blue insulating tape, gone black and shiny-worn where the hand is; x = blade to butt
-	var s := Sheet.new(0.12, 0.1, 1400.0, 6891)
-	_tone(s, [Palette.GUARD_TRACKSUIT, Palette.GUARD_ARMBAND, Palette.GUARD_ARMBAND], 0.02)
-	for k in 9:  # turns of tape, never the same width
-		var x := k * 0.0145 + s.rng.randf_range(-0.002, 0.002)
-		s.line(Vector2(x, 0.0), Vector2(x + 0.011, 0.1), 0.0009, Palette.NEAR_BLACK, 0.85, 0.0004, 0.4)
-		s.line(Vector2(x + 0.0016, 0.0), Vector2(x + 0.0126, 0.1), 0.0, Palette.GUARD_OLD_CAP_TOP, 0.7, 0.0003, 0.0, 0.25)
-	_soil(s, Palette.SOOT, 0.75, 0.02, 4, 0.3, func(u: float, _v: float) -> float: return 0.75 - absf(u - 0.5) * 0.6)
-	_soil(s, Palette.WOOD, 0.9, 0.01, 5, 0.36, func(u: float, _v: float) -> float: return 0.2 + 0.7 * maxf(0.0, u - 0.6))
-	s.grain(0.07)
+func _handle() -> Sheet:  # 0.36 m of stick under cloth tape (x = blade to butt, y once round), filthy where it is held
+	var s := Sheet.new(0.36, 0.08, 1500.0, 6891)
+	_tone(s, [Palette.MUD, Palette.WOOD_DARK, Palette.DIRT, Palette.CINDER], 0.03, Vector2.ONE)
+	var weave := s.noise(0.004, 9)
+	for i in s.p.size():  # the threads of the cloth
+		if (i % s.w + i / s.w) % 3 == 0:
+			s.p[i] = s.p[i].lerp(Palette.FOG_CELLAR, 0.16 + 0.3 * weave[i])
+	for k in 23:  # each turn overlaps the last: a black step, a pale frayed lip, threads hanging out of it
+		var x := k * 0.0159 + s.rng.randf_range(-0.0014, 0.0014)
+		var lean := Vector2(0.0085, 0.08)
+		s.line(Vector2(x, 0.0), Vector2(x, 0.0) + lean, 0.0011, Palette.NEAR_BLACK, 0.8, 0.0005, 0.6)
+		s.line(Vector2(x + 0.0019, 0.0), Vector2(x + 0.0019, 0.0) + lean, 0.0, Palette.WOOL_DARK, 0.85, 0.0005, 0.0, 0.35)
+		for q in 5:
+			var o := Vector2(x, 0.0) + lean * s.rng.randf()
+			s.line(o, o + Vector2(-s.rng.randf_range(0.001, 0.004), s.rng.randf_range(-0.001, 0.002)), 0.0, Palette.WOOL_DARK, 0.7, 0.0003)
+	for o: Array in [[0.105, 0.05, 0.02, 0.013], [0.2, 0.03, 0.013, 0.01]]:  # rubbed through to the wood, dark round the hole, split along the grain
+		var n := s.noise(0.007, 20)
+		for y in range(int((o[1] - o[3]) * s.ppm), int((o[1] + o[3]) * s.ppm)):
+			for x in range(int((o[0] - o[2]) * s.ppm), int((o[0] + o[2]) * s.ppm)):
+				var d := Vector2((x / s.ppm - o[0]) / o[2], (y / s.ppm - o[1]) / o[3]).length() + (n[y * s.w + x] - 0.5) * 0.9
+				if d < 0.72:
+					s.mix(x, y, Palette.VARNISH if (y + int(n[y * s.w + x] * 5.0)) % 4 else Palette.WOOD_DARK, 0.95)
+				elif d < 0.86:
+					s.mix(x, y, Palette.NEAR_BLACK, 0.75)
+		s.line(Vector2(o[0] - o[2] * 0.55, o[1]), Vector2(o[0] + o[2] * 0.55, o[1] + 0.001), 0.0, Palette.NEAR_BLACK, 0.9, 0.0004)
+	_soil(s, Palette.SOOT, 0.8, 0.02, 4, 0.2, func(u: float, _v: float) -> float: return 0.8 - absf(u - 0.27) * 1.0)
+	_soil(s, Palette.NEAR_BLACK, 0.6, 0.009, 5, 0.34, func(u: float, _v: float) -> float: return 0.66 - absf(u - 0.23) * 0.9)
+	_soil(s, Palette.RUST, 0.75, 0.01, 6, 0.2, func(u: float, _v: float) -> float: return 0.9 - u * 12.0)  # rust off the tang at the neck
+	s.grain(0.09)
 	return s
 
 func _can() -> Sheet:  # a stew tin without its label: once round 0.24 x 0.075 m
