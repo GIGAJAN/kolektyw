@@ -12,6 +12,9 @@ uniform float slab = 1.5;           // width of a roof slab along x (m)
 uniform float valley_z = 9.6;       // where the first tooth of the saw roof starts, and how long a tooth is
 uniform float pitch = 5.6;
 uniform float leaks = 1.0;
+uniform float smoke = 2.35;         // roof: how black it is on average (0 pale .. 3 soot)
+uniform bool gutters = true;        // false = a plain ceiling: no wet gutter, no rib
+uniform float aside = 0.0;          // reads the wear this many metres further on: no two halls wear the same stains
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -29,9 +32,16 @@ vec3 state(int i, vec2 uv, vec2 dx, vec2 dy) {
 void fragment() {
 	bool lies = abs(n.y) > 0.5;
 	vec2 p = lies ? at.xz : vec2(abs(n.x) > 0.5 ? at.z : at.x, at.y);
+	p.x += aside;
 	vec2 px = p * PPM;
 	vec2 dx = dFdx(px);
 	vec2 dy = dFdy(px);
+	vec4 room = vec4(0.0);
+	if (rooms > 0) {
+		int r = room_at(at.x + n.x * 0.06);
+		room = room_wear[r];
+		px.x += floor(float(r) * 17.0 * slab * PPM);              // whole slabs: the joints run on over the partitions
+	}
 	float size = max(length(dx), length(dy));
 	float cell = exp2(clamp(floor(log2(max(size, 0.001)) + 0.6), 0.0, 4.0));                       // hard pixels, about as big as the picture's
 	float calm = 1.0 + far_calm * smoothstep(far_from, far_from * 1.35, size);
@@ -53,16 +63,16 @@ void fragment() {
 		shift = floor(vec2(h, hash(id + 11.0)) * PIC_PX);
 		float joint = min(fract(bx), 1.0 - fract(bx)) * slab;
 		float jid = floor(bx + 0.5);
-		float leak = smoothstep(0.45, 0.9, hash(vec2(jid, tooth + 40.0))) * leaks;                         // some joints leak
+		float leak = smoothstep(0.45, 0.9, hash(vec2(jid, tooth + 40.0))) * leaks * (1.0 + room.y);                         // some joints leak
 		float wide = 0.08 + 0.5 * leak * stains(vec2(w.x * 2.0, w.y) + jid * 3.7, 4.0);
-		float soot = 2.35 + (s1 - 0.5) * 2.4 + (h - 0.5) * 0.7 + f * 0.5;
+		float soot = smoke + room.z + (s1 - 0.5) * 2.4 + (h - 0.5) * 0.7 + f * 0.5;
 		soot -= smoothstep(0.62, 0.84, s2) * 1.3;                                                          // whitewash that is still there
 		i = int(clamp(floor(soot + g + 0.5), 0.0, 3.0));
 		float halo = joint / wide + (s2 - 0.5) * 1.2;
 		if (leak > 0.15 && halo < 1.0) i = halo + g < 0.45 ? (s1 > 0.60 ? 0 : 1) : 4;                       // lime in the middle, damp round it
-		if (f + (s1 - 0.5) * 0.35 < 0.10) i = 4;                                                           // wet along the gutter
+		if (gutters && f + (s1 - 0.5) * 0.35 < 0.10) i = 4;                                                           // wet along the gutter
 		if (joint < 0.022 * max(1.0, cell * 0.5) && cell < 5.0) i = 4;                                     // the joint itself
-		if (abs(f - 0.5) * pitch < 0.02 && cell < 3.0 && grain > 0.3) i = min(i + 1, 4);                    // slabs meet over a rib
+		if (gutters && abs(f - 0.5) * pitch < 0.02 && cell < 3.0 && grain > 0.3) i = min(i + 1, 4);                    // slabs meet over a rib
 	} else {
 		float o = oil(w + 9.0);
 		float run = runs(w + 3.0);

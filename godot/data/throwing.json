@@ -1,8 +1,6 @@
 {
-  "_comment": "Throwing a stone to lure a guard (#323, scripts/throwing.gd, thrown_stone.gd, stone_sound.gd; the guard's ear: GuardBrain.hear_point). Hold the throw key (data/controls.json, 'throw') to wind up, let go to throw. Loudness is 0..1 like the player's own noise (1 = a sprint, heard about hearRunning = 30 m away by a guard in the open, see guard_brain.json); a wall in between cuts it like for footsteps (stealth.json HEARING.wall).",
+  "_comment": "The things you throw are the entries of ITEMS (below); THROW is what they share. Throwing a stone to lure a guard (#323, scripts/throwing.gd, thrown_stone.gd, stone_sound.gd; the guard's ear: GuardBrain.hear_point). Hold an item's key (ITEMS.<id>.key, data/controls.json) to wind up, let go to throw. Loudness is 0..1 like the player's own noise (1 = a sprint, heard about hearRunning = 30 m away by a guard in the open, see guard_brain.json); a wall in between cuts it like for footsteps (stealth.json HEARING.wall).",
   "THROW": {
-    "item": "stone",
-    "_item": "the bag item that is thrown (items.json); one is used up per throw",
     "minRange": 3,
     "_minRange": "metres a stone flies at a tap (real life: a gentle lob from the hand)",
     "maxRange": 15,
@@ -23,10 +21,8 @@
     "spawnRight": 0.18,
     "spawnDown": 0.12,
     "_spawn": "metres from the camera where the stone leaves the hand (forward, to the right, down)",
-    "stoneSize": [0.085, 0.06, 0.075],
-    "_stoneSize": "metres: the stone's three radii (a fist-sized lump of rubble)",
-    "handScale": 0.5,
-    "_handScale": "the stone in view is drawn this share of its real size (it sits close to the eye)",
+    "wheelDebounce": 0.15,
+    "_wheelDebounce": "seconds between two steps of the mouse wheel while choosing what to throw (a touchpad sends a burst)",
     "handRest": [0.06, -0.15, -0.32],
     "handWound": [0.22, -0.11, -0.26],
     "_hand": "where the stone sits in view (camera space: right, up, forward) at rest, and wound up fully drawn back; it slides between them while you hold (the right hand holds the torch, so the stone floats just in front of that fist)",
@@ -43,10 +39,51 @@
       "grass": {"level": 0.12, "sound": "soft"},
       "sand": {"level": 0.1, "sound": "soft"}
     },
-    "volume": 0.9,
-    "_volume": "playing volume of the impact sound (a Three.js style gain, like raidSounds.json); how far it is heard by the player follows the sound engine, how far by guards follows 'impact' above",
     "unitSize": 6,
     "_unitSize": "metres at which the impact sound is at full volume before it fades"
+  },
+  "_ITEMS": "One entry per throwable, keyed by its bag item id (items.json; one is used up per throw); a new throwable is a new entry. order: the order of switching (wheel / Q while the throw key is held). loudness: the noise a guard may hear = the floor's level (THROW.impact) x factor, never under min; how far he hears it follows from that. sound: 'floor' = the floor's sound, louder the louder the landing; 'metal'/'hard'/'soft' = always that one. volume: playing volume of that sound (a Three.js style gain). mesh: 'sausage', or anything else = a lump of rubble of 'size' (three radii, metres). radius: metres it rests above the ground (else size[1]). handScale: share of the real size it is drawn at in view (it sits close to the eye); handRot: its turn in the hand. landsFlat: lies flat any which way. reacts: who minds it landing ('guard' hears it; 'dog' runs to it, numbers in data/dog.json). effect (distract | stagger), breaks, pickupAgain: written down for later stages, nothing reads them yet. Any THROW number (minRange, maxRange, liftDeg, gravity, handRest, ...) can be overridden in an entry.",
+  "ITEMS": {
+    "stone": {
+      "order": 1,
+      "loudness": {"factor": 1.0, "min": 0.0},
+      "sound": "floor",
+      "volume": 0.9,
+      "mesh": "stone",
+      "size": [0.085, 0.06, 0.075],
+      "_size": "a fist-sized lump of rubble",
+      "handScale": 0.5,
+      "handRot": [0, 0, 0],
+      "landsFlat": false,
+      "reacts": ["guard"],
+      "effect": "distract",
+      "breaks": false,
+      "pickupAgain": false
+    },
+    "sausage": {
+      "order": 2,
+      "loudness": {"factor": 0.4, "min": 0.0},
+      "_loudness": "a soft thing: 0.24 on concrete, 0.4 on steel",
+      "sound": "soft",
+      "volume": 0.6,
+      "mesh": "sausage",
+      "radius": 0.024,
+      "_radius": "half the thickness of the sausage",
+      "handScale": 0.55,
+      "handRot": [0, 0.4, 0.9],
+      "_handRot": "held by one end, leaning across the view",
+      "landsFlat": true,
+      "reacts": ["guard", "dog"],
+      "effect": "distract",
+      "breaks": false,
+      "pickupAgain": false
+    }
+  },
+  "SAUSAGE": {
+    "_comment": "The dog's bait in a new game (scripts/save_state.gd, #324). How it is thrown: ITEMS.sausage.",
+    "item": "sausage",
+    "startInStash": 2,
+    "_startInStash": "sausages in the cellar wardrobe in a new game (a save from before the sausage gets them once)"
   },
   "DEPOT6_SURFACE": {
     "_comment": "Depot 6 floors are one big invisible-material slab, so which floor a stone lands on is read from the map data (scripts/depot6/depot6_surface.gd): rails are metal, the ballast strip gravel, roads concrete, paths and the works ground dirt, the rest grass. Wagons, buffer stops and fences carry a 'surface' tag instead (metal).",
