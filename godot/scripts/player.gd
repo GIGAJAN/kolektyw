@@ -492,6 +492,7 @@ func _physics_process(delta: float) -> void:
 	var start_floor := on_floor
 	if global_position != _tick_body:
 		_peak_y = global_position.y  # moved by someone else (spawn, a place change, a raid scene): that is not a fall
+		_launch_y = global_position.y
 	_ledge.tick_rest(delta)
 	if _ledge.active:
 		_climb_tick(delta)
@@ -571,7 +572,7 @@ func _physics_process(delta: float) -> void:
 	var accel := _run_speed / maxf(ramp, 0.001)
 	var slide_speed := 0.0
 	if _slide.active:
-		slide_speed = _slide.tick(delta)  # locked direction: momentum, no steering
+		slide_speed = _slide.tick(delta) * health.speed_factor()  # locked direction: momentum, no steering
 		horizontal = Vector2(_slide.dir.x, _slide.dir.z) * slide_speed
 	elif on_floor:
 		horizontal = horizontal.move_toward(target, accel * delta)
@@ -606,13 +607,13 @@ func _physics_process(delta: float) -> void:
 	# Landing dip: how far the feet fell from their highest point.
 	on_floor = is_on_floor() or snapped or _hover > 0.0
 	if on_floor and not _was_on_floor:
+		health.fell(_launch_y - global_position.y)  # from the ground you left: a jump's own height does not count
 		var drop := _peak_y - global_position.y
 		if drop >= _land_dip_min_fall:
 			_dip = minf(_land_dip, _land_dip * drop / 1.5)
 			var ps := _raid_sounds("player")  # the landing is the loudest step (placeSounds.js footstep)
 			_step_sound(float(ps["landVolume"]) * minf(1.6, 0.6 + drop * 0.35))
 			stealth.report_landing()  # a landing is the loudest thing you do
-			health.fell(drop)
 	if on_floor or global_position.y > _peak_y:
 		_peak_y = global_position.y  # highest point of this jump or fall
 	_was_on_floor = on_floor
@@ -698,6 +699,8 @@ func _ladder_tick(delta: float) -> void:
 # Slide: C or Ctrl while sprinting (see player_slide.gd). Returns true if a slide started.
 func _try_slide(by_ctrl: bool) -> bool:
 	if _slide.active or _ledge.active or _crouched or not _running or _winded or not is_on_floor():
+		return false
+	if not health.can_slide():
 		return false
 	if _stamina < _slide.stamina_cost():
 		return false
