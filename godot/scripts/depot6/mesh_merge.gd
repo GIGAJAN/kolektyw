@@ -195,7 +195,7 @@ func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 	var b: Dictionary = _b.get(key, {})
 	if b.is_empty():
 		b = { "colour": colour, "v": PackedVector3Array(), "n": PackedVector3Array(), "lo": Vector3(1e9, 1e9, 1e9), "hi": Vector3(-1e9, -1e9, -1e9) }
-		if colour in WALL_MATERIALS:  # wall shader reads UV2 = (wall top, building seed), see shaders/wall_wear.gdshader
+		if colour in WALL_MATERIALS or colour == WallPhoto.SHARED:  # wall shader reads UV2 = (wall top, building seed), see shaders/wall_wear.gdshader
 			b["uv2"] = PackedVector2Array()
 		if colour.begins_with("roof:") or colour.begins_with("shed:"):  # roof / shed shaders read the rect in CUSTOM0 and the slope heights in UV2
 			b["rd"] = PackedFloat32Array()

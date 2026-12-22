@@ -160,8 +160,8 @@ func _wall_piece(axis: String, a: float, b: float, c0: float, c1: float, y0: flo
 	else:
 		box(a, b, y0, y1, c0, c1, colour, solid)
 
-# A piece with window holes (#579): a band under, a band over (full length), and the strips between the holes. The
-# holes of one wall share their height range. Visual only: the collider is one box for the whole piece, as without holes.
+# A piece with window holes (#579): a band under, a band over (full length), the strips between the holes, and the wall between
+# windows that stand over each other (#714: the office, one row per floor). Visual only: the collider is one box for the whole piece, as without holes.
 func _wall_piece_cut(axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, colour: String, solid: bool, holes: Array) -> void:
 	holes.sort_custom(func(p, q): return p["a0"] < q["a0"])
 	var hy0 := y1
@@ -174,6 +174,14 @@ func _wall_piece_cut(axis: String, a: float, b: float, c0: float, c1: float, y0:
 	var from := a
 	for hh in holes:
 		_wall_piece(axis, from, maxf(from, hh["a0"]), c0, c1, hy0, hy1, colour, false)
+		if float(hh["a1"]) > from + 0.01:  # the first of a column of windows fills what is left between them
+			var over := holes.filter(func(q): return absf(float(q["a0"]) - float(hh["a0"])) < 0.01)
+			over.sort_custom(func(p, q): return p["y0"] < q["y0"])
+			var y := hy0
+			for q in over:
+				_wall_piece(axis, maxf(from, hh["a0"]), minf(b, hh["a1"]), c0, c1, y, maxf(y, q["y0"]), colour, false)
+				y = maxf(y, q["y1"])
+			_wall_piece(axis, maxf(from, hh["a0"]), minf(b, hh["a1"]), c0, c1, y, hy1, colour, false)
 		from = maxf(from, hh["a1"])
 	_wall_piece(axis, from, b, c0, c1, hy0, hy1, colour, false)
 	if solid:

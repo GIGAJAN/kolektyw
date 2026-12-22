@@ -1,6 +1,10 @@
 {
   "_comment": "The photo brick wall recipe (#660): scripts/wall_photo.gd + shaders/wall_photo.gdshader, pictures from tools/bake_photo_wall.py. Every outer red brick wall of depot 6 uses it (#691); skip = exceptions: [building id, side W | E | S | N]. Nothing else is set per wall: the shader gets the wall's own ends, top and openings from the builder. seed and start_m = one pattern for the whole depot, measured round the corners. recipe = the shader's numbers (its comments say what each does); heights are shares of the wall height, kept between the two metres that follow.",
-  "skip": [],
+  "_grey": "Grey brick and plaster walls (#714, one shared material): the same recipe with these numbers instead. plasterFoot = height of the cast concrete under plaster (m).",
+  "skip": [], "plasterFoot": 0.3,
+  "grey": {
+    "soot_max": 2.0, "streak_amount": 1.0, "old_soot": 1.0, "damp_share": 0.2, "damp_min": 0.7, "damp_max": 2.0, "damp_strength": 1.0, "washed": 0.6, "peel_share": 0.12
+  },
   "recipe": {
     "soot_share": 0.24, "soot_min": 0.6, "soot_max": 2.6, "soot_strength": 1.0,
     "damp_share": 0.17, "damp_min": 0.5, "damp_max": 1.9, "damp_strength": 1.0,

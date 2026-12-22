@@ -1,0 +1,150 @@
+# Depot 6 garages, sheds, warehouse and office from outside (#714): pictures and a list of outer surfaces (pictures need a real window):
+#   godot --path godot --resolution 1920x1080 -s res://tools/depot6_other_shots.gd -- shots=<folder>/<prefix> [only=<view,view>] [day]
+#   godot --headless --path godot -s res://tools/depot6_other_shots.gd -- list      m2 of every material on the map, by zone
+# Pictures: <prefix>_<view>.png with the picture settings of the game and the hand torch on; views in DARK also as <view>_off.
+#   godot --path godot --resolution 1280x720 -s res://tools/depot6_other_shots.gd -- perf      draw calls at the viewpoints of test/depot6_perf.gd,
+#   mean and worst of 60 frames after the picture has settled (that test reads one early frame)
+# "day" = extra white light, only for checking joins and repeats.
+extends SceneTree
+
+# name -> [eye position, yaw, pitch]
+const VIEWS := {
+	"silicate_8m": [Vector3(9.5, 1.7, 86.5), -90.0, 8.0],
+	"silicate_2m": [Vector3(16.0, 1.7, 90.6), -90.0, 0.0],
+	"silicate_corner": [Vector3(31.0, 1.7, 77.0), 40.0, 4.0],
+	"canteen": [Vector3(11.0, 1.7, 65.0), -90.0, 6.0],
+	"ware_15m": [Vector3(62.0, 1.7, 53.0), -58.0, 5.0],
+	"ware_ramp": [Vector3(76.0, 1.7, 24.4), 205.0, 7.0],
+	"ware_corner": [Vector3(58.5, 1.7, 40.0), -90.0, 8.0],
+	"ware_near": [Vector3(75.0, 1.7, 47.5), 0.0, 8.0],
+	"garage_row": [Vector3(39.0, 1.7, 69.6), -62.0, 0.0],
+	"garage_door": [Vector3(50.5, 1.7, 65.3), 0.0, -8.0],
+	"garage_back": [Vector3(48.0, 1.7, 53.5), 160.0, 2.0],
+	"brick_garages": [Vector3(78.0, 1.7, 67.0), -90.0, 0.0],
+	"works_garage": [Vector3(-12.0, 1.7, 132.0), 10.0, 5.0],
+	"shed_paint": [Vector3(-72.0, 1.7, 24.5), -50.0, 3.0],
+	"office": [Vector3(-79.0, 1.7, 126.5), 180.0, 12.0],
+	"office_day": [Vector3(-80.0, 6.0, 130.0), 180.0, 0.0],
+	"office_moon": [Vector3(-76.0, 1.7, 170.0), 20.0, 8.0],
+	"office_near": [Vector3(-73.0, 1.7, 137.6), 180.0, 12.0],
+	"gatehouse": [Vector3(16.5, 1.7, 45.5), -40.0, 0.0],
+	"roof_garages": [Vector3(56.0, 9.0, 82.0), 8.0, -32.0],
+	"roof_canteen": [Vector3(31.0, 11.0, 76.5), 22.0, -32.0],
+	"roof_ware": [Vector3(81.0, 15.0, 60.0), 0.0, -30.0],
+	"door_bricked": [Vector3(-32.0, 1.7, 14.0), 0.0, 0.0],
+	"tower_door": [Vector3(-50.0, 1.7, -9.0), 0.0, 0.0],
+}
+const PLACES := preload("res://test/depot6_perf.gd")
+const DARK := ["silicate_8m", "ware_15m", "garage_row", "office"]
+
+var _scene: Node3D
+
+func _initialize() -> void:
+	_run()
+
+func _run() -> void:
+	root.get_node("Places").set("autostart", false)
+	root.get_node("Menu").queue_free()
+	_scene = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate() as Node3D
+	root.add_child(_scene)
+	var args := OS.get_cmdline_user_args()
+	if args.has("list"):
+		await process_frame
+		_list()
+		quit(0)
+		return
+	var player := _scene.get_node("Player")
+	player.set_process_input(false)
+	player.set_physics_process(false)
+	for i in 60:
+		await process_frame
+	for n in root.find_children("*", "CanvasLayer", true, false):
+		if not n.is_in_group("retro_pass"):
+			(n as CanvasLayer).visible = false
+	if args.has("perf"):
+		await _perf()
+		quit(0)
+		return
+	var out := ""
+	var only: PackedStringArray = []
+	for a in args:
+		if a.begins_with("shots="):
+			out = a.substr(6)
+		elif a.begins_with("only="):
+			only = a.substr(5).split(",")
+	if args.has("day"):
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = Vector3(-40, 25, 0)
+		sun.light_energy = 1.2
+		root.add_child(sun)
+		var back := sun.duplicate() as DirectionalLight3D
+		back.rotation_degrees = Vector3(-40, 205, 0)
+		root.add_child(back)
+	for id: String in VIEWS:
+		if not only.is_empty() and not id in only:
+			continue
+		for torch: bool in ([true, false] if id in DARK else [true]):
+			_aim(VIEWS[id], torch)
+			for i in 40:
+				await process_frame
+			root.get_texture().get_image().save_png("%s_%s%s.png" % [out, id, "" if torch else "_off"])
+	print("DEPOT6 OTHER SHOTS OK")
+	quit(0)
+
+func _aim(v: Array, torch: bool) -> void:
+	var player := _scene.get_node("Player") as Node3D
+	player.global_position = v[0] - Vector3(0, 1.7, 0)
+	player.rotation = Vector3(0, deg_to_rad(v[1]), 0)
+	var head := player.get_node("Head") as Node3D
+	head.position = Vector3(0, 1.7, 0)
+	head.rotation = Vector3(deg_to_rad(v[2]), 0, 0)
+	(head.get_node("Camera3D/Flashlight") as Node3D).visible = torch
+	_scene.call("update_cells")
+
+# Outer walls of the built houses by building and colour, then every material with its area (m2) per zone node.
+func _list() -> void:
+	for r: Dictionary in Depot6Facade.records:
+		print("WALL %-14s %s %-9s %4.0f m2" % [r["id"], r["side"], r["color"], (float(r["a1"]) - float(r["a0"])) * float(r["h"])])
+	var sum := {}
+	for n in _scene.find_children("*", "MeshInstance3D", true, false):
+		var m := n as MeshInstance3D
+		for s in (m.mesh.get_surface_count() if m.mesh is ArrayMesh else 0):
+			var mat := m.get_active_material(s)
+			var name := "none"
+			if mat is ShaderMaterial:
+				name = (mat as ShaderMaterial).shader.resource_path.get_file()
+				if mat.resource_path != "":
+					name += " " + mat.resource_path.get_file()
+			elif mat is StandardMaterial3D:
+				var t := (mat as StandardMaterial3D).albedo_texture
+				name = "std " + (t.resource_path.get_file() if t != null else (mat as StandardMaterial3D).albedo_color.to_html(false))
+			var a := m.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			var area := 0.0
+			for i in range(0, idx.size(), 3):
+				area += (v[idx[i + 1]] - v[idx[i]]).cross(v[idx[i + 2]] - v[idx[i]]).length() * 0.5
+			var key := "%s | %s" % [m.get_parent().name, name]
+			sum[key] = float(sum.get(key, 0.0)) + area
+	var keys := sum.keys()
+	keys.sort_custom(func(p, q): return sum[p] > sum[q])
+	for k: String in keys:
+		if sum[k] > 15.0:
+			print("AREA %6.0f m2  %s" % [sum[k], k])
+
+func _perf() -> void:
+	print("%-32s | %5s | %5s | %7s" % ["viewpoint", "mean", "worst", "tris"])
+	for vp: Array in PLACES.VIEWPOINTS:
+		if vp.size() > 4:  # the same place with two guards more
+			continue
+		_aim([Vector3(vp[1], 1.7, vp[2]), vp[3], 0.0], false)
+		for i in 40:
+			await process_frame
+		var sum := 0.0
+		var worst := 0
+		for i in 60:
+			await process_frame
+			var d := int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+			sum += d
+			worst = maxi(worst, d)
+		print("PERF %-27s | %5.0f | %5d | %7d" % [vp[0], sum / 60.0, worst, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
