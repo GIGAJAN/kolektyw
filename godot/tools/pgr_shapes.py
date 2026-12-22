@@ -7,7 +7,7 @@ import cellar_props_kit as kit
 from cellar_props_kit import A, PAL, mix, n3, ramp, ss, turn
 
 LIFT = {"shed": 1.10, "gate": 1.12, "roof": 1.10, "yard": 1.10}
-GREEN, OXIDE = ("PAINT_GREEN_FADED", "LAMPERIA_GREEN"), ("OXIDE_RED", "BRICK_SOOT")
+GREEN = ("PAINT_GREEN_FADED", "LAMPERIA_GREEN")
 kit.WOODS.update(old="COAL SOOT MORTAR_DARK DIRT CONCRETE_DARK WHITEWASH_DARK", newer="ROBINIA_BARK WOOD_DARK WOOD DIRT WOOL_DARK STRAW",
                  rot="NEAR_BLACK COAL SOOT WOOD_DARK MORTAR_DARK DIRT")
 

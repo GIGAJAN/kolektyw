@@ -61,17 +61,17 @@ class Repo(kit.Photos):
 
 _all_colours = kit.to_palette
 # Small but important colours the count would drop, and greens far too fresh for moss: per picture.
-MUST = {"wall": "BRICK_RED BRICK_DARK OXIDE_RED BRICK_SOOT RUST_BRIGHT".split()}
+MUST = {"wall": "BRICK_RED BRICK_DARK BRICK_DULL BRICK_DULL_LIGHT BRICK_SOOT RUST_BRIGHT".split()}
 FRESH = "LAMPERIA_GREEN LAMPERIA_LINE CIRCUIT_GREEN LOCO_GREEN OIL_GREEN_DARK OIL_GREEN_LIGHT GUARD_COCKADE GUARD_BOTTLE".split()
-REDS = "GUARD_RIBBON GUARD_VEINS GUARD_LIP GUARD_CAPILLARIES GUARD_NOSE_TIP BUM_SCARF SAUSAGE BRICK_LIGHT GUARD_SKIN_SWOLLEN GUARD_SKIN_SWOLLEN_SHADE".split()   # not colours of a brick
+REDS = "GUARD_RIBBON GUARD_VEINS GUARD_LIP GUARD_CAPILLARIES GUARD_NOSE_TIP BUM_SCARF SAUSAGE OXIDE_RED BRICK_LIGHT GUARD_SKIN_SWOLLEN GUARD_SKIN_SWOLLEN_SHADE".split()   # not colours of a brick
 NEVER = {"wall": FRESH + REDS, "ends": FRESH, "roof": FRESH, "yard": FRESH}
 _now = ""
 
 
 def few_colours(rgb, dither=0.010):
     """The palette, then only the 24 of its colours that carry the most of this picture."""
-    keep = list(kit.NOT_USED)
-    kit.NOT_USED = keep + NEVER.get(_now, [])
+    before = keep = list(kit.NOT_USED)
+    kit.NOT_USED = keep = keep + NEVER.get(_now, []) + ([] if _now == "wall" else ["BRICK_DULL", "BRICK_DULL_LIGHT"])
     cols, n = np.unique(_all_colours(rgb, dither).reshape(-1, 3), axis=0, return_counts=True)
     must = [tuple(int(v) for v in (kit.PAL[k] * 255 + 0.5).astype(np.uint8)) for k in MUST.get(_now, [])]
     best = (must + [c for c in (tuple(int(v) for v in q) for q in cols[np.argsort(-n)]) if c not in must])[:COLOURS]
@@ -79,7 +79,7 @@ def few_colours(rgb, dither=0.010):
     try:
         return _all_colours(rgb, dither)
     finally:
-        kit.NOT_USED = keep
+        kit.NOT_USED = before
 
 
 def picture(rgb, name, alpha=None, dither=0.012):

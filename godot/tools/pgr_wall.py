@@ -13,7 +13,9 @@ from bake_cellar_wall import blur, load, lum, resize
 PHOTO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "textures", "photo")
 SS = 2
 OLD = "SOOT CINDER SILICATE_DARK MORTAR_GREY SILICATE WHITEWASH_DARK SILICATE_LIGHT PLASTER".split()
-RED = "SOOT BRICK_SOOT BRICK_SOOT OXIDE_RED BRICK_DARK BRICK_RED".split()
+# The palette's only dull brown-reds, as on the depot's brick walls (bake_photo_wall.py); the kit skips skin colours, so they get a name of their own here.
+PAL.update(BRICK_DULL=PAL["GUARD_SKIN_DRIED_SHADE"], BRICK_DULL_LIGHT=PAL["GUARD_SKIN_DRIED"])
+RED = "SOOT BRICK_SOOT BRICK_SOOT BRICK_DARK BRICK_DULL BRICK_RED BRICK_DULL_LIGHT".split()
 GREY = "TAR CINDER CONCRETE_DARK SILICATE_DARK CONCRETE CONCRETE_LIGHT".split()
 
 
@@ -166,7 +168,7 @@ def wall(cfg):
     rr = bond(X + 0.03, Y - tilt * 0.8, 0.262, 0.077, 0.013, 21, 0.10)
     rgb, m2 = patch(rgb, w["red"], rr, RED, 0.58 + 0.3 * (mid - 0.5), 0.36, 0.060, 71, 1.0)
     dull = m2 & (rgb[..., 0] > rgb[..., 2] * 1.35)
-    rgb = mix(rgb, "CONCRETE_DARK", dull * (0.06 + 0.34 * ss(0.45, 0.8, p.n(0.22, seed=79))))     # lime dust and years: no fresh red
+    rgb = mix(rgb, "CONCRETE_DARK", dull * (0.04 + 0.30 * ss(0.45, 0.8, p.n(0.22, seed=79))))     # lime dust and years: no fresh red
 
     # ---- lintels and sills: cast concrete, a rusty bar showing
     cast = ramp(0.60 + 0.07 * p.photo("hall_cast_base", size_m=6.0) + 0.45 * (p.n(0.5, 0.2, seed=8) - 0.5) + 0.12 * (p.fine - 0.5), GREY)
@@ -184,7 +186,7 @@ def wall(cfg):
     def spalled(cx, cy, rx, ry, seed):                                       # the cover has burst off the reinforcement
         d = np.hypot((X - cx) / rx, (Y - cy) / ry) + 0.7 * (p.n(0.10, seed=seed) - 0.5)
         a = mix(rgb, "CINDER", (d < 1) * 0.85)
-        a = mix(a, "SOOT", ((d < 1) & (np.roll(d, -SS * 2, 0) >= 1)) * 0.0 + ((d < 1) & (np.roll(d, SS * 2, 0) >= 1)) * 0.9)
+        a = mix(a, "SOOT", ((d < 1) & (np.roll(d, SS * 2, 0) >= 1)) * 0.9)
         bar = (d < 1) & (np.abs(Y - cy + 0.01) < 0.011)
         return np.where(bar[..., None], ramp(p.fine, ["RUST", "RUST_BRIGHT"]), a)
     rgb = spalled(2.35, g["h"] + 0.07, 0.42, 0.085, 91)
@@ -197,7 +199,7 @@ def wall(cfg):
     worn = p.n(0.5, 0.16, seed=12) > 0.60
     base = np.where((worn & (stone > 0.60))[..., None], base * 1.18, np.where((worn & (stone < 0.36))[..., None], base * 0.62, base))
     rgb = np.where((Y < pl)[..., None], base, rgb)
-    rgb = mix(rgb, "SOOT", ((Y < pl) & (Y > pl - 0.02)) * 0.0 + ((Y >= pl) & (Y < pl + 0.018)) * 0.6)
+    rgb = mix(rgb, "SOOT", ((Y >= pl) & (Y < pl + 0.018)) * 0.6)
 
     # ---- the farm's number, brushed on in red lead and half gone
     nr = w["number"]
@@ -206,7 +208,7 @@ def wall(cfg):
         for ln in LETTERS[ch]:
             ink.append([(nr["x"] + (i * 1.28 + a) * nr["size"], nr["y"] - (1.4 - c2) * nr["size"] + 0.02 * a) for a, c2 in ln])
     m = p.lines(ink, 0.085)
-    rgb = mix(rgb, "OXIDE_RED", m * ss(0.66, 0.50, p.n(0.10, 0.16, seed=13) * 0.7 + 0.3 * p.fine) * 0.9)
+    rgb = mix(rgb, "BRICK_DARK", m * ss(0.66, 0.50, p.n(0.10, 0.16, seed=13) * 0.7 + 0.3 * p.fine) * 0.9)
 
     # ---- cracks: the corner of the gate and of the windows let go first
     for i, (a, z, wd) in enumerate([((1.42, 2.76), (0.35, 3.2), 0.013), ((-2.42, 2.45), (-2.95, 3.2), 0.011), ((-4.75, 1.66), (-4.35, 0.36), 0.013),

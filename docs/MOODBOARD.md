@@ -353,6 +353,16 @@ Taken from what the game really uses today (hex values found in `src/`).
 - **Wagon graveyard (depot 6):** an overgrown yard, never paved: dark thicket ground, waist-high tufts of dull green and dry straw grass (palette GRASS_*, STRAW), dark low bushes, rusty wagons and a gutted loco skeleton standing in it, wheelset and sleeper stacks as cover. Grass has no colliders.
 - **Signal box, weigher's hut, platform benches, graveyard and trees from photos** (#713, `tools/bake_photo_old.py`): plaster and pale green oil paint coming off the brick, trodden and rotten boards, mossy tar felt, unwashed glass, grey steel with rust at the edges; dead wagons in peeling oxide red, rustier than the working ones. Growth is dead, wet and dark: bare twigs, withered leaves, seed stalks and straw as hard-edged cards, birch and black locust with real bark; never green balls or plain spikes. Only colours from the table above, none new.
 
+### Collective farm (PGR / kolkhoz), the second raid place (#853; look sample #854, waits for a person's OK)
+
+A state farm that was simply switched off one winter. Nothing here was ever finished or repaired properly, only patched with what lay nearby. Sample: `godot/scenes/places/pgr_sample.tscn`, numbers `godot/data/pgr/sample.json`.
+
+- **Places:** long low cowsheds of white silicate brick gone grey (`#85837b`, `#aaa690`), green and black at the foot (`#4f5a3a`, `#383d2e`), the frost-blown bricks dark. Holes closed with dull red brick (`#743c2b`, `#6e5747`, a little `#94543c`) or concrete block, mortar smeared over the edges. Small high windows with broken panes, one bricked up, one half shut with rusty tin and a board. Wave-cement roofs (`#7d7f78`, `#5c5e58`) with moss, sagging, a sheet missing. A plank gate on a rusty rail, half open, off one wheel. Concrete road slabs that sank and cracked, weeds in the joints, one slab gone; frozen tractor ruts, puddles under cracked ice, trodden straw, a pad black with muck at every gate.
+- **Light:** almost none. One sodium lamp (`#ffb86a`) on a concrete post with hard shadows, a pool about 10 m wide, black outside it; the moon and the fog as at depot 6. A dark wood closes every side.
+- **Objects:** cast feed troughs with ice and rotten hay, dented aluminium milk churns, tooth harrows grown into the weeds, silage plastic under a tractor tyre, bent tubes between the stalls, old wire on porcelain insulators under the eaves, switch boxes without lids.
+- **Sounds (not made yet):** wind in a loose roof sheet, a gate knocking on its rail, the lamp's hum, far dogs, ice cracking under a boot. No cows: the place is empty.
+- **Whole-object rule:** the wall and the yard are each ONE painted picture, so no stain, crack or straw comes back. No new colours.
+
 ## 4. Light and weather
 
 - **Moonlight through the depot 6 sawtooth glazing** (#578): the moon shines from the north-west straight into the north panes, so at night the halls get pale stripes on the floor with the bar shadows in them (within the shadow distance, 60 m since #648). The glass is its own mesh and casts no shadow; the steel bars, sheet patches and tar skin do. Lamps stay fake glows; the moon is not made stronger for this. The window patches of #579 are painted, not real light: see the steel windows line above.

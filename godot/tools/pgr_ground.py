@@ -151,7 +151,7 @@ def ground(cfg):
     for z0 in (4.15, 5.75):
         carry = carry + 0.17 * ss(0.30, 0.05, np.abs(Z - z0 - 0.06 * np.sin(X)))
     over = edge & (carry + 0.35 * (small - 0.5) + 0.35 * f > 0.70)
-    rgb = np.where(over[..., None], ramp(t * 0.0 + 0.45 + 0.13 * mud + 0.3 * (mid - 0.5) + 0.1 * f, MUDS), rgb)
+    rgb = np.where(over[..., None], ramp(0.45 + 0.13 * mud + 0.3 * (mid - 0.5) + 0.1 * f, MUDS), rgb)
     film = edge & ~over & (carry + 0.5 * f > 0.55)
     rgb = mix(rgb, "MUD", film * 0.42)
 
