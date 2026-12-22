@@ -477,7 +477,7 @@ A state farm that was simply switched off one winter. Nothing here was ever fini
 
 ### Ambient sounds
 
-- Echoes are real, measured from the space you stand in (`src/audio/acoustics/`, `docs/ACOUSTICS.md`): an empty warehouse rings for seconds, a stairwell rings a bit, furnished flats are dead, fields and yards are dry with at most one faint slap-back off a far wall or treeline. Sounds behind a wall are dull and quieter, never silent. Music and menu clicks stay dry.
+- Echoes are real, measured from the space you stand in (browser version: `src/audio/acoustics/`; Godot: `godot/scripts/acoustics.gd`, `godot/data/acoustics.json`, so far only the cellar corridor and depot 6's wagon hall, #968; `docs/ACOUSTICS.md`): an empty warehouse rings for seconds, a stairwell rings a bit, furnished flats are dead, fields and yards are dry with at most one faint slap-back off a far wall or treeline. Sounds behind a wall are dull and quieter, never silent. Music and menu clicks stay dry.
 - Dripping water, steps in puddles
 - Distant trains and a horn that never gets closer (trains never come into the yard)
 - Stove crackle, kettle starting to sing

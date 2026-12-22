@@ -1,4 +1,20 @@
 {
+  "GODOT": {
+    "_comment": "Godot echo (#968). a/b = [x,z] corners, y = [bottom,top] of the box. Preset keys are AudioEffectReverb properties; first guess, tune by ear: wet (how loud the echo), room_size (how long it rings), damping (higher = duller, shorter).",
+    "enabled": true,
+    "checksPerSecond": 4,
+    "blendSeconds": 0.35,
+    "clap": {"key": "F4", "volume": 0.5},
+    "presets": {
+      "dry": {"room_size": 0.2, "damping": 0.8, "wet": 0.0, "dry": 1.0, "predelay_msec": 20, "predelay_feedback": 0.0},
+      "corridor": {"room_size": 0.6, "damping": 0.5, "wet": 0.22, "dry": 1.0, "predelay_msec": 20, "predelay_feedback": 0.15},
+      "hall": {"room_size": 0.84, "damping": 0.35, "wet": 0.35, "dry": 1.0, "predelay_msec": 55, "predelay_feedback": 0.1}
+    },
+    "rooms": {
+      "cellar": [{"id": "corridor", "preset": "corridor", "a": [3.8, -8.4], "b": [5.4, 6.0], "y": [-0.2, 2.5]}],
+      "depot": [{"id": "halaWag", "preset": "hall", "a": [-88, 31.5], "b": [-34, 52.3], "y": [-1.0, 11.0]}]
+    }
+  },
   "ACOUSTICS": {
     "wetLevel": 0.8,
     "probe": {
