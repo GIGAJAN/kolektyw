@@ -26,6 +26,7 @@ var _space: PhysicsDirectSpaceState3D
 var _started_ms := 0
 
 func _initialize() -> void:
+	Depot6Doors.start_open = true  # this test walks through the doorways; the doors themselves: doors_test.gd
 	_started_ms = Time.get_ticks_msec()
 	DirAccess.remove_absolute("user://save.json")
 	_run()

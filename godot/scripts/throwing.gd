@@ -1,8 +1,10 @@
 # Throwing things to lure a guard or a dog (#323, #324, #753). A child of the Player (player.gd _setup_interaction), plus static helpers.
 # What can be thrown is data: data/throwing.json ITEMS (stone, sausage, ...), keyed by bag item id; spec() gives one entry.
-#   Hold the item's key (data/controls.json; stone Q, sausage G): it appears in your hand and is drawn back; the longer you hold,
-#   the farther it will fly (minRange .. maxRange, ~15 m). Let go: it leaves your hand in an arc along where you look
-#   (thrown_stone.gd, the flying body). One is taken from the bag; none in the bag, nothing to hold.
+#   One key (#754, "throw" in data/controls.json, G): hold it and the selected kind appears in your hand and is drawn back; the
+#   longer you hold, the farther it will fly (minRange .. maxRange, ~15 m). Let go: it leaves your hand in an arc along where you
+#   look (thrown_stone.gd, the flying body). One is taken from the bag; nothing to throw in the bag, the key does nothing.
+#   While held: mouse wheel (one notch = one step) or "throw_next" (Q) = next kind you carry, in "order", the wind-up stays;
+#   right mouse button = put it away. The choice is saved (GameState "throwKind"); when it runs out the next carried one is taken.
 #   Where it lands it makes a noise: Throwing.make_noise() asks every guard (group "guard") to hear_point() it; only the host's
 #   guard brains act on it (GuardBrain.is_authority). Numbers: data/throwing.json. Test: test/throwing_test.gd.
 # MULTIPLAYER (not built yet in the project): a client's stone would need to tell the host where it landed; for now the thrower's
@@ -22,6 +24,7 @@ var camera: Camera3D
 var holding := false
 var kind := "stone"    # what is (or was last) in the hand: an ITEMS id
 var charge := 0.0      # seconds held
+var _since_step := 1.0   # seconds since the last wheel step (THROW.wheelDebounce)
 var _hands := {}   # ITEMS id -> the thing as seen in the hand
 var _wait_release := false   # the key was already down when a stone became available: ignore it until it is let go
 
@@ -88,24 +91,35 @@ func _hand_of(what: String) -> MeshInstance3D:
 	return _hands[what]
 
 func _process(delta: float) -> void:
-	var down := {}
-	var items: Dictionary = GameData.load_data("throwing")["ITEMS"]
-	for id in ids():
-		var key := String(items[id].get("key", ""))
-		down[id] = InputMap.has_action(key) and Input.is_action_pressed(key)
-	if not down.values().has(true):
+	_since_step += delta
+	var down := InputMap.has_action("throw") and Input.is_action_pressed("throw")
+	if not down:
 		_wait_release = false
 	if holding:
 		charge += delta
 		_place_hand()
-		if not down.get(kind, false):
+		if not down:
 			release()
 		elif not _can_throw():
 			cancel()
-	elif not _wait_release and _can_throw():
-		for id in down:
-			if down[id] and begin(id):
-				break
+	elif down and not _wait_release and _can_throw():
+		begin()
+
+# Wheel, right button and Q only mean something with a thing in the hand. _input, so no HUD control can eat the mouse first.
+func _input(event: InputEvent) -> void:
+	if not holding:
+		return
+	var b := event as InputEventMouseButton
+	if b != null and b.pressed:
+		if b.button_index == MOUSE_BUTTON_RIGHT:
+			cancel()
+		elif b.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			# a touchpad sends a burst for one swipe: one step per short while
+			if _since_step >= float((GameData.load_data("throwing")["THROW"] as Dictionary)["wheelDebounce"]):
+				_since_step = 0.0
+				switch_kind(1 if b.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+	elif event is InputEventKey and InputMap.has_action("throw_next") and event.is_action_pressed("throw_next"):
+		switch_kind(1)
 
 # Not while a menu or the bag has the mouse, not on a ladder.
 func _can_throw() -> bool:
@@ -121,15 +135,46 @@ func stone_count() -> int:
 func count_of(what: String) -> int:
 	return (get_node("/root/GameState").state["bag"] as Array).count(what)
 
-# Starts the wind-up. False if there is none of `what` in the bag or you are already winding up.
-func begin(what := "stone") -> bool:
-	if holding or not GameData.load_data("throwing")["ITEMS"].has(what) or count_of(what) == 0 or (player != null and player.get("hands_free") == false):
-		return false
+# The remembered kind, or if none of it is left, the next carried one after it in "order". "" with nothing to throw.
+func selected() -> String:
+	var want := String(get_node("/root/GameState").state["throwKind"])
+	return want if count_of(want) > 0 else _carried_after(want, 1)
+
+# The first kind you carry going `step` (+1 / -1) along "order" from `from`; "" if you carry none.
+func _carried_after(from: String, step: int) -> String:
+	var all := ids()
+	var at := all.find(from)
+	if at < 0:
+		at = -1 if step > 0 else 0
+	for i in all.size():
+		var id := String(all[posmod(at + step * (i + 1), all.size())])
+		if count_of(id) > 0:
+			return id
+	return ""
+
+# Another thing into the hand, the wind-up as it was.
+func switch_kind(step: int) -> void:
+	var next := _carried_after(kind, step)
+	if not holding or next == "" or next == kind:
+		return
+	_hand_of(kind).visible = false
+	_take(next)
+
+func _take(what: String) -> void:
 	kind = what
-	holding = true
-	charge = 0.0
+	get_node("/root/GameState").state["throwKind"] = what
 	_hand_of(kind).visible = true
 	_place_hand()
+
+# Starts the wind-up with `what` ("" = the selected kind). False if there is none in the bag or you are already winding up.
+func begin(what := "") -> bool:
+	if what == "":
+		what = selected()
+	if holding or not GameData.load_data("throwing")["ITEMS"].has(what) or count_of(what) == 0 or (player != null and player.get("hands_free") == false):
+		return false
+	holding = true
+	charge = 0.0
+	_take(what)
 	return true
 
 # 0..1: how far the stone will fly for the time held so far.
@@ -156,6 +201,9 @@ func release() -> Node3D:
 	if idx < 0:
 		return null
 	gs.bag_remove_at(idx)
+	var left := selected()
+	if left != "":   # the last one gone: the next carried kind is already chosen
+		gs.state["throwKind"] = left
 	var stone := launch(camera, [player.get_rid()], f, player.global_position.y, kind)
 	player.get_parent().add_child(stone)
 	stone.global_position = stone.get_meta("start")

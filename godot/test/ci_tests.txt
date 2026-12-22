@@ -20,10 +20,12 @@ res://test/depot6_office_leak_test.gd | OFFICE LEAK OK | all
 res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
 res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
 res://test/sausage_test.gd --fixed-fps 60 | SAUSAGE OK | all
+res://test/throw_switch_test.gd --fixed-fps 60 | THROW SWITCH OK | all
 res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
 res://test/fall_health_test.gd --fixed-fps 60 | FALL HEALTH OK | all
+res://test/bandage_test.gd --fixed-fps 60 | BANDAGE OK | all
 res://test/knockout_test.gd --fixed-fps 60 | KNOCKOUT OK | all
 res://test/limp_test.gd --fixed-fps 60 | LIMP OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
@@ -34,6 +36,7 @@ res://test/smoke.gd -- res://scenes/places/cellar.tscn | SMOKE OK | all
 res://test/smoke.gd -- res://scenes/places/courtyard.tscn | SMOKE OK | all
 res://test/smoke.gd -- res://scenes/places/depot6.tscn | SMOKE OK | all
 res://test/door_test.gd | DOOR OK | all
+res://test/doors_test.gd | DOORS OK | all
 res://test/arms_wall_test.gd | ARMS_WALL OK | none
 res://test/interact_test.gd | INTERACT OK | all
 res://test/sfx_test.gd | SFX OK | all

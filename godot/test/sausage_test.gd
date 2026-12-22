@@ -80,8 +80,8 @@ func _run() -> void:
 	_gs = root.get_node("GameState")
 	await _build()
 	Controls.register()
-	_check(InputMap.has_action("sausage") and Controls.key_of("sausage") == KEY_G, "the sausage key should be G")
-	_check(Controls.key_of("torch_drop") != Controls.key_of("sausage"), "putting the torch down shares the sausage key")
+	_check(InputMap.has_action("throw") and Controls.key_of("throw") == KEY_G, "the throw key should be G")
+	_check(Controls.key_of("torch_drop") != Controls.key_of("throw"), "putting the torch down shares the throw key")
 	var item: Dictionary = GameData.load_data("items")["ITEMS"]["sausage"]
 	_check(float(item["weightKg"]) > 0.0, "a sausage weighs nothing")
 
@@ -94,24 +94,25 @@ func _run() -> void:
 
 	var thrown: Array = []
 	_throwing.thrown.connect(func(s): thrown.append(s))
-	# no sausage: nothing
+	# nothing to throw: nothing
 	_gs.state["bag"].clear()
-	_gs.bag_add("stone")
-	Input.action_press("sausage")
+	_gs.state["throwKind"] = "sausage"
+	Input.action_press("throw")
 	await _frames(12)
-	_check(not _throwing.holding, "with no sausage the key should do nothing")
-	Input.action_release("sausage")
+	_check(not _throwing.holding, "with nothing to throw the key should do nothing")
+	Input.action_release("throw")
 	await _frames(3)
-	_check(thrown.is_empty() and _gs.state["bag"] == ["stone"], "something was thrown with no sausage: %s" % str(_gs.state["bag"]))
+	_check(thrown.is_empty(), "something was thrown from an empty bag")
+	_gs.bag_add("stone")
 
 	# two sausages: hold, let go
 	_gs.bag_add("sausage")
 	_gs.bag_add("sausage")
-	Input.action_press("sausage")
+	Input.action_press("throw")
 	await _frames(36)
-	_check(_throwing.holding and _throwing.kind == "sausage" and _throwing._hand_of("sausage").visible, "holding G should wind up with the sausage in the hand")
+	_check(_throwing.holding and _throwing.kind == "sausage" and _throwing._hand_of("sausage").visible, "holding G should wind up with the remembered sausage in the hand")
 	_check(not _throwing._hand_of("stone").visible, "a stone shows in the hand with the sausage")
-	Input.action_release("sausage")
+	Input.action_release("throw")
 	await _frames(2)
 	_check(thrown.size() == 1 and thrown[0] is ThrownSausage, "letting go should throw one sausage (%d)" % thrown.size())
 	_check(_count() == 1 and (_gs.state["bag"] as Array).has("stone"), "one sausage should leave the bag: %s" % str(_gs.state["bag"]))
