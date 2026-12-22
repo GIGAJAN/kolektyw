@@ -3,12 +3,11 @@
 [ext_resource type="Shader" path="res://shaders/cellar_wall.gdshader" id="1_sh"]
 [ext_resource type="Texture2D" path="res://materials/cellar/den_wall_west.png" id="2_tex"]
 
-; The den's west wall (#659): x = -3.5, z 3.5 .. -3.5, y 0 .. 2.406. Picture baked by tools/bake_cellar_wall.py.
+; The den's west wall (#659). Written by tools/bake_cellar_rooms.py, never by hand.
 [resource]
 shader = ExtResource("1_sh")
-shader_parameter/wall_tex = ExtResource("2_tex")
-shader_parameter/origin = Vector3(-3.5, 0, 3.5)
-shader_parameter/along = Vector3(0, 0, -1)
-shader_parameter/size_m = Vector2(7, 2.40625)
+shader_parameter/tex_e = ExtResource("2_tex")
+shader_parameter/at_e = Vector3(3.5, 0, -3.5)
+shader_parameter/size_e = Vector2(7, 2.40625)
 shader_parameter/roughness = 0.9
 shader_parameter/specular = 0.2

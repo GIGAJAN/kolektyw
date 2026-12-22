@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/cellar_wall.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/cellar/den_wall_north.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://materials/cellar/heat_node.png" id="3_tex"]
+
+; The den's north wall; behind it the heat node (#659). Written by tools/bake_cellar_rooms.py, never by hand.
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/tex_s = ExtResource("2_tex")
+shader_parameter/at_s = Vector3(-3.5, 0, -3.5)
+shader_parameter/size_s = Vector2(7, 2.40625)
+shader_parameter/tex_n = ExtResource("3_tex")
+shader_parameter/at_n = Vector3(3.5, 16, -3.8)
+shader_parameter/size_n = Vector2(23, 2.40625)
+shader_parameter/roughness = 0.9
+shader_parameter/specular = 0.2

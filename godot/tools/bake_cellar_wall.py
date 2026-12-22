@@ -2,6 +2,7 @@
 """Bakes the den's west wall (#659): godot/materials/cellar/den_wall_west.png, ONE picture for the whole 7 x 2.4 m wall.
 
   python godot/tools/bake_cellar_wall.py <photo folder> [<preview.png>]        (needs Pillow + numpy)
+The other cellar surfaces are baked by bake_cellar_rooms.py, which uses the helpers in this file.
 
 <photo folder> holds own/ and cc0/. RAW PHOTOS NEVER GO INTO THIS PUBLIC REPO, only the small baked result.
   own/ (our private moodboard repo, ZNTK/): zntk-11-pokoj-zielone-sciany.jpg = real peeled green oil paint,
@@ -15,10 +16,6 @@ import os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
-W, H, S = 512, 176, 4            # final px; painted S times bigger, then shrunk
-LEN_M = 7.0
-PPM = W * S / LEN_M              # working px per metre
-HIGH_M = H * S / PPM             # 2.406 m, the ceiling is at 2.4
 MAX_COLOURS, DITHER = 28, 0.008
 WINDOWS = [(0.3, 1.3), (3.0, 4.0)]   # u of the two slots, y 1.75..2.2
 FLUE_U = 2.27
@@ -29,8 +26,16 @@ USE = ("CONCRETE CONCRETE_DARK CONCRETE_LIGHT MORTAR_DARK MORTAR_GREY PLASTER WH
        "OIL_GREEN_DARK OIL_GREEN_LIGHT PAINT_GREEN_FADED SOOT TAR CINDER RUST RUST_BRIGHT DIRT WOOD WOOD_DARK MUD "
        "TILE_GREEN_GREY FLOOR_DARK WOOL_DARK FENCE_GREY").split()
 
-rng = np.random.default_rng(659)
-UU, YY = np.meshgrid((np.arange(W * S) + 0.5) / PPM, HIGH_M - (np.arange(H * S) + 0.5) / PPM)
+
+def canvas(w, h, len_m, seed, scale=4):
+    """Start a new picture of w x h px, len_m metres wide: every helper below draws on the picture started last."""
+    global W, H, S, LEN_M, PPM, HIGH_M, rng, UU, YY, EDGE_N
+    W, H, S, LEN_M = w, h, scale, len_m
+    PPM = W * S / LEN_M
+    HIGH_M = H * S / PPM
+    rng = np.random.default_rng(seed)
+    UU, YY = np.meshgrid((np.arange(W * S) + 0.5) / PPM, HIGH_M - (np.arange(H * S) + 0.5) / PPM)
+    EDGE_N = noise(0.12, 0.12, 3)
 
 
 def palette():
@@ -155,28 +160,29 @@ def oklab(a):
                                     [-0.0040720468, 0.4505937099, -0.8086757660]])
 
 
-def palette_cut(a):
-    cols = np.array([PAL[n] for n in USE])
+def palette_cut(a, use=None, dither=DITHER):
+    use = use or USE
+    cols = np.array([PAL[n] for n in use])
     b = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 15 - 0.5
     lab = oklab(np.clip(a, 0, 1))
-    lab[..., 0] += np.tile(b, (H // 4, W // 4)) * 2 * DITHER
-    d = ((lab.reshape(-1, 1, 3) - oklab(cols)[None]) ** 2 * np.array([1, 2.0, 2.0])).sum(2)
+    lab[..., 0] += np.tile(b, (H // 4 + 1, W // 4 + 1))[:H, :W] * 2 * dither
+    flat, d = lab.reshape(-1, 3), np.empty((W * H, len(cols)))
+    for i, c in enumerate(oklab(cols)):
+        d[:, i] = ((flat - c) ** 2 * np.array([1, 2.0, 2.0])).sum(1)
     best, chosen = np.full(len(d), 9.0), []
-    for _ in range(min(MAX_COLOURS, len(USE))):
+    for _ in range(min(MAX_COLOURS, len(use))):
         i = int(np.argmin(np.minimum(d, best[:, None]).sum(0)))
         if i in chosen:
             break
         chosen.append(i)
         best = np.minimum(best, d[:, i])
     pick = np.array(chosen)[np.argmin(d[:, chosen], 1)]
-    used = [USE[i] for i in np.unique(pick)]
+    used = [use[i] for i in np.unique(pick)]
     return (cols[pick].reshape(H, W, 3) * 255 + 0.5).astype(np.uint8), used
 
 
-EDGE_N = noise(0.12, 0.12, 3)
-
-
 def paint(root):
+    canvas(512, 176, 7.0, 659)
     z = np.zeros((H * S, W * S))
     room = load(root, "own/zntk-11-pokoj-zielone-sciany.jpg")
     green = room[..., 1] - (room[..., 0] + room[..., 2]) / 2
@@ -351,17 +357,30 @@ def paint(root):
     return col
 
 
-def main():
-    col = paint(sys.argv[1])
+def finish(col, lift=1.0, use=None):
+    """Shrink to the final pixels, sharpen a little, cut to palette colours."""
     small = resize(np.clip(col, 0, 1), W, H, Image.BOX)
-    small = small * 1.10                                       # the den is dark: a little lift, or the stove light shows nothing
+    small = small * lift                                       # the den is dark: a little lift, or the stove light shows nothing
     l = lum(small)
     small = np.clip(small * (1 + 0.55 * (l - blur(l, 1)) / np.maximum(l, 0.1))[..., None], 0, 1)
-    out, used = palette_cut(small)
+    return palette_cut(small, use)
+
+
+def save(out, path):
     im = Image.fromarray(out)
-    im.quantize(256, dither=0).save(OUT, optimize=True)
-    n = len(np.unique(np.asarray(Image.open(OUT).convert("RGB")).reshape(-1, 3), axis=0))
-    print("CELLAR WALL OK: %dx%d px, %d colours, %d bytes, mean brightness %.2f\n%s" % (W, H, n, os.path.getsize(OUT), lum(out / 255.0).mean(), " ".join(used)))
+    im.quantize(256, dither=0).save(path, optimize=True)
+    n = len(np.unique(np.asarray(Image.open(path).convert("RGB")).reshape(-1, 3), axis=0))
+    print("CELLAR WALL OK: %s %dx%d px, %d colours, %d bytes, mean brightness %.2f" % (os.path.basename(path), im.width, im.height, n, os.path.getsize(path), lum(out / 255.0).mean()))
+    return im
+
+
+def main():
+    out, used = finish(paint(sys.argv[1]), 1.10)
+    # The rust runs under the windows are brown, not orange-red: under the stove light that read as blood.
+    red = (np.array([PAL["RUST_BRIGHT"]]) * 255 + 0.5).astype(np.uint8)
+    out[(out == red).all(2)] = (PAL["WOOD"] * 255 + 0.5).astype(np.uint8)
+    im = save(out, OUT)
+    print(" ".join(used))
     if len(sys.argv) > 2:
         im.resize((W * 4, H * 4), Image.NEAREST).save(sys.argv[2])
 

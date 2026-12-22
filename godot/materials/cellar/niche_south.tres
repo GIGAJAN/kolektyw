@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/cellar_wall.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/cellar/fuse_niche.png" id="2_tex"]
+
+; Fuse niche, south wall (#659). Written by tools/bake_cellar_rooms.py, never by hand.
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/tex_n = ExtResource("2_tex")
+shader_parameter/at_n = Vector3(3.8, 0, 5.8)
+shader_parameter/size_n = Vector2(6, 2.40625)
+shader_parameter/roughness = 0.9
+shader_parameter/specular = 0.2
