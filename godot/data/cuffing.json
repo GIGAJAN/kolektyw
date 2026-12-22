@@ -48,6 +48,16 @@
     "clickVolume": 0.3,
     "openVolume": 0.85
   },
+  "RUB": {
+    "_comment": "Rubbing the cuffs through on a sharp edge. strokes: good strokes needed. beatSeconds: the marker runs the bar once in this time. windowSeconds: total width of the good window, centred on the beat. missPenalty: strokes taken back for a press off the beat or the same key twice. noiseLevel / noiseHold: how loud every stroke is (0..1, as the player's noise bar) and how long it rings. raspVolume: the rasp.",
+    "strokes": 12,
+    "beatSeconds": 0.55,
+    "windowSeconds": 0.28,
+    "missPenalty": 1,
+    "noiseLevel": 0.8,
+    "noiseHold": 0.6,
+    "raspVolume": 0.8
+  },
   "PLACES": {
     "_comment": "Per place: the crate in the guards' hut where taken things lie (a place with none: they are gone), and the spots where a bit of wire lies. Metres [x, y, z] on the place's plan.",
     "depot6": {
