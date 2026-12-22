@@ -1,6 +1,6 @@
 # What lies beyond the fence of depot 6 (#746), so the map does not end like an island: a dense wood close to the fence that nobody can
 # see through, the ground up to its foot, gaps in it for the tracks and the road, and a chimney, pylons and a far tree line over the
-# tree tops. SAMPLE: the east side only. Visual only: no colliders, no lights, no shadows; the player is stopped by the walls of the map
+# tree tops. All four sides (the east one was the accepted sample), each with its own mix of trees and height. Visual only: no colliders, no lights, no shadows; the player is stopped by the walls of the map
 # as before. Everything is flat cards merged into a few meshes with one material. Numbers: data/depot6/surroundings.json.
 class_name Depot6Surroundings
 extends RefCounted
@@ -43,19 +43,54 @@ class Cards:
 		for i in 6:
 			col.append(c)
 
+# One side of the map. It counts in metres along the side (s = the world x or z) and out of the map (o), so all four run the same code.
+class MapSide:
+	var id := ""
+	var n := {}  # its numbers in surroundings.json
+	var out := Vector2.RIGHT
+	var along := Vector2.DOWN
+	var edge := 0.0
+
+	func _init(title: String, numbers: Dictionary) -> void:
+		id = title
+		n = numbers
+		out = Vector2(n["out"][0], n["out"][1])
+		along = Vector2(absf(out.y), absf(out.x))
+		edge = float(n["edge"])
+
+	func at(s: float, o: float) -> Vector2:
+		return along * s + out * o
+
+	func rect(s0: float, s1: float, o0: float, o1: float) -> Rect2:
+		return Rect2(at(s0, o0), Vector2.ZERO).expand(at(s1, o1))
+
+	# How much higher or lower than usual the wood is here: its tops rise and fall slowly, never the same way on two sides.
+	func tall(p: Vector2) -> float:
+		var s := p.dot(along) + float(n["seed"]) * 7.0
+		return float(n["tall"]) * (1.0 + float(n["swell"]) * (0.6 * sin(s / 13.0) + 0.4 * sin(s / 5.3 + 1.0)))
+
+static func sides(cfg: Dictionary) -> Array[MapSide]:
+	var list: Array[MapSide] = []
+	for id: String in cfg["sides"]:
+		if not id.begins_with("_"):
+			list.append(MapSide.new(id, cfg["sides"][id]))
+	return list
+
 # Adds the node "Surroundings" to the map and returns it.
 static func build(map: Node3D) -> Node3D:
 	var cfg := GameData.load_data("depot6/surroundings")
 	var node := Node3D.new()
 	node.name = "Surroundings"
 	map.add_child(node)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(cfg["seed"])
-	_ground(node, cfg)
-	_tracks(node, cfg)
+	var all := sides(cfg)
+	_tracks(node, cfg, all)
 	var cards := Cards.new()
 	cards.chunk = float(cfg["forest"]["chunk"])
-	_forest(cards, cfg, rng)
+	for side in all:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(cfg["seed"]) + int(side.n["seed"])
+		_ground(node, cfg, side)
+		_forest(cards, cfg, side, rng)
 	_above(cards, cfg["above"])
 	var mat := _material(map, cfg)
 	for key: Vector2i in cards.parts:
@@ -107,29 +142,44 @@ static func _mesh(node: Node3D, title: String, kind: Mesh.PrimitiveType, part: A
 # ---- ground, road and tracks
 # The same ground shader and the same painter as inside, with a small map of its own that says where the road and the ballast go on.
 # The pictures lie by world position, so there is no seam where the two grounds meet; past the map its last pixels simply go on.
-static func _ground(node: Node3D, cfg: Dictionary) -> void:
-	var g: Dictionary = cfg["ground"]
-	var side: Dictionary = cfg["side"]
-	var x0 := float(g["x0"])
-	var x1 := float(side["edgeX"]) + float(g["deep"])
-	var rects := [Rect2(x0, side["z0"], x1 - x0, float(side["z1"]) - float(side["z0"]))]
+static func _ground(node: Node3D, cfg: Dictionary, side: MapSide) -> void:
+	var g: Dictionary = side.n["ground"]
+	var m := float(cfg["ground"]["deep"])
+	var top := float(cfg["ground"]["roadTop"])
+	var o0 := float(g["from"])
+	var o1 := side.edge + m
+	var rects := [side.rect(g["s0"], g["s1"], o0, o1)]
 	var woods := []
-	var from := float(side["z0"])
-	for gap in side["gaps"]:
-		var m := float(g["deep"])
-		rects.append(Rect2(x1, float(gap["z0"]) - m, float(gap["x1"]) + m - x1, float(gap["z1"]) - float(gap["z0"]) + 2.0 * m))
-		woods.append({"kind": "thicket", "rect": {"x0": x0 + 1.0, "x1": 400.0, "z0": from, "z1": float(gap["z0"]) + 1.0}})
-		from = float(gap["z1"]) - 1.0
-	woods.append({"kind": "thicket", "rect": {"x0": x0 + 1.0, "x1": 400.0, "z0": from, "z1": side["z1"]}})
+	var from := float(g["s0"])
+	for gap in side.n["gaps"]:
+		rects.append(side.rect(float(gap["from"]) - m, float(gap["to"]) + m, o1, float(gap["end"]) + m))
+		woods.append(side.rect(from, float(gap["from"]) + 1.0, o0 + 1.0, 400.0))
+		from = float(gap["to"]) - 1.0
+	woods.append(side.rect(from, g["s1"], o0 + 1.0, 400.0))
+	var areas := []
+	for r: Rect2 in woods:
+		areas.append({"kind": "thicket", "rect": {"x0": r.position.x, "x1": r.end.x, "z0": r.position.y, "z1": r.end.y}})
+	var map0 := float(g["map"][0])
 	var tracks := []
-	for id: String in cfg["tracks"]["z"]:
-		for z: float in cfg["tracks"]["z"][id]:
-			tracks.append({"pts": [{"x": 60.0, "z": z}, {"x": 400.0, "z": z}]})
+	for t in side.n["tracks"]:
+		tracks.append({"pts": [_xz(side.at(t["at"], map0)), _xz(side.at(t["at"], 400.0))]})
+	# from the edge of the old ground back to where its own road or path stops: a thin strip on top of it, as the roads inside
+	var strips := []
+	var roads := []
+	for r in side.n["roads"]:
+		var gap: Dictionary = side.n["gaps"][int(r["gap"])]
+		roads.append({"id": side.id, "w": r["w"], "pts": [_pair(side.at(r["at"], map0)), _pair(side.at(r["at"], 400.0))]})
+		strips.append(side.rect(gap["from"], gap["to"], r["from"], o0))
+	var paths := []
+	for q in side.n["paths"]:
+		var half := float(cfg["ground"]["pathStrip"]) * 0.5
+		paths.append({"w": q["w"], "pts": [_pair(side.at(q["at"], q["from"])), _pair(side.at(q["at"], q["to"]))]})
+		strips.append(side.rect(float(q["at"]) - half, float(q["at"]) + half, q["from"], o0))
 	var numbers := GameData.load_data("depot6/ground")
 	var mg := float(numbers["margin"])
-	var area := {"minX": float(g["mapX0"]) + mg, "maxX": float(g["mapX1"]) - mg, "minZ": float(side["z0"]) + mg, "maxZ": float(side["z1"]) - mg}
-	var road := {"id": "forest", "w": g["roadW"], "pts": [[60.0, g["roadZ"]], [400.0, g["roadZ"]]]}
-	var out := Depot6GroundMap.build({"ITEMS": []}, {"MAP": area, "TRACKS": tracks}, {"AREAS": woods, "ROADS": [road], "PATHS": [], "FENCES": []}, numbers)
+	var box := side.rect(g["s0"], g["s1"], map0, g["map"][1])
+	var area := {"minX": box.position.x + mg, "maxX": box.end.x - mg, "minZ": box.position.y + mg, "maxZ": box.end.y - mg}
+	var out := Depot6GroundMap.build({"ITEMS": []}, {"MAP": area, "TRACKS": tracks}, {"AREAS": areas, "ROADS": roads, "PATHS": paths, "FENCES": []}, numbers)
 	var mat := Depot6GroundMap.material().duplicate() as ShaderMaterial
 	for k: String in Depot6GroundMap.KINDS:
 		mat.set_shader_parameter("map_" + k, ImageTexture.create_from_image(out["images"][k]))
@@ -139,11 +189,16 @@ static func _ground(node: Node3D, cfg: Dictionary) -> void:
 	var uv := PackedVector2Array()
 	for r: Rect2 in rects:
 		_flat(v, r, 0.0)
-	# the road between the turning place at the loco shed and the edge of the old ground: a thin strip on top of it, as the roads inside
-	var gap_road: Dictionary = side["gaps"][0]
-	_flat(v, Rect2(g["roadFrom"], gap_road["z0"], x0 - float(g["roadFrom"]), float(gap_road["z1"]) - float(gap_road["z0"])), float(g["roadTop"]))
+	for r: Rect2 in strips:
+		_flat(v, r, top)
 	uv.resize(v.size())
-	_mesh(node, "Ground", Mesh.PRIMITIVE_TRIANGLES, [v, uv], mat)
+	_mesh(node, "Ground_" + side.id, Mesh.PRIMITIVE_TRIANGLES, [v, uv], mat)
+
+static func _xz(p: Vector2) -> Dictionary:
+	return {"x": p.x, "z": p.y}
+
+static func _pair(p: Vector2) -> Array:
+	return [p.x, p.y]
 
 static func _flat(v: PackedVector3Array, r: Rect2, y: float) -> void:
 	var a := Vector3(r.position.x, y, r.position.y)
@@ -152,22 +207,22 @@ static func _flat(v: PackedVector3Array, r: Rect2, y: float) -> void:
 	var d := Vector3(r.position.x, y, r.end.y)
 	v.append_array([a, b, c, a, c, d])
 
-static func _tracks(node: Node3D, cfg: Dictionary) -> void:
-	var t: Dictionary = cfg["tracks"]
+static func _tracks(node: Node3D, cfg: Dictionary, all: Array[MapSide]) -> void:
 	var tc: Dictionary = GameData.load_data("depot6/shells")["tracks"]
 	var tm := Depot6TrackMesh.new()
-	for gap: String in t["z"]:
-		for z: float in t["z"][gap]:
-			Depot6TrackMesh.begin_track(String(t["ids"][str(z).trim_suffix(".0")]))
-			var a := Vector2(t["from"], z)
-			var b := Vector2(t["to"][gap], z)
+	for side in all:
+		for t in side.n["tracks"]:
+			var from := float(side.n["ground"]["from"])
+			Depot6TrackMesh.begin_track(String(t["id"]))
+			var a := side.at(t["at"], from)
+			var b := side.at(t["at"], t["to"])
 			tm.ballast(a, b, float(tc["ballastW"]), float(tc["ballastTop"]))
 			for sg: float in [1.0, -1.0]:
 				tm.rail(a, b, sg * float(tc["gauge"]) * 0.5, float(tc["railW"]), float(tc["railY0"]), float(tc["railTop"]))
-			var x := a.x + float(tc["sleeperStep"]) * 0.5
-			while x < float(t["sleepersTo"]):  # farther out the fog has eaten them
-				tm.sleeper(Vector2(x, z), Vector2.RIGHT, float(tc["sleeperT"]) * 0.5, float(tc["sleeperL"]) * 0.5, float(tc["sleeperY0"]), float(tc["sleeperY1"]))
-				x += float(tc["sleeperStep"])
+			var o := float(tc["sleeperStep"]) * 0.5
+			while o < float(cfg["tracks"]["sleepers"]):  # farther out the fog has eaten them
+				tm.sleeper(a + side.out * o, side.out, float(tc["sleeperT"]) * 0.5, float(tc["sleeperL"]) * 0.5, float(tc["sleeperY0"]), float(tc["sleeperY1"]))
+				o += float(tc["sleeperStep"])
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
@@ -180,39 +235,46 @@ static func _tracks(node: Node3D, cfg: Dictionary) -> void:
 	_mesh(node, "Tracks", Mesh.PRIMITIVE_TRIANGLES, [v, uv], Depot6TrackMesh.material(), n, uv2)
 
 # ---- the wood
-# The edge of the wood as one line from south to north, in and out of every gap: [from, to, direction into the wood].
-static func edge(side: Dictionary) -> Array:
-	var x := float(side["edgeX"])
+# The edge of the wood as one line along the side, in and out of every gap: [from, to, direction into the wood].
+static func edge(side: MapSide) -> Array:
+	var e := side.edge
 	var out := []
-	var at := Vector2(x, side["z0"])
-	for g in side["gaps"]:
-		var p := Vector2(x, g["z0"])
-		var q := Vector2(g["x1"], g["z0"])
-		var r := Vector2(g["x1"], g["z1"])
-		var s := Vector2(x, g["z1"])
-		out.append([at, p, Vector2.RIGHT])
-		out.append([p, q, Vector2.UP])  # the south side of a gap: the wood lies towards -z
-		out.append([q, r, Vector2.RIGHT])
-		out.append([s, r, Vector2.DOWN])
+	var at := side.at(side.n["from"], e)
+	for g in side.n["gaps"]:
+		var p := side.at(g["from"], e)
+		var q := side.at(g["from"], g["end"])
+		var r := side.at(g["to"], g["end"])
+		var s := side.at(g["to"], e)
+		out.append([at, p, side.out])
+		out.append([p, q, -side.along])  # the near side of a gap: the wood lies back towards the start
+		out.append([q, r, side.out])
+		out.append([s, r, side.along])
 		at = s
-	out.append([at, Vector2(x, side["z1"]), Vector2.RIGHT])
+	out.append([at, side.at(side.n["to"], e), side.out])
 	return out
 
-static func _in_gap(p: Vector2, side: Dictionary) -> bool:
-	if p.x < float(side["edgeX"]) - 1.5:
+static func _in_gap(p: Vector2, side: MapSide) -> bool:
+	var o := p.dot(side.out)
+	var s := p.dot(side.along)
+	if o < side.edge - 1.5:
 		return true
-	for g in side["gaps"]:
-		if p.y > float(g["z0"]) and p.y < float(g["z1"]) and p.x < float(g["x1"]):
+	for g in side.n["gaps"]:
+		if s > float(g["from"]) and s < float(g["to"]) and o < float(g["end"]):
 			return true
 	return false
 
-static func _forest(cards: Cards, cfg: Dictionary, rng: RandomNumberGenerator) -> void:
+static func _forest(cards: Cards, cfg: Dictionary, side: MapSide, rng: RandomNumberGenerator) -> void:
 	var f: Dictionary = cfg["forest"]
-	var side: Dictionary = cfg["side"]
-	var old_tracks := []
+	var old_tracks := []  # where a track of the map runs on under the trees
 	for t in GameData.load_data("depot6/tracks")["TRACKS"]:
-		if float(t["pts"][-1]["x"]) > float(side["edgeX"]) or float(t["pts"][0]["x"]) > float(side["edgeX"]):
-			old_tracks.append(float(t["pts"][-1]["z"]))
+		for q in [t["pts"][0], t["pts"][-1]]:
+			if Vector2(q["x"], q["z"]).dot(side.out) > side.edge:
+				old_tracks.append(Vector2(q["x"], q["z"]).dot(side.along))
+	var kinds := []
+	for k: Dictionary in f["kinds"]:
+		var own := k.duplicate()
+		own["share"] = (side.n["mix"] as Dictionary).get(str(int(k["tile"])), k["share"])
+		kinds.append(own)
 	var last := -1
 	for s in edge(side):
 		var a: Vector2 = s[0]
@@ -224,13 +286,13 @@ static func _forest(cards: Cards, cfg: Dictionary, rng: RandomNumberGenerator) -
 			var t := -deep
 			while t < a.distance_to(b) + deep:
 				var p := a + d * (t + rng.randf_range(-1.0, 1.0) * float(f["jitter"])) + into * (deep + rng.randf() * float(f["jitter"]))
-				var kind := _pick(f["kinds"], rng, last)
-				var h := rng.randf_range(kind["h"][0], kind["h"][1])
+				var kind := _pick(kinds, rng, last)
+				var h := rng.randf_range(kind["h"][0], kind["h"][1]) * side.tall(p)
 				var yaw := rng.randf_range(-1.0, 1.0) * float(f["turn"])
 				var c := Color(rng.randf(), 0.0, 0.0, rng.randf())
 				var mirror := rng.randf() < 0.5
 				t += float(row["step"]) * rng.randf_range(0.75, 1.25)
-				if _in_gap(p, side) or (p.x < 114.0 and old_tracks.any(func(z: float) -> bool: return absf(z - p.y) < float(f["trackClear"]))):
+				if _in_gap(p, side) or (p.dot(side.out) < side.edge + 7.0 and old_tracks.any(func(z: float) -> bool: return absf(z - p.dot(side.along)) < float(f["trackClear"]))):
 					continue
 				last = int(kind["tile"])
 				var px := Rect2(Vector2(last % 5, last / 5) * TREE, TREE)
@@ -254,14 +316,14 @@ static func _pick(kinds: Array, rng: RandomNumberGenerator, not_tile: int) -> Di
 	return kinds[0]
 
 # Overlapping cards of thicket along a line; each shows its own stretch (share of the width) of the picture.
-static func _band(cards: Cards, side: Dictionary, a: Vector2, b: Vector2, off: Vector2, w: Array, n: Dictionary, high: float, rng: RandomNumberGenerator) -> void:
+static func _band(cards: Cards, side: MapSide, a: Vector2, b: Vector2, off: Vector2, w: Array, n: Dictionary, high: float, rng: RandomNumberGenerator) -> void:
 	var d := (b - a).normalized()
 	var t := 0.0
 	var share := float(n["share"])
 	while t < a.distance_to(b):
 		var width := rng.randf_range(w[0], w[1])
 		var p := a + d * t + off
-		var h := rng.randf_range(n["h"][0], n["h"][1])
+		var h := rng.randf_range(n["h"][0], n["h"][1]) * side.tall(p)
 		var from := rng.randf() * (1.0 - share)
 		var c := Color(rng.randf() * 0.5, 0.0, 0.0, rng.randf())
 		var yaw := rng.randf_range(-0.12, 0.12)
@@ -269,6 +331,8 @@ static func _band(cards: Cards, side: Dictionary, a: Vector2, b: Vector2, off: V
 		t += float(n["step"])
 		if high >= 1.0 and (_in_gap(p - d * width * 0.45, side) or _in_gap(p + d * width * 0.45, side)):
 			continue
+		if high < 1.0 and side.n["paths"].any(func(q: Dictionary) -> bool: return p.dot(side.out) < side.edge + 3.0 and absf(p.dot(side.along) - float(q["at"])) < width * 0.4 + float(q["w"]) * 0.5):
+			continue  # people push through here: a dark hole in the undergrowth
 		var px := Rect2(THICKET.position + Vector2(THICKET.size.x * from, 0.0), Vector2(THICKET.size.x * share, THICKET.size.y))
 		_card(cards, p, d.rotated(yaw), width * 0.5, h, px, c, mirror)
 
@@ -279,29 +343,14 @@ static func _card(cards: Cards, p: Vector2, d: Vector2, half: float, h: float, p
 
 # ---- above the tree tops
 static func _above(cards: Cards, n: Dictionary) -> void:
-	var ch: Dictionary = n["chimney"]
-	var at := Vector3(ch["at"][0], 0, ch["at"][1])
-	var top := Vector3(0, ch["h"], 0)
-	for i in 8:
-		var a0 := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0)
-		var a1 := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / 8.0)
-		var lit := 0.25 + 0.5 * clampf((a0 + a1).normalized().dot(Depot6Moon.direction()), 0.0, 1.0)  # the side of the moon is a little lighter
-		var px := Rect2(CONCRETE.position + Vector2(i % 4 * 4, 0), Vector2(4, CONCRETE.size.y))
-		var c := Color(lit, ch["haze"], 0.0, 0.0)
-		var steps := 4
-		for k in steps:  # it narrows upwards
-			var y0 := float(k) / steps
-			var y1 := float(k + 1) / steps
-			var r0 := lerpf(ch["r0"], ch["r1"], y0)
-			var r1 := lerpf(ch["r0"], ch["r1"], y1)
-			_slab(cards, at + top * y0 + a0 * r0, at + top * y0 + a1 * r0, at + top * y1 + a1 * r1, at + top * y1 + a0 * r1, Rect2(px.position + Vector2(0, px.size.y * (1.0 - y1)), Vector2(4, px.size.y / steps)), c)
-	_lamp(cards, at + top + Vector3(0, 0.5, 0), float(ch["lamp"]), RED_LAMP, 1.0)
-	var py: Dictionary = n["pylons"]
-	for p in py["at"]:
-		for k in 2:
-			var d := Vector2.from_angle(float(py["yaw"]) + k * PI * 0.5) * float(py["w"]) * 0.5
-			var foot := Vector3(p[0], 0, p[1])
-			cards.quad(foot - Vector3(d.x, 0, d.y), foot + Vector3(d.x, 0, d.y), Vector3(0, py["h"], 0), PYLON, Color(0.2, py["haze"], 0, 0), false, true)
+	for r in n["round"]:
+		_round(cards, r)
+	for py in n["pylons"]:
+		for p in py["at"]:
+			for k in 2:
+				var d := Vector2.from_angle(float(py["yaw"]) + k * PI * 0.5) * float(py["w"]) * 0.5
+				var foot := Vector3(p[0], 0, p[1])
+				cards.quad(foot - Vector3(d.x, 0, d.y), foot + Vector3(d.x, 0, d.y), Vector3(0, py["h"], 0), PYLON, Color(0.2, py["haze"], 0, 0), false, true)
 	var far: Dictionary = n["far"]
 	var step := rad_to_deg(float(far["w"]) / float(far["r"])) * 0.96
 	var g := float(far["from"])
@@ -314,6 +363,26 @@ static func _above(cards: Cards, n: Dictionary) -> void:
 		i += 1
 	for l in far["lights"]:
 		_lamp(cards, _arc(far, l[0]) * Vector3(0.98, 0, 0.98) + Vector3(0, l[1], 0), 3.2, WARM_LAMP, 0.35)
+
+# A round tower of eight sides through its rings [radius, height]: the chimney, the water tower.
+static func _round(cards: Cards, n: Dictionary) -> void:
+	var at := Vector3(n["at"][0], 0, n["at"][1])
+	var rings: Array = n["rings"]
+	var high := float(rings[-1][1])
+	for i in 8:
+		var a0 := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 8.0)
+		var a1 := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / 8.0)
+		var lit := 0.25 + 0.5 * clampf((a0 + a1).normalized().dot(Depot6Moon.direction()), 0.0, 1.0)  # the side of the moon is a little lighter
+		var c := Color(lit, n["haze"], 0.0, 0.0)
+		for k in range(1, rings.size()):
+			var r0 := float(rings[k - 1][0])
+			var r1 := float(rings[k][0])
+			var y0 := Vector3(0, rings[k - 1][1], 0)
+			var y1 := Vector3(0, rings[k][1], 0)
+			var px := Rect2(CONCRETE.position + Vector2(i % 4 * 4, CONCRETE.size.y * (1.0 - y1.y / high)), Vector2(4, CONCRETE.size.y * (y1.y - y0.y) / high))
+			_slab(cards, at + y0 + a0 * r0, at + y0 + a1 * r0, at + y1 + a1 * r1, at + y1 + a0 * r1, px, c)
+	if float(n["lamp"]) > 0.0:
+		_lamp(cards, at + Vector3(0, high + 0.5, 0), float(n["lamp"]), RED_LAMP, 1.0)
 
 static func _arc(far: Dictionary, degrees: float) -> Vector3:
 	var a := deg_to_rad(degrees)
@@ -331,20 +400,21 @@ static func _slab(cards: Cards, a: Vector3, b: Vector3, c: Vector3, d: Vector3, 
 	v[n - 2] = c
 	v[n - 1] = d
 
-static func _wires(py: Dictionary) -> Array:
+static func _wires(lines: Array) -> Array:
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var col := PackedColorArray()
-	var d := Vector2.from_angle(float(py["yaw"])) * float(py["w"])
-	for i in range(1, (py["at"] as Array).size()):
-		var a := Vector3(py["at"][i - 1][0], 0, py["at"][i - 1][1])
-		var b := Vector3(py["at"][i][0], 0, py["at"][i][1])
-		for arm in PYLON_ARMS:
-			for sg: float in [-1.0, 1.0]:
-				var off := Vector3(d.x * arm[1] * sg, float(py["h"]) * arm[0] - 1.4, d.y * arm[1] * sg)
-				for k in 8:
-					for t: float in [k / 8.0, (k + 1) / 8.0]:
-						v.append(a.lerp(b, t) + off - Vector3(0, float(py["sag"]) * 4.0 * t * (1.0 - t), 0))
-						uv.append(STEEL.get_center() / 512.0)
-						col.append(Color(0.2, py["haze"], 0, 0))
+	for py: Dictionary in lines:
+		var d := Vector2.from_angle(float(py["yaw"])) * float(py["w"])
+		for i in range(1, (py["at"] as Array).size()):
+			var a := Vector3(py["at"][i - 1][0], 0, py["at"][i - 1][1])
+			var b := Vector3(py["at"][i][0], 0, py["at"][i][1])
+			for arm in PYLON_ARMS:
+				for sg: float in [-1.0, 1.0]:
+					var off := Vector3(d.x * arm[1] * sg, float(py["h"]) * arm[0] - 1.4, d.y * arm[1] * sg)
+					for k in 8:
+						for t: float in [k / 8.0, (k + 1) / 8.0]:
+							v.append(a.lerp(b, t) + off - Vector3(0, float(py["sag"]) * 4.0 * t * (1.0 - t), 0))
+							uv.append(STEEL.get_center() / 512.0)
+							col.append(Color(0.2, py["haze"], 0, 0))
 	return [v, uv, col]

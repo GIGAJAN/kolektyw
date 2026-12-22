@@ -4,7 +4,7 @@
 // The fog is mixed here and not by the engine, because the engine would turn every tree into the same flat colour: here each tree
 // keeps its own tone in the fog, and the foot of the wood stays darkest. Hard cut edges, hard steps. Numbers: data/depot6/surroundings.json.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, fog_disabled;
 
 uniform sampler2D sheet : source_color, filter_nearest_mipmap, repeat_disable;
 uniform vec3 fog_color : source_color;  // these four come from the map's own Environment and sky
@@ -49,17 +49,18 @@ void fragment() {
 	if (COLOR.b > 0.5) {
 		ALBEDO = vec3(0.0);
 		EMISSION = c.rgb * COLOR.r;
-		FOG = vec4(0.0);
 	} else {
 		float wood = floor(vnoise(w_pos.xz / patch_m + 3.0) * 5.0 + 0.5) / 5.0;
 		float tone = 1.0 + (COLOR.r * 0.6 + wood * 0.4 - 0.5) * 2.0 * tone_spread;
 		float foot = mix(foot_dark, 1.0, clamp(floor(w_pos.y / foot_m * 4.0 + vnoise(w_pos.xz * 0.7) * 1.5) / 4.0, 0.0, 1.0));
 		float light = dot(c.rgb, vec3(0.3, 0.6, 0.1));
 		vec3 own = mix(c.rgb, dry_color * light * 9.0, COLOR.a * dry_most);
-		ALBEDO = own * tone * foot;
 		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 		NORMAL = normalize(VIEW + up * 0.6);  // a tree is round: the card must not go black when the torch hits it from the side
 		float f = smoothstep(fog_begin, fog_end, length(VERTEX)) * fog_most;
-		FOG = vec4(mix(fog_color, sky_color, COLOR.g) * tone * mix(foot, 1.0, COLOR.g), f);
+		// The same mix as the engine's fog, but as less paint and a little glow, because
+		ALBEDO = own * tone * foot * (1.0 - f);
+		SPECULAR = 0.1 * (1.0 - f);
+		EMISSION = mix(fog_color, sky_color, COLOR.g) * tone * mix(foot, 1.0, COLOR.g) * f;
 	}
 }
