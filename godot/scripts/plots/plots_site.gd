@@ -1,12 +1,17 @@
 # The allotment garden (#828, stage 2 of the new base #825): the whole site. Mud, plots, paths, fence, gate, sheds, well, the dark wood round it.
 # Open it: F9 in the game (data/samples.json), `godot --path godot res://scenes/places/plots.tscn`, or F6 on the scene in the editor.
-# No map leads here yet (#829). Numbers: data/plots/site.json. The look is baked (tools/bake_plots_site.py, tools/build_plots_site.gd); this
-# script adds what the data places: colliders, the one weak lamp by the gate, the wood, the moon, the spawn, and depot 6's fat pixels.
+# The cellar map leads here (#829): not a raid (no guards, clock or loot), only a bike by the gate to ride home. Numbers: data/plots/site.json. The look is baked (tools/bake_plots_site.py, tools/build_plots_site.gd); this
+# script adds what the data places: colliders, the one weak lamp by the gate, the wood, the moon, the spawn, the bike, and depot 6's fat pixels.
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const Pal := preload("res://scripts/palette.gd")
 const RetroPass := preload("res://scripts/retro_pass.gd")
+const DoorScript := preload("res://scripts/place_door.gd")
+const RaidVehicle := preload("res://scripts/raid_vehicle.gd")
+const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
+const PlacesScript := preload("res://scripts/places.gd")  # home_id
+const PLACE_ID := "plots"  # the id on the map (data/travel_places.json): things dropped on the ground here are kept by it
 
 var _cfg: Dictionary
 
@@ -27,6 +32,8 @@ func _ready() -> void:
 	_moon()
 	_glow()
 	_retro()
+	_bike()
+	_drops()
 	_skip_title()
 
 # Four walls on the line of the wire, higher than anybody jumps from a barrel or a compost heap; the closed gate is part of the south one.
@@ -137,10 +144,38 @@ func _retro() -> void:
 	mat.set_shader_parameter("strength", float(cfg["dither"]))
 	r.call("_apply")
 
-# The title comes up over whatever scene was started; until a map leads here it is only in the way.
+# The bike you came on: solid, and E on it goes home. The same parts as at a raid's exit, without the raid.
+func _bike() -> void:
+	var v: Dictionary = _cfg["vehicle"]
+	var where := Vector3(v["at"][0], 0, v["at"][1])
+	var turn := Basis(Vector3.UP, deg_to_rad(float(v["yaw"])))
+	var size: Vector3 = RaidVehicle.size(v["kind"])
+	_body("Vehicle", _box(size), Transform3D(turn, where + Vector3.UP * size.y * 0.5))
+	var look := RaidVehicle.build(v["kind"])
+	look.name = "VehicleLook"
+	look.transform = Transform3D(turn, where)
+	add_child(look)
+	var door: Node3D = DoorScript.new()
+	door.name = "BikeDoor"
+	door.position = where + Vector3.UP
+	door.set("target_place", PlacesScript.home_id)
+	door.set("prompt_text", String(v["text"]))
+	door.set("max_distance", 3.0)
+	add_child(door)
+
+# The site has no floor items of its own; this only puts back what you dropped here on an earlier visit.
+func _drops() -> void:
+	var drops := PickupSpawner.new()
+	drops.name = "Pickups"
+	drops.place_id = PLACE_ID
+	add_child(drops)
+
+# Started straight from the editor, the title comes up over the site and is only in the way. Not after a map trip (Places
+# then says "plots"), where this would close the title whenever the player asked for it.
 func _skip_title() -> void:
 	var menu := get_node_or_null("/root/Menu")
-	if menu == null or DisplayServer.get_name() == "headless" or get_tree().current_scene != self:
+	if menu == null or DisplayServer.get_name() == "headless" or get_tree().current_scene != self \
+			or get_node("/root/Places").get("current") == PLACE_ID:
 		return
 	while menu.get("_mode") != "title":
 		await get_tree().process_frame
