@@ -22,8 +22,8 @@
     "doorArmForward": 1.6
   },
   "PLAYER": {
-    "walkSpeed": 3,
-    "runSpeed": 5.5,
+    "walkSpeed": 4,
+    "runSpeed": 6.5,
     "eyeHeight": 1.7,
     "radius": 0.35,
     "mouseSensitivity": 1,
@@ -32,10 +32,10 @@
     "pickupRange": 2.2,
     "bagCapacityKg": 20,
     "crouchEyeHeight": 1.05,
-    "crouchSpeed": 2.2,
+    "crouchSpeed": 2.9,
     "crouchEase": 9,
     "slideTime": 1,
-    "slideSpeed": 7,
+    "slideSpeed": 8,
     "slideEyeHeight": 0.5,
     "slideStamina": 0.15,
     "slideTilt": 0.08,

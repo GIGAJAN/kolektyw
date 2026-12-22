@@ -1,5 +1,5 @@
 extends SceneTree
-# The first-person control feel (#824): how far the mouse turns the view, the sprint jump, the field of view, and old saved
+# The first-person control feel (#824): how far the mouse turns the view, the walk and sprint speeds, the sprint jump, the field of view, and old saved
 # settings being converted once.
 #   godot --headless --path godot -s res://test/controls_feel_test.gd   -> CONTROLS FEEL OK
 # Headless cannot capture the mouse, so it calls player.look(), the same function the mouse event calls.
@@ -45,6 +45,7 @@ func _run() -> void:
 	_world.add_child(_player)
 	await _ticks(10)
 	await _mouse()
+	await _speeds()
 	await _sprint_jump()
 	await _view()
 	_old_settings()
@@ -73,6 +74,26 @@ func _key(code: Key, down: bool) -> void:
 	e.keycode = code
 	e.pressed = down
 	Input.parse_input_event(e)
+
+# 2a. Walking and sprinting hold the speeds of data/player.json over 3 seconds on flat ground.
+func _speeds() -> void:
+	var cfg: Dictionary = GameData.load_data("player")["PLAYER"]
+	for gait: Array in [["walk", float(cfg["walkSpeed"])], ["sprint", float(cfg["runSpeed"])]]:
+		_player.global_position = Vector3(0, 0.01, 80)
+		_player.velocity = Vector3.ZERO
+		_player.rotation.y = 0.0
+		if gait[0] == "sprint":
+			Input.action_press("sprint")
+		Input.action_press("move_forward")
+		await _ticks(30)
+		var z := _player.global_position.z
+		await _ticks(180)
+		var got := absf(_player.global_position.z - z) / (180.0 / Engine.physics_ticks_per_second)
+		Input.action_release("sprint")
+		Input.action_release("move_forward")
+		await _ticks(30)
+		print("%s: %.3f m/s over 3 s" % [gait[0], got])
+		_check(absf(got - gait[1]) <= 0.05, "%s speed %.3f (want %.2f +- 0.05)" % [gait[0], got, gait[1]])
 
 # 2. A sprint jump with W held keeps the take-off speed in the air and carries at least as far as that speed allows.
 func _sprint_jump() -> void:
