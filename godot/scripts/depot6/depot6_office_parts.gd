@@ -258,8 +258,8 @@ const MED_PX := 192.0  # sheet pixels per metre
 const MED_SHEET := Vector2(256, 512)
 const MED_LOOK_Y := 256.0
 const MED := {"door": [2, 2, 0.4, 0.48], "doorBack": [84, 2, 0.4, 0.48], "back": [166, 2, 0.4, 0.5],
-	"sideL": [2, 102, 0.14, 0.5], "sideR": [34, 102, 0.14, 0.5], "inL": [66, 102, 0.14, 0.5], "inR": [98, 102, 0.14, 0.5],
-	"top": [132, 102, 0.4, 0.14], "under": [132, 132, 0.4, 0.14], "roof": [132, 162, 0.4, 0.14], "shelf": [132, 192, 0.4, 0.14],
+	"sideL": [2, 102, 0.16, 0.5], "sideR": [34, 102, 0.16, 0.5], "inL": [66, 102, 0.16, 0.5], "inR": [98, 102, 0.16, 0.5],
+	"top": [132, 102, 0.4, 0.16], "under": [132, 135, 0.4, 0.16], "roof": [132, 168, 0.4, 0.16], "shelf": [132, 201, 0.4, 0.16],
 	"steel": [2, 204, 0.5, 0.05], "glass": [2, 218, 0.3, 0.1]}
 
 # A small sheet-metal wall cabinet, enamel gone yellow-grey. The door hangs ajar on its lower hinge; its glass (the lower part)
