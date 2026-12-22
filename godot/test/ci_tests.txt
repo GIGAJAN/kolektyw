@@ -35,6 +35,7 @@ res://test/smoke.gd -- res://scenes/places/cellar.tscn | SMOKE OK | all
 res://test/smoke.gd -- res://scenes/places/courtyard.tscn | SMOKE OK | all
 res://test/smoke.gd -- res://scenes/places/depot6.tscn | SMOKE OK | all
 res://test/door_test.gd | DOOR OK | all
+res://test/doors_test.gd | DOORS OK | all
 res://test/arms_wall_test.gd | ARMS_WALL OK | none
 res://test/interact_test.gd | INTERACT OK | all
 res://test/sfx_test.gd | SFX OK | all
