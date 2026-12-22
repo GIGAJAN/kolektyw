@@ -22,7 +22,7 @@ var focused := ""
 var k := 0.0               # 0 = home, 1 = in front of the thing
 var controls: Array = []
 
-var _cfg: Dictionary       # seconds, pickRadius (part of the picture's height), magnet 0..1
+var _cfg: Dictionary       # seconds, pickRadius (part of the picture's height), magnet 0..1; optional roam: true + sideways (#680, see neighbour)
 var _home: Dictionary      # {pos: Vector3, rot: Vector3 in degrees, fov: float, wide: float = the narrowest shape (width / height) it was framed for}
 var _there: Dictionary     # the same, plus look: Vector3 (what the torch rests on)
 var _dir := 0
@@ -149,6 +149,28 @@ func track_point(id: String, v: float) -> Vector2:
 	var i := clampi(int(t), 0, pts.size() - 2)
 	return camera.unproject_position(pts[i].lerp(pts[i + 1], t - i))
 
+# Things scattered about, not in a list (cfg roam): the next one in the arrow's direction; `sideways` = how much a miss to the side costs.
+func neighbour(id: String, dir: Vector2) -> String:
+	if id == "":
+		return pick_at_any(camera.unproject_position(_there["look"]))
+	var best := id
+	var score := INF
+	for c: Dictionary in controls:
+		var d := on_picture(c["id"]) - on_picture(id)
+		var along := d.dot(dir)
+		var side := absf(d.dot(dir.orthogonal()))
+		if c["id"] == id or along < 4.0 or side > along * 3.0:
+			continue
+		if along + side * float(_cfg["sideways"]) < score:
+			score = along + side * float(_cfg["sideways"])
+			best = c["id"]
+	return best
+
+func pick_at_any(p: Vector2) -> String:  # the nearest control, however far
+	var ids := controls.map(func(c: Dictionary) -> String: return c["id"])
+	ids.sort_custom(func(a: String, b: String) -> bool: return on_picture(a).distance_to(p) < on_picture(b).distance_to(p))
+	return ids[0] if not ids.is_empty() else ""
+
 # ---- focus and values ----
 
 func focus(id: String) -> void:
@@ -212,6 +234,12 @@ func point(event: InputEventMouse, p: Vector2) -> void:
 func key(event: InputEvent) -> bool:
 	var ours := true
 	var ready := k >= 1.0 and not is_moving()
+	if _cfg.get("roam", false):
+		for a: Array in [["ui_up", Vector2.UP], ["ui_down", Vector2.DOWN], ["ui_left", Vector2.LEFT], ["ui_right", Vector2.RIGHT]]:
+			if event.is_action_pressed(a[0], true):
+				if ready:
+					focus(neighbour(focused, a[1]))
+				return true
 	if event.is_action_pressed("ui_up", true) or event.is_action_pressed("ui_down", true):
 		if ready:
 			var ids := controls.map(func(c: Dictionary) -> String: return c["id"])
