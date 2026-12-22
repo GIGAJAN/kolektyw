@@ -3,6 +3,7 @@
 # stage=N (courtyard): the elevator build site at stage 0..6 (it can stand anywhere in the argument list).
 # open=map (cellar): the wall map panel open, with the pin of place <id> (e.g. open=map:courtyard) selected.
 # torch=off: the hand torch is switched off (for moonlight and window checks, #579).
+# burn=F (cellar): the barrel stove frozen at work fraction F (0..1), burn=done: just finished (#682).
 # ambient=X: ambient light energy for reading dark surfaces (only the screenshot, the scene file is untouched).
 # Without a position it keeps the spawn of the scene. Handy while tuning looks (fog, sky, retro pass).
 # Also prints one PERF line (draw calls, primitives, texture memory, frame times averaged over the last 30 frames):
@@ -26,9 +27,14 @@ func _initialize() -> void:
 	var open_map := ""
 	var ambient := -1.0
 	var torch_off := false
+	var burn := ""
 	for arg in a.duplicate():
 		if String(arg) == "torch=off":
 			torch_off = true
+			a.erase(arg)
+			continue
+		if String(arg).begins_with("burn="):
+			burn = String(arg).substr(5)
 			a.erase(arg)
 			continue
 		if String(arg).begins_with("ambient="):
@@ -54,6 +60,11 @@ func _initialize() -> void:
 			(n as WorldEnvironment).environment.ambient_light_energy = ambient
 	if stage >= 0 and scene.has_node("ElevatorSite"):
 		scene.get_node("ElevatorSite").call("set_stage", stage)
+	if burn != "":
+		var stove := scene.get_node("Stove")
+		stove.ready.connect(func() -> void:
+			stove.fire.hold(1.0 if burn == "done" else float(burn), burn == "done")
+			stove.get("_it").set("enabled", burn == "done"))
 	_map = "open=map" in OS.get_cmdline_user_args() or open_map != ""
 	_map_pin = open_map
 	_scene = scene
