@@ -1,4 +1,4 @@
-# The three numbers of the cellar phone (#433) and the hook for the garage call.
+# The numbers of the cellar phone (#433): the hook for the garage call and the feldsher's visit (#788).
 # The garage screen is built elsewhere (vehicles, #434): it sets `PhoneCalls.garage_handler = <Callable>` when it is ready.
 # Until then the call only gives a short line of text (shown on the phone screen).
 class_name PhoneCalls
@@ -14,6 +14,36 @@ static func open_garage() -> bool:
 		garage_handler.call()
 		return true
 	return false
+
+# The feldsher (#788): a nurse from the block who mends everything for money. Price and lines: data/health.json FELDSHER.
+const GameData := preload("res://scripts/game_data.gd")
+
+static func feldsher_price(health: Node) -> int:
+	var cfg: Dictionary = GameData.load_data("health")["FELDSHER"]
+	return int(clampf(ceilf(health.missing_hp()) * float(cfg["rubPerHp"]), float(cfg["minRub"]), float(cfg["maxRub"])))
+
+# What she says on the phone: { "line": String, "offer": rub. to pay, 0 = nothing to agree to }.
+static func feldsher_call(gs: Node, health: Node) -> Dictionary:
+	var say: Dictionary = GameData.load_data("health")["FELDSHER"]["lines"]
+	if health.missing_hp() <= 0.0:
+		return {"line": String(say["nothing"]), "offer": 0}
+	var price := feldsher_price(health)
+	if int(gs.state["money"]) < price:
+		return {"line": String(say["poor"]) % price, "offer": 0}
+	var legs: bool = health.hp("legs") < health.max_hp("legs")
+	var arms: bool = health.hp("arms") < health.max_hp("arms")
+	var what := "both" if legs and arms else ("legs" if legs else "arms")
+	return {"line": String(say[what]) % price, "offer": price}
+
+# You agreed. Pays and heals; returns her line. Money is checked again (in a room the cash box is shared). The clock stays.
+static func feldsher_visit(gs: Node, health: Node) -> String:
+	var call := feldsher_call(gs, health)
+	if int(call["offer"]) == 0:
+		return String(call["line"])
+	gs.state["money"] = int(gs.state["money"]) - int(call["offer"])
+	health.heal_all()
+	gs.save_game()  # in a room this also sends the payment to the host (net_state.gd)
+	return String(GameData.load_data("health")["FELDSHER"]["lines"]["done"])
 
 # A dial ticking back then one line ringing (phone.js playDial), synthesised so it needs no file.
 static func make_ring() -> AudioStreamWAV:
