@@ -1,0 +1,20 @@
+{
+  "WRISTWATCH": {
+    "_": "The arm with the watch (#675): scripts/wristwatch.gd, wristwatch_view.gd, pause_watch.gd. Metres and degrees; 'at' = where the middle of the dial is in front of the eye (right, up, away).",
+    "at": [-0.028, -0.014, 0.2],
+    "turn": [-7.0, 9.0, 13.0],
+    "fov": 40.0,
+    "raise": {"seconds": 0.42, "from": [-0.07, -0.19, 0.05], "turn": [35.0, -10.0, 30.0]},
+    "curl": [6.0, 14.0, 10.0],
+    "handDrop": 10.0,
+    "torch": {"pos": [0.17, 0.12, 0.02], "energy": 0.68, "offEnergy": 0.4, "range": 1.2, "attenuation": 0.7, "follow": 0.05},
+    "scene": {"gain": 0.35, "max": 0.45, "every": 0.25},
+    "ambient": {"energy": 0.16},
+    "shade": {"edge": 0.62, "clearTo": 0.45},
+    "words": {"_": "rows = the lines from top to bottom, note = 'Czas leci dalej': right and down of the middle of the dial, in heights of the picture; dim = how pale a line you have not chosen is; grime = how black the smear under the ink is",
+      "rows": [[0.235, -0.285], [0.19, -0.2], [0.178, -0.113], [0.176, -0.034]], "note": [0.2, 0.062], "showAt": 0.75, "dim": 0.22, "grime": 0.3},
+    "raid": {"_": "The time left in a raid (#676, scripts/raid_watch.gd). pose = entries above that differ when you look while walking (lower, further left and away, so you see the way and the notes do not lie on the dial); shade = how much the corners darken; auto = it comes up by itself when so many seconds are left ('at'), for so many seconds",
+      "pose": {"at": [-0.083, -0.05, 0.235], "turn": [-7.0, 14.0, 11.0]}, "shade": 0.0,
+      "auto": [{"at": 60, "seconds": 5}, {"at": 10, "seconds": 10}]}
+  }
+}

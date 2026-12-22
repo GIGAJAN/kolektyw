@@ -19,6 +19,7 @@ signal arrived
 signal stuck_skipped(index: int)
 
 const GUARD_SCENE := preload("res://scenes/npc/railway_guard.tscn")
+const NavReady := preload("res://scripts/npc/nav_ready.gd")
 const WORLD_MASK := 1     # what he walks on and bumps into (physics layer "world")
 const GUARD_LAYER := 2    # his own layer: rays and the player's body do not hit him yet (the brain decides when they should)
 const RADIUS := 0.3       # = the navmesh agent (shells.json "nav")
@@ -48,6 +49,7 @@ var _pause_left := 0.0
 var _pause_yaw := NAN
 var _stuck_ref := Vector3.ZERO
 var _stuck_t := 0.0
+var _nav_ok := false         # the walkable mesh has answered (#791): until then he stands still and asks it nothing
 
 ## Builds a guard from one entry of data/depot6/guards.json ("tuning" = the shared numbers). Add him to the tree afterwards.
 static func create(def: Dictionary, tuning_cfg: Dictionary, night := true) -> GuardPatrol:
@@ -95,9 +97,11 @@ func _ready() -> void:
 	_speed = walk_speed
 	_idx = clampi(start_index, 0, maxi(route.size() - 1, 0))
 	if not route.is_empty():
-		global_position = _snap(route[_idx].pos) + Vector3(0.0, 0.05, 0.0)
+		global_position = route[_idx].pos + Vector3(0.0, 0.05, 0.0)   # moved onto the mesh by _nav_sync()
 		reset_physics_interpolation()
 		_go_to_waypoint()
+		NavReady.wait(self)
+		_nav_sync()
 
 # --- API for the brain ---------------------------------------------------------------------------------
 
@@ -157,6 +161,9 @@ func _physics_process(delta: float) -> void:
 
 ## One movement step. _physics_process calls it with the physics step; tests call it by hand (with drive_enabled = false).
 func step(dt: float) -> void:
+	if not _nav_sync():
+		velocity = Vector3.ZERO
+		return
 	match _state:
 		"pause":
 			_step_pause(dt)
@@ -233,8 +240,10 @@ func _go_to_waypoint() -> void:
 	_play_move()
 
 func _set_target(p: Vector3) -> void:
-	_target = _snap(p)
-	agent.target_position = _target
+	_target = p
+	if _nav_ok:   # not yet: _nav_sync() hands the point to the agent when the mesh answers
+		_target = _snap(p)
+		agent.target_position = _target
 	_arrived = false
 	_stuck_ref = global_position
 	_stuck_t = 0.0
@@ -258,6 +267,20 @@ func _watch_stuck(dt: float) -> void:
 			_next_waypoint()
 		else:
 			stop()
+
+# The first time the walkable mesh answers: put him on it and give the agent the point he was told to walk to.
+func _nav_sync() -> bool:
+	if _nav_ok:
+		return true
+	if not NavReady.ready(self):
+		return false
+	_nav_ok = true
+	if not route.is_empty():
+		global_position = _snap(global_position) + Vector3(0.0, 0.05, 0.0)
+		reset_physics_interpolation()
+	if _state == "patrol" or _state == "goto":
+		_set_target(_target)
+	return true
 
 # The nearest spot on the walkable mesh.
 func _snap(p: Vector3) -> Vector3:

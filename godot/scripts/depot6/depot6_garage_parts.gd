@@ -1,4 +1,4 @@
-# Depot 6 stage 6c part B1 (#507): the pieces inside the garages (old small car, works van, engine block, tyre stack,
+# Depot 6 stage 6c part B1 (#507): the pieces inside the garages (works van, engine block, tyre stack,
 # canister, workbench), drawn from boxes in a prop's own frame like depot6_office_parts.gd: c = {z, o, uv, vv, fy, cols, axis}
 # (u along the width, v from the back wall to the front, y up). Big things get ONE box collider, small ones are visual only.
 class_name Depot6GarageParts
@@ -31,24 +31,6 @@ static func _wheel(c: Dictionary, u0: float, u1: float, v: float, r: float, col:
 	var a0: float = minf(p0.x, p1.x) if along_x else minf(p0.y, p1.y)
 	var a1: float = maxf(p0.x, p1.x) if along_x else maxf(p0.y, p1.y)
 	(c["z"] as Depot6Zone).merge.extrude(prof, "x" if along_x else "z", a0, a1, (c["z"] as Depot6Zone).palette_name(col))
-
-# Old small car: body, cabin with a dark glass band, four wheels (one may be missing, the corner on a brick).
-static func car(c: Dictionary, w: float, l: float, paint: String, missing: int) -> void:
-	OP._b(c, 0.0, w, 0.0, l, 0.25, 0.85, paint)
-	OP._b(c, 0.12, w - 0.12, l * 0.28, l * 0.72, 0.85, 1.4, paint)
-	OP._b(c, 0.1, w - 0.1, l * 0.3, l * 0.7, 0.95, 1.3, "glass")
-	OP._b(c, 0.15, w - 0.15, l * 0.28 - 0.01, l * 0.72 + 0.01, 1.28, 1.4, paint)  # roof over the glass band
-	OP._b(c, 0.05, w - 0.05, l, l + 0.04, 0.3, 0.5, "steel")  # bumper
-	var i := 0
-	for v in [0.6, l - 0.6]:
-		for side in [0, 1]:
-			var u0: float = 0.0 if side == 0 else w - 0.2
-			if i == missing:
-				OP._b(c, u0 + 0.02, u0 + 0.18, v - 0.12, v + 0.12, 0.0, 0.25, "brick")
-			else:
-				_wheel(c, u0, u0 + 0.2, v, 0.3, "coal")
-			i += 1
-	OP._col(c, 0.0, w, 0.0, l, 1.4)
 
 # Old works van: box body behind a lower cab.
 static func van(c: Dictionary, w: float, l: float, paint: String) -> void:

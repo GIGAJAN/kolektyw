@@ -29,6 +29,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
 const Sound := preload("res://scripts/npc/dog_sound.gd")
 const G := preload("res://scripts/npc/guard_gfx.gd")
+const NavReady := preload("res://scripts/npc/nav_ready.gd")
 
 signal state_changed(old_state: String, new_state: String)
 signal barked(pos: Vector3)
@@ -60,6 +61,7 @@ var _fit_t := 0.0             # seconds barked in this fit
 var _target_pos := Vector3.ZERO
 var _target_reach := true
 var _has_target := false
+var _nav_ok := false           # the walkable mesh has answered (#791): until then it stands still and asks it nothing
 var _leash: MeshInstance3D
 var body: AnimatableBody3D    # what you bump into
 var _anchor_local := Vector3(0.3, 0.95, -0.05)
@@ -389,6 +391,11 @@ func _heel_point() -> Vector3:
 	return guard.global_position + b.x * float(cfg["sideOffset"]) + b.z * float(cfg["followDistance"])
 
 func _move(dt: float) -> void:
+	if not _nav_ok:
+		_nav_ok = NavReady.ready(self)
+		if not _nav_ok:
+			speed_now = 0.0
+			return
 	if is_off_lead():
 		_run_free(dt)
 		return

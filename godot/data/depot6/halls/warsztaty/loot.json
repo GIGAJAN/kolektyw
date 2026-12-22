@@ -1,6 +1,15 @@
 {
   "depot": [
     {
+      "id": "bt1",
+      "item": "bottle",
+      "pos": [
+        -36.5,
+        0.0,
+        94.0
+      ]
+    },
+    {
       "id": "w10",
       "item": "telephone_cable",
       "spot": "wall",

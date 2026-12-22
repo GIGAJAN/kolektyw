@@ -82,7 +82,7 @@ func _arrive(open: bool) -> void:
 	_check(_w.k == (1.0 if open else 0.0), "the walk %s stopped at %.2f" % ["in" if open else "out", _w.k])
 
 func _no_paper(where: String) -> void:
-	_check((_menu.get("_box") as Control).get_child_count() == 0, "%s: a sheet or scrap lies over the cabinet" % where)
+	_check(_menu.get("_watch") == null or not _menu.get("_watch").words.visible, "%s: a sheet or scrap lies over the cabinet" % where)
 
 func _picture() -> void:  # --headless has a tiny window: check the picture of a 1280 x 720 one
 	_s.vp.size = Vector2i(768, 432)
@@ -341,5 +341,5 @@ func _from_pause() -> void:
 	_no_paper("pause")
 	_key(KEY_ESCAPE)
 	_check(_menu.get("_stair") == null and _menu.get("_mode") == "pause", "Esc does not go back to the pause")
-	_check((_menu.get("_box") as Control).get_child_count() > 0, "the pause menu is empty after the cabinet")
+	_check(_menu.get("_watch").view.is_up(), "the pause menu is empty after the cabinet")
 	_menu.call("_close")

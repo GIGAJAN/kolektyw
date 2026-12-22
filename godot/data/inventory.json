@@ -1,5 +1,9 @@
 {
   "ICONS": {
+    "bottle": {
+      "shape": "bottle",
+      "skin": "#42603c"
+    },
     "stone": {
       "shape": "rock",
       "skin": "#5f5d56"
@@ -11,6 +15,14 @@
     "bandage": {
       "shape": "roll",
       "skin": "#b5b1a0"
+    },
+    "dressing": {
+      "shape": "pack",
+      "skin": "#6a7466"
+    },
+    "splint": {
+      "shape": "splint",
+      "skin": "#7a7870"
     },
     "extension_cord": {
       "shape": "coil",
@@ -116,9 +128,21 @@
     "cellPx": 46
   },
   "ITEM_SIZE": {
+    "bottle": [
+      1,
+      1
+    ],
     "bandage": [
       1,
       1
+    ],
+    "dressing": [
+      1,
+      1
+    ],
+    "splint": [
+      1,
+      3
     ],
     "stone": [
       1,

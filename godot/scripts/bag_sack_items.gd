@@ -358,6 +358,12 @@ func _i_sausage() -> void:
 		_tube("string", PackedVector3Array([p[e[0]], p[e[0]] + d * 0.012]), 0.008, 5, "string")
 		_tube("string", PackedVector3Array([p[e[0]] + d * 0.012, p[e[0]] + d * 0.03 + Vector3(0, -0.012, 0)]), 0.0025, 3)
 
+# An empty bottle on its side, neck away from you (stood up in the wardrobe the neck is on top) (#755)
+func _i_bottle() -> void:
+	var prof := [Vector2(0.0, 0.14), Vector2(0.015, 0.14), Vector2(0.016, 0.13), Vector2(0.013, 0.128), Vector2(0.015, 0.085),
+		Vector2(0.027, 0.062), Vector2(0.036, 0.04), Vector2(0.036, -0.132), Vector2(0.03, -0.14), Vector2(0.0, -0.128)]
+	_lathe("bottle", prof, 9, Vector3(0, 0.036, 0), Basis(Vector3.RIGHT, -PI * 0.5))
+
 # A roll of gauze lying on its side, its loose end unrolled a little (#771): a touch bigger than life, or it is a few pixels
 func _i_bandage() -> void:
 	var lie := Basis(Vector3.BACK, -PI * 0.5)  # the lathe's axis laid along x
@@ -365,6 +371,23 @@ func _i_bandage() -> void:
 	for s in [-1.0, 1.0]:
 		_disc("gauze_end", Vector3(s * 0.045, 0.035, 0), Vector3(s, 0, 0), 0.032, 12)
 	_flat("gauze", Vector3(0.004, 0.003, 0.055), Vector3(0.042, 0, 0), Vector3(0, 0, 0.028), Vector3.UP)
+
+# The personal dressing pack (#784): a flat rubberised cushion, its two welded ends pressed thin and notched to tear.
+# A bit bigger than life, like the gauze roll. The whole look is here and in _p_ipp / _p_ipp_side.
+func _i_dressing() -> void:
+	_box("ipp", "ipp_side", Vector3(0, 0.017, 0), Vector3(0.088, 0.034, 0.07))
+	_box("ipp", "ipp_side", Vector3(0, 0.035, 0), Vector3(0.07, 0.004, 0.054))  # the swell of the wad inside
+	for s in [-1.0, 1.0]:
+		_box("ipp_side", "ipp_side", Vector3(s * 0.052, 0.012, 0), Vector3(0.016, 0.006, 0.064), Basis(Vector3.UP, s * 0.06))
+
+# A splint (#785): two weathered slats side by side, a rag wound twice round both with its knot and a loose end.
+func _i_splint() -> void:
+	for s in [-1.0, 1.0]:
+		_box("slat", "slat", Vector3(s * 0.004, 0.006, s * 0.022), Vector3(0.36, 0.012, 0.032), Basis(Vector3.UP, s * 0.02))
+	for x in [-0.085, 0.092]:
+		_box("splint_rag", "splint_rag", Vector3(x, 0.008, 0), Vector3(0.042, 0.018, 0.088), Basis(Vector3.UP, x * 0.9))
+	_box("splint_rag", "splint_rag", Vector3(0.092, 0.022, 0.006), Vector3(0.022, 0.012, 0.024), Basis(Vector3.UP, 0.6))  # the knot
+	_flat("splint_rag", Vector3(0.12, 0.003, 0.052), Vector3(0.012, 0, 0.008), Vector3(-0.012, 0, 0.022), Vector3.UP)
 
 # ---- valuables: a bit bigger than life, or they would be a few pixels ----
 

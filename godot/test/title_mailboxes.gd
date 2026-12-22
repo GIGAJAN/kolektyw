@@ -69,7 +69,7 @@ func _arrive() -> void:
 		await process_frame
 	_check(not _w.is_moving(), "the walk never ends")
 	_picture(SIZES[0])
-	_check((_menu.get("_box") as Control).get_child_count() == 0, "a sheet or scrap lies over the picture")
+	_check(_menu.get("_watch") == null, "a sheet or scrap lies over the picture")
 
 func _key(code: Key, letter := "", ctrl := false) -> void:
 	for down: bool in [true, false]:
@@ -250,9 +250,9 @@ func _pause() -> void:  # opened over a pause: in front of the boxes at once
 	_s = _menu.get("_stair")
 	_w = _s.screen
 	_check(_s.at_mail() and not _w.is_moving(), "from the pause you do not stand at the boxes at once")
-	_check((_menu.get("_box") as Control).get_child_count() == 0, "from the pause: a scrap lies over the picture")
+	_check(not _menu.get("_watch").words.visible, "from the pause: a scrap lies over the picture")
 	_key(KEY_ESCAPE)
-	_check(_menu.get("_mode") == "pause" and _menu.get("_stair") == null and (_menu.get("_box") as Control).get_child_count() > 0, "Esc does not go back to the pause")
+	_check(_menu.get("_mode") == "pause" and _menu.get("_stair") == null and _menu.get("_watch").view.is_up(), "Esc does not go back to the pause")
 	_menu.call("_close")
 
 func _start() -> void:

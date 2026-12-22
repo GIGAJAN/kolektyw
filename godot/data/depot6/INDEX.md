@@ -4,41 +4,43 @@ Regenerate: `godot --headless --path godot -s res://tools/depot6_index.gd` (the 
 Coordinates: x west→east, z south→north, y up, metres, rounded to 0.1. `Lnnn` = line in that file: read only that part with `sed -n`.
 `in X` = the centre lies inside building X (ITEMS of every buildings.json). Track points are never listed: only count, start→end.
 
-## areas.json (987 lines)
+## areas.json (1006 lines)
 AREAS@1 L14 · CHANGES@140 L18 · CROSSINGS@160 L0 · FENCES@161 L2 · GAME_NOTES@316 L7 · LOGISTICS@325 L9 · NOTES@336 L16 · PATHS@473 L4 · PIPES@527 L5
-ROADS@594 L19 · TREES@872 L19 · VEHICLES@950 L3
+ROADS@594 L21 · TREES@891 L19 · VEHICLES@969 L3
 ### FENCES (2)
 - works · L164 · x -98…27 · z 12.8…155 · 5 pts -98,12.8→-98,12.8 · in kuznia
 - yard · L249 · x 56…98 · z 22…55 · 5 pts 56,22→56,22 · in magazyn
-### ROADS (19)
-- alley · L756 · alejka 7,5 m · x 34…72 · z 63.5…71
-- coal · L704 · x 7…10 · z 71 · 2 pts
-- forge · L718 · x -27.5 · z 91.2…102 · 2 pts
-- foundry · L668 · x -60…-6 · z 130…143.5 · 4 pts -60,143.5→-6,130 · in odlewnia
-- north · L631 · x -60 · z 105…156 · 2 pts
-- office · L690 · x 1.5 · z 98.5…102 · 2 pts
-- oil · L645 · x 13 · z 105…133 · 2 pts
-- oilTurn · L659 · x -6…10 · z 127…133
-- outer · L742 · x 31.5 · z 33…156 · 2 pts
-- ring · L597 · x -92.5…56 · z 18…105 · 7 pts -92.5,18→56,48.5 · in table
-- shedRoad · L822 · x 22.5…86 · z -34.5 · 2 pts
-- shedStub1 · L845 · x 63 · z -32…-28 · 2 pts
-- shedStub2 · L859 · x 84 · z -32…-30 · 2 pts
-- station · L800 · x -22.5…22.5 · z -41…-24.5 · 4 pts -22.5,-41→22.5,-41
-- turnGar · L766 · zawracanie · x 72…86 · z 59.7…74.7
-- turnSW · L732 · plac manewrowy · x -95.5…-68 · z 14.5…21.5
-- turnShed · L836 · x 86…97 · z -38.5…-30.5
-- yardRoad · L776 · x 56…82 · z 48.5 · 2 pts
-- yardTurn · L790 · plac · x 82…96 · z 43…54
+### ROADS (21)
+- alley · L775 · alejka 7,5 m · x 34…72 · z 63.5…71
+- coal · L723 · x 7…10 · z 71 · 2 pts
+- forge · L737 · x -27.5 · z 91.2…102 · 2 pts
+- foundry · L687 · x -60…-6 · z 130…143.5 · 4 pts -60,143.5→-6,130 · in odlewnia
+- north · L650 · x -59 · z 105…156 · 2 pts
+- office · L709 · x 1.5 · z 98.5…102 · 2 pts
+- oil · L664 · x 13 · z 105…133 · 2 pts
+- oilTurn · L678 · x -6…10 · z 127…133
+- outer · L761 · x 31.5 · z 33…156 · 2 pts
+- ring · L597 · x -94…56 · z 33…105 · 6 pts -94,105→56,48.5 · in table
+- shedRoad · L841 · x 22.5…86 · z -34.5 · 2 pts
+- shedStub1 · L864 · x 63 · z -32…-28 · 2 pts
+- shedStub2 · L878 · x 84 · z -32…-30 · 2 pts
+- station · L819 · x -22.5…22.5 · z -41…-24.5 · 4 pts -22.5,-41→22.5,-41
+- turnGar · L785 · zawracanie · x 72…86 · z 59.7…74.7
+- turnSW · L751 · plac manewrowy · x -97…-68 · z 14.5…21.5
+- turnShed · L855 · x 86…97 · z -38.5…-30.5
+- west · L627 · x -95 · z 18…105 · 2 pts
+- westTurn · L641 · x -93…-90.5 · z 98…102
+- yardRoad · L795 · x 56…82 · z 48.5 · 2 pts
+- yardTurn · L809 · plac · x 82…96 · z 43…54
 ### VEHICLES (3)
-- lorryOut1 · L965 · x 34.7…37.2 · z 110…118.5
-- lorryOut2 · L976 · x 34.7…37.2 · z 120.5…129
-- lorryWorks · L953 · x 20…22.5 · z 112…120.5 · in parkCiez
+- lorryOut1 · L984 · x 34.7…37.2 · z 110…118.5
+- lorryOut2 · L995 · x 34.7…37.2 · z 120.5…129
+- lorryWorks · L972 · x 20…22.5 · z 112…120.5 · in parkCiez
 
 ## buildings.json (983 lines)
 BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L68 · ROOMS@948 L7 · TANKS@957 L3 · _parts@974 L6
 ### BRIDGE (2)
-- stairsN · L12 · x 30.6…32.4 · z 21…30
+- stairsN · L12 · x 32.4…41.4 · z 19.2…21
 - stairsS · L21 · x 22.6…30.6 · z -7…-5.2 · in peron
 ### ITEMS (58)
 - biuro · L333 · new/BIURO ZAKŁADU · x -95.5…-63.5 · z 140.5…152.5
@@ -99,6 +101,29 @@ BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L68 · ROOMS@948 L7 · TA
 - waga · L568 · scale/waga wagonowa · x 63…75 · z 24.6…27.4
 - wegiel · L132 · oldObj/skład węgla · x -3…7 · z 66…76
 - wieza · L865 · oldObj/wieża ciśnień · x -52.5…-47.5 · z -19.5…-14.5
+
+## catenary.json (47 lines)
+_comment@1 "Overhead tracti…" · _supportsComment@2 "kind: mast = co…" · supports@3 L18 · _linesComment@23 "The wires, from…" · lines@24 L4 · hang@30 D7
+parts@34 D26 · look@41 D11
+### supports (18)
+- E1 · L14 · mast · x 54 · z -3.1
+- E2 · L15 · mast · x 54 · z 5
+- E3 · L16 · lattice · x 84 · z 4.6
+- E4 · L17 · mast · x 91 · z -3.1
+- E5 · L18 · lattice · x 111 · z -3.1
+- H1 · L21 · wall · x 96 · z -13 · y 6.5 · in lokomotywownia
+- H2 · L22 · wall · x 96 · z -19 · y 6.5 · in lokomotywownia
+- P1 · L12 · portal · x 14 · z -8.5…14
+- P2 · L13 · portal · x 36 · z -4.7…12.2
+- S1 · L19 · mast · x 104 · z -16
+- S2 · L20 · lattice · x 111 · z -16
+- W1 · L5 · lattice · x -111 · z -3.1
+- W2 · L6 · mast · x -96 · z -3.1
+- W3 · L7 · lattice · x -92 · z 4.2
+- W4 · L8 · mast · x -62 · z -3.1
+- W5 · L9 · mast · x -62 · z 5.6
+- W6 · L10 · mast · x -44 · z -3.1
+- W7 · L11 · mast · x -44 · z 8
 
 ## character.json (41 lines)
 _comment@1 "Depot 6 'charac…" · mapResolution@2 0.5 · margin@3 4 · profiles@4 D8 · buildings@14 D18 · indoorKinds@23 L4 · sources@24 L4
@@ -168,8 +193,8 @@ ELEVATED@1 L3 · LADDERS@40 L1 · STAIRS_UP@53 L2
 - stWag1 · L56 · x -84…-78 · z 37.6…39.4 · to 3.8 · in halaWag
 - stWag2 · L68 · x -84…-78 · z 44.6…46.4 · to 3.8 · in halaWag
 
-## halls/halaWag/loot.json (58 lines)
-depot@1 L5
+## halls/halaWag/loot.json (67 lines)
+depot@1 L6
 
 ## halls/kuznia/buildings.json (62 lines)
 ITEMS@1 L2
@@ -248,8 +273,8 @@ ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
 - stWar2 · L175 · x -74…-69 · z 91.8…93.3 · to 7 · in warsztaty
 - stWarB · L150 · x -50…-44 · z 85.4…87.2 · to 3.5 · in warsztaty
 
-## halls/warsztaty/loot.json (154 lines)
-depot@1 L16
+## halls/warsztaty/loot.json (163 lines)
+depot@1 L17
 
 ## interiors.json (626 lines)
 _comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D8 · halls@193 D5 · _parts@618 L5
@@ -292,11 +317,11 @@ ELEVATED@1 L20 · FIRE_WALLS@164 L1 · LADDERS@179 L10 · STAIRS_UP@263 L10 · U
 - zejWar · L366 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L354 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (158 lines)
-depot@1 L29 · _parts@150 L5
+## loot.json (167 lines)
+depot@1 L30 · _parts@159 L5
 
-## material_allowlist.json (12 lines)
-_comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L3 · materials@4 L0 · why@5 D4
+## material_allowlist.json (14 lines)
+_comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D6
 
 ## office.json (90 lines)
 _comment@1 "Depot 6 office …" · zone@2 "biuro" · seed@3 "biuro" · partColor@4 "plaster" · partT@5 0.2 · doorW@6 0.9 · doorTop@7 2.2 · floors@8 L3
@@ -344,6 +369,9 @@ gatehouses@79 L2 · _barriersComment@83 "Gate barriers (…" · barrier@84 D6 ·
 - gateOffice · L81 · x -66.8…-63.9 · z 143.9…151.6 · in biuro
 - gatePortiernia · L82 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
 
+## props_cars.json (5 lines)
+_comment@1 "Written by tool…" · meshes@1 L3
+
 ## rolling.json (34 lines)
 _comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L13
 
@@ -354,7 +382,7 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
 ## shells.json (320 lines)
-_comment@1 "Depot 6 grey-bo…" · colors@3 D60 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
+_comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
 wallColor@32 D16 · wallColorDefault@38 "brick" · roofColor@39 D3 · roofColorDefault@40 "tar" · roof@42 D6 · roofGroups@46 L1 · foundry@52 D17
 roofFlatT@77 0.3 · roofWalk@78 L1 · roofKerb@79 D5 · _roofWalkComment@84 "#607: flat roof…" · saw@85 D14 · gableRise@86 3 · noPilasters@88 L2
 wear@89 D11 · pilaster@90 D5 · facade@91 D42 · steelWindow@104 D42 · wallDetails@118 D7 · door@130 D5 · garageDoor@131 D4 · extraDoors@132 D6
@@ -400,12 +428,11 @@ styles@23 D2 · walls@53 L3 · faces@137 L12 · floors@283 L2 · counters@307 L2
 - mezz · L856 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
 - store · L734 · x 18.4…24.6 · z 79.4…93.6 · y 0 · in magMat
 
-## surroundings.json (35 lines)
-_comment@1 "What lies beyon…" · seed@2 746 · side@3 D5 · ground@12 D8 · tracks@13 D5 · forest@14 D9 · above@26 D4 · shader@32 D7 · colors@33 D1
-### side (3)
-- line · L9 · x 232 · z -24…14.5
-- road · L8 · x 152 · z -38.5…-30.5
-- siding · L10 · x 150 · z 21.5…30.5
+## surroundings.json (78 lines)
+_comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · tracks@49 D1 · forest@50 D9 · above@62 D5 · shader@75 D8 · colors@76 D1
+### above (2)
+- chimney · L67 · x 335 · z -34
+- waterTower · L68 · x -14 · z 262
 
 ## tile_allowlist.json (18 lines)
 _comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D12
@@ -460,8 +487,8 @@ siding@13879 L181 · sidingAtFence@14967 D4
 ## vl10.json (41 lines)
 _comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D32 · bogie@18 D19 · roof@24 D4 · repair@30 D18 · colour@39 D12
 
-## yard.json (125 lines)
-_comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · plate@113 D8 · hutWindow@117 D8 · tower@118 D9
+## yard.json (129 lines)
+_comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · plate@113 D8 · hutFloor@117 D4 · hutWindow@121 D8 · tower@122 D9
 ### areas (4)
 - budkaWag · L14 · x 61.9…66.1 · z 29.4…33.1
 - kamorka · L100 · x 70.4…76.6 · z -24.6…-22.5 · in lokomotywownia
@@ -470,3 +497,12 @@ _comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · pl
 ### ramp (2)
 - rail · L112 · z 29.3 · h 1
 - steps · L110 · x 75.6…78 · z 28…29.3
+
+## yard_slabs.json (55 lines)
+_comment@1 "Old concrete ro…" · seed@2 1987 · length@3 6 · width@4 3 · _bond@5 "every other row…" · bond@6 3 · fenceGap@7 0.3
+_rows@8 "z of the rows: …" · trackStrip@9 L2 · _gate@10 "rows that touch…" · gate@11 D4 · jointHalf@12 L2 · _height@13 "top of a slab a…" · top@14 0.1
+wobble@15 0 · tilt@16 0 · _foot@17 "earth under the…" · earthTop@18 0 · foot@19 0 · _minShow@20 "a slab is dropp…" · minShow@21 0.2 · chip@22 D3
+bite@23 D3 · break@24 D4 · rebar@25 D6 · under@26 D3 · shader@31 D19 · _oil@52 "oil stains [x, …" · oil@53 L8
+
+## yard_wear.json (44 lines)
+_comment@1 "Surfaces round …" · ramp@2 D24 · boards@28 D13
