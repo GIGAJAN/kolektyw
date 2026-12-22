@@ -60,7 +60,7 @@ station platform, locomotive shed (south). A PR that breaks a limit is not merge
    or merging beyond that only where the numbers of §2 show a problem (CLAUDE.md, performance rule 2).
 6. **Railings and gratings are textures, not bars:** one quad with a small alpha-tested railing texture per walkway
    side, gratings as a texture on the slab. Bars made of boxes would cost tens of thousands of triangles.
-7. **No new real lights.** Hall lamps, the cupola glow, gate lamps: fake glow + light pool, as `lamps.js`. Exception: the cobra sodium lamps outside get a weak, real, shadowless `SpotLight3D` pointing down (team decision on #478; fades out past ~35 m); the shadowed-light budget (<= 4) is unchanged.
+7. **No new real lights.** Hall lamps, the cupola glow, gate lamps: fake glow + light pool, as `lamps.js`. Exception: the cobra sodium lamps outside get a real `SpotLight3D` each (team decision on #478; fades out past ~35 m), since #693 with hard shadows (at most 4 of them light any measured view; worst measured view under 850 draws), plus one weak warm bulb inside the gatehouse.
 8. **Collisions stay boxes**, sorted into the existing obstacle grid (`src/raid/obstacleGrid.js`). Floors at
    height (walkways, mezzanines, tank roofs) are **walkable surfaces**: a list of rectangles with a height; the
    player stands on the highest one under the feet within a step. Stairs are ramps; ladders are a "climb" volume.

@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/cellar_water.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/cellar/water_edge.png" id="2_tex"]
+
+; The water edge at the flooded end (#659). Written by tools/bake_cellar_water.py from data/cellar/water.json, never by hand.
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/tex = ExtResource("2_tex")
+shader_parameter/plan = Vector4(3.8, -9, 1.6, 2.3)
+shader_parameter/strength = 0.85
+shader_parameter/across = 0.075
+shader_parameter/along = 0.5
+shader_parameter/wobble = 0.13
+shader_parameter/steps = 4.0
+shader_parameter/texels = 40.0
