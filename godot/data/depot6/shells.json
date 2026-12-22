@@ -223,6 +223,8 @@
     "zoneRange": { "halls": 90, "foundry": 75, "shed": 75, "rolling": 75, "base": 0, "bounds": 0 },
     "noShadow": ["base", "ground", "tracks"],
     "cell": 40,
+    "shapeCell": 20,
+    "_shapeCellComment": "metres: real-shaped props of one zone are merged per this square (#809, 0 = the whole zone). Smaller = less drawn out of view, more draws.",
     "zoneCell": { "base": 0, "ground": 128, "tracks": 64, "fences": 64 }
   },
 
