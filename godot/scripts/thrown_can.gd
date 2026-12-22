@@ -100,7 +100,7 @@ func _clatter(hit: Dictionary) -> void:
 	_level = next
 	if (_cfg["reacts"] as Array).has("guard"):
 		Throwing.make_noise(get_tree(), global_position, _level)
-	CanSound.play_at(get_tree(), global_position, float(_cfg["volume"]) * share, 1.0 + randf_range(0.02, 0.2))
+	CanSound.play_at(get_tree(), global_position, float(_cfg["volume"]) * share, 1.0 + _rng.randf_range(0.02, 0.2))
 	clattered.emit(global_position, _level)
 
 func _roll(dt: float) -> void:
@@ -123,7 +123,8 @@ func _roll(dt: float) -> void:
 # Stopped: it turns into a thing on the floor, the same kind of drop as one thrown out of the bag (saved, and seen by friends).
 func _settle() -> void:
 	set_physics_process(false)
-	if not bool(_cfg["pickupAgain"]):
+	# A friend's copy leaves nothing: the thrower's can becomes the pickup, told to the room as a drop.
+	if has_meta("from") or not bool(_cfg["pickupAgain"]):
 		queue_free()
 		return
 	var scene := get_parent()
