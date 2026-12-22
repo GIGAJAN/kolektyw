@@ -1,6 +1,7 @@
 # Headless test of the cable stripping bench (cellar_processing.gd strip functions, strip_minigame.gd, strip_station.gd):
 # next cable = most copper, clean cut = copper_bright, nicked = copper_burnt, shallow = less copper, Esc consumes nothing,
-# a better tool widens the band, and the baked cellar has a StripBench with an Interactable.
+# a better tool widens the band, and the baked cellar has a StripBench with an Interactable. The picture of the bench (#684)
+# builds, its blade sits where the depth says, and each verdict looks different.
 #   godot --headless --path godot -s res://test/strip_test.gd
 # Prints "STRIP OK" (exit 0) or "STRIP FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -115,6 +116,9 @@ func _process(_delta: float) -> bool:
 	bench._on_used()
 	if bench.job.is_empty() or bench._game == null or not bench._game.is_open:
 		return _fail("minigame did not open")
+	var bad := _picture(bench._game)
+	if bad != "":
+		return _fail(bad)
 	bench._game.cancel()
 	if not bench.job.is_empty() or paused or Proc.count_cables(_gs) != 1:
 		return _fail("cancel left the job open or consumed the cable")
@@ -124,6 +128,58 @@ func _process(_delta: float) -> bool:
 	print("STRIP OK")
 	quit(0)
 	return true
+
+# The bench picture: the blade follows set_pointer, the marking stripe is the good band, three endings, baked pictures up to date.
+func _picture(open_game: Node) -> String:
+	if open_game._view == null or open_game._view.bench.knife == null:
+		return "the bench picture was not built"
+	var v: Control = open_game._view
+	v._intro = 1.0
+	v.vp.size = Vector2i(768, 432)  # --headless has a tiny window
+	v.camera.fov = float(v._cfg["camera"]["fov"])
+	v._place_camera()
+	var share := float(v._cfg["mouse"]["depthShare"])
+	for want: Vector2 in [Vector2(0.0, 0.2), Vector2(0.5, 0.5), Vector2(1.0, 0.8)]:  # window -> board: there and back
+		var ab: Array[Vector2] = v._track()
+		var p: Vector2 = ab[0].lerp(ab[1], want.x) + Vector2(0.0, (want.y - 0.5) * share * 432.0)
+		var b: Vector2 = v.to_board(p / Vector2(768.0, 432.0))
+		var d: float = (b.y - Minigame.Y_MIN) / (Minigame.Y_MAX - Minigame.Y_MIN)
+		if absf((b.x - Minigame.X0) / (Minigame.X1 - Minigame.X0) - want.x) > 0.02 or absf(d - want.y) > 0.02:
+			return "the mouse at %s lands on %s" % [want, b]
+	var ends := {}
+	for off: float in [0.0, -1.0, 1.0]:
+		var g := _cut("extension_cord", func(gm, frac): return clampf(gm.centre(frac) + off, 0.0, 1.0))
+		var pic: Control = Minigame.View.new()
+		_orphans.append(pic)
+		g.ended = false
+		g.held = true
+		g.knife_x = lerpf(Minigame.X0, Minigame.X1, 0.5)
+		pic.setup(g, "extension_cord", false)
+		var tall: Array[float] = []
+		for d: float in [g.centre(0.5) - 0.3, g.centre(0.5), g.centre(0.5) + 0.3]:  # shallow, good, deep: the blade really goes down
+			g.set_pointer(Minigame.X1, Minigame.Y_MIN + d * (Minigame.Y_MAX - Minigame.Y_MIN))
+			for i in 60:
+				pic.sync(0.05)
+			tall.append(pic.bench.knife.position.y)
+		var top: float = pic.cable.axis(0.5).y + pic.cable.radius
+		var metal: float = pic.cable.axis(0.5).y + pic.cable.core_r
+		if tall[0] < top - 0.002 or tall[1] > top - 0.002 or tall[1] < metal or tall[2] > metal - 0.002:
+			return "blade heights %s do not match sheath %.4f .. copper %.4f" % [tall, top, metal]
+		g.ended = true
+		g.held = false
+		g.knife_x = Minigame.X1
+		pic.sync(0.05)
+		ends[pic.outcome] = pic.cable.drawn.duplicate()
+		print("  bench picture: %s, blade at %.1f / %.1f / %.1f mm, sheath top %.1f, copper top %.1f" % [pic.outcome, tall[0] * 1000.0, tall[1] * 1000.0, tall[2] * 1000.0, top * 1000.0, metal * 1000.0])
+	if ends.size() != 3 or not ends.has_all(["clean", "stuck", "ruined"]) or int(ends["clean"]["good"]) < 28 or int(ends["stuck"]["shallow"]) < 28 or int(ends["ruined"]["deep"]) < 28:
+		return "the three endings do not look different: %s" % [ends]
+	var art := load("res://scripts/strip_bench_art.gd") as GDScript
+	for n: String in ["blade", "tin", "stone", "sheath_extension_cord"]:
+		var file := Image.load_from_file(ProjectSettings.globalize_path("res://materials/strip/%s.png" % n))
+		file.convert(Image.FORMAT_RGBA8)
+		if art.paint(n).get_data() != file.get_data():
+			return "materials/strip/%s.png is not a fresh bake (tools/bake_strip_bench.gd)" % n
+	return ""
 
 func _items() -> Dictionary:
 	return (load("res://scripts/game_data.gd") as GDScript).load_data("items")["ITEMS"]

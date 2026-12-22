@@ -61,6 +61,7 @@ func _hand() -> void:
 		var arm := skel.get_bone_name(b)
 		mats.append((bend if arm.begins_with("forearm") or arm.begins_with("upper_arm") else Transform3D.IDENTITY) * into * skel.get_bone_global_pose(b) * mi.skin.get_bind_pose(i))
 		right.append(arm.ends_with(".R") and not arm.begins_with("upper_arm") and not arm.begins_with("shoulder"))
+	var along := FOREARM.normalized()
 	var per := bones.size() / verts.size()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -81,6 +82,7 @@ func _hand() -> void:
 				if w > 0.0:
 					p += (mats[bones[v * per + q]] * verts[v]) * w
 					n += (mats[bones[v * per + q]].basis * norms[v]) * w
+			p += along * maxf(0.0, (p - wrist).dot(along) - 0.12) * 0.9  # the sleeve must leave the picture, its shadow too
 			st.set_normal(n.normalized())
 			st.set_uv(uvs[v])
 			st.add_vertex(p)

@@ -7,5 +7,5 @@
   "knife": {"yaw": -14.0, "pitch": 3.0, "roll": -11.0, "idlePull": 0.075, "settle": 14.0, "judder": 0.0012},
   "mouse": {"depthShare": 0.42, "startDepth": 0.2},
   "curl": {"maxLength": 0.17, "nearRadius": 0.024, "endRadius": 0.009, "thickness": 0.0035},
-  "hint": {"text": "Trzymaj lewy przycisk i ciągnij nóż wzdłuż bladego paska. Esc: odłóż kabel.", "size": 0.034, "bottom": 0.035}
+  "hint": {"text": "Trzymaj lewy przycisk i prowadź nóż po pasku na kablu. Esc: odłóż.", "size": 0.034, "bottom": 0.035}
 }

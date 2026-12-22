@@ -5,13 +5,13 @@ extends RefCounted
 
 const Sheet := preload("res://scripts/title_stairwell_art.gd").Sheet
 const DIR := "res://materials/strip/"
-# Sheath of each cable: main tone, shade, worn tone, colour of the pale marking stripe the knife follows.
+# Sheath of each cable: main tone, shade, worn tone, colour of the marking stripe the knife follows (pale on dark cables, dark on pale ones).
 const SHEATH := {
 	"power_cable_copper": [Palette.CABLE_BLACK, Palette.NEAR_BLACK, Palette.FELT_GREY, Palette.SAFETY_YELLOW_FADED],
 	"power_cable_aluminium": [Palette.CABLE_BLACK, Palette.NEAR_BLACK, Palette.FELT_GREY, Palette.CONCRETE],
-	"extension_cord": [Palette.CORD_ORANGE, Palette.RUST_BRIGHT, Palette.BRICK_LIGHT, Palette.PAPER],
-	"telephone_cable": [Palette.PHONE_GREY, Palette.CONCRETE_DARK, Palette.CONCRETE, Palette.TEXT_PAPER],
-	"coax_cable": [Palette.PAPER, Palette.WALLPAPER, Palette.COAX_CREAM, Palette.BRICK],
+	"extension_cord": [Palette.RUST_BRIGHT, Palette.OXIDE_RED, Palette.CORD_ORANGE, Palette.MUD],
+	"telephone_cable": [Palette.PHONE_GREY, Palette.CONCRETE_DARK, Palette.CONCRETE, Palette.BRICK_DARK],
+	"coax_cable": [Palette.WALLPAPER_LIGHT, Palette.WALLPAPER_DARK, Palette.PAPER, Palette.BRICK_SOOT],
 	"lead_sheathed_cable": [Palette.LEAD_GREY, Palette.STEEL_DARK, Palette.CONCRETE, Palette.PAPER],
 	"motor_winding": [Palette.VARNISH, Palette.RUST, Palette.VARNISH_LIGHT, Palette.PAPER],
 }
@@ -150,6 +150,7 @@ func _core(light: Color, mid: Color, dark: Color, hot: Color) -> Sheet:
 	var s := Sheet.new(LONG, 0.08, 1100.0, 6870)
 	var twist := 0.55
 	var n := s.noise(0.03, 1)
+	var rip := s.noise(0.006, 2, Vector2(5.0, 1.0))
 	for y in s.h:
 		var gouge := float(y) / s.h >= V_GOUGE.x
 		for x in s.w:
@@ -159,18 +160,20 @@ func _core(light: Color, mid: Color, dark: Color, hot: Color) -> Sheet:
 			c = c.lerp(hot, 0.5 if q > 0.5 and q < 0.68 and n[y * s.w + x] > 0.42 else 0.0)
 			c = c.lerp(mid, 0.25 * float((strand * 7) % 3) * 0.5)
 			if gouge:
-				var v := n[(y * s.w + x * 3) % (s.w * s.h)]
-				c = mid.lerp(Palette.BRICK_DARK, 0.6) if v > 0.42 else dark.lerp(Palette.SOOT, 0.4)
-				if fposmod(x + v * 60.0, 17.0) < 2.0:
-					c = Palette.NEAR_BLACK
-				elif s.rng.randf() < 0.07:
-					c = hot
+				# planed off flat in steps along the cut, each step black where the blade stuck and tore
+				var v := rip[y * s.w + x]
+				c = mid.lerp(Palette.BRICK_DARK, 0.35 + v * 0.5)
+				var jolt := fposmod(x + v * 70.0, 26.0)
+				if jolt < 5.0 or v < 0.3:
+					c = dark.lerp(Palette.NEAR_BLACK, 0.6)
+				elif jolt < 7.0:
+					c = light
 			s.p[y * s.w + x] = c
 	s.grain(0.06)
 	return s
 
 func _core_copper() -> Sheet:
-	return _core(Palette.COPPER, Palette.COPPER_DARK, Palette.RUST, Palette.BRASS_DARK)
+	return _core(Palette.COPPER.lerp(Palette.COPPER_DARK, 0.5), Palette.COPPER_DARK.lerp(Palette.RUST, 0.4), Palette.MUD, Palette.BRASS_DARK)
 
 func _core_aluminium() -> Sheet:
 	return _core(Palette.ALUMINIUM, Palette.CONCRETE, Palette.LEAD_GREY, Palette.ALUMINIUM_LIGHT)
