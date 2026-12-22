@@ -1,5 +1,5 @@
 # Depot 6, stage 5 (#464): the levels of godot/data/depot6/levels.json. Walkways and mezzanines (ELEVATED) as steel slabs
-# with posts and solid handrails, stairs up (STAIRS_UP) and down (UNDER.stairs) as a tilted collider the player walks plus
+# with posts and pipe railings (Depot6Rails; their colliders are solid slabs), stairs up (STAIRS_UP) and down (UNDER.stairs) as a tilted collider the player walks plus
 # visual treads, ladders (LADDERS, scripts/ladder.gd), the inspection pits between the rails of the hall tracks and the
 # tunnel 2.5 m down that links them. Slabs and floors are colliders, so they also block every ray (guards' sight later).
 # Numbers: shells.json "levels". The ground gets HOLES over pits, the tunnel and stairs down (holes()), the tunnel gets its
@@ -46,11 +46,23 @@ static func stairs_in(lv: Dictionary, r: Rect2, h: float) -> Array:
 
 # Builds everything. zone_at(x, z) -> Depot6Zone picks the zone (a hall cell, a building's zone or "levels").
 # buildings = [{rect: Rect2, h: float}] of the shells (slabs outside a building are cut where a taller one stands).
+# solids() -> every collider made so far, [centre, size, yaw, pitch]: a flight of stairs gets no railing where a wall closes its side.
 # Returns info for the tests: slabs, stairs, ladders, pits, tunnels.
-static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Array, buildings: Array, cfg: Dictionary) -> Dictionary:
+static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Array, buildings: Array, cfg: Dictionary, solids := Callable()) -> Dictionary:
 	var c: Dictionary = cfg["levels"]
 	var info := {"slabs": [], "stairs": [], "ladders": [], "pits": pits(tracks), "tunnels": []}
 	var ground: Dictionary = holes(lv, tracks)
+	var skins := {}  # hall id (or the thing's own id outside) -> Depot6GalleryPhoto: all steel of one hall is one mesh (#896)
+	var skin_at := func(zone: Depot6Zone, at: Vector2, id: String, deck := Rect2(), trod := 0.0) -> Depot6GalleryPhoto:
+		for b in buildings:
+			if (b["rect"] as Rect2).has_point(at):
+				id = String(b["id"])
+				break
+		if skins.has(id):
+			(skins[id] as Depot6GalleryPhoto).resume(deck, trod)
+		else:
+			skins[id] = Depot6GalleryPhoto.begin(zone, deck, trod)
+		return skins[id]
 	var slabs := {}
 	for e in lv["ELEVATED"]:
 		var r := rect(e["rect"])
@@ -76,17 +88,20 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 		for l in lv["LADDERS"]:  # a ladder that comes up THROUGH this deck (#607 roof landing): a hatch for its rails
 			if is_equal_approx(float(l["to"]), h) and r.has_point(rect(l["rect"]).get_center()):
 				holes.append(rect(l["rect"]).grow(0.1))
-		var skin := Depot6GalleryPhoto.begin(zone_at.call(mid.x, mid.y)) if e.has("look") else null  # photo surfaces (#608)
-		_slab(zone_at.call(mid.x, mid.y), r, h, cuts, ladder_gaps, holes, ground["all"], c, e)
-		if skin != null:
-			skin.end("Gallery_" + String(e["id"]))
+		var skin: Depot6GalleryPhoto = skin_at.call(zone_at.call(mid.x, mid.y), mid, String(e["id"]), r, float(e.get("trod", 0.0)))  # photo surfaces (#608, #896)
+		_slab(zone_at.call(mid.x, mid.y), skin.pen(), r, h, cuts, ladder_gaps, holes, ground["all"], c, e)
+		skin.pause(String(e["id"]))
 	for s in lv["STAIRS_UP"]:
 		var sr := rect(s["rect"])
 		var mid := sr.get_center()
-		var skin := Depot6GalleryPhoto.begin(zone_at.call(mid.x, mid.y)) if s.has("look") else null
-		info["stairs"].append(_stairs(zone_at.call(mid.x, mid.y), String(s["id"]), sr, String(s["up"]), float(s.get("from", 0.0)), float(s["to"]), false, c, Depot6GalleryPhoto.part(s.get("look", ""), "tread", String(s.get("mat", "steel"))), Depot6GalleryPhoto.part(s.get("look", ""), "post", "")))
-		if skin != null:
-			skin.end("Gallery_" + String(s["id"]))
+		var look := Depot6GalleryPhoto.look_of(s)
+		var skin: Depot6GalleryPhoto = skin_at.call(zone_at.call(mid.x, mid.y), mid, String(s["id"]))
+		info["stairs"].append(_stairs(zone_at.call(mid.x, mid.y), String(s["id"]), sr, String(s["up"]), float(s.get("from", 0.0)), float(s["to"]), false, c, Depot6GalleryPhoto.part(look, "tread", String(s.get("mat", "steel"))), Depot6GalleryPhoto.part(look, "post", "")))
+		if String(s.get("mat", "steel")) != "concrete":
+			var si: Dictionary = info["stairs"][-1]
+			si["rails"] = Depot6Rails.stairs(skin.pen(), si["lo"], si["hi"], si["w"], c["stairs"]["stringer"], solids.call() if solids.is_valid() else [], c["rail"])
+			_stair_rail_colliders(zone_at.call(mid.x, mid.y), si, c)
+		skin.pause(String(s["id"]))
 	var tunnels: Array = lv["UNDER"]["tunnels"]
 	for s in lv["UNDER"]["stairs"]:
 		var sr := rect(s["rect"])
@@ -99,10 +114,17 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 		var mid := sr.get_center()
 		var zone: Depot6Zone = zone_at.call(mid.x, mid.y)
 		info["stairs"].append(_stairs(zone, String(s["id"]), sr, String(s["up"]), -depth, 0.0, true, c))
-		_hole_rails(zone, rect(s["rect"]), String(s["up"]), c)
+		var skin: Depot6GalleryPhoto = skin_at.call(zone, mid, String(s["id"]))
+		_hole_rails(zone, skin.pen(), rect(s["rect"]), String(s["up"]), c)
+		skin.pause(String(s["id"]))
 	for p in info["pits"]:
 		var mid: Vector2 = (p as Rect2).get_center()
-		_pit(zone_at.call(mid.x, mid.y), p, tunnels, c)
+		var pz: Depot6Zone = zone_at.call(mid.x, mid.y)
+		var skin: Depot6GalleryPhoto = skin_at.call(pz, mid, "pits_" + pz.zone_name)
+		_pit(pz, p, tunnels, c)
+		skin.pause("pits")
+	for id: String in skins:
+		(skins[id] as Depot6GalleryPhoto).end("Gallery_" + id)
 	for t in tunnels:
 		var tr := rect(t["rect"])
 		var mid := tr.get_center()
@@ -120,27 +142,20 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 static func _closest(r: Rect2, p: Vector2) -> Vector2:
 	return Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
 
-# Deck wear per walkway: stable hash of its corner, so every load looks the same (#466).
-static func _deck_mat(r: Rect2) -> String:
-	var n := (roundi(r.position.x * 10.0) * 73856093) ^ (roundi(r.position.y * 10.0) * 19349663)
-	var i := absi((n ^ (n >> 11)) * 1274126177 >> 5) % 3
-	return ["ps1:grating_deck_light", "ps1:grating_deck", "ps1:grating_deck_heavy"][i]
-
 # A walkway: slab (top = h), posts down to the ground, handrails on both long sides (gaps where ladders land).
 # Optional per entry `e` (office floors, #507): "mat" (deck material), "rails" (sides that get a handrail, of
 # "x0","x1","z0","z1"; default the two long sides), "posts": false (the floor rests on the building's walls),
 # "railGaps" (rects {x0,x1,z0,z1} where the handrails are left out, #606), "spans": ids of buildings the slab is NOT cut
 # round, because they are open to the building it stands in (the foreman's gallery runs from the loco hall on into the
-# workshops, one open space under columns, #608), "look": "photo" = photo surfaces (Depot6GalleryPhoto, also for stairs and ladders).
-static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary, e := {}) -> void:
+# workshops, one open space under columns, #608), "look": see Depot6GalleryPhoto.look_of (photo steel unless the deck is concrete; also for stairs and ladders).
+static func _slab(zone: Depot6Zone, pen: Depot6GalleryPhoto.Pen, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary, e := {}) -> void:
 	var t := float(c["slabT"])
 	var x0 := r.position.x
 	var x1 := r.end.x
 	var z0 := r.position.y
 	var z1 := r.end.y
-	var look := String(e.get("look", ""))
-	var rail_mat := Depot6GalleryPhoto.part(look, "rail", "steel")
-	zone.box_cut(x0, x1, h - t, h, z0, z1, Depot6GalleryPhoto.part(look, "deck", String(e.get("mat", _deck_mat(r)))), cuts + stair_holes)
+	var look := Depot6GalleryPhoto.look_of(e)
+	zone.box_cut(x0, x1, h - t, h, z0, z1, Depot6GalleryPhoto.part(look, "deck", String(e.get("mat", "steel"))), cuts + stair_holes)
 	var rl: Dictionary = c["rail"]
 	var rt := float(rl["t"])
 	var rh := float(rl["h"])
@@ -149,14 +164,16 @@ static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array
 	for g in e.get("railGaps", []):  # where a landing joins the walkway (workshop balcony, #606)
 		rail_cuts.append(rect(g))
 	var sides: Array = e.get("rails", ["z0", "z1"] if along_x else ["x0", "x1"])
+	var first := zone.boxes.size()  # the colliders of the railings; the pipes are drawn along them
 	if sides.has("z0"):
-		zone.box_cut(x0, x1, h, h + rh, z0, z0 + rt, rail_mat, rail_cuts)
+		zone.box_cut(x0, x1, h, h + rh, z0, z0 + rt, "", rail_cuts)
 	if sides.has("z1"):
-		zone.box_cut(x0, x1, h, h + rh, z1 - rt, z1, rail_mat, rail_cuts)
+		zone.box_cut(x0, x1, h, h + rh, z1 - rt, z1, "", rail_cuts)
 	if sides.has("x0"):
-		zone.box_cut(x0, x0 + rt, h, h + rh, z0, z1, rail_mat, rail_cuts)
+		zone.box_cut(x0, x0 + rt, h, h + rh, z0, z1, "", rail_cuts)
 	if sides.has("x1"):
-		zone.box_cut(x1 - rt, x1, h, h + rh, z0, z1, rail_mat, rail_cuts)
+		zone.box_cut(x1 - rt, x1, h, h + rh, z0, z1, "", rail_cuts)
+	Depot6Rails.along(pen, zone.boxes.slice(first), h, rl)
 	if h > float(c["postMaxH"]) or not bool(e.get("posts", true)):
 		return  # crane walkways hang from the hall, the tank walkway sits on the tanks
 	var ps := float(c["post"])
@@ -279,25 +296,45 @@ static func _support(zone: Depot6Zone, lo: Vector2, hi: Vector2, y0: float, y1: 
 		zone.merge.extrude(pts, axis, mid + w * 0.5 - t, mid + w * 0.5, zone.palette_name(mat))
 	return prof
 
+# What stops the player at a stair railing (#896): one thin tilted box per drawn stretch, its top along the handrail. It is only the
+# upper `band` of the railing: a tilted box leans forward by band * sin(slope), so a full-height one would stick out over the landing.
+static func _stair_rail_colliders(zone: Depot6Zone, si: Dictionary, c: Dictionary) -> void:
+	var lo: Vector3 = si["lo"]
+	var d: Vector3 = (si["hi"] as Vector3) - lo
+	var run := Vector2(d.x, d.z).length()
+	var u := Vector2(d.x, d.z) / run
+	var t := float(c["stairs"]["stringer"]["t"])
+	var band := float(c["rail"]["stairBand"])
+	var lean := band * d.y / d.length()
+	for r: Dictionary in si["rails"]:
+		var line := Vector2(lo.x, lo.z) + Vector2(-u.y, u.x) * float(r["side"]) * (float(si["w"]) * 0.5 - t * 0.5)
+		var a := float(r["from"])
+		var b := float(r["to"]) - lean
+		if b - a > 0.1:
+			var y := lo.y + float(c["rail"]["h"])
+			ramp(zone, line + u * a, line + u * b, y + d.y * a / run, y + d.y * b / run, t, band)
+
 # Handrails round a hole with stairs down: both long sides and the low end (the high end is where you walk in).
-static func _hole_rails(zone: Depot6Zone, r: Rect2, up: String, c: Dictionary) -> void:
+static func _hole_rails(zone: Depot6Zone, pen: Depot6GalleryPhoto.Pen, r: Rect2, up: String, c: Dictionary) -> void:
 	var rl: Dictionary = c["rail"]
 	var t := float(rl["t"])
 	var h := float(rl["h"])
+	var first := zone.boxes.size()
 	var x0 := r.position.x
 	var x1 := r.end.x
 	var z0 := r.position.y
 	var z1 := r.end.y
 	if up == "+x" or up == "-x":
-		zone.box(x0, x1, 0.0, h, z0, z0 + t, "steel")
-		zone.box(x0, x1, 0.0, h, z1 - t, z1, "steel")
+		zone.collider(x0, x1, 0.0, h, z0, z0 + t)
+		zone.collider(x0, x1, 0.0, h, z1 - t, z1)
 		var xe := x0 if up == "+x" else x1 - t
-		zone.box(xe, xe + t, 0.0, h, z0, z1, "steel")
+		zone.collider(xe, xe + t, 0.0, h, z0, z1)
 	else:
-		zone.box(x0, x0 + t, 0.0, h, z0, z1, "steel")
-		zone.box(x1 - t, x1, 0.0, h, z0, z1, "steel")
+		zone.collider(x0, x0 + t, 0.0, h, z0, z1)
+		zone.collider(x1 - t, x1, 0.0, h, z0, z1)
 		var ze := z0 if up == "+z" else z1 - t
-		zone.box(x0, x1, 0.0, h, ze, ze + t, "steel")
+		zone.collider(x0, x1, 0.0, h, ze, ze + t)
+	Depot6Rails.along(pen, zone.boxes.slice(first), 0.0, rl)
 
 # An inspection pit: floor, walls inside the rect, steps out at the west end. Open where a tunnel crosses below.
 static func _pit(zone: Depot6Zone, r: Rect2, tunnels: Array, c: Dictionary) -> void:
@@ -317,7 +354,7 @@ static func _pit(zone: Depot6Zone, r: Rect2, tunnels: Array, c: Dictionary) -> v
 	zone.box(x0, x0 + wt, -d, 0.0, z0 + wt, z1 - wt, "js:js_concrete_wall")
 	zone.box(x1 - wt, x1, -d, 0.0, z0 + wt, z1 - wt, "js:js_concrete_wall")
 	var sr := Rect2(x0 + wt, z0 + wt, float(p["rampRun"]), r.size.y - 2.0 * wt)
-	_stairs(zone, "", sr, "-x", -d, 0.0, false, {"stairs": {"tread": c["stairs"]["tread"], "slabT": c["stairs"]["slabT"], "wallT": 0.0, "stringer": c["stairs"]["stringer"]}})
+	_stairs(zone, "", sr, "-x", -d, 0.0, false, {"stairs": {"tread": c["stairs"]["tread"], "slabT": c["stairs"]["slabT"], "wallT": 0.0, "stringer": c["stairs"]["stringer"]}}, Depot6GalleryPhoto.part(Depot6GalleryPhoto.look_of({}), "tread", "steel"), Depot6GalleryPhoto.part(Depot6GalleryPhoto.look_of({}), "post", ""))
 
 # The tunnel: floor at -depth, side walls, a ceiling slab (the ground above) open where pits and stairs come in,
 # end walls where no stairs come in. Side walls are open into the pits it crosses above the pit floor.
@@ -387,6 +424,5 @@ static func _ladder(holder: Node3D, l: Dictionary, slabs: Array) -> Dictionary:
 	var base := Vector3(m.x, float(l.get("from", 0.0)), m.y)  # optional "from": the ladder starts on a roof, not the ground (#607)
 	var exit := Vector3(exit2.x, to, exit2.y)
 	var ladder := Ladder.make(holder, base, to, face, exit)
-	if l.has("look"):
-		Depot6GalleryPhoto.ladder(ladder)
+	Depot6GalleryPhoto.ladder(ladder)
 	return {"id": l["id"], "base": base, "top": to, "exit": exit}

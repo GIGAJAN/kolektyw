@@ -10,9 +10,6 @@
     "js_wagon_red": {"grid": "wagon boards (8 px) and posts (32 px): structure of a box wagon side"},
     "js_wood": {"grid": "plank joints every 16 px", "blotch": "every plank has its own shade (8 planks per tile): structure, the stains are laid out by surface_wear"},
     "js_wood_dark": {"grid": "plank joints every 16 px", "blotch": "every plank has its own shade, as js_wood"},
-    "grating_deck": {"grid": "the grating mesh itself (square holes and bars)"},
-    "grating_deck_light": {"grid": "the grating mesh itself"},
-    "grating_deck_heavy": {"grid": "the grating mesh itself"},
     "layer_noise": {"blotch": "a noise lookup for the wear shaders, not a picture: its blotches are the point"}
   }
 }

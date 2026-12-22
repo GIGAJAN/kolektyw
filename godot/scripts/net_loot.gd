@@ -15,6 +15,7 @@ const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 
 var spawner_fn: Callable   # (place_id: String) -> the PickupSpawner for drops in the building I am in (null = none); tests replace it
 var respawn_fn: Callable   # (place_id: String, spot_id: String) -> put a spot of the building's list back on my floor; tests replace it
+var player_fn: Callable    # (place_id: String) -> my own player in that building (null = I am not there); tests replace it
 var last_message := ""     # the latest "too slow" note (tests read it)
 
 var _net: Node
@@ -33,6 +34,7 @@ func setup(net: Node) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	spawner_fn = _default_spawner
 	respawn_fn = _default_respawn
+	player_fn = _default_player
 	_salt = "%04x" % (randi() & 0xFFFF)
 	net.left_room.connect(func(_r): _reset())
 	net.player_left.connect(_on_player_left)
@@ -440,6 +442,55 @@ func _cart_up(op: String, data: Variant) -> void:
 func _cart_down(op: String, data: Variant) -> void:
 	if data is Dictionary and is_instance_valid(cart):
 		cart.net_down(op, data)
+
+# ---- 5. thrown things (#759, thrown_stone.gd) ----
+# The flight is plain maths, so only its beginning travels: kind, start, velocity, where the thrower stood, seed. Everybody flies
+# a copy of his own. Guards and the dog act only on the host, so the host's copy carries the consequences, whoever threw. A copy
+# with meta "from" is a friend's: it takes nothing from a bag and leaves no can behind (the thrower's does, as a drop).
+
+## My thing has just left my hand (throwing.gd).
+func send_throw(thing: ThrownStone, from: Vector3) -> void:
+	var place_id: String = _net.raid.raid_place
+	var start: Vector3 = thing.get_meta("start")
+	if _net.is_host:
+		_relay_throw(1, place_id, thing.what, start, thing.velocity, from, thing.flight_seed)
+	else:
+		_throw_up.rpc_id(1, place_id, thing.what, start, thing.velocity, from, thing.flight_seed)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _throw_up(place_id: String, what: String, start: Vector3, velocity: Vector3, from: Vector3, flight_seed: int) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if _net.is_host and _net.players.has(id) and _net.raid != null and _net.raid.raid_place == place_id \
+			and what in Throwing.ids() and start.is_finite() and from.is_finite() and velocity.is_finite() and velocity.length() < 80.0:
+		_relay_throw(id, place_id, what, start, velocity, from, flight_seed)
+
+func _relay_throw(id: int, place_id: String, what: String, start: Vector3, velocity: Vector3, from: Vector3, flight_seed: int) -> void:
+	if id != 1:
+		_fly_copy(place_id, what, start, velocity, from, flight_seed)
+	for other in _net.players:
+		if other != id and other != 1:
+			_throw_down.rpc_id(other, place_id, what, start, velocity, from, flight_seed)
+
+@rpc("authority", "call_remote", "reliable")
+func _throw_down(place_id: String, what: String, start: Vector3, velocity: Vector3, from: Vector3, flight_seed: int) -> void:
+	_fly_copy(place_id, what, start, velocity, from, flight_seed)
+
+func _fly_copy(place_id: String, what: String, start: Vector3, velocity: Vector3, from: Vector3, flight_seed: int) -> void:
+	var player := player_fn.call(place_id) as CollisionObject3D
+	if player == null:
+		return
+	var thing := Throwing.body_of(what)
+	thing.velocity = velocity
+	thing.flight_seed = flight_seed
+	thing.exclude = [player.get_rid()]   # as on his side, where my figure does not stop it
+	thing.set_meta("start", start)
+	thing.set_meta("from", from)
+	player.get_parent().add_child(thing)
+	thing.global_position = start
+	thing.reset_physics_interpolation()
+
+func _default_player(place_id: String) -> Node:
+	return get_tree().get_first_node_in_group("player") if _here(place_id) else null
 
 func _reset() -> void:
 	_levers.clear()

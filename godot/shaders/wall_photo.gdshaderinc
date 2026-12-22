@@ -8,11 +8,19 @@ const int MAX_HOLES = 16;
 
 #ifdef SHARED
 // One material for many walls (#714): the numbers of a wall stand in one row of `sheet`, its row number comes with every corner (UV2.x).
-// Texels of a row: 0 = wall, 1 = turn_m, kind, along_z, number of openings, 2 = lintel height, extra width, height of a cast foot, -, 3.. = openings.
+// Texels of a row: 0 = wall, 1 = turn_m, kind, along_z, number of openings, 2 = lintel height, extra width, height of a cast foot, tidy (the warehouse: step of its cut-out), 3.. = openings.
 uniform sampler2DArray pics : source_color, filter_nearest_mipmap, repeat_enable;      // grey brick, then red brick, each in the eight states
 uniform sampler2DArray plasters : source_color, filter_nearest_mipmap, repeat_enable;  // plaster: pale, base, grime, soot, damp; then cast concrete
 uniform sampler2D sheet : filter_nearest, repeat_disable;
 uniform float peel_share = 0.12;     // plaster that has come off the bricks
+// A building kept a little better than the rest (its row says how much, 0 = like all others, 1 = all of this):
+uniform float tidy_clouds = 0.25;    // what is left of the big dark areas
+uniform float tidy_soot_m = 0.9;     // soot under the eaves reaches down this far (m)
+uniform float tidy_damp_m = 0.6;     // damp from the ground reaches this high (m)
+uniform float tidy_runs = 0.8;       // what is left of the water runs' strength
+uniform float tidy_thin = 0.08;      // the runs get thinner and fewer
+uniform float tidy_peel = 0.14;      // less plaster has fallen,
+uniform float tidy_low = 0.16;       // and more of that low down
 varying flat float row;
 const float GREY = 0.0;
 const float RED = 1.0;
@@ -101,6 +109,7 @@ float round_len() {
 }
 
 void fragment() {
+	float tidy = 0.0;
 #ifdef SHARED
 	int line = int(row + 0.5);
 	vec4 whole = texelFetch(sheet, ivec2(0, line), 0);
@@ -113,6 +122,9 @@ void fragment() {
 	float lintel = trim.x;
 	float lintel_more = trim.y;
 #define HOLE(i) texelFetch(sheet, ivec2(3 + i, line), 0)
+#ifndef CUT
+	tidy = trim.w;
+#endif
 #ifdef CUT
 	if (texture(cut, UV).r < 0.5) {
 		discard;
@@ -199,18 +211,30 @@ void fragment() {
 	float run = streaks(w);
 	float soot_h = clamp(tall * soot_share, soot_min, soot_max);
 	float damp_h = clamp(tall * damp_share, damp_min, damp_max);
-	float dark = smoothstep(0.05, 1.0, 1.0 - below / soot_h + (s1 - 0.5) * 1.5 + (run - 0.5) * 1.1) * soot_strength;
-	dark = max(dark, smoothstep(0.50, 0.85, s2 + (run - 0.5) * 0.15) * old_soot);
+	float clouds = old_soot;
+	float runs = streak_amount;
+	float thin = 0.0;
+	float rough = 1.0;                                                   // how far the stains push the soot and damp lines up and down
+#ifdef SHARED
+	soot_h = mix(soot_h, tidy_soot_m, tidy);
+	damp_h = mix(damp_h, tidy_damp_m, tidy);
+	clouds *= mix(1.0, tidy_clouds, tidy);
+	runs *= mix(1.0, tidy_runs, tidy);
+	thin = tidy_thin * tidy;
+	rough = 1.0 - 0.45 * tidy;
+#endif
+	float dark = smoothstep(0.05, 1.0, 1.0 - below / soot_h + (s1 - 0.5) * 1.5 * rough + (run - 0.5) * 1.1) * soot_strength;
+	dark = max(dark, smoothstep(0.50, 0.85, s2 + (run - 0.5) * 0.15) * clouds);
 	// water from the leaking gutter: long thin runs, each one ends somewhere else
 	float reach = tall * (0.25 + 0.75 * textureLod(masks, vec2(w.x / streak_m + seed, 0.37), 0.0).r);
-	dark = max(dark, smoothstep(0.64, 0.80, run) * (1.0 - smoothstep(0.5, 1.0, below / reach)) * streak_amount);
-	float wet = smoothstep(0.0, 1.0, 1.0 - up / damp_h + (s1 - 0.5) * 1.6) * damp_strength;
+	dark = max(dark, smoothstep(0.64 + thin, 0.80 + thin, run) * (1.0 - smoothstep(0.5, 1.0, below / reach)) * runs);
+	float wet = smoothstep(0.0, 1.0, 1.0 - up / damp_h + (s1 - 0.5) * 1.6 * rough) * damp_strength;
 	for (int i = 0; i < openings; i++) {
 		vec4 h = HOLE(i);
 		if (h.z > 0.3 && w.y < h.z) {                                    // dirty water off a window sill, most at its two ends
 			float d = min(abs(wa - h.x - 0.1), abs(wa - h.y + 0.1));
 			float k = max(1.0 - d / 0.45, step(h.x, wa) * step(wa, h.y) * smoothstep(0.45, 0.8, run) * 0.8);
-			dark = max(dark, clamp(k * 1.2 + (run - 0.5), 0.0, 1.0) * (1.0 - smoothstep(0.3, 1.0, (h.z - w.y) / (1.0 + 2.0 * s1))) * streak_amount);
+			dark = max(dark, clamp(k * 1.2 + (run - 0.5) - thin * 5.0, 0.0, 1.0) * (1.0 - smoothstep(0.3, 1.0, (h.z - w.y) / (1.0 + 2.0 * s1))) * runs);
 		}
 	}
 	float pale = smoothstep(0.61, 0.92, stains(w + vec2(7.9, 44.1), 1.25) + (run - 0.5) * 0.2) * washed;
@@ -241,6 +265,7 @@ void fragment() {
 		float end = min(wa - whole.x, whole.y - wa);
 		float off = stains(w + vec2(3.3, 21.0), 0.42) + (s1 - 0.5) * 0.25 + g * 0.05 + 0.13 * (1.0 - smoothstep(0.1, 0.9, up)) + 0.10 * (1.0 - smoothstep(0.0, 0.5, end));
 		off -= 0.10 * (1.0 - smoothstep(0.0, 0.5, below));
+		off += tidy * (tidy_low * (1.0 - smoothstep(0.4, 2.2, up)) - tidy_peel);
 		float bare = 1.0 - peel_share * 2.0;
 		float skin = i == 0 ? 1.0 : (i == 1 ? 2.0 : (i < 4 ? 3.0 : (i < 6 ? 4.0 : 0.0)));     // base, grime, soot, damp, pale
 		if (foot) {

@@ -166,6 +166,34 @@ func can_sprint() -> bool:
 func very_low() -> bool:
 	return hp("legs") + hp("arms") < float(_cfg["LIMP"]["lowTotal"])
 
+# ---- hurt arms (#766, data/health.json ARMS: one value per arm level) ----
+
+func _arm(key: String) -> float:
+	return float((_cfg["ARMS"][key] as Array)[level("arms")])
+
+# Degrees the hands and the torch tremble (fp_arms.gd). Vodka mutes it, like the legs' effects.
+func shake_deg() -> float:
+	return 0.0 if relieved() else _arm("shakeDeg")
+
+func shake_hz() -> float:
+	return float(_cfg["ARMS"]["shakeHz"])
+
+func shake_ease_deg() -> float:
+	return float(_cfg["ARMS"]["shakeEaseDeg"])
+
+func throw_range_factor() -> float:
+	return _arm("throwRange")
+
+func throw_spread_deg() -> float:
+	return _arm("throwSpreadDeg")
+
+# Share of the normal speed on a ladder or pulling up a ledge.
+func arm_climb_factor() -> float:
+	return _arm("climbSpeed")
+
+func pick_width_factor() -> float:
+	return _arm("pickWidth")
+
 # You came down `drop` metres from the top of a jump or fall: hurt legs make you grunt.
 func landed(drop: float) -> void:
 	if level("legs") == Level.HEALTHY or drop < float(_cfg["LIMP"]["gruntFromM"]):
@@ -259,6 +287,28 @@ func start_use(id: String) -> bool:
 	_show_in_hand(id)
 	Sfx.play("pickup", float(GameData.load_data("raidSounds")["RAID_SOUNDS"]["ui"]["pickupVolume"]))  # the rustle of unwrapping
 	return true
+
+# H (#787): picks from the bag by data/health.json QUICK and starts it the same way the bag window does.
+func quick_heal() -> void:
+	var player := get_parent()
+	var cuffs: Variant = player.get("cuffs")
+	var ledge: Variant = player.get("_ledge")
+	if using != "" or not bool(player.get("hands_free")) or bool(player.get("ladder_active")) \
+			or (cuffs != null and bool(cuffs.grabbed)) or (ledge != null and bool(ledge.active)):
+		return
+	var quick: Dictionary = _cfg["QUICK"]
+	var worst := _worst_zone()
+	var zones := [worst, "arms" if worst == "legs" else "legs"]
+	if zones.all(func(z: String) -> bool: return wound_level(z) == Level.HEALTHY):
+		_say(String(quick["healthy"]))
+		return
+	var bag: Array = _state().state["bag"]
+	for zone: String in zones:
+		for rule: Dictionary in quick["order"]:
+			if String(rule.get("zone", zone)) == zone and wound_level(zone) >= int(rule["from"]) and bag.has(rule["item"]):
+				start_use(String(rule["item"]))
+				return
+	_say(String(quick["nothing"]))
 
 func cancel_use() -> void:
 	if using == "":

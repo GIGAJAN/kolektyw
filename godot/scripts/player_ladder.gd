@@ -45,7 +45,9 @@ func tick(body: CharacterBody3D, delta: float, dir: float, e_down: bool, load_sl
 		return Result.LET_GO
 	var l := ladder
 	var base: Vector3 = l.base
-	var dy := dir * _climb_speed * (1.0 - 0.3 * load_slow) * delta / time_factor
+	var health := body.get_node_or_null("Health")
+	var arms := 1.0 if health == null else float(health.arm_climb_factor())  # hurt arms (#766)
+	var dy := dir * _climb_speed * (1.0 - 0.3 * load_slow) * delta * arms / time_factor
 	var y := body.global_position.y + dy
 	stepped += absf(dy)
 	if dir > 0.0 and y >= l.top_y:  # up and over the edge

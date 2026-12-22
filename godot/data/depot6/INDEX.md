@@ -151,7 +151,7 @@ _comment@1 "Depot 6 stage 6…" · seed@2 "garages-b1" · leaf@3 D3 · car@4 D5 
 _comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · path@7 D3 · areaSpill@8 D4 · door@9 D6 · apron@10 D10
 coal@11 D7 · oil@12 D9 · puddle@13 D9 · fenceGate@14 D2 · shader@15 D25
 
-## guards.json (71 lines)
+## guards.json (73 lines)
 _comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 2 · night@4 true · _night@5 "true = torch on…" · tuning@6 D18 · guards@26 L2
 
 ## halls/halaLok/buildings.json (42 lines)
@@ -162,18 +162,18 @@ ITEMS@1 L1
 ## halls/halaLok/interiors.json (629 lines)
 halls@1 D1
 
-## halls/halaLok/levels.json (115 lines)
-ELEVATED@1 L3 · LADDERS@59 L1 · STAIRS_UP@74 L3
+## halls/halaLok/levels.json (116 lines)
+ELEVATED@1 L3 · LADDERS@60 L1 · STAIRS_UP@75 L3
 ### ELEVATED (3)
 - galLok · L4 · galeria brygadzisty · x -88…-49 · z 70…75 · h 4 · in halaLok
-- pomLok · L38 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
-- suwLok · L49 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
+- pomLok · L39 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
+- suwLok · L50 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
 ### LADDERS (1)
-- drLok · L62 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
+- drLok · L63 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
 ### STAIRS_UP (3)
-- stGalE · L102 · x -49…-44 · z 73.5…75 · to 4 · in warsztaty
-- stGalW · L89 · x -87.8…-86.2 · z 65…70 · to 4 · in halaLok
-- stLok · L77 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
+- stGalE · L103 · x -49…-44 · z 73.5…75 · to 4 · in warsztaty
+- stGalW · L90 · x -87.8…-86.2 · z 65…70 · to 4 · in halaLok
+- stLok · L78 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
 
 ## halls/halaLok/loot.json (70 lines)
 depot@1 L6
@@ -281,11 +281,11 @@ ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
 ## halls/warsztaty/loot.json (163 lines)
 depot@1 L17
 
-## interiors.json (626 lines)
-_comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D8 · halls@193 D5 · _parts@618 L5
+## interiors.json (606 lines)
+_comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D21 · mercury@129 D8 · halls@173 D5 · _parts@598 L5
 ### halls (2)
-- odlewnia · L198 · x -46…-22 · z 109…140
-- sprez · L474 · x -54…-48 · z 112…118
+- odlewnia · L178 · x -46…-22 · z 109…140
+- sprez · L454 · x -54…-48 · z 112…118
 
 ## lamps.json (52 lines)
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · platform@6 D5 · gatehouse@19 D13 · moon@28 D9 · lamps@34 L15
@@ -322,17 +322,17 @@ ELEVATED@1 L20 · FIRE_WALLS@165 L1 · LADDERS@180 L10 · STAIRS_UP@264 L10 · U
 - zejWar · L368 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L356 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (266 lines)
-depot@1 L41 · _parts@258 L5
+## loot.json (311 lines)
+depot@1 L46 · _parts@303 L5
 
 ## material_allowlist.json (14 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D6
 
-## office.json (90 lines)
+## office.json (92 lines)
 _comment@1 "Depot 6 office …" · zone@2 "biuro" · seed@3 "biuro" · partColor@4 "plaster" · partT@5 0.2 · doorW@6 0.9 · doorTop@7 2.2 · floors@8 L3
 _wallsComment@13 "doors: a number…" · walls@14 L13 · _solidsComment@29 "Solid boxes of …" · solids@30 L5 · _lamperiaComment@37 "Oil paint up to…"
-lamperia@38 D4 · _floorsComment@59 "Floor finishes,…" · floorLift@60 0 · rooms@61 L8 · _propsComment@71 "Part A2: furnit…" · kinds@72 D22 · keep@73 D4
-gatehouses@79 L2 · _barriersComment@83 "Gate barriers (…" · barrier@84 D6 · barriers@85 L2
+lamperia@38 D4 · _floorsComment@59 "Floor finishes,…" · floorLift@60 0 · rooms@61 L8 · _propsComment@71 "Part A2: furnit…" · kinds@72 D23 · keep@73 D4
+_gatehousesComment@79 "Rooms outside t…" · gatehouses@80 L3 · _barriersComment@85 "Gate barriers (…" · barrier@86 D6 · barriers@87 L2
 ### walls (13)
 - corrN · L17 · x 147.8 · z 148
 - corrS · L16 · x 145.6 · z 145.8
@@ -370,9 +370,10 @@ gatehouses@79 L2 · _barriersComment@83 "Gate barriers (…" · barrier@84 D6 ·
 - winGateN · L78 · x -66.4…-64.6 · z 150.6…151.6 · in biuro
 - winPortE · L78 · x 21.6…22.6 · z 38.6…40.4 · in portiernia
 - winPortS · L78 · x 21.9…22.6 · z 38.4…39.4 · in portiernia
-### gatehouses (2)
-- gateOffice · L81 · x -66.8…-63.9 · z 143.9…151.6 · in biuro
-- gatePortiernia · L82 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
+### gatehouses (3)
+- gateOffice · L82 · x -66.8…-63.9 · z 143.9…151.6 · in biuro
+- gatePortiernia · L83 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
+- warsztatLok · L84 · x 58.4…67.6 · z -27.6…-22.5 · in lokomotywownia
 
 ## props_canteen.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
@@ -442,8 +443,8 @@ _comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · t
 - chimney · L67 · x 335 · z -34
 - waterTower · L68 · x -14 · z 262
 
-## tile_allowlist.json (18 lines)
-_comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D12
+## tile_allowlist.json (15 lines)
+_comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D9
 
 ## tracks.json (14974 lines)
 DERAILER@1 D3 · MAP@6 D5 · RAIL@13 D8 · SIDING_INFO@23 D2 · TABLE@27 D5 · TRACKS@34 L20 · TURNOUTS@10272 L5 · east@10300 112 · game@10301 D3

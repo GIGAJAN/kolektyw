@@ -51,6 +51,11 @@ var _walk_amt := 0.0
 var _pull := 0.0
 var _walk_phase := 0.0
 var _time := 0.0
+var _health: Node = null                   # the player's: hurt arms tremble (#766)
+var _beam: Node3D = null                  # the player's torch light trembles with the hand
+var _shake_amp := 0.0                     # degrees, eased
+var _shake_t := 0.0
+var shake := Vector2.ZERO                 # what is applied now, degrees (x yaw, y pitch)
 var _medicine: MeshInstance3D = null      # what you are applying (#771)
 var _medicine_id := ""
 var _medicine_age := 0.0
@@ -172,7 +177,27 @@ func _process(delta: float) -> void:
 		_medicine.transform = Transform3D(Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.BACK, _time * 5.0), MEDICINE_AT + wind)
 	if not _captured and _frame >= 2:
 		_capture()
+	_tremble(delta)
 	_place(delta)
+
+# Hurt arms (#766): a small smooth wobble of the hands and the beam's aim, never a jerk; the camera stays still.
+func _tremble(delta: float) -> void:
+	if _health == null:   # looked up here: the player makes its Health node after its hands
+		var n := get_parent()
+		while n != null and _health == null:
+			_health = n.get_node_or_null("Health")
+			if _health != null:
+				_beam = n.get_node_or_null("Head/Camera3D/Flashlight") as Node3D
+			n = n.get_parent()
+		if _health == null:
+			return
+	_shake_amp = move_toward(_shake_amp, float(_health.shake_deg()), float(_health.shake_ease_deg()) * delta)
+	_shake_t = fposmod(_shake_t + delta * float(_health.shake_hz()), 100.0)
+	var a := _shake_t * TAU   # the factors below are whole hundredths, so the wrap at 100 is seamless
+	var wave := Vector2(sin(a) * 0.65 + sin(a * 1.37 + 1.7) * 0.35, sin(a * 1.13 + 4.0) * 0.65 + sin(a * 0.71 + 0.6) * 0.35)
+	shake = wave.limit_length(1.0) * _shake_amp
+	if _beam != null:
+		_beam.rotation = Vector3(deg_to_rad(shake.y), deg_to_rad(shake.x), 0.0)
 
 # --- measuring the fist ---------------------------------------------------------------------------------------------------------
 
@@ -503,6 +528,7 @@ func _place(_delta: float) -> void:
 	var off := OFFSET + sway + Vector3(0.0, -SLIDE_DOWN * ease_s - 0.4 * back, back)
 	var tilt := deg_to_rad(float(w.get("armsWallTilt", 35.0))) * _pull
 	rb = Basis(Vector3.RIGHT, tilt) * Basis(Vector3.UP, -tilt * 0.4) * rb
-	_model.transform = Transform3D(rb, off - rb * cam)
+	var wobble := Basis(Vector3.UP, deg_to_rad(shake.x)) * Basis(Vector3.RIGHT, deg_to_rad(shake.y))   # about the eyes
+	_model.transform = Transform3D(wobble, Vector3.ZERO) * Transform3D(rb, off - rb * cam)
 	if _captured:
 		_torch.global_transform = _socket.global_transform

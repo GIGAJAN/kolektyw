@@ -15,6 +15,7 @@ static var _cfg := {}
 static var _parts := {}  # part name -> number
 static var _fams := {}   # picture name -> number
 static var _own := PackedByteArray()  # 1 = the part wears the paint of its prop, not its own
+static var _depot := PackedByteArray()  # 1 = everyday metal of the depot (#896), not a hall prop
 static var _mat: ShaderMaterial
 
 static func cfg() -> Dictionary:
@@ -25,6 +26,7 @@ static func cfg() -> Dictionary:
 		for p: String in _cfg["parts"]:
 			_parts[p] = _parts.size()
 			_own.append(1 if _cfg["parts"][p].get("paint", false) else 0)
+			_depot.append(1 if _cfg["parts"][p].get("depot", false) else 0)
 	return _cfg
 
 static func part(name: String) -> int:
@@ -33,6 +35,13 @@ static func part(name: String) -> int:
 		push_error("Depot6PropPhoto: no part '%s' in obj_sheets.json" % name)
 		return 0
 	return _parts[name]
+
+# Palette name -> "prop:<part>" for everything in the depot that brings no look of its own (#896).
+static func depot() -> Dictionary:
+	return cfg()["depot"]
+
+static func is_depot(p: int) -> bool:
+	return _depot[p] == 1
 
 # Number of the prop's paint if this part wears it, else -1 (the shader then takes the part's own picture).
 static func family(p: int, paint: String) -> float:
@@ -71,7 +80,7 @@ static func material() -> ShaderMaterial:
 	for p: String in _cfg["parts"]:
 		var d: Dictionary = _cfg["parts"][p]
 		nums.append(Vector4((_cfg["draws"] as Array).find(d.get("draw", "plain")), _fams[d["pic"]], float(d.get("rust", 1.0)), float(d.get("dirt", 0.0))))
-		more.append(Vector4(float(d.get("size", 1.0)), float(d.get("pale", 0.0)), float(d.get("climb", 0.0)), float(d.get("kept", 0.0))))
+		more.append(Vector4(float(d.get("size", 1.0)), float(d.get("pale", 0.0)), 0.0, 0.0))
 	_mat.set_shader_parameter("part_a", nums)
 	_mat.set_shader_parameter("part_b", more)
 	for k: String in _cfg["wear"]:

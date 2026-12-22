@@ -1,7 +1,7 @@
 {
-  "_comment": "Photo look of the props in the depot 6 halls (#499, #648): scripts/depot6/depot6_prop_photo.gd + shaders/prop_photo.gdshader. pictures = files of textures/photo with four 256 px states each (base, pale, dirty, rusting through), in the order the shader counts them (its layer numbers); the first three and props_junk, gallery_paper must keep their places. draws = what the shader can lay out on a face (its DRAW_ numbers are the places in this list). parts = what a piece can be: pic = its picture, paint true = the paint of its prop instead (paintByColour: the prop's data colour; paintByKind: else one of these, by place), draw, rust = how rusty (1 = usual, 0 = never), dirt and pale = more of them, size = stains this much larger; buffer stops (#899): climb = m the rust climbs up a post, kept = share of the old warning paint still on the beam. kinds = which part each piece of a prop kind is. remap = in the halls of photoHalls, what the plain palette colours of the overhead things (beams, cranes, lamps) wear. wear = numbers of the shader (its comments say what each does).",
-  "pictures": ["rolling_steel", "rolling_black", "rolling_rust", "props_junk", "gallery_paper", "rolling_red", "rolling_green", "props_tank", "props_brown", "gallery_cabinet", "gallery_wood", "rolling_yellow"],
-  "draws": ["plain", "drum", "lid", "planks", "slots", "wheel", "tread", "bogie", "rack", "trestle", "chest", "drawers", "tank", "grille", "cart", "ladder", "pallet", "bottle", "can", "junk", "ribs", "stain", "beam", "tray", "stop_post", "stop_beam", "stop_buffer"],
+  "_comment": "Photo look of the props in the depot 6 halls (#499, #648): scripts/depot6/depot6_prop_photo.gd + shaders/prop_photo.gdshader. pictures = files of textures/photo with four 256 px states each (base, pale, dirty, rusting through), in the order the shader counts them (its layer numbers); the first three and props_junk, gallery_paper must keep their places. draws = what the shader can lay out on a face (its DRAW_ numbers are the places in this list). parts = what a piece can be: pic = its picture, paint true = the paint of its prop instead (paintByColour: the prop's data colour; paintByKind: else one of these, by place), draw, rust = how rusty (1 = usual, 0 = never), dirt and pale = more of them, size = stains this much larger. kinds = which part each piece of a prop kind is. remap = in the halls of photoHalls, what the plain palette colours of the overhead things (beams, cranes, lamps) wear. depot = what a palette name wears everywhere else in depot 6 (#896; parts with depot true: rust climbs from the ground, a round thing is one face). wear = numbers of the shader (its comments say what each does).",
+  "pictures": ["rolling_steel", "rolling_black", "rolling_rust", "props_junk", "gallery_paper", "rolling_red", "rolling_green", "props_tank", "props_brown", "gallery_cabinet", "gallery_wood"],
+  "draws": ["plain", "drum", "lid", "planks", "slots", "wheel", "tread", "bogie", "rack", "trestle", "chest", "drawers", "tank", "grille", "cart", "ladder", "pallet", "bottle", "can", "junk", "ribs", "stain", "beam", "tray", "metal", "container"],
   "parts": {
     "drum_side": {"pic": "rolling_steel", "draw": "drum", "paint": true, "rust": 1.0, "dirt": 0.08},
     "drum_lid": {"pic": "rolling_steel", "draw": "lid", "paint": true, "rust": 1.1, "dirt": 0.15},
@@ -41,9 +41,12 @@
     "beam_rust": {"pic": "props_tank", "draw": "beam", "rust": 1.2, "dirt": 0.15, "size": 1.6},
     "shade": {"pic": "rolling_green", "rust": 0.9, "dirt": 0.1},
     "shade_in": {"pic": "gallery_paper", "rust": 0.6, "dirt": 0.3},
-    "stop_post": {"pic": "rolling_black", "draw": "stop_post", "rust": 1.0, "dirt": 0.05, "climb": 0.5},
-    "stop_beam": {"pic": "rolling_black", "draw": "stop_beam", "rust": 0.9, "dirt": 0.05, "size": 0.5, "kept": 0.55},
-    "stop_buffer": {"pic": "rolling_black", "draw": "stop_buffer", "rust": 0.8, "dirt": 0.1, "size": 0.5}
+    "metal": {"pic": "rolling_steel", "draw": "metal", "rust": 0.85, "dirt": 0.12, "size": 1.8, "depot": true},
+    "metal_rust": {"pic": "props_tank", "draw": "metal", "rust": 1.25, "dirt": 0.1, "size": 1.5, "pale": 0.12, "depot": true},
+    "metal_red": {"pic": "rolling_red", "draw": "metal", "rust": 0.9, "dirt": 0.12, "size": 1.5, "depot": true},
+    "metal_green": {"pic": "rolling_green", "draw": "metal", "rust": 0.9, "dirt": 0.12, "size": 1.5, "depot": true},
+    "metal_zinc": {"pic": "gallery_cabinet", "draw": "metal", "rust": 0.7, "dirt": 0.05, "size": 1.8, "depot": true},
+    "container": {"pic": "rolling_green", "draw": "container", "rust": 1.0, "dirt": 0.08, "size": 1.7, "pale": 0.16, "depot": true}
   },
   "paintByColour": {"STEEL_DARK": "rolling_steel", "OXIDE_RED": "rolling_red", "LOCO_GREEN": "rolling_green", "RUST": "props_tank", "PLASTER": "gallery_cabinet"},
   "paintByKind": {"drum": ["rolling_steel", "props_tank", "rolling_green"], "bench": ["props_brown", "rolling_steel"], "jack": ["gallery_cabinet", "props_tank", "rolling_steel"], "trolley": ["gallery_cabinet", "rolling_green"], "compressor": ["gallery_cabinet"], "sandbox": ["rolling_red", "props_tank"], "trestle": ["props_brown", "rolling_steel"], "cart": ["rolling_steel", "props_brown"], "bottle": ["rolling_green"]},
@@ -69,5 +72,6 @@
   },
   "photoHalls": ["halaWag", "halaLok", "lakiernia"],
   "remap": {"STEEL_DARK": "prop:beam", "RUST": "prop:beam_rust", "OXIDE_RED": "prop:beam_red", "LOCO_GREEN": "prop:shade", "PLASTER": "prop:shade_in"},
+  "depot": {"STEEL_DARK": "prop:metal", "RUST": "prop:metal_rust", "RUST_BRIGHT": "prop:metal_rust", "OXIDE_RED": "prop:metal_red", "LOCO_GREEN": "prop:metal_green"},
   "wear": {"rust": 1.0, "dirt": 0.0, "ragged": 0.4, "far_calm": 1.25, "marked": 0.6}
 }

@@ -12,6 +12,10 @@ var guards: Array[GuardPatrol] = []
 var brains: Array[GuardBrain] = []   # one per guard on the host (#539, scripts/npc/guard_brain.gd); "brain": false in guards.json = guards only walk
 var done := false   # spawning is finished (also true when guards are off), read by the test
 var dogs: Array[DogBrain] = []   # a dog at the heel of some of them (#542, scripts/npc/dog_brain.gd): chance per guard from data/dog.json, "dogChance" in guards.json overrides
+var place_id := "depot"   # the travel id a joint raid goes by (as depot6_doors.gd)
+var net_guards: Node = null   # tests put their own NetGuards here
+var _draw_end := 0.0
+var _draw_margin := 0.0
 # For the test: >= 0 replaces the chance, dog_seed >= 0 makes the roll repeatable (the dice of one raid).
 static var dog_chance_override := -1.0
 static var dog_seed := -1
@@ -36,24 +40,32 @@ func start(builder: Node3D) -> void:
 			var chance := dog_chance_override if dog_chance_override >= 0.0 else float(cfg.get("dogChance", float(GameData.load_data("dog")["DOG"]["chance"])))
 			# Guards and dogs stop being drawn past the fog, at the same distance as the map zones (#594).
 			var streaming: Dictionary = GameData.load_data("depot6/shells")["streaming"]
-			var draw_end := float(streaming["range"])
-			var draw_margin := float(streaming["margin"])
+			_draw_end = float(streaming["range"])
+			_draw_margin = float(streaming["margin"])
 			for i in n:
 				var g := GuardPatrol.create(list[i], cfg["tuning"], bool(cfg.get("night", true)))
 				add_child(g)
 				guards.append(g)
-				g.model.set_draw_range(draw_end, draw_margin)
-				# Only the host thinks and moves the guards (single-player counts as the host); a client will copy his position later.
+				g.model.set_draw_range(_draw_end, _draw_margin)
+				# Only the host thinks and moves the guards (single-player counts as the host); a client copies them (net_guards.gd).
 				var host := not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
 				g.drive_enabled = host
 				if host and bool(cfg.get("brain", true)):
 					brains.append(GuardBrain.attach(g))
-				# Rolled for every guard, so the dice do not depend on who has a brain; only the host builds the dog.
+				# Rolled for every guard, so the dice do not depend on who has a brain; a client gets the host's dogs (add_dog).
 				if DogBrain.roll(chance, rng) and host:
-					var dog := DogBrain.attach(g)
-					dog.set_draw_range(draw_end, draw_margin)
-					dogs.append(dog)
+					add_dog(i)
 		else:
 			push_warning("Depot6Guards: no walkable mesh, no guards")
+	var net := NetGuards.shared(self)
+	if net != null:
+		net.arrived(self)
 	done = true
 	spawned.emit()
+
+## Gives guard i his dog: the host by the roll above, a client because the host's guard has one.
+func add_dog(i: int) -> DogBrain:
+	var dog := DogBrain.attach(guards[i])
+	dog.set_draw_range(_draw_end, _draw_margin)
+	dogs.append(dog)
+	return dog

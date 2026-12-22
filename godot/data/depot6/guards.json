@@ -30,7 +30,8 @@
       "_comment": "Kaban (the heavy one, walks slowly) round the open yard behind the east gate: gate, gatehouse, UAZ park, canteen. Look yaw: 0 = looks toward -Z, 90 = toward -X (west), -90 = toward +X (east, the gate), 180 = toward +Z.",
       "variant": "kaban",
       "speed": 1.05,
-      "runSpeed": 2.25,
+      "runSpeed": 4.6,
+      "_runSpeed": "m/s in a chase: a heavy man running as hard as he can, faster than you walk (4.0), slower than you sprint (6.5) (#928)",
       "start": 1,
       "route": [
         { "x": 22, "z": 32, "pause_s": 4.0, "look_yaw": -90 },
@@ -48,7 +49,8 @@
       "_comment": "Suchar (the quick thin one) round the back: along the north road behind the halls, down the west lane and back by the fence.",
       "variant": "suchar",
       "speed": 1.6,
-      "runSpeed": 3.05,
+      "runSpeed": 5.4,
+      "_runSpeed": "the same for the thin one: a fit man running, still slower than your sprint",
       "start": 1,
       "route": [
         { "x": -12, "z": 103, "pause_s": 4.0 },

@@ -30,7 +30,7 @@
     "checkMaxSeconds": 25,
     "_checkMaxSeconds": "most he spends walking to the sound, if the way is long or blocked",
     "chaseMaxTime": 7,
-    "_chaseMaxTime": "seconds a chase lasts at most: a heavy man's run is short; after that he stops, wheezing, and searches where he saw you last. His chase speed is the run speed of his body (guards.json: Kaban 2.25, Suchar 3.05 m/s; you sprint at 3.4)",
+    "_chaseMaxTime": "seconds a chase lasts at most: a heavy man's run is short; after that he stops, wheezing, and searches where he saw you last. His chase speed is the run speed of his body (guards.json: Kaban 4.6, Suchar 5.4 m/s; you walk at 4.0 and sprint at 6.5)",
     "chaseRepath": 0.3,
     "_chaseRepath": "seconds between two times he re-aims at where you are (a person re-plans about 3 times a second while running after someone)",
     "chaseKeepDistance": 8,
