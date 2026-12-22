@@ -165,7 +165,7 @@
   "_barriersComment": "Gate barriers (szlaban). axis: the way the arm runs; post = (x, z) centre; arm = [from, to] along its axis, at c across. Zone = the gatehouse building next to the gate.",
   "barrier": {"post": 0.25, "postH": 1.1, "armY": [0.95, 1.05], "armT": 0.08, "stripe": 0.5, "colours": ["yellow", "warnBlack"]},
   "barriers": [
-    {"id": "north", "zone": "biuro", "axis": "x", "post": [-63.3, 153.8], "arm": [-63.2, -57.0], "c": 153.8},
+    {"id": "north", "zone": "biuro", "axis": "x", "post": [-63.3, 153.8], "arm": [-63.2, -56.4], "c": 153.8},
     {"id": "east", "zone": "portiernia", "axis": "z", "post": [25.6, 37.3], "arm": [30.3, 37.2], "c": 25.6}
   ]
 }

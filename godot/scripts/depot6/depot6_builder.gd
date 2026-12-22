@@ -27,6 +27,7 @@ var wstrip := {}  # service strip of the workshops, 3 floors of rooms (Depot6Wor
 var strip := {}  # canteen + baths and material store interiors (Depot6Strip.build, stage 6c part B2), read by the tests
 var office := {}  # office rooms, paint, floors and gate barriers (Depot6Office.build, stage 6c), read by the tests
 var yard := {}  # stage 6d (#508): warehouse yard props, ramp steps, weighbridge plate (Depot6Yard.build), read by the tests
+var yard_slabs := {}  # paving of the warehouse yard (Depot6YardSlabs.build), read by the tests
 var shed := {}  # stage 6d: loco shed props and the sand tower (Depot6Shed.build)
 var foundry_yard := {}  # scrap yard, tank farm, pump house, pipe bridges (#506 B): counts, dropped props, routes, read by the test
 var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
@@ -219,6 +220,7 @@ func _build() -> void:
 		holes.append(h)
 	Depot6Ground.base(zones["base"], map, cfg, holes)
 	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"])
+	yard_slabs = Depot6YardSlabs.build(zones["ground"], areas, bld["ITEMS"])  # old concrete slabs over the warehouse yard
 	for f in areas["FENCES"]:
 		Depot6Ground.fence(zones["fences"], f, cfg)
 	tree_info = Depot6Trees.build(zones["trees"], areas, trk, bld["ITEMS"], holes, GATE_SPAWN)  # groves of birches, locusts and shrubs (#490)
