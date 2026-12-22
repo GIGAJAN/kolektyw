@@ -95,9 +95,12 @@ func _update(st: Dictionary) -> void:
 		move = "still"  # in the air no foot touches the floor; the landing is the noise
 	else:
 		move = Sense.move_kind(speed_frac)
-	noise = Sense.noise(stance, move, surface, {
-		"landing": _land_left > 0.0, "panting": float(st["panting"]), "bump": _bump
-	})
+	# Hurt legs (#763) make what your feet do louder (steps, a landing), not your breath or what your hands drop or tear.
+	var feet := Sense.noise(stance, move, surface, {"landing": _land_left > 0.0})
+	if move != "ladder" and move != "ledge":
+		feet *= float(st.get("limp", 1.0))
+	var rest := Sense.noise(stance, "still", surface, {"panting": float(st["panting"]), "bump": _bump})
+	noise = clampf(maxf(feet, rest), 0.0, 1.0)
 	light = Sense.light_level(torch_on, _lamps)
 	visibility = Sense.visibility(light, stance, speed_frac, {"torch_on": torch_on})
 
