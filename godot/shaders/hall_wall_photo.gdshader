@@ -16,6 +16,7 @@ uniform float fallen = 0.14;        // share of the plaster that is gone
 uniform float soot_from = 0.30;     // soot starts at this share of the height
 uniform float damp_h = 0.9;
 uniform float streaks = 1.0;
+uniform float aside = 0.0;          // reads the wear this many metres further on: a column must not continue the stains of the wall behind it
 
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -61,7 +62,7 @@ vec2 gone(vec2 w) {
 void fragment() {
 	bool lies = abs(n.y) > 0.7;
 	bool faces_x = abs(n.x) > 0.5;
-	vec2 p = lies ? at.xz : vec2(faces_x ? at.z + 100.0 : at.x, at.y);
+	vec2 p = lies ? at.xz : vec2((faces_x ? at.z + 100.0 : at.x) + aside, at.y);
 	vec2 px = p * PPM;
 	vec2 dx = dFdx(px);
 	vec2 dy = dFdy(px);
