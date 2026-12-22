@@ -14,7 +14,15 @@
       "rampSeconds": 0.3,
       "maxStepDb": 1.5,
       "sourceLift": 0.1,
-      "silentDb": -60.0
+      "silentDb": -60.0,
+      "_cornerComment": "Stage 4: blocked straight line, but the sound gets round through one open doorway or gate: the Corner bus (db, cutoffHz). openingDepthM = the two test points stand this far off the middle of the wall, one each side. openingReachM = openings farther than this from listener or sound are ignored; maxOpenings = the nearest that many are tried. A loop keeps its result until it or the listener moves cacheMoveM, a door changes, or cacheSeconds pass. maxRaysPerSecond = rays the loops may cast (fewer = slower to notice).",
+      "corner": {"db": -4.0, "cutoffHz": 5000},
+      "openingDepthM": 0.6,
+      "openingReachM": 30.0,
+      "maxOpenings": 3,
+      "cacheMoveM": 0.25,
+      "cacheSeconds": 3.0,
+      "maxRaysPerSecond": 36
     },
     "clap": {"key": "F4", "volume": 0.5},
     "presets": {
@@ -138,7 +146,27 @@
         {"id": "yardStore", "preset": "yard", "a": [56.0, 22.0], "b": [98.0, 55.0], "y": [-2.0, 30.0]},
         {"id": "yardGarages", "preset": "yard", "a": [27.0, 55.0], "b": [98.0, 80.0], "y": [-2.0, 30.0]}
       ]
-    }
+    },
+    "_openingsComment": "Doorways and gates with no door leaf, for stage 4 (generated like the rooms): at = [x,y,z] in the middle of the wall, n = [x,z] straight through it. Hand-listed ones go in openingsExtra. Doors that open are found by themselves.",
+    "openings": {
+      "cellar": [
+        {"id": "lintel_node", "at": [3.65, 1.2, -6.0], "n": [1, 0]},
+        {"id": "lintel_den", "at": [3.65, 1.2, 0.8], "n": [1, 0]},
+        {"id": "lintel_niche", "at": [3.65, 1.2, 4.8], "n": [1, 0]},
+        {"id": "cage3_lintel", "at": [5.45, 1.2, -2.38], "n": [1, 0]}
+      ],
+      "depot": [
+        {"id": "halaLok_1", "at": [-34.0, 1.4, 60.5], "n": [1, 0]},
+        {"id": "halaLok_2", "at": [-34.0, 1.4, 67.5], "n": [1, 0]},
+        {"id": "halaWag_2", "at": [-34.0, 1.4, 35.0], "n": [1, 0]},
+        {"id": "halaWag_3", "at": [-34.0, 1.4, 42.0], "n": [1, 0]},
+        {"id": "halaWag_4", "at": [-34.0, 1.4, 49.0], "n": [1, 0]},
+        {"id": "kuznia_0", "at": [-27.5, 1.4, 91.2], "n": [0, 1]},
+        {"id": "lakiernia_1", "at": [-34.0, 1.4, 28.0], "n": [1, 0]},
+        {"id": "przybudowka_0", "at": [-77.0, 1.4, 100.2], "n": [0, 1]}
+      ]
+    },
+    "openingsExtra": {}
   },
   "ACOUSTICS": {
     "wetLevel": 0.8,
