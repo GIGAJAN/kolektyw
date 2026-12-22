@@ -174,7 +174,7 @@ static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array
 			for hr in cuts + ground_holes + stair_holes:
 				skip = skip or (hr as Rect2).grow(ps).has_point(p)
 			if not skip:
-				zone.box(p.x - ps * 0.5, p.x + ps * 0.5, 0.0, h - t, p.y - ps * 0.5, p.y + ps * 0.5, Depot6GalleryPhoto.part(look, "post", "steel"))
+				zone.box(p.x - ps * 0.5, p.x + ps * 0.5, 0.0, h - t, p.y - ps * 0.5, p.y + ps * 0.5, Depot6GalleryPhoto.part(look, "post", "prop:beam"))
 
 # The low and high end of a stair rect rising towards `up` ("+x", "-x", "+z", "-z"): [low Vector2, high Vector2, width].
 static func _ends(r: Rect2, up: String) -> Array:
