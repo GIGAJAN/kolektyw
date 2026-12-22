@@ -110,13 +110,13 @@ static func _lamp(zone: Depot6Zone, p: Vector2, out: Vector2, y: float, m: Dicti
 # An orange spot (hard shadows if cfg "shadow") looking down (-Z turned to -Y), leaning towards the wall by cfg "tilt". cfg = lamps.json "light". Fades out with distance.
 static func make_light(cfg: Dictionary) -> SpotLight3D:
 	var sl := SpotLight3D.new()
-	sl.set_meta("platform_lamp" if cfg.get("platform", false) else "cobra", true)  # the test finds the lights by this (sibling names get renamed); platform lamps (#554) are counted apart
+	sl.set_meta(String(cfg.get("tag", "platform_lamp" if cfg.get("platform", false) else "cobra")), true)  # the test finds the lights by this (sibling names get renamed); platform lamps (#554) are counted apart
 	sl.rotation_degrees = Vector3(-90, 0, 0)
 	var tilt := deg_to_rad(float(cfg.get("tilt", 0.0)))
 	if tilt > 0.0:  # turned from straight down towards its wall (#660); wall = (x, z) direction to it
 		var w: Vector2 = cfg.get("wall", Vector2(0, 1))
 		sl.basis = Basis.looking_at(Vector3(w.x * sin(tilt), -cos(tilt), w.y * sin(tilt)), Vector3(w.x, 0, w.y))
-	sl.light_color = Pal.SODIUM_LAMP
+	sl.light_color = cfg.get("color", Pal.SODIUM_LAMP)  # mercury hall lamps bring their own (#637)
 	sl.light_energy = float(cfg["energy"])
 	sl.spot_range = float(cfg["range"])
 	sl.spot_angle = float(cfg["angle"])

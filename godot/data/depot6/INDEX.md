@@ -276,11 +276,11 @@ ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
 ## halls/warsztaty/loot.json (163 lines)
 depot@1 L17
 
-## interiors.json (618 lines)
-_comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D7 · halls@185 D5 · _parts@610 L5
+## interiors.json (626 lines)
+_comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D8 · halls@193 D5 · _parts@618 L5
 ### halls (2)
-- odlewnia · L190 · x -46…-22 · z 109…140
-- sprez · L466 · x -54…-48 · z 112…118
+- odlewnia · L198 · x -46…-22 · z 109…140
+- sprez · L474 · x -54…-48 · z 112…118
 
 ## lamps.json (52 lines)
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · platform@6 D5 · gatehouse@19 D13 · moon@28 D9 · lamps@34 L15
