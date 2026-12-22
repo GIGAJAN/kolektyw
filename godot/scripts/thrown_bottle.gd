@@ -1,11 +1,15 @@
 # The empty glass bottle (#755): a loud lure. Flies like any throwable (thrown_stone.gd; numbers: data/throwing.json ITEMS.bottle)
-# but smashes where it lands: a glass sound, and shards on the ground for restSeconds. It also smashes on a guard's chest (one
-# sphere, bodyChest / bodyRadius) instead of passing through him; the stagger is a later stage (#758).
+# but smashes where it lands: a glass sound, and shards on the ground for restSeconds. It also smashes on a guard instead of passing
+# through him: a chest sphere (bodyChest / bodyRadius) and a head sphere at his eyes (guard_brain.json stagger.headRadius). With
+# effect "stagger" a hit on the head staggers him (#758, GuardBrain.stagger).
 class_name ThrownBottle
 extends ThrownStone
 
 const BottleSound := preload("res://scripts/bottle_sound.gd")
 const SausageScript := preload("res://scripts/thrown_sausage.gd")
+
+var _thrower: Object = null
+var _thrown_from := Vector3.ZERO   # where the thrower stood at the throw
 
 const SIDES := 8
 # [height, radius] from the dented bottom to the lip: a 0.5 l bottle, 28 cm
@@ -14,6 +18,15 @@ const PROFILE := [[-0.128, 0.0], [-0.14, 0.03], [-0.132, 0.036], [-0.07, 0.036],
 
 func _init() -> void:
 	what = "bottle"
+
+func _ready() -> void:
+	super._ready()
+	# Noted now, as it leaves the hand: a staggered guard goes looking where it was thrown from, not where you are by then.
+	_thrown_from = get_meta("start", Vector3.ZERO)
+	if not exclude.is_empty():
+		_thrower = instance_from_id(PhysicsServer3D.body_get_object_instance_id(exclude[0]))
+		if _thrower is Node3D:
+			_thrown_from = (_thrower as Node3D).global_position
 
 # Green glass and a dirty paper label, one shade per corner so no face is flat. Along y, centred: hand, flight and floor share it.
 static func build_mesh() -> ArrayMesh:
@@ -81,25 +94,43 @@ func _physics_process(dt: float) -> void:
 			return
 	super._physics_process(dt)
 
-# The first guard chest the step from..to goes through, as a ray-like hit ({} = none).
+# The first guard the step from..to goes through, as a ray-like hit ({} = none); "head" says it was his head.
 func _body_hit(from: Vector3, to: Vector3) -> Dictionary:
 	var best := {}
 	var near := INF
 	var r := float(_cfg["bodyRadius"])
+	var head_r := float((GameData.load_data("guard_brain")["stagger"] as Dictionary)["headRadius"])
 	for g in get_tree().get_nodes_in_group("guard"):
-		var centre := (g as Node3D).global_position + Vector3.UP * float(_cfg["bodyChest"])
-		var at := from
-		if from.distance_to(centre) > r:
-			var cut := Geometry3D.segment_intersects_sphere(from, to, centre, r)
-			if cut.is_empty():
-				continue
-			at = cut[0]
-		if from.distance_to(at) < near:
+		var man := g as GuardPatrol
+		var chest := man.global_position + Vector3.UP * float(_cfg["bodyChest"])
+		var at := _entry(from, to, chest, r)
+		var on_head := _entry(from, to, man.eye_position(), head_r)
+		if not on_head.is_finite() and at.is_finite():
+			# The chest ball is broad and reaches up round the chin: a bottle whose line carries on into the head hit the head.
+			var ahead := _entry(at, at + (to - from).normalized() * r * 2.0, man.eye_position(), head_r)
+			if ahead.is_finite() and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, ahead, 1, exclude)).is_empty():
+				on_head = ahead
+		var head := on_head.is_finite()
+		if not at.is_finite() or (head and from.distance_to(on_head) < from.distance_to(at)):
+			at = on_head
+		if at.is_finite() and from.distance_to(at) < near:
 			near = from.distance_to(at)
-			best = {"position": at, "normal": Vector3.ZERO, "collider": g}
+			best = {"position": at, "normal": Vector3.ZERO, "collider": g, "head": head}
 	return best
 
+# Where the step from..to first enters the ball (from itself if it starts inside); Vector3.INF = it does not.
+static func _entry(from: Vector3, to: Vector3, centre: Vector3, r: float) -> Vector3:
+	if from.distance_to(centre) <= r:
+		return from
+	var cut := Geometry3D.segment_intersects_sphere(from, to, centre, r)
+	return Vector3.INF if cut.is_empty() else cut[0]
+
 func _land(hit: Dictionary) -> void:
+	# Before the noise: a staggered man hears nothing, his neighbours hear the smash as usual.
+	if hit.get("head", false) and String(_cfg["effect"]) == "stagger":
+		var brain := (hit["collider"] as Node).get_node_or_null("Brain") as GuardBrain
+		if brain != null:
+			brain.stagger(_thrown_from, _thrower)
 	super._land(hit)
 	_mesh.mesh = build_shards()
 	_mesh.material_override = SausageScript.material()   # plain vertex colours, both sides
