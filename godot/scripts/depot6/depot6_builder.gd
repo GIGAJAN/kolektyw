@@ -77,6 +77,7 @@ func _add_loot() -> void:
 	sp.place_id = "depot"  # the travel id (net_loot.gd compares it with the raid's place), not the scene name
 	sp.data_name = "depot6/loot"
 	sp.wall_boxes = boxes
+	sp.rest_on_floor = true
 	sp.name = "Loot"
 	add_child(sp)
 	var stones := PickupSpawnerScript.new()   # the throwing stones (#323): own file, so the loot numbers stay put
