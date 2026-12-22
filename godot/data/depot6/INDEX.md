@@ -4,41 +4,43 @@ Regenerate: `godot --headless --path godot -s res://tools/depot6_index.gd` (the 
 Coordinates: x west→east, z south→north, y up, metres, rounded to 0.1. `Lnnn` = line in that file: read only that part with `sed -n`.
 `in X` = the centre lies inside building X (ITEMS of every buildings.json). Track points are never listed: only count, start→end.
 
-## areas.json (987 lines)
+## areas.json (1006 lines)
 AREAS@1 L14 · CHANGES@140 L18 · CROSSINGS@160 L0 · FENCES@161 L2 · GAME_NOTES@316 L7 · LOGISTICS@325 L9 · NOTES@336 L16 · PATHS@473 L4 · PIPES@527 L5
-ROADS@594 L19 · TREES@872 L19 · VEHICLES@950 L3
+ROADS@594 L21 · TREES@891 L19 · VEHICLES@969 L3
 ### FENCES (2)
 - works · L164 · x -98…27 · z 12.8…155 · 5 pts -98,12.8→-98,12.8 · in kuznia
 - yard · L249 · x 56…98 · z 22…55 · 5 pts 56,22→56,22 · in magazyn
-### ROADS (19)
-- alley · L756 · alejka 7,5 m · x 34…72 · z 63.5…71
-- coal · L704 · x 7…10 · z 71 · 2 pts
-- forge · L718 · x -27.5 · z 91.2…102 · 2 pts
-- foundry · L668 · x -60…-6 · z 130…143.5 · 4 pts -60,143.5→-6,130 · in odlewnia
-- north · L631 · x -60 · z 105…156 · 2 pts
-- office · L690 · x 1.5 · z 98.5…102 · 2 pts
-- oil · L645 · x 13 · z 105…133 · 2 pts
-- oilTurn · L659 · x -6…10 · z 127…133
-- outer · L742 · x 31.5 · z 33…156 · 2 pts
-- ring · L597 · x -92.5…56 · z 18…105 · 7 pts -92.5,18→56,48.5 · in table
-- shedRoad · L822 · x 22.5…86 · z -34.5 · 2 pts
-- shedStub1 · L845 · x 63 · z -32…-28 · 2 pts
-- shedStub2 · L859 · x 84 · z -32…-30 · 2 pts
-- station · L800 · x -22.5…22.5 · z -41…-24.5 · 4 pts -22.5,-41→22.5,-41
-- turnGar · L766 · zawracanie · x 72…86 · z 59.7…74.7
-- turnSW · L732 · plac manewrowy · x -95.5…-68 · z 14.5…21.5
-- turnShed · L836 · x 86…97 · z -38.5…-30.5
-- yardRoad · L776 · x 56…82 · z 48.5 · 2 pts
-- yardTurn · L790 · plac · x 82…96 · z 43…54
+### ROADS (21)
+- alley · L775 · alejka 7,5 m · x 34…72 · z 63.5…71
+- coal · L723 · x 7…10 · z 71 · 2 pts
+- forge · L737 · x -27.5 · z 91.2…102 · 2 pts
+- foundry · L687 · x -60…-6 · z 130…143.5 · 4 pts -60,143.5→-6,130 · in odlewnia
+- north · L650 · x -59 · z 105…156 · 2 pts
+- office · L709 · x 1.5 · z 98.5…102 · 2 pts
+- oil · L664 · x 13 · z 105…133 · 2 pts
+- oilTurn · L678 · x -6…10 · z 127…133
+- outer · L761 · x 31.5 · z 33…156 · 2 pts
+- ring · L597 · x -94…56 · z 33…105 · 6 pts -94,105→56,48.5 · in table
+- shedRoad · L841 · x 22.5…86 · z -34.5 · 2 pts
+- shedStub1 · L864 · x 63 · z -32…-28 · 2 pts
+- shedStub2 · L878 · x 84 · z -32…-30 · 2 pts
+- station · L819 · x -22.5…22.5 · z -41…-24.5 · 4 pts -22.5,-41→22.5,-41
+- turnGar · L785 · zawracanie · x 72…86 · z 59.7…74.7
+- turnSW · L751 · plac manewrowy · x -97…-68 · z 14.5…21.5
+- turnShed · L855 · x 86…97 · z -38.5…-30.5
+- west · L627 · x -95 · z 18…105 · 2 pts
+- westTurn · L641 · x -93…-90.5 · z 98…102
+- yardRoad · L795 · x 56…82 · z 48.5 · 2 pts
+- yardTurn · L809 · plac · x 82…96 · z 43…54
 ### VEHICLES (3)
-- lorryOut1 · L965 · x 34.7…37.2 · z 110…118.5
-- lorryOut2 · L976 · x 34.7…37.2 · z 120.5…129
-- lorryWorks · L953 · x 20…22.5 · z 112…120.5 · in parkCiez
+- lorryOut1 · L984 · x 34.7…37.2 · z 110…118.5
+- lorryOut2 · L995 · x 34.7…37.2 · z 120.5…129
+- lorryWorks · L972 · x 20…22.5 · z 112…120.5 · in parkCiez
 
 ## buildings.json (983 lines)
 BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L68 · ROOMS@948 L7 · TANKS@957 L3 · _parts@974 L6
 ### BRIDGE (2)
-- stairsN · L12 · x 30.6…32.4 · z 21…30
+- stairsN · L12 · x 32.4…41.4 · z 19.2…21
 - stairsS · L21 · x 22.6…30.6 · z -7…-5.2 · in peron
 ### ITEMS (58)
 - biuro · L333 · new/BIURO ZAKŁADU · x -95.5…-63.5 · z 140.5…152.5
