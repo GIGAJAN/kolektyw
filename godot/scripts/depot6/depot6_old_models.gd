@@ -56,7 +56,7 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 	var brick: Material = null  # the station's own photo brick (#648)
 	if spec.has("photoBrick"):
 		brick = StationPhoto.material(StationPhoto.BRICK, pos - Vector3(float(spec["photoBrick"][0]), 0.0, float(spec["photoBrick"][1])))
-	var meshes := _merge(look, Transform3D(basis, Vector3.ZERO), pos, node, cfg, brick)
+	var meshes := _merge(look, Transform3D(basis, Vector3.ZERO), pos, node, cfg, brick, spec.get("tiles", {}))
 	look.free()
 
 	# Axis-aligned boxes stay axis-aligned under a 90-degree turn: map centre and size by hand, no scaled shapes.
@@ -89,7 +89,7 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 # for that object) and stay, EXCEPT the few that the export repeated with a UV scale above 1 (#601): those are tiles too (a rust band,
 # a brick course, boards) and show their seam and their baked stains again and again. "oldEmbedTiles" maps "<model>.glb::<texture id>"
 # to a material name for each of them; test/test_depot6_materials.gd fails on a repeated embedded texture that is not listed.
-static func _retex(mat: Material, brick: Material = null) -> Material:
+static func _retex(mat: Material, brick: Material = null, own: Dictionary = {}) -> Material:
 	var sm := mat as StandardMaterial3D
 	if sm == null or sm.albedo_texture == null:
 		return mat
@@ -98,7 +98,8 @@ static func _retex(mat: Material, brick: Material = null) -> Material:
 	if brick != null and tp == "res://materials/tex/brick.png":
 		return brick
 	if tp.begins_with("res://materials/tex/"):
-		to = Depot6Merge._d6().get("oldTiles", {}).get(tp.get_file().get_basename())
+		var tile := tp.get_file().get_basename()
+		to = own.get(tile, Depot6Merge._d6().get("oldTiles", {}).get(tile))  # `own`: this model's choice (shells.json "tiles")
 	elif tp.contains(".glb::") and tp.begins_with("res://places/depot6_old/"):
 		to = Depot6Merge._d6().get("oldEmbedTiles", {}).get(tp.get_file())
 	if to == null:
@@ -127,7 +128,7 @@ static func _is_wall(mat: Material) -> bool:
 
 # The glb is ~1100 small meshes: far too many draw calls. All of them go into ONE mesh with one surface per material,
 # already turned and stretched (xf), the mesh node sits at the body's centre `pos` (Godot measures the distance switch to the node's origin). Returns the number of surfaces (= draw calls). The glb's own nodes are freed by the caller.
-static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, cfg: Dictionary, brick: Material = null) -> int:
+static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, cfg: Dictionary, brick: Material = null, own: Dictionary = {}) -> int:
 	var tools := {}  # material -> SurfaceTool
 	var order: Array[Material] = []
 	var stack: Array = [[look, Transform3D.IDENTITY]]
@@ -144,7 +145,7 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
 			var mi := n as MeshInstance3D
 			for s in mi.mesh.get_surface_count():
-				var mat := _retex(mi.get_active_material(s), brick)
+				var mat := _retex(mi.get_active_material(s), brick, own)
 				if not tools.has(mat):
 					var st := SurfaceTool.new()
 					st.begin(Mesh.PRIMITIVE_TRIANGLES)

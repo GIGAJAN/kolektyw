@@ -353,7 +353,7 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D20
 _comment@1 "Depot 6 garages…" · shader@2 D30
 
 ## shells.json (320 lines)
-_comment@1 "Depot 6 grey-bo…" · colors@3 D60 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
+_comment@1 "Depot 6 grey-bo…" · colors@3 D61 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
 wallColor@32 D16 · wallColorDefault@38 "brick" · roofColor@39 D3 · roofColorDefault@40 "tar" · roof@42 D6 · roofGroups@46 L1 · foundry@52 D17
 roofFlatT@77 0.3 · roofWalk@78 L1 · roofKerb@79 D5 · _roofWalkComment@84 "#607: flat roof…" · saw@85 D14 · gableRise@86 3 · noPilasters@88 L2
 wear@89 D11 · pilaster@90 D5 · facade@91 D42 · steelWindow@104 D42 · wallDetails@118 D7 · door@130 D5 · garageDoor@131 D4 · extraDoors@132 D6
@@ -468,3 +468,6 @@ _comment@1 "Old concrete ro…" · seed@2 1987 · length@3 6 · width@4 3 · _bo
 _rows@8 "z of the rows: …" · trackStrip@9 L2 · _gate@10 "rows that touch…" · gate@11 D4 · jointHalf@12 L2 · _height@13 "top of a slab a…" · top@14 0.1
 wobble@15 0 · tilt@16 0 · _foot@17 "earth under the…" · earthTop@18 0 · foot@19 0 · _minShow@20 "a slab is dropp…" · minShow@21 0.2 · chip@22 D3
 bite@23 D3 · break@24 D4 · rebar@25 D6 · under@26 D3 · shader@31 D19 · _oil@52 "oil stains [x, …" · oil@53 L8
+
+## yard_wear.json (29 lines)
+_comment@1 "Surfaces round …" · ramp@2 D24
