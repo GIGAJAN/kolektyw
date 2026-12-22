@@ -41,6 +41,15 @@
         { "name": "peron stacji", "x": -30, "y": 1.6, "z": -3.3, "yaw": -90 },
         { "name": "cmentarzysko wagonów", "x": 34, "y": 1.6, "z": 112, "yaw": -90 }
       ]
+    },
+    {
+      "name": "działki",
+      "scene": "res://scenes/places/plots.tscn",
+      "views": [
+        { "name": "brama, w głąb", "x": 2, "y": 1.6, "z": 21, "yaw": 4 },
+        { "name": "próbka przy bramie", "x": -6.2, "y": 1.6, "z": 20.5, "yaw": 13 },
+        { "name": "koniec ścieżki, ku bramie", "x": 1.5, "y": 1.6, "z": -19.6, "yaw": 176 }
+      ]
     }
   ]
 }
