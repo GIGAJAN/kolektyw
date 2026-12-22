@@ -1,6 +1,17 @@
 {
   "ELEVATED": [
     {
+      "id": "dachWag",
+      "label": "dach wagonu na bocznicy (#768)",
+      "rect": {
+        "x0": -4.5,
+        "x1": 8.5,
+        "z0": 15.42,
+        "z1": 18.58
+      },
+      "h": 4.76
+    },
+    {
       "$part": "pomWag1"
     },
     {
@@ -179,6 +190,16 @@
     }
   ],
   "LADDERS": [
+    {
+      "id": "drWagR",
+      "rect": {
+        "x0": -5.4,
+        "x1": -4.8,
+        "z0": 16.7,
+        "z1": 17.3
+      },
+      "to": 4.76
+    },
     {
       "$part": "drWag"
     },

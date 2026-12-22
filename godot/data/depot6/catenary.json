@@ -1,6 +1,6 @@
 {
-  "_comment": "Overhead traction wires of depot 6 (#767, scripts/depot6/depot6_catenary.gd; what and why: docs/TRACTION.md, 'In Godot'). SCENERY for now, the burn is #768. Heights are metres above the RAIL HEAD unless said otherwise. Wire heights, mast sizes, zigzag and the insulator counts come from data/catenary.json CATENARY; here is only where things stand in this depot and how worn they are. x, z = plan coordinates.",
-  "_supportsComment": "kind: mast = concrete pole, lattice = steel anchor mast with counterweights (weights = on which side in x they hang), portal = beam across the tracks on two legs (z, z2; only where no pole fits between the tracks; lengths from CATENARY.cross.lengths), wall = the bolt over a hall door (y = the wire's anchor, yCarrier = the carrying cable's). lean = how far the top stands off in x and z (m).",
+  "_comment": "Overhead traction wires of depot 6 (#767, scripts/depot6/depot6_catenary.gd; what and why: docs/TRACTION.md, 'In Godot'). Scenery, except the line marked live (#768). Heights are metres above the RAIL HEAD unless said otherwise. Wire heights, mast sizes, zigzag and the insulator counts come from data/catenary.json CATENARY; here is only where things stand in this depot and how worn they are. x, z = plan coordinates.",
+  "_supportsComment": "kind: mast = concrete pole, lattice = steel anchor mast with counterweights (weights = on which side in x they hang), portal = beam across the tracks on two legs (z, z2; only where no pole fits between the tracks; lengths from CATENARY.cross.lengths), wall = the bolt over a hall door (y = the wire's anchor, yCarrier = the carrying cable's). y may be set on any support: there the contact wire hangs lower than CATENARY.wireY. lean = how far the top stands off in x and z (m).",
   "supports": [
     { "id": "W1", "kind": "lattice", "x": -111, "z": -3.1, "weights": -1, "lean": [-0.05, 0] },
     { "id": "W2", "kind": "mast", "x": -96, "z": -3.1, "lean": [0.04, -0.12], "no": 14 },
@@ -18,15 +18,20 @@
     { "id": "E5", "kind": "lattice", "x": 111, "z": -3.1, "weights": 1, "lean": [0.05, 0] },
     { "id": "S1", "kind": "mast", "x": 104, "z": -16, "lean": [0.05, 0.06], "no": 3 },
     { "id": "S2", "kind": "lattice", "x": 111, "z": -16, "weights": 1, "lean": [0.05, 0] },
+    { "id": "B1", "kind": "mast", "x": -5.4, "z": 20.1, "y": 6.0, "lean": [-0.04, 0] },
+    { "id": "B2", "kind": "mast", "x": -0.5, "z": 20.1, "y": 6.0, "lean": [0.05, 0.11], "no": 8 },
+    { "id": "B3", "kind": "mast", "x": 27, "z": 19.4, "y": 6.0, "lean": [-0.06, 0.09], "no": 9 },
+    { "id": "B4", "kind": "mast", "x": 42, "z": 17.2, "y": 6.0, "lean": [0.04, 0] },
     { "id": "H1", "kind": "wall", "x": 96, "z": -13, "y": 6.5, "yCarrier": 6.95 },
     { "id": "H2", "kind": "wall", "x": 96, "z": -19, "y": 6.5, "yCarrier": 6.95 }
   ],
-  "_linesComment": "The wires, from support to support in order. zigzag = +1 / -1 side the contact wire is pulled to there (times CATENARY.zigzag). The first and the last support of a line are its dead ends. Not wired on purpose: goods and the works siding, the warehouse siding, the graveyard, the transfer table and the halls (a depot hall has no wire inside).",
+  "_linesComment": "The wires, from support to support in order. zigzag = +1 / -1 side the contact wire is pulled to there (times CATENARY.zigzag). The first and the last support of a line are its dead ends. live = the one wire that hurts (#768, scripts/live_wire.gd; numbers data/health.json WIRE): it hangs low over the two wagons on the siding, about 1.4 m above their roofs (a ladder, levels.json drWagR); every other line is scenery. Not wired on purpose: goods and the works siding, the warehouse siding, the graveyard, the transfer table and the halls (a depot hall has no wire inside).",
   "lines": [
     { "id": "main", "track": "main", "at": [["W1", 0], ["W2", 1], ["W4", -1], ["W6", 1], ["P1", -1], ["P2", 1], ["E1", -1], ["E4", 1], ["E5", 0]] },
     { "id": "loop", "track": "loop", "at": [["W3", 0], ["W5", 1], ["W7", 1], ["P1", 1], ["P2", 1], ["E2", 1], ["E3", 0]] },
     { "id": "shed1", "track": "shed1", "at": [["H1", 0], ["S1", 1], ["S2", 0]] },
-    { "id": "shed2", "track": "shed2", "at": [["H2", 0], ["S1", -1], ["S2", 0]] }
+    { "id": "shed2", "track": "shed2", "at": [["H2", 0], ["S1", -1], ["S2", 0]] },
+    { "id": "siding", "track": "siding", "live": true, "at": [["B1", 0], ["B2", 1], ["B3", -1], ["B4", 0]] }
   ],
   "hang": {
     "_comment": "How the wires hang. carrierSag * span^2 = how deep the carrying cable hangs (60 m: about 1.1 m), minDropper = never closer to the contact wire. The contact wire hangs CATENARY.sagPerM * span. uneven = +- share by which every span differs. broken = share of droppers that are snapped (some gone, some dangling); under them the contact wire drops by brokenDrop.",
