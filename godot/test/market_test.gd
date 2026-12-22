@@ -165,7 +165,40 @@ func _weighing_part(yard: Node) -> bool:
 	yard.call("refill")
 	if not _view_part(yard, Market.metals().keys()):
 		return false
-	var angles := {}
+	# The real mouse and keys: pointing selects, a click sells, E let go leaves (and only a press made here counts).
+	var p: Vector2 = view.on_picture("brass") / Vector2(view.vp.size) * view.size
+	var brass := Market.value_of(_gs, "brass", 12.5)
+	var had := int(_gs.state["money"])
+	var move := InputEventMouseMotion.new()
+	move.position = p
+	root.push_input(move, true)
+	if view.focused != "brass":
+		_fail("the mouse on the brass selects '%s'" % view.focused)
+		return false
+	var click := InputEventMouseButton.new()
+	click.position = p
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	root.push_input(click, true)
+	if int(_gs.state["money"]) != had + brass:
+		_fail("a click on the brass paid %d, expected %d" % [int(_gs.state["money"]) - had, brass])
+		return false
+	_gs.add_metal("brass", 12.5)
+	yard.call("refill")
+	for down: bool in [false, true, false]:
+		if not yard.is_open:
+			_fail("E closed the scrapyard before it was let go")
+			return false
+		var e := InputEventKey.new()
+		e.physical_keycode = KEY_E
+		e.keycode = KEY_E
+		e.pressed = down
+		root.push_input(e, true)
+	if yard.is_open:
+		_fail("E did not close the scrapyard")
+		return false
+	yard.call("open")
+	view = yard.view
 	for step: Array in [["steel", 12.5], ["lead", 12.5], ["all", 0.0]]:
 		var kg := float(step[1])
 		var want := 0
@@ -181,7 +214,6 @@ func _weighing_part(yard: Node) -> bool:
 		if int(_gs.state["money"]) != before + want or want <= 0:
 			_fail("selling %s at the scale paid %d, expected %d" % [step[0], int(_gs.state["money"]) - before, want])
 			return false
-		angles[step[0]] = [kg, view.needle_target]
 		if absf(view.needle_target - kg / 50.0 * TAU) > 1e-6:
 			_fail("needle target %.3f for %.2f kg" % [view.needle_target, kg])
 			return false
