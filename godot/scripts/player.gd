@@ -632,6 +632,7 @@ func _physics_process(delta: float) -> void:
 
 # Pushing the cart: no running, jumping, crouching or leaning; the cart moves me (scrap_cart.gd push_tick).
 func _cart_tick(delta: float) -> void:
+	_stairs.stop()
 	_jump_buf = 0.0
 	_slide.stop()
 	_crouch_toggle = false
