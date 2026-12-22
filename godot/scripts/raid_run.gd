@@ -1,6 +1,7 @@
 # One raid in one place (port of src/raid/raidTimer.js + driveHome/failRaid in raidLocation.js, without the world clock).
 # Placed by bake_place.gd into every place that has "raid": true in data/place_setup.json. It
-#  - counts the raid down from the moment the place loads (depot: RAID.realMinutes 15 min, else RAID.seconds) and shows "Czas: 14:32",
+#  - counts the raid down from the moment the place loads (depot: RAID.realMinutes 15 min, else RAID.seconds) and shows it on your own
+#    watch (raid_watch.gd, #676: hold a key, near the end the arm comes up by itself),
 #  - parks the vehicle at the exit (the place's PlaceDoor stands on it, so "[E] Wsiądź..." sits on the car),
 #  - on time up takes round(bag * RAID.failDropShare) random pieces out of the bag, goes home and says what was lost,
 #  - on a clean exit (PlaceDoor calls leave_clean()) goes home with the full bag and says what it brought.
@@ -22,11 +23,9 @@ var remaining := 0.0        # real seconds left
 var running := false
 var _warned := false
 var _leaving := false
-var _label: Label
-var _tape: TextureRect
-var _was_late := false
-const HudTape := preload("res://scripts/hud_tape.gd")
-const PixelFont := preload("res://scripts/pixel_font.gd")
+var watch: RaidWatch
+const RaidWatch := preload("res://scripts/raid_watch.gd")
+const WorldClock := preload("res://scripts/world_clock.gd")
 const NightGate := preload("res://scripts/night_gate.gd")
 const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 const Knockout := preload("res://scripts/knockout.gd")
@@ -86,13 +85,17 @@ func _ready() -> void:
 	name = "RaidRun"
 	_gs = get_node("/root/GameState")
 	_build_vehicle()
-	_build_hud()
+	_build_edge()
 	remaining = duration_for(place_id)
 	dawn_deadline = NightGate.dawn_deadline(place_id, NightGate.abs_now(_gs))
 	_dawn_warned = false
 	_update_edge()
 	running = true
-	_update_label()
+	watch = RaidWatch.new()
+	watch.name = "RaidWatch"
+	watch.run = self
+	add_child(watch)
+	move_child(watch, 0)   # under the words of the HUD, which share its layer
 
 func _process(delta: float) -> void:
 	if not running:
@@ -101,7 +104,6 @@ func _process(delta: float) -> void:
 	if not _warned and remaining <= warn_seconds():
 		_warned = true
 		_show_note("Zaraz świta — wracaj do auta" if vehicle_kind == "car" else "Zaraz świta — wracaj na rower", 3.5)
-	_update_label()
 	_edge_timer -= delta
 	if _edge_timer <= 0.0:
 		_edge_timer = 0.5
@@ -124,10 +126,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if k.pressed and not k.echo and k.physical_keycode == KEY_F7:
 		set_remaining(float(GameData.load_data("godot_tuning").get("raidDebugSeconds", 10)))
 
+# Real seconds until you have to go home: the raid's own timer, or the dawn when that comes first (a place open only at night).
+func time_left() -> float:
+	if dawn_deadline < 0.0:
+		return remaining
+	return minf(remaining, (dawn_deadline - NightGate.abs_now(_gs)) / WorldClock.minutes_per_second())
+
 # Debug and tests: jump the timer. A value above the warning time lets the warning fire again.
 func set_remaining(seconds: float) -> void:
 	remaining = seconds
 	_warned = seconds <= warn_seconds() and _warned
+	watch.rewind(time_left())
 
 func stop() -> void:
 	running = false
@@ -272,24 +281,10 @@ func _build_vehicle() -> void:
 	shape.position.y = sz.y * 0.5
 	body.add_child(shape)
 
-func _build_hud() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 2
-	add_child(layer)
-	var font := PixelFont.body()
-	# The timer is marker on a slightly crooked strip of tape (texture cached, only the text changes).
-	_tape = HudTape.make(PixelFont.size_of(font, 1), 3, font, "center", -0.02)  # moves to the wristwatch in #676
-	layer.add_child(_tape)
-	_tape.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_tape.offset_top = 14.0
-	_tape.offset_bottom = 14.0
-	_label = HudTape.label_of(_tape)
-	_build_edge()
-
 # Radial vignette: clear in the middle, dark at the edges. Alpha follows the night (see _update_edge).
 func _build_edge() -> void:
 	var layer := CanvasLayer.new()
-	layer.layer = 1  # under the HUD tape (layer 2)
+	layer.layer = 1  # under the HUD (layer 2)
 	add_child(layer)
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
@@ -314,10 +309,3 @@ func _update_edge() -> void:
 		return
 	var dl := NightGate.daylight(int(_gs.state["day"]), float(_gs.state["minutes"]))
 	_edge.modulate.a = (1.0 - dl) * float(GameData.load_data("raid")["RAID"]["nightEdge"])
-
-func _update_label() -> void:
-	var text := "Czas: %s" % clock_text(remaining)
-	var late := remaining <= warn_seconds()
-	if text != _label.text or late != _was_late:
-		_was_late = late
-		HudTape.set_text(_tape, text, PaletteScript.WARNING_RED if late else PaletteScript.FOG_CELLAR)

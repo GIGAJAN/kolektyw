@@ -4,6 +4,8 @@
 # Local space, metres: the wrist joint is 0, +x towards the hand (3 o'clock), +y = 12 o'clock, +z out of the back of the wrist.
 #   show_time(minutes since midnight)   the two black hands
 #   show_second(0..60)                  the thin red hand
+#   show_left(seconds, minutes)        a raid (#676): the minute hand (and the red one) runs towards 12, there the time is up; the red
+#                                       band covers what is left; the hour hand keeps the real hour. The last minute: the band is seconds
 #   show_sector(from, to)               a red band on the minute ring from one minute mark to another (0..60, clockwise): how much
 #                                       time is left, for the raid (#676); clear_sector() takes it off
 extends Node3D
@@ -22,6 +24,7 @@ var _hour: Node3D
 var _minute: Node3D
 var _second: Node3D
 var _sector: MeshInstance3D
+var _band := Vector2(-1, -1)   # what the band shows, so it is built only when it changes
 
 func build(cfg: Dictionary) -> void:
 	_arm(cfg)
@@ -43,8 +46,20 @@ func show_time(minutes: float) -> void:
 func show_second(seconds: float) -> void:
 	_second.rotation.z = -floorf(fposmod(seconds, 60.0)) / 60.0 * TAU   # it ticks
 
+func show_left(seconds: float, minutes: float) -> void:
+	var left := maxf(0.0, seconds)
+	show_time(minutes)
+	_minute.rotation.z = fposmod(left / 60.0, 60.0) / 60.0 * TAU
+	var whole := ceili(left)   # as raid_run.gd clock_text() counts
+	show_second(-whole)
+	var marks := float(whole) if whole <= 60 else ceilf(minf(left / 60.0, 60.0) * 6.0) / 6.0
+	show_sector(60.0 - marks, 60.0)
+
 func show_sector(from: float, to: float) -> void:
+	if _band == Vector2(from, to):
+		return
 	clear_sector()
+	_band = Vector2(from, to)
 	var long := clampf(to - from, 0.0, 60.0)
 	if long <= 0.0:
 		return
@@ -60,7 +75,12 @@ func show_sector(from: float, to: float) -> void:
 	_sector.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_sector.layers = _hour_mesh().layers
 
+# From which minute mark to which the band lies (for tests).
+func band() -> Vector2:
+	return _band
+
 func clear_sector() -> void:
+	_band = Vector2(-1, -1)
 	if _sector != null:
 		_sector.free()
 		_sector = null

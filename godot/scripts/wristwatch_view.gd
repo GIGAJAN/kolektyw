@@ -1,5 +1,5 @@
 # Holds the arm with the watch up in front of your eyes (#675), over whatever the game shows: the pause (pause_watch.gd) and later
-# the time left in a raid (#676). A world of its own, so it never clips into a wall, throws no shadow on the place and costs
+# the time left in a raid (raid_watch.gd, #676). A world of its own, so it never clips into a wall, throws no shadow on the place and costs
 # nothing while it is down; its light copies the place: your torch from the right, the strongest lamp you stand under, the
 # place's own dusk. Drawn as coarse as the game (retro_pass.gd), dithered by wrist_view.gdshader.
 #   show_time(minutes since midnight), raise(), lower() (raise(true / false, at once) for both), k = 0 down .. 1 up,
@@ -14,6 +14,7 @@ const SHADER := preload("res://shaders/wrist_view.gdshader")
 var watch: Wristwatch
 var k := 0.0
 var cfg: Dictionary
+var change := {}                # set before it enters the tree: entries of cfg that are different for this one
 var shade := 1.0                # 0 = the corners of the screen stay as they are
 var pointer := Vector2(0.5, 0.5)  # 0..1: the torch in the other hand leans after it a little
 
@@ -26,11 +27,13 @@ var _lamp: DirectionalLight3D   # the strongest light of the place
 var _env: Environment
 var _up := false
 var _look_in := 0.0
+var _lights: Array[Node] = []   # of the place, looked up once per raise: a raid goes on under it, a search of the whole place would stutter
 var _t := 0.0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # moved per drawn frame (#701)
-	cfg = GameData.load_data("wristwatch")["WRISTWATCH"]
+	cfg = GameData.load_data("wristwatch")["WRISTWATCH"].duplicate(true)
+	cfg.merge(change, true)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vp = SubViewport.new()
@@ -108,6 +111,7 @@ func lower() -> void:
 func raise(up := true, now := false) -> void:
 	if up and not _up:
 		_look_in = 0.0
+		_lights.clear()
 	_up = up
 	if now:
 		k = 1.0 if up else 0.0
@@ -171,7 +175,12 @@ func _light_like_the_place() -> void:
 		return
 	var best := 0.0
 	var space := eye.get_world_3d().direct_space_state
-	for l: Light3D in get_tree().root.find_children("*", "Light3D", true, false):
+	if _lights.is_empty():
+		_lights = get_tree().root.find_children("*", "Light3D", true, false)
+	for n: Variant in _lights:
+		if not is_instance_valid(n) or not n.is_inside_tree():
+			continue
+		var l: Light3D = n
 		if l == hand or not l.is_visible_in_tree() or l.get_viewport() != eye.get_viewport() or (player != null and player.is_ancestor_of(l)):
 			continue
 		var strong := l.light_energy
