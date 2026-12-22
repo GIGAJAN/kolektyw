@@ -27,7 +27,6 @@ const HealthScript := preload("res://scripts/player_health.gd")
 const LimpScript := preload("res://scripts/player_limp.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
-const MOUSE_RAD_PER_PX := 0.004
 const PITCH_LIMIT := deg_to_rad(89.0)
 # Feel values that are not in the JS data: metres per head-bob cycle, and Godot light energy per Three.js intensity.
 const STRIDE_LENGTH := 1.6
@@ -59,6 +58,7 @@ var _refill_walking: float
 var _refill_still: float
 var _sprint_again_at: float
 var _mouse_sens: float
+var _mouse_rad: float  # radians of turn per mouse count at sensitivity 1 (mouseRadPerCount)
 var _coyote_time: float
 var _jump_buffer_time: float
 
@@ -81,13 +81,14 @@ var _lean_want := Vector2.ZERO  # x: -1 left .. 1 right, y: 0..1 forward (Alt + 
 var _stamina := 1.0
 var _winded := false
 var _running := false
+var _air_run := false  # we left the ground running: the sprint speed is kept until we land
 var _bob_phase := 0.0
 var _bob_amt := 0.0
 var _dip := 0.0
 var _peak_y := 0.0
 var _was_on_floor := true
 var _walked := 0.0  # metres walked since the last footstep sound
-var _base_fov := 75.0
+var _base_fov := 59.0  # the camera's HEIGHT angle from player.tscn (59 = 90 degrees wide on 16:9)
 
 # "Look at it and press E" (scripts/interactor.gd); `aimed` is the Interactable under the crosshair, or null.
 var interactor: Node
@@ -221,6 +222,7 @@ func _load_numbers() -> void:
 	_refill_still = float(_cfg["refillStill"])
 	_sprint_again_at = float(_cfg["sprintAgainAt"])
 	_mouse_sens = float(_cfg["mouseSensitivity"])
+	_mouse_rad = float(_cfg["mouseRadPerCount"])
 	_coyote_time = float(_cfg["coyoteTime"])
 	_jump_buffer_time = float(_cfg["jumpBuffer"])
 
@@ -416,14 +418,17 @@ func _room_to_stand() -> bool:
 		return true
 	return not test_move(global_transform, Vector3.UP * (_eye_stand - _eye_crouch))
 
+# Turns the view by a mouse movement, at once (no smoothing). Separate from _input so a headless test can call it.
+func look(counts: Vector2) -> void:
+	var sens := _mouse_rad * _mouse_sens * float(Engine.get_meta("mouse_mult", 1.0))  # menu setting
+	rotate_y(-counts.x * sens)
+	_head.rotation.x = clampf(_head.rotation.x - counts.y * sens * (-1.0 if bool(Engine.get_meta("invert_y", false)) else 1.0), -PITCH_LIMIT, PITCH_LIMIT)
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if cuffs != null and cuffs.picking != null:
 			return  # the mouse is working the wire, not turning your head
-		var m := event as InputEventMouseMotion
-		var sens := _mouse_sens * float(Engine.get_meta("mouse_mult", 1.0))  # menu setting
-		rotate_y(-m.relative.x * MOUSE_RAD_PER_PX * sens)
-		_head.rotation.x = clampf(_head.rotation.x - m.relative.y * MOUSE_RAD_PER_PX * sens * (-1.0 if bool(Engine.get_meta("invert_y", false)) else 1.0), -PITCH_LIMIT, PITCH_LIMIT)
+		look((event as InputEventMouseMotion).relative)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # click gets the mouse back after Esc
@@ -466,7 +471,10 @@ func _physics_process(delta: float) -> void:
 	if global_position != _tick_body:
 		_peak_y = global_position.y  # moved by someone else (spawn, a place change, a raid scene): that is not a fall
 		_launch_y = global_position.y
+		_air_run = false
 	_ledge.tick_rest(delta)
+	if _ledge.active or _ladder.active:
+		_air_run = false  # a climb ends any run-up
 	if _ledge.active:
 		_climb_tick(delta)
 		return
@@ -504,6 +512,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = _jump_speed * health.jump_speed_factor()
 		_slide.stop()
 		_crouch_toggle = false
+		_air_run = _running and Input.is_action_pressed("sprint")  # asked again at every take-off: a chain of hops ends with Shift
 		if _crouched:
 			_apply_capsule(false)
 		on_floor = false
@@ -525,7 +534,9 @@ func _physics_process(delta: float) -> void:
 	# Sprint with stamina: runs dry -> winded until it refills a bit.
 	if _winded and _stamina >= _sprint_again_at:
 		_winded = false
-	_running = Input.is_action_pressed("sprint") and moving and not _crouched and not _winded and on_floor and not _slide.active and health.can_sprint()
+	# In the air a run that was on at take-off goes on while a move key is held: a sprint jump does not brake (#824).
+	var carried := _air_run and not on_floor and moving
+	_running = (carried or (on_floor and Input.is_action_pressed("sprint"))) and moving and not _crouched and not _winded and not _slide.active and health.can_sprint()
 	if _running:
 		_stamina = maxf(0.0, _stamina - delta / _sprint_seconds)
 		if _stamina <= 0.0:
@@ -534,8 +545,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		var refill := (_refill_walking if moving else _refill_still) * health.breath_time_factor()  # a hangover (#786)
 		_stamina = minf(1.0, _stamina + delta / refill)
+	if on_floor:
+		_air_run = _running
 
-	var speed := _crouch_speed if _crouched else (_run_speed if _running else _walk_speed)
+	var speed := _crouch_speed if _crouched else (_run_speed if _running or carried else _walk_speed)  # out of breath mid-air still lands at speed
 	speed *= health.speed_factor()
 	var wish := Vector3(input.x, 0.0, input.y)
 	wish = (global_transform.basis * wish) * speed
