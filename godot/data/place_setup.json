@@ -74,8 +74,6 @@
         { "file": "hum", "volume": 0.045 }
       ],
       "spots": [
-        { "files": ["dripHigh", "dripLow"], "position": [-2.0, 2.0, -6.0], "unitSize": 1.2, "volume": 0.45, "volumeJitter": [0.6, 1], "rate": [0.9, 1.15], "firstDelay": [0.5, 8], "gap": [2.5, 8] },
-        { "files": ["dripHigh", "dripLow"], "position": [4.6, 0.1, -9.6], "unitSize": 1.2, "volume": 0.45, "volumeJitter": [0.6, 1], "rate": [0.9, 1.15], "firstDelay": [0.5, 8], "gap": [2.5, 8] },
         { "files": ["upstairsDoor", "upstairsSteps", "upstairsMurmur", "upstairsTrain"], "volume": 0.4, "rate": [0.97, 1.03], "firstDelay": [12, 30], "gap": [30, 90] }
       ]
     }

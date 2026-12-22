@@ -6,6 +6,8 @@ extends OmniLight3D
 @export var timing: Dictionary = {}
 @export var bulb_path: NodePath  # the glass of the same lamp, goes dark together with the light
 
+signal switched(on: bool)  # the bad contact opened or closed (cellar_sounds.gd buzzes on it)
+
 const Pal := preload("res://scripts/palette.gd")
 
 var _full := 0.0
@@ -49,7 +51,9 @@ func is_on() -> bool:
 	return _on
 
 func _set_on(v: bool) -> void:
-	_on = v
+	if v != _on:
+		_on = v
+		switched.emit(v)
 	light_energy = _full if v else 0.0
 	if _glass != null:
 		_glass.material_override = _lit_glass if v else _dead_glass
