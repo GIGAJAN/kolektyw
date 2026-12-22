@@ -445,7 +445,7 @@ between 8 m and 3 m from you); МУСОР no longer stands behind while КАПИ
 and stops at cuffing range. КАПИШОН now closes to 5 m before he aims. No drinking or smoking while a mate within 20 m
 is after you, for 45 s after any pursuit, or at all after the cap gun. Numbers: `CALL_TUNING` in `src/data/guards.js`.
 
-## Two players (Godot, joint raid, #911)
+## Two players (Godot, joint raid, #911-#913)
 Only the host's guards think. They sense the guest by the same eye and ear rules as the host:
 - The guest's own computer says how visible, loud and lit he is, 10 times a second (`godot/data/net.json`, `GUEST_SENSE`);
   the host takes its word. Silent for 1 s: the guest is unseen and unheard, and the guard loses him as usual.
@@ -454,8 +454,13 @@ Only the host's guards think. They sense the guest by the same eye and ear rules
   own game, he wears the cuffs and stays in the raid; the host sees the guard walk up, cuff and say "Spadaj.". The host's
   bag, health and cuffs are untouched. The 30 s of peace is for the caught player only: the guard may still chase the other.
   As alone, the cuffs themselves give no protection once the 30 s are over. A guest who leaves mid-scene: the guard walks off.
-- **Not yet:** the dog is not let go at the guest and does not smell him, and the guest's HUD bars have no tick for the
-  guard's threshold.
+- **The dog (#913):** the same nose, ears and sight for the guest, with the same numbers. A guard who chases him in sight lets
+  the dog go at him, and the dog keeps the one it started on. The host's game decides each bite and the hold; the guest's own
+  game takes the leg HP, the caption and the slow. A ladder or ledge, a paused screen, the cuffs, a knock-out, a sausage or a
+  thrown thing that hits the dog end the hold as alone, whoever threw. With lag his game has the last word: a bite that arrives
+  after he is already up the ladder does nothing. A guest who leaves or is silent for 1 s: the dog goes back.
+- **Not yet:** the guest does not hear the dog's sounds (#914), and his HUD bars have no tick for the guard's threshold or
+  the dog's ears.
 
 ## Still to decide
 

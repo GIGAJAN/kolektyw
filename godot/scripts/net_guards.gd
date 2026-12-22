@@ -4,13 +4,16 @@
 # has turned `turnDegrees` since the last batch sends the next at once (a dog spins 40 degrees between two ordinary ones). A change
 # of brain or dog state (stagger, dog let go, called back) is also sent at once as a reliable message. A guest's guards and dogs
 # have no brain: they slide from where they are to the newest sample, take its heading, and pose through the brains' model calls.
-# Offline, or outside a joint raid, nothing is sent or applied. Not shared yet: sounds, the dog at a guest (#913-#914).
+# Offline, or outside a joint raid, nothing is sent or applied. Not shared yet: sounds (#914).
 # A guest caught (#912): the host's brain tells him (reliable), and his machine runs the cuffing scene on its own player
 # against its copy of that guard, then takes its own bag and puts on the cuffs, as for a lone player (RaidRun.cuffed). While
 # the scene runs, the copy is the scene's, not the host's samples.
 # The other way (#911): a guest tells the host how visible, loud and lit he is (net.json "GUEST_SENSE"; the host takes his word
 # for it), and the host keeps a StandIn per guest beside his figure, which the guards' brains sense like the local player.
 # A guest silent for `staleSeconds` is not sensed.
+# The dog at a guest (#913): the host's dog decides each hold and bite and tells him (reliable); HIS machine puts them on his own
+# Health, unless he has meanwhile climbed, been cuffed, knocked out or paused. That much he reports back (reliable, on change),
+# so the host's dog lets go by the same rules as alone.
 class_name NetGuards
 extends Node
 
@@ -23,6 +26,12 @@ const HAS_DOG := 4
 const CROUCH := 1   # flags of a guest's senses; the next two bits are how he moves
 const MOVES := ["still", "walk", "run"]
 const SENSE_BYTES := 25
+# what a guest reports of his body; any of them keeps the dog's teeth off him
+const CLIMBING := 1
+const CUFFED := 2
+const GRABBED := 4
+const FROZEN := 8    # a screen that stops his game
+const OUT := 16      # knocked out, or out of the raid
 
 var sent_bytes := 0   # message bytes sent to EACH guest, and how many messages (the test prints the rate)
 var sent_count := 0
@@ -49,6 +58,8 @@ var _peak := 0.0         # guest: the loudest since the last send, so a short bu
 var _scene: CuffScene    # guest: a guard is cuffing me
 var _says: Label3D       # guest: his "Spadaj.", and how long it still shows
 var _says_left := 0.0
+var _grips := {}          # guest: guard index -> [holder, speed factor] of a dog that has hold of me
+var _body_sent := -1      # guest: the body flags the host last heard
 
 # One copy on its way from where it was to the newest sample, over one send interval.
 class Slide:
@@ -67,6 +78,9 @@ class Slide:
 class StandIn extends Node3D:
 	class Posture extends RefCounted:
 		var stance := "stand"
+	class Shackles extends RefCounted:
+		var cuffed := false
+		var grabbed := false
 	var stealth := Posture.new()
 	var stealth_visibility := 0.0   # 0..1
 	var stealth_noise := 0.0        # 0..1 (the scrap cart may pass 1)
@@ -77,6 +91,9 @@ class StandIn extends Node3D:
 	var stale := 1.0
 	var placed := false             # his figure has told us where he is
 	var on_catch := Callable()      # takes the guard who caught him
+	var cuffs := Shackles.new()     # the rest is his body as the dog reads it (#913)
+	var ladder_active := false
+	var frozen := false
 
 	func is_sensed() -> bool:
 		return placed and age <= stale
@@ -87,6 +104,25 @@ class StandIn extends Node3D:
 	func caught_by(g: Node3D) -> void:
 		if on_catch.is_valid():
 			on_catch.call(g)
+
+# A stand-in's "Health": what the host's dog takes hold of and bites (the calls of player_health.gd), passed on to the guest.
+class RemoteHealth extends Node:
+	var on_grip := Callable()   # (the dog's guard, share of speed left; 0 = let go)
+	var on_bite := Callable()   # (leg HP, caption)
+	var _holds := {}            # dog instance id -> share: only a change is sent
+
+	func held(holder: Object, factor: float) -> void:
+		var id := holder.get_instance_id()
+		if _holds.get(id) != factor:
+			_holds[id] = factor
+			on_grip.call((holder as Node).get_parent(), factor)
+
+	func let_loose(holder: Object) -> void:
+		if _holds.erase(holder.get_instance_id()):
+			on_grip.call((holder as Node).get_parent(), 0.0)
+
+	func bitten(amount: float, line: String) -> void:
+		on_bite.call(amount, line)
 
 func setup(net: Node) -> void:
 	_net = net
@@ -119,11 +155,14 @@ func arrived(guards: Node) -> void:
 	_slides.clear()
 	_scene = null   # it went with its place
 	_says_left = 0.0
+	_body_sent = -1
+	_grips.clear()
 	for s: StandIn in stand_ins.values():   # what he said in the last raid does not count in this one
 		s.age = INF
 
 func _physics_process(dt: float) -> void:
 	_tick_cuffed(dt)
+	_tick_grips()
 	if _here == null or not is_instance_valid(_here) or not _here.is_inside_tree():
 		return
 	if _net.is_host:
@@ -132,6 +171,7 @@ func _physics_process(dt: float) -> void:
 	else:
 		for s: Slide in _slides.values():
 			s.step(dt, 1.0 / _per_second)
+		_tell_body()
 		_guest_tick(dt)
 
 # ---- host ----
@@ -383,6 +423,98 @@ func _find_raid() -> Node:
 		n = n.get_parent()
 	return null if n == null else n.get_node("RaidRun")
 
+# ---- the dog at a guest (#913) ----
+
+# Guest: what of my state the host cannot see.
+func _body_of(player: Node3D) -> int:
+	var cuffs: Variant = player.get("cuffs")
+	var out: bool = player.process_mode == Node.PROCESS_MODE_DISABLED or (_net.raid != null and _net.raid.waiting)
+	return (CLIMBING if DogBrain._climbing(player) else 0) \
+			| (CUFFED if cuffs != null and bool(cuffs.cuffed) else 0) \
+			| (GRABBED if cuffs != null and bool(cuffs.grabbed) else 0) \
+			| (0 if player.can_process() else FROZEN) \
+			| (OUT if out else 0)
+
+# Guest: at once on a change, also the last one (knocked out, on the way to the waiting screen).
+func _tell_body() -> void:
+	if not _net.online or _net.raid == null or _net.raid.raid_place != String(_here.place_id):
+		return
+	var player := _my_player()
+	if player == null:
+		return
+	var flags := _body_of(player)
+	if flags != _body_sent:
+		_body_sent = flags
+		_guest_body.rpc_id(1, flags)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _guest_body(flags: int) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not _net.is_host or not _net.players.has(id):
+		return
+	var s := _stand_in(id)
+	s.ladder_active = bool(flags & CLIMBING)
+	s.cuffs.cuffed = bool(flags & CUFFED)
+	s.cuffs.grabbed = bool(flags & GRABBED)
+	s.frozen = bool(flags & FROZEN)
+	s.process_mode = Node.PROCESS_MODE_DISABLED if flags & OUT else Node.PROCESS_MODE_INHERIT   # how DogBrain knows "out"
+
+# Host: a dog has taken hold of this guest's stand-in, or let it go (factor 0).
+func _tell_grip(g: Node, factor: float, id: int) -> void:
+	var i: int = _here.guards.find(g) if _here != null and is_instance_valid(_here) else -1
+	if i >= 0 and _net.players.has(id):
+		_grip.rpc_id(id, i, factor)
+
+func _tell_bite(legs: float, line: String, id: int) -> void:
+	if _net.players.has(id):
+		_bitten.rpc_id(id, legs, line)
+
+@rpc("authority", "call_remote", "reliable")
+func _grip(i: int, factor: float) -> void:
+	if _net.is_host or _here == null or not is_instance_valid(_here) or i < 0 or i >= _here.guards.size() or not is_finite(factor):
+		return
+	var player := _my_player()
+	var health: Node = player.get_node_or_null("Health") if player != null else null
+	if factor <= 0.0:
+		if _grips.has(i) and health != null and is_instance_valid(_grips[i][0]):
+			health.call("let_loose", _grips[i][0])
+		_grips.erase(i)
+		return
+	var g: Node = _here.guards[i]
+	var dog := g.get_node_or_null("Dog")
+	_grips[i] = [dog if dog != null else g, clampf(factor, 0.0, 1.0)]
+	_tick_grips()
+
+# Guest: the slow lasts only while the dog can have him: a ladder or a paused screen shakes it off here at once, and a host
+# who is gone holds nobody.
+func _tick_grips() -> void:
+	if _grips.is_empty():
+		return
+	var player := _my_player()
+	var health: Node = player.get_node_or_null("Health") if player != null else null
+	var in_raid := _in_raid()
+	if health != null:
+		var free := in_raid and _body_of(player) == 0
+		for i: int in _grips:
+			var holder: Variant = _grips[i][0]
+			if is_instance_valid(holder):
+				if free:
+					health.call("held", holder, _grips[i][1])
+				else:
+					health.call("let_loose", holder)
+	if not in_raid:
+		_grips.clear()
+
+# Guest: one bite. The host did not know yet that I am up the ladder (lag): my word counts, no bite.
+@rpc("authority", "call_remote", "reliable")
+func _bitten(legs: float, line: String) -> void:
+	if not _in_raid() or not is_finite(legs) or legs <= 0.0:
+		return
+	var player := _my_player()
+	var health: Node = player.get_node_or_null("Health") if player != null else null
+	if health != null and _body_of(player) == 0:
+		health.call("bitten", legs, line)
+
 # ---- what the guards are told (#911) ----
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
@@ -415,6 +547,11 @@ func _stand_in(id: int) -> StandIn:
 		s.stale = _stale
 		s.on_catch = _tell_caught.bind(id)
 		s.add_to_group(GuardBrain.STAND_IN_GROUP)
+		var health := RemoteHealth.new()
+		health.name = "Health"
+		health.on_grip = _tell_grip.bind(id)
+		health.on_bite = _tell_bite.bind(id)
+		s.add_child(health)
 		add_child(s)
 		stand_ins[id] = s
 		_follow_figure(id, s)
