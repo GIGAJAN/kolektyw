@@ -142,6 +142,7 @@ Hall props (drums, shelves, benches, bogies, jacks, trestles, sandboxes, trolley
 - Everything to tune is in `godot/data/obj_sheets.json`: `parts` (picture, what is laid out on the face, how rusty and dirty), `kinds` (which part each piece of a prop is), `paintByColour` / `paintByKind`, `wear`. Code: `godot/scripts/depot6/depot6_prop_photo.gd`.
 - **Use it on something new:** an entry in `parts` and `kinds`, then `part(kind, key)` with `abt()` (boxes), `cylt()` (drums) or `disct()` (wheels) in `depot6_hall_parts.gd`. For a plain box anywhere in depot 6 the colour name `prop:<part>` is enough (e.g. `prop:beam`).
 - **Pictures:** `props_tank`, `props_brown`, `props_junk`, `props_marks` (our stencils) from `godot/tools/bake_photo_props.py` (needs the private photo repo), the rest from `bake_photo_rolling.py` and `bake_photo_gallery.py`. After a bake: `--import`, then `-s res://test/obj_sheets_test.gd` (`OBJ_SHEETS OK`: palette colours only, at most 24 each, faces in metres and not mirrored, every copy worn differently, no flat colour on props in the halls).
+- **Store racks (#869, sample):** `"photo": true` on a rack in `godot/data/depot6/strip.json` gives it and its goods the `store_*` parts (`kinds.storeRack`). Pictures `store_carton`, `store_wood`, `store_copper` come from `godot/tools/bake_store_goods.py`, which needs no photo repo. Test: `depot6_store_rack_test.gd` (only the look changes).
 
 ## Foliage cards (#558)
 

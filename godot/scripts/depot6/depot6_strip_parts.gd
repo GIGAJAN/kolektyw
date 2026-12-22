@@ -22,7 +22,7 @@ static func make(c: Dictionary, kind: String, p: Dictionary, k: Dictionary, rng:
 		"lbench": _lbench(c, w, d, h)
 		"shower": _shower(c, w)
 		"drain": _drain(c, w, d)
-		"rack": _rack(c, w, d, h, rng)
+		"rack": _rack(c, w, d, h, rng, bool(p.get("photo", false)))
 		"crate": _crate(c, w, d, h)
 		"wagonik": _wagonik(c, w, d)
 		"kartoteka": _kartoteka(c, w, d, h)
@@ -138,16 +138,33 @@ static func _drain(c: Dictionary, w: float, d: float) -> void:
 
 # --- material store ------------------------------------------------------------------------------------------------
 
+# Colours of a rack and its goods; with "photo": true in strip.json they are parts of data/obj_sheets.json instead (#869, sample).
+const RACK_PLAIN := {"post": "steel", "board": "steel", "wood": "wood", "woodDark": "woodDark", "carton": "rust", "ring": "steel", "ringTop": "alu", "coil": "copper"}
+
+static func rack_look(photo: bool) -> Dictionary:
+	if not photo:
+		return RACK_PLAIN
+	var out: Dictionary = (Depot6PropPhoto.cfg()["kinds"]["storeRack"] as Dictionary).duplicate()
+	for key: String in out:
+		out[key] = "prop:" + String(out[key])
+	return out
+
 # Steel rack: four uprights, shelf boards, and on every shelf a few boxes, bearings (rings of steel) and copper coils.
-static func _rack(c: Dictionary, w: float, d: float, h: float, rng: RandomNumberGenerator) -> void:
+# The goods come from the room's shared rng: one call more or less changes every later rack, so the look must never use it
+# (a photo piece takes its wear from its own place, Depot6Merge._piece).
+static func _rack(c: Dictionary, w: float, d: float, h: float, rng: RandomNumberGenerator, photo := false) -> void:
+	var look := rack_look(photo)
+	var merge := (c["z"] as Depot6Zone).merge
+	if photo:
+		merge.prop_floor = float(c["fy"])  # rust and dirt climb from here
 	for lu in [0.0, w - 0.06]:
 		for lv in [0.0, d - 0.06]:
-			OP._b(c, lu, lu + 0.06, lv, lv + 0.06, 0.0, h, "steel")
+			OP._b(c, lu, lu + 0.06, lv, lv + 0.06, 0.0, h, look["post"])
 	var n := 3 if h < 2.0 else 4
 	var step := (h - 0.2) / float(n)
 	for i in n + 1:
 		var y := 0.15 + step * float(i)
-		OP._b(c, 0.0, w, 0.0, d, y, y + 0.04, "steel")
+		OP._b(c, 0.0, w, 0.0, d, y, y + 0.04, look["board"])
 		if i == n:
 			break
 		var u := 0.12
@@ -158,17 +175,18 @@ static func _rack(c: Dictionary, w: float, d: float, h: float, rng: RandomNumber
 			var ih := minf(rng.randf_range(0.15, 0.4), room)
 			match kind:
 				0:
-					OP._b(c, u, u + iw, 0.1, d - 0.08, y + 0.04, y + 0.04 + ih, "wood" if rng.randf() < 0.6 else "woodDark")
+					OP._b(c, u, u + iw, 0.1, d - 0.08, y + 0.04, y + 0.04 + ih, look["wood"] if rng.randf() < 0.6 else look["woodDark"])
 				1:
-					OP._b(c, u, u + iw, 0.1, d - 0.08, y + 0.04, y + 0.04 + minf(ih, 0.25), "rust")
+					OP._b(c, u, u + iw, 0.1, d - 0.08, y + 0.04, y + 0.04 + minf(ih, 0.25), look["carton"])
 				2:  # bearings: two flat steel rings stacked
-					_cyl(c, u + 0.12, d * 0.5, 0.11, y + 0.04, y + 0.1, "steel")
-					_cyl(c, u + 0.12, d * 0.5, 0.09, y + 0.1, y + 0.16, "alu")
+					_cyl(c, u + 0.12, d * 0.5, 0.11, y + 0.04, y + 0.1, look["ring"])
+					_cyl(c, u + 0.12, d * 0.5, 0.09, y + 0.1, y + 0.16, look["ringTop"])
 					iw = 0.26
 				_:  # copper wire coil
-					_cyl(c, u + 0.15, d * 0.5, 0.15, y + 0.04, y + 0.04 + minf(ih, 0.22), "copper")
+					_cyl(c, u + 0.15, d * 0.5, 0.15, y + 0.04, y + 0.04 + minf(ih, 0.22), look["coil"])
 					iw = 0.32
 			u += iw + rng.randf_range(0.05, 0.15)
+	merge.prop_floor = INF
 	OP._col(c, 0.0, w, 0.0, d, h)
 
 # Wooden crate: plank body, corner posts and a lid cross. One collider.

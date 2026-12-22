@@ -34,6 +34,10 @@ const int DRAW_RIBS = 20;
 const int DRAW_STAIN = 21;
 const int DRAW_BEAM = 22;
 const int DRAW_TRAY = 23;
+const int DRAW_BOARD = 24;     // the store's racks and their goods (#869)
+const int DRAW_CARTON = 25;
+const int DRAW_COIL = 26;
+const int DRAW_BEARING = 27;
 
 // layers of the pictures that are used by name (data/obj_sheets.json "pictures", four states each)
 const float STEEL = 0.0;       // base, pale (rubbed), dirty, rusting through
@@ -51,7 +55,7 @@ uniform sampler2DArray pics : source_color, filter_nearest_mipmap, repeat_enable
 uniform sampler2D masks : filter_linear_mipmap, repeat_enable;       // wall_masks.png: R stains, G water runs, B grain
 uniform sampler2D marks : filter_nearest, repeat_disable;            // props_marks.png: 2 x 4 words of 64 x 16 px
 uniform vec4 part_a[48];           // per part: draw, picture, rust, dirt
-uniform vec4 part_b[48];           // per part: stain size, more pale
+uniform vec4 part_b[48];           // per part: stain size, more pale, whole
 uniform float rust = 1.0;          // more = rustier
 uniform float dirt = 0.0;          // more = dirtier
 uniform float ragged = 0.4;        // how much the grain breaks up the edges
@@ -110,9 +114,14 @@ void fragment() {
 	bool near = cell < 3.0;
 	bool mid_near = cell < 5.0;
 	// every face of every prop looks at another spot of the stains
-	float side_no = hash(vec2(n.x * 3.0 + n.y * 7.0 + 11.0, n.z * 5.0 + full.x * 1.7 + foot.x * 3.1));
+	// (whole: face sizes to the millimetre, else the GPU's rounding noise in them draws hairlines across a face)
+	float wide_mm = part_b[k].z > 0.5 ? floor(full.x * 1000.0 + 0.5) / 1000.0 : full.x;
+	float side_no = hash(vec2(n.x * 3.0 + n.y * 7.0 + 11.0, n.z * 5.0 + wide_mm * 1.7 + foot.x * 3.1));
 	if (draw == DRAW_DRUM || draw == DRAW_CAN || draw == DRAW_BOTTLE) side_no = 0.5;        // round: its facets are one face
+	bool wound = !lies && (draw == DRAW_COIL || draw == DRAW_BEARING);
+	if (wound) side_no = 0.5;
 	vec2 o = f + vec2(fract(seed * 7.0 + side_no) * 31.0, fract(seed * 61.0 + side_no * 3.0) * 23.0);
+	if (part_b[k].z > 0.5) o = f + floor((o - f) * PPM + 0.25) / PPM;
 	float z = part_b[k].x;
 	float g = (textureLod(masks, (o * PPM) / 512.0, 0.0).b - 0.5) * ragged / cell;
 	float s1 = stains(o, 1.9 * z, 1.0);
@@ -124,7 +133,7 @@ void fragment() {
 	float up = foot.x + (lies ? 0.0 : f.y);                       // m above the floor
 	float rim = min(min(f.x, full.x - f.x), min(f.y, full.y - f.y));
 	bool round_face = draw == DRAW_DRUM || draw == DRAW_CAN || draw == DRAW_BOTTLE || draw == DRAW_TREAD;
-	if (round_face) rim = min(f.y, full.y - f.y);
+	if (round_face || wound) rim = min(f.y, full.y - f.y);
 
 	// ---- wear every painted or bare metal part has
 	float low = lies ? 0.0 : 1.0 - up / 0.24;
@@ -322,6 +331,70 @@ void fragment() {
 		if (s3 + g > 0.42) layer = DUSTY;
 		if (s2 + foul * 0.3 + g > 0.66) layer = LITTER;
 		if (s1 + foul * 0.4 + g > 0.80) layer = OIL;
+	} else if (draw == DRAW_BOARD) {
+		// shelf of a rack: dust and litter lie on it, goods rub it bare along the edges; the lips keep chipped paint
+		if (lies && n.y > 0.0) {
+			layer = body + 2.0;
+			if (s3 + g > 0.40) layer = DUSTY;
+			if (s2 + foul * 0.3 + g > 0.62) layer = LITTER;
+			if (s1 + foul * 0.4 + g > 0.78) layer = OIL;
+			if (rim < 0.05 && s1 + g < 0.55) layer = r > 0.2 ? RUST_DARK : STEEL;
+		} else if (r > 0.36) layer = r > 0.62 && s3 > 0.5 ? RUST_DARK : body + 3.0;            // never the bright rust: it glows in the torch
+	} else if (draw == DRAW_CARTON) {
+		// cardboard: a taped lid whose tape hangs down the ends, crushed pale corners, a damp foot, a goods label off the middle
+		vec2 c = f - full * 0.5;
+		bool end = !lies && full.x < 0.43;
+		float torn = s2 + g;
+		if (s1 + g + foul * 0.5 > 0.74) layer = body + 3.0;                                   // old damp stains
+		if (rim < 0.02 && s3 + g > 0.42) layer = body + 1.0;
+		if (!lies && f.y < 0.02 + s1 * 0.09) layer = body + 3.0;
+		if (lies || end && full.y - f.y < 0.11) {
+			float off = abs(lies ? c.y : c.x);
+			if (off < 0.032 && torn < 0.80) layer = PAPER + 2.0;                                 // the tape
+			if (lies && off < 0.5 * line * (torn < 0.80 ? 1.0 : 3.0)) dark = true;               // the flaps gape where it came off
+		}
+		if (end && hash(vec2(seed * 71.0, 4.0)) < 0.65) {
+			vec2 q = f - vec2(full.x * (0.30 + 0.4 * hash(vec2(seed * 23.0, 6.0))), full.y * 0.42);
+			if (abs(q.x) < 0.055 && abs(q.y) < 0.040 && torn < 0.72) {
+				layer = PAPER + (s1 > 0.5 ? 2.0 : 3.0);
+				if (near && abs(q.x) < 0.040 && mod(q.y + 0.040, 0.032) < PX && hash(floor(f * PPM)) < 0.75) layer = OIL;   // print, too worn to read
+			}
+		}
+		r = -1.0;
+	} else if (draw == DRAW_COIL) {
+		// wound copper wire: turn on turn with black gaps between, brown with age, bare only where it was rubbed; two cloth ties
+		vec2 c = f - full * 0.5;
+		float way = lies ? length(c) : f.y + floor(fract(f.x / full.x + seed) * 3.0) * PX;    // the turns climb round the coil
+		float turn = mod(floor(way / line), 3.0);
+		float hole = lies ? length(c) / (full.x * 0.5) : 1.0;
+		if (s3 + g > 0.66 && turn > 1.5) layer = body + 1.0;
+		if (s2 + g > 0.76) layer = body + 3.0;
+		if (mid_near && turn < 0.5) dark = true;
+		float tie = lies ? abs(c.x) : abs(abs(fract(f.x / full.x + 0.13) - 0.5) - 0.25) * full.x;
+		if (tie < 0.016) {
+			layer = PAPER + 2.0;
+			dark = false;
+		}
+		if (hole < 0.42) {
+			layer = OIL;
+			dark = true;
+		}
+		r = -1.0;
+	} else if (draw == DRAW_BEARING) {
+		// ball bearing in old grease: outer ring, black cage with the balls showing, inner ring, bore
+		vec2 c = f - full * 0.5;
+		float rr = length(c) / (full.x * 0.5);
+		if (lies) {
+			if (rr < 0.30) layer = OIL;
+			else if (rr < 0.52) layer = s1 + g > 0.45 ? BLACK + 1.0 : STEEL;
+			else if (rr < 0.76) layer = fract(atan(c.y, c.x) / 6.283 * 8.0 + seed) < 0.45 ? STEEL + 1.0 : OIL;
+			else layer = s1 + g > 0.45 ? BLACK + 1.0 : STEEL;
+			if (rr > 0.52 && s2 + g > 0.66) layer = GRIME;                                       // grease and dust over it
+		} else {
+			layer = f.y > full.y - PX && s1 + g > 0.4 ? STEEL + 1.0 : (s2 + g > 0.5 ? BLACK + 2.0 : BLACK + 1.0);
+			dark = f.y < line;
+		}
+		r = r * 0.8;
 	}
 
 	if (open) discard;
