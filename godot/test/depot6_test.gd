@@ -331,15 +331,38 @@ func _test_rolling_stock() -> void:
 	_check(distinct.size() >= 2, "only %d different box wagon models in use (want 2 or more)" % distinct.size())
 	# Wagons: merged meshes with the wear shader; the rails (zone "tracks") keep their own materials
 	var roll_meshes := 0
+	var framed := 0
+	var plates := 0
 	for mi in _builder.find_children("*", "MeshInstance3D", true, false):
 		var surf := (mi as MeshInstance3D).mesh.get_surface_count() if (mi as MeshInstance3D).mesh != null else 0
 		for s in surf:
 			if _is_rolling_wear((mi as MeshInstance3D).mesh.surface_get_material(s)):
 				roll_meshes += 1
+				framed += 1 if _has_frame(mi as MeshInstance3D, s) else 0
+				var plate := ((mi as MeshInstance3D).mesh.surface_get_material(s) as ShaderMaterial).get_shader_parameter("decal_tex") as Texture2D
+				plates += 1 if plate != null and plate.resource_path.ends_with("shunter_2.png") else 0
+	_check(plates == 2, "%d shunters show their number plate 0417 (want 2)" % plates)
+	_check(framed == roll_meshes, "%d of %d rolling_wear surfaces do not know their wagon's box and seed (#616)" % [roll_meshes - framed, roll_meshes])
 	_check(roll_meshes >= 12, "only %d rolling_wear surfaces in the depot" % roll_meshes)
 	for mi in (_builder.zone_nodes["tracks"] as Node).find_children("*", "MeshInstance3D", true, false):
 		for s in (mi as MeshInstance3D).mesh.get_surface_count():
 			_check(not _is_rolling_wear((mi as MeshInstance3D).mesh.surface_get_material(s)), "a rail / sleeper / ballast mesh uses the rolling wear shader")
+
+# rolling_wear paints each wagon as one object: its box comes per vertex (merged wagons) or as instance uniforms (.glb models).
+func _has_frame(mi: MeshInstance3D, s: int) -> bool:
+	var u: Variant = mi.get_instance_shader_parameter("obj_lo_seed")
+	var v: Variant = mi.get_instance_shader_parameter("obj_hi_tag")
+	if u != null and v != null and v != Vector4.ZERO:
+		return v.x > u.x and v.y > u.y and v.z > u.z
+	var arr := mi.mesh.surface_get_arrays(s)
+	if arr[Mesh.ARRAY_CUSTOM2] == null or arr[Mesh.ARRAY_CUSTOM3] == null:
+		return false
+	var lo: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM2]
+	var hi: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM3]
+	for i in range(0, lo.size(), 4):
+		if hi[i] <= lo[i] or hi[i + 1] <= lo[i + 1] or hi[i + 2] <= lo[i + 2]:
+			return false
+	return true
 
 func _is_rolling_wear(m: Material) -> bool:
 	var sm := m as ShaderMaterial

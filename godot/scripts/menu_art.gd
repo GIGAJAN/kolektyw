@@ -303,52 +303,6 @@ static func slider_mark(h: int, seed: int) -> ImageTexture:
 	WearKit.stamp(img, Vector2(4.0, 3.0), 2.0, Palette.WARNING_RED)
 	return WearKit.to_texture(img, PX)
 
-# Tick box drawn in pencil; "checked" has an X scratched through it.
-static func box_icon(checked: bool, seed: int) -> ImageTexture:
-	var key := "box_%s_%d" % [checked, seed]
-	if _cache.has(key):
-		return _cache[key]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
-	var pencil := Palette.PANEL_DARK
-	var c := [Vector2(2, 2), Vector2(12.5, 2.5), Vector2(12, 12.5), Vector2(2.5, 12)]
-	for i in 4:  # four separate strokes that don't quite meet
-		var a: Vector2 = c[i] + Vector2(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.8, 0.8))
-		var b: Vector2 = c[(i + 1) % 4] + Vector2(rng.randf_range(-1.4, 1.4), rng.randf_range(-1.4, 1.4))
-		WearKit.line(img, a, b, pencil, 1.5, rng)
-	if checked:
-		WearKit.line(img, Vector2(0.5, 1.0), Vector2(13.5, 14.0), Palette.WARNING_RED, 2.0, rng)
-		WearKit.line(img, Vector2(14.0, 0.5), Vector2(2.0, 14.5), Palette.WARNING_RED, 2.0, rng)
-	var out := WearKit.to_texture(img, PX)
-	_cache[key] = out
-	return out
-
-# A loose red marker loop, 9-patch: shows which setting has the keyboard focus.
-static func scribble_ring(seed: int) -> ImageTexture:
-	var key := "ring_%d" % seed
-	if _cache.has(key):
-		return _cache[key]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var img := Image.create(72, 40, false, Image.FORMAT_RGBA8)
-	var prev := Vector2.ZERO
-	var steps := 110
-	var ph1 := rng.randf() * TAU
-	var ph2 := rng.randf() * TAU
-	for i in steps + 1:
-		var f := float(i) / steps
-		var t := f * TAU * 1.18 + 0.5
-		var wob := 1.0 + 0.09 * sin(t * 2.0 + ph1) + 0.05 * sin(t * 3.0 + ph2) + rng.randf_range(-0.015, 0.015)
-		var drift := f * f * 5.0  # the loop doesn't close: the end overshoots inwards
-		var p := Vector2(34, 20) + Vector2(cos(t) * (32.0 - drift) * wob, sin(t) * (15.0 - drift * 0.5) * wob)
-		if i > 0:
-			WearKit.line(img, prev, p, Palette.WARNING_RED, 2.0, rng)
-		prev = p
-	var out := WearKit.to_texture(img, 1)
-	_cache[key] = out
-	return out
-
 # Pencil line points (for draw_polyline): a wobbly scribble back and forth between two x values.
 static func scribble(x0: float, x1: float, y: float, passes: int, seed: int, wob := 1.6) -> PackedVector2Array:
 	var rng := RandomNumberGenerator.new()

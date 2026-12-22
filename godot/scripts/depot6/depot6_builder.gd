@@ -77,13 +77,13 @@ func _add_loot() -> void:
 			if absf(float(bx[2])) < 0.001 and absf(float(bx[3])) < 0.001:  # axis-aligned only: snap_to_wall works on faces
 				boxes.append([bx[0], bx[1]])
 	var sp := PickupSpawnerScript.new()
-	sp.place_id = "depot6"
+	sp.place_id = "depot"  # the travel id (net_loot.gd compares it with the raid's place), not the scene name
 	sp.data_name = "depot6/loot"
 	sp.wall_boxes = boxes
 	sp.name = "Loot"
 	add_child(sp)
 	var stones := PickupSpawnerScript.new()   # the throwing stones (#323): own file, so the loot numbers stay put
-	stones.place_id = "depot6"
+	stones.place_id = "depot"
 	stones.data_name = "depot6/stones"
 	stones.name = "Stones"
 	add_child(stones)

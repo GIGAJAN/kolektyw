@@ -6,6 +6,7 @@ extends SceneTree
 
 const Art := preload("res://scripts/title_stairwell_art.gd")
 const CabinetArt := preload("res://scripts/title_cabinet_art.gd")
+const MoreArt := preload("res://scripts/title_cabinet_more_art.gd")
 const IDS := ["continue", "newGame", "friends", "settings", "credits", "quit"]
 const SAVE := "user://save.json"
 const ASIDE := "user://save.json.title_test"
@@ -122,7 +123,7 @@ func _checks() -> void:
 	menu.call("_close")
 
 func _pictures() -> void:
-	for art: GDScript in [Art, CabinetArt]:
+	for art: GDScript in [Art, CabinetArt, MoreArt]:
 		for n: String in art.NAMES:
 			var baked := Image.load_from_file(ProjectSettings.globalize_path(art.DIR + n + ".png"))
 			var fresh: Image = art.paint(n)
