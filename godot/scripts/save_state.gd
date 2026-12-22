@@ -12,6 +12,7 @@ const SAVE_VERSION := 1  # bump when the saved shape changes in a way old saves 
 var state: Dictionary = {}
 var net_guest := false  # a guest in a room (#567): the cellar is the host's, nothing of mine is written to disk
 var on_commit: Callable  # multiplayer hook (net_state.gd): called by save_game() so shared changes go to the room
+var ask_host_take: Callable  # multiplayer hook (net_state.gd): a guest's take from the stash is a request to the host
 
 signal bag_changed
 signal bag_refused(item_id: String)  # tried to pick up something too heavy
@@ -161,9 +162,14 @@ func can_take(item_id: String) -> bool:
 	return (GameData.load_data("inventory")["ICONS"] as Dictionary).has(item_id)
 
 # One piece from the stash into the bag. False (and nothing moves) if there is none or the bag is too heavy for it.
+# A guest only asks (#905): the host decides who got the last one, the piece arrives with his answer.
 func stash_to_bag(item_id: String) -> bool:
-	if not can_take(item_id) or not bag_fits(item_id) or not remove_item(item_id):
+	if not can_take(item_id) or not bag_fits(item_id) or count_item(item_id) < 1:
 		return false
+	if net_guest and ask_host_take.is_valid():
+		ask_host_take.call(item_id)
+		return false
+	remove_item(item_id)
 	bag_add(item_id)
 	return true
 

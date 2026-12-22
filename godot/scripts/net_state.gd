@@ -50,11 +50,14 @@ func setup(net: Node) -> void:
 func bind(g: Node) -> void:
 	if gs != null and gs.on_commit == flush:
 		gs.on_commit = Callable()
+	if gs != null and gs.ask_host_take == _ask_take:
+		gs.ask_host_take = Callable()
 	if gs != null and gs.state_replaced.is_connected(_on_replaced):
 		gs.state_replaced.disconnect(_on_replaced)
 	gs = g
 	if gs != null:
 		gs.on_commit = flush
+		gs.ask_host_take = _ask_take
 		if not gs.state_replaced.is_connected(_on_replaced):
 			gs.state_replaced.connect(_on_replaced)
 
@@ -305,6 +308,38 @@ func _ops_up(ops: Array) -> void:
 func _ops_down(ops: Array) -> void:
 	if gs != null and gs.net_guest:
 		_apply_remote(ops)
+
+# ---- taking from the stash (#905) ----
+
+# Two takes in one moment must not give two pieces: a guest only asks, and the host takes it off the shelf once.
+func _ask_take(item_id: String) -> void:
+	if _net != null and _net.online:
+		_take_up.rpc_id(1, item_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _take_up(item_id: String) -> void:
+	if not _net.is_host or gs == null:
+		return
+	var from := multiplayer.get_remote_sender_id()
+	if not _net.players.has(from) or not gs.can_take(item_id):
+		return
+	flush()
+	if not gs.remove_item(item_id):
+		return   # gone: the asker already has (or is about to get) the ops that emptied the shelf
+	flush()   # the shelf goes out to everybody before the piece goes to the one who asked (same ordered channel)
+	_take_down.rpc_id(from, item_id)
+	changed.emit()
+	if autosave:
+		_save_in = 3.0
+
+@rpc("authority", "call_remote", "reliable")
+func _take_down(item_id: String) -> void:
+	if gs == null or not gs.net_guest:
+		return
+	if not gs.bag_add(item_id):   # the bag filled up while I waited: back onto the shelf
+		gs.add_item(item_id, 1)
+		flush()
+	changed.emit()
 
 # ---- joining and leaving ----
 

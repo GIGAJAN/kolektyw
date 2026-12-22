@@ -106,7 +106,7 @@ func _run() -> void:
 	# every loose piece lies on what is drawn under it (#666): not sunk more than 1 cm, not floating more than 3 cm
 	var meshes := []
 	for m in b.find_children("*", "MeshInstance3D", true, false):
-		if m.mesh != null and not b.get_node("Loot").is_ancestor_of(m) and not String(m.name).begins_with("MoonPatch") and not String(b.get_path_to(m)).begins_with("Nav"):
+		if m.mesh != null and not b.get_node("Loot").is_ancestor_of(m) and not String(b.get_path_to(m)).begins_with("Nav"):
 			meshes.append([m.global_transform, m.global_transform * m.mesh.get_aabb(), m.mesh])
 	for l in loose:
 		var own: MeshInstance3D = l.find_children("*", "MeshInstance3D", false, false)[0]

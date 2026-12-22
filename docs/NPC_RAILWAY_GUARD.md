@@ -235,9 +235,9 @@ HUT (HUT_TUNING, rolled once per raid)
   hitDamage          22 per blow; you have 100 health in the depot
 
   per body (overrides the numbers above)
-    КАБАН            walk 1.05 · chase 2.25 · windup 0.85 s · recover 1.0 s · hit 40
-    СУХАРЬ           walk 1.6  · chase 3.05 · windup 0.30 s · recover 0.5 s · hit 11
-    (the player walks at 1.9 and sprints at 3.4: sprinting beats both)
+    КАБАН            walk 1.05 · chase 4.6  · windup 0.85 s · recover 1.0 s · hit 40
+    СУХАРЬ           walk 1.6  · chase 5.4  · windup 0.30 s · recover 0.5 s · hit 11
+    (the player walks at 4.0 and sprints at 6.5: walking loses to both, sprinting beats both)
 
 DOG
   smellRadius        22 m — ignores walls
@@ -443,6 +443,18 @@ everybody, from anywhere. Guards chasing you at the same time come from **two si
 between 8 m and 3 m from you); МУСОР no longer stands behind while КАПИШОН closes in, he comes at 0.75 x chase speed
 and stops at cuffing range. КАПИШОН now closes to 5 m before he aims. No drinking or smoking while a mate within 20 m
 is after you, for 45 s after any pursuit, or at all after the cap gun. Numbers: `CALL_TUNING` in `src/data/guards.js`.
+
+## Two players (Godot, joint raid, #911)
+Only the host's guards think. They sense the guest by the same eye and ear rules as the host:
+- The guest's own computer says how visible, loud and lit he is, 10 times a second (`godot/data/net.json`, `GUEST_SENSE`);
+  the host takes its word. Silent for 1 s: the guest is unseen and unheard, and the guard loses him as usual.
+- A guard stays with the one he started on: in a chase he never switches to a nearer player until he has lost the first.
+- **Catching the guest (#912):** the same as alone. The guest sees the cuffing scene, his own bag goes to the crate on his
+  own game, he wears the cuffs and stays in the raid; the host sees the guard walk up, cuff and say "Spadaj.". The host's
+  bag, health and cuffs are untouched. The 30 s of peace is for the caught player only: the guard may still chase the other.
+  As alone, the cuffs themselves give no protection once the 30 s are over. A guest who leaves mid-scene: the guard walks off.
+- **Not yet:** the dog is not let go at the guest and does not smell him, and the guest's HUD bars have no tick for the
+  guard's threshold.
 
 ## Still to decide
 

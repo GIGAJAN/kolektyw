@@ -13,6 +13,7 @@ const SackItems := preload("res://scripts/bag_sack_items.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const CartSound := preload("res://scripts/cart_sound.gd")
 const Throwing := preload("res://scripts/throwing.gd")
+const MenuKeys := preload("res://scripts/menu_keys.gd")
 
 const GROUP := "scrap_cart"
 const HANDLE_Z := 1.1       # where your feet are, behind the axle
@@ -30,6 +31,7 @@ var load_ids: Array = []    # item ids on the bed, bottom first
 var pusher: Node3D = null   # my player while I hold it
 var holder := 0             # online: who holds it (player id, 0 = nobody)
 var net_loot: Node = null   # tests only, as in pickup_item.gd
+var slow := false           # crouch key held while pushing (#925): half speed, quieter
 var finished := false       # the raid is over: nothing is written to the save any more
 var cfg: Dictionary
 var _speed := 0.0
@@ -91,7 +93,7 @@ func _ready() -> void:
 	sound.name = "Sound"
 	add_child(sound)
 	rolled.connect(func(metres: float, _kg: float) -> void:
-		sound.roll(metres, load_share(), float((_noise["rough"] as Dictionary).get(ground, 1.0))))
+		sound.roll(metres, load_share(), float((_noise["rough"] as Dictionary).get(ground, 1.0)) * (float(_noise["slowNoiseFactor"]) if slow else 1.0)))
 	var it := InteractableScript.new()
 	it.name = "Handle"
 	it.prompt_text = "Złap wózek"
@@ -149,6 +151,10 @@ func load_share() -> float:
 
 func push_speed() -> float:
 	return lerpf(float(cfg["pushSpeed"]), float(cfg["fullSpeed"]), load_share())
+
+# The speed a full push aims for right now (the slow push of #925 included).
+func top_speed() -> float:
+	return push_speed() * (float(cfg["slowSpeedFactor"]) if slow else 1.0)
 
 func add_item(id: String) -> bool:
 	if not has_room(id):
@@ -253,7 +259,7 @@ func grab(player: Node3D) -> bool:
 	var throwing := body.get_node_or_null("Throwing")
 	if throwing != null:
 		throwing.call("cancel")
-	_note("Pchasz wózek. E albo Esc: puść.")
+	_note("Pchasz wózek. %s albo %s: cicho. E albo Esc: puść." % [MenuKeys.key_name("crouch_hold"), MenuKeys.key_name("crouch_toggle")])
 	var loot := _link()
 	if loot != null and loot.is_host():
 		loot.cart_broadcast(entry())
@@ -264,6 +270,7 @@ func release() -> void:
 		return
 	var body := pusher as CharacterBody3D
 	pusher = null
+	slow = false
 	holder = 0
 	_let_go_frame = Engine.get_physics_frames()
 	_speed = 0.0
@@ -297,13 +304,15 @@ func push_tick(body: CharacterBody3D, delta: float, speed_factor: float, gravity
 		release()
 		return
 	_was_e = e
+	# Crouching is off while pushing, so either crouch key is free: held, it means "gently".
+	slow = Input.is_action_pressed("crouch_hold") or Input.is_action_pressed("crouch_toggle")
 	var drive := Input.get_axis("move_back", "move_forward")
 	var rate := deg_to_rad(float(cfg["turnRateDeg"]))
 	var lead_max := deg_to_rad(float(cfg["maxTurnLeadDeg"]))
 	var lead := clampf(wrapf(_want_yaw + Input.get_axis("move_right", "move_left") * rate * delta - rotation.y, -PI, PI), -lead_max, lead_max)
 	_want_yaw = rotation.y + lead
 	var yaw_step := clampf(lead, -rate * delta, rate * delta)
-	_speed = move_toward(_speed, drive * push_speed() * speed_factor, float(cfg["accel"]) * delta)
+	_speed = move_toward(_speed, drive * top_speed() * speed_factor, float(cfg["accel"]) * delta)
 	var before := global_position
 	var motion := Vector3.ZERO
 	var moved := false
@@ -392,10 +401,11 @@ func _ground(body: CharacterBody3D, at: Vector3, yaw: float) -> Variant:
 # ---- the rattle (#851) ----
 
 # How loud the rolling cart is: empty..full by load, times the ground, quieter the slower you push. Numbers: cart.json NOISE.
-func noise_level(on: String, speed_share: float) -> float:
+func noise_level(on: String, speed_share: float, gently := false) -> float:
 	var loud := lerpf(float(_noise["empty"]), float(_noise["full"]), load_share())
 	loud *= float((_noise["rough"] as Dictionary).get(on, 1.0))
-	return minf(float(_noise["max"]), loud * lerpf(float(_noise["slowShare"]), 1.0, clampf(speed_share, 0.0, 1.0)))
+	loud = minf(float(_noise["max"]), loud * lerpf(float(_noise["slowShare"]), 1.0, clampf(speed_share, 0.0, 1.0)))
+	return loud * (float(_noise["slowNoiseFactor"]) if gently else 1.0)
 
 func clank_level() -> float:
 	return lerpf(float(_noise["clankEmpty"]), float(_noise["clankFull"]), load_share())
@@ -414,7 +424,7 @@ func _rattle(delta: float, went: float, hit: bool) -> void:
 	if hit and _clear_m >= float(_noise["rearmM"]):  # held against the wall it knocks once, not every tick
 		_clear_m = 0.0
 		_clank()
-	rattle = noise_level(ground, went / delta / push_speed()) if went > 0.001 else 0.0
+	rattle = noise_level(ground, went / delta / top_speed(), slow) if went > 0.001 else 0.0
 	if _clank_left > 0.0:
 		rattle = maxf(rattle, clank_level())
 	var ears: Variant = pusher.get("stealth") if pusher != null else null
@@ -565,6 +575,12 @@ func _physics_process(_delta: float) -> void:
 	if loot != null and loot.is_host() and holder > 1 and not loot.has_player(holder):
 		holder = 0  # he left the room with it
 		_changed()
+
+# A thing the bag could not take landed here (pickup_item.gd, cable_run.gd): say where it went.
+func tell_loaded(id: String) -> void:
+	var places := get_node_or_null("/root/Places")
+	if places != null:
+		places.show_note("Na wózek: %s" % String(GameData.load_data("items")["ITEMS"][id]["name"]), 2.5)
 
 # A simple stack of the things' own models on the bed: rows from the front, then the next layer.
 func _show_load() -> void:

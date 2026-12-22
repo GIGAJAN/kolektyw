@@ -8,6 +8,7 @@ extends SceneTree
 const PlayerScene := preload("res://scenes/player.tscn")
 const Cart := preload("res://scripts/scrap_cart.gd")
 const Cable := preload("res://scripts/cable_run.gd")
+const Pickup := preload("res://scripts/pickup_item.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
 const GameData := preload("res://scripts/game_data.gd")
 
@@ -59,7 +60,7 @@ func _box(at: Vector3, size: Vector3, surface := "") -> StaticBody3D:
 	return b
 
 func _clear_world() -> void:
-	for k in [KEY_W, KEY_E]:
+	for k in [KEY_W, KEY_E, KEY_CTRL, KEY_C]:
 		_key(k, false)
 	if is_instance_valid(_world):
 		root.remove_child(_world)
@@ -97,6 +98,8 @@ func _run() -> void:
 	_gs = root.get_node("GameState")
 	root.get_node("Places").autostart = false
 	if not await _noise_cases():
+		return
+	if not await _slow_cases():
 		return
 	if not await _cable_cases():
 		return
@@ -191,6 +194,64 @@ func _noise_cases() -> bool:
 			return false
 	return true
 
+func _measure_speed() -> float:
+	await physics_frame
+	var at := _cart.global_position
+	for i in 30:
+		await physics_frame
+	return _cart.global_position.distance_to(at) * 2.0
+
+# The crouch key held while pushing (#925).
+func _slow_cases() -> bool:
+	var brain_cfg: Dictionary = GameData.load_data("guard_brain")["BRAIN"]
+	var reach := float(brain_cfg["hearRunning"]) / float(brain_cfg["suspectHear"])
+	print("| concrete | normal | slow | heard at, normal | slow | you (with steps), normal | slow |")
+	for kg: float in [0.0, 30.0, 60.0]:
+		var got := {}
+		for code: Key in [KEY_NONE, KEY_CTRL, KEY_C]:
+			await _make("", kg)
+			_cart.grab(_player)
+			if code != KEY_NONE:
+				_key(code, true)
+			_key(KEY_W, true)
+			await _ticks(120)
+			var speed := await _measure_speed()
+			var crouched: bool = _player.get("_crouched")
+			got[code] = [speed, _cart.rattle, _player.stealth_noise]
+			if crouched or _cart.pusher == null:
+				_fail("slow key %d: crouched %s" % [code, crouched])
+				return false
+			if code != KEY_NONE:
+				_key(code, false)
+				await physics_frame
+				await physics_frame
+				if _cart.slow or absf(_cart.top_speed() - _cart.push_speed()) > 0.001:
+					_fail("released, still slow")
+					return false
+				await _ticks(60)
+				var back := await _measure_speed()
+				if absf(back - float(got[KEY_NONE][0])) > 0.02 or absf(_cart.rattle - float(got[KEY_NONE][1])) > 0.01:
+					_fail("released: %.2f m/s, rattle %.2f" % [back, _cart.rattle])
+					return false
+			_key(KEY_W, false)
+			await _ticks(30)
+		var n: Array = got[KEY_NONE]
+		for code: Key in [KEY_CTRL, KEY_C]:
+			var s: Array = got[code]
+			if absf(float(s[0]) - float(n[0]) * 0.5) > 0.02 or absf(float(s[1]) - float(n[1]) * 0.7) > 0.01:
+				_fail("slow %.0f kg: %s, normal %s" % [kg, s, n])
+				return false
+		var c: Array = got[KEY_CTRL]
+		print("| %.0f kg: %.2f -> %.2f m/s | %.3f | %.3f | %.1f m | %.1f m | %.2f | %.2f |" % [kg, n[0], c[0], n[1], c[1], n[1] * reach, c[1] * reach, n[2], c[2]])
+	return true
+
+# The note on screen after a thing went somewhere; "" = none.
+func _caption() -> String:
+	var places := root.get_node("Places")
+	var said := String(places.last_note)
+	places.last_note = ""
+	return said
+
 func _cable(spot: String) -> Node:
 	var c := Cable.new()
 	c.item_id = "lead_sheathed_cable"
@@ -209,9 +270,34 @@ func _cable_cases() -> bool:
 		_gs.bag_add("medal")
 	var bag: Array = (_gs.state["bag"] as Array).duplicate()
 	var cable := _cable("t1")
+	var want := "Na wózek: " + String(GameData.load_data("items")["ITEMS"]["lead_sheathed_cable"]["name"])
+	_caption()
 	if not cable.net_take() or _cart.load_ids != ["lead_sheathed_cable"] or _gs.state["bag"] != bag or not _gs.is_picked("yard", "t1"):
 		_fail("cable with a full bag: cart %s, picked %s" % [_cart.load_ids, _gs.is_picked("yard", "t1")])
 		return false
+	if _caption() != want:
+		_fail("cable onto the cart: no caption")
+		return false
+	var piece := Pickup.new()
+	piece.item_id = HEAVY
+	piece.spot_id = "p1"
+	piece.place_id = "yard"
+	_world.add_child(piece)
+	if _gs.bag_fits(HEAVY) or not piece.net_take() or _caption() != "Na wózek: " + String(GameData.load_data("items")["ITEMS"][HEAVY]["name"]):
+		_fail("pickup onto the cart: no caption")
+		return false
+	_cart.load_ids.pop_back()
+	(_gs.state["bag"] as Array).pop_back()
+	piece = Pickup.new()
+	piece.item_id = "medal"
+	piece.spot_id = "p2"
+	piece.place_id = "yard"
+	_world.add_child(piece)
+	if not _gs.bag_fits("medal") or not piece.net_take() or _caption() != "":
+		_fail("into the bag, yet a caption (or not taken)")
+		return false
+	_gs.state["bag"] = bag.duplicate()
+	print("OK: overflow of a cable and of a pickup says \"Na wózek: ...\"; into the bag says nothing")
 	print("OK: torn cable, bag full, cart at hand: cart 0 -> %.0f kg, bag unchanged, spot taken" % _cart.load_kg())
 	_cart.position = Vector3(20, 0, 0)
 	cable = _cable("t2")
@@ -283,6 +369,7 @@ func _guard_cases() -> bool:
 		_load(kg)
 		rows.append(["cart %d kg, floor" % int(kg), _cart.noise_level("concrete", 1.0)])
 		rows.append(["cart %d kg, slabs" % int(kg), _cart.noise_level("slabs", 1.0)])
+		rows.append(["cart %d kg, floor, gently" % int(kg), _cart.noise_level("concrete", 1.0, true)])
 	_cart.load_ids.clear()
 	for row: Array in rows:
 		var level := float(row[1])
