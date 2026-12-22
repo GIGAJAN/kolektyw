@@ -140,7 +140,7 @@ func _run() -> void:
 	_check(_ray_hits(Vector3(-84.5, 0.5, 87.0), Vector3(-84.5, 0.5, 89.5)), "the issue window is open down to the floor")
 	_check(not _ray_hits(Vector3(-84.5, 1.5, 87.0), Vector3(-84.5, 1.5, 89.5)), "the issue window is shut")
 	# loot of the strip lies on a floor, outside furniture
-	var spots: Array = GameData.load_data("depot6/loot")["depot6"]
+	var spots: Array = GameData.load_data("depot6/loot")["depot"]
 	var in_strip := 0
 	for sp in spots:
 		var pos: Array = sp["pos"]
