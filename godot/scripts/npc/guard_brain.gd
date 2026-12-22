@@ -13,7 +13,8 @@
 #   return      walks back to the beat (GuardPatrol.resume_route), a bit jumpy for `alertSeconds` (hears and sees farther).
 #   stagger     a bottle on the head (#758, stagger()): he stops and sways, a hand to his head, and for `seconds` sees, hears and
 #               catches nobody. Then he runs to where the thrower stood at the throw and searches there, jumpy. Not again for
-#               `againAfter` seconds. Numbers: data/guard_brain.json "stagger".
+#               `againAfter` seconds, and in that time a bottle that breaks on him does not call him off the search either.
+#               Numbers: data/guard_brain.json "stagger".
 #   caught      cuffing you (CuffScene). Then your bag is taken (RaidRun.cuffed()), you stay cuffed and the raid goes on, he
 #               says "Spadaj." and goes back to his beat (return). Signal `caught`.
 # PEACE (#241): after a catch no guard and no dog pays THAT player any attention for CUFFED.peaceSeconds (cuffing.json): he is
@@ -86,6 +87,7 @@ var _cuff_player: Node3D
 var _about: Object            # the player the current suspicion / check / search is about (null: a thrown stone and such)
 var _say: Label3D
 var _say_left := 0.0
+var smashed_on_me := Vector3.INF   # where the last bottle broke on him (set by ThrownBottle before it rings out)
 var _stagger_wait := 0.0       # seconds until a bottle can stagger him again
 var _thrown_from := Vector3.ZERO   # where the one who staggered him stood when he threw
 
@@ -431,6 +433,8 @@ func hear_point(pos: Vector3, loudness: float, source := Vector3.INF) -> bool:
 		return false
 	if state == "caught" or state == "chase" or state == "stagger" or age < float(cfg["arrivalGrace"]):
 		return false
+	if _stagger_wait > 0.0 and pos == smashed_on_me:
+		return false   # another bottle on him too soon (#758): it must not pull him off the search. Others hear it.
 	var ears := guard.eye_position()
 	var from := source if source.is_finite() else pos
 	var aim := from + Vector3(0.0, 0.1, 0.0)   # a hair above the floor, so the ray does not end inside it

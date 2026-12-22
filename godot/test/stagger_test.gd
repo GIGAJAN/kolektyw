@@ -199,17 +199,44 @@ func _not_head() -> void:
 
 func _again() -> void:
 	await _new_guard()
+	var spot := _man.global_position
 	await _at_head()
 	_check(_brain.state == "stagger", "(3) first bottle")
 	await _secs(3.0)
-	_guard.drive_enabled = false   # hold him still to aim at
-	await _at_head()
-	_check(_brain.state != "stagger", "(3) a second bottle 3 s later must not stagger him again")
+	_man.global_position = Vector3(30, 0, -30)   # the second one is thrown from somewhere else
+	var head := _guard.eye_position() + _guard.velocity * 0.12
+	var second := await _fly("bottle", head + _guard.forward() * 1.5, head, 0.12)
+	await _frames(2)
+	_check(second.has_landed and second.land_pos.y > 1.0, "(3) the second bottle should break on his head (%s)" % second.land_pos)
+	_check(_brain.state == "search" and _brain._last_seen_pos.distance_to(spot) < 0.1 and _guard.get_state() == "goto",
+		"(3) a second bottle 3 s later: no stagger, still searching at the first throw spot (%s, %s)" % [_brain.state, _brain._last_seen_pos])
 	var state := _brain.state
+	var near := _guard.global_position + Vector3(-5, 0, 0)
+	await _fly("bottle", near + Vector3(0, 1.6, 1), near)
+	_check(_brain.state == "check" and _brain._check_pos.distance_to(near) < 0.3,
+		"(3) a bottle landing 5 m away should be a normal noise (%s, %s)" % [_brain.state, _brain._check_pos])
+	print("again: second head bottle -> %s, a bottle 5 m away -> %s" % [state, _brain.state])
 	await _secs(float(_cfg["againAfter"]) - 3.0)
+	_guard.drive_enabled = false   # hold him still to aim at
+	await _secs(1.0)
 	await _at_head()
 	_check(_brain.state == "stagger", "(3) after againAfter a bottle should stagger him again (%s)" % _brain.state)
-	print("again: 3 s later -> %s, after %.0f s -> %s" % [state, float(_cfg["againAfter"]), _brain.state])
+	print("after %.0f s -> %s" % [float(_cfg["againAfter"]), _brain.state])
+	# only the man it breaks on ignores it: his mate 6 m off comes to look
+	await _new_guard()
+	await _at_head()
+	var mate := GuardPatrol.create({"id": "M", "variant": "suchar", "start": 0, "route": [{"x": -6, "z": 0, "pause_s": 1000.0, "look_yaw": 0}]},
+		GameData.load_data("depot6/guards")["tuning"], true)
+	_root.add_child(mate)
+	var other := GuardBrain.attach(mate)
+	other.cfg["arrivalGrace"] = 0.0
+	await _secs(3.0)
+	_guard.drive_enabled = false
+	_check(other.state == "patrol", "(3) the mate should be on patrol (%s)" % other.state)
+	await _at_head()
+	_check(_brain.state == "search" and other.state == "check", "(3) he ignores it, his mate hears it (%s / %s)" % [_brain.state, other.state])
+	mate.queue_free()
+	await _frames(2)
 
 func _chase() -> void:
 	await _new_guard()

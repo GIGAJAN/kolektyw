@@ -127,9 +127,11 @@ static func _entry(from: Vector3, to: Vector3, centre: Vector3, r: float) -> Vec
 
 func _land(hit: Dictionary) -> void:
 	# Before the noise: a staggered man hears nothing, his neighbours hear the smash as usual.
-	if hit.get("head", false) and String(_cfg["effect"]) == "stagger":
-		var brain := (hit["collider"] as Node).get_node_or_null("Brain") as GuardBrain
-		if brain != null:
+	var man := hit.get("collider") as GuardPatrol
+	var brain: GuardBrain = null if man == null else man.get_node_or_null("Brain") as GuardBrain
+	if brain != null:
+		brain.smashed_on_me = hit["position"]
+		if hit.get("head", false) and String(_cfg["effect"]) == "stagger":
 			brain.stagger(_thrown_from, _thrower)
 	super._land(hit)
 	_mesh.mesh = build_shards()
