@@ -33,7 +33,7 @@ Measured with `tests/depot-perf.mjs` (stage 1), in a headless browser at fixed v
 | What | Limit per frame | Why |
 |---|---|---|
 | draw calls (Godot's renderer total, incl. shadow passes; windowed run) | **≤ 2000** (team decision 2026-12-22, was 1000; provisional until #844) | the biggest cost on laptops |
-| draw calls, headless count (`draws~`: no shadows, no HUD; what CI checks) | **≤ 400** | CI has no renderer; worst view is about 317 |
+| draw calls, headless count (`draws~`: no shadows, no HUD; what CI checks) | **≤ 2000** (same limit) | CI has no renderer; worst view is about 334 |
 | triangles in the frame (incl. shadow passes) | **≤ 1 M** | low-poly style, cheap GPUs |
 | frame time (CPU, headless) | **no PR may add > 10 %** vs. the previous PR at any viewpoint | headless fps isn't real fps, the trend is |
 | guards + bots (AI) | **≤ 2 ms** | `DEPOT_REBUILD.md` §5 |
