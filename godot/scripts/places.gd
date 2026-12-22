@@ -88,6 +88,11 @@ func go(id: String, spawn: String = "", fade := true) -> void:
 		show_note(pending_note, float(GameData.load_data("raid")["RAID"]["noteSeconds"]))
 		pending_note = ""
 
+# A map trip swaps the scene itself (travel.gd), so it tells us where we are going (#703). The id is the one floor
+# items, raids and net_loot use: the scene name, except depot6 which is the travel place "depot".
+func arrived(scene_name: String) -> void:
+	current = "depot" if scene_name == "depot6" else scene_name
+
 # A short line of paper-coloured text in the lower third; replaces the one on screen.
 func show_note(text: String, seconds: float) -> void:
 	if _note == null:

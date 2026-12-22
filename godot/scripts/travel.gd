@@ -34,4 +34,7 @@ static func go(owner: Node, place: Dictionary, fade_seconds := 0.3, card_seconds
 		var wc := owner.get_node_or_null("/root/WorldClock")
 		if wc != null:
 			wc.add_minutes(minutes_for(place))  # the trip takes time (may cross midnight: new day, new prices)
+		var places := owner.get_node_or_null("/root/Places")
+		if places != null:
+			places.arrived(String(place["scene"]))  # before the swap: the new scene's _ready may read it
 		owner.get_tree().change_scene_to_file("res://scenes/places/%s.tscn" % String(place["scene"])))
