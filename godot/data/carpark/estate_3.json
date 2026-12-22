@@ -1,0 +1,3 @@
+{"_comment": "Written by tools/bake_carpark_sample.py, never by hand (#860).", "meshes": [
+  {"piece": "estate_3", "layer": "solid", "at": 0, "vertices": 1906, "corners": 6186}
+]}
