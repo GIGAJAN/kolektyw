@@ -12,6 +12,7 @@ extends Node3D
 const MODEL := "res://props/fp_arms/arms_rig.glb"
 const TEXTURE := "res://props/fp_arms/arms_grimy.png"
 const TORCH_SCENE := preload("res://scenes/torch.tscn")
+const ThrowHand := preload("res://scripts/fp_throw_hand.gd")
 const PoseScript := preload("res://scripts/fp_arms_pose.gd")
 const SackItems := preload("res://scripts/bag_sack_items.gd")
 const MEDICINE_AT := Vector3(-0.07, -0.13, -0.36)  # in view: lower middle, a little left of the torch hand
@@ -39,6 +40,7 @@ var _pose: SkeletonModifier3D
 var _att: BoneAttachment3D
 var _socket: Marker3D                     # on the hand bone: where the torch's Grip marker goes (the palm)
 var _torch: Node3D
+var _throw_hand: ThrowHand                # the free hand with the sausage (#324)
 var print_fit := false             # true: print what the fist measurement found (tools, tests)
 var _hand_bone := -1
 var _cam_bone := -1
@@ -74,6 +76,9 @@ func _ready() -> void:
 	mat.roughness = 1.0
 	for mi in _model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat
+	_throw_hand = ThrowHand.new()
+	add_child(_throw_hand)
+	_throw_hand.build(MODEL, mat, HANDS_LAYER)
 	# The pose modifier: right arm frozen, left arm hidden.
 	_pose = PoseScript.new()
 	_pose.set("left_root", _skel.find_bone("shoulder.L"))
@@ -110,7 +115,7 @@ func set_torch(on: bool) -> void:
 func push_door() -> float:
 	var an := _ap.get_animation(PUSH_CLIP)
 	_push_left = an.length
-	_pose.set("hide_left", false)
+	_pose.set("hide_left", _throw_hand.busy())   # never two left hands
 	_ap.play(PUSH_CLIP)
 	return an.length * 0.5
 
