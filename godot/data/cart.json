@@ -12,10 +12,42 @@
     "maxStepM": 0.05,
     "maxSlopeDeg": 8,
     "exitRadiusM": 6,
-    "netPosesPerSecond": 10
+    "netPosesPerSecond": 10,
+    "guardSeesM": 8,
+    "guardSeesDeg": 60,
+    "_guardSees": "A loaded cart left standing: a guard walks over to look when it is this near (metres from his eyes), this far off where he looks (degrees, 60 = the edge of decent human sight) and nothing solid is between. No light needed: a big dark shape at 8 m."
+  },
+  "NOISE": {
+    "_comment": "The rattle (#851), in the player's noise scale: 1 = a sprint, which a guard hears 30 m away in the open and grows suspicious of at 43 m (so level x 30 = heard, level x 43 = he stops and listens). The cart may pass 1. empty / full = rolling on smooth floor at full push speed; a slower push is quieter, down to `slowShare` of it. max = ceiling of the rolling noise.",
+    "empty": 0.45,
+    "full": 1.15,
+    "max": 1.4,
+    "slowShare": 0.4,
+    "rough": {
+      "_comment": "times the rolling noise, by ground: slabs = the old road slabs with joints, gravel = ballast, metal = rails and steel decks.",
+      "concrete": 1.0, "slabs": 1.15, "gravel": 1.25, "metal": 1.3, "glass": 1.2, "wood": 1.05,
+      "dirt": 0.95, "puddle": 1.0, "water": 1.0, "grass": 0.85, "sand": 0.8
+    },
+    "clankEmpty": 0.85,
+    "clankFull": 1.5,
+    "clankHold": 0.35,
+    "_clank": "one hard knock: into a wall or a step faster than hitSpeed (m/s), or a wheel onto a rail; rings clankHold seconds. After a wall it has to roll rearmM metres before it can knock on one again.",
+    "hitSpeed": 0.5,
+    "rearmM": 0.3,
+    "hold": 0.2,
+    "sampleM": 0.2,
+    "_sample": "metres of rolling between two looks at the ground (a rail's steel band is 0.5 m wide; one look costs about 0.6 ms in depot 6)"
+  },
+  "SOUND": {
+    "_comment": "scripts/cart_sound.gd, all made in code. Volumes are gains like sfx.json; unitSize = metres at full loudness. The wheel squeaks once a turn; the planks knock every knockEveryM metres, louder with load and rough ground.",
+    "squeakVolume": 0.35,
+    "knockVolume": 0.6,
+    "clankVolume": 0.9,
+    "unitSize": 4.0,
+    "knockEveryM": 0.35
   },
   "PLACES": {
-    "_comment": "Where the cart stands at the start of a raid, by the vehicle. yawDeg 0 = the bed points to -z.",
-    "depot": { "pos": [33.2, 0.0, 38.2], "yawDeg": 90 }
+    "_comment": "Where the cart stands at the start of a raid, by the vehicle. yawDeg 0 = the bed points to -z. slabs = [x0, z0, x1, z1] rectangles paved with road slabs (depot: the warehouse yard, depot6/areas.json yardGround).",
+    "depot": { "pos": [33.2, 0.0, 38.2], "yawDeg": 90, "slabs": [[56, 22, 98, 55]] }
   }
 }

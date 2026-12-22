@@ -180,12 +180,17 @@ the ears. Together they are a real threat; alone, neither is.
   **seen you and you ignored him for 15 s** (see *Summon* below), so the dog is the punishment for
   hiding from him, not for being spotted. At zero health: **POGRYZIONY**, the raid ends.
   Still no shooting, still no killing: a bitten player limps home.
-- **Godot, off the lead (#769, `godot/data/dog.json` "loose", no bites yet):** after **3 s** of chase with you in sight without a break
+- **Godot, off the lead (#769, `godot/data/dog.json` "loose"):** after **3 s** of chase with you in sight without a break
   (`guard_brain.json` `releaseDogAfter`; no summon in Godot yet, a staggered guard cannot do it) the dog runs after you at **6.6 m/s**,
   barking (other guards hear it and come). It follows by sight, then your trail for **4 s**, then goes to where the trail ends; with no
   contact for **8 s**, or after **16 s** (tired), or when you are cuffed or its man gives up, it trots back. **1.1 m** from you it stops and
-  snarls (`reached_player`, where the bite will go). A shut door, a ladder, a wagon or a ledge stops it: it waits there barking while it
+  snarls and bites (below). A shut door, a ladder, a wagon or a ledge stops it: it waits there barking while it
   still smells you. A sausage pulls it off the chase (12 s), then it goes back to its man, and is not sent again for **20 s**.
+- **Godot, the bite (#770, `dog.json` "bite"):** **10 leg HP** a bite, then every **2.5 s** while you are within **1.7 m**; while it has
+  hold you move at **half speed**, so you cannot run clear of it (sprint 3.25 m/s against 6.6). The hold ends at once with a sausage,
+  a ladder or a ledge being climbed, a thrown stone, can or bottle that hits it (it keeps off **4 s**; look down at it to hit it at
+  your feet), the cuffs, or its tiring (up to **6 bites** in one release if you do nothing). No bites while you are cuffed or
+  knocked out. 0 HP in legs and arms is the usual knock-out.
 - **Sausage beats the dog.** Throw колбаса, the dog goes for it, loses your scent — and on the lead, drags
   the man with it. One throw buys you about twelve seconds.
 - The dog is old too. It tires after about sixteen seconds off the lead.
@@ -261,6 +266,8 @@ DOG
 | **Asleep** | 20% of raids: one of them sits asleep on the sofa in the hut, chin on his chest, torch in his lap, his dog asleep at his feet | Snoring, mumbling in his sleep, the radio | Don't walk right up to him and don't run nearby. The confiscated coil by the TV is yours if you're quiet. Woken: «А?! Кто здесь?!» and he comes out after you |
 | **Vodka** | 10% of raids: both guards at the table in the hut with a bottle, the TV on, dogs lying by the stove | Toasts, arguments, glasses clinking, the TV, the radio | They're busy and loud: walk past the hut. Run near it, come close or step in through the door and both get up at once |
 | **Bribed** | Turns his back, looks away | Grateful mumbling | Walk past. He does not follow |
+
+**The scrap cart** (Godot, #851): he hears it rattle like your steps (louder when loaded), and a loaded cart left standing within 8 m in his eye makes him walk up and look, once per spot. Numbers: `godot/data/cart.json`.
 
 **Torch and cigarette.** Whenever he is at rest (a smoke break, asleep, drinking in the hut) his torch is off. He smokes on a smoke break, at the vodka table and once he's been paid.
 
