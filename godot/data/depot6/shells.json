@@ -3,7 +3,7 @@
 
   "colors": {
     "brick": "BRICK_RED", "damp": "BRICK_SOOT", "soot": "BRICK_SOOT", "brickDark": "BRICK_DARK", "brickLight": "BRICK_LIGHT", "brickSoot": "BRICK_SOOT", "silicateDark": "SILICATE_DARK", "silicateLight": "SILICATE_LIGHT", "repair": "CONCRETE_LIGHT", "silicate": "SILICATE", "plaster": "PLASTER", "rust": "RUST",
-    "concrete": "CONCRETE", "rampConcrete": "yard:ramp", "darkConcrete": "CONCRETE_DARK", "tar": "TAR", "dirt": "DIRT", "fence": "FENCE_GREY",
+    "concrete": "CONCRETE", "rampConcrete": "yard:ramp", "hutBoards": "yard:boards", "darkConcrete": "CONCRETE_DARK", "tar": "TAR", "dirt": "DIRT", "fence": "FENCE_GREY",
     "glass": "GLASS_DIRTY", "glassBlock": "GLASS_BLOCK", "paintGreen": "PAINT_GREEN_FADED", "steel": "STEEL_DARK", "coal": "COAL", "asphalt": "ASPHALT", "grass": "GRASS_DULL",
     "thicket": "GRASS_DARK", "allotment": "GRASS_LIGHT", "mud": "MUD", "gravel": "CONCRETE_DARK", "ballast": "BALLAST",
     "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "sleeper": "WOOD_DARK", "wood": "WOOD", "woodDark": "WOOD_DARK", "signPlate": "PLASTER", "locoGreen": "LOCO_GREEN", "cabGlass": "CAB_GLASS", "yellow": "SAFETY_YELLOW_FADED", "warnBlack": "WARNING_BLACK", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE",

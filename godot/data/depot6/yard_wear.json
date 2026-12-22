@@ -25,5 +25,20 @@
     "specular": 0.15,
     "_drums": "rust [x, z, radius]: under the drum that stands on dock_a and rings where others stood",
     "drums": [[82.7, 42.9, 0.27], [81.75, 43.95, 0.28], [77.35, 42.62, 0.28], [90.6, 31.3, 0.29], [91.35, 31.15, 0.28], [84.2, 28.9, 0.28]]
+  },
+  "boards": {
+    "_comment": "Board floor of the weigher's hut (shaders/hut_boards.gdshader). room = the inner rectangle x0, z0, x1, z1; the sill in the doorway lies west of it (Depot6Yard.hut_floor, yard.json hutFloor)",
+    "room": [61.9, 29.4, 66.1, 33.1],
+    "way": [61.6, 31.1, 64.7, 30.75],
+    "way2": [63.9, 30.85, 65.1, 32.4],
+    "way_half": 0.42,
+    "stove": [65.4, 32.55, 0.95],
+    "grain_mean": 0.09,
+    "paint_amount": 0.8,
+    "pale_amount": 0.5,
+    "dirt_amount": 0.75,
+    "soot_amount": 0.85,
+    "roughness": 0.93,
+    "specular": 0.15
   }
 }

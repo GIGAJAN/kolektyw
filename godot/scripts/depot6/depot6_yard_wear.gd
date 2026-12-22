@@ -4,9 +4,10 @@ class_name Depot6YardWear
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
-const SHADERS := {"ramp": "res://shaders/ramp_wear.gdshader"}
-const TEXTURES := {"ramp": "res://textures/photo/panel_cc0.png"}
-const COLORS := {"ramp": {"c_light": "CONCRETE", "c_dark": "CONCRETE_DARK", "c_dirt": "DIRT", "c_mud": "MUD", "c_moss": "MOSS", "c_rust": "RUST", "c_rust_bright": "RUST_BRIGHT"}}
+const SHADERS := {"ramp": "res://shaders/ramp_wear.gdshader", "boards": "res://shaders/hut_boards.gdshader"}
+const TEXTURES := {"ramp": "res://textures/photo/panel_cc0.png", "boards": "res://materials/js/tex/js_wood.png"}
+const COLORS := {"ramp": {"c_light": "CONCRETE", "c_dark": "CONCRETE_DARK", "c_dirt": "DIRT", "c_mud": "MUD", "c_moss": "MOSS", "c_rust": "RUST", "c_rust_bright": "RUST_BRIGHT"},
+	"boards": {"c_wood": "WOOD", "c_wood_dark": "WOOD_DARK", "c_paint": "OXIDE_RED", "c_dirt": "DIRT", "c_mud": "MUD", "c_soot": "SOOT", "c_ash": "CONCRETE"}}
 const MAX_SPOTS := 8  # size of the shader's drum array
 
 static func material(name: String) -> ShaderMaterial:

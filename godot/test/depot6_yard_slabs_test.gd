@@ -96,6 +96,21 @@ func _run() -> void:
 	_check(cover >= 0.9, "only %.1f %% of the free yard is paved" % (cover * 100.0))
 	_check(lane_gaps == 0, "%d sample points of the lorry lane have no slab" % lane_gaps)
 
+	# the weigher's hut has its own board floor over the slabs: whole inner rect and the doorway, above every slab, no collider
+	var hut: Dictionary = d.yard["hut_floor"]
+	var inner: Array = GameData.load_data("depot6/yard")["areas"]["budkaWag"]["rect"]
+	_check((hut["rect"] as Rect2).grow(0.001).encloses(Rect2(inner[0], inner[2], float(inner[1]) - float(inner[0]), float(inner[3]) - float(inner[2]))), "the hut floor misses a part of the room")
+	_check((hut["sill"] as Rect2).position.x <= 61.5 and (hut["sill"] as Rect2).end.x >= (hut["rect"] as Rect2).position.x, "a gap in the hut's doorway")
+	_check(float(hut["top"]) <= 0.09 + 1e-6, "the hut floor is at %.3f" % hut["top"])
+	for s in slabs:
+		for k in ["rect", "sill"]:
+			var c: Rect2 = (s["rect"] as Rect2).intersection(hut[k])
+			if c.has_area():
+				for p in [c.position, c.end, Vector2(c.position.x, c.end.y), Vector2(c.end.x, c.position.y)]:
+					_check(Depot6YardSlabs.top_at(s, p) < float(hut["top"]) - 0.005, "a slab pokes through the hut floor at %s" % p)
+	for bx in (d.zones["yard"] as Depot6Zone).boxes:
+		_check(not (bx[0].y + bx[1].y * 0.5 < 0.12 and (hut["rect"] as Rect2).has_point(Vector2(bx[0].x, bx[0].z))), "the hut floor got a collider")
+
 	# what you hear: concrete everywhere except the track
 	var sf := get_first_node_in_group("surface_map")
 	for p in [[57.0, 48.5], [70.0, 48.5], [89.0, 48.5], [60.0, 40.0], [97.0, 53.0], [66.0, 37.0], [80.0, 45.2], [58.0, 23.0], [57.0, 30.0], [96.0, 30.0]]:
