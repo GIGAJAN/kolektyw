@@ -24,7 +24,7 @@ static func go(owner: Node, place: Dictionary, fade_seconds := 0.3, card_seconds
 	words.layer = 101
 	owner.add_child(words)
 	var card := words.words(PaletteScript.TEXT_PAPER, true)
-	words.put(card, "Droga: %s · %d min" % [String(place["name"]), minutes_for(place)], words.pic.x * 0.5, words.pic.y * 0.5 - 17.0)
+	words.put(card, "Droga: %s · %d min" % [String(place["name"]), minutes_for(place)], words.pic.x * 0.5, words.pic.y * 0.5 - 17.0, 0, true)
 	card.modulate.a = 0.0
 	var tween := owner.create_tween()
 	tween.tween_property(fade, "modulate:a", 1.0, fade_seconds)

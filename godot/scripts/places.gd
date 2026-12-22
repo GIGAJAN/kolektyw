@@ -95,7 +95,7 @@ func show_note(text: String, seconds: float) -> void:
 		_words.layer = 100
 		add_child(_words)
 		_note = _words.words(PaletteScript.TEXT_PAPER)
-	_words.put(_note, text, _words.pic.x * 0.5, _words.pic.y * 0.5 + _words.units(Vector2(0, NOTE_BELOW)).y)
+	_words.put(_note, text, _words.pic.x * 0.5, _words.pic.y * 0.5 + _words.units(Vector2(0, NOTE_BELOW)).y, 0, true)
 	last_note = text
 	_note.modulate.a = 1.0
 	if _note_tween != null:

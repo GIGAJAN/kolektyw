@@ -118,7 +118,7 @@ func _fits(huds: Dictionary) -> void:
 			_inside(huds["note"], root.get_node("Places").get("_note"), where)
 			var trip: Label = hud.words(Palette.TEXT_PAPER, true)
 			for text in trips:
-				hud.put(trip, text, hud.pic.x * 0.5, hud.pic.y * 0.5 - 17.0)
+				hud.put(trip, text, hud.pic.x * 0.5, hud.pic.y * 0.5 - 17.0, 0, true)
 				_inside(hud, trip, where)
 			trip.free()
 			# the bar, the number, the name and the dog stay in the left half

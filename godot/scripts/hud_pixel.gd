@@ -70,14 +70,14 @@ func words(ink: Color, heading := false) -> Label:
 	add_child(l)
 	return l
 
-# Writes `text` (broken into lines that fit the picture) and stands the label with its top at y; side: -1 left edge at x,
-# 0 middle at x, 1 right edge at x.
-func put(l: Label, text: String, x: float, y: float, side := 0) -> void:
+# Writes `text` and stands the label with its top at y; side: -1 left edge at x, 0 middle at x, 1 right edge at x.
+# `broken`: a long text (a note) goes into as many lines as the picture needs.
+func put(l: Label, text: String, x: float, y: float, side := 0, broken := false) -> void:
 	var font := l.get_theme_font("font")
 	var fs := l.get_theme_font_size("font_size")
 	var letter := font.get_string_size("M", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var fits := int(pic.x * 0.94 / letter)
-	l.text = text if text.length() <= fits else WorldInk.wrap_words(text, fits)
+	l.text = text if not broken or text.length() <= fits else WorldInk.wrap_words(text, fits)
 	var longest := 0
 	for line in l.text.split("\n"):
 		longest = maxi(longest, line.length())

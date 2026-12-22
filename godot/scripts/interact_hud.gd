@@ -50,7 +50,7 @@ func _canvas(painter: Callable) -> Control:
 func _lay_out() -> void:
 	_ring.position = Vector2(pic / 2)
 	_dot.position = _ring.position
-	_write(_label.text.replace("\n", " "))
+	_write(_label.text)
 
 func _write(text: String) -> void:
 	put(_label, text, pic.x * 0.5, floorf(pic.y * 0.5) + units(Vector2(0, LABEL_BELOW)).y)
@@ -66,7 +66,7 @@ func _process(_delta: float) -> void:
 	var show_label := it != null
 	if show_label:
 		var text := "[%s] " % ControlsScript.label("interact") + String(it.prompt_text)
-		if text != _label.text.replace("\n", " "):
+		if text != _label.text:
 			_write(text)
 	_label.visible = show_label
 	var holding: bool = _interactor.progress > 0.0
