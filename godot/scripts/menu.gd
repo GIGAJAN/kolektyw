@@ -3,7 +3,7 @@
 # pinned-up scraps (menu_scrap.gd), torn sheets (menu_sheet.gd), a stencilled title (all drawn by menu_art.gd).
 # Text stays sharp (layer 50 is above the retro pass, which only pixelates the 3D picture behind).
 # The title screen itself is a place, not a list: a night stairwell whose things are the options (title_stairwell.gd, #655);
-# the settings are inside its fuse cabinet (#671), the sheets below open over it. Esc during play opens the pause menu, on top of the live place, with the game paused.
+# the settings are inside its fuse cabinet (#671, #672), the sheets below (credits, friends) open over it. Esc during play opens the pause menu, on top of the live place, with the game paused.
 extends CanvasLayer
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -27,6 +27,7 @@ var _type_font: Font # typewriter
 var _stencil: Font   # stencilled plate words
 var _lobby: RefCounted  # the "Gra ze znajomymi" screen, made on first use
 var _stair: Control  # the title's stairwell (#655), only in title mode
+var _keys: RefCounted  # menu_keys.gd: the list of keys inside the cabinet's door, while you read it
 var _n := 0          # how many scraps are on this screen (picks the kind of scrap)
 
 func _ready() -> void:
@@ -214,21 +215,27 @@ func _input(event: InputEvent) -> void:
 		var places := get_node_or_null("/root/Places")
 		if places == null or not places.fading:
 			open_pause()
-	elif _mode == "pause":
-		if _in_sub:
-			_home()
-		else:
-			_close()
 	elif _in_sub:
-		_home()
+		_back()
+	elif _mode == "pause":
+		_close()
 
 
 # ---- screens ----
 
 var _in_sub := false
+var _under := false  # a part of the cabinet reached from the cabinet: one step back is the cabinet, not home
+
+func _back() -> void:
+	if _under:
+		_settings_screen()
+	else:
+		_home()
 
 func _clear() -> void:
 	_in_sub = false
+	_under = false
+	_keys = null
 	_n = 0
 	if _stair != null:
 		_stair.set_active(false)
@@ -286,7 +293,7 @@ func _on_thing(id: String) -> void:
 		"settings": _settings_screen()
 		"comfort": _comfort_screen()
 		"keys": _keys_screen()
-		"back": _home()
+		"back": _back()
 		"credits": _credits_screen()
 		"quit": get_tree().quit()
 
@@ -364,78 +371,37 @@ func SAVE_PATH_ABS() -> String:
 func _on_continue() -> void:
 	_close()  # Places already put the saved place on screen at launch
 
-# The settings live in the fuse cabinet of the stairwell (#671). From the pause menu you see the same cabinet at once.
-func _settings_screen() -> void:
+# The settings live in the fuse cabinet of the stairwell (#671), its comfort switches in the box under it (#672).
+# From the pause menu you see the same cabinet at once.
+func _settings_screen(page := "cabinet") -> void:
+	var fresh := _to_cabinet(page != "cabinet")
+	_stair.open_cabinet(_set_cfg, func(id: String) -> Variant: return _settings[id], _set_setting, _cfg["cabinet"].merged(_cfg["buttons"]), fresh, page)
+
+func _comfort_screen() -> void:
+	_settings_screen("comfort")
+
+# Klawiszologia: the typed list of keys glued inside the cabinet's door (menu_keys.gd).
+func _keys_screen() -> void:
+	var fresh := _to_cabinet(true)
+	_keys = MenuKeys.new()
+	_keys.open(_stair, _cfg["texts"], _cfg["buttons"]["back"], fresh, func() -> void: _set_setting("keys", ControlsScript.overrides()))
+
+# Leaves whatever was on screen for the cabinet. True = there was no stairwell yet, so there is nowhere to walk from.
+func _to_cabinet(part: bool) -> bool:
+	var fresh := _stair == null
+	var inside: bool = not fresh and _stair.screen.is_open()
 	_clear()
 	_in_sub = true
-	var fresh := _stair == null
+	_under = part and inside
 	if fresh:
 		_make_stair()
 		_root.move_child(_stair, _box.get_parent().get_index())  # under the sheets of the sub-screens
-	_stair.open_cabinet(_set_cfg, func(id: String) -> Variant: return _settings[id], _set_setting, _cfg["cabinet"].merged(_cfg["buttons"]), fresh)
+	return fresh
 
 func _set_setting(key: String, v: Variant) -> void:
 	_settings[key] = v
 	_apply_settings()
 	_save_settings()
-
-# Comfort (against motion sickness): head bob, picture tilt, sprint FOV, camera dips, field of view, centre dot.
-func _comfort_screen() -> void:
-	_clear()
-	_in_sub = true
-	_gap(4)
-	_note(String(_cfg["texts"]["comfort"]), 30, "tape", 1.4, 14, 53)
-	_gap(6)
-	var sheet := _sheet(93)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	sheet.add_child(v)
-	var first := _slider(v, _set_cfg["headBob"], "headBob", 6)
-	_slider(v, _set_cfg["fov"], "fov", 7)
-	_toggle(v, "tilt", 9)
-	_toggle(v, "sprintFov", 10)
-	_toggle(v, "landDip", 11)
-	var last := _toggle(v, "dot", 12)
-	_gap(6)
-	var back := _button(_cfg["buttons"]["back"], _settings_screen, true)
-	first.grab_focus()
-	back.focus_neighbor_top = back.get_path_to(last)
-
-# Klawiszologia: all keys by group, click one and press the new key (menu_keys.gd).
-func _keys_screen() -> void:
-	_clear()
-	_in_sub = true
-	_gap(4)
-	_note(String(_cfg["texts"]["keys"]), 28, "tape", -1.4, 16, 71)
-	_gap(4)
-	var sheet := _sheet(97)
-	var kb := MenuKeys.new()
-	kb.build(self, sheet, func():
-		_settings["keys"] = ControlsScript.overrides()
-		_save_settings())
-	var back := _button(_cfg["buttons"]["back"], _settings_screen if _stair != null else _home, true)
-	kb.add_below(back)
-	kb.first_focus().grab_focus()
-
-# A hand-drawn tick box bound to a boolean setting.
-func _toggle(parent: Control, key: String, rnd_seed: int) -> CheckBox:
-	var cb := CheckBox.new()
-	cb.text = String(_set_cfg[key]["label"])
-	cb.button_pressed = bool(_settings[key])
-	cb.add_theme_font_override("font", _font)
-	cb.add_theme_font_size_override("font_size", 20)
-	cb.add_theme_icon_override("unchecked", MenuArt.box_icon(false, rnd_seed))
-	cb.add_theme_icon_override("checked", MenuArt.box_icon(true, rnd_seed))
-	cb.add_theme_constant_override("h_separation", 14)
-	for st in ["normal", "hover", "pressed", "hover_pressed"]:
-		cb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	cb.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	_focus_ring(cb, 5)
-	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
-		cb.add_theme_color_override(c, Palette.PANEL_DARK)
-	cb.toggled.connect(func(on: bool): _set_setting(key, on))
-	parent.add_child(cb)
-	return cb
 
 # A torn sheet of paper the content sits on.
 func _sheet(rnd_seed: int) -> Control:
@@ -443,56 +409,6 @@ func _sheet(rnd_seed: int) -> Control:
 	sh.rnd_seed = rnd_seed
 	_add(sh)
 	return sh
-
-# Loose red marker loop around the focused widget (drawn by us: the built-in focus outline hides without a key press).
-func _focus_ring(c: Control, rnd_seed: int) -> void:
-	var r := StyleBoxTexture.new()
-	r.texture = MenuArt.scribble_ring(rnd_seed)
-	r.texture_margin_left = 28
-	r.texture_margin_right = 28
-	r.texture_margin_top = 14
-	r.texture_margin_bottom = 14
-	r.draw_center = false
-	c.draw.connect(func():
-		if c.has_focus():
-			r.draw(c.get_canvas_item(), Rect2(Vector2(-10, -8), c.size + Vector2(20, 16))))
-
-func _slider(parent: Control, def: Dictionary, key: String, rnd_seed: int) -> HSlider:
-	var row := VBoxContainer.new()
-	row.add_theme_constant_override("separation", 2)
-	parent.add_child(row)
-	var lab := Label.new()
-	lab.add_theme_font_override("font", _font)
-	lab.add_theme_font_size_override("font_size", 19)
-	lab.add_theme_color_override("font_color", Palette.PANEL_DARK)
-	row.add_child(lab)
-	var hold := Control.new()  # tape-measure track behind, transparent slider on top
-	hold.custom_minimum_size = Vector2(340, 32)
-	row.add_child(hold)
-	var track := TextureRect.new()
-	track.texture = MenuArt.tape_measure(340, 22, rnd_seed)
-	track.position = Vector2(0, 5)
-	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hold.add_child(track)
-	var sl := HSlider.new()
-	sl.min_value = float(def["min"])
-	sl.max_value = float(def["max"])
-	sl.step = float(def["step"])
-	sl.value = float(_settings[key])
-	sl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for st in ["slider", "grabber_area", "grabber_area_highlight", "focus"]:
-		sl.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	_focus_ring(sl, rnd_seed + 10)
-	var mark := MenuArt.slider_mark(32, rnd_seed)  # the handle is a red marker stroke
-	for ic in ["grabber", "grabber_highlight", "grabber_disabled"]:
-		sl.add_theme_icon_override(ic, mark)
-	var upd := func(v: float): lab.text = "%s: %s" % [def["label"], String.num(v, 2).rstrip("0").rstrip(".")]
-	upd.call(sl.value)
-	sl.value_changed.connect(func(v: float):
-		upd.call(v)
-		_set_setting(key, v))
-	hold.add_child(sl)
-	return sl
 
 func _credits_screen() -> void:
 	_clear()

@@ -67,16 +67,10 @@ func _cab_in() -> Sheet:  # back of the open cabinet, 0.5 x 0.7: a mounting boar
 	s.grain(0.07)
 	return s
 
-func _cab_door_in() -> Sheet:  # inside of the door, 0.5 x 0.7, hinge on the left: somebody kept the readings here in pencil
+func _cab_door_in() -> Sheet:  # inside of the door, 0.5 x 0.7, hinge on the left; the list of keys is glued over it (title_cabinet_more_art.gd)
 	var s := Base._tin(Base._s(0.5, 0.7, 224.0, 6711), Palette.TILE_GREEN_GREY, Palette.PAINT_GREEN_FADED)
 	s.lip(0.03, 0.03, 0.44, 0.64, Palette.FOG_CELLAR, Palette.WHITEWASH_LIGHT, 0.6)
 	s.lip(0.045, 0.045, 0.41, 0.61, Palette.WHITEWASH_LIGHT, Palette.FOG_CELLAR, 0.4)
-	var rows := ["1.12  220 В", "3.12  205 В", "9.12  180 В", "14.12 140 В", "20.12  НЕТ"]
-	for i in rows.size():
-		s.write(rows[i], 0.075 + s.rng.randf() * 0.012, 0.09 + i * 0.062, 0.021, 0.036, 0.0095, 0.0022, Palette.PANEL_DARK, 0.85, 0.0008, 0.1, 0.12)
-	s.line(Vector2(0.07, 0.392), Vector2(0.38, 0.384), 0.002, Palette.PANEL_DARK, 0.85, 0.002)
-	s.line(Vector2(0.075, 0.4), Vector2(0.3, 0.396), 0.002, Palette.PANEL_DARK, 0.8, 0.002)
-	s.write("НЕ ТРОНЬ", 0.075, 0.535, 0.033, 0.055, 0.0135, 0.0055, Palette.EYE_VEIN, 0.9, 0.001, 0.4, 0.1, 0.12)
 	s.scratches(0.36, 0.3, 0.12, 0.16, 26, Palette.ALUMINIUM, 0.6, 0.05)
 	s.dirt(Palette.FOG_CELLAR, 0.6, 0.06, 44, 0.42, func(x: float, y: float) -> float: return clampf(1.1 - Vector2((x - 0.92) * 0.7, y - 0.5).length() * 5.0, 0.0, 1.0))  # greasy hands
 	return s
