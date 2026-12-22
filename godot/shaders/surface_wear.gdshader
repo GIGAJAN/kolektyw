@@ -382,7 +382,7 @@ void fragment() {
 		if (cl_local.y < 2.0 * t1) alb *= 1.0 - sf_joint * 1.6 * jnear;
 		else if (cl_local.y < 3.0 * t1) alb *= 1.0 + 0.07 * near;
 		if (cl_local.x < 2.0 * t1 || (cl_local.x < 4.0 * t1 && pid3 < 0.5)) alb *= 1.0 - sf_joint * 1.6 * jnear;
-		if (c.side) {
+		if (c.side && sf_relief > 0.0) { // sf_relief 0: the geometry has the relief (PO-2 panels, #616), the shader draws no slabs of its own
 			// every slab has its own relief: rhombus (40 %), vertical ribs (35 %) or flat; eroded where the weather got it
 			float worn = step(0.28 + 0.2 * (W - 1.0), op_fbm(qs / 0.55, S + 312.0));
 			float inner = min(cl_local.y, cl_size.y - cl_local.y);

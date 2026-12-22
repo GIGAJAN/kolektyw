@@ -132,7 +132,7 @@ void fragment() {
 		vec2 bp = floor(c.sp * texels_per_m / peel_block) * peel_block / texels_per_m;
 		float pn = op_fbm(vec2(bp.x, bp.y * 1.3) / flake_scale, c.salt + 130.0);
 		float hand = smoothstep(0.7, 0.95, c.h) * (1.0 - smoothstep(1.2, 1.5, c.h));
-		float bias = 0.12 * (1.0 - smoothstep(0.0, 1.4, c.h)) + 0.04 * hand + (c.world ? 0.0 : 0.08 * (1.0 - smoothstep(0.0, 0.6, c.e)));
+		float bias = 0.07 * (1.0 - smoothstep(0.0, 1.4, c.h)) + 0.03 * hand + (c.world ? 0.0 : 0.08 * (1.0 - smoothstep(0.0, 0.6, c.e)));
 		float lim = flake_thr * W + bias;
 		float peeled = step(pn, lim);
 		float lip = (1.0 - peeled) * step(pn, lim + 0.03);

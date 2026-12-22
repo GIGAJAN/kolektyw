@@ -457,7 +457,7 @@
     "opScuff": 0.12,
     "opWinSoot": 0.08,
     "flakeScale": 6.0,
-    "flakeThr": 0.33,
+    "flakeThr": 0.2,
     "flakeDark": 0.85
    },
    "js_concrete_wall": {
@@ -667,23 +667,24 @@
     "opDust": 0.05
    },
    "js_fence": {
+    "_comment": "#616: the PO-2 panels, posts and pyramids are geometry (depot6_ground.gd); the shader adds only whole-fence wear, no slabs or brick courses of its own.",
     "fam": 2,
     "c0": "FENCE_GREY",
     "lift": 1.06,
     "cell": [
-     2.5,
-     0.5
+     60.0,
+     60.0
     ],
     "jit": [
-     0.3,
-     0.14
+     0.0,
+     0.0
     ],
-    "rowrand": 0.5,
+    "rowrand": 0.0,
     "sfAmount": 0.1,
     "sfScale": 1.2,
-    "sfJoint": 0.4,
+    "sfJoint": 0.0,
     "sfTonevar": 0.1,
-    "sfRelief": 0.75,
+    "sfRelief": 0.0,
     "sfChip": 0.2,
     "c2": "MOSS_LIGHT",
     "sfMoss": 1.4,
@@ -695,8 +696,8 @@
     "opRainStr": 0.4,
     "opDust": 0.04,
     "sfGrain": 1.5,
-    "opBrickSteps": 1.0,
-    "opBjAmp": 1.0
+    "opBrickSteps": 0.0,
+    "opBjAmp": 0.0
    },
    "js_wood": {
     "fam": 3,
@@ -739,6 +740,28 @@
     "opDust": 0.06,
     "opGrimeStr": 0.7,
     "opBigAmount": 0.12
+   },
+   "js_sleeper": {
+    "_comment": "#616: a railway sleeper is ONE creosoted timber, not boards: one cell per sleeper (each its own object and seed), grain along it, greyed top, oil and grime low.",
+    "fam": 3,
+    "c0": "WOOD_DARK",
+    "lift": 0.9,
+    "c1": "FENCE_GREY",
+    "cell": [
+     60.0,
+     60.0
+    ],
+    "jit": [
+     0.0,
+     0.0
+    ],
+    "rowrand": 0.0,
+    "sfTonevar": 0.12,
+    "sfStreak": 0.4,
+    "sfRainRust": 0.15,
+    "opDust": 0.08,
+    "opGrimeStr": 0.9,
+    "opBigAmount": 0.1
    },
    "js_steel_dark": {
     "fam": 4,
