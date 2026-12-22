@@ -117,7 +117,11 @@ GrOut gr_asphalt(vec2 sn, bool ax_x, float edge, float oilm, float salt, vec3 ba
 	// big lighter / darker stretches along the road (a wavelength of ~20 m by 9 m), grain whose crispness changes from place to place
 	float big = gr_vn(sn / vec2(20.0, 9.0) + 3.0, salt + 55.0) * 0.7 + 0.3 * gr_vn(sn / vec2(7.0, 4.0), salt + 56.0);
 	float crisp = 0.3 + 1.4 * gr_vn(sn / 8.0, salt + 57.0);
-	float tone = 1.0 + (sh - 0.5) * 0.09 + (big - 0.5) * 0.26 - 0.16 * hpx * (0.9 + 0.1 * crisp) + (gr_vn(sn * 1.3, salt + 8.0) - 0.5) * 0.06 * crisp + (slow - 0.5) * 0.05 + (gr_vn(sn * 4.3, salt + 63.0) - 0.5) * 0.07 * (0.8 + 0.2 * crisp) + (gr_vn(sn * 9.0, salt + 64.0) - 0.5) * 0.05 * (0.8 + 0.2 * crisp); // chip-seal blotches
+	// one day's paving lot after another along the road, each a shade off the last (#616); the joint between them wanders
+	float l0;
+	float l1;
+	float lot = gr_h(vec2(gr_cut(u + (gr_vn(vec2(v / 1.7, 2.5), salt + 64.0) - 0.5) * 0.8, 10.0, 0.8, salt + 65.0, l0, l1), 3.0), salt + 66.0);
+	float tone = 1.0 + (sh - 0.5) * 0.09 + (lot - 0.5) * 0.24 + (big - 0.5) * 0.36 - 0.16 * hpx * (0.9 + 0.1 * crisp) + (gr_vn(sn * 1.3, salt + 8.0) - 0.5) * 0.06 * crisp + (slow - 0.5) * 0.05 + (gr_vn(sn * 4.3, salt + 63.0) - 0.5) * 0.07 * (0.8 + 0.2 * crisp) + (gr_vn(sn * 9.0, salt + 64.0) - 0.5) * 0.05 * (0.8 + 0.2 * crisp); // chip-seal blotches
 	vec3 col = base * tone;
 	o.rough = 0.92;
 	// wheel tracks: two lines per lane, heavy in stretches, light in others, each lane its own traffic

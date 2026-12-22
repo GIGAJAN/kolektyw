@@ -208,7 +208,8 @@ void fragment() {
 	// plaster: the damp is a darker whitewash, not moss (it keeps main's light, calm tone)
 	vec3 dcol = kind == 1 ? mix(alb, pb_plain.rgb * 0.72, peel_dim) : op_damp_col.rgb;
 	alb = mix(alb, dcol, lq(gd.y * op_damp_str * W) * (0.45 + 0.55 * step(0.35, dn)));
-	alb = mix(alb, op_soot_col.rgb, lq(gd.x * op_grime_str * W));
+	alb *= 1.0 - 0.16 * gd.y; // wet masonry is darker (#616)
+	alb = mix(alb, op_soot_col.rgb, min(lq(gd.x * op_grime_str * W), 0.9));
 	alb = mix(alb, op_dust_col.rgb * 1.35, lq(gd.z * 0.55)); // pale salt line at the top of the damp
 	float oil = ch.g * op_char_str * (1.0 - smoothstep(0.1, 0.7, c.h));
 	alb = mix(alb, op_oil_col.rgb, oil * (kind == 1 ? 0.25 : 0.7) * step(0.35, op_vn(c.sp / 0.6, c.salt + 171.0)));

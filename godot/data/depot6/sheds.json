@@ -47,5 +47,13 @@
     "op_patch_chance": 0.4,
     "op_patch_str": 1.0,
     "op_char_str": 1.0
+  },
+  "fence": {
+    "_comment": "Overrides of 'shader' for the concrete fence and posts only (the garages keep the numbers above): no brick-stepped stains on concrete, more skin weathered off, soot and damp a bit stronger.",
+    "op_brick_steps": 0.0,
+    "op_bj_amp": 0.5,
+    "op_grime_h": 1.0,
+    "op_soot_str": 1.65,
+    "spall_amount": 2.2
   }
 }
