@@ -1,7 +1,8 @@
 # Joint raids (#550), a child of the Net autoload ("Net/NetRaid"; RPCs need the same path on every peer).
 # Online, nobody drives off alone:
 #   1. Departure: a player picks a raid place on the cellar map -> propose(). The HOST owns the vote, one at a time:
-#      the proposer counts as yes, everybody else answers T / N on a paper panel; all yes = everybody travels at once
+#      the proposer counts as yes, everybody else answers T / N (one line on the screen, vote_line.gd; who said what is
+#      in chalk on the cellar wall, chalk_board.gd); all yes = everybody travels at once
 #      (the same trip card and world-clock minutes as offline, travel.gd), any N, a player leaving or 30 s of silence
 #      (net.json VOTE.timeoutSeconds) = cancelled.
 #   2. During the raid each player ends alone (raid_run.gd: car, time up, caught) and is paid / punished at that moment
@@ -19,8 +20,11 @@ const GameData := preload("res://scripts/game_data.gd")
 const MenuArt := preload("res://scripts/menu_art.gd")
 const HudTape := preload("res://scripts/hud_tape.gd")
 const Travel := preload("res://scripts/travel.gd")
+const VoteLine := preload("res://scripts/vote_line.gd")
 const VOTE_LAYER := 47   # over the HUD, under the menu (50)
 const WAIT_LAYER := 49   # a full dark screen, still under the menu so Esc works
+
+signal vote_changed        # a vote began, somebody answered, or it is over (chalk_board.gd redraws)
 
 var timeout := 30.0
 var trip_fn: Callable      # (place: Dictionary) -> start the trip; default: travel.gd on the current scene
@@ -29,10 +33,11 @@ var home_fn: Callable      # () -> everybody back to the cellar; default: Places
 var raid_place := ""       # the joint raid I am part of ("" = none)
 var raid_states := {}      # id -> "inside" | "clean" | "time" | "caught" | "gone" (copy of the host's list)
 var waiting := false       # on the waiting screen: out of the raid, in no place
-var vote_open := false     # a vote panel is on screen (or would be)
+var vote_open := false     # a vote is running
 var vote_place := ""
 var vote_proposer := 0
 var vote_yes: Array = []   # ids that said yes (the proposer from the start)
+var vote_no := 0           # who said no and ended the last vote, 0 = nobody
 var last_message := ""     # the latest line shown as a note (tests read it)
 
 var _net: Node
@@ -40,9 +45,7 @@ var _vote := {}            # host only: {place, proposer, yes, left}
 var _raid := {}            # host only: {place, states}
 var _answered := false
 var _vote_left := 0.0
-var _vote_layer: CanvasLayer
-var _vote_panel: Control
-var _vote_label: Label
+var _vote_line: VoteLine
 var _wait_layer: CanvasLayer
 var _wait_label: Label
 var _wait_sheet: TextureRect
@@ -69,6 +72,9 @@ static func place_info(place_id: String) -> Dictionary:
 
 static func is_raid_place(place_id: String) -> bool:
 	return bool(place_info(place_id).get("raid", false))
+
+static func place_name(place_id: String) -> String:
+	return String(place_info(place_id).get("name", place_id))
 
 func _name_of(id: int) -> String:
 	return String(_net.players[id]["name"]) if _net.players.has(id) else "?"
@@ -129,10 +135,11 @@ func _vote_start(place_id: String, proposer: int, seconds: float) -> void:
 	vote_place = place_id
 	vote_proposer = proposer
 	vote_yes = [proposer]
+	vote_no = 0
 	_vote_left = seconds
 	_answered = proposer == _net.my_id()   # the proposer already said yes by asking
-	_build_vote_panel()
 	_refresh_vote()
+	vote_changed.emit()
 
 ## My own answer to the open vote (T = true, N = false).
 func answer(yes: bool) -> void:
@@ -154,7 +161,7 @@ func _server_answer(id: int, yes: bool) -> void:
 	if _vote.is_empty() or not _net.players.has(id) or (_vote["yes"] as Array).has(id):
 		return
 	if not yes:
-		_vote_end.rpc("voteSaidNo", _name_of(id))
+		_vote_end.rpc("voteSaidNo", _name_of(id), id)
 		_vote = {}
 		return
 	(_vote["yes"] as Array).append(id)
@@ -165,6 +172,7 @@ func _server_answer(id: int, yes: bool) -> void:
 func _vote_sync(yes: Array) -> void:
 	vote_yes = yes.duplicate()
 	_refresh_vote()
+	vote_changed.emit()
 
 # Everybody in the room has said yes: go, all together.
 func _check_vote() -> void:
@@ -190,15 +198,19 @@ func _go(place_id: String, states: Dictionary) -> void:
 	trip_fn.call(place_info(place_id))
 
 @rpc("authority", "call_local", "reliable")
-func _vote_end(key: String, arg: String) -> void:
+func _vote_end(key: String, arg: String, said_no := 0) -> void:
+	vote_no = said_no
 	_close_vote()
 	_note(key, arg)
 
 func _close_vote() -> void:
+	if not vote_open:
+		return
 	vote_open = false
-	if _vote_layer != null:
-		_vote_layer.queue_free()
-		_vote_layer = null
+	if _vote_line != null:
+		_vote_line.queue_free()
+		_vote_line = null
+	vote_changed.emit()
 
 func _on_player_left(id: int) -> void:
 	if not _net.is_host:
@@ -325,7 +337,7 @@ func _default_home() -> void:
 	if places != null:
 		places.go_home()
 
-# ---- looks: the vote panel and the waiting screen ----
+# ---- looks: the vote line and the waiting screen ----
 
 func _font() -> Font:
 	return HudTape.marker_font()   # the game's own font
@@ -340,23 +352,25 @@ func _label(parent: Control, text: String, size: int, ink: Color) -> Label:
 	parent.add_child(l)
 	return l
 
-# A torn sheet of paper (menu_art.gd) with the question on it, pinned top left under the room badge.
-func _build_vote_panel() -> void:
-	if _vote_layer != null:
-		_vote_layer.queue_free()
-	_vote_layer = CanvasLayer.new()
-	_vote_layer.layer = VOTE_LAYER
-	add_child(_vote_layer)
-	_vote_panel = TextureRect.new()
-	_vote_panel.position = Vector2(24, 56)
-	_vote_panel.rotation = deg_to_rad(-1.2)
-	_vote_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vote_layer.add_child(_vote_panel)
-	var box := VBoxContainer.new()
-	box.position = Vector2(34, 26)
-	box.add_theme_constant_override("separation", 4)
-	_vote_panel.add_child(box)
-	_vote_label = _label(box, "", 20, Palette.PANEL_DARK)
+## Who is in the vote and what he said so far: "yes", "no" or "".
+func vote_rows() -> Array:
+	var out := []
+	for id in _net.players:
+		out.append({"name": _name_of(id), "answer": "yes" if vote_yes.has(id) else ("no" if id == vote_no else "")})
+	return out
+
+func _refresh_vote() -> void:
+	if not vote_open:
+		return
+	if _vote_line == null:
+		_vote_line = VoteLine.new()
+		_vote_line.layer = VOTE_LAYER
+		add_child(_vote_line)
+	var w: Dictionary = GameData.load_data("chalk_board")["WORDS"]
+	var line := String(w["answered"] if _answered else w["keys"]) % maxi(0, ceili(_vote_left))
+	if get_tree().get_first_node_in_group("chalk_board") == null:   # no wall to read it from
+		line = "%s %s   %s" % [w["ask"], String(w["place"]) % place_name(vote_place), line]
+	_vote_line.say(line)
 
 # The sheet is cut to the text: its torn texture is made for the label's size (rounded up so the cache stays small).
 func _fit(sheet: TextureRect, label: Label, size_px: int, pad: Vector2, rnd_seed: int) -> void:
@@ -368,19 +382,6 @@ func _fit(sheet: TextureRect, label: Label, size_px: int, pad: Vector2, rnd_seed
 	sheet.texture = tex
 	sheet.size = tex.get_size()
 	sheet.pivot_offset = tex.get_size() * 0.5
-
-func _refresh_vote() -> void:
-	if _vote_label == null or not vote_open:
-		return
-	var info := place_info(vote_place)
-	var lines: Array[String] = []
-	lines.append(_net.text("voteAsk") % [_name_of(vote_proposer), String(info.get("name", vote_place))])
-	lines.append(_net.text("voteWaiting") if _answered else _net.text("voteQuestion") + "   " + _net.text("voteKeys"))
-	for id in _net.players:
-		lines.append("  %s: %s" % [_name_of(id), _net.text("voteYes") if vote_yes.has(id) else _net.text("voteMaybe")])
-	lines.append(_net.text("voteSeconds") % maxi(0, ceili(_vote_left)))
-	_vote_label.text = "\n".join(lines)
-	_fit(_vote_panel as TextureRect, _vote_label, 20, Vector2(34, 26), 77)
 
 func _enter_waiting(remaining: float) -> void:
 	waiting = true
