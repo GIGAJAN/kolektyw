@@ -43,7 +43,7 @@
     "shade_in": {"pic": "gallery_paper", "rust": 0.6, "dirt": 0.3}
   },
   "paintByColour": {"STEEL_DARK": "rolling_steel", "OXIDE_RED": "rolling_red", "LOCO_GREEN": "rolling_green", "RUST": "props_tank", "PLASTER": "gallery_cabinet"},
-  "paintByKind": {"drum": ["rolling_steel", "props_tank", "rolling_green"], "bench": ["props_brown", "rolling_steel"], "jack": ["gallery_cabinet", "props_tank", "rolling_green"], "trolley": ["gallery_cabinet", "rolling_green"], "compressor": ["gallery_cabinet"], "sandbox": ["rolling_red", "props_tank"], "trestle": ["props_brown", "rolling_steel"], "cart": ["rolling_steel", "props_brown"], "bottle": ["rolling_green"]},
+  "paintByKind": {"drum": ["rolling_steel", "props_tank", "rolling_green"], "bench": ["props_brown", "rolling_steel"], "jack": ["gallery_cabinet", "props_tank", "rolling_steel"], "trolley": ["gallery_cabinet", "rolling_green"], "compressor": ["gallery_cabinet"], "sandbox": ["rolling_red", "props_tank"], "trestle": ["props_brown", "rolling_steel"], "cart": ["rolling_steel", "props_brown"], "bottle": ["rolling_green"]},
   "kinds": {
     "drum": {"side": "drum_side", "lid": "drum_lid", "hoop": "drum_hoop"},
     "bench": {"frame": "bench_frame", "frameTop": "steel", "worktopSide": "wood", "top": "bench_top", "lowShelf": "wood", "vice": "steel_dark", "crate": "crate"},
