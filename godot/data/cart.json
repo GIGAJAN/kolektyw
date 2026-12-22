@@ -17,6 +17,8 @@
     "netPosesPerSecond": 10,
     "guardSeesM": 8,
     "guardSeesDeg": 60,
+    "caughtAfterPushS": 10,
+    "_caughtAfterPushS": "A cuffed player loses the cart's load if he is pushing it or was the last to push it at most this many seconds ago (#965); a friend as a guest too.",
     "_guardSees": "A loaded cart left standing: a guard walks over to look when it is this near (metres from his eyes), this far off where he looks (degrees, 60 = the edge of decent human sight) and nothing solid is between. No light needed: a big dark shape at 8 m."
   },
   "NOISE": {
