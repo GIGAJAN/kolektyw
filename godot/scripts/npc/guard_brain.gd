@@ -28,7 +28,9 @@
 # MULTIPLAYER: only the host thinks. is_authority() = single-player or multiplayer.is_server(); on a client the brain does nothing
 # and the GuardPatrol is not driven either (Depot6Guards sets that). No networking code here.
 # A guest is sensed through a stand-in (#911, group STAND_IN_GROUP, kept by net_guards.gd): the same numbers and maths as the
-# local player. He stays with the one he started on. A stand-in is not cuffed, no dog is let go at it, no eye tick (yet).
+# local player. He stays with the one he started on. No dog is let go at it, no eye tick (yet). Caught (#912): the host plays
+# the same scene's clock against it (guard walks up, cuff pose, "Spadaj.", peace for that guest only) and the guest's own
+# machine does the real thing (net_guards.gd): scene, bag, cuffs. Nothing of the host's is touched.
 # Test: test/guard_brain_test.gd drives tick(dt, players) by hand. Numbers: data/guard_brain.json (BRAIN), data/stealth.json.
 class_name GuardBrain
 extends Node
@@ -98,7 +100,7 @@ var smashed_on_me := Vector3.INF   # where the last bottle broke on him (set by 
 var _stagger_wait := 0.0       # seconds until a bottle can stagger him again
 var _thrown_from := Vector3.ZERO   # where the one who staggered him stood when he threw
 var _odd_seen := Vector3.INF      # where the last abandoned cart he went to look at stood
-var _at_guest := false            # in a chase he has reached a stand-in and stands by him
+var _cuff_is_guest := false       # the one being cuffed is a stand-in (kept: it may be gone before the scene ends)
 
 ## Gives `g` a brain (a child node named "Brain"). Call after g is in the tree.
 static func attach(g: GuardPatrol) -> GuardBrain:
@@ -180,7 +182,10 @@ func tick(dt: float, players: Array) -> void:
 			_act_stagger()
 		"caught":
 			if _cuff != null:
-				_cuff.advance(dt)
+				if _cuff_is_guest and not _guest_still_there():
+					_drop_cuff()
+				else:
+					_cuff.advance(dt)
 	_update_label(dt)
 	if _say_left > 0.0:
 		_say_left -= dt
@@ -536,7 +541,6 @@ func _enter_chase(p: Node3D) -> void:
 	set_state("chase")
 	_target = p
 	_about = p
-	_at_guest = false
 	spot = 0.0
 	hear = 0.0
 	_chase_t = 0.0
@@ -561,22 +565,7 @@ func _act_chase(dt: float) -> void:
 		guard.model.look_at_point(_look_point)
 	# Arm's reach, a clear line, same floor: got you.
 	var d := _target.global_position - guard.global_position
-	if _is_stand_in(_target):
-		# A friend cannot be cuffed yet (#911): he runs up, stands by him, and no dog is let go.
-		# Braking starts early enough to end at arm's reach (a runner does not stop dead); the slack: no run-stop flicker.
-		var braking := Vector2(guard.velocity.x, guard.velocity.z).length_squared() / (2.0 * float(guard.tuning.get("accel", 4.0)))
-		var reach := float(cfg["catchDistance"]) + braking + (0.3 if _at_guest else 0.0)
-		if _chase_seen and Vector2(d.x, d.z).length() <= reach and absf(d.y) < 1.5:
-			if not _at_guest:
-				_at_guest = true
-				guard.stop()
-			_chase_t -= dt   # standing is not running: chaseMaxTime waits
-			_turn_toward_point(_target.global_position, dt)
-			return
-		if _at_guest:
-			_at_guest = false
-			_repath_t = 0.0
-	elif _chase_seen and Vector2(d.x, d.z).length() <= float(cfg["catchDistance"]) and absf(d.y) < 1.5:
+	if _chase_seen and Vector2(d.x, d.z).length() <= float(cfg["catchDistance"]) and absf(d.y) < 1.5:
 		_catch(_target)
 		return
 	_seen_run = _seen_run + dt if _chase_seen and not _is_stand_in(_target) else 0.0
@@ -695,15 +684,21 @@ func _catch(p: Node3D) -> void:
 	guard.model.play("cuff")
 	caught.emit(p)
 	_cuff_player = p
+	_cuff_is_guest = _is_stand_in(p)
 	# The cuffing scene (#241) runs first; the bag is taken when it is over (see _on_cuffed).
-	_cuff = CuffScene.start(guard, p, self)
+	_cuff = CuffScene.start(guard, p, self, _cuff_is_guest)
 	_cuff.finished.connect(_on_cuffed)
+	if _cuff_is_guest:
+		# A friend's figure is no body to him: without this a runner brakes straight through the guest (#912).
+		guard.velocity = Vector3.ZERO
+		if p.has_method("caught_by"):
+			p.call("caught_by", guard)   # his machine plays it on him
 
 # The raid goes on: bag taken, cuffs on, "Spadaj." and he walks back to his beat.
 func _on_cuffed() -> void:
 	var p: Node3D = _cuff_player if is_instance_valid(_cuff_player) else null
 	var raid := _find_raid()
-	if raid != null and raid.has_method("cuffed"):
+	if raid != null and raid.has_method("cuffed") and not _cuff_is_guest:   # a guest's bag is taken on his machine
 		raid.call("cuffed", p)
 	if p != null:
 		grant_peace(get_tree(), p, float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["peaceSeconds"]))
@@ -712,6 +707,16 @@ func _on_cuffed() -> void:
 		_cuff = null
 	_cuff_player = null
 	_say_line()
+	_go_back(false)
+
+# A guest who left the room or the raid (silent) mid-scene: nobody to cuff.
+func _guest_still_there() -> bool:
+	return is_instance_valid(_cuff_player) and bool(_cuff_player.call("is_sensed"))
+
+func _drop_cuff() -> void:
+	_cuff.release()
+	_cuff = null
+	_cuff_player = null
 	_go_back(false)
 
 # ---- peace (#241) -------------------------------------------------------------------------------------------
@@ -750,25 +755,31 @@ func _tick_peace(dt: float) -> void:
 		if float(peace[id]) <= 0.0:
 			peace.erase(id)
 
-# A short bubble over his head, heard only close up, hidden by walls (moodboard, Raid HUD).
 func _say_line() -> void:
+	_say = speech_bubble(guard)
+	_say_left = float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]["seconds"])
+
+## A short bubble over his head, heard only close up, hidden by walls (moodboard, Raid HUD). Shown; the caller hides it.
+## Static: a guest's copy of a guard has no brain and says it too (net_guards.gd).
+static func speech_bubble(g: GuardPatrol) -> Label3D:
 	var c: Dictionary = (GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]
-	if _say == null:
-		_say = Label3D.new()
-		_say.name = "Says"
-		_say.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_say.font = HudTape.marker_font()
-		_say.font_size = 40
-		_say.outline_size = 14
-		_say.pixel_size = 0.003
-		_say.modulate = Palette.TEXT_PAPER
-		_say.outline_modulate = Palette.PANEL_DARK
-		_say.position = Vector3(0.0, 2.05, 0.0)
-		_say.visibility_range_end = float(c["range"])
-		guard.add_child(_say)
-	_say.text = String(c["text"])
-	_say.visible = true
-	_say_left = float(c["seconds"])
+	var say := g.get_node_or_null("Says") as Label3D
+	if say == null:
+		say = Label3D.new()
+		say.name = "Says"
+		say.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		say.font = HudTape.marker_font()
+		say.font_size = 40
+		say.outline_size = 14
+		say.pixel_size = 0.0045
+		say.modulate = Palette.TEXT_PAPER
+		say.outline_modulate = Palette.PANEL_DARK
+		say.position = Vector3(0.0, 2.05, 0.0)
+		say.visibility_range_end = float(c["range"])
+		g.add_child(say)
+	say.text = String(c["text"])
+	say.visible = true
+	return say
 
 func _find_raid() -> Node:
 	if _raid != null and is_instance_valid(_raid):

@@ -4,7 +4,10 @@
 # has turned `turnDegrees` since the last batch sends the next at once (a dog spins 40 degrees between two ordinary ones). A change
 # of brain or dog state (stagger, dog let go, called back) is also sent at once as a reliable message. A guest's guards and dogs
 # have no brain: they slide from where they are to the newest sample, take its heading, and pose through the brains' model calls.
-# Offline, or outside a joint raid, nothing is sent or applied. Not shared yet: sounds, catching a guest, the dog (#912-#914).
+# Offline, or outside a joint raid, nothing is sent or applied. Not shared yet: sounds, the dog at a guest (#913-#914).
+# A guest caught (#912): the host's brain tells him (reliable), and his machine runs the cuffing scene on its own player
+# against its copy of that guard, then takes its own bag and puts on the cuffs, as for a lone player (RaidRun.cuffed). While
+# the scene runs, the copy is the scene's, not the host's samples.
 # The other way (#911): a guest tells the host how visible, loud and lit he is (net.json "GUEST_SENSE"; the host takes his word
 # for it), and the host keeps a StandIn per guest beside his figure, which the guards' brains sense like the local player.
 # A guest silent for `staleSeconds` is not sensed.
@@ -43,6 +46,9 @@ var _sense_per_second := 10.0
 var _stale := 1.0
 var _sense_acc := 0.0
 var _peak := 0.0         # guest: the loudest since the last send, so a short bump is not lost between two
+var _scene: CuffScene    # guest: a guard is cuffing me
+var _says: Label3D       # guest: his "Spadaj.", and how long it still shows
+var _says_left := 0.0
 
 # One copy on its way from where it was to the newest sample, over one send interval.
 class Slide:
@@ -70,12 +76,17 @@ class StandIn extends Node3D:
 	var age := INF                  # seconds since his last word
 	var stale := 1.0
 	var placed := false             # his figure has told us where he is
+	var on_catch := Callable()      # takes the guard who caught him
 
 	func is_sensed() -> bool:
 		return placed and age <= stale
 
 	func head_world_position() -> Vector3:
 		return global_position + head
+
+	func caught_by(g: Node3D) -> void:
+		if on_catch.is_valid():
+			on_catch.call(g)
 
 func setup(net: Node) -> void:
 	_net = net
@@ -106,10 +117,13 @@ func arrived(guards: Node) -> void:
 	_yaws.clear()
 	_seen.clear()
 	_slides.clear()
+	_scene = null   # it went with its place
+	_says_left = 0.0
 	for s: StandIn in stand_ins.values():   # what he said in the last raid does not count in this one
 		s.age = INF
 
 func _physics_process(dt: float) -> void:
+	_tick_cuffed(dt)
 	if _here == null or not is_instance_valid(_here) or not _here.is_inside_tree():
 		return
 	if _net.is_host:
@@ -238,16 +252,17 @@ func _apply(data: PackedByteArray) -> void:
 			continue
 		_seen[i] = seq
 		var g: GuardPatrol = _here.guards[i]
-		_move(g, pos, yaw)
 		g.set_meta("brain_state", BRAIN_STATES[brain])
-		g.model.play(GuardPose.STATE_WEIGHTS.keys()[pose])
-		g.model.speed_scale = speed
-		if g.model.is_torch_on() != bool(flags & TORCH):
-			g.model.set_torch(bool(flags & TORCH))
-		if flags & LOOKS:
-			g.model.look_at_point(look)
-		else:
-			g.model.clear_look()
+		if _scene == null or not is_instance_valid(_scene) or _scene.guard != g:   # cuffing me: the scene drives him
+			_move(g, pos, yaw)
+			g.model.play(GuardPose.STATE_WEIGHTS.keys()[pose])
+			g.model.speed_scale = speed
+			if g.model.is_torch_on() != bool(flags & TORCH):
+				g.model.set_torch(bool(flags & TORCH))
+			if flags & LOOKS:
+				g.model.look_at_point(look)
+			else:
+				g.model.clear_look()
 		if not dog_rec.is_empty():
 			var dog := g.get_node_or_null("Dog") as DogBrain
 			if dog == null:
@@ -284,7 +299,7 @@ func _in_raid() -> bool:
 func _guest_tick(dt: float) -> void:
 	if not _in_raid():
 		return
-	var player := (player_fn.call() if player_fn.is_valid() else get_tree().get_first_node_in_group("player")) as Node3D
+	var player := _my_player()
 	var st: Object = player.get("stealth") if player != null else null
 	if st == null:
 		return
@@ -306,6 +321,69 @@ func _guest_tick(dt: float) -> void:
 	sense_bytes += b.data_array.size()
 	sense_count += 1
 	_senses.rpc_id(1, b.data_array)
+
+func _my_player() -> Node3D:
+	return (player_fn.call() if player_fn.is_valid() else get_tree().get_first_node_in_group("player")) as Node3D
+
+# ---- cuffed (#912) ----
+
+# Host: a brain has caught this guest's stand-in.
+func _tell_caught(g: Node3D, id: int) -> void:
+	var i: int = _here.guards.find(g) if _here != null and is_instance_valid(_here) else -1
+	if i >= 0 and _net.players.has(id):
+		_caught.rpc_id(id, i, g.global_position, g.rotation.y)
+
+@rpc("authority", "call_remote", "reliable")
+func _caught(i: int, pos: Vector3, yaw: float) -> void:
+	if not _in_raid() or _scene != null or i < 0 or i >= _here.guards.size():
+		return
+	var player := _my_player()
+	var raid := _find_raid()
+	if player == null or raid == null or bool(raid.get("_leaving")):
+		return   # on my way out already (knocked out, dawn)
+	var g: GuardPatrol = _here.guards[i]
+	var s: Slide = _slides.get(g.get_instance_id())
+	if s != null:
+		s.t = 1.0
+	g.global_position = pos
+	g.rotation.y = yaw
+	g.reset_physics_interpolation()
+	g.model.speed_scale = 1.0
+	_scene = CuffScene.start(g, player, _here)
+	_scene.finished.connect(_on_cuffed)
+
+func _tick_cuffed(dt: float) -> void:
+	if _says_left > 0.0:
+		_says_left -= dt
+		if is_instance_valid(_says):
+			_says.visible = _says_left > 0.0
+	if _scene == null or not is_instance_valid(_scene):
+		_scene = null
+		return
+	if _net.raid != null and _net.raid.waiting:   # my raid ended mid-scene: the waiting screen holds me now
+		_scene.player = null
+		_scene.queue_free()
+		_scene = null
+	elif _scene.can_process():
+		_scene.advance(dt)
+
+# The same as for a lone player: RaidRun takes MY bag and puts the cuffs on MY player.
+func _on_cuffed() -> void:
+	var raid := _find_raid()
+	if raid != null:
+		raid.call("cuffed", _scene.player if is_instance_valid(_scene.player) else null)
+	_says = GuardBrain.speech_bubble(_scene.guard)
+	_says_left = float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]["seconds"])
+	_scene.release()
+	_scene = null
+
+func _find_raid() -> Node:
+	var n: Node = _here
+	while n != null and not n.has_node("RaidRun"):
+		n = n.get_parent()
+	return null if n == null else n.get_node("RaidRun")
+
+# ---- what the guards are told (#911) ----
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _senses(data: PackedByteArray) -> void:
@@ -335,6 +413,7 @@ func _stand_in(id: int) -> StandIn:
 		var s := StandIn.new()
 		s.name = "StandIn%d" % id
 		s.stale = _stale
+		s.on_catch = _tell_caught.bind(id)
 		s.add_to_group(GuardBrain.STAND_IN_GROUP)
 		add_child(s)
 		stand_ins[id] = s
@@ -356,6 +435,7 @@ func _tick_stand_ins(dt: float) -> void:
 
 func _drop_stand_in(id: int) -> void:
 	if stand_ins.has(id):
+		(stand_ins[id] as StandIn).placed = false   # unsensed at once, not after the frame
 		(stand_ins[id] as Node).queue_free()
 		stand_ins.erase(id)
 

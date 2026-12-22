@@ -449,8 +449,12 @@ Only the host's guards think. They sense the guest by the same eye and ear rules
 - The guest's own computer says how visible, loud and lit he is, 10 times a second (`godot/data/net.json`, `GUEST_SENSE`);
   the host takes its word. Silent for 1 s: the guest is unseen and unheard, and the guard loses him as usual.
 - A guard stays with the one he started on: in a chase he never switches to a nearer player until he has lost the first.
-- **Not yet:** he cannot cuff the guest (he runs up and stands by him), the dog is not let go at him and does not smell him,
-  and the guest's HUD bars have no tick for the guard's threshold.
+- **Catching the guest (#912):** the same as alone. The guest sees the cuffing scene, his own bag goes to the crate on his
+  own game, he wears the cuffs and stays in the raid; the host sees the guard walk up, cuff and say "Spadaj.". The host's
+  bag, health and cuffs are untouched. The 30 s of peace is for the caught player only: the guard may still chase the other.
+  As alone, the cuffs themselves give no protection once the 30 s are over. A guest who leaves mid-scene: the guard walks off.
+- **Not yet:** the dog is not let go at the guest and does not smell him, and the guest's HUD bars have no tick for the
+  guard's threshold.
 
 ## Still to decide
 
