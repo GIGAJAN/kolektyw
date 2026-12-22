@@ -5,7 +5,6 @@
 extends SceneTree
 
 const TravelScript := preload("res://scripts/travel.gd")
-const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
 const PickupItem := preload("res://scripts/pickup_item.gd")
 const GameData := preload("res://scripts/game_data.gd")
 
@@ -27,18 +26,7 @@ func _run() -> void:
 	for trip in [["building", "testBuilding"], ["depot", "depot"]]:
 		var pin: String = trip[0]
 		var want: String = trip[1]
-		var info := {}
-		for p in GameData.load_data("travel_places")["places"]:
-			if String(p["id"]) == pin:
-				info = p
-		var from := current_scene
-		TravelScript.go(from, info, 0.01, 0.01)
-		for i in 3000:
-			await process_frame
-			if current_scene != null and current_scene != from:
-				break
-		await _frames(5)
-		if current_scene == null or current_scene.scene_file_path.get_file().get_basename() != String(info["scene"]):
+		if not await _trip(pin):
 			return _fail("trip to %s did not arrive" % pin)
 		if not gs.bag_add("medal"):
 			return _fail("medal did not fit")
@@ -50,18 +38,43 @@ func _run() -> void:
 		if drops.get("cellar", []).size() != 0 or drops.get(want, []).size() != 1:
 			return _fail("drop on the %s trip saved as %s (Places.current = %s)" % [pin, drops.keys(), places.current])
 		var uid := String(drops[want][0]["uid"])
-		var copies := 0
-		for sp in current_scene.find_children("*", "Node3D", true, false):
-			if sp.get_script() == PickupItem and sp.spot_id == uid:
-				copies += 1
-		if copies != 1:
-			return _fail("%d copies of the dropped medal on the floor in %s" % [copies, want])
-		print("OK: %s trip: medal saved in '%s', one copy on the floor" % [pin, want])
+		if _copies(uid) != 1:
+			return _fail("%d copies of the dropped medal on the floor in %s" % [_copies(uid), want])
+		# Home and back again: still saved once and lying there once (depot6 has two floor-item lists).
+		await places.go("cellar", "", false)
+		await _frames(5)
+		if not await _trip(pin):
+			return _fail("second trip to %s did not arrive" % pin)
+		if (gs.state["dropped"] as Dictionary).get(want, []).size() != 1 or _copies(uid) != 1:
+			return _fail("after returning to %s: saved %d, on the floor %d" % [want, gs.state["dropped"][want].size(), _copies(uid)])
+		print("OK: %s trip: medal saved in '%s', one copy on the floor, still one after returning" % [pin, want])
 		gs.reset_state()
 
 	DirAccess.remove_absolute("user://save.json")
 	print("BAG_TRAVEL OK")
 	quit(0)
+
+# Travel the way the cellar map does; true once the pin's scene is up.
+func _trip(pin: String) -> bool:
+	var info := {}
+	for p in GameData.load_data("travel_places")["places"]:
+		if String(p["id"]) == pin:
+			info = p
+	var from := current_scene
+	TravelScript.go(from, info, 0.01, 0.01)
+	for i in 3000:
+		await process_frame
+		if current_scene != null and current_scene != from:
+			break
+	await _frames(5)
+	return current_scene != null and current_scene.scene_file_path.get_file().get_basename() == String(info["scene"])
+
+func _copies(uid: String) -> int:
+	var n := 0
+	for c in current_scene.find_children("*", "Node3D", true, false):
+		if c.get_script() == PickupItem and c.spot_id == uid:
+			n += 1
+	return n
 
 func _frames(n: int) -> void:
 	for i in n:
