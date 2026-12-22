@@ -14,16 +14,23 @@ const TEXTURE := "res://props/fp_arms/arms_grimy.png"
 const TORCH_SCENE := preload("res://scenes/torch.tscn")
 const ThrowHand := preload("res://scripts/fp_throw_hand.gd")
 const PoseScript := preload("res://scripts/fp_arms_pose.gd")
+const Sleeve := preload("res://scripts/fp_sleeve.gd")
 const SackItems := preload("res://scripts/bag_sack_items.gd")
 const Rag := preload("res://scripts/fp_rag.gd")
 const MEDICINE_AT := Vector3(-0.07, -0.13, -0.36)  # in view: lower middle, a little left of the torch hand
 const TORCH_CLIP := "guard_idle"
 const TORCH_TIME := 1.0           # seconds into the clip: the fist we freeze
 const PUSH_CLIP := "push_L"
-# The torch must point forward (a little down): the frozen arm is turned about the shoulder until the lens axis, in view space, is this.
-const TORCH_AIM := Vector3(0.0, -0.10, -1.0)
-# Where the camera bone sits relative to our eyes: the pack was made for a wide lens with the arms low; we move the whole rig a little
-# toward the bottom right so the torch fist ends up in the corner. Tuned on screenshots.
+# The torch hand in view (x right, y up, -z ahead, metres from the eyes): where the middle of the fist is, where the lens points, and from
+# which side the forearm comes in. The frozen arm is turned and moved to it as one piece, about half a metre out like a real stretched arm.
+const FIST := Vector3(0.215, -0.306, -0.47)
+const TORCH_AIM := Vector3(-0.22, -0.08, -1.0)
+const FOREARM_FROM := Vector3(1.0, -0.8, 0.0)
+# The beam lights the hand a little by what it throws back: a weak lamp of the hands' own above the wrist, on with the torch.
+const SPILL_AT := Vector3(-0.02, 0.17, 0.0)      # from the fist, in view
+const SPILL_ENERGY := 0.2
+const SPILL_RANGE := 0.4
+# Where the camera bone sits relative to our eyes, for the whole rig (the left arm that pushes doors).
 const OFFSET := Vector3(-0.07, -0.17, -0.12)
 const SLIDE_DOWN := 0.35
 const SLIDE_SECONDS := 0.2
@@ -55,6 +62,7 @@ var _pull := 0.0
 var _walk_phase := 0.0
 var _time := 0.0
 var _health: Node = null                   # the player's: hurt arms tremble (#766)
+var _spill: OmniLight3D
 var _beam: Node3D = null                  # the player's torch light trembles with the hand
 var _shake_amp := 0.0                     # degrees, eased
 var _shake_t := 0.0
@@ -75,10 +83,13 @@ func _ready() -> void:
 	# Our texture on the pack's UVs.
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = load(TEXTURE) as Texture2D
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS   # hard pixels, like the rest of the world
 	mat.roughness = 1.0
+	mat.metallic_specular = 0.0
 	for mi in _model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat
+	for side: String in ["R", "L"]:
+		Sleeve.new().build(_skel, side, mat, HANDS_LAYER)
 	_throw_hand = ThrowHand.new()
 	add_child(_throw_hand)
 	_throw_hand.build(MODEL, mat, HANDS_LAYER)
@@ -104,6 +115,15 @@ func _ready() -> void:
 	_torch = TORCH_SCENE.instantiate() as Node3D
 	_torch.visible = false
 	add_child(_torch)
+	_spill = OmniLight3D.new()
+	_spill.light_color = Palette.TORCH_BULB
+	_spill.light_energy = SPILL_ENERGY
+	_spill.omni_range = SPILL_RANGE
+	_spill.light_specular = 0.0
+	_spill.light_cull_mask = HANDS_LAYER   # nothing in the world, only what you hold and your hands
+	_spill.layers = HANDS_LAYER
+	_spill.position = FIST + SPILL_AT
+	add_child(_spill)
 	_ap.play(TORCH_CLIP)
 	_ap.seek(TORCH_TIME, true)
 	_ap.pause()
@@ -173,6 +193,7 @@ func _process(delta: float) -> void:
 			_ap.play(TORCH_CLIP)
 			_ap.seek(TORCH_TIME, true)
 			_ap.pause()
+	_spill.light_energy = SPILL_ENERGY * (1.0 - _slide)
 	if _medicine != null and _medicine_id == "splint":  # long slats: held along the leg, worked a little as the rag is tied
 		var tie := sin(_time * 4.0) * 0.012
 		_medicine.transform = Transform3D(Basis(Vector3.RIGHT, 0.45) * Basis(Vector3.UP, 1.15) * Basis(Vector3.RIGHT, tie * 6.0), MEDICINE_AT + Vector3(0.02, tie - 0.03, -0.06))
@@ -384,52 +405,19 @@ func _capture() -> void:
 	var radius := minf(float(fit[2]) - 0.002, 0.03)
 	var rb := Basis(Vector3.UP, PI)
 	var want := (rb.inverse() * TORCH_AIM.normalized()).normalized()
-	# Roll the forearm about its own axis (pronation / supination, the arm stays attached and natural) until, with the torch pointing
-	# forward, the THUMB lies on top of the barrel and the fingers go under it (like the reference photo of a hammer-fist torch grip).
-	var forearm := _skel.find_bone("forearm.R")
-	var twist_axis := _skel.get_bone_rest(_hand_bone).origin.normalized()
-	var pivot0: Vector3 = _skel.get_bone_global_pose(_skel.find_bone("upper_arm.R")).origin
-	_apply_snapshot(snap)
-	var hand0 := _skel.get_bone_global_pose(_hand_bone)
-	var best_phi := 0.0
-	var best_score := -1e9
-	for step in range(-15, 16):
-		var phi := step * 10.0
-		var snap_t := snap.duplicate(true)
-		snap_t[forearm] = [snap[forearm][0], (snap[forearm][1] as Quaternion) * Quaternion(twist_axis, deg_to_rad(phi)), snap[forearm][2]]
-		_apply_snapshot(snap_t)
-		var tt := _skel.get_bone_global_pose(_hand_bone) * hand0.affine_inverse()
-		var d1 := (tt.basis * d).normalized()
-		var qq := Quaternion(d1, want)
-		var turn_t := Transform3D(Basis(qq), pivot0 - Basis(qq) * pivot0)
-		var cc := turn_t * (tt * c)
-		var dd := qq * d1
-		var thumb_p_unused := turn_t * _skel.get_bone_global_pose(_skel.find_bone("thumb.03.R")).origin - cc
-		var mid_p := turn_t * _skel.get_bone_global_pose(_skel.find_bone("f_middle.03.R")).origin - cc
-		var idx_p := turn_t * _skel.get_bone_global_pose(_skel.find_bone("f_index.01.R")).origin - cc
-		mid_p -= dd * mid_p.dot(dd)
-		idx_p -= dd * idx_p.dot(dd)
-		# The model stays upright (+Y up, and its +X is the VIEW's left): fingertips under the barrel, knuckles to the right of it,
-		# a small preference for less twist. (The thumb is placed on top afterwards, by bone rotations.)
-		var score := -mid_p.normalized().y - 0.5 * idx_p.normalized().x - 0.3 * absf(phi) / 150.0
-		if score > best_score:
-			best_score = score
-			best_phi = phi
-	snap[forearm] = [snap[forearm][0], (snap[forearm][1] as Quaternion) * Quaternion(twist_axis, deg_to_rad(best_phi)), snap[forearm][2]]
-	_apply_snapshot(snap)
-	var roll_t := _skel.get_bone_global_pose(_hand_bone) * hand0.affine_inverse()
-	c = roll_t * c
-	d = (roll_t.basis * d).normalized()
-	_log(["FIT forearm rolled by ", best_phi, " degrees (thumb up, fingers under)"])
-	# Turn the whole arm about the shoulder joint (off screen) by the shortest rotation that makes the axis point where we want.
+	# Turn the whole arm (rigid, from the shoulder, which is off screen): the lens along TORCH_AIM, then round the torch until the forearm
+	# comes from FOREARM_FROM, and move it so that the fist is at FIST. The model itself stays: the push clip uses its other arm.
+	var fore: Vector3 = (P.call("forearm.R") - P.call("hand.R")).normalized()
 	var q := Quaternion(d, want)
-	var upper := _skel.find_bone("upper_arm.R")
-	var pivot: Vector3 = _skel.get_bone_global_pose(upper).origin
-	var upper_g := _skel.get_bone_global_pose(upper).basis.orthonormalized()
-	var parent_g := _skel.get_bone_global_pose(_skel.get_bone_parent(upper)).basis.orthonormalized()
-	snap[upper] = [snap[upper][0], (parent_g.inverse() * Basis(q) * upper_g).get_rotation_quaternion(), snap[upper][2]]
+	var from := rb.inverse() * FOREARM_FROM
+	q = Quaternion(want, (q * fore).slide(want).signed_angle_to(from.slide(want), want)) * q
+	_log(["FIT forearm to torch ", snappedf(rad_to_deg(fore.angle_to(-d)), 1.0), " degrees; the forearm comes from ", (rb * (q * fore)).snappedf(0.01)])
+	var cam := _skel.get_bone_global_pose(_cam_bone).origin
+	var turn := Transform3D(Basis(q), cam + rb.inverse() * (FIST - OFFSET) - q * c)
+	var top := _skel.find_bone("shoulder.R")
+	var local := _skel.get_bone_global_pose(_skel.get_bone_parent(top)).affine_inverse() * turn * _skel.get_bone_global_pose(top)
+	snap[top] = [local.origin, local.basis.get_rotation_quaternion(), snap[top][2]]
 	_pose.set("snapshot", snap)
-	var turn := Transform3D(Basis(q), pivot - Basis(q) * pivot)
 	var hand_g := turn * _skel.get_bone_global_pose(_hand_bone)
 	c = turn * c
 	d = q * d

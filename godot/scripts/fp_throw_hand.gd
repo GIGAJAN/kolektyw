@@ -5,6 +5,8 @@
 # The other kinds are still shown the old way, without a hand. Test: test/throw_hand_test.gd.
 extends Node3D
 
+const Sleeve := preload("res://scripts/fp_sleeve.gd")
+const SLEEVE_SLID := 0.045      # this arm is raised close to the eye: the cuff has to reach into view
 const CLIP := "grab_L"          # the pack's reach: an open hand that closes
 const FIST_AT := 0.35           # seconds into it: closed
 const OPEN_AT := 0.2            # ... and still open: the hand after the throw
@@ -45,6 +47,7 @@ func build(model: String, skin: Material, layer: int) -> void:
 		m.layers = layer
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_skel = _rig.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	Sleeve.new().build(_skel, "L", skin, layer, SLEEVE_SLID)
 	_ap = _rig.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	_ap.play(CLIP)
 	_ap.pause()
