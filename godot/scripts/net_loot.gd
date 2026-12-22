@@ -66,7 +66,8 @@ func register(node: Node) -> void:
 ## calls net_take() or net_gone() on the piece). False = the bag would not hold it: the caller plays its usual refusal.
 func ask(node: Node) -> bool:
 	var item_id := String(node.get("item_id"))
-	if not get_node("/root/GameState").bag_fits(item_id):
+	var near: Node = load("res://scripts/scrap_cart.gd").reachable(node)
+	if not get_node("/root/GameState").bag_fits(item_id) and not (near != null and near.has_room(item_id)):
 		return false
 	if not _pending.is_empty():
 		return true   # still waiting for the last answer
@@ -348,6 +349,39 @@ func _process(_delta: float) -> void:
 	if _net != null and _net.is_host and not _taken.is_empty() and _net.raid != null and _net.raid.raid_place == "":
 		_taken.clear()
 		_grants.clear()
+
+# ---- 4. the scrap cart (#850) ----
+# The host's cart is the truth: guests send wishes (scrap_cart.gd net_op), the host answers with the whole cart (net_down).
+
+var cart: Node   # the cart in my scene (set by it)
+
+func my_id() -> int:
+	return _net.my_id()
+
+func has_player(id: int) -> bool:
+	return _net.players.has(id)
+
+func cart_send(op: String, data: Dictionary) -> void:
+	_cart_up.rpc_id(1, op, data)
+
+func cart_to(id: int, op: String, data: Dictionary) -> void:
+	_cart_down.rpc_id(id, op, data)
+
+func cart_broadcast(entry: Dictionary) -> void:
+	for other in _net.players:
+		if other != 1:
+			_cart_down.rpc_id(other, "sync", entry)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _cart_up(op: String, data: Variant) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	if _net.is_host and _net.players.has(from) and data is Dictionary and is_instance_valid(cart):
+		cart.net_op(from, op, data)
+
+@rpc("authority", "call_remote", "reliable")
+func _cart_down(op: String, data: Variant) -> void:
+	if data is Dictionary and is_instance_valid(cart):
+		cart.net_down(op, data)
 
 func _reset() -> void:
 	_taken.clear()
