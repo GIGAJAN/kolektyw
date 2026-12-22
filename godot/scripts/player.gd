@@ -23,6 +23,7 @@ const NoiseBarScript := preload("res://scripts/noise_bar.gd")
 const VisibilityBarScript := preload("res://scripts/visibility_bar.gd")
 const ThrowingScript := preload("res://scripts/throwing.gd")
 const CuffsScript := preload("res://scripts/cuffs.gd")
+const HealthScript := preload("res://scripts/player_health.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -110,6 +111,9 @@ func show_arms(on: bool) -> void:
 	if _hands != null:
 		_hands.visible = on
 
+# Legs and arms (#762, scripts/player_health.gd): hurt legs slow you down.
+var health: HealthScript
+
 # Stealth (#526): scripts/player_stealth.gd keeps `visibility`, `noise` and `light` (0..1) up to date; stealth_eye.gd shows them.
 var stealth: Node
 var stealth_visibility: float:
@@ -185,6 +189,9 @@ func _setup_interaction() -> void:
 	cuffs.name = "Cuffs"
 	cuffs.setup(self, _camera)
 	add_child(cuffs)
+	health = HealthScript.new()
+	health.name = "Health"
+	add_child(health)
 
 func _load_numbers() -> void:
 	_cfg = GameData.load_data("player")["PLAYER"] as Dictionary
@@ -483,6 +490,9 @@ func _physics_process(delta: float) -> void:
 	_hover = 0.0 if is_on_floor() else maxf(0.0, _hover - delta)
 	var on_floor := is_on_floor() or hovering
 	var start_floor := on_floor
+	if global_position != _tick_body:
+		_peak_y = global_position.y  # moved by someone else (spawn, a place change, a raid scene): that is not a fall
+		_launch_y = global_position.y
 	_ledge.tick_rest(delta)
 	if _ledge.active:
 		_climb_tick(delta)
@@ -553,6 +563,7 @@ func _physics_process(delta: float) -> void:
 		_stamina = minf(1.0, _stamina + delta / refill)
 
 	var speed := _crouch_speed if _crouched else (_run_speed if _running else _walk_speed)
+	speed *= health.speed_factor()
 	var wish := Vector3(input.x, 0.0, input.y)
 	wish = (global_transform.basis * wish) * speed
 	var target := Vector2(wish.x, wish.z)
@@ -561,7 +572,7 @@ func _physics_process(delta: float) -> void:
 	var accel := _run_speed / maxf(ramp, 0.001)
 	var slide_speed := 0.0
 	if _slide.active:
-		slide_speed = _slide.tick(delta)  # locked direction: momentum, no steering
+		slide_speed = _slide.tick(delta) * health.speed_factor()  # locked direction: momentum, no steering
 		horizontal = Vector2(_slide.dir.x, _slide.dir.z) * slide_speed
 	elif on_floor:
 		horizontal = horizontal.move_toward(target, accel * delta)
@@ -596,6 +607,7 @@ func _physics_process(delta: float) -> void:
 	# Landing dip: how far the feet fell from their highest point.
 	on_floor = is_on_floor() or snapped or _hover > 0.0
 	if on_floor and not _was_on_floor:
+		health.fell(_launch_y - global_position.y)  # from the ground you left: a jump's own height does not count
 		var drop := _peak_y - global_position.y
 		if drop >= _land_dip_min_fall:
 			_dip = minf(_land_dip, _land_dip * drop / 1.5)
@@ -687,6 +699,8 @@ func _ladder_tick(delta: float) -> void:
 # Slide: C or Ctrl while sprinting (see player_slide.gd). Returns true if a slide started.
 func _try_slide(by_ctrl: bool) -> bool:
 	if _slide.active or _ledge.active or _crouched or not _running or _winded or not is_on_floor():
+		return false
+	if not health.can_slide():
 		return false
 	if _stamina < _slide.stamina_cost():
 		return false
