@@ -1,5 +1,5 @@
 # The things of the handcuffs (#241) that lie in a place: the guards' crate, where everything they take from you ends up (and
-# where you can steal it back), and the bits of wire you can pick the lock with. Positions per place: data/cuffing.json PLACES.
+# where you can steal it back), the bits of wire you can pick the lock with and the sharp edges to rub the cuffs on. Positions per place: data/cuffing.json PLACES.
 # A place with no crate there has none: what is taken is gone. Added by depot6_builder.gd. Test: test/cuffed_state_test.gd.
 extends Node3D
 
@@ -16,6 +16,7 @@ var _crate: Node3D
 var _spot: Interactable
 var _loot: Node3D           # the junk seen in the crate while something is in it
 var _wires: Array[Node3D] = []
+var _edges: Array[Node3D] = []
 
 # Takes from the bag everything a guard takes and puts it in the crate of `key` ("" = no crate: it is gone). All of the bag
 # goes; an item with "illegal": true in items.json is always taken, one with "confiscate": false would be left (none yet).
@@ -43,6 +44,8 @@ func _ready() -> void:
 		add_to_group("cuff_stash")
 	for w in data.get("wires", []):
 		_build_wire(w)
+	for e in data.get("edges", []):
+		_build_edge(e)
 	refresh()
 
 func crate_node() -> Node3D:
@@ -50,6 +53,9 @@ func crate_node() -> Node3D:
 
 func wire_node(i: int) -> Node3D:
 	return _wires[i]
+
+func edge_node(i: int) -> Node3D:
+	return _edges[i]
 
 func _stored() -> Array:
 	return (get_node("/root/GameState").state["confiscated"] as Dictionary).get(place_id, [])
@@ -97,6 +103,8 @@ func _process(_delta: float) -> void:
 	var want: bool = cuffs != null and cuffs.cuffed and not cuffs.has_wire
 	for w in _wires:
 		(w.get_node("Spot") as Interactable).enabled = want and w.visible
+	for e in _edges:
+		(e.get_node("Spot") as Interactable).enabled = cuffs != null and cuffs.cuffed
 
 # ---- looks ------------------------------------------------------------------------------------------------------
 
@@ -222,6 +230,57 @@ func _build_wire(at: Array) -> void:
 	spot.add_box(Vector3(0.6, 0.35, 0.6), Vector3(0.0, 0.14, 0.0))
 	n.add_child(spot)
 	spot.used.connect(_on_wire_used.bind(n))
+
+# What is left of a sheet-steel post: a torn, rusty stump out of the ground, knee to hip high, the torn edge rubbed bright.
+func _build_edge(at: Array) -> void:
+	var n := Node3D.new()
+	n.name = "Edge%d" % _edges.size()
+	n.position = Vector3(at[0], at[1], at[2])
+	n.rotation.y = 0.5 + 1.9 * _edges.size()
+	add_child(n)
+	_edges.append(n)
+	var sheet := _surface()
+	var torn := _surface()
+	var foot := _surface()
+	_box(sheet, Vector3(0.0, 0.22, 0.0), Vector3(0.34, 0.46, 0.018), 0.0, 0.05)
+	_box(sheet, Vector3(-0.17, 0.2, 0.05), Vector3(0.018, 0.42, 0.11), 0.12)   # the bent flange
+	_box(sheet, Vector3(0.175, 0.16, 0.035), Vector3(0.018, 0.33, 0.085), -0.2)
+	var heights := [0.09, 0.17, 0.05, 0.13, 0.04, 0.11]   # the torn top: uneven teeth
+	for i in heights.size():
+		var h: float = heights[i]
+		var x := -0.14 + 0.056 * i
+		_box(sheet, Vector3(x, 0.44 + h * 0.5, 0.012), Vector3(0.05, h, 0.016), 0.06 * (i % 3 - 1), 0.05)
+		_box(torn, Vector3(x + 0.004, 0.445 + h, 0.012), Vector3(0.03, 0.018, 0.022), 0.06 * (i % 3 - 1), 0.05)
+	for y in [0.1, 0.33]:   # rivet heads
+		for x in [-0.11, 0.11]:
+			_box(torn, Vector3(x, y, -0.016 - y * 0.05), Vector3(0.03, 0.03, 0.012))
+	_box(foot, Vector3(0.01, 0.025, 0.02), Vector3(0.46, 0.05, 0.2), 0.15)
+	_box(foot, Vector3(-0.2, 0.02, -0.08), Vector3(0.12, 0.04, 0.09), -0.5)
+	_mesh(n, sheet, "rust")
+	_mesh(n, torn, "rustBright")
+	_mesh(n, foot, "sootBlack")
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.38, 0.55, 0.12)
+	shape.shape = box
+	shape.position = Vector3(0.0, 0.275, 0.02)
+	body.add_child(shape)
+	n.add_child(body)
+	var spot := InteractableScript.new()
+	spot.name = "Spot"
+	spot.prompt_text = "Przetrzyj kajdanki o ostrą krawędź"
+	spot.usable_cuffed = true
+	spot.enabled = false
+	spot.add_box(Vector3(0.7, 0.8, 0.6), Vector3(0.0, 0.38, 0.0))
+	n.add_child(spot)
+	spot.used.connect(_on_edge_used.bind(n))
+
+func _on_edge_used(n: Node3D) -> void:
+	var player := get_tree().get_first_node_in_group("player")
+	var cuffs: Node = null if player == null else player.get_node_or_null("Cuffs")
+	if cuffs != null:
+		cuffs.call("start_rub", n)
 
 func _on_wire_used(n: Node3D) -> void:
 	var player := get_tree().get_first_node_in_group("player")
