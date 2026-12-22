@@ -10,6 +10,8 @@ const MIN_M2 := {"hall_floor": 850.0, "hall_wall": 700.0, "hall_column": 80.0, "
 	"lok_floor": 850.0, "lok_wall": 670.0, "lok_column": 325.0, "lok_pit": 600.0,
 	"war_floor": 700.0, "war_wall": 830.0, "war_roof": 1160.0}
 const MESHES := {"war_wall": 2}
+const ROOM_MIN := {"wall": 25.0, "floor": 14.0}  # m2 in the smallest room of the service strip (3 m wide)
+const ROOM_OLD := ["js_silicate", "js_brick_red", "js_brick_dark", "js_concrete", "js_concrete_wall", "js_concrete_dark"]
 const WAGON_M2 := {"hall_floor": 1101.3, "hall_wall": 1188.9, "hall_column": 218.9, "hall_pit": 911.5, "hall_roof": 3100.9}  # as in #698: other halls must not take from it
 
 var _fails := 0
@@ -71,10 +73,77 @@ func _run() -> void:
 		_check(float(old_floor.get(id, 0.0)) < 0.01, "%.1f m2 of the old floor left in %s" % [old_floor.get(id, 0.0), id])
 	for what: String in WAGON_M2:
 		_check(absf(float(area.get(what, 0.0)) - float(WAGON_M2[what])) < 0.5, "the wagon hall changed: %s %.1f m2, was %.1f" % [what, area.get(what, 0.0), WAGON_M2[what]])
+	_strip(map)
 	map.queue_free()
 	await process_frame
 	print("DEPOT6_HALL_SKIN OK" if _fails == 0 else "DEPOT6_HALL_SKIN FAIL: %d" % _fails)
 	quit(0 if _fails == 0 else 1)
+
+# The rooms along the workshops (#606): every room of every floor wears its photo walls and floor (and ceiling, below the top floor), and
+# nothing that faces into a room still has the old painted material.
+func _strip(map: Node) -> void:
+	var rooms := []
+	var floors: Array = GameData.load_data("depot6/buildings")["STRIP"]["floors"]
+	for i in floors.size():
+		for room: Dictionary in floors[i]["rooms"]:
+			var h0 := float(floors[i]["h0"])
+			var x: Array = room["x"]
+			var x0 := float(x[0]) + (0.41 if is_equal_approx(float(x[0]), -88.0) else 0.11)  # inside the outer walls and the partitions
+			var x1 := float(x[1]) - (0.21 if is_equal_approx(float(x[1]), -42.0) else 0.11)
+			rooms.append({"id": "%d %s" % [i, room["id"]], "i": i, "wall": 0.0, "floor": 0.0, "ceil": 0.0, "old": 0.0,
+				"box": AABB(Vector3(x0, h0 + 0.02, 88.41), Vector3(x1 - x0, 3.27 if i < 2 else 2.95, 94.99 - 88.41))})
+	for m: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or m.mesh.get_surface_count() == 0 or m.get_active_material(0) == null:
+			continue
+		var what := m.get_active_material(0).resource_path.get_file().get_basename()
+		if not what.begins_with("strip_") and what not in ROOM_OLD:
+			continue
+		var a := m.mesh.surface_get_arrays(0)
+		if a[Mesh.ARRAY_INDEX] != null:
+			continue
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for i in range(0, v.size(), 3):
+			var n: Vector3 = a[Mesh.ARRAY_NORMAL][i]
+			var c := m.global_position + (v[i] + v[i + 1] + v[i + 2]) / 3.0
+			if c.z < 88.0 or c.z > 95.5 or c.x < -88.5 or c.x > -41.5:
+				continue
+			var q := c + n * 0.06  # in front of the face; what is buried in a wall or a slab looks at no room
+			var tri := PackedVector2Array()  # the face from its front: big ones run past several rooms, so each room counts its own share
+			for k in 3:
+				var p := m.global_position + v[i + k]
+				tri.append(Vector2(p.z, p.y) if absf(n.x) > 0.5 else (Vector2(p.x, p.y) if absf(n.z) > 0.5 else Vector2(p.x, p.z)))
+			for room: Dictionary in rooms:
+				var box: AABB = room["box"]
+				var rect := Rect2(box.position.z, box.position.y, box.size.z, box.size.y)
+				var deep := Vector2(box.position.x, box.end.x)
+				var d := q.x
+				if absf(n.z) > 0.5:
+					rect = Rect2(box.position.x, box.position.y, box.size.x, box.size.y)
+					deep = Vector2(box.position.z, box.end.z)
+					d = q.z
+				elif absf(n.x) <= 0.5:
+					rect = Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+					deep = Vector2(box.position.y, box.end.y)
+					d = q.y
+				if d < deep.x or d > deep.y:
+					continue
+				var m2 := 0.0
+				for part in Geometry2D.intersect_polygons(tri, PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])):
+					for k in part.size():
+						m2 += part[k].cross(part[(k + 1) % part.size()]) * 0.5
+				m2 = absf(m2)
+				if m2 < 0.001:
+					continue
+				var kind := what.get_slice("_", 2) if what.begins_with("strip_") else "old"
+				if kind == "old":
+					print("old in room %s: %s at %s, normal %s, %.2f m2" % [room["id"], what, c, n, m2])
+				_check(kind == "old" or int(what.get_slice("_", 1)) == int(room["i"]), "room %s wears %s at %s" % [room["id"], what, c])
+				room[kind] += m2
+	for room: Dictionary in rooms:
+		print("room %s: wall %.1f, floor %.1f, ceiling %.1f, old %.2f m2" % [room["id"], room["wall"], room["floor"], room["ceil"], room["old"]])
+		_check(room["wall"] > ROOM_MIN["wall"] and room["floor"] > ROOM_MIN["floor"], "room %s lacks photo walls or floor" % room["id"])
+		_check(room["i"] == 2 or room["ceil"] > ROOM_MIN["floor"], "room %s lacks its photo ceiling" % room["id"])
+		_check(room["old"] < 0.01, "%.2f m2 of old walls, floor or ceiling left in room %s" % [room["old"], room["id"]])
 
 # Moving triangles to another material must not lose or bend any.
 func _moves_all() -> void:

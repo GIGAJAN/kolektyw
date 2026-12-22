@@ -69,19 +69,28 @@ void fragment() {
 
 	// ---- how dirty: 0 dry .. 4 soaked with oil
 	vec2 q = w + vec2(aside, 0.0);
+	vec4 room = vec4(0.0);
+	vec4 edges = hall;
+	if (rooms > 0) {
+		int r = room_at(at.x);
+		room = room_wear[r];
+		q.x += float(r) * 37.3;
+		edges.xz = room_x[r];
+	}
 	float s1 = stains(q, 9.0);
 	float s2 = stains(q.yx + 13.7, 5.2);
 	float o = oil(q * vec2(0.8, 1.0));
 	float ad = abs(d);
-	float dirt = worn + (h1 - 0.5) * 0.7 + (s1 - 0.5) * 1.7;
+	float dirt = worn + room.x + (h1 - 0.5) * 0.7 + (s1 - 0.5) * 1.7;
 	dirt += exp(-pow((ad - 0.8) / 0.42, 2.0)) * rail_oil * (0.55 + 0.9 * s2);                      // grease along each rail
 	dirt += (1.0 - smoothstep(1.1, 2.1, ad + (s2 - 0.5) * 1.6)) * under_wagon;                     // drips under the wagons
 	dirt += smoothstep(0.62, 0.86, o) * 2.6 * blots * mix(0.6, 1.0, smoothstep(3.4, 1.0, ad));     // blots and puddles
+	dirt += smoothstep(0.50, 0.62, o) * room.y * 1.1;                                              // water that stood on the floor
 	dirt += smoothstep(0.52, 0.70, stains(q + 61.0, 13.0) + (s2 - 0.5) * 0.35) * patches;
 	dirt -= smoothstep(0.55, 0.80, stains(q * vec2(0.45, 1.0) + 41.0, 7.0)) * 0.7 * smoothstep(1.7, 2.6, ad);  // walked pale along the aisles
 	float mud = smoothstep(8.0, 1.0, hall.z - w.x + (s1 - 0.5) * 7.0) * gate_mud;
 	dirt = mix(dirt, max(dirt, 2.1), mud);
-	float wall = min(min(w.x - hall.x, hall.z - w.x), min(w.y - hall.y, hall.w - w.y)) - 0.4;
+	float wall = min(min(w.x - edges.x, edges.z - w.x), min(w.y - edges.y, edges.w - w.y)) - 0.4;
 	float dust = smoothstep(dry_edge, dry_edge * 0.25, wall + (s2 - 0.5) * 2.2) * (1.0 - mud);
 	dirt = mix(dirt, 0.3 + (s1 - 0.5) * 1.5, dust * 0.9);
 	dirt = mix(dirt, 2.2, smoothstep(0.22, 0.05, wall + (grain - 0.5) * 0.15));                    // and a line of dirt in the corner itself

@@ -21,12 +21,17 @@ static func build(zone: Depot6Zone, bld: Dictionary, lv: Dictionary, cfg: Dictio
 	for fi in floors.size():
 		_walls(zone, d, floors[fi], fi, slab_t, wseed, cfg, info)
 	Depot6HallSkin.back_wall(zone, String(d["host"]))  # the hall side of these walls wears the hall's photo plaster (#648)
+	Depot6HallSkin.strip_rooms(zone)  # and the rooms their own
+	var pen := Depot6HallSkin.furniture_pen(zone)
 	var rh := float(cfg["levels"]["rail"]["h"])
+	zone.merge = pen
 	for r in d["rails"]:  # steel handrails on the open edge of a stair hole (a flat box, solid like every handrail)
 		var a: Array = r["rect"]
-		zone.box(a[0], a[1], r["y"], float(r["y"]) + rh, a[2], a[3], "steel")
+		zone.box(a[0], a[1], r["y"], float(r["y"]) + rh, a[2], a[3], "layer:gallery_rail")
 		info["rails"] += 1
-	_furnish(zone, d, lv, cfg, doors, info)
+	zone.merge = pen.under
+	_furnish(zone, d, lv, cfg, doors, info, pen)
+	Depot6HallSkin.furniture_done(zone, pen)
 	return info
 
 static func room_area(d: Dictionary, room: Dictionary, cfg: Dictionary) -> Rect2:
@@ -112,7 +117,7 @@ static func _keep_outs(d: Dictionary, lv: Dictionary, doors: Array, info: Dictio
 			out[int(fi)]["hard"].append(_rect(e["rect"]))
 	return out
 
-static func _furnish(zone: Depot6Zone, d: Dictionary, lv: Dictionary, cfg: Dictionary, doors: Array, info: Dictionary) -> void:
+static func _furnish(zone: Depot6Zone, d: Dictionary, lv: Dictionary, cfg: Dictionary, doors: Array, info: Dictionary, pen: Depot6HallSkin.Furniture) -> void:
 	var kinds: Dictionary = (GameData.load_data("depot6/office")["kinds"] as Dictionary).duplicate()
 	kinds.merge(GameData.load_data("depot6/strip")["kinds"], true)
 	kinds.merge(d.get("kinds", {}), true)
@@ -128,8 +133,10 @@ static func _furnish(zone: Depot6Zone, d: Dictionary, lv: Dictionary, cfg: Dicti
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash("%s|%d|%s" % [room["id"], fi, d["seed"]])
 			var taken: Array = []
+			zone.merge = pen  # wall props: steel, sheet, wood and paper from photos (#648)
 			for p in room.get("props", []):
 				_wall_prop(zone, p, kinds, area, fy, fi, String(room["id"]), kos[fi], taken, rng, info)
+			zone.merge = pen.under
 			zone.merge.remap = idata.get("ps1", {})  # PS1 textures on prop surfaces only, as in the hall interiors (#472)
 			for p in room.get("floor", []):
 				_floor_prop(zone, p, idata, area, fy, fi, String(room["id"]), kos[fi], taken, info)
