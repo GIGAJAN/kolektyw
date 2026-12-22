@@ -25,6 +25,11 @@
     "snapMetres": 3,
     "turnDegrees": 6
   },
+  "GUEST_SENSE": {
+    "_comment": "A guest in a joint raid tells the host how visible, loud and lit he is (#911), so the host's guards can see and hear him. sendPerSecond: messages a second (10 = no step or clank is missed by more than a tenth of a second). staleSeconds: silent this long = unseen and unheard (a lost connection, or he has left the raid).",
+    "sendPerSecond": 10,
+    "staleSeconds": 1
+  },
   "PLAYER_COLOURS": [
     {
       "jacket": 5916210,

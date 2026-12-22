@@ -24,6 +24,7 @@ var grabbed := false
 var has_wire := false
 var picking: WirePickScript = null
 var rubbing: RubScript = null
+var net_guards: Node = null   # tests put their own NetGuards here
 var _edge: Node3D   # the sharp edge in use: the noise comes from there
 var hands_free: bool:
 	get: return not cuffed and not grabbed
@@ -138,6 +139,12 @@ func _on_stroke(_good: bool) -> void:
 	# A little above the stump, so its own steel does not muffle it. Like a thrown stone: this player's game makes the noise,
 	# and only the host's brains act on it.
 	ThrowingScript.make_noise(get_tree(), _edge.global_position + Vector3.UP * 0.7, level)
+	# A guest has no brains here: the host's guards are told over the net (#911).
+	var sync := net_guards as NetGuards
+	if sync == null and get_node_or_null("/root/Net") != null:
+		sync = get_node("/root/Net").guards_sync as NetGuards
+	if sync != null:
+		sync.report_noise(_edge.global_position + Vector3.UP * 0.7, level)
 
 func _on_opened() -> void:
 	picking.play_open(self)   # the sound outlives the lock screen
