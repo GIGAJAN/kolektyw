@@ -6,8 +6,8 @@ extends RefCounted
 
 const DIR := "res://materials/title/"
 const NAMES := ["wall_left", "wall_far", "wall_right", "wall_pit", "wall_side", "beam", "pier", "floor", "ceiling", "door_leaf", "pane",
-	"mail", "mail_side", "mail_in", "board", "board_frame", "cab_in", "cab_door", "cab_side", "meter", "keyboard", "key", "tag",
-	"cellar", "padlock", "beam_spot", "stove", "steel", "step_front", "step_top", "step_down", "rag"]
+	"mail", "mail_side", "mail_in", "board_frame", "cab_door", "cab_side", "keyboard",
+	"cellar", "beam_spot", "stove", "steel", "step_front", "step_top", "step_down", "rag"]
 
 # Letters as strokes on a 4 x 6 grid, y down. Latin and Cyrillic letters that look the same share one entry.
 const GLYPHS := {
@@ -21,7 +21,7 @@ const GLYPHS := {
 	"В": [[0, 0, 0, 6, 3, 6, 4, 5, 4, 3.8, 3, 3, 3.6, 2.2, 3.6, 0.8, 2.8, 0, 0, 0], [0, 3, 3, 3]], "Д": [[0, 7, 0, 6, 4, 6, 4, 7], [0.6, 6, 1.4, 0, 3.4, 0, 3.4, 6]],
 	"Ж": [[2, 0, 2, 6], [0, 0, 2, 3, 4, 0], [0, 6, 2, 3, 4, 6]], "И": [[0, 0, 0, 6, 4, 0, 4, 6]], "Л": [[0, 6, 1.6, 0, 4, 0, 4, 6]],
 	"Н": [[0, 0, 0, 6], [4, 0, 4, 6], [0, 3, 4, 3]], "П": [[0, 6, 0, 0, 4, 0, 4, 6]], "Т": [[0, 0, 4, 0], [2, 0, 2, 6]],
-	"Ц": [[0, 0, 0, 6, 4, 6, 4, 7], [3.4, 0, 3.4, 6]], "Щ": [[0, 0, 0, 6, 4, 6, 4, 7], [1.8, 0, 1.8, 6], [3.5, 0, 3.5, 6]],
+	"Р": [[0, 6, 0, 0, 3, 0, 4, 1, 4, 2.2, 3, 3.2, 0, 3.2]], "Ц": [[0, 0, 0, 6, 4, 6, 4, 7], [3.4, 0, 3.4, 6]], "Щ": [[0, 0, 0, 6, 4, 6, 4, 7], [1.8, 0, 1.8, 6], [3.5, 0, 3.5, 6]],
 	"Ь": [[0, 0, 0, 6, 3, 6, 4, 5, 4, 3.8, 3, 3, 0, 3]], "Ы": [[0, 0, 0, 6, 1.8, 6, 2.6, 5, 2.6, 4, 1.8, 3, 0, 3], [4, 0, 4, 6]], "Ю": [[0, 0, 0, 6], [0, 3, 1.4, 3], [2.4, 0, 1.4, 1.4, 1.4, 4.6, 2.4, 6, 3.2, 6, 4, 4.6, 4, 1.4, 3.2, 0, 2.4, 0]], "Ч": [[0, 0, 0, 2.6, 1, 3.4, 4, 3.4], [4, 0, 4, 6]],
 	"Я": [[4, 6, 4, 0, 1, 0, 0, 1, 0, 2.2, 1, 3.2, 4, 3.2], [2, 3.2, 0, 6]],
 	"0": [[1, 0, 3, 0, 4, 1.5, 4, 4.5, 3, 6, 1, 6, 0, 4.5, 0, 1.5, 1, 0]], "1": [[1, 1.4, 2.2, 0, 2.2, 6]], "2": [[0, 1, 1, 0, 3, 0, 4, 1, 4, 2.2, 0, 6, 4, 6]],
@@ -600,83 +600,11 @@ func _mail_in() -> Sheet:
 	s.grain(0.1)
 	return s
 
-func _board() -> Sheet:  # notice board 0.7 x 0.5: the tenants' list and what else got pinned over the years
-	var s := _s(0.7, 0.5, 256.0, 6564)
-	s.base([Palette.WOOD, Palette.VARNISH, Palette.WOOD], 0.09)
-	s.dirt(Palette.WOOD_DARK, 0.6, 0.1, 11, 0.45, func(_x: float, y: float) -> float: return 0.55 + y * 0.35)
-	for i in 40:  # old pin holes
-		s.disc(s.rng.randf() * 0.7, s.rng.randf() * 0.5, 0.003, Palette.NEAR_BLACK)
-	# Few words in thick strokes: it has to read across the stairwell at 720p
-	_sheet_on(s, Vector2(0.025, 0.025), Vector2(0.42, 0.45), 0.008, Palette.PAPER)
-	s.write("ЖИЛЬЦЫ", 0.055, 0.055, 0.04, 0.07, 0.0205, 0.0078, Palette.PANEL_DARK, 1.0, 0.0008, 0.1)
-	s.rect(0.055, 0.142, 0.36, 0.007, Palette.PANEL_DARK, 0.9)
-	var names := ["1 КИМ", "2 ЛАПИН", "3 БОКОВ", "4 СОМОВА"]
-	for r in 4:
-		var y := 0.172 + r * 0.07
-		s.write(names[r], 0.055, y, 0.028, 0.044, 0.0165, 0.0062, Palette.PANEL_DARK, 1.0, 0.0006, 0.1)
-		if r == 2:  # moved out, or worse
-			s.line(Vector2(0.05, y + 0.026), Vector2(0.37, y + 0.018), 0.0035, Palette.EYE_VEIN, 0.95, 0.002)
-	_sheet_on(s, Vector2(0.47, 0.05), Vector2(0.205, 0.21), -0.035, Palette.WHITEWASH_LIGHT)
-	s.write("ВОДЫ", 0.49, 0.075, 0.03, 0.06, 0.0165, 0.0072, Palette.EYE_VEIN, 1.0, 0.001, 0.15)
-	s.write("НЕТ", 0.495, 0.155, 0.04, 0.075, 0.021, 0.009, Palette.EYE_VEIN, 1.0, 0.001, 0.15)
-	_sheet_on(s, Vector2(0.52, 0.31), Vector2(0.12, 0.13), 0.06, Palette.WALLPAPER_LIGHT)
-	s.line(Vector2(0.535, 0.35), Vector2(0.62, 0.352), 0.004, Palette.GUARD_TRACKSUIT, 0.8, 0.003, 0.3, 0.2)
-	s.line(Vector2(0.535, 0.375), Vector2(0.6, 0.377), 0.004, Palette.GUARD_TRACKSUIT, 0.8, 0.003, 0.3, 0.2)
-	s.dirt(Palette.VARNISH, 0.35, 0.1, 43, 0.56, func(_x: float, y: float) -> float: return 0.6 + y * 0.35)
-	s.edge_wear(Palette.FOG_CELLAR, 0.6, 0.02, 51)
-	s.grain(0.05)
-	return s
-
-# A pinned sheet: shadow under it, sun-yellowed towards one corner, a fold, a torn corner, rusty pins.
-static func _sheet_on(s: Sheet, o: Vector2, size: Vector2, skew: float, col: Color) -> void:
-	var n := s.noise(0.05, int(o.x * 1000.0))
-	for y in range(int(o.y * s.ppm) - 6, int((o.y + size.y) * s.ppm) + 8):
-		for x in range(int(o.x * s.ppm) - 6, int((o.x + size.x) * s.ppm) + 8):
-			var q := Vector2(x, y) / s.ppm - o
-			q = Vector2(q.x + q.y * skew, q.y - q.x * skew)
-			var v := n[clampi(y, 0, s.h - 1) * s.w + clampi(x, 0, s.w - 1)]
-			var rag := (v - 0.5) * 0.012
-			var torn := q.x + (size.y - q.y) < 0.045 + rag * 3.0
-			if q.x > rag and q.y > rag and q.x < size.x + rag and q.y < size.y + rag and not torn:
-				var c := col.lerp(Palette.STRAW, clampf(v - 0.42, 0.0, 0.3) * 1.6)
-				if absf(q.y - size.y * 0.5) < 0.0022:
-					c = c.lerp(Palette.WOOD, 0.5)
-				s.mix(x, y, c, 1.0)
-			elif q.x > 0.006 and q.y > 0.006 and q.x < size.x + 0.01 and q.y < size.y + 0.012:
-				s.mix(x, y, Palette.NEAR_BLACK, 0.6)
-	for px: float in [0.015, size.x - 0.015]:
-		s.disc(o.x + px, o.y + 0.014 + px * skew, 0.005, Palette.RUST)
-		s.run(o.x + px, o.y + 0.018 + px * skew, 0.03, 0.005, Palette.RUST_BRIGHT, 0.6)
-
 func _board_frame() -> Sheet:
 	var s := _s(0.7, 0.04, 200.0, 6565)
 	s.base([Palette.WOOD_DARK, Palette.VARNISH, Palette.WOOD], 0.04)
 	s.edge_wear(Palette.VARNISH_LIGHT, 0.7, 0.01, 51)
 	s.grain(0.1)
-	return s
-
-func _cab_in() -> Sheet:  # back of the open fuse cabinet, 0.5 x 0.7
-	var s := _s(0.5, 0.7, 224.0, 6566)
-	s.base([Palette.SOOT, Palette.STEEL_DARK, Palette.SOOT], 0.12)
-	s.rect(0.05, 0.05, 0.4, 0.6, Palette.WOOD, 0.95)  # mounting board
-	s.dirt(Palette.WOOD_DARK, 0.7, 0.1, 11, 0.42, func(_x: float, _y: float) -> float: return 0.85)
-	s.lip(0.05, 0.05, 0.4, 0.6, Palette.VARNISH_LIGHT, Palette.NEAR_BLACK, 0.7)
-	# Wires: from the meter down to the plugs, one burnt
-	for i in 4:
-		var x := 0.12 + i * 0.085
-		var c: Color = [Palette.BRICK, Palette.WHITEWASH_DARK, Palette.CABLE_BLACK, Palette.WALLPAPER][i]
-		s.line(Vector2(0.17 + i * 0.045, 0.34), Vector2(x, 0.44), 0.007, c, 1.0, 0.003, 0.1)
-		s.line(Vector2(x, 0.54), Vector2(x + 0.02, 0.69), 0.007, c, 1.0, 0.004, 0.1)
-	for i in 4:  # porcelain screw fuses
-		var x := 0.12 + i * 0.085
-		s.rect(x - 0.034, 0.43, 0.068, 0.115, Palette.WHITEWASH_LIGHT)
-		s.lip(x - 0.034, 0.43, 0.068, 0.115, Palette.TEXT_PAPER, Palette.SOOT, 0.8)
-		s.disc(x, 0.485, 0.03, Palette.SOOT)
-		s.disc(x, 0.483, 0.025, Palette.TEXT_PAPER if i != 2 else Palette.SOOT)
-		s.disc(x, 0.483, 0.01, Palette.BRASS_DARK)
-	s.dirt(Palette.NEAR_BLACK, 0.8, 0.06, 41, 0.5, func(x: float, y: float) -> float: return clampf(1.15 - Vector2(x - 0.58, y - 0.62).length() * 5.0, 0.0, 1.0))
-	s.write("5 6 7 8", 0.095, 0.572, 0.018, 0.03, 0.026, 0.0035, Palette.TEXT_PAPER, 0.8)
-	s.grain(0.06)
 	return s
 
 func _cab_door() -> Sheet:  # outside of the cabinet door
@@ -697,27 +625,6 @@ func _cab_door() -> Sheet:  # outside of the cabinet door
 
 func _cab_side() -> Sheet:
 	return _tin(_s(0.18, 0.7, 160.0, 6568), Palette.PAINT_GREEN_FADED, Palette.FENCE_GREY)
-
-func _meter() -> Sheet:  # electricity meter 0.22 x 0.27, black bakelite with a glass window
-	var s := _s(0.22, 0.27, 256.0, 6569)
-	s.base([Palette.FELT_BLACK, Palette.STEEL_DARK, Palette.FELT_BLACK], 0.05)
-	s.lip(0.0, 0.0, 0.22, 0.27, Palette.FENCE_GREY, Palette.NEAR_BLACK, 0.8)
-	s.disc(0.11, 0.108, 0.097, Palette.FENCE_GREY)
-	s.disc(0.11, 0.108, 0.087, Palette.WHITEWASH_LIGHT)
-	s.rect(0.045, 0.062, 0.13, 0.042, Palette.NEAR_BLACK)
-	s.write("07314", 0.053, 0.069, 0.014, 0.028, 0.0095, 0.0032, Palette.TEXT_PAPER, 1.0)
-	s.rect(0.147, 0.062, 0.028, 0.042, Palette.EYE_VEIN, 0.6)
-	s.rect(0.04, 0.128, 0.14, 0.014, Palette.ALUMINIUM_LIGHT)  # the turning disc
-	s.rect(0.09, 0.128, 0.02, 0.014, Palette.WARNING_RED)
-	for i in 3:
-		s.rect(0.065, 0.158 + i * 0.011, 0.09 - i * 0.02, 0.004, Palette.PANEL_DARK, 0.8)
-	s.rect(0.02, 0.218, 0.18, 0.04, Palette.STEEL_DARK)
-	s.lip(0.02, 0.218, 0.18, 0.04, Palette.FENCE_GREY, Palette.NEAR_BLACK, 0.8)
-	s.disc(0.11, 0.238, 0.009, Palette.LEAD_GREY)  # lead seal
-	s.dirt(Palette.WALLPAPER_DARK, 0.4, 0.05, 41, 0.5, func(_x: float, y: float) -> float: return 0.5 + y * 0.35)
-	s.line(Vector2(0.06, 0.05), Vector2(0.03, 0.09), 0.004, Palette.TEXT_PAPER, 0.7)
-	s.grain(0.05)
-	return s
 
 func _keyboard() -> Sheet:  # the plank with hooks, 0.42 x 0.3; four hooks are empty
 	var s := _s(0.42, 0.3, 256.0, 6570)
@@ -746,41 +653,6 @@ func _keyboard() -> Sheet:  # the plank with hooks, 0.42 x 0.3; four hooks are e
 	s.grain(0.08)
 	return s
 
-func _key() -> Sheet:  # one old lever-lock key, 0.07 x 0.17, cut out by alpha
-	var s := _s(0.07, 0.17, 256.0, 6571)
-	s.clear_alpha()
-	var put := func(x: float, y: float, c: Color) -> void:
-		if x >= 0 and y >= 0 and x < s.w and y < s.h:
-			s.p[int(y) * s.w + int(x)] = c
-	for y in s.h:
-		for x in s.w:
-			var q := Vector2(x + 0.5, y + 0.5) / s.ppm
-			var bow := q.distance_to(Vector2(0.03, 0.028))
-			var hit := (bow < 0.027 and bow > 0.0135) or (absf(q.x - 0.03) < 0.0062 and q.y > 0.05 and q.y < 0.163)
-			hit = hit or (absf(q.x - 0.03) < 0.0105 and absf(q.y - 0.06) < 0.005)
-			hit = hit or (q.x > 0.03 and q.x < 0.062 and q.y > 0.118 and q.y < 0.155 and not (absf(q.y - 0.137) < 0.005 and q.x > 0.046))
-			if hit:
-				var c := Palette.BRASS_DARK if s.rng.randf() > 0.2 else Palette.GUARD_BRASS
-				put.call(x, y, c)
-	for y in range(1, s.h):  # lit upper-left rim, dark lower-right rim
-		for x in range(1, s.w - 1):
-			var i := y * s.w + x
-			if s.p[i].a > 0.5:
-				if s.p[i - 1].a < 0.5 or s.p[i - s.w].a < 0.5:
-					s.p[i] = Palette.FLASHLIGHT
-				elif s.p[i + 1].a < 0.5:
-					s.p[i] = Palette.RUST
-	return s
-
-func _tag() -> Sheet:  # cardboard tag, 0.075 x 0.1
-	var s := _s(0.075, 0.1, 256.0, 6572)
-	s.base([Palette.PAPER, Palette.WALLPAPER_LIGHT, Palette.PAPER], 0.03)
-	s.disc(0.037, 0.013, 0.006, Palette.NEAR_BLACK)
-	s.write("1", 0.022, 0.03, 0.035, 0.05, 0.0, 0.006, Palette.EYE_VEIN, 0.95, 0.001)
-	s.edge_wear(Palette.VARNISH, 0.7, 0.008, 51)
-	s.grain(0.08)
-	return s
-
 func _cellar() -> Sheet:  # plank cellar door, 0.85 x 1.9
 	var s := _s(0.85, 1.9, 128.0, 6573)
 	s.base([Palette.WOOD_DARK, Palette.WOOD, Palette.WOOD_DARK], 0.25)
@@ -803,33 +675,14 @@ func _cellar() -> Sheet:  # plank cellar door, 0.85 x 1.9
 		s.lip(0.0, y, 0.66, 0.075, Palette.ALUMINIUM, Palette.NEAR_BLACK, 0.6)
 		for i in 4:
 			s.bolt(0.06 + i * 0.18, y + 0.036, 0.012, 0.2)
-	s.rect(0.6, 0.86, 0.24, 0.05, Palette.STEEL_DARK)  # hasp
-	s.lip(0.6, 0.86, 0.24, 0.05, Palette.ALUMINIUM, Palette.NEAR_BLACK, 0.7)
+	s.rect(0.6, 0.62, 0.24, 0.05, Palette.STEEL_DARK)  # hasp
+	s.lip(0.6, 0.62, 0.24, 0.05, Palette.ALUMINIUM, Palette.NEAR_BLACK, 0.7)
 	for i in 90:
-		var o := Vector2(0.72 + s.rng.randfn(0.0, 0.06), 0.97 + s.rng.randfn(0.0, 0.1))
+		var o := Vector2(0.72 + s.rng.randfn(0.0, 0.06), 0.73 + s.rng.randfn(0.0, 0.1))
 		s.line(o, o + Vector2(0.0, 0.04), 0.0, Palette.VARNISH_LIGHT, 0.5)
 	s.dirt(Palette.FOG_CELLAR, 0.65, 0.2, 44, 0.45, func(_x: float, y: float) -> float: return clampf((y - 0.45) * 1.6, 0.0, 0.8))
 	s.edge_wear(Palette.FOG_CELLAR, 0.7, 0.03, 51)
 	s.grain(0.07)
-	return s
-
-func _padlock() -> Sheet:  # 0.12 x 0.17, cut out by alpha
-	var s := _s(0.12, 0.17, 192.0, 6574)
-	s.clear_alpha()
-	for y in s.h:
-		for x in s.w:
-			var q := Vector2(x + 0.5, y + 0.5) / s.ppm
-			var d := q.distance_to(Vector2(0.06, 0.05))
-			var shackle := (d > 0.026 and d < 0.041 and q.y < 0.052) or (absf(absf(q.x - 0.06) - 0.0335) < 0.0075 and q.y >= 0.05 and q.y < 0.08)
-			var body := q.y > 0.075 and q.y < 0.165 and absf(q.x - 0.06) < 0.054
-			if body:
-				s.p[y * s.w + x] = Palette.FENCE_GREY if s.rng.randf() > 0.25 else Palette.LEAD_GREY
-			elif shackle:
-				s.p[y * s.w + x] = Palette.ALUMINIUM if q.x < 0.05 else Palette.FENCE_GREY
-	s.lip(0.006, 0.075, 0.108, 0.09, Palette.ALUMINIUM_LIGHT, Palette.STEEL_DARK, 0.8)
-	s.disc(0.06, 0.115, 0.011, Palette.NEAR_BLACK)
-	s.rect(0.056, 0.115, 0.01, 0.03, Palette.NEAR_BLACK)
-	s.dirt(Palette.RUST, 0.8, 0.03, 41, 0.52, func(_x: float, y: float) -> float: return 0.6 + y * 0.3)
 	return s
 
 func _beam_spot() -> Sheet:  # what a cheap torch throws: a hot spot off to one side, a dark ring, a dim ragged fringe

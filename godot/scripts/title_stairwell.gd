@@ -1,6 +1,9 @@
 # The title screen as a place (#655): a night stairwell of a panel block; the menu options are things in it and the mouse
 # is a hand torch. Drawn in its own small SubViewport (own world, so the loaded place and the paused game never touch it),
 # with the same PS1 pixels and dither as the game. No physics: a thing is picked by the distance of its centre on the picture.
+# The settings are the inside of its fuse cabinet: the camera walks up to it (world_screen.gd, title_cabinet.gd, #671);
+# the comfort settings and the list of keys are two more parts of it (#672). In the same way you walk up to the notice board to
+# read the credits (title_board.gd) and to the cellar key when a new game would wipe a save (title_key.gd, #673).
 # Pictures: title_stairwell_art.gd (baked to materials/title/). The set itself: title_stairwell_set.gd. Numbers: data/menu.json.
 extends Control
 
@@ -8,6 +11,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const RetroPass := preload("res://scripts/retro_pass.gd")
 const RETRO := preload("res://shaders/retro.gdshader")
 const PixelFont := preload("res://scripts/pixel_font.gd")
+const WorldScreen := preload("res://scripts/world_screen.gd")
 const StairwellSet := preload("res://scripts/title_stairwell_set.gd")
 
 signal picked(id: String)
@@ -16,10 +20,17 @@ var focused := ""
 var active := false
 var camera: Camera3D
 var vp: SubViewport
+var screen: Node  # world_screen.gd: the walk up to the cabinet and its controls
 
 var _cfg: Dictionary
+var _page := ""       # what you look at: "cabinet", "comfort", "keys", "board", "newGame"
+var _before := ""     # and which one before it
+var _words := {}      # the words of the settings: on, off, and the names of its buttons
 var _names := {}      # id -> name shown under the picture
 var _off := {}        # id -> reason, for things that can't be used now
+var _says := {}       # id -> a second line under its name, while the key asks
+var _credits := []
+var _thing := "settings"  # the thing you walked up to: you turn back to it
 var _set: Node3D
 var _view: TextureRect
 var _dither: ColorRect
@@ -29,13 +40,16 @@ var _torch: SpotLight3D
 var _aim := Vector3.ZERO     # where the beam points now
 var _goal := Vector3.ZERO    # where it should point
 var _t := 0.0
+var _by_keys := false        # the last thing touched was the keyboard, so focus must be shown at once
 
-func setup(cfg: Dictionary, names: Dictionary, disabled: Dictionary) -> void:
+func setup(cfg: Dictionary, names: Dictionary, disabled: Dictionary, credits: Array) -> void:
+	_credits = credits
 	_cfg = cfg
 	_names = names
 	_off = disabled
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # the set, torch and camera are moved per drawn frame (#701)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	vp = SubViewport.new()
@@ -44,9 +58,7 @@ func _ready() -> void:
 	vp.positional_shadow_atlas_size = 2048
 	vp.size = Vector2i(768, 432)
 	add_child(vp)
-	_set = StairwellSet.new()
-	_set.build(_cfg, not _off.has("continue"))
-	vp.add_child(_set)
+	_build_set()
 	_add_camera()
 	_dither = ColorRect.new()
 	_dither.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -64,11 +76,36 @@ func _ready() -> void:
 	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_view)
+	screen = WorldScreen.new()
+	add_child(screen)
+	var c: Dictionary = _cfg["camera"]
+	screen.setup(camera, {"pos": _v(c["pos"]), "rot": Vector3(c["pitch"], c["yaw"], 0.0), "fov": float(c["fov"]), "wide": 16.0 / 9.0}, _cfg["cabinet"], vp)
+	screen.focus_changed.connect(func(id: String) -> void:
+		_set.cabinet.sheet.point_to(id)
+		_set.key.lean_to(id)
+		_show_caption())
+	screen.changed.connect(_on_value)
+	screen.pressed.connect(func(id: String) -> void:
+		if id == "confirmYes":
+			_set.key.unlock()  # it says "unlocked" when the padlock is off
+			for what: String in ["question", "confirmYes", "hangBack"]:
+				screen.say(what, {"text": ""})
+			_show_caption()
+		else:
+			picked.emit(id))
+	screen.left.connect(func() -> void: focus(_thing if _by_keys else ""))
 	get_window().size_changed.connect(_fit)
 	_fit()
 	_goal = _v(_cfg["torch"]["rest"])
 	_aim = _goal
 	_show_caption()
+
+func _build_set() -> void:
+	_set = StairwellSet.new()
+	vp.add_child(_set)
+	_set.build(_cfg, not _off.has("continue"))
+	_set.board.write(_credits)
+	_set.key.unlocked.connect(func() -> void: picked.emit("confirmYes"))
 
 static func _v(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
@@ -77,8 +114,6 @@ func _add_camera() -> void:
 	var c: Dictionary = _cfg["camera"]
 	camera = Camera3D.new()
 	camera.position = _v(c["pos"])
-	camera.rotation_degrees = Vector3(c["pitch"], c["yaw"], 0.0)
-	camera.fov = float(c["fov"])
 	camera.near = 0.05
 	camera.far = 20.0
 	var env := Environment.new()
@@ -99,6 +134,7 @@ func _add_camera() -> void:
 	_torch.spot_angle_attenuation = 0.2
 	_torch.light_projector = load(StairwellSet.DIR + "beam_spot.png")
 	_torch.light_specular = 0.0
+	_torch.light_cull_mask &= ~StairwellSet.Key.HOLD
 	_torch.shadow_enabled = true
 	_torch.shadow_bias = 0.02
 	_torch.shadow_blur = 0.4
@@ -125,15 +161,12 @@ func _fit() -> void:
 	var on := bool(Engine.get_meta("retro_on", true))
 	var h := RetroPass.small_height(win.y, r) if on else int(win.y)
 	vp.size = Vector2i(int(roundf(win.x * h / win.y)), h)
-	# On a squarer window than 16:9 look wider, so the things at the edges stay in the picture
-	var half := tan(deg_to_rad(float(_cfg["camera"]["fov"])) * 0.5)
-	camera.fov = rad_to_deg(2.0 * atan(half * maxf(1.0, 16.0 / 9.0 * win.y / win.x)))
+	screen.place()
 	_dither.visible = on
 	var m := _dither.material as ShaderMaterial
 	m.set_shader_parameter("levels", float(r["levels"]))
 	m.set_shader_parameter("strength", float(r["dither"]))
 	m.set_shader_parameter("res", Vector2(vp.size))
-	var c: Dictionary = _cfg["caption"]
 	for l: Label in [_cap, _why]:
 		l.add_theme_font_size_override("font_size", PixelFont.size_of(l.get_theme_font("font"), caption_scale(h)))
 	_show_caption()
@@ -152,15 +185,108 @@ func set_active(on: bool) -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if on else Input.MOUSE_MODE_VISIBLE
 
+# ---- the settings, inside the fuse cabinet ----
+
+# defs: id -> {label, min, max, step} (data/menu.json SETTINGS); read(id) and write(id, value) are the only way to the values.
+# page: "cabinet" or "comfort" (the box under it).
+func open_cabinet(defs: Dictionary, read: Callable, write: Callable, words: Dictionary, instant := false, page := "cabinet") -> void:
+	_words = words
+	_names.merge(words)
+	var list: Array = _part_of(page).controls()
+	for c: Dictionary in list:
+		var id: String = c["id"]
+		if c["kind"] != "button":
+			_names[id] = defs[id]["label"]
+			c.merge(defs[id])
+			c["get"] = read.bind(id)
+			c["set"] = func(v: Variant) -> void: write.call(id, v)
+		c["plate"]["text"] = _names[id]
+	_look_at(page, list, instant)
+	for c: Dictionary in list:
+		if c["kind"] != "button":
+			_show_value(c["id"])
+
+# The list of keys glued inside the door; what stands on it: menu_keys.gd.
+func open_keys(lines: Array, title: String, reset: String, back: String, instant := false) -> void:
+	var paper: Dictionary = _set.cabinet.keys_page(lines, title, reset)
+	_names["back"] = back
+	paper["controls"][-1]["plate"]["text"] = back
+	_look_at("keys", paper["controls"], instant, paper["notes"])
+
+# The credits, on the notice board.
+func open_board(back: String) -> void:
+	_names["back"] = back
+	_look_at("board", _set.board.controls(back), false, _set.board.notes(), _set.board.pose(_near("board")))
+
+# "Start again?": the key in front of your eyes. `says`: id of an answer -> what it does.
+func open_key(question: String, yes: String, no: String, says: Dictionary) -> void:
+	_names.merge({"confirmYes": yes, "hangBack": no}, true)
+	_says = says
+	_look_at("newGame", _set.key.controls(yes, no), false, [_set.key.question(question)], _set.key.pose())
+	screen.focus("hangBack")  # the harmless answer first
+
+func _part_of(page: String) -> Node3D:
+	return _set.cabinet.comfort if page == "comfort" else _set.cabinet
+
+func _near(page: String) -> Dictionary:  # the numbers of one part; what it does not say is as for the whole cabinet
+	return (_cfg["cabinet"] as Dictionary).merged(_cfg["cabinet"].get(page, _cfg.get(page, {})), true)
+
+func _look_at(page: String, list: Array, instant: bool, notes: Array = [], pose := {}) -> void:
+	_thing = {"board": "credits", "newGame": "newGame"}.get(page, "settings")
+	var was := _page if screen.is_open() else ""
+	_before = was if was != "" else page
+	_page = page
+	var ids := list.map(func(c: Dictionary) -> String: return c["id"])
+	var first := ""
+	if was == page:
+		first = screen.focused
+	elif was in ids:  # back from a part to the thing that led there
+		first = was
+	elif _by_keys:
+		first = ids[0]
+	var p := _near(page)
+	if pose.is_empty():
+		pose = {"pos": _v(p["pos"]), "rot": Vector3(0.0, float(p.get("yaw", 0.0)), 0.0), "fov": float(p["fov"]), "wide": float(p["wide"]), "look": _v(p["look"])}
+	screen.enter(pose, list, first, instant, notes)
+	set_active(true)
+	if instant:
+		_aim = screen.goal
+		_set.cabinet.sheet.point_to(first, true)
+
+func walk_back(instant := false) -> void:
+	screen.leave(instant)
+	_show_caption()
+
+func _on_value(id: String) -> void:
+	_show_value(id)
+	_fit()  # "Styl retro" changes the very picture you are looking at
+	_show_caption()
+
+func _show_value(id: String) -> void:
+	var c: Dictionary = screen.control(id)
+	if not c.has("get"):
+		return
+	var v: Variant = c["get"].call()
+	_part_of(_page).show_value(id, inverse_lerp(c["min"], c["max"], v) if c["kind"] == "dial" else float(v))
+
+# "Czułość myszy: 1.2", "Styl retro (PS1): tak"; a button has only its name.
+func value_line(id: String) -> String:
+	var c: Dictionary = screen.control(id)
+	if c.is_empty() or not c.has("get"):
+		return String(_names.get(id, ""))
+	var v: Variant = c["get"].call()
+	return "%s: %s" % [_names[id], _number(v) if c["kind"] == "dial" else _words["on" if v else "off"]]
+
+static func _number(v: float) -> String:  # 60, 0.35, 1.2
+	return str(int(v)) if v == floorf(v) else String.num(v, 2)
+
 # Which things can't be used now (id -> reason); the cellar door gets its padlock or its warm light.
 func set_off(disabled: Dictionary) -> void:
 	var changed: bool = _off.has("continue") != disabled.has("continue")
 	_off = disabled
 	if changed:
 		_set.queue_free()
-		_set = StairwellSet.new()
-		_set.build(_cfg, not _off.has("continue"))
-		vp.add_child(_set)
+		_build_set()
 	_show_caption()
 
 func ids() -> Array:
@@ -220,11 +346,16 @@ func activate() -> void:
 
 func _show_caption() -> void:
 	var c: Dictionary = _cfg["caption"]
-	var off := _off.has(focused)
-	_cap.text = String(_names.get(focused, ""))
-	_why.text = String(_off.get(focused, ""))
+	var walk: bool = screen != null and (screen.is_open() or screen.is_moving())
+	var off := not walk and _off.has(focused)
+	# The list of keys and the notices say everything on their own paper
+	_cap.text = (value_line(screen.focused) if not _page in ["keys", "board"] else "") if walk and screen.is_open() else ("" if walk else String(_names.get(focused, "")))
+	_why.text = String(_off[focused]) if off else (String(_says.get(screen.focused, "")) if walk and screen.is_open() and _page == "newGame" else "")
+	if _set.key.opening >= 0.0:  # answered
+		_cap.text = ""
+		_why.text = ""
 	_cap.add_theme_color_override("font_color", Palette.CONCRETE if off else Palette.TEXT_PAPER)
-	_why.add_theme_color_override("font_color", Palette.PAPER)
+	_why.add_theme_color_override("font_color", Palette.WARNING_RED if walk and screen.focused == "confirmYes" else Palette.PAPER)
 	var y := vp.size.y * (1.0 - float(c["bottom"]))
 	for l: Label in [_why, _cap]:
 		if l.text == "":
@@ -237,6 +368,19 @@ func _show_caption() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not active or not is_visible_in_tree():
+		return
+	if event is InputEventKey or event is InputEventMouse:
+		_by_keys = event is InputEventKey
+	if _set.key.opening >= 0.0:  # the key is in the lock: too late to change your mind
+		get_viewport().set_input_as_handled()
+		return
+	if screen.is_open() or screen.is_moving():
+		if event is InputEventMouse:
+			screen.point(event, (make_input_local(event) as InputEventMouse).position / size * Vector2(vp.size))
+			if event is InputEventMouseButton:
+				get_viewport().set_input_as_handled()
+		elif screen.key(event):
+			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseMotion or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
 		var p := (make_input_local(event) as InputEventMouse).position / size * Vector2(vp.size)
@@ -267,11 +411,29 @@ func _beam_blend(a: Vector3, b: Vector3, k: float) -> Vector3:
 func _process(delta: float) -> void:
 	_t += delta
 	var t: Dictionary = _cfg["torch"]
-	_aim = _aim.lerp(_goal, 1.0 - exp(-float(t["ease"]) * delta))
+	var k: float = smoothstep(0.0, 1.0, screen.k)  # how close to the cabinet we are
+	var e: float = smoothstep(0.0, 1.0, screen.turn)
+	var here := _near(_page if _page != "" else "cabinet")
+	var there := _near(_before if _before != "" else "cabinet")  # the part we are turning away from
+	var at := func(what: String) -> float: return lerpf(float(there[what]), float(here[what]), e)
+	var on := func(page: String) -> float: return k * lerpf(float(_before == page), float(_page == page), e)
+	_set.cabinet.open(screen.k if _thing == "settings" else 0.0, on.call("keys"))
+	_set.board.from_afar(_page != "board" or screen.k < 1.0)
+	_set.key.show_at(screen.k if _page == "newGame" else 0.0, delta)
+	if _set.key.opening > 0.0:  # through the door, into the dark
+		_view.modulate = Color.WHITE.darkened(smoothstep(0.76, 1.0, _set.key.opening / float(_cfg["newGame"]["open"]["end"])))
+	_set.cabinet.sheet.from_afar(_page != "keys" or screen.is_moving())
+	_set.cabinet.comfort.open(on.call("comfort"))
+	# The hand is beside the eye; in the cabinet it turns with you
+	_torch.position = camera.position + _v(t["offset"]).lerp(camera.basis * _v(there["torchOffset"]).lerp(_v(here["torchOffset"]), e), k)
+	_torch.spot_angle = lerpf(float(t["angle"]), at.call("torchAngle"), k)
+	camera.environment.ambient_light_energy = lerpf(float(_cfg["ambient"]), at.call("ambient"), k)
+	_aim = _aim.lerp(screen.goal if screen.is_open() else _goal, 1.0 - exp(-float(t["ease"]) * delta))
 	# The hand holding the torch is never quite still
-	var shake := Vector3(sin(_t * 1.3) + sin(_t * 3.1) * 0.4, sin(_t * 1.7 + 1.0), 0.0) * float(_cfg["camera"]["sway"])
+	var shake := Vector3(sin(_t * 1.3) + sin(_t * 3.1) * 0.4, sin(_t * 1.7 + 1.0), 0.0) * lerpf(float(_cfg["camera"]["sway"]), at.call("sway"), k)
 	_torch.look_at(_aim + shake)
 	var want := float(t["focusEnergy"] if focused != "" else t["energy"])
 	want *= clampf(_aim.distance_to(camera.position) / float(t["evenAt"]), 0.55, 1.3)  # near things must not burn out
+	want = lerpf(want, at.call("torchEnergy") * clampf(_aim.distance_to(camera.position) / at.call("evenAt"), 0.4, 1.1), k)
 	_torch.light_energy = lerpf(_torch.light_energy, want, 1.0 - exp(-8.0 * delta))
 	_set.animate(_t)

@@ -73,6 +73,8 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 		var pcol: String = String((F.get("plinthColor", {}) as Dictionary).get(id, ""))
 		if pcol == "":
 			pcol = "darkConcrete" if building_roll(id, "plinth") < float(F["plinthDarkShare"]) else "concrete"
+		if s.get("photo", "") == WallPhoto.SHARED:
+			pcol = WallPhoto.SHARED  # cast concrete from photos (#714)
 		for sp in _free(a0, a1, ops, 0.0):
 			var n := maxi(1, ceili((sp[1] - sp[0]) / float(F["plinthPiece"])))
 			for i in n:

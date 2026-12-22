@@ -330,11 +330,19 @@ func _test_rolling_stock() -> void:
 	_check(distinct.size() >= 2, "only %d different box wagon models in use (want 2 or more)" % distinct.size())
 	# Wagons: merged meshes with the wear shader; the rails (zone "tracks") keep their own materials
 	var roll_meshes := 0
+	var painted := 0
+	var plates := 0
 	for mi in _builder.find_children("*", "MeshInstance3D", true, false):
 		var surf := (mi as MeshInstance3D).mesh.get_surface_count() if (mi as MeshInstance3D).mesh != null else 0
 		for s in surf:
 			if _is_rolling_wear((mi as MeshInstance3D).mesh.surface_get_material(s)):
 				roll_meshes += 1
+				var rm := (mi as MeshInstance3D).mesh.surface_get_material(s) as ShaderMaterial
+				painted += 1 if rm.get_shader_parameter("pics") != null and rm.get_shader_parameter("body_floor") != null else 0
+				var plate := rm.get_shader_parameter("marks") as Texture2D
+				plates += 1 if plate != null and plate.resource_path.ends_with("shunter_marks_2.png") and rm.get_shader_parameter("marks_clean") == true else 0
+	_check(plates == 2, "%d shunters show their number plate 0417 (want 2)" % plates)
+	_check(painted == roll_meshes, "%d of %d rolling_wear surfaces have no photo paint or do not know their wagon's shape (#723)" % [roll_meshes - painted, roll_meshes])
 	_check(roll_meshes >= 12, "only %d rolling_wear surfaces in the depot" % roll_meshes)
 	for mi in (_builder.zone_nodes["tracks"] as Node).find_children("*", "MeshInstance3D", true, false):
 		for s in (mi as MeshInstance3D).mesh.get_surface_count():
@@ -435,8 +443,9 @@ func _test_graveyard() -> void:
 		_check(rc.has_point(Vector2(bp[0], bp[1])) and not Depot6GraveyardGrowth._blocked(solids_b, bp[0], bp[1], 0.0), "a bush stands outside the cemetery or inside a wagon or stack at %s" % [bp])
 	var bh: Array = (out["bush_list"] as Array).map(func(b): return float(b[3]))
 	_check(bh.min() < 0.9 and bh.max() > 1.9, "bushes should range from low to tall: %.2f..%.2f m" % [bh.min(), bh.max()])  # sizes in shells.json graveyardGrowth.bushes
-	var mat := Depot6GraveyardGrowth.card_material()
-	_check(mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_DISABLED and mat.albedo_texture != null and mat.albedo_texture.get_width() == 320, "bush cards: need alpha scissor, both sides and the 320 px atlas (3 bush + 2 weed tiles)")
+	var mat := Depot6Trees.material()  # one photo material for all growth (#713)
+	var code := mat.shader.code
+	_check(code.contains("ALPHA_SCISSOR_THRESHOLD") and code.contains("cull_disabled") and (mat.get_shader_parameter("cards") as Texture2D).get_width() == 512, "growth cards: need alpha scissor, both sides and the 512 px sheet of 16 cards")
 	var tr_all: Array = Depot6GraveyardGrowth._tracks()
 	_check(int(out["weeds"]) >= 180, "too few weeds: %d" % out["weeds"])
 	var dry_n := 0

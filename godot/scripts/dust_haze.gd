@@ -11,6 +11,7 @@ const PALETTE_PATH := "res://scripts/palette.gd"  # colours are looked up by nam
 var _follow: Node3D
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # follows the player per drawn frame (#701)
 	var cfg := (GameData.load_data("place_setup").get(place_id, {}) as Dictionary).get("dust", {}) as Dictionary
 	if cfg.is_empty():
 		return

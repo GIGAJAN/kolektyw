@@ -214,5 +214,6 @@ const CORD_ORANGE := Color("#d9792b")  # Orange sheath of the extension cord (ca
 const PHONE_GREY := Color("#7d8086")  # Grey sheath of the telephone cable (cable_run.gd)
 const CABLE_BLACK := Color("#1c1c1c")  # Black sheath of the copper and aluminium power cables (also the fallback) (cable_run.gd)
 const COAX_CREAM := Color("#e6e3d6")  # Off-white sheath of the coax cable (cable_run.gd)
+const BLUEPRINT := Color("#4a6a8a")  # Faded blueprint paper on the elevator build board (elevator_drawing_art.gd, #688); same hex as the shunting signal's blue lens
 const LEAD_GREY := Color("#55585a")  # Dull lead sheath of the lead-covered cable (cable_run.gd)
 const PLASTER_GROOVE := Color("#332c24")  # Dark channel cut in the plaster behind a torn-out cable (cable_run.gd)

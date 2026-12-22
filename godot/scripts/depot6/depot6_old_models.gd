@@ -56,7 +56,13 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 	var brick: Material = null  # the station's own photo brick (#648)
 	if spec.has("photoBrick"):
 		brick = StationPhoto.material(StationPhoto.BRICK, pos - Vector3(float(spec["photoBrick"][0]), 0.0, float(spec["photoBrick"][1])))
-	var meshes := _merge(look, Transform3D(basis, Vector3.ZERO), pos, node, cfg, brick, String(spec.get("photoWall", "")))
+	var skin := String(spec.get("photoLook", ""))  # everything else from photos too (#713, depot6_old_skin.gd)
+	var meshes := 0
+	if skin == "graveyard":
+		var st_cfg: Dictionary = cfg["streaming"]
+		meshes = Depot6OldSkin.graveyard(look, Transform3D(basis, Vector3.ZERO), pos, node, float((st_cfg["zoneRange"] as Dictionary).get("yard", st_cfg["range"])), float(st_cfg["margin"]))
+	else:
+		meshes = _merge(look, Transform3D(basis, Vector3.ZERO), pos, node, cfg, brick, String(spec.get("photoWall", "")), skin)
 	look.free()
 
 	# Axis-aligned boxes stay axis-aligned under a 90-degree turn: map centre and size by hand, no scaled shapes.
@@ -161,7 +167,10 @@ static func _is_wall(mat: Material) -> bool:
 
 # The glb is ~1100 small meshes: far too many draw calls. All of them go into ONE mesh with one surface per material,
 # already turned and stretched (xf), the mesh node sits at the body's centre `pos` (Godot measures the distance switch to the node's origin). Returns the number of surfaces (= draw calls). The glb's own nodes are freed by the caller.
-static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, cfg: Dictionary, brick: Material = null, photo_wall := "") -> int:
+static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, cfg: Dictionary, brick: Material = null, photo_wall := "", skin := "") -> int:
+	var pieces := Depot6OldSkin.Pieces.new()
+	var paint: Dictionary = Depot6OldSkin.look(skin)["paint"] if skin != "" else {}
+	var own := {"wall": Depot6OldSkin.wall_material(skin), "cast": Depot6OldSkin.cast_material(skin)} if skin != "" else {}
 	var tools := {}  # material -> SurfaceTool
 	var order: Array[Material] = []
 	var stack: Array = [[look, Transform3D.IDENTITY]]
@@ -178,7 +187,11 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
 			var mi := n as MeshInstance3D
 			for s in mi.mesh.get_surface_count():
-				var mat := _retex(mi.get_active_material(s), brick)
+				var made_of := Depot6OldSkin.of_model(paint, mi.get_active_material(s), (xf * local) * mi.get_aabb()) if skin != "" else ""
+				if made_of != "" and not own.has(made_of):
+					pieces.add_surface(mi.mesh, s, xf * local, Depot6OldSkin.family(made_of))
+					continue
+				var mat: Material = own[made_of] if own.has(made_of) else _retex(mi.get_active_material(s), brick)
 				if not tools.has(mat):
 					var st := SurfaceTool.new()
 					st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -208,6 +221,7 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 			mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
 		else:
 			(tools[mat] as SurfaceTool).commit(mesh)
+	pieces.commit(mesh, skin)
 	var mi := MeshInstance3D.new()
 	mi.name = "Look"
 	mi.mesh = mesh

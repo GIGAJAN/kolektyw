@@ -1,27 +1,9 @@
 {
-  "_comment": "Depot 6 garages and fences (#555): 'shader' = shaders/shed_wear.gdshader, sheet-metal garage walls (steel + faded paint + rust). Every length is in metres. Garage paint amount, panel tone and cracks vary per object (seeded from its rect).",
+  "_comment": "Depot 6 garages and fences (#555): 'shader' = sheet-metal garage walls and leaves. Every length is in metres. Garage paint amount, panel tone and cracks vary per object (seeded from its rect).",
   "shader": {
-    "texels_per_m": 40.0,
-    "light_cap": 1.08,
-    "roughness": 0.95,
-    "specular": 0.1,
-    "rib_period": 0.075,
-    "rib_str": 0.07,
-    "sheet_w": 0.9,
-    "lap_str": 0.1,
-    "paint_cut": 0.5,
-    "paint_bias_min": -0.3,
-    "paint_bias_max": 0.1,
-    "peel_edge": 0.3,
-    "rust_rise_min": 0.3,
-    "rust_rise_var": 0.3,
-    "streak_len_min": 0.1,
-    "streak_len_var": 0.5,
-    "bolt_every": 0.3,
-    "door_half": 1.2,
-    "rub_lo": 0.85,
-    "rub_hi": 1.3,
-    "rub_reach": 0.55
+    "_comment2": "#714: photo sheet metal, uniforms of shaders/shed_photo.gdshader (its comments say what each does).",
+    "rib_bend": 0.55, "dent_bend": 0.25, "sheet_w": 0.9, "patch_share": 0.22,
+    "rust_rise_min": 0.2, "rust_rise_var": 0.35, "streak_len": 1.1, "streak_share": 0.09, "peel": 0.42, "door_half": 1.2
   },
   "fencePhoto": {
     "_comment": "Concrete fence and posts from photos (#692), uniforms of shaders/fence_photo.gdshader (its comments say what each does). Metres, shares 0..1.",

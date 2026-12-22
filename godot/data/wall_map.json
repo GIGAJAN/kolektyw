@@ -1,0 +1,9 @@
+{
+  "_comment": "Hand-written (not generated). How the travel map on the cellar wall looks and how you walk up to it (scripts/wall_map_view.gd, wall_map.gd; #680). Places are in travel_places.json. pose = where the eye stops, in metres from the middle of the map (x right, y up, z out of the wall), rot in degrees; wide = the picture shape (width / height) it was framed for. pickRadius and caption.bottom are parts of the picture's height; caption.pixelEvery = one more pixel per letter dot for every so many pixels of height.",
+  "WALL_MAP": {
+    "walk": {"seconds": 0.55, "pickRadius": 0.045, "magnet": 0.6, "roam": true, "sideways": 2.2},
+    "pose": {"pos": [0.0, -0.06, 1.18], "rot": [0.0, 0.0, 0.5], "fov": 50.0, "wide": 1.7778, "look": [-0.1, 0.1, 0.0]},
+    "torch": {"offset": [0.2, -0.16, 0.0], "energy": 1.5, "focusEnergy": 2.1, "range": 4.0, "angle": 21.0, "attenuation": 0.4, "ease": 11.0, "sway": 0.004},
+    "caption": {"pixelEvery": 500, "bottom": 0.015}
+  }
+}

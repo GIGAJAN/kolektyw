@@ -17,7 +17,7 @@ static func build(zone: Depot6Zone, cfg: Dictionary, lamps: Dictionary) -> Dicti
 	var op: Dictionary = cfg["oldParts"]
 	var top := float((op["items"] as Dictionary)["peron"]["h"])
 	var out := {"benches": [], "lamps": []}
-	var mg := zone.merge
+	var mg := Depot6OldSkin.open("platform")  # benches and posts: one mesh from photos (#713)
 	var b: Dictionary = op["bench"]
 	var hl := float(b["len"]) / 2.0
 	var hd := float(b["halfDepth"])
@@ -49,13 +49,14 @@ static func build(zone: Depot6Zone, cfg: Dictionary, lamps: Dictionary) -> Dicti
 		zone.collider(x - pw, x + pw, top, top + height, z - pw, z + pw)  # thin pole
 		var g0 := top + height - float(m["glassT"])
 		if dead:
-			mg.box(x - gw, x + gw, g0, top + height, z - gw, z + gw, DEAD)
+			zone.merge.box(x - gw, x + gw, g0, top + height, z - gw, z + gw, DEAD)
 		elif flick:
 			zone.lamp_nodes.append({"pos": Vector3(x, g0 + float(m["glassT"]) / 2.0, z), "size": Vector3(gw * 2.0, float(m["glassT"]), gw * 2.0), "flicker": lamps["flicker"],
 				"seed": Depot6HallLamps.hash01(x + 0.3, z),
 				"opts": {"lit": (Pal.SODIUM_LAMP as Color).darkened(0.35), "warm": (Pal.BRICK as Color).darkened(0.35), "warmupFor": float(lamps["flicker"]["warmupFor"]), "light": light}})
 		else:
-			mg.box(x - gw, x + gw, g0, top + height, z - gw, z + gw, GLOW)
+			zone.merge.box(x - gw, x + gw, g0, top + height, z - gw, z + gw, GLOW)
 			zone.lights.append({"pos": Vector3(x, g0 - 0.03, z), "cfg": light})
 		out["lamps"].append({"x": x, "z": z, "y": top, "dead": dead, "flicker": flick})
+	Depot6OldSkin.finish(mg, zone, "platform", "PlatformFurniture")
 	return out

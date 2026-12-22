@@ -1,0 +1,29 @@
+{
+	"_comment": "Old parts of depot 6 from photos (#713): scripts/depot6/depot6_old_skin.gd + shaders/old_photo.gdshader, pictures from tools/bake_photo_old.py and bake_photo_rolling.py. families = what a piece can be made of, in the shader's order (rolling_*.png, then old_*.png, four pictures each). wear = the shader's numbers (its comments say what each does). looks = per building: paint = colour in the name of the model's material (or its old tile, or the colour key of a built box) -> family, or 'wall' (plaster over brick with a painted lower part, shaders/hall_wall_photo.gdshader), 'cast' (concrete, shaders/hall_concrete_photo.gdshader), 'keep' (lamps, signs). wear in a look = what differs from the wear above. wall / cast = numbers of those two shaders for this building.",
+	"families": ["rolling_steel", "rolling_black", "rolling_red", "rolling_boards", "rolling_rust", "old_floor", "old_timber", "old_cream", "old_felt", "old_glass"],
+	"names": ["steel", "black", "red", "boards", "rust", "floor", "timber", "cream", "felt", "glass", "hole"],
+	"wear": { "dirt": 0.42, "pale_share": 0.26, "broken_share": 0.2, "rust_share": 0.34, "edge_m": 0.05, "moss_m": 0.55, "lap_m": 1.0, "ragged": 0.5, "far_calm": 1.25 },
+	"looks": {
+		"signalBox": {
+			"paint": { "b5b1a0": "cream", "4f6b4c": "wall", "2f4a2e": "wall", "3a4448": "glass", "4a3f2e": "timber", "4f3d2b": "floor", "2a2926": "felt", "2b2d27": "steel", "5a3a26": "rust", "1e1d1b": "black", "6a675e": "black", "d9583b": "red", "concrete": "cast", "concrete-dark": "cast", "concrete-mossy": "cast", "floor-dark": "cast" },
+			"wall": { "foot": 0.0, "top": 3.4, "edge_h": 1.42, "peel": 0.34, "fallen": 0.16, "soot_from": 0.8, "damp_h": 0.6, "streaks": 0.55 },
+			"cast": { "bottom": -0.1, "wet_h": 0.12 },
+			"wear": { "rust_share": 0.12, "dirt": 0.36, "broken_share": 0.13, "pale_share": 0.32 }
+		},
+		"platform": { "paint": { "WOOD_DARK": "timber", "STEEL_DARK": "black" }, "wear": { "rust_share": 0.2 } },
+		"hut": {
+			"rect": [61.5, 29.0, 66.5, 33.5], "h": 3.2,
+			"paint": { "js:js_silicate": "wall", "flat:SILICATE": "cream", "js:js_plaster": "cream", "js:js_concrete": "cast", "js:js_steel_dark": "steel", "js:js_rust": "rust", "roof:tar": "felt", "js:js_wood": "timber", "js:js_wood_dark": "timber", "js:js_wood_heavy": "timber", "js:js_wood_dark_heavy": "timber", "CAB_GLASS": "glass" },
+			"wall": { "foot": 0.0, "top": 3.4, "edge_h": 1.35, "peel": 0.30, "fallen": 0.22, "soot_from": 0.78, "damp_h": 0.6, "streaks": 0.55 },
+			"cast": { "bottom": -0.1, "wet_h": 0.12 },
+			"wear": { "rust_share": 0.24, "dirt": 0.38, "broken_share": 0.15 }
+		},
+		"graveyard": {
+			"wagon": { "5a3a26": "red", "2b2d27": "steel", "14160f": "black", "6e3b2c": "boards", "3e3022": "black", "5a4632": "boards" },
+			"paint": { "5a3a26": "rust", "2b2d27": "steel", "14160f": "black", "6e3b2c": "red", "3e3022": "rust", "5a4632": "timber" },
+			"kinds": { "oldBox": "old_box", "oldBoxRed": "old_box", "bare": "old_box", "open": "old_open", "flat": "old_open", "tank": "old_tank", "loco": "wreck" },
+			"hole": "14160f",
+			"reach": [6.7, 1.75]
+		}
+	}
+}

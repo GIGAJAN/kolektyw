@@ -5,6 +5,9 @@
 extends SceneTree
 
 const Art := preload("res://scripts/title_stairwell_art.gd")
+const CabinetArt := preload("res://scripts/title_cabinet_art.gd")
+const MoreArt := preload("res://scripts/title_cabinet_more_art.gd")
+const BoardArt := preload("res://scripts/title_board_art.gd")
 const IDS := ["continue", "newGame", "friends", "settings", "credits", "quit"]
 const SAVE := "user://save.json"
 const ASIDE := "user://save.json.title_test"
@@ -91,10 +94,10 @@ func _checks() -> void:
 	gs.net_guest = false
 	menu.call("_home")
 	# A sheet opens over a stairwell that no longer listens; going back wakes it up
-	s.focus("settings")
+	s.focus("friends")
 	s.activate()
-	if got != ["settings"] or s.active or not menu.get("_in_sub"):
-		_fail("settings did not open over the stairwell")
+	if got != ["friends"] or s.active or not menu.get("_in_sub"):
+		_fail("friends did not open over the stairwell")
 	menu.call("_home")
 	if not s.active:
 		_fail("the stairwell stays asleep after a sheet is closed")
@@ -116,17 +119,18 @@ func _checks() -> void:
 	click.pressed = true
 	click.position = s.on_picture("settings") / Vector2(s.vp.size) * s.size
 	root.push_input(click)
-	if got != ["settings", "settings"]:
+	if got != ["friends", "settings"]:
 		_fail("a click on the cabinet picks %s" % str(got))
 	menu.call("_close")
 
 func _pictures() -> void:
-	for n: String in Art.NAMES:
-		var baked := Image.load_from_file(ProjectSettings.globalize_path(Art.DIR + n + ".png"))
-		var fresh := Art.paint(n)
-		if baked == null or baked.get_size() != fresh.get_size():
-			_fail("%s.png is missing or another size: run tools/bake_title_stairwell.gd" % n)
-			continue
-		baked.convert(Image.FORMAT_RGBA8)
-		if baked.compute_image_metrics(fresh, false)["mean"] > 1.0:
-			_fail("%s.png is not what the painter paints: run tools/bake_title_stairwell.gd" % n)
+	for art: GDScript in [Art, CabinetArt, MoreArt, BoardArt]:
+		for n: String in art.NAMES:
+			var baked := Image.load_from_file(ProjectSettings.globalize_path(art.DIR + n + ".png"))
+			var fresh: Image = art.paint(n)
+			if baked == null or baked.get_size() != fresh.get_size():
+				_fail("%s.png is missing or another size: run tools/bake_title_stairwell.gd" % n)
+				continue
+			baked.convert(Image.FORMAT_RGBA8)
+			if baked.compute_image_metrics(fresh, false)["mean"] > 1.0:
+				_fail("%s.png is not what the painter paints: run tools/bake_title_stairwell.gd" % n)

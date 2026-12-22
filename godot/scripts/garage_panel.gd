@@ -1,13 +1,13 @@
-# The garage screen (port of src/cellar/garagePanel.js): your vehicles with what they carry and where they reach, "Kup" for the
-# ones you don't own, "Wybierz" to ride another one you own. Opened by the phone's "Garaż" call: GaragePanel.open(parent).
-# Same paper sheet as the scrapyard (dark_screen.gd). Logic: vehicle_logic.gd.
-extends "res://scripts/dark_screen.gd"
+# The garage screen (rules: a port of src/cellar/garagePanel.js): your vehicles and the ones for sale. Opened from the wall map and by
+# the phone's "Garaż" call: GaragePanel.open_in(parent). What it looks like is garage_yard_view.gd (#687): a click on a vehicle you
+# can pay for buys it, a click on one of yours takes it. Logic and numbers: vehicle_logic.gd, data/vehicles.json.
+extends "res://scripts/bench_panel.gd"
 
 const Logic := preload("res://scripts/vehicle_logic.gd")
+const Market := preload("res://scripts/market_logic.gd")
+const YardView := preload("res://scripts/garage_yard_view.gd")
 const GaragePanel := preload("res://scripts/garage_panel.gd")
 
-var _gs: Node
-var note := ""
 var note_good := false
 
 # Opens (creating on first use) the garage screen under `parent`.
@@ -20,57 +20,80 @@ static func open_in(parent: Node) -> Node:
 	p.open()
 	return p
 
-func _ready() -> void:
-	super._ready()
-	panel_width = 640.0
-	sheet_seed = 5
-	_gs = get_node("/root/GameState")
+func _new_view() -> Control:
+	return YardView.new()
 
-func open() -> void:
-	note = ""
-	super.open()
+func _picked(id: String) -> void:
+	if not Logic.owns(_gs, id):
+		buy(id)
+	elif Logic.current_id(_gs) != id:
+		select(id)
 
 func buy(id: String) -> bool:
 	var r := Logic.buy(_gs, id)
 	note = String(r["message"])
 	note_good = bool(r["ok"])
+	if note_good and is_open:
+		view.bought(id, int(Logic.vehicles()[id]["price"]))
 	refill()
+	if not note_good and is_open and _stand(id) == YardView.Stand.TOO_DEAR:
+		view.rattle(id)
 	return note_good
 
 func select(id: String) -> void:
 	var overflow := Logic.select(_gs, id)
-	note = "Jedziesz: %s. %s" % [Logic.vehicles()[id]["name"], overflow]
+	note = ("Jedziesz: %s. %s" % [Logic.vehicles()[id]["name"], overflow]).strip_edges()
 	note_good = overflow == ""
 	_gs.save_game()
 	refill()
 
-func _fill() -> void:
-	var vs := Logic.vehicles()
-	_content.add_child(_label("GARAŻ", 26, Palette.BRASS))
-	_content.add_child(_label("Udźwig na wyprawie: %d kg" % int(_gs.bag_capacity()), 15, Palette.TEXT_PAPER))
-	for id in Logic.order():
-		var v: Dictionary = vs[id]
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 12)
-		var col := VBoxContainer.new()
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var riding: bool = Logic.current_id(_gs) == id
-		col.add_child(_label("%s%s" % [v["name"], "  (TWÓJ)" if riding else ""], 18, Palette.TEXT_PAPER))
-		col.add_child(_label("+%d kg · miejsca do poz. %d · %s" % [int(v["bonusKg"]), int(v["maxTier"]), v["desc"]], 13, Palette.CONCRETE))
-		row.add_child(col)
-		if not Logic.owns(_gs, id):
-			var b := _button("Kup %d rub." % int(v["price"]))
-			b.pressed.connect(buy.bind(id))
-			row.add_child(b)
-		elif not riding:
-			var b2 := _button("Wybierz")
-			b2.pressed.connect(select.bind(id))
-			row.add_child(b2)
-		_content.add_child(row)
-	_content.add_child(_label("Masz: %d rub." % int(_gs.state["money"]), 15, Palette.BRASS))
-	_content.add_child(_label(note, 14, Palette.GUARD_GREEN if note_good else Palette.FIRE))
-	var r := _row_right()
-	var close_b := _button("Zamknij (Esc)", Palette.CONCRETE)
-	close_b.pressed.connect(close)
-	r.add_child(close_b)
-	_content.add_child(r)
+# ---- what is shown ----
+
+func refill() -> void:
+	if not is_open:
+		return
+	var now := {}
+	for id: String in Logic.order():
+		now[id] = {"stand": _stand(id), "price": int(Logic.vehicles()[id]["price"])}
+	view.show_state(now)
+	_note_for = view.focused
+	_caption()
+
+func _stand(id: String) -> int:
+	if Logic.current_id(_gs) == id:
+		return YardView.Stand.IN_USE
+	if Logic.owns(_gs, id):
+		return YardView.Stand.MINE
+	return YardView.Stand.FOR_SALE if int(_gs.state["money"]) >= int(Logic.vehicles()[id]["price"]) else YardView.Stand.TOO_DEAR
+
+var _note_for := ""  # the last answer stays until the torch moves on to another vehicle
+
+func _caption() -> void:
+	var foot := "Masz: %s" % Market.rub_text(float(_gs.state["money"]))
+	var leave := foot + "    Esc: wróć"
+	var id: String = view.focused
+	view.dim = false
+	if note != "" and id == _note_for:
+		view.set_caption(note, _about(id) if id != "" and note_good else "", leave)
+		return
+	note = ""
+	if id == "":
+		view.set_caption("Garaże", "Poświeć na pojazd. Teraz jeździsz: %s." % Logic.current(_gs)["name"], leave)
+		return
+	var v: Dictionary = Logic.vehicles()[id]
+	match _stand(id):
+		YardView.Stand.IN_USE:
+			view.set_caption("%s, tym jeździsz" % v["name"], _about(id), leave)
+		YardView.Stand.MINE:
+			view.set_caption("%s, to już twoje" % v["name"], _about(id), foot + "    Kliknij: jedź tym")
+		YardView.Stand.FOR_SALE:
+			view.set_caption("%s, %s" % [v["name"], Market.rub_text(float(v["price"]))], _about(id), foot + "    Kliknij: kup")
+		_:
+			view.dim = true
+			view.set_caption("%s, %s" % [v["name"], Market.rub_text(float(v["price"]))], _about(id), "%s, brakuje %s    Esc: wróć" % [foot.trim_suffix("."), Market.rub_text(float(v["price"]) - float(_gs.state["money"]))])
+
+# What the old rows said: how much it carries, how fast it is, how far it goes, and the seller's words.
+func _about(id: String) -> String:
+	var v: Dictionary = Logic.vehicles()[id]
+	var kg: float = _gs.bag_capacity() - float(Logic.current(_gs)["bonusKg"]) + float(v["bonusKg"])
+	return "Udźwig %d kg, %d km/h, wyprawy do poziomu %d. %s" % [int(kg), int(v["speedKmh"]), int(v["maxTier"]), v["desc"]]

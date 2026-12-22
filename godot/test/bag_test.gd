@@ -8,8 +8,6 @@ var _frames := 0
 var _place: Node
 var _gs: Node
 var _failed := false
-var _icon_wait := -1  # frames left before the icon check (the drawing happens on the next frames)
-var _icon_count := 0
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
@@ -25,9 +23,6 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	_frames += 1
-	if _icon_wait >= 0:
-		_icon_wait -= 1
-		return _icon_result() if _icon_wait < 0 else false
 	if _frames < 3:
 		return false
 	var pickups := _place.get_node_or_null("Pickups")
@@ -73,65 +68,88 @@ func _process(_delta: float) -> bool:
 	_window_checks()
 	if _failed:
 		return true
+	_models_checks()
+	if _failed:
+		return true
 	DirAccess.remove_absolute("user://save.json")
-	_icon_setup()
-	return false
-
-# Stage 3: every item draws its icon (IconView) and the backpack draws at fill 0, 0.5 and 1.
-func _icon_setup() -> void:
-	var Icons := preload("res://scripts/bag_icons.gd")
-	Icons.draw_count = 0
-	Icons.shapes_drawn = []
-	Icons.record = true
-	var host := Control.new()
-	host.size = Vector2(2000, 2000)
-	root.add_child(host)
-	var ids: Array = GameData_items().keys()
-	_icon_count = ids.size()
-	for i in ids.size():
-		var v := Icons.IconView.new(String(ids[i]))
-		v.position = Vector2((i % 10) * 60, (i / 10) * 60)
-		v.size = Vector2(56, 56)
-		host.add_child(v)
-	# The backpack at three loads, with three icons peeking out.
-	for k in 3:
-		var pv := PackProbe.new()
-		pv.fill = [0.0, 0.5, 1.0][k]
-		pv.position = Vector2(k * 230, 300)
-		host.add_child(pv)
-	_icon_wait = 3
+	print("BAG OK (pick, refuse over 20 kg, save+load, packing, drop + pick up again, %d things in the open sack)" % GameData_items().size())
+	quit(0)
+	return true
 
 func GameData_items() -> Dictionary:
 	return preload("res://scripts/game_data.gd").load_data("items")["ITEMS"]
 
-func _icon_result() -> bool:
-	var Icons := preload("res://scripts/bag_icons.gd")
-	# Items + 3 backpacks x 3 top icons.
-	var want := _icon_count + 9
-	if Icons.draw_count < want:
-		return _fail("icons drawn %d, expected at least %d (a draw path did not run)" % [Icons.draw_count, want])
-	for sh in Icons.shapes_drawn:
-		if not Icons.SHAPES.has(sh):
-			return _fail("unknown shape %s drawn" % sh)
-	if Icons.shape_of("no_such_item") != "box":
-		return _fail("unknown item should fall back to the plain box")
-	var seen := {}
-	for sh in Icons.shapes_drawn:
-		seen[sh] = true
-	for sh in ["coil", "bundle", "medal", "watch", "coins", "spoons", "tv", "radio", "board", "fridge", "relay"]:
-		if not seen.has(sh):
-			return _fail("shape %s never drawn" % sh)
-	Icons.record = false
-	DirAccess.remove_absolute("user://save.json")
-	print("BAG OK (pick, refuse over 20 kg, save+load, packing, drop + pick up again, %d icons + backpack at 3 loads)" % _icon_count)
-	quit(0)
-	return true
+# Every item has its own model; nothing in the pile sinks into another thing; the baked pictures are what the painter paints.
+func _models_checks() -> void:
+	var Items := preload("res://scripts/bag_sack_items.gd")
+	var Pile := preload("res://scripts/bag_sack_pile.gd")
+	var Art := preload("res://scripts/bag_sack_art.gd")
+	var cfg: Dictionary = preload("res://scripts/game_data.gd").load_data("bag_view")["BAG_VIEW"]
+	var most := 0
+	for id: String in GameData_items():
+		if not Items.has_model(id):
+			_fail("%s has no model in bag_sack_items.gd" % id)
+			return
+		most = maxi(most, Items.mesh_of(id).get_faces().size() / 3)
+	var full := ["scrap_rim", "extension_cord", "telephone_cable", "circuit_board", "medal", "coax_cable", "wristwatch", "old_radio", "silver_spoons", "old_coins", "circuit_board", "relay_silver"]
+	var cords := []
+	cords.resize(13)
+	cords.fill("extension_cord")
+	for bag: Array in [full, cords, ["old_tv", "motor_winding", "stone"], ["scrap_radiator", "scrap_rim", "circuit_board"], ["traction_motor", "traction_motor", "scrap_beam"]]:
+		var t0 := Time.get_ticks_usec()
+		var laid: Dictionary = Pile.lay(bag, 1.0, cfg)
+		var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		var again: Dictionary = Pile.lay(bag, 1.0, cfg)
+		var least := 1.0
+		for i in bag.size():
+			least = minf(least, laid["things"][i]["seen"])
+			if laid["things"][i]["xform"] != again["things"][i]["xform"] or laid["things"][i]["index"] != i:
+				_fail("the same bag gives another pile")
+				return
+		var sunk := _deepest(laid["things"])
+		print("  pile of %2d: %.0f ms, least visible %d%%, deepest overlap %.0f mm" % [bag.size(), ms, roundi(least * 100), sunk * 1000.0])
+		if sunk > 0.02:
+			_fail("things sink %.0f mm into each other" % (sunk * 1000.0))
+			return
+	print("  biggest model %d triangles" % most)
+	for n: String in Art.NAMES:
+		var baked := Image.load_from_file(ProjectSettings.globalize_path(Art.DIR + n + ".png"))
+		var fresh: Image = Art.paint(n)
+		if baked == null or baked.get_size() != fresh.get_size():
+			_fail("%s.png is missing or another size: run tools/bake_bag_sack.gd" % n)
+			return
+		baked.convert(Image.FORMAT_RGBA8)
+		if baked.compute_image_metrics(fresh, false)["mean"] > 1.0:
+			_fail("%s.png is not what the painter paints: run tools/bake_bag_sack.gd" % n)
+			return
 
-# A backpack at a chosen fill, drawn straight from bag_icons.gd.
-class PackProbe extends Control:
-	var fill := 0.0
-	func _draw() -> void:
-		preload("res://scripts/bag_icons.gd").draw_backpack(self, Vector2(220, 270), fill, ["extension_cord", "old_radio", "medal"])
+# How deep any thing sits in the ones put in before it, measured on the real turned models in 1 cm cells: the smaller of
+# "how far my underside is below their top" and "how far my top is above their underside".
+func _deepest(things: Array) -> float:
+	var order := things.duplicate()
+	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["xform"].origin.y < b["xform"].origin.y)
+	var maps := []
+	for t: Dictionary in order:
+		var v: PackedVector3Array = t["xform"] * preload("res://scripts/bag_sack_items.gd").mesh_of(t["id"]).get_faces()
+		var m := {}
+		for i in range(0, v.size(), 3):
+			var n := maxi(1, ceili(maxf(v[i].distance_to(v[i + 1]), maxf(v[i].distance_to(v[i + 2]), v[i + 1].distance_to(v[i + 2]))) / 0.007))
+			for a in n + 1:
+				for b in n + 1 - a:
+					var p := v[i] + (v[i + 1] - v[i]) * a / n + (v[i + 2] - v[i]) * b / n
+					var k := Vector2i(floori(p.x * 100.0), floori(p.z * 100.0))
+					var c: Vector2 = m.get(k, Vector2(INF, -INF))
+					m[k] = Vector2(minf(c.x, p.y), maxf(c.y, p.y))
+		maps.append(m)
+	var deep := 0.0
+	for i in maps.size():
+		for j in i:
+			for k: Vector2i in maps[i]:
+				if maps[j].has(k):
+					var a: Vector2 = maps[i][k]
+					var b: Vector2 = maps[j][k]
+					deep = maxf(deep, minf(b.y - a.x, a.y - b.x))
+	return deep
 
 # Stage 2: the bag window (packing, drop, drop survives save+load, picking it up again).
 func _window_checks() -> bool:
@@ -165,6 +183,8 @@ func _window_checks() -> bool:
 	win.open()
 	if not win.is_open or not paused:
 		return _fail("window did not open / pause")
+	if not _sack_checks(win):
+		return false
 	win.select(0)
 	var w0: float = _gs.bag_weight()
 	if not win.drop_selected():
@@ -180,6 +200,10 @@ func _window_checks() -> bool:
 	var pickups := _place.get_node("Pickups")
 	if pickups.get_child_count() != 13:
 		return _fail("dropped piece not in the world (%d children)" % pickups.get_child_count())
+	var view: Control = win.get("_view")
+	var left: Array = view.sack.things.map(func(t: Dictionary) -> String: return t["id"])
+	if left != _gs.state["bag"] or left.has("medal"):
+		return _fail("after the drop the sack holds %s" % str(left))
 	win.close()
 	if paused or win.is_open:
 		return _fail("window did not close / unpause")
@@ -200,6 +224,69 @@ func _window_checks() -> bool:
 	f.close()
 	if not _gs.load_game() or not (_gs.state["dropped"] as Dictionary).is_empty():
 		return _fail("old save without dropped did not load")
+	return true
+
+# The open sack: one thing per bag item, the arrows visit all of them in bag order, pointing picks what lies on top, a click
+# throws it out, and a heavier bag is a fuller sack.
+func _sack_checks(win: Node) -> bool:
+	var view: Control = win.get("_view")
+	view.vp.size = Vector2i(768, 432)  # --headless has a tiny window
+	var bag: Array = _gs.state["bag"]
+	if view.sack.things.size() != bag.size():
+		return _fail("%d things in the sack, %d in the bag" % [view.sack.things.size(), bag.size()])
+	for i in bag.size():
+		var t: Dictionary = view.sack.things[i]
+		if t["id"] != bag[i] or not (t["node"] is MeshInstance3D) or not (t["node"] as Node).is_inside_tree():
+			return _fail("thing %d in the sack is not the %s" % [i, bag[i]])
+	for i in bag.size() + 1:
+		var key := InputEventKey.new()
+		key.keycode = KEY_RIGHT
+		key.physical_keycode = KEY_RIGHT
+		key.pressed = true
+		root.push_input(key)
+		if win.selected != i % bag.size():
+			return _fail("arrow %d chose %d" % [i, win.selected])
+	view._process(1.0)  # the head is down now
+	var frame := Rect2(Vector2.ZERO, Vector2(view.vp.size))
+	for i in bag.size():
+		if not frame.has_point(view.on_picture(i)):
+			return _fail("%s is off the picture" % bag[i])
+	for c: Array in view.sack.cells:
+		if view.pick_at(view.camera.unproject_position(c[0])) < 0:
+			return _fail("pointing at a thing picks nothing")
+	# A real click on the radio: it goes, the rest stays; then it is put back for the checks below
+	var radio := bag.find("old_radio")
+	var spot := Vector2.ZERO
+	for c: Array in view.sack.cells:
+		var p: Vector2 = view.camera.unproject_position(c[0])
+		if c[1] == radio and view.pick_at(p) == radio:
+			spot = p
+	var before := bag.duplicate()
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = spot / Vector2(view.vp.size) * view.size
+	root.push_input(click)
+	if (_gs.state["bag"] as Array).has("old_radio") or view.sack.things.size() != before.size() - 1 or win.selected != -1:
+		return _fail("a click on the radio did not throw it out")
+	for n in _place.get_node("Pickups").get_children().slice(-1):
+		n.get_parent().remove_child(n)
+		n.free()
+	_gs.state["dropped"] = {}
+	# Fullness grows with the weight, and so does the sack
+	var was := -1.0
+	var wide := 0.0
+	for load_out: Array in [[], ["medal"], ["extension_cord"], ["extension_cord", "old_radio"], ["scrap_beam", "extension_cord"]]:
+		_gs.state["bag"] = load_out
+		win._fill()
+		var now: float = win.fullness()
+		var girth: float = view.sack.girth()
+		if now <= was or girth <= wide or view.sack.things.size() != load_out.size():
+			return _fail("fullness %.3f after %.3f, girth %.3f after %.3f" % [now, was, girth, wide])
+		was = now
+		wide = girth
+	_gs.state["bag"] = before
+	win._fill()
 	return true
 
 func _fail(reason: String) -> bool:

@@ -41,7 +41,8 @@ static func _wbox(z: Depot6Zone, p: Vector2, a: Vector2, n: Vector2, a0: float, 
 	var x1 := maxf(q0.x, q1.x)
 	var z0 := minf(q0.y, q1.y)
 	var z1 := maxf(q0.y, q1.y)
-	z.box(x0, x1, 0.0, y1, z0, z1, col, true)
+	Depot6Sheds.aim(z, x0, z0, x1, z1, y1, Depot6Sheds.LEAF[col])  # photo sheet metal or boards (#714)
+	z.box(x0, x1, 0.0, y1, z0, z1, Depot6Sheds.key("sheet"), true)
 	(info["leaf_colliders"] as Array).append(AABB(Vector3(x0, 0.0, z0), Vector3(x1 - x0, y1, z1 - z0)))
 
 # The two leaves of one gap. open_side 0 = both closed; +1 / -1 = the leaf hinged on that jamb is swung out.

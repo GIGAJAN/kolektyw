@@ -146,7 +146,7 @@ ELEVATED@1 L3 · LADDERS@59 L1 · STAIRS_UP@74 L3
 - stLok · L77 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
 
 ## halls/halaLok/loot.json (70 lines)
-depot6@1 L6
+depot@1 L6
 
 ## halls/halaWag/buildings.json (55 lines)
 ITEMS@1 L1
@@ -169,7 +169,7 @@ ELEVATED@1 L3 · LADDERS@40 L1 · STAIRS_UP@53 L2
 - stWag2 · L68 · x -84…-78 · z 44.6…46.4 · to 3.8 · in halaWag
 
 ## halls/halaWag/loot.json (58 lines)
-depot6@1 L5
+depot@1 L5
 
 ## halls/kuznia/buildings.json (62 lines)
 ITEMS@1 L2
@@ -181,7 +181,7 @@ ITEMS@1 L2
 halls@1 D0
 
 ## halls/kuznia/loot.json (37 lines)
-depot6@1 L3
+depot@1 L3
 
 ## halls/lakiernia/buildings.json (34 lines)
 ITEMS@1 L1
@@ -202,7 +202,7 @@ ELEVATED@1 L2 · LADDERS@25 L1 · STAIRS_UP@38 L1
 - stLak · L41 · x -82…-76 · z 23.4…25.2 · to 3 · in lakiernia
 
 ## halls/lakiernia/loot.json (37 lines)
-depot6@1 L3
+depot@1 L3
 
 ## halls/tyly/buildings.json (323 lines)
 ITEMS@1 L1 · BACK@182 D5
@@ -249,7 +249,7 @@ ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
 - stWarB · L150 · x -50…-44 · z 85.4…87.2 · to 3.5 · in warsztaty
 
 ## halls/warsztaty/loot.json (154 lines)
-depot6@1 L16
+depot@1 L16
 
 ## interiors.json (618 lines)
 _comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D7 · halls@185 D5 · _parts@610 L5
@@ -293,7 +293,7 @@ ELEVATED@1 L20 · FIRE_WALLS@164 L1 · LADDERS@179 L10 · STAIRS_UP@263 L10 · U
 - zejZap · L354 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
 ## loot.json (149 lines)
-depot6@1 L28 · _parts@141 L5
+depot@1 L28 · _parts@141 L5
 
 ## material_allowlist.json (12 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L3 · materials@4 L0 · why@5 D4
@@ -347,11 +347,11 @@ gatehouses@79 L2 · _barriersComment@83 "Gate barriers (…" · barrier@84 D6 ·
 ## rolling.json (34 lines)
 _comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L13
 
-## roofs.json (25 lines)
-_comment@1 "Depot 6 roofs (…" · shader@2 D20
+## roofs.json (21 lines)
+_comment@1 "Depot 6 roofs (…" · shader@2 D16
 
-## sheds.json (32 lines)
-_comment@1 "Depot 6 garages…" · shader@2 D21 · fencePhoto@25 D12
+## sheds.json (14 lines)
+_comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
 ## shells.json (320 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D60 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
@@ -367,7 +367,7 @@ _floorHComment@216 "The JS floor wa…" · streaming@218 D7 · ground@228 D5 · 
 bounds@281 D3 · nav@282 D12 · graveyardGrowth@288 D9 · oldParts@306 D4
 
 ## stones.json (13 lines)
-_comment@1 "Throwing stones…" · depot6@2 L8
+_comment@1 "Throwing stones…" · depot@2 L8
 
 ## strip.json (984 lines)
 _comment@2 "Depot 6 stage 6…" · seed@3 "strip" · doorW@4 1 · doorTop@5 2.2 · partColor@6 "silicate" · floorLift@7 0 · doorGrow@8 1 · places@9 D2
