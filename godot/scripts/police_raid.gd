@@ -9,7 +9,11 @@ const GameData := preload("res://scripts/game_data.gd")
 const HeatLogic := preload("res://scripts/heat_logic.gd")
 const MenuSheet := preload("res://scripts/menu_sheet.gd")
 
-@export var door_pos := Vector3(4.19, 0.0, 1.6)  # the cellar door (place_setup.json "doors")
+@export var door_pos := Vector3(4.19, 0.0, 1.6)  # the door the militia breaks: the den door (place_setup.json "stations")
+# The big cellar (#659) has more rooms than the one the raid plays in: a player further than watch_radius from watch_spot
+# (in the corridor, a cage, the heat node) is put on watch_spot when the raid starts. Radius 0 = leave the player alone.
+@export var watch_spot := Vector3.ZERO
+@export var watch_radius := 0.0
 
 var running := false
 var phase := 0  # 0 knocking, 1 door gone and officers walking in, 2 summary panel open
@@ -34,7 +38,7 @@ var _sounds := {}
 var _was_hud_visible := true
 var _type_font: Font
 var _hand_font: Font
-var _stops := [Vector2(1.6, 1.4), Vector2(2.4, 0.0), Vector2(2.2, 2.9)]  # where each officer ends up (x, z), from policeRaid.js
+var _stops := [Vector2(-2.6, -0.2), Vector2(-1.8, -1.6), Vector2(-2.0, 1.3)]  # where each officer ends up, as (x, z) steps from the door (policeRaid.js spots)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # runs while the game is frozen for the scene
@@ -80,6 +84,8 @@ func begin() -> void:
 		hud.visible = false
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player != null:
+		if watch_radius > 0.0 and player.global_position.distance_to(watch_spot) > watch_radius:
+			player.global_position = watch_spot
 		player.rotation.y = -PI / 2.0  # you turn to the door (+x)
 		var head := player.get_node_or_null("Head") as Node3D
 		if head != null:
@@ -213,7 +219,7 @@ func tick(dt: float) -> void:
 		var o := _officers[i] as Node3D
 		var stop: Vector2 = _stops[i % _stops.size()]
 		var sx := door_pos.x + 0.9
-		o.position = Vector3(sx + (stop.x - sx) * ease_u, absf(sin(_t * 6.0 + i)) * 0.03 if u < 1.0 else 0.0, door_pos.z + (stop.y - door_pos.z) * ease_u)
+		o.position = Vector3(sx + (door_pos.x + stop.x - sx) * ease_u, absf(sin(_t * 6.0 + i)) * 0.03 if u < 1.0 else 0.0, door_pos.z + stop.y * ease_u)
 		# face the room (-x), then sweep left and right
 		o.rotation.y = -PI / 2.0 + sin(_t * 1.1 + i * 2.0) * 0.7 * (0.4 + u * 0.6)
 		(o.get_node("Beam") as Node3D).rotation.x = 0.15 + sin(_t * 1.7 + i) * 0.12
