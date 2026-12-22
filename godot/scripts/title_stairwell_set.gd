@@ -3,6 +3,9 @@
 extends Node3D
 
 const DIR := "res://materials/title/"
+const Cabinet := preload("res://scripts/title_cabinet.gd")
+
+var cabinet: Node3D  # the fuse cabinet with the settings in it (#671)
 
 var _cfg: Dictionary
 var _mats := {}
@@ -37,7 +40,7 @@ func _mat(tex: String, lit := true) -> StandardMaterial3D:
 		m.roughness = 1.0
 		m.metallic_specular = 0.0
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		if tex in ["key", "padlock", "rag"]:
+		if tex in ["key", "padlock", "rag", "cab_labels", "cab_web", "cmf_dial", "cmf_labels", "cab_keys", "cab_type"]:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		if not lit:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -242,19 +245,12 @@ func _notices() -> void:  # "credits"
 	for x: float in [-0.362, 0.362]:
 		_box("board_frame", Vector3(x, 0.0, 0.015), Vector3(0.035, 0.5, 0.033), g, Rect2(0, 0, 0.1, 1))
 
-func _fuse_cabinet() -> void:  # "settings": on the pier, door ajar, the meter inside
-	var g := _group(Vector3(1.0, 1.45, -3.0), 0.0, 0.7)
-	_quad("cab_in", Vector3(-0.25, 0.35, 0.02), Vector3(0.5, 0, 0), Vector3(0, -0.7, 0), g)
-	for x: float in [-0.25, 0.25]:
-		_box("cab_side", Vector3(x, 0.0, 0.08), Vector3(0.012, 0.71, 0.16), g)
-	for y: float in [-0.35, 0.35]:
-		_box("cab_side", Vector3(0.0, y, 0.08), Vector3(0.51, 0.012, 0.16), g, Rect2(0, 0, 1, 0.2))
-	_box("meter", Vector3(-0.045, 0.175, 0.075), Vector3(0.22, 0.27, 0.11), g)
-	var h := Node3D.new()
-	h.position = Vector3(0.25, 0.0, 0.165)
-	h.rotation_degrees = Vector3(0, 48, -1.6)
-	g.add_child(h)
-	_box("cab_door", Vector3(-0.25, 0.0, 0.0), Vector3(0.5, 0.7, 0.014), h)
+func _fuse_cabinet() -> void:  # "settings": on the pier, door ajar; the inside is title_cabinet.gd
+	cabinet = Cabinet.new()
+	cabinet.position = Vector3(1.0, 1.45, -3.0)
+	cabinet.rotation_degrees.z = 0.7
+	add_child(cabinet)
+	cabinet.build(self)
 
 func _keys() -> void:  # "newGame": one key left on the plank
 	var g := _group(Vector3(1.64, 1.55, -2.485), -6.0, -2.6)

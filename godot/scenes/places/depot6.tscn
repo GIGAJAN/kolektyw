@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
 ; Depot 6, stage 3 (#376): grey boxes generated in code by depot6_builder.gd from godot/data/depot6/*.json.
-; Environment, sky, fog, moon, retro pass, sounds and dust are copied from depot.tscn. Loot and cables: data/depot6/loot.json (#404). No guards yet.
-; Reachable from the cellar wall map as the test pin "Depo 6 (test)" (data/travel_places.json) until stage 8 makes it the depot.
+; Environment, sky, fog, moon, retro pass, sounds and dust started as a copy of the old depot's. Loot and cables: data/depot6/loot.json (#404). No guards yet.
+; Reachable from the cellar wall map as the pin "Zajezdnia (noc)", travel id "depot" (data/travel_places.json): the only depot since #667.
 ; Also: open this scene in the editor (F6) or run it with `-- at=x,z`. The bike behind the spawn takes you home (RaidRun + PlaceDoor, 15 min raid as the depot).
 
 [ext_resource type="Script" path="res://scripts/depot6/depot6_builder.gd" id="1_builder"]
@@ -39,7 +39,7 @@ background_mode = 2
 sky = SubResource("Sky_depot6")
 ambient_light_source = 2
 ambient_light_color = Color(0.20980392, 0.23921569, 0.20980392, 1)
-ambient_light_energy = 0.6
+ambient_light_energy = 0.15
 tonemap_mode = 3
 fog_enabled = true
 fog_mode = 1

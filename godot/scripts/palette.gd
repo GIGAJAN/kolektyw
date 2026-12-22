@@ -101,6 +101,7 @@ const WOOL := Color("#9a8a5c")  # PS1 pack (#475): yellowish mineral wool showin
 const WOOL_DARK := Color("#6e6244")  # PS1 pack (#475): mineral wool in shadow; also the shaded side of faded yellow pipe paint
 const LAMPERIA_GREEN := Color("#4f6b4c")  # Oil-paint green lamperia (lower 1.4 m of the wall) inside the depot 6 office and gatehouses (MOODBOARD section 2)
 const LAMPERIA_LINE := Color("#2f4a2e")  # Dark line on top of the lamperia (depot 6 office and gatehouses; the darker edge of circuit green in section 2)
+const LAMPERIA_PALE := Color("#9ab5a0")  # Pale dulled mint oil paint: lamperia (painted lower wall), photo textures #648 (MOODBOARD section 2)
 const FLOORBOARDS := Color("#4f3d2b")  # Worn floorboards of the depot 6 office rooms (MOODBOARD section 2)
 
 

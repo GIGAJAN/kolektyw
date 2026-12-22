@@ -1,35 +1,40 @@
-# The scrapyard screen "Skup złomu" (port of src/market/scrapyard.js): today's price board with the change since yesterday,
-# the metal you have, "Sprzedaj" per metal, "Sprzedaj wszystko", your money, and what the elevator still needs.
-# Opened from the wall map in the cellar (pin "Skup złomu", location_map.gd), as the JS game opens it from the phone.
-# Left out vs the JS: orders, the pawnshop and shady garage, the price chart, the "ask before selling elevator metal" question
-# (a hint line shows instead). Selling saves the game.
-extends "res://scripts/dark_screen.gd"
+# The scrapyard screen "Skup złomu": selling at the buyer's scale (#685). What it looks like is scrapyard_scale_view.gd; here are
+# opening, selling and the words: today's prices in his notebook with the change since yesterday, your kilos, what you would
+# get, your money, and what the elevator still needs (the slip on the wall). Opened by the cellar phone. Selling saves the game.
+# The rules are a port of src/market/scrapyard.js; left out: orders, the price chart, the "ask before selling" question.
+extends "res://scripts/bench_panel.gd"
 
 const Market := preload("res://scripts/market_logic.gd")
 const Elevator := preload("res://scripts/elevator_logic.gd")
 const Sfx := preload("res://scripts/sfx.gd")
-const GameData := preload("res://scripts/game_data.gd")
+const ScaleView := preload("res://scripts/scrapyard_scale_view.gd")
 
-var _gs: Node
-var note := ""  # the green line under the table, e.g. "Sprzedano: Stal za 12 rub."
-
-func _ready() -> void:
-	super._ready()
-	panel_width = 700.0
-	sheet_seed = 3
-	_gs = get_node("/root/GameState")
+var _ticked := {}  # metals sold during this visit
 
 func open() -> void:
-	note = ""
+	if not is_open:
+		_ticked.clear()
 	super.open()
+
+func _new_view() -> Control:
+	return ScaleView.new()
+
+# ---- selling ----
+
+func _picked(id: String) -> void:
+	if id == "all":
+		sell_everything()
+	elif _kg(ScaleView.metal_of(id)) > 0.0:
+		sell(ScaleView.metal_of(id))
 
 func sell(metal_id: String) -> int:
 	var metal_name := String(Market.metals()[metal_id]["name"])
+	var sold := {metal_id: _kg(metal_id)}
 	var pay := Market.sell_metal(_gs, metal_id)
 	_coins(pay)
 	note = "Sprzedano: %s za %s" % [metal_name, Market.rub_text(pay)]
 	_gs.save_game()
-	refill()
+	_weigh(sold, pay)
 	return pay
 
 # A few coins on the counter (src/market/buyerSounds.js "coins"), only when something was sold.
@@ -38,91 +43,105 @@ func _coins(pay: int) -> void:
 		Sfx.play("coins", float(GameData.load_data("buyers")["BUYER_SOUNDS"]["coins"]))
 
 func sell_everything() -> int:
+	var sold := (_gs.state["metals"] as Dictionary).duplicate()
 	var pay := Market.sell_all(_gs)
 	_coins(pay)
 	note = "Sprzedano wszystko za %s" % Market.rub_text(pay)
 	_gs.save_game()
-	refill()
+	_weigh(sold, pay)
 	return pay
 
-func _fill() -> void:
-	var all := Market.metals()
-	Market.ensure_prices(_gs)
-	_content.add_child(_label("SKUP ZŁOMU    dzień %d" % int(_gs.state["day"]), 24, Palette.BRASS))
-	_content.add_child(_label("Płacimy gotówką. Ceny zmieniają się codziennie.", 14, Palette.TEXT_PAPER))
-	_content.add_child(_elevator_box())
-	var grid := GridContainer.new()
-	grid.columns = 6
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 4)
-	_content.add_child(grid)
-	for h in ["metal", "cena", "od wczoraj", "masz", "wartość", ""]:
-		grid.add_child(_cell(h, 12, Palette.CONCRETE, h in ["cena", "od wczoraj", "masz", "wartość"]))
-	var needed := Elevator.still_needed(_gs)
-	var owned := 0
-	for id in all.keys():
-		var kg := float(_gs.state["metals"].get(id, 0.0))
-		var precious := Market.is_precious(id)
-		var unit := 1000.0 if precious else 1.0  # precious metals are shown per gram
-		var change := Market.change_percent(_gs, id)
-		var flat := absf(change) < 0.5
-		var arrow_ink := Palette.CONCRETE if flat else (Palette.GOOD_GREEN if change > 0.0 else Palette.WARNING_RED)
-		var name_ink := Palette.BRASS if kg > 0.0 else Palette.TEXT_PAPER
-		var price_unit := "rub./g" if precious else "rub./kg"
-		grid.add_child(_cell(String(all[id]["name"]) + ("  (winda)" if needed.has(id) else ""), 15, name_ink))
-		var price_txt := "%s %s" % [Market.price_text(Market.price_of(_gs, id) / unit), price_unit]
-		if absf(change) >= 5.0:  # a big move: yesterday's price crossed out by pen, today's written next to it
-			var old_txt := Market.price_text(Market.price_of(_gs, id) / unit / (1.0 + change / 100.0))
-			grid.add_child(RaggedLedger.corrected_price(old_txt, price_txt, _font, 15, _ink(Palette.TEXT_PAPER), absi(String(id).hash())))
-		else:
-			grid.add_child(_cell(price_txt, 15, Palette.TEXT_PAPER, true))
-		grid.add_child(_cell("%s %d%%" % ["·" if flat else ("+" if change > 0.0 else "-"), roundi(absf(change))], 15, arrow_ink, true))
-		grid.add_child(_cell(Market.format_need(id, kg) if kg > 0.0 else "-", 15, name_ink, true))
-		grid.add_child(_cell(Market.rub_text(Market.value_of(_gs, id, kg)) if kg > 0.0 else "", 15, Palette.TEXT_PAPER, true))
-		if kg > 0.0:
-			owned += 1
-			var b := _button("Sprzedaj")
-			b.pressed.connect(sell.bind(String(id)))
-			grid.add_child(b)
-		else:
-			grid.add_child(Control.new())
-	if owned == 0:
-		_content.add_child(_label("Nie masz metalu do sprzedania. Spal kable w piecu w piwnicy.", 14, Palette.CONCRETE))
-	_content.add_child(_label("Masz: %s" % Market.rub_text(float(_gs.state["money"])), 18, Palette.BRASS))
-	_content.add_child(_label(note, 15, Palette.GOOD_GREEN))
-	var row := _row_right()
-	if owned > 1:
-		var all_btn := _button("Sprzedaj wszystko")
-		all_btn.pressed.connect(sell_everything)
-		row.add_child(all_btn)
-	var close_btn := _button("Wróć do piwnicy (Esc)", Palette.CONCRETE)
-	close_btn.pressed.connect(close)
-	row.add_child(close_btn)
-	_content.add_child(row)
+func _weigh(sold: Dictionary, pay: int) -> void:
+	for id: String in sold:
+		if float(sold[id]) > 0.0:
+			_ticked[id] = true
+	if is_open and pay > 0:
+		view.weigh(sold, pay)
+	refill()
 
-func _cell(text: String, size: int, ink: Color, right := false) -> Label:
-	var l := _label(text, size, ink)
-	l.autowrap_mode = TextServer.AUTOWRAP_OFF
-	if right:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	return l
+func _kg(id: String) -> float:
+	return float(_gs.state["metals"].get(id, 0.0))
 
-# "Sell or build": what the next elevator stage still needs, so selling metal you will need later is a conscious choice.
-func _elevator_box() -> Control:
-	var box := VBoxContainer.new()  # no frame: a tape label and typed lines under it
-	var v := box
+# ---- what is written ----
+
+# Redraws the page, the slip and the heaps from the game's state.
+func refill() -> void:
+	if not is_open:
+		return
+	var owned := {}
+	for id: String in Market.metals():
+		if _kg(id) > 0.0:
+			owned[id] = _kg(id)
+	view.show_state(owned, page_lines(), int(_gs.state["day"]), slip_lines())
+	_caption()
+
+func page_lines() -> Array:
+	var short: Dictionary = GameData.load_data("scrapyard_scale")["SCRAPYARD_SCALE"]["shortNames"]
+	var out: Array = [{"text": "DZIEŃ %d" % int(_gs.state["day"])}]
+	for precious: bool in [false, true]:
+		out.append({"text": "RUB. ZA GRAM:" if precious else "RUB. ZA KILO:"})
+		for id: String in Market.metals():
+			if Market.is_precious(id) != precious:
+				continue
+			var price := Market.price_of(_gs, id) / (1000.0 if precious else 1.0)
+			var change := Market.change_percent(_gs, id)
+			out.append({"id": id, "text": String(short.get(id, String(Market.metals()[id]["name"]).to_upper())), "price": Market.price_text(price),
+				"old": Market.price_text(price / (1.0 + change / 100.0)) if absf(change) >= 5.0 else "",  # a big move is corrected by pen
+				"change": 0 if absf(change) < 0.5 else signi(int(signf(change))), "have": _kg(id) > 0.0, "tick": _ticked.has(id)})
+	return out
+
+func slip_lines() -> Array:
 	var stage := Elevator.current_stage(_gs)
 	if stage.is_empty():
-		v.add_child(_label("Winda gotowa. Nic już nie trzeba.", 14, Palette.GOOD_GREEN))
-		return box
-	var tape := RaggedUI.tape_label("WINDA, etap %d/%d: %s" % [Elevator.stage_index(_gs) + 1, Elevator.stages().size(), stage["name"]], 4, 15, _font)
-	tape.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN  # keep its own width, not stretched over the sheet
-	v.add_child(tape)
+		return ["WINDA", "", "GOTOWA"]
+	var out: Array = ["WINDA", "ETAP %d/%d" % [Elevator.stage_index(_gs) + 1, Elevator.stages().size()]]
+	var missing := Elevator.still_needed(_gs)
+	for id: String in missing:
+		if id == "money":
+			out.append(Market.rub_text(float(missing[id])).to_upper())
+		else:
+			out.append("%s %s" % [String(Market.metals()[id]["name"]).to_upper().left(4), Market.format_need(id, float(missing[id])).to_upper()])
+	return out
+
+func _caption() -> void:
+	var id: String = view.focused
+	var foot := "Masz: %s" % Market.rub_text(float(_gs.state["money"]))
+	var metal: String = ScaleView.metal_of(id)
+	if metal != "":
+		var kg := _kg(metal)
+		view.set_caption(String(Market.metals()[metal]["name"]) + (", " + Market.format_need(metal, kg) if kg > 0.0 else ""), _metal_text(metal, kg), foot + ("    Kliknij: na wagę" if kg > 0.0 else ""))
+	elif id == "all":
+		var sum := 0
+		for m: String in _gs.state["metals"]:
+			sum += Market.value_of(_gs, m, _kg(m))
+		view.set_caption("Sprzedaj wszystko", "Cały wózek na wagę: %s" % Market.rub_text(sum), foot)
+	elif id == "elevator":
+		_elevator_caption(foot)
+	elif note != "":
+		view.set_caption(note, "", foot + "    Esc: wróć do piwnicy")
+	elif (_gs.state["metals"] as Dictionary).is_empty():
+		view.set_caption("Skup złomu", "Nie masz metalu do sprzedania. Spal kable w piecu w piwnicy.", foot + "    Esc: wróć do piwnicy")
+	else:
+		view.set_caption("Skup złomu", "Płacimy gotówką. Ceny zmieniają się codziennie.", foot + "    Esc: wróć do piwnicy")
+
+func _metal_text(id: String, kg: float) -> String:
+	var precious := Market.is_precious(id)
+	var change := Market.change_percent(_gs, id)
+	var text := "%s %s" % [Market.price_text(Market.price_of(_gs, id) / (1000.0 if precious else 1.0)), "rub./g" if precious else "rub./kg"]
+	text += ", od wczoraj %s%d%%" % ["+" if change > 0.0 else "-", roundi(absf(change))] if absf(change) >= 0.5 else ", jak wczoraj"
+	text += ". Dostaniesz %s" % Market.rub_text(Market.value_of(_gs, id, kg)) if kg > 0.0 else ". Nie masz."
+	return text + (" Potrzebne do windy!" if Elevator.still_needed(_gs).has(id) else "")
+
+# "Sell or build": what the next elevator stage still needs, so selling metal you will need later is a conscious choice.
+func _elevator_caption(foot: String) -> void:
+	var stage := Elevator.current_stage(_gs)
+	if stage.is_empty():
+		view.set_caption("Winda gotowa", "Nic już nie trzeba.", foot)
+		return
 	var parts: Array = []
 	var missing := Elevator.still_needed(_gs)
-	for id in missing.keys():
+	for id: String in missing:
 		var metal_name := "Pieniądze" if id == "money" else String(Market.metals()[id]["name"])
 		parts.append("%s: %s (masz %s)" % [metal_name, Market.format_need(id, float(missing[id])), Market.format_need(id, Elevator.have(_gs, id))])
-	v.add_child(_label("  ·  ".join(parts), 13, Palette.TEXT_PAPER))
-	v.add_child(_label("Metal sprzedany tutaj nie trafi do windy. Wybór należy do ciebie.", 12, Palette.CONCRETE))
-	return box
+	view.set_caption("Winda, etap %d/%d: %s" % [Elevator.stage_index(_gs) + 1, Elevator.stages().size(), stage["name"]],
+		", ".join(parts) + "\nMetal sprzedany tutaj nie trafi do windy. Wybór należy do ciebie.", foot)

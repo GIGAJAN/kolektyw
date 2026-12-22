@@ -8,8 +8,9 @@ func _initialize() -> void:
 	var fails: Array[String] = []
 	var pal := {"js_roof_rust": "RUST", "js_tar": "TAR", "js_wagon_red": "OXIDE_RED", "js_steel_dark": "STEEL_DARK", "js_loco_green": "LOCO_GREEN", "js_rust": "RUST"}
 	var consts := (Palette.new().get_script() as GDScript).get_script_constant_map()
+	var steps := {"js_roof_rust": [""], "js_tar": [""], "js_steel_dark": ["_light", ""]}  # same as STEPS in tools/bake_js_metal.gd
 	for base in pal:
-		for suffix in ["_light", "", "_heavy"]:
+		for suffix in steps.get(base, ["_light", "", "_heavy"]):
 			var name: String = base + suffix
 			var tex := load("res://materials/js/tex/%s.png" % base) as Texture2D  # the _light / _heavy files share the base tile (#588)
 			if tex == null:

@@ -1,6 +1,7 @@
 # Headless test of the cellar wardrobe and barrel stove (cellar_processing.gd, stash_panel.gd, stove_station.gd):
 # unload the bag into the stash, burn the cables (copper_burnt, medal stays, heat from plastic), nothing to burn changes nothing,
-# save+load keeps it, the stash panel pauses and unpauses the game.
+# save+load keeps it, the stash panel pauses and unpauses the game. While it burns the stove itself shows the work (#682):
+# its value climbs from 0 to 1, the light from its door grows and dies again, and no progress bar is on the screen.
 #   godot --headless --path godot -s res://test/stove_test.gd
 # Prints "STOVE OK" (exit 0) or "STOVE FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -11,6 +12,10 @@ var _place: Node
 var _gs: Node
 var _burn_started := false
 var _items: Dictionary
+var _shown := 0.0       # the last value the stove showed
+var _idle_light := 0.0
+var _half_light := 0.0
+var _after := 0.0       # seconds since the burn ended
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
@@ -30,7 +35,7 @@ func _fail(why: String) -> bool:
 	quit(1)
 	return true
 
-func _process(delta: float) -> bool:
+func _process(delta: float) -> bool:  # (the tree runs in real time, a burn takes 3 s)
 	_frames += 1
 	if _frames < 3:
 		return false
@@ -41,8 +46,37 @@ func _process(delta: float) -> bool:
 	if not _burn_started:
 		return _first_part(stash, stove)
 	if stove.burning:
+		return _watch_burn(stove)
+	_after += delta
+	if _after < 2.0:  # the flames need a moment to die down
 		return false
 	return _second_part(stash, stove)
+
+func _watch_burn(stove: Node) -> bool:
+	var fire: Node = stove.fire
+	if fire.shown < _shown or fire.shown > 1.0:
+		return _fail("the stove went from %.3f to %.3f" % [_shown, fire.shown])
+	_shown = fire.shown
+	var due: float = 1.0 - stove.burn_left / stove.burn_total
+	if absf(_shown - due) > 0.001:
+		return _fail("the stove shows %.3f, the work is at %.3f" % [_shown, due])
+	if _shown > 0.45 and _shown < 0.55:
+		_half_light = maxf(_half_light, fire.light.light_energy)
+	if stove._hud._bar_slot != null or stove._hud._bar_box.visible:
+		return _fail("a progress bar is on the screen while burning")
+	return false
+
+func _check_display(stove: Node) -> String:
+	var fire: Node = stove.fire
+	if fire.shown != 1.0 or _shown < 0.9:
+		return "the stove stopped at %.3f (last seen while burning %.3f)" % [fire.shown, _shown]
+	if _half_light < _idle_light * 5.0:
+		return "fire light at half %.2f, idle %.2f" % [_half_light, _idle_light]
+	if fire.light.light_energy > _idle_light * 1.6:
+		return "fire light still %.2f after the work, idle %.2f" % [fire.light.light_energy, _idle_light]
+	if fire.copper_heat < 0.5:
+		return "the bare copper does not glow after the work (%.2f)" % fire.copper_heat
+	return ""
 
 func _first_part(stash: Node, stove: Node) -> bool:
 	# Nothing to burn: message only, nothing changes.
@@ -77,12 +111,16 @@ func _first_part(stash: Node, stove: Node) -> bool:
 	if absf(kg - bag_kg) > 1e-6:
 		return _fail("stash weight %.2f != bag weight %.2f" % [kg, bag_kg])
 	_burn_started = true
+	_idle_light = stove.fire.light.light_energy
 	stove._on_used()
 	if not stove.burning:
 		return _fail("burn did not start")
 	return false
 
 func _second_part(stash: Node, stove: Node) -> bool:
+	var wrong := _check_display(stove)
+	if wrong != "":
+		return _fail(wrong)
 	if Proc.has_cables(_gs):
 		return _fail("cables left after burning")
 	if _gs.count_item("medal") != 1:
@@ -118,6 +156,6 @@ func _second_part(stash: Node, stove: Node) -> bool:
 	if absf(float(_gs.state["metals"].get("copper_burnt", 0.0)) - want_copper) > 1e-6 or _gs.count_item("medal") != 1:
 		return _fail("save+load lost the stash")
 	DirAccess.remove_absolute("user://save.json")
-	print("STOVE OK  copper_burnt=%.2f kg, heat=%d" % [want_copper, int(_gs.state["heat"])])
+	print("STOVE OK  copper_burnt=%.2f kg, heat=%d, fire light idle %.2f / half %.2f / after %.2f" % [want_copper, int(_gs.state["heat"]), _idle_light, _half_light, stove.fire.light.light_energy])
 	quit(0)
 	return true

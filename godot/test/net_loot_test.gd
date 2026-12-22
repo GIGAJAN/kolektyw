@@ -207,7 +207,7 @@ func _run() -> void:
 	]
 	for e in bad:
 		g1.loot.announce_drop(PLACE, e)
-	g1.loot.announce_drop("depot6", {"uid": "n%d_x_4" % gid1, "item": SMALL, "pos": [0.0, 0.0, 0.0]})   # not the raid's place
+	g1.loot.announce_drop("depot", {"uid": "n%d_x_4" % gid1, "item": SMALL, "pos": [0.0, 0.0, 0.0]})   # not the raid's place
 	await _quiet(300)
 	_check(sh.got.size() == before and s2.got.size() == 2, "a forged drop was relayed (%d, %d)" % [sh.got.size() - before, s2.got.size()])
 	var good := {"uid": "n%d_x_9" % gid1, "item": SMALL, "pos": [0.0, 0.0, 0.0]}
