@@ -34,6 +34,7 @@ func _fresh_state() -> Dictionary:
 		"bag": [],  # the raid bag: item ids in pickup order (separate from the cellar stash above)
 		"picked": {},  # world pickups already taken: { "testBuilding": ["it1"] }
 		"dropped": {},  # pieces thrown out of the bag, per place: { "testBuilding": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
+		"confiscated": {},  # what guards took and locked in their crate, per place (cuff_props.gd): { "depot6": ["medal"] }
 		"metals": {},  # kg: { "copper_burnt": 0.8 }
 		"prices": {},
 		"priceHistory": {},

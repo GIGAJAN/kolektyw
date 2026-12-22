@@ -19,6 +19,7 @@ signal used
 @export var hold_seconds := 0.0
 @export var max_distance := 0.0
 @export var enabled := true
+@export var usable_cuffed := false   # the few things cuffed hands may still use (#241): ways out, the bit of wire
 
 # Set by the Interactor: true while the player's crosshair is on this one.
 var is_aimed := false
