@@ -1,14 +1,16 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://places/testBuilding/testBuilding.glb" id="1_r4f64"]
+[ext_resource type="PackedScene" path="res://test/fixtures/testBuilding/testBuilding.glb" id="1_r4f64"]
 [ext_resource type="Shader" path="res://shaders/place_sky.gdshader" id="2_kxawo"]
 [ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_h82km"]
 [ext_resource type="Script" path="res://scripts/player.gd" id="4_23jl0"]
 [ext_resource type="Script" path="res://scripts/retro_pass.gd" id="5_56836"]
 [ext_resource type="Script" path="res://scripts/place_door.gd" id="8_door01"]
 [ext_resource type="Script" path="res://scripts/raid_run.gd" id="10_raid01"]
-[ext_resource type="Script" path="res://scripts/place_sounds.gd" id="6_jvi6a"]
+[ext_resource type="Script" path="res://test/fixtures/testBuilding/fixture_sounds.gd" id="6_jvi6a"]
 [ext_resource type="Script" path="res://scripts/pickup_spawner.gd" id="9_pick01"]
+
+[ext_resource type="Script" path="res://test/fixtures/testBuilding/fixture_walls.gd" id="11_walls"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g6tlc"]
 size = Vector3(0.3, 5, 16)
@@ -406,6 +408,9 @@ script = ExtResource("6_jvi6a")
 place_id = "testBuilding"
 
 [editable path="Player"]
+
+[node name="FixtureWalls" type="Node" parent="."]
+script = ExtResource("11_walls")
 
 [node name="Pickups" type="Node3D" parent="."]
 script = ExtResource("9_pick01")

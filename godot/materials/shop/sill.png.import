@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0kvw67dl0aqp"
-path="res://.godot/imported/testBuilding_2.png-261b4582bd76065118e28274681e1204.ctex"
+uid="uid://dytgilwvsodd4"
+path="res://.godot/imported/sill.png-5eadca9ca481c38d7afdfde96d4b0cc2.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "f603f7af3b205916f5d10061a0ef8d3b"
 }
 
 [deps]
 
-source_file="res://places/testBuilding/testBuilding_2.png"
-dest_files=["res://.godot/imported/testBuilding_2.png-261b4582bd76065118e28274681e1204.ctex"]
+source_file="res://materials/shop/sill.png"
+dest_files=["res://.godot/imported/sill.png-5eadca9ca481c38d7afdfde96d4b0cc2.ctex"]
 
 [params]
 

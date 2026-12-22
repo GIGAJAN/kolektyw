@@ -42,6 +42,45 @@ class Pen extends Depot6Merge:
 	func tri(p: Vector3, q: Vector3, r: Vector3, nrm: Vector3, colour: String) -> void:
 		under.tri(p, q, r, nrm, colour)
 
+	# A side profile pulled along an axis (the side beams of the stairs). u runs along its longest edge, so wear follows the slope.
+	func extrude(profile: PackedVector2Array, axis: String, a0: float, a1: float, colour: String) -> void:
+		if not colour.begins_with(PREFIX):
+			under.extrude(profile, axis, a0, a1, colour)
+			return
+		var along_x := axis == "x"
+		var pts := profile.duplicate()
+		if Geometry2D.is_polygon_clockwise(pts):
+			pts.reverse()
+		var foot := _at(pts[0], a0, along_x)
+		var at := Vector2(float(maxi(0, kinds.find(colour.trim_prefix(PREFIX)))), fposmod(sin(foot.x * 12.9898 + foot.y * 37.719 + foot.z * 78.233) * 43758.5453, 1.0))
+		var across := _at(Vector2.ZERO, a1 - a0, along_x)
+		var u := Vector2.ZERO
+		for i in pts.size():
+			var e := pts[(i + 1) % pts.size()] - pts[i]
+			if e.length() > u.length():
+				u = e
+			var out := Vector2(e.y, -e.x).normalized()
+			_face(_at(pts[i], a0, along_x), across, _at(e, 0.0, along_x), _at(out, 0.0, along_x), at)
+		u = u.normalized() * (1.0 if u.x > 0.0 else -1.0)
+		var up := Vector2(-u.y, u.x)
+		var box := Rect2(Vector2(pts[0].dot(u), pts[0].dot(up)), Vector2.ZERO)
+		for p in pts:
+			box = box.expand(Vector2(p.dot(u), p.dot(up)))
+		var tris := Geometry2D.triangulate_polygon(pts)
+		for side in 2:
+			var nrm := _at(Vector2.ZERO, -1.0 if side == 0 else 1.0, along_x)
+			for i in range(0, tris.size(), 3):
+				var c := [pts[tris[i]], pts[tris[i + 1]], pts[tris[i + 2]]]
+				var q := c.map(func(p: Vector2) -> Vector3: return _at(p, a0 if side == 0 else a1, along_x))
+				if ((q[1] - q[0]) as Vector3).cross(q[2] - q[0]).dot(nrm) > 0.0:  # Godot: the front is clockwise
+					c.reverse()
+					q.reverse()
+				for k in 3:
+					v.append(q[k])
+					n.append(nrm)
+					kind.append(at)
+					face.append_array([c[k].dot(u) - box.position.x, c[k].dot(up) - box.position.y, box.size.x, box.size.y])
+
 	# The six faces of a box (like Depot6Merge: no bottom when it stands on the ground).
 	func add(lo: Vector3, hi: Vector3, k: int) -> void:
 		var s := hi - lo

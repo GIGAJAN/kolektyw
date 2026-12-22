@@ -1,4 +1,4 @@
-# The call menu of the cellar phone: numbers (phone.js createMenu). Emits `picked("scrapyard" | "pawnshop" | "garage" | "feldsher")`.
+# The call menu of the cellar phone: numbers (phone.js createMenu). Emits `picked("scrapyard" | "pawnshop" | "garage" | "feldsher" | "shop")`.
 # `open(text, price)` can also show a line from the other end; a price adds the button that agrees to it (`agreed`, the feldsher).
 extends "res://scripts/dark_screen.gd"
 
@@ -21,7 +21,7 @@ func open(text := "", price := 0) -> void:
 func _fill() -> void:
 	_content.add_child(_label("TELEFON", 24, Palette.BRASS))
 	_content.add_child(_label("Do kogo dzwonisz?", 14, Palette.TEXT_PAPER))
-	for n in [["Skup złomu", "scrapyard"], ["Lombard", "pawnshop"], ["Garaż", "garage"], ["Felczerka", "feldsher"]]:
+	for n in [["Skup złomu", "scrapyard"], ["Lombard", "pawnshop"], ["Garaż", "garage"], ["Felczerka", "feldsher"], ["Kiosk", "shop"]]:
 		var b := _button("Zadzwoń: %s" % n[0])
 		b.pressed.connect(picked.emit.bind(n[1]))
 		_content.add_child(b)

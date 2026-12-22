@@ -5,8 +5,6 @@
   "places": [
     { "id": "cellar", "name": "Piwnica (dom)", "scene": "cellar", "km": 0, "pin": [12, 88],
       "blurb": "Twoja piwnica: piec, półki i mapa na ścianie. Tu zaczyna się i kończy każda wyprawa." },
-    { "id": "building", "raid": true, "tier": 1, "name": "Budynek testowy", "scene": "testBuilding", "km": 3, "pin": [27, 66],
-      "blurb": "Pusta kotłownia z dwoma pokoikami i podwórkiem. Na razie bez łupu." },
     { "id": "depot", "raid": true, "noVehicle": true, "name": "Zajezdnia (noc)", "scene": "depot6", "km": 22, "pin": [66, 40],
       "blurb": "Nocna zajezdnia: hale napraw, przesuwnica, kuźnia i cmentarz wagonów. Strażnicy chodzą z psami." },
     { "id": "kolkhoz", "tier": 1, "name": "Kołchoz: obora", "scene": null, "km": 8, "pin": [18, 28],

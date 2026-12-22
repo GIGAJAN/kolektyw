@@ -103,7 +103,7 @@ func _run() -> void:
 		root.get_node("Places").call("show_note", "Czas minął. Zgubiłeś po drodze: 2× medal, przedłużacz, 3× kabel miedziany, żarówka, stary zegarek", 60.0)
 		await _shot("note")
 	if _wanted("travel"):
-		Travel.go(_scene, {"name": "Budynek testowy", "km": 1.2, "scene": "depot6"}, 0.1, 60.0)
+		Travel.go(_scene, {"name": "Zajezdnia", "km": 1.2, "scene": "depot6"}, 0.1, 60.0)
 		await _shot("travel", 60)
 	quit(0)
 

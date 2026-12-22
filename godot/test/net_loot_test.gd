@@ -7,6 +7,8 @@
 # Prints "NET LOOT OK" (exit 0) or "NET LOOT FAIL: <reason>" (exit 1). No scenes: floor pieces are fakes or bare nodes.
 extends SceneTree
 
+const Fixture := preload("res://test/fixtures/testBuilding/fixture.gd")
+
 const NetScript := preload("res://scripts/net.gd")
 const PickupScript := preload("res://scripts/pickup_item.gd")
 const PLACE := "testBuilding"   # a building whose spots are in pickups.json (the host checks that)
@@ -50,6 +52,7 @@ func _check(ok: bool, why: String) -> void:
 		_fails.append(why)
 
 func _initialize() -> void:
+	Fixture.register()
 	_run()
 
 func _make(label: String) -> Node:
