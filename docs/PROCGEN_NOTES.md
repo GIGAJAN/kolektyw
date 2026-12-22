@@ -51,7 +51,7 @@ Skip it when there is nothing new. Never do extra work, or widen a task, only to
 
 **Trap to expect:** data and materials are remembered between loads (`GameData._cache`, `static var` in the depot scripts). With a new map every raid they must be cleared, or the second raid gets pieces of the first.
 
-**First place (proposal):** a machine works next to depot 6 in style, because it reuses the most: halls, workshops, office, garages, scrap yard, siding. Then a transport base.
+**First place (proposal):** a **small chemical works** (see "Chemical works"). It reuses the halls, workshops, office, siding and tank farm of depot 6; a machine works is then the same recipe without the chemistry.
 
 ### Order of work, each step useful for depot 6 too
 1. Finish depot 6 with guards. The shared code gets proven there.
@@ -110,6 +110,22 @@ Works: PKP Cargo Tabor Ostrów Wlkp. (way 334993649), ZNTK Oleśnica (162568404)
 
 **Proposed layout rules:** about 2 of 3 long buildings along the nearest track or road, the rest across; gaps between big buildings 6 to 18 m in works, 18 to 48 m on farms; 1 or 2 lorry gates.
 **Map size:** 200 x 200 m is 4 ha: a small works, or only the middle of a farm (about 4 or 5 barns at the real density). The rest of a farm has to be suggested beyond the fog.
+
+## Chemical works with fumes (wanted by the people, 2026-12-22; details are a proposal)
+**Keep it small:** a paint, varnish or fertiliser works, not a refinery. Ordinary 12 and 18 m halls, plus **one hand-made landmark** (reactor yard with tanks) and a few ready pipe-bridge pieces that link fixed points. A full pipe network is what makes big plants hard to generate.
+**Routes:** siding with tank wagons → raw material tanks → reactor hall → filling hall → drum store → lorry gate. Lab and office by the people's gate. Dangerous stores stand apart (the fire distance rule exists).
+
+**How fumes would play**
+- Fumes lie in chosen rooms, low places (tunnel, pits) and near leaks. The longer you stay, the worse: cough, blurred sight, then harm. Fresh air clears it.
+- **Coughing makes noise**, so guards hear you. This ties fumes to stealth.
+- Ways to cope: hold a short dash through, close a valve, open a gate to air the hall, a gas mask with a filter that runs out (narrower sight, loud breathing).
+- Guards keep out of the fumes: a dangerous but unwatched way round.
+- **Always warned before harm:** smell caption, hiss, dead plants, stains, a sign.
+
+**What we have:** the timed dose of the radar base's hot rooms (archive; numbers in `godot/data/hazards.json` "radiation": 14 s to a full dose, 40 s to clear), wounds and captions (`player_health.gd`, `world_caption.gd`), noise that guards hear, tanks and pipes of depot 6. **Missing:** the fume zones, the mask, and the dose itself in Godot.
+**Look:** the moodboard forbids volumetric light and bright colours: thin, dirty, low haze in palette colours, no glowing green fog.
+**Rule for the judge:** a clean way from the way in to the exit always exists; fumes may block loot or a short cut, never the only way.
+**Try it early:** one fume room can be tested in a hand-made place, without any generator.
 
 ## Risks to remember
 - **Tracks do not shuffle:** curves and switches need exact geometry. Pick from a few hand-made track skeletons and shuffle the buildings around them.
