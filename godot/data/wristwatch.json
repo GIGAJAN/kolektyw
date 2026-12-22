@@ -1,0 +1,16 @@
+{
+  "WRISTWATCH": {
+    "_": "The arm with the watch (#675): scripts/wristwatch.gd, wristwatch_view.gd, pause_watch.gd. Metres and degrees; 'at' = where the middle of the dial is in front of the eye (right, up, away).",
+    "at": [-0.028, -0.014, 0.2],
+    "turn": [-7.0, 9.0, 13.0],
+    "fov": 40.0,
+    "raise": {"seconds": 0.42, "from": [-0.07, -0.19, 0.05], "turn": [35.0, -10.0, 30.0]},
+    "curl": [20.0, 42.0, 34.0],
+    "handDrop": 14.0,
+    "torch": {"pos": [0.17, 0.12, 0.02], "energy": 0.8, "offEnergy": 0.4, "range": 1.2, "attenuation": 0.7, "follow": 0.05},
+    "scene": {"gain": 0.35, "max": 0.7, "every": 0.25},
+    "ambient": {"energy": 0.16},
+    "shade": {"edge": 0.62, "clearTo": 0.45},
+    "words": {"gap": 0.06, "spread": 0.4, "showAt": 0.75, "dim": 0.22}
+  }
+}

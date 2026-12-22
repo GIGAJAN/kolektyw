@@ -3,7 +3,6 @@
     "title": "ZŁOMIARZ",
     "subtitle": "Winda kosmiczna ze złomu",
     "scrap": {"fontSize": 24, "pad": 22, "nudge": 12, "angle": 2.2, "indent": [0, 38], "extraWidth": [0, 90], "height": [46, 58], "minWidth": 170},
-    "vignette": {"center": 0.35, "mid": 0.8, "edge": 0.97, "midAt": 0.6},
     "backdropYaw": 0,
     "buttons": {
       "newGame": "Nowa gra",
@@ -21,7 +20,6 @@
       "hangBack": "Nie, odwieś klucz"
     },
     "texts": {
-      "pause": "PAUZA",
       "settings": "USTAWIENIA",
       "keys": "KLAWISZOLOGIA",
       "reset": "Przywróć domyślne",

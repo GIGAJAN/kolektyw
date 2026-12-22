@@ -89,7 +89,7 @@ func _arrive() -> void:
 	_picture(Vector2i(768, 432))
 
 func _no_paper(where: String) -> void:
-	_check((_menu.get("_box") as Control).get_child_count() == 0, "%s: a sheet or scrap lies over the picture" % where)
+	_check(_menu.get("_watch") == null, "%s: a sheet or scrap lies over the picture" % where)
 
 func _ink(id: String) -> Label:
 	return _w._ink._labels[id]
