@@ -35,6 +35,7 @@ func setup(cfg: Dictionary, names: Dictionary, disabled: Dictionary) -> void:
 	_off = disabled
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # the set, torch and camera are moved per drawn frame (#701)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	vp = SubViewport.new()

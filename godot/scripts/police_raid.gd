@@ -41,6 +41,7 @@ var _hand_font: Font
 var _stops := [Vector2(-2.6, -0.2), Vector2(-1.8, -1.6), Vector2(-2.0, 1.3)]  # where each officer ends up, as (x, z) steps from the door (policeRaid.js spots)
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # the scene is animated per drawn frame (#701)
 	process_mode = Node.PROCESS_MODE_ALWAYS  # runs while the game is frozen for the scene
 	_gs = get_node("/root/GameState")
 	_s = GameData.load_data("police")["POLICE_SCENE"]
