@@ -4,7 +4,7 @@ Nothing here has a collider: the boxes the player bumps into are in data/cellar/
 them or within a hand's breadth of a wall. Details (nails, dials, writing) are painted; triangles go to the outline.
 """
 import numpy as np
-from cellar_props_kit import A, PAL, mix, ramp, ss, turn  # noqa: F401
+from cellar_props_kit import A, LETTERS, PAL, WOODS, mix, ramp, ss, turn
 
 GREEN, BLUE, GREYP = ("PAINT_GREEN_FADED", "LAMPERIA_GREEN"), ("GUARD_OLD_CAP_TOP", "GUARD_OLD_COAT"), ("FENCE_GREY", "LEAD_GREY")
 CREAM, OXIDE = ("WALLPAPER_LIGHT", "WALLPAPER"), ("OXIDE_RED", "BRICK_SOOT")
@@ -657,5 +657,557 @@ def fuse_board(S):
     S.tube([(X + 0.15, Y - 0.9, 5.05), (X + 0.175, Y - 0.94, 5.07)], 0.005, 4, "metal", paint=("COPPER_DARK", "COPPER_DARK"), amount=0.1, dens=2)
 
 
+# ================================================================ c) the den and what stood in the old model
+
+def table(S, x0, x1, z0, z1, top, leg=0.065, tone="brown", along="x", n=4, thick=0.045, low=None, **k):
+    """A workbench: a top of loose boards, four legs out of true, rails."""
+    r = S.rng
+    L0, L1, W0, W1 = (x0, x1, z0, z1) if along == "x" else (z0, z1, x0, x1)
+    cut = np.concatenate([[W0], np.linspace(W0, W1, n + 1)[1:-1] + r.normal(0, 0.012, n - 1), [W1]])
+    for a, b in zip(cut, cut[1:]):
+        e0, e1 = L0 + abs(r.normal(0, 0.006)), L1 - abs(r.normal(0, 0.006))
+        c, sz = ((e0 + e1) / 2, (a + b) / 2), (e1 - e0, b - a - 0.005)
+        q = (c[0], top - thick / 2 + r.normal(0, 0.002), c[1]) if along == "x" else (c[1], top - thick / 2 + r.normal(0, 0.002), c[0])
+        t = (sz[0], thick, sz[1]) if along == "x" else (sz[1], thick, sz[0])
+        S.box(q, t, "wood", j=0.003, tone=tone, damp=0, decal=worktop, **k)
+    for x in (x0 + leg, x1 - leg):
+        for z in (z0 + leg, z1 - leg):
+            S.box((x, (top - thick) / 2, z), (leg, top - thick, leg), "wood", rot=(r.normal(0, 0.8), 0, r.normal(0, 0.8)), tone=tone, skip="+y-y", **k)
+    y = top - thick - 0.045
+    for z in (z0 + leg, z1 - leg):
+        S.box(((x0 + x1) / 2, y, z), (x1 - x0 - 2 * leg, 0.08, 0.025), "wood", tone=tone, **k)
+    for x in (x0 + leg, x1 - leg):
+        S.box((x, y, (z0 + z1) / 2), (0.025, 0.08, z1 - z0 - 2 * leg), "wood", tone=tone, **k)
+    if low:
+        S.box(((x0 + x1) / 2, low, (z0 + z1) / 2), (x1 - x0 - 0.10, 0.028, z1 - z0 - 0.10), "wood", j=0.004, tone="dark", **k)
+
+
+def worktop(c, rgb):
+    """Years of work on a bench top: oil, cuts, burns, cup rings."""
+    if c.face != "+y":
+        return rgb
+    P = c.P
+    oil = c.n(0.22, 301, 3)
+    rgb = mix(rgb, "TAR", ss(0.60, 0.70, oil) * 0.75)
+    r = np.random.default_rng(int(abs(P[0, 0, 0]) * 50) + 3)
+    cx, cz = np.median(P[..., 0]), np.median(P[..., 2])
+    for i in range(10):
+        a = A(cx + r.uniform(-0.6, 0.6), 0, cz + r.uniform(-0.6, 0.6))
+        w = r.uniform(0, np.pi)
+        d = np.abs((P[..., 0] - a[0]) * np.sin(w) - (P[..., 2] - a[2]) * np.cos(w))
+        t = np.abs((P[..., 0] - a[0]) * np.cos(w) + (P[..., 2] - a[2]) * np.sin(w))
+        rgb = mix(rgb, ("STRAW", "MUD")[i % 2], (d < 0.0035) * (t < r.uniform(0.03, 0.12)) * 0.7)
+    d = np.hypot(P[..., 0] - cx - 0.21, P[..., 2] - cz - 0.06)
+    return mix(rgb, "MUD", (np.abs(d - 0.04) < 0.004) * 0.6)
+
+
+def on_face(face, f):
+    return lambda c, rgb: f(c, rgb) if c.face == face else rgb
+
+
+def drawn_map(c, rgb):
+    """The district, drawn from memory: river, railway, wood, places with a cross; folds and thumb grease."""
+    if c.face != "-z":
+        return rgb
+    w, h = c.w, c.h
+    x = np.linspace(-0.05, w + 0.05, 24)
+    river = [(a, h * 0.72 - 0.16 * np.sin(a * 4.2) - 0.05 * np.sin(a * 11)) for a in x]
+    rgb = mix(rgb, "CONCRETE_MOSSY", c.strokes([river], 0.035) * 0.75)
+    rgb = mix(rgb, "GAS_BOTTLE_GREEN", c.strokes([[(a, b - 0.018) for a, b in river], [(a, b + 0.018) for a, b in river]], 0.005) * 0.8)
+    rail = [(0.05, 0.12), (0.35, 0.22), (0.62, 0.27), (0.9, 0.42), (w - 0.03, 0.44)]
+    rgb = mix(rgb, "PANEL_DARK", c.strokes([rail], 0.006) * 0.9)
+    ties = []
+    for (a, b), (d, e) in zip(rail, rail[1:]):
+        for t in np.linspace(0, 1, 9)[:-1]:
+            u, v = a + (d - a) * t, b + (e - b) * t
+            ties.append([(u - 0.003, v - 0.011), (u + 0.003, v + 0.011)])
+    rgb = mix(rgb, "PANEL_DARK", c.strokes(ties, 0.005) * 0.9)
+    r = np.random.default_rng(1997)
+    for _ in range(26):                                        # the wood: little hand-drawn trees
+        u, v = r.normal(0.22, 0.085), r.normal(0.42, 0.05)
+        rgb = mix(rgb, "GUARD_GREEN", c.strokes([[(u - 0.012, v), (u, v - 0.026), (u + 0.012, v)], [(u, v), (u, v + 0.01)]], 0.005) * 0.85)
+    for u, v, n in ((0.56, 0.42, 5), (0.80, 0.16, 4), (0.98, 0.62, 3)):
+        for i in range(n):
+            a, b = u + 0.045 * (i % 3) + r.normal(0, 0.004), v + 0.045 * (i // 3)
+            rgb = mix(rgb, "PANEL_DARK", c.strokes([[(a, b), (a + 0.03, b), (a + 0.03, b + 0.025), (a, b + 0.025), (a, b)]], 0.005) * 0.85)
+    for t, u, v, s in (("ДЕПО", 0.60, 0.33, 0.03), ("ЛЕС", 0.12, 0.51, 0.028), ("СВАЛКА", 0.86, 0.72, 0.026), ("ДОМ", 0.80, 0.105, 0.026)):
+        if all(q in LETTERS for q in t):
+            rgb = mix(rgb, "PANEL_DARK", c.text(t, u, v, s, 0.006, len(t)) * 0.9)
+    for u, v in ((0.62, 0.45), (1.0, 0.60), (0.30, 0.20)):
+        rgb = mix(rgb, "OXIDE_RED", c.strokes([[(u - 0.018, v - 0.018), (u + 0.018, v + 0.018)], [(u - 0.018, v + 0.018), (u + 0.02, v - 0.016)]], 0.008) * 0.95)
+    for u in (w / 3, 2 * w / 3):
+        rgb = mix(rgb, "WALLPAPER_DARK", (np.abs(c.u - u) < c.px * 1.5) * 0.6)
+    rgb = mix(rgb, "WALLPAPER_DARK", (np.abs(c.v - h / 2) < c.px * 1.5) * 0.6)
+    thumb = ss(0.13, 0.0, np.hypot(c.u - 0.62, (c.v - 0.5) * 0.8) + 0.1 * (c.n(0.05, 9) - 0.5))
+    rgb = mix(rgb, "WOOD", thumb * 0.45)
+    return mix(rgb, "WOOD_DARK", ss(0.62, 0.72, c.n(0.18, 10, 3)) * 0.25)
+
+
+def note(seed, head):
+    def f(c, rgb):
+        r = np.random.default_rng(seed)
+        v = 0.03
+        if head:
+            rgb = mix(rgb, "OXIDE_RED" if seed % 2 else "TAR", c.text(head, 0.025, 0.02, min(0.034, (c.w - 0.05) / (1.3 * len(head))), 0.008, seed) * 0.9)
+            v = 0.09
+        while v < c.h - 0.03:
+            if r.random() < 0.8:
+                u, L = 0.025, r.uniform(0.4, 0.95) * (c.w - 0.05)
+                rgb = mix(rgb, "GUARD_OLD_COAT", c.strokes([[(u + L * i / 9, v + r.normal(0, 0.0035)) for i in range(10)]], 0.005) * 0.75 * (c.n((0.012, 0.012, 0.012), seed, 1) > 0.32))
+            v += 0.021
+        return mix(rgb, "COPPER_DARK", c.disc(c.w / 2, 0.012, 0.009))
+    return f
+
+
+def poster(c, rgb):
+    """The invented weather-optimist poster from the old cellar: a night factory, a pale sun, one corner torn off."""
+    w, h = c.w, c.h
+    body = c.rect(0.022, 0.022, w - 0.022, h - 0.022, 0.002)
+    ink = ramp(0.45 + 0.5 * (c.n(0.12, 361, 3) - 0.5) + 0.25 * (c.fine - 0.5), "PANEL_DARK STEEL_DARK CINDER".split())
+    rgb = mix(rgb, ink, body * 0.95)
+    d = c.u * 0.55 + c.v
+    rgb = mix(rgb, "OXIDE_RED", ((d > 0.30) & (d < 0.37)) * body * 0.9)
+    rgb = mix(rgb, "MUD", ((d > 0.385) & (d < 0.40)) * body * 0.9)
+    rgb = mix(rgb, "SAFETY_YELLOW_FADED", c.disc(w - 0.14, 0.13, 0.062) * 0.95)
+    for u, t, q in ((0.09, 0.20, 0.05), (0.19, 0.14, 0.055), (0.30, 0.24, 0.05), (0.42, 0.33, 0.045)):       # chimneys and halls
+        rgb = mix(rgb, "COAL", c.rect(u, t, u + q, 0.56, 0.002))
+        rgb = mix(rgb, "OXIDE_RED", c.rect(u, t + 0.02, u + q, t + 0.035, 0.002) * 0.8)
+    roof = c.poly([(0.022, 0.56), (0.022, 0.46), (0.14, 0.41), (0.14, 0.46), (0.27, 0.41), (0.27, 0.46), (0.40, 0.41), (0.40, 0.46), (w - 0.022, 0.42), (w - 0.022, 0.56)])
+    rgb = mix(rgb, "COAL", roof)
+    for i in range(9):
+        if i % 4 != 2:
+            rgb = mix(rgb, "WALLPAPER_DARK", c.rect(0.05 + 0.06 * i, 0.50, 0.08 + 0.06 * i, 0.525, 0.001) * 0.85)
+    worn = 1.0 - 0.75 * (c.n(0.04, 362, 2, True) > 0.68)
+    rgb = mix(rgb, "PAPER", c.text("ЗАВТРА БУДЕТ", 0.050, 0.592, 0.036, 0.009, 3, 0.012) * worn)
+    rgb = mix(rgb, "PAPER", c.text("ЯСНО", 0.15, 0.665, 0.072, 0.017, 4, 0.012) * worn)
+    rgb = mix(rgb, "WALLPAPER_LIGHT", c.text("JUТRО РОGОDNIЕ", 0.13, 0.780, 0.026, 0.007, 5, 0.006))
+    rgb = mix(rgb, "WALLPAPER_LIGHT", (np.abs(c.v - h * 0.5) < 0.004) * 0.7 + (np.abs(c.u - w * 0.5) < 0.003) * 0.6)
+    e = c.edge - 0.012 * c.n(0.03, 5, 2, True)
+    corner = c.u + (h - c.v) * 0.8 - 0.09 - 0.06 * (c.n(0.03, 6, 2, True) - 0.5)
+    return rgb, ((e > 0) & (corner > 0)).astype(float)
+
+
+def calendar(c, rgb):
+    w, h = c.w, c.h
+    rgb = mix(rgb, "BRICK_RED", c.rect(0, 0, w, 0.12, 0.002) * 0.95)
+    rgb = mix(rgb, "PAPER", c.text("ОКТЯБРЬ", 0.022, 0.018, 0.027, 0.007, 2, 0.02))
+    rgb = mix(rgb, "PAPER", c.text("1997", 0.09, 0.070, 0.022, 0.006, 3, 0.02))
+    rgb = mix(rgb, "TAR", c.text("14", 0.065, 0.16, 0.085, 0.020, 4, 0.012))
+    rgb = mix(rgb, "TAR", c.text("ВТ", 0.115, 0.33, 0.026, 0.007, 5, 0.02))
+    e = (h - c.v) - 0.022 * c.n(0.02, 5, 2, True)
+    return rgb, ((e > 0) & (c.edge > 0.001)).astype(float)
+
+
 def den(S):
-    pass
+    r = S.rng
+    # ---------------------------------------------------------------- the barrel stove
+    S.piece("stove")
+    x, z = -2.70, 1.20
+
+    def scorched(c, rgb):
+        """Heat: blue-grey scale and bare orange iron where it glowed, soot over the door."""
+        if c.face != "skin":
+            return rgb
+        y, hot = c.P[..., 1], c.n(0.2, 311, 3)
+        rgb = mix(rgb, "RUST_BRIGHT", ss(0.55, 0.8, hot) * ss(0.2, 0.45, y) * 0.55)
+        rgb = mix(rgb, "LEAD_GREY", ss(0.5, 0.7, c.n(0.3, 312, 2)) * ss(0.55, 0.9, y) * 0.5)
+        fr = (c.P[..., 0] > x + 0.2) * ss(0.16, 0.05, np.abs(c.P[..., 2] - z) + 0.05 * hot) * ss(0.44, 0.52, y) * ss(0.95, 0.6, y)
+        return mix(rgb, "COAL", fr * 0.85)
+    S.lathe((x, 0, z), [(0.27, 0.08), (0.29, 0.09), (0.288, 0.35), (0.306, 0.362), (0.306, 0.378), (0.288, 0.39), (0.290, 0.65), (0.306, 0.662), (0.306, 0.678), (0.288, 0.69), (0.290, 0.95), (0.300, 0.965), (0.296, 0.98), (0.272, 0.965)],
+            14, "metal", amount=0.9, damp=0.3, decal=scorched, dens=1.35, caps=False)
+    S.tube([(x, 0.964, z), (x, 0.970, z)], [0.275, 0.272], 14, "metal", dens=1.3, damp=0)
+    S.lathe((x + 0.10, 0.97, z + 0.12), [(0.075, 0), (0.08, 0.004), (0.08, 0.075), (0.074, 0.075), (0.07, 0.02), (0.005, 0.018)], 9, "metal", caps=False, paint=GREYP, amount=0.5, dens=2)          # a tin mug warming
+    S.tube([(x, 0.96, z), (x + 0.004, 1.42, z), (x, 1.98, z)], 0.058, 9, "metal", caps=False, damp=0, tone=-0.06)
+    S.tube([(x, 1.97, z), (x, 2.03, z), (x - 0.022, 2.052, z), (x - 0.075, 2.055, z)], 0.0625, 9, "metal", caps=False, damp=0)
+    S.tube([(x - 0.06, 2.054, z), (-3.52, 2.05, z)], 0.057, 9, "metal", caps=False, damp=0, tone=-0.06)
+    for y in (1.05, 1.46):
+        S.tube([(x, y, z), (x, y + 0.035, z)], 0.066, 9, "metal", caps=False, damp=0)
+    S.box((x + 0.275, 0.34, z), (0.07, 0.26, 0.32), "metal", skip="-x", dens=1.8, damp=0.3, decal=on_face("+x", lambda c, rgb: mix(rgb, "COAL", c.rect(0.03, 0.03, c.w - 0.03, c.h - 0.03) * 0.95)))
+
+    def embers(c, rgb):
+        t = 0.75 * c.n(0.05, 321, 2) + 0.5 * ss(0.0, 0.2, c.v) - 0.45 + 0.2 * (c.fine - 0.5)
+        return ramp(t, "COAL GUARD_BOOTS BRICK_SOOT BRICK_RED COPPER_DARK COPPER".split())
+    S.quad((x + 0.3115, 0.44, z + 0.13), (x + 0.3115, 0.44, z - 0.13), (x + 0.3115, 0.24, z - 0.13), (x + 0.3115, 0.24, z + 0.13), "stuff", layer="glow", dens=2.2, dirt=0, dust=0, decal=embers)
+    S.box((-2.32, 0.34, 1.45), (0.016, 0.22, 0.27), "metal", rot=(0, -143, 0), dens=2.0, damp=0.3, decal=lambda c, rgb: mix(rgb, "COAL", (c.rect(0.05, 0.05, c.w - 0.05, 0.065) + c.rect(0.05, 0.09, c.w - 0.05, 0.105)) * (c.face in ("+x", "-x"))))
+    for dx, dz, a in ((-0.10, 0.14, 80), (0.10, -0.14, 76), (-0.12, -0.10, 4), (0.12, 0.10, -5)):
+        S.box((x + dx, 0.04, z + dz), (0.24, 0.078, 0.11), "brick", rot=(0, a, 0), j=0.005, skip="-y", dens=1.4)
+    S.tube([(-2.36, 0.0, 0.86), (-2.62, 0.62, 0.905)], 0.008, 4, "metal", dens=1.5)            # poker
+    for i, (a, b, q) in enumerate(((-2.22, 1.62, 40), (-2.12, 1.05, -25), (-2.27, 0.92, 80))):  # fallen kindling
+        S.box((a, 0.012, b), (0.03, 0.022, 0.2), "wood", rot=(0, q, 0), j=0.005, tone=("fresh", "dark", "brown")[i], skip="-y")
+    # ---------------------------------------------------------------- anvil and gas bottles
+    S.piece("anvil")
+    ax, az = -2.80, 0.05
+    S.lathe((ax, 0, az), [(0.262, 0), (0.25, 0.06), (0.238, 0.25), (0.243, 0.5)], 11, "wood", tone="dark", capmat=("wood", dict(tone="brown")), bump=0.008, photo="rough_wood")
+    for y in (0.13, 0.42):
+        S.tube([(ax + 0.247 * np.cos(a), y, az + 0.247 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 12)[:-1]], 0.009, 4, "metal", closed=True)
+    shiny = lambda c, rgb: mix(rgb, "LEAD_GREY", ss(0.5, 0.62, c.n(0.1, 331)) * 0.75) if c.face == "+y" else rgb
+    S.box((ax, 0.515, az), (0.20, 0.03, 0.24), "metal", dens=1.6)
+    S.box((ax, 0.57, az), (0.10, 0.09, 0.14), "metal", dens=1.6, skip="+y-y")
+    S.box((ax, 0.668, az + 0.02), (0.16, 0.105, 0.44), "metal", dens=1.8, j=0.004, decal=shiny, tone=-0.12)
+    S.tube([(ax, 0.675, az - 0.19), (ax, 0.69, az - 0.32), (ax, 0.70, az - 0.45)], [0.052, 0.036, 0.008], 7, "metal", dens=1.6, tone=-0.12)
+    S.box((ax + 0.02, 0.742, az + 0.10), (0.05, 0.045, 0.12), "metal", rot=(0, 28, 0), dens=2)                                                  # hammer left lying
+    beam(S, (ax - 0.02, 0.742, az + 0.04), (ax + 0.16, 0.728, az - 0.14), (0.022, 0.03), tone="varnish", dens=1.6)
+    S.box((-2.79, 0.735, 0.21), (0.10, 0.022, 0.13), "metal", rot=(0, 12, 0), dens=1.8, amount=0.9)
+    for bz, p in ((0.60, ("GAS_BOTTLE_GREEN", "OIL_GREEN_DARK")), (0.83, OXIDE)):
+        S.lathe((-3.05, 0, bz), [(0.066, 0), (0.073, 0.02), (0.073, 0.64), (0.06, 0.70), (0.03, 0.745), (0.02, 0.76), (0.02, 0.80), (0.028, 0.805), (0.028, 0.825)], 9, "metal", paint=p, amount=0.45, dens=1.5,
+                decal=lambda c, rgb, t="КИСЛ" if bz < 0.7 else "ПРОПАН": brushed(c, rgb, c.text(t, c.w * 0.12, c.h * 0.42, 0.045, 0.010, 3), "WHITEWASH_DARK") if c.face == "skin" else rgb)
+        S.tube([(-3.05, 0.785, bz), (-2.99, 0.785, bz)], 0.012, 5, "metal", paint=("GUARD_BRASS", "RUST"), amount=0.4, dens=2)
+    S.tube([(-3.05 + 0.088 * np.cos(a), 0.46 + 0.01 * np.sin(3 * a), 0.715 + 0.20 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 13)[:-1]], 0.008, 4, "metal", closed=True)
+    S.tube([(-2.99, 0.785, 0.60), (-2.92, 0.70, 0.58), (-2.90, 0.40, 0.50), (-2.78, 0.20, 0.40), (-2.60, 0.25, 0.30), (-2.545, 0.48, 0.20), (-2.60, 0.545, 0.17)], 0.011, 5, "stuff", names="COAL TAR CINDER", dens=1.5, caps=False)
+    S.tube([(-2.60, 0.53, 0.20), (-2.62, 0.525, 0.02), (-2.64, 0.52, -0.13)], [0.016, 0.012, 0.008], 5, "metal", dens=2, paint=("GUARD_BRASS", "RUST"), amount=0.5)
+    # ---------------------------------------------------------------- cable stripping bench
+    S.piece("strip_bench")
+    table(S, 2.85, 3.45, -2.30, -0.90, 0.86, 0.07, "brown", "z", 4, 0.055, 0.18)
+    for i in range(6):                                         # bare copper and the skins it came out of
+        a = -11 + r.normal(0, 7)
+        cx, cz, L = 3.03 + 0.012 * i, -1.84 + 0.014 * i, r.uniform(0.4, 0.55)
+        d = A(-np.sin(np.radians(a)), 0, np.cos(np.radians(a))) * L / 2
+        S.tube([A(cx, 0.868 + 0.004 * (i % 2), cz) - d, A(cx + r.normal(0, 0.012), 0.872, cz), A(cx, 0.868, cz) + d], 0.0065, 4, "metal", paint=("COPPER", "COPPER_DARK"), amount=0.25, dens=2, damp=0, dust=0.2)
+    for i in range(5):
+        a, b, q = r.uniform(2.95, 3.3), r.uniform(-1.45, -1.1), r.uniform(0, 3.1)
+        S.tube([(a, 0.868, b), (a + 0.05 * np.cos(q), 0.876, b + 0.05 * np.sin(q)), (a + 0.09 * np.cos(q + 0.6), 0.868, b + 0.09 * np.sin(q + 0.6))], 0.008, 4, "stuff", names="COAL TAR CINDER" if i % 2 else "WHITEWASH_DARK WHITEWASH_LIGHT PLASTER", dens=1.8)
+    for (a, b, y, q) in ((3.03, -1.80, 0.0, 0.075), (3.10, -2.05, 0.0, 0.085), (3.25, -1.88, 0.0, 0.08), (3.2, -1.3, 0.195, 0.12), (3.12, -1.42, 0.215, 0.11)):
+        for t in range(2 if q < 0.1 else 3):
+            S.tube([(a + q * np.cos(w) * (1 - 0.1 * t), y + 0.013 + 0.02 * t, b + q * np.sin(w) * (1 - 0.1 * t)) for w in np.arange(9) * 2 * np.pi / 9], 0.0125, 4, "stuff", closed=True, names="COAL TAR CINDER", dens=1.3)
+    S.box((3.2, 0.866, -1.98), (0.16, 0.006, 0.026), "metal", rot=(0, 119, 0), dens=3, paint=("ALUMINIUM", "LEAD_GREY"), amount=0.35)                 # knife
+    S.box((3.265, 0.872, -1.86), (0.10, 0.022, 0.030), "wood", rot=(0, 119, 0), tone="varnish", dens=2.4)
+    S.box((3.37, 0.905, -1.15), (0.12, 0.09, 0.16), "metal", dens=1.8, paint=OXIDE, amount=0.45, skip="-y")                                          # the hand stripper: two rollers and a crank
+    for dz in (-0.075, 0.075):
+        S.box((3.37, 0.99, -1.15 + dz), (0.13, 0.13, 0.026), "metal", dens=1.8, paint=OXIDE, amount=0.45)
+    for y in (0.965, 1.02):
+        S.tube([(3.37, y, -1.215), (3.37, y, -1.085)], 0.022, 7, "metal", dens=2)
+    S.tube([(3.37, 0.965, -1.09), (3.37, 0.965, -1.02), (3.37, 0.95, -1.01), (3.37, 0.86, -1.0), (3.37, 0.85, -0.99), (3.37, 0.85, -0.925)], [0.009, 0.009, 0.01, 0.01, 0.016, 0.018], 5, "metal", dens=2, paint=("WOOD", "MUD"), amount=0.3)
+    S.tube([(3.37, 0.985, -1.21), (3.36, 0.99, -1.45), (3.33, 0.93, -1.68), (3.30, 0.87, -1.95)], 0.017, 6, "stuff", names="COAL TAR CINDER", dens=1.6)
+    S.tube([(2.90, 0.86, -2.15), (2.895, 1.10, -2.155), (2.90, 1.30, -2.15), (2.93, 1.335, -2.11)], 0.010, 5, "metal", dens=1.6, paint=GREEN, amount=0.4, caps=False)
+    S.tube([A(2.95, 1.28, -2.08) + turn(0, 90, 34) @ A(0, h, 0) for h in (0.06, 0.04, -0.06)], [0.022, 0.035, 0.088], 9, "metal", caps=False, paint=GREEN, amount=0.4, dens=2, damp=0)
+    S.tube([(2.95, 1.262, -2.07), (2.945, 1.235, -2.058), (2.94, 1.21, -2.05)], [0.014, 0.029, 0.012], 7, "stuff", names="WHITEWASH_LIGHT GUARD_BATON_WHITE GUARD_BATON_WHITE", dens=2, dirt=0.3)
+    # ---------------------------------------------------------------- the wardrobe (stash)
+    S.piece("wardrobe")
+    S.box((3.22, 0.985, 2.60), (0.55, 1.73, 1.0), "wood", skip="-x-y+x", tone="varnish", photo="rough_wood", size=1.7, wear=0.7, j=0.004)
+    S.box((2.952, 0.985, 2.60), (0.02, 1.70, 0.98), "stuff", names="COAL MUD TAR", skip="+x")
+
+    def panel(side):
+        def f(c, rgb):
+            if c.face != "-x":
+                return rgb
+            for v0, v1 in ((0.07, 0.70), (0.78, 1.47)):
+                rgb = mix(rgb, "MUD", (c.rect(0.06, v0, c.w - 0.06, v1) - c.rect(0.08, v0 + 0.02, c.w - 0.08, v1 - 0.02)) * 0.8)
+                rgb = mix(rgb, "VARNISH_LIGHT", (c.rect(0.06, v1 - 0.008, c.w - 0.06, v1)) * 0.7)
+            u = 0.05 if side > 0 else c.w - 0.05
+            hand = ss(0.2, 0.0, np.hypot((c.u - u) * 1.3, (c.v - 0.74) * 0.8) + 0.1 * (c.n(0.05, 3) - 0.5))
+            rgb = mix(rgb, "MUD", hand * 0.7)
+            rgb = mix(rgb, "COAL", c.disc(u, 0.80, 0.008))
+            veneer = ss(0.62, 0.66, c.n((0.1, 0.35, 0.1), 341, 3)) * ss(0.6, 1.4, c.v)     # veneer come off near the floor
+            rgb = mix(rgb, ramp(0.5 + 0.13 * c.photo("rough_wood", 1.0), WOODS["fresh"].split()), veneer * 0.85)
+            if side < 0:                                       # a transfer picture and a child's height marks
+                rgb = mix(rgb, "WALLPAPER_LIGHT", c.rect(0.15, 0.20, 0.27, 0.36, 0.006) * 0.85)
+                rgb = mix(rgb, "OXIDE_RED", c.disc(0.21, 0.27, 0.035) * 0.7)
+                rgb = mix(rgb, "WHITEWASH_DARK", c.strokes([[(c.w - 0.10, v), (c.w - 0.05, v + 0.003)] for v in (0.50, 0.55, 0.63, 0.66, 0.72)], 0.006) * 0.8)
+            return rgb
+        return f
+    S.box((2.930, 0.945, 2.843), (0.028, 1.55, 0.465), "wood", rot=(0.5, 0, 0), skip="+x", tone="varnish", photo="rough_wood", size=1.7, wear=0.8, decal=panel(1))
+    S.box((2.924, 0.940, 2.357), (0.028, 1.55, 0.465), "wood", rot=(-0.7, 1.6, 0), skip="+x", tone="varnish", photo="rough_wood", size=1.7, wear=0.8, decal=panel(-1))
+    S.box((3.21, 1.875, 2.60), (0.60, 0.05, 1.06), "wood", tone="dark", j=0.004, rot=(0.4, 0, 0))
+    S.box((3.22, 0.10, 2.60), (0.57, 0.07, 1.01), "wood", tone="dark", skip="+y")
+    for a in (3.0, 3.44):
+        for b in (2.15, 3.05):
+            S.box((a, 0.04, b), (0.06, 0.08, 0.06), "wood", tone="dark", skip="+y-y")
+    for b, y in ((2.66, 1.0), (2.545, 0.975)):
+        S.box((2.905, y, b), (0.018, 0.13, 0.022), "metal", rot=(4 if b < 2.6 else 0, 0, 0), dens=2.6, paint=("GUARD_BRASS", "WALLPAPER_DARK"), amount=0.4, damp=0)
+    S.box((2.912, 0.72, 2.60), (0.003, 0.05, 0.32), "paper", rot=(-4, 0, 0), dens=1.8, skip="+x", names="WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT PAPER")                                          # paper tape
+    S.box((3.2, 1.96, 2.42), (0.36, 0.12, 0.30), "stuff", names="WOOD_DARK WOOD STRAW", rot=(0, 13, 0), skip="-y", decal=carton)
+    # ---------------------------------------------------------------- steel workbench on the north wall
+    S.piece("steel_workbench")
+    table(S, -1.22, -0.02, -3.42, -2.82, 0.895, 0.08, "dark", "x", 3, 0.06, 0.30)
+    S.box((-0.62, 0.909, -3.12), (1.22, 0.022, 0.61), "metal", j=0.003, dens=1.3, tone=-0.1, damp=0, decal=worktop)
+    S.box((-0.22, 0.965, -3.02), (0.10, 0.09, 0.14), "metal", dens=1.8, paint=BLUE, amount=0.55, damp=0, skip="-y")                                    # vice
+    for dz in (0.03, 0.115):
+        S.box((-0.22, 1.035, -3.02 + dz), (0.13, 0.055, 0.032), "metal", dens=2, paint=BLUE, amount=0.6, damp=0)
+    S.tube([(-0.22, 0.985, -2.96), (-0.22, 0.985, -2.79)], 0.014, 6, "metal", dens=2)
+    S.tube([(-0.29, 0.99, -2.80), (-0.15, 0.98, -2.80)], 0.006, 4, "metal", dens=2)
+    S.box((-0.83, 0.928, -3.13), (0.30, 0.010, 0.18), "metal", rot=(0, 7, 0), dens=1.8, amount=0.95, tone=0.08)
+    S.tube([(-1.12, 0.93, -2.98), (-0.96, 0.93, -2.95)], 0.012, 5, "metal", dens=2)
+    for i in range(4):                                         # files and a saw against the wall
+        S.box((-1.06 + 0.05 * i, 0.93, -3.30 + 0.01 * i), (0.022, 0.012, 0.22), "metal", rot=(0, r.normal(0, 8), 0), dens=2)
+    S.box((-0.62, 0.42, -3.18), (0.5, 0.2, 0.28), "metal", rot=(0, -5, 0), paint=GREEN, amount=0.55, dens=1.1, decal=on_face("+z", lambda c, rgb: mix(rgb, "TAR", (c.ring(c.w / 2, 0.06, 0.03, 0.01) + (np.abs(c.v - 0.05) < 0.004)) * 0.8)))
+    # ---------------------------------------------------------------- the little table with the receiver
+    S.piece("receiver_table")
+    table(S, 0.50, 1.30, -3.27, -2.83, 0.78, 0.042, "varnish", "x", 2, 0.035)
+
+    def receiver(c, rgb):
+        if c.face != "+z":
+            return rgb
+        g = c.rect(0.02, 0.03, 0.20, 0.19)
+        rgb = mix(rgb, "WOOL_DARK", g * 0.9)
+        rgb = mix(rgb, "COAL", g * (((c.u * 130) % 1 < 0.45) | ((c.v * 130) % 1 < 0.35)) * 0.75)
+        rgb = mix(rgb, "SILICATE_LIGHT", (c.rect(0.015, 0.025, 0.205, 0.195) - g) * 0.7)
+        return mix(rgb, "TAR", c.text("ВЕГА", 0.245, 0.155, 0.018, 0.005, 5, 0.01) * 0.9)
+    S.box((0.90, 0.892, -3.05), (0.40, 0.22, 0.16), "stuff", rot=(0, -3, 0), names="GUARD_GREEN_DARK GUARD_GREEN GAS_BOTTLE_GREEN DIRT", dens=2.2, damp=0, decal=receiver)
+    S.box((0.90, 1.012, -3.05), (0.42, 0.02, 0.18), "stuff", rot=(0, -3, 0), names="COAL TAR CINDER", dens=2, damp=0)
+
+    def dial(c, rgb):
+        rgb = ramp(0.75 + 0.3 * (c.n(0.03, 5, 1, True) - 0.5) - 0.8 * ss(0.012, 0, c.edge), "WALLPAPER_DARK WALLPAPER PAPER TEXT_PAPER".split())
+        rgb = mix(rgb, "PANEL_DARK", (((c.u * 70) % 1 < 0.3) & (c.v > 0.012) & (c.v < 0.022)) * 0.9)
+        rgb = mix(rgb, "PANEL_DARK", (((c.u * 46) % 1 < 0.35) & (c.v > 0.032) & (c.v < 0.040)) * 0.8)
+        return mix(rgb, "OXIDE_RED", (np.abs(c.u - 0.10) < 0.003) * 1.0)
+    B = turn(0, -3, 0)
+    q = [A(0.90, 0.892, -3.05) + B @ A(a, b, 0.0815) for a, b in ((0.03, 0.07), (0.175, 0.07), (0.175, 0.022), (0.03, 0.022))]
+    S.quad(*q, "paper", layer="glow", dens=4, dirt=0.3, dust=0, decal=dial)
+    for a in (0.06, 0.145):
+        p = A(0.90, 0.892, -3.05) + B @ A(a, -0.045, 0.08)
+        S.tube([p, p + B @ A(0, 0, 0.022)], 0.022, 8, "stuff", names="COAL TAR CINDER", dens=3)
+    S.tube([(1.02, 1.02, -3.10), (1.075, 1.25, -3.10), (1.12, 1.44, -3.095)], [0.004, 0.003, 0.0025], 4, "metal", paint=("ALUMINIUM", "LEAD_GREY"), amount=0.2, dens=2)
+    S.lathe((0.60, 0.78, -2.95), [(0.036, 0), (0.038, 0.004), (0.040, 0.085), (0.036, 0.085), (0.033, 0.02), (0.004, 0.018)], 8, "metal", caps=False, paint=("WHITEWASH_LIGHT", "PLASTER"), amount=0.3, dens=2.6)
+    # ---------------------------------------------------------------- the grey steel cabinet
+    S.piece("steel_cabinet")
+
+    def cabinet(c, rgb):
+        if c.face == "+z":
+            m = c.w / 2 + 0.006
+            rgb = mix(rgb, "COAL", (np.abs(c.u - m) < 0.005) + (np.abs(c.v - 0.035) < 0.004) + (np.abs(c.v - c.h + 0.07) < 0.004))
+            for u0 in (0.09, m + 0.07):
+                for i in range(4):
+                    v = 0.16 + 0.035 * i
+                    rgb = mix(rgb, "COAL", c.rect(u0, v, u0 + 0.16, v + 0.011) * 0.95)
+                    rgb = mix(rgb, "SILICATE_LIGHT", c.rect(u0, v + 0.011, u0 + 0.16, v + 0.016) * 0.5)
+            rgb = mix(rgb, "WALLPAPER_LIGHT", c.rect(m + 0.09, 0.40, m + 0.21, 0.47, 0.004) * 0.9)
+            rgb = mix(rgb, "TAR", c.text("ЯД", m + 0.11, 0.41, 0.032, 0.008, 7))
+            rgb = brushed(c, rgb, c.text("17", 0.10, 0.42, 0.07, 0.014, 6, 0.012), "TAR", 0.85)
+            dent = ss(0.12, 0.02, np.hypot(c.u - 0.17, (c.v - 1.25) * 0.8))
+            rgb = mix(rgb, "TAR", dent * (c.v < 1.25) * 0.5)
+            rgb = mix(rgb, "WHITEWASH_DARK", dent * (c.v > 1.27) * 0.45)
+            r2 = np.random.default_rng(17)
+            rgb = mix(rgb, "SILICATE_LIGHT", c.strokes([[(a, b), (a + r2.normal(0, 0.05), b + r2.normal(0, 0.03))] for a, b in zip(r2.uniform(0.2, 0.45, 12), r2.uniform(0.85, 1.05, 12))], 0.004) * 0.7)
+        elif c.face in ("+x", "-x"):
+            rgb = mix(rgb, "TAR", (np.abs(c.u - 0.03) < 0.003) * 0.7 + (np.abs(c.v - 0.9) < 0.003) * 0.4)
+        return rgb
+    S.box((1.78, 0.93, -3.10), (0.65, 1.74, 0.62), "metal", rot=(0, 0, 0.3), j=0.004, paint=GREYP, amount=0.40, skip="-y-z", decal=cabinet)
+    for a in (-1, 1):
+        for b in (-1, 1):
+            S.box((1.78 + a * 0.29, 0.03, -3.10 + b * 0.28), (0.05, 0.07, 0.05), "metal", skip="+y-y")
+    S.tube([(1.835, 0.98, -2.785), (1.835, 0.98, -2.765), (1.84, 0.91, -2.762)], 0.010, 5, "metal", dens=2.4, paint=("ALUMINIUM", "LEAD_GREY"), amount=0.3)
+    # ---------------------------------------------------------------- things on the walls
+    S.piece("notice_board")
+    S.box((3.472, 1.45, -2.90), (0.03, 0.70, 1.0), "stuff", rot=(1.2, 0, 0), names="WOOD_DARK WOOD WOOL_DARK STRAW", cell=0.05, grit=0.4, damp=0, skip="+x",
+          decal=on_face("-x", lambda c, rgb: mix(rgb, "MUD", (c.edge < 0.028) * 0.6 + sum(c.disc(a, b, 0.005) for a, b in np.random.default_rng(4).uniform((0.05, 0.05), (0.95, 0.65), (30, 2))))))
+    for y, z2, w, h, a, head, sd in ((1.25, -3.05, 0.26, 0.16, -4, "", 1), (1.29, -2.57, 0.20, 0.24, 6, "КУПЛЮ", 3), (1.53, -2.78, 0.28, 0.34, -2, "МЕДЬ", 5), (1.55, -3.15, 0.30, 0.38, 4, "ЦЕНЫ", 8), (1.62, -2.50, 0.13, 0.16, -8, "", 9)):
+        S.box((3.4545 - 0.001 * sd, y, z2), (0.002, h, w), "paper", rot=(a, 0, 2), dens=2.4, damp=0, skip="+x", decal=on_face("-x", note(sd, head)), names="WALLPAPER WALLPAPER_LIGHT PAPER TEXT_PAPER" if sd != 5 else "WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT PAPER")
+    S.piece("wall_map")
+    S.box((-1.20, 1.45, 3.476), (1.20, 0.86, 0.012), "paper", rot=(0, 0, 0.5), folds=0, dens=1.6, damp=0, skip="+z", decal=drawn_map, names="WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT PAPER")
+    beam(S, (-1.82, 1.895, 3.47), (-0.58, 1.885, 3.47), (0.018, 0.032), tone="brown", dens=1.4)
+    pins = [(-1.58, 1.25), (-1.08, 1.65), (-1.40, 1.57), (-0.90, 1.29)]
+    for a, b in pins:
+        S.tube([(a, b, 3.468), (a, b, 3.455), (a, b, 3.44)], [0.006, 0.016, 0.010], 6, "stuff", names="BRICK_SOOT OXIDE_RED BRICK_RED", dens=2.5, damp=0)
+    for (a, b), (d, e) in ((pins[0], pins[1]), (pins[1], pins[2]), (pins[1], pins[3])):
+        beam(S, (a, b, 3.458), (d, e, 3.458), (0.003, 0.004), "stuff", names="WALLPAPER WALLPAPER_LIGHT TEXT_PAPER", dens=1.5, damp=0)
+    S.piece("wall_paper")
+    w, h = 0.62, 0.853
+    B = turn(0, 0, -2)
+    S.quad(*[A(3.20, 1.50, -3.488) + B @ A(a * w / 2, b * h / 2, 0.004 * (a * b > 0)) for a, b in ((-1, 1), (1, 1), (1, -1), (-1, -1))], "paper", layer="cut", dens=2, damp=0, folds=0, decal=poster)
+    B = turn(0, 0, 1.5)
+    S.quad(*[A(0.0, 1.55, -3.486) + B @ A(a * 0.15, b * 0.225, 0.006 * (b < 0)) for a, b in ((-1, 1), (1, 1), (1, -1), (-1, -1))], "paper", layer="cut", dens=2.6, damp=0, folds=0, decal=calendar)
+    # ---------------------------------------------------------------- the two tables in the heat node
+    S.piece("chem_table")
+    table(S, -2.15, -0.85, -4.52, -3.92, 0.835, 0.06, "grey", "x", 4, 0.045)
+    for a, names, liquid in ((-1.60, "COAL TAR CINDER", "GUARD_BOOTS"), (-1.35, "WOOL_DARK SAFETY_YELLOW_FADED WALLPAPER_DARK", "WOOD_DARK"), (-1.10, "MOSS LICHEN CONCRETE_MOSSY", "DITCH_WATER")):
+        def tub(c, rgb, liquid=liquid):
+            if c.face == "+y":
+                k = c.rect(0.016, 0.016, c.w - 0.016, c.h - 0.016)
+                rgb = mix(rgb, ramp(0.4 + 0.7 * (c.n(0.05, 6, 2, True) - 0.5) + 0.2 * (c.fine - 0.5), ["COAL", liquid, "CINDER"]), k)
+                return mix(rgb, "SILICATE", k * (c.n(0.06, 8, 2, True) > 0.74) * 0.6)
+            rgb = mix(rgb, "TAR", ss(0.55, 0.7, c.n((0.03, 0.4, 0.03), 7, 2)) * ss(0.12, 0.02, c.v) * 0.7)
+            if c.face == "-z":
+                rgb = mix(rgb, "WALLPAPER_LIGHT", c.rect(0.07, 0.035, 0.15, 0.085, 0.003) * 0.9)
+                rgb = mix(rgb, "OXIDE_RED", c.strokes([[(0.08, 0.05), (0.14, 0.055)], [(0.08, 0.068), (0.125, 0.07)]], 0.006))
+            return rgb
+        S.box((a, 0.895, -4.25), (0.22, 0.12, 0.30), "stuff", rot=(0, r.normal(0, 5), 0), names=names, dens=1.9, j=0.004, damp=0, dust=0.4, skip="-y", decal=tub)
+    S.lathe((-1.93, 0.835, -4.25), [(0.05, 0), (0.058, 0.01), (0.058, 0.13), (0.03, 0.17), (0.022, 0.20), (0.026, 0.205)], 9, "stuff", names="CONCRETE_DARK SILICATE CONCRETE_LIGHT", dens=2, damp=0)
+    S.tube([(-1.985, 0.95, -4.25), (-2.02, 0.94, -4.25), (-2.015, 0.87, -4.25), (-1.985, 0.86, -4.25)], 0.007, 4, "stuff", names="CONCRETE_DARK SILICATE", dens=2, caps=False)
+    bottle(S, (-1.80, 0.835, -4.10), names="GUARD_BOOTS FLOORBOARDS VARNISH", h=0.2); bottle(S, (-1.73, 0.835, -4.03), h=0.17)
+    S.lathe((-1.5, 0.0, -4.2), [(0.10, 0), (0.13, 0.02), (0.15, 0.24), (0.155, 0.245), (0.14, 0.24), (0.12, 0.03), (0.01, 0.03)], 10, "metal", caps=False, paint=GREYP, amount=0.55)
+    S.piece("electronics_table")
+    table(S, 0.55, 1.85, -4.44, -3.82, 0.845, 0.06, "varnish", "x", 4, 0.045)
+
+    def board(c, rgb):
+        if c.face != "+y":
+            return rgb
+        r2 = np.random.default_rng(12)
+        lines = []
+        for _ in range(16):
+            u, v = r2.uniform(0.02, 0.26), r2.uniform(0.02, 0.18)
+            lines.append([(u, v), (u + r2.uniform(-0.08, 0.08), v), (u + r2.uniform(-0.08, 0.08), v + r2.uniform(-0.07, 0.07))])
+        rgb = mix(rgb, "COPPER_DARK", c.strokes(lines, 0.0035) * 0.85)
+        for a, b in r2.uniform((0.02, 0.02), (0.26, 0.18), (26, 2)):
+            rgb = mix(rgb, "SILICATE_LIGHT", c.disc(a, b, 0.003))
+        return rgb
+    S.box((1.10, 0.853, -4.05), (0.28, 0.010, 0.20), "stuff", rot=(0, 6, 0), names="OIL_GREEN_DARK CIRCUIT_GREEN LAMPERIA_GREEN", dens=3, damp=0, decal=board)
+    for a, b, s1 in ((1.18, -4.09, 0.05), (1.13, -4.01, 0.05), (1.03, -4.08, 0.045)):
+        S.box((a, 0.866, b), (s1, 0.016, 0.03), "stuff", rot=(0, 6, 0), names="COAL TAR CINDER", dens=3, damp=0)
+    for a, b, q in ((1.06, -3.99, 0.012), (1.21, -4.02, 0.009)):
+        S.tube([(a, 0.858, b), (a, 0.888, b)], q, 7, "metal", paint=GREYP, amount=0.2, dens=3)
+    for a, inside in ((0.99, "TAR SOOT CINDER"), (0.87, "LEAD_GREY ALUMINIUM ALUMINIUM_LIGHT"), (0.75, "WALLPAPER_DARK GUARD_BRASS BRASS_DARK")):    # tins with sorted bits
+        S.lathe((a, 0.845, -4.33), [(0.046, 0), (0.05, 0.004), (0.05, 0.05), (0.046, 0.05), (0.044, 0.036)], 9, "metal", caps=False, paint=("ALUMINIUM", "LEAD_GREY"), amount=0.45, dens=2.4)
+        S.tube([(a, 0.875, -4.33), (a, 0.880, -4.33)], 0.045, 9, "stuff", names=inside, cell=0.02, grit=0.8, dens=3, damp=0)
+    c0 = A(1.15, 1.18, -4.13)                                  # magnifier on an arm
+    S.tube([c0 + 0.10 * A(np.cos(a), 0, np.sin(a)) for a in np.arange(12) * np.pi / 6], 0.012, 5, "stuff", closed=True, names="COAL TAR CINDER", dens=2)
+    S.tube([(1.24, 1.185, -4.17), (1.42, 1.25, -4.25), (1.64, 1.24, -4.33)], 0.0075, 5, "metal", dens=2, caps=False)
+    S.tube([(1.65, 0.86, -4.33), (1.65, 1.245, -4.33)], 0.0075, 5, "metal", dens=2)
+    S.lathe((1.65, 0.845, -4.33), [(0.062, 0), (0.062, 0.018), (0.02, 0.03)], 9, "metal", dens=2, paint=("CINDER", "COAL"), amount=0.4)
+
+    def lens(c, rgb):
+        d = np.hypot(c.u - c.w / 2, c.v - c.h / 2)
+        g = ((np.abs((c.u + c.v) - c.w * 0.85) < 0.012) | (np.abs((c.u + c.v) - c.w * 0.68) < 0.004)) & (d < 0.085)
+        crack = c.strokes([[(0.06, 0.03), (0.10, 0.09), (0.09, 0.12), (0.14, 0.17)]], 0.003) > 0.3
+        return np.where(g[..., None], PAL["GLASS_BLOCK"], PAL["SILICATE_LIGHT"]), (g | (crack & (d < 0.09))).astype(float)
+    S.quad(c0 + A(-0.095, 0, -0.095), c0 + A(0.095, 0, -0.095), c0 + A(0.095, 0, 0.095), c0 + A(-0.095, 0, 0.095), "stuff", layer="cut", dens=3, damp=0, decal=lens)
+    S.box((1.50, 0.857, -3.95), (0.10, 0.022, 0.08), "metal", dens=2.2, paint=GREYP, amount=0.5)
+    S.tube([(1.62, 0.875, -4.03), (1.50, 0.882, -4.02), (1.45, 0.890, -4.015), (1.37, 0.895, -4.01)], [0.014, 0.013, 0.006, 0.004], 6, "stuff", names="COAL GUARD_GREEN GAS_BOTTLE_GREEN", dens=2.4)
+    S.tube([(1.62, 0.875, -4.03), (1.74, 0.85, -4.0), (1.80, 0.853, -4.1), (1.85, 0.70, -4.2), (1.84, 0.3, -4.3)], 0.005, 4, "stuff", names="COAL TAR", dens=1.4, caps=False)
+    # ---------------------------------------------------------------- the bicycle against the corridor wall
+    S.piece("bicycle")
+    S.frame((3.905, 0, 0), (0, 0, 2.5))
+    P = dict(paint=("RUST_BRIGHT", "OXIDE_RED"), amount=0.55, dens=1.6)
+    F, Bk, H = A(0, 0.36, 3.80), A(0, 0.345, 2.70), A(0, 0.33, 3.17)
+
+    def spokes(c, rgb):
+        d, a = np.hypot(c.u - c.w / 2, c.v - c.h / 2), np.arctan2(c.v - c.h / 2, c.u - c.w / 2)
+        m = (np.abs((a * 9 / np.pi + 0.5 * np.sin(d * 9)) % 1 - 0.5) * np.pi / 9 * d < 0.0035) & (d < 0.33)
+        m |= (d < 0.035) | ((d > 0.305) & (d < 0.325))
+        return rgb, m.astype(float)
+    for q in (F, Bk):
+        S.tube([q + 0.342 * A(0, np.sin(a), np.cos(a)) for a in np.arange(16) * np.pi / 8], 0.019, 5, "stuff", closed=True, names="COAL FELT_BLACK TAR CINDER", dens=1.2)
+        S.quad(q + A(0, 0.33, -0.33), q + A(0, 0.33, 0.33), q + A(0, -0.33, 0.33), q + A(0, -0.33, -0.33), "metal", layer="cut", dens=1.8, paint=("ALUMINIUM", "LEAD_GREY"), amount=0.6, decal=spokes)
+        S.tube([q + A(-0.045, 0, 0), q + A(0.045, 0, 0)], 0.017, 6, "metal", dens=2)
+        S.tube([q + 0.375 * A(0, np.sin(a), np.cos(a)) for a in (np.linspace(0.5, 2.6, 7) if q is F else np.linspace(0.7, 3.2, 8))], 0.022, 4, "metal", squash=A(1, 0.4, 0.4), solid=False, **P)
+    head, seat = A(0, 0.70, 3.63), A(0, 0.64, 3.13)
+    for a, b, q in ((head, seat, 0.013), (head - A(0, 0.07, -0.02), H, 0.015), (seat, H, 0.014), (H, Bk, 0.010), (seat, Bk, 0.009), (head + A(0, 0.08, -0.02), F, 0.012)):
+        S.tube([a, b], q, 6, "metal", **P)
+    S.tube([seat, seat + A(0, 0.08, -0.01)], 0.010, 5, "metal", dens=2)
+    S.box(seat + A(0, 0.10, -0.02), (0.11, 0.05, 0.24), "stuff", rot=(-5, 0, 0), taper=A(0.75, 1), names="MUD GUARD_BOOTS WOOD_DARK WOOD", dens=1.8, damp=0)
+    S.tube([head + A(-0.02, 0.10, -0.19), head + A(0.0, 0.115, -0.08), head + A(0.0, 0.10, -0.02), head + A(0.03, 0.115, 0.05), head + A(0.05, 0.10, 0.17)], [0.015, 0.011, 0.011, 0.011, 0.015], 6, "metal", dens=2, paint=("ALUMINIUM", "LEAD_GREY"), amount=0.45)
+    S.tube([H + A(0.03, 0, 0), H + A(0.042, 0, 0)], 0.075, 10, "metal", dens=2)
+    beam(S, H + A(0.05, 0, 0), H + A(0.05, -0.15, 0.06), (0.012, 0.022), "metal", dens=2); beam(S, H + A(-0.04, 0, 0), H + A(-0.04, 0.15, -0.06), (0.012, 0.022), "metal", dens=2)
+    S.box(H + A(0.085, -0.155, 0.06), (0.08, 0.02, 0.05), "stuff", names="COAL TAR CINDER", dens=2)
+    S.box((0, 0.735, 2.62), (0.12, 0.014, 0.30), "metal", rot=(-3, 0, 0), dens=1.8)
+    beam(S, (0.05, 0.73, 2.56), (0.03, 0.35, 2.70), (0.008, 0.012), "metal"); beam(S, (-0.05, 0.73, 2.56), (-0.03, 0.35, 2.70), (0.008, 0.012), "metal")
+    S.frame()
+    # ---------------------------------------------------------------- jars
+    S.piece("jar_shelf")
+    for a, b, q in ((-3.13, -0.55, 0.4), (-3.43, -0.55, 0.0), (-3.13, -2.25, -0.5), (-3.43, -2.25, 0.2)):
+        S.box((a, 0.95, b), (0.042, 1.9, 0.042), "wood", rot=(q, 0, 0), tone="dark", skip="-y")
+    for i, y in enumerate((0.35, 0.85, 1.35, 1.80)):
+        for k, a in enumerate((-3.37, -3.19)):
+            sag = -0.018 if i == 1 else -0.006
+            g = [(a, y, -2.30), (a, y + sag, -1.40), (a, y, -0.50)]
+            for p, q in zip(g, g[1:]):
+                beam(S, p, q, (0.026, 0.168), tone=("grey", "brown", "dark", "grey")[i], wear=1.0, damp=0)
+        beam(S, (-3.45, y - 0.045, -2.28), (-3.11, y - 0.045, -2.28), (0.03, 0.025), tone="dark"); beam(S, (-3.45, y - 0.045, -0.52), (-3.11, y - 0.045, -0.52), (0.03, 0.025), tone="dark")
+    for i, y in enumerate((0.365, 0.86, 1.365)):
+        z2 = -2.2
+        while z2 < -0.62:
+            if r.random() < (0.62, 0.86, 0.74)[i]:
+                kind = r.integers(5)
+                jar(S, (-3.28 + r.uniform(-0.09, 0.09), y - 0.012 * (i == 1) * np.sin(np.pi * (z2 + 2.25) / 1.7), z2), kind)
+            z2 += r.uniform(0.105, 0.19)
+    S.box((-3.28, 1.90, -0.95), (0.27, 0.16, 0.38), "stuff", names="WOOD_DARK WOOD STRAW", rot=(0, 8, 0), skip="-y", damp=0, decal=carton)
+    S.lathe((-3.27, 1.815, -1.75), [(0.10, 0), (0.125, 0.02), (0.13, 0.12), (0.142, 0.125), (0.125, 0.12), (0.10, 0.02), (0.01, 0.02)], 10, "metal", caps=False, paint=("WHITEWASH_LIGHT", "PLASTER"), amount=0.4)
+    # ---------------------------------------------------------------- firewood
+    S.piece("firewood")
+    for row, n in enumerate((6, 5, 4, 3)):
+        for i in range(n):
+            q = r.uniform(0.052, 0.066)
+            cx, y = -2.58 - 0.128 * i - 0.064 * row + r.normal(0, 0.006), 0.062 + 0.110 * row
+            dz, L = r.normal(0, 0.018), r.uniform(0.50, 0.57)
+            split = r.random() < 0.45
+            S.tube([(cx + r.normal(0, 0.006), y, 2.4 + dz - L / 2), (cx, y, 2.4 + dz + L / 2)], [q, q * r.uniform(0.9, 1)], 4 if split else 7, "wood", tone="fresh" if split else "dark", photo="rough_wood", size=0.8,
+                   capmat=("wood", dict(tone="fresh")), bump=0.006, damp=0.4, dens=1.3)
+    # ---------------------------------------------------------------- stool, two crates
+    S.piece("stool")
+    S.frame((-1.40, 0, 0.30), (0, 23, 0))
+    for i, a in enumerate((-0.088, 0.088)):
+        S.box((a, 0.45, 0), (0.172, 0.036, 0.36), "wood", j=0.004, tone="brown", paint=GREEN, peel=0.72, damp=0, decal=worktop, dens=1.4)
+    for a in (-1, 1):
+        for b in (-1, 1):
+            S.box((a * 0.14, 0.215, b * 0.14), (0.038, 0.43, 0.038), "wood", rot=(b * -2.2, 0, a * 2.2), tone="brown", paint=GREEN, peel=0.6, skip="+y-y", dens=1.3)
+    for b in (-1, 1):
+        S.box((0, 0.16, b * 0.145), (0.27, 0.03, 0.018), "wood", tone="brown", paint=GREEN, peel=0.7)
+    S.frame()
+    S.piece("crates")
+
+    def crate(c, rgb):
+        if c.face in ("+z", "-z", "+x", "-x"):
+            for v in (0.0, c.h - 0.07):
+                k = c.rect(0, v, c.w, v + 0.07)
+                rgb = mix(rgb, ramp(0.5 + 0.14 * c.photo("rough_wood", 1.0, along=False) + 0.1 * (c.fine - 0.5), WOODS["brown"].split()), k)
+                rgb = mix(rgb, "COAL", (np.abs(c.v - v - 0.07) < 0.004) * 0.8 + (np.abs(c.v - v) < 0.004) * 0.6)
+                rgb = mix(rgb, "TAR", sum(c.disc(u, v + 0.035, 0.006) for u in np.linspace(0.03, c.w - 0.03, 5)))
+            if c.face in ("+z", "-x"):
+                rgb = brushed(c, rgb, c.text("НЕ БРОСАТЬ", 0.05, c.h * 0.42, 0.034, 0.009, 9, 0.012), "TAR", 0.8)
+        return rgb
+    S.box((2.60, 0.22, -3.0), (0.60, 0.44, 0.45), "boards", rot=(0, 17, 0), tones=("brown", "grey"), width=0.11, rails=(), skip="-y", dens=1.3, decal=crate)
+    S.box((2.65, 0.62, -2.95), (0.55, 0.35, 0.40), "boards", rot=(0, 9, 0), tones=("dark", "brown"), width=0.10, rails=(), skip="-y", dens=1.3, decal=crate, damp=0)
+    # ---------------------------------------------------------------- the dead bulb over the room
+    S.piece("den_bulb")
+    S.lathe((0, 1.97, 0), [(0.004, 0), (0.026, 0.012), (0.036, 0.040), (0.030, 0.065), (0.016, 0.088)], 8, "stuff", names="GLASS_DIRTY GLASS_BLOCK SILICATE_LIGHT", dens=2, damp=0, caps=False)
+    S.lathe((0, 2.055, 0), [(0.018, 0), (0.021, 0.006), (0.020, 0.045), (0.008, 0.055)], 7, "stuff", names="COAL TAR CINDER", dens=2, damp=0)
+    S.tube([(0, 2.10, 0), (0.010, 2.25, 0.004), (0, 2.41, 0)], 0.005, 4, "stuff", names="COAL TAR CINDER", caps=False, damp=0)
+    # ---------------------------------------------------------------- the door to the yard, at the head of the stairs; -x is our side
+    S.piece("exit_door")
+    y0, D = 1.42, 8.584
+    planks(S, D, y0, y0 + 1.955, 4.757, 5.643, ["brown", "varnish"], w=0.148, ragged=0.0, gap=0.004, nails=(0.33, 1.63), paint=("GUARD_OLD_CAP_CROWN", "GUARD_OLD_COAT_DARK"), peel=0.50)
+    S.box((8.5965, y0 + 0.975, 5.2), (0.003, 1.94, 0.87), "stuff", names="COAL MUD TAR", skip="+x")            # dark behind the gaps
+    for y in (1.75, 3.05):
+        beam(S, (D - 0.024, y, 4.785), (D - 0.024, y + 0.008, 5.615), (0.026, 0.12), tone="brown", paint=("GUARD_OLD_CAP_CROWN", "GUARD_OLD_COAT_DARK"), peel=0.55)
+        S.box((D - 0.040, y + 0.0, 5.47), (0.006, 0.045, 0.34), "metal", dens=1.8, decal=lambda c, rgb: mix(rgb, "COAL", sum(c.disc(q * c.w, c.h / 2, 0.006) for q in (0.12, 0.45, 0.8))))
+    S.box((D - 0.014, y0 + 0.13, 5.2), (0.004, 0.24, 0.86), "metal", rot=(0.6, 0, 0), dens=1.2, amount=0.7, paint=GREYP, skip="+x")                                        # kick plate
+    S.box((D - 0.026, 2.42, 4.86), (0.03, 0.17, 0.11), "metal", dens=2.4, paint=GREYP, amount=0.5, skip="+x", decal=on_face("-x", lambda c, rgb: mix(rgb, "COAL", c.disc(c.w * 0.5, 0.115, 0.010) + c.rect(c.w * 0.5 - 0.004, 0.115, c.w * 0.5 + 0.004, 0.14))))
+    S.tube([(D - 0.04, 2.47, 4.86), (D - 0.075, 2.47, 4.86), (D - 0.08, 2.47, 4.87), (D - 0.08, 2.462, 4.97)], 0.010, 6, "metal", dens=2.4, paint=("GUARD_BRASS", "WALLPAPER_DARK"), amount=0.35)
+    S.tube([(D - 0.02, 2.62, 4.93), (D - 0.045, 2.62, 4.93), (D - 0.05, 2.62, 4.93)], [0.02, 0.018, 0.008], 7, "metal", dens=2.6)
+    S.box((8.590, 1.408, 5.20), (0.02, 0.012, 0.86), "stuff", names="STRAW WALLPAPER_LIGHT PAPER", layer="glow", dirt=0.2, dust=0, skip="-y+x")                              # daylight under the door
+    # ---------------------------------------------------------------- slot windows
+    for k, z0 in enumerate((0.0, 2.7)):
+        S.piece("window_%d" % (k + 1))
+        for i in range(5):
+            b = z0 - 0.33 + 0.166 * i
+            bend = 0.035 if (k, i) == (1, 3) else 0.0
+            S.tube([(-3.54, 1.755, b), (-3.54 + bend, 1.98, b + bend), (-3.54, 2.195, b)], 0.011, 5, "metal", caps=False, damp=0, dens=1.5)
+        S.box((-3.54, 1.86, z0), (0.006, 0.028, 0.98), "metal", damp=0, dens=1.4)
+        for y, h in ((2.175, 0.05), (1.775, 0.05)):
+            S.box((-3.75, y, z0), (0.05, h, 1.0), "wood", tone="grey", paint=("WHITEWASH_DARK", "SILICATE_DARK"), peel=0.55, damp=0, dens=1.3)
+        for b in (-0.475, 0.0, 0.475):
+            S.box((-3.75, 1.975, z0 + b), (0.05, 0.36, 0.045), "wood", tone="grey", paint=("WHITEWASH_DARK", "SILICATE_DARK"), peel=0.55, damp=0, dens=1.3, skip="+y-y")
+
+        def pane(c, rgb, k=k):
+            grime_ = ss(0.10, 0.0, c.edge) + 0.75 * c.n(0.10, 351 + k, 3) + 0.35 * ss(0.15, 0.36, c.v) + 0.12 * (c.fine - 0.5)
+            m = grime_ > 0.70
+            u, v = ((0.70, 0.12), (0.24, 0.2))[k]
+            star = c.strokes([[(u, v), (u + 0.2 * np.cos(a), v + 0.2 * np.sin(a))] for a in (0.3, 1.2, 2.2, 3.0, 4.1, 5.3)], 0.004) > 0.4
+            web = (np.abs(np.abs(c.u - 0.06) + np.abs(c.v - 0.05) - np.array([0.05])) < 0.003)
+            return mix(rgb, "WHITEWASH_LIGHT", (star | web) * 0.8), (m | star | web).astype(float)
+        S.quad((-3.742, 2.16, z0 + 0.46), (-3.742, 2.16, z0 - 0.46), (-3.742, 1.79, z0 - 0.46), (-3.742, 1.79, z0 + 0.46), "stuff", layer="cut", names="MUD CINDER DIRT WOOL_DARK", damp=0, dust=0, decal=pane)
+    # ---------------------------------------------------------------- the bed: pallets, an old mattress, an army blanket (bed_station.gd shows it)
+    S.piece("bed")
+    S.frame((-2.3, 0, -2.9), (0, 1.5, 0))
+    for a in (-0.48, 0.48):
+        for b in (-0.36, 0.0, 0.36):
+            S.box((a, 0.04, b), (0.9, 0.078, 0.08), "wood", tone="grey", j=0.004, skip="-y")
+        for i in range(4):
+            S.box((a - 0.33 + i * 0.22, 0.095, 0), (0.19, 0.028, 0.86), "wood", tone="grey", j=0.004)
+    nx, nz = 9, 5
+
+    def hump(u, v, k):
+        return 0.018 * np.sin(u * 7 + k) * np.cos(v * 9 + 2 * k) - 0.035 * np.exp(-((u + 0.15) ** 2 / 0.3 + v ** 2 / 0.05))
+    top = [[(u + r.normal(0, 0.004), 0.255 + hump(u, v, 0), v) for u in np.linspace(-0.9, 0.9, nx)] for v in np.linspace(-0.4, 0.4, nz)]
+    S.grid(top, "cloth", names="WOOD_DARK WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT", damp=0, decal=ticking, dens=1.2)
+    S.box((0, 0.18, 0), (1.80, 0.145, 0.80), "cloth", names="WOOD_DARK WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT", skip="+y-y", damp=0.6, decal=ticking, dens=1.2)
+
+    def blanket(c, rgb):
+        rgb = mix(rgb, "WOOL_DARK", ((np.abs(c.u - 0.12) < 0.018) | (np.abs(c.u - 0.18) < 0.006)) * 0.7)
+        e = np.minimum(np.minimum(c.u, c.w - c.u), np.minimum(c.v, c.h - c.v)) - 0.02 * c.n(0.03, 5, 2, True)
+        return rgb, ((e > 0) & (c.n(0.07, 6, 2, True) < 0.86)).astype(float)
+    prof = [(-0.445, 0.12), (-0.425, 0.24), (-0.36, 0.30), (-0.15, 0.292), (0.1, 0.285), (0.33, 0.298), (0.418, 0.26), (0.455, 0.10)]
+    S.grid([[(u + 0.05 * np.sin(v * 5), y + (hump(u, v, 2) + r.normal(0, 0.008)) * (0.15 < y), v + 0.012 * np.sin(u * 13) * (y < 0.2)) for u in np.linspace(-0.12, 0.88, 9)] for v, y in prof], "cloth", layer="cut",
+           names="GUARD_BOOTS GUARD_GREEN_DARK GUARD_GREEN GAS_BOTTLE_GREEN", damp=0.4, dens=1.3, decal=blanket)
+    S.tube([(-0.66 + r.normal(0, 0.005), 0.285, v) for v in (-0.17, -0.13, 0.0, 0.13, 0.17)], [0.05, 0.125, 0.15, 0.13, 0.05], 9, "cloth", squash=A(1, 0.42, 1), bump=0.010,
+           names="WALLPAPER_DARK WALLPAPER WHITEWASH_DARK PLASTER", damp=0, dens=1.6, decal=lambda c, rgb: mix(rgb, "WALLPAPER_DARK", ss(0.6, 0.75, c.n(0.08, 7, 2, True)) * 0.5))
+    S.frame()

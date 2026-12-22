@@ -29,7 +29,6 @@
   "cellar": {
     "_comment": "The big panel-block basement (#659). Geometry, lights and spawn: data/cellar/layout.json (tools/build_cellar.gd). Grid: origin = middle of the den, +x east, +z south. The den is x,z -3.5..3.5; corridor x 3.8..5.4; cages x 5.5..8.2; heat node z -8.3..-3.8; fuse niche x 1.8..3.8, z 3.8..5.8; stairs up to the courtyard door at x 8.6, y 1.4.",
   "props": [
-    {"prop": "kkryy_retro_interior/MetalLockerStorage", "position": [1.78, 0, -3.1], "yawDeg": 0, "scale": 0.7436},
     {"prop": "kkryy_retro_interior/Bucket", "position": [3.2, 0, -3.1], "yawDeg": 25, "scale": 0.404},
     {"prop": "kkryy_retro_interior/Shovel", "position": [3.36, 0, -2.62], "yawDeg": 90, "pitchDeg": -10, "collide": false},
     {"prop": "kkryy_retro_interior/Bucket", "position": [-1.85, 0, 2.95], "yawDeg": 40, "scale": 0.404},

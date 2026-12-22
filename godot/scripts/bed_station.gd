@@ -72,6 +72,8 @@ func _build_model() -> void:
 	g.name = "BedModel"
 	g.position = bed_centre
 	add_child(g)
+	if get_parent().has_node("Look/bed"):
+		return  # the place brings its own painted bed (tools/bake_cellar_props.py)
 	var wood := _mat(Palette.WOOD)
 	var mattress := _mat(Palette.PAPER)
 	var blanket := _mat(Palette.GUARD_GREEN)

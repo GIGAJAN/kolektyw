@@ -60,6 +60,8 @@ func _box(size: Vector3, pos: Vector3, colour: Color, rz := 0.0) -> void:
 	add_child(m)
 
 func _build_board() -> void:
+	if get_parent().has_node("Look/wall_map"):
+		return  # the place brings its own painted sheet (tools/bake_cellar_props.py)
 	_box(Vector3(1.2, 0.86, 0.012), Vector3.ZERO, PaletteScript.PAPER)                                   # the sheet
 	_box(Vector3(1.2, 0.03, 0.016), Vector3(0, 0.445, 0), PaletteScript.WOOD)                            # wooden top strip
 	_box(Vector3(0.5, 0.05, 0.004), Vector3(-0.2, -0.1, 0.008), PaletteScript.CONCRETE_MOSSY, 0.5)       # river
