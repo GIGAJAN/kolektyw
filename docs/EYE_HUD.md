@@ -1,6 +1,7 @@
 # The drunk's eye: one stealth indicator instead of two bars (#322)
 
 > **Noise bar while sneaking (#545):** `godot/scripts/noise_bar.gd` (numbers: `NOISE_BAR` in `stealth.json`). One thin bar under the eye, there ONLY while you are crouched (fades in and out in 0.2 s), with your noise level 1..100 written on it. A pale tick is the nearest guard's hearing threshold (read from the eye's tick), a brown tick with a notch is the nearest guard's DOG's hearing threshold (the dog tells the bar every sniff: `set_dog`); the fill goes red where your noise reaches a tick. A small dog next to the bar shows only while a dog is near: dim = it finds nothing, bright with scent wisps = its nose has you, blinking with an ear arc = its ears have you. The dog has no eyes in this game: "sees you" is its nose.
+> Your steps (#931) are as loud as your real speed: full at the full pace of a walk, run or creep on your own legs, down to 0.2 of it when you barely move (`NOISE.paceFloor` / `paceFrom` / `paceFull`).
 
 > **Godot port (#526):** `godot/scripts/stealth_eye.gd` + `stealth_eye_draw.gd`, fed by `player_stealth.gd` and the pure maths in `stealth_sense.gd`; numbers in `godot/data/stealth.json`. Guards do not exist in Godot yet, so the eye has no threshold tick (`set_tick` takes one later) and mirrors your own visibility.
 >

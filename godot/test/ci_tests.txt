@@ -124,6 +124,7 @@ res://test/depot6_loot_test.gd | DEPOT6 LOOT OK | all
 res://test/loot_daily_test.gd | LOOT DAILY OK | all
 res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
+res://test/step_noise_test.gd --fixed-fps 60 | STEP NOISE OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
 res://test/dog_loose_test.gd --fixed-fps 60 | DOG LOOSE OK | all
 res://test/dog_bite_test.gd --fixed-fps 60 | DOG BITE OK | all

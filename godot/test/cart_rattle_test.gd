@@ -10,6 +10,7 @@ const Cart := preload("res://scripts/scrap_cart.gd")
 const Cable := preload("res://scripts/cable_run.gd")
 const Pickup := preload("res://scripts/pickup_item.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
+const Steps := preload("res://scripts/stealth_sense.gd")
 const GameData := preload("res://scripts/game_data.gd")
 
 const HEAVY := "scrap_rod"
@@ -127,7 +128,9 @@ func _noise_cases() -> bool:
 			var rattle: float = _cart.rattle
 			var noise: float = _player.stealth_noise
 			var bar := _player.get_node("NoiseBar")
-			if _cart.ground != surface or _cart.clanks != 0 or absf(noise - maxf(rattle, 0.5)) > 0.02 or int(bar.level) != mini(100, roundi(noise * 100.0)):
+			# Behind the cart you walk below your full 4 m/s, so your own steps are softer than a walk (#931).
+			var steps: float = Steps.noise("stand", "walk", "concrete", {"pace": _cart.push_speed() / 4.0})
+			if _cart.ground != surface or _cart.clanks != 0 or absf(noise - maxf(rattle, steps)) > 0.02 or int(bar.level) != mini(100, roundi(noise * 100.0)):
 				_fail("%s %s: ground %s, clanks %d, rattle %.2f, noise %.2f, bar %d" % [surface, load_case[0], _cart.ground, _cart.clanks, rattle, noise, bar.level])
 				return false
 			levels[surface + " " + String(load_case[0])] = rattle
@@ -242,6 +245,9 @@ func _slow_cases() -> bool:
 				_fail("slow %.0f kg: %s, normal %s" % [kg, s, n])
 				return false
 		var c: Array = got[KEY_CTRL]
+		if kg == 0.0 and (absf(float(c[2]) - float(c[1])) > 0.01 or float(c[2]) > float(n[2]) * 0.75):
+			_fail("empty cart pushed slowly: you are heard as %.2f (cart %.2f, normal push %.2f)" % [c[2], c[1], n[2]])
+			return false
 		print("| %.0f kg: %.2f -> %.2f m/s | %.3f | %.3f | %.1f m | %.1f m | %.2f | %.2f |" % [kg, n[0], c[0], n[1], c[1], n[1] * reach, c[1] * reach, n[2], c[2]])
 	return true
 
