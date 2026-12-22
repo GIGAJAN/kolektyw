@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Sfx := preload("res://scripts/sfx.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 
 const RATE := 22050
 const SECONDS := {"hum": 1.0, "crack": 0.45, "leverOn": 0.35, "leverOff": 1.1}
@@ -38,6 +39,7 @@ static func hum(at: Node3D, volume: float, reach: float) -> AudioStreamPlayer3D:
 
 static func _make(at: Node3D, kind: String, volume: float) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
+	p.bus = Acoustics.world_bus()
 	p.stream = stream(kind)
 	p.volume_db = Sfx.db(volume)
 	p.unit_size = 4.0

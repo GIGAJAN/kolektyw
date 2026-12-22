@@ -1,7 +1,9 @@
 # Echo of the room you stand in (#968, stage 1 of #967): builds the audio bus "Room" with one reverb (sending to
 # Master), checks the camera against the boxes of this place (data/acoustics.json "GODOT") a few times a second and
-# blends the reverb to that room's preset. World sounds go on world_bus(); menu, UI, coins, stamp and music stay on
-# Master, dry. Added by place_sounds.gd. No muffling yet (stage 3).
+# blends the reverb to that room's preset. The smallest box that holds the point wins; outside all boxes the place's
+# "outside" preset (#975). World sounds go on world_bus(); menu, UI, coins, stamp and music stay on
+# Master, dry. Added by place_sounds.gd (plots and pgr
+# have the node in their scene). No muffling yet (stage 3).
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -16,6 +18,7 @@ var preset := DRY
 
 var _cfg: Dictionary = {}
 var _reverb: AudioEffectReverb
+var _boxes: Array = []  # [AABB, id, preset], smallest first
 var _from: Dictionary = {}
 var _to: Dictionary = {}
 var _now: Dictionary = {}
@@ -34,6 +37,7 @@ func _ready() -> void:
 		set_process(false)
 		return
 	_reverb = _build_bus()
+	_load_boxes()
 	_now = _values(DRY)
 	_from = _now
 	_to = _now
@@ -54,33 +58,47 @@ func _process(delta: float) -> void:
 		_check_in = 1.0 / float(_cfg["checksPerSecond"])
 		var camera := get_viewport().get_camera_3d()
 		if camera != null:
-			_enter(room_at(camera.global_position))
+			_enter(camera.global_position)
 	if _blend >= 1.0:
 		return
-	_blend = minf(1.0, _blend + delta / float(_cfg["blendSeconds"]))
+	# a stutter must not turn the blend into a jump: one step never counts more than maxBlendDelta
+	_blend = minf(1.0, _blend + minf(delta, float(_cfg["maxBlendDelta"])) / float(_cfg["blendSeconds"]))
 	for key in _to:
 		_now[key] = lerpf(float(_from[key]), float(_to[key]), _blend)
 	_apply()
 
-# The id of the first box of this place that holds the point, or "".
+# The id of the smallest box of this place that holds the point, or "".
 func room_at(at: Vector3) -> String:
+	var i := _box_at(at)
+	return "" if i < 0 else String(_boxes[i][1])
+
+# The preset the echo goes to at this point.
+func preset_at(at: Vector3) -> String:
+	var i := _box_at(at)
+	return String((_cfg["outside"] as Dictionary).get(place_id, DRY)) if i < 0 else String(_boxes[i][2])
+
+func _box_at(at: Vector3) -> int:
+	for i in _boxes.size():
+		if (_boxes[i][0] as AABB).has_point(at):
+			return i
+	return -1
+
+func _load_boxes() -> void:
 	for box: Dictionary in (_cfg["rooms"] as Dictionary).get(place_id, []):
 		var a := box["a"] as Array
 		var b := box["b"] as Array
 		var y := box["y"] as Array
-		if at.x >= float(a[0]) and at.x <= float(b[0]) and at.z >= float(a[1]) and at.z <= float(b[1]) \
-				and at.y >= float(y[0]) and at.y <= float(y[1]):
-			return String(box["id"])
-	return ""
+		var from := Vector3(a[0], y[0], a[1])
+		_boxes.append([AABB(from, Vector3(b[0], y[1], b[1]) - from), String(box["id"]), String(box["preset"])])
+	_boxes.sort_custom(func(l: Array, r: Array) -> bool: return (l[0] as AABB).get_volume() < (r[0] as AABB).get_volume())
 
-func _enter(id: String) -> void:
-	if id == room:
+# A new blend starts only when the preset changes: two rooms that sound alike are one to the ear.
+func _enter(at: Vector3) -> void:
+	room = room_at(at)
+	var want := preset_at(at)
+	if want == preset:
 		return
-	room = id
-	preset = DRY
-	for box: Dictionary in (_cfg["rooms"] as Dictionary).get(place_id, []):
-		if String(box["id"]) == id:
-			preset = String(box["preset"])
+	preset = want
 	_from = _now.duplicate()
 	_to = _values(preset)
 	_blend = 0.0
