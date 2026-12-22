@@ -445,6 +445,17 @@ between 8 m and 3 m from you); МУСОР no longer stands behind while КАПИ
 and stops at cuffing range. КАПИШОН now closes to 5 m before he aims. No drinking or smoking while a mate within 20 m
 is after you, for 45 s after any pursuit, or at all after the cap gun. Numbers: `CALL_TUNING` in `src/data/guards.js`.
 
+## Cuffed: left alone (Godot, #957)
+A player in handcuffs is left alone until he frees himself, alone and in a joint raid (per player):
+- No chase and no second cuffing. A guard who sees or hears him turns and looks for 4 s, says «Спадай» (`Spadaj.`) and goes back
+  to his beat; then not again for **30 s** (`guard_brain.json` `cuffedLookEvery`). A noise within **2 m** of him (rubbing the
+  cuffs on an edge, shouldering a door) only turns a head, nobody walks over (`cuffedNoiseNear`).
+- The dog is never let go at him and does not bite him. It may smell him and bark, without calling the guards to him, and it
+  turns to a free man first.
+- Off with the cuffs: **3 s** of grace (`freeGrace`), then the usual rules, including the usual time to be sure it is you.
+- Cuffed hands pick up no scrap and tear no cable, so there is nothing to catch him at.
+- The 30 s of peace after a catch stays; it only matters if he frees himself inside it.
+
 ## Two players (Godot, joint raid, #911-#913)
 Only the host's guards think. They sense the guest by the same eye and ear rules as the host:
 - The guest's own computer says how visible, loud and lit he is, 10 times a second (`godot/data/net.json`, `GUEST_SENSE`);
@@ -453,7 +464,7 @@ Only the host's guards think. They sense the guest by the same eye and ear rules
 - **Catching the guest (#912):** the same as alone. The guest sees the cuffing scene, his own bag goes to the crate on his
   own game, he wears the cuffs and stays in the raid; the host sees the guard walk up, cuff and say "Spadaj.". The host's
   bag, health and cuffs are untouched. The 30 s of peace is for the caught player only: the guard may still chase the other.
-  As alone, the cuffs themselves give no protection once the 30 s are over. A guest who leaves mid-scene: the guard walks off.
+  A cuffed guest is left alone like a lone cuffed player (below), and only he. A guest who leaves mid-scene: the guard walks off.
 - **The dog (#913):** the same nose, ears and sight for the guest, with the same numbers. A guard who chases him in sight lets
   the dog go at him, and the dog keeps the one it started on. The host's game decides each bite and the hold; the guest's own
   game takes the leg HP, the caption and the slow. A ladder or ledge, a paused screen, the cuffs, a knock-out, a sausage or a
