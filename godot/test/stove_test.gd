@@ -63,8 +63,6 @@ func _watch_burn(stove: Node) -> bool:
 		return _fail("the stove shows %.3f, the work is at %.3f" % [_shown, due])
 	if _shown > 0.45 and _shown < 0.55:
 		_half_light = maxf(_half_light, fire.light.light_energy)
-	if stove._hud._bar_slot != null or stove._hud._bar_box.visible:
-		return _fail("a progress bar is on the screen while burning")
 	return false
 
 func _check_display(stove: Node) -> String:

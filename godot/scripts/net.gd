@@ -37,6 +37,7 @@ var state_sync: Node    # NetState: the shared cellar (net_state.gd)
 var raid: Node          # NetRaid: the joint-raid vote and the waiting screen (net_raid.gd)
 var loot: Node          # NetLoot: shared loot in a joint raid (net_loot.gd)
 var doors: Node         # NetDoors: shared doors in a joint raid (net_doors.gd)
+var guards_sync: Node   # NetGuards: the host's guards and dogs on the guests' screens (net_guards.gd)
 var upnp_address := ""   # "ip:port" the friends can use when UPnP worked
 var skip_upnp := false   # tests set this; headless skips it too
 var port := 0            # the UDP port we host on (NET.port unless host() gets another)
@@ -76,6 +77,10 @@ func _ready() -> void:
 	doors.name = "NetDoors"
 	add_child(doors)
 	doors.setup(self)
+	guards_sync = preload("res://scripts/net_guards.gd").new()
+	guards_sync.name = "NetGuards"
+	add_child(guards_sync)
+	guards_sync.setup(self)
 	state_sync = preload("res://scripts/net_state.gd").new()
 	state_sync.name = "NetState"
 	add_child(state_sync)

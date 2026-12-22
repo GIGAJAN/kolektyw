@@ -26,6 +26,7 @@ var clicks := 0
 var done := false
 var _moved := 0.0
 var _inside := false
+var _health: Node   # the player's: hurt arms make the sweet spot narrower (#766)
 var _click: AudioStreamPlayer
 var _board: Control
 var _root: Control
@@ -40,14 +41,23 @@ func _init() -> void:
 
 func _ready() -> void:
 	layer = 4
+	var n := get_parent()
+	while n != null and _health == null:
+		_health = n.get_node_or_null("Health")
+		n = n.get_parent()
 	_click = AudioStreamPlayer.new()
 	_click.stream = make_tick(1900.0, 0.05)
 	_click.volume_db = linear_to_db(float(cfg["clickVolume"]))
 	add_child(_click)
 	_build_screen()
 
+# The sweet spot's width as a share of the whole travel.
+func sweet_width() -> float:
+	var arms := 1.0 if _health == null else float(_health.pick_width_factor())
+	return float(cfg["sweetWidth"]) * arms
+
 func in_sweet_spot() -> bool:
-	return absf(pos - target) <= float(cfg["sweetWidth"]) * 0.5
+	return absf(pos - target) <= sweet_width() * 0.5
 
 # The mouse moved `px` pixels sideways.
 func move(px: float) -> void:

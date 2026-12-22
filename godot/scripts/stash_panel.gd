@@ -22,6 +22,7 @@ var cupboard: CupboardSet
 var view: CupboardView  # only while you stand at it (and while stepping back)
 var _gs: Node
 var _cfg: Dictionary
+var _shown := ""  # what the shelves show now
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # keeps working while the game is paused
@@ -43,6 +44,9 @@ func _ready() -> void:
 	var old := get_parent().get_node_or_null(String(_cfg["hide"])) as Node3D
 	if old != null:
 		old.visible = false  # the plain wardrobe baked into the place; its collider stays
+	var net := get_node_or_null("/root/Net")
+	if net != null:
+		net.state_sync.changed.connect(_on_room_change)
 
 func _input(event: InputEvent) -> void:
 	if not is_open or (event is InputEventKey and (event as InputEventKey).echo and not event.is_action("ui_down") and not event.is_action("ui_up")):
@@ -117,6 +121,18 @@ func take(id: String) -> void:
 	if cupboard.heaps.has(id):
 		view.walk.focus(id)
 
+# A room-mate took or stored something while I look (#905): the shelves follow, the torch stays on the same thing.
+func _on_room_change() -> void:
+	if not is_open or _shown == _what_is_there():
+		return
+	var lit: String = view.walk.focused
+	_fill(false)
+	if cupboard.heaps.has(lit):
+		view.walk.focus(lit)
+
+func _what_is_there() -> String:
+	return str([_gs.state["inventory"], _gs.state["metals"], _gs.state["money"], _gs.state["bag"]])
+
 # ---- what is stored ----
 
 # One entry per stored kind: {id, layer: "thing" | "metal", name, count, kg}.
@@ -132,6 +148,7 @@ func stored() -> Array:
 	return out
 
 func _fill(fall: bool) -> void:
+	_shown = _what_is_there()
 	var list := stored()
 	var bag: Array = _gs.state["bag"]
 	cupboard.fill(list, float(_gs.state["money"]), bag, clampf(_gs.bag_weight() / _gs.bag_capacity(), 0.0, 1.0), fall)

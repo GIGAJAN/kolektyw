@@ -90,6 +90,13 @@ func _run() -> void:
 			var b := numbers.get_pixel(1, w["row"])
 			_check(is_equal_approx(a.a, w["h"]) and is_equal_approx(a.b, w["from"]) and is_equal_approx(b.r, w["turn"]) and b.g == WallPhoto.KINDS[w["color"]] and int(b.a) == (w["holes"] as Array).size(),
 				"%s %s: wrong numbers in the table" % [w["id"], w["side"]])
+	# a building named in "tidy" is cleaner on all its walls, every other one keeps the usual dirt
+	var tidy: Dictionary = GameData.load_data("wall_photo")["tidy"]
+	for id: String in tidy:
+		_check(shown.any(func(w): return w["id"] == id and w["mat"] == WallPhoto.SHARED), "tidy: no grey brick or plaster building '%s'" % id)
+	for w: Dictionary in shown:
+		if w["mat"] == WallPhoto.SHARED:
+			_check(is_equal_approx(numbers.get_pixel(2, w["row"]).a, float(tidy.get(w["id"], 0.0))), "%s %s: wrong tidy number in the table" % [w["id"], w["side"]])
 	print("%d of them share one material (grey brick and plaster)" % grey)
 	_check(grey >= 55, "too few grey brick and plaster walls: %d" % grey)
 	_check(shown.size() - grey >= 45, "too few photo walls: %d" % shown.size())

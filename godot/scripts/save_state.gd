@@ -13,6 +13,7 @@ const DEFAULT_PLACE := "cellar"
 var state: Dictionary = {}
 var net_guest := false  # a guest in a room (#567): the cellar is the host's, nothing of mine is written to disk
 var on_commit: Callable  # multiplayer hook (net_state.gd): called by save_game() so shared changes go to the room
+var ask_host_take: Callable  # multiplayer hook (net_state.gd): a guest's take from the stash is a request to the host
 
 signal bag_changed
 signal bag_refused(item_id: String)  # tried to pick up something too heavy
@@ -162,9 +163,14 @@ func can_take(item_id: String) -> bool:
 	return (GameData.load_data("inventory")["ICONS"] as Dictionary).has(item_id)
 
 # One piece from the stash into the bag. False (and nothing moves) if there is none or the bag is too heavy for it.
+# A guest only asks (#905): the host decides who got the last one, the piece arrives with his answer.
 func stash_to_bag(item_id: String) -> bool:
-	if not can_take(item_id) or not bag_fits(item_id) or not remove_item(item_id):
+	if not can_take(item_id) or not bag_fits(item_id) or count_item(item_id) < 1:
 		return false
+	if net_guest and ask_host_take.is_valid():
+		ask_host_take.call(item_id)
+		return false
+	remove_item(item_id)
 	bag_add(item_id)
 	return true
 
@@ -236,13 +242,27 @@ func remove_dropped(place_id: String, uid: String) -> void:
 			list.remove_at(i)
 			return
 
+# Everything taken comes back on a new game day (#909), so a place's list carries the day it was made ("day:3").
+# The mark lives inside the list, not in a key of its own, so a joint raid shares it exactly as it shares the picks.
 func is_picked(place_id: String, spot_id: String) -> bool:
+	_expire_picked(place_id)
 	return spot_id in (state["picked"] as Dictionary).get(place_id, [])
 
-func mark_picked(place_id: String, spot_id: String) -> void:
+# A list from an earlier day (or from before the mark) is dropped. Older only: a guest's day can lag behind the host's.
+func _expire_picked(place_id: String) -> void:
 	var picked: Dictionary = state["picked"]
 	if not picked.has(place_id):
-		picked[place_id] = []
+		return
+	for id: String in picked[place_id]:
+		if id.begins_with("day:") and int(id.trim_prefix("day:")) >= int(state["day"]):
+			return
+	picked.erase(place_id)
+
+func mark_picked(place_id: String, spot_id: String) -> void:
+	_expire_picked(place_id)
+	var picked: Dictionary = state["picked"]
+	if not picked.has(place_id):
+		picked[place_id] = ["day:%d" % int(state["day"])]
 	if not spot_id in picked[place_id]:
 		picked[place_id].append(spot_id)
 

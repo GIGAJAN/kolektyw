@@ -55,6 +55,7 @@ static func shell(zone: Depot6Zone, r: Dictionary, pitch: float) -> void:
 		_move(zone, d, "column", func(c: Vector3, n: Vector3) -> bool:
 			return c.x > h.position.x and c.x < h.end.x and absf(n.y) < 0.5 and rows.any(func(z: float) -> bool: return absf(c.z - z) < half))
 	_strip_shell(zone, r)  # last: the end walls are already cut where the rooms begin
+	Depot6BackSkin.shell(zone, r)  # the rooms between the wagon hall and the loco hall (#897)
 
 # Floors and inspection pits (the pits lie below 0 between the rails). All halls of the list stand in one cell zone.
 static func interior(zone: Depot6Zone, tracks: Array) -> void:
@@ -217,6 +218,7 @@ static func halls() -> Array:
 		var d := base.duplicate(true)
 		d.erase("halls")
 		d.erase("strip")
+		d.erase("back")
 		for k: String in own:
 			if own[k] is Dictionary:
 				(d[k] as Dictionary).merge(own[k], true)

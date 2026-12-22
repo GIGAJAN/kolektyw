@@ -125,7 +125,7 @@ func _run() -> void:
 		_check(kinds.has(k), "nothing is dressed as '%s'" % k)
 	for k: String in bad:
 		_check(false, "%d triangles without a photo surface in %s" % [bad[k], k])
-	_check(meshes == 5, "%d gallery meshes (want deck, 2 stairs, booth, ladder)" % meshes)
+	_check(meshes == 4, "%d gallery meshes (want steel of the loco hall, steel of the workshops, booth, ladder)" % meshes)  # all walkways of one hall are one mesh since #896
 	print("gallery triangles per part: ", hits)
 	if _fails.is_empty():
 		print("DEPOT6_GALLERY_PHOTO OK (%d meshes, %d kinds of surface)" % [meshes, kinds.size()])

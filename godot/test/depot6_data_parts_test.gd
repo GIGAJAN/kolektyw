@@ -7,7 +7,7 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 
 # file.list -> entries before the split. Raise it when a task adds an entry.
-const COUNTS := {"levels.ELEVATED": 27, "levels.LADDERS": 11, "levels.STAIRS_UP": 16, "loot.depot": 55, "buildings.ITEMS": 68, "interiors.halls": 5}
+const COUNTS := {"levels.ELEVATED": 27, "levels.LADDERS": 11, "levels.STAIRS_UP": 16, "loot.depot": 60, "buildings.ITEMS": 68, "interiors.halls": 5}
 
 func _initialize() -> void:
 	var fails: Array[String] = []
@@ -40,6 +40,15 @@ func _initialize() -> void:
 	for h in halls:
 		if (halls[h] as Dictionary).is_empty():
 			fails.append("hall %s is empty" % h)
+	# Picked things are remembered by place + id (save_state.mark_picked), so every pickup source of the place
+	# (the files net_loot.gd reads) has to use its own ids (#890).
+	var owner := {}
+	for file in ["pickups", "depot6/loot", "depot6/stones", "depot6/boxes"]:
+		for e in GameData.load_data(file).get("depot", []):
+			var id := String(e["id"])
+			if owner.has(id):
+				fails.append("pickup id %s is in both %s and %s" % [id, owner[id], file])
+			owner[id] = file
 	if fails.is_empty():
 		print("DEPOT6DATAPARTS OK")
 		quit(0)

@@ -12,7 +12,9 @@ const MIN_M2 := {"hall_floor": 850.0, "hall_wall": 700.0, "hall_column": 80.0, "
 const MESHES := {"war_wall": 2}
 const ROOM_MIN := {"wall": 25.0, "floor": 14.0}  # m2 in the smallest room of the service strip (3 m wide)
 const ROOM_OLD := ["js_silicate", "js_brick_red", "js_brick_dark", "js_concrete", "js_concrete_wall", "js_concrete_dark"]
-const WAGON_M2 := {"hall_floor": 1101.3, "hall_wall": 1188.9, "hall_column": 218.9, "hall_pit": 911.5, "hall_roof": 3100.9}  # as in #698: other halls must not take from it
+const BACK_OLD := ["js_brick_red", "js_silicate", "js_concrete"]
+const BACK_MIN := {"back_wall": 600.0, "back_floor": 165.0, "back_ceil": 260.0, "corridor_wall": 440.0, "corridor_floor": 110.0}
+const WAGON_M2 := {"hall_floor": 1101.3, "hall_wall": 1183.2, "hall_column": 218.9, "hall_pit": 911.5, "hall_roof": 3100.9}  # as in #698: other halls must not take from it (its wall gave 5.7 m2 of the end walls behind it back to the back rooms, #897)
 
 var _fails := 0
 
@@ -74,6 +76,7 @@ func _run() -> void:
 	for what: String in WAGON_M2:
 		_check(absf(float(area.get(what, 0.0)) - float(WAGON_M2[what])) < 0.5, "the wagon hall changed: %s %.1f m2, was %.1f" % [what, area.get(what, 0.0), WAGON_M2[what]])
 	_strip(map)
+	_back(map)
 	map.queue_free()
 	await process_frame
 	print("DEPOT6_HALL_SKIN OK" if _fails == 0 else "DEPOT6_HALL_SKIN FAIL: %d" % _fails)
@@ -144,6 +147,36 @@ func _strip(map: Node) -> void:
 		_check(room["wall"] > ROOM_MIN["wall"] and room["floor"] > ROOM_MIN["floor"], "room %s lacks photo walls or floor" % room["id"])
 		_check(room["i"] == 2 or room["ceil"] > ROOM_MIN["floor"], "room %s lacks its photo ceiling" % room["id"])
 		_check(room["old"] < 0.01, "%.2f m2 of old walls, floor or ceiling left in room %s" % [room["old"], room["id"]])
+
+# The back rooms between the wagon hall and the loco hall (#897): nothing that faces into them below the ceiling still wears an old painted
+# material, the photo ones are all there, and nothing lies level with the walkway's floor (it would flicker through it).
+func _back(map: Node) -> void:
+	var room := AABB(Vector3(-87.61, 0.09, 52.49), Vector3(53.22, 3.9, 4.52))
+	var old := {}
+	var m2 := {}
+	for m: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or m.mesh.get_surface_count() == 0 or m.get_active_material(0) == null:
+			continue
+		var what := m.get_active_material(0).resource_path.get_file().get_basename()
+		if not BACK_MIN.has(what) and what not in BACK_OLD:
+			continue
+		var a := m.mesh.surface_get_arrays(0)
+		if a[Mesh.ARRAY_INDEX] != null:
+			continue
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for i in range(0, v.size(), 3):
+			var n: Vector3 = a[Mesh.ARRAY_NORMAL][i]
+			var front := AABB(m.global_position + v[i] + n * 0.06, Vector3.ZERO).expand(m.global_position + v[i + 1] + n * 0.06).expand(m.global_position + v[i + 2] + n * 0.06)
+			if BACK_MIN.has(what):
+				m2[what] = float(m2.get(what, 0.0)) + (v[i + 1] - v[i]).cross(v[i + 2] - v[i]).length() * 0.5
+				var c := front.get_center()
+				_check(n.y < 0.5 or absf(c.y - 4.06) > 0.02 or c.z < 52.7 or c.z > 56.8, "%s lies in the walkway's floor at %s" % [what, c])
+			elif room.intersects(front) or room.has_point(front.position):
+				old[what] = int(old.get(what, 0)) + 1
+	print("back rooms: ", m2, ", old triangles facing in: ", old)
+	_check(old.is_empty(), "old materials still face into the back rooms: %s" % old)
+	for what: String in BACK_MIN:
+		_check(float(m2.get(what, 0.0)) > float(BACK_MIN[what]), "back rooms: '%s' has only %.1f m2" % [what, m2.get(what, 0.0)])
 
 # Moving triangles to another material must not lose or bend any.
 func _moves_all() -> void:
