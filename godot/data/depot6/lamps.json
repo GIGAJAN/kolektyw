@@ -1,8 +1,8 @@
 {
-  "_comment": "Depot 6 sodium street lamps 'cobra' on building walls (#478, scripts/depot6/depot6_cobra_lamps.gd). Glowing glass plus one weak real SpotLight3D per working lamp, pointing down, no shadows (DEPOT6_BUILD.md 3.7); the old fake ground pool is gone ('light': energy, range m, spot angle deg, attenuation, angleAttenuation, fadeBegin/fadeLength m = distance fade). Each lamp: id = building id, part = index of its rect in the item (parts), side = which edge of that rect (W x0 | E x1 | S z0 | N z1; the lamp looks away from the wall), at = metres along the wall (z for W/E, x for S/N), y = height of the wall plate centre, flicker = one of the few 'alive' lamps (own mesh: stutters, drops out, warms up from brick pink). The rest is merged into the zone of the building; dead ones (share 'dead', stable hash of the position) have no glow and no light; flicker lamps' light follows the glass. Keep plates off door and gate gaps. Timing keys as interiors.json mercury.flicker plus warmupFor (s) = slow warm-up from pink after a drop-out. Sizes in metres.",
+  "_comment": "Depot 6 sodium street lamps 'cobra' on building walls (#478, scripts/depot6/depot6_cobra_lamps.gd). Glowing glass plus one real SpotLight3D per working lamp with hard shadows (#693, DEPOT6_BUILD.md 3.7); the old fake ground pool is gone ('light', the same for every wall lamp: energy, range m, spot angle deg, attenuation, angleAttenuation, tilt = degrees from straight down towards its own wall, so the light washes the wall and the ground at its foot, shadow, fadeBegin/fadeLength m = distance fade, fadeShadow m = where the shadow starts to go, over the same length: far lamps are not worth a shadow pass; range is for a lamp hung at fullHeight m, a lower lamp reaches less in proportion, but at least minRange m). Each lamp: id = building id, part = index of its rect in the item (parts), side = which edge of that rect (W x0 | E x1 | S z0 | N z1; the lamp looks away from the wall), at = metres along the wall (z for W/E, x for S/N), y = height of the wall plate centre, flicker = one of the few 'alive' lamps (own mesh: stutters, drops out, warms up from brick pink). light (optional) = this lamp's own numbers over the common 'light'. The rest is merged into the zone of the building; dead ones (share 'dead', stable hash of the position) have no glow and no light; flicker lamps' light follows the glass. Keep plates off door and gate gaps. Timing keys as interiors.json mercury.flicker plus warmupFor (s) = slow warm-up from pink after a drop-out. Sizes in metres.",
   "dead": 0.25,
   "model": {"plateW": 0.2, "plateH": 0.3, "plateT": 0.04, "pipe": 0.07, "armOut": 1.1, "rise": 0.22, "headW": 0.3, "headL": 0.62, "headH": 0.14, "glassW": 0.24, "glassL": 0.48, "glassT": 0.03},
-  "light": {"energy": 1.5, "range": 9.0, "angle": 55.0, "attenuation": 1.0, "angleAttenuation": 1.0, "fadeBegin": 35.0, "fadeLength": 10.0},
+  "light": {"energy": 5.0, "range": 10.5, "fullHeight": 5.5, "minRange": 6.0, "angle": 65.0, "attenuation": 1.0, "angleAttenuation": 0.4, "tilt": 32.0, "shadow": true, "fadeBegin": 35.0, "fadeLength": 10.0, "fadeShadow": 30.0},
   "flicker": {"steady": [6, 16], "burstFor": [0.4, 1.4], "dropShare": 0.25, "off": [2.5, 6], "warmupFor": 7},
   "platform": {
     "_comment": "Platform lamp posts (#554, scripts/depot6/depot6_old_platform.gd): JS depot 2 posts at x -22, -14.5, 13.5 (the middle under the canopy stays dark on purpose) plus two on the 16 m east extension. Since #648 only the post by the lit window works, with its own light (light: keys as above, shadow = hard shadows); the rest are dead. x, z = pole centre on the platform top (peron h); dead = dark glass, flicker = one of the alive ones. window (#648) = the lit station window: rect = glass x0, y0, x1, y1, glassZ = its plane, light = where the lamp stands behind it, energy, range (m), margin = degrees the cone is wider than the glass, sashHalf = half the width (m) of the sash shadows. model (m): pole 0.14 m, flat head 0.5 m, pole height 3.6 m from the platform top.",
@@ -16,6 +16,15 @@
     ],
     "light": {"energy": 2.4, "range": 7.0, "angle": 50.0, "attenuation": 1.2, "angleAttenuation": 0.4, "fadeBegin": 45.0, "fadeLength": 10.0, "shadow": true},
     "window": {"rect": [5.3, 1.35, 8.8, 2.95], "glassZ": -4.925, "light": [7.6, 4.3, -6.9], "energy": 6.0, "range": 12.0, "attenuation": 0.6, "angleAttenuation": 0.4, "margin": 8.0, "sashHalf": 0.045, "fadeBegin": 45.0, "fadeLength": 10.0}
+  },
+  "gatehouse": {
+    "_comment": "The weak warm bulb inside the gatehouse (#693, scripts/depot6/depot6_gatehouse_light.gd): seen in both windows and the doorway, its light falls out through the real holes with hard shadows. at = x, y, z of the light (the bulb sits on it), ceiling = where the cord ends, energy, range m (low attenuation: the near walls do not burn out and the light still reaches the ground outside), angle = degrees from straight down where the tin shade cuts the light off (the tops of the windows need 78), fadeBegin/fadeLength m = distance fade. windows = wooden bars in the holes of shells.json windows.portiernia: axis = the way the wall runs, c = where the bars stand across the wall, a = from, to along it, y = sill, top, panes side by side; bar = thickness.",
+    "at": [21.0, 2.5, 40.0], "ceiling": 3.2, "energy": 1.6, "range": 6.5, "attenuation": 0.4, "angle": 81.0, "angleAttenuation": 0.2, "fadeBegin": 45.0, "fadeLength": 10.0,
+    "bar": 0.06, "barColor": "WOOD_DARK",
+    "windows": [
+      {"axis": "z", "c": 22.85, "a": [38.6, 40.4], "y": [1.0, 2.1], "panes": 3},
+      {"axis": "x", "c": 38.15, "a": [21.9, 22.7], "y": [1.0, 2.1], "panes": 2}
+    ]
   },
   "moon": {
     "_comment": "The moon over the whole map (#648, scripts/depot6/depot6_moon.gd): ONE place for the disc in the sky, the real moonlight and the painted patches under the steel windows. yaw = where it stands, as the player's yaw (90 = straight ahead at the arrival point, looking west at the halls; more = further left), height = degrees over the horizon. energy = strength of the light, color = a palette constant name, shadowBlur 0 = hard edge, shadowSplits 1 | 2 | 4, shadowDistance m. disc = place_sky.gdshader: size (0.055 = 3 degrees), pixels across, dirt 0..1, vis 0..1, cloudMax = how much of it a cloud may hide. No halo and no glow, on purpose (moodboard 9).",
@@ -34,7 +43,7 @@
     {"id": "odlewnia", "part": 0, "side": "N", "at": -44.3, "y": 5.5, "flicker": true},
     {"id": "lokomotywownia", "part": 0, "side": "W", "at": -16, "y": 5.5},
     {"id": "lokomotywownia", "part": 0, "side": "E", "at": -16, "y": 5.5},
-    {"id": "portiernia", "part": 0, "side": "W", "at": 38.7, "y": 2.7, "flicker": true},
+    {"id": "portiernia", "part": 0, "side": "S", "at": 22.87, "y": 2.7, "flicker": true},
     {"id": "stolowka", "part": 0, "side": "W", "at": 71.5, "y": 3.8},
     {"id": "magMat", "part": 0, "side": "W", "at": 91, "y": 3.8},
     {"id": "kantor", "part": 0, "side": "S", "at": 6, "y": 5.5},

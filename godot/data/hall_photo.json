@@ -1,0 +1,18 @@
+{
+  "_comment": "Photo surfaces inside the wagon hall (#698): scripts/depot6/depot6_hall_skin.gd + shaders/hall_*_photo.gdshader, pictures from tools/bake_photo_hall.py. rect = the hall (x0, x1, z0, z1). from = which of the hall's old materials each surface replaces. Every other key is a number of that surface's shader (its comments say what each does).",
+  "rect": [-88, -34, 31.5, 52.3],
+  "wallBand": 0.6,
+  "columnHalf": 0.3,
+  "from": {
+    "floor": ["js:js_floor", "js:js_floor_light", "js:js_floor_heavy"],
+    "wall": ["js:js_brick_red", "js:js_brick_dark", "js:js_silicate", "js:js_plaster_wall", "js:js_concrete_wall", "js:js_concrete_dark_wall", "roof:tar"],
+    "column": ["js:js_concrete"],
+    "pit": ["js:js_concrete_wall", "js:js_concrete_dark", "js:js_concrete"],
+    "roof": ["roof:tar"]
+  },
+  "floor": { "bay": 3.0, "track_half": 1.62, "rail_oil": 1.2, "under_wagon": 0.6, "blots": 1.0, "dry_edge": 1.7, "gate_mud": 1.0 },
+  "wall": { "foot": 0.1, "top": 10.0, "edge_h": 1.62, "peel": 0.30, "fallen": 0.14, "soot_from": 0.30, "damp_h": 0.9, "streaks": 1.0 },
+  "column": { "foot": 0.1, "top": 10.0, "aside": 37.4, "edge_h": 1.38, "peel": 0.42, "fallen": 0.48, "soot_from": 0.12, "damp_h": 0.6, "streaks": 1.0 },
+  "pit": { "bottom": -1.4, "wet_h": 0.45 },
+  "roof": { "slab": 1.5, "leaks": 1.0 }
+}
