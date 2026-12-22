@@ -55,6 +55,8 @@ func _initialize() -> void:
 		var adapter := RenderingServer.get_video_adapter_name().to_lower()
 		_software = adapter.contains("llvmpipe") or adapter.contains("swiftshader") or adapter.contains("softpipe")
 	Engine.max_fps = 0
+	# Whether a depot guard has his dog is rolled anew each raid (9 meshes, about 20 draw calls): same dice every run.
+	load("res://scripts/depot6/depot6_guards.gd").set("dog_seed", int(_cfg["seed"]))
 	_run()
 
 func _reseed() -> void:
