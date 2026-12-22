@@ -120,5 +120,10 @@ func _railings(b: Node, rails: Array) -> int:
 		for p: Vector3 in c.get("handrail", PackedVector3Array()):
 			over = maxf(over, p.y - lerpf(lo.y, hi.y, (p - lo).dot(u) / u.length_squared()))
 		_check(absf(over - float(rl["h"])) < 0.005, "stairs %s: handrail %.3f m above the walking line" % [s["id"], over])
+		var out_dir := Vector3(-u.z, 0, u.x).normalized()
+		for r: Dictionary in s["rails"]:  # and it stops the player: a line from the middle of the flight outwards hits it
+			var at := lo.lerp(hi, (float(r["from"]) + float(r["to"])) * 0.5 / u.length()) + Vector3.UP * 0.8
+			var hit: Dictionary = root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + out_dir * float(r["side"]) * (float(s["w"]) * 0.5 + 0.02)))
+			_check(not hit.is_empty(), "stairs %s: you can step through the railing" % s["id"])
 		tris += c.get("handrail", PackedVector3Array()).size() / 3 + c.get("pipe", PackedVector3Array()).size() / 3 + c.get("upright", PackedVector3Array()).size() / 3
 	return tris

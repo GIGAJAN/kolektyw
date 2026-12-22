@@ -1,5 +1,5 @@
 # Depot 6: steel pipe railings of the walkways, stairs and stair holes (#896): a handrail, a middle pipe, uprights and a toe plate.
-# LOOK ONLY. The colliders are the solid boxes Depot6Levels makes, as before the pipes: the railing is drawn along exactly those boxes.
+# LOOK ONLY. The colliders come from Depot6Levels: solid boxes the deck railings are drawn along, thin tilted ones along the stairs.
 # Everything goes into the Pen of the walkway being built (Depot6GalleryPhoto), so deck and railing are one mesh.
 # Sizes: shells.json "levels"."rail". Wear: shaders/gallery_photo.gdshader, kinds handrail, pipe, upright, toe.
 class_name Depot6Rails

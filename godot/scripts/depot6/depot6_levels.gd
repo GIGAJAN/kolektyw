@@ -100,6 +100,7 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 		if String(s.get("mat", "steel")) != "concrete":
 			var si: Dictionary = info["stairs"][-1]
 			si["rails"] = Depot6Rails.stairs(skin.pen(), si["lo"], si["hi"], si["w"], c["stairs"]["stringer"], solids.call() if solids.is_valid() else [], c["rail"])
+			_stair_rail_colliders(zone_at.call(mid.x, mid.y), si, c)
 		skin.pause(String(s["id"]))
 	var tunnels: Array = lv["UNDER"]["tunnels"]
 	for s in lv["UNDER"]["stairs"]:
@@ -294,6 +295,24 @@ static func _support(zone: Depot6Zone, lo: Vector2, hi: Vector2, y0: float, y1: 
 		zone.merge.extrude(pts, axis, mid - w * 0.5, mid - w * 0.5 + t, zone.palette_name(mat))
 		zone.merge.extrude(pts, axis, mid + w * 0.5 - t, mid + w * 0.5, zone.palette_name(mat))
 	return prof
+
+# What stops the player at a stair railing (#896): one thin tilted box per drawn stretch, its top along the handrail. It is only the
+# upper `band` of the railing: a tilted box leans forward by band * sin(slope), so a full-height one would stick out over the landing.
+static func _stair_rail_colliders(zone: Depot6Zone, si: Dictionary, c: Dictionary) -> void:
+	var lo: Vector3 = si["lo"]
+	var d: Vector3 = (si["hi"] as Vector3) - lo
+	var run := Vector2(d.x, d.z).length()
+	var u := Vector2(d.x, d.z) / run
+	var t := float(c["stairs"]["stringer"]["t"])
+	var band := float(c["rail"]["stairBand"])
+	var lean := band * d.y / d.length()
+	for r: Dictionary in si["rails"]:
+		var line := Vector2(lo.x, lo.z) + Vector2(-u.y, u.x) * float(r["side"]) * (float(si["w"]) * 0.5 - t * 0.5)
+		var a := float(r["from"])
+		var b := float(r["to"]) - lean
+		if b - a > 0.1:
+			var y := lo.y + float(c["rail"]["h"])
+			ramp(zone, line + u * a, line + u * b, y + d.y * a / run, y + d.y * b / run, t, band)
 
 # Handrails round a hole with stairs down: both long sides and the low end (the high end is where you walk in).
 static func _hole_rails(zone: Depot6Zone, pen: Depot6GalleryPhoto.Pen, r: Rect2, up: String, c: Dictionary) -> void:
