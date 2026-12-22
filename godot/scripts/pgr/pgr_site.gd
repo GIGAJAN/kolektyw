@@ -1,5 +1,5 @@
-# The collective farm, second raid place (#855, stage 2 of #853): ground, slab road, fence and gate, the accepted cowshed sample, dark
-# block-outs of the other buildings, the wood all round, the lamps, the vehicle and the way home. Everything from data/pgr/site.json.
+# The collective farm, second raid place (#855, stage 2 of #853): ground, slab road, fence and gate, the two cowsheds and the workshop you can
+# walk through (#856, pgr_farm.gd; the accepted sample is the middle of cowshed A's front), dark block-outs of the other buildings, the wood all round, the lamps, the vehicle and the way home. Everything from data/pgr/site.json.
 # Debug: `godot --path godot res://scenes/places/pgr.tscn`. Test: test/pgr_site_test.gd.
 extends Node3D
 
@@ -11,7 +11,10 @@ const DoorScript := preload("res://scripts/place_door.gd")
 const ExitMarkersScript := preload("res://scripts/exit_markers.gd")
 const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const SampleScript := preload("res://scripts/pgr/pgr_sample.gd")
-const SampleLook := preload("res://places/pgr/sample_look.scn")
+const Farm := preload("res://scripts/pgr/pgr_farm.gd")
+const SampleFront := preload("res://places/pgr/farm_front.scn")
+# The sample's colliders that only closed off the bit of shed it had (#856 put a real one there).
+const SAMPLE_STAGE := ["GroundBody", "EndLeft", "EndRight", "InsideLeft", "InsideRight", "InsideBack", "InsideFloor", "FeedLedge"]
 const PLACE_ID := "kolkhoz"  # the travel id (data/travel_places.json): raid rules, floor items
 
 var _cfg: Dictionary
@@ -29,6 +32,7 @@ func _ready() -> void:
 	_ground()
 	_road()
 	_cowshed()
+	Farm.build(self)
 	_buildings()
 	_fence()
 	_bounds()
@@ -59,16 +63,34 @@ func _ground() -> void:
 		mat.set_shader_parameter("map_" + k, ImageTexture.create_from_image(map["images"][k]))
 	mat.set_shader_parameter("map_rect", map["rect"])
 	mat.set_shader_parameter("map_on", 1.0)
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(float(size[0]) + 90.0, float(size[1]) + 90.0)
+	var mid := Vector2(float(size[0]) * 0.5, -float(size[1]) * 0.5)
+	var seen := Vector2(float(size[0]) + 90.0, float(size[1]) + 90.0)
+	var solid := Vector2(float(size[0]) + 40.0, float(size[1]) + 70.0)
+	var hole := Farm.pit_rect()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r: Rect2 in _around(Rect2(mid - seen * 0.5, seen), hole):
+		var plane := PlaneMesh.new()
+		plane.size = r.size
+		st.append_from(plane, 0, Transform3D(Basis.IDENTITY, Vector3(r.get_center().x, 0, r.get_center().y)))
 	var mi := MeshInstance3D.new()
 	mi.name = "Ground"
-	mi.mesh = plane
-	mi.position = at(float(size[0]) * 0.5, float(size[1]) * 0.5)
+	mi.mesh = st.commit()
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	_collider(self, "GroundBody", at(float(size[0]) * 0.5, float(size[1]) * 0.5, float(_cfg["floor"]) - 0.5), Vector3(size[0] + 40.0, 1.0, size[1] + 70.0))
+	var body := StaticBody3D.new()
+	body.name = "GroundBody"
+	add_child(body)
+	for r: Rect2 in _around(Rect2(mid - solid * 0.5, solid), hole):
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(r.size.x, 1.0, r.size.y)
+		_shape(body, shape, Vector3(r.get_center().x, float(_cfg["floor"]) - 0.5, r.get_center().y))
+
+# The four pieces that are left of a rectangle with a hole in it.
+static func _around(all: Rect2, hole: Rect2) -> Array[Rect2]:
+	return [Rect2(all.position, Vector2(hole.position.x - all.position.x, all.size.y)), Rect2(hole.end.x, all.position.y, all.end.x - hole.end.x, all.size.y),
+		Rect2(hole.position.x, all.position.y, hole.size.x, hole.position.y - all.position.y), Rect2(hole.position.x, hole.end.y, hole.size.x, all.end.y - hole.end.y)]
 
 # Old road slabs: the depot yard's seeded slabs (chipped, broken, sunk) laid as a lane, one mesh.
 func _road() -> void:
@@ -97,18 +119,18 @@ func _road() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
-# The sample as it was accepted: its baked look, its own lamp and its own colliders (not its floor or its fence-in walls).
+# The sample as it was accepted, now the middle of cowshed A's front: its baked look, its own lamp and its own colliders (not the stage behind its gate).
 func _cowshed() -> void:
 	var node := Node3D.new()
 	node.name = "Cowshed"
 	node.position = at(_cfg["cowshed"]["at"][0], _cfg["cowshed"]["at"][1])
 	add_child(node)
-	node.add_child(SampleLook.instantiate())
+	node.add_child(SampleFront.instantiate())
 	var maker: Node3D = SampleScript.new()  # never enters the tree: only its collider list is used
 	maker.set("_cfg", _sample)
 	maker.call("_colliders")
 	for body in maker.get_children():
-		if not String(body.name).begins_with("Bound") and body.name != &"GroundBody":
+		if not String(body.name).begins_with("Bound") and not String(body.name) in SAMPLE_STAGE:
 			maker.remove_child(body)
 			node.add_child(body)
 	maker.free()
@@ -116,6 +138,8 @@ func _cowshed() -> void:
 
 func _buildings() -> void:
 	for b: Dictionary in _cfg["buildings"]:
+		if b.has("real"):  # pgr_farm.gd builds it
+			continue
 		var body := StaticBody3D.new()
 		body.name = "B_" + String(b["id"])
 		add_child(body)
@@ -142,8 +166,6 @@ func _buildings() -> void:
 				shape.radius = q[2] * 0.5
 				shape.height = q[4] - q[3]
 				_shape(body, shape, mid)
-	var pit: Array = _cfg["marks"]["pit"]
-	_box_mesh("dark", Transform3D(Basis.IDENTITY, at((pit[0] + pit[1]) * 0.5, (pit[2] + pit[3]) * 0.5, float(_cfg["floor"]))), Vector3(pit[1] - pit[0], 0.02, pit[3] - pit[2]))
 
 # Posts and two rails all round, and the gate's two leaves swung open into the yard. Looks only: _bounds() stops you.
 func _fence() -> void:

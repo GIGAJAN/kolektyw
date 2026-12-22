@@ -1,5 +1,5 @@
 {
-  "_comment": "The collective farm (#855, scripts/pgr/pgr_site.gd). Plan metres: x = east, n = north from the south-west corner of the 110 x 80 m site (world z = -n), heights up. buildings: foot = [x0, x1, n0, n1], h = top; parts are what is drawn AND what stops you: box [x0, x1, n0, n1, y0, y1], cyl [x, n, diameter, y0, y1]; look = wall / roof / dark. Dark block-outs for now (#856 makes the workshop and the cowshed insides).",
+  "_comment": "The collective farm (#855, scripts/pgr/pgr_site.gd). Plan metres: x = east, n = north from the south-west corner of the 110 x 80 m site (world z = -n), heights up. buildings: foot = [x0, x1, n0, n1], h = top; parts are what is drawn AND what stops you: box [x0, x1, n0, n1, y0, y1], cyl [x, n, diameter, y0, y1]; look = wall / roof / dark. Dark block-outs for now; real = true: built from data/pgr/buildings.json (#856), foot and h are only checked.",
   "size": [110, 80],
   "floor": 0.05,
   "looks": { "wall": "ASPHALT", "roof": "TAR", "dark": "STEEL_DARK" },
@@ -18,25 +18,16 @@
     { "w": 3.5, "pts": [[84, 41], [86, 30], [94, 22]] },
     { "w": 2.0, "pts": [[82, 62], [100, 68]] }
   ] },
-  "lamps": { "_comment": "as data/pgr/sample.json lamp (that one, at the cowshed gate, comes with the sample); these three use its numbers with the places below", "list": [
+  "lamps": { "_comment": "as data/pgr/sample.json lamp (that one, at the cowshed gate, comes with the sample); these three use its numbers with the places below; the last one shines into the workshop's east window", "list": [
     { "at": [23.6, 9.0], "arm": 180, "ry": -4, "lean": 1.2 },
     { "at": [35.0, 29.2], "arm": -90, "ry": 3, "lean": -1.0 },
-    { "at": [20.0, 56.0], "arm": 180, "ry": 8, "lean": 1.8 }
+    { "at": [22.4, 56.0], "arm": 180, "ry": 8, "lean": 1.8 }
   ] },
   "edge": { "_comment": "scripts/outdoor/dark_edge.gd; line and gaps in plan metres (turned into world x, z by pgr_site.gd); the gap lets the road into the wood", "line": [[-7, -4], [-7, 87], [117, 87], [117, -4], [-7, -4]], "gaps": [[11, 29, -30, 0]], "end": [[30, -24], [10, -24]] },
   "buildings": [
-    { "id": "cowshed_a", "name": "Obora A (reszta)", "foot": [35, 80, 46, 58], "h": 4.4, "sample": true, "parts": [
-      { "box": [35, 51.1, 46, 58, 0, 4.2], "look": "wall" }, { "box": [35, 51.1, 46, 58, 4.2, 4.4], "look": "roof" },
-      { "box": [63.9, 80, 46, 58, 0, 4.2], "look": "wall" }, { "box": [63.9, 80, 46, 58, 4.2, 4.4], "look": "roof" },
-      { "box": [51.1, 63.9, 50.6, 58, 0, 4.2], "look": "wall" }, { "box": [51.1, 63.9, 50.6, 58, 4.2, 4.4], "look": "roof" } ] },
-    { "id": "cowshed_b", "name": "Obora B (wschód zawalony)", "foot": [35, 80, 66, 78], "h": 4.4, "parts": [
-      { "box": [35, 65, 66, 78, 0, 4.2], "look": "wall" }, { "box": [35, 65, 66, 78, 4.2, 4.4], "look": "roof" },
-      { "box": [65, 80, 66, 67, 0, 2.1], "look": "wall" }, { "box": [65, 80, 77, 78, 0, 1.6], "look": "wall" },
-      { "box": [79, 80, 67, 77, 0, 2.6], "look": "wall" }, { "box": [68, 75, 69, 74, 0, 0.9], "look": "roof" } ] },
-    { "id": "workshop", "name": "Warsztat z kanałem", "foot": [8, 18, 46, 64], "h": 5.5, "parts": [
-      { "box": [8, 8.3, 46, 64, 0, 5.3], "look": "wall" }, { "box": [8.3, 18, 46, 46.3, 0, 5.3], "look": "wall" }, { "box": [8.3, 18, 63.7, 64, 0, 5.3], "look": "wall" },
-      { "box": [17.7, 18, 52, 52.3, 0, 5.3], "look": "dark" }, { "box": [17.7, 18, 58, 58.3, 0, 5.3], "look": "dark" },
-      { "box": [8, 18, 46, 64, 5.3, 5.5], "look": "roof" } ] },
+    { "id": "cowshed_a", "name": "Obora A", "foot": [35, 80, 46, 58], "h": 4.4, "real": true },
+    { "id": "cowshed_b", "name": "Obora B (wschód zawalony)", "foot": [35, 80, 66, 78], "h": 4.4, "real": true },
+    { "id": "workshop", "name": "Warsztat z kanałem", "foot": [8, 18, 46, 64], "h": 5.5, "real": true },
     { "id": "wreck_shed", "name": "Wiata z wrakami", "foot": [3, 12, 17, 35], "h": 4.5, "parts": [
       { "box": [3, 3.3, 17, 35, 0, 4.3], "look": "wall" },
       { "box": [11.7, 12, 17, 17.3, 0, 4.3], "look": "dark" }, { "box": [11.7, 12, 26, 26.3, 0, 4.3], "look": "dark" }, { "box": [11.7, 12, 34.7, 35, 0, 4.3], "look": "dark" },
@@ -58,6 +49,5 @@
       { "box": [6, 16, 68, 76, 0, 4.8], "look": "wall" }, { "box": [6, 16, 68, 76, 4.8, 5.0], "look": "roof" }, { "cyl": [14.5, 74.5, 1.2, 5.0, 14.0], "look": "dark" } ] },
     { "id": "water_tower", "name": "Wieża ciśnień", "foot": [24.5, 27.5, 70.5, 73.5], "h": 16.0, "parts": [
       { "cyl": [26, 72, 1.2, 0, 12.5], "look": "dark" }, { "cyl": [26, 72, 3, 12.5, 16.0], "look": "wall" } ] }
-  ],
-  "marks": { "_comment": "flat shapes on the ground, no collider: [x0, x1, n0, n1]; the workshop's inspection pit (a real hole comes with #856)", "pit": [11.0, 15.5, 54.5, 55.6] }
+  ]
 }
