@@ -19,6 +19,7 @@ res://test/depot6_office_test.gd --fixed-fps 60 | DEPOT6 OFFICE OK | all
 res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
 res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
 res://test/cart_test.gd --fixed-fps 60 | CART OK | script
+res://test/cart_rattle_test.gd --fixed-fps 60 | CART RATTLE OK | script
 res://test/sausage_test.gd --fixed-fps 60 | SAUSAGE OK | all
 res://test/throw_switch_test.gd --fixed-fps 60 | THROW SWITCH OK | all
 res://test/bottle_test.gd --fixed-fps 60 | BOTTLE OK | all
@@ -34,8 +35,10 @@ res://test/fall_health_test.gd --fixed-fps 60 | FALL HEALTH OK | all
 res://test/bandage_test.gd --fixed-fps 60 | BANDAGE OK | all
 res://test/splint_test.gd --fixed-fps 60 | SPLINT OK | all
 res://test/vodka_test.gd --fixed-fps 60 | VODKA OK | all
+res://test/quick_heal_test.gd --fixed-fps 60 | QUICK HEAL OK | all
 res://test/knockout_test.gd --fixed-fps 60 | KNOCKOUT OK | all
 res://test/limp_test.gd --fixed-fps 60 | LIMP OK | all
+res://test/hurt_arms_test.gd --fixed-fps 60 | HURT ARMS OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
 res://test/wear_layers_test.gd | WEAR_LAYERS OK | all
 res://test/smoke.gd | SMOKE OK | all+exit
@@ -118,16 +121,23 @@ res://test/guard_model_test.gd | GUARD MODEL OK | all
 res://test/guard_merge.gd | GUARD MERGE OK | all
 res://test/guard_draw_range_test.gd | GUARD DRAW RANGE OK | all
 res://test/depot6_loot_test.gd | DEPOT6 LOOT OK | all
+res://test/loot_daily_test.gd | LOOT DAILY OK | all
 res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
 res://test/dog_loose_test.gd --fixed-fps 60 | DOG LOOSE OK | all
+res://test/dog_bite_test.gd --fixed-fps 60 | DOG BITE OK | all
 res://test/bum_figure_test.gd | BUM FIGURE OK | script
 res://test/net_test.gd | NET OK | script | lock=net
 res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
 res://test/net_loot_test.gd | NET LOOT OK | script | lock=net
+res://test/net_stash_test.gd | NET STASH OK | script | lock=net
+res://test/net_throw_test.gd --fixed-fps 60 | NET THROW OK | script | lock=net
+res://test/net_guard_test.gd --fixed-fps 60 | NET GUARD OK | all | lock=net
+res://test/net_guard_sense_test.gd --fixed-fps 60 | NET GUARD SENSE OK | all | lock=net
 res://test/title_stairwell.gd | TITLE STAIRWELL OK | script
 res://test/pixel_font.gd | PIXEL FONT OK | script
+res://test/system_font_test.gd | NO SYSTEM FONT OK | script
 res://test/settings_cabinet.gd --fixed-fps 60 | SETTINGS CABINET OK | script
 res://test/radio_bed_test.gd --fixed-fps 60 | RADIO BED OK | script
 res://test/title_board_key.gd --fixed-fps 60 | TITLE BOARD KEY OK | script
@@ -138,10 +148,12 @@ res://test/title_sounds.gd --fixed-fps 60 | TITLE SOUNDS OK | script
 res://test/heat_signs_test.gd | HEAT_SIGNS OK | all
 res://test/depot6_wall_photo_test.gd | DEPOT6_WALL_PHOTO OK | all
 res://test/depot6_rolling_photo_test.gd | DEPOT6_ROLLING_PHOTO OK | all
+res://test/depot6_ballast_test.gd | DEPOT6 BALLAST OK | all
 res://test/depot6_old_photo_test.gd | DEPOT6_OLD_PHOTO OK | all
 res://test/depot6_hall_skin_test.gd | DEPOT6_HALL_SKIN OK | all
 res://test/depot6_room_skin_test.gd | DEPOT6_ROOM_SKIN OK | all
 res://test/depot6_gallery_photo_test.gd | DEPOT6_GALLERY_PHOTO OK | all
+res://test/depot6_metal_photo_test.gd | DEPOT6_METAL_PHOTO OK | all
 res://test/depot6_surroundings_test.gd | DEPOT6_SURROUNDINGS OK | all
 res://test/depot6_hall_lamp_lights_test.gd | DEPOT6_HALL_LAMP_LIGHTS OK | all
 res://test/retro_pass_test.gd | RETRO_PASS OK | all

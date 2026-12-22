@@ -328,10 +328,7 @@ func _default_home() -> void:
 # ---- looks: the vote panel and the waiting screen ----
 
 func _font() -> Font:
-	var menu := get_node_or_null("/root/Menu")
-	if menu != null and menu.get("_font") != null:
-		return menu.get("_font")
-	return HudTape.marker_font()
+	return HudTape.marker_font()   # the game's own font
 
 func _label(parent: Control, text: String, size: int, ink: Color) -> Label:
 	var l := Label.new()

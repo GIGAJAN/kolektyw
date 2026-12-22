@@ -59,11 +59,11 @@ static func prop_for(zone: Depot6Zone, it: Dictionary, cfg: Dictionary) -> void:
 				var z: float = r["z0"] + inset + i * (r["z1"] - r["z0"] - 2.0 * inset) / (rows - 1)
 				for x in [r["x0"] + inset, r["x1"] - inset]:
 					zone.box(x - post / 2.0, x + post / 2.0, 0.0, y, z - post / 2.0, z + post / 2.0, "steel")
-		"kontenery":  # two rust containers side by side
+		"kontenery":  # two old ribbed containers side by side
 			var mx: float = (r["x0"] + r["x1"]) * 0.5
 			var ch := float(cfg["containerH"])
-			zone.box(r["x0"], mx - 0.15, 0.0, ch, r["z0"], r["z1"], "rust")
-			zone.box(mx + 0.15, r["x1"], 0.0, ch, r["z0"], r["z1"], "rust")
+			zone.box(r["x0"], mx - 0.15, 0.0, ch, r["z0"], r["z1"], "prop:container")
+			zone.box(mx + 0.15, r["x1"], 0.0, ch, r["z0"], r["z1"], "prop:container")
 		"dystr":
 			zone.box(r["x0"], r["x1"], 0.0, float(cfg["dystrH"]), r["z0"], r["z1"], "steel")
 		"trafo":  # a transformer box inside a fence with a 1.2 m gap in the east side

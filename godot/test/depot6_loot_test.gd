@@ -55,7 +55,7 @@ func _run() -> void:
 		elif n is PickupScript:
 			loose.append(n)
 	_check(cables.size() >= 16 and cables.size() <= 20, "%d cables (want 16-20)" % cables.size())
-	_check(loose.size() >= 8 and loose.size() <= 38, "%d loose pieces (want 8-38)" % loose.size())
+	_check(loose.size() >= 8 and loose.size() <= 43, "%d loose pieces (want 8-43)" % loose.size())
 	_check(GameData.load_data("depot6/loot")["depot"].size() == cables.size() + loose.size(), "a spot of loot.json was not spawned")
 	var kg := 0.0
 	var bag: float = gs.bag_capacity()
@@ -134,7 +134,13 @@ func _run() -> void:
 			n2 += 1
 	_check(n2 == 0, "a torn cable came back")
 	_check(_spots(b2).size() == cables.size() + loose.size() - 1, "wrong number of spots on the second visit")
+	# picking a stone must not take a workshop's piece with it (#890: both lists used s1..s8)
+	b2.get_node("Stones").get_child(2)._on_used()
 	b2.queue_free()
+	await process_frame
+	var b3 := await _load()
+	_check(_spots(b3).any(func(n: Node) -> bool: return n.get("spot_id") == "s3"), "picking stone 3 took the workshop piece s3 with it")
+	b3.queue_free()
 	DirAccess.remove_absolute("user://save.json")
 	if _fails.is_empty():
 		print("DEPOT6 LOOT OK")

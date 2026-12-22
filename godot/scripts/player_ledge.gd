@@ -135,6 +135,9 @@ func start(body: CharacterBody3D, found: Dictionary, eye_now: float, time_factor
 	var rise := _top - _feet0
 	_quick = rise < _quick_below  # a low obstacle: hop over it, no long hang
 	_duration = (_time + _time_per_m * maxf(0.0, rise)) * (0.7 if _quick else 1.0) * time_factor
+	var health := body.get_node_or_null("Health")
+	if health != null:
+		_duration /= float(health.arm_climb_factor())  # hurt arms (#766)
 	_t = 0.0
 	active = true
 

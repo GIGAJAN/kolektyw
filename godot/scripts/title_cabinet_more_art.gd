@@ -26,7 +26,7 @@ const FIRST := 0.0455
 const ROW := 0.021
 const TYPE := 0.0305
 const GROUP_GAP := 0.003
-const GROUPS := [9, 8, 2]   # lines under each heading of data/controls.json; the rules are printed for these
+const GROUPS := [9, 9, 2]   # lines under each heading of data/controls.json; the rules are printed for these
 const LINES := {"title": Rect2(0.0095, 0.01, 0.27, 0.0305), "stamp": Rect2(0.294, 0.007, 0.168, 0.0635), "remark": Rect2(0.0095, 0.5455, 0.455, 0.1215)}
 
 static func paint(name: String) -> Image:
