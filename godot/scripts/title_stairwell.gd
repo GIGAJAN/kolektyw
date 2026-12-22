@@ -1,0 +1,277 @@
+# The title screen as a place (#655): a night stairwell of a panel block; the menu options are things in it and the mouse
+# is a hand torch. Drawn in its own small SubViewport (own world, so the loaded place and the paused game never touch it),
+# with the same PS1 pixels and dither as the game. No physics: a thing is picked by the distance of its centre on the picture.
+# Pictures: title_stairwell_art.gd (baked to materials/title/). The set itself: title_stairwell_set.gd. Numbers: data/menu.json.
+extends Control
+
+const GameData := preload("res://scripts/game_data.gd")
+const RetroPass := preload("res://scripts/retro_pass.gd")
+const RETRO := preload("res://shaders/retro.gdshader")
+const PixelFont := preload("res://scripts/pixel_font.gd")
+const StairwellSet := preload("res://scripts/title_stairwell_set.gd")
+
+signal picked(id: String)
+
+var focused := ""
+var active := false
+var camera: Camera3D
+var vp: SubViewport
+
+var _cfg: Dictionary
+var _names := {}      # id -> name shown under the picture
+var _off := {}        # id -> reason, for things that can't be used now
+var _set: Node3D
+var _view: TextureRect
+var _dither: ColorRect
+var _cap: Label
+var _why: Label
+var _torch: SpotLight3D
+var _aim := Vector3.ZERO     # where the beam points now
+var _goal := Vector3.ZERO    # where it should point
+var _t := 0.0
+
+func setup(cfg: Dictionary, names: Dictionary, disabled: Dictionary) -> void:
+	_cfg = cfg
+	_names = names
+	_off = disabled
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	vp = SubViewport.new()
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.positional_shadow_atlas_size = 2048
+	vp.size = Vector2i(768, 432)
+	add_child(vp)
+	_set = StairwellSet.new()
+	_set.build(_cfg, not _off.has("continue"))
+	vp.add_child(_set)
+	_add_camera()
+	_dither = ColorRect.new()
+	_dither.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var m := ShaderMaterial.new()
+	m.shader = RETRO
+	_dither.material = m
+	vp.add_child(_dither)
+	_cap = _caption_label(PixelFont.heading())
+	_why = _caption_label(PixelFont.body())
+	_view = TextureRect.new()
+	_view.texture = vp.get_texture()
+	_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_view.stretch_mode = TextureRect.STRETCH_SCALE
+	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_view)
+	get_window().size_changed.connect(_fit)
+	_fit()
+	_goal = _v(_cfg["torch"]["rest"])
+	_aim = _goal
+	_show_caption()
+
+static func _v(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+func _add_camera() -> void:
+	var c: Dictionary = _cfg["camera"]
+	camera = Camera3D.new()
+	camera.position = _v(c["pos"])
+	camera.rotation_degrees = Vector3(c["pitch"], c["yaw"], 0.0)
+	camera.fov = float(c["fov"])
+	camera.near = 0.05
+	camera.far = 20.0
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Palette.NEAR_BLACK
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Palette.DAYLIGHT_COLD.lerp(Palette.CONCRETE, 0.5)
+	env.ambient_light_energy = float(_cfg["ambient"])
+	camera.environment = env
+	vp.add_child(camera)
+	camera.current = true
+	var t: Dictionary = _cfg["torch"]
+	_torch = SpotLight3D.new()
+	_torch.light_color = Palette.TORCH_BULB
+	_torch.spot_range = float(t["range"])
+	_torch.spot_angle = float(t["angle"])
+	_torch.spot_attenuation = float(t["attenuation"])
+	_torch.spot_angle_attenuation = 0.2
+	_torch.light_projector = load(StairwellSet.DIR + "beam_spot.png")
+	_torch.light_specular = 0.0
+	_torch.shadow_enabled = true
+	_torch.shadow_bias = 0.02
+	_torch.shadow_blur = 0.4
+	_torch.position = camera.position + _v(t["offset"])
+	vp.add_child(_torch)
+
+func _caption_label(f: FontFile) -> Label:
+	var l := Label.new()
+	l.add_theme_font_override("font", f)
+	l.add_theme_color_override("font_outline_color", Palette.NEAR_BLACK)
+	l.add_theme_constant_override("outline_size", 1)  # the font brings its own drawn outline
+	l.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long reason goes to a second line, never off the picture
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vp.add_child(l)
+	return l
+
+# The small picture has the same height rule as the game's PS1 pass; with "Styl retro" off it is drawn sharp.
+func _fit() -> void:
+	var win := Vector2(get_window().size)
+	if win.y < 2.0:
+		return
+	var r := GameData.load_data("retro")["RETRO"] as Dictionary
+	var on := bool(Engine.get_meta("retro_on", true))
+	var h := RetroPass.small_height(win.y, r) if on else int(win.y)
+	vp.size = Vector2i(int(roundf(win.x * h / win.y)), h)
+	# On a squarer window than 16:9 look wider, so the things at the edges stay in the picture
+	var half := tan(deg_to_rad(float(_cfg["camera"]["fov"])) * 0.5)
+	camera.fov = rad_to_deg(2.0 * atan(half * maxf(1.0, 16.0 / 9.0 * win.y / win.x)))
+	_dither.visible = on
+	var m := _dither.material as ShaderMaterial
+	m.set_shader_parameter("levels", float(r["levels"]))
+	m.set_shader_parameter("strength", float(r["dither"]))
+	m.set_shader_parameter("res", Vector2(vp.size))
+	var c: Dictionary = _cfg["caption"]
+	for l: Label in [_cap, _why]:
+		l.add_theme_font_size_override("font_size", PixelFont.size_of(l.get_theme_font("font"), caption_scale(h)))
+	_show_caption()
+
+# The letters only grow by whole steps, so their pixels stay square: 1 at the lowest picture, 2 and more on taller ones.
+func caption_scale(h: int) -> int:
+	return maxi(1, roundi(h / float(_cfg["caption"]["pixelEvery"])))
+
+# While a sheet is open the stairwell stays behind it, dark and deaf.
+func set_active(on: bool) -> void:
+	active = on
+	_view.modulate = Color.WHITE if on else Color.WHITE.darkened(1.0 - float(_cfg["dim"]))
+	_cap.visible = on
+	_why.visible = on
+	_fit()  # "Styl retro" may have been switched meanwhile
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if on else Input.MOUSE_MODE_VISIBLE
+
+# Which things can't be used now (id -> reason); the cellar door gets its padlock or its warm light.
+func set_off(disabled: Dictionary) -> void:
+	var changed: bool = _off.has("continue") != disabled.has("continue")
+	_off = disabled
+	if changed:
+		_set.queue_free()
+		_set = StairwellSet.new()
+		_set.build(_cfg, not _off.has("continue"))
+		vp.add_child(_set)
+	_show_caption()
+
+func ids() -> Array:
+	return (_cfg["hotspots"] as Dictionary).keys()
+
+func is_off(id: String) -> bool:
+	return _off.has(id)
+
+func centre(id: String) -> Vector3:
+	return _v(_cfg["hotspots"][id])
+
+# Where a thing is on the small picture, in its pixels.
+func on_picture(id: String) -> Vector2:
+	return camera.unproject_position(centre(id))
+
+func pick_radius() -> float:
+	return float(_cfg["pickRadius"]) * vp.size.y
+
+func pick_at(p: Vector2) -> String:
+	var best := ""
+	var d := pick_radius()
+	for id: String in ids():
+		var e := on_picture(id).distance_to(p)
+		if e < d:
+			d = e
+			best = id
+	return best
+
+func focus(id: String) -> void:
+	focused = id
+	_goal = centre(id) if id != "" else _v(_cfg["torch"]["rest"])
+	_show_caption()
+
+# The nearest thing in the pressed direction; things off to the side count as further away.
+func neighbour(id: String, dir: Vector2) -> String:
+	if id == "":
+		return "newGame" if is_off("continue") else "continue"
+	var best := id
+	var score := INF
+	for other: String in ids():
+		var d := on_picture(other) - on_picture(id)
+		var along := d.dot(dir)
+		var side := absf(d.dot(dir.orthogonal()))
+		if other == id or along < 4.0 or side > along * 3.0:
+			continue
+		var s := along + side * float(_cfg["nav"]["sideways"])
+		if s < score:
+			score = s
+			best = other
+	return best
+
+func activate() -> void:
+	if focused == "":
+		focus(neighbour("", Vector2.ZERO))
+	elif not is_off(focused):
+		picked.emit(focused)
+
+func _show_caption() -> void:
+	var c: Dictionary = _cfg["caption"]
+	var off := _off.has(focused)
+	_cap.text = String(_names.get(focused, ""))
+	_why.text = String(_off.get(focused, ""))
+	_cap.add_theme_color_override("font_color", Palette.CONCRETE if off else Palette.TEXT_PAPER)
+	_why.add_theme_color_override("font_color", Palette.PAPER)
+	var y := vp.size.y * (1.0 - float(c["bottom"]))
+	for l: Label in [_why, _cap]:
+		if l.text == "":
+			continue
+		# Height counted from the lines: a wrapping label only learns its own height a frame later
+		l.size.x = floorf(vp.size.x * 0.92)
+		l.size.y = l.get_line_count() * l.get_theme_font("font").get_height(l.get_theme_font_size("font_size"))
+		y -= l.size.y
+		l.position = Vector2(floorf((vp.size.x - l.size.x) * 0.5), floorf(y))  # whole pixels
+
+func _input(event: InputEvent) -> void:
+	if not active or not is_visible_in_tree():
+		return
+	if event is InputEventMouseMotion or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		var p := (make_input_local(event) as InputEventMouse).position / size * Vector2(vp.size)
+		focused = pick_at(p)
+		_goal = camera.project_position(p, float(_cfg["torch"]["mouseDepth"]))
+		if focused != "":
+			_goal = _beam_blend(_goal, centre(focused), float(_cfg["torch"]["magnet"]))
+		_show_caption()
+		if event is InputEventMouseButton:
+			get_viewport().set_input_as_handled()
+			if focused != "":
+				activate()
+		return
+	for a: Array in [["ui_left", Vector2.LEFT], ["ui_right", Vector2.RIGHT], ["ui_up", Vector2.UP], ["ui_down", Vector2.DOWN]]:
+		if event.is_action_pressed(a[0], true):
+			get_viewport().set_input_as_handled()
+			focus(neighbour(focused, a[1]))
+			return
+	if event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		activate()
+
+# Between two aims at different distances: turn, don't cut through the air.
+func _beam_blend(a: Vector3, b: Vector3, k: float) -> Vector3:
+	var o := camera.position
+	return o + (a - o).normalized().slerp((b - o).normalized(), k) * lerpf(a.distance_to(o), b.distance_to(o), k)
+
+func _process(delta: float) -> void:
+	_t += delta
+	var t: Dictionary = _cfg["torch"]
+	_aim = _aim.lerp(_goal, 1.0 - exp(-float(t["ease"]) * delta))
+	# The hand holding the torch is never quite still
+	var shake := Vector3(sin(_t * 1.3) + sin(_t * 3.1) * 0.4, sin(_t * 1.7 + 1.0), 0.0) * float(_cfg["camera"]["sway"])
+	_torch.look_at(_aim + shake)
+	var want := float(t["focusEnergy"] if focused != "" else t["energy"])
+	want *= clampf(_aim.distance_to(camera.position) / float(t["evenAt"]), 0.55, 1.3)  # near things must not burn out
+	_torch.light_energy = lerpf(_torch.light_energy, want, 1.0 - exp(-8.0 * delta))
+	_set.animate(_t)

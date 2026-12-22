@@ -1,5 +1,5 @@
 # The brain of a railway guard (#539): a child of GuardPatrol that decides what he does about the player.
-# States:  patrol -> suspicious -> check | chase -> search -> return -> patrol       (+ caught, the end)
+# States:  patrol -> suspicious -> check | chase -> search -> return -> patrol       (+ caught: cuffing you -> return)
 #   patrol      GuardPatrol walks his beat (the brain only listens and looks).
 #   suspicious  something half-noticed (a shape in the dark, a sound he is not sure of: margin from `suspectMargin` up): he stops,
 #               turns and looks toward it. After `reactionDelay` of it being clearly there: SEEN -> chase, HEARD -> check.
@@ -10,7 +10,10 @@
 #               No sight of you for `giveUpTime`, or `chaseMaxTime` of running -> search.
 #   search      walks to where he saw you last and looks around (body swings `searchPan`) until `memoryTime` since he lost you.
 #   return      walks back to the beat (GuardPatrol.resume_route), a bit jumpy for `alertSeconds` (hears and sees farther).
-#   caught      terminal: cuff pose, raid ends (RaidRun.caught() when the place has one), signal `caught`.
+#   caught      cuffing you (CuffScene). Then your bag is taken (RaidRun.cuffed()), you stay cuffed and the raid goes on, he
+#               says "Spadaj." and goes back to his beat (return). Signal `caught`.
+# PEACE (#241): after a catch no guard and no dog pays THAT player any attention for CUFFED.peaceSeconds (cuffing.json): he is
+# not seen, not heard, not smelled. Kept per player (instance id) in each brain and dog; grant_peace() sets them all.
 # HOW HE NOTICES YOU: only numbers from the player's side (StealthSense, fed as player.stealth_visibility / stealth_noise /
 # stealth_light) against his side (GuardSense: distance, angle off his gaze, walls, torch beam). Rays: one eye -> chest line of
 # sight per player per look (+ the head when the chest is hidden, + up to 2 wall counts when it is blocked and he may hear you).
@@ -23,6 +26,7 @@ extends Node
 const GameData := preload("res://scripts/game_data.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
 const PlayerSense := preload("res://scripts/stealth_sense.gd")
+const HudTape := preload("res://scripts/hud_tape.gd")
 
 signal state_changed(old_state: String, new_state: String)
 signal caught(player: Node)
@@ -36,6 +40,7 @@ var hear := 0.0                # 0..1: how sure he HEARD you
 var alert_left := 0.0          # seconds of being jumpy left
 var best: Dictionary = {}      # the most-noticed player at the last look: see _perceive_player
 var caught_count := 0
+var peace: Dictionary = {}     # player instance id -> seconds left in which he does not exist for this guard
 var tick_usec := 0             # total microseconds spent in tick() (the test measures the average)
 var tick_count := 0
 
@@ -72,6 +77,10 @@ var _label: Label3D
 var _label_t := 0.0
 var _raid: Node
 var _cuff: CuffScene
+var _cuff_player: Node3D
+var _about: Object            # the player the current suspicion / check / search is about (null: a thrown stone and such)
+var _say: Label3D
+var _say_left := 0.0
 
 ## Gives `g` a brain (a child node named "Brain"). Call after g is in the tree.
 static func attach(g: GuardPatrol) -> GuardBrain:
@@ -123,6 +132,7 @@ func tick(dt: float, players: Array) -> void:
 	_sway_t += dt
 	_state_t += dt
 	alert_left = maxf(0.0, alert_left - dt)
+	_tick_peace(dt)
 	_sense_acc += dt
 	if _sense_acc >= float(cfg["senseEvery"]):
 		_sense(_sense_acc, players)
@@ -142,6 +152,9 @@ func tick(dt: float, players: Array) -> void:
 			if _cuff != null:
 				_cuff.advance(dt)
 	_update_label(dt)
+	if _say_left > 0.0:
+		_say_left -= dt
+		_say.visible = _say_left > 0.0
 	tick_usec += Time.get_ticks_usec() - t0
 	tick_count += 1
 
@@ -165,7 +178,7 @@ func _sense(sdt: float, players: Array) -> void:
 		return
 	var top := -1.0
 	for p in players:
-		if not (p is Node3D) or not is_instance_valid(p):
+		if not (p is Node3D) or not is_instance_valid(p) or peace.has((p as Object).get_instance_id()):
 			continue
 		var r := _perceive_player(p as Node3D)
 		_results.append(r)
@@ -187,6 +200,7 @@ func _sense(sdt: float, players: Array) -> void:
 	var sus_h := float(cfg["suspectHear"])
 	if sm >= sus_s or hm >= sus_h:
 		_stim_pos = best["pos"]
+		_about = best["player"]
 		_stim_sight = sm >= sus_s and (sm / sus_s >= hm / sus_h)
 		_quiet_t = 0.0
 	if sm >= 1.0:
@@ -415,6 +429,7 @@ func hear_point(pos: Vector3, loudness: float, source := Vector3.INF) -> bool:
 	if Sense.hearing_margin(loudness * 100.0, ears.distance_to(from), Sense.hear_threshold(run), muffle) < 1.0:
 		return false
 	_stim_pos = pos
+	_about = null
 	_stim_sight = false
 	_quiet_t = 0.0
 	if state == "check":   # already on his way somewhere else: this one is newer
@@ -512,20 +527,87 @@ func _on_waypoint(_i: int) -> void:
 		set_state("patrol")
 
 func _catch(p: Node3D) -> void:
+	if peace.has(p.get_instance_id()):
+		return   # another guard has him already
 	set_state("caught")
+	# From this moment the others (and the dogs) leave him to this one; the 30 s proper start when the scene ends.
+	var k: Dictionary = GameData.load_data("cuffing")
+	grant_peace(get_tree(), p, float(k["CUFFING"]["total"]) + float(k["CUFFED"]["peaceSeconds"]))
 	caught_count += 1
 	_looking = false
 	guard.stop()
 	guard.model.play("cuff")
 	caught.emit(p)
-	# The cuffing scene (#241) runs first; the raid ends when it is over (see _on_cuffed).
+	_cuff_player = p
+	# The cuffing scene (#241) runs first; the bag is taken when it is over (see _on_cuffed).
 	_cuff = CuffScene.start(guard, p, self)
 	_cuff.finished.connect(_on_cuffed)
 
+# The raid goes on: bag taken, cuffs on, "Spadaj." and he walks back to his beat.
 func _on_cuffed() -> void:
+	var p: Node3D = _cuff_player if is_instance_valid(_cuff_player) else null
 	var raid := _find_raid()
-	if raid != null and raid.has_method("caught"):
-		raid.call("caught")
+	if raid != null and raid.has_method("cuffed"):
+		raid.call("cuffed", p)
+	if p != null:
+		grant_peace(get_tree(), p, float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["peaceSeconds"]))
+	if _cuff != null:
+		_cuff.release()
+		_cuff = null
+	_cuff_player = null
+	_say_line()
+	_go_back(false)
+
+# ---- peace (#241) -------------------------------------------------------------------------------------------
+
+## Every guard and dog stops reacting to `p` for `seconds` (host side: the brains live there).
+static func grant_peace(tree: SceneTree, p: Node, seconds: float) -> void:
+	for g in tree.get_nodes_in_group("guard"):
+		var b := (g as Node).get_node_or_null("Brain")
+		if b != null and b.has_method("leave_alone"):
+			b.call("leave_alone", p, seconds)
+	for d in tree.get_nodes_in_group("dog"):
+		if d.has_method("leave_alone"):
+			d.call("leave_alone", p, seconds)
+
+## This guard drops whatever he was doing about `p` and ignores him for `seconds`.
+func leave_alone(p: Node, seconds: float) -> void:
+	peace[p.get_instance_id()] = seconds
+	var mine := (state == "chase" and _target == p) or (state in ["suspicious", "check", "search"] and _about == p)
+	if mine:
+		_go_back(false)
+	if _eye_owner == get_instance_id():
+		var eye := p.get_node_or_null("StealthEye")
+		if eye != null and eye.has_method("set_tick"):
+			eye.call("set_tick", {})
+			_eye_owner = 0
+			_eye_dist = INF
+
+func _tick_peace(dt: float) -> void:
+	for id in peace.keys():
+		peace[id] = float(peace[id]) - dt
+		if float(peace[id]) <= 0.0:
+			peace.erase(id)
+
+# A short bubble over his head, heard only close up, hidden by walls (moodboard, Raid HUD).
+func _say_line() -> void:
+	var c: Dictionary = (GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]
+	if _say == null:
+		_say = Label3D.new()
+		_say.name = "Says"
+		_say.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_say.font = HudTape.marker_font()
+		_say.font_size = 40
+		_say.outline_size = 14
+		_say.pixel_size = 0.003
+		_say.modulate = Palette.TEXT_PAPER
+		_say.outline_modulate = Palette.PANEL_DARK
+		_say.position = Vector3(0.0, 2.05, 0.0)
+		_say.visibility_range_end = float(c["range"])
+		guard.add_child(_say)
+	_say.text = String(c["text"])
+	_say.visible = true
+	_say_left = float(c["seconds"])
 
 func _find_raid() -> Node:
 	if _raid != null and is_instance_valid(_raid):

@@ -2,7 +2,8 @@
 # Autoload "Menu". Built in code from Palette colours and data/menu.json. On purpose it looks hand-made and ragged:
 # pinned-up scraps (menu_scrap.gd), torn sheets (menu_sheet.gd), a stencilled title (all drawn by menu_art.gd).
 # Text stays sharp (layer 50 is above the retro pass, which only pixelates the 3D picture behind).
-# The title sits on top of the live place (foggy first view) with the game paused; Esc during play opens the pause menu.
+# The title screen itself is a place, not a list: a night stairwell whose things are the options (title_stairwell.gd, #655);
+# the sheets below open over it. Esc during play opens the pause menu, on top of the live place, with the game paused.
 extends CanvasLayer
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -10,6 +11,7 @@ const MenuArt := preload("res://scripts/menu_art.gd")
 const MenuScrap := preload("res://scripts/menu_scrap.gd")
 const MenuSheet := preload("res://scripts/menu_sheet.gd")
 const MenuKeys := preload("res://scripts/menu_keys.gd")
+const TitleStairwell := preload("res://scripts/title_stairwell.gd")
 const NetLobby := preload("res://scripts/net_lobby.gd")
 const ControlsScript := preload("res://scripts/controls.gd")
 const SETTINGS_PATH := "user://settings.json"
@@ -24,6 +26,7 @@ var _font: Font      # handwriting (marker)
 var _type_font: Font # typewriter
 var _stencil: Font   # stencilled plate words
 var _lobby: RefCounted  # the "Gra ze znajomymi" screen, made on first use
+var _stair: Control  # the title's stairwell (#655), only in title mode
 var _n := 0          # how many scraps are on this screen (picks the kind of scrap)
 
 func _ready() -> void:
@@ -124,6 +127,27 @@ func _show_root(title: bool) -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
+	_stair = null
+	if title:
+		_stair = TitleStairwell.new()
+		_stair.setup(_cfg["stairwell"], _cfg["buttons"], _title_off())
+		_stair.picked.connect(_on_thing)
+		_root.add_child(_stair)
+	else:
+		_pause_shade()
+	var margin := MarginContainer.new()  # pinned to the left like a notice on a wall, not centred
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 92)
+	margin.add_theme_constant_override("margin_top", 40)
+	margin.add_theme_constant_override("margin_right", 40)
+	margin.add_theme_constant_override("margin_bottom", 30)
+	_root.add_child(margin)
+	_box = VBoxContainer.new()
+	_box.add_theme_constant_override("separation", 0)
+	margin.add_child(_box)
+
+# Pause: a dark vignette over the game.
+func _pause_shade() -> void:
 	var v: Dictionary = _cfg["vignette"]
 	var grad := Gradient.new()
 	var dark := Palette.FOG_CELLAR.darkened(0.6)
@@ -157,48 +181,18 @@ func _show_root(title: bool) -> void:
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(shade)
-	if not title:
-		var dim := ColorRect.new()  # pause: the game behind is dimmed a bit more
-		dim.color = _a(Palette.FOG_CELLAR, 0.45)
-		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_root.add_child(dim)
-	else:
-		_root.add_child(_tally())
-	var margin := MarginContainer.new()  # pinned to the left like a notice on a wall, not centred
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 92)
-	margin.add_theme_constant_override("margin_top", 40)
-	margin.add_theme_constant_override("margin_right", 40)
-	margin.add_theme_constant_override("margin_bottom", 30)
-	_root.add_child(margin)
-	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 0)
-	margin.add_child(_box)
-
-# Chalk tally marks scratched low on the right wall.
-func _tally() -> Control:
-	var d := Control.new()
-	d.set_anchors_preset(Control.PRESET_FULL_RECT)
-	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	d.draw.connect(func():
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 5
-		var chalk := _a(Palette.TEXT_PAPER, 0.5)
-		var o := Vector2(d.size.x - 250.0, d.size.y - 120.0)
-		for g in 2:
-			var gx := o.x + g * 96.0
-			for i in 4:
-				var x := gx + i * 15.0 + rng.randf_range(-2.0, 2.0)
-				d.draw_polyline(PackedVector2Array([Vector2(x, o.y + rng.randf_range(-3, 3)), Vector2(x + rng.randf_range(-3, 3), o.y + 46.0)]), chalk, 3.0)
-			d.draw_polyline(PackedVector2Array([Vector2(gx - 8.0, o.y + 40.0), Vector2(gx + 28.0, o.y + 22.0), Vector2(gx + 66.0, o.y + 4.0)]), chalk, 3.0))
-	return d
+	var dim := ColorRect.new()  # the game behind is dimmed a bit more
+	dim.color = _a(Palette.FOG_CELLAR, 0.45)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(dim)
 
 func _close() -> void:
 	_mode = ""
 	if _root != null:
 		_root.queue_free()
 		_root = null
+		_stair = null
 	get_tree().paused = false
 	get_tree().call_group("debug_hud", "show")
 	get_tree().call_group("center_dot", "refresh")
@@ -233,6 +227,8 @@ var _in_sub := false
 func _clear() -> void:
 	_in_sub = false
 	_n = 0
+	if _stair != null:
+		_stair.set_active(false)
 	for c in _box.get_children():
 		c.queue_free()
 		_box.remove_child(c)
@@ -250,36 +246,39 @@ func _gap(h: float) -> void:
 
 func _home() -> void:
 	_clear()
-	var first: Button
 	if _mode == "title":
-		_heading()
-		var gs := get_node("/root/GameState")
-		var guest: bool = gs.net_guest   # a guest plays in the host's cellar: New game would wipe it (#567)
-		var saved: bool = gs.has_save() or guest
-		first = _button(_cfg["buttons"]["newGame"], _on_new, not saved)
-		first.disabled = guest
-		var cont := _button(_cfg["buttons"]["continue"], _on_continue, saved)
-		cont.disabled = not saved
-		if guest:
-			_note(String(_cfg["texts"]["guestNoNew"]), 15, "paper", 1.2, 10, 61)
-		_button(_cfg["buttons"]["friends"], _friends_screen, false)
-		_button(_cfg["buttons"]["settings"], _settings_screen, false)
-		_button(_cfg["buttons"]["keys"], _keys_screen, false)
-		_button(_cfg["buttons"]["credits"], _credits_screen, false)
-		_button(_cfg["buttons"]["quit"], func(): get_tree().quit(), false)
-		if saved:
-			first = cont
-	else:
-		_gap(70)
-		_note(String(_cfg["texts"]["pause"]), 34, "tape", -2.5, 6, 31)
-		_gap(14)
-		first = _button(_cfg["buttons"]["resume"], _close, true)
-		_button(_cfg["buttons"]["settings"], _settings_screen, false)
-		_button(_cfg["buttons"]["keys"], _keys_screen, false)
-		_button(_cfg["buttons"]["toMenu"], func():
-			get_node("/root/GameState").save_game()
-			open_title(), false)
+		_stair.set_off(_title_off())
+		_stair.set_active(true)
+		return
+	_gap(70)
+	_note(String(_cfg["texts"]["pause"]), 34, "tape", -2.5, 6, 31)
+	_gap(14)
+	var first := _button(_cfg["buttons"]["resume"], _close, true)
+	_button(_cfg["buttons"]["settings"], _settings_screen, false)
+	_button(_cfg["buttons"]["keys"], _keys_screen, false)
+	_button(_cfg["buttons"]["toMenu"], func():
+		get_node("/root/GameState").save_game()
+		open_title(), false)
 	first.grab_focus()
+
+# Things in the stairwell that can't be used now, and why (shown under the thing's name).
+func _title_off() -> Dictionary:
+	var gs := get_node("/root/GameState")
+	var off := {}
+	if gs.net_guest:   # a guest plays in the host's cellar: New game would wipe it (#567)
+		off["newGame"] = String(_cfg["texts"]["guestNoNew"])
+	elif not gs.has_save():
+		off["continue"] = String(_cfg["texts"]["noSave"])
+	return off
+
+func _on_thing(id: String) -> void:
+	match id:
+		"newGame": _on_new()
+		"continue": _on_continue()
+		"friends": _friends_screen()
+		"settings": _settings_screen()
+		"credits": _credits_screen()
+		"quit": get_tree().quit()
 
 # A piece of text on its own scrap (tape strip, paper...), tilted by `deg`, hung `indent` px from the left.
 func _note(text: String, size: int, kind: String, deg: float, indent: float, rnd_seed: int, font: Font = null, ink: Color = Palette.PANEL_DARK) -> Control:
@@ -315,22 +314,6 @@ func _note(text: String, size: int, kind: String, deg: float, indent: float, rnd
 	tr.add_child(wear)
 	_add(holder)
 	return holder
-
-func _heading() -> void:
-	var plate := MenuArt.title_plate(String(_cfg["title"]), 4)
-	var holder := Control.new()
-	holder.custom_minimum_size = plate.get_size() + Vector2(24, 20)
-	var tr := TextureRect.new()
-	tr.texture = plate
-	tr.position = Vector2(8, 10)
-	tr.size = plate.get_size()
-	tr.pivot_offset = plate.get_size() * 0.5
-	tr.rotation = deg_to_rad(-1.6)  # the plate hangs a bit crooked
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(tr)
-	_add(holder)
-	_note(String(_cfg["subtitle"]), 20, "tape", 1.1, 150, 9, _type_font, Palette.FOG_CELLAR)
-	_gap(16)
 
 # "Gra ze znajomymi" (#546): the room screen lives in net_lobby.gd.
 func _friends_screen() -> void:
@@ -387,6 +370,8 @@ func _settings_screen() -> void:
 	var cb := _toggle(v, "retro", 8)
 	_gap(10)
 	_button(_cfg["buttons"]["comfort"], _comfort_screen, false)
+	if _mode == "title":  # nothing in the stairwell stands for it; the pause menu has its own entry
+		_button(_cfg["buttons"]["keys"], _keys_screen, false)
 	var back := _button(_cfg["buttons"]["back"], _home, true)
 	first.grab_focus()
 	back.focus_neighbor_top = back.get_path_to(cb)
@@ -425,7 +410,7 @@ func _keys_screen() -> void:
 	kb.build(self, sheet, func():
 		_settings["keys"] = ControlsScript.overrides()
 		_save_settings())
-	var back := _button(_cfg["buttons"]["back"], _home, true)
+	var back := _button(_cfg["buttons"]["back"], _settings_screen if _mode == "title" else _home, true)
 	kb.add_below(back)
 	kb.first_focus().grab_focus()
 

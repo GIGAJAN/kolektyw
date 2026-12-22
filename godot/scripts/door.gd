@@ -12,6 +12,7 @@ func _ready() -> void:
 	var it := InteractableScript.new()
 	it.prompt_text = "Przejdź"
 	it.max_distance = use_distance
+	it.usable_cuffed = true  # a way out
 	for child in get_children():
 		if child is CollisionShape3D:
 			var shape := CollisionShape3D.new()
