@@ -23,8 +23,8 @@ static func make(c: Dictionary, kind: String, p: Dictionary, k: Dictionary, rng:
 		"shower": _shower(c, w)
 		"drain": _drain(c, w, d)
 		"rack": _rack(c, w, d, h, rng, bool(p.get("photo", false)))
-		"crate": _crate(c, w, d, h)
-		"wagonik": _wagonik(c, w, d)
+		"crate": _crate(c, w, d, h, bool(p.get("photo", false)))
+		"wagonik": _wagonik(c, w, d, bool(p.get("photo", false)))
 		"kartoteka": _kartoteka(c, w, d, h)
 		_: OP.make(c, kind, p, k, rng)  # desk, shelf
 
@@ -138,7 +138,8 @@ static func _drain(c: Dictionary, w: float, d: float) -> void:
 
 # --- material store ------------------------------------------------------------------------------------------------
 
-# Colours of a rack and its goods; with "photo": true in strip.json they are parts of data/obj_sheets.json instead (#869, sample).
+# Colours of the store's racks, goods and crates; with "photo": true on a prop in strip.json they are parts of data/obj_sheets.json
+# instead (#869). The switch sits on each prop, not in "kinds": the workshop strip borrows those kinds and keeps the plain look.
 const RACK_PLAIN := {"post": "steel", "board": "steel", "wood": "wood", "woodDark": "woodDark", "carton": "rust", "ring": "steel", "ringTop": "alu", "coil": "copper"}
 
 static func rack_look(photo: bool) -> Dictionary:
@@ -190,17 +191,24 @@ static func _rack(c: Dictionary, w: float, d: float, h: float, rng: RandomNumber
 	OP._col(c, 0.0, w, 0.0, d, h)
 
 # Wooden crate: plank body, corner posts and a lid cross. One collider.
-static func _crate(c: Dictionary, w: float, d: float, h: float) -> void:
-	OP._b(c, 0.0, w, 0.0, d, 0.0, h, "wood")
+static func _crate(c: Dictionary, w: float, d: float, h: float, photo := false) -> void:
+	var look := rack_look(photo)
+	var merge := (c["z"] as Depot6Zone).merge
+	if photo:
+		merge.prop_floor = float(c["fy"])
+	OP._b(c, 0.0, w, 0.0, d, 0.0, h, look["wood"])
 	for lu in [0.0, w - 0.06]:
 		for lv in [0.0, d - 0.06]:
-			OP._b(c, lu - 0.01, lu + 0.07, lv - 0.01, lv + 0.07, 0.0, h, "woodDark")
-	OP._b(c, 0.0, w, d * 0.5 - 0.04, d * 0.5 + 0.04, h, h + 0.01, "woodDark")
+			OP._b(c, lu - 0.01, lu + 0.07, lv - 0.01, lv + 0.07, 0.0, h, look["woodDark"])
+	OP._b(c, 0.0, w, d * 0.5 - 0.04, d * 0.5 + 0.04, h, h + 0.01, look["woodDark"])
+	merge.prop_floor = INF
 	OP._col(c, 0.0, w, 0.0, d, h)
 
-# Hand trolley (wagonik ręczny): flat bed on four small wheels, a push bar at the back, a load of two boxes. The collider is
-# the bed only, the bar is visual.
-static func _wagonik(c: Dictionary, w: float, d: float) -> void:
+# Hand trolley (wagonik ręczny): flat bed on four small wheels, a push bar at the back, a load of two boxes (only they wear
+# the photo look). The collider is the bed only, the bar is visual.
+static func _wagonik(c: Dictionary, w: float, d: float, photo := false) -> void:
+	var look := rack_look(photo)
+	var merge := (c["z"] as Depot6Zone).merge
 	OP._b(c, 0.0, w, 0.0, d, 0.14, 0.19, "woodDark")
 	for u in [0.06, w - 0.14]:
 		for v in [0.04, d - 0.12]:
@@ -208,8 +216,11 @@ static func _wagonik(c: Dictionary, w: float, d: float) -> void:
 	for u in [0.08, w - 0.12]:
 		OP._b(c, u, u + 0.04, 0.0, 0.04, 0.19, 0.9, "steel")  # bar uprights
 	OP._b(c, 0.08, w - 0.08, 0.0, 0.04, 0.88, 0.92, "steel")  # push bar
-	OP._b(c, 0.3, 0.7, 0.15, 0.4, 0.19, 0.4, "rust")
-	OP._b(c, 0.5, 0.85, 0.28, 0.5, 0.19, 0.34, "wood")
+	if photo:
+		merge.prop_floor = float(c["fy"])
+	OP._b(c, 0.3, 0.7, 0.15, 0.4, 0.19, 0.4, look["carton"])
+	OP._b(c, 0.5, 0.85, 0.28, 0.5, 0.19, 0.34, look["wood"])
+	merge.prop_floor = INF
 	OP._col(c, 0.0, w, 0.0, d, 0.5)
 
 # --- issue room ----------------------------------------------------------------------------------------------------
