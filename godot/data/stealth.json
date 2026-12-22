@@ -69,8 +69,7 @@
     "torchBeam": 0.5,
     "offPlaces": [
       "cellar",
-      "courtyard",
-      "ps1_gallery"
+      "courtyard"
     ]
   },
   "NOISE_BAR": {

@@ -38,7 +38,7 @@ Wszystko z `godot/data/player.json` (PLAYER), `godot/scripts/player_ledge.gd`, `
 **Jeszcze nie przeniesione do Godota** (strefy na nie projektujemy już teraz, ale oznaczamy je jako „czeka”): leżenie i czołganie (`proneEyeHeight` 0,35 jest w danych, ale `player.gd` go nie używa), kontuzje od upadku (FALL `hurtFrom` 2,5 m), krótszy zasięg chwytu z ciężką torbą (`ledgeReachLoad`), chowanie się w szafie.
 
 ## Jak się tam wchodzi
-- **Klawisz F9 w wersji debug** (jak F8 do galerii tekstur PS1, `places.gd:41`): F9 przenosi na poligon, drugi F9 wraca do piwnicy. W paczce dla graczy klawisz nie działa.
+- **Klawisz F9 w wersji debug** (obsługa w `places.gd`): F9 przenosi na poligon, drugi F9 wraca do piwnicy. W paczce dla graczy klawisz nie działa.
 - Nowe miejsce `test_range` w `PLACES` w `godot/scripts/places.gd` (**plik wspólny**: jedna linia) i scena `godot/scenes/places/test_range.tscn`, budowana z kodu (`godot/scripts/test_range/*.gd`), jak depo 6. Bez rajdu: nie ma zegara rajdu, strażników ani utraty torby.
 - Na poligonie zegar świata stoi (zawsze noc, 23:00), żeby światło było zawsze takie samo.
 

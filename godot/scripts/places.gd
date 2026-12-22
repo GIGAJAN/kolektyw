@@ -12,7 +12,6 @@ const FADE_SECONDS := 0.45  # same as views.js
 const PLACES := {
 	"cellar": {"scene": "res://scenes/places/cellar.tscn", "spawn": "Spawn"},
 	"yard": {"scene": "res://scenes/places/courtyard.tscn", "spawn": "Spawn"},  # baked from the JS courtyard (#393)
-	"ps1_gallery": {"scene": "res://scenes/places/ps1_gallery.tscn", "spawn": "Spawn"},  # debug only: F8 (#472)
 }
 
 var current := "cellar"
@@ -37,14 +36,6 @@ func _ready() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_layer.add_child(_fade)
 	_start()
-
-# Debug builds only: F8 goes to the PS1 texture gallery and back to the cellar (docs/PS1_TEXTURES.md).
-func _input(event: InputEvent) -> void:
-	if not OS.is_debug_build() or not (event is InputEventKey):
-		return
-	var k := event as InputEventKey
-	if k.pressed and not k.echo and k.physical_keycode == KEY_F8:
-		go("cellar" if current == "ps1_gallery" else "ps1_gallery")
 
 # The main scene starts as the cellar; if the save says elsewhere, jump there (scene is not in the tree before the first frame).
 func _start() -> void:
@@ -75,9 +66,8 @@ func go(id: String, spawn: String = "", fade := true) -> void:
 	_place_player(scene, spawn if spawn != "" else str(PLACES[id]["spawn"]))
 	_set_player_active(false)  # the new player is made fresh and must also wait for the fade
 	var gs := get_node("/root/GameState")
-	if id != "ps1_gallery":  # the debug gallery is never "where the save is"
-		gs.state["place"] = id
-		gs.save_game()
+	gs.state["place"] = id
+	gs.save_game()
 	if fade:
 		await _fade_to(0.0)
 	fading = false

@@ -94,20 +94,11 @@ static func material(colour: String) -> Material:
 			return material("CONCRETE")
 		_materials[colour] = om
 		return om
-	if colour.begins_with("ps1:"):  # PS1 texture pack (#472): shared world-triplanar material, no UVs needed
+	if colour.begins_with("ps1:"):  # metal tiles (docs/PS1_TEXTURES.md): shared world-mapped material, no UVs needed
 		var p := load("res://materials/ps1/%s.tres" % colour.trim_prefix("ps1:")) as Material
 		if p == null:
 			push_error("Depot6Merge: no PS1 material '%s'" % colour)
 			return material("CONCRETE")
-		var k := _tile_scale(colour.trim_prefix("ps1:"))
-		if k != 1.0 and p is StandardMaterial3D:  # bigger bricks: a copy with a bigger tile (data: wear_materials.json DEPOT6 "scale")
-			p = p.duplicate()
-			(p as StandardMaterial3D).uv1_scale /= k
-		var tint := _tile_scale(colour.trim_prefix("ps1:"), "tint")
-		if tint != 1.0 and p is StandardMaterial3D:  # darker rustic red brick (data: DEPOT6 "tint" = albedo multiplier)
-			if p == load("res://materials/ps1/%s.tres" % colour.trim_prefix("ps1:")):
-				p = p.duplicate()
-			(p as StandardMaterial3D).albedo_color = Color(tint, tint, tint)
 		_materials[colour] = p
 		return p
 	if _palette.is_empty():
@@ -157,14 +148,6 @@ static func _snake(key: String) -> String:
 	for ch in key:
 		out += ("_" + ch.to_lower()) if ch != ch.to_lower() else ch
 	return out
-
-# Tile size factor of a PS1 material from data (the _light/_heavy variants share their base's factor).
-static func _tile_scale(ps1_name: String, what := "scale") -> float:
-	var table: Dictionary = _d6().get(what, {})
-	for suffix in ["_light", "_heavy", ""]:
-		if ps1_name.ends_with(suffix) and table.has(ps1_name.trim_suffix(suffix)):
-			return float(table[ps1_name.trim_suffix(suffix)])
-	return 1.0
 
 static func _d6() -> Dictionary:
 	if _map.is_empty():

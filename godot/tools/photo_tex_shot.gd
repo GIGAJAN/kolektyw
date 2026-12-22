@@ -2,7 +2,7 @@
 #   godot --path godot --resolution 1920x1080 -s res://tools/photo_tex_shot.gd -- <absolute output folder>
 extends SceneTree
 
-# file name, camera position, yaw, pitch. Pairs: x -24, -12, 0, 12 (today 6 m, then photo 6 m); eye height 1.65 m.
+# file name, camera position, yaw, pitch. Walls 6 m wide, centres at x -18, -6, 6, 18; eye height 1.65 m.
 const SHOTS := [
 	["brick_cc0_4m", Vector3(-18, 1.65, 4), 0.0, 0.0],
 	["brick_own_4m", Vector3(-6, 1.65, 4), 0.0, 0.0],
