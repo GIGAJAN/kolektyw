@@ -83,4 +83,4 @@ func _wake(cfg: Dictionary) -> void:
 	if places != null:
 		while places.fading:
 			await get_tree().process_frame
-		places.go("cellar")  # takes this scene, and me, with it
+		places.go_home()  # takes this scene, and me, with it
