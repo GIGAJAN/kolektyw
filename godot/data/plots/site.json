@@ -47,9 +47,9 @@
     {"from": [18.9, -4.55], "to": [22.6, -4.5], "step": 0.55, "gone": 0.3}, {"from": [18.9, -3.95], "to": [22.0, -3.95], "step": 0.6, "gone": 0.5},
     {"from": [-20.7, -12.15], "to": [-17.4, -12.2], "step": 0.52, "gone": 0.3}, {"from": [-26.5, 16.3], "to": [-23.4, 16.25], "step": 0.55, "gone": 0.35}
   ],
-  "weeds": {"_comment": "tries = spots thrown over the garden; open = how likely one grows far from fences, boards and things; tall = share of high grass where it is thick", "tries": 13000, "open": 0.085, "tall": 0.9},
+  "weeds": {"_comment": "tries = spots thrown over the garden; open = how likely one grows far from fences, boards and things; tall = share of high grass where it is thick", "tries": 13000, "open": 0.06, "tall": 0.9},
   "sample_beds": 2,
-  "puddles": [{"at": [-9.7, 16.35], "r": [1.05, 0.72]}, {"at": [2.6, 11.4], "r": [0.75, 1.15]}, {"at": [1.0, -10.6], "r": [0.9, 0.6]}, {"at": [-13.4, 7.3], "r": [1.0, 0.45]}, {"at": [10.2, -8.1], "r": [1.15, 0.5]}, {"at": [3.4, 24.6], "r": [1.0, 0.6]}, {"at": [1.2, 3.4], "r": [0.6, 1.0]}, {"at": [2.3, -3.6], "r": [0.55, 0.8]}],
+  "puddles": [{"at": [-9.7, 16.35], "r": [1.05, 0.72]}, {"at": [2.6, 11.4], "r": [0.75, 1.15]}, {"at": [1.0, -10.6], "r": [0.9, 0.6]}, {"at": [-13.4, 7.3], "r": [1.0, 0.45]}, {"at": [10.2, -8.1], "r": [1.15, 0.5]}, {"at": [3.4, 24.6], "r": [1.0, 0.6]}, {"at": [1.0, 3.2], "r": [0.42, 0.85]}, {"at": [2.4, -3.6], "r": [0.4, 0.7]}],
   "water": -0.04,
   "things": [
     {"_comment": "The accepted sample (#827) stands here whole, shifted by 'at'. body: box = [w, h, d] (turned with the thing, off = its middle) or post = [r, h].", "set": "shed", "at": [-7.8, 14.6], "sample": true, "body": {"box": [2.26, 2.6, 3.06], "off": [-3.2, -2.6], "ry": -5}},
@@ -112,9 +112,9 @@
   },
   "night": {
     "_comment": "Only here (#949): sky = cold light from everywhere, moon = times depot 6's moonlight, fog = palette colour times share. glow = the town beyond the wood, seen low in the sky behind the chimney: yaw as for the player, wide in degrees, away and high in metres.",
-    "sky": {"color": "DAYLIGHT_COLD", "energy": 0.07}, "moon": 2.2, "fog": {"color": "FOG_RAID", "share": 0.7, "begin": 6.0},
+    "sky": {"color": "DAYLIGHT_COLD", "energy": 0.05}, "moon": 1.75, "fog": {"color": "FOG_RAID", "share": 0.62, "begin": 6.0},
     "puddle": 0.10,
-    "glow": {"color": "SODIUM_LAMP", "strength": 0.16, "yaw": 27.7, "wide": 95, "away": 230, "high": 62}
+    "glow": {"color": "SODIUM_LAMP", "strength": 0.30, "yaw": 27.7, "wide": 95, "away": 230, "high": 135}
   },
   "moon": {"_comment": "Strength, disc and colour are depot 6's; only where it stands is ours, as in the sample.", "yaw": -128, "height": 28},
   "edge": {

@@ -5,11 +5,11 @@
   {"piece": "barrow", "layer": "cut", "at": 24000, "vertices": 57, "corners": 168},
   {"piece": "barrow", "layer": "solid", "at": 25470, "vertices": 227, "corners": 786},
   {"piece": "bench", "layer": "solid", "at": 31792, "vertices": 120, "corners": 264},
-  {"piece": "roll", "layer": "cut", "at": 34528, "vertices": 156, "corners": 750},
-  {"piece": "roll", "layer": "solid", "at": 39712, "vertices": 16, "corners": 54},
-  {"piece": "scarecrow", "layer": "solid", "at": 40152, "vertices": 143, "corners": 438},
-  {"piece": "scarecrow", "layer": "cut", "at": 43906, "vertices": 102, "corners": 396},
-  {"piece": "frames", "layer": "solid", "at": 46918, "vertices": 576, "corners": 864},
-  {"piece": "frames", "layer": "cut", "at": 58438, "vertices": 16, "corners": 24},
-  {"piece": "foil", "layer": "cut", "at": 58758, "vertices": 49, "corners": 216}
+  {"piece": "roll", "layer": "cut", "at": 34528, "vertices": 120, "corners": 570},
+  {"piece": "roll", "layer": "solid", "at": 38488, "vertices": 16, "corners": 54},
+  {"piece": "scarecrow", "layer": "solid", "at": 38928, "vertices": 143, "corners": 438},
+  {"piece": "scarecrow", "layer": "cut", "at": 42682, "vertices": 102, "corners": 396},
+  {"piece": "frames", "layer": "solid", "at": 45694, "vertices": 576, "corners": 864},
+  {"piece": "frames", "layer": "cut", "at": 57214, "vertices": 16, "corners": 24},
+  {"piece": "foil", "layer": "cut", "at": 57534, "vertices": 49, "corners": 216}
 ]}

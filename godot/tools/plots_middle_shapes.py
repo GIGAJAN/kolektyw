@@ -23,14 +23,14 @@ def pales(S, L, n, gone, snapped, paint, rails=(0.32, 0.98)):
     """One section of a paling fence standing in the frame it is given: two rails, uneven pales, some snapped, some gone."""
     r = S.rng
     for y in rails:
-        beam(S, (-L / 2 - 0.06, y + r.normal(0, 0.02), 0.03), (L / 2 + 0.05, y + r.normal(0, 0.04), 0.03), (0.035, 0.065), tone="dark", j=0.004)
+        beam(S, (-L / 2 - 0.06, y + r.normal(0, 0.02), 0.03), (L / 2 + 0.05, y + r.normal(0, 0.04), 0.03), (0.065, 0.035), tone="dark", j=0.004)
     for i in range(n):
         if i in gone:
             continue
         x = -L / 2 + L * (i + 0.5) / n + r.normal(0, 0.012)
         h = r.uniform(0.35, 0.8) if i in snapped else 1.32 + r.normal(0, 0.05)
         own = dict(paint=paint, peel=r.uniform(0.45, 0.75)) if r.random() < 0.7 else {}
-        beam(S, (x, r.uniform(-0.02, 0.05), 0), (x + r.normal(0, 0.03), h, r.normal(0, 0.012)), (0.018, r.uniform(0.075, 0.105)), tone=OLD[r.integers(6)], nails=(), j=0.004, back=0.6, backs="-z", **own)
+        beam(S, (x, r.uniform(-0.02, 0.05), 0), (x + r.normal(0, 0.03), h, r.normal(0, 0.012)), (r.uniform(0.075, 0.11), 0.018), tone=OLD[r.integers(6)], nails=(), j=0.004, back=0.6, backs="-z", **own)
 
 
 def wrecks(S, cfg):
@@ -89,9 +89,9 @@ def wrecks(S, cfg):
 
     # a roll of wire mesh, let go and sprung open
     S.piece("roll")
-    ang = np.linspace(0, 2 * np.pi * 2.35, 26)
+    ang = np.linspace(0, 2 * np.pi * 1.6, 20)
     S.grid([[(-0.62 + 1.24 * k / 5 + 0.05 * np.sin(a * 0.4), 0.29 + (0.13 + 0.011 * a) * np.sin(a) * (0.93 + 0.07 * np.cos(k)), (0.13 + 0.011 * a) * np.cos(a) + 0.03 * np.sin(k * 1.3)) for k in range(6)] for a in ang],
-           "metal", paint=("CONCRETE", "LEAD_GREY"), amount=0.62, decal=wire_paint(None, 77), **dict(WIRE, dens=1.0))
+           "metal", paint=("CONCRETE", "LEAD_GREY"), amount=0.62, decal=wire_paint(None, 77), **dict(WIRE, dens=1.1, gain=0.9))
     S.tube([(0.10, 0.02, 0.33), (0.12, 0.30, 0.42), (0.11, 0.58, 0.20), (0.10, 0.55, -0.20)], 0.007, 3, "metal", caps=False, amount=0.8)
 
     # the scarecrow: the pole has gone at the foot, one arm still props him up; a coat, a sack for a head
@@ -99,7 +99,7 @@ def wrecks(S, cfg):
     S.frame((0, 0.02, 0.45), (-58, 0, 7))
     beam(S, (0, -0.10, 0), (0.02, 1.62, 0), (0.045, 0.05), tone="grey")
     beam(S, (-0.70, 1.30, 0.02), (0.66, 1.18, 0.03), (0.035, 0.045), tone="old")
-    coat = dict(layer="cut", names="GUARD_BOOTS SOOT CINDER WOOD_DARK DIRT", dens=0.95, dirt=0.6)
+    coat = dict(layer="cut", names="GUARD_BOOTS SOOT CINDER WOOD_DARK", dens=0.95, dirt=0.6)
     for s, zz in ((1, 0.09), (-1, -0.05)):
         S.grid([[(-0.27 + 0.54 * k / 5 * (1 + 0.10 * i), 1.30 - 0.03 * abs(k - 2.5) - 0.15 * i, zz + 0.035 * np.sin(2.2 * k + i) * (0.4 + i / 5)) for k in range(6)] for i in range(6)], "cloth", decal=lambda c, rgb, s=s: ragged(c, rgb, 0.82, 0.24, s + 1), **coat)
     for s, x1, y1 in ((-1, -0.64, 1.30), (1, 0.60, 1.20)):
@@ -154,7 +154,7 @@ def heaps(S, cfg):
             for k in range(2):
                 if lay == 3 and k:
                     continue
-                pale = r.random() < 0.3
+                pale = r.random() < 0.14
                 S.box((-0.42 + 0.265 * i + 0.1 * (lay % 2) + r.normal(0, 0.012), 0.055 + 0.118 * lay, -0.16 + 0.14 * k + r.normal(0, 0.01)), (0.25, 0.115, 0.12), "concrete" if pale else "brick", rot=(0, r.normal(0, 4), 0), j=0.007, skip="-y", dens=0.8, back=0.6, backs="-x+x")
     for i in range(9):
         S.box((r.uniform(0.0, 0.85), 0.045 + 0.05 * (i % 3 == 0), r.uniform(-0.1, 0.62)), (0.25 * (0.55 if i % 4 == 1 else 1), 0.115, 0.12), "brick", rot=(r.normal(0, 9), r.uniform(0, 180), r.normal(0, 9)), j=0.009, dens=0.8, skip="-y")
@@ -234,7 +234,7 @@ def tall(c, rgb):
         m = np.maximum(m, c.disc(u, v, 0.013))
     foot = (c.v > c.h - 0.16 + 0.22 * c.n((0.03, 9, 0.03), 371)) & (np.abs(c.u - c.w / 2) < c.w * 0.34)
     t = 0.35 + 0.6 * (c.n(0.09, 372, 2) - 0.5) + 0.3 * (c.fine - 0.5) + 0.40 * (1 - c.v / c.h)
-    return ramp(t, "MUD WOOD_DARK WOOL_DARK STRAW WOOL WALLPAPER_LIGHT".split()), np.maximum(m, foot * 1.0)
+    return ramp(t, "MUD WOOD_DARK WOOD DIRT WOOL_DARK STRAW".split()), np.maximum(m, foot * 1.0)
 
 
 def grown(S, cfg):

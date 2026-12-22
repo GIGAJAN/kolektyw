@@ -86,7 +86,7 @@ func _walk() -> void:
 			var from := Transform3D(Basis.IDENTITY, a)
 			if _player.test_move(from, b - a, hit):
 				var left := (b - a - hit.get_travel()).length()
-				_check(left < 0.9 and k == pts.size() - 2 and float(_cfg["paths"][i]["w"]) < 0.9, "path %d is blocked by %s at %s" % [i, (hit.get_collider() as Node).name, hit.get_position()])  # small trails end at a door
+				_check(left < 0.9 and k == pts.size() - 2 and float(_cfg["paths"][i]["w"]) < 1.0 and not _cfg["paths"][i].has("fade"), "path %d is blocked by %s at %s" % [i, (hit.get_collider() as Node).name, hit.get_position()])  # small trails end at a door
 
 func _clear() -> void:
 	var r: Array = _cfg["flat"]["rect"]

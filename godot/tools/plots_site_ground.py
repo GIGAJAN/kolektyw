@@ -73,6 +73,8 @@ def shape(x, z, cfg):
     wet = np.full(x.shape, 9.0)
     for p in cfg["puddles"]:
         q = np.hypot((x - p["at"][0]) / p["r"][0], (z - p["at"][1]) / p["r"][1]) + 0.75 * wob(207, 0.45)
+        rim = ss(1.05, 1.30, q) * ss(2.9, 2.3, q)              # on a trodden path the water would spread to the edge of its picture (#949)
+        y = y + (np.maximum(y, -0.016) - y) * rim
         y = y - 0.10 * ss(1.15, 0.45, q)
         wet = np.minimum(wet, q)
     a, b = g["corner"], g["tile"]
@@ -205,7 +207,7 @@ def water(cfg):
         y = shape(x, z, cfg)[0]
         fine = np.random.default_rng(3 + i).random((n, n))
         t = 0.52 + 0.8 * (n3(P, (0.5, 1, 0.10), 231, 3) - 0.5) + 0.12 * (fine - 0.5)
-        rgb = ramp(t, "COAL DITCH_WATER FLOOR_DARK GLASS_DIRTY LEAD_GREY ETERNIT TILE_GREEN_GREY".split())
+        rgb = ramp(t, "COAL DITCH_WATER FLOOR_DARK GLASS_DIRTY FLOOR_DARK ETERNIT_DARK ETERNIT".split())
         rgb = mix(rgb, "MUD", ss(-0.030, 0.0, y - cfg["water"]) * 0.8)
         pics.append(mix(rgb, ramp(fine, ["BRICK_SOOT", "WOOL_DARK", "RUST"]), (n3(P, 0.07, 232) > 0.80) * 0.9))
     return np.concatenate(pics, 1)
