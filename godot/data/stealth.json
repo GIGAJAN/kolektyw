@@ -74,26 +74,23 @@
     ]
   },
   "NOISE_BAR": {
-    "_comment": "The noise bar (#545, scripts/noise_bar.gd): top-left corner, on in every raid. size = [width, height] in screen pixels; corner = [x, y] pixels from the top-left of the screen (x = a small margin, y = just under the world-clock tape, which fills the first 48 px); label = the tiny word on the bar (what it measures); fade = seconds to fade in when a raid starts; smooth = how fast the fill follows your noise (per second); tickWidth = pixels of the thresholds' ticks; dogStale = seconds after which a dog that stopped telling the bar is forgotten (it was freed, or you stopped sneaking); blinkHz = blinks per second of the little dog when it hears you (an ear twitching); dogUnit = pixel size of one box of the little dog; fontSize = size of the number on the bar.",
-    "size": [160, 16],
+    "_comment": "The noise bar (#545, scripts/noise_bar.gd): top-left corner, on in every raid. size = [width, height] in fat pixels of the small picture (hud_pixel.gd; 1.67 screen pixels in a 1280x720 window), so 94 pixels of fill for levels 0..100; corner = [x, y] pixels from the top-left of the screen (x = a small margin, y = just under the world-clock tape, which fills the first 48 px); label = the tiny word on the bar (what it measures), written right of the bar after the number; fade = seconds to fade in when a raid starts; smooth = how fast the fill follows your noise (per second); tickWidth = fat pixels of the thresholds' ticks; dogStale = seconds after which a dog that stopped telling the bar is forgotten (it was freed, or you stopped sneaking); blinkHz = blinks per second of the little dog when it hears you (an ear twitching).",
+    "size": [96, 10],
     "corner": [16, 58],
     "label": "HAŁAS",
     "fade": 0.2,
     "smooth": 14,
     "tickWidth": 2,
     "dogStale": 0.6,
-    "blinkHz": 3,
-    "dogUnit": 3,
-    "fontSize": 12
+    "blinkHz": 3
   },
   "VIS_BAR": {
-    "_comment": "The visibility bar (scripts/visibility_bar.gd): right under the noise bar, same look. size = [width, height] in pixels (same as the noise bar so they line up); gap = pixels between the two bars; label = the tiny word on the bar; smooth = how fast the fill follows your visibility (per second); tickWidth = pixels of the guard's tick (the level at which the nearest guard's eyes would just see you: in real life how bright and big you must look against the dark at his distance); fontSize = size of the number on the bar.",
-    "size": [160, 16],
-    "gap": 12,
+    "_comment": "The visibility bar (scripts/visibility_bar.gd): right under the noise bar, same look. size = [width, height] in fat pixels (same as the noise bar so they line up); gap = fat pixels between the two bars; label = the tiny word right of the bar; smooth = how fast the fill follows your visibility (per second); tickWidth = fat pixels of the guard's tick (the level at which the nearest guard's eyes would just see you: in real life how bright and big you must look against the dark at his distance).",
+    "size": [96, 10],
+    "gap": 7,
     "label": "WIDOCZNOŚĆ",
     "smooth": 14,
-    "tickWidth": 2,
-    "fontSize": 12
+    "tickWidth": 2
   },
   "FALL": {
     "hurtFrom": 2.5,

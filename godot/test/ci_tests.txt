@@ -103,3 +103,5 @@ res://test/settings_cabinet.gd | SETTINGS CABINET OK | script
 res://test/radio_bed_test.gd | RADIO BED OK | script
 res://test/title_board_key.gd | TITLE BOARD KEY OK | script
 res://test/stash_test.gd | STASH OK | script
+res://test/raid_hud_look.gd | RAID HUD LOOK OK | script
+res://test/title_mailboxes.gd | TITLE MAILBOXES OK | script
