@@ -33,6 +33,7 @@ static func make(c: Dictionary, kind: String, p: Dictionary, k: Dictionary, rng:
 		"toilet": _toilet(c, w, d, h)
 		"sink": _sink(c, w, d, h)
 		"stall": _stall(c, w, d, h)
+		"medkit": _medkit(c, w)
 
 # --- helpers ------------------------------------------------------------------------------------------------------
 
@@ -248,3 +249,28 @@ static func _sink(c: Dictionary, w: float, d: float, h: float) -> void:  # wall 
 static func _stall(c: Dictionary, w: float, d: float, h: float) -> void:  # a cubicle divider, off the floor
 	_b(c, 0.0, w, 0.0, d, 0.15, h, "guardDark")
 	_col(c, 0.0, w, 0.0, d, h)
+
+# --- #789: first-aid cabinet ---------------------------------------------------------------------------------------
+
+# White-enamel wall cabinet with a faded red cross, and a small shelf under it where the finds lie (data/depot6/loot.json:
+# shelf top 1.02 m, 0.22 m deep, low enough that the spawner's look down from 0.3 m above starts under the cabinet). Visual only, no collider. Every face gets worn colours plus chips and rust streaks.
+static func _medkit(c: Dictionary, w: float) -> void:
+	_b(c, 0.0, w, 0.0, 0.13, 1.36, 1.84, "plaster")
+	_b(c, 0.025, w - 0.025, 0.13, 0.142, 1.385, 1.815, "plaster")  # the door, a step proud of the frame
+	var mid := w * 0.5
+	_b(c, mid - 0.03, mid + 0.03, 0.142, 0.149, 1.56, 1.76, "rug")
+	_b(c, mid - 0.1, mid + 0.1, 0.142, 0.15, 1.63, 1.69, "rug")
+	for chip in [[mid - 0.09, 1.665, 0.035, 0.025], [mid - 0.005, 1.56, 0.03, 0.04]]:  # paint flaked off the cross
+		_b(c, chip[0], chip[0] + chip[2], 0.15, 0.156, chip[1], chip[1] + chip[3], "plaster")
+	for u in [0.0, w - 0.07]:  # rust where the enamel chipped at the corners
+		_b(c, u, u + 0.07, 0.13, 0.137, 1.36, 1.382, "rust")
+		_b(c, u, u + 0.018, 0.13, 0.137, 1.82, 1.84, "rust")
+	_b(c, 0.05, 0.068, 0.142, 0.149, 1.39, 1.45, "rust")
+	for y in [1.43, 1.73]:  # hinges and the hasp
+		_b(c, 0.012, 0.035, 0.13, 0.15, y, y + 0.06, "steel")
+	_b(c, w - 0.06, w - 0.035, 0.142, 0.165, 1.58, 1.63, "steel")
+	_b(c, -0.05, w + 0.05, 0.0, 0.22, 1.0, 1.02, "plaster")  # the shelf with a rusty lip, hung from the cabinet on two straps
+	_b(c, -0.05, w + 0.05, 0.22, 0.228, 0.995, 1.022, "rust")
+	for u in [0.0, w - 0.02]:
+		_b(c, u, u + 0.02, 0.0, 0.012, 0.93, 1.36, "steel")
+		_b(c, u, u + 0.02, 0.012, 0.16, 0.98, 1.0, "steel")
