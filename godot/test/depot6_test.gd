@@ -633,7 +633,8 @@ func _test_cobra_lamps() -> void:
 	for sl in spots:
 		var s3: SpotLight3D = sl
 		_check(s3.light_color.is_equal_approx(Pal.SODIUM_LAMP), "cobra light is not sodium orange: %s" % s3.light_color)
-		_check((-s3.global_transform.basis.z).dot(Vector3.DOWN) > 0.99, "cobra light does not point down")
+		# the one lamp with a shadow is tilted towards its wall (#660, lamps.json "tilt"), all others point straight down
+		_check((-s3.global_transform.basis.z).dot(Vector3.DOWN) > (0.8 if s3.shadow_enabled else 0.99), "cobra light does not point down")
 		_check(s3.distance_fade_enabled, "cobra light has no distance fade")
 	# warm-up: out, then pink, then slowly orange
 	var pal: Script = load("res://scripts/palette.gd")

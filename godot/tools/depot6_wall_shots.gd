@@ -15,6 +15,9 @@ const VIEWS := {
 }
 const TORCH := ["wag_8m", "wag_2m", "lok_12m", "lok_8m"]
 const PERF := ["wag_20m", "wag_8m"]
+# Moonlit pieces of the wagon hall gable between its pilasters and pipes, away from the lamp: z from, z to, y from, y to. Printed as
+# picture corners, for measuring how evenly bright the wall is (#660).
+const PATCHES := {"wag_20m": [[32.2, 33.9, 1.0, 8.8], [35.1, 36.3, 1.0, 8.8]], "wag_8m": [[32.2, 33.9, 1.0, 8.8], [35.1, 36.3, 1.0, 8.8], [47.8, 51.8, 1.0, 8.8]]}
 const FRAMES := 200
 
 var _scene: Node3D
@@ -54,9 +57,17 @@ func _run() -> void:
 					_aim(VIEWS[id], torch)
 					for i in 60:
 						await process_frame
+					if id in PATCHES and not torch:
+						_print_patches(id)
 					root.get_texture().get_image().save_png("%s_%s.png" % [out, name])
 	print("DEPOT6 WALL SHOTS OK")
 	quit(0)
+
+func _print_patches(id: String) -> void:
+	var cam := root.get_camera_3d()
+	for q: Array in PATCHES[id]:
+		var c := [Vector2(q[0], q[2]), Vector2(q[1], q[2]), Vector2(q[1], q[3]), Vector2(q[0], q[3])]
+		print("PATCH %s %s" % [id, " ".join(c.map(func(p: Vector2) -> String: var u := cam.unproject_position(Vector3(-88.0, p.y, p.x)); return "%.0f,%.0f" % [u.x, u.y]))])
 
 func _aim(v: Array, torch: bool) -> void:
 	var player := _scene.get_node("Player") as Node3D

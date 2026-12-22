@@ -36,6 +36,8 @@ uniform float streak_amount = 0.8;   // water runs
 uniform float old_soot = 0.75;       // big dark areas anywhere
 uniform float washed = 0.8;          // big pale areas anywhere, and the lime line above the damp
 uniform float ragged = 0.5;          // how much the grain breaks up the edges
+uniform float far_calm = 0.0;         // how much coarser the bricks are read far away (0 = off)
+uniform float far_from = 2.5;         // "far" starts at this many texels per screen pixel (2.5 = about 9 m at 320 lines)
 uniform float stain_m = 11.0;        // size of the stain picture (m), twice
 uniform float stain2_m = 4.3;
 uniform float streak_m = 5.5;
@@ -89,6 +91,10 @@ void fragment() {
 	vec2 dx = dFdx(px);
 	vec2 dy = dFdy(px);
 	float size = max(length(dx), length(dy));                            // texels per screen pixel
+	float calm = 1.0 + far_calm * smoothstep(far_from, far_from * 1.35, size);            // joints thinner than a screen pixel sparkle: far away read a coarser picture
+	size *= calm;
+	dx *= calm;
+	dy *= calm;
 	float cell = exp2(clamp(floor(log2(max(size, 0.001)) + 0.5), 0.0, 5.0));  // hard pixels of the picture's mip level
 	for (int i = 0; i < hole_count; i++) {                               // upright bricks over the openings
 		vec4 h = holes[i];
@@ -132,7 +138,7 @@ void fragment() {
 	float lime = exp(-pow((up - damp_h * (0.75 + s2 * 0.6)) / 0.22, 2.0)) * smoothstep(0.4, 0.7, s2) * washed;
 	pale = max(pale, lime);
 
-	float g = (grain - 0.5) * ragged * 2.0 / sqrt(cell);                 // far away: clean shapes, no pepper
+	float g = (grain - 0.5) * ragged * 2.0 / cell;                 // far away: clean shapes, no pepper
 	int i = 0;
 	if (!flat_face && wet >= dark && wet * 2.0 + g > 0.5) {
 		i = 3 + int(clamp(floor(wet * 2.0 + g + 0.5), 1.0, 2.0));

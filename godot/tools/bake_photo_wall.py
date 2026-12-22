@@ -27,9 +27,10 @@ SEED = 6600
 STATES = ["clean", "soot1", "soot2", "soot3", "damp1", "damp2", "wash1", "wash2"]
 
 
-# Palette colours of the dirty states. The pale greys are only for washed bricks: a plain one between two brick colours went grey.
-RED = [n for n in P.BRICK_COLOURS if n not in ("WHITEWASH_DARK", "SILICATE", "SILICATE_DARK")] + ["OXIDE_RED"]
-PALE = RED + ["SILICATE_DARK", "SILICATE"]
+# No palette colour much lighter than the brick itself: in the dark, single pale pixels between dark ones sparkle like noise from 8 m
+# on. The dull look comes from greys and browns that are as bright as the red next to them.
+COLOURS = [n for n in P.BRICK_COLOURS if n not in ("WHITEWASH_DARK", "SILICATE", "BIRCH_MARK", "TAR", "FELT_BLACK", "NEAR_BLACK")] \
+    + ["OXIDE_RED", "BRICK", "BRICK_RED", "MORTAR_GREY", "GUARD_SKIN_DRIED", "GUARD_SKIN_DRIED_SHADE"]  # the last two: the palette's only dull brown-reds
 
 
 def tnoise(rng, nx, ny):
@@ -86,14 +87,14 @@ def lay(rng, rows):
 
 def states(rng, a, joint, pal):
     m = a.reshape(-1, 3)[joint.reshape(-1) < 1].mean(0)
-    # dull brown-red like the station walls, a bit lighter: here the wear pictures bring the dark
-    base = (0.48 * pal["BRICK_DARK"] + 0.24 * pal["VARNISH"] + 0.28 * pal["CONCRETE_DARK"]) * 1.18
+    # dull brown-red, about as bright as the old depot brick: darker faces sink into the black of the night together with the joints
+    base = 0.58 * pal["BRICK_RED"] + 0.42 * pal["WHITEWASH_DARK"]
     d = a - m
-    g = np.clip(lum(d)[..., None], -0.12, 0.08)                          # no single white bricks
-    a = base + g * 1.35 + (d - g) * 0.45
+    g = np.clip(lum(d)[..., None], -0.08, 0.05)                          # no single white bricks
+    a = base + g * 1.0 + (d - g) * 0.45
     fine, spots = tnoise(rng, 128, 126), tnoise(rng, 64, 63)      # small lumps only: big ones are the shader's job and would repeat
     t = spots * 0.6 + fine * 0.4
-    mortar = np.where((t > 0.86)[..., None], pal["CONCRETE_DARK"], np.where((t < 0.42)[..., None], pal["TAR"], pal["SOOT"] * 1.15))
+    mortar = np.where((t > 0.86)[..., None], pal["RUST"], np.where((t < 0.42)[..., None], pal["CINDER"], pal["MORTAR_DARK"]))
     keep = np.where(tnoise(rng, 102, 126) > 0.85, 0.5, 0.95)
     a = np.where(joint[..., None] > 0, a * (1 - keep[..., None]) + mortar * keep[..., None], a)
     for _ in range(26):                                                   # spalled bricks: a dark hollow with a lit lower lip
@@ -103,14 +104,14 @@ def states(rng, a, joint, pal):
         a[y + FACE - 1, cols] *= 1.25
     up = joint * 0.12 + (spots - 0.5) * 0.25 + (fine - 0.5) * 0.25        # dirt does not lie evenly even at one level
     out = [a]
-    for k in (0.26, 0.50, 0.74):
-        out.append(mix(a, pal["SOOT"] * 0.6 + pal["MUD"] * 0.4, np.clip(k + up * 0.6, 0, 0.9)))
-    for k in (0.36, 0.64):
+    for k in (0.14, 0.28, 0.42):
+        out.append(mix(a, pal["SOOT"] * 0.6 + pal["MUD"] * 0.4, np.clip(k + up * 0.4, 0, 0.9)))
+    for k in (0.22, 0.42):
         s = mix(a * (1 - 0.3 * k), pal["MUD"], np.clip(k + up * 0.6, 0, 0.9))
         out.append(mix(s, pal["MOSS"] * 0.6, joint * (spots > 0.55) * k * 0.8))
-    for k in (0.16, 0.31):                                                # rain has washed lime out of the joints over the faces
-        s = mix(a, pal["CONCRETE_DARK"], joint * k * 1.2)
-        out.append(mix(s, pal["WHITEWASH_DARK"] * 0.5 + pal["CONCRETE_DARK"] * 0.45, np.clip((k + (fine - 0.5) * 0.25 + (spots - 0.5) * 0.12) * (1 - 0.6 * joint), 0, 0.7)))
+    for k in (0.30, 0.55):                                                # rain has washed lime out of the joints over the faces
+        s = mix(a, pal["CONCRETE_DARK"], joint * k)
+        out.append(mix(s, pal["MORTAR_GREY"], np.clip((k + (fine - 0.5) * 0.25 + (spots - 0.5) * 0.12) * (1 - 0.6 * joint), 0, 0.7)))
     return out
 
 
@@ -153,7 +154,7 @@ def main():
     pal = B.read_palette()
     rng = np.random.default_rng(SEED)
     a, joint = lay(rng, P.photo_bricks(root))
-    done = [P.cut(s, pal, PALE if n.startswith("wash") else RED) for n, s in zip(STATES, states(rng, a, joint, pal))]
+    done = [P.cut(s, pal, COLOURS) for s in states(rng, a, joint, pal)]
     px = np.vstack([d[0] for d in done])
     print("  colours:", " ".join(sorted({n for d in done for n in d[1]})))
     allowed = {tuple((v * 255 + 0.5).astype(int)) for v in pal.values()}
@@ -162,7 +163,9 @@ def main():
         Image.fromarray(px[i * H:(i + 1) * H]).save(path)
         got = {tuple(c) for c in np.asarray(Image.open(path)).reshape(-1, 3).tolist()}
         print("wall_brick_%-6s %dx%d  colours %d  outside the palette %d" % (s, W, H, len(got), len(got - allowed)))
-        assert len(got) <= B.MAX_COLOURS and got <= allowed
+        light = lum(np.asarray(Image.open(path), float))
+        print("                   mean brightness: joints %.0f, brick faces %.0f" % (light[joint > 0].mean(), light[joint < 1].mean()))
+        assert len(got) <= B.MAX_COLOURS and got <= allowed and light[joint > 0].mean() < light[joint < 1].mean()
     m = (masks(root) * 255 + 0.5).astype(np.uint8)
     Image.fromarray(m).save(os.path.join(B.OUT, "wall_masks.png"))
     if prev:

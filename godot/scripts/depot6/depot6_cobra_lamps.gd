@@ -42,7 +42,7 @@ static func build(lamps: Dictionary, rects: Array, zone_of: Callable) -> Array:
 		var fk := bool(l.get("flicker", false))
 		var dead := not fk and Depot6HallLamps.hash01(p.x, p.y) < float(lamps["dead"])
 		var zone: Depot6Zone = zone_of.call(String(l["id"]))
-		_lamp(zone, p, out_of(side), float(l["y"]), m, lamps, dead, fk, (l.get("light", {}) as Dictionary).merged(lamps["light"]))
+		_lamp(zone, p, out_of(side), float(l["y"]), m, lamps, dead, fk, (l.get("light", {}) as Dictionary).merged(lamps["light"]).merged({"wall": -out_of(side)}))
 		recs.append({"id": l["id"], "side": side, "x": p.x, "z": p.y, "y": float(l["y"]), "out": out_of(side), "dead": dead, "flicker": fk})
 	return recs
 
@@ -104,6 +104,10 @@ static func make_light(cfg: Dictionary) -> SpotLight3D:
 	var sl := SpotLight3D.new()
 	sl.set_meta("platform_lamp" if cfg.get("platform", false) else "cobra", true)  # the test finds the lights by this (sibling names get renamed); platform lamps (#554) are counted apart
 	sl.rotation_degrees = Vector3(-90, 0, 0)
+	var tilt := deg_to_rad(float(cfg.get("tilt", 0.0)))
+	if tilt > 0.0:  # turned from straight down towards its wall (#660); wall = (x, z) direction to it
+		var w: Vector2 = cfg["wall"]
+		sl.basis = Basis.looking_at(Vector3(w.x * sin(tilt), -cos(tilt), w.y * sin(tilt)), Vector3(w.x, 0, w.y))
 	sl.light_color = Pal.SODIUM_LAMP
 	sl.light_energy = float(cfg["energy"])
 	sl.spot_range = float(cfg["range"])

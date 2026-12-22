@@ -54,7 +54,8 @@ func _run() -> void:
 	_check(lamps.size() == 1, "%d wall lamps with shadows (want 1)" % lamps.size())
 	for l: SpotLight3D in lamps:
 		_check(absf(l.global_position.z - 42.0) < 0.1 and l.global_position.x < -88.0, "the shadowed lamp is not on the wagon hall's west gable")
-		_check(is_equal_approx(l.light_energy, 2.4) and is_equal_approx(l.spot_range, 10.5) and l.shadow_blur == 0.0, "the lamp is not the platform standard")
+		_check(is_equal_approx(l.light_energy, 5.0) and is_equal_approx(l.spot_range, 10.5) and l.shadow_blur == 0.0, "the lamp lost its own numbers (lamps.json light)")
+		_check((-l.global_basis.z).x > 0.4, "the lamp is not tilted towards its wall")
 	map.queue_free()
 	await process_frame
 	print("DEPOT6_WALL_PHOTO OK" if _fails == 0 else "DEPOT6_WALL_PHOTO FAIL: %d" % _fails)

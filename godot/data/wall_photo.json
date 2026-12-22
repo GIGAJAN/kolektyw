@@ -5,6 +5,6 @@
     "soot_share": 0.24, "soot_min": 0.6, "soot_max": 2.6, "soot_strength": 1.0,
     "damp_share": 0.17, "damp_min": 0.5, "damp_max": 1.9, "damp_strength": 1.0,
     "streak_amount": 0.9, "old_soot": 1.0, "washed": 0.8, "ragged": 0.45,
-    "stain_m": 11.0, "stain2_m": 4.3, "streak_m": 5.5
+    "stain_m": 11.0, "stain2_m": 4.3, "streak_m": 5.5, "far_calm": 3.0, "far_from": 2.5
   }
 }
