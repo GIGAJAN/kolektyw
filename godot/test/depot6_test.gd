@@ -435,8 +435,9 @@ func _test_graveyard() -> void:
 		_check(rc.has_point(Vector2(bp[0], bp[1])) and not Depot6GraveyardGrowth._blocked(solids_b, bp[0], bp[1], 0.0), "a bush stands outside the cemetery or inside a wagon or stack at %s" % [bp])
 	var bh: Array = (out["bush_list"] as Array).map(func(b): return float(b[3]))
 	_check(bh.min() < 0.9 and bh.max() > 1.9, "bushes should range from low to tall: %.2f..%.2f m" % [bh.min(), bh.max()])  # sizes in shells.json graveyardGrowth.bushes
-	var mat := Depot6GraveyardGrowth.card_material()
-	_check(mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_DISABLED and mat.albedo_texture != null and mat.albedo_texture.get_width() == 320, "bush cards: need alpha scissor, both sides and the 320 px atlas (3 bush + 2 weed tiles)")
+	var mat := Depot6Trees.material()  # one photo material for all growth (#713)
+	var code := mat.shader.code
+	_check(code.contains("ALPHA_SCISSOR_THRESHOLD") and code.contains("cull_disabled") and (mat.get_shader_parameter("cards") as Texture2D).get_width() == 512, "growth cards: need alpha scissor, both sides and the 512 px sheet of 16 cards")
 	var tr_all: Array = Depot6GraveyardGrowth._tracks()
 	_check(int(out["weeds"]) >= 180, "too few weeds: %d" % out["weeds"])
 	var dry_n := 0
@@ -622,18 +623,33 @@ func _test_cobra_lamps() -> void:
 		for ch in (_builder.zone_nodes[zn] as Node).get_children():
 			nodes += 1 if ch is Depot6LampFlicker else 0
 	_check(nodes >= alive, "cobra: %d flicker nodes for %d alive lamps" % [nodes, alive])
-	# real lights: one shadowless orange spot looking down per working lamp, none on dead ones
+	# real lights: one orange spot looking down per working lamp, none on dead ones; every working lamp casts hard shadows (#693)
 	var spots: Array = []
 	_collect_spots(_builder, spots)
 	var working := recs.size() - dead
 	_check(spots.size() == working, "cobra: %d spot lights for %d working lamps" % [spots.size(), working])
 	_check(spots.size() <= 12, "cobra: %d real lights (want <= 12)" % spots.size())
+	var common: Dictionary = GameData.load_data("depot6/lamps")["light"]
 	for sl in spots:
 		var s3: SpotLight3D = sl
-		_check(not s3.shadow_enabled, "cobra light casts shadows")
 		_check(s3.light_color.is_equal_approx(Pal.SODIUM_LAMP), "cobra light is not sodium orange: %s" % s3.light_color)
-		_check((-s3.global_transform.basis.z).dot(Vector3.DOWN) > 0.99, "cobra light does not point down")
+		_check(s3.shadow_enabled and s3.shadow_blur == 0.0, "cobra light at %s has no hard shadow" % s3.global_position)
+		# all lean towards their own wall by the same angle (lamps.json "tilt")
+		_check(absf(rad_to_deg((-s3.global_transform.basis.z).angle_to(Vector3.DOWN)) - float(common["tilt"])) < 0.5, "cobra light at %s does not lean as lamps.json says" % s3.global_position)
+		_check(is_equal_approx(s3.light_energy, float(common["energy"])) or s3.get_parent() is Depot6LampFlicker, "cobra light at %s has its own strength" % s3.global_position)
+		_check(s3.spot_range >= float(common["minRange"]) and s3.spot_range <= float(common["range"]), "cobra light reaches %.1f m" % s3.spot_range)
 		_check(s3.distance_fade_enabled, "cobra light has no distance fade")
+	# the gatehouse (#693): its wall lamp stands over the doorway and the barrier post, a weak warm bulb with hard shadows burns inside
+	var front := spots.filter(func(s): return Vector2(s.global_position.x - 22.87, s.global_position.z - 36.8).length() < 0.2)
+	_check(front.size() == 1, "no working lamp on the gate side of the gatehouse")
+	for s: SpotLight3D in front:
+		for p in [Vector3(21.0, 0.1, 37.0), Vector3(25.6, 0.6, 37.3)]:
+			var to: Vector3 = p - s.global_position
+			_check(to.length() < s.spot_range and rad_to_deg((-s.global_basis.z).angle_to(to)) < s.spot_angle, "the gatehouse lamp does not reach %s" % p)
+	var bulbs: Array = []
+	_collect_spots(_builder, bulbs, "gatehouse")
+	_check(bulbs.size() == 1 and bulbs[0].shadow_enabled and bulbs[0].shadow_blur == 0.0 and bulbs[0].light_color.is_equal_approx(Pal.TORCH_BULB), "the gatehouse has no warm bulb with hard shadows")
+	_check(bulbs.size() == 1 and bulbs[0].light_energy < float(common["energy"]) * 0.5, "the gatehouse bulb is not weak")
 	# warm-up: out, then pink, then slowly orange
 	var pal: Script = load("res://scripts/palette.gd")
 	var warm: Color = pal.BRICK

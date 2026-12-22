@@ -37,7 +37,7 @@ static func build(zone_of: Callable, cfg: Dictionary) -> void:
 		if signs_left <= 0:
 			break
 		var id := String(c["r"]["id"])
-		if int(per_id.get(id, 0)) >= int(W["sign"]["perId"]):
+		if (W["sign"].get("skipIds", []) as Array).has(id) or int(per_id.get(id, 0)) >= int(W["sign"]["perId"]):
 			continue
 		if _sign(c["zone"], c["r"], c["o"], W["sign"], int(c["k"] * 65536.0)):
 			signs_left -= 1
@@ -98,7 +98,7 @@ static func _hash01(n: int) -> float:
 
 static func _gutter(zone: Depot6Zone, r: Dictionary, G: Dictionary, sv: int, cfg: Dictionary) -> void:
 	var len: float = r["a1"] - r["a0"]
-	if r["h"] < float(G["minH"]) or len < float(G["minLen"]):
+	if r["h"] < float(G["minH"]) or len < float(G["minLen"]) or (G.get("skipIds", []) as Array).has(r["id"]):  # the office has its own cornice and pipes
 		return
 	var h: float = r["h"]
 	var col := "rust" if Depot6Facade.building_roll(String(r["id"]), "gutter") < float(G["rustShare"]) else "fence"  # one per building

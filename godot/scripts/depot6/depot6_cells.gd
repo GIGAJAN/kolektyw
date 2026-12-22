@@ -127,6 +127,7 @@ func finish(parent: Node3D) -> void:
 		var node := (c["zone"] as Depot6Zone).finish(parent, 0.0, 0.0)
 		node.visible = false
 		c["interior"] = node
+	Depot6WarehouseWalls.dress(parent)  # photo brick on the finished goods shed (#714); here because the walls' table is complete now
 
 func is_on(c: Dictionary, px: float, pz: float) -> bool:
 	if (c["rect"] as Rect2).has_point(Vector2(px, pz)):

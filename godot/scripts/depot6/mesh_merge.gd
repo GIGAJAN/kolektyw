@@ -30,9 +30,9 @@ static func material(colour: String) -> Material:
 		return _materials[colour]
 	if colour.begins_with("ground:"):  # flat ground outside the halls: ground_wear shader + ground map (#559)
 		return Depot6GroundMap.material()
-	if colour.begins_with("roof:"):  # tar paper / rusty sheet roofs: procedural roof_wear shader (#553)
+	if colour.begins_with("roof:"):  # tar paper / rusty sheet roofs: roof_wear shader, photo pictures (#553, #714)
 		return Depot6Roofs.material(colour.trim_prefix("roof:"))
-	if colour.begins_with("shed:"):  # sheet-metal garage walls, fence panels and posts: shed_wear shader (#555)
+	if colour.begins_with("shed:"):  # sheet-metal garage walls, fence panels and posts: shed_photo and fence_photo shaders (#555)
 		return Depot6Sheds.material(colour.trim_prefix("shed:"))
 	if colour.begins_with("layer:"):  # wear-layer shader material (#481): calm base + dirt by position, one shared material per name
 		var lname := colour.trim_prefix("layer:")
@@ -64,6 +64,8 @@ static func material(colour: String) -> Material:
 		return jm
 	if colour.begins_with("photo:"):  # station platform from our own photos (#648): one picture over the whole platform
 		return StationPhoto.material(StationPhoto.DEPOT6_PLATFORM)
+	if colour.begins_with(WallPhoto.PREFIX):  # hall wall from our own photos, one material per wall (#660)
+		return WallPhoto.material(colour)
 	if colour.begins_with("roll:"):  # rolling stock (#562): the same look as its js: material, plus the rolling_wear shader
 		var rm := _rolling_material(colour.trim_prefix("roll:"))
 		_materials[colour] = rm
@@ -193,7 +195,7 @@ func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 	var b: Dictionary = _b.get(key, {})
 	if b.is_empty():
 		b = { "colour": colour, "v": PackedVector3Array(), "n": PackedVector3Array(), "lo": Vector3(1e9, 1e9, 1e9), "hi": Vector3(-1e9, -1e9, -1e9) }
-		if colour in WALL_MATERIALS:  # wall shader reads UV2 = (wall top, building seed), see shaders/wall_wear.gdshader
+		if colour in WALL_MATERIALS or colour == WallPhoto.SHARED:  # wall shader reads UV2 = (wall top, building seed), see shaders/wall_wear.gdshader
 			b["uv2"] = PackedVector2Array()
 		if colour.begins_with("roof:") or colour.begins_with("shed:"):  # roof / shed shaders read the rect in CUSTOM0 and the slope heights in UV2
 			b["rd"] = PackedFloat32Array()
@@ -250,6 +252,17 @@ func tri(p: Vector3, q: Vector3, r: Vector3, n: Vector3, colour: String) -> void
 	_piece_top = maxf(p.y, maxf(q.y, r.y))
 	_grow(b, Vector3(minf(p.x, minf(q.x, r.x)), minf(p.y, minf(q.y, r.y)), minf(p.z, minf(q.z, r.z))), Vector3(maxf(p.x, maxf(q.x, r.x)), maxf(p.y, maxf(q.y, r.y)), maxf(p.z, maxf(q.z, r.z))))
 	_tri(b, p, q, r, n)
+
+# One flat rectangle, corners in order (wall skins, #691). All of it goes into one chunk.
+func quad(p: Vector3, q: Vector3, r: Vector3, s: Vector3, n: Vector3, colour: String) -> void:
+	var c := (p + r) * 0.5
+	var b := _bucket(colour, c.x, c.z)
+	var lo := p.min(q).min(r).min(s)
+	var hi := p.max(q).max(r).max(s)
+	_piece_top = hi.y
+	_grow(b, lo, hi)
+	_tri(b, p, q, r, n)
+	_tri(b, p, r, s, n)
 
 func _grow(b: Dictionary, lo: Vector3, hi: Vector3) -> void:
 	var l: Vector3 = b["lo"]

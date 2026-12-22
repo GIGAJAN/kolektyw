@@ -4,11 +4,11 @@ class_name Depot6Roofs
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
-const COLORS := {"c_base": "", "c_moss": "MOSS", "c_moss_light": "MOSS_LIGHT", "c_paint": "PAINT_GREEN_FADED", "c_oxide": "OXIDE_RED", "c_dust": "FENCE_GREY"}
+const PHOTOS := ["roof_tar", "rolling_rust", "rolling_steel", "rolling_green", "rolling_red"]  # four states each, the order in shaders/roof_wear.gdshader (#714)
 
 static var _mats := {}  # "tar" / "rust" -> shared ShaderMaterial (#553)
 
-# Tar paper and rusty sheet roofs use the procedural roof shader (no tile texture); any other colour is left alone.
+# Tar paper and rusty sheet roofs use the roof shader: photo pictures laid out by its maths (#714); any other colour is left alone.
 static func key(zone: Depot6Zone, color: String) -> String:
 	var p := zone.palette_name(color)
 	return "roof:tar" if p == "TAR" else ("roof:rust" if p == "RUST" else p)
@@ -22,9 +22,7 @@ static func material(kind: String) -> ShaderMaterial:
 	if not _mats.has(kind):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://shaders/roof_wear.gdshader") as Shader
-		var pal: Dictionary = (Palette.new().get_script() as GDScript).get_script_constant_map()
-		for k in COLORS:
-			m.set_shader_parameter(k, pal["TAR" if kind == "tar" else "RUST"] if k == "c_base" else pal[COLORS[k]])
+		m.set_shader_parameter("pics", Depot6Sheds.quarters(PHOTOS))
 		var d: Dictionary = GameData.load_data("depot6/roofs")
 		for k in d["shader"]:
 			if not String(k).begins_with("_"):
@@ -138,6 +136,7 @@ static func group_roofs(items: Array, zone_of: Callable, cfg: Dictionary) -> Arr
 					var tt := teeth(r["z1"] - r["z0"], cfg, pw)
 					for zw in m["cuts"]:
 						partition_fill(zone, r, float(zw), tt, cfg)
+					Depot6HallSkin.shell(zone, r, float(tt["pitch"]))  # photo surfaces on the inside of the wagon hall (#698)
 				"gable": _gable(zone, r, color, cfg)
 				_:
 					aim(zone, r["x0"], r["z0"], r["x1"], r["z1"], r["h"], r["h"] + float(cfg["roofFlatT"]))

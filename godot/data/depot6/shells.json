@@ -121,9 +121,9 @@
   "wallDetails": {
     "_comment": "Stage B of #477 (depot6_wall_details.gd): gutters + downpipes, sliding gate leaves, signs (Label3D), cables and junk at the wall feet. Heights in m, 'out' = distance off the wall face. Foundry draws its own.",
     "skipIds": ["odlewnia"],
-    "gutter": { "minH": 3.5, "minLen": 8, "y0": 0.58, "y1": 0.32, "out": 0.3, "pipeEvery": 13, "pipeW": 0.14, "pipeOut": 0.24, "footOut": 0.5, "rustShare": 0.3 },
+    "gutter": { "skipIds": ["biuro"], "minH": 3.5, "minLen": 8, "y0": 0.58, "y1": 0.32, "out": 0.3, "pipeEvery": 13, "pipeW": 0.14, "pipeOut": 0.24, "footOut": 0.5, "rustShare": 0.3 },
     "gate": { "minTop": 4, "needH": 1.0, "share": 0.55, "maxW": 3.2, "twoMinW": 4.5, "twoShare": 0.5, "rustShare": 0.5, "color": {}, "out0": 0.14, "out1": 0.26 },
-    "sign": { "max": 12, "perId": 2, "w": 1.0, "h": 0.5, "doorY": 1.5, "gateY": 2.3, "fontSize": 40, "pixel": 0.0028,
+    "sign": { "skipIds": ["biuro"], "max": 12, "perId": 2, "w": 1.0, "h": 0.5, "doorY": 1.5, "gateY": 2.3, "fontSize": 40, "pixel": 0.0028,
       "doorTexts": ["WSTĘP\nWZBRONIONY", "MAGAZYN\nMAT.", "TYLKO DLA\nPRACOWNIKÓW", "ZAMYKAĆ\nDRZWI"],
       "gateTexts": ["UWAGA!\nSUWNICA", "HALA NR 2", "HALA NR 3", "UWAGA!\nPOCIĄGI"] },
     "cable": { "share": 0.4, "minH": 3.5, "minLen": 6, "y": 2.9, "boxY": 1.7, "spanMin": 4, "spanMax": 9 },
@@ -153,7 +153,7 @@
       "S": [-90.95, -87.85, -84.6, -81.5, -78.3, -75.2, -72.05, -68.95],
       "N": [{"x": -88.4, "floors": [1, 2]}, -82.95, -80.35, -77.3, -74.7, -71.55, -68.95],
       "W": [{"x": 146.8, "floors": [1, 2]}], "E": [{"x": 146.8, "floors": [1, 2]}],
-      "style": {"paneW": 0.53, "paneH": 0.75, "barW": 0.05, "frameColor": "plaster", "sashShare": 0, "brokenShare": 0.03, "paintShare": 0.03, "boardWindowShare": 0.12, "boardMin": 1, "boardMax": 2, "glassAlpha": 0.6, "glassAlphaLow": 0.75}}
+      "style": {"lintelOut": 0, "paneW": 0.53, "paneH": 0.75, "barW": 0.05, "frameColor": "plaster", "sashShare": 0, "brokenShare": 0.03, "paintShare": 0.03, "boardWindowShare": 0.12, "boardMin": 1, "boardMax": 2, "glassAlpha": 0.6, "glassAlphaLow": 0.75}}
   },
 
   "patchColor": { "wegiel": "coal", "bund": "dirt" },
@@ -178,11 +178,11 @@
     "magazyn": { "model": "res://places/depot6_old/warehouse", "rot": -90, "fitPart": 0 },
     "_comment2": "#554: the JS station area as models, NOT stretched ('at' = where the JS depot 2 had the model's centre; the plan rectangles are the same as depot 2's). dworzec = station building + wing in one model (skrzydlo has no model of its own). photoBrick (#648) = its brick comes from our own photos (scripts/station_photo.gd); the value is the spot the pictures were drawn for.",
     "dworzec": { "model": "res://places/depot6_old/station", "at": [0, -11.5], "photoBrick": [0, -11.5] },
-    "nastawnia": { "model": "res://places/depot6_old/signalBox", "at": [-87, -11] },
-    "wieza": { "model": "res://places/depot6_old/waterTower", "at": [-50, -17] },
+    "nastawnia": { "model": "res://places/depot6_old/signalBox", "at": [-87, -11], "photoWall": "flat", "photoLook": "signalBox" },
+    "wieza": { "model": "res://places/depot6_old/waterTower", "at": [-50, -17], "photoWall": "round" },
     "budka": { "model": "res://places/depot6_old/guardHut", "at": [36, -10] },
     "_comment3": "#558: the wagon graveyard (wagons, loco skeleton, wheelset and sleeper stacks with colliders, JS bushes and weeds; no garages) has no buildings.json item: an 'at' model on its own, same depot 2 coordinates as depot2.json GRAVEYARD.",
-    "graveyard": { "model": "res://places/depot6_old/graveyard", "at": [75, 100] }
+    "graveyard": { "model": "res://places/depot6_old/graveyard", "photoLook": "graveyard", "at": [75, 100] }
   },
 
   "zones": {
@@ -291,7 +291,7 @@
   },
 
   "graveyardGrowth": {
-    "_comment": "Tall grass and bushes over the cemetery area (#558, depot6_graveyard_growth.gd), one mesh per cell, no colliders, no shadows needed. The area rect comes from areas.json (kind cemetery). tufts: count tried, h = height range, dry = share of straw-coloured tufts, railHalf/railScale/railChance = between the rails the grass is lower (scale) and sparser (chance). Nothing grows inside a wagon (halfLen, halfW), the loco, a wheelset or sleeper stack, plus the margin. bushes (#558, PS1 cards from materials/foliage/bush_atlas.png, data/foliage_cards.json): count (the 46 JS blobs left the glb, 90 were here), card width and height ranges in m, tiles = atlas tiles, lean = top shift as a share of the height, sink = how far the foot is below the ground, capChance = share with a tilted card on top, margin from solids, trackClear from a track centre line.",
+    "_comment": "Tall grass and bushes over the cemetery area (#558, depot6_graveyard_growth.gd), one mesh per cell, no colliders, no shadows needed. The area rect comes from areas.json (kind cemetery). tufts: count tried, h = height range, dry = share of straw-coloured tufts, railHalf/railScale/railChance = between the rails the grass is lower (scale) and sparser (chance). Nothing grows inside a wagon (halfLen, halfW), the loco, a wheelset or sleeper stack, plus the margin. bushes (#558, cards cut out of photos, textures/photo/growth_cards.png, tools/bake_photo_old.py, since #713; tiles / atlasTiles belong to the older atlas): count (the 46 JS blobs left the glb, 90 were here), card width and height ranges in m, tiles = atlas tiles, lean = top shift as a share of the height, sink = how far the foot is below the ground, capChance = share with a tilted card on top, margin from solids, trackClear from a track centre line.",
     "seed": 558, "cell": 20.0,
     "tufts": {"count": 1500, "h": [0.6, 1.2], "dry": 0.35, "blades": [3, 5], "margin": 0.35, "railHalf": 1.0, "railScale": 0.5, "railChance": 0.4},
     "wagon": {"halfLen": 6.0, "halfW": 1.7},

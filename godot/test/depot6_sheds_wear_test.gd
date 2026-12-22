@@ -1,4 +1,4 @@
-# Depot 6 garages and fences (#555): sheet-metal garage walls and concrete fences use the shed shader (no tile textures);
+# Depot 6 garages and fences (#555): sheet-metal garage walls and concrete fences use the photo shaders (#692, #714);
 # the generic RUST / FENCE_GREY / CONCRETE things (gutters, barrels, wagons) keep their old materials.
 #   godot --headless --path godot -s res://test/depot6_sheds_wear_test.gd
 # Prints "DEPOT6_SHEDS_WEAR OK" (exit 0) or "DEPOT6_SHEDS_WEAR FAIL: <reason>" (exit 1).
@@ -11,7 +11,7 @@ func _check(ok: bool, why: String) -> void:
 		_fails.append(why)
 
 func _is_shed(m: Material) -> bool:
-	return m is ShaderMaterial and (m as ShaderMaterial).shader.resource_path.ends_with("shed_wear.gdshader")
+	return m is ShaderMaterial and (m as ShaderMaterial).shader.resource_path.ends_with("shed_photo.gdshader")
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
@@ -33,19 +33,24 @@ func _run() -> void:
 	var generic_rust := 0
 	for mi in all:
 		var m: Material = (mi as MeshInstance3D).mesh.surface_get_material(0)
-		if m is ShaderMaterial and (m as ShaderMaterial).shader.resource_path.ends_with("shed_wear.gdshader"):
-			var k := "sheet" if (m as ShaderMaterial).get_shader_parameter("kind") == 0.0 else ("post" if (m as ShaderMaterial).get_shader_parameter("c_base") == Palette.CONCRETE else "fence")
+		if m is ShaderMaterial and (m as ShaderMaterial).shader.resource_path.ends_with("shed_photo.gdshader"):
+			var k := "sheet"
 			tris[k] = int(tris.get(k, 0)) + int(mi.get_meta("tris", 0))
+		elif m is ShaderMaterial and (m as ShaderMaterial).shader.resource_path.ends_with("fence_photo.gdshader"):  # concrete from photos (#692)
+			var pk := "post" if (m as ShaderMaterial).get_shader_parameter("post") else "fence"
+			tris[pk] = int(tris.get(pk, 0)) + int(mi.get_meta("tris", 0))
 		elif m == Depot6Merge.material("js:js_rust"):
 			generic_rust += 1
 	for k in ["sheet", "fence", "post"]:
-		_check(tris.has(k), "no %s mesh uses the shed shader: %s" % [k, tris.keys()])
+		_check(tris.has(k), "no %s mesh uses its wear shader: %s" % [k, tris.keys()])
 		var sm := Depot6Sheds.material(k)
-		for prm in sm.shader.get_shader_uniform_list():  # no sampler at all: nothing to tile
-			_check(prm["type"] != TYPE_OBJECT, "shed shader has a texture input: %s" % prm["name"])
+		for prm in sm.shader.get_shader_uniform_list():  # only the photo pictures and masks (#692, #714)
+			_check(prm["type"] != TYPE_OBJECT or String(prm["name"]) in ["pics", "masks"], "%s has a texture input: %s" % [k, prm["name"]])
 	_check(Depot6Sheds.material("sheet") == Depot6Sheds.material("sheet"), "one shared material per kind")
-	_check(Depot6Sheds.material("sheet").get_shader_parameter("c_base") == Palette.RUST, "sheet base colour")
-	_check(Depot6Sheds.material("fence").get_shader_parameter("c_base") == Palette.FENCE_GREY, "fence base colour")
+	var sheets := Depot6Sheds.material("sheet").get_shader_parameter("pics") as Texture2DArray
+	_check(sheets != null and sheets.get_layers() == Depot6Sheds.PHOTOS.size() * 4 and sheets.has_mipmaps(), "four states of every sheet and board picture")
+	var states := Depot6Sheds.material("fence").get_shader_parameter("pics") as Texture2DArray
+	_check(states != null and states.get_layers() == Depot6Sheds.FENCE_STATES.size() and states.has_mipmaps(), "one fence picture per state")
 	# Since #588 js_rust / the fence tile are surface_wear ShaderMaterials; what matters is that they are not the shed shader.
 	_check(not _is_shed(Depot6Merge.material("js:js_rust")), "generic RUST must not get the shed shader")
 	_check(not _is_shed(Depot6Merge.material("FENCE_GREY")), "generic FENCE_GREY must not get the shed shader")
