@@ -2,8 +2,14 @@
   "MENU": {
     "title": "ZŁOMIARZ",
     "subtitle": "Winda kosmiczna ze złomu",
-    "scrap": {"fontSize": 24, "pad": 22, "nudge": 12, "angle": 2.2, "indent": [0, 38], "extraWidth": [0, 90], "height": [46, 58], "minWidth": 170},
-    "vignette": {"center": 0.35, "mid": 0.8, "edge": 0.97, "midAt": 0.6},
+    "wristwatch": {
+      "raiseSeconds": 0.45, "lowerSeconds": 0.25,
+      "arm": {"at": [-0.005, 0.052, -0.215], "turn": [6, 16, 9]},
+      "lowered": {"at": [-0.12, -0.34, 0.03], "turn": [-25, 0, -30]},
+      "sleeve": {"from": -0.043},
+      "light": {"at": [0.13, -0.05, 0.05], "angle": 24, "energy": 0.5},
+      "page": {"at": [-0.078, 0.034, -0.245], "turn": [0, 0, -2.5], "size": [0.16, 0.13], "margin": 0.027, "firstLine": 0.0415, "step": 0.0157, "lightOnWatch": 0.45}
+    },
     "backdropYaw": 0,
     "buttons": {
       "newGame": "Nowa gra",
@@ -21,7 +27,7 @@
       "hangBack": "Nie, odwieś klucz"
     },
     "texts": {
-      "pause": "PAUZA",
+      "worldRuns": "Czas leci dalej",
       "settings": "USTAWIENIA",
       "keys": "KLAWISZOLOGIA",
       "reset": "Przywróć domyślne",

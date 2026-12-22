@@ -1,17 +1,18 @@
 # Title screen, pause menu and settings (our own, PS1 mood; look rules: docs/MOODBOARD.md "Menus").
-# Autoload "Menu". Built in code from Palette colours and data/menu.json. On purpose it looks hand-made and ragged:
-# pinned-up scraps (menu_scrap.gd), torn sheets (menu_sheet.gd), a stencilled title (all drawn by menu_art.gd).
-# Text stays sharp (layer 50 is above the retro pass, which only pixelates the 3D picture behind).
+# Autoload "Menu". Built in code from Palette colours and data/menu.json.
 # The title screen itself is a place, not a list: a night stairwell whose things are the options (title_stairwell.gd, #655);
 # the settings are inside its fuse cabinet (#671, #672), the credits on its notice board, "new game?" is asked with the cellar key
-# (#673), friends are at its mailboxes (#674). Esc during play opens the pause menu, on top of the live place, with the game paused.
+# (#673), friends are at its mailboxes (#674). Esc during play (#675): the character raises a wristwatch in the live place
+# (wristwatch.gd), the options are on a page tucked under its strap (pause_note.gd). Alone, the game stands still; with friends
+# (Net.online) it goes on and only our own keys are held (pause_hold.gd).
 extends CanvasLayer
 
 const GameData := preload("res://scripts/game_data.gd")
-const MenuArt := preload("res://scripts/menu_art.gd")
-const MenuScrap := preload("res://scripts/menu_scrap.gd")
 const MenuKeys := preload("res://scripts/menu_keys.gd")
 const TitleStairwell := preload("res://scripts/title_stairwell.gd")
+const Wristwatch := preload("res://scripts/wristwatch.gd")
+const PauseNote := preload("res://scripts/pause_note.gd")
+const PauseHold := preload("res://scripts/pause_hold.gd")
 const NetLobby := preload("res://scripts/net_lobby.gd")
 const ControlsScript := preload("res://scripts/controls.gd")
 const SETTINGS_PATH := "user://settings.json"
@@ -19,15 +20,15 @@ const SETTINGS_PATH := "user://settings.json"
 var _cfg: Dictionary
 var _set_cfg: Dictionary
 var _root: Control
-var _box: VBoxContainer
+var _box: Control     # what stands on the screen now, over the picture
 var _mode := ""  # "", "title", "pause"
 var _settings := {}
-var _font: Font      # handwriting (marker)
-var _stencil: Font   # stencilled plate words
+var _font: Font      # handwriting (marker), still used by net_raid.gd
 var _lobby: RefCounted  # net_lobby.gd: what stands on the mailboxes, made on first use
 var _stair: Control  # the title's stairwell (#655), only in title mode
 var _keys: RefCounted  # menu_keys.gd: the list of keys inside the cabinet's door, while you read it
-var _n := 0          # how many scraps are on this screen (picks the kind of scrap)
+var _watch: Node3D   # the raised forearm, only during a pause
+var _hold: Node      # keeps our own keys away from a world that goes on
 
 func _ready() -> void:
 	layer = 50
@@ -35,20 +36,16 @@ func _ready() -> void:
 	var d := GameData.load_data("menu")
 	_cfg = d["MENU"] as Dictionary
 	_set_cfg = d["SETTINGS"] as Dictionary
-	# System fonts only (nothing shipped, no licence): handwriting and a heavy plate font, with plain fallbacks.
+	# System fonts only (nothing shipped, no licence): handwriting, with plain fallbacks.
 	var hand := SystemFont.new()
 	hand.font_names = PackedStringArray(["Segoe Print", "Ink Free", "Bradley Hand", "Marker Felt", "Comic Sans MS", "sans-serif"])
 	hand.font_weight = 700
 	_font = hand
-	var st := SystemFont.new()
-	st.font_names = PackedStringArray(["Impact", "Arial Black", "Haettenschweiler", "sans-serif"])
-	var sv := FontVariation.new()
-	sv.base_font = st
-	sv.spacing_glyph = 3
-	_stencil = sv
 	_load_settings()
 	ControlsScript.register(_settings["keys"] as Dictionary)  # all game keys live in the InputMap
 	_apply_settings()
+	_hold = PauseHold.new()
+	add_child(_hold)
 	if DisplayServer.get_name() == "headless":
 		return  # smoke tests play straight away
 	# Wait until Places has put the saved place on screen, then show the title over it.
@@ -105,18 +102,57 @@ func _apply_settings() -> void:
 
 func open_title() -> void:
 	_mode = "title"
-	_show_root(true)
+	_drop_watch()
+	_hold.let_go()
+	get_tree().paused = true
+	_show_root()
+	_make_stair()
 	_home()
 
 func open_pause() -> void:
 	_mode = "pause"
-	_show_root(false)
+	_drop_watch()
+	_show_root()
+	var net := get_node("/root/Net")
+	if not net.room_changed.is_connected(_stop_world):
+		net.room_changed.connect(_stop_world)
+	_stop_world()
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	_watch = Wristwatch.new()
+	_watch.setup(_cfg["wristwatch"])
+	_watch.wear(player, _root)
+	_watch.tree_exiting.connect(_on_watch_lost.bind(_watch))
+	_watch.raise(DisplayServer.get_name() == "headless")
 	_home()
 
-func _show_root(title: bool) -> void:
+# Alone: everything waits. With friends: nobody waits, but our own keys do nothing until the arm is down. Also when the room
+# opens or closes during the pause.
+func _stop_world() -> void:
+	if _mode != "pause":
+		return
+	var alone: bool = not get_node("/root/Net").online
+	get_tree().paused = alone
+	if alone:
+		_hold.let_go()
+	else:
+		_hold.take(get_tree().get_first_node_in_group("player"))
+
+func _drop_watch() -> void:
+	if is_instance_valid(_watch) and not _watch.is_queued_for_deletion():
+		var w := _watch
+		_watch = null
+		w.queue_free()
+	_watch = null
+
+# The place changed under a pause with friends (caught, or the raid ended): the arm went with the old player, so the pause ends.
+func _on_watch_lost(w: Node3D) -> void:
+	if w == _watch and _mode == "pause":
+		_watch = null
+		(func() -> void: if is_inside_tree() and _mode == "pause" and _watch == null: _close()).call_deferred()
+
+func _show_root() -> void:
 	if _root != null:
 		_root.queue_free()
-	get_tree().paused = true
 	get_tree().call_group("center_dot", "hide")  # no aiming dot over the menu
 	get_tree().call_group("debug_hud", "hide")  # the debug line "WINDA, etap..." must not show over the menu
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -124,70 +160,26 @@ func _show_root(title: bool) -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
 	_stair = null
-	if title:
-		_make_stair()
-	else:
-		_pause_shade()
-	var margin := MarginContainer.new()  # pinned to the left like a notice on a wall, not centred
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 92)
-	margin.add_theme_constant_override("margin_top", 40)
-	margin.add_theme_constant_override("margin_right", 40)
-	margin.add_theme_constant_override("margin_bottom", 30)
-	_root.add_child(margin)
-	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 0)
-	margin.add_child(_box)
+	_box = Control.new()
+	_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_box)
 
 func _make_stair() -> void:
 	_stair = TitleStairwell.new()
 	_stair.setup(_cfg["stairwell"], (_cfg["buttons"] as Dictionary).duplicate(), _title_off(), GameData.load_data("credits")["CREDITS"])
 	_stair.picked.connect(_on_thing)
 	_root.add_child(_stair)
-
-# Pause: a dark vignette over the game.
-func _pause_shade() -> void:
-	var v: Dictionary = _cfg["vignette"]
-	var grad := Gradient.new()
-	var dark := Palette.FOG_CELLAR.darkened(0.6)
-	grad.offsets = PackedFloat32Array([0.0, float(v["midAt"]), 1.0])
-	grad.colors = PackedColorArray([_a(dark, float(v["center"])), _a(dark, float(v["mid"])), _a(dark, float(v["edge"]))])
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill = GradientTexture2D.FILL_RADIAL
-	gt.fill_from = Vector2(0.62, 0.5)  # the clear spot sits right of centre: the notes hang on the dark left
-	gt.fill_to = Vector2(1.12, 0.5)
-	gt.width = 256
-	gt.height = 256
-	var vig := TextureRect.new()
-	vig.texture = gt
-	vig.stretch_mode = TextureRect.STRETCH_SCALE
-	vig.set_anchors_preset(Control.PRESET_FULL_RECT)
-	vig.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root.add_child(vig)
-	var wall := Gradient.new()  # extra shade behind the notes so the text reads on any place
-	wall.offsets = PackedFloat32Array([0.0, 1.0])
-	wall.colors = PackedColorArray([_a(dark, 0.62), _a(dark, 0.0)])
-	var wt := GradientTexture2D.new()
-	wt.gradient = wall
-	wt.fill_from = Vector2(0.0, 0.5)
-	wt.fill_to = Vector2(0.62, 0.5)
-	wt.width = 128
-	wt.height = 8
-	var shade := TextureRect.new()
-	shade.texture = wt
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(shade)
-	var dim := ColorRect.new()  # the game behind is dimmed a bit more
-	dim.color = _a(Palette.FOG_CELLAR, 0.45)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(dim)
+	_root.move_child(_stair, _box.get_index())  # under whatever else is on the screen
 
 func _close() -> void:
 	_mode = ""
+	if _watch != null:  # the arm goes down by itself while you already walk
+		if _watch.get_parent() is Camera3D and not _root.is_ancestor_of(_watch):
+			_watch.lowered.connect(_watch.queue_free)
+			_watch.lower()
+		_watch = null
+	_hold.let_go()
 	if _root != null:
 		_root.queue_free()
 		_root = null
@@ -197,9 +189,6 @@ func _close() -> void:
 	get_tree().call_group("center_dot", "refresh")
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # the game wants the mouse back
-
-func _a(c: Color, a: float) -> Color:
-	return Color(c.r, c.g, c.b, a)
 
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not (event as InputEventKey).pressed or (event as InputEventKey).echo:
@@ -231,23 +220,11 @@ func _clear() -> void:
 	_in_sub = false
 	_under = false
 	_keys = null
-	_n = 0
 	if _stair != null:
 		_stair.set_active(false)
 	for c in _box.get_children():
 		c.queue_free()
 		_box.remove_child(c)
-
-# Everything hangs from the left edge, only as wide as it needs to be.
-func _add(c: Control) -> Control:
-	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_box.add_child(c)
-	return c
-
-func _gap(h: float) -> void:
-	var g := Control.new()
-	g.custom_minimum_size = Vector2(0, h)
-	_box.add_child(g)
 
 func _home() -> void:
 	_clear()
@@ -259,16 +236,18 @@ func _home() -> void:
 	if _stair != null:  # the settings opened the stairwell over the paused game
 		_stair.queue_free()
 		_stair = null
-	_gap(70)
-	_note(String(_cfg["texts"]["pause"]), 34, "tape", -2.5, 6, 31)
-	_gap(14)
-	var first := _button(_cfg["buttons"]["resume"], _close, true)
-	_button(_cfg["buttons"]["settings"], _settings_screen, false)
-	_button(_cfg["buttons"]["keys"], _keys_screen, false)
-	_button(_cfg["buttons"]["toMenu"], func():
-		get_node("/root/GameState").save_game()
-		open_title(), false)
-	first.grab_focus()
+	var gs := get_node("/root/GameState")
+	var note := PauseNote.new()
+	var b: Dictionary = _cfg["buttons"]
+	note.setup(_watch, _cfg["wristwatch"]["page"], [
+		{"id": "resume", "text": b["resume"], "call": _close},
+		{"id": "settings", "text": b["settings"], "call": _settings_screen},
+		{"id": "keys", "text": b["keys"], "call": _keys_screen},
+		{"id": "toMenu", "text": b["toMenu"], "call": func() -> void:
+			gs.save_game()
+			open_title()},
+	], func() -> float: return float(gs.state["minutes"]), func() -> bool: return not get_tree().paused, _cfg["texts"]["worldRuns"])
+	_box.add_child(note)
 
 # Things in the stairwell that can't be used now, and why (shown under the thing's name).
 func _title_off() -> Dictionary:
@@ -293,41 +272,6 @@ func _on_thing(id: String) -> void:
 		"credits": _credits_screen()
 		"quit": get_tree().quit()
 		_: if _lobby != null: _lobby.act(id)
-
-# A piece of text on its own scrap (tape strip, paper...), tilted by `deg`, hung `indent` px from the left.
-func _note(text: String, size: int, kind: String, deg: float, indent: float, rnd_seed: int, font: Font = null, ink: Color = Palette.PANEL_DARK) -> Control:
-	var f: Font = font if font != null else _font
-	var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var art := MenuArt.scrap(kind, int(tw) + 44, size + 24, rnd_seed)
-	var tex: ImageTexture = art["tex"]
-	var holder := Control.new()
-	holder.custom_minimum_size = tex.get_size() + Vector2(indent + 10.0, 14.0)
-	var tr := TextureRect.new()
-	tr.texture = tex
-	tr.position = Vector2(indent, 7)
-	tr.size = tex.get_size()
-	tr.pivot_offset = tex.get_size() * 0.5
-	tr.rotation = deg_to_rad(deg)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(tr)
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_override("font", f)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", ink)
-	l.size = tex.get_size()
-	l.position = Vector2.ZERO
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.add_child(l)
-	var wear := TextureRect.new()
-	wear.texture = art["wear"]
-	wear.size = tex.get_size()
-	wear.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.add_child(wear)
-	_add(holder)
-	return holder
 
 # "Gra ze znajomymi" (#546): at the mailboxes (net_lobby.gd). From a pause you would stand in front of them at once.
 func _friends_screen() -> void:
@@ -390,7 +334,6 @@ func _to_cabinet(part: bool) -> bool:
 	_under = part and inside
 	if fresh:
 		_make_stair()
-		_root.move_child(_stair, _box.get_parent().get_index())  # under the box of the pause
 	return fresh
 
 func _set_setting(key: String, v: Variant) -> void:
@@ -403,20 +346,3 @@ func _credits_screen() -> void:
 	_clear()
 	_in_sub = true
 	_stair.open_board(_cfg["buttons"]["back"])
-
-# ---- widgets ----
-
-# A menu entry as a scrap. The main action is a rusty plate with stencilled letters; the rest rotate through
-# paper, cardboard and tape, so no two neighbours match.
-func _button(text: String, cb: Callable, primary: bool) -> Button:
-	var kinds := ["paper", "card", "tape"]
-	var kind: String = "plate" if primary else kinds[_n % 3]
-	_n += 1
-	var b := MenuScrap.new()
-	var plate := kind == "plate"
-	var label := text.to_upper() if plate else text
-	var f: Font = _stencil if plate else _font
-	b.setup(label, _cfg["scrap"], kind, absi(text.hash()), f, Palette.TEXT_PAPER.lerp(Palette.PAPER, 0.3) if plate else Palette.PANEL_DARK)
-	b.pressed.connect(cb)
-	_add(b)
-	return b
