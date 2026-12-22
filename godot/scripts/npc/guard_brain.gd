@@ -8,6 +8,8 @@
 #   check       walks to the place he heard something, looks around for `checkLookSeconds`; sees you -> chase; nothing -> return.
 #               Also entered by hear_point(): a noise that is not the player (a thrown stone, #323) heard by his ear maths.
 #   chase       runs at you (his run speed), re-aims every `chaseRepath`. Within `catchDistance` with a clear line -> CAUGHT.
+#               `releaseDogAfter` seconds with you in sight without a break -> he lets his dog go (#769, DogBrain.let_go);
+#               he calls it back when he goes back to his beat (return), and a catch calls it back through grant_peace.
 #               No sight of you for `giveUpTime`, or `chaseMaxTime` of running -> search.
 #   search      walks to where he saw you last and looks around (body swings `searchPan`) until `memoryTime` since he lost you.
 #   return      walks back to the beat (GuardPatrol.resume_route), a bit jumpy for `alertSeconds` (hears and sees farther).
@@ -70,6 +72,7 @@ var _last_seen_pos := Vector3.ZERO
 var _chase_seen := false
 var _chase_t := 0.0
 var _lost_t := 0.0
+var _seen_run := 0.0            # seconds of the chase with the target in sight without a break (the dog's release)
 var _repath_t := 0.0
 var _check_pos := Vector3.ZERO
 var _phase := "walk"           # check / search: walk | look
@@ -465,6 +468,7 @@ func _enter_chase(p: Node3D) -> void:
 	hear = 0.0
 	_chase_t = 0.0
 	_lost_t = 0.0
+	_seen_run = 0.0
 	_repath_t = 0.0
 	_chase_seen = true
 	_last_seen_pos = p.global_position
@@ -487,12 +491,21 @@ func _act_chase(dt: float) -> void:
 	if _chase_seen and Vector2(d.x, d.z).length() <= float(cfg["catchDistance"]) and absf(d.y) < 1.5:
 		_catch(_target)
 		return
+	_seen_run = _seen_run + dt if _chase_seen else 0.0
+	if _seen_run >= float(cfg["releaseDogAfter"]):
+		_let_dog_go()
 	_repath_t -= dt
 	if _repath_t <= 0.0:
 		_repath_t = float(cfg["chaseRepath"])
 		guard.go_to(_target.global_position if _chase_seen else _last_seen_pos, true)
 	if _lost_t >= float(cfg["giveUpTime"]) or _chase_t >= float(cfg["chaseMaxTime"]):
 		_enter_search()
+
+# His dog, if he has one, goes after the one he is chasing. It may refuse (at a sausage, tired): then he asks again next step.
+func _let_dog_go() -> void:
+	var dog := guard.get_node_or_null("Dog")
+	if dog != null and dog.has_method("let_go") and bool(dog.call("let_go", _target)):
+		_seen_run = 0.0
 
 func _enter_search(run := false) -> void:
 	set_state("search")
@@ -568,6 +581,9 @@ func _go_back(jumpy: bool) -> void:
 		alert_left = float(cfg["alertSeconds"])
 	spot = 0.0
 	hear = 0.0
+	var dog := guard.get_node_or_null("Dog")
+	if dog != null and dog.has_method("call_back"):
+		dog.call("call_back")   # he has given up: the dog too
 	guard.resume_route(true)
 
 func _end_look() -> void:
