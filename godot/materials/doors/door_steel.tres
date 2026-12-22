@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/doors/door_steel.png" id="1_tex"]
+
+; Whole door leaf (steel), front = u 0..0.5, back = u 0.5..1, hinge on the left of each half. Mapped by UV (the door swings), painted by tools/bake_doors.gd.
+[resource]
+albedo_texture = ExtResource("1_tex")
+roughness = 0.88
+metallic_specular = 0.2
+texture_filter = 2

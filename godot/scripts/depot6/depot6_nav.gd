@@ -47,6 +47,10 @@ func start(root: Node3D, gate: Vector2) -> void:
 	nm.filter_baking_aabb = AABB(Vector3(float(m["minX"]), y0, float(m["minZ"])), Vector3(float(m["maxX"]) - float(m["minX"]), y1 - y0, float(m["maxZ"]) - float(m["minZ"])))
 	region = NavigationRegion3D.new()
 	region.name = "NavRegion"
+	# In step with the game, not on a thread: when a place is loaded a second time the threaded update could get lost, the mesh never
+	# joined the map and the guards stood still at (0, 0, 0) for the whole raid.
+	NavigationServer3D.map_set_use_async_iterations(map, false)
+	NavigationServer3D.region_set_use_async_iterations(region.get_rid(), false)
 	add_child(region)
 	nav_mesh = nm
 	# Parse before any hall cell is switched (update_cells() runs after this): hidden interiors still have their colliders.

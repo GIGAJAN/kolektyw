@@ -48,6 +48,8 @@ Every one of these cost real time. Do not pay for them twice.
 
 **PNGs used in 3D must import with `mipmaps/generate=true`**, otherwise they shimmer at distance even with `texture_filter=2` (#497; project default now set in `[importer_defaults]`).
 
+**The walkable mesh sometimes never joined the map when a place was loaded again** (Godot 4.8's threaded navigation update): guards stood at (0, 0, 0) all raid, no error printed. `depot6_nav.gd` switches the threaded update off for its map and region; do the same for a new place with guards.
+
 **`Object3D.position` is read-only in three.js.** It is defined with
 `Object.defineProperties` and no writable flag, so `Object.assign(mesh, { position: ... })`
 throws in a module (strict mode) and takes the whole page down. Always `position.set(...)`.
