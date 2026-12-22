@@ -22,7 +22,7 @@ class Cards:
 	var chunk := 80.0
 	var parts := {}  # chunk -> [vertices, uv, colours]
 
-	func quad(a: Vector3, b: Vector3, up: Vector3, px: Rect2, c: Color, mirror := false, whole := false) -> void:
+	func quad(a: Vector3, b: Vector3, up: Vector3, px: Rect2, c: Color, mirror := false, whole := false, high0 := 1.0, high1 := 1.0) -> void:
 		var mid := (a + b) * 0.5
 		var key := Vector2i(9999, 0) if whole else Vector2i(floori(mid.x / chunk), floori(mid.z / chunk))
 		if not parts.has(key):
@@ -38,7 +38,7 @@ class Cards:
 		var v: PackedVector3Array = parts[key][0]  # typed variables, not casts: a cast would append to a copy
 		var uv: PackedVector2Array = parts[key][1]
 		var col: PackedColorArray = parts[key][2]
-		v.append_array([a, b, b + up, a, b + up, a + up])
+		v.append_array([a, b, b + up * high1, a, b + up * high1, a + up * high0])
 		uv.append_array([Vector2(u0, v1), Vector2(u1, v1), Vector2(u1, v0), Vector2(u0, v1), Vector2(u1, v0), Vector2(u0, v0)])
 		for i in 6:
 			col.append(c)
@@ -302,7 +302,27 @@ static func _forest(cards: Cards, cfg: Dictionary, side: MapSide, rng: RandomNum
 		for deep: float in th["d"]:
 			_band(cards, side, a - d * deep, b + d * deep, into * deep, [th["w"], th["w"]], th, 1.0, rng)
 		var br: Dictionary = f["brush"]
-		_band(cards, side, a, b, into * float(br["d"]), br["w"], br, 0.75, rng)
+		_band(cards, side, a, b, into * float(br["d"]), br["w"], br, 0.75, rng, _openings(side, a, b, into))
+
+# Where the undergrowth along a..b must stay open, in metres from a: the mouth of a clearing and a trodden path. [from, to].
+static func _openings(side: MapSide, a: Vector2, b: Vector2, into: Vector2) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if not bool(side.n.get("trim", false)):
+		return out
+	if into != side.out:  # a side of a clearing: it starts at the mouth
+		return [Vector2(-99.0, 0.0)]
+	if a.dot(side.out) > side.edge + 1.0:  # the far end of a clearing
+		return out
+	var s0 := a.dot(side.along)
+	var s1 := b.dot(side.along)
+	if s0 > float(side.n["from"]) + 0.1:
+		out.append(Vector2(-99.0, 0.0))
+	if s1 < float(side.n["to"]) - 0.1:
+		out.append(Vector2(s1 - s0, s1 - s0 + 99.0))
+	for q in side.n["paths"]:
+		var half := float(q["w"]) * 0.75
+		out.append(Vector2(float(q["at"]) - s0 - half, float(q["at"]) - s0 + half))
+	return out
 
 static func _pick(kinds: Array, rng: RandomNumberGenerator, not_tile: int) -> Dictionary:
 	for i in 8:  # never the same picture twice in a row
@@ -316,7 +336,7 @@ static func _pick(kinds: Array, rng: RandomNumberGenerator, not_tile: int) -> Di
 	return kinds[0]
 
 # Overlapping cards of thicket along a line; each shows its own stretch (share of the width) of the picture.
-static func _band(cards: Cards, side: MapSide, a: Vector2, b: Vector2, off: Vector2, w: Array, n: Dictionary, high: float, rng: RandomNumberGenerator) -> void:
+static func _band(cards: Cards, side: MapSide, a: Vector2, b: Vector2, off: Vector2, w: Array, n: Dictionary, high: float, rng: RandomNumberGenerator, openings: Array[Vector2] = []) -> void:
 	var d := (b - a).normalized()
 	var t := 0.0
 	var share := float(n["share"])
@@ -331,10 +351,29 @@ static func _band(cards: Cards, side: MapSide, a: Vector2, b: Vector2, off: Vect
 		t += float(n["step"])
 		if high >= 1.0 and (_in_gap(p - d * width * 0.45, side) or _in_gap(p + d * width * 0.45, side)):
 			continue
-		if high < 1.0 and side.n["paths"].any(func(q: Dictionary) -> bool: return p.dot(side.out) < side.edge + 3.0 and absf(p.dot(side.along) - float(q["at"])) < width * 0.4 + float(q["w"]) * 0.5):
-			continue  # people push through here: a dark hole in the undergrowth
 		var px := Rect2(THICKET.position + Vector2(THICKET.size.x * from, 0.0), Vector2(THICKET.size.x * share, THICKET.size.y))
-		_card(cards, p, d.rotated(yaw), width * 0.5, h, px, c, mirror)
+		if openings.is_empty():
+			_card(cards, p, d.rotated(yaw), width * 0.5, h, px, c, mirror)
+			continue
+		var mid := (p - off - a).dot(d)
+		var lo := mid - width * 0.5
+		var hi := mid + width * 0.5
+		var low0 := 1.0  # a bush at an opening slopes down to it instead of ending in a straight cut
+		var low1 := 1.0
+		for gap in openings:
+			if mid > gap.x and mid < gap.y:
+				hi = lo
+			elif mid <= gap.x and hi > gap.x:
+				hi = gap.x
+				low1 = 0.2
+			elif mid >= gap.y and lo < gap.y:
+				lo = gap.y
+				low0 = 0.2
+		if hi - lo < 0.8:
+			continue
+		var q0 := a + off + d * lo
+		var q1 := a + off + d * hi
+		cards.quad(Vector3(q0.x, -0.05, q0.y), Vector3(q1.x, -0.05, q1.y), Vector3(0, h, 0), px, c, mirror, false, low0, low1)
 
 static func _card(cards: Cards, p: Vector2, d: Vector2, half: float, h: float, px: Rect2, c: Color, mirror: bool) -> void:
 	var a := Vector3(p.x - d.x * half, -0.05, p.y - d.y * half)

@@ -1,7 +1,8 @@
 # What lies beyond the fence of depot 6 (#746): the same cameras before and after, with the cost of each view (needs a real window):
-#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/depot6_surroundings_shot.gd -- out=<folder>/<prefix> [only=a_fence,...] [hide] [bright]
+#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/depot6_surroundings_shot.gd -- out=<folder>/<prefix> [only=a_fence,...] [hide] [bright] [void]
 # hide = the surroundings are switched off: the "before" picture and numbers of the same build. bright = fog off and much light, to look
-# for seams and repeats the night hides. Prints draw calls and triangles per camera (Godot's own monitors).
+# for seams and repeats the night hides. void = the sky is painted pink and every pink pixel under the horizon is counted: a hole in the
+# world. Prints draw calls and triangles per camera (Godot's own monitors).
 extends SceneTree
 
 # name -> [eye position, yaw, pitch, torch]
@@ -14,6 +15,28 @@ const VIEWS := {
 	"h_gallery": [Vector3(2.0, 8.7, 77.0), -94.0, -3.0, false],  # the gallery over the coal heap
 	"f_corner": [Vector3(99.0, 1.7, 62.0), -112.0, 0.0, false],
 	"g_road_torch": [Vector3(94.0, 1.7, -34.5), -97.0, -4.0, true],
+	"north_fence": [Vector3(-14.0, 1.7, 155.5), 180.0, 0.0, false],
+	"north_fence_torch": [Vector3(-14.0, 1.7, 155.5), 180.0, 0.0, true],
+	"west_fence": [Vector3(-99.2, 1.7, 88.0), 90.0, 0.0, false],
+	"west_fence_torch": [Vector3(-99.2, 1.7, 88.0), 90.0, 0.0, true],
+	"south_fence": [Vector3(-52.0, 1.7, -39.2), 0.0, 0.0, false],
+	"south_fence_torch": [Vector3(-52.0, 1.7, -39.2), 0.0, 0.0, true],
+	"corner_ne": [Vector3(98.5, 1.7, 154.8), -135.0, 0.0, false],
+	"corner_nw": [Vector3(-99.0, 1.7, 155.5), 135.0, 0.0, false],
+	"corner_sw": [Vector3(-98.5, 1.7, -38.8), 45.0, 0.0, false],
+	"corner_se": [Vector3(98.5, 1.7, -39.0), -45.0, 0.0, false],
+	"west_track": [Vector3(-88.0, 1.7, 1.9), 90.0, -2.0, false],
+	"west_path_torch": [Vector3(-98.6, 1.7, 60.0), 90.0, -8.0, true],
+	"north_road": [Vector3(-60.0, 1.7, 153.5), 180.0, -2.0, false],
+	"north_road_outer": [Vector3(31.5, 1.7, 150.0), 180.0, -2.0, false],
+	"south_road_w": [Vector3(-22.5, 1.7, -33.0), 0.0, -2.0, false],
+	"south_road_e_torch": [Vector3(22.5, 1.7, -33.0), 0.0, -4.0, true],
+	"high_tanks_north": [Vector3(6.0, 11.7, 144.0), 170.0, -3.0, false],
+	"high_roof_west": [Vector3(-60.0, 11.7, 96.6), 100.0, -3.0, false],
+	"high_roof_north": [Vector3(-60.0, 11.7, 96.6), 200.0, -3.0, false],
+	"high_gallery_south": [Vector3(2.0, 8.7, 75.0), 8.0, -3.0, false],
+	"yard_north": [Vector3(4.0, 1.7, 107.0), 178.0, 6.0, false],
+	"station_south": [Vector3(-2.0, 2.8, -3.0), 40.0, 4.0, false],
 }
 
 func _initialize() -> void:
@@ -24,6 +47,7 @@ func _run() -> void:
 	var only: PackedStringArray = []
 	var hide := false
 	var bright := false
+	var bare := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
@@ -31,6 +55,7 @@ func _run() -> void:
 			only = a.substr(5).split(",")
 		hide = hide or a == "hide"
 		bright = bright or a == "bright"
+		bare = bare or a == "void"
 	root.get_node("Places").set("autostart", false)
 	root.get_node("Menu").queue_free()
 	var map := (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate() as Node3D
@@ -50,6 +75,14 @@ func _run() -> void:
 		var env := (map.get_node("WorldEnvironment") as WorldEnvironment).environment
 		env.fog_enabled = false
 		env.ambient_light_energy = 3.0
+	if bare:
+		var env := (map.get_node("WorldEnvironment") as WorldEnvironment).environment
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color.MAGENTA
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		for n in get_nodes_in_group("retro_pass"):
+			(n as CanvasLayer).visible = false
 	paused = true  # people and flickering lamps stand still, so before and after differ only by the surroundings
 	var head := player.get_node("Head") as Node3D
 	for id: String in VIEWS:
@@ -65,7 +98,23 @@ func _run() -> void:
 		for f in 20:
 			await process_frame
 		print("COST %-14s draws %5d  triangles %8d" % [id, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		if bare:
+			_void(id, head.get_node("Camera3D") as Camera3D)
 		if out != "":
 			root.get_texture().get_image().save_png("%s_%s.png" % [out, id])
 	print("DEPOT6 SURROUNDINGS SHOTS OK")
 	quit(0)
+
+# Pink pixels whose ray points below the horizon: there the world has no ground and no trees.
+func _void(id: String, cam: Camera3D) -> void:
+	var img := root.get_texture().get_image()
+	var k := cam.get_viewport().get_visible_rect().size / Vector2(img.get_size())
+	var under := 0
+	var pink := 0
+	for y in range(0, img.get_height(), 2):
+		for x in range(0, img.get_width(), 2):
+			if cam.project_ray_normal(Vector2(x, y) * k).y < 0.0:
+				under += 1
+				var c := img.get_pixel(x, y)
+				pink += int(c.r > 0.7 and c.b > 0.7 and c.g < 0.3)
+	print("VOID %-18s %d of %d pixels under the horizon" % [id, pink, under])

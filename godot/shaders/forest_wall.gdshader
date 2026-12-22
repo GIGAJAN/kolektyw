@@ -19,6 +19,7 @@ uniform float patch_m = 23.0;    // size of the darker and lighter parts of the 
 uniform float dry_most = 0.5;    // how brown the driest tree gets
 uniform float foot_m = 5.0;      // the dark at the foot of the wood reaches this high
 uniform float foot_dark = 0.4;
+uniform float fallback_light = 1.0; // OpenGL fallback only: it adds up the lamps after the gamma curve, so the same lamps look brighter
 
 varying vec3 w_pos;
 
@@ -58,9 +59,13 @@ void fragment() {
 		vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 		NORMAL = normalize(VIEW + up * 0.6);  // a tree is round: the card must not go black when the torch hits it from the side
 		float f = smoothstep(fog_begin, fog_end, length(VERTEX)) * fog_most;
-		// The same mix as the engine's fog, but as less paint and a little glow, because
+		// The same mix as the engine's fog, but as less paint and a little glow and not as FOG: Godot's OpenGL fallback draws a surface
+		// again for every lamp that casts a shadow and would add the whole FOG colour each time (the wood glowed there, #746).
 		ALBEDO = own * tone * foot * (1.0 - f);
 		SPECULAR = 0.1 * (1.0 - f);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		ALBEDO *= fallback_light;
+#endif
 		EMISSION = mix(fog_color, sky_color, COLOR.g) * tone * mix(foot, 1.0, COLOR.g) * f;
 	}
 }
