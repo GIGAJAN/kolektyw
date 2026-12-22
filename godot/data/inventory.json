@@ -4,6 +4,10 @@
       "shape": "bottle",
       "skin": "#42603c"
     },
+    "tin_can": {
+      "shape": "tin",
+      "skin": "#7a7870"
+    },
     "stone": {
       "shape": "rock",
       "skin": "#5f5d56"
@@ -151,6 +155,10 @@
     "vodka": [
       1,
       2
+    ],
+    "tin_can": [
+      1,
+      1
     ],
     "stone": [
       1,

@@ -182,7 +182,7 @@ def brief(use, issue, event="PreToolUse", response=None, agent="zlomiarz-dev"):
     out = run("watchdog.py", {"session_id": "boss", "hook_event_name": event, "tool_name": "Agent", "tool_use_id": use,
                               "tool_response": response,
                               "tool_input": {"subagent_type": agent, "description": f"Build #{issue}",
-                                             "prompt": f"Task #{issue}. Rules as in #656.\nBranch: `{issue}-thing`"}})
+                                             "prompt": f"Task #{issue}.\nRules as in #656.\nBranch: `{issue}-thing`"}})
     return out["hookSpecificOutput"].get("additionalContext", "") if out else ""
 
 assert brief("u1", 900) == ""
@@ -192,6 +192,54 @@ assert "already running since" in brief("u3", 900, agent="zlomiarz-art")
 registry.finish("w1", "zlomiarz-dev", {"calls": 7}, time.time())
 brief("u3", 900, "PostToolUse", {"status": "completed", "agentId": "w3"})
 assert "finished 0 min ago" in brief("u5", 900)
+
+# 14b. only the brief's own task counts (#873): the four false alarms, shortened
+def fresh_registry():
+    if os.path.exists(registry.path()):
+        os.remove(registry.path())
+
+def send(use, prompt, description="", event="PreToolUse"):
+    out = run("watchdog.py", {"session_id": "boss", "hook_event_name": event, "tool_name": "Agent", "tool_use_id": use,
+                              "tool_input": {"subagent_type": "zlomiarz-dev", "description": description, "prompt": prompt}})
+    return out["hookSpecificOutput"].get("additionalContext", "") if out else ""
+
+for neighbour, sentence in ((827, "Another worker is adding the sample scene `827-plots-sample`."),
+                            (676, "The next stage is #676 and needs these functions."),
+                            (786, "Note: issue #786 is being built in parallel."),
+                            (775, "PR #775 is the donor; closes #775 is not yours, see origin/775-old.")):
+    fresh_registry()
+    send("n", f"Build #{neighbour}.\nBranch: `{neighbour}-plots-sample`")
+    got = send("m", f"Stage one #900.\n{sentence}\nBranch: `900-mine`, from the latest `origin/main`.")
+    assert got == "", (neighbour, got)
+assert registry.names("", "Do #900.\nBranch: `900-mine`, from the latest `origin/main`.") == (["900"], ["900-mine"])
+assert registry.names("", "Fix it.\nSee #5.\nIssue: #901\nIssue: #902") == (["901"], [])
+assert registry.names("", "Fix it, see the notes.\nBackground: #5.") == ([], [])
+
+for first, again in (({"description": "Build #910"}, {"description": "Redo #910"}),
+                     ({"prompt": "Task #910."}, {"prompt": "Follow-up #910."}),
+                     ({"prompt": "Task.\nBranch: `910-x`"}, {"prompt": "More.\nbranch: 910-x, from main"})):
+    fresh_registry()
+    send("a", first.get("prompt", "go"), first.get("description", ""))
+    assert "already running" in send("b", again.get("prompt", "go"), again.get("description", "")), again
+fresh_registry()
+send("a", "Task #911.")
+registry.finish(None, "zlomiarz-dev", {}, time.time())
+assert "finished 0 min ago" in send("b", "Task #911.")
+
+# a refused or errored Agent call leaves nothing running, and the retry is not warned about
+fresh_registry()
+send("a", "Task #912.")
+send("a", "Task #912.", event="PostToolUseFailure")
+assert all(e["end"] for e in registry.load(time.time()))
+assert "refused" in subprocess.run([sys.executable, os.path.join(HERE, "task_status.py")], capture_output=True, text=True).stdout
+assert send("b", "Task #912.") == ""
+fresh_registry()
+brief("u1", 900)
+brief("u2", 901)
+brief("u3", 900)
+registry.finish(None, "zlomiarz-dev", {"calls": 7}, time.time())
+send("n", "Look around.")
+assert registry.load(time.time())[-1]["issues"] == []
 
 # 15. the status command lists them; a broken registry is read as empty
 def status():

@@ -37,6 +37,11 @@ ROADS@594 L21 · TREES@891 L19 · VEHICLES@969 L3
 - lorryOut2 · L995 · x 34.7…37.2 · z 120.5…129
 - lorryWorks · L972 · x 20…22.5 · z 112…120.5 · in parkCiez
 
+## boxes.json (36 lines)
+depot@1 L4 · BOXES@7 L1 · size@10 L3 · snapRadius@11 0.8 · openHoldSeconds@12 1.2 · pullSeconds@13 1.5 · pullOutM@14 0.1 · doorSeconds@15 0.4
+doorAngle@16 -165 · drawRangeM@17 60 · openVolume@18 0.4 · openNoise@19 D2 · pullNoise@20 D2 · wallDropM@21 0.8 · walk@22 D3 · pose@23 D5 · arc@24 0
+torch@25 D8 · caption@26 D2 · words@27 D6
+
 ## buildings.json (983 lines)
 BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L68 · ROOMS@948 L7 · TANKS@957 L3 · _parts@974 L6
 ### BRIDGE (2)
@@ -317,8 +322,8 @@ ELEVATED@1 L20 · FIRE_WALLS@164 L1 · LADDERS@179 L10 · STAIRS_UP@263 L10 · U
 - zejWar · L366 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L354 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (176 lines)
-depot@1 L31 · _parts@168 L5
+## loot.json (185 lines)
+depot@1 L32 · _parts@177 L5
 
 ## material_allowlist.json (14 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D6
