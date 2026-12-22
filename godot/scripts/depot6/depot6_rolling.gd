@@ -4,7 +4,7 @@
 class_name Depot6Rolling
 extends RefCounted
 
-# Palette names of rolling stock paint -> "roll:" materials (rolling_wear shader, triplanar). Glass and coal keep their own.
+# Palette names of rolling stock paint -> "roll:" names, which Depot6RollingLook turns into photo paint (#699). Glass keeps its own.
 const ROLL_REMAP := {
 	"STEEL_DARK": "roll:STEEL_DARK", "OXIDE_RED": "roll:OXIDE_RED", "RUST": "roll:RUST", "LOCO_GREEN": "roll:LOCO_GREEN",
 	"WOOD_DARK": "roll:WOOD_DARK", "SAFETY_YELLOW_FADED": "roll:SAFETY_YELLOW_FADED", "WARNING_BLACK": "roll:WARNING_BLACK",
@@ -51,15 +51,15 @@ static func _wagon(zone: Depot6Zone, c: Vector2, d: Vector2, yaw: float, k: Dict
 		mpath = String(list[posmod(variant, list.size())])
 		mname = "BoxWagon"
 	if mpath != "":  # a ready-made JS model (#562), it runs along its local +z, so +90 degrees turns it onto the track; flip turns it end for end
-		var sh := Depot6Shunter.model(mpath, rt)
+		var sh := Depot6Shunter.model(mpath)
 		if not sh.is_empty():
 			zone.custom_meshes.append({"mesh": sh["mesh"], "pos": Vector3(c.x, rt, c.y), "yaw": yaw + PI / 2.0 + (PI if flip else 0.0), "radius": sh["radius"], "tris": sh["tris"], "name": "%s_%d_%d" % [mname, roundi(c.x), roundi(c.y)]})  # unique: Godot renames duplicate names to @MeshInstance3D@n
 	else:
 		# The detail lives in depot6_rolling_parts.gd (#493); this file keeps placement and the ONE collider.
-		# While it is built its colours go to rolling_wear materials ("roll:..."); rails, halls and roofs keep theirs.
-		var keep: Dictionary = zone.merge.remap
-		zone.merge.remap = ROLL_REMAP
-		var p := Depot6RollingParts.new(zone, c, d, rt)
+		# It is built in its own zone and becomes one mesh with the photo look (#699).
+		var own := Depot6RollingLook.open(zone)
+		own.merge.remap = ROLL_REMAP
+		var p := Depot6RollingParts.new(own, c, d, rt)
 		p.bogies(k)
 		p.ends(k, cm, k["type"] == "loco")
 		match String(k["type"]):
@@ -72,5 +72,6 @@ static func _wagon(zone: Depot6Zone, c: Vector2, d: Vector2, yaw: float, k: Dict
 				p.open_wagon(k, colour)
 			"loco":
 				p.loco(k, cm, colour)
-		zone.merge.remap = keep
+		var kind := "coach" if k["type"] == "closed" else ("open" if k["type"] == "open" else "shunter")
+		Depot6RollingLook.finish(own, zone, kind, c, d, rt, "Wagon_%s_%d_%d" % [kind, roundi(c.x), roundi(c.y)])
 	zone.collider(c.x - len / 2.0, c.x + len / 2.0, 0.0, rt + float(k["h"]), c.y - w / 2.0, c.y + w / 2.0, yaw)
