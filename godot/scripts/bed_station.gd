@@ -59,6 +59,15 @@ func _ready() -> void:
 	add_child(_stool)
 	_stool.build(look, {"morning": float(_cfg["morningHour"]), "evening": float(_cfg["eveningHour"])})
 	it.add_box(Vector3(0.36, 0.4, 0.32), _stool.position + Vector3(0, 0.45, 0) - it.position)
+	# Solid, so nobody walks through the stool (seat 0.36 x 0.32 m, 0.46 m high).
+	var solid := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.36, 0.46, 0.32)
+	shape.shape = box
+	shape.position = Vector3(0, 0.23, 0)
+	solid.add_child(shape)
+	_stool.add_child(solid)
 	_view = WalkUpView.new()
 	_stool.add_child(_view)
 	_view.setup(look)

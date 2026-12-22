@@ -122,6 +122,15 @@ func _stand() -> void:
 			[Vector3(w.x, high, w.y), Vector3(0, 0, -w.y * 2.0), 0.6, 0.4], [Vector3(-w.x, high, -w.y), Vector3(0, 0, w.y * 2.0), 0.6, 0.4]]:
 		Kit.quad(_m("crate"), (q[0] as Vector3) * Vector3(0.5, 1, 0.5) + Vector3(0, -high - 0.008, 0), (q[1] as Vector3) * 0.5, Vector3(0, -high, 0), n, Rect2(q[2], 0, q[3], 0.85))
 	Kit.quad(_m("crate"), Vector3(-w.x * 0.5, -0.008, -w.y * 0.5), Vector3(w.x, 0, 0), Vector3(0, 0, w.y), n, Rect2(0, 0.85, 1, 0.15))
+	# Solid, so nobody walks through the crate.
+	var solid := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(w.x, high, w.y)
+	shape.shape = box
+	shape.position = Vector3(0, -0.008 - high * 0.5, 0)
+	solid.add_child(shape)
+	n.add_child(solid)
 
 # ---- what it shows ----
 
