@@ -11,7 +11,7 @@ this public repo, only the small results.
   own  zntk-08, zntk-09 (clean panel), zntk-13 = the poured concrete of the fence, as on the station platform (bake_photo_station.py)
   own  zntk-08, zntk-13 (through bake_photo_wall.masks) = the big stain shapes and the ragged grain
   CC0  https://polyhaven.com/a/<name> (licence CC0, https://polyhaven.com/license), 1K colour map:
-       asphalt_02, tarred_gravel, worn_asphalt, road_damaged (asphalt), cracked_concrete_02, aerial_asphalt_01 (shapes of cracks),
+       asphalt_02, tarred_gravel, worn_asphalt, road_damaged (asphalt), cracked_concrete_02 (shapes of cracks),
        dry_mud_field_001, forest_ground_05 (earth), brown_mud_02, brown_mud_03 (mud), sparse_grass, grass_ground (grass),
        rubble, gravel_floor_02 (gravel), burned_ground_01 (cinder, coal)
 ground_<layer>.png, 512 x 512 px = 10.7 m at 48 px/m, closes on all sides, at most 24 palette colours each. The scans are only 1-3 m
