@@ -290,37 +290,37 @@ _comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 �
 ## lamps.json (52 lines)
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · platform@6 D5 · gatehouse@19 D13 · moon@28 D9 · lamps@34 L15
 
-## levels.json (409 lines)
-ELEVATED@1 L20 · FIRE_WALLS@164 L1 · LADDERS@179 L10 · STAIRS_UP@263 L10 · UNDER@333 D2 · VERTICAL@378 L7 · WAGONS@387 L2 · _parts@401 L5
+## levels.json (411 lines)
+ELEVATED@1 L20 · FIRE_WALLS@165 L1 · LADDERS@180 L10 · STAIRS_UP@264 L10 · UNDER@335 D2 · VERTICAL@380 L7 · WAGONS@389 L2 · _parts@403 L5
 ### ELEVATED (11)
 - antMag · L109 · x 18.5…24.5 · z 80…88 · h 3 · in magMat
-- biuroP1 · L131 · x -92.6…-67.1 · z 140.9…152.1 · h 3.3 · in biuro
-- biuroP2 · L148 · x -92.6…-67.1 · z 140.9…152.1 · h 6.6 · in biuro
+- biuroP1 · L132 · x -92.6…-67.1 · z 140.9…152.1 · h 3.3 · in biuro
+- biuroP2 · L149 · x -92.6…-67.1 · z 140.9…152.1 · h 6.6 · in biuro
 - dachZb · L87 · kładka po dachach zbiorników · x -6…16 · z 143.4…144.6 · h 10 · in bund
 - estCiep · L53 · estakada ciepłociągu · x -24…-3 · z 80.9…82.1 · h 5
 - estPow · L64 · x -51.6…-50.4 · z 99…112 · h 5.5
 - galWeg · L75 · x 1.2…2.8 · z 74…79.5 · h 7
 - nalewak · L98 · x 16…17 · z 127…132.5 · h 3.4
-- pomPiask · L120 · pomost piaskowania · x 64…92 · z -17.3…-14.7 · h 3.5 · in lokomotywownia
+- pomPiask · L121 · pomost piaskowania · x 64…92 · z -17.3…-14.7 · h 3.5 · in lokomotywownia
 - suwOdl · L42 · x -45.6…-44.8 · z 112…139 · h 7 · in odlewnia
 - zasyp · L31 · pomost zasypowy · x -31…-23 · z 137…139 · h 6 · in odlewnia
 ### LADDERS (7)
-- drCiep · L202 · x -4.4…-3.6 · z 80.1…80.9 · to 5
-- drNal · L233 · x 16…17 · z 126.2…127 · to 3.4
-- drOdl · L191 · x -44.8…-44 · z 112.2…113 · to 7 · in odlewnia
-- drPiask · L243 · x 92…92.8 · z -16.4…-15.6 · to 3.5 · in lokomotywownia
-- drPow · L212 · x -50.4…-49.6 · z 104…104.8 · to 5.5
-- drWeg · L254 · x 1.6…2.4 · z 73.2…74 · to 7 · in wegiel
-- drZb · L222 · x -6.8…-6 · z 143.6…144.4 · to 10 · in bund
+- drCiep · L203 · x -4.4…-3.6 · z 80.1…80.9 · to 5
+- drNal · L234 · x 16…17 · z 126.2…127 · to 3.4
+- drOdl · L192 · x -44.8…-44 · z 112.2…113 · to 7 · in odlewnia
+- drPiask · L244 · x 92…92.8 · z -16.4…-15.6 · to 3.5 · in lokomotywownia
+- drPow · L213 · x -50.4…-49.6 · z 104…104.8 · to 5.5
+- drWeg · L255 · x 1.6…2.4 · z 73.2…74 · to 7 · in wegiel
+- drZb · L223 · x -6.8…-6 · z 143.6…144.4 · to 10 · in bund
 ### STAIRS_UP (4)
-- stBiuro1 · L307 · x -91.2…-86.2 · z 149.5…150.7 · to 3.3 · in biuro
-- stBiuro2 · L320 · x -91.2…-86.2 · z 150.9…152.1 · to 6.6 · in biuro
-- stMag · L292 · x 18.5…20.3 · z 88…92 · to 3 · in magMat
-- stZasyp · L281 · x -23…-14.5 · z 137.2…139 · to 6
+- stBiuro1 · L309 · x -91.2…-86.2 · z 149.5…150.7 · to 3.3 · in biuro
+- stBiuro2 · L322 · x -91.2…-86.2 · z 150.9…152.1 · to 6.6 · in biuro
+- stMag · L293 · x 18.5…20.3 · z 88…92 · to 3 · in magMat
+- stZasyp · L282 · x -23…-14.5 · z 137.2…139 · to 6
 ### UNDER (3)
-- tunel · L337 · tunel −2,5 m · x -43.6…-42 · z 34…77.2 · in zaplecze
-- zejWar · L366 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
-- zejZap · L354 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
+- tunel · L339 · tunel −2,5 m · x -43.6…-42 · z 34…77.2 · in zaplecze
+- zejWar · L368 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
+- zejZap · L356 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
 ## loot.json (185 lines)
 depot@1 L32 · _parts@177 L5

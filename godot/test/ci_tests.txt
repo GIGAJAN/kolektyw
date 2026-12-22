@@ -140,6 +140,7 @@ res://test/depot6_wall_photo_test.gd | DEPOT6_WALL_PHOTO OK | all
 res://test/depot6_rolling_photo_test.gd | DEPOT6_ROLLING_PHOTO OK | all
 res://test/depot6_old_photo_test.gd | DEPOT6_OLD_PHOTO OK | all
 res://test/depot6_hall_skin_test.gd | DEPOT6_HALL_SKIN OK | all
+res://test/depot6_room_skin_test.gd | DEPOT6_ROOM_SKIN OK | all
 res://test/depot6_gallery_photo_test.gd | DEPOT6_GALLERY_PHOTO OK | all
 res://test/depot6_surroundings_test.gd | DEPOT6_SURROUNDINGS OK | all
 res://test/depot6_hall_lamp_lights_test.gd | DEPOT6_HALL_LAMP_LIGHTS OK | all

@@ -6,6 +6,6 @@
   "looks": {
     "photo": { "deck": "layer:gallery_deck", "tread": "layer:gallery_tread", "rail": "layer:gallery_rail", "post": "layer:gallery_post", "ladder": "layer:gallery_ladder" }
   },
-  "wear": { "panel_x": 1.25, "panel_z": 2.5, "walk_half": 0.75, "rust": 1.0, "deck_oil": 0.80, "deck_rust": 0.74, "peel": 0.30, "sheet_m": 2.5, "far_calm": 1.25, "ragged": 0.4 },
+  "wear": { "panel_x": 1.25, "panel_z": 2.5, "walk_half": 0.75, "rust": 1.0, "deck_oil": 0.80, "deck_rust": 0.74, "peel": 0.30, "sheet_m": 2.5, "far_calm": 1.25, "far_light": 1.2, "ragged": 0.4 },
   "glass": { "clear": 0.22, "dirty": 0.42, "caked": 0.62, "dirt_share": 0.36, "far_calm": 1.25 }
 }
