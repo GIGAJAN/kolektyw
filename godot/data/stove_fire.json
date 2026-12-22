@@ -1,0 +1,22 @@
+{
+  "_comment": "Hand-written (not generated, #682). How the barrel stove shows its work: read by scripts/stove_fire.gd. Metres, seconds, light energies.",
+  "from_light": [-0.65, -0.55, 0.0],
+  "seed": 682,
+  "fire_exposure": 0.45,
+  "tick": 0.085,
+  "ease": 6.0,
+  "mouth": {"front": 0.335, "half_width": 0.13, "bottom": 0.235, "top": 0.595},
+  "flaps": {"angle": 41.0, "tilt": 3.5, "bottom": 0.455, "height": 0.145, "length": 0.25},
+  "_stages": "Each row: how far the work is, light energy, flame height 0..1, how far the red heat climbed up the drum 0..1. In between: straight lines.",
+  "stages": [
+    [0.0, 0.35, 0.2, 0.0],
+    [0.25, 1.6, 0.65, 0.25],
+    [0.5, 3.4, 1.0, 0.5],
+    [0.75, 2.6, 0.7, 0.75],
+    [1.0, 0.6, 0.3, 1.0]
+  ],
+  "idle_light": 0.12,
+  "light": {"offset": [0.4, 0.45, 0.0], "pitch": -5.0, "angle": 74.0, "range": 6.0, "attenuation": 0.8, "flicker": 0.22},
+  "copper_glow_seconds": 25.0,
+  "drum_cool_seconds": 4.0
+}

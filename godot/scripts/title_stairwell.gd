@@ -7,6 +7,7 @@ extends Control
 const GameData := preload("res://scripts/game_data.gd")
 const RetroPass := preload("res://scripts/retro_pass.gd")
 const RETRO := preload("res://shaders/retro.gdshader")
+const PixelFont := preload("res://scripts/pixel_font.gd")
 const StairwellSet := preload("res://scripts/title_stairwell_set.gd")
 
 signal picked(id: String)
@@ -53,8 +54,8 @@ func _ready() -> void:
 	m.shader = RETRO
 	_dither.material = m
 	vp.add_child(_dither)
-	_cap = _caption_label()
-	_why = _caption_label()
+	_cap = _caption_label(PixelFont.heading())
+	_why = _caption_label(PixelFont.body())
 	_view = TextureRect.new()
 	_view.texture = vp.get_texture()
 	_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -104,16 +105,13 @@ func _add_camera() -> void:
 	_torch.position = camera.position + _v(t["offset"])
 	vp.add_child(_torch)
 
-func _caption_label() -> Label:
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Courier New", "Courier", "Consolas", "monospace"])
-	f.font_weight = 700
-	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	f.hinting = TextServer.HINTING_NORMAL
-	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+func _caption_label(f: FontFile) -> Label:
 	var l := Label.new()
 	l.add_theme_font_override("font", f)
 	l.add_theme_color_override("font_outline_color", Palette.NEAR_BLACK)
+	l.add_theme_constant_override("outline_size", 1)  # the font brings its own drawn outline
+	l.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # a long reason goes to a second line, never off the picture
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vp.add_child(l)
 	return l
@@ -137,10 +135,12 @@ func _fit() -> void:
 	m.set_shader_parameter("res", Vector2(vp.size))
 	var c: Dictionary = _cfg["caption"]
 	for l: Label in [_cap, _why]:
-		var k := float(c["size"] if l == _cap else c["small"])
-		l.add_theme_font_size_override("font_size", int(roundf(k * h)))
-		l.add_theme_constant_override("outline_size", int(roundf(float(c["outline"]) * h)))
+		l.add_theme_font_size_override("font_size", PixelFont.size_of(l.get_theme_font("font"), caption_scale(h)))
 	_show_caption()
+
+# The letters only grow by whole steps, so their pixels stay square: 1 at the lowest picture, 2 and more on taller ones.
+func caption_scale(h: int) -> int:
+	return maxi(1, roundi(h / float(_cfg["caption"]["pixelEvery"])))
 
 # While a sheet is open the stairwell stays behind it, dark and deaf.
 func set_active(on: bool) -> void:
@@ -229,10 +229,11 @@ func _show_caption() -> void:
 	for l: Label in [_why, _cap]:
 		if l.text == "":
 			continue
-		l.reset_size()
-		l.size.x = vp.size.x
+		# Height counted from the lines: a wrapping label only learns its own height a frame later
+		l.size.x = floorf(vp.size.x * 0.92)
+		l.size.y = l.get_line_count() * l.get_theme_font("font").get_height(l.get_theme_font_size("font_size"))
 		y -= l.size.y
-		l.position = Vector2(0.0, roundf(y))
+		l.position = Vector2(floorf((vp.size.x - l.size.x) * 0.5), floorf(y))  # whole pixels
 
 func _input(event: InputEvent) -> void:
 	if not active or not is_visible_in_tree():
