@@ -28,7 +28,6 @@ static func shell(zone: Depot6Zone, r: Dictionary, pitch: float) -> void:
 		var band := float(d["wallBand"])
 		var half := float(d["columnHalf"])
 		_dress("wall", d, {"brick": true})
-		_dress("column", d, {"brick": false})
 		var eave := float(r["h"])
 		if d["ownRoof"]:  # the loco hall lies under the same strip as the wagon hall: one roof, one material
 			_dress("roof", d, {"roof": true, "valley_z": float(r["z0"]), "pitch": pitch})
@@ -47,6 +46,9 @@ static func shell(zone: Depot6Zone, r: Dictionary, pitch: float) -> void:
 				return false
 			return (ends.call(c, n) and c.z < float(d.get("cutZ", 1e9))) or sides.call(c, n) or jambs.call(c, n))
 		var rows: Array = d["columnRows"]  # z of the lines of columns
+		if rows.is_empty():
+			continue
+		_dress("column", d, {"brick": false})
 		_move(zone, d, "column", func(c: Vector3, n: Vector3) -> bool:
 			return c.x > h.position.x and c.x < h.end.x and absf(n.y) < 0.5 and rows.any(func(z: float) -> bool: return absf(c.z - z) < half))
 
