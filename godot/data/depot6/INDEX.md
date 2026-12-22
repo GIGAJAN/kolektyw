@@ -322,17 +322,17 @@ ELEVATED@1 L20 · FIRE_WALLS@165 L1 · LADDERS@180 L10 · STAIRS_UP@264 L10 · U
 - zejWar · L368 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L356 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (266 lines)
-depot@1 L41 · _parts@258 L5
+## loot.json (311 lines)
+depot@1 L46 · _parts@303 L5
 
 ## material_allowlist.json (14 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D6
 
-## office.json (90 lines)
+## office.json (92 lines)
 _comment@1 "Depot 6 office …" · zone@2 "biuro" · seed@3 "biuro" · partColor@4 "plaster" · partT@5 0.2 · doorW@6 0.9 · doorTop@7 2.2 · floors@8 L3
 _wallsComment@13 "doors: a number…" · walls@14 L13 · _solidsComment@29 "Solid boxes of …" · solids@30 L5 · _lamperiaComment@37 "Oil paint up to…"
-lamperia@38 D4 · _floorsComment@59 "Floor finishes,…" · floorLift@60 0 · rooms@61 L8 · _propsComment@71 "Part A2: furnit…" · kinds@72 D22 · keep@73 D4
-gatehouses@79 L2 · _barriersComment@83 "Gate barriers (…" · barrier@84 D6 · barriers@85 L2
+lamperia@38 D4 · _floorsComment@59 "Floor finishes,…" · floorLift@60 0 · rooms@61 L8 · _propsComment@71 "Part A2: furnit…" · kinds@72 D23 · keep@73 D4
+_gatehousesComment@79 "Rooms outside t…" · gatehouses@80 L3 · _barriersComment@85 "Gate barriers (…" · barrier@86 D6 · barriers@87 L2
 ### walls (13)
 - corrN · L17 · x 147.8 · z 148
 - corrS · L16 · x 145.6 · z 145.8
@@ -370,9 +370,10 @@ gatehouses@79 L2 · _barriersComment@83 "Gate barriers (…" · barrier@84 D6 ·
 - winGateN · L78 · x -66.4…-64.6 · z 150.6…151.6 · in biuro
 - winPortE · L78 · x 21.6…22.6 · z 38.6…40.4 · in portiernia
 - winPortS · L78 · x 21.9…22.6 · z 38.4…39.4 · in portiernia
-### gatehouses (2)
-- gateOffice · L81 · x -66.8…-63.9 · z 143.9…151.6 · in biuro
-- gatePortiernia · L82 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
+### gatehouses (3)
+- gateOffice · L82 · x -66.8…-63.9 · z 143.9…151.6 · in biuro
+- gatePortiernia · L83 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
+- warsztatLok · L84 · x 58.4…67.6 · z -27.6…-22.5 · in lokomotywownia
 
 ## props_canteen.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
