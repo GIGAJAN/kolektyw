@@ -1,0 +1,49 @@
+{
+  "_comment": "The space elevator on the allotments (#831). Metres in its own frame: 0, 0 = middle of the four footings (site.json, block0 / block1), x east, y up, z south; 'at' puts it on the site. Which stage stands is the save's (scripts/elevator_logic.gd, data/elevator.json), the same as in the courtyard. Read by tools/bake_plots_elevator.py (shapes and pictures), tools/build_plots_elevator.gd (one scene) and scripts/plots/plots_elevator.gd (colliders, lights, where you hand things in). After moving a shape here: bake, --import, build. 'bodies', 'station' and light strengths need nothing.",
+  "seed": 831,
+  "at": [9.5, -0.3],
+  "shrink": 0.4,
+  "posts": [
+    {"_comment": "rail posts on the footings; top = where the guy ropes are tied. Order: north-west, north-east, south-east, south-west", "at": [-2.8, -2.8], "top": [-3.06, 3.05, -3.02]},
+    {"at": [2.8, -2.9], "top": [3.02, 2.72, -3.12]},
+    {"at": [2.7, 2.9], "top": [2.95, 3.22, 3.10]},
+    {"at": [-2.7, 2.8], "top": [-2.92, 2.84, 3.06]}
+  ],
+  "derrick": {"_comment": "stage 1: log, end of the jib, bottom of the weight that hangs from it", "at": [-2.2, 1.65], "h": 8.6, "tip": [-4.6, 8.75, 2.35], "load": 6.5},
+  "slab": {"w": 3.0, "h": 0.42},
+  "mast": {"_comment": "foot, head = half its width at 'from' and 'high'; first = how high stage 2 gets, high = with stage 4", "foot": 1.10, "head": 0.62, "from": 0.42, "first": 10.0, "high": 17.0},
+  "tether": {"r": 0.05, "thins": 21.6, "to": 40.0},
+  "heap": [-1.0, 2.95],
+  "bench": {"at": [-2.85, 0.1], "ry": -60},
+  "winch": [1.45, 2.35],
+  "pole": {"at": [3.35, -0.9], "h": 10.6, "wires": [27.0, 8.6, -13.4], "sag": 1.1},
+  "drum": [1.7, -2.45],
+  "cab": {"at": [-1.95, 8.35, 0.15], "size": [2.1, 2.05, 1.9]},
+  "dish": {"at": [2.15, 13.3, 0.15], "r": 1.5, "looks": [-0.30, 0.28, 0.9], "lost": 7},
+  "capsule": {"_comment": "y = its bottom; words, hatch = how far round the hull they start, 0..1", "y": 17.35, "r": 1.0, "h": 3.7, "words": 0.02, "hatch": 0.5},
+  "station": {"_comment": "where E opens the build board: middle and size of the box round the bench", "at": [-2.93, 1.0, 0.15], "box": [1.5, 1.9, 1.7], "done": "Wieża stoi. Kapsuła czeka."},
+  "lights": {
+    "_comment": "One light at a time: a paraffin lantern on the bench until there is electricity (stage 3), then a bulb on the pole. warning = the red lamp on top of the capsule: seconds of one blink, share of it lit; it only glows, it lights nothing.",
+    "lantern": {"at": [-2.58, 1.0, 0.70], "color": "TORCH_BULB", "energy": 0.55, "range": 5.0, "attenuation": 1.3},
+    "work": {"at": [2.35, 4.6, -0.55], "from": 3, "color": "TORCH_BULB", "energy": 4.0, "range": 9.0, "attenuation": 1.2, "aim": [-0.6, 0.0, 0.9], "angle": 60.0},
+    "window": {"color": "FLASHLIGHT", "glow": 0.55},
+    "warning": {"color": "WARNING_RED", "glow": 1.6, "blink": 2.6, "lit": 0.62}
+  },
+  "bodies": [
+    {"_comment": "from = the stage it stands from; box = size, at = middle, ry in degrees", "name": "Bench", "from": 0, "box": [1.8, 0.86, 0.76], "at": [-2.85, 0.43, 0.1], "ry": -60},
+    {"name": "Board", "from": 0, "box": [1.5, 1.95, 0.1], "at": [-2.43, 0.97, -0.15], "ry": -60},
+    {"name": "Heap", "from": 0, "box": [2.6, 0.42, 0.75], "at": [-1.0, 0.21, 2.95], "ry": 4},
+    {"name": "PostNW", "from": 1, "box": [0.18, 3.0, 0.2], "at": [-2.93, 1.5, -2.91]},
+    {"name": "PostNE", "from": 1, "box": [0.18, 2.7, 0.2], "at": [2.91, 1.35, -3.01]},
+    {"name": "PostSE", "from": 1, "box": [0.18, 3.2, 0.2], "at": [2.82, 1.6, 3.0]},
+    {"name": "PostSW", "from": 1, "box": [0.18, 2.8, 0.2], "at": [-2.81, 1.4, 2.93]},
+    {"name": "TieNorth", "from": 1, "box": [6.4, 0.16, 0.12], "at": [0.0, 2.39, -3.03]},
+    {"name": "TieEast", "from": 1, "box": [0.12, 0.16, 6.4], "at": [3.0, 2.49, 0.0]},
+    {"name": "Derrick", "from": 1, "box": [0.28, 8.4, 0.28], "at": [-2.2, 4.2, 1.65]},
+    {"name": "Slab", "from": 1, "box": [3.06, 0.42, 3.06], "at": [0, 0.21, 0]},
+    {"name": "Mast", "from": 2, "box": [2.3, 9.6, 2.3], "at": [0, 5.2, 0]},
+    {"name": "Pole", "from": 3, "box": [0.32, 10.4, 0.32], "at": [3.38, 5.2, -0.92]},
+    {"name": "Drum", "from": 3, "box": [1.24, 1.24, 0.72], "at": [1.7, 0.62, -2.45], "ry": 62},
+    {"name": "Winch", "from": 4, "box": [1.75, 0.9, 0.75], "at": [1.45, 0.45, 2.35], "ry": -9}
+  ]
+}
