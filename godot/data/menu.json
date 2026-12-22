@@ -1,9 +1,6 @@
 {
   "MENU": {
-    "title": "ZŁOMIARZ",
-    "subtitle": "Winda kosmiczna ze złomu",
     "scrap": {"fontSize": 24, "pad": 22, "nudge": 12, "angle": 2.2, "indent": [0, 38], "extraWidth": [0, 90], "height": [46, 58], "minWidth": 170},
-    "backdropYaw": 0,
     "buttons": {
       "newGame": "Nowa gra",
       "continue": "Kontynuuj",
