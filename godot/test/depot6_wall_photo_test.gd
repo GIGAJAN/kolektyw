@@ -1,10 +1,10 @@
-# Hall walls from our own photos (#660): the listed gables carry the photo brick outside and the old brick inside, every wall gets
+# Brick walls from our own photos (#660, #691): every outer brick wall carries the photo brick outside and none of the old, every wall gets
 # its own size but the same recipe, the pictures keep to the palette, and the wagon hall's west lamp has its hard shadow.
 #   godot --headless --path godot -s res://test/depot6_wall_photo_test.gd      prints "DEPOT6_WALL_PHOTO OK"
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
-const OWN := ["along_z", "wall", "seed", "holes", "hole_count"]  # the only things a wall may set for itself
+const OWN := ["along_z", "wall", "turn_m", "gable", "round_at", "holes", "hole_count", "lintel_h", "lintel_extra"]  # the only things a wall may set for itself
 
 var _fails := 0
 
@@ -23,26 +23,65 @@ func _run() -> void:
 	root.add_child(map)
 	await physics_frame
 	await physics_frame
-	var area := {}  # material -> m2 of its outward (west) faces
+	# every wall face that looks outside, and the bricks that lie in its plane
+	var tri := {"photo": [], "old": []}  # [centre, normal, m2]
+	var mats := {}
 	for n in map.find_children("*", "MeshInstance3D", true, false):
 		var m := n as MeshInstance3D
 		for s in (m.mesh.get_surface_count() if m.mesh != null else 0):
 			var mat := m.get_active_material(s) as ShaderMaterial
-			if mat == null or mat.shader != WallPhoto.SHADER:
+			if mat == null:
 				continue
+			var kind := "photo" if mat.shader == WallPhoto.SHADER else ("old" if mat == Depot6Merge.material(WallPhoto.INSIDE) else "")
+			if kind == "":
+				continue
+			if kind == "photo":
+				mats[mat] = true
 			var a := m.mesh.surface_get_arrays(s)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 			var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-			for i in range(0, v.size(), 3):
-				if nn[i].x < -0.5:
-					area[mat] = float(area.get(mat, 0.0)) + (v[i + 1] - v[i]).cross(v[i + 2] - v[i]).length() * 0.5
-	var walls: Array = GameData.load_data("wall_photo")["walls"]
-	_check(area.size() == walls.size(), "%d walls carry the photo brick (want %d)" % [area.size(), walls.size()])
+			for i in range(0, v.size() if a[Mesh.ARRAY_INDEX] == null else 0, 3):
+				tri[kind].append([m.global_position + (v[i] + v[i + 1] + v[i + 2]) / 3.0, nn[i], (v[i + 1] - v[i]).cross(v[i + 2] - v[i]).length() * 0.5])
+	var shown := WallPhoto.walls.filter(func(w): return w["side"] != "")
+	var skip: Array = GameData.load_data("wall_photo")["skip"]
+	var total := 0.0
+	for w: Dictionary in shown:
+		var along_z: bool = w["side"] in ["W", "E"]
+		var sg := 1.0 if w["side"] in ["E", "N"] else -1.0
+		var m2 := {"photo": 0.0, "old": 0.0}
+		for kind: String in tri:
+			for t: Array in tri[kind]:
+				var p: Vector3 = t[0]
+				var u := p.z if along_z else p.x
+				if u > w["a0"] and u < w["a1"] and p.y > w["from"] and p.y < w["h"] and absf((p.x if along_z else p.z) - float(w["face"])) < 0.01 and (t[1].x if along_z else t[1].z) * sg > 0.9:
+					m2[kind] += t[2]
+		var holes := 0.0
+		for i in int((WallPhoto.material(w["mat"]).get_shader_parameter("hole_count"))):
+			var h: Vector4 = WallPhoto.material(w["mat"]).get_shader_parameter("holes")[i]
+			holes += (h.y - h.x) * (minf(h.w, w["h"]) - h.z)
+		var want: float = (float(w["a1"]) - float(w["a0"])) * (float(w["h"]) - float(w["from"])) - holes
+		total += m2["photo"]
+		_check(m2["photo"] > want * 0.95, "%s %s %.0f..%.0f: %.0f m2 of photo brick, want %.0f" % [w["id"], w["side"], w["a0"], w["a1"], m2["photo"], want])
+		_check(m2["old"] < 0.01, "%s %s %.0f..%.0f: %.1f m2 of the old brick still outside" % [w["id"], w["side"], w["a0"], w["a1"], m2["old"]])
+	for r: Dictionary in Depot6Facade.records:
+		if r["color"] == "brick" and not skip.has([r["id"], r["side"]]):
+			_check(shown.any(func(w): return w["id"] == r["id"] and w["side"] == r["side"] and is_equal_approx(w["a0"], r["a0"])), "%s %s keeps the old brick" % [r["id"], r["side"]])
+	print("%d outer brick walls use the recipe, %.0f m2, %d materials" % [shown.size(), total, mats.size()])
+	_check(shown.size() >= 45, "too few photo walls: %d" % shown.size())
+	# the bricks run round the corners of a house: both walls count the same metres where they meet
+	var met := 0
+	for w: Dictionary in shown:
+		for q: Dictionary in shown:
+			if w["id"] == q["id"] and w["h"] == q["h"] and w["from"] == 0.0 and q["from"] == 0.0 and w["side"] in ["W", "N"] and q["side"] in (["S", "N"] if w["side"] == "W" else ["E"]):
+				var p := Vector2(w["c"], q["c"]) if w["side"] == "W" else Vector2(q["c"], w["c"])  # x, z of the corner
+				var in_w: float = p.y if w["side"] == "W" else p.x
+				var in_q: float = p.x if q["side"] in ["S", "N"] else p.y
+				if minf(absf(in_w - w["a0"]), absf(in_w - w["a1"])) < 0.01 and minf(absf(in_q - q["a0"]), absf(in_q - q["a1"])) < 0.01:
+					met += 1
+					_check(absf(_count(w, p) - _count(q, p)) < 0.01, "%s: bricks break at the corner %s" % [w["id"], p])
+	_check(met >= 12, "only %d corners checked" % met)
 	var first: ShaderMaterial = null
-	for mat: ShaderMaterial in area:
-		var w: Vector4 = mat.get_shader_parameter("wall")
-		print("wall %.1f..%.1f, %.1f m high, %d openings: %.0f m2 of photo brick" % [w.x, w.y, w.w, mat.get_shader_parameter("hole_count"), area[mat]])
-		_check(area[mat] > (w.y - w.x) * (w.w - w.z) * 0.7, "a photo wall is mostly not covered")
+	for mat: ShaderMaterial in mats:
 		_check(not (mat.get_shader_parameter("bricks") as Array).has(null) and mat.get_shader_parameter("masks") != null, "a photo wall lacks a picture")
 		if first == null:
 			first = mat
@@ -60,6 +99,11 @@ func _run() -> void:
 	await process_frame
 	print("DEPOT6_WALL_PHOTO OK" if _fails == 0 else "DEPOT6_WALL_PHOTO FAIL: %d" % _fails)
 	quit(0 if _fails == 0 else 1)
+
+# Metres counted by the shader at a corner (x, z), see turn_m in shaders/wall_photo.gdshader.
+func _count(w: Dictionary, p: Vector2) -> float:
+	var turn: float = WallPhoto.material(w["mat"]).get_shader_parameter("turn_m")
+	return p.x + p.y if turn < -999.0 else 2.0 * turn - p.x - p.y
 
 func _pictures() -> void:
 	var pal := {}

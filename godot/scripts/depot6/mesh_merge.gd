@@ -253,6 +253,17 @@ func tri(p: Vector3, q: Vector3, r: Vector3, n: Vector3, colour: String) -> void
 	_grow(b, Vector3(minf(p.x, minf(q.x, r.x)), minf(p.y, minf(q.y, r.y)), minf(p.z, minf(q.z, r.z))), Vector3(maxf(p.x, maxf(q.x, r.x)), maxf(p.y, maxf(q.y, r.y)), maxf(p.z, maxf(q.z, r.z))))
 	_tri(b, p, q, r, n)
 
+# One flat rectangle, corners in order (wall skins, #691). All of it goes into one chunk.
+func quad(p: Vector3, q: Vector3, r: Vector3, s: Vector3, n: Vector3, colour: String) -> void:
+	var c := (p + r) * 0.5
+	var b := _bucket(colour, c.x, c.z)
+	var lo := p.min(q).min(r).min(s)
+	var hi := p.max(q).max(r).max(s)
+	_piece_top = hi.y
+	_grow(b, lo, hi)
+	_tri(b, p, q, r, n)
+	_tri(b, p, r, s, n)
+
 func _grow(b: Dictionary, lo: Vector3, hi: Vector3) -> void:
 	var l: Vector3 = b["lo"]
 	var h: Vector3 = b["hi"]

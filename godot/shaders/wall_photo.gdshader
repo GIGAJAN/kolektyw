@@ -19,6 +19,10 @@ uniform sampler2D masks : filter_linear_mipmap, repeat_enable;  // R stains, G s
 uniform bool along_z = true;         // the wall runs along z (W / E walls) or x (S / N walls)
 uniform vec4 wall = vec4(0.0, 10.0, 0.0, 10.0);  // start, end (m along the wall), foot, top (m)
 uniform float seed = 0.0;
+uniform float start_m = 0.0;         // all walls share one pattern measured as x + z + this: it runs on round corners and from hall to hall
+uniform float turn_m = -1000.0;       // x + z of the corner this wall counts back from: E and S walls, else the two sides of a corner mirror each other (-1000 = off)
+uniform vec3 gable = vec3(0.0);      // foundry gables: ridge (m along the wall), ridge height, fall per metre; the soot follows the slopes (0 = off)
+uniform vec3 round_at = vec3(0.0);   // chimneys and the water tower: centre x, z and radius; the bricks run round it (0 = off)
 uniform vec4 holes[MAX_HOLES];       // openings: from, to, bottom, top
 uniform int hole_count = 0;
 uniform float lintel_h = 0.35;       // bricks stand upright over an opening, this high
@@ -78,18 +82,41 @@ float streaks(vec2 p) {
 		+ 0.45 * textureLod(masks, vec2(p.x / (streak_m * 0.37) + seed * 2.9, p.y / (streak_m * 1.7) + 0.4), 0.0).g;
 }
 
+// Metres round a round body, a whole number of bricks, so the bond closes behind it.
+float round_len() {
+	return floor(TAU * round_at.z * PPM / 16.0 + 0.5) * 16.0 / PPM;
+}
+
 void fragment() {
 	float along = along_z ? at.z : at.x;
 	float out_from = along_z ? at.x : at.z;
 	bool flat_face = abs(n.y) > 0.7;
 	bool front = !flat_face && abs(along_z ? n.x : n.z) > 0.5;
 	// metres along the wall (unrolled round the sides of pilasters and doors) and up; tops of pieces run into the wall
-	vec2 p = flat_face ? vec2(along, out_from) : vec2(front ? along : along + out_from, at.y);
+	bool is_round = round_at.z > 0.0 && !flat_face;
+	vec2 p = flat_face ? vec2(along, out_from) : vec2(at.x + at.z, at.y);
+	float way = 1.0;
+	if (!flat_face) {
+		if (turn_m > -999.0) {
+			way = -1.0;
+			p.x = 2.0 * turn_m - p.x;
+		}
+		p.x += start_m;
+	}
+	vec2 spoke = at.xz - round_at.xy;
+	if (is_round) {
+		p.x = atan(spoke.y, spoke.x) / TAU * round_len();
+	}
 
 	// ---- bricks
 	vec2 px = p * PPM;
 	vec2 dx = dFdx(px);
 	vec2 dy = dFdy(px);
+	if (is_round) {                                                      // the angle jumps behind the body, its slope does not
+		vec2 turn = normalize(vec2(-spoke.y, spoke.x)) * PPM;
+		dx.x = dot(dFdx(at.xz), turn);
+		dy.x = dot(dFdy(at.xz), turn);
+	}
 	float size = max(length(dx), length(dy));                            // texels per screen pixel
 	float calm = 1.0 + far_calm * smoothstep(far_from, far_from * 1.35, size);            // joints thinner than a screen pixel sparkle: far away read a coarser picture
 	size *= calm;
@@ -112,9 +139,13 @@ void fragment() {
 	// ---- wear, on the grid of hard pixels
 	vec2 w = (floor(p * PPM / cell) + 0.5) * cell / PPM;
 	float grain = textureLod(masks, (floor(p * PPM / cell) + 0.5) / 512.0, 0.0).b;
+	float wa = along + way * (w.x - p.x);                                // the same spot in this wall's own metres
+	if (is_round) {
+		w.x = abs(w.x);                                                  // stains meet themselves behind the body
+	}
 	float tall = wall.w - wall.z;
 	float up = w.y - wall.z;
-	float below = wall.w - w.y;
+	float below = (gable.z > 0.0 ? min(wall.w, gable.y - abs(wa - gable.x) * gable.z) : wall.w) - w.y;
 	float s1 = stains(w, 1.0);
 	float s2 = stains(w + vec2(31.7, 12.3), 1.6);
 	float run = streaks(w);
@@ -129,8 +160,8 @@ void fragment() {
 	for (int i = 0; i < hole_count; i++) {
 		vec4 h = holes[i];
 		if (h.z > 0.3 && w.y < h.z) {                                    // dirty water off a window sill, most at its two ends
-			float d = min(abs(w.x - h.x - 0.1), abs(w.x - h.y + 0.1));
-			float k = max(1.0 - d / 0.45, step(h.x, w.x) * step(w.x, h.y) * smoothstep(0.45, 0.8, run) * 0.8);
+			float d = min(abs(wa - h.x - 0.1), abs(wa - h.y + 0.1));
+			float k = max(1.0 - d / 0.45, step(h.x, wa) * step(wa, h.y) * smoothstep(0.45, 0.8, run) * 0.8);
 			dark = max(dark, clamp(k * 1.2 + (run - 0.5), 0.0, 1.0) * (1.0 - smoothstep(0.3, 1.0, (h.z - w.y) / (1.0 + 2.0 * s1))) * streak_amount);
 		}
 	}
