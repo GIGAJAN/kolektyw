@@ -1,0 +1,118 @@
+# The empty glass bottle (#755): a loud lure. Flies like any throwable (thrown_stone.gd; numbers: data/throwing.json ITEMS.bottle)
+# but smashes where it lands: a glass sound, and shards on the ground for restSeconds. It also smashes on a guard's chest (one
+# sphere, bodyChest / bodyRadius) instead of passing through him; the stagger is a later stage (#758).
+class_name ThrownBottle
+extends ThrownStone
+
+const BottleSound := preload("res://scripts/bottle_sound.gd")
+const SausageScript := preload("res://scripts/thrown_sausage.gd")
+
+const SIDES := 8
+# [height, radius] from the dented bottom to the lip: a 0.5 l bottle, 28 cm
+const PROFILE := [[-0.128, 0.0], [-0.14, 0.03], [-0.132, 0.036], [-0.07, 0.036], [0.015, 0.036], [0.04, 0.036],
+	[0.062, 0.027], [0.085, 0.015], [0.128, 0.013], [0.13, 0.016], [0.14, 0.015]]
+
+func _init() -> void:
+	what = "bottle"
+
+# Green glass and a dirty paper label, one shade per corner so no face is flat. Along y, centred: hand, flight and floor share it.
+static func build_mesh() -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 755
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := []
+	for p: Array in PROFILE:
+		var ring := []
+		for k in SIDES + 1:
+			var a := TAU * (k % SIDES) / SIDES
+			ring.append(Vector3(cos(a) * p[1], p[0], sin(a) * p[1]))
+		rings.append(ring)
+	for i in PROFILE.size() - 1:
+		var label := i == 3   # the band between -0.07 and 0.015
+		for k in SIDES:
+			var base: Color = Palette.PAPER.lerp(Palette.DIRT, 0.25) if label else (Palette.PAINT_GREEN_FADED if k == 1 else Palette.GUARD_BOTTLE)
+			for c: Array in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i, k + 1]]:
+				st.set_color(base.lerp(Palette.NEAR_BLACK, rng.randf() * 0.35))
+				st.add_vertex(rings[c[0]][c[1]])
+	st.generate_normals()
+	return st.commit()
+
+# What is left: the neck on its side and a scatter of curved slivers, within ~0.3 m.
+static func build_shards() -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 756
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 22:
+		var at := Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) * sqrt(rng.randf()) * 0.3
+		var size := rng.randf_range(0.012, 0.04)
+		var turn := rng.randf() * TAU
+		var col := Palette.GUARD_BOTTLE if i % 5 else Palette.PAPER.lerp(Palette.DIRT, 0.3)   # a few bits of label
+		for k in 3:
+			var v := Vector3.FORWARD.rotated(Vector3.UP, turn + TAU * k / 3.0) * size * rng.randf_range(0.4, 1.0)
+			st.set_color(col.lerp(Palette.PAINT_GREEN_FADED, rng.randf() * 0.6))
+			st.add_vertex(at + v + Vector3.UP * rng.randf_range(0.001, 0.014))
+	for k in SIDES:   # the neck, broken off jagged
+		var ring := []
+		for e: Array in [[k, 0], [k + 1, 0], [k + 1, 1], [k, 1]]:
+			var a: float = TAU * e[0] / SIDES
+			var x := 0.0 if e[1] == 1 else 0.05 + 0.02 * float(int(e[0]) % SIDES % 3)
+			ring.append(Vector3(0.06 - x, 0.016 + sin(a) * 0.015, 0.04 + cos(a) * 0.015))
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			st.set_color(Palette.GUARD_BOTTLE.lerp(Palette.NEAR_BLACK, rng.randf() * 0.4))
+			st.add_vertex(ring[i])
+	st.generate_normals()
+	return st.commit()
+
+func _physics_process(dt: float) -> void:
+	if not has_landed and _age + dt < float(_cfg["maxFlightSeconds"]):
+		var v := velocity - Vector3.UP * float(_cfg["gravity"]) * dt
+		var from := global_position
+		var to := from + v * dt
+		var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1, exclude))
+		if not wall.is_empty():
+			to = wall["position"]   # a man behind a wall is not hit
+		var body := _body_hit(from, to)
+		if not body.is_empty():
+			_age += dt
+			velocity = v
+			_land(body)
+			return
+	super._physics_process(dt)
+
+# The first guard chest the step from..to goes through, as a ray-like hit ({} = none).
+func _body_hit(from: Vector3, to: Vector3) -> Dictionary:
+	var best := {}
+	var near := INF
+	var r := float(_cfg["bodyRadius"])
+	for g in get_tree().get_nodes_in_group("guard"):
+		var centre := (g as Node3D).global_position + Vector3.UP * float(_cfg["bodyChest"])
+		var at := from
+		if from.distance_to(centre) > r:
+			var cut := Geometry3D.segment_intersects_sphere(from, to, centre, r)
+			if cut.is_empty():
+				continue
+			at = cut[0]
+		if from.distance_to(at) < near:
+			near = from.distance_to(at)
+			best = {"position": at, "normal": Vector3.ZERO, "collider": g}
+	return best
+
+func _land(hit: Dictionary) -> void:
+	super._land(hit)
+	_mesh.mesh = build_shards()
+	_mesh.material_override = SausageScript.material()   # plain vertex colours, both sides
+	_mesh.scale = Vector3.ONE
+	_mesh.rotation = Vector3(0.0, randf() * TAU, 0.0)
+	# the glass falls to the ground, also from a chest or a wall
+	var down := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(land_pos + Vector3.UP * 0.05, land_pos + Vector3.DOWN * 6.0, 1, exclude))
+	if not down.is_empty():
+		_mesh.global_position = down["position"]
+	_mesh.reset_physics_interpolation()
+
+func _level_of(row: Dictionary) -> float:
+	return minf(super._level_of(row), 1.0)
+
+func _ring(_row: Dictionary) -> void:
+	BottleSound.play_at(get_tree(), land_pos, float(_cfg["volume"]))

@@ -358,6 +358,12 @@ func _i_sausage() -> void:
 		_tube("string", PackedVector3Array([p[e[0]], p[e[0]] + d * 0.012]), 0.008, 5, "string")
 		_tube("string", PackedVector3Array([p[e[0]] + d * 0.012, p[e[0]] + d * 0.03 + Vector3(0, -0.012, 0)]), 0.0025, 3)
 
+# An empty bottle on its side, neck away from you (stood up in the wardrobe the neck is on top) (#755)
+func _i_bottle() -> void:
+	var prof := [Vector2(0.0, 0.14), Vector2(0.015, 0.14), Vector2(0.016, 0.13), Vector2(0.013, 0.128), Vector2(0.015, 0.085),
+		Vector2(0.027, 0.062), Vector2(0.036, 0.04), Vector2(0.036, -0.132), Vector2(0.03, -0.14), Vector2(0.0, -0.128)]
+	_lathe("bottle", prof, 9, Vector3(0, 0.036, 0), Basis(Vector3.RIGHT, -PI * 0.5))
+
 # A roll of gauze lying on its side, its loose end unrolled a little (#771): a touch bigger than life, or it is a few pixels
 func _i_bandage() -> void:
 	var lie := Basis(Vector3.BACK, -PI * 0.5)  # the lathe's axis laid along x

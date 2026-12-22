@@ -250,8 +250,8 @@ ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
 - stWar2 · L175 · x -74…-69 · z 91.8…93.3 · to 7 · in warsztaty
 - stWarB · L150 · x -50…-44 · z 85.4…87.2 · to 3.5 · in warsztaty
 
-## halls/warsztaty/loot.json (154 lines)
-depot@1 L16
+## halls/warsztaty/loot.json (163 lines)
+depot@1 L17
 
 ## interiors.json (618 lines)
 _comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D7 · halls@185 D5 · _parts@610 L5

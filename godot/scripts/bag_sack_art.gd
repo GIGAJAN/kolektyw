@@ -23,6 +23,7 @@ const PARTS := {
 	"board_a": [112, 88], "board_b": [128, 104], "chip": [40, 20], "chip_gold": [32, 32], "can": [40, 24], "contacts": [96, 16],
 	"dome": [320, 128], "dome_top": [128, 128], "steel": [96, 64], "relay_base": [40, 32], "relay_coil": [48, 32], "silver": [32, 24],
 	"parcel": [96, 96], "bolt": [64, 24], "sausage": [256, 48],
+	"bottle": [160, 128],
 	"gauze": [192, 96], "gauze_end": [64, 64],
 }
 
@@ -290,6 +291,19 @@ func _p_sausage(s: Sheet) -> void:
 		s.disc(s.rng.randf() * s.w, s.rng.randf() * s.h, s.rng.randf_range(0.7, 2.0), Palette.SAUSAGE.lerp(Palette.PAPER, 0.55), 0.85, 0.3)
 	for x in range(9, s.w, 17):
 		s.run(x, s.rng.randf() * s.h * 0.5, 22, 1, Palette.WOOD_DARK, 0.55)
+	s.grain(0.1)
+
+# Green glass, the picture running from the lip (top) to the bottom: dull glints, a torn paper label, grime (#755)
+func _p_bottle(s: Sheet) -> void:
+	s.base([Palette.GUARD_BOTTLE.lerp(Palette.NEAR_BLACK, 0.35), Palette.GUARD_BOTTLE, Palette.GUARD_BOTTLE.lerp(Palette.NEAR_BLACK, 0.2), Palette.GUARD_BOTTLE], 20)
+	for x in [18, 58, 101, 139]:
+		s.rect(x, 14, 3, s.h - 30, Palette.PAINT_GREEN_FADED, 0.6)
+	s.rect(0, 70, s.w, 34, Palette.PAPER.lerp(Palette.DIRT, 0.3))
+	for x in range(6, s.w, 40):
+		s.rect(x, 80, 24, 4, Palette.WOOD_DARK, 0.8)
+		s.rect(x + 3, 90, 17, 2, Palette.WOOD_DARK, 0.6)
+	for i in 34:
+		s.disc(s.rng.randf() * s.w, s.rng.randf_range(62.0, float(s.h)), s.rng.randf_range(0.8, 3.0), Palette.DIRT, 0.7, 0.4)
 	s.grain(0.1)
 
 # Gauze: an open weave greyed by handling, the edge of each turn showing, a brown thumb mark

@@ -1,5 +1,11 @@
 {
   "ITEMS": {
+    "bottle": {
+      "name": "Butelka",
+      "kind": "tool",
+      "weightKg": 0.5,
+      "priceRub": 10
+    },
     "stone": {
       "name": "Kamień do rzucania",
       "kind": "tool",

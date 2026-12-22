@@ -16,6 +16,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const HANDS_LAYER := 1 << 19   # render layer 20: only the hands camera sees it (same value as player.gd)
 const ThrownStoneScript := preload("res://scripts/thrown_stone.gd")
 const ThrownSausageScript := preload("res://scripts/thrown_sausage.gd")
+const ThrownBottleScript := preload("res://scripts/thrown_bottle.gd")
 
 signal thrown(stone: Node3D)
 
@@ -47,6 +48,10 @@ static func shape_mesh(m: MeshInstance3D, s: Dictionary) -> void:
 	if String(s.get("mesh", "")) == "sausage":
 		m.mesh = ThrownSausageScript.build_mesh()
 		m.material_override = ThrownSausageScript.material()
+		return
+	if String(s.get("mesh", "")) == "bottle":
+		m.mesh = ThrownBottleScript.build_mesh()
+		m.material_override = ThrownSausageScript.material()   # plain vertex colours
 		return
 	var sph := SphereMesh.new()
 	sph.radial_segments = 6
@@ -225,7 +230,8 @@ static func launch(cam: Camera3D, exclude: Array[RID], f: float, feet_y: float, 
 	var start := cam.global_position + flat * float(c["spawnForward"]) + right * float(c["spawnRight"]) - Vector3.UP * float(c["spawnDown"])
 	var rng := lerpf(float(c["minRange"]), float(c["maxRange"]), f)
 	var v := speed_for(rng, elev, start.y - feet_y, float(c["gravity"]))
-	var s: ThrownStone = ThrownSausageScript.new() if String(c.get("mesh", "")) == "sausage" else ThrownStoneScript.new()
+	var scripts := {"sausage": ThrownSausageScript, "bottle": ThrownBottleScript}
+	var s: ThrownStone = scripts.get(String(c.get("mesh", "")), ThrownStoneScript).new()
 	s.what = what
 	s.velocity = (flat * cos(elev) + Vector3.UP * sin(elev)) * v
 	s.exclude = exclude
