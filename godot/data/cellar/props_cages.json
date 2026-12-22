@@ -1,0 +1,19 @@
+{"_comment": "Written by tools/bake_cellar_props.py, never by hand (#659). Layout of the .bin: see there.", "meshes": [
+  {"piece": "cage_frame", "layer": "solid", "at": 0, "vertices": 128, "corners": 192},
+  {"piece": "cage_1", "layer": "solid", "at": 2560, "vertices": 622, "corners": 1056},
+  {"piece": "cage_2", "layer": "solid", "at": 15492, "vertices": 1625, "corners": 4440},
+  {"piece": "cage_2", "layer": "cut", "at": 56002, "vertices": 50, "corners": 192},
+  {"piece": "cage_3", "layer": "solid", "at": 57470, "vertices": 696, "corners": 1068},
+  {"piece": "cage_3_junk", "layer": "solid", "at": 71486, "vertices": 989, "corners": 3312},
+  {"piece": "cage_3_junk", "layer": "cut", "at": 98580, "vertices": 8, "corners": 12},
+  {"piece": "cage_4", "layer": "solid", "at": 98740, "vertices": 574, "corners": 936},
+  {"piece": "cage_5", "layer": "solid", "at": 110520, "vertices": 318, "corners": 552},
+  {"piece": "cage_6", "layer": "solid", "at": 117180, "vertices": 350, "corners": 600},
+  {"piece": "cage_6", "layer": "cut", "at": 124480, "vertices": 99, "corners": 408},
+  {"piece": "cage_wall_1", "layer": "solid", "at": 127498, "vertices": 8, "corners": 12},
+  {"piece": "cage_wall_2", "layer": "solid", "at": 127658, "vertices": 96, "corners": 144},
+  {"piece": "cage_wall_3", "layer": "solid", "at": 129578, "vertices": 96, "corners": 144},
+  {"piece": "cage_wall_4", "layer": "solid", "at": 131498, "vertices": 8, "corners": 12},
+  {"piece": "cage_wall_5", "layer": "solid", "at": 131658, "vertices": 8, "corners": 12},
+  {"piece": "den_door", "layer": "solid", "at": 131818, "vertices": 192, "corners": 288}
+]}

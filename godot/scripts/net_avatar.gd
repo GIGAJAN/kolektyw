@@ -28,6 +28,10 @@ var _label: Label3D
 var _body: StaticBody3D
 var _shape: CollisionShape3D
 
+# Glides per drawn frame in _process, so the engine must not smooth it a second time (#701).
+func _init() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+
 func setup(id: int, player_name: String, colour_idx: int) -> void:
 	net_id = id
 	display_name = player_name

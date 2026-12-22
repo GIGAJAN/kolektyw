@@ -1,0 +1,15 @@
+{
+  "ELEVATOR_DRAWING": {
+    "camera": {"pos": [0.0, 0.76, 1.06], "pitch": -20.0, "yaw": 0.0, "fov": 46.0, "sway": 0.004},
+    "ambient": 0.05,
+    "lamp": {"pos": [-0.15, 1.6, 0.75], "aim": [0.05, 0.36, -0.25], "energy": 2.7, "range": 3.2, "angle": 40.0, "attenuation": 0.7, "swing": 0.01, "flicker": 0.05},
+    "torch": {"offset": [0.14, -0.06, 0.05], "energy": 1.5, "focusEnergy": 2.6, "range": 4.0, "angle": 10.0, "attenuation": 0.4, "ease": 10.0, "magnet": 0.7, "mouseDepth": 1.15, "rest": [-0.2, 0.45, -0.3]},
+    "caption": {"pixelEvery": 500, "bottom": 0.012},
+    "pickRadius": 0.12,
+    "nav": {"sideways": 2.2},
+    "heap": {"min": 1.0, "max": 1.6, "fullKg": 60.0, "precious": 1.55},
+    "stack": {"pieces": 6, "scale": [1.05, 0.95, 0.75], "travel": 0.42, "arc": 0.22, "every": 0.09},
+    "done": {"ringAfter": 1.1, "closeAfter": 3.2},
+    "shortNames": {"copper_burnt": "MIEDŹ PALONA", "copper_bright": "MIEDŹ BŁYSZCZ.", "money": "RUBLE"}
+  }
+}

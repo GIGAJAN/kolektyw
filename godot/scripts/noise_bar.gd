@@ -8,13 +8,12 @@
 # The bar goes red where your noise reaches a tick, so you can play it without reading the number. The dog's tick and the little
 # dog are fed only while you are crouched (dogs sniff for the bar only then).
 # Own CanvasLayer above the retro pass (like stealth_eye.gd, which it reads); the Menu hides it with the group "center_dot".
-# Look: scuffed and worn (bar_paint.gd, shared with the visibility bar), colours only from palette.gd.
+# Look: a chunky gauge in the fat pixels of the picture (hud_pixel.gd, bar_paint.gd shared with the visibility bar), painted by the
+# same hand as the eye. The number and the name stand to the right of the bar, so they never cover the fill.
 # Numbers: NOISE_BAR in data/stealth.json. The player makes it (player.gd) as a child named "NoiseBar"; dogs find it by that name.
-extends CanvasLayer
+extends "res://scripts/hud_pixel.gd"
 
-const GameData := preload("res://scripts/game_data.gd")
 const Sense := preload("res://scripts/stealth_sense.gd")
-const PaletteScript := preload("res://scripts/palette.gd")
 const BarPaint := preload("res://scripts/bar_paint.gd")
 
 var shown := 0.0           # 0..1: how much the bar is faded in (eased over NOISE_BAR.fade seconds when a raid starts)
@@ -31,7 +30,6 @@ var _off := false          # a place with no stealth (the cellar): no bar
 var _dogs := {}            # dog instance id -> {dist, noise, smell, hear, stamp (ms)}
 var _time := 0.0
 var _shown_level := 1.0
-var _font: Font
 
 func setup(source: Node) -> void:
 	_src = source
@@ -39,11 +37,7 @@ func setup(source: Node) -> void:
 func _ready() -> void:
 	layer = 2
 	_n = GameData.load_data("stealth")["NOISE_BAR"]
-	_font = BarPaint.make_font()
-	_canvas = Control.new()
-	_canvas.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_canvas.draw.connect(_paint)
+	_canvas = BarPaint.canvas(_paint)
 	add_child(_canvas)
 	_canvas.visible = false
 	add_to_group("center_dot")  # Menu hides it while open and calls refresh() when it closes
@@ -144,45 +138,23 @@ func _process(delta: float) -> void:
 func over_a_tick() -> bool:
 	return (guard_tick > 0.0 and float(level) >= guard_tick) or (dog_tick > 0.0 and float(level) >= dog_tick)
 
+## How much of the bar is filled, 0..1.
+func fill_fraction() -> float:
+	return clampf(_shown_level / 100.0, 0.0, 1.0)
+
 # ---- drawing ---------------------------------------------------------------------------------------------------------
 
 func _paint() -> void:
 	var size := Vector2(float(_n["size"][0]), float(_n["size"][1]))
-	var origin := Vector2(float(_n["corner"][0]), float(_n["corner"][1]))
-	var inner := BarPaint.panel_fill(_canvas, origin, size, _shown_level / 100.0, over_a_tick())
-	# the ticks: the guard's (pale, full height), the dog's (brown with a notch on top)
-	var c := _canvas
-	if guard_tick > 0.0:
-		BarPaint.guard_tick(c, inner, origin, size, guard_tick, float(_n["tickWidth"]))
+	var origin := units(Vector2(float(_n["corner"][0]), float(_n["corner"][1])))
+	var inner := BarPaint.gauge(_canvas, origin, size, fill_fraction(), over_a_tick())
 	if dog_tick > 0.0:
-		var dx := inner.position.x + inner.size.x * clampf(dog_tick / 100.0, 0.0, 1.0)
-		c.draw_rect(Rect2(dx - 1.0, origin.y - 2.0, float(_n["tickWidth"]), size.y + 4.0), PaletteScript.DOG_MUZZLE)
-		c.draw_rect(Rect2(dx - 3.0, origin.y - 6.0, 6.0, 3.0), PaletteScript.DOG_MUZZLE)
-	BarPaint.texts(c, _font, origin, size, level, String(_n["label"]), int(_n["fontSize"]))
-	_paint_dog(Vector2(origin.x + size.x + 8.0 + 5.0 * float(_n["dogUnit"]), origin.y + size.y / 2.0))
-
-# The little dog (flat boxes, side view, nose to the right): dim when nothing is found, bright with scent wisps when its nose has you,
-# blinking with an ear arc when its ears have you.
-func _paint_dog(at: Vector2) -> void:
+		BarPaint.dog_tick(_canvas, inner, dog_tick, float(_n["tickWidth"]))
+	if guard_tick > 0.0:
+		BarPaint.guard_tick(_canvas, inner, guard_tick, float(_n["tickWidth"]))
+	var end := BarPaint.texts(_canvas, origin, size, level, String(_n["label"]))
 	var st := dog_state()
-	if st == "none":
-		return
-	var blink := int(floor(_time * float(_n["blinkHz"]) * 2.0)) % 2 == 0
-	var lit := st == "smell" or st == "both" or (st == "hear" and blink)
-	var coat := PaletteScript.DOG_MUZZLE if lit else Color(PaletteScript.DOG_COAT, 0.55)
-	var c := _canvas
-	var u := float(_n["dogUnit"])
-	var p := at + Vector2(-5.0 * u, -3.0 * u)
-	c.draw_rect(Rect2(p, Vector2(8.0 * u, 3.0 * u)), coat)                                          # body
-	c.draw_rect(Rect2(p + Vector2(7.0 * u, -2.0 * u), Vector2(3.5 * u, 3.0 * u)), coat)               # head
-	c.draw_rect(Rect2(p + Vector2(10.5 * u, -0.5 * u), Vector2(1.5 * u, 1.5 * u)), PaletteScript.DOG_COAT if lit else coat)   # nose
-	c.draw_rect(Rect2(p + Vector2(7.5 * u, -4.0 * u), Vector2(1.2 * u, 2.2 * u)), coat)               # ear
-	c.draw_rect(Rect2(p + Vector2(0.0, 3.0 * u), Vector2(1.2 * u, 2.5 * u)), coat)                    # legs
-	c.draw_rect(Rect2(p + Vector2(6.0 * u, 3.0 * u), Vector2(1.2 * u, 2.5 * u)), coat)
-	c.draw_rect(Rect2(p + Vector2(-2.0 * u, -1.0 * u), Vector2(2.5 * u, 1.0 * u)), coat)              # tail
-	if dog_smells:   # scent wisps in front of the nose
-		for i in 2:
-			var y := p.y + (0.5 + 1.8 * float(i)) * u
-			c.draw_line(Vector2(p.x + 12.5 * u, y), Vector2(p.x + 14.5 * u, y - 1.0 * u), PaletteScript.TEXT_PAPER, 1.0)
-	if dog_hears and blink:   # sound arcs above the ear
-		c.draw_arc(Vector2(p.x + 8.0 * u, p.y - 3.0 * u), 3.5 * u, -PI * 0.9, -PI * 0.1, 6, PaletteScript.TEXT_PAPER, 1.0)
+	if st != "none":
+		var blink := int(floor(_time * float(_n["blinkHz"]) * 2.0)) % 2 == 0
+		var lit := st == "smell" or st == "both" or (st == "hear" and blink)
+		BarPaint.dog(_canvas, Vector2(end + 8.0, origin.y - 3.0), lit, dog_smells, dog_hears and blink)

@@ -43,7 +43,7 @@ You are **zlomiarz-art**, the graphics specialist on **Złomiarz** (repo GIGAJAN
 - After any geometry change run `smoke.gd` on that place and say in the report how many triangles and draw calls it added (Godot monitors), as CLAUDE.md "Measure first" asks.
 
 ## Checking the look (always)
-1. **Before and after screenshots** from the SAME camera: `<godot> --path godot -s res://tools/shot.gd -- <place> out.png [frames] [x y z yaw pitch]` (needs a window, not `--headless`; no display → `xvfb-run -a` in front). Choose 2–3 cameras: one close (1 m, flashlight only), one across the whole object (to spot repeats), one far (to spot shimmer). Put them in the PR.
+1. **Before and after screenshots** from the SAME camera: `python godot/tools/quiet.py -s res://tools/shot.gd -- <place> out.png [frames] [x y z yaw pitch]` (needs a window, not `--headless`; `quiet.py` keeps that window off the person's screen and silent, and uses `xvfb-run` where there is no display, #733; never start a windowed Godot the plain way on a person's PC). Choose 2–3 cameras: one close (1 m, flashlight only), one across the whole object (to spot repeats), one far (to spot shimmer). Put them in the PR.
 2. Look at them yourself (Read the PNG) and answer the PROP_STYLE_LESSONS rule 10 questions: any face a flat colour? a stain, chip or streak you can point to? anything perfectly straight and centred? a visible repeat? If yes, fix it before you report.
 3. Headless tests: `smoke.gd` for the place and the wear/sheet tests above that touch your files.
 4. If no window can be opened at all, say so in the report: the people will check the look in the Windows build.

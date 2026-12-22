@@ -4,9 +4,8 @@
 # (StealthEye.tick["vis"], set by guard_brain.gd). The bar goes red where your visibility reaches the tick: play it without numbers.
 # Own CanvasLayer above the retro pass; the Menu hides it with the group "center_dot". Look: bar_paint.gd (shared with the noise bar).
 # Numbers: VIS_BAR and NOISE_BAR (the corner and the size) in data/stealth.json. The player makes it (player.gd) as "VisibilityBar".
-extends CanvasLayer
+extends "res://scripts/hud_pixel.gd"
 
-const GameData := preload("res://scripts/game_data.gd")
 const Sense := preload("res://scripts/stealth_sense.gd")
 const BarPaint := preload("res://scripts/bar_paint.gd")
 
@@ -19,7 +18,6 @@ var _src: Node             # player_stealth.gd: .visibility
 var _canvas: Control
 var _off := false          # a place with no stealth (the cellar): no bar
 var _shown_level := 1.0
-var _font: Font
 
 func setup(source: Node) -> void:
 	_src = source
@@ -29,11 +27,7 @@ func _ready() -> void:
 	var d := GameData.load_data("stealth")
 	_v = d["VIS_BAR"]
 	_n = d["NOISE_BAR"]
-	_font = BarPaint.make_font()
-	_canvas = Control.new()
-	_canvas.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_canvas.draw.connect(_paint)
+	_canvas = BarPaint.canvas(_paint)
 	add_child(_canvas)
 	add_to_group("center_dot")  # Menu hides it while open and calls refresh() when it closes
 	call_deferred("_check_place")
@@ -67,11 +61,15 @@ func _process(delta: float) -> void:
 func over_the_tick() -> bool:
 	return guard_tick > 0.0 and float(level) >= guard_tick
 
+## How much of the bar is filled, 0..1.
+func fill_fraction() -> float:
+	return clampf(_shown_level / 100.0, 0.0, 1.0)
+
 func _paint() -> void:
 	var size := Vector2(float(_v["size"][0]), float(_v["size"][1]))
-	var corner := Vector2(float(_n["corner"][0]), float(_n["corner"][1]))
+	var corner := units(Vector2(float(_n["corner"][0]), float(_n["corner"][1])))
 	var origin := Vector2(corner.x, corner.y + float(_n["size"][1]) + float(_v["gap"]))
-	var inner := BarPaint.panel_fill(_canvas, origin, size, _shown_level / 100.0, over_the_tick())
+	var inner := BarPaint.gauge(_canvas, origin, size, fill_fraction(), over_the_tick())
 	if guard_tick > 0.0:
-		BarPaint.guard_tick(_canvas, inner, origin, size, guard_tick, float(_v["tickWidth"]))
-	BarPaint.texts(_canvas, _font, origin, size, level, String(_v["label"]), int(_v["fontSize"]))
+		BarPaint.guard_tick(_canvas, inner, guard_tick, float(_v["tickWidth"]))
+	BarPaint.texts(_canvas, origin, size, level, String(_v["label"]))
