@@ -268,13 +268,13 @@ func _sleeve() -> void:
 	rng.seed = 675
 	var c: Dictionary = _cfg["sleeve"]
 	var front := float(c["from"])
-	var sides := 40
+	var sides := 26
 	# [how far up the arm, how thick]: rolled lip, cuff band, a pinch, then the padding in folds
 	var rings := [[0.012, 0.036], [0.002, 0.039], [0.0, 0.043], [0.004, 0.0455], [0.028, 0.0465], [0.032, 0.0435], [0.040, 0.050]]
 	var y := 0.040
 	var fold := 0
 	while y < 0.40:
-		y += rng.randf_range(0.013, 0.020)
+		y += rng.randf_range(0.018, 0.027)
 		fold += 1
 		rings.append([y, 0.050 + y * 0.055 + (0.0035 if fold % 2 else -0.002) * (1.0 - y) + rng.randf_range(-0.001, 0.001)])
 	var pts := []
