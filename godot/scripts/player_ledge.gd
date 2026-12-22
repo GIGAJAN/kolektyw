@@ -123,7 +123,8 @@ func find(body: CharacterBody3D, forward: Vector3, launch_y: float) -> Dictionar
 			return {}
 	return {"to": to, "top": top, "stand": stand}
 
-func start(body: CharacterBody3D, found: Dictionary, eye_now: float) -> void:
+# `time_factor`: hurt legs pull you up slower (player_health.gd).
+func start(body: CharacterBody3D, found: Dictionary, eye_now: float, time_factor := 1.0) -> void:
 	_from = body.global_position
 	_to = found["to"]
 	_feet0 = _from.y
@@ -133,7 +134,7 @@ func start(body: CharacterBody3D, found: Dictionary, eye_now: float) -> void:
 	finished_stand = bool(found["stand"])
 	var rise := _top - _feet0
 	_quick = rise < _quick_below  # a low obstacle: hop over it, no long hang
-	_duration = (_time + _time_per_m * maxf(0.0, rise)) * (0.7 if _quick else 1.0)
+	_duration = (_time + _time_per_m * maxf(0.0, rise)) * (0.7 if _quick else 1.0) * time_factor
 	_t = 0.0
 	active = true
 
