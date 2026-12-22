@@ -5,6 +5,7 @@
 #              so the moon shines through and the bars draw their shadow on the floor). Per pane, seeded: broken (a hole, sometimes a shard),
 #              a boarded cluster, painted over. About a third of the windows have a 3 x 2 pane sash tilted open into the hall.
 #   "luksfer": glass blocks (0.19 m on a 0.2 m grid) between thin concrete mortar lines, flush at mid-wall: see-through green-tinted glass (alpha blend, no glow, no gloss), casts no shadow.
+#              Low walls (magMat, garaz, the low wings of lokomotywownia) have a small one, 2 x 2 panes, always see-through ("low").
 # Numbers: shells.json "steelWindow". Colours: logical keys of shells.json "colors". Each window is seeded by its place on the map.
 class_name Depot6SteelWindows
 extends RefCounted
@@ -62,6 +63,8 @@ static func emit(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictionary
 
 static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictionary) -> void:
 	var SW: Dictionary = cfg["steelWindow"]
+	if w.has("low"):  # the small window of a low wall: the same look with its own numbers
+		SW = SW.merged(SW["low"], true)
 	var a0: float = w["a0"]
 	var a1: float = w["a1"]
 	var y0: float = w["y0"]
@@ -173,7 +176,7 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 				continue
 			_glass_pane(g, s, SW, gcol, wid, i, j, nr, pa, pb, pya, pyb, oc, out, seed)
 			moon_cells.append(cell)
-	if s["side"] == "N" or s["side"] == "W":
+	if not w.has("low") and (s["side"] == "N" or s["side"] == "W"):
 		_moon_patch(zone, s, w, SW, oc, moon_cells)
 	if board.size.x > 0:
 		var bcol := "rust" if _h(wid, 9, 0, seed) < float(SW["boardRustShare"]) else "wood"

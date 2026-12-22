@@ -81,7 +81,7 @@
   "gatehouses": [
     {"id": "gateOffice", "zone": "biuro", "rect": [-66.8, -63.9, 143.9, 151.6], "props": [{"k": "table", "wall": "N", "u": 0.6, "w": 1.4, "d": 0.7, "logbook": true, "kettle": true}, {"k": "stove", "wall": "W", "u": 5.1}, {"k": "keyboard", "wall": "W", "u": 0.7}, {"k": "calendar", "wall": "E", "u": 0.3}]},
     {"id": "gatePortiernia", "zone": "portiernia", "rect": [19.4, 22.6, 38.4, 41.6], "props": [{"k": "table", "wall": "E", "u": 0.7, "w": 1.2, "d": 0.7, "logbook": true, "kettle": true}, {"k": "stove", "wall": "N", "u": 0.2}, {"k": "keyboard", "wall": "W", "u": 1.5}, {"k": "calendar", "wall": "N", "u": 2.0}, {"k": "medkit", "wall": "W", "u": 0.5, "look": 0, "open": 24, "sag": 2.5, "tilt": 1.2}]},
-    {"id": "warsztatLok", "zone": "lokomotywownia", "rect": [58.4, 67.6, -27.6, -22.5], "props": [{"k": "medkit", "wall": "S", "u": 4.7, "look": 1, "open": 34, "sag": 3.5, "tilt": -1.5}]}
+    {"id": "warsztatLok", "zone": "lokomotywownia", "rect": [58.4, 67.6, -27.6, -22.5], "props": [{"k": "medkit", "wall": "S", "u": 5.9, "look": 1, "open": 34, "sag": 3.5, "tilt": -1.5}]}
   ],
   "_barriersComment": "Gate barriers (szlaban). axis: the way the arm runs; post = (x, z) centre; arm = [from, to] along its axis, at c across. Zone = the gatehouse building next to the gate.",
   "barrier": {"post": 0.25, "postH": 1.1, "armY": [0.95, 1.05], "armT": 0.08, "stripe": 0.5, "colours": ["yellow", "warnBlack"]},

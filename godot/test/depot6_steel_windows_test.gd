@@ -37,6 +37,74 @@ func _first_visual_depth(root_node: Node, r: Dictionary, a: float, y: float) -> 
 		best = minf(best, from.distance_to(wp))
 	return NAN if best == INF else best - 1.0  # outer face is 1.0 m from `from`: depth 0 there, positive = into the wall
 
+# Every triangle of the map that is NOT see-through and lies near the segment, as world corners (three per triangle).
+var _solid_cache := {}
+
+func _opaque_tris(m: MeshInstance3D) -> PackedVector3Array:
+	if not _solid_cache.has(m):
+		var out := PackedVector3Array()
+		for k in m.mesh.get_surface_count():
+			var mat := m.get_active_material(k) as BaseMaterial3D
+			if mat != null and mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			var arr := m.mesh.surface_get_arrays(k)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			if arr[Mesh.ARRAY_INDEX] == null:
+				out.append_array(v)
+			else:
+				for i: int in arr[Mesh.ARRAY_INDEX]:
+					out.append(v[i])
+		_solid_cache[m] = m.global_transform * out
+	return _solid_cache[m]
+
+# Windows with a piece of furniture standing right against the wall inside: you see its back through the glass. [building, side, centre].
+# The wall itself must be open there too; its paint cannot be told from the furniture, so these are probed 1 cm less deep.
+const FURNITURE := [["magMat", "E", 96.0], ["garaz", "E", 114.0], ["garaz", "E", 117.0], ["garaz", "S", -11.375], ["garaz", "W", 123.75]]
+
+# Is there anything opaque at (a, y) between the outer face and the inner one with its paint (the wall is 0.4 m thick)?
+func _opaque_in_wall(meshes: Array, r: Dictionary, a: float, y: float, deep := 0.43) -> bool:
+	var from := _face(r, a, y, 0.15)
+	var to := _face(r, a, y, -deep)
+	for m: MeshInstance3D in meshes:
+		if m.mesh == null or not (m.global_transform * m.get_aabb()).grow(0.05).intersects_segment(from, to):
+			continue
+		var v := _opaque_tris(m)
+		for i in range(0, v.size(), 3):
+			if Geometry3D.segment_intersects_triangle(from, to, v[i], v[i + 1], v[i + 2]) != null:
+				return true
+	return false
+
+# (f) low walls have the small version of the steel window: no stickers left (a baked skin, "skin", draws its own), every pane is see-through
+# from the yard to the room, and the collider is whole.
+func _low_windows(b: Node3D, recs: Array, fails: Array[String]) -> int:
+	var meshes := b.find_children("*", "MeshInstance3D", true, false)
+	var space := b.get_world_3d().direct_space_state
+	var seen := {"magMat": 0, "garaz": 0, "lokomotywownia": 0}
+	for r: Dictionary in recs:
+		for w: Dictionary in r["windows"]:
+			if w["kind"] == "flat" and not r.has("skin"):
+				fails.append("%s: opaque sticker window on side %s" % [r["id"], r["side"]])
+			if not seen.has(r["id"]) or float(w["y1"]) - float(w["y0"]) > 1.5:
+				continue
+			seen[r["id"]] += 1
+			var a0 := float(w["a0"])
+			var y0 := float(w["y0"])
+			var ca := (a0 + float(w["a1"])) * 0.5
+			var backed := FURNITURE.any(func(f: Array) -> bool: return f[0] == r["id"] and f[1] == r["side"] and absf(float(f[2]) - ca) < 0.05)
+			for q: Vector2 in [Vector2(0.25, 0.25), Vector2(0.75, 0.25), Vector2(0.25, 0.75), Vector2(0.75, 0.75)]:  # the middles of the 2 x 2 panes
+				var a := lerpf(a0, float(w["a1"]), q.x)
+				var y := lerpf(y0, float(w["y1"]), q.y)
+				if _opaque_in_wall(meshes, r, a, y, 0.39 if backed else 0.43):
+					fails.append("%s %s: something opaque in the window at %.2f, %.2f" % [r["id"], r["side"], a, y])
+				if space.intersect_ray(PhysicsRayQueryParameters3D.create(_face(r, a, y, 0.3), _face(r, a, y, -0.3))).is_empty():
+					fails.append("%s %s: the wall collider has a hole at %.2f, %.2f" % [r["id"], r["side"], a, y])
+			if not _opaque_in_wall(meshes, r, a0 - 0.3, y0 + 0.5):
+				fails.append("%s %s: no wall beside the window, the test is blind" % [r["id"], r["side"]])
+	for id: String in seen:
+		if seen[id] == 0:
+			fails.append("%s has no low windows" % id)
+	return seen.values().reduce(func(x, y): return x + y)
+
 func _run() -> void:
 	var fails: Array[String] = []
 	DirAccess.remove_absolute("user://save.json")
@@ -106,10 +174,11 @@ func _run() -> void:
 	for m in meshes:
 		if (m as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			fails.append("moon patch casts a shadow")
+	var low := _low_windows(b, recs, fails)
 	if tested == 0:
 		fails.append("no windows tested")
 	if fails.is_empty():
-		print("DEPOT6STEELWINDOWS OK (%d windows probed)" % tested)
+		print("DEPOT6STEELWINDOWS OK (%d windows probed, %d low ones see-through)" % [tested, low])
 		quit(0)
 	else:
 		print("DEPOT6STEELWINDOWS FAIL: ", "; ".join(fails.slice(0, 5)))

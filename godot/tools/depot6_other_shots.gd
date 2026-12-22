@@ -38,10 +38,18 @@ const VIEWS := {
 	"roof_canteen": [Vector3(31.0, 11.0, 76.5), 22.0, -32.0],
 	"roof_ware": [Vector3(81.0, 15.0, 60.0), 0.0, -30.0],
 	"door_bricked": [Vector3(-32.0, 1.7, 14.0), 0.0, 0.0],
+	"win_magmat_out": [Vector3(16.2, 1.7, 88.0), -90.0, -2.0],
+	"win_magmat_in": [Vector3(20.6, 1.7, 88.6), 82.0, -2.0],
+	"win_issue_in": [Vector3(22.4, 1.7, 95.2), 105.0, -4.0],
+	"win_garaz_out": [Vector3(-22.0, 1.7, 119.6), -96.0, -2.0],
+	"win_garaz_in": [Vector3(-17.6, 1.7, 120.4), 82.0, -2.0],
+	"win_loco_out": [Vector3(60.4, 1.7, -30.2), 174.0, -2.0],
+	"win_loco_in": [Vector3(60.4, 1.7, -25.4), 8.0, -2.0],
+	"win_medkit": [Vector3(63.8, 1.7, -25.0), 0.0, -3.0],
 	"tower_door": [Vector3(-50.0, 1.7, -9.0), 0.0, 0.0],
 }
 const PLACES := preload("res://test/depot6_perf.gd")
-const DARK := ["silicate_8m", "ware_15m", "garage_row", "office"]
+const DARK := ["silicate_8m", "ware_15m", "garage_row", "office", "win_magmat_out", "win_magmat_in", "win_garaz_out", "win_garaz_in", "win_loco_out", "win_loco_in"]
 
 var _scene: Node3D
 
