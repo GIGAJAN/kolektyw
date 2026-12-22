@@ -69,7 +69,14 @@ func _isolate() -> bool:
 	if _tmp == real_dir or not _tmp.get_file().begins_with("zlomiarz_perf_"):
 		return false
 	DirAccess.make_dir_recursive_absolute(_tmp)
+	# The renderer made its shader cache folders at start-up: without the same ones here it prints an error per shader.
+	_mirror_dirs(real_dir.path_join("shader_cache"), _tmp.path_join("shader_cache"))
 	return true
+
+func _mirror_dirs(from: String, to: String) -> void:
+	for d in DirAccess.get_directories_at(from):
+		DirAccess.make_dir_recursive_absolute(to.path_join(d))
+		_mirror_dirs(from.path_join(d), to.path_join(d))
 
 func _run() -> void:
 	await process_frame
