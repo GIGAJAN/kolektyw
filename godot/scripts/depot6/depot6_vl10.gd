@@ -30,14 +30,17 @@ static func build(zone_for: Callable, track_list: Array, cfg: Dictionary) -> Dic
 	var col: Dictionary = d["colour"]
 	var rects: Array[Rect2] = []
 	var info := {"rt": rt, "bogies": [], "jacks": []}
+	var gear := Depot6RollingLook.open(zone)  # the bogies, jacks, motor and trestles: one more mesh
 	for sec in ["A", "B"]:
 		var su := -1.0 if sec == "A" else 1.0
 		var cx := c.x + su * half
 		var lift := float(d["repair"]["lift"]) if sec == "B" else 0.0
-		var f := Fr.new(zone, cx, su, c.y, rt + lift)
-		_body(zone, f, d, col, sec == "A")
-		_front(zone, f, d, col, su, rt + lift)
+		var own := Depot6RollingLook.open(zone)  # each section becomes one mesh with photo paint (#699)
+		var f := Fr.new(own, cx, su, c.y, rt + lift)
+		_body(own, f, d, col, sec == "A")
+		_front(own, f, d, col, su, rt + lift)
 		_roof(f, d, col, sec == "A")
+		Depot6RollingLook.finish(own, zone, "vl10", Vector2(cx, c.y), Vector2(su, 0.0), rt + lift, "VL10_" + sec)
 		var b: Dictionary = d["sec"]
 		var hw := float(b["w"]) / 2.0
 		zone.collider(minf(cx + su * float(b["bodyBack"]), cx + su * float(b["bodyFront"])), maxf(cx + su * float(b["bodyBack"]), cx + su * float(b["bodyFront"])), rt + float(b["bottom"]) + lift, rt + float(b["top"]) + float(b["crown"]), c.y - hw, c.y + hw)
@@ -48,12 +51,12 @@ static func build(zone_for: Callable, track_list: Array, cfg: Dictionary) -> Dic
 		for end in [-1.0, 1.0]:
 			if sec == "B" and end == 1.0:
 				continue
-			_bogie_at(zone, cx + su * end * float(d["bogie"]["pivot"]), c.y, rt, d, col, info, rects)
+			_bogie_at(gear, cx + su * end * float(d["bogie"]["pivot"]), c.y, rt, d, col, info, rects)
 	var rep: Dictionary = d["repair"]
-	_bogie_at(zone, float(rep["rolledOutX"]), c.y, rt, d, col, info, rects)
+	_bogie_at(gear, float(rep["rolledOutX"]), c.y, rt, d, col, info, rects)
 	# four jacks under section B
 	var cxb := c.x + half
-	var g := Fr.new(zone, cxb, 1.0, c.y, rt)
+	var g := Fr.new(gear, cxb, 1.0, c.y, rt)
 	var top := float(d["sec"]["bottom"]) + float(rep["lift"])
 	var js := float(rep["jackSize"]) / 2.0
 	for su in [-1.0, 1.0]:
@@ -66,14 +69,15 @@ static func build(zone_for: Callable, track_list: Array, cfg: Dictionary) -> Dic
 			rects.append(Rect2(cxb + u - js, c.y + v - js, js * 2.0, js * 2.0))
 	# floor props beside the track: motor on its stand, trestles with the removed side panels
 	var m: Dictionary = rep["motor"]
-	Depot6VL10Parts.motor_stand(zone, fl, m, col)
+	Depot6VL10Parts.motor_stand(gear, fl, m, col)
 	var mx := float(m["x"])
 	var mz := float(m["z"])
 	var mhx := float(m["len"]) / 2.0 + float(m["windLen"])
 	zone.collider(mx - mhx, mx + mhx, fl, fl + float(m["cradleH"]) + float(m["r"]) * 2.0, mz - float(m["cradleV"]) - 0.05, mz + float(m["cradleV"]) + 0.05)
 	rects.append(Rect2(mx - mhx, mz - 0.45, mhx * 2.0, 0.9))
 	info["motor"] = Vector2(mx, mz)
-	Depot6VL10Parts.trestles_and_panels(zone, fl, rep, col)
+	Depot6VL10Parts.trestles_and_panels(gear, fl, rep, col)
+	Depot6RollingLook.finish(gear, zone, "gear", Vector2(cxb, c.y), Vector2(1.0, 0.0), rt, "VL10_gear")
 	var tx: Array = rep["trestles"]["x"]
 	var pz := float(rep["panels"]["footZ"])
 	var tz0 := pz - float(rep["panels"]["lean"])

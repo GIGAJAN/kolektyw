@@ -152,7 +152,7 @@ def rolling(root, rng, pal, allowed):
         four[np.roll(edge, 1, 0)] *= 0.62
         a = np.vstack([np.hstack([one, two]), np.hstack([three, four])])
         out.append(save("rolling_" + name, a, pal, colours, allowed))
-    a = np.vstack([np.hstack([paint(rust, colour(pal, {"RUST": 0.72, "RUST_BRIGHT": 0.28}), 0.040, 0.5), paint(rust, colour(pal, {"RUST": 0.4, "BRICK_SOOT": 0.3, "SOOT": 0.3}), 0.030, 0.4)]),
+    a = np.vstack([np.hstack([paint(rust, colour(pal, {"RUST": 0.85, "RUST_BRIGHT": 0.15}), 0.040, 0.5), paint(rust, colour(pal, {"RUST": 0.4, "BRICK_SOOT": 0.3, "SOOT": 0.3}), 0.030, 0.4)]),
                    np.hstack([paint(dirt, colour(pal, {"SOOT": 0.55, "MORTAR_DARK": 0.45}), 0.026, 0.3), paint(dirt, colour(pal, {"TAR": 0.6, "MUD": 0.4}), 0.020, 0.2)])])
     out.append(save("rolling_rust", a, pal, BROWNS + GREYS + ["VARNISH", "BUM_BEANIE_A"], allowed))
     return out
@@ -217,6 +217,15 @@ def marks(pal, allowed):
         assert len(got) <= B.MAX_COLOURS and got <= allowed
 
 
+def shunter_marks(pal, allowed):
+    """The warning stripes and the number of the shunter model, in palette colours."""
+    for i, names in ((0, ["SAFETY_YELLOW_FADED", "WALLPAPER", "WARNING_BLACK", "SOOT", "WALLPAPER_DARK"]), (2, ["PAPER", "WALLPAPER", "WARNING_BLACK", "WOOL_DARK"])):
+        a = np.asarray(Image.open(os.path.join(HERE, "..", "places", "depot6_old", "shunter_%d.png" % i)).convert("RGB"), float) / 255
+        px, _ = P.cut(a, pal, names)
+        assert {tuple(c) for c in px.reshape(-1, 3).tolist()} <= allowed
+        Image.fromarray(px).save(os.path.join(B.OUT, "shunter_marks_%d.png" % i), optimize=True)
+
+
 def main():
     root, prev = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else ""
     pal = B.read_palette()
@@ -224,6 +233,7 @@ def main():
     a = rolling(root, np.random.default_rng(SEED), pal, allowed)
     b = track(root, np.random.default_rng(SEED + 1), pal, allowed)
     marks(pal, allowed)
+    shunter_marks(pal, allowed)
     if prev:
         a.append(a[-1] * 0)
         Image.fromarray(np.vstack([np.hstack(a[:4]), np.hstack(a[4:8])])).save(os.path.join(prev, "rolling.png"))
