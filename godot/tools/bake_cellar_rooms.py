@@ -10,6 +10,7 @@ painted_brick = chipped paint on brick, garage_floor, damaged_concrete_floor, di
 A room's walls are one long strip, left to right as you turn round in it, so stains run on round the corners.
 """
 import os, sys
+sys.dont_write_bytecode = True
 import numpy as np
 from PIL import Image
 
@@ -360,9 +361,9 @@ def brick_wall(ph, sp):
     gone = (((t * 91) % 1) < 0.035 + 0.10 * ss(0.6, 0.1, YY)) & (gap > 0.004)
     col = mix(col, "BRICK_SOOT", gone * 0.75)
     col = lip(col, gone.astype(float), 0.0, 0.6, mid)
-    wash = 0.55 * noise(0.9, 0.7, 3) + 0.30 * mid + 0.15 * ((t * 53) % 1) + 0.10 * ss(0.3, 1.6, YY) + 0.10 * joint + 0.35 * d
+    wash = 0.55 * noise(0.9, 0.7, 3) + 0.30 * mid + 0.15 * ((t * 53) % 1) + 0.10 * ss(0.3, 1.6, YY) + 0.10 * joint + 0.22 * d
     w = ss(0.50, 0.56, wash + sp.get("wash", 0.0)) * (~gone)
-    lime = mix(flat("PLASTER"), "WHITEWASH_DARK", ss(0.35, 0.8, big)) * (0.97 + 0.8 * d - 0.16 * joint + 0.12 * (fine - 0.5))[..., None]
+    lime = mix(flat("PLASTER"), "WHITEWASH_DARK", ss(0.35, 0.8, big)) * (0.95 + 0.45 * d - 0.16 * joint + 0.12 * (fine - 0.5))[..., None]
     col = mix(col, lime, w * 0.9)
     col = mix(col, "WHITEWASH_DARK", (1 - w) * ss(0.36, 0.5, wash) * 0.35 * (fine > 0.4))
     salt = ss(0.45, 0.62, noise(0.35, 0.22, 4)) * np.exp(-((YY - 0.42 - 0.25 * (big - 0.5)) / 0.24) ** 2)
@@ -472,13 +473,28 @@ def cages(ph):
     })
 
 
+def steps(ph):
+    """The fronts of the steps, one above the other: u = z 4.4 to 6, y 0 to 1.4."""
+    cw.canvas(117, 104, 1.6, 3505)
+    UU, YY = cw.UU, cw.YY
+    mid, fine = noise(0.25, 0.12, 3), noise(0.03, 0.03, 2)
+    col = mix(flat("CONCRETE_DARK"), "CONCRETE", ss(0.35, 0.7, mid)) * (1 + 1.1 * quilt(ph.screed, 0.8) + 0.2 * (fine - 0.5))[..., None]
+    f = (YY / 0.175) % 1.0
+    col = mix(col, "MORTAR_DARK", ss(0.35, 0.0, f + 0.5 * (mid - 0.5)) * 0.8)                              # dirt in the corner below
+    nose = ((f > 0.80 - 0.45 * ss(0.5, 0.75, noise(0.14, 0.4, 3))) & (noise(0.12, 0.3, 2) > 0.48)).astype(float)
+    walked = np.exp(-((UU - 0.8) / 0.42) ** 2)
+    col = mix(col, "CONCRETE_LIGHT", nose * (0.25 + 0.35 * walked))                                        # knocked and rubbed edges
+    col = lip(col, nose, 0.0, 0.5, mid)
+    return mix(col, "TAR", ss(0.5, 0.7, noise(0.10, 0.05, 2)) * walked * ss(0.75, 0.3, f) * 0.35)          # shoe scuffs
+
+
 def stairs_shaft(ph):
     """Strip: north 0..3.2 (x 5.4 to 8.6), east 3.2..4.8 (z 4.4 to 6), south 4.8..9.6 (x 8.6 to 3.8), head wall 9.6..11.2 (z 6 to 4.4)."""
     wall_canvas(11.2, 272, seed=3404)
     ground = [(0, 0), (0.05, 0.1), (1.96, 1.4), (6.04, 1.4), (7.95, 0.1), (8.0, 0), (11.2, 0)]
     return oil_wall(ph, {
         "ground": ground, "top": [(u, y + 1.42) for u, y in ground], "no_paint": [(8.55, 11.3)],
-        "faded": 0.45, "paint": ("GUARD_OLD_CAP_TOP", "TILE_GREEN_GREY", "GUARD_OLD_CAP_CROWN", "GUARD_OLD_COAT_DARK"),
+        "faded": 0.68, "paint": ("GUARD_OLD_CAP_TOP", "TILE_GREEN_GREY", "GUARD_OLD_CAP_CROWN", "GUARD_OLD_COAT_DARK"),
         "damp": [(0, 0.1), (3.2, 0.0), (8, 0.05), (9.6, 0.1), (11.2, 0.1)], "corner": [(0, 0.1), (3.0, 0), (3.2, 0.3), (4.8, 0.35), (5.2, 0), (9.4, 0.2), (11.2, 0.1)],
         "cracks": [([(0.0, 2.3), (0.4, 2.5), (0.5, 3.0), (0.9, 3.3), (1.0, 3.72)], 0.018), ([(6.4, 3.72), (6.6, 3.2), (6.4, 2.7), (6.7, 2.2), (6.6, 1.6)], 0.016), ([(9.6, 2.9), (10.3, 3.0), (11.2, 2.8)], 0.016)],
         "runs": [(2.6, 3.1, 3.7, 6, 1.2), (4.85, 5.4, 3.7, 8, 1.5), (9.9, 10.4, 3.7, 6, 1.0)],
@@ -487,6 +503,160 @@ def stairs_shaft(ph):
         "keep": [(5.2, 6.3, 2.9, 3.3)],
         "marks": lambda: [(write("ВЕРА 7-12", 5.3, 2.98, 0.075, 0.014, 41), "TAR", 0.75)],
     })
+
+
+# Floors and ceilings are drawn as one plan of the whole basement, 12.7 x 17.6 m from its north-west corner.
+X0, Z0, PLAN_W, PLAN_H = -3.8, -11.3, 12.7, 17.6
+ROOMS = [(-3.5, -3.5, 3.5, 3.5), (-3.5, -8.3, 3.5, -3.8), (3.8, -11.0, 5.4, 6.0), (5.5, -6.8, 8.2, 4.0), (1.8, 3.8, 3.8, 5.8), (5.4, 4.4, 8.6, 6.0)]
+DOORS = [(3.3, 0.3, 4.0, 1.3), (3.3, -6.5, 4.0, -5.5), (5.2, -2.9, 5.7, -1.85), (3.6, 4.2, 4.0, 5.4), (5.2, 4.4, 5.6, 6.0)]
+
+
+def plan_canvas(seed):
+    cw.canvas(int(round(PLAN_W * PLAN_PPM)), int(round(PLAN_H * PLAN_PPM)), int(round(PLAN_W * PLAN_PPM)) / PLAN_PPM, seed, 3)
+    return cw.UU + X0, cw.HIGH_M - cw.YY + Z0
+
+
+def at(*pts):
+    """World (x, z) points for polyline(), strokes() and blobs()."""
+    return [(x - X0, cw.HIGH_M - (z - Z0)) for x, z in pts]
+
+
+def to_wall(X, Z):
+    """Metres to the nearest wall inside the rooms; a doorway counts as open floor."""
+    d = np.zeros_like(X)
+    for a, b, c, e in ROOMS:
+        d = np.maximum(d, np.minimum(np.minimum(X - a, c - X), np.minimum(Z - b, e - Z)))
+    for a, b, c, e in DOORS:
+        d = np.where((X > a) & (X < c) & (Z > b) & (Z < e), np.maximum(d, np.minimum(Z - b, e - Z)), d)
+    return d
+
+
+def to_path(X, Z, pts):
+    d = np.full_like(X, 99.0)
+    for (a, b), (c, e) in zip(pts, pts[1:]):
+        t = np.clip(((X - a) * (c - a) + (Z - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2), 0, 1)
+        d = np.minimum(d, np.hypot(X - a - t * (c - a), Z - b - t * (e - b)))
+    return d
+
+
+def spot(X, Z, x, z, r, wob):
+    return np.hypot(X - x, Z - z) / r + wob
+
+
+def floors(ph):
+    X, Z = plan_canvas(4101)
+    big, mid, fine = noise(1.6, 1.6, 3), noise(0.35, 0.35, 3), noise(0.035, 0.035, 2)
+    warp = 0.9 * (mid - 0.5) + 0.5 * (big - 0.5)
+    d, old = quilt(ph.screed, 1.7, True), quilt(ph.patches, 3.2, True)
+    col = mix(flat("CONCRETE_DARK"), "CONCRETE", ss(0.3, 0.75, big) * 0.55)
+    col = mix(col, "DIRT", ss(0.5, 0.8, mid) * 0.25)
+    col = col * (1 + 1.2 * d + 0.55 * old + 0.16 * (fine - 0.5))[..., None]
+    # screed poured in pieces: each field a shade off, crooked seams between
+    seam = np.zeros_like(X)
+    for pts in ([(-3.5, 0.35), (0.4, 0.28), (3.6, 0.42)], [(0.35, -3.5), (0.42, 0.3)], [(-0.9, 0.3), (-1.0, 3.5)], [(-3.5, -6.0), (3.5, -6.1)], [(0.9, -8.3), (0.8, -3.8)],
+                [(3.8, 2.6), (5.4, 2.55)], [(3.8, -1.0), (5.4, -1.1)], [(3.8, -4.7), (5.4, -4.6)], [(3.8, -7.4), (5.4, -7.5)], [(5.4, -11), (5.45, 6)], [(3.65, -11), (3.65, 6)]):
+        seam = np.maximum(seam, polyline(at(*pts), 0.008, 0.02, int(abs(pts[0][1] * 100)) + 3))
+    for a, b, c, e, k in ((-3.5, -3.5, 0.4, 0.3, 0.96), (0.4, -3.5, 3.6, 0.35, 1.06), (-3.5, 0.3, -0.95, 3.5, 0.93), (3.7, -1.0, 5.4, 2.6, 1.05), (3.7, -7.4, 5.4, -4.65, 0.95), (-3.5, -8.3, 0.85, -6.05, 0.93)):
+        col = np.where(((X > a) & (X < c) & (Z > b) & (Z < e))[..., None], col * k, col)
+    col = mix(col, "SOOT", seam * (0.35 + 0.5 * mid))
+    # a trench for a new pipe, cut and filled with other cement: node door to the den's north wall
+    tr = ((np.abs(X - 1.95 - 0.05 * (noise(9, 0.3)[:, :1] - 0.5)) < 0.17) & (Z < -3.9)).astype(float)
+    col = mix(col, "SILICATE", tr * 0.45)
+    col = lip(col, tr, 0.0, 0.5, mid)
+    # broken-up spots down to the gravel
+    brk = np.zeros_like(X)
+    for x, z, rad in ((2.9, 1.9, 0.38), (-0.4, -2.6, 0.45), (4.3, -4.0, 0.45), (4.9, -6.6, 0.6), (4.6, 2.2, 0.35), (-2.0, -7.2, 0.6), (1.6, 2.4, 0.3), (6.9, -2.2, 0.5), (4.1, -8.0, 0.5), (2.7, 4.7, 0.35)):
+        brk = np.maximum(brk, (spot(X, Z, x, z, rad, 1.5 * (noise(0.16, 0.16, 3) - 0.5) + warp) < 0.8).astype(float))
+    grit = mix(flat("MORTAR_DARK"), "SILICATE", ss(0.45, 0.8, noise(0.05, 0.05, 3)) * 0.7) * (1 + 0.8 * d)[..., None]
+    col = lip(mix(col, grit, brk * 0.8), brk, 0.1, 0.6, mid)
+    cr = np.zeros_like(X)
+    for i, pts in enumerate(([(-3.5, -1.2), (-1.5, -0.6), (0.6, -1.5), (1.8, -0.9), (3.5, -1.4)], [(0.1, 3.5), (0.5, 2.2), (0.2, 1.4), (0.9, 0.4)], [(4.0, 4.3), (4.7, 3.0), (4.4, 1.7), (5.2, 0.6)],
+                             [(3.8, -3.1), (4.6, -3.7), (5.4, -3.4)], [(-3.5, -5.0), (-1.4, -5.6), (-0.2, -7.0), (0.3, -8.3)], [(4.2, -5.3), (4.6, -6.6), (4.4, -8.4)], [(5.5, 1.5), (7.0, 0.9), (8.2, 1.4)])):
+        cr = np.maximum(cr, polyline(at(*pts), 0.013, 0.022, 60 + i))
+    col = mix(col, "SOOT", cr * 0.9)
+    # dirt swept to the walls, a pale walked path between: stairs, corridor, den door, stove, benches; less to the node
+    wall = to_wall(X, Z)
+    col = mix(col, "MUD", ss(0.55, 0.03, wall + 0.45 * (mid - 0.5)) * 0.62)
+    main = to_path(X, Z, [(8.4, 5.2), (5.0, 5.2), (4.65, 4.4), (4.62, 1.3), (4.1, 0.8), (2.4, 0.75), (0.4, 0.5), (-1.2, 1.1)])
+    side = np.minimum(to_path(X, Z, [(4.62, 1.2), (4.6, -5.4), (3.9, -6.0), (1.6, -5.4), (-0.8, -5.0)]), np.minimum(to_path(X, Z, [(2.2, 0.7), (2.3, -1.6)]), to_path(X, Z, [(0.3, 0.4), (0.0, -1.7), (-1.0, -2.1)])))
+    walked = np.maximum(ss(0.62, 0.12, main + 0.55 * warp), 0.6 * ss(0.5, 0.1, side + 0.55 * warp))
+    col = mix(col, "CONCRETE_LIGHT", walked * (0.34 + 0.25 * (mid - 0.5)))
+    for x, z, k in ((2.95, 0.8, 0.5), (4.6, 4.9, 0.3), (3.65, -6.0, 0.4)):                                  # tracked mud on the sills
+        col = mix(col, "MUD", ss(1.1, 0.2, spot(X, Z, x, z, 0.55, 1.4 * warp)) * k * ss(0.4, 0.65, mid))
+    # the stove: scorched floor, ash raked out in front, coal dust
+    col = mix(col, "SOOT", ss(1.15, 0.25, spot(X, Z, -2.5, 1.25, 1.35, 0.9 * warp)) * 0.75)
+    ash = ss(1.0, 0.35, spot(X, Z, -1.75, 1.3, 0.75, 1.5 * warp)) * ss(0.35, 0.6, 0.6 * mid + 0.4 * noise(0.08, 0.08, 2))
+    col = mix(col, "SILICATE_LIGHT", ash * 0.55)
+    bits = (noise(0.03, 0.03) > 0.80) & (spot(X, Z, -2.1, 1.7, 1.5, warp) < 0.9)
+    col = mix(col, "COAL", bits * 0.8)
+    # oil: anvil, strip bench, steel bench, electronics
+    for x, z, rad, k in ((-2.3, 0.1, 0.55, 0.75), (2.5, -1.7, 0.6, 0.6), (-0.5, -2.7, 0.5, 0.65), (-0.1, -2.35, 0.2, 0.8), (1.3, 1.9, 0.22, 0.6), (1.4, -4.9, 0.35, 0.5), (4.9, 1.9, 0.3, 0.6), (4.3, -2.3, 0.25, 0.55)):
+        s = spot(X, Z, x, z, rad, 1.3 * warp)
+        col = mix(col, "TAR", ss(0.95, 0.7, s) * k)
+        col = mix(col, "WOOD_DARK", np.exp(-((s - 0.98) / 0.06) ** 2) * 0.35)
+    for x, z in cw.rng.uniform((-3, -3), (3, 3), (45, 2)):                                                   # drips
+        col = mix(col, "TAR", (np.hypot(X - x, Z - z) < cw.rng.uniform(0.012, 0.04)) * 0.6)
+    # water: under the pipes in the node, and more and more of it toward the flooded end of the corridor
+    north = ss(-3.8, -9.0, Z) * (X > 3.6) * (X < 5.6)
+    lake = ss(0.62, 0.70, 0.24 * north + 0.75 * noise(0.7, 0.8, 4) + 0.08 * ss(4.9, 3.9, X) * north)
+    for x, z, rad in ((-2.6, -6.3, 0.6), (-3.0, -7.8, 0.7), (0.9, -7.9, 0.55), (2.6, -7.8, 0.4), (7.8, -6.2, 0.7), (4.2, 0.0, 0.35)):
+        lake = np.maximum(lake, ss(0.98, 0.86, spot(X, Z, x, z, rad, 1.4 * warp)))
+    rim = np.clip(ss(0.0, 0.5, blur(lake, 9)) - lake, 0, 1)
+    col = mix(col, "WOOL_DARK", rim * 0.30)
+    col = mix(col * (1 - 0.30 * lake[..., None]), "DITCH_WATER", lake * (0.22 + 0.25 * ss(0.3, 0.7, big)))
+    col = mix(col, "WHITEWASH_DARK", np.clip(shift(lake, 4, 3) - lake, 0, 1) * 0.3)
+    return col
+
+
+def ceilings(ph):
+    """Hollow-core slabs on bare joints, whitewashed; seen from below, drawn as a plan like the floor."""
+    X, Z = plan_canvas(4202)
+    r = np.random.default_rng(9)
+    big, mid, fine = noise(1.6, 1.6, 3), noise(0.35, 0.35, 3), noise(0.035, 0.035, 2)
+    warp = 0.9 * (mid - 0.5) + 0.5 * (big - 0.5)
+    d, dw, dm = quilt(ph.boards, 1.7, True), quilt(ph.white, 1.8, True), quilt(ph.mould, 1.5, True)
+    col = mix(flat("SILICATE_LIGHT"), "CONCRETE", ss(0.3, 0.75, big) * 0.8)
+    col = col * (1 + 0.8 * dw + 0.5 * d + 0.10 * (fine - 0.5))[..., None]
+    joint, tone = np.zeros_like(X), np.ones_like(X)
+    slabs = [((-3.5, -3.5, 3.5, 3.5), "z", [-2.42, -1.21, 0.02, 1.2, 2.41]), ((-3.5, -8.3, 3.5, -3.8), "x", [-2.3, -1.12, 0.08, 1.3, 2.5]),
+             ((3.8, -11.0, 5.4, 6.0), "z", [-9.8, -8.0, -6.8, -5.0, -3.2, -2.0, -0.2, 1.6, 2.8, 4.6]), ((5.5, -6.8, 8.2, 4.0), "z", [-5.6, -4.4, -2.6, -0.8, 0.4, 2.2]),
+             ((1.8, 3.8, 3.8, 5.8), "z", [4.9]), ((5.4, 4.4, 8.6, 6.0), "x", [6.6, 7.8])]
+    for (a, b, c, e), axis, cuts in slabs:
+        room = (X > a - 0.1) & (X < c + 0.1) & (Z > b - 0.1) & (Z < e + 0.1)
+        v, w = (Z, X) if axis == "z" else (X, Z)
+        edges = [-99] + cuts + [99]
+        for p, q in zip(edges, edges[1:]):
+            tone = np.where(room & (v >= p) & (v < q), 1 + r.normal(0, 0.055), tone)
+        for q in cuts:
+            wob = 0.012 * np.sin(w * 2.1 + q * 9) + 0.02 * (mid - 0.5)
+            joint = np.maximum(joint, room * ss(0.022, 0.010, np.abs(v - q - wob)))
+            out = room * (np.abs(v - q - wob) < 0.03 + 0.13 * ss(0.5, 0.8, noise(0.28, 0.28, 3)))            # mortar smeared out and fallen away
+            col = mix(col, "MORTAR_GREY", out * 0.4)
+            col = lip(col, out.astype(float), 0.15, 0.3, mid)
+    col = col * tone[..., None]
+    col = mix(col, "TAR", joint * 0.85)
+    # whitewash curling off, most of all where it is wet
+    flake = ss(0.60, 0.62, noise(0.24, 0.24, 4) * 0.7 + 0.45 * big) * (noise(1.0, 1.0, 2) > 0.47)
+    col = lip(mix(col, "CONCRETE_DARK", flake * 0.55), flake, 0.3, 0.45, mid)
+    # rings left by leaks: each one dried several times
+    for x, z, rad in ((2.6, 2.6, 0.75), (-3.0, -2.9, 0.9), (0.6, -2.9, 0.5), (4.5, -8.6, 1.3), (4.9, -6.2, 0.9), (4.3, 1.0, 0.55), (-2.4, -7.6, 1.1), (1.2, -7.6, 0.7), (2.8, -4.6, 0.6), (7.9, 5.2, 0.6), (7.0, -5.8, 0.9), (7.4, 3.0, 0.7), (2.6, 4.5, 0.6)):
+        s = spot(X, Z, x, z, rad, 0.75 * warp)
+        col = mix(col, "WOOL_DARK", ss(1.0, 0.75, s) * 0.38)
+        for k, t in ((1.0, 0.6), (0.72, 0.3)):
+            col = mix(col, "WOOD", np.exp(-((s - k) / 0.035) ** 2) * t * ss(0.3, 0.6, 0.5 * big + 0.5 * noise(0.3, 0.3, 2)))
+        col = mix(col, "SOOT", ss(0.12, 0.3, -dm) * ss(0.9, 0.4, s) * 0.55)
+    wet = ss(-5.5, -10.5, Z + 1.4 * (big - 0.5)) * (X > 3.6) * (X < 5.6)
+    col = col * (1 - 0.35 * wet[..., None])
+    col = mix(col, "SOOT", ss(0.10, 0.28, -dm) * wet * 0.7)
+    # soot: a black cloud over the stove and its pipe, drawn toward the middle of the room; small ones over the bulbs
+    s = np.hypot((X + 2.7 - 0.25 * (X + 2.7)) / 1.7, (Z - 1.25) / 1.45) + 0.9 * warp
+    col = mix(col, "SOOT", ss(1.15, 0.05, s) * 0.88)
+    col = mix(col, "SOOT", ss(3.2, 0.8, np.hypot(X + 2.4, Z - 1.2) + 1.6 * warp) * (Z > -3.55) * (X < 3.6) * 0.35)
+    for x, z in ((0.0, 0.0), (7.2, 5.2), (4.7, -1.2), (0.5, -5.4), (4.7, -7.6), (4.7, 3.0)):
+        col = mix(col, "CINDER", ss(1.0, 0.1, spot(X, Z, x, z, 0.4, 0.8 * warp)) * 0.45)
+    corner = ss(0.35, 0.02, to_wall(X, Z) + 0.35 * (mid - 0.5))
+    col = mix(col, "CINDER", corner * 0.4)
+    return col
 
 
 def cross_wall(ph):
@@ -505,8 +675,9 @@ def cross_wall(ph):
 
 
 PICTURES = {"heat_node": (heat_node, BRICKS, 1.0), "corridor": (corridor, GREY, 0.95), "fuse_niche": (niche, GREY, 1.05), "cages": (cages, GREY, 1.0),
-            "stairs_shaft": (stairs_shaft, BLUES, 1.0),
-            "den_wall_south": (den_south, GREENS, 1.10), "den_wall_north": (den_north, GREENS, 1.14), "den_wall_east": (den_east, GREENS, 1.12), "cross_wall": (cross_wall, None, 1.0)}
+            "stairs_shaft": (stairs_shaft, BLUES, 0.90),
+            "den_wall_south": (den_south, GREENS, 1.10), "den_wall_north": (den_north, GREENS, 1.14), "den_wall_east": (den_east, GREENS, 1.12), "cross_wall": (cross_wall, None, 1.0),
+            "steps": (steps, GREY, 1.0), "floors": (floors, GREY, 1.2), "ceilings": (ceilings, GREY, 0.95)}
 
 
 # ---------------------------------------------------------------- materials: which picture lies on which face
@@ -514,23 +685,29 @@ PICTURES = {"heat_node": (heat_node, BRICKS, 1.0), "corridor": (corridor, GREY, 
 
 H1, L7, H2 = 176 / PPM, 7.0, 272 / PPM
 CROSS_W = ("cross_wall", -8.3, 0, 3.5, 14.1, H1)
+HEAD, CEIL = ("stairs_shaft", 6.0, 9.6, 5.4, 11.2, H2), ("ceilings", X0, Z0, PLAN_W, PLAN_H)
+# (Boxes that end flush in the corridor's west wall, x = 3.8, carry the corridor picture on that end too: COR_W.)
 COR_W, COR_S, COR_E = ("corridor", 6.0, 0, 3.8, 22.8, H1), ("corridor", 3.8, 17.0, -11.0, 22.8, H1), ("corridor", -11.0, 18.6, 5.4, 22.8, H1)
 MATERIALS = {
     "den_wall_west": ("The den's west wall", {"e": ("den_wall_west", 3.5, 0, -3.5, L7, H1)}),
-    "den_wall_south": ("The den's south wall; behind it the fuse niche", {"n": ("den_wall_south", 3.5, 0, 3.5, L7, H1), "s": ("fuse_niche", 1.8, 4.0, 3.8, 6.0, H1)}),
-    "den_wall_north": ("The den's north wall; behind it the heat node", {"s": ("den_wall_north", -3.5, 0, -3.5, L7, H1), "n": ("heat_node", 3.5, 16.0, -3.8, 23.0, H1)}),
+    "den_wall_south": ("The den's south wall; behind it the fuse niche", {"n": ("den_wall_south", 3.5, 0, 3.5, L7, H1), "s": ("fuse_niche", 1.8, 4.0, 3.8, 6.0, H1), "e": COR_W}),
+    "den_wall_north": ("The den's north wall; behind it the heat node", {"s": ("den_wall_north", -3.5, 0, -3.5, L7, H1), "n": ("heat_node", 3.5, 16.0, -3.8, 23.0, H1), "e": COR_W}),
     "cross_wall": ("The wall between the corridor and the den, the heat node and the niche", {"w": CROSS_W, "e": COR_W}),
     "node_wall_west": ("The heat node's west wall", {"e": ("heat_node", -3.8, 0, -3.5, 23.0, H1)}),
-    "node_wall_north": ("The heat node's north wall", {"s": ("heat_node", -3.5, 4.5, -8.3, 23.0, H1)}),
+    "node_wall_north": ("The heat node's north wall", {"s": ("heat_node", -3.5, 4.5, -8.3, 23.0, H1), "e": COR_W}),
     "corridor_end": ("The corridor's flooded north end", {"s": COR_S}),
     "corridor_east": ("The corridor's east wall north of the cages", {"w": COR_E, "s": ("cages", 5.4, 0, -6.8, 16.4, H1)}),
     "cages_east": ("The outer wall behind the cages", {"w": ("cages", -6.8, 2.8, 8.2, 16.4, H1)}),
     "shaft_north": ("Stair shaft, north wall; behind it the last cage", {"s": ("stairs_shaft", 5.4, 0, 4.4, 11.2, H2), "n": ("cages", 8.2, 13.6, 4.0, 16.4, H1)}),
     "shaft_east": ("Stair shaft, the wall with the yard door", {"w": ("stairs_shaft", 4.4, 3.2, 8.6, 11.2, H2)}),
     "shaft_south": ("Stair shaft, south wall, on into the corridor's south end", {"n": ("stairs_shaft", 8.6, 4.8, 6.0, 11.2, H2)}),
-    "shaft_head": ("Above the foot of the stairs", {"e": ("stairs_shaft", 6.0, 9.6, 5.4, 11.2, H2)}),
+    "shaft_head": ("Above the foot of the stairs", {"e": HEAD}),
     "niche_west": ("Fuse niche, west wall", {"e": ("fuse_niche", 5.8, 2.0, 1.8, 6.0, H1)}),
-    "niche_south": ("Fuse niche, south wall", {"n": ("fuse_niche", 3.8, 0, 5.8, 6.0, H1)}),
+    "niche_south": ("Fuse niche, south wall", {"n": ("fuse_niche", 3.8, 0, 5.8, 6.0, H1), "e": COR_W}),
+    "floor": ("All floors, the stair treads and the step fronts", {"up": ("floors", X0, Z0, PLAN_W, PLAN_H), "w": ("steps", 4.4, 0, 5.4, 1.6, 104 / (117 / 1.6))}),
+    "ceiling": ("The ceilings", {"down": CEIL}),
+    "ceiling_corridor": ("The corridor's ceiling; its end shows above the foot of the stairs", {"down": CEIL, "e": HEAD}),
+    "ceiling_niche": ("The niche's ceiling; its end shows in the corridor's wall", {"down": CEIL, "e": COR_W}),
 }
 
 

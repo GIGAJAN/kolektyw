@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/cellar_wall.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/cellar/ceilings.png" id="2_tex"]
+
+; The ceilings (#659). Written by tools/bake_cellar_rooms.py, never by hand.
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/tex_down = ExtResource("2_tex")
+shader_parameter/plan_down = Vector4(-3.8, -11.3, 12.7, 17.6)
+shader_parameter/roughness = 0.9
+shader_parameter/specular = 0.2

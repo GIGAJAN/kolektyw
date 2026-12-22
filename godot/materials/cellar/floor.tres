@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/cellar_wall.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/cellar/floors.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://materials/cellar/steps.png" id="3_tex"]
+
+; All floors, the stair treads and the step fronts (#659). Written by tools/bake_cellar_rooms.py, never by hand.
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/tex_up = ExtResource("2_tex")
+shader_parameter/plan_up = Vector4(-3.8, -11.3, 12.7, 17.6)
+shader_parameter/tex_w = ExtResource("3_tex")
+shader_parameter/at_w = Vector3(4.4, 0, 5.4)
+shader_parameter/size_w = Vector2(1.6, 1.42222)
+shader_parameter/roughness = 0.9
+shader_parameter/specular = 0.2
