@@ -45,7 +45,11 @@ func _build() -> int:
 			mi.material_override = _mat(String(s["mat"]))
 			_add(mi, String(s["id"]))
 	for p in lay.get("pipes", []):
-		_add_pipe(p as Dictionary)
+		if bool((p as Dictionary).get("mesh", true)):
+			_add_pipe(p as Dictionary)
+	for set_name in lay.get("props", []):
+		if not _add_prop_set(String(set_name)):
+			return 1
 	var lights: Array = []
 	for l in lay["lights"]:
 		var d := (l as Dictionary).duplicate()
@@ -150,6 +154,45 @@ func _add_pipe(p: Dictionary) -> void:
 	mi.transform = Transform3D(Basis(x, dir, x.cross(dir)), (from + to) * 0.5)  # the cylinder's own axis is +Y
 	mi.material_override = _mat(String(p["mat"]))
 	_add(mi, String(p["id"]))
+
+# The props made and painted by tools/bake_cellar_props.py: data/cellar/props_<set>.json + .bin (layout of the .bin: see that
+# tool), one mesh per piece, look only. All pieces of a set share one picture, so a whole cage wall is one draw call.
+func _add_prop_set(set_name: String) -> bool:
+	var base := "res://data/cellar/props_%s" % set_name
+	var bin := FileAccess.get_file_as_bytes(base + ".bin")
+	var info := JSON.parse_string(FileAccess.get_file_as_string(base + ".json")) as Dictionary
+	if bin.is_empty() or info == null:
+		push_error("cannot read %s.json / .bin: run tools/bake_cellar_props.py" % base)
+		return false
+	for m in info["meshes"]:
+		var at := int(m["at"])
+		var count := int(m["vertices"])
+		var pos := PackedVector3Array()
+		var nrm := PackedVector3Array()
+		var uv := PackedVector2Array()
+		pos.resize(count)
+		nrm.resize(count)
+		uv.resize(count)
+		for i in count:
+			var o := at + i * 14
+			pos[i] = Vector3(bin.decode_s16(o), bin.decode_s16(o + 2), bin.decode_s16(o + 4)) * 0.0005
+			nrm[i] = Vector3(bin.decode_s8(o + 6), bin.decode_s8(o + 7), bin.decode_s8(o + 8)).normalized()
+			uv[i] = Vector2(bin.decode_u16(o + 10), bin.decode_u16(o + 12)) / 65535.0
+		var from := at + count * 14
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = pos
+		arrays[Mesh.ARRAY_NORMAL] = nrm
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		arrays[Mesh.ARRAY_INDEX] = bin.slice(from, from + int(m["corners"]) * 4).to_int32_array()
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var layer := String(m["layer"])
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = _mat("cellar/props_%s%s" % [set_name, "" if layer == "solid" else "_" + layer])
+		_add(mi, String(m["piece"]) + ("" if layer == "solid" else "_" + layer))
+	return true
 
 # A bare bulb on a short cord at a light's spot (a dead one when the light has no intensity).
 func _add_bulb(l: Dictionary) -> void:

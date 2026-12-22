@@ -45,7 +45,6 @@
       {"prop": "postsoviet/SM_Barrel_200L", "position": [-3.1, 0, -4.3], "yawDeg": 0, "size": [0.6, 0.89, 0.6]},
       {"prop": "postsoviet/SM_Gas_Cylinder", "position": [-3.25, 0, -5.2], "yawDeg": 0, "size": [0.32, 1.04, 0.32]},
       {"prop": "postsoviet/SM_Radiator_CastIron", "position": [-3.41, 0, 0.0], "yawDeg": 90, "size": [0.99, 1.0, 0.16]},
-      {"prop": "postsoviet/SM_Fusebox", "position": [1.93, 0, 4.8], "yawDeg": 90, "size": [0.66, 1.3, 0.26]},
       {"prop": "postsoviet/SM_Metal_Shelf", "position": [-0.1, 0, 3.3], "yawDeg": 180, "size": [1.0, 1.8, 0.4]},
       {"prop": "postsoviet/SM_Fridge_ZIL", "position": [2.05, 0, 3.15], "yawDeg": 180, "size": [0.62, 1.44, 0.69]},
       {"prop": "postsoviet/SM_Stepladder", "position": [2.5, 0, 5.3], "yawDeg": 0, "size": [0.5, 1.54, 0.94]},
