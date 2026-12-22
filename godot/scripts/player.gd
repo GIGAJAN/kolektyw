@@ -23,6 +23,7 @@ const NoiseBarScript := preload("res://scripts/noise_bar.gd")
 const VisibilityBarScript := preload("res://scripts/visibility_bar.gd")
 const ThrowingScript := preload("res://scripts/throwing.gd")
 const CuffsScript := preload("res://scripts/cuffs.gd")
+const HealthScript := preload("res://scripts/player_health.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
 const MOUSE_RAD_PER_PX := 0.004
@@ -110,6 +111,9 @@ func show_arms(on: bool) -> void:
 	if _hands != null:
 		_hands.visible = on
 
+# Legs and arms (#762, scripts/player_health.gd): hurt legs slow you down.
+var health: HealthScript
+
 # Stealth (#526): scripts/player_stealth.gd keeps `visibility`, `noise` and `light` (0..1) up to date; stealth_eye.gd shows them.
 var stealth: Node
 var stealth_visibility: float:
@@ -185,6 +189,9 @@ func _setup_interaction() -> void:
 	cuffs.name = "Cuffs"
 	cuffs.setup(self, _camera)
 	add_child(cuffs)
+	health = HealthScript.new()
+	health.name = "Health"
+	add_child(health)
 
 func _load_numbers() -> void:
 	_cfg = GameData.load_data("player")["PLAYER"] as Dictionary
@@ -483,6 +490,8 @@ func _physics_process(delta: float) -> void:
 	_hover = 0.0 if is_on_floor() else maxf(0.0, _hover - delta)
 	var on_floor := is_on_floor() or hovering
 	var start_floor := on_floor
+	if global_position != _tick_body:
+		_peak_y = global_position.y  # moved by someone else (spawn, a place change, a raid scene): that is not a fall
 	_ledge.tick_rest(delta)
 	if _ledge.active:
 		_climb_tick(delta)
@@ -553,6 +562,7 @@ func _physics_process(delta: float) -> void:
 		_stamina = minf(1.0, _stamina + delta / refill)
 
 	var speed := _crouch_speed if _crouched else (_run_speed if _running else _walk_speed)
+	speed *= health.speed_factor()
 	var wish := Vector3(input.x, 0.0, input.y)
 	wish = (global_transform.basis * wish) * speed
 	var target := Vector2(wish.x, wish.z)
@@ -602,6 +612,7 @@ func _physics_process(delta: float) -> void:
 			var ps := _raid_sounds("player")  # the landing is the loudest step (placeSounds.js footstep)
 			_step_sound(float(ps["landVolume"]) * minf(1.6, 0.6 + drop * 0.35))
 			stealth.report_landing()  # a landing is the loudest thing you do
+			health.fell(drop)
 	if on_floor or global_position.y > _peak_y:
 		_peak_y = global_position.y  # highest point of this jump or fall
 	_was_on_floor = on_floor
