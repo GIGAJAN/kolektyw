@@ -74,6 +74,9 @@ func _run() -> void:
 			holes += (h.y - h.x) * (minf(h.w, w["h"]) - h.z)
 		var want: float = (float(w["a1"]) - float(w["a0"])) * (float(w["h"]) - float(w["from"])) - holes
 		total += m2["photo"]
+		if Depot6Skins.drawn(String(w["id"]), map.cfg):  # its outside is a baked shape (#804): a box left in the same plane would flicker through it
+			_check(m2["photo"] + m2["old"] < 0.01, "%s %s %.0f..%.0f: %.1f m2 of the old wall in the plane of the baked shape" % [w["id"], w["side"], w["a0"], w["a1"], m2["photo"] + m2["old"]])
+			continue
 		_check(m2["photo"] > want * 0.95, "%s %s %.0f..%.0f: %.0f m2 of photo brick, want %.0f" % [w["id"], w["side"], w["a0"], w["a1"], m2["photo"], want])
 		_check(m2["old"] < maxf(0.01, KNOWN_OLD.get("%s %s" % [w["id"], w["side"]], 0.0)), "%s %s %.0f..%.0f: %.1f m2 of the old brick still outside" % [w["id"], w["side"], w["a0"], w["a1"], m2["old"]])
 	for r: Dictionary in Depot6Facade.records:
