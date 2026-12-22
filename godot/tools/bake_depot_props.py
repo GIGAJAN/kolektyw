@@ -9,7 +9,17 @@ bake_cellar_props.py. A piece is modelled round its own origin: x = width (from 
 its front; scripts/depot6/depot6_shapes.gd stands it in a prop's frame. Per set it writes materials/depot6_props/<set>.png
 (+ <set>.tres, <set>_cut.tres) and data/depot6/props_<set>.json + .bin (.bin layout: see bake_cellar_props.py).
 <photo folder>/cc0/ holds the same Poly Haven photos as the cellar's bake; "-" paints with seeded noise instead of them.
-The atlas keeps its .png.import (mipmaps on): after adding a NEW set switch "mipmaps/generate" on in it and import again.
+The atlas needs mipmaps: the bake switches them on in <set>.png.import itself (or writes a first one for a new set).
+
+Adding a new set (#802):
+  1. depot_<set>_shapes.py: one function that adds the pieces to a kit.Set (see depot_cars_shapes.cars).
+  2. depot_<set>_paint.py: its painter(s), built on depot_paint.py with the object's own numbers; the shapes file puts
+     them in kit.MATS under a new name (MATS["car"] = paint.car).
+  3. A line in SETS below.
+  4. Bake, then import (both commands above).
+  5. In the game call Depot6Shapes.place(zone, "<set>", "<piece>", frame), as depot6_garages.gd does; depot6_shapes.gd
+     finds the files by the set's name, nothing to register there.
+  6. godot --headless --path godot -s res://tools/depot6_index.gd (refreshes data/depot6/INDEX.md).
 """
 import os, sys, time
 sys.dont_write_bytecode = True
@@ -26,6 +36,21 @@ DATA, MATS = os.path.join(HERE, "..", "data", "depot6"), os.path.join(HERE, ".."
 SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1)}
 
 
+def mipmaps_on(png):
+    """Without them the atlas shimmers at a distance. A new set has no .import yet: Godot keeps this short one and fills it in."""
+    path = png + ".import"
+    if not os.path.exists(path):
+        text = '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\nmipmaps/generate=true\n'
+    else:
+        with open(path, encoding="utf8", newline="") as f:
+            old = f.read()
+        text = old.replace("mipmaps/generate=false", "mipmaps/generate=true")
+        if text == old:
+            return
+    with open(path, "w", encoding="utf8", newline="") as f:
+        f.write(text)
+
+
 def main():
     root = sys.argv[1]
     os.makedirs(MATS, exist_ok=True)
@@ -37,6 +62,7 @@ def main():
         img, meshes, high = kit.bake(s, [], root if root == "-" else os.path.join(root, "cc0"), width, lift, place=False)
         path = os.path.join(MATS, "%s.png" % name)
         save_png(img, path)
+        mipmaps_on(path)
         write_materials(name, {l for _, l in meshes}, MATS, "res://materials/depot6_props", name,
                         "Depot 6 props, set '%s', layer '%%s' (#801). Written by tools/bake_depot_props.py, never by hand." % name)
         info, size = save_meshes(meshes, os.path.join(DATA, "props_%s" % name),

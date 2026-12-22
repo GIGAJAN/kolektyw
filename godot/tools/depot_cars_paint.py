@@ -2,32 +2,16 @@
 
 It reads the point on the unbent car (Chart.loc), so shut lines, rubbers, handles, rust and mud sit where they belong on
 every car; the noise is moved per car, so no two carry the same stain. Colours: palette names only.
+The paint any depot prop can use (rust runs, dirt, glass, steel, rubber) is in depot_paint.py; here are the car's numbers.
 """
 import numpy as np
 import cellar_props_kit as kit
+import depot_paint
 from cellar_props_kit import mix, ramp, ss
+from depot_paint import rubber, runs, seg
 
 ARCHES, HUB_Y, ARCH_R = (0.62, 2.72), 0.29, 0.335
 SHIFT = {"car_a": 0.0, "car_b": 37.3, "car_c": 81.9}
-
-
-def seg(x, y, pts):
-    """Distance to a line of points."""
-    d = np.full(x.shape, 9.0)
-    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
-        vx, vy = bx - ax, by - ay
-        t = np.clip(((x - ax) * vx + (y - ay) * vy) / max(vx * vx + vy * vy, 1e-9), 0, 1)
-        d = np.minimum(d, np.hypot(x - ax - t * vx, y - ay - t * vy))
-    return d
-
-
-def runs(bare, length_px, keep):
-    """Rust that runs down the picture from every bare spot."""
-    run = np.zeros_like(bare)
-    k = np.exp(-1.0 / length_px) * keep
-    for y in range(1, bare.shape[0]):
-        run[y] = np.maximum(run[y - 1], bare[y - 1]) * k[y]
-    return run
 
 
 def car(c, tag="side", spec=None, name="car_a", **o):
@@ -128,64 +112,35 @@ def handles(c, rgb, y, z):
 
 
 def scrapes(c, rgb, y, z):
-    r = np.random.default_rng(5)
-    for _ in range(7):
-        y0, z0, n = r.uniform(0.42, 0.62), r.uniform(1.35, 1.9), r.uniform(0.2, 0.55)
-        d = np.abs(y - y0 - 0.06 * (z - z0))
-        rgb = mix(rgb, "LEAD_GREY", (d < 0.004) * (z > z0) * (z < z0 + n) * (c.fine > 0.3) * 0.9)
-    return rgb
+    """Along the doors and the rear wing."""
+    return depot_paint.scrapes(c, rgb, y, z, ys=(0.42, 0.62), zs=(1.35, 1.9), lengths=(0.2, 0.55), count=7, seed=5)
 
 
 def dirt(c, rgb, y, z, up, tag="", dust=1.0):
-    """Dust lies where it can lie, mud was thrown up by the wheels, and everything turned from the sky is a bit darker."""
-    m = c.n(0.14, 105, 3)
-    rgb = rgb * (0.70 + 0.30 * np.clip(0.55 + 0.6 * c.N[..., 1], 0, 1))[..., None]
-    lie = ss(0.45, 0.95, up) * (0.35 + 0.65 * (c.fine < 0.15 + 0.75 * m)) * dust          # a film of grains, not patches
-    rgb = mix(rgb, ramp(0.5 + 0.8 * (c.n(0.05, 106, 2) - 0.5) + 0.3 * (c.fine - 0.5), ["DIRT", "MORTAR_GREY", "MORTAR_GREY"]), lie * 0.5)
-    splash = ss(0.40, 0.24, y - 0.20 * (m - 0.45))
-    rgb = mix(rgb, ramp(0.5 + 0.9 * (c.n(0.06, 107, 3) - 0.5) + 0.3 * (c.fine - 0.5), ["MUD", "CINDER", "DIRT"]), splash * 0.62)
-    thrown = 0.0
-    for q in ARCHES:                                               # flung backwards from each wheel
-        thrown = np.maximum(thrown, ss(0.62, 0.3, np.hypot((z - q + 0.12) * 0.8, y - 0.2)))
-    if tag in ("side", "tail"):
-        rgb = mix(rgb, "MUD", thrown * (c.n(0.022, 108, 2) > 0.60) * 0.6)
-    return rgb
+    """The depot's dirt, with mud thrown by the car's own wheels onto its sides and tail."""
+    return depot_paint.dirt(c, rgb, y, z, up, tag, dust, wheels=ARCHES, thrown_on=("side", "tail"))
 
 
-def glass(c, x, y, z, spec, mid=(0, 0, 0), kind="glass", **_):
-    """Dirty panes you can nearly see through: the dark cabin, the seats' backs, dust in the corners and wiper arcs."""
-    t = 0.40 + 0.5 * (c.n(0.2, 51, 2) - 0.5) + 0.14 * (c.fine - 0.5)
-    rgb = ramp(t, ["COAL", "GUARD_BOOTS", "TAR"])
+def glass(c, x, y, z, **_):
+    """The depot's dirty pane, with the car's seats and steering wheel behind it and its wiper arcs."""
     ends = abs(c.N[..., 2]).mean() > 0.4
-    if ends:
-        seat = np.minimum(np.abs(x - 0.48), np.abs(x - 1.12)) + 0.35 * np.maximum(y - 1.06, 0)
-        rgb = mix(rgb, "CINDER", (seat < 0.2) * (y < 1.13) * 0.5)
-        rgb = mix(rgb, "CINDER", (np.abs(np.hypot(x - 1.12, (y - 0.98) * 1.3) - 0.15) < 0.011) * (z > 1.5) * 0.7)
-    else:
+
+    def cabin(rgb):
+        if ends:
+            seat = np.minimum(np.abs(x - 0.48), np.abs(x - 1.12)) + 0.35 * np.maximum(y - 1.06, 0)
+            rgb = mix(rgb, "CINDER", (seat < 0.2) * (y < 1.13) * 0.5)
+            return mix(rgb, "CINDER", (np.abs(np.hypot(x - 1.12, (y - 0.98) * 1.3) - 0.15) < 0.011) * (z > 1.5) * 0.7)
         seat = np.abs(z - 1.47 - 0.25 * (y - 0.9))
-        rgb = mix(rgb, "CINDER", (seat < 0.09) * (y < 1.03) * 0.5)
-    e = np.minimum(np.minimum(c.u, c.w - c.u), np.minimum(c.v, c.h - c.v) * 1.0)
-    film = ss(0.42, 0.72, c.n(0.13, 52, 3) + 0.55 * ss(0.09, 0.0, e) + 0.25 * ss(c.h * 0.4, c.h, c.v))
-    if ends and z.mean() > 1.5:                                    # two arcs where the wipers last went
-        for px in (0.52, 1.1):
-            r = np.hypot(x - px, (y - 0.87) * 1.35)
-            film = film * np.where((r < 0.40) & (r > 0.12) & (x < px + 0.33), 0.45, 1.0)
-    rgb = mix(rgb, ramp(0.5 + c.n(0.05, 53, 2) - 0.5 + 0.3 * (c.fine - 0.5), ["GLASS_DIRTY", "CINDER", "LEAD_GREY"]), film * 0.72)
-    drip = ss(0.62, 0.75, c.n((0.018, 0.6, 0.018), 54, 2)) * film
-    rgb = mix(rgb, "SILICATE_DARK", drip * 0.35)
-    if (c.seed % 3) == 0:                                          # a crack from the corner
-        r = np.random.default_rng(c.seed)
-        lines = []
-        for _ in range(5):
-            p, a = np.array([c.w * 0.86, c.h * 0.85]), r.uniform(3.3, 4.5)
-            ln = [tuple(p)]
-            for _ in range(5):
-                a += r.normal(0, 0.16)
-                p = p + 0.07 * np.array([np.cos(a), np.sin(a)])
-                ln.append(tuple(p))
-            lines.append(ln)
-        rgb = mix(rgb, "SILICATE_LIGHT", c.strokes(lines, 0.006) * 0.75)
-    return mix(rgb, "COAL", ss(0.012, 0.004, e) * 0.8)
+        return mix(rgb, "CINDER", (seat < 0.09) * (y < 1.03) * 0.5)
+
+    def wipers(film):
+        if ends and z.mean() > 1.5:                                # two arcs where the wipers last went
+            for px in (0.52, 1.1):
+                r = np.hypot(x - px, (y - 0.87) * 1.35)
+                film = film * np.where((r < 0.40) & (r > 0.12) & (x < px + 0.33), 0.45, 1.0)
+        return film
+
+    return depot_paint.glass(c, behind=cabin, wipe=wipers)
 
 
 def tyre_hub(c, x, y, z, mid, cap=True, **_):
@@ -282,16 +237,8 @@ def dash(c, x, y, z, **_):
 
 
 def steel(c, x, y, z, tag, **_):
-    if tag == "drum":
-        rgb = kit.metal(c, amount=0.8)
-        rgb = mix(rgb, "COAL", ss(0.6, 0.75, c.n(0.06, 76, 3)) * 0.6)
-    else:
-        rgb = kit.metal(c, paint=("SILICATE_DARK", "LEAD_GREY"), amount=0.52, chips=0.25)
-    return dirt(c, rgb, y + (1 if tag == "drum" else 0), z, np.clip(c.N[..., 1], 0, 1), dust=0.7)
-
-
-def rubber(c, x, y, z, **_):
-    return ramp(0.4 + 0.5 * (c.n(0.05, 77, 2) - 0.5) + 0.25 * (c.fine - 0.5), ["COAL", "GUARD_BOOTS", "TAR", "CINDER"])
+    drum = tag == "drum"                                           # the bare wheel drum is modelled low: lifted out of the mud
+    return depot_paint.steel(c, x, y, z, bare=drum, lift=1 if drum else 0)
 
 
 PAINTERS = dict(glass=glass, tyre_hub=tyre_hub, lamp=lamp, socket=lamp, tail_lamp=tail_lamp, grille=grille, well=well, trim=trim, seat=seat,
