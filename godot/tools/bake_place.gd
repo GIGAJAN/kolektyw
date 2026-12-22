@@ -42,8 +42,11 @@ func _initialize() -> void:
 
 func _bake() -> int:
 	var glb := "res://places/%s/%s.glb" % [_id, _id]
+	# A place built in Godot (the cellar, #659: tools/build_cellar.gd) brings its look as <id>_look.scn instead of an exported glb.
+	var own_look := "res://places/%s/%s_look.scn" % [_id, _id]
+	var native := FileAccess.file_exists(own_look)
 	var json_path := "res://places/%s/%s.place.json" % [_id, _id]
-	if not FileAccess.file_exists(glb) or not FileAccess.file_exists(json_path):
+	if not (native or FileAccess.file_exists(glb)) or not FileAccess.file_exists(json_path):
 		push_error("missing %s or %s: run tools/godot-export/run_export.mjs %s first" % [glb, json_path, _id])
 		return 1
 	_data = JSON.parse_string(FileAccess.get_file_as_string(json_path)) as Dictionary
@@ -52,14 +55,14 @@ func _bake() -> int:
 		push_error("cannot read %s or %s" % [json_path, TUNING])
 		return 1
 	_setup = (JSON.parse_string(FileAccess.get_file_as_string(SETUP)) as Dictionary).get(_id, {}) as Dictionary
-	if not _ensure_import(glb):
+	if not native and not _ensure_import(glb):
 		return 1
 	var site_cfg := _setup.get("elevatorSite", {}) as Dictionary
 	if not site_cfg.is_empty() and not _ensure_import("res://places/%s/%s.glb" % [_id, site_cfg["glb"]]):
 		return 1
-	var packed_look := ResourceLoader.load(glb, "PackedScene", ResourceLoader.CACHE_MODE_REPLACE) as PackedScene
+	var packed_look := ResourceLoader.load(own_look if native else glb, "PackedScene", ResourceLoader.CACHE_MODE_REPLACE) as PackedScene
 	if packed_look == null:
-		push_error("cannot load %s" % glb)
+		push_error("cannot load %s" % (own_look if native else glb))
 		return 1
 
 	_root = Node3D.new()
@@ -507,6 +510,11 @@ func _add_cellar_stations() -> void:
 		if st.has(key):
 			var node := Node3D.new()
 			node.set_script(load("res://scripts/%s.gd" % scripts[key][0]))
+			# `true` keeps the script's own positions; a dictionary sets its exported ones, e.g. {"box_centre": [x, y, z]} (#659).
+			if st[key] is Dictionary:
+				for prop in (st[key] as Dictionary).keys():
+					var v: Variant = st[key][prop]
+					node.set(String(prop), _v3(v) if v is Array and (v as Array).size() == 3 else v)
 			_add(_root, node, scripts[key][1])
 
 # Props are plain glbs (not the place look): embed their textures in the glb (like place glbs) instead of PNGs beside it.

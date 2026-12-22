@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/cellar_wall.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/cellar/cages.png" id="2_tex"]
+[ext_resource type="Texture2D" path="res://materials/cellar/corridor.png" id="3_tex"]
+
+; The corridor's east wall north of the cages (#659). Written by tools/bake_cellar_rooms.py, never by hand.
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/tex_w = ExtResource("3_tex")
+shader_parameter/at_w = Vector3(-11, 18.6, 5.4)
+shader_parameter/size_w = Vector2(22.8, 2.40625)
+shader_parameter/tex_s = ExtResource("2_tex")
+shader_parameter/at_s = Vector3(5.4, 0, -6.8)
+shader_parameter/size_s = Vector2(16.4, 2.40625)
+shader_parameter/roughness = 0.9
+shader_parameter/specular = 0.2
