@@ -1,5 +1,5 @@
-# The old wall phone in the cellar (port of src/cellar/phone.js, #433): look at it, press E, a small sheet offers three
-# calls: Skup (the scrapyard screen), Lombard (the pawnshop screen), Garaż (a hook for the vehicle screen, see phone_calls.gd).
+# The old wall phone in the cellar (port of src/cellar/phone.js, #433): look at it, press E, a small sheet offers the
+# calls: Skup (the scrapyard screen), Lombard (the pawnshop screen), Kiosk (shop_panel.gd), Garaż (a hook for the vehicle screen, see phone_calls.gd).
 # Replaces the "Skup złomu" pin of the wall map. Baked by tools/bake_place.gd (place_setup.json "stations" -> "phone").
 # Model: shelf, bakelite body, cream dial, handset on the cradle (boxes and cylinders, moodboard colours).
 extends Node3D
@@ -9,6 +9,7 @@ const PhoneScreen := preload("res://scripts/phone_screen.gd")
 const ScrapyardScript := preload("res://scripts/scrapyard_panel.gd")
 const LombardScript := preload("res://scripts/lombard_panel.gd")
 const GaragePanel := preload("res://scripts/garage_panel.gd")  # vehicles (#434)
+const ShopScript := preload("res://scripts/shop_panel.gd")  # the kiosk (#760)
 
 @export var phone_centre := Vector3(3.84, 1.35, 0.55)  # right wall, a few steps from the door (JS X, Y, Z)
 @export var max_distance := 2.6
@@ -16,6 +17,7 @@ const GaragePanel := preload("res://scripts/garage_panel.gd")  # vehicles (#434)
 var screen: Node
 var scrapyard: Node
 var lombard: Node
+var shop: Node
 var _ring: AudioStreamPlayer
 
 func _ready() -> void:
@@ -39,6 +41,9 @@ func _ready() -> void:
 	lombard = LombardScript.new()
 	lombard.name = "Lombard"
 	add_child(lombard)
+	shop = ShopScript.new()
+	shop.name = "Shop"
+	add_child(shop)
 
 func open() -> void:
 	screen.open()
@@ -54,6 +59,9 @@ func call_number(key: String) -> Node:
 		"pawnshop":
 			lombard.open()
 			return lombard
+		"shop":
+			shop.open()
+			return shop
 		"garage":
 			if PhoneCalls.open_garage():  # a handler set elsewhere wins (tests, later multiplayer)
 				return null

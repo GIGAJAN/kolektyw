@@ -136,3 +136,16 @@ If the finished game turns out faster or slower than 40-60 days, scale the needs
 Data: `src/data/orders.js`. The owner offers 2 orders a day, you may carry 1 (2 from reputation 20). Reward = kg x board price at the time of the offer x a multiplier (x1.4 for copper up to x3 for cheap steel, retuned in #93). Deadline 4-10 days. Delivering gives +4 to +12 reputation, missing the deadline takes the same amount away (never below 0). Reputation 0-100 gives up to +8% on every sale at the official scrapyard, makes later orders ask for up to twice the kilos, and unlocks bigger templates (20, 30, 40, 50).
 
 Orders ask for steel and aluminium on purpose: they compete with the elevator, which is the "sell or build" tension. Brass is not ordered until a raid can really give it.
+
+## The kiosk (#760, #772): proposals
+
+**Not agreed: the Trader's numbers to tune.** All in `godot/data/shop.json` (it wins over any `priceRub` elsewhere). The shelf is full again every game day; in a room it is shared.
+
+| Thing | Price (rub.) | Pieces a day |
+|---|---|---|
+| Bandage | 15 | 3 |
+| Personal dressing | 40 | 2 |
+| Splint | 25 | 1 |
+| Sausage | 30 | 3 |
+| Bottle | 10 | 4 |
+| Vodka (czekuszka) | 35 | 2 |

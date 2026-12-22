@@ -63,6 +63,7 @@ res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
 res://test/phone_test.gd | PHONE OK | all
 res://test/lombard_test.gd | LOMBARD OK | all
+res://test/shop_test.gd | SHOP OK | all
 res://test/news_test.gd | NEWS OK | all
 res://test/heat_test.gd | HEAT OK | all
 res://test/elevator_test.gd | ELEVATOR OK | all

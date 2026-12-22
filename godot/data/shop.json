@@ -1,0 +1,13 @@
+{
+  "_comment": "The kiosk (#760, #772; scripts/shop_logic.gd). The Trader's area: every number here is a PROPOSAL waiting for his tuning. One place for shop prices: where an item's own data has priceRub (health.json, items.json), this file wins. perDay = pieces on sale each game day; the shelf is full again when a new day starts.",
+  "GOODS": [
+    {"id": "bandage", "price": 15, "perDay": 3},
+    {"id": "dressing", "price": 40, "perDay": 2},
+    {"id": "splint", "price": 25, "perDay": 1},
+    {"id": "sausage", "price": 30, "perDay": 3},
+    {"id": "bottle", "price": 10, "perDay": 4},
+    {"id": "vodka", "price": 35, "perDay": 2}
+  ],
+  "SELLER": "Sprzedawczyni",
+  "LINES": {"money": "Za tyle? Najpierw uzbieraj.", "soldOut": "Nie ma. Jutro przywiozą."}
+}

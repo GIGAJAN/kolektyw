@@ -1,4 +1,4 @@
-# The call menu of the cellar phone: three numbers (phone.js createMenu). Emits `picked("scrapyard" | "pawnshop" | "garage")`.
+# The call menu of the cellar phone: four numbers (phone.js createMenu). Emits `picked("scrapyard" | "pawnshop" | "shop" | "garage")`.
 # `open(text)` can also show a line from the other end (the garage, until its screen exists).
 extends "res://scripts/dark_screen.gd"
 
@@ -18,7 +18,7 @@ func open(text := "") -> void:
 func _fill() -> void:
 	_content.add_child(_label("TELEFON", 24, Palette.BRASS))
 	_content.add_child(_label("Do kogo dzwonisz?", 14, Palette.TEXT_PAPER))
-	for n in [["Skup złomu", "scrapyard"], ["Lombard", "pawnshop"], ["Garaż", "garage"]]:
+	for n in [["Skup złomu", "scrapyard"], ["Lombard", "pawnshop"], ["Kiosk", "shop"], ["Garaż", "garage"]]:
 		var b := _button("Zadzwoń: %s" % n[0])
 		b.pressed.connect(picked.emit.bind(n[1]))
 		_content.add_child(b)
