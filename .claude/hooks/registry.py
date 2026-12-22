@@ -32,13 +32,16 @@ def save(entries):
 
 
 def names(description, prompt):
-    """(issues, branches) the brief is about. Briefs also cite old issues as background,
-    so only the description, the first number of the prompt and "issue / closes #N" count."""
-    text = f"{description}\n{prompt}"
-    issues = set(re.findall(r"#(\d+)", description)) | set(re.findall(r"#(\d+)", prompt)[:1])
-    issues |= set(re.findall(r"(?:issues?|closes|zbuduj)\s*:?\s*#(\d+)", text, re.I))
-    branches = set(re.findall(r"(?:\bbranch\W{1,12}|origin/|`)(\d{1,5}-[a-z][a-z0-9-]*)", text, re.I))
-    issues |= {b.split("-")[0] for b in branches}
+    """(issues, branches) of the brief's own task. The body cites neighbouring tasks as background (#873),
+    so only the description, the first line and a "Branch:" line count; an "Issue:" line is the fallback."""
+    first = (prompt.strip().splitlines() or [""])[0]
+    issues = set(re.findall(r"#(\d+)", f"{description}\n{first}"))
+    if not issues:
+        issues = set(re.findall(r"^[ \t]*issue[ \t]*:[ \t]*#?(\d+)", prompt, re.I | re.M)[:1])
+    # The first word after "Branch:" only; it needs a - or / so prose ("Branch: your own") is not a name.
+    found = re.findall(r"^[ \t]*branch:[ \t]*`?([\w./-]+)", prompt, re.I | re.M)
+    branches = {b.rstrip(".") for b in found if "-" in b or "/" in b}
+    issues |= {m.group(1) for m in (re.match(r"(\d{1,5})-", b) for b in branches) if m}
     return sorted(issues, key=int), sorted(branches)
 
 
@@ -54,7 +57,7 @@ def duplicate_note(entries, issues, branches, now):
                     f"{time.strftime('%H:%M', time.localtime(e['start']))} as {e['agent']}. Fine if this is a follow-up "
                     "on purpose; otherwise stop one of the two.")
     for e, what in matches:
-        if now - e["end"] < RECENT:
+        if not e.get("refused") and now - e["end"] < RECENT:
             return (f"Watchdog: note, {what} was finished {(now - e['end']) / 60:.0f} min ago by {e['agent']}. "
                     "Check its branch first so the work is not done twice.")
     return None
@@ -87,6 +90,9 @@ def hook(data, now):
                 # A background launch returns at once; anything else means the worker is done.
                 if event == "PostToolUseFailure" or r.get("status") != "async_launched":
                     close(e, None, e.get("end") or now)
+                # Failed within a minute: refused at the door, so there is no earlier work to warn about.
+                if event == "PostToolUseFailure" and now - e["start"] < 60:
+                    e["refused"] = True
     save(entries)
     return note
 
