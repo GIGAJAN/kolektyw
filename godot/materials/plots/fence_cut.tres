@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/plots/fence.png" id="1_t"]
+[ext_resource type="Shader" path="res://shaders/plots_cut.gdshader" id="2_s"]
+
+; Allotment sample (#827). Written by tools/bake_plots_sample.py, never by hand.
+[resource]
+shader = ExtResource("2_s")
+shader_parameter/tex = ExtResource("1_t")
+shader_parameter/soft_from = 0.2
+shader_parameter/soft_to = 1.1
+shader_parameter/gain = 1.25

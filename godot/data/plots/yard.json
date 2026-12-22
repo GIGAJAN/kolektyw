@@ -1,0 +1,6 @@
+{"_comment": "Written by tools/bake_plots_sample.py, never by hand (#827).", "meshes": [
+  {"piece": "tree", "layer": "solid", "at": 0, "vertices": 1082, "corners": 3426},
+  {"piece": "bathtub", "layer": "solid", "at": 28852, "vertices": 225, "corners": 936},
+  {"piece": "beds", "layer": "cut", "at": 35746, "vertices": 180, "corners": 270},
+  {"piece": "beds", "layer": "solid", "at": 39346, "vertices": 432, "corners": 648}
+]}
