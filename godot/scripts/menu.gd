@@ -61,6 +61,7 @@ func _load_settings() -> void:
 		"landDip": bool(_set_cfg["landDip"]["def"]),
 		"fov": float(_set_cfg["fov"]["def"]),
 		"dot": bool(_set_cfg["dot"]["def"]),
+		"fullscreen": bool(_set_cfg["fullscreen"]["def"]),
 		"keys": {},  # own key choices: action id -> physical keycode (only those that differ from the defaults)
 	}
 	if FileAccess.file_exists(SETTINGS_PATH):
@@ -90,8 +91,22 @@ func _apply_settings() -> void:
 	Engine.set_meta("fov", float(_settings["fov"]))
 	Engine.set_meta("center_dot", bool(_settings["dot"]))
 	get_tree().call_group("center_dot", "refresh")
+	_apply_window(bool(_settings["fullscreen"]))
 	for n in get_tree().get_nodes_in_group("retro_pass"):
 		n.call("set_user_enabled", bool(_settings["retro"]))
+
+# Exclusive fullscreen: on Windows it skips the desktop compositor, so the mouse and picture lag the least.
+func _apply_window(full: bool) -> void:
+	var mode := DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED
+	Engine.set_meta("window_mode", mode)
+	# Tests and tools (headless, or started with a script: screenshots, measurements) keep their own window.
+	var args := OS.get_cmdline_args()
+	if DisplayServer.get_name() == "headless" or "-s" in args or "--script" in args:
+		return
+	var now := DisplayServer.window_get_mode()
+	var is_full := now == DisplayServer.WINDOW_MODE_FULLSCREEN or now == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+	if full != is_full:  # a maximised window stays maximised
+		DisplayServer.window_set_mode(mode)
 
 # ---- open / close ----
 

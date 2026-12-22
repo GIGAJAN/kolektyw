@@ -1,5 +1,5 @@
 # The second box under the settings cabinet (#672): the comfort settings (against motion sickness) as more block electrics.
-# A cockerel knob over a dial whose black wedge grows (head bob), a clamp on a notched brass bar (field of view), four breakers
+# A cockerel knob over a dial whose black wedge grows (head bob), a clamp on a notched brass bar (field of view), five breakers
 # (right = on, their lamp burns). Its flap falls open when you come down to it. Pictures: title_cabinet_more_art.gd.
 # Local space: the middle of the box's back is 0, x right, y up, z out of the wall.
 extends "res://scripts/title_cabinet_part.gd"
@@ -7,13 +7,14 @@ extends "res://scripts/title_cabinet_part.gd"
 const Art := preload("res://scripts/title_cabinet_more_art.gd")
 const KNOB := Vector3(-0.13, 0.156, 0.032)       # middle of the dial's face
 const BAR := Vector3(0.212, 0.126, 0.05)         # middle of the notched bar
-const BREAKERS := {"tilt": -0.028, "sprintFov": -0.09, "landDip": -0.152, "dot": -0.214}  # heights
+const BREAKERS := {"tilt": -0.022, "sprintFov": -0.071, "landDip": -0.12, "dot": -0.169, "fullscreen": -0.218}  # heights
 const BREAKER_X := -0.186
 const THROW := 0.0205                            # the lever goes this far to each side
 const TAG := Vector3(-0.292, 0.12, 0.15)
 const PLATES := {  # middles of the labels
-	"headBob": Vector3(-0.13, 0.0375, 0.036), "fov": Vector3(0.066, 0.0525, 0.036), "tilt": Vector3(0.0655, -0.028, 0.03),
-	"sprintFov": Vector3(0.06, -0.09, 0.031), "landDip": Vector3(0.0625, -0.152, 0.03), "dot": Vector3(0.045, -0.214, 0.031),
+	"headBob": Vector3(-0.13, 0.0375, 0.036), "fov": Vector3(0.066, 0.0525, 0.036), "tilt": Vector3(0.0655, -0.022, 0.03),
+	"sprintFov": Vector3(0.06, -0.071, 0.031), "landDip": Vector3(0.0625, -0.12, 0.03), "dot": Vector3(0.045, -0.169, 0.031),
+	"fullscreen": Vector3(0.05, -0.218, 0.03),
 }
 
 var _inside: Node3D    # not drawn while the flap is shut
@@ -44,7 +45,7 @@ func build(from: Node3D) -> void:
 		_breaker(id, i)
 		i += 1
 	for id: String in PLATES:
-		_plate("cmf_labels", Art.LABELS[id], Art.LABEL_SHEET, PLATES[id], _inside, {"headBob": -1.1, "fov": 1.4, "tilt": 0.5, "sprintFov": -0.6, "landDip": 0.4, "dot": -0.9}[id])
+		_plate("cmf_labels", Art.LABELS[id], Art.LABEL_SHEET, PLATES[id], _inside, {"headBob": -1.1, "fov": 1.4, "tilt": 0.5, "sprintFov": -0.6, "landDip": 0.4, "dot": -0.9, "fullscreen": 0.7}[id])
 	_flap = Node3D.new()  # hinged at the bottom
 	_flap.position = Vector3(0.0, -0.25, 0.134)
 	add_child(_flap)
@@ -88,7 +89,7 @@ func controls() -> Array:
 			"track": PackedVector3Array([_out(BAR + Vector3(0, -Art.RUN, 0.02)), _out(BAR + Vector3(0, Art.RUN, 0.02))])},
 	]
 	for id: String in BREAKERS:
-		list.append({"id": id, "kind": "toggle", "at": Vector3(0.0, BREAKERS[id], 0.05), "half": Vector2(0.24, 0.03), "aim": _out(Vector3(-0.15, BREAKERS[id], 0.05))})
+		list.append({"id": id, "kind": "toggle", "at": Vector3(0.0, BREAKERS[id], 0.05), "half": Vector2(0.24, 0.024), "aim": _out(Vector3(-0.15, BREAKERS[id], 0.05))})
 	list.append({"id": "back", "kind": "button", "at": TAG + Vector3(0, -0.04, 0), "half": Vector2(0.04, 0.045)})
 	return _finish_list(list, PLATES, Art.LABELS, {"back": _out(TAG + Vector3(0, -0.044, 0.002))})
 
@@ -129,11 +130,11 @@ func _view_angle() -> void:
 
 func _breaker(id: String, i: int) -> void:
 	var y: float = BREAKERS[id]
-	_set._box("cmf_breaker", Vector3(BREAKER_X, y, 0.036), Vector3(0.1, 0.056, 0.032), self, Rect2(0, i * 0.25, 1, 0.25))
+	_set._box("cmf_breaker", Vector3(BREAKER_X, y, 0.036), Vector3(0.1, 0.045, 0.032), self, Rect2(0, (i % 4) * 0.25, 1, 0.25))
 	var l := Node3D.new()
 	l.position = Vector3(BREAKER_X, y, 0.052)
 	_inside.add_child(l)
-	_set._box("cmf_lever", Vector3(0, 0, 0.009), Vector3(0.018, 0.034, 0.02), l, Rect2(i * 0.25, 0, 0.25, 1))
+	_set._box("cmf_lever", Vector3(0, 0, 0.009), Vector3(0.018, 0.034, 0.02), l, Rect2((i % 4) * 0.25, 0, 0.25, 1))
 	_levers[id] = l
 	var lamp: MeshInstance3D = _set._cyl(0.0075, 0.012, null, Vector3(-0.123, y + 0.01, 0.044), _inside)
 	lamp.rotation_degrees.x = 90.0
