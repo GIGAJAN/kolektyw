@@ -21,6 +21,7 @@ res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
 res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
+res://test/fall_health_test.gd --fixed-fps 60 | FALL HEALTH OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
 res://test/wear_layers_test.gd | WEAR_LAYERS OK | all
 res://test/smoke.gd | SMOKE OK | all+exit
@@ -42,12 +43,14 @@ res://test/obj_sheets_test.gd | OBJ_SHEETS OK | all
 res://test/foliage_test.gd | FOLIAGE OK | all
 res://test/ps1_gallery_test.gd | PS1_GALLERY OK | all
 res://test/bag_test.gd | BAG OK | all
+res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all
 res://test/cable_test.gd | CABLE OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all
 res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
+res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
 res://test/phone_test.gd | PHONE OK | all
 res://test/lombard_test.gd | LOMBARD OK | all
 res://test/news_test.gd | NEWS OK | all
@@ -109,5 +112,11 @@ res://test/title_board_key.gd --fixed-fps 60 | TITLE BOARD KEY OK | script
 res://test/stash_test.gd | STASH OK | script
 res://test/raid_hud_look.gd | RAID HUD LOOK OK | script
 res://test/title_mailboxes.gd | TITLE MAILBOXES OK | script
+res://test/title_sounds.gd --fixed-fps 60 | TITLE SOUNDS OK | script
 res://test/heat_signs_test.gd | HEAT_SIGNS OK | all
 res://test/pause_watch_test.gd | PAUSE WATCH OK | all | lock=net
+res://test/depot6_wall_photo_test.gd | DEPOT6_WALL_PHOTO OK | all
+res://test/depot6_rolling_photo_test.gd | DEPOT6_ROLLING_PHOTO OK | all
+res://test/depot6_old_photo_test.gd | DEPOT6_OLD_PHOTO OK | all
+res://test/depot6_hall_skin_test.gd | DEPOT6_HALL_SKIN OK | all
+res://test/retro_pass_test.gd | RETRO_PASS OK | all

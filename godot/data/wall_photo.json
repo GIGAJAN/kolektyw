@@ -1,0 +1,41 @@
+{
+  "_comment": "The photo brick wall recipe (#660): scripts/wall_photo.gd + shaders/wall_photo.gdshader, pictures from tools/bake_photo_wall.py. Every outer red brick wall of depot 6 uses it (#691); skip = exceptions: [building id, side W | E | S | N]. Nothing else is set per wall: the shader gets the wall's own ends, top and openings from the builder. seed and start_m = one pattern for the whole depot, measured round the corners. recipe = the shader's numbers (its comments say what each does); heights are shares of the wall height, kept between the two metres that follow.",
+  "_grey": "Grey brick and plaster walls (#714, one shared material): the same recipe with these numbers instead. plasterFoot = height of the cast concrete under plaster (m).",
+  "skip": [], "plasterFoot": 0.3,
+  "_warehouse": "The goods shed (#714, shaders/warehouse_photo.gdshader). walls = its painted pictures inside warehouse.glb (texture id: openings as [left, right, bottom, top] shares of the picture); trim = the material of its brick course (pilasters, chimney), trimColour = its flat brick colour (teeth of the cornice, edges of the openings). The pictures stay only as cut-outs for the windows and gates. foot = cast concrete at the foot (m). letters = the faded lettering over the gate, one string per row of dots: at [left, bottom] share of the picture, dot = its size in picture pixels.",
+  "warehouse": {
+    "foot": 0.7, "trim": "js:js_brick_dark", "trimColour": "6e3a2a",
+    "walls": {
+      "ImageTexture_4hx28": [[0.4292, 0.5708, 0.2, 0.7818], [0.0333, 0.0917, 0.4182, 0.7818], [0.1583, 0.2167, 0.4182, 0.7818], [0.2833, 0.3417, 0.4182, 0.7818], [0.6583, 0.7167, 0.4182, 0.7818], [0.7833, 0.8417, 0.4182, 0.7818], [0.9083, 0.9667, 0.4182, 0.7818]],
+      "ImageTexture_ho6nd": [[0.6604, 0.7146, 0.2, 0.6364], [0.0333, 0.0917, 0.4182, 0.7818], [0.1583, 0.2167, 0.4182, 0.7818], [0.2833, 0.3417, 0.4182, 0.7818], [0.4083, 0.4667, 0.4182, 0.7818], [0.5333, 0.5917, 0.4182, 0.7818], [0.7833, 0.8417, 0.4182, 0.7818], [0.9083, 0.9667, 0.4182, 0.7818]],
+      "ImageTexture_am0aa": [[0.0667, 0.1833, 0.4182, 0.7091], [0.3167, 0.4333, 0.4182, 0.7091], [0.5667, 0.6833, 0.4182, 0.7091], [0.8167, 0.9333, 0.4182, 0.7091]],
+      "ImageTexture_th3ql": [[0.0667, 0.1833, 0.4182, 0.7091], [0.3167, 0.4333, 0.4182, 0.7091], [0.5667, 0.6833, 0.4182, 0.7091], [0.8167, 0.9333, 0.4182, 0.7091]],
+      "ImageTexture_0bfml": [[0.22, 0.78, 0.1429, 0.5455]],
+      "ImageTexture_gshoe": [[0.12, 0.26, 0.2987, 0.5065], [0.36, 0.5, 0.2987, 0.5065]],
+      "ImageTexture_htit8": [[0.18, 0.32, 0.2078, 0.4675], [0.68, 0.82, 0.2078, 0.4675], [0.455, 0.545, 0.7532, 0.8117]]
+    },
+    "letters": {
+      "wall": "ImageTexture_4hx28", "at": [0.425, 0.832], "dot": 2,
+      "rows": [
+        "##### .###. #...# ##### .###. #...# .###. ..... #...# .###.",
+        "#...# #...# #..#. #.... #...# #...# #...# ..... ##..# #...#",
+        "#...# #...# #.#.. #.... #...# .#.#. ....# ..... #.#.# ....#",
+        "#...# ##### ##... #.... ##### ..#.. .###. ..... #..## ..##.",
+        "#...# #...# #.#.. #.... #...# ..#.. ....# ..... #...# .#...",
+        "#...# #...# #..#. #.... #...# .#... #...# ..... #...# #....",
+        "#...# #...# #...# #.... #...# #.... .###. ..... #...# #####"
+      ]
+    },
+    "wear": {"soot_max": 2.2, "damp_min": 0.9}
+  },
+  "grey": {
+    "soot_max": 2.0, "streak_amount": 1.0, "old_soot": 1.0, "damp_share": 0.2, "damp_min": 0.7, "damp_max": 2.0, "damp_strength": 1.0, "washed": 0.6, "peel_share": 0.12
+  },
+  "recipe": {
+    "soot_share": 0.24, "soot_min": 0.6, "soot_max": 2.6, "soot_strength": 1.0,
+    "damp_share": 0.17, "damp_min": 0.5, "damp_max": 1.9, "damp_strength": 1.0,
+    "streak_amount": 0.9, "old_soot": 1.0, "washed": 0.8, "ragged": 0.45,
+    "stain_m": 11.0, "stain2_m": 4.3, "streak_m": 5.5, "far_calm": 3.0, "far_from": 2.5,
+    "seed": 0.239, "start_m": 88.0
+  }
+}

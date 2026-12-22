@@ -40,8 +40,8 @@ static func _roofs(zone: Depot6Zone, f: Dictionary) -> void:
 	zone.merge.extrude(PackedVector2Array([Vector2(x0 - ov, ey), Vector2(x1 + ov, ey), Vector2(cx, ey + float(h["rise"]))]), "z",
 		float(h["z0"]) + float(h["gableT"]), float(h["z1"]) - float(h["gableT"]), tar)
 	var tri_pts := PackedVector2Array([Vector2(x0, ey), Vector2(x1, ey), Vector2(cx, ey + float(h["rise"]))])
-	zone.merge.extrude(tri_pts, "z", float(h["z0"]) - 0.03, float(h["z0"]) + float(h["gableT"]), zone.palette_name("brick"))
-	zone.merge.extrude(tri_pts, "z", float(h["z1"]) - float(h["gableT"]), float(h["z1"]) + 0.03, zone.palette_name("brick"))
+	zone.merge.extrude(tri_pts, "z", float(h["z0"]) - 0.03, float(h["z0"]) + float(h["gableT"]), zone.palette_name(_brick("S", float(h["z0"]), cx, "brick")))
+	zone.merge.extrude(tri_pts, "z", float(h["z1"]) - float(h["gableT"]), float(h["z1"]) + 0.03, zone.palette_name(_brick("N", float(h["z1"]), cx, "brick")))
 	var l: Array = f["lantern"]  # x0, x1, y0, y1, z0, z1, capOut, capT
 	zone.box(l[0], l[1], l[2], l[3], l[4], l[5], "glass", false)
 	Depot6Roofs.aim(zone, l[0] - l[6], l[4] - l[6], l[1] + l[6], l[5] + l[6], l[3], l[3] + l[7])
@@ -55,6 +55,10 @@ static func _roofs(zone: Depot6Zone, f: Dictionary) -> void:
 	var tp: Array = f["topialnia"]  # x0, x1, z0, z1, y
 	Depot6Roofs.aim(zone, tp[0], tp[2], tp[1], tp[3], tp[4], tp[4] + t)
 	zone.box(tp[0], tp[1], tp[4], tp[4] + t, tp[2], tp[3], tar, false)
+
+# The photo bricks of the wall behind a piece of trim (#691): cornice, sills, arches and gable trim are the wall's own brick.
+static func _brick(side: String, face: float, along: float, other := "brickDark") -> String:
+	return WallPhoto.skin_at("odlewnia", side, face, along, other)
 
 static func cfg_t(f: Dictionary) -> float:
 	return float(f["slabT"])
@@ -88,15 +92,15 @@ static func _cornice(zone: Depot6Zone, f: Dictionary) -> void:
 	var y0 := float(h["eave"]) - float(c["h"])
 	var y1 := float(h["eave"])
 	var out := float(c["out"])
-	_b(zone, _frame("W", float(h["x0"])), float(h["z0"]), float(h["z1"]), y0, y1, 0.0, out, "brickDark")
+	_b(zone, _frame("W", float(h["x0"])), float(h["z0"]), float(h["z1"]), y0, y1, 0.0, out, _brick("W", float(h["x0"]), float(h["z0"]) + 1.0))
 	for side in ["S", "N"]:
 		var w := _frame(side, float(h["z0"]) if side == "S" else float(h["z1"]))
 		var gate: Array = f["gate"]
 		if side == "N":
-			_b(zone, w, float(h["x0"]), float(gate[0]), y0, y1, 0.0, out, "brickDark")
-			_b(zone, w, float(gate[1]), float(h["x1"]), y0, y1, 0.0, out, "brickDark")
+			_b(zone, w, float(h["x0"]), float(gate[0]), y0, y1, 0.0, out, _brick(side, float(w["face"]), float(h["x0"]) + 1.0))
+			_b(zone, w, float(gate[1]), float(h["x1"]), y0, y1, 0.0, out, _brick(side, float(w["face"]), float(h["x0"]) + 1.0))
 		else:
-			_b(zone, w, float(h["x0"]), float(h["x1"]), y0, y1, 0.0, out, "brickDark")
+			_b(zone, w, float(h["x0"]), float(h["x1"]), y0, y1, 0.0, out, _brick(side, float(w["face"]), float(h["x0"]) + 1.0))
 
 static func _gate_lintel(zone: Depot6Zone, f: Dictionary) -> void:
 	var g: Array = f["gate"]  # x0, x1, top, beamH, proud
@@ -113,11 +117,12 @@ static func _window(zone: Depot6Zone, f: Dictionary, wd: Array, rng: RandomNumbe
 	var yt: float = float(wd[5])
 	var arch: bool = int(wd[6]) == 1
 	var rise := (float(wd[7]) if wd.size() > 7 else float(s["archRise"])) if arch else 0.0
+	var brick := _brick(String(wd[0]), float(wd[1]), um)
 	var gt := float(s["glassT"])
 	var gs := float(s["glassOut"])
 	var mw := float(s["mullion"])
 	var sill := float(s["sillH"])
-	_b(zone, fr, u0 - 0.1, u1 + 0.1, y0 - sill, y0, 0.0, float(s["sillOut"]), "brickDark")
+	_b(zone, fr, u0 - 0.1, u1 + 0.1, y0 - sill, y0, 0.0, float(s["sillOut"]), brick)
 	var poly := PackedVector2Array([Vector2(u0, y0), Vector2(u1, y0), Vector2(u1, yt)])
 	if arch:
 		poly.append(Vector2(um, yt + rise))
@@ -126,7 +131,7 @@ static func _window(zone: Depot6Zone, f: Dictionary, wd: Array, rng: RandomNumbe
 	if arch:  # brick arch band over the segmental top, behind the glass
 		var up := float(s["archBand"])
 		_ext(zone, fr, PackedVector2Array([Vector2(u0, yt), Vector2(um, yt + rise), Vector2(u1, yt),
-			Vector2(u1, yt + up), Vector2(um, yt + rise + up), Vector2(u0, yt + up)]), 0.0, gs, "brickDark")
+			Vector2(u1, yt + up), Vector2(um, yt + rise + up), Vector2(u0, yt + up)]), 0.0, gs, brick)
 	var m0 := gs + gt
 	var m1 := m0 + float(s["mullionOut"])
 	for k in [1.0 / 3.0, 2.0 / 3.0]:
@@ -158,7 +163,7 @@ static func _oculus(zone: Depot6Zone, f: Dictionary, z: float, n: float) -> void
 		ring.append(Vector2(cx + cos(a) * float(o["ringR"]), cy + sin(a) * float(o["ringR"])))
 		glass.append(Vector2(cx + cos(a) * float(o["glassR"]), cy + sin(a) * float(o["glassR"])))
 	# The gable face stands 0.03 proud of the wall line (see hall.z0 / z1 in the data).
-	_ext(zone, fr, ring, 0.03, 0.06, "brickDark")
+	_ext(zone, fr, ring, 0.03, 0.06, _brick("N" if n > 0.0 else "S", z, cx))
 	_ext(zone, fr, glass, 0.06, 0.1, "glass")
 
 # Gable pilasters with pinnacle caps and the rake band along both slopes (both gables, so they match).
@@ -166,6 +171,7 @@ static func _gable_trim(zone: Depot6Zone, f: Dictionary, z: float, n: float) -> 
 	var h: Dictionary = f["hall"]
 	var p: Dictionary = f["gablePilasters"]
 	var fr := _frame("N" if n > 0.0 else "S", z)
+	var brick := _brick("N" if n > 0.0 else "S", z, float(h["ridgeX"]))
 	var ey := float(h["eave"])
 	var half := (float(h["x1"]) - float(h["x0"])) * 0.5
 	var hw := float(p["w"]) * 0.5
@@ -176,10 +182,10 @@ static func _gable_trim(zone: Depot6Zone, f: Dictionary, z: float, n: float) -> 
 		var top := float(p["cornerTop"])
 		if not bool(p["corner"][i]):  # stop at the slope's low edge so the box stays inside the gable
 			top = ey + float(h["rise"]) * (1.0 - (absf(x - float(h["ridgeX"])) + hw) / half)
-		_b(zone, fr, x - hw, x + hw, 0.0, top, 0.0, out, "brickDark")
+		_b(zone, fr, x - hw, x + hw, 0.0, top, 0.0, out, brick)
 		var ch := float(cap[0]) * 0.5
 		var c0 := top if bool(p["corner"][i]) else top - 0.1
-		_b(zone, fr, x - ch, x + ch, c0, c0 + float(cap[1]), -0.15, 0.65, "brickDark")
+		_b(zone, fr, x - ch, x + ch, c0, c0 + float(cap[1]), -0.15, 0.65, brick)
 	var rk: Array = f["rake"]  # [width, proud]
 	var s := float(h["rise"]) / half
 	var drop := float(rk[0]) / cos(atan(s))
@@ -188,7 +194,7 @@ static func _gable_trim(zone: Depot6Zone, f: Dictionary, z: float, n: float) -> 
 		var xe: float = float(h["x0"]) if sd < 0.0 else float(h["x1"])
 		var xb: float = xe - sd * drop / s
 		_ext(zone, fr, PackedVector2Array([Vector2(xe, ey), Vector2(xr, ey + float(h["rise"])), Vector2(xr, ey + float(h["rise"]) - drop), Vector2(xb, ey)]),
-			0.03, 0.03 + float(rk[1]), "brickDark")
+			0.03, 0.03 + float(rk[1]), brick)
 
 # Belt course across the front, broken where a window crosses it.
 static func _belt(zone: Depot6Zone, f: Dictionary) -> void:
@@ -201,7 +207,8 @@ static func _belt(zone: Depot6Zone, f: Dictionary) -> void:
 	gaps.sort_custom(func(a, c): return a[0] < c[0])
 	var fr := _frame("N", float(h["z1"]))
 	var from := float(h["x0"])
+	var brick := _brick("N", float(h["z1"]), from + 1.0)
 	for g in gaps:
-		_b(zone, fr, from, g[0], b[0], b[1], 0.0, b[2], "brickDark")
+		_b(zone, fr, from, g[0], b[0], b[1], 0.0, b[2], brick)
 		from = g[1]
-	_b(zone, fr, from, float(h["x1"]), b[0], b[1], 0.0, b[2], "brickDark")
+	_b(zone, fr, from, float(h["x1"]), b[0], b[1], 0.0, b[2], brick)

@@ -104,6 +104,7 @@ static func build(zone: Depot6Zone, items: Array, tracks: Array, lv: Dictionary,
 	res["steps"] = ramp_details(zone, ramp, yd["ramp"], cfg)
 	scale_plate(zone, plate, yd["plate"])
 	hut_window(zone, yd["hutWindow"])
+	Depot6OldSkin.hut(zone)  # its walls, roof and furniture from photos (#713)
 	return res
 
 static func _rect_of(items: Array, id: String) -> Rect2:

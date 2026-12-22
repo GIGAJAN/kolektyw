@@ -110,15 +110,11 @@ func drop_selected() -> bool:
 	fwd.y = 0.0
 	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
 	var pos := player.global_position + fwd * DROP_DISTANCE
+	# Found (or made) before the drop is saved: a new spawner puts out everything saved, which would double this piece.
+	var spawner := _spawner_for(scene, place_id)
 	var entry: Dictionary = _gs.bag_drop(selected, place_id, pos)
 	if entry.is_empty():
 		return false
-	var spawner := scene.get_node_or_null("Pickups")
-	if spawner == null:  # a place without floor items yet
-		spawner = PickupSpawner.new()
-		spawner.name = "Pickups"
-		spawner.place_id = place_id
-		scene.add_child(spawner)
 	spawner.spawn_dropped(entry)
 	if is_open:
 		_view.take_out(selected)
@@ -126,6 +122,17 @@ func drop_selected() -> bool:
 	if is_open:
 		_fill()
 	return true
+
+# The place's floor-items node. Depot 6 names its own differently and keeps them deeper, so look by script.
+func _spawner_for(scene: Node, place_id: String) -> Node:
+	for n in scene.find_children("*", "Node3D", true, false):
+		if n.get_script() == PickupSpawner and n.place_id == place_id:
+			return n
+	var spawner := PickupSpawner.new()  # a place without floor items yet
+	spawner.name = "Pickups"
+	spawner.place_id = place_id
+	scene.add_child(spawner)
+	return spawner
 
 # ---- helpers (static: the tests use them too) ----
 

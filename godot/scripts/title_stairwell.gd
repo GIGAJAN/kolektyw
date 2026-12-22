@@ -14,6 +14,7 @@ const RETRO := preload("res://shaders/retro.gdshader")
 const PixelFont := preload("res://scripts/pixel_font.gd")
 const WorldScreen := preload("res://scripts/world_screen.gd")
 const StairwellSet := preload("res://scripts/title_stairwell_set.gd")
+const MenuSounds := preload("res://scripts/menu_sounds.gd")
 
 signal picked(id: String)
 
@@ -22,6 +23,7 @@ var active := false
 var camera: Camera3D
 var vp: SubViewport
 var screen: Node  # world_screen.gd: the walk up to the cabinet and its controls
+var sounds: Node  # menu_sounds.gd; a child, so it falls silent with the stairwell
 
 var _cfg: Dictionary
 var _page := ""       # what you look at: "cabinet", "comfort", "keys", "board", "newGame", "mail"
@@ -62,6 +64,10 @@ func _ready() -> void:
 	add_child(vp)
 	_build_set()
 	_add_camera()
+	sounds = MenuSounds.new()
+	add_child(sounds)
+	sounds.setup(_cfg["sounds"])
+	sounds.start_loops()
 	_dither = ColorRect.new()
 	_dither.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var m := ShaderMaterial.new()
@@ -90,6 +96,7 @@ func _ready() -> void:
 	screen.pressed.connect(func(id: String) -> void:
 		if id == "confirmYes":
 			_set.key.unlock()  # it says "unlocked" when the padlock is off
+			sounds.play("door")  # the cellar door gives
 			for what: String in ["question", "confirmYes", "hangBack"]:
 				screen.say(what, {"text": ""})
 			_show_caption()
@@ -184,6 +191,10 @@ func set_active(on: bool) -> void:
 	_cap.visible = on
 	_why.visible = on
 	_fit()  # "Styl retro" may have been switched meanwhile
+	if on:
+		sounds.start_loops()
+	else:
+		sounds.stop_all()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if on else Input.MOUSE_MODE_VISIBLE
 
@@ -203,7 +214,10 @@ func open_cabinet(defs: Dictionary, read: Callable, write: Callable, words: Dict
 			c["get"] = read.bind(id)
 			c["set"] = func(v: Variant) -> void: write.call(id, v)
 		c["plate"]["text"] = _names[id]
+	var shut: bool = not screen.is_open()
 	_look_at(page, list, instant)
+	if shut and not instant:
+		sounds.play("door")  # the tin door of the cabinet; turning to its other parts is silent
 	for c: Dictionary in list:
 		if c["kind"] != "button":
 			_show_value(c["id"])
@@ -232,7 +246,10 @@ func open_mail(room: Dictionary, names: Dictionary, instant := false) -> void:
 	_names.merge(names, true)
 	_status = {"text": room["status"], "bad": room["bad"]}
 	var paper: Dictionary = _set.mail.show_room(room)
+	var arriving := not at_mail()  # this is called again for every change in the room
 	_look_at("mail", paper["controls"], instant, paper["notes"], _set.mail.pose(_near("mail")))
+	if arriving and not instant:
+		sounds.play("door")
 
 func at_mail() -> bool:
 	return _page == "mail" and screen.is_open()
@@ -271,10 +288,14 @@ func _look_at(page: String, list: Array, instant: bool, notes: Array = [], pose 
 		_set.cabinet.sheet.point_to(first, true)
 
 func walk_back(instant := false) -> void:
+	if screen.is_open() and not instant:
+		sounds.play("step")
 	screen.leave(instant)
 	_show_caption()
 
 func _on_value(id: String) -> void:
+	if screen.control(id).get("kind", "text") != "text":  # typing is not a switch
+		sounds.play("click")
 	_show_value(id)
 	_fit()  # "Styl retro" changes the very picture you are looking at
 	_show_caption()

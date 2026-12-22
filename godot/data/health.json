@@ -1,0 +1,13 @@
+{
+  "ZONES": { "legs": 60, "arms": 40 },
+  "STATE": { "hurtBelow": 0.7, "badAt": 0.3 },
+  "FALL": { "fromM": 2.5, "damage": 20, "damagePerExtraM": 15 },
+  "LEGS": { "slowPerLevel": 0.18, "noSlideFromLevel": 2 },
+  "CAPTION": {
+    "seconds": 3.5,
+    "pixelEvery": 500,
+    "bottom": 0.22,
+    "legs": ["Stłukłeś nogę", "Skręciłeś nogę", "Noga ledwo cię trzyma"],
+    "arms": ["Stłukłeś ręce", "Obiłeś ręce", "Ręce masz do niczego"]
+  }
+}
