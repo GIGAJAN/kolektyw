@@ -1,7 +1,7 @@
 # Pictures of the pawnshop counter (#686), needs a real window, NOT --headless:
-#   godot --path godot -s res://tools/lombard_shot.gd -- <out.png> [own=medal:2,wristwatch:1] [money=300] [day=<n>] [haggle=medal:won,wristwatch:lost] [sell=<id>] [focus=<id|tag:id|rules>] [wait=<frames>]
+#   godot --path godot -s res://tools/lombard_shot.gd -- <out.png> [own=medal:2,wristwatch:1] [money=300] [day=<n>] [haggle=medal:won,wristwatch:lost] [sell=<id>] [focus=<id|tag:id|rules>] [wait=<seconds>]
 # It opens the screen through the cellar phone, as the player does; steps go one after another, each played to its end.
-# haggle=<id>:won / :lost forces the pawnbroker's roll. `wait` counts from the last step, a small number catches it halfway.
+# haggle=<id>:won / :lost forces the pawnbroker's roll. `wait` counts from the last step (default 3), a small number catches it halfway.
 # Prints the draw calls. Run it with a separate APPDATA folder: selling saves the game.
 extends SceneTree
 
@@ -12,7 +12,7 @@ var _out := ""
 var _opt := {}
 var _panel: Node
 var _steps: Array = []
-var _next := 30
+var _next := 0  # ms
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -45,7 +45,9 @@ func _process(_d: float) -> bool:
 	var v = _panel.get("view") if _panel != null else null
 	if v != null:
 		v.active = false  # the real mouse must not steer the torch in a picture
-	if _frames < _next:
+		if _next == 0:
+			_next = Time.get_ticks_msec() + 700
+	if _frames < 30 or Time.get_ticks_msec() < _next:
 		return false
 	if not _steps.is_empty():
 		var s: Array = _steps.pop_front()
@@ -57,12 +59,12 @@ func _process(_d: float) -> bool:
 			c["haggleWin"] = 1.0 if s[2] else 0.0
 			_panel.call("haggle", s[1])
 			c["haggleWin"] = chance
-		_next = _frames + (150 if not _steps.is_empty() else int(_opt.get("wait", "150")))
+		_next = Time.get_ticks_msec() + int(1000.0 * (3.0 if not _steps.is_empty() else float(_opt.get("wait", "3"))))
 		return false
 	if _opt.has("focus") and v != null:
 		v.call("focus", _opt["focus"])
 		_opt.erase("focus")
-		_next = _frames + 60
+		_next = Time.get_ticks_msec() + 900
 		return false
 	if v != null:
 		var rid: RID = v.vp.get_viewport_rid()

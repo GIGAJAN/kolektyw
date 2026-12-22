@@ -28,7 +28,7 @@ func build(cfg: Dictionary) -> void:
 	_shelves()
 	hang_lamp(cfg)
 	_glow(cfg["spill"], Palette.FLASHLIGHT)  # what his desk throws back at the shelves
-	_glow(cfg["hall"], Palette.SODIUM_LAMP)  # a tired bulb on the player's side, or the bars and the signs would be black
+	_glow(cfg["hall"], Palette.MERCURY_LAMP)  # a tired tube on the player's side, or the bars and the signs would be black
 
 # A weak light without shadows.
 func _glow(c: Dictionary, colour: Color) -> void:
@@ -37,6 +37,7 @@ func _glow(c: Dictionary, colour: Color) -> void:
 	o.light_energy = float(c["energy"])
 	o.omni_range = float(c["range"])
 	o.light_specular = 0.0
+	o.light_cull_mask = 1
 	o.position = Vector3(c["pos"][0], c["pos"][1], c["pos"][2])
 	add_child(o)
 
@@ -58,6 +59,22 @@ func _room() -> void:
 	s.position = RULES_AT
 	s.rotation.z = 0.035
 
+# A wooden strip: the grain runs along its longest side, every face shows its own stretch of the board.
+func _plank(st: SurfaceTool, xf: Transform3D, s: Vector3) -> void:
+	var axis := s.max_axis_index()
+	var h := s * 0.5
+	for f: Array in [[Vector3.RIGHT, Vector3.UP, Vector3.BACK], [Vector3.LEFT, Vector3.UP, Vector3.FORWARD], [Vector3.FORWARD, Vector3.UP, Vector3.RIGHT],
+			[Vector3.BACK, Vector3.UP, Vector3.LEFT], [Vector3.RIGHT, Vector3.FORWARD, Vector3.UP], [Vector3.RIGHT, Vector3.BACK, Vector3.DOWN]]:
+		var u: Vector3 = f[0] * h
+		var v: Vector3 = f[1] * h
+		if absf(v[axis]) > absf(u[axis]):  # turned, so the picture's length follows the board
+			var keep := u
+			u = v
+			v = -keep
+		var n: Vector3 = f[2] * h
+		var size := Vector2(minf(1.0, u.length() * 2.0), minf(1.0, v.length() * 2.0 / 0.12))
+		_quad(st, xf * (n - u + v), xf * (n + u + v), xf * (n + u - v), xf * (n - u - v), _bit(size))
+
 # A box whose picture is taken from its place on the window, so the wear goes across all the bars.
 func _by_place(st: SurfaceTool, c: Vector3, s: Vector3) -> void:
 	var h := s * 0.5
@@ -78,7 +95,7 @@ func _window() -> void:
 	var mid := WIN.get_center()
 	for q: Array in [[Vector3(mid.x, WIN.end.y, WIN_Z + 0.008), Vector3(WIN.size.x + 0.09, 0.036, 0.034), 0.5], [Vector3(WIN.position.x, mid.y, WIN_Z + 0.006), Vector3(0.036, WIN.size.y, 0.03), 0.7],
 			[Vector3(WIN.end.x, mid.y, WIN_Z + 0.006), Vector3(0.036, WIN.size.y, 0.03), -0.8]]:
-		_bx(st, _at(q[0], Vector3(0, 0, q[2])), q[1], 1.0)
+		_plank(st, _at(q[0], Vector3(0, 0, q[2])), q[1])
 	_done(st, "frame")
 	# The grille: square bars, two flats across them; the bars stop above the hatch
 	st = _st()
@@ -164,7 +181,7 @@ func _desk() -> void:
 	var ab := _at(Vector3(-0.27, 0.0, -0.43), Vector3(0, 24, 0)) * _at(Vector3(0, 0.02, 0), Vector3(14, 0, 0))
 	st = _st()
 	for q: Array in [[Vector3(-0.1, 0, 0), Vector3(0.014, 0.018, 0.17)], [Vector3(0.1, 0, 0), Vector3(0.014, 0.018, 0.17)], [Vector3(0, 0, -0.085), Vector3(0.214, 0.018, 0.014)], [Vector3(0, 0, 0.085), Vector3(0.214, 0.018, 0.014)]]:
-		_bx(st, ab * _at(q[0]), q[1], 0.6)
+		_plank(st, ab * _at(q[0]), q[1])
 	_done(st, "frame")
 	st = _st()
 	for i in 7:
@@ -174,12 +191,13 @@ func _desk() -> void:
 	_done(st, "beads")
 	# Whoever sits there keeps out of the light: a back, a shoulder, a cap. No face.
 	st = _st()
-	var o := Vector3(0.68, -0.12, -0.7)
-	_cy(st, _at(o, Vector3(6, 0, 7)), 0.2, 0.17, 0.26, 9, true, false)
-	_cy(st, _at(o + Vector3(-0.03, 0.26, 0.02), Vector3(8, 0, 7)), 0.17, 0.07, 0.07, 9)
-	_cy(st, _at(o + Vector3(-0.045, 0.31, 0.04), Vector3(14, 0, 4)), 0.06, 0.075, 0.09, 8, false, false)
-	_cy(st, _at(o + Vector3(-0.05, 0.4, 0.06), Vector3(14, 0, 4)), 0.082, 0.07, 0.045, 9)
-	_done(st, "coat")
+	var o := Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.6)), Vector3(0.6, -0.14, -0.74)) * _at(Vector3.ZERO, Vector3(0, 0, 5))
+	for q: Array in [[0.0, 0.18, 0.2, 0.2], [0.2, 0.2, 0.17, 0.05], [0.25, 0.17, 0.06, 0.05]]:  # coat, then the slope of the shoulders
+		_cy(st, o * _at(Vector3(0, q[0], 0)), q[1], q[2], q[3], 12, true, false)
+	var hd := _at(Vector3(0.572, 0.14, -0.72), Vector3(10, 0, 7))
+	for q: Array in [[0.0, 0.045, 0.062, 0.05], [0.05, 0.062, 0.066, 0.06], [0.1, 0.084, 0.088, 0.03], [0.13, 0.088, 0.066, 0.045], [0.175, 0.066, 0.0, 0.012]]:  # neck, head, a fur hat
+		_cy(st, hd * _at(Vector3(0, q[0], 0)), q[1], q[2], q[3], 12, true, false)
+	_done(st, "coat").layers = 2  # the desk's glow passes him by, only the torch finds him
 
 func _shelves() -> void:
 	var st := _st()
@@ -191,13 +209,13 @@ func _shelves() -> void:
 		_quad(st, Vector3(-1, y + lean, -0.97), Vector3(1, y - lean, -0.97), Vector3(1, y - lean, -0.8), Vector3(-1, y + lean, -0.8))
 		_quad(st, Vector3(-1, y + lean, -0.8), Vector3(1, y - lean, -0.8), Vector3(1, y - lean - 0.02, -0.8), Vector3(-1, y + lean - 0.02, -0.8), Rect2(0, 0.85, 1, 0.15))
 	_done(st, "shelf")
-	_samovar(_at(Vector3(-0.36, 0.0, -0.6), Vector3(0, 25, 0)).scaled_local(Vector3.ONE * 1.25))
+	_samovar(_at(Vector3(-0.36, 0.0, -0.6), Vector3(0, 25, 0)).scaled_local(Vector3.ONE * 1.1))
 	_clock(_at(Vector3(0.22, 0.185, -0.86), Vector3(0, -12, 3)))
 	_recorder(_at(Vector3(-0.34, 0.188, -0.88), Vector3(0, 9, 0)))
-	_boots(_at(Vector3(-0.42, -0.03, -0.86), Vector3(0, -20, 0)))
+	_boots(_at(Vector3(-0.67, 0.19, -0.86), Vector3(0, 35, 0)))
 	# The rest of the shelf is things the player knows from raids, on their way back into the world
-	for q: Array in [["old_tv", Vector3(0.62, 0.32, -0.93), Vector3(90, 0, -8)], ["old_radio", Vector3(-0.03, 0.275, -0.92), Vector3(90, 0, 4)], ["parcel", Vector3(-0.68, 0.187, -0.88), Vector3(0, 20, 0)], ["parcel", Vector3(0.26, -0.03, -0.87), Vector3(0, -30, 0)],
-			["silver_spoons", Vector3(-0.17, 0.187, -0.84), Vector3(0, 70, 0)]]:
+	for q: Array in [["old_tv", Vector3(0.62, 0.32, -0.93), Vector3(90, 0, -8)], ["old_radio", Vector3(-0.03, 0.275, -0.92), Vector3(90, 0, 4)], ["parcel", Vector3(-0.12, -0.03, -0.88), Vector3(0, 20, 0)], ["parcel", Vector3(0.26, -0.03, -0.87), Vector3(0, -30, 0)],
+			["wristwatch", Vector3(-0.17, 0.187, -0.84), Vector3(0, 70, 0)]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = Things.mesh_of(q[0])
 		mi.material_override = Things.material()
@@ -205,7 +223,7 @@ func _shelves() -> void:
 		add_child(mi)
 	# Pawn tickets on strings
 	st = _st()
-	for q: Array in [[Vector3(-0.3, 0.17, -0.505), 8.0], [Vector3(0.25, 0.23, -0.8), -12.0], [Vector3(-0.27, 0.25, -0.785), 5.0], [Vector3(-0.36, 0.06, -0.79), -6.0]]:
+	for q: Array in [[Vector3(-0.3, 0.17, -0.505), 8.0], [Vector3(0.25, 0.23, -0.8), -12.0], [Vector3(-0.27, 0.25, -0.785), 5.0], [Vector3(-0.55, 0.3, -0.785), -6.0]]:
 		var xf := _at(q[0], Vector3(0, 0, q[1]))
 		_quad(st, xf * Vector3(-0.02, 0, 0), xf * Vector3(0.02, 0, 0), xf * Vector3(0.02, -0.062, 0.004), xf * Vector3(-0.02, -0.062, 0.004))
 	_done(st, "ticket")
@@ -267,11 +285,42 @@ func _boots(xf: Transform3D) -> void:
 
 # A valuable is the same model as in the sack (#678). Returns one piece.
 func piece(id: String) -> Node3D:
+	if id == "silver_spoons":
+		return _spoons()
 	var mi := MeshInstance3D.new()
 	mi.mesh = Things.mesh_of(id)
 	mi.material_override = Things.material()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	return mi
+
+# In the sack the spoons are bundled bowl on bowl; on the counter they are spread like a fan, or nobody could tell what they are.
+# Same picture as the sack's (its "spoon" part).
+func _spoons() -> Node3D:
+	var g := Node3D.new()
+	var rc: Rect2 = Things.Art.rect("spoon")
+	# From the tip of the bowl to the end of the handle: distance, half width, how deep the middle lies
+	var w := [[0.0, 0.004, 0.0], [0.01, 0.0145, 0.004], [0.026, 0.0175, 0.007], [0.042, 0.012, 0.004], [0.054, 0.0045, -0.001], [0.1, 0.0035, -0.001], [0.133, 0.0065, -0.001], [0.145, 0.004, 0.0]]
+	var st := _st()
+	for i in 4:
+		var xf := _at(Vector3((i - 1.5) * 0.011, 0.009 + (i % 2) * 0.003, 0.068), Vector3(0, (1.5 - i) * 15.0 + _rng.randf_range(-3, 3), 0))
+		for k in w.size() - 1:
+			for side: float in [-1.0, 1.0]:
+				var p := []
+				var uv := []
+				for e: Array in [[k, 0.0], [k, side], [k + 1, side], [k + 1, 0.0]]:
+					var q: Array = w[e[0]]
+					p.append(xf * Vector3(float(q[1]) * e[1], -float(q[2]) * (1.0 - absf(e[1])), float(q[0]) - 0.145))
+					uv.append(rc.position + rc.size * Vector2(float(q[0]) / 0.145, 0.5 + float(e[1]) * 0.45 * float(q[1]) / 0.0175))
+				var n: Vector3 = (p[3] - p[1]).cross(p[2] - p[0]).normalized()
+				st.set_normal(n if n.y > 0.0 else -n)
+				for c: int in ([0, 1, 2, 0, 2, 3] if n.y > 0.0 else [0, 2, 1, 0, 3, 2]):  # the front side up, or it is lit from below
+					st.set_uv(uv[c])
+					st.add_vertex(p[c])
+	_done(st, "scrap", g).material_override = Things.material()
+	st = _st()
+	_tube(st, [Vector3(-0.024, 0.002, 0.03), Vector3(-0.012, 0.016, 0.027), Vector3(0.012, 0.016, 0.031), Vector3(0.025, 0.002, 0.028)], 0.0022, 4)
+	_done(st, "scrap", g)
+	return g
 
 # The checked handkerchief a valuable was carried in, folded up at the back, so the thing on it leans towards the player.
 # Its slope is `tilt` degrees from the front edge (z 0.075).

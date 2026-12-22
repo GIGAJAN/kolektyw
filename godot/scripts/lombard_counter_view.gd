@@ -52,11 +52,12 @@ func show_state(goods: Dictionary) -> void:
 				k += 1
 			_slots[id] = k
 			var tilt := float(t["tilt"])
+			var turn := float((t["turnOf"] as Dictionary).get(id, t["turn"][k % (t["turn"] as Array).size()]))
 			rags[id] = _set.rag(tilt)
 			rags[id].position = _slot(id)
 			rags[id].rotation_degrees.y = float(t["turn"][k % (t["turn"] as Array).size()]) * 0.5
 			things[id] = Node3D.new()
-			things[id].transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(tilt)) * Basis(Vector3.UP, deg_to_rad(float(t["turn"][k % (t["turn"] as Array).size()]))), _slot(id) + Vector3.UP * 0.075 * tan(deg_to_rad(tilt)))
+			things[id].transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(tilt)) * Basis(Vector3.UP, deg_to_rad(turn)), _slot(id) + Vector3.UP * 0.075 * tan(deg_to_rad(tilt)) + Vector3(0, 0.004, -0.014))
 			things[id].scale = Vector3.ONE * float(t["scale"])
 			_set.add_child(things[id])
 			tags[id] = _set.price_scrap()
@@ -213,7 +214,7 @@ func centre(id: String) -> Vector3:
 		return CounterSet.RULES_AT
 	if id.begins_with("tag:"):
 		return _slot(item_of(id)) + Vector3(0, 0.025, float(_cfg["tag"]["toward"]))
-	return things[id].position + Vector3.UP * 0.01
+	return things[id].position + Vector3(0, 0.02, -0.02)
 
 func _process(delta: float) -> void:
 	super._process(delta)

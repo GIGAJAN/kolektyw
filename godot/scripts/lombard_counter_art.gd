@@ -117,7 +117,7 @@ func _wall() -> Title.Sheet:  # the partition, x -1 .. 1, y 0.75 .. 0; the windo
 func _frame() -> Title.Sheet:  # planks round the window and the abacus: the same green paint worn to the wood
 	var s := _s(1.0, 0.12, 380.0, 6862)
 	_wood(s, Palette.WOOD, Palette.WOOD_DARK, Palette.NEAR_BLACK)
-	s.peel([Palette.PAINT_GREEN_FADED, Palette.LAMPERIA_GREEN], 0.62, 0.06, 12, 0.0, 9.0, func(x: float, _y: float) -> float: return 0.1 + 0.12 * absf(x - 0.5))
+	s.peel([Palette.PAINT_GREEN_FADED, Palette.LAMPERIA_GREEN], 0.6, 0.12, 12, 0.0, 9.0, func(x: float, _y: float) -> float: return 0.16 + 0.12 * absf(x - 0.5))
 	s.scratches(0.0, 0.0, 1.0, 0.12, 30, Palette.STRAW, 0.5, 0.04)
 	s.edge_wear(Palette.VARNISH_LIGHT, 0.7, 0.008, 51)
 	s.grain(0.08)
@@ -130,7 +130,7 @@ func _grille() -> Title.Sheet:  # all the bars as one picture, x -0.44 .. 0.56, 
 	var hands := func(x: float, y: float) -> float:
 		return clampf(1.12 - minf(Vector2((x - 0.24) * 5.0, (y - 0.6) * 2.4).length(), Vector2((x - 0.66) * 5.0, (y - 0.56) * 2.4).length()), 0.0, 1.0)
 	s.dirt(Palette.STEEL_DARK, 0.95, 0.03, 21, 0.42, hands)
-	s.dirt(Palette.GUARD_CUFF_STEEL, 0.9, 0.025, 22, 0.58, hands)
+	s.dirt(Palette.ALUMINIUM, 0.9, 0.025, 22, 0.46, hands)
 	s.dirt(Palette.RUST, 0.85, 0.035, 31, 0.47, func(_x: float, y: float) -> float: return 0.42 + absf(y - 0.45) * 0.9)
 	s.dirt(Palette.RUST_BRIGHT, 0.6, 0.02, 32, 0.55, func(_x: float, y: float) -> float: return 0.4 + absf(y - 0.4) * 0.9)
 	s.grain(0.08)
@@ -148,13 +148,13 @@ func _glass() -> Title.Sheet:  # behind the bars, same place as the grille; alph
 			var v := y / float(s.h)
 			var edge := minf(minf(u, 1.0 - u) * 2.5, minf(v, 1.0 - v))
 			var by_hatch := clampf(1.0 - Vector2((u - 0.44) * 3.2, (v - 0.72) * 2.2).length(), 0.0, 1.0)
-			var a := 0.05
+			var a := 0.09
 			var c := Palette.GLASS_BLOCK
 			if fog[y * s.w + x] + maxf(0.0, 0.16 - edge) * 3.0 > 0.62:  # dust in the corners
-				a = 0.3
+				a = 0.5
 				c = Palette.WALLPAPER_DARK
-			if smear[y * s.w + x] * 0.75 + by_hatch * 0.55 + fine[y * s.w + x] * 0.12 > 0.82:  # grease wiped about with a sleeve
-				a = 0.2
+			if smear[y * s.w + x] * 0.75 + by_hatch * 0.6 + fine[y * s.w + x] * 0.12 > 0.76:  # grease wiped about with a sleeve
+				a = 0.4
 				c = Palette.WALLPAPER_LIGHT
 			if edge < 0.05 and fine[y * s.w + x] > 0.38:
 				a = 0.75
@@ -169,8 +169,8 @@ func _glass() -> Title.Sheet:  # behind the bars, same place as the grille; alph
 				for x in range(int((o.x - 0.007) * s.ppm), int((o.x + 0.007) * s.ppm)):
 					var d := Vector2((x / s.ppm - o.x) / 0.0065, (y / s.ppm - o.y) / 0.0095).length()
 					if d < 1.0 and int(d * 6.0 + 0.5) % 2 == 0:
-						var c := Palette.WALLPAPER_LIGHT
-						c.a = 0.42
+						var c := Palette.WHITEWASH_LIGHT
+						c.a = 0.75
 						s.p[y * s.w + x] = c
 	# A crack from the corner, held with brown tape
 	var at := Vector2(0.99, 0.02)
@@ -183,7 +183,7 @@ func _glass() -> Title.Sheet:  # behind the bars, same place as the grille; alph
 		c.a = 0.75
 		if at.y < 0.4 and i0 >= 0 and i0 < s.p.size():
 			s.p[i0] = c
-	for y in range(int(0.085 * s.ppm), int(0.115 * s.ppm)):
+	for y in range(int(0.135 * s.ppm), int(0.165 * s.ppm)):
 		for x in range(int(0.82 * s.ppm), int(0.97 * s.ppm)):
 			var c := Palette.VARNISH_LIGHT.lerp(Palette.WALLPAPER_DARK, fog[y * s.w + x])
 			c.a = 0.85
@@ -195,12 +195,12 @@ func _glass() -> Title.Sheet:  # behind the bars, same place as the grille; alph
 func _shutter() -> Title.Sheet:  # the plate that slides down over the hatch, 0.29 x 0.15
 	var s := _s(0.29, 0.15, 520.0, 6865)
 	s.base([Palette.GUARD_OLD_CAP_TOP, Palette.GUARD_OLD_CAP_TOP.lerp(Palette.PHONE_GREY, 0.5), Palette.GUARD_OLD_CAP_CROWN], 0.07)
-	s.peel([Palette.STEEL_DARK, Palette.RUST], 0.78, 0.035, 12, 0.0, 9.0, func(x: float, y: float) -> float: return maxf(0.0, y - 0.72) * 1.3 + maxf(0.0, 0.1 - minf(x, 1.0 - x)) * 2.5 + 0.14 * clampf(1.0 - absf(x - 0.5) * 5.0, 0.0, 1.0))
+	s.peel([Palette.STEEL_DARK, Palette.RUST], 0.8, 0.03, 12, 0.0, 9.0, func(x: float, y: float) -> float: return maxf(0.0, y - 0.72) * 1.3 + maxf(0.0, 0.1 - minf(x, 1.0 - x)) * 2.5 + 0.1 * clampf(1.0 - absf(x - 0.5) * 5.0, 0.0, 1.0) * y)
 	Pen.letters(s, "НЕ СТYЧАТЬ".replace("Ч", "4"), 0.052, 0.024, 0.0115, 0.02, 0.0065, 0.0017, Palette.TEXT_PAPER, 0.8, 0.0004, 0.3, 0.08)
 	for q: Vector2 in [Vector2(0.018, 0.02), Vector2(0.272, 0.022), Vector2(0.018, 0.13), Vector2(0.272, 0.128)]:
 		s.bolt(q.x, q.y, 0.0045, 0.03)
 	s.scratches(0.0, 0.09, 0.29, 0.05, 45, Palette.GUARD_CUFF_STEEL, 0.7, 0.03)
-	s.dirt(Palette.FOG_CELLAR, 0.65, 0.05, 41, 0.45, func(_x: float, y: float) -> float: return clampf(y * 0.9, 0.0, 0.9))
+	s.dirt(Palette.FOG_CELLAR, 0.45, 0.06, 41, 0.48, func(_x: float, y: float) -> float: return clampf(y * 0.8, 0.0, 0.8))
 	s.edge_wear(Palette.ALUMINIUM, 0.8, 0.005, 51)
 	s.grain(0.07)
 	return s
