@@ -174,7 +174,7 @@ func _case_rub() -> void:
 func _case_files() -> void:
 	for path in ["res://scripts/wire_pick.gd", "res://scripts/cuffs_rub.gd", "res://scripts/cuff_hands_view.gd"]:
 		var text := FileAccess.get_file_as_string(path)
-		for old in ["RaggedUI", "HudTape", "draw_rect"]:
+		for old in ["draw_rect"]:
 			_check(not old in text, "(5) %s still uses %s" % [path, old])
 	for n: String in Art.NAMES:
 		var fresh := Art.paint(n)

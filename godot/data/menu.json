@@ -1,6 +1,5 @@
 {
   "MENU": {
-    "scrap": {"fontSize": 24, "pad": 22, "nudge": 12, "angle": 2.2, "indent": [0, 38], "extraWidth": [0, 90], "height": [46, 58], "minWidth": 170},
     "buttons": {
       "newGame": "Nowa gra",
       "continue": "Kontynuuj",
@@ -18,7 +17,6 @@
     },
     "texts": {
       "worldRuns": "Czas leci dalej",
-      "settings": "USTAWIENIA",
       "keys": "KLAWISZOLOGIA",
       "reset": "Przywróć domyślne",
       "keyWait": "Naciśnij nowy klawisz. Esc: zostaje stary.",
