@@ -1,0 +1,121 @@
+# Every headless test the `godot` check runs (#737). One test per line:
+#   script and its arguments | line the log must contain (at a line start) | errors | lock or hint
+# errors: none   = only the OK line counts
+#         script = also no "SCRIPT ERROR" / "Parse Error" in the log
+#         all    = also no "ERROR:" in the log
+#         +exit  = and Godot must exit with code 0
+# Last column, optional: `lock=<name>` (tests with the same lock never run at the same time, e.g. they
+# use the same network port) or `alone` (runs after all the others, nothing beside it: tests that measure
+# time against a budget), then a hint shown when the OK line is missing.
+# A test's own time limit is a guard against hanging: keep it at several times the test's normal time,
+# because four tests share the machine.
+# `--fixed-fps 60` after the script: Godot computes the same 60 physics frames per game second but does not wait
+# for the real clock, so a test that walks the player takes a quarter of the time (#742: office 68 -> 18 s).
+# Use it for tests that walk, wait or count frames. NOT for tests that measure real time or need it:
+# with it, interact_test, stealth_test and guard_draw_range_test fail, and loading-heavy tests gain nothing.
+# Run them all, four at a time: python godot/test/run_tests.py     One: python godot/test/run_tests.py stove
+# A NEW TEST GOES HERE (not into .github/workflows/godot.yml). Slow ones stay at the top.
+res://test/depot6_office_test.gd --fixed-fps 60 | DEPOT6 OFFICE OK | all
+res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
+res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
+res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
+res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
+res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
+res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
+res://test/wear_layers_test.gd | WEAR_LAYERS OK | all
+res://test/smoke.gd | SMOKE OK | all+exit
+res://test/rules_test.gd | RULES OK | none
+res://test/smoke.gd -- res://scenes/places/cellar.tscn | SMOKE OK | all
+res://test/smoke.gd -- res://scenes/places/courtyard.tscn | SMOKE OK | all
+res://test/smoke.gd -- res://scenes/places/depot6.tscn | SMOKE OK | all
+res://test/door_test.gd | DOOR OK | all
+res://test/doors_test.gd | DOORS OK | all
+res://test/arms_wall_test.gd | ARMS_WALL OK | none
+res://test/interact_test.gd | INTERACT OK | all
+res://test/sfx_test.gd | SFX OK | all
+res://test/wear_kit_test.gd | WEAR_KIT OK | all
+res://test/wear_tiles_test.gd | WEAR_TILES OK | all
+res://test/ps1_pack_test.gd | PS1_PACK OK | all
+res://test/js_bricks_test.gd | JS_BRICKS OK | all
+res://test/js_metal_test.gd | JS_METAL OK | all
+res://test/js_ground_test.gd | JS_GROUND OK | all
+res://test/obj_sheets_test.gd | OBJ_SHEETS OK | all
+res://test/foliage_test.gd | FOLIAGE OK | all
+res://test/ps1_gallery_test.gd | PS1_GALLERY OK | all
+res://test/bag_test.gd | BAG OK | all
+res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
+res://test/vehicles_test.gd | VEHICLES OK | all
+res://test/cable_test.gd | CABLE OK | all
+res://test/stove_test.gd | STOVE OK | all
+res://test/strip_test.gd | STRIP OK | all
+res://test/bed_test.gd | BED OK | all
+res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
+res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
+res://test/phone_test.gd | PHONE OK | all
+res://test/lombard_test.gd | LOMBARD OK | all
+res://test/news_test.gd | NEWS OK | all
+res://test/heat_test.gd | HEAT OK | all
+res://test/elevator_test.gd | ELEVATOR OK | all
+res://test/raid_test.gd | RAID OK | all
+res://test/cuffed_state_test.gd | CUFFED OK | all
+res://test/cuffs_rub_test.gd | CUFFS RUB OK | all
+res://test/market_test.gd | MARKET OK | all
+res://test/clock_test.gd | CLOCK OK | all
+res://test/night_test.gd | NIGHT OK | all
+res://test/depot6_test.gd | DEPOT6 OK | all | alone
+res://test/depot6_skylights_test.gd | DEPOT6_SKYLIGHTS OK | all
+res://test/map_test.gd | MAP OK | all
+res://test/depot6_index_test.gd | DEPOT6INDEX OK | none | depot 6 INDEX.md is stale: run godot --headless --path godot -s res://tools/depot6_index.gd
+res://test/depot6_data_parts_test.gd | DEPOT6DATAPARTS OK | all
+res://test/depot6_wear_test.gd | DEPOT6WEAR OK | all
+res://test/depot6_station_look_test.gd | DEPOT6_STATION_LOOK OK | all
+res://test/test_depot6_materials.gd | DEPOT6MATERIALS OK | none | depot 6 material audit failed (old tile or patterned thin box)
+res://test/depot6_tile_seams_test.gd | DEPOT6_TILE_SEAMS OK | none | depot 6 tile seam audit failed (a join, a regular dark-line grid or a baked blotch in a tiling texture)
+res://test/depot6_ground_map_test.gd | DEPOT6_GROUND_MAP OK | all
+res://test/depot6_roofs_wear_test.gd | DEPOT6_ROOFS_WEAR OK | all
+res://test/depot6_sheds_wear_test.gd | DEPOT6_SHEDS_WEAR OK | all
+res://test/depot6_character_test.gd | DEPOT6_CHARACTER OK | all
+res://test/depot6_facade_test.gd | DEPOT6FACADE OK | all
+res://tools/bake_boxwagon_letters.gd -- check | BOXWAGON LETTERS OK | none | box wagon lettering differs from a fresh bake
+res://test/depot6_steel_windows_test.gd | DEPOT6STEELWINDOWS OK | all
+res://test/depot6_wall_details_test.gd | DEPOT6WALLDETAILS OK | all
+res://test/depot6_tracks_test.gd | TRACKS6 OK | all
+res://test/depot6_trees_test.gd | TREES6 OK | all
+res://test/depot6_perf.gd -- depot6 | PERF OK | none | alone depot 6 is over its draw / triangle / build-time budget
+res://test/keys_test.gd --fixed-fps 60 | KEYS OK | all
+res://test/overlap_audit_test.gd | OVERLAP_AUDIT OK | all
+res://test/ladder_test.gd --fixed-fps 60 | LADDER OK | all
+res://test/depot6_halls_test.gd | DEPOT6 HALLS OK | all
+res://test/depot6_foundry_test.gd | FOUNDRY6 OK | all
+res://test/depot6_yard_test.gd | DEPOT6 YARD OK | all
+res://test/depot6_vl10_test.gd | VL10 OK | all
+res://test/depot6_nav_test.gd | DEPOT6 NAV OK | all
+res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
+res://test/guard_brain_test.gd | GUARD BRAIN OK | all
+res://test/cuff_scene_test.gd | CUFF SCENE OK | all
+res://test/guard_model_test.gd | GUARD MODEL OK | all
+res://test/guard_merge.gd | GUARD MERGE OK | all
+res://test/guard_draw_range_test.gd | GUARD DRAW RANGE OK | all
+res://test/depot6_loot_test.gd | DEPOT6 LOOT OK | all
+res://test/exit_markers_test.gd | EXIT MARKERS OK | all
+res://test/stealth_test.gd | STEALTH OK | all
+res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
+res://test/bum_figure_test.gd | BUM FIGURE OK | script
+res://test/net_test.gd | NET OK | script | lock=net
+res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
+res://test/net_loot_test.gd | NET LOOT OK | script | lock=net
+res://test/title_stairwell.gd | TITLE STAIRWELL OK | script
+res://test/pixel_font.gd | PIXEL FONT OK | script
+res://test/settings_cabinet.gd --fixed-fps 60 | SETTINGS CABINET OK | script
+res://test/radio_bed_test.gd --fixed-fps 60 | RADIO BED OK | script
+res://test/title_board_key.gd --fixed-fps 60 | TITLE BOARD KEY OK | script
+res://test/stash_test.gd | STASH OK | script
+res://test/raid_hud_look.gd | RAID HUD LOOK OK | script
+res://test/title_mailboxes.gd | TITLE MAILBOXES OK | script
+res://test/title_sounds.gd --fixed-fps 60 | TITLE SOUNDS OK | script
+res://test/heat_signs_test.gd | HEAT_SIGNS OK | all
+res://test/depot6_wall_photo_test.gd | DEPOT6_WALL_PHOTO OK | all
+res://test/depot6_rolling_photo_test.gd | DEPOT6_ROLLING_PHOTO OK | all
+res://test/depot6_old_photo_test.gd | DEPOT6_OLD_PHOTO OK | all
+res://test/depot6_hall_skin_test.gd | DEPOT6_HALL_SKIN OK | all
+res://test/retro_pass_test.gd | RETRO_PASS OK | all

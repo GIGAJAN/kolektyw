@@ -1,25 +1,21 @@
 {
-  "_comment": "Depot 6 roofs (#553): numbers for shaders/roof_wear.gdshader. Tar paper strips run down the slope (flat roofs: along the longer side), corrugated sheets are 0.9 x 2 m. Seams, laps and ribs are faint and irregular on purpose; detail is darker than the palette colour, never lighter than light_cap.",
+  "_comment": "Depot 6 roofs (#553): numbers for shaders/roof_wear.gdshader. Tar paper strips run down the slope (flat roofs: along the longer side), corrugated sheets are 0.9 x 2 m. Seams and laps are irregular on purpose; the colours come from photo pictures (#714).",
   "shader": {
     "texels_per_m": 40.0,
-    "light_cap": 1.08,
     "roughness": 0.95,
     "specular": 0.1,
     "strip_w": 0.9,
     "seam_w": 0.045,
-    "seam_str": 0.05,
     "seam_keep": 0.6,
     "patch_cell": 5.0,
     "patch_prob": 0.7,
     "moss_cut": 1.14,
     "moss_edge": 0.5,
     "soot_r": 3.2,
-    "soot_dark": 0.3,
     "sheet_w": 0.9,
     "sheet_l": 2.0,
     "rib_period": 0.075,
-    "rib_str": 0.04,
-    "lap_str": 0.03,
+    "rib_bend": 0.5,
     "paint_cut": 0.8
   }
 }

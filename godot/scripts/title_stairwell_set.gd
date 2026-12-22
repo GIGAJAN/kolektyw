@@ -4,8 +4,17 @@ extends Node3D
 
 const DIR := "res://materials/title/"
 const Cabinet := preload("res://scripts/title_cabinet.gd")
+const Board := preload("res://scripts/title_board.gd")
+const Key := preload("res://scripts/title_key.gd")
+const Mail := preload("res://scripts/title_mailboxes.gd")
 
 var cabinet: Node3D  # the fuse cabinet with the settings in it (#671)
+var board: Node3D    # the notice board with the credits (#673)
+var key: Node3D      # the cellar key, its tag and the padlock (#673)
+var mail: Node3D     # the mailboxes, where you play with friends (#674)
+var cellar_hinge: Node3D
+var ajar := 0.0      # how far the cellar door stands open, in degrees
+var stove_left := 1.0  # how much of the fire behind it is left
 
 var _cfg: Dictionary
 var _mats := {}
@@ -13,6 +22,7 @@ var _bulb: OmniLight3D
 var _bulb_arm: Node3D
 var _glass: StandardMaterial3D
 var _stove: OmniLight3D
+var _stove_gap: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 var _drop_at := 4.0
 
@@ -25,8 +35,10 @@ func build(cfg: Dictionary, saved: bool) -> void:
 	_mailboxes()
 	_notices()
 	_fuse_cabinet()
-	_keys()
 	_cellar(saved)
+	key = Key.new()  # "newGame": one key left on the plank
+	add_child(key)
+	key.build(self, cfg["newGame"], saved)
 	_bulb_lamp()
 
 # ---- building blocks ----
@@ -40,7 +52,7 @@ func _mat(tex: String, lit := true) -> StandardMaterial3D:
 		m.roughness = 1.0
 		m.metallic_specular = 0.0
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		if tex in ["key", "padlock", "rag", "cab_labels", "cab_web", "cmf_dial", "cmf_labels", "cab_keys", "cab_type"]:
+		if tex in ["key", "tag", "tag_back", "rag", "cab_labels", "cab_web", "cmf_dial", "cmf_labels", "cab_keys", "cab_type", "mail_labels", "mail_slip", "mail_marks"]:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		if not lit:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -211,39 +223,20 @@ func _entrance() -> void:  # "quit": x -0.7 .. 0.6, the wide leaf has a real hol
 	moon.basis = Basis.looking_at((to - f).normalized())
 	add_child(moon)
 
-func _mailboxes() -> void:  # "friends": a tin block, one bracket gone, so it hangs off the wall and sags
-	var g := _group(Vector3(-1.13, 1.35, -2.62), 66.0, -1.6)
-	for i in 8:
-		var c := i % 4
-		var r := i / 4
-		var d := 0.2 + _rng.randf_range(-0.004, 0.012)
-		var part := Rect2(c * 0.25, r * 0.5, 0.25, 0.5)
-		var at := Vector3(-0.33 + c * 0.22, 0.14 - r * 0.28, 0.0)
-		if i == 2:  # number 3 hangs open: dark inside, a letter nobody took
-			_box("mail_side", at, Vector3(0.216, 0.276, d - 0.03), g)
-			_quad("mail_in", at + Vector3(-0.1, 0.13, d * 0.5 - 0.01), Vector3(0.2, 0, 0), Vector3(0, -0.26, 0), g)
-			var h := Node3D.new()
-			h.position = at + Vector3(0.108, 0.0, d * 0.5)
-			h.rotation_degrees = Vector3(0, 74, -3.0)
-			g.add_child(h)
-			_box("mail", Vector3(-0.108, 0, 0), Vector3(0.216, 0.27, 0.008), h, part)
-		else:
-			_box("mail", at, Vector3(0.217, 0.277, d), g, part)
-	_box("mail_side", Vector3(0, 0.29, 0.0), Vector3(0.92, 0.02, 0.24), g, Rect2(0, 0, 1, 0.1))
-	_box("mail_side", Vector3(0.448, 0.0, 0.0), Vector3(0.014, 0.57, 0.22), g)
-	_box("mail_side", Vector3(-0.448, 0.0, 0.0), Vector3(0.014, 0.57, 0.22), g)
-	# A newspaper stuck in number 6
-	var p := _quad("tag", Vector3(-0.19, -0.045, 0.08), Vector3(0.12, 0.01, 0.0), Vector3(0.01, -0.09, 0.12), g, Rect2(0.1, 0.75, 0.8, 0.2))
-	p.name = "Newspaper"
+func _mailboxes() -> void:  # "friends": title_mailboxes.gd; one bracket gone, so it hangs off the wall and sags
+	mail = Mail.new()
+	mail.position = Vector3(-1.13, 1.35, -2.62)
+	mail.rotation_degrees = Vector3(0.0, 66.0, -1.6)
+	add_child(mail)
+	mail.build(self)
 
-func _notices() -> void:  # "credits"
-	var g := _group(Vector3(-1.2, 1.5, -1.42), 80.0, 1.8)
-	g.scale = Vector3.ONE * 1.12
-	_quad("board", Vector3(-0.35, 0.25, 0.012), Vector3(0.7, 0, 0), Vector3(0, -0.5, 0), g)
-	for y: float in [0.26, -0.26]:
-		_box("board_frame", Vector3(0.0, y, 0.015), Vector3(0.76, 0.035, 0.035), g)
-	for x: float in [-0.362, 0.362]:
-		_box("board_frame", Vector3(x, 0.0, 0.015), Vector3(0.035, 0.5, 0.033), g, Rect2(0, 0, 0.1, 1))
+func _notices() -> void:  # "credits": title_board.gd
+	board = Board.new()
+	board.position = Vector3(-1.2, 1.5, -1.42)
+	board.rotation_degrees = Vector3(0, 80.0, 1.8)
+	board.scale = Vector3.ONE * 1.12
+	add_child(board)
+	board.build(self)
 
 func _fuse_cabinet() -> void:  # "settings": on the pier, door ajar; the inside is title_cabinet.gd
 	cabinet = Cabinet.new()
@@ -251,18 +244,6 @@ func _fuse_cabinet() -> void:  # "settings": on the pier, door ajar; the inside 
 	cabinet.rotation_degrees.z = 0.7
 	add_child(cabinet)
 	cabinet.build(self)
-
-func _keys() -> void:  # "newGame": one key left on the plank
-	var g := _group(Vector3(1.64, 1.55, -2.485), -6.0, -2.6)
-	g.scale = Vector3.ONE * 1.35
-	_box("keyboard", Vector3.ZERO, Vector3(0.42, 0.3, 0.024), g)
-	var k := Node3D.new()
-	k.position = Vector3(-0.051, 0.008, 0.05)
-	k.rotation_degrees = Vector3(0, -8, 5)
-	g.add_child(k)
-	_quad("key", Vector3(-0.03, 0.02, 0.0), Vector3(0.07, 0, 0), Vector3(0, -0.17, 0), k)
-	_bar("tag", Vector3(0.0, 0.0, 0.004), Vector3(0.105, -0.035, 0.014), 0.004, 0.004, k)
-	_quad("tag", Vector3(0.068, -0.03, 0.014), Vector3(0.074, 0.012, 0.004), Vector3(-0.014, -0.1, 0.012), k)
 
 func _cellar(saved: bool) -> void:  # "continue": three steps down in the floor on the right, the door at their end
 	const EDGE := -1.5   # where the floor ends
@@ -297,10 +278,13 @@ func _cellar(saved: bool) -> void:  # "continue": three steps down in the floor 
 	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var h := Node3D.new()
 	h.position = c + Vector3(0.415, 0.0, 0.06)
-	h.rotation_degrees = Vector3(0, float(s["ajar"]) if saved else 0.0, 0.8)
+	ajar = float(s["ajar"]) if saved else 0.0
+	h.rotation_degrees = Vector3(0, ajar, 0.8)
+	cellar_hinge = h
 	add_child(h)
 	_box("cellar", Vector3(-0.415, 0.0, 0.0), Vector3(0.83, 1.78, 0.035), h, Rect2(1, 0, -1, 1))
 	if saved:
+		_stove_gap = back.material_override
 		_stove = OmniLight3D.new()
 		_stove.light_color = Palette.FIRE
 		_stove.omni_range = float(s["range"])
@@ -309,8 +293,6 @@ func _cellar(saved: bool) -> void:  # "continue": three steps down in the floor 
 		_stove.shadow_bias = 0.03
 		_stove.position = c + Vector3(-0.33, -0.35, 0.34)
 		add_child(_stove)
-	else:
-		_quad("padlock", c + Vector3(-0.42, 0.05, 0.11), Vector3(0.12, 0.004, 0), Vector3(-0.004, -0.17, 0))
 
 func _bulb_lamp() -> void:
 	var b: Dictionary = _cfg["bulb"]
@@ -356,4 +338,5 @@ func animate(t: float) -> void:
 	_glass.albedo_color = Palette.GUARD_LENS.lerp(Palette.FIRE, clampf((1.0 - k) * 1.2, 0.0, 0.7))
 	if _stove != null:
 		var s: Dictionary = _cfg["stove"]
-		_stove.light_energy = float(s["energy"]) * (1.0 + float(s["flicker"]) * sin(t * 5.1) * sin(t * 3.3 + 1.0))
+		_stove.light_energy = float(s["energy"]) * (1.0 + float(s["flicker"]) * sin(t * 5.1) * sin(t * 3.3 + 1.0)) * stove_left
+		_stove_gap.albedo_color = Color.BLACK.lerp(Color.WHITE, minf(1.0, stove_left))

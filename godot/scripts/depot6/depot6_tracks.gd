@@ -3,6 +3,7 @@
 # railTop is the same everywhere (shells.json tracks.railTop) so wagons can stand on any track. No colliders except the
 # buffer stops and the two lever stands. Tracks that run into a hall: the part INSIDE goes into that hall's interior zone
 # (drawn only near the hall), the apron and everything else into zone "tracks".
+# Ballast, sleepers and rails look like photos (#699): depot6_track_mesh.gd keeps where each point lies on its track.
 class_name Depot6Tracks
 extends RefCounted
 
@@ -88,6 +89,7 @@ static func split(pts: PackedVector2Array, rects: Array) -> Array:
 # Returns {"runs": straight runs emitted, "stops": [{track, pos, dir, zone}]}.
 static func build(zone: Depot6Zone, cells: Depot6Cells, rects_by_id: Dictionary, track_list: Array, items: Array, cfg: Dictionary) -> Dictionary:
 	var tc: Dictionary = cfg["tracks"]
+	Depot6TrackMesh.start()
 	var runs := 0
 	var stops := []
 	for tr in track_list:
@@ -118,6 +120,7 @@ static func build(zone: Depot6Zone, cells: Depot6Cells, rects_by_id: Dictionary,
 			pit = Rect2(float(pd["x0"]), pts[0].y - float(pd["half"]), float(pd["x1"]) - float(pd["x0"]), 2.0 * float(pd["half"]))
 		var flush_all := host != null
 		var narrow: bool = tr.get("narrow", false)
+		Depot6TrackMesh.begin_track(String(tr["id"]))
 		for piece in split(pts, rects):
 			var ri: int = piece["ri"]
 			var z: Depot6Zone = zone if ri < 0 else zones[ri]
@@ -133,6 +136,7 @@ static func build(zone: Depot6Zone, cells: Depot6Cells, rects_by_id: Dictionary,
 					sz = zones[j]
 			buffer_stop(sz, end_pt, dir, tc)
 			stops.append({"track": tr["id"], "pos": end_pt, "dir": dir})
+	Depot6TrackMesh.finish()
 	return {"runs": runs, "stops": stops}
 
 # One piece of a polyline: straight runs are merged, curves keep their segments. Returns the runs emitted.
@@ -161,10 +165,9 @@ static func _run(zone: Depot6Zone, a: Vector2, b: Vector2, flush: bool, with_bed
 			_bed(zone, a, b, float(tc["bedWNarrow"] if narrow else tc["bedW"]), float(tc["bedTop"]), pit)
 	else:
 		y0 = float(tc["railY0"])
-		zone.strip(a.x, a.y, b.x, b.y, float(tc["ballastW"]), 0.0, float(tc["ballastTop"]), Depot6Ground.GROUND)
-	var side := (b - a).orthogonal().normalized() * (float(tc["gauge"]) / 2.0)
+		Depot6TrackMesh.of(zone).ballast(a, b, float(tc["ballastW"]), float(tc["ballastTop"]))
 	for sg in [1.0, -1.0]:
-		zone.strip(a.x + side.x * sg, a.y + side.y * sg, b.x + side.x * sg, b.y + side.y * sg, float(tc["railW"]), y0, float(tc["railTop"]), "rail")
+		Depot6TrackMesh.of(zone).rail(a, b, sg * float(tc["gauge"]) / 2.0, float(tc["railW"]), y0, float(tc["railTop"]))
 
 # The concrete bed of a flush track; over a pit (Rect2, the track runs along x) it is two strips either side of the opening.
 static func _bed(zone: Depot6Zone, a: Vector2, b: Vector2, w: float, top: float, pit: Variant) -> void:
@@ -201,10 +204,9 @@ static func _sleepers(zone: Depot6Zone, pts: PackedVector2Array, tc: Dictionary)
 		if l < 1e-9:
 			continue
 		var d := seg / l
-		var yaw := atan2(-d.y, d.x)
 		while next_s < run + l:
 			var p := pts[i - 1] + d * (next_s - run)
-			zone.turned_box(p.x, p.y, half_l, half_w, float(tc["sleeperY0"]), float(tc["sleeperY1"]), yaw, "sleeper", false)
+			Depot6TrackMesh.of(zone).sleeper(p, d, half_l, half_w, float(tc["sleeperY0"]), float(tc["sleeperY1"]))
 			next_s += step
 		run += l
 

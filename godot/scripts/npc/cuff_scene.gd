@@ -67,6 +67,7 @@ func _begin() -> void:
 	if d.length() > snap:
 		var tp := _target_pos()
 		guard.global_position = Vector3(tp.x, guard.global_position.y, tp.z) - d.normalized() * snap
+		guard.reset_physics_interpolation()
 	guard.stop()
 	if DisplayServer.get_name() != "headless":
 		_build_overlay()

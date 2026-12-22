@@ -1,7 +1,7 @@
 {
   "_comment": "Depot 6 stage 6c part B1 (#507): garage door leaves and interiors (scripts/depot6/depot6_garages.gd). Sizes in metres; colours are logical keys of shells.json colors.",
   "seed": "garages-b1",
-  "leaf": { "w": 1.2, "t": 0.05, "colours": ["rust", "paintGreen", "rust", "rustBright"] },
+  "leaf": { "w": 1.2, "t": 0.05, "colours": ["boards", "green", "rust", "red"] },
   "car": { "w": 1.6, "l": 3.4, "aisle": 0.1, "colours": ["paintGreen", "wagon", "rustBright", "silicateLight", "yellow"], "missingWheelChance": 0.5 },
   "freeInside": 1.0,
   "rows": [

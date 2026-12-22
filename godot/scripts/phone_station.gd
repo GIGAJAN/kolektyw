@@ -105,6 +105,8 @@ func _build_model() -> void:
 	g.position = phone_centre
 	g.rotation.y = -PI / 2.0  # faces into the room
 	add_child(g)
+	if get_parent().has_node("Look/phone"):  # the place brings its own painted phone (the cellar, #659)
+		return
 	var wood := _mat(Palette.WOOD)
 	var body := _mat(Palette.SOOT)
 	var cream := _mat(Palette.TEXT_PAPER)

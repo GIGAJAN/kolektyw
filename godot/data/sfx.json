@@ -14,7 +14,12 @@
       "coins": { "dir": "common", "files": ["coins"] },
       "accepted": { "dir": "common", "files": ["accepted"] },
       "hatch": { "dir": "cellar", "files": ["hatch"] },
-      "stoveRoar": { "dir": "cellar", "files": ["stoveRoar"] }
+      "stoveRoar": { "dir": "cellar", "files": ["stoveRoar"] },
+      "drip": { "dir": "cellar", "files": ["dripHigh", "dripLow"] },
+      "dripEcho": { "dir": "cellar", "files": ["dripEcho0", "dripEcho1"] },
+      "pipeHum": { "dir": "cellar", "files": ["pipeHum"] },
+      "pipeKnock": { "dir": "cellar", "files": ["pipeKnock0", "pipeKnock1"] },
+      "bulbBuzz": { "dir": "cellar", "files": ["bulbBuzz"] }
     }
   }
 }
