@@ -474,14 +474,14 @@ func _process(delta: float) -> void:
 	var power: Dictionary = _cfg["power"]
 	_arm.rotation.x = move_toward(_arm.rotation.x, _arm_angle(), delta * 2.0 * deg_to_rad(float(power["leverDeg"])) / float(power["leverSeconds"]))
 	if _spark != null:
+		_spark_left -= 1
 		if _spark_left <= 0:
 			_end_spark()
 		else:   # the flash cools from white-blue to flashlight yellow
 			(_spark.get_node("Light") as Light3D).light_color = Palette.FLASHLIGHT.lerp(Palette.DAYLIGHT_COLD, float(_spark_left) / float(power["flashFrames"]))
-			_spark_left -= 1
 	if _jolt_t > 0.0:   # the head snaps back from the box and eases in again
 		_jolt_t = maxf(0.0, _jolt_t - delta)
-		_view.position = Vector3(0, 0, float(power["joltM"]) * sin(PI * sqrt(1.0 - _jolt_t / float(power["joltSeconds"]))))
+		_view.position = Vector3(0, 0, float(power["joltM"]) * sin(PI * sqrt(1.0 - _jolt_t / float(power["joltSeconds"])))) if _jolt_t > 0.0 else Vector3.ZERO
 	if not _view.is_open():
 		return
 	if not is_instance_valid(_player) or _cuffed(_player) or _hp() < _health:   # caught or hurt: back into your own head
