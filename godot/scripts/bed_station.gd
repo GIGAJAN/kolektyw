@@ -1,15 +1,18 @@
-# The mattress in the cellar (port of src/cellar/bed.js): look at it, press E, pick how long to sleep. The screen fades to
+# The mattress in the cellar (port of src/cellar/bed.js): look at it, press E and you bend over the stool beside it (#681): the
+# alarm clock's red hand on "morning" or "evening", or the candle for a nap; confirm and you lie down. The screen fades to
 # black, the world clock jumps (past midnight = a new day and new scrapyard prices, see world_clock.gd), a long sleep
 # lowers Heat, and a note says when you woke up. Numbers: data/cellar.json "BED" (+ "HEAT".dailyCooldown).
 # The collider is already baked in the cellar place.json (JS BED x -2.28, z -4.45); this node builds the model and the interaction.
-# Same way of working as stash_panel.gd: the game is paused while it is open. Baked by tools/bake_place.gd (place_setup.json "stations" -> "bed").
+# The game is paused while it is open. The stool: bed_clock.gd, the walk to it: walk_up_view.gd, numbers of both: data/radio_and_bed.json. Baked by tools/bake_place.gd (place_setup.json "stations" -> "bed").
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const Clock := preload("res://scripts/world_clock.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
-const MenuScrap := preload("res://scripts/menu_scrap.gd")
-const MenuSheet := preload("res://scripts/menu_sheet.gd")
+const PixelFont := preload("res://scripts/pixel_font.gd")
+const Kit := preload("res://scripts/prop_kit.gd")
+const BedClock := preload("res://scripts/bed_clock.gd")
+const WalkUpView := preload("res://scripts/walk_up_view.gd")
 
 @export var bed_centre := Vector3(-2.28, 0.0, -4.45)
 @export var max_distance := 2.6
@@ -20,12 +23,10 @@ var last_text := ""  # the wake-up note of the last sleep (for the test)
 var _gs: Node
 var _cfg: Dictionary
 var _layer: CanvasLayer
-var _root: Control
 var _fade: ColorRect
 var _fade_label: Label
-var _font: Font
-var _type_font: Font
-var _was_hud_visible := true
+var _stool: BedClock
+var _view: WalkUpView
 
 # Minutes of sleep for a choice: "morning" / "evening" = until that hour, "short" = a fixed nap.
 static func plan_minutes(gs: Node, key: String, cfg: Dictionary) -> float:
@@ -39,14 +40,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # keeps working while the game is paused
 	_gs = get_node("/root/GameState")
 	_cfg = GameData.load_data("cellar")["BED"]
-	var hand := SystemFont.new()
-	hand.font_names = PackedStringArray(["Segoe Print", "Ink Free", "Bradley Hand", "Marker Felt", "Comic Sans MS", "sans-serif"])
-	hand.font_weight = 700
-	_font = hand
-	var tw := SystemFont.new()
-	tw.font_names = PackedStringArray(["Courier New", "Courier", "Consolas", "monospace"])
-	tw.font_weight = 700
-	_type_font = tw
 	_layer = CanvasLayer.new()
 	_layer.layer = 40
 	add_child(_layer)
@@ -59,120 +52,108 @@ func _ready() -> void:
 	it.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(it)
 	it.used.connect(open)
+	var look: Dictionary = GameData.load_data("radio_and_bed")["BED_CLOCK"]
+	_stool = BedClock.new()
+	_stool.name = "BedClock"
+	_stool.position = bed_centre + Vector3(look["stool"][0], look["stool"][1], look["stool"][2])
+	add_child(_stool)
+	_stool.build(look, {"morning": float(_cfg["morningHour"]), "evening": float(_cfg["eveningHour"])})
+	it.add_box(Vector3(0.36, 0.4, 0.32), _stool.position + Vector3(0, 0.45, 0) - it.position)
+	# Solid, so nobody walks through the stool (seat 0.36 x 0.32 m, 0.46 m high).
+	var solid := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.36, 0.46, 0.32)
+	shape.shape = box
+	shape.position = Vector3(0, 0.23, 0)
+	solid.add_child(shape)
+	_stool.add_child(solid)
+	_view = WalkUpView.new()
+	_stool.add_child(_view)
+	_view.setup(look)
+	_view.focus_changed.connect(_show)
+	_view.picked.connect(sleep)
+	_view.left.connect(_release)
 
-func _mat(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = 1.0
-	return m
-
-# Two pallets, a thin stained mattress, a rough blanket and a flat pillow (bed.js buildBed).
+# Two pallets, a thin stained mattress, a rough blanket and a flat pillow (bed.js buildBed), each in its own picture.
 func _build_model() -> void:
-	var g := Node3D.new()
+	var g := Kit.node(self, bed_centre)
 	g.name = "BedModel"
-	g.position = bed_centre
-	add_child(g)
-	var wood := _mat(Palette.WOOD)
-	var mattress := _mat(Palette.PAPER)
-	var blanket := _mat(Palette.GUARD_GREEN)
-	var pillow := _mat(Palette.TEXT_PAPER)
+	var dir := BedClock.Art.DIR
+	var wood := Kit.mat(dir + "pallet.png")
 	for px in [-0.48, 0.48]:
 		for rz in [-0.36, 0.0, 0.36]:
-			_box(g, Vector3(0.9, 0.08, 0.08), Vector3(px, 0.04, rz), wood)
+			Kit.box(wood, Vector3(px, 0.04, rz), Vector3(0.9, 0.08, 0.08), g, Rect2(0, 0.45, 1, 0.45))
 		for i in 4:
-			_box(g, Vector3(0.2, 0.03, 0.86), Vector3(px - 0.33 + i * 0.22, 0.095, 0), wood)
-	_box(g, Vector3(1.8, 0.14, 0.8), Vector3(0, 0.19, 0), mattress)
-	_box(g, Vector3(0.35, 0.005, 0.3), Vector3(-0.3, 0.262, 0.12), wood, 0.4)  # stains
-	_box(g, Vector3(0.22, 0.005, 0.18), Vector3(0.45, 0.262, -0.2), wood, -0.3)
-	_box(g, Vector3(0.86, 0.06, 0.78), Vector3(0.45, 0.28, 0), blanket, 0.03)
-	_box(g, Vector3(0.3, 0.05, 0.7), Vector3(0, 0.27, 0), blanket, 0.05)
-	_box(g, Vector3(0.4, 0.1, 0.3), Vector3(-0.65, 0.3, 0), pillow, 0.1)
+			Kit.box(wood, Vector3(px - 0.33 + i * 0.22, 0.095, 0), Vector3(0.2, 0.03, 0.86), g, Rect2(i * 0.24, 0, 0.24, 1))
+	Kit.box(Kit.mat(dir + "mattress.png"), Vector3(0, 0.19, 0), Vector3(1.8, 0.14, 0.8), g)
+	var blanket := Kit.mat(dir + "blanket.png")
+	Kit.box(blanket, Vector3(0.45, 0.28, 0), Vector3(0.86, 0.06, 0.78), g, Rect2(0, 0, 1, 1), Vector3(0, 1.7, 0))
+	Kit.box(blanket, Vector3(0, 0.27, 0), Vector3(0.3, 0.05, 0.7), g, Rect2(0.3, 0.05, 0.35, 0.9), Vector3(0, 2.9, 0))
+	Kit.box(Kit.mat(dir + "pillow.png"), Vector3(-0.65, 0.3, 0), Vector3(0.4, 0.1, 0.3), g, Rect2(0, 0, 1, 1), Vector3(0, 5.7, 0))
+	Kit.merge(g, [])
 
-func _box(parent: Node3D, size: Vector3, pos: Vector3, m: Material, ry := 0.0) -> void:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = m
-	mi.position = pos
-	mi.rotation.y = ry
-	parent.add_child(mi)
+func _process(_delta: float) -> void:
+	_stool.show_time(float(_gs.state["minutes"]))  # the hands show the game's own time
 
 func _input(event: InputEvent) -> void:
-	if not is_open and not busy:
+	var k := event as InputEventKey
+	if (not is_open and not busy) or k == null or not k.pressed or k.echo:
 		return
-	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
+	if k.physical_keycode == KEY_ESCAPE or k.is_action_pressed("interact"):
 		if is_open and not busy:
 			close()
 		get_viewport().set_input_as_handled()  # Esc must not also open the pause menu
 
-func open() -> void:
-	if is_open or busy:
+func open(instant := false) -> void:
+	if is_open or busy or _view.is_open():
 		return
 	is_open = true
 	get_tree().paused = true
-	var hud := _hud()
-	if hud != null:
-		_was_hud_visible = hud.visible
-		hud.visible = false
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_layer.add_child(_root)
-	var dim := ColorRect.new()
-	dim.color = Color(Palette.FOG_CELLAR, 0.7)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(centre)
-	var sheet := MenuSheet.new()
-	sheet.rnd_seed = 17
-	centre.add_child(sheet)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(440, 0)
-	box.add_theme_constant_override("separation", 6)
-	sheet.add_child(box)
-	box.add_child(_label("ŚPIJ", 30, Palette.RUST, _font))
-	var m := float(_gs.state["minutes"])
-	box.add_child(_label("Jest %s, %s" % [Clock.time_text(m), Clock.date_text(int(_gs.state["day"]))], 18, Palette.PANEL_DARK, _type_font))
-	var scrap: Dictionary = GameData.load_data("menu")["MENU"]["scrap"]
-	var opts := [["Do rana (%02d:00)" % int(_cfg["morningHour"]), "morning", "paper"],
-		["Do wieczora (%02d:00)" % int(_cfg["eveningHour"]), "evening", "card"],
-		["%d godziny" % int(float(_cfg["shortMinutes"]) / 60.0), "short", "paper"]]
-	var n := 3
-	for o in opts:
-		var b := MenuScrap.new()
-		b.setup(o[0], scrap, o[2], n, _font, Palette.PANEL_DARK)
-		b.pressed.connect(sleep.bind(o[1]))
-		box.add_child(b)
-		n += 2
-	var c := MenuScrap.new()
-	c.setup("Wstań (Esc)", scrap, "paper", 9, _font, Palette.PANEL_DARK)
-	c.pressed.connect(close)
-	box.add_child(c)
+	var words := {"morning": "Rano", "evening": "Wieczór", "short": "%d h" % int(float(_cfg["shortMinutes"]) / 60.0)}
+	_view.enter(get_parent().get_node_or_null("Player") as Node3D, _stool.controls(words), "morning", instant)
+	_show("morning")
 
-func close() -> void:
+func close(instant := false) -> void:
 	if not is_open:
 		return
 	is_open = false
-	if _root != null:
-		_root.queue_free()
-		_root = null
-	if not busy:
-		_release()
+	_view.leave(instant)
 
+# Back on your feet: the candle is pinched out, the game runs on.
 func _release() -> void:
-	var hud := _hud()
-	if hud != null:
-		hud.visible = _was_hud_visible
+	_stool.choose("")
+	if busy:
+		return
 	get_tree().paused = false
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+# The alarm is set to this choice (or the candle lit); the words say what it means.
+func _show(id: String) -> void:
+	if _view.caption == null:
+		return
+	var now := "Jest %s, %s." % [Clock.time_text(float(_gs.state["minutes"])), Clock.date_text(int(_gs.state["day"]))]
+	if id == "":
+		_view.caption.write("", now + "\nPoświeć na budzik albo na świeczkę.", "Esc: wstań")
+		return
+	_stool.choose(id)
+	var head: String = {"morning": "Śpij do rana", "evening": "Śpij do wieczora", "short": "Drzemka"}[id]
+	_view.caption.write(head, now + "\n" + meaning(id), "Kliknij albo Enter: połóż się    ← →: przestaw    Esc: wstań")
+
+# What a sleep does, in words, by the same rules as apply().
+func meaning(id: String) -> String:
+	var minutes := plan_minutes(_gs, id, _cfg)
+	var end := float(_gs.state["minutes"]) + minutes
+	var hours := roundi(minutes / 60.0)
+	var text := "Pobudka o %s, za %d h." % [Clock.time_text(fposmod(end, 1440.0)), hours] if minutes >= 60.0 else "Pobudka o %s." % Clock.time_text(fposmod(end, 1440.0))
+	if end >= 1440.0:
+		text += " Nowy dzień, nowe ceny na skupie."
+	if end >= 1440.0 or minutes >= float(_cfg["coolMinMinutes"]):
+		text += " Sąsiedzi trochę zapomną."
+	return text
 
 # The actual effect of a sleep: clock forward (new day past midnight), long sleep = less Heat, wake-up note. (Public for the test.)
 func apply(key: String) -> String:
@@ -194,11 +175,9 @@ func sleep(key: String) -> void:
 	if busy:
 		return
 	busy = true
-	if _root != null:
-		_root.queue_free()
-		_root = null
 	is_open = false
 	if DisplayServer.get_name() == "headless":  # no fade to wait for in tests
+		_view.leave(true)
 		apply(key)
 		busy = false
 		_release()
@@ -209,7 +188,11 @@ func sleep(key: String) -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_layer.add_child(_fade)
-	_fade_label = _label("", 24, Palette.TEXT_PAPER, _type_font)
+	_fade_label = Label.new()
+	_fade_label.add_theme_font_override("font", PixelFont.body())
+	_fade_label.add_theme_font_size_override("font_size", PixelFont.size_of(PixelFont.body(), maxi(1, roundi(get_window().size.y / 360.0))))
+	_fade_label.add_theme_color_override("font_color", Palette.TEXT_PAPER)
+	_fade_label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_fade_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_fade_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -218,6 +201,7 @@ func sleep(key: String) -> void:
 	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(_fade, "modulate:a", 1.0, fs)
 	await tw.finished
+	_view.leave(true)
 	_fade_label.text = apply(key)
 	await get_tree().create_timer(float(_cfg["noteSeconds"])).timeout
 	_release()
@@ -230,19 +214,7 @@ func sleep(key: String) -> void:
 		_fade = null
 
 func _exit_tree() -> void:
-	if is_open:
-		close()
-
-func _hud() -> CanvasLayer:
-	var scene := get_tree().current_scene
-	return scene.find_child("InteractHud", true, false) as CanvasLayer if scene != null else null
-
-func _label(text: String, size: int, ink: Color, font: Font) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_override("font", font)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", ink)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
+	if _view.is_open():
+		is_open = false
+		busy = false
+		_release()
