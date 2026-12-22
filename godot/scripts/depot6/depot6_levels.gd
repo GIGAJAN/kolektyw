@@ -63,7 +63,7 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 		var mid := r.get_center()
 		for b in buildings:
 			var br: Rect2 = b["rect"]
-			if br.intersects(r) and not br.has_point(mid) and float(b["h"]) > h - 0.3:
+			if br.intersects(r) and not br.has_point(mid) and float(b["h"]) > h - 0.3 and not (e.get("spans", []) as Array).has(b["id"]):
 				cuts.append(br)
 		var ladder_gaps := []
 		for l in lv["LADDERS"]:
@@ -123,7 +123,9 @@ static func _deck_mat(r: Rect2) -> String:
 # A walkway: slab (top = h), posts down to the ground, handrails on both long sides (gaps where ladders land).
 # Optional per entry `e` (office floors, #507): "mat" (deck material), "rails" (sides that get a handrail, of
 # "x0","x1","z0","z1"; default the two long sides), "posts": false (the floor rests on the building's walls),
-# "railGaps" (rects {x0,x1,z0,z1} where the handrails are left out, #606).
+# "railGaps" (rects {x0,x1,z0,z1} where the handrails are left out, #606), "spans": ids of buildings the slab is NOT cut
+# round, because they are open to the building it stands in (the foreman's gallery runs from the loco hall on into the
+# workshops, one open space under columns, #608).
 static func _slab(zone: Depot6Zone, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary, e := {}) -> void:
 	var t := float(c["slabT"])
 	var x0 := r.position.x

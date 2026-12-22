@@ -1,6 +1,39 @@
 {
   "ELEVATED": [
     {
+      "id": "galLok",
+      "rect": {
+        "x0": -88,
+        "x1": -49,
+        "z0": 70.0,
+        "z1": 75.0
+      },
+      "h": 4.0,
+      "label": "galeria brygadzisty",
+      "rails": [
+        "z0",
+        "z1",
+        "x1"
+      ],
+      "railGaps": [
+        {
+          "x0": -87.9,
+          "x1": -86.1,
+          "z0": 69.8,
+          "z1": 70.2
+        },
+        {
+          "x0": -49.2,
+          "x1": -48.8,
+          "z0": 73.5,
+          "z1": 75.0
+        }
+      ],
+      "spans": [
+        "warsztaty"
+      ]
+    },
+    {
       "id": "pomLok",
       "rect": {
         "x0": -78,
@@ -33,7 +66,8 @@
         "z1": 72.4
       },
       "to": 9,
-      "host": "halaLok"
+      "host": "halaLok",
+      "from": 4.0
     }
   ],
   "STAIRS_UP": [
@@ -48,6 +82,30 @@
       "to": 3.2,
       "host": "halaLok",
       "up": "+x"
+    },
+    {
+      "id": "stGalW",
+      "rect": {
+        "x0": -87.8,
+        "x1": -86.2,
+        "z0": 65.0,
+        "z1": 70.0
+      },
+      "to": 4.0,
+      "host": "halaLok",
+      "up": "+z"
+    },
+    {
+      "id": "stGalE",
+      "rect": {
+        "x0": -49.0,
+        "x1": -44.0,
+        "z0": 73.5,
+        "z1": 75.0
+      },
+      "to": 4.0,
+      "host": "warsztaty",
+      "up": "-x"
     }
   ]
 }

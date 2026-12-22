@@ -311,6 +311,9 @@ jobs:
           godot --headless --path godot -s res://test/depot6_workshop_strip_test.gd 2>&1 | tee depot6_wstrip.log
           if ! grep -q "^DEPOT6 WSTRIP OK" depot6_wstrip.log; then echo "::error::no DEPOT6 WSTRIP OK line"; cat depot6_wstrip.log; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6_wstrip.log; then echo "::error::errors in the depot6 workshop strip log"; cat depot6_wstrip.log; exit 1; fi
+          godot --headless --path godot -s res://test/depot6_gallery_test.gd 2>&1 | tee depot6_gallery.log
+          if ! grep -q "^DEPOT6 GALLERY OK" depot6_gallery.log; then echo "::error::no DEPOT6 GALLERY OK line"; cat depot6_gallery.log; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6_gallery.log; then echo "::error::errors in the depot6 gallery log"; cat depot6_gallery.log; exit 1; fi
           godot --headless --path godot -s res://test/exit_markers_test.gd 2>&1 | tee exit_markers.log
           if ! grep -q "^EXIT MARKERS OK" exit_markers.log; then echo "::error::no EXIT MARKERS OK line"; cat exit_markers.log; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" exit_markers.log; then echo "::error::errors in the exit markers log"; cat exit_markers.log; exit 1; fi
