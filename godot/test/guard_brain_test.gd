@@ -139,7 +139,7 @@ func _new_guard(variant := "suchar") -> void:
 		_guard.queue_free()
 		await physics_frame
 	var cfg := GameData.load_data("depot6/guards")
-	var def := {"id": "T", "variant": variant, "speed": 1.6 if variant == "suchar" else 1.05, "runSpeed": 3.05 if variant == "suchar" else 2.25, "start": 0,
+	var def := {"id": "T", "variant": variant, "speed": 1.6 if variant == "suchar" else 1.05, "runSpeed": 5.4 if variant == "suchar" else 4.6, "start": 0,
 		"route": [{"x": 0, "z": 0, "pause_s": 1000.0, "look_yaw": 0}]}
 	_guard = GuardPatrol.create(def, cfg["tuning"], true)
 	_root.add_child(_guard)

@@ -59,7 +59,7 @@
     "loose": {
       "_comment": "LET OFF THE LEAD (#769): after a few seconds of chase with you in sight (guard_brain.json releaseDogAfter) the dog runs after you, barking. It follows by sight, then your scent trail for a few seconds, then goes to where it last had you. It cannot open a door, climb a ladder or a ledge.",
       "runSpeed": 6.6,
-      "_runSpeed": "m/s flat out. The player walks 4.0 and runs 6.5 (player.json): it closes 2.6 m/s on a walker (15 m in 6 s) and 0.1 on a sprinter (on a straight practically never caught). At the older 3.0 / 5.5 it was 3.6 and 1.1. The guard runs 2.25-3.05",
+      "_runSpeed": "m/s flat out. The player walks 4.0 and runs 6.5 (player.json): it closes 2.6 m/s on a walker (15 m in 6 s) and 0.1 on a sprinter (on a straight practically never caught). At the older 3.0 / 5.5 it was 3.6 and 1.1. The guard runs 4.6-5.4",
       "accel": 14,
       "_accel": "m/s per second: flat out in half a second",
       "sightRange": 25,
