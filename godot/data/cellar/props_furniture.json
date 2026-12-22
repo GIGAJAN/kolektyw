@@ -1,0 +1,12 @@
+{"_comment": "Written by tools/bake_cellar_props.py, never by hand (#659). Layout of the .bin: see there.", "meshes": [
+  {"piece": "bureau", "layer": "solid", "at": 0, "vertices": 1066, "corners": 2460},
+  {"piece": "chest", "layer": "solid", "at": 24764, "vertices": 807, "corners": 2184},
+  {"piece": "chest", "layer": "cut", "at": 44798, "vertices": 20, "corners": 72},
+  {"piece": "television", "layer": "solid", "at": 45366, "vertices": 612, "corners": 1716},
+  {"piece": "coat_stand", "layer": "solid", "at": 60798, "vertices": 896, "corners": 3456},
+  {"piece": "chair", "layer": "solid", "at": 87166, "vertices": 404, "corners": 1068},
+  {"piece": "bucket_coal", "layer": "solid", "at": 97094, "vertices": 491, "corners": 1488},
+  {"piece": "bucket_slops", "layer": "solid", "at": 109920, "vertices": 310, "corners": 1164},
+  {"piece": "bucket_slops", "layer": "cut", "at": 118916, "vertices": 24, "corners": 90},
+  {"piece": "phone", "layer": "solid", "at": 119612, "vertices": 781, "corners": 2370}
+]}
