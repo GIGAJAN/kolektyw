@@ -34,11 +34,12 @@ static func reset() -> void:
 	_rows = []
 	_shown = -1
 
-# One wall for the shared material; returns its row. top = its roof edge, foot = height of the cast concrete at its foot (0 = none).
-static func add_row(kind: float, along_z: bool, a0: float, a1: float, from: float, top: float, turn: float, holes: Array, lintel := Vector2.ZERO, foot := 0.0, cut_v := 0.0) -> int:
+# One wall for the shared material; returns its row. top = its roof edge, foot = height of the cast concrete at its foot (0 = none),
+# last = how much cleaner than the others it is (0..1, wall_photo.json "tidy"); the warehouse: height of a picture pixel step in its cut-out.
+static func add_row(kind: float, along_z: bool, a0: float, a1: float, from: float, top: float, turn: float, holes: Array, lintel := Vector2.ZERO, foot := 0.0, last := 0.0) -> int:
 	if holes.size() > ROW_HOLES:
 		push_warning("wall photo: %d openings in a wall, the table takes %d" % [holes.size(), ROW_HOLES])
-	var row := PackedVector4Array([Vector4(a0, a1, from, top), Vector4(turn, kind, 1.0 if along_z else 0.0, mini(holes.size(), ROW_HOLES)), Vector4(lintel.x, lintel.y, foot, cut_v)])
+	var row := PackedVector4Array([Vector4(a0, a1, from, top), Vector4(turn, kind, 1.0 if along_z else 0.0, mini(holes.size(), ROW_HOLES)), Vector4(lintel.x, lintel.y, foot, last)])
 	for h: Vector4 in holes.slice(0, ROW_HOLES):
 		row.append(h)
 	row.resize(3 + ROW_HOLES)
@@ -147,7 +148,7 @@ static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, seg
 		if is_shared:
 			var foot := float(cfg["facade"]["plinthH"]) if s["color"] == "silicate" else float(data["plasterFoot"])
 			w["row"] = add_row(KINDS[s["color"]], s["axis"] == "z", w["a0"], w["a1"], w["from"], s["h"], w["turn"], holes,
-				Vector2(float(cfg["facade"]["lintelH"]), float(cfg["facade"]["lintelExtra"])) if s["color"] == "silicate" else Vector2.ZERO, foot if w["from"] < 0.01 else 0.0)
+				Vector2(float(cfg["facade"]["lintelH"]), float(cfg["facade"]["lintelExtra"])) if s["color"] == "silicate" else Vector2.ZERO, foot if w["from"] < 0.01 else 0.0, float((data["tidy"] as Dictionary).get(w["id"], 0.0)))
 			w["mat"] = SHARED
 			walls.append(w)
 			return "%s%d" % [PREFIX, walls.size() - 1]
