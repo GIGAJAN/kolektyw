@@ -94,6 +94,7 @@ res://test/ladder_test.gd --fixed-fps 60 | LADDER OK | all
 res://test/depot6_halls_test.gd | DEPOT6 HALLS OK | all
 res://test/depot6_foundry_test.gd | FOUNDRY6 OK | all
 res://test/depot6_yard_test.gd | DEPOT6 YARD OK | all
+res://test/depot6_yard_slabs_test.gd | DEPOT6_YARD_SLABS OK | all
 res://test/depot6_vl10_test.gd | VL10 OK | all
 res://test/depot6_nav_test.gd | DEPOT6 NAV OK | all
 res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all

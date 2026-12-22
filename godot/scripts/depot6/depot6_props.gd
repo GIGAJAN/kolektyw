@@ -33,7 +33,7 @@ static func prop_for(zone: Depot6Zone, it: Dictionary, cfg: Dictionary) -> void:
 	var r: Dictionary = it["rect"]
 	match String(it["id"]):
 		"rampa":
-			zone.box(r["x0"], r["x1"], 0.0, float(cfg["dockH"]), r["z0"], r["z1"], "concrete")
+			zone.box(r["x0"], r["x1"], 0.0, float(cfg["dockH"]), r["z0"], r["z1"], "rampConcrete")
 		"bund":  # concrete wall round the rect, a 1.5 m gap in the middle of the south side
 			var bd: Dictionary = cfg["bund"]
 			var h := float(bd["h"])
