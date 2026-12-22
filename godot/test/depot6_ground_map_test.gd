@@ -19,6 +19,26 @@ func _initialize() -> void:
 func _w(kind: String, x: float, z: float) -> float:
 	return Depot6GroundMap.sample(kind, x, z)
 
+# The photo pictures (#692): one per layer, closed on all sides at 512 px, at most 24 colours, every one of them in the palette.
+func _check_pictures(mat: ShaderMaterial) -> void:
+	var pics := mat.get_shader_parameter("pics") as Texture2DArray
+	_check(pics != null and pics.get_layers() == Depot6GroundMap.LAYERS.size() and pics.has_mipmaps(), "one picture with mipmaps per layer")
+	_check(mat.get_shader_parameter("masks") != null, "the wear masks")
+	var allowed := {}
+	for c in ((Palette.new().get_script() as GDScript).get_script_constant_map() as Dictionary).values():
+		if c is Color:
+			allowed[(c as Color).to_rgba32()] = true
+	for n in Depot6GroundMap.LAYERS:
+		var img := (load(Depot6GroundMap.TEX % n) as Texture2D).get_image()
+		_check(img.get_size() == Vector2i(512, 512), "%s should be 512 x 512" % n)
+		var seen := {}
+		for y in range(0, 512, 3):
+			for x in range(0, 512, 3):
+				seen[img.get_pixel(x, y).to_rgba32()] = true
+		_check(seen.size() <= 24, "%s has %d colours" % [n, seen.size()])
+		for c in seen:
+			_check(allowed.has(c), "%s: colour %08x is not in the palette" % [n, c])
+
 func _run() -> void:
 	_check(not Depot6GroundMap.on, "ground map should start off")
 	var packed := load("res://scenes/places/depot6.tscn") as PackedScene
@@ -28,21 +48,29 @@ func _run() -> void:
 	_check(Depot6GroundMap.on and Depot6GroundMap.images.size() == Depot6GroundMap.KINDS.size(), "depot 6 should install the map")
 	var mat := Depot6GroundMap.material()
 	_check(mat.get_shader_parameter("map_on") == 1.0 and mat.get_shader_parameter("map_ballast") != null, "the shader should hold the map")
-	for prm in mat.shader.get_shader_uniform_list():  # samplers only for the ground map, never a tile
-		_check(prm["type"] != TYPE_OBJECT or String(prm["name"]).begins_with("map_"), "no tile texture: %s" % prm["name"])
+	for prm in mat.shader.get_shader_uniform_list():  # samplers only for the ground map and the photo pictures (#692)
+		var pn := String(prm["name"])
+		_check(prm["type"] != TYPE_OBJECT or pn.begins_with("map_") or pn in ["pics", "masks"], "unknown texture: %s" % pn)
+	_check_pictures(mat)
 	# main line z = 0 (ballast strip 3.4 m wide): strongly ballast on the line, ~1 m beside the rail still, far off none
 	_check(_w("ballast", -50.0, 0.0) > 0.9, "ballast under the main line: %.2f" % _w("ballast", -50.0, 0.0))
 	_check(_w("ballast", -50.0, 1.7) > 0.9, "ballast 1.7 m beside the track: %.2f" % _w("ballast", -50.0, 1.7))
 	_check(_w("ballast", -75.0, -25.0) < 0.1, "no ballast 25 m from the track: %.2f" % _w("ballast", -75.0, -25.0))
-	# ring road x = -92.5, 6 m wide (edge at -89.5): asphalt inside, cinder shoulder just outside, grass further out
-	_check(_w("asphalt", -92.5, 60.0) > 0.9, "asphalt in the road middle: %.2f" % _w("asphalt", -92.5, 60.0))
-	_check(_w("asphalt", -89.6, 60.0) < 0.5, "asphalt edge crumbles: %.2f" % _w("asphalt", -89.6, 60.0))
-	_check(_w("cinder", -89.6, 60.0) > 0.9, "cinder under the road edge: %.2f" % _w("cinder", -89.6, 60.0))
+	# fire road x = -95, 4 m wide (edge at -93): asphalt inside, cinder shoulder just outside, grass further out
+	_check(_w("asphalt", -95.0, 60.0) > 0.9, "asphalt in the road middle: %.2f" % _w("asphalt", -95.0, 60.0))
+	_check(_w("asphalt", -93.1, 60.0) < 0.5, "asphalt edge crumbles: %.2f" % _w("asphalt", -93.1, 60.0))
+	_check(_w("cinder", -93.1, 60.0) > 0.9, "cinder under the road edge: %.2f" % _w("cinder", -93.1, 60.0))
+	# real-life spacing: a fire road runs 5 m from the hall wall (x -88), the office's main door (x -63.5) does not open onto the gate road
+	for rd in GameData.load_data("depot6/areas")["ROADS"]:
+		if rd["id"] == "west":
+			_check(-88.0 - (float(rd["pts"][0][0]) + float(rd["w"]) / 2.0) >= 5.0, "the fire road is closer than 5 m to the halls")
+		elif rd["id"] == "north":
+			_check(float(rd["pts"][0][0]) - float(rd["w"]) / 2.0 + 63.5 >= 1.9, "the gate road is closer than 1.9 m to the office door")
 	var shoulder := 0.0
 	for z in range(20, 100, 5):
-		shoulder = maxf(shoulder, _w("cinder", -88.9, float(z)))
+		shoulder = maxf(shoulder, _w("cinder", -92.4, float(z)))
 	_check(shoulder > 0.5, "cinder shoulder 0.6 m beside the road: %.2f" % shoulder)
-	_check(_w("cinder", -85.5, 60.0) < 0.1, "no cinder 4 m from the road: %.2f" % _w("cinder", -85.5, 60.0))
+	_check(_w("cinder", -89.0, 60.0) < 0.1, "no cinder 4 m from the road: %.2f" % _w("cinder", -89.0, 60.0))
 	# gate of the przybudowka (x -78.75..-75.25 on z 100.2, opens to +z): dirt and mud in front, none behind the wall far off
 	_check(_w("dirt", -77.0, 102.0) > 0.9, "trodden dirt in front of the gate: %.2f" % _w("dirt", -77.0, 102.0))
 	_check(_w("mud", -77.0, 101.0) > 0.5, "mud right at the gate: %.2f" % _w("mud", -77.0, 101.0))
@@ -69,9 +97,9 @@ func _run() -> void:
 	if sm.size() == 1:
 		var sf := sm[0]
 		_check(sf.surface_at(Vector3(-50.0, 0.0, 1.7)) == "gravel", "ballast = gravel: " + sf.surface_at(Vector3(-50.0, 0.0, 1.7)))
-		_check(sf.surface_at(Vector3(-89.6, 0.0, 60.0)) == "gravel", "cinder = gravel: " + sf.surface_at(Vector3(-89.6, 0.0, 60.0)))
+		_check(sf.surface_at(Vector3(-93.1, 0.0, 60.0)) == "gravel", "cinder = gravel: " + sf.surface_at(Vector3(-93.1, 0.0, 60.0)))
 		_check(sf.surface_at(Vector3(-98.0, 0.0, -6.0)) == "dirt" and _w("mud", -98.0, -6.0) > 0.5, "mud (ditch) = dirt: " + sf.surface_at(Vector3(-98.0, 0.0, -6.0)))
-		_check(sf.surface_at(Vector3(-92.5, 0.0, 60.0)) == "concrete", "asphalt = concrete")
+		_check(sf.surface_at(Vector3(-95.0, 0.0, 60.0)) == "concrete", "asphalt = concrete")
 		_check(sf.surface_at(Vector3(-60.0, 0.0, 65.0)) == "concrete", "inside a building = concrete")
 		var gauge := float(GameData.load_data("depot6/shells")["tracks"]["gauge"])
 		_check(sf.surface_at(Vector3(-50.0, 0.0, gauge * 0.5)) == "metal", "rail = metal")

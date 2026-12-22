@@ -115,6 +115,10 @@
     "frame": 0.2, "frameTop": 0.08, "plateTop": 0.115, "rib": 0.06, "ribStep": 1.5, "ribLift": 0.006, "edge": 0.12,
     "cover": {"x": 64.0, "z0": 26.7, "z1": 27.2, "w": 0.9, "lift": 0.012}
   },
+  "hutFloor": {
+    "_comment": "boards inside the weigher's hut and a sill in its doorway: [x0, x1, z0, z1], visual only; look: yard_wear.json boards",
+    "rect": [61.9, 66.1, 29.4, 33.1], "sill": [61.5, 61.9, 30.5, 31.7], "top": 0.09
+  },
   "hutWindow": {"x0": 64.3, "x1": 65.7, "y0": 1.25, "y1": 2.0, "z": 29.0, "wall": 0.4, "frame": 0.08, "out": 0.05},
   "tower": {
     "x": 91.5, "z": -26.5, "leg": 0.3, "half": 1.3, "legTop": 6.0,

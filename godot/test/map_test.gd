@@ -4,7 +4,7 @@
 # Prints "MAP OK" (exit 0) or "MAP FAIL: <reason>" (exit 1).
 extends SceneTree
 
-const TIMEOUT_MS := 15000
+const TIMEOUT_MS := 60000  # only a guard against hanging; tests run four at a time (#737)
 var _step := 0
 var _wait := 0
 var _started_ms := 0

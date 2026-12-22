@@ -104,6 +104,8 @@ static func build(zone: Depot6Zone, items: Array, tracks: Array, lv: Dictionary,
 	res["steps"] = ramp_details(zone, ramp, yd["ramp"], cfg)
 	scale_plate(zone, plate, yd["plate"])
 	hut_window(zone, yd["hutWindow"])
+	res["hut_floor"] = hut_floor(zone, yd["hutFloor"])
+	Depot6OldSkin.hut(zone)  # its walls, roof and furniture from photos (#713)
 	return res
 
 static func _rect_of(items: Array, id: String) -> Rect2:
@@ -162,6 +164,16 @@ static func scale_plate(zone: Depot6Zone, r: Rect2, pd: Dictionary) -> void:
 	for bx in [float(c["x"]) + 0.1, float(c["x"]) + float(c["w"]) - 0.18]:  # four bolt heads
 		for bz in [float(c["z0"]) + 0.08, float(c["z1"]) - 0.16]:
 			zone.box(bx, bx + 0.08, top + float(c["lift"]), top + float(c["lift"]) + 0.03, bz, bz + 0.08, "steel", false)
+
+# Board floor of the weigher's hut and the sill in its doorway. Visual only: feet stay on the flat floor box. It lies above every yard
+# slab (their tops end below 0.08), so no slab or joint shows inside. Returns {rect, sill, top} for the tests.
+static func hut_floor(zone: Depot6Zone, f: Dictionary) -> Dictionary:
+	var out := {"top": float(f["top"])}
+	for k in ["rect", "sill"]:
+		var r: Array = f[k]
+		zone.box(r[0], r[1], 0.0, out["top"], r[2], r[3], "hutBoards", false)
+		out[k] = Rect2(float(r[0]), float(r[2]), float(r[1]) - float(r[0]), float(r[3]) - float(r[2]))
+	return out
 
 # A window on the hut's wall facing the plate: dark glass, a wooden frame and a sill outside, glass and frame inside too.
 # Visual only: the wall stays solid (a real opening would need sill support in the wall builder).

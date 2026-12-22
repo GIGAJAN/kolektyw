@@ -1,0 +1,29 @@
+{
+  "DOORS": {
+    "_comment": "Doors that open and close with the action key (scripts/swing_door.gd, scripts/depot6/depot6_doors.gd). Every person-sized gap in a depot 6 wall gets a leaf; wider gaps (gates, garages) stay open. Numbers ported from data/stealth.json DOORS and the JS src/raid/doors.js.",
+    "maxWidth": 1.6,
+    "maxTop": 2.4,
+    "closedShare": 0.6,
+    "_closedShare": "share of the doors that are shut at the start of a raid; which ones is fixed by their position, so every player in a joint raid sees the same",
+    "openDeg": 85,
+    "speed": 3.0,
+    "slowSpeed": 0.9,
+    "_speed": "radians a second; slowSpeed when you crouch: slower, but nearly silent",
+    "reach": 2.0,
+    "thick": 0.05,
+    "frameW": 0.03,
+    "frameD": 0.14,
+    "drawIndoor": 25,
+    "drawMargin": 3,
+    "_drawIndoor": "metres at which inside doors stop being drawn (outer doors use the map's own range, shells.json streaming.range)",
+    "bodyRadius": 0.35,
+    "guardAhead": 1.8,
+    "guardCheckSeconds": 0.1,
+    "_guardAhead": "a guard opens a shut door when his path goes through it within this many metres",
+    "noise": { "open": 0.45, "shut": 0.55, "quiet": 0.1, "hold": 0.4 },
+    "_noise": "how loud it is for the guards, 0..1 like the player's own noise (1 = a sprint); quiet = crouched",
+    "volume": { "creak": 0.7, "creakQuiet": 0.25, "shut": 0.6, "shutQuiet": 0.2, "quietPitch": 0.7, "unitSize": 4 },
+    "kinds": { "outer": "steel", "office": "wood", "strip": "wood", "workshop": "wood" },
+    "texts": { "open": "Otwórz drzwi", "shut": "Zamknij drzwi" }
+  }
+}

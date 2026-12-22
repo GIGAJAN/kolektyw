@@ -31,6 +31,9 @@ func _input(event: InputEvent) -> void:
 		if esc or event.is_action_pressed("inventory"):
 			close()
 			get_viewport().set_input_as_handled()  # Esc must not also open the pause menu
+		elif _is_throw_out(event):
+			drop_selected()
+			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("inventory") and not get_tree().paused:
 		var places := get_node_or_null("/root/Places")
 		if places == null or not places.fading:
@@ -51,7 +54,7 @@ func open() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN  # the torch is the cursor
 	_view = SackView.new()
 	_view.chosen.connect(select)
-	_view.thrown.connect(drop_selected)
+	_view.thrown.connect(activate_selected)
 	add_child(_view)
 	_fill()
 
@@ -68,6 +71,32 @@ func close() -> void:
 	get_tree().paused = false
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+# Right click or Delete throws any thing out; click / Enter does too, except for medicine, which they use (#771).
+func _is_throw_out(event: InputEvent) -> bool:
+	var click := event as InputEventMouseButton
+	var key := event as InputEventKey
+	return (click != null and click.pressed and click.button_index == MOUSE_BUTTON_RIGHT) \
+			or (key != null and key.pressed and key.physical_keycode == KEY_DELETE)
+
+func _health() -> Node:
+	return get_parent().get_node_or_null("Health") if get_parent() != null else null
+
+func _is_medicine(id: String) -> bool:
+	var health := _health()
+	return health != null and bool(health.is_medicine(id))
+
+# Click or Enter on the chosen thing. Medicine: the bag closes and you start using it.
+func activate_selected() -> void:
+	var bag: Array = _gs.state["bag"]
+	if selected < 0 or selected >= bag.size():
+		return
+	var id := String(bag[selected])
+	if not _is_medicine(id):
+		drop_selected()
+		return
+	close()
+	_health().start_use(id)
 
 func _hud() -> CanvasLayer:
 	return get_parent().get_node_or_null("InteractHud") as CanvasLayer if get_parent() != null else null
@@ -91,7 +120,8 @@ func _caption() -> void:
 		var it: Dictionary = GameData.load_data("items")["ITEMS"][id]
 		var inside := contents_text(id)
 		title = String(it["name"])
-		about = "%s kg%s\nKlik albo Enter: wyrzuć" % [_fmt(float(it["weightKg"])), "" if inside == "" else " · w środku: " + inside]
+		var keys := "Klik albo Enter: użyj\nPrawy klik albo Delete: wyrzuć" if _is_medicine(id) else "Klik albo Enter: wyrzuć"
+		about = "%s kg%s\n%s" % [_fmt(float(it["weightKg"])), "" if inside == "" else " · w środku: " + inside, keys]
 	_view.show_choice(selected, title, about, "Torba: %s / %s kg" % [_fmt(_gs.bag_weight()), _fmt(_gs.bag_capacity())], fullness() > 0.95)
 
 func select(index: int) -> void:
@@ -110,15 +140,11 @@ func drop_selected() -> bool:
 	fwd.y = 0.0
 	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
 	var pos := player.global_position + fwd * DROP_DISTANCE
+	# Found (or made) before the drop is saved: a new spawner puts out everything saved, which would double this piece.
+	var spawner := _spawner_for(scene, place_id)
 	var entry: Dictionary = _gs.bag_drop(selected, place_id, pos)
 	if entry.is_empty():
 		return false
-	var spawner := scene.get_node_or_null("Pickups")
-	if spawner == null:  # a place without floor items yet
-		spawner = PickupSpawner.new()
-		spawner.name = "Pickups"
-		spawner.place_id = place_id
-		scene.add_child(spawner)
 	spawner.spawn_dropped(entry)
 	if is_open:
 		_view.take_out(selected)
@@ -126,6 +152,17 @@ func drop_selected() -> bool:
 	if is_open:
 		_fill()
 	return true
+
+# The place's floor-items node. Depot 6 names its own differently and keeps them deeper, so look by script.
+func _spawner_for(scene: Node, place_id: String) -> Node:
+	for n in scene.find_children("*", "Node3D", true, false):
+		if n.get_script() == PickupSpawner and n.place_id == place_id:
+			return n
+	var spawner := PickupSpawner.new()  # a place without floor items yet
+	spawner.name = "Pickups"
+	spawner.place_id = place_id
+	scene.add_child(spawner)
+	return spawner
 
 # ---- helpers (static: the tests use them too) ----
 

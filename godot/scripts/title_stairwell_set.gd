@@ -6,10 +6,12 @@ const DIR := "res://materials/title/"
 const Cabinet := preload("res://scripts/title_cabinet.gd")
 const Board := preload("res://scripts/title_board.gd")
 const Key := preload("res://scripts/title_key.gd")
+const Mail := preload("res://scripts/title_mailboxes.gd")
 
 var cabinet: Node3D  # the fuse cabinet with the settings in it (#671)
 var board: Node3D    # the notice board with the credits (#673)
 var key: Node3D      # the cellar key, its tag and the padlock (#673)
+var mail: Node3D     # the mailboxes, where you play with friends (#674)
 var cellar_hinge: Node3D
 var ajar := 0.0      # how far the cellar door stands open, in degrees
 var stove_left := 1.0  # how much of the fire behind it is left
@@ -50,7 +52,7 @@ func _mat(tex: String, lit := true) -> StandardMaterial3D:
 		m.roughness = 1.0
 		m.metallic_specular = 0.0
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		if tex in ["key", "tag", "tag_back", "rag", "cab_labels", "cab_web", "cmf_dial", "cmf_labels", "cab_keys", "cab_type"]:
+		if tex in ["key", "tag", "tag_back", "rag", "cab_labels", "cab_web", "cmf_dial", "cmf_labels", "cab_keys", "cab_type", "mail_labels", "mail_slip", "mail_marks"]:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		if not lit:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -221,30 +223,12 @@ func _entrance() -> void:  # "quit": x -0.7 .. 0.6, the wide leaf has a real hol
 	moon.basis = Basis.looking_at((to - f).normalized())
 	add_child(moon)
 
-func _mailboxes() -> void:  # "friends": a tin block, one bracket gone, so it hangs off the wall and sags
-	var g := _group(Vector3(-1.13, 1.35, -2.62), 66.0, -1.6)
-	for i in 8:
-		var c := i % 4
-		var r := i / 4
-		var d := 0.2 + _rng.randf_range(-0.004, 0.012)
-		var part := Rect2(c * 0.25, r * 0.5, 0.25, 0.5)
-		var at := Vector3(-0.33 + c * 0.22, 0.14 - r * 0.28, 0.0)
-		if i == 2:  # number 3 hangs open: dark inside, a letter nobody took
-			_box("mail_side", at, Vector3(0.216, 0.276, d - 0.03), g)
-			_quad("mail_in", at + Vector3(-0.1, 0.13, d * 0.5 - 0.01), Vector3(0.2, 0, 0), Vector3(0, -0.26, 0), g)
-			var h := Node3D.new()
-			h.position = at + Vector3(0.108, 0.0, d * 0.5)
-			h.rotation_degrees = Vector3(0, 74, -3.0)
-			g.add_child(h)
-			_box("mail", Vector3(-0.108, 0, 0), Vector3(0.216, 0.27, 0.008), h, part)
-		else:
-			_box("mail", at, Vector3(0.217, 0.277, d), g, part)
-	_box("mail_side", Vector3(0, 0.29, 0.0), Vector3(0.92, 0.02, 0.24), g, Rect2(0, 0, 1, 0.1))
-	_box("mail_side", Vector3(0.448, 0.0, 0.0), Vector3(0.014, 0.57, 0.22), g)
-	_box("mail_side", Vector3(-0.448, 0.0, 0.0), Vector3(0.014, 0.57, 0.22), g)
-	# A newspaper stuck in number 6
-	var p := _quad("tag", Vector3(-0.19, -0.045, 0.08), Vector3(0.12, 0.01, 0.0), Vector3(0.01, -0.09, 0.12), g, Rect2(0.1, 0.75, 0.8, 0.2))
-	p.name = "Newspaper"
+func _mailboxes() -> void:  # "friends": title_mailboxes.gd; one bracket gone, so it hangs off the wall and sags
+	mail = Mail.new()
+	mail.position = Vector3(-1.13, 1.35, -2.62)
+	mail.rotation_degrees = Vector3(0.0, 66.0, -1.6)
+	add_child(mail)
+	mail.build(self)
 
 func _notices() -> void:  # "credits": title_board.gd
 	board = Board.new()

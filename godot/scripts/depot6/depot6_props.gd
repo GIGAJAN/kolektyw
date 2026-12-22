@@ -33,7 +33,7 @@ static func prop_for(zone: Depot6Zone, it: Dictionary, cfg: Dictionary) -> void:
 	var r: Dictionary = it["rect"]
 	match String(it["id"]):
 		"rampa":
-			zone.box(r["x0"], r["x1"], 0.0, float(cfg["dockH"]), r["z0"], r["z1"], "concrete")
+			zone.box(r["x0"], r["x1"], 0.0, float(cfg["dockH"]), r["z0"], r["z1"], "rampConcrete")
 		"bund":  # concrete wall round the rect, a 1.5 m gap in the middle of the south side
 			var bd: Dictionary = cfg["bund"]
 			var h := float(bd["h"])
@@ -91,8 +91,8 @@ static func tanks(zone: Depot6Zone, tank_list: Array, cfg: Dictionary) -> void:
 	for t in tank_list:
 		cylinder(zone, t[0], float(cfg["tankVH"]) / 2.0, t[1], t[2], float(cfg["tankVH"]), "y", "rust")
 
-# One brick chimney (0 = boiler house, 1 = foundry cupola).
+# One brick chimney (0 = boiler house, 1 = foundry cupola), photo bricks running round it (#691).
 static func chimney(zone: Depot6Zone, chimneys: Array, i: int, cfg: Dictionary) -> void:
 	var c: Array = chimneys[i]
 	var h: float = cfg["chimneyH"][i]
-	cylinder(zone, c[0], h / 2.0, c[1], c[2], h, "y", "brickDark")
+	cylinder(zone, c[0], h / 2.0, c[1], c[2], h, "y", WallPhoto.round_skin(c[0], c[1], c[2], h))

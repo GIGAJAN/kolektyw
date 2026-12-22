@@ -202,6 +202,7 @@ static func open_wall(s: Dictionary, cfg: Dictionary) -> Dictionary:
 static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictionary) -> void:
 	var P: Dictionary = cfg["pilaster"]
 	Depot6Facade.reset()
+	WallPhoto.reset()
 	var touched: Array = []  # zones whose wall_data must be reset when done
 	var col_lines := {}  # "axis|c" -> {axis, c, a0, a1, h, zone}: open walls become one row of columns per line
 	for s in segs:
@@ -252,10 +253,17 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			wcol = Depot6Sheds.key("sheet")
 		var wins: Array = Depot6Facade.plan_windows(s, ops, cfg)  # windows are planned first: steel ones are real holes in the wall mesh (#579)
 		s["wins"] = wins
+		var wall_key := WallPhoto.key_for(s, ops, wins, cfg, segs)  # brick wall from our own photos (#660, #691): bricks and ALL its dirt come from one shader
+		var photo := ""
+		if wall_key != "":
+			wcol = wall_key
+			photo = WallPhoto.skin_of(wall_key)
+			if photo != "":
+				s["photo"] = photo
 		zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], wcol, ops, true, s["base"], Depot6Facade.holes_of(wins))
 		zone.wall_seed = 0.5
-		zone.merge.wall_data = Vector2(s["h"], wseed)  # facade and pilaster pieces share the wall's top and building seed (#501)
-		if s["kind"] == "outer" and s["color"] == "brick" and cfg["wear"].get("strips", true):  # off: the wear-layer shader draws grime and streaks (#481)
+		zone.merge.wall_data = WallPhoto.corner_data(wall_key, Vector2(s["h"], wseed))  # facade and pilaster pieces share the wall's top and building seed (#501)
+		if s["kind"] == "outer" and s["color"] == "brick" and photo == "" and cfg["wear"].get("strips", true):  # off: the wear-layer shader draws grime and streaks (#481)
 			_wear_strips(zone, s, ops, cfg["wear"])
 		if s["kind"] == "outer":
 			Depot6Facade.emit(zone, s, ops, cfg)  # plinth, cornice, windows, lintels, panels (#477)
@@ -270,7 +278,7 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			continue
 		var out_dir := -1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0
 		var along := float(P["along"])
-		var pil_col: String = Depot6Facade.wall_or(String(P.get("color", "wall")), "brick")
+		var pil_col: String = Depot6Facade.wall_or(String(P.get("color", "wall")), "brick" if photo == "" else photo)
 		var a: float = s["a0"] + float(P["every"]) / 2.0
 		while a < s["a1"] - along:
 			var blocked := false

@@ -9,10 +9,12 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const KINDS := ["ballast", "cinder", "asphalt", "dirt", "mud", "thicket", "allotment", "apron", "coal", "oil", "puddle"]
-# palette colour -> shader uniform (the shader draws every kind itself, no tile textures)
-const COLORS := {"c_grass_dull": "GRASS_DULL", "c_grass_dark": "GRASS_DARK", "c_grass_light": "GRASS_LIGHT", "c_dirt": "DIRT",
-	"c_mud": "MUD", "c_ballast": "BALLAST", "c_cinder": "CINDER", "c_asphalt": "ASPHALT", "c_rust": "RUST",
-	"c_concrete_dark": "CONCRETE_DARK", "c_brick_dark": "BRICK_DARK", "c_plaster": "PLASTER", "c_coal": "COAL"}
+# palette colour -> shader uniform (only what the shader still draws itself: the ballast)
+const COLORS := {"c_ballast": "BALLAST", "c_asphalt": "ASPHALT"}
+# photo pictures (#692, tools/bake_photo_ground.py), in the order of the layer numbers in the shader
+const TEX := "res://textures/photo/ground_%s.png"
+const LAYERS := ["asphalt", "asphalt_wet", "asphalt_worn", "dirt", "dirt_damp", "mud", "mud_wet", "grass", "grass_dark", "grass_dead",
+	"gravel", "gravel_damp", "cinder", "coal", "puddle"]
 
 static var on := false  # mirror of map_on (the headless renderer cannot read it back): read by the tests
 static var images := {}  # kind -> Image (L8)
@@ -27,6 +29,13 @@ static func material() -> ShaderMaterial:
 		var pal: Dictionary = (Palette.new().get_script() as GDScript).get_script_constant_map()
 		for k in COLORS:
 			_mat.set_shader_parameter(k, pal[COLORS[k]])
+		var pics: Array[Image] = []
+		for n in LAYERS:
+			pics.append((load(TEX % n) as Texture2D).get_image())
+		var stack := Texture2DArray.new()  # one texture for the shader instead of 15
+		stack.create_from_images(pics)
+		_mat.set_shader_parameter("pics", stack)
+		_mat.set_shader_parameter("masks", load(TEX % "masks"))
 		var sh: Dictionary = GameData.load_data("depot6/ground")["shader"]
 		for k in sh:
 			if not String(k).begins_with("_"):
@@ -357,6 +366,10 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 	for s in slanted:
 		p.segment("ballast", s[0], s[1], full, spill)
 	_coal(p, bld, g)
+	var y := Depot6YardSlabs.yard_rect(areas)  # slabs cover the warehouse yard: no asphalt, shoulder or apron shows (or sounds) there
+	for k in KINDS:
+		if k != "ballast":
+			(p.imgs[k] as Image).fill_rect(p.px(y.position.x, y.position.y, y.end.x, y.end.y), Color.BLACK)
 	return {"images": p.imgs, "rect": Vector4(org.x, org.y, 1.0 / size.x, 1.0 / size.y)}
 
 # Weight 0..1 of one kind at a world position (tests and tools); 0 outside the map or with no map.
@@ -370,6 +383,18 @@ static func sample(kind: String, x: float, z: float) -> float:
 		return 0.0
 	return im.get_pixel(px, py).r
 
+# What the joints of the warehouse yard's slabs show (yard_slabs.json "under"). Only in the picture: `images` keeps the yard empty, so
+# a step there still sounds like concrete (Depot6Surface).
+static func _under_slabs(kind: String, im: Image) -> Image:
+	var w := float((GameData.load_data("depot6/yard_slabs")["under"] as Dictionary).get(kind, 0.0))
+	if w <= 0.0:
+		return im
+	var y := Depot6YardSlabs.yard_rect(GameData.load_data("depot6/areas"))
+	var out := im.duplicate() as Image
+	var res := rect.z * im.get_width()
+	out.fill_rect(Rect2i(Vector2i(roundi((y.position.x - rect.x) * res), roundi((y.position.y - rect.y) * res)), Vector2i(y.size * res)), Color(w, w, w))
+	return out
+
 # Depot 6 calls this on load: builds the map and hands it to the ground shader.
 static func install() -> void:
 	var out := build(GameData.load_data("depot6/buildings"), GameData.load_data("depot6/tracks"), GameData.load_data("depot6/areas"), GameData.load_data("depot6/ground"))
@@ -377,7 +402,7 @@ static func install() -> void:
 	rect = out["rect"]
 	var mat := material()
 	for k in KINDS:
-		mat.set_shader_parameter("map_" + k, ImageTexture.create_from_image(images[k]))
+		mat.set_shader_parameter("map_" + k, ImageTexture.create_from_image(_under_slabs(k, images[k])))
 	mat.set_shader_parameter("map_rect", rect)
 	mat.set_shader_parameter("map_on", 1.0)
 	on = true

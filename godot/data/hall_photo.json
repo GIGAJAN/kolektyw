@@ -1,0 +1,48 @@
+{
+  "_comment": "Photo surfaces inside the wagon hall (#698), the loco hall and the workshops (#648): scripts/depot6/depot6_hall_skin.gd + shaders/hall_*_photo.gdshader, pictures from tools/bake_photo_hall.py. halls = the rooms: id = its materials layers/<id>_*.tres, host = its id in buildings and tracks, rect = x0, x1, z0, z1, ownRoof = false: the roof belongs to another hall's strip, columnRows = z of its lines of columns (the line between the loco hall and the workshops belongs to the loco hall), doorEdges = the brick edges of doors in the end walls are plastered too, well = a stair down that wears the pit surface, strip = the rooms behind the workshops, cutZ = the middle of the wall to the rooms behind it (floor and end walls are cut there); any number below can be overruled inside a hall. aside = metres by which a room reads its stains further on, so no two rooms wear the same ones. from = which of the hall's old materials each surface replaces. Every other key is a number of that surface's shader (its comments say what each does).",
+  "halls": [
+    { "id": "hall", "host": "halaWag", "rect": [-88, -34, 31.5, 52.3], "ownRoof": true, "columnRows": [52.3] },
+    { "id": "lok", "host": "halaLok", "rect": [-88, -34, 57.2, 73.2], "doorEdges": true, "ownRoof": false, "columnRows": [57.2, 73.2],
+      "floor": { "aside": 143.7, "worn": 0.55, "rail_oil": 1.7, "under_wagon": 0.7, "blots": 0.7 },
+      "wall": { "aside": 211.3 }, "column": { "aside": 163.9 }, "pit": { "aside": 87.1 } },
+    { "id": "war", "host": "warsztaty", "rect": [-88, -42, 73.2, 88.2], "ownRoof": true, "columnRows": [], "cutZ": 88.3, "backWall": true, "doorEdges": true,
+      "well": [-47.2, -42, 75.6, 77.2],
+      "from": { "floor": ["js:js_concrete"], "pit": ["js:js_concrete"] },
+      "pit": { "aside": 61.7, "bottom": -2.5 },
+      "floor": { "aside": 318.9, "worn": -0.2, "gate_mud": 0.0, "blots": 0.6, "patches": 2.0 },
+      "wall": { "aside": 407.5 }, "roof": { "aside": 129.0 } }
+  ],
+  "strip": {
+    "_comment": "The rooms along the workshops (#606, #648), three floors: list of rooms and heights come from halls/warsztaty/buildings.json STRIP. aside = one number per floor. rooms = how a room differs: [dirt, damp, smoke, bare plaster], added to the numbers of its floor. furniture = palette colour of a wall prop -> kind of data/gallery_photo.json it wears; colours not named here keep their old look. A 'post' wider than sheet (m) both ways becomes a 'cabinet'.",
+    "host": "warsztaty", "rect": [-88, -42, 88.2, 95.2],
+    "aside": [523.1, 641.9, 777.3],
+    "from": { "wall": ["js:js_silicate"], "shell": ["js:js_brick_red", "roof:tar"], "floor": ["js:js_concrete"], "ceil": ["js:js_concrete"] },
+    "wall": { "edge_h": 1.5, "peel": 0.24, "fallen": 0.05, "soot_from": 0.62, "damp_h": 0.45, "streaks": 0.4 },
+    "floor": { "worn": -0.35, "bay": 2.3, "track_half": 1.17, "gate_mud": 0.0, "blots": 0.35, "patches": 0.4, "dry_edge": 0.6 },
+    "ceil": { "slab": 1.5, "leaks": 0.6, "smoke": 0.4 },
+    "rooms": {
+      "wydawka": [0.5, 0.0, 0.0, 0.0], "pokoj": [0.0, 0.3, -0.2, 0.08], "schody0": [0.5, 0.2, 0.1, 0.05], "magazyn": [0.8, 0.1, 0.1, 0.03],
+      "aparatownia": [0.2, 0.0, 0.3, 0.0], "defektoskopia": [0.1, 0.0, -0.2, 0.0],
+      "przebieralnia": [0.2, 0.9, 0.0, 0.06], "umywalnia": [0.1, 1.4, -0.2, 0.12], "wc": [0.3, 1.2, 0.0, 0.10], "schody1": [0.4, 0.1, 0.1, 0.04],
+      "socjalny": [0.2, 0.0, 0.8, 0.0], "dyspozytor": [0.0, 0.0, 0.5, -0.02], "kierownik": [-0.2, 0.0, 0.3, -0.03],
+      "lab": [-0.2, 0.2, -0.5, 0.16], "schody2": [0.2, 0.4, 0.0, 0.08], "kontrola": [0.0, 0.1, -0.1, 0.04], "archiwum": [-0.1, 0.4, 0.0, 0.05], "dach": [0.4, 0.8, 0.0, 0.10]
+    },
+    "sheet": 0.24,
+    "furniture": { "STEEL_DARK": "post", "ALUMINIUM": "post", "RUST": "post", "GUARD_GREEN": "locker", "GUARD_GREEN_DARK": "locker", "WOOD": "wood", "VARNISH_LIGHT": "wood", "VARNISH": "woodDark", "WOOD_DARK": "woodDark", "PAPER": "paper" }
+  },
+  "wallBand": 0.6,
+  "columnHalf": 0.3,
+  "from": {
+    "floor": ["js:js_floor", "js:js_floor_light", "js:js_floor_heavy"],
+    "wall": ["js:js_brick_red", "js:js_brick_dark", "js:js_silicate", "js:js_plaster_wall", "js:js_concrete_wall", "js:js_concrete_dark_wall", "roof:tar"],
+    "backWall": ["js:js_silicate", "js:js_concrete"],
+    "column": ["js:js_concrete"],
+    "pit": ["js:js_concrete_wall", "js:js_concrete_dark", "js:js_concrete"],
+    "roof": ["roof:tar"]
+  },
+  "floor": { "bay": 3.0, "track_half": 1.62, "rail_oil": 1.2, "under_wagon": 0.6, "blots": 1.0, "dry_edge": 1.7, "gate_mud": 1.0 },
+  "wall": { "foot": 0.1, "top": 10.0, "edge_h": 1.62, "peel": 0.30, "fallen": 0.14, "soot_from": 0.30, "damp_h": 0.9, "streaks": 1.0 },
+  "column": { "foot": 0.1, "top": 10.0, "aside": 37.4, "edge_h": 1.38, "peel": 0.42, "fallen": 0.48, "soot_from": 0.12, "damp_h": 0.6, "streaks": 1.0 },
+  "pit": { "bottom": -1.4, "wet_h": 0.45 },
+  "roof": { "slab": 1.5, "leaks": 1.0 }
+}

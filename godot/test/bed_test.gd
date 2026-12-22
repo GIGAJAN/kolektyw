@@ -1,5 +1,7 @@
 # Headless test of the cellar bed (bed_station.gd): sleeping 8 h from 23:00 crosses midnight (day + 1, 07:00), a long
 # sleep lowers Heat by HEAT.dailyCooldown, a nap does not, the wake note has the real time, the baked cellar has a Bed.
+# Health (#764): a nap mends nothing, a long sleep gives SLEEP.longHeals (more hurt zone first), a full night all of it,
+# the note says it in one line (nothing when nothing was hurt), and the save keeps it.
 #   godot --headless --path godot -s res://test/bed_test.gd
 # Prints "BED OK" (exit 0) or "BED FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -60,6 +62,43 @@ func _process(_delta: float) -> bool:
 	bed.apply("evening")
 	if int(_gs.state["day"]) != 3 or absf(float(_gs.state["heat"]) - 10.0) > 0.01:
 		return _fail("evening: day %s heat %s" % [_gs.state["day"], _gs.state["heat"]])
+	var why := _health(bed)
+	if why != "":
+		return _fail(why)
 	print("BED OK")
 	quit(0)
 	return true
+
+# Legs / arms HP set, then one sleep from `hour`: returns the wake note.
+func _sleep(bed: Node, hour: float, key: String, legs: float, arms: float) -> String:
+	_gs.state["minutes"] = hour * 60.0
+	_gs.state["health"] = {"legs": legs, "arms": arms}
+	var text: String = bed.apply(key)
+	print("%s at %02d:00: legs %d -> %d, arms %d -> %d | %s" % [key, hour, legs, _hp("legs"), arms, _hp("arms"), text.replace("\n", " / ")])
+	return text
+
+func _hp(zone: String) -> float:
+	return float(_place.get_node("Player/Health").hp(zone))
+
+func _health(bed: Node) -> String:
+	var text := _sleep(bed, 10, "short", 20, 10)
+	if _hp("legs") != 20.0 or _hp("arms") != 10.0 or text.contains("\n"):
+		return "a nap must not heal"
+	text = _sleep(bed, 2, "morning", 20, 10)  # 5 h: not a long sleep
+	if _hp("legs") != 20.0 or _hp("arms") != 10.0 or text.contains("\n"):
+		return "5 h must not heal"
+	text = _sleep(bed, 1, "morning", 20, 10)  # 6 h: long, 50 HP, arms (more hurt) first
+	if _hp("arms") != 40.0 or _hp("legs") != 40.0 or not text.ends_with("\nNoga i ręce bolą mniej."):
+		return "6 h sleep"
+	_gs.state["health"] = {}
+	_gs.load_game()
+	if _hp("arms") != 40.0 or _hp("legs") != 40.0:
+		return "health not kept by the save: legs %s arms %s" % [_hp("legs"), _hp("arms")]
+	text = _sleep(bed, 23, "morning", 20, 10)  # full night
+	if _hp("legs") != 60.0 or _hp("arms") != 40.0 or not text.ends_with("\nNoga i ręce znów jak nowe."):
+		return "full night"
+	if not _sleep(bed, 23, "morning", 30, 40).ends_with("\nNoga znów jak nowa."):
+		return "one-zone note"
+	if _sleep(bed, 23, "morning", 60, 40).contains("\n"):
+		return "full HP must add no line"
+	return ""

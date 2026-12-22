@@ -56,7 +56,13 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 	var brick: Material = null  # the station's own photo brick (#648)
 	if spec.has("photoBrick"):
 		brick = StationPhoto.material(StationPhoto.BRICK, pos - Vector3(float(spec["photoBrick"][0]), 0.0, float(spec["photoBrick"][1])))
-	var meshes := _merge(look, Transform3D(basis, Vector3.ZERO), pos, node, cfg, brick)
+	var skin := String(spec.get("photoLook", ""))  # everything else from photos too (#713, depot6_old_skin.gd)
+	var meshes := 0
+	if skin == "graveyard":
+		var st_cfg: Dictionary = cfg["streaming"]
+		meshes = Depot6OldSkin.graveyard(look, Transform3D(basis, Vector3.ZERO), pos, node, float((st_cfg["zoneRange"] as Dictionary).get("yard", st_cfg["range"])), float(st_cfg["margin"]))
+	else:
+		meshes = _merge(look, Transform3D(basis, Vector3.ZERO), pos, node, cfg, brick, String(spec.get("photoWall", "")), skin, spec.get("tiles", {}))
 	look.free()
 
 	# Axis-aligned boxes stay axis-aligned under a 90-degree turn: map centre and size by hand, no scaled shapes.
@@ -89,7 +95,7 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 # for that object) and stay, EXCEPT the few that the export repeated with a UV scale above 1 (#601): those are tiles too (a rust band,
 # a brick course, boards) and show their seam and their baked stains again and again. "oldEmbedTiles" maps "<model>.glb::<texture id>"
 # to a material name for each of them; test/test_depot6_materials.gd fails on a repeated embedded texture that is not listed.
-static func _retex(mat: Material, brick: Material = null) -> Material:
+static func _retex(mat: Material, brick: Material = null, own: Dictionary = {}) -> Material:
 	var sm := mat as StandardMaterial3D
 	if sm == null or sm.albedo_texture == null:
 		return mat
@@ -98,7 +104,8 @@ static func _retex(mat: Material, brick: Material = null) -> Material:
 	if brick != null and tp == "res://materials/tex/brick.png":
 		return brick
 	if tp.begins_with("res://materials/tex/"):
-		to = Depot6Merge._d6().get("oldTiles", {}).get(tp.get_file().get_basename())
+		var tile := tp.get_file().get_basename()
+		to = own.get(tile, Depot6Merge._d6().get("oldTiles", {}).get(tile))  # `own`: this model's choice (shells.json "tiles")
 	elif tp.contains(".glb::") and tp.begins_with("res://places/depot6_old/"):
 		to = Depot6Merge._d6().get("oldEmbedTiles", {}).get(tp.get_file())
 	if to == null:
@@ -120,6 +127,40 @@ static func _sooty(mat: Material) -> Material:
 		_sooty_cache[mat] = m
 	return _sooty_cache[mat]
 
+# Red brick of an old model (#691): the faces that look outside go into `mesh` as photo brick, the rest (rooms) comes back, or null.
+# Outside = near the far end of the model's brick in the direction the face looks. body = "round" (the water tower) or flat walls.
+static func _photo_wall(mesh: ArrayMesh, st: SurfaceTool, pos: Vector3, body_round: bool) -> SurfaceTool:
+	st.deindex()
+	var arr := st.commit_to_arrays()
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var top := 0.0
+	var r := 0.0
+	for p in v:
+		top = maxf(top, p.y)
+		r = maxf(r, Vector2(p.x, p.z).length())
+	var outer := SurfaceTool.new()
+	var rest := SurfaceTool.new()
+	outer.begin(Mesh.PRIMITIVE_TRIANGLES)
+	rest.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var left := false
+	var reach := {}  # direction -> how far the brick goes that way
+	for i in range(0, v.size(), 3):
+		var d := (n[i] * 8.0).round()
+		if not reach.has(d):
+			var best := -INF
+			for p in v:
+				best = maxf(best, p.dot(n[i]))
+			reach[d] = best
+		var out: bool = v[i].dot(n[i]) > float(reach[d]) - 0.7
+		left = left or not out
+		for k in 3:
+			(outer if out else rest).set_normal(n[i + k])
+			(outer if out else rest).add_vertex(v[i + k])
+	outer.commit(mesh)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, WallPhoto.material(WallPhoto.round_skin(pos.x, pos.z, r, top) if body_round else WallPhoto.plain_skin(top)))
+	return rest if left else null
+
 # True for a wall_wear material (it reads UV2 = wall top, building seed).
 static func _is_wall(mat: Material) -> bool:
 	var sh := (mat as ShaderMaterial).shader if mat is ShaderMaterial else null
@@ -127,7 +168,10 @@ static func _is_wall(mat: Material) -> bool:
 
 # The glb is ~1100 small meshes: far too many draw calls. All of them go into ONE mesh with one surface per material,
 # already turned and stretched (xf), the mesh node sits at the body's centre `pos` (Godot measures the distance switch to the node's origin). Returns the number of surfaces (= draw calls). The glb's own nodes are freed by the caller.
-static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, cfg: Dictionary, brick: Material = null) -> int:
+static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, cfg: Dictionary, brick: Material = null, photo_wall := "", skin := "", tiles: Dictionary = {}) -> int:
+	var pieces := Depot6OldSkin.Pieces.new()
+	var paint: Dictionary = Depot6OldSkin.look(skin)["paint"] if skin != "" else {}
+	var own := {"wall": Depot6OldSkin.wall_material(skin), "cast": Depot6OldSkin.cast_material(skin)} if skin != "" else {}
 	var tools := {}  # material -> SurfaceTool
 	var order: Array[Material] = []
 	var stack: Array = [[look, Transform3D.IDENTITY]]
@@ -144,7 +188,11 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
 			var mi := n as MeshInstance3D
 			for s in mi.mesh.get_surface_count():
-				var mat := _retex(mi.get_active_material(s), brick)
+				var made_of := Depot6OldSkin.of_model(paint, mi.get_active_material(s), (xf * local) * mi.get_aabb()) if skin != "" else ""
+				if made_of != "" and not own.has(made_of):
+					pieces.add_surface(mi.mesh, s, xf * local, Depot6OldSkin.family(made_of))
+					continue
+				var mat: Material = own[made_of] if own.has(made_of) else _retex(mi.get_active_material(s), brick, tiles)
 				if not tools.has(mat):
 					var st := SurfaceTool.new()
 					st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -161,6 +209,10 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 	var seed01 := float(absi(String(parent.name).hash()) % 1000) / 1000.0  # one tone shift per old building (wall_wear reads it from UV2.y)
 	for mat in order:
 		if _is_wall(mat):  # brick / plaster of the old models: wall_wear gets the wall top and the building seed per vertex (#601)
+			if photo_wall != "" and mat == _sooty(Depot6Merge.material(WallPhoto.INSIDE)):
+				tools[mat] = _photo_wall(mesh, tools[mat], pos, photo_wall == "round")
+				if tools[mat] == null:
+					continue
 			var arr := (tools[mat] as SurfaceTool).commit_to_arrays()
 			var u2 := PackedVector2Array()
 			u2.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
@@ -170,6 +222,7 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 			mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
 		else:
 			(tools[mat] as SurfaceTool).commit(mesh)
+	pieces.commit(mesh, skin)
 	var mi := MeshInstance3D.new()
 	mi.name = "Look"
 	mi.mesh = mesh

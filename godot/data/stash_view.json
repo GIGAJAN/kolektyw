@@ -13,6 +13,7 @@
     "nudge": 0.03,
     "settle": 9.0,
     "drop": 0.12,
+    "texts": {"take": "E: do torby", "heavy": "Za ciężko: torba %s / %s kg"},
     "caption": {"pixelEvery": 400, "bottom": 0.04, "side": 0.03},
     "_things": "Where every kind of thing has its place. on: box | left | right (the inside of a door: x from the hinge, z out of the board) | tin (the biscuit tin: x, z on its bottom). pose: flat (as in the sack) | stand (its face to you) | side. spots [x, y, z, turn] = one place per piece, so their number is the most that is drawn; the caption says how many there really are.",
     "things": {
@@ -25,6 +26,9 @@
       "old_tv": {"on": "box", "at": [-0.27, 1.06, -0.14], "pose": "stand", "spots": [[0, 0, 0, 4], [0.03, 0, -0.27, -3]]},
       "old_radio": {"on": "box", "at": [0.08, 1.06, -0.13], "pose": "stand", "spots": [[0, 0, 0, -5], [0.02, 0, -0.12, 4], [0, 0, -0.24, 0]]},
       "stone": {"on": "box", "at": [0.35, 1.06, -0.24], "pose": "flat", "spots": [[0, 0, 0.08, 20], [-0.065, 0, -0.05, 90], [0.07, 0, -0.05, 200], [0.005, 0.08, 0, 60], [0.0, 0, -0.17, 140]]},
+      "bottle": {"on": "box", "at": [0.02, 0.665, -0.06], "pose": "stand", "spots": [[0, 0, 0, 0], [0.085, 0, -0.01, 30], [-0.085, 0, 0.005, -40], [0.17, 0, 0, 70], [-0.17, 0, -0.01, 10]]},
+      "sausage": {"on": "box", "at": [-0.2, 1.57, -0.12], "pose": "flat", "spots": [[0, 0, 0, 6], [0.004, 0, -0.065, -5], [-0.004, 0, -0.13, 4], [0, 0.04, -0.03, 14], [0.006, 0.04, -0.1, -12]]},
+      "bandage": {"on": "box", "at": [0.24, 1.06, -0.07], "pose": "flat", "spots": [[0, 0, 0, 80], [0.06, 0, -0.004, 95], [0.03, 0.07, -0.002, 75]]},
       "circuit_board": {"on": "box", "at": [0.175, 1.57, -0.12], "pose": "stand", "lean": 13, "spots": [[0, 0, 0, 2], [0.02, 0, -0.045, -4], [-0.012, 0, -0.09, 5], [0.026, 0, -0.135, 0], [-0.02, 0, -0.18, -3]]},
       "military_board": {"on": "box", "at": [0.36, 1.57, -0.19], "pose": "stand", "lean": 12, "spots": [[0, 0, 0, -4], [0.018, 0, -0.055, 3], [-0.012, 0, -0.11, -2]]},
       "relay_silver": {"on": "box", "at": [0.36, 1.57, -0.09], "pose": "flat", "spots": [[-0.02, 0, 0, 40], [0.055, 0, -0.005, 10], [0.02, 0, -0.055, 80], [0.016, 0.046, -0.02, -30]]},

@@ -22,15 +22,19 @@ var cfg := {}
 var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
 var garages := {}  # garage leaves and interiors (Depot6Garages.build, stage 6c part B1), read by the tests
+var booth := {}  # foreman's glass booth on the gallery of the loco hall (Depot6ForemanBooth.build, #608), read by the tests
 var wstrip := {}  # service strip of the workshops, 3 floors of rooms (Depot6WorkshopStrip.build, #606), read by the tests
 var strip := {}  # canteen + baths and material store interiors (Depot6Strip.build, stage 6c part B2), read by the tests
 var office := {}  # office rooms, paint, floors and gate barriers (Depot6Office.build, stage 6c), read by the tests
 var yard := {}  # stage 6d (#508): warehouse yard props, ramp steps, weighbridge plate (Depot6Yard.build), read by the tests
+var yard_slabs := {}  # paving of the warehouse yard (Depot6YardSlabs.build), read by the tests
 var shed := {}  # stage 6d: loco shed props and the sand tower (Depot6Shed.build)
 var foundry_yard := {}  # scrap yard, tank farm, pump house, pipe bridges (#506 B): counts, dropped props, routes, read by the test
 var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
 var nav := Depot6Nav.new()  # walkable mesh for the guards, baked at runtime (#535)
 var guards := Depot6Guards.new()  # patrolling guards, spawned when the mesh is ready (#538)
+var swing_doors := Depot6Doors.new()  # leaves in the door gaps, opened with E (data/doors.json)
+var _segs: Array = []  # wall pieces of the shells, for the doors
 var _acc := 0.0
 
 func _ready() -> void:
@@ -42,9 +46,11 @@ func _ready() -> void:
 	_build()
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	nav.start(self, GATE_SPAWN)  # before update_cells(): every hall interior still has its colliders
+	swing_doors.build(self, _segs)  # after the mesh took its picture of the colliders: a shut door is no wall for a guard
 	guards.start(self)
 	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
 	Depot6GroundMap.install()  # what ground lies where, read by the ground shader (#559)
+	Depot6Surroundings.build(self)  # the wood beyond the fence (#746)
 	var meshes := 0
 	var tris := 0
 	var cols := 0
@@ -77,6 +83,7 @@ func _add_loot() -> void:
 	sp.place_id = "depot"  # the travel id (net_loot.gd compares it with the raid's place), not the scene name
 	sp.data_name = "depot6/loot"
 	sp.wall_boxes = boxes
+	sp.rest_on_floor = true
 	sp.name = "Loot"
 	add_child(sp)
 	var stones := PickupSpawnerScript.new()   # the throwing stones (#323): own file, so the loot numbers stay put
@@ -169,6 +176,7 @@ func _build() -> void:
 	for it in buildings:
 		rects.append_array(Depot6Walls.rects_of(it, cfg))
 	var segs := Depot6Walls.layout(rects)
+	_segs = segs
 	var doors := Depot6Walls.make_doors(buildings, segs, cfg, areas["ROADS"])
 	var zone_cache := {}
 	for it in items:
@@ -186,9 +194,8 @@ func _build() -> void:
 		var zone: Depot6Zone = zone_cache[it["id"]]
 		if (cfg["props"] as Array).has(it["id"]):
 			Depot6Props.prop_for(zone, it, cfg)
-		var pc: Variant = (cfg["patchColor"] as Dictionary).get(it["id"])
-		if (cfg["patchKinds"] as Array).has(it["kind"]) or pc != null:
-			Depot6Props.patch(zone, it["rect"], String(pc) if pc != null else "dirt", cfg)
+		if (cfg["patchKinds"] as Array).has(it["kind"]) or (cfg["patchColor"] as Dictionary).has(it["id"]):
+			Depot6Props.patch(zone, it["rect"], Depot6Ground.GROUND, cfg)  # the ground map says what lies there: no straight edges (#692)
 	Depot6Props.tanks(zones["tanks"], bld["TANKS"], cfg)
 	Depot6Props.chimney(zones["strip"], bld["CHIMNEYS"], 0, cfg)
 	Depot6Props.chimney(zones["foundry"], bld["CHIMNEYS"], 1, cfg)
@@ -213,6 +220,7 @@ func _build() -> void:
 		holes.append(h)
 	Depot6Ground.base(zones["base"], map, cfg, holes)
 	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"])
+	yard_slabs = Depot6YardSlabs.build(zones["ground"], areas, bld["ITEMS"])  # old concrete slabs over the warehouse yard
 	for f in areas["FENCES"]:
 		Depot6Ground.fence(zones["fences"], f, cfg)
 	tree_info = Depot6Trees.build(zones["trees"], areas, trk, bld["ITEMS"], holes, GATE_SPAWN)  # groves of birches, locusts and shrubs (#490)
@@ -239,8 +247,11 @@ func _build() -> void:
 	garages = Depot6Garages.build(func(id: String) -> Depot6Zone: return zone_cache[id])  # leaves and interiors of the garages (#507)
 	strip = Depot6Strip.build(func(id: String) -> Depot6Zone: return zone_cache[id], doors)  # canteen + baths and material store interiors (#507)
 	wstrip = Depot6WorkshopStrip.build(cells.zone_of("warsztaty") as Depot6Zone, bld, lv, cfg, doors)  # rooms on 3 floors along the north wall of the workshops (#606)
+	booth = Depot6ForemanBooth.build(cells.zone_of("halaLok") as Depot6Zone)  # glass booth on the gallery (#608)
 	yard = Depot6Yard.build(zones["yard"], bld["ITEMS"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # hut, warehouse, ramp steps, weighbridge (#508)
 	shed = Depot6Shed.build(zones["shed"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # loco shed interior and the sand tower (#508)
+
+	Depot6GatehouseLight.props(zone_cache["portiernia"], GameData.load_data("depot6/lamps")["gatehouse"])  # window bars and the bulb (#693)
 
 	# 5. floor and invisible walls round the map edge, so nobody falls off or walks into the fog
 	var bd: Dictionary = cfg["bounds"]
@@ -264,6 +275,7 @@ func _build() -> void:
 		var range_end := float((st["zoneRange"] as Dictionary).get(n, st["range"]))
 		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
 		Depot6WallDetails.attach_labels(z, zone_nodes[n], range_end + float(st["margin"]))
+	Depot6GatehouseLight.build(zone_nodes[zone_cache["portiernia"].zone_name], GameData.load_data("depot6/lamps")["gatehouse"])  # the weak warm light in its windows (#693)
 	cells.finish(self)
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:

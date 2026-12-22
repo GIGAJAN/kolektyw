@@ -8,6 +8,8 @@ const GameData := preload("res://scripts/game_data.gd")
 static var _defs: Array = []
 static var _groups: Array = []
 static var _fixed: Array = []
+static var _keys := {}       # action -> keycode, also while the InputMap is muted
+static var _muted := false
 
 static func _load() -> void:
 	if not _defs.is_empty():
@@ -48,15 +50,25 @@ static func _set_key(action: String, keycode: int) -> void:
 	if not InputMap.has_action(action):
 		InputMap.add_action(action)
 	InputMap.action_erase_events(action)
+	_keys[action] = keycode
+	if _muted:
+		return
 	var ev := InputEventKey.new()
 	ev.physical_keycode = keycode as Key
 	InputMap.action_add_event(action, ev)
 
 static func key_of(action: String) -> int:
-	for ev in InputMap.action_get_events(action):
-		if ev is InputEventKey:
-			return int((ev as InputEventKey).physical_keycode)
-	return 0
+	return int(_keys.get(action, 0))
+
+# A pause while the world goes on (friends, #675): no game key does anything, and none stays pressed. The choices are kept.
+static func mute(on: bool) -> void:
+	if on == _muted:
+		return
+	_muted = on
+	for action: String in _keys:
+		_set_key(action, _keys[action])
+		if on:
+			Input.action_release(action)
 
 # The key's name for prompts and the keys sheet ("E", "Shift", "Space").
 static func label(action: String) -> String:

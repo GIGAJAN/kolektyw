@@ -4,12 +4,15 @@
 #  - walking from the foot of the stairs (a flood fill with the player's capsule, 0.25 m grid) reaches every room of the
 #    layout and a spot within arm's reach of every station, with at least "minClearance" of headroom on the way;
 #  - nobody walks out of the building or into the flooded dead end; no pipe hangs lower than the clearance.
+#  - lights: at most MAX_SHADOWS throw shadows (more do not fit in the shadow atlas and every shadow is redrawn each frame:
+#    corridor 129 -> 670 draw calls), only the stove is orange, one bulb flickers: mostly on, never a strobe.
 #   godot --headless --path godot -s res://test/cellar_layout_test.gd
 # Prints "CELLAR_LAYOUT OK ..." (exit 0) or "CELLAR_LAYOUT FAIL: <reason>" (exit 1).
 extends SceneTree
 
 const LAYOUT := "res://data/cellar/layout.json"
 const CELL := 0.25
+const MAX_SHADOWS := 4
 const REACH := 1.7  # metres on the floor plan from where you stand to the station's middle (the game's reach is 2.2 from the eye)
 const NODES := ["Look", "Colliders", "Spawn", "Player", "PlaceDoor01", "MapBoard", "Stove", "StripBench", "Stash", "Bed", "Radio", "Phone", "PoliceRaid", "HeatMeter", "Sounds"]
 const STATIONS := {"Stove": "box_centre", "StripBench": "box_centre", "Stash": "box_centre", "Bed": "bed_centre", "Radio": "radio_pos", "Phone": "phone_centre", "PoliceRaid": "door_pos", "MapBoard": "position"}
@@ -158,6 +161,51 @@ func _physics_process(_delta: float) -> bool:
 		if low < min_clear - 0.001 and not bool(p.get("alongWall", false)):  # alongWall = hugs a wall, off the walk route
 			return _fail("pipe '%s' hangs at %.2f m, below the %.2f clearance" % [p["id"], low, min_clear])
 
+	var bad := _check_lights()
+	if bad != "":
+		return _fail(bad)
+
 	print("CELLAR_LAYOUT OK rooms=%d stations=%d stairs=%d floor_cells=%d (%.0f m2)" % [(_lay["rooms"] as Array).size(), targets.size(), steps, seen.size(), seen.size() * CELL * CELL])
 	quit(0)
 	return true
+
+func _check_lights() -> String:
+	var shadows := 0
+	var bad_bulbs: Array = []
+	for l in _place.get_node("Lights").get_children():
+		shadows += int((l as Light3D).shadow_enabled)
+		if l.has_method("is_on"):
+			bad_bulbs.append(l)
+	if shadows > MAX_SHADOWS:
+		return "%d lights throw shadows, the shadow atlas holds %d without redrawing" % [shadows, MAX_SHADOWS]
+	for l in _lay["lights"]:
+		var c := Color(String(l["color"]))
+		if String(l["id"]) != "stove_fire" and c.s > 0.35:
+			return "light '%s' is as coloured as the stove (%s)" % [l["id"], l["color"]]
+	if bad_bulbs.size() != 1:
+		return "%d flickering bulbs, want 1" % bad_bulbs.size()
+	# Ten minutes of the bad bulb in 1/60 s steps.
+	var lamp := bad_bulbs[0] as OmniLight3D
+	var glass := lamp.get_node_or_null(lamp.get("bulb_path")) as MeshInstance3D
+	if glass == null:
+		return "the flickering light does not find its bulb"
+	var full := lamp.light_energy
+	var lit_glass := glass.material_override
+	var on_steps := 0
+	var drops: Array[float] = []
+	for i in 36000:
+		var was: bool = lamp.call("is_on")
+		lamp.call("_process", 1.0 / 60.0)
+		var now: bool = lamp.call("is_on")
+		on_steps += int(now)
+		if was and not now:
+			drops.append(i / 60.0)
+			if drops.size() > 3 and drops[-1] - drops[-4] < 1.0:
+				return "the bulb drops out more than 3 times in a second"
+		if not is_equal_approx(lamp.light_energy, full if now else 0.0) or (glass.material_override == lit_glass) != now:
+			return "the light and the glass do not go out together"
+	var share := on_steps / 36000.0
+	print("flicker: on %.1f%% of 10 min, %d drop-outs" % [share * 100.0, drops.size()])
+	if share < 0.95 or drops.size() < 20:
+		return "the bulb is on %.1f%% of the time with %d drop-outs in 10 min" % [share * 100.0, drops.size()]
+	return ""

@@ -22,17 +22,23 @@ import { cellarBuffer } from '../src/cellar/sounds.js';
 import { raidBuffer } from '../src/raid/sounds/raidSounds.js';
 import { buyerBuffer } from '../src/market/buyerSounds.js';
 import { orderBuffer } from '../src/market/orderSounds.js';
+import { makeBuffer } from '../src/audio/audio.js';
+import { CELLAR_ROOM_SOUNDS } from './godot-export/cellar_room_sounds.js'; // Godot-only sounds of the rebuilt cellar (#659)
 import { ambienceBuffer } from '../src/raid/sounds/ambience.js'; // raid places (testBuilding): room tone, drip, creak, gust
 
 initAudio(new THREE.PerspectiveCamera()); // makeBuffer() needs the audio context the game makes at start
 // [place, recipe maker, sound name, loops?]  (add a line here for a new sound)
 // Fixed variant i of a raid sound (so every variant is exported once).
 const rv = (i) => (name) => raidBuffer(name, i);
+const roomBuffer = (name) => { const s = CELLAR_ROOM_SOUNDS[name], d = s.make(22050); return makeBuffer(s.seconds, (t, i) => d[i]); };
 const JOBS = [
+  ...Object.entries(CELLAR_ROOM_SOUNDS).map(([name, s]) => ['cellar', roomBuffer, name, s.loop]),
   // common (godot/places/common/sounds): player and UI sounds used in every place; sfx.gd picks a random variant
   ...[0, 1, 2].map((i) => ['common', rv(i), 'pickup', false, 'pickup' + i]),
   ...[0, 1, 2].map((i) => ['common', rv(i), 'stepConcrete', false, 'stepConcrete' + i]),
   ...[0, 1].map((i) => ['common', rv(i), 'doorCreak', false, 'doorCreak' + i]),
+  ...[0, 1].map((i) => ['common', rv(i), 'doorCreakSteel', false, 'doorCreakSteel' + i]),
+  ...[0, 1].map((i) => ['common', rv(i), 'doorShut', false, 'doorShut' + i]), ['common', rv(0), 'doorShutSteel', false],
   ['common', rv(0), 'bagFull', false], ['common', rv(0), 'click', false],
   ['common', buyerBuffer, 'coins', false], ['common', orderBuffer, 'accepted', false],
   ['cellar', cellarBuffer, 'hatch', false], ['cellar', cellarBuffer, 'stoveRoar', true],

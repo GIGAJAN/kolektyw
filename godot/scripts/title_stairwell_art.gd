@@ -6,7 +6,7 @@ extends RefCounted
 
 const DIR := "res://materials/title/"
 const NAMES := ["wall_left", "wall_far", "wall_right", "wall_pit", "wall_side", "beam", "pier", "floor", "ceiling", "door_leaf", "pane",
-	"mail", "mail_side", "mail_in", "board_frame", "cab_door", "cab_side", "keyboard",
+	"mail_side", "mail_in", "board_frame", "cab_door", "cab_side", "keyboard",
 	"cellar", "beam_spot", "stove", "steel", "step_front", "step_top", "step_down", "rag"]
 
 # Letters as strokes on a 4 x 6 grid, y down. Latin and Cyrillic letters that look the same share one entry.
@@ -541,40 +541,6 @@ func _pane() -> Sheet:  # frosted glass with the yard's cold light behind it, 0.
 	s.dirt(Palette.NIGHT_SKY, 0.6, 0.12, 12, 0.5, func(x: float, y: float) -> float: return clampf(1.2 - Vector2(x - 0.45, y - 0.4).length() * 2.0, 0.0, 0.95))
 	s.crack(0.33, 0.08, 0.35, 2.4, Palette.NIGHT_SKY, 0.9)
 	s.grain(0.04)
-	return s
-
-func _mail() -> Sheet:  # fronts of the 2 x 4 mailboxes, 0.88 x 0.56
-	var s := _s(0.88, 0.56, 224.0, 6561)
-	var blue := Palette.GUARD_OLD_CAP_TOP
-	s.base([blue.lerp(Palette.GUARD_OLD_COAT, 0.5), blue, blue.lerp(Palette.PAINT_GREEN_FADED, 0.35)], 0.16)
-	for r in 2:
-		for c in 4:
-			var o := Vector2(c * 0.22, r * 0.28)
-			var tone: Color = [Palette.GUARD_OLD_COAT, Palette.PAINT_GREEN_FADED, Palette.CONCRETE, Palette.GUARD_OLD_CAP_TOP][s.rng.randi() % 4]
-			s.rect(o.x, o.y, 0.22, 0.28, tone, 0.3)  # each repainted by its own tenant
-			s.lip(o.x + 0.002, o.y + 0.002, 0.216, 0.276, Palette.ALUMINIUM_LIGHT, Palette.NEAR_BLACK, 0.8)
-			s.lip(o.x + 0.012, o.y + 0.012, 0.196, 0.256, Palette.ALUMINIUM_LIGHT, Palette.NEAR_BLACK, 0.45, false)
-			# Slot with a lip
-			s.rect(o.x + 0.035, o.y + 0.04, 0.15, 0.024, Palette.NEAR_BLACK)
-			s.rect(o.x + 0.03, o.y + 0.03, 0.16, 0.01, Palette.ALUMINIUM, 0.75)
-			s.rect(o.x + 0.035, o.y + 0.064, 0.15, 0.006, Palette.NEAR_BLACK, 0.5)
-			# Flat number, brushed on
-			s.write(str(r * 4 + c + 1), o.x + 0.09, o.y + 0.1, 0.04, 0.065, 0.0, 0.0065, Palette.TEXT_PAPER, 0.85, 0.0015, 0.35, 0.1)
-			# Peep holes: is there a letter?
-			for k in 3:
-				s.disc(o.x + 0.07 + k * 0.04, o.y + 0.2, 0.0085, Palette.NEAR_BLACK)
-			# Lock with the paint scratched off around it
-			s.scratches(o.x + 0.14, o.y + 0.2, 0.05, 0.05, 12, Palette.ALUMINIUM, 0.6, 0.035)
-			s.disc(o.x + 0.175, o.y + 0.235, 0.012, Palette.BRASS_DARK)
-			s.disc(o.x + 0.175, o.y + 0.235, 0.004, Palette.NEAR_BLACK)
-			s.run(o.x + 0.02 + s.rng.randf() * 0.17, o.y + 0.07, s.rng.randf_range(0.05, 0.18), 0.012, Palette.RUST, 0.7)
-	# Someone burnt letters in box 6 once
-	s.dirt(Palette.FOG_CELLAR, 0.85, 0.06, 41, 0.45, func(x: float, y: float) -> float: return clampf(1.15 - Vector2((x - 0.375) * 3.2, (y - 0.5) * 2.4).length(), 0.0, 1.0))
-	s.peel([Palette.RUST, Palette.RUST_BRIGHT], 0.87, 0.09, 42, 0.0, 9.0,
-		func(x: float, y: float) -> float: return maxf(0.0, y - 0.55) * 0.45 + maxf(0.0, absf(x - 0.5) - 0.38) * 1.0)
-	s.edge_wear(Palette.RUST, 0.8, 0.014, 51)
-	s.dirt(Palette.FOG_CELLAR, 0.4, 0.15, 43, 0.45, func(_x: float, y: float) -> float: return 0.4 + y * 0.45)
-	s.grain(0.06)
 	return s
 
 static func _tin(s: Sheet, a: Color, b: Color) -> Sheet:

@@ -1,0 +1,15 @@
+{
+	"_comment": "Depot 6 tracks from photos (#699): scripts/depot6/depot6_track_mesh.gd + shaders/track_photo.gdshader, pictures from tools/bake_photo_rolling.py. used = tracks where trains still run: their rail heads are worn to dull steel, all others are rusty on top too. shader = the shader's numbers (its comments say what each does).",
+	"used": ["main", "loop", "goods", "goodsLink"],
+	"shader": {
+		"rail_c": 0.76,
+		"oil_share": 0.55,
+		"rust_share": 0.55,
+		"weed_from": 1.15,
+		"weed_share": 0.5,
+		"overgrown": 0.22,
+		"dry_sleepers": 0.35,
+		"joint_m": 12.5,
+		"far_calm": 1.6
+	}
+}

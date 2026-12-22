@@ -5,6 +5,9 @@
     "maxHeight": 720,
     "levels": 32,
     "dither": 0.55,
-    "maxAnisotropy": 8
+    "maxAnisotropy": 8,
+    "places": {
+      "depot6": { "minHeight": 320, "maxHeight": 320, "levels": 20, "dither": 0.8 }
+    }
   }
 }

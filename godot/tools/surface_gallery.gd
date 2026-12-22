@@ -40,12 +40,9 @@ func _shot(key: String, wall: bool) -> Image:
 		var x0 := w * ix / 2.0
 		var x1 := w * (ix + 1) / 2.0
 		if wall:
-			merge.begin_object(Vector3(0, 0, -0.4), Vector3(w, h, 0), 0.37)
 			merge.box(x0, x1, 0.0, h, -0.4, 0.0, key)
 		else:
-			merge.begin_object(Vector3(0, -0.3, 0), Vector3(w, 0, h), 0.37)
 			merge.box(x0, x1, -0.3, 0.0, 0.0, h, key)
-		merge.end_object()
 	merge.build(scene, 0.0, 0.0, false)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
