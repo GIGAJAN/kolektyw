@@ -25,14 +25,15 @@
   "break": { "share": 0.27, "x": [0.4, 1.0], "z": [0.35, 0.8], "rag": 0.07 },
   "rebar": { "share": 0.65, "t": 0.016, "under": 0.02, "bars": [2, 3], "out": [0.18, 0.42], "bend": 0.07 },
   "under": {
-    "_comment": "weights of the ground map under the slabs, seen in the joints and at broken corners: mostly trodden dirt, dark mud patches, grass where the dirt gives way. Other kinds are cleared there (except the track ballast), so the floor still SOUNDS like concrete",
+    "_comment": "weights of the ground map under the slabs, seen in the joints and at broken corners: dark mud, trodden dirt between, grass where the dirt gives way. Other kinds are cleared there (except the track ballast), so the floor still SOUNDS like concrete",
     "dirt": 0.62,
-    "mud": 0.5
+    "mud": 0.64
   },
   "shader": {
     "_comment": "uniforms of yard_slabs.gdshader",
     "base_mix": 0.2,
-    "tone_var": 0.34,
+    "shade": 0.68,
+    "tone_var": 0.4,
     "grain_mean": 0.2,
     "grain_power": 0.75,
     "macro_amount": 0.22,

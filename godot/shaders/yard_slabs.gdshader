@@ -21,6 +21,7 @@ uniform sampler2D photo : source_color, filter_nearest_mipmap, repeat_disable;
 
 uniform float texels_per_m = 40.0;
 uniform float base_mix = 0.2;       // 0 = dark concrete, 1 = light concrete
+uniform float shade = 0.68;          // decades of dirt: the whole slab against its palette colour
 uniform float tone_var = 0.3;       // how much one slab differs from another
 uniform float grain_mean = 0.17;    // mean linear brightness of the photo cut-outs
 uniform float grain_power = 0.75;   // contrast of the photo grain
@@ -85,13 +86,18 @@ float tyres(vec2 p) {
 		float d = abs(abs(p.y - lane.y - off) - wheel_half);
 		g = max(g, along * (1.0 - 0.18 * fi) * smoothstep(wheel_width, wheel_width * 0.25, d));
 	}
-	for (int i = 0; i < 2; i++) {
+	for (int i = 0; i < 4; i++) {  // lorries backing and turning: loose arcs round different points, each worn on a part of its way only
 		float fi = float(i);
-		vec2 q = p - turn.xy - vec2(fi * 1.1, -fi * 0.6);
-		float r = turn.z + fi * 0.5 + (vnoise(normalize(q) * 1.7 + fi * 3.0) - 0.5) * 1.4;
+		vec2 c = turn.xy + turn.z * vec2(cos(fi * 1.9 + 0.6), sin(fi * 1.9 + 0.6)) * (0.35 + 0.25 * fi);
+		vec2 q = p - c;
+		float r = turn.z * (0.75 + 0.3 * fi) + (vnoise(normalize(q) * 1.4 + fi * 3.0) - 0.5) * 1.2;
 		float d = abs(abs(length(q) - r) - wheel_half);
-		g = max(g, 0.9 * smoothstep(wheel_width * 1.2, wheel_width * 0.25, d));
+		float part = smoothstep(0.42, 0.68, vnoise(p * 0.33 + fi * 19.0));
+		float inside = smoothstep(turn.z + 3.6, turn.z + 1.8, length(p - turn.xy));
+		g = max(g, (1.0 - 0.12 * fi) * part * inside * smoothstep(wheel_width * 1.1, wheel_width * 0.25, d));
 	}
+	// the turning place as a whole is dirtier than the rest: a loose stain, never a shape
+	g = max(g, 0.55 * smoothstep(turn.z + 3.0, turn.z, length(p - turn.xy)) * smoothstep(0.4, 0.7, fbm(p * 0.7 + 70.0)));
 	return g;
 }
 
@@ -113,7 +119,7 @@ void fragment() {
 	vec3 col;
 
 	if (UV2.x > 0.5) {  // bare rebar
-		col = mix(c_rust, c_rust_bright, step(0.6, h) * 0.6) * (0.75 + 0.35 * hash12(floor(t * 0.5)));
+		col = mix(c_rust, c_rust_bright, step(0.75, h) * 0.35) * (0.6 + 0.3 * hash12(floor(t * 0.5)));
 	} else {
 		// ---- concrete: slab tone, photo grain, slow blotches
 		float tone = clamp(base_mix + (hash12(vec2(seed * 913.0, 3.0)) - 0.5) * tone_var + 0.12 * (fbm(s * 0.35) - 0.5), 0.0, 1.0);
@@ -127,7 +133,7 @@ void fragment() {
 		float b = photo_lum(t.yx * flip + offs.yx * 1.7 + 0.5, step(0.5, hash12(vec2(seed * 77.0, 7.0))), dx.yx, dy.yx);
 		float lum = fbm(s * 0.9 + seed * 60.0) + 0.06 * (h - 0.5) > 0.5 ? a : b;  // two cut-outs, a ragged border between them
 		float grain = pow(max(lum, 0.01) / grain_mean, grain_power);
-		col = base * clamp(grain, 0.35, 1.5);
+		col = base * shade * clamp(grain, 0.35, 1.5);
 		col *= 1.0 - 0.1 * step(0.9, h) * fine;  // pores
 		float mac = 0.5 * vnoise(s / 7.3 + 1.7) + 0.5 * vnoise(s / 2.9 + 9.1);
 		col *= 1.0 + (mac - 0.5) * 2.0 * macro_amount;
@@ -167,11 +173,11 @@ void fragment() {
 
 		// ---- chipped edges and the broken corner: gravel showing in the mortar
 		float rag = fbm(s * 5.0 + 3.0);
-		float chip = max(step(edge, (rag - 0.5) * 0.34), step(brk, 0.03 + (rag - 0.35) * 0.4));
+		float chip = max(step(edge, (rag - 0.46) * 0.62 + 0.015), step(brk, 0.03 + (rag - 0.35) * 0.4));
 		vec2 cellp = floor(s * 20.0 + (vnoise(s * 9.0) - 0.5));
 		float stone = hash12(cellp + 5.0);
 		vec3 gravel = mix(c_mud * 1.7, c_dark * 0.8, step(0.38, stone));
-		gravel = mix(gravel, c_light * 0.75, step(0.86, stone));
+		gravel = mix(gravel, c_light * 0.42, step(0.86, stone));
 		col = mix(col, gravel, chip * mix(0.6, 1.0, mid));
 		if (brk < 0.3) {  // rust bleeding out of the bare steel
 			col = mix(col, c_rust, 0.55 * step(0.56, fbm(s * vec2(3.0, 6.0) + 40.0)) * step(brk, 0.16 + 0.2 * rag));
@@ -180,16 +186,17 @@ void fragment() {
 		// ---- four lifting pockets near the ends of the full slab, a rusty loop in each
 		vec2 pc = vec2(abs(u.x - 3.0) - 2.52, abs(u.y - 1.5) - 1.08);
 		vec2 q = pc + (vec2(hash12(vec2(seed * 5.0, step(3.0, u.x))), hash12(vec2(seed * 6.0, step(1.5, u.y)))) - 0.5) * 0.06;
-		float pr = hash12(vec2(seed * 300.0, step(3.0, u.x) * 2.0 + step(1.5, u.y)));
+		float pr = 0.25 + 0.75 * hash12(vec2(seed * 300.0, step(3.0, u.x) * 2.0 + step(1.5, u.y)));
 		float bleed = length(q * vec2(1.0, 1.5)) - 0.12 - 0.34 * fbm(s * 3.7 + 13.0) * pr;
-		col = mix(col, c_rust, 0.42 * step(bleed, 0.0) * step(0.3, fbm(s * 8.0)));
-		if (abs(q.x) < 0.14 && abs(q.y) < 0.085) {
-			col = pr > 0.75 ? mix(c_mud, c_dirt, 0.45 * step(0.5, h)) : c_tar * 0.55;  // some are packed with earth
+		col = mix(col, c_rust, 0.34 * step(bleed, 0.0) * step(0.3, fbm(s * 8.0)));
+		vec2 pk = abs(q) + (vnoise(s * 14.0 + 3.0) - 0.5) * 0.035;  // a mould-made hole, but its rim has crumbled
+		if (pk.x < 0.14 && pk.y < 0.085) {
+			col = pr > 0.6 ? mix(c_mud, c_dirt, 0.4 + 0.25 * step(0.55, vnoise(s * 16.0))) * (0.62 + 0.1 * h) : c_tar * 0.55;  // some are packed with earth
 			float loop = abs(length(vec2(q.x, max(abs(q.y) - 0.02, 0.0) * 1.3)) - 0.075);
-			if (pr <= 0.75 && loop < 0.02) {
-				col = mix(c_rust, c_rust_bright, 0.6 * step(q.y, 0.0));
+			if (pr <= 0.6 && loop < 0.02) {
+				col = mix(c_rust * 0.7, c_rust, step(q.y, 0.0));
 			}
-		} else if (abs(q.x) < 0.165 && abs(q.y) < 0.11) {
+		} else if (pk.x < 0.165 && pk.y < 0.11) {
 			col *= 0.72;  // worn rim
 		}
 
@@ -209,14 +216,14 @@ void fragment() {
 		float quiet = 1.0 - 0.75 * clamp(smoothstep(4.2, 2.2, abs(s.y - lane.y)), 0.0, 1.0);
 		float reach = min(edge, brk);
 		float wide = fbm(s * 0.45 + 33.0);  // where the yard is overgrown, over tens of metres
-		float earth = (0.04 + 0.34 * smoothstep(0.35, 0.75, wide)) * (0.3 + 1.4 * fbm(s * 2.3 + 17.0)) - reach;
-		col = mix(col, mix(c_mud, c_dirt, 0.35 + 0.4 * step(0.5, fbm(s * 4.0))) * (0.85 + 0.25 * h), earth_amount * step(0.0, earth));
+		float earth = (0.07 + 0.4 * smoothstep(0.35, 0.75, wide)) * (0.3 + 1.4 * fbm(s * 2.3 + 17.0)) - reach;
+		col = mix(col, mix(c_mud, c_dirt, 0.35 + 0.4 * step(0.5, fbm(s * 4.0))) * (0.65 + 0.2 * h), earth_amount * step(0.0, earth));
 		col = mix(col, c_mud * 0.55, crack * 0.9);
 		float moss = moss_amount * quiet * (0.35 + 1.1 * smoothstep(0.38, 0.7, wide)) * fbm(s * 3.1 + 51.0) - 0.75 * min(reach, cr * 1.6);
 		if (moss > 0.12) {
 			float tuft = hash12(floor(t * 0.5) + 9.0);
-			vec3 mc = mix(c_moss * 0.62, c_moss * 0.95, step(0.45, tuft));
-			mc = mix(mc, c_moss_light * 0.8, step(0.9, tuft));
+			vec3 mc = mix(mix(c_mud, c_moss, 0.4) * 0.8, c_moss * 0.62, step(0.45, tuft));
+			mc = mix(mc, c_moss_light * 0.55, step(0.93, tuft));
 			col = mix(col, mc, step(0.16, moss + 0.1 * (h - 0.5)) * mix(0.75, 0.95, mid));
 		}
 		if (side) {
