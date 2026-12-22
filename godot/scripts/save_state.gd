@@ -236,13 +236,27 @@ func remove_dropped(place_id: String, uid: String) -> void:
 			list.remove_at(i)
 			return
 
+# Everything taken comes back on a new game day (#909), so a place's list carries the day it was made ("day:3").
+# The mark lives inside the list, not in a key of its own, so a joint raid shares it exactly as it shares the picks.
 func is_picked(place_id: String, spot_id: String) -> bool:
+	_expire_picked(place_id)
 	return spot_id in (state["picked"] as Dictionary).get(place_id, [])
 
-func mark_picked(place_id: String, spot_id: String) -> void:
+# A list from an earlier day (or from before the mark) is dropped. Older only: a guest's day can lag behind the host's.
+func _expire_picked(place_id: String) -> void:
 	var picked: Dictionary = state["picked"]
 	if not picked.has(place_id):
-		picked[place_id] = []
+		return
+	for id: String in picked[place_id]:
+		if id.begins_with("day:") and int(id.trim_prefix("day:")) >= int(state["day"]):
+			return
+	picked.erase(place_id)
+
+func mark_picked(place_id: String, spot_id: String) -> void:
+	_expire_picked(place_id)
+	var picked: Dictionary = state["picked"]
+	if not picked.has(place_id):
+		picked[place_id] = ["day:%d" % int(state["day"])]
 	if not spot_id in picked[place_id]:
 		picked[place_id].append(spot_id)
 
