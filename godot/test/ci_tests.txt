@@ -65,6 +65,7 @@ res://test/news_test.gd | NEWS OK | all
 res://test/heat_test.gd | HEAT OK | all
 res://test/elevator_test.gd | ELEVATOR OK | all
 res://test/raid_test.gd | RAID OK | all
+res://test/raid_watch_test.gd --fixed-fps 60 | RAID WATCH OK | all
 res://test/cuffed_state_test.gd | CUFFED OK | all
 res://test/cuffs_rub_test.gd | CUFFS RUB OK | all
 res://test/market_test.gd | MARKET OK | all

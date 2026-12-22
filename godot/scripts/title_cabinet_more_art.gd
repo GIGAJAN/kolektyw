@@ -23,11 +23,11 @@ const RUN := 0.093   # the clamp on the bar goes this far up and down from the m
 const PAPER := Vector2(0.474, 0.676)
 const MARGIN := 0.0095
 const FIRST := 0.0455
-const ROW := 0.022
+const ROW := 0.021
 const TYPE := 0.0305
 const GROUP_GAP := 0.003
-const GROUPS := [9, 8, 2]   # lines under each heading of data/controls.json; the rules are printed for these
-const LINES := {"title": Rect2(0.0095, 0.01, 0.27, 0.0305), "stamp": Rect2(0.294, 0.0085, 0.168, 0.066), "remark": Rect2(0.0095, 0.5455, 0.455, 0.1215)}
+const GROUPS := [9, 9, 2]   # lines under each heading of data/controls.json; the rules are printed for these
+const LINES := {"title": Rect2(0.0095, 0.01, 0.27, 0.0305), "stamp": Rect2(0.294, 0.007, 0.168, 0.0635), "remark": Rect2(0.0095, 0.5455, 0.455, 0.1215)}
 
 static func paint(name: String) -> Image:
 	return (load("res://scripts/title_cabinet_more_art.gd").new().call("_" + name) as Sheet).image()
