@@ -98,7 +98,7 @@ static func build(cells: Depot6Cells, tracks: Array, lv: Dictionary, lh: Diction
 				zone.merge.prop_pt = Vector2(INF, INF)
 				count += 1
 		if hall.has("mercury"):
-			var recs := Depot6HallLamps.build(zone, hall, data["mercury"], fl)
+			var recs := Depot6HallLamps.build(zone, hall, data["mercury"], fl, String(id))
 			res["lamps"][id] = recs
 			count += recs.size()
 		for c in hall.get("cranes", []):
