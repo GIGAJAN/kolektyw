@@ -6,6 +6,7 @@ extends RefCounted
 const PaletteScript := preload("res://scripts/palette.gd")
 const HudPixel := preload("res://scripts/hud_pixel.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const NightGate := preload("res://scripts/night_gate.gd")
 
 static func minutes_for(place: Dictionary) -> int:
 	var d := GameData.load_data("travel_places")
@@ -33,7 +34,10 @@ static func go(owner: Node, place: Dictionary, fade_seconds := 0.3, card_seconds
 	tween.tween_callback(func() -> void:
 		var wc := owner.get_node_or_null("/root/WorldClock")
 		if wc != null:
-			wc.add_minutes(minutes_for(place))  # the trip takes time (may cross midnight: new day, new prices)
+			# A night place visited too early: wait for dusk first (#816). Plain passing time, no rest.
+			var gs := owner.get_node_or_null("/root/GameState")
+			var wait := NightGate.wait_minutes(String(place["id"]), NightGate.abs_now(gs), minutes_for(place)) if gs != null else 0.0
+			wc.add_minutes(wait + minutes_for(place))  # may cross midnight: new day, new prices
 		var places := owner.get_node_or_null("/root/Places")
 		if places != null:
 			places.arrived(String(place["scene"]))  # before the swap: the new scene's _ready may read it
