@@ -31,6 +31,24 @@
   "ITEMS": {
     "bandage": { "effect": "heal", "heal": 20, "useSeconds": 4.0, "priceRub": 15, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Nic ci nie jest", "done": { "legs": "Zabandażowałeś nogę", "arms": "Zabandażowałeś rękę" } }
   },
+  "KNOCKOUT": {
+    "_comment": "Both zones at 0 (#765, knockout.gd, raid_run.gd knocked_out): you go home. wake: the HP you come back with (a sleep mends the rest). bagWeightShare: the heaviest pieces stay behind until this share of the bag's weight is gone. wakeHour: you wake at this hour, but never sooner than minMinutes. In a joint raid the clock is not moved (the others are still in it). sinkToM: how high above the floor the eyes end up; rollDeg: how far the head tips over (off with the camera tilt setting).",
+    "wake": { "legs": 15, "arms": 10 },
+    "bagWeightShare": 0.5,
+    "wakeHour": 7,
+    "minMinutes": 240,
+    "sinkToM": 0.3,
+    "rollDeg": 22,
+    "sinkSeconds": 1.4,
+    "lineSeconds": 1.8,
+    "line": "Nie dasz rady iść dalej.",
+    "woke": "Obudziłeś się w piwnicy o %s · %s",
+    "wokeShared": "Ocknąłeś się w piwnicy.",
+    "lost": "Zostało po drodze: %s",
+    "kept": "Torba cała.",
+    "pixelEvery": 500,
+    "bottom": 0.45
+  },
   "CAPTION": {
     "seconds": 3.5,
     "pixelEvery": 500,
