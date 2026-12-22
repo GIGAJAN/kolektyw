@@ -1,14 +1,15 @@
 # The bag (Tab; Tab or Esc closes it): you look down into your own open sack with the real things in it (#678).
 # This file holds what the bag DOES: opening, choosing, throwing a piece onto the floor in front of you. What you see is
 # bag_sack_view.gd (camera, torch, captions), bag_sack_set.gd (the sack), bag_sack_pile.gd (how things lie), bag_sack_items.gd
-# (the things). The WEIGHT (GameState.bag_capacity) is the one limit. While open the game is paused and the interact prompt
-# is hidden. Added by player.gd next to the BagHud; the player is our parent.
+# (the things). The WEIGHT (GameState.bag_capacity) is the one limit. While open the game is paused (with a room open it goes on and
+# only our player stands still, #910) and the interact prompt is hidden. Added by player.gd next to the BagHud; the player is our parent.
 extends CanvasLayer
 
 const GameData := preload("res://scripts/game_data.gd")
 const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
 const SackView := preload("res://scripts/bag_sack_view.gd")
 const ScrapCart := preload("res://scripts/scrap_cart.gd")
+const ControlsScript := preload("res://scripts/controls.gd")
 
 const DROP_DISTANCE := 1.0  # metres in front of the player
 const POLISH := {"copper": "miedź", "steel": "stal", "aluminium": "aluminium", "lead": "ołów", "plastic": "plastik", "rust": "rdza"}
@@ -18,6 +19,8 @@ var selected := -1  # index in the bag (pickup order), -1 = nothing
 var _gs: Node
 var _view: SackView
 var _was_hud_visible := true
+var _world_on := false   # this opening did not pause: friends are in the room (#910)
+var _deaf: Array = []    # [node, input, unhandled, unhandled key] switched off while open, for close() to put back
 
 func _ready() -> void:
 	layer = 40  # above the HUDs, under the menu (50)
@@ -29,7 +32,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if is_open:
 		var esc := event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).physical_keycode == KEY_ESCAPE
-		if esc or event.is_action_pressed("inventory"):
+		# The key itself as well: with the game keys muted (the world goes on) the action no longer matches.
+		var bag_key := event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).physical_keycode == ControlsScript.key_of("inventory")
+		if esc or bag_key or event.is_action_pressed("inventory"):
 			close()
 			get_viewport().set_input_as_handled()  # Esc must not also open the pause menu
 		elif _is_throw_out(event):
@@ -52,7 +57,12 @@ func open() -> void:
 		return
 	is_open = true
 	selected = -1
-	get_tree().paused = true
+	var net := get_node_or_null("/root/Net")
+	_world_on = net != null and net.online   # the same check as the Esc menu (menu.gd _room_open)
+	if _world_on:
+		_hold_player()
+	else:
+		get_tree().paused = true
 	var hud := _hud()
 	if hud != null:
 		_was_hud_visible = hud.visible
@@ -75,9 +85,56 @@ func close() -> void:
 	var hud := _hud()
 	if hud != null:
 		hud.visible = _was_hud_visible
-	get_tree().paused = false
+	if _world_on:
+		_let_player_go()
+	else:
+		get_tree().paused = false
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+# ---- the world goes on (#910) ----
+
+# As the Esc menu does (menu.gd _hold_player): no game key does anything, and whatever else listens in this place is deaf.
+func _hold_player() -> void:
+	ControlsScript.mute(true)
+	var place: Node = self
+	while place.get_parent() != null and place.get_parent() != get_tree().root:
+		place = place.get_parent()
+	for n: Node in [place] + place.find_children("*", "", true, false):
+		if n == self or is_ancestor_of(n):
+			continue
+		if n.is_processing_input() or n.is_processing_unhandled_input() or n.is_processing_unhandled_key_input():
+			_deaf.append([n, n.is_processing_input(), n.is_processing_unhandled_input(), n.is_processing_unhandled_key_input()])
+			n.set_process_input(false)
+			n.set_process_unhandled_input(false)
+			n.set_process_unhandled_key_input(false)
+
+func _let_player_go() -> void:
+	ControlsScript.mute(false)
+	for d: Array in _deaf:
+		if is_instance_valid(d[0]):
+			d[0].set_process_input(d[1])
+			d[0].set_process_unhandled_input(d[2])
+			d[0].set_process_unhandled_key_input(d[3])
+	_deaf = []
+
+# Unpaused, things happen to you with the bag open: a guard takes hold, the raid ends, you pass out. The bag shuts, and
+# the locks the cuffing and the waiting screen put on your input stay on.
+func _process(_delta: float) -> void:
+	var player := get_parent()
+	if not is_open or not _world_on or player == null:
+		return
+	var cuffs: Variant = player.get("cuffs")
+	var net := get_node_or_null("/root/Net")
+	var locked: bool = (cuffs != null and bool(cuffs.grabbed)) or (net != null and net.raid != null and bool(net.raid.waiting))
+	if locked or not player.can_process():
+		close()
+		if locked:
+			player.set_process_input(false)
+
+func _exit_tree() -> void:
+	if is_open and _world_on:
+		ControlsScript.mute(false)   # the place changed under an open bag: the keys must work again
 
 # Right click or Delete throws any thing out; click / Enter does too, except for medicine, which they use (#771).
 func _is_throw_out(event: InputEvent) -> bool:

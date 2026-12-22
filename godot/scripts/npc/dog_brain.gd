@@ -715,7 +715,9 @@ func _move(dt: float) -> void:
 	if dist > 0.001 and dt > 0.0:
 		moved = to / dist * step
 	global_position = _on_the_lead(Vector3(here.x + moved.x, lerpf(here.y, gpos.y, minf(1.0, 12.0 * dt)), here.z + moved.z), gpos)   # the lead is a hard limit
-	speed_now = lerpf(speed_now, step / dt if dt > 0.0 else 0.0, minf(1.0, 10.0 * dt))
+	# The legs follow what the body really did: a running guard's lead drags it much faster than its own heel step.
+	var went := Vector2(global_position.x - here.x, global_position.z - here.z).length()
+	speed_now = lerpf(speed_now, went / dt if dt > 0.0 else 0.0, minf(1.0, 10.0 * dt))
 	# which way it looks: at what it smells; else the way it walks; else the way he looks
 	var yaw := guard.rotation.y
 	if (state == "alert" or state == "bark") and _has_target:
@@ -803,7 +805,7 @@ func _animate() -> void:
 				m = "run" if speed_now > float(GameData.load_data("dog")["MODEL"]["runSpeed"]) else "walk"
 	model.play(m)
 	model.speed_scale = clampf(speed_now / float(cfg["walkSpeed"]), 0.6, 2.0) if m == "walk" else 1.0
-	if state == "loose" and m == "run":
+	if m == "run":
 		model.speed_scale = clampf(speed_now / float(cfg["catchUpSpeed"]), 0.8, 1.6)   # legs keep up with the ground
 
 # The lead: a thin dark strap from the belt ring to the collar, drawn every frame (also on a client).

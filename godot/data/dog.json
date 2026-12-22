@@ -25,8 +25,8 @@
     "_sausageRange": "metres from where a sausage lands within which the nearest dog goes for it",
     "sausageSpeed": 3.4,
     "_sausageSpeed": "m/s it runs to the sausage (off the lead for this)",
-    "returnSpeed": 3.5,
-    "_returnSpeed": "m/s it trots back to its guard (quicker than a running guard, so it gets there)",
+    "returnSpeed": 6.0,
+    "_returnSpeed": "m/s it trots back to its guard (quicker than a running guard, 5.4 at most, so it gets there; slower than its own flat-out 6.6)",
     "bite": {
       "_comment": "THE BITE (#770): the loose dog that reaches you (loose.stopDistance) bites a leg, holds on and slows you, and bites again while you stay within reach (1.7 m).",
       "legHp": 10,
@@ -59,7 +59,7 @@
     "loose": {
       "_comment": "LET OFF THE LEAD (#769): after a few seconds of chase with you in sight (guard_brain.json releaseDogAfter) the dog runs after you, barking. It follows by sight, then your scent trail for a few seconds, then goes to where it last had you. It cannot open a door, climb a ladder or a ledge.",
       "runSpeed": 6.6,
-      "_runSpeed": "m/s flat out. The player walks 4.0 and runs 6.5 (player.json): it closes 2.6 m/s on a walker (15 m in 6 s) and 0.1 on a sprinter (on a straight practically never caught). At the older 3.0 / 5.5 it was 3.6 and 1.1. The guard runs 2.25-3.05",
+      "_runSpeed": "m/s flat out. The player walks 4.0 and runs 6.5 (player.json): it closes 2.6 m/s on a walker (15 m in 6 s) and 0.1 on a sprinter (on a straight practically never caught). At the older 3.0 / 5.5 it was 3.6 and 1.1. The guard runs 4.6-5.4",
       "accel": 14,
       "_accel": "m/s per second: flat out in half a second",
       "sightRange": 25,

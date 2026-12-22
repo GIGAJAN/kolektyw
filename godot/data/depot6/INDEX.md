@@ -151,7 +151,7 @@ _comment@1 "Depot 6 stage 6…" · seed@2 "garages-b1" · leaf@3 D3 · car@4 D5 
 _comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · path@7 D3 · areaSpill@8 D4 · door@9 D6 · apron@10 D10
 coal@11 D7 · oil@12 D9 · puddle@13 D9 · fenceGate@14 D2 · shader@15 D25
 
-## guards.json (71 lines)
+## guards.json (73 lines)
 _comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 2 · night@4 true · _night@5 "true = torch on…" · tuning@6 D18 · guards@26 L2
 
 ## halls/halaLok/buildings.json (42 lines)
@@ -162,18 +162,18 @@ ITEMS@1 L1
 ## halls/halaLok/interiors.json (629 lines)
 halls@1 D1
 
-## halls/halaLok/levels.json (115 lines)
-ELEVATED@1 L3 · LADDERS@59 L1 · STAIRS_UP@74 L3
+## halls/halaLok/levels.json (116 lines)
+ELEVATED@1 L3 · LADDERS@60 L1 · STAIRS_UP@75 L3
 ### ELEVATED (3)
 - galLok · L4 · galeria brygadzisty · x -88…-49 · z 70…75 · h 4 · in halaLok
-- pomLok · L38 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
-- suwLok · L49 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
+- pomLok · L39 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
+- suwLok · L50 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
 ### LADDERS (1)
-- drLok · L62 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
+- drLok · L63 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
 ### STAIRS_UP (3)
-- stGalE · L102 · x -49…-44 · z 73.5…75 · to 4 · in warsztaty
-- stGalW · L89 · x -87.8…-86.2 · z 65…70 · to 4 · in halaLok
-- stLok · L77 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
+- stGalE · L103 · x -49…-44 · z 73.5…75 · to 4 · in warsztaty
+- stGalW · L90 · x -87.8…-86.2 · z 65…70 · to 4 · in halaLok
+- stLok · L78 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
 
 ## halls/halaLok/loot.json (70 lines)
 depot@1 L6
@@ -281,11 +281,11 @@ ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
 ## halls/warsztaty/loot.json (163 lines)
 depot@1 L17
 
-## interiors.json (626 lines)
-_comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D8 · halls@193 D5 · _parts@618 L5
+## interiors.json (606 lines)
+_comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D21 · mercury@129 D8 · halls@173 D5 · _parts@598 L5
 ### halls (2)
-- odlewnia · L198 · x -46…-22 · z 109…140
-- sprez · L474 · x -54…-48 · z 112…118
+- odlewnia · L178 · x -46…-22 · z 109…140
+- sprez · L454 · x -54…-48 · z 112…118
 
 ## lamps.json (52 lines)
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · platform@6 D5 · gatehouse@19 D13 · moon@28 D9 · lamps@34 L15
@@ -390,18 +390,18 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (330 lines)
+## shells.json (329 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
 wallColor@32 D16 · wallColorDefault@38 "brick" · roofColor@39 D3 · roofColorDefault@40 "tar" · roof@42 D6 · roofGroups@46 L1 · foundry@52 D17
 roofFlatT@77 0.3 · roofWalk@78 L1 · roofKerb@79 D5 · _roofWalkComment@84 "#607: flat roof…" · saw@85 D14 · gableRise@86 3 · noPilasters@88 L2
-wear@89 D11 · pilaster@90 D5 · skins@91 D2 · facade@100 D42 · steelWindow@112 D42 · wallDetails@126 D7 · door@138 D5 · garageDoor@139 D4
-extraDoors@140 D6 · doorOverride@148 D0 · _windowsComment@149 "Real see-throug…" · windows@150 D3 · _windowRowsComment@155 "Hand-placed win…"
-windowRows@156 D1 · patchColor@162 D2 · patchKinds@163 L2 · patchH@164 0.1 · dockH@166 1.2 · bund@167 D3 · tankVH@168 10 · tankHR@169 1.5
-chimneyH@170 L2 · wiata@171 D5 · containerH@172 2.6 · dystrH@173 1.8 · trafo@174 D5 · skip@176 L6 · props@177 L8 · wallKinds@178 L4 · oldModels@179 D9
-zones@191 D8 · cells@202 D5 · cellFloor@206 D5 · _hallFloorComment@207 "Hall floors by …" · hallFloor@208 D3 · _cellsComment@213 "hale = one cell…"
-openWalls@214 L3 · _openWallsComment@219 "Shared walls re…" · columns@220 D6 · openRange@221 12 · cellCheckSeconds@222 0.3 · floorH@223 0.1
-_floorHComment@224 "The JS floor wa…" · streaming@226 D9 · ground@238 D5 · fence@246 D23 · tracks@254 D22 · table@270 D12 · levels@281 D10
-bounds@291 D3 · nav@292 D12 · graveyardGrowth@298 D9 · oldParts@316 D4
+wear@89 D11 · pilaster@90 D5 · skins@91 D2 · facade@100 D42 · steelWindow@112 D41 · wallDetails@125 D7 · door@137 D5 · garageDoor@138 D4
+extraDoors@139 D6 · doorOverride@147 D0 · _windowsComment@148 "Real see-throug…" · windows@149 D3 · _windowRowsComment@154 "Hand-placed win…"
+windowRows@155 D1 · patchColor@161 D2 · patchKinds@162 L2 · patchH@163 0.1 · dockH@165 1.2 · bund@166 D3 · tankVH@167 10 · tankHR@168 1.5
+chimneyH@169 L2 · wiata@170 D5 · containerH@171 2.6 · dystrH@172 1.8 · trafo@173 D5 · skip@175 L6 · props@176 L8 · wallKinds@177 L4 · oldModels@178 D9
+zones@190 D8 · cells@201 D5 · cellFloor@205 D5 · _hallFloorComment@206 "Hall floors by …" · hallFloor@207 D3 · _cellsComment@212 "hale = one cell…"
+openWalls@213 L3 · _openWallsComment@218 "Shared walls re…" · columns@219 D6 · openRange@220 12 · cellCheckSeconds@221 0.3 · floorH@222 0.1
+_floorHComment@223 "The JS floor wa…" · streaming@225 D9 · ground@237 D5 · fence@245 D23 · tracks@253 D22 · table@269 D12 · levels@280 D10
+bounds@290 D3 · nav@291 D12 · graveyardGrowth@297 D9 · oldParts@315 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8
@@ -443,15 +443,15 @@ _comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · t
 - chimney · L67 · x 335 · z -34
 - waterTower · L68 · x -14 · z 262
 
-## tile_allowlist.json (18 lines)
-_comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D12
+## tile_allowlist.json (15 lines)
+_comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D9
 
 ## tracks.json (14974 lines)
 DERAILER@1 D3 · MAP@6 D5 · RAIL@13 D8 · SIDING_INFO@23 D2 · TABLE@27 D5 · TRACKS@34 L20 · TURNOUTS@10272 L5 · east@10300 112 · game@10301 D3
 siding@13879 L181 · sidingAtFence@14967 D4
 ### TRACKS (20)
 - goods · L1470 · x -3.1…112 · z 9.6 · 78 pts -3.1,9.6→112,9.6
-- goodsLink · L1329 · x -40…-3.7 · z 4.8…9.6 · 27 pts -40,4.8→-3.7,9.6
+- goodsLink · L1329 · x -40…-3.1 · z 4.8…9.6 · 27 pts -40,4.8→-3.1,9.6
 - loop · L798 · x -80…70 · z 0…4.8 · 105 pts -80,0→70,0
 - main · L37 · x -112…112 · z 0 · 151 pts -112,0→112,0
 - old1 · L1866 · x 38…112 · z 98 · 51 pts 38,98→112,98
@@ -483,7 +483,7 @@ siding@13879 L181 · sidingAtFence@14967 D4
 - Z3b · L13861 · x -3.7 · z 9.6
 - Z4 · L13869 · x -87 · z 69.6 · in halaLok
 - goods · L11735 · x -27…112 · z 9.6 · 94 pts -27,9.6→112,9.6
-- goodsLink · L11595 · x -40…-3.7 · z 4.8…9.6 · 27 pts -40,4.8→-3.7,9.6
+- goodsLink · L11595 · x -40…-3.1 · z 4.8…9.6 · 27 pts -40,4.8→-3.1,9.6
 - hall1 · L12535 · x -90.5…-87 · z 69.6…152 · 57 pts -87,69.6→-90.5,152
 - hall2 · L12826 · x -87…-83.5 · z 69.6…152 · 57 pts -87,69.6→-83.5,152
 - loop · L11065 · x -80…70 · z 0…4.8 · 105 pts -80,0→70,0

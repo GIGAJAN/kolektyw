@@ -149,7 +149,7 @@ static func _yard(zone: Depot6Zone, y: Dictionary, ctx: Dictionary) -> void:
 		var z := float(s["z"])
 		if not _try(ctx, "skip", Rect2(x - l / 2.0, z - d / 2.0, l, d)):
 			continue
-		zone.merge.box(x - l / 2.0, x + l / 2.0, 0.12, h, z - d / 2.0, z + d / 2.0, "RUST")
+		zone.merge.box(x - l / 2.0, x + l / 2.0, 0.12, h, z - d / 2.0, z + d / 2.0, "prop:container")
 		zone.merge.box(x - l / 2.0 - 0.05, x + l / 2.0 + 0.05, h - 0.08, h, z - d / 2.0 - 0.05, z + d / 2.0 + 0.05, "STEEL_DARK")
 		zone.merge.box(x - l / 2.0 + 0.1, x + l / 2.0 - 0.1, h - 0.3, h + 0.15, z - d / 2.0 + 0.2, z + d / 2.0 - 0.2, "STEEL_DARK")  # scrap showing over the rim
 		zone.merge.box(x - l / 2.0 + 0.1, x - l / 2.0 + 0.3, 0.0, 0.12, z - d / 2.0, z + d / 2.0, "STEEL_DARK")  # runners

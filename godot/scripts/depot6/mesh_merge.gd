@@ -139,6 +139,10 @@ static func _wear(colour: String) -> StandardMaterial3D:
 	m.albedo_color = Color(lin.r * lift.x, lin.g * lift.y, lin.b * lift.z).linear_to_srgb()
 	return m
 
+# What a palette name wears here: the remap of the prop being built, else the depot's photo metal (obj_sheets.json "depot", #896).
+func _worn(colour: String) -> Variant:
+	return remap[colour] if remap.has(colour) else Depot6PropPhoto.depot().get(colour, colour)
+
 func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 	var rm: Variant = remap.get(colour, colour.trim_suffix("@duct"))
 	var vl: Variant = _d6().get("variants", {}).get(colour) if not remap.has(colour) else null
@@ -225,6 +229,10 @@ func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3, uvp := 
 
 # One flat-shaded triangle with its own outward normal (fence pyramids). Winding is fixed by _tri.
 func tri(p: Vector3, q: Vector3, r: Vector3, n: Vector3, colour: String) -> void:
+	var part := _part_of(colour)
+	if part >= 0:
+		_flat_uv([p, q, r], n, part)
+		return
 	var b := _bucket(colour, (p.x + q.x + r.x) / 3.0, (p.z + q.z + r.z) / 3.0)
 	_piece_top = maxf(p.y, maxf(q.y, r.y))
 	_grow(b, Vector3(minf(p.x, minf(q.x, r.x)), minf(p.y, minf(q.y, r.y)), minf(p.z, minf(q.z, r.z))), Vector3(maxf(p.x, maxf(q.x, r.x)), maxf(p.y, maxf(q.y, r.y)), maxf(p.z, maxf(q.z, r.z))))
@@ -232,6 +240,10 @@ func tri(p: Vector3, q: Vector3, r: Vector3, n: Vector3, colour: String) -> void
 
 # One flat rectangle, corners in order (wall skins, #691). All of it goes into one chunk.
 func quad(p: Vector3, q: Vector3, r: Vector3, s: Vector3, n: Vector3, colour: String) -> void:
+	var part := _part_of(colour)
+	if part >= 0:
+		_flat_uv([p, q, r, s], n, part)
+		return
 	var c := (p + r) * 0.5
 	var b := _bucket(colour, c.x, c.z)
 	var lo := p.min(q).min(r).min(s)
@@ -240,6 +252,26 @@ func quad(p: Vector3, q: Vector3, r: Vector3, s: Vector3, n: Vector3, colour: St
 	_grow(b, lo, hi)
 	_tri(b, p, q, r, n)
 	_tri(b, p, r, s, n)
+
+# tri() and quad() of a photo part: the flat piece is its own face, measured in its own plane like the faces of prism_uv().
+func _flat_uv(pts: Array[Vector3], n: Vector3, part: int) -> void:
+	var right := Vector3.RIGHT if absf(n.y) > 0.99 else Vector3(n.z, 0, -n.x).normalized()
+	var up := n.cross(right).normalized()
+	var lo := pts[0]
+	var hi := pts[0]
+	var box := Rect2(pts[0].dot(right), pts[0].dot(up), 0.0, 0.0)
+	for p in pts:
+		lo = lo.min(p)
+		hi = hi.max(p)
+		box = box.expand(Vector2(p.dot(right), p.dot(up)))
+	var c := (lo + hi) * 0.5
+	var b := _bucket(Depot6PropPhoto.OBJ, c.x, c.z)
+	_grow(b, lo, hi)
+	b["at"] = c
+	_piece(b, part, box.size.x, box.size.y, lo.y)
+	var uv := pts.map(func(p: Vector3) -> Vector2: return (Vector2(p.dot(right), p.dot(up)) - box.position).clamp(Vector2.ZERO, box.size))
+	for i in range(1, pts.size() - 1):
+		_tri(b, pts[0], pts[i], pts[i + 1], n, uv[0], uv[i], uv[i + 1])
 
 func _grow(b: Dictionary, lo: Vector3, hi: Vector3) -> void:
 	var l: Vector3 = b["lo"]
@@ -297,15 +329,22 @@ func prism(pts: PackedVector2Array, y0: float, y1: float, colour: String) -> voi
 
 # A colour that is (or is remapped to) "prop:<part>" wears the photo look of the hall props: number of the part, else -1.
 func _part_of(colour: String) -> int:
-	var c: Variant = remap.get(colour, colour)
+	var c: Variant = _worn(colour)
 	return Depot6PropPhoto.part(String(c).trim_prefix("prop:")) if c is String and String(c).begins_with("prop:") else -1
 
-# What the next faces of a piece are, for shaders/prop_photo.gdshader.
-func _piece(b: Dictionary, part: int, w: float, h: float, y0: float) -> void:
+# What the next faces of a piece are, for shaders/prop_photo.gdshader. drum: the face runs round a cylinder (one face, not facets).
+func _piece(b: Dictionary, part: int, w: float, h: float, y0: float, drum := false) -> void:
 	var c := ((b["at"] as Vector3) * 20.0).round()
 	var own := fposmod(sin(c.x * 12.9898 + c.y * 37.719 + c.z * 78.233) * 43758.5453, 1.0)
 	_prop_face = Vector3(part, w, h)
-	_prop_foot = Vector3(prop_seed if prop_seed >= 0.0 else own, y0 - prop_floor if prop_floor != INF else 9.0, Depot6PropPhoto.family(part, prop_family))
+	var family := Depot6PropPhoto.family(part, prop_family)
+	var foot := y0 - prop_floor if prop_floor != INF else 9.0
+	if Depot6PropPhoto.is_depot(part):  # no prop, so nobody says where its floor is: rust climbs from the ground of the yard
+		if prop_floor == INF and y0 > -0.05:
+			foot = y0
+		if drum:
+			family = -2.0
+	_prop_foot = Vector3(prop_seed if prop_seed >= 0.0 else own, foot, family)
 
 # prism() of a photo prop (#499, #648). sides: one part number per footprint edge (or one for all); top: part of the top (and
 # bottom) face, measured along `along`. wrap: cylinders, the face runs once round the drum.
@@ -346,7 +385,7 @@ func prism_uv(pts: PackedVector2Array, y0: float, y1: float, sides: Array, top: 
 			tq = 0.0
 		var w := round_m if wrap else e.length()
 		var h := y1 - y0
-		_piece(b, int(sides[0] if sides.size() == 1 else sides[i]), w, h, y0)
+		_piece(b, int(sides[0] if sides.size() == 1 else sides[i]), w, h, y0, wrap)
 		var a0 := Vector3(p.x, y0, p.y)
 		var a1 := Vector3(q.x, y0, q.y)
 		var a2 := Vector3(q.x, y1, q.y)
@@ -415,7 +454,7 @@ func extrude_uv(profile: PackedVector2Array, axis: String, a0: float, a1: float,
 	for i in n:
 		round_m += pts[i].distance_to(pts[(i + 1) % n])
 	var wide := a1 - a0
-	_piece(b, tread, round_m, wide, lo.y)
+	_piece(b, tread, round_m, wide, lo.y, n > 5)
 	for i in n:
 		var p := pts[i]
 		var q := pts[(i + 1) % n]

@@ -16,7 +16,7 @@ static func paper_sheet(seed := 1) -> PanelContainer:
 
 # Text on a strip of masking tape (dark marker ink).
 static func tape_label(text: String, seed := 1, font_size := 18, font: Font = null) -> Control:
-	var f: Font = font if font != null else ThemeDB.fallback_font
+	var f: Font = font if font != null else preload("res://scripts/pixel_font.gd").body()
 	var tw := int(f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
 	var art := MenuArt.scrap("tape", tw + 28, font_size + 18, seed)
 	var tr := TextureRect.new()

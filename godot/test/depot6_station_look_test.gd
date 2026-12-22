@@ -81,7 +81,7 @@ func _run() -> void:
 	_check(env.ambient_light_energy <= 0.2, "ambient %.2f: the night is too bright for this look" % env.ambient_light_energy)
 	_check(is_equal_approx(env.ambient_light_energy, 0.15), "ambient %.2f, want 0.15: the moon lights the map, not the ambient" % env.ambient_light_energy)
 
-	# the moon: one direction for the disc, the light and the painted window patches (lamps.json "moon")
+	# the moon: one direction for the disc and the light (lamps.json "moon")
 	var moon := map.get_node_or_null("Moon") as DirectionalLight3D
 	_check(moon != null, "no Moon light")
 	if moon != null:
