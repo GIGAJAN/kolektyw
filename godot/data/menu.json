@@ -26,7 +26,28 @@
       "keys": "KLAWISZOLOGIA",
       "comfort": "WYGODA",
       "confirmNew": "Na pewno? Zapis zostanie usunięty.",
-      "guestNoNew": "Jesteś gościem w cudzej piwnicy. Nowa gra dopiero po wyjściu z pokoju."
+      "guestNoNew": "Jesteś gościem w cudzej piwnicy. Nowa gra dopiero po wyjściu z pokoju.",
+      "noSave": "Nie ma jeszcze zapisu"
+    },
+    "stairwell": {
+      "camera": {"pos": [-0.1, 1.7, 0.35], "pitch": -13.0, "yaw": -3.0, "fov": 65.0, "sway": 0.012},
+      "pickRadius": 0.17,
+      "nav": {"sideways": 2.2},
+      "ambient": 0.01,
+      "bulb": {"pos": [0.82, 2.04, -2.05], "energy": 0.5, "range": 4.0, "attenuation": 2.0, "swing": 0.03, "flicker": 0.07, "dropEvery": [3.0, 9.0], "drop": 0.45},
+      "torch": {"offset": [0.22, -0.28, 0.0], "energy": 5.5, "focusEnergy": 8.0, "range": 9.0, "angle": 14.0, "attenuation": 0.5, "ease": 9.0, "magnet": 0.65, "mouseDepth": 3.0, "evenAt": 3.2, "rest": [0.1, 0.35, -2.9]},
+      "stove": {"energy": 0.9, "range": 1.7, "flicker": 0.2, "ajar": 5.0},
+      "moon": {"energy": 0.8, "from": [-0.55, 2.75, -5.7], "to": [0.0, 0.0, -3.0], "angle": 17.0},
+      "caption": {"size": 0.056, "small": 0.034, "bottom": 0.05, "outline": 0.014},
+      "dim": 0.3,
+      "hotspots": {
+        "credits": [-1.17, 1.5, -1.42],
+        "friends": [-1.12, 1.35, -2.62],
+        "quit": [-0.12, 1.2, -4.45],
+        "settings": [1.0, 1.45, -2.85],
+        "newGame": [1.64, 1.54, -2.46],
+        "continue": [1.83, 0.4, -2.45]
+      }
     }
   },
   "SETTINGS": {
