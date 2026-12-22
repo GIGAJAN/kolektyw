@@ -5,6 +5,8 @@
 # clock=M: the world clock at M minutes after midnight (e.g. clock=1260: 21:00, the depot can be reached).
 # torch=off: the hand torch is switched off (for moonlight and window checks, #579).
 # burn=F (cellar): the barrel stove frozen at work fraction F (0..1), burn=done: just finished (#682).
+# heat=N or heat=N:T (cellar): Heat at N, the neighbours' signs frozen T seconds into their level (default 3, #683).
+# raid=T (cellar): a militia raid T seconds after the first knock; raid=lying: the protocol on the floor, raid=read: read close up.
 # ambient=X: ambient light energy for reading dark surfaces (only the screenshot, the scene file is untouched).
 # Without a position it keeps the spawn of the scene. Handy while tuning looks (fog, sky, retro pass).
 # Also prints one PERF line (draw calls, primitives, texture memory, frame times averaged over the last 30 frames):
@@ -16,6 +18,8 @@ var _wait := 30
 var _out := ""
 var _map := false  # open the wall map once the scene is ready (first frame)
 var _map_pin := ""
+var _heat := ""
+var _raid := ""
 var _scene: Node
 var _cpu_ms := 0.0
 var _gpu_ms := 0.0
@@ -40,6 +44,15 @@ func _initialize() -> void:
 			continue
 		if String(arg).begins_with("burn="):
 			burn = String(arg).substr(5)
+			a.erase(arg)
+			continue
+		if String(arg).begins_with("heat="):
+			_heat = String(arg).substr(5)
+			root.get_node("GameState").state["heat"] = float(_heat.get_slice(":", 0))
+			a.erase(arg)
+			continue
+		if String(arg).begins_with("raid="):
+			_raid = String(arg).substr(5)
 			a.erase(arg)
 			continue
 		if String(arg).begins_with("ambient="):
@@ -93,6 +106,10 @@ func _process(_d: float) -> bool:
 		(board.get("_view") as Node).set_process_input(false)  # the real mouse must not move the torch
 		if _map_pin != "":
 			board.call("_select", _map_pin)
+	if _heat != "" and _frames == 3:
+		_scene.get_node("PoliceRaid").signs.hold(float(_heat.get_slice(":", 1)) if ":" in _heat else 3.0)
+	if _raid != "" and _frames == 3:
+		_play_raid()
 	if _frames > _wait - 30 and _frames <= _wait:
 		_cpu_ms += RenderingServer.viewport_get_measured_render_time_cpu(root.get_viewport_rid()) + RenderingServer.get_frame_setup_time_cpu()
 		_gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
@@ -110,3 +127,22 @@ func _process(_d: float) -> bool:
 		print("SHOT saved %s (%dx%d)" % [_out, img.get_width(), img.get_height()])
 		quit(0)
 	return false
+
+# A raid on a well-filled stash, run by hand up to the asked moment.
+func _play_raid() -> void:
+	var gs := root.get_node("GameState")
+	gs.state["heat"] = 90.0
+	gs.state["inventory"] = [{"item": "extension_cord", "count": 8}, {"item": "power_cable_copper", "count": 5}, {"item": "old_radio", "count": 3}]
+	gs.state["metals"] = {"copper_burnt": 14.0, "aluminium": 6.5, "lead": 3.0}
+	var raid := _scene.get_node("PoliceRaid")
+	raid.begin()
+	raid.set_process(false)
+	var seconds := float(_raid) if _raid.is_valid_float() else 60.0
+	for i in int(seconds / 0.05):
+		if raid.protocol.reading:
+			break
+		raid.tick(0.05)
+	if _raid == "read":
+		raid.protocol.set("_k", 1.0)
+	elif _raid == "lying":
+		raid.close()
