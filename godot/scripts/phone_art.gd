@@ -90,7 +90,7 @@ func _body() -> Sheet:
 	for q: Array in [[0.004, Palette.FENCE_GREY, 0.2], [0.121, Palette.MORTAR_DARK, 0.3], [0.146, Palette.FENCE_GREY, 0.45]]:
 		s.line(Vector2(0, q[0]), Vector2(wide, q[0] + 0.001), 0.0011, q[1], 0.85, 0.0006, 0.5, q[2])
 	# Dust lies on everything that looks up, thickest at the back of the sides; hands kept the middle clean
-	s.dirt(Palette.FENCE_GREY, 0.85, 0.014, 71, 0.55, func(x: float, y: float) -> float: return clampf((absf(x - 0.5) - 0.2) * 1.8, 0.0, 0.75) * (1.0 - y * 0.55) + (0.35 if y > 0.8 and y < 0.88 else 0.0))
+	s.dirt(Palette.FENCE_GREY, 0.7, 0.012, 71, 0.45, func(x: float, y: float) -> float: return clampf((absf(x - 0.5) - 0.08) * 2.0, 0.0, 0.75) * (1.0 - y * 0.55) + (0.5 if y > 0.8 and y < 0.88 else 0.0))
 	s.dirt(Palette.WHITEWASH_DARK, 0.7, 0.008, 81, 0.62, func(x: float, y: float) -> float: return clampf((absf(x - 0.5) - 0.25) * 1.9, 0.0, 0.7) * (1.0 - y * 0.8))
 	# Grease of fingers left of the dial, a burn from a cigarette on the right
 	s.dirt(Palette.WALLPAPER_DARK, 0.45, 0.012, 91, 0.45, func(x: float, y: float) -> float: return clampf(0.95 - Vector2((x - 0.3) * 5.0, (y - 0.55) * 1.6).length(), 0.0, 1.0))
@@ -131,7 +131,7 @@ func _grip() -> Sheet:  # the handset's handle unrolled, 0.21 x 0.085
 	var wide := s.w / s.ppm
 	s.line(Vector2(0, 0.0195), Vector2(wide, 0.02), 0.0008, Palette.FENCE_GREY, 0.7, 0.0006, 0.4, 0.3)
 	s.dirt(Palette.WALLPAPER_DARK, 0.6, 0.012, 71, 0.52, func(x: float, _y: float) -> float: return clampf(1.05 - absf(x - 0.42) * 2.8, 0.0, 1.0))  # the polish of hands, gone dull
-	s.dirt(Palette.FENCE_GREY, 0.8, 0.01, 81, 0.55, func(x: float, y: float) -> float: return clampf(absf(x - 0.5) * 1.7, 0.0, 0.85) * clampf(1.3 - absf(y - 0.3) * 3.0, 0.0, 1.0))
+	s.dirt(Palette.FENCE_GREY, 0.7, 0.008, 81, 0.42, func(x: float, y: float) -> float: return clampf(absf(x - 0.5) * 2.0 + 0.15, 0.0, 0.85) * clampf(1.3 - absf(y - 0.3) * 3.0, 0.0, 1.0))
 	# It broke in the middle: blue tape wound round, its end coming off, black glue from a warm winter
 	var x0 := 0.121
 	for y in s.h:
@@ -313,7 +313,7 @@ static func _scrawl(s: Sheet, text: String, xm: float, ym: float, high: float, p
 			for i in range(0, p.size() - 2, 2):
 				var a := o + Vector2(p[i] / 4.0 * w + (6.0 - p[i + 1]) / 6.0 * lean, p[i + 1] / 6.0 * h)
 				var b := o + Vector2(p[i + 2] / 4.0 * w + (6.0 - p[i + 3]) / 6.0 * lean, p[i + 3] / 6.0 * h)
-				s.line(a, b, rm * s.rng.randf_range(0.85, 1.15), c, 0.92, 0.0005, 0.35, 0.04)
+				s.line(a, b, rm * s.rng.randf_range(0.85, 1.15), c, 0.94, 0.0005, 0.25, 0.012)
 		x += w + pitch * 0.3
 	return x
 
@@ -361,7 +361,7 @@ func _card() -> Sheet:  # the lid of a shoe box: grey-brown cardboard soaked wit
 	for i in calls.size():
 		var y := ROW_TOP + ROW * i
 		var lead: Color = [Palette.SOOT, Palette.CABLE_BLACK, Palette.SOOT, Palette.NEAR_BLACK, Palette.SOOT][i % 5]
-		var slope: float = [0.012, -0.022, 0.03, -0.012, 0.02][i % 5]
+		var slope: float = [0.004, -0.022, 0.012, -0.012, 0.008][i % 5]
 		_scrawl(s, str(i + 1), 0.0235, y + 0.001, LETTER * 0.9, 0.0145, lead)
 		s.disc(0.0355, y + LETTER, 0.0012, lead, 0.9, 0.3)
 		var name := String(calls[i]["name"]).to_upper()
@@ -402,8 +402,8 @@ func _mark() -> Sheet:  # red pencil: an arrow in the margin, a line under the n
 	ink.call(Vector2(0.002, 0.012), Vector2(0.0165, 0.0115), 1.0, Palette.WARNING_RED)
 	ink.call(Vector2(0.0105, 0.0055), Vector2(0.017, 0.0115), 1.0, Palette.WARNING_RED)
 	ink.call(Vector2(0.0105, 0.0175), Vector2(0.017, 0.0115), 1.0, Palette.WARNING_RED)
-	ink.call(Vector2(0.036, 0.0235), Vector2(0.158, 0.0218), 1.0, Palette.EYE_VEIN)
-	ink.call(Vector2(0.156, 0.0222), Vector2(0.041, 0.0255), 1.0, Palette.WARNING_RED)
+	ink.call(Vector2(0.036, 0.0242), Vector2(0.158, 0.0228), 1.0, Palette.EYE_VEIN)
+	ink.call(Vector2(0.156, 0.0232), Vector2(0.041, 0.0258), 1.0, Palette.WARNING_RED)
 	return s
 
 func _pin() -> Sheet:  # the head of a nail, hammered crooked
@@ -434,7 +434,7 @@ static func note(papers: Image, line: String, yes: String) -> Image:
 			rows.append("")
 		rows[-1] += ("" if rows[-1] == "" else " ") + w
 	for i in rows.size():
-		_scrawl(s, rows[i], 0.0165 + i % 2 * 0.004, NOTE_LINES[0] + i * NOTE_LINES[1], 0.0135, 0.0112, Palette.GUARD_ARMBAND, [-0.01, 0.012, -0.006][i % 3], 0.0009)
+		_scrawl(s, rows[i], 0.0165 + i % 2 * 0.004, NOTE_LINES[0] + i * NOTE_LINES[1], 0.0135, 0.0112, Palette.GUARD_ARMBAND, [-0.01, 0.012, -0.006][i % 3], 0.0011)
 	if yes != "":
 		var parts := yes.to_upper().split(" (")
 		_scrawl(s, parts[0], YES_AT.x, YES_AT.y, 0.0165, 0.0135, Palette.NEAR_BLACK, 0.0, 0.0011)

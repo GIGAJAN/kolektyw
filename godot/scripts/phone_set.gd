@@ -138,6 +138,7 @@ func _dial(paint: Material) -> void:
 	_wheel = Kit.node(top, Vector3(0, 0, 0.0085))
 	var face := Kit.cut(_cut_paint(), Kit.round_outline(DIAL_R, 20), 0.0, Rect2(-DIAL_R, -DIAL_R, DIAL_R * 2, DIAL_R * 2), _wheel)
 	_fit_uv(face, Art.WHEEL)
+	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the finger stop: a bent bit of steel from the rim over the wheel
 	var a := deg_to_rad(-25.0)
 	var dir := Vector3(cos(a), sin(a), 0)
@@ -335,5 +336,5 @@ func point(row: int) -> void:
 		return
 	var paper: Node3D = note if row >= 5 else _card_at
 	mark.basis = paper.basis
-	var drop := Art.YES_AT.y + 0.0165 - 0.0195 if row >= 5 else Art.ROW_TOP + Art.ROW * row + Art.LETTER - 0.0185
+	var drop := Art.YES_AT.y + 0.0165 - 0.0195 if row >= 5 else Art.ROW_TOP + Art.ROW * row + Art.LETTER - 0.0178
 	mark.position = on_paper(row, Vector2(0.0045, drop), 0.0035)
