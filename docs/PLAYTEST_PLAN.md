@@ -4,6 +4,16 @@
 > playable it is already"). This file collects his feedback, what we decided about each point, the issue for
 > each one, and the order to build them in. Details live in each issue; this page is the map.
 
+> **Status note, 2026-12-21:** this plan was written for the browser (JS) version. File pointers such as
+> `src/data/` are only the reference now; the game is built in `godot/`. In Godot:
+> 1. More cables: yes, the depot has wall cables (#320 closed).
+> 2. Exit markers: yes, hold X (#321).
+> 3. Bigger, vertical map: partly, "Depo 6 (test)" is being built.
+> 4. The eye: yes (#322), but the noise and visibility bars are there too.
+> 5. Throwing stones: yes, hold Q (#323).
+> 6. Sausage: no (#324 open).
+> 7. Controls screen and rebinding: yes, Menu → Klawiszologia (#325 still open on GitHub).
+
 ## 1. The feedback
 
 1. Still **too few cables**, even after #303 / #304.

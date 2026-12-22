@@ -8,7 +8,8 @@ extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const Pal := preload("res://scripts/palette.gd")
-const MAX_BUILD_MS := 3000.0  # the Godot map build limit, same as depot6_perf BUDGET_BUILD_MS (#641)
+# Same limit as depot6_perf.gd and DEPOT6_BUILD.md section 2 (Godot limits, #641): the old 1.5 s was the browser-era number and CI builds the map in 1.4-1.5 s, so it failed at random.
+const MAX_BUILD_MS := 3000.0
 
 var _fails: Array[String] = []
 var _builder: Node3D

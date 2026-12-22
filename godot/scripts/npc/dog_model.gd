@@ -24,10 +24,13 @@ var _parts := {}
 var _phase := randf() * TAU
 var _breath := 0.0
 var _bark_t := 0.0
+var _draw_end := 0.0   # set_draw_range(); 0 = drawn at any distance
+var _draw_margin := 0.0
 
 func _ready() -> void:
 	_cfg = (GameData.load_data("dog")["MODEL"] as Dictionary)
 	_build()
+	G.set_draw_range(self, _draw_end, _draw_margin)
 	_apply(0.0)
 
 func _build() -> void:
@@ -76,12 +79,20 @@ func _build() -> void:
 	tail_pivot.add_child(G.at(G.cyl(0.022, 0.012, 0.30, coat, 6), 0.0, 0.15, 0.0))
 	body.add_child(tail_pivot)
 	_parts = {"body": body, "legs": legs, "head": head_pivot, "tail": tail_pivot, "ring": ring}
+	# One mesh per moving part (#594). The ring stays on its own: collar_position() reads where it is.
+	G.merge_parts(self, [body, head_pivot, tail_pivot] + legs, [ring])
 
 func _leg(x: float, z: float, length: float) -> Node3D:
 	var pivot := G.at(Node3D.new(), x, 0.36, z)
 	pivot.add_child(G.at(G.cyl(0.035, 0.028, length, Palette.DOG_COAT, 6), 0.0, -length / 2.0, 0.0))
 	pivot.add_child(G.at(G.box(0.07, 0.05, 0.10, Palette.GUARD_BOOTS), 0.0, -length - 0.01, -0.01))
 	return pivot
+
+## Not drawn beyond `end` metres (+ margin of hysteresis).
+func set_draw_range(end: float, margin: float) -> void:
+	_draw_end = end
+	_draw_margin = margin
+	G.set_draw_range(self, end, margin)
 
 ## Switches the mode. Unknown names are ignored.
 func play(m: String) -> void:

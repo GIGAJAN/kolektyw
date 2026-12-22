@@ -27,6 +27,7 @@ var _tape: TextureRect
 var _was_late := false
 const HudTape := preload("res://scripts/hud_tape.gd")
 const NightGate := preload("res://scripts/night_gate.gd")
+const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 var _gs: Node
 var dawn_deadline := -1.0   # abs game minutes (night_gate.gd) when this night-only raid must be over; -1 = none
 var _dawn_warned := false
@@ -155,7 +156,22 @@ func time_up(reason := "time") -> void:
 	if places != null and not _net_finish("time"):
 		places.go("cellar")
 
-# A guard caught you (guard_brain.gd): like running out of time, part of the bag stays behind, then home.
+# A guard cuffed you (guard_brain.gd, #241): the raid goes on. Everything in the bag is taken into the guards' crate of this
+# place (cuff_props.gd; a place without one: it is just gone) and you stay cuffed until you pick the lock.
+func cuffed(player: Node) -> void:
+	if _leaving:
+		return
+	var crate := get_tree().get_first_node_in_group("cuff_stash")
+	var taken := CuffPropsScript.confiscate(_gs, "" if crate == null else String(crate.get("place_id")))
+	if crate != null:
+		crate.call("refresh")
+	var cuffs: Node = null if player == null else player.get_node_or_null("Cuffs")
+	if cuffs != null:
+		cuffs.call("put_on")
+	_show_note("Zakuli cię." if taken.is_empty() else "Zabrali ci: %s" % names_text(taken), 4.0)
+	_gs.save_game()
+
+# The old ending (part of the bag stays behind, then home). Guards no longer use it; kept for the joint raid's "caught" outcome.
 func caught() -> void:
 	if _leaving:
 		return

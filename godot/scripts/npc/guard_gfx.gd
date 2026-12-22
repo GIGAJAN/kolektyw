@@ -7,6 +7,106 @@ extends RefCounted
 
 static var _mats := {}
 static var _geos := {}
+static var _merged_mats := {}
+
+## Off only in test/guard_merge.gd, which builds an unmerged copy to compare against.
+static var merging := true
+
+## Stops drawing every mesh under `node` farther than `end` metres (+ `margin` of hysteresis), with the renderer's own switch,
+## like the map zones: nothing is hidden or paused, so brains and lights keep running (#594). end 0 = no limit.
+static func set_draw_range(node: Node, end: float, margin: float) -> void:
+	for n in node.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		mi.visibility_range_end = end
+		mi.visibility_range_end_margin = margin
+
+## Glues the static meshes under `root` into one mesh per pivot, with the colours stored in the vertices, so a figure costs
+## a handful of draw calls instead of one per box (#594). A pivot is a node that something moves, hides or reads later:
+## every mesh goes to its nearest pivot ancestor (or to `root`) in that pivot's own space, so animation works unchanged.
+## Meshes in `skip` stay separate nodes (they are switched or read on their own). Call once, after the model is built.
+static func merge_parts(root: Node3D, pivots: Array, skip: Array = []) -> void:
+	if not merging:
+		return
+	var groups := {}   # pivot -> [one-sided, double-sided], each null or [vertices, normals, colours]
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if skip.has(mi):
+			continue
+		var src := mi.material_override as StandardMaterial3D
+		# The mesh's place inside its pivot, from local transforms (works before the model is in the tree).
+		var xf := mi.transform
+		var pivot := mi.get_parent() as Node3D
+		while pivot != root and not pivots.has(pivot):
+			xf = pivot.transform * xf
+			pivot = pivot.get_parent() as Node3D
+		if not groups.has(pivot):
+			groups[pivot] = [null, null]
+		var side := 1 if src.cull_mode == BaseMaterial3D.CULL_DISABLED else 0
+		if groups[pivot][side] == null:
+			groups[pivot][side] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray()]
+		_append(groups[pivot][side], mi.mesh as ArrayMesh, xf, src.albedo_color)
+		mi.get_parent().remove_child(mi)
+		mi.free()
+	for pivot in groups:
+		var mesh := ArrayMesh.new()
+		for side in 2:
+			var g: Variant = groups[pivot][side]
+			if g == null or (g[0] as PackedVector3Array).is_empty():
+				continue
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = g[0]
+			arrays[Mesh.ARRAY_NORMAL] = g[1]
+			arrays[Mesh.ARRAY_COLOR] = g[2]
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, _merged_mat(side == 1))
+		if mesh.get_surface_count() == 0:
+			continue
+		var out := MeshInstance3D.new()
+		out.name = "Merged"
+		out.mesh = mesh
+		(pivot as Node3D).add_child(out)
+
+# Adds one de-indexed part to a group. Parts are squashed and turned, so normals go through the inverse transpose,
+# and a mirrored transform turns every triangle inside out unless its winding is swapped back.
+static func _append(g: Array, mesh: ArrayMesh, xf: Transform3D, color: Color) -> void:
+	if mesh.get_surface_count() == 0:
+		return
+	var v: PackedVector3Array
+	var nrm: PackedVector3Array
+	if mesh.has_meta("arrays"):   # kept at build time: reading a mesh back from the graphics card stalls
+		v = mesh.get_meta("arrays")[0]
+		nrm = mesh.get_meta("arrays")[1]
+	else:
+		var src := mesh.surface_get_arrays(0)
+		v = src[Mesh.ARRAY_VERTEX]
+		nrm = src[Mesh.ARRAY_NORMAL]
+	var nx := xf.basis.inverse().transposed()
+	var order := [0, 2, 1] if xf.basis.determinant() < 0.0 else [0, 1, 2]
+	var ov: PackedVector3Array = g[0]
+	var on: PackedVector3Array = g[1]
+	var oc: PackedColorArray = g[2]
+	for i in range(0, v.size(), 3):
+		for k in order:
+			ov.push_back(xf * v[i + k])
+			on.push_back((nx * nrm[i + k]).normalized())
+			oc.push_back(color)
+	g[0] = ov
+	g[1] = on
+	g[2] = oc
+
+# The material of every merged mesh: the same matte look as mat(), the colour comes from the vertices.
+static func _merged_mat(double_sided: bool) -> StandardMaterial3D:
+	if not _merged_mats.has(double_sided):
+		var m := StandardMaterial3D.new()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.roughness = 1.0
+		m.metallic_specular = 0.0
+		if double_sided:
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_merged_mats[double_sided] = m
+	return _merged_mats[double_sided]
 
 ## One matte StandardMaterial3D per colour, shared by every guard (roughness 1, no specular shine).
 static func mat(color: Color, double_sided := false) -> StandardMaterial3D:
@@ -60,6 +160,7 @@ static func _flat(src: Mesh) -> ArrayMesh:
 	a2[Mesh.ARRAY_VERTEX] = ov
 	a2[Mesh.ARRAY_NORMAL] = on
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
+	out.set_meta("arrays", [ov, on])
 	return out
 
 static func _inst(mesh: Mesh, color: Color, double_sided := false) -> MeshInstance3D:
@@ -161,6 +262,7 @@ static func tri_mesh(pts: Array, tris: Array, color: Color, double_sided := fals
 	arrays[Mesh.ARRAY_NORMAL] = on
 	if ov.size() > 0:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.set_meta("arrays", [ov, on])
 	return _inst(mesh, color, double_sided)
 
 ## A grid surface: fn(u, y) -> Vector3 for u in 0..1 (round the trunk) and y from rows_y (up).

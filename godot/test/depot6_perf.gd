@@ -20,7 +20,7 @@ const VIEWPOINTS := [
 	["back-rooms corridor", -36.0, 55.3, 90.0],
 	["tunnel entrance", -40.8, 76.2, 0.0],
 	["foundry", -58.0, 143.5, -90.0],
-	["foundry inside", -38.0, 111.0, 180.0],  # south end looking north at the gate: a southward view counts the guards through the walls (#594)
+	["foundry inside", -38.0, 111.0, 0.0],
 	["compressor house in", -52.5, 115.0, -90.0],
 	["scrap yard to tanks", 2.0, 128.0, 180.0],
 	["north office", -60.0, 108.0, 180.0],
@@ -35,7 +35,9 @@ const VIEWPOINTS := [
 	["workshops strip in (#606)", -62.0, 91.5, 180.0],
 	["wagon graveyard (#558)", 34.0, 112.0, -90.0],
 	["graveyard from the south (#558)", 70.0, 135.0, 0.0],
+	["two guards close (#594)", 31.5, 33.0, 90.0, "guards"],  # the east gate view with two guards 5 m ahead
 ]
+const GUARD := preload("res://scenes/npc/railway_guard.tscn")
 const SCENES := {"depot6": "res://scenes/places/depot6.tscn", "depot": "res://scenes/places/depot.tscn"}
 
 var _over := false
@@ -81,9 +83,21 @@ func _measure(sc: String, real: bool) -> void:
 			player.global_position = Vector3(pos.x, 0.02, pos.z)
 		if scene.has_method("update_cells"):
 			scene.call("update_cells")
+		# The scene's own guards walk their routes, so the close-up places two of its own, for this viewpoint only.
+		var close: Array[Node] = []
+		if vp.size() > 4:
+			for side in [-0.8, 0.8]:
+				var g := GUARD.instantiate() as Node3D
+				g.position = Vector3(pos.x, 0.0, pos.z) + cam.global_basis * Vector3(side, 0.0, -5.0)
+				g.rotation.y = cam.rotation.y + PI   # facing the camera
+				root.add_child(g)
+				close.append(g)
 		for i in 3:  # real frames: visibility ranges and the frustum are evaluated by the renderer
 			await process_frame
 		var proxy := _proxy(scene, cam)
+		for g in close:  # they are not children of the scene: count them too
+			var extra := _proxy(g, cam)
+			proxy = [proxy[0] + extra[0], proxy[1] + extra[1]]
 		var rd := "-"
 		var rt := "-"
 		if real:
@@ -94,6 +108,8 @@ func _measure(sc: String, real: bool) -> void:
 			_over = true
 		if real and sc == "depot6" and (int(rd) > BUDGET_DRAWS or int(rt) > BUDGET_TRIS):
 			_over = true
+		for g in close:
+			g.queue_free()
 	if build_ms != null and float(build_ms) > BUDGET_BUILD_MS:
 		_over = true
 	cam.queue_free()

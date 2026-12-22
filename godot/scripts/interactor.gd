@@ -91,6 +91,9 @@ func _find_target() -> InteractableScript:
 			var it := collider as InteractableScript
 			var reach := it.max_distance if it.max_distance > 0.0 else _reach
 			if it.enabled and origin.distance_to(hit["position"]) <= reach:
+				# The one gate for cuffed hands (cuffs.gd): everything is refused unless the thing says otherwise.
+				if _body.has_method("may_use") and not _body.call("may_use", it):
+					return null
 				return it
 			return null
 		if collider is Area3D:

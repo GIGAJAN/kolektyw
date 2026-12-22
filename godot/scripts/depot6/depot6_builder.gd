@@ -6,6 +6,7 @@ extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
+const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 const GATE_SPAWN := Vector2(31.5, 33)  # outside the east gate, looking west (yaw +90 degrees: the player looks along -Z)
 
 var build_ms := 0.0
@@ -83,6 +84,10 @@ func _add_loot() -> void:
 	stones.data_name = "depot6/stones"
 	stones.name = "Stones"
 	add_child(stones)
+	var cuff_props := CuffPropsScript.new()   # the guards' crate and the bits of wire (#241, data/cuffing.json)
+	cuff_props.place_id = "depot6"
+	cuff_props.name = "CuffProps"
+	add_child(cuff_props)
 	var floors := Depot6Surface.new()   # which floor a stone lands on (metal rings, grass swallows it)
 	floors.name = "Surface"
 	add_child(floors)

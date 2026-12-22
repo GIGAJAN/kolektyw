@@ -8,6 +8,8 @@ effort: medium
 # Own git worktree per run (#516): parallel workers and the conductor never share files or a branch.
 isolation: worktree
 # A short tool list keeps every worker turn cheap (no Drive, Chrome, desktop-control schemas).
+# Hard stop for a runaway run (#656); a normal task ends far below this.
+maxTurns: 200
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 

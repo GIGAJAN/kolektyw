@@ -6,6 +6,8 @@ effort: low  # default; the conductor passes low/medium/high per task (see CLAUD
 # Own git worktree per run (#516): parallel workers and the conductor never share files or a branch.
 isolation: worktree
 # A short tool list keeps every worker turn cheap (no Drive, Chrome, desktop-control schemas).
+# Hard stop for a runaway run (#656); a normal task ends far below this.
+maxTurns: 150
 tools: Read, Edit, Write, Bash, Grep, Glob, mcp__Claude_Browser__preview_start, mcp__Claude_Browser__preview_stop, mcp__Claude_Browser__preview_logs, mcp__Claude_Browser__navigate, mcp__Claude_Browser__javascript_tool, mcp__Claude_Browser__browser_batch, mcp__Claude_Browser__computer, mcp__Claude_Browser__find, mcp__Claude_Browser__read_page, mcp__Claude_Browser__read_console_messages, mcp__Claude_Browser__tabs_context
 ---
 

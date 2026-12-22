@@ -111,7 +111,7 @@ func _case_model_and_voice() -> void:
 	var m := DogModel.new()
 	root.add_child(m)
 	var meshes := m.find_children("*", "MeshInstance3D", true, false)
-	_check(meshes.size() >= 20, "the dog model has only %d meshes" % meshes.size())
+	_check(meshes.size() >= 8, "the dog model has only %d meshes" % meshes.size())
 	var poses := {}
 	for mode in DogModel.MODES:
 		m.play(mode)

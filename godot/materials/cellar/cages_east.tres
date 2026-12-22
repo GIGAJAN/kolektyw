@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/cellar_wall.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/cellar/cages.png" id="2_tex"]
+
+; The outer wall behind the cages (#659). Written by tools/bake_cellar_rooms.py, never by hand.
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/tex_w = ExtResource("2_tex")
+shader_parameter/at_w = Vector3(-6.8, 2.8, 8.2)
+shader_parameter/size_w = Vector2(16.4, 2.40625)
+shader_parameter/roughness = 0.9
+shader_parameter/specular = 0.2

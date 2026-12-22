@@ -3,6 +3,8 @@ name: zlomiarz-plan
 description: Złomiarz planner on Sonnet (cheaper than an Opus conductor doing it). Give it ONE planning job with a brief: split an issue or a big feature into stages and small issues, write issue texts, draft a stage plan for a place (e.g. a depot 6 stage) in words, list what is left in a doc, compare 2–3 options with costs. It reads docs and code by section and returns a draft. It creates GitHub issues only when the brief says "approved: create issues". It does NOT build, edit game files, merge, or make the final decision: the people decide, the conductor passes it on.
 model: sonnet
 effort: medium  # the hook keeps medium unless the brief says otherwise
+# Hard stop for a runaway run (#656); a normal task ends far below this.
+maxTurns: 60
 tools: Read, Grep, Glob, Bash
 ---
 

@@ -1,3 +1,6 @@
 # The Claude agent and launch files must keep LF line endings on every computer
 # (a Windows checkout with CRLF can break the agent header).
 .claude/** text eol=lf
+
+# The index test byte-compares this file against the generator, which writes LF.
+godot/data/depot6/INDEX.md text eol=lf

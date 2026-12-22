@@ -46,6 +46,7 @@ var barks := 0                # how many barks it has barked (the test reads it)
 var reports := 0              # how many times it sent a guard to check
 var last_report_pos := Vector3.ZERO
 var speed_now := 0.0          # m/s it is moving at
+var peace: Dictionary = {}    # player instance id -> seconds left in which the dog pays him no attention (#241, after a cuffing)
 
 var _t := 0.0                 # seconds in this state
 var _lost_t := 0.0            # seconds since it last found you
@@ -121,6 +122,12 @@ func _process(_dt: float) -> void:
 	_sync_body()
 	_draw_leash()
 
+## The dog and its lead are not drawn beyond `end` metres (#594). Call after the dog is in the tree.
+func set_draw_range(end: float, margin: float) -> void:
+	model.set_draw_range(end, margin)
+	_leash.visibility_range_end = end
+	_leash.visibility_range_end_margin = margin
+
 # The body goes where the dog is (also on a client, where the dog is only put).
 func _sync_body() -> void:
 	if body != null and is_inside_tree():
@@ -132,6 +139,10 @@ func _sync_body() -> void:
 func tick(dt: float, players: Array) -> void:
 	age += dt
 	_t += dt
+	for id in peace.keys():
+		peace[id] = float(peace[id]) - dt
+		if float(peace[id]) <= 0.0:
+			peace.erase(id)
 	_sense_acc += dt
 	if _sense_acc >= float(cfg["senseEvery"]):
 		_sense(_sense_acc, players)
@@ -170,12 +181,13 @@ func _sense(sdt: float, players: Array) -> void:
 			continue
 		var bar := (p as Node).get_node_or_null("NoiseBar")   # the sneaking player's noise bar (noise_bar.gd), if he has one
 		var feed := bar != null and bar.has_method("set_dog") and bool(bar.call("wants_dog"))
-		if not listening and not feed:
+		var heeds := listening and not peace.has((p as Object).get_instance_id())
+		if not heeds and not feed:
 			continue
 		var r := perceive(p as Node3D, feed)
 		if feed:
-			_feed_bar(bar, r, listening)
-		if listening and (bool(r["smell"]) or bool(r["hear"])) and float(r["dist"]) < near:
+			_feed_bar(bar, r, heeds)
+		if heeds and (bool(r["smell"]) or bool(r["hear"])) and float(r["dist"]) < near:
 			near = float(r["dist"])
 			best = r
 	if not listening:
@@ -190,6 +202,16 @@ func _sense(sdt: float, players: Array) -> void:
 	_target_pos = best["pos"]
 	_target_reach = bool(best["reach"])
 	_has_target = true
+
+## The guards are done with `p` for `seconds`, so is the dog: it forgets him and stops barking at him (GuardBrain.grant_peace).
+func leave_alone(p: Node, seconds: float) -> void:
+	peace[p.get_instance_id()] = seconds
+	if best.is_empty() or best.get("player") == p:
+		best = {}
+		noticed = 0.0
+		_has_target = false
+		if state == "alert" or state == "bark":
+			_set_state("heel")
 
 # Tells a player's noise bar where this dog's ears are (the noise level it needs to hear you from here) and what it finds of you now.
 func _feed_bar(bar: Node, r: Dictionary, listening: bool) -> void:
