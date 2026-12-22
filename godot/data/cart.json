@@ -4,6 +4,8 @@
     "pushSpeed": 2.4,
     "fullSpeed": 1.6,
     "accel": 4.0,
+    "slowSpeedFactor": 0.5,
+    "_slow": "Crouch key held while pushing (#925): speed times slowSpeedFactor, rattle times NOISE.slowNoiseFactor.",
     "capacityKg": 60,
     "grabM": 2.2,
     "loadReachM": 2.5,
@@ -23,6 +25,7 @@
     "full": 1.15,
     "max": 1.4,
     "slowShare": 0.4,
+    "slowNoiseFactor": 0.7,
     "rough": {
       "_comment": "times the rolling noise, by ground: slabs = the old road slabs with joints, gravel = ballast, metal = rails and steel decks.",
       "concrete": 1.0, "slabs": 1.15, "gravel": 1.25, "metal": 1.3, "glass": 1.2, "wood": 1.05,
