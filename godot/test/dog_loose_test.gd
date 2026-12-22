@@ -2,8 +2,8 @@
 #   godot --headless --path godot -s res://test/dog_loose_test.gd --fixed-fps 60
 # A floor, a flat walkable mesh, a guard with brain and dog, a fake player; everything is stepped by hand at 1/60 s.
 # (1) the release: a chase shorter than releaseDogAfter, or with breaks, or a staggered man, keeps the dog on the lead; 3 s of
-#     chase with the player in sight let it go; (2) speed: from 15 m, a still, walking and running player at today's and the
-#     coming speeds; it stops a lunge away and sends reached_player once; (3) lost: along the trail round a wall's end, then
+#     chase with the player in sight let it go; (2) speed: from 15 m, a still, walking and running player at the old (3.0 / 5.5)
+#     and new (4.0 / 6.5) speeds; it stops a lunge away and sends reached_player once; (3) lost: along the trail round a wall's end, then
 #     back to the guard; (4) called back by a catch or a guard giving up; (5) a sausage; (6) a shut door and a roof;
 #     (7) its barks bring a second guard; (8) no path query before the walkable mesh answers.
 # Prints the numbers and "DOG LOOSE OK" (exit 0) or "DOG LOOSE FAIL: <reason>" (exit 1). Barks and poses cannot be heard or seen here.
