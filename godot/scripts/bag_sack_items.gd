@@ -358,6 +358,14 @@ func _i_sausage() -> void:
 		_tube("string", PackedVector3Array([p[e[0]], p[e[0]] + d * 0.012]), 0.008, 5, "string")
 		_tube("string", PackedVector3Array([p[e[0]] + d * 0.012, p[e[0]] + d * 0.03 + Vector3(0, -0.012, 0)]), 0.0025, 3)
 
+# A roll of gauze lying on its side, its loose end unrolled a little (#771): a touch bigger than life, or it is a few pixels
+func _i_bandage() -> void:
+	var lie := Basis(Vector3.BACK, -PI * 0.5)  # the lathe's axis laid along x
+	_lathe("gauze", [Vector2(0.032, -0.045), Vector2(0.035, -0.03), Vector2(0.035, 0.03), Vector2(0.032, 0.045)], 12, Vector3(0, 0.035, 0), lie)
+	for s in [-1.0, 1.0]:
+		_disc("gauze_end", Vector3(s * 0.045, 0.035, 0), Vector3(s, 0, 0), 0.032, 12)
+	_flat("gauze", Vector3(0.004, 0.003, 0.055), Vector3(0.042, 0, 0), Vector3(0, 0, 0.028), Vector3.UP)
+
 # ---- valuables: a bit bigger than life, or they would be a few pixels ----
 
 func _i_medal() -> void:

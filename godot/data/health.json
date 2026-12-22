@@ -9,6 +9,9 @@
     "fine": { "legs": "Noga znów jak nowa.", "arms": "Ręce znów jak nowe.", "both": "Noga i ręce znów jak nowe." },
     "better": { "legs": "Noga boli mniej.", "arms": "Ręce bolą mniej.", "both": "Noga i ręce bolą mniej." }
   },
+  "ITEMS": {
+    "bandage": { "effect": "heal", "heal": 20, "useSeconds": 4.0, "priceRub": 15, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Nic ci nie jest", "done": { "legs": "Zabandażowałeś nogę", "arms": "Zabandażowałeś rękę" } }
+  },
   "CAPTION": {
     "seconds": 3.5,
     "pixelEvery": 500,
