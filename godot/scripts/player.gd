@@ -81,6 +81,7 @@ var _lean_want := Vector2.ZERO  # x: -1 left .. 1 right, y: 0..1 forward (Alt + 
 var _stamina := 1.0
 var _winded := false
 var _running := false
+var _air_run := false  # we left the ground running: the sprint speed is kept until we land
 var _bob_phase := 0.0
 var _bob_amt := 0.0
 var _dip := 0.0
@@ -499,7 +500,10 @@ func _physics_process(delta: float) -> void:
 	if global_position != _tick_body:
 		_peak_y = global_position.y  # moved by someone else (spawn, a place change, a raid scene): that is not a fall
 		_launch_y = global_position.y
+		_air_run = false
 	_ledge.tick_rest(delta)
+	if _ledge.active or _ladder.active:
+		_air_run = false  # a climb ends any run-up
 	if _ledge.active:
 		_climb_tick(delta)
 		return
@@ -537,6 +541,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = _jump_speed * health.jump_speed_factor()
 		_slide.stop()
 		_crouch_toggle = false
+		_air_run = _running and Input.is_action_pressed("sprint")  # asked again at every take-off: a chain of hops ends with Shift
 		if _crouched:
 			_apply_capsule(false)
 		on_floor = false
@@ -558,7 +563,9 @@ func _physics_process(delta: float) -> void:
 	# Sprint with stamina: runs dry -> winded until it refills a bit.
 	if _winded and _stamina >= _sprint_again_at:
 		_winded = false
-	_running = Input.is_action_pressed("sprint") and moving and not _crouched and not _winded and on_floor and not _slide.active and health.can_sprint()
+	# In the air a run that was on at take-off goes on while a move key is held: a sprint jump does not brake (#824).
+	var carried := _air_run and not on_floor and moving
+	_running = (carried or (on_floor and Input.is_action_pressed("sprint"))) and moving and not _crouched and not _winded and not _slide.active and health.can_sprint()
 	if _running:
 		_stamina = maxf(0.0, _stamina - delta / _sprint_seconds)
 		if _stamina <= 0.0:
@@ -567,8 +574,10 @@ func _physics_process(delta: float) -> void:
 	else:
 		var refill := _refill_walking if moving else _refill_still
 		_stamina = minf(1.0, _stamina + delta / refill)
+	if on_floor:
+		_air_run = _running
 
-	var speed := _crouch_speed if _crouched else (_run_speed if _running else _walk_speed)
+	var speed := _crouch_speed if _crouched else (_run_speed if _running or carried else _walk_speed)  # out of breath mid-air still lands at speed
 	speed *= health.speed_factor()
 	var wish := Vector3(input.x, 0.0, input.y)
 	wish = (global_transform.basis * wish) * speed

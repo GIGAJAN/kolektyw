@@ -4,6 +4,7 @@ extends SceneTree
 # Headless cannot capture the mouse, so it calls player.look(), the same function the mouse event calls.
 
 const FILE := "user://settings.json"
+const GameData := preload("res://scripts/game_data.gd")
 
 var _world: Node3D
 var _player: CharacterBody3D
@@ -43,6 +44,7 @@ func _run() -> void:
 	_world.add_child(_player)
 	await _ticks(10)
 	await _mouse()
+	await _sprint_jump()
 	_old_settings()
 	if not _failed:
 		print("CONTROLS FEEL OK")
@@ -59,6 +61,47 @@ func _mouse() -> void:
 		var deg := rad_to_deg(absf(angle_difference(yaw, _player.rotation.y)))
 		print("mouse at %dx%d: 100 counts -> %.2f deg" % [size.x, size.y, deg])
 		_check(absf(deg - 6.3) <= 0.1, "100 counts turn %.2f deg at %s (want 6.3 +- 0.1)" % [deg, size])
+
+func _speed() -> float:
+	return Vector2(_player.velocity.x, _player.velocity.z).length()
+
+func _key(code: Key, down: bool) -> void:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = down
+	Input.parse_input_event(e)
+
+# 2. A sprint jump with W held keeps the take-off speed in the air and carries at least as far as that speed allows.
+func _sprint_jump() -> void:
+	var run := float(GameData.load_data("player")["PLAYER"]["runSpeed"])
+	_player.global_position = Vector3(0, 0.01, 60)
+	_player.velocity = Vector3.ZERO
+	_player.rotation.y = 0.0
+	Input.action_press("sprint")
+	Input.action_press("move_forward")
+	await _ticks(40)
+	var takeoff := _speed()
+	var z := _player.global_position.z
+	_key(KEY_SPACE, true)
+	var slowest := 99.0
+	var left := false
+	for i in 120:
+		await physics_frame
+		if not _player.is_on_floor():
+			left = true
+			slowest = minf(slowest, _speed())
+		elif left:
+			break
+	_key(KEY_SPACE, false)
+	var far := absf(_player.global_position.z - z)
+	Input.action_release("sprint")
+	Input.action_release("move_forward")
+	await _ticks(30)
+	print("sprint jump: take-off %.2f m/s, slowest in the air %.2f, distance %.2f m" % [takeoff, slowest, far])
+	_check(absf(takeoff - run) <= 0.05, "take-off speed %.2f (want %.2f)" % [takeoff, run])
+	_check(left and slowest >= takeoff - 0.1, "the air speed drops to %.2f from %.2f" % [slowest, takeoff])
+	_check(far >= run * 0.6, "a sprint jump covers %.2f m (want >= %.2f)" % [far, run * 0.6])
 
 # A settings file from before #824 starts the retuned settings afresh once; what is saved after that is kept.
 func _old_settings() -> void:
