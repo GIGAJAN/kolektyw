@@ -17,12 +17,11 @@ class_name NetRaid
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
-const MenuArt := preload("res://scripts/menu_art.gd")
-const HudTape := preload("res://scripts/hud_tape.gd")
 const Travel := preload("res://scripts/travel.gd")
+const ChalkWait := preload("res://scripts/chalk_wait.gd")
 const VoteLine := preload("res://scripts/vote_line.gd")
 const VOTE_LAYER := 47   # over the HUD, under the menu (50)
-const WAIT_LAYER := 49   # a full dark screen, still under the menu so Esc works
+const WAIT_LAYER := 49   # the wall fills the screen, still under the menu so Esc works
 
 signal vote_changed        # a vote began, somebody answered, or it is over (chalk_board.gd redraws)
 
@@ -46,9 +45,7 @@ var _raid := {}            # host only: {place, states}
 var _answered := false
 var _vote_left := 0.0
 var _vote_line: VoteLine
-var _wait_layer: CanvasLayer
-var _wait_label: Label
-var _wait_sheet: TextureRect
+var _wait_wall: ChalkWait
 var _wait_since := 0.0     # ticks (ms) when I went to wait
 var _wait_remaining := 0.0 # my raid clock then (the friends' clocks started with mine)
 var _refresh := 0.0
@@ -339,19 +336,6 @@ func _default_home() -> void:
 
 # ---- looks: the vote line and the waiting screen ----
 
-func _font() -> Font:
-	return HudTape.marker_font()   # the game's own font
-
-func _label(parent: Control, text: String, size: int, ink: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_override("font", _font())
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", ink)
-	# No wrapping: the lines are short and set by us, so the sheet can be cut to the exact text size (_fit).
-	parent.add_child(l)
-	return l
-
 ## Who is in the vote and what he said so far: "yes", "no" or "".
 func vote_rows() -> Array:
 	var out := []
@@ -372,17 +356,6 @@ func _refresh_vote() -> void:
 		line = "%s %s   %s" % [w["ask"], String(w["place"]) % place_name(vote_place), line]
 	_vote_line.say(line)
 
-# The sheet is cut to the text: its torn texture is made for the label's size (rounded up so the cache stays small).
-func _fit(sheet: TextureRect, label: Label, size_px: int, pad: Vector2, rnd_seed: int) -> void:
-	var text_size := _font().get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px)   # exact now, a Label's own minimum size lags a frame
-	var need := text_size + Vector2(0.0, float(label.text.count("\n") + 1) * 6.0) + pad * 2.0
-	var w := int(ceil(need.x / 20.0)) * 20   # screen pixels, rounded up
-	var h := int(ceil(need.y / 20.0)) * 20
-	var tex: ImageTexture = MenuArt.scrap("paper", w, h, rnd_seed)["tex"]
-	sheet.texture = tex
-	sheet.size = tex.get_size()
-	sheet.pivot_offset = tex.get_size() * 0.5
-
 func _enter_waiting(remaining: float) -> void:
 	waiting = true
 	_wait_since = Time.get_ticks_msec() / 1000.0
@@ -393,57 +366,24 @@ func _enter_waiting(remaining: float) -> void:
 		player.set_physics_process(false)
 		player.set_process_input(false)
 		player.global_position = Vector3(0.0, -400.0, 0.0)
-	_wait_layer = CanvasLayer.new()
-	_wait_layer.layer = WAIT_LAYER
-	add_child(_wait_layer)
-	var dark := ColorRect.new()
-	dark.color = Palette.PANEL_DARK
-	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_wait_layer.add_child(dark)
-	var title := HudTape.make(26, 9, null, "center", -0.02)
-	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	title.offset_top = 70.0
-	title.offset_bottom = 70.0
-	_wait_layer.add_child(title)
-	HudTape.set_text(title, _net.text("waitTitle"), Palette.FOG_CELLAR)
-	var sheet := TextureRect.new()
-	sheet.rotation = deg_to_rad(0.8)
-	_wait_layer.add_child(sheet)
-	_wait_sheet = sheet
-	var box := VBoxContainer.new()
-	box.position = Vector2(44, 34)
-	box.add_theme_constant_override("separation", 6)
-	sheet.add_child(box)
-	_wait_label = _label(box, "", 22, Palette.PANEL_DARK)
+	_wait_wall = ChalkWait.new()   # names in chalk on a brick wall (#954)
+	_wait_wall.layer = WAIT_LAYER
+	add_child(_wait_wall)
 	_refresh_wait()
 
+## The friends I wait for and how each of them stands ("inside", "clean", "time", "caught", "gone").
+func wait_rows() -> Array:
+	var out := []
+	for id in raid_states:
+		if id != _net.my_id() and _net.players.has(id):
+			out.append({"name": _name_of(id), "state": String(raid_states[id])})
+	return out
+
 func _refresh_wait() -> void:
-	if _wait_label == null:
+	if _wait_wall == null:
 		return
 	var left := maxf(0.0, _wait_remaining - (Time.get_ticks_msec() / 1000.0 - _wait_since))
-	var lines: Array[String] = []
-	for id in raid_states:
-		if id == _net.my_id() or not _net.players.has(id):
-			continue
-		var status: String
-		match String(raid_states[id]):
-			"inside":
-				status = _net.text("waitInside") % _clock(left)
-			"clean":
-				status = _net.text("waitClean")
-			"caught":
-				status = _net.text("waitCaught")
-			"gone":
-				status = _net.text("waitGone")
-			_:
-				status = _net.text("waitTime")
-		lines.append("%s: %s" % [_name_of(id), status])
-	lines.append("")
-	lines.append(_net.text("waitHome"))
-	_wait_label.text = "\n".join(lines)
-	_fit(_wait_sheet, _wait_label, 22, Vector2(44, 34), 78)
-	var view := get_viewport().get_visible_rect().size
-	_wait_sheet.position = view * 0.5 - _wait_sheet.size * 0.5 + Vector2(0.0, 20.0)
+	_wait_wall.say(_net.text("waitTitle"), wait_rows(), _clock(left), _net.text("waitHome"))
 
 # "3:12" like the raid clock (raid_run.gd clock_text without loading that script).
 static func _clock(seconds: float) -> String:
@@ -452,7 +392,6 @@ static func _clock(seconds: float) -> String:
 
 func _hide_wait() -> void:
 	waiting = false
-	if _wait_layer != null:
-		_wait_layer.queue_free()
-		_wait_layer = null
-	_wait_label = null
+	if _wait_wall != null:
+		_wait_wall.queue_free()
+		_wait_wall = null
