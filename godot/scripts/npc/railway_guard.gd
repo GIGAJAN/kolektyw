@@ -94,6 +94,10 @@ func look_at_point(p: Vector3) -> void:
 func clear_look() -> void:
 	_look_on = false
 
+## The world point he is looking at, or null (net_guards.gd sends it to the guests).
+func look_target() -> Variant:
+	return _look_point if _look_on else null
+
 ## Not drawn beyond `end` metres (+ margin); the torch beam fades out over the margin instead of snapping off.
 func set_draw_range(end: float, margin: float) -> void:
 	_draw_end = end

@@ -20,6 +20,11 @@
     "upnpSeconds": 3,
     "nameMax": 14
   },
+  "GUARDS": {
+    "sendPerSecond": 10,
+    "snapMetres": 3,
+    "turnDegrees": 6
+  },
   "PLAYER_COLOURS": [
     {
       "jacket": 5916210,
