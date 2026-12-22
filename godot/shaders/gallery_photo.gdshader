@@ -24,6 +24,7 @@ const int KIND_WOOD = 8;
 const int KIND_WOOD_DARK = 9;
 const int KIND_PAPER = 10;
 const int KIND_LADDER = 11;
+const int KIND_LOCKER = 12;    // green lockers and cupboards of the workshops' service rooms (#606)
 
 // first layer of each file; + 0..3 = its four states
 const float STEEL = 0.0;       // base, pale (rubbed), dirty, rusting through
@@ -36,6 +37,7 @@ const float GRATE = 12.0;      // rubbed, plain, oily, rusty
 const float CABINET = 16.0;    // base, pale, dirty, chipped
 const float WOOD = 20.0;       // veneer, worn, dirty, dusty
 const float PAPER = 24.0;      // four sheets
+const float GREEN = 28.0;      // dark green enamel on sheet steel: base, pale, dirty, rusting through
 
 uniform sampler2DArray pics : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D paint[3] : source_color, filter_nearest_mipmap, repeat_enable;       // hall_paint: clean, worn, dirty (8 m)
@@ -248,6 +250,25 @@ void fragment() {
 			bool slot = abs(mid - face.z * 0.25) < 0.10 && (abs(face.w - f.y - 0.20) < 0.5 * PX || abs(face.w - f.y - 0.25) < 0.5 * PX || abs(face.w - f.y - 0.30) < 0.5 * PX);
 			if (mid < 0.5 * line || abs(rim - 0.047) < 0.5 * line || slot && near) layer = OIL;
 			if (near && abs(f.x - face.z * 0.5 - 0.055) < PX && abs(f.y - 1.0) < 0.06) layer = abs(f.y - 1.0) < 0.045 ? STEEL + 1.0 : OIL;
+		}
+		uv += vec2(seed, fract(seed * 7.0));
+	} else if (kind == KIND_LOCKER) {
+		// ---- dark green lockers: whole sheets, so they read as furniture in front of the flaking wall; rust only at the foot and edges
+		g *= 0.5;
+		bool front = !lies && face.w > 1.0 && face.z > 0.3;
+		float mid = abs(f.x - face.z * 0.5);
+		float low = 1.0 - f.y / 0.22;
+		float hands = front ? exp(-pow((mid - 0.10) / 0.12, 2.0) - pow((f.y - 1.0) / 0.25, 2.0)) : 0.0;
+		float d = max(low * 0.8, 0.0) + (s1 - 0.5) * 0.9 + (run - 0.5) * 0.4 + g;
+		float r = max(low, 0.0) * 0.55 + exp(-rim / 0.03) * 0.22 + (s2 - 0.5) * 0.9 + g;
+		layer = GREEN + (s3 + hands * 0.5 + g > 0.62 ? 1.0 : 0.0);
+		if (d > 0.50) layer = GREEN + 2.0;
+		if (r > 0.48) layer = GREEN + 3.0;
+		if (front && cell < 5.0) {
+			float high = face.w - f.y;
+			bool slot = mid < 0.09 && (abs(high - 0.20) < 0.5 * PX || abs(high - 0.25) < 0.5 * PX || abs(high - 0.30) < 0.5 * PX);
+			if (side < line || high < line || slot && near || face.z > 0.7 && mid < 0.5 * line) layer = OIL;
+			if (near && abs(mid - 0.12) < PX && f.x > face.z * 0.5 && abs(f.y - 1.0) < 0.06) layer = abs(f.y - 1.0) < 0.045 ? STEEL + 1.0 : OIL;
 		}
 		uv += vec2(seed, fract(seed * 7.0));
 	} else if (kind == KIND_WOOD || kind == KIND_WOOD_DARK) {

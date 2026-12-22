@@ -120,6 +120,8 @@ func _run() -> void:
 	for part: String in spaces:
 		_check(int(hits.get(part, 0)) > 0, part + " has no photo surface")
 	for k: String in c["kinds"]:
+		if k == "locker":  # worn only in the workshops' service rooms (#606)
+			continue
 		_check(kinds.has(k), "nothing is dressed as '%s'" % k)
 	for k: String in bad:
 		_check(false, "%d triangles without a photo surface in %s" % [bad[k], k])

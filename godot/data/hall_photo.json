@@ -28,7 +28,7 @@
       "lab": [-0.2, 0.2, -0.5, 0.16], "schody2": [0.2, 0.4, 0.0, 0.08], "kontrola": [0.0, 0.1, -0.1, 0.04], "archiwum": [-0.1, 0.4, 0.0, 0.05], "dach": [0.4, 0.8, 0.0, 0.10]
     },
     "sheet": 0.24,
-    "furniture": { "STEEL_DARK": "post", "ALUMINIUM": "post", "RUST": "post", "GUARD_GREEN": "cabinet", "GUARD_GREEN_DARK": "cabinet", "WOOD": "wood", "VARNISH_LIGHT": "wood", "VARNISH": "woodDark", "WOOD_DARK": "woodDark", "PAPER": "paper" }
+    "furniture": { "STEEL_DARK": "post", "ALUMINIUM": "post", "RUST": "post", "GUARD_GREEN": "locker", "GUARD_GREEN_DARK": "locker", "WOOD": "wood", "VARNISH_LIGHT": "wood", "VARNISH": "woodDark", "WOOD_DARK": "woodDark", "PAPER": "paper" }
   },
   "wallBand": 0.6,
   "columnHalf": 0.3,

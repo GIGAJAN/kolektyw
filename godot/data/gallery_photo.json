@@ -1,8 +1,8 @@
 {
   "_comment": "Photo surfaces of the foreman's gallery, its stairs, crane ladder and glass booth (#608, #648): scripts/depot6/depot6_gallery_photo.gd + shaders/gallery_photo.gdshader, pictures from tools/bake_photo_gallery.py plus the existing rolling_*.png and hall_paint_*.png. Things that wear them say \"look\": \"photo\" in halls/halaLok/levels.json; the booth's colours in interiors.json name a kind as \"layer:gallery_<kind>\". pictures = files with four 256 px states each, in the order the shader counts them. kinds = what a box is (the shader's KIND_ numbers are the places in this list). wear = numbers of the shader (its comments say what each does), glass = numbers of shaders/gallery_glass_photo.gdshader.",
-  "pictures": ["rolling_steel", "rolling_black", "rolling_rust", "gallery_grating", "gallery_cabinet", "gallery_wood", "gallery_paper"],
+  "pictures": ["rolling_steel", "rolling_black", "rolling_rust", "gallery_grating", "gallery_cabinet", "gallery_wood", "gallery_paper", "rolling_green"],
   "paint": ["hall_paint_clean", "hall_paint_worn", "hall_paint_dirty"],
-  "kinds": ["deck", "tread", "rail", "post", "paint", "frame", "roof", "cabinet", "wood", "woodDark", "paper", "ladder"],
+  "kinds": ["deck", "tread", "rail", "post", "paint", "frame", "roof", "cabinet", "wood", "woodDark", "paper", "ladder", "locker"],
   "looks": {
     "photo": { "deck": "layer:gallery_deck", "tread": "layer:gallery_tread", "rail": "layer:gallery_rail", "post": "layer:gallery_post", "ladder": "layer:gallery_ladder" }
   },
