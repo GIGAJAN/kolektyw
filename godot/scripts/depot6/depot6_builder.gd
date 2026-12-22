@@ -308,4 +308,9 @@ func _build_levels(lv: Dictionary, tracks: Array, rects: Array, zone_cache: Dict
 				if zone_cache.has(b["id"]):
 					return zone_cache[b["id"]]
 		return zones["levels"]
-	return Depot6Levels.build(self, zone_at, lv, tracks, blds, cfg)
+	var solids := func() -> Array:
+		var out := []
+		for z in zones.values() + cells.cells.map(func(c: Dictionary) -> Depot6Zone: return c["zone"]):
+			out.append_array((z as Depot6Zone).boxes)
+		return out
+	return Depot6Levels.build(self, zone_at, lv, tracks, blds, cfg, solids)

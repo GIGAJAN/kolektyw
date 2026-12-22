@@ -4,7 +4,8 @@
 // over the WHOLE gallery by position pick one state per hard pixel, so nothing big repeats and every pixel stays a palette colour.
 //   deck    steel grating in panels: oil and rubbed bars along the line people walk, rust off it. Its CUSTOM0 is the WHOLE walkway
 //           (metres from its corner, length along x and z) and UV.y how far that line lies off its middle
-//   rail    sheet parapet: handrail rubbed to dull metal, uprights, a kick plate that rusts from the foot
+//   handrail, pipe, upright, toe   pipe railing (#896): the handrail rubbed to pale steel, old green paint, rust at welds and feet.
+//           CUSTOM0 of a pipe = metres round it from its underside, metres along it, radius, length
 //   paint   green oil paint on sheet steel: flaked down to rust and steel, hands beside the doors, dirt from the floor
 // Pictures: tools/bake_photo_gallery.py. Numbers: data/gallery_photo.json "wear".
 shader_type spatial;
@@ -15,7 +16,7 @@ const float PX = 1.0 / 64.0;
 
 const int KIND_DECK = 0;
 const int KIND_TREAD = 1;
-const int KIND_RAIL = 2;
+const int KIND_HANDRAIL = 2;
 const int KIND_POST = 3;
 const int KIND_PAINT = 4;
 const int KIND_FRAME = 5;
@@ -26,6 +27,9 @@ const int KIND_WOOD_DARK = 9;
 const int KIND_PAPER = 10;
 const int KIND_LADDER = 11;
 const int KIND_LOCKER = 12;    // green lockers and cupboards of the workshops' service rooms (#606)
+const int KIND_PIPE = 13;      // the lower pipe of a railing (#896)
+const int KIND_UPRIGHT = 14;
+const int KIND_TOE = 15;
 
 // first layer of each file; + 0..3 = its four states
 const float STEEL = 0.0;       // base, pale (rubbed), dirty, rusting through
@@ -54,7 +58,7 @@ uniform float rust = 1.0;          // more = rustier
 uniform float deck_oil = 0.62;       // how much dirt it takes before a bit of the deck or a tread turns oily: more = cleaner, lighter
 uniform float deck_rust = 0.52;      // the same for rust on the deck and the treads
 uniform float peel = 0.30;         // share of the booth's paint that is gone
-uniform float sheet_m = 2.5;       // sheets of the booth's walls and of the parapet
+uniform float sheet_m = 2.5;       // sheets of the booth's walls
 uniform float far_calm = 1.25;     // hard pixels grow with distance: 1 = one screen pixel, more = calmer
 uniform vec2 bars_fade = vec2(0.6, 2.0);    // the grating's bars fade out between these sizes: log2 of texels per screen pixel
 uniform vec2 rods_fade = vec2(1.4, 3.0);    // its cross rods
@@ -99,7 +103,8 @@ void fragment() {
 	float seed = what.y;
 	bool lies = abs(n.y) > 0.7;
 	bool faces_x = !lies && abs(n.x) > 0.5;
-	vec2 p = lies ? at.xz : vec2(faces_x ? at.z : at.x, at.y);
+	bool piped = kind == KIND_HANDRAIL || kind == KIND_PIPE || kind == KIND_UPRIGHT;
+	vec2 p = piped ? face.xy : lies ? at.xz : vec2(faces_x ? at.z : at.x, at.y);
 	vec2 dx = dFdx(p) * PPM;
 	vec2 dy = dFdy(p) * PPM;
 	float longest = max(length(dx), length(dy));
@@ -110,7 +115,8 @@ void fragment() {
 	vec2 f = clamp(face.xy + (w - p), vec2(0.0), face.zw);        // the same hard pixel, on the face
 	if (kind == KIND_LADDER) f = face.xy;                         // may be turned: its face does not run along the map's axes
 	vec2 o = w + (lies ? vec2(0.0) : (faces_x ? vec2(40.0, 0.0) : vec2(n.z > 0.0 ? 13.0 : 0.0, 0.0)));   // other sides, other stains
-	float g = (textureLod(masks, w * PPM / 512.0, 0.0).b - 0.5) * ragged / cell;
+	if (piped) o = w + vec2(seed * 37.0, seed * 53.0);            // every stretch of pipe has its own
+	float g = (textureLod(masks, (piped ? o : w) * PPM / 512.0, 0.0).b - 0.5) * ragged / cell;
 	float s1 = stains(o, 3.9, 1.0);
 	float s2 = stains(o, 8.7, 5.0);
 	float s3 = stains(o, 6.1, 9.0);
@@ -184,31 +190,36 @@ void fragment() {
 			if (edge < 3.0 * PX) layer = oily > deck_oil - 0.07 ? BLACK + 2.0 : (rusty * rust > deck_rust - 0.07 ? RUST_DARK : (walk > 0.5 ? STEEL + 1.0 : STEEL));
 			if (edge < PX && kind == KIND_DECK && near) layer = OIL;
 		}
-	} else if (kind == KIND_RAIL) {
-		// ---- parapet: sheet between uprights, a handrail on top, a kick plate at the foot
-		float top = face.w - f.y;
-		float along = w.x / panel_x;
-		float post = abs(fract(along + 0.5) - 0.5) * panel_x;
-		float hands = s1 + g;
-		if (lies || top < 0.07) {
-			layer = hands > 0.72 ? STEEL + 2.0 : (hands < 0.10 ? RUST_DARK : STEEL + 1.0);
-			if (!lies && top < 0.03 && hands > 0.5) layer = STEEL;
-		} else {
-			float low = f.y;
-			float r = max((1.0 - low / 0.30) * 0.55, exp(-post / 0.06) * 0.42 + (1.0 - top / 0.5) * 0.15) + (s1 - 0.5) * 0.95 + (run - 0.5) * 0.5 + g;
-			float d = (1.0 - low / 0.45) * 0.55 + (s2 - 0.5) * 1.0 + (run - 0.5) * 0.6 + 0.2 + g;
-			r *= rust;
-			layer = STEEL;
-			if (s3 + g > 0.74) layer = STEEL + 1.0;
-			if (d > 0.42) layer = STEEL + 2.0;
-			if (r > 0.44) layer = STEEL + 3.0;
-			if (r > 0.62) layer = RUST;
-			if (r > 0.86) layer = RUST_DARK;
-			bool shadow = top < 0.07 + line || abs(low - 0.13) < 0.5 * line || abs(post - 0.03) < 0.5 * line;
-			if (shadow && cell < 5.0) layer = r > 0.5 ? RUST_DARK : OIL;
-			else if (post < 0.03 && near && r < 0.44) layer = STEEL + (d > 0.42 ? 0.0 : 1.0);
+	} else if (piped) {
+		// ---- pipe railing: old green paint, gone where hands slide along the handrail, rust where a pipe is welded and at the foot
+		float ends = min(face.y, face.w - face.y);
+		float fresh = stains(o, 0.9, 3.0);
+		float r = exp(-ends / 0.05) * 0.42 + (s1 - 0.5) * 0.8 + (fresh - 0.5) * 0.5 + 0.06 + g;
+		float bare = flakes(o * 1.7) + (s2 - 0.5) * 0.5 + exp(-ends / 0.06) * 0.15 + g * 0.5;
+		float hands = -1.0;
+		if (kind == KIND_HANDRAIL) {
+			hands = n.y * 0.42 + (s1 - 0.5) * 0.55 + (fresh - 0.5) * 0.35 + 0.16 + g;
+			r -= 0.16 + max(n.y, 0.0) * 0.22;
+		} else if (kind == KIND_UPRIGHT) {
+			r += exp(-face.y / 0.10) * 0.55 + exp(-abs(face.y - 0.55) / 0.04) * 0.22;    // water stands at its foot; the middle pipe is welded on
+			hands = (1.0 - (face.w - face.y) / 0.28) * 0.35 + (s1 - 0.5) * 0.5;
 		}
-		uv += vec2(hash(vec2(floor(along + 0.5), 5.0)), hash(vec2(floor(along + 0.5), 9.0)));
+		layer = GREEN + (s3 + g > 0.50 ? 2.0 : 0.0);
+		if (bare > 0.58) layer = bare > 0.68 ? STEEL + 2.0 : RUST_DARK;
+		if (r * rust > 0.34) layer = GREEN + 3.0;
+		if (hands > 0.12) layer = STEEL + (hands > 0.24 ? 1.0 : 0.0);
+		if (r * rust > 0.50) layer = RUST_DARK;
+		if (r * rust > 0.78) layer = RUST;
+		uv += vec2(seed, fract(seed * 7.0));
+	} else if (kind == KIND_TOE) {
+		// ---- toe plate: boots scrape it, dirt and rust along the deck
+		float r = (1.0 - f.y / 0.07) * 0.45 + (s1 - 0.5) * 0.9 + exp(-side / 0.02) * 0.2 + g;
+		layer = GREEN + (s2 + g > 0.42 ? 2.0 : 0.0);
+		if (s3 + g > 0.60 && f.y > 0.03) layer = STEEL + (s3 > 0.72 ? 1.0 : 2.0);
+		if (r * rust > 0.30) layer = GREEN + 3.0;
+		if (r * rust > 0.46) layer = RUST_DARK;
+		if (r * rust > 0.74) layer = RUST;
+		uv += vec2(seed, fract(seed * 7.0));
 	} else if (kind == KIND_PAINT) {
 		// ---- green oil paint on sheet steel
 		float up = w.y - floor_y;

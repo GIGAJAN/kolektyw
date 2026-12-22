@@ -381,7 +381,7 @@ void fragment() {
 		bool rail_bar = !lies && (top < 0.09 || f.y < 0.11);
 		bool doors = !lies && n.z > 0.5 && full.y > 1.9 && full.x > 2.0;
 		r += lies ? 0.10 : exp(-f.y / 0.28) * 0.42 + exp(-top / 0.22) * 0.30 + smoothstep(0.50, 0.72, run) * exp(-top / 1.1) * 0.40;
-		pale += (lies ? 0.1 : smoothstep(0.2, 1.0, f.y / full.y) * 0.12) - (body == 24.0 ? 0.14 : 0.0);   // bleached where the sun gets; green less, or it turns mint
+		pale += (lies ? 0.1 : smoothstep(0.2, 1.0, f.y / full.y) * 0.12) - (body == 24.0 ? 0.14 : body == 36.0 ? 0.24 : 0.0);   // bleached where the sun gets; green less, or it turns mint, grey less, its pale state is nearly plain
 		if (frame > 0.09 && !rail_bar) {
 			if (doors) {
 				float half_x = abs(f.x - full.x * 0.5);

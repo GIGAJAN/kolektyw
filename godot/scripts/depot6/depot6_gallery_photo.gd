@@ -28,6 +28,12 @@ class Pen extends Depot6Merge:
 	var deck := Rect2()                # the walkway being built: its deck is measured as one whole, however many pieces it is cut into
 	var trod := 0.0                    # how far the line people walk lies off its middle (m); OFF = nobody walks in one line there
 	const OFF := 99.0
+	var parts := {}                    # see pause()
+	var noted := 0
+
+	func lay(d: Rect2, off: float) -> void:
+		deck = d
+		trod = off if minf(d.size.x, d.size.y) <= 5.5 else OFF
 
 	func box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, colour: String) -> void:
 		if not colour.begins_with(PREFIX):
@@ -104,6 +110,35 @@ class Pen extends Depot6Merge:
 				face[i * 4 + 2] = deck.size.x
 				face[i * 4 + 3] = deck.size.y
 
+	# A six-sided pipe from a to b (`r` = radius to its corners), shaded round. For its kinds CUSTOM0 is something else: metres round the
+	# pipe from its underside, metres from a, and again the last one next to the whole length, so the shader finds both ends.
+	func pipe(a: Vector3, b: Vector3, r: float, what: String, cap_a := false, cap_b := false) -> void:
+		var d := (b - a).normalized()
+		var side := d.cross(Vector3.UP).normalized() if absf(d.y) < 0.9 else Vector3.RIGHT
+		var up := side.cross(d)
+		var long := a.distance_to(b)
+		var at := Vector2(float(kinds.find(what)), fposmod(sin(a.x * 12.9898 + a.y * 37.719 + a.z * 78.233) * 43758.5453, 1.0))
+		var put := func(p: Vector3, nrm: Vector3, round_m: float, s: float) -> void:
+			v.append(p)
+			n.append(nrm)
+			kind.append(at)
+			face.append_array([round_m, s, r, long])
+		for i in 6:
+			var n0 := -up.rotated(d, TAU * i / 6.0)
+			var n1 := -up.rotated(d, TAU * (i + 1) / 6.0)
+			var u0 := r * TAU * i / 6.0
+			var u1 := r * TAU * (i + 1) / 6.0
+			for c in [[a, n0, u0, 0.0], [b, n1, u1, long], [a, n1, u1, 0.0], [a, n0, u0, 0.0], [b, n0, u0, long], [b, n1, u1, long]]:
+				put.call(c[0] + c[1] * r, c[1], c[2], c[3])
+			if i > 0 and i < 5:
+				var first := -up
+				if cap_a:
+					for c in [[first, 0.0], [n0, u0], [n1, u1]]:
+						put.call(a + c[0] * r, -d, c[1], 0.0)
+				if cap_b:
+					for c in [[first, 0.0], [n1, u1], [n0, u0]]:
+						put.call(b + c[0] * r, d, c[1], long)
+
 	func _face(o: Vector3, a: Vector3, b: Vector3, nrm: Vector3, at: Vector2) -> void:
 		var c: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]
 		if a.cross(b).dot(nrm) > 0.0:  # Godot: the front is clockwise
@@ -129,6 +164,7 @@ class Pen extends Depot6Merge:
 		var m := ArrayMesh.new()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		m.surface_set_material(0, Depot6GalleryPhoto.look_material())
+		m.set_meta("parts", parts)
 		return m
 
 var _zone: Depot6Zone
@@ -141,7 +177,7 @@ static func cfg() -> Dictionary:
 static func look_of(e: Dictionary) -> String:
 	return String(e.get("look", "" if String(e.get("mat", "")) == "concrete" else cfg()["walkways"]))
 
-# The material of one part ("deck", "rail"...) in a look; "" or an unknown look = `plain`.
+# The material of one part ("deck", "tread"...) in a look; "" or an unknown look = `plain`.
 static func part(look: String, what: String, plain: String) -> String:
 	return String((cfg()["looks"] as Dictionary).get(look, {}).get(what, plain)) if look != "" else plain
 
@@ -151,10 +187,24 @@ static func begin(zone: Depot6Zone, deck := Rect2(), trod := 0.0) -> Depot6Galle
 	g._zone = zone
 	g._pen = _new_pen()
 	g._pen.under = zone.merge
-	g._pen.deck = deck
-	g._pen.trod = trod if minf(deck.size.x, deck.size.y) <= 5.5 else Pen.OFF
+	g._pen.lay(deck, trod)
 	zone.merge = g._pen
 	return g
+
+# The buffer itself, for things that are no boxes (Depot6Rails).
+func pen() -> Pen:
+	return _pen
+
+# One mesh of several things (all walkways of one hall, #896: fewer draw calls, also in every shadow pass): build one, pause(), resume()
+# for the next, end() after the last. pause() notes which corners belong to `part`, for the tests (meta "parts" of the mesh).
+func pause(part_name: String) -> void:
+	_zone.merge = _pen.under
+	_pen.parts[part_name] = Vector2i(_pen.noted, _pen.v.size())
+	_pen.noted = _pen.v.size()
+
+func resume(deck := Rect2(), trod := 0.0) -> void:
+	_zone.merge = _pen
+	_pen.lay(deck, trod)
 
 func end(mesh_name: String) -> void:
 	_zone.merge = _pen.under
