@@ -2,6 +2,7 @@
   "CONTROLS": {
     "groups": ["Ruch", "Akcje", "Inne"],
     "fixed": [
+      {"group": "Akcje", "label": "Zmiana / schowanie", "desc": "Przy wciśniętym rzucie: kółko zmienia rzecz, prawy przycisk myszy chowa. Na stałe.", "key": "Kółko / PPM"},
       {"group": "Inne", "label": "Menu i pauza", "desc": "Zamyka okna, otwiera pauzę. Na stałe.", "key": "Esc"}
     ],
     "actions": [
@@ -17,8 +18,9 @@
       {"id": "interact", "group": "Akcje", "label": "Użyj", "desc": "Drzwi, rzeczy, mapa, latarka z ziemi.", "key": "E"},
       {"id": "torch_toggle", "group": "Akcje", "label": "Latarka wł./wył.", "desc": "Zapala i gasi latarkę w ręce.", "key": "F"},
       {"id": "pick_cuffs", "group": "Akcje", "label": "Grzeb w kajdankach", "desc": "W kajdankach, z drutem w ręce: otwierasz je drutem.", "key": "R"},
-      {"id": "throw", "group": "Akcje", "label": "Rzuć kamień (trzymaj)", "desc": "Trzymasz: kamień w ręce, im dłużej, tym dalej poleci. Puszczasz: leci tam, gdzie patrzysz, i robi hałas.", "key": "Q"},
-      {"id": "torch_drop", "group": "Akcje", "label": "Odłóż latarkę", "desc": "Upuszcza latarkę z ręki.", "key": "G"},
+      {"id": "throw", "group": "Akcje", "label": "Rzuć (trzymaj)", "desc": "Trzymasz: rzecz w ręce, im dłużej, tym dalej. Puszczasz: leci, gdzie patrzysz.", "key": "G"},
+      {"id": "throw_next", "group": "Akcje", "label": "Następna rzecz", "desc": "Przy wciśniętym rzucie: bierze do ręki następną rzecz z plecaka.", "key": "Q"},
+      {"id": "torch_drop", "group": "Akcje", "label": "Odłóż latarkę", "desc": "Upuszcza latarkę z ręki.", "key": "T"},
       {"id": "exit_markers", "group": "Akcje", "label": "Pokaż wyjazdy (trzymaj)", "desc": "Póki trzymasz, nad wyjściami z miejsca pojawia się napis z odległością.", "key": "X"},
       {"id": "inventory", "group": "Inne", "label": "Plecak", "desc": "Otwiera i zamyka plecak.", "key": "Tab"}
     ]

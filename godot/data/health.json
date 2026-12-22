@@ -1,0 +1,59 @@
+{
+  "ZONES": { "legs": 60, "arms": 40 },
+  "STATE": { "hurtBelow": 0.7, "badAt": 0.3 },
+  "FALL": { "fromM": 2.5, "damage": 20, "damagePerExtraM": 15 },
+  "LEGS": { "slowPerLevel": 0.18, "noSlideFromLevel": 2 },
+  "LIMP": {
+    "_comment": "Hurt legs (#763, player_limp.gd). Lists are [healthy, hurt, bad]. noise: how much louder a footfall or a landing is to a guard (a dragged, stamped foot; a walking step carries 15 / 19.5 / 24 m on concrete; the noise level still stops at 100, so running is not louder than 100). jumpHeight: share of the normal jump (0.7 m). climbTime: how much longer a ladder or a ledge takes. noSprintFromLevel: from this level you cannot run. camera: false turns the whole limp view off (motion sickness). dipM: how far the head sinks when your weight is on the bad leg (metres). rollDeg: how far it tips towards that leg (degrees, never over 2). side: which leg. unevenStride: the step before the bad foot lands is this much longer, the one after this much shorter. heavyStep / heavyPitch: the bad foot lands louder and duller (you hear it; guards use noise above). dragVolume: the scrape of the dragged foot. gruntFromM: a landing this many metres down makes you grunt with hurt legs (a jump on the spot is 0.56 m). lowTotal: legs + arms HP (of 100) under which you breathe hard and hear your heart.",
+    "noise": [1.0, 1.3, 1.6],
+    "jumpHeight": [1.0, 0.8, 0.65],
+    "climbTime": [1.0, 1.3, 1.6],
+    "noSprintFromLevel": 2,
+    "camera": true,
+    "side": "left",
+    "dipM": [0.0, 0.035, 0.06],
+    "rollDeg": [0.0, 0.8, 1.6],
+    "unevenStride": 0.25,
+    "heavyStep": [1.0, 1.25, 1.45],
+    "heavyPitch": 0.85,
+    "dragVolume": [0.0, 0.12, 0.2],
+    "gruntFromM": 0.8,
+    "gruntVolume": 0.45,
+    "lowTotal": 35,
+    "breathVolume": 0.22
+  },
+  "SLEEP": {
+    "longHeals": 50,
+    "fullNightMinutes": 420,
+    "fine": { "legs": "Noga znów jak nowa.", "arms": "Ręce znów jak nowe.", "both": "Noga i ręce znów jak nowe." },
+    "better": { "legs": "Noga boli mniej.", "arms": "Ręce bolą mniej.", "both": "Noga i ręce bolą mniej." }
+  },
+  "ITEMS": {
+    "bandage": { "effect": "heal", "heal": 20, "useSeconds": 4.0, "priceRub": 15, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Nic ci nie jest", "done": { "legs": "Zabandażowałeś nogę", "arms": "Zabandażowałeś rękę" } }
+  },
+  "KNOCKOUT": {
+    "_comment": "Both zones at 0 (#765, knockout.gd, raid_run.gd knocked_out): you go home. wake: the HP you come back with (a sleep mends the rest). bagWeightShare: the heaviest pieces stay behind until this share of the bag's weight is gone. wakeHour: you wake at this hour, but never sooner than minMinutes. In a joint raid the clock is not moved (the others are still in it). sinkToM: how high above the floor the eyes end up; rollDeg: how far the head tips over (off with the camera tilt setting).",
+    "wake": { "legs": 15, "arms": 10 },
+    "bagWeightShare": 0.5,
+    "wakeHour": 7,
+    "minMinutes": 240,
+    "sinkToM": 0.3,
+    "rollDeg": 22,
+    "sinkSeconds": 1.4,
+    "lineSeconds": 1.8,
+    "line": "Nie dasz rady iść dalej.",
+    "woke": "Obudziłeś się w piwnicy o %s · %s",
+    "wokeShared": "Ocknąłeś się w piwnicy.",
+    "lost": "Zostało po drodze: %s",
+    "kept": "Torba cała.",
+    "pixelEvery": 500,
+    "bottom": 0.45
+  },
+  "CAPTION": {
+    "seconds": 3.5,
+    "pixelEvery": 500,
+    "bottom": 0.22,
+    "legs": ["Stłukłeś nogę", "Skręciłeś nogę", "Noga ledwo cię trzyma"],
+    "arms": ["Stłukłeś ręce", "Obiłeś ręce", "Ręce masz do niczego"]
+  }
+}

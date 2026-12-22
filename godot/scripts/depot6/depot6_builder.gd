@@ -22,6 +22,7 @@ var cfg := {}
 var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
 var garages := {}  # garage leaves and interiors (Depot6Garages.build, stage 6c part B1), read by the tests
+var booth := {}  # foreman's glass booth on the gallery of the loco hall (Depot6ForemanBooth.build, #608), read by the tests
 var wstrip := {}  # service strip of the workshops, 3 floors of rooms (Depot6WorkshopStrip.build, #606), read by the tests
 var strip := {}  # canteen + baths and material store interiors (Depot6Strip.build, stage 6c part B2), read by the tests
 var office := {}  # office rooms, paint, floors and gate barriers (Depot6Office.build, stage 6c), read by the tests
@@ -31,6 +32,8 @@ var foundry_yard := {}  # scrap yard, tank farm, pump house, pipe bridges (#506 
 var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
 var nav := Depot6Nav.new()  # walkable mesh for the guards, baked at runtime (#535)
 var guards := Depot6Guards.new()  # patrolling guards, spawned when the mesh is ready (#538)
+var swing_doors := Depot6Doors.new()  # leaves in the door gaps, opened with E (data/doors.json)
+var _segs: Array = []  # wall pieces of the shells, for the doors
 var _acc := 0.0
 
 func _ready() -> void:
@@ -42,9 +45,11 @@ func _ready() -> void:
 	_build()
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	nav.start(self, GATE_SPAWN)  # before update_cells(): every hall interior still has its colliders
+	swing_doors.build(self, _segs)  # after the mesh took its picture of the colliders: a shut door is no wall for a guard
 	guards.start(self)
 	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
 	Depot6GroundMap.install()  # what ground lies where, read by the ground shader (#559)
+	Depot6Surroundings.build(self)  # the wood beyond the fence (#746)
 	var meshes := 0
 	var tris := 0
 	var cols := 0
@@ -170,6 +175,7 @@ func _build() -> void:
 	for it in buildings:
 		rects.append_array(Depot6Walls.rects_of(it, cfg))
 	var segs := Depot6Walls.layout(rects)
+	_segs = segs
 	var doors := Depot6Walls.make_doors(buildings, segs, cfg, areas["ROADS"])
 	var zone_cache := {}
 	for it in items:
@@ -239,6 +245,7 @@ func _build() -> void:
 	garages = Depot6Garages.build(func(id: String) -> Depot6Zone: return zone_cache[id])  # leaves and interiors of the garages (#507)
 	strip = Depot6Strip.build(func(id: String) -> Depot6Zone: return zone_cache[id], doors)  # canteen + baths and material store interiors (#507)
 	wstrip = Depot6WorkshopStrip.build(cells.zone_of("warsztaty") as Depot6Zone, bld, lv, cfg, doors)  # rooms on 3 floors along the north wall of the workshops (#606)
+	booth = Depot6ForemanBooth.build(cells.zone_of("halaLok") as Depot6Zone)  # glass booth on the gallery (#608)
 	yard = Depot6Yard.build(zones["yard"], bld["ITEMS"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # hut, warehouse, ramp steps, weighbridge (#508)
 	shed = Depot6Shed.build(zones["shed"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # loco shed interior and the sand tower (#508)
 

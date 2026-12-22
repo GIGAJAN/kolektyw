@@ -13,6 +13,8 @@ const MODEL := "res://props/fp_arms/arms_rig.glb"
 const TEXTURE := "res://props/fp_arms/arms_grimy.png"
 const TORCH_SCENE := preload("res://scenes/torch.tscn")
 const PoseScript := preload("res://scripts/fp_arms_pose.gd")
+const SackItems := preload("res://scripts/bag_sack_items.gd")
+const MEDICINE_AT := Vector3(-0.07, -0.13, -0.36)  # in view: lower middle, a little left of the torch hand
 const TORCH_CLIP := "guard_idle"
 const TORCH_TIME := 1.0           # seconds into the clip: the fist we freeze
 const PUSH_CLIP := "push_L"
@@ -50,6 +52,7 @@ var _walk_amt := 0.0
 var _pull := 0.0
 var _walk_phase := 0.0
 var _time := 0.0
+var _medicine: MeshInstance3D = null      # what you are applying (#771)
 
 func _ready() -> void:
 	_model = (load(MODEL) as PackedScene).instantiate() as Node3D
@@ -116,6 +119,26 @@ func set_walk(amount: float, phase: float) -> void:
 	_walk_amt = amount
 	_walk_phase = phase
 
+## Shows the medicine `id` being wound on ("" = put away). The same model as in the bag (bag_sack_items.gd).
+func hold_medicine(id: String) -> void:
+	if _medicine != null:
+		_medicine.queue_free()
+		_medicine = null
+	if id == "":
+		return
+	_medicine = _medicine_model(id)
+	add_child(_medicine)
+
+func _medicine_model(id: String) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.name = "Medicine"
+	m.mesh = SackItems.mesh_of(id)
+	m.material_override = SackItems.material()
+	m.layers = HANDS_LAYER
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.position = MEDICINE_AT
+	return m
+
 # --- the torch as an object ---------------------------------------------------------------------------------------------------
 
 func holding() -> bool:
@@ -168,6 +191,9 @@ func _process(delta: float) -> void:
 			_ap.play(TORCH_CLIP)
 			_ap.seek(TORCH_TIME, true)
 			_ap.pause()
+	if _medicine != null:  # turned over and over, as if being wound round
+		var wind := Vector3(cos(_time * 5.0), sin(_time * 5.0), 0.0) * 0.018
+		_medicine.transform = Transform3D(Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.BACK, _time * 5.0), MEDICINE_AT + wind)
 	if not _captured and _frame >= 2:
 		_capture()
 	_place(delta)

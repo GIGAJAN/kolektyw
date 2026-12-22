@@ -1,0 +1,35 @@
+{
+  "_comment": "What lies beyond the fence of depot 6 (#746, scripts/depot6/depot6_surroundings.gd). SAMPLE: the east side only. Metres; x west->east, z south->north. Everything is visual: no colliders, no lights, no shadows. The wood is the sight blocker, so nothing is built behind it except what shows above the tree tops.",
+  "seed": 746,
+  "side": {
+    "_comment": "edgeX = foot of the first trees (the invisible wall stands at x 100), z0..z1 = how far the wood runs. gaps = clearings cut into it: from edgeX to x1, closed by trees at the far end. The three old tracks of the wagon graveyard (z 98, 108, 122) get no gap: the wood has swallowed them.",
+    "edgeX": 107.0, "z0": -75.0, "z1": 205.0,
+    "gaps": [
+      { "id": "road", "z0": -38.5, "z1": -30.5, "x1": 152.0 },
+      { "id": "line", "z0": -24.0, "z1": 14.5, "x1": 232.0 },
+      { "id": "siding", "z0": 21.5, "z1": 30.5, "x1": 150.0 }
+    ]
+  },
+  "ground": { "x0": 112.0, "deep": 16.0, "mapX0": 88.0, "mapX1": 154.0, "roadZ": -34.5, "roadW": 5.0, "roadFrom": 97.0, "roadTop": 0.05 },
+  "tracks": { "from": 112.0, "sleepersTo": 146.0, "to": { "line": 164.0, "siding": 146.0 }, "z": { "line": [-19.0, -13.0, 0.0, 9.6], "siding": [26.0] }, "ids": { "-19": "shed2", "-13": "shed1", "0": "main", "9.6": "goods", "26": "whSiding" } },
+  "forest": {
+    "_comment": "rows: d = metres behind the edge, step = metres between trees, cross = two crossed cards. kinds: tile = picture 0..9 on the sheet, share = how often, h = height of the card (m). thicket = the closed dark wood behind the rows, brush = the undergrowth in front.",
+    "rows": [ { "d": 0.5, "step": 5.2, "cross": true }, { "d": 5.0, "step": 4.6, "cross": false }, { "d": 9.5, "step": 4.4, "cross": false } ],
+    "jitter": 1.6, "turn": 0.45, "chunk": 80.0, "trackClear": 1.6,
+    "kinds": [
+      { "tile": 0, "share": 0.16, "h": [16, 22] }, { "tile": 1, "share": 0.14, "h": [16, 23] }, { "tile": 2, "share": 0.15, "h": [14, 21] }, { "tile": 3, "share": 0.12, "h": [16, 23] },
+      { "tile": 4, "share": 0.04, "h": [11, 16] }, { "tile": 9, "share": 0.04, "h": [9, 14] },
+      { "tile": 5, "share": 0.10, "h": [15, 20] }, { "tile": 6, "share": 0.10, "h": [15, 20] }, { "tile": 7, "share": 0.09, "h": [11, 16] }, { "tile": 8, "share": 0.06, "h": [15, 20] }
+    ],
+    "thicket": { "d": [12.5, 15.0], "w": 11.0, "step": 7.5, "h": [15, 20], "share": 0.4 },
+    "brush": { "d": -0.8, "w": [5, 9], "step": 3.6, "h": [2.2, 4.4], "share": 0.3 }
+  },
+  "above": {
+    "_comment": "What shows over the tree tops. The pylon line runs through at[], arms turned by yaw. far = the painted tree line on the horizon: an arc of radius r round c.",
+    "chimney": { "at": [335, -34], "h": 92, "r0": 4.2, "r1": 2.7, "haze": 0.12, "lamp": 3.0 },
+    "pylons": { "at": [[235, -210], [210, -128], [185, -46], [160, 36], [135, 118], [110, 200]], "h": 44, "w": 22, "yaw": 0.9, "sag": 6.0, "haze": 0.05 },
+    "far": { "c": [100, 50], "r": 430, "from": -80, "to": 80, "w": 96, "h": 34, "y": -6, "haze": 0.4, "lights": [[-31, 13], [-12, 11], [-10.8, 12.5], [17, 12], [42, 13]] }
+  },
+  "shader": { "cut": 0.4, "fog_most": 0.9, "tone_spread": 0.6, "patch_m": 23.0, "dry_most": 0.5, "foot_m": 5.0, "foot_dark": 0.4 },
+  "colors": { "dry_color": "LOCUST_POD" }
+}

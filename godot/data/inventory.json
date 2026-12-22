@@ -4,6 +4,14 @@
       "shape": "rock",
       "skin": "#5f5d56"
     },
+    "sausage": {
+      "shape": "rod",
+      "skin": "#8a4232"
+    },
+    "bandage": {
+      "shape": "roll",
+      "skin": "#b5b1a0"
+    },
     "extension_cord": {
       "shape": "coil",
       "skin": "#d9792b",
@@ -108,7 +116,15 @@
     "cellPx": 46
   },
   "ITEM_SIZE": {
+    "bandage": [
+      1,
+      1
+    ],
     "stone": [
+      1,
+      1
+    ],
+    "sausage": [
       1,
       1
     ],
