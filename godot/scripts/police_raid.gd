@@ -1,13 +1,18 @@
 # The militia raid on the cellar (port of src/cellar/policeRaid.js; rules in heat_logic.gd). When state["policeDue"] is set
 # and the cellar is running, the game freezes: three knocks, a shout, the door bursts, three crude grey-green officers walk
-# in sweeping flashlights, then HeatLogic.carry_out_raid takes the stuff and a panel lists it (Esc / E closes).
+# in sweeping flashlights, then HeatLogic.carry_out_raid takes the stuff, one of them throws the protocol on the floor and they
+# walk out over it; your view bends down to read it (raid_protocol.gd; Esc / E puts it down and the game goes on, #683).
+# Also hangs up the signs of Heat (heat_signs.gd) when the baked cellar has none.
 # Timings: data/police.json "POLICE_SCENE". Boxes only, faceless, no violence. Sounds are synthesised here (no files).
 # Baked by tools/bake_place.gd (place_setup.json "stations" -> "police"). Tests call begin() and tick(dt) by hand.
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const HeatLogic := preload("res://scripts/heat_logic.gd")
-const MenuSheet := preload("res://scripts/menu_sheet.gd")
+const HeatSigns := preload("res://scripts/heat_signs.gd")
+const Protocol := preload("res://scripts/raid_protocol.gd")
+const Caption := preload("res://scripts/world_caption.gd")
+const LYING := "raidProtocol"  # GameState key while the protocol lies there: lost on quitting the game, on purpose
 
 @export var door_pos := Vector3(4.19, 0.0, 1.6)  # the door the militia breaks: the den door (place_setup.json "stations")
 # The big cellar (#659) has more rooms than the one the raid plays in: a player further than watch_radius from watch_spot
@@ -16,7 +21,7 @@ const MenuSheet := preload("res://scripts/menu_sheet.gd")
 @export var watch_radius := 0.0
 
 var running := false
-var phase := 0  # 0 knocking, 1 door gone and officers walking in, 2 summary panel open
+var phase := 0  # 0 knocking, 1 door gone and officers walking in, 2 the protocol: thrown, then read
 var report: Dictionary = {}  # what carry_out_raid took (for the test)
 var _gs: Node
 var _s: Dictionary
@@ -27,8 +32,11 @@ var _murmured := false
 var _step_clock := 0.0
 var _layer: CanvasLayer
 var _root: Control
-var _caption: Label
-var _panel_root: Control
+var _caption: Caption
+var protocol: Protocol
+var signs: Node3D          # heat_signs.gd
+var _leaving := -1.0       # seconds since the officers turned to go
+var _clock_was := -1.0
 var _stage: Node3D
 var _officers: Array = []
 var _planks: Node3D
@@ -36,8 +44,6 @@ var _flash: OmniLight3D
 var _audio: AudioStreamPlayer3D
 var _sounds := {}
 var _was_hud_visible := true
-var _type_font: Font
-var _hand_font: Font
 var _stops := [Vector2(-2.6, -0.2), Vector2(-1.8, -1.6), Vector2(-2.0, 1.3)]  # where each officer ends up, as (x, z) steps from the door (policeRaid.js spots)
 
 func _ready() -> void:
@@ -45,8 +51,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # runs while the game is frozen for the scene
 	_gs = get_node("/root/GameState")
 	_s = GameData.load_data("police")["POLICE_SCENE"]
-	_type_font = _font(["Courier New", "Courier", "Consolas", "monospace"])
-	_hand_font = _font(["Segoe Print", "Ink Free", "Bradley Hand", "Marker Felt", "Comic Sans MS", "sans-serif"])
 	_layer = CanvasLayer.new()
 	_layer.layer = 41
 	add_child(_layer)
@@ -55,13 +59,42 @@ func _ready() -> void:
 	_audio.unit_size = 6.0
 	add_child(_audio)
 
-func _font(names: Array) -> Font:
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(names)
-	f.font_weight = 700
-	return f
+	protocol = Protocol.new()
+	protocol.name = "Protocol"
+	protocol.visible = false
+	add_child(protocol)
+	protocol.again.used.connect(_read_again)
+	protocol.put_down.connect(_on_put_down)
+	_hang_signs.call_deferred()
+
+func _hang_signs() -> void:
+	var baked := get_parent().get_node_or_null("HeatMeter")
+	if baked != null and baked.has_method("hold"):
+		signs = baked
+	else:
+		signs = HeatSigns.new()
+		signs.name = "HeatSigns"
+		signs.process_mode = Node.PROCESS_MODE_PAUSABLE
+		add_child(signs)
+	if _gs.state.has(LYING):  # you went out and came back, nobody has tidied up
+		_lay(_gs.state[LYING]["report"], int(_gs.state[LYING]["day"]), false)
+
+func _lay(what: Dictionary, day: int, thrown: bool) -> void:
+	protocol.visible = true
+	protocol.lay(what, day, door_pos, thrown)
+	protocol.again.enabled = not thrown
+
+# Slept: the clock jumps by hours while you are in here. The paper goes into the stove.
+func _tidy_after_sleep() -> void:
+	var now := float(_gs.state["day"]) * 1440.0 + float(_gs.state["minutes"])
+	if _clock_was >= 0.0 and now - _clock_was > float(GameData.load_data("heat_signs")["RAID_PROTOCOL"]["tidyMinutes"]) and _gs.state.has(LYING) and not protocol.reading:
+		_gs.state.erase(LYING)
+		protocol.visible = false
+		protocol.again.enabled = false
+	_clock_was = now
 
 func _process(delta: float) -> void:
+	_tidy_after_sleep()
 	if running:
 		tick(delta)
 	elif HeatLogic.raid_due(_gs) and not get_tree().paused and _gs.state.get("place", "cellar") == "cellar":
@@ -78,6 +111,7 @@ func begin() -> void:
 	_shouted = false
 	_murmured = false
 	_step_clock = 0.0
+	_leaving = -1.0
 	get_tree().paused = true
 	var hud := _hud()
 	if hud != null:
@@ -176,20 +210,17 @@ func _build_bars() -> void:
 		bar.anchor_top = 0.0 if top else 0.91
 		bar.anchor_bottom = 0.09 if top else 1.0
 		_root.add_child(bar)
-	_caption = Label.new()
-	_caption.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_caption.anchor_top = 0.78
-	_caption.anchor_bottom = 0.9
-	_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_caption.add_theme_font_override("font", _type_font)
-	_caption.add_theme_font_size_override("font_size", 22)
-	_caption.add_theme_color_override("font_color", Palette.TEXT_PAPER)
-	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_caption)
+	_caption = Caption.new()
+	add_child(_caption)
+	_caption.setup({"pixelEvery": 500, "bottom": 0.11})  # above the lower bar
+	_caption.layer = _layer.layer + 1
 
 # One step of the scene (dt in seconds). Public so the test can run it without waiting.
 func tick(dt: float) -> void:
-	if not running or phase == 2:
+	if not running:
+		return
+	if phase == 2:
+		_walk_out(dt)
 		return
 	_t += dt
 	var burst := float(_s["burst"])
@@ -201,14 +232,14 @@ func tick(dt: float) -> void:
 			_knocked += 1
 		if not _shouted and _t >= float(_s["shout"]):
 			_shouted = true
-			_caption.text = "„Milicja! Otwierać!”"
+			_caption.write("", "", "„Milicja! Otwierać!”")
 			_play("murmur", 0.5, 1.0)
 		if _t >= burst:
 			phase = 1
 			_planks.visible = true
 			_flash.light_energy = 3.0
 			_play("bang", 1.0, 1.0)
-			_caption.text = ""
+			_caption.write("", "", "")
 			for o in _officers:
 				(o as Node3D).visible = true
 				(o as Node3D).position = Vector3(door_pos.x + 0.9, 0, door_pos.z)
@@ -231,59 +262,75 @@ func tick(dt: float) -> void:
 	if not _murmured and u > 0.4:
 		_murmured = true
 		_play("murmur", 0.6, 1.0)
-		_caption.text = "„Rewizja. Nie ruszać się.”"
+		_caption.write("", "", "„Rewizja. Nie ruszać się.”")
 	if _t >= float(_s["confiscate"]):
-		_open_summary()
+		_throw_protocol()
 
-func _open_summary() -> void:
+func _throw_protocol() -> void:
 	phase = 2
+	_leaving = 0.0
 	report = HeatLogic.carry_out_raid(_gs)  # takes the stuff, Heat drops, saved
-	_caption.text = ""
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_panel_root = Control.new()
-	_panel_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_panel_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_layer.add_child(_panel_root)
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_panel_root.add_child(centre)
-	var sheet := MenuSheet.new()
-	sheet.rnd_seed = 29
-	centre.add_child(sheet)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(420, 0)
-	box.add_theme_constant_override("separation", 6)
-	sheet.add_child(box)
-	box.add_child(_label("REWIZJA", 30, Palette.RUST, _hand_font))
-	var lines := summary_lines(report)
-	if lines.is_empty():
-		box.add_child(_label("Nic nie znaleźli i poszli. Tym razem się udało.", 18, Palette.PANEL_DARK, _type_font))
-	else:
-		box.add_child(_label("Milicja zabrała jako „dowody w sprawie”:", 18, Palette.PANEL_DARK, _type_font))
-		box.add_child(_label("\n".join(lines), 18, Palette.WARNING_RED, _type_font))
-	if bool(report["safeMetals"]):
-		box.add_child(_label("Metale szlachetne w zamkniętych szafkach przetrwały.", 16, Palette.PANEL_DARK, _type_font))
-	box.add_child(_label("Sąsiedzi się uspokoili. Następnym razem palcie mniej.", 16, Palette.PANEL_DARK, _type_font))
-	box.add_child(_label("[E] / [Esc] Zamknij", 14, Palette.RUST, _type_font))
+	_caption.write("", "", "")
+	_gs.state[LYING] = {"report": report, "day": int(_gs.state["day"])}
+	if signs != null:
+		signs.refresh(false)  # nobody at the windows any more
+	_lay(report, int(_gs.state["day"]), true)
 
-# "2× Przedłużacz", "0.6 kg Miedź" lines for the panel.
-static func summary_lines(r: Dictionary) -> Array:
-	var lines: Array = []
-	for i in r["items"]:
-		lines.append("%d× %s" % [int(i["count"]), String(i["name"])])
-	for m in r["metals"]:
-		lines.append("%s kg %s" % [str(snappedf(float(m["kg"]), 0.1)), String(m["name"])])
-	return lines
+# They go out the way they came, over the paper; then you bend down to it.
+func _walk_out(dt: float) -> void:
+	if _leaving < 0.0:
+		return
+	var whole := float(GameData.load_data("heat_signs")["RAID_PROTOCOL"]["leave"])
+	_leaving += dt
+	_t += dt
+	var u := clampf(_leaving / whole, 0.0, 1.0)
+	for i in _officers.size():
+		var o := _officers[i] as Node3D
+		var stop: Vector2 = _stops[i % _stops.size()]
+		var out := clampf(u * 1.35 - [0.35, 0.0, 0.18][i % 3], 0.0, 1.0)  # the one who threw it goes last
+		o.position = Vector3(door_pos.x + lerpf(stop.x, 1.1, out), absf(sin(_t * 6.0 + i)) * 0.03 if out > 0.0 and out < 1.0 else 0.0, door_pos.z + stop.y * (1.0 - smoothstep(0.0, 0.75, out)))
+		o.rotation.y = lerp_angle(o.rotation.y, PI / 2.0 if out > 0.0 else -PI / 2.0, minf(1.0, dt * 9.0))
+		o.visible = out < 1.0
+	_step_clock -= dt
+	if _step_clock <= 0.0:
+		_step_clock = 0.4
+		_play("steps", 0.6, 0.9 + randf() * 0.2)
+	if _leaving >= whole:
+		_start_reading()
+
+func _start_reading() -> void:
+	_leaving = -1.0
+	for o in _officers:
+		(o as Node3D).visible = false
+	_root.visible = false
+	protocol.read(get_tree().get_first_node_in_group("player") as Node3D)
+
+# From the floor, later: the game waits while you read.
+func _read_again() -> void:
+	if running or protocol.reading or get_tree().paused:
+		return
+	get_tree().paused = true
+	protocol.read(get_tree().get_first_node_in_group("player") as Node3D)
+
+func _on_put_down() -> void:
+	if running:
+		close()
+	else:
+		get_tree().paused = false
 
 func _input(event: InputEvent) -> void:
-	if not running:
+	if not running and not protocol.reading:
 		return
-	if event is InputEventKey and (event as InputEventKey).pressed:
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var k := (event as InputEventKey).physical_keycode
-		if phase == 2 and (k == KEY_ESCAPE or k == KEY_E or k == KEY_ENTER or k == KEY_SPACE):
-			close()
+		if protocol.reading:
+			if k == KEY_ESCAPE:
+				protocol.leave()
+			elif k == KEY_E or k == KEY_ENTER or k == KEY_SPACE:
+				protocol.turn_page()
+			get_viewport().set_input_as_handled()
+		elif phase == 2 and (k == KEY_ESCAPE or k == KEY_E or k == KEY_ENTER or k == KEY_SPACE):
+			_start_reading()  # no need to watch them walk out
 		if k == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()  # Esc must not open the pause menu mid-raid
 
@@ -292,12 +339,15 @@ func close() -> void:
 		return
 	running = false
 	phase = 0
+	if protocol.reading:
+		protocol.leave(true)
+	protocol.again.enabled = true
 	if _root != null:
 		_root.queue_free()
 		_root = null
-	if _panel_root != null:
-		_panel_root.queue_free()
-		_panel_root = null
+	if _caption != null:
+		_caption.queue_free()
+		_caption = null
 	if _stage != null:
 		_stage.queue_free()
 		_stage = null
@@ -312,20 +362,12 @@ func close() -> void:
 func _exit_tree() -> void:
 	if running:
 		close()
+	elif protocol.reading:
+		protocol.leave(true)
 
 func _hud() -> CanvasLayer:
 	var scene := get_tree().current_scene
 	return scene.find_child("InteractHud", true, false) as CanvasLayer if scene != null else null
-
-func _label(text: String, size: int, ink: Color, font: Font) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_override("font", font)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", ink)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
 
 # ---- sounds, synthesised on first use (policeRaid.js sound()) ----
 

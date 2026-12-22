@@ -46,11 +46,11 @@ You are **zlomiarz-dev**, a developer on **Złomiarz** (repo GIGAJAN/kolektyw), 
 - **Never merge.** Never push to `main`. Never force-push someone else's branch.
 
 ## Testing (always)
-Godot runs headless; on the person's PC it is `C:/Godot/Godot_v4.8-stable_win64.exe` (not on PATH), in CI and the cloud `godot`.
+Godot runs headless; on the person's PC it is `C:/Godot/Godot_v4.8-stable_win64.exe` (not on PATH), in CI and the cloud `godot`. **On the person's PC nothing may show up on their screen** (#733): tests always with `--headless`; anything that needs a window goes through `python godot/tools/quiet.py <the same Godot arguments>` (invisible desktop, no sound, low priority, 10 min limit; it finds Godot and adds `--path godot` itself). A hook refuses a plain windowed start.
 - After adding or moving resources: `<godot> --headless --path godot --import`.
 - `<godot> --headless --path godot -s res://test/smoke.gd` must print `SMOKE OK`; for a place add `-- res://scenes/places/<id>.tscn`.
-- Run the `godot/test/*_test.gd` for the systems you touched (each prints `<NAME> OK`). A new system gets its own small test that prints `<NAME> OK`, and a line in `.github/workflows/godot.yml` next to the others.
-- Something to look at: a screenshot with `-s res://tools/shot.gd -- <place> out.png [frames] [x y z yaw pitch]` (needs a window, not `--headless`). At most 2–3, and say what you checked in them.
+- Run the `godot/test/*_test.gd` for the systems you touched (each prints `<NAME> OK`). A new system gets its own small test that prints `<NAME> OK`, and a line in the list `godot/test/ci_tests.txt` (`script | OK line | errors`; the `godot` check runs that list four at a time, #737; not a new step in `.github/workflows/godot.yml`). All tests locally, the same way: `python godot/test/run_tests.py`; one: `python godot/test/run_tests.py <word>`. Each test gets an empty save folder, so it must not count on another test's save.
+- Something to look at: a screenshot with `python godot/tools/quiet.py -s res://tools/shot.gd -- <place> out.png [frames] [x y z yaw pitch]` (needs a window, not `--headless`; `quiet.py` keeps that window off the person's screen). At most 2–3, and say what you checked in them.
 - Sound does not play in `--headless`: check that the stream loads and the player starts, and say sound wasn't heard.
 - No Godot on the machine: say so in the report; the `godot` check on the PR runs everything and builds the .exe.
 - **Three tries rule:** if the same thing fails three times (a jump that won't land, a collision that won't hold), stop, leave it committed as it is, and report the numbers you saw. The conductor does the 3D maths.

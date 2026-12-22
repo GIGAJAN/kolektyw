@@ -16,7 +16,7 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 const Sound := preload("res://scripts/npc/dog_sound.gd")
 const NoiseBarScript := preload("res://scripts/noise_bar.gd")
-const TIMEOUT_MS := 40000
+const TIMEOUT_MS := 120000  # only a guard against hanging; tests run four at a time (#737)
 
 class FakePlayer extends Node3D:
 	var stealth_visibility := 0.0

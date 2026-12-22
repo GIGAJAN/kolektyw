@@ -8,6 +8,7 @@
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
+const CellarSounds := preload("res://scripts/cellar_sounds.gd")
 
 @export var place_id := ""
 
@@ -16,6 +17,8 @@ var _max_distance := 60.0
 var _spots: Array = []  # {player, cfg, timer}
 
 func _ready() -> void:
+	if place_id == "cellar":  # drips, pipes and the bad bulb (#659); also in headless, so the test sees the emitters
+		add_child(CellarSounds.new())
 	# Headless (the CI smoke test) has no sound card: a playing stream would be reported as leaked at exit.
 	if DisplayServer.get_name() == "headless":
 		set_process(false)
