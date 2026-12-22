@@ -263,6 +263,8 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 		if s["kind"] == "outer" and Depot6Skins.drawn(String(s["r"]["id"]), cfg):  # the outside is a baked shape (#804): same collider, only the inner strip drawn
 			var k := Depot6Skins.inner(s, segs.map(func(q): return q["r"]), cfg)
 			zone.wall(s["axis"], k["a0"], k["a1"], k["c0"], k["c1"], s["h"] - s["base"], wcol, ops, false, s["base"])
+			for q: Array in Depot6Skins.plugs(s, segs.map(func(g): return g["r"]), cfg):
+				zone.wall(s["axis"], q[0], q[1], q[2], q[3], s["h"] - s["base"], wcol, [], false, s["base"])
 			zone.wall_collider(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], ops, s["base"])
 		else:
 			zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], wcol, ops, true, s["base"], Depot6Facade.holes_of(wins))

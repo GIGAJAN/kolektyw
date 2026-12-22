@@ -93,7 +93,7 @@ def run(c, rgb, u, y, u0, y0, length, width, k):
     wob = 0.10 * (c.n((9.0, 0.45, 9.0), 241 + int(u0 * 7), 2) - 0.5)
     w = width * (0.45 + 1.0 * np.sqrt(a)) * (0.65 + 0.7 * c.n((0.05, 0.8, 0.05), 242, 2))
     inside = ss(w, w * 0.55, np.abs(u - u0 - wob) + 0.05 * (c.fine - 0.5))
-    m = inside * (0.55 + 0.45 * (c.n((0.03, 1.2, 0.03), 246, 2) > 0.45)) * (y < y0 + 0.02) * ss(1.0, 0.55, a + 0.35 * (c.n((0.045, 0.9, 0.045), 243, 2) - 0.5)) * k
+    m = inside * (0.62 + 0.38 * (c.n((0.07, 0.5, 0.07), 246, 3) > 0.45)) * (y < y0 + 0.02) * ss(1.0, 0.45, a + 0.45 * (c.n((0.09, 0.5, 0.09), 243, 3) - 0.5)) * k
     rgb = mix(rgb, ramp(0.5 + 0.8 * (c.n(0.08, 244, 2) - 0.5) + 0.35 * (c.fine - 0.5), ["TAR", "SOOT", "CINDER"]), m * 0.68)
     core = ss(w * 0.45, w * 0.1, np.abs(u - u0 - wob)) * m * (c.n(0.05, 245, 2) > 0.45)
     return mix(rgb, "MOSS", core * ss(2.6, 0.9, y) * 0.55)
@@ -176,7 +176,7 @@ def blocked(c, u, y, poly):
     t = 0.5 + 0.5 * (own - 0.5) + 0.35 * (c.n(0.08, 261, 2) - 0.5) + 0.15 * (c.fine - 0.5)
     rgb = ramp(t, ["SOOT", "BRICK_SOOT", "BRICK_SOOT", "BRICK_DARK"])
     grey = ramp(t, ["SILICATE_DARK", "SILICATE", "WHITEWASH_DARK"])
-    rgb = np.where((own > 0.5)[..., None], grey, rgb)
+    rgb = np.where((own > 0.36)[..., None], grey, rgb)
     rgb = np.where(joint[..., None], ramp(0.5 + 0.7 * (c.n(0.07, 262, 2) - 0.5) + 0.3 * (c.fine - 0.5), ["MORTAR_DARK", "CONCRETE_DARK", "MORTAR_GREY"]), rgb)
     a = np.array(poly)
     d = np.minimum(np.minimum(u - a[:, 0].min(), a[:, 0].max() - u), a[:, 1].max() - y)
@@ -390,7 +390,7 @@ def gable(c, box, side, **_):
     rgb, _m = bricks(c, along(c) + 0.07, y - 0.02, tone=0.0)
     wash = 0.6 * c.n(0.6, 421, 3) + 0.4 * c.n(0.07, 422, 2)
     rgb = mix(rgb, ramp(0.5 + 0.8 * (c.n(0.3, 423, 3) - 0.5), ["SILICATE_DARK", "SILICATE", "WHITEWASH_DARK"]), (wash < 0.44) * 0.75)
-    rgb = mix(rgb, ramp(c.fine, ["TAR", "SOOT"]), ss(0.46, 0.7, c.n((0.08, 2.5, 0.08), 424, 2)) * 0.65)
+    rgb = mix(rgb, ramp(c.fine, ["TAR", "SOOT"]), ss(0.44, 0.75, 0.55 * c.n((0.16, 1.1, 0.16), 424, 3) + 0.45 * c.n(0.45, 426, 3)) * 0.75)
     return mix(rgb, "MOSS", (c.n(0.10, 425, 3) > 0.66) * 0.55)
 
 

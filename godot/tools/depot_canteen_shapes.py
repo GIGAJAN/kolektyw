@@ -172,12 +172,12 @@ def wear_walls(all_sides, r):
             s.caps.append((rect(u0, u1, y0, y1), d))
     # corners knocked off: the same heights on both walls that meet there. (wall, wall, y from, y to, how far in)
     for left, right, y0, y1, k in ((W, N, 0.75, 1.95, 0.34), (W, N, 3.0, 3.75, 0.26), (T, W, 1.7, 2.75, 0.3), (T, W, 0.6, 1.1, 0.2), (N, E, 1.2, 2.3, 0.35), (S, B, 2.0, 3.3, 0.4), (E, S, 0.7, 1.7, 0.3)):
-        ys = np.linspace(y0, y1, 5)
-        reach = np.array([0.0, 0.75, 1.0, 0.6, 0.0]) * k
         for s, end in ((left, 1), (right, 0)):
+            ys = y0 + (y1 - y0) * np.array([0, 0.09, 0.3, 0.42, 0.66, 0.88, 1]) + np.array([0, 1, 1, 1, 1, 1, 0]) * r.uniform(-0.04, 0.04, 7)
+            reach = np.array([0, *(r.permutation([0.55, 1.15, 0.5, 0.95, 0.35])), 0]) * k      # each wall lost its own shape
             e = s.length if end else 0.0
             sg = -1 if end else 1
-            path = [(e + sg * q * r.uniform(0.7, 1.2), y + (r.uniform(-0.06, 0.06) if q else 0)) for q, y in zip(reach, ys)]
+            path = [(e + sg * q * r.uniform(0.8, 1.15), y) for q, y in zip(reach, ys)]
             s.bites.append((end, path))
             s.caps.append((path, BRICK))
 
@@ -644,7 +644,7 @@ class Canteen:
         self.quad((x0, lin, g0), (x1, lin, g0), (x1, 0, g0), (x0, 0, g0), "porch_jamb", 60)
         self.quad((x1, lin, g1), (x0, lin, g1), (x0, 0, g1), (x1, 0, g1), "porch_jamb", 60)
         self.quad((x0, lin, g0), (x0, lin, g1), (x1, lin, g1), (x1, lin, g0), "beam", 40)
-        self.block(F, 1.15, 2.285, 0.0, 1.62, 0.17, 0.028, "beam", tilt=-0.6, j=0.005, dens=60)       # a concrete lintel
+        self.block(F, 1.15, 2.302, 0.0, 1.62, 0.17, 0.028, "beam", tilt=-0.5, j=0.004, dens=60)       # a concrete lintel
         self.quad((x1, 0.018, z1), (0.0, 0.018, z1), (0.0, 0.018, z2), (x1, 0.018, z2), "slab", 52)
         self.quad((x0 - 0.05, 0.018, g0), (x1, 0.018, g0), (x1, 0.018, g1), (x0 - 0.05, 0.018, g1), "slab", 52)
         # roof: tar paper on boards, tired in the middle; clear height inside never under 2.45

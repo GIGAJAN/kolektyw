@@ -31,6 +31,20 @@ static func inner(s: Dictionary, rects: Array, cfg: Dictionary) -> Dictionary:
 		out["a1"] -= depth
 	return out
 
+# Where the building bends inwards the two inner strips would leave a slot between them, open to the night: there the wall
+# keeps its whole thickness for the last `depth` metres. Returns [[a0, a1, c0, c1], ...].
+static func plugs(s: Dictionary, rects: Array, cfg: Dictionary) -> Array:
+	var depth := float(of(String(s["r"]["id"]), cfg)["depth"])
+	var low: bool = s["side"] == "W" or s["side"] == "S"
+	var c: float = s["c"]
+	var outside := c - 0.1 if low else c + 0.1
+	var out := []
+	for end: Array in [[float(s["a0"]), 1.0], [float(s["a1"]), -1.0]]:
+		if _inside(s, end[0] - 0.1 * end[1], outside, rects):
+			var q: float = end[0] + depth * end[1]
+			out.append([minf(end[0], q), maxf(end[0], q), c if low else c - depth, c + depth if low else c])
+	return out
+
 static func _inside(s: Dictionary, a: float, c: float, rects: Array) -> bool:
 	var x := c if s["axis"] == "z" else a
 	var z := a if s["axis"] == "z" else c

@@ -369,6 +369,9 @@ gatehouses@79 L2 · _barriersComment@83 "Gate barriers (…" · barrier@84 D6 ·
 - gateOffice · L81 · x -66.8…-63.9 · z 143.9…151.6 · in biuro
 - gatePortiernia · L82 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
 
+## props_canteen.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
 ## props_cars.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
