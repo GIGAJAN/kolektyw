@@ -9,15 +9,19 @@
 # time against a budget), then a hint shown when the OK line is missing.
 # A test's own time limit is a guard against hanging: keep it at several times the test's normal time,
 # because four tests share the machine.
+# `--fixed-fps 60` after the script: Godot computes the same 60 physics frames per game second but does not wait
+# for the real clock, so a test that walks the player takes a quarter of the time (#742: office 68 -> 18 s).
+# Use it for tests that walk, wait or count frames. NOT for tests that measure real time or need it:
+# with it, interact_test, stealth_test and guard_draw_range_test fail, and loading-heavy tests gain nothing.
 # Run them all, four at a time: python godot/test/run_tests.py     One: python godot/test/run_tests.py stove
 # A NEW TEST GOES HERE (not into .github/workflows/godot.yml). Slow ones stay at the top.
-res://test/depot6_office_test.gd | DEPOT6 OFFICE OK | all
-res://test/depot6_levels_test.gd | DEPOT6 LEVELS OK | all
-res://test/throwing_test.gd | THROWING OK | all
-res://test/depot6_garages_test.gd | DEPOT6 GARAGES OK | all
-res://test/depot6_workshop_strip_test.gd | DEPOT6 WSTRIP OK | all
-res://test/movement_test.gd | MOVEMENT OK | all
-res://test/depot6_strip_test.gd | DEPOT6 STRIP OK | all
+res://test/depot6_office_test.gd --fixed-fps 60 | DEPOT6 OFFICE OK | all
+res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
+res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
+res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
+res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
+res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
+res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
 res://test/wear_layers_test.gd | WEAR_LAYERS OK | all
 res://test/smoke.gd | SMOKE OK | all+exit
 res://test/rules_test.gd | RULES OK | none
@@ -75,15 +79,15 @@ res://test/depot6_wall_details_test.gd | DEPOT6WALLDETAILS OK | all
 res://test/depot6_tracks_test.gd | TRACKS6 OK | all
 res://test/depot6_trees_test.gd | TREES6 OK | all
 res://test/depot6_perf.gd -- depot6 | PERF OK | none | alone depot 6 is over its draw / triangle / build-time budget
-res://test/keys_test.gd | KEYS OK | all
+res://test/keys_test.gd --fixed-fps 60 | KEYS OK | all
 res://test/overlap_audit_test.gd | OVERLAP_AUDIT OK | all
-res://test/ladder_test.gd | LADDER OK | all
+res://test/ladder_test.gd --fixed-fps 60 | LADDER OK | all
 res://test/depot6_halls_test.gd | DEPOT6 HALLS OK | all
 res://test/depot6_foundry_test.gd | FOUNDRY6 OK | all
 res://test/depot6_yard_test.gd | DEPOT6 YARD OK | all
 res://test/depot6_vl10_test.gd | VL10 OK | all
 res://test/depot6_nav_test.gd | DEPOT6 NAV OK | all
-res://test/guard_patrol_test.gd | GUARD PATROL OK | all
+res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
 res://test/cuff_scene_test.gd | CUFF SCENE OK | all
 res://test/guard_model_test.gd | GUARD MODEL OK | all
@@ -92,16 +96,16 @@ res://test/guard_draw_range_test.gd | GUARD DRAW RANGE OK | all
 res://test/depot6_loot_test.gd | DEPOT6 LOOT OK | all
 res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
-res://test/dog_test.gd | DOG OK | all | lock=net
+res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
 res://test/bum_figure_test.gd | BUM FIGURE OK | script
 res://test/net_test.gd | NET OK | script | lock=net
 res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
 res://test/net_loot_test.gd | NET LOOT OK | script | lock=net
 res://test/title_stairwell.gd | TITLE STAIRWELL OK | script
 res://test/pixel_font.gd | PIXEL FONT OK | script
-res://test/settings_cabinet.gd | SETTINGS CABINET OK | script
-res://test/radio_bed_test.gd | RADIO BED OK | script
-res://test/title_board_key.gd | TITLE BOARD KEY OK | script
+res://test/settings_cabinet.gd --fixed-fps 60 | SETTINGS CABINET OK | script
+res://test/radio_bed_test.gd --fixed-fps 60 | RADIO BED OK | script
+res://test/title_board_key.gd --fixed-fps 60 | TITLE BOARD KEY OK | script
 res://test/stash_test.gd | STASH OK | script
 res://test/raid_hud_look.gd | RAID HUD LOOK OK | script
 res://test/title_mailboxes.gd | TITLE MAILBOXES OK | script
