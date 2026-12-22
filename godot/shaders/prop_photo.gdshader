@@ -34,6 +34,9 @@ const int DRAW_RIBS = 20;
 const int DRAW_STAIN = 21;
 const int DRAW_BEAM = 22;
 const int DRAW_TRAY = 23;
+const int DRAW_STOP_POST = 24;    // buffer stops at the track ends (#899)
+const int DRAW_STOP_BEAM = 25;
+const int DRAW_STOP_BUFFER = 26;
 
 // layers of the pictures that are used by name (data/obj_sheets.json "pictures", four states each)
 const float STEEL = 0.0;       // base, pale (rubbed), dirty, rusting through
@@ -46,12 +49,13 @@ const float LITTER = 12.0;     // trodden floor
 const float GRILLE = 13.0;     // sheet with square holes
 const float DUSTY = 14.0;      // dusty grey plate
 const float PAPER = 16.0;      // old white: stencils
+const float YELLOW = 44.0;     // faded warning paint
 
 uniform sampler2DArray pics : source_color, filter_nearest_mipmap, repeat_enable;
 uniform sampler2D masks : filter_linear_mipmap, repeat_enable;       // wall_masks.png: R stains, G water runs, B grain
 uniform sampler2D marks : filter_nearest, repeat_disable;            // props_marks.png: 2 x 4 words of 64 x 16 px
 uniform vec4 part_a[48];           // per part: draw, picture, rust, dirt
-uniform vec4 part_b[48];           // per part: stain size, more pale
+uniform vec4 part_b[48];           // per part: stain size, more pale, how high rust climbs (m), share of old paint left
 uniform float rust = 1.0;          // more = rustier
 uniform float dirt = 0.0;          // more = dirtier
 uniform float ragged = 0.4;        // how much the grain breaks up the edges
@@ -322,6 +326,60 @@ void fragment() {
 		if (s3 + g > 0.42) layer = DUSTY;
 		if (s2 + foul * 0.3 + g > 0.66) layer = LITTER;
 		if (s1 + foul * 0.4 + g > 0.80) layer = OIL;
+	} else if (draw == DRAW_STOP_POST) {
+		// a rolled post: two flanges with the darker web between them, bolted under the beam, rust climbing from its foot
+		float side = min(f.x, full.x - f.x);
+		float top = full.y - f.y;
+		if (!lies) {
+			r += max(1.0 - f.y / part_b[k].z, 0.0) * 0.45 + exp(-top / 0.07) * 0.25 * step(0.4, run) - 0.16;
+			d += side > 0.045 ? 0.22 : 0.0;
+			dark = mid_near && side > 0.045 && side < 0.045 + line;
+			vec2 q = vec2(abs(f.x - full.x * 0.5) - 0.047, top - 0.075);
+			if (near && max(abs(q.x), abs(q.y)) < PX) layer = STEEL + 1.0;                                       // bolts
+			else if (near && abs(q.x) < PX && q.y > 0.0 && q.y < 2.5 * PX) dark = true;
+			if (q.y > 0.0 && abs(q.x) < 0.022) r += exp(-q.y / 0.16) * 0.50;                                   // what they bled
+		}
+		if (r > 0.50 && s2 + g > 0.42) r = max(r, 0.79);              // old rust is dark, only patches of it are fresh
+	} else if (draw == DRAW_STOP_BEAM) {
+		// old warning stripes, mostly gone: paint goes first at the edges, on top and where the wagons hit
+		bool flat_side = !lies && full.x > 1.0;
+		float lip = min(f.y, full.y - f.y);
+		float left = part_b[k].w * (0.55 + 0.7 * hash(vec2(seed * 23.0, 4.0))) * (lies ? 0.45 : 1.0);
+		if (s1 * 0.6 + s3 * 0.4 + g * 1.4 - edge * 0.35 > 1.0 - left && n.y > -0.7) {
+			float slant = fract((f.x + f.y * 0.9) / 0.46 + fract(seed * 3.0));
+			body = slant < 0.5 && (flat_side || lies) ? YELLOW : BLACK;
+			if (body == YELLOW) {
+				pale = 0.0;
+				if (s2 * 0.5 + run * 0.5 + g * 1.5 < 0.62 || g < 0.05 / cell) d = max(d, 0.40);                                      // years of soot on it, clean only in patches
+				else r = max(r, 0.40);                                                                         // flaking through
+			}
+		}
+		if (flat_side) {
+			dark = mid_near && lip > 0.05 && lip < 0.05 + line;                                                 // the lips of the channel
+			float a = abs(f.x - full.x * 0.5);
+			float bx = min(abs(a - 0.58), abs(a - 1.12));
+			for (int i = 0; i < 2; i++) {
+				float below = full.y * (i == 0 ? 0.30 : 0.74) - f.y;
+				if (near && max(bx, abs(below)) < 1.5 * PX) layer = bx + abs(below) < 2.2 * PX ? STEEL + 1.0 : RUST_DARK;
+				else if (near && bx < 1.5 * PX && below > 0.0 && below < 2.5 * PX) dark = true;
+				if (below > 0.0 && bx < 0.035) r += exp(-below / 0.14) * 0.55 * step(0.3, run + g);
+			}
+		}
+		if (r > 0.50 && s2 + g > 0.42) r = max(r, 0.79);
+	} else if (draw == DRAW_STOP_BUFFER) {
+		if (!lies && full.x < 0.40) {                             // the face the wagons rub: bare in the middle, old grease round it
+			vec2 c = f - full * 0.5;
+			float rr = length(c) / (min(full.x, full.y) * 0.5) + (s1 - 0.5) * 0.35 + g * 0.5;
+			if (rr < 0.52) layer = r > 0.30 ? RUST_DARK : (rr < 0.30 && s2 + g > 0.4 ? STEEL + 1.0 : (s3 + g > 0.6 ? STEEL : BLACK + 1.0));
+			else if (rr < 0.90) layer = s2 + g > 0.72 ? BLACK + 2.0 : OIL;
+			else r += 0.18;
+		} else {
+			float a = min(f.x, full.x - f.x);
+			d += 0.15;
+			r += exp(-a / 0.05) * 0.2;
+			dark = mid_near && abs(a - 0.07) < 0.5 * line;
+		}
+		if (r > 0.50 && s2 + g > 0.42) r = max(r, 0.79);
 	}
 
 	if (open) discard;

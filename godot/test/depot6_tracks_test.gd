@@ -222,6 +222,42 @@ func _test_stops() -> void:
 	_check(not _ray(Vector3(63, 1.0, 26), Vector3(60, 1.0, 26)).is_empty(), "no buffer stop at the end of whSiding (61, 26)")
 	var stops: Array = _b.info["stops"]
 	_check(stops.size() == 15, "expected 15 buffer stops (t1..t6, s1..s3, whSiding, shed1, shed2, old1..old3), have %d" % stops.size())
+	_test_stop_look(stops)
+
+# Every stop is 5 boxes (60 triangles) of the photo prop material; nothing in its outline wears anything else (#899).
+func _test_stop_look(stops: Array) -> void:
+	var photo := PackedInt32Array()
+	var old := PackedInt32Array()
+	photo.resize(stops.size())
+	old.resize(stops.size())
+	for node in _b.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var box := mi.global_transform * mi.get_aabb()
+		for s in stops.size():
+			var e: Vector2 = stops[s]["pos"]
+			if not box.intersects(AABB(Vector3(e.x - 1.3, 0.25, e.y - 1.3), Vector3(2.6, 1.4, 2.6))):
+				continue
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(i)
+				if m is ShaderMaterial and (m as ShaderMaterial).shader == Depot6RollingLook.SHADER:  # buffers of a wagon standing right at the stop
+					continue
+				var arr := mi.mesh.surface_get_arrays(i)
+				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+				for k in range(0, idx.size(), 3):
+					if [0, 1, 2].all(func(c: int) -> bool: return _in_stop(mi.global_transform * v[idx[k + c]], e, stops[s]["dir"])):
+						if m == Depot6PropPhoto.material():
+							photo[s] += 1
+						else:
+							old[s] += 1
+	for s in stops.size():
+		_check(old[s] == 0 and photo[s] >= 60, "buffer stop of %s: %d triangles of photo steel (want 60), %d of another material" % [stops[s]["track"], photo[s], old[s]])
+
+func _in_stop(p: Vector3, e: Vector2, d: Vector2) -> bool:
+	var r := Vector2(p.x, p.z) - e
+	return r.dot(d) > -0.46 and r.dot(d) < 0.36 and absf(r.dot(Vector2(-d.y, d.x))) < 1.21 and p.y > 0.25 and p.y < 1.57
 
 # Thicket bushes (random, visual only) must never stand on a track: centre at least RAIL.clear + half the bush away.
 func _test_bushes() -> void:

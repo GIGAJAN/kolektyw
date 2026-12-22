@@ -211,21 +211,30 @@ static func _sleepers(zone: Depot6Zone, pts: PackedVector2Array, tc: Dictionary)
 		run += l
 
 # Buffer stop at track end E, d = unit vector pointing AWAY from the track. Two posts on the rail lines, a beam across,
-# two buffers sticking towards the track; one collider 0.6 deep behind E.
+# two buffers sticking towards the track; one collider 0.6 deep behind E. Worn steel from photos (#899): the parts
+# "stop_*" of data/obj_sheets.json; every piece of every stop has its own seed, taken from where the stop stands.
 static func buffer_stop(zone: Depot6Zone, e: Vector2, d: Vector2, tc: Dictionary) -> void:
 	var st: Dictionary = tc["stop"]
 	var rt := float(tc["railTop"])
 	var half_g := float(tc["gauge"]) / 2.0
 	var post := float(st["post"])
 	var deep := float(st["beamDeep"])
+	var mg := zone.merge
+	mg.prop_seed = fposmod(sin(e.x * 12.9898 + e.y * 78.233) * 43758.5453, 1.0)
+	mg.prop_floor = rt
+	var blen := float(st["beamLen"])
+	zone.obox(e, d, 0.0, deep, -blen / 2.0, blen / 2.0, rt + float(st["beamY0"]), rt + float(st["postH"]), "prop:stop_beam")
 	for sg in [1.0, -1.0]:
-		zone.obox(e, d, 0.0, post, sg * half_g - post / 2.0, sg * half_g + post / 2.0, rt, rt + float(st["postH"]), "steel")
+		# a post ends under the beam: inside it nobody sees it, and its front would flicker through the beam's (same plane)
+		mg.prop_seed = fposmod(mg.prop_seed + 0.381, 1.0)
+		zone.obox(e, d, 0.0, post, sg * half_g - post / 2.0, sg * half_g + post / 2.0, rt, rt + float(st["beamY0"]), "prop:stop_post")
 		var ba: float = float(st["bufAcross"]) * sg
 		var by := rt + float(st["bufY"])
 		var bh := float(st["bufHalf"])
-		zone.obox(e, d, -float(st["bufOut"]), 0.0, ba - float(st["buf"]) / 2.0, ba + float(st["buf"]) / 2.0, by - bh, by + bh, "steel")
-	var blen := float(st["beamLen"])
-	zone.obox(e, d, 0.0, deep, -blen / 2.0, blen / 2.0, rt + float(st["beamY0"]), rt + float(st["postH"]), "rust")
+		mg.prop_seed = fposmod(mg.prop_seed + 0.381, 1.0)
+		zone.obox(e, d, -float(st["bufOut"]), 0.0, ba - float(st["buf"]) / 2.0, ba + float(st["buf"]) / 2.0, by - bh, by + bh, "prop:stop_buffer")
+	mg.prop_seed = -1.0
+	mg.prop_floor = INF
 	var cd := float(st["colDeep"])
 	var cw := float(st["colAcross"])
 	var mid := e + d * (cd / 2.0)
