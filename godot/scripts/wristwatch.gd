@@ -328,8 +328,9 @@ func _watch() -> void:
 		for y: float in [-1.0, 1.0]:
 			Kit.bar(steel, Vector3(x * 0.0098, y * 0.0145, 0.0042), Vector3(x * 0.0106, y * 0.0225, 0.0008), 0.0034, w, Rect2(0.2, 0.3, 0.1, 0.6))
 	Kit.bar(steel, Vector3(0.0185, 0.0006, 0.0042), Vector3(0.0222, 0.0006, 0.0042), 0.0046, w, Rect2(0.5, 0.2, 0.2, 0.8))   # the crown
-	_hour = _needle(w, [Vector2(-0.0009, -0.003), Vector2(-0.0014, 0.0045), Vector2(0, 0.0088), Vector2(0.0014, 0.0045), Vector2(0.0009, -0.003)], 0.0075, 0.0)
-	_minute = _needle(w, [Vector2(-0.0007, -0.0035), Vector2(-0.0010, 0.006), Vector2(0, 0.0138), Vector2(0.0010, 0.006), Vector2(0.0007, -0.0035)], 0.0079, 0.0)
+	# The hour hand short and fat, the minute hand long and thin: at arm's length on fat pixels only the shape tells them apart
+	_hour = _needle(w, [Vector2(-0.0011, -0.003), Vector2(-0.0021, 0.0052), Vector2(0, 0.0092), Vector2(0.0021, 0.0052), Vector2(0.0011, -0.003)], 0.0075, 0.0)
+	_minute = _needle(w, [Vector2(-0.0008, -0.004), Vector2(-0.0011, 0.008), Vector2(0, 0.0150), Vector2(0.0011, 0.008), Vector2(0.0008, -0.004)], 0.0079, 0.0)
 	_second = _needle(w, [Vector2(-0.0004, -0.005), Vector2(-0.0003, 0.0146), Vector2(0.0003, 0.0146), Vector2(0.0004, -0.005)], 0.0083, 0.67)
 	Kit.turned(steel, [[0.0072, 0.0011], [0.0086, 0.0010], [0.0087, 0.0]], 8, w, Rect2(0.7, 0.5, 0.1, 0.3))
 

@@ -102,6 +102,13 @@ func _alone() -> void:
 		await process_frame
 	_check(w.visible and w.is_up(), "the arm is not up")
 	_check(absf(w.reads().x - 9.583) < 0.01 and absf(w.reads().y - 35.0) < 0.01, "21:35 reads %s" % w.reads())
+	for t: Vector2 in [Vector2(21, 35), Vector2(23, 34), Vector2(0, 0), Vector2(12, 0), Vector2(3, 15)]:   # where the tips really point on the dial
+		w.show_time(t.x * 60.0 + t.y)
+		var hour := _points(w._hour)
+		var minute := _points(w._minute)
+		_check(absf(hour - fposmod(t.x + t.y / 60.0, 12.0) / 12.0) < 0.002 and absf(minute - t.y / 60.0) < 0.002, "%s: the hour hand is at %.3f, the minute hand at %.3f of a turn" % [t, hour, minute])
+		print("  %02d:%02d -> hour hand %.3f of a turn, minute hand %.3f" % [t.x, t.y, hour, minute])
+	w.show_time(gs.state["minutes"])
 	for g: Node in w.find_children("*", "GeometryInstance3D", true, false):
 		_check((g as GeometryInstance3D).layers == Wristwatch.LAYER, "%s is not drawn by the hands camera" % g.name)
 	var arms: Node = _player.get("_hands")
@@ -112,6 +119,15 @@ func _alone() -> void:
 	_check(_menu.get("_mode") == "" and not paused, "Esc again does not close the pause")
 	_check(w.is_going_down(), "the arm stays up")
 	await _until(func() -> bool: return _watches().is_empty(), "the arm never goes away")
+
+# Share of a turn, clockwise from 12, at which the far tip of a needle stands on the dial.
+func _points(needle: Node3D) -> float:
+	var tip := Vector3.ZERO
+	for v: Vector3 in (needle.get_child(0) as MeshInstance3D).mesh.get_faces():
+		if Vector2(v.x, v.y).length() > Vector2(tip.x, tip.y).length():
+			tip = v
+	var on_dial := needle.transform * tip
+	return snappedf(fposmod(atan2(on_dial.x, on_dial.y), TAU) / TAU, 0.0001) if absf(on_dial.x) > 0.00001 or on_dial.y < 0.0 else 0.0
 
 func _until(done: Callable, what: String) -> void:
 	var end := Time.get_ticks_msec() + 5000

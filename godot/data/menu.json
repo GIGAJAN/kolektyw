@@ -2,6 +2,7 @@
   "MENU": {
     "title": "ZŁOMIARZ",
     "subtitle": "Winda kosmiczna ze złomu",
+    "scrap": {"fontSize": 24, "pad": 22, "nudge": 12, "angle": 2.2, "indent": [0, 38], "extraWidth": [0, 90], "height": [46, 58], "minWidth": 170},
     "wristwatch": {
       "raiseSeconds": 0.45, "lowerSeconds": 0.25,
       "arm": {"at": [-0.005, 0.052, -0.215], "turn": [6, 16, 9]},
