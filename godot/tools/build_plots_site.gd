@@ -67,11 +67,13 @@ func _thing(t: Dictionary) -> void:
 	var basis := Basis(Vector3.UP, deg_to_rad(float(t.get("ry", 0.0)))).scaled(Vector3(s, s, s))
 	if bool(t.get("flip", false)):
 		basis = basis * Basis.from_scale(Vector3(-1, 1, 1))
-	var at := Transform3D(basis, Vector3(t["at"][0], 0, t["at"][1]))
+	var tilt: Array = t.get("tilt", [0.0, 0.0])  # degrees round x and z, before it is turned
+	basis = basis * Basis(Vector3.RIGHT, deg_to_rad(float(tilt[0]))) * Basis(Vector3.BACK, deg_to_rad(float(tilt[1])))
+	var at := Transform3D(basis, Vector3(t["at"][0], float(t.get("y", 0.0)), t["at"][1]))
 	var title := String(t["set"]) if own else "site_" + String(t["set"])
 	for key: String in _load_set(title):
 		if own or key.get_slice("/", 0) == String(t["piece"]):
-			_add(title, key, at, 1.0, false)
+			_add(title, key, at, float(t.get("tint", 1.0)), false)
 
 func _piece(p: Dictionary) -> void:
 	var s := float(p["scale"])
@@ -151,6 +153,10 @@ func _material(title: String) -> Material:
 	elif title == "site_puddles":
 		mat = (load(MATS + "puddle.tres") as StandardMaterial3D).duplicate()
 		(mat as StandardMaterial3D).albedo_texture = load(MATS + title + ".png")
+		(mat as StandardMaterial3D).emission_enabled = true  # still water gives the sky back: a dull shine of its own streaks (#949)
+		(mat as StandardMaterial3D).emission = Color.BLACK
+		(mat as StandardMaterial3D).emission_texture = load(MATS + title + ".png")
+		(mat as StandardMaterial3D).emission_energy_multiplier = float(_cfg["night"]["puddle"])
 	elif title.ends_with("_cut"):
 		mat = load(MATS + title + ".tres") if not title.begins_with("site_") else (load(MATS + "fence_cut.tres") as ShaderMaterial).duplicate()
 		if title.begins_with("site_"):

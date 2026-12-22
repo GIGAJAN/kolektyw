@@ -5,6 +5,7 @@
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
+const Pal := preload("res://scripts/palette.gd")
 const RetroPass := preload("res://scripts/retro_pass.gd")
 
 var _cfg: Dictionary
@@ -20,9 +21,11 @@ func _ready() -> void:
 	_fence()
 	_things()
 	LampPost.build(self, _cfg["lamp"])
+	_night()
 	DarkEdge.build(self, _cfg["edge"], ($WorldEnvironment as WorldEnvironment).environment)
 	_spawn()
 	_moon()
+	_glow()
 	_retro()
 	_skip_title()
 
@@ -42,7 +45,8 @@ func _things() -> void:
 			continue
 		var b: Dictionary = t["body"]
 		var off: Array = b.get("off", [0.0, 0.0])
-		var at := Transform3D(Basis(Vector3.UP, deg_to_rad(float(t.get("ry", 0.0)))), Vector3(t["at"][0], 0, t["at"][1]))
+		var tilt: Array = b.get("tilt", [0.0, 0.0])
+		var at := Transform3D(Basis(Vector3.UP, deg_to_rad(float(t.get("ry", 0.0)))) * Basis(Vector3.RIGHT, deg_to_rad(float(tilt[0]))) * Basis(Vector3.BACK, deg_to_rad(float(tilt[1]))), Vector3(t["at"][0], 0, t["at"][1]))
 		at = at * Transform3D(Basis(Vector3.UP, deg_to_rad(float(b.get("ry", 0.0)))), Vector3(off[0], 0, off[1]))
 		var shape: Shape3D
 		var h: float
@@ -77,6 +81,39 @@ func _spawn() -> void:
 	($Spawn as Marker3D).transform = t
 	($Player as Node3D).transform = t
 
+func _color(title: String) -> Color:
+	return (Pal as GDScript).get_script_constant_map()[title]
+
+# This place only (#949): a little more cold light from the open sky than over depot 6, so that you can find your way without the torch.
+func _night() -> void:
+	var n: Dictionary = _cfg["night"]
+	var env := ($WorldEnvironment as WorldEnvironment).environment
+	env.ambient_light_color = _color(n["sky"]["color"])
+	env.ambient_light_energy = float(n["sky"]["energy"])
+	env.fog_light_color = _color(n["fog"]["color"]) * float(n["fog"]["share"])
+	env.fog_depth_begin = float(n["fog"]["begin"])
+
+# A town far away behind the wood and the chimney: a dull stain low in the sky. It is only seen, it lights nothing.
+func _glow() -> void:
+	var g: Dictionary = _cfg["night"]["glow"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in 17:
+		var a := deg_to_rad(float(g["yaw"]) + (i / 16.0 - 0.5) * float(g["wide"]))
+		for top in 2:
+			st.set_uv(Vector2(i / 16.0, 1.0 - top))
+			st.add_vertex(Vector3(-sin(a) * float(g["away"]), float(g["high"]) * top, -cos(a) * float(g["away"])))
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/plots_glow.gdshader")
+	mat.set_shader_parameter("color", _color(g["color"]))
+	mat.set_shader_parameter("strength", float(g["strength"]))
+	var mi := MeshInstance3D.new()
+	mi.name = "FarGlow"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
 # The same moon as over depot 6, standing where it stood in the accepted sample.
 func _moon() -> void:
 	Depot6Moon.apply(self)
@@ -85,6 +122,7 @@ func _moon() -> void:
 	var up := deg_to_rad(float(m["height"]))
 	var to := Vector3(-sin(yaw) * cos(up), sin(up), -cos(yaw) * cos(up))
 	($Moon as Node3D).basis = Basis.looking_at(-to)
+	($Moon as DirectionalLight3D).light_energy *= float(_cfg["night"]["moon"])
 	(($WorldEnvironment as WorldEnvironment).environment.sky.sky_material as ShaderMaterial).set_shader_parameter("moon_dir", to)
 
 # Depot 6's pixel size and colour steps (data/retro.json gives them by scene name; this scene borrows that entry).

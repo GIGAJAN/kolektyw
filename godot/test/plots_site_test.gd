@@ -4,7 +4,7 @@
 extends SceneTree
 
 const MAX_TRIANGLES := 200000
-const SHAPES := ["SiteTinshed", "SiteRuin", "SiteStead", "SiteTrees", "SiteGate", "SiteMesh", "SiteGreen", "Shed", "Roof", "Yard", "Fence"]
+const SHAPES := ["SiteTinshed", "SiteRuin", "SiteStead", "SiteTrees", "SiteGate", "SiteMesh", "SiteGreen", "SiteWrecks", "SiteHeaps", "SiteGrown", "Shed", "Roof", "Yard", "Fence"]
 
 var _bad := 0
 var _cfg: Dictionary
@@ -33,7 +33,9 @@ func _run() -> void:
 	_look()
 	_walk()
 	_clear()
+	await _footings()
 	await _fence(half)
+	_night()
 	print("PLOTS_SITE %s" % ("OK" if _bad == 0 else "FAIL"))
 	quit(0 if _bad == 0 else 1)
 
@@ -84,7 +86,7 @@ func _walk() -> void:
 			var from := Transform3D(Basis.IDENTITY, a)
 			if _player.test_move(from, b - a, hit):
 				var left := (b - a - hit.get_travel()).length()
-				_check(left < 0.9 and k == pts.size() - 2 and i >= 4, "path %d is blocked by %s at %s" % [i, (hit.get_collider() as Node).name, hit.get_position()])  # small trails end at a door
+				_check(left < 0.9 and k == pts.size() - 2 and float(_cfg["paths"][i]["w"]) < 1.0 and not _cfg["paths"][i].has("fade"), "path %d is blocked by %s at %s" % [i, (hit.get_collider() as Node).name, hit.get_position()])  # small trails end at a door
 
 func _clear() -> void:
 	var r: Array = _cfg["flat"]["rect"]
@@ -96,7 +98,29 @@ func _clear() -> void:
 	q.transform.origin = Vector3((r[0] + r[2]) * 0.5, 10.05, (r[1] + r[3]) * 0.5)
 	q.exclude = [_player.get_rid()]
 	for h in _player.get_world_3d().direct_space_state.intersect_shape(q):
+		if String((h["collider"] as Node).name).contains("block"):
+			continue  # the four footings of the mast belong there
 		_check(false, "%s stands on the elevator's plot" % (h["collider"] as Node).name)
+
+# Feet do not sink into the concrete footings: over each of the four the body comes to rest on it, a few cm up.
+func _footings() -> void:
+	await physics_frame
+	var n := 0
+	for t: Dictionary in _cfg["things"]:
+		if not String(t.get("piece", "")).begins_with("block"):
+			continue
+		n += 1
+		var hit := KinematicCollision3D.new()
+		var on := _player.test_move(Transform3D(Basis.IDENTITY, Vector3(t["at"][0], 0.6, t["at"][1])), Vector3.DOWN * 0.7, hit)
+		_check(on and 0.6 + hit.get_travel().y > 0.05, "the footing at %s lets the feet through" % [t["at"]])
+	_check(n == 4, "%d footings" % n)
+
+# The cold light of this place (#949) stays weak: readable, never day; the glow beyond the wood is there and is no lamp.
+func _night() -> void:
+	var env := (_scene.get_node("WorldEnvironment") as WorldEnvironment).environment
+	var sky := env.ambient_light_energy * env.ambient_light_color.srgb_to_linear().get_luminance()
+	_check(sky > 0.02 and sky < 0.3, "light from the sky: %.3f" % sky)
+	_check(_scene.has_node("FarGlow"), "no glow beyond the wood")
 
 # From many spots along each side the body is pushed straight out, on the ground and from the height of a jump off a barrel.
 func _fence(half: Vector2) -> void:

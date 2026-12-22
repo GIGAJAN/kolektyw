@@ -459,6 +459,18 @@ def stead(S, cfg):
 
 # ================================================================ boards, poles, weeds, trees
 
+def vine(c, rgb):
+    """Last year's beans: dry brown strings and curled leaves."""
+    r2 = np.random.default_rng(c.seed)
+    lines = [[(c.w * (0.5 + 0.34 * np.sin(v * 9 + p) * (1 - 0.4 * v)), c.h * (1 - v)) for v in np.linspace(0, r2.uniform(0.6, 1.0), 14)] for p in r2.uniform(0, 6, 3)]
+    m = c.strokes(lines, 0.013)
+    for ln in lines:
+        for u, v in ln[2:]:
+            if r2.random() < 0.6:
+                m = np.maximum(m, c.poly([(u, v), (u + r2.normal(0, 0.05), v + 0.05), (u + r2.normal(0, 0.03), v + 0.10)]))
+    return ramp(0.45 + 0.7 * (c.n(0.07, 251, 2) - 0.5) + 0.3 * (c.fine - 0.5), "MUD WOOD_DARK RUST WOOD WOOL_DARK STRAW".split()), m
+
+
 def green(S, cfg):
     r = S.rng
     for i in range(6):                                         # rotten boards laid on edge: plots and beds; x = -0.5..0.5, stretched
@@ -481,16 +493,6 @@ def green(S, cfg):
             p = A(0, -0.02, 0)
             S.quad(p - d + t + A(0, h, 0), p + d + t + A(0, h, 0), p + d, p - d, "stuff", hard="", layer="cut", names="STRAW", dens=0.95, dust=0, dirt=0.5, damp=0.6, decal=ps.stalks(kind))
 
-    def vine(c, rgb):
-        """Last year's beans: dry brown strings and curled leaves."""
-        r2 = np.random.default_rng(c.seed)
-        lines = [[(c.w * (0.5 + 0.34 * np.sin(v * 9 + p) * (1 - 0.4 * v)), c.h * (1 - v)) for v in np.linspace(0, r2.uniform(0.6, 1.0), 14)] for p in r2.uniform(0, 6, 3)]
-        m = c.strokes(lines, 0.013)
-        for ln in lines:
-            for u, v in ln[2:]:
-                if r2.random() < 0.6:
-                    m = np.maximum(m, c.poly([(u, v), (u + r2.normal(0, 0.05), v + 0.05), (u + r2.normal(0, 0.03), v + 0.10)]))
-        return ramp(0.45 + 0.7 * (c.n(0.07, 251, 2) - 0.5) + 0.3 * (c.fine - 0.5), "MUD WOOD_DARK RUST WOOD WOOL_DARK STRAW".split()), m
     for i in range(2):                                         # bean poles: pairs crossed under a ridge pole, some fallen
         S.piece("beans%d" % i)
         n, L = 4 + i, 2.6
