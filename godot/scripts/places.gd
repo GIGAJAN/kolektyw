@@ -8,6 +8,11 @@ const GameData := preload("res://scripts/game_data.gd")
 
 const FADE_SECONDS := 0.45  # same as views.js
 
+# The one place that says where home is (#826): the end of a raid, waking after a knock-out, a new game and the police
+# all ask here. The launch scene (project.godot main_scene, and "current" below) is still the cellar.
+# A var only so that a test can point it elsewhere for a while.
+static var home_id := "cellar"
+
 # id -> scene and the name of the Marker3D where the player appears.
 const PLACES := {
 	"cellar": {"scene": "res://scenes/places/cellar.tscn", "spawn": "Spawn"},
@@ -58,7 +63,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var k := event as InputEventKey
 	if k.pressed and not k.echo and k.physical_keycode == KEY_F8:
-		go("cellar" if current == "ps1_gallery" else "ps1_gallery")
+		go(home_id if current == "ps1_gallery" else "ps1_gallery")
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
@@ -102,7 +107,7 @@ func next_sample() -> void:
 		if not _warned_samples.has(id):
 			_warned_samples[id] = true
 			push_warning("samples.json: no scene for '%s' (%s), skipped" % [id, samples[i]["scene"]])
-	await go("cellar")
+	await go_home()
 
 func _entry(id: String) -> Dictionary:
 	if PLACES.has(id):
@@ -190,6 +195,9 @@ func go(id: String, spawn: String = "", fade := true) -> void:
 	if pending_note != "":
 		show_note(pending_note, float(GameData.load_data("raid")["RAID"]["noteSeconds"]))
 		pending_note = ""
+
+func go_home() -> void:
+	await go(home_id)
 
 # A map trip swaps the scene itself (travel.gd), so it tells us where we are going (#703). The id is the one floor
 # items, raids and net_loot use: the scene name, except depot6 which is the travel place "depot".

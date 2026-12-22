@@ -195,8 +195,8 @@
             "props": [
               {"k": "locker", "wall": "N", "u": 0.2},
               {"k": "locker", "wall": "N", "u": 2.6},
-              {"k": "lbench", "wall": "N", "u": 0.5, "v": 0.7},
-              {"k": "lbench", "wall": "N", "u": 2.9, "v": 0.7},
+              {"k": "lbench", "wall": "W", "u": 2.9},
+              {"k": "lbench", "wall": "E", "u": 2.9},
               {"k": "hanger", "wall": "W", "u": 3.0},
               {"k": "hanger", "wall": "W", "u": 4.0}
             ]
@@ -248,7 +248,7 @@
               {"k": "bookcase", "wall": "W", "u": 2.6},
               {"k": "bookcase", "wall": "W", "u": 3.9},
               {"k": "safe", "wall": "N", "u": 0.2},
-              {"k": "table", "wall": "S", "u": 0.4, "w": 2.4, "chairsEach": 2, "chair": false},
+              {"k": "table", "wall": "S", "u": 0.3, "w": 2.4, "padB": 0.7, "padF": 0.7, "chairsEach": 2, "chair": false},
               {"k": "rug", "wall": "N", "u": 2.4, "v": 1.2}
             ]
           }
