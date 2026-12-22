@@ -1,0 +1,5 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "car_a", "layer": "solid", "at": 0, "vertices": 348, "corners": 738},
+  {"piece": "car_b", "layer": "solid", "at": 7824, "vertices": 328, "corners": 654},
+  {"piece": "car_c", "layer": "solid", "at": 15032, "vertices": 348, "corners": 738}
+]}
