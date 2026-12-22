@@ -28,8 +28,9 @@ static func build(z: Depot6Zone, d: Dictionary, info: Dictionary) -> void:
 static func _face(side: String, c: float, a0: float, a1: float, y0: float, top: float, holes: Array = []) -> Dictionary:
 	var along_z := side in ["W", "E"]
 	var turn := (a1 if side == "E" else a0) + c if side in ["E", "S"] else -1000.0  # like WallPhoto._turn: the courses run round the corners
-	return {"side": side, "c": c, "brick": WallPhoto.add_row(WallPhoto.GREY, along_z, a0, a1, y0, top, turn, holes),
-		"cast": WallPhoto.add_row(WallPhoto.GREY, along_z, a0, a1, y0, top, turn, holes, Vector2.ZERO, CAST, 1.0)}
+	var care := WallPhoto.upkeep("biuro")
+	return {"side": side, "c": c, "brick": WallPhoto.add_row(WallPhoto.GREY, along_z, a0, a1, y0, top, turn, holes, Vector2.ZERO, 0.0, care),
+		"cast": WallPhoto.add_row(WallPhoto.GREY, along_z, a0, a1, y0, top, turn, holes, Vector2.ZERO, CAST, 1.0 + care)}
 
 # A box of a face: a0..a1 along it, o0..o1 out from it (negative = into the building). what = "brick", "cast" or a colour key.
 static func _b(z: Depot6Zone, f: Dictionary, a0: float, a1: float, y0: float, y1: float, o0: float, o1: float, what := "cast", solid := false) -> void:

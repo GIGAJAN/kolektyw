@@ -8,7 +8,7 @@
     "thicket": "GRASS_DARK", "allotment": "GRASS_LIGHT", "mud": "MUD", "gravel": "CONCRETE_DARK", "ballast": "BALLAST",
     "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "sleeper": "WOOD_DARK", "wood": "WOOD", "woodDark": "WOOD_DARK", "signPlate": "PLASTER", "locoGreen": "LOCO_GREEN", "cabGlass": "CAB_GLASS", "yellow": "SAFETY_YELLOW_FADED", "warnBlack": "WARNING_BLACK", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE",
     "lamperia": "LAMPERIA_GREEN", "lamperiaLine": "LAMPERIA_LINE", "boards": "FLOORBOARDS", "lino": "FLOOR_DARK",
-    "guard": "GUARD_GREEN", "guardDark": "GUARD_GREEN_DARK", "paper": "PAPER", "varnish": "VARNISH", "varnishLight": "VARNISH_LIGHT", "alu": "ALUMINIUM", "brassDark": "BRASS_DARK", "rug": "OXIDE_RED", "rugEdge": "BRICK_SOOT", "phone": "COAL", "sootBlack": "SOOT", "copper": "COPPER_DARK", "paintGreen": "PAINT_GREEN_FADED", "rustBright": "RUST_BRIGHT", "tile": "TILE_GREEN_GREY"
+    "guard": "GUARD_GREEN", "guardDark": "GUARD_GREEN_DARK", "paper": "PAPER", "varnish": "VARNISH", "varnishLight": "VARNISH_LIGHT", "alu": "ALUMINIUM", "brassDark": "BRASS_DARK", "rug": "layer:office_cloth", "rugEdge": "BRICK_SOOT", "phone": "COAL", "sootBlack": "SOOT", "copper": "COPPER_DARK", "paintGreen": "PAINT_GREEN_FADED", "rustBright": "RUST_BRIGHT", "tile": "TILE_GREEN_GREY"
   },
 
   "wallT": 0.4,
@@ -153,7 +153,7 @@
       "S": [-90.95, -87.85, -84.6, -81.5, -78.3, -75.2, -72.05, -68.95],
       "N": [{"x": -88.4, "floors": [1, 2]}, -82.95, -80.35, -77.3, -74.7, -71.55, -68.95],
       "W": [{"x": 146.8, "floors": [1, 2]}], "E": [{"x": 146.8, "floors": [1, 2]}],
-      "style": {"lintelOut": 0, "paneW": 0.53, "paneH": 0.75, "barW": 0.05, "frameColor": "plaster", "sashShare": 0, "brokenShare": 0.03, "paintShare": 0.03, "boardWindowShare": 0.12, "boardMin": 1, "boardMax": 2, "glassAlpha": 0.6, "glassAlphaLow": 0.75}}
+      "style": {"lintelOut": 0, "paneW": 0.53, "paneH": 0.75, "barW": 0.05, "frameColor": "plaster", "sashShare": 0, "brokenShare": 0, "paintShare": 0, "boardWindowShare": 0, "glassAlpha": 0.6, "glassAlphaLow": 0.75}}
   },
 
   "patchColor": { "wegiel": "coal", "bund": "dirt" },

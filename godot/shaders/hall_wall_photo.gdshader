@@ -16,6 +16,7 @@ uniform float fallen = 0.14;        // share of the plaster that is gone
 uniform float soot_from = 0.30;     // soot starts at this share of the height
 uniform float damp_h = 0.9;
 uniform float streaks = 1.0;
+uniform float upkeep = 0.0;         // 0 = left to itself .. 0.9 = still washed and painted: less soot, damp and grime
 uniform float storey = 0.0;         // floors this far apart (m): paint, damp and soot start again on each (0 = one tall room)
 uniform float tile_m = 0.0;         // tiles this big instead of plain paint, with dark joints (0 = paint)
 uniform float aside = 0.0;          // reads the wear this many metres further on: a column must not continue the stains of the wall behind it
@@ -94,6 +95,9 @@ void fragment() {
 	soot = max(soot, smoothstep(0.64, 0.78, run) * 1.5 * streaks * smoothstep(1.0, 2.6, up));       // water that ran down from the roof
 	float wet = smoothstep(0.0, 1.0, 1.0 - up / damp_h + (s1 - 0.5) * 1.5);
 
+	soot *= 1.0 - upkeep;
+	wet *= 1.0 - upkeep;
+
 	// ---- plaster gone: brick or concrete, with a dark edge above and a lit one below, as thick plaster has
 	float one = cell / PPM;
 	vec2 bare = gone(w);
@@ -106,7 +110,7 @@ void fragment() {
 		c = pic_under(i, px, dx, dy);
 	} else {
 		int i = 1 + int(clamp(floor(soot + g + 0.5), 0.0, 2.0));
-		if (soot < 0.4 && smoothstep(0.60, 0.85, stains(w + 57.0, 8.0) + (run - 0.5) * 0.3) + g > 0.5) i = 0;  // washed pale
+		if (soot < 0.4 && smoothstep(0.60 - upkeep * 0.50, 0.85 - upkeep * 0.50, stains(w + 57.0, 8.0) + (run - 0.5) * 0.3) + g > 0.5) i = 0;  // washed pale
 		// ---- the oil paint: its top edge was drawn by hand and has a dark line
 		float slow = textureLod(masks, vec2(w.x / 23.0, 0.31), 0.0).r + 0.5 * textureLod(masks, vec2(w.x / 5.3, 0.77), 0.0).r;
 		float edge = edge_h + (slow - 0.75) * 0.075;
@@ -117,11 +121,12 @@ void fragment() {
 			float low = smoothstep(0.15, 1.0, 1.0 - up / 0.75 + (s1 - 0.5) * 1.5);                         // splashed from the floor
 			float drip = smoothstep(0.60, 0.72, run) * smoothstep(0.0, 1.0, 1.2 - (edge - up) / (0.4 + s1)) * 1.1;
 			float grime = max(max(rubbed * 1.2, low * 2.2), max(drip, (s2 - 0.42) * 2.6));
-			int k = int(clamp(floor(grime + 0.35 + g + 0.5), 0.0, 2.0));
+			grime *= 1.0 - upkeep;
+			int k = int(clamp(floor(grime + 0.35 - upkeep * 0.30 + g + 0.5), 0.0, 2.0));
 			if (line) k = 2;
 			else if (cell < 3.0 && gone(w - vec2(0.0, one * 1.5)).y > 0.0) k = max(k - 1, 0);                // the curled edge catches the light
 			vec2 j = fract(vec2(w.x, up) / max(tile_m, 0.01)) * tile_m;
-			if (tile_m > 0.0 && !line && min(j.x, j.y) < one && cell < 5.0) k = 2;                        // joints between the tiles
+			if (tile_m > 0.0 && !line && min(j.x, j.y) < one && cell < 5.0) k = upkeep > 0.5 ? 1 : 2;                        // joints between the tiles
 			c = pic_paint(k, uv, ux, uy);
 			rough = 0.8;
 		} else {

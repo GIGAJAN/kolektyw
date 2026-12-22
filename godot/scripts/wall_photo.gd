@@ -45,6 +45,10 @@ static func add_row(kind: float, along_z: bool, a0: float, a1: float, from: floa
 	_rows.append(row)
 	return _rows.size() - 1
 
+# How well a building is kept, 0 = like the rest of the depot .. 0.9 = hardly any soot (data: wall_photo.json "upkeep").
+static func upkeep(id: String) -> float:
+	return float((GameData.load_data("wall_photo")["upkeep"] as Dictionary).get(id, 0.0))
+
 # The numbers every corner of a shared wall carries (UV2), or `other` for walls with a material of their own.
 static func corner_data(key: String, other: Vector2) -> Vector2:
 	if key == "" or not walls[int(key.trim_prefix(PREFIX))].has("row"):
@@ -147,7 +151,7 @@ static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, seg
 		if is_shared:
 			var foot := float(cfg["facade"]["plinthH"]) if s["color"] == "silicate" else float(data["plasterFoot"])
 			w["row"] = add_row(KINDS[s["color"]], s["axis"] == "z", w["a0"], w["a1"], w["from"], s["h"], w["turn"], holes,
-				Vector2(float(cfg["facade"]["lintelH"]), float(cfg["facade"]["lintelExtra"])) if s["color"] == "silicate" else Vector2.ZERO, foot if w["from"] < 0.01 else 0.0)
+				Vector2(float(cfg["facade"]["lintelH"]), float(cfg["facade"]["lintelExtra"])) if s["color"] == "silicate" else Vector2.ZERO, foot if w["from"] < 0.01 else 0.0, upkeep(String(w["id"])))
 			w["mat"] = SHARED
 			walls.append(w)
 			return "%s%d" % [PREFIX, walls.size() - 1]

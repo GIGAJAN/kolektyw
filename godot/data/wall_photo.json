@@ -28,6 +28,7 @@
     },
     "wear": {"soot_max": 2.2, "damp_min": 0.9}
   },
+  "upkeep": {"biuro": 0.65},
   "grey": {
     "soot_max": 2.0, "streak_amount": 1.0, "old_soot": 1.0, "damp_share": 0.2, "damp_min": 0.7, "damp_max": 2.0, "damp_strength": 1.0, "washed": 0.6, "peel_share": 0.12
   },

@@ -8,7 +8,7 @@ const int MAX_HOLES = 16;
 
 #ifdef SHARED
 // One material for many walls (#714): the numbers of a wall stand in one row of `sheet`, its row number comes with every corner (UV2.x).
-// Texels of a row: 0 = wall, 1 = turn_m, kind, along_z, number of openings, 2 = lintel height, extra width, height of a cast foot, 1 = pale mouldings (office), 3.. = openings.
+// Texels of a row: 0 = wall, 1 = turn_m, kind, along_z, number of openings, 2 = lintel height, extra width, height of a cast foot, upkeep 0..0.9 (less soot and damp) + 1 for pale mouldings, 3.. = openings.
 uniform sampler2DArray pics : source_color, filter_nearest_mipmap, repeat_enable;      // grey brick, then red brick, each in the eight states
 uniform sampler2DArray plasters : source_color, filter_nearest_mipmap, repeat_enable;  // plaster: pale, base, grime, soot, damp; then cast concrete
 uniform sampler2D sheet : filter_nearest, repeat_disable;
@@ -217,6 +217,13 @@ void fragment() {
 	float lime = exp(-pow((up - damp_h * (0.75 + s2 * 0.6)) / 0.22, 2.0)) * smoothstep(0.4, 0.7, s2) * washed;
 	pale = max(pale, lime);
 
+#ifdef SHARED
+#ifndef CUT
+	float upkeep = fract(trim.w);                                        // a building somebody still looks after
+	dark *= 1.0 - upkeep;
+	wet *= 1.0 - upkeep;
+#endif
+#endif
 	float g = (grain - 0.5) * ragged * 2.0 / cell;                 // far away: clean shapes, no pepper
 	int i = 0;
 	if (!flat_face && wet >= dark && wet * 2.0 + g > 0.5) {
@@ -247,7 +254,7 @@ void fragment() {
 			skin = 5.0 + (i == 0 || i > 5 ? 1.0 : (i == 1 ? 2.0 : (i < 4 ? 3.0 : 4.0)));
 			if (abs(w.y - whole.z - trim.z) < 0.6 * cell / PPM) skin = 8.0;                   // the dirty lip on top of the foot
 #ifndef CUT
-			if (trim.w > 0.5) skin = i == 3 || i == 5 ? 7.0 : (i == 2 || i == 4 ? 6.0 : 5.0);     // mouldings: paler than the brick, so they read
+			if (trim.w > 0.95) skin = i == 3 || i == 5 ? 7.0 : (i == 2 || i == 4 ? 6.0 : 5.0);     // mouldings: paler than the brick, so they read
 #endif
 		}
 		if (off < bare || foot) {

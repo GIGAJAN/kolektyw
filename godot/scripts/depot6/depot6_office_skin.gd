@@ -12,8 +12,9 @@ const PAINT := ["hall_paint_clean", "hall_paint_worn", "hall_paint_dirty"]
 const TILES := ["hall_plaster_pale", "hall_plaster_base", "hall_plaster_grime"]
 const BRICK := ["wall_grey_clean", "wall_grey_soot1", "wall_grey_soot3", "wall_grey_damp1"]
 const FLOORS := {  # the five states of the floor shader, dry to filthy; "name:n" = quarter n of a four-in-one picture
-	"boards": ["old_floor:0", "old_floor:1", "old_floor:0", "old_floor:2", "old_floor:2"],
-	"lino": ["old_felt:1", "old_felt:1", "old_felt:1", "old_felt:0", "old_felt:3"],
+	"boards": ["old_floor:0", "old_floor:0", "old_floor:0", "old_floor:1", "old_floor:2"],
+	"lino": ["old_felt:1", "old_felt:1", "old_felt:1", "old_felt:1", "old_felt:0"],
+	"cloth": ["rolling_red:0", "rolling_red:0", "rolling_red:0", "rolling_red:0", "rolling_red:2"],  # sofas and rugs
 	"concrete": ["hall_floor_dry", "hall_floor_dry", "hall_floor_base", "hall_floor_grime", "hall_floor_grime"],
 }
 
