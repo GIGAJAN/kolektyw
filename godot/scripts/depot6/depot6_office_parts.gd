@@ -33,7 +33,7 @@ static func make(c: Dictionary, kind: String, p: Dictionary, k: Dictionary, rng:
 		"toilet": _toilet(c, w, d, h)
 		"sink": _sink(c, w, d, h)
 		"stall": _stall(c, w, d, h)
-		"medkit": _medkit(c, w)
+		"medkit": _medkit(c, p, w, d, h)
 
 # --- helpers ------------------------------------------------------------------------------------------------------
 
@@ -252,25 +252,85 @@ static func _stall(c: Dictionary, w: float, d: float, h: float) -> void:  # a cu
 
 # --- #789: first-aid cabinet ---------------------------------------------------------------------------------------
 
-# White-enamel wall cabinet with a faded red cross, and a small shelf under it where the finds lie (data/depot6/loot.json:
-# shelf top 1.02 m, 0.22 m deep, low enough that the spawner's look down from 0.3 m above starts under the cabinet). Visual only, no collider. Every face gets worn colours plus chips and rust streaks.
-static func _medkit(c: Dictionary, w: float) -> void:
-	_b(c, 0.0, w, 0.0, 0.13, 1.36, 1.84, "plaster")
-	_b(c, 0.025, w - 0.025, 0.13, 0.142, 1.385, 1.815, "plaster")  # the door, a step proud of the frame
-	var mid := w * 0.5
-	_b(c, mid - 0.03, mid + 0.03, 0.142, 0.149, 1.56, 1.76, "rug")
-	_b(c, mid - 0.1, mid + 0.1, 0.142, 0.15, 1.63, 1.69, "rug")
-	for chip in [[mid - 0.09, 1.665, 0.035, 0.025], [mid - 0.005, 1.56, 0.03, 0.04]]:  # paint flaked off the cross
-		_b(c, chip[0], chip[0] + chip[2], 0.15, 0.156, chip[1], chip[1] + chip[3], "plaster")
-	for u in [0.0, w - 0.07]:  # rust where the enamel chipped at the corners
-		_b(c, u, u + 0.07, 0.13, 0.137, 1.36, 1.382, "rust")
-		_b(c, u, u + 0.018, 0.13, 0.137, 1.82, 1.84, "rust")
-	_b(c, 0.05, 0.068, 0.142, 0.149, 1.39, 1.45, "rust")
-	for y in [1.43, 1.73]:  # hinges and the hasp
-		_b(c, 0.012, 0.035, 0.13, 0.15, y, y + 0.06, "steel")
-	_b(c, w - 0.06, w - 0.035, 0.142, 0.165, 1.58, 1.63, "steel")
-	_b(c, -0.05, w + 0.05, 0.0, 0.22, 1.0, 1.02, "plaster")  # the shelf with a rusty lip, hung from the cabinet on two straps
-	_b(c, -0.05, w + 0.05, 0.22, 0.228, 0.995, 1.022, "rust")
-	for u in [0.0, w - 0.02]:
-		_b(c, u, u + 0.02, 0.0, 0.012, 0.93, 1.36, "steel")
-		_b(c, u, u + 0.02, 0.012, 0.16, 0.98, 1.0, "steel")
+# Its own sheet (tools/bake_med_cabinet.gd): every face has its own place in it, nothing tiles. Two looks, one above the other,
+# so the two cabinets are not worn the same. Places in pixels: [x, y, width m, height m].
+const MED_PX := 192.0  # sheet pixels per metre
+const MED_SHEET := Vector2(256, 512)
+const MED_LOOK_Y := 256.0
+const MED := {"door": [2, 2, 0.4, 0.48], "doorBack": [84, 2, 0.4, 0.48], "back": [166, 2, 0.4, 0.5],
+	"sideL": [2, 102, 0.14, 0.5], "sideR": [34, 102, 0.14, 0.5], "inL": [66, 102, 0.14, 0.5], "inR": [98, 102, 0.14, 0.5],
+	"top": [132, 102, 0.4, 0.14], "under": [132, 132, 0.4, 0.14], "roof": [132, 162, 0.4, 0.14], "shelf": [132, 192, 0.4, 0.14],
+	"steel": [2, 204, 0.5, 0.05], "glass": [2, 218, 0.3, 0.1]}
+
+# A small sheet-metal wall cabinet, enamel gone yellow-grey. The door hangs ajar on its lower hinge; its glass (the lower part)
+# is gone but for two shards, so the finds on the cabinet's floor are seen and reached (loot.json: the floor is 1.165 m up).
+# One open space inside: the loot test looks down from 0.3 m above a find. Look only, no collider.
+# p: look 0/1 (which wear), open and sag (door, degrees), tilt (the whole cabinet on its nail, degrees).
+static func _medkit(c: Dictionary, p: Dictionary, w: float, d: float, top: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var look := int(p.get("look", 0))
+	var h := 0.5
+	var t := 0.014
+	var hang := Transform3D(Basis(Vector3.BACK, deg_to_rad(float(p.get("tilt", 1.0)))), Vector3(w * 0.5, top - h, 0.0)) * Transform3D(Basis.IDENTITY, Vector3(-w * 0.5, 0.0, 0.0))
+	# The case (its back stands clear of the oil-paint panel, which is proud of the wall). Each face: corner, its two edges (their cross product looks out of the face), place in the sheet, offset there.
+	_med(st, hang, look, "back", Vector3(0, 0, 0.022), Vector3(w, 0, 0), Vector3(0, h, 0))
+	_med(st, hang, look, "sideL", Vector3.ZERO, Vector3(0, 0, d), Vector3(0, h, 0))
+	_med(st, hang, look, "sideR", Vector3(w, 0, d), Vector3(0, 0, -d), Vector3(0, h, 0))
+	_med(st, hang, look, "inL", Vector3(t, 0, d), Vector3(0, 0, -d), Vector3(0, h, 0))
+	_med(st, hang, look, "inR", Vector3(w - t, 0, 0), Vector3(0, 0, d), Vector3(0, h, 0))
+	_med(st, hang, look, "top", Vector3(0, h, d), Vector3(w, 0, 0), Vector3(0, 0, -d))
+	_med(st, hang, look, "under", Vector3.ZERO, Vector3(w, 0, 0), Vector3(0, 0, d))
+	_med(st, hang, look, "roof", Vector3(0, h - t, 0), Vector3(w, 0, 0), Vector3(0, 0, d))
+	_med(st, hang, look, "shelf", Vector3(0, t, d), Vector3(w, 0, 0), Vector3(0, 0, -d))
+	for r in [[0.0, 0.0, t, h], [w - t, 0.0, t, h], [t, 0.0, w - 2.0 * t, t], [t, h - t, w - 2.0 * t, t]]:  # the rim
+		_med(st, hang, look, "door", Vector3(r[0], r[1], d), Vector3(r[2], 0, 0), Vector3(0, r[3], 0), Vector2(r[0], minf(r[1], 0.466)))
+	# The door, hinged on the left; its frame round the empty pane, the tin panel with the cross above.
+	var dh := 0.48
+	var door := hang * Transform3D(Basis(Vector3.UP, -deg_to_rad(float(p.get("open", 25.0)))) * Basis(Vector3.BACK, -deg_to_rad(float(p.get("sag", 2.0)))), Vector3(0.004, 0.01, d + 0.006))
+	for r in [[0.0, 0.2, w, dh - 0.2], [0.0, 0.0, 0.032, 0.2], [w - 0.032, 0.0, 0.032, 0.2], [0.032, 0.0, w - 0.064, 0.03]]:
+		_med(st, door, look, "door", Vector3(r[0], r[1], 0.012), Vector3(r[2], 0, 0), Vector3(0, r[3], 0), Vector2(r[0], r[1]))
+		_med(st, door, look, "doorBack", Vector3(r[0] + r[2], r[1], 0.0), Vector3(-r[2], 0, 0), Vector3(0, r[3], 0), Vector2(w - r[0] - r[2], r[1]))
+	for e in [[Vector3.ZERO, Vector3(0, 0, 0.012), Vector3(0, dh, 0)], [Vector3(w, 0, 0.012), Vector3(0, 0, -0.012), Vector3(0, dh, 0)],
+			[Vector3(0, dh, 0.012), Vector3(w, 0, 0), Vector3(0, 0, -0.012)], [Vector3.ZERO, Vector3(w, 0, 0), Vector3(0, 0, 0.012)],
+			[Vector3(0.032, 0.03, 0.012), Vector3(w - 0.064, 0, 0), Vector3(0, 0, -0.012)], [Vector3(0.032, 0.03, 0.012), Vector3(0, 0, -0.012), Vector3(0, 0.17, 0)],
+			[Vector3(w - 0.032, 0.03, 0.0), Vector3(0, 0, 0.012), Vector3(0, 0.17, 0)]]:  # bare rusty edges of the tin
+		_med(st, door, look, "steel", e[0], e[1], e[2])
+	for sh in [[Vector3(0.032, 0.03, 0.006), Vector3(0.07, 0, 0), Vector3(0, 0.055, 0)], [Vector3(w - 0.032, 0.2, 0.006), Vector3(-0.05, 0, 0), Vector3(0, -0.075, 0)]]:  # shards left in the putty
+		for back in [false, true]:
+			var q := [sh[0], sh[0] + sh[2], sh[0] + sh[1]] if not back else [sh[0], sh[0] + sh[1], sh[0] + sh[2]]
+			for v: Vector3 in q:
+				st.set_normal(door.basis * (Vector3.FORWARD if back else Vector3.BACK))
+				st.set_uv(_med_uv(look, "glass", Vector2(absf(v.x - sh[0].x), absf(v.y - sh[0].y))))
+				st.add_vertex(door * v)
+	_med_box(st, hang, look, Vector3(-0.007, 0.07, d - 0.012), Vector3(0.014, 0.06, 0.026))  # the hinge that still holds
+	_med_box(st, hang, look, Vector3(-0.007, 0.395, d - 0.012), Vector3(0.014, 0.024, 0.02))  # half of the one that broke
+	_med_box(st, door, look, Vector3(w - 0.03, 0.235, 0.012), Vector3(0.014, 0.05, 0.016))  # the pull
+	var mesh := st.commit()
+	mesh.surface_set_material(0, load("res://materials/depot6_props/med_cabinet.tres"))
+	var o: Vector2 = c["o"]
+	var vv: Vector2 = c["vv"]
+	(c["z"] as Depot6Zone).custom_meshes.append({"mesh": mesh, "pos": Vector3(o.x, float(c["fy"]), o.y), "yaw": atan2(vv.x, vv.y),
+		"radius": top + w, "tris": mesh.surface_get_array_len(0) / 3, "name": "MedCabinet_%d_%d" % [roundi(o.x), roundi(o.y)]})
+
+static func _med_uv(look: int, part: String, at: Vector2) -> Vector2:  # `at`: metres from the lower left corner of the part
+	var m: Array = MED[part]
+	return Vector2(float(m[0]) + at.x * MED_PX, float(m[1]) + look * MED_LOOK_Y + (float(m[3]) - at.y) * MED_PX) / MED_SHEET
+
+# One flat face a, a + e1, a + e1 + e2, a + e2, seen from the side where that runs anticlockwise.
+static func _med(st: SurfaceTool, xf: Transform3D, look: int, part: String, a: Vector3, e1: Vector3, e2: Vector3, off := Vector2.ZERO) -> void:
+	var n := (xf.basis * e1.cross(e2)).normalized()
+	var s := Vector2(e1.length(), e2.length())
+	var turned := part == "steel" and s.y > s.x  # the strip of bare steel lies along x
+	for k: Vector2 in [Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]:
+		var at := k * s
+		st.set_normal(n)
+		st.set_uv(_med_uv(look, part, off + (Vector2(at.y, at.x) if turned else at)))
+		st.add_vertex(xf * (a + e1 * k.x + e2 * k.y))
+
+static func _med_box(st: SurfaceTool, xf: Transform3D, look: int, a: Vector3, s: Vector3) -> void:
+	var x := Vector3(s.x, 0, 0)
+	var y := Vector3(0, s.y, 0)
+	var z := Vector3(0, 0, s.z)
+	for f in [[a + z, x, y], [a, z, y], [a + x + z, -z, y], [a + y + z, x, -z], [a, x, z]]:
+		_med(st, xf, look, "steel", f[0], f[1], f[2])
