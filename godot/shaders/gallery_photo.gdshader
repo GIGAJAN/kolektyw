@@ -48,6 +48,8 @@ uniform float panel_x = 1.25;      // size of one grating panel (m): whole rods 
 uniform float panel_z = 2.5;
 uniform float walk_half = 0.75;    // half width of the trodden line
 uniform float rust = 1.0;          // more = rustier
+uniform float deck_oil = 0.62;       // how much dirt it takes before a bit of the deck or a tread turns oily: more = cleaner, lighter
+uniform float deck_rust = 0.52;      // the same for rust on the deck and the treads
 uniform float peel = 0.30;         // share of the booth's paint that is gone
 uniform float sheet_m = 2.5;       // sheets of the booth's walls and of the parapet
 uniform float far_calm = 1.25;     // hard pixels grow with distance: 1 = one screen pixel, more = calmer
@@ -151,14 +153,14 @@ void fragment() {
 			float rusty = (1.0 - walk) * 0.42 + (stains(o + 31.0, 5.2, 3.0) - 0.5) * 1.2 + luck * 0.6 - (inside ? 0.25 : 0.0) + g;
 			layer = GRATE + 1.0;
 			if (rubbed > 0.55) layer = GRATE;
-			if (rusty * rust > 0.52) layer = GRATE + 3.0;
-			if (oily > 0.62) layer = GRATE + 2.0;
-			if (oily > 0.98 && near) layer = OIL;                  // clogged: holes full of dirt
+			if (rusty * rust > deck_rust) layer = GRATE + 3.0;
+			if (oily > deck_oil) layer = GRATE + 2.0;
+			if (oily > deck_oil + 0.36 && near) layer = OIL;                  // clogged: holes full of dirt
 			// the flat bar round a panel, a dark gap to the next one
-			if (edge < 3.0 * PX) layer = oily > 0.55 ? BLACK + 2.0 : (rusty > 0.45 ? RUST_DARK : (walk > 0.5 ? STEEL + 1.0 : STEEL));
+			if (edge < 3.0 * PX) layer = oily > deck_oil - 0.07 ? BLACK + 2.0 : (rusty * rust > deck_rust - 0.07 ? RUST_DARK : (walk > 0.5 ? STEEL + 1.0 : STEEL));
 			if (edge < PX && kind == KIND_DECK && near) layer = OIL;
 			// far away you look along the bars, not into the holes: the grating closes to a sheet of steel
-			if (cell > 3.0) layer = layer == GRATE || layer == STEEL + 1.0 ? STEEL : (layer == GRATE + 3.0 || layer == RUST_DARK ? STEEL + 3.0 : STEEL + 2.0);
+			if (cell > 3.0) layer = layer == GRATE && walk > 0.5 ? STEEL + 1.0 : layer == GRATE || layer == STEEL + 1.0 ? STEEL : (layer == GRATE + 3.0 || layer == RUST_DARK ? STEEL + 3.0 : (oily > deck_oil + 0.2 ? STEEL + 2.0 : STEEL));
 		}
 	} else if (kind == KIND_RAIL) {
 		// ---- parapet: sheet between uprights, a handrail on top, a kick plate at the foot

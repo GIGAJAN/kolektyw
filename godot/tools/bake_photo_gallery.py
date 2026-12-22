@@ -66,17 +66,17 @@ def grating(root, rng, pal):
                     b += 1
     lo, hi = np.percentile(g, 8), np.percentile(g, 92)
     g = np.clip((g - lo) / (hi - lo), -0.15, 1.1)
-    steel = g > 0.5                                                       # bar or rod, else the hole
+    steel = g > 0.42                                                      # bar or rod, else the hole
     rust = np.asarray(Image.open(os.path.join(B.OUT, "rolling_rust.png")).convert("RGB"), float) / 255
     t = lambda **k: sum(pal[n] * w for n, w in k.items())
     shade = lambda c, k: np.array(c) * (1 + (g - 0.8) * k)[..., None]
     hole = lambda c: np.array(c) * (0.85 + g * 0.9)[..., None]
     soft = (blur(np.pad(rng.random((N, N)), 24, "wrap"), 3)[24:-24, 24:-24] - 0.5)[..., None]
     pick = lambda a, b: np.where(steel[..., None], a, b)
-    a = [pick(shade(t(CONCRETE_DARK=0.72, LEAD_GREY=0.18), 0.7) + soft * 0.10, hole(t(TAR=0.42))),                        # rubbed by boots
-         pick(shade(t(FELT_GREY=0.80, MORTAR_DARK=0.30), 0.6) + soft * 0.10, hole(t(TAR=0.38))),                          # plain
-         pick(shade(t(SOOT=0.70, MUD=0.60), 0.5) + soft * 0.08, hole(t(TAR=0.36, MUD=0.08))),                             # oil and trodden dirt
-         pick(rust[:N, N:] * (0.80 + g * 0.18)[..., None], hole(t(TAR=0.36, BRICK_SOOT=0.06)))]                           # rusty
+    a = [pick(shade(t(CONCRETE_DARK=0.95, LEAD_GREY=0.35), 0.7) + soft * 0.10, hole(t(TAR=0.42))),                        # rubbed by boots
+         pick(shade(t(FELT_GREY=1.00, MORTAR_DARK=0.45), 0.6) + soft * 0.10, hole(t(TAR=0.38))),                          # plain
+         pick(shade(t(SOOT=0.90, MUD=0.80), 0.5) + soft * 0.08, hole(t(TAR=0.36, MUD=0.08))),                             # oil and trodden dirt
+         pick(rust[:N, N:] * (1.00 + g * 0.22)[..., None], hole(t(TAR=0.36, BRICK_SOOT=0.06)))]                           # rusty
     return a, R.GREYS + R.BROWNS + ["NEAR_BLACK", "COAL"]
 
 
