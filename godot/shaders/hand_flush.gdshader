@@ -21,7 +21,7 @@ void fragment() {
 	float light = dot(skin, vec3(0.333));
 	// the creases stay dark, so the hand keeps its drawing
 	if (light > 0.05 && speck(texel) < blood * 0.85) {
-		skin = mix(skin, speck(texel + 7.0) < 0.3 ? flush_deep : flush, 0.75);
+		skin = mix(skin, speck(texel + 7.0) < 0.3 ? flush_deep : flush, 0.62);
 	}
 	ALBEDO = skin;
 	ROUGHNESS = 1.0;
