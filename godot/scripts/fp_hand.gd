@@ -1,6 +1,6 @@
 # Our own first-person hands, built from code (no model files, nothing licensed). Smooth, fairly realistic shapes (about 70 percent
 # real): every finger, the thumb, the palm and the forearm is ONE swept tube with a radius profile and smooth normals, so the joints
-# have no seams. One plain diffuse texture per part (skin, work-jacket sleeve, torch enamel), painted in code in palette colours.
+# have no seams. One plain diffuse texture per part (skin, work-jacket sleeve), painted in code in palette colours; the torch is fp_torch_mesh.gd.
 #   - the RIGHT hand holds an old metal torch in a hammer fist (the grip is part of the model, so it cannot look broken): forearm
 #     from the bottom right, back of the hand to the right, four fingers wrapped round the torch, the thumb flat along its top
 #     toward the lens, the lens head sticking out in front of the fist.
@@ -29,12 +29,8 @@ const COAT := "#4a4f3f"
 const COAT_DARK := "#3a3d36"
 const CANVAS := "#7a7260"
 const WOOD := "#5a4632"
-const RUST := "#5a3a26"
-const ENAMEL := "#4f5a45"
-const STEEL_DARK := "#2b2d27"
-const STEEL := "#8f8d84"
-const LENS := "#ffd98a"
 const SIDES := 12
+const TorchMesh := preload("res://scripts/fp_torch_mesh.gd")
 
 var _torch_hand: Node3D
 var _push_hand: Node3D
@@ -50,18 +46,11 @@ var _rng := RandomNumberGenerator.new()
 var torch_only := false
 var _skin: StandardMaterial3D
 var _sleeve: StandardMaterial3D
-var _metal: StandardMaterial3D
-var _lens_mat: StandardMaterial3D
 
 func _ready() -> void:
 	_rng.seed = 385
 	_skin = _material(_skin_texture(256))
 	_sleeve = _material(_sleeve_texture(128))
-	_metal = _material(_torch_texture(128))
-	_metal.albedo_color = Color(0.72, 0.72, 0.72)  # a bit darker: the enamel read too bright next to the room
-	_lens_mat = StandardMaterial3D.new()
-	_lens_mat.albedo_color = Color(LENS)
-	_lens_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	if torch_only:
 		_build_torch(self)
 		_lens_marker = Node3D.new()
@@ -201,24 +190,6 @@ func _sleeve_texture(n: int) -> Texture2D:
 			img.set_pixel(x, y, c)
 	return ImageTexture.create_from_image(img)
 
-# Old Soviet-style metal torch: faded green enamel chipped down to rust and bare metal (edges first), a dent shadow, a dark seam.
-func _torch_texture(n: int) -> Texture2D:
-	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
-	var big := _noise(4)
-	var fine := _noise(20)
-	for y in n:
-		for x in n:
-			var u := float(x) / n
-			var v := float(y) / n
-			var c := Color(STEEL_DARK).lerp(Color(ENAMEL), clampf(float(big.call(u, v)) * 1.6, 0.0, 1.0))
-			var chip: float = float(fine.call(u * 1.7, v * 1.4)) + (0.28 if (v < 0.1 or v > 0.9) else 0.0)
-			c = c.lerp(Color(RUST), clampf((chip - 0.7) * 6.0, 0.0, 1.0))
-			c = c.lerp(Color(STEEL), clampf((chip - 0.84) * 8.0, 0.0, 1.0))
-			c = c.lerp(Color(STEEL_DARK), clampf(1.0 - absf(v - 0.5) * 60.0, 0.0, 0.7))
-			c = c.darkened(clampf((float(big.call(u * 2.0 + 0.1, v * 2.0)) - 0.7) * 2.0, 0.0, 0.4))
-			img.set_pixel(x, y, c)
-	return ImageTexture.create_from_image(img)
-
 # --- geometry -----------------------------------------------------------------------------------------------------------------
 
 # Collects triangles for one material. Sweeps give smooth vertex normals; winding follows Godot (clockwise seen from outside).
@@ -334,17 +305,8 @@ func _f(a: Array) -> Array[float]:
 
 # The torch alone, in "grip space": axis along z, lens toward -z (the lens face at z = -0.116), middle near the origin.
 func _build_torch(root: Node3D) -> void:
-	var metal := Mesher.new(_rng)
-	var lens := Mesher.new(_rng)
-	# Torch: 3.5 cm body, a flared head with a lens that sticks out about 7 cm in front of the index finger, a dented tail cap.
-	var r_t := 0.0175
-	var t_pts := _v([Vector3(0, 0, 0.078), Vector3(0, 0, 0.074), Vector3(0, 0, 0.05), Vector3(0, 0, -0.045), Vector3(0, 0, -0.07),
-		Vector3(0, 0, -0.09), Vector3(0, 0, -0.112), Vector3(0, 0, -0.1155)])
-	var t_r := _f([0.003, r_t * 0.9, r_t, r_t * 0.98, r_t * 1.08, r_t * 1.5, r_t * 1.58, r_t * 1.58])
-	metal.sweep(t_pts, t_r, t_r, Vector3.RIGHT, 14, 0.0004)
-	lens.sweep(_v([Vector3(0, 0, -0.1157), Vector3(0, 0, -0.1160)]), _f([r_t * 1.4, r_t * 1.4]), _f([r_t * 1.4, r_t * 1.4]), Vector3.RIGHT, 14, 0.0)
-	root.add_child(metal.commit(_metal))
-	root.add_child(lens.commit(_lens_mat))
+	root.add_child(TorchMesh.body())
+	root.add_child(TorchMesh.glass())
 
 # The torch hand, in "grip space": the torch axis runs along z (lens toward -z), its middle near the origin; the fist is on the
 # right (x > 0) with the knuckles up and the fingers wrapped over the top, down the left side and under the torch.

@@ -13,7 +13,7 @@ const STEPS := 14               # corners per turn
 const TURNS := 6.5
 const START_TURN := 0.5         # half a turn off, so that both crossings lie on the side you see
 # Along the rag: [turn, metres from the wrist joint towards the knuckles].
-const WAY := [[0.0, -0.020], [1.0, -0.008], [2.0, 0.012], [2.5, 0.040], [3.0, 0.070], [4.0, 0.083], [4.9, 0.062], [5.5, 0.026], [6.0, 0.002], [6.5, -0.007]]
+const WAY := [[0.0, -0.040], [1.0, -0.027], [2.0, 0.002], [2.5, 0.035], [3.0, 0.068], [4.0, 0.083], [4.9, 0.062], [5.5, 0.020], [6.0, -0.010], [6.5, -0.020]]
 const WIDTH := 0.024
 const WIDTH_WOBBLE := 0.004
 const LIFT := 0.0012            # cloth above skin; every turn lies a little higher than the one under it
