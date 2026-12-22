@@ -7,6 +7,8 @@
 # home are replaced by recorders.
 extends SceneTree
 
+const Fixture := preload("res://test/fixtures/testBuilding/fixture.gd")
+
 const NetScript := preload("res://scripts/net.gd")
 
 var _fails: Array[String] = []
@@ -18,6 +20,7 @@ func _check(ok: bool, why: String) -> void:
 		_fails.append(why)
 
 func _initialize() -> void:
+	Fixture.register()
 	_run()
 
 func _make(label: String) -> Node:

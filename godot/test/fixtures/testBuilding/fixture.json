@@ -1,0 +1,254 @@
+{
+  "_comment": "The old test building, kept only as a raid place for tests (#822). Not part of the game: fixture.gd adds these to GameData at test start.",
+  "travel": {
+    "id": "building",
+    "raid": true,
+    "tier": 1,
+    "name": "Budynek testowy",
+    "scene": "testBuilding",
+    "km": 3,
+    "pin": [
+      27,
+      66
+    ],
+    "blurb": "Pusta kotłownia z dwoma pokoikami i podwórkiem. Na razie bez łupu."
+  },
+  "setup": {
+    "raid": true,
+    "vehicle": {
+      "kind": "bike",
+      "position": [
+        -6.2,
+        0,
+        -12.4
+      ],
+      "yawDeg": 34,
+      "_comment": "JS yard.js bicycle spot, rot 0.6 rad."
+    },
+    "doors": [
+      {
+        "position": [
+          -6.2,
+          1.0,
+          -12.4
+        ],
+        "text": "Wsiądź na rower i wracaj do piwnicy",
+        "target": "cellar",
+        "maxDistance": 3
+      }
+    ],
+    "_comment": "Raid test building (boiler room). No door: the way out is the extraction car (game logic, not carried over). Sky values read from the live dome at 21:00 (the yard shows through the doorway and windows). No dust: the JS place has none. Sounds from src/data/raidSounds.js places.building: bed, a drip, a creak, a gust (in JS the gust comes from a random spot 5-11 m away; here it is flat).",
+    "sky": {
+      "cloud": 0.6,
+      "stars": 0.43,
+      "moonVis": 0.49,
+      "moonDir": [
+        -0.2672,
+        0.8173,
+        -0.5104
+      ],
+      "phase": 0.4393,
+      "windStart": [
+        0.4283,
+        0.0665
+      ],
+      "windRate": [
+        0.0258,
+        0.004
+      ]
+    },
+    "sounds": {
+      "loops": [
+        {
+          "file": "toneIndoor",
+          "volume": 0.07
+        }
+      ],
+      "spots": [
+        {
+          "files": [
+            "dripA",
+            "dripB"
+          ],
+          "position": [
+            3.4,
+            2.4,
+            0.6
+          ],
+          "unitSize": 3,
+          "volume": 0.35,
+          "firstDelay": [
+            1.2,
+            6.3
+          ],
+          "gap": [
+            4,
+            9
+          ]
+        },
+        {
+          "file": "creak",
+          "position": [
+            -6,
+            2,
+            -5
+          ],
+          "unitSize": 6,
+          "volume": 0.3,
+          "rate": [
+            0.55,
+            0.75
+          ],
+          "firstDelay": [
+            13.5,
+            77
+          ],
+          "gap": [
+            45,
+            110
+          ]
+        },
+        {
+          "file": "gustWhistle",
+          "volume": 0.22,
+          "firstDelay": [
+            20,
+            40
+          ],
+          "gap": [
+            35,
+            80
+          ]
+        }
+      ]
+    }
+  },
+  "pickups": [
+    {
+      "id": "it1",
+      "item": "extension_cord",
+      "pos": [
+        -1.6,
+        0.0,
+        3.6
+      ]
+    },
+    {
+      "id": "it2",
+      "item": "telephone_cable",
+      "pos": [
+        0.2,
+        0.0,
+        3.2
+      ]
+    },
+    {
+      "id": "it3",
+      "item": "medal",
+      "pos": [
+        -0.6,
+        0.0,
+        2.4
+      ]
+    },
+    {
+      "id": "it4",
+      "item": "old_radio",
+      "pos": [
+        -6.0,
+        0.0,
+        5.0
+      ]
+    },
+    {
+      "id": "it5",
+      "item": "circuit_board",
+      "pos": [
+        3.0,
+        0.0,
+        -5.5
+      ]
+    },
+    {
+      "id": "it6",
+      "item": "scrap_rod",
+      "pos": [
+        6.6,
+        0.0,
+        -6.0
+      ]
+    },
+    {
+      "id": "c1",
+      "item": "extension_cord",
+      "spot": "wall",
+      "pos": [
+        -7.6,
+        0.0,
+        3.0
+      ],
+      "h": 1.3,
+      "snap": true
+    },
+    {
+      "id": "c2",
+      "item": "telephone_cable",
+      "spot": "wall",
+      "pos": [
+        3.0,
+        0.0,
+        7.6
+      ],
+      "h": 1.5,
+      "snap": true
+    },
+    {
+      "id": "c3",
+      "item": "power_cable_copper",
+      "spot": "inWall",
+      "pos": [
+        -4.8,
+        0.0,
+        -3.3
+      ],
+      "h": 0.7,
+      "snap": true
+    },
+    {
+      "id": "c4",
+      "item": "power_cable_aluminium",
+      "spot": "wall",
+      "pos": [
+        7.6,
+        0.0,
+        -4.0
+      ],
+      "h": 1.2,
+      "snap": true
+    },
+    {
+      "id": "c5",
+      "item": "coax_cable",
+      "spot": "wall",
+      "pos": [
+        -6.0,
+        0.0,
+        -7.6
+      ],
+      "h": 1.7,
+      "snap": true
+    },
+    {
+      "id": "c6",
+      "item": "lead_sheathed_cable",
+      "spot": "inWall",
+      "pos": [
+        5.7,
+        0.0,
+        -3.0
+      ],
+      "h": 0.8,
+      "snap": true
+    }
+  ]
+}

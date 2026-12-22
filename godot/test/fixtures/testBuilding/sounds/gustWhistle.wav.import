@@ -3,12 +3,12 @@
 importer="wav"
 type="AudioStreamWAV"
 uid="uid://cqeedubqjf2nm"
-path="res://.godot/imported/gustWhistle.wav-f5e27d3b7e108d10724ed1c27c6ab584.sample"
+path="res://.godot/imported/gustWhistle.wav-270cdffc40e3564a4e805795bc11c688.sample"
 
 [deps]
 
-source_file="res://places/testBuilding/sounds/gustWhistle.wav"
-dest_files=["res://.godot/imported/gustWhistle.wav-f5e27d3b7e108d10724ed1c27c6ab584.sample"]
+source_file="res://test/fixtures/testBuilding/sounds/gustWhistle.wav"
+dest_files=["res://.godot/imported/gustWhistle.wav-270cdffc40e3564a4e805795bc11c688.sample"]
 
 [params]
 

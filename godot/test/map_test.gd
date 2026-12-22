@@ -4,12 +4,15 @@
 # Prints "MAP OK" (exit 0) or "MAP FAIL: <reason>" (exit 1).
 extends SceneTree
 
+const Fixture := preload("res://test/fixtures/testBuilding/fixture.gd")
+
 const TIMEOUT_MS := 60000  # only a guard against hanging; tests run four at a time (#737)
 var _step := 0
 var _wait := 0
 var _started_ms := 0
 
 func _initialize() -> void:
+	Fixture.register()
 	_started_ms = Time.get_ticks_msec()
 	var cellar := (load("res://scenes/places/cellar.tscn") as PackedScene).instantiate()
 	root.add_child(cellar)

@@ -1,0 +1,66 @@
+# The kiosk screen (#760, #655), reached from the cellar phone like the pawnshop. A click on a thing or on its price card
+# buys one into the stash; rules in shop_logic.gd, the picture is shop_kiosk_view.gd. Buying saves the game.
+extends "res://scripts/bench_panel.gd"
+
+const Shop := preload("res://scripts/shop_logic.gd")
+const Sfx := preload("res://scripts/sfx.gd")
+const Market := preload("res://scripts/market_logic.gd")
+const KioskView := preload("res://scripts/shop_kiosk_view.gd")
+
+var _said := ""  # her line about the last try, until you look at something else
+
+func open() -> void:
+	_said = ""
+	super.open()
+
+func _new_view() -> Control:
+	var v := KioskView.new()
+	v.focus_changed.connect(func(_id: String) -> void: _said = "")  # before the panel's own caption hook
+	return v
+
+func _picked(id: String) -> void:
+	buy(KioskView.item_of(id))
+
+func buy(id: String) -> String:
+	var why := Shop.buy(_gs, id)
+	note = ""
+	_said = ""
+	if why == "":
+		Sfx.play("coins", float(GameData.load_data("buyers")["BUYER_SOUNDS"]["coins"]))
+		note = "Kupiono: %s. Leży w schowku." % _name(id)
+		_gs.save_game()
+		if is_open:
+			view.sale(id)
+	elif why != "unknown":
+		_said = "%s: \"%s\"" % [Shop.cfg()["SELLER"], Shop.cfg()["LINES"][why]]
+	refill()
+	return why
+
+static func _name(id: String) -> String:
+	return String(GameData.load_data("items")["ITEMS"][id]["name"])
+
+func refill() -> void:
+	if not is_open:
+		return
+	var shelf := {}
+	for id: String in Shop.ids():
+		shelf[id] = {"stock": Shop.stock(_gs, id), "price": Shop.price(id)}
+	view.show_state(shelf)
+	_caption()
+
+func _caption() -> void:
+	if not is_open:
+		return
+	var money := "Masz: %s" % Market.rub_text(float(_gs.state["money"]))
+	var leave := money + "    Esc: wróć do piwnicy"
+	var id: String = KioskView.item_of(view.focused)
+	if id != "":
+		var left := Shop.stock(_gs, id)
+		var body := _said
+		if body == "":
+			body = "Na dziś zostało: %d." % left if left > 0 else "Na dziś już nie ma."
+			if note != "":
+				body = note + " " + body
+		view.set_caption("%s: %s" % [_name(id), Market.rub_text(Shop.price(id))], body, money + "    Kliknij: kup" if left > 0 else leave)
+	else:
+		view.set_caption("Kiosk", note if note != "" else "Wskaż rzecz albo kartkę z ceną.", leave)
