@@ -1,5 +1,5 @@
 {
-  "_comment": "The railway guard's dog (#542, scripts/npc/dog_brain.gd, dog_model.gd, dog_sound.gd). Start numbers from DOG_TUNING in the archived src/data/guards.js and docs/NPC_RAILWAY_GUARD.md ('The dog'); balance them by playing. Only a LEASHED dog is built so far: it walks at his heel, smells you, barks and sends the guard to look. Off the lead, bites and the sausage come with later issues. Metres, seconds, 0..1 unless it says otherwise.",
+  "_comment": "The railway guard's dog (#542, scripts/npc/dog_brain.gd, dog_model.gd, dog_sound.gd). Start numbers from DOG_TUNING in the archived src/data/guards.js and docs/NPC_RAILWAY_GUARD.md ('The dog'); balance them by playing. On the lead it walks at his heel, smells you, barks and sends the guard to look; after a few seconds of a chase the guard lets it go (\"loose\", #769). No bites yet (#770). Metres, seconds, 0..1 unless it says otherwise.",
   "DOG": {
     "chance": 0.5,
     "_chance": "chance, rolled each raid for each guard, that he has a dog with him at all (guards.js dogChance). Depot6Guards reads it; 'dogChance' in data/depot6/guards.json overrides it",
@@ -27,6 +27,29 @@
     "_sausageSpeed": "m/s it runs to the sausage (off the lead for this)",
     "returnSpeed": 3.5,
     "_returnSpeed": "m/s it trots back to its guard (quicker than a running guard, so it gets there)",
+    "loose": {
+      "_comment": "LET OFF THE LEAD (#769): after a few seconds of chase with you in sight (guard_brain.json releaseDogAfter) the dog runs after you, barking. It follows by sight, then your scent trail for a few seconds, then goes to where it last had you. It cannot open a door, climb a ladder or a ledge.",
+      "runSpeed": 6.6,
+      "_runSpeed": "m/s flat out. Player today 3.0 walk / 5.5 run: it closes 3.6 m/s on a walker and 1.1 on a sprinter. Player after the speed change 4.0 / 6.5: closes 2.6 and 0.1 (a sprinter on a straight is practically never caught). The guard runs 2.25-3.05",
+      "accel": 14,
+      "_accel": "m/s per second: flat out in half a second",
+      "sightRange": 25,
+      "_sightRange": "metres at which it keeps you in sight with a clear line, dark or not (a dog sees a moving man at night better than a person, but is short-sighted far off)",
+      "scentSeconds": 4,
+      "_scentSeconds": "seconds after losing sight in which it still runs along the way you went (round corners, through a doorway)",
+      "crumbEvery": 0.3,
+      "_crumbEvery": "seconds between two remembered points of that trail",
+      "giveUpSeconds": 8,
+      "_giveUpSeconds": "seconds without seeing you (or, stopped below or behind a door, smelling you) after which it trots back to its guard",
+      "tireSeconds": 16,
+      "_tireSeconds": "seconds off the lead at most: the old dog is out of breath and goes back, whatever you do",
+      "restSeconds": 20,
+      "_restSeconds": "seconds after it tired, or after a sausage was thrown to it, in which he cannot let it go again",
+      "stopDistance": 1.1,
+      "_stopDistance": "metres (dog's middle to your middle) at which it stops and snarls: a lunge away. The bite (#770) goes here",
+      "biteHeight": 1.0,
+      "_biteHeight": "metres: your feet this far above (or below) its feet and it cannot get at you: a crate, a wagon, a ladder"
+    },
     "smell": {
       "_comment": "THE NOSE (balanced after the first playtest: a flat 22 m through everything was too sharp). How far the dog smells you depends on how you carry yourself: scent comes off a moving, sweating, breathing man; a man crouched and not moving gives off little. Metres, measured on the ground.",
       "stillCrouched": 6,

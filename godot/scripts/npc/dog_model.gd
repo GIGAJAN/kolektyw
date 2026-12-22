@@ -1,7 +1,7 @@
 # The guard's dog as a model (#542), boxes and cylinders only, ported 1:1 from createDog() / animateDog() in src/raid/dogModel.js.
 # Old and lean, ribs showing, one ear up and one folded. No movement, no senses: the dog's brain (dog_brain.gd) moves the node
 # and calls play(). Same pattern as railway_guard.gd (model + poses as code, a few numbers in data/dog.json "MODEL").
-#   play(mode)        idle | walk | run | sniff | bark | lie     (unknown names are ignored)
+#   play(mode)        idle | walk | run | sniff | bark | snarl | lie     (unknown names are ignored)
 #   advance(dt)       one animation step (_process calls it; tests call it by hand)
 #   collar_position() world position of the collar ring, where the lead is tied
 #   mode              the current mode
@@ -14,7 +14,7 @@ extends Node3D
 const GameData := preload("res://scripts/game_data.gd")
 const G := preload("res://scripts/npc/guard_gfx.gd")
 
-const MODES := ["idle", "walk", "run", "sniff", "bark", "lie"]
+const MODES := ["idle", "walk", "run", "sniff", "bark", "snarl", "lie"]
 
 var mode := "idle"
 var speed_scale := 1.0   # how fast the legs go (1 = the base rate for the mode)
@@ -134,6 +134,7 @@ func _apply(dt: float) -> void:
 	var head := _parts.head as Node3D
 	var tail := _parts.tail as Node3D
 	body.position = Vector3.ZERO
+	tail.rotation.x = -0.9   # carried low (the snarl raises it)
 	# Diagonal pairs, like a real trot.
 	(legs[0] as Node3D).rotation.x = s * swing
 	(legs[3] as Node3D).rotation.x = s * swing
@@ -150,6 +151,18 @@ func _apply(dt: float) -> void:
 			head.rotation.x = -0.35 + jerk * 0.2
 			head.rotation.y = 0.0
 			body.position.z = jerk * 0.05
+		"snarl":
+			# Braced a lunge away (#769): head low and pushed forward, front legs planted ahead, tail stiff up, a shiver of a growl.
+			var shiver := sin(_breath * 38.0)
+			head.rotation.x = 0.22 + shiver * 0.03
+			head.rotation.y = shiver * 0.02
+			body.position = Vector3(0.0, -0.045, -0.02 + absf(sin(_breath * 3.0)) * 0.015)
+			(legs[0] as Node3D).rotation.x = 0.35
+			(legs[1] as Node3D).rotation.x = 0.35
+			(legs[2] as Node3D).rotation.x = -0.15
+			(legs[3] as Node3D).rotation.x = -0.15
+			tail.rotation.x = -2.1
+			tail.rotation.z = 0.0
 		"lie":
 			# Lying down: front legs stretched forward, back legs tucked, chin low, slow breathing.
 			body.position.y = -0.27 + sin(_breath * 1.4) * 0.006
