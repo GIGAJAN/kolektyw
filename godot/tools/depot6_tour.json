@@ -210,6 +210,56 @@
   "pitch": 5.7
  },
  {
+  "name": "hall_props_lok",
+  "pos": [
+   -63.0,
+   1.5,
+   61.4
+  ],
+  "yaw": 180.0,
+  "pitch": -18.0
+ },
+ {
+  "name": "hall_props_lok2",
+  "pos": [
+   -62.0,
+   1.5,
+   69.6
+  ],
+  "yaw": 180.0,
+  "pitch": -18.0
+ },
+ {
+  "name": "hall_props_wag",
+  "pos": [
+   -66.0,
+   1.5,
+   49.2
+  ],
+  "yaw": 180.0,
+  "pitch": -18.0
+ },
+ {
+  "name": "hall_props_wag2",
+  "pos": [
+   -77.0,
+   1.5,
+   34.8
+  ],
+  "yaw": 0.0,
+  "pitch": -20.0
+ },
+ {
+  "name": "hall_props_bogie",
+  "pos": [
+   -50.0,
+   1.4,
+   36.6
+  ],
+  "yaw": 180.0,
+  "pitch": -25.0
+ },
+ {
   "name": "out_halls_east",
   "pos": [
    -26,
@@ -1178,5 +1228,155 @@
   ],
   "yaw": 0.0,
   "pitch": -28.8
+ },
+ {
+  "name": "wot_win_przybudowka",
+  "pos": [
+   -95.5,
+   2.4,
+   97.7
+  ],
+  "yaw": -90.0,
+  "pitch": 2.0
+ },
+ {
+  "name": "wot_win_far",
+  "pos": [
+   -103,
+   3.0,
+   97.7
+  ],
+  "yaw": -90.0,
+  "pitch": 2.0
+ },
+ {
+  "name": "wot_wagon_1",
+  "pos": [
+   97.0,
+   1.8,
+   31.5
+  ],
+  "yaw": 0.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "wot_wagon_2",
+  "pos": [
+   69.0,
+   1.8,
+   32.0
+  ],
+  "yaw": 0.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "wot_shunter",
+  "pos": [
+   -36.5,
+   1.8,
+   60.5
+  ],
+  "yaw": 90.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "wot_shunter_end",
+  "pos": [
+   63,
+   1.8,
+   -13
+  ],
+  "yaw": -90.0,
+  "pitch": 0.0
+ },
+ {
+  "name": "wot_shunter_side",
+  "pos": [
+   79,
+   1.8,
+   -17.2
+  ],
+  "yaw": 160.0,
+  "pitch": 2.0
+ },
+ {
+  "name": "fx_ladder",
+  "pos": [
+   -73.6,
+   1.7,
+   31.4
+  ],
+  "yaw": 80.0,
+  "pitch": 10.0
+ },
+ {
+  "name": "fx_magazyn_in",
+  "pos": [
+   69.0,
+   1.7,
+   36.7
+  ],
+  "yaw": -90.0,
+  "pitch": 5.0
+ },
+ {
+  "name": "fx_magazyn_in3",
+  "pos": [
+   90.0,
+   1.6,
+   33.0
+  ],
+  "yaw": 40.0,
+  "pitch": -15.0
+ },
+ {
+  "name": "fx_magazyn_roof",
+  "pos": [
+   62.0,
+   10.5,
+   24.0
+  ],
+  "yaw": -130.0,
+  "pitch": -25.0
+ },
+ {
+  "name": "fx_magazyn_in2",
+  "pos": [
+   76.0,
+   3.0,
+   41.0
+  ],
+  "yaw": 0.0,
+  "pitch": -3.0
+ },
+ {
+  "name": "fx_magazyn_in4",
+  "pos": [
+   87.0,
+   3.0,
+   37.0
+  ],
+  "yaw": -90.0,
+  "pitch": -3.0
+ },
+ {
+  "name": "fx_magazyn_in5",
+  "pos": [
+   84.0,
+   3.0,
+   34.0
+  ],
+  "yaw": 160.0,
+  "pitch": -3.0
+ },
+ {
+  "name": "fx_magazyn_roof2",
+  "pos": [
+   80.0,
+   10.5,
+   27.0
+  ],
+  "yaw": 180.0,
+  "pitch": -35.0
  }
 ]

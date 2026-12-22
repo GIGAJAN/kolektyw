@@ -23,6 +23,25 @@ var roof_rect := Vector4()  # (x0, z0, x1, z1) and (eave y, ridge y) of the roof
 var roof_y := Vector2()  # shed shader (#555) reuses both: object rect and (top y, door side)
 var wall_data := Vector2(INF, 0.5)  # (top y of the whole wall, building seed 0..1) while a brick wall is emitted (#501); INF = use the piece top
 var _piece_top := 0.0  # top y of the shape being emitted, the wall_data fallback
+# Whole-object frame (#616), carried only by rolling stock ("roll:" buckets): every vertex knows the world AABB of the wagon it belongs to
+# plus a seed, so shaders/rolling_wear.gdshader lays dirt and rust out by the wagon's shape and nothing restarts at a mesh join.
+#   CUSTOM2 = (lo.x, lo.y, lo.z, seed 0..1), CUSTOM3 = (hi.x, hi.y, hi.z, 0)  (world metres)
+# The builder brackets one wagon with begin_object() / end_object(); without it the shader falls back to a virtual 16 m cell.
+var _obj0 := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+var _obj1 := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+
+func begin_object(lo: Vector3, hi: Vector3, seed: float) -> void:
+	_obj0 = PackedFloat32Array([lo.x, lo.y, lo.z, seed])
+	_obj1 = PackedFloat32Array([hi.x, hi.y, hi.z, 0.0])
+
+func end_object() -> void:
+	_obj0 = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+	_obj1 = _obj0
+
+# Stable 0..1 seed from a world point (rounded to 0.1 m).
+static func frame_seed(c: Vector3) -> float:
+	var h := hash(Vector3i(roundi(c.x * 10.0), roundi(c.y * 10.0), roundi(c.z * 10.0)))
+	return float(absi(h) % 10007) / 10007.0
 
 # Flat colour like godot/materials/*.tres (roughness .95, specular .2), looked up by palette constant name.
 static func material(colour: String) -> Material:
@@ -62,7 +81,7 @@ static func material(colour: String) -> Material:
 			return material("CONCRETE")
 		_materials[colour] = jm
 		return jm
-	if colour.begins_with("roll:"):  # rolling stock (#562): the same look as its js: material, plus the rolling_wear shader
+	if colour.begins_with("roll:"):  # rolling stock (#562, #616): painted whole in the rolling_wear shader, no tile
 		var rm := _rolling_material(colour.trim_prefix("roll:"))
 		_materials[colour] = rm
 		return rm
@@ -107,35 +126,35 @@ static func material(colour: String) -> Material:
 	_materials[colour] = m
 	return m
 
-# Rolling stock colour -> ShaderMaterial of shaders/rolling_wear.gdshader in triplanar mode (#562). Takes the texture and tile size of the
-# colour's js: material (wear_materials.json "variants"), so the wagons keep their paint; a colour without one is flat.
+# Rolling stock colour -> ShaderMaterial of shaders/rolling_wear.gdshader (#562, #616): painted entirely in the shader as one object, no
+# texture and no tile. kind and strengths per palette name: data/wear_layers.json "rollingProc" (apply_rolling_entry).
 static func _rolling_material(pname: String) -> Material:
 	if _palette.is_empty():
 		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
 	var m := (load("res://materials/rolling/rolling_triplanar.tres") as ShaderMaterial).duplicate() as ShaderMaterial
-	var vl: Variant = _d6().get("variants", {}).get(pname)
-	var src: Material = null
-	if vl is Array and not (vl as Array).is_empty() and String((vl as Array)[0]).begins_with("js:"):
-		src = load("res://materials/js/%s.tres" % String((vl as Array)[0]).trim_prefix("js:")) as Material
-	var sm := src as ShaderMaterial  # js_wagon_red etc. are surface_wear ShaderMaterials since #588: take their calm tile
-	if sm != null and sm.get_shader_parameter("base_tex") != null:
-		var tone := float(sm.get_shader_parameter("tone")) if sm.get_shader_parameter("tone") != null else 1.0
-		m.set_shader_parameter("use_tex", true)
-		m.set_shader_parameter("albedo_tex", sm.get_shader_parameter("base_tex"))
-		m.set_shader_parameter("albedo_color", Color(tone, tone, tone))
-		m.set_shader_parameter("uv_scale", 1.0 / float(sm.get_shader_parameter("tile_m")))
-	elif src is StandardMaterial3D and (src as StandardMaterial3D).albedo_texture != null:
-		var st := src as StandardMaterial3D
-		m.set_shader_parameter("use_tex", true)
-		m.set_shader_parameter("albedo_tex", st.albedo_texture)
-		m.set_shader_parameter("albedo_color", st.albedo_color)
-		m.set_shader_parameter("uv_scale", st.uv1_scale.x)
-	else:
-		if not _palette.has(pname):
-			push_error("Depot6Merge: no colour '%s' in palette.gd" % pname)
-			pname = "STEEL_DARK"
-		m.set_shader_parameter("albedo_color", _palette[pname])
+	if not _palette.has(pname):
+		push_error("Depot6Merge: no colour '%s' in palette.gd" % pname)
+		pname = "STEEL_DARK"
+	m.set_shader_parameter("albedo_color", _palette[pname])
+	var entry: Dictionary = GameData.load_data("wear_layers")["rollingProc"]["kinds"].get(pname, {"kind": 4})
+	apply_rolling_entry(m, entry)
 	return m
+
+# Writes one "rollingProc" entry into a rolling_wear material: camelCase key -> snake_case uniform, strings are Palette names.
+static func apply_rolling_entry(m: ShaderMaterial, entry: Dictionary) -> void:
+	if _palette.is_empty():
+		_palette = (Palette.new().get_script() as GDScript).get_script_constant_map()
+	for key in entry:
+		var v: Variant = entry[key]
+		if v is String:
+			v = _palette[v]
+		m.set_shader_parameter(_snake(String(key)), v)
+
+static func _snake(key: String) -> String:
+	var out := ""
+	for ch in key:
+		out += ("_" + ch.to_lower()) if ch != ch.to_lower() else ch
+	return out
 
 # Tile size factor of a PS1 material from data (the _light/_heavy variants share their base's factor).
 static func _tile_scale(ps1_name: String, what := "scale") -> float:
@@ -198,6 +217,9 @@ func _bucket(colour: String, cx: float, cz: float) -> Dictionary:
 			b["lv"] = PackedVector2Array()
 		if colour.begins_with("obj:"):  # atlas props (#499): this bucket only takes geometry with UVs
 			b["uv"] = PackedVector2Array()
+		if colour.begins_with("roll:"):  # rolling stock: the frame of its wagon, see begin_object()
+			b["f0"] = PackedFloat32Array()
+			b["f1"] = PackedFloat32Array()
 		_b[key] = b
 	return b
 
@@ -226,6 +248,12 @@ func _tri(b: Dictionary, p: Vector3, q: Vector3, r: Vector3, n: Vector3, uvp := 
 	nn.append(n)
 	nn.append(n)
 	nn.append(n)
+	if b.has("f0"):
+		var f0: PackedFloat32Array = b["f0"]
+		var f1: PackedFloat32Array = b["f1"]
+		for _i in 3:
+			f0.append_array(_obj0)
+			f1.append_array(_obj1)
 	if b.has("rd"):
 		var rd: PackedFloat32Array = b["rd"]
 		var lv: PackedVector2Array = b["lv"]
@@ -527,6 +555,10 @@ func build(parent: Node3D, range_end: float, margin: float, cast_shadow: bool) -
 			arrays[Mesh.ARRAY_TEX_UV2] = b["lv"]
 			arrays[Mesh.ARRAY_CUSTOM0] = b["rd"]
 			flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		if b.has("f0"):
+			arrays[Mesh.ARRAY_CUSTOM2] = b["f0"]
+			arrays[Mesh.ARRAY_CUSTOM3] = b["f1"]
+			flags |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		mesh.surface_set_material(0, material(b["colour"]))
