@@ -276,7 +276,7 @@ static func _cut(zone: Depot6Zone, colours: Array, at: float, take: Callable, ax
 
 # Moves every triangle of the listed materials for which take(centre, normal) says yes into one mesh with the surface's own material.
 static func _move(zone: Depot6Zone, d: Dictionary, what: String, take: Callable, from_key := "") -> int:
-	var name := "layer:%s_%s" % [d["id"], what]
+	var name := "layer:%s_%s" % [d.get("id", "hall"), what]  # no id: Depot6OldSkin borrows this to pull triangles out
 	var olds: Array = d["from"][what if from_key == "" else from_key]
 	var out := {"colour": name, "v": PackedVector3Array(), "n": PackedVector3Array(), "lo": Vector3(1e9, 1e9, 1e9), "hi": Vector3(-1e9, -1e9, -1e9)}
 	var v2: PackedVector3Array = out["v"]
