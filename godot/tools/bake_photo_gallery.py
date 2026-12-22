@@ -74,8 +74,8 @@ def grating(root, rng, pal):
     soft = (blur(np.pad(rng.random((N, N)), 24, "wrap"), 3)[24:-24, 24:-24] - 0.5)[..., None]
     pick = lambda a, b: np.where(steel[..., None], a, b)
     a = [pick(shade(t(CONCRETE_DARK=0.72, LEAD_GREY=0.18), 0.7) + soft * 0.10, hole(t(TAR=0.42))),                        # rubbed by boots
-         pick(shade(t(FELT_GREY=0.75, MORTAR_DARK=0.20), 0.6) + soft * 0.10, hole(t(TAR=0.38))),                          # plain
-         pick(shade(t(SOOT=0.55, MUD=0.45), 0.5) + soft * 0.08, hole(t(TAR=0.36, MUD=0.08))),                             # oil and trodden dirt
+         pick(shade(t(FELT_GREY=0.80, MORTAR_DARK=0.30), 0.6) + soft * 0.10, hole(t(TAR=0.38))),                          # plain
+         pick(shade(t(SOOT=0.70, MUD=0.60), 0.5) + soft * 0.08, hole(t(TAR=0.36, MUD=0.08))),                             # oil and trodden dirt
          pick(rust[:N, N:] * (0.80 + g * 0.18)[..., None], hole(t(TAR=0.36, BRICK_SOOT=0.06)))]                           # rusty
     return a, R.GREYS + R.BROWNS + ["NEAR_BLACK", "COAL"]
 
@@ -88,7 +88,7 @@ def cabinet(root, rng, pal):
     d = np.clip(d, -2.0, 1.6)
     rust = np.asarray(Image.open(os.path.join(B.OUT, "rolling_rust.png")).convert("RGB"), float) / 255
     t = lambda **k: sum(pal[n] * w for n, w in k.items())
-    grey = t(FENCE_GREY=0.40, PAINT_GREEN_FADED=0.35)
+    grey = t(FENCE_GREY=0.34, PAINT_GREEN_FADED=0.32)
     chip = np.asarray(Image.open(os.path.join(B.OUT, "hall_masks.png")), float)[:N, :N, 0] / 255    # peeled wall of zntk-04
     chip = np.minimum(chip, np.roll(chip[::-1], 90, 1)) + 0.04 * rng.normal(size=(N, N))
     bare = chip > 0.55

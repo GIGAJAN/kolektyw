@@ -157,7 +157,8 @@ void fragment() {
 			// the flat bar round a panel, a dark gap to the next one
 			if (edge < 3.0 * PX) layer = oily > 0.55 ? BLACK + 2.0 : (rusty > 0.45 ? RUST_DARK : (walk > 0.5 ? STEEL + 1.0 : STEEL));
 			if (edge < PX && kind == KIND_DECK && near) layer = OIL;
-			if (cell > 5.0 && layer < GRATE) layer = GRATE + 1.0;     // no thin lines far away
+			// far away you look along the bars, not into the holes: the grating closes to a sheet of steel
+			if (cell > 3.0) layer = layer == GRATE || layer == STEEL + 1.0 ? STEEL : (layer == GRATE + 3.0 || layer == RUST_DARK ? STEEL + 3.0 : STEEL + 2.0);
 		}
 	} else if (kind == KIND_RAIL) {
 		// ---- parapet: sheet between uprights, a handrail on top, a kick plate at the foot
@@ -231,6 +232,7 @@ void fragment() {
 		uv += vec2(hash(vec2(floor((w.x - booth.x) / panel_x + 0.5), 4.0)), 0.0);
 	} else if (kind == KIND_CABINET) {
 		// ---- grey sheet cupboard: two doors, slots, a handle, dirt from hands and from the floor
+		g *= 0.5;                                                  // sheet stains in patches, not in speckles
 		bool front = !lies && face.z > 0.6;
 		float mid = abs(f.x - face.z * 0.5);
 		float low = 1.0 - f.y / 0.30;
@@ -289,7 +291,7 @@ void fragment() {
 			if (rung) layer = middle < 0.13 + (s1 - 0.5) * 0.1 ? STEEL + 1.0 : (s1 > 0.4 ? RUST_DARK : BLACK + 2.0);
 		}
 		if (kind == KIND_FRAME && !lies && abs(f.y - 1.15) < 0.30 + (s1 - 0.5) * 0.3 && face.w > 1.9 && s2 + g > 0.3) layer = STEEL + 1.0;   // door posts, where hands hold on
-		if (kind == KIND_TREAD && abs(f.x - face.z * 0.5) < 0.45 && f.y > 0.02 && r < 0.6) layer = STEEL + 1.0;                              // the nose of a step
+		if (kind == KIND_TREAD && abs(f.x - face.z * 0.5) < 0.45 && f.y > 0.03 && r < 0.45 && s3 + g > 0.45) layer = STEEL + 1.0;                              // the nose of a step
 		if (kind == KIND_DECK && abs(fract((w.x - booth.x) / sheet_m) - 0.5) * sheet_m < 0.5 * line && cell < 5.0) layer = OIL;
 		uv += vec2(seed, fract(seed * 7.0));
 	}

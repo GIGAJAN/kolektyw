@@ -206,6 +206,9 @@ jobs:
           godot --headless --path godot -s res://test/depot6_rolling_photo_test.gd 2>&1 | tee depot6rollingphoto.log
           if ! grep -q "^DEPOT6_ROLLING_PHOTO OK" depot6rollingphoto.log; then echo "::error::no DEPOT6_ROLLING_PHOTO OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6rollingphoto.log; then echo "::error::errors in the depot6 rolling photo log"; cat depot6rollingphoto.log; exit 1; fi
+          godot --headless --path godot -s res://test/depot6_gallery_photo_test.gd 2>&1 | tee depot6galleryphoto.log
+          if ! grep -q "^DEPOT6_GALLERY_PHOTO OK" depot6galleryphoto.log; then echo "::error::no DEPOT6_GALLERY_PHOTO OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6galleryphoto.log; then echo "::error::errors in the depot6 gallery photo log"; cat depot6galleryphoto.log; exit 1; fi
           godot --headless --path godot -s res://test/depot6_hall_skin_test.gd 2>&1 | tee depot6hallskin.log
           if ! grep -q "^DEPOT6_HALL_SKIN OK" depot6hallskin.log; then echo "::error::no DEPOT6_HALL_SKIN OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6hallskin.log; then echo "::error::errors in the depot6 hall skin log"; cat depot6hallskin.log; exit 1; fi
