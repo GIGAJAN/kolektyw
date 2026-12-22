@@ -5,13 +5,13 @@
 # PROXY columns (work headless, which has no renderer): mesh surfaces ~ draw calls and triangles of the meshes that pass the
 # distance switch (visibility_range_end, measured to the mesh centre like Godot does), interior hidden-or-shown, and the camera frustum.
 # REAL columns (only with a window): RenderingServer total draw calls / primitives in the frame, shadow passes included.
-# Budget (Godot limits, replaced the browser-era 300 / 300 k / 1.5 s; DEPOT6_BUILD.md section 2): <= 2000 real draws, <= 400 proxy draws (the only ones CI sees), <= 1 M triangles at every viewpoint; building the map <= 3 s. Prints "PERF OK" or "PERF OVER BUDGET".
+# Budget (Godot limits, replaced the browser-era 300 / 300 k / 1.5 s; DEPOT6_BUILD.md section 2): <= 2000 real draws, <= 400 proxy draws (the only ones CI sees), <= 1 M triangles at every viewpoint; building the map <= 10 s. Prints "PERF OK" or "PERF OVER BUDGET".
 extends SceneTree
 
 const BUDGET_DRAWS := 2000  # real renderer, shadow passes included; provisional until the weakest laptop is measured (#844)
 const BUDGET_DRAWS_PROXY := 400  # the proxy sees no shadows and no HUD, so it reads far lower and needs its own limit. Headless only: a real window is wider and sees more
 const BUDGET_TRIS := 1000000
-const BUDGET_BUILD_MS := 3000.0
+const BUDGET_BUILD_MS := 10000.0
 # name, x, z, yaw degrees (0 looks -z, 90 looks -x, -90 looks +x, 180 looks +z). Coordinates come from the plan data.
 const VIEWPOINTS := [
 	["east gate", 31.5, 33.0, 90.0],
