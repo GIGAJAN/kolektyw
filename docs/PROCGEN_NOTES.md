@@ -73,7 +73,7 @@ Works: PKP Cargo Tabor Ostrów Wlkp. (way 334993649), ZNTK Oleśnica (162568404)
 - **Not proven:** a 6 m step in lengths. Outlines are too rough (about a metre off, walls included) to show it.
 - **Weak data:** distance to a road (inner roads are often not drawn), so the depot's 8 m rule is neither confirmed nor refuted. Heights were not measured. It is a small sample of today's state, not of the 1990s.
 
-## Proposed module (not decided yet)
+## Building module (accepted by Noze-w-zupie 2026-12-22; the other two have not commented yet)
 - **Bay: 6 m along the building.** Depot halls already fit: 54 m = 9 bays, pilasters every 6 m; it is also the usual column step of Soviet prefab halls (general knowledge, not measured here).
 - **Width: 12 or 18 m between walls**, plus the walls. Wider halls = several of these side by side.
 - **Half bay, 3 m**, for garages, huts and annexes (the depot's tin garages are already 3 m).
@@ -96,6 +96,7 @@ Works: PKP Cargo Tabor Ostrów Wlkp. (way 334993649), ZNTK Oleśnica (162568404)
 
 ## Cheap habits in current work (only where the file is being written anyway)
 - A **new** self-contained building, room or prop set: count positions from its own corner and place it with one offset. Do not rewrite existing ones.
+- A **new** building that could stand on other maps: 6 m bays, 12 or 18 m wide ("Building module"). Buildings already planned for depot 6 keep their planned size.
 - Sizes, counts and chances in `godot/data/`, not in the script.
 - Random choices from a seed made of the object's id.
 
