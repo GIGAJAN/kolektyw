@@ -62,6 +62,38 @@ func hurt(zone: String, amount: float) -> void:
 	_say(String(_cfg["CAPTION"][told][level(told)]))
 	_state().save_game()  # quitting must not heal
 
+# Gives a zone back up to `amount` HP; returns how much it really took.
+func heal(zone: String, amount: float) -> float:
+	var got := clampf(max_hp(zone) - hp(zone), 0.0, amount)
+	if got > 0.0:
+		_state().state["health"][zone] = hp(zone) + got
+	return got
+
+# What a sleep of `minutes` mends (#764): nothing below `long_from` (the bed's long sleep), a set amount for a long one,
+# the more hurt zone first, everything for a full night. Returns the line for the wake-up note ("" = nothing to say).
+# The bed saves the game afterwards.
+func rest(minutes: float, long_from: float) -> String:
+	if minutes < long_from:
+		return ""
+	var sleep: Dictionary = _cfg["SLEEP"]
+	var zones: Array = _cfg["ZONES"].keys()
+	zones.sort_custom(func(a: String, b: String) -> bool: return hp(a) / max_hp(a) < hp(b) / max_hp(b))
+	var budget := float(sleep["longHeals"])
+	if minutes >= float(sleep["fullNightMinutes"]):
+		budget = max_hp("legs") + max_hp("arms")
+	var mended: Array[String] = []
+	var fine := true
+	for zone: String in zones:
+		var got := heal(zone, budget)
+		budget -= got
+		if got > 0.0:
+			mended.append(zone)
+			fine = fine and hp(zone) >= max_hp(zone)
+	if mended.is_empty():
+		return ""
+	var who: String = "both" if mended.size() > 1 else mended[0]
+	return String(sleep["fine" if fine else "better"][who])
+
 func _say(text: String) -> void:
 	if _caption == null:
 		_caption = Caption.new()

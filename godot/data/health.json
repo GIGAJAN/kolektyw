@@ -3,6 +3,12 @@
   "STATE": { "hurtBelow": 0.7, "badAt": 0.3 },
   "FALL": { "fromM": 2.5, "damage": 20, "damagePerExtraM": 15 },
   "LEGS": { "slowPerLevel": 0.18, "noSlideFromLevel": 2 },
+  "SLEEP": {
+    "longHeals": 50,
+    "fullNightMinutes": 420,
+    "fine": { "legs": "Noga znów jak nowa.", "arms": "Ręce znów jak nowe.", "both": "Noga i ręce znów jak nowe." },
+    "better": { "legs": "Noga boli mniej.", "arms": "Ręce bolą mniej.", "both": "Noga i ręce bolą mniej." }
+  },
   "CAPTION": {
     "seconds": 3.5,
     "pixelEvery": 500,
