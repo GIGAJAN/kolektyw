@@ -22,6 +22,12 @@
     "lowTotal": 35,
     "breathVolume": 0.22
   },
+  "SLEEP": {
+    "longHeals": 50,
+    "fullNightMinutes": 420,
+    "fine": { "legs": "Noga znów jak nowa.", "arms": "Ręce znów jak nowe.", "both": "Noga i ręce znów jak nowe." },
+    "better": { "legs": "Noga boli mniej.", "arms": "Ręce bolą mniej.", "both": "Noga i ręce bolą mniej." }
+  },
   "CAPTION": {
     "seconds": 3.5,
     "pixelEvery": 500,
