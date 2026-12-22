@@ -1,35 +1,36 @@
-# The cellar radio (port of src/market/radio.js): the existing prop SM_Radio_VEF on the desk gets an [E] area. Press E: a
-# short tuning sweep, then a worn-paper panel with today's bulletin typed out (headline, detail, what it means for prices).
-# Text comes from news_logic.gd; numbers from data/news.json "RADIO". Game pauses while open, Esc closes (like bed_station.gd).
+# The cellar radio (port of src/market/radio.js). Press E: it is switched on, a short tuning sweep, and you stand in front of the
+# set itself (#681): the tuning knob moves the needle over the marks of the scale, and today's bulletin sits there one item to a
+# mark, typed out below; the marks after it only hiss. Text comes from news_logic.gd; numbers from data/news.json "RADIO".
+# The game pauses while you are at it, Esc or E steps back and switches it off. The set: radio_set.gd; the walk: walk_up_view.gd.
 # Baked by tools/bake_place.gd (place_setup.json "stations" -> "radio"). The sound is synthesised here (no sound file).
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const News := preload("res://scripts/news_logic.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
-const MenuSheet := preload("res://scripts/menu_sheet.gd")
-const MenuScrap := preload("res://scripts/menu_scrap.gd")
+const RadioSet := preload("res://scripts/radio_set.gd")
+const WalkUpView := preload("res://scripts/walk_up_view.gd")
 
 @export var radio_pos := Vector3(1.9, 0.95, -1.8)  # on the school desk (place_setup.json localProps)
 
 var is_open := false
 var shown_text := ""  # whole bulletin text of the last opening (for the test)
+var is_on := false
+var tuned := 0        # the mark of the scale the needle is on
 var _gs: Node
 var _cfg: Dictionary
-var _layer: CanvasLayer
-var _root: Control
-var _body: Label
+var _look: Dictionary
+var _items: Array = []
+var _set: RadioSet
+var _view: WalkUpView
 var _typed := 0.0
 var _player: AudioStreamPlayer3D
-var _was_hud_visible := true
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_gs = get_node("/root/GameState")
 	_cfg = GameData.load_data("news")["RADIO"]
-	_layer = CanvasLayer.new()
-	_layer.layer = 40
-	add_child(_layer)
+	_look = GameData.load_data("radio_and_bed")["RADIO_SET"]
 	_player = AudioStreamPlayer3D.new()
 	_player.position = radio_pos
 	_player.unit_size = float(_cfg["refDistance"])
@@ -44,6 +45,36 @@ func _ready() -> void:
 	it.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(it)
 	it.used.connect(open)
+	_set = RadioSet.new()
+	_set.name = "RadioSet"
+	_set.position = radio_pos - Vector3(0, float(_look["caseBelow"]), 0)
+	_set.rotation_degrees.y = float(_look["yawDeg"])
+	add_child(_set)
+	_set.build(_look, not _other_radios_away())
+	_view = WalkUpView.new()
+	_set.add_child(_view)
+	_view.setup(_look)
+	_view.focus_changed.connect(func(_id: String) -> void: _say())
+	_view.left.connect(_release)
+
+# This set takes the place of the licensed pack's radio and of the box radio baked into the room from the JS game.
+# True when the pack's school desk stands under it (without the pack there is nothing to stand on).
+func _other_radios_away() -> bool:
+	var desk := false
+	var props := get_parent().get_node_or_null("LocalProps")
+	if props != null:
+		for p in props.get_children():
+			var n := p as Node3D
+			if n == null or n is StaticBody3D or Vector2(n.position.x - radio_pos.x, n.position.z - radio_pos.z).length() > 0.3:
+				continue
+			if n.position.y > 0.4:
+				n.visible = false
+			else:
+				desk = true
+	for n in get_parent().find_children("back_cabinet_*", "VisualInstance3D", true, false):
+		if ((n as VisualInstance3D).global_transform * (n as VisualInstance3D).get_aabb()).position.y > 0.77:
+			(n as Node3D).visible = false
+	return desk
 
 # Tuning sweep: a sine gliding up through hiss, 16-bit mono WAV built in code (radio.js makeSweep).
 static func make_sweep(seconds: float) -> AudioStreamWAV:
@@ -66,108 +97,109 @@ static func make_sweep(seconds: float) -> AudioStreamWAV:
 	w.data = data
 	return w
 
-# Plain text of the bulletin items (also what the panel types out).
+static func item_text(it: Dictionary) -> String:
+	var p := String(it["headline"]) + "\n" + String(it["detail"])
+	if String(it["meaning"]) != "":
+		p += "\n» " + String(it["meaning"])
+	if String(it["note"]) != "":
+		p += "\n(" + String(it["note"]) + ")"
+	return p
+
+# Plain text of the bulletin items (each of them is typed out at its own mark of the scale).
 static func bulletin_text(items: Array) -> String:
-	var parts: Array = []
-	for it in items:
-		var p := String(it["headline"]) + "\n" + String(it["detail"])
-		if String(it["meaning"]) != "":
-			p += "\n» " + String(it["meaning"])
-		if String(it["note"]) != "":
-			p += "\n(" + String(it["note"]) + ")"
-		parts.append(p)
-	return "\n\n".join(parts)
+	return "\n\n".join(items.map(item_text))
 
 func _input(event: InputEvent) -> void:
-	if is_open and event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
+	var k := event as InputEventKey
+	if not is_open or k == null or not k.pressed or k.echo:
+		return
+	if k.physical_keycode == KEY_ESCAPE or k.is_action_pressed("interact"):
 		close()
 		get_viewport().set_input_as_handled()
 
-func open() -> void:
-	if is_open:
+func open(instant := false) -> void:
+	if is_open or _view.is_open():
 		return
 	is_open = true
-	shown_text = bulletin_text(News.todays_bulletin(_gs))
+	_items = News.todays_bulletin(_gs)
+	shown_text = bulletin_text(_items)
 	get_tree().paused = true
-	var scene := get_tree().current_scene
-	var hud := scene.find_child("InteractHud", true, false) as CanvasLayer if scene != null else null
-	if hud != null:
-		_was_hud_visible = hud.visible
-		hud.visible = false
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_player.play()
-	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	_layer.add_child(_root)
-	var dim := ColorRect.new()
-	dim.color = Color(Palette.FOG_CELLAR, 0.7)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(dim)
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(centre)
-	var sheet := MenuSheet.new()
-	sheet.rnd_seed = 23
-	centre.add_child(sheet)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(520, 0)
-	box.add_theme_constant_override("separation", 8)
-	sheet.add_child(box)
-	var hand := SystemFont.new()
-	hand.font_names = PackedStringArray(["Segoe Print", "Ink Free", "Bradley Hand", "Marker Felt", "Comic Sans MS", "sans-serif"])
-	hand.font_weight = 700
-	var tw := SystemFont.new()
-	tw.font_names = PackedStringArray(["Courier New", "Courier", "Consolas", "monospace"])
-	tw.font_weight = 700
-	box.add_child(_label("RADIO", 30, Palette.RUST, hand))
-	_body = _label(shown_text, 17, Palette.PANEL_DARK, tw)
-	_body.visible_characters = 0
-	_body.custom_minimum_size = Vector2(500, 0)
-	box.add_child(_body)
-	_typed = 0.0
-	var scrap: Dictionary = GameData.load_data("menu")["MENU"]["scrap"]
-	var c := MenuScrap.new()
-	c.setup("Wyłącz (Esc)", scrap, "paper", 9, hand, Palette.PANEL_DARK)
-	c.pressed.connect(close)
-	box.add_child(c)
+	tuned = 0
+	_switch(true)
+	var controls := _set.controls()
+	for c: Dictionary in controls:
+		if c["id"] == "power":
+			c["get"] = func() -> bool: return is_on
+			c["set"] = _switch
+		else:
+			c["get"] = func() -> int: return tuned
+			c["set"] = _tune
+	_view.enter(get_parent().get_node_or_null("Player") as Node3D, controls, "scale", instant)
+	_say()
 
-# Typewriter effect; runs while paused (process_mode ALWAYS).
-func _process(delta: float) -> void:
-	if is_open and _body != null:
-		_typed += delta * float(_cfg["typeSpeed"])
-		_body.visible_characters = int(_typed)
-
-func close() -> void:
+func close(instant := false) -> void:
 	if not is_open:
 		return
 	is_open = false
-	_player.stop()
-	if _root != null:
-		_root.queue_free()
-		_root = null
-	_body = null
-	var scene := get_tree().current_scene
-	var hud := scene.find_child("InteractHud", true, false) as CanvasLayer if scene != null else null
-	if hud != null:
-		hud.visible = _was_hud_visible
+	_switch(false)
+	_view.leave(instant)
+
+func _release() -> void:
 	get_tree().paused = false
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _exit_tree() -> void:
-	if is_open:
-		close()
+	if _view.is_open():
+		is_open = false
+		_release()
 
-func _label(text: String, size: int, ink: Color, font: Font) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_override("font", font)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", ink)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
+# ---- the two things you can do to it ----
+
+func _switch(on: bool) -> void:
+	is_on = on
+	if on:
+		_player.play()
+	else:
+		_player.stop()
+	_set.show_power(on)
+	_tune(tuned)
+
+func _tune(mark: float) -> void:
+	tuned = int(mark)
+	_typed = 0.0
+	_set.show_tuned(tuned, tuned < _items.size())
+	_say()
+
+# What this mark of the scale says: one item of the bulletin (the last mark takes whatever is left), or nothing.
+func heard() -> String:
+	if not is_on or tuned >= _items.size():
+		return ""
+	return bulletin_text(_items.slice(tuned) if tuned == _set.marks - 1 else [_items[tuned]])
+
+func _say() -> void:
+	if _view.caption == null:
+		return
+	_view.caption.lines[1].visible_characters = -1   # a half-typed text would be measured too low
+	var knob := _view.screen.focused == "power"
+	var foot := ("Kliknij albo Enter: %s" % ("wyłącz" if is_on else "włącz")) if knob else ("← →: kręć gałką" if is_on else "↑: włącznik")
+	foot += "    Esc: odejdź"
+	if not is_on:
+		_view.caption.write("Radio", "Wyłączone.", foot)
+		return
+	var n := _items.size()
+	_view.caption.write(String(_look["stations"][tuned]), heard() if tuned < n else "Szum i trzaski. Tu dziś nikt nie nadaje.",
+		"Wiadomość %d z %d    %s" % [tuned + 1, n, foot] if tuned < n else foot)
+	_type(0.0)
+
+# Typewriter effect; runs while paused (process_mode ALWAYS).
+func _process(delta: float) -> void:
+	if is_open and is_on and _view.caption != null and _view.caption.visible:
+		_type(delta * float(_cfg["typeSpeed"]))
+
+func _type(more: float) -> void:
+	var l: Label = _view.caption.lines[1]
+	_typed += more
+	l.visible_characters = int(_typed) if _typed < l.text.length() else -1

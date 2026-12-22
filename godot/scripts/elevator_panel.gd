@@ -1,93 +1,149 @@
-# The build site panel (port of src/cellar/elevatorPanel.js): the current stage with its blurb, each need as
-# "put in / needed" with a progress bar, what is still missing, what you have, and "Dołóż" buttons.
-# Put-in metal stays in the elevator and cannot be sold again, and the panel says so. When a stage is full the panel
-# closes (so you can watch the site grow) and `stage_completed` fires; elevator_site.gd listens and shows the new look.
-extends "res://scripts/dark_screen.gd"
+# The build site's board (#688): the drawing of the elevator with the stage ringed in red, the bill of what this stage needs,
+# your metals on a tarpaulin and the delivered ones on a pallet. What it looks like is elevator_drawing_view.gd; here are
+# opening, giving and the words. The rules (elevator_logic.gd) are a port of src/cellar/elevatorPanel.js: put-in metal stays in
+# the elevator and cannot be sold again, and the board says so. When a stage is full the bill is stamped, the ring moves on, the
+# board closes (so you can watch the site grow) and `stage_completed` fires; elevator_site.gd listens and shows the new look.
+extends "res://scripts/bench_panel.gd"
 
 signal stage_completed(new_stage: int)
 
 const Market := preload("res://scripts/market_logic.gd")
 const Elevator := preload("res://scripts/elevator_logic.gd")
-const GameData := preload("res://scripts/game_data.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const DrawingView := preload("res://scripts/elevator_drawing_view.gd")
 
-var _gs: Node
-var note := ""
-var note_good := true
+var _finished := -1  # the new stage, while its stamp is still being looked at
 
-func _ready() -> void:
-	super._ready()
-	panel_width = 620.0
-	sheet_seed = 5
-	_gs = get_node("/root/GameState")
+func _new_view() -> Control:
+	return DrawingView.new()
 
-func open() -> void:
-	note = ""
-	super.open()
+# ---- giving ----
+
+# A click or Enter: the bucket gives one step, the heap and its line on the bill all that fits.
+func _picked(id: String) -> void:
+	var need := DrawingView.need_of(id)
+	if need == "" or _finished >= 0 or Elevator.can_donate(_gs, need) <= 0.0:
+		return
+	_give(need, step_of(need) if id.begins_with("some:") else INF, true)
 
 # Puts `amount` (default: as much as possible) of `id` into the stage. Returns what was used. Saves.
 func donate(id: String, amount := INF) -> float:
+	return _give(id, amount, false)
+
+# `look` = the player stands at the board: a finished stage is shown on it for a moment before it closes.
+func _give(id: String, amount: float, look: bool) -> float:
 	var before := Elevator.stage_index(_gs)
+	var was := bill_entries()
 	var used := Elevator.donate(_gs, id, amount)
 	if used <= 0.0:
 		return 0.0
 	_gs.save_game()
 	Sfx.play("accepted", float(GameData.load_data("orders")["ORDER_SOUNDS"]["accepted"]))  # the rubber stamp
+	note = "Dołożono: %s, %s" % [_name(id), Market.format_need(id, used)]
+	if is_open:
+		view.giving(id)
 	if Elevator.stage_index(_gs) != before:
-		stage_completed.emit(Elevator.stage_index(_gs))
-		close()  # a stage finished: go and watch it grow
+		_finished = Elevator.stage_index(_gs)
+		if look and is_open:
+			_show_finished(before, was)
+		else:
+			close()  # a stage finished: go and watch it grow
 		return used
-	note = "Dołożono: %s." % Market.format_need(id, used)
-	note_good = true
 	refill()
 	return used
 
-func _fill() -> void:
-	_content.add_child(_label("WINDA KOSMICZNA", 24, Palette.BRASS))
-	var stage := Elevator.current_stage(_gs)
-	if stage.is_empty():
-		_content.add_child(_label("Wszystkie etapy ukończone", 17, Palette.GOOD_GREEN))
-		_content.add_child(_label("Wieża stoi, lina znika we mgle. Kapsuła czeka na podwórku.", 14, Palette.TEXT_PAPER))
-	else:
-		_content.add_child(_label("Etap %d z %d: %s" % [Elevator.stage_index(_gs) + 1, Elevator.stages().size(), stage["name"]], 17, Palette.BRASS))
-		_content.add_child(_label(String(stage["blurb"]), 14, Palette.TEXT_PAPER))
-		var step_cfg: Dictionary = GameData.load_data("courtyard")["DONATE_STEP"]
-		var missing := Elevator.still_needed(_gs)
-		for id in (stage["needs"] as Dictionary).keys():
-			_content.add_child(_need_row(String(id), float(stage["needs"][id]), missing, step_cfg))
-	var warn := _label("Uwaga: to, co dołożysz do windy, zostaje w windzie. Nie da się tego już sprzedać.", 13, Palette.WARNING_RED)
-	_content.add_child(RaggedLedger.dashed_box(warn, 8))
-	_content.add_child(_label(note, 15, Palette.GOOD_GREEN if note_good else Palette.WARNING_RED))
-	var row := _row_right()
-	var close_btn := _button("Wróć na podwórko (Esc)", Palette.CONCRETE)
-	close_btn.pressed.connect(close)
-	row.add_child(close_btn)
-	_content.add_child(row)
+func _show_finished(done_stage: int, was: Array) -> void:
+	for e: Dictionary in was:
+		e.merge({"amounts": _amounts(e["id"], float(e["need"]), float(e["need"])), "full": true, "ratio": 1.0, "can": 0.0, "step": 0.0}, true)
+	view.finish(done_stage, _head(done_stage), was)
+	var text := "Następny: %s" % Elevator.stages()[_finished]["name"] if _finished < Elevator.stages().size() else "Wieża stoi. Kapsuła czeka na podwórku."
+	view.set_caption("Etap ukończony: %s" % Elevator.stages()[done_stage]["name"], text, "Esc: zobacz, jak rośnie")
+	var mine := view
+	get_tree().create_timer(float(GameData.load_data("elevator_drawing")["ELEVATOR_DRAWING"]["done"]["closeAfter"])).timeout.connect(func() -> void:
+		if is_open and view == mine:
+			close())
 
-func _need_row(id: String, need: float, missing: Dictionary, step_cfg: Dictionary) -> Control:
-	var done := Elevator.donated(_gs, id)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 3)
-	var head := HBoxContainer.new()
-	var nm := _label("Pieniądze" if id == "money" else String(Market.metals()[id]["name"]), 16, Palette.TEXT_PAPER)
-	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(nm)
-	var count := _label("%s / %s" % [Market.format_need(id, done), Market.format_need(id, need)], 15, Palette.TEXT_PAPER)
-	count.autowrap_mode = TextServer.AUTOWRAP_OFF  # else it is squeezed into a tall column
-	head.add_child(count)
-	v.add_child(head)
-	v.add_child(_bar(done / need, Palette.COPPER, panel_width))
-	var state_text := ("Brakuje: %s · " % Market.format_need(id, float(missing[id]))) if missing.has(id) else "Komplet. · "
-	v.add_child(_label(state_text + "Masz: " + Market.format_need(id, Elevator.have(_gs, id)), 13, Palette.CONCRETE))
-	var can := Elevator.can_donate(_gs, id)
-	var step := float(step_cfg["money"] if id == "money" else step_cfg["metal"])
-	var buttons := _row_right()
-	if float(missing.get(id, 0.0)) > step:
-		var one := _button("Dołóż " + Market.format_need(id, step), Palette.BRASS, can <= 0.0)
-		one.pressed.connect(donate.bind(id, step))
-		buttons.add_child(one)
-	var everything := _button("Dołóż wszystko (%s)" % Market.format_need(id, can), Palette.BRASS, can <= 0.0)
-	everything.pressed.connect(donate.bind(id, INF))
-	buttons.add_child(everything)
-	v.add_child(buttons)
-	return v
+func close() -> void:
+	super.close()
+	if _finished >= 0:  # told now, not under the board: the site grows and its message is seen
+		var stage := _finished
+		_finished = -1
+		stage_completed.emit(stage)
+
+# One step of giving ("Dołóż 10 kg"); 0 when it would be the same as giving everything.
+func step_of(id: String) -> float:
+	var cfg: Dictionary = GameData.load_data("courtyard")["DONATE_STEP"]
+	var step := float(cfg["money"] if id == "money" else cfg["metal"])
+	return step if Elevator.can_donate(_gs, id) > step + 1e-9 else 0.0
+
+# ---- what is written ----
+
+# Redraws the board from the game's state.
+func refill() -> void:
+	if not is_open or _finished >= 0:
+		return
+	view.show_state(Elevator.stage_index(_gs), _head(Elevator.stage_index(_gs)), bill_entries())
+	if view.focused != "" and not view.ids().has(view.focused):
+		view.focus("")
+	_caption()
+
+func _head(stage: int) -> Array:
+	var all := Elevator.stages()
+	return ["ETAP %d Z %d" % [stage + 1, all.size()], String(all[stage]["name"]).to_upper()] if stage < all.size() else ["WINDA", "GOTOWA"]
+
+# One entry per need of the stage: what it is, "delivered / needed", and what lies on the ground for it.
+func bill_entries() -> Array:
+	var out: Array = []
+	var stage := Elevator.current_stage(_gs)
+	var short: Dictionary = GameData.load_data("elevator_drawing")["ELEVATOR_DRAWING"]["shortNames"]
+	for id: String in (stage.get("needs", {}) as Dictionary):
+		var need := float(stage["needs"][id])
+		var done := Elevator.donated(_gs, id)
+		out.append({"id": id, "text": String(short.get(id, _name(id).to_upper())), "amounts": _amounts(id, done, need), "need": need,
+			"full": not Elevator.still_needed(_gs).has(id), "ratio": done / need, "have": Elevator.have(_gs, id),
+			"can": Elevator.can_donate(_gs, id), "step": step_of(id)})
+	return out
+
+# "20 / 50 KG": the unit is written once when both have the same.
+static func _amounts(id: String, done: float, need: float) -> String:
+	var b := Market.format_need(id, need).to_upper()
+	var a := Market.format_need(id, done).to_upper().trim_suffix(b.substr(b.rfind(" "))) if done > 0.0 else "0"
+	return "%s / %s" % [a, b.trim_suffix(" RUB.")]  # money has its unit in its name on the bill
+
+static func _name(id: String) -> String:
+	return "Pieniądze" if id == "money" else String(Market.metals()[id]["name"])
+
+func _caption() -> void:
+	if _finished >= 0:
+		return
+	var id: String = view.focused
+	var need: String = DrawingView.need_of(id)
+	var leave := "Esc: wróć na podwórko"
+	if need != "":
+		_need_caption(need, id.begins_with("some:"))
+	elif id == "given":
+		var parts: Array = []
+		for e: Dictionary in bill_entries():
+			if float(e["ratio"]) > 0.0:
+				parts.append("%s %s" % [_name(e["id"]), Market.format_need(e["id"], Elevator.donated(_gs, e["id"]))])
+		view.set_caption("Oddane na budowę", ", ".join(parts), "Co dołożysz, zostaje w windzie. Nie da się tego już sprzedać.")
+	elif Elevator.is_finished(_gs):
+		view.set_caption("Wszystkie etapy ukończone", "Wieża stoi, lina znika we mgle. Kapsuła czeka na podwórku.", leave)
+	else:
+		var stage := Elevator.current_stage(_gs)
+		var text := String(stage["blurb"])
+		if note != "":
+			text = note
+		elif bill_entries().all(func(e: Dictionary) -> bool: return float(e["can"]) <= 0.0):
+			text = "Nie masz nic z tej listy." if id == "" else text
+		view.set_caption("Etap %d z %d: %s" % [Elevator.stage_index(_gs) + 1, Elevator.stages().size(), stage["name"]], text, leave)
+
+func _need_caption(need: String, some: bool) -> void:
+	var have := Elevator.have(_gs, need)
+	var can := Elevator.can_donate(_gs, need)
+	var missing := float(Elevator.still_needed(_gs).get(need, 0.0))
+	var text := "Brakuje jeszcze: %s" % Market.format_need(need, missing) if missing > 0.0 else "Komplet, więcej nie trzeba."
+	var foot := "Co dołożysz, zostaje w windzie: nie da się tego sprzedać."
+	if can > 0.0:
+		foot = ("Kliknij: dołóż %s" % Market.format_need(need, step_of(need)) if some else "Kliknij: dołóż wszystko (%s)" % Market.format_need(need, can)) + "    Zostaje w windzie na zawsze"
+	view.set_caption("%s, masz %s" % [_name(need), Market.format_need(need, have)], text, foot)

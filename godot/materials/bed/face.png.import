@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bk6e60pwpkg87"
-path="res://.godot/imported/padlock.png-79a88c5ff6b1af48a7b2391ccb72bfab.ctex"
+uid="uid://bcv5pqp6ymff3"
+path="res://.godot/imported/face.png-eac9f0fa2888764c433076e44ad328cb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://materials/title/padlock.png"
-dest_files=["res://.godot/imported/padlock.png-79a88c5ff6b1af48a7b2391ccb72bfab.ctex"]
+source_file="res://materials/bed/face.png"
+dest_files=["res://.godot/imported/face.png-eac9f0fa2888764c433076e44ad328cb.ctex"]
 
 [params]
 

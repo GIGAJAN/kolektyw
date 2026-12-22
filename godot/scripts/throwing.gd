@@ -120,6 +120,7 @@ func release() -> Node3D:
 	var stone := launch(camera, [player.get_rid()], f, player.global_position.y)
 	player.get_parent().add_child(stone)
 	stone.global_position = stone.get_meta("start")
+	stone.reset_physics_interpolation()  # no streak from the origin on its first tick (#701)
 	thrown.emit(stone)
 	return stone
 
