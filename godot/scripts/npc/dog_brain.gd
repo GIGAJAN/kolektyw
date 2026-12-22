@@ -30,7 +30,8 @@
 # REACH (`reachUp`): your eyes 3 m or more above its feet (up a wagon, on a roof): it cannot reach you; it still barks, but it cannot
 # lead the guard to you, only to itself.
 # MULTIPLAYER: only the host thinks (is_authority(), the same rule as guard_brain.gd); on a client the dog is a puppet that stands
-# where it was put (the lead and the model are drawn every frame). No networking code here.
+# where it was put (the lead and the model are drawn every frame). A guest (#913) is a stand-in (net_guards.gd) that answers like a
+# player: stealth numbers, cuffs, ladder_active, and a "Health" that sends the hold and the bites to his machine. No networking code here.
 # Test: test/dog_test.gd drives tick(dt, players) by hand. Which guards have a dog: Depot6Guards (roll()).
 class_name DogBrain
 extends Node3D
@@ -153,7 +154,7 @@ func _build_body() -> void:
 	add_child(body)
 
 func _physics_process(dt: float) -> void:
-	tick(dt, get_tree().get_nodes_in_group("player"))
+	tick(dt, GuardBrain.senseable(get_tree()))
 
 func _process(_dt: float) -> void:
 	_sync_body()
@@ -241,7 +242,7 @@ func is_off_lead() -> bool:
 func let_go(p: Node3D) -> bool:
 	if not is_authority() or p == null or not is_instance_valid(p) or state == "loose" or state == "sausage":
 		return false
-	if _rest > 0.0 or peace.has(p.get_instance_id()) or _done_with(p):
+	if _rest > 0.0 or peace.has(p.get_instance_id()) or _done_with(p) or _gone(p):
 		return false
 	_forget_quarry()
 	quarry = p
@@ -282,7 +283,7 @@ func _forget_quarry() -> void:
 
 func _act_loose(dt: float) -> void:
 	var c: Dictionary = cfg["loose"]
-	if quarry == null or not is_instance_valid(quarry) or _done_with(quarry):
+	if quarry == null or not is_instance_valid(quarry) or _done_with(quarry) or _gone(quarry):
 		_end_loose(false)
 		return
 	_look_in -= dt
@@ -341,7 +342,7 @@ func _bodies() -> Array[RID]:
 # At him: keeps hold, and bites when its interval is up. Anything that keeps its teeth off him ends the hold.
 func _act_bite() -> void:
 	var health: Node = null
-	if at_player and quarry.can_process():
+	if at_player and quarry.can_process() and not bool(_prop(quarry, "frozen", false)):   # frozen: a guest's paused screen
 		health = quarry.get_node_or_null("Health")
 	var cuffs: Variant = quarry.get("cuffs") if health != null else null
 	if health == null or (cuffs != null and bool(cuffs.grabbed)):
@@ -377,6 +378,10 @@ func _exit_tree() -> void:
 static func _done_with(p: Node) -> bool:
 	var cuffs: Variant = p.get("cuffs")
 	return (cuffs != null and bool(cuffs.cuffed)) or p.process_mode == Node.PROCESS_MODE_DISABLED
+
+# A friend's stand-in gone silent or out of the room: nobody there to run at (#913).
+static func _gone(p: Node) -> bool:
+	return p.has_method("is_sensed") and not p.call("is_sensed")
 
 # On a ladder or pulling himself up a ledge: out of its teeth, however low he still is.
 static func _climbing(p: Node) -> bool:
@@ -492,7 +497,7 @@ func _sense(sdt: float, players: Array) -> void:
 	var listening := age >= float(cfg["arrivalGrace"]) and state != "calm" and not is_off_lead()
 	var near := INF
 	for p in players:
-		if not (p is Node3D) or not is_instance_valid(p):
+		if not (p is Node3D) or not is_instance_valid(p) or _gone(p):
 			continue
 		var bar := (p as Node).get_node_or_null("NoiseBar")   # the sneaking player's noise bar (noise_bar.gd), if he has one
 		var feed := bar != null and bar.has_method("set_dog") and bool(bar.call("wants_dog"))
@@ -592,7 +597,7 @@ func _walls(from: Vector3, to: Vector3, p: Node3D) -> int:
 	var origin := from
 	var dir := (to - from).normalized()
 	var n := 0
-	var ex: Array[RID] = [guard.get_rid()]
+	var ex := _bodies()   # nobody's body is a wall: a friend's stand-in may be behind the host's (#913)
 	if p is CollisionObject3D:
 		ex.append((p as CollisionObject3D).get_rid())
 	for i in 2:

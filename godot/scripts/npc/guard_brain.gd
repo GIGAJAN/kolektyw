@@ -28,8 +28,8 @@
 # MULTIPLAYER: only the host thinks. is_authority() = single-player or multiplayer.is_server(); on a client the brain does nothing
 # and the GuardPatrol is not driven either (Depot6Guards sets that). No networking code here.
 # A guest is sensed through a stand-in (#911, group STAND_IN_GROUP, kept by net_guards.gd): the same numbers and maths as the
-# local player. He stays with the one he started on. No dog is let go at it, no eye tick (yet). Caught (#912): the host plays
-# the same scene's clock against it (guard walks up, cuff pose, "Spadaj.", peace for that guest only) and the guest's own
+# local player. He stays with the one he started on. His dog is let go at it as at the local player (#913); no eye tick (yet).
+# Caught (#912): the host plays the same scene's clock against it (guard walks up, cuff pose, "Spadaj.", peace for that guest only) and the guest's own
 # machine does the real thing (net_guards.gd): scene, bag, cuffs. Nothing of the host's is touched.
 # Test: test/guard_brain_test.gd drives tick(dt, players) by hand. Numbers: data/guard_brain.json (BRAIN), data/stealth.json.
 class_name GuardBrain
@@ -568,7 +568,7 @@ func _act_chase(dt: float) -> void:
 	if _chase_seen and Vector2(d.x, d.z).length() <= float(cfg["catchDistance"]) and absf(d.y) < 1.5:
 		_catch(_target)
 		return
-	_seen_run = _seen_run + dt if _chase_seen and not _is_stand_in(_target) else 0.0
+	_seen_run = _seen_run + dt if _chase_seen else 0.0
 	if _seen_run >= float(cfg["releaseDogAfter"]):
 		_let_dog_go()
 	_repath_t -= dt
