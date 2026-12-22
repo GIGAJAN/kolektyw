@@ -377,7 +377,7 @@ class Car:
         dent = lambda cx, cz, wx, wz, d: d * np.exp(-((x - cx) / wx) ** 2 - ((z - cz) / wz) ** 2)
         if self.name == "car_c":
             k = np.clip((y - 0.9) / 0.4, 0, 1)
-            q[..., 1] -= k * (dent(0.56, 1.62, 0.42, 0.34, 0.15) + 0.02)
+            q[..., 1] -= k * (dent(0.60, 1.62, 0.44, 0.34, 0.19) + 0.02)
             q[..., 0] += k * dent(0.2, 1.7, 0.3, 0.4, 0.03)
             low = np.clip((y - 0.3) / 0.2, 0, 1) * np.clip((0.85 - y) / 0.2, 0, 1)
             q[..., 0] += low * (x < 0.3) * 0.035 * np.exp(-((z - 1.9) / 0.25) ** 2)
@@ -407,13 +407,14 @@ class Car:
                         meet.setdefault(key(P[a, b]), []).append(n)
                         faces.setdefault((a, b), []).append(n)
             for ab, ns in faces.items():
-                ref[ab] = unit(np.sum(ns, 0))
-            own.append(ref)
-        for ch, ref in zip(mine, own):
+                ref[ab] = unit(np.sum([unit(n) for n in ns], 0))   # each face counts once, so a sharp fold still faces both ways
+            own.append((ref, faces))
+        for ch, (ref, faces) in zip(mine, own):
             ch.nrm = np.zeros_like(ref)
             for ab in np.ndindex(ref.shape[:2]):
                 ns = [n for n in meet[key(ch.pts[ab])] if n @ ref[ab] > 0.64 * np.linalg.norm(n)]
-                ch.nrm[ab] = unit(np.sum(ns, 0)) if ns else ref[ab]
+                n = unit(np.sum(ns, 0)) if ns else ref[ab]
+                ch.nrm[ab] = n if all(f @ n >= 0 for f in faces[ab]) else ref[ab]
 
 
 def cars(S):
