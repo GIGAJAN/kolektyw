@@ -20,7 +20,7 @@
   "moon": {
     "_comment": "The moon over the whole map (#648, scripts/depot6/depot6_moon.gd): ONE place for the disc in the sky, the real moonlight and the painted patches under the steel windows. yaw = where it stands, as the player's yaw (90 = straight ahead at the arrival point, looking west at the halls; more = further left), height = degrees over the horizon. energy = strength of the light, color = a palette constant name, shadowBlur 0 = hard edge, shadowSplits 1 | 2 | 4, shadowDistance m. disc = place_sky.gdshader: size (0.055 = 3 degrees), pixels across, dirt 0..1, vis 0..1, cloudMax = how much of it a cloud may hide. No halo and no glow, on purpose (moodboard 9).",
     "yaw": 106.0, "height": 28.0,
-    "energy": 0.35, "color": "DAYLIGHT_COLD", "shadowBlur": 0.0, "shadowSplits": 2, "shadowDistance": 60.0,
+    "energy": 0.25, "color": "DAYLIGHT_COLD", "shadowBlur": 0.0, "shadowSplits": 2, "shadowDistance": 60.0,
     "disc": {"size": 0.055, "pixels": 16, "dirt": 1.0, "vis": 0.8, "cloudMax": 0.6}
   },
   "lamps": [
