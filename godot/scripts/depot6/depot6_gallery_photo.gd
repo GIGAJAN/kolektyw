@@ -25,6 +25,9 @@ class Pen extends Depot6Merge:
 	var n := PackedVector3Array()
 	var kind := PackedVector2Array()   # UV: what it is, a seed 0..1 per box
 	var face := PackedFloat32Array()   # CUSTOM0: u, v on the face and its width, height (m); v counts up from the lower edge
+	var deck := Rect2()                # the walkway being built: its deck is measured as one whole, however many pieces it is cut into
+	var trod := 0.0                    # how far the line people walk lies off its middle (m); OFF = nobody walks in one line there
+	const OFF := 99.0
 
 	func box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, colour: String) -> void:
 		if not colour.begins_with(PREFIX):
@@ -89,9 +92,17 @@ class Pen extends Depot6Merge:
 		_face(Vector3(lo.x, lo.y, hi.z), Vector3(s.x, 0, 0), Vector3(0, s.y, 0), Vector3.BACK, at)
 		_face(lo, Vector3(0, 0, s.z), Vector3(0, s.y, 0), Vector3.LEFT, at)
 		_face(Vector3(hi.x, lo.y, lo.z), Vector3(0, 0, s.z), Vector3(0, s.y, 0), Vector3.RIGHT, at)
+		var first := v.size()
 		_face(Vector3(lo.x, hi.y, lo.z), Vector3(s.x, 0, 0), Vector3(0, 0, s.z), Vector3.UP, at)
 		if lo.y > 0.001:
 			_face(lo, Vector3(s.x, 0, 0), Vector3(0, 0, s.z), Vector3.DOWN, at)
+		if k == 0 and deck.has_area():
+			for i in range(first, v.size()):
+				kind[i].y = trod
+				face[i * 4] = v[i].x - deck.position.x
+				face[i * 4 + 1] = v[i].z - deck.position.y
+				face[i * 4 + 2] = deck.size.x
+				face[i * 4 + 3] = deck.size.y
 
 	func _face(o: Vector3, a: Vector3, b: Vector3, nrm: Vector3, at: Vector2) -> void:
 		var c: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]
@@ -126,15 +137,22 @@ var _pen: Pen
 static func cfg() -> Dictionary:
 	return GameData.load_data("gallery_photo")
 
-# The material of one part ("deck", "rail"...) in a look; "" or an unknown look = `plain`, as every other walkway.
+# The look of a walkway or a flight of stairs of levels.json: photo steel (#896), unless its data names another one; concrete stays concrete.
+static func look_of(e: Dictionary) -> String:
+	return String(e.get("look", "" if String(e.get("mat", "")) == "concrete" else cfg()["walkways"]))
+
+# The material of one part ("deck", "rail"...) in a look; "" or an unknown look = `plain`.
 static func part(look: String, what: String, plain: String) -> String:
 	return String((cfg()["looks"] as Dictionary).get(look, {}).get(what, plain)) if look != "" else plain
 
-static func begin(zone: Depot6Zone) -> Depot6GalleryPhoto:
+# deck, trod: see Pen. A platform wider than two men passing (5.5 m) has no trodden line.
+static func begin(zone: Depot6Zone, deck := Rect2(), trod := 0.0) -> Depot6GalleryPhoto:
 	var g := Depot6GalleryPhoto.new()
 	g._zone = zone
 	g._pen = _new_pen()
 	g._pen.under = zone.merge
+	g._pen.deck = deck
+	g._pen.trod = trod if minf(deck.size.x, deck.size.y) <= 5.5 else Pen.OFF
 	zone.merge = g._pen
 	return g
 

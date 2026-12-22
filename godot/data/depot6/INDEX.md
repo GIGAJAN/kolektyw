@@ -162,18 +162,18 @@ ITEMS@1 L1
 ## halls/halaLok/interiors.json (629 lines)
 halls@1 D1
 
-## halls/halaLok/levels.json (115 lines)
-ELEVATED@1 L3 · LADDERS@59 L1 · STAIRS_UP@74 L3
+## halls/halaLok/levels.json (116 lines)
+ELEVATED@1 L3 · LADDERS@60 L1 · STAIRS_UP@75 L3
 ### ELEVATED (3)
 - galLok · L4 · galeria brygadzisty · x -88…-49 · z 70…75 · h 4 · in halaLok
-- pomLok · L38 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
-- suwLok · L49 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
+- pomLok · L39 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
+- suwLok · L50 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
 ### LADDERS (1)
-- drLok · L62 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
+- drLok · L63 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
 ### STAIRS_UP (3)
-- stGalE · L102 · x -49…-44 · z 73.5…75 · to 4 · in warsztaty
-- stGalW · L89 · x -87.8…-86.2 · z 65…70 · to 4 · in halaLok
-- stLok · L77 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
+- stGalE · L103 · x -49…-44 · z 73.5…75 · to 4 · in warsztaty
+- stGalW · L90 · x -87.8…-86.2 · z 65…70 · to 4 · in halaLok
+- stLok · L78 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
 
 ## halls/halaLok/loot.json (70 lines)
 depot@1 L6
@@ -281,11 +281,11 @@ ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
 ## halls/warsztaty/loot.json (163 lines)
 depot@1 L17
 
-## interiors.json (626 lines)
-_comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D8 · halls@193 D5 · _parts@618 L5
+## interiors.json (606 lines)
+_comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D21 · mercury@129 D8 · halls@173 D5 · _parts@598 L5
 ### halls (2)
-- odlewnia · L198 · x -46…-22 · z 109…140
-- sprez · L474 · x -54…-48 · z 112…118
+- odlewnia · L178 · x -46…-22 · z 109…140
+- sprez · L454 · x -54…-48 · z 112…118
 
 ## lamps.json (52 lines)
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · platform@6 D5 · gatehouse@19 D13 · moon@28 D9 · lamps@34 L15
@@ -442,8 +442,8 @@ _comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · t
 - chimney · L67 · x 335 · z -34
 - waterTower · L68 · x -14 · z 262
 
-## tile_allowlist.json (18 lines)
-_comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D12
+## tile_allowlist.json (15 lines)
+_comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D9
 
 ## tracks.json (14974 lines)
 DERAILER@1 D3 · MAP@6 D5 · RAIL@13 D8 · SIDING_INFO@23 D2 · TABLE@27 D5 · TRACKS@34 L20 · TURNOUTS@10272 L5 · east@10300 112 · game@10301 D3

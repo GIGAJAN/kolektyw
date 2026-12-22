@@ -194,8 +194,8 @@ static func _rug(c: Dictionary, w: float, d: float) -> void:  # faded rug on the
 static func _planboard(c: Dictionary, w: float) -> void:  # plan of the works: coloured rectangles, no text
 	_b(c, 0.0, w, 0.0, 0.05, 1.2, 2.4, "woodDark")
 	_b(c, 0.05, w - 0.05, 0.05, 0.06, 1.25, 2.35, "paper")
-	var rects := [[0.15, 0.9, 1.9, 2.25, "yellow"], [1.05, 1.5, 1.6, 2.25, "locoGreen"], [1.65, 2.05, 1.9, 2.25, "wagon"],
-		[0.15, 0.6, 1.35, 1.75, "brickLight"], [0.75, 1.3, 1.3, 1.5, "guard"], [1.45, 2.05, 1.3, 1.7, "locoGreen"]]
+	var rects := [[0.15, 0.9, 1.9, 2.25, "yellow"], [1.05, 1.5, 1.6, 2.25, "flat:LOCO_GREEN"], [1.65, 2.05, 1.9, 2.25, "flat:OXIDE_RED"],
+		[0.15, 0.6, 1.35, 1.75, "brickLight"], [0.75, 1.3, 1.3, 1.5, "guard"], [1.45, 2.05, 1.3, 1.7, "flat:LOCO_GREEN"]]
 	for r in rects:
 		_b(c, minf(float(r[0]) * w / 2.2, w - 0.1), minf(float(r[1]) * w / 2.2, w - 0.06), 0.06, 0.066, float(r[2]), float(r[3]), String(r[4]))
 

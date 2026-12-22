@@ -8,7 +8,7 @@
     "thicket": "GRASS_DARK", "allotment": "GRASS_LIGHT", "mud": "MUD", "gravel": "CONCRETE_DARK", "ballast": "BALLAST",
     "rail": "STEEL_DARK", "wagon": "OXIDE_RED", "sleeper": "WOOD_DARK", "wood": "WOOD", "woodDark": "WOOD_DARK", "signPlate": "PLASTER", "locoGreen": "LOCO_GREEN", "cabGlass": "CAB_GLASS", "yellow": "SAFETY_YELLOW_FADED", "warnBlack": "WARNING_BLACK", "trunk": "WOOD_DARK", "leaf": "GRASS_DARK", "yardGround": "CONCRETE",
     "lamperia": "LAMPERIA_GREEN", "lamperiaLine": "LAMPERIA_LINE", "boards": "FLOORBOARDS", "lino": "FLOOR_DARK",
-    "guard": "GUARD_GREEN", "guardDark": "GUARD_GREEN_DARK", "paper": "PAPER", "varnish": "VARNISH", "varnishLight": "VARNISH_LIGHT", "alu": "ALUMINIUM", "brassDark": "BRASS_DARK", "rug": "OXIDE_RED", "rugEdge": "BRICK_SOOT", "phone": "COAL", "sootBlack": "SOOT", "copper": "COPPER_DARK", "paintGreen": "PAINT_GREEN_FADED", "rustBright": "RUST_BRIGHT", "tile": "TILE_GREEN_GREY"
+    "guard": "GUARD_GREEN", "guardDark": "GUARD_GREEN_DARK", "paper": "PAPER", "varnish": "VARNISH", "varnishLight": "VARNISH_LIGHT", "alu": "ALUMINIUM", "brassDark": "BRASS_DARK", "rug": "js:js_wagon_red", "rugEdge": "BRICK_SOOT", "phone": "COAL", "sootBlack": "SOOT", "copper": "COPPER_DARK", "paintGreen": "PAINT_GREEN_FADED", "rustBright": "RUST_BRIGHT", "tile": "TILE_GREEN_GREY"
   },
 
   "wallT": 0.4,

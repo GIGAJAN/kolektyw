@@ -2,7 +2,8 @@
 // every face knows what it is (UV.x = place in data/gallery_photo.json "kinds"), its box's seed (UV.y) and where on it a point lies
 // (CUSTOM0 = metres from its lower left corner, width, height). Each surface has its picture in several states of wear; stains laid out
 // over the WHOLE gallery by position pick one state per hard pixel, so nothing big repeats and every pixel stays a palette colour.
-//   deck    steel grating in panels: oil and rubbed bars along the line people walk, rust off it
+//   deck    steel grating in panels: oil and rubbed bars along the line people walk, rust off it. Its CUSTOM0 is the WHOLE walkway
+//           (metres from its corner, length along x and z) and UV.y how far that line lies off its middle
 //   rail    sheet parapet: handrail rubbed to dull metal, uprights, a kick plate that rusts from the foot
 //   paint   green oil paint on sheet steel: flaked down to rust and steel, hands beside the doors, dirt from the floor
 // Pictures: tools/bake_photo_gallery.py. Numbers: data/gallery_photo.json "wear".
@@ -132,11 +133,18 @@ void fragment() {
 		vec2 id;
 		float fine = min(cell, 2.0);                              // bars are 4 texels apart: coarser pixels cannot show them, so they fade instead (below)
 		vec2 to_fine = (floor(p * PPM / fine) + 0.5) * fine / PPM - w;
+		float off_line = 9.0;                                     // m from the edge of the trodden line
 		if (kind == KIND_DECK) {
-			q = w - vec2(booth.x, 0.0);
-			full = vec2(panel_x, panel_z);
+			q = face.xy + (w - p);
+			bool along_x = face.z >= face.w;
+			float broad = along_x ? face.w : face.z;
+			off_line = abs((along_x ? q.y : q.x) - broad * 0.5 - what.y) - min(walk_half, broad * 0.3);
+			full = vec2(panel_x, panel_z);                        // a narrow walkway: whole panels across it, no strip left over
+			if (!along_x) full.x = broad / max(1.0, floor(broad / panel_x + 0.5));
+			else if (broad < 4.0) full.y = broad / max(1.0, floor(broad / panel_z + 0.5));
 			id = floor(q / full);
 			q -= id * full;
+			id += floor((p - face.xy - vec2(booth.x, 0.0)) / vec2(panel_x, panel_z) + 0.5);
 		} else {                                                  // a tread is one panel; its bars lie along it
 			q = (floor(face.xy * PPM / cell) + 0.5) * cell / PPM;
 			to_fine = (floor(face.xy * PPM / fine) + 0.5) * fine / PPM - q;
@@ -154,8 +162,8 @@ void fragment() {
 		vec2 qf = q + to_fine;
 		float edge = min(min(abs(qf.x), abs(full.x - qf.x)), min(abs(qf.y), abs(full.y - qf.y)));
 		float luck = hash(id + 23.0) - 0.5;                       // some panels are older than others
-		bool inside = at.x > booth.x && at.x < booth.z && at.z > booth.y && at.z < booth.w;
-		float walk = 1.0 - smoothstep(-0.35, 0.55, abs(w.y - door.x) - walk_half + (s2 - 0.5) * 1.1);
+		bool inside = at.x > booth.x && at.x < booth.z && at.z > booth.y && at.z < booth.w && abs(at.y - floor_y) < 0.5;
+		float walk = 1.0 - smoothstep(-0.35, 0.55, off_line + (s2 - 0.5) * 1.1);
 		if (kind == KIND_TREAD) walk = 1.0 - smoothstep(0.25, 0.65, abs(q.x - full.x * 0.5) + (s2 - 0.5) * 0.4);
 		if (n.y < 0.0) {                                          // from below: dark, rusting, the panels lie on beams
 			float r = (s1 - 0.5) * 1.1 + luck * 0.5 + g;
