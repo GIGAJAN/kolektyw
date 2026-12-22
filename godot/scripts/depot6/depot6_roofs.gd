@@ -136,7 +136,7 @@ static func group_roofs(items: Array, zone_of: Callable, cfg: Dictionary) -> Arr
 					var tt := teeth(r["z1"] - r["z0"], cfg, pw)
 					for zw in m["cuts"]:
 						partition_fill(zone, r, float(zw), tt, cfg)
-					Depot6HallSkin.shell(zone, r, float(tt["pitch"]))  # photo surfaces on the inside of the wagon hall (#698)
+					Depot6HallSkin.shell(zone, r, float(tt["pitch"]))  # photo surfaces on the inside of the halls (#698, #648)
 				"gable": _gable(zone, r, color, cfg)
 				_:
 					aim(zone, r["x0"], r["z0"], r["x1"], r["z1"], r["h"], r["h"] + float(cfg["roofFlatT"]))
@@ -190,10 +190,10 @@ static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary
 		zone.box(x0, x1, h, h + t + kerb_h, zb - 0.15, zb + 0.15, color, false)  # gutter kerb
 		for ends in [[x0, x0 + T], [x1 - T, x1]]:  # gable ends: tar-coloured caps like before
 			zone.merge.extrude(PackedVector2Array([Vector2(za, h), Vector2(zb, h), Vector2(zb, h + rise - t)]), "x", ends[0], ends[1], pal)
-		# steel: head beam, valley beam under the kerb, transom, mullions
-		zone.box(x0, x1, gy1 - bh, gy1, zb - 0.05, zb + 0.10, "steel", false)
-		zone.box(x0 + T, x1 - T, h - float(sw["valleyBeamH"]), h, zb - 0.15, zb + 0.15, "steel", false)
-		zone.box(x0 + T, x1 - T, gmid - tr_h * 0.5, gmid + tr_h * 0.5, zb - 0.03, zb + 0.07, "steel", false)
+		# steel (photo look, #648): head beam, valley beam under the kerb, transom, mullions
+		zone.box(x0, x1, gy1 - bh, gy1, zb - 0.05, zb + 0.10, "prop:beam", false)
+		zone.box(x0 + T, x1 - T, h - float(sw["valleyBeamH"]), h, zb - 0.15, zb + 0.15, "prop:beam", false)
+		zone.box(x0 + T, x1 - T, gmid - tr_h * 0.5, gmid + tr_h * 0.5, zb - 0.03, zb + 0.07, "prop:beam", false)
 		var xs: Array[float] = []
 		var xm := x0 + T
 		while xm < x1 - T - 0.3:
@@ -201,7 +201,7 @@ static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary
 			xm += float(sw["mullionEvery"])
 		xs.append(x1 - T)
 		for m in xs:
-			zone.box(m - mw * 0.5, m + mw * 0.5, gy0, gy1, zb - 0.03, zb - 0.03 + md, "steel", false)
+			zone.box(m - mw * 0.5, m + mw * 0.5, gy0, gy1, zb - 0.03, zb - 0.03 + md, "prop:beam", false)
 		# panes between the mullions, a lower and an upper row
 		for k in range(xs.size() - 1):
 			var pa: float = xs[k] + mw * 0.5

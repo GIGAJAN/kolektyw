@@ -6,6 +6,7 @@
 # a full hold about 15 m, never more; (2) a stone on a metal plate is loud, on grass quiet; (3) a guard 16 m from a metal landing
 # turns, walks to the spot and goes back (check -> return); the same guard ignores a stone on grass, one 40 m away, one behind a wall,
 # and a chase; (4) depot 6: the floor map says rails are metal and the field is grass.
+# (5) a third entry in ITEMS, added here only, is thrown with no code of its own (#753).
 # Prints "THROWING OK" (exit 0) or "THROWING FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -47,6 +48,7 @@ func _run() -> void:
 	await _case_surfaces()
 	await _case_guards()
 	await _case_depot6_floor()
+	await _case_new_entry()
 	_finish()
 
 # ---- 0. numbers ---------------------------------------------------------------------------------------------------
@@ -80,12 +82,12 @@ func _pure() -> void:
 	for d in Controls.defs():
 		if String(d["id"]) != "throw":
 			_check(Controls.default_key(String(d["id"])) != key, "the throw key is also used by %s" % d["id"])
-	var item: Dictionary = GameData.load_data("items")["ITEMS"][c["item"]]
+	var item: Dictionary = GameData.load_data("items")["ITEMS"]["stone"]
 	_check(float(item["weightKg"]) <= 0.5, "a stone should weigh little")
 	var stones: Array = GameData.load_data("depot6/stones")["depot"]
 	_check(stones.size() >= 5, "only %d stones on depot 6" % stones.size())
 	for s in stones:
-		_check(s["item"] == c["item"], "stones.json lists %s" % s["item"])
+		_check(s["item"] == "stone", "stones.json lists %s" % s["item"])
 
 # ---- the world --------------------------------------------------------------------------------------------------
 
@@ -162,11 +164,11 @@ func _throw(pos: Vector3, yaw: float, charge: float, pitch := 0.0) -> ThrownSton
 func _case_hold_and_throw() -> void:
 	_gs.state["bag"].clear()
 	_check(not _throwing.begin(), "with no stone in the bag there is nothing to wind up")
-	_check(not (_throwing.get("_hand") as Node3D).visible, "no stone should show in the hand with none in the bag")
+	_check(not _throwing._hand_of("stone").visible, "no stone should show in the hand with none in the bag")
 	_gs.bag_add("stone")
 	_gs.bag_add("stone")
 	_check(_throwing.begin() and _throwing.holding, "could not start winding up")
-	_check((_throwing.get("_hand") as Node3D).visible, "the stone should be visible in the hand while holding")
+	_check(_throwing._hand_of("stone").visible, "the stone should be visible in the hand while holding")
 	_throwing.charge = 0.5
 	var mid := _throwing.power()
 	_throwing.charge = 9.0
@@ -181,7 +183,7 @@ func _case_hold_and_throw() -> void:
 	for i in 24:
 		await physics_frame
 		await process_frame
-	_check(_throwing.holding and (_throwing.get("_hand") as Node3D).visible, "holding the key should wind up with the stone in the hand")
+	_check(_throwing.holding and _throwing._hand_of("stone").visible, "holding the key should wind up with the stone in the hand")
 	var thrown: Array = []
 	_throwing.thrown.connect(func(s): thrown.append(s))
 	Input.action_release("throw")
@@ -189,7 +191,7 @@ func _case_hold_and_throw() -> void:
 		await process_frame
 	_check(not _throwing.holding and thrown.size() == 1, "letting go should throw (%d thrown)" % thrown.size())
 	_check(_bag_stones() == 1, "one stone should leave the bag, %d left of 2" % _bag_stones())
-	_check(not (_throwing.get("_hand") as Node3D).visible, "the hand should be empty after the throw")
+	_check(not _throwing._hand_of("stone").visible, "the hand should be empty after the throw")
 	if thrown.size() == 1:
 		var s := thrown[0] as ThrownStone
 		for i in 400:
@@ -380,3 +382,25 @@ func _case_depot6_stones() -> void:
 			tagged += 1
 	_check(tagged >= 2, "wagons and track fittings should be tagged metal (%d zones are)" % tagged)
 	b.queue_free()
+
+# ---- 5. a new throwable is only data -------------------------------------------------------------------------------
+
+func _case_new_entry() -> void:
+	var items: Dictionary = GameData.load_data("throwing")["ITEMS"]
+	items["dummy"] = {"order": 3, "loudness": {"factor": 0.5, "min": 0.4}, "sound": "soft", "volume": 0.5, "size": [0.05, 0.03, 0.05],
+		"handScale": 0.5, "reacts": ["guard"], "maxRange": 8}
+	_gs.state["bag"] = ["dummy"]
+	_player.global_position = Vector3(50, 0, 40)
+	_check(_throwing.begin("dummy") and _throwing._hand_of("dummy").visible, "a new ITEMS entry should be in the hand")
+	_throwing.charge = 5.0
+	var s := _throwing.release() as ThrownStone
+	_check(s != null and _gs.state["bag"].is_empty(), "the new thing should leave the bag and fly")
+	if s != null:
+		for i in 400:
+			await physics_frame
+			if s.has_landed:
+				break
+		_check(s.has_landed and s.land_level == 0.4, "its loudness is floor x factor, never under min (%.2f)" % s.land_level)
+		var d := _flat(s.land_pos, _player.global_position)
+		_check(d > 7.0 and d < 9.0, "its own maxRange (8 m) should apply, flew %.1f m" % d)
+	items.erase("dummy")
