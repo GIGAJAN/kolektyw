@@ -246,15 +246,15 @@ ELEVATED@1 L1 · STAIRS_UP@18 L1
 ### STAIRS_UP (1)
 - stZap · L21 · x -43.6…-38.4 · z 52.6…53.8 · to 4 · in zaplecze
 
-## halls/warsztaty/buildings.json (320 lines)
-ITEMS@1 L4 · STRIP@86 D14
+## halls/warsztaty/buildings.json (334 lines)
+ITEMS@1 L4 · ANNEX@86 D7 · STRIP@100 D14
 ### ITEMS (4)
 - placKol · L56 · lot/plac zestawów kołowych · x -88…-66 · z 112…136.5 · in wiata
 - przybudowka · L4 · old/przybudówka (obecna) · x -88…-42 · z 95.2…100.2
 - warsztaty · L24 · old/warsztaty, dach „piła” (obe… · x -88…-42 · z 73.2…95.2
 - wiata · L71 · oldObj/wiata kół · x -86…-70 · z 115…131 · in placKol
 ### STRIP (1)
-- roofDoor · L104 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
+- roofDoor · L118 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
 
 ## halls/warsztaty/interiors.json (3 lines)
 halls@1 D0
@@ -290,8 +290,8 @@ _comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 �
 ## lamps.json (52 lines)
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · platform@6 D5 · gatehouse@19 D13 · moon@28 D9 · lamps@34 L15
 
-## levels.json (411 lines)
-ELEVATED@1 L20 · FIRE_WALLS@165 L1 · LADDERS@180 L10 · STAIRS_UP@264 L10 · UNDER@335 D2 · VERTICAL@380 L7 · WAGONS@389 L2 · _parts@403 L5
+## levels.json (436 lines)
+ELEVATED@1 L20 · FIRE_WALLS@165 L1 · LADDERS@180 L10 · STAIRS_UP@264 L10 · UNDER@335 D3 · VERTICAL@405 L7 · WAGONS@414 L2 · _parts@428 L5
 ### ELEVATED (11)
 - antMag · L109 · x 18.5…24.5 · z 80…88 · h 3 · in magMat
 - biuroP1 · L132 · x -92.6…-67.1 · z 140.9…152.1 · h 3.3 · in biuro
@@ -317,8 +317,10 @@ ELEVATED@1 L20 · FIRE_WALLS@165 L1 · LADDERS@180 L10 · STAIRS_UP@264 L10 · U
 - stBiuro2 · L322 · x -91.2…-86.2 · z 150.9…152.1 · to 6.6 · in biuro
 - stMag · L293 · x 18.5…20.3 · z 88…92 · to 3 · in magMat
 - stZasyp · L282 · x -23…-14.5 · z 137.2…139 · to 6
-### UNDER (3)
+### UNDER (5)
+- piwnica · L394 · zejście do piwnicy (drzwi z… · x -50.9…-49.8 · z 98.4…99.8 · in przybudowka
 - tunel · L339 · tunel −2,5 m · x -43.6…-42 · z 34…77.2 · in zaplecze
+- zejPiw · L380 · x -50.9…-45.8 · z 98.4…99.8 · in przybudowka
 - zejWar · L368 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L356 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 

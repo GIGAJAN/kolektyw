@@ -375,6 +375,31 @@
         "host": "warsztaty",
         "tunnel": "tunel",
         "up": "-x"
+      },
+      {
+        "id": "zejPiw",
+        "rect": {
+          "x0": -50.9,
+          "x1": -45.8,
+          "z0": 98.4,
+          "z1": 99.8
+        },
+        "host": "przybudowka",
+        "tunnel": "piwnica",
+        "up": "+x"
+      }
+    ],
+    "cellars": [
+      {
+        "id": "piwnica",
+        "rect": {
+          "x0": -50.9,
+          "x1": -49.8,
+          "z0": 98.4,
+          "z1": 99.8
+        },
+        "depth": 2.5,
+        "label": "zejście do piwnicy (drzwi zablokowane)"
       }
     ]
   },
