@@ -6,7 +6,7 @@
 extends SceneTree
 
 const RaidRun := preload("res://scripts/raid_run.gd")
-const TIMEOUT_MS := 30000
+const TIMEOUT_MS := 90000  # only a guard against hanging; tests run four at a time (#737)
 
 var _gs: Node
 var _places: Node

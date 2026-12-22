@@ -68,7 +68,7 @@ Decided 2026-12-11/12: **we moved to Godot 4.8** (plan: `docs/GODOT_MIGRATION_PL
 1. **Measure first.** Never do a performance change on a hunch. Before and after, report numbers per place (draw calls, triangles, frame time from Godot's monitors). No numbers, no optimisation PR.
 2. **Instancing and merging only where the numbers show a problem** (`MultiMeshInstance3D` or merged meshes for repeated props). Don't do it pre-emptively.
 3. **Godot never shows up on a person's screen** (decided 2026-12-22, #733). On a person's PC: tests with `--headless`, and anything that needs a window (screenshots, `tools/*_shot.gd`) through `python godot/tools/quiet.py <the same Godot arguments>`: invisible desktop, no sound, low priority, 10 min limit. The hook `.claude/hooks/quiet_godot.py` refuses a plain windowed start; `QUIET_SHOW=1` only when a person asks to watch.
-4. **Every change passes the headless tests** in `godot/test/` (the `godot` workflow runs them all; add a test for a new system). Locally: `docs/GODOT_PORTING.md`, "Smoke test lokalnie".
+4. **Every change passes the headless tests** in `godot/test/` (the `godot` workflow runs them all, four at a time, from the list `godot/test/ci_tests.txt`: a new system gets a test **and a line in that list**, not a workflow step, #737). Locally: `python godot/test/run_tests.py` runs them all the same way (`python godot/test/run_tests.py stove` just one); `docs/GODOT_PORTING.md`, "Smoke test lokalnie".
 5. **GDScript only**, no C# (it would need .NET on every machine).
 6. **Godot's own physics only** (`CharacterBody3D`, `StaticBody3D`); no add-on physics engine unless a person decides it, as an issue first.
 
