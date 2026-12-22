@@ -191,6 +191,7 @@ the ears. Together they are a real threat; alone, neither is.
   a ladder or a ledge being climbed, a thrown stone, can or bottle that hits it (it keeps off **4 s**; look down at it to hit it at
   your feet), the cuffs, or its tiring (up to **6 bites** in one release if you do nothing). No bites while you are cuffed or
   knocked out. 0 HP in legs and arms is the usual knock-out.
+- **Godot, the legs:** on the lead the dog animates from the ground speed it really covers (a running guard drags it), and it trots back to him at **6.0 m/s** (`dog.json` `returnSpeed`).
 - **Sausage beats the dog.** Throw колбаса, the dog goes for it, loses your scent — and on the lead, drags
   the man with it. One throw buys you about twelve seconds.
 - The dog is old too. It tires after about sixteen seconds off the lead.
