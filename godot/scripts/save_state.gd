@@ -135,6 +135,19 @@ func count_item(item_id: String) -> int:
 			return int(e["count"])
 	return 0
 
+# ---- Stash -> bag (#780). The way back is the sack at the wardrobe (cellar_processing.unload_bag). ----
+
+# Only bag items can be taken: they have an icon entry in data/inventory.json; metals stored by weight have none.
+func can_take(item_id: String) -> bool:
+	return (GameData.load_data("inventory")["ICONS"] as Dictionary).has(item_id)
+
+# One piece from the stash into the bag. False (and nothing moves) if there is none or the bag is too heavy for it.
+func stash_to_bag(item_id: String) -> bool:
+	if not can_take(item_id) or not bag_fits(item_id) or not remove_item(item_id):
+		return false
+	bag_add(item_id)
+	return true
+
 # ---- The bag (src/raid/bag.js): a weight-limited list of item ids ----
 
 func bag_capacity() -> float:
