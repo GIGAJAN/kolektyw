@@ -10,6 +10,12 @@ const CableScript := preload("res://scripts/cable_run.gd")
 @export var data_name := "pickups"  # which data file lists the spots ("depot6/loot" for depot 6)
 var wall_boxes: Array = []  # set before add_child: boxes the cables snap to (see cable_run.gd)
 var net_loot: Node = null   # tests only: a NetLoot for this spawner and its pieces instead of the Net autoload's
+var rest_on_floor := false  # set before add_child: put loose pieces on the drawn floor under them (#666)
+var _tris := {}             # Mesh -> its TriangleMesh, only while _ready runs
+var _meshes: Array = []     # the place's meshes, same lifetime
+
+const LIFT := 0.3    # the look down starts this far above the spot: over any floor slab, under table tops and upper floors
+const DEPTH := 2.0   # and ends this far below it (the inspection pits are 1.4 deep)
 
 func _ready() -> void:
 	var gs := get_node("/root/GameState")
@@ -17,6 +23,8 @@ func _ready() -> void:
 		if gs.is_picked(place_id, String(p["id"])):
 			continue
 		_make_spot(p)
+	_tris.clear()
+	_meshes.clear()
 	# Old drops from my save. A guest's own save is not what lies on this floor: his list is the host's copy (net_state's
 	# welcome), and the ids are room-wide ("n<id>_..."), so they can be put out without a clash.
 	var loot := NetLoot.shared(self)
@@ -45,7 +53,36 @@ func _make_spot(p: Dictionary) -> void:
 	n.place_id = place_id
 	var pos := p["pos"] as Array
 	n.position = Vector3(pos[0], pos[1], pos[2])
+	if rest_on_floor and not p.has("spot"):
+		n.position.y = _floor_under(n.position)
 	add_child(n)
+
+# Height of what is drawn under a spot. Looks at meshes, not colliders: hall floors and ground patches have no collider,
+# they are drawn 5-10 cm above the ground slab the player walks on. Nothing below = the data's height stays.
+func _floor_under(pos: Vector3) -> float:
+	var from := pos + Vector3.UP * LIFT
+	var best := -INF
+	if _meshes.is_empty():
+		_meshes = get_parent().find_children("*", "MeshInstance3D", true, false)
+	for m: MeshInstance3D in _meshes:
+		if m.mesh == null or is_ancestor_of(m) or String(m.name).begins_with("MoonPatch") or String(m.get_path()).contains("/Nav/"):
+			continue  # moonlight patches and the guards' debug mesh are not floors
+		var xf := m.global_transform
+		var box := xf * m.mesh.get_aabb()
+		if from.x < box.position.x or from.x > box.end.x or from.z < box.position.z or from.z > box.end.z \
+				or box.position.y > from.y or box.end.y < pos.y - DEPTH:
+			continue
+		if not _tris.has(m.mesh):
+			_tris[m.mesh] = m.mesh.generate_triangle_mesh()  # native tree: a GDScript loop over the triangles took 0.5 s
+		if _tris[m.mesh] == null:
+			continue
+		var inv := xf.affine_inverse()
+		var hit: Dictionary = _tris[m.mesh].intersect_ray(inv * from, inv.basis * Vector3.DOWN)
+		if not hit.is_empty():
+			var y: float = (xf * (hit["position"] as Vector3)).y
+			if y > best and y >= pos.y - DEPTH:
+				best = y
+	return best if best > -INF else pos.y
 
 # A spot of this list lies there again (a piece that was given out but never reached a bag, net_loot.gd). False = not mine.
 func respawn_spot(spot_id: String) -> bool:

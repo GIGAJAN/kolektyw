@@ -15,6 +15,7 @@ const ALUMINIUM := Color("#a7adaf")  # Aluminium: elevator, hull
 const DIRT := Color("#5b5443")  # Packed dirt of yards
 const STRAW := Color("#7a6c44")  # Dull straw
 const PAPER := Color("#cdb98a")  # Yellowed map paper
+const SAUSAGE := Color("#8a4232")  # Smoked sausage skin: the dog's bait (#324)
 const TILE_GREEN_GREY := Color("#7f8a82")  # Grey-green tile, kitchen walls
 const FLOOR_DARK := Color("#3a3d36")  # Dark floors of the telephone exchange
 const GAS_BOTTLE_GREEN := Color("#4f5a45")  # Faded-green gas bottle
