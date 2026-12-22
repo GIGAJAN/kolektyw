@@ -56,6 +56,35 @@ The map must read like a real industrial plant, and buildings must be modular. S
 
 **Real plants to learn from:** OpenStreetMap has the building outlines, tracks and roads (checked 2026-12-22: PKP Cargo Tabor in Ostrów Wlkp., PESA in Mińsk Mazowiecki). `api.openstreetmap.org` works from a cloud session, `overpass-api.de` reset every connection. Measure proportions and distances, do not copy a layout: OSM data is under the ODbL licence.
 
+## Measured on real places (2026-12-22, OpenStreetMap outlines, © OpenStreetMap contributors)
+Works: PKP Cargo Tabor Ostrów Wlkp. (way 334993649), ZNTK Oleśnica (162568404), wagon works in Svobodny (147926361) and Kharkiv (204429282). Farms: ex-PGR Pieniężnica (670751736) and Sławięcice (182021392), dairy farm in Altai (620329557). A second Russian farm was dropped: 3 buildings drawn.
+
+| | Works (4) | Farms (3) |
+|---|---|---|
+| Site area | 4 to 17 ha | 7 to 11 ha |
+| Ground covered by buildings | 15 to 41 % | 8 to 9 % |
+| Width of plain rectangular buildings over 300 m2, middle half | 14 to 21 m (34 buildings) | 13 to 16 m (12 buildings) |
+| Their length, middle half | 32 to 63 m | 38 to 71 m |
+| Gap from a big building to the next, median per site | 7 to 14 m (3 sites) | 21 to 46 m |
+| Road entries drawn | 0 to 2 | 2 |
+
+- Long buildings mostly **stand along the nearest track or road**: 57 of 88 within 15 degrees, 12 of 88 across it.
+- Works: widths bunch at 12 to 15 m and 18 to 21 m; a few merged halls are 30 to 70 m wide.
+- **Not proven:** a 6 m step in lengths. Outlines are too rough (about a metre off, walls included) to show it.
+- **Weak data:** distance to a road (inner roads are often not drawn), so the depot's 8 m rule is neither confirmed nor refuted. Heights were not measured. It is a small sample of today's state, not of the 1990s.
+
+## Proposed module (not decided yet)
+- **Bay: 6 m along the building.** Depot halls already fit: 54 m = 9 bays, pilasters every 6 m; it is also the usual column step of Soviet prefab halls (general knowledge, not measured here).
+- **Width: 12 or 18 m between walls**, plus the walls. Wider halls = several of these side by side.
+- **Half bay, 3 m**, for garages, huts and annexes (the depot's tin garages are already 3 m).
+- **Length:** farms 5 to 12 bays (30 to 72 m), works 5 to 10 bays (30 to 60 m).
+- **Parts:** plain bay, window bay, gate bay (lorry or wagon), door bay, broken bay, end wall, roof bay, annex.
+- **Everything sits on a 6 m grid**, turned by 0, 90, 180 or 270 degrees.
+- Existing depot halls 16, 22 and 26 m wide do not fit and **stay as they are**; only new buildings follow the module.
+
+**Proposed layout rules:** about 2 of 3 long buildings along the nearest track or road, the rest across; gaps between big buildings 6 to 18 m in works, 18 to 48 m on farms; 1 or 2 lorry gates.
+**Map size:** 200 x 200 m is 4 ha: a small works, or only the middle of a farm (about 4 or 5 barns at the real density). The rest of a farm has to be suggested beyond the fog.
+
 ## Risks to remember
 - **Tracks do not shuffle:** curves and switches need exact geometry. Pick from a few hand-made track skeletons and shuffle the buildings around them.
 - **Sameness:** with few buildings every map looks alike after a few raids. The number of good buildings decides, not the algorithm.
