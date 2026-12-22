@@ -1,7 +1,8 @@
 # The host's guard cuffs the guest (#912): a host and a guest in ONE process, each with a real player, a real RaidRun and its
 # own save state; the host's guard has a real brain, the guest's copy of him none (net_guards.gd mirrors it). First a lone
 # player is cuffed (the control), then the guest: same bag, same crate, cuffs, "Spadaj."; the host's bag, health and cuffs
-# untouched; both guards pose; peace for the guest only, about 30 s; a silent or gone guest mid-scene drops it on the host.
+# untouched; both guards pose; peace for the guest only; while cuffed he is left alone (#957), the free one beside him is chased
+# (and the reverse), and after freeing himself he is chased only after the grace; a silent or gone guest mid-scene drops it.
 #   godot --headless --path godot -s res://test/net_guard_cuff_test.gd --fixed-fps 60
 # Prints "NET GUARD CUFF OK" (exit 0) or "NET GUARD CUFF FAIL: <reasons>" (exit 1). Lag, two real machines and how the scene
 # looks on the guest's screen cannot be checked.
@@ -217,6 +218,8 @@ func _run() -> void:
 		var lone := await _lone()
 		await _guest_caught(lone)
 		await _host_in_peace()
+		await _one_cuffed_one_free(_friend, _me)
+		await _one_cuffed_one_free(_me, _friend)
 		await _silent()
 		await _leaves()
 	_c.leave()
@@ -239,14 +242,45 @@ func _lone() -> Dictionary:
 	var res := {"bag": (_gs.state["bag"] as Array).duplicate(), "crate": _crate(_gs).duplicate()}
 	_check(_cuffs(_me).cuffed and _says_on(_guard), "lone: not cuffed or no line")
 	_show(_me, SPOT)
-	var again := await _wait(func(): return _brain.state == "chase", 45.0)
-	print("lone: cuffing %.1f s, bag %s, crate %s; standing in view (still cuffed) he is chased again %.1f s after the scene" % [
-			t, str(res["bag"]), str(res["crate"]), again])
-	_check(again >= 30.0 and again < 36.0, "lone: chased again after %.1f s" % again)
+	var again := await _wait(func(): return _brain.state in ["chase", "caught"], 45.0)   # past the 30 s peace
+	print("lone: cuffing %.1f s, bag %s, crate %s; standing in view 45 s (still cuffed): chased %s, state %s" % [
+			t, str(res["bag"]), str(res["crate"]), again >= 0.0, _brain.state])
+	_check(again < 0.0, "lone: chased again after %.1f s, still cuffed" % again)
+	await _free(_me, "lone")
 	_hide(_me)
-	_cuffs(_me).take_off()
 	await _frames(FPS)
 	return res
+
+# He takes the cuffs off in view of the guard's post: chased, but only after the grace.
+func _free(p: Node3D, who: String) -> void:
+	await _wait(func(): return _brain.state in ["patrol", "return"], 10.0)
+	_cuffs(p).take_off()
+	var t := await _wait(func(): return _brain.state == "chase", 20.0)
+	var grace := float(_brain.cfg["freeGrace"])
+	print("%s: cuffs off in view, chased %.1f s later (grace %.0f s)" % [who, t, grace])
+	_check(t >= grace and t < grace + 6.0, "%s: chased %.1f s after getting free" % [who, t])
+
+# Both in view, one in cuffs (no peace left): the free one is chased, the cuffed one is not.
+func _one_cuffed_one_free(bound: CharacterBody3D, free: CharacterBody3D) -> void:
+	await _new_guards()
+	_hide(_me)
+	_hide(_friend)
+	var who := "guest" if bound == _friend else "host"
+	_cuffs(bound).put_on()
+	await _frames(FPS)   # the guest's cuffs reach the host
+	_show(bound, SPOT)
+	_show(free, SPOT + Vector3(1.0, 0.0, -1.0))   # the free one is a little farther
+	var bound_node: Node3D = _stand_in() if bound == _friend else _me
+	var free_node: Node3D = _stand_in() if free == _friend else _me
+	var t := await _wait(func(): return _brain.state == "chase", 6.0)
+	print("%s cuffed, the other free, both in view: chase after %.1f s, at the free one %s" % [who, t, _brain._target == free_node])
+	_check(t >= 0.0 and _brain._target == free_node, "%s cuffed: no chase of the free one (%s)" % [who, _brain.state])
+	_hide(free)
+	var other := await _wait(func(): return _brain.state in ["chase", "caught"] and _brain._target == bound_node, 30.0)
+	_check(other < 0.0, "%s cuffed: chased after %.1f s" % [who, other])
+	_hide(bound)
+	_cuffs(bound).take_off()
+	await _frames(2 * FPS)
 
 func _guest_caught(lone: Dictionary) -> void:
 	_gs.state["bag"] = []
@@ -282,7 +316,6 @@ func _guest_caught(lone: Dictionary) -> void:
 	_check(await _wait(func(): return not _cuffs(_friend).grabbed, 5.0) >= 0.0, "the guest's scene never ended")
 	var told := _says_on(_twin)
 	_check(await _wait(func(): return _brain.state != "caught", 2.0) >= 0.0, "the host's guard is stuck cuffing")
-	var since := 0
 	print("guest: caught %.2f m off; poses host/guest %s, host guard %.2f m from him, %.2f m between the two copies" % [apart, str(poses), near, off])
 	_check(told and _says_on(_guard), "no 'Spadaj.' (host %s, guest %s)" % [_says_on(_guard), told])
 	_check(_cuffs(_friend).cuffed and not _cuffs(_friend).grabbed, "the guest is not cuffed")
@@ -294,17 +327,15 @@ func _guest_caught(lone: Dictionary) -> void:
 			str(LOOT), str(_ggs.state["bag"]), str(_crate(_ggs)), _cuffs(_friend).cuffed, str(_gs.state["bag"]), _host_side() == before])
 	# The mate at his side during the peace: nothing.
 	_check(await _wait(func(): return other_brain.state in ["chase", "caught"], 3.0) < 0.0, "a second guard took him during the peace")
-	since = 3 * FPS
 	_hold.guards.erase(other)
 	other.queue_free()
-	# He stands in view of the guard's post: left alone for 30 s, then (cuffs or not, as alone) chased again.
+	# He stands in view of the guard's post past the 30 s peace: left alone as long as he is cuffed, as alone.
 	_show(_friend, SPOT)
-	var again := await _wait(func(): return _brain.state == "chase" and _brain._target == _stand_in(), 45.0)
-	var at := again + since / float(FPS)
-	print("guest: stands in view, chased again %.1f s after the scene" % at)
-	_check(again >= 0.0 and at >= 30.0 and at < 36.0, "chase resumed %.1f s after the scene" % at)
+	var again := await _wait(func(): return _brain.state in ["chase", "caught"], 45.0)
+	print("guest: stands in view 45 s, still cuffed: chased %s, state %s" % [again >= 0.0, _brain.state])
+	_check(again < 0.0, "guest chased again after %.1f s, still cuffed" % again)
+	await _free(_friend, "guest")
 	_hide(_friend)
-	_cuffs(_friend).take_off()
 	await _frames(2 * FPS)
 
 # Peace is for the one caught: the host steps into view during the guest's.

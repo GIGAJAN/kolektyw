@@ -17,7 +17,8 @@
 # BITE (#770, data/dog.json "bite"): while it is at_player it has hold of you (slow) and bites a leg every `every` seconds
 #          (PlayerHealth.bitten; 0 in both zones is the usual knock-out). The hold ends the moment you are out of reach: up a
 #          ladder or a ledge, a sausage, a thrown thing that hits it (struck(): it retreats `stoneBackOff` seconds), the cuffs,
-#          its tiring. It never bites a man being cuffed, cuffed, or frozen (knock-out, pause).
+#          its tiring. It never bites a man being cuffed, cuffed, or frozen (knock-out, pause). A cuffed man (#957) it may smell
+#          and bark at, but it does not send the guards to him, and a free man near enough to notice comes before him.
 # SAUSAGE (#324): lure(pos) lets it off the lead: "sausage" (runs there over the walkable mesh and eats, `sausageDistract` seconds,
 #          deaf and nose-blind to you) -> "return" (trots back) -> heel.
 # THE NOSE: smell is a radius that depends on how you carry yourself (data/dog.json "smell": crouched and still 6 m, creeping crouched
@@ -49,6 +50,7 @@ signal bit(player: Node)              # one bite (#770)
 
 const WORLD_MASK := 1
 const DOG_LAYER := 3     # the dog's own body: the player's mask has this bit, nothing else does (guard, rays, lamps, navmesh bake)
+const CUFFED_LAST := 1000.0   # added to a cuffed man's distance, so any free one is picked first
 const SNAP_MAX := 1.5   # metres: how far the walkable mesh may be from the heel point and still be believed
 
 var guard: GuardPatrol
@@ -82,6 +84,7 @@ var _fit_t := 0.0             # seconds barked in this fit
 var _target_pos := Vector3.ZERO
 var _target_reach := true
 var _has_target := false
+var _target_who: Node         # whose smell or noise it is at (a cuffed man: barking only, no summons, #957)
 var _nav_ok := false           # the walkable mesh has answered (#791): until then it stands still and asks it nothing
 var _leash: MeshInstance3D
 var body: AnimatableBody3D    # what you bump into
@@ -249,6 +252,7 @@ func let_go(p: Node3D) -> bool:
 	noticed = 0.0
 	best = {}
 	_told = false
+	_target_who = p
 	_pace = speed_now
 	_blind = 0.0
 	_look_in = 0.0
@@ -512,9 +516,12 @@ func _sense(sdt: float, players: Array) -> void:
 		var r := perceive(p as Node3D, feed)
 		if feed:
 			_feed_bar(bar, r, heeds)
-		if heeds and (bool(r["smell"]) or bool(r["hear"])) and float(r["dist"]) < near:
-			near = float(r["dist"])
-			best = r
+		if heeds and (bool(r["smell"]) or bool(r["hear"])):
+			# the nearest, but any free man before a cuffed one (#957)
+			var rank := float(r["dist"]) + (CUFFED_LAST if GuardBrain.is_cuffed(p) else 0.0)
+			if rank < near:
+				near = rank
+				best = r
 	if not listening:
 		noticed = 0.0
 		return
@@ -526,6 +533,7 @@ func _sense(sdt: float, players: Array) -> void:
 	_lost_t = 0.0
 	_target_pos = best["pos"]
 	_target_reach = bool(best["reach"])
+	_target_who = best["player"]
 	_has_target = true
 
 ## The guards are done with `p` for `seconds`, so is the dog: it forgets him and stops barking at him (GuardBrain.grant_peace).
@@ -663,7 +671,8 @@ func _bark_out() -> void:
 	barked.emit(global_position)
 	if _report_in <= 0.0:
 		_report_in = float(cfg["reportEvery"])
-		_report()
+		if _target_who == null or not is_instance_valid(_target_who) or not GuardBrain.is_cuffed(_target_who):
+			_report()
 
 func _end_fit(tired: bool) -> void:
 	noticed = 0.0
