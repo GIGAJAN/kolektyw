@@ -224,40 +224,70 @@ func _test_stops() -> void:
 	_check(stops.size() == 15, "expected 15 buffer stops (t1..t6, s1..s3, whSiding, shed1, shed2, old1..old3), have %d" % stops.size())
 	_test_stop_look(stops)
 
-# Every stop is 5 boxes (60 triangles) of the photo prop material; nothing in its outline wears anything else (#899).
+# Every stop is one baked shape of the set "stops" (#899): all its triangles, inside the agreed outline, each facing the way
+# its normal says; neighbours are worn differently; and nothing else (the old steel and rust boxes) stands in that outline.
+const STOP_TRIS := 560
+const STOP_LO := Vector3(-1.20, 0.08, -0.60)  # x across the track, y up, z towards the track from its end
+const STOP_HI := Vector3(1.20, 1.53, 0.45)
+
 func _test_stop_look(stops: Array) -> void:
-	var photo := PackedInt32Array()
-	var old := PackedInt32Array()
-	photo.resize(stops.size())
-	old.resize(stops.size())
+	var shape := PackedInt32Array()
+	var out := PackedInt32Array()
+	var wrong := PackedInt32Array()
+	var other := PackedInt32Array()
+	for list: PackedInt32Array in [shape, out, wrong, other]:
+		list.resize(stops.size())
 	for node in _b.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		if mi.mesh == null:
 			continue
+		var mine := String(mi.name).begins_with("shapes_stops")
 		var box := mi.global_transform * mi.get_aabb()
 		for s in stops.size():
 			var e: Vector2 = stops[s]["pos"]
-			if not box.intersects(AABB(Vector3(e.x - 1.3, 0.25, e.y - 1.3), Vector3(2.6, 1.4, 2.6))):
+			if not box.intersects(AABB(Vector3(e.x - 1.3, 0.0, e.y - 1.3), Vector3(2.6, 1.6, 2.6))):
 				continue
+			var to_stop := Transform3D(Basis(Vector3.UP, atan2(-stops[s]["dir"].x, -stops[s]["dir"].y)), Vector3(e.x, 0.0, e.y)).affine_inverse() * mi.global_transform
 			for i in mi.mesh.get_surface_count():
 				var m := mi.get_active_material(i)
 				if m is ShaderMaterial and (m as ShaderMaterial).shader == Depot6RollingLook.SHADER:  # buffers of a wagon standing right at the stop
 					continue
+				if mine:
+					_check(m is BaseMaterial3D and (m as BaseMaterial3D).albedo_texture != null and (m as BaseMaterial3D).texture_filter == BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS,
+						"%s: no picture with a nearest + mipmap filter" % mi.name)
 				var arr := mi.mesh.surface_get_arrays(i)
 				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 				var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
 				for k in range(0, idx.size(), 3):
-					if [0, 1, 2].all(func(c: int) -> bool: return _in_stop(mi.global_transform * v[idx[k + c]], e, stops[s]["dir"])):
-						if m == Depot6PropPhoto.material():
-							photo[s] += 1
-						else:
-							old[s] += 1
+					var t := [to_stop * v[idx[k]], to_stop * v[idx[k + 1]], to_stop * v[idx[k + 2]]]
+					if mine:
+						if (t[0] as Vector3).length() > 3.0:  # the neighbour's, merged into the same mesh
+							continue
+						shape[s] += 1
+						if not t.all(func(p: Vector3) -> bool: return _in_stop(p, 0.002)):
+							out[s] += 1
+						if (v[idx[k + 1]] - v[idx[k]]).cross(v[idx[k + 2]] - v[idx[k]]).dot(n[idx[k]] + n[idx[k + 1]] + n[idx[k + 2]]) > 1e-7:
+							wrong[s] += 1
+					elif t.all(func(p: Vector3) -> bool: return p.y > 0.28 and _in_stop(p, 0.05)):
+						other[s] += 1
 	for s in stops.size():
-		_check(old[s] == 0 and photo[s] >= 60, "buffer stop of %s: %d triangles of photo steel (want 60), %d of another material" % [stops[s]["track"], photo[s], old[s]])
+		_check(shape[s] > 300 and shape[s] <= STOP_TRIS, "buffer stop of %s: %d triangles of the baked shape (want 300..%d)" % [stops[s]["track"], shape[s], STOP_TRIS])
+		_check(out[s] == 0, "buffer stop of %s: %d triangles outside its outline" % [stops[s]["track"], out[s]])
+		_check(wrong[s] == 0, "buffer stop of %s: %d triangles wound against their normal" % [stops[s]["track"], wrong[s]])
+		_check(other[s] == 0, "buffer stop of %s: %d triangles of something else in it" % [stops[s]["track"], other[s]])
+	var worn := {}
+	for s in stops.size():
+		var e: Vector2 = stops[s]["pos"]
+		var kind := Depot6Tracks.stop_piece(e)
+		worn[kind] = true
+		for q in s:
+			var far := e.distance_to(stops[q]["pos"])
+			_check(far > 8.0 or Depot6Tracks.stop_piece(stops[q]["pos"]) != kind, "the stops of %s and %s, %.1f m apart, are worn the same" % [stops[q]["track"], stops[s]["track"], far])
+	_check(worn.size() == Depot6Tracks.STOPS.size(), "not every worn state of the stop is used: %s" % str(worn.keys()))
 
-func _in_stop(p: Vector3, e: Vector2, d: Vector2) -> bool:
-	var r := Vector2(p.x, p.z) - e
-	return r.dot(d) > -0.46 and r.dot(d) < 0.36 and absf(r.dot(Vector2(-d.y, d.x))) < 1.21 and p.y > 0.25 and p.y < 1.57
+func _in_stop(p: Vector3, slack: float) -> bool:
+	return AABB(STOP_LO, STOP_HI - STOP_LO).grow(slack).has_point(p)
 
 # Thicket bushes (random, visual only) must never stand on a track: centre at least RAIL.clear + half the bush away.
 func _test_bushes() -> void:
