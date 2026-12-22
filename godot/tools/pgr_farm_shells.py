@@ -279,16 +279,16 @@ def roof(out, P, cfg, shed, name):
         for s, sg in (("S", 1), ("N", -1)):
             if ok[s]:
                 zm = -D / 2 + sg * D / 4
-                P.put(out, "beam", (x + 0.05, float(y(np.array(zm))) - 0.155, zm), turn(0, 90 * sg, 0) @ turn(0, 0, -ang) if sg > 0 else turn(0, -90, 0) @ turn(0, 0, -ang), (slen / 4.6, 1.15, 1.2), bend=bend)
+                P.put(out, "beam", (x + 0.05, float(y(np.array(zm))) - 0.155, zm), turn(0, 90 * sg, 0) @ turn(0, 0, ang), (slen / 4.6, 1.15, 1.2), bend=bend)
             elif name == "b" and r.random() < 0.6:                            # a rafter hangs from the ridge or stands against the wall
-                P.put(out, "beam", (x + 0.05, 1.75, -D / 2 + sg * 3.3), turn(0, 90 * sg + r.normal(0, 7), 0) @ turn(0, 0, -r.uniform(36, 48)), (0.92, 1.1, 1.1))
+                P.put(out, "beam", (x + 0.05, 1.75, -D / 2 + sg * 3.3), turn(0, 90 * sg + r.normal(0, 7), 0) @ turn(0, 0, -r.uniform(30, 40) if r.random() < 0.5 else r.uniform(30, 40)), (0.92, 1.1, 1.1))
         if both:                                                               # the tie, in two lengths
             full = [(-D / 2 + 2.75, "S"), (-D / 2 - 2.75, "N")]
             for z, s in full:
                 if ok[s]:
                     P.put(out, "beam", (x - 0.04, shed["wall"] - 0.17, z), (r.normal(0, 0.4), 90, 0), (5.7 / 4.6, 1.2, 1.1), bend=bend)
                     if r.random() < 0.5:
-                        P.put(out, "stump", (x + 0.03, 3.45, -D / 2 + (0.9 if s == "S" else -0.9)), turn(0, 90 if s == "S" else -90, 0) @ turn(0, 0, 32), bend=bend)
+                        P.put(out, "stump", (x + 0.03, 3.55, -D / 2 + (1.05 if s == "S" else -1.05)), turn(0, 90 if s == "S" else -90, 0) @ turn(0, 0, 36), (0.8, 1, 1), bend=bend)
         if i < len(frames) - 1:
             for s, sg in (("S", 1), ("N", -1)):
                 xm = x + bay / 2

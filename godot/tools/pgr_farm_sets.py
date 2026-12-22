@@ -103,6 +103,27 @@ def hub(c, **_):
     return rgb
 
 
+def steel(c, paint=("PAINT_GREEN_FADED", "OIL_GREEN_DARK"), amount=0.45, seams=0.0, **_):
+    """Painted sheet steel left outside: the paint goes in big patches, first at the foot, the seams and the edges, and every patch runs."""
+    light, dark = paint
+    y = c.P[..., 1] - c.P[..., 1].min()
+    big, mid, fine = c.n(0.75, 141, 2), c.n(0.22, 142, 2), c.n(0.05, 143, 2)
+    skin = ramp(0.55 + 0.6 * (big - 0.5) + 0.3 * (mid - 0.5) + 0.14 * (c.fine - 0.5) + 0.04 * c.photo("rusty_metal_sheet", 1.3), [dark, light, light, "TILE_GREEN_GREY" if light == "PAINT_GREEN_FADED" else light])
+    d = c.edge if not seams else np.minimum(c.edge, np.abs(np.mod(c.u + seams / 2, seams) - seams / 2))
+    lost = 0.52 * big + 0.36 * mid + 0.12 * fine + 0.30 * ss(0.55, 0.0, y) + 0.20 * ss(0.10, 0.0, d) + 0.05 * (c.fine - 0.5)
+    lim = 0.92 - amount * 0.8
+    bare = lost > lim
+    rot = kit.rust(c, 0.10 * (mid - 0.5) - 0.10 * (lost > lim + 0.12))
+    if abs(c.N[0, 0, 1]) < 0.5:                                                # brown runs under every bare patch
+        run, keep = np.zeros_like(y), np.exp(-1.0 / (0.22 * c.dens * kit.SS)) * (0.93 + 0.07 * c.n((0.03, 9.0, 0.03), 144))
+        for k in range(1, y.shape[0]):
+            run[k] = np.maximum(run[k - 1], bare[k - 1]) * keep[k]
+        skin = mix(skin, "RUST", run * (0.35 + 0.5 * c.n((0.03, 1.5, 0.03), 145)))
+    rgb = mix(skin, rot, bare)
+    rgb = mix(rgb, "SOOT", (bare & ~np.roll(bare, 2, 0)) * 0.6)
+    return mix(rgb, "WHITEWASH_DARK", c.strokes([[(x, v), (x + q, v + 0.02)] for x, v, q in np.random.default_rng(c.seed).uniform((0, 0.4, 0.1), (c.w, max(c.h - 0.4, 0.5), 0.6), (7, 3))], 0.006) * 0.35)
+
+
 def oily(names="TAR"):
     def f(c, rgb):
         q = c.n((0.10, 0.45, 0.10), 95, 3, True)
@@ -124,7 +145,7 @@ def paper_board(c, **_):
     return rgb
 
 
-kit.MATS.update(under=under, under_cut=sample._see_through(under_cut), shard=sample._see_through(shard), chain=sample._see_through(chain), hay=hay, debris=debris, core=core, hub=hub, board=paper_board)
+kit.MATS.update(under=under, under_cut=sample._see_through(under_cut), shard=sample._see_through(shard), chain=sample._see_through(chain), hay=hay, debris=debris, core=core, hub=hub, steel=steel, board=paper_board)
 
 
 # Pieces that hang, or lie below their own origin: for the kit y < 0 is under the floor and pitch dark, so their corners are looked at from high up.
@@ -365,7 +386,7 @@ def stalls(S, _):
     for i in range(3):
         piece(S, "sack_%d" % i)
         h = (0.62, 0.34, 0.5)[i]
-        S.tube([(0.03 * np.sin(q * 5), h * q, 0.03 * q) for q in (0, 0.12, 0.45, 0.75, 0.92, 1.0)], [0.17, 0.25, 0.26, 0.20, 0.10, 0.13], 8, "cloth", bump=0.03, dens=0.65, squash=A(1, 1, 0.8))
+        S.tube([(0.03 * np.sin(q * 5), h * q, 0.03 * q) for q in (0, 0.12, 0.45, 0.75, 0.92, 1.0)], [0.17, 0.25, 0.26, 0.20, 0.10, 0.13], 8, "cloth", names="WOOD_DARK DIRT WOOL_DARK STRAW WOOL WALLPAPER", dirt=0.55, bump=0.03, dens=0.65, squash=A(1, 1, 0.8))
     piece(S, "shelf_0")
     for y in (0.55, 1.05, 1.55):
         S.box((0, y, 0.17), (1.6, 0.035, 0.32), "wood", rot=(0, 0, r.normal(0, 1.4)), j=0.008, tone="old", dens=0.62)
@@ -435,7 +456,7 @@ def shop(S, cfg):
     lw, lh = d["leaf"][1] - d["leaf"][0], d["h"] + 0.12
     dent = lambda c, rgb: mix(mix(rgb, "COAL", (np.abs(np.mod(c.u, 0.91) - 0.455) < 0.010) * 0.7), "MUD", ss(0.55, 0.1, c.P[..., 1] + 0.6 * (c.n(0.1, 104, 2) - 0.5)) * 0.8)
     S.frame((0, 0, 0), (0.8, 0, -0.7))
-    S.quad((-lw / 2, lh, 0.03), (lw / 2, lh, 0.03), (lw / 2, 0.06, 0.03), (-lw / 2, 0.06, 0.03), "metal", paint=("PAINT_GREEN_FADED", "OIL_GREEN_DARK"), amount=0.52, dens=0.58, decal=lambda c, rgb: mix(dent(c, rgb), "WHITEWASH_DARK", c.text("НЕ СТАВИТЬ", 0.55, 1.0, 0.20, 0.035, 5) * (c.n(0.06, 105, 2) < 0.55) * 0.75))
+    S.quad((-lw / 2, lh, 0.03), (lw / 2, lh, 0.03), (lw / 2, 0.06, 0.03), (-lw / 2, 0.06, 0.03), "steel", amount=0.45, seams=0.91, dens=0.58, decal=lambda c, rgb: mix(dent(c, rgb), "WHITEWASH_DARK", c.text("НЕ СТАВИТЬ", 0.55, 1.0, 0.20, 0.035, 5) * (c.n(0.06, 105, 2) < 0.55) * 0.75))
     S.quad((lw / 2, lh, -0.03), (-lw / 2, lh, -0.03), (-lw / 2, 0.06, -0.03), (lw / 2, 0.06, -0.03), "metal", amount=0.5, dens=0.38, decal=dent)
     for x in (-lw / 2 + 0.03, 0.02, lw / 2 - 0.03):
         S.box((x, lh / 2, 0.0), (0.06, lh - 0.05, 0.085), "metal", paint=("PAINT_GREEN_FADED", "OIL_GREEN_DARK"), amount=0.6, j=0.004, skip="-y", dens=0.5)
@@ -448,7 +469,7 @@ def shop(S, cfg):
     for x in (-3.4, -1.9, -0.5, 1.0, 2.4, 3.5):
         S.box((x, 0.05, 0.04), (0.06, 0.16, 0.09), "metal", j=0.004, skip="-z", dens=0.7, **RAW)
     piece(S, "sidedoor_0")                                                     # sheet steel on an angle frame, hinge at x 0
-    S.quad((0, 2.04, 0.02), (0.96, 2.04, 0.02), (0.96, 0.04, 0.02), (0, 0.04, 0.02), "metal", paint=("LEAD_GREY", "CINDER"), amount=0.55, dens=0.8, decal=lambda c, rgb: mix(rgb, "MUD", ss(0.45, 0.05, c.P[..., 1] + 0.5 * (c.n(0.1, 104, 2) - 0.5)) * 0.8))
+    S.quad((0, 2.04, 0.02), (0.96, 2.04, 0.02), (0.96, 0.04, 0.02), (0, 0.04, 0.02), "steel", paint=("LEAD_GREY", "CINDER"), amount=0.5, dens=0.8, decal=lambda c, rgb: mix(rgb, "MUD", ss(0.45, 0.05, c.P[..., 1] + 0.5 * (c.n(0.1, 104, 2) - 0.5)) * 0.8))
     S.quad((0.96, 2.04, -0.02), (0, 2.04, -0.02), (0, 0.04, -0.02), (0.96, 0.04, -0.02), "metal", amount=0.5, dens=0.6)
     for y in (0.07, 1.05, 2.01):
         S.box((0.48, y, 0), (0.96, 0.05, 0.05), "metal", j=0.003, dens=0.6)
@@ -501,11 +522,17 @@ def inner(S, cfg):
     z0, z1, dp = p["z"][0], p["z"][1], p["depth"]
     zm, L = (z0 + z1) / 2, z1 - z0
     piece(S, "pit_0")
-    def soaked(c, rgb):                                                         # oil ran down from the edge; black water stood in the bottom
-        run = c.n((0.09, 1.1, 0.09), 111, 3)
+    def soaked(c, rgb):                                                         # cast against boards laid flat; oil came over the edge here and there; black water stood in the bottom
         y = c.P[..., 1]
-        rgb = mix(rgb, "NEAR_BLACK", ss(0.46, 0.66, run) * ss(-1.5, -0.1, y + 0.6 * (run - 0.5)) * 0.8)
-        rgb = mix(rgb, "RUST", ss(0.62, 0.72, c.n((0.05, 0.9, 0.05), 112, 2)) * ss(-0.9, 0, y) * 0.5)
+        Z = c.P[..., 2] + c.P[..., 0]
+        plank = np.mod(y + 0.006 * np.sin(Z * 3), 0.19)
+        rgb = rgb * (0.80 + 0.22 * kit._hash(np.floor(y / 0.19), np.floor(Z / 1.7), 0 * y, 3))[..., None]
+        rgb = mix(rgb, "SOOT", (plank < 0.012) * 0.6)
+        big, run = c.n((0.9, 3.0, 0.9), 114, 2), c.n((0.16, 2.2, 0.16), 111, 3)
+        long = 0.25 + 1.6 * np.clip(big - 0.35, 0, 1) * (0.4 + run)
+        rgb = mix(rgb, "NEAR_BLACK", ((-y < long) & (run + 0.5 * (big - 0.5) + 0.12 * (c.fine - 0.5) > 0.50)) * 0.72)
+        rgb = mix(rgb, "TAR", ss(0.55, 0.75, c.n(0.4, 115, 3)) * 0.55)
+        rgb = mix(rgb, "RUST", ss(0.66, 0.76, c.n((0.05, 0.9, 0.05), 112, 2)) * ss(-0.9, 0, y) * 0.4)
         rgb = mix(rgb, "COAL", (y < -dp + 0.22 + 0.10 * (c.n(0.5, 113) - 0.5)) * 0.75)
         return mix(rgb, "WHITEWASH_DARK", (np.abs(y + dp - 0.24 - 0.10 * (c.n(0.5, 113) - 0.5)) < 0.010) * 0.6)
     k = dict(dens=0.68, damp=0, dust=0, decal=soaked)
@@ -649,7 +676,7 @@ def junk(S, cfg):
     S.tube([(-0.03, 0, 0), (-0.028, 0, 0)], [0.36, 0.36], 14, "hub", dens=0.6, damp=0)
     S.tube([(0.13, 0, 0), (0.05, 0, 0)], [R - 0.21, 0.30], 14, "hub", dens=0.5, damp=0)
     piece(S, "tyre_0")                                                          # one that lies about, worn smooth
-    S.tube([(0.36 * np.cos(q), 0.12, 0.36 * np.sin(q)) for q in np.linspace(0, 2 * np.pi, 13)[:-1]], 0.125, 7, "stuff", closed=True, names="NEAR_BLACK COAL FELT_BLACK TAR FELT_GREY", cell=0.15, dens=0.5)
+    S.tube([(0.36 * np.cos(q), 0.12, 0.36 * np.sin(q)) for q in np.linspace(0, 2 * np.pi, 13)[:-1]], 0.125, 7, "stuff", closed=True, names="COAL FELT_BLACK TAR FELT_GREY MORTAR_DARK MORTAR_GREY", cell=0.15, dens=0.5, bias=0.6, dirt=0.5)
     # ---- the office: a desk with a drawer out, a chair on its side, a steel cupboard, a key board
     piece(S, "desk_0")
     S.box((0, 0.74, 0), (1.30, 0.04, 0.66), "wood", tone="varnish", j=0.004, dens=0.65)
@@ -665,9 +692,9 @@ def junk(S, cfg):
         S.box((x, 0.45, -0.18), (0.04, 0.92, 0.04), "wood", tone="varnish", rot=(4, 0, 0), dens=0.5)
     S.box((0, 0.80, -0.21), (0.40, 0.17, 0.02), "wood", tone="varnish", rot=(4, 0, 0), dens=0.6)
     piece(S, "cupboard_0")
-    S.box((0, 0.88, 0), (0.86, 1.72, 0.42), "metal", rot=(0, 0, 0.8), paint=("PAINT_GREEN_FADED", "GAS_BOTTLE_GREEN"), amount=0.45, j=0.006, dens=0.55, skip="-y-z", faces={"+z": ("stuff", dict(names="NEAR_BLACK COAL SOOT", rim=0))})
-    S.box((-0.215, 0.88, 0.225), (0.42, 1.66, 0.02), "metal", rot=(0, 0, 0.8), paint=("PAINT_GREEN_FADED", "GAS_BOTTLE_GREEN"), amount=0.45, dens=0.6, skip="-z")
-    S.box((0.56, 0.90, 0.36), (0.40, 1.66, 0.02), "metal", rot=(0, -58, 0.8), paint=("PAINT_GREEN_FADED", "GAS_BOTTLE_GREEN"), amount=0.5, dens=0.6)
+    S.box((0, 0.88, 0), (0.86, 1.72, 0.42), "steel", rot=(0, 0, 0.8), paint=("PAINT_GREEN_FADED", "GAS_BOTTLE_GREEN"), amount=0.45, j=0.006, dens=0.55, skip="-y-z", faces={"+z": ("stuff", dict(names="NEAR_BLACK COAL SOOT", rim=0))})
+    S.box((-0.215, 0.88, 0.225), (0.42, 1.66, 0.02), "steel", rot=(0, 0, 0.8), paint=("PAINT_GREEN_FADED", "GAS_BOTTLE_GREEN"), amount=0.45, dens=0.6, skip="-z")
+    S.box((0.56, 0.90, 0.36), (0.40, 1.66, 0.02), "steel", rot=(0, -58, 0.8), paint=("PAINT_GREEN_FADED", "GAS_BOTTLE_GREEN"), amount=0.5, dens=0.6)
     S.box((0, 0.95, 0.05), (0.80, 0.02, 0.32), "metal", dens=0.4)
     piece(S, "keys_0")
     S.box((0, 0, 0.012), (0.62, 0.42, 0.024), "wood", tone="varnish", rot=(0, 0, -3), dens=0.9, skip="-z", damp=0, nails=[(-0.22 + 0.11 * (i % 5), 0.10 - 0.16 * (i // 5), 0.024) for i in range(10)])

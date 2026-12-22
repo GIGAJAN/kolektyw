@@ -13,7 +13,7 @@ const WALKS := {
 	"cowshed A, in through the sample's gate, across, round behind the south stalls": [[59.9, 44.5], [59.9, 47.3], [60.6, 49.5], [60.6, 52.0], [78.9, 52.0], [78.9, 47.2], [62.0, 47.2]],
 	"cowshed A, round the fallen roof": [[64.0, 52.0], [78.9, 52.0], [78.9, 56.9], [73.6, 56.9]],
 	"cowshed A, north side from the west end to the fallen roof": [[36.4, 52.0], [36.4, 56.9], [48.0, 56.9], [64.0, 56.9]],
-	"cowshed A, into the feed room": [[37.6, 52.0], [36.75, 51.6], [36.75, 50.0], [37.6, 48.6], [39.2, 48.4]],
+	"cowshed A, into the feed room": [[37.6, 52.0], [36.75, 51.6], [36.75, 50.0], [37.6, 48.6], [38.6, 48.4]],
 	"cowshed B, gable to gable": [[33.0, 71.7], [36.5, 72.0], [57.0, 72.0], [70.0, 72.6], [82.5, 72.0]],
 	"cowshed B, over the fallen wall's end by its gate": [[52.9, 64.0], [52.9, 67.4], [52.9, 72.0]],
 	"workshop, through the big door to the back": [[11.8, 44.5], [11.9, 47.5], [11.3, 53.0], [11.3, 58.5], [13.0, 58.8], [14.0, 59.3]],

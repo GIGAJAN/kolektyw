@@ -365,7 +365,9 @@ A state farm that was simply switched off one winter. Nothing here was ever fini
 - **Light:** almost none. One sodium lamp (`#ffb86a`) on a concrete post with hard shadows, a pool about 10 m wide, black outside it; the moon and the fog as at depot 6. A dark wood closes every side.
 - **Objects:** cast feed troughs with ice and rotten hay, dented aluminium milk churns, tooth harrows grown into the weeds, silage plastic under a tractor tyre, bent tubes between the stalls, old wire on porcelain insulators under the eaves, switch boxes without lids.
 - **Sounds (not made yet):** wind in a loose roof sheet, a gate knocking on its rail, the lamp's hum, far dogs, ice cracking under a boot. No cows: the place is empty.
-- **Whole-object rule:** the wall and the yard are each ONE painted picture, so no stain, crack or straw comes back. No new colours.
+- **Inside a cowshed (#856):** lime wash fallen off in scales over the brick, a tarred foot to chest height, stall numbers brushed on in tar, muck splashed up. A feeding passage between two cast troughs with rotten hay, two rows of stalls behind bent, sawn-off tubes, tether chains, drinking bowls on their pipes, a black gutter with ice in it. The roof is bare sheets on grey timber; where a sheet is gone there is sky, and under it a puddle and moss. One stretch of roof lies on the stalls. Cowshed B is the same shell open to the rain: half its roof gone, a long wall down to a metre, dead grass and elder shoots where the cows stood.
+- **The farm's workshop (#856):** grey plaster off dull brick outside, green oil paint to chest height and exhaust soot inside, a sliding steel door stuck half open. A pit with steps, its walls run with old oil, a bench with a vice and the painted shadows of tools that are gone, half-empty racks, drums, a tractor axle on wooden blocks, a chain hoist over the pit, a boarded office corner with broken panes. One lit window (the yard lamp), the rest black.
+- **Whole-object rule:** every wall, floor and yard is ONE painted picture, so no stain, crack or straw comes back. No new colours.
 
 ## 4. Light and weather
 
