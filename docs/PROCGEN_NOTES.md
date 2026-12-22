@@ -1,7 +1,8 @@
 # Random maps later: what depot 6 teaches us
 
 Notes for a possible future feature (idea from 2026-12-22, **not approved, nothing to build yet**).
-**Recommended direction:** hand-made rooms and yards, put together in a random order. Not "a random depot 6", and not rooms invented from nothing.
+**Direction the people are thinking of (2026-12-22): like 7 Days to Die.** While the place loads, the game lays out the area at random from a seed: a road and track skeleton with plots, and **whole hand-made buildings** put on the plots. The inside of a building stays hand-made; loot, locked doors, lamps and guards vary.
+Shuffling rooms inside a building is a possible later step, not the start.
 
 ## How to add a lesson
 Add one line to "Lessons" when a depot task taught something **a generator would need**: a size that works, a rule that keeps a room walkable, a thing that broke, a real cost.
@@ -18,21 +19,31 @@ Skip it when there is nothing new. Never do extra work, or widen a task, only to
 | Checks without a window: paths, loot, doors, levels | `godot/test/depot6_*_test.gd` | become the "is this map playable?" judge over many seeds |
 
 ## What is missing
-1. **Rooms that can be moved.** Halls, props, loot and guard routes use positions on the depot plan. A reusable room needs positions counted from its own corner.
-2. **A door contract:** agreed door widths, floor heights and wall thickness, so any two rooms fit.
-3. **Loot spots and guard points stored with the room**, not with the map.
+1. **Buildings that can be moved and turned.** Buildings, props, loot and guard routes use positions on the one depot plan. A reusable building needs positions counted from its own corner, in 4 directions.
+2. **A plot contract:** agreed plot sizes, which side faces the road, where the gate is, ground height at the edge. Any building then fits any plot of its size.
+3. **Loot spots, guard points and lamps stored with the building**, not with the map.
 4. **A judge:** many seeds, each checked for a way in and out, reachable loot, guards able to walk, and the performance budget (`DEPOT6_BUILD.md` §2).
 
+## Risks to remember
+- **Tracks do not shuffle:** curves and switches need exact geometry. Pick from a few hand-made track skeletons and shuffle the buildings around them.
+- **Sameness:** with few buildings every map looks alike after a few raids. The number of good buildings decides, not the algorithm.
+- **Fairness:** a bad seed can give no way out, loot by the gate or a guard at the start. Needs the judge above and a safe spare map.
+- **Load time:** the budget is 3 s for building the map (`DEPOT6_BUILD.md` §2); layout, retries and the guards' mesh come on top.
+- **Look:** dirt and ground maps are made for the one depot plan; joins between plots can show.
+- **Co-op and bug reports:** everyone must build the same map from the seed; show the seed so a bad map can be repeated.
+- **Saves:** picked-up loot is remembered by id, so ids must include the seed and the plot.
+
 ## Cheap habits in current work (only where the file is being written anyway)
-- A **new** self-contained room or prop set: count positions from its own corner and place it with one offset. Do not rewrite existing rooms.
+- A **new** self-contained building, room or prop set: count positions from its own corner and place it with one offset. Do not rewrite existing ones.
 - Sizes, counts and chances in `godot/data/`, not in the script.
 - Random choices from a seed made of the object's id.
 
 ## Lessons
 - Guards got no walkable mesh when a place was loaded again, without any error; the threaded update has to be off (`HANDOVER.md`, "Traps").
-- 2026-12-22: most of the effort in depot 6 goes into how things look, not into placing walls. Random layout does not remove that cost; reusable rooms and props spread it over many maps.
+- 2026-12-22: most of the effort in depot 6 goes into how things look, not into placing walls. Random layout does not remove that cost; reusable buildings and props spread it over many maps.
 
 ## Decide before building
 - After the full raid loop works with guards, and after playing depot 6: do people get bored because they **know the map**? If not, new hand-made places are the better buy.
 - Cheaper step first: the same depot with shuffled loot, locked doors, guard routes and lamps.
-- First prototype: one small building (panel block or phone exchange) from 8 to 10 rooms, grey boxes, no art. Stop there if it is no fun.
+- A new map **every raid**, or one map per saved game (as 7 Days to Die does with its worlds)? The first gives surprise, the second lets players learn the area.
+- First prototype: one track skeleton, about 8 plots, 5 or 6 grey-box buildings, no art. Stop there if it is no fun.
