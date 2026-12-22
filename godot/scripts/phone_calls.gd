@@ -20,8 +20,7 @@ const GameData := preload("res://scripts/game_data.gd")
 
 static func feldsher_price(health: Node) -> int:
 	var cfg: Dictionary = GameData.load_data("health")["FELDSHER"]
-	var cap := float(cfg["maxAfterKnockout" if health.after_knockout() else "maxRub"])
-	return int(clampf(ceilf(health.missing_hp()) * float(cfg["rubPerHp"]), float(cfg["minRub"]), cap))
+	return int(clampf(ceilf(health.missing_hp()) * float(cfg["rubPerHp"]), float(cfg["minRub"]), float(cfg["maxRub"])))
 
 # What she says on the phone: { "line": String, "offer": rub. to pay, 0 = nothing to agree to }.
 static func feldsher_call(gs: Node, health: Node) -> Dictionary:

@@ -34,11 +34,11 @@
     "splint": { "effect": "splint", "heal": 10, "useSeconds": 10.0, "priceRub": 25, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Łubki nic tu nie dadzą", "done": "Założyłeś łubki" }
   },
   "FELDSHER": {
-    "_comment": "The nurse on the cellar phone (#788, phone_calls.gd): rubPerHp for every missing HP point of legs and arms, never under minRub or over maxRub (maxAfterKnockout while the health flag knockedOut is set). %d in a line is the price.",
+    "_comment": "The nurse on the cellar phone (#788, phone_calls.gd): rubPerHp for every missing HP point of legs and arms, never under minRub or over maxRub. clears: keys of the health dictionary her visit removes besides the splint (a vodka or painkiller state adds its key here). %d in a line is the price.",
     "rubPerHp": 2,
     "minRub": 30,
     "maxRub": 200,
-    "maxAfterKnockout": 150,
+    "clears": ["vodka", "drunk", "hangover", "painkiller"],
     "lines": {
       "legs": "Felczerka: \"Noga. %d rubli. Przyjść?\"",
       "arms": "Felczerka: \"Ręce. %d rubli. Przyjść?\"",

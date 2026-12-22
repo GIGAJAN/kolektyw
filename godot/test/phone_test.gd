@@ -108,7 +108,7 @@ func _process(_delta: float) -> bool:
 	quit(0)
 	return true
 
-# #788: the price per missing HP with its floor and ceilings, refusal, "nothing to treat", the clock.
+# #788: the price per missing HP with its floor and ceiling, refusal, "nothing to treat", the clock.
 func _feldsher(phone: Node) -> String:
 	var health := _place.get_node("Player/Health")
 	var say: Dictionary = health._cfg["FELDSHER"]["lines"]
@@ -117,7 +117,7 @@ func _feldsher(phone: Node) -> String:
 	var cases := [
 		["70 missing", 20, 10, {"splint": true, "hangover": 60}, 500, 140, String(say["both"]) % 140],
 		["5 missing", 55, 40, {}, 500, 30, String(say["legs"]) % 30],
-		["100 missing after a knock-out", 0, 0, {"knockedOut": true}, 500, 150, String(say["both"]) % 150],
+		["75 missing, as after a knock-out", 15, 10, {}, 500, 150, String(say["both"]) % 150],
 		["100 missing", 0, 0, {}, 500, 200, String(say["both"]) % 200],
 		["too poor", 20, 10, {"splint": true}, 20, 0, String(say["poor"]) % 140],
 		["full HP", 60, 40, {}, 500, 0, String(say["nothing"])],
