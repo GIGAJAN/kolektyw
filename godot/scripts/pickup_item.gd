@@ -7,6 +7,7 @@ const InteractableScript := preload("res://scripts/interactable.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const BottleScript := preload("res://scripts/thrown_bottle.gd")
 const SausageScript := preload("res://scripts/thrown_sausage.gd")
+const SackItems := preload("res://scripts/bag_sack_items.gd")
 
 var item_id := ""
 var spot_id := ""
@@ -50,6 +51,10 @@ func _ready() -> void:
 			mesh.mesh = g
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.035
+		"pack":  # the dressing pack, the same model as in the bag (#784); it lies on its own base
+			mesh.mesh = SackItems.mesh_of(item_id)
+			mat = SackItems.material()
+			half_h = 0.0
 		"rock":  # a lump of rubble (the throwing stone, #323)
 			var sp := SphereMesh.new()
 			sp.radius = 0.09

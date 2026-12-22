@@ -16,6 +16,10 @@
       "shape": "roll",
       "skin": "#b5b1a0"
     },
+    "dressing": {
+      "shape": "pack",
+      "skin": "#6a7466"
+    },
     "extension_cord": {
       "shape": "coil",
       "skin": "#d9792b",
@@ -125,6 +129,10 @@
       1
     ],
     "bandage": [
+      1,
+      1
+    ],
+    "dressing": [
       1,
       1
     ],
