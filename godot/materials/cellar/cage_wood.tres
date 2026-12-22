@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/cellar/cage_wood.png" id="1_tex"]
+
+; All the wood of the storage cages and the den door (#659), one picture (tools/bake_cellar_cages.py).
+; Vertex colour darkens board edges and backs (tools/cage_wood.gd).
+[resource]
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_tex")
+metallic_specular = 0.2
+roughness = 0.9
+texture_filter = 2
+texture_repeat = false

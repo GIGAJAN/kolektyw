@@ -14,6 +14,7 @@ const OUT_JSON := "res://places/cellar/cellar.place.json"
 const OUT_LOOK := "res://places/cellar/cellar_look.scn"
 const MAT_DIR := "res://materials/layers/%s.tres"
 const PaletteScript := preload("res://scripts/palette.gd")
+const CageWood := preload("res://tools/cage_wood.gd")
 
 var _root: Node3D
 var _mats: Dictionary = {}
@@ -46,6 +47,12 @@ func _build() -> int:
 			_add(mi, String(s["id"]))
 	for p in lay.get("pipes", []):
 		_add_pipe(p as Dictionary)
+	var wood := lay.get("cage_wood", {}) as Dictionary
+	for p in wood.get("panels", []):  # look only: the colliders stay the plain boxes in "solids"
+		var panel := MeshInstance3D.new()
+		panel.mesh = CageWood.new().build(p as Dictionary, wood)
+		panel.material_override = _mat(String(wood["mat"]))
+		_add(panel, String(p["id"]))
 	var lights: Array = []
 	for l in lay["lights"]:
 		var d := (l as Dictionary).duplicate()
