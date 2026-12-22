@@ -1,0 +1,43 @@
+{
+  "_comment": "Hand-written (#683): how the cellar shows that the neighbours are getting suspicious, and the search protocol after a raid. Read by scripts/heat_signs.gd and raid_protocol.gd. The thresholds are NOT here: heat_logic.gd mood() gives the level 0..3 (from Heat 25, 50 and 75). Metres, seconds, degrees. 'levels' = what is seen at each level. walk: who comes to a window, every how many seconds, after how long the first time, how long they take to come and to stay (windows in turn). beam: the torch from outside. watcher: somebody crouches at this window and stays; the beam is then his. stands: this one stands at that window all the time. blue: a car's lamp outside, in bursts. tug: somebody tries the yard door, in jerks.",
+  "HEAT_SIGNS": {
+    "window": {"normal": 0.045, "texels": [160, 72]},
+    "levels": [
+      {"notes": [], "slip": false, "chalk": false},
+      {"notes": ["smell"], "slip": true, "chalk": false,
+        "walk": {"who": "slippers", "every": 13.0, "first": 1.0, "come": 1.6, "stay": 5.5}},
+      {"notes": ["smell"], "slip": true, "chalk": true,
+        "walk": {"who": "boots", "every": 10.0, "first": 0.5, "come": 1.3, "stay": 5.5, "beam": true}},
+      {"notes": ["smell", "see"], "slip": true, "chalk": true, "watcher": 0, "stands": 1,
+        "blue": {"every": 9.0, "first": 0.5, "lasts": 6.0, "turn": 1.15},
+        "tug": {"every": 8.0, "first": 2.0, "jerks": [0.0, 0.35, 0.95], "each": 0.22}}
+    ],
+    "beam": {"energy": 9.0, "range": 9.0, "angle": 17.0, "attenuation": 0.5, "inside": 0.13, "sweepYaw": 30.0, "sweepPitch": [-27.0, -9.0], "sweepSeconds": 3.4, "stayYaw": -5.0, "stayPitch": -24.0, "tremor": 1.2},
+    "blue": {"energy": 5.0, "range": 9.0, "angle": 52.0, "attenuation": 0.6},
+    "torchAt": {"boots": [0.70, 0.40], "watcher": [0.735, 0.62]},
+    "slip": {"window": 0, "at": [0.30, -0.085], "size": [0.17, 0.125], "tilt": -13.0},
+    "door": {"chalk": {"at": [0.03, 0.22], "size": [0.5, 0.42]}, "gap": 0.012, "width": 0.86, "height": 1.95, "below": -0.98, "spill": 0.34},
+    "notes": {
+      "smell": {"at": [-0.42, 0.16], "yaw": 78.0, "size": [0.23, 0.165], "say": "„Czym tu śmierdzi?”"},
+      "see": {"at": [-0.30, -0.20], "yaw": 112.0, "size": [0.21, 0.165], "say": "„Widzę wszystko.”"}
+    },
+    "say": ["", "Sąsiadka pyta, czym tu tak śmierdzi.", "Dozorca węszy pod drzwiami.", "Ktoś dzwoni na milicję!"],
+    "sayCalm": "Sąsiedzi się uspokoili.",
+    "saySeconds": 4.5,
+    "caption": {"pixelEvery": 500, "bottom": 0.05}
+  },
+  "RAID_PROTOCOL": {
+    "_comment": "The form thrown on the floor inside the den door. spot: metres from the raid's door_pos (x, z), on whatever is under it. leave: seconds the militiamen take to walk out before you bend down to read.",
+    "spot": [-1.55, -0.02],
+    "yaw": -81.0,
+    "size": [0.3, 0.207],
+    "throw": {"seconds": 0.6, "from": [-2.2, 1.25, -0.25], "arc": 0.25, "spin": 200.0},
+    "leave": 2.3,
+    "walk": 0.8,
+    "pose": {"above": 0.3, "back": 0.045, "low": 0.02, "fov": 50.0, "roll": 3.0},
+    "torch": {"offset": [0.1, 0.05, 0.06], "energy": 0.8, "range": 3.0, "angle": 34.0, "attenuation": 0.4, "sway": 0.003},
+    "caption": {"pixelEvery": 500, "bottom": 0.015},
+    "rowsPerSheet": 8,
+    "tidyMinutes": 60
+  }
+}

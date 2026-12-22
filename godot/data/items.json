@@ -5,6 +5,11 @@
       "kind": "tool",
       "weightKg": 0.3
     },
+    "sausage": {
+      "name": "Kiełbasa",
+      "kind": "tool",
+      "weightKg": 0.4
+    },
     "extension_cord": {
       "name": "Przedłużacz",
       "kind": "cable",

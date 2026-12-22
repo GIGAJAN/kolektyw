@@ -57,13 +57,13 @@ float above_floor(float y) {
 }
 
 // How badly the plaster (x) and the paint (y) hold at a spot; above 0 = gone.
-vec2 gone(vec2 w) {
+vec2 gone(vec2 w, float bare_room) {
 	float up = above_floor(w.y);
 	float luck = stains(w * vec2(1.0, 0.6) + 71.0, 13.0);                   // whole stretches of wall held better than others
 	float low = smoothstep(1.4, 0.0, up);
 	float a = peeling(w + 3.1) + (luck - 0.5) * 0.7 + low * 0.10;
 	float b = peeling(w * 1.9 + 17.0) + (stains(w + 29.0, 10.0) - 0.5) * 0.7 + low * 0.16 + smoothstep(0.25, 0.0, abs(edge_h - up)) * 0.06;
-	return vec2(a - (1.0 - fallen * 0.9) + 0.10, b - (1.0 - peel) + 0.02);
+	return vec2(a - (1.0 - (fallen + bare_room) * 0.9) + 0.10, b - (1.0 - peel - bare_room) + 0.02);
 }
 
 void fragment() {
@@ -73,6 +73,12 @@ void fragment() {
 	vec2 px = p * PPM;
 	vec2 dx = dFdx(px);
 	vec2 dy = dFdy(px);
+	vec4 room = vec4(0.0);
+	if (rooms > 0) {                                        // every wall of every room is another piece of the wear
+		int r = room_at(at.x + n.x * 0.06);
+		room = room_wear[r];
+		px.x += floor((float(r) * 37.3 + (n.x + n.z < 0.0 ? 17.9 : 0.0)) * PPM);
+	}
 	float size = max(length(dx), length(dy));
 	float cell = exp2(clamp(floor(log2(max(size, 0.001)) + 0.6), 0.0, 4.0));                       // hard pixels, about as big as the picture's
 	float calm = 1.0 + far_calm * smoothstep(far_from, far_from * 1.35, size);
@@ -93,15 +99,16 @@ void fragment() {
 	float soot = smoothstep(soot_from, 1.05, share + (s1 - 0.5) * 0.75 + (run - 0.5) * 0.25) * 2.2;
 	soot = max(soot, smoothstep(0.58, 0.80, s2) * 1.3);                                             // old smoke stains anywhere
 	soot = max(soot, smoothstep(0.64, 0.78, run) * 1.5 * streaks * smoothstep(1.0, 2.6, up));       // water that ran down from the roof
-	float wet = smoothstep(0.0, 1.0, 1.0 - up / damp_h + (s1 - 0.5) * 1.5);
+	soot = max(soot + room.z, 0.0);
+	float wet = smoothstep(0.0, 1.0, 1.0 - up / (damp_h * (1.0 + room.y)) + (s1 - 0.5) * 1.5);
 
 	soot *= 1.0 - upkeep;
 	wet *= 1.0 - upkeep;
 
 	// ---- plaster gone: brick or concrete, with a dark edge above and a lit one below, as thick plaster has
 	float one = cell / PPM;
-	vec2 bare = gone(w);
-	vec2 above = gone(w + vec2(0.0, one * 1.5));
+	vec2 bare = gone(w, room.w);
+	vec2 above = gone(w + vec2(0.0, one * 1.5), room.w);
 	float rough = 0.92;
 	vec3 c;
 	if (bare.x > 0.0 && !lies) {
@@ -120,11 +127,11 @@ void fragment() {
 			float rubbed = smoothstep(0.50, 0.75, s2) * exp(-pow((up - 1.1) / 0.3, 2.0));                 // hands and shoulders
 			float low = smoothstep(0.15, 1.0, 1.0 - up / 0.75 + (s1 - 0.5) * 1.5);                         // splashed from the floor
 			float drip = smoothstep(0.60, 0.72, run) * smoothstep(0.0, 1.0, 1.2 - (edge - up) / (0.4 + s1)) * 1.1;
-			float grime = max(max(rubbed * 1.2, low * 2.2), max(drip, (s2 - 0.42) * 2.6));
+			float grime = max(max(rubbed * 1.2, low * (2.2 + room.x)), max(drip, (s2 - 0.42) * 2.6));
 			grime *= 1.0 - upkeep;
 			int k = int(clamp(floor(grime + 0.35 - upkeep * 0.30 + g + 0.5), 0.0, 2.0));
 			if (line) k = 2;
-			else if (cell < 3.0 && gone(w - vec2(0.0, one * 1.5)).y > 0.0) k = max(k - 1, 0);                // the curled edge catches the light
+			else if (cell < 3.0 && gone(w - vec2(0.0, one * 1.5), room.w).y > 0.0) k = max(k - 1, 0);                // the curled edge catches the light
 			vec2 j = fract(vec2(w.x, up) / max(tile_m, 0.01)) * tile_m;
 			if (tile_m > 0.0 && !line && min(j.x, j.y) < one && cell < 5.0) k = upkeep > 0.5 ? 1 : 2;                        // joints between the tiles
 			c = pic_paint(k, uv, ux, uy);

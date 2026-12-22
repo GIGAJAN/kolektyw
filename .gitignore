@@ -3,6 +3,4 @@ godot/.godot/
 godot/build/
 # Local worker run log written by .claude/hooks/report_gate.py (#656)
 .claude/logs/
-
-# Python cache of the hooks
 __pycache__/

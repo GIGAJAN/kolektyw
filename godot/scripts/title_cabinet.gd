@@ -1,10 +1,13 @@
 # The fuse cabinet of the title stairwell and what is inside it (#671): the settings as 1990s block electrics. A voltmeter's
 # needle (volume), the slider of a wire-wound rheostat (mouse), two knife switches (up = on), a push-button post (keys),
-# a box of tablets against the swaying (comfort), a cardboard tag on the door (back).
+# a box of tablets against the swaying (comfort), a cardboard tag on the door (back). The list of keys is glued inside its door
+# (title_cabinet_keys.gd), the comfort switches are in a second box under it (title_cabinet_comfort.gd, #672).
 # Only the things and where they are; camera, picking and values: world_screen.gd. Pictures: title_cabinet_art.gd.
 # Local space: the middle of the cabinet's back is 0, x right, y up, z out of the wall.
-extends Node3D
+extends "res://scripts/title_cabinet_part.gd"
 
+const Comfort := preload("res://scripts/title_cabinet_comfort.gd")
+const Keys := preload("res://scripts/title_cabinet_keys.gd")
 const Art := preload("res://scripts/title_cabinet_art.gd")
 const VOLT := Vector3(-0.135, 0.238, 0.075)      # middle of the voltmeter's face
 const COIL := Vector3(0.0, -0.03, 0.05)          # middle of the rheostat's tube
@@ -16,18 +19,20 @@ const PLATES := {  # middles of the labels
 	"volume": Vector3(-0.137, 0.098, 0.036), "keys": Vector3(0.099, 0.213, 0.036), "comfort": Vector3(0.1, 0.088, 0.036),
 	"mouse": Vector3(-0.1, 0.03, 0.03), "invertY": Vector3(-0.142, -0.301, 0.03), "retro": Vector3(0.134, -0.301, 0.03),
 }
+const LATCH := -0.49   # on the free edge of the door
 const AJAR := 48.0
 const OPEN := 92.0
 
-var _set: Node3D       # title_stairwell_set.gd lends its building blocks
+var comfort: Node3D    # the box below
+var sheet: Node3D      # the list of keys, inside the door
+
 var _door: Node3D
 var _tag: Node3D
 var _needle: Node3D
 var _slide: Node3D
 var _blades := {}
 var _lamps := {}
-var _want := {}        # id -> what a control should show, 0..1
-var _shown := {}
+var _string: Node3D    # holds the tag beside the door while you read the list of keys
 
 func build(from: Node3D) -> void:
 	_set = from
@@ -44,29 +49,22 @@ func build(from: Node3D) -> void:
 	_pills()
 	_fuses()
 	for id: String in PLATES:
-		_plate(id, PLATES[id], self, {"volume": 0.8, "keys": -1.2, "comfort": 1.6, "mouse": -0.9, "invertY": 1.3, "retro": -1.0}[id])
+		_plate("cab_labels", Art.LABELS[id], Art.LABEL_SHEET, PLATES[id], self, {"volume": 0.8, "keys": -1.2, "comfort": 1.6, "mouse": -0.9, "invertY": 1.3, "retro": -1.0}[id])
 	_set._quad("cab_web", Vector3(-0.243, 0.343, 0.1), Vector3(0.15, 0, -0.03), Vector3(0, -0.13, -0.03), self).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_make_door()
+	comfort = Comfort.new()
+	comfort.position = Vector3(0.0, -0.615, 0.0)
+	add_child(comfort)
+	comfort.build(_set)
 	open(0.0)
 
-# How far you have walked up to it, 0..1: the door goes from ajar to fully open.
-func open(k: float) -> void:
-	_door.rotation_degrees = Vector3(0, lerpf(AJAR, OPEN, smoothstep(0.0, 1.0, k)), -1.6 + k)
-	_tag.rotation_degrees = Vector3(0, -_door.rotation_degrees.y + 4.0, 5.0)  # hangs free, so it keeps its face to you
+# How far you have walked up to it, 0..1: the door goes from ajar to fully open. `reading` 0..1: you turned to the list of keys.
+func open(k: float, reading := 0.0) -> void:
+	_door.rotation_degrees = Vector3(0, lerpf(AJAR, OPEN, smoothstep(0.0, 1.0, k)), lerpf(-1.6 + k, 0.0, reading))
+	_tag.position.x = lerpf(LATCH, LATCH - 0.075, reading)
+	_tag.rotation_degrees = Vector3(0, -_door.rotation_degrees.y + lerpf(4.0, -86.0, reading), 5.0)  # hangs free, so it keeps its face to you
 	_tag.visible = k > 0.0
-
-# What a control shows: 0..1 along its scale, or 0 / 1 for a switch. It moves there by itself.
-func show_value(id: String, t: float, now := false) -> void:
-	_want[id] = t
-	if now or not _shown.has(id):
-		_shown[id] = t
-		_pose(id)
-
-func _process(delta: float) -> void:
-	for id: String in _want:
-		if _shown[id] != _want[id]:
-			_shown[id] = move_toward(lerpf(_shown[id], _want[id], 1.0 - exp(-22.0 * delta)), _want[id], delta * 0.2)
-			_pose(id)
+	_string.visible = reading > 0.0
 
 func _pose(id: String) -> void:
 	var t: float = _shown[id]
@@ -89,7 +87,7 @@ func controls() -> Array:
 	var ajar := _door.rotation_degrees.y
 	open(1.0)  # the tag's place is where it hangs once you stand here
 	var tag := _tag.to_global(Vector3(-0.018, -0.054, 0.002))
-	open(inverse_lerp(AJAR, OPEN, ajar))
+	open(inverse_lerp(AJAR, OPEN, ajar))  # the next frame opens it smoothly again
 	var list := [
 		{"id": "volume", "kind": "dial", "at": VOLT + Vector3(0, -0.04, 0), "half": Vector2(0.095, 0.13), "track": dial, "grab": 0.085},
 		{"id": "keys", "kind": "button", "at": POST + Vector3(0, -0.035, 0.045), "half": Vector2(0.125, 0.075)},
@@ -100,33 +98,25 @@ func controls() -> Array:
 		{"id": "retro", "kind": "toggle", "at": SWITCH["retro"] + Vector3(0, -0.04, 0.05), "half": Vector2(0.08, 0.11)},
 		{"id": "back", "kind": "button", "at": to_local(tag), "half": Vector2(0.04, 0.05)},
 	]
-	for c: Dictionary in list:
-		c["at"] = _out(c["at"])
-		c["half"] = (c["half"] as Vector2) * s
-		var id: String = c["id"]
-		var size := (Art.LABELS[id] as Rect2).size * s
-		c["plate"] = {"at": _out(PLATES[id]) if id != "back" else tag, "half": size * 0.5 - Vector2(0.007, 0.001) * s}
-	return list
+	return _finish_list(list, PLATES, Art.LABELS, {"back": tag})
 
-func _out(p: Vector3) -> Vector3:
-	return global_transform * p
+# The list of keys and the tag as they are while you read them (the tag hangs in the air beside the door).
+func keys_page(lines: Array, title: String, reset: String) -> Dictionary:
+	var pose := [_door.transform, _tag.transform]
+	open(1.0, 1.0)
+	var page: Dictionary = sheet.written(lines, title, reset)
+	var at := _tag.to_global(Vector3(-0.018, -0.054, 0.002))
+	_door.transform = pose[0]
+	_tag.transform = pose[1]
+	var size := (Art.LABELS["back"] as Rect2).size * global_basis.get_scale().x
+	page["controls"].append({"id": "back", "kind": "button", "at": at, "half": Vector2(0.04, 0.05), "plate": {"at": at, "half": size * 0.5 - Vector2(0.007, 0.001)}})
+	return page
 
 func _pivot() -> Vector3:
 	var p: Vector2 = Art.DIAL["pivot"]
 	return VOLT + Vector3(p.x - 0.09, 0.09 - p.y, 0.004)
 
 # ---- the things ----
-
-func _part(sheet: Vector2, r: Rect2) -> Rect2:  # a place on a picture given in metres -> uv
-	return Rect2(r.position / sheet, r.size / sheet)
-
-func _plate(id: String, at: Vector3, parent: Node3D, roll: float) -> void:
-	var r: Rect2 = Art.LABELS[id]
-	var n := Node3D.new()
-	n.position = at
-	n.rotation_degrees.z = roll
-	parent.add_child(n)
-	_set._quad("cab_labels", Vector3(-r.size.x * 0.5, r.size.y * 0.5, 0), Vector3(r.size.x, 0, 0), Vector3(0, -r.size.y, 0), n, _part(Art.LABEL_SHEET, r))
 
 func _volume() -> void:
 	_set._box("cab_volt", VOLT - Vector3(0, 0, 0.028), Vector3(0.18, 0.18, 0.056), self)
@@ -218,10 +208,18 @@ func _make_door() -> void:
 	add_child(_door)
 	_set._box("cab_door", Vector3(-0.25, 0.0, 0.0), Vector3(0.5, 0.7, 0.014), _door)
 	_set._quad("cab_door_in", Vector3(0.0, 0.35, -0.0085), Vector3(-0.5, 0, 0), Vector3(0, -0.7, 0), _door)
-	_set._box("steel", Vector3(-0.462, -0.045, -0.018), Vector3(0.012, 0.05, 0.02), _door)  # the latch
+	sheet = Keys.new()
+	sheet.position = Vector3(0.0, 0.0, -0.0105)
+	sheet.rotation_degrees.y = 180.0  # its own x runs right as you read it
+	_door.add_child(sheet)
+	sheet.build(_set)
+	_set._box("steel", Vector3(LATCH, -0.045, -0.018), Vector3(0.012, 0.05, 0.02), _door)  # the latch
 	_tag = Node3D.new()  # a cardboard tag on a string, tied to the latch
-	_tag.position = Vector3(-0.462, -0.03, -0.034)
+	_tag.position = Vector3(LATCH, -0.03, -0.034)
 	_door.add_child(_tag)
+	_string = Node3D.new()
+	_door.add_child(_string)
+	_set._bar("tag", Vector3(LATCH, -0.028, -0.03), Vector3(LATCH - 0.075, -0.03, -0.034), 0.0025, 0.0025, _string)
 	var r: Rect2 = Art.LABELS["back"]
 	_set._bar("tag", Vector3(0.004, 0.0, 0), Vector3(-0.018, -0.02, 0), 0.0025, 0.0025, _tag)
 	_set._quad("cab_labels", Vector3(-0.058, -0.0125, 0.002), Vector3(r.size.x, 0, 0), Vector3(0, -r.size.y, 0), _tag, _part(Art.LABEL_SHEET, r))

@@ -1,0 +1,177 @@
+# The foreman's gallery of depot 6 wears photo surfaces (#608, #648): deck, rails, posts, stairs, crane ladder and the glass booth.
+# While a part is built, a Pen stands in for the zone's merge buffer: the builders call zone.box() as before (so sizes and colliders
+# stay as they are), the Pen catches the boxes whose colour is "layer:gallery_<kind>" and makes ONE mesh of them. Every face knows its
+# own size and where on it a point lies, so shaders/gallery_photo.gdshader can wear edges, feet and handrail tops.
+#   var g := Depot6GalleryPhoto.begin(zone)  ...build...  g.end("Name")
+# Numbers: data/gallery_photo.json. Pictures: tools/bake_photo_gallery.py.
+class_name Depot6GalleryPhoto
+extends RefCounted
+
+const GameData := preload("res://scripts/game_data.gd")
+const SHADER := preload("res://shaders/gallery_photo.gdshader")
+const GLASS := preload("res://shaders/gallery_glass_photo.gdshader")
+const TEX := "res://textures/photo/"
+const PREFIX := "layer:gallery_"
+const PIC := 256  # px of one picture, four in each file
+
+static var _mat: ShaderMaterial
+static var _glass: ShaderMaterial
+
+# Catches the gallery's boxes, passes everything else on to the zone's own buffer.
+class Pen extends Depot6Merge:
+	var under: Depot6Merge
+	var kinds: Array
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var kind := PackedVector2Array()   # UV: what it is, a seed 0..1 per box
+	var face := PackedFloat32Array()   # CUSTOM0: u, v on the face and its width, height (m); v counts up from the lower edge
+
+	func box(x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, colour: String) -> void:
+		if not colour.begins_with(PREFIX):
+			under.box(x0, x1, y0, y1, z0, z1, colour)
+			return
+		var k := kinds.find(colour.trim_prefix(PREFIX))
+		if k < 0:
+			push_error("Depot6GalleryPhoto: no kind '%s'" % colour)
+			k = 0
+		add(Vector3(x0, y0, z0), Vector3(x1, y1, z1), k)
+
+	func prism(pts: PackedVector2Array, y0: float, y1: float, colour: String) -> void:
+		under.prism(pts, y0, y1, colour)
+
+	func tri(p: Vector3, q: Vector3, r: Vector3, nrm: Vector3, colour: String) -> void:
+		under.tri(p, q, r, nrm, colour)
+
+	# The six faces of a box (like Depot6Merge: no bottom when it stands on the ground).
+	func add(lo: Vector3, hi: Vector3, k: int) -> void:
+		var s := hi - lo
+		var at := Vector2(float(k), fposmod(sin(lo.x * 12.9898 + lo.y * 37.719 + lo.z * 78.233) * 43758.5453, 1.0))
+		_face(lo, Vector3(s.x, 0, 0), Vector3(0, s.y, 0), Vector3.FORWARD, at)
+		_face(Vector3(lo.x, lo.y, hi.z), Vector3(s.x, 0, 0), Vector3(0, s.y, 0), Vector3.BACK, at)
+		_face(lo, Vector3(0, 0, s.z), Vector3(0, s.y, 0), Vector3.LEFT, at)
+		_face(Vector3(hi.x, lo.y, lo.z), Vector3(0, 0, s.z), Vector3(0, s.y, 0), Vector3.RIGHT, at)
+		_face(Vector3(lo.x, hi.y, lo.z), Vector3(s.x, 0, 0), Vector3(0, 0, s.z), Vector3.UP, at)
+		if lo.y > 0.001:
+			_face(lo, Vector3(s.x, 0, 0), Vector3(0, 0, s.z), Vector3.DOWN, at)
+
+	func _face(o: Vector3, a: Vector3, b: Vector3, nrm: Vector3, at: Vector2) -> void:
+		var c: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]
+		if a.cross(b).dot(nrm) > 0.0:  # Godot: the front is clockwise
+			c.reverse()
+		var w := a.length()
+		var h := b.length()
+		for t in c:
+			v.append(o + a * t.x + b * t.y)
+			n.append(nrm)
+			kind.append(at)
+			face.append_array([t.x * w, t.y * h, w, h])
+
+	func mesh(centre: Vector3) -> ArrayMesh:
+		var moved := v.duplicate()
+		for i in moved.size():
+			moved[i] -= centre
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = moved
+		arr[Mesh.ARRAY_NORMAL] = n
+		arr[Mesh.ARRAY_TEX_UV] = kind
+		arr[Mesh.ARRAY_CUSTOM0] = face
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		m.surface_set_material(0, Depot6GalleryPhoto.look_material())
+		return m
+
+var _zone: Depot6Zone
+var _pen: Pen
+
+static func cfg() -> Dictionary:
+	return GameData.load_data("gallery_photo")
+
+# The material of one part ("deck", "rail"...) in a look; "" or an unknown look = `plain`, as every other walkway.
+static func part(look: String, what: String, plain: String) -> String:
+	return String((cfg()["looks"] as Dictionary).get(look, {}).get(what, plain)) if look != "" else plain
+
+static func begin(zone: Depot6Zone) -> Depot6GalleryPhoto:
+	var g := Depot6GalleryPhoto.new()
+	g._zone = zone
+	g._pen = _new_pen()
+	g._pen.under = zone.merge
+	zone.merge = g._pen
+	return g
+
+func end(mesh_name: String) -> void:
+	_zone.merge = _pen.under
+	if _pen.v.is_empty():
+		return
+	var lo := _pen.v[0]
+	var hi := _pen.v[0]
+	for p in _pen.v:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var centre := (lo + hi) * 0.5
+	_zone.custom_meshes.append({"mesh": _pen.mesh(centre), "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": _pen.v.size() / 3, "name": mesh_name})
+
+# A ladder (scripts/ladder.gd) is built from boxes of 24 corners each: the same boxes again, with the gallery's material.
+static func ladder(l: Node3D) -> void:
+	var mi := l.get_node("Rails") as MeshInstance3D
+	var pen := _new_pen()
+	var pts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for i in range(0, pts.size(), 24):
+		var lo := pts[i]
+		var hi := pts[i]
+		for j in 24:
+			lo = lo.min(pts[i + j])
+			hi = hi.max(pts[i + j])
+		pen.add(lo, hi, pen.kinds.find("ladder"))
+	mi.mesh = pen.mesh(Vector3.ZERO)
+	mi.material_override = null
+
+static func _new_pen() -> Pen:
+	var p := Pen.new()
+	p.kinds = cfg()["kinds"]
+	return p
+
+static func _stack() -> Texture2DArray:
+	var imgs: Array[Image] = []
+	for f: String in cfg()["pictures"]:
+		var img := (load(TEX + f + ".png") as Texture2D).get_image()
+		img.clear_mipmaps()
+		for i in 4:
+			var one := img.get_region(Rect2i((i % 2) * PIC, i / 2 * PIC, PIC, PIC))
+			one.convert(Image.FORMAT_RGB8)
+			one.generate_mipmaps()
+			imgs.append(one)
+	var stack := Texture2DArray.new()
+	stack.create_from_images(imgs)
+	return stack
+
+static func look_material() -> ShaderMaterial:
+	if _mat == null:
+		var c := cfg()
+		_mat = ShaderMaterial.new()
+		_mat.shader = SHADER
+		_mat.set_shader_parameter("pics", _stack())
+		_mat.set_shader_parameter("paint", (c["paint"] as Array).map(func(f: String) -> Texture2D: return load(TEX + f + ".png")))
+		_mat.set_shader_parameter("masks", load(TEX + "wall_masks.png"))
+		_mat.set_shader_parameter("hall_masks", load(TEX + "hall_masks.png"))
+		for k: String in c["wear"]:
+			_mat.set_shader_parameter(k, float(c["wear"][k]))
+		var d: Dictionary = GameData.load_data("depot6/interiors")["halls"]["halaLok"]["booth"]
+		_mat.set_shader_parameter("booth", Vector4(float(d["x0"]), float(d["z0"]), float(d["x1"]), float(d["z1"])))
+		_mat.set_shader_parameter("floor_y", float(d["floor"]))
+		_mat.set_shader_parameter("door", Vector2(float(d["doorC"]), float(d["doorW"]) * 0.5))
+	return _mat
+
+# Dirty panes: one file's worth of grime over glass you can still see through.
+static func glass_material() -> ShaderMaterial:
+	if _glass == null:
+		var c: Dictionary = cfg()["glass"]
+		_glass = ShaderMaterial.new()
+		_glass.shader = GLASS
+		_glass.set_shader_parameter("grime", load(TEX + "hall_paint_dirty.png"))
+		_glass.set_shader_parameter("masks", load(TEX + "wall_masks.png"))
+		for k: String in c:
+			_glass.set_shader_parameter(k, float(c[k]))
+		var d: Dictionary = GameData.load_data("depot6/interiors")["halls"]["halaLok"]["booth"]
+		_glass.set_shader_parameter("pane", Vector4(float(d["x0"]), float(d["floor"]) + float(d["sillH"]), (float(d["x1"]) - float(d["x0"])) / roundf((float(d["x1"]) - float(d["x0"])) / float(d["mullionEvery"])), float(d["floor"]) + float(d["glassTop"])))
+	return _glass

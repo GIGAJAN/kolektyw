@@ -1,9 +1,18 @@
 # Screenshots of the menus (needs a real window, NOT --headless):
-#   godot --path godot -s res://tools/menu_shot.gd -- <title|title_settings|pause|settings|comfort|credits|confirm|friends> <out.png> [focus=<id>] [state=saved|new|guest]
-#   settings (from the pause) / title_settings: focus=<volume|mouse|invertY|retro|keys|comfort|back>, values to show: volume=0.3 retro=0 ..., walk=<0..1>, frames=<n>
+#   godot --path godot -s res://tools/menu_shot.gd -- <title|title_settings|title_comfort|title_keys|pause|settings|comfort|keys|credits|confirm|friends> <out.png> [focus=<id>] [state=saved|new|guest]
+#   settings, comfort, keys (from the pause) and title_...: focus=<volume|...|headBob|...|move_forward|...|reset|back>, values to show: volume=0.3 retro=0 fov=90 ...,
+#     walk=<0..1> (from the stairs to the cabinet), turn=<0..1> (from the cabinet to its other part), frames=<n>
+#   credits (the notice board) and confirm (the key asks), both walked up to from the title: focus=<people|poster|note|strip|office|back>
+#     or <hangBack|confirmYes>, walk=<0..1>, open=<seconds since the key went to the padlock>
+#   friends (the mailboxes, with a made-up network, tools/fake_net.gd): room=<idle|typing|joining|failed|full|hostGone|badAddress|host|hostWait|hostRadmin|hostFail|copied|guest>,
+#     friends=<0..2>, focus=<name|host|addr|join|copy|leave|start|back>, type=<text>, walk=<0..1>
+#   keys: wait=<action> (its line waits for a key), press=<key name> (that key is pressed then), stamp=1 (back to the defaults)
 # title: focus=<newGame|continue|friends|settings|credits|quit> puts the torch on that thing; state fakes what the title shows
 # (without touching the save file). Prints the draw calls of the title picture.
 extends SceneTree
+
+const FakeNet := preload("res://tools/fake_net.gd")
+const NetLobby := preload("res://scripts/net_lobby.gd")
 
 var _frames := 0
 var _kind := ""
@@ -20,33 +29,85 @@ func _initialize() -> void:
 func _process(_d: float) -> bool:
 	_frames += 1
 	var menu := root.get_node("Menu")
-	if _frames == 30 and not _kind.begins_with("title") and _kind != "friends":
+	if _frames == 30 and not _kind.begins_with("title") and not _kind in ["friends", "credits", "confirm"]:
 		menu.call("open_pause")
 		if _kind == "settings":
 			menu.call("_settings_screen")
-		elif _kind == "comfort":  # its old sheet over the cabinet (until #672)
-			menu.call("_settings_screen")
+		elif _kind == "comfort":
 			menu.call("_comfort_screen")
-		elif _kind == "confirm":
-			menu.call("_confirm_new")
-		elif _kind == "credits":
-			menu.call("_credits_screen")
+		elif _kind == "keys":
+			menu.call("_keys_screen")
 	if _frames == 30 and _kind == "friends":
 		menu.call("open_title")
 	if _frames == 32 and _kind == "friends":
+		var net := FakeNet.new()
+		menu.set("_lobby", NetLobby.new(menu, net))
 		menu.call("_friends_screen")
+		var s: Control = menu.get("_stair")
+		s.active = false
+		net.pretend(_opt.get("room", "idle"), int(_opt.get("friends", 2)))
+		s.screen._finish(1.0)
+		s.screen._walk_to(_opt.get("focus", s.screen.controls[0]["id"]))
+		for l: String in _opt.get("type", ""):
+			var e := InputEventKey.new()
+			e.unicode = l.unicode_at(0)
+			e.pressed = true
+			s.screen.key(e)
+		if _opt.get("room", "") == "failed":
+			net.last_address = _opt.get("type", "")
+			net.pretend("failed")
+		if _opt.has("walk"):
+			s.screen.k = float(_opt["walk"])
+			s.screen.place()
+	if _frames == 32 and _kind in ["credits", "confirm"]:
+		menu.call("_credits_screen" if _kind == "credits" else "_confirm_new")
+	if _frames == 34 and _kind in ["credits", "confirm"]:
+		var s: Control = menu.get("_stair")
+		s.active = false
+		s.screen._finish(1.0)
+		s.screen._walk_to(_opt.get("focus", "people" if _kind == "credits" else "hangBack"))
+		if _opt.has("walk"):
+			s.screen.k = float(_opt["walk"])
+			s.screen._dir = 0
+			s.screen.place()
+		if _opt.has("open"):  # as it is that long after "yes"
+			s.get("_set").key.show_at(1.0, 9.0)
+			s.screen.activate("confirmYes")
+			s.get("_set").key.opening = float(_opt["open"])
+	if _opt.has("open") and _frames > 34:
+		menu.get("_stair").get("_set").key.opening = float(_opt["open"])
 	if _frames == 32 and _kind == "title_settings":
 		menu.call("_settings_screen")
-	if _frames == 34 and _kind in ["settings", "title_settings"]:
+	if _frames == 32 and _kind in ["title_comfort", "title_keys"]:
+		menu.call("_settings_screen")
+		menu.get("_stair").screen._finish(1.0)
+		menu.call("_comfort_screen" if _kind == "title_comfort" else "_keys_screen")
+	if _frames == 34 and _kind.trim_prefix("title_") in ["settings", "comfort", "keys"]:
 		var s: Control = menu.get("_stair")
 		s.active = false  # the real mouse must not steer the torch in a picture
-		s.screen.enter(s.screen._there, s.screen.controls, _opt.get("focus", ""), true)
+		s.screen._finish(1.0)
+		s.screen.focus(_opt.get("focus", _opt.get("wait", "")))
 		for id: String in _opt:  # e.g. volume=0.3 retro=0: shown, never written to the settings file
-			if id in ["volume", "mouse", "invertY", "retro"]:
+			var c: Dictionary = s.screen.control(id)
+			if c.has("get"):
 				var v: float = float(_opt[id])
-				menu.get("_settings")[id] = v if id in ["volume", "mouse"] else v > 0.5
+				menu.get("_settings")[id] = v if c["kind"] == "dial" else v > 0.5
 				menu.call("_apply_settings")
 				s.call("_on_value", id)
+		if _kind.ends_with("keys"):
+			menu.get("_keys")._on_change = func() -> void: pass  # nor the keys
+			if _opt.has("wait"):
+				s.screen.activate(_opt["wait"])
+			if _opt.has("press"):
+				var e := InputEventKey.new()
+				e.physical_keycode = OS.find_keycode_from_string(_opt["press"])
+				e.pressed = true
+				s.screen.key(e)
+			if _opt.has("stamp"):
+				s.screen.activate("reset")
+		if _opt.has("turn"):
+			s.screen.turn = float(_opt["turn"])
+			s.screen.place()
 		if _opt.has("walk"):  # halfway there: 0 = the stairwell, 1 = in front of the cabinet
 			s.screen.k = float(_opt["walk"])
 			s.screen.place()

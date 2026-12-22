@@ -1,0 +1,23 @@
+{
+  "GARAGE_YARD": {
+    "camera": {"pos": [-0.3, 1.75, 9.4], "pitch": -5.0, "yaw": 0.0, "fov": 47.0, "sway": 0.03, "far": 45.0},
+    "ambient": 0.05,
+    "lamp": {"pos": [0.0, 3.05, 2.6], "aim": [0.0, 0.0, 1.9], "energy": 9.0, "range": 11.0, "angle": 74.0, "attenuation": 0.9, "swing": 0.03, "flicker": 0.08},
+    "sky": {"energy": 0.28, "dir": [-52.0, 28.0]},
+    "torch": {"offset": [0.25, -0.15, 0.0], "energy": 2.5, "focusEnergy": 4.5, "range": 18.0, "angle": 12.0, "attenuation": 0.4, "ease": 9.0, "magnet": 0.5, "mouseDepth": 7.5, "rest": [0.3, 1.6, 0.0]},
+    "headlamps": {"energy": 2.2, "range": 5.0, "angle": 34.0, "down": 16.0},
+    "caption": {"pixelEvery": 500, "bottom": 0.015},
+    "pickRadius": 0.12,
+    "nav": {"sideways": 2.2},
+    "garage": {"half": 1.3, "top": 2.2, "depth": 5.4},
+    "shut": [-7.2, 7.2],
+    "spots": {
+      "bicycle": {"model": "bike", "garage": -3.6, "leaves": [118.0, 96.0], "in": [-3.6, -1.2, -150.0], "half": [-3.5, 0.6, -160.0], "out": [-3.3, 2.0, -165.0]},
+      "lada": {"model": "car", "garage": 0.0, "leaves": [100.0, 126.0], "in": [0.0, -2.3, -90.0], "half": [-0.1, 0.5, -100.0], "out": [-0.1, 2.0, -132.0]},
+      "uaz": {"model": "van", "garage": 3.6, "leaves": [98.0, 124.0], "in": [3.6, -2.4, -90.0], "half": [3.55, 0.3, -96.0], "out": [3.9, 1.9, -128.0]}
+    },
+    "drum": {"pos": [-1.75, 0.0, 6.9]},
+    "money": {"notesPerTenfold": 2.2, "maxNotes": 9, "coins": 4},
+    "move": {"card": 0.5, "pay": 0.45, "roll": 1.5, "lamp": 0.8}
+  }
+}

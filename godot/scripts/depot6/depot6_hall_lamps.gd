@@ -59,7 +59,8 @@ static func pendant(zone: Depot6Zone, x: float, z: float, yb: float, hang_to: fl
 	mg.box(x - 0.015, x + 0.015, top, hang_to, z - 0.015, z + 0.015, STEEL)
 	mg.box(x - 0.1, x + 0.1, yb + h, top, z - 0.1, z + 0.1, STEEL)
 	var ps1 = mg.remap
-	mg.remap = {}  # flat colour on the shade: too small for the PS1 texture
+	if not str(mg.remap.get("LOCO_GREEN", "")).begins_with("prop:"):
+		mg.remap = {}  # flat colour on the shade: too small for the PS1 texture
 	var tiers := 3
 	for i in tiers:
 		var rr := r * (1.0 - 0.5 * float(i) / float(tiers))

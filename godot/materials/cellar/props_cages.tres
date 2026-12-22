@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/cellar/props_cages.png" id="1_t"]
+
+; The cellar's props, set 'cages', layer 'solid' (#659). Written by tools/bake_cellar_props.py, never by hand.
+[resource]
+albedo_texture = ExtResource("1_t")
+roughness = 0.9
+metallic_specular = 0.2
+texture_filter = 2
+texture_repeat = false

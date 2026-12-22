@@ -129,21 +129,24 @@ ITEMS@1 L1
 ### ITEMS (1)
 - halaLok · L4 · old/HALA LOKOMOTYW (obecna, obr… · x -88…-34 · z 57.2…73.2
 
-## halls/halaLok/interiors.json (394 lines)
+## halls/halaLok/interiors.json (629 lines)
 halls@1 D1
 
-## halls/halaLok/levels.json (53 lines)
-ELEVATED@1 L2 · LADDERS@25 L1 · STAIRS_UP@38 L1
-### ELEVATED (2)
-- pomLok · L4 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
-- suwLok · L15 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
+## halls/halaLok/levels.json (115 lines)
+ELEVATED@1 L3 · LADDERS@59 L1 · STAIRS_UP@74 L3
+### ELEVATED (3)
+- galLok · L4 · galeria brygadzisty · x -88…-49 · z 70…75 · h 4 · in halaLok
+- pomLok · L38 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
+- suwLok · L49 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
 ### LADDERS (1)
-- drLok · L28 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
-### STAIRS_UP (1)
-- stLok · L41 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
+- drLok · L62 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
+### STAIRS_UP (3)
+- stGalE · L102 · x -49…-44 · z 73.5…75 · to 4 · in warsztaty
+- stGalW · L89 · x -87.8…-86.2 · z 65…70 · to 4 · in halaLok
+- stLok · L77 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
 
 ## halls/halaLok/loot.json (70 lines)
-depot6@1 L6
+depot@1 L6
 
 ## halls/halaWag/buildings.json (55 lines)
 ITEMS@1 L1
@@ -166,7 +169,7 @@ ELEVATED@1 L3 · LADDERS@40 L1 · STAIRS_UP@53 L2
 - stWag2 · L68 · x -84…-78 · z 44.6…46.4 · to 3.8 · in halaWag
 
 ## halls/halaWag/loot.json (58 lines)
-depot6@1 L5
+depot@1 L5
 
 ## halls/kuznia/buildings.json (62 lines)
 ITEMS@1 L2
@@ -178,7 +181,7 @@ ITEMS@1 L2
 halls@1 D0
 
 ## halls/kuznia/loot.json (37 lines)
-depot6@1 L3
+depot@1 L3
 
 ## halls/lakiernia/buildings.json (34 lines)
 ITEMS@1 L1
@@ -199,7 +202,7 @@ ELEVATED@1 L2 · LADDERS@25 L1 · STAIRS_UP@38 L1
 - stLak · L41 · x -82…-76 · z 23.4…25.2 · to 3 · in lakiernia
 
 ## halls/lakiernia/loot.json (37 lines)
-depot6@1 L3
+depot@1 L3
 
 ## halls/tyly/buildings.json (323 lines)
 ITEMS@1 L1 · BACK@182 D5
@@ -246,7 +249,7 @@ ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
 - stWarB · L150 · x -50…-44 · z 85.4…87.2 · to 3.5 · in warsztaty
 
 ## halls/warsztaty/loot.json (154 lines)
-depot6@1 L16
+depot@1 L16
 
 ## interiors.json (618 lines)
 _comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D7 · halls@185 D5 · _parts@610 L5
@@ -291,7 +294,7 @@ ELEVATED@1 L20 · FIRE_WALLS@160 L1 · LADDERS@175 L10 · STAIRS_UP@259 L10 · U
 - zejZap · L350 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
 ## loot.json (149 lines)
-depot6@1 L28 · _parts@141 L5
+depot@1 L28 · _parts@141 L5
 
 ## material_allowlist.json (12 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L3 · materials@4 L0 · why@5 D4
@@ -399,7 +402,7 @@ _floorHComment@220 "The JS floor wa…" · streaming@222 D7 · ground@232 D5 · 
 bounds@285 D3 · nav@286 D12 · graveyardGrowth@292 D9 · oldParts@310 D4
 
 ## stones.json (13 lines)
-_comment@1 "Throwing stones…" · depot6@2 L8
+_comment@1 "Throwing stones…" · depot@2 L8
 
 ## strip.json (984 lines)
 _comment@2 "Depot 6 stage 6…" · seed@3 "strip" · doorW@4 1 · doorTop@5 2.2 · partColor@6 "silicate" · floorLift@7 0 · doorGrow@8 1 · places@9 D2
@@ -431,6 +434,13 @@ styles@23 D2 · walls@53 L3 · faces@137 L12 · floors@283 L2 · counters@307 L2
 - kitchen · L595 · x 18.4…24.6 · z 69.6…72.6 · y 0 · in stolowka
 - mezz · L856 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
 - store · L734 · x 18.4…24.6 · z 79.4…93.6 · y 0 · in magMat
+
+## surroundings.json (35 lines)
+_comment@1 "What lies beyon…" · seed@2 746 · side@3 D5 · ground@12 D8 · tracks@13 D5 · forest@14 D9 · above@26 D4 · shader@32 D7 · colors@33 D1
+### side (3)
+- line · L9 · x 232 · z -24…14.5
+- road · L8 · x 152 · z -38.5…-30.5
+- siding · L10 · x 150 · z 21.5…30.5
 
 ## tile_allowlist.json (18 lines)
 _comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D12

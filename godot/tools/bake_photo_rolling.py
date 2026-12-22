@@ -15,8 +15,7 @@ this public repo, only the small results.
 rolling_<family>.png, 512 x 512 px = four pictures of 256 px (4 m at 64 px/m), closed on all sides: the SAME paint as
 base | pale / dirty | peeling. rolling_rust.png = rust | dark wet rust / grime | oil. track_<layer>.png, 512 px = 10.7 m at 48 px/m.
 Every file: at most 24 palette colours. Calm on purpose: everything big (where it rusts, runs, peels) is laid out by the shaders over
-the whole wagon or track. wagon_marks_<model>_<side>.png = the graffiti, numbers and door lines of the old box wagon pictures
-(places/depot6_old/boxWagon*.png) cut out of their red boards, palette colours, see-through where there is only paint.
+the whole wagon or track. wagon_marks_<model>_<side>.png (graffiti and numbers of the box wagons): tools/bake_boxwagon_letters.gd.
 """
 import os, sys
 import numpy as np
@@ -188,35 +187,6 @@ def track(root, rng, pal, allowed):
     return out
 
 
-def marks(pal, allowed):
-    """Graffiti, numbers and door lines of the old wagon sides: whatever is not the red board of the six pictures' common background."""
-    old = os.path.join(HERE, "..", "places", "depot6_old")
-    pics = {(m, s): np.asarray(Image.open(os.path.join(old, "boxWagon%d_%d.png" % (m, s))).convert("RGB"), float) / 255 for m in (1, 2, 3) for s in (0, 1)}
-    back = np.median(np.stack(list(pics.values())), 0)
-    # the X and the frame of the door are in every picture: darker than the boards round them
-    h, w = back.shape[:2]
-    names = "TEXT_PAPER PLASTER PAPER SAFETY_YELLOW_FADED WALLPAPER WARNING_BLACK SOOT GUARD_BATON_WHITE_GRIP GUARD_OLD_CAP_TOP GLASS_BLOCK ALUMINIUM BUM_PATCH_B PHONE_GREY GUARD_LIP GUARD_CAPILLARIES EYE_SKIN EYE_IRIS_LIGHT WHITEWASH_DARK SILICATE".split()
-    door = np.zeros((h, w), bool)
-    u0, u1 = int(w * 0.415), int(w * 0.585)
-    zone = lum(back)[:, u0:u1]
-    door[:, u0:u1] = zone < 0.74 * np.median(zone)
-    for (m, s), a in pics.items():
-        d = np.abs(a - back).sum(2)
-        hue = (a[..., 0] > a[..., 1] * 1.45) & (a[..., 0] < 0.52)          # red-brown = the old painted rust spots: the shader rusts
-        on = (d > 0.16) & ~hue
-        near = sum(np.roll(np.roll(on, i, 0), j, 1).astype(int) for i in (-1, 0, 1) for j in (-1, 0, 1))
-        on &= near >= 4
-        px, _ = P.cut(np.clip(a * 0.86, 0, 1), pal, names)                 # old, washed-out spray
-        rgba = np.dstack([px, np.where(on, 255, 0).astype(np.uint8)])
-        rgba[door & ~on] = [*(pal["BRICK_SOOT"] * 255 + 0.5).astype(np.uint8), 255]
-        rgba[rgba[..., 3] == 0] = 0
-        path = os.path.join(B.OUT, "wagon_marks_%d_%d.png" % (m, s))
-        Image.fromarray(rgba).save(path, optimize=True)
-        got = {tuple(c[:3]) for c in rgba.reshape(-1, 4).tolist() if c[3]}
-        print("wagon_marks_%d_%d  %dx%d  colours %2d  outside the palette %d  covers %.0f %%" % (m, s, w, h, len(got), len(got - allowed), on.mean() * 100))
-        assert len(got) <= B.MAX_COLOURS and got <= allowed
-
-
 def shunter_marks(pal, allowed):
     """The warning stripes and the number of the shunter model, in palette colours."""
     for i, names in ((0, ["SAFETY_YELLOW_FADED", "WALLPAPER", "WARNING_BLACK", "SOOT", "WALLPAPER_DARK"]), (2, ["PAPER", "WALLPAPER", "WARNING_BLACK", "WOOL_DARK"])):
@@ -232,7 +202,6 @@ def main():
     allowed = {tuple((v * 255 + 0.5).astype(int)) for v in pal.values()}
     a = rolling(root, np.random.default_rng(SEED), pal, allowed)
     b = track(root, np.random.default_rng(SEED + 1), pal, allowed)
-    marks(pal, allowed)
     shunter_marks(pal, allowed)
     if prev:
         a.append(a[-1] * 0)

@@ -135,13 +135,13 @@ Every texture above also comes in two more worn versions: `<name>_light` (well k
 - **Corrugated** textures have vertical waves; on a sloped roof use them on the roof surface as usual, the world mapping decides the direction.
 - Walls whose real size is much bigger than a tile just repeat: the sooty patches and chips repeat every tile, so mix two materials (brick and silicate, or the same brick on a different box) on very long walls.
 
-## Object sheets (#499)
+## Object sheets (#499, photo surfaces since #648)
 
-Hall props (drums, shelves, benches, bogies, jacks, trestles, sandboxes, trolleys, the compressor, carts, stepladders, pallets, wheelsets) are not tiled: each part of a prop looks up its own drawn **region** of one atlas, `godot/materials/obj/hall_props.png` (512x512, one material `materials/obj/hall_props.tres`, so draw calls stay the same). The picture rule for every region: top of the region = top of the face, bottom = the floor, left to right along the face. Props never get the wall grime band: the shader uses a low `prop_grime_height` there (rust at the foot is painted into the picture).
+Hall props (drums, shelves, benches, bogies, jacks, trestles, sandboxes, trolleys, the compressor, carts, stepladders, pallets, wheelsets, cans, scrap) and the overhead steel of the halls (beams, cranes, lamps) share ONE material, `godot/materials/obj/hall_props.tres` with `godot/shaders/prop_photo.gdshader`. There is no drawn atlas any more: every face tells the shader what part it is, its size in metres and the seed of its prop, and the shader lays photo states of wear (base, pale, dirty, rusting through) over the whole prop at 64 px per metre. So two drums side by side never look the same.
 
-- Regions, colours (palette names only), seed and size: `godot/data/obj_sheets.json` (`regions`). Which region each part of a prop uses: the same file, `hallProps.kinds`. Drawing: `godot/scripts/obj_sheets_draw.gd` (one `_<draw>` function per painter), `obj_sheets.gd` (layout and bake).
-- **Add a region:** a free rectangle in `regions` (`rect` [x, y, w, h], `draw`, `colours`, optional `text`), a painter if it needs a new one, an entry in `hallProps.kinds`, then use it in `godot/scripts/depot6/depot6_hall_parts.gd` through `part(kind, key)` and `abt()` (boxes), `cylt()` (drums) or `disct()` (wheels).
-- **Re-bake:** `godot --headless --path godot -s res://tools/bake_obj_sheets.gd`, then `godot --headless --path godot --import`, then `godot --headless --path godot -s res://test/obj_sheets_test.gd` (prints `OBJ_SHEETS OK`; it checks the committed png equals a fresh bake, every region varies but is not noise, and that every routed prop kind has its UVs inside a region, not mirrored and not upside down).
+- Everything to tune is in `godot/data/obj_sheets.json`: `parts` (picture, what is laid out on the face, how rusty and dirty), `kinds` (which part each piece of a prop is), `paintByColour` / `paintByKind`, `wear`. Code: `godot/scripts/depot6/depot6_prop_photo.gd`.
+- **Use it on something new:** an entry in `parts` and `kinds`, then `part(kind, key)` with `abt()` (boxes), `cylt()` (drums) or `disct()` (wheels) in `depot6_hall_parts.gd`. For a plain box anywhere in depot 6 the colour name `prop:<part>` is enough (e.g. `prop:beam`).
+- **Pictures:** `props_tank`, `props_brown`, `props_junk`, `props_marks` (our stencils) from `godot/tools/bake_photo_props.py` (needs the private photo repo), the rest from `bake_photo_rolling.py` and `bake_photo_gallery.py`. After a bake: `--import`, then `-s res://test/obj_sheets_test.gd` (`OBJ_SHEETS OK`: palette colours only, at most 24 each, faces in metres and not mirrored, every copy worn differently, no flat colour on props in the halls).
 
 ## Foliage cards (#558)
 

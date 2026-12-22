@@ -30,11 +30,13 @@ func _fresh_state() -> Dictionary:
 		"heat": 0,
 		"summons": false,
 		"policeDue": false,  # set at midnight while Heat is still >= raidHeat; the cellar plays the raid (heat_logic.gd)
-		"inventory": [],  # [{ "item": "extension_cord", "count": 2 }]
+		"inventory": _starting_stash(),  # [{ "item": "extension_cord", "count": 2 }]
+		"sausagesGiven": true,  # the stash already got its starting sausages (#324); a save without this key gets them once
 		"bag": [],  # the raid bag: item ids in pickup order (separate from the cellar stash above)
 		"picked": {},  # world pickups already taken: { "testBuilding": ["it1"] }
 		"dropped": {},  # pieces thrown out of the bag, per place: { "testBuilding": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
 		"confiscated": {},  # what guards took and locked in their crate, per place (cuff_props.gd): { "depot6": ["medal"] }
+		"health": {},  # legs / arms HP, only what was hurt: { "legs": 40 } (player_health.gd); each player's own
 		"metals": {},  # kg: { "copper_burnt": 0.8 }
 		"prices": {},
 		"priceHistory": {},
@@ -54,6 +56,11 @@ func _fresh_state() -> Dictionary:
 			"scrapStation": 1, "generator": 0, "storage": 1, "radio": 1, "garage": 1,
 		},
 	}
+
+# What the wardrobe holds in a new game: the dog's bait (data/throwing.json SAUSAGE).
+func _starting_stash() -> Array:
+	var s: Dictionary = GameData.load_data("throwing")["SAUSAGE"]
+	return [{"item": String(s["item"]), "count": int(s["startInStash"])}]
 
 func reset_state() -> void:
 	state = _fresh_state()
@@ -94,6 +101,9 @@ func load_game() -> bool:
 		elif parsed.has(key) and typeof(fresh[key]) in [TYPE_INT, TYPE_FLOAT] and typeof(parsed[key]) in [TYPE_INT, TYPE_FLOAT]:
 			fresh[key] = parsed[key]  # JSON has only floats
 	state = fresh
+	if not parsed.has("sausagesGiven") and parsed.get("inventory") is Array:  # a save from before the sausage
+		for e: Dictionary in _starting_stash():
+			add_item(e["item"], e["count"])
 	state_replaced.emit()
 	return true
 
@@ -124,6 +134,19 @@ func count_item(item_id: String) -> int:
 		if e["item"] == item_id:
 			return int(e["count"])
 	return 0
+
+# ---- Stash -> bag (#780). The way back is the sack at the wardrobe (cellar_processing.unload_bag). ----
+
+# Only bag items can be taken: they have an icon entry in data/inventory.json; metals stored by weight have none.
+func can_take(item_id: String) -> bool:
+	return (GameData.load_data("inventory")["ICONS"] as Dictionary).has(item_id)
+
+# One piece from the stash into the bag. False (and nothing moves) if there is none or the bag is too heavy for it.
+func stash_to_bag(item_id: String) -> bool:
+	if not can_take(item_id) or not bag_fits(item_id) or not remove_item(item_id):
+		return false
+	bag_add(item_id)
+	return true
 
 # ---- The bag (src/raid/bag.js): a weight-limited list of item ids ----
 

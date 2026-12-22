@@ -6,7 +6,7 @@
 extends SceneTree
 
 const RaidRun := preload("res://scripts/raid_run.gd")
-const TIMEOUT_MS := 30000
+const TIMEOUT_MS := 90000  # only a guard against hanging; tests run four at a time (#737)
 
 var _gs: Node
 var _places: Node
@@ -36,7 +36,7 @@ func _frames(n: int) -> void:
 	for i in n:
 		await process_frame
 
-func _load(id: String) -> Node:
+func _load(id: String, place := "") -> Node:  # place: the travel id when it differs from the scene
 	# Places.go() swaps the scene behind our back, so free whatever is current now.
 	var old := current_scene
 	if old != null and is_instance_valid(old) and old.is_inside_tree():
@@ -45,7 +45,7 @@ func _load(id: String) -> Node:
 	var s := (load("res://scenes/places/%s.tscn" % id) as PackedScene).instantiate()
 	root.add_child(s)
 	current_scene = s
-	_places.current = id
+	_places.current = place if place != "" else id
 	return s
 
 func _fill_bag(ids: Array) -> void:
@@ -71,7 +71,7 @@ func _run() -> void:
 	# 2. The vehicle stands next to the door, off the spawn, and in free space.
 	for id in ["depot", "testBuilding"]:
 		_gs.reset_state()
-		var scene := _load(id)
+		var scene := _load("depot6" if id == "depot" else id, id)
 		await _frames(3)
 		var run := scene.get_node_or_null("RaidRun")
 		if run == null:
@@ -83,7 +83,7 @@ func _run() -> void:
 		var spawn := scene.get_node("Spawn") as Node3D
 		if _inside(body, sz, spawn.global_position, 0.4):
 			return _fail("%s: the vehicle covers the spawn" % id)
-		var door := scene.get_node("PlaceDoor01") as Node3D
+		var door := scene.get_node("BikeDoor" if id == "depot" else "PlaceDoor01") as Node3D
 		if not _inside(body, sz, door.global_position, 0.3):
 			return _fail("%s: the door point is not on the vehicle" % id)
 		if not run.vehicle_collider:

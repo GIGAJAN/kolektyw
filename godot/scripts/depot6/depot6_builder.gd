@@ -22,6 +22,7 @@ var cfg := {}
 var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
 var garages := {}  # garage leaves and interiors (Depot6Garages.build, stage 6c part B1), read by the tests
+var booth := {}  # foreman's glass booth on the gallery of the loco hall (Depot6ForemanBooth.build, #608), read by the tests
 var wstrip := {}  # service strip of the workshops, 3 floors of rooms (Depot6WorkshopStrip.build, #606), read by the tests
 var strip := {}  # canteen + baths and material store interiors (Depot6Strip.build, stage 6c part B2), read by the tests
 var office := {}  # office rooms, paint, floors and gate barriers (Depot6Office.build, stage 6c), read by the tests
@@ -45,6 +46,7 @@ func _ready() -> void:
 	guards.start(self)
 	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
 	Depot6GroundMap.install()  # what ground lies where, read by the ground shader (#559)
+	Depot6Surroundings.build(self)  # the wood beyond the fence (#746)
 	var meshes := 0
 	var tris := 0
 	var cols := 0
@@ -74,13 +76,14 @@ func _add_loot() -> void:
 			if absf(float(bx[2])) < 0.001 and absf(float(bx[3])) < 0.001:  # axis-aligned only: snap_to_wall works on faces
 				boxes.append([bx[0], bx[1]])
 	var sp := PickupSpawnerScript.new()
-	sp.place_id = "depot6"
+	sp.place_id = "depot"  # the travel id (net_loot.gd compares it with the raid's place), not the scene name
 	sp.data_name = "depot6/loot"
 	sp.wall_boxes = boxes
+	sp.rest_on_floor = true
 	sp.name = "Loot"
 	add_child(sp)
 	var stones := PickupSpawnerScript.new()   # the throwing stones (#323): own file, so the loot numbers stay put
-	stones.place_id = "depot6"
+	stones.place_id = "depot"
 	stones.data_name = "depot6/stones"
 	stones.name = "Stones"
 	add_child(stones)
@@ -238,6 +241,7 @@ func _build() -> void:
 	garages = Depot6Garages.build(func(id: String) -> Depot6Zone: return zone_cache[id])  # leaves and interiors of the garages (#507)
 	strip = Depot6Strip.build(func(id: String) -> Depot6Zone: return zone_cache[id], doors)  # canteen + baths and material store interiors (#507)
 	wstrip = Depot6WorkshopStrip.build(cells.zone_of("warsztaty") as Depot6Zone, bld, lv, cfg, doors)  # rooms on 3 floors along the north wall of the workshops (#606)
+	booth = Depot6ForemanBooth.build(cells.zone_of("halaLok") as Depot6Zone)  # glass booth on the gallery (#608)
 	yard = Depot6Yard.build(zones["yard"], bld["ITEMS"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # hut, warehouse, ramp steps, weighbridge (#508)
 	shed = Depot6Shed.build(zones["shed"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # loco shed interior and the sand tower (#508)
 
