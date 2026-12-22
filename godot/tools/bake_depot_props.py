@@ -30,10 +30,11 @@ sys.path.insert(0, HERE)
 import cellar_props_kit as kit                                    # noqa: E402
 from bake_cellar_props import save_meshes, save_png, write_materials  # noqa: E402
 import depot_cars_shapes                                          # noqa: E402
+import depot_canteen_shapes                                       # noqa: E402
 
 DATA, MATS = os.path.join(HERE, "..", "data", "depot6"), os.path.join(HERE, "..", "materials", "depot6_props")
 #        shapes, atlas width, brightness
-SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1)}
+SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_shapes.canteen, 2048, 1.0)}
 
 
 def mipmaps_on(png):
@@ -60,6 +61,8 @@ def main():
         s = kit.Set(801 + len(name))
         make(s)
         img, meshes, high = kit.bake(s, [], root if root == "-" else os.path.join(root, "cc0"), width, lift, place=False)
+        if hasattr(s, "remesh"):                                  # a set may cut its painted faces into finer shapes (#804)
+            s.remesh(meshes)
         path = os.path.join(MATS, "%s.png" % name)
         save_png(img, path)
         mipmaps_on(path)
