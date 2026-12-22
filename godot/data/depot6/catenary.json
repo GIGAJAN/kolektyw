@@ -33,11 +33,11 @@
     "carrierSag": 0.0003, "minDropper": 0.35, "uneven": 0.4, "broken": 0.17, "brokenDrop": 0.07, "seed": 767
   },
   "parts": {
-    "_comment": "Sizes in metres. bracket = the arm that holds the carrying cable (its foot and the tie's foot on the pole), register = the arm that pulls the contact wire sideways, brace = flat bars of the lattice, panel = one bay of it, wireSides = corners of a wire.",
+    "_comment": "Sizes in metres. bracket = the arm that holds the carrying cable (its foot and the tie's foot on the pole), register = the arm that pulls the contact wire sideways, brace = flat bars of the lattice, panel = one bay of it, wireSides = corners of a wire, chunk = length of one drawn stretch of the line.",
     "bracketY": 7.75, "tieY": 9.35, "registerY": 6.85, "hangLen": 0.5, "bandY": [7.75, 9.35, 6.85],
     "latticeH": 10.0, "latticeW": 0.42, "latticeTop": 0.3, "post": 0.06, "brace": 0.045, "braceT": 0.012, "panel": 0.95,
     "discR": 0.135, "discH": 0.15, "dropperW": 0.016, "strapW": 0.05, "weightDiscs": 12, "weightFoot": 0.9, "weightOff": 0.52,
-    "colliderHalf": 0.26, "plateSize": [0.32, 0.18], "signSize": [0.42, 0.21], "triangleSize": 0.17, "wireSides": 3, "chunk": 60
+    "colliderHalf": 0.26, "plateSize": [0.32, 0.18], "signSize": [0.42, 0.21], "triangleSize": 0.17, "wireSides": 3, "chunk": 40
   },
   "look": {
     "_comment": "shaders/catenary_photo.gdshader. The wear follows each mast from foot to top: damp and moss at the foot, rust running down from the clamps, cracks along it, droppings under the top and on everything that lies flat. 0..1 shares unless in metres.",

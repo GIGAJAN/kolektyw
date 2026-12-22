@@ -12,6 +12,7 @@ const VIEWS := {
 	"c_loop_roof_height": [Vector3(-36.0, 6.2, 6.0), 70.0, 9.0, true],
 	"d_shed_door": [Vector3(99.3, 1.7, -8.6), 48.0, 32.0, true],
 	"plate": [Vector3(53.6, 1.7, -1.0), 0.0, 16.0, true],
+	"plate_1m": [Vector3(53.8, 1.7, -1.75), 0.0, 24.0, true],
 	"anchor": [Vector3(86.6, 1.7, 2.2), 138.0, 14.0, true],
 	"foot": [Vector3(-60.6, 1.7, 4.3), 135.0, -20.0, true],
 	"far": [Vector3(-10.0, 1.7, 2.6), 90.0, 8.0, false],

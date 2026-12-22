@@ -35,7 +35,7 @@ def wear(im, rust_at, amount):
         down = np.where(yy >= by, np.exp(-(yy - by) / (h * 0.4)), 0)
         r += np.exp(-np.abs(xx - bx) / 1.8) * down * 0.5 + np.exp(-np.hypot(xx - bx, yy - by) / 2.5) * 0.4
     dirt = blobs(w, h, 14) * 0.6 + blobs(w, h, 2) * 0.4
-    a[dirt > 0.66] = (a[dirt > 0.66] * 0.0 + np.array(PAL["WHITEWASH_DARK"]) * 1.0).astype("uint8")
+    a[dirt > 0.72] = (a[dirt > 0.72] * 0.0 + np.array(PAL["WHITEWASH_DARK"]) * 1.0).astype("uint8")
     a[r > 1.02 - amount] = PAL["RUST_BRIGHT"]
     a[r > 1.12 - amount] = PAL["RUST"]
     for bx, by in rust_at:
@@ -54,10 +54,10 @@ def warning(amount):
     im = Image.new("RGB", (128, 64), PAL["TEXT_PAPER"])
     d = ImageDraw.Draw(im)
     d.rectangle([2, 2, 125, 61], outline=PAL["WARNING_RED"], width=5)
-    d.polygon([(22, 10), (14, 33), (20, 33), (15, 54), (31, 27), (24, 27), (30, 10)], fill=PAL["WARNING_RED"])
+    d.polygon([(19, 10), (11, 33), (17, 33), (13, 54), (28, 27), (22, 27), (27, 10)], fill=PAL["WARNING_RED"])
     a, b = json.load(open(f"{ROOT}/data/catenary.json"))["CATENARY_SIGNS"]["warn"]["ru"].split("! ", 1)
-    text(d, (34, 9, 119, 33), a + "!", 10, PAL["WARNING_BLACK"])
-    text(d, (34, 31, 119, 55), b, 17, PAL["WARNING_BLACK"])
+    text(d, (30, 9, 122, 33), a + "!", 12, PAL["WARNING_BLACK"])
+    text(d, (30, 30, 122, 56), b, 20, PAL["WARNING_BLACK"])
     return wear(im, [(6, 6), (121, 6), (6, 57), (121, 57)], amount)
 
 

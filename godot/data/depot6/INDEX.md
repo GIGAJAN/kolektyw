@@ -100,6 +100,29 @@ BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L68 · ROOMS@948 L7 · TA
 - wegiel · L132 · oldObj/skład węgla · x -3…7 · z 66…76
 - wieza · L865 · oldObj/wieża ciśnień · x -52.5…-47.5 · z -19.5…-14.5
 
+## catenary.json (47 lines)
+_comment@1 "Overhead tracti…" · _supportsComment@2 "kind: mast = co…" · supports@3 L18 · _linesComment@23 "The wires, from…" · lines@24 L4 · hang@30 D7
+parts@34 D26 · look@41 D11
+### supports (18)
+- E1 · L14 · mast · x 54 · z -3.1
+- E2 · L15 · mast · x 54 · z 5
+- E3 · L16 · lattice · x 84 · z 4.6
+- E4 · L17 · mast · x 91 · z -3.1
+- E5 · L18 · lattice · x 111 · z -3.1
+- H1 · L21 · wall · x 96 · z -13 · y 6.5 · in lokomotywownia
+- H2 · L22 · wall · x 96 · z -19 · y 6.5 · in lokomotywownia
+- P1 · L12 · portal · x 14 · z -8.5…14
+- P2 · L13 · portal · x 36 · z -4.7…12.2
+- S1 · L19 · mast · x 104 · z -16
+- S2 · L20 · lattice · x 111 · z -16
+- W1 · L5 · lattice · x -111 · z -3.1
+- W2 · L6 · mast · x -96 · z -3.1
+- W3 · L7 · lattice · x -92 · z 4.2
+- W4 · L8 · mast · x -62 · z -3.1
+- W5 · L9 · mast · x -62 · z 5.6
+- W6 · L10 · mast · x -44 · z -3.1
+- W7 · L11 · mast · x -44 · z 8
+
 ## character.json (41 lines)
 _comment@1 "Depot 6 'charac…" · mapResolution@2 0.5 · margin@3 4 · profiles@4 D8 · buildings@14 D18 · indoorKinds@23 L4 · sources@24 L4
 oilAlongTracks@30 D5 · shader@31 D27

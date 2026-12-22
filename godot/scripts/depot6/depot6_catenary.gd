@@ -183,7 +183,9 @@ static func build(zones: Dictionary, shells: Dictionary) -> void:
 				if j > 0:
 					_dropper(sh, carrier[j], contact[j], sp["broken"][j], float(parts["dropperW"]), rng)
 	for key: int in bag:
-		(bag[key] as Shape).commit(zone, "Catenary%d" % key)
+		(bag[key] as Shape).commit(zone, "Catenary%d" % key, false)
+		if (bag[key] as Shape).thick != null:
+			(bag[key] as Shape).thick.commit(zone, "CatenaryMasts%d" % key, true)
 
 # Which way (z) the tracks lie that a mast serves.
 static func _faces(lay: Dictionary, s: Dictionary) -> float:
@@ -205,7 +207,7 @@ static func _mast(sh: Shape, zone: Depot6Zone, s: Dictionary, parts: Dictionary,
 	var h := float(k["poleH"])
 	var up := rail_top()
 	var foot := _axis(s, 0.0, h)
-	sh.tube(foot, _axis(s, h, h), 8, float(k["poleR0"]), float(k["poleR1"]), CONCRETE, false, 0.0, PI / 8.0)
+	sh.solid().tube(foot, _axis(s, h, h), 8, float(k["poleR0"]), float(k["poleR1"]), CONCRETE, false, 0.0, PI / 8.0)
 	sh.tube(_axis(s, h - 0.02, h), _axis(s, h + 0.05, h), 8, float(k["poleR1"]) + 0.012, float(k["poleR1"]) - 0.01, STEEL, true, 0.0, PI / 8.0)
 	for by in parts["bandY"]:  # clamps
 		var y := float(by) + up
@@ -257,7 +259,7 @@ static func _anchor(sh: Shape, zone: Depot6Zone, s: Dictionary, parts: Dictionar
 	sh.bar(top, Vector3(hang.x, y, hang.z), 0.04, 0.04, STEEL, 0.0)
 	sh.tube(Vector3(hang.x, y - 0.1, hang.z - 0.05), Vector3(hang.x, y - 0.1, hang.z + 0.05), 6, 0.14, 0.14, STEEL, true)
 	sh.tube(Vector3(hang.x, y1, hang.z), Vector3(hang.x, y - 0.1, hang.z), 3, 0.014, 0.014, STEEL, false)
-	sh.tube(Vector3(hang.x, y0, hang.z), Vector3(hang.x, y1, hang.z), 8, r, r, WEIGHT, true)
+	sh.solid().tube(Vector3(hang.x, y0, hang.z), Vector3(hang.x, y1, hang.z), 8, r, r, WEIGHT, true)
 	sh.tube(Vector3(hang.x, y0 - 0.12, hang.z), Vector3(hang.x, y0, hang.z), 4, 0.03, 0.03, STEEL, true)
 	zone.collider(hang.x - r, hang.x + r, y0, y1, hang.z - r, hang.z + r)
 
@@ -389,6 +391,13 @@ class Shape:
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var seed := 0.0
+	var thick: Shape = null  # the parts that throw a shadow (poles, corner bars, weights): wires and thin bars would cost their triangles twice more
+
+	func solid() -> Shape:
+		if thick == null:
+			thick = Shape.new()
+		thick.seed = seed
+		return thick
 
 	func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, out: Vector3, ta: Vector2, tb: Vector2, tc: Vector2, td: Vector2, kind: int) -> void:
 		var nn := (b - a).cross(d - a)
@@ -457,7 +466,7 @@ class Shape:
 			t = s.cross(d).normalized()
 		slat(a, b, s * hs, t * ht, kind, from, u)
 
-	func slat(a: Vector3, b: Vector3, s: Vector3, t: Vector3, kind: int, from: float, u := 0.0) -> void:
+	func slat(a: Vector3, b: Vector3, s: Vector3, t: Vector3, kind: int, from: float, u := 0.0, ends := true) -> void:
 		var o := [s + t, s - t, -s - t, -s + t]
 		var to := from + a.distance_to(b)
 		for i in 4:
@@ -466,6 +475,8 @@ class Shape:
 			var wide := p.distance_to(q)
 			quad(a + p, a + q, b + q, b + p, p + q, Vector2(u, from), Vector2(u + wide, from), Vector2(u + wide, to), Vector2(u, to), kind)
 			u += wide
+		if not ends:
+			return
 		var d := (b - a).normalized()
 		quad(a + o[0], a + o[1], a + o[2], a + o[3], -d, Vector2(u, from), Vector2(u, from), Vector2(u, from), Vector2(u, from), kind)
 		quad(b + o[0], b + o[1], b + o[2], b + o[3], d, Vector2(u, to), Vector2(u, to), Vector2(u, to), Vector2(u, to), kind)
@@ -491,7 +502,7 @@ class Shape:
 			var tx := 1.0 if i < 2 else -1.0
 			return a.lerp(b, f) + s * (h.x - hp) * sx + t * (h.y - hp) * tx
 		for i in 4:
-			slat(corner.call(i, 0.0), corner.call(i, 1.0), s * hp, t * hp, STEEL, 0.0, float(i) * 0.7)
+			solid().slat(corner.call(i, 0.0), corner.call(i, 1.0), s * hp, t * hp, STEEL, 0.0, float(i) * 0.7, false)
 		var bays := maxi(2, roundi(length / float(parts["panel"])))
 		for i in 4:
 			var face := t if i % 2 == 0 else s
@@ -501,7 +512,7 @@ class Shape:
 				var p: Vector3 = corner.call(i if (j + i) % 2 == 0 else (i + 1) % 4, f0)
 				var q: Vector3 = corner.call((i + 1) % 4 if (j + i) % 2 == 0 else i, f1)
 				var across := (q - p).normalized().cross(face).normalized()
-				slat(p, q, across * hw, face * hk, STEEL, length * f0, float(i) * 0.7 + 0.3)
+				slat(p, q, across * hw, face * hk, STEEL, length * f0, float(i) * 0.7 + 0.3, false)
 
 	# One cell (px) of the plates picture, `look` = the way it faces.
 	func picture(at: Vector3, look: Vector3, size: Vector2, cell: Rect2) -> void:
@@ -511,7 +522,7 @@ class Shape:
 		var t1 := (cell.end - Vector2(0.5, 0.5)) / 256.0
 		quad(at - right + up, at + right + up, at + right - up, at - right - up, look, t0, Vector2(t1.x, t0.y), t1, Vector2(t0.x, t1.y), PLATE)
 
-	func commit(zone: Depot6Zone, name: String) -> void:
+	func commit(zone: Depot6Zone, name: String, shadow: bool) -> void:
 		var lo := Vector3(INF, INF, INF)
 		var hi := -lo
 		for p in v:
@@ -529,4 +540,4 @@ class Shape:
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		mesh.surface_set_material(0, Depot6Catenary.material())
-		zone.custom_meshes.append({"mesh": mesh, "pos": mid, "radius": (hi - lo).length() * 0.5, "tris": v.size() / 3, "name": name})
+		zone.custom_meshes.append({"mesh": mesh, "pos": mid, "radius": (hi - lo).length() * 0.5, "tris": v.size() / 3, "name": name, "shadow": shadow})
