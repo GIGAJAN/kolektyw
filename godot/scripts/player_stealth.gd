@@ -1,5 +1,5 @@
 # The player's side of stealth: a child of the Player that measures the light on you and how you move, and keeps three numbers
-# (0..1) up to date for everyone who reads them later (the eye HUD now, the guards' brain on the host later):
+# (0..1; the pushed scrap cart alone may take noise past 1) up to date for everyone who reads them later (the eye HUD now, the guards' brain on the host later):
 #   visibility - how well you stand out (StealthSense.visibility), noise - how loud you are (StealthSense.noise),
 #   light - the light on your spot before posture (StealthSense.light_level).
 # The maths is all in stealth_sense.gd (pure functions); this node only gathers the inputs from the world:
@@ -34,6 +34,8 @@ var _timer := 0.0
 var _land_left := 0.0
 var _bump := 0.0
 var _bump_left := 0.0
+var _cart := 0.0
+var _cart_left := 0.0
 
 func _ready() -> void:
 	_player = get_parent() as CharacterBody3D
@@ -60,6 +62,12 @@ func _add_light(n: Node) -> void:
 func report_landing() -> void:
 	_land_left = float(GameData.load_data("stealth")["NOISE"]["landFor"])
 
+## The pushed scrap cart (#851), told every tick. It is iron, not your body, so it may pass a sprint's 1.0: ears carry
+## farther, the bar and the eye just stay full. Gone `hold` seconds after the last call.
+func report_cart(level: float, hold: float) -> void:
+	_cart = level
+	_cart_left = hold
+
 ## Any one-off noise (a pickup, a torn cable): level 0..1 rings for `hold` seconds.
 func bump_noise(level: float, hold: float) -> void:
 	_bump = maxf(_bump, level)
@@ -73,6 +81,9 @@ func _process(delta: float) -> void:
 	_bump_left = maxf(0.0, _bump_left - delta)
 	if _bump_left <= 0.0:
 		_bump = 0.0
+	_cart_left = maxf(0.0, _cart_left - delta)
+	if _cart_left <= 0.0:
+		_cart = 0.0
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = _every
@@ -100,7 +111,7 @@ func _update(st: Dictionary) -> void:
 	if move != "ladder" and move != "ledge":
 		feet *= float(st.get("limp", 1.0))
 	var rest := Sense.noise(stance, "still", surface, {"panting": float(st["panting"]), "bump": _bump})
-	noise = clampf(maxf(feet, rest), 0.0, 1.0)
+	noise = maxf(clampf(maxf(feet, rest), 0.0, 1.0), _cart)
 	light = Sense.light_level(torch_on, _lamps)
 	visibility = Sense.visibility(light, stance, speed_frac, {"torch_on": torch_on})
 

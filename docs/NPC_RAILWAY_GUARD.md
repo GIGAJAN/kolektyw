@@ -262,6 +262,8 @@ DOG
 | **Vodka** | 10% of raids: both guards at the table in the hut with a bottle, the TV on, dogs lying by the stove | Toasts, arguments, glasses clinking, the TV, the radio | They're busy and loud: walk past the hut. Run near it, come close or step in through the door and both get up at once |
 | **Bribed** | Turns his back, looks away | Grateful mumbling | Walk past. He does not follow |
 
+**The scrap cart** (Godot, #851): he hears it rattle like your steps (louder when loaded), and a loaded cart left standing within 8 m in his eye makes him walk up and look, once per spot. Numbers: `godot/data/cart.json`.
+
 **Torch and cigarette.** Whenever he is at rest (a smoke break, asleep, drinking in the hut) his torch is off. He smokes on a smoke break, at the vodka table and once he's been paid.
 
 **His beat.** Kaban walks the open yard by the hut and the front of the siding; Suchar walks round the goods shed, the train and the dead lorry behind it, inside the yard's concrete fence. Guards only use the two gates; the holes in the fence and the fallen slab are the player's way in. Both walk round the big things instead of through them, and neither can see you through the shed, the wagons, the locomotive or the lorry. The goods shed can be entered through its back door (it hangs ajar): chasing you in there, a guard and his dog go in and out through that door, never through the walls, and walk round the crates inside. Thick groves of scrub block his eyes too (not the dog's nose). His torch beam stops at walls: its light doesn't go through brick, and the visible cone ends where it hits something.

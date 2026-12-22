@@ -6,6 +6,7 @@ extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
+const ScrapCart := preload("res://scripts/scrap_cart.gd")
 
 # Sheath colour, radius and cut-end metal per item (cableRuns.js STYLE).
 const STYLE := {
@@ -83,7 +84,10 @@ func _on_used() -> void:
 
 func net_take() -> bool:
 	var gs := get_node("/root/GameState")
-	if gs.bag_add(item_id):  # too heavy: refused, the cable stays
+	# Too heavy for the bag and the cart is at hand: onto the cart, as with things off the floor (#850).
+	var cart := ScrapCart.reachable(self)
+	var on_cart: bool = cart != null and not gs.bag_fits(item_id) and cart.add_item(item_id)
+	if on_cart or gs.bag_add(item_id):  # no room in either: refused, the cable stays
 		gs.mark_picked(place_id, spot_id)
 		queue_free()
 		return true
