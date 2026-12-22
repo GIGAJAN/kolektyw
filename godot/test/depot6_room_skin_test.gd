@@ -69,6 +69,9 @@ func _building(map: Node, id: String) -> void:
 				want_wall -= 2.0 * (float(g[1]) - float(g[0])) * float(strip["doorTop"])
 			for g: Array in w.get("windows", []):
 				want_wall -= 2.0 * (float(g[1]) - float(g[0])) * (float(g[2]) - float(g[3]))
+	for w: Dictionary in WallPhoto.walls:  # the post in an inner corner (#938): its two back sides lie against the walls, but count here
+		if w["id"] == id and (w.get("inner0", false) or w.get("inner1", false)):
+			want_wall += t * float(w["h"])
 	var got := {"wall": 0.0, "floor": 0.0, "steel": 0.0, "old": 0.0}
 	var olds := {}
 	for m: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):

@@ -228,10 +228,9 @@ static func piece(mg: Depot6Merge, key: String, axis: String, a: float, b: float
 	var w: Dictionary = walls[int(key.trim_prefix(PREFIX))]
 	var ia := maxf(a, float(w["a0"]) + SKIN)
 	var ib := minf(b, float(w["a1"]) - SKIN)
-	# At an inner corner the next wall runs on outwards and would leave a slit into the open: there the end reaches into it,
-	# and it is a face of the room, so it wears the inner side's look.
-	var ja := float(w["a0"]) - SKIN * 2.0 if w.get("inner0", false) and a < ia else ia
-	var jb := float(w["a1"]) + SKIN * 2.0 if w.get("inner1", false) and b > ib else ib
+	# At an inner corner the inner side runs on to the end, up to the post that fills the corner (Depot6Walls), or you see out past it.
+	var ja := a if w.get("inner0", false) else ia
+	var jb := b if w.get("inner1", false) else ib
 	var from: float = minf(y1, w["from"]) if w["side"] != "" else y1
 	if from > y0 + 0.005:
 		_box(mg, axis, ia, ib, c0, c1, y0, from, w["inside"])
@@ -242,30 +241,21 @@ static func piece(mg: Depot6Merge, key: String, axis: String, a: float, b: float
 	var cut := c1 - SKIN if low else c0 + SKIN
 	var was := mg.wall_data
 	mg.wall_data = corner_data(key, was)
-	_photo(mg, axis, a, b, ia, ib, c0 if low else c1, cut, y0, y1, w["mat"], ja == ia, jb == ib)
+	_photo(mg, axis, a, b, ia, ib, c0 if low else c1, cut, y0, y1, w["mat"])
 	mg.wall_data = was
-	for e: Array in [[ja, ia, -1.0], [jb, ib, 1.0]]:
-		if e[0] != e[1]:
-			_end(mg, axis, e[0], e[2], c0 if low else c1, cut, y0, y1, w["inside"])
 	_box(mg, axis, ja, jb, cut if low else c0, c1 if low else cut, y0, y1, w["inside"])
 
 # Outer face, top, bottom and the two ends. At the ends of the wall the end faces stand back (ia, ib): in the plane of the next wall's
 # face they would flicker through it.
-static func _photo(mg: Depot6Merge, axis: String, a: float, b: float, ia: float, ib: float, face: float, back: float, y0: float, y1: float, col: String, end0 := true, end1 := true) -> void:
+static func _photo(mg: Depot6Merge, axis: String, a: float, b: float, ia: float, ib: float, face: float, back: float, y0: float, y1: float, col: String) -> void:
 	var at := func(u: float, c: float, y: float) -> Vector3: return Vector3(c, y, u) if axis == "z" else Vector3(u, y, c)
+	var along: Vector3 = at.call(1.0, 0.0, 0.0)
 	mg.quad(at.call(a, face, y0), at.call(b, face, y0), at.call(b, face, y1), at.call(a, face, y1), at.call(0.0, signf(face - back), 0.0), col)
-	if end0:
-		_end(mg, axis, ia, -1.0, face, back, y0, y1, col)
-	if end1:
-		_end(mg, axis, ib, 1.0, face, back, y0, y1, col)
+	mg.quad(at.call(ia, face, y0), at.call(ia, back, y0), at.call(ia, back, y1), at.call(ia, face, y1), -along, col)
+	mg.quad(at.call(ib, face, y0), at.call(ib, back, y0), at.call(ib, back, y1), at.call(ib, face, y1), along, col)
 	mg.quad(at.call(a, face, y1), at.call(b, face, y1), at.call(b, back, y1), at.call(a, back, y1), Vector3.UP, col)
 	if y0 > 0.001:
 		mg.quad(at.call(a, face, y0), at.call(b, face, y0), at.call(b, back, y0), at.call(a, back, y0), Vector3.DOWN, col)
-
-# The end face of a wall at u metres along it, looking along it (1) or back (-1).
-static func _end(mg: Depot6Merge, axis: String, u: float, dir: float, face: float, back: float, y0: float, y1: float, col: String) -> void:
-	var at := func(c: float, y: float) -> Vector3: return Vector3(c, y, u) if axis == "z" else Vector3(u, y, c)
-	mg.quad(at.call(face, y0), at.call(back, y0), at.call(back, y1), at.call(face, y1), Vector3(0.0, 0.0, dir) if axis == "z" else Vector3(dir, 0.0, 0.0), col)
 
 static func _box(mg: Depot6Merge, axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, col: String) -> void:
 	if b - a < 0.005:

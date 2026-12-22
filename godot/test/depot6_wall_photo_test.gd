@@ -136,7 +136,7 @@ func _run() -> void:
 	quit(0 if _fails == 0 else 1)
 
 # Where a house has an inner corner you must not see out between the two walls (material store, #811): a line from the room through the
-# corner has to meet a face that looks into the room.
+# corner has to meet a face that looks into the room, and before the corner: a post as thick as the walls fills it, solid too (#938).
 func _inner_corners(map: Node) -> void:
 	var lines := {}  # corner -> [start, direction, house, closed]
 	for w: Dictionary in WallPhoto.walls:
@@ -148,7 +148,7 @@ func _inner_corners(map: Node) -> void:
 			var on := 1.0 if end == "a1" else -1.0  # past the end of this wall is the room
 			var corner := Vector3(w["c"], 1.5, w[end]) if along_z else Vector3(w[end], 1.5, w["c"])
 			var dir := (Vector3(out, 0.0, -on) if along_z else Vector3(-on, 0.0, out)).normalized()
-			lines["%s %s" % [w["id"], corner.snappedf(0.01)]] = [corner - dir * 0.5, dir, false]
+			lines["%s %s" % [w["id"], corner.snappedf(0.01)]] = [corner - dir, dir * 0.8, false]
 	for n in map.find_children("*", "MeshInstance3D", true, false):
 		var m := n as MeshInstance3D
 		if m.mesh == null:
@@ -165,8 +165,11 @@ func _inner_corners(map: Node) -> void:
 			for l: Array in near:
 				if (c - a).cross(b - a).dot(l[1]) < 0.0 and Geometry3D.segment_intersects_triangle(l[0], l[0] + l[1], a, b, c) != null:
 					l[2] = true
+	var space := (map as Node3D).get_world_3d().direct_space_state
 	for k: String in lines:
-		_check(lines[k][2], "%s: you can see out through the inner corner" % k)
+		var q := PhysicsRayQueryParameters3D.create(lines[k][0], lines[k][0] + lines[k][1])
+		_check(not space.intersect_ray(q).is_empty(), "%s: you can walk into the wall at the inner corner" % k)
+		_check(lines[k][2], "%s: the inner corner is not filled" % k)
 	print("%d inner corners closed" % lines.values().filter(func(l: Array) -> bool: return l[2]).size())
 	_check(lines.size() >= 12, "only %d inner corners found" % lines.size())
 
