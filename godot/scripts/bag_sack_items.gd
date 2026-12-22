@@ -380,6 +380,15 @@ func _i_dressing() -> void:
 	for s in [-1.0, 1.0]:
 		_box("ipp_side", "ipp_side", Vector3(s * 0.052, 0.012, 0), Vector3(0.016, 0.006, 0.064), Basis(Vector3.UP, s * 0.06))
 
+# A splint (#785): two weathered slats side by side, a rag wound twice round both with its knot and a loose end.
+func _i_splint() -> void:
+	for s in [-1.0, 1.0]:
+		_box("slat", "slat", Vector3(s * 0.004, 0.006, s * 0.022), Vector3(0.36, 0.012, 0.032), Basis(Vector3.UP, s * 0.02))
+	for x in [-0.085, 0.092]:
+		_box("splint_rag", "splint_rag", Vector3(x, 0.008, 0), Vector3(0.042, 0.018, 0.088), Basis(Vector3.UP, x * 0.9))
+	_box("splint_rag", "splint_rag", Vector3(0.092, 0.022, 0.006), Vector3(0.022, 0.012, 0.024), Basis(Vector3.UP, 0.6))  # the knot
+	_flat("splint_rag", Vector3(0.12, 0.003, 0.052), Vector3(0.012, 0, 0.008), Vector3(-0.012, 0, 0.022), Vector3.UP)
+
 # ---- valuables: a bit bigger than life, or they would be a few pixels ----
 
 func _i_medal() -> void:

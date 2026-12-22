@@ -20,6 +20,10 @@
       "shape": "pack",
       "skin": "#6a7466"
     },
+    "splint": {
+      "shape": "splint",
+      "skin": "#7a7870"
+    },
     "extension_cord": {
       "shape": "coil",
       "skin": "#d9792b",
@@ -135,6 +139,10 @@
     "dressing": [
       1,
       1
+    ],
+    "splint": [
+      1,
+      3
     ],
     "stone": [
       1,

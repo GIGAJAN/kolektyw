@@ -26,6 +26,11 @@
       "kind": "medicine",
       "weightKg": 0.2
     },
+    "splint": {
+      "name": "Łubki",
+      "kind": "medicine",
+      "weightKg": 0.8
+    },
     "extension_cord": {
       "name": "Przedłużacz",
       "kind": "cable",
