@@ -1,6 +1,21 @@
 {
 	"_comment": "Depot 6 tracks from photos (#699): scripts/depot6/depot6_track_mesh.gd + shaders/track_photo.gdshader, pictures from tools/bake_photo_rolling.py. used = tracks where trains still run: their rail heads are worn to dull steel, all others are rusty on top too. shader = the shader's numbers (its comments say what each does).",
 	"used": ["main", "loop", "goods", "goodsLink"],
+	"bed": {
+		"_comment": "The uneven ballast (#898), metres. row = one row of facets every so many metres along the track (triangles: about 20 a row). cols = columns across, from the middle, out to the shoulder. broad / small = how high and how long the slow humps and the fine unevenness are (the height comes from the world position, so beds that meet agree). lo / hi = the bed never goes below / above this (sleepers lie at 0.04-0.14, the ground under some tracks at 0.05, the rail head at 0.26). shoulder +- shoulder_wander = where the slope starts, foot = nearest and farthest it reaches the ground, foot_y = just under the ground. fade = over this length the bed gets level where it meets a floor, a plate or the transfer table; end = length of the slope at a buffer stop.",
+		"seed": 898,
+		"row": 0.45, "row_jitter": 0.11,
+		"cols": [0.0, 0.3, 0.62, 0.98], "col_jitter": 0.07,
+		"broad": 0.034, "broad_m": 2.2, "small": 0.03, "small_m": 0.45,
+		"lo": 0.06, "hi": 0.155,
+		"shoulder": 1.35, "shoulder_wander": 0.07, "foot": [1.45, 1.85], "foot_m": 1.4, "foot_y": -0.02,
+		"fade": 1.0, "end": 0.35
+	},
+	"stones": {
+		"_comment": "Loose stones on the ballast (#898), chances per sleeper gap (0.65 m): between = one lying between two sleepers, on_sleeper = one that rolled onto the wood, shoulder = one on each edge of the bed or its slope. size = smallest and biggest across (m). rail_clear = at least this much air to the middle line of any rail, counted from the stone's side.",
+		"between": 0.55, "on_sleeper": 0.1, "shoulder": 0.35,
+		"size": [0.05, 0.09], "rail_clear": 0.12
+	},
 	"shader": {
 		"rail_c": 0.76,
 		"oil_share": 0.55,
@@ -10,6 +25,8 @@
 		"overgrown": 0.22,
 		"dry_sleepers": 0.35,
 		"joint_m": 12.5,
+		"hollow_y": 0.092,
+		"hump_y": 0.122,
 		"far_calm": 1.6
 	}
 }
