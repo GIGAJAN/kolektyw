@@ -131,6 +131,7 @@ static func _hall(what: String, shader: Shader, numbers: Dictionary, silicate: b
 # Outer walls of grey silicate brick up to h: the red walls' recipe with grey pictures.
 static func silicate_material(h: float) -> ShaderMaterial:
 	var m := WallPhoto.material(WallPhoto.plain_skin(h)).duplicate() as ShaderMaterial
+	m.set_meta("grey", true)  # same recipe, other bricks (test/depot6_wall_photo_test.gd)
 	m.set_shader_parameter("bricks", SILICATE.map(func(s: String) -> Texture2D: return load(TEX + "old_silicate_%s.png" % s)))
 	return m
 

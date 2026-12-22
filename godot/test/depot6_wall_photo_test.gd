@@ -83,11 +83,12 @@ func _run() -> void:
 	var first: ShaderMaterial = null
 	for mat: ShaderMaterial in mats:
 		_check(not (mat.get_shader_parameter("bricks") as Array).has(null) and mat.get_shader_parameter("masks") != null, "a photo wall lacks a picture")
-		if first == null:
+		if first == null and not mat.has_meta("grey"):
 			first = mat
+	for mat: ShaderMaterial in mats:
 		for u in WallPhoto.SHADER.get_shader_uniform_list():
 			var id := String(u["name"])
-			if not id in OWN:
+			if not id in OWN and not (id == "bricks" and mat.has_meta("grey")):  # the weigher's hut: the same recipe in grey silicate (#713)
 				_check(mat.get_shader_parameter(id) == first.get_shader_parameter(id), "walls differ in '%s': the recipe must be the same for all" % id)
 	var lamps := map.find_children("*", "SpotLight3D", true, false).filter(func(l): return l.has_meta("cobra") and l.shadow_enabled and l.global_position.x < -88.0 and absf(l.global_position.z - 42.0) < 0.1)
 	_check(lamps.size() == 1, "%d shadowed lamps on the wagon hall's west gable (want 1)" % lamps.size())
