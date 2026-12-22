@@ -134,6 +134,7 @@ res://test/net_loot_test.gd | NET LOOT OK | script | lock=net
 res://test/net_throw_test.gd --fixed-fps 60 | NET THROW OK | script | lock=net
 res://test/title_stairwell.gd | TITLE STAIRWELL OK | script
 res://test/pixel_font.gd | PIXEL FONT OK | script
+res://test/system_font_test.gd | NO SYSTEM FONT OK | script
 res://test/settings_cabinet.gd --fixed-fps 60 | SETTINGS CABINET OK | script
 res://test/radio_bed_test.gd --fixed-fps 60 | RADIO BED OK | script
 res://test/title_board_key.gd --fixed-fps 60 | TITLE BOARD KEY OK | script

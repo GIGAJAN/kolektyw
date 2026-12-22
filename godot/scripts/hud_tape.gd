@@ -4,17 +4,14 @@ class_name HudTape
 extends RefCounted
 
 const MenuArt := preload("res://scripts/menu_art.gd")
-static var _cache := {}
-static var _marker: SystemFont
+const PixelFont := preload("res://scripts/pixel_font.gd")
 
-# A system handwriting stack, so the ink looks written with a marker. Not pixel_font.gd yet: the callers use sizes 14-40
-# on the full-size canvas, the game's font only draws 17 / 34 (follow-up to #690).
+static var _cache := {}
+
+# The ink on the tape is the game's own font (pixel_font.gd, #690). It only draws whole steps: a caller's size 14-24 comes
+# out as 17 px, 26-40 as 34 px. The one place these screens get it from.
 static func marker_font() -> Font:
-	if _marker == null:
-		_marker = SystemFont.new()
-		_marker.font_names = PackedStringArray(["Segoe Print", "Ink Free", "Bradley Hand", "Marker Felt", "Comic Sans MS", "sans-serif"])
-		_marker.font_weight = 700
-	return _marker
+	return PixelFont.body()
 
 # Returns the tape (TextureRect); its only child is the Label (use label_of). align: "left"/"center"/"right".
 static func make(font_size := 22, seed := 1, font: Font = null, align := "center", tilt := 0.0) -> TextureRect:
