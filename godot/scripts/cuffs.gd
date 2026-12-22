@@ -3,13 +3,16 @@
 #   cuffed   afterwards: walk, run and crouch, use the ways out, pick up a bit of wire. Nothing else (Interactable.usable_cuffed
 #            is the one gate; throwing and the torch ask hands_free). The joined hands sit low in the view.
 #   picking  with a wire, key "pick_cuffs": wire_pick.gd. Walking or pressing the key again stops (you keep the wire).
-# Numbers: data/cuffing.json CUFFED, PICK. Test: test/cuffed_state_test.gd.
+#   rubbing  on a sharp edge (cuff_props.gd), no wire needed: cuffs_rub.gd. You stand still; every stroke is loud.
+# Numbers: data/cuffing.json CUFFED, PICK, RUB. Test: test/cuffed_state_test.gd, cuffs_rub_test.gd.
 class_name Cuffs
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
 const ControlsScript := preload("res://scripts/controls.gd")
 const WirePickScript := preload("res://scripts/wire_pick.gd")
+const RubScript := preload("res://scripts/cuffs_rub.gd")
+const ThrowingScript := preload("res://scripts/throwing.gd")
 const HudTape := preload("res://scripts/hud_tape.gd")
 
 const HANDS_LAYER := 1 << 19   # render layer 20: only the hands camera sees it (same value as player.gd), so no clipping into walls
@@ -20,6 +23,8 @@ var cuffed := false
 var grabbed := false
 var has_wire := false
 var picking: WirePickScript = null
+var rubbing: RubScript = null
+var _edge: Node3D   # the sharp edge in use: the noise comes from there
 var hands_free: bool:
 	get: return not cuffed and not grabbed
 
@@ -45,13 +50,14 @@ func _ready() -> void:
 	_hint.visible = false
 
 func may_use(it: Interactable) -> bool:
-	if grabbed:
+	if grabbed or rubbing != null:   # rubbing: E only stops (cuffs_rub.gd)
 		return false
 	return not cuffed or it.usable_cuffed
 
 # A guard has you: the scene shows the cuffs going on.
 func grab() -> void:
 	stop_pick()
+	stop_rub()
 	grabbed = true
 	_show_hands(false)
 	if player != null and player.has_method("on_hands_bound"):
@@ -68,6 +74,7 @@ func put_on() -> void:
 
 func take_off() -> void:
 	stop_pick()
+	stop_rub()
 	grabbed = false
 	cuffed = false
 	has_wire = false
@@ -79,7 +86,7 @@ func take_wire() -> void:
 	has_wire = true
 
 func start_pick() -> bool:
-	if not cuffed or grabbed or not has_wire or picking != null:
+	if not cuffed or grabbed or not has_wire or picking != null or rubbing != null:
 		return false
 	picking = WirePickScript.new()
 	picking.camera = camera
@@ -94,6 +101,43 @@ func stop_pick() -> void:
 		return
 	picking.close()
 	picking = null
+
+func start_rub(edge: Node3D) -> bool:
+	if not cuffed or grabbed or picking != null or rubbing != null:
+		return false
+	_edge = edge
+	rubbing = RubScript.new()
+	add_child(rubbing)
+	rubbing.stroke.connect(_on_stroke)
+	rubbing.opened.connect(_on_rubbed_through)
+	rubbing.stopped.connect(stop_rub)
+	return true
+
+func stop_rub() -> void:
+	if rubbing == null:
+		return
+	rubbing.close()
+	rubbing = null
+
+func _on_rubbed_through() -> void:
+	rubbing.play_open(self)
+	take_off()
+
+# Every stroke, good or not, is loud: the noise bar jumps and the guards may come.
+func _on_stroke(_good: bool) -> void:
+	var c: Dictionary = GameData.load_data("cuffing")["RUB"]
+	var level := float(c["noiseLevel"])
+	var stealth: Node = player.get("stealth") if player != null else null
+	if stealth != null:
+		stealth.call("bump_noise", level, float(c["noiseHold"]))
+	# During the peace after a catch they pay this player no attention, so they are not told (hear_point does not know who it is).
+	for g in get_tree().get_nodes_in_group("guard"):
+		var brain := (g as Node).get_node_or_null("Brain")
+		if brain != null and player != null and (brain.get("peace") as Dictionary).has(player.get_instance_id()):
+			return
+	# A little above the stump, so its own steel does not muffle it. Like a thrown stone: this player's game makes the noise,
+	# and only the host's brains act on it.
+	ThrowingScript.make_noise(get_tree(), _edge.global_position + Vector3.UP * 0.7, level)
 
 func _on_opened() -> void:
 	picking.play_open(self)   # the sound outlives the lock screen
@@ -117,11 +161,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		start_pick()
 
 func _process(_delta: float) -> void:
-	var show := cuffed and not grabbed and picking == null
+	var show := cuffed and not grabbed and picking == null and rubbing == null
 	_hint.visible = show
 	if not show:
 		return
-	var text := "Znajdź drut, żeby otworzyć kajdanki"
+	var text := "Znajdź drut albo ostrą krawędź, żeby zdjąć kajdanki"
 	if has_wire:
 		text = "[%s] Grzeb drutem w kajdankach" % ControlsScript.label("pick_cuffs")
 	if HudTape.label_of(_hint).text != text:

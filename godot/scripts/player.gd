@@ -450,8 +450,13 @@ func _physics_process(delta: float) -> void:
 	elif not want_crouch and _crouched and _room_to_stand():
 		_apply_capsule(false)
 
+	# Rubbing the cuffs on an edge (#241): you stay where you are, A / D are the strokes.
+	var rubbing: bool = cuffs != null and cuffs.rubbing != null
+	if rubbing:
+		_jump_buf = 0.0
+
 	# Space facing a ledge (pressed, or held while jumping up to it): climb instead of jumping.
-	if (_jump_buf > 0.0 or Input.is_action_pressed("jump")) and _try_ledge():
+	if not rubbing and (_jump_buf > 0.0 or Input.is_action_pressed("jump")) and _try_ledge():
 		_climb_tick(delta)
 		return
 
@@ -470,8 +475,10 @@ func _physics_process(delta: float) -> void:
 	var alt := Input.is_action_pressed("lean") and not _slide.active
 	var input := Vector2(_axis("move_left", "move_right"), _axis("move_forward", "move_back"))
 	_lean_want = Vector2(input.x, maxf(0.0, -input.y)) if alt else Vector2.ZERO
-	if alt:
+	if alt or rubbing:
 		input = Vector2.ZERO
+	if rubbing:
+		_lean_want = Vector2.ZERO
 	if input.length_squared() > 1.0:
 		input = input.normalized()
 	var moving := input.length_squared() > 0.0
