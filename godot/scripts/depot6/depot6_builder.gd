@@ -186,9 +186,8 @@ func _build() -> void:
 		var zone: Depot6Zone = zone_cache[it["id"]]
 		if (cfg["props"] as Array).has(it["id"]):
 			Depot6Props.prop_for(zone, it, cfg)
-		var pc: Variant = (cfg["patchColor"] as Dictionary).get(it["id"])
-		if (cfg["patchKinds"] as Array).has(it["kind"]) or pc != null:
-			Depot6Props.patch(zone, it["rect"], String(pc) if pc != null else "dirt", cfg)
+		if (cfg["patchKinds"] as Array).has(it["kind"]) or (cfg["patchColor"] as Dictionary).has(it["id"]):
+			Depot6Props.patch(zone, it["rect"], Depot6Ground.GROUND, cfg)  # the ground map says what lies there: no straight edges (#692)
 	Depot6Props.tanks(zones["tanks"], bld["TANKS"], cfg)
 	Depot6Props.chimney(zones["strip"], bld["CHIMNEYS"], 0, cfg)
 	Depot6Props.chimney(zones["foundry"], bld["CHIMNEYS"], 1, cfg)

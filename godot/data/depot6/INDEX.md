@@ -117,7 +117,7 @@ _comment@1 "Depot 6 stage 6…" · seed@2 "garages-b1" · leaf@3 D3 · car@4 D5 
 
 ## geometry.json (1 lines)
 
-## ground.json (43 lines)
+## ground.json (27 lines)
 _comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · path@7 D3 · areaSpill@8 D4 · door@9 D6 · apron@10 D10
 coal@11 D7 · oil@12 D9 · puddle@13 D9 · fenceGate@14 D2 · shader@15 D25
 
@@ -347,8 +347,8 @@ _comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L
 ## roofs.json (25 lines)
 _comment@1 "Depot 6 roofs (…" · shader@2 D20
 
-## sheds.json (35 lines)
-_comment@1 "Depot 6 garages…" · shader@2 D30
+## sheds.json (32 lines)
+_comment@1 "Depot 6 garages…" · shader@2 D21 · fencePhoto@25 D12
 
 ## shells.json (320 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D60 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6

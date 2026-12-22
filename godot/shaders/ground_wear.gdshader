@@ -1,28 +1,37 @@
-// Depot 6 ground (#559): the look of every flat ground piece outside the halls comes from the GROUND MAP (one 8-bit
-// weight image per ground kind, built by scripts/depot6/depot6_ground_map.gd), not from the box colour, so stacked boxes
-// (grass plane, patches, road, path, ballast strip) read as one continuous ground. NO tile textures: every kind is generated
-// here from world XZ with procedural noise on the 40 px/m texel grid. Detail is DARKER variation only (gaps, tufts, pores);
-// no texel may pass `light_cap` x its palette colour (no white specks). A kind's edge is the map weight pushed around by hash noise and snapped to the texel grid (hard pixels,
-// like floor_wear / wall_wear). Slow macro noise picks the grass shade and bald patches so nothing repeats.
-// Order (later wins): grass -> allotment/thicket grass -> works dirt -> mud -> gravel apron -> ballast -> cinder -> asphalt.
-// Overlays on top of the winner (only a mix, never lighter than the cap): coal dust, oil stains (not on grass), puddles (mud/dirt only).
+// Depot 6 ground (#559, from photos since #692): the look of every flat ground piece outside the halls. Two parts:
+// 1. WHERE each kind lies comes from the GROUND MAP (one 8-bit weight image per kind, scripts/depot6/depot6_ground_map.gd), not from
+//    the boxes, so stacked boxes (grass plane, patches, road, path) read as one ground. A kind's edge is the weight pushed around by
+//    noise and snapped to the 48 px/m grid of hard pixels.
+// 2. WHAT it looks like comes from calm photo pictures (tools/bake_photo_ground.py): 10.7 m each, and cut into ragged areas that start
+//    somewhere else in the picture, so they never line up. The wear is laid out by world position over the whole map: wet areas, worn
+//    areas, tar patches, cracks, potholes with water. It picks, per hard pixel, one of the pictures of that kind in another state:
+//    so every pixel is a palette colour and there are no soft gradients.
+// Only the ballast under the rails is still drawn in code here (its own stage). Numbers: data/depot6/ground.json "shader".
+// Order (later wins): grass -> dirt -> mud -> gravel apron -> ballast -> cinder -> asphalt; then puddles, oil, coal dust on top.
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-// palette colours (set from Palette by Depot6GroundMap, never typed here)
-uniform vec3 c_grass_dull : source_color;
-uniform vec3 c_grass_dark : source_color;
-uniform vec3 c_grass_light : source_color;
-uniform vec3 c_dirt : source_color;
-uniform vec3 c_mud : source_color;
+// palette colours (set from Palette by Depot6GroundMap, never typed here): the ballast and the oil on it
 uniform vec3 c_ballast : source_color;
-uniform vec3 c_cinder : source_color;
 uniform vec3 c_asphalt : source_color;
-uniform vec3 c_rust : source_color;
-uniform vec3 c_concrete_dark : source_color;
-uniform vec3 c_brick_dark : source_color;
-uniform vec3 c_plaster : source_color;
-uniform vec3 c_coal : source_color;
+// photo pictures, one per layer (LAYERS in depot6_ground_map.gd, the same order), and masks: R stains, G cracks, B grain
+uniform sampler2DArray pics : source_color, filter_nearest_mipmap, repeat_enable;
+uniform sampler2D masks : filter_linear_mipmap, repeat_enable;
+const float ASPHALT = 0.0;
+const float ASPHALT_WET = 1.0;
+const float ASPHALT_WORN = 2.0;
+const float DIRT = 3.0;
+const float DIRT_DAMP = 4.0;
+const float MUD = 5.0;
+const float MUD_WET = 6.0;
+const float GRASS = 7.0;
+const float GRASS_DARK = 8.0;
+const float GRASS_DEAD = 9.0;
+const float GRAVEL = 10.0;
+const float GRAVEL_DAMP = 11.0;
+const float CINDER = 12.0;
+const float COAL = 13.0;
+const float PUDDLE = 14.0;
 // ground map: weights 0..1, bilinear. Rect = min x, min z, 1/width, 1/depth (metres).
 uniform sampler2D map_ballast : filter_linear, repeat_disable;
 uniform sampler2D map_cinder : filter_linear, repeat_disable;
@@ -38,33 +47,32 @@ uniform sampler2D map_puddle : filter_linear, repeat_disable;
 uniform vec4 map_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float map_on = 0.0; // 0 = no map (plain grass), set by Depot6GroundMap.install()
 
-uniform float texels_per_m = 40.0;
-uniform float light_cap = 1.08; // brightest texel vs the kind's palette colour
-uniform float ballast_cell = 12.0; // cells per metre (~8 cm stones)
-uniform float coal_cover = 0.85;
-uniform float oil_dark = 0.55;
-uniform float oil_cover = 0.75;
-uniform float oil_rough = 0.8;
-uniform float oil_break = 0.8; // oil: how much a 2-octave noise eats the patch outline and thins its inside (0 = flat drop)
-uniform float crack_scale = 0.5; // asphalt cracks: cell size 1/scale m; crack_keep = share of the cell edges that are cracked (short broken runs, not a net)
-uniform float crack_keep = 0.28;
-uniform float puddle_dark = 0.72;
-uniform float puddle_rough = 0.6;
-uniform float apron_damp = 0.8; // north (weight > 0.9) apron is damper = darker
+const float TEXELS = 48.0;            // texels per metre of the pictures
+const float PIC_M = 512.0 / 48.0;     // size of a picture (m)
+uniform float light_cap = 1.08;       // ballast: brightest texel vs its palette colour
+uniform float ballast_cell = 12.0;    // ballast: cells per metre (~8 cm stones)
 uniform float roughness = 0.92;
+uniform float puddle_rough = 0.6;
 uniform float specular = 0.15;
-uniform float rag = 0.6;
-uniform float macro_scale = 11.0;
-uniform float macro_amount = 0.07;
-uniform float grass_scale = 14.0;
-uniform float grass_dark_below = 0.36;
-uniform float grass_light_above = 0.66;
-uniform float bald_scale = 6.5;
-uniform float bald_threshold = 0.74;
-uniform float weed_cut = 0.45;
-uniform float puddle_mud_scale = 4.0;
-uniform float puddle_mud_threshold = 0.78;
-uniform float dirt_mud_mix = 0.6; // how far the damp patches inside trodden dirt go toward MUD
+uniform float rag = 0.6;              // how far noise pushes the edge between two kinds
+uniform float ragged = 0.5;           // how much grain breaks up the edges of the wear
+uniform float far_calm = 1.0;         // hard pixels grow with distance: 1 = as big as one screen pixel, more = calmer
+uniform float stain_m = 17.0;         // size of the stain picture (m), twice
+uniform float stain2_m = 6.1;
+uniform float area_m = 9.0;           // ragged areas that start somewhere else in the picture
+uniform float wet_share = 0.3;        // share of the ground (asphalt, dirt, mud) that is wet and dark
+uniform float worn_share = 0.24;      // asphalt: share with the stones worn bare
+uniform float crack_share = 0.6;      // asphalt: share of the road where cracks run
+uniform float patch_m = 9.0;          // asphalt: one tar patch at most per square of this size
+uniform float patch_share = 0.55;     // and in this share of the squares
+uniform float hole_share = 0.035;     // asphalt: potholes, gravel in them and water in the deepest part
+uniform float grass_dark_share = 0.3; // open grass: darker areas, dead straw areas, bald earth
+uniform float grass_dead_share = 0.3;
+uniform float bald_share = 0.12;
+uniform float mud_in_dirt = 0.12;     // trodden earth: share that is mud
+uniform float weed_cut = 0.45;        // ballast grown over by a thicket
+uniform float oil_dark = 0.55;        // oil on ballast
+uniform float oil_break = 0.8;        // how much noise eats the outline of an oil patch
 
 varying vec3 w_pos;
 
@@ -85,14 +93,23 @@ float vnoise(vec2 p) {
 	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), f.x), mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
-// Ragged-edge noise on the texel grid: a wide wobble, a medium one and per-texel grit.
+// Ragged-edge noise: a wide wobble, a medium one and per-pixel grit (sn = already on the grid of hard pixels).
 float edge_noise(vec2 sn, float seed) {
-	return 0.64 * vnoise(sn * 1.6 + seed) + 0.28 * vnoise(sn * 5.5 + seed * 2.0) + 0.08 * hash12(floor(sn * texels_per_m) + seed);
+	return 0.64 * vnoise(sn * 1.6 + seed) + 0.28 * vnoise(sn * 5.5 + seed * 2.0) + 0.08 * hash12(floor(sn * TEXELS) + seed);
 }
 
 // 1 where the weight (pushed by the noise) passes 0.5. w = 0 never passes, w = 1 always does (rag <= 1).
 float cut(float w, float n) {
 	return step(0.5, w + (n - 0.5) * rag);
+}
+
+// Stain shapes at two sizes and two angles: together they do not come back within the map. Every value 0..1 about equally common.
+float stains(vec2 p, float k, float seed) {
+	vec2 a = vec2(p.x * 0.819 + p.y * 0.574, p.y * 0.819 - p.x * 0.574);
+	vec2 b = vec2(p.x * 0.423 - p.y * 0.906, p.y * 0.423 + p.x * 0.906);
+	float v = 0.6 * textureLod(masks, a / (stain_m * k) + seed * 0.37, 0.0).r + 0.4 * textureLod(masks, b / (stain2_m * k) + seed * 0.71, 0.0).r;
+	v = clamp((v - 0.1) / 0.8, 0.0, 1.0);
+	return v * v * (3.0 - 2.0 * v);  // the sum of two crowds round the middle: spread it out again
 }
 
 vec3 cellular(vec2 p) { // x = nearest, y = second nearest distance, z = hash of the nearest cell
@@ -122,73 +139,73 @@ float fbm2(vec2 p) {
 	return 0.65 * vnoise(p) + 0.35 * vnoise(p * 2.3 + 7.0);
 }
 
-// kind: 0 grass (base = chosen shade), 1 dirt, 2 mud, 3 ballast, 4 cinder, 5 asphalt. Returns the colour for this texel.
-vec3 ground_kind(int kind, vec3 base, vec2 sn, float damp) {
-	vec2 t = floor(sn * texels_per_m);
-	float h = hash12(t);
-	float tone = 1.0;
-	if (kind == 0) {
-		tone = 1.0 + 0.04 * (fbm2(sn * 3.0) - 0.5) * 2.0 - 0.06 * hash12(t + 5.0);
-		vec3 cl = cellular(sn * 3.5); // tufts: dark cores
-		tone *= 1.0 - 0.14 * smoothstep(0.55, 0.15, cl.x) * step(0.35, cl.z);
-		tone *= 1.0 - 0.17 * step(hash12(vec2(t.x, floor(t.y * 0.5)) + 31.0), 0.06); // short dark blades
-	} else if (kind == 1) {
-		tone = 1.0 + 0.03 * (fbm2(sn * 2.5) - 0.5) * 2.0;
-		tone *= 1.0 - 0.1 * step(0.55, fbm2(sn * 7.0 + 3.0)) * step(0.5, h);
-		tone *= 1.0 - 0.2 * step(h, 0.025); // darker pebbles
-		tone *= 1.0 - 0.07 * step(vnoise(sn * vec2(1.4, 0.35) + 9.0), 0.3); // faint ruts
-	} else if (kind == 2) {
-		tone = 0.82 + 0.2 * fbm2(sn * 2.6 + 4.0) - 0.04 * hash12(t + 2.0);
-		tone *= 1.0 - 0.15 * step(0.62, fbm2(sn * 5.0 + 1.0));
-	} else if (kind == 3) {
-		vec3 cl = cellular(sn * ballast_cell);
-		tone = 0.93 + 0.15 * cl.z - 0.03 * hash12(t + 8.0); // stones +-8%
-		tone *= 1.0 - 0.22 * step(cl.y - cl.x, 0.09); // dark gaps
-	} else if (kind == 4) {
-		tone = 1.0 - 0.07 * hash12(t + 3.0) + 0.02 * (vnoise(sn * 4.0) - 0.5);
-		vec3 cl = cellular(sn * 5.0);
-		tone *= 1.0 - 0.2 * step(cl.x, 0.22) * step(0.5, cl.z); // clinker lumps
-	} else if (kind == 6) {
-		// gravel and rubble: small stones, dark gaps, bits of fallen brick and plaster (both kept darker than the gravel)
-		vec3 cl = cellular(sn * 16.0);
-		tone = (0.84 + 0.07 * cl.z - 0.02 * hash12(t + 12.0)) * mix(1.0, apron_damp, damp);
-		tone *= 1.0 - 0.16 * step(cl.y - cl.x, 0.09);
-		float bit = hash12(floor(sn * 20.0) + 77.0); // ~5 cm chips
-		vec3 col6 = base * min(tone, light_cap);
-		col6 = mix(col6, c_brick_dark * 0.55, step(bit, 0.035));
-		col6 = mix(col6, c_plaster * 0.34, step(0.97, bit));
-		return col6;
-	} else {
-		tone = 1.0 - 0.06 * hash12(t + 6.0) + 0.06 * (vnoise(sn * 1.3 + 2.0) - 0.5);
-		vec3 cl = cellular(sn * crack_scale);
-		float keep = step(1.0 - crack_keep, 0.7 * vnoise(sn * 1.9 + 13.0) + 0.3 * vnoise(sn * 4.3 + 7.0)); // short broken runs, never a closed net
-		tone *= 1.0 - 0.4 * step(cl.y - cl.x, 0.02 * crack_scale / 0.8) * keep; // thin cracks
+vec3 ballast(vec2 sn) {
+	vec3 cl = cellular(sn * ballast_cell);
+	float tone = 0.93 + 0.15 * cl.z - 0.03 * hash12(floor(sn * TEXELS) + 8.0);  // stones +-8%
+	tone *= 1.0 - 0.22 * step(cl.y - cl.x, 0.09);  // dark gaps
+	return c_ballast * min(tone, light_cap);
+}
+
+// Asphalt: which picture a hard pixel shows. x = layer, y = 1 where a pothole is deep enough to hold water.
+vec2 asphalt(vec2 w, float g, float cell) {
+	float layer = ASPHALT;
+	float wet = stains(w, 1.0, 1.0);
+	float worn = stains(w, 0.7, 5.0);
+	if (worn + g * 0.3 > 1.0 - worn_share) layer = ASPHALT_WORN;
+	if (wet + g * 0.3 > 1.0 - wet_share) layer = ASPHALT_WET;
+	// tar patches of old repairs: crooked rectangles, not one like the other, sunk edges
+	vec2 id = floor(w / patch_m);
+	if (hash12(id + 3.0) < patch_share) {
+		vec2 half_size = mix(vec2(0.5), vec2(1.9, 1.3), vec2(hash12(id + 11.0), hash12(id + 23.0)));
+		vec2 d = w - (id + mix(vec2(0.25), vec2(0.75), vec2(hash12(id + 31.0), hash12(id + 47.0)))) * patch_m;
+		float turn = (hash12(id + 59.0) - 0.5) * 0.35;
+		d += vec2(-d.y, d.x) * turn + (vec2(vnoise(w * 2.3), vnoise(w * 2.3 + 40.0)) - 0.5) * 0.35;
+		float in_m = min(half_size.x - abs(d.x), half_size.y - abs(d.y)) + g * 0.04;
+		if (in_m > 0.0) layer = layer == ASPHALT_WET || in_m < 0.05 ? MUD_WET : ASPHALT_WET;
 	}
-	vec3 col = base * min(tone, light_cap);
-	if (kind == 4) {
-		col = mix(col, c_rust, 0.8 * step(hash12(t + 99.0), 0.006)); // sparse rust specks
+	// cracks: two sizes, only where the road has sunk
+	float where_cracked = stains(w, 1.3, 9.0);
+	if (where_cracked < crack_share) {
+		vec2 t = vec2(w.x * 0.9 - w.y * 0.436, w.y * 0.9 + w.x * 0.436);
+		float lod = log2(cell);
+		float c = max(textureLod(masks, w / PIC_M * 1.13, lod).g, textureLod(masks, t / (PIC_M * 1.7) + 0.3, lod).g);
+		if (c > 0.34) layer = layer == ASPHALT_WET ? COAL : ASPHALT_WET;
 	}
-	return col;
+	// potholes: the asphalt is gone, wet gravel shows, water in the middle
+	float hole = stains(w, 0.33, 14.0) * 0.8 + 0.2 * where_cracked;
+	hole = (hole + g * 0.04 - (1.0 - hole_share)) / hole_share;
+	if (hole > 0.0) layer = hole < 0.15 ? MUD_WET : GRAVEL_DAMP;
+	return vec2(layer, step(0.5, hole));
 }
 
 void fragment() {
 	vec2 xz = w_pos.xz;  // where the ground map is read (the kind of ground under this point)
-	vec2 np = xz;        // where the noise is read
-	// #601: the side of a pit, a kerb or a ballast bed is a vertical face: its XZ is a line, so the noise would be smeared down it as
-	// streaks. There the noise uses the wall plane instead; the map is still read at the face's own XZ (the kind stays the same).
+	vec2 np = xz;        // where the pictures and the noise are read
+	// #601: the side of a pit, a kerb or a ballast bed is a vertical face: its XZ is a line, so the picture would be smeared down it as
+	// streaks. There the wall plane is used instead; the map is still read at the face's own XZ (the kind stays the same).
 	// The face direction comes from the screen derivatives (the exported side faces carry up-pointing vertex normals).
 	vec3 gn_face = normalize(cross(dFdx(w_pos), dFdy(w_pos)));
 	if (abs(gn_face.y) < 0.7) {
 		np = abs(gn_face.x) > abs(gn_face.z) ? vec2(w_pos.z, w_pos.y) : vec2(w_pos.x, w_pos.y);
 	}
-	vec2 sn = floor(np * texels_per_m) / texels_per_m; // texel grid: hard edges
-	int kind = 0;
-	float w_apron = 0.0;
+	// texels per screen pixel. The ground lies flat, so far away a pixel is long and narrow: take the size between the two, or the
+	// picture would turn into one flat colour a few steps away.
+	vec2 dx = dFdx(np) * TEXELS;
+	vec2 dy = dFdy(np) * TEXELS;
+	float longest = max(length(dx), length(dy));
+	float area = abs(dx.x * dy.y - dx.y * dy.x);
+	float size = clamp(sqrt(max(area, 0.0)), longest / 8.0, longest) * far_calm;
+	float lod = clamp(floor(log2(max(size, 1.0)) + 0.5), 0.0, 5.0);
+	float cell = exp2(lod);                              // side of a hard pixel in texels
+	vec2 sn = (floor(np * TEXELS / cell) + 0.5) * cell / TEXELS;  // hard pixels: hard edges
+	float g = (textureLod(masks, sn * TEXELS / 512.0, 0.0).b - 0.5) * 2.0 * ragged / cell;  // far away: clean shapes, no pepper
+
+	float layer = GRASS;
+	bool is_ballast = false;
+	bool holds_water = false;
 	float w_coal = 0.0;
 	float w_oil = 0.0;
 	float w_puddle = 0.0;
-	float damp = 0.0;
-	vec3 base = c_grass_dull;
 
 	if (map_on > 0.5) {
 		vec2 q = (xz - map_rect.xy) * map_rect.zw;
@@ -199,86 +216,71 @@ void fragment() {
 		float w_mud = texture(map_mud, q).r;
 		float w_thicket = texture(map_thicket, q).r;
 		float w_allot = texture(map_allotment, q).r;
-		w_apron = texture(map_apron, q).r;
+		float w_apron = texture(map_apron, q).r;
 		w_coal = texture(map_coal, q).r;
 		w_oil = texture(map_oil, q).r;
 		w_puddle = texture(map_puddle, q).r;
+		float wet = stains(sn, 1.0, 1.0) + g * 0.3;
 
-		// grass: three shades in slow patches, lighter on allotments, darker and denser in thickets
-		float gn = 0.6 * vnoise(sn / grass_scale + 3.1) + 0.4 * vnoise(sn / (grass_scale * 0.37) + 8.7);
-		float dark = max(step(gn, grass_dark_below), cut(w_thicket, edge_noise(sn, 1.0)));
-		float light = step(grass_light_above, gn) * (1.0 - dark);
-		light = max(light, cut(w_allot, edge_noise(sn, 2.0)) * (1.0 - dark));
-		if (dark > 0.5) {
-			base = c_grass_dark;
-		} else if (light > 0.5) {
-			base = c_grass_light;
-		}
-
-		// bald dirt patches in open grass (never in thickets): ragged, 2-octave noise threshold
-		float bn = 0.65 * vnoise(sn / bald_scale + 11.3) + 0.35 * vnoise(sn / (bald_scale * 0.31) + 5.9);
-		bn += (vnoise(sn * 3.1 + 2.0) - 0.5) * 0.14 + (hash12(floor(sn * texels_per_m) + 6.0) - 0.5) * 0.04;
-		if (bn > bald_threshold && w_thicket <= 0.3) {
-			kind = 1;
-			base = c_dirt;
-		}
-		// works yards, paths, door fans: trodden dirt; with the odd darker mud patch inside it
-		if (w_dirt > 0.02 && cut(w_dirt, edge_noise(sn, 3.0)) > 0.5) {
-			kind = 1;
-			base = c_dirt;
-			float pm = 0.6 * vnoise(sn / puddle_mud_scale + 21.0) + 0.4 * vnoise(sn / (puddle_mud_scale * 0.3) + 4.0);
-			pm += 0.14 * (vnoise(sn * 3.1 + 9.0) - 0.5) + 0.05 * (hash12(floor(sn * texels_per_m) + 61.0) - 0.5); // ragged outline, not a smooth drop
-			if (pm > puddle_mud_threshold) {
-				kind = 2;
-				base = mix(c_dirt, c_mud, dirt_mud_mix); // damp dirt, not a black hole in the yard
+		if (w_asphalt > 0.02 && cut(w_asphalt, edge_noise(sn, 7.0)) > 0.5) {
+			vec2 a = asphalt(sn, g, cell);
+			layer = a.x;
+			holds_water = a.y > 0.5;
+		} else if (w_cinder > 0.02 && cut(w_cinder, edge_noise(sn, 6.0)) > 0.5) {
+			layer = stains(sn, 0.6, 17.0) + g * 0.3 > 0.8 ? MUD_WET : CINDER;
+		} else if (w_ballast > 0.02 && cut(w_ballast - w_thicket * weed_cut, edge_noise(sn, 5.0)) > 0.5) {
+			is_ballast = true;  // sparser where the thicket has grown over old tracks
+		} else if (w_apron > 0.02 && cut(w_apron, edge_noise(sn, 8.0)) > 0.5) {
+			layer = w_apron > 0.9 || wet > 0.6 ? GRAVEL_DAMP : GRAVEL;  // the north side of a wall never dries
+		} else if (w_mud > 0.02 && cut(w_mud, edge_noise(sn, 4.0)) > 0.5) {
+			layer = wet > 1.0 - 1.5 * wet_share ? MUD_WET : MUD;
+		} else if (w_dirt > 0.02 && cut(w_dirt, edge_noise(sn, 3.0)) > 0.5) {
+			float low = 1.0 - wet;  // the lowest spots are mud, damp earth round them
+			layer = low < mud_in_dirt ? MUD : (low < mud_in_dirt + wet_share ? DIRT_DAMP : DIRT);
+			if (stains(sn, 0.45, 21.0) + g * 0.3 > 0.93) layer = GRAVEL_DAMP;  // trodden-in rubble
+			if (w_dirt < 0.9 && stains(sn, 0.3, 27.0) + g * 0.3 > 0.72) layer = GRASS_DEAD;  // grass pokes through a path
+		} else {
+			// open grass: green, dark and dead straw in slow areas, bald earth here and there; a thicket is dark, an allotment dug over
+			float tone = stains(sn, 1.2, 33.0) + g * 0.3;
+			float dead = stains(sn, 0.5, 38.0) + g * 0.3;
+			layer = tone > 1.0 - grass_dark_share ? GRASS_DARK : GRASS;
+			if (dead > 1.0 - grass_dead_share) layer = GRASS_DEAD;
+			if (cut(w_thicket, edge_noise(sn, 1.0)) > 0.5) {
+				layer = dead > 0.85 ? GRASS_DEAD : GRASS_DARK;
+			} else if (wet > 1.0 - bald_share) {
+				layer = DIRT_DAMP;
+			} else if (cut(w_allot, edge_noise(sn, 2.0)) > 0.5 && tone < 0.4) {
+				layer = DIRT;
 			}
 		}
-		if (w_mud > 0.02 && cut(w_mud, edge_noise(sn, 4.0)) > 0.5) {
-			kind = 2;
-			base = c_mud;
-		}
-		if (w_apron > 0.02 && cut(w_apron, edge_noise(sn, 8.0)) > 0.5) {
-			kind = 6;
-			base = c_concrete_dark;
-			damp = step(0.9, w_apron);
-		}
-		// ballast: sparser where the thicket has grown over old tracks
-		float bw = w_ballast - w_thicket * weed_cut;
-		if (w_ballast > 0.02 && cut(bw, edge_noise(sn, 5.0)) > 0.5) {
-			kind = 3;
-			base = c_ballast;
-		}
-		// cinder shoulder, then asphalt whose edge crumbles into it
-		if (w_cinder > 0.02 && cut(w_cinder, edge_noise(sn, 6.0)) > 0.5) {
-			kind = 4;
-			base = c_cinder;
-		}
-		if (w_asphalt > 0.02 && cut(w_asphalt, edge_noise(sn, 7.0)) > 0.5) {
-			kind = 5;
-			base = c_asphalt;
-		}
 	}
 
-	vec3 col = ground_kind(kind, base, sn, damp); // only the winning kind is evaluated
 	float rough = roughness;
-	if (kind == 1 || kind == 2) { // a puddle: flat, darker, slightly cooler mud; no shine, no highlight
-		if (w_puddle > 0.02 && cut(w_puddle, edge_noise(sn, 9.0)) > 0.5) {
-			col = c_mud * vec3(0.9, 0.97, 1.05) * puddle_dark * (1.0 - 0.06 * hash12(floor(sn * texels_per_m) + 4.0));
-			rough = puddle_rough;
-		}
+	bool wettable = layer != GRASS && layer != GRASS_DARK && layer != GRASS_DEAD && !is_ballast;
+	float pw = holds_water ? 1.0 : (wettable && w_puddle > 0.02 ? w_puddle + (edge_noise(sn, 9.0) - 0.5) * rag : 0.0);
+	if (pw > 0.5) {  // still water: its own dark cold picture, no reflections
+		layer = PUDDLE;
+		rough = puddle_rough;
+	} else if (pw > 0.28) {  // the soaked rim round it
+		layer = MUD_WET;
 	}
 	float oil_n = 0.6 * vnoise(sn * 2.2 + 31.0) + 0.4 * vnoise(sn * 6.5 + 17.0);
-	if (kind != 0 && w_oil > 0.02 && cut(w_oil * (1.0 - oil_break * 0.5 + oil_break * oil_n), edge_noise(sn, 10.0)) > 0.5) { // soaked patch over dirt, ballast, asphalt: ragged outline, blotchy inside
-		col = mix(col, c_asphalt * oil_dark, oil_cover * (1.0 - oil_break * 0.55 + oil_break * 0.55 * oil_n));
-		rough = oil_rough;
+	bool oily = (wettable || is_ballast) && layer != PUDDLE && w_oil > 0.02
+		&& cut(w_oil * (1.0 - oil_break * 0.5 + oil_break * oil_n), edge_noise(sn, 10.0)) > 0.5;  // soaked patch, ragged outline
+	if (oily) layer = oil_n > 0.55 ? COAL : ASPHALT_WET;
+	bool coaly = w_coal > 0.02 && w_coal < 0.98 && cut(w_coal + (stains(sn, 0.35, 44.0) - 0.5) * 0.7, edge_noise(sn, 11.0)) > 0.5 || w_coal >= 0.98;  // coal dust over whatever lies there
+	if (coaly) layer = COAL;
+
+	vec3 col;
+	if (is_ballast && !coaly) {
+		col = ballast(sn);
+		if (oily) col = mix(col, c_asphalt * oil_dark, 0.7);
+	} else {
+		float part = floor(textureLod(masks, sn / (area_m * 2.3), 0.0).r * 6.0 + g * 0.4);
+		vec2 from = floor(vec2(hash12(vec2(part, 2.0)), hash12(vec2(part, 9.0))) * 512.0) / 512.0;
+		vec2 uv = (np * TEXELS + 0.0) / 512.0 + from;
+		col = textureLod(pics, vec3(uv, layer), lod).rgb;
 	}
-	if (w_coal > 0.02 && cut(w_coal, edge_noise(sn, 11.0)) > 0.5) { // coal dust over whatever lies there
-		float ct = 1.0 - 0.3 * hash12(floor(sn * texels_per_m) + 13.0) - 0.15 * step(0.6, vnoise(sn * 6.0));
-		col = mix(col, c_coal * min(ct, light_cap), coal_cover);
-	}
-	// slow macro tone: two unrelated scales never line up; stays under the light cap
-	float m = 0.5 * (vnoise(sn / macro_scale + 1.7) + vnoise(sn / (macro_scale * 1.63) + 9.1)) - 0.5;
-	col *= 1.0 + min(m * 2.0 * macro_amount, 0.02);
 	ALBEDO = col;
 	ROUGHNESS = rough;
 	METALLIC = 0.0;

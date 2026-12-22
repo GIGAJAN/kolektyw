@@ -1,9 +1,8 @@
-// Depot 6 garages and fences (#555): faded-paint sheet metal and poured concrete panels, generated from world position, the face
+// Depot 6 garages (#555): faded-paint sheet metal, generated from world position, the face
 // direction and the object's own rect. NO tile textures: noise snapped to the 40 px/m texel grid (hard PS1 pixels).
 // kind 0 = sheet-metal garage wall: STEEL_DARK + peeling PAINT_GREEN_FADED (more or less per garage), RUST from the ground up and
 //   around bolt rows, streaks running down from bolts and laps, rubbed bare patches beside the door gap, faint ribs and sheet laps.
-// kind 1 = fence panel / post: dirt splash from the ground (ragged), damp foot, moss low on the +Z (north) side, rain streaks from
-//   the top rail, a tone shift per object so no two panels match.
+// The concrete fence has its own shader since #692 (fence_photo.gdshader).
 // Detail is mostly DARKER than the base; nothing passes `light_cap` x the lightest palette colour of the material.
 // Per-vertex data from Depot6Merge (same slots as roofs): CUSTOM0 = object rect (x0, z0, x1, z1), UV2 = (top y, door side +1 N / -1 S / 0).
 shader_type spatial;
@@ -15,8 +14,6 @@ uniform vec3 c_steel : source_color;
 uniform vec3 c_paint : source_color;
 uniform vec3 c_rust : source_color;
 uniform vec3 c_rust_bright : source_color;
-uniform vec3 c_moss : source_color;
-uniform vec3 c_dirt : source_color;
 uniform float texels_per_m = 40.0;
 uniform float light_cap = 1.08;
 uniform float roughness = 0.95;
@@ -39,16 +36,6 @@ uniform float door_half = 1.2;
 uniform float rub_lo = 0.85;
 uniform float rub_hi = 1.3;
 uniform float rub_reach = 0.55;
-// concrete
-uniform float dirt_h = 0.32;
-uniform float dirt_var = 0.2;
-uniform float damp_h = 0.12;
-uniform float damp_str = 0.2;
-uniform float moss_cut = 1.0;
-uniform float moss_h = 0.7;
-uniform float rain_len = 0.7;
-uniform float rain_str = 0.14;
-uniform float tone_shift = 0.12;
 
 varying vec3 w_pos;
 varying vec3 w_n;
@@ -169,39 +156,6 @@ void fragment() {
 			col *= 1.0 - lap_str * lap;
 			col *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.08, y)); // dark foot
 			col *= 1.0 - 0.08 * (1.0 - grit);
-			ALBEDO = min(col, cap);
-		}
-	} else {
-		// ---------------- concrete fence panel / post
-		float tone = 1.0 - tone_shift * 0.5 + tone_shift * seed;
-		col = c_base * tone * (0.94 + 0.1 * vnoise(hy * 1.3 + seed * 9.0));
-		if (n.y > 0.6) { // top of a rail or post: dusty, a little moss
-			col = mix(col, c_dirt, 0.18 * step(0.5, vnoise(vec2(p3.x, p3.z) * 5.0)));
-			ALBEDO = min(col, cap);
-		} else {
-			// splash and dirt from the ground, ragged edge on the texel grid
-			float dh = dirt_h + dirt_var * vnoise(vec2(hc * 7.0, seed * 3.0)) + 0.12 * (grit - 0.5);
-			float dirty = step(y, dh);
-			col = mix(col, fit(c_dirt, cap), dirty * 0.5 * (0.7 + 0.3 * vnoise(hy * 6.0 + 1.0)));
-			// wet dark foot
-			float foot = damp_h * (0.6 + 0.8 * vnoise(vec2(hc * 5.0, 7.0 + seed * 3.0)));
-			col *= 1.0 - damp_str * step(y, foot);
-			// moss, low and on the +Z side
-			float north = smoothstep(-0.1, 0.5, n.z);
-			float mm = 0.6 * vnoise(hy * 3.0 + seed * 9.0) + 0.3 * vnoise(hy * 8.0 + 4.0) + 0.1 * grit;
-			float mv = mm + 0.4 * north - 0.5 * (y / moss_h) + 0.15;
-			if (mv > moss_cut && y < moss_h) {
-				col = mix(col, fit(c_moss, cap), 0.8);
-			}
-			// rain streaks running down from the top rail
-			float rl = rain_len * (0.5 + 1.1 * vnoise(vec2(hc * 6.0, seed * 11.0)));
-			float rs = step(0.66, vnoise(vec2(hc * 15.0, y * 0.5 + seed * 5.0))) * step(to_top, rl);
-			col *= 1.0 - rain_str * rs;
-			// a hairline crack on some panels
-			col *= 1.0 - 0.12 * step(0.5, seed2) * step(abs(hc - h0 - (h1 - h0) * (0.3 + 0.4 * seed) - 0.15 * sin(y * 9.0 + seed * 6.0)), 0.012);
-			col *= 1.0 - 0.06 * (1.0 - grit);
-			col *= 1.0 - 0.16 * step(0.94, hash12(floor(vec2(hc, y) * texels_per_m * 0.5) + seed * 50.0)); // air-hole pits
-			col *= 1.0 - 0.08 * step(0.55, vnoise(hy * 9.0 + seed * 2.0)); // mottled grain
 			ALBEDO = min(col, cap);
 		}
 	}
