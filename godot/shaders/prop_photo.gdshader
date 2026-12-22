@@ -243,6 +243,7 @@ void fragment() {
 	} else if (draw == DRAW_DRAWERS) {
 		float drawer = fract((up - 0.24) / 0.18) * 0.18;
 		dark = mid_near && (abs(rim - 0.032) < 0.5 * line || rim > 0.032 && full.x > 0.6 && up > 0.2 && drawer < line);
+		if (mid_near && full.x > 0.6 && up > 0.25 && abs(f.x - full.x * 0.5) < 0.10 && abs(drawer - 0.105) < PX) layer = drawer > 0.105 ? STEEL + 1.0 : OIL;   // the handles
 		float hands = full.x > 0.6 ? exp(-pow((f.x - full.x * 0.5) / 0.13, 2.0)) : 0.0;
 		d += hands * 0.35;
 	} else if (draw == DRAW_TANK) {
