@@ -26,7 +26,7 @@ var _menu: Node
 var _net: Node
 var _place: Node3D
 var _player: Node3D
-var _ear := Ear.new()
+var _ear: Ear
 
 func _initialize() -> void:
 	root.get_node("Places").autostart = false

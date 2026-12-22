@@ -218,15 +218,18 @@ func _skin() -> Sheet:  # on the pack's own layout: its creases and nails, our d
 	var ramp := [Palette.PLASTER_GROOVE, Palette.EYE_CREASE, Palette.GUARD_SKIN_DRIED_SHADE, Palette.GUARD_SKIN_DRIED, Palette.EYE_SKIN, Palette.GUARD_SKIN_YOUNG_SHADE]
 	var blot := s.noise(0.07, 3)
 	var fine := s.noise(0.012, 4)
+	# The hand and the forearm are two islands that meet at the wrist (y 0.553 to x 0.974): both fade to one tone there, no seam
+	var joint := func(x: float, y: float) -> float: return smoothstep(0.49, 0.545, y) if y < 0.558 else smoothstep(0.915, 0.966, x)
 	for y in s.h:
 		for x in s.w:
 			var lum := src.get_pixel(x, y).get_luminance()
 			var v := (lum - 0.33) / 0.26 * 5.0 + (blot[y * s.w + x] - 0.5) * 1.1 + s.rng.randf_range(-0.35, 0.35)
+			v = lerpf(v, 3.0 + s.rng.randf_range(-0.7, 0.7), joint.call(float(x) / s.w, float(y) / s.h))
 			s.p[y * s.w + x] = ramp[clampi(int(v), 0, 5)]
 			if fine[y * s.w + x] > 0.7:   # pores and chapped skin
 				s.mix(x, y, Palette.EYE_CREASE, 0.18)
 	# Soot that no soap takes out: in the knuckles, under the nails, in the lines of the hand
-	s.dirt(Palette.SOOT, 0.4, 0.05, 41, 0.52, func(_x: float, y: float) -> float: return 0.62 if y < 0.56 else 0.66)
+	s.dirt(Palette.SOOT, 0.4, 0.05, 41, 0.52, func(x: float, y: float) -> float: return (0.62 if y < 0.56 else 0.66) * (1.0 - joint.call(x, y)))
 	s.dirt(Palette.SOOT, 0.7, 0.012, 42, 0.5, func(_x: float, y: float) -> float: return maxf(0.0, 0.78 - y * 3.4))
 	for i in 170:  # hair on the forearm and the back of the hand
 		var arm := i < 110
