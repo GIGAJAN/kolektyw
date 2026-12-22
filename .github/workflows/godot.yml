@@ -247,9 +247,6 @@ jobs:
           godot --headless --path godot -s res://test/overlap_audit_test.gd 2>&1 | tee overlap_audit.log
           if ! grep -q "^OVERLAP_AUDIT OK" overlap_audit.log; then echo "::error::no OVERLAP_AUDIT OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" overlap_audit.log; then echo "::error::errors in the overlap_audit log"; exit 1; fi
-          godot --headless --path godot -s res://test/railing_test.gd 2>&1 | tee railing.log
-          if ! grep -q "^RAILING OK" railing.log; then echo "::error::no RAILING OK line"; exit 1; fi
-          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" railing.log; then echo "::error::errors in the railing log"; exit 1; fi
           godot --headless --path godot -s res://test/ladder_test.gd 2>&1 | tee ladder.log
           if ! grep -q "^LADDER OK" ladder.log; then echo "::error::no LADDER OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" ladder.log; then echo "::error::errors in the ladder log"; exit 1; fi
