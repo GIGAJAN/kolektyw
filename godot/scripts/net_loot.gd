@@ -19,6 +19,8 @@ var last_message := ""     # the latest "too slow" note (tests read it)
 
 var _net: Node
 var _items := {}           # "place|spot" -> the floor node (pickup_item.gd / cable_run.gd) so the answers find it
+var _levers := {}          # host only: "place|box" -> false = the main switch of that electrical box is down this raid (#847)
+var _lever_nodes := {}     # "place|box" -> the box on my floor (fuse_box.gd)
 var _taken := {}           # host only: "place|spot" -> id of the player who got it this raid
 var _grants := {}          # host only: "place|spot" -> {t, item, entry}: what was handed out (to give it back if the winner loses it)
 var _pending := {}         # keys I asked for and have no answer to yet: one piece at a time keeps the bag check honest
@@ -169,6 +171,61 @@ func _note(key: String) -> void:
 	var places := get_node_or_null("/root/Places")
 	if places != null and places.has_method("show_note") and DisplayServer.get_name() != "headless":
 		places.show_note(t, 3.0)
+
+# ---- 1b. the main switch of an electrical box (#847, fuse_box.gd) ----
+# Not a piece anybody takes: just up or down, one for the whole room. The host keeps it for the raid and tells everybody.
+
+func register_lever(box: Node) -> void:
+	var place_id := String(box.get("place_id"))
+	var box_id := String(box.get("box_id"))
+	var k := key_of(place_id, box_id)
+	_lever_nodes[k] = box
+	box.tree_exited.connect(func():
+		if _lever_nodes.get(k) == box:
+			_lever_nodes.erase(k))
+	if not _net.is_host:
+		_ask_lever.rpc_id(1, place_id, box_id)   # it may have been thrown before my floor was built
+	elif _levers.has(k):
+		box.call("set_live", _levers[k])
+
+func set_lever(box: Node, on: bool) -> void:
+	var place_id := String(box.get("place_id"))
+	var box_id := String(box.get("box_id"))
+	if _net.is_host:
+		_server_lever(1, place_id, box_id, on)
+	else:
+		_lever_up.rpc_id(1, place_id, box_id, on)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _lever_up(place_id: String, box_id: String, on: bool) -> void:
+	if _net.is_host:
+		_server_lever(multiplayer.get_remote_sender_id(), place_id, box_id, on)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_lever(place_id: String, box_id: String) -> void:
+	var k := key_of(place_id, box_id)
+	var from := multiplayer.get_remote_sender_id()
+	if _net.is_host and _net.players.has(from) and _levers.has(k):
+		_lever_down.rpc_id(from, place_id, box_id, _levers[k])
+
+func _server_lever(id: int, place_id: String, box_id: String, on: bool) -> void:
+	var known := (GameData.load_data("depot6/boxes")["BOXES"] as Array).any(func(b: Dictionary) -> bool: return b["id"] == box_id)
+	if not _net.players.has(id) or _net.raid == null or _net.raid.raid_place != place_id or not known:
+		return
+	_levers[key_of(place_id, box_id)] = on
+	_on_lever(place_id, box_id, on)
+	for other in _net.players:
+		if other != 1:
+			_lever_down.rpc_id(other, place_id, box_id, on)
+
+@rpc("authority", "call_remote", "reliable")
+func _lever_down(place_id: String, box_id: String, on: bool) -> void:
+	_on_lever(place_id, box_id, on)
+
+func _on_lever(place_id: String, box_id: String, on: bool) -> void:
+	var box: Node = _lever_nodes.get(key_of(place_id, box_id))
+	if box != null and is_instance_valid(box):
+		box.call("set_live", on)
 
 # ---- 2. dropping ----
 
@@ -346,7 +403,8 @@ func _on_player_left(id: int) -> void:
 
 func _process(_delta: float) -> void:
 	# A new raid starts with a clean list of what was taken.
-	if _net != null and _net.is_host and not _taken.is_empty() and _net.raid != null and _net.raid.raid_place == "":
+	if _net != null and _net.is_host and not (_taken.is_empty() and _levers.is_empty()) and _net.raid != null and _net.raid.raid_place == "":
+		_levers.clear()
 		_taken.clear()
 		_grants.clear()
 
@@ -384,6 +442,7 @@ func _cart_down(op: String, data: Variant) -> void:
 		cart.net_down(op, data)
 
 func _reset() -> void:
+	_levers.clear()
 	_taken.clear()
 	_grants.clear()
 	_pending.clear()

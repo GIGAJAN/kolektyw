@@ -142,6 +142,67 @@ static func fittings(parent: Node3D, draw_range: float) -> void:
 		Kit.bar(m, runs[i][0], runs[i][1], 0.01, parent)
 	_range(parent, draw_range)
 
+# The main switch (#847): a bakelite base with a rust-brick lever and a pilot lamp of the same red above it (MOODBOARD,
+# "Fuse box"). `at` = the pivot's place on the back board. Returns {arm, lamp}: turn arm.rotation.x, swap lamp.material_override.
+static func main_switch(parent: Node3D, at: Vector3, draw_range: float) -> Dictionary:
+	var root := Kit.node(parent, Vector3(at.x, at.y, 0.0))
+	root.name = "MainSwitch"
+	var bake := _mat("bakelite", func() -> Art.Sheet: return _paint_skin([Palette.GUARD_BATON, Palette.FELT_BLACK, Palette.GUARD_BATON_GRIP], 8470))
+	var metal := _mat("silver", func() -> Art.Sheet: return _paint_skin([Palette.ALUMINIUM, Palette.ALUMINIUM_LIGHT, Palette.STEEL_DARK], 8471))
+	var red := _mat("lever", func() -> Art.Sheet: return _paint_skin([Palette.BRICK, Palette.BRICK_DARK, Palette.RUST], 8485))
+	Kit.box(bake, Vector3(0, 0, 0.022), Vector3(0.08, 0.15, 0.028), root)
+	for y: float in [-0.055, 0.055]:   # the two contacts the blade sits in
+		Kit.box(metal, Vector3(0, y, 0.042), Vector3(0.026, 0.018, 0.014), root)
+	for x: float in [-0.022, 0.022]:
+		Kit.box(metal, Vector3(x, 0, 0.052), Vector3(0.008, 0.03, 0.034), root)
+	var arm := Kit.node(root, Vector3(0, 0, 0.062))
+	Kit.bar(red, Vector3.ZERO, Vector3(0, 0, 0.085), 0.022, arm)
+	Kit.box(red, Vector3(0, 0, 0.098), Vector3(0.062, 0.028, 0.03), arm)
+	Kit.box(bake, Vector3(0, 0.12, 0.018), Vector3(0.042, 0.042, 0.024), root)   # the lamp's collar
+	var lamp := MeshInstance3D.new()
+	var glass := BoxMesh.new()
+	glass.size = Vector3(0.022, 0.022, 0.016)
+	lamp.mesh = glass
+	lamp.position = Vector3(0, 0.12, 0.036)
+	root.add_child(lamp)
+	_range(root, draw_range)
+	return {"arm": arm, "lamp": lamp}
+
+# Flat, unlit: the pilot lamp and the sparks give their own colour in the dark without lighting anything.
+static func glow(colour: Color) -> StandardMaterial3D:
+	var key := "glow" + colour.to_html()
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = colour
+		_mats[key] = m
+	return _mats[key]
+
+# The shock (#847): jagged white-blue and flashlight-yellow threads off the part, and a real light for the few frames they live.
+static func spark(at: Vector3, energy: float, reach: float) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Spark"
+	n.position = at
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 847
+	for i in 11:
+		var a := TAU * i / 11.0 + rng.randf() * 0.4
+		var last := Vector3(0, 0, 0.11)
+		for k in 3:
+			var far := (k + 1) * rng.randf_range(0.028, 0.055)
+			var next := Vector3(cos(a) * far + rng.randf_range(-0.02, 0.02), sin(a) * far + rng.randf_range(-0.02, 0.02), 0.11 + rng.randf_range(-0.02, 0.05))
+			Kit.bar(glow(Palette.DAYLIGHT_COLD if k < 2 else Palette.FLASHLIGHT), last, next, 0.008 - k * 0.002, n)
+			last = next
+	Kit.box(glow(Palette.DAYLIGHT_COLD), Vector3(0, 0, 0.11), Vector3(0.035, 0.035, 0.02), n)
+	var light := OmniLight3D.new()
+	light.name = "Light"
+	light.light_color = Palette.DAYLIGHT_COLD
+	light.light_energy = energy
+	light.omni_range = reach
+	light.position = Vector3(0, 0, 0.17)
+	n.add_child(light)
+	return n
+
 static func _range(node: Node, far: float) -> void:
 	for m: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		m.visibility_range_end = far
