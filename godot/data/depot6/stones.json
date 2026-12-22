@@ -1,6 +1,6 @@
 {
-  "_comment": "Throwing stones lying about on depot 6 (#323): loose rubble to pick up (E) and throw (Q, data/throwing.json). Same format as loot.json (read by pickup_spawner.gd, place id 'depot6'), but its own file so the loot test and the loot balance stay as they are. Metres on the plan (x, y, z); all on open ground, outside the buildings. Two by the gate where you start, the rest along the first guard's yard.",
-  "depot6": [
+  "_comment": "Throwing stones lying about on depot 6 (#323): loose rubble to pick up (E) and throw (Q, data/throwing.json). Same format as loot.json (read by pickup_spawner.gd, place id 'depot'), but its own file so the loot test and the loot balance stay as they are. Metres on the plan (x, y, z); all on open ground, outside the buildings. Two by the gate where you start, the rest along the first guard's yard.",
+  "depot": [
     { "id": "s1", "item": "stone", "pos": [30.0, 0.0, 30.0] },
     { "id": "s2", "item": "stone", "pos": [33.5, 0.0, 37.0] },
     { "id": "s3", "item": "stone", "pos": [35.0, 0.0, 28.5] },

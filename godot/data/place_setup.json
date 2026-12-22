@@ -99,21 +99,6 @@
     }
   },
   "depot": {
-    "raid": true,
-    "vehicle": { "kind": "car", "position": [12.0, 0, 135.0], "yawDeg": 141.6, "collider": false, "_comment": "The JS spot of the Łada (carSpot, rot pi/2+0.9): the door point lies on it and the spawn (9.58, 133.59) is 0.7 m off its end. The export already has its collider (a 4.4 x 1.5 x 4.0 box here), so no second one." },
-    "doors": [
-      { "position": [11.2, 1.0, 134.3], "text": "Wsiądź do auta i wracaj do piwnicy", "target": "cellar", "maxDistance": 3 }
-    ],
-    "sky": {
-      "_comment": "The JS night sky of the depot at 21:00 (values read from the live dome uniforms): cloud cover, stars, moon. Wind as in the courtyard.",
-      "cloud": 0.6,
-      "stars": 0.43,
-      "moonVis": 0.49,
-      "moonDir": [-0.2672, 0.8173, -0.5104],
-      "phase": 0.4393,
-      "windStart": [0.4283, 0.0665],
-      "windRate": [0.0258, 0.004]
-    },
     "dust": { "amount": 110, "box": [18, 5, 18], "size": 0.03, "colour": "CONCRETE", "alpha": 0.5, "drift": [0.25, 0.02, 0.1], "lifetime": 14 },
     "sounds": {
       "_comment": "From src/data/raidSounds.js places.depot (bed, wire hum, horn, coupling bangs, far dog). The passing freight trains (moving sources) are not ported.",
