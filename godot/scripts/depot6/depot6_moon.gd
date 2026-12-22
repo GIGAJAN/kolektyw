@@ -1,6 +1,6 @@
 class_name Depot6Moon
 extends RefCounted
-# The moon of depot 6 (#648): the disc in the sky, the moonlight and the painted window patches all take their direction and
+# The moon of depot 6 (#648): the disc in the sky and the moonlight both take their direction and
 # strength from data/depot6/lamps.json "moon", so shadows always fall away from the moon you see. The numbers in depot6.tscn
 # are only what the editor shows.
 
