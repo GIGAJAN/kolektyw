@@ -1,0 +1,46 @@
+{
+  "_comment": "Viewpoints of tools/perf_places.gd (#843). A new place = a new entry here. name: short Polish label; x, y, z: the eye; yaw in degrees (0 looks -z, 90 -x, -90/270 +x, 180 +z).",
+  "warmup_frames": 30,
+  "frames": 120,
+  "seed": 843,
+  "limits": { "draw_calls": 1000, "triangles": 1000000, "load_ms": 3000, "frame_ms": 16.7 },
+  "places": [
+    {
+      "name": "piwnica",
+      "scene": "res://scenes/places/cellar.tscn",
+      "views": [
+        { "name": "izba, na północ", "x": 0, "y": 1.6, "z": 0, "yaw": 0 },
+        { "name": "izba, na zachód", "x": 0, "y": 1.6, "z": 0, "yaw": 90 },
+        { "name": "izba, na południe", "x": 0, "y": 1.6, "z": 0, "yaw": 180 },
+        { "name": "izba, na wschód", "x": 0, "y": 1.6, "z": 0, "yaw": 270 },
+        { "name": "korytarz, na północ", "x": 4.6, "y": 1.6, "z": 0, "yaw": 0 },
+        { "name": "korytarz, na południe", "x": 4.6, "y": 1.6, "z": 0, "yaw": 180 },
+        { "name": "węzeł cieplny", "x": 0, "y": 1.6, "z": -6, "yaw": 0 }
+      ]
+    },
+    {
+      "name": "podwórko",
+      "scene": "res://scenes/places/courtyard.tscn",
+      "views": [
+        { "name": "start, na północ", "x": -4, "y": 1.6, "z": 8, "yaw": 0 },
+        { "name": "start, na zachód", "x": -4, "y": 1.6, "z": 8, "yaw": 90 },
+        { "name": "start, na południe", "x": -4, "y": 1.6, "z": 8, "yaw": 180 },
+        { "name": "start, na wschód", "x": -4, "y": 1.6, "z": 8, "yaw": 270 }
+      ]
+    },
+    {
+      "name": "zajezdnia",
+      "scene": "res://scenes/places/depot6.tscn",
+      "views": [
+        { "name": "brama wschodnia", "x": 31.5, "y": 1.6, "z": 33, "yaw": 90 },
+        { "name": "środek przesuwnicy", "x": -19, "y": 1.6, "z": 43, "yaw": 180 },
+        { "name": "hala wagonowa", "x": -37, "y": 1.6, "z": 42, "yaw": 90 },
+        { "name": "hala lokomotyw (VL10)", "x": -37, "y": 1.6, "z": 62, "yaw": 90 },
+        { "name": "odlewnia w środku", "x": -38, "y": 1.6, "z": 111, "yaw": 0 },
+        { "name": "złomowisko ku zbiornikom", "x": 2, "y": 1.6, "z": 128, "yaw": 180 },
+        { "name": "peron stacji", "x": -30, "y": 1.6, "z": -3.3, "yaw": -90 },
+        { "name": "cmentarzysko wagonów", "x": 34, "y": 1.6, "z": 112, "yaw": -90 }
+      ]
+    }
+  ]
+}

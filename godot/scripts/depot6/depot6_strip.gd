@@ -30,6 +30,7 @@ static func build(zone_of: Callable, doors: Array) -> Dictionary:
 	_keep_outs(d, doors, info)
 	for r in d["rooms"]:
 		_room(zone_of.call("stolowka" if String(r["id"]) in ["dining", "kitchen", "bath"] else "magMat"), d, r, info)
+	Depot6RoomSkin.dress(zone_of, info["partitions"])  # photo surfaces inside the buildings listed in wall_photo.json "insides" (#811)
 	return info
 
 # --- partitions and lamperia ------------------------------------------------------------------------------------------
@@ -55,7 +56,7 @@ static func _wall(zone_of: Callable, d: Dictionary, w: Dictionary, wseed: float,
 	z.wall_seed = wseed
 	z.wall(String(w["axis"]), a0, a1, c0, c1, h, String(d["partColor"]), ops, true, 0.0)
 	z.wall_seed = 0.5
-	info["partitions"].append({"id": w["id"], "aabb": AABB(Vector3(a0, 0.0, c0), Vector3(a1 - a0, h, c1 - c0)), "doors": door_rects, "windows": w.get("windows", [])})
+	info["partitions"].append({"id": w["id"], "aabb": AABB(Vector3(a0, 0.0, c0), Vector3(a1 - a0, h, c1 - c0)), "doors": door_rects, "doorTop": float(d["doorTop"]), "windows": w.get("windows", [])})
 	if String(w["lo"]) != "none":
 		_face(zone_of, d, {"place": w["place"], "axis": w["axis"], "c": c0, "side": -1.0, "a": w["a"], "style": w["lo"]}, h, cut, info)
 	if String(w["hi"]) != "none":

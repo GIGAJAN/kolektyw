@@ -1,0 +1,7 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/hall_floor_photo.gdshader" id="1_sh"]
+
+; Inside of the material store (#811). Pictures and numbers are set by scripts/depot6/depot6_room_skin.gd from data/wall_photo.json "insides".
+[resource]
+shader = ExtResource("1_sh")
