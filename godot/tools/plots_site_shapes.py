@@ -86,8 +86,8 @@ def bars(S, w, h, gone=3, bent=4, **o):
 def sign(c, rgb):
     """The name of the gardening cooperative (invented), brushed on by hand long ago."""
     ink = np.maximum(c.text("САДЫ", c.w * 0.09, c.h * 0.10, 0.125, 0.024, 5), c.text("РАССВЕТ-2", c.w * 0.07, c.h * 0.58, 0.108, 0.020, 8))
-    ink = ink * (0.42 * c.n(0.16, 171, 3) + 0.30 * c.fine + 0.35 * c.n(0.035, 172, 2) < 0.62)
-    rgb = mix(rgb, "OXIDE_RED", ink * 0.9)
+    ink = ink * (0.42 * c.n(0.16, 171, 3) + 0.30 * c.fine + 0.35 * c.n(0.035, 172, 2) < 0.68)
+    rgb = mix(rgb, "BRICK_SOOT", ink * 0.95)
     for u in (0.05, c.w * 0.5, c.w - 0.05):
         rgb = mix(rust_run(c, rgb, u, 0.03, 0.30, 0.018), "TAR", c.disc(u, 0.03, 0.010))
     return rgb
@@ -110,7 +110,7 @@ def gate(S, cfg):
     for x, lean in ((-1.56, 0.03), (1.56, -0.05)):
         S.tube([(x, -0.1, 0), (x + lean * 0.4, 1.3, 0.01), (x + lean, 2.62, -0.02)], 0.052, 8, "metal", paint=GREEN, amount=0.74, bump=0.003)
     S.tube([(-1.60, 2.58, -0.02), (0.1, 2.52, 0.0), (1.58, 2.56, -0.02)], 0.028, 6, "metal", paint=GREEN, amount=0.8, bump=0.003)
-    S.box((-0.12, 2.82, 0.015), (1.62, 0.52, 0.012), "metal", rot=(-3, 0, -2.2), j=0.012, paint=("WALLPAPER", "SILICATE_DARK"), amount=0.52, dens=1.1, decal=lambda c, rgb: sign(c, rgb) if c.face == "-z" else rgb)
+    S.box((-0.12, 2.82, 0.015), (1.62, 0.52, 0.012), "metal", rot=(-3, 0, -2.2), j=0.012, paint=("WALLPAPER", "SILICATE_DARK"), amount=0.30, dens=1.2, decal=lambda c, rgb: sign(c, rgb) if c.face == "-z" else rgb)
     for x in (-0.7, 0.5):
         beam(S, (x, 2.50, 0), (x + 0.02, 3.02, 0.03), (0.02, 0.03), "metal")
     S.piece("chain")
@@ -187,7 +187,7 @@ def cabin(S, W, D, eaves, ridge, door, r, tin=(), broken=(), wide=0.16):
             z, i = b, i + 1
     d0, d1 = door["x"] - door["w"] / 2, door["x"] + door["w"] / 2
     F(0, 0, D / 2, 90)
-    wall(W, top, (-d1, -d0, door["h"] + 0.06))
+    wall(W, top, (d0, d1, door["h"] + 0.06))
     F(0, 0, -D / 2, -90)
     wall(W, top, bare=broken)
     F(W / 2, 0, 0, 180)
@@ -451,10 +451,10 @@ def stead(S, cfg):
                 for v in (0.14, c.h - 0.13):
                     rgb = mix(rgb, "RUST", ss(0.085, 0.02, np.hypot(c.u - u, c.v - v) + 0.05 * (c.n(0.05, 241) - 0.5)) * 0.75)
                     rgb = mix(rgb, "COAL", c.disc(u, v, 0.018))
-            return mix(rgb, "MUD", ss(0.10, 0.0, c.edge + 0.12 * (c.n(0.09, 242, 3) - 0.35)) * 0.85)
-        S.box((0, -0.02, 0), (0.62, 0.15, 0.60), "concrete", rot=(r.normal(0, 1), 0, r.normal(0, 1)), j=0.022, skip="-y", decal=bolts, dens=1.2)
+            return mix(rgb, "MUD", ss(0.07, 0.0, c.edge + 0.12 * (c.n(0.09, 242, 3) - 0.35)) * 0.8)
+        S.box((0, 0.01, 0), (0.62, 0.17, 0.60), "concrete", rot=(r.normal(0, 1), 0, r.normal(0, 1)), j=0.022, skip="-y", decal=bolts, dens=1.2, gain=1.7, dirt=0.35, damp=0.3)
         for x, z in ((-0.18, -0.17), (0.18, 0.17)) if i else ((-0.18, 0.16),):
-            S.tube([(x, 0.04, z), (x + r.normal(0, 0.015), 0.13, z)], 0.011, 5, "metal", amount=0.9)
+            S.tube([(x, 0.08, z), (x + r.normal(0, 0.015), 0.17, z)], 0.011, 5, "metal", amount=0.9)
 
 
 # ================================================================ boards, poles, weeds, trees

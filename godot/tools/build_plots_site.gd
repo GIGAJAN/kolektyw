@@ -145,7 +145,7 @@ func _material(title: String) -> Material:
 	if _made.has(title):
 		return _made[title]
 	var mat: Material
-	if title.begins_with("site_ground") or title == "site_skirt":
+	if title.begins_with("site_ground") or title.begins_with("site_skirt"):
 		mat = (load(MATS + "ground.tres") as ShaderMaterial).duplicate()
 		(mat as ShaderMaterial).set_shader_parameter("tex", load(MATS + title + ".png"))
 	elif title == "site_puddles":
@@ -198,7 +198,17 @@ func _skirt() -> void:
 	var inner := Rect2(g["corner"][0], g["corner"][1], float(g["tile"]) * int(g["count"][0]), float(g["tile"]) * int(g["count"][1]))
 	var near := Rect2(k[0], k[1], k[2], k[2])
 	var far := near.grow((float(g["far"]) - near.size.x) * 0.5)
-	_ring("Skirt", inner, near, near)
+	for i in 4:
+		var half := near.size * 0.5
+		var part := Rect2(near.position + Vector2(i % 2, i / 2) * half, half)
+		var title := "skirt_%d%d" % [i / 2, i % 2]
+		var hole := part.intersection(inner)
+		var pts := []
+		for r: Rect2 in [Rect2(part.position, Vector2(half.x, hole.position.y - part.position.y)), Rect2(Vector2(part.position.x, hole.end.y), Vector2(half.x, part.end.y - hole.end.y)),
+				Rect2(Vector2(part.position.x, hole.position.y), Vector2(hole.position.x - part.position.x, hole.size.y)), Rect2(Vector2(hole.end.x, hole.position.y), Vector2(part.end.x - hole.end.x, hole.size.y))]:
+			if r.has_area():
+				pts.append_array([r.position, Vector2(r.end.x, r.position.y), r.end, r.position, r.end, Vector2(r.position.x, r.end.y)])
+		_flat(title.to_pascal_case(), pts, func(p: Vector2) -> Vector2: return (p - part.position) / part.size, "site_" + title, -0.012)
 	_ring("FarGround", near, far, far)
 
 func _ring(title: String, inner: Rect2, outer: Rect2, picture: Rect2) -> void:
@@ -208,7 +218,7 @@ func _ring(title: String, inner: Rect2, outer: Rect2, picture: Rect2) -> void:
 	for i in 4:
 		var j := (i + 1) % 4
 		pts.append_array([b[i], b[j], a[j], b[i], a[j], a[i]])
-	_flat(title, pts, func(p: Vector2) -> Vector2: return (p - picture.position) / picture.size, "site_skirt", -0.012)
+	_flat(title, pts, func(p: Vector2) -> Vector2: return (p - picture.position) / picture.size, "site_skirt_00", -0.012)
 
 func _flat(title: String, pts: Array, uv_of: Callable, mat: String, y: float) -> void:
 	var arrays := []

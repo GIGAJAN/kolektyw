@@ -9,9 +9,9 @@
     "patches": [["tin", "n", 8.2], ["bedhead", "n", 24.4], ["slats", "n", 33.4], ["tin", "n", 47.1], ["rag", "n", 54.6], ["door", "e", 7.6], ["rag", "e", 29.8], ["bedhead", "e", 40.3],
       ["slats", "s", 5.4], ["tin", "s", 19.2], ["rag", "s", 38.7], ["bedhead", "s", 49.0], ["door", "w", 13.1], ["tin", "w", 24.6], ["slats", "w", 36.8]]
   },
-  "gate": {"_comment": "leaves hang on the posts at the two ends of the gap; the east one has lost its top hinge.", "leaf": 1.47, "ry": [-3, 184], "rz": [0.6, 4.5]},
+  "gate": {"_comment": "leaves hang on the posts at the two ends of the gap; the east one has lost its top hinge.", "leaf": 1.47, "ry": [-3, 184], "rz": [0.6, 6.5]},
   "ground": {
-    "_comment": "tiles: x, z of the first corner, size of one picture (512 px = 40 px per metre), how many across and down. skirt = the coarse picture round them, far = plain ground beyond, under the wood. relief is only seen: the player walks on a flat floor at y = 0.",
+    "_comment": "tiles: x, z of the first corner, size of one picture (512 px = 40 px per metre), how many across and down. skirt = the coarse pictures round them (four quarters, 10 px per metre), far = plain ground beyond, under the wood. relief is only seen: the player walks on a flat floor at y = 0.",
     "corner": [-32.0, -25.6], "tile": 12.8, "count": [5, 4], "cells": 31, "skirt": [-51.2, -51.2, 102.4], "far": 400, "bed_height": 0.12
   },
   "paths": [
@@ -61,7 +61,10 @@
     {"set": "trees", "piece": "treeb", "at": [-4.3, -17.6], "ry": 0, "body": {"post": [0.18, 2.2]}},
     {"set": "trees", "piece": "treeb", "at": [-26.6, 3.4], "ry": 140, "scale": 0.86, "body": {"post": [0.16, 2.2]}},
     {"set": "trees", "piece": "treea", "at": [26.0, -17.9], "ry": 205, "scale": 0.9, "body": {"post": [0.18, 2.2]}},
-    {"set": "green", "piece": "beans0", "at": [-19.0, 11.6], "ry": 84}, {"set": "green", "piece": "beans1", "at": [-5.9, -3.6], "ry": 12}, {"set": "green", "piece": "beans1", "at": [26.3, 3.1], "ry": -78}, {"set": "green", "piece": "beans0", "at": [-26.6, -11.6], "ry": 95, "flip": true}, {"set": "green", "piece": "beans1", "at": [6.4, -18.9], "ry": 178}
+    {"set": "green", "piece": "beans0", "at": [-19.0, 11.6], "ry": 84}, {"set": "green", "piece": "beans1", "at": [-5.9, -3.6], "ry": 12}, {"set": "green", "piece": "beans1", "at": [26.3, 3.1], "ry": -78}, {"set": "green", "piece": "beans0", "at": [-26.6, -11.6], "ry": 95, "flip": true}, {"set": "green", "piece": "beans1", "at": [6.4, -18.9], "ry": 178},
+    {"set": "green", "piece": "beans0", "at": [-6.6, -0.2], "ry": 174, "flip": true}, {"set": "green", "piece": "beans1", "at": [-5.4, -13.0], "ry": 97}, {"set": "green", "piece": "beans0", "at": [25.2, -12.6], "ry": 80},
+    {"set": "trees", "piece": "treea", "at": [13.4, 11.0], "ry": 120, "scale": 0.94, "body": {"post": [0.18, 2.2]}},
+    {"set": "trees", "piece": "treeb", "at": [-15.0, -17.8], "ry": 250, "body": {"post": [0.18, 2.2]}}
   ],
   "lamp": {
     "_comment": "The only lamp: weak, by the gate (scripts/outdoor/lamp_post.gd, numbers as in data/pgr/sample.json).",
@@ -80,6 +83,6 @@
     "brush": {"d": -0.8, "w": 7.0, "step": 3.6, "h": [1.6, 4.0], "share": 0.3},
     "shader": {"cut": 0.4, "fog_most": 0.9, "tone_spread": 0.6, "patch_m": 19.0, "dry_most": 0.5, "foot_m": 5.0, "foot_dark": 0.4, "fallback_light": 0.8},
     "dry": "LOCUST_POD",
-    "far": {"haze": 0.1, "chimney": {"at": [-62, -118], "h": 74, "w": [3.6, 2.2]}, "pylons": [[78, -96, 46, 20], [128, -40, 46, 20], [30, -150, 46, 20]]}
+    "far": {"haze": 0.1, "chimney": {"at": [-62, -118], "h": 57, "w": [3.4, 2.1]}, "pylons": [[78, -96, 46, 20], [128, -40, 46, 20], [30, -150, 46, 20]]}
   }
 }

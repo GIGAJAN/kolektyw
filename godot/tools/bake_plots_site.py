@@ -64,12 +64,21 @@ def tile(args):
     return ground.paint(cfg, box)
 
 
+def quarters(g):
+    x, z, s = g["skirt"]
+    return [(x + k * s / 2, z + i * s / 2, s / 2) for i in (0, 1) for k in (0, 1)]
+
+
 def bake_ground(cfg, pool):
     """All tiles share one set of 24 colours, or the seams would show."""
     t0, g = time.time(), cfg["ground"]
-    names = ["ground_%d%d" % (i, k) for i in range(g["count"][1]) for k in range(g["count"][0])] + ["skirt"]
-    boxes = [ground.tile_box(cfg, i, k) for i in range(g["count"][1]) for k in range(g["count"][0])] + [tuple(g["skirt"])]
+    names = ["ground_%d%d" % (i, k) for i in range(g["count"][1]) for k in range(g["count"][0])] + ["skirt_%d%d" % (i, k) for i in (0, 1) for k in (0, 1)]
+    boxes = [ground.tile_box(cfg, i, k) for i in range(g["count"][1]) for k in range(g["count"][0])] + quarters(g)
     pics = pool.map(tile, [(cfg, b) for b in boxes], 1)
+    small = len(names) - 4
+    edge = np.mean([pics[names.index("ground_%d%d" % (i, k))][a] for i, k, a in ((0, 2, np.s_[:80]), (g["count"][1] - 1, 1, np.s_[-80:]))], axis=(0, 1, 2))
+    for q in range(4):                                         # the coarse pictures take the tone of the fine ones they meet
+        pics[small + q] = np.clip(pics[small + q] * edge / pics[small + q].mean((0, 1)), 0, 1)
     count = {}
     for p in pics:
         c, n = np.unique(sample._all_colours(p, 0.012).reshape(-1, 3), axis=0, return_counts=True)
@@ -83,7 +92,7 @@ def bake_ground(cfg, pool):
     kit.NOT_USED = keep
     w = sample.few_colours(ground.water(cfg), 0.012)
     save_png(np.dstack([w, np.full(w.shape[:2], 255, np.uint8)]), os.path.join(MATS, "site_puddles.png"))
-    meshes = {(n, "solid"): ground.tile_mesh(cfg, b) for n, b in zip(names[:-1], boxes)}
+    meshes = {(n, "solid"): ground.tile_mesh(cfg, b) for n, b in zip(names[:small], boxes)}
     info, size = save_meshes(meshes, os.path.join(DATA, "site_ground"), NOTE)
     print("PLOTS SITE OK: ground, %d tiles, %d triangles, bin %d B, %.0f s" % (len(info), sum(i["corners"] for i in info) // 3, size, time.time() - t0))
 
@@ -160,7 +169,7 @@ def layout(cfg):
         x, z = r.uniform(-hx - 1.6, hx + 1.6), r.uniform(-hz - 1.6, hz + 1.6)
         rim = min(abs(abs(x) - hx), abs(abs(z) - hz)) if abs(x) < hx + 1.7 and abs(z) < hz + 1.7 else 9
         board = min(max(max(a - x, x - c, b - z, z - d), min(x - a, c - x, z - b, d - z)) if a - 1 < x < c + 1 and b - 1 < z < d + 1 else 9 for a, b, c, d in rects)
-        want = max(0.75 * np.exp(-(rim / 0.35) ** 2), 0.34 * np.exp(-(board / 0.3) ** 2), 0.045)
+        want = max(0.75 * np.exp(-(rim / 0.35) ** 2), 0.34 * np.exp(-(board / 0.3) ** 2), 0.075)
         want *= 0.25 + 1.5 * float(kit.n3(np.array([[x, 0.0, z]]), 4.5, 301, 2)[0])     # they grow in patches
         if r.random() > want:
             continue

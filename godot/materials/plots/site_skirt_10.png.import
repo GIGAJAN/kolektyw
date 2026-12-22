@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqdfjpy344274"
-path="res://.godot/imported/site_skirt.png-b0fb68f8286044b3077bb8d467b5b1eb.ctex"
+uid="uid://crasq4p7eytvh"
+path="res://.godot/imported/site_skirt_10.png-a82c4b62f2e7fb2cf797420c29ce4c05.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://materials/plots/site_skirt.png"
-dest_files=["res://.godot/imported/site_skirt.png-b0fb68f8286044b3077bb8d467b5b1eb.ctex"]
+source_file="res://materials/plots/site_skirt_10.png"
+dest_files=["res://.godot/imported/site_skirt_10.png-a82c4b62f2e7fb2cf797420c29ce4c05.ctex"]
 
 [params]
 

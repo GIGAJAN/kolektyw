@@ -149,7 +149,7 @@ def paint(cfg, box):
     turf = ss(0.50, 0.74, N(215, 0.9, 3) + 0.10 * ss(0.4, 2.4, pd) + 0.10 * broad + 0.16 * ss(1.3, 0.2, rim) + 0.12 * outside) * out
 
     def blades(d, _, at, k):
-        for px, pz, a, L, v in scatter(cfg, 130 if not coarse else 40, 7, box):
+        for px, pz, a, L, v in scatter(cfg, 130 if not coarse else 9, 7, box):
             a, L = 0.7 + 1.55 * (a - 0.5) * 2, 0.06 + 0.14 * L
             d.line([at(px, pz), at(px + L * np.cos(a), pz + L * np.sin(a))], fill=int(90 + 165 * v), width=max(1, int(0.022 * k)))
     b = marks(n, box, 7, blades)
@@ -165,7 +165,7 @@ def paint(cfg, box):
             pile = pile + 0.85 * np.exp(-((x - t2["at"][0] - o[0]) ** 2 + (z - t2["at"][1] - o[1]) ** 2) / 1.8 ** 2)
 
     def leaves(d, _, at, k):
-        for px, pz, a, v, _u in scatter(cfg, 55, 9, box):
+        for px, pz, a, v, _u in scatter(cfg, 55 if not coarse else 5, 9, box):
             q = turn(0, a * 180, 0)
             pts = [q @ A(*w) for w in ((-0.040, 0, 0), (0, 0, -0.024), (0.045, 0, 0), (0, 0, 0.024))]
             d.polygon([at(px + w[0], pz + w[2]) for w in pts], fill=int(60 + 195 * v))
