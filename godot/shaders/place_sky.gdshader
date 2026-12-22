@@ -12,6 +12,12 @@ uniform float cloud = 0.0;       // 0..1 cloud cover
 uniform float stars = 0.0;       // 0..1 how many stars show
 uniform float moon_vis = 0.0;
 uniform float phase = 0.0;       // 0..1 moon phase
+// Extras for a place that shows off its moon (depot 6, #648). The defaults keep the old moon of the other places.
+uniform float moon_size = 0.055;   // radius of the disc (0.055 = about 3 degrees)
+uniform float moon_halo = 0.07;    // faint glow round the disc, 0 = none
+uniform float moon_pixels = 0.0;   // hard square pixels across the disc, 0 = smooth disc
+uniform float moon_dirt = 0.0;     // 0..1 nibbled rim and dirty blotches (needs moon_pixels)
+uniform float moon_cloud_max = 1.0; // how much of the moon a passing cloud may hide, 1 = all of it
 uniform vec2 wind_start = vec2(0.0);
 uniform vec2 wind_rate = vec2(0.026, 0.004);  // cloud drift per second
 
@@ -73,9 +79,18 @@ void sky() {
 	if (moon_vis > 0.01 && md > 0.97) {
 		vec3 right = normalize(cross(md3, vec3(0.0, 1.0, 0.0)));
 		vec3 up2 = cross(right, md3);
-		vec2 q = vec2(dot(v, right), dot(v, up2)) / 0.055;
+		vec2 q = vec2(dot(v, right), dot(v, up2)) / moon_size;
+		float rim = 1.0;
+		float blotch = 0.0;
+		if (moon_pixels > 0.5) {
+			q = (floor(q * moon_pixels * 0.5) + 0.5) / (moon_pixels * 0.5);
+			rim = 1.0 - moon_dirt * 0.22 * hash(floor(q * moon_pixels * 0.5) + 11.0) - moon_dirt * 0.1 * vnoise(q * 1.7 + 4.0);
+			// Seas in two hard steps, thicker on one side, so the disc is not an even coin.
+			float sea = vnoise(q * 2.1 + 5.3) * 0.65 + vnoise(q * 5.0 + 1.7) * 0.35 - 0.12 * q.x;
+			blotch = moon_dirt * (0.38 * step(0.46, sea) + 0.25 * step(0.6, sea));
+		}
 		float rr = dot(q, q);
-		if (rr < 1.0) {
+		if (rr < rim) {
 			vec3 nrm = vec3(q, sqrt(1.0 - rr));
 			float al = phase * 6.2831853;
 			vec3 L = vec3(sin(al), 0.0, -cos(al));
@@ -83,10 +98,11 @@ void sky() {
 			float s = floor(clamp(lit, 0.0, 1.0) * 3.0) / 3.0;
 			float mare = 1.0 - 0.18 * step(0.55, vnoise(q * 3.0 + 2.0));
 			float bright = 0.07 + 0.93 * step(0.02, lit) * (0.6 + 0.4 * s) * mare;
-			col = mix(col, moon_color * bright, moon_vis);
+			col = mix(col, moon_color * bright * (1.0 - blotch), moon_vis);
+			a = min(a, moon_cloud_max);
 		}
 	}
-	col += moon_color * 0.07 * smoothstep(0.985, 0.998, md) * moon_vis;
+	col += moon_color * moon_halo * smoothstep(0.985, 0.998, md) * moon_vis;
 
 	col = mix(col, cc, a * 0.95);
 	COLOR = col;

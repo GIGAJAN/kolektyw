@@ -254,8 +254,8 @@ _comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 �
 - odlewnia · L190 · x -46…-22 · z 109…140
 - sprez · L466 · x -54…-48 · z 112…118
 
-## lamps.json (35 lines)
-_comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D7 · flicker@5 D5 · platform@6 D3 · lamps@17 L15
+## lamps.json (43 lines)
+_comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D7 · flicker@5 D5 · platform@6 D5 · moon@19 D9 · lamps@25 L15
 
 ## levels.json (409 lines)
 ELEVATED@1 L20 · FIRE_WALLS@164 L1 · LADDERS@179 L10 · STAIRS_UP@263 L10 · UNDER@333 D2 · VERTICAL@378 L7 · WAGONS@387 L2 · _parts@401 L5
@@ -292,8 +292,8 @@ ELEVATED@1 L20 · FIRE_WALLS@164 L1 · LADDERS@179 L10 · STAIRS_UP@263 L10 · U
 ## loot.json (149 lines)
 depot@1 L28 · _parts@141 L5
 
-## material_allowlist.json (11 lines)
-_comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L2 · materials@4 L0 · why@5 D3
+## material_allowlist.json (12 lines)
+_comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L3 · materials@4 L0 · why@5 D4
 
 ## office.json (90 lines)
 _comment@1 "Depot 6 office …" · zone@2 "biuro" · seed@3 "biuro" · partColor@4 "plaster" · partT@5 0.2 · doorW@6 0.9 · doorTop@7 2.2 · floors@8 L3

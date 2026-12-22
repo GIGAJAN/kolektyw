@@ -15,7 +15,7 @@ func _ready() -> void:
 	var cfg := GameData.load_data("ps1_pack")["PS1"] as Dictionary
 	var texs := cfg["textures"] as Dictionary
 	var count := texs.size()
-	var length := ROW_PITCH * (count + 1) + 20.0
+	var length := ROW_PITCH * (count + 2) + 20.0
 	_add_box("Ground", Vector3(40, 0.2, length), Vector3(0, -0.1, 12.0 - length * 0.5), PaletteScript.CONCRETE_DARK, true)
 	var row := 0
 	for name in texs:
@@ -58,7 +58,23 @@ func _ready() -> void:
 		ll.position = Vector3(lx, SAMPLE + 0.35, lz + 0.2)
 		add_child(ll)
 		li += 1
+	_add_photo_row(-ROW_PITCH * (row + 1))
 	_add_environment()
+
+# Walls made from photos (#648): each texture is one whole 6 x 3 m wall, so it sits on a quad in front of the box.
+func _add_photo_row(z: float) -> void:
+	var names := ["brick_cc0", "brick_own", "lamperia_own", "panel_cc0"]
+	for i in names.size():
+		var x := (i - 1.5) * 7.5
+		_add_box("Wall_photo_%s" % names[i], Vector3(6, SAMPLE, 0.3), Vector3(x, SAMPLE * 0.5, z), PaletteScript.CONCRETE_DARK, true)
+		var q := QuadMesh.new()
+		q.size = Vector2(6, SAMPLE)
+		var mi := MeshInstance3D.new()
+		mi.name = "Photo_%s" % names[i]
+		mi.mesh = q
+		mi.position = Vector3(x, SAMPLE * 0.5, z + 0.16)
+		mi.material_override = load("res://materials/photo/%s.tres" % names[i]) as Material
+		add_child(mi)
 
 # A box with a mesh child "Mesh" (and, when `solid`, a StaticBody3D so the player cannot walk through it).
 func _add_box(box_name: String, size: Vector3, pos: Vector3, colour: Color, solid: bool) -> Node3D:

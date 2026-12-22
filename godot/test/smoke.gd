@@ -15,6 +15,7 @@ var _player: CharacterBody3D
 var _ticks := 0
 var _started_ms := 0
 var _failed := false
+var _floor_y := 0.0
 var _dropped := false
 # Phase 2: place switching and saving.
 var _switched := false
@@ -78,14 +79,15 @@ func _process(_delta: float) -> bool:
 		# The scene is in the tree only from the first frame on: drop the player from 1 m, the floor collider must catch it.
 		_dropped = true
 		_ticks = 0
-		_player.global_position.y = 1.0
+		_floor_y = _player.global_position.y  # the spawn's floor (the cellar spawn is on the stair landing, 1.4 m up)
+		_player.global_position.y = _floor_y + 1.0
 		_started_ms = Time.get_ticks_msec()
 		return false
 	_frames += 1
 	var timed_out := Time.get_ticks_msec() - _started_ms > TIMEOUT_MS
 	if _frames >= FRAMES and (_ticks >= PHYSICS_TICKS or timed_out):
 		# Collisions work if the dropped player came to rest on the floor (feet at y ~ 0), not fell through.
-		var y := _player.global_position.y
+		var y := _player.global_position.y - _floor_y
 		if not _player.is_on_floor() or y < -0.05 or y > 0.2:
 			_fail("player not standing on the floor after %d physics ticks (y=%.3f, on_floor=%s)" % [_ticks, y, _player.is_on_floor()])
 			return false

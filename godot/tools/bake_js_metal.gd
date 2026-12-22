@@ -22,6 +22,7 @@ const KINDS := {
 	"js_rust": {"pal": "RUST", "base": "#5a3a26", "pattern": "plain", "rust": 1.2},
 }
 const GRIME := {"_light": {"k": 0.5, "seed": 3}, "": {"k": 1.0, "seed": 7}, "_heavy": {"k": 1.6, "seed": 13}}
+const STEPS := {"js_roof_rust": [""], "js_tar": [""], "js_steel_dark": ["", "_light"]}  # only the wear steps the game uses
 const SPRAY := ["#a0646a", "#6a8aa0", "#b39a4a", "#e8dfc8", "#7a9a6a", "#9a7aa0"]  # faded paint of the JS graffiti
 var _s := 1
 
@@ -32,7 +33,7 @@ func _initialize() -> void:
 		var img := bake(KINDS[kind], GRIME[""], int(hash(kind)) & 0xFFFF)
 		_normalise(img, (pal[KINDS[kind]["pal"]] as Color).get_luminance() * 1.05)
 		img.save_png(ProjectSettings.globalize_path(DIR + "tex/%s.png" % kind))
-		for suffix in ["", "_light", "_heavy"]:
+		for suffix in STEPS.get(kind, ["", "_light", "_heavy"]):
 			SurfaceWear.write(DIR + "%s%s.tres" % [kind, suffix], kind, "%stex/%s.png" % [DIR, kind], N / PX_PER_M, suffix, "Calm %s tile, one tile = %.1f m." % [kind, N / PX_PER_M])
 		print("%-22s avg %s" % [kind, _avg(img).to_html(false)])
 	print("BAKE_JS_METAL OK")

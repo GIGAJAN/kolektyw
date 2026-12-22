@@ -6,6 +6,7 @@ extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
+const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 const GATE_SPAWN := Vector2(31.5, 33)  # outside the east gate, looking west (yaw +90 degrees: the player looks along -Z)
 
 var build_ms := 0.0
@@ -15,6 +16,7 @@ var cells := Depot6Cells.new()
 var halls := {}  # hall interiors (#466): collider boxes, prop counts and dropped props per hall, read by the tests
 var info := {}  # doors, rects, track runs ...: read by the tests
 var old_models := {}  # id -> what Depot6OldModels placed (footprint, scale, collider count), read by the tests
+var station_window := {}  # the lit station window: its light and pane (#648), read by the test
 var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pit, inspection pits, the tunnel, stairs down
 var cfg := {}
 var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
@@ -82,6 +84,10 @@ func _add_loot() -> void:
 	stones.data_name = "depot6/stones"
 	stones.name = "Stones"
 	add_child(stones)
+	var cuff_props := CuffPropsScript.new()   # the guards' crate and the bits of wire (#241, data/cuffing.json)
+	cuff_props.place_id = "depot6"
+	cuff_props.name = "CuffProps"
+	add_child(cuff_props)
 	var floors := Depot6Surface.new()   # which floor a stone lands on (metal rings, grass swallows it)
 	floors.name = "Surface"
 	add_child(floors)
@@ -131,6 +137,7 @@ func _is_member(m: String, id: String) -> bool:
 
 func _build() -> void:
 	cfg = GameData.load_data("depot6/shells")
+	Depot6Moon.apply(self)  # disc in the sky + moonlight from one direction (#648)
 	var areas := GameData.load_data("depot6/areas")
 	var bld := GameData.load_data("depot6/buildings")
 	var trk := GameData.load_data("depot6/tracks")
@@ -221,6 +228,7 @@ func _build() -> void:
 	Depot6GraveyardGrowth.build(zones["old"], areas, depot2["GRAVEYARD"], cfg)  # tall grass and bushes in the wagon graveyard (#558); the wagons are an old model below
 	var platform := Depot6OldPlatform.build(zones["old"], cfg, GameData.load_data("depot6/lamps"))  # benches and lamp posts on the platform (#554)
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
+	station_window = StationPhoto.window(old_models["dworzec"]["node"], old_models["dworzec"]["node"].get_node("Look"), GameData.load_data("depot6/lamps")["platform"]["window"])  # cold light from the station (#648)
 	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache)
 	var built_ladders: Array = (levels.get("ladders", []) as Array).map(func(l): return String(l["id"]))
 	foundry_yard = Depot6YardProps.build(zones, items, rects, doors, lv, areas, bld, built_ladders, cfg)  # scrap yard, tank farm, pipe bridges (#506 B)

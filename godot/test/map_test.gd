@@ -1,4 +1,5 @@
-# Headless test of the cellar wall map: look at the board, press E, pick a pin, "Jedz" loads the boiler room (testBuilding).
+# Headless test of the cellar wall map (#680): look at it, press E and the view walks up to it, the mouse and the arrows pick a place,
+# a click or Enter goes: the boiler room (testBuilding) loads. Nothing is laid over the screen, Esc gives the player back.
 #   godot --headless --path godot -s res://test/map_test.gd
 # Prints "MAP OK" (exit 0) or "MAP FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -17,6 +18,7 @@ func _initialize() -> void:
 func _press(key: Key) -> void:
 	var e := InputEventKey.new()
 	e.physical_keycode = key
+	e.keycode = key  # the ui_ actions (arrows, Enter) go by this one
 	e.pressed = true
 	Input.parse_input_event(e)
 
@@ -29,6 +31,7 @@ func _process(_delta: float) -> bool:
 	var cellar := root.get_node_or_null("Cellar")
 	match _step:
 		0:
+			root.size = Vector2i(1280, 720)  # headless starts with 64 x 64
 			var board := cellar.get_node("MapBoard")
 			var player := cellar.get_node("Player") as Node3D
 			if board.call("can_use"):
@@ -49,12 +52,24 @@ func _process(_delta: float) -> bool:
 			var board := cellar.get_node("MapBoard")
 			if not board.get("_open"):
 				return _fail("E did not open the map")
-			board.call("_select", "kolkhoz")
-			if not (board.get("_go") as Button).disabled:
-				return _fail("Jedz enabled for a not-ported place")
-			board.call("_select", "building")
-			if (board.get("_go") as Button).disabled:
-				return _fail("Jedz disabled for the boiler room")
+			var screen: Node = board.get("_view").screen
+			if screen.k < 1.0:
+				return false  # still walking up to the wall
+			if root.get_camera_3d() != screen.camera or cellar.get_node("Player").is_physics_processing():
+				return _fail("the view did not leave the player")
+			var why := _over_the_screen(board)
+			if why == "":
+				why = _marks_ok(board)
+			if why != "":
+				return _fail(why)
+			if board.call("can_go", "kolkhoz"):
+				return _fail("can go to a not-ported place")
+			if board.call("can_go", "cellar"):
+				return _fail("can go to where you are")
+			if not board.call("can_go", "building"):
+				return _fail("cannot go to the boiler room")
+			if board.call("can_go", "depot"):
+				return _fail("can go to the depot by day")
 			# The depot is night-only (#431): move the clock to 21:00 so the trip lands at night.
 			preload("res://scripts/world_clock.gd").advance(root.get_node("GameState"), 180.0)
 			# Exactly one depot on the map (#667): travel id "depot", scene depot6.
@@ -62,27 +77,124 @@ func _process(_delta: float) -> bool:
 					func(p): return String(p.get("scene") if p.get("scene") != null else "").begins_with("depot"))
 			if depots.size() != 1 or String(depots[0]["id"]) != "depot" or String(depots[0]["scene"]) != "depot6":
 				return _fail("want one depot (id depot, scene depot6), got %s" % str(depots))
-			board.call("_select", "depot")
-			if (board.get("_go") as Button).disabled:
-				return _fail("Jedz disabled for the depot")
+			if not board.call("can_go", "depot"):
+				return _fail("cannot go to the depot at night")
+			# Click and Enter on places you cannot go to: nothing happens
+			_mouse(screen.on_picture("kolkhoz"), true)
+			_step = 3
+			_wait = 3
+		3:
+			var board := cellar.get_node("MapBoard")
+			var view: Node = board.get("_view")
+			if view.screen.focused != "kolkhoz" or board.get("_busy"):
+				return _fail("a click on the kolkhoz: focused '%s', busy %s" % [view.screen.focused, board.get("_busy")])
+			if not "Jeszcze niedostępne" in view.caption.lines[1].text.replace("\n", " ") or view.caption.lines[0].text != "Kołchoz: obora":
+				return _fail("no note for the kolkhoz: %s %s" % [view.caption._vp.size, view.caption.lines[1].text.c_escape()])
+			_press(KEY_ENTER)
+			_step = 4
+			_wait = 3
+		4:
+			var board := cellar.get_node("MapBoard")
+			var screen: Node = board.get("_view").screen
+			if board.get("_busy"):
+				return _fail("Enter went to a not-ported place")
+			# The arrows reach every place
+			var seen := {}
+			for start: Dictionary in screen.controls:
+				for dir: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+					seen[screen.neighbour(start["id"], dir)] = true
+			if seen.size() != screen.controls.size():
+				return _fail("the arrows reach only %s" % [seen.keys()])
+			_press(KEY_RIGHT)
+			_step = 5
+			_wait = 3
+		5:
+			var board := cellar.get_node("MapBoard")
+			if board.get("_selected") in ["", "kolkhoz"]:
+				return _fail("the right arrow did not move on")
 			_press(KEY_ESCAPE)
 			_wait = 3
-			_step = 3
-		3:
+			_step = 6
+		6:
 			var board := cellar.get_node("MapBoard")
 			if board.get("_open"):
 				return _fail("Esc did not close the map")
-			board.call("open")
-			board.call("_select", "building")
-			(board.get("_go") as Button).pressed.emit()
+			if board.get("_view").is_open():
+				return false  # walking back
+			var player := cellar.get_node("Player")
+			if not player.is_physics_processing() or not player.is_processing_input() or root.get_camera_3d() != player.get_node("Head/Camera3D"):
+				return _fail("Esc did not give the player back")
+			# A place that is a screen (the scrapyard): you are back from the map before it opens
+			var all: Array = board.get("_places")
+			board.set("_places", all + [{"id": "yard", "name": "Skup złomu", "scene": null, "screen": "scrapyard", "km": 0, "pin": [60, 78], "blurb": "Waga."}])
+			board.call("open", true)
+			board.call("_select", "yard")
+			board.call("_on_go")
+			var yard: Node = board.get("_scrapyard")
+			if yard == null or not yard.get("is_open") or board.get("_view").is_open():
+				return _fail("the scrapyard screen did not open from the map")
+			yard.call("close")
+			board.set("_places", all)
+			board.call("open", true)
+			_mouse(board.get("_view").screen.on_picture("building"), false)
+			_step = 7
+			_wait = 3
+		7:
+			var board := cellar.get_node("MapBoard")
+			if board.get("_selected") != "building":
+				return _fail("the mouse did not find the boiler room")
+			_press(KEY_ENTER)
 			_wait = 120
-			_step = 4
-		4:
+			_step = 8
+		8:
 			if root.get_node_or_null("TestBuilding") == null:
 				return false  # the fade and trip card take ~1.7 s; the timeout catches a real failure
 			print("MAP OK")
 			quit(0)
 	return false
+
+func _mouse(p: Vector2, click: bool) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = p
+	m.global_position = p
+	Input.parse_input_event(m)
+	if click:
+		var b := InputEventMouseButton.new()
+		b.button_index = MOUSE_BUTTON_LEFT
+		b.pressed = true
+		b.position = p
+		b.global_position = p
+		Input.parse_input_event(b)
+
+# No sheet, no buttons over the picture: only the see-through caption, which lets the mouse through.
+func _over_the_screen(board: Node) -> String:
+	for n in board.find_children("*", "", true, false):
+		if n is BaseButton or n is Container or n is Panel or n is ColorRect:
+			return "an overlay node is back: %s" % n.get_path()
+		if n is Control and (n as Control).get_theme_font("font") is SystemFont:
+			return "a system font is back: %s" % n.get_path()
+	return ""
+
+# One mark for every place of the data; the names keep apart and stay on the sheet.
+func _marks_ok(board: Node) -> String:
+	var places: Array = board.get("_places")
+	var map: Node = board.get("_map")
+	var ids := (map.marks as Array).map(func(m: Dictionary) -> String: return m["id"])
+	if ids != places.map(func(p: Dictionary) -> String: return String(p["id"])):
+		return "marks %s" % [ids]
+	var sheet := Rect2(Vector2.ZERO, map.Art.SIZE * map.Art.PPM)
+	for a: String in ids:
+		if not sheet.encloses(map.names[a]):
+			return "the name of %s leaves the sheet" % a
+		for b: String in ids:
+			if a != b and (map.names[a] as Rect2).intersects(map.names[b]):
+				return "the names of %s and %s overlap" % [a, b]
+	# Every letter of every name can be written by hand
+	for m: Dictionary in map.marks:
+		for ch: String in String(m["name"]).to_upper():
+			if ch != " " and map.Marks.Pen.glyph(ch).is_empty():
+				return "no handwritten letter for '%s'" % ch
+	return ""
 
 func _fail(reason: String) -> bool:
 	print("MAP FAIL: %s" % reason)

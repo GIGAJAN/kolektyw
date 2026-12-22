@@ -234,18 +234,14 @@ func open_wagon(k: Dictionary, colour: String) -> void:
 		box2(a - 0.06, a + 0.06, hb, hw, fl, top, "steel")
 	box2(-body, body, hb - t - 0.02, hw, top - 0.08, top, "steel")
 	box2(-body, body, hb, hw - 0.01, fl + 0.9, fl + 1.0, "steel")
-	# side flaps: outlines of three drop doors
-	for fa in [-4.0, -1.3, 1.3, 4.0]:
-		box2(fa - 0.02, fa + 0.02, hb, hw - 0.02, fl + 0.15, fl + 0.9, "steel")
-	box2(-4.0, 4.0, hb, hw - 0.02, fl + 0.15, fl + 0.19, "steel")
+	# no drawn flap outlines (#616): a real PKP open wagon side reads as plain sheets between stakes
 	open_extra(k, hw, hb, fl, top, body)
 
 # Open wagon detail (#617): hinges and latches on the drop doors, rim rivets, end ladders, hand brake, a heap of scrap inside, number.
 func open_extra(k: Dictionary, hw: float, hb: float, fl: float, top: float, body: float) -> void:
 	underframe_gear(body, fl, false)
-	for fa in [-2.65, 2.65]:  # door pairs: latch bar and handle
-		box2(fa - 0.35, fa + 0.35, hw - 0.02, hw + 0.0, fl + 0.5, fl + 0.53, "steel")
-		box2(fa - 0.04, fa + 0.04, hw - 0.02, hw + 0.0, fl + 0.35, fl + 0.75, "steel")
+	for fa in [-2.65, 2.65]:  # one door latch handle per side half (no cross bar: it read as a stitched "+")
+		box2(fa - 0.04, fa + 0.04, hw - 0.02, hw + 0.0, fl + 0.35, fl + 0.6, "steel")
 	for fa in [-5.6, -4.0, -1.3, 1.3, 4.0, 5.6]:  # hinges on the bottom of each flap
 		box2(fa - 0.06, fa + 0.06, hb, hw - 0.005, fl + 0.14, fl + 0.19, "steel")
 	rivets(-body + 0.3, body - 0.3, hw - 0.02, top - 0.2, 0.5)

@@ -63,10 +63,10 @@ func _process(_delta: float) -> bool:
 			var door := cellar.get_node("PlaceDoor01")
 			if not door.call("can_use") and player.global_position.distance_to(door.global_position) > 3.5:
 				return _fail("cellar spawn is not in front of the exit door (%.2f m away)" % player.global_position.distance_to(door.global_position))
-			# Walk up to the cellar door (x=4.19) and press E. E was still held through the switch and must not have
+			# Walk up to the cellar door (top of the stairs, x=8.6, landing floor y=1.4) and press E. E was still held through the switch and must not have
 			# used the door at the spawn (the player starts with the key counted as already down); let go, then press anew.
 			_release_e()
-			player.global_position = Vector3(2.6, 0.0, 1.6)
+			player.global_position = Vector3(7.6, 1.4, 5.2)
 			player.rotation.y = -PI / 2.0  # looking towards +x
 			(player.get_node("Head") as Node3D).rotation.x = 0.0
 			_wait = 3

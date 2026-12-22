@@ -1,0 +1,489 @@
+# The things in the open sack (#678) as small models, in their real size (metres), lying the way they lie: y 0 is what they
+# rest on. One mesh per thing, all on one atlas (bag_sack_art.gd). The floor pickups are still plain rings and discs, so only
+# their colours could be reused; pickup_item.gd can take these models later through mesh_of().
+# To add a thing: a function _i_<item id> here and its parts in bag_sack_art.gd; without one it is a parcel tied with string.
+extends RefCounted
+
+const Art := preload("res://scripts/bag_sack_art.gd")
+
+static var _meshes := {}
+static var _mat: StandardMaterial3D
+
+var _st := SurfaceTool.new()
+var _rng := RandomNumberGenerator.new()
+
+static func material() -> StandardMaterial3D:
+	if _mat == null:
+		_mat = StandardMaterial3D.new()
+		_mat.albedo_texture = load(Art.DIR + "things.png")
+		_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+		_mat.roughness = 1.0
+		_mat.metallic_specular = 0.0
+		_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _mat
+
+static func has_model(id: String) -> bool:
+	return (load("res://scripts/bag_sack_items.gd") as GDScript).new().has_method("_i_" + id)
+
+static func mesh_of(id: String) -> ArrayMesh:
+	if not _meshes.has(id):
+		var me: RefCounted = load("res://scripts/bag_sack_items.gd").new()
+		_meshes[id] = me.call("_build", id)
+	return _meshes[id]
+
+func _build(id: String) -> ArrayMesh:
+	_rng.seed = 678 + absi(id.hash()) % 10000
+	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if has_method("_i_" + id):
+		call("_i_" + id)
+	else:
+		_i_parcel()
+	return _st.commit()
+
+# ---- building blocks ----
+
+# One triangle, turned so its front looks along its normals.
+func _tri(p: Array, n: Array, uv: Array) -> void:
+	var face: Vector3 = (p[1] - p[0]).cross(p[2] - p[0])
+	var order := [0, 2, 1] if face.dot(n[0] + n[1] + n[2]) > 0.0 else [0, 1, 2]
+	for i: int in order:
+		_st.set_normal(n[i])
+		_st.set_uv(uv[i])
+		_st.add_vertex(p[i])
+
+func _uv(r: Rect2, u: float, v: float) -> Vector2:
+	return r.position + r.size * Vector2(clampf(u, 0.0, 1.0), clampf(v, 0.0, 1.0))
+
+func _quad4(p: Array, n: Array, uv: Array) -> void:
+	_tri([p[0], p[1], p[2]], [n[0], n[1], n[2]], [uv[0], uv[1], uv[2]])
+	_tri([p[0], p[2], p[3]], [n[0], n[2], n[3]], [uv[0], uv[2], uv[3]])
+
+# A flat picture: `c` its middle, `u` half its width (picture right), `v` half its height (picture down).
+func _flat(part: String, c: Vector3, u: Vector3, v: Vector3, n: Vector3, cut := Rect2(0, 0, 1, 1)) -> void:
+	var r := Art.rect(part)
+	r = Rect2(r.position + r.size * cut.position, r.size * cut.size)
+	_quad4([c - u - v, c + u - v, c + u + v, c - u + v], [n, n, n, n], [_uv(r, 0, 0), _uv(r, 1, 0), _uv(r, 1, 1), _uv(r, 0, 1)])
+
+# A box: `top` picture on +y (picture down = +z), `side` on the four sides and below. `b` turns it.
+func _box(top: String, side: String, c: Vector3, s: Vector3, b := Basis.IDENTITY) -> void:
+	var h := s * 0.5
+	_flat(top, c + b.y * h.y, b.x * h.x, b.z * h.z, b.y)
+	_flat(side, c - b.y * h.y, b.x * h.x, b.z * h.z, -b.y)
+	_flat(side, c + b.z * h.z, b.x * h.x, -b.y * h.y, b.z)
+	_flat(side, c - b.z * h.z, -b.x * h.x, -b.y * h.y, -b.z)
+	_flat(side, c + b.x * h.x, -b.z * h.z, -b.y * h.y, b.x, Rect2(0, 0, clampf(s.z / maxf(s.x, 0.001), 0.2, 1.0), 1))
+	_flat(side, c - b.x * h.x, b.z * h.z, -b.y * h.y, -b.x, Rect2(0, 0, clampf(s.z / maxf(s.x, 0.001), 0.2, 1.0), 1))
+
+# A round thing along a path; the picture runs its whole length.
+func _tube(part: String, path: PackedVector3Array, r: float, sides := 5, cap := "", closed := false) -> void:
+	var rc := Art.rect(part)
+	var rings := []
+	var norms := []
+	var total := 0.0
+	for i in path.size() - 1:
+		total += path[i].distance_to(path[i + 1])
+	var us := [0.0]
+	var last := path.size() - 1
+	var x := Vector3.ZERO
+	for i in path.size():
+		var d := (path[mini(i + 1, last)] - path[maxi(i - 1, 0)])
+		if closed and (i == 0 or i == last):
+			d = path[1] - path[last - 1]
+		d = d.normalized()
+		x = (x - d * x.dot(d)) if i > 0 else d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT)
+		x = x.normalized()
+		var y := x.cross(d)
+		var ring := []
+		var nr := []
+		for k in sides + 1:
+			var a := TAU * k / sides
+			var n := x * cos(a) + y * sin(a)
+			nr.append(n)
+			ring.append(path[i] + n * r)
+		rings.append(ring)
+		norms.append(nr)
+		if i > 0:
+			us.append(us[i - 1] + path[i].distance_to(path[i - 1]) / total)
+	for i in last:
+		for k in sides:
+			_quad4([rings[i][k], rings[i + 1][k], rings[i + 1][k + 1], rings[i][k + 1]], [norms[i][k], norms[i + 1][k], norms[i + 1][k + 1], norms[i][k + 1]],
+				[_uv(rc, us[i], float(k) / sides), _uv(rc, us[i + 1], float(k) / sides), _uv(rc, us[i + 1], float(k + 1) / sides), _uv(rc, us[i], float(k + 1) / sides)])
+	if cap != "":
+		for e: Array in [[0, 1], [last, last - 1]]:
+			_disc(cap, path[e[0]], (path[e[0]] - path[e[1]]).normalized(), r, sides)
+
+func _disc(part: String, c: Vector3, n: Vector3, r: float, segs := 10, spin := 0.0) -> void:
+	var rc := Art.rect(part)
+	var u := (Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.BACK)
+	u = (u - n * u.dot(n)).normalized().rotated(n, spin)
+	var v := u.cross(n) * -1.0
+	if n.y > 0.0 and v.dot(Vector3.BACK) < 0.0:
+		v = -v
+	for k in segs:
+		var a := Vector2.from_angle(TAU * k / segs)
+		var b := Vector2.from_angle(TAU * (k + 1) / segs)
+		_tri([c, c + (u * a.x + v * a.y) * r, c + (u * b.x + v * b.y) * r], [n, n, n],
+			[_uv(rc, 0.5, 0.5), _uv(rc, 0.5 + a.x * 0.5, 0.5 + a.y * 0.5), _uv(rc, 0.5 + b.x * 0.5, 0.5 + b.y * 0.5)])
+
+# A turned shape: profile of (radius, height) from `o` along `b`.y; `sq` squeezes it along b.z.
+func _lathe(part: String, prof: Array, segs: int, o := Vector3.ZERO, b := Basis.IDENTITY, sq := 1.0) -> void:
+	var rc := Art.rect(part)
+	var len := 0.0
+	var vs := [0.0]
+	for i in range(1, prof.size()):
+		len += (prof[i] as Vector2).distance_to(prof[i - 1])
+		vs.append(len)
+	for i in prof.size() - 1:
+		var p: Vector2 = prof[i]
+		var q: Vector2 = prof[i + 1]
+		var t := (q - p).normalized()
+		for k in segs:
+			var pts := []
+			var ns := []
+			var uvs := []
+			for e: Array in [[p, k, i], [p, k + 1, i], [q, k + 1, i + 1], [q, k, i + 1]]:
+				var a := Vector3(cos(TAU * e[1] / segs), 0, sin(TAU * e[1] / segs))
+				var w: Vector2 = e[0]
+				pts.append(o + b * Vector3(a.x * w.x, w.y, a.z * w.x * sq))
+				ns.append((b * Vector3(a.x * t.y, -t.x, a.z * t.y)).normalized())
+				uvs.append(_uv(rc, float(e[1]) / segs, vs[e[2]] / len))
+			_quad4(pts, ns, uvs)
+
+# A coil of cable thrown down flat: no two loops alike, the ends stick out.
+func _coil(part: String, rad: float, wire: float, loops: int, segs: int, sides: int, cap := "", mess := 1.0, oval := 0.85) -> PackedVector3Array:
+	var path := PackedVector3Array()
+	var per_layer := maxi(2, ceili(loops / 2.0))
+	var n := loops * segs
+	var lobes := []
+	for l in loops + 2:
+		lobes.append([_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(0.0, TAU)])
+	for i in n + 1:
+		var t := float(i) / segs
+		var l := int(t)
+		var f := smoothstep(0.0, 1.0, t - l)
+		var la: Array = lobes[l]
+		var lb: Array = lobes[l + 1]
+		var a := t * TAU
+		var lane := lerpf(l % per_layer, (l + 1) % per_layer, f)
+		var lay := lerpf(l / per_layer, (l + 1) / per_layer, f)
+		var r := rad - lane * wire * 1.9 + sin(a * 2.0 + lerpf(la[2], lb[2], f)) * wire * 0.7 * mess
+		var c := Vector2(lerpf(la[0], lb[0], f), lerpf(la[1], lb[1], f)) * wire * 0.9 * mess
+		path.append(Vector3(cos(a) * r + c.x, wire * (1.0 + 1.75 * lay) + absf(sin(a * 1.5 + l)) * wire * 0.35 * mess, sin(a) * r * oval + c.y))
+	# The free ends leave the coil
+	var d0 := (path[0] - path[1]).normalized()
+	path[0] += d0 * wire * 2.0 + Vector3(wire * 1.6, 0, 0)
+	var d1 := (path[n] - path[n - 1]).normalized()
+	path.append(path[n] + (d1 + Vector3(0.5, -0.1, 0)).normalized() * rad * 0.42)
+	_tube(part, path, wire, sides, cap)
+	return path
+
+# A tie round the bundle of a coil, at the angle `a`.
+func _tie(part: String, a: float, rad: float, wire: float, loops: int, oval := 0.85, wide := 0.006) -> void:
+	var lanes := maxi(2, ceili(loops / 2.0))
+	var half := lanes * wire * 0.95 + wire * 0.6
+	var top := wire * 4.3
+	var c := Vector3(cos(a) * (rad - half + wire * 1.2), 0, sin(a) * (rad - half + wire * 1.2) * oval)
+	var o := Vector3(cos(a), 0, sin(a) * oval).normalized()
+	var p := PackedVector3Array()
+	for k in 7:
+		var q := TAU * k / 6
+		p.append(c + o * cos(q) * (half + wire * 0.5) + Vector3.UP * (top * 0.5 + sin(q) * top * 0.56))
+	_tube(part, p, wide, 4, "", true)
+
+# ---- cables ----
+
+func _i_extension_cord() -> void:
+	var p := _coil("wire_cord", 0.125, 0.0075, 5, 13, 4, "", 1.5, 0.74)
+	_tie("wire_cord", 2.5, 0.125, 0.0075, 5, 0.74, 0.0075)
+	var b := Basis(Vector3.UP, 0.5)
+	_box("socket", "plug", Vector3(0.02, 0.018, 0.0), Vector3(0.135, 0.036, 0.052), b)
+	var e := p[p.size() - 1]
+	_box("plug", "plug", e + Vector3(0.012, 0.006, 0.0), Vector3(0.045, 0.028, 0.034), Basis(Vector3.UP, 0.9))
+	for z in [-0.009, 0.009]:
+		_box("silver", "silver", e + Vector3(0.012, 0.006, 0) + Basis(Vector3.UP, 0.9) * Vector3(0.031, 0, z), Vector3(0.02, 0.005, 0.005), Basis(Vector3.UP, 0.9))
+
+func _i_telephone_cable() -> void:
+	var p := _coil("wire_phone", 0.14, 0.0125, 4, 13, 5, "", 0.8, 0.9)
+	for a in [0.9, 3.6]:
+		_tie("string", a, 0.14, 0.0125, 4, 0.9, 0.004)
+	# The end is stripped: a brush of thin coloured pairs
+	var e := p[p.size() - 1]
+	var d := (e - p[p.size() - 2]).normalized()
+	for k in 8:
+		var s := d.rotated(Vector3.UP, (k - 3.5) * 0.2) + Vector3.UP * _rng.randf_range(-0.05, 0.35)
+		_flat("pairs", e + s * 0.035, s * 0.037, Vector3.UP.cross(s).normalized() * 0.0035, (Vector3.UP - s * s.y).normalized(), Rect2(0, (k % 4) * 0.25, 1, 0.25))
+
+func _power(part: String, cap: String) -> void:
+	_coil(part, 0.165, 0.0215, 3, 14, 6, cap, 0.6, 0.92)
+	_tie("string", 2.2, 0.165, 0.0215, 3, 0.92, 0.005)
+	_tie("string", 4.4, 0.165, 0.0215, 3, 0.92, 0.005)
+func _i_power_cable_copper() -> void:
+	_power("wire_power", "cut_copper")
+func _i_power_cable_aluminium() -> void:
+	_power("wire_power2", "cut_alu")
+func _i_coax_cable() -> void:
+	var p := _coil("wire_coax", 0.115, 0.006, 6, 13, 4, "", 1.7, 0.95)
+	_tie("tape", 1.2, 0.115, 0.006, 6, 0.95, 0.007)
+	_tie("tape", 4.0, 0.115, 0.006, 6, 0.95, 0.007)
+	var e := p[p.size() - 1]
+	var d := (e - p[p.size() - 2]).normalized()
+	_tube("silver", PackedVector3Array([e, e + d * 0.028]), 0.011, 6, "silver")
+func _i_lead_sheathed_cable() -> void:
+	_coil("wire_lead", 0.185, 0.031, 2, 15, 7, "cut_lead", 0.5, 0.88)
+	_tie("steel", 2.4, 0.185, 0.031, 2, 0.88, 0.005)
+func _i_catenary_wire() -> void:
+	_coil("wire_copper", 0.2, 0.0075, 8, 13, 4, "", 1.3, 0.94)
+	for a in [0.6, 2.7, 4.6]:
+		_tie("steel", a, 0.2, 0.0075, 8, 0.94, 0.004)
+
+# The iron ring of a small motor with its copper heads bulging out
+func _i_motor_winding() -> void:
+	_lathe("laminate", [Vector2(0.072, 0.03), Vector2(0.105, 0.03), Vector2(0.105, 0.1), Vector2(0.072, 0.1), Vector2(0.072, 0.03)], 16)
+	for y in [0.022, 0.108]:
+		var p := PackedVector3Array()
+		for k in 17:
+			var a := TAU * k / 16
+			p.append(Vector3(cos(a), 0, sin(a)) * (0.083 + 0.004 * sin(a * 5.0)) + Vector3(0, y + 0.004 * sin(a * 3.0), 0))
+		_tube("winding", p, 0.021, 6, "", true)
+	for k in 3:
+		_tube("wire_cord" if k == 1 else "wire_power", PackedVector3Array([Vector3(0.08, 0.12, 0.02 * k), Vector3(0.11, 0.135, 0.03 * k), Vector3(0.13, 0.1, 0.04 * k), Vector3(0.14, 0.05, 0.05 * k)]), 0.004, 3)
+
+func _i_traction_motor() -> void:
+	var b := Basis(Vector3.FORWARD, PI * 0.5)  # lies on its side, shaft along x
+	var o := Vector3(-0.15, 0.135, 0)
+	_lathe("motor_body", [Vector2(0.12, 0.0), Vector2(0.135, 0.015), Vector2(0.135, 0.285), Vector2(0.12, 0.3)], 14, o, b)
+	_disc("motor_end", o, Vector3.LEFT, 0.12, 14)
+	_disc("motor_end", o + Vector3(0.3, 0, 0), Vector3.RIGHT, 0.12, 14)
+	_tube("steel", PackedVector3Array([Vector3(0.14, 0.135, 0), Vector3(0.22, 0.135, 0)]), 0.021, 8, "cut_steel")
+	_box("motor_box", "motor_box", Vector3(-0.03, 0.275, 0.01), Vector3(0.12, 0.05, 0.09), Basis(Vector3.UP, 0.06))
+	for z in [-0.085, 0.085]:
+		_box("steel", "steel", Vector3(0, 0.012, z), Vector3(0.24, 0.024, 0.05))
+
+# ---- iron ----
+
+func _i_scrap_rod() -> void:
+	_tube("pipe", PackedVector3Array([Vector3(-0.29, 0.025, 0.02), Vector3(-0.1, 0.025, 0.0), Vector3(0.08, 0.025, 0.0), Vector3(0.29, 0.028, 0.035)]), 0.021, 8, "cut_steel")
+	_tube("steel", PackedVector3Array([Vector3(-0.3, 0.027, 0.021), Vector3(-0.245, 0.027, 0.016)]), 0.029, 8, "cut_steel")  # a coupling left on the end
+	_tube("steel", PackedVector3Array([Vector3(-0.2, 0.009, 0.045), Vector3(0.0, 0.009, 0.05), Vector3(0.24, 0.009, 0.066)]), 0.009, 5, "steel")  # and a bar
+
+func _i_scrap_radiator() -> void:
+	for i in 3:
+		var x := (i - 1) * 0.094 + _rng.randf_range(-0.002, 0.002)
+		for z in [-0.034, 0.034]:  # two water columns per rib, the old cast-iron kind
+			_lathe("rad_side", [Vector2(0.012, -0.235), Vector2(0.037, -0.215), Vector2(0.03, -0.16), Vector2(0.03, 0.16), Vector2(0.037, 0.215), Vector2(0.012, 0.235)], 8,
+				Vector3(x, 0.04 + (0.034 + z) * 1.03, 0), Basis(Vector3.RIGHT, PI * 0.5), 1.0)
+		_flat("rad_front", Vector3(x, 0.115, 0), Vector3(0.02, 0, 0), Vector3(0, 0, 0.17), Vector3.UP)
+	for z in [-0.2, 0.2]:
+		_tube("pipe", PackedVector3Array([Vector3(-0.155, 0.074, z), Vector3(0.155, 0.074, z)]), 0.026, 8, "cut_steel")
+
+func _i_scrap_rim() -> void:
+	_lathe("rim_barrel", [Vector2(0.178, 0.0), Vector2(0.182, 0.008), Vector2(0.168, 0.018), Vector2(0.146, 0.05), Vector2(0.146, 0.085), Vector2(0.168, 0.112), Vector2(0.182, 0.124), Vector2(0.178, 0.132), Vector2(0.16, 0.112), Vector2(0.138, 0.085)], 18)
+	_lathe("rim_barrel", [Vector2(0.138, 0.085), Vector2(0.125, 0.075)], 18)
+	var rc := Art.rect("rim_face")
+	# The dish: out from the hub, a raised ring, then down to the barrel
+	var prof := [Vector2(0.0, 0.074), Vector2(0.05, 0.074), Vector2(0.085, 0.098), Vector2(0.128, 0.074)]
+	for i in 3:
+		for k in 18:
+			var pts := []
+			var uvs := []
+			for e: Array in [[prof[i], k], [prof[i], k + 1], [prof[i + 1], k + 1], [prof[i + 1], k]]:
+				var a := Vector2.from_angle(TAU * e[1] / 18)
+				pts.append(Vector3(a.x * e[0].x, e[0].y, a.y * e[0].x))
+				uvs.append(_uv(rc, 0.5 + a.x * e[0].x / 0.26, 0.5 + a.y * e[0].x / 0.26))
+			var t: Vector2 = (prof[i + 1] - prof[i]).normalized()
+			var m := Vector2.from_angle(TAU * (k + 0.5) / 18)
+			var n := Vector3(-t.y * m.x, t.x, -t.y * m.y)
+			_quad4(pts, [n, n, n, n], uvs)
+
+# A short piece of rail cut off with a torch
+func _i_scrap_beam() -> void:
+	var L := 0.17
+	var prof := [Vector2(-0.066, 0.0), Vector2(0.066, 0.0), Vector2(0.066, 0.01), Vector2(0.012, 0.028), Vector2(0.009, 0.1), Vector2(0.034, 0.112), Vector2(0.034, 0.142), Vector2(0.026, 0.15),
+		Vector2(-0.026, 0.15), Vector2(-0.034, 0.142), Vector2(-0.034, 0.112), Vector2(-0.009, 0.1), Vector2(-0.012, 0.028), Vector2(-0.066, 0.01)]
+	var side := Art.rect("rail_side")
+	var top := Art.rect("rail_top")
+	for i in prof.size():
+		var p: Vector2 = prof[i]
+		var q: Vector2 = prof[(i + 1) % prof.size()]
+		var d := (q - p).normalized()
+		var n := Vector3(0, -d.x, d.y)
+		var on_top := i in [6, 7, 8]
+		var va := (p.x + 0.036) / 0.072 if on_top else 1.0 - p.y / 0.15
+		var vb := (q.x + 0.036) / 0.072 if on_top else 1.0 - q.y / 0.15
+		var rc := top if on_top else side
+		var sl := 0.012  # nobody cuts square by hand
+		_quad4([Vector3(-L - p.y * 0.1, p.y, p.x), Vector3(L + p.x * sl * 20.0 * 0.1, p.y, p.x), Vector3(L + q.x * sl * 20.0 * 0.1, q.y, q.x), Vector3(-L - q.y * 0.1, q.y, q.x)],
+			[n, n, n, n], [_uv(rc, 0, va), _uv(rc, 1, va), _uv(rc, 1, vb), _uv(rc, 0, vb)])
+	var e := Art.rect("rail_end")
+	for s in [-1.0, 1.0]:
+		for q: Array in [[0, 1, 2, 13], [13, 2, 3, 12], [12, 3, 4, 11], [11, 4, 5, 10], [10, 5, 6, 9], [9, 6, 7, 8]]:
+			var pts := []
+			var uvs := []
+			for k: int in q:
+				var p: Vector2 = prof[k]
+				pts.append(Vector3(-L - p.y * 0.1 if s < 0.0 else L + p.x * 0.024, p.y, p.x))
+				uvs.append(_uv(e, p.x / 0.15 + 0.5, 1.0 - p.y / 0.15))
+			var n := Vector3(s, 0, 0)
+			_quad4(pts, [n, n, n, n], uvs)
+
+func _i_stone() -> void:
+	var prof := [Vector2(0.0, 0.0), Vector2(0.05, 0.008), Vector2(0.068, 0.04), Vector2(0.052, 0.078), Vector2(0.02, 0.095), Vector2(0.0, 0.094)]
+	var lump := []
+	for i in 7:
+		lump.append(_rng.randf_range(0.78, 1.15))
+	var rc := Art.rect("stone")
+	for i in 5:
+		for k in 7:
+			var pts := []
+			var uvs := []
+			for e: Array in [[i, k], [i, k + 1], [i + 1, k + 1], [i + 1, k]]:
+				var a: float = TAU * e[1] / 7.0
+				var g: float = lump[int(e[1]) % 7] * (1.0 + 0.12 * sin(e[0] * 2.1 + e[1] % 7 * 1.7))
+				pts.append(Vector3(cos(a) * prof[e[0]].x * g, prof[e[0]].y * (0.9 + 0.1 * g), sin(a) * prof[e[0]].x * g * 0.85))
+				uvs.append(_uv(rc, e[1] / 7.0, e[0] / 5.0))
+			var n: Vector3 = (pts[2] - pts[0]).cross(pts[3] - pts[1]).normalized()
+			if n.dot((pts[0] + pts[2]) * 0.5 - Vector3(0, 0.045, 0)) < 0.0:
+				n = -n
+			_quad4(pts, [n, n, n, n], uvs)  # flat faces: broken concrete
+
+# ---- valuables: a bit bigger than life, or they would be a few pixels ----
+
+func _i_medal() -> void:
+	_lathe("coin_edge", [Vector2(0.03, 0.0), Vector2(0.03, 0.007)], 14, Vector3(0, 0, 0.032))
+	_disc("medal", Vector3(0, 0.007, 0.032), Vector3.UP, 0.03, 14)
+	_box("ribbon", "ribbon", Vector3(0, 0.006, -0.024), Vector3(0.044, 0.006, 0.04), Basis(Vector3.UP, 0.12))
+	_box("coin_edge", "coin_edge", Vector3(0.002, 0.008, -0.045), Vector3(0.05, 0.007, 0.007), Basis(Vector3.UP, 0.12))
+	_tube("silver", PackedVector3Array([Vector3(0, 0.007, -0.006), Vector3(0, 0.01, 0.002), Vector3(0, 0.007, 0.006)]), 0.004, 4)
+
+func _i_wristwatch() -> void:
+	_lathe("coin_edge", [Vector2(0.024, 0.002), Vector2(0.027, 0.008), Vector2(0.024, 0.015)], 12)
+	_disc("watch", Vector3(0, 0.015, 0), Vector3.UP, 0.025, 12)
+	_box("silver", "silver", Vector3(0.029, 0.008, 0), Vector3(0.007, 0.006, 0.006))
+	for s in [-1.0, 1.0]:  # the strap lies in a loose curl
+		var c := Vector3(0, 0.008, s * 0.024)
+		var a := 0.0
+		for k in 4:
+			var d := Vector3(sin(a) * s, 0, cos(a) * s)
+			var x: Vector3 = Vector3(d.z, 0, -d.x) * s
+			_flat("strap", c + d * 0.012, d * 0.0125, x * 0.0125, Vector3.UP, Rect2(k * 0.25, 0, 0.25, 1))
+			c += d * 0.024 + Vector3(0, -0.0015, 0)
+			a += 0.2 if s > 0.0 else 0.35
+
+func _i_old_coins() -> void:
+	var at := [[0, 0, 0], [0.032, 0.012, 0], [-0.022, 0.028, 0], [0.012, -0.034, 0], [-0.034, -0.012, 0], [0.006, 0.01, 1], [-0.012, 0.004, 2], [0.03, -0.02, 1], [0.052, -0.008, 0], [-0.004, 0.056, 0]]
+	for i in at.size():
+		var r := 0.0205 if i % 3 else 0.017
+		var o := Vector3(at[i][0], at[i][2] * 0.0055, at[i][1])
+		_lathe("coin_edge", [Vector2(r, 0.0), Vector2(r, 0.005)], 9, o)
+		_disc("coin_b" if i % 3 == 0 else "coin_a", o + Vector3(0, 0.005, 0), Vector3(_rng.randf_range(-0.06, 0.06), 1, _rng.randf_range(-0.06, 0.06)).normalized(), r, 9, _rng.randf_range(-0.7, 0.7))
+
+func _i_silver_spoons() -> void:
+	var rc := Art.rect("spoon")
+	for i in 6:
+		var b := Basis(Vector3.UP, (i - 2.5) * 0.13 + _rng.randf_range(-0.04, 0.04))
+		var o := Vector3((i - 2.5) * 0.006, 0.004 + (i % 3) * 0.004, 0.05)
+		# half widths along the spoon, bowl first, and how deep it sinks
+		var w := [[0.0, 0.004, 0.004], [0.012, 0.015, 0.0], [0.028, 0.0175, -0.002], [0.044, 0.011, 0.002], [0.054, 0.0045, 0.006], [0.1, 0.0035, 0.007], [0.135, 0.0065, 0.005], [0.145, 0.004, 0.004]]
+		for k in 7:
+			var pts := []
+			var uvs := []
+			for e: Array in [[k, -1.0], [k + 1, -1.0], [k + 1, 1.0], [k, 1.0]]:
+				var q: Array = w[e[0]]
+				pts.append(o + b * Vector3(q[1] * e[1], q[2], -q[0]))
+				uvs.append(_uv(rc, q[0] / 0.145, 0.5 + e[1] * 0.45 * q[1] / 0.0175))
+			var n := (b * Vector3(0, 1, (w[k + 1][2] - w[k][2]) * 40.0)).normalized()
+			_quad4(pts, [n, n, n, n], uvs)
+	_tube("string", PackedVector3Array([Vector3(-0.022, 0.004, -0.025), Vector3(-0.012, 0.02, -0.028), Vector3(0.012, 0.021, -0.024), Vector3(0.022, 0.004, -0.027)]), 0.003, 4)
+
+# ---- electronics ----
+
+func _i_old_tv() -> void:  # on its back, the screen up
+	_box("tv_front", "veneer", Vector3(0, 0.15, 0), Vector3(0.38, 0.17, 0.285))
+	_box("steel", "steel", Vector3(0.0, 0.035, 0.0), Vector3(0.26, 0.07, 0.2))
+	# The tube bulges out of the front
+	var rc := Art.rect("tv_front")
+	var c := Vector2(86.0 / 224, 76.0 / 168)
+	var h := Vector2(62.0 / 224, 54.0 / 168)
+	for i in 4:
+		for k in 4:
+			var pts := []
+			var ns := []
+			var uvs := []
+			for e: Vector2 in [Vector2(i, k), Vector2(i + 1, k), Vector2(i + 1, k + 1), Vector2(i, k + 1)]:
+				var q := e / 2.0 - Vector2.ONE
+				var uv := c + q * h
+				pts.append(Vector3((uv.x - 0.5) * 0.38, 0.2355 + 0.02 * (1.0 - q.x * q.x) * (1.0 - q.y * q.y), (uv.y - 0.5) * 0.285))
+				ns.append(Vector3(q.x * 0.35, 1, q.y * 0.35).normalized())
+				uvs.append(_uv(rc, uv.x, uv.y))
+			_quad4(pts, ns, uvs)
+	_lathe("plug", [Vector2(0.024, 0.0), Vector2(0.021, 0.018), Vector2(0.0, 0.018)], 9, Vector3((193.0 / 224 - 0.5) * 0.38, 0.235, (33.0 / 168 - 0.5) * 0.285))
+
+func _i_old_radio() -> void:
+	_box("radio_front", "radio_side", Vector3(0, 0.0425, 0), Vector3(0.27, 0.085, 0.18))
+	for z in [25.0, 59.0]:
+		_lathe("socket", [Vector2(0.02, 0.0), Vector2(0.017, 0.014)], 9, Vector3((137.0 / 168 - 0.5) * 0.27, 0.085, (z / 112 - 0.5) * 0.18))
+		_disc("coin_a", Vector3((137.0 / 168 - 0.5) * 0.27, 0.099, (z / 112 - 0.5) * 0.18), Vector3.UP, 0.017, 9)
+	_tube("strap", PackedVector3Array([Vector3(-0.1, 0.05, -0.09), Vector3(-0.075, 0.053, -0.118), Vector3(0.075, 0.048, -0.121), Vector3(0.1, 0.05, -0.09)]), 0.008, 5)
+
+func _parts_on(list: Array, y: float) -> void:
+	for p: Array in list:
+		var s: Vector3 = p[1]
+		_box(p[0], p[2] if p.size() > 2 else "plug", Vector3(p[3].x if p.size() > 3 else 0.0, y + s.y * 0.5, p[3].y if p.size() > 3 else 0.0), s)
+
+func _i_circuit_board() -> void:
+	_box("board_a", "board_a", Vector3(0, 0.008, 0), Vector3(0.18, 0.005, 0.14))
+	var y := 0.0105
+	_parts_on([["chip", Vector3(0.045, 0.01, 0.021), "plug", Vector2(-0.05, -0.035)], ["chip", Vector3(0.045, 0.01, 0.021), "plug", Vector2(0.01, -0.035)],
+		["chip", Vector3(0.036, 0.01, 0.018), "plug", Vector2(-0.03, 0.012)], ["steel", Vector3(0.03, 0.026, 0.045), "steel", Vector2(0.062, 0.03)], ["contacts", Vector3(0.11, 0.004, 0.012), "contacts", Vector2(-0.02, 0.063)]], y)
+	for p in [[0.055, -0.04], [0.075, -0.045], [0.02, 0.02], [-0.068, 0.03]]:
+		_lathe("can", [Vector2(0.0085, 0.0), Vector2(0.0085, 0.024)], 7, Vector3(p[0], y, p[1]))
+		_disc("silver", Vector3(p[0], y + 0.024, p[1]), Vector3.UP, 0.0085, 7)
+
+func _i_military_board() -> void:
+	_box("board_b", "steel", Vector3(0, 0.01, 0), Vector3(0.22, 0.007, 0.175))
+	var y := 0.0135
+	var l := []
+	for i in 3:
+		for k in 2:
+			l.append(["chip_gold", Vector3(0.034, 0.008, 0.034), "silver", Vector2(-0.062 + i * 0.05, -0.036 + k * 0.05)])
+	l.append(["contacts", Vector3(0.17, 0.014, 0.018), "contacts", Vector2(0.0, 0.082)])
+	l.append(["steel", Vector3(0.012, 0.018, 0.17), "steel", Vector2(-0.108, 0.0)])  # the metal rails of the rack
+	l.append(["steel", Vector3(0.012, 0.018, 0.17), "steel", Vector2(0.108, 0.0)])
+	_parts_on(l, y)
+	for z in [-0.05, -0.02, 0.012]:
+		_tube("winding", PackedVector3Array([Vector3(0.082, y + 0.01, z), Vector3(0.082, y + 0.01, z + 0.022)]), 0.0095, 7, "silver")
+
+func _i_old_fridge() -> void:  # what is left of a fridge: the compressor, a black pot with cut copper pipes
+	_lathe("dome", [Vector2(0.075, 0.02), Vector2(0.108, 0.04), Vector2(0.115, 0.1), Vector2(0.115, 0.135), Vector2(0.095, 0.178), Vector2(0.055, 0.198)], 16, Vector3.ZERO, Basis.IDENTITY, 0.86)
+	var rc := Art.rect("dome_top")
+	for k in 16:
+		var a := Vector2.from_angle(TAU * k / 16)
+		var b := Vector2.from_angle(TAU * (k + 1) / 16)
+		_tri([Vector3(0, 0.203, 0), Vector3(a.x * 0.055, 0.198, a.y * 0.055 * 0.86), Vector3(b.x * 0.055, 0.198, b.y * 0.055 * 0.86)], [Vector3.UP, Vector3.UP, Vector3.UP],
+			[_uv(rc, 0.5, 0.5), _uv(rc, 0.5 + a.x * 0.5, 0.5 + a.y * 0.5), _uv(rc, 0.5 + b.x * 0.5, 0.5 + b.y * 0.5)])
+	_box("steel", "steel", Vector3(0, 0.011, 0), Vector3(0.27, 0.008, 0.13))
+	for x in [-0.115, 0.115]:
+		for z in [-0.045, 0.045]:
+			_lathe("plug", [Vector2(0.016, 0.0), Vector2(0.013, 0.024), Vector2(0.0, 0.024)], 7, Vector3(x, 0, z))
+	_tube("wire_copper", PackedVector3Array([Vector3(0.09, 0.13, 0.04), Vector3(0.13, 0.15, 0.06), Vector3(0.145, 0.19, 0.05), Vector3(0.12, 0.225, 0.01), Vector3(0.06, 0.235, -0.02)]), 0.0075, 6, "cut_copper")
+	_tube("wire_copper", PackedVector3Array([Vector3(-0.085, 0.12, 0.045), Vector3(-0.125, 0.14, 0.075), Vector3(-0.13, 0.19, 0.085)]), 0.006, 6, "cut_copper")
+	_box("socket", "plug", Vector3(-0.01, 0.1, 0.105), Vector3(0.075, 0.06, 0.035))
+
+func _i_relay_silver() -> void:  # lies on its side, the clear cover long gone
+	_box("relay_base", "relay_base", Vector3(0, 0.024, 0.045), Vector3(0.062, 0.048, 0.022))
+	_tube("relay_coil", PackedVector3Array([Vector3(-0.008, 0.02, 0.034), Vector3(-0.008, 0.02, -0.026)]), 0.018, 9, "cut_steel")
+	_box("steel", "steel", Vector3(-0.008, 0.02, -0.03), Vector3(0.042, 0.036, 0.005))
+	for i in 3:
+		_box("contacts", "contacts", Vector3(0.018 + i * 0.006, 0.034 - i * 0.012, 0.004), Vector3(0.004, 0.007, 0.062), Basis(Vector3.UP, 0.05 * (i - 1)))
+		_lathe("silver", [Vector2(0.006, 0.0), Vector2(0.006, 0.006), Vector2(0.0, 0.006)], 7, Vector3(0.018 + i * 0.006, 0.037 - i * 0.012, -0.022))
+	for x in [-0.018, 0.0, 0.018]:
+		_box("silver", "silver", Vector3(x, 0.024, 0.062), Vector3(0.005, 0.012, 0.014))
+
+func _i_parcel() -> void:
+	_box("parcel", "parcel", Vector3(0, 0.05, 0), Vector3(0.17, 0.1, 0.13))
+
+# The one that is always there
+func _i__bolt() -> void:
+	_tube("bolt", PackedVector3Array([Vector3(-0.004, 0.009, 0), Vector3(0.05, 0.006, 0)]), 0.0065, 6, "steel")
+	_tube("steel", PackedVector3Array([Vector3(-0.015, 0.011, 0), Vector3(-0.004, 0.011, 0)]), 0.013, 6, "steel")
+	_tube("steel", PackedVector3Array([Vector3(0.024, 0.01, 0), Vector3(0.033, 0.01, 0)]), 0.0125, 6, "steel")
