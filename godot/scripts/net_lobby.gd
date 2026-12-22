@@ -1,120 +1,157 @@
-# The "Gra ze znajomymi" screen of the title menu (#546): your name, make a room or join one by address.
-# Built with the menu's own scraps and torn sheet (menu.gd helpers), so it looks like the rest of the menu.
-# The state lives in the Net autoload; this only shows it and rebuilds itself when Net says something changed.
+# "Gra ze znajomymi" (#546) at the mailboxes of the title stairwell (#674): what stands on the boxes and on the slip of paper,
+# and what happens when you pick or write something. The state lives in the Net autoload; this only shows it and writes everything
+# anew when Net says something changed. Where things are: title_mailboxes.gd; camera, picking and typing: world_screen.gd.
 extends RefCounted
+
+const PixelFont := preload("res://scripts/pixel_font.gd")
+const ADDRESS_MAX := 60    # an address can be a long name; the slip shows the end of it
+const ON_LINE := 30        # letters that fit on the line of the slip
+const RED := ["failed", "full", "hostGone", "badAddress"]
 
 var _menu: Node
 var _net: Node
+var _stair: Control        # the stairwell our signals are connected to
 var _name_text := ""
 var _addr_text := ""
-var _sheet: Control
 
-func _init(menu: Node) -> void:
+func _init(menu: Node, net: Node = null) -> void:  # a test may bring its own net
 	_menu = menu
-	_net = menu.get_node("/root/Net")
+	_net = net if net != null else menu.get_node("/root/Net")
 	_net.room_changed.connect(_on_net_changed)
 	_net.address_changed.connect(_on_net_changed)
 	_name_text = _net.local_name
 	_addr_text = _net.last_address
 
-## True while this screen is the one on show.
+## True while the mailboxes are what you look at.
 func _showing() -> bool:
-	return _sheet != null and is_instance_valid(_sheet) and _sheet.is_inside_tree()
+	var s: Control = _menu._stair
+	return s != null and is_instance_valid(s) and s == _stair and s.at_mail()
 
 func _on_net_changed() -> void:
 	if _showing():
-		open()
+		_write(false)
 
 func open() -> void:
-	var m := _menu
-	m._clear()
-	m._in_sub = true   # Esc goes back to the title
-	m._gap(8)
-	m._note(_net.text("screen"), 28, "tape", -1.4, 14, 83)
-	m._gap(8)
-	_sheet = m._sheet(97)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
-	_sheet.add_child(v)
-	var name_edit: LineEdit = null
-	var addr_edit: LineEdit = null
-	if not _net.online:
-		_label(v, _net.text("nameLabel"), 15)
-		name_edit = _edit(v, _name_text, "name")
-		_label(v, _net.text("addressLabel"), 15)
-		addr_edit = _edit(v, _addr_text, "addr")
-	_label(v, _status_text(), 16)
-	if _net.online:
-		_label(v, _roster_text(), 15)
-	if _net.is_host and _net.address_text() != "":
-		_label(v, _net.address_text(), 16, true)
-	m._gap(8)
-	var first: Button
-	if _net.online:
-		if _net.is_host and _net.best_address() != "":
-			first = m._button(_net.text("copy"), _copy, true)
-			m._button(_net.text("leave"), func(): _net.leave(), false)
-		else:
-			first = m._button(_net.text("leave"), func(): _net.leave(), true)
-	else:
-		first = m._button(_net.text("host"), func(): _net.host(_name_text), true)
-		m._button(_net.text("join"), func(): _net.join(_addr_text, _name_text), false)
-	m._button(m._cfg["buttons"]["back"], m._home, false)
-	if name_edit != null and _name_text == "":
-		name_edit.grab_focus()
-	else:
-		first.grab_focus()
+	var fresh: bool = _menu._to_cabinet(false)
+	_stair = _menu._stair
+	if not _stair.screen.changed.is_connected(_on_typed):
+		_stair.screen.changed.connect(_on_typed)
+		_stair.screen.focus_changed.connect(_refresh.unbind(1))
+	_write(fresh)
 
-func _status_text() -> String:
-	if _net.status == "" or _net.status == "hosting":
-		return _net.text("hosting") if _net.is_host else _net.text("idle")
-	return _net.text(_net.status)
-
-func _roster_text() -> String:
-	var lines: Array[String] = [_net.text("room")]
-	for id in _net.players:
-		lines.append("  " + String(_net.players[id]["name"]) + ("  (gospodarz)" if id == 1 else ""))
-	return "\n".join(lines)
+# A thing was picked. False = it is not ours.
+func act(id: String) -> bool:
+	match id:
+		"host": _net.host(_name_text)
+		"join": _net.join(_addr_text, _name_text)
+		"leave": _net.leave()
+		"copy": _copy()
+		"start": _start()
+		_: return false
+	return true
 
 func _copy() -> void:
 	DisplayServer.clipboard_set(_net.best_address())
 	_net.status = "copied"
 	_on_net_changed()
 
-func _label(parent: Control, text: String, size: int, selectable := false) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_override("font", _menu._type_font if selectable else _menu._font)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", Palette.PANEL_DARK)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(520, 0)
-	parent.add_child(l)
+func _start() -> void:  # the host goes down to the cellar; friends who joined are in the same place as he is
+	if not _net.is_host:
+		return
+	if _menu.get_node("/root/GameState").has_save():
+		_menu._on_continue()
+	else:
+		_menu._start_new()
 
-# A line to write on, drawn as a pencil underline on the paper (no clean widget frame).
-func _edit(parent: Control, value: String, which: String) -> LineEdit:
-	var e := LineEdit.new()
-	e.text = value
-	e.add_theme_font_override("font", _menu._type_font)
-	e.add_theme_font_size_override("font_size", 20)
-	e.add_theme_color_override("font_color", Palette.PANEL_DARK)
-	e.add_theme_color_override("caret_color", Palette.RUST)
-	e.add_theme_color_override("selection_color", Palette.BRASS)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Palette.PAPER.darkened(0.06)
-	sb.border_color = Palette.PANEL_DARK
-	sb.border_width_bottom = 2
-	sb.content_margin_left = 8
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
-	e.add_theme_stylebox_override("normal", sb)
-	e.add_theme_stylebox_override("focus", sb)
-	e.custom_minimum_size = Vector2(520, 0)
-	e.rotation = deg_to_rad(-0.4 if which == "name" else 0.5)
-	e.text_changed.connect(func(t: String):
-		if which == "name":
-			_name_text = t
+# ---- what stands there ----
+
+func _write(instant: bool) -> void:
+	var t := func(key: String) -> String: return _net.text(key)
+	var back: String = _menu._cfg["buttons"]["back"]
+	_stair.open_mail(_room(), {"name": t.call("nameLabel"), "addr": t.call("friendAddress"), "host": t.call("host"), "join": t.call("join"),
+		"leave": t.call("leave"), "copy": t.call("copy"), "start": t.call("start"), "back": back}, instant)
+	_refresh()
+
+func _room() -> Dictionary:
+	var online: bool = _net.online
+	var hosting: bool = online and _net.is_host
+	var joining: bool = not online and _net.status == "joining"
+	var bad: bool = not online and _net.status in RED
+	var r := {"me": 0, "names": {}, "host": 0 if online else -1, "hostMark": _net.text("hostMark"), "action": {}, "start": _net.text("start") if hosting else "",
+		"head": _net.text("addressLabel"), "line": {}, "says": _status_text(), "join": "", "status": _status_text(), "bad": bad,
+		"cross": bad and _net.status == "failed" and _net.last_address != "", "full": bad and _net.status == "full", "back": _menu._cfg["buttons"]["back"]}
+	if online:
+		for id: int in _net.players:  # everybody keeps his box, whoever leaves
+			var p: Dictionary = _net.players[id]
+			r["names"][int(p["colour_idx"])] = _inked(p["name"])
+			if id == _net.my_id():
+				r["me"] = int(p["colour_idx"])
+		r["action"] = {"id": "leave", "text": _net.text("leave")}
+		r["head"] = _net.text("friendAddress")
+		r["line"] = {"text": _tail(_net.last_address)}
+	else:
+		r["names"] = {0: _name_text}
+		if not joining:  # while it is knocking on the other side there is nothing to do but wait
+			r["name"] = {"get": func() -> String: return _name_text, "set": func(v: String) -> void: _name_text = v, "max": int(_net._cfg["nameMax"]), "letters": PixelFont.ORDER}
+			r["action"] = {"id": "host", "text": _net.text("host")}
+			r["join"] = _net.text("join")
+			r["line"] = {"get": func() -> String: return _addr_text, "set": func(v: String) -> void: _addr_text = v, "max": ADDRESS_MAX, "letters": PixelFont.ORDER.substr(1), "enter": "join"}
 		else:
-			_addr_text = t)
-	parent.add_child(e)
-	return e
+			r["line"] = {"text": _tail(_addr_text)}
+	if hosting:
+		var best: String = _net.best_address()
+		r["head"] = _net.text("copied" if _net.status == "copied" else "myAddress")
+		r["says"] = _ways()
+		r["line"] = {"id": "copy", "text": _spoken(best)} if best != "" else {}
+	return r
+
+func _status_text() -> String:
+	if _net.status == "" or _net.status == "hosting":
+		return _net.text("hosting") if _net.is_host else _net.text("idle")
+	return _net.text(_net.status)
+
+# What to read to a friend: the port only when it is not the usual one, Net.join() adds that one by itself.
+func _spoken(address: String) -> String:
+	return address.trim_suffix(":%d" % int(_net._cfg["port"]))
+
+# How friends get in (Net.address_text), without the address that already stands in big letters above.
+func _ways() -> String:
+	var out: Array[String] = []
+	for l: String in _net.address_text().split("\n", false):
+		if not out.is_empty() and out[-1].ends_with(":") and (l == _net.best_address() or not l[0].is_valid_int()):
+			out[-1] = out[-1].trim_suffix(":") + "."  # no address comes after it here
+		if l != _net.best_address():
+			out.append(_spoken(l))
+	return " ".join(out)
+
+func _inked(text: String) -> String:  # a friend's name may have letters our typewriter lacks
+	var out := ""
+	for l in text:
+		out += l if PixelFont.ORDER.contains(l) else "?"
+	return out
+
+func _tail(text: String) -> String:
+	return text if text.length() <= ON_LINE else "…" + text.right(ON_LINE - 1)
+
+# ---- writing ----
+
+func _on_typed(id: String) -> void:
+	if not _showing():
+		return
+	if id == "addr":  # the red pencil and the stamp were about the old one
+		_stair.uncross()
+	_refresh()
+
+func _refresh() -> void:  # the words you write, with a mark where the next letter comes
+	if not _showing():
+		return
+	for id: String in ["name", "addr"]:
+		var c: Dictionary = _stair.screen.control(id)
+		if c.get("kind", "") == "text":
+			var here: bool = _stair.screen.focused == id
+			var words := _name_text if id == "name" else _addr_text
+			if id == "addr":
+				words = _tail(words + ("_" if here or words == "" else ""))
+			elif here and words.length() < int(c["max"]):
+				words += "_"
+			_stair.screen.say(id, {"text": words})
