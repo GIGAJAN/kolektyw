@@ -109,4 +109,5 @@ res://test/title_board_key.gd --fixed-fps 60 | TITLE BOARD KEY OK | script
 res://test/stash_test.gd | STASH OK | script
 res://test/raid_hud_look.gd | RAID HUD LOOK OK | script
 res://test/title_mailboxes.gd | TITLE MAILBOXES OK | script
+res://test/title_sounds.gd --fixed-fps 60 | TITLE SOUNDS OK | script
 res://test/heat_signs_test.gd | HEAT_SIGNS OK | all
