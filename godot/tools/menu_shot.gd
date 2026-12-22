@@ -1,5 +1,6 @@
 # Screenshots of the menus (needs a real window, NOT --headless):
 #   godot --path godot -s res://tools/menu_shot.gd -- <title|title_settings|pause|settings|credits|confirm|friends> <out.png> [focus=<id>] [state=saved|new|guest]
+#   settings (from the pause) / title_settings: focus=<volume|mouse|invertY|retro|keys|comfort|back>, values to show: volume=0.3 retro=0 ..., walk=<0..1>, frames=<n>
 # title: focus=<newGame|continue|friends|settings|credits|quit> puts the torch on that thing; state fakes what the title shows
 # (without touching the save file). Prints the draw calls of the title picture.
 extends SceneTree
@@ -33,6 +34,19 @@ func _process(_d: float) -> bool:
 		menu.call("_friends_screen")
 	if _frames == 32 and _kind == "title_settings":
 		menu.call("_settings_screen")
+	if _frames == 34 and _kind in ["settings", "title_settings"]:
+		var s: Control = menu.get("_stair")
+		s.active = false  # the real mouse must not steer the torch in a picture
+		s.screen.enter(s.screen._there, s.screen.controls, _opt.get("focus", ""), true)
+		for id: String in _opt:  # e.g. volume=0.3 retro=0: shown, never written to the settings file
+			if id in ["volume", "mouse", "invertY", "retro"]:
+				var v: float = float(_opt[id])
+				menu.get("_settings")[id] = v if id in ["volume", "mouse"] else v > 0.5
+				menu.call("_apply_settings")
+				s.call("_on_value", id)
+		if _opt.has("walk"):  # halfway there: 0 = the stairwell, 1 = in front of the cabinet
+			s.screen.k = float(_opt["walk"])
+			s.screen.place()
 	var stair: Control = menu.get("_stair")
 	if _frames == 10 and stair != null:
 		stair.active = false  # the real mouse must not steer the torch in a picture
@@ -41,8 +55,8 @@ func _process(_d: float) -> bool:
 			root.get_node("GameState").net_guest = true
 		if _opt.has("state"):
 			stair.call("set_off", {"saved": {}, "new": {"continue": texts["noSave"]}, "guest": {"newGame": texts["guestNoNew"]}}[_opt["state"]])
-		stair.call("focus", _opt.get("focus", ""))
-	if _frames == 60:
+		stair.call("focus", _opt.get("focus", "") if _kind == "title" else "")
+	if _frames == int(_opt.get("frames", 60)):
 		if stair != null:
 			var rid: RID = stair.vp.get_viewport_rid()
 			for k in [["picture", RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadows", RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:

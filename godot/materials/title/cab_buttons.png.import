@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cs4mv7rcmmv2w"
-path="res://.godot/imported/meter.png-8eea51352dae167b6ed532cfcf3bcc57.ctex"
+uid="uid://br4lhfoxpgq0d"
+path="res://.godot/imported/cab_buttons.png-39c86556e6f0216280133e6f670814a7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://materials/title/meter.png"
-dest_files=["res://.godot/imported/meter.png-8eea51352dae167b6ed532cfcf3bcc57.ctex"]
+source_file="res://materials/title/cab_buttons.png"
+dest_files=["res://.godot/imported/cab_buttons.png-39c86556e6f0216280133e6f670814a7.ctex"]
 
 [params]
 

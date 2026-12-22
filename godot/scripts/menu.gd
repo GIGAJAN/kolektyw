@@ -3,7 +3,7 @@
 # pinned-up scraps (menu_scrap.gd), torn sheets (menu_sheet.gd), a stencilled title (all drawn by menu_art.gd).
 # Text stays sharp (layer 50 is above the retro pass, which only pixelates the 3D picture behind).
 # The title screen itself is a place, not a list: a night stairwell whose things are the options (title_stairwell.gd, #655);
-# the sheets below open over it. Esc during play opens the pause menu, on top of the live place, with the game paused.
+# the settings are inside its fuse cabinet (#671), the sheets below open over it. Esc during play opens the pause menu, on top of the live place, with the game paused.
 extends CanvasLayer
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -129,10 +129,7 @@ func _show_root(title: bool) -> void:
 	add_child(_root)
 	_stair = null
 	if title:
-		_stair = TitleStairwell.new()
-		_stair.setup(_cfg["stairwell"], _cfg["buttons"], _title_off())
-		_stair.picked.connect(_on_thing)
-		_root.add_child(_stair)
+		_make_stair()
 	else:
 		_pause_shade()
 	var margin := MarginContainer.new()  # pinned to the left like a notice on a wall, not centred
@@ -145,6 +142,12 @@ func _show_root(title: bool) -> void:
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 0)
 	margin.add_child(_box)
+
+func _make_stair() -> void:
+	_stair = TitleStairwell.new()
+	_stair.setup(_cfg["stairwell"], (_cfg["buttons"] as Dictionary).duplicate(), _title_off())
+	_stair.picked.connect(_on_thing)
+	_root.add_child(_stair)
 
 # Pause: a dark vignette over the game.
 func _pause_shade() -> void:
@@ -247,9 +250,13 @@ func _gap(h: float) -> void:
 func _home() -> void:
 	_clear()
 	if _mode == "title":
+		_stair.close_cabinet()
 		_stair.set_off(_title_off())
 		_stair.set_active(true)
 		return
+	if _stair != null:  # the settings opened the stairwell over the paused game
+		_stair.queue_free()
+		_stair = null
 	_gap(70)
 	_note(String(_cfg["texts"]["pause"]), 34, "tape", -2.5, 6, 31)
 	_gap(14)
@@ -277,6 +284,9 @@ func _on_thing(id: String) -> void:
 		"continue": _on_continue()
 		"friends": _friends_screen()
 		"settings": _settings_screen()
+		"comfort": _comfort_screen()
+		"keys": _keys_screen()
+		"back": _home()
 		"credits": _credits_screen()
 		"quit": get_tree().quit()
 
@@ -354,27 +364,20 @@ func SAVE_PATH_ABS() -> String:
 func _on_continue() -> void:
 	_close()  # Places already put the saved place on screen at launch
 
+# The settings live in the fuse cabinet of the stairwell (#671). From the pause menu you see the same cabinet at once.
 func _settings_screen() -> void:
 	_clear()
 	_in_sub = true
-	_gap(14)
-	_note(String(_cfg["texts"]["settings"]), 30, "tape", -1.8, 14, 51)
-	_gap(10)
-	var sheet := _sheet(91)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
-	sheet.add_child(v)
-	var first := _slider(v, _set_cfg["volume"], "volume", 3)
-	_slider(v, _set_cfg["mouse"], "mouse", 4)
-	_toggle(v, "invertY", 5)
-	var cb := _toggle(v, "retro", 8)
-	_gap(10)
-	_button(_cfg["buttons"]["comfort"], _comfort_screen, false)
-	if _mode == "title":  # nothing in the stairwell stands for it; the pause menu has its own entry
-		_button(_cfg["buttons"]["keys"], _keys_screen, false)
-	var back := _button(_cfg["buttons"]["back"], _home, true)
-	first.grab_focus()
-	back.focus_neighbor_top = back.get_path_to(cb)
+	var fresh := _stair == null
+	if fresh:
+		_make_stair()
+		_root.move_child(_stair, _box.get_parent().get_index())  # under the sheets of the sub-screens
+	_stair.open_cabinet(_set_cfg, func(id: String) -> Variant: return _settings[id], _set_setting, _cfg["cabinet"].merged(_cfg["buttons"]), fresh)
+
+func _set_setting(key: String, v: Variant) -> void:
+	_settings[key] = v
+	_apply_settings()
+	_save_settings()
 
 # Comfort (against motion sickness): head bob, picture tilt, sprint FOV, camera dips, field of view, centre dot.
 func _comfort_screen() -> void:
@@ -410,7 +413,7 @@ func _keys_screen() -> void:
 	kb.build(self, sheet, func():
 		_settings["keys"] = ControlsScript.overrides()
 		_save_settings())
-	var back := _button(_cfg["buttons"]["back"], _settings_screen if _mode == "title" else _home, true)
+	var back := _button(_cfg["buttons"]["back"], _settings_screen if _stair != null else _home, true)
 	kb.add_below(back)
 	kb.first_focus().grab_focus()
 
@@ -430,10 +433,7 @@ func _toggle(parent: Control, key: String, rnd_seed: int) -> CheckBox:
 	_focus_ring(cb, 5)
 	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 		cb.add_theme_color_override(c, Palette.PANEL_DARK)
-	cb.toggled.connect(func(on: bool):
-		_settings[key] = on
-		_apply_settings()
-		_save_settings())
+	cb.toggled.connect(func(on: bool): _set_setting(key, on))
 	parent.add_child(cb)
 	return cb
 
@@ -489,10 +489,8 @@ func _slider(parent: Control, def: Dictionary, key: String, rnd_seed: int) -> HS
 	var upd := func(v: float): lab.text = "%s: %s" % [def["label"], String.num(v, 2).rstrip("0").rstrip(".")]
 	upd.call(sl.value)
 	sl.value_changed.connect(func(v: float):
-		_settings[key] = v
 		upd.call(v)
-		_apply_settings()
-		_save_settings())
+		_set_setting(key, v))
 	hold.add_child(sl)
 	return sl
 

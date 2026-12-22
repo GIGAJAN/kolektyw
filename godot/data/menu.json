@@ -29,6 +29,7 @@
       "guestNoNew": "Jesteś gościem w cudzej piwnicy. Nowa gra dopiero po wyjściu z pokoju.",
       "noSave": "Nie ma jeszcze zapisu"
     },
+    "cabinet": {"on": "tak", "off": "nie"},
     "stairwell": {
       "camera": {"pos": [-0.1, 1.7, 0.35], "pitch": -13.0, "yaw": -3.0, "fov": 65.0, "sway": 0.012},
       "pickRadius": 0.17,
@@ -39,6 +40,7 @@
       "stove": {"energy": 0.9, "range": 1.7, "flicker": 0.2, "ajar": 5.0},
       "moon": {"energy": 0.8, "from": [-0.55, 2.75, -5.7], "to": [0.0, 0.0, -3.0], "angle": 17.0},
       "caption": {"pixelEvery": 500, "bottom": 0.05},
+      "cabinet": {"pos": [1.0, 1.396, -1.746], "look": [1.0, 1.44, -2.94], "fov": 40.0, "seconds": 0.55, "pickRadius": 0.05, "magnet": 0.45, "sway": 0.003, "torchOffset": [0.16, -0.2, 0.0], "torchAngle": 14.0, "torchEnergy": 2.4, "ambient": 0.18},
       "dim": 0.3,
       "hotspots": {
         "credits": [-1.17, 1.5, -1.42],
