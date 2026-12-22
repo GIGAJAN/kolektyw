@@ -40,7 +40,7 @@ func _mat(tex: String, lit := true) -> StandardMaterial3D:
 		m.roughness = 1.0
 		m.metallic_specular = 0.0
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		if tex in ["key", "padlock", "rag", "cab_labels", "cab_web"]:
+		if tex in ["key", "padlock", "rag", "cab_labels", "cab_web", "cmf_dial", "cmf_labels", "cab_keys", "cab_type"]:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		if not lit:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -1,6 +1,6 @@
 # Headless test of the depot 6 loot (#404, data/depot6/loot.json, pickup_spawner.gd, cable_run.gd).
 #   godot --headless --path godot -s res://test/depot6_loot_test.gd
-# Checks: enough cables and loose pieces under place "depot6"; every cable snapped to a wall; every spot is inside a building
+# Checks: enough cables and loose pieces under place "depot"; every cable snapped to a wall; every spot is inside a building
 # and clear of the hall props; the cables together weigh more than twice a bag; tearing one puts it in the bag and a new
 # visit no longer shows it. Prints "DEPOT6 LOOT OK" (exit 0) or "DEPOT6 LOOT FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -42,7 +42,7 @@ func _run() -> void:
 			loose.append(n)
 	_check(cables.size() >= 16 and cables.size() <= 20, "%d cables (want 16-20)" % cables.size())
 	_check(loose.size() >= 8 and loose.size() <= 24, "%d loose pieces (want 8-24)" % loose.size())
-	_check(GameData.load_data("depot6/loot")["depot6"].size() == cables.size() + loose.size(), "a spot of loot.json was not spawned")
+	_check(GameData.load_data("depot6/loot")["depot"].size() == cables.size() + loose.size(), "a spot of loot.json was not spawned")
 	var kg := 0.0
 	var bag: float = gs.bag_capacity()
 	for c in cables:
@@ -95,8 +95,9 @@ func _run() -> void:
 	var id: String = pick.spot_id
 	pick._on_used()
 	_check(is_equal_approx(gs.bag_weight() - before, float(items[pick.item_id]["weightKg"])), "tearing the cable did not fill the bag")
-	_check(gs.is_picked("depot6", id), "the cable was not marked picked")
-	_check(not gs.is_picked("depot", id), "picked state leaked into the old depot")
+	_check(gs.is_picked("depot", id), "the cable was not marked picked")
+	# online the host checks a take against the raid's travel id (#667)
+	_check(load("res://scripts/net_loot.gd")._spot_item("depot", id) != "", "the host would refuse this spot in a joint raid")
 	b.queue_free()
 	await process_frame
 	var b2 := await _load()

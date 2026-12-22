@@ -1,3 +1,5 @@
+# NO LONGER RUNS: it renders the old depot scene (scenes/places/depot.tscn), removed in #667. Kept as the record of how
+# the look was chosen (look_compare_moods.gd extends it and stops working with it); point it at depot6.tscn with new cameras to use it again.
 # Comparison sheet for choosing the look of the picture (needs a real window, NOT --headless):
 #   godot --path godot -s res://tools/look_compare.gd [-- check]
 # Renders 2 fixed views of the depot in 4 variants into docs/img/look_compare/ (view1_A.png ... sheet_view2.png).
