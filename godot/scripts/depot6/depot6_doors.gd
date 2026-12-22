@@ -12,7 +12,7 @@ const ThrowingScript := preload("res://scripts/throwing.gd")
 
 static var start_open := false  # tests that walk through the rooms: every door begins open
 
-var place_id := "depot6"
+var place_id := "depot"  # the id on the map (data/travel_places.json), which a joint raid goes by; the scene is called depot6
 var doors: Array[SwingDoor] = []  # the index is the door's number in the network messages
 var skipped: Array = []           # gaps without room for a leaf, read by the test
 var net_doors: Node = null        # tests put their own NetDoors here

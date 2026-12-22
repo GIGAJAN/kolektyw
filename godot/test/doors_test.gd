@@ -18,7 +18,7 @@ var _doors: Depot6Doors
 
 # The doors of one player's computer, as net_doors.gd sees them.
 class FakeDoors extends Node:
-	var place_id := "depot6"
+	var place_id := "depot"
 	var net_doors: Node
 	var state := {}
 	var heard := 0
@@ -98,6 +98,8 @@ func _run() -> void:
 	_check(_doors.doors.size() >= 40, "only %d doors" % _doors.doors.size())
 	_check(shut > _doors.doors.size() * 0.35 and shut < _doors.doors.size() * 0.85, "%d of %d doors shut" % [shut, _doors.doors.size()])
 	_check(_doors.skipped.size() <= 4, "%d gaps without a door" % _doors.skipped.size())
+	var on_map: Array = (GameData.load_data("travel_places")["places"] as Array).filter(func(p): return p["scene"] == "depot6")
+	_check(on_map.size() == 1 and on_map[0]["id"] == _doors.place_id, "the map calls the depot something else than the doors (%s): friends would not share them" % _doors.place_id)
 	await _every_door()
 	await _by_key()
 	await _guard()
@@ -247,7 +249,7 @@ func _network() -> void:
 	g2.join("127.0.0.1:%d" % port, "Kuba")
 	_check(await _until(func(): return h.players.size() == 3 and g1.players.size() == 3 and g2.players.size() == 3), "room did not fill")
 	for n in [h, g1, g2]:
-		n.raid.raid_place = "depot6"
+		n.raid.raid_place = "depot"
 	var fh := _fake(h)
 	var f1 := _fake(g1)
 	g1.doors.ask(f1, 7, -1, false)
