@@ -62,6 +62,8 @@ static func material(colour: String) -> Material:
 			return material("CONCRETE")
 		_materials[colour] = jm
 		return jm
+	if colour.begins_with("photo:"):  # station platform from our own photos (#648): one picture over the whole platform
+		return StationPhoto.material(StationPhoto.DEPOT6_PLATFORM)
 	if colour.begins_with("roll:"):  # rolling stock (#562): the same look as its js: material, plus the rolling_wear shader
 		var rm := _rolling_material(colour.trim_prefix("roll:"))
 		_materials[colour] = rm

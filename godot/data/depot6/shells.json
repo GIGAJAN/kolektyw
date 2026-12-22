@@ -112,7 +112,7 @@
     "brokenShare": 0.08, "shardShare": 0.4, "boardWindowShare": 0.35, "boardMin": 2, "boardMax": 3, "boardT": 0.03, "boardRustShare": 0.4,
     "paintShare": 0.05, "paintPlasterShare": 0.4,
     "glassAlpha": 0.28, "glassAlphaLow": 0.55, "smearShare": 0.12, "seed": 579,
-    "moon": { "_comment": "Painted moonlight patches (#579): NOT a real light. dir = copy of the Moon DirectionalLight3D travel direction in depot6.tscn; only N (+z) and W walls get them. color = a palette constant name. gain = linear brightness ADDED to the floor at full strength (#619, matched to the real moon strips of the saw roof, 0.04 measured equal in the headless renderer; raised to 0.12 because on the players' Windows build the roof strips read much brighter).", "dir": [0.465, -0.814, -0.349], "color": "DAYLIGHT_COLD", "gain": 0.12, "brokenBoost": 1.3, "lift": 0.015 },
+    "moon": { "_comment": "Painted moonlight patches (#579): NOT a real light. the direction comes from lamps.json \"moon\" (depot6_moon.gd, #648); only N (+z) and W walls get them. color = a palette constant name. gain = linear brightness ADDED to the floor at full strength (#619, matched to the real moon strips of the saw roof, 0.04 measured equal in the headless renderer; raised to 0.12 because on the players' Windows build the roof strips read much brighter).", "color": "DAYLIGHT_COLD", "gain": 0.12, "brokenBoost": 1.3, "lift": 0.015 },
     "block": { "size": 0.19, "grid": 0.2, "tallH": 1.6, "lowY0": 1.4, "lowH": 0.8, "mortarD": 0.1, "mortarFront": 0.03, "facet": 0.11, "edgeTone": 0.85, "facetTone": 1.12, "toneVar": 0.1, "alpha": 0.32, "facetAlpha": 0.5, "sillOut": 0.06, "lintelH": 0.2 }
   },
 
@@ -172,8 +172,8 @@
   "oldModels": {
     "_comment": "Old JS buildings placed as their own exported model instead of a grey shell (#461, scripts/depot6/depot6_old_models.gd). The plan rectangle wins: the model is turned by rot (multiple of 90) and stretched in x/z only to fill part fitPart of the item; its height stays (so h in 'height' above is ignored for these). magazyn: the old west (track side, gate) face turns to the south, onto the rampa.",
     "magazyn": { "model": "res://places/depot6_old/warehouse", "rot": -90, "fitPart": 0 },
-    "_comment2": "#554: the JS station area as models, NOT stretched ('at' = where the JS depot 2 had the model's centre; the plan rectangles are the same as depot 2's). dworzec = station building + wing in one model (skrzydlo has no model of its own).",
-    "dworzec": { "model": "res://places/depot6_old/station", "at": [0, -11.5] },
+    "_comment2": "#554: the JS station area as models, NOT stretched ('at' = where the JS depot 2 had the model's centre; the plan rectangles are the same as depot 2's). dworzec = station building + wing in one model (skrzydlo has no model of its own). photoBrick (#648) = its brick comes from our own photos (scripts/station_photo.gd); the value is the spot the pictures were drawn for.",
+    "dworzec": { "model": "res://places/depot6_old/station", "at": [0, -11.5], "photoBrick": [0, -11.5] },
     "nastawnia": { "model": "res://places/depot6_old/signalBox", "at": [-87, -11] },
     "wieza": { "model": "res://places/depot6_old/waterTower", "at": [-50, -17] },
     "budka": { "model": "res://places/depot6_old/guardHut", "at": [36, -10] },
@@ -307,7 +307,7 @@
   "oldParts": {
     "_comment": "Platform (peron) and wagon graveyard as plain boxes. The station, wing, signal box, water tower and guards' hut are real models now (#554, oldModels above), so their grey boxes are gone; only 'peron' is drawn here, from the buildings.json footprint (platform 0.76). Footbridge and its stairs are stage 5.",
     "items": {
-      "peron": { "h": 0.76, "color": "concrete" }
+      "peron": { "h": 0.76, "color": "photo:platform" }
     },
     "bench": {
       "_comment": "Plank benches on the platform (#554, depot6_old_platform.gd, shape of src/raid/depot2/parts.js bench()): len along x, halfDepth across; seatY / backY = heights above the platform top; back = which way the back rest stands (-1 = towards -z, the station wall); legs: legInset from the ends, legHalf = half x and z; colliderH = the low solid box. JS spots x -20, -6.5, 6.5, 13.5 at z -4.5, plus one on the east extension (x 25).",
