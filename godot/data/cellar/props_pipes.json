@@ -1,0 +1,9 @@
+{"_comment": "Written by tools/bake_cellar_props.py, never by hand (#659). Layout of the .bin: see there.", "meshes": [
+  {"piece": "corridor_pipes", "layer": "solid", "at": 0, "vertices": 1872, "corners": 5286},
+  {"piece": "corridor_pipes", "layer": "cut", "at": 47352, "vertices": 32, "corners": 72},
+  {"piece": "node_pipe_across", "layer": "solid", "at": 48088, "vertices": 519, "corners": 1590},
+  {"piece": "node_works", "layer": "solid", "at": 61714, "vertices": 2370, "corners": 7452},
+  {"piece": "rubble", "layer": "solid", "at": 124702, "vertices": 1937, "corners": 3786},
+  {"piece": "rubble", "layer": "cut", "at": 166964, "vertices": 4, "corners": 6},
+  {"piece": "fuse_board", "layer": "solid", "at": 167044, "vertices": 630, "corners": 1608}
+]}

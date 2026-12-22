@@ -79,6 +79,9 @@ func _ready() -> void:
 func _build_model() -> void:
 	var g := Kit.node(self, bed_centre)
 	g.name = "BedModel"
+	var old := get_parent().get_node_or_null("Look/bed") as Node3D  # the bed painted into the rebuilt cellar (#659); this newer one replaces it
+	if old != null:
+		old.visible = false
 	var dir := BedClock.Art.DIR
 	var wood := Kit.mat(dir + "pallet.png")
 	for px in [-0.48, 0.48]:

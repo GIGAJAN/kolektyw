@@ -174,11 +174,11 @@
     "magazyn": { "model": "res://places/depot6_old/warehouse", "rot": -90, "fitPart": 0 },
     "_comment2": "#554: the JS station area as models, NOT stretched ('at' = where the JS depot 2 had the model's centre; the plan rectangles are the same as depot 2's). dworzec = station building + wing in one model (skrzydlo has no model of its own). photoBrick (#648) = its brick comes from our own photos (scripts/station_photo.gd); the value is the spot the pictures were drawn for.",
     "dworzec": { "model": "res://places/depot6_old/station", "at": [0, -11.5], "photoBrick": [0, -11.5] },
-    "nastawnia": { "model": "res://places/depot6_old/signalBox", "at": [-87, -11] },
-    "wieza": { "model": "res://places/depot6_old/waterTower", "at": [-50, -17] },
+    "nastawnia": { "model": "res://places/depot6_old/signalBox", "at": [-87, -11], "photoWall": "flat", "photoLook": "signalBox" },
+    "wieza": { "model": "res://places/depot6_old/waterTower", "at": [-50, -17], "photoWall": "round" },
     "budka": { "model": "res://places/depot6_old/guardHut", "at": [36, -10] },
     "_comment3": "#558: the wagon graveyard (wagons, loco skeleton, wheelset and sleeper stacks with colliders, JS bushes and weeds; no garages) has no buildings.json item: an 'at' model on its own, same depot 2 coordinates as depot2.json GRAVEYARD.",
-    "graveyard": { "model": "res://places/depot6_old/graveyard", "at": [75, 100] }
+    "graveyard": { "model": "res://places/depot6_old/graveyard", "photoLook": "graveyard", "at": [75, 100] }
   },
 
   "zones": {
@@ -287,7 +287,7 @@
   },
 
   "graveyardGrowth": {
-    "_comment": "Tall grass and bushes over the cemetery area (#558, depot6_graveyard_growth.gd), one mesh per cell, no colliders, no shadows needed. The area rect comes from areas.json (kind cemetery). tufts: count tried, h = height range, dry = share of straw-coloured tufts, railHalf/railScale/railChance = between the rails the grass is lower (scale) and sparser (chance). Nothing grows inside a wagon (halfLen, halfW), the loco, a wheelset or sleeper stack, plus the margin. bushes (#558, PS1 cards from materials/foliage/bush_atlas.png, data/foliage_cards.json): count (the 46 JS blobs left the glb, 90 were here), card width and height ranges in m, tiles = atlas tiles, lean = top shift as a share of the height, sink = how far the foot is below the ground, capChance = share with a tilted card on top, margin from solids, trackClear from a track centre line.",
+    "_comment": "Tall grass and bushes over the cemetery area (#558, depot6_graveyard_growth.gd), one mesh per cell, no colliders, no shadows needed. The area rect comes from areas.json (kind cemetery). tufts: count tried, h = height range, dry = share of straw-coloured tufts, railHalf/railScale/railChance = between the rails the grass is lower (scale) and sparser (chance). Nothing grows inside a wagon (halfLen, halfW), the loco, a wheelset or sleeper stack, plus the margin. bushes (#558, cards cut out of photos, textures/photo/growth_cards.png, tools/bake_photo_old.py, since #713; tiles / atlasTiles belong to the older atlas): count (the 46 JS blobs left the glb, 90 were here), card width and height ranges in m, tiles = atlas tiles, lean = top shift as a share of the height, sink = how far the foot is below the ground, capChance = share with a tilted card on top, margin from solids, trackClear from a track centre line.",
     "seed": 558, "cell": 20.0,
     "tufts": {"count": 1500, "h": [0.6, 1.2], "dry": 0.35, "blades": [3, 5], "margin": 0.35, "railHalf": 1.0, "railScale": 0.5, "railChance": 0.4},
     "wagon": {"halfLen": 6.0, "halfW": 1.7},

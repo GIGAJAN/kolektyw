@@ -1,17 +1,15 @@
 # Depot 6 JS rolling-stock models (#562 shunter, #565 covered wagons boxWagon1..3; godot/places/depot6_old/*.glb, from tools/export_place.js) as ONE mesh
-# with one surface per material, so its 136 small meshes cost about ten draw calls. Paint and texture materials become ShaderMaterials of
-# shaders/rolling_wear.gdshader (uv mode, same albedo); the cab glass stays as the model has it. The model runs along +z, rails at y = 0.
+# with one surface per material, so its 136 small meshes cost about ten draw calls. Paint and texture materials become photo paint
+# (Depot6RollingLook, #699); the cab glass stays as the model has it. The model runs along +z, rails at y = 0.
 class_name Depot6Shunter
 extends RefCounted
 
-const GameData := preload("res://scripts/game_data.gd")
 const GLASS := ["1a1f22", "080807", "0c0b09"]  # material names of the cab glass, the smashed pane and the dark ajar-door gap: no wear on these
-const WEAR_UV := "res://materials/rolling/rolling_uv.tres"
 
 static var _cache := {}  # model path -> { mesh, lo, hi, radius, tris }
 
 # Returns { mesh: ArrayMesh, lo: Vector3, hi: Vector3 (model frame), radius: float, tris: int } or {} when the glb is missing.
-static func model(path: String, rail_top: float) -> Dictionary:
+static func model(path: String) -> Dictionary:
 	if _cache.has(path):
 		return _cache[path]
 	var packed := load(path + ".glb") as PackedScene
@@ -46,7 +44,7 @@ static func model(path: String, rail_top: float) -> Dictionary:
 				if not tools.has(mat):
 					var st := SurfaceTool.new()
 					st.begin(Mesh.PRIMITIVE_TRIANGLES)
-					st.set_material(_worn(mat, rail_top))
+					st.set_material(_worn(mat, Depot6RollingLook.covered_kind(path) if box_wagon else "shunter"))
 					tools[mat] = st
 					order.append(mat)
 				(tools[mat] as SurfaceTool).append_from(mi.mesh, s, local)
@@ -60,7 +58,7 @@ static func model(path: String, rail_top: float) -> Dictionary:
 	for mat in order:
 		(tools[mat] as SurfaceTool).commit(mesh)
 	if box_wagon:
-		Depot6BoxDoor.add(mesh, sides, load(WEAR_UV) as ShaderMaterial)
+		Depot6BoxDoor.add(mesh, sides)
 	var tris := 0
 	for i in mesh.get_surface_count():
 		var arr := mesh.surface_get_arrays(i)
@@ -70,46 +68,17 @@ static func model(path: String, rail_top: float) -> Dictionary:
 	_cache[path] = out
 	return out
 
-# A paint / texture material -> rolling_wear (#616): no tiled texture any more. The kind comes from data/wear_layers.json "rollingProc": a
-# big texture is a one-off painted decal (box wagon lettering, kept, sampled once by UV), a short one is the warning stripes (drawn in the
-# shader), any other texture (the shunter's tiled green) becomes shader paint; a plain colour picks the nearest palette paint. The frame
-# (world box + seed) is set per MeshInstance3D by Depot6Zone from the "frame" of the custom mesh. Glass and non-standard materials stay.
-static func _worn(mat: Material, rail_top: float) -> Material:
+# A paint / texture material -> its photo paint; glass and anything that is not a StandardMaterial3D stays.
+static func _worn(mat: Material, kind: String) -> Material:
 	var sm := mat as StandardMaterial3D
 	if sm == null:
 		return mat
 	for g in GLASS:
 		if String(sm.resource_name).contains(g):
 			return mat
-	var rp: Dictionary = GameData.load_data("wear_layers")["rollingProc"]
-	var m := (load(WEAR_UV) as ShaderMaterial).duplicate() as ShaderMaterial
-	var name := ""
-	if sm.albedo_texture != null:
-		var tex := sm.albedo_texture
-		if tex.get_width() >= int(rp["glbDecalMinWidth"]):
-			m.set_shader_parameter("kind", 6)
-			m.set_shader_parameter("decal_tex", Depot6BoxDoor.letters(tex))  # lettering only, not the old painted picture
-			m.set_shader_parameter("decal_paint", Palette.new().get_script().get_script_constant_map()["OXIDE_RED"])
-			m.set_shader_parameter("albedo_color", sm.albedo_color)
-		elif tex.resource_path.get_file().get_basename() in rp["glbPlates"]:  # same size as the stripes, so it goes by name
-			m.set_shader_parameter("kind", 9)
-			m.set_shader_parameter("decal_tex", tex)
-		elif tex.get_height() <= int(rp["glbHazardHeight"]):
-			m.set_shader_parameter("kind", 7)
-		else:
-			name = "LOCO_GREEN"
-	else:
-		var best := 1e9
-		for k in rp["glbKinds"]:
-			var d := _col_dist(sm.albedo_color, Palette.new().get_script().get_script_constant_map()[k])
-			if d < best:
-				best = d
-				name = k
-	if name != "":
-		var pal: Dictionary = Palette.new().get_script().get_script_constant_map()
-		m.set_shader_parameter("albedo_color", pal[name] if sm.albedo_texture != null else sm.albedo_color)
-		Depot6Merge.apply_rolling_entry(m, rp["kinds"][name])
+	var m := Depot6RollingLook.for_model(kind, sm)
+	if m == null:
+		return mat
+	if kind.begins_with("covered"):
+		Depot6BoxDoor.place(m)  # the side knows its door: posts beside it, rust under its rail
 	return m
-
-static func _col_dist(a: Color, b: Color) -> float:
-	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
