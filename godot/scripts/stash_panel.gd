@@ -1,5 +1,6 @@
 # The wardrobe ("Szafa") in the cellar (port of src/cellar/stash.js): look at it, press E, and it opens (#679). This file holds
-# what the stash DOES: opening, closing, what is stored (things, metal ready to sell, money), and emptying the raid bag into it.
+# what the stash DOES: opening, closing, what is stored (things, metal ready to sell, money), emptying the raid bag into it and taking
+# a thing back into the bag (#780).
 # What you see is stash_cupboard_view.gd (walk-up, torch, captions), stash_cupboard_set.gd (the wardrobe and where things lie),
 # stash_cupboard_things.gd (the few models only it has; the rest are the bag's, bag_sack_items.gd).
 # The game is paused while open; Esc or E closes (and does not open the pause menu). Baked by tools/bake_place.gd
@@ -47,7 +48,10 @@ func _input(event: InputEvent) -> void:
 	if not is_open or (event is InputEventKey and (event as InputEventKey).echo and not event.is_action("ui_down") and not event.is_action("ui_up")):
 		return
 	var esc := event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).physical_keycode == KEY_ESCAPE
-	if esc or event.is_action_pressed("interact"):
+	var interact := event.is_action_pressed("interact")
+	if interact and use(view.walk.focused):
+		get_viewport().set_input_as_handled()
+	elif esc or interact:
 		close()
 		get_viewport().set_input_as_handled()  # Esc must not also open the pause menu
 	elif view.handle(event):
@@ -64,7 +68,7 @@ func open() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN  # the torch is the cursor
 	view = CupboardView.new()
 	view.setup(cupboard, _cfg)
-	view.unload.connect(unload)
+	view.used.connect(use)
 	view.done.connect(_stepped_back)
 	add_child(view)
 	_fill(false)
@@ -93,6 +97,26 @@ func unload() -> void:
 	if is_open:
 		_fill(true)
 
+# The lit thing: the sack goes onto the shelves, a thing goes into the bag. False = nothing to do with it.
+func use(id: String) -> bool:
+	if id == "bag":
+		unload()
+		return true
+	if not _gs.can_take(id) or _gs.count_item(id) == 0 and not cupboard.heaps.has(id):
+		return false
+	take(id)
+	return true
+
+func take(id: String) -> void:
+	if not _gs.bag_fits(id):
+		view.say(String(_cfg["texts"]["heavy"]) % [Proc.kg_text(_gs.bag_weight(), 0.1), Proc.kg_text(_gs.bag_capacity(), 0.1)])
+		return
+	if _gs.stash_to_bag(id):
+		_gs.save_game()
+	_fill(false)  # also when it failed: in a shared cellar somebody else may have taken it
+	if cupboard.heaps.has(id):
+		view.walk.focus(id)
+
 # ---- what is stored ----
 
 # One entry per stored kind: {id, layer: "thing" | "metal", name, count, kg}.
@@ -112,14 +136,17 @@ func _fill(fall: bool) -> void:
 	var bag: Array = _gs.state["bag"]
 	cupboard.fill(list, float(_gs.state["money"]), bag, clampf(_gs.bag_weight() / _gs.bag_capacity(), 0.0, 1.0), fall)
 	var texts := {"money": ["Pieniądze", Proc.rub_text(float(_gs.state["money"]))],
-		"bag": ["Torba", "%s kg do rozpakowania\nKlik albo Enter: wysyp na półki" % Proc.kg_text(_gs.bag_weight(), 0.1)]}
+		"bag": ["Torba", "%s kg do rozpakowania\nKlik, Enter albo E: wysyp na półki" % Proc.kg_text(_gs.bag_weight(), 0.1)]}
 	var metal_kg := 0.0
 	for e: Dictionary in list:
 		if e["layer"] == "metal":
 			metal_kg += e["kg"]
 			texts[e["id"]] = [e["name"], "%s kg · metal do sprzedania" % Proc.kg_text(e["kg"])]
 		else:
-			texts[e["id"]] = [e["name"], "%d szt. · %s kg" % [e["count"], Proc.kg_text(e["kg"])]]
+			var about := "%d szt. · %s kg" % [e["count"], Proc.kg_text(e["kg"])]
+			if _gs.can_take(e["id"]):
+				about += "\n" + String(_cfg["texts"]["take"])
+			texts[e["id"]] = [e["name"], about]
 	var rest := "Szafa jest pusta." if list.is_empty() else "Poświeć na rzecz, żeby zobaczyć, co to."
 	if not bag.is_empty():
 		rest = "Torba stoi obok: %s kg do rozpakowania." % Proc.kg_text(_gs.bag_weight(), 0.1)

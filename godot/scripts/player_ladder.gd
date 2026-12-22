@@ -35,7 +35,8 @@ func stop() -> void:
 	ladder = null
 
 # One physics tick. `dir`: +1 up, -1 down, 0 still. `load_slow`: 0..1 (a heavy bag makes it harder).
-func tick(body: CharacterBody3D, delta: float, dir: float, e_down: bool, load_slow := 0.0) -> int:
+# `time_factor`: hurt legs take this many times longer (player_health.gd).
+func tick(body: CharacterBody3D, delta: float, dir: float, e_down: bool, load_slow := 0.0, time_factor := 1.0) -> int:
 	var let_go := e_down and not _was_e
 	_was_e = e_down
 	body.velocity = Vector3.ZERO
@@ -44,7 +45,7 @@ func tick(body: CharacterBody3D, delta: float, dir: float, e_down: bool, load_sl
 		return Result.LET_GO
 	var l := ladder
 	var base: Vector3 = l.base
-	var dy := dir * _climb_speed * (1.0 - 0.3 * load_slow) * delta
+	var dy := dir * _climb_speed * (1.0 - 0.3 * load_slow) * delta / time_factor
 	var y := body.global_position.y + dy
 	stepped += absf(dy)
 	if dir > 0.0 and y >= l.top_y:  # up and over the edge

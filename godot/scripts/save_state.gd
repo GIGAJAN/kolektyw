@@ -32,6 +32,7 @@ func _fresh_state() -> Dictionary:
 		"policeDue": false,  # set at midnight while Heat is still >= raidHeat; the cellar plays the raid (heat_logic.gd)
 		"inventory": _starting_stash(),  # [{ "item": "extension_cord", "count": 2 }]
 		"sausagesGiven": true,  # the stash already got its starting sausages (#324); a save without this key gets them once
+		"throwKind": "stone",  # what G throws: the last choice (throwing.gd, #754)
 		"bag": [],  # the raid bag: item ids in pickup order (separate from the cellar stash above)
 		"picked": {},  # world pickups already taken: { "testBuilding": ["it1"] }
 		"dropped": {},  # pieces thrown out of the bag, per place: { "testBuilding": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
@@ -134,6 +135,19 @@ func count_item(item_id: String) -> int:
 		if e["item"] == item_id:
 			return int(e["count"])
 	return 0
+
+# ---- Stash -> bag (#780). The way back is the sack at the wardrobe (cellar_processing.unload_bag). ----
+
+# Only bag items can be taken: they have an icon entry in data/inventory.json; metals stored by weight have none.
+func can_take(item_id: String) -> bool:
+	return (GameData.load_data("inventory")["ICONS"] as Dictionary).has(item_id)
+
+# One piece from the stash into the bag. False (and nothing moves) if there is none or the bag is too heavy for it.
+func stash_to_bag(item_id: String) -> bool:
+	if not can_take(item_id) or not bag_fits(item_id) or not remove_item(item_id):
+		return false
+	bag_add(item_id)
+	return true
 
 # ---- The bag (src/raid/bag.js): a weight-limited list of item ids ----
 

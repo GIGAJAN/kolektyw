@@ -13,6 +13,7 @@
     "nudge": 0.03,
     "settle": 9.0,
     "drop": 0.12,
+    "texts": {"take": "E: do torby", "heavy": "Za ciężko: torba %s / %s kg"},
     "caption": {"pixelEvery": 400, "bottom": 0.04, "side": 0.03},
     "_things": "Where every kind of thing has its place. on: box | left | right (the inside of a door: x from the hinge, z out of the board) | tin (the biscuit tin: x, z on its bottom). pose: flat (as in the sack) | stand (its face to you) | side. spots [x, y, z, turn] = one place per piece, so their number is the most that is drawn; the caption says how many there really are.",
     "things": {

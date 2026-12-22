@@ -19,10 +19,13 @@ res://test/depot6_office_test.gd --fixed-fps 60 | DEPOT6 OFFICE OK | all
 res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
 res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
 res://test/sausage_test.gd --fixed-fps 60 | SAUSAGE OK | all
+res://test/throw_switch_test.gd --fixed-fps 60 | THROW SWITCH OK | all
 res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
 res://test/fall_health_test.gd --fixed-fps 60 | FALL HEALTH OK | all
+res://test/knockout_test.gd --fixed-fps 60 | KNOCKOUT OK | all
+res://test/limp_test.gd --fixed-fps 60 | LIMP OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
 res://test/wear_layers_test.gd | WEAR_LAYERS OK | all
 res://test/smoke.gd | SMOKE OK | all+exit
@@ -91,6 +94,7 @@ res://test/depot6_foundry_test.gd | FOUNDRY6 OK | all
 res://test/depot6_yard_test.gd | DEPOT6 YARD OK | all
 res://test/depot6_vl10_test.gd | VL10 OK | all
 res://test/depot6_nav_test.gd | DEPOT6 NAV OK | all
+res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all
 res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
 res://test/cuff_scene_test.gd | CUFF SCENE OK | all
@@ -119,5 +123,7 @@ res://test/depot6_wall_photo_test.gd | DEPOT6_WALL_PHOTO OK | all
 res://test/depot6_rolling_photo_test.gd | DEPOT6_ROLLING_PHOTO OK | all
 res://test/depot6_old_photo_test.gd | DEPOT6_OLD_PHOTO OK | all
 res://test/depot6_hall_skin_test.gd | DEPOT6_HALL_SKIN OK | all
+res://test/depot6_gallery_photo_test.gd | DEPOT6_GALLERY_PHOTO OK | all
+res://test/depot6_surroundings_test.gd | DEPOT6_SURROUNDINGS OK | all
 res://test/retro_pass_test.gd | RETRO_PASS OK | all
 res://test/depot6_catenary_test.gd | DEPOT6 CATENARY OK | all
