@@ -322,6 +322,8 @@ func _snap_view() -> void:
 	_prev_body = _tick_body
 
 func _restore_view() -> void:
+	if not is_inside_tree():   # the signal also fires while I am taken out of the scene (map view, place change)
+		return
 	if _view_blended:
 		_head.position = _tick_head
 		_head.rotation.z = _tick_roll
