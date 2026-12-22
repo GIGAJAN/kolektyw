@@ -96,6 +96,7 @@ func _ready() -> void:
 	_idx = clampi(start_index, 0, maxi(route.size() - 1, 0))
 	if not route.is_empty():
 		global_position = _snap(route[_idx].pos) + Vector3(0.0, 0.05, 0.0)
+		reset_physics_interpolation()
 		_go_to_waypoint()
 
 # --- API for the brain ---------------------------------------------------------------------------------

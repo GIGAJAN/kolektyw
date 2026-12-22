@@ -4,7 +4,7 @@
 extends RefCounted
 
 const PaletteScript := preload("res://scripts/palette.gd")
-const HudTape := preload("res://scripts/hud_tape.gd")
+const HudPixel := preload("res://scripts/hud_pixel.gd")
 const GameData := preload("res://scripts/game_data.gd")
 
 static func minutes_for(place: Dictionary) -> int:
@@ -20,13 +20,12 @@ static func go(owner: Node, place: Dictionary, fade_seconds := 0.3, card_seconds
 	fade.modulate.a = 0.0
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	top.add_child(fade)  # also blocks clicks while we leave
-	var card := HudTape.make(24, 5, null, "center", -0.025)  # a strip of tape with marker, not a clean label
-	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.offset_top = -20.0
-	card.offset_bottom = -20.0
-	HudTape.set_text(card, "Droga: %s · %d min" % [String(place["name"]), minutes_for(place)], PaletteScript.FOG_CELLAR)
+	var words := HudPixel.new()   # the game's font in fat pixels, on the dark
+	words.layer = 101
+	owner.add_child(words)
+	var card := words.words(PaletteScript.TEXT_PAPER, true)
+	words.put(card, "Droga: %s · %d min" % [String(place["name"]), minutes_for(place)], words.pic.x * 0.5, words.pic.y * 0.5 - 17.0, 0, true)
 	card.modulate.a = 0.0
-	top.add_child(card)
 	var tween := owner.create_tween()
 	tween.tween_property(fade, "modulate:a", 1.0, fade_seconds)
 	tween.tween_property(card, "modulate:a", 1.0, 0.2)
@@ -35,4 +34,7 @@ static func go(owner: Node, place: Dictionary, fade_seconds := 0.3, card_seconds
 		var wc := owner.get_node_or_null("/root/WorldClock")
 		if wc != null:
 			wc.add_minutes(minutes_for(place))  # the trip takes time (may cross midnight: new day, new prices)
+		var places := owner.get_node_or_null("/root/Places")
+		if places != null:
+			places.arrived(String(place["scene"]))  # before the swap: the new scene's _ready may read it
 		owner.get_tree().change_scene_to_file("res://scenes/places/%s.tscn" % String(place["scene"])))

@@ -1,6 +1,6 @@
-# Performance table for depot 6 against today's depot (DEPOT6_BUILD.md sections 1.5 / 2): puts a camera at the 10 viewpoints of
+# Performance table for depot 6 (DEPOT6_BUILD.md sections 1.5 / 2): puts a camera at the 10 viewpoints of
 # section 2 (eye height 1.6 m, looking along the longest view) and prints ONE table.
-#   godot --headless --path godot -s res://test/depot6_perf.gd [-- depot6|depot]          (proxy numbers only)
+#   godot --headless --path godot -s res://test/depot6_perf.gd [-- depot6]          (proxy numbers only)
 #   xvfb-run -a godot --path godot --rendering-driver vulkan -s res://test/depot6_perf.gd  (adds the REAL numbers from the renderer)
 # PROXY columns (work headless, which has no renderer): mesh surfaces ~ draw calls and triangles of the meshes that pass the
 # distance switch (visibility_range_end, measured to the mesh centre like Godot does), interior hidden-or-shown, and the camera frustum.
@@ -38,7 +38,7 @@ const VIEWPOINTS := [
 	["two guards close (#594)", 31.5, 33.0, 90.0, "guards"],  # the east gate view with two guards 5 m ahead
 ]
 const GUARD := preload("res://scenes/npc/railway_guard.tscn")
-const SCENES := {"depot6": "res://scenes/places/depot6.tscn", "depot": "res://scenes/places/depot.tscn"}
+const SCENES := {"depot6": "res://scenes/places/depot6.tscn"}
 
 var _over := false
 var _rows: Array[String] = []
@@ -48,7 +48,7 @@ func _initialize() -> void:
 	_run()
 
 func _run() -> void:
-	var which: Array = ["depot6", "depot"]
+	var which: Array = ["depot6"]
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty() and SCENES.has(args[0]):
 		which = [args[0]]

@@ -2,10 +2,17 @@
 #   godot --path godot -s res://tools/menu_shot.gd -- <title|title_settings|title_comfort|title_keys|pause|settings|comfort|keys|credits|confirm|friends> <out.png> [focus=<id>] [state=saved|new|guest]
 #   settings, comfort, keys (from the pause) and title_...: focus=<volume|...|headBob|...|move_forward|...|reset|back>, values to show: volume=0.3 retro=0 fov=90 ...,
 #     walk=<0..1> (from the stairs to the cabinet), turn=<0..1> (from the cabinet to its other part), frames=<n>
+#   credits (the notice board) and confirm (the key asks), both walked up to from the title: focus=<people|poster|note|strip|office|back>
+#     or <hangBack|confirmYes>, walk=<0..1>, open=<seconds since the key went to the padlock>
+#   friends (the mailboxes, with a made-up network, tools/fake_net.gd): room=<idle|typing|joining|failed|full|hostGone|badAddress|host|hostWait|hostRadmin|hostFail|copied|guest>,
+#     friends=<0..2>, focus=<name|host|addr|join|copy|leave|start|back>, type=<text>, walk=<0..1>
 #   keys: wait=<action> (its line waits for a key), press=<key name> (that key is pressed then), stamp=1 (back to the defaults)
 # title: focus=<newGame|continue|friends|settings|credits|quit> puts the torch on that thing; state fakes what the title shows
 # (without touching the save file). Prints the draw calls of the title picture.
 extends SceneTree
+
+const FakeNet := preload("res://tools/fake_net.gd")
+const NetLobby := preload("res://scripts/net_lobby.gd")
 
 var _frames := 0
 var _kind := ""
@@ -22,7 +29,7 @@ func _initialize() -> void:
 func _process(_d: float) -> bool:
 	_frames += 1
 	var menu := root.get_node("Menu")
-	if _frames == 30 and not _kind.begins_with("title") and _kind != "friends":
+	if _frames == 30 and not _kind.begins_with("title") and not _kind in ["friends", "credits", "confirm"]:
 		menu.call("open_pause")
 		if _kind == "settings":
 			menu.call("_settings_screen")
@@ -30,14 +37,45 @@ func _process(_d: float) -> bool:
 			menu.call("_comfort_screen")
 		elif _kind == "keys":
 			menu.call("_keys_screen")
-		elif _kind == "confirm":
-			menu.call("_confirm_new")
-		elif _kind == "credits":
-			menu.call("_credits_screen")
 	if _frames == 30 and _kind == "friends":
 		menu.call("open_title")
 	if _frames == 32 and _kind == "friends":
+		var net := FakeNet.new()
+		menu.set("_lobby", NetLobby.new(menu, net))
 		menu.call("_friends_screen")
+		var s: Control = menu.get("_stair")
+		s.active = false
+		net.pretend(_opt.get("room", "idle"), int(_opt.get("friends", 2)))
+		s.screen._finish(1.0)
+		s.screen._walk_to(_opt.get("focus", s.screen.controls[0]["id"]))
+		for l: String in _opt.get("type", ""):
+			var e := InputEventKey.new()
+			e.unicode = l.unicode_at(0)
+			e.pressed = true
+			s.screen.key(e)
+		if _opt.get("room", "") == "failed":
+			net.last_address = _opt.get("type", "")
+			net.pretend("failed")
+		if _opt.has("walk"):
+			s.screen.k = float(_opt["walk"])
+			s.screen.place()
+	if _frames == 32 and _kind in ["credits", "confirm"]:
+		menu.call("_credits_screen" if _kind == "credits" else "_confirm_new")
+	if _frames == 34 and _kind in ["credits", "confirm"]:
+		var s: Control = menu.get("_stair")
+		s.active = false
+		s.screen._finish(1.0)
+		s.screen._walk_to(_opt.get("focus", "people" if _kind == "credits" else "hangBack"))
+		if _opt.has("walk"):
+			s.screen.k = float(_opt["walk"])
+			s.screen._dir = 0
+			s.screen.place()
+		if _opt.has("open"):  # as it is that long after "yes"
+			s.get("_set").key.show_at(1.0, 9.0)
+			s.screen.activate("confirmYes")
+			s.get("_set").key.opening = float(_opt["open"])
+	if _opt.has("open") and _frames > 34:
+		menu.get("_stair").get("_set").key.opening = float(_opt["open"])
 	if _frames == 32 and _kind == "title_settings":
 		menu.call("_settings_screen")
 	if _frames == 32 and _kind in ["title_comfort", "title_keys"]:

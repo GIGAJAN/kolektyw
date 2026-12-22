@@ -139,6 +139,7 @@ func _ready() -> void:
 	_setup_flashlight()
 	_setup_hands()
 	add_to_group("player")
+	_setup_view()
 	_camera.make_current()
 	_setup_interaction()
 	_peak_y = global_position.y
@@ -289,7 +290,60 @@ func _light_the_hands() -> void:
 	for l in get_tree().root.find_children("*", "Light3D", true, false):
 		(l as Light3D).layers |= HANDS_LAYER
 
+# Smooth view (#701). The engine's physics interpolation is off for the player (the mouse must turn the view in the very next
+# frame); the camera is blended here instead. Physics ticks always see the plain tick values, only the drawn frames are blended.
+var _tick_head := Vector3.ZERO
+var _tick_roll := 0.0
+var _tick_fov := 0.0
+var _tick_body := Vector3.ZERO   # where the body stood at the end of my last tick
+var _prev_head := Vector3.ZERO
+var _prev_roll := 0.0
+var _prev_fov := 0.0
+var _prev_body := Vector3.ZERO
+var _view_blended := false   # true between a drawn frame and the next tick
+
+func _setup_view() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # inherited by head, camera, arms
+	_store_view()
+	_snap_view()
+	get_tree().physics_frame.connect(_restore_view)   # fires before every node's _physics_process
+
+func _store_view() -> void:
+	_tick_head = _head.position
+	_tick_roll = _head.rotation.z
+	_tick_fov = _camera.fov
+	_tick_body = global_position
+
+# No blending from before a jump (ladder ends).
+func _snap_view() -> void:
+	_prev_head = _tick_head
+	_prev_roll = _tick_roll
+	_prev_fov = _tick_fov
+	_prev_body = _tick_body
+
+func _restore_view() -> void:
+	if not is_inside_tree():   # the signal also fires while I am taken out of the scene (map view, place change)
+		return
+	if _view_blended:
+		_head.position = _tick_head
+		_head.rotation.z = _tick_roll
+		_camera.fov = _tick_fov
+		_view_blended = false
+	_snap_view()
+	_prev_body = global_position
+
+func _place_view() -> void:
+	var f := Engine.get_physics_interpolation_fraction()
+	var behind := Vector3.ZERO
+	if global_position == _tick_body:   # otherwise someone teleported me since my tick: draw me where I am
+		behind = _prev_body.lerp(_tick_body, f) - _tick_body
+	_head.position = _prev_head.lerp(_tick_head, f) + global_basis.inverse() * behind
+	_head.rotation.z = lerpf(_prev_roll, _tick_roll, f)
+	_camera.fov = lerpf(_prev_fov, _tick_fov, f)
+	_view_blended = true
+
 func _process(_delta: float) -> void:
+	_place_view()   # first: the hands camera and the torch below follow the drawn camera
 	if _hands_cam != null:
 		_hands_cam.global_transform = _camera.global_transform
 		# The beam starts at the lens of the torch (sideways and down only: straight ahead it could sit inside a near wall).
@@ -336,7 +390,9 @@ func _drop_torch() -> void:
 		return
 	var b := Basis(Vector3.UP, rotation.y)  # level, lens forward: it lands flat
 	var at := Transform3D(b, _camera.global_position - _camera.global_transform.basis.z * 0.7 + Vector3(0.0, -0.15, 0.0))
-	_hands.call("drop_torch", get_parent(), at)
+	var torch := _hands.call("drop_torch", get_parent(), at) as Node3D
+	if torch != null:
+		torch.reset_physics_interpolation()   # it is in the world now: do not streak from the hand bone
 	_flashlight.visible = false  # the held beam is gone; the dropped torch has its own
 
 func _take_torch() -> void:
@@ -604,6 +660,7 @@ func start_climb(ladder: Node3D) -> void:
 	_lean_want = Vector2.ZERO
 	_ladder.start(self, ladder)
 	_ladder_tick(0.0)
+	_snap_view()   # onto the ladder is a jump, not a glide
 
 # On a ladder: W up, S down, E lets go; nothing else moves you (the mouse still looks).
 func _ladder_tick(delta: float) -> void:
@@ -621,6 +678,8 @@ func _ladder_tick(delta: float) -> void:
 		_ladder.stepped = 0.0
 		_step_sound(float(_raid_sounds("player")["walkVolume"]) * 0.6)
 	_update_camera(delta, false)
+	if not _ladder.active:
+		_snap_view()   # off the ladder: top / bottom are jumps too
 	_update_arm_pullback(delta)
 	if _hands != null:
 		_hands.call("set_walk", 0.0, _bob_phase)
@@ -659,6 +718,8 @@ func stealth_state() -> Dictionary:
 
 # Where the camera is in the world (the leaned head, bob and step easing included): guards will look at this.
 func head_world_position() -> Vector3:
+	if _view_blended:   # asked between ticks: the tick value, not the drawn one
+		return to_global(_tick_head + _head.basis * _camera.position)
 	return _camera.global_position
 
 # RAID_SOUNDS.<section> from data/raidSounds.json (volumes and strides, the same as the JS game).
@@ -717,3 +778,4 @@ func _update_camera(delta: float, on_floor: bool) -> void:
 	var boost_on := bool(Engine.get_meta("sprint_fov_on", true))
 	var fov_target := float(Engine.get_meta("fov", _base_fov)) + (_fov_boost if boost_on and (_running or _slide.active) else 0.0)
 	_camera.fov = lerpf(_camera.fov, fov_target, 1.0 - exp(-_fov_ease * delta))
+	_store_view()

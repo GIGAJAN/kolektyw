@@ -75,13 +75,14 @@ func _add_loot() -> void:
 			if absf(float(bx[2])) < 0.001 and absf(float(bx[3])) < 0.001:  # axis-aligned only: snap_to_wall works on faces
 				boxes.append([bx[0], bx[1]])
 	var sp := PickupSpawnerScript.new()
-	sp.place_id = "depot6"
+	sp.place_id = "depot"  # the travel id (net_loot.gd compares it with the raid's place), not the scene name
 	sp.data_name = "depot6/loot"
 	sp.wall_boxes = boxes
+	sp.rest_on_floor = true
 	sp.name = "Loot"
 	add_child(sp)
 	var stones := PickupSpawnerScript.new()   # the throwing stones (#323): own file, so the loot numbers stay put
-	stones.place_id = "depot6"
+	stones.place_id = "depot"
 	stones.data_name = "depot6/stones"
 	stones.name = "Stones"
 	add_child(stones)
@@ -187,9 +188,8 @@ func _build() -> void:
 		var zone: Depot6Zone = zone_cache[it["id"]]
 		if (cfg["props"] as Array).has(it["id"]):
 			Depot6Props.prop_for(zone, it, cfg)
-		var pc: Variant = (cfg["patchColor"] as Dictionary).get(it["id"])
-		if (cfg["patchKinds"] as Array).has(it["kind"]) or pc != null:
-			Depot6Props.patch(zone, it["rect"], String(pc) if pc != null else "dirt", cfg)
+		if (cfg["patchKinds"] as Array).has(it["kind"]) or (cfg["patchColor"] as Dictionary).has(it["id"]):
+			Depot6Props.patch(zone, it["rect"], Depot6Ground.GROUND, cfg)  # the ground map says what lies there: no straight edges (#692)
 	Depot6Props.tanks(zones["tanks"], bld["TANKS"], cfg)
 	Depot6Props.chimney(zones["strip"], bld["CHIMNEYS"], 0, cfg)
 	Depot6Props.chimney(zones["foundry"], bld["CHIMNEYS"], 1, cfg)
@@ -244,6 +244,8 @@ func _build() -> void:
 	yard = Depot6Yard.build(zones["yard"], bld["ITEMS"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # hut, warehouse, ramp steps, weighbridge (#508)
 	shed = Depot6Shed.build(zones["shed"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # loco shed interior and the sand tower (#508)
 
+	Depot6GatehouseLight.props(zone_cache["portiernia"], GameData.load_data("depot6/lamps")["gatehouse"])  # window bars and the bulb (#693)
+
 	# 5. floor and invisible walls round the map edge, so nobody falls off or walks into the fog
 	var bd: Dictionary = cfg["bounds"]
 	var bz: Depot6Zone = zones["bounds"]
@@ -266,6 +268,7 @@ func _build() -> void:
 		var range_end := float((st["zoneRange"] as Dictionary).get(n, st["range"]))
 		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
 		Depot6WallDetails.attach_labels(z, zone_nodes[n], range_end + float(st["margin"]))
+	Depot6GatehouseLight.build(zone_nodes[zone_cache["portiernia"].zone_name], GameData.load_data("depot6/lamps")["gatehouse"])  # the weak warm light in its windows (#693)
 	cells.finish(self)
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:

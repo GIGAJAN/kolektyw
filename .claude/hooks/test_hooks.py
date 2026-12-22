@@ -93,4 +93,18 @@ with tempfile.TemporaryDirectory() as tmp:
     assert "never pushed" in report_gate.git_problems(wt)[0]
     assert report_gate.git_problems(tmp) == []  # not a worktree: left alone
 
+# quiet_godot.py (#733): a plain windowed Godot start is refused, headless / quiet.py / other commands pass
+def quiet(cmd):
+    r = subprocess.run([sys.executable, os.path.join(HERE, "quiet_godot.py")], input=json.dumps({"tool_input": {"command": cmd}}),
+                       capture_output=True, text=True, env={**os.environ, "QUIET_GODOT_FORCE_NT": "1"})
+    return r.returncode
+
+G = "/c/Godot/Godot_v4.8-stable_win64.exe"
+assert quiet(G + " --path godot -s res://tools/shot.gd -- cellar out.png") == 2
+assert quiet(G + " --headless --path godot --import && " + G + " --path godot -s res://tools/menu_shot.gd -- title t.png") == 2
+assert quiet(G + " --headless --path godot -s res://test/smoke.gd 2>&1 | tail -3") == 0
+assert quiet("python godot/tools/quiet.py -s res://tools/shot.gd -- cellar out.png") == 0
+assert quiet("QUIET_SHOW=1 " + G + " --path godot -s res://tools/shot.gd -- cellar out.png") == 0
+assert quiet("ls /c/Godot/ && grep -rn Godot_v4.8-stable_win64.exe docs") == 0
+
 print("HOOKS OK")

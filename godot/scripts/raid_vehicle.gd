@@ -1,6 +1,7 @@
 # The vehicle that stands at the raid exit (port of src/raid/car.js and createBike() in src/raid/vehicleModels.js).
 # Boxes and tubes, flat palette colours. Models point along +X with the wheels on y = 0, like in JS.
-# build("car") = the faded red Łada, build("bike") = the old bicycle. size("car") = the box collider's size.
+# build("car") = the faded red Łada, build("bike") = the old bicycle,
+# build("van") = the UAZ van (#687, so far only in the garage yard). size("car") = the box collider's size.
 extends RefCounted
 
 const PaletteScript := preload("res://scripts/palette.gd")
@@ -8,12 +9,13 @@ const PaletteScript := preload("res://scripts/palette.gd")
 # Collider boxes (width along X, height, depth along Z), centred at half height.
 const CAR_BOX := Vector3(4.2, 1.5, 1.7)
 const BIKE_BOX := Vector3(1.9, 1.0, 0.5)
+const VAN_BOX := Vector3(4.36, 2.1, 1.94)
 
 static func size(kind: String) -> Vector3:
-	return BIKE_BOX if kind == "bike" else CAR_BOX
+	return BIKE_BOX if kind == "bike" else VAN_BOX if kind == "van" else CAR_BOX
 
 static func build(kind: String) -> Node3D:
-	return _bike() if kind == "bike" else _car()
+	return _bike() if kind == "bike" else _van() if kind == "van" else _car()
 
 static func _mat(colour: Color, rough := 0.8) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -70,6 +72,32 @@ static func _car() -> Node3D:
 			_wheel(car, rubber, 0.31, 0.22, Vector3(x, 0.31, z))
 			_wheel(car, chrome, 0.14, 0.24, Vector3(x, 0.31, z))
 	return car
+
+# The "loaf": one tall body with the cab over the engine, real proportions (4.36 x 1.94 x 2.1 m, wheelbase 2.3 m).
+static func _van() -> Node3D:
+	var van := Node3D.new()
+	van.name = "Van"
+	var paint := _mat(PaletteScript.GUARD_GREEN)
+	var glass := _mat(PaletteScript.NIGHT_SKY, 0.2)
+	var rubber := _mat(PaletteScript.FOG_DEPOT, 0.9)
+	var steel := _mat(PaletteScript.FOG_RAID)
+	var hub := _mat(PaletteScript.CONCRETE, 0.6)
+	var lamp := _mat(PaletteScript.TEXT_PAPER)
+	var tail := _mat(PaletteScript.WARNING_RED)
+	_box(van, paint, Vector3(4.3, 1.5, 1.86), Vector3(0, 1.32, 0))            # the loaf
+	_box(van, steel, Vector3(3.9, 0.2, 1.3), Vector3(0, 0.5, 0))              # frame under it
+	_box(van, glass, Vector3(0.04, 0.5, 1.5), Vector3(2.15, 1.62, 0))         # windscreen
+	_box(van, glass, Vector3(0.7, 0.45, 1.88), Vector3(1.3, 1.62, 0))         # cab windows
+	_box(van, steel, Vector3(0.1, 0.16, 1.8), Vector3(2.2, 0.56, 0))          # bumpers
+	_box(van, steel, Vector3(0.1, 0.16, 1.8), Vector3(-2.2, 0.56, 0))
+	for z in [-0.62, 0.62]:
+		_box(van, lamp, Vector3(0.05, 0.2, 0.2), Vector3(2.16, 1.0, z))
+		_box(van, tail, Vector3(0.05, 0.2, 0.1), Vector3(-2.16, 0.95, z * 1.25))
+	for x in [-1.15, 1.15]:
+		for z in [-0.84, 0.84]:
+			_wheel(van, rubber, 0.38, 0.22, Vector3(x, 0.38, z))
+			_wheel(van, hub, 0.17, 0.24, Vector3(x, 0.38, z))
+	return van
 
 # A thin rod between two points (the frame).
 static func _tube(parent: Node3D, mat: Material, a: Vector3, b: Vector3) -> void:

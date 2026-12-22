@@ -6,8 +6,8 @@ extends RefCounted
 
 const DIR := "res://materials/title/"
 const NAMES := ["wall_left", "wall_far", "wall_right", "wall_pit", "wall_side", "beam", "pier", "floor", "ceiling", "door_leaf", "pane",
-	"mail", "mail_side", "mail_in", "board", "board_frame", "cab_door", "cab_side", "keyboard", "key", "tag",
-	"cellar", "padlock", "beam_spot", "stove", "steel", "step_front", "step_top", "step_down", "rag"]
+	"mail_side", "mail_in", "board_frame", "cab_door", "cab_side", "keyboard",
+	"cellar", "beam_spot", "stove", "steel", "step_front", "step_top", "step_down", "rag"]
 
 # Letters as strokes on a 4 x 6 grid, y down. Latin and Cyrillic letters that look the same share one entry.
 const GLYPHS := {
@@ -543,40 +543,6 @@ func _pane() -> Sheet:  # frosted glass with the yard's cold light behind it, 0.
 	s.grain(0.04)
 	return s
 
-func _mail() -> Sheet:  # fronts of the 2 x 4 mailboxes, 0.88 x 0.56
-	var s := _s(0.88, 0.56, 224.0, 6561)
-	var blue := Palette.GUARD_OLD_CAP_TOP
-	s.base([blue.lerp(Palette.GUARD_OLD_COAT, 0.5), blue, blue.lerp(Palette.PAINT_GREEN_FADED, 0.35)], 0.16)
-	for r in 2:
-		for c in 4:
-			var o := Vector2(c * 0.22, r * 0.28)
-			var tone: Color = [Palette.GUARD_OLD_COAT, Palette.PAINT_GREEN_FADED, Palette.CONCRETE, Palette.GUARD_OLD_CAP_TOP][s.rng.randi() % 4]
-			s.rect(o.x, o.y, 0.22, 0.28, tone, 0.3)  # each repainted by its own tenant
-			s.lip(o.x + 0.002, o.y + 0.002, 0.216, 0.276, Palette.ALUMINIUM_LIGHT, Palette.NEAR_BLACK, 0.8)
-			s.lip(o.x + 0.012, o.y + 0.012, 0.196, 0.256, Palette.ALUMINIUM_LIGHT, Palette.NEAR_BLACK, 0.45, false)
-			# Slot with a lip
-			s.rect(o.x + 0.035, o.y + 0.04, 0.15, 0.024, Palette.NEAR_BLACK)
-			s.rect(o.x + 0.03, o.y + 0.03, 0.16, 0.01, Palette.ALUMINIUM, 0.75)
-			s.rect(o.x + 0.035, o.y + 0.064, 0.15, 0.006, Palette.NEAR_BLACK, 0.5)
-			# Flat number, brushed on
-			s.write(str(r * 4 + c + 1), o.x + 0.09, o.y + 0.1, 0.04, 0.065, 0.0, 0.0065, Palette.TEXT_PAPER, 0.85, 0.0015, 0.35, 0.1)
-			# Peep holes: is there a letter?
-			for k in 3:
-				s.disc(o.x + 0.07 + k * 0.04, o.y + 0.2, 0.0085, Palette.NEAR_BLACK)
-			# Lock with the paint scratched off around it
-			s.scratches(o.x + 0.14, o.y + 0.2, 0.05, 0.05, 12, Palette.ALUMINIUM, 0.6, 0.035)
-			s.disc(o.x + 0.175, o.y + 0.235, 0.012, Palette.BRASS_DARK)
-			s.disc(o.x + 0.175, o.y + 0.235, 0.004, Palette.NEAR_BLACK)
-			s.run(o.x + 0.02 + s.rng.randf() * 0.17, o.y + 0.07, s.rng.randf_range(0.05, 0.18), 0.012, Palette.RUST, 0.7)
-	# Someone burnt letters in box 6 once
-	s.dirt(Palette.FOG_CELLAR, 0.85, 0.06, 41, 0.45, func(x: float, y: float) -> float: return clampf(1.15 - Vector2((x - 0.375) * 3.2, (y - 0.5) * 2.4).length(), 0.0, 1.0))
-	s.peel([Palette.RUST, Palette.RUST_BRIGHT], 0.87, 0.09, 42, 0.0, 9.0,
-		func(x: float, y: float) -> float: return maxf(0.0, y - 0.55) * 0.45 + maxf(0.0, absf(x - 0.5) - 0.38) * 1.0)
-	s.edge_wear(Palette.RUST, 0.8, 0.014, 51)
-	s.dirt(Palette.FOG_CELLAR, 0.4, 0.15, 43, 0.45, func(_x: float, y: float) -> float: return 0.4 + y * 0.45)
-	s.grain(0.06)
-	return s
-
 static func _tin(s: Sheet, a: Color, b: Color) -> Sheet:
 	s.base([a, b, a.lerp(b, 0.5)], 0.12)
 	s.peel([Palette.RUST, Palette.RUST_BRIGHT], 0.9, 0.11, 12, 0.0, 9.0,
@@ -599,54 +565,6 @@ func _mail_in() -> Sheet:
 	s.rect(0.07, 0.15, 0.11, 0.13, Palette.WHITEWASH_DARK, 0.9)
 	s.grain(0.1)
 	return s
-
-func _board() -> Sheet:  # notice board 0.7 x 0.5: the tenants' list and what else got pinned over the years
-	var s := _s(0.7, 0.5, 256.0, 6564)
-	s.base([Palette.WOOD, Palette.VARNISH, Palette.WOOD], 0.09)
-	s.dirt(Palette.WOOD_DARK, 0.6, 0.1, 11, 0.45, func(_x: float, y: float) -> float: return 0.55 + y * 0.35)
-	for i in 40:  # old pin holes
-		s.disc(s.rng.randf() * 0.7, s.rng.randf() * 0.5, 0.003, Palette.NEAR_BLACK)
-	# Few words in thick strokes: it has to read across the stairwell at 720p
-	_sheet_on(s, Vector2(0.025, 0.025), Vector2(0.42, 0.45), 0.008, Palette.PAPER)
-	s.write("ЖИЛЬЦЫ", 0.055, 0.055, 0.04, 0.07, 0.0205, 0.0078, Palette.PANEL_DARK, 1.0, 0.0008, 0.1)
-	s.rect(0.055, 0.142, 0.36, 0.007, Palette.PANEL_DARK, 0.9)
-	var names := ["1 КИМ", "2 ЛАПИН", "3 БОКОВ", "4 СОМОВА"]
-	for r in 4:
-		var y := 0.172 + r * 0.07
-		s.write(names[r], 0.055, y, 0.028, 0.044, 0.0165, 0.0062, Palette.PANEL_DARK, 1.0, 0.0006, 0.1)
-		if r == 2:  # moved out, or worse
-			s.line(Vector2(0.05, y + 0.026), Vector2(0.37, y + 0.018), 0.0035, Palette.EYE_VEIN, 0.95, 0.002)
-	_sheet_on(s, Vector2(0.47, 0.05), Vector2(0.205, 0.21), -0.035, Palette.WHITEWASH_LIGHT)
-	s.write("ВОДЫ", 0.49, 0.075, 0.03, 0.06, 0.0165, 0.0072, Palette.EYE_VEIN, 1.0, 0.001, 0.15)
-	s.write("НЕТ", 0.495, 0.155, 0.04, 0.075, 0.021, 0.009, Palette.EYE_VEIN, 1.0, 0.001, 0.15)
-	_sheet_on(s, Vector2(0.52, 0.31), Vector2(0.12, 0.13), 0.06, Palette.WALLPAPER_LIGHT)
-	s.line(Vector2(0.535, 0.35), Vector2(0.62, 0.352), 0.004, Palette.GUARD_TRACKSUIT, 0.8, 0.003, 0.3, 0.2)
-	s.line(Vector2(0.535, 0.375), Vector2(0.6, 0.377), 0.004, Palette.GUARD_TRACKSUIT, 0.8, 0.003, 0.3, 0.2)
-	s.dirt(Palette.VARNISH, 0.35, 0.1, 43, 0.56, func(_x: float, y: float) -> float: return 0.6 + y * 0.35)
-	s.edge_wear(Palette.FOG_CELLAR, 0.6, 0.02, 51)
-	s.grain(0.05)
-	return s
-
-# A pinned sheet: shadow under it, sun-yellowed towards one corner, a fold, a torn corner, rusty pins.
-static func _sheet_on(s: Sheet, o: Vector2, size: Vector2, skew: float, col: Color) -> void:
-	var n := s.noise(0.05, int(o.x * 1000.0))
-	for y in range(int(o.y * s.ppm) - 6, int((o.y + size.y) * s.ppm) + 8):
-		for x in range(int(o.x * s.ppm) - 6, int((o.x + size.x) * s.ppm) + 8):
-			var q := Vector2(x, y) / s.ppm - o
-			q = Vector2(q.x + q.y * skew, q.y - q.x * skew)
-			var v := n[clampi(y, 0, s.h - 1) * s.w + clampi(x, 0, s.w - 1)]
-			var rag := (v - 0.5) * 0.012
-			var torn := q.x + (size.y - q.y) < 0.045 + rag * 3.0
-			if q.x > rag and q.y > rag and q.x < size.x + rag and q.y < size.y + rag and not torn:
-				var c := col.lerp(Palette.STRAW, clampf(v - 0.42, 0.0, 0.3) * 1.6)
-				if absf(q.y - size.y * 0.5) < 0.0022:
-					c = c.lerp(Palette.WOOD, 0.5)
-				s.mix(x, y, c, 1.0)
-			elif q.x > 0.006 and q.y > 0.006 and q.x < size.x + 0.01 and q.y < size.y + 0.012:
-				s.mix(x, y, Palette.NEAR_BLACK, 0.6)
-	for px: float in [0.015, size.x - 0.015]:
-		s.disc(o.x + px, o.y + 0.014 + px * skew, 0.005, Palette.RUST)
-		s.run(o.x + px, o.y + 0.018 + px * skew, 0.03, 0.005, Palette.RUST_BRIGHT, 0.6)
 
 func _board_frame() -> Sheet:
 	var s := _s(0.7, 0.04, 200.0, 6565)
@@ -701,41 +619,6 @@ func _keyboard() -> Sheet:  # the plank with hooks, 0.42 x 0.3; four hooks are e
 	s.grain(0.08)
 	return s
 
-func _key() -> Sheet:  # one old lever-lock key, 0.07 x 0.17, cut out by alpha
-	var s := _s(0.07, 0.17, 256.0, 6571)
-	s.clear_alpha()
-	var put := func(x: float, y: float, c: Color) -> void:
-		if x >= 0 and y >= 0 and x < s.w and y < s.h:
-			s.p[int(y) * s.w + int(x)] = c
-	for y in s.h:
-		for x in s.w:
-			var q := Vector2(x + 0.5, y + 0.5) / s.ppm
-			var bow := q.distance_to(Vector2(0.03, 0.028))
-			var hit := (bow < 0.027 and bow > 0.0135) or (absf(q.x - 0.03) < 0.0062 and q.y > 0.05 and q.y < 0.163)
-			hit = hit or (absf(q.x - 0.03) < 0.0105 and absf(q.y - 0.06) < 0.005)
-			hit = hit or (q.x > 0.03 and q.x < 0.062 and q.y > 0.118 and q.y < 0.155 and not (absf(q.y - 0.137) < 0.005 and q.x > 0.046))
-			if hit:
-				var c := Palette.BRASS_DARK if s.rng.randf() > 0.2 else Palette.GUARD_BRASS
-				put.call(x, y, c)
-	for y in range(1, s.h):  # lit upper-left rim, dark lower-right rim
-		for x in range(1, s.w - 1):
-			var i := y * s.w + x
-			if s.p[i].a > 0.5:
-				if s.p[i - 1].a < 0.5 or s.p[i - s.w].a < 0.5:
-					s.p[i] = Palette.FLASHLIGHT
-				elif s.p[i + 1].a < 0.5:
-					s.p[i] = Palette.RUST
-	return s
-
-func _tag() -> Sheet:  # cardboard tag, 0.075 x 0.1
-	var s := _s(0.075, 0.1, 256.0, 6572)
-	s.base([Palette.PAPER, Palette.WALLPAPER_LIGHT, Palette.PAPER], 0.03)
-	s.disc(0.037, 0.013, 0.006, Palette.NEAR_BLACK)
-	s.write("1", 0.022, 0.03, 0.035, 0.05, 0.0, 0.006, Palette.EYE_VEIN, 0.95, 0.001)
-	s.edge_wear(Palette.VARNISH, 0.7, 0.008, 51)
-	s.grain(0.08)
-	return s
-
 func _cellar() -> Sheet:  # plank cellar door, 0.85 x 1.9
 	var s := _s(0.85, 1.9, 128.0, 6573)
 	s.base([Palette.WOOD_DARK, Palette.WOOD, Palette.WOOD_DARK], 0.25)
@@ -758,33 +641,14 @@ func _cellar() -> Sheet:  # plank cellar door, 0.85 x 1.9
 		s.lip(0.0, y, 0.66, 0.075, Palette.ALUMINIUM, Palette.NEAR_BLACK, 0.6)
 		for i in 4:
 			s.bolt(0.06 + i * 0.18, y + 0.036, 0.012, 0.2)
-	s.rect(0.6, 0.86, 0.24, 0.05, Palette.STEEL_DARK)  # hasp
-	s.lip(0.6, 0.86, 0.24, 0.05, Palette.ALUMINIUM, Palette.NEAR_BLACK, 0.7)
+	s.rect(0.6, 0.62, 0.24, 0.05, Palette.STEEL_DARK)  # hasp
+	s.lip(0.6, 0.62, 0.24, 0.05, Palette.ALUMINIUM, Palette.NEAR_BLACK, 0.7)
 	for i in 90:
-		var o := Vector2(0.72 + s.rng.randfn(0.0, 0.06), 0.97 + s.rng.randfn(0.0, 0.1))
+		var o := Vector2(0.72 + s.rng.randfn(0.0, 0.06), 0.73 + s.rng.randfn(0.0, 0.1))
 		s.line(o, o + Vector2(0.0, 0.04), 0.0, Palette.VARNISH_LIGHT, 0.5)
 	s.dirt(Palette.FOG_CELLAR, 0.65, 0.2, 44, 0.45, func(_x: float, y: float) -> float: return clampf((y - 0.45) * 1.6, 0.0, 0.8))
 	s.edge_wear(Palette.FOG_CELLAR, 0.7, 0.03, 51)
 	s.grain(0.07)
-	return s
-
-func _padlock() -> Sheet:  # 0.12 x 0.17, cut out by alpha
-	var s := _s(0.12, 0.17, 192.0, 6574)
-	s.clear_alpha()
-	for y in s.h:
-		for x in s.w:
-			var q := Vector2(x + 0.5, y + 0.5) / s.ppm
-			var d := q.distance_to(Vector2(0.06, 0.05))
-			var shackle := (d > 0.026 and d < 0.041 and q.y < 0.052) or (absf(absf(q.x - 0.06) - 0.0335) < 0.0075 and q.y >= 0.05 and q.y < 0.08)
-			var body := q.y > 0.075 and q.y < 0.165 and absf(q.x - 0.06) < 0.054
-			if body:
-				s.p[y * s.w + x] = Palette.FENCE_GREY if s.rng.randf() > 0.25 else Palette.LEAD_GREY
-			elif shackle:
-				s.p[y * s.w + x] = Palette.ALUMINIUM if q.x < 0.05 else Palette.FENCE_GREY
-	s.lip(0.006, 0.075, 0.108, 0.09, Palette.ALUMINIUM_LIGHT, Palette.STEEL_DARK, 0.8)
-	s.disc(0.06, 0.115, 0.011, Palette.NEAR_BLACK)
-	s.rect(0.056, 0.115, 0.01, 0.03, Palette.NEAR_BLACK)
-	s.dirt(Palette.RUST, 0.8, 0.03, 41, 0.52, func(_x: float, y: float) -> float: return 0.6 + y * 0.3)
 	return s
 
 func _beam_spot() -> Sheet:  # what a cheap torch throws: a hot spot off to one side, a dark ring, a dim ragged fringe

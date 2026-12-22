@@ -4,7 +4,7 @@
 # Prints "MAP OK" (exit 0) or "MAP FAIL: <reason>" (exit 1).
 extends SceneTree
 
-const TIMEOUT_MS := 15000
+const TIMEOUT_MS := 60000  # only a guard against hanging; tests run four at a time (#737)
 var _step := 0
 var _wait := 0
 var _started_ms := 0
@@ -72,10 +72,13 @@ func _process(_delta: float) -> bool:
 				return _fail("can go to the depot by day")
 			# The depot is night-only (#431): move the clock to 21:00 so the trip lands at night.
 			preload("res://scripts/world_clock.gd").advance(root.get_node("GameState"), 180.0)
+			# Exactly one depot on the map (#667): travel id "depot", scene depot6.
+			var depots: Array = (JSON.parse_string(FileAccess.get_file_as_string("res://data/travel_places.json"))["places"] as Array).filter(
+					func(p): return String(p.get("scene") if p.get("scene") != null else "").begins_with("depot"))
+			if depots.size() != 1 or String(depots[0]["id"]) != "depot" or String(depots[0]["scene"]) != "depot6":
+				return _fail("want one depot (id depot, scene depot6), got %s" % str(depots))
 			if not board.call("can_go", "depot"):
 				return _fail("cannot go to the depot at night")
-			if not board.call("can_go", "depot6"):  # test pin of the new depot (until stage 8)
-				return _fail("cannot go to Depo 6 (test)")
 			# Click and Enter on places you cannot go to: nothing happens
 			_mouse(screen.on_picture("kolkhoz"), true)
 			_step = 3

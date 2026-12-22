@@ -19,6 +19,26 @@ func _initialize() -> void:
 func _w(kind: String, x: float, z: float) -> float:
 	return Depot6GroundMap.sample(kind, x, z)
 
+# The photo pictures (#692): one per layer, closed on all sides at 512 px, at most 24 colours, every one of them in the palette.
+func _check_pictures(mat: ShaderMaterial) -> void:
+	var pics := mat.get_shader_parameter("pics") as Texture2DArray
+	_check(pics != null and pics.get_layers() == Depot6GroundMap.LAYERS.size() and pics.has_mipmaps(), "one picture with mipmaps per layer")
+	_check(mat.get_shader_parameter("masks") != null, "the wear masks")
+	var allowed := {}
+	for c in ((Palette.new().get_script() as GDScript).get_script_constant_map() as Dictionary).values():
+		if c is Color:
+			allowed[(c as Color).to_rgba32()] = true
+	for n in Depot6GroundMap.LAYERS:
+		var img := (load(Depot6GroundMap.TEX % n) as Texture2D).get_image()
+		_check(img.get_size() == Vector2i(512, 512), "%s should be 512 x 512" % n)
+		var seen := {}
+		for y in range(0, 512, 3):
+			for x in range(0, 512, 3):
+				seen[img.get_pixel(x, y).to_rgba32()] = true
+		_check(seen.size() <= 24, "%s has %d colours" % [n, seen.size()])
+		for c in seen:
+			_check(allowed.has(c), "%s: colour %08x is not in the palette" % [n, c])
+
 func _run() -> void:
 	_check(not Depot6GroundMap.on, "ground map should start off")
 	var packed := load("res://scenes/places/depot6.tscn") as PackedScene
@@ -28,8 +48,10 @@ func _run() -> void:
 	_check(Depot6GroundMap.on and Depot6GroundMap.images.size() == Depot6GroundMap.KINDS.size(), "depot 6 should install the map")
 	var mat := Depot6GroundMap.material()
 	_check(mat.get_shader_parameter("map_on") == 1.0 and mat.get_shader_parameter("map_ballast") != null, "the shader should hold the map")
-	for prm in mat.shader.get_shader_uniform_list():  # samplers only for the ground map, never a tile
-		_check(prm["type"] != TYPE_OBJECT or String(prm["name"]).begins_with("map_"), "no tile texture: %s" % prm["name"])
+	for prm in mat.shader.get_shader_uniform_list():  # samplers only for the ground map and the photo pictures (#692)
+		var pn := String(prm["name"])
+		_check(prm["type"] != TYPE_OBJECT or pn.begins_with("map_") or pn in ["pics", "masks"], "unknown texture: %s" % pn)
+	_check_pictures(mat)
 	# main line z = 0 (ballast strip 3.4 m wide): strongly ballast on the line, ~1 m beside the rail still, far off none
 	_check(_w("ballast", -50.0, 0.0) > 0.9, "ballast under the main line: %.2f" % _w("ballast", -50.0, 0.0))
 	_check(_w("ballast", -50.0, 1.7) > 0.9, "ballast 1.7 m beside the track: %.2f" % _w("ballast", -50.0, 1.7))
