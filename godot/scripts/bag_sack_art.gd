@@ -23,6 +23,7 @@ const PARTS := {
 	"board_a": [112, 88], "board_b": [128, 104], "chip": [40, 20], "chip_gold": [32, 32], "can": [40, 24], "contacts": [96, 16],
 	"dome": [320, 128], "dome_top": [128, 128], "steel": [96, 64], "relay_base": [40, 32], "relay_coil": [48, 32], "silver": [32, 24],
 	"parcel": [96, 96], "bolt": [64, 24], "sausage": [256, 48],
+	"gauze": [192, 96], "gauze_end": [64, 64],
 }
 
 static var _rects := {}
@@ -290,6 +291,28 @@ func _p_sausage(s: Sheet) -> void:
 	for x in range(9, s.w, 17):
 		s.run(x, s.rng.randf() * s.h * 0.5, 22, 1, Palette.WOOD_DARK, 0.55)
 	s.grain(0.1)
+
+# Gauze: an open weave greyed by handling, the edge of each turn showing, a brown thumb mark
+func _p_gauze(s: Sheet) -> void:
+	s.base([Palette.PLASTER, Palette.PLASTER.lerp(Palette.PAPER, 0.5), Palette.WALLPAPER_LIGHT, Palette.PLASTER], 20)
+	for x in range(0, s.w, 4):
+		s.rect(x, 0, 1, s.h, Palette.CONCRETE, 0.35)
+	for y in range(0, s.h, 5):
+		s.rect(0, y, s.w, 1, Palette.CONCRETE, 0.3)
+	for x in range(30, s.w, 47):
+		s.rect(x, 0, 2, s.h, Palette.DIRT, 0.55)  # the turns of the winding
+	s.disc(s.w * 0.6, s.h * 0.4, 12, Palette.DIRT, 0.35, 0.8)
+	_edge(s, Palette.DIRT, 0.6, 5, 8)
+	s.grain(0.09)
+
+# The end of the roll: turn inside turn round the dark hole
+func _p_gauze_end(s: Sheet) -> void:
+	s.base([Palette.PLASTER, Palette.PLASTER.lerp(Palette.PAPER, 0.5), Palette.WALLPAPER_LIGHT], 12)
+	for i in 5:
+		s.disc(32, 32, 30.0 - i * 5.0, Palette.DIRT, 0.55)
+		s.disc(32, 32, 28.5 - i * 5.0, Palette.PLASTER.lerp(Palette.PAPER, 0.15 * i))
+	s.disc(32, 32, 6, Palette.SOOT, 0.85)
+	s.grain(0.08)
 
 # ---- iron ----
 
