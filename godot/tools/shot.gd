@@ -1,7 +1,8 @@
 # Takes a screenshot of a place (needs a real window, NOT --headless), for comparing with the JS game.
 #   godot --path godot -s res://tools/shot.gd -- <scene id> <out.png> [frames] [x y z yaw_deg pitch_deg] [stage=N]
 # stage=N (courtyard): the elevator build site at stage 0..6 (it can stand anywhere in the argument list).
-# open=map (cellar): the wall map panel open, with the pin of place <id> (e.g. open=map:courtyard) selected.
+# open=map (cellar): standing at the wall map, with the torch on place <id> (e.g. open=map:building).
+# clock=M: the world clock at M minutes after midnight (e.g. clock=1260: 21:00, the depot can be reached).
 # torch=off: the hand torch is switched off (for moonlight and window checks, #579).
 # burn=F (cellar): the barrel stove frozen at work fraction F (0..1), burn=done: just finished (#682).
 # ambient=X: ambient light energy for reading dark surfaces (only the screenshot, the scene file is untouched).
@@ -31,6 +32,10 @@ func _initialize() -> void:
 	for arg in a.duplicate():
 		if String(arg) == "torch=off":
 			torch_off = true
+			a.erase(arg)
+			continue
+		if String(arg).begins_with("clock="):
+			root.get_node("GameState").state["minutes"] = float(String(arg).substr(6))
 			a.erase(arg)
 			continue
 		if String(arg).begins_with("burn="):
@@ -68,6 +73,8 @@ func _initialize() -> void:
 	_map = "open=map" in OS.get_cmdline_user_args() or open_map != ""
 	_map_pin = open_map
 	_scene = scene
+	if _map:  # the map marks where you are by the current scene
+		current_scene = scene
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	var player := scene.get_node("Player") as Node3D
 	if torch_off:
@@ -82,7 +89,8 @@ func _process(_d: float) -> bool:
 	_frames += 1
 	if _map and _frames == 2:
 		var board := _scene.get_node("MapBoard")
-		board.call("open")
+		board.call("open", true)
+		(board.get("_view") as Node).set_process_input(false)  # the real mouse must not move the torch
 		if _map_pin != "":
 			board.call("_select", _map_pin)
 	if _frames > _wait - 30 and _frames <= _wait:

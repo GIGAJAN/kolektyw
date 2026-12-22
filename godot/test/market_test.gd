@@ -67,6 +67,8 @@ func _scrapyard_part(cellar: Node) -> bool:
 	# 10 kg burnt copper: money 300, metal gone, the common price does not move.
 	_gs.add_metal("copper_burnt", 10.0)
 	yard.call("refill")
+	if not _view_part(yard, ["copper_burnt"]):
+		return false
 	var pay: int = yard.call("sell", "copper_burnt")
 	if pay != 300 or int(_gs.state["money"]) != 300:
 		_fail("10 kg copper_burnt paid %d, money %s (expected 300)" % [pay, _gs.state["money"]])
@@ -101,6 +103,8 @@ func _scrapyard_part(cellar: Node) -> bool:
 	if int(_gs.state["money"]) != 300 + total:
 		_fail("money %s != 300 + %d" % [_gs.state["money"], total])
 		return false
+	if not await _weighing_part(yard):
+		return false
 	# Esc / close returns to the cellar: unpaused.
 	yard.call("close")
 	if paused or yard.is_open:
@@ -131,6 +135,100 @@ func _scrapyard_part(cellar: Node) -> bool:
 	if not _gs.load_game() or int(_gs.state["money"]) != money or absf(Market.price_of(_gs, "silver") - silver_price) > 1e-6:
 		_fail("save+load lost the money or the prices")
 		return false
+	return true
+
+# The weighing spot (#685): a heap for every metal you have, each thing can be pointed at, nothing left of the old table.
+func _view_part(yard: Node, owned: Array) -> bool:
+	var view: Control = yard.view
+	var heaps: Array = view.heaps.keys()
+	heaps.sort()
+	owned.sort()
+	if heaps != owned:
+		_fail("heaps on the cart %s, owned %s" % [heaps, owned])
+		return false
+	for id: String in view.ids():
+		var got: String = view.pick_at(view.on_picture(id))
+		if got != id or not Rect2(Vector2.ZERO, view.vp.size).has_point(view.on_picture(id)):
+			_fail("pointing at %s (%s) picks '%s'" % [id, view.on_picture(id), got])
+			return false
+	for kind in ["GridContainer", "Button", "PanelContainer"]:
+		if not yard.find_children("*", kind, true, false).is_empty():
+			_fail("a %s of the old panel is still there" % kind)
+			return false
+	return true
+
+# Selling by clicking a heap pays what sell() pays, and the needle turns in proportion to the weight and settles there.
+func _weighing_part(yard: Node) -> bool:
+	var view: Control = yard.view
+	for id: String in Market.metals():
+		_gs.add_metal(id, 0.02 if Market.is_precious(id) else 12.5)
+	yard.call("refill")
+	if not _view_part(yard, Market.metals().keys()):
+		return false
+	# The real mouse and keys: pointing selects, a click sells, E let go leaves (and only a press made here counts).
+	var p: Vector2 = view.on_picture("brass") / Vector2(view.vp.size) * view.size
+	var brass := Market.value_of(_gs, "brass", 12.5)
+	var had := int(_gs.state["money"])
+	var move := InputEventMouseMotion.new()
+	move.position = p
+	root.push_input(move, true)
+	if view.focused != "brass":
+		_fail("the mouse on the brass selects '%s'" % view.focused)
+		return false
+	var click := InputEventMouseButton.new()
+	click.position = p
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	root.push_input(click, true)
+	if int(_gs.state["money"]) != had + brass:
+		_fail("a click on the brass paid %d, expected %d" % [int(_gs.state["money"]) - had, brass])
+		return false
+	_gs.add_metal("brass", 12.5)
+	yard.call("refill")
+	for down: bool in [false, true, false]:
+		if not yard.is_open:
+			_fail("E closed the scrapyard before it was let go")
+			return false
+		var e := InputEventKey.new()
+		e.physical_keycode = KEY_E
+		e.keycode = KEY_E
+		e.pressed = down
+		root.push_input(e, true)
+	if yard.is_open:
+		_fail("E did not close the scrapyard")
+		return false
+	yard.call("open")
+	view = yard.view
+	for step: Array in [["steel", 12.5], ["lead", 12.5], ["all", 0.0]]:
+		var kg := float(step[1])
+		var want := 0
+		if step[0] == "all":
+			for id: String in _gs.state["metals"]:
+				kg += float(_gs.state["metals"][id])
+				want += Market.value_of(_gs, id, float(_gs.state["metals"][id]))
+		else:
+			want = Market.value_of(_gs, step[0], kg)
+		var before := int(_gs.state["money"])
+		view.focus(step[0])
+		view.picked.emit(view.focused)
+		if int(_gs.state["money"]) != before + want or want <= 0:
+			_fail("selling %s at the scale paid %d, expected %d" % [step[0], int(_gs.state["money"]) - before, want])
+			return false
+		if absf(view.needle_target - kg / 50.0 * TAU) > 1e-6:
+			_fail("needle target %.3f for %.2f kg" % [view.needle_target, kg])
+			return false
+		var top := 0.0
+		for i in 400:
+			view.step_needle(1.0 / 60.0)
+			top = maxf(top, view.needle_angle)
+		if absf(view.needle_angle - view.needle_target) > 0.01:
+			_fail("the needle stopped at %.3f, not %.3f" % [view.needle_angle, view.needle_target])
+			return false
+		print("SCALE %s: %.2f kg -> %.1f deg, highest swing %.1f deg" % [step[0], kg, rad_to_deg(view.needle_target), rad_to_deg(top)])
+	if not view.heaps.is_empty() or view.on_plate.size() != Market.metals().size() - 2:
+		_fail("after selling all: %d heaps on the cart, %d on the plate" % [view.heaps.size(), view.on_plate.size()])
+		return false
+	await process_frame
 	return true
 
 func _elevator_part(yard: Node) -> bool:

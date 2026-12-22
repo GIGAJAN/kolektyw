@@ -39,9 +39,10 @@ static func paint(s: int) -> Image:
 	return img
 
 # Letter -> 17 rows of 8 (1 = ink), row 13 is the first one under the baseline.
-static func parse() -> Dictionary:
+# A Windows checkout can give the source CRLF endings (#711), so the "\r" goes before any splitting.
+static func parse(source: String = Glyphs.ART) -> Dictionary:
 	var out := {}
-	for part in Glyphs.ART.strip_edges().split("\n\n"):
+	for part in source.replace("\r", "").strip_edges().split("\n\n"):
 		var lines := part.split("\n")
 		var head := lines[0].split(" ")
 		for n in range(1, head.size()):

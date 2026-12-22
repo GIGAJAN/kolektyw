@@ -330,11 +330,19 @@ func _test_rolling_stock() -> void:
 	_check(distinct.size() >= 2, "only %d different box wagon models in use (want 2 or more)" % distinct.size())
 	# Wagons: merged meshes with the wear shader; the rails (zone "tracks") keep their own materials
 	var roll_meshes := 0
+	var painted := 0
+	var plates := 0
 	for mi in _builder.find_children("*", "MeshInstance3D", true, false):
 		var surf := (mi as MeshInstance3D).mesh.get_surface_count() if (mi as MeshInstance3D).mesh != null else 0
 		for s in surf:
 			if _is_rolling_wear((mi as MeshInstance3D).mesh.surface_get_material(s)):
 				roll_meshes += 1
+				var rm := (mi as MeshInstance3D).mesh.surface_get_material(s) as ShaderMaterial
+				painted += 1 if rm.get_shader_parameter("pics") != null and rm.get_shader_parameter("body_floor") != null else 0
+				var plate := rm.get_shader_parameter("marks") as Texture2D
+				plates += 1 if plate != null and plate.resource_path.ends_with("shunter_marks_2.png") and rm.get_shader_parameter("marks_clean") == true else 0
+	_check(plates == 2, "%d shunters show their number plate 0417 (want 2)" % plates)
+	_check(painted == roll_meshes, "%d of %d rolling_wear surfaces have no photo paint or do not know their wagon's shape (#723)" % [roll_meshes - painted, roll_meshes])
 	_check(roll_meshes >= 12, "only %d rolling_wear surfaces in the depot" % roll_meshes)
 	for mi in (_builder.zone_nodes["tracks"] as Node).find_children("*", "MeshInstance3D", true, false):
 		for s in (mi as MeshInstance3D).mesh.get_surface_count():

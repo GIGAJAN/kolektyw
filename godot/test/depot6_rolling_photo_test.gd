@@ -46,6 +46,7 @@ func _run() -> void:
 	var vehicles := 0
 	var tracks := 0
 	var spots := {}
+	var doors := 0
 	for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
 		var id := String(mi.name)
 		if id.begins_with("Track_"):
@@ -61,11 +62,33 @@ func _run() -> void:
 				if sm != null and sm.get_shader_parameter("pics") != null:
 					painted += 1
 			_check(painted > 0, id + " has no photo paint")
+			if id.begins_with("BoxWagon"):
+				doors += _door(mi, id)
 	_check(vehicles == 16, "%d vehicle meshes (want 13 wagons and shunters + 2 VL10 sections + its gear)" % vehicles)
 	_check(spots.size() >= 15, "only %d different wear seeds for %d vehicles" % [spots.size(), vehicles])  # the VL10 gear stands where its section B stands
+	_check(doors == 6, "%d of 6 covered wagons have their sliding door" % doors)
 	_check(tracks > 20, "only %d track meshes" % tracks)
 	if _fails.is_empty():
 		print("DEPOT6_ROLLING_PHOTO OK (%d vehicles, %d track meshes)" % [vehicles, tracks])
 	else:
 		print("DEPOT6_ROLLING_PHOTO FAIL: ", "; ".join(_fails))
 	quit(0 if _fails.is_empty() else 1)
+
+# The sliding door of a covered wagon (#705) in the photo paint (#723): 1 when leaf and hardware are there on both sides, with lettering.
+func _door(mi: MeshInstance3D, id: String) -> int:
+	for s in mi.mesh.get_surface_count():
+		var arr := mi.mesh.surface_get_arrays(s)
+		if arr[Mesh.ARRAY_TEX_UV2] == null:
+			continue
+		var parts := {}
+		for i in (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+			parts[Vector2(arr[Mesh.ARRAY_TEX_UV2][i].y, signf(arr[Mesh.ARRAY_VERTEX][i].x))] = true
+		if not parts.has(Vector2(1.0, 1.0)):
+			continue
+		var m := mi.mesh.surface_get_material(s) as ShaderMaterial
+		for want: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(2, 1), Vector2(2, -1)]:
+			_check(parts.has(want), "%s: a part of the door is missing (%s)" % [id, want])
+		_check(m.get_shader_parameter("pics") != null and m.get_shader_parameter("door_box") == Depot6BoxDoor.LEAF, id + ": the door has no photo paint")
+		_check(m.get_shader_parameter("marks") != null and m.get_shader_parameter("marks2") != null, id + ": no lettering on the door")
+		return 1
+	return 0

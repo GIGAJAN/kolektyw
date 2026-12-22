@@ -45,13 +45,23 @@ static func material(kind: String, family := "", marks := "") -> ShaderMaterial:
 		m.set_shader_parameter("marks", load(TEX + marks + ".png"))
 	return m
 
+# The cleaned lettering of a wagon side, by the old picture on it (null when it has none).
+static func marks_of(tex: Texture2D) -> Texture2D:
+	var c := cfg()
+	for id: String in c["marks"]:
+		if (tex.resource_path.get_file().contains(id) or tex.resource_name.contains(id)) and c["marks"][id][1] != "":
+			return load(TEX + c["marks"][id][1] + ".png")
+	return null
+
 # Material of one surface of a glb model, or null when it keeps its own (glass).
 static func for_model(kind: String, sm: StandardMaterial3D) -> ShaderMaterial:
 	var c := cfg()
 	if sm.albedo_texture != null:
 		for id: String in c["marks"]:
 			if sm.albedo_texture.resource_path.get_file().contains(id) or sm.albedo_texture.resource_name.contains(id):
-				return material(kind, c["marks"][id][0], c["marks"][id][1])
+				var m := material(kind, c["marks"][id][0], c["marks"][id][1])
+				m.set_shader_parameter("marks_clean", (c["marks"][id] as Array).has("clean"))
+				return m
 	var hex := sm.albedo_color.to_html(false)
 	if (c["models"] as Dictionary).has(hex):
 		return material(kind, c["models"][hex])
