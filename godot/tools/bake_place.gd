@@ -288,6 +288,10 @@ func _add_lights() -> void:
 			dir = _v3(l["target"]) - pos
 		light.transform = Transform3D(Basis.looking_at(dir, Vector3.UP) if dir.length() > 0.0001 else Basis.IDENTITY, pos)
 		_add(holder, light, "%s%02d" % [String(l["type"]).capitalize(), n])
+		if l.get("flicker") is Dictionary and light is OmniLight3D:  # a bad bulb (scripts/lamp_flicker.gd), timing from the light's own data
+			light.set_script(load("res://scripts/lamp_flicker.gd"))
+			light.set("timing", l["flicker"])
+			light.set("bulb_path", NodePath("../../Look/%s_lamp/Bulb" % l.get("id", "")))
 
 # three: distance 0 = no cut-off. Godot needs a finite range: where the light has faded to omniRangeFloor.
 func _range_for(l: Dictionary, energy: float) -> float:

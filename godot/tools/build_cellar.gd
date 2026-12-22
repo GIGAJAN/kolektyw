@@ -1,15 +1,14 @@
 # Builds the cellar from its hand-written layout (#659): the big panel-block basement, no longer the JS export.
 #   godot --headless --path godot -s res://tools/build_cellar.gd
 #   godot --headless --path godot -s res://tools/bake_place.gd -- cellar
-# Input : res://data/cellar/layout.json (rooms, solids, pipes, lights, spawn) and, for the few pieces listed under
-#         "carry", the old exported model res://places/cellar/cellar.glb.
+# Input : res://data/cellar/layout.json (rooms, solids, pipes, lights, spawn) and the painted props it lists,
+#         res://data/cellar/props_<set>.json + .bin (made by tools/bake_cellar_props.py).
 # Output: res://places/cellar/cellar.place.json (colliders, lights, fog: the format bake_place.gd reads)
 #         res://places/cellar/cellar_look.scn  (what you see: one mesh per solid; bake_place.gd uses it instead of the glb)
 # Re-runnable. Look of the surfaces: the shared wear materials in materials/layers/ (dirt by world position, no tiles).
 extends SceneTree
 
 const LAYOUT := "res://data/cellar/layout.json"
-const OLD_GLB := "res://places/cellar/cellar.glb"
 const OUT_JSON := "res://places/cellar/cellar.place.json"
 const OUT_LOOK := "res://places/cellar/cellar_look.scn"
 const MAT_DIR := "res://materials/layers/%s.tres"
@@ -45,7 +44,11 @@ func _build() -> int:
 			mi.material_override = _mat(String(s["mat"]))
 			_add(mi, String(s["id"]))
 	for p in lay.get("pipes", []):
-		_add_pipe(p as Dictionary)
+		if bool((p as Dictionary).get("mesh", true)):
+			_add_pipe(p as Dictionary)
+	for set_name in lay.get("props", []):
+		if not _add_prop_set(String(set_name)):
+			return 1
 	var lights: Array = []
 	for l in lay["lights"]:
 		var d := (l as Dictionary).duplicate()
@@ -54,8 +57,6 @@ func _build() -> int:
 		lights.append(d)
 		if bool(d.get("bulb", false)):
 			_add_bulb(d)
-	if not _carry(lay.get("carry", []) as Array, colliders):
-		return 1
 
 	var place := {
 		"place": "cellar",
@@ -151,6 +152,45 @@ func _add_pipe(p: Dictionary) -> void:
 	mi.material_override = _mat(String(p["mat"]))
 	_add(mi, String(p["id"]))
 
+# The props made and painted by tools/bake_cellar_props.py: data/cellar/props_<set>.json + .bin (layout of the .bin: see that
+# tool), one mesh per piece, look only. All pieces of a set share one picture, so a whole cage wall is one draw call.
+func _add_prop_set(set_name: String) -> bool:
+	var base := "res://data/cellar/props_%s" % set_name
+	var bin := FileAccess.get_file_as_bytes(base + ".bin")
+	var info := JSON.parse_string(FileAccess.get_file_as_string(base + ".json")) as Dictionary
+	if bin.is_empty() or info == null:
+		push_error("cannot read %s.json / .bin: run tools/bake_cellar_props.py" % base)
+		return false
+	for m in info["meshes"]:
+		var at := int(m["at"])
+		var count := int(m["vertices"])
+		var pos := PackedVector3Array()
+		var nrm := PackedVector3Array()
+		var uv := PackedVector2Array()
+		pos.resize(count)
+		nrm.resize(count)
+		uv.resize(count)
+		for i in count:
+			var o := at + i * 14
+			pos[i] = Vector3(bin.decode_s16(o), bin.decode_s16(o + 2), bin.decode_s16(o + 4)) * 0.0005
+			nrm[i] = Vector3(bin.decode_s8(o + 6), bin.decode_s8(o + 7), bin.decode_s8(o + 8)).normalized()
+			uv[i] = Vector2(bin.decode_u16(o + 10), bin.decode_u16(o + 12)) / 65535.0
+		var from := at + count * 14
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = pos
+		arrays[Mesh.ARRAY_NORMAL] = nrm
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		arrays[Mesh.ARRAY_INDEX] = bin.slice(from, from + int(m["corners"]) * 4).to_int32_array()
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var layer := String(m["layer"])
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = _mat("cellar/props_%s%s" % [set_name, "" if layer == "solid" else "_" + layer])
+		_add(mi, String(m["piece"]) + ("" if layer == "solid" else "_" + layer))
+	return true
+
 # A bare bulb on a short cord at a light's spot (a dead one when the light has no intensity).
 func _add_bulb(l: Dictionary) -> void:
 	var pos := _v3(l["position"])
@@ -177,84 +217,3 @@ func _add_bulb(l: Dictionary) -> void:
 	cord.material_override = _mat("planks_dark")
 	cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_add(cord, "Cord", g)
-
-# Pieces of the old exported model (stove, benches, wardrobe, shelf with jars, the door, the window bars...): the meshes
-# under the node 'group' (only those whose middle lies in the old box a..b, when given) are copied and moved. They are
-# copied INTO the look scene, so nothing points at Godot's import cache. Returns false on a piece that is not found.
-func _carry(list: Array, colliders: Array) -> bool:
-	if list.is_empty():
-		return true
-	var packed := load(OLD_GLB) as PackedScene
-	if packed == null:
-		push_error("cannot load %s (needed for the 'carry' pieces)" % OLD_GLB)
-		return false
-	var old := packed.instantiate() as Node3D
-	for c in list:
-		var top := old.find_child(String(c["group"]), true, false)
-		if top == null:
-			push_error("carry '%s': no node %s in the old model" % [c["id"], c["group"]])
-			return false
-		var up: Transform3D = Transform3D.IDENTITY  # transform of top's parent chain
-		var par := top.get_parent()
-		while par != null:
-			if par is Node3D:
-				up = (par as Node3D).transform * up
-			par = par.get_parent()
-		var found: Array = []
-		var stack: Array = [[top, up]]
-		while not stack.is_empty():
-			var e: Array = stack.pop_back()
-			var n := e[0] as Node
-			var xf: Transform3D = e[1]
-			if n is Node3D:
-				xf = xf * (n as Node3D).transform
-			if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
-				found.append([n, xf])
-			for ch in n.get_children():
-				stack.append([ch, xf])
-		if c.has("a"):
-			var zone := AABB(_v3(c["a"]), _v3(c["b"]) - _v3(c["a"]))
-			found = found.filter(func(e: Array) -> bool: return zone.has_point((e[1] as Transform3D) * (e[0] as MeshInstance3D).get_aabb().get_center()))
-		if found.is_empty():
-			push_error("carry '%s': no mesh found" % c["id"])
-			return false
-		var bounds := AABB()
-		for i in found.size():
-			var bb: AABB = (found[i][1] as Transform3D) * (found[i][0] as MeshInstance3D).get_aabb()
-			bounds = bb if i == 0 else bounds.merge(bb)
-		var group := Node3D.new()
-		if c.has("to"):  # put the piece's middle at 'to', turned about its own middle
-			var turn := Basis(Vector3.UP, deg_to_rad(float(c.get("yawDeg", 0.0))))
-			group.transform = Transform3D(turn, _v3(c["to"])) * Transform3D(Basis.IDENTITY, -bounds.get_center())
-		else:
-			group.position = _v3(c.get("move", [0, 0, 0]))
-		_add(group, String(c["id"]))
-		var n_found := 0
-		for e in found:
-			n_found += 1
-			var mi := MeshInstance3D.new()
-			mi.mesh = _own_mesh((e[0] as MeshInstance3D).mesh)
-			mi.transform = e[1]
-			_add(mi, "%s_%02d" % [c["id"], n_found], group)
-		if bool(c.get("collide", false)):
-			var placed: AABB = group.transform * bounds
-			var cc := placed.get_center()
-			colliders.append({"center": [snappedf(cc.x, 0.001), snappedf(cc.y, 0.001), snappedf(cc.z, 0.001)], "size": [snappedf(placed.size.x, 0.001), snappedf(placed.size.y, 0.001), snappedf(placed.size.z, 0.001)], "piece": c["id"]})
-	old.free()
-	return true
-
-var _mesh_copies: Dictionary = {}
-var _mat_copies: Dictionary = {}
-
-func _own_mesh(src: Mesh) -> Mesh:
-	if _mesh_copies.has(src):
-		return _mesh_copies[src]
-	var m := src.duplicate() as Mesh
-	for i in m.get_surface_count():
-		var mat := m.surface_get_material(i)
-		if mat != null and not mat.resource_path.begins_with("res://materials/"):
-			if not _mat_copies.has(mat):
-				_mat_copies[mat] = mat.duplicate(true)
-			m.surface_set_material(i, _mat_copies[mat])
-	_mesh_copies[src] = m
-	return m
