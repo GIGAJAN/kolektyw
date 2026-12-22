@@ -46,21 +46,9 @@ static func solid(zone: Depot6Zone, p: Dictionary, a0: float, a1: float, c0: flo
 	var v := at(p, a1, c1)
 	zone.collider(minf(u.x, v.x), maxf(u.x, v.x), y0, y1, minf(u.y, v.y), maxf(u.y, v.y))
 
-# Atlas props (#499): regions come from data/obj_sheets.json "hallProps" (ObjSheets regions, pixel rects).
-const OBJ := "obj:hall_props"
-static var _sheets := {}
-
-static func _cfg() -> Dictionary:
-	if _sheets.is_empty():
-		_sheets = GameData.load_data("obj_sheets")
-	return _sheets
-
-static func reg(name: String) -> Rect2:
-	return Rect2(ObjSheets.rect_of(_cfg()["regions"][name]))
-
-# Region of one part of a prop kind ("drum", "lid").
-static func part(kind: String, key: String) -> Rect2:
-	return reg(String(_cfg()["hallProps"]["kinds"][kind][key]))
+# Photo look of the props (#499, #648): parts, paints and numbers live in data/obj_sheets.json, see depot6_prop_photo.gd.
+static func part(kind: String, key: String) -> int:
+	return Depot6PropPhoto.part(String(Depot6PropPhoto.cfg()["kinds"][kind][key]))
 
 # Stable pick 0..n-1 from a prop's position (the same prop always looks the same).
 static func pick(p: Dictionary, n: int) -> int:
@@ -68,42 +56,27 @@ static func pick(p: Dictionary, n: int) -> int:
 	var c := roundi(float(p["z"]) * 10.0)
 	return absi(((a * 73856093) ^ (c * 19349663)) * 1274126177 >> 7) % n
 
-# A horizontal slice of a region (f0..f1 of its width), e.g. the tank and the motor halves of the compressor picture.
-static func slice(r: Rect2, f0: float, f1: float) -> Rect2:
-	return Rect2(r.position.x + r.size.x * f0, r.position.y, r.size.x * (f1 - f0), r.size.y)
-
-static func pick_region(p: Dictionary, list_key: String) -> Rect2:
-	var l: Array = _cfg()["hallProps"][list_key]
-	return reg(String(l[pick(p, l.size())]))
-
-static func drum_region(p: Dictionary) -> Rect2:
-	var hp: Dictionary = _cfg()["hallProps"]
-	var col := String(p.get("col", STEEL))
-	if (hp["drumByColour"] as Dictionary).has(col):
-		return reg(String(hp["drumByColour"][col]))
-	return pick_region(p, "drumHash")
-
-# Textured box in the prop's own frame: long faces, end faces, top. Region names are atlas regions.
-static func abt(zone: Depot6Zone, p: Dictionary, a0: float, a1: float, c0: float, c1: float, y0: float, y1: float, long_r: Rect2, end_r: Rect2, top_r: Rect2) -> void:
+# Textured box in the prop's own frame: long faces, end faces, top (part numbers).
+static func abt(zone: Depot6Zone, p: Dictionary, a0: float, a1: float, c0: float, c1: float, y0: float, y1: float, long_r: int, end_r: int, top_r: int) -> void:
 	var pts := PackedVector2Array([at(p, a0, c0), at(p, a1, c0), at(p, a1, c1), at(p, a0, c1)])
 	var sides: Array = [long_r, end_r, long_r, end_r]  # edges 0 and 2 run along the prop's long axis
-	zone.merge.prism_uv(pts, y0, y1, OBJ, sides, top_r, Vector2(1, 0) if p.get("ax", "x") == "x" else Vector2(0, 1))
+	zone.merge.prism_uv(pts, y0, y1, sides, top_r, Vector2(1, 0) if p.get("ax", "x") == "x" else Vector2(0, 1))
 
-# Textured standing prism (drum): the picture wraps once round, lid on top.
-static func cylt(zone: Depot6Zone, cx: float, cz: float, y0: float, y1: float, r: float, side_r: Rect2, top_r: Rect2, sides := 8) -> void:
+# Textured standing prism (drum): the face runs once round, lid on top.
+static func cylt(zone: Depot6Zone, cx: float, cz: float, y0: float, y1: float, r: float, side_r: int, top_r: int, sides := 8) -> void:
 	var pts := PackedVector2Array()
 	for i in sides:
 		var a := TAU * i / sides
 		pts.append(Vector2(cx + cos(a) * r, cz + sin(a) * r))
-	zone.merge.prism_uv(pts, y0, y1, OBJ, [side_r], top_r, Vector2(1, 0), true)
+	zone.merge.prism_uv(pts, y0, y1, [side_r], top_r, Vector2(1, 0), true)
 
 # Textured wheel disc (see disc()).
-static func disct(zone: Depot6Zone, cx: float, cy: float, cz: float, norm: String, r: float, t: float, tread_r: Rect2, cap_r: Rect2) -> void:
+static func disct(zone: Depot6Zone, cx: float, cy: float, cz: float, norm: String, r: float, t: float, tread_r: int, cap_r: int) -> void:
 	var prof := PackedVector2Array()
 	for i in 8:
 		var a := TAU * i / 8.0
 		prof.append(Vector2((cz if norm == "x" else cx) + cos(a) * r, cy + sin(a) * r))
-	zone.merge.extrude_uv(prof, norm, (cx if norm == "x" else cz) - t / 2.0, (cx if norm == "x" else cz) + t / 2.0, OBJ, tread_r, cap_r)
+	zone.merge.extrude_uv(prof, norm, (cx if norm == "x" else cz) - t / 2.0, (cx if norm == "x" else cz) + t / 2.0, tread_r, cap_r)
 
 # Standing prism (drum, bottle, can).
 static func cyl(zone: Depot6Zone, cx: float, cz: float, y0: float, y1: float, r: float, pal: String, sides := 8) -> void:
@@ -136,7 +109,7 @@ static func wheelset(zone: Depot6Zone, cx: float, cz: float, norm: String, half:
 	var z0 := minf(a.y, b.y) - (0.0 if norm == "z" else 0.07)
 	var z1 := maxf(a.y, b.y) + (0.0 if norm == "z" else 0.07)
 	var ar := part("wheelset", "axle")
-	zone.merge.prism_uv(PackedVector2Array([Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]), yc - 0.07, yc + 0.07, OBJ, [ar], ar, u)
+	zone.merge.prism_uv(PackedVector2Array([Vector2(x0, z0), Vector2(x1, z0), Vector2(x1, z1), Vector2(x0, z1)]), yc - 0.07, yc + 0.07, [ar], ar, u)
 
 static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -> void:
 	var k := String(p["k"])
@@ -149,12 +122,16 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 	var col := String(p.get("col", "STEEL_DARK"))
 	var hl := l / 2.0
 	var hd := d / 2.0
+	var mg := zone.merge
+	mg.prop_seed = float(pick(p, 997)) / 997.0
+	mg.prop_floor = fl
+	mg.prop_family = Depot6PropPhoto.paint_of(k, String(p.get("col", "")), mg.prop_seed)
 	match k:
 		"bench":
 			var fr := part("bench", "frame")  # legs, a low shelf, the top, a vice and a crate
 			for s in [-1.0, 1.0]:
 				abt(zone, p, s * (hl - 0.08) - 0.04, s * (hl - 0.08) + 0.04, -hd + 0.05, hd - 0.05, fl, fl + h - 0.08, fr, fr, part("bench", "frameTop"))
-			abt(zone, p, -hl, hl, -hd, hd, fl + h - 0.08, fl + h, part("bench", "worktopSide"), part("bench", "worktopSide"), pick_region(p, "benchTop"))
+			abt(zone, p, -hl, hl, -hd, hd, fl + h - 0.08, fl + h, part("bench", "worktopSide"), part("bench", "worktopSide"), part("bench", "top"))
 			abt(zone, p, -hl + 0.1, hl - 0.1, -hd + 0.08, hd - 0.08, fl + 0.25, fl + 0.3, part("bench", "lowShelf"), part("bench", "lowShelf"), part("bench", "lowShelf"))
 			abt(zone, p, hl - 0.4, hl - 0.2, -0.1, 0.1, fl + h, fl + h + 0.16, part("bench", "vice"), part("bench", "vice"), part("bench", "vice"))
 			abt(zone, p, -0.4, 0.1, -hd + 0.1, hd - 0.1, fl + h, fl + h + 0.22, part("bench", "crate"), part("bench", "crate"), part("bench", "crate"))
@@ -162,7 +139,7 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 		"shelf":  # steel frame, steel-sheet levels (#477: boards read as brick); "cans" = a list of palette colours for rows of paint cans
 			var lv := int(q.get("levels", 3))
 			var up := part("shelf", "upright")
-			var board := pick_region(p, "shelfBoard")
+			var board := part("shelf", "board")
 			for sa in [-1.0, 1.0]:
 				for sc in [-1.0, 1.0]:
 					abt(zone, p, sa * (hl - 0.03) - 0.03, sa * (hl - 0.03) + 0.03, sc * (hd - 0.03) - 0.03, sc * (hd - 0.03) + 0.03, fl, fl + h, up, up, part("shelf", "uprightTop"))
@@ -177,7 +154,7 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"drum":
 			var r := float(q.get("r", 0.3))
-			cylt(zone, x, z, fl, fl + h, r, drum_region(p), part("drum", "lid"))
+			cylt(zone, x, z, fl, fl + h, r, part("drum", "side"), part("drum", "lid"))
 			var hoop := part("drum", "hoop")
 			cylt(zone, x, z, fl + h * 0.3, fl + h * 0.3 + 0.05, r + 0.015, hoop, hoop)
 			cylt(zone, x, z, fl + h * 0.7, fl + h * 0.7 + 0.05, r + 0.015, hoop, hoop)
@@ -185,8 +162,9 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 		"bottle":  # n gas bottles in a row, visual only
 			for i in int(p.get("n", 1)):
 				var c := at(p, float(i) * 0.26, 0.0)
-				cyl(zone, c.x, c.y, fl, fl + 1.25, 0.1, "GAS_BOTTLE_GREEN")
-				cyl(zone, c.x, c.y, fl + 1.25, fl + 1.4, 0.05, STEEL)
+				mg.prop_seed = fposmod(mg.prop_seed + 0.381, 1.0)
+				cylt(zone, c.x, c.y, fl, fl + 1.25, 0.1, part("bottle", "body"), part("bottle", "body"))
+				cylt(zone, c.x, c.y, fl + 1.25, fl + 1.4, 0.05, part("bottle", "neck"), part("bottle", "neck"))
 		"cart":  # welding cart: platform, two bottles, a back frame, two wheels
 			var cp := part("cart", "plain")
 			var cw := part("cart", "wheel")
@@ -194,7 +172,8 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 			abt(zone, p, -hl, -hl + 0.05, -hd, hd, fl + 0.3, fl + 1.3, cp, part("cart", "frame"), cp)  # the wide faces are its "ends"
 			for s in [-0.2, 0.2]:
 				var c := at(p, s, 0.0)
-				cyl(zone, c.x, c.y, fl + 0.3, fl + 1.45, 0.1, "GAS_BOTTLE_GREEN")
+				mg.prop_family = "rolling_green" if s < 0.0 else "gallery_cabinet"  # oxygen and acetylene are never the same colour
+				cylt(zone, c.x, c.y, fl + 0.3, fl + 1.45, 0.1, part("cart", "bottle"), part("cart", "bottle"))
 			abt(zone, p, -0.15, 0.15, hd, hd + 0.04, fl + 0.05, fl + 0.4, cw, cw, cw)
 			abt(zone, p, -0.15, 0.15, -hd - 0.04, -hd, fl + 0.05, fl + 0.4, cw, cw, cw)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + 1.0)
@@ -247,11 +226,12 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 			abt(zone, p, -hl + 0.05, hl - 0.05, -hd + 0.05, hd - 0.05, fl, fl + 0.12, tg, tg, tg)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"compressor":  # air tank lying on legs plus a motor box
-			var cr := part("compressor", "tank")  # one picture: the green tank on the left, the finned motor on the right
+			var cr := part("compressor", "tank")
+			var cm := part("compressor", "motor")
 			var cpl := part("compressor", "plain")
 			var cg := part("compressor", "grime")
-			abt(zone, p, -hl, hl - 0.3, -hd + 0.1, hd - 0.1, fl + 0.3, fl + 0.3 + d - 0.2, slice(cr, 0.0, 0.72), cpl, cpl)
-			abt(zone, p, hl - 0.3, hl, -hd + 0.05, hd - 0.05, fl + 0.1, fl + 0.7, cg, slice(cr, 0.72, 1.0), cg)
+			abt(zone, p, -hl, hl - 0.3, -hd + 0.1, hd - 0.1, fl + 0.3, fl + 0.3 + d - 0.2, cr, cpl, cpl)
+			abt(zone, p, hl - 0.3, hl, -hd + 0.05, hd - 0.05, fl + 0.1, fl + 0.7, cm, cm, cg)
 			for s in [-0.7, 0.2]:
 				abt(zone, p, s * hl - 0.04, s * hl + 0.04, -hd + 0.05, hd - 0.05, fl, fl + 0.3, cpl, cpl, cpl)
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
@@ -284,18 +264,25 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 				var cz := z + rng.randf_range(-r, r)
 				var s := rng.randf_range(0.15, 0.4)
 				var y0 := fl + (0.0 if i < 3 else 0.2)
-				zone.merge.box(cx - s, cx + s, y0, y0 + rng.randf_range(0.15, 0.45), cz - s * 0.7, cz + s * 0.7, ["RUST", STEEL, "COAL", "RUST"][i % 4])
+				var rng_h := rng.randf_range(0.15, 0.45)
+				var jk := part("heap", "piece")
+				mg.prop_seed = fposmod(mg.prop_seed + 0.381, 1.0)
+				mg.prism_uv(PackedVector2Array([Vector2(cx - s, cz - s * 0.7), Vector2(cx + s, cz - s * 0.7), Vector2(cx + s, cz + s * 0.7), Vector2(cx - s, cz + s * 0.7)]), y0, y0 + rng_h, [jk], jk, Vector2(1, 0))
 		"cans":  # one free row of paint cans on the floor / a surface at y
 			cans_row(zone, p, 0.0, float(p.get("len", 1.0)), 0.0, float(p.get("y", fl)), p["cols"], 0.26)
 		"hose":  # flat dark strip along points [[x, z], ...]
 			var pts: Array = p["pts"]
 			for i in pts.size() - 1:
-				zone.merge.prism(strip_poly(pts[i], pts[i + 1], 0.06), fl, fl + 0.05, "COAL")
+				var poly := strip_poly(pts[i], pts[i + 1], 0.06)
+				mg.prism_uv(poly, fl, fl + 0.05, [part("hose", "piece")], part("hose", "piece"), poly[1] - poly[0])
 		"pool":  # darker stain on the floor under a lamp
 			var hs := float(p.get("r", 1.2))
-			zone.merge.box(x - hs, x + hs, fl, fl + 0.012, z - hs, z + hs, "CONCRETE_DARK")
+			mg.prism_uv(PackedVector2Array([Vector2(x - hs, z - hs), Vector2(x + hs, z - hs), Vector2(x + hs, z + hs), Vector2(x - hs, z + hs)]), fl, fl + 0.012, [part("pool", "piece")], part("pool", "piece"), Vector2(1, 0))
 		_:  # foundry and compressor house kinds (#506)
 			Depot6FoundryParts.make(zone, p, defs, fl)
+	mg.prop_seed = -1.0
+	mg.prop_floor = INF
+	mg.prop_family = ""
 
 static func strip_poly(a: Array, b: Array, w: float) -> PackedVector2Array:
 	var pa := Vector2(float(a[0]), float(a[1]))
@@ -308,4 +295,6 @@ static func cans_row(zone: Depot6Zone, p: Dictionary, a0: float, a1: float, c: f
 	var n := maxi(1, int((a1 - a0) / step))
 	for i in n:
 		var w := at(p, a0 + step * (float(i) + 0.5), c)
-		cyl(zone, w.x, w.y, y, y + 0.2, 0.08, String(cols[i % cols.size()]), 6)
+		zone.merge.prop_seed = -1.0  # every can is its own
+		zone.merge.prop_family = Depot6PropPhoto.paint_of("cans", String(cols[i % cols.size()]), 0.0)
+		cylt(zone, w.x, w.y, y, y + 0.2, 0.08, part("cans", "can"), part("cans", "can"), 6)

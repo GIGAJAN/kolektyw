@@ -32,6 +32,7 @@ func _fresh_state() -> Dictionary:
 		"policeDue": false,  # set at midnight while Heat is still >= raidHeat; the cellar plays the raid (heat_logic.gd)
 		"inventory": _starting_stash(),  # [{ "item": "extension_cord", "count": 2 }]
 		"sausagesGiven": true,  # the stash already got its starting sausages (#324); a save without this key gets them once
+		"throwKind": "stone",  # what G throws: the last choice (throwing.gd, #754)
 		"bag": [],  # the raid bag: item ids in pickup order (separate from the cellar stash above)
 		"picked": {},  # world pickups already taken: { "testBuilding": ["it1"] }
 		"dropped": {},  # pieces thrown out of the bag, per place: { "testBuilding": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
