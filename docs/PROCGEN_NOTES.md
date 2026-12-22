@@ -4,6 +4,23 @@ Notes for a possible future feature (idea from 2026-12-22, **not approved, nothi
 **Direction the people are thinking of (2026-12-22): like 7 Days to Die.** While the place loads, the game lays out the area at random from a seed: a road and track skeleton with plots, and **whole hand-made buildings** put on the plots. The inside of a building stays hand-made; loot, locked doors, lamps and guards vary.
 Shuffling rooms inside a building is a possible later step, not the start.
 
+## Answers so far (Raider, 2026-12-22; the other two have not commented yet)
+- **A new map every raid**, not one per saved game.
+- **Size to start with:** about 200 x 200 m, like the depot.
+- **Not only railway places.** Ideas, still open: PGR (state farm), housing block, radar base, building site, industrial area; more later.
+- Inspirations (photos, place names) are being collected.
+
+**What this means (our proposal):** one shared core (seed, plots, routes, building cards, judge) and a small **recipe per kind of place**: its skeleton, zones, buildings and way in.
+| Place | Skeleton | Notes |
+|---|---|---|
+| Industrial area | siding, ring road, gates | closest to the depot, so the first one |
+| PGR | one farm road, yard in the middle, barns and machine sheds around, flats at the edge | long simple barns: easy modules. Archive has a kolkhoz type |
+| Radar base | fence, gate and guardhouse, barracks, technical zone behind a second fence | order from outside to inside. Archive has a radar base type |
+| Building site | one unfinished building, crane, huts, material stacks | needs half-built versions of modules |
+| Housing block | yard, stairwells, floors, cellar | **different:** the random part is inside (flats, floors), not on plots. Do it last. Archive has a panel block type |
+
+Archive types and room templates: `src/data/generator.js` (`types`, `templates`).
+
 ## How to add a lesson
 Add one line to "Lessons" when a depot task taught something **a generator would need**: a size that works, a rule that keeps a room walkable, a thing that broke, a real cost.
 Skip it when there is nothing new. Never do extra work, or widen a task, only to feed this file. Mark guesses as guesses.
@@ -60,5 +77,4 @@ The map must read like a real industrial plant, and buildings must be modular. S
 ## Decide before building
 - After the full raid loop works with guards, and after playing depot 6: do people get bored because they **know the map**? If not, new hand-made places are the better buy.
 - Cheaper step first: the same depot with shuffled loot, locked doors, guard routes and lamps.
-- A new map **every raid**, or one map per saved game (as 7 Days to Die does with its worlds)? The first gives surprise, the second lets players learn the area.
 - First prototype: one track skeleton, about 8 plots, 5 or 6 grey-box buildings, no art. Stop there if it is no fun.
