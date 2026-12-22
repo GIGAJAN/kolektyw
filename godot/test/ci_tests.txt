@@ -40,6 +40,7 @@ res://test/quick_heal_test.gd --fixed-fps 60 | QUICK HEAL OK | all
 res://test/knockout_test.gd --fixed-fps 60 | KNOCKOUT OK | all
 res://test/limp_test.gd --fixed-fps 60 | LIMP OK | all
 res://test/hurt_arms_test.gd --fixed-fps 60 | HURT ARMS OK | all
+res://test/live_wire_test.gd --fixed-fps 60 | LIVE WIRE OK | all
 res://test/rag_test.gd --fixed-fps 60 | RAG OK | all
 res://test/torch_hand_test.gd --fixed-fps 60 | TORCH HAND OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
@@ -74,6 +75,7 @@ res://test/strip_test.gd | STRIP OK | all
 res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
+res://test/acoustics_test.gd | ACOUSTICS OK | all
 res://test/phone_test.gd | PHONE OK | all
 res://test/lombard_test.gd | LOMBARD OK | all
 res://test/shop_test.gd | SHOP OK | all
@@ -137,6 +139,7 @@ res://test/dog_bite_test.gd --fixed-fps 60 | DOG BITE OK | all
 res://test/bum_figure_test.gd | BUM FIGURE OK | script
 res://test/net_test.gd | NET OK | script | lock=net
 res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
+res://test/chalk_test.gd | CHALK OK | script
 res://test/net_loot_test.gd | NET LOOT OK | script | lock=net
 res://test/net_stash_test.gd | NET STASH OK | script | lock=net
 res://test/net_throw_test.gd --fixed-fps 60 | NET THROW OK | script | lock=net

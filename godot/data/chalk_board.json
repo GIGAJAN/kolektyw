@@ -1,0 +1,19 @@
+{
+  "_comment": "Hand-written (not generated). Chalk in the world (#953, scripts/chalk_board.gd, vote_line.gd): the black patch on the cellar wall where a vote for a joint raid is written. board: rows in pixels of the patch (480 x 320, 300 to a metre): ask / place / names = top of the capitals, x = left edge, slope = pixels down per pixel to the right, markX = the tick stands no further left than this, maxX = letters are squeezed to end here. keepSeconds = how long the answers stay after the vote before a sleeve wipes them. line: the one line on the screen, top = pixels of the small picture from the top edge. Where the patch hangs: place_setup.json cellar chalkBoard.",
+  "BOARD": {
+    "ask": {"x": 50, "y": 40, "slope": 0.012},
+    "place": {"x": 72, "y": 85, "slope": -0.016},
+    "names": [{"x": 52, "y": 144, "slope": 0.02}, {"x": 58, "y": 194, "slope": -0.012}, {"x": 48, "y": 246, "slope": 0.008}],
+    "markX": 330,
+    "maxX": 452,
+    "nameMaxX": 396,
+    "keepSeconds": 7.0
+  },
+  "LINE": {"top": 42},
+  "WORDS": {
+    "ask": "Jedziemy na:",
+    "place": "%s?",
+    "keys": "[T] tak   [N] nie   · %d s",
+    "answered": "Czekamy na kolegów   · %d s"
+  }
+}

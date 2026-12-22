@@ -75,3 +75,17 @@ concrete warehouse 2.5–4 s, outdoors under 0.35 s. Tune in `src/data/acoustics
 `src/audio/acoustics/`: `routing.js` (sound wiring), `sceneCache.js` + `bvh.js` (fast ray
 tests), `materials.js`, `probe.js` (rays), `space.js` (room maths), `impulse.js` (building
 the echo), `occlusion.js` (walls between), `debugView.js`, `index.js` (runs it every frame).
+
+## Godot
+
+The sections above describe the old browser version. The Godot port comes in stages (#967); stage 1 (#968) is a
+sample to judge by ear: echo in the cellar corridor and in depot 6's wagon hall, dry everywhere else. No muffling yet.
+
+- `godot/scripts/acoustics.gd` (added by `place_sounds.gd`) builds the bus `Room` with one reverb, checks which box
+  the camera is in 4 times a second and blends to that room's preset over 0.35 s.
+- On `Room`: your footsteps and landings (`Sfx.ROOM_SOUNDS`), every 3D sound made by `sfx.gd` (doors, hatch, stove,
+  drips, pipes, bulb) and the 3D sounds of `place_sounds.gd`. Guards, dogs, cans, bottles, stones, the cart, the
+  radio and fuse box sounds are still dry (stage 2). Menu, UI, coins, stamp and music stay on `Master`.
+- Rooms and presets: `godot/data/acoustics.json`, `"GODOT"`. To tune a preset: `wet` (how loud the echo),
+  `room_size` (how long it rings), `damping` (higher = duller and shorter). `"enabled": false` turns it all off.
+- TEMPORARY: F4 claps, to compare places (stage 5 removes it). Test: `godot/test/acoustics_test.gd`.
