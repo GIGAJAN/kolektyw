@@ -24,6 +24,7 @@ const VIEWS := {
 	"corner_se": [Vector3(-28, 1.7, 17), Vector3(-34, 3.5, 23)],
 	"signal_box": [Vector3(-78, 1.7, -2), Vector3(-87, 3.5, -11)],
 	"guard_hut": [Vector3(43, 1.7, -3), Vector3(36, 1.7, -10)],
+	"passage_torch": [Vector3(-47.5, 1.7, 104.5), Vector3(-53, 2.6, 100.2)],
 	"corner_torch": [Vector3(-90.5, 1.7, 20.5), Vector3(-87.8, 2.2, 23.2)],
 	"shed_torch": [Vector3(52, 1.7, -5.5), Vector3(56.5, 2.4, -10)],
 	"forge_torch": [Vector3(-20.5, 1.7, 94.5), Vector3(-24.5, 2.4, 90.7)],
