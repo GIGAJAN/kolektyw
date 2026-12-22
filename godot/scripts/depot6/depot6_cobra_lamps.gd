@@ -99,7 +99,7 @@ static func _lamp(zone: Depot6Zone, p: Vector2, out: Vector2, y: float, m: Dicti
 	else:
 		zone.lights.append({"pos": lp, "cfg": lamps["light"]})
 
-# A shadowless orange spot looking straight down (-Z turned to -Y). cfg = lamps.json "light". Fades out with distance.
+# An orange spot (shadowless unless cfg "shadow") looking straight down (-Z turned to -Y). cfg = lamps.json "light". Fades out with distance.
 static func make_light(cfg: Dictionary) -> SpotLight3D:
 	var sl := SpotLight3D.new()
 	sl.set_meta("platform_lamp" if cfg.get("platform", false) else "cobra", true)  # the test finds the lights by this (sibling names get renamed); platform lamps (#554) are counted apart
@@ -110,7 +110,8 @@ static func make_light(cfg: Dictionary) -> SpotLight3D:
 	sl.spot_angle = float(cfg["angle"])
 	sl.spot_attenuation = float(cfg["attenuation"])
 	sl.spot_angle_attenuation = float(cfg["angleAttenuation"])
-	sl.shadow_enabled = false
+	sl.shadow_enabled = bool(cfg.get("shadow", false))  # only the one working platform lamp (#648)
+	sl.shadow_blur = 0.0  # hard shadow edges
 	sl.distance_fade_enabled = true
 	sl.distance_fade_begin = float(cfg["fadeBegin"])
 	sl.distance_fade_length = float(cfg["fadeLength"])

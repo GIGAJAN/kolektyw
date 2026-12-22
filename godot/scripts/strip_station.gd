@@ -1,5 +1,5 @@
 # The cable-stripping bench in the cellar (port of src/cellar/stripStation.js; the model is baked in the cellar .glb): look at it, press E,
-# your cables are stripped one by one (copper-richest first) in a 2D minigame. Slow, but the copper comes out bright
+# your cables are stripped one by one (copper-richest first) in a minigame on the bench top (strip_minigame.gd). Slow, but the copper comes out bright
 # (best price) and there is no smoke. Esc in the minigame stops the job; what is done stays done.
 # Not ported yet: generator fuel / "no power" note for bench level 3 (there is no power module in Godot yet).
 # Baked into the cellar by tools/bake_place.gd (place_setup.json "cellar" -> "stations" -> "strip").
@@ -55,7 +55,7 @@ func _next() -> void:
 	add_child(_game)
 	_game.setup(_gs, item)
 	_game.finished.connect(_on_result.bind(item))
-	_game.open()
+	_game.open(int(job["done"]) == 0)
 
 func _on_result(result: Dictionary, item: String) -> void:
 	if _game != null:

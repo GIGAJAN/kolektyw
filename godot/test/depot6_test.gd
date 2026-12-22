@@ -562,7 +562,7 @@ func _test_station_area() -> void:
 	print("station area checks OK")
 
 # Platform benches and lamp posts (#554): 5 benches and 5 lamps on the platform top, solid, the middle under the canopy dark,
-# real lights = one weak shadowless spot per working lamp (dead ones have none).
+# real lights = one shadowed spot per working lamp (dead ones have none, #648).
 func _test_platform_furniture() -> void:
 	var pf: Dictionary = _builder.info["platform"]
 	_check((pf["benches"] as Array).size() == 5, "platform: %d benches (want 5)" % (pf["benches"] as Array).size())
@@ -577,13 +577,13 @@ func _test_platform_furniture() -> void:
 		dead += 1 if l["dead"] else 0
 		flick += 1 if l["flicker"] else 0
 		_check(_roof_at(l["x"], l["z"], 6.0) > 0.76 + 3.5, "platform lamp pole at x %.1f has no collider" % l["x"])
-	_check(dead == 1 and flick == 1, "platform lamps: %d dead, %d flickering (want 1 and 1)" % [dead, flick])
+	_check(dead == 4 and flick == 0, "platform lamps: %d dead, %d flickering (want 4 and 0, #648)" % [dead, flick])
 	var spots: Array = []
 	_collect_spots(_builder, spots, "platform_lamp")
 	_check(spots.size() == 5 - dead, "platform: %d spot lights for %d working lamps" % [spots.size(), 5 - dead])
 	for sl in spots:
 		var s3: SpotLight3D = sl
-		_check(not s3.shadow_enabled and s3.distance_fade_enabled and s3.light_color.is_equal_approx(Pal.SODIUM_LAMP), "platform lamp light is not a weak shadowless sodium spot")
+		_check(s3.shadow_enabled and s3.distance_fade_enabled and s3.light_color.is_equal_approx(Pal.SODIUM_LAMP), "platform lamp light is not a sodium spot with shadows")
 	print("platform furniture OK: %d benches, %d lamps (%d real lights)" % [(pf["benches"] as Array).size(), (pf["lamps"] as Array).size(), spots.size()])
 
 func _test_cobra_lamps() -> void:
