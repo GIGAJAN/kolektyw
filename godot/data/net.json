@@ -23,7 +23,9 @@
   "GUARDS": {
     "sendPerSecond": 10,
     "snapMetres": 3,
-    "turnDegrees": 6
+    "turnDegrees": 6,
+    "hudPerSecond": 10,
+    "_hudPerSecond": "times a second the host sends each guest the ticks for his eye and noise bar (#914): the guards look 10 times a second"
   },
   "GUEST_SENSE": {
     "_comment": "A guest in a joint raid tells the host how visible, loud and lit he is (#911), so the host's guards can see and hear him. sendPerSecond: messages a second (10 = no step or clank is missed by more than a tenth of a second). staleSeconds: silent this long = unseen and unheard (a lost connection, or he has left the raid).",

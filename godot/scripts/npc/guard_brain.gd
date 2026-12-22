@@ -28,7 +28,8 @@
 # MULTIPLAYER: only the host thinks. is_authority() = single-player or multiplayer.is_server(); on a client the brain does nothing
 # and the GuardPatrol is not driven either (Depot6Guards sets that). No networking code here.
 # A guest is sensed through a stand-in (#911, group STAND_IN_GROUP, kept by net_guards.gd): the same numbers and maths as the
-# local player. He stays with the one he started on. His dog is let go at it as at the local player (#913); no eye tick (yet).
+# local player. He stays with the one he started on. His dog is let go at it as at the local player (#913). The eye tick is
+# worked out for it too (#914), written on the stand-in and sent to his HUD; what is said or barked is told to HEARERS_GROUP.
 # Caught (#912): the host plays the same scene's clock against it (guard walks up, cuff pose, "Spadaj.", peace for that guest only) and the guest's own
 # machine does the real thing (net_guards.gd): scene, bag, cuffs. Nothing of the host's is touched.
 # Test: test/guard_brain_test.gd drives tick(dt, players) by hand. Numbers: data/guard_brain.json (BRAIN), data/stealth.json.
@@ -40,6 +41,8 @@ const Sense := preload("res://scripts/npc/guard_sense.gd")
 const PlayerSense := preload("res://scripts/stealth_sense.gd")
 const HudTape := preload("res://scripts/hud_tape.gd")
 const STAND_IN_GROUP := "guard_stand_in"   # a friend in a joint raid, as the host's guards sense him
+const HEARERS_GROUP := "guard_hearers"     # told of a line or a bark, to pass it on to the friends (net_guards.gd)
+const TICK_CLAIM := &"tick_claim"          # on a player's eye: [brain id, his distance, msec] of who set the tick
 
 signal state_changed(old_state: String, new_state: String)
 signal caught(player: Node)
@@ -59,9 +62,6 @@ var tick_usec := 0             # total microseconds spent in tick() (the test me
 var tick_count := 0
 
 static var debug_labels := false   # F11 in debug builds
-static var _eye_owner := 0         # which brain last set the little tick on the eye (the nearest guard wins)
-static var _eye_dist := INF
-static var _eye_stamp := 0
 static var _key_frame := -1        # so that one F11 press toggles once, not once per guard
 
 var _players: Array = []
@@ -126,11 +126,6 @@ func _ready() -> void:
 	if not beams.is_empty():
 		_beam = beams[0] as SpotLight3D
 	set_process_unhandled_input(OS.is_debug_build())
-
-func _exit_tree() -> void:
-	if _eye_owner == get_instance_id():
-		_eye_owner = 0
-		_eye_dist = INF
 
 func _physics_process(dt: float) -> void:
 	_players_t -= dt
@@ -381,29 +376,26 @@ static func _num_of(o: Variant, name_: String, default: Variant) -> Variant:
 	var v: Variant = (o as Object).get(name_)
 	return default if v == null else v
 
-# The little tick on the player's eye HUD: the nearest guard that matters tells it where his threshold is.
+# The little tick on a player's eye HUD: the nearest guard that matters tells it where his threshold is. Each eye keeps its own
+# claim, so the local player and every friend's stand-in have their own "nearest guard" (#914).
 func _feed_eye() -> void:
 	for r in _results:
-		if _is_stand_in(r["player"]):
-			continue   # the tick belongs to the player at this screen
 		var eye := (r["player"] as Node).get_node_or_null("StealthEye")
 		if eye == null or not eye.has_method("set_tick"):
 			continue
 		var me := get_instance_id()
 		var now := Time.get_ticks_msec()
+		var claim: Array = eye.get_meta(TICK_CLAIM, [0, INF, 0])
 		if float(r["dist"]) <= float(cfg["eyeFeedRange"]):
 			var th := Sense.thresholds_for(r["inputs"])
 			if th["noise"] != null or th["vis"] != null:
-				if _eye_owner == me or now - _eye_stamp > 400 or float(r["dist"]) <= _eye_dist:
+				if claim[0] == me or not is_instance_id_valid(claim[0]) or now - int(claim[2]) > 400 or float(r["dist"]) <= float(claim[1]):
 					eye.call("set_tick", {"vis": 101.0 if th["vis"] == null else float(th["vis"]), "noise": 101.0 if th["noise"] == null else float(th["noise"])})
-					_eye_owner = me
-					_eye_dist = float(r["dist"])
-					_eye_stamp = now
+					eye.set_meta(TICK_CLAIM, [me, float(r["dist"]), now])
 				continue
-		if _eye_owner == me:
+		if claim[0] == me:
 			eye.call("set_tick", {})
-			_eye_owner = 0
-			_eye_dist = INF
+			eye.remove_meta(TICK_CLAIM)
 
 # ---- the states ----------------------------------------------------------------------------------------------
 
@@ -741,13 +733,12 @@ func leave_alone(p: Node, seconds: float) -> void:
 
 # Takes this guard's tick off `p`'s eye HUD, if it is his.
 func _drop_eye_tick(p: Node) -> void:
-	if p == null or not is_instance_valid(p) or _eye_owner != get_instance_id():
+	if p == null or not is_instance_valid(p):
 		return
 	var eye := p.get_node_or_null("StealthEye")
-	if eye != null and eye.has_method("set_tick"):
+	if eye != null and eye.has_method("set_tick") and eye.get_meta(TICK_CLAIM, [0])[0] == get_instance_id():
 		eye.call("set_tick", {})
-		_eye_owner = 0
-		_eye_dist = INF
+		eye.remove_meta(TICK_CLAIM)
 
 func _tick_peace(dt: float) -> void:
 	for id in peace.keys():
@@ -758,6 +749,7 @@ func _tick_peace(dt: float) -> void:
 func _say_line() -> void:
 	_say = speech_bubble(guard)
 	_say_left = float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]["seconds"])
+	get_tree().call_group(HEARERS_GROUP, "guard_said", guard)
 
 ## A short bubble over his head, heard only close up, hidden by walls (moodboard, Raid HUD). Shown; the caller hides it.
 ## Static: a guest's copy of a guard has no brain and says it too (net_guards.gd).

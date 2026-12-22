@@ -359,12 +359,17 @@ func _act_bite() -> void:
 	_lunge = float(c["lungeSeconds"])
 	bites += 1
 	health.call("bitten", float(c["legHp"]), String(c["caption"]))
-	Sound.play_on(self, "growl", float(c["growlVolume"]), float(cfg["unitSize"]))
+	_voice("growl", float(c["growlVolume"]))
 	for g in get_tree().get_nodes_in_group("guard"):   # the struggle carries like a bark
 		var brain := (g as Node).get_node_or_null("Brain")
 		if brain != null and brain.has_method("hear_point"):
 			brain.call("hear_point", global_position, float(c["noise"]))
 	bit.emit(quarry)
+
+# Heard here, and by the friends of a joint raid (net_guards.gd passes it on, #914).
+func _voice(sound: String, volume: float) -> void:
+	Sound.play_on(self, sound, volume, float(cfg["unitSize"]))
+	get_tree().call_group(GuardBrain.HEARERS_GROUP, "dog_voiced", guard, sound, volume)
 
 func _release() -> void:
 	if _gripped != null and is_instance_valid(_gripped):
@@ -399,7 +404,7 @@ func struck() -> bool:
 	_waiting = false
 	_pace = 0.0
 	_release()
-	Sound.play_on(self, "yelp", float(c["yelpVolume"]), float(cfg["unitSize"]))
+	_voice("yelp", float(c["yelpVolume"]))
 	return true
 
 # Scrambles off to `backOffDistance` and stands there facing him.
@@ -626,7 +631,7 @@ static func _nested(o: Object, prop: String, sub: String, default: Variant) -> V
 
 func _enter_alert() -> void:
 	_set_state("alert")
-	Sound.play_on(self, "whine", float(cfg["whineVolume"]), float(cfg["unitSize"]))
+	_voice("whine", float(cfg["whineVolume"]))
 
 func _act_alert() -> void:
 	if _lost_t >= float(cfg["loseAfter"]):
@@ -654,7 +659,7 @@ func _act_bark(dt: float) -> void:
 func _bark_out() -> void:
 	_bark_in = float(cfg["barkEvery"])
 	barks += 1
-	Sound.play_on(self, "bark", float(cfg["barkVolume"]), float(cfg["unitSize"]))
+	_voice("bark", float(cfg["barkVolume"]))
 	barked.emit(global_position)
 	if _report_in <= 0.0:
 		_report_in = float(cfg["reportEvery"])
