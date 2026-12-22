@@ -32,13 +32,14 @@ Measured with `tests/depot-perf.mjs` (stage 1), in a headless browser at fixed v
 
 | What | Limit per frame | Why |
 |---|---|---|
-| draw calls (Godot's renderer total, incl. shadow passes) | **≤ 1000** | the biggest cost on laptops |
+| draw calls (Godot's renderer total, incl. shadow passes; windowed run) | **≤ 2000** (team decision 2026-12-22, was 1000; provisional until #844) | the biggest cost on laptops |
+| draw calls, headless count (`draws~`: no shadows, no HUD; what CI checks) | **≤ 2000** (same limit) | CI has no renderer; worst view is about 334 |
 | triangles in the frame (incl. shadow passes) | **≤ 1 M** | low-poly style, cheap GPUs |
 | frame time (CPU, headless) | **no PR may add > 10 %** vs. the previous PR at any viewpoint | headless fps isn't real fps, the trend is |
 | guards + bots (AI) | **≤ 2 ms** | `DEPOT_REBUILD.md` §5 |
 | frame time on the dev PC (windowed `depot6_perf.gd`) | **≤ 8 ms** at every viewpoint | half of a 60 fps frame; the other half is the reserve for weaker laptops |
 | shadowed lights at once | **≤ 8** (moon, flashlight, guard torches, nearest lamps) | each one redraws the scene |
-| building the map on load | **≤ 3 s** | the generator runs on every load |
+| building the map on load | **≤ 10 s** (team decision 2026-12-22, was 3 s) | the generator runs on every load |
 
 Viewpoints (camera at eye height, looking along the longest view): east gate, transfer table middle, inside the
 wagon hall (the worst: 54 × 26 m open interior), back-rooms corridor, tunnel, foundry, north office, garage alley,
