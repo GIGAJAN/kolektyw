@@ -1,8 +1,8 @@
 # The host's guards see and hear a guest (#911): a host and a guest in ONE process, one guard with his real brain on a flat floor.
 # The guest's numbers (a fake player) and his position go over the real network; the host senses a stand-in. Checks: a lit
 # guest in front is chased within 3 s; behind a wall, or dark and crouched where a lone player is not seen, nothing; running
-# behind him -> check; silence -> he is lost; he stays on the guest when the host steps nearer; at arm's reach no cuffs, no
-# dog, the host's save untouched and his eye tick not fed; a guest's cuff rubbing is heard. Prints the same-distance table and
+# behind him -> check; silence -> he is lost; he stays on the guest when the host steps nearer; catching the guest calls
+# nothing of the host's (no bag taken, no dog, his eye tick not fed); a guest's cuff rubbing is heard. Prints the same-distance table and
 # the bytes a second.
 #   godot --headless --path godot -s res://test/net_guard_sense_test.gd --fixed-fps 60
 # Prints "NET GUARD SENSE OK" (exit 0) or "NET GUARD SENSE FAIL: <reasons>" (exit 1). Lag and two real machines cannot be checked.
@@ -302,6 +302,7 @@ func _sticks() -> void:
 	_me.stealth_light = 0.0
 	_c.guards_sync.player_fn = func(): return _friend
 
+# He reaches the guest and catches him (#912, the rest of it: net_guard_cuff_test): none of it touches the host.
 func _reaches() -> void:
 	var gs := root.get_node("GameState")
 	(gs.state["bag"] as Array).append_array(["stone", "stone"])
@@ -310,28 +311,19 @@ func _reaches() -> void:
 	var before: Dictionary = gs.state.duplicate(true)
 	_eye.ticks = 0
 	_check(await _wait(func(): return _brain.state == "chase", 6.0) >= 0.0, "no chase to the guest")
-	var t := await _wait(func(): return _guard.get_state() == "hold" and _guard.global_position.distance_to(_friend.global_position) < 1.6, 10.0)
+	var t := await _wait(func(): return _brain.state == "caught", 10.0)
 	_check(t >= 0.0, "he never reached the guest (%.1f m off, %s)" % [_guard.global_position.distance_to(_friend.global_position), str(_seen)])
-	await _frames(FPS)   # the braking is over
-	var at := _guard.global_position
-	await _frames(10 * FPS)
-	var apart := _guard.global_position.distance_to(_friend.global_position)
-	print("reached the guest after %.1f s; 10 s later %.2f m from him, moved %.2f m, state %s; cuffed calls %d, dog %s, host eye ticks %d" % [
-			t, apart, at.distance_to(_guard.global_position), _brain.state, _raid.calls, dog.state, _eye.ticks])
-	_check(_brain.state == "chase" and at.distance_to(_guard.global_position) < 0.1 and apart > 0.9 and apart < 1.5, "he does not stand by him (%.2f m, %s)" % [apart, str(_seen)])
-	_check(_seen == ["suspicious", "chase"], "states at the guest: %s" % str(_seen))
-	_check(_raid.calls == 0 and _brain._cuff == null and _brain.caught_count == 0, "a cuff scene started on a guest")
+	await _frames(5 * FPS)   # the scene and the way back
+	print("caught the guest after %.1f s: host's cuffed calls %d, dog %s, host eye ticks %d" % [t, _raid.calls, dog.state, _eye.ticks])
+	_check(_raid.calls == 0 and _brain.caught_count == 1, "cuffed calls on the host %d, catches %d" % [_raid.calls, _brain.caught_count])
 	var changed: Array = []
 	for k in gs.state:
 		if var_to_str(gs.state[k]) != var_to_str(before.get(k)):
 			changed.append(k)
-	print("save keys changed while he stood by the guest: %s; bag %s, health %s" % [str(changed), str(gs.state.get("bag")), str(gs.state.get("health"))])
+	print("save keys changed: %s; bag %s, health %s" % [str(changed), str(gs.state.get("bag")), str(gs.state.get("health"))])
 	_check(var_to_str(gs.state.get("bag")) == var_to_str(before.get("bag")) and var_to_str(gs.state.get("health")) == var_to_str(before.get("health")), "the host's bag or health changed")
 	_check(not dog.is_off_lead() and dog.state != "loose", "the dog was let go at a guest (%s)" % dog.state)
 	_check(_eye.ticks == 0, "the host's eye tick was fed %d times by a guest" % _eye.ticks)
-	_friend.global_position += Vector3(0.0, 0.0, -5.0)
-	await _frames(int(1.5 * FPS))
-	_check(_guard.global_position.distance_to(at) > 2.0, "the guest walked off and he did not follow (%.2f m)" % _guard.global_position.distance_to(at))
 
 # Rubbing the cuffs through on an edge behind him: the stroke itself, sent by the guest's cuffs.
 func _cuff_noise() -> void:

@@ -121,7 +121,6 @@
     "paintShare": 0.05, "paintPlasterShare": 0.4,
     "low": { "_comment": "the small window of a low wall (facade lowW x lowY0..lowY1) overrules these: 2 x 2 panes, one board or two painted panes would shut it", "boardWindowShare": 0, "paintShare": 0 },
     "glassAlpha": 0.28, "glassAlphaLow": 0.55, "smearShare": 0.12, "seed": 579,
-    "moon": { "_comment": "Painted moonlight patches (#579): NOT a real light. the direction comes from lamps.json \"moon\" (depot6_moon.gd, #648); only N (+z) and W walls get them. color = a palette constant name. gain = linear brightness ADDED to the floor at full strength (#619, matched to the real moon strips of the saw roof, 0.04 measured equal in the headless renderer; raised to 0.12 because on the players' Windows build the roof strips read much brighter).", "color": "DAYLIGHT_COLD", "gain": 0.12, "brokenBoost": 1.3, "lift": 0.015 },
     "block": { "size": 0.19, "grid": 0.2, "tallH": 1.6, "lowY0": 1.4, "lowH": 0.8, "mortarD": 0.1, "mortarFront": 0.03, "facet": 0.11, "edgeTone": 0.85, "facetTone": 1.12, "toneVar": 0.1, "alpha": 0.32, "facetAlpha": 0.5, "sillOut": 0.06, "lintelH": 0.2 }
   },
 

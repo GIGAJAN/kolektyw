@@ -56,10 +56,12 @@ static func _col(c: Dictionary, u0: float, u1: float, v0: float, v1: float, y1: 
 
 # A chair at u centre uc, v centre vc. sit = +1: the sitter looks towards +v (back of the chair at the -v side).
 static func _chair(c: Dictionary, uc: float, vc: float, sit: float) -> void:
-	_b(c, uc - 0.04, uc + 0.04, vc - 0.04, vc + 0.04, 0.0, 0.42, "steel")
+	for su in [-0.18, 0.18]:  # four steel legs, the back pair goes on up as the posts of the backrest
+		_b(c, uc + su - 0.015, uc + su + 0.015, vc + sit * 0.18 - 0.015, vc + sit * 0.18 + 0.015, 0.0, 0.42, "steel")
+		_b(c, uc + su - 0.015, uc + su + 0.015, vc - sit * 0.225 - 0.015, vc - sit * 0.225 + 0.015, 0.0, 0.9, "steel")
 	_b(c, uc - 0.21, uc + 0.21, vc - 0.21, vc + 0.21, 0.42, 0.47, "wood")
-	var b0 := vc - sit * 0.21
-	_b(c, uc - 0.2, uc + 0.2, minf(b0, b0 - sit * 0.04), maxf(b0, b0 - sit * 0.04), 0.47, 0.9, "wood")
+	var b0 := vc - sit * 0.195
+	_b(c, uc - 0.2, uc + 0.2, b0 - 0.015, b0 + 0.015, 0.64, 0.9, "wood")
 
 # --- kinds --------------------------------------------------------------------------------------------------------
 
