@@ -45,6 +45,7 @@ func _fresh_state() -> Dictionary:
 		"ownedVehicles": ["bicycle"],  # bought in the garage (garage_panel.gd), you may switch between them
 		"elevator": {"stage": 0, "donated": {}},
 		"crafted": {},
+		"shop": {"sold": {}},  # pieces the kiosk sold today: {"d3": {"splint": 1}} (shop_logic.gd)
 		"tools": [],
 		"lightFilter": "white",
 		"reputation": 0,
