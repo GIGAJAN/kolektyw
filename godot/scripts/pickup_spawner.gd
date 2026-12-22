@@ -20,6 +20,11 @@ func _ready() -> void:
 	# Old drops from my save. A guest's own save is not what lies on this floor: his list is the host's copy (net_state's
 	# welcome), and the ids are room-wide ("n<id>_..."), so they can be put out without a clash.
 	var loot := NetLoot.shared(self)
+	# One spawner per place owns the drops (depot 6 has "Loot" and "Stones"), or each would put out its own copy (#703).
+	var owners := "drops_" + place_id
+	if get_tree().get_first_node_in_group(owners) != null:
+		return
+	add_to_group(owners)
 	if loot == null or loot.is_host() or gs.get("net_guest") == true:
 		for e in gs.dropped_in(place_id):
 			spawn_dropped(e, false)
