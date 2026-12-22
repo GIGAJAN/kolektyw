@@ -4,7 +4,7 @@
 # steel band under the flat steel roof. The two short sides are painted steel walls with a door gap each: the gallery is only
 # 5 m wide and the booth 4.4 m, so the way from the west stairs to the east stairs leads THROUGH the booth. Inside: desk,
 # chair, cabinets, a plan table, papers. Everything goes into the zone of the hall cell (drawn while the hall is).
-# Model: depot6_workshop_strip.gd (a builder called by depot6_builder.gd with a zone), glass: depot6_roofs.gd glass_material().
+# Model: depot6_workshop_strip.gd (a builder called by depot6_builder.gd with a zone), surfaces and glass: depot6_gallery_photo.gd.
 class_name Depot6ForemanBooth
 extends RefCounted
 
@@ -26,6 +26,7 @@ static func build(zone: Depot6Zone) -> Dictionary:
 	var sill := f + float(b["sillH"])
 	var gtop := f + float(b["glassTop"])
 	var col: Dictionary = b["colors"]
+	var skin := Depot6GalleryPhoto.begin(zone)  # photo surfaces: colours "layer:gallery_<kind>" (data/gallery_photo.json)
 	info["rect"] = Rect2(x0, z0, x1 - x0, z1 - z0)
 	info["floor"] = f
 	# the long sides: sill, glass, band, mullions
@@ -67,6 +68,7 @@ static func build(zone: Depot6Zone) -> Dictionary:
 	for fb in b.get("furniture", []):
 		zone.box(float(fb[0]), float(fb[1]), f + float(fb[2]), f + float(fb[3]), float(fb[4]), float(fb[5]), String(fb[6]), bool(fb[7]))
 		info["props"] += 1
+	skin.end("ForemanBooth")
 	return info
 
 static func _quad(v: PackedVector3Array, c: PackedColorArray, xa: float, xb: float, ya: float, yb: float, z: float, col: Color) -> void:
@@ -95,5 +97,5 @@ static func _add_glass(zone: Depot6Zone, gv: PackedVector3Array, gc: PackedColor
 	arrays[Mesh.ARRAY_COLOR] = gc
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.surface_set_material(0, Depot6Roofs.glass_material())
+	mesh.surface_set_material(0, Depot6GalleryPhoto.glass_material())
 	zone.custom_meshes.append({"mesh": mesh, "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": gv.size() / 3, "shadow": false, "name": "ForemanBoothGlass"})

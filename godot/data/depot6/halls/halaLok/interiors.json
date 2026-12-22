@@ -456,10 +456,10 @@
         "mullionW": 0.1,
         "glassAlpha": 0.3,
         "colors": {
-          "frame": "steel",
-          "sill": "paintGreen",
-          "wall": "paintGreen",
-          "roof": "steel"
+          "frame": "layer:gallery_frame",
+          "sill": "layer:gallery_paint",
+          "wall": "layer:gallery_paint",
+          "roof": "layer:gallery_roof"
         },
         "furniture": [
           [
@@ -469,7 +469,7 @@
             0.77,
             70.55,
             71.25,
-            "wood",
+            "layer:gallery_wood",
             true
           ],
           [
@@ -479,7 +479,7 @@
             0.72,
             70.55,
             71.25,
-            "woodDark",
+            "layer:gallery_woodDark",
             true
           ],
           [
@@ -489,7 +489,7 @@
             0.72,
             70.55,
             71.25,
-            "woodDark",
+            "layer:gallery_woodDark",
             true
           ],
           [
@@ -499,7 +499,7 @@
             0.72,
             70.55,
             70.6,
-            "woodDark",
+            "layer:gallery_woodDark",
             false
           ],
           [
@@ -509,7 +509,7 @@
             0.48,
             71.3,
             71.75,
-            "woodDark",
+            "layer:gallery_woodDark",
             true
           ],
           [
@@ -519,7 +519,7 @@
             0.43,
             71.5,
             71.55,
-            "steel",
+            "layer:gallery_frame",
             false
           ],
           [
@@ -529,7 +529,7 @@
             0.95,
             71.7,
             71.75,
-            "woodDark",
+            "layer:gallery_woodDark",
             false
           ],
           [
@@ -539,7 +539,7 @@
             0.78,
             70.7,
             71.0,
-            "paper",
+            "layer:gallery_paper",
             false
           ],
           [
@@ -549,7 +549,7 @@
             0.785,
             70.8,
             71.1,
-            "paper",
+            "layer:gallery_paper",
             false
           ],
           [
@@ -559,7 +559,7 @@
             0.78,
             70.65,
             70.9,
-            "paper",
+            "layer:gallery_paper",
             false
           ],
           [
@@ -569,7 +569,7 @@
             1.85,
             70.55,
             71.35,
-            "alu",
+            "layer:gallery_cabinet",
             true
           ],
           [
@@ -579,7 +579,7 @@
             1.85,
             73.7,
             74.5,
-            "alu",
+            "layer:gallery_cabinet",
             true
           ],
           [
@@ -589,7 +589,7 @@
             0.88,
             73.9,
             74.5,
-            "wood",
+            "layer:gallery_wood",
             true
           ],
           [
@@ -599,7 +599,7 @@
             0.89,
             74.05,
             74.35,
-            "paper",
+            "layer:gallery_paper",
             false
           ],
           [
@@ -609,7 +609,7 @@
             0.02,
             71.2,
             71.5,
-            "paper",
+            "layer:gallery_paper",
             false
           ],
           [
@@ -619,7 +619,7 @@
             0.02,
             72.6,
             72.9,
-            "paper",
+            "layer:gallery_paper",
             false
           ]
         ]
