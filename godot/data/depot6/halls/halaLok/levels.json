@@ -3,6 +3,7 @@
     {
       "id": "galLok",
       "look": "photo",
+      "trod": -0.2,
       "rect": {
         "x0": -88,
         "x1": -49,
