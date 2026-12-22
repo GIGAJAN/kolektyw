@@ -51,6 +51,8 @@
   "SAUSAGE": {
     "_comment": "Throwing a sausage to the dog (#324, scripts/thrown_sausage.gd; key 'sausage' in data/controls.json). Aim, range, wind-up and flight are the stone's (THROW above). The dog's side of it is in data/dog.json.",
     "item": "sausage",
+    "startInStash": 2,
+    "_startInStash": "sausages in the cellar wardrobe in a new game (a save from before the sausage gets them once)",
     "noiseFactor": 0.4,
     "_noiseFactor": "the landing noise a guard may hear: the floor's stone level (THROW.impact) times this (a soft thing: 0.24 on concrete, 0.4 on steel)",
     "sound": "soft",

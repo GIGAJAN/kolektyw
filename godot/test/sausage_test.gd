@@ -156,7 +156,33 @@ func _run() -> void:
 		t += dt
 	_check(dog.state == "heel" and _flat(dog.global_position, dog.guard.global_position) <= float(dog.cfg["leashMax"]) + 0.01,
 		"it should come back to heel (%s, %.1f m off)" % [dog.state, _flat(dog.global_position, dog.guard.global_position)])
+	_saves()
 	_finish()
+
+# The two sausages of a new game, and of an old save (once).
+func _saves() -> void:
+	_gs.reset_state()
+	_check(_gs.count_item("sausage") == 2, "a new game's stash should hold 2 sausages, holds %d" % _gs.count_item("sausage"))
+	_gs.add_item("medal")
+	_gs.save_game()
+	_gs.load_game()
+	_check(_gs.count_item("sausage") == 2, "a new game loaded again holds %d sausages" % _gs.count_item("sausage"))
+	_write_save({"version": 1, "money": 5, "inventory": [{"item": "medal", "count": 1}]})   # from before the sausage
+	_check(_gs.load_game(), "the old save did not load")
+	_check(_gs.count_item("sausage") == 2 and _gs.count_item("medal") == 1, "an old save should get 2 sausages, has %d" % _gs.count_item("sausage"))
+	_gs.save_game()
+	_gs.load_game()
+	_check(_gs.count_item("sausage") == 2, "a second load added more: %d" % _gs.count_item("sausage"))
+	_gs.remove_item("sausage", 2)
+	_gs.save_game()
+	_gs.load_game()
+	_check(_gs.count_item("sausage") == 0, "eaten sausages came back: %d" % _gs.count_item("sausage"))
+	DirAccess.remove_absolute("user://save.json")
+
+func _write_save(data: Dictionary) -> void:
+	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify(data))
+	f.close()
 
 func _finish() -> void:
 	if _fails.is_empty():

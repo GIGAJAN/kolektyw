@@ -30,7 +30,8 @@ func _fresh_state() -> Dictionary:
 		"heat": 0,
 		"summons": false,
 		"policeDue": false,  # set at midnight while Heat is still >= raidHeat; the cellar plays the raid (heat_logic.gd)
-		"inventory": [],  # [{ "item": "extension_cord", "count": 2 }]
+		"inventory": _starting_stash(),  # [{ "item": "extension_cord", "count": 2 }]
+		"sausagesGiven": true,  # the stash already got its starting sausages (#324); a save without this key gets them once
 		"bag": [],  # the raid bag: item ids in pickup order (separate from the cellar stash above)
 		"picked": {},  # world pickups already taken: { "testBuilding": ["it1"] }
 		"dropped": {},  # pieces thrown out of the bag, per place: { "testBuilding": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
@@ -54,6 +55,11 @@ func _fresh_state() -> Dictionary:
 			"scrapStation": 1, "generator": 0, "storage": 1, "radio": 1, "garage": 1,
 		},
 	}
+
+# What the wardrobe holds in a new game: the dog's bait (data/throwing.json SAUSAGE).
+func _starting_stash() -> Array:
+	var s: Dictionary = GameData.load_data("throwing")["SAUSAGE"]
+	return [{"item": String(s["item"]), "count": int(s["startInStash"])}]
 
 func reset_state() -> void:
 	state = _fresh_state()
@@ -94,6 +100,9 @@ func load_game() -> bool:
 		elif parsed.has(key) and typeof(fresh[key]) in [TYPE_INT, TYPE_FLOAT] and typeof(parsed[key]) in [TYPE_INT, TYPE_FLOAT]:
 			fresh[key] = parsed[key]  # JSON has only floats
 	state = fresh
+	if not parsed.has("sausagesGiven") and parsed.get("inventory") is Array:  # a save from before the sausage
+		for e: Dictionary in _starting_stash():
+			add_item(e["item"], e["count"])
 	state_replaced.emit()
 	return true
 

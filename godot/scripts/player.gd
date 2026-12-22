@@ -384,7 +384,7 @@ func _update_arm_pullback(delta: float) -> void:
 	_pull = lerpf(_pull, _pull_target, 1.0 - exp(-float(hd.get("armsWallLerp", 10.0)) * delta))
 	_hands.call("set_pullback", _pull)
 
-# G: let go of the torch (it is its own object, scenes/torch.tscn): it falls in front of you and keeps its own beam. E: pick it up again.
+# The "torch_drop" key (T): let go of the torch (it is its own object, scenes/torch.tscn): it falls in front of you and keeps its own beam. E: pick it up again.
 func _drop_torch() -> void:
 	if _hands == null or not _hands.has_method("holding") or not bool(_hands.call("holding")):
 		return
