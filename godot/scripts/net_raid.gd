@@ -24,7 +24,7 @@ const WAIT_LAYER := 49   # a full dark screen, still under the menu so Esc works
 
 var timeout := 30.0
 var trip_fn: Callable      # (place: Dictionary) -> start the trip; default: travel.gd on the current scene
-var home_fn: Callable      # () -> everybody back to the cellar; default: Places.go("cellar")
+var home_fn: Callable      # () -> everybody back to the cellar; default: Places.go_home()
 
 var raid_place := ""       # the joint raid I am part of ("" = none)
 var raid_states := {}      # id -> "inside" | "clean" | "time" | "caught" | "gone" (copy of the host's list)
@@ -323,15 +323,12 @@ func _default_trip(place: Dictionary) -> void:
 func _default_home() -> void:
 	var places := get_node_or_null("/root/Places")
 	if places != null:
-		places.go("cellar")
+		places.go_home()
 
 # ---- looks: the vote panel and the waiting screen ----
 
 func _font() -> Font:
-	var menu := get_node_or_null("/root/Menu")
-	if menu != null and menu.get("_font") != null:
-		return menu.get("_font")
-	return HudTape.marker_font()
+	return HudTape.marker_font()   # the game's own font
 
 func _label(parent: Control, text: String, size: int, ink: Color) -> Label:
 	var l := Label.new()

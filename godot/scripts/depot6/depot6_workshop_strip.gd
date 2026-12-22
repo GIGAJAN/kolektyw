@@ -23,13 +23,12 @@ static func build(zone: Depot6Zone, bld: Dictionary, lv: Dictionary, cfg: Dictio
 	Depot6HallSkin.back_wall(zone, String(d["host"]))  # the hall side of these walls wears the hall's photo plaster (#648)
 	Depot6HallSkin.strip_rooms(zone)  # and the rooms their own
 	var pen := Depot6HallSkin.furniture_pen(zone)
-	var rh := float(cfg["levels"]["rail"]["h"])
-	zone.merge = pen
-	for r in d["rails"]:  # steel handrails on the open edge of a stair hole (a flat box, solid like every handrail)
+	var rl: Dictionary = cfg["levels"]["rail"]
+	for r in d["rails"]:  # pipe railings on the open edge of a stair hole (#896); the collider is a flat box, solid like every handrail
 		var a: Array = r["rect"]
-		zone.box(a[0], a[1], r["y"], float(r["y"]) + rh, a[2], a[3], "layer:gallery_rail")
+		zone.collider(a[0], a[1], r["y"], float(r["y"]) + float(rl["h"]), a[2], a[3])
+		Depot6Rails.along(pen, [zone.boxes[-1]], float(r["y"]), rl)
 		info["rails"] += 1
-	zone.merge = pen.under
 	_furnish(zone, d, lv, cfg, doors, info, pen)
 	Depot6HallSkin.furniture_done(zone, pen)
 	return info

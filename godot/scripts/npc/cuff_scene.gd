@@ -2,8 +2,10 @@
 # A guard has caught you: your input is locked, the view turns to him, he walks up, leans in, your hands rise into view and
 # the cuffs snap shut with a dry click, the edges darken and the screen fades to black. Only then `finished` fires: the bag
 # is taken and you stay cuffed (GuardBrain -> RaidRun.cuffed()), and release() fades back in and hands control back.
-# Runs on the caught player's own machine; no networking yet. Without a player or a camera (headless) only the clock runs.
-# Driven by hand: GuardBrain.tick() calls advance(dt) while he is in the "caught" state.
+# Runs on the caught player's own machine. Without a player or a camera (headless) only the clock runs.
+# Driven by hand: GuardBrain.tick() calls advance(dt) while he is in the "caught" state; a guest of a joint raid runs it
+# against his copy of the guard, driven by net_guards.gd (#912). `quiet` = the host's side of a guest's catch: the guard
+# moves and poses, nothing on this screen.
 class_name CuffScene
 extends Node
 
@@ -18,6 +20,7 @@ var done := false
 var clicked := false
 var guard: GuardPatrol
 var player: Node3D
+var quiet := false
 var camera: Camera3D
 var overlay: CanvasLayer
 var _vignette: TextureRect
@@ -33,11 +36,12 @@ var _cam_local := Transform3D.IDENTITY   # how the camera sat on the head, to pu
 var _releasing := false
 var _release_t := 0.0
 
-static func start(g: GuardPatrol, p: Node3D, parent: Node) -> CuffScene:
+static func start(g: GuardPatrol, p: Node3D, parent: Node, p_quiet := false) -> CuffScene:
 	var s := CuffScene.new()
 	s.name = "CuffScene"
 	s.guard = g
 	s.player = p
+	s.quiet = p_quiet
 	parent.add_child(s)
 	s._begin()
 	return s
@@ -69,7 +73,7 @@ func _begin() -> void:
 		guard.global_position = Vector3(tp.x, guard.global_position.y, tp.z) - d.normalized() * snap
 		guard.reset_physics_interpolation()
 	guard.stop()
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and not quiet:
 		_build_overlay()
 		if camera != null:
 			_build_hands()

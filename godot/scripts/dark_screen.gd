@@ -1,6 +1,6 @@
 # Base of the dark 2D screens; only the cellar phone (phone_screen.gd) is one still (#690). Same way of working as stash_panel.gd:
 # the game is paused while open, Esc / the close button closes (and does not open the pause menu), the mouse is free
-# and captured again afterwards. Look: a torn paper sheet held by tape, handwritten title, typed text, paper-scrap buttons
+# and captured again afterwards. Look: a torn paper sheet held by tape, big title, typed text (the game's own font), paper-scrap buttons
 # (docs/MOODBOARD.md "Menus"). Children only write _fill() (rebuild the content) and call refill() after a change.
 extends Node
 
@@ -10,25 +10,21 @@ var sheet_seed := 7
 const MenuSheet := preload("res://scripts/menu_sheet.gd")
 const MenuScrap := preload("res://scripts/menu_scrap.gd")
 const ScreenData := preload("res://scripts/game_data.gd")
+const PixelFont := preload("res://scripts/pixel_font.gd")
 
 var is_open := false
 var _layer: CanvasLayer
 var _root: Control
 var _content: VBoxContainer
-var _font: Font  # typewriter, for the text
-var _hand: Font  # handwriting, for the titles
+var _font: FontFile  # typewriter, for the text
+var _hand: FontFile  # the big one, for the titles
 var _was_hud_visible := true
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # keeps working while the game is paused
-	var mono := SystemFont.new()
-	mono.font_names = PackedStringArray(["Courier New", "Courier", "Consolas", "monospace"])
-	mono.font_weight = 700
-	_font = mono
-	var hand := SystemFont.new()
-	hand.font_names = PackedStringArray(["Segoe Print", "Ink Free", "Bradley Hand", "Marker Felt", "Comic Sans MS", "sans-serif"])
-	hand.font_weight = 700
-	_hand = hand
+	# The game's own font in its two sizes: typed text, and the big one for titles (#690).
+	_font = PixelFont.body()
+	_hand = PixelFont.heading()
 	_layer = CanvasLayer.new()
 	_layer.layer = 40  # same as the bag window: above the HUDs, under the menu (50)
 	add_child(_layer)
@@ -113,7 +109,7 @@ func _fill() -> void:
 
 # Callers name light inks (made for a dark panel); on paper they become dark pen / marker colours.
 func _ink(c: Color) -> Color:
-	if c == Palette.TEXT_PAPER:
+	if c == Palette.TEXT_PAPER or c == Palette.GOOD_GREEN:  # light green cannot be read on paper
 		return Palette.PANEL_DARK
 	if c == Palette.BRASS:
 		return Palette.RUST
@@ -127,9 +123,12 @@ func _label(text: String, size: int, ink: Color) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	# Big text is handwritten, the rest typed; the 0.6 degree tilt makes lines sit a little off the page.
-	l.add_theme_font_override("font", _hand if size >= 22 else _font)
-	l.add_theme_font_size_override("font_size", size)
+	# Titles get the big letters, the rest the small ones, always at one whole step; the 0.6 degree tilt makes lines sit a
+	# little off the page.
+	var font := _hand if size >= 22 else _font
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", PixelFont.size_of(font, 1))
+	l.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	l.add_theme_color_override("font_color", _ink(ink))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.rotation = deg_to_rad(float(absi(text.hash()) % 13 - 6) * 0.1)
@@ -138,7 +137,7 @@ func _label(text: String, size: int, ink: Color) -> Label:
 # A scrap of paper / tape as the button (menu_scrap.gd). Grey = tape (close), brass = card, else paper.
 func _button(text: String, colour: Color = Palette.BRASS, disabled := false) -> Button:
 	var cfg: Dictionary = (ScreenData.load_data("menu")["MENU"]["scrap"] as Dictionary).duplicate()
-	cfg["fontSize"] = 15
+	cfg["fontSize"] = PixelFont.size_of(_font, 1)
 	cfg["pad"] = 14
 	cfg["nudge"] = 6
 	cfg["indent"] = [0, 6]
@@ -147,6 +146,7 @@ func _button(text: String, colour: Color = Palette.BRASS, disabled := false) -> 
 	cfg["minWidth"] = 60
 	var b := MenuScrap.new()
 	b.setup(text, cfg, "tape" if colour == Palette.CONCRETE else "card", absi(text.hash()), _font, Palette.PANEL_DARK)
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	b.disabled = disabled
 	b.focus_mode = Control.FOCUS_NONE
 	return b

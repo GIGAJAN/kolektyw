@@ -13,6 +13,7 @@ const PaletteScript := preload("res://scripts/palette.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const PlacesScript := preload("res://scripts/places.gd")  # home_id
 # Generous box around the door leaf's middle, so it works whichever way the door faces.
 const BOX_SIZE := Vector3(1.3, 2.2, 1.3)
 
@@ -61,7 +62,8 @@ func use() -> void:
 		return  # ...but a joint raid keeps me on the waiting screen until my friends are done (net_raid.gd)
 	var places := get_node_or_null("/root/Places")
 	if places != null:
-		places.go(target_place)
+		# A raid place's door is the way home, whatever its scene was baked with (#826).
+		places.go(PlacesScript.home_id if run != null else target_place)
 		return
 	var tween := create_tween()
 	tween.tween_property(_fade, "modulate:a", 1.0, fade_seconds)

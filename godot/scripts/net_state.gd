@@ -16,6 +16,7 @@ class_name NetState
 extends Node
 
 const Shop := preload("res://scripts/shop_logic.gd")
+const PlacesScript := preload("res://scripts/places.gd")  # home_id
 
 signal changed   # ops or a welcome arrived: screens that show money / stash may refresh
 
@@ -49,11 +50,14 @@ func setup(net: Node) -> void:
 func bind(g: Node) -> void:
 	if gs != null and gs.on_commit == flush:
 		gs.on_commit = Callable()
+	if gs != null and gs.ask_host_take == _ask_take:
+		gs.ask_host_take = Callable()
 	if gs != null and gs.state_replaced.is_connected(_on_replaced):
 		gs.state_replaced.disconnect(_on_replaced)
 	gs = g
 	if gs != null:
 		gs.on_commit = flush
+		gs.ask_host_take = _ask_take
 		if not gs.state_replaced.is_connected(_on_replaced):
 			gs.state_replaced.connect(_on_replaced)
 
@@ -305,6 +309,38 @@ func _ops_down(ops: Array) -> void:
 	if gs != null and gs.net_guest:
 		_apply_remote(ops)
 
+# ---- taking from the stash (#905) ----
+
+# Two takes in one moment must not give two pieces: a guest only asks, and the host takes it off the shelf once.
+func _ask_take(item_id: String) -> void:
+	if _net != null and _net.online:
+		_take_up.rpc_id(1, item_id)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _take_up(item_id: String) -> void:
+	if not _net.is_host or gs == null:
+		return
+	var from := multiplayer.get_remote_sender_id()
+	if not _net.players.has(from) or not gs.can_take(item_id):
+		return
+	flush()
+	if not gs.remove_item(item_id):
+		return   # gone: the asker already has (or is about to get) the ops that emptied the shelf
+	flush()   # the shelf goes out to everybody before the piece goes to the one who asked (same ordered channel)
+	_take_down.rpc_id(from, item_id)
+	changed.emit()
+	if autosave:
+		_save_in = 3.0
+
+@rpc("authority", "call_remote", "reliable")
+func _take_down(item_id: String) -> void:
+	if gs == null or not gs.net_guest:
+		return
+	if not gs.bag_add(item_id):   # the bag filled up while I waited: back onto the shelf
+		gs.add_item(item_id, 1)
+		flush()
+	changed.emit()
+
 # ---- joining and leaving ----
 
 func _on_joined(id: int, _info: Dictionary) -> void:
@@ -341,7 +377,7 @@ func _welcome(st: Dictionary) -> void:
 	var fresh: Dictionary = st.duplicate(true)
 	# the first welcome: place and bag are the ones of my own save; a later welcome (the host started over): the ones I have now
 	var mine: Dictionary = gs.state if was_guest else _own
-	fresh["place"] = mine.get("place", "cellar")
+	fresh["place"] = mine.get("place", PlacesScript.home_id)
 	fresh["bag"] = mine.get("bag", [])
 	fresh["confiscated"] = mine.get("confiscated", {})
 	fresh["health"] = mine.get("health", {})
@@ -357,7 +393,7 @@ func _on_left() -> void:
 		gs.save_game()   # host: a guest's work is still waiting for the 3 s timer, the room is closing now
 	if gs != null and not _own.is_empty():
 		var back: Dictionary = _own
-		back["place"] = gs.state.get("place", back.get("place", "cellar"))
+		back["place"] = gs.state.get("place", back.get("place", PlacesScript.home_id))
 		back["bag"] = gs.state.get("bag", [])
 		back["confiscated"] = gs.state.get("confiscated", {})
 		back["health"] = gs.state.get("health", {})

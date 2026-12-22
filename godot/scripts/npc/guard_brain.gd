@@ -27,6 +27,10 @@
 # sight per player per look (+ the head when the chest is hidden, + up to 2 wall counts when it is blocked and he may hear you).
 # MULTIPLAYER: only the host thinks. is_authority() = single-player or multiplayer.is_server(); on a client the brain does nothing
 # and the GuardPatrol is not driven either (Depot6Guards sets that). No networking code here.
+# A guest is sensed through a stand-in (#911, group STAND_IN_GROUP, kept by net_guards.gd): the same numbers and maths as the
+# local player. He stays with the one he started on. No dog is let go at it, no eye tick (yet). Caught (#912): the host plays
+# the same scene's clock against it (guard walks up, cuff pose, "Spadaj.", peace for that guest only) and the guest's own
+# machine does the real thing (net_guards.gd): scene, bag, cuffs. Nothing of the host's is touched.
 # Test: test/guard_brain_test.gd drives tick(dt, players) by hand. Numbers: data/guard_brain.json (BRAIN), data/stealth.json.
 class_name GuardBrain
 extends Node
@@ -35,6 +39,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
 const PlayerSense := preload("res://scripts/stealth_sense.gd")
 const HudTape := preload("res://scripts/hud_tape.gd")
+const STAND_IN_GROUP := "guard_stand_in"   # a friend in a joint raid, as the host's guards sense him
 
 signal state_changed(old_state: String, new_state: String)
 signal caught(player: Node)
@@ -95,6 +100,7 @@ var smashed_on_me := Vector3.INF   # where the last bottle broke on him (set by 
 var _stagger_wait := 0.0       # seconds until a bottle can stagger him again
 var _thrown_from := Vector3.ZERO   # where the one who staggered him stood when he threw
 var _odd_seen := Vector3.INF      # where the last abandoned cart he went to look at stood
+var _cuff_is_guest := false       # the one being cuffed is a stand-in (kept: it may be gone before the scene ends)
 
 ## Gives `g` a brain (a child node named "Brain"). Call after g is in the tree.
 static func attach(g: GuardPatrol) -> GuardBrain:
@@ -130,8 +136,12 @@ func _physics_process(dt: float) -> void:
 	_players_t -= dt
 	if _players_t <= 0.0:
 		_players_t = 0.5
-		_players = get_tree().get_nodes_in_group("player")
+		_players = senseable(get_tree())
 	tick(dt, _players)
+
+## Everything he can see or hear: the local player and the friends' stand-ins.
+static func senseable(tree: SceneTree) -> Array:
+	return tree.get_nodes_in_group("player") + tree.get_nodes_in_group(STAND_IN_GROUP)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).physical_keycode == KEY_F11 and _key_frame != Engine.get_process_frames():
@@ -145,6 +155,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func tick(dt: float, players: Array) -> void:
 	var t0 := Time.get_ticks_usec()
 	age += dt
+	if not best.is_empty() and not is_instance_valid(best["player"]):   # a friend left the room between two looks
+		best = {}
+		_results.clear()
 	_sway_t += dt
 	_state_t += dt
 	alert_left = maxf(0.0, alert_left - dt)
@@ -169,7 +182,10 @@ func tick(dt: float, players: Array) -> void:
 			_act_stagger()
 		"caught":
 			if _cuff != null:
-				_cuff.advance(dt)
+				if _cuff_is_guest and not _guest_still_there():
+					_drop_cuff()
+				else:
+					_cuff.advance(dt)
 	_update_label(dt)
 	if _say_left > 0.0:
 		_say_left -= dt
@@ -195,17 +211,15 @@ func _sense(sdt: float, players: Array) -> void:
 		spot = 0.0
 		hear = 0.0
 		return
-	var top := -1.0
 	for p in players:
-		if not (p is Node3D) or not is_instance_valid(p) or peace.has((p as Object).get_instance_id()):
+		if not is_instance_valid(p) or not (p is Node3D) or peace.has((p as Object).get_instance_id()):
 			continue
-		var r := _perceive_player(p as Node3D)
-		_results.append(r)
-		var score := maxf(float(r["sight"]), float(r["hear"]))
-		if score > top:
-			top = score
-			best = r
+		if p.has_method("is_sensed") and not p.call("is_sensed"):
+			continue   # a friend gone silent: not there
+		_results.append(_perceive_player(p as Node3D))
+	best = _choose()
 	if best.is_empty():
+		_chase_seen = false
 		spot = maxf(0.0, spot - float(GameData.load_data("stealth")["SPOT"]["forget"]) * sdt)
 		hear = maxf(0.0, hear - float(GameData.load_data("stealth")["SPOT"]["forget"]) * sdt)
 		return
@@ -232,6 +246,30 @@ func _sense(sdt: float, players: Array) -> void:
 				if _chase_seen:
 					_last_seen_pos = r["pos"]
 	_feed_eye()
+
+# Which of them he attends to. In a chase only the one he chases; while he is looking into something, the one it is about,
+# unless somebody else is plainly noticed and that one is not; otherwise whoever he notices most.
+func _choose() -> Dictionary:
+	var held: Variant = _target if state == "chase" else (_about if state in ["suspicious", "check", "search"] else null)
+	var top: Dictionary = {}
+	var mine: Dictionary = {}
+	for r in _results:
+		if top.is_empty() or _score(r) > _score(top):
+			top = r
+		if held != null and is_instance_valid(held) and r["player"] == held:
+			mine = r
+	if state == "chase":
+		return mine
+	if not mine.is_empty() and (float(mine["sight"]) >= float(cfg["suspectMargin"]) or float(mine["hear"]) >= float(cfg["suspectHear"])) \
+			and (_score(mine) >= 1.0 or _score(top) < 1.0):
+		return mine
+	return top
+
+static func _score(r: Dictionary) -> float:
+	return maxf(float(r["sight"]), float(r["hear"]))
+
+static func _is_stand_in(p: Object) -> bool:
+	return p is Node and (p as Node).is_in_group(STAND_IN_GROUP)
 
 # What he notices about one player right now. Pure numbers (GuardSense) over a few rays.
 func _perceive_player(p: Node3D) -> Dictionary:
@@ -326,6 +364,11 @@ func _excluded(p: Node3D) -> Array[RID]:
 	var ex: Array[RID] = [guard.get_rid()]
 	if p is CollisionObject3D:
 		ex.append((p as CollisionObject3D).get_rid())
+	# The host's body is no wall between him and a friend (a friend's body is none for the host either).
+	if _is_stand_in(p):
+		for other in get_tree().get_nodes_in_group("player"):
+			if other is CollisionObject3D:
+				ex.append((other as CollisionObject3D).get_rid())
 	return ex
 
 static func _prop(o: Object, name_: String, default: Variant) -> Variant:
@@ -341,6 +384,8 @@ static func _num_of(o: Variant, name_: String, default: Variant) -> Variant:
 # The little tick on the player's eye HUD: the nearest guard that matters tells it where his threshold is.
 func _feed_eye() -> void:
 	for r in _results:
+		if _is_stand_in(r["player"]):
+			continue   # the tick belongs to the player at this screen
 		var eye := (r["player"] as Node).get_node_or_null("StealthEye")
 		if eye == null or not eye.has_method("set_tick"):
 			continue
@@ -495,6 +540,7 @@ func hear_point(pos: Vector3, loudness: float, source := Vector3.INF) -> bool:
 func _enter_chase(p: Node3D) -> void:
 	set_state("chase")
 	_target = p
+	_about = p
 	spot = 0.0
 	hear = 0.0
 	_chase_t = 0.0
@@ -522,7 +568,7 @@ func _act_chase(dt: float) -> void:
 	if _chase_seen and Vector2(d.x, d.z).length() <= float(cfg["catchDistance"]) and absf(d.y) < 1.5:
 		_catch(_target)
 		return
-	_seen_run = _seen_run + dt if _chase_seen else 0.0
+	_seen_run = _seen_run + dt if _chase_seen and not _is_stand_in(_target) else 0.0
 	if _seen_run >= float(cfg["releaseDogAfter"]):
 		_let_dog_go()
 	_repath_t -= dt
@@ -638,15 +684,21 @@ func _catch(p: Node3D) -> void:
 	guard.model.play("cuff")
 	caught.emit(p)
 	_cuff_player = p
+	_cuff_is_guest = _is_stand_in(p)
 	# The cuffing scene (#241) runs first; the bag is taken when it is over (see _on_cuffed).
-	_cuff = CuffScene.start(guard, p, self)
+	_cuff = CuffScene.start(guard, p, self, _cuff_is_guest)
 	_cuff.finished.connect(_on_cuffed)
+	if _cuff_is_guest:
+		# A friend's figure is no body to him: without this a runner brakes straight through the guest (#912).
+		guard.velocity = Vector3.ZERO
+		if p.has_method("caught_by"):
+			p.call("caught_by", guard)   # his machine plays it on him
 
 # The raid goes on: bag taken, cuffs on, "Spadaj." and he walks back to his beat.
 func _on_cuffed() -> void:
 	var p: Node3D = _cuff_player if is_instance_valid(_cuff_player) else null
 	var raid := _find_raid()
-	if raid != null and raid.has_method("cuffed"):
+	if raid != null and raid.has_method("cuffed") and not _cuff_is_guest:   # a guest's bag is taken on his machine
 		raid.call("cuffed", p)
 	if p != null:
 		grant_peace(get_tree(), p, float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["peaceSeconds"]))
@@ -655,6 +707,16 @@ func _on_cuffed() -> void:
 		_cuff = null
 	_cuff_player = null
 	_say_line()
+	_go_back(false)
+
+# A guest who left the room or the raid (silent) mid-scene: nobody to cuff.
+func _guest_still_there() -> bool:
+	return is_instance_valid(_cuff_player) and bool(_cuff_player.call("is_sensed"))
+
+func _drop_cuff() -> void:
+	_cuff.release()
+	_cuff = null
+	_cuff_player = null
 	_go_back(false)
 
 # ---- peace (#241) -------------------------------------------------------------------------------------------
@@ -693,25 +755,31 @@ func _tick_peace(dt: float) -> void:
 		if float(peace[id]) <= 0.0:
 			peace.erase(id)
 
-# A short bubble over his head, heard only close up, hidden by walls (moodboard, Raid HUD).
 func _say_line() -> void:
+	_say = speech_bubble(guard)
+	_say_left = float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]["seconds"])
+
+## A short bubble over his head, heard only close up, hidden by walls (moodboard, Raid HUD). Shown; the caller hides it.
+## Static: a guest's copy of a guard has no brain and says it too (net_guards.gd).
+static func speech_bubble(g: GuardPatrol) -> Label3D:
 	var c: Dictionary = (GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]
-	if _say == null:
-		_say = Label3D.new()
-		_say.name = "Says"
-		_say.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_say.font = HudTape.marker_font()
-		_say.font_size = 40
-		_say.outline_size = 14
-		_say.pixel_size = 0.003
-		_say.modulate = Palette.TEXT_PAPER
-		_say.outline_modulate = Palette.PANEL_DARK
-		_say.position = Vector3(0.0, 2.05, 0.0)
-		_say.visibility_range_end = float(c["range"])
-		guard.add_child(_say)
-	_say.text = String(c["text"])
-	_say.visible = true
-	_say_left = float(c["seconds"])
+	var say := g.get_node_or_null("Says") as Label3D
+	if say == null:
+		say = Label3D.new()
+		say.name = "Says"
+		say.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		say.font = HudTape.marker_font()
+		say.font_size = 40
+		say.outline_size = 14
+		say.pixel_size = 0.0045
+		say.modulate = Palette.TEXT_PAPER
+		say.outline_modulate = Palette.PANEL_DARK
+		say.position = Vector3(0.0, 2.05, 0.0)
+		say.visibility_range_end = float(c["range"])
+		g.add_child(say)
+	say.text = String(c["text"])
+	say.visible = true
+	return say
 
 func _find_raid() -> Node:
 	if _raid != null and is_instance_valid(_raid):

@@ -61,6 +61,7 @@ res://test/obj_sheets_test.gd | OBJ_SHEETS OK | all
 res://test/foliage_test.gd | FOLIAGE OK | all
 res://test/ps1_gallery_test.gd | PS1_GALLERY OK | all
 res://test/removed_place_test.gd | REMOVED PLACE OK | all
+res://test/home_place_test.gd --fixed-fps 60 | HOME PLACE OK | all
 res://test/bag_test.gd | BAG OK | all
 res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all
@@ -131,10 +132,14 @@ res://test/bum_figure_test.gd | BUM FIGURE OK | script
 res://test/net_test.gd | NET OK | script | lock=net
 res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
 res://test/net_loot_test.gd | NET LOOT OK | script | lock=net
+res://test/net_stash_test.gd | NET STASH OK | script | lock=net
 res://test/net_throw_test.gd --fixed-fps 60 | NET THROW OK | script | lock=net
 res://test/net_guard_test.gd --fixed-fps 60 | NET GUARD OK | all | lock=net
+res://test/net_guard_sense_test.gd --fixed-fps 60 | NET GUARD SENSE OK | all | lock=net
+res://test/net_guard_cuff_test.gd --fixed-fps 60 | NET GUARD CUFF OK | all | lock=net
 res://test/title_stairwell.gd | TITLE STAIRWELL OK | script
 res://test/pixel_font.gd | PIXEL FONT OK | script
+res://test/system_font_test.gd | NO SYSTEM FONT OK | script
 res://test/settings_cabinet.gd --fixed-fps 60 | SETTINGS CABINET OK | script
 res://test/radio_bed_test.gd --fixed-fps 60 | RADIO BED OK | script
 res://test/title_board_key.gd --fixed-fps 60 | TITLE BOARD KEY OK | script
@@ -145,10 +150,12 @@ res://test/title_sounds.gd --fixed-fps 60 | TITLE SOUNDS OK | script
 res://test/heat_signs_test.gd | HEAT_SIGNS OK | all
 res://test/depot6_wall_photo_test.gd | DEPOT6_WALL_PHOTO OK | all
 res://test/depot6_rolling_photo_test.gd | DEPOT6_ROLLING_PHOTO OK | all
+res://test/depot6_ballast_test.gd | DEPOT6 BALLAST OK | all
 res://test/depot6_old_photo_test.gd | DEPOT6_OLD_PHOTO OK | all
 res://test/depot6_hall_skin_test.gd | DEPOT6_HALL_SKIN OK | all
 res://test/depot6_room_skin_test.gd | DEPOT6_ROOM_SKIN OK | all
 res://test/depot6_gallery_photo_test.gd | DEPOT6_GALLERY_PHOTO OK | all
+res://test/depot6_metal_photo_test.gd | DEPOT6_METAL_PHOTO OK | all
 res://test/depot6_surroundings_test.gd | DEPOT6_SURROUNDINGS OK | all
 res://test/depot6_hall_lamp_lights_test.gd | DEPOT6_HALL_LAMP_LIGHTS OK | all
 res://test/retro_pass_test.gd | RETRO_PASS OK | all
