@@ -11,6 +11,9 @@
 #     ink: Color, hug: Vector2 = where the words sit in it, tail: String = typed at the right end after dots, tail_ink,
 #     lines: int = room to keep for this many lines, so a short text is not written bigger)
 # "still" does nothing, it can only be looked at. `notes` are plates with an id that belong to no control.
+# A pose may bring its own seconds, roam and sideways (else the ones of setup() count), and also (#673):
+#   lean: Vector2 = half the size of a thing bigger than the picture: the view slides over it after the pointer or the focus
+#   across: true = left / right walk the list too, for a choice between things that have no value to turn
 # enter() with another pose while you already stand in front of the thing moves the camera from one part of it to the other.
 extends Node
 
@@ -39,6 +42,9 @@ var _plates: Array = []    # everything written: {id, at, half, text ...}
 var _dir := 0
 var _drag := ""
 var _ink: Node             # world_ink.gd: the words on the painted labels
+var _lean := Vector2.ZERO  # how far the view has slid over the thing, in metres
+var _lean_to := Vector2.ZERO
+var _hand := Vector2.INF   # where the pointer was last seen; INF = the keyboard has the torch
 
 func setup(cam: Camera3D, home: Dictionary, cfg: Dictionary, labels_in: Node) -> void:
 	camera = cam
@@ -64,8 +70,11 @@ func enter(pose: Dictionary, list: Array, first := "", instant := false, notes: 
 	_ink.write(_plates)
 	_dir = 1
 	_drag = ""
+	_hand = Vector2.INF
 	_wait("")
 	focus(first)
+	_lean_to = _lean_at_focus()
+	_lean = _lean_to
 	if instant or (k >= 1.0 and turn >= 1.0):
 		_finish(1.0)
 
@@ -84,11 +93,16 @@ func is_open() -> bool:   # in front of the thing, or on the way to it
 func is_moving() -> bool:
 	return _dir != 0
 
+# What this pose says about it, or what was given to setup().
+func _opt(what: String, otherwise: Variant = null) -> Variant:
+	return _there.get(what, _cfg.get(what, otherwise))
+
 func _process(delta: float) -> void:
 	if _dir == 0:
+		_slide(delta)
 		return
 	var to := 1.0 if _dir > 0 else 0.0
-	var step := delta / float(_cfg["seconds"])
+	var step := delta / float(_opt("seconds"))
 	k = move_toward(k, to, step)
 	turn = minf(1.0, turn + step)
 	if k == to and (to == 0.0 or turn >= 1.0):
@@ -127,11 +141,39 @@ func place() -> void:
 	camera.position = (_home["pos"] as Vector3).lerp(there["pos"], e)
 	camera.rotation_degrees = (_home["rot"] as Vector3).lerp(there["rot"], e)
 	camera.fov = _fit_fov(lerpf(_home["fov"], there["fov"], e), lerpf(_home["wide"], there["wide"], e))
+	if there.has("lean"):
+		_lean = _lean.clamp(-_room(), _room())
+		camera.position += camera.basis * Vector3(_lean.x, _lean.y, 0.0) * e
 	for p: Dictionary in _plates:  # words only once we stand there: their pixels cannot grow smoothly
 		_place_words(p)
 
 func _place_words(p: Dictionary) -> void:
 	_ink.place(p["id"], _rect(p["at"], p["half"]), k >= 1.0 and turn >= 1.0)
+
+# ---- a thing bigger than the picture (pose "lean") ----
+
+func _room() -> Vector2:  # how far the view may slide to each side until the edge of the thing is in the picture
+	var s := camera.get_viewport().get_visible_rect().size
+	var far := ((_there["look"] as Vector3) - (_there["pos"] as Vector3)).length()
+	var half := tan(deg_to_rad(_fit_fov(_there["fov"], _there["wide"])) * 0.5) * far
+	return ((_there["lean"] as Vector2) - Vector2(half * s.x / maxf(1.0, s.y), half)).max(Vector2.ZERO)
+
+func _lean_at_focus() -> Vector2:  # the focused thing as near the middle as it goes
+	if not _there.has("lean") or focused == "":
+		return Vector2(0.0, _there["lean"].y) if _there.has("lean") else Vector2.ZERO  # you start reading at the top
+	var d: Vector3 = Basis.from_euler((_there["rot"] as Vector3) * PI / 180.0).inverse() * ((control(focused)["at"] as Vector3) - (_there["look"] as Vector3))
+	return Vector2(d.x, d.y)
+
+func _slide(delta: float) -> void:
+	if k < 1.0 or not _there.has("lean"):
+		return
+	var to := _lean_to.clamp(-_room(), _room())
+	if _lean.distance_to(to) < 0.0002:
+		return
+	_lean = _lean.lerp(to, 1.0 - exp(-7.0 * delta))
+	place()
+	if _hand != Vector2.INF:
+		_hover(_hand)  # the pointer lies still, the thing moved under it
 
 # New words (or ink) on a label or a note.
 func say(id: String, more: Dictionary) -> void:
@@ -205,8 +247,8 @@ func neighbour(id: String, dir: Vector2) -> String:
 		var side := absf(d.dot(dir.orthogonal()))
 		if c["id"] == id or along < 4.0 or side > along * 3.0:
 			continue
-		if along + side * float(_cfg["sideways"]) < score:
-			score = along + side * float(_cfg["sideways"])
+		if along + side * float(_opt("sideways")) < score:
+			score = along + side * float(_opt("sideways"))
 			best = c["id"]
 	return best
 
@@ -281,13 +323,11 @@ func point(event: InputEventMouse, p: Vector2) -> void:
 		if b.button_index == MOUSE_BUTTON_LEFT:
 			_drag = ""
 		return
-	if _drag == "":
-		var id := pick_at(p)
-		if id != focused:
-			focus(id)
-	# The beam follows the hand, pulled a little towards the thing it is on
-	var ray := camera.project_position(p, camera.global_position.distance_to(_there["look"]))
-	goal = ray if focused == "" else ray.lerp(_aim_at(focused), float(_cfg["magnet"]) if _drag == "" else 0.0)
+	_hand = p
+	if _there.has("lean"):  # the head follows the hand; it is at the end of its way a bit before the edge of the picture
+		var n := (p / camera.get_viewport().get_visible_rect().size * 2.0 - Vector2.ONE) * 1.3
+		_lean_to = n.clampf(-1.0, 1.0) * Vector2(1.0, -1.0) * _room()
+	_hover(p)
 	if focused == "":
 		return
 	if b != null and b.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -302,23 +342,33 @@ func point(event: InputEventMouse, p: Vector2) -> void:
 		var c := control(_drag)
 		set_value(_drag, lerpf(float(c["min"]), float(c["max"]), _on_track(c, p).x))
 
+func _hover(p: Vector2) -> void:
+	if _drag == "":
+		var id := pick_at(p)
+		if id != focused:
+			focus(id)
+	# The beam follows the hand, pulled a little towards the thing it is on
+	var ray := camera.project_position(p, camera.global_position.distance_to(_there["look"]))
+	goal = ray if focused == "" else ray.lerp(_aim_at(focused), float(_cfg["magnet"]) if _drag == "" else 0.0)
+
 # Up / down: the next control of the list; left / right: its value; Enter: flip or press. True = the key was for us.
 func key(event: InputEvent) -> bool:
 	if waiting != "":
 		return _catch(event)
 	var ours := true
 	var ready := k >= 1.0 and not is_moving()
-	if _cfg.get("roam", false):
+	if _opt("roam", false):
 		for a: Array in [["ui_up", Vector2.UP], ["ui_down", Vector2.DOWN], ["ui_left", Vector2.LEFT], ["ui_right", Vector2.RIGHT]]:
 			if event.is_action_pressed(a[0], true):
 				if ready:
-					focus(neighbour(focused, a[1]))
+					_walk_to(neighbour(focused, a[1]))
 				return true
-	if event.is_action_pressed("ui_up", true) or event.is_action_pressed("ui_down", true):
+	var across: bool = _opt("across", false)
+	var back := event.is_action_pressed("ui_up", true) or (across and event.is_action_pressed("ui_left", true))
+	if back or event.is_action_pressed("ui_down", true) or (across and event.is_action_pressed("ui_right", true)):
 		if ready:
 			var ids := controls.map(func(c: Dictionary) -> String: return c["id"])
-			var step := -1 if event.is_action_pressed("ui_up", true) else 1
-			focus(ids[posmod(ids.find(focused) + step, ids.size())] if focused != "" else ids[0])
+			_walk_to(ids[posmod(ids.find(focused) + (-1 if back else 1), ids.size())] if focused != "" else ids[0])
 	elif event.is_action_pressed("ui_left", true) or event.is_action_pressed("ui_right", true):
 		if ready and focused != "":
 			nudge(focused, -1 if event.is_action_pressed("ui_left", true) else 1)
@@ -328,3 +378,8 @@ func key(event: InputEvent) -> bool:
 	else:
 		ours = false
 	return ours
+
+func _walk_to(id: String) -> void:  # by the keyboard
+	_hand = Vector2.INF
+	focus(id)
+	_lean_to = _lean_at_focus()

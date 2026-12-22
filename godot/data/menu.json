@@ -17,18 +17,20 @@
       "resume": "Wznów",
       "toMenu": "Menu główne",
       "back": "Wróć",
-      "confirmYes": "Tak, zacznij od nowa"
+      "confirmYes": "Tak, zacznij od nowa",
+      "hangBack": "Nie, odwieś klucz"
     },
     "texts": {
       "pause": "PAUZA",
       "settings": "USTAWIENIA",
-      "credits": "AUTORZY",
       "keys": "KLAWISZOLOGIA",
       "reset": "Przywróć domyślne",
       "keyWait": "Naciśnij nowy klawisz. Esc: zostaje stary.",
       "keyTaken": "Ten klawisz miało „%s”: zamieniono miejscami.",
       "keyReset": "Klawisze wróciły do domyślnych.",
       "confirmNew": "Na pewno? Zapis zostanie usunięty.",
+      "confirmYesSays": "Stary zapis przepada na zawsze.",
+      "hangBackSays": "Nic się nie zmienia, zapis zostaje.",
       "guestNoNew": "Jesteś gościem w cudzej piwnicy. Nowa gra dopiero po wyjściu z pokoju.",
       "noSave": "Nie ma jeszcze zapisu"
     },
@@ -46,6 +48,14 @@
       "cabinet": {"pos": [1.0, 1.396, -1.746], "look": [1.0, 1.44, -2.94], "fov": 40.0, "wide": 1.25, "seconds": 0.55, "pickRadius": 0.05, "magnet": 0.45, "sway": 0.003, "torchOffset": [0.16, -0.2, 0.0], "torchAngle": 14.0, "torchEnergy": 2.4, "evenAt": 1.2, "ambient": 0.18,
         "comfort": {"pos": [1.0, 0.77, -1.99], "look": [1.0, 0.82, -2.95], "torchEnergy": 1.8, "evenAt": 1.0},
         "keys": {"pos": [0.27, 1.45, -2.556], "yaw": -88.0, "look": [1.25, 1.45, -2.59], "torchOffset": [-0.2, 0.16, 0.0], "torchAngle": 14.0, "torchEnergy": 1.2, "evenAt": 1.0, "ambient": 0.3}},
+      "board": {"away": 0.67, "fov": 40.0, "wide": 1.4, "seconds": 0.75, "torchOffset": [0.3, 0.16, 0.0], "torchAngle": 19.0, "torchEnergy": 1.1, "evenAt": 0.8, "ambient": 0.34},
+      "newGame": {"pos": [1.95, 0.975, -1.02], "fov": 62.0, "wide": 1.45, "seconds": 0.8, "torchOffset": [-0.2, 0.15, 0.0], "torchAngle": 17.0, "torchEnergy": 4.0, "evenAt": 1.5, "ambient": 0.05, "handEnergy": 0.6,
+        "tag": {"at": [0.113, 0.055, 0.23], "turn": [0, 180, 1.5], "size": 1.35},
+        "key": {"at": [0.05, 0.06, 0.36], "turn": [0, -14, 8], "size": 1.35},
+        "keyDoor": {"at": [0.037, -0.004, 0.42], "turn": [0, 20, -52], "size": 1.35},
+        "keyHook": {"at": [0.0, 0.1, 0.42], "turn": [0, -20, 4], "size": 1.35},
+        "words": {"hangBack": {"at": [1.65, 1.452, -2.46], "half": [0.265, 0.08]}, "confirmYes": {"at": [1.665, 0.89, -2.42], "half": [0.24, 0.085]}},
+        "open": {"reach": 0.4, "turn": 0.7, "end": 1.55, "swing": 10.0}},
       "dim": 0.3,
       "hotspots": {
         "credits": [-1.17, 1.5, -1.42],

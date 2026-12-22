@@ -1,9 +1,10 @@
-# Title screen, pause menu, settings and credits (our own, PS1 mood; look rules: docs/MOODBOARD.md "Menus").
+# Title screen, pause menu and settings (our own, PS1 mood; look rules: docs/MOODBOARD.md "Menus").
 # Autoload "Menu". Built in code from Palette colours and data/menu.json. On purpose it looks hand-made and ragged:
 # pinned-up scraps (menu_scrap.gd), torn sheets (menu_sheet.gd), a stencilled title (all drawn by menu_art.gd).
 # Text stays sharp (layer 50 is above the retro pass, which only pixelates the 3D picture behind).
 # The title screen itself is a place, not a list: a night stairwell whose things are the options (title_stairwell.gd, #655);
-# the settings are inside its fuse cabinet (#671, #672), the sheets below (credits, friends) open over it. Esc during play opens the pause menu, on top of the live place, with the game paused.
+# the settings are inside its fuse cabinet (#671, #672), the credits on its notice board, "new game?" is asked with the cellar key
+# (#673); only the friends screen is still a sheet over it. Esc during play opens the pause menu, on top of the live place, with the game paused.
 extends CanvasLayer
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -146,7 +147,7 @@ func _show_root(title: bool) -> void:
 
 func _make_stair() -> void:
 	_stair = TitleStairwell.new()
-	_stair.setup(_cfg["stairwell"], (_cfg["buttons"] as Dictionary).duplicate(), _title_off())
+	_stair.setup(_cfg["stairwell"], (_cfg["buttons"] as Dictionary).duplicate(), _title_off(), GameData.load_data("credits")["CREDITS"])
 	_stair.picked.connect(_on_thing)
 	_root.add_child(_stair)
 
@@ -257,7 +258,7 @@ func _gap(h: float) -> void:
 func _home() -> void:
 	_clear()
 	if _mode == "title":
-		_stair.close_cabinet()
+		_stair.walk_back()
 		_stair.set_off(_title_off())
 		_stair.set_active(true)
 		return
@@ -293,7 +294,8 @@ func _on_thing(id: String) -> void:
 		"settings": _settings_screen()
 		"comfort": _comfort_screen()
 		"keys": _keys_screen()
-		"back": _back()
+		"back", "hangBack": _back()
+		"confirmYes": _start_new()
 		"credits": _credits_screen()
 		"quit": get_tree().quit()
 
@@ -347,14 +349,12 @@ func _on_new() -> void:
 	else:
 		_start_new()
 
+# The save would be wiped: the key comes off its hook and asks (#673). "hangBack" and "confirmYes" come back to _on_thing.
 func _confirm_new() -> void:
 	_clear()
-	_gap(60)
-	_note(String(_cfg["texts"]["confirmNew"]), 22, "paper", -1.4, 8, 41)
-	_gap(14)
-	var yes := _button(_cfg["buttons"]["confirmYes"], _start_new, true)
-	_button(_cfg["buttons"]["back"], _home, false)
-	yes.grab_focus()
+	_in_sub = true
+	var t: Dictionary = _cfg["texts"]
+	_stair.open_key(t["confirmNew"], _cfg["buttons"]["confirmYes"], _cfg["buttons"]["hangBack"], {"confirmYes": t["confirmYesSays"], "hangBack": t["hangBackSays"]})
 
 func _start_new() -> void:
 	var gs := get_node("/root/GameState")
@@ -410,39 +410,11 @@ func _sheet(rnd_seed: int) -> Control:
 	_add(sh)
 	return sh
 
+# The papers on the stairwell's notice board (#673).
 func _credits_screen() -> void:
 	_clear()
 	_in_sub = true
-	_gap(4)
-	_note(String(_cfg["texts"]["credits"]), 28, "tape", 1.6, 18, 61)
-	var sheet := _sheet(95)
-	var panel := VBoxContainer.new()
-	panel.add_theme_constant_override("separation", 2)
-	sheet.add_child(panel)
-	for e in (GameData.load_data("credits")["CREDITS"] as Array):
-		if e.has("big"):
-			_text_in(panel, e["big"], 24, Palette.PANEL_DARK, _font)
-		elif e.has("head"):
-			_text_in(panel, e["head"], 17, Palette.RUST, _font)
-		elif e.has("line"):
-			_text_in(panel, e["line"], 14, Palette.PANEL_DARK, _font)
-		elif e.has("small"):
-			_text_in(panel, e["small"], 11, Palette.PANEL_DARK, _type_font)
-		else:
-			var g := Control.new()
-			g.custom_minimum_size = Vector2(0, 2)
-			panel.add_child(g)
-	_button(_cfg["buttons"]["back"], _home, true).grab_focus()
-
-func _text_in(parent: Control, text: String, size: int, col: Color, font: Font) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_override("font", font)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", col)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(500, 0)
-	parent.add_child(l)
+	_stair.open_board(_cfg["buttons"]["back"])
 
 # ---- widgets ----
 
