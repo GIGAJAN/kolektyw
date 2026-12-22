@@ -87,6 +87,8 @@ func net_take() -> bool:
 	# Too heavy for the bag and the cart is at hand: onto the cart, as with things off the floor (#850).
 	var cart := ScrapCart.reachable(self)
 	var on_cart: bool = cart != null and not gs.bag_fits(item_id) and cart.add_item(item_id)
+	if on_cart:
+		cart.tell_loaded(item_id)
 	if on_cart or gs.bag_add(item_id):  # no room in either: refused, the cable stays
 		gs.mark_picked(place_id, spot_id)
 		queue_free()
