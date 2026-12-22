@@ -65,8 +65,8 @@ func _floor_under(pos: Vector3) -> float:
 	if _meshes.is_empty():
 		_meshes = get_parent().find_children("*", "MeshInstance3D", true, false)
 	for m: MeshInstance3D in _meshes:
-		if m.mesh == null or is_ancestor_of(m) or String(m.name).begins_with("MoonPatch") or String(m.get_path()).contains("/Nav/"):
-			continue  # moonlight patches and the guards' debug mesh are not floors
+		if m.mesh == null or is_ancestor_of(m) or String(m.get_path()).contains("/Nav/"):
+			continue  # the guards' debug mesh is not a floor
 		var xf := m.global_transform
 		var box := xf * m.mesh.get_aabb()
 		if from.x < box.position.x or from.x > box.end.x or from.z < box.position.z or from.z > box.end.z \
