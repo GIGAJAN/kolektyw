@@ -15,6 +15,6 @@
   {"piece": "torn_0", "layer": "solid", "at": 8822, "vertices": 4, "corners": 6},
   {"piece": "torn_1", "layer": "solid", "at": 8902, "vertices": 4, "corners": 6},
   {"piece": "torn_2", "layer": "solid", "at": 8982, "vertices": 4, "corners": 6},
-  {"piece": "wallroom_0", "layer": "solid", "at": 9062, "vertices": 72, "corners": 108},
-  {"piece": "wallroom_1", "layer": "solid", "at": 10502, "vertices": 12, "corners": 18}
+  {"piece": "wallroom_0", "layer": "solid", "at": 9062, "vertices": 48, "corners": 72},
+  {"piece": "wallroom_1", "layer": "solid", "at": 10022, "vertices": 4, "corners": 6}
 ]}

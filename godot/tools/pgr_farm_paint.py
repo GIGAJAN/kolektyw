@@ -95,7 +95,7 @@ def lime(x0, w, h, ppm, seed, windows, stalls=(), wet=(), gates=(), rough=0.0):
     for x0g, x1g, hg in gates:                                                                            # hands, cart hubs and shoulders wore the jambs
         d = np.minimum(np.abs(X - x0g), np.abs(X - x1g))
         rgb = mix(rgb, "CINDER", hard(ss(0.30, 0.0, d) * ss(hg, hg - 0.5, Y) * (0.5 + 0.7 * mid), 0.45) * 0.5)
-    p.rgb = rgb
+    p.rgb = rgb * 1.14
     return p.done()
 
 
@@ -197,7 +197,7 @@ def shed_floor(x0, w, z0, z1, ppm, seed, shed, rows, wet, dark, wild=None):
         dx, dz = np.maximum(np.maximum(q0 - X, X - q1), 0), np.maximum(np.maximum(q2 - Z, Z - q3), 0)
         shade = np.maximum(shade, ss(0.22, 0.0, np.hypot(dx, dz)))
     rgb = rgb * (1 - 0.55 * shade)[..., None]
-    p.rgb = rgb * 1.06
+    p.rgb = rgb * 1.34
     return p.done()
 
 
@@ -259,9 +259,9 @@ def plastered(x0, w, h, ppm, seed, inside, windows, gates=(), gable=None, words=
         q = ss(hw + 0.12, hw - 0.1, np.abs(X - x)) * ss(0.35, 0.75, run) * ss(1.1 * (0.3 + stain), 0.0, y0 - Y) * (Y < y0)
         rgb = mix(rgb, "TAR", hard(q, 0.38) * 0.6)
     for x in wet:
-        q = ss(0.8, 0.1, np.abs(X - x) + 0.6 * (run - 0.5)) * (0.5 + 0.6 * run)
+        q = ss(0.75, 0.0, np.abs(X - x + 0.5 * (p.n(0.6, 1.6, seed=16) - 0.5)) + 1.1 * (run - 0.5)) * (0.35 + 0.9 * run) * ss(0.0, 3.0, Y + 1.5 * (mid - 0.3))
         rgb = mix(rgb, "FLOOR_DARK", hard(q, 0.45) * 0.6)
-        rgb = mix(rgb, ramp(p.fine, ["GRASS_DARK", "MOSS"]), hard(q * (0.5 + small), 0.60) * 0.55)
+        rgb = mix(rgb, ramp(p.fine, ["GRASS_DARK", "MOSS"]), hard(q * (0.3 + small), 0.68) * 0.45)
     foot = ss(0.75 + 0.9 * (stain - 0.4), 0.1, Y)
     rgb = rgb * (1 - 0.38 * foot)[..., None]
     if inside:

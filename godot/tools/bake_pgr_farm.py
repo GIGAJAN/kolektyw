@@ -46,6 +46,7 @@ FW, FP = (SHED["len"] - 2 * t) / 4, 45.0
 FLOOR = {"w": FW, "u": round(FW * FP) / 512, "v": round((SHED["deep"] - 2 * t) * FP) / 512}
 SFW, SFH, SFP = SH["len"] - 2 * SH["thick"], (SH["deep"] - 2 * SH["thick"]) / 2, 54.0
 SHOPFLOOR = {"h": SFH, "u": round(SFW * SFP) / 512, "v": round(SFH * SFP) / 512}
+LIFT = {"junk": 1.35, "timber": 1.38, "roofs": 1.22, "ruin": 1.30, "stalls": 1.22}          # what is only ever seen in torch light is painted lighter
 SETS = {"roofs": sets.roofs, "timber": sets.timber, "stalls": sets.stalls, "ruin": sets.ruin, "shop_set": sets.shop, "inner": sets.inner, "junk": sets.junk}
 
 
@@ -166,7 +167,7 @@ def job(j):
         base._now = "yard" if name != "ruin" else "roof"
         s = kit.Set(CFG["cowshed_a"]["seed"] + len(name))
         SETS[name](s, CFG)
-        img, meshes, high = kit.bake(s, [], "-", 512, 1.10, place=False)
+        img, meshes, high = kit.bake(s, [], "-", 512, LIFT.get(name, 1.10), place=False)
         assert img.shape[0] <= 512, "%s does not fit its picture (%d)" % (name, high)
         stem = "farm_" + name
         save_png(img, os.path.join(MATS, stem + ".png"))
@@ -245,7 +246,7 @@ def build():
         if name == "workshop":
             shells.workshop(out, P, c, {k: SHOP[k, 0] for k in "SNEW"}, {k: SHOP[k, 1] for k in "SNEW"}, SHOPFLOOR)
         else:
-            shells.cowshed(out, P, c, SHED, name[-1], OUT[name], IN[name], dict(FLOOR, stem="farm_floor" if name[-1] == "a" else "farm_floorb"))
+            shells.cowshed(out, P, c, SHED, name[-1], OUT[name], IN[name], dict(FLOOR, stem="farm_floor" if name[-1] == "a" else "farm_floorb"), IN["cowshed_b"])
             if c["weeds"]:
                 shells.weeds(out, c, SHED, 0.5)
         blob, info, tris = b"", [], 0

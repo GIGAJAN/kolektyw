@@ -10,6 +10,7 @@ from pgr_shapes import CUT, GREEN, aged
 
 RAW = dict(damp=0)                       # hangs in the air: no dirt climbing from its own origin
 STEEL = ("LEAD_GREY", "CINDER")
+kit.RUSTS = "GUARD_BOOTS SOOT RUST RUST RUST_BRIGHT"       # brown old rust: in the dark the kit's redder one reads as fresh paint
 
 
 # ================================================================ paint
@@ -18,12 +19,12 @@ def under(c, tint=0.0, **_):
     """A wave-cement sheet from below: grey, tide marks of old leaks, dust and cobweb in the troughs, black at the laps."""
     wave = 0.188
     crest = 0.5 - 0.5 * np.cos(2 * np.pi * c.P[..., 0] / wave)
-    t = 0.42 + tint + 0.26 * crest + 0.42 * (c.n(0.5, 41, 3, True) - 0.5) + 0.12 * (c.fine - 0.5)
+    t = 0.52 + tint + 0.28 * crest + 0.42 * (c.n(0.5, 41, 3, True) - 0.5) + 0.12 * (c.fine - 0.5)
     rgb = ramp(t, "COAL SOOT CINDER ETERNIT_DARK ETERNIT ETERNIT_LIGHT".split())
     leak = c.n((0.25, 0.4, 0.4), 42, 3, True)
     rgb = mix(rgb, "FELT_BLACK", (leak > 0.62) * 0.45)
     rgb = mix(rgb, "WHITEWASH_DARK", np.exp(-((leak - 0.62) / 0.018) ** 2) * 0.55)
-    rgb = mix(rgb, "COAL", (ss(0.10, 0.0, c.v) + ss(0.12, 0.0, c.h - c.v)) * 0.5)
+    rgb = mix(rgb, "COAL", (ss(0.10, 0.0, c.v) + ss(0.12, 0.0, c.h - c.v)) * 0.4)
     if c.seed % 2:
         u0 = c.w * (0.2 + 0.6 * ((c.seed // 7) % 10) / 10)
         rgb = mix(rgb, "COAL", c.strokes([[(u0 + 0.05 * np.sin(i * 2.3 + c.seed), c.h * i / 8) for i in range(9)]], 0.010) * 0.9)
@@ -149,7 +150,7 @@ kit.MATS.update(under=under, under_cut=sample._see_through(under_cut), shard=sam
 
 
 # Pieces that hang, or lie below their own origin: for the kit y < 0 is under the floor and pitch dark, so their corners are looked at from high up.
-AIR = "top topbad low lowbad ridge beam stump gable glass tin hole rail chain pin switch pit slider win hoistrail hoist keys note ceiling edge torn".split()
+AIR = "top topbad low lowbad ridge beam stump gable glass tin hole rail chain pin switch pit slider win hoistrail hoist keys note ceiling edge torn wheel".split()
 _floor_shade = kit.Ctx._shade
 
 
@@ -416,7 +417,7 @@ def ruin(S, _):
                 q = np.exp(-((x / (w * 0.30)) ** 2 + (z / (d * 0.30)) ** 2))
                 row.append((x + r.normal(0, 0.05), (h * q * r.uniform(0.75, 1.15) + r.uniform(0, 0.10)) if rim else -0.03, z + r.normal(0, 0.05)))
             g.append(row)
-        S.grid(g, "debris", dens=0.92, damp=0, dust=0.5)
+        S.grid(g, "debris", dens=1.15, damp=0, dust=0.5)
     for i in range(3):                                                         # a lump of wall that fell in one piece
         piece(S, "lump_%d" % i)
         s = A(0.52, 0.30, 0.38) * (1.0, 0.72, 1.25)[i]
@@ -430,13 +431,10 @@ def ruin(S, _):
     for i in range(3):                                                         # and its torn side, 1 m high
         piece(S, "torn_%d" % i)
         S.quad((0, 1, 0), (0, 1, -0.38), (0, 0, -0.38), (0, 0, 0), "core", dens=0.85, damp=0)
-    # ---- the feed room's half-brick walls: 4.24 m along x (north, with the door hole) and 4.3 m along z (east)
+    # ---- the feed room's half-brick walls: 4.24 m along x (north, with the door hole) and 4.3 m along z (east): top edge and door frame, the faces are a picture of a real wall (pgr_farm_shells.py)
     for name, w, hole in (("wallroom_0", 4.24, (2.37, 3.40)), ("wallroom_1", 4.34, None)):
         piece(S, name)
         h, t = 2.95, 0.12
-        for a, b, lo in ([(0, w, 0)] if hole is None else [(0, hole[0], 0), (hole[0], hole[1], 2.05), (hole[1], w, 0)]):
-            S.quad((a, h, 0), (b, h, 0), (b, lo, 0), (a, lo, 0), "lime", hard="t", dens=0.62)
-            S.quad((b, h, -t), (a, h, -t), (a, lo, -t), (b, lo, -t), "lime", hard="t", dens=0.62)
         S.quad((0, h, -t), (w, h, -t), (w, h, 0), (0, h, 0), "core", dens=0.45, damp=0)
         if hole:
             S.quad((hole[0], 2.05, 0), (hole[0], 2.05, -t), (hole[0], 0, -t), (hole[0], 0, 0), "reveal", dens=0.6, damp=0)
@@ -530,7 +528,7 @@ def inner(S, cfg):
         rgb = mix(rgb, "SOOT", (plank < 0.012) * 0.6)
         big, run = c.n((0.9, 3.0, 0.9), 114, 2), c.n((0.16, 2.2, 0.16), 111, 3)
         long = 0.25 + 1.6 * np.clip(big - 0.35, 0, 1) * (0.4 + run)
-        rgb = mix(rgb, "NEAR_BLACK", ((-y < long) & (run + 0.5 * (big - 0.5) + 0.12 * (c.fine - 0.5) > 0.50)) * 0.72)
+        rgb = mix(rgb, "NEAR_BLACK", ((-y < long) & (run + 0.5 * (big - 0.5) + 0.12 * (c.fine - 0.5) > 0.57)) * 0.66)
         rgb = mix(rgb, "TAR", ss(0.55, 0.75, c.n(0.4, 115, 3)) * 0.55)
         rgb = mix(rgb, "RUST", ss(0.66, 0.76, c.n((0.05, 0.9, 0.05), 112, 2)) * ss(-0.9, 0, y) * 0.4)
         rgb = mix(rgb, "COAL", (y < -dp + 0.22 + 0.10 * (c.n(0.5, 113) - 0.5)) * 0.75)
@@ -620,10 +618,10 @@ def junk(S, cfg):
         piece(S, "rack_%d" % i)
         for x in (-0.88, 0.88):
             for z in (-0.20, 0.20):
-                S.box((x, 1.0, z), (0.045, 2.0, 0.045), "metal", rot=(0, 0, 0.8 * (1 if i else -1)), paint=STEEL, amount=0.62, skip="-y", dens=0.5)
+                S.box((x, 1.0, z), (0.045, 2.0, 0.045), "metal", rot=(0, 0, 0.8 * (1 if i else -1)), paint=STEEL, amount=0.40, skip="-y", dens=0.5)
         ys = (0.14, 0.68, 1.22, 1.78)
         for q, y in enumerate(ys):
-            S.box((0, y, 0), (1.78, 0.03, 0.44), "metal", rot=(0, 0, r.normal(0, 0.9) + (4.0 if (i, q) == (1, 2) else 0)), j=0.006, paint=STEEL, amount=0.62, dens=0.45)
+            S.box((0, y, 0), (1.78, 0.03, 0.44), "metal", rot=(0, 0, r.normal(0, 0.9) + (4.0 if (i, q) == (1, 2) else 0)), j=0.006, paint=STEEL, amount=0.42, dens=0.45)
         def on(y):
             return y + 0.02
         if i == 0:

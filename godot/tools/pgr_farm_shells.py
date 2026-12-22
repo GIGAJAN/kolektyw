@@ -315,7 +315,7 @@ def runs(cfg, key):
     return out + [[a, b]]
 
 
-def cowshed(out, P, cfg, shed, name, skin_out, skin_in, floor):
+def cowshed(out, P, cfg, shed, name, skin_out, skin_in, floor, skin_room):
     L, D, t, FL = shed["len"], shed["deep"], shed["thick"], 0.15
     r, bend = out.r, sagging(cfg, shed)
     W, H, SY = shed["window"]
@@ -459,6 +459,19 @@ def cowshed(out, P, cfg, shed, name, skin_out, skin_in, floor):
         P.put(out, "wallroom_0", (rx1, FL, zn - 0.12), (0, 180, 0), (k, 1, 1))
         d0, d1 = rx1 - 3.40 * k, rx1 - 2.37 * k
         P.put(out, "wallroom_1", (rx1, FL, -t + 0.02), (0, 90, 0))
+        def lined(p, q, v0, holes=()):
+            """A face from p to q (x, z; left to right as you look at it), shown with 4 m of the other shed's inner wall from v0 on."""
+            p, q = np.array(p), np.array(q)
+            n = np.linalg.norm(q - p)
+            m, uv = skin_room.uv("N", v0 + n / 2)
+            cut = [(0, n, 0.0)] if not holes else [(0, holes[0], 0.0), (holes[0], holes[1], 2.05), (holes[1], n, 0.0)]
+            for a, b, lo in cut:
+                c, d = p + (q - p) * a / n, p + (q - p) * b / n
+                out.quad(m, (c[0], FL + 2.95, c[1]), (d[0], FL + 2.95, d[1]), (d[0], FL + lo, d[1]), (c[0], FL + lo, c[1]), [uv(v0 + a, 2.95), uv(v0 + b, 2.95), uv(v0 + b, lo), uv(v0 + a, lo)])
+        lined((rx1, zn - 0.12), (rx0, zn - 0.12), 1.0, (rx1 - d1, rx1 - d0))
+        lined((rx0, zn), (rx1 - 0.12, zn), -11.0, (d0 - rx0, d1 - rx0))
+        lined((rx1, -t), (rx1, zn - 0.12), 10.2)
+        lined((rx1 - 0.12, zn), (rx1 - 0.12, -t), -21.9)
         out.box("RoomNorth", rx0, d0, 0, 3.1, zn - 0.12, zn)
         out.box("RoomNorth", d1, rx1, 0, 3.1, zn - 0.12, zn)
         out.box("RoomOverDoor", d0, d1, FL + 2.05, 3.1, zn - 0.12, zn)
