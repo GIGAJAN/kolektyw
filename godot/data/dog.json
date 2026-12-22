@@ -25,8 +25,8 @@
     "_sausageRange": "metres from where a sausage lands within which the nearest dog goes for it",
     "sausageSpeed": 3.4,
     "_sausageSpeed": "m/s it runs to the sausage (off the lead for this)",
-    "returnSpeed": 3.5,
-    "_returnSpeed": "m/s it trots back to its guard (quicker than a running guard, so it gets there)",
+    "returnSpeed": 6.0,
+    "_returnSpeed": "m/s it trots back to its guard (quicker than a running guard, 5.4 at most, so it gets there; slower than its own flat-out 6.6)",
     "bite": {
       "_comment": "THE BITE (#770): the loose dog that reaches you (loose.stopDistance) bites a leg, holds on and slows you, and bites again while you stay within reach (1.7 m).",
       "legHp": 10,

@@ -68,6 +68,7 @@ func _run() -> void:
 	await _build_world()
 	_case_model_and_voice()
 	await _case_heel()
+	await _case_gait()
 	await _case_smell_through_wall()
 	await _case_smell_by_posture()
 	await _case_body()
@@ -274,6 +275,40 @@ func _case_heel() -> void:
 	r.dog._draw_leash()
 	_check(r.dog._leash.visible, "(1) the lead should be drawn")
 	await _free(r)
+
+# ---- 1b. dragged by a running guard the legs keep up with the ground (no sliding) ------------------------------------
+
+func _case_gait() -> void:
+	for want in [1.4, 4.6, 5.4]:
+		var r := await _rig([[0.0, -60.0, 1000.0]])
+		r.guard.walk_speed = minf(want, 1.4)
+		r.guard.run_speed = want
+		r.guard.go_to(Vector3(0, 0, 60), want > 2.0)
+		var real := 0.0
+		var fed := 0.0
+		var legs := 0.0   # the ground speed the step cycle stands for: speed_scale x the speed that gait is drawn for
+		var n := 0
+		var guard_from := Vector3.ZERO
+		for i in 300:   # 5 s; the first 2 s are the start
+			var before := r.dog.global_position
+			_step(r, [])
+			if i == 120:
+				guard_from = r.guard.global_position
+			if i >= 120:
+				real += _flat(r.dog.global_position, before) / _dt
+				fed += r.dog.speed_now
+				var ref := float(r.dog.cfg["catchUpSpeed" if r.dog.model.mode == "run" else "walkSpeed"])
+				legs += r.dog.model.speed_scale * ref
+				n += 1
+		var guard_speed := _flat(r.guard.global_position, guard_from) / (n * _dt)
+		real /= n
+		fed /= n
+		legs /= n
+		print("gait: guard %.2f m/s, dog real %.2f, fed %.2f, legs %.2f (%s)" % [guard_speed, real, fed, legs, r.dog.model.mode])
+		_check(absf(guard_speed - want) < 0.2, "(1b) the guard walked at %.2f m/s, not %.1f" % [guard_speed, want])
+		_check(absf(fed - real) < 0.1 * real, "(1b) at %.1f m/s the dog moves %.2f but its animation is fed %.2f" % [want, real, fed])
+		_check(absf(legs - real) < 0.1 * real, "(1b) at %.1f m/s the dog moves %.2f but its legs step for %.2f" % [want, real, legs])
+		await _free(r)
 
 # ---- 2. the nose does not care about walls ------------------------------------------------------------------------------
 
