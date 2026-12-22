@@ -34,6 +34,7 @@ func _run() -> void:
 	_seen.erase("\n")
 	_sheet("body", PixelFont.body(), 1)
 	_sheet("heading", PixelFont.heading(), 2)
+	_line_endings()
 	_twins()
 	await _caption()
 	if not _failed:
@@ -79,6 +80,13 @@ func _cell(img: Image, ch: String, s: int) -> Image:
 
 func _inked(img: Image, ch: String, s: int) -> bool:
 	return _cell(img, ch, s).get_used_rect().has_area()
+
+# The glyph source must read the same from a Windows (CRLF) checkout as from a Linux one (#711).
+func _line_endings() -> void:
+	var lf: String = Art.Glyphs.ART.replace("\r", "")
+	var want := Art.parse(lf)
+	if want.is_empty() or Art.parse(lf.replace("\n", "\r\n")) != want:
+		_fail("a CRLF copy of the glyph source gives other glyphs than the LF one")
 
 # A Polish letter must not look like its plain one, nor ź like ż.
 func _twins() -> void:

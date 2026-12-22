@@ -4,3 +4,6 @@
 
 # The index test byte-compares this file against the generator, which writes LF.
 godot/data/depot6/INDEX.md text eol=lf
+
+# Scripts keep LF on every computer: CRLF gets into multi-line strings (#711, broke the pixel font).
+*.gd text eol=lf
