@@ -63,7 +63,7 @@
     "bandEvery": 1.6,
     "post": 0.3,
     "routes": [
-      {"id": "heat", "zone": "strip", "axis": "x", "a": -3.0, "b": -24.0, "c": 81.9, "lanes": [-0.45, 0.0, 0.45], "r": 0.2, "top": 5.0, "pal": "WOOL", "band": "WOOL_DARK", "posts": [-9.0, -14.0, -19.0], "halfW": 1.1},
+      {"id": "heat", "zone": "strip", "axis": "x", "a": -3.0, "b": -24.0, "c": 81.9, "lanes": [-0.45, 0.48, 0.93], "r": 0.2, "top": 4.73, "pal": "WOOL", "band": "WOOL_DARK", "posts": [-9.0, -14.0, -19.0], "halfW": 1.1},
       {"id": "kantor", "zone": "strip", "axis": "z", "a": 85.0, "b": 88.5, "c": 1.5, "lanes": [-0.3, 0.3], "r": 0.2, "top": 3.8, "pal": "WOOL", "band": "WOOL_DARK", "posts": [], "halfW": 0.9},
       {"id": "air", "zone": "foundry", "axis": "z", "a": 112.0, "b": 100.2, "c": -52.0, "lanes": [0.0, -0.5], "r": 0.2, "top": 5.5, "pal": "PAINT_GREEN_FADED", "band": "STEEL_DARK", "posts": [], "halfW": 0.0},
       {"id": "airStub", "zone": "foundry", "axis": "x", "a": -48.0, "b": -46.0, "c": 116.6, "lanes": [0.0], "r": 0.15, "top": 3.3, "pal": "PAINT_GREEN_FADED", "band": "STEEL_DARK", "posts": [], "halfW": 0.0}
