@@ -100,6 +100,7 @@ func _ready() -> void:
 		global_position = route[_idx].pos + Vector3(0.0, 0.05, 0.0)   # moved onto the mesh by _nav_sync()
 		reset_physics_interpolation()
 		_go_to_waypoint()
+		NavReady.wait(self)
 		_nav_sync()
 
 # --- API for the brain ---------------------------------------------------------------------------------
