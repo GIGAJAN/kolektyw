@@ -41,6 +41,15 @@ func _ready() -> void:
 			mesh.mesh = c
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.1
+		"roll":  # a roll of gauze lying on its side (#771)
+			var g := CylinderMesh.new()
+			g.top_radius = 0.035
+			g.bottom_radius = 0.035
+			g.height = 0.09
+			g.radial_segments = 10
+			mesh.mesh = g
+			mesh.rotation.z = PI * 0.5
+			half_h = 0.035
 		"rock":  # a lump of rubble (the throwing stone, #323)
 			var sp := SphereMesh.new()
 			sp.radius = 0.09

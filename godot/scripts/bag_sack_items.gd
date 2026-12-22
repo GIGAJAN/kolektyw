@@ -364,6 +364,14 @@ func _i_bottle() -> void:
 		Vector2(0.027, 0.062), Vector2(0.036, 0.04), Vector2(0.036, -0.132), Vector2(0.03, -0.14), Vector2(0.0, -0.128)]
 	_lathe("bottle", prof, 9, Vector3(0, 0.036, 0), Basis(Vector3.RIGHT, -PI * 0.5))
 
+# A roll of gauze lying on its side, its loose end unrolled a little (#771): a touch bigger than life, or it is a few pixels
+func _i_bandage() -> void:
+	var lie := Basis(Vector3.BACK, -PI * 0.5)  # the lathe's axis laid along x
+	_lathe("gauze", [Vector2(0.032, -0.045), Vector2(0.035, -0.03), Vector2(0.035, 0.03), Vector2(0.032, 0.045)], 12, Vector3(0, 0.035, 0), lie)
+	for s in [-1.0, 1.0]:
+		_disc("gauze_end", Vector3(s * 0.045, 0.035, 0), Vector3(s, 0, 0), 0.032, 12)
+	_flat("gauze", Vector3(0.004, 0.003, 0.055), Vector3(0.042, 0, 0), Vector3(0, 0, 0.028), Vector3.UP)
+
 # ---- valuables: a bit bigger than life, or they would be a few pixels ----
 
 func _i_medal() -> void:

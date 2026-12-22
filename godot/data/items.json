@@ -16,6 +16,11 @@
       "kind": "tool",
       "weightKg": 0.4
     },
+    "bandage": {
+      "name": "Bandaż",
+      "kind": "medicine",
+      "weightKg": 0.1
+    },
     "extension_cord": {
       "name": "Przedłużacz",
       "kind": "cable",

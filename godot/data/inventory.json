@@ -12,6 +12,10 @@
       "shape": "rod",
       "skin": "#8a4232"
     },
+    "bandage": {
+      "shape": "roll",
+      "skin": "#b5b1a0"
+    },
     "extension_cord": {
       "shape": "coil",
       "skin": "#d9792b",
@@ -117,6 +121,10 @@
   },
   "ITEM_SIZE": {
     "bottle": [
+      1,
+      1
+    ],
+    "bandage": [
       1,
       1
     ],
