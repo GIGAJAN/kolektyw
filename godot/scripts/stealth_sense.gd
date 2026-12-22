@@ -88,11 +88,20 @@ static func visibility(light: float, stance: String, speed_frac: float, extra: D
 		v = maxf(v, clampf(float(extra.get("torch_seen", 1.0)), 0.0, 1.0))
 	return v
 
+## What is left of a step's noise when you go slower than the full pace of your walk / run / crouch (#931).
+## share: your real speed over that full pace. All of it from NOISE.paceFull, NOISE.paceFloor of it at NOISE.paceFrom and below.
+static func pace_factor(share: float) -> float:
+	var n := _sec("NOISE")
+	var from := float(n["paceFrom"])
+	var t := clampf((share - from) / maxf(0.01, float(n["paceFull"]) - from), 0.0, 1.0)
+	return lerpf(float(n["paceFloor"]), 1.0, t)
+
 ## How loud you are, 0..1 (JS reportMovement).
 ## stance: "stand" / "crouch" / "prone". move: a kind ("still", "walk", "run", "slow", "slide", "ladder", "vault", "ledge") or a
 ## speed_frac float (share of run speed, see move_kind). surface: a SURFACES key.
 ## extra: load (0..1 bag fill: a full bag clanks, NOISE.load), panting (0..1), landing (bool: just landed), fast (bool: ran into a ledge),
-## bump (a pickup, a torn cable: 0..1 level ringing right now), sky_noise (rain hushes you: multiplier, default 1).
+## bump (a pickup, a torn cable: 0..1 level ringing right now), sky_noise (rain hushes you: multiplier, default 1),
+## pace (real speed as a share of the full pace of this move, default 1: only steps get quieter, see pace_factor).
 static func noise(stance: String, move: Variant, surface: String, extra: Dictionary = {}) -> float:
 	var n := _sec("NOISE")
 	var kind: String = String(move) if (move is String or move is StringName) else move_kind(float(move))
@@ -123,6 +132,8 @@ static func noise(stance: String, move: Variant, surface: String, extra: Diction
 	if step > 0.0 and on_foot:
 		# A heavy bag clanks; glass is loud, sand and grass quiet.
 		step = minf(1.0, step * (1.0 + float(n["load"]) * float(extra.get("load", 0.0))) * surface_noise(surface))
+		if kind != "slide":  # a slide scrapes, it does not step
+			step *= pace_factor(float(extra.get("pace", 1.0)))
 	var loud := step
 	if bool(extra.get("landing", false)):
 		loud = maxf(loud, float(n["land"]))

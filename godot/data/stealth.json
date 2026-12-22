@@ -140,7 +140,11 @@
     "land": 0.9,
     "landFor": 0.4,
     "panting": 0.45,
-    "load": 0.3
+    "load": 0.3,
+    "_pace": "Steps by real speed (#931). The full level of walking (4.0 m/s), running (6.5) or creeping (2.9) is for that full pace on your own legs (hurt legs lower the pace, not the noise). Slower, the feet land softer: paceFloor of the level at paceFrom (share of the full pace) and below, rising evenly to all of it at paceFull. Pushing the empty cart slowly (1.2 m/s, 30% of a walk) stamps about a quarter as loud as a normal walk.",
+    "paceFloor": 0.2,
+    "paceFrom": 0.25,
+    "paceFull": 1.0
   },
   "PICKUP_NOISE": {
     "lightKg": 1,
