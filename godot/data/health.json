@@ -31,7 +31,35 @@
   "ITEMS": {
     "bandage": { "effect": "heal", "heal": 20, "useSeconds": 4.0, "priceRub": 15, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Nic ci nie jest", "done": { "legs": "Zabandażowałeś nogę", "arms": "Zabandażowałeś rękę" } },
     "dressing": { "effect": "heal", "heal": 35, "useSeconds": 7.0, "priceRub": 40, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Nic ci nie jest", "done": { "legs": "Opatrzyłeś nogę", "arms": "Opatrzyłeś rękę" } },
-    "splint": { "effect": "splint", "heal": 10, "useSeconds": 10.0, "priceRub": 25, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Łubki nic tu nie dadzą", "done": "Założyłeś łubki" }
+    "splint": { "effect": "splint", "heal": 10, "useSeconds": 10.0, "priceRub": 25, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Łubki nic tu nie dadzą", "done": "Założyłeś łubki" },
+    "vodka": { "effect": "painkiller", "block": "PAINKILLER", "useSeconds": 3.0, "priceRub": 35, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Bardziej już nie pomoże", "done": "Wypiłeś czekuszkę" }
+  },
+  "PAINKILLER": {
+    "_comment": "Vodka as a painkiller (#786, player_health.gd). Proposals, not confirmed. seconds: how long you do not feel the legs (real play time). Lists are [1st, 2nd, 3rd drink] while the first one lasts: more drinks add only cost, never relief or time; after the last no more can be drunk. swayDeg: how far the view rolls (never over 2; off with LIMP.camera or the camera tilt setting), swayDipM: how far it rises and sinks, swayHz: sways per second, swayEase: degrees per second it comes and goes. spreadDeg: how far off a throw may go. noise: how much louder your steps are to a guard. hangoverSeconds: after it wears off; hangoverBreath: how much slower your breath comes back. A long sleep clears everything.",
+    "seconds": 180,
+    "swayDeg": [1.0, 1.5, 2.0],
+    "swayDipM": [0.012, 0.018, 0.024],
+    "swayHz": 0.22,
+    "swayEase": 0.6,
+    "spreadDeg": [4, 8, 12],
+    "noise": [1.2, 1.4, 1.6],
+    "hangoverSeconds": [120, 180, 240],
+    "hangoverBreath": 0.3
+  },
+  "FELDSHER": {
+    "_comment": "The nurse on the cellar phone (#788, phone_calls.gd): rubPerHp for every missing HP point of legs and arms, never under minRub or over maxRub. clears: keys of the health dictionary her visit removes besides the splint (a vodka or painkiller state adds its key here). %d in a line is the price.",
+    "rubPerHp": 2,
+    "minRub": 30,
+    "maxRub": 200,
+    "clears": ["vodka", "drunk", "hangover", "painkiller"],
+    "lines": {
+      "legs": "Felczerka: \"Noga. %d rubli. Przyjść?\"",
+      "arms": "Felczerka: \"Ręce. %d rubli. Przyjść?\"",
+      "both": "Felczerka: \"Noga i ręce. %d rubli. Przyjść?\"",
+      "poor": "Felczerka: \"%d rubli. Bez pieniędzy nie przyjdę.\"",
+      "nothing": "Felczerka: \"Nic panu nie jest. Nie ma czego leczyć.\"",
+      "done": "Felczerka: \"Gotowe. Dziś się nie forsować.\""
+    }
   },
   "KNOCKOUT": {
     "_comment": "Both zones at 0 (#765, knockout.gd, raid_run.gd knocked_out): you go home. wake: the HP you come back with (a sleep mends the rest). bagWeightShare: the heaviest pieces stay behind until this share of the bag's weight is gone. wakeHour: you wake at this hour, but never sooner than minMinutes. In a joint raid the clock is not moved (the others are still in it). sinkToM: how high above the floor the eyes end up; rollDeg: how far the head tips over (off with the camera tilt setting).",

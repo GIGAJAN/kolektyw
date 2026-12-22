@@ -119,6 +119,32 @@ func _run() -> void:
 	if _player.global_position.z > z0 - 0.5:
 		return _fail("rebound forward key did not move the player")
 	Controls.reset()
+	# 6. T puts nothing down (#838): a saved binding of the removed action is ignored, the torch stays in the hand and F works it.
+	menu._settings["keys"] = {"torch_drop": KEY_T}
+	menu._save_settings()
+	menu._load_settings()
+	Controls.register(menu._settings["keys"] as Dictionary)
+	if InputMap.has_action("torch_drop") or not Controls.overrides().is_empty():
+		return _fail("a saved key of a removed action was not ignored")
+	await _ticks(30)
+	var torch := _player.find_child("Torch", true, false) as Node3D
+	var beam: SpotLight3D = _player.get("_flashlight")
+	if torch == null or not torch.visible:
+		return _fail("no torch in the hand")
+	var parent := torch.get_parent()
+	var nodes := _world.find_children("*", "", true, false).size()
+	var lit := beam.visible
+	_key(KEY_T, true)
+	await _ticks(20)
+	_key(KEY_T, false)
+	if torch.get_parent() != parent or not torch.visible or beam.visible != lit or _world.find_children("*", "", true, false).size() != nodes:
+		return _fail("T changed something")
+	_key(KEY_F, true)
+	await _ticks(2)
+	_key(KEY_F, false)
+	await _ticks(2)
+	if beam.visible == lit or torch.get_parent() != parent:
+		return _fail("F no longer switches the torch")
 	DirAccess.remove_absolute("user://settings.json")
 	print("KEYS OK")
 	quit(0)

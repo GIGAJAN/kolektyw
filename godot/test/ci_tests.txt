@@ -29,6 +29,7 @@ res://test/controls_feel_test.gd --fixed-fps 60 | CONTROLS FEEL OK | all
 res://test/fall_health_test.gd --fixed-fps 60 | FALL HEALTH OK | all
 res://test/bandage_test.gd --fixed-fps 60 | BANDAGE OK | all
 res://test/splint_test.gd --fixed-fps 60 | SPLINT OK | all
+res://test/vodka_test.gd --fixed-fps 60 | VODKA OK | all
 res://test/knockout_test.gd --fixed-fps 60 | KNOCKOUT OK | all
 res://test/limp_test.gd --fixed-fps 60 | LIMP OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all

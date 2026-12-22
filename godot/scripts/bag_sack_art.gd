@@ -28,6 +28,7 @@ const PARTS := {
 	"gauze": [192, 96], "gauze_end": [64, 64],
 	"ipp": [96, 64], "ipp_side": [96, 20],
 	"slat": [384, 40], "splint_rag": [96, 64],
+	"vodka_glass": [96, 64], "vodka_label": [96, 48],
 }
 
 static var _rects := {}
@@ -377,6 +378,26 @@ func _p_splint_rag(s: Sheet) -> void:
 	_wrinkles(s, 7)
 	s.dirt(Palette.DIRT, 0.6, 22, 17, 0.6, func(_x: float, _y: float) -> float: return 0.95)
 	_edge(s, Palette.DIRT, 0.7, 5, 11)
+	s.grain(0.09)
+
+# A quarter bottle (#786): pale greenish glass with the clear spirit in it, a highlight down one side
+func _p_vodka_glass(s: Sheet) -> void:
+	s.base([Palette.GLASS_BLOCK, Palette.GLASS_BLOCK.lerp(Palette.CONCRETE_LIGHT, 0.35), Palette.GLASS_BLOCK.lerp(Palette.GLASS_DIRTY, 0.45), Palette.GLASS_BLOCK], 20)
+	for x: int in [16, 34, 66]:
+		s.rect(x, 0, 3, s.h, Palette.PAPER.lerp(Palette.GLASS_BLOCK, 0.3), 0.75)
+	s.rect(84, 0, 6, s.h, Palette.GLASS_DIRTY, 0.6)
+	s.dirt(Palette.DIRT, 0.35, 18, 23, 0.68, func(_x: float, _y: float) -> float: return 0.9)
+	s.grain(0.07)
+
+# Its paper label, worn: a red band, smudged print, torn and rubbed edges; the face of it is a quarter round (u 0.25)
+func _p_vodka_label(s: Sheet) -> void:
+	s.base([Palette.PAPER, Palette.PAPER.lerp(Palette.PLASTER, 0.5), Palette.PAPER.lerp(Palette.DIRT, 0.25), Palette.PAPER], 18)
+	s.rect(0, 7, s.w, 9, Palette.GUARD_RIBBON, 0.8)
+	for k: Array in [[8, 22, 34], [12, 28, 24], [15, 36, 18]]:
+		s.rect(k[0], k[1], k[2], 3, Palette.GUARD_COAT, 0.55)
+	for i in 30:  # rubbed off in a pocket
+		s.disc(s.rng.randf() * s.w, s.rng.randf() * s.h, s.rng.randf_range(0.8, 3.0), Palette.PLASTER, 0.65, 0.5)
+	_edge(s, Palette.DIRT, 0.75, 5, 13)
 	s.grain(0.09)
 
 # ---- iron ----

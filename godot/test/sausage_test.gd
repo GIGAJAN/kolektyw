@@ -81,7 +81,6 @@ func _run() -> void:
 	await _build()
 	Controls.register()
 	_check(InputMap.has_action("throw") and Controls.key_of("throw") == KEY_G, "the throw key should be G")
-	_check(Controls.key_of("torch_drop") != Controls.key_of("throw"), "putting the torch down shares the throw key")
 	var item: Dictionary = GameData.load_data("items")["ITEMS"]["sausage"]
 	_check(float(item["weightKg"]) > 0.0, "a sausage weighs nothing")
 

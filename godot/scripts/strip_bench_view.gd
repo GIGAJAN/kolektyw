@@ -7,6 +7,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const RetroPass := preload("res://scripts/retro_pass.gd")
 const RETRO := preload("res://shaders/retro.gdshader")
 const BenchSet := preload("res://scripts/strip_bench_set.gd")
+const PixelFont := preload("res://scripts/pixel_font.gd")
 const Cable := preload("res://scripts/strip_cable.gd")
 
 var vp: SubViewport
@@ -120,18 +121,15 @@ func _place_camera() -> void:
 	camera.look_at_from_position(pos, target)
 	camera.rotate_object_local(Vector3.BACK, deg_to_rad(float(c["roll"])))
 
-func _hint_label() -> Label:  # font: switch to PixelFont (#670)
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Courier New", "Courier", "Consolas", "monospace"])
-	f.font_weight = 700
-	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	f.hinting = TextServer.HINTING_NORMAL
-	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+func _hint_label() -> Label:  # the game's own letters (#670), in the small picture like the rest of it
+	var f := PixelFont.body()
 	var l := Label.new()
 	l.text = String(_cfg["hint"]["text"])
 	l.add_theme_font_override("font", f)
 	l.add_theme_color_override("font_color", Palette.TEXT_PAPER)
 	l.add_theme_color_override("font_outline_color", Palette.NEAR_BLACK)
+	l.add_theme_constant_override("outline_size", 1)  # the font brings its own drawn outline
+	l.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vp.add_child(l)
 	return l
@@ -153,8 +151,10 @@ func _fit() -> void:
 	m.set_shader_parameter("strength", float(r["dither"]))
 	m.set_shader_parameter("res", Vector2(vp.size))
 	var t: Dictionary = _cfg["hint"]
-	_hint.add_theme_font_size_override("font_size", int(minf(roundf(float(t["size"]) * h), 0.95 * vp.size.x / (_hint.text.length() * 0.61))))  # one line, also on a squarer window
-	_hint.add_theme_constant_override("outline_size", 4)
+	var f := PixelFont.body()
+	var one_line := int(0.95 * vp.size.x / (_hint.text.length() * PixelFont.ADVANCE))  # one line, also on a squarer window
+	var k := mini(roundi(float(t["size"]) * h / f.fixed_size), one_line)  # whole steps only; size_of() keeps it at 1 or more
+	_hint.add_theme_font_size_override("font_size", PixelFont.size_of(f, k))
 	_hint.reset_size()
 	_hint.size.x = vp.size.x
 	_hint.position = Vector2(0.0, roundf(h * (1.0 - float(t["bottom"])) - _hint.size.y))
