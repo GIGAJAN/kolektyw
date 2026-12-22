@@ -363,7 +363,7 @@ func _apply_snapshot(snap: Dictionary) -> void:
 #  1. the widest cylinder that fits inside the closed fist (touching the inner finger and palm surfaces): axis and radius;
 #  2. if the hole is too small for a believable torch, curl the four fingers open (one bone axis, the same amount for all) until it fits;
 #  3. torch barrel radius = fitted radius - 2 mm, torch axis = the fitted axis, Grip marker at the fitted centre (the socket);
-#  4. turn the whole arm about the shoulder so that axis points forward; count the hand vertices inside the barrel (must be 0).
+#  4. turn and move the whole arm as one piece (FIST, TORCH_AIM, FOREARM_FROM); count the hand vertices inside the barrel (must be 0).
 func _capture() -> void:
 	_captured = true
 	var snap := {}

@@ -74,7 +74,7 @@ static func _skin(src: Image, soft: Image, x: int, y: int, rng: RandomNumberGene
 	var lum := src.get_pixel(x, y).get_luminance()
 	var line := lum - soft.get_pixel(x, y).get_luminance()     # only the creases and ridges, without the broad shading
 	var wrist := smoothstep(255.0, 283.0, y) if y < 290 else 1.0   # the hand and the arm are two pieces of the picture: one tone where they meet
-	var v := 3.75 + (_noise(x, y, 34.0, 0.0) - 0.5) * 1.3 + (_noise(x, y, 7.0, 1.0) - 0.5) * 0.7
+	var v := 3.4 + (_noise(x, y, 34.0, 0.0) - 0.5) * 1.3 + (_noise(x, y, 7.0, 1.0) - 0.5) * 0.7
 	v += (clampf((lum - 0.47) * 5.0, -1.4, 0.5) + clampf(line * 38.0, -2.6, 1.0)) * (1.0 - wrist)
 	v += rng.randf_range(-0.2, 0.2)
 	if y > 289:   # greyer towards the sleeve that rubs it
