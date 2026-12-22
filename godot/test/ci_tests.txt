@@ -121,6 +121,7 @@ res://test/guard_model_test.gd | GUARD MODEL OK | all
 res://test/guard_merge.gd | GUARD MERGE OK | all
 res://test/guard_draw_range_test.gd | GUARD DRAW RANGE OK | all
 res://test/depot6_loot_test.gd | DEPOT6 LOOT OK | all
+res://test/loot_daily_test.gd | LOOT DAILY OK | all
 res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
