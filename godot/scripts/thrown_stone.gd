@@ -17,7 +17,9 @@ var what := "stone"   # the ITEMS id; set before it enters the tree
 var lured: Node = null   # the dog that went for it
 var struck_dog: Node = null   # the loose dog it hit on the way (#770)
 var velocity := Vector3.ZERO
-var exclude: Array[RID] = []   # the thrower
+var exclude: Array[RID] = []   # the thrower (a friend's copy, meta "from": my own player, net_loot.gd)
+var flight_seed := 0   # the same on both sides of a joint raid: what is left to chance (how it comes to lie)
+var _rng := RandomNumberGenerator.new()
 var has_landed := false
 var land_pos := Vector3.ZERO
 var land_surface := ""
@@ -29,6 +31,7 @@ var _mesh: MeshInstance3D
 
 func _ready() -> void:
 	_cfg = Throwing.spec(what)
+	_rng.seed = flight_seed
 	_mesh = MeshInstance3D.new()
 	Throwing.shape_mesh(_mesh, _cfg)
 	add_child(_mesh)
@@ -78,7 +81,8 @@ func _hit_dog(dt: float) -> void:
 
 # A lob cannot hit a dog at your legs (it leaves your hand going up): looking down at a loose dog that close, you throw AT it.
 func _aim_down_at_dog() -> void:
-	if exclude.is_empty() or not has_meta("start") or (_cfg.get("reacts", []) as Array).has("dog"):
+	# A friend's copy (meta "from") arrives with his aim already in the velocity.
+	if exclude.is_empty() or has_meta("from") or not has_meta("start") or (_cfg.get("reacts", []) as Array).has("dog"):
 		return
 	var thrower := instance_from_id(PhysicsServer3D.body_get_object_instance_id(exclude[0])) as Node3D
 	var speed := velocity.length()
@@ -112,7 +116,7 @@ func _land(hit: Dictionary) -> void:
 		Throwing.make_noise(get_tree(), land_pos, land_level)
 	landed.emit(land_pos, land_surface, land_level)
 	if bool(_cfg.get("landsFlat", false)):
-		_mesh.rotation = Vector3(0.0, randf() * TAU, 0.0)   # flat on the ground, any which way
+		_mesh.rotation = Vector3(0.0, _rng.randf() * TAU, 0.0)   # flat on the ground, any which way
 	if reacts.has("dog"):
 		_lure_dog()
 

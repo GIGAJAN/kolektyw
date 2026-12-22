@@ -15,6 +15,8 @@
 class_name NetState
 extends Node
 
+const Shop := preload("res://scripts/shop_logic.gd")
+
 signal changed   # ops or a welcome arrived: screens that show money / stash may refresh
 
 const SKIP := ["place", "bag", "picked", "dropped", "confiscated", "health", "minutes", "policeDue"]
@@ -286,6 +288,10 @@ func _ops_up(ops: Array) -> void:
 		return
 	ops = clean_ops(ops)   # a guest is not trusted: wrong ops are dropped before they touch the host's save
 	if ops.is_empty():
+		return
+	if Shop.oversells(gs, ops):   # the kiosk's last piece: refused whole, the guest gets my cellar (money back, no piece)
+		flush()
+		_send_welcome(from)
 		return
 	_apply_remote(ops)
 	for id in _net.players:
