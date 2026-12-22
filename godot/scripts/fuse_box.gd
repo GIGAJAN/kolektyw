@@ -1,8 +1,10 @@
 # An electrical box on a wall of depot 6 (#846, first stage of #845). Look at it and hold E: the camera walks up
 # (walk_up_view.gd), the door swings open, the torch is the cursor, and a click or Enter pulls a thing out into the bag if it
 # fits by weight. Opening and pulling make noise the guards hear. The game is NOT paused: the raid clock and the guards run on; only the player's feet and hands stand still.
-# What is taken is "picked" in the save like any other loot, and shared in a joint raid (net_loot.gd). No electricity
-# or damage yet: part_pulled() is where stage 2 (#847) adds them. Numbers, words, places: data/depot6/boxes.json.
+# What is taken is "picked" in the save like any other loot, and shared in a joint raid (net_loot.gd).
+# Stage 2 (#847): while the main switch is up the parts marked "live" bite. A quick click on one may shock (spark, crack,
+# burnt arms, the part stays); holding it is safe and slow; the switch makes them all safe but goes off with a clunk. The
+# switch is up again each time the place is built (a new raid). Numbers, words, places: data/depot6/boxes.json.
 # Model: fuse_box_set.gd. Test: test/fuse_box_test.gd.
 extends Node3D
 
@@ -12,6 +14,9 @@ const WalkUpView := preload("res://scripts/walk_up_view.gd")
 const CableRun := preload("res://scripts/cable_run.gd")
 const BoxSet := preload("res://scripts/fuse_box_set.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const Zap := preload("res://scripts/fuse_box_sound.gd")
+
+const SWITCH := "main_switch"   # its control id in front of the box
 
 # A takeable thing inside the box: the same face towards net_loot.gd as a floor pickup (pickup_item.gd).
 class Part extends Node3D:
@@ -38,6 +43,10 @@ var box_id := ""
 var place_id := "depot"     # the travel id, as the other loot of the raid
 var parts := {}             # spot id -> Part still in the box
 var line := ""              # the last one-line answer (tests read it)
+var live := true            # the main switch is up
+var hum_on := false         # the live box buzzes (tests read it: nothing sounds in --headless)
+var rng := RandomNumberGenerator.new()   # the shock's luck; a test seeds it
+var net_loot: Node = null   # tests only
 
 var _cfg: Dictionary
 var _spec: Dictionary
@@ -52,6 +61,13 @@ var _sent := false          # the pulled thing is asked for; in a room the answe
 var _door_k := 0.0          # 0 = shut, 1 = open
 var _health := 0.0
 var _torch_energy := -1.0
+var _holding := false       # a live part is in your fingers: not yet known if it was a click or a steady hold
+var _arm: Node3D
+var _lamp: MeshInstance3D
+var _hum: AudioStreamPlayer3D
+var _spark: Node3D
+var _spark_left := 0        # drawn frames
+var _jolt_t := 0.0
 
 # Every box of the data, snapped onto the wall colliders of the place.
 static func add_all(place: Node3D, walls: Array) -> void:
@@ -90,6 +106,14 @@ func _ready() -> void:
 	add_child(model["node"])
 	_door = model["door"]
 	BoxSet.fittings(self, float(_cfg["drawRangeM"]))
+	var power: Dictionary = _cfg["power"]
+	var sw: Array = power["switchSlot"]
+	var made := BoxSet.main_switch(self, Vector3(sw[0], sw[1], 0.0), float(_cfg["drawRangeM"]))
+	_arm = made["arm"]
+	_lamp = made["lamp"]
+	_show_power()
+	_arm.rotation.x = _arm_angle()
+	rng.randomize()
 	var gs := get_node("/root/GameState")
 	for e in _entries():
 		if not gs.is_picked(place_id, String(e["id"])):
@@ -117,6 +141,9 @@ func _ready() -> void:
 	_view.focus_changed.connect(func(_id: String) -> void: _say())
 	_view.arrived.connect(_say)
 	_view.left.connect(_release)
+	var loot := NetLoot.shared(self)
+	if loot != null:
+		loot.register_lever(self)
 
 func _entries() -> Array:
 	var ids: Array = _spec["items"]
@@ -144,7 +171,7 @@ func respawn_spot(spot_id: String) -> bool:
 			if not parts.has(spot_id):
 				_add_part(e)
 				if _view.is_open():
-					_controls.append(_control(parts[spot_id]))
+					_controls.insert(maxi(0, _controls.size() - 1), _control(parts[spot_id]))   # the switch stays last
 			return true
 	return false
 
@@ -165,12 +192,17 @@ func open() -> void:
 	_controls = []
 	for p: Part in parts.values():
 		_controls.append(_control(p))
+	var first: String = _controls[0]["id"] if not _controls.is_empty() else ""   # never the switch: Enter must not clunk by itself
+	var power: Dictionary = _cfg["power"]
+	var sw: Array = power["switchSlot"]
+	var sh: Array = power["switchHalf"]
+	_controls.append({"id": SWITCH, "kind": "button", "at": to_global(Vector3(sw[0], sw[1], 0.1)), "half": Vector2(sh[0], sh[1])})
 	_hold_player(true)
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var lamp := player.get_node_or_null("Head/Camera3D/Flashlight") as Light3D
 	var was_lit := lamp != null and lamp.visible
-	_view.enter(player, _controls, _controls[0]["id"] if not _controls.is_empty() else "")
+	_view.enter(player, _controls, first)
 	# The view hides the HUD: the noise and visibility bars and the eye stay, a guard may walk up behind you.
 	for n: String in ["NoiseBar", "VisibilityBar", "StealthEye"]:
 		var hud := player.get_node_or_null(n) as CanvasLayer
@@ -195,13 +227,21 @@ func close(instant := false) -> void:
 	if _pull != null:   # hands off: the thing stays where it was
 		_drop_pull()
 	line = ""
+	_still()
 	_view.leave(instant)
 
 func _drop_pull() -> void:
 	_pull.position.z = 0.01
 	_pull = null
+	_holding = false
+
+# The camera back where the view puts it (a jolt may be half way).
+func _still() -> void:
+	_jolt_t = 0.0
+	_view.position = Vector3.ZERO
 
 func _release() -> void:
+	_still()
 	_hold_player(false)
 	if _torch_energy >= 0.0 and is_instance_valid(_player):
 		var lamp := _player.get_node_or_null("Head/Camera3D/Flashlight") as Light3D
@@ -239,14 +279,20 @@ func _hp() -> float:
 # ---- taking ----
 
 func pick(id: String) -> void:
-	if _pull != null or not parts.has(id):
+	if _pull != null:
+		return
+	if id == SWITCH:
+		throw_switch()
+		return
+	if not parts.has(id):
 		return
 	var p: Part = parts[id]
 	var gs := get_node("/root/GameState")
 	if not gs.bag_fits(p.item_id):
 		_refuse()
 		return
-	line = _cfg["words"]["pulling"]
+	_holding = hot(p.spot_id)
+	line = _cfg["words"]["holding" if _holding else "pulling"]
 	_pull = p
 	_pull_t = 0.0
 	_sent = false
@@ -257,7 +303,108 @@ func _refuse() -> void:
 	Sfx.play("bagFull", float(GameData.load_data("raidSounds")["RAID_SOUNDS"]["ui"]["bagFullVolume"]))
 	_say()
 
-# Once per pulled thing: the rummaging is heard. Stage 2 (#847) adds the live wires and the burnt hand here.
+# ---- electricity (#847) ----
+
+# Under voltage right now: marked live in the data, and the main switch is up.
+func hot(spot_id: String) -> bool:
+	return live and _entries().any(func(e: Dictionary) -> bool: return String(e["id"]) == spot_id and bool(e.get("live", false)))
+
+# Seconds a live part takes by hand, the steady way: hurt arms shake, so longer.
+func careful_seconds() -> float:
+	var power: Dictionary = _cfg["power"]
+	var h: Variant = _player.get("health") if is_instance_valid(_player) else null
+	var level: int = 0 if h == null else int(h.level("arms"))
+	return float(power["carefulSeconds"]) * float((power["armsSlow"] as Array)[level])
+
+# The hand on the switch: heard by the guards from your spot, and the same for everybody in the room.
+func throw_switch() -> void:
+	var on := not live
+	set_live(on)
+	_noise(_cfg["power"]["leverNoise"])
+	var loot := NetLoot.shared(self)
+	if loot != null:
+		loot.set_lever(self, on)
+
+# Up or down, mine or a friend's (net_loot.gd): the lever, the lamp, the buzz and the clunk.
+func set_live(on: bool) -> void:
+	if on == live:
+		return
+	live = on
+	_show_power()
+	Zap.play_at(self, "leverOn" if on else "leverOff", float(_cfg["power"]["leverVolume"]))
+	_say()
+
+func _show_power() -> void:
+	var power: Dictionary = _cfg["power"]
+	_lamp.material_override = BoxSet.glow(Palette.BRICK if live else Palette.GUARD_BELT)
+	hum_on = live
+	if _hum != null:
+		_hum.queue_free()
+		_hum = null
+	if live:
+		_hum = Zap.hum(self, float(power["humVolume"]), float(power["humRangeM"]))
+
+func _arm_angle() -> float:   # up = live
+	return deg_to_rad(float(_cfg["power"]["leverDeg"])) * (-1.0 if live else 1.0)
+
+# Still pressing on it: the mouse button or Enter (world_screen.gd only tells us the press).
+func _pressing() -> bool:
+	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_action_pressed("ui_accept")
+
+# A live part between your fingers: a short click snatches at it, a steady hold works it out, anything else lets go.
+func _hold_live(delta: float) -> void:
+	var power: Dictionary = _cfg["power"]
+	_pull_t += delta
+	if _view.screen == null or _view.screen.focused != _pull.spot_id:   # the hand moved off
+		_let_go()
+	elif not _pressing():
+		if _pull_t > float(power["tapSeconds"]):
+			_let_go()
+		elif rng.randf() < float(power["shockChance"]):
+			_shock()
+		else:   # lucky: it comes out as any other part
+			_holding = false
+			_pull_t = 0.0
+			line = _cfg["words"]["pulling"]
+			_say()
+	else:
+		var k := minf(1.0, _pull_t / careful_seconds())
+		_pull.position.z = 0.01 + float(_cfg["pullOutM"]) * k
+		if k >= 1.0:
+			_holding = false
+			_hand_over()
+
+func _let_go() -> void:
+	_drop_pull()
+	line = ""
+	_say()
+
+func _shock() -> void:
+	var power: Dictionary = _cfg["power"]
+	var at := Vector3(_pull.position.x, _pull.position.y, 0.0)
+	_drop_pull()
+	_end_spark()
+	_spark = BoxSet.spark(at, float(power["flashEnergy"]), float(power["flashRangeM"]))
+	add_child(_spark)
+	_spark_left = int(power["flashFrames"])
+	_jolt_t = float(power["joltSeconds"])
+	Zap.play_at(self, "crack", float(power["crackVolume"]))
+	_noise(power["shockNoise"])
+	var h: Variant = _player.get("health") if is_instance_valid(_player) else null
+	if h != null:
+		h.burn("arms", float(power["shockDamage"]), _cfg["words"]["shock"])
+	_health = _hp()   # this hurt is the box's own: it does not throw you out of it
+	line = ""
+	_say()
+	if _health <= 0.0:   # nothing left of you: the knock-out takes over
+		close(true)
+
+func _end_spark() -> void:
+	if _spark != null:
+		_spark.queue_free()
+		_spark = null
+
+# Once per pulled thing: the rummaging is heard.
 func part_pulled(_spot_id: String, _item_id: String) -> void:
 	_noise(_cfg["pullNoise"])
 
@@ -285,6 +432,7 @@ func gone(p: Part) -> void:
 func _remove(p: Part) -> void:
 	if _pull == p:
 		_pull = null
+		_holding = false
 		line = ""
 	parts.erase(p.spot_id)
 	var at := -1
@@ -295,7 +443,8 @@ func _remove(p: Part) -> void:
 		_controls.remove_at(at)
 	p.queue_free()
 	if _view.screen != null and (_view.screen.focused == p.spot_id or _controls.is_empty()):
-		_view.screen.focus(_controls[mini(maxi(at, 0), _controls.size() - 1)]["id"] if not _controls.is_empty() else "")
+		var left := _controls.filter(func(c: Dictionary) -> bool: return c["id"] != SWITCH)
+		_view.screen.focus(left[mini(maxi(at, 0), left.size() - 1)]["id"] if not left.is_empty() else "")
 	_say()
 
 func _say() -> void:
@@ -303,34 +452,61 @@ func _say() -> void:
 		return
 	var words: Dictionary = _cfg["words"]
 	var head := ""
+	var foot := "foot"
 	var id: String = _view.screen.focused if _view.screen != null else ""
 	if parts.has(id):
 		head = String(GameData.load_data("items")["ITEMS"][parts[id].item_id]["name"])
+		if hot(id):
+			head = String(words["liveTag"]) % head
+			foot = "footLive"
+	elif id == SWITCH:
+		head = words["switch"]
+		foot = "footSwitch"
 	var body := line
 	if body == "":
 		body = words["empty"] if parts.is_empty() else ("" if head != "" else words["look"])
-	_view.caption.write(head, body, words["foot"])
+	_view.caption.write(head, body, words[foot])
 
 func _process(delta: float) -> void:
 	var open_now := _view.screen != null and _view.screen.is_open()
 	_door_k = move_toward(_door_k, 1.0 if open_now else 0.0, delta / float(_cfg["doorSeconds"]))
 	_door.rotation.y = deg_to_rad(float(_cfg["doorAngle"])) * smoothstep(0.0, 1.0, _door_k)
+	var power: Dictionary = _cfg["power"]
+	_arm.rotation.x = move_toward(_arm.rotation.x, _arm_angle(), delta * 2.0 * deg_to_rad(float(power["leverDeg"])) / float(power["leverSeconds"]))
+	if _spark != null:
+		if _spark_left <= 0:
+			_end_spark()
+		else:   # the flash cools from white-blue to flashlight yellow
+			(_spark.get_node("Light") as Light3D).light_color = Palette.FLASHLIGHT.lerp(Palette.DAYLIGHT_COLD, float(_spark_left) / float(power["flashFrames"]))
+			_spark_left -= 1
+	if _jolt_t > 0.0:   # the head snaps back from the box and eases in again
+		_jolt_t = maxf(0.0, _jolt_t - delta)
+		_view.position = Vector3(0, 0, float(power["joltM"]) * sin(PI * sqrt(1.0 - _jolt_t / float(power["joltSeconds"]))))
 	if not _view.is_open():
 		return
 	if not is_instance_valid(_player) or _cuffed(_player) or _hp() < _health:   # caught or hurt: back into your own head
 		close(true)
 		return
 	if _pull != null:
+		if _holding:
+			_hold_live(delta)
+			return
 		_pull_t += delta
 		var k := minf(1.0, _pull_t / float(_cfg["pullSeconds"]))
-		_pull.position.z = 0.01 + float(_cfg["pullOutM"]) * smoothstep(0.0, 1.0, k)
+		if not _sent:   # once sent it is all the way out, however it got there
+			_pull.position.z = 0.01 + float(_cfg["pullOutM"]) * smoothstep(0.0, 1.0, k)
 		if k >= 1.0 and not _sent:
-			_sent = true
-			var p := _pull
-			part_pulled(p.spot_id, p.item_id)
-			var loot := NetLoot.shared(p)
-			if loot == null or not loot.ask(p):
-				took(p)
+			_hand_over()
+
+# The part is out: heard, and it is mine unless the host of the room says otherwise.
+func _hand_over() -> void:
+	_sent = true
+	_pull_t = maxf(_pull_t, float(_cfg["pullSeconds"]))
+	var p := _pull
+	part_pulled(p.spot_id, p.item_id)
+	var loot := NetLoot.shared(p)
+	if loot == null or not loot.ask(p):
+		took(p)
 
 # Keys the view did not want: Esc and E step back, everything else (Tab, throw, torch) stays quiet meanwhile.
 func _input(event: InputEvent) -> void:

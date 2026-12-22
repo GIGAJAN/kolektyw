@@ -1,9 +1,9 @@
 {
   "depot": [
     { "id": "b1_k1", "item": "relay_silver", "slot": [-0.13, 0.21] },
-    { "id": "b1_k2", "item": "relay_silver", "slot": [0.11, 0.21] },
+    { "id": "b1_k2", "item": "relay_silver", "slot": [0.11, 0.21], "live": true },
     { "id": "b1_k3", "item": "circuit_board", "slot": [-0.09, -0.04] },
-    { "id": "b1_k4", "item": "telephone_cable", "slot": [0.12, -0.23] }
+    { "id": "b1_k4", "item": "telephone_cable", "slot": [0.12, -0.23], "live": true }
   ],
   "BOXES": [
     { "id": "b1", "pos": [-34.4, 0.0, 45.5], "h": 1.4, "items": ["b1_k1", "b1_k2", "b1_k3", "b1_k4"] }
@@ -20,6 +20,33 @@
   "openNoise": { "level": 0.4, "holdS": 1.0 },
   "pullNoise": { "level": 0.35, "holdS": 1.0 },
   "wallDropM": 0.75,
+  "power": {
+    "_comment": "Stage 2 (#847). Parts marked live: true above are under mains voltage while the main switch is up. A quick click on one (released within tapSeconds) shocks with shockChance; holding it for carefulSeconds is safe (the slow, steady hand), times armsSlow for arms that are healthy / hurt / bad. Moving the pointer off the part or letting go halfway = nothing happens.",
+    "tapSeconds": 0.3,
+    "carefulSeconds": 2.5,
+    "armsSlow": [1.0, 1.4, 1.8],
+    "shockChance": 0.6,
+    "shockDamage": 12,
+    "_shockDamage": "arm HP of 40: three or four burns and your hands are no use; with arms at 0 it goes to the legs (player_health.gd)",
+    "shockNoise": { "level": 0.8, "holdS": 1.0 },
+    "_shockNoise": "the crack and your yelp: a guard on his beat turns his head about 34 m away in the open and is sure at 24 m (a smashed bottle is 0.9)",
+    "leverNoise": { "level": 0.9, "holdS": 1.0 },
+    "_leverNoise": "a heavy steel switch thrown by hand: a guard turns his head about 38 m away in the open and is sure at 27 m",
+    "switchSlot": [0.17, 0.02],
+    "switchHalf": [0.045, 0.09],
+    "leverDeg": 40,
+    "leverSeconds": 0.15,
+    "flashFrames": 6,
+    "flashEnergy": 2.5,
+    "flashRangeM": 1.8,
+    "joltM": 0.16,
+    "joltSeconds": 0.45,
+    "humVolume": 0.1,
+    "humRangeM": 5.0,
+    "_humRangeM": "metres past which the live box's buzz is not heard by you at all (only you hear it, guards do not)",
+    "crackVolume": 0.9,
+    "leverVolume": 0.8
+  },
   "walk": { "seconds": 0.6, "pickRadius": 0.04, "magnet": 0.6 },
   "pose": { "pos": [-0.17, 0.03, 1.24], "rot": [-1.4, 0.0, 0.0], "fov": 50.0, "wide": 1.7778, "look": [-0.17, 0.0, 0.05] },
   "arc": 0.0,
@@ -27,6 +54,12 @@
   "caption": { "pixelEvery": 500, "bottom": 0.015 },
   "words": {
     "prompt": "Otwórz skrzynkę",
+    "liveTag": "%s · pod napięciem",
+    "switch": "Wyłącznik główny",
+    "holding": "Powoli… nie puszczaj.",
+    "shock": "Kopnął cię prąd! Poparzyłeś ręce.",
+    "footLive": "Kliknij: szarpnij    Przytrzymaj: ostrożnie    Esc: odejdź",
+    "footSwitch": "Kliknij albo Enter: przestaw    Esc: odejdź",
     "look": "Poświeć na to, co chcesz wyjąć.",
     "empty": "Pusto. Zostały same dziury po śrubach.",
     "pulling": "Wyciągasz…",
