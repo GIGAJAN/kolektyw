@@ -45,6 +45,7 @@ func _ready() -> void:
 	guards.start(self)
 	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
 	Depot6GroundMap.install()  # what ground lies where, read by the ground shader (#559)
+	Depot6Surroundings.build(self)  # the wood beyond the fence (#746)
 	var meshes := 0
 	var tris := 0
 	var cols := 0
