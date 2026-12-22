@@ -6,7 +6,8 @@ extends RefCounted
 const Sheet := preload("res://scripts/title_stairwell_art.gd").Sheet
 const DIR := "res://materials/bag/"
 const NAMES := ["cloth_in", "cloth_out", "cloth_floor", "ground", "things"]
-const ATLAS := 1024
+const ATLAS := 1024      # width of the things sheet
+const ATLAS_H := 1536    # its height (#785): the square was full
 const PAD := 4  # each part's rim is repeated outwards, so far mipmaps don't pull in the neighbour
 
 # Part of a thing -> [width, height]. Wires: the whole length of the coil runs along the width.
@@ -25,7 +26,8 @@ const PARTS := {
 	"parcel": [96, 96], "bolt": [64, 24], "sausage": [256, 48],
 	"bottle": [160, 128],
 	"gauze": [192, 96], "gauze_end": [64, 64],
-	"ipp": [96, 64], "ipp_side": [96, 20],  # the atlas is full: keep new parts small
+	"ipp": [96, 64], "ipp_side": [96, 20],
+	"slat": [384, 40], "splint_rag": [96, 64],
 }
 
 static var _rects := {}
@@ -46,13 +48,14 @@ static func rect(part: String) -> Rect2:
 			_rects[n] = Rect2(at + Vector2i(PAD, PAD), Vector2i(PARTS[n][0], PARTS[n][1]))
 			at.x += s.x
 	var r: Rect2 = _rects[part]
-	return Rect2(r.position / ATLAS, r.size / ATLAS)
+	var sheet := Vector2(ATLAS, ATLAS_H)
+	return Rect2(r.position / sheet, r.size / sheet)
 
 static func paint(name: String) -> Image:
 	var me: RefCounted = load("res://scripts/bag_sack_art.gd").new()
 	if name != "things":
 		return (me.call("_" + name) as Sheet).image()
-	var img := Image.create(ATLAS, ATLAS, false, Image.FORMAT_RGBA8)
+	var img := Image.create(ATLAS, ATLAS_H, false, Image.FORMAT_RGBA8)
 	img.fill(Palette.SOOT)
 	for n: String in PARTS:
 		rect(n)
@@ -353,6 +356,27 @@ func _p_ipp(s: Sheet) -> void:
 func _p_ipp_side(s: Sheet) -> void:
 	_rubber(s)
 	s.rect(0, 9, s.w, 2, Palette.WOOD_DARK, 0.7)  # the welded seam
+	s.grain(0.09)
+
+# A splint's slat: wood weathered grey, long grain, a knot, dirty worn ends
+func _p_slat(s: Sheet) -> void:
+	s.base([Palette.FENCE_GREY, Palette.MORTAR_GREY, Palette.FENCE_GREY.lerp(Palette.PLASTER, 0.3), Palette.FENCE_GREY], 40)
+	for i in 26:
+		s.rect(s.rng.randi_range(-40, s.w - 20), s.rng.randi_range(1, s.h - 2), s.rng.randi_range(30, 140), 1, Palette.GUARD_STUBBLE, 0.6)
+	s.disc(s.w * 0.64, s.h * 0.45, 5, Palette.WOOD_DARK, 0.8, 0.4)
+	_edge(s, Palette.WOOD_DARK, 0.65, 6, 9)
+	s.grain(0.1)
+
+# The rag that ties it: old greyed linen with a faded check, creases and grime
+func _p_splint_rag(s: Sheet) -> void:
+	s.base([Palette.PLASTER, Palette.WALLPAPER_LIGHT, Palette.PLASTER.lerp(Palette.CONCRETE, 0.5), Palette.PLASTER], 24)
+	for x in range(8, s.w, 22):
+		s.rect(x, 0, 5, s.h, Palette.GUARD_RIBBON, 0.4)
+	for y in range(10, s.h, 22):
+		s.rect(0, y, s.w, 4, Palette.GUARD_RIBBON, 0.35)
+	_wrinkles(s, 7)
+	s.dirt(Palette.DIRT, 0.6, 22, 17, 0.6, func(_x: float, _y: float) -> float: return 0.95)
+	_edge(s, Palette.DIRT, 0.7, 5, 11)
 	s.grain(0.09)
 
 # ---- iron ----

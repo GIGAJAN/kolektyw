@@ -193,8 +193,8 @@ ELEVATED@1 L3 · LADDERS@40 L1 · STAIRS_UP@53 L2
 - stWag1 · L56 · x -84…-78 · z 37.6…39.4 · to 3.8 · in halaWag
 - stWag2 · L68 · x -84…-78 · z 44.6…46.4 · to 3.8 · in halaWag
 
-## halls/halaWag/loot.json (58 lines)
-depot@1 L5
+## halls/halaWag/loot.json (67 lines)
+depot@1 L6
 
 ## halls/kuznia/buildings.json (62 lines)
 ITEMS@1 L2

@@ -51,7 +51,7 @@ func _ready() -> void:
 			mesh.mesh = g
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.035
-		"pack":  # the dressing pack, the same model as in the bag (#784); it lies on its own base
+		"pack", "splint":  # the same model as in the bag (#784, #785); it lies on its own base
 			mesh.mesh = SackItems.mesh_of(item_id)
 			mat = SackItems.material()
 			half_h = 0.0

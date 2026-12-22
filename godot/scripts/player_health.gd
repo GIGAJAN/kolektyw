@@ -39,8 +39,11 @@ func hp(zone: String) -> float:
 func level(zone: String) -> Level:
 	var share := hp(zone) / max_hp(zone)
 	if share <= float(_cfg["STATE"]["badAt"]):
-		return Level.BAD
+		return Level.HURT if zone == "legs" and splinted() else Level.BAD  # a splint (#785): as hurt, not bad
 	return Level.HURT if share < float(_cfg["STATE"]["hurtBelow"]) else Level.HEALTHY
+
+func splinted() -> bool:
+	return bool((_state().state["health"] as Dictionary).get("splint", false))
 
 # What hurt legs leave of your speed (walking, running, crouching, sliding).
 func speed_factor() -> float:
@@ -103,6 +106,8 @@ func hurt(zone: String, amount: float) -> void:
 	saved[zone] = hp(zone) - first
 	saved[other] = hp(other) - rest
 	var told := zone if first > 0.0 else other
+	if hp("legs") <= 0.0:
+		saved.erase("splint")  # the fall that finished the legs broke the slats too
 	_state().save_game()  # quitting must not heal
 	if hp("legs") <= 0.0 and hp("arms") <= 0.0:
 		_knock_out.call_deferred()  # after the physics step that hurt you has finished
@@ -214,12 +219,21 @@ func _apply_heal(item: Dictionary) -> String:
 	heal(zone, float(item["heal"]))
 	return String(item["done"][zone])
 
+func _can_splint(_item: Dictionary) -> bool:
+	return level("legs") == Level.BAD  # a splint already on counts as hurt, so no second one
+
+func _apply_splint(item: Dictionary) -> String:
+	heal("legs", float(item["heal"]))
+	_state().state["health"]["splint"] = true  # in the health dictionary: saved and per player like the HP
+	return String(item["done"])
+
 # What a sleep of `minutes` mends (#764): nothing below `long_from` (the bed's long sleep), a set amount for a long one,
 # the more hurt zone first, everything for a full night. Returns the line for the wake-up note ("" = nothing to say).
 # The bed saves the game afterwards.
 func rest(minutes: float, long_from: float) -> String:
 	if minutes < long_from:
 		return ""
+	(_state().state["health"] as Dictionary).erase("splint")  # you take it off for the night
 	var sleep: Dictionary = _cfg["SLEEP"]
 	var zones: Array = _cfg["ZONES"].keys()
 	zones.sort_custom(func(a: String, b: String) -> bool: return hp(a) / max_hp(a) < hp(b) / max_hp(b))
