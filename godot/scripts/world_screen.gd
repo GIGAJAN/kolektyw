@@ -41,6 +41,7 @@ var _drag := ""
 var _ink: Node             # world_ink.gd: the words on the painted labels
 
 func setup(cam: Camera3D, home: Dictionary, cfg: Dictionary, labels_in: Node) -> void:
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # moved per drawn frame; pointing must use where it is now (#701)
 	camera = cam
 	_home = home
 	_there = home

@@ -90,12 +90,14 @@ func _ready() -> void:
 	_leash = G.box(0.014, 0.014, 1.0, Palette.GUARD_BELT)
 	_leash.name = "Lead"
 	_leash.top_level = true
+	_leash.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # placed in _process (#701)
 	add_child(_leash)
 	var v := GuardVariants.get_variant(guard.variant)
 	_anchor_local = Vector3(float((v.torso as Array)[0]) / 2.0 + 0.012, float(v.hipY) + 0.05, -0.05)   # the belt, on his right
 	set_physics_process(is_authority())
 	global_position = _heel_point()
 	rotation.y = guard.rotation.y
+	reset_physics_interpolation()
 
 # A box you cannot walk through. Layer 3 only, mask 0: the guard (mask 1) and every ray (mask 1) pass through it, so it can neither block
 # his path nor snag on its own lead; the player's body adds layer 3 to its mask (player.gd).
@@ -430,8 +432,8 @@ func _animate() -> void:
 func _draw_leash() -> void:
 	if _leash == null or guard == null or not guard.is_inside_tree() or not is_inside_tree():
 		return
-	var a := guard.global_transform * _anchor_local
-	var b := model.collar_position()
+	var a := guard.get_global_transform_interpolated() * _anchor_local
+	var b := get_global_transform_interpolated() * to_local(model.collar_position())
 	var length := a.distance_to(b)
 	_leash.visible = length > 0.02
 	if _leash.visible:
