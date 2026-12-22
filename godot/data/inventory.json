@@ -24,6 +24,10 @@
       "shape": "splint",
       "skin": "#7a7870"
     },
+    "vodka": {
+      "shape": "flask",
+      "skin": "#7f9590"
+    },
     "extension_cord": {
       "shape": "coil",
       "skin": "#d9792b",
@@ -143,6 +147,10 @@
     "splint": [
       1,
       3
+    ],
+    "vodka": [
+      1,
+      2
     ],
     "stone": [
       1,

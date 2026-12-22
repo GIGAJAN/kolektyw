@@ -389,6 +389,17 @@ func _i_splint() -> void:
 	_box("splint_rag", "splint_rag", Vector3(0.092, 0.022, 0.006), Vector3(0.022, 0.012, 0.024), Basis(Vector3.UP, 0.6))  # the knot
 	_flat("splint_rag", Vector3(0.12, 0.003, 0.052), Vector3(0.012, 0, 0.008), Vector3(-0.012, 0, 0.022), Vector3.UP)
 
+# A quarter bottle of vodka (czekuszka, #786): small, flat, lying on its back with the neck away. The whole look is here
+# and in _p_vodka_glass / _p_vodka_label.
+func _i_vodka() -> void:
+	var lie := Basis(Vector3.RIGHT, -PI * 0.5)  # the lathe's axis laid along -z
+	var mid := Vector3(0, 0.02, 0)
+	_lathe("vodka_glass", [Vector2(0.0, -0.085), Vector2(0.033, -0.083), Vector2(0.038, -0.075), Vector2(0.038, 0.028), Vector2(0.032, 0.045),
+		Vector2(0.014, 0.06), Vector2(0.0, 0.062)], 12, mid, lie, 0.52)
+	_lathe("vodka_label", [Vector2(0.0388, -0.06), Vector2(0.0388, 0.008)], 12, mid, lie, 0.53)
+	_lathe("vodka_glass", [Vector2(0.012, 0.055), Vector2(0.012, 0.082), Vector2(0.014, 0.084)], 8, mid, lie)  # the neck
+	_lathe("steel", [Vector2(0.0145, 0.083), Vector2(0.0145, 0.099), Vector2(0.0, 0.1)], 8, mid, lie)  # the tin cap
+
 # ---- valuables: a bit bigger than life, or they would be a few pixels ----
 
 func _i_medal() -> void:
