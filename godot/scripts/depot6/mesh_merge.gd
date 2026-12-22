@@ -30,9 +30,9 @@ static func material(colour: String) -> Material:
 		return _materials[colour]
 	if colour.begins_with("ground:"):  # flat ground outside the halls: ground_wear shader + ground map (#559)
 		return Depot6GroundMap.material()
-	if colour.begins_with("roof:"):  # tar paper / rusty sheet roofs: procedural roof_wear shader (#553)
+	if colour.begins_with("roof:"):  # tar paper / rusty sheet roofs: roof_wear shader, photo pictures (#553, #714)
 		return Depot6Roofs.material(colour.trim_prefix("roof:"))
-	if colour.begins_with("shed:"):  # sheet-metal garage walls, fence panels and posts: shed_wear shader (#555)
+	if colour.begins_with("shed:"):  # sheet-metal garage walls, fence panels and posts: shed_photo and fence_photo shaders (#555)
 		return Depot6Sheds.material(colour.trim_prefix("shed:"))
 	if colour.begins_with("layer:"):  # wear-layer shader material (#481): calm base + dirt by position, one shared material per name
 		var lname := colour.trim_prefix("layer:")
