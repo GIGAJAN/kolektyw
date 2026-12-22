@@ -15,6 +15,7 @@ signal landed(pos: Vector3, surface: String, level: float)
 
 var what := "stone"   # the ITEMS id; set before it enters the tree
 var lured: Node = null   # the dog that went for it
+var struck_dog: Node = null   # the loose dog it hit on the way (#770)
 var velocity := Vector3.ZERO
 var exclude: Array[RID] = []   # the thrower
 var has_landed := false
@@ -31,6 +32,7 @@ func _ready() -> void:
 	_mesh = MeshInstance3D.new()
 	Throwing.shape_mesh(_mesh, _cfg)
 	add_child(_mesh)
+	_aim_down_at_dog()
 
 func _physics_process(dt: float) -> void:
 	if has_landed:
@@ -42,6 +44,7 @@ func _physics_process(dt: float) -> void:
 	if _age >= float(_cfg["maxFlightSeconds"]) or global_position.y < -30.0:
 		queue_free()   # thrown off the map: nobody hears it
 		return
+	_hit_dog(dt)
 	velocity.y -= float(_cfg["gravity"]) * dt
 	var next := global_position + velocity * dt
 	var q := PhysicsRayQueryParameters3D.create(global_position, next, 1, exclude)
@@ -52,6 +55,48 @@ func _physics_process(dt: float) -> void:
 		_mesh.rotate_z(dt * 5.0)
 		return
 	_land(hit)
+
+# Through a loose dog (#770): it yelps and backs off, and the thing drops at its feet. Not for what a dog eats.
+func _hit_dog(dt: float) -> void:
+	if struck_dog != null or (_cfg.get("reacts", []) as Array).has("dog"):
+		return
+	var to := global_position + velocity * dt
+	var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position, to, 1, exclude))
+	if not wall.is_empty():
+		to = wall["position"]   # not through a wall
+	for d in get_tree().get_nodes_in_group("dog"):
+		var dog := d as DogBrain
+		if dog == null or dog.state != "loose":
+			continue
+		var bite: Dictionary = dog.cfg["bite"]
+		var centre := dog.global_position + Vector3.UP * float(bite["hitHeight"])
+		var r := float(bite["hitRadius"])
+		if (global_position.distance_to(centre) <= r or not Geometry3D.segment_intersects_sphere(global_position, to, centre, r).is_empty()) and dog.struck():
+			struck_dog = dog
+			velocity = Vector3(velocity.x * 0.15, minf(velocity.y, 0.0), velocity.z * 0.15)
+			return
+
+# A lob cannot hit a dog at your legs (it leaves your hand going up): looking down at a loose dog that close, you throw AT it.
+func _aim_down_at_dog() -> void:
+	if exclude.is_empty() or not has_meta("start") or (_cfg.get("reacts", []) as Array).has("dog"):
+		return
+	var thrower := instance_from_id(PhysicsServer3D.body_get_object_instance_id(exclude[0])) as Node3D
+	var speed := velocity.length()
+	var low := float(Throwing.spec(what)["minElevDeg"]) + 0.5
+	if thrower == null or speed < 0.1 or rad_to_deg(asin(clampf(velocity.y / speed, -1.0, 1.0))) > low:
+		return
+	for d in get_tree().get_nodes_in_group("dog"):
+		var dog := d as DogBrain
+		if dog == null or dog.state != "loose":
+			continue
+		var bite: Dictionary = dog.cfg["bite"]
+		var flat := Vector3(dog.global_position.x - thrower.global_position.x, 0.0, dog.global_position.z - thrower.global_position.z)
+		if flat.length() > float(bite["pointBlank"]) or Vector3(velocity.x, 0.0, velocity.z).normalized().dot(flat.normalized()) < 0.8:
+			continue
+		var line: Vector3 = dog.global_position + Vector3.UP * float(bite["hitHeight"]) - (get_meta("start") as Vector3)
+		var t := line.length() / speed
+		velocity = line / t + Vector3.UP * float(_cfg["gravity"]) * t * 0.5
+		return
 
 func _land(hit: Dictionary) -> void:
 	has_landed = true
