@@ -6,7 +6,7 @@ extends RefCounted
 
 const DIR := "res://materials/title/"
 const NAMES := ["wall_left", "wall_far", "wall_right", "wall_pit", "wall_side", "beam", "pier", "floor", "ceiling", "door_leaf", "pane",
-	"mail", "mail_side", "mail_in", "board", "board_frame", "cab_in", "cab_door", "cab_side", "meter", "keyboard", "key", "tag",
+	"mail", "mail_side", "mail_in", "board", "board_frame", "cab_door", "cab_side", "keyboard", "key", "tag",
 	"cellar", "padlock", "beam_spot", "stove", "steel", "step_front", "step_top", "step_down", "rag"]
 
 # Letters as strokes on a 4 x 6 grid, y down. Latin and Cyrillic letters that look the same share one entry.
@@ -21,7 +21,7 @@ const GLYPHS := {
 	"В": [[0, 0, 0, 6, 3, 6, 4, 5, 4, 3.8, 3, 3, 3.6, 2.2, 3.6, 0.8, 2.8, 0, 0, 0], [0, 3, 3, 3]], "Д": [[0, 7, 0, 6, 4, 6, 4, 7], [0.6, 6, 1.4, 0, 3.4, 0, 3.4, 6]],
 	"Ж": [[2, 0, 2, 6], [0, 0, 2, 3, 4, 0], [0, 6, 2, 3, 4, 6]], "И": [[0, 0, 0, 6, 4, 0, 4, 6]], "Л": [[0, 6, 1.6, 0, 4, 0, 4, 6]],
 	"Н": [[0, 0, 0, 6], [4, 0, 4, 6], [0, 3, 4, 3]], "П": [[0, 6, 0, 0, 4, 0, 4, 6]], "Т": [[0, 0, 4, 0], [2, 0, 2, 6]],
-	"Ц": [[0, 0, 0, 6, 4, 6, 4, 7], [3.4, 0, 3.4, 6]], "Щ": [[0, 0, 0, 6, 4, 6, 4, 7], [1.8, 0, 1.8, 6], [3.5, 0, 3.5, 6]],
+	"Р": [[0, 6, 0, 0, 3, 0, 4, 1, 4, 2.2, 3, 3.2, 0, 3.2]], "Ц": [[0, 0, 0, 6, 4, 6, 4, 7], [3.4, 0, 3.4, 6]], "Щ": [[0, 0, 0, 6, 4, 6, 4, 7], [1.8, 0, 1.8, 6], [3.5, 0, 3.5, 6]],
 	"Ь": [[0, 0, 0, 6, 3, 6, 4, 5, 4, 3.8, 3, 3, 0, 3]], "Ы": [[0, 0, 0, 6, 1.8, 6, 2.6, 5, 2.6, 4, 1.8, 3, 0, 3], [4, 0, 4, 6]], "Ю": [[0, 0, 0, 6], [0, 3, 1.4, 3], [2.4, 0, 1.4, 1.4, 1.4, 4.6, 2.4, 6, 3.2, 6, 4, 4.6, 4, 1.4, 3.2, 0, 2.4, 0]], "Ч": [[0, 0, 0, 2.6, 1, 3.4, 4, 3.4], [4, 0, 4, 6]],
 	"Я": [[4, 6, 4, 0, 1, 0, 0, 1, 0, 2.2, 1, 3.2, 4, 3.2], [2, 3.2, 0, 6]],
 	"0": [[1, 0, 3, 0, 4, 1.5, 4, 4.5, 3, 6, 1, 6, 0, 4.5, 0, 1.5, 1, 0]], "1": [[1, 1.4, 2.2, 0, 2.2, 6]], "2": [[0, 1, 1, 0, 3, 0, 4, 1, 4, 2.2, 0, 6, 4, 6]],
@@ -655,30 +655,6 @@ func _board_frame() -> Sheet:
 	s.grain(0.1)
 	return s
 
-func _cab_in() -> Sheet:  # back of the open fuse cabinet, 0.5 x 0.7
-	var s := _s(0.5, 0.7, 224.0, 6566)
-	s.base([Palette.SOOT, Palette.STEEL_DARK, Palette.SOOT], 0.12)
-	s.rect(0.05, 0.05, 0.4, 0.6, Palette.WOOD, 0.95)  # mounting board
-	s.dirt(Palette.WOOD_DARK, 0.7, 0.1, 11, 0.42, func(_x: float, _y: float) -> float: return 0.85)
-	s.lip(0.05, 0.05, 0.4, 0.6, Palette.VARNISH_LIGHT, Palette.NEAR_BLACK, 0.7)
-	# Wires: from the meter down to the plugs, one burnt
-	for i in 4:
-		var x := 0.12 + i * 0.085
-		var c: Color = [Palette.BRICK, Palette.WHITEWASH_DARK, Palette.CABLE_BLACK, Palette.WALLPAPER][i]
-		s.line(Vector2(0.17 + i * 0.045, 0.34), Vector2(x, 0.44), 0.007, c, 1.0, 0.003, 0.1)
-		s.line(Vector2(x, 0.54), Vector2(x + 0.02, 0.69), 0.007, c, 1.0, 0.004, 0.1)
-	for i in 4:  # porcelain screw fuses
-		var x := 0.12 + i * 0.085
-		s.rect(x - 0.034, 0.43, 0.068, 0.115, Palette.WHITEWASH_LIGHT)
-		s.lip(x - 0.034, 0.43, 0.068, 0.115, Palette.TEXT_PAPER, Palette.SOOT, 0.8)
-		s.disc(x, 0.485, 0.03, Palette.SOOT)
-		s.disc(x, 0.483, 0.025, Palette.TEXT_PAPER if i != 2 else Palette.SOOT)
-		s.disc(x, 0.483, 0.01, Palette.BRASS_DARK)
-	s.dirt(Palette.NEAR_BLACK, 0.8, 0.06, 41, 0.5, func(x: float, y: float) -> float: return clampf(1.15 - Vector2(x - 0.58, y - 0.62).length() * 5.0, 0.0, 1.0))
-	s.write("5 6 7 8", 0.095, 0.572, 0.018, 0.03, 0.026, 0.0035, Palette.TEXT_PAPER, 0.8)
-	s.grain(0.06)
-	return s
-
 func _cab_door() -> Sheet:  # outside of the cabinet door
 	var s := _tin(_s(0.5, 0.7, 192.0, 6567), Palette.PAINT_GREEN_FADED, Palette.TILE_GREEN_GREY)
 	s.lip(0.03, 0.03, 0.44, 0.64, Palette.WHITEWASH_LIGHT, Palette.FOG_CELLAR, 0.6)
@@ -697,27 +673,6 @@ func _cab_door() -> Sheet:  # outside of the cabinet door
 
 func _cab_side() -> Sheet:
 	return _tin(_s(0.18, 0.7, 160.0, 6568), Palette.PAINT_GREEN_FADED, Palette.FENCE_GREY)
-
-func _meter() -> Sheet:  # electricity meter 0.22 x 0.27, black bakelite with a glass window
-	var s := _s(0.22, 0.27, 256.0, 6569)
-	s.base([Palette.FELT_BLACK, Palette.STEEL_DARK, Palette.FELT_BLACK], 0.05)
-	s.lip(0.0, 0.0, 0.22, 0.27, Palette.FENCE_GREY, Palette.NEAR_BLACK, 0.8)
-	s.disc(0.11, 0.108, 0.097, Palette.FENCE_GREY)
-	s.disc(0.11, 0.108, 0.087, Palette.WHITEWASH_LIGHT)
-	s.rect(0.045, 0.062, 0.13, 0.042, Palette.NEAR_BLACK)
-	s.write("07314", 0.053, 0.069, 0.014, 0.028, 0.0095, 0.0032, Palette.TEXT_PAPER, 1.0)
-	s.rect(0.147, 0.062, 0.028, 0.042, Palette.EYE_VEIN, 0.6)
-	s.rect(0.04, 0.128, 0.14, 0.014, Palette.ALUMINIUM_LIGHT)  # the turning disc
-	s.rect(0.09, 0.128, 0.02, 0.014, Palette.WARNING_RED)
-	for i in 3:
-		s.rect(0.065, 0.158 + i * 0.011, 0.09 - i * 0.02, 0.004, Palette.PANEL_DARK, 0.8)
-	s.rect(0.02, 0.218, 0.18, 0.04, Palette.STEEL_DARK)
-	s.lip(0.02, 0.218, 0.18, 0.04, Palette.FENCE_GREY, Palette.NEAR_BLACK, 0.8)
-	s.disc(0.11, 0.238, 0.009, Palette.LEAD_GREY)  # lead seal
-	s.dirt(Palette.WALLPAPER_DARK, 0.4, 0.05, 41, 0.5, func(_x: float, y: float) -> float: return 0.5 + y * 0.35)
-	s.line(Vector2(0.06, 0.05), Vector2(0.03, 0.09), 0.004, Palette.TEXT_PAPER, 0.7)
-	s.grain(0.05)
-	return s
 
 func _keyboard() -> Sheet:  # the plank with hooks, 0.42 x 0.3; four hooks are empty
 	var s := _s(0.42, 0.3, 256.0, 6570)
