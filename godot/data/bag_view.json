@@ -1,0 +1,16 @@
+{
+  "_comment": "The open sack (#678): bag_sack_view.gd, bag_sack_set.gd, bag_sack_pile.gd. Metres, degrees. perKgOver20 = a car allows heavier loads, the sack and the view grow by this share per kg over 20. ears = the two sewn corners. Pairs [empty, full] go with weight / limit. half = half width and half depth of the mouth; floor = how high the bottom sits; belly = how far the flanks bulge past the mouth; folds = how crumpled the cloth is.",
+  "BAG_VIEW": {
+    "camera": {"pos": [0.0, 1.28, 0.7], "look": [0.0, 0.2, 0.015], "fov": 44.0, "openFromPitch": 38.0, "openSeconds": 0.32},
+    "sack": {"halfX": [0.37, 0.43], "halfZ": [0.27, 0.33], "rim": [0.25, 0.4], "floor": [0.03, 0.13], "belly": [0.02, 0.24], "folds": [0.24, 0.08], "ears": [0.22, 0.13], "perKgOver20": 0.0056, "flat": 0.7, "seed": 678},
+    "pile": {"cell": 0.02, "ring": 6, "maxTilt": 0.32, "high": 6.0, "middle": 0.35, "hide": 2.0, "hideFrom": 0.25, "outside": 0.03, "upright": ["old_tv", "old_radio", "circuit_board", "military_board", "medal", "wristwatch"], "askew": {"scrap_beam": -0.95}},
+    "torch": {"offset": [0.2, 0.02, 0.06], "energy": 3.9, "focusEnergy": 4.0, "range": 4.0, "angle": 17.0, "attenuation": 0.6, "ease": 11.0, "magnet": 0.45, "sway": 0.004},
+    "spill": 0.22,
+    "ambient": 0.035,
+    "pickRadius": 0.05,
+    "lift": 0.035,
+    "settle": 9.0,
+    "takeSeconds": 0.38,
+    "caption": {"pixelEvery": 500, "bottom": 0.04, "side": 0.03}
+  }
+}
