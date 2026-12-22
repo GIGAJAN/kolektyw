@@ -2,7 +2,8 @@
 # the time left in a raid (#676). A world of its own, so it never clips into a wall, throws no shadow on the place and costs
 # nothing while it is down; its light copies the place: your torch from the right, the strongest lamp you stand under, the
 # place's own dusk. Drawn as coarse as the game (retro_pass.gd), dithered by wrist_view.gdshader.
-#   raise(true / false, at once), watch.show_time(...), k = 0 down .. 1 up, on_screen(point of the watch) -> 0..1 of the picture
+#   show_time(minutes since midnight), raise(), lower() (raise(true / false, at once) for both), k = 0 down .. 1 up,
+#   on_screen(point of the watch) -> 0..1 of the picture
 extends Control
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -98,7 +99,13 @@ func fit(win := Vector2.ZERO) -> void:
 	var half := tan(deg_to_rad(float(cfg["fov"])) * 0.5) * maxf(1.0, wide / shape)
 	_cam.fov = rad_to_deg(atan(half)) * 2.0
 
-func raise(up: bool, now := false) -> void:
+func show_time(minutes: float) -> void:
+	watch.show_time(minutes)
+
+func lower() -> void:
+	raise(false)
+
+func raise(up := true, now := false) -> void:
 	if up and not _up:
 		_look_in = 0.0
 	_up = up
@@ -138,10 +145,13 @@ func _place() -> void:
 	_torch.position = _v(t["pos"]) + Vector3(lean.x, -lean.y, 0.0)
 	_mat.set_shader_parameter("edge", float(cfg["shade"]["edge"]) * shade * smoothstep(0.0, 1.0, k))
 
-# A point of the watch (its own space) on the picture, 0..1 both ways, where it will be once the arm is up and still.
-func on_screen(p: Vector3) -> Vector2:
+# A point of the watch (its own space) on the picture, 0..1 both ways, where it will be once the arm is up and still, or
+# where it is `now`.
+func on_screen(p: Vector3, now := false) -> Vector2:
 	var b := Basis.from_euler(_v(cfg["turn"]) * PI / 180.0)
 	var q := _v(cfg["at"]) * Vector3(1, 1, -1) + b * (p - watch.dial())
+	if now:
+		q = watch.transform * p
 	var half := tan(deg_to_rad(_cam.fov) * 0.5)
 	return Vector2(0.5 + q.x / -q.z / half * 0.5 * vp.size.y / vp.size.x, 0.5 - q.y / -q.z / half * 0.5)
 

@@ -83,7 +83,7 @@ func _hour_mesh() -> MeshInstance3D:
 
 func _case() -> void:
 	var m := _m("case")
-	Kit.turned(m, [[0.0, 0.0165], [0.0006, 0.0192], [0.0022, 0.0206], [0.0058, R], [0.0072, 0.0206], [0.0088, 0.0192], [0.0091, 0.0183], [DIAL_Z, 0.0178]], 28, _watch)
+	Kit.turned(m, [[0.0006, 0.0192], [0.0022, 0.0206], [0.0058, R], [0.0072, 0.0206], [0.0088, 0.0192], [0.0091, 0.0183], [DIAL_Z, 0.0178]], 28, _watch)
 	Kit.cut(_m("face"), Kit.round_outline(0.018, 28), DIAL_Z, Rect2(-Art.FACE * 0.5, -Art.FACE * 0.5, Art.FACE, Art.FACE), _watch).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Kit.cut(_m("glass", true), Kit.round_outline(0.0179, 28), 0.0092, Rect2(-Art.FACE * 0.5, -Art.FACE * 0.5, Art.FACE, Art.FACE), _watch).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for x: float in [-1.0, 1.0]:
@@ -155,6 +155,7 @@ func _arm(cfg: Dictionary) -> void:
 	sk.reset_bone_poses()
 	for mi: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = _m("skin")
+		mi.mesh = _bare_hand(mi, sk)
 	var at := func(n: String) -> Vector3: return sk.get_bone_global_pose(sk.find_bone(n)).origin
 	var wrist: Vector3 = at.call("hand.L")
 	var along: Vector3 = (wrist - at.call("forearm.L")).normalized()
@@ -170,10 +171,33 @@ func _arm(cfg: Dictionary) -> void:
 	for f in 4:
 		for j in 3:
 			bend.call("f_%s.0%d.L" % [fingers[f], j + 1], float(cfg["curl"][j]) * (1.0 - 0.09 * f))
-	sk.set_bone_pose_scale(sk.find_bone("shoulder.R"), Vector3.ONE * 0.0001)
 	# Pack space -> ours: along the arm = +x, back of the wrist = +z, the thumb is on the 6 o'clock side
 	var turn := Basis(along, -thumb, back).inverse()
 	rig.transform = Transform3D(turn, turn * -wrist)
+
+# The pack's mesh holds two whole arms; we draw only what is not under the sleeve.
+func _bare_hand(mi: MeshInstance3D, sk: Skeleton3D) -> ArrayMesh:
+	var a := mi.mesh.surface_get_arrays(0)
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var much: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var per: int = bones.size() / a[Mesh.ARRAY_VERTEX].size()
+	var ours := func(v: int) -> bool:
+		for k in per:
+			if much[v * per + k] > 0.0:
+				var b := mi.skin.get_bind_bone(bones[v * per + k])
+				var n := String(mi.skin.get_bind_name(bones[v * per + k])) if b < 0 else sk.get_bone_name(b)
+				if n.ends_with(".L") and not n in ["shoulder.L", "upper_arm.L"]:
+					return true
+		return false
+	var kept := PackedInt32Array()
+	var all: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	for i in range(0, all.size(), 3):
+		if ours.call(all[i]) or ours.call(all[i + 1]) or ours.call(all[i + 2]):
+			kept.append_array(all.slice(i, i + 3))
+	a[Mesh.ARRAY_INDEX] = kept
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
+	return out
 
 # A tube round the arm from rings [x, half across (y), half through (z), sag]; u goes round, v along it.
 func _tube(m: Material, rings: Array, r := Rect2(0, 0, 1, 1), crumple := 0.0) -> MeshInstance3D:
@@ -207,6 +231,6 @@ func _sleeve() -> void:
 	_tube(_m("sleeve"), [
 		[-0.056, 0.0475, 0.0405, 0.002], [-0.0535, 0.0515, 0.0445, 0.0025], [-0.0555, 0.0535, 0.0465, 0.003], [-0.066, 0.0545, 0.0475, 0.0035], [-0.0765, 0.0545, 0.047, 0.0035],
 		[-0.079, 0.0505, 0.044, 0.003], [-0.088, 0.0575, 0.0505, 0.005], [-0.098, 0.0535, 0.0465, 0.004], [-0.109, 0.0605, 0.0525, 0.006], [-0.121, 0.0555, 0.0485, 0.005],
-		[-0.136, 0.0615, 0.054, 0.006], [-0.155, 0.059, 0.052, 0.006], [-0.18, 0.0645, 0.056, 0.007], [-0.215, 0.063, 0.056, 0.007], [-0.26, 0.068, 0.06, 0.008], [-0.325, 0.07, 0.063, 0.008]],
+		[-0.136, 0.0615, 0.054, 0.006], [-0.155, 0.059, 0.052, 0.006], [-0.2, 0.0645, 0.056, 0.007], [-0.325, 0.07, 0.063, 0.008]],
 		Rect2(0, 0, 1, 1), 0.16)
 	_tube(_m("fray", true), [[-0.0445, 0.0498, 0.0428, 0.0026], [-0.0545, 0.0522, 0.0452, 0.0027]]).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

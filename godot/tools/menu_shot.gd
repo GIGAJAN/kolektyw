@@ -3,7 +3,8 @@
 #   settings, comfort, keys (from the pause) and title_...: focus=<volume|...|headBob|...|move_forward|...|reset|back>, values to show: volume=0.3 retro=0 fov=90 ...,
 #     walk=<0..1> (from the stairs to the cabinet), turn=<0..1> (from the cabinet to its other part), frames=<n>
 #   pause: focus=<resume|settings|keys|toMenu>, place=<scene id>, pos=x,y,z,yaw,pitch, clock=<minutes after midnight>, torch=0,
-#     friends=<n> (as if they were in the room: the world goes on), up=<0..1> (how far the arm is raised), mouse=x,y (0..1)
+#     friends=<n> (a room is open: the world goes on), up=<0..1> (how far the arm is raised), mouse=x,y (0..1),
+#     close=1 (only the watch, near)
 #   credits (the notice board) and confirm (the key asks), both walked up to from the title: focus=<people|poster|note|strip|office|back>
 #     or <hangBack|confirmYes>, walk=<0..1>, open=<seconds since the key went to the padlock>
 #   friends (the mailboxes, with a made-up network, tools/fake_net.gd): room=<idle|typing|joining|failed|full|hostGone|badAddress|host|hostWait|hostRadmin|hostFail|copied|guest>,
@@ -145,6 +146,8 @@ func _process(_d: float) -> bool:
 
 func _stand() -> void:
 	var p := get_first_node_in_group("player") as Node3D
+	if p == null:
+		return
 	p.set_process_input(false)
 	if _opt.has("pos"):
 		var v: PackedFloat64Array = _opt["pos"].split_floats(",")
@@ -158,9 +161,11 @@ func _pause(menu: Node) -> void:
 	var net := root.get_node("Net")
 	for i in int(_opt.get("friends", 0)):
 		net.online = true
-		net.players[i + 1] = {"name": FakeNet.FRIENDS[i % 2], "colour_idx": i}
+		net.players[i + 2] = {"name": FakeNet.FRIENDS[i % 2], "colour_idx": i}
 	if menu.get("_mode") != "":
 		menu.call("_close")
+	if _opt.has("clock"):   # again: it went on while the place was loading
+		root.get_node("GameState").state["minutes"] = float(_opt["clock"])
 	menu.call("open_pause")
 	var w: Node = menu.get("_watch")
 	w.view.raise(true, true)
@@ -175,4 +180,10 @@ func _pause(menu: Node) -> void:
 		w.view.set_process(false)
 		w.view.k = float(_opt["up"])
 		w.view._place()
+	if _opt.has("close"):
+		w.view.cfg["at"] = [0.0, 0.0, 0.2]
+		w.view.cfg["fov"] = 15.0
+		w.view.fit()
+		w.view._place()
+		w.words.layer = -1
 	print("PAUSE clock ", w.view.watch.reads(), " paused ", paused)

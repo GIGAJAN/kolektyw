@@ -18,7 +18,7 @@ static func paint(n: String) -> Image:
 func _face() -> Sheet:  # silvered once, now the colour of tea; the lume has gone brown and burnt its shadow into the paint
 	var s := Title._s(FACE, FACE, 3200.0, 6750)
 	var o := Vector2.ONE * FACE * 0.5
-	s.base([Palette.TEXT_PAPER, Palette.TEXT_PAPER, Palette.PAPER.lerp(Palette.TEXT_PAPER, 0.5)], 0.016)
+	s.base([Palette.PAPER.lerp(Palette.TEXT_PAPER, 0.6), Palette.PAPER.lerp(Palette.TEXT_PAPER, 0.35), Palette.PAPER], 0.012)
 	for y in s.h:
 		for x in s.w:
 			var r := (Vector2(x + 0.5, y + 0.5) / s.ppm - o).length()

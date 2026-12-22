@@ -20,7 +20,8 @@ var _mode := ""  # "", "title", "pause"
 var _settings := {}
 var _watch: PauseWatch  # the raised arm, only in pause mode
 var _still: Node     # the player who must not move while the world goes on
-var _friends := false   # were there friends when the pause last looked
+var _deaf: Array = []   # [node, had _input, had _unhandled_input, had _unhandled_key_input]: his place, while he must not hear keys
+var _friends := false   # was a room open when the pause last looked
 var _lobby: RefCounted  # net_lobby.gd: what stands on the mailboxes, made on first use
 var _stair: Control  # the title's stairwell (#655), only in title mode
 var _keys: RefCounted  # menu_keys.gd: the list of keys inside the cabinet's door, while you read it
@@ -114,9 +115,10 @@ func _show_root(title: bool) -> void:
 		_make_stair()
 	else:
 		_watch = PauseWatch.new()
-		_watch.setup(["resume", "settings", "keys", "toMenu"].map(func(id: String) -> Dictionary: return {"id": id, "text": _cfg["buttons"][id]}))
+		_watch.setup(["resume", "settings", "keys", "toMenu"].map(func(id: String) -> Dictionary: return {"id": id, "text": _cfg["buttons"][id]}), _cfg["texts"]["worldRuns"])
 		_watch.picked.connect(_on_pause)
 		_root.add_child(_watch)
+		_watch.world_goes_on(_friends)
 
 func _make_stair() -> void:
 	_stair = TitleStairwell.new()
@@ -126,29 +128,45 @@ func _make_stair() -> void:
 
 # ---- the world while the menu is open ----
 
-func _friends_here() -> bool:
+func _room_open() -> bool:
 	var net := get_node_or_null("/root/Net")
-	return net != null and net.online and net.players.size() > 1
+	return net != null and net.online
 
-# The title and a pause alone stop the game. In a pause with friends it goes on, and only our own player stands still.
+# The title and a pause alone stop the game. In a pause with a room open it goes on, and only our own player stands still.
 func _hold_world() -> void:
-	_friends = _friends_here()
+	_friends = _room_open()
 	var goes_on := _mode == "pause" and _friends
 	get_tree().paused = _mode != "" and not goes_on
 	_hold_player(goes_on)
+	if _watch != null:
+		_watch.world_goes_on(goes_on)
 
+# Muted keys stop what asks "is it pressed"; whatever listens in his place (arms, bag, map, stations) is deafened, clicks too.
 func _hold_player(on: bool) -> void:
 	ControlsScript.mute(on)
-	if is_instance_valid(_still):
-		_still.set_process_input(true)
+	for d: Array in _deaf:
+		if is_instance_valid(d[0]):
+			d[0].set_process_input(d[1])
+			d[0].set_process_unhandled_input(d[2])
+			d[0].set_process_unhandled_key_input(d[3])
+	_deaf = []
 	_still = get_tree().get_first_node_in_group("player") if on else null
-	if _still != null:
-		_still.set_process_input(false)  # no looking round, and a click must not catch the mouse
+	if _still == null:
+		return
+	var place := _still
+	while place.get_parent() != get_tree().root:
+		place = place.get_parent()
+	for n: Node in [place] + place.find_children("*", "", true, false):
+		if n.is_processing_input() or n.is_processing_unhandled_input() or n.is_processing_unhandled_key_input():
+			_deaf.append([n, n.is_processing_input(), n.is_processing_unhandled_input(), n.is_processing_unhandled_key_input()])
+			n.set_process_input(false)
+			n.set_process_unhandled_input(false)
+			n.set_process_unhandled_key_input(false)
 
 func _process(_delta: float) -> void:
 	if _mode != "pause":
 		return
-	if _friends_here() != _friends:  # somebody came in or left
+	if _room_open() != _friends:  # somebody came in or left
 		_hold_world()
 	elif _friends and _still != get_tree().get_first_node_in_group("player"):  # the host took us to another place
 		_hold_player(true)

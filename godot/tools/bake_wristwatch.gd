@@ -1,6 +1,6 @@
 # Bakes the pictures of the wristwatch and its arm (#675). Re-runnable, deterministic.
 #   godot --headless --path godot -s res://tools/bake_wristwatch.gd [-- name ...]
-# Writes materials/watch/*.png; afterwards run `godot --headless --path godot --import`, then test/pause_watch.gd.
+# Writes materials/watch/*.png; afterwards run `godot --headless --path godot --import`, then test/pause_watch_test.gd.
 extends SceneTree
 
 const Art := preload("res://scripts/wristwatch_art.gd")
