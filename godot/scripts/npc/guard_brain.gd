@@ -43,7 +43,7 @@ extends Node
 const GameData := preload("res://scripts/game_data.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
 const PlayerSense := preload("res://scripts/stealth_sense.gd")
-const HudTape := preload("res://scripts/hud_tape.gd")
+const PixelFont := preload("res://scripts/pixel_font.gd")
 const STAND_IN_GROUP := "guard_stand_in"   # a friend in a joint raid, as the host's guards sense him
 const HEARERS_GROUP := "guard_hearers"     # told of a line or a bark, to pass it on to the friends (net_guards.gd)
 const TICK_CLAIM := &"tick_claim"          # on a player's eye: [brain id, his distance, msec] of who set the tick
@@ -841,7 +841,7 @@ static func speech_bubble(g: GuardPatrol) -> Label3D:
 		say = Label3D.new()
 		say.name = "Says"
 		say.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		say.font = HudTape.marker_font()
+		say.font = PixelFont.body()   # the HUD's pixel letters (#951)
 		say.font_size = 40
 		say.outline_size = 14
 		say.pixel_size = 0.0045
