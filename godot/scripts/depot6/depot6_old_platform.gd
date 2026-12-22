@@ -1,7 +1,7 @@
 # Depot 6 platform furniture (#554): plank benches along the station wall and sodium lamp posts, as in the JS station
 # (src/raid/depot2/parts.js bench(), lamps.js addLamps()). Positions and sizes: shells.json oldParts.platform (benches) and
 # lamps.json "platform" (lamps). The JS platform is shorter, so one bench and two lamps are added on the 16 m east extension.
-# Lamps follow the cobra lamps (#478): glowing glass + one weak shadowless downward SpotLight3D, no fake ground pool;
+# One lamp works (#648): a stronger downward SpotLight3D with hard shadows (lamps.json platform.light), no fake ground pool;
 # dead ones are dark, flickering ones are an own node (Depot6LampFlicker) that drags its light with it.
 class_name Depot6OldPlatform
 extends RefCounted
@@ -9,6 +9,7 @@ extends RefCounted
 const Pal := preload("res://scripts/palette.gd")
 const WOOD := "WOOD_DARK"
 const STEEL := "STEEL_DARK"
+const DEAD := "flat:CAB_GLASS"  # dark glass of a dead lamp
 const GLOW := "SODIUM_LAMP@glow"
 
 # Returns {"benches": [{x, z, y}], "lamps": [{x, z, y, dead, flicker}]} for the tests.
@@ -32,7 +33,7 @@ static func build(zone: Depot6Zone, cfg: Dictionary, lamps: Dictionary) -> Dicti
 		zone.collider(x - hl, x + hl, top, top + float(b["colliderH"]), z - hd, z + hd)  # low box: walk round it or hop over
 		out["benches"].append({"x": x, "z": z, "y": top})
 	var pl: Dictionary = lamps["platform"]
-	var light: Dictionary = (lamps["light"] as Dictionary).merged({"platform": true})  # make_light tags it, so the cobra count stays the wall lamps
+	var light: Dictionary = (pl["light"] as Dictionary).merged({"platform": true})  # make_light tags it, so the cobra count stays the wall lamps
 	var m: Dictionary = pl["model"]
 	var height := float(m["height"])
 	var pw := float(m["poleHalf"])
@@ -48,7 +49,7 @@ static func build(zone: Depot6Zone, cfg: Dictionary, lamps: Dictionary) -> Dicti
 		zone.collider(x - pw, x + pw, top, top + height, z - pw, z + pw)  # thin pole
 		var g0 := top + height - float(m["glassT"])
 		if dead:
-			mg.box(x - gw, x + gw, g0, top + height, z - gw, z + gw, STEEL)  # dull dead glass
+			mg.box(x - gw, x + gw, g0, top + height, z - gw, z + gw, DEAD)
 		elif flick:
 			zone.lamp_nodes.append({"pos": Vector3(x, g0 + float(m["glassT"]) / 2.0, z), "size": Vector3(gw * 2.0, float(m["glassT"]), gw * 2.0), "flicker": lamps["flicker"],
 				"seed": Depot6HallLamps.hash01(x + 0.3, z),

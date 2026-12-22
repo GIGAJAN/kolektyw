@@ -184,7 +184,7 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 # plane onto the hall floor and clipped to the hall interior. A flat unshaded additive mesh (#619: tuned to match the real moon strips of the saw roof), no real light: stealth light is untouched.
 static func _moon_patch(zone: Depot6Zone, s: Dictionary, w: Dictionary, SW: Dictionary, oc: float, cells: Array) -> void:
 	var MO: Dictionary = SW["moon"]
-	var d := Vector3(float(MO["dir"][0]), float(MO["dir"][1]), float(MO["dir"][2])).normalized()
+	var d := Depot6Moon.travel()
 	if d.y > -0.05:
 		return
 	var yf := float(zone.cfg["floorH"]) + float(MO["lift"])
