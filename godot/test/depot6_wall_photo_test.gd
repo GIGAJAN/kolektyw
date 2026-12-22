@@ -114,6 +114,7 @@ func _run() -> void:
 					met += 1
 					_check(absf(_count(w, p) - _count(q, p)) < 0.01, "%s: bricks break at the corner %s" % [w["id"], p])
 	_check(met >= 12, "only %d corners checked" % met)
+	_inner_corners(map)
 	var first: ShaderMaterial = null
 	for mat: ShaderMaterial in mats:
 		_check(not (mat.get_shader_parameter("bricks") as Array).has(null) and mat.get_shader_parameter("masks") != null, "a photo wall lacks a picture")
@@ -133,6 +134,41 @@ func _run() -> void:
 	await process_frame
 	print("DEPOT6_WALL_PHOTO OK" if _fails == 0 else "DEPOT6_WALL_PHOTO FAIL: %d" % _fails)
 	quit(0 if _fails == 0 else 1)
+
+# Where a house has an inner corner you must not see out between the two walls (material store, #811): a line from the room through the
+# corner has to meet a face that looks into the room.
+func _inner_corners(map: Node) -> void:
+	var lines := {}  # corner -> [start, direction, house, closed]
+	for w: Dictionary in WallPhoto.walls:
+		for end: String in ["a0", "a1"]:
+			if not w.get("inner" + end[1], false) or w["from"] > 0.0:
+				continue
+			var along_z: bool = w["side"] in ["W", "E"]
+			var out := 1.0 if w["side"] in ["E", "N"] else -1.0
+			var on := 1.0 if end == "a1" else -1.0  # past the end of this wall is the room
+			var corner := Vector3(w["c"], 1.5, w[end]) if along_z else Vector3(w[end], 1.5, w["c"])
+			var dir := (Vector3(out, 0.0, -on) if along_z else Vector3(-on, 0.0, out)).normalized()
+			lines["%s %s" % [w["id"], corner.snappedf(0.01)]] = [corner - dir * 0.5, dir, false]
+	for n in map.find_children("*", "MeshInstance3D", true, false):
+		var m := n as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var box := (m.global_transform * m.get_aabb()).grow(0.01)
+		var near := lines.values().filter(func(l: Array) -> bool: return not l[2] and box.intersects_segment(l[0], l[0] + l[1]))
+		if near.is_empty():
+			continue
+		var f := m.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var a := m.global_transform * f[i]
+			var b := m.global_transform * f[i + 1]
+			var c := m.global_transform * f[i + 2]
+			for l: Array in near:
+				if (c - a).cross(b - a).dot(l[1]) < 0.0 and Geometry3D.segment_intersects_triangle(l[0], l[0] + l[1], a, b, c) != null:
+					l[2] = true
+	for k: String in lines:
+		_check(lines[k][2], "%s: you can see out through the inner corner" % k)
+	print("%d inner corners closed" % lines.values().filter(func(l: Array) -> bool: return l[2]).size())
+	_check(lines.size() >= 12, "only %d inner corners found" % lines.size())
 
 # Metres counted by the shader at a corner (x, z), see turn_m in shaders/wall_photo.gdshader.
 func _count(w: Dictionary, p: Vector2) -> float:
