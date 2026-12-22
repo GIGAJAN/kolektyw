@@ -288,6 +288,28 @@ func start_use(id: String) -> bool:
 	Sfx.play("pickup", float(GameData.load_data("raidSounds")["RAID_SOUNDS"]["ui"]["pickupVolume"]))  # the rustle of unwrapping
 	return true
 
+# H (#787): picks from the bag by data/health.json QUICK and starts it the same way the bag window does.
+func quick_heal() -> void:
+	var player := get_parent()
+	var cuffs: Variant = player.get("cuffs")
+	var ledge: Variant = player.get("_ledge")
+	if using != "" or not bool(player.get("hands_free")) or bool(player.get("ladder_active")) \
+			or (cuffs != null and bool(cuffs.grabbed)) or (ledge != null and bool(ledge.active)):
+		return
+	var quick: Dictionary = _cfg["QUICK"]
+	var worst := _worst_zone()
+	var zones := [worst, "arms" if worst == "legs" else "legs"]
+	if zones.all(func(z: String) -> bool: return wound_level(z) == Level.HEALTHY):
+		_say(String(quick["healthy"]))
+		return
+	var bag: Array = _state().state["bag"]
+	for zone: String in zones:
+		for rule: Dictionary in quick["order"]:
+			if String(rule.get("zone", zone)) == zone and wound_level(zone) >= int(rule["from"]) and bag.has(rule["item"]):
+				start_use(String(rule["item"]))
+				return
+	_say(String(quick["nothing"]))
+
 func cancel_use() -> void:
 	if using == "":
 		return
