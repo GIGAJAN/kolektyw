@@ -95,9 +95,16 @@
     {"id": "firewood_box", "mat": "none", "a": [-3.2875, 0.0, 2.0965], "b": [-2.5125, 0.46, 2.7035], "mesh": false},
     {"id": "stool_box", "mat": "none", "a": [-1.636, 0.0, 0.064], "b": [-1.164, 0.47, 0.536], "mesh": false},
     {"id": "block_box", "mat": "none", "a": [2.247, 0.0, -3.3035], "b": [2.953, 0.8, -2.6965], "mesh": false},
-    {"id": "steel_cabinet_box", "mat": "none", "a": [1.455, 0, -3.415], "b": [2.105, 1.8, -2.785], "mesh": false}
+    {"id": "steel_cabinet_box", "mat": "none", "a": [1.455, 0, -3.415], "b": [2.105, 1.8, -2.785], "mesh": false},
+    {"id": "writing_bureau_box", "mat": "none", "a": [2.56, 0, -0.725], "b": [3.5, 1.1, 0.225], "mesh": false},
+    {"id": "chest_of_drawers_box", "mat": "none", "a": [-1.65, 0, 3.0], "b": [-0.75, 1.0, 3.5], "mesh": false},
+    {"id": "television_box", "mat": "none", "a": [0.555, 0, 2.945], "b": [1.405, 0.99, 3.495], "mesh": false},
+    {"id": "coat_stand_box", "mat": "none", "a": [-2.43, 0, 2.92], "b": [-1.87, 1.75, 3.48], "mesh": false},
+    {"id": "dining_chair_box", "mat": "none", "a": [-0.815, 0, 0.39], "b": [-0.385, 0.95, 0.81], "mesh": false},
+    {"id": "coal_bucket_box", "mat": "none", "a": [3.035, 0, -3.27], "b": [3.365, 0.3, -2.93], "mesh": false},
+    {"id": "slop_bucket_box", "mat": "none", "a": [-2.015, 0, 2.78], "b": [-1.685, 0.3, 3.12], "mesh": false}
   ],
-  "props": ["cages", "pipes", "den"],
+  "props": ["cages", "pipes", "den", "furniture"],
   "pipes": [
     {"id": "cor_pipe_a", "from": [4.02, 2.14, -11.0], "to": [4.02, 2.14, 6.0], "radius": 0.06, "mat": "sheet_metal", "mesh": false},
     {"id": "cor_pipe_b", "from": [4.24, 2.11, -11.0], "to": [4.24, 2.11, 4.4], "radius": 0.09, "mat": "sheet_metal", "mesh": false},

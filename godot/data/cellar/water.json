@@ -1,0 +1,11 @@
+{
+  "_comment": "The water edge at the flooded north end of the cellar corridor (#659, stage 6). Metres, world axes (north = -z). Read by tools/bake_cellar_water.py; after a change run it, then --import. The flat box it lies on is 'flood_edge' in layout.json (same x, z).",
+  "a": [3.8, -9.0], "b": [5.4, -7.1],
+  "pxPerMetre": 56,
+  "seed": 659,
+  "waterline": -7.72,
+  "waterlineWobble": 0.42,
+  "wetBand": 0.34,
+  "scum": 0.30,
+  "reflection": {"strength": 0.35, "across": 0.12, "along": 0.5, "wobble": 0.2, "steps": 4, "texels": 40}
+}

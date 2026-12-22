@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Bakes the cellar's props (#659 stage 4): every cage, pipe and piece of furniture as shapes with their own painted skin.
 
-  python godot/tools/bake_cellar_props.py <photo folder> [cages] [pipes] [den]          (needs Pillow + numpy)
+  python godot/tools/bake_cellar_props.py <photo folder> [cages] [pipes] [den] [furniture]        (needs Pillow + numpy)
   godot --headless --path godot --import
   godot --headless --path godot -s res://tools/build_cellar.gd ; ... -s res://tools/bake_place.gd -- cellar
 
-Shapes: cellar_props_shapes.py. Paint: cellar_props_kit.py. Per set it writes materials/cellar/props_<set>.png (the atlas, every
+Shapes: cellar_props_shapes.py, cellar_furniture_shapes.py. Paint: cellar_props_kit.py. Per set it writes materials/cellar/props_<set>.png (the atlas, every
 face has its own place in it) and data/cellar/props_<set>.json + .bin (the meshes, read by build_cellar.gd).
 <photo folder>/cc0/ holds Poly Haven photos (licence CC0, 1K colour maps, https://polyhaven.com/a/<name>), used only as grey
 detail and as masks; every final colour is a palette colour. RAW PHOTOS NEVER GO INTO THIS PUBLIC REPO:
@@ -23,10 +23,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cellar_props_kit as kit      # noqa: E402
 import cellar_props_shapes as shapes  # noqa: E402
+import cellar_furniture_shapes as furniture  # noqa: E402
 
 DATA, MATS = os.path.join(HERE, "..", "data", "cellar"), os.path.join(HERE, "..", "materials", "cellar")
 #        shapes, atlas width, brightness
-SETS = {"cages": (shapes.cages, 1024, 1.12), "pipes": (shapes.pipes, 1024, 1.1), "den": (shapes.den, 1024, 1.1)}
+SETS = {"cages": (shapes.cages, 1024, 1.12), "pipes": (shapes.pipes, 1024, 1.1), "den": (shapes.den, 1024, 1.1),
+        "furniture": (furniture.furniture, 1024, 1.15)}
 
 
 def rooms():
