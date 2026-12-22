@@ -165,7 +165,8 @@ func _run() -> void:
 			print("%s: healthy %.3f m/s, level %d %.3f m/s" % ["run" if run else "walk", base, lv[1], v])
 			var want: float = 1.0 - slow * lv[1]
 			if run and lv[1] == 2:
-				want *= 3.0 / 5.5   # bad legs do not sprint (#763): Shift gives the walking speed
+				var pl: Dictionary = GameData.load_data("player")["PLAYER"]
+				want *= float(pl["walkSpeed"]) / float(pl["runSpeed"])   # bad legs do not sprint (#763): Shift gives the walking speed
 			if absf(v / base - want) > 0.02:
 				return _fail("speed ratio %.3f at level %d" % [v / base, lv[1]])
 
