@@ -9,7 +9,7 @@
 extends SceneTree
 
 const BUDGET_DRAWS := 2000  # real renderer, shadow passes included; provisional until the weakest laptop is measured (#844)
-const BUDGET_DRAWS_PROXY := 400  # the proxy sees no shadows and no HUD, so it reads far lower and needs its own limit
+const BUDGET_DRAWS_PROXY := 400  # the proxy sees no shadows and no HUD, so it reads far lower and needs its own limit. Headless only: a real window is wider and sees more
 const BUDGET_TRIS := 1000000
 const BUDGET_BUILD_MS := 3000.0
 # name, x, z, yaw degrees (0 looks -z, 90 looks -x, -90 looks +x, 180 looks +z). Coordinates come from the plan data.
@@ -107,7 +107,7 @@ func _measure(sc: String, real: bool) -> void:
 			rd = str(int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
 			rt = str(int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)))
 		_rows.append("%-6s | %-22s | %6d | %9d | %7s | %9s | %8s" % [sc, vp[0], proxy[0], proxy[1], rd, rt, ("%.0f" % build_ms) if build_ms != null else "baked"])
-		if sc == "depot6" and (proxy[0] > BUDGET_DRAWS_PROXY or proxy[1] > BUDGET_TRIS):
+		if not real and sc == "depot6" and (proxy[0] > BUDGET_DRAWS_PROXY or proxy[1] > BUDGET_TRIS):
 			_over = true
 		if real and sc == "depot6" and (int(rd) > BUDGET_DRAWS or int(rt) > BUDGET_TRIS):
 			_over = true
