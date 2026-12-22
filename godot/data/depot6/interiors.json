@@ -11,27 +11,7 @@
       "js:js_wood_dark",
       "js:js_wood_dark_heavy"
     ],
-    "RUST": [
-      "js:js_rust_light",
-      "js:js_rust",
-      "js:js_rust_heavy"
-    ],
-    "OXIDE_RED": [
-      "js:js_wagon_red",
-      "js:js_wagon_red_heavy",
-      "js:js_wagon_red_light"
-    ],
-    "STEEL_DARK": [
-      "js:js_steel_dark_light",
-      "js:js_steel_dark",
-      "ps1:sheet_galvanized"
-    ],
-    "LOCO_GREEN": [
-      "js:js_loco_green_light",
-      "js:js_loco_green",
-      "js:js_loco_green_heavy"
-    ],
-    "PLASTER@duct": "ps1:sheet_galvanized"
+    "PLASTER@duct": "prop:metal_zinc"
   },
   "inset": 0.5,
   "headroom": 0.8,

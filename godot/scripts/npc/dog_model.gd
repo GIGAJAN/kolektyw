@@ -1,7 +1,7 @@
 # The guard's dog as a model (#542), boxes and cylinders only, ported 1:1 from createDog() / animateDog() in src/raid/dogModel.js.
 # Old and lean, ribs showing, one ear up and one folded. No movement, no senses: the dog's brain (dog_brain.gd) moves the node
 # and calls play(). Same pattern as railway_guard.gd (model + poses as code, a few numbers in data/dog.json "MODEL").
-#   play(mode)        idle | walk | run | sniff | bark | snarl | lie     (unknown names are ignored)
+#   play(mode)        idle | walk | run | sniff | bark | snarl | bite | lie     (unknown names are ignored)
 #   advance(dt)       one animation step (_process calls it; tests call it by hand)
 #   collar_position() world position of the collar ring, where the lead is tied
 #   mode              the current mode
@@ -14,7 +14,7 @@ extends Node3D
 const GameData := preload("res://scripts/game_data.gd")
 const G := preload("res://scripts/npc/guard_gfx.gd")
 
-const MODES := ["idle", "walk", "run", "sniff", "bark", "snarl", "lie"]
+const MODES := ["idle", "walk", "run", "sniff", "bark", "snarl", "bite", "lie"]
 
 var mode := "idle"
 var speed_scale := 1.0   # how fast the legs go (1 = the base rate for the mode)
@@ -24,12 +24,15 @@ var _parts := {}
 var _phase := randf() * TAU
 var _breath := 0.0
 var _bark_t := 0.0
+var _bite_t := 0.0    # seconds into the lunge (#770)
+var _lunge_s := 0.35
 var _draw_end := 0.0   # set_draw_range(); 0 = drawn at any distance
 var _draw_margin := 0.0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed in _process; the walker above is interpolated (#701)
 	_cfg = (GameData.load_data("dog")["MODEL"] as Dictionary)
+	_lunge_s = float(GameData.load_data("dog")["DOG"]["bite"]["lungeSeconds"])
 	_build()
 	G.set_draw_range(self, _draw_end, _draw_margin)
 	_apply(0.0)
@@ -98,6 +101,8 @@ func set_draw_range(end: float, margin: float) -> void:
 ## Switches the mode. Unknown names are ignored.
 func play(m: String) -> void:
 	if MODES.has(m):
+		if m == "bite" and mode != "bite":
+			_bite_t = 0.0
 		mode = m
 
 func _process(delta: float) -> void:
@@ -128,6 +133,7 @@ func _apply(dt: float) -> void:
 	_phase += dt * rate * speed_scale
 	_breath += dt
 	_bark_t += dt
+	_bite_t += dt
 	var s := sin(_phase)
 	var body := _parts.body as Node3D
 	var legs: Array = _parts.legs
@@ -161,6 +167,18 @@ func _apply(dt: float) -> void:
 			(legs[1] as Node3D).rotation.x = 0.35
 			(legs[2] as Node3D).rotation.x = -0.15
 			(legs[3] as Node3D).rotation.x = -0.15
+			tail.rotation.x = -2.1
+			tail.rotation.z = 0.0
+		"bite":
+			# The lunge (#770): springs forward off the hind legs, head up into the shin, then shakes it.
+			var k := sin(PI * clampf(_bite_t / _lunge_s, 0.0, 1.0))
+			head.rotation.x = 0.22 - k * 0.55
+			head.rotation.y = sin(_breath * 30.0) * 0.18
+			body.position = Vector3(0.0, k * 0.09, -0.02 - k * 0.24)
+			(legs[0] as Node3D).rotation.x = 0.35 + k * 0.7
+			(legs[1] as Node3D).rotation.x = 0.35 + k * 0.7
+			(legs[2] as Node3D).rotation.x = -0.15 - k * 0.6
+			(legs[3] as Node3D).rotation.x = -0.15 - k * 0.6
 			tail.rotation.x = -2.1
 			tail.rotation.z = 0.0
 		"lie":

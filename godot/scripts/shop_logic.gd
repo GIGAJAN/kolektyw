@@ -51,3 +51,14 @@ static func buy(gs: Node, id: String) -> String:
 	gs.state["money"] = int(gs.state["money"]) - price(id)
 	gs.add_item(id, 1)
 	return ""
+
+# A room-mate's ops (net_state.gd) that would sell more than the day's shelf: both bought the last piece at once, and the
+# host got there first (#759).
+static func oversells(gs: Node, ops: Array) -> bool:
+	for op: Array in ops:
+		var path: Array = op[0]
+		if path.size() == 4 and path[0] == "shop" and path[1] == "sold" and op[1] == "a" and not good(path[3]).is_empty():
+			var day: Dictionary = (gs.state["shop"].get("sold", {}) as Dictionary).get(path[2], {})
+			if int(day.get(path[3], 0)) + int(op[2]) > int(good(path[3])["perDay"]):
+				return true
+	return false

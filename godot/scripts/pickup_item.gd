@@ -69,6 +69,10 @@ func _ready() -> void:
 			mat = SausageScript.material()
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.036
+		"rod":  # a sausage lying on its bend: the same model as the thrown one (#890)
+			mesh.mesh = SausageScript.build_mesh()
+			mat = SausageScript.material()
+			half_h = float(Throwing.spec("sausage")["radius"])
 		_:  # medal: a small disc
 			var d := CylinderMesh.new()
 			d.top_radius = 0.07
@@ -104,6 +108,8 @@ func net_take() -> bool:
 	var gs := get_node("/root/GameState")
 	var cart := ScrapCart.reachable(self)
 	var on_cart: bool = cart != null and not gs.bag_fits(item_id) and cart.add_item(item_id)
+	if on_cart:
+		cart.tell_loaded(item_id)
 	if on_cart or gs.bag_add(item_id):
 		# Heavier piece = louder (as actionSounds.js playPickup): 1 kg or less = pickupVolume, 10 kg or more = pickupVolumeHeavy.
 		var kg := float(GameData.load_data("items")["ITEMS"][item_id]["weightKg"])

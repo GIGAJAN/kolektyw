@@ -21,6 +21,8 @@ var _use_left := 0.0
 var _use_time := 0.0
 var _use_from := Vector3.ZERO    # where you stood: moving away from it interrupts
 var _breath: AudioStreamPlayer
+var _holds := {}                 # who has hold of you (instance id -> share of speed left): a biting dog (#770)
+var _bite_told := false          # "a dog bit you" is said once
 var grunts := 0   # hard landings that hurt enough to hear (the test reads it: no sound card in --headless)
 
 func _init() -> void:
@@ -51,7 +53,30 @@ func splinted() -> bool:
 
 # What hurt legs leave of your speed (walking, running, crouching, sliding).
 func speed_factor() -> float:
-	return 1.0 - float(_cfg["LEGS"]["slowPerLevel"]) * level("legs")
+	return (1.0 - float(_cfg["LEGS"]["slowPerLevel"]) * level("legs")) * hold_factor()
+
+# Something has hold of you (#770): `factor` of your speed is left until let_loose(). Two holders: the slower one counts.
+func held(holder: Object, factor: float) -> void:
+	_holds[holder.get_instance_id()] = factor
+
+func let_loose(holder: Object) -> void:
+	_holds.erase(holder.get_instance_id())
+
+func hold_factor() -> float:
+	var f := 1.0
+	for id: int in _holds.keys():
+		if is_instance_id_valid(id):
+			f = minf(f, float(_holds[id]))
+		else:
+			_holds.erase(id)
+	return f
+
+# A bite in the leg (#770): `line` the first time, after that you know what it is.
+func bitten(amount: float, line: String) -> void:
+	hurt("legs", amount, false)
+	if not _bite_told:
+		_bite_told = true
+		_say(line)
 
 # Bad legs cannot throw themselves into a slide at all.
 func can_slide() -> bool:
@@ -141,6 +166,34 @@ func can_sprint() -> bool:
 func very_low() -> bool:
 	return hp("legs") + hp("arms") < float(_cfg["LIMP"]["lowTotal"])
 
+# ---- hurt arms (#766, data/health.json ARMS: one value per arm level) ----
+
+func _arm(key: String) -> float:
+	return float((_cfg["ARMS"][key] as Array)[level("arms")])
+
+# Degrees the hands and the torch tremble (fp_arms.gd). Vodka mutes it, like the legs' effects.
+func shake_deg() -> float:
+	return 0.0 if relieved() else _arm("shakeDeg")
+
+func shake_hz() -> float:
+	return float(_cfg["ARMS"]["shakeHz"])
+
+func shake_ease_deg() -> float:
+	return float(_cfg["ARMS"]["shakeEaseDeg"])
+
+func throw_range_factor() -> float:
+	return _arm("throwRange")
+
+func throw_spread_deg() -> float:
+	return _arm("throwSpreadDeg")
+
+# Share of the normal speed on a ladder or pulling up a ledge.
+func arm_climb_factor() -> float:
+	return _arm("climbSpeed")
+
+func pick_width_factor() -> float:
+	return _arm("pickWidth")
+
 # You came down `drop` metres from the top of a jump or fall: hurt legs make you grunt.
 func landed(drop: float) -> void:
 	if level("legs") == Level.HEALTHY or drop < float(_cfg["LIMP"]["gruntFromM"]):
@@ -160,7 +213,7 @@ func fell(drop: float) -> void:
 		return
 	hurt("legs", float(fall["damage"]) + float(fall["damagePerExtraM"]) * floorf(over))
 
-func hurt(zone: String, amount: float) -> void:
+func hurt(zone: String, amount: float, tell := true) -> void:
 	var other := "arms" if zone == "legs" else "legs"
 	var first := minf(amount, hp(zone))
 	var rest := minf(amount - first, hp(other))
@@ -177,7 +230,7 @@ func hurt(zone: String, amount: float) -> void:
 	_state().save_game()  # quitting must not heal
 	if hp("legs") <= 0.0 and hp("arms") <= 0.0:
 		_knock_out.call_deferred()  # after the physics step that hurt you has finished
-	else:
+	elif tell:
 		_say(String(_cfg["CAPTION"][told][wound_level(told)]))
 
 # Both zones gone (#765): you come to with a little of each back, and the raid (if you are in one) is over for you.
@@ -234,6 +287,28 @@ func start_use(id: String) -> bool:
 	_show_in_hand(id)
 	Sfx.play("pickup", float(GameData.load_data("raidSounds")["RAID_SOUNDS"]["ui"]["pickupVolume"]))  # the rustle of unwrapping
 	return true
+
+# H (#787): picks from the bag by data/health.json QUICK and starts it the same way the bag window does.
+func quick_heal() -> void:
+	var player := get_parent()
+	var cuffs: Variant = player.get("cuffs")
+	var ledge: Variant = player.get("_ledge")
+	if using != "" or not bool(player.get("hands_free")) or bool(player.get("ladder_active")) \
+			or (cuffs != null and bool(cuffs.grabbed)) or (ledge != null and bool(ledge.active)):
+		return
+	var quick: Dictionary = _cfg["QUICK"]
+	var worst := _worst_zone()
+	var zones := [worst, "arms" if worst == "legs" else "legs"]
+	if zones.all(func(z: String) -> bool: return wound_level(z) == Level.HEALTHY):
+		_say(String(quick["healthy"]))
+		return
+	var bag: Array = _state().state["bag"]
+	for zone: String in zones:
+		for rule: Dictionary in quick["order"]:
+			if String(rule.get("zone", zone)) == zone and wound_level(zone) >= int(rule["from"]) and bag.has(rule["item"]):
+				start_use(String(rule["item"]))
+				return
+	_say(String(quick["nothing"]))
 
 func cancel_use() -> void:
 	if using == "":

@@ -22,6 +22,16 @@
     "lowTotal": 35,
     "breathVolume": 0.22
   },
+  "ARMS": {
+    "_comment": "Hurt arms (#766). Proposals, not confirmed. Lists are [healthy, hurt, bad]. shakeDeg: how far the hands and the torch beam tremble off their aim at most (the view itself does not move; vodka mutes it like the legs), shakeHz: how fast, shakeEaseDeg: degrees per second it comes and goes. throwRange: share of the normal throwing distance. throwSpreadDeg: how far off a throw may go. climbSpeed: share of the speed on ladders and pull-ups (on top of hurt legs). pickWidth: share of the sweet spot when picking the cuffs.",
+    "shakeDeg": [0.0, 0.4, 1.1],
+    "shakeHz": 3.0,
+    "shakeEaseDeg": 1.5,
+    "throwRange": [1.0, 0.75, 0.55],
+    "throwSpreadDeg": [0.0, 2.0, 5.0],
+    "climbSpeed": [1.0, 0.8, 0.6],
+    "pickWidth": [1.0, 0.8, 0.6]
+  },
   "SLEEP": {
     "longHeals": 50,
     "fullNightMinutes": 420,
@@ -33,6 +43,12 @@
     "dressing": { "effect": "heal", "heal": 35, "useSeconds": 7.0, "priceRub": 40, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Nic ci nie jest", "done": { "legs": "Opatrzyłeś nogę", "arms": "Opatrzyłeś rękę" } },
     "splint": { "effect": "splint", "heal": 10, "useSeconds": 10.0, "priceRub": 25, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Łubki nic tu nie dadzą", "done": "Założyłeś łubki" },
     "vodka": { "effect": "painkiller", "block": "PAINKILLER", "useSeconds": 3.0, "priceRub": 35, "settleSeconds": 0.3, "stillM": 0.25, "nothing": "Bardziej już nie pomoże", "done": "Wypiłeś czekuszkę" }
+  },
+  "QUICK": {
+    "_comment": "H (#787, player_health.gd quick_heal). Proposals, not confirmed. The more hurt zone is looked at first, then the other; for each the first rule that fits is taken: the zone is at least this bad (from: 1 = hurt, 2 = bad) and the thing is in the bag. zone: the rule is only for that zone. Vodka is left out on purpose.",
+    "order": [ { "item": "splint", "zone": "legs", "from": 2 }, { "item": "dressing", "from": 2 }, { "item": "bandage", "from": 1 } ],
+    "healthy": "Nic ci nie jest",
+    "nothing": "Nie masz czym się opatrzyć"
   },
   "PAINKILLER": {
     "_comment": "Vodka as a painkiller (#786, player_health.gd). Proposals, not confirmed. seconds: how long you do not feel the legs (real play time). Lists are [1st, 2nd, 3rd drink] while the first one lasts: more drinks add only cost, never relief or time; after the last no more can be drunk. swayDeg: how far the view rolls (never over 2; off with LIMP.camera or the camera tilt setting), swayDipM: how far it rises and sinks, swayHz: sways per second, swayEase: degrees per second it comes and goes. spreadDeg: how far off a throw may go. noise: how much louder your steps are to a guard. hangoverSeconds: after it wears off; hangoverBreath: how much slower your breath comes back. A long sleep clears everything.",

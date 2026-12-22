@@ -107,6 +107,7 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 			var ih := float(cfg["innerH"])
 			var q: Rect2 = _bounds(rects_by_id.get("zaplecze", []))
 			zone.box_cut(q.position.x + wt, q.end.x - wt, ih - float(cfg["roofFlatT"]), ih, q.position.y + wt, q.end.y - wt, "concrete", ceiling_holes)
+			Depot6BackSkin.rooms(zone)  # the halls' photo plaster and concrete on all of it (#897)
 		var openings := []
 		var seen := {}
 		for d in doors:

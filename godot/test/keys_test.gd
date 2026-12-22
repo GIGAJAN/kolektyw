@@ -60,9 +60,9 @@ func _run() -> void:
 	if Controls.label("interact") != "E":
 		return _fail("label of interact is '%s'" % Controls.label("interact"))
 	# 2. Rebind, save, reload.
-	if Controls.rebind("torch_toggle", KEY_H) != "":
+	if Controls.rebind("torch_toggle", KEY_J) != "":
 		return _fail("rebinding to a free key reported a swap")
-	if Controls.key_of("torch_toggle") != KEY_H:
+	if Controls.key_of("torch_toggle") != KEY_J:
 		return _fail("torch_toggle not on H")
 	menu._settings["keys"] = Controls.overrides()
 	menu._save_settings()
@@ -72,11 +72,11 @@ func _run() -> void:
 	menu._settings["keys"] = {}
 	menu._load_settings()
 	Controls.register(menu._settings["keys"] as Dictionary)
-	if Controls.key_of("torch_toggle") != KEY_H:
+	if Controls.key_of("torch_toggle") != KEY_J:
 		return _fail("binding did not survive save/load")
 	# 3. Swap on conflict.
-	var other := Controls.rebind("interact", KEY_H)
-	if other != "torch_toggle" or Controls.key_of("torch_toggle") != KEY_E or Controls.key_of("interact") != KEY_H:
+	var other := Controls.rebind("interact", KEY_J)
+	if other != "torch_toggle" or Controls.key_of("torch_toggle") != KEY_E or Controls.key_of("interact") != KEY_J:
 		return _fail("swap on conflict wrong (other=%s)" % other)
 	Controls.reset()
 	if not Controls.overrides().is_empty():

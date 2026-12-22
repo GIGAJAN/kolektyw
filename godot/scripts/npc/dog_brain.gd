@@ -1,6 +1,6 @@
 # The guard's dog (#542): a child of GuardPatrol (named "Dog") that walks at his heel, smells and hears the player, barks, and sends
 # his guard to look at what it barks at. A port of the dog of src/raid/guardAI.js (updateDog) and DOG_TUNING in
-# src/data/guards.js; numbers in data/dog.json. No bites yet (#770: see reached_player).
+# src/data/guards.js; numbers in data/dog.json.
 # States:  heel -> alert -> bark -> calm -> heel
 #   heel   walks at his right heel, a step behind him, on the walkable mesh (it never leaves the lead's length, so it never needs a path
 #          of its own: the heel point is snapped to the mesh). Sniffs the air every `senseEvery`.
@@ -14,6 +14,10 @@
 #          Within `stopDistance` -> it stands and snarls, `at_player`, signal reached_player once. No contact for `giveUpSeconds`,
 #          `tireSeconds` in all, call_back() (the guard gave up) or a catch -> "return". It cannot open a door (a ray ahead of its
 #          nose) or leave the mesh (no ladders, no ledges). Numbers: data/dog.json "loose".
+# BITE (#770, data/dog.json "bite"): while it is at_player it has hold of you (slow) and bites a leg every `every` seconds
+#          (PlayerHealth.bitten; 0 in both zones is the usual knock-out). The hold ends the moment you are out of reach: up a
+#          ladder or a ledge, a sausage, a thrown thing that hits it (struck(): it retreats `stoneBackOff` seconds), the cuffs,
+#          its tiring. It never bites a man being cuffed, cuffed, or frozen (knock-out, pause).
 # SAUSAGE (#324): lure(pos) lets it off the lead: "sausage" (runs there over the walkable mesh and eats, `sausageDistract` seconds,
 #          deaf and nose-blind to you) -> "return" (trots back) -> heel.
 # THE NOSE: smell is a radius that depends on how you carry yourself (data/dog.json "smell": crouched and still 6 m, creeping crouched
@@ -39,7 +43,8 @@ const NavReady := preload("res://scripts/npc/nav_ready.gd")
 
 signal state_changed(old_state: String, new_state: String)
 signal barked(pos: Vector3)
-signal reached_player(player: Node)   # loose and a lunge from him: once per time it is let go (the bite of #770 hangs here)
+signal reached_player(player: Node)   # loose and a lunge from him: once per time it is let go
+signal bit(player: Node)              # one bite (#770)
 
 const WORLD_MASK := 1
 const DOG_LAYER := 3     # the dog's own body: the player's mask has this bit, nothing else does (guard, rays, lamps, navmesh bake)
@@ -61,6 +66,11 @@ var lure_pos := Vector3.ZERO  # where the sausage it goes for lies (#324)
 var quarry: Node3D            # who it was let go after (#769)
 var at_player := false        # loose and holding at biting distance
 var path_queries := 0         # walkable-mesh path queries made (the test reads it)
+var bites := 0                # bites it has landed (the test reads it)
+var _gripped: Node            # the Health node of whom it has hold of (#770)
+var _bite_in := 0.0           # seconds till it can bite again
+var _lunge := 0.0             # seconds of the lunge pose left
+var _back := 0.0              # seconds it still keeps off after being hit
 
 var _t := 0.0                 # seconds in this state
 var _lost_t := 0.0            # seconds since it last found you
@@ -171,6 +181,8 @@ func tick(dt: float, players: Array) -> void:
 		if float(peace[id]) <= 0.0:
 			peace.erase(id)
 	_rest = maxf(0.0, _rest - dt)
+	_bite_in = maxf(0.0, _bite_in - dt)
+	_lunge = maxf(0.0, _lunge - dt)
 	_sense_acc += dt
 	if _sense_acc >= float(cfg["senseEvery"]):
 		_sense(_sense_acc, players)
@@ -192,6 +204,8 @@ func tick(dt: float, players: Array) -> void:
 		"loose":
 			_act_loose(dt)
 	_move(dt)
+	if state == "loose":
+		_act_bite()
 	_sync_body()
 	_animate()
 
@@ -227,7 +241,7 @@ func is_off_lead() -> bool:
 func let_go(p: Node3D) -> bool:
 	if not is_authority() or p == null or not is_instance_valid(p) or state == "loose" or state == "sausage":
 		return false
-	if _rest > 0.0 or peace.has(p.get_instance_id()):
+	if _rest > 0.0 or peace.has(p.get_instance_id()) or _done_with(p):
 		return false
 	_forget_quarry()
 	quarry = p
@@ -262,10 +276,13 @@ func _forget_quarry() -> void:
 	_waiting = false
 	_has_target = false
 	_crumbs.clear()
+	_release()
+	_back = 0.0
+	_lunge = 0.0
 
 func _act_loose(dt: float) -> void:
 	var c: Dictionary = cfg["loose"]
-	if quarry == null or not is_instance_valid(quarry):
+	if quarry == null or not is_instance_valid(quarry) or _done_with(quarry):
 		_end_loose(false)
 		return
 	_look_in -= dt
@@ -319,6 +336,91 @@ func _bodies() -> Array[RID]:
 			ex.append((p as CollisionObject3D).get_rid())
 	return ex
 
+# ---- the bite (#770) ------------------------------------------------------------------------------------------------
+
+# At him: keeps hold, and bites when its interval is up. Anything that keeps its teeth off him ends the hold.
+func _act_bite() -> void:
+	var health: Node = null
+	if at_player and quarry.can_process():
+		health = quarry.get_node_or_null("Health")
+	var cuffs: Variant = quarry.get("cuffs") if health != null else null
+	if health == null or (cuffs != null and bool(cuffs.grabbed)):
+		_release()
+		return
+	var c: Dictionary = cfg["bite"]
+	if _gripped != health:
+		_release()
+		_gripped = health
+	health.call("held", self, float(c["slow"]))
+	if _bite_in > 0.0:
+		return
+	_bite_in = float(c["every"])
+	_lunge = float(c["lungeSeconds"])
+	bites += 1
+	health.call("bitten", float(c["legHp"]), String(c["caption"]))
+	Sound.play_on(self, "growl", float(c["growlVolume"]), float(cfg["unitSize"]))
+	for g in get_tree().get_nodes_in_group("guard"):   # the struggle carries like a bark
+		var brain := (g as Node).get_node_or_null("Brain")
+		if brain != null and brain.has_method("hear_point"):
+			brain.call("hear_point", global_position, float(c["noise"]))
+	bit.emit(quarry)
+
+func _release() -> void:
+	if _gripped != null and is_instance_valid(_gripped):
+		_gripped.call("let_loose", self)
+	_gripped = null
+
+func _exit_tree() -> void:
+	_release()
+
+# Cuffed (the guard has him) or frozen for good (knocked out): the dog is done with him.
+static func _done_with(p: Node) -> bool:
+	var cuffs: Variant = p.get("cuffs")
+	return (cuffs != null and bool(cuffs.cuffed)) or p.process_mode == Node.PROCESS_MODE_DISABLED
+
+# On a ladder or pulling himself up a ledge: out of its teeth, however low he still is.
+static func _climbing(p: Node) -> bool:
+	return bool(_prop(p, "ladder_active", false)) or bool(_nested(p, "_ledge", "active", false))
+
+## A thrown stone, can or bottle has hit it (thrown_stone.gd): a yelp, and it keeps off for a while. False unless loose.
+func struck() -> bool:
+	if not is_authority() or state != "loose":
+		return false
+	var c: Dictionary = cfg["bite"]
+	_back = float(c["stoneBackOff"])
+	_bite_in = 0.0
+	_lunge = 0.0
+	at_player = false
+	_waiting = false
+	_pace = 0.0
+	_release()
+	Sound.play_on(self, "yelp", float(c["yelpVolume"]), float(cfg["unitSize"]))
+	return true
+
+# Scrambles off to `backOffDistance` and stands there facing him.
+func _retreat(dt: float, here: Vector3, feet: Vector3, near: float) -> void:
+	var c: Dictionary = cfg["bite"]
+	at_player = false
+	var away := Vector3(here.x - feet.x, 0.0, here.z - feet.z)
+	away = away.normalized() if away.length() > 0.05 else global_basis.z
+	var step := 0.0
+	if near < float(c["backOffDistance"]):
+		var next := here
+		for p in _path(here, feet + away * float(c["backOffDistance"])):
+			next = p
+			if Vector2(p.x - here.x, p.z - here.z).length() > 0.1:
+				break
+		var to := Vector3(next.x - here.x, 0.0, next.z - here.z)
+		step = minf(to.length(), float(c["backOffSpeed"]) * dt)
+		var nose := here + Vector3(0.0, 0.45, 0.0)
+		if to.length() > 0.05 and _clear(nose, nose + to.normalized() * (step + float((cfg["body"] as Array)[2]) / 2.0)):
+			here += to.normalized() * step
+		else:
+			step = 0.0
+	_face(Vector3(feet.x - here.x, 0.0, feet.z - here.z), dt)
+	global_position = _on_floor(here, dt)
+	speed_now = step / dt if dt > 0.0 else 0.0
+
 # Runs after him (or along his trail) over the walkable mesh, up to a lunge away. Never through a shut door.
 func _run_loose(dt: float) -> void:
 	var c: Dictionary = cfg["loose"]
@@ -329,7 +431,11 @@ func _run_loose(dt: float) -> void:
 	var stop := float(c["stopDistance"])
 	var level := absf(feet.y - here.y) <= float(c["biteHeight"])
 	var near := Vector2(feet.x - here.x, feet.z - here.z).length()
-	at_player = level and near <= stop + (0.6 if at_player else 0.2) and _clear(here + Vector3(0.0, 0.55, 0.0), feet + Vector3(0.0, 0.8, 0.0))
+	if _back > 0.0:
+		_back -= dt
+		_retreat(dt, here, feet, near)
+		return
+	at_player = not _climbing(quarry) and level and near <= stop + (0.6 if at_player else 0.2) and _clear(here + Vector3(0.0, 0.55, 0.0), feet + Vector3(0.0, 0.8, 0.0))
 	if at_player:
 		if not _told:
 			_told = true
@@ -691,7 +797,7 @@ func _animate() -> void:
 		"sausage" when not moving:
 			m = "sniff"
 		"loose":
-			m = "snarl" if at_player else ("run" if moving else "bark")
+			m = "bite" if _lunge > 0.0 else ("snarl" if at_player else ("run" if moving else "bark"))
 		_:
 			if moving:
 				m = "run" if speed_now > float(GameData.load_data("dog")["MODEL"]["runSpeed"]) else "walk"

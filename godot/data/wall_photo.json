@@ -2,6 +2,8 @@
   "_comment": "The photo brick wall recipe (#660): scripts/wall_photo.gd + shaders/wall_photo.gdshader, pictures from tools/bake_photo_wall.py. Every outer red brick wall of depot 6 uses it (#691); skip = exceptions: [building id, side W | E | S | N]. Nothing else is set per wall: the shader gets the wall's own ends, top and openings from the builder. seed and start_m = one pattern for the whole depot, measured round the corners. recipe = the shader's numbers (its comments say what each does); heights are shares of the wall height, kept between the two metres that follow.",
   "_grey": "Grey brick and plaster walls (#714, one shared material): the same recipe with these numbers instead. plasterFoot = height of the cast concrete under plaster (m).",
   "skip": [], "plasterFoot": 0.3,
+  "_tidy": "How much cleaner one grey brick or plaster building is than the rest: {building id: 0..1}, 0 or not named = the usual dirt, 1 = all of the tidy_ numbers in grey (what each does: shaders/wall_photo.gdshaderinc).",
+  "tidy": {"garaz": 1.0},
   "_insides": "Rooms whose INSIDE wears photo surfaces too (#811, scripts/depot6/depot6_room_skin.gd): building id -> settings; a building not listed keeps the old look inside. All rects are x0, x1, z0, z1. parts = the building's outline, turn = x + z of its inner SW corner (the bricks run on round the corners from there), partitionTop = where the soot over a partition begins (the roof of the main room). brickFrom / plasterFrom / floorFrom = the old materials that go. brick = numbers of the grey recipe that differ inside. plasterRoom = the room with plaster over lamperia. slabs = the concrete floor, laid on the ground (no collider), slabTop = its height: over the yard's ground patch at 0.05, low enough that things on the floor don't sink in. wall and floor = numbers of hall_photo.json that differ here. Each id needs materials/layers/in_<id>_wall.tres and _floor.tres.",
   "insides": {
     "magMat": {
@@ -43,7 +45,8 @@
     "wear": {"soot_max": 2.2, "damp_min": 0.9}
   },
   "grey": {
-    "soot_max": 2.0, "streak_amount": 1.0, "old_soot": 1.0, "damp_share": 0.2, "damp_min": 0.7, "damp_max": 2.0, "damp_strength": 1.0, "washed": 0.6, "peel_share": 0.12
+    "soot_max": 2.0, "streak_amount": 1.0, "old_soot": 1.0, "damp_share": 0.2, "damp_min": 0.7, "damp_max": 2.0, "damp_strength": 1.0, "washed": 0.6, "peel_share": 0.12,
+    "tidy_clouds": 0.25, "tidy_soot_m": 0.9, "tidy_damp_m": 0.6, "tidy_runs": 0.8, "tidy_thin": 0.08, "tidy_peel": 0.14, "tidy_low": 0.16
   },
   "recipe": {
     "soot_share": 0.24, "soot_min": 0.6, "soot_max": 2.6, "soot_strength": 1.0,

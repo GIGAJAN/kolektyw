@@ -23,7 +23,9 @@ func _ready() -> void:
 	super._ready()
 	# Noted now, as it leaves the hand: a staggered guard goes looking where it was thrown from, not where you are by then.
 	_thrown_from = get_meta("start", Vector3.ZERO)
-	if not exclude.is_empty():
+	if has_meta("from"):   # a friend's throw: exclude holds my own body, not his
+		_thrown_from = get_meta("from")
+	elif not exclude.is_empty():
 		_thrower = instance_from_id(PhysicsServer3D.body_get_object_instance_id(exclude[0]))
 		if _thrower is Node3D:
 			_thrown_from = (_thrower as Node3D).global_position
@@ -137,7 +139,7 @@ func _land(hit: Dictionary) -> void:
 	_mesh.mesh = build_shards()
 	_mesh.material_override = SausageScript.material()   # plain vertex colours, both sides
 	_mesh.scale = Vector3.ONE
-	_mesh.rotation = Vector3(0.0, randf() * TAU, 0.0)
+	_mesh.rotation = Vector3(0.0, _rng.randf() * TAU, 0.0)
 	# the glass falls to the ground, also from a chest or a wall
 	var down := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(land_pos + Vector3.UP * 0.05, land_pos + Vector3.DOWN * 6.0, 1, exclude))
 	if not down.is_empty():

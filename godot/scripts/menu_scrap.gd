@@ -74,8 +74,8 @@ func _draw() -> void:
 	var asc := font.get_ascent(fsize)
 	var desc := font.get_descent(fsize)
 	var base_y := -(asc + desc) * 0.5 + asc
+	draw_texture(_wear, -s * 0.5)  # under the word: its scratches would eat the thin pixel letters
 	draw_string(font, Vector2(-s.x * 0.5 + pad, base_y), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, col)
-	draw_texture(_wear, -s * 0.5)
 	if disabled:  # crossed out in pencil
 		draw_polyline(_strike, ink, 2.0)
 	if marked:
