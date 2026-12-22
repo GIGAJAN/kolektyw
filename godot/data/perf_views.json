@@ -41,6 +41,15 @@
         { "name": "peron stacji", "x": -30, "y": 1.6, "z": -3.3, "yaw": -90 },
         { "name": "cmentarzysko wagonów", "x": 34, "y": 1.6, "z": 112, "yaw": -90 }
       ]
+    },
+    {
+      "name": "pgr",
+      "scene": "res://scenes/places/pgr.tscn",
+      "views": [
+        { "name": "z północy na podwórze", "x": 33, "y": 1.6, "z": -75, "yaw": 180 },
+        { "name": "droga przy oborze, na zachód", "x": 48, "y": 1.6, "z": -40, "yaw": 90 },
+        { "name": "droga przy oborze, na południe", "x": 48, "y": 1.6, "z": -40, "yaw": 180 }
+      ]
     }
   ]
 }

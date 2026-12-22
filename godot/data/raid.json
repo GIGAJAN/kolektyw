@@ -10,10 +10,17 @@
         "to": 240,
         "leaveBeforeSunrise": 20,
         "waitAllowed": true
+      },
+      "kolkhoz": {
+        "from": 1260,
+        "to": 240,
+        "leaveBeforeSunrise": 20,
+        "waitAllowed": true
       }
     },
     "realMinutes": {
-      "depot": 30
+      "depot": 30,
+      "kolkhoz": 30
     },
     "flashlight": 24,
     "dimsBelow": 0.35,

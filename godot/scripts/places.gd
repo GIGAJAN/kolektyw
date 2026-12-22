@@ -200,9 +200,10 @@ func go_home() -> void:
 	await go(home_id)
 
 # A map trip swaps the scene itself (travel.gd), so it tells us where we are going (#703). The id is the one floor
-# items, raids and net_loot use: the scene name, except depot6 which is the travel place "depot".
+# items, raids and net_loot use: the travel place's, which for some places is not the scene name.
+const TRAVEL_IDS := {"depot6": "depot", "pgr": "kolkhoz"}
 func arrived(scene_name: String) -> void:
-	current = "depot" if scene_name == "depot6" else scene_name
+	current = TRAVEL_IDS.get(scene_name, scene_name)
 
 # A short line of paper-coloured text in the lower third; replaces the one on screen.
 func show_note(text: String, seconds: float) -> void:
