@@ -6,6 +6,8 @@ effort: low  # default; the conductor passes low/medium/high per task (see CLAUD
 # Own git worktree per run (#516): parallel workers and the conductor never share files or a branch.
 isolation: worktree
 # A short tool list keeps every worker turn cheap (no Drive, Chrome, desktop-control schemas).
+# Hard stop for a runaway run (#656); a normal task ends far below this.
+maxTurns: 150
 tools: Read, Edit, Write, Bash, Grep, Glob, mcp__Claude_Browser__preview_start, mcp__Claude_Browser__preview_stop, mcp__Claude_Browser__preview_logs, mcp__Claude_Browser__navigate, mcp__Claude_Browser__javascript_tool, mcp__Claude_Browser__browser_batch, mcp__Claude_Browser__computer, mcp__Claude_Browser__find, mcp__Claude_Browser__read_page, mcp__Claude_Browser__read_console_messages, mcp__Claude_Browser__tabs_context
 ---
 
@@ -65,6 +67,7 @@ Questions: <or none>
 ```
 
 ## Spend tokens only on the task
+- **Watchdog and gate (#656).** A hook refuses the same call made three times in a row and warns you when you run long or make no changes: take the warning as an order to wrap up, not as noise. When you finish, a gate checks that your report has the shape above and that everything is committed and pushed on the issue's branch; it sends you back once with a list.
 - No narration between tool calls, no "let me…" lines.
 - Chain shell steps in one Bash call (`&&`); read many small ranges in one call.
 - Don't re-read a file you just edited; don't re-run a passing test.
