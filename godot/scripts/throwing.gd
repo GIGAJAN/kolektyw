@@ -27,6 +27,7 @@ var camera: Camera3D
 var holding := false
 var kind := "stone"    # what is (or was last) in the hand: an ITEMS id
 var charge := 0.0      # seconds held
+var aim_rng := RandomNumberGenerator.new()   # hurt arms' scatter (#766); a test sets its seed
 var _since_step := 1.0   # seconds since the last wheel step (THROW.wheelDebounce)
 var _hands := {}   # ITEMS id -> the thing as seen in the hand
 var _wait_release := false   # the key was already down when a stone became available: ignore it until it is let go
@@ -215,10 +216,12 @@ func release() -> Node3D:
 	var left := selected()
 	if left != "":   # the last one gone: the next carried kind is already chosen
 		gs.state["throwKind"] = left
-	var stone := launch(camera, [player.get_rid()], f, player.global_position.y, kind)
 	var health: Node = player.get_node_or_null("Health")
+	var reach := 1.0 if health == null else float(health.throw_range_factor())  # hurt arms (#766)
+	var stone := launch(camera, [player.get_rid()], f, player.global_position.y, kind, reach)
 	if health != null:
 		stone.velocity = spread(stone.velocity, float(health.spread_deg()))  # an unsteady hand (vodka, #786)
+		stone.velocity = spread(stone.velocity, float(health.throw_spread_deg()), aim_rng)
 	player.get_parent().add_child(stone)
 	stone.global_position = stone.get_meta("start")
 	stone.reset_physics_interpolation()  # no streak from the origin on its first tick (#701)
@@ -226,15 +229,15 @@ func release() -> Node3D:
 	return stone
 
 # `v` turned off its line by a random angle of up to `deg` degrees, any way round, evenly over the cone.
-static func spread(v: Vector3, deg: float) -> Vector3:
+static func spread(v: Vector3, deg: float, rng: RandomNumberGenerator = null) -> Vector3:
 	if deg <= 0.0:
 		return v
 	var side := v.cross(Vector3.UP if absf(v.normalized().y) < 0.9 else Vector3.RIGHT).normalized()
-	side = side.rotated(v.normalized(), randf() * TAU)
-	return v.rotated(side, deg_to_rad(deg) * sqrt(randf()))
+	side = side.rotated(v.normalized(), (randf() if rng == null else rng.randf()) * TAU)
+	return v.rotated(side, deg_to_rad(deg) * sqrt(randf() if rng == null else rng.randf()))
 
 # Makes the flying stone (not in the tree yet; its start is in meta "start"): from the camera, along where it looks, `f` 0..1 of the power.
-static func launch(cam: Camera3D, exclude: Array[RID], f: float, feet_y: float, what := "stone") -> ThrownStone:
+static func launch(cam: Camera3D, exclude: Array[RID], f: float, feet_y: float, what := "stone", reach := 1.0) -> ThrownStone:
 	var c := spec(what)
 	var fwd := -cam.global_transform.basis.z
 	var flat := Vector3(fwd.x, 0.0, fwd.z)
@@ -245,7 +248,7 @@ static func launch(cam: Camera3D, exclude: Array[RID], f: float, feet_y: float, 
 	var right := Vector3(-flat.z, 0.0, flat.x)
 	var elev := clampf(asin(clampf(fwd.y, -1.0, 1.0)) + deg_to_rad(float(c["liftDeg"])), deg_to_rad(float(c["minElevDeg"])), deg_to_rad(float(c["maxElevDeg"])))
 	var start := cam.global_position + flat * float(c["spawnForward"]) + right * float(c["spawnRight"]) - Vector3.UP * float(c["spawnDown"])
-	var rng := lerpf(float(c["minRange"]), float(c["maxRange"]), f)
+	var rng := lerpf(float(c["minRange"]), float(c["maxRange"]), f) * reach
 	var v := speed_for(rng, elev, start.y - feet_y, float(c["gravity"]))
 	var scripts := {"sausage": ThrownSausageScript, "bottle": ThrownBottleScript, "can": ThrownCanScript}
 	var s: ThrownStone = scripts.get(String(c.get("mesh", "")), ThrownStoneScript).new()

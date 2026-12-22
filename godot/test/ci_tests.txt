@@ -37,6 +37,7 @@ res://test/splint_test.gd --fixed-fps 60 | SPLINT OK | all
 res://test/vodka_test.gd --fixed-fps 60 | VODKA OK | all
 res://test/knockout_test.gd --fixed-fps 60 | KNOCKOUT OK | all
 res://test/limp_test.gd --fixed-fps 60 | LIMP OK | all
+res://test/hurt_arms_test.gd --fixed-fps 60 | HURT ARMS OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
 res://test/wear_layers_test.gd | WEAR_LAYERS OK | all
 res://test/smoke.gd | SMOKE OK | all+exit
