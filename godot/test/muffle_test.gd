@@ -1,6 +1,7 @@
 # Headless test of the muffling (#980, scripts/muffle.gd + wall_count.gd + data/acoustics.json "GODOT"."muffle"): a wall
 # and a real SwingDoor give Room / Wall1 / Wall2; a loop is re-bused after the door opens, its loudness ramping one way in
-# small steps (also when its owner sets the volume every tick); steps stay on Room; the off switch; in depot 6 the guards'
+# small steps (also when its owner sets the volume every tick); steps stay on Room; round a corner through an open
+# doorway = Corner, shut = Wall1, clear line = no extra rays (stage 4); the off switch; in depot 6 the guards'
 # ears and the player's ears count the same walls; rays per second with 12 loops; the cellar's own sources.
 #   godot --headless --path godot -s res://test/muffle_test.gd
 # Prints "MUFFLE OK" (exit 0) or "MUFFLE FAIL: <reason>" (exit 1).
@@ -65,6 +66,7 @@ func _run() -> void:
 	_wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	_wav.loop_end = 11000
 	await _scene()
+	await _corner()
 	await _depot()
 	await _cellar()
 	_off()
@@ -165,6 +167,59 @@ func _scene() -> void:
 	_echo.free()
 	_camera.free()
 
+# What the sound is put on, its bus's numbers, and the rays it cost.
+func _way(at: Vector3, label := "") -> StringName:
+	var p := _source(at)
+	var before: int = _muffle.get("rays")
+	Acoustics.muffle(p)
+	var bus := p.bus
+	if label != "":
+		var i := AudioServer.get_bus_index(bus)
+		var cut := "no filter"
+		if AudioServer.get_bus_effect_count(i) > 0 and AudioServer.get_bus_effect(i, 0) is AudioEffectLowPassFilter:
+			cut = "%.0f Hz" % (AudioServer.get_bus_effect(i, 0) as AudioEffectLowPassFilter).cutoff_hz
+		print("%s: %s, %.1f dB, %s, %d rays" % [label, bus, AudioServer.get_bus_volume_db(i), cut, int(_muffle.get("rays")) - before])
+	p.free()
+	return bus
+
+# Room A (z < 0) and room B (z > 0): a wall with one doorway, the source and the listener both well off to the side of it.
+func _corner() -> void:
+	_echo = Acoustics.new()
+	root.add_child(_echo)
+	_muffle = _echo.get_node("Muffle")
+	_camera = Camera3D.new()
+	_camera.position = Vector3(3, 1.6, 3)
+	root.add_child(_camera)
+	_camera.make_current()
+	var walls := [_wall(Vector3(-5.5, 1.5, 0), Vector3(10, 3, 0.3)), _wall(Vector3(5.5, 1.5, 0), Vector3(10, 3, 0.3))]
+	var door := SwingDoor.new()
+	door.setup("x", -0.5, 0.5, 0.0, 0.0, 2.6, "steel", false, 60.0)
+	root.add_child(door)
+	await _ticks(3)
+	var at := Vector3(3, 1.2, -3)
+	door.set_want(1, true, true)
+	await _ticks(2)
+	_check(_way(at, "round the corner, door open") == &"Corner", "no Corner through the open door")
+	_check(_way(Vector3(3, 1.2, 1.5)) == &"Room", "a clear line is not on Room")
+	var before: int = _muffle.get("rays")
+	_way(Vector3(3, 1.2, 1.5), "clear line")
+	_check(int(_muffle.get("rays")) - before == 1, "a clear line cast more than its one ray")
+	door.set_want(0, true, true)
+	await _ticks(2)
+	_check(_way(at, "round the corner, door shut") == &"Wall1", "a shut door is not Wall1")
+	door.free()
+	var plug := _wall(Vector3(0, 1.5, 0), Vector3(1, 3, 0.3))
+	await _ticks(2)
+	_check(_way(at, "no doorway") == &"Wall1", "no doorway is not Wall1")
+	walls.append(_wall(Vector3(0, 1.5, -6), Vector3(21, 3, 0.3)))
+	await _ticks(2)
+	_check(_way(Vector3(3, 1.2, -9), "no doorway, two walls") == &"Wall2", "two walls are not Wall2")
+	for w: Node in walls:
+		w.free()
+	plug.free()
+	_echo.free()
+	_camera.free()
+
 func _load_place(id: String) -> Node3D:
 	var place := (load("res://scenes/places/%s.tscn" % id) as PackedScene).instantiate() as Node3D
 	root.add_child(place)
@@ -222,7 +277,13 @@ func _depot() -> void:
 		p.free()
 	_check(pairs.size() >= 10 and behind >= 4, "only %d pairs" % pairs.size())
 
-	# 12 loops around a listener in the wagon hall, two seconds
+	# the wagon hall from outside, next to the gate at z = 35, with a solid bit of wall on the straight line
+	_camera.global_position = Vector3(-31, 1.7, 41)
+	var dog := depot.find_child("*Dog*", true, false) as Node3D
+	print("dog node: %s" % (str(dog.global_position) if dog != null else "none at the start"))
+	_check(_way(Vector3(-37, 0.6, 37.5), "dog in the wagon hall, heard outside past the open gate") == &"Corner", "the gate lets nothing round")
+
+	# 12 loops around a listener in the wagon hall: two seconds standing, four walking
 	_camera.global_position = Vector3(-60, 1.7, 42)
 	var loops: Array = []
 	for i in 12:
@@ -230,14 +291,25 @@ func _depot() -> void:
 		p.play()
 		Acoustics.muffle(p, true)
 		loops.append(p)
-	var before: int = _muffle.get("rays")
-	await _ticks(120)
-	var per_second := (int(_muffle.get("rays")) - before) / 2.0
-	var t := Time.get_ticks_usec()
-	for i in 1000:
-		_muffle.call("walls_to", loops[i % 12])
-	print("12 loops: %.0f rays a second; %.1f us a check" % [per_second, (Time.get_ticks_usec() - t) / 1000.0])
-	_check(per_second <= 48.0 and per_second >= 12.0, "%.0f rays a second" % per_second)
+	for walking: bool in [false, true]:
+		var before: int = _muffle.get("rays")
+		var ticks := 240 if walking else 120
+		for t in ticks:
+			if walking:
+				_camera.global_position.x = -60.0 + 8.0 * sin(t / 60.0 * 0.4)
+			await physics_frame
+		var per_second := (int(_muffle.get("rays")) - before) / (ticks / 60.0)
+		var on := {}
+		for p: AudioStreamPlayer3D in loops:
+			on[p.bus] = int(on.get(p.bus, 0)) + 1
+		print("12 loops, %s: %.0f rays a second; %s" % ["walking" if walking else "standing", per_second, on])
+		_check(per_second <= 40.0, "%.0f rays a second" % per_second)
+	_camera.global_position = Vector3(-60, 1.7, 42)
+	var rays_before: int = _muffle.get("rays")
+	var t0 := Time.get_ticks_usec()
+	for i in 1200:
+		_muffle.call("route", loops[i % 12])
+	print("a full check: %.1f us, %.1f rays on average" % [(Time.get_ticks_usec() - t0) / 1200.0, (int(_muffle.get("rays")) - rays_before) / 1200.0])
 	for p: AudioStreamPlayer3D in loops:
 		p.stop()
 		p.stream = null
@@ -278,6 +350,22 @@ func _cellar() -> void:
 				print("    hit %s centre %s at %s" % [c.name, c.global_position, hit["position"]])
 				from = (hit["position"] as Vector3) + (to - (spot[1] as Vector3)).normalized() * 0.2
 			p.free()
+	# the radio from the corridor: the den doorway as it is (open), then with a door shut in it
+	var radio: Vector3 = sources[0][1]
+	_check(sources[0][0] == "radio", "no radio in the cellar")
+	var door := SwingDoor.new()
+	door.setup("z", 0.3, 1.3, 3.65, 0.0, 2.0, "wood", false, 60.0)
+	cellar.add_child(door)
+	for spot: Vector3 in [Vector3(4.6, 1.6, 0), Vector3(4.6, 1.6, -3), Vector3(4.6, 1.6, 3.5)]:
+		_camera.global_position = spot
+		door.set_want(1, true, true)
+		await _ticks(2)
+		var open := _way(radio, "cellar radio from the corridor at z %.1f, door open" % spot.z)
+		door.set_want(0, true, true)
+		await _ticks(2)
+		var shut := _way(radio, "cellar radio from the corridor at z %.1f, door shut" % spot.z)
+		_check(open == &"Corner" or open == &"Room", "radio with the door open is on %s" % open)
+		_check(shut == &"Wall1" or shut == &"Wall2", "radio with the door shut is on %s" % shut)
 	_camera.free()
 	cellar.free()
 	await _ticks(2)
