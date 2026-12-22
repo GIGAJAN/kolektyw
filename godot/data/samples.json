@@ -2,6 +2,7 @@
   "_comment": "Look samples F9 walks through (#875, scripts/places.gd), in this order. A team tool: not on the keys sheet. Remove an entry once the real place is built. 'spawn' = the name of the Marker3D in the scene.",
   "samples": [
     {"id": "plots", "name": "Działki (próbka)", "scene": "res://scenes/places/plots_sample.tscn", "spawn": "Spawn"},
+    {"id": "plots_site", "name": "Działki (całość)", "scene": "res://scenes/places/plots.tscn", "spawn": "Spawn"},
     {"id": "pgr", "name": "PGR (próbka)", "scene": "res://scenes/places/pgr_sample.tscn", "spawn": "Spawn"}
   ]
 }

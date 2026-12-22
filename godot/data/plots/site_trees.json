@@ -1,0 +1,4 @@
+{"_comment": "Written by tools/bake_plots_site.py, never by hand (#828).", "meshes": [
+  {"piece": "treea", "layer": "solid", "at": 0, "vertices": 1082, "corners": 3426},
+  {"piece": "treeb", "layer": "solid", "at": 28852, "vertices": 1082, "corners": 3426}
+]}

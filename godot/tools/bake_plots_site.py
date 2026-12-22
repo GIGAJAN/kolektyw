@@ -1,0 +1,191 @@
+#!/usr/bin/env python3
+"""Bakes the whole allotment garden (#828): everything the accepted sample (bake_plots_sample.py, #827) does not have yet.
+
+  python godot/tools/bake_plots_site.py [mesh] [gate] [tinshed] [ruin] [stead] [green] [trees] [ground] [layout]     (Pillow + numpy; no name = all)
+  godot --headless --path godot --import
+  godot --headless --path godot -s res://tools/build_plots_site.gd
+
+Sizes and places: data/plots/site.json. Shapes: plots_site_shapes.py. Ground: plots_site_ground.py. Kit, paint and limits are the sample's.
+Out: materials/plots/site_<set>.png (at most 512 px, 24 palette colours) + .tres, materials/plots/site_ground_<row><column>.png,
+data/plots/site_<set>.json + .bin (every piece round its own 0, 0), data/plots/site_layout.json (where each piece stands).
+"""
+import json, os, sys, time
+sys.dont_write_bytecode = True
+from multiprocessing import Pool
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import cellar_props_kit as kit                                          # noqa: E402
+import bake_plots_sample as sample                                      # noqa: E402
+from bake_cellar_props import save_meshes, save_png                     # noqa: E402
+import plots_site_ground as ground, plots_site_shapes as shapes         # noqa: E402
+
+DATA, MATS = sample.DATA, sample.MATS
+NOTE = "Written by tools/bake_plots_site.py, never by hand (#828)."
+NORMAL_PPM = kit.PPM
+
+
+def high(s, width=512):
+    """How tall the picture of this set would get."""
+    out = []
+    for ch in s.charts:
+        p = ch.part
+        d = p["dens"] * (p["back"] if getattr(ch, "face", "quad") in p["backs"] else 1.0)
+        w, h = max(int(round(ch.us[-1] * d)), 2), max(int(round(ch.vs[-1] * d)), 2)
+        out.append((max(w, h), min(w, h)))
+    return kit.pack(out, width)[1] if max(o[0] for o in out) + 2 <= width else 9999
+
+
+def bake_set(args):
+    name, cfg = args
+    t0 = time.time()
+    kit.Photos, kit.to_palette = sample.Drawn, sample.few_colours
+    for k in np.arange(1.0, 0.4, -0.04):                       # as fine as the sample if it fits, else a little coarser
+        kit.PPM = NORMAL_PPM * k
+        s = kit.Set(cfg["seed"] + len(name))
+        shapes.SETS[name](s, cfg)
+        if high(s) <= 512:
+            break
+    for piece in {c.part["piece"] for c in s.charts} - {q[3] for q in s.solids}:   # the kit wants something solid in every piece
+        s.solids.append((np.array([0.0, -50, 0]), np.eye(3), np.full(3, 0.01), piece))
+    img, meshes, h = kit.bake(s, [], "-", 512, shapes.LIFT, place=False)
+    save_png(img, os.path.join(MATS, "site_%s.png" % name))
+    info, size = save_meshes(meshes, os.path.join(DATA, "site_" + name), NOTE)
+    tris = {}
+    for i in info:
+        tris[i["piece"]] = tris.get(i["piece"], 0) + i["corners"] // 3
+    return "PLOTS SITE OK: %s %s px (%.0f px per metre, filled to %d), %d colours, bin %d B, %.0f s, triangles %s" % (
+        name, img.shape[:2], kit.PPM, h, len(np.unique(img[..., :3].reshape(-1, 3), axis=0)), size, time.time() - t0, tris)
+
+
+def tile(args):
+    cfg, box = args
+    return ground.paint(cfg, box)
+
+
+def bake_ground(cfg, pool):
+    """All tiles share one set of 24 colours, or the seams would show."""
+    t0, g = time.time(), cfg["ground"]
+    names = ["ground_%d%d" % (i, k) for i in range(g["count"][1]) for k in range(g["count"][0])] + ["skirt"]
+    boxes = [ground.tile_box(cfg, i, k) for i in range(g["count"][1]) for k in range(g["count"][0])] + [tuple(g["skirt"])]
+    pics = pool.map(tile, [(cfg, b) for b in boxes], 1)
+    count = {}
+    for p in pics:
+        c, n = np.unique(sample._all_colours(p, 0.012).reshape(-1, 3), axis=0, return_counts=True)
+        for a, b in zip(map(tuple, c), n):
+            count[a] = count.get(a, 0) + int(b)
+    best = set(sorted(count, key=lambda a: -count[a])[:sample.COLOURS - 1]) | {tuple((kit.PAL["NEAR_BLACK"] * 255 + 0.5).astype(np.uint8))}
+    keep, kit.NOT_USED = kit.NOT_USED, list(kit.NOT_USED) + [k for k, v in kit.PAL.items() if tuple((v * 255 + 0.5).astype(np.uint8)) not in best]
+    for n, p in zip(names, pics):
+        img = sample._all_colours(p, 0.012)
+        save_png(np.dstack([img, np.full(img.shape[:2], 255, np.uint8)]), os.path.join(MATS, "site_%s.png" % n))
+    kit.NOT_USED = keep
+    w = sample.few_colours(ground.water(cfg), 0.012)
+    save_png(np.dstack([w, np.full(w.shape[:2], 255, np.uint8)]), os.path.join(MATS, "site_puddles.png"))
+    meshes = {(n, "solid"): ground.tile_mesh(cfg, b) for n, b in zip(names[:-1], boxes)}
+    info, size = save_meshes(meshes, os.path.join(DATA, "site_ground"), NOTE)
+    print("PLOTS SITE OK: ground, %d tiles, %d triangles, bin %d B, %.0f s" % (len(info), sum(i["corners"] for i in info) // 3, size, time.time() - t0))
+
+
+def layout(cfg):
+    """Where each small thing stands: fence stretches, patches, plot and bed boards, weeds. By a seed, never on a path or the cleared plot."""
+    r = np.random.default_rng(cfg["seed"] + 1)
+    out = []
+
+    def put(set_, piece, x, z, ry=0.0, sx=1.0, flip=False, tint=1.0, y=0.0, s=1.0, rz=0.0, sway=False):
+        out.append({"set": set_, "piece": piece, "at": [round(float(x), 3), round(float(y), 3), round(float(z), 3)], "ry": round(float(ry), 1), "rz": rz, "stretch": round(float(sx), 4),
+                    "scale": round(float(s), 3), "flip": bool(flip), "tint": round(float(tint), 3), "sway": sway})
+
+    # the fence: every stretch starts at a post and runs along its side
+    fc = cfg["fence"]
+    hx, hz = fc["half"]
+    gx, gw = fc["gate"]
+    runs = [("n", (hx, -hz), (-hx, -hz)), ("w", (-hx, -hz), (-hx, hz)), ("s", (-hx, hz), (gx - gw / 2 - 0.06, hz)), ("s", (gx + gw / 2 + 0.06, hz), (hx, hz)), ("e", (hx, hz), (hx, -hz))]
+    last = -1
+    for side, a, b in runs:                                    # going this way round, local +z points out of the garden
+        a, b = np.array(a, float), np.array(b, float)
+        L = np.linalg.norm(b - a)
+        n = int(round(L / fc["span"]))
+        d = (b - a) / L
+        ry = np.degrees(np.arctan2(-d[1], d[0]))
+        for i in range(n):
+            p = a + d * L * i / n
+            k = int(r.integers(5))
+            k = (k + 1) % 5 if k == last else k
+            last = k
+            name = "span%d" % k
+            if side == fc["hole"]["side"] and i == fc["hole"]["span"]:
+                q = p + d * 1.3
+                put("site_gate", "holespan", p[0], p[1], ry, L / n / fc["span"], sway=True)
+                put("site_gate", "slats", q[0], q[1], ry + 2)
+                continue
+            put("site_mesh", name, p[0], p[1], ry, L / n / fc["span"], tint=r.uniform(0.72, 1.12), sway=True)
+    ry_of = {"n": 180.0, "s": 0.0, "e": 90.0, "w": -90.0}
+    for piece, side, at in fc["patches"]:
+        x, z = {"n": (-hx + at, -hz), "s": (-hx + at, hz), "e": (hx, -hz + at), "w": (-hx, -hz + at)}[side]
+        put("site_gate", piece, x, z, ry_of[side] + r.normal(0, 3), tint=r.uniform(0.8, 1.1), flip=r.random() < 0.5)
+    g = cfg["gate"]
+    put("site_gate", "arch", gx, hz, 0)
+    put("site_gate", "leafa", gx - gw / 2, hz, g["ry"][0], rz=g["rz"][0])
+    put("site_gate", "leafb", gx + gw / 2, hz, g["ry"][1], rz=g["rz"][1], y=-0.02)
+    put("site_gate", "chain", gx, hz, 0)
+
+    def boards(x0, z0, x1, z1, step, gone, keep):
+        c = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
+        for k in range(4):
+            a, b = np.array(c[k], float), np.array(c[(k + 1) % 4], float)
+            L = np.linalg.norm(b - a)
+            n = max(1, int(round(L / step)))
+            d = (b - a) / L
+            for i in range(n):
+                p = a + d * L * (i + 0.5) / n + r.normal(0, 0.03, 2)
+                if r.random() < gone or not keep(p):
+                    continue
+                put("site_green", "edge%d" % r.integers(6), p[0], p[1], np.degrees(np.arctan2(-d[1], d[0])) + r.normal(0, 1.8), L / n / 2.2 * r.uniform(0.9, 1.0), flip=r.random() < 0.5, tint=r.uniform(0.75, 1.15), y=r.uniform(-0.05, 0.0))
+
+    def masks(x, z):
+        q = ground.shape(np.array([[x]], float), np.array([[z]], float), cfg)
+        return [float(m[0, 0]) for m in q]                     # height, bed, path, flat, water, wetness, metres to a path
+    for x0, z0, x1, z1 in cfg["plots"]:
+        boards(x0, z0, x1, z1, 2.2, 0.24, lambda p: masks(*p)[2] < 0.3)
+    for x0, z0, x1, z1 in cfg["beds"][cfg["sample_beds"]:]:
+        boards(x0, z0, x1, z1, 2.0, 0.14, lambda p: True)
+
+    # weeds: thick at the foot of the fence and along the plot boards, thin in the open
+    solid = ground.bodies(cfg)
+    rects = cfg["plots"]
+    n = 0
+    for _ in range(9000):
+        x, z = r.uniform(-hx - 1.6, hx + 1.6), r.uniform(-hz - 1.6, hz + 1.6)
+        rim = min(abs(abs(x) - hx), abs(abs(z) - hz)) if abs(x) < hx + 1.7 and abs(z) < hz + 1.7 else 9
+        board = min(max(max(a - x, x - c, b - z, z - d), min(x - a, c - x, z - b, d - z)) if a - 1 < x < c + 1 and b - 1 < z < d + 1 else 9 for a, b, c, d in rects)
+        want = max(0.75 * np.exp(-(rim / 0.35) ** 2), 0.34 * np.exp(-(board / 0.3) ** 2), 0.045)
+        want *= 0.25 + 1.5 * float(kit.n3(np.array([[x, 0.0, z]]), 4.5, 301, 2)[0])     # they grow in patches
+        if r.random() > want:
+            continue
+        _y, bed, path, flat, _w, wet, _d = masks(x, z)
+        if path > 0.12 or flat > 0.02 or wet < 1.0 or abs(x - gx) < 1.9 and z > hz - 2.5 or any((x - b[0]) ** 2 + (z - b[1]) ** 2 < (min(b[2], b[3]) * 0.95) ** 2 for b in solid):
+            continue
+        k = int(r.choice(12, p=[0.055] * 4 + [0.07] * 3 + [0.114] * 5))
+        put("site_green", "weed%d" % k, x, z, r.uniform(0, 360), flip=r.random() < 0.5, tint=r.uniform(0.6, 1.15), s=r.uniform(0.7, 1.2) * (0.7 if bed > 0.5 else 1.0))
+        n += 1
+    with open(os.path.join(DATA, "site_layout.json"), "w", encoding="utf8", newline="\n") as f:
+        f.write('{"_comment": "%s", "pieces": [\n' % NOTE + ",\n".join(json.dumps(o) for o in out) + "\n]}\n")
+    print("PLOTS SITE OK: layout, %d pieces, %d of them weeds" % (len(out), n))
+
+
+def main():
+    cfg = json.load(open(os.path.join(DATA, "site.json"), encoding="utf8"))
+    asked = sys.argv[1:] or list(shapes.SETS) + ["ground", "layout"]
+    with Pool() as pool:
+        for line in pool.imap_unordered(bake_set, [(n, cfg) for n in asked if n in shapes.SETS], 1):
+            print(line, flush=True)
+        if "ground" in asked:
+            bake_ground(cfg, pool)
+    if "layout" in asked:
+        layout(cfg)
+
+
+if __name__ == "__main__":
+    main()

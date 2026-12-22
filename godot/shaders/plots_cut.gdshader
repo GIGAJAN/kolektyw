@@ -23,7 +23,7 @@ void fragment() {
 	if (share * mix(1.0, gain, k) < mix(0.5, dots, k)) {
 		discard;
 	}
-	ALBEDO = t.rgb;
+	ALBEDO = t.rgb * COLOR.rgb;  // a tint per piece in the whole garden (#828); white in the sample, whose meshes have no colours
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
 }

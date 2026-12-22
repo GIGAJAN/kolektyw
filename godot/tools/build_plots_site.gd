@@ -1,0 +1,244 @@
+# Builds the look of the whole allotment garden (#828) from what tools/bake_plots_sample.py and tools/bake_plots_site.py wrote.
+#   godot --headless --path godot -s res://tools/build_plots_site.gd
+# Input : res://data/plots/site.json (things), site_layout.json (small pieces), <set>.json + .bin (meshes; layout: see tools/bake_cellar_props.py)
+# Output: res://places/plots/site_look.scn. Everything is merged by picture and by quarter of the garden, so the whole of it costs few draw calls.
+extends SceneTree
+
+const OUT := "res://places/plots/site_look.scn"
+const DIR := "res://data/plots/"
+const MATS := "res://materials/plots/"
+
+var _cfg: Dictionary
+var _root: Node3D
+var _sets := {}    # set -> {"piece/layer": [positions, normals, uvs, indices]}
+var _parts := {}   # "material|quarter" -> [positions, normals, uvs, colours, indices]
+var _tris := 0
+
+func _initialize() -> void:
+	_cfg = _json("site")
+	_root = Node3D.new()
+	_root.name = "Look"
+	for t: Dictionary in _cfg["things"]:
+		if String(t["set"]) != "":
+			_thing(t)
+	for p: Dictionary in _json("site_layout")["pieces"]:
+		_piece(p)
+	for key: String in _parts:
+		_mesh(key)
+	_ground()
+	_skirt()
+	_puddles()
+	var scene := PackedScene.new()
+	var err := scene.pack(_root)
+	if err == OK:
+		err = ResourceSaver.save(scene, OUT, ResourceSaver.FLAG_COMPRESS)
+	print("PLOTS SITE BUILD %s: %d meshes, %d triangles" % ["OK" if err == OK else "FAIL", _root.get_child_count(), _tris])
+	_root.free()
+	quit(0 if err == OK else 1)
+
+func _json(title: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(DIR + title + ".json"))
+
+func _load_set(title: String) -> Dictionary:
+	if _sets.has(title):
+		return _sets[title]
+	var bin := FileAccess.get_file_as_bytes(DIR + title + ".bin")
+	var out := {}
+	for m: Dictionary in _json(title)["meshes"]:
+		var at := int(m["at"])
+		var count := int(m["vertices"])
+		var pos := PackedVector3Array()
+		var nrm := PackedVector3Array()
+		var uv := PackedVector2Array()
+		for i in count:
+			var o := at + i * 14
+			pos.append(Vector3(bin.decode_s16(o), bin.decode_s16(o + 2), bin.decode_s16(o + 4)) * 0.0005)
+			nrm.append(Vector3(bin.decode_s8(o + 6), bin.decode_s8(o + 7), bin.decode_s8(o + 8)).normalized())
+			uv.append(Vector2(bin.decode_u16(o + 10), bin.decode_u16(o + 12)) / 65535.0)
+		var from := at + count * 14
+		out["%s/%s" % [m["piece"], m["layer"]]] = [pos, nrm, uv, bin.slice(from, from + int(m["corners"]) * 4).to_int32_array()]
+	_sets[title] = out
+	return out
+
+# A big thing of site.json. sample = the accepted sample's set as it stands, only shifted.
+func _thing(t: Dictionary) -> void:
+	var own := bool(t.get("sample", false))
+	var s := float(t.get("scale", 1.0))
+	var basis := Basis(Vector3.UP, deg_to_rad(float(t.get("ry", 0.0)))).scaled(Vector3(s, s, s))
+	if bool(t.get("flip", false)):
+		basis = basis * Basis.from_scale(Vector3(-1, 1, 1))
+	var at := Transform3D(basis, Vector3(t["at"][0], 0, t["at"][1]))
+	var title := String(t["set"]) if own else "site_" + String(t["set"])
+	for key: String in _load_set(title):
+		if own or key.get_slice("/", 0) == String(t["piece"]):
+			_add(title, key, at, 1.0, false)
+
+func _piece(p: Dictionary) -> void:
+	var s := float(p["scale"])
+	var turn := Basis(Vector3.UP, deg_to_rad(float(p["ry"]))) * Basis(Vector3.BACK, deg_to_rad(float(p["rz"])))
+	var size := Vector3(s * float(p["stretch"]) * (-1.0 if p["flip"] else 1.0), s, s)
+	var at := Transform3D(turn * Basis.from_scale(size), Vector3(p["at"][0], p["at"][1], p["at"][2]))
+	for key: String in _load_set(String(p["set"])):
+		if key.get_slice("/", 0) == String(p["piece"]):
+			_add(String(p["set"]), key, at, float(p["tint"]), bool(p["sway"]))
+
+func _add(title: String, key: String, at: Transform3D, tint: float, sway: bool) -> void:
+	var src: Array = _load_set(title)[key]
+	var mat := title + ("_cut" if key.get_slice("/", 1) == "cut" else "")
+	var quarter := Vector2i(int(at.origin.x > 0.0), int(at.origin.z > 0.0))
+	var id := "%s|%d%d" % [mat, quarter.x, quarter.y]
+	if not _parts.has(id):
+		_parts[id] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
+	var pos: PackedVector3Array = _parts[id][0]  # typed variables, not casts: a cast would append to a copy
+	var nrm: PackedVector3Array = _parts[id][1]
+	var uv: PackedVector2Array = _parts[id][2]
+	var col: PackedColorArray = _parts[id][3]
+	var idx: PackedInt32Array = _parts[id][4]
+	var first := pos.size()
+	var normals := at.basis.inverse().transposed()
+	for v: Vector3 in src[0]:
+		var p := at * v
+		pos.append(_swayed(p) if sway else p)
+		col.append(Color(tint, tint, tint))
+	for n: Vector3 in src[1]:
+		nrm.append((normals * n).normalized())
+	uv.append_array(src[2])
+	var tri: PackedInt32Array = src[3]
+	var mirrored := at.basis.determinant() < 0.0
+	for i in range(0, tri.size(), 3):
+		idx.append(first + tri[i])
+		idx.append(first + tri[i + (2 if mirrored else 1)])
+		idx.append(first + tri[i + (1 if mirrored else 2)])
+
+# The fence leans in and out in long slow waves, by where it stands: no two stretches of it look the same.
+func _swayed(p: Vector3) -> Vector3:
+	var half: Array = _cfg["fence"]["half"]
+	var gate: Array = _cfg["fence"]["gate"]
+	var off_x := absf(absf(p.x) - float(half[0]))
+	var off_z := absf(absf(p.z) - float(half[1]))
+	var tied := maxf(off_x, off_z)  # at the corners and the gate posts it stands where it is tied
+	if p.z > 0.0 and off_z < off_x:
+		tied = minf(tied, maxf(absf(p.x - float(gate[0])) - float(gate[1]) * 0.5, 0.0))
+	var k := float(_cfg["fence"]["sway"]) * p.y / 1.6 * minf(tied / 2.5, 1.0)
+	var s := p.x + p.z
+	var lean := k * (sin(s * 0.47 + 1.0) + 0.7 * sin(s * 1.13) + 0.5 * sin(s * 0.19 + 2.0))
+	var low := 0.05 * p.y * minf(tied, 1.0) * sin(s * 0.61 + 0.4)
+	if off_x < off_z:
+		return p + Vector3(lean, -absf(low), 0)
+	return p + Vector3(0, -absf(low), lean)
+
+func _mesh(key: String) -> void:
+	var a: Array = _parts[key]
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = a[0]
+	arrays[Mesh.ARRAY_NORMAL] = a[1]
+	arrays[Mesh.ARRAY_TEX_UV] = a[2]
+	arrays[Mesh.ARRAY_COLOR] = a[3]
+	arrays[Mesh.ARRAY_INDEX] = a[4]
+	_node(key.replace("|", "_").to_pascal_case(), arrays, _material(key.get_slice("|", 0)), true)
+
+var _made := {}
+
+# The sample's materials; the site's own sets take the same two kinds with their own picture, plus a tint per piece.
+func _material(title: String) -> Material:
+	if _made.has(title):
+		return _made[title]
+	var mat: Material
+	if title.begins_with("site_ground") or title == "site_skirt":
+		mat = (load(MATS + "ground.tres") as ShaderMaterial).duplicate()
+		(mat as ShaderMaterial).set_shader_parameter("tex", load(MATS + title + ".png"))
+	elif title == "site_puddles":
+		mat = (load(MATS + "puddle.tres") as StandardMaterial3D).duplicate()
+		(mat as StandardMaterial3D).albedo_texture = load(MATS + title + ".png")
+	elif title.ends_with("_cut"):
+		mat = load(MATS + title + ".tres") if not title.begins_with("site_") else (load(MATS + "fence_cut.tres") as ShaderMaterial).duplicate()
+		if title.begins_with("site_"):
+			(mat as ShaderMaterial).set_shader_parameter("tex", load(MATS + title.trim_suffix("_cut") + ".png"))
+	else:
+		mat = load(MATS + title + ".tres") if not title.begins_with("site_") else (load(MATS + "shed.tres") as StandardMaterial3D).duplicate()
+		if title.begins_with("site_"):
+			(mat as StandardMaterial3D).albedo_texture = load(MATS + title + ".png")
+			(mat as StandardMaterial3D).vertex_color_use_as_albedo = true
+	_made[title] = mat
+	return mat
+
+func _node(title: String, arrays: Array, mat: Material, shadow: bool, at := Vector3.ZERO) -> void:
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_tris += (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if arrays[Mesh.ARRAY_INDEX] != null else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	var mi := MeshInstance3D.new()
+	mi.name = title
+	mi.mesh = mesh
+	mi.position = at
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_root.add_child(mi)
+	mi.owner = _root
+
+func _ground() -> void:
+	var g: Dictionary = _cfg["ground"]
+	var size := float(g["tile"])
+	for i in int(g["count"][1]):
+		for k in int(g["count"][0]):
+			var title := "ground_%d%d" % [i, k]
+			var s: Array = _load_set("site_ground")[title + "/solid"]
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = s[0]
+			arrays[Mesh.ARRAY_NORMAL] = s[1]
+			arrays[Mesh.ARRAY_TEX_UV] = s[2]
+			arrays[Mesh.ARRAY_INDEX] = s[3]
+			_node(title.to_pascal_case(), arrays, _material("site_" + title), false, Vector3(float(g["corner"][0]) + (k + 0.5) * size, 0, float(g["corner"][1]) + (i + 0.5) * size))
+
+# The coarse picture round the tiles, and beyond it only fog, dark and the wood: the same picture stretched wide.
+func _skirt() -> void:
+	var g: Dictionary = _cfg["ground"]
+	var k: Array = g["skirt"]
+	var inner := Rect2(g["corner"][0], g["corner"][1], float(g["tile"]) * int(g["count"][0]), float(g["tile"]) * int(g["count"][1]))
+	var near := Rect2(k[0], k[1], k[2], k[2])
+	var far := near.grow((float(g["far"]) - near.size.x) * 0.5)
+	_ring("Skirt", inner, near, near)
+	_ring("FarGround", near, far, far)
+
+func _ring(title: String, inner: Rect2, outer: Rect2, picture: Rect2) -> void:
+	var a := [inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]
+	var b := [outer.position, Vector2(outer.end.x, outer.position.y), outer.end, Vector2(outer.position.x, outer.end.y)]
+	var pts := []
+	for i in 4:
+		var j := (i + 1) % 4
+		pts.append_array([b[i], b[j], a[j], b[i], a[j], a[i]])
+	_flat(title, pts, func(p: Vector2) -> Vector2: return (p - picture.position) / picture.size, "site_skirt", -0.012)
+
+func _flat(title: String, pts: Array, uv_of: Callable, mat: String, y: float) -> void:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	for p: Vector2 in pts:
+		v.append(Vector3(p.x, y, p.y))
+		n.append(Vector3.UP)
+		uv.append(uv_of.call(p))
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	_node(title, arrays, _material(mat), false)
+
+func _puddles() -> void:
+	var all: Array = _cfg["puddles"]
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	for i in all.size():
+		var half := Vector2(all[i]["r"][0], all[i]["r"][1]) * 1.6
+		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			v.append(Vector3(float(all[i]["at"][0]) + (c.x * 2 - 1) * half.x, float(_cfg["water"]), float(all[i]["at"][1]) + (c.y * 2 - 1) * half.y))
+			n.append(Vector3.UP)
+			uv.append(Vector2((i + c.x) / all.size(), c.y))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	_node("Puddles", arrays, _material("site_puddles"), false)
