@@ -235,9 +235,9 @@ HUT (HUT_TUNING, rolled once per raid)
   hitDamage          22 per blow; you have 100 health in the depot
 
   per body (overrides the numbers above)
-    КАБАН            walk 1.05 · chase 2.25 · windup 0.85 s · recover 1.0 s · hit 40
-    СУХАРЬ           walk 1.6  · chase 3.05 · windup 0.30 s · recover 0.5 s · hit 11
-    (the player walks at 1.9 and sprints at 3.4: sprinting beats both)
+    КАБАН            walk 1.05 · chase 4.6  · windup 0.85 s · recover 1.0 s · hit 40
+    СУХАРЬ           walk 1.6  · chase 5.4  · windup 0.30 s · recover 0.5 s · hit 11
+    (the player walks at 4.0 and sprints at 6.5: walking loses to both, sprinting beats both)
 
 DOG
   smellRadius        22 m — ignores walls
