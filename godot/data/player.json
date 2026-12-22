@@ -27,6 +27,7 @@
     "eyeHeight": 1.7,
     "radius": 0.35,
     "mouseSensitivity": 1,
+    "mouseRadPerCount": 0.0011,
     "bobAmount": 0.04,
     "pickupRange": 2.2,
     "bagCapacityKg": 20,

@@ -1,0 +1,81 @@
+extends SceneTree
+# The first-person control feel (#824): how far the mouse turns the view, and old saved settings being converted once.
+#   godot --headless --path godot -s res://test/controls_feel_test.gd   -> CONTROLS FEEL OK
+# Headless cannot capture the mouse, so it calls player.look(), the same function the mouse event calls.
+
+const FILE := "user://settings.json"
+
+var _world: Node3D
+var _player: CharacterBody3D
+var _failed := false
+
+func _initialize() -> void:
+	_run()
+
+func _fail(why: String) -> void:
+	_failed = true
+	printerr("CONTROLS FEEL FAIL: " + why)
+
+func _check(ok: bool, why: String) -> void:
+	if not ok:
+		_fail(why)
+
+func _box(pos: Vector3, size: Vector3) -> void:
+	var b := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var s := BoxShape3D.new()
+	s.size = size
+	c.shape = s
+	b.add_child(c)
+	b.position = pos
+	_world.add_child(b)
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+func _run() -> void:
+	await process_frame
+	_world = Node3D.new()
+	root.add_child(_world)
+	_box(Vector3(0, -0.5, 0), Vector3(200, 1, 200))
+	_player = (load("res://scenes/player.tscn") as PackedScene).instantiate()
+	_world.add_child(_player)
+	await _ticks(10)
+	await _mouse()
+	_old_settings()
+	if not _failed:
+		print("CONTROLS FEEL OK")
+	quit(1 if _failed else 0)
+
+# 1. 100 mouse counts turn the view 6.3 degrees (about 18 cm of hand for a full turn at 800 DPI), whatever the window size.
+func _mouse() -> void:
+	Engine.set_meta("mouse_mult", 1.0)
+	for size: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		root.size = size
+		await process_frame
+		var yaw := _player.rotation.y
+		_player.look(Vector2(100, 0))
+		var deg := rad_to_deg(absf(angle_difference(yaw, _player.rotation.y)))
+		print("mouse at %dx%d: 100 counts -> %.2f deg" % [size.x, size.y, deg])
+		_check(absf(deg - 6.3) <= 0.1, "100 counts turn %.2f deg at %s (want 6.3 +- 0.1)" % [deg, size])
+
+# A settings file from before #824 starts the retuned settings afresh once; what is saved after that is kept.
+func _old_settings() -> void:
+	var menu := root.get_node("Menu")
+	var had := FileAccess.get_file_as_string(FILE) if FileAccess.file_exists(FILE) else ""
+	_write({"mouse": 2.0, "volume": 0.5})
+	menu._load_settings()
+	_check(menu._settings["mouse"] == 1.0, "an old sensitivity of 2.0 loads as %s (want the default 1.0)" % menu._settings["mouse"])
+	_check(menu._settings["volume"] == 0.5, "the old volume is lost: %s" % menu._settings["volume"])
+	menu._set_setting("mouse", 1.4)
+	menu._load_settings()
+	_check(menu._settings["mouse"] == 1.4, "a sensitivity saved now comes back as %s (want 1.4)" % menu._settings["mouse"])
+	print("old settings ok (old mouse 2.0 -> 1.0, new 1.4 kept)")
+	if had == "":
+		DirAccess.remove_absolute(FILE)
+	else:
+		FileAccess.open(FILE, FileAccess.WRITE).store_string(had)
+
+func _write(d: Dictionary) -> void:
+	FileAccess.open(FILE, FileAccess.WRITE).store_string(JSON.stringify(d))

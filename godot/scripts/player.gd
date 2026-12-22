@@ -27,7 +27,6 @@ const HealthScript := preload("res://scripts/player_health.gd")
 const LimpScript := preload("res://scripts/player_limp.gd")
 
 # Same as the JS game (0.004 rad per pixel, times the sensitivity setting).
-const MOUSE_RAD_PER_PX := 0.004
 const PITCH_LIMIT := deg_to_rad(89.0)
 # Feel values that are not in the JS data: metres per head-bob cycle, and Godot light energy per Three.js intensity.
 const STRIDE_LENGTH := 1.6
@@ -59,6 +58,7 @@ var _refill_walking: float
 var _refill_still: float
 var _sprint_again_at: float
 var _mouse_sens: float
+var _mouse_rad: float  # radians of turn per mouse count at sensitivity 1 (mouseRadPerCount)
 var _coyote_time: float
 var _jump_buffer_time: float
 
@@ -221,6 +221,7 @@ func _load_numbers() -> void:
 	_refill_still = float(_cfg["refillStill"])
 	_sprint_again_at = float(_cfg["sprintAgainAt"])
 	_mouse_sens = float(_cfg["mouseSensitivity"])
+	_mouse_rad = float(_cfg["mouseRadPerCount"])
 	_coyote_time = float(_cfg["coyoteTime"])
 	_jump_buffer_time = float(_cfg["jumpBuffer"])
 
@@ -439,14 +440,17 @@ func _room_to_stand() -> bool:
 		return true
 	return not test_move(global_transform, Vector3.UP * (_eye_stand - _eye_crouch))
 
+# Turns the view by a mouse movement, at once (no smoothing). Separate from _input so a headless test can call it.
+func look(counts: Vector2) -> void:
+	var sens := _mouse_rad * _mouse_sens * float(Engine.get_meta("mouse_mult", 1.0))  # menu setting
+	rotate_y(-counts.x * sens)
+	_head.rotation.x = clampf(_head.rotation.x - counts.y * sens * (-1.0 if bool(Engine.get_meta("invert_y", false)) else 1.0), -PITCH_LIMIT, PITCH_LIMIT)
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if cuffs != null and cuffs.picking != null:
 			return  # the mouse is working the wire, not turning your head
-		var m := event as InputEventMouseMotion
-		var sens := _mouse_sens * float(Engine.get_meta("mouse_mult", 1.0))  # menu setting
-		rotate_y(-m.relative.x * MOUSE_RAD_PER_PX * sens)
-		_head.rotation.x = clampf(_head.rotation.x - m.relative.y * MOUSE_RAD_PER_PX * sens * (-1.0 if bool(Engine.get_meta("invert_y", false)) else 1.0), -PITCH_LIMIT, PITCH_LIMIT)
+		look((event as InputEventMouseMotion).relative)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and DisplayServer.get_name() != "headless":
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED  # click gets the mouse back after Esc
