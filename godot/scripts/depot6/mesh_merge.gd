@@ -67,6 +67,9 @@ static func material(colour: String) -> Material:
 			return material("CONCRETE")
 		_materials[colour] = jm
 		return jm
+	if colour.begins_with("yard:"):  # ramps of the warehouse yard: worn like its slabs, for that one object
+		_materials[colour] = Depot6YardWear.material(colour.trim_prefix("yard:"))
+		return _materials[colour]
 	if colour.begins_with("photo:"):  # station platform from our own photos (#648): one picture over the whole platform
 		return StationPhoto.material(StationPhoto.DEPOT6_PLATFORM)
 	if colour.begins_with(WallPhoto.PREFIX):  # hall wall from our own photos, one material per wall (#660)

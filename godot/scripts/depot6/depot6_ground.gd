@@ -4,6 +4,7 @@
 class_name Depot6Ground
 extends RefCounted
 
+const GameData := preload("res://scripts/game_data.gd")
 const GROUND := "ground:map"  # one material for every flat ground piece: its look comes from the ground map (#559)
 
 # The big grass plane under everything, a little wider than the map so the track ends do not hang over nothing.
@@ -28,14 +29,16 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(g["bushes"]["seed"])
 	var bushes := []
+	var yard := Depot6YardSlabs.yard_rect(areas)  # paved with slabs (Depot6YardSlabs): earth under them, no road boxes inside
+	var road_holes := holes + [yard]
 	for a in areas["AREAS"]:
 		var colour: Variant = (g["areaColor"] as Dictionary).get(a["kind"])
 		if colour == null:
 			continue
-		if a["kind"] != "yardGround" and a["kind"] != "cemetery":  # concrete and gravel patches keep their own tile
+		if a["kind"] != "cemetery":  # the gravel patch keeps its own tile
 			colour = GROUND
 		var r: Dictionary = a["rect"]
-		zone.box_cut(r["x0"], r["x1"], 0.0, top["area"], r["z0"], r["z1"], colour, holes, false)
+		zone.box_cut(r["x0"], r["x1"], 0.0, float(GameData.load_data("depot6/yard_slabs")["earthTop"]) if a["kind"] == "yardGround" else float(top["area"]), r["z0"], r["z1"], colour, holes, false)
 		if a["kind"] == "thicket":  # a few low bushes so the patch is not a plain rectangle
 			for i in int(g["bushes"]["count"]):
 				var w := 1.2 + rng.randf() * 1.6
@@ -56,9 +59,9 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 	for rd in areas["ROADS"]:
 		if rd.has("rect"):
 			var q: Dictionary = rd["rect"]
-			zone.box_cut(q["x0"], q["x1"], 0.0, top["road"], q["z0"], q["z1"], GROUND, holes, false)
+			zone.box_cut(q["x0"], q["x1"], 0.0, top["road"], q["z0"], q["z1"], GROUND, road_holes, false)
 		else:
-			_strip(zone, rd["pts"], rd["w"], top["road"], GROUND, holes)
+			_strip(zone, rd["pts"], rd["w"], top["road"], GROUND, road_holes)
 	for p in areas["PATHS"]:
 		_strip(zone, p["pts"], p["w"], top["path"], GROUND, holes)
 	return bushes
