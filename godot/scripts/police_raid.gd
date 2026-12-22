@@ -12,6 +12,7 @@ const HeatLogic := preload("res://scripts/heat_logic.gd")
 const HeatSigns := preload("res://scripts/heat_signs.gd")
 const Protocol := preload("res://scripts/raid_protocol.gd")
 const Caption := preload("res://scripts/world_caption.gd")
+const PlacesScript := preload("res://scripts/places.gd")  # home_id
 const LYING := "raidProtocol"  # GameState key while the protocol lies there: lost on quitting the game, on purpose
 
 @export var door_pos := Vector3(4.19, 0.0, 1.6)  # the door the militia breaks: the den door (place_setup.json "stations")
@@ -97,8 +98,8 @@ func _process(delta: float) -> void:
 	_tidy_after_sleep()
 	if running:
 		tick(delta)
-	elif HeatLogic.raid_due(_gs) and not get_tree().paused and _gs.state.get("place", "cellar") == "cellar":
-		begin()  # the midnight check found the cellar still hot
+	elif HeatLogic.raid_due(_gs) and not get_tree().paused and _gs.state.get("place", PlacesScript.home_id) == PlacesScript.home_id:
+		begin()  # the midnight check found home still hot
 
 # Starts the scene: freeze the game, turn to the door, black bars on.
 func begin() -> void:

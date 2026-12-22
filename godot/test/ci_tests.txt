@@ -62,6 +62,7 @@ res://test/obj_sheets_test.gd | OBJ_SHEETS OK | all
 res://test/foliage_test.gd | FOLIAGE OK | all
 res://test/ps1_gallery_test.gd | PS1_GALLERY OK | all
 res://test/removed_place_test.gd | REMOVED PLACE OK | all
+res://test/home_place_test.gd --fixed-fps 60 | HOME PLACE OK | all
 res://test/bag_test.gd | BAG OK | all
 res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all
@@ -125,6 +126,7 @@ res://test/depot6_loot_test.gd | DEPOT6 LOOT OK | all
 res://test/loot_daily_test.gd | LOOT DAILY OK | all
 res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
+res://test/step_noise_test.gd --fixed-fps 60 | STEP NOISE OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
 res://test/dog_loose_test.gd --fixed-fps 60 | DOG LOOSE OK | all
 res://test/dog_bite_test.gd --fixed-fps 60 | DOG BITE OK | all
@@ -137,6 +139,7 @@ res://test/net_throw_test.gd --fixed-fps 60 | NET THROW OK | script | lock=net
 res://test/net_guard_test.gd --fixed-fps 60 | NET GUARD OK | all | lock=net
 res://test/net_guard_sense_test.gd --fixed-fps 60 | NET GUARD SENSE OK | all | lock=net
 res://test/net_guard_cuff_test.gd --fixed-fps 60 | NET GUARD CUFF OK | all | lock=net
+res://test/net_guard_dog_test.gd --fixed-fps 60 | NET GUARD DOG OK | all | lock=net
 res://test/title_stairwell.gd | TITLE STAIRWELL OK | script
 res://test/pixel_font.gd | PIXEL FONT OK | script
 res://test/system_font_test.gd | NO SYSTEM FONT OK | script

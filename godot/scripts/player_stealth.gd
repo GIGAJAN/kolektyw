@@ -107,13 +107,23 @@ func _update(st: Dictionary) -> void:
 	else:
 		move = Sense.move_kind(speed_frac)
 	# Hurt legs (#763) make what your feet do louder (steps, a landing), not your breath or what your hands drop or tear.
-	var feet := Sense.noise(stance, move, surface, {"landing": _land_left > 0.0})
+	var feet := Sense.noise(stance, move, surface, {"landing": _land_left > 0.0, "pace": _pace(float(st["speed"]))})
 	if move != "ladder" and move != "ledge":
 		feet *= float(st.get("limp", 1.0))
 	var rest := Sense.noise(stance, "still", surface, {"panting": float(st["panting"]), "bump": _bump})
 	noise = maxf(clampf(maxf(feet, rest), 0.0, 1.0), _cart)
 	light = Sense.light_level(torch_on, _lamps)
 	visibility = Sense.visibility(light, stance, speed_frac, {"torch_on": torch_on})
+
+# How fast you really go, as a share of the full pace of what you are doing on the legs you have (#931): pushing the cart or
+# starting to walk is below it. Hurt legs (or a dog holding you) lower the full pace too, so a limp stays as loud as #763 made it.
+func _pace(speed: float) -> float:
+	var p: Dictionary = GameData.load_data("player")["PLAYER"]
+	var full := float(p["crouchSpeed"] if stance == "crouch" else (p["runSpeed"] if move == "run" else p["walkSpeed"]))
+	var health: Node = _player.get("health")
+	if health != null:
+		full *= float(health.call("speed_factor"))
+	return speed / maxf(0.01, full)
 
 # The part that asks the world: lamps with a clear line to you, and the floor.
 func _measure(st: Dictionary) -> void:
