@@ -9,10 +9,12 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const KINDS := ["ballast", "cinder", "asphalt", "dirt", "mud", "thicket", "allotment", "apron", "coal", "oil", "puddle"]
-# palette colour -> shader uniform (the shader draws every kind itself, no tile textures)
-const COLORS := {"c_grass_dull": "GRASS_DULL", "c_grass_dark": "GRASS_DARK", "c_grass_light": "GRASS_LIGHT", "c_dirt": "DIRT",
-	"c_mud": "MUD", "c_ballast": "BALLAST", "c_cinder": "CINDER", "c_asphalt": "ASPHALT", "c_rust": "RUST",
-	"c_concrete_dark": "CONCRETE_DARK", "c_brick_dark": "BRICK_DARK", "c_plaster": "PLASTER", "c_coal": "COAL"}
+# palette colour -> shader uniform (only what the shader still draws itself: the ballast)
+const COLORS := {"c_ballast": "BALLAST", "c_asphalt": "ASPHALT"}
+# photo pictures (#692, tools/bake_photo_ground.py), in the order of the layer numbers in the shader
+const TEX := "res://textures/photo/ground_%s.png"
+const LAYERS := ["asphalt", "asphalt_wet", "asphalt_worn", "dirt", "dirt_damp", "mud", "mud_wet", "grass", "grass_dark", "grass_dead",
+	"gravel", "gravel_damp", "cinder", "coal", "puddle"]
 
 static var on := false  # mirror of map_on (the headless renderer cannot read it back): read by the tests
 static var images := {}  # kind -> Image (L8)
@@ -27,6 +29,13 @@ static func material() -> ShaderMaterial:
 		var pal: Dictionary = (Palette.new().get_script() as GDScript).get_script_constant_map()
 		for k in COLORS:
 			_mat.set_shader_parameter(k, pal[COLORS[k]])
+		var pics: Array[Image] = []
+		for n in LAYERS:
+			pics.append((load(TEX % n) as Texture2D).get_image())
+		var stack := Texture2DArray.new()  # one texture for the shader instead of 15
+		stack.create_from_images(pics)
+		_mat.set_shader_parameter("pics", stack)
+		_mat.set_shader_parameter("masks", load(TEX % "masks"))
 		var sh: Dictionary = GameData.load_data("depot6/ground")["shader"]
 		for k in sh:
 			if not String(k).begins_with("_"):

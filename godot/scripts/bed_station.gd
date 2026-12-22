@@ -1,7 +1,7 @@
 # The mattress in the cellar (port of src/cellar/bed.js): look at it, press E and you bend over the stool beside it (#681): the
 # alarm clock's red hand on "morning" or "evening", or the candle for a nap; confirm and you lie down. The screen fades to
 # black, the world clock jumps (past midnight = a new day and new scrapyard prices, see world_clock.gd), a long sleep
-# lowers Heat, and a note says when you woke up. Numbers: data/cellar.json "BED" (+ "HEAT".dailyCooldown).
+# lowers Heat and mends your legs and arms (player_health.gd), and a note says when you woke up. Numbers: data/cellar.json "BED" (+ "HEAT".dailyCooldown).
 # The collider is already baked in the cellar place.json (JS BED x -2.28, z -4.45); this node builds the model and the interaction.
 # The game is paused while it is open. The stool: bed_clock.gd, the walk to it: walk_up_view.gd, numbers of both: data/radio_and_bed.json. Baked by tools/bake_place.gd (place_setup.json "stations" -> "bed").
 extends Node3D
@@ -79,6 +79,9 @@ func _ready() -> void:
 func _build_model() -> void:
 	var g := Kit.node(self, bed_centre)
 	g.name = "BedModel"
+	var old := get_parent().get_node_or_null("Look/bed") as Node3D  # the bed painted into the rebuilt cellar (#659); this newer one replaces it
+	if old != null:
+		old.visible = false
 	var dir := BedClock.Art.DIR
 	var wood := Kit.mat(dir + "pallet.png")
 	for px in [-0.48, 0.48]:
@@ -167,8 +170,12 @@ func apply(key: String) -> String:
 	if minutes >= float(_cfg["coolMinMinutes"]) and int(_gs.state["day"]) == day_before:  # past midnight the clock already cooled (#435)
 		var cool := float(GameData.load_data("cellar")["HEAT"]["dailyCooldown"])
 		_gs.state["heat"] = clampf(float(_gs.state["heat"]) - cool, 0.0, 100.0)  # a night's rest: the neighbours forget a little
+	var health := get_parent().get_node_or_null("Player/Health")  # your own legs and arms: a guest heals only himself
+	var mended: String = health.rest(minutes, float(_cfg["coolMinMinutes"])) if health != null else ""
 	_gs.save_game()
 	last_text = "Obudziłeś się o %s · %s" % [Clock.time_text(float(_gs.state["minutes"])), Clock.date_text(int(_gs.state["day"]))]
+	if mended != "":
+		last_text += "\n" + mended
 	return last_text
 
 func sleep(key: String) -> void:

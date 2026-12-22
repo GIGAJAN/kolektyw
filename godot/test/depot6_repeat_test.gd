@@ -40,7 +40,9 @@ const TOP_MIN := 0.08
 const DETAIL_CV_MIN := 0.28
 # Brick bond: the mortar joints dominate the high-pass energy evenly by nature, so the per-cell detail CV of even a well-weathered
 # wall stays near 0.19 (#616 conductor decision); the bond's own regularity is policed by fine / grid / joints. Today's tiled wall: 0.057.
-const DETAIL_CV_MIN_SCENE := {"hall_wall": 0.15, "wagon_side": 0.15}  # wagon boards: same reason as the brick joints
+# Wagon boards from photos (#723): the grain of the photo and a joint every 16 cm lie on EVERY metre, on purpose, so this number is 0.06
+# where the code-painted sheets of #705 had over 0.15. The limit still tells it from a tile (0.021) and from even noise (0.013).
+const DETAIL_CV_MIN_SCENE := {"hall_wall": 0.15, "wagon_side": 0.05}
 const SEAM_MAX := 1.35  # old join-edge ratio: printed for information only
 const TWIN_MAX := 0.01  # mean luminance difference (0..1) between the pieces render and the one-piece render
 const MIN_STD := 0.004  # flat windows carry no pattern: skip them
@@ -71,10 +73,13 @@ func _run() -> void:
 		{"n": "hall_floor", "k": "js:js_floor", "w": 60.0, "h": 20.0, "v": "top", "px": 6, "py": 2},
 		{"n": "asphalt", "k": "ground:asphalt", "w": 60.0, "h": 20.0, "v": "top", "px": 6, "py": 2},
 		{"n": "concrete_fence", "k": "shed:fence", "w": 60.0, "h": 2.5, "v": "wall", "px": 6, "py": 1},
-		{"n": "wagon_side", "k": "roll:OXIDE_RED", "w": 40.0, "h": 3.0, "v": "wall", "px": 3, "py": 1},
+		# the sides of three wagons in a row, from the rail-side frame to the roof edge, painted by Depot6RollingLook as in the game (#723)
+		{"n": "wagon_side", "k": "covered", "fam": "boards", "w": 40.0, "h": 3.7, "v": "wall", "px": 3, "py": 1},
+		{"n": "wagon_side_steel", "k": "covered_steel", "fam": "red", "w": 40.0, "h": 3.7, "v": "wall", "px": 3, "py": 1, "loose": true},  # sheet steel sides: as the open wagon below
+		{"n": "wagon_side_open", "k": "open", "fam": "red", "w": 40.0, "h": 2.5, "v": "wall", "px": 3, "py": 1, "loose": true},  # new in #723: gate for repeats, its light / dark layout is only printed (rusty sheets on a rusty frame are equally bright)
 	]
 	if not _all:
-		scenes = scenes.filter(func(s: Dictionary) -> bool: return s["n"] == "wagon_side")
+		scenes = scenes.filter(func(s: Dictionary) -> bool: return String(s["n"]).begins_with("wagon_side"))
 	var sy := _synthetic(true)
 	var su := _synthetic(false)
 	print("synthetic layered: joints %.2f %.2f len %.3f bot %.3f top %.3f cv %.3f" % sy)
@@ -86,7 +91,7 @@ func _run() -> void:
 		# at a join is a seam (#616 conductor decision; replaces the old seam ratio, which tripped on any crack or slab joint
 		# that happened to land on a join). Wagons are separate objects by design: no twin.
 		var twin: Image = null
-		if s["n"] != "wagon_side":
+		if not s.has("fam"):
 			var s1: Dictionary = s.duplicate()
 			s1["px"] = 1
 			s1["py"] = 1
@@ -109,6 +114,9 @@ func _run() -> void:
 
 # ---- scene -------------------------------------------------------------------------------------------------------------------------
 func _build(s: Dictionary, parent: Node3D) -> void:
+	if s.has("fam"):
+		_build_wagons(s, parent)
+		return
 	var merge := Merge.new()
 	merge.cell = 7.0  # chunks every 7 m = known mesh joins
 	var w: float = s["w"]
@@ -123,28 +131,31 @@ func _build(s: Dictionary, parent: Node3D) -> void:
 			var x0 := w * ix / px
 			var x1 := w * (ix + 1) / px
 			if wall:
-				var y0 := 0.0
-				var y1 := h
-				if s["n"] == "wagon_side":
-					y0 = 0.5
-					y1 = 0.5 + h
-					seed_ = 0.13 + 0.31 * ix  # each wagon is its own object
-					merge.begin_object(Vector3(x0, y0, -0.2), Vector3(x1, y1, 0.0), seed_)
-				else:
-					merge.begin_object(Vector3(0, 0, -0.4), Vector3(w, h, 0), seed_)
 				if key == "js:js_brick_red":
 					merge.wall_data = Vector2(h, seed_)
 				if key.begins_with("shed:") or key.begins_with("roof:"):
 					merge.roof_rect = Vector4(0, -0.2, w, 0)
 					merge.roof_y = Vector2(h, 0.0)
-				merge.box(x0, x1, y0, y1, -0.4 if s["n"] != "wagon_side" else -0.2, 0.0, key)
+				merge.box(x0, x1, 0.0, h, -0.4, 0.0, key)
 			else:
 				var z0 := h * iy / py
 				var z1 := h * (iy + 1) / py
-				merge.begin_object(Vector3(0, -0.3, 0), Vector3(w, 0, h), seed_)
 				merge.box(x0, x1, -0.3, 0.0, z0, z1, key)
-			merge.end_object()
 	merge.build(parent, 0.0, 0.0, false)
+
+# Each wagon is its own mesh in its own frame, seeded by where it stands: the same code path as the wagons of the depot.
+func _build_wagons(s: Dictionary, parent: Node3D) -> void:
+	var paint: String = {"boards": "WOOD_DARK", "red": "OXIDE_RED"}[s["fam"]]
+	var zone := Depot6Zone.new("wagons", {}, 0.0)
+	var one: float = float(s["w"]) / int(s["px"])
+	for i in int(s["px"]):
+		var own := Depot6RollingLook.open(zone)
+		own.merge.remap = Depot6Rolling.ROLL_REMAP
+		var sill := float(Depot6RollingLook.cfg()["kinds"][s["k"]]["body_floor"])
+		own.merge.box(one * i, one * (i + 1), 0.5, sill, -0.2, 0.0, "COAL" if String(s["k"]).begins_with("covered") else "STEEL_DARK")  # the frame under the body, paint as on the real ones
+		own.merge.box(one * i, one * (i + 1), sill, 0.5 + float(s["h"]), -0.2, 0.0, paint)
+		Depot6RollingLook.finish(own, zone, s["k"], Vector2(one * (i + 0.5), -0.1), Vector2(1.0, 0.0), 0.0, "Wagon_%d" % i)
+	zone.finish(parent, 0.0, 0.0, false)
 
 func _setup_ground() -> void:
 	# The ground shader reads a weight map; install one that is 100 % asphalt over our patch (the real map would be built from depot data).
@@ -190,7 +201,7 @@ func _render(s: Dictionary) -> Image:
 	cam.far = 200.0
 	scene.add_child(cam)
 	if s["v"] == "wall":
-		var y0 := 0.5 if s["n"] == "wagon_side" else 0.0
+		var y0 := 0.5 if s.has("fam") else 0.0
 		cam.transform = Transform3D(Basis.looking_at(Vector3(0, 0, -1), Vector3.UP), Vector3(w * 0.5, y0 + h * 0.5, 50.0))
 		sun.rotation_degrees = Vector3(-45, 0, 0)  # shines from the camera side, 45 deg down
 	else:
@@ -684,6 +695,8 @@ func _check_structure(s: Dictionary, st: Array) -> void:
 	var n: String = s["n"]
 	if st[0] > JOINTS_MAX or st[1] > JOINTS_MAX:
 		_fails.append("%s: even joint/band grid, profile ACF x %.2f y %.2f (> %.2f)" % [n, st[0], st[1], JOINTS_MAX])
+	if s.has("loose"):
+		return
 	if st[2] < LENVAR_MIN:
 		_fails.append("%s: no big light/dark areas along the object, variation %.3f (< %.3f)" % [n, st[2], LENVAR_MIN])
 	if s["v"] == "wall":

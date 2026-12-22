@@ -2,14 +2,18 @@
 # X brace, round rust rings, lettering). That picture is the old texture pack and is not used any more. This tool keeps ONLY what a
 # painter would put on a real wagon side, the high-contrast marks: graffiti (white, cream, yellow, blue, purple, pink, black outlines and
 # tags) and the small stencilled numbers. Everything in the reddish-brown body range (boards, door, X brace, rust rings, drips) becomes
-# transparent; the body, the sliding door and the wear are drawn by shaders/rolling_wear.gdshader and the door geometry.
-#   godot --headless --path godot -s res://tools/bake_boxwagon_letters.gd            (writes materials/rolling/boxWagon*_letters.png)
+# transparent; the photo paint and the wear come from shaders/rolling_wear.gdshader (#699), the sliding door is geometry (#705).
+# Old, washed-out spray: a bit darker than the picture, in palette colours only.
+#   godot --headless --path godot -s res://tools/bake_boxwagon_letters.gd            (writes textures/photo/wagon_marks_*.png)
 #   godot --headless --path godot -s res://tools/bake_boxwagon_letters.gd -- check   (fresh bake == files on disk: BOXWAGON LETTERS OK)
 # Alpha is hard 0 / 1 (PS1 look, no soft edges); single stray pixels are dropped.
 extends SceneTree
 
 const SRC := "res://places/depot6_old/boxWagon%d_%d.png"
-const DST := "res://materials/rolling/boxWagon%d_%d_letters.png"
+const DST := "res://textures/photo/wagon_marks_%d_%d.png"
+const DIM := 0.92
+const COLOURS := ["WARNING_BLACK", "SOOT", "WHITEWASH_DARK", "SILICATE", "SILICATE_DARK", "GUARD_OLD_CAP_TOP", "BUM_PATCH_B", "SAFETY_YELLOW_FADED", "STRAW",
+	"DOG_MUZZLE", "GUARD_FUR", "GUARD_SKIN_DRIED_SHADE", "BUM_SCARF"]
 
 func _init() -> void:
 	var check := Array(OS.get_cmdline_user_args()).has("check")
@@ -70,5 +74,33 @@ static func letters(src: Image) -> Image:
 						n += keep[(y + dy) * w + x + dx]
 			if n >= 1:  # a lone pixel is noise, not a letter
 				var c := im.get_pixel(x, y)
-				out.set_pixel(x, y, Color(c.r, c.g, c.b, 1.0))
+				out.set_pixel(x, y, _nearest(Color(c.r * DIM, c.g * DIM, c.b * DIM)))
 	return out
+
+static var _pal: Array = []  # [colour, its oklab]
+static var _seen := {}
+
+# The nearest of COLOURS, hue counting more than light (as in tools/bake_photo_station.py cut()).
+static func _nearest(c: Color) -> Color:
+	if _pal.is_empty():
+		var all := (Palette.new().get_script() as GDScript).get_script_constant_map()
+		for n: String in COLOURS:
+			_pal.append([all[n], _oklab(all[n])])
+	var key := c.to_rgba32()
+	if not _seen.has(key):
+		var q := _oklab(c)
+		var best := 1e9
+		for p: Array in _pal:
+			var d: Vector3 = p[1] - q
+			var e := d.x * d.x + 4.0 * (d.y * d.y + d.z * d.z)
+			if e < best:
+				best = e
+				_seen[key] = Color((p[0] as Color), 1.0)
+	return _seen[key]
+
+static func _oklab(c: Color) -> Vector3:
+	var l := c.srgb_to_linear()
+	var a := pow(0.4122214708 * l.r + 0.5363325363 * l.g + 0.0514459929 * l.b, 1.0 / 3.0)
+	var b := pow(0.2119034982 * l.r + 0.6806995451 * l.g + 0.1073969566 * l.b, 1.0 / 3.0)
+	var d := pow(0.0883024619 * l.r + 0.2817188376 * l.g + 0.6299787005 * l.b, 1.0 / 3.0)
+	return Vector3(0.2104542553 * a + 0.7936177850 * b - 0.0040720468 * d, 1.9779984951 * a - 2.4285922050 * b + 0.4505937099 * d, 0.0259040371 * a + 0.7827717662 * b - 0.8086757660 * d)

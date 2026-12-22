@@ -20,7 +20,7 @@ func _init(zname: String, shells: Dictionary, chunk: float) -> void:
 	merge.cell = chunk
 
 func palette_name(key: String) -> String:
-	if key.begins_with("ps1:") or key.begins_with("js:") or key.begins_with("flat:") or key.begins_with("layer:") or key.begins_with("ground:") or key.begins_with("roof:") or key.begins_with("shed:") or key.begins_with("roll:") or key.begins_with("photo:"):  # PS1 texture pack material (#472), see Depot6Merge.material
+	if key.begins_with("ps1:") or key.begins_with("js:") or key.begins_with("flat:") or key.begins_with("layer:") or key.begins_with("ground:") or key.begins_with("roof:") or key.begins_with("shed:") or key.begins_with("roll:") or key.begins_with("photo:") or key.begins_with(WallPhoto.PREFIX):  # PS1 texture pack material (#472), see Depot6Merge.material
 		return key
 	return String((cfg["colors"] as Dictionary).get(key, "CONCRETE"))
 
@@ -118,7 +118,7 @@ const WEAR_WALL := {"plaster": "js:js_plaster_wall", "concrete": "js:js_concrete
 # holes (#579): VISUAL-only rects [{a0, a1, y0, y1}] (steel windows, glass blocks): the mesh is cut around them, the collider stays whole.
 func wall(axis: String, a0: float, a1: float, c0: float, c1: float, h: float, colour: String, openings: Array = [], solid := true, base := 0.0, holes: Array = []) -> void:
 	colour = WEAR_WALL.get(colour, colour)
-	if colour in ["brick", "brickDark", "silicate"] or colour in WEAR_WALL.values():  # the whole wall shares its top and building seed, so streaks start at the real eaves (#501)
+	if colour in ["brick", "brickDark", "silicate"] or colour in WEAR_WALL.values() or colour.begins_with(WallPhoto.PREFIX):  # the whole wall shares its top and building seed, so streaks start at the real eaves (#501)
 		merge.wall_data = Vector2(base + h, wall_seed)
 	var from := a0
 	for o in openings:
@@ -147,6 +147,11 @@ func _wall_piece(axis: String, a: float, b: float, c0: float, c1: float, y0: flo
 				merge.box(c0, c1, y0, y1, a2, b2, palette_name(colour))
 			else:
 				merge.box(a2, b2, y0, y1, c0, c1, palette_name(colour))
+		if solid:
+			collider(c0, c1, y0, y1, a, b) if axis == "z" else collider(a, b, y0, y1, c0, c1)
+		return
+	if colour.begins_with(WallPhoto.PREFIX):  # photo brick outside, old brick inside, the same one collider (#660)
+		WallPhoto.piece(merge, colour, axis, a, b, c0, c1, y0, y1)
 		if solid:
 			collider(c0, c1, y0, y1, a, b) if axis == "z" else collider(a, b, y0, y1, c0, c1)
 		return
@@ -198,10 +203,6 @@ func finish(parent: Node3D, range_end: float, margin: float, cast_shadow := true
 			cmi.visibility_range_end_margin = margin
 		cmi.set_meta("tris", cm["tris"])
 		node.add_child(cmi)
-		if cm.has("frame"):  # #616: rolling_wear paints the model as ONE object: its world box + seed as instance uniforms (zone node sits at the origin)
-			var wb: AABB = cmi.transform * (cm["frame"] as AABB)
-			cmi.set_instance_shader_parameter("obj_lo_seed", Vector4(wb.position.x, wb.position.y, wb.position.z, Depot6Merge.frame_seed(cm["pos"])))
-			cmi.set_instance_shader_parameter("obj_hi_tag", Vector4(wb.end.x, wb.end.y, wb.end.z, 0.0))
 		meshes += 1
 		tris += int(cm["tris"])
 	for ln in lamp_nodes:

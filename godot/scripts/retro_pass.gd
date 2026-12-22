@@ -2,6 +2,7 @@
 # (bake_place.gd does it): it makes the 3D picture small, then retro.gdshader blows it up with hard pixels + dither.
 # Menus and the HUD (CanvasLayers above this one) stay crisp. F9 switches the effect off/on (debug, to compare).
 # Numbers: data/retro.json (same as the JS game): scale of the window height, clamp in pixels, colour levels, dither.
+# "places" there = other numbers for one place, by the name of its scene file (#660: depot 6 has fatter pixels).
 extends CanvasLayer
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -16,7 +17,7 @@ func _ready() -> void:
 	add_to_group("retro_pass")
 	_on = bool(Engine.get_meta("retro_on", true))  # menu setting
 	layer = 1  # above the 3D picture; HUD layers must be 2 or higher
-	_cfg = GameData.load_data("retro")["RETRO"] as Dictionary
+	_cfg = for_place(GameData.load_data("retro")["RETRO"], owner.scene_file_path.get_file().get_basename() if owner != null else "")
 	_mat = ShaderMaterial.new()
 	_mat.shader = SHADER
 	_mat.set_shader_parameter("levels", float(_cfg["levels"]))
@@ -47,6 +48,10 @@ func _input(event: InputEvent) -> void:
 		if k.pressed and not k.echo and k.physical_keycode == KEY_F9:
 			_on = not _on
 			_apply()
+
+# The common numbers with the place's own ones on top.
+static func for_place(cfg: Dictionary, place: String) -> Dictionary:
+	return (cfg.get("places", {}) as Dictionary).get(place, {}).merged(cfg)
 
 # Height of the small picture: a share of the window height, clamped, never more than the real pixels.
 static func small_height(window_h: float, cfg: Dictionary) -> int:

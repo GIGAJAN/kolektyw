@@ -9,7 +9,7 @@
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
-const APPROVED := ["surface_wear", "wall_wear", "floor_wear", "js_ground_wear", "ground_wear", "roof_wear", "shed_wear", "rolling_wear", "wear_layers", "station_photo"]
+const APPROVED := ["surface_wear", "wall_wear", "floor_wear", "js_ground_wear", "ground_wear", "roof_wear", "shed_wear", "fence_photo", "rolling_wear", "track_photo", "wear_layers", "station_photo", "wall_photo", "hall_floor_photo", "hall_wall_photo", "hall_concrete_photo", "old_photo", "growth_photo", "forest_wall", "wall_shared_photo", "warehouse_photo", "shed_photo", "roof_photo"]
 
 var _builder: Node3D
 var _allow_nodes: Array = []
