@@ -22,6 +22,7 @@ static func play_at(at: Node3D, kind: String, volume: float) -> AudioStreamPlaye
 		return null
 	var p := _make(at, kind, volume)
 	p.finished.connect(p.queue_free)
+	Acoustics.muffle(p)
 	p.play()
 	return p
 
@@ -33,6 +34,7 @@ static func hum(at: Node3D, volume: float, reach: float) -> AudioStreamPlayer3D:
 	p.unit_size = 1.0
 	p.max_distance = reach
 	p.autoplay = true   # the box may not be in the tree yet
+	Acoustics.muffle(p, true)
 	if p.is_inside_tree():
 		p.play()
 	return p

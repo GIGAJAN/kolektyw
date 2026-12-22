@@ -7,6 +7,15 @@
     "maxBlendDelta": 0.05,
     "maxStep": {"_comment": "the most a value may change in one 1/60 s frame at a doorway (the test checks it)", "room_size": 0.04, "damping": 0.04, "wet": 0.02, "dry": 0.001, "predelay_msec": 3.0, "predelay_feedback": 0.01},
     "outside": {"_comment": "preset outside every box of a place", "cellar": "small", "courtyard": "yard", "depot": "open", "plots": "open", "pgr": "open"},
+    "muffle": {
+      "_comment": "Sounds behind walls (#980). walls[0] = one wall or a shut door, walls[1] = two or more: db = how much quieter (-9 = the guards' wall), cutoffHz = above this the sound is cut (lower = duller). Loops are checked checksPerSecond times a second; a change of loudness takes rampSeconds, never more than maxStepDb in one tick. sourceLift = metres above the source the ray starts. silentDb = a loop quieter than this is not checked.",
+      "walls": [{"db": -9.0, "cutoffHz": 1400}, {"db": -18.0, "cutoffHz": 400}],
+      "checksPerSecond": 2,
+      "rampSeconds": 0.3,
+      "maxStepDb": 1.5,
+      "sourceLift": 0.1,
+      "silentDb": -60.0
+    },
     "clap": {"key": "F4", "volume": 0.5},
     "presets": {
       "dry": {"room_size": 0.2, "damping": 0.8, "wet": 0.0, "dry": 1.0, "predelay_msec": 20, "predelay_feedback": 0.0},

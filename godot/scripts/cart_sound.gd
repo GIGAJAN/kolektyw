@@ -52,6 +52,8 @@ func _play(kind: String, volume: float, pitch: float) -> void:
 	p.finished.connect(p.queue_free)
 	add_child(p)
 	p.position = Vector3(0.0, Art.WHEEL_R, 0.0)
+	if get_parent().get("pusher") == null:  # the cart you push is your own sound: never muffled
+		Acoustics.muffle(p)
 	p.play()
 
 static func stream(kind: String) -> AudioStreamWAV:

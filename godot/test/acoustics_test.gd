@@ -128,7 +128,7 @@ func _run() -> void:
 	_check(_reverb().wet == 0.0, "leaving the place did not leave the bus dry")
 
 	_echo = _place("depot")
-	_check(AudioServer.get_bus_count() == 2 and AudioServer.get_bus_effect_count(1) == 1, "a second place doubled the bus or reverb")
+	_check(AudioServer.get_bus_count() == 4 and AudioServer.get_bus_effect_count(1) == 1, "a second place doubled the bus or reverb")
 	_camera.position = HALL
 	_step(1.0)
 	_is("hall", "wagon hall")

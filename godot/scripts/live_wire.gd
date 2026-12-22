@@ -4,6 +4,7 @@
 # own). Where it hangs: data/depot6/catenary.json ("live"); numbers: data/health.json WIRE. Test: test/live_wire_test.gd.
 extends Node3D
 
+const Acoustics := preload("res://scripts/acoustics.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const Caption := preload("res://scripts/world_caption.gd")
 const BoxSet := preload("res://scripts/fuse_box_set.gd")
@@ -58,7 +59,9 @@ func _loop(stream: AudioStream, unit: float, reach: float) -> AudioStreamPlayer3
 	p.max_distance = reach
 	p.volume_db = -80.0
 	p.autoplay = true
+	p.bus = Acoustics.world_bus()
 	add_child(p)
+	Acoustics.muffle(p, true)  # it moves along the wire: checked again where it is now
 	return p
 
 # The nearest piece of wire to `at`, sideways: {at: point on the wire, flat: horizontal distance}. {} with no live wire.
@@ -148,6 +151,8 @@ func _arc(wire: Vector3) -> void:
 		p.finished.connect(p.queue_free)
 		add_child(p)
 		p.global_position = wire
+		p.bus = Acoustics.world_bus()
+		Acoustics.muffle(p)
 		p.play()
 	Throwing.make_noise(get_tree(), wire, float(_cfg["noise"]))
 

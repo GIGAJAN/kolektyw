@@ -163,6 +163,7 @@ func _exit_tree() -> void:
 func _switch(on: bool) -> void:
 	is_on = on
 	if on:
+		Acoustics.muffle(_player, true)
 		_player.play()
 	else:
 		_player.stop()

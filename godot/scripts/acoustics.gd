@@ -3,10 +3,11 @@
 # blends the reverb to that room's preset. The smallest box that holds the point wins; outside all boxes the place's
 # "outside" preset (#975). World sounds go on world_bus(); menu, UI, coins, stamp and music stay on
 # Master, dry. Added by place_sounds.gd (plots and pgr
-# have the node in their scene). No muffling yet (stage 3).
+# have the node in their scene). Sounds behind walls: muffle() below (muffle.gd, #980).
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
+const Muffle := preload("res://scripts/muffle.gd")
 const BUS := &"Room"
 const DRY := "dry"
 const CLAP_RATE := 22050
@@ -17,6 +18,7 @@ var room := ""  # id of the box the listener is in, "" = outside all of them
 var preset := DRY
 
 var _cfg: Dictionary = {}
+var _muffle: Muffle
 var _reverb: AudioEffectReverb
 var _boxes: Array = []  # [AABB, id, preset], smallest first
 var _from: Dictionary = {}
@@ -30,6 +32,16 @@ var _clap: AudioStreamWAV
 static func world_bus() -> StringName:
 	return BUS if AudioServer.get_bus_index(BUS) >= 0 else &"Master"
 
+# Call just before a 3D world sound plays: dulls it if there are walls between it and the listener (#980). `loop` = a sound
+# that goes on, checked again while it plays. Nothing happens with the echo off or in a place without this node.
+static func muffle(p: AudioStreamPlayer3D, loop := false) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if p == null or tree == null:
+		return
+	var echo := tree.get_first_node_in_group("acoustics")
+	if echo != null:
+		echo._muffle.place(p, loop)
+
 func _ready() -> void:
 	_cfg = GameData.load_data("acoustics")["GODOT"] as Dictionary
 	if not bool(_cfg["enabled"]):  # the off switch for a weak PC: no bus, no effects, everything stays on Master
@@ -38,6 +50,10 @@ func _ready() -> void:
 		return
 	_reverb = _build_bus()
 	_load_boxes()
+	_muffle = Muffle.new()
+	_muffle.setup(_cfg["muffle"])
+	add_child(_muffle)
+	add_to_group("acoustics")
 	_now = _values(DRY)
 	_from = _now
 	_to = _now
@@ -124,6 +140,7 @@ func _build_bus() -> AudioEffectReverb:
 	return AudioServer.get_bus_effect(i, 0) as AudioEffectReverb
 
 func _remove_bus() -> void:
+	Muffle.remove_buses()
 	var i := AudioServer.get_bus_index(BUS)
 	if i >= 0:
 		AudioServer.remove_bus(i)
