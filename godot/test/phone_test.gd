@@ -1,7 +1,7 @@
 # Headless test of the cellar phone (phone_station.gd, lombard_logic.gd, lombard_panel.gd, phone_calls.gd):
 # the cellar has a Phone with an interaction, [E] opens the call menu, each call opens its screen, the pawnshop pays
 # per its rules (only valuables, one haggle per item per day, +15 % / -10 %), the garage call uses the hook or shows
-# its line, and the map no longer has a "Skup złomu" pin.
+# its line, the feldsher (#788) takes the right money and heals, and the map no longer has a "Skup złomu" pin.
 #   godot --headless --path godot -s res://test/phone_test.gd
 # Prints "PHONE OK" (exit 0) or "PHONE FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -97,6 +97,9 @@ func _process(_delta: float) -> bool:
 	PhoneCalls.garage_handler = Callable()
 	if _garage_hits != 1 or paused:
 		return _fail("garage hook ran %d times (paused=%s)" % [_garage_hits, paused])
+	var why := _feldsher(phone)
+	if why != "":
+		return _fail(why)
 	# No scrapyard pin on the map any more.
 	var f := FileAccess.get_file_as_string("res://data/travel_places.json")
 	if (JSON.parse_string(f) as Dictionary)["places"].any(func(p): return p["id"] == "scrapyard"):
@@ -104,3 +107,46 @@ func _process(_delta: float) -> bool:
 	print("PHONE OK")
 	quit(0)
 	return true
+
+# #788: the price per missing HP with its floor and ceiling, refusal, "nothing to treat", the clock.
+func _feldsher(phone: Node) -> String:
+	var health := _place.get_node("Player/Health")
+	var say: Dictionary = health._cfg["FELDSHER"]["lines"]
+	var minutes: float = float(_gs.state["minutes"])
+	# [name, legs, arms, extra health keys, money, price (0 = no offer), line]
+	var cases := [
+		["70 missing", 20, 10, {"splint": true, "hangover": 60}, 500, 140, String(say["both"]) % 140],
+		["5 missing", 55, 40, {}, 500, 30, String(say["legs"]) % 30],
+		["75 missing, as after a knock-out", 15, 10, {}, 500, 150, String(say["both"]) % 150],
+		["100 missing", 0, 0, {}, 500, 200, String(say["both"]) % 200],
+		["too poor", 20, 10, {"splint": true}, 20, 0, String(say["poor"]) % 140],
+		["full HP", 60, 40, {}, 500, 0, String(say["nothing"])],
+	]
+	for c: Array in cases:
+		var state: Dictionary = {"legs": c[1], "arms": c[2]}
+		state.merge(c[3])
+		_gs.state["health"] = state
+		_gs.state["money"] = c[4]
+		var before := state.duplicate()
+		phone.open()
+		phone.call_number("feldsher")
+		var offer: int = phone.screen.offer
+		if not phone.screen.is_open or offer != c[5] or phone.screen.line != c[6]:
+			return "feldsher %s: offered %d, said %s" % [c[0], offer, phone.screen.line]
+		if int(_gs.state["money"]) != c[4] or _gs.state["health"] != before:
+			return "feldsher %s: asking alone changed money or HP" % c[0]
+		phone.screen.agreed.emit()  # the "Niech przyjdzie" button
+		phone.screen.close()
+		var money := int(_gs.state["money"])
+		var after: Dictionary = _gs.state["health"]
+		print("feldsher %s: price %d, money %d -> %d, HP %s/%s -> %s/%s" % [c[0], offer, c[4], money, c[1], c[2], health.hp("legs"), health.hp("arms")])
+		if money != c[4] - c[5]:
+			return "feldsher %s: money %d" % [c[0], money]
+		if offer == 0:
+			if after != before:
+				return "feldsher %s: changed your health for nothing: %s" % [c[0], after]
+		elif health.hp("legs") != 60.0 or health.hp("arms") != 40.0 or after.size() != 2:
+			return "feldsher %s: health after the visit is %s" % [c[0], after]
+		if float(_gs.state["minutes"]) != minutes:
+			return "feldsher %s: the clock moved" % c[0]
+	return ""
