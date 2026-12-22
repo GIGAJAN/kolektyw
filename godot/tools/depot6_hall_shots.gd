@@ -23,9 +23,13 @@ const VIEWS := {
 	"war_wide": [Vector3(-46.0, 1.7, 80.0), 60.0, 0.0],
 	"war_columns": [Vector3(-60.0, 1.7, 80.0), 25.0, 10.0],
 	"war_back": [Vector3(-60.0, 1.7, 82.0), 180.0, 6.0],
+	"strip_0": [Vector3(-57.2, 1.7, 89.3), -135.0, -4.0],
+	"strip_door": [Vector3(-63.5, 1.7, 92.6), 0.0, -3.0],
+	"strip_1": [Vector3(-82.8, 5.2, 89.2), 130.0, -4.0],
+	"strip_2": [Vector3(-75.8, 8.7, 89.2), 118.0, -2.0],
 }
 const DARK := ["gate", "track"]
-const PERF := ["gate", "track", "wall_long", "lok_track", "war_wide"]
+const PERF := ["gate", "track", "wall_long", "lok_track", "war_wide", "strip_0", "strip_2"]
 const LENS := Vector3(0.12, -0.165, 0.0)  # where the hand holds the torch, from the eye
 const FRAMES := 200
 
