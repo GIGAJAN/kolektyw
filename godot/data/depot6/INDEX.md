@@ -37,6 +37,11 @@ ROADS@594 L21 · TREES@891 L19 · VEHICLES@969 L3
 - lorryOut2 · L995 · x 34.7…37.2 · z 120.5…129
 - lorryWorks · L972 · x 20…22.5 · z 112…120.5 · in parkCiez
 
+## boxes.json (36 lines)
+depot@1 L4 · BOXES@7 L1 · size@10 L3 · snapRadius@11 0.8 · openHoldSeconds@12 1.2 · pullSeconds@13 1.5 · pullOutM@14 0.1 · doorSeconds@15 0.4
+doorAngle@16 -165 · drawRangeM@17 60 · openVolume@18 0.4 · openNoise@19 D2 · pullNoise@20 D2 · wallDropM@21 0.8 · walk@22 D3 · pose@23 D5 · arc@24 0
+torch@25 D8 · caption@26 D2 · words@27 D6
+
 ## buildings.json (983 lines)
 BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L68 · ROOMS@948 L7 · TANKS@957 L3 · _parts@974 L6
 ### BRIDGE (2)
@@ -317,8 +322,8 @@ ELEVATED@1 L20 · FIRE_WALLS@164 L1 · LADDERS@179 L10 · STAIRS_UP@263 L10 · U
 - zejWar · L366 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L354 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (176 lines)
-depot@1 L31 · _parts@168 L5
+## loot.json (185 lines)
+depot@1 L32 · _parts@177 L5
 
 ## material_allowlist.json (14 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D6
@@ -381,7 +386,7 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (320 lines)
+## shells.json (322 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
 wallColor@32 D16 · wallColorDefault@38 "brick" · roofColor@39 D3 · roofColorDefault@40 "tar" · roof@42 D6 · roofGroups@46 L1 · foundry@52 D17
 roofFlatT@77 0.3 · roofWalk@78 L1 · roofKerb@79 D5 · _roofWalkComment@84 "#607: flat roof…" · saw@85 D14 · gableRise@86 3 · noPilasters@88 L2
@@ -391,8 +396,8 @@ patchColor@154 D2 · patchKinds@155 L2 · patchH@156 0.1 · dockH@158 1.2 · bun
 containerH@164 2.6 · dystrH@165 1.8 · trafo@166 D5 · skip@168 L6 · props@169 L8 · wallKinds@170 L4 · oldModels@171 D9 · zones@183 D8 · cells@194 D5
 cellFloor@198 D5 · _hallFloorComment@199 "Hall floors by …" · hallFloor@200 D3 · _cellsComment@205 "hale = one cell…" · openWalls@206 L3
 _openWallsComment@211 "Shared walls re…" · columns@212 D6 · openRange@213 12 · cellCheckSeconds@214 0.3 · floorH@215 0.1
-_floorHComment@216 "The JS floor wa…" · streaming@218 D7 · ground@228 D5 · fence@236 D23 · tracks@244 D22 · table@260 D12 · levels@271 D10
-bounds@281 D3 · nav@282 D12 · graveyardGrowth@288 D9 · oldParts@306 D4
+_floorHComment@216 "The JS floor wa…" · streaming@218 D9 · ground@230 D5 · fence@238 D23 · tracks@246 D22 · table@262 D12 · levels@273 D10
+bounds@283 D3 · nav@284 D12 · graveyardGrowth@290 D9 · oldParts@308 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8

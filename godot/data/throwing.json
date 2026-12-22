@@ -42,7 +42,7 @@
     "unitSize": 6,
     "_unitSize": "metres at which the impact sound is at full volume before it fades"
   },
-  "_ITEMS": "One entry per throwable, keyed by its bag item id (items.json; one is used up per throw); a new throwable is a new entry. order: the order of switching (wheel / Q while the throw key is held). loudness: the noise a guard may hear = the floor's level (THROW.impact) x factor, never under min; how far he hears it follows from that. sound: 'floor' = the floor's sound, louder the louder the landing; 'metal'/'hard'/'soft' = always that one. volume: playing volume of that sound (a Three.js style gain). mesh: 'sausage', or anything else = a lump of rubble of 'size' (three radii, metres). radius: metres it rests above the ground (else size[1]). handScale: share of the real size it is drawn at in view (it sits close to the eye); handRot: its turn in the hand. landsFlat: lies flat any which way. reacts: who minds it landing ('guard' hears it; 'dog' runs to it, numbers in data/dog.json). effect (distract | stagger): 'stagger' = a hit on a guard's head staggers him (thrown_bottle.gd, numbers: guard_brain.json stagger). breaks, pickupAgain: written down for later stages, nothing reads them yet. Any THROW number (minRange, maxRange, liftDeg, gravity, handRest, ...) can be overridden in an entry.",
+  "_ITEMS": "One entry per throwable, keyed by its bag item id (items.json; one is used up per throw); a new throwable is a new entry. order: the order of switching (wheel / Q while the throw key is held). loudness: the noise a guard may hear = the floor's level (THROW.impact) x factor, never under min; how far he hears it follows from that. sound: 'floor' = the floor's sound, louder the louder the landing; 'metal'/'hard'/'soft' = always that one. volume: playing volume of that sound (a Three.js style gain). mesh: 'sausage', or anything else = a lump of rubble of 'size' (three radii, metres). radius: metres it rests above the ground (else size[1]). handScale: share of the real size it is drawn at in view (it sits close to the eye); handRot: its turn in the hand. landsFlat: lies flat any which way. reacts: who minds it landing ('guard' hears it; 'dog' runs to it, numbers in data/dog.json). effect (distract | stagger): 'stagger' = a hit on a guard's head staggers him (thrown_bottle.gd, numbers: guard_brain.json stagger). pickupAgain: the tin (thrown_can.gd) lies where it stops as a pickup. breaks: written down, nothing reads it yet. Any THROW number (minRange, maxRange, liftDeg, gravity, handRest, ...) can be overridden in an entry.",
   "ITEMS": {
     "stone": {
       "order": 1,
@@ -99,6 +99,30 @@
       "effect": "stagger",
       "breaks": true,
       "pickupAgain": false
+    },
+    "tin_can": {
+      "order": 4,
+      "loudness": {"factor": 1.0, "min": 0.0},
+      "_loudness": "the first knock is as loud as a stone: 0.6 on concrete (heard 18 m), 0.12 on grass (3.6 m); later knocks fade",
+      "sound": "tin",
+      "volume": 0.8,
+      "mesh": "can",
+      "radius": 0.037,
+      "_radius": "half the thickness of the tin",
+      "hops": [[1.6, 1.4], [1.1, 1.0], [0.75, 0.7]],
+      "_hops": "after the first hit: [m/s up, m/s along] of each hop; every landing clatters",
+      "fade": 0.7,
+      "_fade": "each later clatter is this share of the one before",
+      "rollSpeed": 0.7,
+      "rollSeconds": 0.3,
+      "_roll": "then it rolls, slowing from rollSpeed m/s to a stop in rollSeconds, and lies there as a pickup",
+      "handScale": 0.6,
+      "handRot": [0.35, 0.7, 0.3],
+      "landsFlat": true,
+      "reacts": ["guard"],
+      "effect": "distract",
+      "breaks": false,
+      "pickupAgain": true
     }
   },
   "SAUSAGE": {

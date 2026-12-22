@@ -17,6 +17,8 @@ const HANDS_LAYER := 1 << 19   # render layer 20: only the hands camera sees it 
 const ThrownStoneScript := preload("res://scripts/thrown_stone.gd")
 const ThrownSausageScript := preload("res://scripts/thrown_sausage.gd")
 const ThrownBottleScript := preload("res://scripts/thrown_bottle.gd")
+const ThrownCanScript := preload("res://scripts/thrown_can.gd")
+const SackItems := preload("res://scripts/bag_sack_items.gd")
 
 signal thrown(stone: Node3D)
 
@@ -52,6 +54,10 @@ static func shape_mesh(m: MeshInstance3D, s: Dictionary) -> void:
 	if String(s.get("mesh", "")) == "bottle":
 		m.mesh = ThrownBottleScript.build_mesh()
 		m.material_override = ThrownSausageScript.material()   # plain vertex colours
+		return
+	if String(s.get("mesh", "")) == "can":   # the bag's model, so it is one tin everywhere (#756)
+		m.mesh = SackItems.mesh_of("tin_can")
+		m.material_override = SackItems.material()
 		return
 	var sph := SphereMesh.new()
 	sph.radial_segments = 6
@@ -241,7 +247,7 @@ static func launch(cam: Camera3D, exclude: Array[RID], f: float, feet_y: float, 
 	var start := cam.global_position + flat * float(c["spawnForward"]) + right * float(c["spawnRight"]) - Vector3.UP * float(c["spawnDown"])
 	var rng := lerpf(float(c["minRange"]), float(c["maxRange"]), f)
 	var v := speed_for(rng, elev, start.y - feet_y, float(c["gravity"]))
-	var scripts := {"sausage": ThrownSausageScript, "bottle": ThrownBottleScript}
+	var scripts := {"sausage": ThrownSausageScript, "bottle": ThrownBottleScript, "can": ThrownCanScript}
 	var s: ThrownStone = scripts.get(String(c.get("mesh", "")), ThrownStoneScript).new()
 	s.what = what
 	s.velocity = (flat * cos(elev) + Vector3.UP * sin(elev)) * v

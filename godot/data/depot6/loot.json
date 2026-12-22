@@ -19,6 +19,15 @@
       ]
     },
     {
+      "id": "can1",
+      "item": "tin_can",
+      "pos": [
+        20.4,
+        0.0,
+        40.5
+      ]
+    },
+    {
       "id": "vodka1",
       "item": "vodka",
       "pos": [
