@@ -47,6 +47,7 @@ func _run() -> void:
 		_check(body != null, "zone %s has no colliders" % path)
 		if body != null:
 			_skip.append(body.get_rid())
+	_test_joints()
 	_test_fit()
 	_test_wagons()
 	_test_pit()
@@ -103,6 +104,20 @@ func _slide(tr: Dictionary, len: float) -> void:
 				first = "s=%.0f at (%.1f, %.1f) hits %s" % [s, at.x, at.y, str((hits[0]["collider"] as Node).get_parent().name)]
 		s += 2.0
 	_check(bad == 0, "a %.1f m wagon box does not fit track %s: %d spots blocked, first %s" % [len, tr["id"], bad, first])
+
+# A track end that comes near another track must touch it: goodsLink once stopped 0.57 m before goods, a hole in the rails.
+func _test_joints() -> void:
+	for tr in _trk["TRACKS"]:
+		var pts := Depot6Tracks.vec_pts(tr["pts"])
+		for e: Vector2 in [pts[0], pts[-1]]:
+			var near := INF
+			for other in _trk["TRACKS"]:
+				if other["id"] == tr["id"]:
+					continue
+				var o := Depot6Tracks.vec_pts(other["pts"])
+				for i in range(1, o.size()):
+					near = minf(near, e.distance_to(Geometry2D.get_closest_point_to_segment(e, o[i - 1], o[i])))
+			_check(near < 0.02 or near > 3.0, "track %s ends %.2f m short of the next track at (%.1f, %.1f)" % [tr["id"], near, e.x, e.y])
 
 func _test_fit() -> void:
 	var n := 0
