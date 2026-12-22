@@ -14,6 +14,7 @@ const TEXTURE := "res://props/fp_arms/arms_grimy.png"
 const TORCH_SCENE := preload("res://scenes/torch.tscn")
 const PoseScript := preload("res://scripts/fp_arms_pose.gd")
 const SackItems := preload("res://scripts/bag_sack_items.gd")
+const ThrowHand := preload("res://scripts/fp_throw_hand.gd")
 const MEDICINE_AT := Vector3(-0.07, -0.13, -0.36)  # in view: lower middle, a little left of the torch hand
 const TORCH_CLIP := "guard_idle"
 const TORCH_TIME := 1.0           # seconds into the clip: the fist we freeze
@@ -59,6 +60,7 @@ var shake := Vector2.ZERO                 # what is applied now, degrees (x yaw,
 var _medicine: MeshInstance3D = null      # what you are applying (#771)
 var _medicine_id := ""
 var _medicine_age := 0.0
+var _throw_hand: ThrowHand                # the free hand with the sausage (#324)
 
 func _ready() -> void:
 	_model = (load(MODEL) as PackedScene).instantiate() as Node3D
@@ -74,6 +76,9 @@ func _ready() -> void:
 	mat.roughness = 1.0
 	for mi in _model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat
+	_throw_hand = ThrowHand.new()
+	add_child(_throw_hand)
+	_throw_hand.build(MODEL, mat, HANDS_LAYER)
 	# The pose modifier: right arm frozen, left arm hidden.
 	_pose = PoseScript.new()
 	_pose.set("left_root", _skel.find_bone("shoulder.L"))
@@ -110,7 +115,7 @@ func set_torch(on: bool) -> void:
 func push_door() -> float:
 	var an := _ap.get_animation(PUSH_CLIP)
 	_push_left = an.length
-	_pose.set("hide_left", false)
+	_pose.set("hide_left", _throw_hand.busy())   # never two left hands
 	_ap.play(PUSH_CLIP)
 	return an.length * 0.5
 

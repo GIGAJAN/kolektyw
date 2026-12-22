@@ -22,6 +22,7 @@ res://test/cart_test.gd --fixed-fps 60 | CART OK | script
 res://test/cart_rattle_test.gd --fixed-fps 60 | CART RATTLE OK | script
 res://test/sausage_test.gd --fixed-fps 60 | SAUSAGE OK | all
 res://test/throw_switch_test.gd --fixed-fps 60 | THROW SWITCH OK | all
+res://test/throw_hand_test.gd --fixed-fps 60 | THROW HAND OK | all
 res://test/bottle_test.gd --fixed-fps 60 | BOTTLE OK | all
 res://test/tin_can_test.gd --fixed-fps 60 | TIN CAN OK | all
 res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
