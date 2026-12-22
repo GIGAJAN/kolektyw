@@ -6,6 +6,7 @@ extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 const Art := preload("res://scripts/scrap_cart_art.gd")
 
 const RATE := 22050
@@ -43,6 +44,7 @@ func _play(kind: String, volume: float, pitch: float) -> void:
 	if not Sfx.available() or not is_inside_tree():
 		return
 	var p := AudioStreamPlayer3D.new()
+	p.bus = Acoustics.world_bus()
 	p.stream = stream(kind)
 	p.volume_db = Sfx.db(volume)
 	p.unit_size = float(_cfg["unitSize"])

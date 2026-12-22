@@ -6,6 +6,7 @@
 extends RefCounted
 
 const Sfx := preload("res://scripts/sfx.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 
 const RATE := 22050
 const BARK_PITCHES := [380.0, 420.0, 460.0]   # three barks that differ a little, so nothing sounds copy-pasted (JS: 380..460)
@@ -36,6 +37,7 @@ static func play_on(at: Node3D, sound: String, volume: float, unit_size := 5.0) 
 	if not Sfx.available() or at == null or not at.is_inside_tree():
 		return null
 	var p := AudioStreamPlayer3D.new()
+	p.bus = Acoustics.world_bus()
 	p.stream = whine() if sound == "whine" or sound == "yelp" else (growl() if sound == "growl" else bark())
 	p.volume_db = Sfx.db(volume)
 	p.unit_size = unit_size

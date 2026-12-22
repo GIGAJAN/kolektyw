@@ -6,6 +6,7 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 
 const RATE := 22050
 const KINDS := ["metal", "hard", "soft"]
@@ -25,6 +26,7 @@ static func play_at(tree: SceneTree, kind: String, pos: Vector3, volume: float) 
 	if not Sfx.available() or tree == null:
 		return null
 	var p := AudioStreamPlayer3D.new()
+	p.bus = Acoustics.world_bus()
 	p.stream = stream(kind)
 	p.volume_db = Sfx.db(volume)
 	p.unit_size = float((GameData.load_data("throwing")["THROW"] as Dictionary)["unitSize"])
