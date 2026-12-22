@@ -92,6 +92,7 @@ func _places_for_all() -> void:
 
 func _empty() -> void:
 	_gs.reset_state()
+	_gs.state["inventory"] = []  # a new game has sausages in it (#324, sausage_test)
 	_open()
 	if not paused or not _stash.is_open:
 		_fail("open did not pause the game")
@@ -125,6 +126,7 @@ func _empty() -> void:
 
 func _heaps() -> void:
 	_gs.reset_state()
+	_gs.state["inventory"] = []
 	var items: Dictionary = GameData.load_data("items")["ITEMS"]
 	var metals: Dictionary = GameData.load_data("metals")["METALS"]
 	var few := {}
@@ -179,6 +181,7 @@ func _reach() -> void:
 
 func _captions() -> void:
 	_gs.reset_state()
+	_gs.state["inventory"] = []
 	_gs.add_item("extension_cord", 7)
 	_gs.add_item("medal", 2)
 	_gs.add_metal("copper_burnt", 2.345)
@@ -207,6 +210,7 @@ func _captions() -> void:
 
 func _unload_by(key: bool) -> void:
 	_gs.reset_state()
+	_gs.state["inventory"] = []
 	_gs.add_item("extension_cord", 1)
 	for id: String in BAG:
 		_gs.bag_add(id)
