@@ -59,9 +59,9 @@ static func shared(shader: Shader, recipe: String) -> ShaderMaterial:
 	m.set_shader_parameter("plasters", _stack(PLASTERS))
 	m.set_shader_parameter("masks", load(TEX + "wall_masks.png"))
 	var data := GameData.load_data("wall_photo")
-	for part: String in ["recipe", recipe]:
-		for k: String in data[part]:
-			m.set_shader_parameter(k, float(data[part][k]))
+	for part: Dictionary in [data["recipe"], data["grey"] if recipe == "grey" else data["warehouse"]["wear"]]:
+		for k: String in part:
+			m.set_shader_parameter(k, float(part[k]))
 	return m
 
 static var _stacks := {}

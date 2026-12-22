@@ -170,6 +170,15 @@ void fragment() {
 			dy = dy.yx;
 		}
 	}
+#ifdef CUT
+	// the arches over the windows and gates: a course of bricks on end follows the edge of the opening
+	bool arch = openings > 0 && texture(cut, UV - vec2(0.0, 0.26 * trim.w)).r < 0.5 && at.y > whole.z + trim.z;
+	if (arch) {
+		px = vec2(at.y, along) * PPM;
+		dx = dx.yx;
+		dy = dy.yx;
+	}
+#endif
 	float strip = floor(px.y / (COURSE * STRIP));
 	vec2 pick = vec2(hash(vec2(strip, seed * 91.0)), hash(vec2(strip + 0.5, seed * 57.0)));
 	vec2 t = vec2(px.x + floor(pick.x * 32.0) * 16.0, px.y - strip * COURSE * STRIP + floor(pick.y * STRIPS) * COURSE * STRIP);
@@ -217,6 +226,10 @@ void fragment() {
 	} else if (pale * 2.0 + g > 0.5) {
 		i = 5 + int(clamp(floor(pale * 2.0 + g + 0.5), 1.0, 2.0));
 	}
+#ifdef CUT
+	if (arch && i < 3) i += 1;                                           // smoke and rain sit on the arches
+	if (texture(cut, UV).g > 0.5 && i < 3 && s1 + g * 0.2 < 0.72) i = 7;  // lettering in lime paint, half gone
+#endif
 	vec2 gx = vec2(dx.x, -dx.y) / PIC;
 	vec2 gy = vec2(dy.x, -dy.y) / PIC;
 #ifdef SHARED
