@@ -216,16 +216,18 @@ static func _tracks(node: Node3D, cfg: Dictionary, all: Array[MapSide]) -> void:
 			Depot6TrackMesh.begin_track(String(t["id"]))
 			var a := side.at(t["at"], from)
 			var b := side.at(t["at"], t["to"])
-			var near := a + side.out * float(cfg["tracks"]["sleepers"])  # uneven (#898) only as far as anyone can see it
+			var rough := float(GameData.load_data("track_photo")["bed"]["outside"])
+			var near := a + side.out * rough  # uneven, with loose stones (#898), only near the map: triangles
 			tm.ballast(a, near, float(tc["ballastTop"]))
 			tm.ballast_flat(near, b, float(tc["ballastW"]), float(tc["ballastTop"]))
 			for sg: float in [1.0, -1.0]:
 				tm.rail(a, b, sg * float(tc["gauge"]) * 0.5, float(tc["railW"]), float(tc["railY0"]), float(tc["railTop"]))
 			var o := float(tc["sleeperStep"]) * 0.5
 			while o < float(cfg["tracks"]["sleepers"]):  # farther out the fog has eaten them
+				if o > rough:
+					tm.lay()  # the stones only by the sleepers laid so far
 				tm.sleeper(a + side.out * o, side.out, float(tc["sleeperT"]) * 0.5, float(tc["sleeperL"]) * 0.5, float(tc["sleeperY0"]), float(tc["sleeperY1"]))
 				o += float(tc["sleeperStep"])
-	tm.lay()
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()

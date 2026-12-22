@@ -84,6 +84,8 @@ func ballast_flat(a: Vector2, b: Vector2, w: float, top: float) -> void:
 
 # Builds every waiting bed. Called by finish(); whoever reads _b without it calls this first.
 func lay() -> void:
+	if _beds.is_empty():
+		return
 	for bed in _beds:
 		_lay(bed)
 	_beds = []

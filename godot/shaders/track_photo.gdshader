@@ -26,7 +26,7 @@ uniform float weed_share = 0.5;
 uniform float overgrown = 0.22;     // share of the track where weeds stand between the rails too
 uniform float dry_sleepers = 0.35;  // share of the sleepers that are grey and dry instead of oily
 uniform float joint_m = 12.5;       // rail length
-uniform float hollow_y = 0.0;       // uneven ballast (#898): below this height (m) dirt and oil have gathered; 0 = off
+uniform float hollow_y = 0.0;       // uneven ballast (#898): below this height (m) dirt and oil have gathered (on the side slope only its very foot); 0 = off
 uniform float hump_y = 9.0;         // above this height the stones are rubbed clean
 uniform float far_calm = 1.0;       // hard pixels grow with distance: 1 = one screen pixel, more = calmer
 
@@ -84,7 +84,7 @@ void fragment() {
 		if (weed > 1.0 - weed_share) layer = WEEDS;
 		if (wild + (s1 - 0.5) * 0.35 + g * 0.2 > 1.0 - overgrown && near < 0.75) layer = WEEDS;
 		float rough = (s1 - 0.5) * 0.02 + g * 0.015;
-		if (at.y + rough < hollow_y - 0.05 * step(1.33, c)) layer = OIL;
+		if (at.y + rough < hollow_y - 0.075 * step(1.33, c)) layer = OIL;
 		else if (at.y + rough > hump_y && (layer == OIL || layer == WEEDS)) layer = c < rail_c ? BALLAST : (layer == OIL ? RUSTY : BALLAST);
 		if (kind.y > 1.5) layer = BALLAST;                              // a loose stone
 		vec2 area = floor((world + 1.3 * vec2(stains(world, 0.4, 3.0), stains(world, 0.4, 7.0))) / 7.0);
