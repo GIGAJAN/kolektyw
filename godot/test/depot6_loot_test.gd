@@ -1,7 +1,7 @@
 # Headless test of the depot 6 loot (#404, data/depot6/loot.json, pickup_spawner.gd, cable_run.gd).
 #   godot --headless --path godot -s res://test/depot6_loot_test.gd
 # Checks: enough cables and loose pieces under place "depot"; every cable snapped to a wall; every spot is inside a building
-# and clear of the hall props; the cables together weigh more than twice a bag; tearing one puts it in the bag and a new
+# and clear of the hall props; every loose piece rests on the floor under it (#666); the cables together weigh more than twice a bag; tearing one puts it in the bag and a new
 # visit no longer shows it. Prints "DEPOT6 LOOT OK" (exit 0) or "DEPOT6 LOOT FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -27,6 +27,20 @@ func _load() -> Node3D:
 
 func _spots(b: Node3D) -> Array:
 	return b.get_node("Loot").get_children()
+
+func _floor_below(meshes: Array, from: Vector3) -> float:
+	var best := -INF
+	for e in meshes:
+		var box: AABB = e[1]
+		if from.x < box.position.x or from.x > box.end.x or from.z < box.position.z or from.z > box.end.z or box.position.y > from.y:
+			continue
+		var xf: Transform3D = e[0]
+		var f: PackedVector3Array = (e[2] as Mesh).get_faces()
+		for i in range(0, f.size(), 3):
+			var hit: Variant = Geometry3D.ray_intersects_triangle(from, Vector3.DOWN, xf * f[i], xf * f[i + 1], xf * f[i + 2])
+			if hit != null:
+				best = maxf(best, (hit as Vector3).y)
+	return best
 
 func _run() -> void:
 	var gs := root.get_node("GameState")
@@ -88,6 +102,19 @@ func _run() -> void:
 			if p.y - s.y * 0.5 < 0.5 and Rect2(p.x - s.x * 0.5 - 0.4, p.z - s.z * 0.5 - 0.4, s.x + 0.8, s.z + 0.8).has_point(Vector2(l.position.x, l.position.z)):
 				_fails.append(tag + " is inside a prop at (%.1f, %.1f)" % [p.x, p.z])
 				break
+
+	# every loose piece lies on what is drawn under it (#666): not sunk more than 1 cm, not floating more than 3 cm
+	var meshes := []
+	for m in b.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh != null and not b.get_node("Loot").is_ancestor_of(m) and not String(m.name).begins_with("MoonPatch") and not String(b.get_path_to(m)).begins_with("Nav"):
+			meshes.append([m.global_transform, m.global_transform * m.mesh.get_aabb(), m.mesh])
+	for l in loose:
+		var own: MeshInstance3D = l.find_children("*", "MeshInstance3D", false, false)[0]
+		var bottom: float = (own.global_transform * own.mesh.get_aabb()).position.y
+		var floor_y := _floor_below(meshes, Vector3(l.position.x, bottom + 0.3, l.position.z))
+		var gap := bottom - floor_y
+		print("DEPOT6 LOOT floor: %s bottom %.3f floor %.3f" % [l.spot_id, bottom, floor_y])
+		_check(gap > -0.01 and gap < 0.03, "piece %s: bottom %.3f, floor %.3f" % [l.spot_id, bottom, floor_y])
 
 	# tearing one cable: into the bag, gone after a new visit
 	var pick = cables[0]
