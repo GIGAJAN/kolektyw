@@ -1,0 +1,49 @@
+{
+  "_comment": "Look sample of the collective farm (#854): 12.8 m of a cowshed's long wall and the yard in front of it. Metres; x = along the wall (left to right when you face it), y up, z = out of the wall towards you, the wall face is z 0. Read by tools/bake_pgr_sample.py (shapes and pictures; after a change bake, --import, build again) and scripts/pgr/pgr_sample.gd (light, forest, colliders, spawn: a change shows at once).",
+  "seed": 854,
+  "spawn": { "at": [-2.6, 0.1, 9.6], "ry": -14.0 },
+  "bounds": { "_comment": "invisible walls: the back of the shed does not exist in the sample", "x": [-15.0, 15.0], "z": [-1.0, 17.0] },
+  "wall": {
+    "x0": -6.4, "x1": 6.4, "h": 3.2, "plinth": 0.36, "plinthOut": 0.05, "thick": 0.38, "depth": 4.6,
+    "windows": [
+      { "x": -5.25, "w": 1.10, "y": 1.72, "h": 0.62, "kind": "glass", "broken": [1, 4] },
+      { "x": -3.55, "w": 1.10, "y": 1.70, "h": 0.64, "kind": "brick" },
+      { "x": -1.85, "w": 1.12, "y": 1.73, "h": 0.61, "kind": "glass", "broken": [0, 2, 3] },
+      { "x": -0.15, "w": 1.10, "y": 1.71, "h": 0.62, "kind": "ply", "broken": [2, 5] }
+    ],
+    "gate": { "x0": 1.70, "x1": 4.30, "h": 2.52, "lintel": 0.26, "leafW": 2.74, "leafX": 4.42, "railY": 2.74, "rail": [1.35, 6.25], "leafTilt": -1.1 },
+    "red": [[-4.25, 0.36, -2.95, 2.40], [-2.42, 1.05, -1.20, 1.75], [1.12, 0.36, 1.70, 2.52], [5.75, 2.35, 6.40, 3.20]],
+    "blocks": [[-1.05, 0.36, 0.55, 1.36], [4.30, 0.36, 4.75, 2.30]],
+    "render": [[-6.4, 0.36, -5.9, 1.3], [0.35, 1.2, 1.05, 2.9]],
+    "number": { "text": "3", "x": 0.52, "y": 2.52, "size": 0.40 }
+  },
+  "roof": { "slope": 19.0, "over": 0.42, "eave": 3.12, "sheetW": 1.13, "sheetL": 1.75, "wave": 0.188, "amp": 0.027, "missing": [2], "broken": [5, 9], "sag": 0.17 },
+  "apron": { "x0": 1.05, "x1": 6.30, "z1": 1.95, "h": 0.15 },
+  "road": { "z0": 3.55, "z1": 6.45, "x0": -7.6, "slabW": 1.72, "count": 9, "top": 0.085, "missing": [7] },
+  "ground": { "x0": -8.0, "x1": 8.0, "z0": 0.0, "z1": 8.0, "ppm": 64, "ruts": [2.35, 3.05, 6.85, 7.55], "puddle": { "at": [-0.95, 2.62], "r": [1.35, 0.46] } },
+  "trough": { "at": [-4.3, 2.35], "ry": 5.0, "size": [2.1, 0.46, 0.66] },
+  "churn": { "at": [1.36, 0.62], "ry": 20.0 },
+  "harrow": { "at": [-5.35, 0.52], "lean": 66.0, "size": [1.35, 1.25] },
+  "tyre": { "at": [-4.6, 7.15], "r": 0.56 },
+  "lamp": {
+    "_comment": "scripts/outdoor/lamp_post.gd: one concrete post with a cobra lamp. arm = the way the lamp looks (degrees, 0 = +x, 90 = -z), out = reach, lean = the post is out of true (degrees). light = same meaning as data/depot6/lamps.json.",
+    "at": [0.72, 2.95], "h": 5.7, "foot": 0.27, "top": 0.17, "ry": 6.0, "lean": 1.6, "arm": 24.0, "out": 1.15, "rise": 0.55, "color": "SODIUM_LAMP",
+    "light": { "energy": 9.0, "range": 13.0, "angle": 62.0, "attenuation": 1.0, "angleAttenuation": 0.5, "tilt": 16.0, "shadow": true, "fadeBegin": 45.0, "fadeLength": 10.0, "fadeShadow": 40.0 }
+  },
+  "edge": {
+    "_comment": "scripts/outdoor/dark_edge.gd: a dense dark wood along a line of points [x, z]; the wood lies to the left of the walking direction. Method and pictures of depot 6 (#746).",
+    "seed": 8541, "line": [[-19, 24], [-19, -9], [78, -24]], "tall": 0.86,
+    "rows": [{ "d": 0.5, "step": 4.6, "cross": true }, { "d": 4.5, "step": 4.4, "cross": false }, { "d": 9.0, "step": 4.4, "cross": false }],
+    "jitter": 1.5, "turn": 0.45,
+    "kinds": [{ "tile": 0, "share": 0.18, "h": [15, 21] }, { "tile": 1, "share": 0.12, "h": [15, 22] }, { "tile": 2, "share": 0.18, "h": [13, 20] }, { "tile": 4, "share": 0.08, "h": [10, 15] }, { "tile": 5, "share": 0.12, "h": [11, 16] }, { "tile": 6, "share": 0.14, "h": [12, 17] }, { "tile": 7, "share": 0.12, "h": [12, 18] }, { "tile": 9, "share": 0.06, "h": [9, 14] }],
+    "thicket": { "d": [11.5, 14.0], "w": 11.0, "step": 7.5, "h": [13, 18], "share": 0.4 },
+    "brush": { "d": -0.8, "w": 7.0, "step": 3.6, "h": [2.0, 4.2], "share": 0.3 },
+    "shader": { "cut": 0.4, "fog_most": 0.9, "tone_spread": 0.6, "patch_m": 23.0, "dry_most": 0.5, "foot_m": 5.0, "foot_dark": 0.4, "fallback_light": 0.8 },
+    "dry": "LOCUST_POD"
+  },
+  "weeds": {
+    "_comment": "dry plants as crossed cards; tile = column, row on textures/photo/growth_cards.png. [x, z, width, tile column, tile row]",
+    "seed": 77, "height": 0.62,
+    "wall": { "x": [-6.3, 0.95], "z": [0.12, 0.42], "count": 17 }, "joints": { "count": 15 }, "verge": { "count": 26 }
+  }
+}
