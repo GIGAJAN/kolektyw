@@ -2,11 +2,14 @@
 # front of the thing; the thing's controls are picked by where they are on the picture (no physics), the torch is the cursor.
 # Knows nothing about what the thing is. The owner feeds it events (point / key), reads `goal` for its torch, and draws the values.
 # A control is a Dictionary, all points in world space:
-#   id, kind ("toggle" | "dial" | "button" | "key" | "still"), at: Vector3 (its middle), half: Vector2 (half its size in metres, label included),
+#   id, kind ("toggle" | "dial" | "button" | "key" | "text" | "still"), at: Vector3 (its middle), half: Vector2 (half its size in metres, label included),
 #   aim: Vector3 (optional: where the torch rests on it, if not in its middle)
 #   get: Callable -> value, set: Callable(value)          (toggle, dial)
 #   min, max, step, track: PackedVector3Array (where the pointer sits from min to max), grab: metres round the track (dial)
 #   catch: Callable(physical keycode)                     (key: picking it waits for the next key press; Esc or a click gives up)
+#   get: Callable -> String, set: Callable(String), max: int = most letters, letters: String = the only ones allowed (optional),
+#     enter: id of the button that Enter presses (optional)          (text: whatever is typed goes to the last one the torch was on;
+#     Backspace rubs out, Ctrl+V pastes. The owner writes the words: `changed` tells it when)
 #   plate: {at: Vector3, half: Vector2, text: String}     (optional: ink written on a painted label; it may also have
 #     ink: Color, hug: Vector2 = where the words sit in it, tail: String = typed at the right end after dots, tail_ink,
 #     lines: int = room to keep for this many lines, so a short text is not written bigger)
@@ -32,6 +35,7 @@ var focused := ""
 var k := 0.0               # 0 = home, 1 = in front of the thing
 var turn := 1.0            # from the part of the thing you looked at before (0) to this one (1)
 var waiting := ""          # the "key" control that waits for a key press
+var writing := ""          # the "text" control that gets the typed letters
 var controls: Array = []
 
 var _cfg: Dictionary       # seconds, pickRadius (part of the picture's height), magnet 0..1; optional roam: true + sideways (#680, see neighbour)
@@ -73,6 +77,8 @@ func enter(pose: Dictionary, list: Array, first := "", instant := false, notes: 
 	_drag = ""
 	_hand = Vector2.INF
 	_wait("")
+	if control(writing).is_empty():
+		writing = ""
 	focus(first)
 	_lean_to = _lean_at_focus()
 	_lean = _lean_to
@@ -83,6 +89,8 @@ func leave(instant := false) -> void:
 	_drag = ""
 	_wait("")
 	if k <= 0.0:
+		if _dir > 0:  # changed your mind before the first step
+			_finish(0.0)
 		return
 	_dir = -1
 	if instant:
@@ -123,6 +131,7 @@ func _finish(to: float) -> void:
 		controls = []
 		_plates = []
 		focused = ""
+		writing = ""
 		left.emit()
 
 # Where you stand in front of the thing, or between two of its parts.
@@ -262,6 +271,8 @@ func pick_at_any(p: Vector2) -> String:  # the nearest control, however far
 
 func focus(id: String) -> void:
 	focused = id
+	if control(id).get("kind", "") == "text":
+		writing = id
 	goal = _aim_at(id) if id != "" else _there["look"]
 	focus_changed.emit(id)
 
@@ -310,6 +321,36 @@ func _catch(event: InputEvent) -> bool:
 			c["catch"].call(int(e.physical_keycode))
 	return true
 
+# Typing. The torch comes back to the words, so that Enter never presses the thing the pointer was left on.
+func _type(e: InputEventKey) -> bool:
+	if e == null or not e.pressed or writing == "" or k < 1.0 or is_moving():
+		return false
+	var c := control(writing)
+	var on_words := focused in ["", writing]
+	if e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		if on_words and c.has("enter") and not e.echo:
+			activate(c["enter"])
+		return on_words
+	var words: String = c["get"].call()
+	var typed := ""
+	if e.keycode == KEY_BACKSPACE:
+		words = words.left(-1)
+	elif e.is_command_or_control_pressed() and not e.alt_pressed:
+		if e.keycode != KEY_V:
+			return false
+		typed = DisplayServer.clipboard_get().strip_edges().get_slice("\n", 0).strip_edges()
+	elif e.unicode >= 32 and e.unicode != 127 and (on_words or e.keycode != KEY_SPACE):  # on a button the space bar presses it
+		typed = char(e.unicode)
+	else:
+		return false
+	if focused != writing:
+		_walk_to(writing)
+	for l in typed:
+		if words.length() < int(c["max"]) and (not c.has("letters") or (c["letters"] as String).contains(l)):
+			words += l
+	set_value(writing, words)
+	return true
+
 # ---- events; `p` = the pointer in pixels of the small picture ----
 
 func point(event: InputEventMouse, p: Vector2) -> void:
@@ -356,6 +397,8 @@ func _hover(p: Vector2) -> void:
 func key(event: InputEvent) -> bool:
 	if waiting != "":
 		return _catch(event)
+	if _type(event as InputEventKey):
+		return true
 	var ours := true
 	var ready := k >= 1.0 and not is_moving()
 	if _opt("roam", false):
