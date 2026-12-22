@@ -254,6 +254,9 @@ jobs:
           godot --headless --path godot -s res://test/depot6_office_test.gd 2>&1 | tee depot6_office.log
           if ! grep -q "^DEPOT6 OFFICE OK" depot6_office.log; then echo "::error::no DEPOT6 OFFICE OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6_office.log; then echo "::error::errors in the depot6 office log"; exit 1; fi
+          godot --headless --path godot -s res://test/depot6_office_leak_test.gd 2>&1 | tee depot6_office_leak.log
+          if ! grep -q "^OFFICE LEAK OK" depot6_office_leak.log; then echo "::error::no OFFICE LEAK OK line"; exit 1; fi
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6_office_leak.log; then echo "::error::errors in the office leak log"; exit 1; fi
           godot --headless --path godot -s res://test/depot6_garages_test.gd 2>&1 | tee depot6_garages.log
           if ! grep -q "^DEPOT6 GARAGES OK" depot6_garages.log; then echo "::error::no DEPOT6 GARAGES OK line"; exit 1; fi
           if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" depot6_garages.log; then echo "::error::errors in the depot6 garages log"; exit 1; fi

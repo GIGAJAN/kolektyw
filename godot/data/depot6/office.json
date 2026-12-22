@@ -9,23 +9,20 @@
   "floors": [
     {"y": 0.0, "h": 3.1, "shellTop": 3.1},
     {"y": 3.3, "h": 3.1, "shellTop": 6.4},
-    {"y": 6.6, "h": 3.15, "shellTop": 10.0}
+    {"y": 6.6, "h": 3.2, "shellTop": 9.8}
   ],
-  "_wallsComment": "doors: a number = centre of a doorW (0.9) wide door, or [a, b]. floors: which floors have it (default all). h: own height (default the floor's). lam: which faces get lamperia: both (default), lo, hi, none. Corridor walls have doors into every room; stairE has none (the stairwell is entered from the corridor). wallW closes the opening between the vestibule and the building on the upper floors (the vestibule has no floors there); vestW the part of it south of the corridor on the ground floor. gateFill makes the east wall flush with the shell (the gatehouse wall behind it is x -67.2..-66.8).",
+  "_wallsComment": "doors: a number = centre of a doorW (0.9) wide door, or [a, b]. floors: which floors have it (default all). h: own height (default the floor's). lam: which faces get lamperia: both (default), lo, hi, none. Corridor walls have doors into every room; stairE has none (the stairwell is entered from the corridor). vest (lobby | corridor) and gate (corridor | gatehouse) stand under the main building's own end walls, which start at 3.3 m (shells.json flushSteps); they are as thick and flush with them.",
   "walls": [
     {"id": "corrS", "axis": "x", "c": [145.6, 145.8], "a": [-92.6, -67.4], "doors": [-89.0, -82.8, -76.5, -70.3]},
-    {"id": "corrN", "axis": "x", "c": [147.8, 148.0], "a": [-91.0, -67.4], "doors": [[-86.0, -84.8], -81.7, -76.0, -70.2]},
+    {"id": "corrN", "axis": "x", "c": [147.8, 148.0], "a": [-92.6, -67.4], "doors": [[-92.4, -91.2], [-86.0, -84.8], -81.7, -76.0, -70.2]},
     {"id": "crossS1", "axis": "z", "c": [-86.3, -86.1], "a": [140.9, 145.6]},
     {"id": "crossS2", "axis": "z", "c": [-80.0, -79.8], "a": [140.9, 145.6]},
     {"id": "crossS3", "axis": "z", "c": [-73.7, -73.5], "a": [140.9, 145.6]},
     {"id": "stairE", "axis": "z", "c": [-84.6, -84.4], "a": [148.0, 152.1]},
     {"id": "crossN1", "axis": "z", "c": [-78.9, -78.7], "a": [148.0, 152.1]},
     {"id": "crossN2", "axis": "z", "c": [-73.3, -73.1], "a": [148.0, 152.1]},
-    {"id": "vestW", "axis": "z", "c": [-93.0, -92.6], "a": [144.0, 145.6], "floors": [0]},
-    {"id": "wallW", "axis": "z", "c": [-93.0, -92.6], "a": [144.0, 149.0], "floors": [1, 2]},
-    {"id": "gateFill0", "axis": "z", "c": [-67.4, -67.2], "a": [143.5, 152.0], "floors": [0], "doors": [[146.2, 147.4]], "lam": "lo"},
-    {"id": "gateFillUp", "axis": "z", "c": [-67.4, -67.2], "a": [143.5, 152.0], "floors": [1, 2], "lam": "lo"},
-    {"id": "gate", "axis": "z", "c": [-67.2, -66.8], "a": [143.5, 152.1], "h": 4.0, "floors": [0], "doors": [[146.2, 147.4]], "lam": "none"}
+    {"id": "vest", "axis": "z", "c": [-93.0, -92.6], "a": [144.0, 149.0], "h": 3.3, "floors": [0], "doors": [[146.0, 147.4]], "lam": "hi"},
+    {"id": "gate", "axis": "z", "c": [-67.4, -67.0], "a": [143.5, 152.0], "h": 3.3, "floors": [0], "doors": [[146.2, 147.4]], "lam": "lo"}
   ],
   "_solidsComment": "Solid boxes of the stairwell [x0, x1, y0, y1, z0, z1]: the spine between the two flights, the balustrade beside flight 1, steel rails round the floor holes.",
   "solids": [
@@ -35,6 +32,27 @@
     {"id": "railP1w", "box": [-91.3, -91.2, 3.3, 4.3, 149.5, 150.7], "colour": "steel"},
     {"id": "railP2e", "box": [-86.2, -86.1, 6.6, 7.6, 150.9, 152.1], "colour": "steel"}
   ],
+  "_ceilingsComment": "Concrete ceilings under the roofs (visual): [x0, x1, z0, z1], y = underside, top = the roof slab. The lower floors have the slabs of levels.json.",
+  "ceilings": [
+    {"id": "top", "rect": [-92.6, -67.4, 140.9, 152.1], "y": 9.8, "top": 10.0},
+    {"id": "lobby", "rect": [-95.1, -93.0, 144.4, 148.6], "y": 3.45, "top": 3.6},
+    {"id": "gatehouse", "rect": [-67.0, -63.9, 143.9, 151.6], "y": 3.85, "top": 4.0}
+  ],
+  "_exteriorComment": "What makes it one industrial office block (depot6_office_shell.gd). belts: concrete bands at the floor levels [y0, y1], round the whole tall part. parapet: low wall on the main roof with a concrete coping. vents: chimney-like shafts on the roof [x0, x1, z0, z1]. entrances: outer doors, side = facade, c = its face, a = the door gap; leaf = the edge the door hangs on, open inwards and solid. frame: casing round every inner door, boards w wide.",
+  "exterior": {
+    "belts": {"out": 0.06, "colour": "concrete", "y": [[3.2, 3.45], [6.5, 6.75]]},
+    "parapet": {"rect": [-93.0, -67.0, 140.5, 152.5], "y": 10.25, "h": 0.45, "t": 0.25, "coping": 0.07, "over": 0.06},
+    "vents": {"h": 0.95, "cap": 0.1, "over": 0.08, "rects": [[-85.0, -84.0, 147.5, 148.3], [-79.4, -78.4, 147.5, 148.3], [-73.8, -72.8, 147.5, 148.3]]},
+    "canopy": {"y": [2.62, 2.8], "side": 0.5, "stepH": 0.08},
+    "entrances": [
+      {"side": "W", "c": -95.5, "a": [146.0, 147.2], "leaf": 147.2, "depth": 1.4},
+      {"side": "S", "c": 143.5, "a": [-66.4, -65.2], "leaf": -66.4, "depth": 1.0},
+      {"side": "E", "c": -63.5, "a": [148.0, 149.2], "leaf": 149.2, "depth": 1.0}
+    ],
+    "leaf": {"t": 0.05, "top": 2.15, "colour": "guard"},
+    "frame": {"w": 0.09, "out": 0.03, "lining": 0.025, "colour": "woodDark"},
+    "sign": {"side": "E", "c": -63.5, "a": [143.8, 146.6], "y": [2.85, 3.45], "text": "BIURO ZAKŁADU", "size": 64, "pixel": 0.0052}
+  },
   "_lamperiaComment": "Oil paint up to 1.4 m, a dark line, whitewash above. Quads 0.01 off the wall, visual only. faces = the inside faces of the SHELL (partitions get theirs from \"walls\"); side +1 = the room is on the + side. windows = a side name (S/N) of shells.json windowRows.biuro: the window openings are cut out of the paint from that list, so paint and windows always agree. open = [a, b, top, bottom] other cut-outs (doors) measured from the floor. wet = rooms whose walls get tile instead (the WC): bands as above.",
   "lamperia": {
     "off": 0.01,
@@ -43,20 +61,58 @@
     "faces": [
       {"id": "S", "axis": "x", "c": 140.9, "side": 1, "a": [-92.6, -67.4], "windows": "S"},
       {"id": "N", "axis": "x", "c": 152.1, "side": -1, "a": [-92.6, -67.4], "windows": "N"},
-      {"id": "W1", "axis": "z", "c": -92.6, "side": 1, "a": [140.9, 144.0]},
-      {"id": "W2", "axis": "z", "c": -92.6, "side": 1, "a": [149.0, 152.1]},
-      {"id": "E1", "axis": "z", "c": -67.4, "side": -1, "a": [140.9, 143.5]},
-      {"id": "E3", "axis": "z", "c": -67.4, "side": -1, "a": [152.0, 152.1]},
-      {"id": "gW", "axis": "z", "c": -66.8, "side": 1, "a": [143.9, 151.6], "floors": [0], "top": 4.0, "open": [[146.2, 147.4, 2.2, 0.0]]},
-      {"id": "gE", "axis": "z", "c": -63.9, "side": -1, "a": [143.9, 151.6], "floors": [0], "top": 4.0, "open": [[145.2, 146.8, 2.1, 1.0], [148.0, 149.2, 2.2, 0.0]]},
-      {"id": "gS", "axis": "x", "c": 143.9, "side": 1, "a": [-66.8, -63.9], "floors": [0], "top": 4.0, "open": [[-66.4, -65.2, 2.2, 0.0]]},
-      {"id": "gN", "axis": "x", "c": 151.6, "side": -1, "a": [-66.8, -63.9], "floors": [0], "top": 4.0, "open": [[-66.4, -64.6, 2.1, 1.0]]},
+      {"id": "W1", "axis": "z", "c": -92.6, "side": 1, "a": [140.9, 144.0], "floors": [0]},
+      {"id": "W2", "axis": "z", "c": -92.6, "side": 1, "a": [149.0, 152.1], "floors": [0]},
+      {"id": "W", "axis": "z", "c": -92.6, "side": 1, "a": [140.9, 152.1], "floors": [1, 2], "windows": "W"},
+      {"id": "E1", "axis": "z", "c": -67.4, "side": -1, "a": [140.9, 143.5], "floors": [0]},
+      {"id": "E3", "axis": "z", "c": -67.4, "side": -1, "a": [152.0, 152.1], "floors": [0]},
+      {"id": "E", "axis": "z", "c": -67.4, "side": -1, "a": [140.9, 152.1], "floors": [1, 2], "windows": "E"},
+      {"id": "vW", "axis": "z", "c": -95.1, "side": 1, "a": [144.4, 148.6], "floors": [0], "top": 3.45, "open": [[146.0, 147.2, 2.2, 0.0]]},
+      {"id": "vE", "axis": "z", "c": -93.0, "side": -1, "a": [144.4, 148.6], "floors": [0], "top": 3.45, "open": [[146.0, 147.4, 2.2, 0.0]]},
+      {"id": "vS", "axis": "x", "c": 144.4, "side": 1, "a": [-95.1, -93.0], "floors": [0], "top": 3.45},
+      {"id": "vN", "axis": "x", "c": 148.6, "side": -1, "a": [-95.1, -93.0], "floors": [0], "top": 3.45},
+      {"id": "gW", "axis": "z", "c": -67.0, "side": 1, "a": [143.9, 151.6], "floors": [0], "top": 3.85, "open": [[146.2, 147.4, 2.2, 0.0]]},
+      {"id": "gE", "axis": "z", "c": -63.9, "side": -1, "a": [143.9, 151.6], "floors": [0], "top": 3.85, "open": [[145.2, 146.8, 2.1, 1.0], [148.0, 149.2, 2.2, 0.0]]},
+      {"id": "gS", "axis": "x", "c": 143.9, "side": 1, "a": [-67.0, -63.9], "floors": [0], "top": 3.85, "open": [[-66.4, -65.2, 2.2, 0.0]]},
+      {"id": "gN", "axis": "x", "c": 151.6, "side": -1, "a": [-67.0, -63.9], "floors": [0], "top": 3.85, "open": [[-66.4, -64.6, 2.1, 1.0]]},
       {"id": "pW", "zone": "portiernia", "axis": "z", "c": 19.4, "side": 1, "a": [38.4, 41.6], "floors": [0], "top": 3.2},
       {"id": "pE", "zone": "portiernia", "axis": "z", "c": 22.6, "side": -1, "a": [38.4, 41.6], "floors": [0], "top": 3.2, "open": [[38.6, 40.4, 2.1, 1.0]]},
       {"id": "pS", "zone": "portiernia", "axis": "x", "c": 38.4, "side": 1, "a": [19.4, 22.6], "floors": [0], "top": 3.2, "open": [[20.4, 21.6, 2.2, 0.0], [21.9, 22.6, 2.1, 1.0]]},
       {"id": "pN", "zone": "portiernia", "axis": "x", "c": 41.6, "side": -1, "a": [19.4, 22.6], "floors": [0], "top": 3.2}
     ]
   },
+  "_spacesComment": "Every closed space per floor, inside wall faces and floor to ceiling, for test/depot6_office_leak_test.gd. shaft = the stairs run through it, so only its walls are checked.",
+  "spaces": [
+    {"id": "corridor f0", "rect": [-92.6, -67.4, 145.8, 147.8], "y": [0, 3.1]},
+    {"id": "S1 f0", "rect": [-92.6, -86.3, 140.9, 145.6], "y": [0, 3.1]},
+    {"id": "S2 f0", "rect": [-86.1, -80.0, 140.9, 145.6], "y": [0, 3.1]},
+    {"id": "S3 f0", "rect": [-79.8, -73.7, 140.9, 145.6], "y": [0, 3.1]},
+    {"id": "S4 f0", "rect": [-73.5, -67.4, 140.9, 145.6], "y": [0, 3.1]},
+    {"id": "N1 f0", "rect": [-84.4, -78.9, 148.0, 152.1], "y": [0, 3.1]},
+    {"id": "N2 f0", "rect": [-78.7, -73.3, 148.0, 152.1], "y": [0, 3.1]},
+    {"id": "N3 f0", "rect": [-73.1, -67.4, 148.0, 152.1], "y": [0, 3.1]},
+    {"id": "stairwell f0", "rect": [-92.6, -84.6, 148.0, 152.1], "y": [0, 3.1], "shaft": true},
+    {"id": "corridor f1", "rect": [-92.6, -67.4, 145.8, 147.8], "y": [3.3, 6.4]},
+    {"id": "S1 f1", "rect": [-92.6, -86.3, 140.9, 145.6], "y": [3.3, 6.4]},
+    {"id": "S2 f1", "rect": [-86.1, -80.0, 140.9, 145.6], "y": [3.3, 6.4]},
+    {"id": "S3 f1", "rect": [-79.8, -73.7, 140.9, 145.6], "y": [3.3, 6.4]},
+    {"id": "S4 f1", "rect": [-73.5, -67.4, 140.9, 145.6], "y": [3.3, 6.4]},
+    {"id": "N1 f1", "rect": [-84.4, -78.9, 148.0, 152.1], "y": [3.3, 6.4]},
+    {"id": "N2 f1", "rect": [-78.7, -73.3, 148.0, 152.1], "y": [3.3, 6.4]},
+    {"id": "N3 f1", "rect": [-73.1, -67.4, 148.0, 152.1], "y": [3.3, 6.4]},
+    {"id": "stairwell f1", "rect": [-92.6, -84.6, 148.0, 152.1], "y": [3.3, 6.4], "shaft": true},
+    {"id": "corridor f2", "rect": [-92.6, -67.4, 145.8, 147.8], "y": [6.6, 9.8]},
+    {"id": "S1 f2", "rect": [-92.6, -86.3, 140.9, 145.6], "y": [6.6, 9.8]},
+    {"id": "S2 f2", "rect": [-86.1, -80.0, 140.9, 145.6], "y": [6.6, 9.8]},
+    {"id": "S3 f2", "rect": [-79.8, -73.7, 140.9, 145.6], "y": [6.6, 9.8]},
+    {"id": "S4 f2", "rect": [-73.5, -67.4, 140.9, 145.6], "y": [6.6, 9.8]},
+    {"id": "N1 f2", "rect": [-84.4, -78.9, 148.0, 152.1], "y": [6.6, 9.8]},
+    {"id": "N2 f2", "rect": [-78.7, -73.3, 148.0, 152.1], "y": [6.6, 9.8]},
+    {"id": "N3 f2", "rect": [-73.1, -67.4, 148.0, 152.1], "y": [6.6, 9.8]},
+    {"id": "stairwell f2", "rect": [-92.6, -84.6, 148.0, 152.1], "y": [6.6, 9.8], "shaft": true},
+    {"id": "vestibule", "rect": [-95.1, -93.0, 144.4, 148.6], "y": [0, 3.45]},
+    {"id": "gatehouse", "rect": [-67.0, -63.9, 143.9, 151.6], "y": [0, 3.85]}
+  ],
   "_floorsComment": "Floor finishes, visual only (a quad 0.015 above the slab). rect = what you can walk between the wall faces; names = what the room is used for on each floor; props: furniture per floor. The stairwell and the vestibule stay bare concrete, the WC has a concrete floor.",
   "floorLift": 0.015,
   "rooms": [
@@ -78,7 +134,7 @@
     "tall": [{"id": "winGateN", "rect": [-66.4, -64.6, 150.6, 151.6], "floors": [0]}, {"id": "winGateE", "rect": [-64.9, -63.9, 145.2, 146.8], "floors": [0]}, {"id": "winPortE", "rect": [21.6, 22.6, 38.6, 40.4], "floors": [0]}, {"id": "winPortS", "rect": [21.9, 22.6, 38.4, 39.4], "floors": [0]}]
   },
   "gatehouses": [
-    {"id": "gateOffice", "zone": "biuro", "rect": [-66.8, -63.9, 143.9, 151.6], "props": [{"k": "table", "wall": "N", "u": 0.6, "w": 1.4, "d": 0.7, "logbook": true, "kettle": true}, {"k": "stove", "wall": "W", "u": 5.1}, {"k": "keyboard", "wall": "W", "u": 0.7}, {"k": "calendar", "wall": "E", "u": 0.3}]},
+    {"id": "gateOffice", "zone": "biuro", "rect": [-67.0, -63.9, 143.9, 151.6], "props": [{"k": "table", "wall": "N", "u": 0.6, "w": 1.4, "d": 0.7, "logbook": true, "kettle": true}, {"k": "stove", "wall": "W", "u": 5.1}, {"k": "keyboard", "wall": "W", "u": 0.7}, {"k": "calendar", "wall": "E", "u": 0.3}]},
     {"id": "gatePortiernia", "zone": "portiernia", "rect": [19.4, 22.6, 38.4, 41.6], "props": [{"k": "table", "wall": "E", "u": 0.7, "w": 1.2, "d": 0.7, "logbook": true, "kettle": true}, {"k": "stove", "wall": "N", "u": 0.2}, {"k": "keyboard", "wall": "W", "u": 1.5}, {"k": "calendar", "wall": "N", "u": 2.0}]}
   ],
   "_barriersComment": "Gate barriers (szlaban). axis: the way the arm runs; post = (x, z) centre; arm = [from, to] along its axis, at c across. Zone = the gatehouse building next to the gate.",

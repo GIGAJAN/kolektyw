@@ -43,6 +43,10 @@ static func build(zone_of: Callable) -> Dictionary:
 	for f in faces:
 		_face(zone_of.call(f["zone"]), d["lamperia"], f, info)
 	info["faces"] = faces
+	for c in d["ceilings"]:  # the undersides of the roofs: without them you look up at bare tar
+		var cr: Array = c["rect"]
+		oz.box(cr[0], cr[1], float(c["y"]), float(c["top"]), cr[2], cr[3], "concrete", false)
+	Depot6OfficeShell.build(oz, d, info)  # door frames, floor belts, parapet, canopies, sign
 	Depot6OfficeProps.place(zone_of, d, info)  # part A2: furniture, after the partitions are known (#507)
 	for b in d["barriers"]:
 		_barrier(zone_of.call(String(b["zone"])), d["barrier"], b, info)
@@ -57,6 +61,20 @@ static func on_floor(e: Dictionary, fi: int) -> bool:
 		if int(v) == fi:
 			return true
 	return false
+
+# The room behind a window of building id at `a` along wall s on floor fi: {rect (Rect2 in x, z), y}, or {} (the stairwell).
+static func room_behind(id: String, fi: int, s: Dictionary, a: float) -> Dictionary:
+	var d: Dictionary = GameData.load_data("depot6/office")
+	if id != String(d["zone"]):
+		return {}
+	var inner := float(s["c"]) + (1.0 if s["side"] in ["W", "S"] else -1.0) * (float(s["T"]) + 0.3)
+	var p := Vector2(inner, a) if s["axis"] == "z" else Vector2(a, inner)
+	for r in d["rooms"]:
+		var q: Array = r["rect"]
+		var rect := Rect2(q[0], q[2], q[1] - q[0], q[3] - q[2])
+		if rect.has_point(p):
+			return {"rect": rect, "y": float(d["floors"][fi]["y"])}
+	return {}
 
 # Lamperia cut-outs [a, b, top, bottom] (metres from the floor) for the windows of one side on floor fi.
 static func _window_cuts(rows: Dictionary, side: String, fi: int, floor_y: float) -> Array:
@@ -150,9 +168,9 @@ static func _partition(oz: Depot6Zone, d: Dictionary, fl: Dictionary, fi: int, w
 	info["partitions"].append({"id": w["id"], "floor": fi, "aabb": bb, "gaps": gaps, "axis": w["axis"]})
 	var lam := String(w.get("lam", "both"))
 	if lam == "both" or lam == "lo":
-		faces.append({"zone": String(d["zone"]), "axis": w["axis"], "c": c0, "side": -1.0, "a0": a0, "a1": a1, "y": y, "top": y + h, "open": cut, "id": String(w["id"]) + "-"})
+		faces.append({"zone": String(d["zone"]), "axis": w["axis"], "c": c0, "side": -1.0, "a0": a0, "a1": a1, "y": y, "top": minf(y + h, float(fl["shellTop"])), "open": cut, "id": String(w["id"]) + "-"})
 	if lam == "both" or lam == "hi":
-		faces.append({"zone": String(d["zone"]), "axis": w["axis"], "c": c1, "side": 1.0, "a0": a0, "a1": a1, "y": y, "top": y + h, "open": cut, "id": String(w["id"]) + "+"})
+		faces.append({"zone": String(d["zone"]), "axis": w["axis"], "c": c1, "side": 1.0, "a0": a0, "a1": a1, "y": y, "top": minf(y + h, float(fl["shellTop"])), "open": cut, "id": String(w["id"]) + "+"})
 
 # --- lamperia -----------------------------------------------------------------------------------------------------
 

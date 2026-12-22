@@ -23,6 +23,8 @@ static func build(zone_of: Callable, cfg: Dictionary) -> void:
 		var zone: Depot6Zone = zone_of.call(r["id"])
 		var seed_v := int(absf(r["c"]) * 3.0 + r["a0"] * 11.0 + r["h"] * 5.0) + 17
 		r["leaves"] = []
+		if float(r.get("base", 0.0)) > 0.0:  # a wall above an annex: no pipes or junk hanging in the air
+			continue
 		_gutter(zone, r, W["gutter"], seed_v, cfg)
 		_gates(zone, r, W["gate"], seed_v)
 		_cable(zone, r, W["cable"], seed_v)

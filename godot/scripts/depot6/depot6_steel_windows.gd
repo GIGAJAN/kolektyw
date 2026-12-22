@@ -61,7 +61,7 @@ static func emit(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictionary
 		_steel(zone, s, w, cfg)
 
 static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictionary) -> void:
-	var SW: Dictionary = cfg["steelWindow"]
+	var SW: Dictionary = (cfg["steelWindow"] as Dictionary).merged(w.get("style", {}), true)  # a windowRows building may have its own look
 	var a0: float = w["a0"]
 	var a1: float = w["a1"]
 	var y0: float = w["y0"]
@@ -104,7 +104,7 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 		board = Rect2i(bi, bj, cw, ch)
 		if tilted and Rect2i(k0, r0, sc, sr).grow(0).intersects(board):
 			board = Rect2i(0, 0, 0, 0)
-	var steel := "steel"
+	var steel := String(SW.get("frameColor", "steel"))
 	# ---- frame and glazing bars (steel) ----
 	Depot6Facade._b(zone, s, a0, a0 + fw, y0, y1, -rc, -rc - fd, steel)
 	Depot6Facade._b(zone, s, a1 - fw, a1, y0, y1, -rc, -rc - fd, steel)
@@ -127,7 +127,7 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 	if tilted:
 		_sash(zone, s, SW, sa0, sa1, sy0, sy1, deg, rc + fd * 0.5, out, wid)
 	# ---- outside: sheet-steel sill with a drip lip, concrete lintel; inside: concrete sill ----
-	var sill_col := "rust" if Depot6Facade.building_roll(id, "sill") < float(SW["sillRustShare"]) else steel
+	var sill_col := "rust" if Depot6Facade.building_roll(id, "sill") < float(SW["sillRustShare"]) else "steel"
 	var so := float(SW["sillOut"])
 	var st := float(SW["sillT"])
 	Depot6Facade._b(zone, s, a0 - 0.04, a1 + 0.04, y0, y0 + st, -rc, so, sill_col)
@@ -173,7 +173,7 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 				continue
 			_glass_pane(g, s, SW, gcol, wid, i, j, nr, pa, pb, pya, pyb, oc, out, seed)
 			moon_cells.append(cell)
-	if s["side"] == "N" or s["side"] == "W":
+	if (s["side"] == "N" or s["side"] == "W") and not (w.has("room") and (w["room"] as Dictionary).is_empty()):
 		_moon_patch(zone, s, w, SW, oc, moon_cells)
 	if board.size.x > 0:
 		var bcol := "rust" if _h(wid, 9, 0, seed) < float(SW["boardRustShare"]) else "wood"
@@ -187,10 +187,13 @@ static func _moon_patch(zone: Depot6Zone, s: Dictionary, w: Dictionary, SW: Dict
 	var d := Depot6Moon.travel()
 	if d.y > -0.05:
 		return
-	var yf := float(zone.cfg["floorH"]) + float(MO["lift"])
+	var room: Dictionary = w.get("room", {})  # the light stays on the floor of the room behind the window, not on the ground floor
+	var yf := float(room["y"]) + 0.03 if not room.is_empty() and float(room["y"]) > 0.0 else float(zone.cfg["floorH"]) + float(MO["lift"])
 	var r: Dictionary = s["r"]
 	var T := float(s["T"])
 	var rect := Rect2(float(r["x0"]) + T, float(r["z0"]) + T, float(r["x1"]) - float(r["x0"]) - 2.0 * T, float(r["z1"]) - float(r["z0"]) - 2.0 * T)
+	if not room.is_empty():
+		rect = room["rect"]
 	var col: Color = (Palette.new().get_script() as GDScript).get_script_constant_map()[String(MO["color"])]
 	var g := _bucket(zone, META_MOON)
 	var lo := Vector2(INF, INF)

@@ -94,7 +94,8 @@ func _run() -> void:
 	for p in Depot6SteelWindows.patches:
 		if p["side"] != "N" and p["side"] != "W":
 			fails.append("moon patch under a %s wall" % p["side"])
-		if absf(float(p["y"]) - 0.115) > 0.001:
+		var floors := [0.115, 3.33, 6.63] if p["id"] == "biuro" else [0.115]  # the office has three floors: each window lights its own
+		if not floors.any(func(fy): return absf(float(p["y"]) - fy) <= 0.001):
 			fails.append("moon patch not on the floor in %s (y %.3f)" % [p["id"], p["y"]])
 	for p in hw_patch:  # inside halaWag (x -88..-34, z 31.5..52.3), on the floor at the window's side
 		var pr: Rect2 = p["rect"]

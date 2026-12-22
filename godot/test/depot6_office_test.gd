@@ -138,6 +138,9 @@ func _shell_bands() -> Array:
 			bb = AABB(Vector3(float(r["a0"]), 0.0, c0), Vector3(float(r["a1"]) - float(r["a0"]), float(r["h"]), size_c))
 		else:
 			bb = AABB(Vector3(c0, 0.0, float(r["a0"])), Vector3(size_c, float(r["h"]), float(r["a1"]) - float(r["a0"])))
+		var base := float(r.get("base", 0.0))  # the end walls above the lobby and the gatehouse start at 3.3 m
+		bb.position.y = base
+		bb.size.y -= base
 		out.append({"aabb": bb, "rec": r})
 	return out
 
@@ -173,8 +176,8 @@ func _test_layout(off: Dictionary) -> void:
 		for j in range(i + 1, parts.size()):
 			if int(parts[i]["floor"]) == int(parts[j]["floor"]):
 				_check(not a.grow(-0.002).intersects(parts[j]["aabb"]), "partitions %s and %s overlap on floor %d" % [parts[i]["id"], parts[j]["id"], parts[i]["floor"]])
-		if parts[i]["id"] == "gate":
-			continue  # the gatehouse wall (h 4) runs into the corners of the gatehouse's own walls on purpose
+		if parts[i]["id"] == "gate" or parts[i]["id"] == "vest":
+			continue  # these two are part of the shell: they run into its corners on purpose
 		for sb in shell:
 			_check(not a.grow(-0.002).intersects(sb["aabb"]), "partition %s (floor %d) overlaps the shell wall %s" % [parts[i]["id"], parts[i]["floor"], (sb["rec"] as Dictionary)["id"]])
 	# 2. windows: inside one floor, and no partition ends in one
@@ -226,19 +229,20 @@ func _test_layout(off: Dictionary) -> void:
 	for f in off["faces"]:
 		var fi := roundi((float(f["y"]) - 0.0) / 3.3)
 		var plane := float(f["c"])
-		var covered: Array = []  # ranges along the face covered by a wall whose surface is this face's plane
-		for sd in solids:
-			if int(sd["floor"]) != -1 and int(sd["floor"]) != fi:
-				continue
-			var bb: AABB = sd["aabb"]
-			var lo := bb.position.z if f["axis"] == "x" else bb.position.x
-			var hi := lo + (bb.size.z if f["axis"] == "x" else bb.size.x)
-			var a0 := bb.position.x if f["axis"] == "x" else bb.position.z
-			var a1 := a0 + (bb.size.x if f["axis"] == "x" else bb.size.z)
-			var surface := hi if float(f["side"]) > 0.0 else lo  # the room is on the + side: the wall's + face
-			if absf(surface - plane) < 0.02 and bb.position.y <= float(f["y"]) + 0.01 and bb.position.y + bb.size.y >= float(f["top"]) - 0.01:
-				covered.append([a0, a1])
-		_check(_covers(covered, float(f["a0"]), float(f["a1"])), "lamperia face %s (floor %d) at %s=%.2f %.2f..%.2f does not lie on a wall" % [f["id"], fi, f["axis"], plane, f["a0"], f["a1"]])
+		for hy: float in [float(f["y"]) + 0.05, (float(f["y"]) + float(f["top"])) * 0.5, float(f["top"]) - 0.05]:  # a wall may be two walls above each other
+			var covered: Array = []  # ranges along the face covered by a wall whose surface is this face's plane
+			for sd in solids:
+				if int(sd["floor"]) != -1 and int(sd["floor"]) != fi:
+					continue
+				var bb: AABB = sd["aabb"]
+				var lo := bb.position.z if f["axis"] == "x" else bb.position.x
+				var hi := lo + (bb.size.z if f["axis"] == "x" else bb.size.x)
+				var a0 := bb.position.x if f["axis"] == "x" else bb.position.z
+				var a1 := a0 + (bb.size.x if f["axis"] == "x" else bb.size.z)
+				var surface := hi if float(f["side"]) > 0.0 else lo  # the room is on the + side: the wall's + face
+				if absf(surface - plane) < 0.02 and bb.position.y <= hy and bb.end.y >= hy:
+					covered.append([a0, a1])
+			_check(_covers(covered, float(f["a0"]), float(f["a1"])), "lamperia face %s (floor %d) at %s=%.2f %.2f..%.2f does not lie on a wall" % [f["id"], fi, f["axis"], plane, f["a0"], f["a1"]])
 	for sb in shell:  # the inside of every shell wall of the office floors has paint (a face on its inner plane)
 		var rec: Dictionary = sb["rec"]
 		if String(rec["id"]) != "biuro" or float(rec["h"]) < 6.0 or float(rec["a1"]) - float(rec["a0"]) < 20.0:  # the two long walls only
@@ -293,6 +297,8 @@ func _flood(off: Dictionary, fi: int, shell: Array) -> void:
 	for sb in shell:
 		var bb: AABB = sb["aabb"]
 		var rec: Dictionary = sb["rec"]
+		if bb.position.y > head or bb.end.y < knee:
+			continue  # not on this floor
 		var ax_x: bool = rec["axis"] == "x"
 		var a0 := bb.position.x if ax_x else bb.position.z
 		var a1 := a0 + (bb.size.x if ax_x else bb.size.z)

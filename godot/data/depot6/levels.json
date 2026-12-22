@@ -137,9 +137,7 @@
       },
       "h": 3.3,
       "mat": "concrete",
-      "rails": [
-        "x0"
-      ],
+      "rails": [],
       "posts": false,
       "host": "biuro",
       "label": ""
@@ -154,9 +152,7 @@
       },
       "h": 6.6,
       "mat": "concrete",
-      "rails": [
-        "x0"
-      ],
+      "rails": [],
       "posts": false,
       "host": "biuro",
       "label": ""
