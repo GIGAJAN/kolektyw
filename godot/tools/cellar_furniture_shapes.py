@@ -5,7 +5,7 @@ Each piece is built in its own frame: +x to its right as you face it from behind
 """
 import numpy as np
 from cellar_props_kit import A, PAL, mix, n3, ramp, ss, turn
-from cellar_props_shapes import CREAM, GREEN, GREYP, OXIDE, brushed, on_face, worktop
+from cellar_props_shapes import CREAM, GREEN, GREYP, OXIDE, beam, bottle, newspaper, on_face
 
 BOARD = "WOOD_DARK WOOD VARNISH DIRT STRAW"
 CLOTH_KHAKI = "GUARD_BOOTS MUD GUARD_GREEN_DARK GUARD_GREEN DIRT"
@@ -585,6 +585,15 @@ def phone(S):
     S.frame()
 
 
+def flood_debris(S):
+    """What floats or lies in the shallow water at the caved-in end (the water itself: bake_cellar_water.py). Look only."""
+    S.piece("flood_debris")
+    beam(S, (3.98, 0.020, -7.95), (4.62, 0.026, -8.27), (0.022, 0.11), tone="dark", damp=0.4, nails=())
+    S.box((5.17, 0.030, -7.86), (0.25, 0.062, 0.12), "brick", rot=(3, 28, 5), j=0.006, damp=0.3)
+    bottle(S, (4.92, 0.030, -8.12), (90, 63, 0))
+    newspaper(S, 4.30, -7.83, 24, 0.30, 0.017)
+
+
 def furniture(S):
     bureau(S)
     chest(S)
@@ -596,3 +605,4 @@ def furniture(S):
     S.piece("bucket_slops")
     bucket(S, (-1.85, 0, 2.95), 130, ("WHITEWASH_LIGHT", "WHITEWASH_DARK"), "slops", 58)
     phone(S)
+    flood_debris(S)

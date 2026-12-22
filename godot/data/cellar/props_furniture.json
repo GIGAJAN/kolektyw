@@ -8,5 +8,7 @@
   {"piece": "bucket_coal", "layer": "solid", "at": 97094, "vertices": 491, "corners": 1488},
   {"piece": "bucket_slops", "layer": "solid", "at": 109920, "vertices": 310, "corners": 1164},
   {"piece": "bucket_slops", "layer": "cut", "at": 118916, "vertices": 24, "corners": 90},
-  {"piece": "phone", "layer": "solid", "at": 119612, "vertices": 781, "corners": 2370}
+  {"piece": "phone", "layer": "solid", "at": 119612, "vertices": 781, "corners": 2370},
+  {"piece": "flood_debris", "layer": "solid", "at": 140026, "vertices": 112, "corners": 324},
+  {"piece": "flood_debris", "layer": "cut", "at": 142890, "vertices": 4, "corners": 6}
 ]}
