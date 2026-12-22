@@ -9,4 +9,4 @@ shader = ExtResource("2_s")
 shader_parameter/tex = ExtResource("1_t")
 shader_parameter/soft_from = 0.2
 shader_parameter/soft_to = 1.1
-shader_parameter/gain = 1.25
+shader_parameter/gain = 1.0

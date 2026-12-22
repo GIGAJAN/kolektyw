@@ -66,11 +66,12 @@ _all_colours = kit.to_palette
 
 
 def few_colours(rgb, dither=0.010):
-    """The palette, then only the 24 of its colours that carry the most of this picture."""
+    """The palette, then only the colours that carry the most of this picture, 24 with the near-black."""
     keep = list(kit.NOT_USED)
     first = _all_colours(rgb, dither)
     cols, n = np.unique(first.reshape(-1, 3), axis=0, return_counts=True)
-    best = {tuple(c) for c in cols[np.argsort(-n)[:COLOURS]]}
+    best = {tuple(c) for c in cols[np.argsort(-n)[:COLOURS - 1]]}
+    best.add(tuple((kit.PAL["NEAR_BLACK"] * 255 + 0.5).astype(np.uint8)))   # the dark in the gaps must stay dark
     kit.NOT_USED = keep + [k for k, v in kit.PAL.items() if tuple((v * 255 + 0.5).astype(np.uint8)) not in best]
     try:
         return _all_colours(rgb, dither)
@@ -83,7 +84,7 @@ def write(name, cut=None, ground=False):
     head = '[ext_resource type="Texture2D" path="res://materials/plots/%s.png" id="1_t"]\n' % name
     shaded = lambda sh, extra="": ('[gd_resource type="ShaderMaterial" format=3]\n\n%s[ext_resource type="Shader" path="res://shaders/%s.gdshader" id="2_s"]\n'
                                    '\n; %s\n[resource]\nshader = ExtResource("2_s")\nshader_parameter/tex = ExtResource("1_t")\n%s' % (head, sh, NOTE, extra))
-    wet = (0.22, 0.5) if name == "puddle" else (0.9, 0.2)          # the puddle is the one thing here that shines
+    wet = (0.30, 0.28) if name == "puddle" else (0.9, 0.2)          # the puddle is the one thing here that shines
     solid = '[gd_resource type="StandardMaterial3D" format=3]\n\n%s\n; %s\n[resource]\nalbedo_texture = ExtResource("1_t")\nroughness = %s\nmetallic_specular = %s\ntexture_filter = 2\ntexture_repeat = false\n' % ((head, NOTE) + wet)
     files = {name: shaded("plots_ground") if ground else solid}
     if cut:

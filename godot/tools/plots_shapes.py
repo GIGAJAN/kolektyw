@@ -12,7 +12,7 @@ LIFT = {"shed": 1.12, "roof": 1.12, "fence": 1.12, "yard": 1.12}
 GREEN, GREYP, BLUE = ("PAINT_GREEN_FADED", "LAMPERIA_GREEN"), ("FENCE_GREY", "LEAD_GREY"), ("GUARD_OLD_CAP_TOP", "GUARD_OLD_COAT")
 OLD = ("grey", "grey", "grey", "old", "old", "dark")
 # Two more woods for the kit: boards that greyed long ago, and boards put in a few winters ago. No orange: this never saw varnish.
-kit.WOODS.update(old="COAL SOOT MORTAR_DARK DIRT CONCRETE_DARK WHITEWASH_DARK", newer="ROBINIA_BARK WOOD_DARK WOOD DIRT WOOL_DARK STRAW")
+kit.WOODS.update(old="COAL SOOT MORTAR_DARK DIRT CONCRETE_DARK WHITEWASH_DARK", newer="ROBINIA_BARK MORTAR_DARK WOOD DIRT WOOL_DARK WALLPAPER_DARK")
 
 
 # ================================================================ paint
@@ -255,7 +255,7 @@ def roof(S, cfg):
     while z < Z - 0.02:
         b = min(z + r.uniform(0.17, 0.30), Z)
         S.box((r.normal(0, 0.015), r.normal(0, 0.004), (z + b) / 2), (2 * X, 0.022, b - z - 0.006), "wood", rot=(0, 0, r.normal(0, 0.15)), dens=0.8 if b > Z - 0.75 else 0.4,
-              tone=("dark", "brown", "grey")[r.integers(3)], shade=-0.05, back=0.5, backs="-y")
+              tone=("dark", "old", "grey")[r.integers(3)], shade=-0.05, back=0.5, backs="-y")
         z = b
     xs = np.array([-X - 0.03, -X + 0.02, -0.8, -0.2, 0.35, 0.72, 0.88, 1.02, 1.16, 1.28, X, X + 0.04])
     zs = np.array([-Z - 0.04, -Z + 0.02, -1.0, -0.4, 0.2, 0.75, 0.98, 1.14, 1.30, 1.46, 1.60, Z, Z + 0.04])
@@ -316,6 +316,8 @@ def roof(S, cfg):
 # ================================================================ fence, tree, bathtub, weeds
 
 def fence(S, cfg):
+    """Posts, wire, patches; the bathtub shares its picture (enamel and zinc need the same greys)."""
+    bathtub(S, cfg)
     fc, r = cfg["fence"], S.rng
     S.piece("fence")
     posts = fc["posts"]
@@ -362,7 +364,7 @@ def fence(S, cfg):
                 m = m * (d > hole[1])
             low = (c.v > c.h - 0.10) & (c.n(0.10, 113, 2) > 0.62)   # rusted through at the mud
             return rgb, m * ~low
-        S.grid(g, "metal", layer="cut", dens=1.35, paint=("CONCRETE", "LEAD_GREY"), amount=0.55, dust=0, dirt=0.6, damp=0.6, gain=0.95, decal=wire)
+        S.grid(g, "metal", layer="cut", dens=1.35, paint=("CONCRETE", "LEAD_GREY"), amount=0.45, dust=0, dirt=0.5, damp=0.6, gain=1.12, decal=wire)
         S.tube([p + A(0, 0.004, 0) for p in g[0]], 0.0065, 3, "metal", caps=False, paint=GREYP, amount=0.6, dens=0.6)
         if hole:                                               # the cut piece, bent back on the ground
             q = foot[s] + (foot[s + 1] - foot[s]) * hole[0] / L
@@ -419,7 +421,7 @@ def tree(S, cfg):
         n = (5, 4, 3, 3)[depth]
         path, dd = [p], unit(d)
         for i in range(n - 1):
-            dd = unit(dd + r.normal(0, 0.30, 3) + A(0, 0.10 if depth else 0.03, 0))
+            dd = unit(dd + r.normal(0, 0.40, 3) + A(0, 0.10 if depth else 0.03, 0))
             path.append(path[-1] + dd * L / (n - 1))
         rr = np.linspace(r0, r0 * (0.42 if depth < 3 else 0.5), n)
         S.tube(path, np.maximum(rr, 0.006), (6, 5, 4, 3)[depth], "bark", caps=depth < 2, dens=(1.0, 0.9, 0.7, 0.45)[depth], bump=r0 * 0.10, solid=depth < 2)
@@ -483,8 +485,8 @@ def bathtub(S, cfg):
     def enamel(c, rgb):
         """Rust round the drain and in a tongue to the lowest side, chips on the rim, a tide line of dirt."""
         lie = c.P[..., 1]
-        rgb = mix(rgb, "RUST", ss(0.10, 0.0, np.abs(lie - 0.20 - 0.10 * (c.n(0.14, 141) - 0.5))) * 0.55)
-        rgb = mix(rgb, "MUD", ss(0.26, 0.05, lie + 0.10 * (c.n(0.08, 142) - 0.5)) * 0.9)
+        rgb = mix(rgb, "RUST", ss(0.05, 0.0, np.abs(lie - 0.20 - 0.10 * (c.n(0.14, 141) - 0.5))) * 0.4)
+        rgb = mix(rgb, "MUD", ss(0.17, 0.03, lie + 0.10 * (c.n(0.08, 142) - 0.5)) * 0.9)
         t = np.abs(((c.u / c.w * 14) + 0.7 * (c.n(0.1, 143) - 0.5)) - 3.4)
         return mix(rgb, "RUST_BRIGHT", ss(0.55, 0.1, t) * ss(c.h, c.h * 0.5, c.v) * (c.n((0.05, 0.3, 0.05), 144) > 0.42) * 0.6)
     S.grid(skin(rows[1:], 0.0, True), "metal", paint=("WHITEWASH_LIGHT", "PLASTER"), amount=0.30, dens=0.9, decal=enamel, dirt=0.7, gain=0.92)
@@ -585,6 +587,5 @@ def beds(S, cfg):
 
 def yard(S, cfg):
     tree(S, cfg)
-    bathtub(S, cfg)
     weeds(S, cfg)
     beds(S, cfg)

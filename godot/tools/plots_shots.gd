@@ -11,6 +11,7 @@ const VIEWS := {
 	"shed_6m": [Vector3(0.6, 1.7, 3.6), 33.0, 0.0, false],
 	"shed_planks_torch": [Vector3(-1.0, 1.7, -1.3), 62.0, -8.0, true],
 	"shed_door_torch": [Vector3(-3.0, 1.7, 0.75), 3.0, -15.0, true],
+	"shed_lock_torch": [Vector3(-3.55, 1.7, -0.25), 14.0, -40.0, true],
 	"fence_2m_torch": [Vector3(-0.1, 1.7, -2.35), 0.0, -21.0, true],
 	"fence_15m": [Vector3(0.8, 1.7, 10.6), 0.0, -2.0, false],
 	"fence_15m_torch": [Vector3(0.8, 1.7, 10.6), 0.0, -2.0, true],

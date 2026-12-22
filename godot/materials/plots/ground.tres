@@ -1,11 +1,9 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Texture2D" path="res://materials/plots/ground.png" id="1_t"]
+[ext_resource type="Shader" path="res://shaders/plots_ground.gdshader" id="2_s"]
 
 ; Allotment sample (#827). Written by tools/bake_plots_sample.py, never by hand.
 [resource]
-albedo_texture = ExtResource("1_t")
-roughness = 0.9
-metallic_specular = 0.2
-texture_filter = 4
-texture_repeat = false
+shader = ExtResource("2_s")
+shader_parameter/tex = ExtResource("1_t")

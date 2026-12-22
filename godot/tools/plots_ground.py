@@ -93,7 +93,7 @@ def paint(cfg, box):
     # beds: blacker, fat furrows, rotted stalks
     rgb = mix(rgb, ramp(t - 0.06, "COAL GUARD_BOOTS MUD SOOT ROBINIA_BARK WOOD_DARK".split()), bed)
     # path: trodden to grey-brown clay
-    clay = ramp(t + 0.10, "ROBINIA_BARK MORTAR_DARK DIRT CONCRETE_DARK SILICATE_DARK".split())
+    clay = ramp(t - 0.02 + 0.55 * (N(222, 0.45, 3) - 0.5) + 0.25 * (fine - 0.5) - 0.16 * foot, "ROBINIA_BARK MORTAR_DARK DIRT CONCRETE_DARK SILICATE_DARK".split())
     rgb = mix(rgb, clay, path * (0.55 + 0.45 * N(214, 0.4)))
     rgb = mix(rgb, "GUARD_BOOTS", foot * path * 0.45)
 
@@ -149,7 +149,7 @@ def paint(cfg, box):
     tub = cfg["bathtub"]
     dark = np.maximum(dark, ss(1.0, 0.45, np.hypot((x - tub["at"][0]) * 0.8, (z - tub["at"][1]) * 1.4)))
     rgb = rgb * (1 - 0.55 * dark)[..., None]
-    rgb = np.clip(rgb * 1.38, 0, 1)
+    rgb = np.clip(rgb * 1.6, 0, 1)
     return np.dstack([resize(rgb[..., i], PX, PX, Image.BOX) for i in range(3)])
 
 

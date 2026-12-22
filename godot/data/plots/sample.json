@@ -25,7 +25,7 @@
   },
   "ground": {
     "_comment": "patch = the detailed picture (40 px per metre), skirt = the coarse dark ground round it (its corners must stay within 16.3 m of 0, 0: the mesh files count in half millimetres), far = width of the plain ground beyond, in the fog. relief is only seen: the player walks on a flat floor at y = 0.",
-    "patch": [-5.4, -6.2, 12.8], "skirt": [-15.0, -15.8, 31.2], "far": 420, "cells": 31,
+    "patch": [-5.4, -6.2, 12.8], "skirt": [-15.0, -15.8, 31.2], "far": 1600, "cells": 31,
     "beds": [[0.6, 0.4, 4.4, 1.7], [0.9, 2.45, 4.9, 3.7]], "bed_height": 0.12,
     "path": [[-0.6, 9.0], [-0.9, 5.6], [-1.75, 3.4], [-1.95, 1.5], [-2.7, 0.2], [-3.2, -0.9]],
     "path_width": 0.95,
