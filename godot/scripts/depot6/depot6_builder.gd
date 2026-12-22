@@ -107,6 +107,7 @@ func _add_loot() -> void:
 func _exit_tree() -> void:
 	Depot6Character.clear()  # other places keep the plain wear layers
 	Depot6GroundMap.clear()
+	Depot6Shapes.clear()
 
 func _process(delta: float) -> void:
 	_acc += delta

@@ -273,8 +273,8 @@ ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
 - stWar2 · L175 · x -74…-69 · z 91.8…93.3 · to 7 · in warsztaty
 - stWarB · L150 · x -50…-44 · z 85.4…87.2 · to 3.5 · in warsztaty
 
-## halls/warsztaty/loot.json (154 lines)
-depot@1 L16
+## halls/warsztaty/loot.json (163 lines)
+depot@1 L17
 
 ## interiors.json (618 lines)
 _comment@1 "Depot 6 hall in…" · ps1@2 D7 · inset@35 0.5 · headroom@36 0.8 · keepOut@37 D7 · defs@46 D21 · mercury@149 D7 · halls@185 D5 · _parts@610 L5
@@ -317,11 +317,11 @@ ELEVATED@1 L20 · FIRE_WALLS@164 L1 · LADDERS@179 L10 · STAIRS_UP@263 L10 · U
 - zejWar · L366 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L354 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (158 lines)
-depot@1 L29 · _parts@150 L5
+## loot.json (167 lines)
+depot@1 L30 · _parts@159 L5
 
-## material_allowlist.json (13 lines)
-_comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L4 · materials@4 L0 · why@5 D5
+## material_allowlist.json (14 lines)
+_comment@1 "Justified excep…" · nodePrefixes@2 L1 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D6
 
 ## office.json (90 lines)
 _comment@1 "Depot 6 office …" · zone@2 "biuro" · seed@3 "biuro" · partColor@4 "plaster" · partT@5 0.2 · doorW@6 0.9 · doorTop@7 2.2 · floors@8 L3
@@ -368,6 +368,9 @@ gatehouses@79 L2 · _barriersComment@83 "Gate barriers (…" · barrier@84 D6 ·
 ### gatehouses (2)
 - gateOffice · L81 · x -66.8…-63.9 · z 143.9…151.6 · in biuro
 - gatePortiernia · L82 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
+
+## props_cars.json (5 lines)
+_comment@1 "Written by tool…" · meshes@1 L3
 
 ## rolling.json (34 lines)
 _comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L13
@@ -425,12 +428,11 @@ styles@23 D2 · walls@53 L3 · faces@137 L12 · floors@283 L2 · counters@307 L2
 - mezz · L856 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
 - store · L734 · x 18.4…24.6 · z 79.4…93.6 · y 0 · in magMat
 
-## surroundings.json (35 lines)
-_comment@1 "What lies beyon…" · seed@2 746 · side@3 D5 · ground@12 D8 · tracks@13 D5 · forest@14 D9 · above@26 D4 · shader@32 D7 · colors@33 D1
-### side (3)
-- line · L9 · x 232 · z -24…14.5
-- road · L8 · x 152 · z -38.5…-30.5
-- siding · L10 · x 150 · z 21.5…30.5
+## surroundings.json (78 lines)
+_comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · tracks@49 D1 · forest@50 D9 · above@62 D5 · shader@75 D8 · colors@76 D1
+### above (2)
+- chimney · L67 · x 335 · z -34
+- waterTower · L68 · x -14 · z 262
 
 ## tile_allowlist.json (18 lines)
 _comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D12

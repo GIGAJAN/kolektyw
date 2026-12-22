@@ -5,6 +5,9 @@ extends Node3D
 const GameData := preload("res://scripts/game_data.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const BottleScript := preload("res://scripts/thrown_bottle.gd")
+const SausageScript := preload("res://scripts/thrown_sausage.gd")
+const SackItems := preload("res://scripts/bag_sack_items.gd")
 
 var item_id := ""
 var spot_id := ""
@@ -48,6 +51,10 @@ func _ready() -> void:
 			mesh.mesh = g
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.035
+		"pack":  # the dressing pack, the same model as in the bag (#784); it lies on its own base
+			mesh.mesh = SackItems.mesh_of(item_id)
+			mat = SackItems.material()
+			half_h = 0.0
 		"rock":  # a lump of rubble (the throwing stone, #323)
 			var sp := SphereMesh.new()
 			sp.radius = 0.09
@@ -56,6 +63,11 @@ func _ready() -> void:
 			sp.rings = 4
 			mesh.mesh = sp
 			half_h = 0.06
+		"bottle":  # lying on its side (#755)
+			mesh.mesh = BottleScript.build_mesh()
+			mat = SausageScript.material()
+			mesh.rotation.z = PI * 0.5
+			half_h = 0.036
 		_:  # medal: a small disc
 			var d := CylinderMesh.new()
 			d.top_radius = 0.07

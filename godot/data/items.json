@@ -1,5 +1,11 @@
 {
   "ITEMS": {
+    "bottle": {
+      "name": "Butelka",
+      "kind": "tool",
+      "weightKg": 0.5,
+      "priceRub": 10
+    },
     "stone": {
       "name": "Kamień do rzucania",
       "kind": "tool",
@@ -14,6 +20,11 @@
       "name": "Bandaż",
       "kind": "medicine",
       "weightKg": 0.1
+    },
+    "dressing": {
+      "name": "Opatrunek osobisty",
+      "kind": "medicine",
+      "weightKg": 0.2
     },
     "extension_cord": {
       "name": "Przedłużacz",

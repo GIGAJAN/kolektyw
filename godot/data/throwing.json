@@ -77,6 +77,28 @@
       "effect": "distract",
       "breaks": false,
       "pickupAgain": false
+    },
+    "bottle": {
+      "order": 3,
+      "loudness": {"factor": 1.5, "min": 0.85},
+      "_loudness": "smashing glass is loud on anything: 0.9 on concrete (heard 27 m), 0.85 on grass (25.5 m), capped at 1; a stone: 0.6 (18 m) and 0.12 (3.6 m)",
+      "sound": "glass",
+      "volume": 1.0,
+      "mesh": "bottle",
+      "radius": 0.036,
+      "_radius": "half the thickness of the bottle",
+      "handScale": 0.55,
+      "handRot": [0.15, 0, 0.5],
+      "landsFlat": true,
+      "restSeconds": 8,
+      "_restSeconds": "seconds the shards lie",
+      "bodyChest": 1.25,
+      "bodyRadius": 0.35,
+      "_body": "it also smashes on a guard: one sphere this high above his feet, this big (metres)",
+      "reacts": ["guard"],
+      "effect": "distract",
+      "breaks": true,
+      "pickupAgain": false
     }
   },
   "SAUSAGE": {

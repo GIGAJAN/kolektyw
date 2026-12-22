@@ -23,7 +23,9 @@ const PARTS := {
 	"board_a": [112, 88], "board_b": [128, 104], "chip": [40, 20], "chip_gold": [32, 32], "can": [40, 24], "contacts": [96, 16],
 	"dome": [320, 128], "dome_top": [128, 128], "steel": [96, 64], "relay_base": [40, 32], "relay_coil": [48, 32], "silver": [32, 24],
 	"parcel": [96, 96], "bolt": [64, 24], "sausage": [256, 48],
+	"bottle": [160, 128],
 	"gauze": [192, 96], "gauze_end": [64, 64],
+	"ipp": [96, 64], "ipp_side": [96, 20],  # the atlas is full: keep new parts small
 }
 
 static var _rects := {}
@@ -292,6 +294,19 @@ func _p_sausage(s: Sheet) -> void:
 		s.run(x, s.rng.randf() * s.h * 0.5, 22, 1, Palette.WOOD_DARK, 0.55)
 	s.grain(0.1)
 
+# Green glass, the picture running from the lip (top) to the bottom: dull glints, a torn paper label, grime (#755)
+func _p_bottle(s: Sheet) -> void:
+	s.base([Palette.GUARD_BOTTLE.lerp(Palette.NEAR_BLACK, 0.35), Palette.GUARD_BOTTLE, Palette.GUARD_BOTTLE.lerp(Palette.NEAR_BLACK, 0.2), Palette.GUARD_BOTTLE], 20)
+	for x in [18, 58, 101, 139]:
+		s.rect(x, 14, 3, s.h - 30, Palette.PAINT_GREEN_FADED, 0.6)
+	s.rect(0, 70, s.w, 34, Palette.PAPER.lerp(Palette.DIRT, 0.3))
+	for x in range(6, s.w, 40):
+		s.rect(x, 80, 24, 4, Palette.WOOD_DARK, 0.8)
+		s.rect(x + 3, 90, 17, 2, Palette.WOOD_DARK, 0.6)
+	for i in 34:
+		s.disc(s.rng.randf() * s.w, s.rng.randf_range(62.0, float(s.h)), s.rng.randf_range(0.8, 3.0), Palette.DIRT, 0.7, 0.4)
+	s.grain(0.1)
+
 # Gauze: an open weave greyed by handling, the edge of each turn showing, a brown thumb mark
 func _p_gauze(s: Sheet) -> void:
 	s.base([Palette.PLASTER, Palette.PLASTER.lerp(Palette.PAPER, 0.5), Palette.WALLPAPER_LIGHT, Palette.PLASTER], 20)
@@ -313,6 +328,32 @@ func _p_gauze_end(s: Sheet) -> void:
 		s.disc(32, 32, 28.5 - i * 5.0, Palette.PLASTER.lerp(Palette.PAPER, 0.15 * i))
 	s.disc(32, 32, 6, Palette.SOOT, 0.85)
 	s.grain(0.08)
+
+# Rubberised cloth of the dressing pack: grey-green, creased, rubbed pale on the folds, grime in the seams
+func _rubber(s: Sheet) -> void:
+	var green := Palette.PAINT_GREEN_FADED.lerp(Palette.GUARD_GREEN, 0.4)
+	s.base([green.lerp(Palette.GUARD_GREEN_DARK, 0.45), green, green.lerp(Palette.CONCRETE, 0.25), green], 22)
+	_wrinkles(s, 9)
+	s.dirt(Palette.DIRT, 0.55, 26, 61, 0.62, func(_x: float, _y: float) -> float: return 0.95)
+	_edge(s, Palette.WOOD_DARK, 0.6, 4, 7)
+
+# The top: a red cross almost rubbed away, the smudged lines of an ink stamp under it
+func _p_ipp(s: Sheet) -> void:
+	_rubber(s)
+	var red := Palette.GUARD_RIBBON
+	s.rect(41, 10, 14, 36, red, 0.65)
+	s.rect(30, 21, 11, 14, red, 0.65)
+	s.rect(55, 21, 11, 14, red, 0.65)
+	for i in 24:  # the paint flaked off where fingers and pockets rubbed it
+		s.disc(s.rng.randf_range(28, 68), s.rng.randf_range(8, 48), s.rng.randf_range(0.8, 2.8), Palette.PAINT_GREEN_FADED, 0.6, 0.5)
+	for k: Array in [[30, 51, 36], [36, 56, 22]]:
+		s.rect(k[0], k[1], k[2], 2, Palette.GUARD_COAT, 0.45)
+	s.grain(0.09)
+
+func _p_ipp_side(s: Sheet) -> void:
+	_rubber(s)
+	s.rect(0, 9, s.w, 2, Palette.WOOD_DARK, 0.7)  # the welded seam
+	s.grain(0.09)
 
 # ---- iron ----
 
