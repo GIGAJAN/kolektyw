@@ -1,6 +1,6 @@
 # Depot 6 tracks and rolling stock from photos (#699): pictures, frame cost and sparkle (needs a real window, NOT --headless):
 #   godot --path godot --resolution 1920x1080 -s res://tools/depot6_rolling_shots.gd -- shots=<folder>/<prefix> [only=<view,view>] [light=X]
-#   godot --path godot --resolution 1920x1080 -s res://tools/depot6_rolling_shots.gd          (cost and sparkle, two rounds per view)
+#   godot --path godot --resolution 1920x1080 -s res://tools/depot6_rolling_shots.gd          (cost and sparkle, two rounds per view; also with only=)
 # Pictures: <prefix>_<view>.png with the picture settings of the game, and <prefix>_<view>_torch.png with the hand torch on.
 # Sparkle: how much (0-255) the lower half of the picture changes when the eye moves 1 cm sideways: lower = calmer while walking.
 extends SceneTree
@@ -9,6 +9,9 @@ extends SceneTree
 const VIEWS := {
 	"along": [Vector3(34.0, 1.7, 9.6), 90.0, -14.0],
 	"down": [Vector3(20.0, 2.0, 0.0), 0.0, -89.0],
+	"bed_walk": [Vector3(58.0, 1.7, 98.0), -90.0, -14.0],  # the uneven ballast (#898): walking between the rails
+	"bed_main": [Vector3(97.0, 1.7, 0.0), -90.0, -14.0],  # the main track, out through the edge of the map
+	"bed_low": [Vector3(90.0, 0.45, 2.3), 35.0, -14.0],  # low and close across the shoulder
 	"points": [Vector3(62.0, 1.7, 1.2), -90.0, -16.0],
 	"wagon_6m": [Vector3(17.5, 1.7, 24.6), 0.0, 4.0],
 	"steel_6m": [Vector3(3.0, 1.7, 24.6), 0.0, 4.0],
@@ -68,7 +71,7 @@ func _run() -> void:
 		elif a.begins_with("only="):
 			only = a.substr(5).split(",")
 	if out == "":
-		await _perf()
+		await _perf(only)
 	else:
 		for id: String in VIEWS:
 			for torch: bool in [false, true]:
@@ -102,10 +105,12 @@ func _change(a: Image, b: Image) -> float:
 			n += 1
 	return sum / n
 
-func _perf() -> void:
+func _perf(only: PackedStringArray) -> void:
 	print("%-9s | %5s | %8s | %8s | %6s | %7s" % ["view", "draws", "tris", "frame ms", "gpu ms", "sparkle"])
 	for turn in 2:
 		for id: String in VIEWS:
+			if not only.is_empty() and id not in only:
+				continue
 			_aim(VIEWS[id], false)
 			for i in 40:
 				await process_frame
