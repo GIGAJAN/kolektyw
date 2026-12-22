@@ -163,7 +163,10 @@ func _run() -> void:
 			_gs.state["health"] = {"legs": lv[0]}
 			var v: float = await _speed(run)
 			print("%s: healthy %.3f m/s, level %d %.3f m/s" % ["run" if run else "walk", base, lv[1], v])
-			if absf(v / base - (1.0 - slow * lv[1])) > 0.02:
+			var want: float = 1.0 - slow * lv[1]
+			if run and lv[1] == 2:
+				want *= 3.0 / 5.5   # bad legs do not sprint (#763): Shift gives the walking speed
+			if absf(v / base - want) > 0.02:
 				return _fail("speed ratio %.3f at level %d" % [v / base, lv[1]])
 
 	# 3. Sprinting down 3.6 m of stairs is not a fall, and neither is being moved from high up to the ground.

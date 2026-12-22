@@ -109,13 +109,13 @@ func _run() -> void:
 	_gs.bag_add("sausage")
 	Input.action_press("sausage")
 	await _frames(36)
-	_check(_throwing.holding and _throwing.kind == "sausage" and (_throwing.get("_sausage_hand") as Node3D).visible, "holding G should wind up with the sausage in the hand")
-	_check(not (_throwing.get("_hand") as Node3D).visible, "a stone shows in the hand with the sausage")
+	_check(_throwing.holding and _throwing.kind == "sausage" and _throwing._hand_of("sausage").visible, "holding G should wind up with the sausage in the hand")
+	_check(not _throwing._hand_of("stone").visible, "a stone shows in the hand with the sausage")
 	Input.action_release("sausage")
 	await _frames(2)
 	_check(thrown.size() == 1 and thrown[0] is ThrownSausage, "letting go should throw one sausage (%d)" % thrown.size())
 	_check(_count() == 1 and (_gs.state["bag"] as Array).has("stone"), "one sausage should leave the bag: %s" % str(_gs.state["bag"]))
-	_check(not (_throwing.get("_sausage_hand") as Node3D).visible, "the hand should be empty after the throw")
+	_check(not _throwing._hand_of("sausage").visible, "the hand should be empty after the throw")
 	if thrown.size() != 1:
 		_finish()
 		return

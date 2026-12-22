@@ -24,6 +24,7 @@ res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
 res://test/fall_health_test.gd --fixed-fps 60 | FALL HEALTH OK | all
 res://test/bandage_test.gd --fixed-fps 60 | BANDAGE OK | all
+res://test/limp_test.gd --fixed-fps 60 | LIMP OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
 res://test/wear_layers_test.gd | WEAR_LAYERS OK | all
 res://test/smoke.gd | SMOKE OK | all+exit
@@ -120,4 +121,5 @@ res://test/depot6_wall_photo_test.gd | DEPOT6_WALL_PHOTO OK | all
 res://test/depot6_rolling_photo_test.gd | DEPOT6_ROLLING_PHOTO OK | all
 res://test/depot6_old_photo_test.gd | DEPOT6_OLD_PHOTO OK | all
 res://test/depot6_hall_skin_test.gd | DEPOT6_HALL_SKIN OK | all
+res://test/depot6_surroundings_test.gd | DEPOT6_SURROUNDINGS OK | all
 res://test/retro_pass_test.gd | RETRO_PASS OK | all

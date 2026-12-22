@@ -8,6 +8,7 @@ extends Node
 const GameData := preload("res://scripts/game_data.gd")
 const Caption := preload("res://scripts/world_caption.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const LimpSound := preload("res://scripts/limp_sound.gd")
 
 enum Level { HEALTHY, HURT, BAD }
 
@@ -18,6 +19,8 @@ var using := ""                  # medicine being applied (#771), "" = none
 var _use_left := 0.0
 var _use_time := 0.0
 var _use_from := Vector3.ZERO    # where you stood: moving away from it interrupts
+var _breath: AudioStreamPlayer
+var grunts := 0   # hard landings that hurt enough to hear (the test reads it: no sound card in --headless)
 
 func _init() -> void:
 	_cfg = GameData.load_data("health")
@@ -45,6 +48,39 @@ func speed_factor() -> float:
 # Bad legs cannot throw themselves into a slide at all.
 func can_slide() -> bool:
 	return level("legs") < int(_cfg["LEGS"]["noSlideFromLevel"])
+
+# The rest of a limp (#763, data/health.json LIMP: one value per leg level).
+func _limp(key: String) -> float:
+	return float((_cfg["LIMP"][key] as Array)[level("legs")])
+
+# How much louder your footfalls are to a guard (player_stealth.gd).
+func noise_factor() -> float:
+	return _limp("noise")
+
+# The jump's height is the share in the data; the take-off speed goes with its square root.
+func jump_speed_factor() -> float:
+	return sqrt(_limp("jumpHeight"))
+
+func climb_time_factor() -> float:
+	return _limp("climbTime")
+
+func can_sprint() -> bool:
+	return level("legs") < int(_cfg["LIMP"]["noSprintFromLevel"])
+
+# Legs and arms together nearly gone: you hear your own breath and heart.
+func very_low() -> bool:
+	return hp("legs") + hp("arms") < float(_cfg["LIMP"]["lowTotal"])
+
+# You came down `drop` metres from the top of a jump or fall: hurt legs make you grunt.
+func landed(drop: float) -> void:
+	if level("legs") == Level.HEALTHY or drop < float(_cfg["LIMP"]["gruntFromM"]):
+		return
+	grunts += 1
+	LimpSound.play(self, "grunt", float(_cfg["LIMP"]["gruntVolume"]))
+
+# The scrape of the bad foot (player.gd, on its footfall).
+func drag_step() -> void:
+	LimpSound.play(self, "drag", _limp("dragVolume"))
 
 # A landing `drop` metres below the ground you left. Whole metres above the limit cost extra.
 func fell(drop: float) -> void:
@@ -188,3 +224,9 @@ func _process(delta: float) -> void:
 		_caption_left -= delta
 		if _caption_left <= 0.0:
 			_caption.visible = false
+	var low := very_low()
+	if low and _breath == null:
+		_breath = LimpSound.loop(self, float(_cfg["LIMP"]["breathVolume"]))
+	elif not low and _breath != null:
+		_breath.queue_free()
+		_breath = null
