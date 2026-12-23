@@ -761,6 +761,9 @@ func stealth_state() -> Dictionary:
 		"panting": 1.0 - _stamina if _winded else 0.0,  # out of breath after a sprint: loud even standing still
 	}
 
+# 0..1: how far into the present step you are, 0 at the footfall you hear (fp_sway.gd moves the hands by it).
+func step_progress() -> float: return _walked / _limp.stride(float(_raid_sounds("player")["runStride" if _running else "walkStride"]), health.level("legs"))
+
 # Where the camera is in the world (the leaned head, bob and step easing included): guards will look at this.
 func head_world_position() -> Vector3:
 	if _view_blended:   # asked between ticks: the tick value, not the drawn one
