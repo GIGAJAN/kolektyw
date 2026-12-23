@@ -11,8 +11,15 @@ static func build(zone: Depot6Zone, cfg: Dictionary) -> void:
 	_gate_lintel(zone, f)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(f["brokenSeed"])
+	Depot6FoundryGlass.records = []
 	for w in f["windows"]:
+		if Depot6FoundryGlass.is_open(f, w):
+			Depot6FoundryGlass.build(zone, cfg, w)
+			for i in 3 * maxi(1, roundi((float(w[5]) - float(w[4])) / float(f["window"]["barEvery"]))):
+				rng.randf()  # its dice are still thrown, so the painted windows after it keep their broken panes
+			continue
 		_window(zone, f, w, rng)
+	Depot6SteelWindows.flush(zone)  # the walls were flushed before this
 	for z in f["gables"]:
 		_oculus(zone, f, float(z[0]), float(z[1]))
 		_gable_trim(zone, f, float(z[0]), float(z[1]))

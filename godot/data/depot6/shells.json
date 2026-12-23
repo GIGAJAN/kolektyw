@@ -77,7 +77,10 @@
       ["E", -29.8, 113, 2.4, 10.4, 13.0, 0], ["E", -29.8, 119, 2.4, 10.4, 13.0, 0], ["E", -29.8, 125, 2.4, 10.4, 13.0, 0],
       ["E", -22, 115, 1.8, 1.5, 7.0, 1], ["E", -22, 121, 1.8, 1.5, 7.0, 1], ["E", -22, 127.5, 1.8, 1.5, 7.0, 1],
       ["S", 109, -26, 1.8, 1.5, 7.0, 1]
-    ]
+    ],
+    "_seeThroughComment": "Which of the windows are real see-through ones (depot6_foundry_glass.gd): [side, centre along the wall], for E also the wall face. 'glass' overrules steelWindow for them: panes, thickW/thickD = the heavy bars at the thirds and every thickEvery rows, brokenPanes / paintedPanes = [fewest, most] in one window.",
+    "seeThrough": [["W", 121]],
+    "glass": { "paneW": 0.5, "paneH": 0.6, "thickW": 0.07, "thickD": 0.05, "thickEvery": 5, "sillOut": 0.15, "sillColor": "rust", "sashShare": 1.0, "sashRows": 2, "brokenPanes": [3, 5], "paintedPanes": [0, 2] }
   },
   "roofFlatT": 0.25,
   "roofWalk": ["przybudowka", "kuznia", "socjal"],

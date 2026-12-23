@@ -441,19 +441,19 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (341 lines)
+## shells.json (344 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2
 _flushStepsComment@23 "The wall of the…" · flushSteps@24 D1 · partHeight@25 D6 · wallColor@34 D16 · wallColorDefault@40 "brick" · roofColor@41 D3
-roofColorDefault@42 "tar" · roof@44 D6 · roofGroups@48 L1 · foundry@56 D17 · roofFlatT@81 0.3 · roofWalk@82 L3 · roofKerb@83 D5
-_roofWalkComment@88 "#607: flat roof…" · saw@89 D14 · gableRise@90 3 · noPilasters@92 L2 · wear@93 D11 · pilaster@94 D5 · skins@95 D2 · facade@104 D42
-steelWindow@116 D43 · wallDetails@136 D7 · door@148 D5 · garageDoor@149 D4 · extraDoors@150 D6 · doorOverride@158 D0
-_windowsComment@159 "Real see-throug…" · windows@160 D3 · _windowRowsComment@165 "Hand-placed win…" · windowRows@166 D1 · patchColor@174 D2
-patchKinds@175 L2 · patchH@176 0.1 · dockH@178 1.2 · bund@179 D3 · tankVH@180 10 · tankHR@181 1.5 · chimneyH@182 L2 · wiata@183 D5 · containerH@184 2.6
-dystrH@185 1.8 · trafo@186 D5 · skip@188 L6 · props@189 L8 · wallKinds@190 L4 · oldModels@191 D9 · zones@203 D8 · cells@214 D5 · cellFloor@218 D5
-_hallFloorComment@219 "Hall floors by …" · hallFloor@220 D3 · _cellsComment@225 "hale = one cell…" · openWalls@226 L3
-_openWallsComment@231 "Shared walls re…" · columns@232 D6 · openRange@233 12 · cellCheckSeconds@234 0.3 · floorH@235 0.1
-_floorHComment@236 "The JS floor wa…" · streaming@238 D9 · ground@250 D5 · fence@258 D23 · tracks@266 D22 · table@281 D12 · levels@292 D10
-bounds@302 D3 · nav@303 D12 · graveyardGrowth@309 D9 · oldParts@327 D4
+roofColorDefault@42 "tar" · roof@44 D6 · roofGroups@48 L1 · foundry@56 D20 · roofFlatT@84 0.3 · roofWalk@85 L3 · roofKerb@86 D5
+_roofWalkComment@91 "#607: flat roof…" · saw@92 D14 · gableRise@93 3 · noPilasters@95 L2 · wear@96 D11 · pilaster@97 D5 · skins@98 D2 · facade@107 D42
+steelWindow@119 D43 · wallDetails@139 D7 · door@151 D5 · garageDoor@152 D4 · extraDoors@153 D6 · doorOverride@161 D0
+_windowsComment@162 "Real see-throug…" · windows@163 D3 · _windowRowsComment@168 "Hand-placed win…" · windowRows@169 D1 · patchColor@177 D2
+patchKinds@178 L2 · patchH@179 0.1 · dockH@181 1.2 · bund@182 D3 · tankVH@183 10 · tankHR@184 1.5 · chimneyH@185 L2 · wiata@186 D5 · containerH@187 2.6
+dystrH@188 1.8 · trafo@189 D5 · skip@191 L6 · props@192 L8 · wallKinds@193 L4 · oldModels@194 D9 · zones@206 D8 · cells@217 D5 · cellFloor@221 D5
+_hallFloorComment@222 "Hall floors by …" · hallFloor@223 D3 · _cellsComment@228 "hale = one cell…" · openWalls@229 L3
+_openWallsComment@234 "Shared walls re…" · columns@235 D6 · openRange@236 12 · cellCheckSeconds@237 0.3 · floorH@238 0.1
+_floorHComment@239 "The JS floor wa…" · streaming@241 D9 · ground@253 D5 · fence@261 D23 · tracks@269 D22 · table@284 D12 · levels@295 D10
+bounds@305 D3 · nav@306 D12 · graveyardGrowth@312 D9 · oldParts@330 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8

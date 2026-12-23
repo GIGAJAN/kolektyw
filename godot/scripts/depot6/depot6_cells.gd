@@ -1,6 +1,6 @@
 # Depot 6 hall cells (DEPOT6_BUILD.md 3.3). The shell of the hall complex is always drawn with its zone; the INTERIOR of a
 # cell (floor now, machines later) is a Node3D that is shown only while the player is inside the cell or within
-# openRange of one of its doors/gates. Colliders of an interior stay on when it is hidden (only drawing is switched).
+# openRange of one of its doors/gates (foundry: also see-through windows). Colliders of an interior stay on when it is hidden (only drawing is switched).
 # Port of the JS cells6.js (PR #377). update() is cheap but the builder calls it only a few times per second.
 class_name Depot6Cells
 extends RefCounted
@@ -120,6 +120,8 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 			if not seen.has(k):
 				seen[k] = true
 				openings.append(Vector2(d["x"], d["z"]))
+		for m: String in cfg["cells"][id]:
+			openings.append_array(Depot6FoundryGlass.openings(cfg, m))  # you look into the hall through these windows
 		cells.append({"id": id, "rect": Rect2(x0, z0, x1 - x0, z1 - z0), "interior": null, "openings": openings, "zone": zone, "members": cfg["cells"][id]})
 
 # Step 2: meshes and colliders become nodes under `parent`, hidden at first (update() shows them).

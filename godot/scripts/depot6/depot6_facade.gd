@@ -144,6 +144,9 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 
 # The windows of an outer segment, planned BEFORE the wall is built (#579): the steel / glass-block ones are cut out of the wall.
 static func plan_windows(s: Dictionary, ops: Array, cfg: Dictionary) -> Array:
+	var own := Depot6FoundryGlass.plan(s, cfg)  # the foundry draws its own windows; the see-through ones still need their hole
+	if not own.is_empty():
+		return own
 	if s["kind"] != "outer" or (cfg["facade"]["skipIds"] as Array).has(String(s["r"]["id"])):
 		return []
 	return _windows(s, ops, cfg["facade"], cfg, {})

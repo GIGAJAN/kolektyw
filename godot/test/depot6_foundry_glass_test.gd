@@ -1,0 +1,107 @@
+# Depot 6 foundry: the see-through windows (depot6_foundry_glass.gd) are real holes in the wall MESH, the wall COLLIDER stays whole.
+#   godot --headless --path godot -s res://test/depot6_foundry_glass_test.gd
+# Prints "DEPOT6_FOUNDRY_GLASS OK" (exit 0) or "DEPOT6_FOUNDRY_GLASS FAIL: <reason>" (exit 1).
+extends SceneTree
+
+const THICK := 0.4
+var _solid: Array[TriangleMesh] = []
+var _glass: Array[TriangleMesh] = []
+
+func _initialize() -> void:
+	_run()
+
+func _face(r: Dictionary, a: float, y: float, o: float) -> Vector3:
+	var u: float = float(r["c"]) + float(r["out"]) * o
+	return Vector3(u, y, a) if r["axis"] == "z" else Vector3(a, y, u)
+
+# Triangles near the window, the see-through ones apart from the rest.
+func _collect(map: Node3D, near: AABB) -> void:
+	_solid = []
+	_glass = []
+	for m: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
+		# the walkway inside runs right along the wall: you see it through the glass, it is not the wall
+		if m.mesh == null or String(m.name).begins_with("Gallery") or not (m.global_transform * m.get_aabb()).intersects(near):
+			continue
+		for k in m.mesh.get_surface_count():
+			var arr := m.mesh.surface_get_arrays(k)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			if arr[Mesh.ARRAY_INDEX] != null:
+				var flat := PackedVector3Array()
+				for i: int in arr[Mesh.ARRAY_INDEX]:
+					flat.append(v[i])
+				v = flat
+			var tm := TriangleMesh.new()
+			if v.is_empty() or not tm.create_from_faces(m.global_transform * v):
+				continue
+			var mat := m.get_active_material(k) as BaseMaterial3D
+			(_glass if mat != null and mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED else _solid).append(tm)
+
+# Does the straight line through the wall at (a, y) meet one of these, from 0.15 m outside to just past the inner face?
+func _meets(soup: Array[TriangleMesh], r: Dictionary, a: float, y: float) -> bool:
+	return soup.any(func(tm: TriangleMesh) -> bool: return not tm.intersect_segment(_face(r, a, y, 0.15), _face(r, a, y, -THICK - 0.03)).is_empty())
+
+func _run() -> void:
+	var fails: Array[String] = []
+	var b: Node3D = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
+	root.add_child(b)
+	await physics_frame
+	await physics_frame
+	var cfg: Dictionary = preload("res://scripts/game_data.gd").load_data("depot6/shells")
+	var recs := Depot6FoundryGlass.records
+	if recs.is_empty() or recs.size() != (cfg["foundry"]["seeThrough"] as Array).size():
+		fails.append("%d windows built, %d asked for" % [recs.size(), (cfg["foundry"]["seeThrough"] as Array).size()])
+	var space := b.get_world_3d().direct_space_state
+	var cell: Dictionary = b.get("cells").get_cell("odlewnia")
+	for r: Dictionary in recs:
+		var name := "%s %.1f" % [r["side"], (float(r["a0"]) + float(r["a1"])) * 0.5]
+		var a0: float = r["a0"]
+		var a1: float = r["a1"]
+		var y0: float = r["y0"]
+		var yt: float = r["yt"]
+		var rise: float = r["rise"]
+		var lo := _face(r, a0 - 1.0, y0 - 1.0, 0.2)
+		_collect(b, AABB(lo, Vector3.ZERO).expand(_face(r, a1 + 1.0, yt + 1.5, -0.6)))
+		var pw := (a1 - a0) / int(r["nc"])
+		var ph := (yt - y0) / int(r["nr"])
+		var clear := 0
+		var empty := 0
+		for j: int in r["nr"]:
+			for i: int in r["nc"]:
+				var c := Vector2i(i, j)
+				var a := a0 + (i + 0.5) * pw
+				var y := y0 + (j + 0.52) * ph  # off the diagonal two triangles share
+				if space.intersect_ray(PhysicsRayQueryParameters3D.create(_face(r, a, y, 0.3), _face(r, a, y, -0.3))).is_empty():
+					fails.append("%s: the wall collider has a hole at pane %s" % [name, c])
+				if (r["painted"] as Array).has(c):
+					continue
+				if (r["sash"] as Rect2i).has_point(c):  # its bars hang askew into the hall: only the wall itself must be gone
+					continue
+				if _meets(_solid, r, a, y):
+					fails.append("%s: something opaque in pane %s" % [name, c])
+				else:
+					clear += 1
+				if not _meets(_glass, r, a, y):
+					empty += 1
+					if not (r["broken"] as Array).has(c):
+						fails.append("%s: no glass in pane %s" % [name, c])
+		if not _meets(_solid, r, a0 - 0.3, y0 + 1.0) or not _meets(_solid, r, a1 + 0.3, y0 + 1.0):
+			fails.append(name + ": no wall beside the window, the test is blind")
+		if rise > 0.0:
+			for q: Array in [[a0 + 0.15, yt + rise * 0.8], [a1 - 0.15, yt + rise * 0.8]]:
+				if not _meets(_solid, r, q[0], q[1]):
+					fails.append("%s: you see through the corner over the arch at %.2f, %.2f" % [name, q[0], q[1]])
+			if _meets(_solid, r, (a0 + a1) * 0.5 + pw * 0.5, yt + rise * 0.4) or not _meets(_glass, r, (a0 + a1) * 0.5 + pw * 0.5, yt + rise * 0.4):
+				fails.append(name + ": the glass does not reach up into the arch")
+		if (r["broken"] as Array).size() > 5 or (r["painted"] as Array).size() > 2:  # a person asked for few
+			fails.append("%s: %d panes broken, %d painted" % [name, (r["broken"] as Array).size(), (r["painted"] as Array).size()])
+		var eye := _face(r, (a0 + a1) * 0.5, 0.0, 4.0)
+		b.get("cells").update(eye.x, eye.z)
+		if not (cell["interior"] as Node3D).visible:
+			fails.append(name + ": the hall is not drawn for someone looking in")
+		print("%s: %d x %d panes, %d see-through, %d broken (%d quite empty), %d painted, sash %s" % [name, r["nc"], r["nr"], clear, (r["broken"] as Array).size(), empty, (r["painted"] as Array).size(), r["sash"]])
+	if fails.is_empty():
+		print("DEPOT6_FOUNDRY_GLASS OK")
+		quit(0)
+	else:
+		print("DEPOT6_FOUNDRY_GLASS FAIL: ", "; ".join(fails.slice(0, 6)))
+		quit(1)

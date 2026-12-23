@@ -50,10 +50,14 @@ const VIEWS := {
 	"win_loco_out": [Vector3(60.4, 1.7, -30.2), 174.0, -2.0],
 	"win_loco_in": [Vector3(60.4, 1.7, -25.4), 8.0, -2.0],
 	"win_medkit": [Vector3(63.8, 1.7, -25.0), 0.0, -3.0],
+	"win_foundry_out": [Vector3(-54.2, 1.7, 118.5), -74.0, 25.0],
+	"win_foundry_close": [Vector3(-48.0, 1.7, 121.0), -90.0, 28.0],
+	"win_foundry_high": [Vector3(-48.0, 4.0, 121.6), -90.0, -14.0],  # from above the sill, which is over your head: down onto the sand beds
+	"win_foundry_in": [Vector3(-38.0, 1.7, 121.0), 90.0, 28.0],
 	"tower_door": [Vector3(-50.0, 1.7, -9.0), 0.0, 0.0],
 }
 const PLACES := preload("res://test/depot6_perf.gd")
-const DARK := ["silicate_8m", "ware_15m", "garage_row", "office", "win_magmat_out", "win_magmat_close", "win_magmat_in", "win_magmat_in2", "win_garaz_out", "win_garaz_in", "win_loco_out", "win_loco_in"]
+const DARK := ["silicate_8m", "ware_15m", "garage_row", "office", "win_magmat_out", "win_magmat_close", "win_magmat_in", "win_magmat_in2", "win_garaz_out", "win_garaz_in", "win_loco_out", "win_loco_in", "win_foundry_out", "win_foundry_close", "win_foundry_high", "win_foundry_in"]
 
 var _scene: Node3D
 
@@ -108,6 +112,7 @@ func _run() -> void:
 			for i in 40:
 				await process_frame
 			root.get_texture().get_image().save_png("%s_%s%s.png" % [out, id, "" if torch else "_off"])
+			print("SHOT %s%s: %d draws, %d tris" % [id, "" if torch else "_off", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	print("DEPOT6 OTHER SHOTS OK")
 	quit(0)
 
