@@ -316,7 +316,8 @@ func _bake(place: Node3D) -> void:
 	NavigationServer3D.bake_from_source_geometry_data(nm, src)
 	var keep := CarparkWatch.new()   # only its island filter: keeps what is joined to `door`
 	keep.door = at(n["seed"])
-	keep.call("_keep_reachable", nm)
+	if nm.get_polygon_count() > 0:
+		keep.call("_keep_reachable", nm)
 	keep.free()
 	var map := place.get_world_3d().navigation_map
 	NavigationServer3D.map_set_cell_size(map, float(n["cellSize"]))

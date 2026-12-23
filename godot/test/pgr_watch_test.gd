@@ -1,7 +1,7 @@
 # Who is about on the collective farm (#858, scripts/pgr/pgr_watch.gd, data/pgr/guards.json) on the real place, the real player
 # walked with the keys: creeping into cowshed A and looting wakes nobody; a run brings the nearest dog; a thrown stone takes a
 # dog away; it bites, gives up and goes home; the watchman is not there until his time, does his round to every door and hears
-# long barking; caught, you are cuffed at the gate, rub free, take your bag from the crate by the office and ride home; no dog
+# long barking; a friend's copy of them all follows the host's; caught, you are cuffed at the gate, rub free, take your bag from the crate by the office and ride home; no dog
 # goes into the pit. Prints the table of the buildings (kg, seconds, nearest lair, sensed or not).
 #   godot --headless --path godot --fixed-fps 60 -s res://test/pgr_watch_test.gd        prints "PGR WATCH OK"
 extends SceneTree
@@ -9,6 +9,8 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 const Farm := preload("res://scripts/pgr/pgr_farm.gd")
 const Throwing := preload("res://scripts/throwing.gd")
+const NetScript := preload("res://scripts/net.gd")
+const Watch := preload("res://scripts/pgr/pgr_watch.gd")
 const BAG := ["medal", "milk_can"]
 # The door of each building the watchman passes on his round, plan [x, n].
 const DOORS := {"workshop, big door": [13.0, 45.2], "workshop, side door": [19.0, 50.5], "cowshed A, west": [34.2, 52.0], "cowshed A, east": [80.8, 52.0],
@@ -159,6 +161,7 @@ func _run() -> void:
 	await _case_watchman()
 	await _case_barks()
 	await _case_caught()
+	await _case_two()
 	DirAccess.remove_absolute("user://save.json")
 	print("PGR WATCH OK" if _bad == 0 else "PGR WATCH FAILED: %d" % _bad)
 	quit(0 if _bad == 0 else 1)
@@ -351,7 +354,10 @@ func _case_stone() -> void:
 	var home := await _until(func() -> bool: return dog.state == "heel", 25.0)
 	_check(home >= 0.0 and _flat(dog.global_position, post) < 0.6, "it did not go home (%s, %.1f m)" % [dog.state, _flat(dog.global_position, post)])
 	print("  stone: heard 15 m away, dog went %.1f m from its lair, you crept to the transformer %.1f m behind it, unsensed" % [away, gap])
-	# a second pebble straight away is not worth getting up for; a man at its nose is
+	Throwing.make_noise(self, land, 0.6)   # a second pebble straight away is not worth getting up for
+	await _wait(0.3)
+	_check(dog.state == "heel", "it gets up for every pebble (%s)" % dog.state)
+	# a man at its nose, while it is at a stone
 	await _visit()
 	dog = _dog("trafo")
 	_put(_plan(98.5 - 15.0, 67.0 - 2.0))
@@ -502,3 +508,70 @@ func _case_caught() -> void:
 	_check(bool(_place.get_node("RaidRun").get("_leaving")), "cannot leave by the bicycle (aimed: '%s')" % prompt)
 	_check(_gs.state["bag"] == BAG, "left without the bag")
 	print("  caught after %.1f s; left at the gate, edge %.0f m, crate %.0f m from there; rubbed free, bag back, rode off" % [got, to_edge, _flat(at, crate.global_position)])
+
+# (8) a joint raid: the friend's farm shows the host's dogs and, once he is there, the host's watchman (net_guards.gd)
+func _case_two() -> void:
+	_place.free()
+	_place = null
+	await _frame()
+	var h := _side("H")
+	var g := _side("G")
+	var port := int(GameData.load_data("net")["NET"]["port"]) + 59
+	_check(h.host("Janek", port) == OK, "host() failed")
+	g.join("127.0.0.1:%d" % port, "Ola")
+	var joined := await _until(func() -> bool: return h.players.size() == 2 and g.players.size() == 2, 5.0)
+	_check(joined >= 0.0, "room did not fill")
+	for n: Node in [h, g]:
+		n.raid.raid_place = "kolkhoz"
+	var mine := _farm(h, true)
+	var theirs := _farm(g, false)
+	var got := await _until(func() -> bool: return theirs.dogs.size() == 3, 3.0)
+	_check(got >= 0.0, "the friend has %d dogs" % theirs.dogs.size())
+	_check(theirs.brains.is_empty() and theirs.guards.size() == 4 and theirs.guards.all(func(m: GuardPatrol) -> bool: return m.get_node_or_null("Brain") == null and not m.model.visible),
+		"the friend's side thinks, or draws somebody who is not there")
+	await _wait(0.3)
+	for i in 3:
+		var a: DogBrain = mine.dogs[i]
+		var b: DogBrain = theirs.guards[i].get_node_or_null("Dog")
+		_check(b != null and b.stray and not b.get("_leash").visible and not b.is_physics_processing() and b.global_position.distance_to(a.global_position) < 0.3,
+			"the friend's dog %d is not the host's" % i)
+	mine.arrive_in = 0.0
+	mine.dogs[0].lure(mine.dogs[0].post + Vector3(-6.0, 0, 0))
+	await _wait(3.0)
+	var man: GuardPatrol = theirs.watchman
+	_check(man.model.visible and man.model.is_torch_on() and man.global_position.distance_to(mine.watchman.global_position) < 0.6, "the friend does not see the watchman walk in: %s / %s" % [man.global_position, mine.watchman.global_position])
+	var apart: float = theirs.dogs[0].global_position.distance_to(mine.dogs[0].global_position)
+	_check(apart < 0.6 and theirs.guards[0].get_node("Dog").state == mine.dogs[0].state, "a running dog is %.1f m off on the friend's side" % apart)
+	print("  joint raid: the friend has %d dogs and the watchman, %.2f m and %.2f m off the host's" % [theirs.dogs.size(), apart, man.global_position.distance_to(mine.watchman.global_position)])
+	for n: Node in [g, h]:
+		n.leave()
+
+func _side(label: String) -> Node:
+	var side := Node.new()
+	side.name = label
+	root.add_child(side)
+	set_multiplayer(SceneMultiplayer.new(), NodePath("/root/" + label))
+	var n: Node = NetScript.new()
+	n.name = "Net"
+	n.skip_upnp = true
+	side.add_child(n)
+	n.get_node("NetView").send_local = false
+	return n
+
+# The watch alone: the host's on a bare floor (its own walkable mesh), the friend's with nothing under it (he thinks nothing).
+func _farm(net: Node, floored: bool) -> Node:
+	var ground := Node3D.new()
+	net.get_parent().add_child(ground)
+	if floored:
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(110, 1, 80)
+		cs.shape = box
+		body.add_child(cs)
+		body.position = Vector3(55, -0.45, -40)
+		ground.add_child(body)
+	var w := Watch.new()
+	w.net_guards = net.guards_sync
+	w.start(ground)
+	return w
