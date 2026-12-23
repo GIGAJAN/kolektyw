@@ -219,11 +219,24 @@ static func material(key: String) -> ShaderMaterial:
 	return _materials[key]
 
 # The visual boxes of one wall piece: photo brick outside and on the edges of openings, the old brick on the hall side.
-# Where the wall simply runs on as another wall in the same line: {a0, a1: Array of [y0, y1] that the next wall covers}. The inner sides of
+# Where the wall simply runs on as another wall in the same line: {a0, a1: Array of [y0, y1] that the next wall covers}, and a0_corner, a1_corner: the same for a corner turning outwards. The inner sides of
 # both stop SKIN short of their ends, which left a 4 cm slit to look out through.
 static func joins_of(s: Dictionary, segs: Array, cfg: Dictionary) -> Dictionary:
-	var out := {"a0": [], "a1": []}
+	var out := {"a0": [], "a1": [], "a0_corner": [], "a1_corner": []}
 	var mine := _depth(s)
+	for q: Dictionary in segs:  # corners turning outwards: the two walls touch in one point and neither covers the other's end
+		if s["kind"] != "outer" or q["kind"] != "outer" or q["axis"] == s["axis"]:
+			continue
+		var top := minf(s["h"], q["h"])
+		var foot := maxf(s["base"], q["base"])
+		var its := _depth(q)
+		if top - foot < 0.01 or minf(mine.y, q["a1"]) - maxf(mine.x, q["a0"]) > 0.01 or minf(its.y, s["a1"]) - maxf(its.x, s["a0"]) > 0.01:
+			continue
+		if minf(absf(float(q["a0"]) - float(s["c"])), absf(float(q["a1"]) - float(s["c"]))) > 0.01:
+			continue
+		for e: String in ["a0", "a1"]:
+			if absf(float(q["c"]) - float(s[e])) < 0.01:
+				out[e + "_corner"].append([foot, top])
 	for q: Dictionary in segs:
 		if is_same(q, s) or q["axis"] != s["axis"] or not Depot6Walls.open_wall(q, cfg).is_empty() or float(q["h"]) <= float(q["base"]):
 			continue
@@ -248,16 +261,35 @@ static func _depth(s: Dictionary) -> Vector2:
 
 # Closes the slit at the ends of the wall (joins_of): the inner side runs on to the very end there, as high as the next wall stands.
 static func _close(mg: Depot6Merge, w: Dictionary, axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, hidden := INF) -> void:
-	for e: String in w["joins"]:
-		var end := float(w[e])
-		var from := minf(end, end + (SKIN if e == "a0" else -SKIN))
-		if from < a - 0.001 or from + SKIN > b + 0.001:
-			continue  # this piece does not reach that end
+	for e: String in ["a0", "a1"]:
+		var from := _end(w, e, a, b)
+		if is_nan(from):
+			continue
 		for j: Array in w["joins"][e]:
 			var lo := maxf(y0, j[0])
 			var hi := minf(y1, j[1])
 			if hi - lo > 0.005:
 				_strip(mg, axis, from, from + SKIN, c0, c1, lo, hi, w["inside"], hidden)
+
+# At a corner turning outwards the wall's end is seen from inside: a post fills it through the whole wall (`photo` = the outer face, drawn already).
+static func _close_corner(mg: Depot6Merge, w: Dictionary, axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, photo: float) -> void:
+	var at := func(u: float, c: float, y: float) -> Vector3: return Vector3(c, y, u) if axis == "z" else Vector3(u, y, c)
+	for e: String in ["a0", "a1"]:
+		var from := _end(w, e, a, b)
+		if is_nan(from):
+			continue
+		var end := float(w[e])
+		for j: Array in w["joins"][e + "_corner"]:
+			var lo := maxf(y0, j[0])
+			var hi := minf(y1, j[1])
+			if hi - lo > 0.005:
+				_strip(mg, axis, from, from + SKIN, c0, c1, lo, hi, w["inside"], photo)
+				mg.quad(at.call(end, c0, lo), at.call(end, c1, lo), at.call(end, c1, hi), at.call(end, c0, hi), at.call(-1.0 if e == "a0" else 1.0, 0.0, 0.0), w["inside"])
+
+# Where the last SKIN of the wall begins at its end `e`; NAN when the piece a..b does not reach that end.
+static func _end(w: Dictionary, e: String, a: float, b: float) -> float:
+	var from := float(w[e]) if e == "a0" else float(w[e]) - SKIN
+	return NAN if from < a - 0.001 or from + SKIN > b + 0.001 else from
 
 # The two sides and the top of a box: its ends would lie unseen inside the wall, and so would the side at `hidden` (behind the photo face).
 static func _strip(mg: Depot6Merge, axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, col: String, hidden: float) -> void:
@@ -270,6 +302,9 @@ static func _strip(mg: Depot6Merge, axis: String, a: float, b: float, c0: float,
 
 static func piece(mg: Depot6Merge, key: String, axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float) -> void:
 	var w: Dictionary = walls[int(key.trim_prefix(PREFIX))]
+	if a > float(w["a1"]) - 0.001 or b < float(w["a0"]) + 0.001:  # a post past the wall's end, in a corner turning outwards (Depot6Skins.plugs): seen only from inside
+		_box(mg, axis, a, b, c0, c1, y0, y1, w["inside"])
+		return
 	var ia := maxf(a, float(w["a0"]) + SKIN)
 	var ib := minf(b, float(w["a1"]) - SKIN)
 	var from: float = minf(y1, w["from"]) if w["side"] != "" else y1
@@ -287,6 +322,8 @@ static func piece(mg: Depot6Merge, key: String, axis: String, a: float, b: float
 	mg.wall_data = was
 	_box(mg, axis, ia, ib, cut if low else c0, c1 if low else cut, y0, y1, w["inside"])
 	_close(mg, w, axis, a, b, cut if low else c0, c1 if low else cut, y0, y1, cut)
+	if w["side"] != "":
+		_close_corner(mg, w, axis, a, b, c0, c1, y0, y1, c0 if low else c1)
 
 # Outer face, top, bottom and the two ends. At the ends of the wall the end faces stand back (ia, ib): in the plane of the next wall's
 # face they would flicker through it.
