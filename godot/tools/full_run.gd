@@ -87,6 +87,23 @@ func _open(path: String, dist: float = 1.4) -> bool:
 		return false
 	return true
 
+# The sack or a thing on the wardrobe's shelves: walk to it with the arrows, press E.
+func _wardrobe(ids: Array) -> void:
+	if not await _open("Stash", 1.6):
+		return
+	await d.wait(2.0)
+	var view: Node = _n("Stash").get("view")
+	for id: String in ids:
+		for i in 40:
+			if String(view.get("walk").get("focused")) == id:
+				break
+			await d.press(KEY_RIGHT)
+			await d.wait(0.1)
+		log.note("wardrobe: the light is on '%s'" % view.get("walk").get("focused"))
+		await d.press(KEY_E)
+		await d.wait(2.0)
+	await _leave_screen("szafa")
+
 # Press Esc once; the screen should be gone and the game running again.
 func _leave_screen(what: String) -> void:
 	await d.esc()
@@ -319,7 +336,7 @@ func _seg_raid1() -> void:
 func _climb_tour() -> void:
 	var here := d.player.global_position
 	var stairs: Array = d.place.get("levels")["stairs"]
-	var list := stairs.duplicate()
+	var list := stairs.filter(func(s: Dictionary) -> bool: return (s["lo"] as Vector3).y > -0.1 and (s["hi"] as Vector3).y > 0.5)
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["lo"] as Vector3).distance_to(here) < (b["lo"] as Vector3).distance_to(here))
 	for st: Dictionary in list.slice(0, 2):
 		var lo: Vector3 = st["lo"]
@@ -353,7 +370,9 @@ func _climb_tour() -> void:
 				await d.hold([KEY_S], 8.0)
 			else:
 				var back: Area3D = spots[0]
-				await d.aim(d.middle(back))
+				# the ladder's rails stand a little above the floor you came out on: look at them
+				var rails := Vector3(back.global_position.x, d.player.global_position.y + 0.5, back.global_position.z)
+				await d.aim(rails)
 				await d.wait(0.3)
 				log.note("at the top, looking down at the ladder: [E] = %s" % ("nothing" if d.player.aimed == null else String(d.player.aimed.prompt_text)))
 				if d.player.aimed == back:
@@ -464,12 +483,14 @@ func _guard_play() -> void:
 		await d.press(KEY_F)
 	await d.press(KEY_C)
 	var seen_max := 0.0
-	d.key(KEY_W, true)
 	for i in 600:
+		if float(brain.get("spot")) > 0.6:
+			log.note("he began to see me after %.1f s: stopped and froze" % (i / 60.0))
+			break
 		var target := g.global_position + Vector3.UP * 1.2
 		var ang := d._angles_to(target)
 		d.steer(ang.x, ang.y, 0.04)
-		d.key(KEY_W, g.global_position.distance_to(d.player.global_position) > 7.0)
+		d.key(KEY_W, g.global_position.distance_to(d.player.global_position) > 9.0)
 		seen_max = maxf(seen_max, float(brain.get("spot")))
 		await physics_frame
 	d.key(KEY_W, false)
@@ -594,6 +615,17 @@ func _go_home(from: String) -> void:
 
 # ---- 3. at home ----
 
+# The arrow keys walk the shelves; on the sack, E empties it.
+func _stash_bag(view: Node) -> void:
+	for i in 30:
+		if String(view.get("walk").get("focused")) == "bag":
+			break
+		await d.press(KEY_RIGHT)
+		await d.wait(0.1)
+	log.note("stash: the light is on '%s'" % view.get("walk").get("focused"))
+	await d.press(KEY_E)
+	await d.wait(3.0)
+
 func _seg_home() -> void:
 	_step("unload")
 	if await _open("Stash", 1.6):
@@ -602,8 +634,7 @@ func _seg_home() -> void:
 		var view: Node = stash.get("view")
 		var before: int = (gs.state["bag"] as Array).size()
 		if view != null:
-			await d.click_control(view.get("walk").get("screen"), "bag")
-			await d.wait(3.0)
+			await _stash_bag(view)
 		if before > 0 and (gs.state["bag"] as Array).size() == before:
 			await _mark("kliknięcie w torbę nie rozpakowało jej")
 			stash.call("unload")
@@ -800,6 +831,7 @@ func _seg_day() -> void:
 
 func _seg_raid2() -> void:
 	_step("pgr")
+	await _wardrobe(["bandage", "sausage"])
 	_state("before PGR")
 	if not await _travel("kolkhoz"):
 		await _mark("BLOCKED: PGR niedostępny z mapy; przenoszę (przygotowany stan)")
@@ -866,6 +898,8 @@ func _seg_raid2() -> void:
 
 func _seg_raid3() -> void:
 	_step("carpark")
+	if (gs.state["bag"] as Array).size() > 0:
+		await _wardrobe(["bag"])
 	if (gs.state["tools"] as Array).is_empty():
 		log.note("PREPARED: the run could not pay for a tool; a hacksaw is put into the save")
 		gs.state["tools"] = ["hacksaw"]
@@ -888,33 +922,34 @@ func _seg_raid3() -> void:
 	_guards_off(true)
 	var cars := d.place.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Cat_"))
 	cars.sort_custom(func(a: Node3D, b: Node3D) -> bool: return d.find_it(a).global_position.distance_to(d.player.global_position) < d.find_it(b).global_position.distance_to(d.player.global_position))
-	var car: Node3D = cars[0]
-	var it := d.find_it(car)
-	if await d.approach(it, 1.0):
-		log.note("car says '%s'" % it.get("prompt_text"))
-		await d.press(KEY_E)
-		await d.wait(2.5)
-		log.note("under the car: state %s" % car.get("state"))
-		d.key(KEY_E, true)
-		var t := 0.0
-		while t < 40.0 and not car.get("cut_done"):
-			await d.wait(1.0)
-			t += 1.0
-		d.key(KEY_E, false)
-		await d.wait(2.0)
-		log.note("cut done: %s after %.0f s of holding E, state %s" % [car.get("cut_done"), t, car.get("state")])
-		if String(car.get("state")) != "idle":
-			await d.esc()
-			await d.wait(1.5)
-		# crouch and try to crawl under a car on foot
-		await d.press(KEY_C)
-		var p0 := d.player.global_position
-		var toward: Vector3 = car.global_position - p0
-		await d.walk_to(Vector3(p0.x + toward.x * 1.2, p0.y, p0.z + toward.z * 1.2), 0.2, 2.5)
-		log.note("crouch-walk at the car: moved %.2f m of %.2f m to its middle (crouched eye 1.05 m: no crawl)" % [d.player.global_position.distance_to(p0), Vector2(toward.x, toward.z).length()])
-		await d.press(KEY_C)
-	else:
-		await _mark("auto: brak podpowiedzi")
+	for n in 2:
+		var car: Node3D = cars[n]
+		var it := d.find_it(car)
+		if await d.approach(it, 1.0):
+			log.note("car %d says '%s'" % [n + 1, it.get("prompt_text")])
+			await d.press(KEY_E)
+			await d.wait(2.5)
+			log.note("under the car: state %s" % car.get("state"))
+			d.key(KEY_E, true)
+			var t := 0.0
+			while t < 40.0 and not car.get("cut_done"):
+				await d.wait(1.0)
+				t += 1.0
+			d.key(KEY_E, false)
+			await d.wait(2.0)
+			log.note("cut done: %s after %.0f s of holding E, state %s, bag %.1f kg" % [car.get("cut_done"), t, car.get("state"), gs.bag_weight()])
+			if String(car.get("state")) != "idle":
+				await d.esc()
+				await d.wait(1.5)
+			if n == 0:   # crouch and try to get under a car on foot
+				await d.press(KEY_C)
+				var p0 := d.player.global_position
+				var toward: Vector3 = car.global_position - p0
+				await d.walk_to(Vector3(p0.x + toward.x * 1.2, p0.y, p0.z + toward.z * 1.2), 0.2, 2.5)
+				log.note("crouch-walk at the car: moved %.2f m of %.2f m to its middle (no crawl)" % [d.player.global_position.distance_to(p0), Vector2(toward.x, toward.z).length()])
+				await d.press(KEY_C)
+		else:
+			await _mark("auto: brak podpowiedzi")
 	_state("after the cut")
 	await _go_home("carpark")
 	_done()
@@ -926,9 +961,7 @@ func _seg_after() -> void:
 	if (gs.state["bag"] as Array).size() > 0:
 		if await _open("Stash", 1.6):
 			await d.wait(2.0)
-			var view: Node = _n("Stash").get("view")
-			await d.click_control(view.get("walk").get("screen"), "bag")
-			await d.wait(2.0)
+			await _stash_bag(_n("Stash").get("view"))
 			await _leave_screen("szafa")
 	_state("converter at home")
 	var lomb: Node = await _phone(1, "lombard")
@@ -959,7 +992,7 @@ func _seg_finale() -> void:
 		gs.state["metals"]["steel"] = 50.0
 	var panel: Node = await _board()
 	if panel != null:
-		await d.click_bench(panel.get("view"), "all:steel")
+		await d.click_bench(panel.get("view"), "steel")
 		await d.wait(5.0)
 		if paused:
 			await _leave_screen("tablica windy")
@@ -970,9 +1003,7 @@ func _seg_finale() -> void:
 	_step("ending")
 	log.note("PREPARED: stages 1-5 done and everything for the last stage put into the save")
 	var stages: Array = load("res://scripts/elevator_logic.gd").stages()
-	gs.state["elevator"] = {"stage": stages.size() - 1, "given": {}} if gs.state.get("elevator") is Dictionary else stages.size() - 1
-	if gs.state.has("elevatorStage"):
-		gs.state["elevatorStage"] = stages.size() - 1
+	gs.state["elevator"] = {"stage": stages.size() - 1, "donated": {}}
 	for k: String in (stages.back()["needs"] as Dictionary):
 		if k == "money":
 			gs.state["money"] = int(stages.back()["needs"][k])
@@ -985,7 +1016,7 @@ func _seg_finale() -> void:
 	if panel != null:
 		for k: String in (stages.back()["needs"] as Dictionary):
 			if panel.get("view") != null:
-				await d.click_bench(panel.get("view"), "all:" + k)
+				await d.click_bench(panel.get("view"), k)
 				await d.wait(1.5)
 		await d.wait(5.0)
 		if paused:
