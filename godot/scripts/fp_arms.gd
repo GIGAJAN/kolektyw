@@ -17,6 +17,7 @@ const LeftHand := preload("res://scripts/fp_left_hand.gd")
 const PoseScript := preload("res://scripts/fp_arms_pose.gd")
 const Sleeve := preload("res://scripts/fp_sleeve.gd")
 const Rag := preload("res://scripts/fp_rag.gd")
+const Sway := preload("res://scripts/fp_sway.gd")
 const TORCH_CLIP := "guard_idle"
 const TORCH_TIME := 1.0           # seconds into the clip: the fist we freeze
 const PUSH_CLIP := "push_L"
@@ -35,6 +36,7 @@ const SLIDE_DOWN := 0.35
 const SLIDE_SECONDS := 0.2
 const TorchMesh := preload("res://scripts/fp_torch_mesh.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const PROBE := 0.12               # player.gd ARM_PROBE_RADIUS
 const HANDS_LAYER := 1 << 19      # render layer 20: only the hands camera sees the held torch (same value as player.gd)
 
 var _model: Node3D
@@ -52,10 +54,8 @@ var _frame := 0
 var _torch_on := true
 var _slide := 0.0
 var _push_left := 0.0
-var _walk_amt := 0.0
-var _pull := 0.0
-var _walk_phase := 0.0
-var _time := 0.0
+var sway := Sway.new()                    # steps, turns, breath and the wall (#837); fp_left_hand.gd uses it too
+var _player: CharacterBody3D = null
 var _health: Node = null                   # the player's: hurt arms tremble (#766)
 var _spill: OmniLight3D
 var _beam: Node3D = null                  # the player's torch light trembles with the hand
@@ -135,16 +135,23 @@ func push_door() -> float:
 	_ap.play(PUSH_CLIP)
 	return an.length * 0.5
 
+## Where the light starts.
 func lens_position() -> Vector3:
-	return _torch.lens_position()
+	var lens: Vector3 = _torch.lens_position()
+	if sway.wall <= 0.0:
+		return lens
+	# At a wall the torch is down by your hip: from there its light would miss what you look at, so it starts nearer the eyes.
+	var up: Array = sway.wall_cfg["beamFrom"]
+	return lens.lerp(to_global(Vector3(up[0], up[1], to_local(lens).z)), sway.wall)
 
-## Wall pull-back (player.gd casts a sphere ahead): 0 = free, 1 = wall touching (arms slide back and tilt up).
+## Wall pull-back (player.gd casts a sphere ahead, every physics tick): 0 = free, 1 = wall touching. The hands are drawn in and lowered.
 func set_pullback(amount: float) -> void:
-	_pull = amount
+	sway.set_near(amount, float(GameData.load_data("player")["HANDS"]["armsWallDist"]), PROBE)
 
-func set_walk(amount: float, phase: float) -> void:
-	_walk_amt = amount
-	_walk_phase = phase
+## Every physics tick. The amount and phase are the camera's own bob, which is quicker than the footsteps: the hands follow the steps.
+func set_walk(_amount: float, _phase: float) -> void:
+	if _player != null and is_visible_in_tree():
+		sway.tick(_player)
 
 ## The left hand uses the medicine `id` ("" = done or given up).
 func hold_medicine(id: String) -> void:
@@ -158,7 +165,6 @@ func _set_layers(n: Node, layer: int, shadow: bool) -> void:
 # --- per frame ----------------------------------------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	_time += delta
 	_frame += 1
 	_slide = move_toward(_slide, 0.0 if _torch_on else 1.0, delta / SLIDE_SECONDS)
 	if _push_left > 0.0:
@@ -172,6 +178,11 @@ func _process(delta: float) -> void:
 	_spill.light_energy = SPILL_ENERGY * (1.0 - _slide)
 	if not _captured and _frame >= 2:
 		_capture()
+	if is_visible_in_tree():
+		var ahead := -global_basis.z
+		sway.frame(delta, Vector2(atan2(-ahead.x, -ahead.z), asin(clampf(ahead.y, -1.0, 1.0))), float(Engine.get_meta("bob_scale", 1.0)), clampf(_shake_amp / 0.4, 0.0, 1.0))
+	else:
+		sway.still()   # cuffs, a station or the film have hands of their own
 	_tremble(delta)
 	_wrap()
 	_place(delta)
@@ -183,6 +194,12 @@ func _tremble(delta: float) -> void:
 		while n != null and _health == null:
 			_health = n.get_node_or_null("Health")
 			if _health != null:
+				_player = n as CharacterBody3D
+				# The hands camera sits in a viewport of its own, where the player's "no engine smoothing" (#701) does not reach: it was
+				# drawn up to a tick behind the hands, which stood 7 cm off when walking and 11 cm when running.
+				var cam: Variant = _player.get("_hands_cam")
+				if cam is Camera3D:
+					(cam as Camera3D).physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 				_beam = n.get_node_or_null("Head/Camera3D/Flashlight") as Node3D
 			n = n.get_parent()
 		if _health == null:
@@ -193,7 +210,8 @@ func _tremble(delta: float) -> void:
 	var wave := Vector2(sin(a) * 0.65 + sin(a * 1.37 + 1.7) * 0.35, sin(a * 1.13 + 4.0) * 0.65 + sin(a * 0.71 + 0.6) * 0.35)
 	shake = wave.limit_length(1.0) * _shake_amp
 	if _beam != null:
-		_beam.rotation = Vector3(deg_to_rad(shake.y), deg_to_rad(shake.x), 0.0)
+		var follow := sway.turned * float(sway.cfg["beam"])   # the light goes only part of the way with the hand's own turning
+		_beam.rotation = Vector3(deg_to_rad(shake.y + follow.y), deg_to_rad(shake.x + follow.x), 0.0)
 
 # A dirty rag on the hand exactly while the arms are hurt or bad (#773).
 func _wrap() -> void:
@@ -331,15 +349,17 @@ func _capture() -> void:
 func _place(_delta: float) -> void:
 	var rb := Basis(Vector3.UP, PI)
 	var cam := _skel.get_bone_global_pose(_cam_bone).origin
-	var sway := Vector3(sin(_walk_phase) * 0.006, absf(sin(_walk_phase * 2.0)) * -0.006, 0.0) * _walk_amt
-	sway += Vector3(sin(_time * 0.9) * 0.0012, sin(_time * 1.6) * 0.0016, 0.0)
 	var ease_s := _slide * _slide * (3.0 - 2.0 * _slide)
-	var w: Dictionary = GameData.load_data("player")["HANDS"]
-	var back := float(w.get("armsWallBack", 0.25)) * _pull
-	var off := OFFSET + sway + Vector3(0.0, -SLIDE_DOWN * ease_s - 0.4 * back, back)
-	var tilt := deg_to_rad(float(w.get("armsWallTilt", 35.0))) * _pull
-	rb = Basis(Vector3.RIGHT, tilt) * Basis(Vector3.UP, -tilt * 0.4) * rb
-	var wobble := Basis(Vector3.UP, deg_to_rad(shake.x)) * Basis(Vector3.RIGHT, deg_to_rad(shake.y))   # about the eyes
-	_model.transform = Transform3D(wobble, Vector3.ZERO) * Transform3D(rb, off - rb * cam)
+	var wobble := Transform3D(Basis(Vector3.UP, deg_to_rad(shake.x)) * Basis(Vector3.RIGHT, deg_to_rad(shake.y)), Vector3.ZERO)   # about the eyes
+	var still := Transform3D(rb, OFFSET - rb * cam)
+	var moved := sway.move(FIST)
+	_model.transform = wobble * Transform3D(Basis.IDENTITY, Vector3(0.0, -SLIDE_DOWN * ease_s, 0.0)) * moved * still
+	_spill.position = moved * FIST + SPILL_AT
+	# The arm that pushes a door is in the same model: it stays with the pack's clip, whatever the torch hand does.
+	var to_model := _model.global_transform.affine_inverse() * _skel.global_transform
+	_pose.set("left_fix", to_model.affine_inverse() * _model.transform.affine_inverse() * wobble * still * to_model)
 	if _captured:
 		_torch.global_transform = _socket.global_transform
+		if _beam != null and is_visible_in_tree():   # player.gd has put it where the lens was a frame ago
+			var lens: Vector3 = (_beam.get_parent() as Node3D).to_local(lens_position())
+			_beam.position = Vector3(lens.x, lens.y, 0.0)
