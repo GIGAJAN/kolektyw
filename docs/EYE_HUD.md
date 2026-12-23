@@ -6,7 +6,7 @@
 > **Godot port (#526):** `godot/scripts/stealth_eye.gd` + `stealth_eye_draw.gd`, fed by `player_stealth.gd` and the pure maths in `stealth_sense.gd`; numbers in `godot/data/stealth.json`. Guards do not exist in Godot yet, so the eye has no threshold tick (`set_tick` takes one later) and mirrors your own visibility.
 > Moonlight through the depot 6 hall windows and roof (#582) is one more light in the visibility number: typical patch 17 standing still
 > (21 walking) against 6 (8) in the dark hall and 24 (30) under a lamp; it eases in and out over 0.3 s (`LIGHT.moonPatch`, `moonSmooth`).
-> It is measured on the body and head, not the feet: the raised area lies a little toward the window from the pale floor.
+> Only feet and shins lit (the pale floor under you, body in the dark) counts at half (`moonFeet`): 12 standing still, 15 walking.
 >
 > In a joint raid the guest's eye and bars get their ticks from the host's brains, through the same `set_tick` / `set_dog` calls (#914, `net_guards.gd`).
 >

@@ -5,6 +5,7 @@ extends SceneTree
 
 const Sense := preload("res://scripts/stealth_sense.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const Stealth := preload("res://scripts/player_stealth.gd")
 const PATCH := Vector3(-75.5, 0.1, 38.6)       # on the floor patch of the west window, by the stairs
 const BESIDE := Vector3(-75.5, 0.1, 39.6)      # one metre beside it, under the solid wall's shadow
 const WALK_Z := 38.6
@@ -77,6 +78,8 @@ func _run(map: Node3D) -> void:
 	await _bars(dark)
 	await _walk(dark, cfg)
 	await _crouched()
+	await _feet_only()
+	_pale_floor()
 	await _elsewhere()
 	_cost()
 
@@ -132,7 +135,7 @@ func _bars(dark: int) -> void:
 	while x < -74.5:
 		if MoonPatches.at(Vector3(x, 1.1, WALK_Z)) == 0.0 and MoonPatches.at(Vector3(x, 1.8, WALK_Z)) == 0.0:
 			covered += 1
-			if float(_st.call("_moonlight", Vector3(x, 1.1, WALK_Z))) > 0.0:
+			if Stealth.moonlight_on(Vector3(x, 0.1, WALK_Z), 1.0, Vector3(x, 1.8, WALK_Z)) > 0.0:
 				saved += 1
 				shadow_at = x
 		x += 0.05
@@ -189,6 +192,61 @@ func _crouched() -> void:
 	_check(is_equal_approx(_st.visibility, want), "crouched in the patch is not the plain crouch rule: %.3f vs %.3f" % [_st.visibility, want])
 	_player.set("_crouch_toggle", false)
 
+# The brightest moonlight at these heights above the floor at a spot, spread a body's radius like the player's own look.
+func _lit_at(spot: Vector3, heights: Array) -> float:
+	var r := float(GameData.load_data("player")["PLAYER"]["radius"])
+	var most := 0.0
+	for y: float in heights:
+		for side: Vector3 in [Vector3.ZERO, Vector3(r, 0, 0), Vector3(-r, 0, 0), Vector3(0, 0, r), Vector3(0, 0, -r)]:
+			most = maxf(most, MoonPatches.at(spot + side + Vector3.UP * y))
+	return most
+
+# Only the boots in the light: about half way between the dark hall and the lit body, standing and crouched.
+func _feet_only() -> void:
+	var share := float(GameData.load_data("stealth")["LIGHT"]["moonFeet"])
+	var spot := Vector3.ZERO
+	var x := -79.0
+	while x < -73.0 and spot == Vector3.ZERO:
+		var z := 37.0
+		while z < 39.4 and spot == Vector3.ZERO:
+			var p := Vector3(x, 0.1, z)
+			if _lit_at(p, [0.65, 1.0, 1.05, 1.7]) == 0.0 and _lit_at(p, [0.15, 0.45]) > 0.7:
+				spot = p
+			z += 0.1
+		x += 0.1
+	_check(spot != Vector3.ZERO, "no spot where only the feet are lit")
+	var view := float(GameData.load_data("guard_brain")["BRAIN"]["viewDistance"])
+	var per := float(GameData.load_data("stealth")["EYE"]["perMetre"]) * float(GameData.load_data("stealth")["EYE"]["refView"])
+	for crouched: bool in [false, true]:
+		_player.set("_crouch_toggle", crouched)
+		var dark := await _stand(BESIDE)
+		var body := await _stand(PATCH)
+		var feet := await _stand(spot)
+		var name := "crouched" if crouched else "standing"
+		print("%s: dark %d | only feet lit %d (moon %.2f, at %s) | body lit %d; guard sure within %.1f / %.1f / %.1f m" % [name, dark, feet, _st.moon, spot, body, dark * view / per, feet * view / per, body * view / per])
+		_check(feet > dark + 1 and feet < body - 1, "%s, only the feet lit: %d, not between %d and %d" % [name, feet, dark, body])
+		_check(is_equal_approx(_st.moon, share * _lit_at(spot, [0.15, 0.45])), "%s: the feet do not count at moonFeet: %.3f" % [name, _st.moon])
+	_player.set("_crouch_toggle", false)
+
+# The floor patch is what the player reads: standing on a pale spot the bar must nearly always rise.
+func _pale_floor() -> void:
+	for stance: Array in [["standing", 1.0, 1.7], ["crouched", 0.65, 1.05]]:
+		var lit := 0
+		var nothing := 0
+		var x := -83.0
+		while x < -72.0:
+			var z := 36.4
+			while z < 40.4:
+				var p := Vector3(x, 0.1, z)
+				if MoonPatches.at(p) > 0.0:
+					lit += 1
+					nothing += 1 if Stealth.moonlight_on(p, stance[1], p + Vector3.UP * float(stance[2])) == 0.0 else 0
+				z += 0.05
+			x += 0.05
+		var share := 100.0 * nothing / maxi(1, lit)
+		print("%s on the pale floor: no rise at %.1f%% of %d spots" % [stance[0], share, lit])
+		_check(lit > 500 and share < 10.0, "%s: the bar stays put on %.1f%% of the pale floor" % [stance[0], share])
+
 # Under the solid roof, outside and in the other halls nothing changes: the numbers are those of the lamps alone.
 func _elsewhere() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -215,7 +273,7 @@ func _elsewhere() -> void:
 func _shaft_at(p: Vector3) -> bool:
 	for x in [-0.4, 0.0, 0.4]:
 		for z in [-0.4, 0.0, 0.4]:
-			for y in [0.9, 1.0, 1.1, 1.6, 1.7, 1.8]:
+			for y in [0.25, 0.55, 0.9, 1.0, 1.1, 1.6, 1.7, 1.8]:
 				if MoonPatches.at(p + Vector3(x, y, z)) > 0.0:
 					return true
 	return false
@@ -223,5 +281,5 @@ func _shaft_at(p: Vector3) -> bool:
 func _cost() -> void:
 	var t := Time.get_ticks_usec()
 	for i in 2000:
-		_st.call("_moonlight", PATCH + Vector3.UP)
+		_st.call("_moonlight", 1.0)
 	print("cost: %.0f us per look, %.1f looks a second" % [(Time.get_ticks_usec() - t) / 2000.0, 1.0 / float(GameData.load_data("stealth")["LIGHT"]["updateEvery"])])

@@ -9,6 +9,7 @@
 #    hands are skipped (your torch gives you away instead). A torch lying on the ground is a lamp like any other.
 #  - the moonlight through the roof and windows of the depot 6 halls (#582, MoonPatches.at: a baked map, no rays): the brightest of
 #    your chest, your head and four points a body's radius around the chest, so a thin glazing bar does not hide a whole man.
+#    Feet and shins in the light (same spread, LIGHT.footHeights) count at LIGHT.moonFeet, for the pale floor you stand on,
 #    It goes into the same light sum as the lamps (the `moon` extra), eased over LIGHT.moonSmooth seconds of game time,
 #  - the floor under you: a collider (or its parent) may carry the meta "surface" ("metal", "grass" ...; a SURFACES key of
 #    stealth.json). Nothing tagged = concrete. Places can tag floors later; nothing here has to change.
@@ -29,7 +30,7 @@ var surface := "concrete"
 var torch_on := false
 var cover := 1.0          # share of your visibility left while something hides you (under a car, #862)
 var lamps_near := 0       # how many lamps lit you at the last measurement (tests, debugging)
-var moon := 0.0           # 0..1: the moonlight from roof and windows on you, eased (MoonPatches.at)
+var moon := 0.0           # 0..1: the moonlight from roof and windows counted on you, eased (moonlight_on)
 
 var _player: CharacterBody3D
 var _lights: Array = []       # OmniLight3D / SpotLight3D of the place
@@ -158,20 +159,28 @@ func _measure(st: Dictionary) -> void:
 				_lamps.append(lamp)
 		i -= 1
 	lamps_near = _lamps.size()
-	_moon_now = _moonlight(chest)
+	_moon_now = _moonlight(chest.y - _player.global_position.y)
 	surface = _surface_under()
 
-# 0..1: the moonlight on your body (the brightest point of it).
-func _moonlight(chest: Vector3) -> float:
+func _moonlight(chest_height: float) -> float:
 	if not is_instance_valid(_moon_drawn) or not _moon_drawn.is_inside_tree():
 		return 0.0
+	var feet := _player.global_position
+	var head: Vector3 = _player.call("head_world_position") if _player.has_method("head_world_position") else feet + Vector3.UP * chest_height
+	return moonlight_on(feet, chest_height, head)
+
+## 0..1: the moonlight that counts on a man standing at `feet`: the brightest point of his body, or moonFeet x the brightest
+## point of his feet and shins, whichever is more. Every height is taken in the middle and a body's radius to four sides.
+static func moonlight_on(feet: Vector3, chest_height: float, head: Vector3) -> float:
+	var l: Dictionary = GameData.load_data("stealth")["LIGHT"]
 	var r := float(GameData.load_data("player")["PLAYER"]["radius"])
-	var most := 0.0
-	for at: Vector3 in [chest, chest + Vector3(r, 0, 0), chest - Vector3(r, 0, 0), chest + Vector3(0, 0, r), chest - Vector3(0, 0, r)]:
-		most = maxf(most, MoonPatches.at(at))
-	if _player.has_method("head_world_position"):
-		most = maxf(most, MoonPatches.at(_player.call("head_world_position")))
-	return most
+	var body := MoonPatches.at(head)
+	var legs := 0.0
+	for side: Vector3 in [Vector3.ZERO, Vector3(r, 0, 0), Vector3(-r, 0, 0), Vector3(0, 0, r), Vector3(0, 0, -r)]:
+		body = maxf(body, MoonPatches.at(feet + side + Vector3.UP * chest_height))
+		for h: float in l["footHeights"]:
+			legs = maxf(legs, MoonPatches.at(feet + side + Vector3.UP * h))
+	return maxf(body, float(l["moonFeet"]) * legs)
 
 # {distance, range, energy} of one light if it reaches you, else {}.
 func _lamp_data(l: Light3D, chest: Vector3, space: PhysicsDirectSpaceState3D) -> Dictionary:

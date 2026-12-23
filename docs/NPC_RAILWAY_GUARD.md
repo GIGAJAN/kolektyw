@@ -281,7 +281,7 @@ about 19 m instead of 10 m (30 m in the open). The dog's ears follow the same ru
 
 **Moonlit hall (Godot, #582).** A man in a moonlight patch of depot 6 is easier to see by the usual rule (no special case for guards):
 standing still a guard with a 20 m view picks him out from about 8.5 m, against 3 m in the dark hall and 12 m in a lamp pool
-(crouched and still: 5, 2 and 7.5 m). Bars of the glass, wagons, walkways and the solid roof throw shadows.
+(crouched and still: 5, 2 and 7.5 m); with only his boots in the light, 6 m (3.5 m crouched). Glass bars, wagons and the roof shade.
 
 ## Closing in and surrounding (#240)
 After the one shout (`summonStart`) he no longer calls you over from afar: he **walks up** to baton reach (state `close`,
