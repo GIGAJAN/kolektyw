@@ -1,41 +1,41 @@
 {
-  "_comment": "The VL10 electric locomotive under repair in the depot 6 loco hall (#494, scripts/depot6/depot6_vl10.gd + depot6_vl10_parts.gd). Two identical sections back to back on track t6; `s` = distance of the middle of the whole loco from the track's first point. Section A is the west half (cab at the west end), B the east half. Local frame of a section: u = metres from its middle towards ITS cab (the outer end), v = metres across the track (+ = north, z > track), h = metres above the rail top (shells.json tracks.railTop). Colours are palette.gd names. Everything is visual except the colliders listed under `collide`: one body box per section (from the frame underside, so the inspection pit under it stays open), one box per bogie, per jack, the motor stand and the trestles.",
+  "_comment": "The VL10 electric locomotive under repair in the depot 6 loco hall (#494, scripts/depot6/depot6_vl10.gd: placing and colliders; depot6_vl10_body.gd, _roof.gd, _gear.gd: the shape). Two identical sections back to back on track t6; `s` = distance of the middle of the whole loco from the track's first point. Section A is the west half (cab at the west end), B the east half. Local frame of a section: u = metres from its middle towards ITS cab (the outer end), v = metres across the track (+ = north, z > track), h = metres above the rail top (shells.json tracks.railTop). In a section +v on the machine side (louvres) is +x of its mesh. vee = the yellow V: its foot in the middle, width, rise per metre; stripeBend = where the side stripe starts to dip towards it. ribs = the pressed corrugations: middle of the lowest and highest rib. glass h = metres up the leaning part of the front. look = numbers of rolling_photo.json (kinds vl10 / gear) this locomotive changes. Everything is visual except the colliders listed under `collide`: one body box per section (from the frame underside, so the inspection pit under it stays open), one box per bogie, per jack, the motor stand and the trestles.",
   "track": "t6",
   "s": 28.0,
   "sec": {
-    "half": 8.2, "bodyBack": -7.9, "bodyFront": 7.75, "noseFrom": 6.6, "noseLowTop": 2.0, "noseLean": 0.4,
-    "w": 3.16, "bottom": 1.05, "top": 4.3, "crown": 0.15, "crownHalf": 1.25, "bellowsBack": 8.2, "bellowsHalf": 1.35, "bellowsH": [1.25, 4.0],
-    "band": [1.05, 1.45], "bandProud": 0.02, "stripe": [2.6, 2.67], "stripeProud": 0.02,
-    "cabDoor": [5.35, 6.35], "sideDoor": [-1.0, 0.1], "doorH": [1.6, 3.8], "doorEdge": 0.05, "doorProud": 0.05, "doorWindow": [5.55, 6.15, 2.7, 3.5],
-    "louvres": {"u": [-6.4, -5.5, -4.6, -3.7, -2.8, -1.9, 0.7, 1.6, 2.5, 3.4, 4.3], "h": [3.4, 3.75], "size": 0.4, "proud": 0.03},
-    "glass": {"h": [2.65, 3.85], "v": [0.1, 1.25], "proud": 0.04},
-    "plate": {"h": [2.15, 2.55], "v": 0.75, "text": "ВЛ10-1482", "fontSize": 56, "pixelSize": 0.0034},
-    "headlamp": {"h": [3.95, 4.25], "half": 0.17, "u": 7.5},
-    "lowLamp": {"h": [1.4, 1.62], "v": 1.35, "half": 0.11},
-    "vee": {"proud": 0.03, "pts": [[-1.3, 1.95], [-1.0, 1.95], [0.0, 1.45], [1.0, 1.95], [1.3, 1.95], [0.0, 1.25]]},
-    "buffer": {"v": 0.875, "h": [1.0, 1.35], "shaft": 0.17, "headU": 8.1, "tip": 8.2, "head": 0.2},
-    "coupler": {"half": 0.12, "h": [1.0, 1.3], "u": 8.15}
+    "half": 8.2, "bodyBack": -7.9, "bodyFront": 7.75,
+    "w": 3.16, "bottom": 1.05, "top": 4.3, "crown": 0.15, "bellowsBack": 8.2, "bellowsHalf": 1.35, "bellowsH": [1.25, 4.0],
+    "band": [1.05, 1.45], "bandProud": 0.02, "stripe": [2.6, 2.67], "stripeBend": 6.2,
+    "ribs": {"n": 7, "h": [1.715, 2.635], "crest": 0.07, "slope": 0.018, "deep": 0.026},
+    "cabDoor": [4.75, 5.45], "doorH": [1.6, 3.8], "doorWindow": [2.78, 3.6], "cabWindow": [5.85, 6.9, 2.76, 3.62],
+    "windows": {"u": [-6.3, -4.0, -1.7, 0.6, 2.9], "h": [2.98, 3.66], "size": 0.95, "broken": 2},
+    "louvres": {"u": [-5.75, -3.85, -2.05, -0.95, 0.15, 1.25, 2.35, 3.45], "h": [3.25, 3.87], "size": 0.9, "slats": 7, "lost": 4},
+    "glass": {"h": [0.13, 1.13], "v": [0.07, 1.06]},
+    "plate": {"h": [2.15, 2.55], "v": 0.75, "face": 7.728, "labelU": 7.7341, "text": "ВЛ10-1482", "fontSize": 56, "pixelSize": 0.0034},
+    "headlamp": {"h": [3.95, 4.25], "r": 0.19, "u": 7.5},
+    "lowLamp": {"h": 1.585, "v": 0.93, "r": 0.1},
+    "vee": {"foot": 1.4, "wide": 0.14, "slope": 0.36, "proud": 0.014},
+    "buffer": {"v": 0.875, "h": [1.0, 1.35], "tip": 8.2, "head": 0.2}
   },
   "bogie": {
-    "pivot": 4.3, "axleHalf": 1.5, "wheelR": 1.25, "wheelV": 0.76, "wheelT": 0.13, "hubR": 0.28, "hubT": 0.16, "wheelSides": 10,
-    "frameU": 2.0, "frameV": [0.92, 1.08], "frameH": [0.62, 0.95], "boxU": 0.17, "boxV": [0.85, 1.05], "boxH": [0.45, 0.8],
-    "transom": {"u": 0.35, "v": 0.95, "h": [0.7, 1.05]}, "motor": {"u": 0.3, "v": 0.5, "h": [0.42, 0.9]},
-    "top": 1.05, "collideU": 2.15, "collideV": 1.1
+    "pivot": 4.3, "axleHalf": 1.5, "wheelR": 1.25, "wheelSides": 14, "top": 1.05, "collideU": 2.15, "collideV": 1.1
   },
   "roof": {
-    "walkway": {"v": 0.28, "u": [-7.4, 6.9], "h": 0.05},
-    "pantograph": {"u": -4.4, "uHalf": 1.1, "v": 0.8, "insulator": 0.2, "insH": 0.35, "frameT": 0.1, "arms": 0.3},
-    "resistor": {"u": [2.2, 6.2], "v": [0.4, 1.15], "h": 0.5, "slats": 8},
-    "hatch": {"u": [-2.2, -0.8], "v": 0.9, "floor": 3.7, "plateU": [0.1, 1.5], "plateV": [-0.8, 0.7], "plateT": 0.07}
+    "walkway": {"v": 0.28, "u": [-7.4, 6.5], "lift": 0.1},
+    "pantograph": {"u": -4.4, "uHalf": 1.1, "v": 0.8, "insH": 0.33, "knee": 1.02},
+    "resistor": {"u": [2.2, 6.2], "v": [0.42, 1.15], "h": 0.5, "boxes": 2},
+    "busbar": {"v": -0.72, "u": [-2.9, 3.6], "posts": 7, "insH": 0.2},
+    "hatch": {"u": [-2.2, -0.8], "v": 0.9, "floor": 3.7, "plateU": [0.1, 1.5], "plateV": [-0.62, 0.88]}
   },
   "repair": {
-    "openings": [[-6.6, -4.9], [-4.7, -3.0]], "openH": [1.55, 3.15], "openDepth": 0.38, "coreV": -1.0,
-    "cylinders": {"r": 0.17, "h": [1.9, 2.8], "sides": 8},
-    "lift": 0.5, "jackU": 5.0, "jackV": 2.0, "jackSize": 0.8, "jackColumn": 0.6, "jackBase": [1.0, 0.1], "armV": [1.2, 1.7], "armT": 0.2, "armU": 0.3,
+    "openings": [[-6.6, -4.9], [-4.7, -3.0]], "openH": [1.55, 3.15], "inside": 0.8,
+    "lift": 0.5, "jackU": 5.0, "jackV": 2.0, "jackSize": 0.8, "jackTall": 0.5, "jackBase": [1.0, 0.1], "armV": [1.2, 1.7], "armT": 0.2, "armU": 0.3,
     "rolledOutX": -38.3,
-    "trestles": {"x": [-70.65, -68.75], "z": 70.5, "bar": [1.2, 0.12], "barH": 0.78, "legH": 0.8, "leg": 0.1, "legV": 0.2},
+    "trestles": {"x": [-70.65, -68.75], "z": 70.5, "bar": [1.2, 0.12], "barH": 0.78, "leg": 0.1, "legV": 0.2},
     "panels": {"x": [[-71.5, -69.8], [-69.6, -67.9]], "footZ": 70.8, "lean": 0.45, "h": 1.55, "t": 0.08},
-    "motor": {"x": -50.5, "z": 70.5, "r": 0.4, "len": 1.1, "windR": 0.3, "windLen": 0.13, "cradleH": 0.35, "cradleX": 0.4, "cradleT": 0.16, "cradleV": 0.4}
+    "motor": {"x": -50.5, "z": 70.5, "r": 0.4, "len": 1.1, "windLen": 0.13, "cradleH": 0.35, "cradleX": 0.4, "cradleT": 0.16, "cradleV": 0.4}
   },
-  "colour": {"body": "flat:LOCO_GREEN", "band": "flat:OXIDE_RED", "stripe": "flat:SAFETY_YELLOW_FADED", "glass": "flat:GLASS_DIRTY", "dark": "flat:STEEL_DARK", "black": "flat:COAL", "insulator": "flat:PLASTER", "jack": "flat:OXIDE_RED", "copper": "flat:COPPER", "copperDark": "flat:COPPER_DARK", "plateText": "SAFETY_YELLOW_FADED", "wood": "flat:WOOD_DARK"}
+  "look": {"post_m": 99.0},
+  "gearLook": {"body_floor": 0.0, "body_eave": 1.7, "body_eave2": 1.7, "sill_m": 0.5, "post_m": 99.0},
+  "colour": {"plateText": "SAFETY_YELLOW_FADED"}
 }
