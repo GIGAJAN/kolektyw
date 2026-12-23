@@ -1,6 +1,7 @@
-# Writes the echo boxes (#975) into godot/data/acoustics.json "GODOT" -> "rooms", from the places' own layout data.
+# Writes the echo boxes (#975) and the open doorways and gates (#967 stage 4) into godot/data/acoustics.json
+# "GODOT" -> "rooms" and "openings", from the places' own layout data.
 # Run again after a layout moves:  python godot/tools/gen_echo_rooms.py
-# Only the "rooms" block is rewritten; the rest of the file is left byte for byte.
+# Only those two blocks are rewritten; the rest of the file is left byte for byte.
 import json
 import re
 from pathlib import Path
@@ -93,21 +94,53 @@ def depot():
     return out
 
 
+def opening(oid, x, y, z, through_x):
+    return {"id": oid, "at": [round(float(x), 2), round(float(y), 2), round(float(z), 2)], "n": [1, 0] if through_x else [0, 1]}
+
+
+def cellar_openings():
+    # every lintel of the layout is the top of a doorway without a working door
+    out = []
+    for s in load("cellar/layout.json")["solids"]:
+        if "lintel" in s["id"]:
+            a, b = s["a"], s["b"]
+            out.append(opening(s["id"], (a[0] + b[0]) / 2, a[1] - 0.8, (a[2] + b[2]) / 2, b[0] - a[0] < b[2] - a[2]))
+    return out
+
+
+def depot_openings():
+    # the gates of the halls stand open (person-sized gaps get a working door, found in the game)
+    out = []
+    for path in ["depot6/buildings.json"] + sorted(str(p.relative_to(DATA)) for p in DATA.glob("depot6/halls/*/buildings.json")):
+        for i in load(path)["ITEMS"]:
+            for n, d in enumerate(i.get("doors", [])):
+                if len(d) > 4 and d[4] == "gate":
+                    out.append(opening("%s_%d" % (i["id"], n), (d[0] + d[2]) / 2, 1.4, (d[1] + d[3]) / 2, d[0] == d[2]))
+    return out
+
+
+def block(name, places):
+    lines = ['    "%s": {' % name]
+    for n, (place, items) in enumerate(places.items()):
+        lines.append('      "%s": [' % place)
+        lines.append(",\n".join("        " + json.dumps(b) for b in items))
+        lines.append("      ]" + ("," if n < len(places) - 1 else ""))
+    lines.append("    }")
+    return "\n".join(lines)
+
+
 def main():
     rooms = {"cellar": cellar(), "depot": depot()}
-    lines = ['    "rooms": {']
-    for n, (place, boxes) in enumerate(rooms.items()):
-        lines.append('      "%s": [' % place)
-        lines.append(",\n".join("        " + json.dumps(b) for b in boxes))
-        lines.append("      ]" + ("," if n < len(rooms) - 1 else ""))
-    lines.append("    }")
+    openings = {"cellar": cellar_openings(), "depot": depot_openings()}
     path = DATA / "acoustics.json"
     text = path.read_bytes().decode("utf-8")
     nl = "\r\n" if "\r\n" in text else "\n"
-    start = text.index('    "rooms": {')
-    end = text.index(nl + "    }" + nl + "  },", start) + len(nl + "    }")
-    path.write_bytes((text[:start] + nl.join("\n".join(lines).split("\n")) + text[end:]).encode("utf-8"))
-    print({k: len(v) for k, v in rooms.items()})
+    for name, places in [("rooms", rooms), ("openings", openings)]:
+        start = text.index('    "%s": {' % name)
+        end = text.index(nl + "    }", start) + len(nl + "    }")
+        text = text[:start] + block(name, places).replace("\n", nl) + text[end:]
+    path.write_bytes(text.encode("utf-8"))
+    print({k: len(v) for k, v in rooms.items()}, {k: len(v) for k, v in openings.items()})
 
 
 if __name__ == "__main__":
