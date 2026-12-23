@@ -113,6 +113,11 @@
     "range": 40
   },
   "LIGHT": {
+    "_moonPatch": "Moonlight through the roof and windows of the depot 6 halls (#582). moonPatch = how much of the moon's light (moon x 0.18) a spot gets that the moon fully reaches: with the usual 0.73 of the sky's disc through a window it is 0.21 of light against 0.08 in the dark hall and 0.30 right under a lamp (real life: moonlight on a man in a black shed is easy to catch, far weaker than a lamp). moonSmooth = seconds to go from dark to full moonlight and back, so the bars of the glass do not make the bar flicker. moonFeet = share of the light that counts when only your feet and shins (footHeights, metres above the floor) stand in it and the rest of you is dark: 0.5 = lit boots give you away about half as much as a lit body (the pale floor is what you see, so standing on it must do something).",
+    "moonPatch": 1.0,
+    "moonFeet": 0.5,
+    "footHeights": [0.15, 0.45],
+    "moonSmooth": 0.3,
     "base": 0.08,
     "beam": 0.95,
     "beamFar": 0.3,
