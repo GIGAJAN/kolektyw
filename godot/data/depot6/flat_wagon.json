@@ -1,0 +1,14 @@
+{
+	"_comment": "The flat wagon of depot 6 (scripts/depot6/depot6_flat_wagon.gd). Metres and degrees, in the wagon's own frame: z along it (-z = the hand brake end), side -1 / +1 = the sides at x < 0 / x > 0, heights above the rail head. bufferFace = where the buffer plates end. look = the numbers of shaders/rolling_wear.gdshader for this wagon. variants: load = empty / wheels / rails; gone = missing planks (0-46 from -z); loose = planks off their nails at one end [plank, side, m up, degrees aside]; flaps = the four drop sides of each side from -z, -x side first: 0 stands, about 180 hangs down, -1 is missing; ends = the flap of the -z and the +z end: 0 stands, 90 lies on the buffers, -1 missing; hoseLean = m the brake hoses hang aside. wrecks = the same wagon for the graveyard, model(i, true): bogies false = it lies on its frame; holes = rusted through flaps [flap 0-7, m from its middle, m wide]; end = the end beam that has lost its buffers and coupling (-1 / +1).",
+	"bogieAt": 4.3,
+	"bufferFace": 6.95,
+	"look": { "body_half": 6.45, "body_floor": 0.7, "body_eave": 1.75, "body_eave2": 1.75, "post_from": 0.001, "post_m": 1.61, "end_post": 9.0, "stake_w": 0.11, "no_welds": 1.0, "roof_sheet": 1.61, "age": 0.95, "sill_m": 0.5, "stretch": 0.6, "eave_soot": 0.1, "seam_rust": 0.6, "peel_share": 0.26 },
+	"variants": [
+		{ "seed": 31, "load": "empty", "gone": [9, 10, 31], "loose": [[17, 1, 0.09, 3.0], [32, -1, 0.05, -2.5]], "flaps": [0, 178, 0, 0, 0, 0, -1, 176], "ends": [0, 90], "hoseLean": 0.05 },
+		{ "seed": 47, "load": "wheels", "gone": [4, 27], "loose": [[42, -1, 0.05, 2.0]], "flaps": [177, 0, 0, 179, 178, 0, 176, -1], "ends": [0, 0], "hoseLean": -0.06 },
+		{ "seed": 59, "load": "rails", "gone": [2, 44], "loose": [[45, 1, 0.04, -2.0]], "flaps": [178, 177, 176, 179, 0, 178, -1, 0], "ends": [90, -1], "hoseLean": 0.04 }
+	],
+	"wrecks": [
+		{ "seed": 66, "load": "empty", "bogies": false, "gone": [3, 4, 5, 12, 13, 19, 24, 25, 26, 27, 35, 40, 41, 46], "loose": [[6, 1, 0.14, 6.0], [18, -1, 0.10, -5.0], [28, 1, 0.20, 4.0], [36, -1, 0.07, 5.0]], "flaps": [-1, 171, -1, 0, 0, -1, -1, 174], "ends": [-1, 90], "end": -1, "holes": [[3, 0.3, 0.7], [4, -0.5, 0.5], [7, 0.2, 0.6]], "hoseLean": 0.05, "look": { "age": 1.25, "sill_m": 0.9, "peel_share": 0.45 } }
+	]
+}
