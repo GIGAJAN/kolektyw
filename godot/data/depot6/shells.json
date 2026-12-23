@@ -258,8 +258,7 @@
     "sleeperL": 2.6, "sleeperT": 0.26, "sleeperY0": 0.04, "sleeperY1": 0.14, "sleeperStep": 0.65,
     "bedW": 3.0, "bedWNarrow": 2.4, "bedTop": 0.095, "flushRailY0": 0.095,
     "stop": {
-      "_comment": "Buffer stop at a track end E, d points away from the track: posts, a beam and two buffers; one collider 0.6 deep behind E.",
-      "post": 0.25, "postH": 1.3, "beamLen": 2.4, "beamDeep": 0.35, "beamY0": 0.85, "buf": 0.35, "bufOut": 0.45, "bufY": 1.06, "bufHalf": 0.17, "bufAcross": 0.875,
+      "_comment": "Buffer stop at a track end E, d points away from the track: one collider 0.6 deep behind E. What you see is the baked set 'stops' (#899, tools/depot_stops_shapes.py).",
       "colDeep": 0.6, "colAcross": 2.6, "colH": 1.4
     },
     "lever": { "side": 2.0, "box": 0.4, "boxH": 0.9, "leverT": 0.06, "leverH": 1.0, "lean": 0.3, "weight": 0.25 },

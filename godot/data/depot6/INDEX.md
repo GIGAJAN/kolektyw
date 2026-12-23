@@ -387,6 +387,9 @@ _comment@1 "Written by tool…" · meshes@1 L1
 ## props_cars.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
+## props_stops.json (5 lines)
+_comment@1 "Written by tool…" · meshes@1 L3
+
 ## rolling.json (34 lines)
 _comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L13
 
@@ -396,7 +399,7 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (329 lines)
+## shells.json (328 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
 wallColor@32 D16 · wallColorDefault@38 "brick" · roofColor@39 D3 · roofColorDefault@40 "tar" · roof@42 D6 · roofGroups@46 L1 · foundry@52 D17
 roofFlatT@77 0.3 · roofWalk@78 L1 · roofKerb@79 D5 · _roofWalkComment@84 "#607: flat roof…" · saw@85 D14 · gableRise@86 3 · noPilasters@88 L2
@@ -406,8 +409,8 @@ windowRows@155 D1 · patchColor@161 D2 · patchKinds@162 L2 · patchH@163 0.1 ·
 chimneyH@169 L2 · wiata@170 D5 · containerH@171 2.6 · dystrH@172 1.8 · trafo@173 D5 · skip@175 L6 · props@176 L8 · wallKinds@177 L4 · oldModels@178 D9
 zones@190 D8 · cells@201 D5 · cellFloor@205 D5 · _hallFloorComment@206 "Hall floors by …" · hallFloor@207 D3 · _cellsComment@212 "hale = one cell…"
 openWalls@213 L3 · _openWallsComment@218 "Shared walls re…" · columns@219 D6 · openRange@220 12 · cellCheckSeconds@221 0.3 · floorH@222 0.1
-_floorHComment@223 "The JS floor wa…" · streaming@225 D9 · ground@237 D5 · fence@245 D23 · tracks@253 D22 · table@269 D12 · levels@280 D10
-bounds@290 D3 · nav@291 D12 · graveyardGrowth@297 D9 · oldParts@315 D4
+_floorHComment@223 "The JS floor wa…" · streaming@225 D9 · ground@237 D5 · fence@245 D23 · tracks@253 D22 · table@268 D12 · levels@279 D10
+bounds@289 D3 · nav@290 D12 · graveyardGrowth@296 D9 · oldParts@314 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8
