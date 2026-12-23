@@ -119,9 +119,11 @@ func _gs() -> Node:
 
 func agree_feldsher() -> void:
 	var paid := int(_gs().state["money"])
-	view.answer(PhoneCalls.feldsher_visit(_gs(), _health()), 0)
-	if int(_gs().state["money"]) < paid:
-		_dim()
+	view.answer("...", 0)   # the offer is gone at once; her words come when the money is taken (a guest waits for the host)
+	PhoneCalls.feldsher_visit(_gs(), _health(), func(line: String) -> void:
+		view.answer(line, 0)
+		if int(_gs().state["money"]) < paid:
+			_dim())
 
 # A short blackout while she does her work (the clock does not move).
 func _dim() -> void:
