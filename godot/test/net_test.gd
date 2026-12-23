@@ -29,6 +29,8 @@ func _make(label: String) -> Node:
 	side.add_child(n)
 	n.get_node("NetView").send_local = false   # only the test sends poses (a real player may exist in this process)
 	var gs: Node = GameStateScript.new()   # every side has its own save, as on separate computers
+	if label != "HostSide":   # a guest writes his own things to his own file (#1038)
+		gs.save_path = "user://save_%s.json" % label
 	gs.state["money"] = {"HostSide": 1000, "Guest1": 11, "Guest2": 22, "Guest3": 33}[label]
 	gs.state["place"] = label   # a marker: the place stays each player's own
 	n.state_sync.bind(gs)
@@ -184,9 +186,9 @@ func _hardening_part(host: Node, g2: Node, g3: Node, hgs: Node, g2gs: Node, g3gs
 	g3gs.state["bag"] = ["pipe"]
 	g3.state_sync.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	_check(not g3gs.net_guest and int(g3gs.state["money"]) == 33, "the closing guest did not get his own cellar back")
-	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://save.json")) if FileAccess.file_exists("user://save.json") else null
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(g3gs.save_path)) if FileAccess.file_exists(g3gs.save_path) else null
 	_check(saved is Dictionary and int(saved["money"]) == 33 and saved["bag"] == ["pipe"], "the closing guest's own save was not written with his bag")
-	DirAccess.remove_absolute("user://save.json")
+	DirAccess.remove_absolute(g3gs.save_path)
 
 	# 5b: the host closes the room with a guest's work still waiting for the timer: written at once
 	host.state_sync.autosave = true
