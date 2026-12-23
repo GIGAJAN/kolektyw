@@ -39,6 +39,7 @@ func _climb_at(x: float, z: float, yaw: float, what: String) -> void:
 	await hold([KEY_W], 0.9)
 	await press(KEY_SPACE)
 	await wait(1.4)
+	print("COURSE climbed to y %.2f" % player.global_position.y)
 	await hold([KEY_W], 0.6)
 	await wait(0.6)
 
@@ -75,6 +76,7 @@ func run(_id: String) -> bool:
 	await hold([KEY_W], 0.7)
 	await press(KEY_SPACE)
 	await wait(1.6)
+	print("COURSE stack top y %.2f" % player.global_position.y)
 	await turn(0, -18, 0.3)
 	await hold([KEY_W], 0.7)
 	await wait(1.0)
@@ -93,11 +95,18 @@ func run(_id: String) -> bool:
 	await hold([KEY_W], 1.0)
 	key(KEY_ALT, false)
 	await wait(0.5)
-	await _at(-2.0 + 3.0, -2.0, 90, 0)
-	_say("Przy ścianie ręce się cofają")
-	await hold([KEY_W], 1.6)
-	await turn(115, 0, 0.6)
-	await turn(65, 0, 0.8)
-	await wait(0.8)
+	await _at(spawn.x, spawn.z, yaw, -3)
+	var eye := player.global_position + Vector3.UP * 1.4
+	for deg in range(0, 360, 20):   # the first wall round the yard that faces us squarely
+		var way := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(deg))
+		var hit := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye, eye + way * 6.0, 1, [player.get_rid()]))
+		if not hit.is_empty() and eye.distance_to(hit["position"]) > 2.5 and (hit["normal"] as Vector3).dot(-way) > 0.9:
+			_say("Przy ścianie ręce się cofają")
+			await turn(deg, 0, 0.5)
+			await hold([KEY_W], 2.0)
+			await turn(deg + 25.0, 0, 0.6)
+			await turn(deg - 25.0, 0, 0.9)
+			await wait(0.6)
+			break
 	cut_end()
 	return true
