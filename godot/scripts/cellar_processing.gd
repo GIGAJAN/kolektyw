@@ -193,3 +193,72 @@ static func stash_weight(gs: Node) -> float:
 	for e in gs.state["inventory"]:
 		kg += float(_items()[String(e["item"])]["weightKg"]) * int(e["count"])
 	return kg
+
+# ---- electronics dismantling (port of src/minigames/dismantling.js logic + electronicsBench.js) ----
+
+const PRECIOUS := ["gold", "palladium", "silver"]
+
+# The bench takes every electronics item that gives metals (a catalytic converter has no yields: not for this bench).
+static func is_dismantlable(item_id: String) -> bool:
+	var it: Dictionary = _items().get(item_id, {})
+	return String(it.get("kind", "")) == "electronics" and it.has("yields")
+
+# What a perfect dismantle gives, as metal id -> kg (copper comes out "burnt").
+static func perfect_yields(item_id: String) -> Dictionary:
+	var y: Dictionary = _items()[item_id]["yields"]
+	var out := {}
+	for m in (y["grams"] as Dictionary).keys():
+		if float(y["grams"][m]) > 0.0:
+			out[m] = float(y["grams"][m]) / 1000.0
+	for m in (y["kg"] as Dictionary).keys():
+		if float(y["kg"][m]) > 0.0:
+			out["copper_burnt" if m == "copper" else String(m)] = float(y["kg"][m])
+	return out
+
+static func metals_value(metals: Dictionary) -> float:
+	var prices: Dictionary = GameData.load_data("metals")["METALS"]
+	var sum := 0.0
+	for m in metals.keys():
+		sum += float(metals[m]) * float(prices[m]["pricePerKg"])
+	return sum
+
+# The bench level's effects {yieldMult, minigame: {zoneMult, heatMult}}. No generator fuel yet (no power module), as strip.
+static func electronics_tool(gs: Node) -> Dictionary:
+	var levels: Array = GameData.load_data("upgrades")["UPGRADES"]["electronicsBench"]["levels"]
+	var lvl := clampi(int(gs.state["upgrades"]["electronicsBench"]), 1, levels.size() - 1)
+	return levels[lvl]["effects"]
+
+# What can go on the bench: [{item, count}] from the wardrobe and the bag together, the most valuable first.
+static func dismantle_options(gs: Node) -> Array:
+	var count := {}
+	for e in gs.state["inventory"]:
+		if is_dismantlable(String(e["item"])):
+			count[String(e["item"])] = int(count.get(String(e["item"]), 0)) + int(e["count"])
+	for id in gs.state["bag"]:
+		if is_dismantlable(String(id)):
+			count[String(id)] = int(count.get(String(id), 0)) + 1
+	var out: Array = []
+	for id in count.keys():
+		out.append({"item": id, "count": count[id]})
+	out.sort_custom(func(a, b): return metals_value(perfect_yields(a["item"])) > metals_value(perfect_yields(b["item"])))
+	return out
+
+# One piece is used up (wardrobe first, then the bag) and its metals go to the shared stock. False = it is gone already.
+static func dismantle(gs: Node, item_id: String, yields: Dictionary) -> bool:
+	if not gs.remove_item(item_id, 1):
+		var at: int = (gs.state["bag"] as Array).find(item_id)
+		if at < 0:
+			return false
+		gs.bag_remove_at(at)
+	for m in yields.keys():
+		gs.add_metal(m, float(yields[m]))
+	return true
+
+# "1.2 g Złoto, 0.40 kg Aluminium"
+static func yields_text(yields: Dictionary) -> String:
+	var names: Dictionary = GameData.load_data("metals")["METALS"]
+	var parts: Array = []
+	for m in yields.keys():
+		var amount := "%.1f g" % (float(yields[m]) * 1000.0) if PRECIOUS.has(m) else "%.2f kg" % float(yields[m])
+		parts.append("%s %s" % [amount, String(names[m]["name"])])
+	return ", ".join(parts)
