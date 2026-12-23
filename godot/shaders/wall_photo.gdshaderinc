@@ -252,7 +252,7 @@ void fragment() {
 	} else if (pale * 2.0 + g > 0.5) {
 		i = 5 + int(clamp(floor(pale * 2.0 + g + 0.5), 1.0, 2.0));
 	}
-	float deep = i < 4 ? float(i) / 3.0 : 0.0;                           // in steps like the pictures, so the edges stay hard
+	float deep = i > 0 && i < 6 ? 0.4 + 0.2 * float(i < 4 ? i : 1) : 0.0;                     // in steps like the pictures, so the edges stay hard; damp takes a film too, or it would glow between the soot
 	if (coal_m > 0.0 && !flat_face && up < coal_m * (0.4 + s1 * 0.8 + run * 0.4 + g * 0.3)) {
 		i = 3;
 		deep = 1.2;
