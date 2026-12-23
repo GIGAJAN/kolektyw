@@ -4,6 +4,7 @@
 # brightness = mean of the grey picture, 0..255 (#949).
 # "above" is always bright: the layout seen from straight above, no player ever sees it.
 # hour=3,6,13 = the game clock at those hours, one after the other (#979; file name ends in _h03, _h06...); without it 23:00, as these pictures always were.
+# burn = the stove in its shed at work (#832).
 # stage=0,3,6 = those stages of the space elevator, one after the other (file name ends in _s3).
 extends SceneTree
 
@@ -54,6 +55,18 @@ const VIEWS := {
 	"elevator_station": [Vector3(4.55, 1.7, 1.45), -62.0, -13.0, true],
 	"elevator_foot": [Vector3(4.6, 1.7, 5.9), -40.0, 6.0, true],
 	"elevator_up": [Vector3(7.2, 1.7, 3.2), -33.0, 62.0, true],
+	"shed_stove": [Vector3(2.0, 1.7, 15.2), 113.0, -3.0, true],  # the two working sheds (#832); burn = the stove at work
+	"shed_stove_gate": [Vector3(1.1, 1.7, 20.6), 36.0, 2.0, true],
+	"shed_stove_near": [Vector3(-1.1, 1.7, 19.4), 24.0, 0.0, true],
+	"shed_stove_inside": [Vector3(0.15, 1.7, 17.45), 72.0, -14.0, true],
+	"shed_stove_corner": [Vector3(-0.9, 1.7, 17.1), 330.0, -28.0, true],
+	"shed_stove_glow": [Vector3(-3.0, 1.7, 21.0), -30.0, 5.0, false],
+	"shed_stove_dark": [Vector3(2.9, 1.7, 18.6), 62.0, 5.0, false],
+	"shed_bench": [Vector3(20.4, 1.7, 8.1), 4.0, -3.0, true],
+	"shed_bench_side": [Vector3(16.2, 1.7, 6.6), -56.0, -2.0, true],
+	"shed_bench_east": [Vector3(25.0, 1.7, 5.4), 72.0, -2.0, true],
+	"shed_bench_inside": [Vector3(20.55, 1.7, 4.9), 9.0, -14.0, true],
+	"shed_all": [Vector3(20.2, 1.8, 20.4), 40.0, 4.0, false],
 	"edge_close": [Vector3(29.0, 1.7, 5.0), -88.0, 6.0, false],  # the wood from the fence, by daylight (#979)
 	"west_sky": [Vector3(3.0, 1.7, 9.0), 80.0, 8.0, false],
 	"above": [Vector3(0, 80, 0), 0.0, -90.0, false],
@@ -67,6 +80,7 @@ func _run() -> void:
 	var out := ""
 	var only: PackedStringArray = []
 	var bright := false
+	var burn := false
 	var stages: Array = [-1]
 	var hours: Array = [23.0]
 	var by_hour := false
@@ -81,6 +95,7 @@ func _run() -> void:
 			hours = Array(a.substr(5).split(",")).map(func(t: String) -> float: return float(t))
 			by_hour = true
 		bright = bright or a == "bright"
+		burn = burn or a == "burn"
 	root.get_node("WorldClock").set_process(false)
 	root.get_node("Places").set("autostart", false)
 	root.get_node("Menu").queue_free()
@@ -96,6 +111,13 @@ func _run() -> void:
 			(n as CanvasLayer).visible = false
 	if bright:
 		_light(place)
+	if burn:  # the stove in its shed held at half its work, and as much smoke as it makes by then (#832)
+		place.get_node("Stove").get("fire").call("hold", 0.5, false)
+		var smoke := place.get_node("Sheds").get("smoke") as CPUParticles3D
+		smoke.preprocess = 4.5
+		place.get_node("Sheds").set("_smoke_left", 1000.0)
+		for i in 20:
+			await process_frame
 	paused = true  # the player's hands would drag the torch behind when the camera jumps
 	var head := player.get_node("Head") as Node3D
 	var torch := player.get_node("Head/Camera3D/Flashlight") as Node3D
@@ -125,7 +147,7 @@ func _run() -> void:
 				for i in 12:
 					await process_frame
 				var img := root.get_texture().get_image()
-				img.save_png("%s/%s%s%s%s.png" % [out, v, "_s%d" % st if st >= 0 else "", "_h%02d" % int(h) if by_hour else "", "_brightened" if bright or v == "above" else ""])
+				img.save_png("%s/%s%s%s%s%s.png" % [out, v, "_s%d" % st if st >= 0 else "", "_h%02d" % int(h) if by_hour else "", "_burn" if burn else "", "_brightened" if bright or v == "above" else ""])
 				img.convert(Image.FORMAT_L8)
 				var sum := 0.0
 				for b in img.get_data():

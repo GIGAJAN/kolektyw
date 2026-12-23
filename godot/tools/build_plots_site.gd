@@ -13,16 +13,18 @@ var _root: Node3D
 var _sets := {}    # set -> {"piece/layer": [positions, normals, uvs, indices]}
 var _parts := {}   # "material|quarter" -> [positions, normals, uvs, colours, indices]
 var _tris := 0
+var _sheds := []
 
 func _initialize() -> void:
 	_cfg = _json("site")
 	_root = Node3D.new()
 	_root.name = "Look"
 	for t: Dictionary in _cfg["things"]:
-		if String(t["set"]) != "":
+		if String(t["set"]) != "" and (t.has("body") or not _in_a_shed(t["at"][0], t["at"][1])):
 			_thing(t)
 	for p: Dictionary in _json("site_layout")["pieces"]:
-		_piece(p)
+		if not _in_a_shed(p["at"][0], p["at"][2]):
+			_piece(p)
 	for key: String in _parts:
 		_mesh(key)
 	_ground()
@@ -38,6 +40,17 @@ func _initialize() -> void:
 
 func _json(title: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(DIR + title + ".json"))
+
+# The two working sheds (#832) stand on what was a plot: no grass, bean poles or plot boards through their floors.
+func _in_a_shed(x: float, z: float) -> bool:
+	if _sheds.is_empty():
+		var all := _json("sheds")
+		_sheds = [all["stove"], all["bench"]]
+	for s: Dictionary in _sheds:
+		var p := Vector2(x - float(s["at"][0]), z - float(s["at"][1])).rotated(deg_to_rad(float(s["ry"])))
+		if absf(p.x) < float(s["clear"]["half"][0]) and absf(p.y) < float(s["clear"]["half"][1]):
+			return true
+	return false
 
 func _load_set(title: String) -> Dictionary:
 	if _sets.has(title):
