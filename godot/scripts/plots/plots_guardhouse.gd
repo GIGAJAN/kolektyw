@@ -1,5 +1,5 @@
 # The watchman's hut by the gate of the allotments (#833): puts its baked look on the site and adds what works in it: colliders, the
-# bulb, the telephone, the wall map and the chalk board; and the radio under the lean-to. All three are the cellar's own stations (phone_station.gd,
+# bulb, the telephone, and the wall map; and the radio under the lean-to. All three are the cellar's own stations (phone_station.gd,
 # location_map.gd, radio_station.gd): the same numbers, the same news, the same trips. The cellar keeps its own.
 # Numbers: data/plots/guardhouse.json. Called by plots_site.gd.
 extends Node3D
@@ -11,7 +11,6 @@ const Shelter := preload("res://scripts/plots/plots_shelter.gd")
 const PhoneStation := preload("res://scripts/phone_station.gd")
 const LocationMap := preload("res://scripts/location_map.gd")
 const RadioStation := preload("res://scripts/radio_station.gd")
-const ChalkBoard := preload("res://scripts/chalk_board.gd")
 const LOOK := preload("res://places/plots/guardhouse_look.scn")
 const SHADOWS := preload("res://scripts/plots/plots_layers.gd").GUARDHOUSE  # own render layer: only it throws its lamp's shadow (#1001)
 
@@ -95,12 +94,6 @@ func _stations(site: Node3D) -> void:
 	_map.set("max_distance", 0.0)
 	site.add_child(_map)
 	_near_only(_map, float(_cfg["seen_m"]["map"]))
-	var b: Dictionary = _cfg["chalk"]  # where a room's vote for a raid is chalked (#953), beside the map it starts from
-	var board: Node3D = ChalkBoard.new()
-	board.name = "ChalkBoard"
-	board.transform = transform * Transform3D(Basis(Vector3.UP, deg_to_rad(float(b["ry"]))), _v(b["at"]))
-	site.add_child(board)
-	_near_only(board, float(b["seen_m"]))
 	var r: Dictionary = _cfg["radio"]
 	var radio: Node3D = RadioStation.new()
 	radio.name = "Radio"
