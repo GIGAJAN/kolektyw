@@ -144,7 +144,7 @@ def water(S, k, h, X):
         S.box((x, y - 0.20, 0.012), (0.050, 0.34, 0.022), "heat_steel", skip="-z", dens=1.2, rot=(0, 0, S.rng.normal(0, 1)))
         S.box((x, y - r - 0.010, 0.14), (0.040, 0.020, 0.28), "heat_steel", skip="-z", dens=1.2, solid=False)
     # --- the meter: a cast body between two unions, its dial tipped towards who reads it
-    brass = ["BRICK_SOOT", "WOOL_DARK", "GUARD_BRASS", "GUARD_BRASS"]
+    brass = ["SOOT", "BRICK_SOOT", "WOOL_DARK", "GUARD_LENS_OFF", "WOOL_DARK"]
     for s in (-1, 1):
         ring_at(S, (m + s * 0.125, y, z), (1, 0, 0), r + 0.020, 0.050, n=6, tones=brass, lost=0.10, dens=2.0)
     S.tube([(m - 0.105, y, z), (m - 0.055, y, z), (m + 0.055, y, z), (m + 0.105, y, z)], [0.045, 0.074, 0.074, 0.045], 8, "heat_steel", caps=False, tones=brass, lost=0.10, dens=2.0)
