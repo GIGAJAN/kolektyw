@@ -1,11 +1,13 @@
 # The inside of the buildings listed in data/wall_photo.json "insides" (#811, first the material store) wears photo surfaces: on the faces
 # that look into a room no old brick, plaster, lamperia or walkway steel is left, and the new look covers the walls the plan says are there.
+# The brick rooms round the halls ("brickRooms": paint shop, forge, staff room, annex) the same, for their brick only.
 #   godot --headless --path godot -s res://test/depot6_room_skin_test.gd      prints "DEPOT6_ROOM_SKIN OK"
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const OLD := ["js_silicate", "js_brick_red", "js_brick_dark", "js_plaster", "js_plaster_wall", "js_concrete_wall", "grating_deck", "grating_deck_light", "grating_deck_heavy"]
 const OLD_COLOURS := ["LAMPERIA_GREEN", "LAMPERIA_LINE"]  # flat palette colours of the old paint
+const BRICK_ROOMS := ["lakiernia", "kuznia", "socjal", "przybudowka"]
 const SHARE := 0.95  # of the wall and floor area the plan promises
 
 var _fails := 0
@@ -31,6 +33,8 @@ func _run() -> void:
 	_check(insides.has("magMat"), "the material store is not on the list")
 	for id: String in insides if not insides.is_empty() else {"magMat": {}}:
 		_building(map, id)
+	for id: String in BRICK_ROOMS:
+		_brick_room(map, id)
 	map.queue_free()
 	await process_frame
 	print("DEPOT6_ROOM_SKIN OK" if _fails == 0 else "DEPOT6_ROOM_SKIN FAIL: %d" % _fails)
@@ -114,6 +118,61 @@ func _building(map: Node, id: String) -> void:
 		var c := Vector3((float(e["rect"]["x0"]) + float(e["rect"]["x1"])) * 0.5, 1.0, (float(e["rect"]["z0"]) + float(e["rect"]["z1"])) * 0.5)
 		if rooms.any(func(r: AABB) -> bool: return r.has_point(c)):
 			_check(e.get("look", "") == "photo" and got["steel"] > 0.0, "%s: walkway or stair %s has no photo steel" % [id, e["id"]])
+
+# A room of bare photo brick: its walls as the plan gives them, less doors and glazed windows.
+func _brick_room(map: Node, id: String) -> void:
+	var shells := GameData.load_data("depot6/shells")
+	var parts := Depot6Walls.rects_of(GameData.load_data("depot6/buildings")["ITEMS"].filter(func(b: Dictionary) -> bool: return b["id"] == id)[0], shells)
+	var rooms: Array[AABB] = []
+	for p: Dictionary in parts:
+		rooms.append(AABB(Vector3(p["x0"], 0.0, p["z0"]), Vector3(p["x1"] - p["x0"], p["h"], p["z1"] - p["z0"])))
+	var want := 0.0
+	for r in rooms:
+		want += 2.0 * (r.size.x + r.size.z) * r.size.y
+		for o in rooms:  # parts of one building are open to each other
+			if o != r and (absf(o.end.x - r.position.x) < 0.01 or absf(r.end.x - o.position.x) < 0.01):
+				want -= (minf(o.end.z, r.end.z) - maxf(o.position.z, r.position.z)) * r.size.y
+		for d: Dictionary in map.get("info")["doors"]:
+			var at := Vector3(d["x"], 1.0, d["z"])
+			if r.grow(0.05).has_point(at) and not r.grow(-0.05).has_point(at):
+				want -= (float(d["b"]) - float(d["a"])) * float(d["top"])
+	for w: Dictionary in WallPhoto.walls:
+		if w["id"] == id and not w["between"]:
+			for g: Vector4 in w["gaps"]:
+				if g.z > 0.3:
+					want -= (g.y - g.x) * (g.w - g.z)
+	var got := 0.0
+	var old := 0.0
+	var mine: Material = WallPhoto._materials.get(WallPhoto.PREFIX + "inside_" + id)
+	_check(mine != null, "%s: no photo brick was laid" % id)
+	for m: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not rooms.any(func(r: AABB) -> bool: return r.intersects(m.global_transform * m.get_aabb())):
+			continue
+		for s in m.mesh.get_surface_count():
+			var mat := m.get_active_material(s)
+			var is_old := mat != null and mat.resource_path.get_file().get_basename() in ["js_brick_red", "js_brick_dark", "js_silicate", "js_plaster_wall"]
+			if not is_old and (mine == null or mat != mine):
+				continue
+			var a := m.mesh.surface_get_arrays(s)
+			if a[Mesh.ARRAY_INDEX] != null:
+				continue
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			for i in range(0, v.size(), 3):
+				if absf(n[i].y) > 0.5:
+					continue
+				var p := [m.global_position + v[i], m.global_position + v[i + 1], m.global_position + v[i + 2]]
+				for r in rooms:
+					var c: Vector3 = (p[0] + p[1] + p[2]) / 3.0
+					if n[i].dot(r.get_center() - c) < 0.5:  # backs and edges, inside the walls
+						continue
+					if is_old:
+						old += _seen(p, n[i], r)
+					else:
+						got += _seen(p, n[i], r)
+	print("%s: brick %.1f of %.1f m2, old %.2f m2" % [id, got, want, old])
+	_check(old < 0.1, "%s: %.1f m2 of old brick look into it" % [id, old])
+	_check(got > want * SHARE and got < want * 1.05, "%s: %.1f m2 of photo brick, want %.1f" % [id, got, want])
 
 # Brick right behind the plaster of the end room: nobody sees it, so it must not count twice.
 func _covered(p: Array, n: Vector3, name: String) -> bool:
