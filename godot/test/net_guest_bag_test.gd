@@ -120,6 +120,7 @@ func _run() -> void:
 	await _at_home()
 	await _in_a_raid()
 	await _lost_line()
+	await _same_either_way()
 
 	if _fails.is_empty():
 		print("NET GUEST BAG OK")
@@ -196,23 +197,77 @@ func _in_a_raid() -> void:
 	host.raid.finish("clean", 10.0)
 	_check(host.raid.raid_place == "", "the host's raid did not end")
 
-# The line drops but his game lives: what he holds is written there and then. And coming back while still out there.
+# The line drops but his game lives: the haul of the unfinished raid is gone and he is home. And joining while out.
 func _lost_line() -> void:
-	host.raid.propose("depot")
-	await _until(func(): return g.raid.vote_open)
-	g.raid.answer(true)
-	await _until(func(): return g.raid.raid_place == "depot")
+	await _go_raiding()
 	gs.bag_add("extension_cord")
 	_file_is("on the raid, line fine", [])
+	_homes = 0
 	host.leave()
 	_check(await _until(func(): return not gs.net_guest), "the guest did not notice the host is gone")
-	_file_is("line lost", ["extension_cord"])
+	await _quiet(100)
+	_file_is("line lost on a raid", [])
+	_check(gs.state["bag"] == [] and _homes == 1, "he walked away with the haul: bag %s, taken home %d times" % [str(gs.state["bag"]), _homes])
+	_check(g.state_sync.last_message == "Połączenie zerwane w trakcie wypadu: łup z tej wyprawy przepadł.", "the line: '%s'" % g.state_sync.last_message)
 	_check(int(gs.state["money"]) == 11, "his own cellar did not come back")
+	# At home a lost line changes nothing.
+	g.get_parent().free()
+	_check(host.host("Janek", port) == OK, "host() again failed")
+	await _start_guest()
+	gs.stash_to_bag("medal")
+	await _until(func(): return gs.state["bag"].size() == 1)
+	_homes = 0
+	host.leave()
+	await _until(func(): return not gs.net_guest)
+	await _quiet(100)
+	_file_is("line lost at home", ["medal"])
+	_check(gs.state["bag"] == ["medal"] and _homes == 0, "at home: bag %s, homes %d" % [str(gs.state["bag"]), _homes])
 	g.get_parent().free()
 	_check(host.host("Janek", port) == OK, "host() again failed")
 	_homes = 0
-	await _start_guest(true)   # he joins while his game still has him out on the raid
+	await _start_guest(true)   # he joins while his game still has him out on a raid of his own
 	await _quiet()
-	_check(_homes == 1, "coming back from a raid he is not taken home (%d)" % _homes)
+	_check(_homes == 1, "coming from a raid he is not taken home (%d)" % _homes)
 	g.leave()
-	_file_is("left the room", ["extension_cord"])
+	_file_is("left the room", ["medal"])
+	g.get_parent().free()
+
+func _go_raiding() -> void:
+	host.raid.propose("depot")
+	await _until(func(): return g.raid.vote_open)
+	g.raid.answer(true)
+	_check(await _until(func(): return g.raid.raid_place == "depot" and host.raid.raid_place == "depot"), "the raid did not start")
+
+# Same raid, three ends: the game dies, the line dies, the raid ends well.
+func _same_either_way() -> void:
+	var bags: Array = []
+	for how: String in ["crash", "line", "clean"]:
+		await _start_guest()
+		gs.state["bag"] = ["medal"]
+		gs.bag_changed.emit()
+		await _go_raiding()
+		gs.bag_add("extension_cord")   # the haul
+		if how == "crash":
+			await _crash()
+			bags.append(_file()["bag"])
+			host.raid.finish("clean", 10.0)
+		elif how == "line":
+			host.leave()
+			await _until(func(): return not gs.net_guest)
+			await _quiet(100)
+			bags.append(_file()["bag"])
+			_check(gs.state["bag"] == _file()["bag"], "line: live bag %s, file %s" % [str(gs.state["bag"]), str(_file()["bag"])])
+			g.get_parent().free()
+			_check(host.host("Janek", port) == OK, "host() again failed")
+		else:
+			# Out through the gate while the host is still inside: the haul is his, also if the line dies while he waits.
+			_check(g.raid.finish("clean", 10.0), "he did not have to wait")
+			await _quiet(300)
+			_file_is("out, waiting for the others", ["medal", "extension_cord"])
+			host.leave()
+			await _until(func(): return not gs.net_guest)
+			await _quiet(100)
+			_file_is("line lost while waiting", ["medal", "extension_cord"])
+			_check(gs.state["bag"] == ["medal", "extension_cord"], "a clean end lost the haul: %s" % str(gs.state["bag"]))
+			g.get_parent().free()
+	_check(bags.size() == 2 and bags[0] == ["medal"] and bags[1] == ["medal"], "crash and lost line differ: %s" % str(bags))

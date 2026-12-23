@@ -183,6 +183,8 @@ func join(address: String, player_name: String = "") -> Error:
 ## Leaves the room (or stops hosting) and forgets everyone. Safe to call when offline.
 func leave(reason := "") -> void:
 	var was_online := online
+	if online and state_sync != null:
+		state_sync.note_leaving()   # before the raid is torn down below (#1038)
 	var gone: Array = []
 	for id in players:
 		if id != _my_id:

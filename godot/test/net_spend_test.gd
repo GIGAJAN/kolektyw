@@ -382,6 +382,34 @@ func _case_paid_first() -> void:
 		_check(panel.note == "Brakuje pieniędzy.", "%s: the caption still says '%s'" % [name_of_case, panel.note])
 		panel.free()
 
+	# A smaller vehicle pushes pieces out of the bag: only once it is paid for. Refused = bag, money, shelf as before.
+	for refused: bool in [true, false]:
+		var name_of_case := "smaller vehicle refused" if refused else "smaller vehicle bought"
+		var cost := int(Vehicles.vehicles()["lada"]["price"])
+		await _fresh(name_of_case, func():
+			hgs.state["money"] = cost
+			hgs.state["ownedVehicles"] = ["bicycle", "uaz"]
+			hgs.state["vehicle"] = "uaz")
+		gs2.state["bag"] = ["traction_motor", "traction_motor"]   # 52 kg: the UAZ takes it, the Lada does not
+		var before := _cellar(gs2)
+		var panel: Node = GaragePanel.new()
+		panel._gs = gs2
+		_hold(g2)
+		if refused:
+			hgs.state["money"] = 0
+			host.state_sync.flush()
+		panel.buy("lada")
+		_check(gs2.state["bag"].size() == 2, "%s: the bag shrank before the host answered" % name_of_case)
+		_release()
+		await _settle(name_of_case)
+		_say(name_of_case, "bag %d, shelf %d, money %d, %s, caption '%s'" % [gs2.state["bag"].size(), hgs.count_item("traction_motor"), _money(), hgs.state["vehicle"], panel.note])
+		if refused:
+			_check(gs2.state["bag"] == ["traction_motor", "traction_motor"] and hgs.count_item("traction_motor") == 0 and _money() == 0 and hgs.state["vehicle"] == "uaz", "%s: something moved (was %s)" % [name_of_case, before])
+		else:
+			_check(gs2.state["bag"].size() == 1 and hgs.count_item("traction_motor") == 1 and _money() == 0 and hgs.state["vehicle"] == "lada" and String(panel.note).begins_with("Nie zmieści się"), "%s: bag %d shelf %d note '%s'" % [name_of_case, gs2.state["bag"].size(), hgs.count_item("traction_motor"), panel.note])
+		gs2.state["bag"] = []
+		panel.free()
+
 func _run() -> void:
 	await process_frame
 	host = _make("HostSide")

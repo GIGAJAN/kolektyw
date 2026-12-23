@@ -557,12 +557,18 @@ func _on_left() -> void:
 	if gs != null and not gs.net_guest and _save_in >= 0.0:
 		gs.save_game()   # host: a guest's work is still waiting for the 3 s timer, the room is closing now
 	var was_guest := gs != null and not _own.is_empty()
+	var mid_raid := was_guest and (_left_mid_raid or haul_open())
+	_left_mid_raid = false
 	if was_guest:
 		var back: Dictionary = _own
 		back["place"] = gs.state.get("place", back.get("place", PlacesScript.home_id))
 		back["bag"] = gs.state.get("bag", [])
 		back["confiscated"] = gs.state.get("confiscated", {})
 		back["health"] = gs.state.get("health", {})
+		if mid_raid:   # the haul of an unfinished raid is gone: what my file holds is what I have (#1038)
+			back["bag"] = (_kept["bag"] as Array).duplicate()
+			back["confiscated"] = (_kept["confiscated"] as Dictionary).duplicate(true)
+			back["place"] = PlacesScript.home_id
 		gs.state = back
 	_own = {}
 	_kept = {}
@@ -573,6 +579,8 @@ func _on_left() -> void:
 	_drop_sent()
 	if was_guest:
 		gs.save_game()   # left, or the connection dropped: what he carries is written at once (#1038)
+	if mid_raid:
+		_raid_lost()
 	changed.emit()
 
 # The host's world clock: a guest's own clock only runs between these messages.
@@ -594,6 +602,7 @@ func _notification(what: int) -> void:
 var away_fn: Callable         # () -> bool: am I out on a raid (tests set it, one process has one Places)
 var _kept := {}               # guest: bag, confiscated and wounds as last written
 var _after: Array = []        # guest: beside _sent, who waits to hear whether that message was accepted
+var _left_mid_raid := false   # guest: the line went while my raid was still on
 
 func is_away() -> bool:
 	if away_fn.is_valid():
@@ -603,11 +612,31 @@ func is_away() -> bool:
 	var places := get_node_or_null("/root/Places")
 	return places != null and _net.raid != null and _net.raid.is_raid_place(String(places.current))
 
+# My joint raid is still on: what I picked up is not mine yet (it is once I am out, also while I wait for the others).
+func haul_open() -> bool:
+	var raid: Node = _net.raid
+	return raid != null and raid.raid_place != "" and not raid.waiting and String(raid.raid_states.get(_net.my_id(), "")) == "inside"
+
+## Net.leave() calls this first, before the raid and the room forget who I was.
+func note_leaving() -> void:
+	_left_mid_raid = haul_open()
+
+# Cable pulled (or the host gone) mid-raid: no walking out with the loot, so the raid ends here, at home.
+func _raid_lost() -> void:
+	get_tree().call_group("scrap_cart", "set", "finished", true)   # the cart's load is haul too: not into my save
+	gs.bag_changed.emit()
+	last_message = _net.text("raidLineLost")
+	var places := get_node_or_null("/root/Places")
+	if places != null and places.has_method("show_note") and DisplayServer.get_name() != "headless":
+		places.show_note(last_message, 6.0)
+	_net.raid.home_fn.call_deferred()   # deferred: not at all if the game is just closing
+
 ## Writes the guest's own save if what is his has changed. At home all of it; on a raid only what left the bag.
 func keep_own() -> void:
 	if gs == null or _own.is_empty() or not gs.net_guest:
 		return
-	var now := Keep.away(_kept, gs.state) if is_away() else Keep.of(gs.state)
+	var out: bool = is_away() and not (_net.raid != null and _net.raid.waiting)   # out and waiting: the haul is in
+	var now := Keep.away(_kept, gs.state) if out else Keep.of(gs.state)
 	if now == _kept:
 		return
 	_kept = now

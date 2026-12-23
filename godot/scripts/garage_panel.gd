@@ -30,7 +30,7 @@ func _picked(id: String) -> void:
 		select(id)
 
 func buy(id: String) -> bool:
-	var r := Logic.buy(_gs, id)
+	var r := Logic.buy(_gs, id, _on_left_behind)
 	note = String(r["message"])
 	note_good = bool(r["ok"])
 	if note_good and is_open:
@@ -41,6 +41,11 @@ func buy(id: String) -> bool:
 	if note_good:
 		_gs.after_agreed(_on_agreed)
 	return note_good
+
+# A guest hears a moment later what did not fit on the new one.
+func _on_left_behind(text: String) -> void:
+	note = text
+	refill()
 
 # A guest's purchase the host turned down: the caption says why instead of "Kupiono" (#1038).
 func _on_agreed(ok: bool, why: String) -> void:
