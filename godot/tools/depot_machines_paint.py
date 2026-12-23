@@ -286,6 +286,12 @@ def d_side(c, rgb):
         rgb = plate(rgb, c, z, y, (0.60, 1.78, 0.79, 1.90), 6, 41)
         rgb = stencil(rgb, c, z, y, "63 Т", (0.50, 0.62), 0.105, 0.026, 4, 0.55)
         rgb = stencil(rgb, c, z, y, "МАСЛО", (0.79, 2.43), 0.052, 0.014, 6, 0.50)
+    else:                                                          # under the belts: thrown oil and soot, a scrape at trolley height
+        rgb = stencil(rgb, c, z, y, "7", (0.60, 1.36), 0.15, 0.030, 12, 0.55)
+        fling = ss(0.95, 0.10, np.abs(z - 0.58 - 0.12 * (y - 1.2)) * 2.2 + 0.35 * np.abs(y - 1.75))
+        rgb = mix(rgb, "COAL", (0.55 * fling + 0.9 * (c.nn((0.05, 0.30, 0.05), 35, 3) - 0.5) + 0.2 * (c.fine - 0.5) > 0.36) * 0.70)
+        rub = (np.abs(y - 0.52 - 0.05 * (z - 0.8)) < 0.045) * (c.nn((0.05, 0.007, 0.16), 36, 2) > 0.55)
+        rgb = mix(rgb, ramp(c.fine, ["STEEL_DARK", "RUST", "LEAD_GREY"]), rub * 0.8)
     return bolts(rgb, c, z, y, [(0.52, 0.18), (0.88, 0.18), (1.24, 0.18), (0.50, 2.22), (0.50, 1.45), (0.50, 0.95), (1.27, 1.56), (1.27, 2.27)], 0.017, 0.6)
 
 
