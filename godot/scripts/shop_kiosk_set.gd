@@ -1,4 +1,4 @@
-# The kiosk (#760): a painted steel street stall, its window barred, two shelves behind dirty glass, a sill with a chipped
+# The kiosk (#760): a painted steel street stall, its window barred, three shelves behind dirty glass, a nail board with tools on each side (#1050), a sill with a chipped
 # money tray. Looked at from one camera only: no collisions. x is right, the wall with the window is z 0, the player is at +z.
 # PROVISIONAL look (logic stage): the art pass repaints it. Pictures: shop_kiosk_art.gd (baked to materials/shop/).
 extends "res://scripts/bench_set.gd"
@@ -8,6 +8,11 @@ const Things := preload("res://scripts/bag_sack_items.gd")
 
 const WIN := Rect2(-0.42, -0.015, 0.84, 0.515)  # the window, x and y in metres
 const DEPTH := 0.24
+# The tools' two bays (#1050), left and right of the shelves behind the same front: a nail board close to the glass, so what
+# hangs there is big. x from the post to the frame, y as the window.
+const BAY := Vector2(0.446, 0.706)
+const BOARD := 0.115  # how deep the nail board stands
+const BACK := Rect2(-0.744, -0.065, 1.488, 0.615)  # what the picture "back" covers: both boards and the inside between them
 
 func _init() -> void:
 	dir = Art.DIR
@@ -38,8 +43,8 @@ func _front() -> void:
 	var st := _st()
 	_pane(st, Rect2(whole.position.x, WIN.end.y, whole.size.x, whole.end.y - WIN.end.y), 0.0, whole)
 	_pane(st, Rect2(whole.position.x, whole.position.y, whole.size.x, WIN.position.y - whole.position.y), 0.0, whole)
-	_pane(st, Rect2(whole.position.x, WIN.position.y, WIN.position.x - whole.position.x, WIN.size.y), 0.0, whole)
-	_pane(st, Rect2(WIN.end.x, WIN.position.y, whole.end.x - WIN.end.x, WIN.size.y), 0.0, whole)
+	_pane(st, Rect2(whole.position.x, WIN.position.y, -BAY.y - whole.position.x, WIN.size.y), 0.0, whole)
+	_pane(st, Rect2(BAY.y, WIN.position.y, whole.end.x - BAY.y, WIN.size.y), 0.0, whole)
 	_done(st, "wall")
 	st = _st()  # the hand-painted board above the window
 	_quad(st, Vector3(-0.19, 0.597, 0.012), Vector3(0.19, 0.603, 0.012), Vector3(0.19, 0.53, 0.012), Vector3(-0.19, 0.524, 0.012))
@@ -47,11 +52,15 @@ func _front() -> void:
 
 func _inside() -> void:
 	var st := _st()
-	_pane(st, Rect2(WIN.position.x - 0.05, WIN.position.y - 0.05, WIN.size.x + 0.1, WIN.size.y + 0.1), -DEPTH, WIN.grow(0.05))
+	_pane(st, Rect2(WIN.position.x - 0.05, WIN.position.y - 0.05, WIN.size.x + 0.1, WIN.size.y + 0.1), -DEPTH, BACK)
+	for r: Rect2 in bays():
+		_pane(st, r.grow(0.02), -BOARD, BACK)
+		for x: float in [r.position.x, r.end.x]:   # the board's own sides
+			_quad(st, Vector3(x, WIN.end.y, -BOARD), Vector3(x, WIN.end.y, 0.0), Vector3(x, WIN.position.y, 0.0), Vector3(x, WIN.position.y, -BOARD), Rect2(0.4, 0, 0.07, 1))
 	for s: float in [-1.0, 1.0]:  # the sides of the niche
 		var x := s * WIN.size.x * 0.5
 		_quad(st, Vector3(x, WIN.end.y, -DEPTH if s < 0.0 else 0.0), Vector3(x, WIN.end.y, 0.0 if s < 0.0 else -DEPTH),
-			Vector3(x, WIN.position.y, 0.0 if s < 0.0 else -DEPTH), Vector3(x, WIN.position.y, -DEPTH if s < 0.0 else 0.0), Rect2(0, 0, 0.2, 1))
+			Vector3(x, WIN.position.y, 0.0 if s < 0.0 else -DEPTH), Vector3(x, WIN.position.y, -DEPTH if s < 0.0 else 0.0), Rect2(0.19, 0, 0.1, 1))
 	_done(st, "back")
 	st = _st()  # three boards, a little crooked
 	for q: Array in [[0.042, 0.2], [0.197, -0.3], [0.352, 0.15]]:
@@ -66,12 +75,27 @@ func _bars() -> void:
 	for s: float in [-1.0, 1.0]:  # the frame of the window
 		_bx(st, _at(Vector3(s * (WIN.size.x * 0.5 + 0.012), WIN.get_center().y, 0.008)), Vector3(0.028, WIN.size.y + 0.05, 0.02), 0.52)
 		_bx(st, _at(Vector3(0, WIN.get_center().y + s * (WIN.size.y * 0.5 + 0.012), 0.008)), Vector3(WIN.size.x + 0.05, 0.028, 0.02), 0.52)
+	for r: Rect2 in bays():
+		var side := signf(r.get_center().x)
+		_bx(st, _at(Vector3(side * (BAY.y + 0.012), WIN.get_center().y, 0.008), Vector3(0, 0, side * 0.3)), Vector3(0.028, WIN.size.y + 0.05, 0.02), 0.52)
+		for s: float in [-1.0, 1.0]:
+			_bx(st, _at(Vector3(r.get_center().x + side * 0.008, WIN.get_center().y + s * (WIN.size.y * 0.5 + 0.012), 0.007)), Vector3(r.size.x + 0.05, 0.028, 0.02), 0.52)
+		_bx(st, _at(Vector3(r.get_center().x, 0.485, 0.019), Vector3(0, 0, -0.5 * side)), Vector3(r.size.x, 0.018, 0.006), 0.52)
+		for q: Array in [[0.334, 1.2], [0.090, -0.8]]:  # the nails: over the hacksaw / the gloves, and over the small tools
+			for x: float in [-0.055, 0.05]:
+				_bx(st, _at(Vector3(r.get_center().x + x, float(q[0]) + 0.13, -BOARD + 0.018), Vector3(12, 0, 0)), Vector3(0.005, 0.005, 0.04), 0.52)
 	_done(st, "bars")
 	st = _st()
 	_pane(st, WIN, -0.004, WIN)
+	for r: Rect2 in bays():
+		_pane(st, r, -0.004, r)
 	var g := _done(st, "glass")
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mat("glass").transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+static func bays() -> Array:
+	var w := BAY.y - BAY.x
+	return [Rect2(-BAY.y, WIN.position.y, w, WIN.size.y), Rect2(BAY.x, WIN.position.y, w, WIN.size.y)]
 
 func _sill() -> void:
 	var st := _st()
@@ -104,12 +128,14 @@ func price_card() -> MeshInstance3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
-# One piece of a thing: the model of the bag and the hand, turned as `pose` says ([x, y, z degrees, scale]) and stood on y 0.
+# One piece of a thing: the model of the bag and the hand, turned as `pose` says ([x, y, z degrees, scale, and for
+# things on a nail how far round they hang]) and stood on y 0.
 func piece(id: String, pose: Array) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = Things.mesh_of(id)
 	mi.material_override = Things.material()
-	mi.transform = Transform3D(Basis.from_euler(Vector3(pose[0], pose[1], pose[2]) * PI / 180.0).scaled(Vector3.ONE * float(pose[3])), Vector3.ZERO)
+	var hang := Basis(Vector3.BACK, deg_to_rad(float(pose[4]) if pose.size() > 4 else 0.0))
+	mi.transform = Transform3D((hang * Basis.from_euler(Vector3(pose[0], pose[1], pose[2]) * PI / 180.0)).scaled(Vector3.ONE * float(pose[3])), Vector3.ZERO)
 	var box := mi.transform * mi.mesh.get_aabb()
 	mi.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z)
 	return mi

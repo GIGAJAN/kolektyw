@@ -164,7 +164,7 @@ def job(j):
     kind, name, i = j
     t0 = time.time()
     if kind == "set":
-        base._now = "yard" if name != "ruin" else "roof"
+        base._now = {"ruin": "roof", "inner": "inner"}.get(name, "yard")
         s = kit.Set(CFG["cowshed_a"]["seed"] + len(name))
         SETS[name](s, CFG)
         img, meshes, high = kit.bake(s, [], "-", 512, LIFT.get(name, 1.10), place=False)
@@ -205,6 +205,8 @@ def job(j):
 
 
 base.NEVER.update(plaster=[k for k in base.FRESH if not k.startswith("OIL_GREEN")] + base.REDS, floor=base.FRESH)
+base.NEVER["inner"] = base.NEVER.get("yard", [])
+base.MUST["inner"] = base.MUST.get("yard", []) + ["GLASS_DIRTY", "ETERNIT"]                 # the office panes and the pale concrete keep their colours beside the oil (#1050)
 base.MUST.update(plaster="BRICK_DARK BRICK_SOOT BRICK_DULL".split())
 
 
