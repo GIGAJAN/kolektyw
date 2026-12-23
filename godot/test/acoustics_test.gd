@@ -21,7 +21,6 @@ const SPOTS := [
 	["cellar", "fuse niche", Vector3(2.8, 1.6, 4.8), "small"],
 	["cellar", "stair landing", Vector3(8.0, 3.0, 5.2), "small"],
 	["cellar", "doorway in a wall", Vector3(3.65, 1.6, 4.8), "small"],
-	["courtyard", "courtyard", Vector3(0, 1.7, 0), "yard"],
 	["depot", "wagon hall", Vector3(-60, 1.7, 42), "hall"],
 	["depot", "loco hall", Vector3(-60, 1.7, 65), "hall"],
 	["depot", "paint shop", Vector3(-60, 1.7, 27), "hall"],

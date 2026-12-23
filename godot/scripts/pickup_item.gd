@@ -79,6 +79,11 @@ func _ready() -> void:
 			d.radial_segments = 10
 			mesh.mesh = d
 			half_h = 0.01
+	if item_id.begins_with("power_cable"):  # thick black cable (#1050): the bag's coil with its bright cut ends; a black roll was lost in the dark
+		mesh.mesh = SackItems.mesh_of(item_id)
+		mat = SackItems.material()
+		mesh.rotation = Vector3.ZERO
+		half_h = 0.0
 	mesh.material_override = mat
 	mesh.position.y = half_h
 	add_child(mesh)

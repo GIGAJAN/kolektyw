@@ -34,6 +34,8 @@ func sell(id: String) -> int:
 	if pay > 0:
 		Sfx.play("coins", float(GameData.load_data("buyers")["BUYER_SOUNDS"]["coins"]))
 		note = "Sprzedano: %s za %s" % [name, Market.rub_text(pay)]
+		if Lombard.is_hot(id):
+			note += ". Ciepło +%d" % int(Lombard.cfg()["hot"][id]["heat"])
 		_answer = ""
 		_gs.save_game()
 		if is_open:
@@ -42,6 +44,13 @@ func sell(id: String) -> int:
 	return pay
 
 func haggle(id: String) -> void:
+	if Lombard.is_hot(id):
+		note = "Targu nie ma"
+		_answer = "%s: \"%s\"" % [Lombard.cfg()["owner"], Lombard.cfg()["hotNoHaggle"]]
+		if is_open and view.tags.has(id):
+			view.refuse_again(id)
+		_caption()
+		return
 	if Lombard.has_haggled(_gs, id):
 		if is_open and view.tags.has(id):
 			view.refuse_again(id)
@@ -90,7 +99,7 @@ func _first_offer(id: String) -> int:
 func _caption() -> void:
 	var owner_name := String(Lombard.cfg()["owner"])
 	var foot := "Masz: %s" % Market.rub_text(float(_gs.state["money"]))
-	var leave := foot + "    Esc: wróć do piwnicy"
+	var leave := foot + "    Esc: wróć"
 	var id: String = CounterView.item_of(view.focused)
 	if view.thinking:
 		view.set_caption("...", "%s czyta kartkę." % owner_name, foot)
@@ -99,7 +108,9 @@ func _caption() -> void:
 	elif id != "" and view.focused.begins_with("tag:"):
 		var offer := "Oferta: %s" % Market.rub_text(Lombard.offer_for(_gs, id))
 		var item := String(Lombard.items()[id]["name"])
-		if Lombard.has_haggled(_gs, id):
+		if Lombard.is_hot(id):
+			view.set_caption(offer, "%s. Gorący towar, cena stała." % item, leave)
+		elif Lombard.has_haggled(_gs, id):
 			view.set_caption(offer, "%s. Było %s, to jego ostatnie słowo na dziś." % [item, Market.rub_text(_first_offer(id))], leave)
 		else:
 			view.set_caption(offer, "%s. Za mało? Oddaj kartkę pod szybą." % item, foot + "    Kliknij: targuj się")

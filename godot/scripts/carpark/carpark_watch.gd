@@ -61,6 +61,9 @@ func start(place: Node3D) -> void:
 	g.waypoint_reached.connect(_on_waypoint)
 	if host:
 		brains.append(GuardBrain.attach(g))
+		for k: String in (cfg["brain"] as Dictionary):
+			if not k.begins_with("_"):
+				brains[0].cfg[k] = cfg["brain"][k]
 		for k: String in (b["sit"] as Dictionary):
 			if not k.begins_with("_"):
 				_full[k] = brains[0].cfg[k]
@@ -211,12 +214,23 @@ func _hear_saw(dt: float) -> void:
 	var at: Vector3 = car.to_global(Vector3(float(car.get("_side")) * (float(car.get("_half")) + 0.55), 0, cat.z))  # beside it: where he walks
 	var over: Vector3 = car.to_global(cat)
 	over.y = float(c["heardHeightM"])
-	if brains[0].hear_point(at, float(GameData.load_data("carpark/cut")["noise"]), over):
+	if brains[0].hear_point(at, _saw_heard(car), over):
 		heard += 1
+
+# How loud the booth takes it: by the tool (cut.json). A friend's tool never comes over the net, his noise does.
+func _saw_heard(car: Node3D) -> float:
+	var tools: Dictionary = GameData.load_data("carpark/cut")["tools"]
+	if bool(car.get("cutting")):
+		return float(tools[car.get("tool_id")]["heard"])
+	var between := (float(tools["hacksaw"]["noise"]) + float(tools["angle_grinder"]["noise"])) * 0.5
+	for s: Node3D in get_tree().get_nodes_in_group(GuardBrain.STAND_IN_GROUP):
+		if bool(s.call("is_sensed")) and float(s.get("stealth_noise")) >= between and s.global_position.distance_to(car.to_global(car.get("_cat"))) <= float(cfg["cut"]["guestNearM"]):
+			return float(tools["angle_grinder"]["heard"])
+	return float(tools["hacksaw"]["heard"])
 
 # Mine, or a friend's in a joint raid (his saw runs on his machine: the host has his car's flag and his noise).
 func _cutting_car() -> Node3D:
-	var loud := float(GameData.load_data("carpark/cut")["noise"]) - 0.05
+	var loud := float(GameData.load_data("carpark/cut")["tools"]["hacksaw"]["noise"]) - 0.05
 	for car: Node3D in _cars:
 		if bool(car.get("cutting")):
 			return car

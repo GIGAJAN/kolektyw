@@ -67,11 +67,21 @@ func _physics_process(delta: float) -> void:
 func _set_aimed(target: InteractableScript) -> void:
 	if target == aimed:
 		return
-	if aimed != null and is_instance_valid(aimed):
+	if aimed != null:
 		aimed.is_aimed = false
+		aimed.tree_exiting.disconnect(_drop_aimed)
 	aimed = target
 	if aimed != null:
 		aimed.is_aimed = true
+		aimed.tree_exiting.connect(_drop_aimed)
+
+# The aimed thing is leaving the tree (picked up, taken by a friend, gone with its place): let go now, while it
+# still exists. A freed one compares equal to null, so the next ray would never clear it (#1029).
+func _drop_aimed() -> void:
+	_set_aimed(null)
+	_holding = null
+	_hold_time = 0.0
+	progress = 0.0
 
 # One ray straight ahead; non-interactable areas (trigger zones) are skipped, walls stop it.
 func _find_target() -> InteractableScript:

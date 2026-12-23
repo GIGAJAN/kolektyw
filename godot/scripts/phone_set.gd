@@ -1,5 +1,5 @@
 # The cellar phone as a thing (#950): a black bakelite desk phone with a rotary dial on a plank shelf, cracked, its cloth cord
-# mended with tape, beside it a card with five pencilled numbers nailed to the wall, under the card the note with what the
+# mended with tape, beside it a card with six pencilled numbers nailed to the wall, under the card the note with what the
 # feldsher says. Only the set and what moves on it (handset, cord, dial, red pencil mark); using it is phone_view.gd, the
 # paint phone_art.gd (one sheet for the set, one for the papers). Numbers: data/phone.json.
 # Local space: the middle of the shelf board is 0, x right, y up, +z into the room; the wall is at z -0.15.
@@ -7,6 +7,7 @@ extends Node3D
 
 const Art := preload("res://scripts/phone_art.gd")
 const Kit := preload("res://scripts/prop_kit.gd")
+const GameData := preload("res://scripts/game_data.gd")
 
 # The case, from the foot up: y, half width, front z, back z, radius of the corners. Between the 4th and the 5th = the slope.
 const CASE := [[0.0, 0.117, 0.104, -0.092, 0.02], [0.007, 0.121, 0.108, -0.095, 0.022], [0.02, 0.119, 0.105, -0.093, 0.024], [0.034, 0.107, 0.092, -0.086, 0.026],
@@ -320,21 +321,25 @@ func write(line: String, yes: String) -> void:
 
 # ---- where the choices are ----
 
-# The place of row 0..4 on the card, or of the answer on the note (5): its top left corner on that paper, and its size.
+# How many numbers the card holds; the row after the last is the answer on the note.
+static func rows() -> int:
+	return GameData.load_data("phone")["PHONE"]["calls"].size()
+
+# The place of a number on the card, or of the answer on the note: its top left corner on that paper, and its size.
 static func spot(row: int) -> Rect2:
-	if row >= 5:
+	if row >= rows():
 		return Rect2(0.012, Art.YES_AT.y - 0.004, 0.2, 0.045)
 	return Rect2(0.012, Art.ROW_TOP + Art.ROW * row - 0.005, 0.206, 0.032)
 
 func on_paper(row: int, p: Vector2, off := 0.0) -> Vector3:   # metres from the paper's top left -> this node's space
-	var paper: Node3D = note if row >= 5 else _card_at
+	var paper: Node3D = note if row >= rows() else _card_at
 	return paper.transform * Vector3(p.x, -p.y, off)
 
 func point(row: int) -> void:
 	mark.visible = row >= 0
 	if row < 0:
 		return
-	var paper: Node3D = note if row >= 5 else _card_at
+	var paper: Node3D = note if row >= rows() else _card_at
 	mark.basis = paper.basis
-	var drop := Art.YES_AT.y + 0.0165 - 0.0195 if row >= 5 else Art.ROW_TOP + Art.ROW * row + Art.LETTER - 0.0178
+	var drop := Art.YES_AT.y + 0.0165 - 0.0195 if row >= rows() else Art.ROW_TOP + Art.ROW * row + Art.LETTER - 0.0178
 	mark.position = on_paper(row, Vector2(0.0045, drop), 0.0035)

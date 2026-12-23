@@ -117,7 +117,7 @@ func _process(delta: float) -> void:
 	_tidy_after_sleep()
 	if running:
 		tick(delta)
-	elif HeatLogic.raid_due(_gs) and not get_tree().paused and _gs.state.get("place", PlacesScript.home_id) == PlacesScript.home_id and (place_id == "" or place_id == PlacesScript.home_id):
+	elif HeatLogic.raid_due(_gs) and not get_tree().paused and _gs.state.get("place", PlacesScript.home_id) == PlacesScript.home_id and (place_id if place_id != "" else "cellar") == PlacesScript.home_id:
 		begin()  # the midnight check found home still hot
 
 # Starts the scene: freeze the game, turn to the door, black bars on.

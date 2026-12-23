@@ -1,0 +1,20 @@
+{"_comment": "Written by tools/bake_pgr_farm.py, never by hand (#856).", "meshes": [
+  {"piece": "bench_0", "layer": "solid", "at": 0, "vertices": 188, "corners": 282},
+  {"piece": "vice_0", "layer": "solid", "at": 3760, "vertices": 132, "corners": 240},
+  {"piece": "rack_0", "layer": "solid", "at": 6568, "vertices": 410, "corners": 972},
+  {"piece": "rack_1", "layer": "solid", "at": 16196, "vertices": 412, "corners": 1020},
+  {"piece": "drum_0", "layer": "solid", "at": 26044, "vertices": 195, "corners": 936},
+  {"piece": "drum_1", "layer": "solid", "at": 32518, "vertices": 195, "corners": 936},
+  {"piece": "drum_2", "layer": "solid", "at": 38992, "vertices": 195, "corners": 936},
+  {"piece": "drum_3", "layer": "solid", "at": 45466, "vertices": 195, "corners": 936},
+  {"piece": "can_0", "layer": "solid", "at": 51940, "vertices": 20, "corners": 30},
+  {"piece": "funnel_0", "layer": "solid", "at": 52340, "vertices": 54, "corners": 192},
+  {"piece": "axle_0", "layer": "solid", "at": 53864, "vertices": 394, "corners": 1002},
+  {"piece": "wheel_0", "layer": "solid", "at": 63388, "vertices": 269, "corners": 996},
+  {"piece": "tyre_0", "layer": "solid", "at": 71138, "vertices": 104, "corners": 504},
+  {"piece": "desk_0", "layer": "solid", "at": 74610, "vertices": 112, "corners": 168},
+  {"piece": "chair_0", "layer": "solid", "at": 76850, "vertices": 144, "corners": 216},
+  {"piece": "cupboard_0", "layer": "solid", "at": 79730, "vertices": 84, "corners": 126},
+  {"piece": "keys_0", "layer": "solid", "at": 81410, "vertices": 20, "corners": 30},
+  {"piece": "note_0", "layer": "solid", "at": 81810, "vertices": 4, "corners": 6}
+]}

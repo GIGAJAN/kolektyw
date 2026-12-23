@@ -6,6 +6,8 @@ extends Node3D
 const GameData := preload("res://scripts/game_data.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const HandsArt := preload("res://scripts/cuff_hands_art.gd")
+const HandsView := preload("res://scripts/cuff_hands_view.gd")
 
 const WIRE_RANGE := 30.0   # metres: a bit of wire is not drawn past this
 
@@ -231,7 +233,94 @@ func _build_wire(at: Array) -> void:
 	n.add_child(spot)
 	spot.used.connect(_on_wire_used.bind(n))
 
-# What is left of a sheet-steel post: a torn, rusty stump out of the ground, knee to hip high, the torn edge rubbed bright.
+# What is left of a sheet-steel post (#1050): one piece of 4 mm plate, bent and torn off knee to hip high, out of a broken lump
+# of concrete. The same picture as the stump under your hands in the rubbing view (materials/cuffs/stump.png): brown with rust,
+# the one bright spot is the notch the chains have worn. Along the plate from its folded flange to the free side:
+# [x, z, height of the torn top, how far the top leans out].
+const PLATE := [[-0.150, 0.115, 0.300, 0.006], [-0.166, 0.050, 0.405, -0.004], [-0.160, 0.008, 0.360, 0.004], [-0.138, 0.000, 0.520, 0.030], [-0.112, -0.003, 0.455, 0.012],
+	[-0.086, -0.004, 0.548, -0.022], [-0.058, -0.003, 0.500, -0.006], [-0.030, 0.000, 0.522, 0.004], [-0.004, 0.002, 0.505, 0.0], [0.012, 0.003, 0.462, 0.0],
+	[0.030, 0.004, 0.462, 0.0], [0.046, 0.005, 0.508, 0.004], [0.072, 0.006, 0.486, 0.014], [0.096, 0.004, 0.560, 0.045], [0.112, 0.001, 0.440, 0.020],
+	[0.138, -0.006, 0.395, 0.0], [0.156, -0.018, 0.452, -0.028], [0.176, -0.040, 0.270, -0.012]]
+const NOTCH := 9.5   # where on that list the worn notch is
+const THICK := 0.004
+
+func _torn_plate() -> ArrayMesh:
+	var st := _surface()
+	var face := HandsArt.FACE
+	var edge := HandsArt.TORN_EDGE
+	var last := PLATE.size() - 1
+	# the picture's own bright groove comes out at the notch; the rest of it is spread over the two sides
+	var u := func(i: float) -> float:
+		return HandsArt.GROOVE_U * i / NOTCH if i < NOTCH else lerpf(HandsArt.GROOVE_U, 1.0, (i - NOTCH) / (last - NOTCH))
+	var spot := func(i: int, row: int) -> Vector3:   # rows: 0 the torn top, 1 where it starts to lean, 2 a dent, 3 in the ground
+		var p: Array = PLATE[i]
+		var top: float = p[2]
+		var k: float = [1.0, 0.0, 0.0, 0.0][row]
+		var bulge: float = [0.0, 0.004, 0.016 * sin(i * 0.55), 0.0][row]
+		return Vector3(p[0], [top, minf(top - 0.07, 0.37), 0.19, -0.03][row], float(p[1]) + float(p[3]) * k + bulge)
+	var normal := func(i: int) -> Vector3:
+		var a: Array = PLATE[maxi(i - 1, 0)]
+		var b: Array = PLATE[mini(i + 1, last)]
+		return Vector3(b[1] - a[1], 0.0, a[0] - b[0]).normalized()
+	# In the yellow torch light the picture's rust comes out orange (close to the eyes, in the rubbing view, it does not):
+	# a grey film over all of it but the notch.
+	var shade := func(i: int, row: int) -> Color:
+		return Color.WHITE if row == 0 and absf(i - NOTCH) < 1.0 else Palette.GUARD_CUFF_STEEL
+	for i in last:
+		for s: float in [-1.0, 1.0]:
+			for row in 3:
+				var q := []
+				var t := []
+				var shades := []
+				for c: Array in [[i, row], [i + 1, row], [i + 1, row + 1], [i, row + 1]]:
+					var p: Vector3 = spot.call(c[0], c[1])
+					shades.append(shade.call(c[0], c[1]))
+					q.append(p + normal.call(c[0]) * THICK * 0.5 * s)
+					# measured down from the torn edge itself, so the rubbed rim follows every tooth
+					var down: float = [0.0, 0.0, 0.62, 1.0][c[1]] if c[1] != 1 else clampf((float(PLATE[c[0]][2]) - p.y) / 0.55, 0.0, 0.6)
+					t.append((face.position + Vector2(u.call(float(c[0])), down) * (face.size - Vector2.ONE)) / HandsArt.SIZE)
+				_quad(st, q, t, normal.call(i) * s, shades)
+		var a: Vector3 = spot.call(i, 0)
+		var b: Vector3 = spot.call(i + 1, 0)
+		var na: Vector3 = normal.call(i) * THICK * 0.5
+		var nb: Vector3 = normal.call(i + 1) * THICK * 0.5
+		var e := func(k: float, v: float) -> Vector2: return (edge.position + Vector2(u.call(k), v) * (edge.size - Vector2.ONE)) / HandsArt.SIZE
+		_quad(st, [a - na, b - nb, b + nb, a + na], [e.call(float(i), 0.0), e.call(i + 1.0, 0.0), e.call(i + 1.0, 1.0), e.call(float(i), 1.0)], Vector3.UP,
+			[shade.call(i, 0), shade.call(i + 1, 0), shade.call(i + 1, 0), shade.call(i, 0)])
+	return st.commit()
+
+# Four corners in a ring; `out` = the side it is seen from.
+func _quad(st: SurfaceTool, q: Array, uv: Array, out: Vector3, shades := []) -> void:
+	var n: Vector3 = (q[1] - q[0]).cross(q[2] - q[0]).normalized()
+	var order := [0, 1, 2, 0, 2, 3] if n.dot(out) < 0.0 else [0, 2, 1, 0, 3, 2]
+	for k: int in order:
+		st.set_normal(-n if n.dot(out) < 0.0 else n)
+		st.set_uv(uv[k])
+		if not shades.is_empty():
+			st.set_color(shades[k])
+		st.add_vertex(q[k])
+
+# The lump of footing it stands in: heaved up on one side, a corner broken off and lying beside it.
+func _broken_foot() -> SurfaceTool:
+	var st := _surface()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1050 + _edges.size()
+	for l: Array in [[Vector3(0.0, 0.0, 0.03), Vector2(0.25, 0.17), 0.075, 9], [Vector3(-0.27, 0.0, -0.13), Vector2(0.065, 0.05), 0.05, 5]]:
+		var low := []
+		var top := []
+		for i in int(l[3]):
+			var a := TAU * i / int(l[3])
+			var r := rng.randf_range(0.82, 1.15)
+			low.append(l[0] + Vector3(cos(a) * l[1].x * r, -0.02, sin(a) * l[1].y * r))
+			top.append(l[0] + Vector3(cos(a) * l[1].x * r * 0.72, float(l[2]) * rng.randf_range(0.5, 1.15), sin(a) * l[1].y * r * 0.72))
+		var mid: Vector3 = l[0] + Vector3(0.0, float(l[2]), 0.0)
+		for i in low.size():
+			var j := (i + 1) % low.size()
+			var out: Vector3 = (low[i] + low[j]) * 0.5 - l[0]
+			_quad(st, [top[i], top[j], low[j], low[i]], [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], out + Vector3(0, 0.02, 0))
+			_quad(st, [mid, top[i], top[j], mid], [Vector2(0.5, 0.5), Vector2(0, 0), Vector2(1, 0), Vector2(0.5, 0.5)], Vector3.UP)
+	return st
+
 func _build_edge(at: Array) -> void:
 	var n := Node3D.new()
 	n.name = "Edge%d" % _edges.size()
@@ -239,26 +328,15 @@ func _build_edge(at: Array) -> void:
 	n.rotation.y = 0.5 + 1.9 * _edges.size()
 	add_child(n)
 	_edges.append(n)
-	var sheet := _surface()
-	var torn := _surface()
-	var foot := _surface()
-	_box(sheet, Vector3(0.0, 0.22, 0.0), Vector3(0.34, 0.46, 0.018), 0.0, 0.05)
-	_box(sheet, Vector3(-0.17, 0.2, 0.05), Vector3(0.018, 0.42, 0.11), 0.12)   # the bent flange
-	_box(sheet, Vector3(0.175, 0.16, 0.035), Vector3(0.018, 0.33, 0.085), -0.2)
-	var heights := [0.09, 0.17, 0.05, 0.13, 0.04, 0.11]   # the torn top: uneven teeth
-	for i in heights.size():
-		var h: float = heights[i]
-		var x := -0.14 + 0.056 * i
-		_box(sheet, Vector3(x, 0.44 + h * 0.5, 0.012), Vector3(0.05, h, 0.016), 0.06 * (i % 3 - 1), 0.05)
-		_box(torn, Vector3(x + 0.004, 0.445 + h, 0.012), Vector3(0.03, 0.018, 0.022), 0.06 * (i % 3 - 1), 0.05)
-	for y in [0.1, 0.33]:   # rivet heads
-		for x in [-0.11, 0.11]:
-			_box(torn, Vector3(x, y, -0.016 - y * 0.05), Vector3(0.03, 0.03, 0.012))
-	_box(foot, Vector3(0.01, 0.025, 0.02), Vector3(0.46, 0.05, 0.2), 0.15)
-	_box(foot, Vector3(-0.2, 0.02, -0.08), Vector3(0.12, 0.04, 0.09), -0.5)
-	_mesh(n, sheet, "rust")
-	_mesh(n, torn, "rustBright")
-	_mesh(n, foot, "sootBlack")
+	var plate := MeshInstance3D.new()
+	plate.name = "Plate"
+	plate.mesh = _torn_plate()
+	var rust := HandsView.matte("stump")
+	rust.vertex_color_use_as_albedo = true
+	rust.vertex_color_is_srgb = true
+	plate.material_override = rust
+	n.add_child(plate)
+	_mesh(n, _broken_foot(), "asphalt")
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()

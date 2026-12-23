@@ -1,5 +1,5 @@
 # Lists solids that pass into each other on a map (#653). Only reports; nothing in the game changes.
-#   godot --headless --path godot -s res://tools/overlap_audit.gd -- <depot6|cellar|courtyard> [out_dir] [stats]
+#   godot --headless --path godot -s res://tools/overlap_audit.gd -- <depot6|cellar> [out_dir] [stats]
 # Writes <out_dir>/overlap_<map>.md and .json (default user://overlap_audit/). "stats" stops after the mesh counts.
 # Not covered: things that move or appear during play (guards, hands, random loot, elevator stages).
 extends SceneTree

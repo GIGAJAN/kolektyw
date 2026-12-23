@@ -28,7 +28,8 @@
 # not seen, not heard, not smelled. Kept per player (instance id) in each brain and dog; grant_peace() sets them all.
 # HOW HE NOTICES YOU: only numbers from the player's side (StealthSense, fed as player.stealth_visibility / stealth_noise /
 # stealth_light) against his side (GuardSense: distance, angle off his gaze, walls, torch beam). Rays: one eye -> chest line of
-# sight per player per look (+ the head when the chest is hidden, + up to 2 wall counts when it is blocked and he may hear you).
+# sight per player per look (+ the head when the chest is hidden, + up to 2 wall counts when it is blocked and he may hear you,
+# + the corner test, 3 rays per doorway tried, so a sound through an open doorway round a corner is only a little dulled, #1024).
 # MULTIPLAYER: only the host thinks. is_authority() = single-player or multiplayer.is_server(); on a client the brain does nothing
 # and the GuardPatrol is not driven either (Depot6Guards sets that). No networking code here.
 # A guest is sensed through a stand-in (#911, group STAND_IN_GROUP, kept by net_guards.gd): the same numbers and maths as the
@@ -336,7 +337,7 @@ func _perceive_player(p: Node3D) -> Dictionary:
 		inputs["cover"] = Sense.cover_of(head_clear, chest_clear)
 		if not chest_clear:
 			walls = _walls(ears, chest, p)
-			inputs["muffle"] = Sense.wall_muffle(walls)
+			inputs["muffle"] = _muffle(walls, ears, chest, p)
 			if not los:
 				inputs["beam"] = 0.0   # a wall between: his torch does not light you
 		res = Sense.perceive(inputs)
@@ -360,6 +361,14 @@ func _blocked(from: Vector3, to: Vector3, p: Node3D) -> bool:
 # How many walls (2 at most count) are between his ears and you (the rule is shared with the player's ears, #980).
 func _walls(from: Vector3, to: Vector3, p: Node3D) -> int:
 	return WallCount.count(guard.get_world_3d().direct_space_state, from, to, _excluded(p))
+
+# How much of a sound at `to` gets to his ears: round a corner through an open doorway or gate (the player's own test,
+# wall_count.gd) it is cornerHearing, whatever stands on the straight line; else each wall dulls it.
+func _muffle(walls: int, ears: Vector3, to: Vector3, p: Node3D) -> float:
+	if walls > 0 and WallCount.round_corner(guard.get_world_3d().direct_space_state, ears, to, _excluded(p),
+			WallCount.openings_here(get_tree())):
+		return float(cfg["cornerHearing"])
+	return Sense.wall_muffle(walls)
 
 
 func _excluded(p: Node3D) -> Array[RID]:
@@ -564,7 +573,7 @@ func _act_check(dt: float) -> void:
 
 # A noise that is not the player's footsteps: a thrown stone landing (#323, Throwing.make_noise). `loudness` is 0..1 like the
 # player's noise (1 = a sprint, heard `hearRunning` metres away in the open). Same ear as for the player: loudness over distance,
-# cut by up to two walls, against his threshold (and jumpier while alert). Heard: he goes to look at that spot (check), then back
+# cut by up to two walls (less round a corner, _muffle), against his threshold (and jumpier while alert). Heard: he goes to look at that spot (check), then back
 # to his beat (the usual check -> return flow). A man who is chasing, cuffing, staggering, or just arrived pays no attention.
 # `source` (optional): where the sound really came from, if that is not where he should go to look (the dog barks at his heel
 # at something far away: he hears the bark at the dog, but walks to what it barks at, #542). Default: `pos` itself.
@@ -579,10 +588,13 @@ func hear_point(pos: Vector3, loudness: float, source := Vector3.INF) -> bool:
 	var ears := guard.eye_position()
 	var from := source if source.is_finite() else pos
 	var aim := from + Vector3(0.0, 0.1, 0.0)   # a hair above the floor, so the ray does not end inside it
+	var run := float(cfg["hearRunning"]) * (float(cfg["alertHear"]) if alert_left > 0.0 else 1.0)
 	var muffle := 1.0
 	if _blocked(ears, aim, null):
-		muffle = Sense.wall_muffle(_walls(ears, aim, null))
-	var run := float(cfg["hearRunning"]) * (float(cfg["alertHear"]) if alert_left > 0.0 else 1.0)
+		var walls := _walls(ears, aim, null)
+		# too faint even round a corner: no rays spent looking for one
+		var near := Sense.hearing_margin(loudness * 100.0, ears.distance_to(from), Sense.hear_threshold(run), float(cfg["cornerHearing"])) >= 1.0
+		muffle = _muffle(walls, ears, aim, null) if near else Sense.wall_muffle(walls)
 	if Sense.hearing_margin(loudness * 100.0, ears.distance_to(from), Sense.hear_threshold(run), muffle) < 1.0:
 		return false
 	var cuffed_id := _cuffed_near(pos)

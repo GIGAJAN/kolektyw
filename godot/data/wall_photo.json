@@ -3,7 +3,7 @@
   "_grey": "Grey brick and plaster walls (#714, one shared material): the same recipe with these numbers instead. plasterFoot = height of the cast concrete under plaster (m).",
   "skip": [], "plasterFoot": 0.3,
   "_tidy": "How much cleaner one grey brick or plaster building is than the rest: {building id: 0..1}, 0 or not named = the usual dirt, 1 = all of the tidy_ numbers in grey (what each does: shaders/wall_photo.gdshaderinc).",
-  "tidy": {"garaz": 1.0},
+  "tidy": {"garaz": 1.0, "biuro": 1.0},
   "_insides": "Rooms whose INSIDE wears photo surfaces too (#811, scripts/depot6/depot6_room_skin.gd): building id -> settings; a building not listed keeps the old look inside. All rects are x0, x1, z0, z1. parts = the building's outline, turn = x + z of its inner SW corner (the bricks run on round the corners from there), partitionTop = where the soot over a partition begins (the roof of the main room). brickFrom / plasterFrom / floorFrom = the old materials that go. brick = numbers of the grey recipe that differ inside. plasterRoom = the room with plaster over lamperia. slabs = the concrete floor, laid on the ground (no collider), slabTop = its height: over the yard's ground patch at 0.05, low enough that things on the floor don't sink in. wall and floor = numbers of hall_photo.json that differ here. Each id needs materials/layers/in_<id>_wall.tres and _floor.tres.",
   "insides": {
     "magMat": {

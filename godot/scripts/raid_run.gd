@@ -75,6 +75,15 @@ static func names_text(ids: Array) -> String:
 		parts.append(nm if counts[id] == 1 else "%d× %s" % [counts[id], nm.to_lower()])
 	return ", ".join(parts)
 
+# What came home on the cart in a joint raid (#852), for everyone who was on it: added to the note that waits for
+# the arrival (`away`), or said at once when he is home already.
+static func cart_note(places: Node, ids: Array, away: bool) -> void:
+	var text := "Na wózku przyjechało: %s" % names_text(ids)
+	if away:
+		places.pending_note = text if places.pending_note == "" else "%s\n%s" % [places.pending_note, text]
+	else:
+		places.show_note(text, 4.0)
+
 static func brought_text(count: int, kg: float) -> String:
 	if count == 0:
 		return "Wróciłeś z pustą torbą."

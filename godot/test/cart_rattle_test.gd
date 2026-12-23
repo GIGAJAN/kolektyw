@@ -433,6 +433,7 @@ func _guard_cases() -> bool:
 
 func _depot_case() -> bool:
 	_gs.reset_state()
+	_gs.state["cart_repaired"] = true  # the wreck at home is paid for (#852)
 	_clear_world()
 	_world.free()
 	_world = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()

@@ -1,7 +1,7 @@
 # Headless test of the cellar phone (phone_station.gd, lombard_logic.gd, lombard_panel.gd, phone_calls.gd):
 # the cellar has a Phone with an interaction, [E] walks the view up to it (#950), each call opens its screen, the pawnshop pays
 # per its rules (only valuables, one haggle per item per day, +15 % / -10 %), the garage call uses the hook or shows
-# its line, keys 1..5 / W S / arrows / E Enter dial (#918), the feldsher (#788) takes the right money and heals, a call rings before it opens, Esc
+# its line, keys 1..6 / W S / arrows / E Enter dial (#918), the feldsher (#788) takes the right money and heals, a call rings before it opens, Esc
 # hangs up and gives control back, the painted sheets are a fresh bake in at most 24 palette colours, and the map no longer has a "Skup złomu" pin.
 #   godot --headless --path godot -s res://test/phone_test.gd
 # Prints "PHONE OK" (exit 0) or "PHONE FAIL: <reason>" (exit 1).
@@ -154,7 +154,7 @@ func _keys(phone: Node) -> String:
 	if not await _until(func() -> bool: return phone.shop.is_open) or view.is_open():
 		return "key 5 did not open the kiosk"
 	phone.shop.close()
-	for down in [[KEY_S, KEY_S], [KEY_DOWN, KEY_DOWN], [KEY_UP, KEY_W, KEY_W]]:  # up from the top wraps: 5, 4, 3
+	for down in [[KEY_S, KEY_S], [KEY_DOWN, KEY_DOWN], [KEY_UP, KEY_W, KEY_W, KEY_W]]:  # up from the top wraps: 6, 5, 4, 3
 		var hits := _garage_hits
 		PhoneCalls.garage_handler = func(): _garage_hits += 1
 		phone.open()
@@ -190,8 +190,9 @@ func _keys(phone: Node) -> String:
 	if not await _until(func() -> bool: return view.offer > 0) or view.offer != 140 or not view.on():
 		return "key 4: the feldsher offered %d, expected 140" % view.offer
 	_key(KEY_S)  # Kiosk
+	_key(KEY_S)  # Kuźmicz
 	_key(KEY_S)
-	if view.marked != 5:
+	if view.marked != 6:
 		return "down from the feldsher's number does not reach 'Niech przyjdzie' (%d)" % view.marked
 	_key(KEY_E)
 	if int(_gs.state["money"]) != 360 or health.missing_hp() > 0.0 or view.offer != 0:
@@ -277,10 +278,10 @@ func _feldsher(phone: Node) -> String:
 			return "feldsher %s: offered %d, said %s" % [c[0], offer, phone.view.line]
 		if int(_gs.state["money"]) != c[4] or _gs.state["health"] != before:
 			return "feldsher %s: asking alone changed money or HP" % c[0]
-		if phone.view.picks() != (6 if c[5] > 0 else 5) or not phone.view._phone.note.visible:
+		if phone.view.picks() != (7 if c[5] > 0 else 6) or not phone.view._phone.note.visible:
 			return "feldsher %s: %d things to pick, note shown: %s" % [c[0], phone.view.picks(), phone.view._phone.note.visible]
 		phone.view.agreed.emit()  # what "Niech przyjdzie" does
-		if phone.view.picks() != 5 or phone.view.marked > 4:
+		if phone.view.picks() != 6 or phone.view.marked > 5:
 			return "feldsher %s: 'Niech przyjdzie' is still there after paying" % c[0]
 		phone.view.hang_up(true)
 		if paused:

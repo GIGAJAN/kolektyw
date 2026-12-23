@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/pgr/farm_floor_3.png" id="1_t"]
+
+; The farm's real buildings (#856). Written by tools/bake_pgr_farm.py, never by hand.
+[resource]
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("1_t")
+roughness = 0.9
+metallic_specular = 0.2
+texture_filter = 2
+texture_repeat = false

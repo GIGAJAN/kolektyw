@@ -1,4 +1,4 @@
-# Headless smoke test: loads the main scene, drops the player from 1 m, waits ~120 physics ticks, then reports.
+# Headless smoke test: loads the main scene, drops the player a little (home's spawn is under a low roof), waits ~120 physics ticks, then reports.
 # Run: godot --headless --path godot -s res://test/smoke.gd [-- res://scenes/places/<id>.tscn]   (no argument = the main scene)
 # Prints "SMOKE OK" (exit 0) or "SMOKE FAIL: <reason>" (exit 1).
 # Script parse errors in other files are caught by the workflow, which scans the log for SCRIPT ERROR.
@@ -8,6 +8,7 @@ const FRAMES := 120
 const REQUIRED := ["res://scripts/palette.gd", "res://scripts/game_data.gd", "res://scripts/player.gd"]
 const PHYSICS_TICKS := 120  # ~2 s of physics; frames in headless run faster than real time
 const TIMEOUT_MS := 20000
+const DROP := 0.15  # m: home's spawn is under the lean-to's roof
 
 var _frames := 0
 var _scene: Node
@@ -42,7 +43,7 @@ func _initialize() -> void:
 	var main_path: String = ProjectSettings.get_setting("application/run/main_scene", "")
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
-		main_path = args[0]  # smoke any scene: ... -s res://test/smoke.gd -- res://scenes/places/courtyard.tscn
+		main_path = args[0]  # smoke any scene: ... -s res://test/smoke.gd -- res://scenes/places/depot6.tscn
 	var packed := load(main_path) as PackedScene
 	if packed == null:
 		_fail("cannot load main scene '%s'" % main_path)
@@ -76,11 +77,11 @@ func _process(_delta: float) -> bool:
 			_check_switch()
 		return false
 	if not _dropped:
-		# The scene is in the tree only from the first frame on: drop the player from 1 m, the floor collider must catch it.
+		# The scene is in the tree only from the first frame on: drop the player, the floor collider must catch it.
 		_dropped = true
 		_ticks = 0
 		_floor_y = _player.global_position.y  # the spawn's floor (the cellar spawn is on the stair landing, 1.4 m up)
-		_player.global_position.y = _floor_y + 1.0
+		_player.global_position.y = _floor_y + DROP
 		_started_ms = Time.get_ticks_msec()
 		return false
 	_frames += 1
@@ -103,9 +104,9 @@ func _start_switch() -> void:
 		return
 	_switched = true
 	_switch_ms = Time.get_ticks_msec()
-	places.go("yard")
+	places.go("cellar")
 
-# After the fade the yard must be the current scene, the player on its floor, and the save written and readable.
+# After the fade the cellar (still a place, though nobody lives there) must be the current scene, the player on its floor, and the save written and readable.
 func _check_switch() -> void:
 	var places := root.get_node("Places")
 	var gs := root.get_node("GameState")
@@ -118,33 +119,33 @@ func _check_switch() -> void:
 		_settle_from = _ticks  # give the new player ~30 physics ticks on the new floor
 	if _ticks - _settle_from < 30:
 		return
-	if places.current != "yard":
-		_fail("current place is '%s', expected 'yard'" % places.current)
+	if places.current != "cellar":
+		_fail("current place is '%s', expected 'cellar'" % places.current)
 		return
 	var scene := current_scene
-	if scene == null or scene.name != "Courtyard":
-		_fail("current scene is not Courtyard")
+	if scene == null or scene.name != "Cellar":
+		_fail("current scene is not Cellar")
 		return
 	var player := scene.get_node_or_null("Player") as CharacterBody3D
 	if player == null:
-		_fail("no Player in the yard")
+		_fail("no Player in the cellar")
 		return
-	var y := player.global_position.y
+	var y := player.global_position.y - (scene.get_node("Spawn") as Node3D).global_position.y
 	if not player.is_on_floor() or y < -0.05 or y > 0.2:
-		_fail("yard player not on the floor (y=%.3f, on_floor=%s)" % [y, player.is_on_floor()])
+		_fail("cellar player not on the floor (y=%.3f, on_floor=%s)" % [y, player.is_on_floor()])
 		return
 	if not gs.has_save():
 		_fail("save.json was not written")
 		return
 	gs.reset_state()
-	if not gs.load_game() or gs.state["place"] != "yard":
-		_fail("save did not load back with place 'yard'")
+	if not gs.load_game() or gs.state["place"] != "cellar":
+		_fail("save did not load back with place 'cellar'")
 		return
 	gs.add_item("extension_cord", 2)
 	if gs.count_item("extension_cord") != 2 or not gs.remove_item("extension_cord", 2) or gs.count_item("extension_cord") != 0:
 		_fail("inventory helpers broken")
 		return
-	print("SMOKE OK (%d frames, yard player y=%.3f, save place=%s)" % [_frames, y, gs.state["place"]])
+	print("SMOKE OK (%d frames, cellar player y=%.3f, save place=%s)" % [_frames, y, gs.state["place"]])
 	quit(0)
 
 func _fail(reason: String) -> void:

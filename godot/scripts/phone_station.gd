@@ -13,6 +13,7 @@ const ScrapyardScript := preload("res://scripts/scrapyard_panel.gd")
 const LombardScript := preload("res://scripts/lombard_panel.gd")
 const GaragePanel := preload("res://scripts/garage_panel.gd")  # vehicles (#434)
 const ShopScript := preload("res://scripts/shop_panel.gd")  # the kiosk (#760)
+const UpgradeShop := preload("res://scripts/upgrade_shop.gd")  # station upgrades (#1036)
 
 @export var phone_centre := Vector3(3.84, 1.35, 0.55)  # right wall, a few steps from the door (JS X, Y, Z)
 @export var max_distance := 2.6
@@ -82,7 +83,7 @@ func _exit_tree() -> void:
 # Somebody picks up: put the phone away and open the screen of that number. Returns the screen node (null for a garage
 # without a screen). The feldsher has no screen: you stay at the phone, she answers on the note.
 func call_number(key: String) -> Node:
-	if key != "feldsher" and view.is_open():
+	if key != "feldsher" and key != "upgrades" and view.is_open():
 		view.hang_up(true)
 	match key:
 		"scrapyard":
@@ -103,6 +104,10 @@ func call_number(key: String) -> Node:
 			open()
 			view.answer(call["line"], call["offer"])
 			return view
+		"upgrades":  # no screen either: he reads out what he has while you hold the handset
+			open()
+			view.start_talk(UpgradeShop.new(_gs()))
+			return view
 	return null
 
 # Your own legs and arms: in a room a guest pays for and heals only himself.
@@ -114,9 +119,11 @@ func _gs() -> Node:
 
 func agree_feldsher() -> void:
 	var paid := int(_gs().state["money"])
-	view.answer(PhoneCalls.feldsher_visit(_gs(), _health()), 0)
-	if int(_gs().state["money"]) < paid:
-		_dim()
+	view.answer("...", 0)   # the offer is gone at once; her words come when the money is taken (a guest waits for the host)
+	PhoneCalls.feldsher_visit(_gs(), _health(), func(line: String) -> void:
+		view.answer(line, 0)
+		if int(_gs().state["money"]) < paid:
+			_dim())
 
 # A short blackout while she does her work (the clock does not move).
 func _dim() -> void:
