@@ -197,10 +197,10 @@ class Foundry(Canteen):
         self.windows = windows()
         r, W = self.r, self.windows
         # where bricks are gone: x, y, width, height, how deep. Each with its reason: rain off a broken cornice, splashes, carts
-        gone = [(1.75, 0.60, 1.2, 0.62, -0.05), (3.82, 5.55, 0.36, 0.9, -0.04), (0.88, 10.9, 0.30, 0.75, -0.04), (3.83, 11.2, 0.30, 0.5, -0.05), (2.9, 13.42, 0.9, 0.3, -0.04),
-                (5.22, 10.0, 0.75, 1.45, -0.055), (10.78, 12.55, 0.72, 0.95, -0.05), (10.78, 10.1, 0.5, 0.45, -0.035), (5.5, 13.35, 0.7, 0.42, -0.05),
-                (13.0, 0.75, 0.85, 0.42, -0.04), (14.6, 0.42, 0.7, 0.5, -0.05), (12.2, 9.55, 0.36, 1.2, -0.055), (15.12, 4.9, 0.32, 0.55, -0.04)]
-        gable = [(2.2, 14.62, 1.1, 0.5, -0.05), (5.55, 15.3, 0.7, 1.1, -0.06), (13.2, 14.75, 1.35, 0.55, -0.05), (10.35, 14.75, 1.0, 0.5, -0.04), (9.95, 17.0, 0.55, 0.42, -0.05)]
+        gone = [(1.85, 0.66, 1.6, 0.85, -0.06), (3.82, 5.55, 0.36, 0.9, -0.04), (0.88, 10.9, 0.30, 0.75, -0.04), (3.83, 11.2, 0.30, 0.5, -0.05), (2.9, 13.42, 0.9, 0.3, -0.04),
+                (5.22, 9.6, 0.9, 1.9, -0.06), (10.78, 12.55, 0.72, 0.95, -0.05), (10.78, 10.1, 0.5, 0.45, -0.035), (5.5, 13.35, 0.7, 0.42, -0.05),
+                (13.0, 0.75, 0.85, 0.42, -0.04), (14.5, 0.5, 1.1, 0.7, -0.06), (12.2, 9.55, 0.36, 1.2, -0.055), (15.12, 4.9, 0.32, 0.55, -0.04)]
+        gable = [(2.2, 14.62, 1.1, 0.5, -0.05), (5.6, 15.3, 1.0, 1.3, -0.06), (13.2, 14.75, 1.7, 0.7, -0.06), (10.35, 14.75, 1.0, 0.5, -0.04), (9.95, 17.0, 0.55, 0.42, -0.05)]
         gable = [(patch(r, *q[:4], 0.7, 15.3), q[4]) for q in gable]
 
         def beside(u, y, w, h, deep):                              # a patch keeps to its strip of wall between pilaster and window
@@ -393,7 +393,7 @@ class Foundry(Canteen):
     def skyline(self):
         """The top of the brick over the roof, left to right. Never below the slope, so no night shows under it."""
         r = self.r
-        keep = lambda x: 0.30 + 0.06 * np.sin(x * 2.1 + 1) + r.uniform(-0.03, 0.03)
+        keep = lambda x: 0.36 + 0.06 * np.sin(x * 2.1 + 1) + r.uniform(-0.03, 0.03)
         # x from, x to, what is left of the parapet at both ends (m over the slope): the missing chunks
         lost = [(1.55, 2.45, 0.10, 0.03), (6.05, 6.5, 0.06, 0.14), (8.55, 9.75, 0.03, 0.05), (12.55, 13.05, 0.16, 0.05), (13.05, 13.9, 0.03, 0.02)]
         xs = [0.6, 1.1, 3.0, 3.7, 4.1, 4.7, 5.4, 7.0, 7.5, 8.0, 8.35, 10.3, 10.9, 11.3, 11.9, 12.25, 14.4, 15.0, 15.4]
@@ -502,8 +502,8 @@ class Foundry(Canteen):
             j0 = int(round(y / COURSE))
             for j in range(n):
                 edge = j in (0, n - 1)
-                a, b = (1, r.integers(1, 2)) if edge else (r.integers(1, 4), r.integers(1, 3))
-                rows[k][j0 + j] = (a * 0.0875, b * 0.075)          # b at most 0.15: the wall ends behind must stay covered
+                a, b = (r.integers(1, 3), 1) if edge else (r.integers(2, 4), r.integers(1, 3))
+                rows[k][j0 + j] = (a * 0.105, b * 0.085)           # b at most 0.17: the wall ends behind must stay covered
         steps = {k: self.runs(rows[k], top) for k in rows}         # [(y0, y1, a, b)] from the ground to the top
         X = {0: x - HW, 1: x + HW}
         left, right = [], []

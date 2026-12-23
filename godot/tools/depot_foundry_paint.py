@@ -26,7 +26,7 @@ STATES = ("clean", "soot1", "soot2", "soot3", "damp1", "damp2", "wash1", "wash2"
 _pics = {}
 
 # smoke that came out of an opening: x from, x to, its top edge, how high it went, how black
-SMOKE = [(4.9, 11.1, 6.8, 2.6, 0.85), (1.95, 2.8, 13.0, 1.1, 0.8), (6.0, 7.0, 13.1, 1.5, 0.9), (8.8, 10.1, 13.0, 1.2, 0.8), (7.1, 8.9, 17.5, 1.3, 1.0), (13.4, 14.8, 12.9, 0.9, 0.7), (3.0, 3.6, 9.0, 1.4, 0.55)]
+SMOKE = [(4.6, 11.4, 6.8, 3.0, 0.95), (1.95, 2.8, 13.0, 1.1, 0.8), (6.0, 7.0, 13.1, 1.5, 0.9), (8.8, 10.1, 13.0, 1.2, 0.8), (6.9, 9.1, 17.3, 1.6, 1.0), (4.2, 5.9, 10.9, 1.8, 0.7), (13.4, 14.8, 12.9, 0.9, 0.7), (3.0, 3.6, 9.0, 1.4, 0.55)]
 # water: x, from y, length, width, strength. Under the gaps in cornice and belt, the ends of the sills, the loose downpipe
 RUNS = [(1.62, 13.7, 3.6, 0.20, 1.0), (2.1, 13.7, 1.4, 0.14, 0.8), (5.05, 13.7, 5.8, 0.22, 1.0), (5.45, 13.4, 2.6, 0.12, 0.7), (6.9, 13.7, 0.9, 0.3, 0.8), (10.6, 13.7, 4.6, 0.20, 0.9), (11.1, 13.7, 2.0, 0.12, 0.7),
         (12.4, 13.7, 5.2, 0.18, 1.0), (13.9, 13.7, 0.9, 0.25, 0.8), (1.05, 1.45, 1.3, 0.14, 0.9), (3.6, 1.45, 1.4, 0.13, 0.9), (2.8, 1.4, 1.2, 0.12, 0.8), (12.35, 1.45, 1.4, 0.14, 0.9), (14.6, 1.4, 1.3, 0.2, 0.9),
@@ -111,16 +111,29 @@ def weather(c, windows=()):
     pale = ss(0.61, 0.92, stains(X + 7.9, Y + 44.1, 1.25) + (run - 0.5) * 0.2) * n["washed"]
     pale = np.maximum(pale, np.exp(-((Y - damp_h * (0.75 + s2 * 0.6)) / 0.22) ** 2) * ss(0.4, 0.7, s2) * n["washed"])
     # -- this wall's own story
-    for a, b, y0, high, k in SMOKE:                                # tongues of soot, widening and breaking up on the way
-        t = (Y - y0) / high
-        side = np.minimum(u - a, b - u) + 0.35 * np.clip(t, 0, 1) + 0.5 * (s1 - 0.5)
-        dark = np.maximum(dark, ss(-0.10, 0.35, side) * ss(1.0, 0.1, t + 0.9 * (run - 0.5)) * (t > -0.4) * k)
     for a, y0, length, width, k in RUNS:
         t = (y0 - Y) / length
         wob = 0.12 * (c.n((9.0, 0.5, 9.0), 241 + int(a * 7), 2) - 0.5)
         w = width * (0.5 + 0.8 * np.sqrt(np.clip(t, 0, 1))) * (0.6 + 0.8 * c.n((0.06, 0.8, 0.06), 242, 2))
         dark = np.maximum(dark, ss(w, w * 0.35, np.abs(u - a - wob)) * (t > -0.02) * ss(1.0, 0.4, t + 0.5 * (s1 - 0.5)) * k)
     return dark, wet, pale, (grain - 0.5) * n["ragged"] * 2
+
+
+def smoke(c):
+    """Tongues of soot over the openings, widening and breaking up on the way: 0..1, darker than any state of the photo bricks."""
+    u, y, out = c.P[..., 0], c.P[..., 1], np.zeros(c.u.shape)
+    lick = c.n((0.22, 1.6, 9.0), 251, 3) - 0.5
+    for a, b, y0, high, k in SMOKE:
+        t = (y - y0) / high
+        side = np.minimum(u - a, b - u) + 0.45 * np.clip(t, 0, 1) + 0.5 * (c.n((0.5, 0.9, 9.0), 252, 2) - 0.5)
+        out = np.maximum(out, ss(-0.05, 0.40, side) * ss(1.0, 0.0, t + 1.5 * lick) * (y > y0 - 0.45) * k)
+    return out
+
+
+def sooted(c, rgb, black, g):
+    """Two hard steps of soot, their edges broken up by the grain."""
+    rgb = mix(rgb, "SOOT", (black + g * 0.5 > 0.28) * 0.42)
+    return mix(rgb, "TAR", (black + g * 0.5 > 0.58) * 0.45)
 
 
 def state(dark, wet, pale, g):
@@ -153,14 +166,14 @@ def broken(c, rgb, u, y, box, caps):
     px, py = texels(c)
     px, py = px + 137 + 5 * np.sin(np.floor(py / COURSE) * 2.4), py + COURSE * 3 + 2
     own = _hash(np.floor(px / 16), np.floor(py / COURSE), np.zeros_like(px), 77)
-    pick = np.select([own > 0.72, own > 0.38], [2, 1], 3)
+    pick = np.select([own > 0.72, own > 0.38], [2, 3], 3)
     stone = lay(px, py, pick)
     lump = c.n(0.045, 311, 2) + 0.25 * (c.fine - 0.5)
     stone = mix(stone, ramp(0.5 + 0.7 * (c.n(0.05, 312, 2) - 0.5) + 0.3 * (c.fine - 0.5), ["MORTAR_DARK", "DIRT", "MORTAR_GREY"]), (lump > 0.57) * 0.85)
-    stone = stone * (0.80 + 0.25 * c.n(0.09, 313, 2))[..., None]
+    stone = mix(stone * (0.58 + 0.25 * c.n(0.09, 313, 2))[..., None], "BRICK_SOOT", (own > 0.80) * 0.5)
     rgb = rgb * (1 - lost[..., None]) + stone * lost[..., None]
     t = max(1, int(round(1 / 64 / c.px)))
-    rgb = mix(rgb, "COAL", np.clip(lost - np.roll(lost, 3 * t, 0), 0, 1) * 0.55)          # the upper edge throws a shadow into the hole
+    rgb = mix(rgb, "COAL", np.clip(lost - np.roll(lost, 5 * t, 0), 0, 1) * 0.72)          # the upper edge throws a shadow into the hole
     rim = np.clip(spread(lost, t) - lost, 0, 1)                    # freshly broken faces and loosened joints round it
     return mix(rgb, ramp(c.fine, ["MORTAR_DARK", "BRICK_LIGHT", "BRICK_RED"]), rim * (c.n(0.05, 314, 2) > 0.45) * 0.5)
 
@@ -176,10 +189,12 @@ def rust_runs(c, rgb, u, y):
 
 def wall(c, box, caps=(), windows=(), side=None, jamb=None, pier=None, **_):
     dark, wet, pale, g = weather(c, windows)
+    black = smoke(c)
     if jamb:                                                       # waggons and shoulders have blackened the gate's edges
         d = np.abs(c.P[..., 0] - jamb[0])
         dark = np.maximum(dark, ss(0.30, 0.04, d) * ss(3.2, 1.2, c.P[..., 1]) * 0.75)
     rgb = lay(*texels(c), state(dark, wet, pale, g))
+    rgb = sooted(c, rgb, black, g)
     u, y = box[0] + c.u, box[3] - c.v                              # the picture's own metres
     if pier is None:
         rgb = broken(c, rgb, u, y, box, caps)
@@ -207,7 +222,7 @@ def worn(c, more=0.0, **_):
         px, py = (c.P[..., 0] + MAP_X) * PPM, (c.P[..., 2] + MAP_Z) * PPM
     else:
         px, py = texels(c)
-    return lay(px, py, state(np.maximum(dark, more + 0.35 * (c.n(0.3, 331, 3) - 0.5)), wet, pale, g))
+    return sooted(c, lay(px, py, state(np.maximum(dark, more + 0.35 * (c.n(0.3, 331, 3) - 0.5)), wet, pale, g)), smoke(c), g)
 
 
 def trim(c, **_):
@@ -273,8 +288,8 @@ def infill(c, win, **_):
     own = _hash(np.floor(px / 17 + 0.5 * (row % 2)), row, np.zeros_like(px), 91)
     dark, wet, pale, g = weather(c)
     pick = state(np.maximum(dark * 0.9, 0.25 + 0.6 * (c.n(0.4, 382, 3) - 0.5)), wet, pale, g)
-    red = ((own > 0.70) | ((y > 3.3) & (own > 0.35)))[..., None]
-    rgb = np.where(red, lay(px, py, pick), lay(px, py, pick, "grey") * 0.86)
+    red = ((own > 0.42) | ((y > 3.3) & (own > 0.2)))[..., None]
+    rgb = np.where(red, lay(px, py, pick), mix(lay(px, py, pick, "grey") * 0.74, "DIRT", np.full(u.shape, 0.35)))
     ooze = (py / COURSE - row < 0.36 * c.n((0.05, 9, 9), 383, 2) + 0.05) & (c.n(0.10, 384, 2) > 0.42)
     rgb = mix(rgb, ramp(c.fine, ["MORTAR_DARK", "CONCRETE_DARK", "MORTAR_GREY"]), ooze * 0.8)
     e = np.minimum(u - win.u0, win.u1 - u)
@@ -322,26 +337,26 @@ def glass(c, win, **_):
             here = (i == k) & (j == q)
             x0, v0 = k * cw, win.rise + q * rh
             if kind == "p":                                        # sooty paper or paint on the inside
-                skin = ramp(0.45 + 0.7 * (c.n(0.12, 411 + k, 3) - 0.5) + 0.25 * (c.fine - 0.5), ["CINDER", "DIRT", "WALLPAPER_DARK", "DIRT"])
+                skin = ramp(0.45 + 0.7 * (c.n(0.12, 411 + k, 3) - 0.5) + 0.25 * (c.fine - 0.5), ["TAR", "CINDER", "DIRT", "MORTAR_DARK"])
                 rgb = mix(rgb, skin, here * (c.n(0.16, 412, 3) < 0.66) * 0.8)
             if kind in "gsc":
                 hole, bright = shatter(c, x0 + 0.03, v0 + 0.03, cw - 0.06, rh - 0.06, r, kind == "c") if kind != "c" else (0, 0)
                 if kind != "c":
-                    rgb = mix(rgb, "SILICATE_DARK", bright * here * (c.fine > 0.3) * 0.8)
+                    rgb = mix(rgb, "SILICATE_DARK", bright * here * (c.n(0.08, 416, 2) > 0.5) * 0.6)
                     rgb = mix(rgb, "COAL", hole * here * 0.97)
                     rgb = mix(rgb, "TAR", hole * here * (c.n(0.25, 413, 2) > 0.62) * 0.8)                   # something lighter far inside
             if kind == "c":                                        # a star where the stone hit, and one small hole
                 cx, cy = x0 + cw * r.uniform(0.3, 0.7), v0 + rh * r.uniform(0.3, 0.7)
                 lines = []
-                for t in np.arange(7) / 7 * 2 * np.pi + r.uniform(0, 1):
+                for t in np.arange(4) / 4 * 2 * np.pi + r.uniform(-0.5, 0.5, 4):
                     p, ln = np.array([cx, cy]), [(cx, cy)]
-                    for _ in range(int(r.integers(3, 8))):
-                        t += r.normal(0, 0.18)
+                    for _ in range(int(r.integers(2, 9))):
+                        t += r.normal(0, 0.42)
                         p = p + 0.09 * np.array([np.cos(t), np.sin(t)])
                         ln.append(tuple(p))
                     lines.append(ln)
-                rgb = mix(rgb, "SILICATE", c.strokes(lines, 0.018) * here * 0.75)
-                rgb = mix(rgb, "COAL", (np.hypot(u - win.u0 - cx, win.y1 + win.rise - y - cy) < 0.05 + 0.02 * c.fine) * 0.95)
+                rgb = mix(rgb, "SILICATE_DARK", c.strokes(lines, 0.010) * here * (c.n(0.07, 415, 2) > 0.38) * 0.75)
+                rgb = mix(rgb, "COAL", (np.hypot(u - win.u0 - cx, win.y1 + win.rise - y - cy) < 0.035 + 0.02 * c.fine) * 0.9)
     rgb = mix(rgb, "COAL", ss(0.11, 0.03, np.minimum(u - win.u0, win.u1 - u)) * 0.6)        # the wall's shadow on it
     if win.fill:                                                   # dust from the bricklaying
         rgb = mix(rgb, "MORTAR_DARK", ss(5.4, 4.2, y + 0.5 * (c.n(0.2, 414, 2) - 0.5)) * 0.5)
@@ -358,7 +373,7 @@ def round_glass(c, oculus, **_):
     for a, b in ((1, 2), (2, 1), (0, 0)):                          # the smoke went out here
         hole, bright = shatter(c, r0 - 0.48 + (a - 1) * 0.96 + 0.03, r0 - 0.48 + (1 - b) * 0.96 + 0.03, 0.9, 0.9, r, False)
         here = (i == a) & (j == b)
-        rgb = mix(rgb, "SILICATE_DARK", bright * here * (c.fine > 0.3) * 0.7)
+        rgb = mix(rgb, "SILICATE_DARK", bright * here * (c.n(0.08, 416, 2) > 0.5) * 0.6)
         rgb = mix(rgb, "COAL", hole * here * 0.97)
     return mix(rgb, "COAL", ss(r0 - 0.16, r0 - 0.02, np.hypot(dx, dy)) * 0.6)
 
@@ -388,7 +403,7 @@ def beam(c, **_):
 
 def cap(c, pier=0, **_):
     """The pinnacles: rendered brick, the render mostly off, black from the furnace on top."""
-    rgb = worn(c, 0.6)
+    rgb = worn(c, 0.6) * 0.85
     t = 0.45 + 0.6 * (c.n(0.3, 441, 3) - 0.5) + 0.2 * (c.fine - 0.5)
     skin = ramp(t, ["TAR", "MORTAR_DARK", "CONCRETE_DARK", "MORTAR_GREY"])
     rgb = np.where((c.n(0.22, 442 + pier, 3) > 0.47)[..., None], skin, rgb)
@@ -401,7 +416,7 @@ def pier_top(c, **_):
 
 
 def tin(c, tag, win=None, **_):
-    return canteen_paint.tin(c, tag) * 0.86
+    return mix(canteen_paint.tin(c, tag) * 0.74, "SOOT", ss(0.45, 0.7, c.n((0.12, 0.9, 0.12), 451, 3)) * 0.55)
 
 
 def pipe(c, **_):
