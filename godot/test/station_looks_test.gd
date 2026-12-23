@@ -5,7 +5,7 @@
 extends SceneTree
 
 const Bench := preload("res://scripts/bench_art.gd")
-const PAINTERS := ["res://scripts/bench_art.gd", "res://scripts/scrap_art.gd", "res://scripts/station_upgrade_art.gd"]
+const PAINTERS := ["res://scripts/bench_art.gd", "res://scripts/scrap_art.gd", "res://scripts/station_upgrade_art.gd", "res://scripts/plots/plots_cart_note_art.gd"]
 const IDS := {"Stove": "stove", "StripBench": "strippingBench", "ElectronicsBench": "electronicsBench", "ScrapStation": "scrapStation"}
 
 var _bad := 0
