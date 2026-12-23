@@ -1,12 +1,15 @@
 # Depot 6: the walkable mesh for the guards (#535). Baked AT RUNTIME (not a saved file) from the static colliders of the
 # built map, so it can never be older than the map the other PRs keep changing. Steps: parse the colliders on the main
 # thread, bake on a worker thread, then keep only what the main gate can reach (no roofs, wall tops, tank tops or
-# ladder-only walkways) and drop the inspection pits. A guard waits for `nav_ready`. F10 draws the mesh (debug).
+# ladder-only walkways) and drop the inspection pits. A guard waits for `nav_ready`, which is sent only once the navigation
+# map really answers with routes (#1060). F10 draws the mesh (debug).
 # Numbers: shells.json "nav". Test: test/depot6_nav_test.gd.
 class_name Depot6Nav
 extends Node3D
 
 signal nav_ready
+
+const READY_LIMIT := 20.0  # game seconds for the map to take the baked mesh in before it is baked again (normally 2 frames)
 
 var ready_ok := false
 var parse_ms := 0.0
@@ -16,6 +19,7 @@ var nav_mesh: NavigationMesh
 var stats := {}  # polygon counts per step, read by the test and the report
 var _cfg := {}
 var _t_start := 0
+var _retried := false
 var _source: NavigationMeshSourceGeometryData3D
 var _gate := Vector2.ZERO
 var _pits: Array = []
@@ -47,10 +51,8 @@ func start(root: Node3D, gate: Vector2) -> void:
 	nm.filter_baking_aabb = AABB(Vector3(float(m["minX"]), y0, float(m["minZ"])), Vector3(float(m["maxX"]) - float(m["minX"]), y1 - y0, float(m["maxZ"]) - float(m["minZ"])))
 	region = NavigationRegion3D.new()
 	region.name = "NavRegion"
-	# In step with the game, not on a thread: when a place is loaded a second time the threaded update could get lost, the mesh never
-	# joined the map and the guards stood still at (0, 0, 0) for the whole raid.
-	NavigationServer3D.map_set_use_async_iterations(map, false)
-	NavigationServer3D.region_set_use_async_iterations(region.get_rid(), false)
+	# The map updates in step with the game (project.godot, navigation): with the threaded update the mesh could get lost. Never
+	# switch that here: a threaded build in flight at that moment is stranded and the map never changes again (#1060).
 	add_child(region)
 	nav_mesh = nm
 	# Parse before any hall cell is switched (update_cells() runs after this): hidden interiors still have their colliders.
@@ -58,32 +60,60 @@ func start(root: Node3D, gate: Vector2) -> void:
 	_source = NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(nm, _source, root)
 	parse_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	_bake()
+
+func _bake() -> void:
 	_t_start = Time.get_ticks_usec()
-	NavigationServer3D.bake_from_source_geometry_data_async(nm, _source, _on_baked)
+	NavigationServer3D.bake_from_source_geometry_data_async(nav_mesh, _source, _on_baked)
 
 func _on_baked() -> void:
 	bake_ms = (Time.get_ticks_usec() - _t_start) / 1000.0
 	var raw := nav_mesh.get_polygon_count()
 	var kept := _filter()
 	print("DEPOT6 NAV baked in %.0f ms (parse %.0f ms): %d polygons (raw %d, filter %.0f ms)" % [bake_ms, parse_ms, kept, raw, stats["filter_ms"]])
-	region.navigation_mesh = nav_mesh
-	_build_debug()
-	# The server takes the region in on the next physics frames; paths asked before that come back empty.
-	var probe := _probe_point()
-	var frames := 0
 	var map := region.get_navigation_map()
-	# map_get_iteration_id is 0 until the map has been synchronised once; asking for points before that is an engine ERROR.
-	while kept > 0 and frames < 240 and (NavigationServer3D.map_get_iteration_id(map) == 0 or NavigationServer3D.map_get_closest_point(map, probe).distance_to(probe) > 0.5):
+	var before := NavigationServer3D.map_get_iteration_id(map)
+	region.navigation_mesh = null
+	region.navigation_mesh = nav_mesh
+	if _debug == null:
+		_build_debug()
+	# The server takes the region in on a following physics frame; paths asked before that come back empty. Game time, not a
+	# frame count: a loaded computer must not give up early.
+	var frames := 0
+	var waited := 0.0
+	var ok := false
+	while kept > 0 and waited < READY_LIMIT:
+		ok = _routes(map, before)
+		if ok:
+			break
 		await get_tree().physics_frame
+		waited += get_physics_process_delta_time()
 		frames += 1
 	stats["sync_frames"] = frames
-	ready_ok = kept > 0
+	if not ok and not _retried:
+		_retried = true
+		push_error("Depot6Nav: no routes on the walkable mesh (%d polygons, %d frames waited), baking it again" % [kept, frames])
+		_bake()
+		return
+	ready_ok = ok
 	nav_ready.emit()
 
-# Any point of the final mesh: once the server answers for it, the map has taken the region in.
-func _probe_point() -> Vector3:
-	var p := nav_mesh.get_polygon(0)
-	return nav_mesh.get_vertices()[p[0]] if p.size() > 0 else Vector3.ZERO
+# Has the map taken the mesh in: it changed since the mesh was handed over and leads from one end of the mesh to the other
+# (all kept polygons are connected). Asking an unsynchronised map (iteration 0) is an engine ERROR, hence the first test.
+func _routes(map: RID, before: int) -> bool:
+	if NavigationServer3D.map_get_iteration_id(map) == before:
+		return false
+	var to := _centre(nav_mesh.get_polygon_count() - 1)
+	var p := NavigationServer3D.map_get_path(map, _centre(0), to, true)
+	return not p.is_empty() and p[p.size() - 1].distance_to(to) < 1.0
+
+func _centre(i: int) -> Vector3:
+	var verts := nav_mesh.get_vertices()
+	var p := nav_mesh.get_polygon(i)
+	var c := Vector3.ZERO
+	for vi in p:
+		c += verts[vi]
+	return c / float(p.size())
 
 # A path over the mesh (optimised: corners only). Empty when there is none.
 func path(from: Vector3, to: Vector3) -> PackedVector3Array:

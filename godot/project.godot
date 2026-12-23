@@ -57,6 +57,13 @@ place_char_map={
 "value": ""
 }
 
+[navigation]
+
+; The navigation maps update on the main thread (#1060). Switching a map from threaded to not while a build is in flight
+; (depot 6, car park, PGR do) strands that build: the map never changes again and the guards have no routes.
+world/map_use_async_iterations=false
+world/region_use_async_iterations=false
+
 [physics]
 
 common/physics_interpolation=true
