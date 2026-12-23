@@ -129,16 +129,16 @@ func _corkboard(garden: bool) -> Sheet:
 	s.grain(0.045)
 	return s
 
-# Half a page out of an exercise book under the poster, where the cork was bare: manure, by the bucket, and the bucket.
+# A scrap out of an exercise book between the bigger papers, right of the tag that hangs there: manure, by the bucket, and the bucket.
 static func _manure(s: Sheet) -> void:
 	var ink := Palette.GUARD_ARMBAND
-	_paper(s, Rect2(0.345, 0.136, 0.148, 0.094), -0.045, Palette.WHITEWASH_LIGHT.lerp(Palette.TEXT_PAPER, 0.4), 31, [Vector2(0.07, 0.008)], true)
-	s.write("НАВО3", 0.356, 0.157, 0.0155, 0.026, 0.0065, 0.0030, ink, 0.95, 0.0007, 0.2)
-	s.write("5 Р.", 0.358, 0.196, 0.013, 0.020, 0.006, 0.0026, ink, 0.95, 0.0007, 0.2)
-	var b := Vector2(0.446, 0.193)
+	_paper(s, Rect2(0.461, 0.124, 0.092, 0.072), -0.05, Palette.WHITEWASH_LIGHT.lerp(Palette.TEXT_PAPER, 0.4), 31, [Vector2(0.046, 0.006)], true)
+	s.write("НАВО3", 0.468, 0.137, 0.0115, 0.021, 0.0046, 0.0024, ink, 0.95, 0.0005, 0.2)
+	s.write("5 Р.", 0.469, 0.167, 0.0105, 0.017, 0.004, 0.0022, ink, 0.95, 0.0005, 0.2)
+	var b := Vector2(0.530, 0.166)
 	for l: Array in [[Vector2(-0.013, 0), Vector2(-0.009, 0.024)], [Vector2(0.013, 0), Vector2(0.009, 0.024)], [Vector2(-0.009, 0.024), Vector2(0.009, 0.024)], [Vector2(-0.014, 0), Vector2(0.014, 0.001)],
 		[Vector2(-0.012, -0.002), Vector2(-0.004, -0.008)], [Vector2(-0.004, -0.008), Vector2(0.005, -0.007)], [Vector2(0.005, -0.007), Vector2(0.012, -0.001)]]:
-		s.line(b + l[0], b + l[1], 0.0014, ink, 0.9, 0.0007, 0.2)
+		s.line(b + l[0] * 0.8, b + l[1] * 0.8, 0.0012, ink, 0.9, 0.0005, 0.2)
 
 static func _ghost(s: Sheet, r: Rect2, skew: float) -> void:
 	var n := s.noise(0.03, 5)
