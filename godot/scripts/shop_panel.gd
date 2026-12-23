@@ -27,7 +27,7 @@ func buy(id: String) -> String:
 	_said = ""
 	if why == "":
 		Sfx.play("coins", float(GameData.load_data("buyers")["BUYER_SOUNDS"]["coins"]))
-		note = "Kupiono: %s. Leży w schowku." % _name(id)
+		note = ("Kupiono: %s. Masz na wyprawy." if Shop.sells_tool(id) else "Kupiono: %s. Leży w schowku.") % Shop.name_of(id)
 		_gs.save_game()
 		if is_open:
 			view.sale(id)
@@ -35,9 +35,6 @@ func buy(id: String) -> String:
 		_said = "%s: \"%s\"" % [Shop.cfg()["SELLER"], Shop.cfg()["LINES"][why]]
 	refill()
 	return why
-
-static func _name(id: String) -> String:
-	return String(GameData.load_data("items")["ITEMS"][id]["name"])
 
 func refill() -> void:
 	if not is_open:
@@ -59,8 +56,10 @@ func _caption() -> void:
 		var body := _said
 		if body == "":
 			body = "Na dziś zostało: %d." % left if left > 0 else "Na dziś już nie ma."
+			if Shop.sells_tool(id):
+				body = String(Shop.tool(id)["desc"]) if left > 0 else "Już to masz."
 			if note != "":
 				body = note + " " + body
-		view.set_caption("%s: %s" % [_name(id), Market.rub_text(Shop.price(id))], body, money + "    Kliknij: kup" if left > 0 else leave)
+		view.set_caption("%s: %s" % [Shop.name_of(id), Market.rub_text(Shop.price(id))], body, money + "    Kliknij: kup" if left > 0 else leave)
 	else:
 		view.set_caption("Kiosk", note if note != "" else "Wskaż rzecz albo kartkę z ceną.", leave)

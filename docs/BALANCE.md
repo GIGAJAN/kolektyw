@@ -137,9 +137,9 @@ Data: `src/data/orders.js`. The owner offers 2 orders a day, you may carry 1 (2 
 
 Orders ask for steel and aluminium on purpose: they compete with the elevator, which is the "sell or build" tension. Brass is not ordered until a raid can really give it.
 
-## The kiosk (#760, #772): proposals
+## The kiosk (#760, #772)
 
-**Not agreed: the Trader's numbers to tune.** All in `godot/data/shop.json` (it wins over any `priceRub` elsewhere). The shelf is full again every game day; in a room it is shared.
+**Agreed 23.12 (Maciej, for the team); starting values, to be corrected after play.** All in `godot/data/shop.json` (it wins over any `priceRub` elsewhere). The shelf is full again every game day; in a room it is shared.
 
 | Thing | Price (rub.) | Pieces a day |
 |---|---|---|
@@ -149,3 +149,14 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Sausage | 30 | 3 |
 | Bottle | 10 | 4 |
 | Vodka (czekuszka) | 35 | 2 |
+
+### Catalytic converters and tools (#864)
+
+| Thing | Number |
+|---|---|
+| Converter, sold whole at the pawnshop | 160 rub, Heat +8 per sale |
+| Hacksaw (kiosk; needed to cut, 22 s) | 120 rub |
+| Jack (kiosk; seen under a car from about half the distance) | 350 rub |
+| Angle grinder (kiosk; 8 s, much louder) | 1500 rub, unchanged |
+
+A night on the car park carries 4 converters by bicycle = 640 rub, about a Lada depot raid, but with a 66-minute ride, a watchman and a dog.

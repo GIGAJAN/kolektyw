@@ -24,6 +24,7 @@ var _dog: DogBrain
 var _cars := {}
 var _states: Array[String] = []
 var _clock := 0.0
+var tool_now := "hacksaw"
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
@@ -122,6 +123,7 @@ func _fresh() -> void:
 	_watch.call("_sit")
 	_watch.next_round = 1000.0
 	root.get_node("GameState").reset_state()   # nothing is cut yet, the bag is empty
+	root.get_node("GameState").state["tools"] = [tool_now]
 	_player.set("_crouch_toggle", false)
 	_player.set_physics_process(true)
 	_player.set_process_input(true)
@@ -169,6 +171,8 @@ func _run() -> void:
 	await _round()
 	await _friend()
 	await _under_car_sight()
+	tool_now = "angle_grinder"   # last, so the night above plays out as it did
+	await _times()
 	print("CARPARK WATCH OK" if _bad == 0 else "CARPARK WATCH FAILED: %d" % _bad)
 	quit(0 if _bad == 0 else 1)
 
@@ -223,8 +227,11 @@ func _silence() -> void:
 
 # (2) the saw: out of the door in time, the window dark, at the car; per car the seconds from the first spark.
 func _times() -> void:
-	var noise := float(GameData.load_data("carpark/cut")["noise"])
-	var cut := float(GameData.load_data("carpark/cut")["cutS"])
+	var tool: Dictionary = GameData.load_data("carpark/cut")["tools"][tool_now]
+	var noise := float(tool["heard"])
+	var cut := float(tool["cutS"])
+	var silent: Array = [] if tool_now == "angle_grinder" else FAR
+	print("  with the %s:" % tool_now)
 	var space := _place.get_world_3d().direct_space_state
 	for id: String in AUDIBLE + FAR:
 		await _fresh()
@@ -244,8 +251,10 @@ func _times() -> void:
 		var t0 := _clock
 		var out_at := -1.0
 		var there_at := -1.0
-		while _clock - t0 < 45.0:
+		var nearest := INF
+		while _clock - t0 < 75.0:   # the far row is a long walk at 1 m/s
 			await _frame()
+			nearest = minf(nearest, _flat(_guard.global_position, goal))
 			if out_at < 0.0 and not _watch.seated:
 				out_at = _clock - t0
 				_check(_guard.model.visible and not _watch.window.visible and _guard.model.is_torch_on(), "%s: the window stays lit" % id)
@@ -257,13 +266,16 @@ func _times() -> void:
 			if _watch.seated and _clock - t0 > cut + 2.0:
 				break
 		Input.action_release("interact")
-		if id in FAR:
+		if id in silent:
 			_check(_watch.heard == 0 and _watch.seated, "%s: heard from the booth" % id)
 			print("  %-8s %4.1f m, walls %d, heard level %.2f: not heard, he stays in" % [id, ears.distance_to(over), walls, margin])
 		else:
 			var most := float(_watch.cfg["booth"]["comeOutS"]) + 0.5
 			_check(_watch.heard > 0 and out_at >= 0.0 and out_at <= most, "%s: out after %.1f s" % [id, out_at])
-			_check(there_at > 0.0, "%s: never got to the noise (at %s)" % [id, _guard.global_position])
+			# The far row is a longer walk than he spends on a noise (guard_brain.json checkMaxSeconds): he comes, not all the way.
+			_check(there_at > 0.0 or (id in FAR and nearest < 20.0), "%s: never got to the noise (at %s)" % [id, _guard.global_position])
+			if id in FAR:
+				print("  %-8s he gets within %.1f m of the car, then gives up and goes back" % [id, nearest])
 			print("  %-8s %4.1f m, walls %d, heard level %.2f: out after %.1f s, there %.1f s after the saw starts" % [id, ears.distance_to(over), walls, margin, out_at, there_at])
 		car.call("_release")
 
@@ -302,7 +314,7 @@ func _open() -> void:
 	_check(home >= 0.0, "after the catch: man %s at %s, dog %s at %s" % [_brain.state, _guard.global_position, _dog.state, _dog.global_position])
 	print("  stayed: %s, dog loose %s, cuffed; man and dog back at the booth %.0f s later" % [_states, loose[0], home])
 	# Sawing on and staying under with him looking: your torch is on down there (catalytic_car.gd), the cover is only half.
-	var cut := float(GameData.load_data("carpark/cut")["cutS"])
+	var cut := float(GameData.load_data("carpark/cut")["tools"]["hacksaw"]["cutS"])
 	for id: String in AUDIBLE:
 		await _fresh()
 		await _stand(id)
@@ -314,7 +326,7 @@ func _open() -> void:
 		var chase := await _until(func() -> bool: return _brain.state == "chase", 40.0)
 		await _until(func() -> bool: return _player.get_node("Cuffs").grabbed or _player.get_node("Cuffs").cuffed, 20.0)
 		var got := _clock - t0
-		var sawn: float = minf(cut, car.get("progress"))
+		var sawn: float = cut * float(car.get("progress"))
 		Input.action_release("interact")
 		await _wait(0.2)
 		_check(chase >= 0.0 and _player.get_node("Cuffs").grabbed, "%s: lying under it with him coming: never seen" % id)
@@ -358,7 +370,7 @@ func _friend() -> void:
 	var s := NetGuards.StandIn.new()
 	s.placed = true
 	s.age = 0.0
-	s.stealth_noise = float(GameData.load_data("carpark/cut")["noise"])
+	s.stealth_noise = float(GameData.load_data("carpark/cut")["tools"]["hacksaw"]["noise"])
 	_place.add_child(s)
 	s.global_position = _beside("lot_g")
 	s.add_to_group(GuardBrain.STAND_IN_GROUP)
@@ -370,19 +382,33 @@ func _friend() -> void:
 	await _wait(2.0)
 	_check(_watch.heard > 0 and not _watch.seated, "a friend's saw goes unheard")
 	_cars["lot_g"].get("_taken").set("raised", false)
+	# His grinder is known by his noise: the far row is heard too.
+	for q: Array in [["hacksaw", false], ["angle_grinder", true]]:
+		await _fresh()
+		s.stealth_noise = float(GameData.load_data("carpark/cut")["tools"][q[0]]["noise"])
+		s.global_position = _beside("lot_n")
+		_cars["lot_n"].get("_taken").set("raised", true)
+		await _wait(2.0)
+		_check((_watch.heard > 0) == q[1], "a friend's %s at lot_n: heard %d" % [q[0], _watch.heard])
+		_cars["lot_n"].get("_taken").set("raised", false)
 	s.free()
 
 # How far a man passing along the free side sees you lying under a car (his torch on you / off), and only printed.
 func _under_car_sight() -> void:
 	for id: String in ["lot_g", "estate_3"]:
 		var line := "  under %s:" % id
-		for torch: bool in [false, true]:
+		var sure := {}
+		for q: Array in [[false, false], [false, true], [true, false], [true, true]]:
+			var torch: bool = q[0]
+			var jack: bool = q[1]
 			await _fresh()
+			if jack:
+				root.get_node("GameState").state["tools"].append("jack")
 			_brain.leave_alone(_player, 1000.0)
 			_dog.leave_alone(_player, 1000.0)
 			await _stand(id)
 			_cars[id].call("slide_in")
-			await _wait(2.0)
+			await _wait(3.5)
 			_watch.set_physics_process(false)
 			_brain.set_physics_process(false)
 			_watch.call("_step_out", _watch.get("_home"))
@@ -408,7 +434,11 @@ func _under_car_sight() -> void:
 					if float(r["sight"]) >= float(_brain.cfg["suspectMargin"]) and bool(r["los"]):
 						far[1] = maxf(far[1], d)
 					d += 0.5
-			line += "  %s sure to %.1f m, suspicious to %.1f m (visibility %.0f)" % ["torch on you" if torch else "torch off", far[0], far[1], _player.stealth.visibility * 100.0]
+			line += "\n    %s, %s: sure to %.1f m, suspicious to %.1f m (cover %.2f, visibility %.0f)" % ["torch on you" if torch else "torch off", "jack" if jack else "no jack", far[0], far[1], _player.stealth.cover, _player.stealth.visibility * 100.0]
+			sure["%s%s" % [torch, jack]] = [far[0], far[1]]
+			_check(is_equal_approx(_player.stealth.cover, 0.25 if jack else 0.5), "%s: cover %.2f" % [id, _player.stealth.cover])
+			if jack:
+				_check(float(far[0]) <= float(sure["%sfalse" % torch][0]) * 0.65, "%s: the jack does not shorten his sure sight" % id)
 			_cars[id].call("_release")
 			_brain.set_physics_process(true)
 			_watch.set_physics_process(true)

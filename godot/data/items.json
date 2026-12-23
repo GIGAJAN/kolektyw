@@ -283,8 +283,7 @@
       "name": "Katalizator",
       "kind": "electronics",
       "weightKg": 4.5,
-      "priceRub": 150,
-      "_price": "PROVISIONAL (#862): the real price is the Trader's decision in #864"
+      "priceRub": 160
     },
     "relay_silver": {
       "name": "Przekaźnik ze stykami srebrnymi",
