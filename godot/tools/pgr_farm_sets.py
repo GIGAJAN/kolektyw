@@ -104,6 +104,44 @@ def hub(c, **_):
     return rgb
 
 
+def tractor_tread(c, **_):
+    """A tractor tyre that has stood dry for years (#1050; across = u, round = v): grey-brown cracked rubber, slanted lugs, clay packed between them."""
+    x, v = c.u / c.w - 0.5, c.v
+    s = np.abs(x)
+    ph = np.mod(v / 0.20 + 1.15 * s + 0.5 * (x > 0), 1.0) + 0.05 * (c.n(0.05, 151, 2) - 0.5)     # two rows of lugs, set against each other
+    lug = (ph < 0.46) & (s < 0.40)
+    mid = c.n(0.16, 152, 3)
+    rubber = ramp(0.50 + 0.75 * (mid - 0.5) + 0.30 * (c.fine - 0.5), "TAR FELT_GREY CINDER MORTAR_DARK CONCRETE_DARK".split())
+    rubber = mix(rubber, "MORTAR_GREY", (lug & (ph < 0.09)) * 0.6)                                 # the worn front edge of a lug
+    crack = (np.abs(c.n((0.05, 0.10, 0.10), 153, 2) - 0.5) < 0.018) & (mid > 0.40)
+    rubber = mix(rubber, "COAL", crack * 0.8)
+    clay = ramp(0.55 + 0.9 * (c.n(0.07, 154, 3) - 0.5) + 0.3 * (c.fine - 0.5), "MUD WOOD_DARK DIRT DIRT GUARD_FUR".split())
+    packed = ~lug & (s < 0.40) & (c.n(0.22, 155, 2) > 0.36)
+    rgb = np.where(packed[..., None], clay, rubber)
+    rgb = mix(rgb, "COAL", ((ph >= 0.46) & (ph < 0.53) & (s < 0.40)) * 0.8)                        # the shadow under a lug
+    splash = c.n(0.10, 156, 3) + 0.25 * ss(0.36, 0.48, s)
+    return mix(rgb, "DIRT", (splash > 0.70) * 0.6)
+
+
+def rusty_rim(c, **_):
+    """The rim that tyre sits on (#1050): the red paint nearly gone, brown rust, a pale ring where the tyre rubbed, holes and nuts."""
+    t = 0.52 + 0.8 * (c.n(0.14, 161, 3) - 0.5) + 0.35 * (c.fine - 0.5)
+    rgb = ramp(t, "SOOT RUST RUST RUST_BRIGHT BRICK_DULL".split())
+    rgb = mix(rgb, "BRICK_DARK", (c.n(0.20, 162, 3) > 0.62) * 0.8)
+    if c.ch.disc:
+        r = c.ch.disc["r"]
+        d = np.hypot(c.u - r, c.v - r) / r
+        for i in range(6):
+            a = 2 * np.pi * i / 6 + 0.2
+            x, y = r * (1 + 0.62 * np.cos(a)), r * (1 + 0.62 * np.sin(a))
+            rgb = mix(rgb, "MORTAR_GREY", c.disc(x, y, r * 0.115) * 0.5)
+            rgb = mix(rgb, "COAL", c.disc(x, y, r * 0.085) * 0.9)
+        rgb = mix(rgb, "NEAR_BLACK", (d < 0.17) * 0.7)
+        rgb = mix(rgb, "MORTAR_GREY", (np.abs(d - 0.21) < 0.025) * 0.5)
+        rgb = mix(rgb, "SOOT", (np.abs(d - 0.42) < 0.03) * 0.6)
+    return rgb
+
+
 def steel(c, paint=("PAINT_GREEN_FADED", "OIL_GREEN_DARK"), amount=0.45, seams=0.0, **_):
     """Painted sheet steel left outside: the paint goes in big patches, first at the foot, the seams and the edges, and every patch runs."""
     light, dark = paint
@@ -146,7 +184,7 @@ def paper_board(c, **_):
     return rgb
 
 
-kit.MATS.update(under=under, under_cut=sample._see_through(under_cut), shard=sample._see_through(shard), chain=sample._see_through(chain), hay=hay, debris=debris, core=core, hub=hub, steel=steel, board=paper_board)
+kit.MATS.update(under=under, under_cut=sample._see_through(under_cut), shard=sample._see_through(shard), chain=sample._see_through(chain), hay=hay, debris=debris, core=core, hub=hub, tractor_tread=tractor_tread, rusty_rim=rusty_rim, steel=steel, board=paper_board)
 
 
 # Pieces that hang, or lie below their own origin: for the kit y < 0 is under the floor and pitch dark, so their corners are looked at from high up.
@@ -526,11 +564,15 @@ def inner(S, cfg):
         plank = np.mod(y + 0.006 * np.sin(Z * 3), 0.19)
         rgb = rgb * (0.80 + 0.22 * kit._hash(np.floor(y / 0.19), np.floor(Z / 1.7), 0 * y, 3))[..., None]
         rgb = mix(rgb, "SOOT", (plank < 0.012) * 0.6)
-        big, run = c.n((0.9, 3.0, 0.9), 114, 2), c.n((0.16, 2.2, 0.16), 111, 3)
-        long = 0.25 + 1.6 * np.clip(big - 0.35, 0, 1) * (0.4 + run)
-        rgb = mix(rgb, "NEAR_BLACK", ((-y < long) & (run + 0.5 * (big - 0.5) + 0.12 * (c.fine - 0.5) > 0.57)) * 0.66)
-        rgb = mix(rgb, "TAR", ss(0.55, 0.75, c.n(0.4, 115, 3)) * 0.55)
-        rgb = mix(rgb, "RUST", ss(0.66, 0.76, c.n((0.05, 0.9, 0.05), 112, 2)) * ss(-0.9, 0, y) * 0.4)
+        # Oil that soaked in where it was spilled (#1050): lobed blots, heavy under the edge, black and wet in the middle, a paler dried rim round each, grit stuck in them
+        lobe = 0.50 * c.n(0.62, 114, 2) + 0.32 * c.n(0.21, 111, 2) + 0.18 * c.n(0.06, 116, 2)
+        soak = lobe + 0.17 * ss(-0.75, 0.0, y) * (0.3 + 1.4 * c.n(1.4, 117, 2)) + 0.05 * (c.fine - 0.5)
+        rgb = mix(rgb, "SOOT", ss(0.50, 0.56, soak) * 0.45)
+        rgb = mix(rgb, "WOOD_DARK", ((soak > 0.565) & (soak < 0.585)) * 0.75)
+        rgb = mix(rgb, "TAR", (soak >= 0.585) * 0.72)
+        rgb = mix(rgb, "NEAR_BLACK", (soak + 0.10 * (c.n(0.13, 118, 2) - 0.5) > 0.655) * 0.80)
+        rgb = mix(rgb, "DIRT", ((c.n(0.018, 119, 1) > 0.80) & (soak > 0.54)) * 0.65)
+        rgb = mix(rgb, "RUST", ss(0.68, 0.78, c.n((0.16, 0.30, 0.16), 112, 3)) * ss(-0.5, 0, y) * 0.45)
         rgb = mix(rgb, "COAL", (y < -dp + 0.22 + 0.10 * (c.n(0.5, 113) - 0.5)) * 0.75)
         return mix(rgb, "WHITEWASH_DARK", (np.abs(y + dp - 0.24 - 0.10 * (c.n(0.5, 113) - 0.5)) < 0.010) * 0.6)
     k = dict(dens=0.68, damp=0, dust=0, decal=soaked)
@@ -666,13 +708,13 @@ def junk(S, cfg):
     R, W = 0.76, 0.40
     prof = [(R - 0.22, -W / 2 + 0.03), (R - 0.05, -W / 2), (R, -W * 0.36), (R + 0.01, 0.0), (R, W * 0.36), (R - 0.05, W / 2), (R - 0.22, W / 2 - 0.03)]
     path = [A(h, 0, 0) for _, h in prof]
-    S.tube(path, [q for q, _ in prof], 16, "tread", caps=False, dens=0.62, damp=0)
-    ch = S.charts[-1]                                                            # the kit's tread recipe reads across = u, round = v
+    S.tube(path, [q for q, _ in prof], 16, "tractor_tread", caps=False, dens=0.62, damp=0)
+    ch = S.charts[-1]                                                            # the tread recipe reads across = u, round = v
     ch.pts, ch.nrm = ch.pts.transpose(1, 0, 2)[:, ::-1], ch.nrm.transpose(1, 0, 2)[:, ::-1]
     ch.us, ch.vs = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ch.pts[0], axis=0), axis=1))]), np.linspace(0, 2 * np.pi * R, 17)
-    S.tube([(-0.10, 0, 0), (-0.03, 0, 0)], [R - 0.21, 0.36], 14, "hub", dens=0.55, caps=False, damp=0)
-    S.tube([(-0.03, 0, 0), (-0.028, 0, 0)], [0.36, 0.36], 14, "hub", dens=0.6, damp=0)
-    S.tube([(0.13, 0, 0), (0.05, 0, 0)], [R - 0.21, 0.30], 14, "hub", dens=0.5, damp=0)
+    S.tube([(-0.10, 0, 0), (-0.03, 0, 0)], [R - 0.21, 0.36], 14, "rusty_rim", dens=0.55, caps=False, damp=0)
+    S.tube([(-0.03, 0, 0), (-0.028, 0, 0)], [0.36, 0.36], 14, "rusty_rim", dens=0.6, damp=0)
+    S.tube([(0.13, 0, 0), (0.05, 0, 0)], [R - 0.21, 0.30], 14, "rusty_rim", dens=0.5, damp=0)
     piece(S, "tyre_0")                                                          # one that lies about, worn smooth
     S.tube([(0.36 * np.cos(q), 0.12, 0.36 * np.sin(q)) for q in np.linspace(0, 2 * np.pi, 13)[:-1]], 0.125, 7, "stuff", closed=True, names="COAL FELT_BLACK TAR FELT_GREY MORTAR_DARK MORTAR_GREY", cell=0.15, dens=0.5, bias=0.6, dirt=0.5)
     # ---- the office: a desk with a drawer out, a chair on its side, a steel cupboard, a key board
