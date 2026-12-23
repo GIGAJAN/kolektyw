@@ -143,8 +143,6 @@ func _put_in_bag(id: String) -> void:
 func _look(id: String, when: String, thing: MeshInstance3D) -> void:
 	if thing == null or not thing.visible or not _hand.visible or _hand.item != id:
 		return _check(false, "%s, %s: not in the hand" % [id, when])
-	if _hand.get("_new") != null and id == "bandage":   # HANDS.model "new": another hand holds it, fp_hands_new_test.gd measures that one
-		return
 	if not _solids.has(id):
 		_solids[id] = Grips.Solid.new(id, thing.mesh)
 		var out: float = _solids[id].off_mesh(thing.mesh)
