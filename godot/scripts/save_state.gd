@@ -45,7 +45,7 @@ func _fresh_state() -> Dictionary:
 		"priceHistory": {},
 		"vehicle": "bicycle",  # data/vehicles.json START_VEHICLE: the one you ride now
 		"ownedVehicles": ["bicycle"],  # bought in the garage (garage_panel.gd), you may switch between them
-		"elevator": {"stage": 0, "donated": {}},
+		"elevator": {"stage": 0, "donated": {}, "launched": false},  # launched = the finale has been seen (#867)
 		"crafted": {},
 		"shop": {"sold": {}},  # pieces the kiosk sold today: {"d3": {"splint": 1}} (shop_logic.gd)
 		"tools": [],
@@ -104,6 +104,8 @@ func load_game() -> bool:
 			fresh[key] = parsed[key]
 		elif parsed.has(key) and typeof(fresh[key]) in [TYPE_INT, TYPE_FLOAT] and typeof(parsed[key]) in [TYPE_INT, TYPE_FLOAT]:
 			fresh[key] = parsed[key]  # JSON has only floats
+	if not fresh["elevator"].has("launched"):  # saved before the finale (#867); the room sync wants the key to be there
+		fresh["elevator"]["launched"] = false
 	state = fresh
 	_forget_removed_places()
 	if not parsed.has("sausagesGiven") and parsed.get("inventory") is Array:  # a save from before the sausage

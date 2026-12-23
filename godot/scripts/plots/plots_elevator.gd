@@ -4,6 +4,9 @@
 # Called by plots_site.gd. F6 steps through the stages in debug builds, as in the courtyard.
 extends "res://scripts/elevator_site.gd"
 
+const Lever := preload("res://scripts/elevator_lever.gd")
+const Ending := preload("res://scripts/elevator_ending.gd")
+
 const LOOK := preload("res://places/plots/elevator_look.scn")
 const SHADOWS := preload("res://scripts/plots/plots_layers.gd").ELEVATOR  # own render layer: only it throws its lamp's shadow (#1001)
 
@@ -19,6 +22,8 @@ var _lantern: OmniLight3D
 var _work: SpotLight3D
 var _glow := {}       # name in the look -> its shining material
 var _t := 0.0
+var _lever: Node3D  # there once the last stage stands (#867)
+var _gone := false  # the capsule has left
 
 static func build(site: Node3D) -> void:
 	var s: Node3D = new()
@@ -96,12 +101,48 @@ func _apply() -> void:
 	light = _work if power else _lantern
 	_work.visible = power and lit
 	_lantern.visible = not power and lit
+	_finale()
 	(_glow["LanternLit"] as StandardMaterial3D).emission_enabled = not power and lit
 	for title: String in ["Stage3_LampLit", "Stage5_WindowLit"]:
 		(_glow[title] as StandardMaterial3D).emission_enabled = lit
 
+# The last stage brings the lever (#867); once the capsule has left, the mast stands without it.
+func _finale() -> void:
+	_gone = _launched()
+	var done := built_stage() >= LAST_STAGE
+	if done and _lever == null:
+		_lever = Lever.new()
+		var e: Dictionary = GameData.load_data("ending")
+		_lever.setup(e["lever"], e["prompt"])
+		_lever.pulled.connect(_launch)
+		add_child(_lever)
+	elif not done and _lever != null:
+		_lever.free()
+		_lever = null
+	if _lever != null and _gone:
+		_lever.pull_down(true)
+	if _gone or get_parent().has_node("Ending"):  # during the film a copy of it flies
+		for title: String in ["Stage6_Launch", "Stage6_LampLit"]:
+			(get_node("Look/" + title) as Node3D).visible = false
+
+func _launched() -> bool:
+	var gs := get_node_or_null("/root/GameState")
+	return gs != null and Elevator.is_launched(gs)
+
+func _launch() -> void:
+	if get_parent().has_node("Ending") or panel.get("is_open"):
+		return
+	_lever.pull_down()
+	Ending.start(self)
+
+# After the finale (elevator_ending.gd): show how it stands now.
+func refresh() -> void:
+	_apply()
+
 func _process(delta: float) -> void:
 	super(delta)  # a friend's finished stage
+	if _launched() != _gone and not get_parent().has_node("Ending"):
+		_apply()  # a friend pulled it, or another save was loaded
 	_t += delta
 	var w: Dictionary = _cfg["lights"]["warning"]
 	var on := fmod(_t, float(w["blink"])) < float(w["blink"]) * float(w["lit"])

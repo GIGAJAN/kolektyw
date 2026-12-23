@@ -177,6 +177,7 @@ res://test/plots_sample_test.gd | PLOTS_SAMPLE OK | all
 res://test/plots_site_test.gd | PLOTS_SITE OK | all
 res://test/plots_daylight_test.gd | PLOTS_DAYLIGHT OK | all
 res://test/plots_elevator_test.gd --fixed-fps 60 | PLOTS_ELEVATOR OK | all
+res://test/plots_ending_test.gd --fixed-fps 60 | PLOTS_ENDING OK | all
 res://test/plots_shelter_test.gd --fixed-fps 60 | PLOTS_SHELTER OK | all
 res://test/plots_sheds_test.gd --fixed-fps 60 | PLOTS_SHEDS OK | all
 res://test/plots_guardhouse_test.gd --fixed-fps 60 | PLOTS_GUARDHOUSE OK | all
