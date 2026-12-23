@@ -38,6 +38,7 @@ class_name DogBrain
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
+const WallCount := preload("res://scripts/wall_count.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
 const Sound := preload("res://scripts/npc/dog_sound.gd")
 const G := preload("res://scripts/npc/guard_gfx.gd")
@@ -333,6 +334,13 @@ func _look() -> void:
 		_target_pos = feet
 		_target_reach = absf(feet.y - global_position.y) < float(cfg["reachUp"])
 
+# Nobody's body is a wall: a friend's stand-in may be behind the host's (#913).
+func _ear_exclude(p: Node3D) -> Array[RID]:
+	var ex := _bodies()
+	if p is CollisionObject3D:
+		ex.append((p as CollisionObject3D).get_rid())
+	return ex
+
 # Nothing solid (walls, a shut door, a roof edge) between the two points; players are not in the way.
 func _clear(from: Vector3, to: Vector3) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(from, to, WORLD_MASK)
@@ -598,6 +606,11 @@ func perceive(p: Node3D, with_tick := false) -> Dictionary:
 		walls = _walls(ears, chest, p)
 	var smell_r := base_r * pow(float((cfg["smell"] as Dictionary)["wallFactor"]), mini(walls, int((cfg["smell"] as Dictionary)["wallsMax"])))
 	var muffle := Sense.wall_muffle(walls)
+	var corner := float(GameData.load_data("guard_brain")["BRAIN"]["cornerHearing"])  # the post's ears, #1024
+	# round a corner through an open doorway it hears as the guard does (the player's test); its nose still counts walls
+	if walls > 0 and (with_tick or margin * corner >= 1.0) and WallCount.round_corner(get_world_3d().direct_space_state,
+			ears, chest, _ear_exclude(p), WallCount.openings_here(get_tree())):
+		muffle = corner
 	if walls > 0:
 		margin = Sense.hearing_margin(noise * 100.0, dist, thr, muffle)
 	var eyes_y := (p.call("head_world_position") as Vector3).y if p.has_method("head_world_position") else feet.y + float(cfg["eyeHeight"])
@@ -615,9 +628,7 @@ func _walls(from: Vector3, to: Vector3, p: Node3D) -> int:
 	var origin := from
 	var dir := (to - from).normalized()
 	var n := 0
-	var ex := _bodies()   # nobody's body is a wall: a friend's stand-in may be behind the host's (#913)
-	if p is CollisionObject3D:
-		ex.append((p as CollisionObject3D).get_rid())
+	var ex := _ear_exclude(p)
 	for i in 2:
 		var q := PhysicsRayQueryParameters3D.create(origin, to, WORLD_MASK)
 		q.exclude = ex

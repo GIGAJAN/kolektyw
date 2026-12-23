@@ -124,6 +124,7 @@ res://test/depot6_nav_test.gd | DEPOT6 NAV OK | all
 res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all
 res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
+res://test/guard_corner_hearing_test.gd | GUARD CORNER OK | all
 res://test/stagger_test.gd --fixed-fps 60 | STAGGER OK | all
 res://test/cuff_scene_test.gd | CUFF SCENE OK | all
 res://test/guard_model_test.gd | GUARD MODEL OK | all
@@ -194,4 +195,5 @@ res://test/catalytic_test.gd --fixed-fps 60 | CATALYTIC OK | all
 res://test/carpark_watch_test.gd --fixed-fps 60 | CARPARK WATCH OK | all
 res://test/carpark_caught_test.gd --fixed-fps 60 | CARPARK CAUGHT OK | all
 res://test/pgr_site_test.gd --fixed-fps 60 | PGR SITE OK | all
+res://test/pgr_buildings_test.gd --fixed-fps 60 | PGR BUILDINGS OK | all
 res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit
