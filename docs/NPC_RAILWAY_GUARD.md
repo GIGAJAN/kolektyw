@@ -268,6 +268,11 @@ DOG
 | **Vodka** | 10% of raids: both guards at the table in the hut with a bottle, the TV on, dogs lying by the stove | Toasts, arguments, glasses clinking, the TV, the radio | They're busy and loud: walk past the hut. Run near it, come close or step in through the door and both get up at once |
 | **Bribed** | Turns his back, looks away | Grateful mumbling | Walk past. He does not follow |
 
+**Hearing round a corner** (Godot, #1024): a noise behind a wall or a shut door reaches him at about a third (x0.35).
+If one open doorway or gate lets it round, it reaches him at x0.63 (-4 dB, what the player hears there): a run is heard
+about 19 m instead of 10 m (30 m in the open). The dog's ears follow the same rule, its nose does not. Numbers:
+`cornerHearing` in `godot/data/guard_brain.json`; the test for "round a corner" is the player's (`docs/ACOUSTICS.md`).
+
 **The scrap cart** (Godot, #851): he hears it rattle like your steps (louder when loaded), and a loaded cart left standing within 8 m in his eye makes him walk up and look, once per spot. Numbers: `godot/data/cart.json`.
 
 **Torch and cigarette.** Whenever he is at rest (a smoke break, asleep, drinking in the hut) his torch is off. He smokes on a smoke break, at the vodka table and once he's been paid.
