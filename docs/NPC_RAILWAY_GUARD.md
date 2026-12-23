@@ -499,6 +499,20 @@ Numbers: `godot/data/carpark/guards.json`, all **provisional until played**. Cod
   crate under his window, in his view. The only sharp edge stands at the forced garage door (no 16), 19 m west; no wire here.
   Spots: `godot/data/carpark/caught.json`.
 
+## The farm, PGR (Godot, #858)
+Three **stray dogs** with no handler and, later, **one watchman**: the depot's dog and guard (same brains, models, sounds,
+cuffing, bite). Numbers: `godot/data/pgr/guards.json`, **provisional until played**. Code: `godot/scripts/pgr/pgr_watch.gd`.
+
+- **Lairs:** the fallen east end of cowshed B, the north-east corner behind the workshop, beside the transformer. Cowshed A is
+  the quiet building.
+- A stray lies until it smells or hears you, barks **2 s**, comes, bites and gives up as the depot's loose dog, then goes home.
+  A bark does not set off the other dogs.
+- **A thrown stone, can or bottle** takes a lying dog to where it landed (deaf to you unless you are within **3 m**); then
+  **30 s** in which pebbles do not move it. The sausage works as on the depot.
+- **Watchman:** walks in from the road after **6-9 minutes**, goes a round past every door (about 4.5 min), stands in the
+  workshop's office and goes out again every **3-5 min**. A dog barking for **6 s** brings him from anywhere on the farm.
+- **Caught:** left inside the gate; the bag is in the crate by the office door; the edge to rub on is on the wreck in the shed.
+
 ## Still to decide
 
 1. Bribe with money, with a bottle, or both?

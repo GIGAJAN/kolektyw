@@ -170,3 +170,10 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Angle grinder (kiosk; 8 s, much louder) | 1500 rub, unchanged |
 
 A night on the car park carries 4 converters by bicycle = 640 rub, about a Lada depot raid, but with a 66-minute ride, a watchman and a dog.
+
+## PGR: which buildings (#858, measured by `pgr_watch_test`; provisional until played)
+
+Looting at crouch pace: cowshed A 41.5 kg / 71 s / quiet; cowshed B 29.2 kg / 37 s / dog; workshop 35.4 kg / 38 s / dog at the office desk.
+Transformer 27 kg / 5 s / dog; yard 13.3 kg / 14 s / quiet. All 46 finds: about 3 min of machine-exact looting plus the walks.
+A night from 21:00 lasts about 12 min; the watchman comes at 6-9 min. A bicycle bag holds 20 of 146 kg (with the Lada 40):
+the bag, not the clock, is what limits one player; the dogs and the watchman decide which building it is filled from.
