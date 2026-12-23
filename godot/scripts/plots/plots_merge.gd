@@ -43,7 +43,9 @@ static func _surface(out: ArrayMesh, prop: Node3D, group: Array) -> void:
 			up = up.get_parent() as Node3D
 		var a := m.mesh.surface_get_arrays(0)
 		var tile := mats.find(m.material_override)
-		for i: int in a[Mesh.ARRAY_INDEX]:
+		# a mesh built without an index list (SurfaceTool without index()) has none: its vertices are already in triangle order
+		var order: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()))
+		for i: int in order:
 			var uv: Vector2 = a[Mesh.ARRAY_TEX_UV][i]
 			# half a pixel in from the tile's edge, so the neighbour's picture never shows
 			st.set_uv(Vector2((tile + clampf(uv.x, 0.5 / side, 1.0 - 0.5 / side)) / mats.size(), uv.y))
