@@ -49,7 +49,8 @@ const MORE := {
 		"bogie_torch": [Vector3(-2.6, 1.2, -9.6), Vector3(-1.0, 0.6, -8.4)],
 	},
 	"open": {
-		"inside": [Vector3(-3.2, 5.0, -8.6), Vector3(0.0, 2.0, -3.4)],
+		"inside": [Vector3(-2.6, 4.4, -4.6), Vector3(0.3, 1.9, -1.6)],
+		"inside2": [Vector3(2.4, 4.4, 5.6), Vector3(-0.3, 1.9, 2.4)],
 		"flaps": [Vector3(-3.3, 0.55, 1.6), Vector3(-0.8, 1.05, 0.2)],
 		"door_torch": [Vector3(-1.0, 4.4, -7.6), Vector3(0.0, 1.8, -3.6)],
 	},

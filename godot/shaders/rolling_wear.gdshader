@@ -215,8 +215,9 @@ void fragment() {
 		peel = 0.0;
 	} else if (part == 10) {
 		// ---- scrap: bare rust in patches, old paint of what it was
-		rust = 0.62 + (s1 - 0.5) * 1.1 + (s2 - 0.5) * 0.5;
-		dirt = 0.30 + (s2 - 0.5) * 0.9;
+		rust = 0.50 + (s1 - 0.5) * 1.2 + (s2 - 0.5) * 0.5 - tone.r * 0.3;
+		dirt = 0.10 + (s2 - 0.5) * 0.9;
+		pale += 0.2;
 		peel += 0.25;
 	} else if (part == 7) {
 		// ---- bare planks: grey, rained on, muddy where feet go

@@ -5,7 +5,7 @@
 	"kinds": {
 		"covered": { "body_half": 6.45, "body_floor": 1.2, "body_eave": 4.12, "body_eave2": 4.4, "board_m": 0.15625, "post_from": 1.06, "post_m": 1.332, "end_post": 0.56, "door_half": 1.0, "stretch": 0.8, "eave_soot": 0.75, "rib_m": 0.1875, "rib_tilt": 0.7, "band_y": 1.33, "rail_rust": 0.9 },
 		"covered_steel": { "body_half": 6.45, "body_floor": 1.2, "body_eave": 4.12, "body_eave2": 4.4, "post_from": 1.06, "post_m": 1.332, "end_post": 0.56, "stake_w": 0.11, "door_half": 1.0, "stretch": 0.35, "eave_soot": 0.4, "sill_m": 0.6, "seam_rust": 0.75, "peel_share": 0.2, "pale_share": 0.28, "dirt_share": 0.2 },
-		"open": { "body_half": 6.5, "body_floor": 1.2, "body_eave": 3.0, "body_eave2": 3.2, "post_m": 1.6, "age": 1.15, "sill_m": 0.9 },
+		"open": { "body_half": 6.4, "body_floor": 1.12, "body_eave": 3.0, "body_eave2": 3.0, "post_from": 0.001, "post_m": 1.6, "end_post": 1.33, "stake_w": 0.11, "no_welds": 1.0, "roof_sheet": 1.6, "age": 0.95, "sill_m": 0.7, "eave_soot": 0.22, "stretch": 0.5, "seam_rust": 0.8, "peel_share": 0.24, "dirt_share": 0.22 },
 		"coach": { "body_half": 11.85, "body_floor": 1.05, "body_eave": 3.45, "body_eave2": 3.6, "roof_sheet": 2.9625, "post_m": 1.66, "age": 0.80, "sill_m": 0.85, "stretch": 0.55, "eave_soot": 0.28, "seam_rust": 0.95 },
 		"shunter": { "body_half": 4.4, "body_floor": 1.4, "body_eave": 3.0, "body_eave2": 4.1, "post_m": 1.45, "age": 0.8 },
 		"vl10": { "body_half": 7.9, "body_floor": 1.05, "body_eave": 4.3, "body_eave2": 4.5, "post_m": 1.6, "age": 0.85 },
