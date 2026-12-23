@@ -1,0 +1,21 @@
+{
+  "_comment": "Hand-written. Station upgrades bought by phone (#1036, scripts/upgrade_shop.gd). Prices, names, descriptions and effects stay in upgrades.json. maxLevelSold: level 3 is not sold until the generator and smelting exist. stations: offered in this order, and only once the station's script exists. lines are proposals.",
+  "UPGRADE_SHOP": {
+    "maxLevelSold": 2,
+    "stations": [
+      {"id": "stove", "script": "res://scripts/stove_station.gd"},
+      {"id": "strippingBench", "script": "res://scripts/strip_station.gd"},
+      {"id": "electronicsBench", "script": "res://scripts/electronics_station.gd"},
+      {"id": "scrapStation", "script": "res://scripts/scrap_station.gd"}
+    ],
+    "lines": {
+      "ask": "Kuźmicz. Co ma być?",
+      "bought": "Stoi. Nie pytaj, jak wszedłem.",
+      "poor": "Za tyle to ci opowiem, jak wygląda.",
+      "none": "Więcej nie mam."
+    },
+    "row": "%d. %s: %d rub.",
+    "foot": "1-%d, W/S: wybierz    E: biorę    Esc: odłóż    Masz: %d rub.",
+    "footNone": "Esc: odłóż słuchawkę"
+  }
+}

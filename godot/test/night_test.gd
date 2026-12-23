@@ -123,10 +123,10 @@ func _run() -> void:
 	_gs.state["day"] = int(run.dawn_deadline / 1440.0)
 	_gs.state["minutes"] = fposmod(run.dawn_deadline, 1440.0) + 1.0
 	var guard := 0
-	while current_scene.name != "Cellar" and guard < 300:
+	while current_scene.name != "Plots" and guard < 300:
 		await process_frame
 		guard += 1
-	if current_scene.name != "Cellar":
+	if current_scene.name != "Plots":
 		return _fail("dawn did not send us home (scene %s)" % current_scene.name)
 	if (_gs.state["bag"] as Array).size() != 2:
 		return _fail("bag has %d pieces after dawn, expected 2" % (_gs.state["bag"] as Array).size())

@@ -92,6 +92,8 @@ func _run() -> void:
 	for mi: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null or ["Player", "Loot"].has(String(b.get_path_to(mi)).get_slice("/", 0)):  # not the map
 			continue
+		if String(b.get_path_to(mi)).contains("/%s/" % MoonPatches.NAME):  # light overlays copied from the walkway's shape, not walkway surfaces; the walkway underneath is still checked
+			continue
 		var xf := mi.global_transform
 		var whole := xf * mi.get_aabb()
 		if not spaces.values().any(func(a: AABB) -> bool: return a.intersects(whole)):

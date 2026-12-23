@@ -13,9 +13,10 @@ const ALLOWED := {
 	"Doors": "handles and hinges of scripts/swing_door.gd, shared with the other places",
 }
 # The solid boxes of the railings as they were with the sheet parapets (main, before #896). The pipes must not change them.
+# Two less since the new office (#740): 11.2 m on each upper floor stood right against its west wall, across the new corridor window.
 # Less the landing at +10 that the roof ladder replaced (7 boxes, 8 m).
-const RAIL_BOXES := 75
-const RAIL_METRES := 1036.8
+const RAIL_BOXES := 73
+const RAIL_METRES := 1014.4
 
 var _fails: Array[String] = []
 

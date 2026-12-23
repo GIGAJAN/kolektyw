@@ -16,6 +16,7 @@
 # Run them all, four at a time: python godot/test/run_tests.py     One: python godot/test/run_tests.py stove
 # A NEW TEST GOES HERE (not into .github/workflows/godot.yml). Slow ones stay at the top.
 res://test/depot6_office_test.gd --fixed-fps 60 | DEPOT6 OFFICE OK | all
+res://test/depot6_office_leak_test.gd | OFFICE LEAK OK | all
 res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
 res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
 res://test/cart_test.gd --fixed-fps 60 | CART OK | script
@@ -27,6 +28,7 @@ res://test/bottle_test.gd --fixed-fps 60 | BOTTLE OK | all
 res://test/tin_can_test.gd --fixed-fps 60 | TIN CAN OK | all
 res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
 res://test/depot6_shapes_test.gd | DEPOT6SHAPES OK | all
+res://test/depot6_old_concrete_test.gd | DEPOT6 OLD CONCRETE OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
 res://test/depot6_roof_walk_test.gd --fixed-fps 60 | DEPOT6 ROOF WALK OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
@@ -49,7 +51,7 @@ res://test/wear_layers_test.gd | WEAR_LAYERS OK | all
 res://test/smoke.gd | SMOKE OK | all+exit
 res://test/rules_test.gd | RULES OK | none
 res://test/smoke.gd -- res://scenes/places/cellar.tscn | SMOKE OK | all
-res://test/smoke.gd -- res://scenes/places/courtyard.tscn | SMOKE OK | all
+res://test/smoke.gd -- res://scenes/places/plots.tscn | SMOKE OK | all
 res://test/smoke.gd -- res://scenes/places/depot6.tscn | SMOKE OK | all
 res://test/door_test.gd | DOOR OK | all
 res://test/doors_test.gd | DOORS OK | all
@@ -66,18 +68,24 @@ res://test/foliage_test.gd | FOLIAGE OK | all
 res://test/ps1_gallery_test.gd | PS1_GALLERY OK | all
 res://test/removed_place_test.gd | REMOVED PLACE OK | all
 res://test/home_place_test.gd --fixed-fps 60 | HOME PLACE OK | all
+res://test/home_plots_test.gd --fixed-fps 60 | HOME PLOTS OK | all
 res://test/bag_test.gd | BAG OK | all
+res://test/pickup_hud_test.gd --fixed-fps 60 | PICKUP HUD OK | all
 res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all
 res://test/cable_test.gd | CABLE OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all
+res://test/dismantle_test.gd | DISMANTLE OK | all
+res://test/station_looks_test.gd | STATION LOOKS OK | all
+res://test/scrap_station_test.gd | SCRAP_STATION OK | all
 res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
 res://test/acoustics_test.gd | ACOUSTICS OK | all
 res://test/muffle_test.gd | MUFFLE OK | all
 res://test/phone_test.gd | PHONE OK | all
+res://test/upgrade_shop_test.gd | UPGRADE SHOP OK | all
 res://test/lombard_test.gd | LOMBARD OK | all
 res://test/shop_test.gd | SHOP OK | all
 res://test/news_test.gd | NEWS OK | all
@@ -124,6 +132,7 @@ res://test/depot6_nav_test.gd | DEPOT6 NAV OK | all
 res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all
 res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
+res://test/guard_corner_hearing_test.gd | GUARD CORNER OK | all
 res://test/stagger_test.gd --fixed-fps 60 | STAGGER OK | all
 res://test/cuff_scene_test.gd | CUFF SCENE OK | all
 res://test/guard_model_test.gd | GUARD MODEL OK | all
@@ -133,6 +142,7 @@ res://test/depot6_loot_test.gd | DEPOT6 LOOT OK | all
 res://test/loot_daily_test.gd | LOOT DAILY OK | all
 res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
+res://test/moonlight_visibility_test.gd --fixed-fps 60 | MOONLIGHT_VISIBILITY OK | all
 res://test/step_noise_test.gd --fixed-fps 60 | STEP NOISE OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
 res://test/dog_loose_test.gd --fixed-fps 60 | DOG LOOSE OK | all
@@ -143,7 +153,14 @@ res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
 res://test/chalk_test.gd | CHALK OK | script
 res://test/net_loot_test.gd | NET LOOT OK | script | lock=net
 res://test/net_stash_test.gd | NET STASH OK | script | lock=net
+res://test/net_spend_test.gd | NET SPEND OK | script | lock=net
+res://test/net_car_test.gd | NET CAR OK | script | lock=net
+res://test/net_cart_test.gd | NET CART OK | script | lock=net
+res://test/net_sleep_vote_test.gd | NET SLEEP VOTE OK | script | lock=net
+res://test/net_guest_bag_test.gd | NET GUEST BAG OK | script | lock=net
+res://test/net_version_test.gd | NET VERSION OK | script | lock=net
 res://test/net_launch_test.gd --fixed-fps 60 | NET LAUNCH OK | all | lock=net
+res://test/net_launch_raid_test.gd --fixed-fps 60 | NET LAUNCH RAID OK | all | lock=net
 res://test/net_throw_test.gd --fixed-fps 60 | NET THROW OK | script | lock=net
 res://test/net_guard_test.gd --fixed-fps 60 | NET GUARD OK | all | lock=net
 res://test/net_guard_sense_test.gd --fixed-fps 60 | NET GUARD SENSE OK | all | lock=net
@@ -173,6 +190,7 @@ res://test/depot6_gallery_photo_test.gd | DEPOT6_GALLERY_PHOTO OK | all
 res://test/depot6_metal_photo_test.gd | DEPOT6_METAL_PHOTO OK | all
 res://test/depot6_surroundings_test.gd | DEPOT6_SURROUNDINGS OK | all
 res://test/depot6_hall_lamp_lights_test.gd | DEPOT6_HALL_LAMP_LIGHTS OK | all
+res://test/depot6_moon_patches_test.gd | DEPOT6_MOON_PATCHES OK | all | moonlight of the halls is stale: run godot --headless --path godot -s res://tools/bake_moon_patches.gd
 res://test/retro_pass_test.gd | RETRO_PASS OK | all
 res://test/pause_watch_test.gd | PAUSE WATCH OK | all | lock=net
 res://test/depot6_catenary_test.gd | DEPOT6 CATENARY OK | all
@@ -183,6 +201,7 @@ res://test/plots_elevator_test.gd --fixed-fps 60 | PLOTS_ELEVATOR OK | all
 res://test/plots_ending_test.gd --fixed-fps 60 | PLOTS_ENDING OK | all
 res://test/plots_shelter_test.gd --fixed-fps 60 | PLOTS_SHELTER OK | all
 res://test/plots_sheds_test.gd --fixed-fps 60 | PLOTS_SHEDS OK | all
+res://test/plots_build_test.gd --fixed-fps 60 | PLOTS_BUILD OK | all | lock=net
 res://test/plots_guardhouse_test.gd --fixed-fps 60 | PLOTS_GUARDHOUSE OK | all
 res://test/plots_trip_test.gd --fixed-fps 60 | PLOTS_TRIP OK | all
 res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all
@@ -194,4 +213,7 @@ res://test/catalytic_test.gd --fixed-fps 60 | CATALYTIC OK | all
 res://test/carpark_watch_test.gd --fixed-fps 60 | CARPARK WATCH OK | all
 res://test/carpark_caught_test.gd --fixed-fps 60 | CARPARK CAUGHT OK | all
 res://test/pgr_site_test.gd --fixed-fps 60 | PGR SITE OK | all
+res://test/pgr_buildings_test.gd --fixed-fps 60 | PGR BUILDINGS OK | all
+res://test/pgr_loot_test.gd --fixed-fps 60 | PGR LOOT OK | all | lock=net
+res://test/pgr_watch_test.gd --fixed-fps 60 | PGR WATCH OK | all
 res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit

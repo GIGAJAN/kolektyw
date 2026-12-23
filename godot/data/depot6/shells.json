@@ -21,8 +21,10 @@
     "stolowka": 4.5, "magMat": 5.5, "g1_*": 2.6, "g2_*": 2.6, "g2b_*": 2.6, "garMur": 3
   },
   "heightDefault": 3.2,
+  "_flushStepsComment": "The wall of the tall part above a lower annex (office: lobby and gatehouse) stands in line with the facade, starts at this height and gets the same facade (depot6_walls.gd _flush_step).",
+  "flushSteps": { "biuro": 3.3 },
   "partHeight": {
-    "biuro": { "1": 4 },
+    "biuro": { "1": 4, "2": 3.6 },
     "stolowka": { "1": 4.5 },
     "magMat": { "1": 4.5 },
     "garaz": { "1": 3.5 },
@@ -128,9 +130,9 @@
   "wallDetails": {
     "_comment": "Stage B of #477 (depot6_wall_details.gd): gutters + downpipes, sliding gate leaves, signs (Label3D), cables and junk at the wall feet. Heights in m, 'out' = distance off the wall face. Foundry draws its own.",
     "skipIds": ["odlewnia"],
-    "gutter": { "minH": 3.5, "minLen": 8, "y0": 0.58, "y1": 0.32, "out": 0.3, "pipeEvery": 13, "pipeW": 0.14, "pipeOut": 0.24, "footOut": 0.5, "rustShare": 0.3 },
+    "gutter": { "skipIds": ["biuro"], "minH": 3.5, "minLen": 8, "y0": 0.58, "y1": 0.32, "out": 0.3, "pipeEvery": 13, "pipeW": 0.14, "pipeOut": 0.24, "footOut": 0.5, "rustShare": 0.3 },
     "gate": { "minTop": 4, "needH": 1.0, "share": 0.55, "maxW": 3.2, "twoMinW": 4.5, "twoShare": 0.5, "rustShare": 0.5, "color": {}, "out0": 0.14, "out1": 0.26 },
-    "sign": { "max": 12, "perId": 2, "w": 1.0, "h": 0.5, "doorY": 1.5, "gateY": 2.3, "fontSize": 40, "pixel": 0.0028,
+    "sign": { "skipIds": ["biuro"], "max": 12, "perId": 2, "w": 1.0, "h": 0.5, "doorY": 1.5, "gateY": 2.3, "fontSize": 40, "pixel": 0.0028,
       "doorTexts": ["WSTĘP\nWZBRONIONY", "MAGAZYN\nMAT.", "TYLKO DLA\nPRACOWNIKÓW", "ZAMYKAĆ\nDRZWI"],
       "gateTexts": ["UWAGA!\nSUWNICA", "HALA NR 2", "HALA NR 3", "UWAGA!\nPOCIĄGI"] },
     "cable": { "share": 0.4, "minH": 3.5, "minLen": 6, "y": 2.9, "boxY": 1.7, "spanMin": 4, "spanMax": 9 },
@@ -154,11 +156,13 @@
     "portiernia": [[23, 38.6, 23, 40.4, 2.1, 1.0], [21.9, 38, 22.7, 38, 2.1, 1.0]],
     "warsztaty": [[-45.1, 95.2, -43.9, 95.2, 9.2, 7.0]]
   },
-  "_windowRowsComment": "Hand-placed window rows (#618, depot6_facade.gd _row_windows) instead of the automatic row of a building: one steel window w wide for every x centre of a side (S/N/W/E) and every band [sill, top] (metres above the ground = one per floor; floor 0 / 1 / 2). {x, floors} puts a window on some floors only. A window never crosses a floor slab. The office (biuro) lists the same centres in the lamperia cut-outs of depot6_office.gd (it reads this list), so paint and windows agree.",
+  "_windowRowsComment": "Hand-placed window rows (#618, depot6_facade.gd _row_windows) instead of the automatic row of a building: one steel window w wide for every x centre of a side (S/N/W/E) and every band [sill, top] (metres above the ground = one per floor; floor 0 / 1 / 2). {x, floors} puts a window on some floors only. A window never crosses a floor slab. The office (biuro) lists the same centres in the lamperia cut-outs of depot6_office.gd (it reads this list), so paint and windows agree. style = steelWindow numbers replaced for this building (office: cream frames with 3 x 2 panes, dense glass, few broken).",
   "windowRows": {
     "biuro": {"w": 1.6, "bands": [[1.2, 2.6], [4.3, 5.8], [7.6, 9.1]],
       "S": [-90.95, -87.85, -84.6, -81.5, -78.3, -75.2, -72.05, -68.95],
-      "N": [{"x": -88.4, "floors": [1, 2]}, -82.95, -80.35, -77.3, -74.7, -71.55, -68.95]}
+      "N": [{"x": -88.4, "floors": [1, 2]}, -82.95, -80.35, -77.3, -74.7, -71.55, -68.95],
+      "W": [{"x": 146.8, "floors": [1, 2]}], "E": [{"x": 146.8, "floors": [1, 2]}],
+      "style": {"lintelOut": 0, "paneW": 0.53, "paneH": 0.75, "barW": 0.05, "frameColor": "plaster", "sashShare": 0, "brokenShare": 0, "paintShare": 0, "boardWindowShare": 0, "glassAlpha": 0.6, "glassAlphaLow": 0.75}}
   },
 
   "patchColor": { "wegiel": "coal", "bund": "dirt" },

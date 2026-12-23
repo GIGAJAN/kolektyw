@@ -1,6 +1,8 @@
 # The sounds of the title stairwell (#689), made in code like stone_sound.gd, no files: a bare bulb's mains hum, wind through a
 # broken window (gusts, then long calm, never rhythmic), the dry click of a fuse, the creak and thud of a tin door, a soft step.
 # The stairwell owns this node, so leaving the menu takes every sound with it. Loudness: data/menu.json stairwell.sounds.
+# At the allotment gate (#1049, "outdoors" in its numbers) nothing rings: door and step are dry, the hum is the lamp's, the wind goes
+# through the dead trees, and now and then a dog barks far away (the depot's farDog.wav).
 # The volume setting turns the master bus, so it applies here by itself.
 extends Node
 
@@ -11,18 +13,35 @@ const WIND_SECONDS := 19.0
 const LOOPS := ["hum", "wind"]
 const SHOTS := ["click", "door", "step"]
 
+const FAR_DOG := "res://places/depot/sounds/farDog.wav"
+
+signal started(n: String)  # a sound has begun: the tests listen, a click is over in 0.09 s
+
 static var force := false  # the headless test sets it: otherwise nothing plays without a sound card (see sfx.gd)
 static var _cache: Dictionary = {}
 
 var players := {}  # name -> AudioStreamPlayer
+var _outdoors := {}  # {"first": s, "every": [s, s]} of the dog; empty = the stairwell
+var _dog_in := 0.0
 var _at := {}      # loop -> where it was stopped, so a page change in the menu does not restart the wind
 
 func setup(volumes: Dictionary) -> void:
-	for n: String in LOOPS + SHOTS:
+	_outdoors = volumes.get("outdoors", {})
+	set_process(not _outdoors.is_empty())
+	_dog_in = float(_outdoors.get("first", 0.0))
+	for n: String in LOOPS + SHOTS + ([] if _outdoors.is_empty() else ["dog"]):
 		var p := AudioStreamPlayer.new()
 		p.volume_db = Sfx.db(float(volumes[n]))
 		add_child(p)
 		players[n] = p
+
+func _process(delta: float) -> void:
+	if not (players["wind"] as AudioStreamPlayer).playing:  # the title is deaf
+		return
+	_dog_in -= delta
+	if _dog_in <= 0.0:
+		_dog_in = randf_range(_outdoors["every"][0], _outdoors["every"][1])
+		play("dog")
 
 static func allowed() -> bool:
 	return force or Sfx.available()
@@ -42,9 +61,10 @@ func play(n: String) -> void:
 	var p: AudioStreamPlayer = players[n]
 	if p.playing and p.get_playback_position() < 0.06:
 		return  # a dial being dragged would machine-gun the click
-	p.stream = stream(n)
+	p.stream = stream(n, not _outdoors.is_empty())
 	p.pitch_scale = randf_range(0.95, 1.05)
 	p.play()
+	started.emit(n)
 
 func stop_all() -> void:
 	for n: String in players:
@@ -59,8 +79,11 @@ func _exit_tree() -> void:
 	for n: String in players:
 		(players[n] as AudioStreamPlayer).stream = null
 
-static func stream(n: String) -> AudioStreamWAV:
-	if not _cache.has(n):
+static func stream(n: String, dry := false) -> AudioStreamWAV:
+	if n == "dog":
+		return load(FAR_DOG)
+	var key := n + ("_dry" if dry else "")
+	if not _cache.has(key):
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 689 + (LOOPS + SHOTS).find(n)  # the same sound every run
 		var s: PackedFloat32Array
@@ -68,10 +91,10 @@ static func stream(n: String) -> AudioStreamWAV:
 			"hum": s = _hum()
 			"wind": s = _wind(rng)
 			"click": s = _click(rng)
-			"door": s = _echo(_door(rng))
-			_: s = _echo(_step(rng))
-		_cache[n] = _wav(s, n in LOOPS)
-	return _cache[n]
+			"door": s = _door(rng) if dry else _echo(_door(rng))
+			_: s = _step(rng) if dry else _echo(_step(rng))
+		_cache[key] = _wav(s, n in LOOPS)
+	return _cache[key]
 
 # 50 Hz and its overtones; whole numbers of cycles in one second, so the loop has no seam.
 static func _hum() -> PackedFloat32Array:

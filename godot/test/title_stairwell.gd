@@ -9,6 +9,7 @@ const CabinetArt := preload("res://scripts/title_cabinet_art.gd")
 const MoreArt := preload("res://scripts/title_cabinet_more_art.gd")
 const BoardArt := preload("res://scripts/title_board_art.gd")
 const MailArt := preload("res://scripts/title_mail_art.gd")
+const GateArt := preload("res://scripts/title_gate_art.gd")
 const IDS := ["continue", "newGame", "friends", "settings", "credits", "quit"]
 const SAVE := "user://save.json"
 const ASIDE := "user://save.json.title_test"
@@ -30,13 +31,35 @@ func _run() -> void:
 	var had := FileAccess.file_exists(SAVE)
 	if had:
 		DirAccess.rename_absolute(SAVE, ASIDE)
-	await _checks()
+	var cfg: Dictionary = root.get_node("Menu").get("_cfg")
+	if cfg["titleView"] != "gate":
+		_fail("the title is not the allotment gate (#1049) but '%s'" % cfg["titleView"])
+	for view: String in ["stairwell", "gate"]:  # the older one stays in the files and must work
+		print("  title view: %s" % view)
+		cfg["titleView"] = view
+		await _checks()
+	await _place_comes(cfg)
 	if had:
 		DirAccess.rename_absolute(ASIDE, SAVE)
 	_pictures()
 	if not _failed:
 		print("TITLE STAIRWELL OK")
 	quit(1 if _failed else 0)
+
+# The gate: the things of the menu are there at once, the place behind them is read meanwhile and then comes out of the dark.
+func _place_comes(cfg: Dictionary) -> void:
+	cfg["titleView"] = "gate"
+	var menu := root.get_node("Menu")
+	menu.call("open_title")
+	var gate: Node = menu.get("_stair").get("_set")
+	if gate.key == null or gate.board == null or gate.mail == null or gate.cabinet == null:
+		_fail("the things of the menu wait for the place behind them")
+	var end := Time.get_ticks_msec() + 90000
+	while not gate.is_whole() and Time.get_ticks_msec() < end:
+		await process_frame
+	if not gate.is_whole() or not gate.has_node("World/Look/SiteGate11") or not (gate.get_node("World") as Node3D).visible:
+		_fail("the place behind the gate never came")
+	menu.call("_close")
 
 func _checks() -> void:
 	var menu := root.get_node("Menu")
@@ -126,7 +149,7 @@ func _checks() -> void:
 	menu.call("_close")
 
 func _pictures() -> void:
-	for art: GDScript in [Art, CabinetArt, MoreArt, BoardArt, MailArt]:
+	for art: GDScript in [Art, CabinetArt, MoreArt, BoardArt, MailArt, GateArt]:
 		for n: String in art.NAMES:
 			var baked := Image.load_from_file(ProjectSettings.globalize_path(art.DIR + n + ".png"))
 			var fresh: Image = art.paint(n)

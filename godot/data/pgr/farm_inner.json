@@ -1,0 +1,9 @@
+{"_comment": "Written by tools/bake_pgr_farm.py, never by hand (#856).", "meshes": [
+  {"piece": "pit_0", "layer": "solid", "at": 0, "vertices": 220, "corners": 330},
+  {"piece": "plank_0", "layer": "solid", "at": 4400, "vertices": 20, "corners": 30},
+  {"piece": "officeside_0", "layer": "solid", "at": 4800, "vertices": 164, "corners": 246},
+  {"piece": "officeside_0", "layer": "cut", "at": 8080, "vertices": 12, "corners": 18},
+  {"piece": "officeside_1", "layer": "solid", "at": 8320, "vertices": 188, "corners": 282},
+  {"piece": "officeside_1", "layer": "cut", "at": 12080, "vertices": 12, "corners": 18},
+  {"piece": "ceiling_0", "layer": "solid", "at": 12320, "vertices": 8, "corners": 12}
+]}

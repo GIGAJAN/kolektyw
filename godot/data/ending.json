@@ -4,6 +4,7 @@
   "prompt": "Pociągnij dźwignię",
   "lever": {"_comment": "in the elevator's own frame (data/plots/elevator.json), beside the bench where metal is handed in", "at": [-3.45, 0.0, 1.45], "ry": -55, "reach": 3.0, "pullS": 0.45},
   "skip": {"after": 5.0, "hold": 1.0, "hint": "Przytrzymaj Esc, żeby pominąć", "hintS": 5.0},
+  "room": {"_comment": "#1037, a room's film: the longest a player who is not on a raid waits in the dark for the others (seconds), how long past the film's own length the host waits for one who never answers, and the line under the wait.", "skipWaitS": 10.0, "extraS": 30.0, "waiting": "Czekasz, aż reszta skończy oglądać."},
   "nightHour": 23.0,
   "wakeHour": 6.0,
   "wake": {"_comment": "where you stand afterwards, in the lean-to's own frame (data/plots/shelter.json), beside the bed, facing out of the open side", "at": [-1.1, 0.05, 0.15], "yaw": 180},

@@ -70,6 +70,11 @@ func _on_used() -> void:
 	if not is_down:
 		pulled.emit()
 
+# Back up: the copy of the allotments shows the pull again to somebody who was elsewhere (#1037).
+func stand_up() -> void:
+	is_down = false
+	arm.rotation_degrees.x = UP
+
 # Thrown down; `at_once`: it was pulled before you came.
 func pull_down(at_once := false) -> void:
 	if is_down:

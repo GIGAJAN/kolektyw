@@ -8,6 +8,7 @@
   "clear": {"_comment": "no weeds here: half width, half depth, middle z", "half": [2.7, 2.1], "z": 0.3},
   "bed": {"_comment": "centre of the bed: the bed station (scripts/bed_station.gd) and its stool with the alarm clock hang on it", "at": [-1.17, 0.0, -0.99]},
   "stash": {"_comment": "middle of the wardrobe's box, as box_centre of scripts/stash_panel.gd; its doors face -x. tint = palette colour laid over its veneer: it has stood in the damp for years", "at": [1.80, 0.95, 0.64], "tint": "CONCRETE_LIGHT"},
+  "chalk": {"_comment": "the black patch a vote for a joint raid is chalked on (scripts/chalk_board.gd), on the back wall over the crate, where the lamp lights it: the middle of the patch, 1.6 x 1.07 m.", "at": [0.12, 1.22, -1.40]},
   "crate": [0.06, -1.13],
   "hearth": [1.50, 1.98],
   "pole": [-4.45, 1.35],

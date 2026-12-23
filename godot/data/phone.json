@@ -1,18 +1,19 @@
 {
-  "_comment": "Hand-written (not generated). The cellar phone (#950): the five numbers on the card, the words at the bottom of the picture, how you walk up to it and how a call goes (scripts/phone_set.gd, phone_view.gd, phone_art.gd). Metres from the middle of the shelf board; rot and turn in degrees. calls: key = the call phone_station.gd opens, name and number = what is pencilled on the card (after a change bake it again: tools/bake_phone.gd). What the feldsher says and costs is in health.json FELDSHER. torch.share = how far the light leans from the chosen number towards the phone. ring: seconds until the handset is up, the dial wound, and the screen of the other end opens (from the moment the ring starts).",
+  "_comment": "Hand-written (not generated). The cellar phone (#950): the numbers on the card, the words at the bottom of the picture, how you walk up to it and how a call goes (scripts/phone_set.gd, phone_view.gd, phone_art.gd). Metres from the middle of the shelf board; rot and turn in degrees. calls: key = the call phone_station.gd opens, name and number = what is pencilled on the card (after a change bake it again: tools/bake_phone.gd). What the feldsher says and costs is in health.json FELDSHER. torch.share = how far the light leans from the chosen number towards the phone. ring: seconds until the handset is up, the dial wound, and the screen of the other end opens (from the moment the ring starts).",
   "PHONE": {
     "calls": [
       {"key": "scrapyard", "name": "Skup złomu", "number": "2-17"},
       {"key": "pawnshop", "name": "Lombard", "number": "4-08"},
       {"key": "garage", "name": "Garaż", "number": "5-33"},
       {"key": "feldsher", "name": "Felczerka", "number": "1-60"},
-      {"key": "shop", "name": "Kiosk", "number": "3-92"}
+      {"key": "shop", "name": "Kiosk", "number": "3-92"},
+      {"key": "upgrades", "name": "Kuźmicz", "number": "6-14"}
     ],
     "words": {
       "ask": "Do kogo dzwonisz?",
       "yes": "Niech przyjdzie (%d rub.)",
       "hang": "Odłóż słuchawkę",
-      "foot": "1-5, W/S: numer    E: zadzwoń    Esc: odłóż słuchawkę",
+      "foot": "1-6, W/S: numer    E: zadzwoń    Esc: odłóż słuchawkę",
       "footYes": "W/S: wybierz    E: niech przyjdzie    Esc: odłóż słuchawkę",
       "ringing": "%s, %s...",
       "footRinging": "Esc: odłóż słuchawkę"

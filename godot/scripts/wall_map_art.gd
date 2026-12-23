@@ -13,6 +13,7 @@ const PPM := 420.0
 const SIZE := Vector2(1.2, 0.86)                       # the whole sheet, metres
 const FIELD := Rect2(0.05, 0.055, 1.1, 0.7)            # the drawn country inside the frame; pins 0..100 are parts of it
 const NAILS := [Vector2(0.026, 0.03), Vector2(1.03, 0.027), Vector2(0.03, 0.835), Vector2(1.172, 0.62)]
+const HOME := Vector2(36, 68)                          # where he lives, 0..100 of the field: the pin of "plots" in data/travel_places.json (test/map_test.gd)
 # Notes the owner scribbled long ago: text, where (0..100 of the field). Names keep clear of them.
 const NOTES := [["PSY!", 13.5, 36.0], ["MOST ZERWANY", 51.5, 60.5], ["NIE WCHODZIĆ", 78.5, 42.5], ["KABEL?", 58.0, 84.0]]
 
@@ -154,13 +155,15 @@ func _houses(s: Title.Sheet, ink: Color) -> void:
 	# Slab estate: the same long house nine times
 	for i in 9:
 		block.call(at(Vector2(50.5 + (i % 3) * 3.1, 14.5 + (i / 3) * 4.4)), Vector2(0.0125, 0.0032), 0.35, ink)
-	# The kolkhoz: three long sheds; the depot: two halls and small sheds; the old boiler house; the houses at home
+	# The kolkhoz: three long sheds; the depot: two halls and small sheds; the old boiler house
 	for i in 3:
 		block.call(at(Vector2(12.0 + i * 2.6, 24.5 + i * 0.6)), Vector2(0.0036, 0.0145), 0.12, ink)
 	for q: Array in [[62, 37.6, 0.018, 0.006], [70, 34.8, 0.014, 0.008], [80, 32.2, 0.012, 0.005], [73.5, 31, 0.005, 0.005], [30, 68.5, 0.009, 0.007], [30.5, 63.6, 0.004, 0.004]]:
 		block.call(at(Vector2(q[0], q[1])), Vector2(q[2], q[3]), -0.12, ink)
-	for i in 13:
-		block.call(at(Vector2(5.0 + i * 1.55, 84.5 + s.rng.randf_range(-1.2, 1.2) + (6.5 if i % 2 else 0.0))), Vector2(0.0048, 0.0036), 0.1, ink)
+	_allotments(s, ink)
+	# A few houses strung along the road in the south-west (he lived in a cellar there once): any village
+	for q: Array in [[9.5, 86.0, 0.0065, 0.0045], [15.2, 85.0, 0.005, 0.0036], [15.8, 90.5, 0.008, 0.004], [10.6, 92.5, 0.0048, 0.0036], [20.5, 88.0, 0.0052, 0.0032]]:
+		block.call(at(Vector2(q[0], q[1])), Vector2(q[2], q[3]), 0.1, ink)
 	# The radar on its hill: a ring with a dot; graves; a mast
 	var h := at(Vector2(89, 20))
 	for i in 60:
@@ -169,6 +172,34 @@ func _houses(s: Title.Sheet, ink: Color) -> void:
 		var g := at(Vector2(33 + (i % 4) * 1.4, 83 + (i / 4) * 2.4))
 		s.line(g, g + Vector2(0, 0.011), 0.0, ink, 0.85)
 		s.line(g + Vector2(-0.003, 0.003), g + Vector2(0.004, 0.003), 0.0, ink, 0.85)
+
+# The allotments where he lives (#1049): a fenced strip of narrow plots with a hut on each, the pin stands in the middle of it.
+func _allotments(s: Title.Sheet, ink: Color) -> void:
+	var c := at(HOME)
+	var along := Vector2.from_angle(-0.1)
+	var down := along.orthogonal()
+	var half := Vector2(0.056, 0.037)
+	var plot := half.x * 2.0 / 7.0
+	for i in 7:
+		var x := -half.x + (i + 0.5) * plot
+		for row: float in [-1.0, 1.0]:
+			var mid := c + along * x + down * row * half.y * 0.58
+			for y in range(-int(half.y * 0.42 * PPM), int(half.y * 0.42 * PPM) + 1):  # what grows there, printed green
+				var o := mid + down * (y / PPM)
+				s.line(o - along * plot * 0.42, o + along * plot * 0.42, 0.0, Palette.MOSS_LIGHT, 0.5 if (i + int(row)) % 3 else 0.28)
+			var hut := mid + down * row * s.rng.randf_range(0.004, 0.011) + along * plot * 0.12 * (-1.0 if i % 2 else 1.0)
+			if i != 5 or row < 0.0:  # one is gone
+				for k in range(-1, 2 + i % 2):
+					s.line(hut + down * (k / PPM) - along * 0.0036, hut + down * (k / PPM) + along * 0.0036, 0.0, ink, 0.92)
+		if i > 0:
+			for row: float in [-1.0, 1.0]:
+				s.line(c + along * (x - plot * 0.5) + down * row * half.y * 0.16, c + along * (x - plot * 0.5) + down * row * half.y, 0.0, ink, 0.4)
+	for e: Array in [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]:  # the wire round it: a dashed line
+		var a: Vector2 = c + along * half.x * e[0] + down * half.y * e[1]
+		var b: Vector2 = c + along * half.x * e[2] + down * half.y * e[3]
+		for k in 12:
+			if k % 4 != 3:
+				s.line(a.lerp(b, k / 12.0), a.lerp(b, (k + 1) / 12.0), 0.0, ink, 0.85)
 
 func _frame(s: Title.Sheet) -> void:
 	var ink := Palette.SOOT
@@ -243,7 +274,7 @@ func _years(s: Title.Sheet) -> void:
 	# Mould comes through from the wall: black-green colonies, thick at the lower left edge, lone spots further in
 	var rot := s.noise(0.075, 41, Vector2.ONE, 5)
 	var fine := s.noise(0.012, 42, Vector2.ONE, 2)
-	var home := at(Vector2(15, 87))
+	var home := at(HOME)
 	for y in s.h:
 		for x in s.w:
 			var m := Vector2(x, y) / s.ppm
