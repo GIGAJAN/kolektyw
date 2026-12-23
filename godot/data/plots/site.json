@@ -168,6 +168,16 @@
     "kinds": [{"tile": 0, "share": 0.13, "h": [15, 21]}, {"tile": 1, "share": 0.10, "h": [15, 22]}, {"tile": 2, "share": 0.13, "h": [12, 20]}, {"tile": 3, "share": 0.08, "h": [15, 22]}, {"tile": 4, "share": 0.09, "h": [10, 16]}, {"tile": 5, "share": 0.12, "h": [10, 16]}, {"tile": 6, "share": 0.12, "h": [11, 17]}, {"tile": 7, "share": 0.10, "h": [11, 18]}, {"tile": 8, "share": 0.06, "h": [12, 16]}, {"tile": 9, "share": 0.07, "h": [9, 15]}],
     "thicket": {"d": [11.5, 14.0], "w": 11.0, "step": 7.5, "h": [11, 17], "share": 0.4},
     "brush": {"d": -0.8, "w": 7.0, "step": 3.6, "h": [1.6, 4.0], "share": 0.3},
+    "day": {
+      "_comment": "Between these hours the brush above is swapped for single plants with ragged ends and feet (#996); trees, thicket and the night stay as they are. rows: d = metres into the wood, tiles 0-1 = shrubs, 2-3 = tufts of dead grass (DAY_TILES in dark_edge.gd), w and h = metres from-to. haze = how much of the pale sky lies in them, so that the shaded side is not pure black.",
+      "hours": [5.3, 20.5], "haze": 0.25,
+      "rows": [
+        {"d": 10.8, "step": 3.2, "jitter": 0.5, "w": [5.0, 7.5], "h": [2.0, 3.6], "turn": 0.2, "tiles": [0, 1]},
+        {"d": 1.2, "step": 2.6, "jitter": 1.0, "w": [3.4, 5.6], "h": [1.7, 3.4], "turn": 0.45, "tiles": [0, 1]},
+        {"d": -0.8, "step": 3.0, "jitter": 0.7, "w": [2.6, 4.6], "h": [1.1, 2.6], "turn": 0.45, "tiles": [0, 1]},
+        {"d": -1.6, "step": 1.0, "jitter": 0.9, "w": [0.9, 1.9], "h": [0.35, 0.95], "turn": 0.6, "tiles": [2, 3]}
+      ]
+    },
     "shader": {"cut": 0.4, "fog_most": 0.9, "tone_spread": 0.6, "patch_m": 19.0, "dry_most": 0.5, "foot_m": 5.0, "foot_dark": 0.4, "fallback_light": 0.8},
     "dry": "LOCUST_POD",
     "far": {"haze": 0.1, "chimney": {"at": [-62, -118], "h": 57, "w": [3.4, 2.1]}, "pylons": [[78, -96, 46, 20], [128, -40, 46, 20], [30, -150, 46, 20]]}
