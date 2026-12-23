@@ -19,7 +19,7 @@ For the next session, a person or Claude Code, so nobody rediscovers what alread
   multiplayer steps M1-M3 (`GODOT_MULTIPLAYER.md`).
 - **Guards and dogs** (patrol, chase, cuffing) are only in "Depo 6 (test)", the new depot
   still being built. The dog is leashed only. Cuffing ends the raid; the rest of #241 is open.
-- **Not ported yet:** the other raid places, the electronics and chemistry stations, buying
+- **Not ported yet:** the other raid places, the chemistry station, buying
   station upgrades, orders and reputation, the generator and power, the sausage (#324), music.
 - **Tests:** 75 test scripts in `godot/test/`, run by the `godot` check on every pull request
   that changes `godot/` (the last two were added to it in #644).

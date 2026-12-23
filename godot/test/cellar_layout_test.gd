@@ -14,8 +14,8 @@ const LAYOUT := "res://data/cellar/layout.json"
 const CELL := 0.25
 const MAX_SHADOWS := 4
 const REACH := 1.7  # metres on the floor plan from where you stand to the station's middle (the game's reach is 2.2 from the eye)
-const NODES := ["Look", "Colliders", "Spawn", "Player", "PlaceDoor01", "MapBoard", "Stove", "StripBench", "Stash", "Bed", "Radio", "Phone", "PoliceRaid", "HeatMeter", "Sounds"]
-const STATIONS := {"Stove": "box_centre", "StripBench": "box_centre", "Stash": "box_centre", "Bed": "bed_centre", "Radio": "radio_pos", "Phone": "phone_centre", "PoliceRaid": "door_pos", "MapBoard": "position"}
+const NODES := ["Look", "Colliders", "Spawn", "Player", "PlaceDoor01", "MapBoard", "Stove", "StripBench", "ElectronicsBench", "Stash", "Bed", "Radio", "Phone", "PoliceRaid", "HeatMeter", "Sounds"]
+const STATIONS := {"Stove": "box_centre", "StripBench": "box_centre", "ElectronicsBench": "box_centre", "Stash": "box_centre", "Bed": "bed_centre", "Radio": "radio_pos", "Phone": "phone_centre", "PoliceRaid": "door_pos", "MapBoard": "position"}
 
 var _place: Node3D
 var _lay: Dictionary
