@@ -58,6 +58,7 @@
       "phone": { "phone_centre": [3.34, 1.35, -0.25] }
     },
     "mapBoard": { "position": [-1.2, 1.45, 3.47], "yawDeg": 180 },
+    "chalkBoard": { "position": [0.47, 1.72, 3.488], "yawDeg": 180, "tiltDeg": 0.6 },
     "doors": [
       { "position": [8.59, 2.4, 5.2], "text": "Wyjdź na podwórko", "target": "yard", "maxDistance": 2.6 }
     ],

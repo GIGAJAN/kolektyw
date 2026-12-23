@@ -17,6 +17,7 @@ var report: Dictionary = {}
 var page := 0
 var reading := false
 var caption: Caption
+var _hide_arms := false              # place_over(): also the layer the hands are drawn on
 var again: InteractableScript    # "[E] Przeczytaj protokół" while it lies there
 
 var _cfg: Dictionary
@@ -70,6 +71,14 @@ func _ready() -> void:
 	_torch.shadow_blur = 0.3
 	_torch.visible = false
 	add_child(_torch)
+
+# Left somewhere else than inside the cellar's den door (#835): the spot, the turn, and from how far it is drawn.
+func place_over(over: Dictionary) -> void:
+	_cfg = _cfg.merged({"spot": [0.0, 0.0], "yaw": float(over["yaw"])}, true)  # a copy: the data stays the cellar's
+	_hide_arms = true  # the allotments' hut shares the hands' render layer: their picture would paint its walls over the paper
+	top_level = true  # site axes, however the raid is turned
+	transform = Transform3D.IDENTITY  # top_level keeps where it stood; start from the site's origin
+	_paper.visibility_range_end = float(over["seen_m"])
 
 # ---- what stands on it (pure) ----
 
@@ -239,7 +248,7 @@ func _place_camera() -> void:
 # The hands and the torch in them stay behind, and so do the bars and tapes of the HUD.
 func _leave_body() -> void:
 	for l: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
-		if l.visible and l.layer >= 2 and l.layer <= 4 and not is_ancestor_of(l):
+		if l.visible and (l.layer >= 2 and l.layer <= 4 or _hide_arms and l.layer == 0) and not is_ancestor_of(l):
 			l.visible = false
 			_hidden.append(l)
 	_torch.visible = true

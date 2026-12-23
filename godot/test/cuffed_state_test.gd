@@ -3,7 +3,8 @@
 # A small world (floor, walkable mesh) with the REAL player scene, a RaidRun, the crate and wires, a guard with his brain and a dog.
 # Proves: (1) after a catch and the finished scene the raid runs on and the bag is empty; (2) the crate holds exactly what was
 # taken and a second catch adds to it; (3) cuffed: scrap, door, crate, ladder, throw and torch refused, exit and wire allowed;
-# (4) guard and dog sense NOTHING of that player for peaceSeconds (others are fair game) and again after; (5) the pick: holding
+# (4) guard and dog sense NOTHING of that player for peaceSeconds (others are fair game); after it a cuffed man still does not
+# fill the guard's awareness (#957, cuffed_left_alone_test.gd), a freed one does; (5) the pick: holding
 # the sweet spot frees you, a fast mouse breaks the wire; (6) the freed player takes his things back out of the crate;
 # (7) depot 6: the crate and every wire spot lie on the floor, in free air and can be walked to from the start.
 # Prints "CUFFED OK" (exit 0) or "CUFFED FAIL: <reason>" (exit 1).
@@ -299,8 +300,14 @@ func _case_peace() -> void:
 	var left := float(_brain.peace.get(_player.get_instance_id(), 0.0))
 	_watch(left + 0.1, [_player])
 	var after := _watch(1.0, [_player])
-	_check(after[0] > 0.0 and after[1] > 0.0, "(4) after the peace both should sense him again: guard %.2f, dog %.2f" % [after[0], after[1]])
-	print("CUFFED case 4: peace %.0f s, during it guard %.2f dog %.2f; after it guard %.2f dog %.2f" % [peace, r[0], r[1], after[0], after[1]])
+	_check(after[0] == 0.0 and after[1] > 0.0 and _brain.state != "chase", "(4) after the peace, still cuffed: guard %.2f %s, dog %.2f" % [after[0], _brain.state, after[1]])
+	_cuffs.cuffed = false
+	_brain._go_back(false)
+	_watch(float(_brain.cfg["freeGrace"]) + 0.1, [_player])
+	var free := _watch(1.0, [_player])
+	_check(free[0] > 0.0 and free[1] > 0.0, "(4) free again, both should sense him: guard %.2f, dog %.2f" % [free[0], free[1]])
+	_cuffs.cuffed = true
+	print("CUFFED case 4: peace %.0f s, during it guard %.2f dog %.2f; after it, cuffed, guard %.2f dog %.2f; free, guard %.2f dog %.2f" % [peace, r[0], r[1], after[0], after[1], free[0], free[1]])
 	stealth.set("visibility", 0.0)
 	stealth.set("noise", 0.0)
 	_brain._go_back(false)

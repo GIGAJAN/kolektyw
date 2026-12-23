@@ -95,6 +95,16 @@
     "pixelEvery": 500,
     "bottom": 0.45
   },
+  "WIRE": {
+    "_comment": "The live contact wire (#768, scripts/live_wire.gd; the line marked live in data/depot6/catenary.json). Measured from your upright body: the wire counts when it is between handsFromM above your feet and overHeadM above your head (so crouching passes under). edgeM = sideways distance at which it arcs to your hands: burnArms, at most once per burnCooldownS. touchM = you touched it: both zones gone, the raid ends by the knock-out (#765). warnM: head to wire, inside it the crackle rises and the caption shows once a raid. noise: the crack, as loud to a guard as this (0..1, like a smashed bottle 0.9). sparkEvery: seconds between the night sparks on the insulators.",
+    "handsFromM": 0.9, "overHeadM": 0.05, "edgeM": 1.0, "touchM": 0.35, "burnArms": 25, "burnCooldownS": 3.0, "shoveM": 0.35,
+    "warnM": 3.0, "noise": 0.9,
+    "crackleVolume": 0.6, "humVolume": 0.08, "humRangeM": 9.0, "crackVolume": 1.0,
+    "sparkEvery": [4, 11], "sparkFrames": 5, "sparkEnergy": 0.9, "sparkRangeM": 3.0, "sparkScale": 2.0,
+    "flashEnergy": 3.0, "flashRangeM": 6.0, "flashScale": 3.0,
+    "caption": { "text": "Przewód pod napięciem", "seconds": 3.5, "pixelEvery": 500, "bottom": 0.3 },
+    "burnLine": "Prąd szarpnął cię za ręce"
+  },
   "CAPTION": {
     "seconds": 3.5,
     "pixelEvery": 500,

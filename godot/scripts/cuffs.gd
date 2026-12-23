@@ -13,8 +13,9 @@ const ControlsScript := preload("res://scripts/controls.gd")
 const WirePickScript := preload("res://scripts/wire_pick.gd")
 const RubScript := preload("res://scripts/cuffs_rub.gd")
 const ThrowingScript := preload("res://scripts/throwing.gd")
-const HudTape := preload("res://scripts/hud_tape.gd")
+const HudPixel := preload("res://scripts/hud_pixel.gd")
 
+const HINT_ABOVE := 20.0  # screen px from the bottom of the window to the foot of the hint
 const HANDS_LAYER := 1 << 19   # render layer 20: only the hands camera sees it (same value as player.gd), so no clipping into walls
 const HANDS_AT := Vector3(0.0, -0.235, -0.56)   # camera-local: low in the middle of the view
 const HANDS_TILT := -0.32   # radians: the fists raised, so you look along your own forearms
@@ -32,22 +33,18 @@ var hands_free: bool:
 var player: Node3D
 var camera: Camera3D
 var _hands: Node3D
-var _layer: CanvasLayer
-var _hint: TextureRect
+var _layer: HudPixel
+var _hint: Label
 
 func setup(p: Node3D, cam: Camera3D) -> void:
 	player = p
 	camera = cam
 
 func _ready() -> void:
-	_layer = CanvasLayer.new()
+	_layer = HudPixel.new()
 	_layer.layer = 2
 	add_child(_layer)
-	_hint = HudTape.make(18, 17, null, "center", 0.012)
-	_layer.add_child(_hint)
-	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_hint.offset_top = -48.0
-	_hint.offset_bottom = -12.0
+	_hint = _layer.words(Palette.PAPER)  # plain pixel letters, like every line in a raid (#951)
 	_hint.visible = false
 
 func may_use(it: Interactable) -> bool:
@@ -175,8 +172,12 @@ func _process(_delta: float) -> void:
 	var text := "Znajdź drut albo ostrą krawędź, żeby zdjąć kajdanki"
 	if has_wire:
 		text = "[%s] Grzeb drutem w kajdankach" % ControlsScript.label("pick_cuffs")
-	if HudTape.label_of(_hint).text != text:
-		HudTape.set_text(_hint, text, Palette.FOG_CELLAR)
+	_write(text)
+
+# Stands on the bottom edge; placed again every frame, so a changed window or "Styl retro" needs nothing more.
+func _write(text: String) -> void:
+	_layer.put(_hint, text, _layer.pic.x * 0.5, 0.0, 0, true)
+	_hint.position.y = floorf(_layer.pic.y - _layer.units(Vector2(0, HINT_ABOVE)).y - _hint.size.y)
 
 # The joined hands replace the arms (and the torch in them; its light stays as it was).
 func _show_hands(on: bool) -> void:

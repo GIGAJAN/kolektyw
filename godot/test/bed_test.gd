@@ -22,6 +22,17 @@ func _initialize() -> void:
 	root.add_child(_place)
 	current_scene = _place
 
+# After a night the watch in the pause must say the save's date (#952).
+func _date_on_pause_watch() -> String:
+	var watch: Node = load("res://scripts/pause_watch.gd").new()
+	watch.setup([{"id": "resume", "text": "Wznów"}])
+	root.add_child(watch)
+	var shown: String = watch.words.date.text
+	watch.free()
+	var saved: String = load("res://scripts/world_clock.gd").date_text(int(_gs.state["day"]))
+	print("date under the watch after a night: %s (save: day %d)" % [shown, int(_gs.state["day"])])
+	return "" if shown == saved and shown == "śr 15.10.1997" else "the watch says '%s', the save %s" % [shown, saved]
+
 func _fail(why: String) -> bool:
 	print("BED FAIL: ", why)
 	quit(1)
@@ -40,6 +51,9 @@ func _process(_delta: float) -> bool:
 	_gs.state["day"] = 1
 	_gs.state["heat"] = 40.0
 	var text: String = bed.apply("morning")
+	var wrong := _date_on_pause_watch()
+	if wrong != "":
+		return _fail(wrong)
 	if int(_gs.state["day"]) != 2:
 		return _fail("day should be 2, is %s" % _gs.state["day"])
 	if absf(float(_gs.state["minutes"]) - 420.0) > 1.0:

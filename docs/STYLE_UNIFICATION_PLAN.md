@@ -1,5 +1,7 @@
 # Plan: jeden styl dla całej gry (UI i stare obiekty)
 
+> Uwaga (#956): to dawny plan. `menu_art.gd`, `menu_sheet.gd`, `menu_scrap.gd`, `ragged_ui.gd`, `wear_kit.gd` i test `wear_kit_test.gd` są już usunięte; menu to teraz miejsca w świecie (MOODBOARD, „🚪 Menus”).
+
 > Propozycja do dyskusji (2026-12-12). Nic tu nie jest jeszcze zbudowane. Każdy etap = osobne issue i osobny PR.
 
 > **Część o ekranach jest nieaktualna (zastąpiona przez #655, sprzątanie #690).** Ekrany nie są już kartkami ani taśmą, tylko miejscami i przedmiotami w grze z własną czcionką (MOODBOARD, sekcja „🚪 Menus”). Poniższe punkty o menu, „Ekrany i HUD” oraz etap 1 zostają tylko jako historia. Reszta planu (materiały, obiekty, zużycie) obowiązuje.

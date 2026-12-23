@@ -1,0 +1,11 @@
+{"_comment": "Written by tools/bake_carpark_site.py, never by hand (#861).", "meshes": [
+  {"piece": "kerb0", "layer": "solid", "at": 0, "vertices": 20, "corners": 30},
+  {"piece": "kerb1", "layer": "solid", "at": 400, "vertices": 20, "corners": 30},
+  {"piece": "kerb2", "layer": "solid", "at": 800, "vertices": 20, "corners": 30},
+  {"piece": "kerb3", "layer": "solid", "at": 1200, "vertices": 20, "corners": 30},
+  {"piece": "kerb4", "layer": "solid", "at": 1600, "vertices": 20, "corners": 30},
+  {"piece": "kerb5", "layer": "solid", "at": 2000, "vertices": 20, "corners": 30},
+  {"piece": "kerb6", "layer": "solid", "at": 2400, "vertices": 20, "corners": 30},
+  {"piece": "kerb7", "layer": "solid", "at": 2800, "vertices": 40, "corners": 60},
+  {"piece": "kerb8", "layer": "solid", "at": 3600, "vertices": 20, "corners": 30}
+]}

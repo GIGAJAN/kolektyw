@@ -393,6 +393,27 @@ func _i_tin_can() -> void:
 	# the lid, cut round with a knife and left bent up from the far end
 	_disc("tin_end", Vector3(0, 0.0915, -0.064), Vector3(0, 0.6, 0.8), 0.027, 8, 0.4)
 
+# The cut-out catalytic converter (#862): a fat flattened can, pushed in in the middle, with a stub of rusty pipe at each end.
+func _i_catalytic_converter() -> void:
+	var along := Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0))  # the lathe's axis laid along x, flattened from above
+	_lathe("pipe", [Vector2(0.03, -0.17), Vector2(0.07, -0.14), Vector2(0.085, -0.1), Vector2(0.086, -0.04), Vector2(0.072, 0.01),
+		Vector2(0.085, 0.06), Vector2(0.084, 0.11), Vector2(0.068, 0.14), Vector2(0.03, 0.17)], 10, Vector3(0, 0.056, 0), along, 0.65)
+	for s: float in [-1.0, 1.0]:
+		_tube("pipe", PackedVector3Array([Vector3(s * 0.16, 0.056, 0), Vector3(s * 0.23, 0.056, s * 0.008)]), 0.026, 7, "cut_steel")
+
+# What stays on the car: a stub of the exhaust with a torn lip, running from z 0 towards -z (catalytic_car.gd; not an item).
+func _i_cat_stub() -> void:
+	_tube("pipe", PackedVector3Array([Vector3(0, 0, 0), Vector3(0, 0, -0.05)]), 0.03, 8)
+	var lip := [0.028, 0.008, 0.04, 0.014, 0.022, 0.006, 0.033, 0.012]
+	for k in 8:
+		var a := Vector2.from_angle(TAU * k / 8.0) * 0.031
+		var b := Vector2.from_angle(TAU * (k + 1) / 8.0) * 0.031
+		var tip := Vector3((a.x + b.x) * 0.62, (a.y + b.y) * 0.62, -0.05 - float(lip[k]))
+		var out := Vector3(a.x + b.x, a.y + b.y, 0).normalized()
+		var rc := Art.rect("cut_steel")
+		_tri([Vector3(a.x, a.y, -0.05), Vector3(b.x, b.y, -0.05), tip], [out, out, out], [_uv(rc, 0, 0), _uv(rc, 1, 0), _uv(rc, 0.5, 1)])
+	_disc("cut_steel", Vector3(0, 0, -0.045), Vector3.FORWARD, 0.029, 8)
+
 # A roll of gauze lying on its side, its loose end unrolled a little (#771): a touch bigger than life, or it is a few pixels
 func _i_bandage() -> void:
 	var lie := Basis(Vector3.BACK, -PI * 0.5)  # the lathe's axis laid along x

@@ -19,6 +19,7 @@ var _save_hash := ""
 var _tmp := ""
 var _rows: Array[Dictionary] = []
 var _failed := false
+var _flip := 1.0
 
 func _initialize() -> void:
 	_save = OS.get_user_data_dir().path_join("save.json")
@@ -90,6 +91,15 @@ func _run() -> void:
 
 func _measure(place: Dictionary) -> void:
 	_reseed()
+	# "elevator", "minutes": the saved state the place is measured in (#1001)
+	var gs := root.get_node("GameState")
+	gs.reset_state()
+	gs.state["worldSeed"] = int(_cfg["seed"])
+	if place.has("elevator"):
+		gs.state["elevator"]["stage"] = int(place["elevator"])
+	if place.has("minutes"):
+		gs.state["minutes"] = float(place["minutes"])
+		root.get_node("WorldClock").set_process(false)
 	var t0 := Time.get_ticks_usec()
 	var packed := load(place["scene"]) as PackedScene
 	if packed == null:
@@ -125,11 +135,15 @@ func _measure(place: Dictionary) -> void:
 		var times: Array[float] = []
 		var last := Time.get_ticks_usec()
 		for i in _frames:
+			if place.get("redraw_shadows", false):
+				_nudge_lamps()
 			await process_frame
 			var now := Time.get_ticks_usec()
 			times.append((now - last) / 1000.0)
 			last = now
 		if _real:
+			if place.get("redraw_shadows", false):
+				_nudge_lamps()
 			await RenderingServer.frame_post_draw
 			row["draw_calls"] = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 			row["triangles"] = int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
@@ -150,6 +164,13 @@ func _measure(place: Dictionary) -> void:
 	scene.queue_free()
 	await process_frame
 	await process_frame
+
+# A still lamp keeps the shadow it has drawn; moved by a hair it draws it again. That is the worst frame, the one you get
+# while things change (#1001).
+func _nudge_lamps() -> void:
+	_flip = -_flip
+	for l: Node3D in root.find_children("*", "OmniLight3D", true, false) + root.find_children("*", "SpotLight3D", true, false):
+		l.position.x += 0.0002 * _flip
 
 # Meshes that are shown, inside their distance range and inside the camera frustum (as depot6_perf.gd does).
 func _count_meshes(cam: Camera3D, planes: Array[Plane]) -> int:

@@ -1,0 +1,22 @@
+{"_comment": "Written by tools/bake_plots_site.py, never by hand (#828).", "meshes": [
+  {"piece": "ground_00", "layer": "solid", "at": 0, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_01", "layer": "solid", "at": 37400, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_02", "layer": "solid", "at": 74800, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_03", "layer": "solid", "at": 112200, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_04", "layer": "solid", "at": 149600, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_10", "layer": "solid", "at": 187000, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_11", "layer": "solid", "at": 224400, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_12", "layer": "solid", "at": 261800, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_13", "layer": "solid", "at": 299200, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_14", "layer": "solid", "at": 336600, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_20", "layer": "solid", "at": 374000, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_21", "layer": "solid", "at": 411400, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_22", "layer": "solid", "at": 448800, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_23", "layer": "solid", "at": 486200, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_24", "layer": "solid", "at": 523600, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_30", "layer": "solid", "at": 561000, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_31", "layer": "solid", "at": 598400, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_32", "layer": "solid", "at": 635800, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_33", "layer": "solid", "at": 673200, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_34", "layer": "solid", "at": 710600, "vertices": 1024, "corners": 5766}
+]}

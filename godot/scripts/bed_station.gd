@@ -164,7 +164,7 @@ func apply(key: String) -> String:
 	var day_before := int(_gs.state["day"])
 	var clock := get_node_or_null("/root/WorldClock")
 	if clock != null:
-		clock.add_minutes(minutes)  # also refreshes the tape in the corner
+		clock.add_minutes(minutes)
 	else:
 		Clock.advance(_gs, minutes)
 	if minutes >= float(_cfg["coolMinMinutes"]) and int(_gs.state["day"]) == day_before:  # past midnight the clock already cooled (#435)

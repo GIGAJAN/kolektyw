@@ -1,5 +1,5 @@
 # No screen falls back to the computer's own fonts (#690): no script builds a system font or asks for the engine's default
-# one, and the shared tape / paper helpers hand out the game's font.
+# one.
 #   godot --headless --path godot -s res://test/system_font_test.gd
 # Prints "NO SYSTEM FONT OK" (exit 0) or "NO SYSTEM FONT FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -11,13 +11,6 @@ var _found: Array[String] = []
 
 func _initialize() -> void:
 	_scan("res://scripts")
-	var body: Font = load("res://scripts/pixel_font.gd").body()
-	if load("res://scripts/hud_tape.gd").marker_font() != body:
-		_found.append("HudTape.marker_font() is not the game's font")
-	var tape: Control = load("res://scripts/ragged_ui.gd").tape_label("Test")
-	if (tape.get_child(0) as Label).get_theme_font("font") != body:
-		_found.append("RaggedUI.tape_label() without a font is not the game's font")
-	tape.free()
 	if _scanned < 100:
 		_found.append("only %d scripts scanned" % _scanned)
 	if _found.is_empty():

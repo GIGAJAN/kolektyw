@@ -1,0 +1,10 @@
+{"_comment": "Written by tools/bake_carpark_site.py, never by hand (#861).", "meshes": [
+  {"piece": "puddle0", "layer": "cut", "at": 0, "vertices": 4, "corners": 6},
+  {"piece": "puddle1", "layer": "cut", "at": 80, "vertices": 4, "corners": 6},
+  {"piece": "puddle2", "layer": "cut", "at": 160, "vertices": 4, "corners": 6},
+  {"piece": "puddle3", "layer": "cut", "at": 240, "vertices": 4, "corners": 6},
+  {"piece": "puddle4", "layer": "cut", "at": 320, "vertices": 4, "corners": 6},
+  {"piece": "puddle5", "layer": "cut", "at": 400, "vertices": 4, "corners": 6},
+  {"piece": "puddle6", "layer": "cut", "at": 480, "vertices": 4, "corners": 6},
+  {"piece": "puddle7", "layer": "cut", "at": 560, "vertices": 4, "corners": 6}
+]}
