@@ -1,13 +1,11 @@
 {
-	"_comment": "Moonlight in the depot 6 halls (#581). 'look' is written by hand, 'halls' by tools/bake_moon_patches.gd (run it again after a change of roof, windows, walkways, wagons or moon). look: on = what catches the light (beginnings of material or node names) and how strong the moon is on it: the oily floor needs more than a dry roof to be seen, a wall faces the low moon and needs less; leave = what a hall goes without (it catches next to nothing there, or the hall was accepted without it); pale = how much colour the moon takes out of what it falls on (rust turns grey at night); steps = brightness steps of a patch; shaft = the most a shaft may add, several metres deep: a CAP, never above 0.03 (moodboard, section 9), shaftSteps, shaftRise = m of its way over which it comes in, shaftFeather = share of its length and height that thins out at each side, shaftEdgeOn = what is left of a flat one seen along its sheet; dust = specks per shaft, speck = their brightness, speckSize (m), drift = how fast; fog = begin, end (m), the same as in depot6.tscn; seed.",
+	"_comment": "Moonlight in the depot 6 halls (#581). 'look' is written by hand, 'halls' by tools/bake_moon_patches.gd (run it again after a change of roof, windows, walkways, wagons or moon). look: on = what catches the light (beginnings of material or node names) and how strong the moon is on it: the oily floor needs more than a dry roof to be seen, a wall faces the low moon and needs less; floor = the strength for any other flat surface at the height of a baked patch, whatever its material is called; leave = what a hall goes without (it catches next to nothing there, or the hall was accepted without it); pale = how much colour the moon takes out of what it falls on (rust turns grey at night); steps = brightness steps of a patch; shaft = the most a shaft may add, several metres deep: a CAP, never above 0.03 (moodboard, section 9), shaftSteps, shaftRise = m of its way over which it comes in, shaftFeather = share of its length and height that thins out at each side, shaftEdgeOn = what is left of a flat one seen along its sheet; dust = specks per shaft, speck = their brightness, speckSize (m), drift = how fast; fog = begin, end (m), the same as in depot6.tscn; seed.",
 	"look": {
 		"on": {
 			"hall_floor": 0.8,
 			"war_floor": 0.68,
 			"lok_floor": 0.8,
 			"strip_2_floor": 0.8,
-			"js_floor": 0.55,
-			"js_concrete": 0.4,
 			"hall_wall": 0.7,
 			"war_wall": 0.4,
 			"lok_wall": 0.4,
@@ -22,15 +20,14 @@
 			"Wagon_": 1.2,
 			"BoxWagon_": 1.2
 		},
+		"floor": 0.6,
 		"leave": {
 			"halaWag": [
 				"js_brick_red",
-				"js_concrete",
 				"hall_props"
 			],
 			"warsztaty": [
 				"js_brick_red",
-				"js_concrete",
 				"hall_props",
 				"ForemanBooth"
 			],

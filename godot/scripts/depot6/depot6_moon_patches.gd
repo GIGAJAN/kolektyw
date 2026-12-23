@@ -81,30 +81,42 @@ static func build(cells: Depot6Cells, map: Node3D) -> void:
 		all.add_child(root)
 		var coarse := _coarse(h)
 		for s: Array in _surfaces(map, h, id):
-			_light_up(root, s[0], float(s[1]), h, tex, coarse)
+			_light_up(root, s[0], float(s[1]), s[2], h, tex, coarse)
 		root.add_child(_shafts(h, tex))
 
-# What catches the light: [mesh, strength]. look.on names materials (floor, end walls) and nodes (walkways, wagons); look.leave = the ones a
-# hall goes without.
+# What catches the light: [mesh, strength, only its flat parts at these heights]. look.on names materials (walls, floors with a strength of
+# their own) and nodes (walkways, wagons); look.leave = the ones a hall goes without. Whatever else is flat at the height of a baked patch is
+# the floor or deck that patch lies on and gets look.floor: a new texture there changes its material's name, not its place (#1023).
 static func _surfaces(map: Node3D, h: Dictionary, id: String) -> Array:
 	var r: Array = h["rect"]
 	var room := AABB(Vector3(r[0], -1, r[1]), Vector3(float(r[2]) - float(r[0]), 10.0, float(r[3]) - float(r[1]))).grow(-0.5)
-	var on: Dictionary = (look()["on"] as Dictionary).duplicate()
-	for k: String in look()["leave"].get(id, []):
-		on.erase(k)
+	var on: Dictionary = look()["on"]
+	var leave: Array = look()["leave"].get(id, [])
+	var heights := {}
+	for p: Dictionary in h["patches"]:
+		heights[float(p["y"])] = true
 	var out := []
 	for mi: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh == null or String(mi.name).ends_with("Glass") or not room.intersects(mi.global_transform * mi.get_aabb()):
+		var box := mi.global_transform * mi.get_aabb() if mi.mesh != null else AABB()
+		if mi.mesh == null or mi.skin != null or String(mi.name).ends_with("Glass") or not room.intersects(box) or String(map.get_path_to(mi)).contains("/%s/" % NAME):
 			continue
-		var mat := mi.get_active_material(0)
-		for k: String in on:
-			if String(mi.name).begins_with(k) or (mat != null and mat.resource_path.get_file().begins_with(k)):
-				out.append([mi, on[k]])
-				break
+		var mat := mi.get_active_material(0) as ShaderMaterial
+		if mat == null:
+			continue
+		var file := mat.resource_path.get_file() if mat.resource_path != "" else mat.resource_name.trim_prefix("layer:")
+		if leave.any(func(k: String) -> bool: return String(mi.name).begins_with(k) or file.begins_with(k)):
+			continue
+		var named := on.keys().filter(func(k: String) -> bool: return String(mi.name).begins_with(k) or file.begins_with(k))
+		if not named.is_empty():
+			out.append([mi, on[named[0]], []])
+		else:
+			var at := heights.keys().filter(func(y: float) -> bool: return y > box.position.y - 0.03 and y < box.end.y + 0.03)
+			if not at.is_empty() and mat.shader.code.contains("void vertex() {"):
+				out.append([mi, look()["floor"], at])
 	return out
 
 # Copies the triangles of one mesh that moon rays end on, each surface with its own material turned into moonlight.
-static func _light_up(root: Node3D, mi: MeshInstance3D, strength: float, h: Dictionary, tex: Texture2D, coarse: Dictionary) -> void:
+static func _light_up(root: Node3D, mi: MeshInstance3D, strength: float, heights: Array, h: Dictionary, tex: Texture2D, coarse: Dictionary) -> void:
 	var out := ArrayMesh.new()
 	var tris := 0
 	var at := mi.global_transform
@@ -121,6 +133,8 @@ static func _light_up(root: Node3D, mi: MeshInstance3D, strength: float, h: Dict
 		var blocks := 0
 		for i in range(0, index.size(), 3):
 			if (at.basis * n[index[i]]).dot(d) <= 0.0:
+				continue
+			if not heights.is_empty() and ((at.basis * n[index[i]]).normalized().y < 0.95 or not heights.any(func(y: float) -> bool: return absf((at * v[index[i]]).y - y) < 0.03)):
 				continue
 			var got := _hit(at * v[index[i]], at * v[index[i + 1]], at * v[index[i + 2]], h, coarse)
 			if got > 0:
