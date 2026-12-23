@@ -443,8 +443,10 @@ def shelf(S):
 
 
 def full_sack(S, c, s):
-    n = len(S.solids)
+    n, m = len(S.solids), len(S.parts)
     sack(S, c, s)
+    for q in S.parts[m:]:                                          # the cellar's sacks, but ten years on a wet floor
+        q["o"].update(names="TAR WOOD_DARK WOOD DIRT WALLPAPER_DARK", weave=0.12, decal=own.sacking(q["o"].get("decal")))
     del S.solids[n:]                                               # its own shadow box is fatter than its shoulders and would blacken it
 
 

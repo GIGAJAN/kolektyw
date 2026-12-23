@@ -75,7 +75,7 @@ def quilt(c, rgb):
     d = np.abs((c.u + 0.006 * np.sin(c.v * 9)) % 0.052 - 0.026)
     rgb = mix(rgb, "NEAR_BLACK", ss(0.009, 0.0, d) * 0.65)
     rgb = mix(rgb, "FENCE_GREY", ss(0.017, 0.026, d) * (c.fine > 0.45) * 0.16)
-    return mix(rgb, "WOOL", (c.n(0.06, 15, 2) > 0.80) * 0.8)
+    return mix(rgb, "WOOL", (c.n(0.07, 15, 2) > 0.90) * 0.8)
 
 
 def blanket(c, rgb):
@@ -232,3 +232,24 @@ def twigs(c, rgb):
         return rgb
     rgb = mix(rgb, "COAL", (c.n((0.012, 0.5, 0.012), 61, 1) > 0.58) * 0.7)
     return mix(rgb, "MUD", ss(0.6, 1.0, c.v / c.h) * 0.6)
+
+
+def sacking(under):
+    """An old sack: folds run down from the tie, a seam, a darned patch, damp climbing from the floor."""
+    def f(c, rgb):
+        rgb = under(c, rgb) if under else rgb
+        if c.face != "skin":
+            return rgb
+        fold = c.n((0.045, 0.40, 0.045), 71, 2)
+        rgb = mix(rgb, "MUD", ss(0.52, 0.66, fold) * 0.60)
+        rgb = mix(rgb, "WALLPAPER_DARK", ss(0.36, 0.26, fold) * 0.45)
+        st = c.n(0.16, 72, 3)
+        rgb = mix(rgb, "SOOT", ss(0.56, 0.64, st) * 0.55)
+        for u in (0.22, 0.58, 0.88):                                                 # a patch, stitched on by hand
+            a, b = u * c.w, (0.30 + 0.35 * u) * c.h
+            box = c.rect(a, b, a + 0.13, b + 0.12, 0.012)
+            rgb = mix(rgb, "MORTAR_DARK", box * 0.65)
+            edge = box - c.rect(a + 0.012, b + 0.012, a + 0.118, b + 0.108, 0.012)
+            rgb = mix(rgb, "STRAW", np.clip(edge, 0, 1) * (((c.u + c.v) * 60) % 1 < 0.5) * 0.8)
+        return mix(rgb, "TAR", ss(0.30, 0.02, c.P[..., 1] + 0.16 * (c.n(0.07, 73, 3) - 0.5)) * 0.7)
+    return f
