@@ -1,17 +1,53 @@
 {
-	"_comment": "Moonlight in the depot 6 halls (#581). 'look' is written by hand, 'halls' by tools/bake_moon_patches.gd (run it again after a change of roof, windows, walkways, wagons or moon). look: on = what catches the light (beginnings of material or node names) and how strong the moon is on it: the oily floor needs more than a dry roof to be seen; pale = how much colour the moon takes out of what it falls on (rust turns grey at night); steps = brightness steps of a patch; shaft = brightness of a shaft that is several metres deep, shaftSteps; dust = specks per shaft, speck = their brightness, speckSize (m), drift = how fast; fog = begin, end (m), the same as in depot6.tscn; seed.",
+	"_comment": "Moonlight in the depot 6 halls (#581). 'look' is written by hand, 'halls' by tools/bake_moon_patches.gd (run it again after a change of roof, windows, walkways, wagons or moon). look: on = what catches the light (beginnings of material or node names) and how strong the moon is on it: the oily floor needs more than a dry roof to be seen, a wall faces the low moon and needs less; leave = what a hall goes without (it catches next to nothing there, or the hall was accepted without it); pale = how much colour the moon takes out of what it falls on (rust turns grey at night); steps = brightness steps of a patch; shaft = the most a shaft may add, several metres deep: a CAP, never above 0.03 (moodboard, section 9), shaftSteps, shaftRise = m of its way over which it comes in, shaftFeather = share of its length and height that thins out at each side, shaftEdgeOn = what is left of a flat one seen along its sheet; dust = specks per shaft, speck = their brightness, speckSize (m), drift = how fast; fog = begin, end (m), the same as in depot6.tscn; seed.",
 	"look": {
 		"on": {
 			"hall_floor": 0.8,
+			"war_floor": 0.8,
+			"lok_floor": 0.8,
+			"strip_2_floor": 0.8,
+			"js_floor": 0.6,
+			"js_concrete": 0.5,
 			"hall_wall": 0.7,
-			"Gallery_halaWag": 2.0,
+			"war_wall": 0.4,
+			"lok_wall": 0.4,
+			"strip_2_wall": 0.4,
+			"js_brick_red": 0.4,
+			"hall_props": 0.25,
+			"Gallery_lakiernia": 1.2,
+			"Gallery_": 2.0,
+			"ForemanBooth": 0.4,
+			"StripFurniture": 0.5,
+			"VL10_": 0.6,
 			"Wagon_": 1.2,
 			"BoxWagon_": 1.2
+		},
+		"leave": {
+			"halaWag": [
+				"js_brick_red",
+				"js_concrete",
+				"hall_props"
+			],
+			"warsztaty": [
+				"js_brick_red",
+				"js_concrete",
+				"hall_props",
+				"ForemanBooth"
+			],
+			"zaplecze": [
+				"js_brick_red"
+			]
 		},
 		"pale": 0.75,
 		"steps": 4.0,
 		"shaft": 0.03,
 		"shaftSteps": 5.0,
+		"shaftRise": 3.0,
+		"shaftFeather": [
+			0.3,
+			0.5
+		],
+		"shaftEdgeOn": 0.3,
 		"dust": 60.0,
 		"speck": 0.12,
 		"speckSize": 0.01,
@@ -456,25 +492,6 @@
 						0.0
 					],
 					"down": 0.1
-				},
-				{
-					"opening": "skylight4",
-					"o": [
-						-55.314,
-						10.6,
-						95.2
-					],
-					"u": [
-						6.457,
-						0.0,
-						0.0
-					],
-					"v": [
-						0.0,
-						1.53,
-						0.0
-					],
-					"down": 7.0
 				}
 			]
 		},
@@ -656,44 +673,6 @@
 				{
 					"opening": "skylight8",
 					"o": [
-						-74.3,
-						10.6,
-						67.622
-					],
-					"u": [
-						6.65,
-						0.0,
-						0.0
-					],
-					"v": [
-						0.0,
-						1.53,
-						0.0
-					],
-					"down": 3.2
-				},
-				{
-					"opening": "skylight8",
-					"o": [
-						-61.0,
-						10.6,
-						67.622
-					],
-					"u": [
-						6.65,
-						0.0,
-						0.0
-					],
-					"v": [
-						0.0,
-						1.53,
-						0.0
-					],
-					"down": 0.1
-				},
-				{
-					"opening": "skylight8",
-					"o": [
 						-47.7,
 						10.6,
 						67.622
@@ -709,6 +688,44 @@
 						0.0
 					],
 					"down": 3.74
+				},
+				{
+					"opening": "skylight7",
+					"o": [
+						-80.95,
+						10.6,
+						62.044
+					],
+					"u": [
+						6.65,
+						0.0,
+						0.0
+					],
+					"v": [
+						0.0,
+						1.53,
+						0.0
+					],
+					"down": 3.44
+				},
+				{
+					"opening": "skylight7",
+					"o": [
+						-67.65,
+						10.6,
+						62.044
+					],
+					"u": [
+						6.65,
+						0.0,
+						0.0
+					],
+					"v": [
+						0.0,
+						1.53,
+						0.0
+					],
+					"down": 3.4
 				}
 			]
 		},
@@ -775,25 +792,6 @@
 				{
 					"opening": "skylight6",
 					"o": [
-						-47.7,
-						10.6,
-						56.467
-					],
-					"u": [
-						6.65,
-						0.0,
-						0.0
-					],
-					"v": [
-						0.0,
-						1.53,
-						0.0
-					],
-					"down": 3.98
-				},
-				{
-					"opening": "skylight6",
-					"o": [
 						-87.6,
 						10.6,
 						56.467
@@ -813,7 +811,7 @@
 				{
 					"opening": "skylight6",
 					"o": [
-						-74.3,
+						-41.05,
 						10.6,
 						56.467
 					],
@@ -827,26 +825,7 @@
 						1.53,
 						0.0
 					],
-					"down": 3.98
-				},
-				{
-					"opening": "skylight6",
-					"o": [
-						-61.0,
-						10.6,
-						56.467
-					],
-					"u": [
-						6.65,
-						0.0,
-						0.0
-					],
-					"v": [
-						0.0,
-						1.53,
-						0.0
-					],
-					"down": 3.89
+					"down": 7.19
 				}
 			]
 		},
@@ -912,63 +891,6 @@
 						0.0
 					],
 					"down": 0.1
-				},
-				{
-					"opening": "skylight1",
-					"o": [
-						-47.7,
-						10.6,
-						28.578
-					],
-					"u": [
-						6.65,
-						0.0,
-						0.0
-					],
-					"v": [
-						0.0,
-						1.53,
-						0.0
-					],
-					"down": 7.74
-				},
-				{
-					"opening": "skylight1",
-					"o": [
-						-74.3,
-						10.6,
-						28.578
-					],
-					"u": [
-						6.65,
-						0.0,
-						0.0
-					],
-					"v": [
-						0.0,
-						1.53,
-						0.0
-					],
-					"down": 8.4
-				},
-				{
-					"opening": "skylight1",
-					"o": [
-						-61.0,
-						10.6,
-						28.578
-					],
-					"u": [
-						6.65,
-						0.0,
-						0.0
-					],
-					"v": [
-						0.0,
-						1.53,
-						0.0
-					],
-					"down": 8.4
 				}
 			]
 		}

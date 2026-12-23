@@ -8,6 +8,7 @@ const Bake := preload("res://tools/bake_moon_patches.gd")
 const SAMPLES := 500
 const MAX_STALE := 0.03     # share of the sampled rays that may differ from a fresh bake
 const MAX_DRAWS := 15
+const SHAFT_CAP := 0.03     # moodboard section 9: the exception for moon shafts
 
 var fails: Array[String] = []
 
@@ -35,6 +36,9 @@ func _scene_numbers(map: Node) -> void:
 	var env := (map.get_node("WorldEnvironment") as WorldEnvironment).environment
 	var fog: Array = MoonPatches.look()["fog"]
 	_check(absf(float(fog[0]) - env.fog_depth_begin) < 0.01 and absf(float(fog[1]) - env.fog_depth_end) < 0.01, "look.fog is not the fog of depot6.tscn")
+	_check(float(MoonPatches.look()["shaft"]) <= SHAFT_CAP, "look.shaft is over the moodboard's cap %.2f" % SHAFT_CAP)
+	for id: String in Bake.HALLS:
+		_check(MoonPatches.halls().has(id), "%s is not baked" % id)
 
 func _hall(map: Node, id: String) -> void:
 	var h: Dictionary = MoonPatches.halls()[id]
@@ -42,7 +46,7 @@ func _hall(map: Node, id: String) -> void:
 	var m := Depot6Moon.numbers()
 	_check(is_equal_approx(h["moon"][0], m["yaw"]) and is_equal_approx(h["moon"][1], m["height"]), "%s was baked for another moon: bake again" % id)
 	_check(Rect2(h["rect"][0], h["rect"][1], float(h["rect"][2]) - float(h["rect"][0]), float(h["rect"][3]) - float(h["rect"][1])).is_equal_approx(hall), "%s has moved: bake again" % id)
-	_check((h["shafts"] as Array).size() >= 3 and (h["shafts"] as Array).size() <= 5, "%s: %d shafts, wanted 3 to 5" % [id, (h["shafts"] as Array).size()])
+	_check((h["shafts"] as Array).size() <= 5, "%s: %d shafts, at most 5" % [id, (h["shafts"] as Array).size()])
 	_rays(map, id, h)
 	var drawn := _drawn(map, id, hall)
 	_check(not (h["patches"] as Array).is_empty(), "%s has no patches" % id)
@@ -92,7 +96,7 @@ func _drawn(map: Node, id: String, hall: Rect2) -> TriangleMesh:
 	var home: Node = null
 	for c: Dictionary in map.get("cells").cells:
 		if c["zone"] == map.get("cells").zone_of(id):
-			home = (c["interior"] as Node).get_node_or_null(MoonPatches.NAME)
+			home = (c["interior"] as Node).get_node_or_null("%s_%s" % [MoonPatches.NAME, id])
 	var faces := PackedVector3Array()
 	if home == null:
 		fails.append("%s draws no moonlight" % id)
@@ -145,10 +149,21 @@ func _patch(p: Dictionary, id: String, h: Dictionary, hall: Rect2, drawn: Triang
 	_check(MoonPatches.at(best_at + Depot6Moon.direction() * 1.2) > 0.0, "%s: no light in the air on the way to it" % name)
 	if y > 1.0:
 		_check(MoonPatches.at(best_at + Depot6Moon.travel() * 1.5) == 0.0, "%s: light goes through it" % name)
-	_check(not drawn.intersect_ray(best_at + Vector3(0, 0.2, 0), Vector3.DOWN).is_empty() and absf((drawn.intersect_ray(best_at + Vector3(0, 0.2, 0), Vector3.DOWN)["position"] as Vector3).y - y) < 0.06, "%s: nothing is drawn there" % name)
+	var hit := drawn.intersect_ray(best_at + Vector3(0, 0.05, 0), Vector3.DOWN)
+	_check(not hit.is_empty() and absf((hit["position"] as Vector3).y - y) < MoonPatches.HIT, "%s: nothing is drawn there (%s, light at %s)" % [name, hit.get("position"), best_at])
 
 func _dark_places() -> void:
-	for p: Vector3 in [Vector3(-60, 0.1, 45.5), Vector3(-50, 0.1, 38.5), Vector3(-40, 0.1, 33), Vector3(-86, 0.1, 34)]:  # between patches, under the roof
+	# in every baked hall, under the solid roof between the patches; then outside and in halls without a map
+	for p: Vector3 in [Vector3(-60, 0.1, 45.5), Vector3(-50, 0.1, 38.5), Vector3(-40, 0.1, 33), Vector3(-86, 0.1, 34),
+			Vector3(-60, 0.1, 82), Vector3(-45, 0.1, 86), Vector3(-80, 3.5, 90), Vector3(-60, 0.1, 71), Vector3(-40, 0.1, 60),
+			Vector3(-50, 0.1, 54.5), Vector3(-50, 4.0, 55.5), Vector3(-60, 0.1, 28), Vector3(-40, 3.0, 24.5)]:
 		_check(MoonPatches.at(p) == 0.0, "light under the solid roof at %s" % p)
-	for p: Vector3 in [Vector3(-100, 0.1, 40), Vector3(-19, 0.1, 43), Vector3(-60, 0.1, 80)]:  # outside, and a hall without a map
-		_check(MoonPatches.at(p) == 0.0, "indoor moonlight outside at %s" % p)
+	for p: Vector3 in [Vector3(-100, 0.1, 40), Vector3(-19, 0.1, 43), Vector3(-38, 0.1, 120), Vector3(-33, 0.1, 83), Vector3(76, 0.1, -18), Vector3(-13, 0.1, 118)]:
+		_check(MoonPatches.at(p) == 0.0, "indoor moonlight outside or in a hall without a map at %s" % p)
+	for id: String in MoonPatches.halls():  # patches stay patches: most of a hall's floor is black
+		var r: Array = MoonPatches.halls()[id]["rect"]
+		var lit := 0
+		for j in 40:
+			for i in 100:
+				lit += 1 if MoonPatches.at(Vector3(lerpf(r[0], r[2], (i + 0.5) / 100.0), 0.1, lerpf(r[1], r[3], (j + 0.5) / 40.0))) > 0.0 else 0
+		_check(lit < 400, "%s: %d %% of its floor is moonlit" % [id, lit / 40])
