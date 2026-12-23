@@ -78,6 +78,14 @@ static func place_name(place_id: String) -> String:
 func _name_of(id: int) -> String:
 	return String(_net.players[id]["name"]) if _net.players.has(id) else "?"
 
+## Am I on the raid (or waiting for its end)? raid_place alone is not enough: a late joiner hears the states too.
+func in_raid() -> bool:
+	return raid_place != "" and raid_states.has(_net.my_id())
+
+## Host: is a joint raid on?
+func raid_going() -> bool:
+	return not _raid.is_empty()
+
 # ---- 1. the vote ----
 
 ## Asks the host to start a vote to drive to a raid place. True when the request was sent or started.
@@ -249,6 +257,8 @@ func _on_player_left(id: int) -> void:
 func _process(delta: float) -> void:
 	if _net == null or not _net.online:
 		return
+	if _net.state_sync.film_on:
+		_wait_since += delta   # the raid clock on the waiting wall stands still under the film (#1037)
 	if not _vote.is_empty():
 		_vote["left"] = float(_vote["left"]) - delta
 		if float(_vote["left"]) <= 0.0:

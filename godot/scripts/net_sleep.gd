@@ -28,7 +28,7 @@ func busy_reason() -> String:
 	if busy_fn.is_valid():
 		return busy_fn.call()
 	var scene := get_tree().current_scene
-	if scene != null and scene.find_child("Ending", true, false) != null:
+	if _net.state_sync.film_on or scene != null and scene.find_child("Ending", true, false) != null:  # film_on: also the copy of the plots (#1037)
 		return "sleepFilm"
 	return "raidBusy" if _net.state_sync.is_away() else ""
 
