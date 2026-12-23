@@ -415,7 +415,7 @@ bounds@289 D3 · nav@290 D12 · graveyardGrowth@296 D9 · oldParts@314 D4
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8
 
-## strip.json (984 lines)
+## strip.json (1005 lines)
 _comment@2 "Depot 6 stage 6…" · seed@3 "strip" · doorW@4 1 · doorTop@5 2.2 · partColor@6 "silicate" · floorLift@7 0 · doorGrow@8 1 · places@9 D2
 styles@23 D2 · walls@53 L3 · faces@137 L12 · floors@283 L2 · counters@307 L2 · keep@335 D2 · kinds@457 D16 · rooms@556 L6
 ### walls (3)
@@ -441,9 +441,9 @@ styles@23 D2 · walls@53 L3 · faces@137 L12 · floors@283 L2 · counters@307 L2
 ### rooms (6)
 - bath · L648 · x 19.9…24.6 · z 58.4…63.9 · y 0 · in stolowka
 - dining · L558 · x 18.4…24.6 · z 64.1…69.4 · y 0 · in stolowka
-- issue · L947 · x 19.9…24.6 · z 94.1…97.6 · y 0 · in magMat
+- issue · L968 · x 19.9…24.6 · z 94.1…97.6 · y 0 · in magMat
 - kitchen · L595 · x 18.4…24.6 · z 69.6…72.6 · y 0 · in stolowka
-- mezz · L856 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
+- mezz · L869 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
 - store · L734 · x 18.4…24.6 · z 79.4…93.6 · y 0 · in magMat
 
 ## surroundings.json (78 lines)
