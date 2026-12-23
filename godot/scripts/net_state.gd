@@ -8,6 +8,10 @@
 #     difference into small OPS: numbers = "add" (two players stripping cable at once: both results add up), a few = "max"
 #     (day, elevator stage, upgrades), everything else = "set". A guest sends his ops to the host, the host applies them,
 #     saves, and passes them on to the other guests; the host's own changes go out the same way.
+#   * SPENDING (#1035): the HOST decides. A guest acts at once, but the host checks his whole message against the real
+#     cellar (_refusal): enough money / metal / pieces, a one-off thing or level not yet bought, the elevator as he saw it. No =
+#     nothing of it happens, he gets the host's cellar back, his later unanswered messages are put on top again, and he
+#     reads why. Gains (cable, stripping) pass as before. One message is one action, as long as it ends in save_game().
 #   * NOT shared: place, bag (each player's raid bag), confiscated (what guards took from that bag), health (each player's own wounds), picked / dropped (the raid world: M3), minutes (the host's clock is
 #     sent every few seconds and a guest never starts a new day himself, see world_clock.gd), policeDue (only the host's
 #     window plays the militia raid; its confiscations then arrive as ops).
@@ -19,6 +23,8 @@ const Shop := preload("res://scripts/shop_logic.gd")
 const PlacesScript := preload("res://scripts/places.gd")  # home_id
 const Elevator := preload("res://scripts/elevator_logic.gd")
 const Aftermath := preload("res://scripts/elevator_aftermath.gd")
+const Market := preload("res://scripts/market_logic.gd")   # format_need ("10 kg")
+const GameData := preload("res://scripts/game_data.gd")
 
 signal changed   # ops or a welcome arrived: screens that show money / stash may refresh
 signal launch_started  # the elevator's lever was pulled in this room (#868): whoever stands on the allotments sees the film
@@ -26,6 +32,7 @@ signal launch_started  # the elevator's lever was pulled in this room (#868): wh
 const SKIP := ["place", "bag", "picked", "dropped", "confiscated", "health", "minutes", "policeDue"]
 const MAX_PATHS := ["day", "elevator/stage", "elevator/launchDay", "elevator/heard", "elevator/heardDay", "upgrades", "sheds", "orders/nextId", "orders/offeredDay"]   # only ever go up
 const CAP_PATHS := ["money", "metals", "inventory", "elevator/donated"]                         # never below 0 (a double spend)
+const BOUGHT_LEVELS := ["upgrades", "sheds"]   # paid once per level: a level already there is not paid for again
 const ID_LISTS := ["tools", "ownedVehicles"]   # lists of ids: sent as "add this id" / "remove this id", so two buyers don't overwrite each other
 const FREE_DICTS := ["metals", "crafted", "prices", "priceHistory", "chemNotes", "elevator/donated"]   # dictionaries whose keys come and go
 const MAX_OPS := 400                           # a guest's single message is never bigger than this (a host is not to be flooded)
@@ -41,6 +48,8 @@ var _own := {}                # guest: his own state, set aside until he leaves
 var _t_flush := 0.0
 var _t_clock := 0.0
 var _save_in := -1.0          # host: seconds until the next save (-1 = nothing to save)
+var _sent: Array = []         # guest: my ops the host has not answered yet, oldest first (it answers each, in order)
+var last_message := ""        # guest: why the host said no the last time (tests read it)
 
 func setup(net: Node) -> void:
 	_net = net
@@ -79,6 +88,7 @@ func flush() -> void:
 		return
 	var ops: Array = []
 	_diff_dict(_snap, cur, [], ops)
+	var base := _elevator_of(_snap)   # the elevator as it was before this change: what a donation was aimed at
 	_snap = cur
 	if ops.is_empty():
 		return
@@ -87,7 +97,12 @@ func flush() -> void:
 			if id != 1:
 				_ops_down.rpc_id(id, ops)
 	else:
-		_ops_up.rpc_id(1, ops)
+		_sent.append(ops)
+		_ops_up.rpc_id(1, ops, base)
+
+static func _elevator_of(view: Dictionary) -> Dictionary:
+	var e: Dictionary = view["elevator"]
+	return {"stage": int(e["stage"]), "donated": (e["donated"] as Dictionary).duplicate()}
 
 # The shared part of a state as plain nested dictionaries (the stash list becomes { item: count }).
 func _view(state: Dictionary) -> Dictionary:
@@ -206,6 +221,11 @@ func _added(old: Variant, delta: Variant, path: Array) -> Variant:
 
 func _apply_remote(ops: Array) -> void:
 	flush()   # my own unsent changes go out first, so _snap is current and nothing of mine is overwritten
+	_write(ops)
+	changed.emit()
+
+# Puts ops into the real state and into the agreed copy.
+func _write(ops: Array) -> void:
 	var rest: Array = []
 	for op in ops:
 		var path: Array = op[0]
@@ -219,7 +239,6 @@ func _apply_remote(ops: Array) -> void:
 			rest.append(op)
 	_apply_to(gs.state, rest)
 	_apply_to(_snap, ops)
-	changed.emit()
 
 # ---- checking a guest's ops (the host only) ----
 
@@ -287,25 +306,120 @@ func _valid_op(op: Variant) -> bool:
 		and (not has_old or old is Array)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _ops_up(ops: Array) -> void:
+func _ops_up(ops: Array, base: Dictionary = {}) -> void:
 	if not _net.is_host or gs == null:
 		return
 	var from := multiplayer.get_remote_sender_id()
 	if not _net.players.has(from):
 		return
 	ops = clean_ops(ops)   # a guest is not trusted: wrong ops are dropped before they touch the host's save
-	if ops.is_empty():
-		return
-	if Shop.oversells(gs, ops):   # the kiosk's last piece: refused whole, the guest gets my cellar (money back, no piece)
+	var why := _refusal(ops, base)
+	if not why.is_empty():   # refused whole: he gets my cellar back (money returned, no piece)
 		flush()
-		_send_welcome(from)
+		_refused_down.rpc_id(from, _shared_state(), why)
 		return
-	_apply_remote(ops)
-	for id in _net.players:
-		if id != 1 and id != from:
-			_ops_down.rpc_id(id, ops)
-	if autosave:
-		_save_in = 3.0   # the host's file should hold the guests' work too
+	if not ops.is_empty():
+		_apply_remote(ops)
+		for id in _net.players:
+			if id != 1 and id != from:
+				_ops_down.rpc_id(id, ops)
+		if autosave:
+			_save_in = 3.0   # the host's file should hold the guests' work too
+	_ack_down.rpc_id(from, _till())   # every message is answered, so he knows which of his are still on the way
+
+# Why a guest's message must not happen ([text key], or ["noMetal", metal, kg short]; [] = fine), against my cellar now.
+func _refusal(ops: Array, base: Dictionary) -> Array:
+	var short_money := false
+	var short_metal: Array = []
+	for op: Array in ops:
+		var path: Array = op[0]
+		var top: String = path[0]
+		if op[1] == "la" and (gs.state[top] as Array).has(op[2]):
+			return ["lootTooSlow"]   # the one-off thing is bought already
+		if op[1] == "m" and top in BOUGHT_LEVELS and int((gs.state[top] as Dictionary).get(path[-1], 0)) >= int(op[2]):
+			return ["lootTooSlow"]
+		if top == "elevator" and path.size() > 1 and path[1] in ["stage", "donated"] and not _elevator_is(base):
+			return ["lootTooSlow"]   # somebody else put something in (or finished the stage) since he looked
+		if op[1] != "a" or float(op[2]) >= 0.0:
+			continue
+		if top == "inventory" and gs.count_item(String(path[1])) + int(op[2]) < 0:
+			return ["lootTooSlow"]
+		if top == "money" and path.size() == 1 and float(gs.state["money"]) + float(op[2]) < -1e-6:
+			short_money = true
+		if top == "metals" and path.size() == 2:
+			var left := float(gs.state["metals"].get(path[1], 0.0)) + float(op[2])
+			if left < -1e-6:
+				short_metal = ["noMetal", String(path[1]), -left]
+	if Shop.oversells(gs, ops):   # the kiosk's last piece
+		return ["lootTooSlow"]
+	return ["noMoney"] if short_money else short_metal
+
+# Is the elevator still as the guest saw it (_elevator_of)?
+func _elevator_is(base: Dictionary) -> bool:
+	var mine := _elevator_of(gs.state)
+	if base.is_empty() or int(base.get("stage", -1)) != int(mine["stage"]) or not base.get("donated") is Dictionary:
+		return false
+	var theirs: Dictionary = base["donated"]
+	var keys: Dictionary = (mine["donated"] as Dictionary).merged(theirs)
+	return keys.keys().all(func(k: Variant) -> bool: return absf(float(mine["donated"].get(k, 0.0)) - float(theirs.get(k, 0.0))) < 1e-6)
+
+# The host's numbers that can never go below 0, sent with every "yes": a guest whose own spend was under way while other
+# changes arrived may have been cut off at 0 in between.
+func _till() -> Dictionary:
+	var v := _view(gs.state)
+	return {"money": v["money"], "metals": v["metals"], "inventory": v["inventory"], "donated": v["elevator"]["donated"]}
+
+@rpc("authority", "call_remote", "reliable")
+func _ack_down(till: Dictionary) -> void:
+	if gs == null or not gs.net_guest:
+		return
+	_sent.pop_front()
+	flush()
+	if _sent.is_empty():   # nothing of mine on the way: the host's numbers are the numbers
+		_set_till(till)
+
+func _set_till(till: Dictionary) -> void:
+	var before := _view(gs.state)
+	gs.state["money"] = till["money"]
+	gs.state["metals"] = (till["metals"] as Dictionary).duplicate()
+	gs.state["elevator"]["donated"] = (till["donated"] as Dictionary).duplicate()
+	var want: Dictionary = till["inventory"]
+	for id: String in (before["inventory"] as Dictionary).merged(want).keys():
+		var diff: int = int(want.get(id, 0)) - int(gs.count_item(id))
+		if diff > 0:
+			gs.add_item(id, diff)
+		elif diff < 0:
+			gs.remove_item(id, -diff)
+	_snap = _view(gs.state)
+	if _snap != before:
+		changed.emit()
+
+# The host said no to the oldest message of mine.
+@rpc("authority", "call_remote", "reliable")
+func _refused_down(st: Dictionary, why: Array) -> void:
+	if gs == null or not gs.net_guest:
+		return
+	flush()   # what I did meanwhile goes out, and is put back on top below
+	_sent.pop_front()
+	for k in st:
+		if k == "minutes" or not (k in SKIP):   # my place, bag and what lies on my floor stay mine
+			gs.state[k] = st[k]
+	_snap = _view(gs.state)
+	for ops: Array in _sent:
+		_write(ops)
+	_say(why)
+	changed.emit()
+
+# One plain line in the middle of the screen (as net_loot.gd's "too slow").
+func _say(why: Array) -> void:
+	var t: String = _net.text(String(why[0]))
+	if why[0] == "noMetal":
+		var of: Dictionary = GameData.load_data("net")["METAL_OF"]
+		t = t % [Market.format_need(why[1], why[2]), of.get(why[1], why[1])]
+	last_message = t
+	var places := get_node_or_null("/root/Places")
+	if places != null and places.has_method("show_note") and DisplayServer.get_name() != "headless":
+		places.show_note(t, 3.0)
 
 @rpc("authority", "call_remote", "reliable")
 func _ops_down(ops: Array) -> void:
@@ -386,10 +500,13 @@ func _on_joined(id: int, _info: Dictionary) -> void:
 
 ## The host's whole state to one guest (his place, bag, health and policeDue stay his own).
 func _send_welcome(id: int) -> void:
+	_welcome.rpc_id(id, _shared_state())
+
+func _shared_state() -> Dictionary:
 	var st: Dictionary = gs.state.duplicate(true)
 	for k in ["place", "bag", "confiscated", "health", "policeDue"]:
 		st.erase(k)
-	_welcome.rpc_id(id, st)
+	return st
 
 ## The host started a new game or loaded a save while the room is open: the guests get the new cellar whole,
 ## because ops could never take it back down (day, stages and upgrades only go up) and the old diff must not be sent.
@@ -420,6 +537,7 @@ func _welcome(st: Dictionary) -> void:
 	gs.state = fresh
 	gs.net_guest = true
 	_snap = _view(gs.state)
+	_sent.clear()
 	changed.emit()
 
 # Left the room (or the host closed it): my own cellar comes back; the raid bag, the wounds and the place stay as they are now.
@@ -434,6 +552,7 @@ func _on_left() -> void:
 		back["health"] = gs.state.get("health", {})
 		gs.state = back
 	_own = {}
+	_sent.clear()
 	if gs != null:
 		gs.net_guest = false
 	_snap = {}

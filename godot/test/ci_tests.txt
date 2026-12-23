@@ -81,6 +81,7 @@ res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
 res://test/acoustics_test.gd | ACOUSTICS OK | all
 res://test/muffle_test.gd | MUFFLE OK | all
 res://test/phone_test.gd | PHONE OK | all
+res://test/upgrade_shop_test.gd | UPGRADE SHOP OK | all
 res://test/lombard_test.gd | LOMBARD OK | all
 res://test/shop_test.gd | SHOP OK | all
 res://test/news_test.gd | NEWS OK | all
@@ -147,6 +148,8 @@ res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
 res://test/chalk_test.gd | CHALK OK | script
 res://test/net_loot_test.gd | NET LOOT OK | script | lock=net
 res://test/net_stash_test.gd | NET STASH OK | script | lock=net
+res://test/net_spend_test.gd | NET SPEND OK | script | lock=net
+res://test/net_car_test.gd | NET CAR OK | script | lock=net
 res://test/net_launch_test.gd --fixed-fps 60 | NET LAUNCH OK | all | lock=net
 res://test/net_throw_test.gd --fixed-fps 60 | NET THROW OK | script | lock=net
 res://test/net_guard_test.gd --fixed-fps 60 | NET GUARD OK | all | lock=net
@@ -177,6 +180,7 @@ res://test/depot6_gallery_photo_test.gd | DEPOT6_GALLERY_PHOTO OK | all
 res://test/depot6_metal_photo_test.gd | DEPOT6_METAL_PHOTO OK | all
 res://test/depot6_surroundings_test.gd | DEPOT6_SURROUNDINGS OK | all
 res://test/depot6_hall_lamp_lights_test.gd | DEPOT6_HALL_LAMP_LIGHTS OK | all
+res://test/depot6_moon_patches_test.gd | DEPOT6_MOON_PATCHES OK | all | moonlight of the halls is stale: run godot --headless --path godot -s res://tools/bake_moon_patches.gd
 res://test/retro_pass_test.gd | RETRO_PASS OK | all
 res://test/pause_watch_test.gd | PAUSE WATCH OK | all | lock=net
 res://test/depot6_catenary_test.gd | DEPOT6 CATENARY OK | all

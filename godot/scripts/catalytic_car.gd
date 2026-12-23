@@ -3,7 +3,9 @@
 # numbers of cars.json are its own coordinates. Your body stays where it was: only the view goes under (catalytic_view.gd).
 # Cut = "picked" in the save ("cat_<car>"), so it is back on the next game day like all raid loot (#909). Too heavy for
 # the bag: it lies beside the car as any dropped piece. In a room two flags, kept by the host (net_loot.gd's switch
-# messages): "somebody is under it" and "it is cut". Numbers, words: data/carpark/cut.json. Test: test/catalytic_test.gd.
+# messages): "somebody is under it" and "it is cut". Both are claims the host says yes or no to (#1035): you slide in at
+# once and are pushed out if somebody was first; the converter is given only on his yes. Numbers, words:
+# data/carpark/cut.json. Tests: test/catalytic_test.gd, test/net_car_test.gd.
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -29,6 +31,9 @@ class Flag extends Node:
 		raised = not on
 		car.refresh()
 
+	func answer(ok: bool) -> void:   # the host's yes / no to my claim
+		car.answered(self, ok)
+
 var place_id := "carpark"
 var car_id := ""
 var spot_id := ""
@@ -50,6 +55,7 @@ var _whole: Mesh
 var _stubs: Node3D
 var _taken: Flag
 var _cut: Flag
+var _asked := false        # in a room: the cut is done, waiting to hear whose converter it is
 var _player: Node3D
 var _eyes: Camera3D
 var _k := 0.0
@@ -331,7 +337,7 @@ func _process(delta: float) -> void:
 		state = "under"
 	var pressing := Input.is_action_pressed("interact") or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	_armed = _armed or not pressing
-	if pressing and _armed and not cut_done:
+	if pressing and _armed and not cut_done and not _asked:
 		_cut_on(delta)
 	else:
 		_stop_cutting()
@@ -364,9 +370,28 @@ func _stop_cutting() -> void:
 		_grind.queue_free()
 		_grind = null
 
-# It is out: into the bag (or onto a cart at hand), else beside the car.
 func _finish() -> void:
 	_stop_cutting()
+	if NetLoot.shared(self) != null:
+		_asked = true   # one car, one converter: the host says whose (#1035)
+		_net_set(_cut, true)
+		return
+	_collect()
+
+func answered(flag: Flag, ok: bool) -> void:
+	if flag == _taken:
+		if not ok:
+			slide_out()   # somebody was under it first
+	elif _asked:
+		_asked = false
+		if ok:
+			_collect()
+		else:
+			get_node("/root/GameState").mark_picked(place_id, spot_id)
+			refresh()
+
+# It is out: into the bag (or onto a cart at hand), else beside the car.
+func _collect() -> void:
 	var gs := get_node("/root/GameState")
 	var cart := ScrapCart.reachable(self)
 	var on_cart: bool = cart != null and not gs.bag_fits(ITEM) and cart.add_item(ITEM)
@@ -374,7 +399,6 @@ func _finish() -> void:
 		cart.tell_loaded(ITEM)
 	var bagged: bool = on_cart or gs.bag_add(ITEM)
 	gs.mark_picked(place_id, spot_id)
-	_net_set(_cut, true)
 	if not bagged:
 		_leave_beside()
 	if Sfx.available():

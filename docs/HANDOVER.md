@@ -17,13 +17,13 @@ For the next session, a person or Claude Code, so nobody rediscovers what alread
   not home, and no way there for the player.
 - **In Godot today:** home (stove, cable stripping, bed, radio, phone, elevator payments),
   world clock and night-only raids, scrapyard, pawnshop, shady garage, news moving prices,
-  bicycle → Łada → UAZ, Heat and the militia raid, the depot raid with loot, cables and exit
+  bicycle → Łada → UAZ, buying station upgrades by phone (levels 1-2), Heat and the militia raid, the depot raid with loot, cables and exit
   markers, throwing stones, the eye under the crosshair, a key rebinding screen, and
   multiplayer steps M1-M3 (`GODOT_MULTIPLAYER.md`).
 - **Guards and dogs** (patrol, chase, cuffing) are only in "Depo 6 (test)", the new depot
   still being built. The dog is leashed only. Cuffing ends the raid; the rest of #241 is open.
-- **Not ported yet:** the other raid places, the chemistry station, buying
-  station upgrades, orders and reputation, the generator and power, the sausage (#324), music.
+- **Not ported yet:** the other raid places, the chemistry station,
+  orders and reputation, the generator and power, the sausage (#324), music.
 - **Tests:** 75 test scripts in `godot/test/`, run by the `godot` check on every pull request
   that changes `godot/` (the last two were added to it in #644).
 - **Nobody has written down a full playthrough of the Godot game yet.** That is the next real

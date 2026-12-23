@@ -16,6 +16,10 @@ Numbers live in `src/data/`; this file explains why they are what they are, so t
 | Gold and palladium for stage 5 | mostly from the radar base |
 | No money loops | nothing to buy low and sell high |
 
+**Buying upgrades (Godot, #1036).** By phone from the cellar: Kuźmicz, 6-14 (`scripts/upgrade_shop.gd`).
+Only levels up to `maxLevelSold` (2, `godot/data/upgrade_shop.json`) are sold, delivered at once, at the prices in
+`upgrades.json`. Level 3 waits for the generator and smelting.
+
 ### The simulation
 
 `tools/balance/sim.py` (plain Python 3, nothing to install; a dev tool only, the game never loads it and it needs no build step).
@@ -168,6 +172,9 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Hacksaw (kiosk; needed to cut, 22 s) | 120 rub |
 | Jack (kiosk; seen under a car from about half the distance) | 350 rub |
 | Angle grinder (kiosk; 8 s, much louder) | 1500 rub, unchanged |
+| Screwdriver (kiosk; fuse box work time halved: 2.7 s to 1.35 s, #848) | 60 rub |
+| Pliers (kiosk; a fuse box gives x1.5 things: 4 to 6, 2 to 3) | 90 rub |
+| Insulated gloves (kiosk; no shock from a live fuse box) | 500 rub, unchanged |
 
 A night on the car park carries 4 converters by bicycle = 640 rub, about a Lada depot raid, but with a 66-minute ride, a watchman and a dog.
 

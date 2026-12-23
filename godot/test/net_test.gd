@@ -159,10 +159,10 @@ func _hardening_part(host: Node, g2: Node, g3: Node, hgs: Node, g2gs: Node, g3gs
 	ok = await _until(func(): return int(g2gs.state["money"]) == 40)
 	_check(ok, "ops stopped working after the host started over")
 
-	# money never goes below 0, whatever a guest sends
+	# a guest cannot spend money that is not there (#1035): refused whole, nothing is taken
 	g2.state_sync._ops_up.rpc_id(1, [[["money"], "a", -100000]])
-	ok = await _until(func(): return int(hgs.state["money"]) == 0)
-	_check(ok, "a guest could push the host's money below 0 (%d)" % int(hgs.state["money"]))
+	await _until(func(): return false, 500)
+	_check(int(hgs.state["money"]) == 40, "a guest spent money that was not there (%d left of 40)" % int(hgs.state["money"]))
 
 	# 1: New game does nothing for a guest (the real Menu autoload and the real GameState; a marker file stands in for the save)
 	var menu := root.get_node_or_null("Menu")
