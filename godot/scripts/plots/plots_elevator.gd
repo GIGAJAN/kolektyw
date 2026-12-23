@@ -5,6 +5,7 @@
 extends "res://scripts/elevator_site.gd"
 
 const LOOK := preload("res://places/plots/elevator_look.scn")
+const SHADOWS := 1 << 16  # the elevator's own render layer: only it throws the work lamp's shadow (#1001)
 
 var light: Light3D  # the one that burns now: the lantern on the bench, or from the power stage on the bulb on the pole
 
@@ -32,6 +33,8 @@ func _parts_of_it() -> void:
 	var look := LOOK.instantiate()
 	look.name = "Look"
 	add_child(look)
+	for g: GeometryInstance3D in look.find_children("*", "GeometryInstance3D", true, false):
+		g.layers |= SHADOWS
 	for title: String in ["LanternLit", "Stage3_LampLit", "Stage5_WindowLit", "Stage6_LampLit"]:
 		_glow[title] = (look.get_node(title) as MeshInstance3D).mesh.surface_get_material(0)
 	var colliders := Node3D.new()
@@ -59,6 +62,7 @@ func _parts_of_it() -> void:
 	_work.spot_attenuation = float(l["work"]["attenuation"])
 	_work.spot_angle = float(l["work"]["angle"])
 	_work.shadow_enabled = true  # the lattice draws its shadow over the mud
+	_work.shadow_caster_mask = SHADOWS
 	_lamp(_work, "WorkLamp", l["work"])
 	_work.basis = Basis.looking_at(_v(l["work"]["aim"]) - _v(l["work"]["at"]))
 

@@ -9,6 +9,7 @@ const Pal := preload("res://scripts/palette.gd")
 const BedStation := preload("res://scripts/bed_station.gd")
 const StashPanel := preload("res://scripts/stash_panel.gd")
 const LOOK := preload("res://places/plots/shelter_look.scn")
+const SHADOWS := 1 << 18  # the lean-to's own render layer: only it throws its lamp's shadow, not the whole garden (#1001)
 
 var lamp: OmniLight3D
 var lit := true  # from dusk to dawn (plots_daylight.gd, #979)
@@ -33,6 +34,7 @@ static func place(cfg: Dictionary) -> Transform3D:
 func _ready() -> void:
 	var look := LOOK.instantiate()
 	add_child(look)
+	_own(look)
 	_glass = (look.get_node("LampGlass") as MeshInstance3D).material_override as StandardMaterial3D
 	for b: Dictionary in _cfg["bodies"]:
 		_body(b)
@@ -66,6 +68,7 @@ func _lamp(c: Dictionary) -> void:
 	lamp.omni_attenuation = float(c["light"]["attenuation"])
 	lamp.light_specular = 0.0
 	lamp.shadow_enabled = true  # the walls keep it in: outside only the gaps and the open front show it
+	lamp.shadow_caster_mask = SHADOWS
 	lamp.distance_fade_enabled = true
 	lamp.distance_fade_begin = 45.0
 	lamp.distance_fade_shadow = float(_cfg["small_things_m"])
@@ -95,6 +98,12 @@ func _stations(site: Node3D) -> void:
 		mi.material_override = skin
 	for g: GeometryInstance3D in bed.find_children("*", "GeometryInstance3D", true, false) + stash.find_children("*", "GeometryInstance3D", true, false):
 		g.visibility_range_end = float(_cfg["small_things_m"])  # many small meshes: from across the garden nobody can tell the clock
+	_own(bed)
+	_own(stash)
+
+func _own(what: Node) -> void:
+	for g: GeometryInstance3D in what.find_children("*", "GeometryInstance3D", true, false):
+		g.layers |= SHADOWS
 
 # A wick in a draught: it trembles, and now and then nearly goes out.
 func _process(delta: float) -> void:
