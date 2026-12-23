@@ -14,6 +14,8 @@ const Lombard := preload("res://scripts/lombard_logic.gd")
 const Shop := preload("res://scripts/shop_logic.gd")
 const Vehicles := preload("res://scripts/vehicle_logic.gd")
 const Proc := preload("res://scripts/cellar_processing.gd")
+const Sheds := preload("res://scripts/plots/plots_build.gd")
+const GameData := preload("res://scripts/game_data.gd")
 
 var _fails: Array[String] = []
 var _sides: Array[Node] = []
@@ -87,7 +89,7 @@ func _cellar(gs: Node) -> String:
 		donated[k] = snappedf(float(gs.state["elevator"]["donated"][k]), 0.001)
 	return JSON.stringify({"money": int(gs.state["money"]), "inv": inv, "metals": metals, "donated": donated,
 		"stage": int(gs.state["elevator"]["stage"]), "heat": snappedf(float(gs.state["heat"]), 0.001),
-		"tools": _sorted(gs.state["tools"]), "up": gs.state["upgrades"], "veh": _sorted(gs.state["ownedVehicles"])}, "", true)
+		"tools": _sorted(gs.state["tools"]), "up": gs.state["upgrades"], "sheds": gs.state["sheds"], "veh": _sorted(gs.state["ownedVehicles"])}, "", true)
 
 func _sorted(a: Array) -> Array:
 	var out := a.duplicate()
@@ -251,6 +253,21 @@ func _case_buying() -> void:
 	_say("both buy stove level 2 (300), money 1000", "host money %d, stove %d" % [_money(), int(hgs.state["upgrades"]["stove"])])
 	_check(_money() == 700 and int(hgs.state["upgrades"]["stove"]) == 2, "same upgrade: money %d, stove %d" % [_money(), int(hgs.state["upgrades"]["stove"])])
 	_check(_heard() == "Ktoś był szybszy.", "same upgrade: heard '%s'" % _heard())
+
+	# The shed on the allotments (#834): money and metal, stock enough for two.
+	var shed: Dictionary = GameData.load_data("plots/build")["sheds"][0]
+	await _fresh("same shed", func():
+		for id: String in shed["price"]:
+			if id == "money":
+				hgs.state["money"] = 2 * int(shed["price"][id])
+			else:
+				hgs.add_metal(id, 2.0 * float(shed["price"][id])))
+	Sheds.pay(gs1, shed)
+	Sheds.pay(gs2, shed)
+	await _settle("same shed")
+	_say("both pay for one shed with stock for two", "host money %d, metals %s" % [_money(), str(hgs.state["metals"])])
+	_check(Sheds.is_built(hgs, shed["id"]) and _money() == int(shed["price"]["money"]), "same shed: money left %d" % _money())
+	_check(_heard() == "Ktoś był szybszy.", "same shed: heard '%s'" % _heard())
 
 	await _fresh("last piece", func(): hgs.state["money"] = 1000)
 	Shop.buy(gs1, "splint")
