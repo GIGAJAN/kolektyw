@@ -1,7 +1,8 @@
 # The finale of the game (#867), started by the lever at the elevator's foot on the allotments: the capsule climbs the tether, you
 # look up after it, then down from it as the garden goes into the fog, then up into the stars with the credits, and you wake under
 # the lean-to at the next dawn and play on. A fixed camera, nothing for you to do; Esc held skips it.
-# Alone the whole game stands still under it; in a room only your own player is taken out (the rest is #868).
+# Alone the whole game stands still under it; in a room (#868) only your own player is taken out, everybody on the allotments
+# plays it on his own machine, and the launch itself is already written by the host (net_state.gd).
 # Numbers and the order of the phases: data/ending.json. Added to the place by plots_elevator.gd, frees itself.
 extends Node3D
 
@@ -12,8 +13,8 @@ const Snd := preload("res://scripts/elevator_ending_sound.gd")
 const Clank := preload("res://scripts/elevator_sound.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Acoustics := preload("res://scripts/acoustics.gd")
-const Clock := preload("res://scripts/world_clock.gd")
 const Shelter := preload("res://scripts/plots/plots_shelter.gd")
+const Aftermath := preload("res://scripts/elevator_aftermath.gd")
 
 signal phase_changed(id: String)
 signal finished
@@ -23,6 +24,7 @@ var camera: Camera3D
 var capsule: Node3D          # the flying copy of the stage-6 capsule, in the elevator's frame
 var words: Credits
 var risen := 0.0             # metres the capsule has climbed
+var shared := false          # a room's film: flag and clock are the host's business
 
 var _cfg: Dictionary
 var _el: Node3D              # ElevatorSite (plots_elevator.gd)
@@ -48,8 +50,9 @@ var _players := {}
 var _bottom := 0.0           # the capsule's lowest point before it moves
 var _work_energy := 0.0
 
-static func start(elevator: Node3D) -> Node3D:
+static func start(elevator: Node3D, in_room := false) -> Node3D:
 	var e: Node3D = new()
+	e.shared = in_room
 	e.name = "Ending"
 	e._el = elevator
 	elevator.get_parent().add_child(e)
@@ -487,18 +490,12 @@ func _arrive() -> void:
 	camera.free()
 	_el.get("light").light_energy = _work_energy
 	var gs := get_node("/root/GameState")
-	gs.state["elevator"]["launched"] = true
-	var now := float(gs.state["minutes"])
-	var wake := float(_cfg["wakeHour"]) * 60.0
-	var minutes := wake - now if now < wake else 1440.0 - now + wake
-	var clock := get_node_or_null("/root/WorldClock")
-	if clock != null:
-		clock.add_minutes(minutes)
-	else:
-		Clock.advance(gs, minutes)
+	if not shared:
+		Aftermath.mark(gs)
+		Aftermath.to_dawn(gs, get_node_or_null("/root/WorldClock"))
 	var place: Transform3D = _site.global_transform * Shelter.place(GameData.load_data("plots/shelter"))
 	var w: Dictionary = _cfg["wake"]
-	_player.global_position = place * _v(w["at"])
+	_player.global_position = place * (_v(w["at"]) + Vector3(0, 0, _wake_step()))
 	_player.global_rotation.y = place.basis.get_euler().y + deg_to_rad(float(w["yaw"]))
 	(_player.get_node("Head") as Node3D).rotation.x = 0.0
 	_player.reset_physics_interpolation()
@@ -506,3 +503,10 @@ func _arrive() -> void:
 	_site.get_node("Daylight").call("release")
 	_el.call("refresh")
 	gs.save_game()
+
+# In a room two must not wake inside each other: the second one a step further out.
+func _wake_step() -> float:
+	var net := get_node_or_null("/root/Net")
+	if not shared or net == null or not net.players.has(net.my_id()):
+		return 0.0
+	return float(net.players[net.my_id()]["colour_idx"]) * float(_cfg["wake_apart"])

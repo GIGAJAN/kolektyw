@@ -9,6 +9,7 @@ const Pal := preload("res://scripts/palette.gd")
 const Title := preload("res://scripts/title_stairwell_art.gd")
 const Pen := preload("res://scripts/scrapyard_scale_art.gd")
 const FILE := "res://materials/plots/gate_note.png"
+const FILE_AFTER := "res://materials/plots/gate_note_after.png"  # #868
 const SIDE := 256          # the picture: the sheet on top, the strip below it is the wire
 const WIRE_ROWS := 28
 
@@ -17,8 +18,13 @@ static func config() -> Dictionary:
 
 # ---- the picture ----
 
-static func paint() -> Image:
-	var c := config()
+# The sheet after the launch: the first one's numbers with those of "after" over them.
+static func config_after() -> Dictionary:
+	var c := config().duplicate()
+	c.merge(c["after"], true)
+	return c
+
+static func paint(c := config()) -> Image:
 	var w := float(c["size"][0])
 	var h := float(c["size"][1])
 	var s := Title.Sheet.new(w, h, float(c["px"]), int(c["seed"]))

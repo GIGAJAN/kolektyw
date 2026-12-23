@@ -20,5 +20,18 @@
   "wires": [[0.026, 0.026], [0.45, 0.05]],
   "cells": [14, 12],
   "sag": 0.007, "belly": 0.012,
-  "curl": {"long": 0.088, "roll": 0.034}
+  "curl": {"long": 0.088, "roll": 0.034},
+  "after": {"_comment": "The board's second note (#868), up for 'days' game days from the first dawn after the launch, whatever the Heat: the same sheet with another picture (gate_note_after.png), beside the first one. 'say' = the caption; the other keys replace the ones above.",
+    "days": 4, "at": [2.12, 1.43, 22.44], "rz": 4.0, "seed": 868,
+    "say": "„Działkowcy! Kto w nocy strzelał? Huk i łuna. Sprawca niech się sam zgłosi. Zarząd”",
+    "lines": [
+      ["DZIAŁKOWCY!", 0.05, 0.036, 0.045],
+      ["KTO W NOCY", 0.05, 0.106, 0.036],
+      ["STRZELAŁ? HUK", 0.034, 0.161, 0.036],
+      ["I ŁUNA. SPRAWCA", 0.029, 0.214, 0.036],
+      ["NIECH SIĘ SAM", 0.036, 0.268, 0.036],
+      ["ZGŁOSI.", 0.11, 0.321, 0.036],
+      ["ZARZĄD", 0.056, 0.379, 0.034]
+    ]
+  }
 }

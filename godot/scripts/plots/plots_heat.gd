@@ -2,6 +2,7 @@
 # (heat_logic.gd mood()), nothing new to balance. Everybody stands beyond the fence and only looks: no colliders, no AI,
 # nothing here can catch you. 1: a torch walks behind the wire at night (by day a still figure far off), a dog far away;
 # 2: a note on the gate, figures closer; 3: more of them, and two lamps of a car on the road.
+# After the launch (#868), whatever the Heat: the board's second note for some days, and on the first morning some of them look.
 # The raid is police_raid.gd itself, turned to the gate. Numbers: data/heat_signs.json "PLOTS". Called by plots_site.gd.
 extends Node3D
 
@@ -14,6 +15,7 @@ const Caption := preload("res://scripts/world_caption.gd")
 const DogSound := preload("res://scripts/npc/dog_sound.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const NoteArt := preload("res://scripts/plots/plots_note_art.gd")
+const Aftermath := preload("res://scripts/elevator_aftermath.gd")
 const MAN := Vector2(0.8, 1.8)  # the card a figure is painted on, metres
 
 var level := -1
@@ -22,6 +24,8 @@ var figures: Array[Node3D] = []   # the standing ones of the worst level; a leve
 var far: Node3D                   # the daytime figure
 var car: Node3D
 var note: Node3D
+var note_after: Node3D             # #868
+var watchers: Array[Node3D] = []   # #868: on the first morning after the launch
 var caption: Caption
 var barks := 0
 
@@ -74,8 +78,14 @@ func _ready() -> void:
 	var shade := _picture(_man(false, 8354, [Pal.NEAR_BLACK, Pal.NEAR_BLACK, Pal.NEAR_BLACK, Pal.COAL, Pal.COAL]))
 	shade.disable_fog = true  # far off the haze would take him; he has to stand darker than the trunks behind him
 	far = _card(shade)
+	for at: Array in GameData.load_data("ending")["aftermath"]["figures"]:
+		var one := _card(shade)
+		one.position = Vector3(at[0], 0.0, at[1])
+		watchers.append(one)
 	_build_car()
-	_build_note()
+	note = _build_note("GateNote", NoteArt.config(), _cfg["note"]["at"], NoteArt.FILE, String(_cfg["note"]["say"]))
+	var after := NoteArt.config_after()
+	note_after = _build_note("GateNoteAfter", after, after["at"], NoteArt.FILE_AFTER, String(after["say"]))
 	refresh(false)
 
 # ---- the level ----
@@ -179,6 +189,14 @@ func _show() -> void:
 	car.visible = dark and bool(l["car"])
 	note.visible = bool(l["note"])
 	(note.get_node("Read") as InteractableScript).enabled = note.visible
+	_after_the_launch(eye, near)
+
+func _after_the_launch(eye: Vector3, near: float) -> void:
+	note_after.visible = Aftermath.note_up(_gs)
+	(note_after.get_node("Read") as InteractableScript).enabled = note_after.visible
+	var here := Aftermath.watchers(_gs)
+	for one in watchers:
+		one.visible = here and _flat_dist(eye, one.position) > near
 
 # ---- building ----
 
@@ -326,17 +344,15 @@ func _build_car() -> void:
 	car.add_child(lamps)
 
 # The board's note, tied to the inside of the gate: a worn sheet with its own picture and bends (plots_note_art.gd, #1010).
-func _build_note() -> void:
-	var c: Dictionary = _cfg["note"]
-	var look := NoteArt.config()
+func _build_note(title: String, look: Dictionary, at: Array, picture: String, text: String) -> Node3D:
 	var size := Vector2(look["size"][0], look["size"][1])
-	note = Node3D.new()
-	note.name = "GateNote"
-	note.position = Vector3(c["at"][0], c["at"][1], c["at"][2])
-	note.rotation_degrees = Vector3(0, float(look["ry"]), float(look["rz"]))  # it faces into the garden, a bit askew
-	add_child(note)
+	var sheet := Node3D.new()
+	sheet.name = title
+	sheet.position = Vector3(at[0], at[1], at[2])
+	sheet.rotation_degrees = Vector3(0, float(look["ry"]), float(look["rz"]))  # it faces into the garden, a bit askew
+	add_child(sheet)
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(NoteArt.FILE) as Texture2D
+	m.albedo_texture = load(picture) as Texture2D
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	m.roughness = 0.9
@@ -348,10 +364,11 @@ func _build_note() -> void:
 	paper.material_override = m
 	paper.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	paper.visibility_range_end = 20.0
-	note.add_child(paper)
+	sheet.add_child(paper)
 	var it := InteractableScript.new()
 	it.name = "Read"
 	it.prompt_text = "Przeczytaj kartkę"
 	it.add_box(Vector3(size.x + 0.08, size.y + 0.08, 0.1))
-	it.used.connect(say.bind(String(c["say"])))
-	note.add_child(it)
+	it.used.connect(say.bind(text))
+	sheet.add_child(it)
+	return sheet
