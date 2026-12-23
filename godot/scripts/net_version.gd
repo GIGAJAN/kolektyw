@@ -6,15 +6,22 @@
 class_name NetVersion
 extends Node
 
-var mine := {}       # {"version", "protocol", "save", "source", "print"}; tests overwrite it
+# {"version", "protocol", "save", "source", "print"}; read the first time a room is used (it reads every file). Tests overwrite it.
+var mine: Dictionary:
+	get:
+		if mine.is_empty():
+			mine = _build_info()
+		return mine
 var theirs := {}     # host: guest id -> his; guest: 1 -> the host's
 var _net: Node
 
 func setup(net: Node) -> void:
 	_net = net
 	process_mode = Node.PROCESS_MODE_ALWAYS
+
+static func _build_info() -> Dictionary:
 	var cfg: Dictionary = preload("res://scripts/game_data.gd").load_data("net")["NET"]
-	mine = {"version": str(cfg["version"]), "protocol": int(cfg["protocol"]),
+	return {"version": str(cfg["version"]), "protocol": int(cfg["protocol"]),
 		"save": int(preload("res://scripts/save_state.gd").SAVE_VERSION),
 		"source": not OS.has_feature("template"), "print": build_print()}
 

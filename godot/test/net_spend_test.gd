@@ -16,6 +16,15 @@ const Vehicles := preload("res://scripts/vehicle_logic.gd")
 const Proc := preload("res://scripts/cellar_processing.gd")
 const Sheds := preload("res://scripts/plots/plots_build.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const PhoneCalls := preload("res://scripts/phone_calls.gd")
+const ShopPanel := preload("res://scripts/shop_panel.gd")
+const GaragePanel := preload("res://scripts/garage_panel.gd")
+
+# A guest's own legs and arms in this one process: his state, not the autoload's.
+class SideHealth extends "res://scripts/player_health.gd":
+	var side_gs: Node
+	func _state() -> Node:
+		return side_gs
 
 var _fails: Array[String] = []
 var _sides: Array[Node] = []
@@ -324,6 +333,55 @@ func _case_slow() -> void:
 	await _settle("slow till")
 	_say("slow guest: host -60 +100 while the guest spends 100", "money host %d, guest %d" % [_money(), int(gs2.state["money"])])
 
+# ---- D: nothing before it is paid (#1038): the nurse on the phone, and the "Kupiono" words ----
+
+func _case_paid_first() -> void:
+	var health := SideHealth.new()
+	health.side_gs = gs2
+	health.process_mode = Node.PROCESS_MODE_DISABLED
+	root.add_child(health)
+	for refused: bool in [true, false]:
+		var name_of_case := "nurse refused" if refused else "nurse paid"
+		await _fresh(name_of_case, func(): hgs.state["money"] = 500)
+		gs2.state["health"] = {"legs": 20, "arms": 10}
+		var said: Array = []
+		_hold(g2)
+		if refused:   # the host spends it first; the guest still sees 500
+			hgs.state["money"] = 0
+			host.state_sync.flush()
+		PhoneCalls.feldsher_visit(gs2, health, func(line: String): said.append(line))
+		_check(said.is_empty() and health.hp("legs") == 20.0, "%s: healed or told before the host answered" % name_of_case)
+		var bill := 500 - int(gs2.state["money"])
+		PhoneCalls.feldsher_visit(gs2, health)   # asked again while she is on her way: no second bill
+		_check(500 - int(gs2.state["money"]) == bill, "%s: billed twice" % name_of_case)
+		_release()
+		await _settle(name_of_case)
+		_say(name_of_case, "bill %d, host money %d, legs %.0f arms %.0f, she said %s" % [bill, _money(), health.hp("legs"), health.hp("arms"), str(said)])
+		if refused:
+			_check(health.hp("legs") == 20.0 and health.hp("arms") == 10.0 and _money() == 0 and said == ["Brakuje pieniędzy."], "nurse refused: legs %.0f, said %s" % [health.hp("legs"), str(said)])
+		else:
+			_check(health.hp("legs") == 60.0 and health.hp("arms") == 40.0 and _money() == 500 - bill and said.size() == 1 and said[0] != "Brakuje pieniędzy.", "nurse paid: legs %.0f money %d said %s" % [health.hp("legs"), _money(), str(said)])
+	health.free()
+
+	# The kiosk and the garage: the other one took the money first; her words say so instead of "Kupiono".
+	for shop: bool in [true, false]:
+		var name_of_case := "kiosk words" if shop else "garage words"
+		var id: String = "hacksaw" if shop else Vehicles.order()[1]
+		var cost := Shop.price(id) if shop else int(Vehicles.vehicles()[id]["price"])
+		await _fresh(name_of_case, func(): hgs.state["money"] = cost)
+		var panel: Node = (ShopPanel if shop else GaragePanel).new()
+		panel._gs = gs2
+		_hold(g2)
+		hgs.state["money"] = 0
+		host.state_sync.flush()
+		panel.buy(id)
+		_check(String(panel.note).begins_with("Kupiono"), "%s: no words at the click: '%s'" % [name_of_case, panel.note])
+		_release()
+		await _settle(name_of_case)
+		_say(name_of_case, "caption now '%s'" % panel.note)
+		_check(panel.note == "Brakuje pieniędzy.", "%s: the caption still says '%s'" % [name_of_case, panel.note])
+		panel.free()
+
 func _run() -> void:
 	await process_frame
 	host = _make("HostSide")
@@ -342,6 +400,7 @@ func _run() -> void:
 	await _case_elevator()
 	await _case_buying()
 	await _case_slow()
+	await _case_paid_first()
 
 	DirAccess.remove_absolute("user://save.json")
 	if _fails.is_empty():
