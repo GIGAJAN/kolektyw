@@ -70,6 +70,7 @@ func _look_at_the_clock() -> void:
 	if hour != _hour:
 		_hour = hour
 		_apply(at_hour(hour))
+		DarkEdge.at_hour(_site, hour)  # the undergrowth of the day or of the night (#996)
 		_lamps(not (hour >= float(_cfg["lamps"]["off"]) and hour < float(_cfg["lamps"]["on"])))
 
 func _as_built() -> Dictionary:
