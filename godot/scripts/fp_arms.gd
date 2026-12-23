@@ -12,12 +12,10 @@ extends Node3D
 const MODEL := "res://props/fp_arms/arms_rig.glb"
 const TEXTURE := "res://props/fp_arms/arms_grimy.png"
 const TORCH_SCENE := preload("res://scenes/torch.tscn")
-const ThrowHand := preload("res://scripts/fp_throw_hand.gd")
+const LeftHand := preload("res://scripts/fp_left_hand.gd")
 const PoseScript := preload("res://scripts/fp_arms_pose.gd")
 const Sleeve := preload("res://scripts/fp_sleeve.gd")
-const SackItems := preload("res://scripts/bag_sack_items.gd")
 const Rag := preload("res://scripts/fp_rag.gd")
-const MEDICINE_AT := Vector3(-0.07, -0.13, -0.36)  # in view: lower middle, a little left of the torch hand
 const TORCH_CLIP := "guard_idle"
 const TORCH_TIME := 1.0           # seconds into the clip: the fist we freeze
 const PUSH_CLIP := "push_L"
@@ -48,7 +46,7 @@ var _pose: SkeletonModifier3D
 var _att: BoneAttachment3D
 var _socket: Marker3D                     # on the hand bone: where the torch's Grip marker goes (the palm)
 var _torch: Node3D
-var _throw_hand: ThrowHand                # the free hand with the sausage (#324)
+var _left: LeftHand                       # the second hand: what you use or throw (#324, #837)
 var print_fit := false             # true: print what the fist measurement found (tools, tests)
 var _hand_bone := -1
 var _cam_bone := -1
@@ -68,8 +66,6 @@ var _shake_amp := 0.0                     # degrees, eased
 var _shake_t := 0.0
 var shake := Vector2.ZERO                 # what is applied now, degrees (x yaw, y pitch)
 var _medicine: MeshInstance3D = null      # what you are applying (#771)
-var _medicine_id := ""
-var _medicine_age := 0.0
 var _rag: Rag = null                      # wound round the hand while the arms are hurt (#773)
 var _torch_axis := []                     # [point, direction, barrel radius] in the skeleton's space, from the fist measurement
 
@@ -90,9 +86,9 @@ func _ready() -> void:
 		(mi as MeshInstance3D).material_override = mat
 	for side: String in ["R", "L"]:
 		Sleeve.new().build(_skel, side, mat, HANDS_LAYER)
-	_throw_hand = ThrowHand.new()
-	add_child(_throw_hand)
-	_throw_hand.build(MODEL, mat, HANDS_LAYER)
+	_left = LeftHand.new()
+	add_child(_left)
+	_left.build(MODEL, mat, HANDS_LAYER)
 	# The pose modifier: right arm frozen, left arm hidden.
 	_pose = PoseScript.new()
 	_pose.set("left_root", _skel.find_bone("shoulder.L"))
@@ -138,7 +134,6 @@ func set_torch(on: bool) -> void:
 func push_door() -> float:
 	var an := _ap.get_animation(PUSH_CLIP)
 	_push_left = an.length
-	_pose.set("hide_left", _throw_hand.busy())   # never two left hands
 	_ap.play(PUSH_CLIP)
 	return an.length * 0.5
 
@@ -153,27 +148,9 @@ func set_walk(amount: float, phase: float) -> void:
 	_walk_amt = amount
 	_walk_phase = phase
 
-## Shows the medicine `id` being wound on ("" = put away). The same model as in the bag (bag_sack_items.gd).
+## The left hand uses the medicine `id` ("" = done or given up).
 func hold_medicine(id: String) -> void:
-	if _medicine != null:
-		_medicine.queue_free()
-		_medicine = null
-	if id == "":
-		return
-	_medicine_id = id
-	_medicine_age = 0.0
-	_medicine = _medicine_model(id)
-	add_child(_medicine)
-
-func _medicine_model(id: String) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	m.name = "Medicine"
-	m.mesh = SackItems.mesh_of(id)
-	m.material_override = SackItems.material()
-	m.layers = HANDS_LAYER
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.position = MEDICINE_AT
-	return m
+	_medicine = _left.use(id)
 
 func _set_layers(n: Node, layer: int, shadow: bool) -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
@@ -188,22 +165,13 @@ func _process(delta: float) -> void:
 	_slide = move_toward(_slide, 0.0 if _torch_on else 1.0, delta / SLIDE_SECONDS)
 	if _push_left > 0.0:
 		_push_left -= delta
+		_pose.set("hide_left", _left.busy())   # never two left hands
 		if _push_left <= 0.0:
 			_pose.set("hide_left", true)
 			_ap.play(TORCH_CLIP)
 			_ap.seek(TORCH_TIME, true)
 			_ap.pause()
 	_spill.light_energy = SPILL_ENERGY * (1.0 - _slide)
-	if _medicine != null and _medicine_id == "splint":  # long slats: held along the leg, worked a little as the rag is tied
-		var tie := sin(_time * 4.0) * 0.012
-		_medicine.transform = Transform3D(Basis(Vector3.RIGHT, 0.45) * Basis(Vector3.UP, 1.15) * Basis(Vector3.RIGHT, tie * 6.0), MEDICINE_AT + Vector3(0.02, tie - 0.03, -0.06))
-	elif _medicine != null and _medicine_id == "vodka":  # held up, then tipped neck first towards your mouth
-		_medicine_age += delta
-		var up := smoothstep(0.2, 1.3, _medicine_age)
-		_medicine.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5 + up * 1.2), MEDICINE_AT + Vector3(0.04, -0.02 + up * 0.07, up * 0.03))
-	elif _medicine != null:  # turned over and over, as if being wound round
-		var wind := Vector3(cos(_time * 5.0), sin(_time * 5.0), 0.0) * 0.018
-		_medicine.transform = Transform3D(Basis(Vector3.RIGHT, 0.5) * Basis(Vector3.BACK, _time * 5.0), MEDICINE_AT + wind)
 	if not _captured and _frame >= 2:
 		_capture()
 	_tremble(delta)

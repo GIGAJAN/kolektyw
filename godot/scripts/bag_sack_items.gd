@@ -587,6 +587,19 @@ func _i_bandage() -> void:
 		_disc("gauze_end", Vector3(s * 0.045, 0.035, 0), Vector3(s, 0, 0), 0.032, 12)
 	_flat("gauze", Vector3(0.004, 0.003, 0.055), Vector3(0.042, 0, 0), Vector3(0, 0, 0.028), Vector3.UP)
 
+# The same roll in your hand (#837): no end lying on the table, but a strip pulled off the top that sags away from it.
+const GAUZE_STRIP := [Vector3(-0.022, 0.069, 0.035), Vector3(-0.022, 0.073, 0.0), Vector3(-0.022, 0.074, -0.035), Vector3(-0.023, 0.069, -0.072), Vector3(-0.025, 0.057, -0.110), Vector3(-0.027, 0.038, -0.146), Vector3(-0.028, 0.012, -0.178)]
+func _i_bandage_held() -> void:
+	var lie := Basis(Vector3.BACK, -PI * 0.5)
+	_lathe("gauze", [Vector2(0.032, -0.045), Vector2(0.035, -0.03), Vector2(0.035, 0.03), Vector2(0.032, 0.045)], 12, Vector3(0, 0.035, 0), lie)
+	for s in [-1.0, 1.0]:
+		_disc("gauze_end", Vector3(s * 0.045, 0.035, 0), Vector3(s, 0, 0), 0.032, 12)
+	var n := GAUZE_STRIP.size() - 1
+	for i in n:
+		var a: Vector3 = GAUZE_STRIP[i]
+		var b: Vector3 = GAUZE_STRIP[i + 1]
+		_flat("gauze", (a + b) * 0.5, Vector3(0.018, 0, 0), (b - a) * 0.5, (b - a).cross(Vector3.RIGHT).normalized(), Rect2(0.2, float(i) / n, 0.45, 1.0 / n))
+
 # The personal dressing pack (#784): a flat rubberised cushion, its two welded ends pressed thin and notched to tear.
 # A bit bigger than life, like the gauze roll. The whole look is here and in _p_ipp / _p_ipp_side.
 func _i_dressing() -> void:
@@ -606,14 +619,19 @@ func _i_splint() -> void:
 
 # A quarter bottle of vodka (czekuszka, #786): small, flat, lying on its back with the neck away. The whole look is here
 # and in _p_vodka_glass / _p_vodka_label.
-func _i_vodka() -> void:
+func _i_vodka(capped := true) -> void:
 	var lie := Basis(Vector3.RIGHT, -PI * 0.5)  # the lathe's axis laid along -z
 	var mid := Vector3(0, 0.02, 0)
 	_lathe("vodka_glass", [Vector2(0.0, -0.085), Vector2(0.033, -0.083), Vector2(0.038, -0.075), Vector2(0.038, 0.028), Vector2(0.032, 0.045),
 		Vector2(0.014, 0.06), Vector2(0.0, 0.062)], 12, mid, lie, 0.52)
 	_lathe("vodka_label", [Vector2(0.0388, -0.06), Vector2(0.0388, 0.008)], 12, mid, lie, 0.53)
 	_lathe("vodka_glass", [Vector2(0.012, 0.055), Vector2(0.012, 0.082), Vector2(0.014, 0.084)], 8, mid, lie)  # the neck
-	_lathe("steel", [Vector2(0.0145, 0.083), Vector2(0.0145, 0.099), Vector2(0.0, 0.1)], 8, mid, lie)  # the tin cap
+	if capped:
+		_lathe("steel", [Vector2(0.0145, 0.083), Vector2(0.0145, 0.099), Vector2(0.0, 0.1)], 8, mid, lie)  # the tin cap
+
+# In your hand (#837) the cap is off.
+func _i_vodka_held() -> void:
+	_i_vodka(false)
 
 # ---- valuables: a bit bigger than life, or they would be a few pixels ----
 
