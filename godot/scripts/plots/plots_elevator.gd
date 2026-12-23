@@ -12,6 +12,7 @@ const Flown := preload("res://scripts/plots/plots_elevator_flown.gd")
 const LOOK := preload("res://places/plots/elevator_look.scn")
 const SHADOWS := preload("res://scripts/plots/plots_layers.gd").ELEVATOR  # own render layer: only it throws its lamp's shadow (#1001)
 
+var room: Node  # the NetState whose launches are played here (#1037)
 var light: Light3D  # the one that burns now: the lantern on the bench, or from the power stage on the bulb on the pole
 
 var lit := true:  # from dusk to dawn (plots_daylight.gd, #979)
@@ -78,7 +79,8 @@ func _ready() -> void:
 	super()
 	var net := get_node_or_null("/root/Net")
 	if net != null:
-		net.state_sync.launch_started.connect(on_launch_started)
+		room = net.state_sync
+		room.launch_started.connect(on_launch_started)
 
 func _lamp(node: Light3D, title: String, c: Dictionary) -> void:
 	node.name = title
@@ -160,8 +162,7 @@ func _launch() -> void:
 	else:
 		Ending.start(self)
 
-# A room's launch (#868), heard by everybody who stands here. Whatever you have open is put away. If the host is among
-# those watching, his night passes now, under the film.
+# A room's launch (#868), heard by everybody who stands here. Whatever you have open is put away.
 func on_launch_started() -> void:
 	if get_parent().has_node("Ending") or _lever == null and built_stage() < LAST_STAGE:
 		return
@@ -176,10 +177,7 @@ func on_launch_started() -> void:
 		menu.call("_close")
 	if _lever != null:
 		_lever.pull_down()
-	var net := get_node_or_null("/root/Net")
-	if net != null and net.is_host:
-		Aftermath.to_dawn(get_node("/root/GameState"), get_node_or_null("/root/WorldClock"))
-	Ending.start(self, true)
+	Ending.start(self, room)
 	_apply()
 
 # After the finale (elevator_ending.gd): show how it stands now.

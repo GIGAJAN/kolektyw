@@ -1,8 +1,9 @@
 # The finale of the game (#867), started by the lever at the elevator's foot on the allotments: the capsule climbs the tether, you
 # look up after it, then down from it as the garden goes into the fog, then up into the stars with the credits, and you wake under
 # the lean-to at the next dawn and play on. A fixed camera, nothing for you to do; Esc held skips it.
-# Alone the whole game stands still under it; in a room (#868) only your own player is taken out, everybody on the allotments
-# plays it on his own machine, and the launch itself is already written by the host (net_state.gd).
+# Alone the whole game stands still under it; in a room (#868) EVERYBODY plays it on his own machine (#1037): on the
+# allotments only his own player is taken out; anywhere else it plays in a copy of them (elevator_ending_away.gd). A joint
+# raid stands still meanwhile. The launch and the night that passes are the host's business (net_state.gd).
 # Numbers and the order of the phases: data/ending.json. Added to the place by plots_elevator.gd, frees itself.
 extends Node3D
 
@@ -25,11 +26,13 @@ var capsule: Node3D          # the flying copy of the stage-6 capsule, in the el
 var words: Credits
 var risen := 0.0             # metres the capsule has climbed
 var shared := false          # a room's film: flag and clock are the host's business
+var room: Node               # the NetState of that room
+var away := false            # in the copy: no player of his to move, nothing to save
 
 var _cfg: Dictionary
 var _el: Node3D              # ElevatorSite (plots_elevator.gd)
 var _site: Node3D
-var _player: CharacterBody3D
+var _player: Node3D          # CharacterBody3D, or a bare head in the copy of the allotments
 var _env: Environment
 var _sky: ShaderMaterial
 var _marks := {}             # phase -> [start, end]
@@ -38,6 +41,10 @@ var _esc := false
 var _held := 0.0
 var _arrived := false
 var _paused := false
+var _was_paused := false
+var _screen: Node            # where the words go when the film itself is in a viewport of its own
+var _waited := 0.0           # seconds in the dark, waiting for the others
+var _reported := false
 var _was := {}
 var _hidden: Array[Node] = []
 var _lights: Array[Light3D] = []  # their distance fade is off while the camera is far
@@ -50,9 +57,12 @@ var _players := {}
 var _bottom := 0.0           # the capsule's lowest point before it moves
 var _work_energy := 0.0
 
-static func start(elevator: Node3D, in_room := false) -> Node3D:
+static func start(elevator: Node3D, net_state: Node = null, screen: Node = null) -> Node3D:
 	var e: Node3D = new()
-	e.shared = in_room
+	e.room = net_state
+	e.shared = net_state != null
+	e._screen = screen
+	e.away = screen != null
 	e.name = "Ending"
 	e._el = elevator
 	elevator.get_parent().add_child(e)
@@ -70,6 +80,8 @@ func _ready() -> void:
 		_marks[String(p[0])] = [t, t + float(p[1])]
 		t += float(p[1])
 	_site = get_parent()
+	if shared:
+		room.film = self
 	_player = _site.get_node("Player")
 	_env = (_site.get_node("WorldEnvironment") as WorldEnvironment).environment
 	_sky = _env.sky.sky_material as ShaderMaterial
@@ -79,7 +91,7 @@ func _ready() -> void:
 	_build_camera()
 	_light_points()
 	words = Credits.new()
-	add_child(words)
+	(_screen if away else self).add_child(words)
 	words.plan(GameData.load_data("credits")["CREDITS"], _cfg["credits"], float(_cfg["phases"][4][1]))
 	var lamp: Light3D = _el.get("light")
 	_work_energy = lamp.light_energy
@@ -88,19 +100,21 @@ func _ready() -> void:
 
 func _freeze() -> void:
 	var net := get_node_or_null("/root/Net")
-	_paused = net == null or not net.get("online")
+	_paused = net == null or not net.get("online") or (shared and room.in_raid())
+	_was_paused = get_tree().paused
 	if _paused:
 		get_tree().paused = true
 	_was = {"mode": _player.process_mode, "sky_affect": _env.fog_sky_affect, "horizon": _sky.get_shader_parameter("horizon"), "eyes": _player.get_node("Head/Camera3D")}
 	_player.process_mode = Node.PROCESS_MODE_DISABLED  # as when knocked out: no walking, looking or using
-	_player.velocity = Vector3.ZERO
-	_player.call("show_arms", false)
+	_player.set("velocity", Vector3.ZERO)
+	if _player.has_method("show_arms"):
+		_player.call("show_arms", false)
 	var torch := _player.get_node_or_null("Head/Camera3D/Flashlight") as Light3D
 	if torch != null:
 		_hide(torch)
 	# no prompts, bags or debug words over the film; the retro pass stays
 	for c: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
-		if c.name != &"RetroPass" and (c as CanvasLayer).visible and not is_ancestor_of(c):
+		if c.name != &"RetroPass" and (c as CanvasLayer).visible and not is_ancestor_of(c) and not c.is_ancestor_of(self):
 			_hide(c)
 	for title: String in ["FarGlow", "HeatSigns"]:  # they ignore the fog and would hang in the dark from above
 		var n := _site.get_node_or_null(title)
@@ -127,18 +141,34 @@ func _restore() -> void:
 	_lights.clear()
 	if is_instance_valid(_player):
 		_player.process_mode = _was["mode"]
-		_player.call("show_arms", true)
+		if _player.has_method("show_arms"):
+			_player.call("show_arms", true)
 		(_was["eyes"] as Camera3D).make_current()
 	_env.fog_sky_affect = _was["sky_affect"]
 	_sky.set_shader_parameter("horizon", _was["horizon"])
 	if _paused:
-		get_tree().paused = false
+		get_tree().paused = _was_paused
 		_paused = false
 
-# Left the place in the middle of it: nothing may stay frozen.
+# Left the place in the middle of it: nothing may stay frozen, and the room must not wait for me.
 func _exit_tree() -> void:
 	if not _arrived and _paused:
-		get_tree().paused = false
+		get_tree().paused = _was_paused
+	_report()
+
+func _report() -> void:
+	if shared and not _reported and is_instance_valid(room):
+		_reported = true
+		room.film_done()
+
+# At the end of the black, in a room: the others may still be watching (one of them skipped, or I did). On a raid I wait for
+# every one of them, since the raid stands still until then; elsewhere no longer than the data's seconds.
+func _waits(delta: float) -> bool:
+	_report()
+	if not is_instance_valid(room) or not room.film_on:
+		return false
+	_waited += delta
+	return room.in_raid() or _waited < float(_cfg["room"]["skipWaitS"])
 
 # The capsule that flies is a copy of the parts that stood on the mast, with its own red lamp.
 func _build_capsule() -> void:
@@ -305,12 +335,17 @@ func _voice(kind: String, gain: float, up: float) -> void:
 
 # Keys are the film's alone: no pause card, no debug keys. Esc is only remembered as held.
 func _input(event: InputEvent) -> void:
+	if take_key(event):
+		get_viewport().set_input_as_handled()
+
+# True = the key was the film's. In the copy of the allotments the keys come from elevator_ending_away.gd.
+func take_key(event: InputEvent) -> bool:
 	if not event is InputEventKey or _arrived:
-		return
+		return false
 	var k := event as InputEventKey
 	if k.physical_keycode == KEY_ESCAPE:
 		_esc = k.pressed
-	get_viewport().set_input_as_handled()
+	return true
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.1)
@@ -322,6 +357,10 @@ func _process(delta: float) -> void:
 		_t = cut
 		_held = 0.0
 		words.clear()
+	var wait_at := float((_marks["fadein"] as Array)[0])
+	var holding := shared and not _arrived and _t >= wait_at and _waits(delta)
+	if holding:
+		_t = wait_at - 0.001  # the last instant of the black
 	var id := ""
 	for p: Array in _cfg["phases"]:
 		if _t >= float((_marks[p[0]] as Array)[0]):
@@ -333,6 +372,8 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	words.hint(String(skip["hint"]) if _t >= float(skip["after"]) and _t < float(skip["after"]) + float(skip["hintS"]) and _t < cut else "")
+	if holding and _waited > 0.5:  # not for the flicker of a slow line
+		words.hint(String(_cfg["room"]["waiting"]))
 	_frame()
 
 func _index(id: String) -> int:
@@ -502,7 +543,8 @@ func _arrive() -> void:
 	_restore()
 	_site.get_node("Daylight").call("release")
 	_el.call("refresh")
-	gs.save_game()
+	if not away:
+		gs.save_game()
 
 # In a room two must not wake inside each other: the second one a step further out.
 func _wake_step() -> float:
