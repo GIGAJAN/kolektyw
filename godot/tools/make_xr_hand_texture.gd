@@ -145,9 +145,9 @@ static func _skin(e: Array, src: Image, soft: Image, px: Vector2i, joints: Array
 		return _nail(e[4], n, rng)
 	var back := smoothstep(-0.15, 0.35, up.x)
 	var line := src.get_pixelv(px).get_luminance() - soft.get_pixelv(px).get_luminance()
-	var v: float = 3.75 + (n.call(24.0, 0.0) - 0.5) * 1.3 + (n.call(5.0, 1.0) - 0.5) * 0.8 + clampf(line * 34.0, -2.2, 1.0) + rng.randf_range(-0.2, 0.2)
+	var v: float = 3.95 + (n.call(24.0, 0.0) - 0.5) * 1.3 + (n.call(5.0, 1.0) - 0.5) * 0.6 + clampf(line * 34.0, -2.2, 1.0) + rng.randf_range(-0.2, 0.2)
 	var side := absf(up.dot(e[2])) if e[3] else 0.0
-	v -= smoothstep(0.60, 1.0, side) * 1.5                       # the sides of the fingers: the dark between them
+	v -= smoothstep(0.45, 0.85, side) * 2.3                       # the sides of the fingers: the dark between them
 	v -= smoothstep(-0.004, 0.012, at.z) * 1.2                    # greyer where the sleeve rubs
 	var dirt: float = (n.call(19.0, 3.0) - 0.61) * 3.0
 	var near := 9.0                                              # from the nearest joint, 1 = the edge of its grease
@@ -158,7 +158,7 @@ static func _skin(e: Array, src: Image, soft: Image, px: Vector2i, joints: Array
 	dirt = maxf(dirt, (1.15 - near + (n.call(6.0, 4.0) - 0.5) * 1.3) * back)
 	var tip := smoothstep(-0.150, -0.172, at.z - absf(at.y) * 0.45)
 	dirt = maxf(dirt, ((n.call(14.0, 5.0) - 0.5) * 2.4 + tip * 0.6) * (1.0 - back))
-	dirt = maxf(dirt, smoothstep(0.8, 1.0, side) * 0.35)
+	dirt = maxf(dirt, smoothstep(0.6, 0.95, side) * 0.5)
 	dirt = clampf(dirt, 0.0, 1.0)
 	if back > 0.5:
 		for cut: Array in CUTS:
