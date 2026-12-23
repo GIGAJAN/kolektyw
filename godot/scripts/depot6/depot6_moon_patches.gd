@@ -15,6 +15,7 @@ const INCLUDE := "#define MOON_SURFACE\n#include \"res://shaders/moon_patch.gdsh
 const VERTEX := "\tmoon_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n\tmoon_n = normalize(mat3(MODEL_MATRIX) * NORMAL);\n\tVERTEX += NORMAL * 0.003;\n"  # clear of the surface it lies on
 const NAME := "MoonPatches"
 const MAX_SHAFTS := 6
+const ENOUGH := 8  # a mesh that catches fewer blocks of 0.2 x 0.2 m of rays is not worth a draw
 const HIT := 0.12  # a point this little under the end of its ray (m) still counts as lit: maps have steps, roofs are bent
 
 static var _maps := {}     # hall -> two bytes a moon ray: its light x 17, the height it ends at
@@ -70,22 +71,30 @@ static func build(cells: Depot6Cells, map: Node3D) -> void:
 			continue
 		var h: Dictionary = halls()[id]
 		var tex := _texture(id)
+		var all := home.get_node_or_null(NAME)  # one per interior, a child for each hall; player_stealth.gd looks for this very name (#582)
+		if all == null:
+			all = Node3D.new()
+			all.name = NAME
+			home.add_child(all)
 		var root := Node3D.new()
-		root.name = NAME
-		home.add_child(root)
+		root.name = id
+		all.add_child(root)
 		var coarse := _coarse(h)
-		for s: Array in _surfaces(map, h):
+		for s: Array in _surfaces(map, h, id):
 			_light_up(root, s[0], float(s[1]), h, tex, coarse)
 		root.add_child(_shafts(h, tex))
 
-# What catches the light: [mesh, strength]. look.on names materials (floor, end walls) and nodes (walkways, wagons).
-static func _surfaces(map: Node3D, h: Dictionary) -> Array:
+# What catches the light: [mesh, strength]. look.on names materials (floor, end walls) and nodes (walkways, wagons); look.leave = the ones a
+# hall goes without.
+static func _surfaces(map: Node3D, h: Dictionary, id: String) -> Array:
 	var r: Array = h["rect"]
 	var room := AABB(Vector3(r[0], -1, r[1]), Vector3(float(r[2]) - float(r[0]), 10.0, float(r[3]) - float(r[1]))).grow(-0.5)
-	var on: Dictionary = look()["on"]
+	var on: Dictionary = (look()["on"] as Dictionary).duplicate()
+	for k: String in look()["leave"].get(id, []):
+		on.erase(k)
 	var out := []
 	for mi: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh == null or not room.intersects(mi.global_transform * mi.get_aabb()):
+		if mi.mesh == null or String(mi.name).ends_with("Glass") or not room.intersects(mi.global_transform * mi.get_aabb()):
 			continue
 		var mat := mi.get_active_material(0)
 		for k: String in on:
@@ -109,10 +118,15 @@ static func _light_up(root: Node3D, mi: MeshInstance3D, strength: float, h: Dict
 		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var index := PackedInt32Array(arr[Mesh.ARRAY_INDEX]) if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
 		var keep := PackedInt32Array()
+		var blocks := 0
 		for i in range(0, index.size(), 3):
-			if (at.basis * n[index[i]]).dot(d) > 0.0 and _hit(at * v[index[i]], at * v[index[i + 1]], at * v[index[i + 2]], h, coarse):
+			if (at.basis * n[index[i]]).dot(d) <= 0.0:
+				continue
+			var got := _hit(at * v[index[i]], at * v[index[i + 1]], at * v[index[i + 2]], h, coarse)
+			if got > 0:
+				blocks += got
 				keep.append_array([index[i], index[i + 1], index[i + 2]])
-		if keep.is_empty():
+		if blocks < ENOUGH:
 			continue
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _pick(arr, keep), [], {}, mi.mesh.surface_get_format(s) & ~Mesh.ARRAY_FORMAT_INDEX & (0xff << Mesh.ARRAY_FORMAT_CUSTOM_BASE))
 		out.surface_set_material(out.get_surface_count() - 1, _moonlit(src, strength, h, tex))
@@ -146,21 +160,38 @@ static func _pick(arr: Array, keep: PackedInt32Array) -> Array:
 		out[k] = to
 	return out
 
-# Does any ray end on this triangle? Asked on blocks of the map: too many is harmless, the shader looks again per pixel.
-static func _hit(a: Vector3, b: Vector3, c: Vector3, h: Dictionary, coarse: Dictionary) -> bool:
+# On how many blocks of rays does this triangle catch light (counted up to ENOUGH)? Too many is harmless for the picture, the shader looks
+# again per pixel, but every mesh that slips in costs a draw. So the ray in the middle of a block has to meet the triangle's plane where the rays of that block end.
+static func _hit(a: Vector3, b: Vector3, c: Vector3, h: Dictionary, coarse: Dictionary) -> int:
+	var r: Array = h["rect"]
+	var room := AABB(a, Vector3.ZERO).expand(b).expand(c).grow(0.3)
+	if room.position.x > r[2] or room.end.x < r[0] or room.position.z > r[3] or room.end.z < r[1]:
+		return 0  # one mesh often spans several halls
+	var d := Depot6Moon.direction()
+	var n := (b - a).cross(c - a).normalized()
+	var facing := n.dot(d)
+	if absf(facing) < 0.001:
+		return 0
 	var size := float(coarse["block"])
+	var floor_y := float(h["floor"])
 	var corner := Vector2(h["corner"][0], h["corner"][1])
-	var box := Rect2(landing(a, h["floor"]), Vector2.ZERO).expand(landing(b, h["floor"])).expand(landing(c, h["floor"]))
+	var box := Rect2(landing(a, floor_y), Vector2.ZERO).expand(landing(b, floor_y)).expand(landing(c, floor_y))
 	var lo := ((box.position - corner) / size).floor().max(Vector2.ZERO)
 	var hi := ((box.end - corner) / size).floor().min(Vector2(coarse["w"] - 1, coarse["h"] - 1))
-	var y0 := minf(a.y, minf(b.y, c.y)) - 0.1
-	var y1 := maxf(a.y, maxf(b.y, c.y)) + HIT
+	var slack := HIT + size * 0.5 * (absf(n.x) + absf(n.z)) / absf(facing) * d.y  # how much the height changes inside a block
+	var n_hit := 0
 	for j in range(int(lo.y), int(hi.y) + 1):
 		for i in range(int(lo.x), int(hi.x) + 1):
 			var span: Variant = coarse["cells"].get(Vector2i(i, j))
-			if span != null and span.x <= y1 and span.y >= y0:
-				return true
-	return false
+			if span == null:
+				continue
+			var from := Vector3(corner.x + (i + 0.5) * size, floor_y, corner.y + (j + 0.5) * size)
+			var p := from + d * (n.dot(a - from) / n.dot(d))
+			if p.y >= span.x - slack and p.y <= span.y + slack and room.has_point(p):
+				n_hit += 1
+				if n_hit >= ENOUGH:
+					return n_hit
+	return n_hit
 
 # Blocks of rays that hold light: block -> the lowest and the highest place its rays end at (m).
 static func _coarse(h: Dictionary) -> Dictionary:
@@ -277,6 +308,9 @@ static func _shafts(h: Dictionary, tex: Texture2D) -> MeshInstance3D:
 	m.set_shader_parameter("speck", float(L["speck"]))
 	m.set_shader_parameter("speck_size", float(L["speckSize"]))
 	m.set_shader_parameter("drift", float(L["drift"]))
+	m.set_shader_parameter("rise", float(L["shaftRise"]))
+	m.set_shader_parameter("feather", Vector2(L["shaftFeather"][0], L["shaftFeather"][1]))
+	m.set_shader_parameter("edge_on", float(L["shaftEdgeOn"]))
 	m.set_shader_parameter("room", Vector4(h["rect"][0], h["rect"][1], h["rect"][2], h["rect"][3]))
 	mesh.surface_set_material(0, m)
 	var node := MeshInstance3D.new()

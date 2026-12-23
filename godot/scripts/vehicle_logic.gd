@@ -40,7 +40,9 @@ static func access_of(gs: Node, place: Dictionary) -> Dictionary:
 	return {"locked": not can_reach_tier(gs, tier), "need": "" if tier <= 1 else name_for_tier(tier)}
 
 # Returns { ok, message } (Polish, ready to show). Buying also puts you on the new vehicle.
-static func buy(gs: Node, id: String) -> Dictionary:
+# Whatever no longer fits leaves the bag only once the vehicle is really paid for: a guest the host turns down keeps his
+# bag (#1038). He hears what stayed behind through `later` (offline and for the host it is already in the message).
+static func buy(gs: Node, id: String, later := Callable()) -> Dictionary:
 	if not vehicles().has(id):
 		return {"ok": false, "message": "Nie ma takiego pojazdu."}
 	if owns(gs, id):
@@ -50,8 +52,19 @@ static func buy(gs: Node, id: String) -> Dictionary:
 		return {"ok": false, "message": "Za mało pieniędzy: brakuje %d rub." % (price - int(gs.state["money"]))}
 	gs.state["money"] = int(gs.state["money"]) - price
 	(gs.state["ownedVehicles"] as Array).append(id)
-	var note := select(gs, id)
+	gs.state["vehicle"] = id
 	gs.save_game()
+	var said := {"note": "", "returned": false}
+	gs.after_agreed(func(ok: bool, _why: String) -> void:
+		if not ok:
+			return
+		said["note"] = fit_bag(gs)
+		if said["note"] != "":
+			gs.save_game()
+			if said["returned"] and later.is_valid():
+				later.call(said["note"]))
+	said["returned"] = true
+	var note: String = said["note"]
 	return {"ok": true, "message": ("Kupiono: %s!" % vehicles()[id]["name"]) + ("" if note == "" else " " + note)}
 
 # Switches to an owned vehicle. Returns the overflow note ("" if the bag fits).

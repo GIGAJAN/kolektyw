@@ -11,6 +11,7 @@
 #      disappears for the others: place id "waiting").
 #   3. The host tracks who is done (a player who disconnects counts as done). When all are done everybody goes to the
 #      cellar together, and each sees his own pending note there.
+# The same vote also asks the room to sleep (#1038, kind "sleep", net_sleep.gd says what happens then).
 # Offline (Net.online false) none of this runs and the game is exactly as before.
 # Messages go guest -> host -> everybody, never guest to guest. Tests replace trip_fn / home_fn so no scene is loaded.
 class_name NetRaid
@@ -33,14 +34,15 @@ var raid_place := ""       # the joint raid I am part of ("" = none)
 var raid_states := {}      # id -> "inside" | "clean" | "time" | "caught" | "gone" (copy of the host's list)
 var waiting := false       # on the waiting screen: out of the raid, in no place
 var vote_open := false     # a vote is running
-var vote_place := ""
+var vote_kind := "raid"    # "raid" or "sleep"
+var vote_place := ""       # raid: the place id; sleep: the hour they would sleep to, "07:00"
 var vote_proposer := 0
 var vote_yes: Array = []   # ids that said yes (the proposer from the start)
 var vote_no := 0           # who said no and ended the last vote, 0 = nobody
 var last_message := ""     # the latest line shown as a note (tests read it)
 
 var _net: Node
-var _vote := {}            # host only: {place, proposer, yes, left}
+var _vote := {}            # host only: {kind, place, proposer, yes, left} (a sleep vote also end, planned)
 var _raid := {}            # host only: {place, states}
 var _answered := false
 var _vote_left := 0.0
@@ -94,7 +96,12 @@ func _propose(place_id: String) -> void:
 		_server_propose(multiplayer.get_remote_sender_id(), place_id)
 
 func _server_propose(id: int, place_id: String) -> void:
-	if not _net.players.has(id) or not is_raid_place(place_id):
+	if is_raid_place(place_id):
+		start_vote("raid", id, place_id)
+
+## Host only: one vote at a time, none while a raid is on. `more` stays with the vote (net_sleep.gd).
+func start_vote(kind: String, id: int, what: String, more := {}) -> void:
+	if not _net.players.has(id):
 		return
 	if not _vote.is_empty():
 		_tell(id, "voteBusy")
@@ -102,9 +109,20 @@ func _server_propose(id: int, place_id: String) -> void:
 	if not _raid.is_empty():
 		_tell(id, "raidBusy")
 		return
-	_vote = {"place": place_id, "proposer": id, "yes": [id], "left": timeout}
-	_vote_start.rpc(place_id, id, timeout)
+	_vote = {"kind": kind, "place": what, "proposer": id, "yes": [id], "left": timeout}
+	_vote.merge(more)
+	_vote_start.rpc(what, id, timeout, kind)
 	_check_vote()
+
+## Host only: the open vote ends here, `key` says to everybody why.
+func cancel_vote(key: String, arg := "", said_no := 0) -> void:
+	if _vote.is_empty():
+		return
+	if String(_vote["kind"]) == "sleep" and key in ["voteSaidNo", "voteTimeout", "voteGone"]:
+		key = "sleepNo"   # whatever the reason, the plain answer to "shall we sleep"
+		arg = ""
+	_vote = {}
+	_vote_end.rpc(key, arg, said_no)
 
 # A one-line answer to one player (the host shows his own at once).
 func _tell(id: int, key: String, arg := "") -> void:
@@ -127,8 +145,9 @@ func _note(key: String, arg := "") -> void:
 		places.show_note(t, 4.0)
 
 @rpc("authority", "call_local", "reliable")
-func _vote_start(place_id: String, proposer: int, seconds: float) -> void:
+func _vote_start(place_id: String, proposer: int, seconds: float, kind := "raid") -> void:
 	vote_open = true
+	vote_kind = kind
 	vote_place = place_id
 	vote_proposer = proposer
 	vote_yes = [proposer]
@@ -158,8 +177,7 @@ func _server_answer(id: int, yes: bool) -> void:
 	if _vote.is_empty() or not _net.players.has(id) or (_vote["yes"] as Array).has(id):
 		return
 	if not yes:
-		_vote_end.rpc("voteSaidNo", _name_of(id), id)
-		_vote = {}
+		cancel_vote("voteSaidNo", _name_of(id), id)
 		return
 	(_vote["yes"] as Array).append(id)
 	_vote_sync.rpc(_vote["yes"])
@@ -178,8 +196,12 @@ func _check_vote() -> void:
 	for id in _net.players:
 		if not (_vote["yes"] as Array).has(id):
 			return
+	var passed := _vote
 	var place: String = _vote["place"]
 	_vote = {}
+	if String(passed["kind"]) == "sleep":
+		_net.sleep.passed(passed)
+		return
 	var states := {}
 	for id in _net.players:
 		states[id] = "inside"
@@ -213,9 +235,8 @@ func _on_player_left(id: int) -> void:
 	if not _net.is_host:
 		return
 	if not _vote.is_empty():
-		if int(_vote["proposer"]) == id:
-			_vote = {}
-			_vote_end.rpc("voteGone", "")
+		if int(_vote["proposer"]) == id or String(_vote["kind"]) == "sleep":
+			cancel_vote("voteGone")
 		else:
 			(_vote["yes"] as Array).erase(id)
 			_vote_sync.rpc(_vote["yes"])
@@ -231,8 +252,7 @@ func _process(delta: float) -> void:
 	if not _vote.is_empty():
 		_vote["left"] = float(_vote["left"]) - delta
 		if float(_vote["left"]) <= 0.0:
-			_vote = {}
-			_vote_end.rpc("voteTimeout", "")
+			cancel_vote("voteTimeout")
 	if vote_open:
 		_vote_left -= delta
 		_refresh += delta
@@ -352,6 +372,9 @@ func _refresh_vote() -> void:
 		add_child(_vote_line)
 	var w: Dictionary = GameData.load_data("chalk_board")["WORDS"]
 	var line := String(w["answered"] if _answered else w["keys"]) % maxi(0, ceili(_vote_left))
+	if vote_kind == "sleep":   # who and until when is always on the line: nobody has to find the wall
+		_vote_line.say("%s   %s" % [String(w["sleepLine"]) % [_name_of(vote_proposer), vote_place], line])
+		return
 	var board := get_tree().get_first_node_in_group("chalk_board") as Node3D
 	var cam := get_viewport().get_camera_3d()
 	# no wall to read it from, or it is too far off (the allotments are big, #836)

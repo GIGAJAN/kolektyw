@@ -332,11 +332,17 @@ ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · U
 ## loot.json (311 lines)
 depot@1 L46 · _parts@303 L5
 
-## material_allowlist.json (15 lines)
-_comment@1 "Justified excep…" · nodePrefixes@2 L2 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D7
+## material_allowlist.json (16 lines)
+_comment@1 "Justified excep…" · nodePrefixes@2 L3 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D8
 
-## moon_patches.json (264 lines)
-_comment@2 "Moonlight in th…" · look@3 D11 · halls@25 D1
+## moon_patches.json (898 lines)
+_comment@2 "Moonlight in th…" · look@3 D15 · halls@61 D5
+### halls (5)
+- halaLok · L498 · x -88…57.2 · z -34…73.2 · in table
+- halaWag · L62 · x -88…31.5 · z -34…52.3
+- lakiernia · L832 · x -88…23 · z -34…31.5
+- warsztaty · L299 · x -88…73.2 · z -42…95.2 · in table
+- zaplecze · L732 · x -88…52.3 · z -34…57.2
 
 ## office.json (173 lines)
 _comment@1 "Depot 6 office …" · zone@2 "biuro" · seed@3 "biuro" · partColor@4 "plaster" · partT@5 0.2 · doorW@6 0.9 · doorTop@7 2.2 · floors@8 L3

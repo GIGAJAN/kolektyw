@@ -31,10 +31,19 @@ func buy(id: String) -> String:
 		_gs.save_game()
 		if is_open:
 			view.sale(id)
+		_gs.after_agreed(_on_agreed)
 	elif why != "unknown":
 		_said = "%s: \"%s\"" % [Shop.cfg()["SELLER"], Shop.cfg()["LINES"][why]]
 	refill()
 	return why
+
+# A guest's purchase the host turned down: her caption says why instead of "Kupiono" (#1038).
+func _on_agreed(ok: bool, why: String) -> void:
+	if ok:
+		return
+	note = why
+	_said = why
+	refill()
 
 func refill() -> void:
 	if not is_open:
