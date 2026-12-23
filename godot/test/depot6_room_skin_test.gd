@@ -63,6 +63,11 @@ func _building(map: Node, id: String) -> void:
 		var at := Vector3(float(d["c"]), 1.0, (float(d["a"]) + float(d["b"])) * 0.5) if d["axis"] == "z" else Vector3((float(d["a"]) + float(d["b"])) * 0.5, 1.0, float(d["c"]))
 		if rooms.any(func(r: AABB) -> bool: return r.grow(t + 0.05).has_point(at)):
 			want_wall -= (float(d["b"]) - float(d["a"])) * float(d["top"])
+	var spare := want_wall * 0.05  # what may be too much, in m2: the hidden back faces of the gable over the partition (some 10 m2 in magMat) stay the same however big the windows are
+	for r: Dictionary in Depot6Facade.records:  # real windows are holes in the wall (the big glass-block ones of magMat are over a third of it)
+		if r["id"] == id:
+			for w: Dictionary in Depot6Facade.holes_of(r["windows"]):
+				want_wall -= (float(w["a1"]) - float(w["a0"])) * (float(w["y1"]) - float(w["y0"]))
 	for w: Dictionary in strip["walls"]:
 		if w["place"] == id:
 			for g: Array in w.get("doors", []):  # seen from both rooms
@@ -107,7 +112,7 @@ func _building(map: Node, id: String) -> void:
 						got[kind] += m2
 	print("%s: walls %.1f of %.1f m2, floor %.1f of %.1f m2, steel %.1f m2, old %.2f m2 %s" % [id, got["wall"], want_wall, got["floor"], want_floor, got["steel"], got["old"], olds])
 	_check(got["old"] < 0.01, "%s: %.1f m2 of old surfaces look into its rooms" % [id, got["old"]])
-	_check(got["wall"] > want_wall * SHARE and got["wall"] < want_wall * 1.05, "%s: %.1f m2 of photo walls, want %.1f" % [id, got["wall"], want_wall])
+	_check(got["wall"] > want_wall * SHARE and got["wall"] < want_wall + spare, "%s: %.1f m2 of photo walls, want %.1f" % [id, got["wall"], want_wall])
 	_check(got["floor"] > want_floor * SHARE, "%s: %.1f m2 of photo floor, want %.1f" % [id, got["floor"], want_floor])
 	var lv := GameData.load_data("depot6/levels")
 	for e: Dictionary in lv.values().filter(func(l: Variant) -> bool: return l is Array).reduce(func(all: Array, l: Array) -> Array: return all + l, []).filter(func(e: Variant) -> bool: return e is Dictionary and e.has("rect")):

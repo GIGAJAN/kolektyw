@@ -233,7 +233,7 @@ static func _cable(zone: Depot6Zone, r: Dictionary, C: Dictionary, sv: int) -> v
 	for k in 6:  # try a few start points, the end must land on clear wall for the junction box
 		var a_s: float = r["a0"] + 0.6 + (len - 1.2 - span) * _hash01(sv * 11 + k * 17)
 		var a_e := a_s + span
-		if not _clear(r, a_e - 0.25, a_e + 0.25, 0.3, 0.3, true):
+		if not _clear(r, a_e - 0.25, a_e + 0.25, 0.3, 0.1 if (r["windows"] as Array).any(func(w: Dictionary) -> bool: return w.has("slot")) else 0.3, true):  # narrow piers between the big glass-block windows
 			continue
 		_box(zone, r, a_s, a_e, y, y + 0.04, 0.06, 0.1, "coal")
 		_box(zone, r, a_s, a_e, y - 0.09, y - 0.05, 0.06, 0.1, "coal")  # second run, a hand lower
@@ -252,11 +252,13 @@ static func _junk(zone: Depot6Zone, r: Dictionary, J: Dictionary, sv: int) -> vo
 	var roll := _hash01(sv * 19)
 	var n := 2 if roll < float(J["two"]) else (1 if roll < float(J["one"]) else 0)
 	var kinds := 5
+	# low junk may stand under a big glass-block window (they leave no other room along the wall), only not across its middle
+	var spots := r.merged({"windows": (r["windows"] as Array).map(func(w: Dictionary) -> Dictionary: return {"a0": float(w["slot"]) - 0.45, "a1": float(w["slot"]) + 0.45} if w.has("slot") else w)}, true)
 	for i in n:
 		var kind := int(_hash01(sv * 23 + i * 5) * kinds)
 		for k in 6:
 			var a: float = r["a0"] + 1.0 + (len - 2.0) * _hash01(sv * 29 + i * 41 + k * 13)
-			if not _clear(r, a - 0.9, a + 0.9, float(J["doorGap"]), 0.0, true):
+			if not _clear(spots, a - 0.9, a + 0.9, float(J["doorGap"]), 0.0, true):
 				continue
 			var taken := false
 			for p in (r["junkAt"] if r.has("junkAt") else []):
