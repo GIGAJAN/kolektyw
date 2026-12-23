@@ -21,8 +21,8 @@
     "_comment": "The same weak bulb in two ground-floor rooms of the office where somebody has the night shift: the porter (N1) and the dispatcher (N2) of office.json. bulbs = [x, y, z]; the other numbers as in gatehouse. A real light: it also lights the player for the guards.",
     "shadowBias": 0.15, "shadowNormalBias": 3.0,
     "bulbs": [[-81.65, 2.45, 150.0], [-76.0, 2.45, 150.0]],
-    "_windowsComment": "x of their windows in the north wall: a warm glow behind the glass from outside (shaders/lit_window.gdshader), z = where it hangs, y = sill, top, w = width, near / far = where it dissolves (m).",
-    "windows": {"x": [-82.95, -80.35, -77.3, -74.7], "z": 152.15, "y": [1.2, 2.6], "w": 1.6, "near": 6.0, "far": 10.0, "strength": 4.5},
+    "_windowsComment": "x of their windows in the north wall: a warm glow behind the glass from outside (shaders/lit_window.gdshader), z = where it hangs (just behind the glass: deeper in, the wall hides it from the narrow lane along the fence), y = sill, top, w = width, near / far = where it dissolves (m): only right at the glass, then you see the real room.",
+    "windows": {"x": [-82.95, -80.35, -77.3, -74.7], "z": 152.3, "y": [1.2, 2.6], "w": 1.6, "near": 1.0, "far": 1.8, "strength": 6.0},
     "ceiling": 3.09, "energy": 1.6, "range": 6.5, "attenuation": 0.4, "angle": 81.0, "angleAttenuation": 0.2, "fadeBegin": 45.0, "fadeLength": 10.0
   },
   "gatehouse": {
