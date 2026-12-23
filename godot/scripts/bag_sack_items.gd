@@ -421,6 +421,31 @@ func _i_angle_grinder() -> void:
 	_disc("cut_steel", Vector3(0.11, 0.004, 0.012), Vector3.UP, 0.062, 12)  # the disc
 	_tube("slat", PackedVector3Array([Vector3(0.1, 0.05, 0.02), Vector3(0.1, 0.06, 0.09)]), 0.012, 6, "cut_steel")  # the side grip
 
+# The fuse box tools (#848): a wooden-handled screwdriver, pliers with taped grips, a pair of thick rubber gloves.
+func _i_screwdriver() -> void:
+	_tube("slat", PackedVector3Array([Vector3(-0.1, 0.018, 0), Vector3(0.0, 0.018, 0)]), 0.018, 8, "cut_steel")  # the grip
+	_tube("pipe", PackedVector3Array([Vector3(0.0, 0.018, 0), Vector3(0.015, 0.018, 0)]), 0.014, 8, "cut_steel")  # the ferrule
+	_tube("cut_steel", PackedVector3Array([Vector3(0.015, 0.018, 0), Vector3(0.11, 0.018, 0)]), 0.007, 6)
+	_box("cut_steel", "cut_steel", Vector3(0.118, 0.018, 0), Vector3(0.018, 0.004, 0.014))  # the flat tip
+
+func _i_pliers() -> void:
+	for s: float in [-1.0, 1.0]:
+		_tube("slat", PackedVector3Array([Vector3(-0.11, 0.01, s * 0.038), Vector3(-0.06, 0.01, s * 0.03), Vector3(-0.005, 0.01, s * 0.008)]), 0.01, 6, "cut_steel")  # a grip
+		_tube("pipe", PackedVector3Array([Vector3(-0.005, 0.01, s * 0.008), Vector3(0.03, 0.01, -s * 0.012)]), 0.009, 6, "cut_steel")  # through the joint
+		_box("cut_steel", "pipe", Vector3(0.055, 0.01, -s * 0.009), Vector3(0.055, 0.014, 0.012), Basis(Vector3.UP, -s * 0.1))  # a jaw
+	_disc("cut_steel", Vector3(0.012, 0.021, 0), Vector3.UP, 0.009, 8)  # the rivet
+
+func _i_insulated_gloves() -> void:  # one laid half over the other
+	for g: Array in [[Vector3(-0.035, 0.008, 0.012), 0.25], [Vector3(0.04, 0.022, -0.008), -0.2]]:
+		var b := Basis(Vector3.UP, g[1])
+		var at: Vector3 = g[0]
+		_box("ipp_side", "ipp_side", at, Vector3(0.085, 0.018, 0.095), b)  # the palm
+		_box("ipp_side", "ipp_side", at + b * Vector3(0, 0, 0.085), Vector3(0.07, 0.022, 0.08), b)  # the long cuff
+		_box("splint_rag", "splint_rag", at + b * Vector3(0, 0.001, 0.127), Vector3(0.076, 0.025, 0.012), b)  # its rolled edge
+		for i in 4:
+			_box("ipp_side", "ipp_side", at + b * Vector3(-0.031 + 0.021 * i, 0, -0.075), Vector3(0.018, 0.016, 0.062 - 0.008 * absi(i - 1)), b)
+		_box("ipp_side", "ipp_side", at + b * Vector3(-0.055, 0, -0.008), Vector3(0.022, 0.016, 0.055), b * Basis(Vector3.UP, 0.6))  # the thumb
+
 # What stays on the car: a stub of the exhaust with a torn lip, running from z 0 towards -z (catalytic_car.gd; not an item).
 func _i_cat_stub() -> void:
 	_tube("pipe", PackedVector3Array([Vector3(0, 0, 0), Vector3(0, 0, -0.05)]), 0.03, 8)

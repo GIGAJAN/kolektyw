@@ -90,13 +90,13 @@ func _all_part() -> void:
 		_check(stash.stored().any(func(e: Dictionary) -> bool: return e["id"] == id), "%s has no place in the wardrobe" % id)
 		var bag: int = _gs.state["bag"].size()
 		_check(_gs.stash_to_bag(id) and _gs.state["bag"].size() == bag + 1 and _gs.state["bag"].back() == id, "%s cannot be taken into the bag" % id)
-	_check(goods.size() == 6 and Shop.ids().size() == 9 and int(_gs.state["money"]) == 1000 - spent, "%d goods, money %s after spending %d" % [goods.size(), _gs.state["money"], spent])
+	_check(goods.size() == 6 and Shop.ids().size() == 12 and int(_gs.state["money"]) == 1000 - spent, "%d goods, money %s after spending %d" % [goods.size(), _gs.state["money"], spent])
 
 # The tools (#864): money once, into state["tools"] (not the stash), kept by save and load; kiosk prices as agreed.
 func _tool_part() -> void:
 	for q: Array in [["bandage", 15, 3], ["dressing", 40, 2], ["splint", 25, 1], ["sausage", 30, 3], ["bottle", 10, 4], ["vodka", 35, 2]]:
 		_check(Shop.price(q[0]) == q[1] and int(Shop.good(q[0])["perDay"]) == q[2], "%s: price or pieces changed" % q[0])
-	for q: Array in [["hacksaw", 120], ["jack", 350], ["angle_grinder", 1500]]:
+	for q: Array in [["hacksaw", 120], ["jack", 350], ["angle_grinder", 1500], ["screwdriver", 60], ["pliers", 90], ["insulated_gloves", 500]]:
 		_gs.reset_state()
 		var id: String = q[0]
 		_check(Shop.price(id) == q[1], "%s costs %d" % [id, Shop.price(id)])
@@ -151,7 +151,7 @@ func _screen_part() -> void:
 	_panel = phone.call("call_number", "shop")
 	_check(_panel != null and _panel.is_open and paused, "the phone's Kiosk call did not open the kiosk")
 	var v = _panel.view
-	_check(v.ids().size() == 18, "%d things to point at, expected 18" % v.ids().size())
+	_check(v.ids().size() == 24, "%d things to point at, expected 24" % v.ids().size())
 	for id: String in v.ids():
 		var p: Vector2 = v.on_picture(id)
 		_check(v.pick_at(p) == id and Rect2(Vector2.ZERO, v.vp.size).has_point(p), "pointing at %s (%s) picks '%s'" % [id, p, v.pick_at(p)])

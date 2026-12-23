@@ -37,10 +37,10 @@ ROADS@594 L21 · TREES@891 L19 · VEHICLES@969 L3
 - lorryOut2 · L995 · x 34.7…37.2 · z 120.5…129
 - lorryWorks · L972 · x 20…22.5 · z 112…120.5 · in parkCiez
 
-## boxes.json (69 lines)
-depot@1 L4 · BOXES@7 L1 · size@10 L3 · snapRadius@11 0.8 · openHoldSeconds@12 1.2 · pullSeconds@13 1.5 · pullOutM@14 0.1 · doorSeconds@15 0.4
-doorAngle@16 -165 · drawRangeM@17 60 · openVolume@18 0.4 · openNoise@19 D2 · pullNoise@20 D2 · wallDropM@21 0.8 · power@22 D25 · walk@49 D3 · pose@50 D5
-arc@51 0 · torch@52 D8 · caption@53 D2 · words@54 D12
+## boxes.json (102 lines)
+depot@1 L21 · BOXES@24 L6 · size@32 L3 · tools@33 D6 · snapRadius@41 0.8 · openHoldSeconds@42 1.2 · pullSeconds@43 1.5 · pullOutM@44 0.1
+doorSeconds@45 0.4 · doorAngle@46 -165 · drawRangeM@47 60 · openVolume@48 0.4 · openNoise@49 D2 · pullNoise@50 D2 · wallDropM@51 0.8 · power@52 D25
+walk@79 D3 · pose@80 D5 · arc@81 0 · torch@82 D8 · caption@83 D2 · words@84 D15
 
 ## buildings.json (983 lines)
 BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L68 · ROOMS@948 L7 · TANKS@957 L3 · _parts@974 L6

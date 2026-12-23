@@ -172,6 +172,9 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Hacksaw (kiosk; needed to cut, 22 s) | 120 rub |
 | Jack (kiosk; seen under a car from about half the distance) | 350 rub |
 | Angle grinder (kiosk; 8 s, much louder) | 1500 rub, unchanged |
+| Screwdriver (kiosk; fuse box work time halved: 2.7 s to 1.35 s, #848) | 60 rub |
+| Pliers (kiosk; a fuse box gives x1.5 things: 4 to 6, 2 to 3) | 90 rub |
+| Insulated gloves (kiosk; no shock from a live fuse box) | 500 rub, unchanged |
 
 A night on the car park carries 4 converters by bicycle = 640 rub, about a Lada depot raid, but with a 66-minute ride, a watchman and a dog.
 
