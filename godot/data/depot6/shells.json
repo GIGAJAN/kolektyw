@@ -95,7 +95,8 @@
    [16.4, 18, 0, 2.5, 67.35, 67.55], [16.4, 18, 0, 2.5, 69.45, 69.65],
    [16.4, 16.6, 0, 2.5, 67.55, 67.9], [16.4, 16.6, 0, 2.5, 69.1, 69.45], [16.4, 16.6, 2.2, 2.5, 67.9, 69.1],
    [16.3, 18, 2.5, 2.65, 67.25, 69.75]
-  ]}
+  ]},
+  "odlewnia": {"set": "foundry", "piece": "front", "depth": 0.2, "only": [["N", 140]], "at": [-46, 9, 140]}
  },
  "facade": {
     "_comment": "Facade pieces on every outer wall (#477, depot6_facade.gd): all visual only. Heights in m above the floor, 'out' = how far a piece stands off the wall face. Foundry (odlewnia) draws its own.",

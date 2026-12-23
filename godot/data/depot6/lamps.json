@@ -40,7 +40,7 @@
     {"id": "warsztaty", "part": 0, "side": "W", "at": 85, "y": 5.5},
     {"id": "kuznia", "part": 0, "side": "E", "at": 83, "y": 5.5},
     {"id": "odlewnia", "part": 0, "side": "W", "at": 125, "y": 5.5},
-    {"id": "odlewnia", "part": 0, "side": "N", "at": -44.3, "y": 5.5, "flicker": true},
+    {"id": "odlewnia", "part": 0, "side": "N", "at": -45.1, "y": 5.5, "flicker": true},
     {"id": "lokomotywownia", "part": 0, "side": "W", "at": -16, "y": 5.5},
     {"id": "lokomotywownia", "part": 0, "side": "E", "at": -16, "y": 5.5},
     {"id": "portiernia", "part": 0, "side": "S", "at": 22.87, "y": 2.7, "flicker": true},

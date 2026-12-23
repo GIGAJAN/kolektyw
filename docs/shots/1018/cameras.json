@@ -1,0 +1,18 @@
+{"cameras": [
+ {"name": "front", "from": [-38, 1.65, 165], "to": [-38, 8.5, 140], "mode": "scene+torch"},
+ {"name": "front_q", "from": [-54, 1.65, 157], "to": [-38.5, 8, 140], "mode": "scene+torch"},
+ {"name": "along_w", "from": [-46.8, 1.6, 141.3], "to": [-42.5, 2.3, 140.1], "mode": "torch"},
+ {"name": "along_e", "from": [-29.6, 1.6, 141.4], "to": [-34, 2.4, 140.1], "mode": "torch"},
+ {"name": "window", "from": [-42.6, 1.65, 141.7], "to": [-43.8, 2.3, 140], "mode": "torch"},
+ {"name": "gate", "from": [-39.2, 1.65, 143.2], "to": [-41.6, 2.8, 139.9], "mode": "torch"},
+ {"name": "nw", "from": [-49.5, 1.65, 143.8], "to": [-45.8, 2.8, 139.4], "mode": "scene+torch"},
+ {"name": "nw_up", "from": [-51.5, 1.65, 147], "to": [-44.8, 11.5, 139.5], "mode": "scene+torch"},
+ {"name": "ne", "from": [-26.5, 1.65, 145], "to": [-30.3, 3.6, 139.4], "mode": "scene+torch"},
+ {"name": "sky", "from": [-38, 1.65, 153], "to": [-38, 15.5, 140], "mode": "scene+torch"},
+ {"name": "sky_q", "from": [-52, 1.65, 154], "to": [-40, 15, 140], "mode": "scene"},
+ {"name": "in_front", "from": [-38, 1.65, 126], "to": [-38, 6, 140], "mode": "scene+torch"},
+ {"name": "in_gate", "from": [-37.2, 1.65, 136.5], "to": [-41, 3, 139.8], "mode": "torch"},
+ {"name": "in_nw", "from": [-42.6, 1.65, 135.5], "to": [-46, 5, 140], "mode": "torch"},
+ {"name": "in_ne", "from": [-33.2, 1.65, 135.5], "to": [-30, 5, 140], "mode": "torch"},
+ {"name": "far", "from": [-41, 1.65, 180], "to": [-38, 8, 140], "mode": "scene"}
+]}
