@@ -27,7 +27,9 @@
     "odlewnia": { "soot_share": 5.0, "soot_max": 70.0, "soot_strength": 1.6, "damp_share": 0.03, "damp_min": 0.2, "damp_max": 0.3, "damp_strength": 0.5, "streak_amount": 0.4, "old_soot": 4.5, "washed": 0.0, "deep_soot": 0.78 },
     "lokomotywownia": { "soot_share": 1.1, "soot_max": 8.8, "soot_strength": 1.3, "damp_share": 0.16, "damp_min": 0.5, "damp_max": 1.3, "damp_strength": 2.0, "streak_amount": 0.7, "old_soot": 3.0, "washed": 0.1 },
     "kotlownia": { "soot_share": 5.0, "soot_max": 30.0, "soot_strength": 1.6, "damp_share": 0.03, "damp_min": 0.2, "damp_max": 0.3, "damp_strength": 0.2, "streak_amount": 0.5, "old_soot": 4.0, "washed": 0.0, "deep_soot": 0.72, "coal_m": 0.7 },
-    "stolowka": { "soot_share": 0.15, "soot_max": 0.8, "soot_strength": 0.7, "damp_share": 0.06, "damp_min": 0.2, "damp_max": 0.3, "damp_strength": 0.6, "streak_amount": 0.4, "old_soot": 0.3, "washed": 0.3 }
+    "stolowka": { "soot_share": 0.15, "soot_max": 0.8, "soot_strength": 0.7, "damp_share": 0.06, "damp_min": 0.2, "damp_max": 0.3, "damp_strength": 0.6, "streak_amount": 0.4, "old_soot": 0.3, "washed": 0.3 },
+    "garaz": { "old_soot": 1.6, "washed": 0.3, "tidy_runs": 0.8, "coal_m": 0.45 },
+    "garMur": { "soot_share": 0.3, "damp_share": 0.35, "damp_min": 0.7, "damp_max": 1.2, "damp_strength": 1.3, "streak_amount": 1.2, "old_soot": 1.6, "washed": 0.2, "peel_share": 0.16 }
   },
   "_warehouse": "The goods shed (#714, shaders/warehouse_photo.gdshader). walls = its painted pictures inside warehouse.glb (texture id: openings as [left, right, bottom, top] shares of the picture); trim = the material of its brick course (pilasters, chimney), trimColour = its flat brick colour (teeth of the cornice, edges of the openings). The pictures stay only as cut-outs for the windows and gates. foot = cast concrete at the foot (m). letters = the faded lettering over the gate, one string per row of dots: at [left, bottom] share of the picture, dot = its size in picture pixels.",
   "warehouse": {

@@ -1,6 +1,7 @@
 # The inside of the buildings listed in data/wall_photo.json "insides" (#811, first the material store) wears photo surfaces: on the faces
 # that look into a room no old brick, plaster, lamperia or walkway steel is left, and the new look covers the walls the plan says are there.
 # The brick rooms round the halls ("brickRooms": paint shop, forge, staff room, annex) and the foundry, loco shed, boiler house and canteen the same, for their brick only;
+# the two plastered garages (garaz, garMur) are in the same list, with photo plaster;
 # the extra darkness of the two smoky ones ("deep_soot", "coal_m") must not reach any other wall.
 #   godot --headless --path godot -s res://test/depot6_room_skin_test.gd      prints "DEPOT6_ROOM_SKIN OK"
 extends SceneTree
@@ -8,8 +9,8 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 const OLD := ["js_silicate", "js_brick_red", "js_brick_dark", "js_plaster", "js_plaster_wall", "js_concrete_wall", "grating_deck", "grating_deck_light", "grating_deck_heavy"]
 const OLD_COLOURS := ["LAMPERIA_GREEN", "LAMPERIA_LINE"]  # flat palette colours of the old paint
-const BRICK_ROOMS := ["lakiernia", "kuznia", "socjal", "przybudowka", "odlewnia", "lokomotywownia", "kotlownia", "stolowka"]
-const SMOKY := {"deep_soot": ["odlewnia", "kotlownia"], "coal_m": ["kotlownia"]}  # uniform -> the only rooms that name it
+const BRICK_ROOMS := ["lakiernia", "kuznia", "socjal", "przybudowka", "odlewnia", "lokomotywownia", "kotlownia", "stolowka", "garaz", "garMur"]
+const SMOKY := {"deep_soot": ["odlewnia", "kotlownia"], "coal_m": ["kotlownia", "garaz"]}  # uniform -> the only rooms that name it
 const SHARE := 0.95  # of the wall and floor area the plan promises
 
 var _fails := 0
@@ -163,16 +164,25 @@ func _brick_room(map: Node, id: String) -> void:
 				if span.y - span.x > 0.2:
 					cut.append(AABB(Vector3(r.position.x, 0.0, span.x), Vector3(r.size.x, r.size.y, span.y - span.x)))
 		rooms = cut
+	var inner: Dictionary = GameData.load_data("depot6/garages")["brick"]
+	if inner["id"] == id:  # thin plastered walls make three garages of it, each with its own walls
+		var half := float(inner["innerWallT"]) * 0.5
+		for z: float in inner["innerWallsZ"]:
+			var last: AABB = rooms.pop_back()
+			rooms.append(AABB(last.position, Vector3(last.size.x, last.size.y, z - half - last.position.z)))
+			rooms.append(AABB(Vector3(last.position.x, 0.0, z + half), Vector3(last.size.x, last.size.y, last.end.z - z - half)))
+			want += 2.0 * (float(inner["innerWallX"][1]) - float(inner["innerWallX"][0])) * float(inner["height"]) - 4.0 * half * last.size.y
+	var olds := ["js_brick_red", "js_brick_dark", "js_silicate", "js_plaster_wall"] + (["js_plaster"] if inner["id"] == id else [])  # what the thin walls wore
 	var got := 0.0
 	var old := 0.0
 	var mine: Material = WallPhoto._materials.get(WallPhoto.PREFIX + "inside_" + id)
-	_check(mine != null, "%s: no photo brick was laid" % id)
+	_check(mine != null, "%s: no photo wall was laid" % id)
 	for m: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
 		if m.mesh == null or not rooms.any(func(r: AABB) -> bool: return r.intersects(m.global_transform * m.get_aabb())):
 			continue
 		for s in m.mesh.get_surface_count():
 			var mat := m.get_active_material(s)
-			var is_old := mat != null and mat.resource_path.get_file().get_basename() in ["js_brick_red", "js_brick_dark", "js_silicate", "js_plaster_wall"]
+			var is_old := mat != null and mat.resource_path.get_file().get_basename() in olds
 			if not is_old and (mine == null or mat != mine):
 				continue
 			var a := m.mesh.surface_get_arrays(s)

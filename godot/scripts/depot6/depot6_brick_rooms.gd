@@ -2,11 +2,14 @@
 # photo brick inside as on the outer walls. Which rooms and how worn: data/wall_photo.json "brickRooms". Their walls, heights and openings come from the
 # plan. Like Depot6RoomSkin this only gives triangles another material and a row in the table of walls: shapes and colliders stay. A wall
 # shared with a hall changes on this room's side only.
+# Despite the name also the two plastered garages (company garage garaz, brick garages garMur): a building whose walls are "plaster" in the plan
+# gets the photo plaster of its outside, coming off down to the brick.
 class_name Depot6BrickRooms
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const OLD: Array[String] = ["js:js_brick_red", "js:js_silicate"]
+const OLD_PLASTER: Array[String] = ["js:js_plaster_wall", "js:js_plaster"]  # outer walls; inner walls of the brick garages
 
 # Runs when the halls and their back rooms have taken their own sides of the walls (Depot6Strip.build).
 static func dress(zone_of: Callable, partitions: Array) -> void:
@@ -48,6 +51,19 @@ static func walls_of(id: String, cfg: Dictionary) -> Array:
 				var face := c + way * (t * 0.5 if w["between"] else t)
 				var back := face - way * t
 				out.append({"wall": w, "along_z": along_z, "face": face, "way": way, "lo": minf(face, back), "hi": maxf(face, back), "a0": a0, "a1": a1, "top": minf(r["h"], w["top"]), "part": part})
+	return out + _garage_walls(id)
+
+# The thin walls between the brick garages (Depot6Garages), one entry per side: each garage runs its stains on round its own corners.
+static func _garage_walls(id: String) -> Array:
+	var b: Dictionary = GameData.load_data("depot6/garages")["brick"]
+	var out := []
+	if b["id"] != id:
+		return out
+	var half := float(b["innerWallT"]) * 0.5
+	for z: float in b["innerWallsZ"]:
+		for way: float in [-1.0, 1.0]:
+			out.append({"wall": {"id": id, "between": true, "color": "plaster", "gaps": []}, "along_z": false, "face": z + way * half, "way": way,
+				"lo": z - half, "hi": z + half, "a0": float(b["innerWallX"][0]), "a1": float(b["innerWallX"][1]), "top": float(b["height"]), "part": 0})
 	return out
 
 # Partitions inside the building (canteen): seen from both sides, so one entry takes both faces and the edges of its door and hatch.
@@ -71,6 +87,7 @@ static func _partitions(id: String, cfg: Dictionary, partitions: Array) -> Array
 static func _room(zone: Depot6Zone, id: String, wear: Dictionary, walls: Array) -> void:
 	var f: Dictionary = GameData.load_data("depot6/shells")["facade"]
 	var lintel := Vector2(float(f["lintelH"]), float(f["lintelExtra"]))
+	var tidy := float((GameData.load_data("wall_photo")["tidy"] as Dictionary).get(id, 0.0))  # as clean as its outside
 	# bricks are counted from the inner SW corner both ways, so they run on round the corners like outside; parts side by
 	# side share the corner, an annex behind has its own
 	var corners := {}
@@ -82,12 +99,15 @@ static func _room(zone: Depot6Zone, id: String, wear: Dictionary, walls: Array) 
 	for w: Dictionary in walls:
 		var corner: Vector2 = corners.get(w["part"], Vector2(1e9, 1e9))
 		var counts_back: bool = w["along_z"] != (float(w["way"]) > 0.0)  # S and E walls
-		w["row"] = WallPhoto.add_row(WallPhoto.GREY if w["wall"]["color"] == "silicate" else WallPhoto.RED, w["along_z"], w["a0"], w["a1"], 0.0, w["top"],
-			corner.x + corner.y if counts_back else -1000.0, w["wall"]["gaps"], lintel)
+		var colour: String = w["wall"]["color"]
+		w["row"] = WallPhoto.add_row(WallPhoto.KINDS.get(colour, WallPhoto.RED), w["along_z"], w["a0"], w["a1"], 0.0, w["top"],
+			corner.x + corner.y if counts_back else -1000.0, w["wall"]["gaps"],
+			Vector2.ZERO if colour == "plaster" else lintel, 0.0, tidy if colour == "plaster" else 0.0)
+	var plaster: bool = walls[0]["wall"]["color"] == "plaster"
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv2 := PackedVector2Array()
-	for colour in OLD:
+	for colour in OLD_PLASTER if plaster else OLD:
 		var got := Depot6OldSkin._pull(zone, colour, func(c: Vector3, nn: Vector3) -> bool: return _row(walls, c, nn) >= 0)
 		var gv: PackedVector3Array = got[0]
 		for i in range(0, gv.size(), 3):
@@ -97,7 +117,7 @@ static func _room(zone: Depot6Zone, id: String, wear: Dictionary, walls: Array) 
 				n.append(got[1][i + k])
 				uv2.append(Vector2(row, 0.0))
 	if v.is_empty():
-		push_warning("depot6 brick rooms: no old brick found in %s" % id)
+		push_warning("depot6 brick rooms: no old wall found in %s" % id)
 		return
 	Depot6RoomSkin.put(zone, id, wear, v, n, uv2)
 
