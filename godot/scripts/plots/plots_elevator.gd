@@ -17,7 +17,6 @@ var _cfg: Dictionary
 var _lantern: OmniLight3D
 var _work: SpotLight3D
 var _glow := {}       # name in the look -> its shining material
-var _saved := 0       # the stage in the save when it was last looked at
 var _t := 0.0
 
 static func build(site: Node3D) -> void:
@@ -81,10 +80,6 @@ static func _v(a: Array) -> Vector3:
 static func _color(title: String) -> Color:
 	return (PaletteScript as GDScript).get_script_constant_map()[title]
 
-func _ready() -> void:
-	super()
-	_saved = _stage_in_save()
-
 func _station() -> Dictionary:
 	return {"at": _v(_cfg["station"]["at"]), "box": _v(_cfg["station"]["box"])}
 
@@ -93,7 +88,7 @@ func _finished_text() -> String:
 
 func _apply() -> void:
 	super()
-	var power := stage >= int(_cfg["lights"]["work"]["from"])
+	var power := built_stage() >= int(_cfg["lights"]["work"]["from"])
 	light = _work if power else _lantern
 	_work.visible = power and lit
 	_lantern.visible = not power and lit
@@ -101,17 +96,9 @@ func _apply() -> void:
 	for title: String in ["Stage3_LampLit", "Stage5_WindowLit"]:
 		(_glow[title] as StandardMaterial3D).emission_enabled = lit
 
-func _stage_in_save() -> int:
-	var gs := get_node_or_null("/root/GameState")
-	return clampi(int(gs.state["elevator"]["stage"]), 0, LAST_STAGE) if gs != null else stage
-
 func _process(delta: float) -> void:
+	super(delta)  # a friend's finished stage
 	_t += delta
 	var w: Dictionary = _cfg["lights"]["warning"]
 	var on := fmod(_t, float(w["blink"])) < float(w["blink"]) * float(w["lit"])
 	(_glow["Stage6_LampLit"] as StandardMaterial3D).emission_energy_multiplier = float(w["glow"]) if on else 0.0
-	# A friend in the room finished a stage: it stands here too, without going out and in. Your own shows when the board closes.
-	var now := _stage_in_save()
-	if now != _saved and not panel.get("is_open"):
-		_saved = now
-		set_stage(now)
