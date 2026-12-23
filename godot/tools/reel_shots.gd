@@ -497,7 +497,6 @@ func _shot_car() -> bool:
 	var it := _interactable(car)
 	if it == null:
 		return false
-	var at := car.to_global(Vector3.ZERO)
 	_face(it.global_position, 1.0)
 	head.rotation.x = deg_to_rad(-25)
 	caption("Parking: wycinanie katalizatora pod autem (trzymaj E)")
@@ -510,7 +509,7 @@ func _shot_car() -> bool:
 	await wait(12.0)
 	Input.action_release("interact")
 	await wait(1.0)
-	return at != Vector3.INF
+	return true
 
 func _shot_dog() -> bool:
 	_clock(1320.0)
@@ -558,6 +557,7 @@ func _shot_throw() -> bool:
 	_clock(720.0)
 	gs.state["bag"] = ["bottle", "stone"]
 	await load_place("plots", Vector3(-50, 0.05, 8), 0.0, 5.0)
+	place.get_node("DarkEdge").visible = false   # out here the forest wall fills the view
 	caption("Rzucanie (trzymaj G): butelka, potem kamień")
 	await wait(0.5)
 	cut_start()
@@ -573,6 +573,7 @@ func _shot_bandage() -> bool:
 	gs.state["bag"] = ["bandage"]
 	gs.state["health"] = {"legs": 30, "arms": 40}
 	await load_place("plots", Vector3(-50, 0.05, 8), 0.0, -5.0)
+	place.get_node("DarkEdge").visible = false   # out here the forest wall fills the view
 	caption("Ranny: utykasz; opatrunek pod H")
 	await wait(0.5)
 	cut_start()

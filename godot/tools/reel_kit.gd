@@ -32,6 +32,9 @@ func _init(t: SceneTree, p: String) -> void:
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_label.offset_bottom = -18
+	_label.offset_left = 20
+	_label.offset_right = -20
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # a long caption takes a second line
 	layer.add_child(_label)
 
 func caption(text: String) -> void:
