@@ -11,7 +11,9 @@ extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const FILE := "res://data/depot6/moon_patches.json"
-const HALLS := ["halaWag"]  # the sample; the other saw-roofed halls after a person's OK
+# Every hall the moon can get into. The forge has windows only on the east and south, the foundry's are painted panes on a whole wall, the
+# compressor house has none; the garage, the loco shed and the material store wait for PR #943 (their windows change).
+const HALLS := ["halaWag", "warsztaty", "halaLok", "zaplecze", "lakiernia"]
 const TEXEL := 0.025        # as the other surfaces of the halls: 40 pixels a metre
 const BLOCK := 8
 const RAYS := 16
@@ -23,6 +25,8 @@ const FRAME := 1.3          # this far along the ray from an opening everything 
 const MIN_AREA := 0.15      # smaller lit spots are not listed (m2)
 const SHAFTS := 5
 const SHAFT_GAP := 9.0      # shafts stand at least this far apart along the hall (m)
+const SHAFT_DROP := 4.0     # a shaft that ends on a beam before it has fallen this far (m) is not worth it: it has barely come in
+const OVER_WALKWAYS := ["halaWag"]  # accepted with a shaft across walkway 2; elsewhere none passes where a head can be
 const SHAFT_LEN := 6.0      # piece of a skylight line that gets a shaft (m)
 
 func _initialize() -> void:
@@ -160,9 +164,10 @@ static func bake(map: Node, id: String) -> Dictionary:
 		patches.append_array(spots(s[0], s[1], map, id, floor_y))
 	patches.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["lit"] > b["lit"])
 	var m := Depot6Moon.numbers()
+	var beams := shafts(shapes, floor_y, float(cfg["wallT"]) + 0.05, not OVER_WALKWAYS.has(id))
 	return {"moon": [m["yaw"], m["height"]], "rect": _v2(hall.position) + _v2(hall.end), "floor": floor_y,
 		"texel": TEXEL, "stepY": STEP_Y, "corner": _v2(all.position * TEXEL), "size": [w, h],
-		"rays": _pack(rays), "block": BLOCK, "blocks": _pack(blocks), "patches": patches, "shafts": shafts(shapes, floor_y, float(cfg["wallT"]) + 0.05)}
+		"rays": _pack(rays), "block": BLOCK, "blocks": _pack(blocks), "patches": patches, "shafts": beams}
 
 # One ray, seen from its end: (light 1..LEVELS, height of its end), or zero when it does not get into the hall.
 static func ray(world: Array, o: Dictionary, q: Vector2, floor_y: float, inner: Rect2) -> Vector2:
@@ -229,7 +234,7 @@ static func _on(c: Vector2i, y: float, map: Node, id: String, floor_y: float) ->
 	return ""
 
 # The pieces of the openings that get a shaft: the most lit air, spread over the hall. o, u, v = the piece, down = the height its light reaches.
-static func shafts(shapes: Array, floor_y: float, wall: float) -> Array:
+static func shafts(shapes: Array, floor_y: float, wall: float, clear: bool) -> Array:
 	var all := []
 	for s: Array in shapes:
 		var o: Dictionary = s[0]
@@ -252,6 +257,9 @@ static func shafts(shapes: Array, floor_y: float, wall: float) -> Array:
 			sums[i] += v.x / LEVELS * TEXEL * TEXEL * ((o["o"] as Vector3).y - v.y)  # lit air (m3, near enough)
 			low[i] = minf(low[i], v.y)
 		for i in pieces:
+			var piece: Vector3 = first + u * (float(i) / pieces)
+			if clear and (first.y + float(o["v"].y) * 0.5 - low[i] < SHAFT_DROP or _at_a_head(piece + o["v"] * 0.5, u / pieces)):
+				continue
 			all.append([sums[i], {"opening": o["id"], "o": _v3(first + u * (float(i) / pieces)), "u": _v3(u / pieces), "v": _v3(o["v"]), "down": snappedf(maxf(low[i], floor_y), 0.01)}])
 	all.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 	var out := []
@@ -260,6 +268,22 @@ static func shafts(shapes: Array, floor_y: float, wall: float) -> Array:
 		if out.size() < SHAFTS and x[0] > 0.0 and out.all(func(e: Dictionary) -> bool: return absf(float(e["o"][0]) + float(e["u"][0]) * 0.5 - mid.x) > SHAFT_GAP):
 			out.append(x[1])
 	return out
+
+# Does a shaft pass where the head of somebody on a walkway would be? There it fills the whole picture.
+static func _at_a_head(from: Vector3, along: Vector3) -> bool:
+	var t := Depot6Moon.travel()
+	for e: Dictionary in GameData.load_data("depot6/levels")["ELEVATED"]:
+		var down := from.y - float(e["h"]) - 1.6
+		if down <= 0.0:
+			continue
+		var over := 0
+		for k in 5:
+			var p := from + along * (k / 4.0) + t * (down / -t.y)
+			if Depot6Levels.rect(e["rect"]).grow(0.3).has_point(Vector2(p.x, p.z)):
+				over += 1
+		if over > 1:  # one end grazing it does no harm
+			return true
+	return false
 
 static func _pack(b: PackedByteArray) -> String:
 	return Marshalls.raw_to_base64(b.compress(FileAccess.COMPRESSION_DEFLATE))
