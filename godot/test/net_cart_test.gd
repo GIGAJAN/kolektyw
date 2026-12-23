@@ -78,7 +78,7 @@ func _home() -> void:
 	await _ticks(20)
 	var home := place.get_node("CartWreck")
 	_check(home.has_node("Wreck") and home.has_node("Wreck/Note/Words") and Cart.of(place) == null, "no wreck with its price, or a working cart, in a new game")
-	var words := (home.get_node("Wreck/Note/Words") as Label3D).text
+	var words := " ".join(PackedStringArray(_cfg["note"]["lines"]))  # painted on the planks; station_looks_test.gd compares the picture with them
 	_check(words.contains("%d rub" % _cfg["price"]["money"]) and words.contains("%d kg" % _cfg["price"]["steel"]), "the note says '%s'" % words)
 	# The player on the path looks at the wreck and presses E: too poor, then enough.
 	var player := place.get_node("Player") as CharacterBody3D
