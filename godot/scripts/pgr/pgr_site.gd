@@ -38,6 +38,7 @@ func _ready() -> void:
 	_bounds()
 	_commit()
 	_lamps()
+	_night()
 	_wood()
 	_retro()
 	_raid()
@@ -226,6 +227,22 @@ func _lamps() -> void:
 		cfg["at"] = [l["at"][0], -float(l["at"][1])]
 		i += 1
 		LampPost.build(self, cfg).name = "Lamp%d" % i
+
+# The depot's moon with a place of its own, and a little more light from everywhere: enough to tell a stall from the wall behind it (#856).
+func _night() -> void:
+	var n: Dictionary = _cfg["night"]
+	Depot6Moon.apply(self)
+	var yaw := deg_to_rad(float(n["yaw"]))
+	var up := deg_to_rad(float(n["height"]))
+	var to := Vector3(-sin(yaw) * cos(up), sin(up), -cos(yaw) * cos(up))
+	var moon := $Moon as DirectionalLight3D
+	moon.basis = Basis.looking_at(-to)
+	moon.light_energy *= float(n["moon"])
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if int(n["shadowSplits"]) == 1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_max_distance = float(n["shadowDistance"])
+	var env := ($WorldEnvironment as WorldEnvironment).environment
+	env.ambient_light_energy = float(n["ambient"])
+	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("moon_dir", to)
 
 # The sample's wood, run round the whole site; a second short line closes the end of the road.
 func _wood() -> void:

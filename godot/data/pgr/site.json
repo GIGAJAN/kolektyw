@@ -21,9 +21,10 @@
   "lamps": { "_comment": "as data/pgr/sample.json lamp (that one, at the cowshed gate, comes with the sample); these three use its numbers with the places below; the last one shines into the workshop's east window", "list": [
     { "at": [23.6, 9.0], "arm": 180, "ry": -4, "lean": 1.2 },
     { "at": [35.0, 29.2], "arm": -90, "ry": 3, "lean": -1.0 },
-    { "at": [22.4, 56.0], "arm": 180, "ry": 8, "lean": 1.8 }
+    { "at": [22.4, 56.0], "arm": 180, "ry": 8, "lean": 1.8, "light": { "energy": 12.0, "range": 17.0, "angle": 62.0, "attenuation": 1.0, "angleAttenuation": 0.5, "tilt": 16.0, "shadow": true, "fadeBegin": 45.0, "fadeLength": 10.0, "fadeShadow": 40.0 } }
   ] },
   "edge": { "_comment": "scripts/outdoor/dark_edge.gd; line and gaps in plan metres (turned into world x, z by pgr_site.gd); the gap lets the road into the wood", "line": [[-7, -4], [-7, 87], [117, 87], [117, -4], [-7, -4]], "gaps": [[11, 29, -30, 0]], "end": [[30, -24], [10, -24]] },
+  "night": { "_comment": "#856: the depot's moon (data/depot6/lamps.json: disc, colour, shadows, strength), standing here in the south so it falls in through the broken south windows, the workshop's door gap and the open side of cowshed B. yaw as the player's (180 = south), height in degrees, moon = times the depot's moonlight, ambient = the faint light from everywhere (depot 6: 0.15); shadowSplits 1 and a shorter shadowDistance keep the draw calls down", "yaw": 158, "height": 30, "moon": 1.0, "shadowSplits": 1, "shadowDistance": 40.0, "ambient": 0.45 },
   "buildings": [
     { "id": "cowshed_a", "name": "Obora A", "foot": [35, 80, 46, 58], "h": 4.4, "real": true },
     { "id": "cowshed_b", "name": "Obora B (wschód zawalony)", "foot": [35, 80, 66, 78], "h": 4.4, "real": true },

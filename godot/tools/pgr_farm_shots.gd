@@ -1,6 +1,6 @@
 # Pictures of the farm's real buildings (#856) with their cost (needs a real window):
-#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/pgr_farm_shots.gd -- out=<absolute folder> [only=a_passage,shop_pit] [bright]
-# bright = more ambient light and no fog, to judge shapes and surfaces (file name ends in _brightened).
+#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/pgr_farm_shots.gd -- out=<absolute folder> [only=a_passage,shop_pit] [bright] [dark]
+# dark = the torch off (file name ends in _dark). bright = more ambient light and no fog, to judge shapes and surfaces (file name ends in _brightened).
 extends SceneTree
 
 # name -> eye (x, height, n on the farm's plan), yaw (0 = north, 90 = west), pitch, torch on
@@ -27,6 +27,15 @@ const VIEWS := {
 	"shop_pit_above": [Vector3(12.1, 1.9, 58.4), 196.0, -34.0, true],
 	"shop_pit_inside": [Vector3(13.0, 0.42, 51.0), 2.0, 8.0, true],
 }
+# The depot 6 halls taken the very same way: how dark an inside may be (#856). `place=depot6` on the command line.
+const DEPOT := {
+	"depot_wagon_hall_west": [Vector3(-37.0, 1.7, -42.0), 90.0, 0.0, true],
+	"depot_wagon_hall_north": [Vector3(-37.0, 1.7, -42.0), 0.0, 0.0, true],
+	"depot_wagon_hall_south": [Vector3(-60.0, 1.7, -42.0), 180.0, 0.0, true],
+	"depot_wagon_hall_back": [Vector3(-60.0, 1.7, -42.0), -90.0, 0.0, true],
+	"depot_loco_hall_west": [Vector3(-37.0, 1.7, -62.0), 90.0, 0.0, true],
+	"depot_foundry": [Vector3(-38.0, 1.7, -111.0), 0.0, 0.0, true],
+}
 const BRIGHT := 5.0
 
 func _initialize() -> void:
@@ -36,15 +45,22 @@ func _run() -> void:
 	var out := ""
 	var only: PackedStringArray = []
 	var bright := false
+	var dark := false
+	var scene := "pgr"
+	var views := VIEWS
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
 		elif a.begins_with("only="):
 			only = a.substr(5).split(",")
 		bright = bright or a == "bright"
+		dark = dark or a == "dark"
+		if a == "place=depot6":
+			scene = "depot6"
+			views = DEPOT
 	root.get_node("Places").set("autostart", false)
 	root.get_node("Menu").queue_free()
-	var place := (load("res://scenes/places/pgr.tscn") as PackedScene).instantiate() as Node3D
+	var place := (load("res://scenes/places/%s.tscn" % scene) as PackedScene).instantiate() as Node3D
 	root.add_child(place)
 	var player := place.get_node("Player") as Node3D
 	player.set_process_input(false)
@@ -61,18 +77,18 @@ func _run() -> void:
 	paused = true  # the player's hands would drag the torch behind when the camera jumps
 	var head := player.get_node("Head") as Node3D
 	var torch := player.get_node("Head/Camera3D/Flashlight") as Node3D
-	for v: String in VIEWS:
+	for v: String in views:
 		if not only.is_empty() and not only.has(v):
 			continue
-		var s := VIEWS[v] as Array
+		var s := views[v] as Array
 		var eye: Vector3 = s[0]
 		player.position = Vector3(eye.x, eye.y - 1.7, -eye.z)
 		player.rotation.y = deg_to_rad(s[1])
 		head.position.y = 1.7
 		head.rotation = Vector3(deg_to_rad(s[2]), 0, 0)
-		torch.visible = s[3]
+		torch.visible = s[3] and not dark
 		for i in 12:
 			await process_frame
-		root.get_texture().get_image().save_png("%s/%s%s.png" % [out, v, "_brightened" if bright else ""])
+		root.get_texture().get_image().save_png("%s/%s%s.png" % [out, v, "_brightened" if bright else "_dark" if dark else ""])
 		print("SHOT %s draw_calls=%d primitives=%d" % [v, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	quit(0)
