@@ -42,8 +42,6 @@ var _walk_amt := 0.0
 var _walk_phase := 0.0
 var _time := 0.0
 var _rng := RandomNumberGenerator.new()
-## true: build only the torch (fp_arms.gd uses it on the pack's arms); the hands are not built.
-var torch_only := false
 var _skin: StandardMaterial3D
 var _sleeve: StandardMaterial3D
 
@@ -51,13 +49,6 @@ func _ready() -> void:
 	_rng.seed = 385
 	_skin = _material(_skin_texture(256))
 	_sleeve = _material(_sleeve_texture(128))
-	if torch_only:
-		_build_torch(self)
-		_lens_marker = Node3D.new()
-		_lens_marker.position = Vector3(0.0, 0.0, -0.1157)
-		add_child(_lens_marker)
-		set_process(false)
-		return
 	_torch_hand = Node3D.new()
 	_torch_hand.name = "TorchHand"
 	add_child(_torch_hand)
@@ -305,8 +296,9 @@ func _f(a: Array) -> Array[float]:
 
 # The torch alone, in "grip space": axis along z, lens toward -z (the lens face at z = -0.116), middle near the origin.
 func _build_torch(root: Node3D) -> void:
-	root.add_child(TorchMesh.body())
-	root.add_child(TorchMesh.glass())
+	var torch := TorchMesh.new()
+	torch.scale = Vector3(1.0, 1.0, 0.116 / -TorchMesh.LENS_Z)   # this fist is modelled for a shorter one
+	root.add_child(torch)
 
 # The torch hand, in "grip space": the torch axis runs along z (lens toward -z), its middle near the origin; the fist is on the
 # right (x > 0) with the knuckles up and the fingers wrapped over the top, down the left side and under the torch.
