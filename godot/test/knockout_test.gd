@@ -74,7 +74,7 @@ func _set_up(legs: float, arms: float) -> void:
 func _go_home() -> bool:
 	for i in 900:
 		await physics_frame
-		if _places.current == "cellar" and not _places.fading and _places.last_note != "":
+		if _places.current == "plots" and not _places.fading and _places.last_note != "":
 			return true
 	return false
 
@@ -126,7 +126,7 @@ func _run() -> void:
 		return _fail("wrong pieces lost")
 	if int(_gs.state["day"]) != day + 1 or absf(float(_gs.state["minutes"]) - 420.0) > 3.0:
 		return _fail("clock")
-	if not _places.last_note.begins_with("Obudziłeś się w piwnicy o 07:0") or not _places.last_note.contains("Kabel telefoniczny") or _gs.state["place"] != "cellar":
+	if not _places.last_note.begins_with("Obudziłeś się pod wiatą o 07:0") or not _places.last_note.contains("Kabel telefoniczny") or _gs.state["place"] != "plots":
 		return _fail("note or place")
 
 	# 3. A place without a raid: home too, the bag as it was.

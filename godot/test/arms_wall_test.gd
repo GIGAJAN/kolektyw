@@ -14,10 +14,26 @@ func _initialize() -> void:
 	var places := root.get_node_or_null("Places")
 	if places != null:
 		places.autostart = false
-		places.current = "yard"
-	_yard = (load("res://scenes/places/courtyard.tscn") as PackedScene).instantiate()
+		places.current = "test"
+	_yard = _bare_place()
 	root.add_child(_yard)
 	current_scene = _yard
+
+# A bare floor and the player: what is tested here is not about any one place.
+func _bare_place() -> Node3D:
+	var place := Node3D.new()
+	var floor_body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60, 1, 60)
+	shape.shape = box
+	floor_body.add_child(shape)
+	floor_body.position.y = -0.5
+	place.add_child(floor_body)
+	var player := (load("res://scenes/player.tscn") as PackedScene).instantiate()
+	player.name = "Player"
+	place.add_child(player)
+	return place
 
 func _place(p: Vector3, yaw: float) -> void:
 	_player.global_position = p

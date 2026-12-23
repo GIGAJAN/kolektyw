@@ -24,7 +24,7 @@ func _run() -> void:
 		_check(RetroPass.small_height(h, RetroPass.for_place(base, "depot6")) == 320, "depot 6 picture at window %d is not 320 lines" % h)
 	_check(RetroPass.small_height(240.0, RetroPass.for_place(base, "depot6")) == 240, "a window smaller than the picture must keep its own pixels")
 	# the real scenes find their own numbers
-	for id: String in ["cellar", "courtyard", "depot6"]:
+	for id: String in ["cellar", "depot6"]:
 		var scene := (load("res://scenes/places/%s.tscn" % id) as PackedScene).instantiate()
 		var passes := scene.find_children("*", "CanvasLayer", true, false).filter(func(n: Node) -> bool: return n.get_script() == RetroPass)
 		_check(passes.size() == 1, "%s has %d retro passes" % [id, passes.size()])

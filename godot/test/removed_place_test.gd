@@ -1,4 +1,4 @@
-# Headless test of #822: a save made in a place that has left the game (the old test building) loads in the cellar and
+# Headless test of #822: a save made in a place that has left the game (the old test building) loads at home and
 # what lay there is forgotten; what lies in places that are still there stays. Does not register the test fixture.
 #   godot --headless --path godot -s res://test/removed_place_test.gd
 # Prints "REMOVED PLACE OK" (exit 0) or "REMOVED PLACE FAIL: <reason>" (exit 1).
@@ -22,13 +22,13 @@ func _run() -> void:
 	gs.reset_state()
 	if not gs.load_game():
 		return _fail("load_game failed")
-	if gs.state["place"] != "cellar":
-		return _fail("place %s, expected cellar" % gs.state["place"])
+	if gs.state["place"] != "plots":
+		return _fail("place %s, expected plots" % gs.state["place"])
 	var got := [(gs.state["picked"] as Dictionary).keys(), (gs.state["dropped"] as Dictionary).keys(), (gs.state["confiscated"] as Dictionary).keys()]
 	if got != [["depot"], ["cellar"], ["depot6"]]:
 		return _fail("keys left: %s" % str(got))
 	DirAccess.remove_absolute("user://save.json")
-	print("REMOVED PLACE OK (%s -> cellar, its picked / dropped / confiscated gone, the others kept)" % GONE)
+	print("REMOVED PLACE OK (%s -> plots, its picked / dropped / confiscated gone, the others kept)" % GONE)
 	quit(0)
 
 func _fail(reason: String) -> void:

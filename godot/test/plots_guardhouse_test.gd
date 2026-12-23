@@ -61,7 +61,9 @@ func _run() -> void:
 	_walls()
 	_cameras()
 	await _map_and_walls()
-	# On foot, from where you arrive: to the telephone
+	# On foot, from the gate: to the telephone
+	_stand(Vector3(2.0, 0.05, 20.2), _v(_cfg["phone"]["at"]))
+	_place.get_node("Player").set_physics_process(true)
 	await _walk([_at(-0.59, 2.6), _at(-0.59, 0.6), _at(0.0, -0.3)], _v(_cfg["phone"]["at"]))
 	await _press(KEY_E)
 	var phone := _place.get_node("Phone")
@@ -369,7 +371,7 @@ func _wait_scene(title: String) -> bool:
 	var places := root.get_node("Places")
 	return await _until(func() -> bool: return current_scene != null and current_scene.scene_file_path.get_file().get_basename() == title and not places.get("fading"), 3000)
 
-# E at the map, the cellar picked there, Enter: you are in the cellar; its map leads back; then a raid from the hut's map, and home.
+# E at the map (no cellar on it any more, #836), back from it, then a raid from the hut's map, and home.
 func _trip() -> void:
 	_gs.state["minutes"] = 13.0 * 60.0
 	await _walk([Shelter.place(_json("plots/shelter")) * Vector3(-0.9, 0, 2.6), Vector3(2.4, 0, 16.5), _at(-0.59, 2.6), _at(-0.45, 0.2)], _v(_cfg["map"]["at"]))
@@ -381,24 +383,9 @@ func _trip() -> void:
 	for p: Dictionary in board.get("_places"):
 		states[p["id"]] = board.call("state_of", p)
 	print("PLOTS_GUARDHOUSE: on the map ", states)
-	_check(states["plots"] == "here" and states["cellar"] == "open" and states["depot"] == "open", "the map does not know where it hangs: %s" % states)
-	board.call("_select", "cellar")
-	await process_frame
-	var before: float = _gs.state["minutes"]
-	var minutes := TravelScript.minutes_for(board.call("_place", "cellar"))
-	await _press(KEY_ENTER)
-	_place = null
-	if not await _wait_scene("cellar"):
-		_check(false, "Enter at the map does not start the trip")
-		return
-	_check(absf(float(_gs.state["minutes"]) - before - minutes) < 2.0,  # the clock runs meanwhile
-			 "the trip took %.1f min, not %d" % [float(_gs.state["minutes"]) - before, minutes])
-	# back over the cellar's map
-	board = current_scene.get_node("MapBoard")
-	board.set("_selected", "plots")
-	board.call("_on_go")
-	_check(await _wait_scene("plots") and current_scene.has_node("Guardhouse"), "the cellar's map does not lead back to the plots")
-	_place = current_scene as Node3D
+	_check(states["plots"] == "here" and not states.has("cellar") and states["depot"] == "open", "the map does not know where it hangs: %s" % states)
+	await _press(KEY_ESCAPE)
+	_check(await _until(func() -> bool: return not board.get("_view").is_open()), "Esc does not leave the map")
 	_gs.state["minutes"] = 23.0 * 60.0
 	board = _place.get_node("MapBoard")
 	board.set("_selected", "kolkhoz")

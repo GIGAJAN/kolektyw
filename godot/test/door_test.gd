@@ -1,5 +1,5 @@
-# Headless test of the doors between places: stand in front of the courtyard's basement door, press E, the cellar
-# must load with the player at its spawn; then the same back through the cellar's door.
+# Headless test of the doors between places: at the cellar's street door (shut in the game, here pointed at the allotments)
+# press E, the allotments must load with the player at their spawn; then back through a door put there for the test.
 #   godot --headless --path godot -s res://test/door_test.gd
 # Prints "DOOR OK" (exit 0) or "DOOR FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -16,11 +16,11 @@ func _initialize() -> void:
 	var places := root.get_node_or_null("Places")
 	if places != null:
 		places.autostart = false
-		places.current = "yard"
-	var packed := load("res://scenes/places/courtyard.tscn") as PackedScene
-	var yard := packed.instantiate()
-	root.add_child(yard)
-	current_scene = yard  # change_scene_to_file frees the current scene, like in the real game
+		places.current = "cellar"
+	var cellar := (load("res://scenes/places/cellar.tscn") as PackedScene).instantiate()
+	cellar.get_node("PlaceDoor01").set("target_place", "plots")  # before _ready: in the game it leads nowhere (#836)
+	root.add_child(cellar)
+	current_scene = cellar  # change_scene_to_file frees the current scene, like in the real game
 
 func _process(_delta: float) -> bool:
 	if Time.get_ticks_msec() - _started_ms > TIMEOUT_MS:
@@ -29,60 +29,57 @@ func _process(_delta: float) -> bool:
 		_wait -= 1
 		return false
 	match _step:
-		0:  # courtyard: far from the door the prompt stays hidden and E does nothing
-			var yard := root.get_node("Courtyard")
-			var door := yard.get_node("PlaceDoor01")
-			var player := yard.get_node("Player") as Node3D
+		0:  # cellar: far from the door the prompt stays hidden and E does nothing
+			var cellar := root.get_node("Cellar")
+			var door := cellar.get_node("PlaceDoor01")
+			var player := cellar.get_node("Player") as Node3D
 			if door.call("can_use"):
-				return _fail("courtyard door usable from the spawn (should be too far)")
-			# Two metres in front of the door (it is at z=11.9, the yard is south->north), looking at it.
-			player.global_position = Vector3(-6.0, 0.0, 9.9)
-			player.rotation.y = PI  # looking towards +z
+				return _fail("cellar door usable from the spawn without looking at it")
+			# The top of the stairs, landing floor y=1.4, looking at the door at x=8.6.
+			player.global_position = Vector3(7.6, 1.4, 5.2)
+			player.rotation.y = -PI / 2.0  # looking towards +x
 			(player.get_node("Head") as Node3D).rotation.x = 0.0
 			_wait = 3
 			_step = 1
 		1:
-			var yard := root.get_node("Courtyard")
-			if not yard.get_node("PlaceDoor01").call("can_use"):
-				return _fail("courtyard door not usable when standing in front of it")
+			if not root.get_node("Cellar/PlaceDoor01").call("can_use"):
+				return _fail("cellar door not usable when standing in front of it")
 			_press_e()
 			_wait = 300  # with the hands the door waits 0.6 s for the push before it fades
 			_step = 2
 		2:
 			if root.get_node("Places").fading:
 				return false  # still fading / swapping
-			if root.get_node_or_null("Courtyard") != null:
-				return _fail("the courtyard is still there after the switch")
-			var cellar := root.get_node_or_null("Cellar")
-			if cellar == null:
-				return _fail("press E at the courtyard door did not load the cellar (children: %s)" % [root.get_children()])
-			var player := cellar.get_node("Player") as Node3D
-			var spawn := cellar.get_node("Spawn") as Node3D
+			if root.get_node_or_null("Cellar") != null:
+				return _fail("the cellar is still there after the switch")
+			var plots := root.get_node_or_null("Plots")
+			if plots == null:
+				return _fail("press E at the cellar door did not load the plots (children: %s)" % [root.get_children()])
+			var player := plots.get_node("Player") as Node3D
+			var spawn := plots.get_node("Spawn") as Node3D
 			if player.global_position.distance_to(spawn.global_position) > 0.5:
-				return _fail("cellar: player not at the spawn (%s vs %s)" % [player.global_position, spawn.global_position])
-			var door := cellar.get_node("PlaceDoor01")
-			if not door.call("can_use") and player.global_position.distance_to(door.global_position) > 3.5:
-				return _fail("cellar spawn is not in front of the exit door (%.2f m away)" % player.global_position.distance_to(door.global_position))
-			# Walk up to the cellar door (top of the stairs, x=8.6, landing floor y=1.4) and press E. E was still held through the switch and must not have
-			# used the door at the spawn (the player starts with the key counted as already down); let go, then press anew.
+				return _fail("plots: player not at the spawn (%s vs %s)" % [player.global_position, spawn.global_position])
+			# E was still held through the switch and must not have used anything here; let go, then press anew.
 			_release_e()
-			player.global_position = Vector3(7.6, 1.4, 5.2)
-			player.rotation.y = -PI / 2.0  # looking towards +x
-			(player.get_node("Head") as Node3D).rotation.x = 0.0
+			var door: Node3D = (load("res://scripts/place_door.gd") as GDScript).new()
+			door.name = "TestDoor"
+			door.set("target_place", "cellar")
+			door.position = spawn.global_position - spawn.global_basis.z * 1.0 + Vector3.UP * 1.05
+			plots.add_child(door)
 			_wait = 3
 			_step = 3
 		3:
-			if not root.get_node("Cellar/PlaceDoor01").call("can_use"):
-				return _fail("cellar door not usable when standing in front of it")
+			if not root.get_node("Plots/TestDoor").call("can_use"):
+				return _fail("the door on the plots is not usable when looked at")
 			_press_e()
-			_wait = 300  # with the hands the door waits 0.6 s for the push before it fades
+			_wait = 300
 			_step = 4
 		4:
 			if root.get_node("Places").fading:
 				return false
-			if root.get_node_or_null("Cellar") != null or root.get_node_or_null("Courtyard") == null:
-				return _fail("press E at the cellar door did not switch to the courtyard")
-			print("DOOR OK (courtyard -> cellar -> courtyard)")
+			if root.get_node_or_null("Plots") != null or root.get_node_or_null("Cellar") == null:
+				return _fail("press E at the door on the plots did not switch to the cellar")
+			print("DOOR OK (cellar -> plots -> cellar)")
 			quit(0)
 	return false
 
