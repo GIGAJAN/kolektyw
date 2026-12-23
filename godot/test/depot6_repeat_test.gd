@@ -143,14 +143,14 @@ func _build(s: Dictionary, parent: Node3D) -> void:
 				merge.box(x0, x1, -0.3, 0.0, z0, z1, key)
 	merge.build(parent, 0.0, 0.0, false)
 
-# Each wagon is its own mesh in its own frame, seeded by where it stands: the same code path as the wagons of the depot.
+# Each wagon is its own mesh in its own frame, seeded by where it stands: the same material as the wagons of the depot (Depot6RollingLook).
 func _build_wagons(s: Dictionary, parent: Node3D) -> void:
 	var paint: String = {"boards": "WOOD_DARK", "red": "OXIDE_RED"}[s["fam"]]
 	var zone := Depot6Zone.new("wagons", {}, 0.0)
 	var one: float = float(s["w"]) / int(s["px"])
 	for i in int(s["px"]):
 		var own := Depot6RollingLook.open(zone)
-		own.merge.remap = Depot6Rolling.ROLL_REMAP
+		own.merge.remap = {"COAL": "roll:COAL", "OXIDE_RED": "roll:OXIDE_RED", "WOOD_DARK": "roll:WOOD_DARK", "STEEL_DARK": "roll:STEEL_DARK"}
 		var sill := float(Depot6RollingLook.cfg()["kinds"][s["k"]]["body_floor"])
 		own.merge.box(one * i, one * (i + 1), 0.5, sill, -0.2, 0.0, "COAL" if String(s["k"]).begins_with("covered") else "STEEL_DARK")  # the frame under the body, paint as on the real ones
 		own.merge.box(one * i, one * (i + 1), sill, 0.5 + float(s["h"]), -0.2, 0.0, paint)

@@ -1,5 +1,5 @@
 // Depot 6 rolling stock from photos (#699; before: code-painted wear #562). One shader for the glb models (box wagons, shunter) and the
-// built ones (coaches, open wagons, the VL10): every vehicle is its own mesh, so everything is laid out in ITS frame: +z along the
+// built ones (the VL10): every vehicle is its own mesh, so everything is laid out in ITS frame: +z along the
 // vehicle, y up from the rail head, x across. Pictures (tools/bake_photo_rolling.py, 4 m each, 64 px/m) show the same paint in four
 // states: base, pale, dirty, peeling; plus rust, dark rust, grime, oil. The shader picks one of them per hard pixel, so every pixel
 // stays a palette colour and there are no soft gradients. Where:
@@ -9,7 +9,7 @@
 //   running gear    brake dust, rust and oil
 //   sliding door    (#705, geometry in depot6_box_door.gd; UV2.y says which part) a ribbed steel leaf: rust runs down the valleys from the
 //                   rail, grime at the guide shoes, bare steel round the lever; rollers, rails and lever are rusty steel
-//   real shapes     (the covered wagon, drawn by depot6_wagon_pen.gd) UV2.y says what a face is: 3 frame profile, 4 roof sheet, 5 running gear,
+//   real shapes     (covered wagon, coach, open wagon, drawn by depot6_wagon_pen.gd) UV2.y says what a face is: 3 frame profile, 4 roof sheet, 5 running gear,
 //                   6 the dark behind a hole, 7 bare planks, 8 a round face, 9 a window of the coach, 10 scrap in the open wagon; COLOR carries extra dirt, rivet flanges and worn edges
 // The vehicle's place in the map seeds everything, so two wagons of one type never look the same. Numbers: data/rolling_photo.json.
 shader_type spatial;

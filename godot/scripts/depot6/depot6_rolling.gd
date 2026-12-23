@@ -4,12 +4,6 @@
 class_name Depot6Rolling
 extends RefCounted
 
-# Palette names of rolling stock paint -> "roll:" names, which Depot6RollingLook turns into photo paint (#699). Glass keeps its own.
-const ROLL_REMAP := {
-	"STEEL_DARK": "roll:STEEL_DARK", "OXIDE_RED": "roll:OXIDE_RED", "RUST": "roll:RUST", "LOCO_GREEN": "roll:LOCO_GREEN",
-	"WOOD_DARK": "roll:WOOD_DARK", "SAFETY_YELLOW_FADED": "roll:SAFETY_YELLOW_FADED", "WARNING_BLACK": "roll:WARNING_BLACK",
-}
-
 # Where a wagon of `kind` stands when its centre is s metres along the track: {c: centre, d: unit direction, yaw}.
 static func place(pts: PackedVector2Array, s: float, bogie_at: float) -> Dictionary:
 	var p1: Vector2 = Depot6Tracks.at(pts, s - bogie_at)[0]
