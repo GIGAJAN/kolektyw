@@ -18,5 +18,7 @@
   "sky_view": {"pitch": 38.0, "tiltS": 7.0, "stars": 1.0, "cloud": 0.18},
   "lamp_glare": {"_comment": "the capsule's own red lamp at the edge of the picture: place in front of the camera, size", "at": [0.62, 0.34, -0.9], "size": 0.11, "blink": 2.6, "lit": 0.62},
   "credits": {"_comment": "Pages are the blocks of data/credits.json (the title board's), its closing line left out; hold = seconds a full page stays. names = placeholder under the heading namesUnder, for the team to fill in. last = a PROPOSED closing line.", "hold": 2.2, "namesUnder": "Zespół", "names": ["Trzech kolegów (PLACEHOLDER: imiona i role do wpisania)"], "last": "Kapsuła poleciała. Złom sam się nie pozbiera."},
+  "aftermath": {"_comment": "#868. 'figures' stand beyond the fence (site axes, metres) on the first morning after the launch, between these hours, whatever the Heat. The second note's days are in data/plots/gate_note.json, the radio's in data/news.json AFTERMATH.", "from": 5.0, "to": 12.0, "figures": [[8.2, -23.7], [10.3, -24.4], [12.1, -23.6]]},
+  "wake_apart": 0.9,
   "sounds": {"clunk": 0.9, "winch": 0.5, "hum": 0.6, "pitch": [0.7, 1.5]}
 }

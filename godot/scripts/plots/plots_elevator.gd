@@ -6,6 +6,8 @@ extends "res://scripts/elevator_site.gd"
 
 const Lever := preload("res://scripts/elevator_lever.gd")
 const Ending := preload("res://scripts/elevator_ending.gd")
+const Aftermath := preload("res://scripts/elevator_aftermath.gd")
+const Flown := preload("res://scripts/plots/plots_elevator_flown.gd")
 
 const LOOK := preload("res://places/plots/elevator_look.scn")
 const SHADOWS := preload("res://scripts/plots/plots_layers.gd").ELEVATOR  # own render layer: only it throws its lamp's shadow (#1001)
@@ -24,6 +26,7 @@ var _glow := {}       # name in the look -> its shining material
 var _t := 0.0
 var _lever: Node3D  # there once the last stage stands (#867)
 var _gone := false  # the capsule has left
+var _flown: Flown   # how the plot looks then (#868), from the end of the film on
 
 static func build(site: Node3D) -> void:
 	var s: Node3D = new()
@@ -71,6 +74,12 @@ func _parts_of_it() -> void:
 	_lamp(_work, "WorkLamp", l["work"])
 	_work.basis = Basis.looking_at(_v(l["work"]["aim"]) - _v(l["work"]["at"]))
 
+func _ready() -> void:
+	super()
+	var net := get_node_or_null("/root/Net")
+	if net != null:
+		net.state_sync.launch_started.connect(on_launch_started)
+
 func _lamp(node: Light3D, title: String, c: Dictionary) -> void:
 	node.name = title
 	node.position = _v(c["at"])
@@ -99,12 +108,13 @@ func _apply() -> void:
 	super()
 	var power := built_stage() >= int(_cfg["lights"]["work"]["from"])
 	light = _work if power else _lantern
-	_work.visible = power and lit
-	_lantern.visible = not power and lit
 	_finale()
+	var dead := _flown != null  # the work lamp is off for good once it has flown (#868)
+	_work.visible = power and lit and not dead
+	_lantern.visible = not power and lit
 	(_glow["LanternLit"] as StandardMaterial3D).emission_enabled = not power and lit
 	for title: String in ["Stage3_LampLit", "Stage5_WindowLit"]:
-		(_glow[title] as StandardMaterial3D).emission_enabled = lit
+		(_glow[title] as StandardMaterial3D).emission_enabled = lit and not (dead and title == "Stage3_LampLit")
 
 # The last stage brings the lever (#867); once the capsule has left, the mast stands without it.
 func _finale() -> void:
@@ -124,6 +134,17 @@ func _finale() -> void:
 	if _gone or get_parent().has_node("Ending"):  # during the film a copy of it flies
 		for title: String in ["Stage6_Launch", "Stage6_LampLit"]:
 			(get_node("Look/" + title) as Node3D).visible = false
+	if _is_flown() and _flown == null:
+		_flown = Flown.new()
+		add_child(_flown)
+		_flown.setup(get_node("Look/Stage4_Tether") as MeshInstance3D)
+	elif not _is_flown() and _flown != null:
+		_flown.undo()
+		_flown.free()
+		_flown = null
+
+func _is_flown() -> bool:
+	return _launched() and built_stage() >= LAST_STAGE and not get_parent().has_node("Ending")
 
 func _launched() -> bool:
 	var gs := get_node_or_null("/root/GameState")
@@ -133,7 +154,33 @@ func _launch() -> void:
 	if get_parent().has_node("Ending") or panel.get("is_open"):
 		return
 	_lever.pull_down()
-	Ending.start(self)
+	var net := get_node_or_null("/root/Net")
+	if net != null and net.online:
+		net.state_sync.ask_launch()  # the host says when, for everybody at once
+	else:
+		Ending.start(self)
+
+# A room's launch (#868), heard by everybody who stands here. Whatever you have open is put away. If the host is among
+# those watching, his night passes now, under the film.
+func on_launch_started() -> void:
+	if get_parent().has_node("Ending") or _lever == null and built_stage() < LAST_STAGE:
+		return
+	if panel.get("is_open"):
+		panel.call("close")
+	for n: Node in get_parent().find_children("*", "", true, false):
+		var open: Variant = n.get("is_open")  # some have a method of this name instead
+		if open is bool and open and n.has_method("close"):
+			n.call("close")
+	var menu := get_node_or_null("/root/Menu")
+	if menu != null and menu.get("_mode") == "pause":
+		menu.call("_close")
+	if _lever != null:
+		_lever.pull_down()
+	var net := get_node_or_null("/root/Net")
+	if net != null and net.is_host:
+		Aftermath.to_dawn(get_node("/root/GameState"), get_node_or_null("/root/WorldClock"))
+	Ending.start(self, true)
+	_apply()
 
 # After the finale (elevator_ending.gd): show how it stands now.
 func refresh() -> void:
@@ -141,7 +188,7 @@ func refresh() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)  # a friend's finished stage
-	if _launched() != _gone and not get_parent().has_node("Ending"):
+	if not get_parent().has_node("Ending") and (_launched() != _gone or _is_flown() != (_flown != null)):
 		_apply()  # a friend pulled it, or another save was loaded
 	_t += delta
 	var w: Dictionary = _cfg["lights"]["warning"]

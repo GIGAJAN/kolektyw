@@ -1,8 +1,13 @@
 # The finale (#867) on the real allotments: no lever before the last stage; E on it starts the film, its phases run in the data's
 # order and time, you cannot walk or open the pause during it, held Esc skips it; you wake under the lean-to at the next dawn, the
 # capsule is gone for good (also after save and load), the courtyard has no lever.
+# After it (#868): the radio's new items come on their days, once each, also over save and load, none before; the board's second
+# note for the data's days whatever the Heat; some of them look from beyond the fence until noon on the first day; the plot
+# keeps its loose end, crooked cradle and soot, and the work lamp stays dark.
 #   godot --headless --path godot -s res://test/plots_ending_test.gd --fixed-fps 60      prints "PLOTS_ENDING OK"
 extends SceneTree
+
+const Aftermath := preload("res://scripts/elevator_aftermath.gd")
 
 var _bad := 0
 var _gs: Node
@@ -67,6 +72,7 @@ func _run() -> void:
 	await _film(false, 1000.0)  # 16:40
 	await _film(true, 200.0)    # 03:20: the dawn of the same day
 	await _again()
+	await _aftermath()
 	DirAccess.remove_absolute("user://save.json")
 	print("PLOTS_ENDING %s" % ("OK" if _bad == 0 else "FAIL"))
 	quit(0 if _bad == 0 else 1)
@@ -220,3 +226,117 @@ func _again() -> void:
 	file.store_string(JSON.stringify(_gs.state))
 	file.close()
 	_check(_gs.load_game() and _gs.state["elevator"].get("launched") == false, "an old save gets no flag")
+
+func _radio() -> Array:
+	var r := _place.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n.has_method("heard") and n.has_method("open"))
+	_check(r.size() == 1, "%d radios on the plots" % r.size())
+	r[0].call("open", true)
+	var said := String(r[0].get("shown_text"))
+	r[0].call("close", true)
+	return [said]
+
+# Which of the new items the bulletin carries (by its headline), -1 none.
+func _which(said: String) -> int:
+	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/news.json"))["AFTERMATH"]
+	var found := []
+	for i in list.size():
+		if said.contains(String(list[i]["headline"])):
+			found.append(i)
+	_check(found.size() <= 1, "%d new items at once" % found.size())
+	return found[0] if not found.is_empty() else -1
+
+func _aftermath() -> void:
+	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/news.json"))["AFTERMATH"]
+	var note_days := int(JSON.parse_string(FileAccess.get_file_as_string("res://data/plots/gate_note.json"))["after"]["days"])
+	_check(list.size() >= 3 and list.size() <= 4, "%d new items" % list.size())
+	# before: none of it, whatever the day
+	_gs.reset_state()
+	_gs.state["elevator"]["stage"] = 6
+	await _go("plots")
+	for day: int in [1, 2, 5, 40]:
+		_gs.state["day"] = day
+		_check(Aftermath.radio_item(_gs).is_empty() and not Aftermath.note_up(_gs) and not Aftermath.watchers(_gs), "something of it on day %d before the launch" % day)
+	_gs.state["day"] = 1
+	_check(_which(_radio()[0]) == -1, "news of a launch that has not been")
+	var signs := _place.get_node("HeatSigns")
+	_check(not signs.note_after.visible and not _site.has_node("Flown"), "dressed before the launch")
+	var whole: Mesh = (_site.get_node("Look/Stage4_Tether") as MeshInstance3D).mesh
+	# the launch, at 16:40 of day 10
+	_gs.state["day"] = 10
+	_gs.state["minutes"] = 1000.0
+	Aftermath.mark(_gs)
+	Aftermath.to_dawn(_gs, root.get_node("WorldClock"))
+	Aftermath.to_dawn(_gs, root.get_node("WorldClock"))
+	var first := int(_gs.state["day"])
+	_check(first == 11 and absf(float(_gs.state["minutes"]) - 360.0) < 5.0, "dawn is day %d, %.0f min" % [first, _gs.state["minutes"]])
+	root.get_node("WorldClock").set_process(false)
+	_site.call("refresh")
+	await _frames(3)
+	var flown := _site.get_node_or_null("Flown")
+	_check(flown != null and flown.get("rope") != null and flown.get("cradle") != null and flown.get("scorch") != null, "no loose end, cradle or soot")
+	var tether := _site.get_node("Look/Stage4_Tether") as MeshInstance3D
+	_check(tether.mesh.get_faces().size() < whole.get_faces().size(), "the taut tether still goes up")
+	_check(tether.mesh.get_aabb().end.y < whole.get_aabb().end.y - 15.0, "the tether ends at %.1f" % tether.mesh.get_aabb().end.y)
+	var tip := (flown.get("rope") as MeshInstance3D).mesh.get_aabb().position
+	await _frames(100)
+	_check((flown.get("rope") as MeshInstance3D).mesh.get_aabb().position.distance_to(tip) > 0.1, "the loose end does not swing")
+	_check(not (_site.get_node("WorkLamp") as Light3D).visible, "the work lamp burns")
+	# some of them at dawn, never inside the fence, gone by noon
+	var half: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/plots/site.json"))["fence"]["half"]
+	var shown := func() -> int: return signs.watchers.filter(func(n: Node3D) -> bool: return n.visible).size()
+	(_place.get_node("Player") as Node3D).global_position = Vector3(2, 0.05, 0)
+	_check(shown.call() >= 2 and shown.call() <= 3, "%d look at dawn" % shown.call())
+	for one: Node3D in signs.watchers:
+		_check(maxf(absf(one.position.x) - half[0], absf(one.position.z) - half[1]) > 0.5, "%s is inside the fence" % one.position)
+	_gs.state["minutes"] = 11.9 * 60.0
+	await _frames(2)
+	_check(shown.call() >= 2, "gone before noon")
+	_gs.state["minutes"] = 12.05 * 60.0
+	await _frames(2)
+	_check(shown.call() == 0, "still there at noon")
+	_gs.state["day"] = first + 1
+	_gs.state["minutes"] = 360.0
+	await _frames(2)
+	_check(shown.call() == 0, "back the next dawn")
+	# the second note: its days, whatever the Heat
+	for d in note_days + 2:
+		for heat: float in [0.0, 80.0]:
+			_gs.state["day"] = first + d
+			_gs.state["heat"] = heat
+			await _frames(2)
+			_check(signs.note_after.visible == (d < note_days), "second note on day +%d at Heat %d: %s" % [d, heat, signs.note_after.visible])
+	_gs.state["heat"] = 0.0
+	# the radio: one a day at most, in order, each once, also over save and load
+	var got := []
+	for d in 40:
+		_gs.state["day"] = first + d
+		var said := _which(_radio()[0])
+		_check(_which(_radio()[0]) == said, "day +%d: another item on the second listening" % d)
+		if said >= 0:
+			got.append([said, d])
+			_check(_gs.save_game(), "no save")
+			_gs.reset_state()
+			_check(_gs.load_game() and Aftermath.launched(_gs), "launched is lost on loading")
+			_check(_which(_radio()[0]) == said, "today's item is gone after loading")
+	var want := []
+	for i in list.size():
+		want.append([i, int(list[i]["after"])])
+	_check(str(got) == str(want), "items on days %s, expected %s" % [got, want])
+	print("PLOTS_ENDING: radio items [n, days after] %s, second note %d days" % [got, note_days])
+	# somebody who listens late gets them one per day, still in order
+	_gs.state["elevator"]["heard"] = 0
+	_gs.state["elevator"]["heardDay"] = 0
+	for i in list.size():
+		_gs.state["day"] = first + 60 + i
+		_check(_which(_radio()[0]) == i, "late listener, day %d" % i)
+	_gs.state["day"] = first + 80
+	_check(_which(_radio()[0]) == -1, "an item comes back")
+	var radio_text: String = _radio()[0]
+	_check(not radio_text.contains("rusza w górę"), "the lift leaves again on the radio")
+	# a save from #867, already flown: the news start from the day it is loaded
+	for key: String in ["launchDay", "heard", "heardDay"]:
+		_gs.state["elevator"].erase(key)
+	var file := FileAccess.open("user://save.json", FileAccess.WRITE)
+	file.store_string(JSON.stringify(_gs.state))
+	file.close()
+	_check(_gs.load_game() and int(_gs.state["elevator"]["launchDay"]) == int(_gs.state["day"]), "a flown save without a day")
