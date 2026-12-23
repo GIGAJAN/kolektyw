@@ -27,6 +27,7 @@ var _bulb: Color
 var _gs: Node
 var _hour := -1.0
 var _wait := 0.0
+var _forced := -1.0  # an hour held whatever the clock says (the finale is at night, #867)
 
 static func build(site: Node3D, cfg: Dictionary) -> void:
 	var d: Node = new()
@@ -65,8 +66,20 @@ func _process(delta: float) -> void:
 		_wait = float(_cfg["every"])
 		_look_at_the_clock()
 
+# Holds the light of this hour until release().
+func force(hour: float) -> void:
+	_forced = hour
+	_look_at_the_clock()
+
+func release() -> void:
+	_forced = -1.0
+	_hour = -1.0  # everything is set again, also what was changed meanwhile
+	_look_at_the_clock()
+
 func _look_at_the_clock() -> void:
 	var hour := 23.0 if _gs == null else float(_gs.state["minutes"]) / 60.0
+	if _forced >= 0.0:
+		hour = _forced
 	if hour != _hour:
 		_hour = hour
 		_apply(at_hour(hour))
