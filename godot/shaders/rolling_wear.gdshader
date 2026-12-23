@@ -9,6 +9,8 @@
 //   running gear    brake dust, rust and oil
 //   sliding door    (#705, geometry in depot6_box_door.gd; UV2.y says which part) a ribbed steel leaf: rust runs down the valleys from the
 //                   rail, grime at the guide shoes, bare steel round the lever; rollers, rails and lever are rusty steel
+//   real shapes     (the covered wagon, drawn by depot6_wagon_pen.gd) UV2.y says what a face is: 3 frame profile, 4 roof sheet, 5 running gear,
+//                   6 the dark behind a hole, 7 bare planks, 8 a round face; COLOR carries extra dirt, rivet flanges and worn edges
 // The vehicle's place in the map seeds everything, so two wagons of one type never look the same. Numbers: data/rolling_photo.json.
 shader_type spatial;
 
@@ -37,6 +39,8 @@ uniform float body_eave2 = 4.2;    // a second, higher roof edge (the cab of the
 uniform float board_m = 0.0;       // height of a board, 0 = steel sheets
 uniform float post_m = 1.5;        // steel straps on boards / joints between sheets every so many metres
 uniform float stake_w = 0.0;       // steel sheets between stakes this wide (m), 0 = the sheets just meet
+uniform float post_from = 0.0;     // > 0: the vehicle has REAL posts (depot6_box_wagon.gd): the first so far from the middle, then every post_m; none is painted
+uniform float end_post = 0.0;      // the two real posts of an end wall at x = +-this
 uniform float door_half = 0.0;     // no straps across the door in the middle
 uniform float door_post = 0.0;     // width of the steel posts beside the door, 0 = none
 // the sliding door (depot6_box_door.gd sets the places, all in the vehicle's frame, m)
@@ -66,6 +70,7 @@ varying vec3 at;
 varying vec3 n;
 varying flat vec2 fam;
 varying flat float seed;
+varying vec3 tone;                 // extra dirt, across a riveted flange (0 = none), worn to steel; 0 on meshes without COLOR
 
 float hash(vec2 p) {
 	vec3 q = fract(vec3(p.xyx) * 0.1031);
@@ -96,14 +101,17 @@ void vertex() {
 	at = VERTEX;
 	n = NORMAL;
 	fam = UV2;
+	tone = vec3(1.0) - COLOR.rgb;
 	vec2 o = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xz;
 	seed = hash(floor(o * 2.0));
 }
 
 void fragment() {
-	bool flat_face = abs(n.y) > 0.7;
+	int part = int(fam.y + 0.5);   // 1 = the leaf of the sliding door, 2 = its hardware, more: see the top
+	bool framed = post_from > 0.0;
+	bool flat_face = part == 4 || abs(n.y) > 0.7;
 	bool side = !flat_face && abs(n.x) > 0.6;
-	vec2 p = flat_face ? vec2(at.z, at.x) : vec2(side ? at.z + (n.x > 0.0 ? 40.0 : 0.0) : at.x + (n.z > 0.0 ? 80.0 : 120.0), at.y);
+	vec2 p = flat_face ? vec2(at.z, part == 4 ? UV.x : at.x) : vec2(side ? at.z + (n.x > 0.0 ? 40.0 : 0.0) : at.x + (n.z > 0.0 ? 80.0 : 120.0), at.y);
 	float along = side ? at.z : at.x;
 	vec2 dx = dFdx(p) * TEXELS;
 	vec2 dy = dFdy(p) * TEXELS;
@@ -128,7 +136,6 @@ void fragment() {
 	float dirt;
 	float peel = s3 + (s1 - 0.5) * 0.25;
 	float pale = s2 * 0.8 + 0.2 * s1;
-	int part = int(fam.y + 0.5);   // 1 = the leaf of the sliding door, 2 = its hardware
 	bool bare = false;             // worn to the steel
 	vec3 tilt = vec3(0.0);         // added to the normal (vehicle frame)
 	float z = side ? w.x - (n.x > 0.0 ? 40.0 : 0.0) : at.z;
@@ -181,7 +188,29 @@ void fragment() {
 		bare = hand + (s1 - 0.5) * 0.9 + g < 0.36;
 		peel += 0.35 * clamp(1.4 - hand, 0.0, 1.0);
 		shift = vec2(own, hash(vec2(own, 5.0)));
-	} else if (at.y < body_floor - 0.02 && !(flat_face && n.y > 0.0 && at.y > body_floor - 0.1)) {
+	} else if (part == 3) {
+		// ---- pressed steel of the frame: rust climbs from the sill and sits in the corners, rivets on the flanges, chips on the edges
+		float up = w.y - body_floor;
+		float below = body_eave - w.y;
+		rust = (1.0 - up / (sill_m * 0.8)) * 0.6 + (s1 - 0.5) * 1.0 + (run - 0.5) * 0.4;
+		float reach = 0.3 + 1.6 * textureLod(masks, vec2(w.x / 2.9 + seed, 0.83), 0.0).r;
+		float drop = smoothstep(0.5, 0.7, run) * (1.0 - smoothstep(0.4, 1.0, below / reach)) * run_amount;
+		rust = max(rust, drop * (0.4 + 0.6 * s2));
+		dirt = max(0.16 + (s2 - 0.5) * 0.9, 0.9 * (1.0 - below / eave_soot) + (s1 - 0.5) * 0.5);
+		peel += 0.10 + 0.2 * clamp(rust, 0.0, 1.0);
+		pale += 0.06;
+		if (tone.g > 0.6 && tone.g < 0.99) {
+			rust += 0.16;                                                    // water stands along the flange
+			if (cell < 3.0 && tone.g > 0.72 && tone.g < 0.9 && fract(w.y * 4.0) < 0.10) groove = true;   // rivet
+		}
+		shift = vec2(hash(vec2(floor(p.x / 0.6), 3.0)), hash(vec2(floor(p.x / 0.6), 9.0)));
+	} else if (part == 7) {
+		// ---- bare planks: grey, rained on, muddy where feet go
+		rust = 0.0;
+		dirt = 0.38 + (s2 - 0.5) * 0.8;
+		peel = 0.55 + (s1 - 0.5) * 0.9;
+		shift = vec2(hash(vec2(floor(at.x / 0.19 + 0.5), floor(at.z / 4.1))), 0.3);
+	} else if (part == 5 || part == 8 || at.y < body_floor - 0.02 && !(flat_face && n.y > 0.0 && at.y > body_floor - 0.1)) {
 		// ---- running gear and frame: brake dust from the rail up, rust, oil
 		rust = s1 * 0.75 + (run - 0.5) * 0.3 + 0.02;
 		dirt = 0.62 + (s2 - 0.5) * 0.9 - 0.25 * at.y;
@@ -189,13 +218,34 @@ void fragment() {
 		peel = 0.0;
 		pale *= 0.6;
 		shift = vec2(hash(floor(w / 0.9)), hash(floor(w / 0.9) + 7.0));
+		if (part == 8) {
+			// a round face, UV = m from its middle: buffer plates rubbed bright inside a ring of old grease, bolts round an axle cover
+			vec2 c = (floor(UV * TEXELS / cell) + 0.5) * cell / TEXELS;
+			float far = length(c);
+			if (family == 3.0) {
+				bare = far + (s1 - 0.5) * 0.10 < 0.10;
+				if (!bare && far + g * 0.05 < 0.155) dirt = 2.0;
+			} else {
+				float a = atan(c.y, c.x) / 6.2832 * 6.0;
+				groove = cell < 3.0 && (abs(far - 0.115) < 0.010 && abs(fract(a) - 0.5) < 0.16 || far < 0.016);
+			}
+		} else {
+			bare = tone.b * 1.1 > s1 + 0.25 * s2;
+		}
 	} else if (flat_face) {
 		// ---- roof: soot along the middle, rust from the sheet joints and the edges
-		float j = abs(fract(w.x / 1.15 + 0.5) - 0.5) * 1.15;
+		float sheet = framed ? 1.61 : 1.15;                                  // the real roof has its seams every 1.61 m
+		float j = abs(fract(w.x / sheet + 0.5) - 0.5) * sheet;
 		rust = exp(-j / 0.10) * 0.55 + (s1 - 0.35) * 0.95;
 		dirt = 0.42 + (s2 - 0.5) * 1.2 + 0.25 * (1.0 - abs(w.y) / 1.5);
-		groove = j < 0.5 * cell / TEXELS && cell < 5.0;
-		shift = vec2(hash(vec2(floor(w.x / 1.15), 3.0)), hash(vec2(floor(w.x / 1.15), 8.0)));
+		groove = !framed && j < 0.5 * cell / TEXELS && cell < 5.0;
+		if (framed) {
+			float coat = hash(vec2(floor(w.x / sheet), seed * 60.0));            // every sheet has lain there for another number of years
+			rust += (coat - 0.45) * 0.45 + smoothstep(0.55, 0.75, textureLod(masks, vec2(w.x / 2.7 + seed, w.y / 9.0), 0.0).g) * 0.4 * smoothstep(0.2, 1.3, abs(w.y));  // rain runs down the arch
+			dirt -= 0.12;
+			pale += 0.15;
+		}
+		shift = vec2(hash(vec2(floor(w.x / sheet), 3.0)), hash(vec2(floor(w.x / sheet), 8.0)));
 	} else {
 		// ---- sides and ends
 		float eave = at.y > body_eave ? body_eave2 : body_eave;
@@ -204,8 +254,15 @@ void fragment() {
 		float high = max(eave - body_floor, 0.5);
 		float post = abs(fract(along / post_m + 0.5) - 0.5) * post_m;    // m to the nearest strap or joint
 		float bay = floor(along / post_m);
+		float edge = 9.0;                                                // m to the flange of the nearest real post
+		if (framed) {
+			float a = side ? abs(along) - post_from : abs(abs(along) - end_post);
+			post = side ? abs(fract(a / post_m + 0.5) - 0.5) * post_m : a;
+			bay = side ? (a < 0.0 ? 9.0 : floor(a / post_m) + (along > 0.0 ? 20.0 : 0.0)) : (abs(along) < end_post ? 40.0 : 41.0 + sign(along));
+			edge = max(post - 0.10, 0.0);
+		}
 		rust = (1.0 - up / sill_m) * 0.62 + (s1 - 0.5) * 0.85 + (run - 0.5) * 0.45;
-		float seam = exp(-post / 0.07) * seam_rust;
+		float seam = exp(-(framed ? edge : post) / 0.07) * seam_rust;
 		float big = clamp((textureLod(masks, vec2(w.x / 21.0 + seed * 4.3, seed * 7.7), 2.0).r - 0.5) * 1.6, -0.6, 0.6);  // along the whole side
 		if (board_m > 0.0) {
 			float row = floor(w.y / board_m);
@@ -213,8 +270,8 @@ void fragment() {
 			groove = in_row < cell / TEXELS && cell < 3.0;
 			float beside = abs(along) - door_half;                           // the posts the door slides past
 			bool post_here = door_post > 0.0 && side && beside > 0.0 && beside < door_post;
-			strap = post < 0.045 && beside > 0.0 || post_here;
-			if (abs(along) < door_half) seam = 0.0;
+			strap = !framed && (post < 0.045 && beside > 0.0 || post_here);
+			if (abs(along) < door_half && !framed) seam = 0.0;
 			vec2 piece = vec2(row, floor((along + hash(vec2(row, seed)) * 6.0) / (post_m * 2.0)));  // one length of board
 			shift = vec2(hash(piece + seed), hash(piece + 17.0));
 			float luck = hash(piece + 29.0 + seed * 50.0);
@@ -234,7 +291,8 @@ void fragment() {
 			float half_w = stake_w * 0.5;
 			float beside = abs(a) - door_half;
 			if (side && beside < stake_w) to = beside < 0.0 ? 9.0 : (beside - half_w) * sign(a);  // the opening, and the posts beside it
-			vec2 sheet = vec2(floor(a / post_m), n.x + 3.0 * n.z);
+			if (framed) to = 9.0;
+			vec2 sheet = vec2(framed ? bay : floor(a / post_m), n.x + 3.0 * n.z);
 			float coat = hash(sheet + seed * 40.0);
 			shift = vec2(hash(sheet + seed), hash(sheet + 17.0));
 			if (coat < 0.22) pale += 0.30;                                       // sun-bleached
@@ -242,7 +300,7 @@ void fragment() {
 			strap = abs(to) < half_w;
 			float weld = body_floor + high * (0.38 + 0.3 * hash(sheet + 5.0));   // some sheets are two pieces, welded across
 			bool welded = hash(sheet + 9.0 + seed * 11.0) < 0.55 && !strap;
-			seam = exp(-max(abs(to) - half_w, 0.0) / 0.05) * seam_rust * 0.8;
+			seam = exp(-(framed ? edge : max(abs(to) - half_w, 0.0)) / 0.05) * seam_rust * 0.8;
 			if (strap) {
 				seam *= 0.2;
 				stake = to < -half_w + 0.0157 * cell && cell < 5.0 ? 1 : 2;
@@ -274,10 +332,11 @@ void fragment() {
 		dirt = max(dirt, (1.0 - up / 0.35) * 0.8 + (s2 - 0.5) * 0.8);
 		pale += 0.12 * up / high + big * stretch;
 		dirt = max(dirt, 0.10 + (s1 - 0.5) * 0.5 - big * stretch * 1.8);
+		if (framed) dirt = max(dirt, edge < 0.035 ? 0.72 + (s1 - 0.5) * 0.6 : 0.0);   // muck in the corner beside a post
 		peel += 0.25 * clamp(rust, 0.0, 1.0);
 	}
 	rust = rust * old + g * 0.6;
-	dirt += g * 0.6;
+	dirt += g * 0.6 + tone.r;
 	peel = peel * (0.6 + 0.4 * old) + g * 0.6;
 	pale += (hash(vec2(seed, 11.0)) - 0.5) * 0.35 + g * 0.6;
 
@@ -295,11 +354,12 @@ void fragment() {
 	if (bare) layer = 3.0 * 4.0 + float(part == 2 || s2 > 0.7 ? PALE : BASE);
 	vec2 uv = w / PIC_M + floor(shift * 64.0) / 64.0;
 	vec4 mark = vec4(0.0);
-	if (has_marks && part != 2 && !bare && layer != RUST && layer != RUST_DARK && !(strap && s1 > 0.6)) {
-		mark = part == 1 && n.x > 0.0 ? textureLod(marks2, UV, max(lod - 1.0, 0.0)) : textureLod(marks, UV, max(lod - 1.0, 0.0));
+	if (has_marks && part != 2 && part < 4 && !bare && layer != RUST && layer != RUST_DARK && !(strap && s1 > 0.6)) {
+		mark = (framed ? at.x > 0.0 : part == 1 && n.x > 0.0) ? textureLod(marks2, UV, max(lod - 1.0, 0.0)) : textureLod(marks, UV, max(lod - 1.0, 0.0));
 		if (fract(layer / 4.0) > 0.7 && layer < 24.0 && g > 0.0) mark.a = 0.0;  // spray comes off with the paint
 	}
 	if (marks_clean) mark = textureLod(marks, UV, max(lod - 2.0, 0.0));
+	if (part == 6) layer = 4.0 * 4.0 + float(s1 > 0.6 ? BASE : DIRTY);
 	if (groove) layer = layer == RUST ? RUST_DARK : OIL;
 	ALBEDO = mark.a > 0.5 ? mark.rgb : textureLod(pics, vec3(uv, layer), lod).rgb;
 	if (tilt != vec3(0.0)) NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(tilt, 0.0)).xyz);

@@ -1,0 +1,121 @@
+# One rail vehicle of depot 6 alone on a piece of track, in seconds instead of the minutes the whole depot takes (needs a window: quiet.py):
+#   python3 godot/tools/quiet.py --resolution 960x540 -s res://tools/rolling_studio.gd -- shots=<folder>/<prefix> [v=covered] [model=0] [only=side,end] [grey] [raw]
+# v = a kind of data/depot6/rolling.json, model = its variant. grey = one plain grey paint: only the shape is left to judge.
+# raw = without the PS1 picture (retro pass). Views ending in _torch are lit by the hand torch alone. Prints triangles and surfaces.
+extends SceneTree
+
+const GameData := preload("res://scripts/game_data.gd")
+const RetroPass := preload("res://scripts/retro_pass.gd")
+# name -> [eye, what it looks at] in the vehicle's frame: z along, x across, y above the rail head
+const VIEWS := {
+	"side": [Vector3(-9.5, 1.9, 0.0), Vector3(0.0, 2.1, 0.0)],
+	"far": [Vector3(-26.0, 1.6, -9.0), Vector3(0.0, 2.2, 0.0)],
+	"quarter": [Vector3(-6.2, 1.9, -11.0), Vector3(0.0, 2.1, -2.6)],
+	"quarter_back": [Vector3(6.2, 1.9, 11.0), Vector3(0.0, 2.1, 2.6)],
+	"end": [Vector3(-1.6, 1.6, -11.5), Vector3(0.0, 2.2, -6.4)],
+	"end_ladder": [Vector3(1.6, 1.6, 11.5), Vector3(0.0, 2.2, 6.4)],
+	"bogie": [Vector3(-3.6, 0.7, -5.6), Vector3(-1.0, 0.65, -4.4)],
+	"under": [Vector3(-3.4, 0.35, 0.6), Vector3(0.0, 0.8, 0.0)],
+	"under_low": [Vector3(-1.9, 0.15, 1.9), Vector3(0.0, 0.75, -0.6)],
+	"roof": [Vector3(-6.0, 7.2, -9.5), Vector3(0.0, 4.2, -1.5)],
+	"coupling": [Vector3(-1.5, 1.5, -8.4), Vector3(-0.1, 1.0, -6.6)],
+	"hatch": [Vector3(-3.0, 2.6, 3.0), Vector3(-1.5, 3.4, 4.2)],
+	"wall_torch": [Vector3(-2.7, 1.45, 3.4), Vector3(-1.5, 1.9, 2.6)],
+	"bogie_torch": [Vector3(-2.3, 1.2, -5.2), Vector3(-1.0, 0.6, -4.2)],
+	"door_torch": [Vector3(-3.2, 1.45, 0.9), Vector3(-1.5, 2.2, 0.0)],
+}
+
+func _initialize() -> void:
+	_run()
+
+func _run() -> void:
+	root.get_node("Places").set("autostart", false)
+	root.get_node("Menu").queue_free()
+	var arg := {"v": "covered", "model": "0", "shots": "", "only": ""}
+	for a in OS.get_cmdline_user_args():
+		arg[a.get_slice("=", 0)] = a.get_slice("=", 1)
+	await process_frame
+	var world := Node3D.new()
+	world.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # the camera jumps from view to view
+	root.add_child(world)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Palette.COAL.lerp(Palette.CONCRETE, 0.35)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Palette.CONCRETE_LIGHT
+	world.add_child(env)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-36, -128, 0)
+	key.shadow_enabled = true
+	world.add_child(key)
+	var cam := Camera3D.new()
+	cam.fov = 60.0
+	world.add_child(cam)
+	var torch := SpotLight3D.new()  # the hand torch as the player has it (npc and place lights are left out)
+	var player := (load("res://scenes/player.tscn") as PackedScene).instantiate()
+	var src := player.find_child("Flashlight", true, false) as SpotLight3D
+	for p in ["light_color", "light_energy", "spot_range", "spot_angle", "spot_attenuation", "spot_angle_attenuation"]:
+		torch.set(p, src.get(p))
+	player.free()
+	torch.position = Vector3(0.15, -0.12, 0)
+	cam.add_child(torch)
+
+	var cfg: Dictionary = GameData.load_data("depot6/shells")
+	var rolling: Dictionary = GameData.load_data("depot6/rolling")
+	var zone := Depot6Zone.new("studio", cfg, 0.0)
+	Depot6Rolling._wagon(zone, Vector2.ZERO, Vector2(0, 1), atan2(-1.0, 0.0), rolling["kinds"][arg["v"]], rolling["common"], cfg, int(arg["model"]))
+	var vehicle := zone.finish(world, 0.0, 0.0)
+	var rt := float(cfg["tracks"]["railTop"])
+	vehicle.position.y = -rt
+	_track(world)
+	for mi: MeshInstance3D in vehicle.find_children("*", "MeshInstance3D", true, false):
+		var tris := 0
+		for s in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(s)
+			tris += (arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX] != null else arr[Mesh.ARRAY_VERTEX].size()) / 3
+			if arg.has("grey"):
+				mi.set_surface_override_material(s, _plain(Palette.CONCRETE))
+		print("STUDIO %s %s: %d triangles, %d surfaces, %s" % [arg["v"], mi.name, tris, mi.mesh.get_surface_count(), mi.mesh.get_aabb()])
+	if not arg.has("raw"):
+		var retro := RetroPass.new()
+		world.add_child(retro)
+		var c := RetroPass.for_place(GameData.load_data("retro")["RETRO"], "depot6")
+		retro.set("_cfg", c)
+		retro.call("_apply")
+	var only: PackedStringArray = String(arg["only"]).split(",", false)
+	for id: String in VIEWS:
+		if not only.is_empty() and id not in only:
+			continue
+		var night := id.ends_with("_torch")
+		key.visible = not night
+		torch.visible = night
+		env.environment.ambient_light_energy = 0.04 if night else 0.35
+		cam.position = VIEWS[id][0]
+		cam.look_at(VIEWS[id][1])
+		for i in 4:
+			await process_frame
+		root.get_texture().get_image().save_png("%s_%s.png" % [arg["shots"], id])
+	print("ROLLING STUDIO OK")
+	quit(0)
+
+func _plain(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.95
+	return m
+
+func _track(world: Node3D) -> void:
+	var parts := [[Vector3(-30, -0.4, -30), Vector3(30, -0.18, 30), Palette.DIRT]]
+	for s: float in [-0.8, 0.8]:
+		parts.append([Vector3(s - 0.04, -0.12, -14), Vector3(s + 0.04, 0.0, 14), Palette.RUST])
+	for i in 43:
+		parts.append([Vector3(-1.3, -0.22, i * 0.65 - 13.8), Vector3(1.3, -0.12, i * 0.65 - 13.54), Palette.WOOD_DARK])
+	for p: Array in parts:
+		var mi := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = p[1] - p[0]
+		b.material = _plain(p[2])
+		mi.mesh = b
+		mi.position = (p[0] + p[1]) * 0.5
+		world.add_child(mi)

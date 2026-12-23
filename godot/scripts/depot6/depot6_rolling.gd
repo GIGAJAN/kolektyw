@@ -32,7 +32,7 @@ static func build(zone_for: Callable, track_list: Array, rolling: Dictionary, cf
 		var zone: Depot6Zone = zone_for.call(tr.get("host"))
 		var nth := int(per_kind.get(pl["kind"], 0))
 		per_kind[pl["kind"]] = nth + 1
-		var variant := int(pl.get("model", nth))  # index into the kind's "models" (wrapped), default = nth wagon of this kind
+		var variant := int(pl.get("model", nth))  # index of the model's variant (wrapped), default = nth wagon of this kind
 		_wagon(zone, at["c"], at["d"], at["yaw"], kind, rolling["common"], cfg, variant, bool(pl.get("flip", false)))
 		n += 1
 	return n
@@ -42,16 +42,10 @@ static func _wagon(zone: Depot6Zone, c: Vector2, d: Vector2, yaw: float, k: Dict
 	var len := float(k["len"])
 	var w := float(k["w"])
 	var colour := String(k["color"])
-	var mpath := ""
-	var mname := "Shunter"
-	if k.has("model"):
-		mpath = String(k["model"])
-	elif k.has("models"):  # covered wagons (#565): one of the JS box wagon variants
-		var list: Array = k["models"]
-		mpath = String(list[posmod(variant, list.size())])
-		mname = "BoxWagon"
-	if mpath != "":  # a ready-made JS model (#562), it runs along its local +z, so +90 degrees turns it onto the track; flip turns it end for end
-		var sh := Depot6Shunter.model(mpath)
+	if k.has("model") or k.has("overBuffers"):  # one ready mesh: the JS shunter (#562) or the covered wagon (depot6_box_wagon.gd). It runs along its local +z, so +90 degrees turns it onto the track; flip turns it end for end
+		var box := k.has("overBuffers")
+		var mname := "BoxWagon" if box else "Shunter"
+		var sh := Depot6BoxWagon.model(variant) if box else Depot6Shunter.model(String(k["model"]))
 		if not sh.is_empty():
 			zone.custom_meshes.append({"mesh": sh["mesh"], "pos": Vector3(c.x, rt, c.y), "yaw": yaw + PI / 2.0 + (PI if flip else 0.0), "radius": sh["radius"], "tris": sh["tris"], "name": "%s_%d_%d" % [mname, roundi(c.x), roundi(c.y)]})  # unique: Godot renames duplicate names to @MeshInstance3D@n
 	else:

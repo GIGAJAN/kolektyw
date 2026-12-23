@@ -1,11 +1,10 @@
 {
-	"_comment": "Depot 6 rolling stock from photos (#699): scripts/depot6/depot6_rolling_look.gd + shaders/rolling_wear.gdshader, pictures from tools/bake_photo_rolling.py. wear = the shader's numbers for every vehicle (its comments say what each does). kinds = the frame of each kind in metres above the rail head (half length, sill, roof edge), boards or sheets, and anything it changes in the wear; door = the sliding door of the covered wagons (depot6_box_door.gd). steel_sides = the box wagon models with sheet steel sides (kind covered_steel, their boards become red steel), the others are boards (#723). paint = palette colour of a part -> [paint family, 0]; a part whose colour is not here keeps its own material (glass, copper, insulators). models = paint of the glb materials by the colour in their name, marks = pictures laid on their UVs (\"clean\" = no wear over it: the number plate 0417).",
+	"_comment": "Depot 6 rolling stock from photos (#699): scripts/depot6/depot6_rolling_look.gd + shaders/rolling_wear.gdshader, pictures from tools/bake_photo_rolling.py. wear = the shader's numbers for every vehicle (its comments say what each does). kinds = the frame of each kind in metres above the rail head (half length, sill, roof edge), boards or sheets, and anything it changes in the wear; rib_* and band_y shape its sliding door (depot6_box_door.gd). covered = the covered wagon with boards, covered_steel with pressed sheets (depot6_box_wagon.gd): post_from and post_m = where its REAL posts stand (the first from the middle, then the step), end_post = the two posts of an end wall; post_from 0 = no real posts, the shader paints straps or stakes. paint = palette colour of a part -> [paint family, 0]; a part whose colour is not here keeps its own material (glass, copper, insulators). models = paint of the glb materials by the colour in their name, marks = pictures laid on their UVs (\"clean\" = no wear over it: the number plate 0417).",
 	"families": ["boards", "red", "green", "steel", "black", "yellow"],
 	"wear": { "sill_m": 0.7, "seam_rust": 0.8, "run_amount": 0.9, "peel_share": 0.3, "pale_share": 0.34, "dirt_share": 0.3, "ragged": 0.4, "stretch": 0.35, "eave_soot": 0.56, "far_calm": 1.25, "age": 1.0 },
 	"kinds": {
-		"covered": { "body_half": 6.0, "body_floor": 1.3, "body_eave": 4.2, "body_eave2": 4.4, "board_m": 0.15625, "post_m": 1.5, "door_half": 1.02, "door_post": 0.11, "stretch": 0.52, "eave_soot": 0.66 },
-		"covered_steel": { "body_half": 6.0, "body_floor": 1.3, "body_eave": 4.2, "body_eave2": 4.4, "post_m": 1.5, "stake_w": 0.11, "door_half": 1.02, "door_post": 0.11, "stretch": 0.35, "eave_soot": 0.5, "sill_m": 0.6, "seam_rust": 0.75, "peel_share": 0.2, "pale_share": 0.28, "dirt_share": 0.2 },
-		"door": { "body_half": 6.0, "body_floor": 1.3, "body_eave": 4.2, "body_eave2": 4.4, "sill_m": 0.6, "rib_m": 0.1875, "rib_tilt": 0.7, "band_y": 1.33, "rail_rust": 0.9, "peel_share": 0.26 },
+		"covered": { "body_half": 6.45, "body_floor": 1.2, "body_eave": 4.12, "body_eave2": 4.4, "board_m": 0.15625, "post_from": 1.06, "post_m": 1.332, "end_post": 0.56, "door_half": 1.0, "stretch": 0.52, "eave_soot": 0.5, "rib_m": 0.1875, "rib_tilt": 0.7, "band_y": 1.33, "rail_rust": 0.9 },
+		"covered_steel": { "body_half": 6.45, "body_floor": 1.2, "body_eave": 4.12, "body_eave2": 4.4, "post_from": 1.06, "post_m": 1.332, "end_post": 0.56, "stake_w": 0.11, "door_half": 1.0, "stretch": 0.35, "eave_soot": 0.4, "sill_m": 0.6, "seam_rust": 0.75, "peel_share": 0.2, "pale_share": 0.28, "dirt_share": 0.2 },
 		"open": { "body_half": 6.5, "body_floor": 1.2, "body_eave": 3.0, "body_eave2": 3.2, "post_m": 1.6, "age": 1.15, "sill_m": 0.9 },
 		"coach": { "body_half": 12.1, "body_floor": 1.25, "body_eave": 3.7, "body_eave2": 4.0, "post_m": 1.8, "age": 0.9 },
 		"shunter": { "body_half": 4.4, "body_floor": 1.4, "body_eave": 3.0, "body_eave2": 4.1, "post_m": 1.45, "age": 0.8 },
@@ -16,11 +15,9 @@
 		"wreck": { "body_half": 9.0, "body_floor": 1.0, "body_eave": 3.6, "body_eave2": 3.9, "post_m": 1.4, "age": 1.45, "sill_m": 1.4, "peel_share": 0.45 },
 		"gear": { "body_half": 3.0, "body_floor": 5.0, "body_eave": 6.0, "body_eave2": 6.0, "post_m": 9.0, "age": 0.9 }
 	},
-	"steel_sides": ["boxWagon2"],
 	"paint": { "OXIDE_RED": "red", "RUST": "red", "LOCO_GREEN": "green", "STEEL_DARK": "steel", "COAL": "black", "WARNING_BLACK": "black", "SAFETY_YELLOW_FADED": "yellow", "WOOD_DARK": "boards" },
 	"models": { "6e3b2c": "boards", "5c3124": "red", "2b2d27": "steel", "5a3a26": "red", "1e1d1b": "black", "5f5d56": "steel", "b39a4a": "yellow", "4a4a40": "steel" },
 	"marks": {
-		"boxWagon1_0": ["boards", "wagon_marks_1_0"], "boxWagon1_1": ["boards", "wagon_marks_1_1"], "boxWagon2_0": ["boards", "wagon_marks_2_0"], "boxWagon2_1": ["boards", "wagon_marks_2_1"],
-		"boxWagon3_0": ["boards", "wagon_marks_3_0"], "boxWagon3_1": ["boards", "wagon_marks_3_1"], "shunter_0": ["black", "shunter_marks_0"], "shunter_1": ["green", ""], "shunter_2": ["black", "shunter_marks_2", "clean"]
+		"shunter_0": ["black", "shunter_marks_0"], "shunter_1": ["green", ""], "shunter_2": ["black", "shunter_marks_2", "clean"]
 	}
 }
