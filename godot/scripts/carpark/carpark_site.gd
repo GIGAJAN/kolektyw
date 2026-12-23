@@ -14,6 +14,7 @@ const SampleScript := preload("res://scripts/carpark/carpark_sample.gd")
 const Flicker := preload("res://scripts/carpark/lamp_flicker.gd")
 const CatalyticCar := preload("res://scripts/catalytic_car.gd")
 const Watch := preload("res://scripts/carpark/carpark_watch.gd")
+const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 const PLACE_ID := "carpark"  # the travel id (data/travel_places.json), also the scene's name
 
 var _cfg: Dictionary
@@ -39,7 +40,21 @@ func _ready() -> void:
 	_retro()
 	_raid()
 	CatalyticCar.add_all(self, _cfg["cars"]["list"])  # after _raid: a converter too heavy for the bag goes to its Pickups
+	_cuff_props()
 	Watch.new().start(self)  # last: its walkable mesh is baked from every collider above (#863)
+
+# The crate his catch goes into and the edge to rub the cuffs on (#1005): the depot's things, this place's spots.
+func _cuff_props() -> void:
+	var props: Node3D = CuffPropsScript.new()
+	props.name = "CuffProps"
+	props.set("place_id", PLACE_ID)
+	props.set("data", GameData.load_data("carpark/caught"))
+	add_child(props)
+	# The crate stops you, not him: on the dog's layer (only the player's body looks there), so his way out of the door, and
+	# what he sees from it, stay as tuned. Knee high and at the wall: his legs pass it by.
+	for body in props.crate_node().get_children():
+		if body is StaticBody3D and body.get_script() == null:
+			(body as StaticBody3D).collision_layer = 1 << (DogBrain.DOG_LAYER - 1)
 
 func _spawn() -> void:
 	var s: Dictionary = _cfg["spawn"]

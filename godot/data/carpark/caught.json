@@ -1,0 +1,9 @@
+{
+  "_comment": "Caught on the car park (#1005): the depot's cuffs, crate and sharp edge (scripts/cuffs.gd, cuff_props.gd, numbers data/cuffing.json); only the places are here. Metres on the lot's plan.",
+  "at": [6.8, 8.5],
+  "_at": "[x, z] where the cuffed player is left: on the ground west of the booth, by the crate, 6.8 m from the dog's peg (chain 5 m)",
+  "crate": { "pos": [8.96, 0.0, 6.8], "yawDeg": 88 },
+  "_crate": "against the booth's front, under the window, beside the door; front looks to the gate. 1.5 m from his chair: in his view, on purpose",
+  "edges": [[-8.2, 0.0, -2.7]],
+  "_edges": "[x, y, z]: at the free corner of the forced-open door of garage 16, about 19 m from `at`"
+}

@@ -490,7 +490,9 @@ Numbers: `godot/data/carpark/guards.json`, all **provisional until played**. Cod
   (it smells a creeping man at 9 m). It barks, which brings him out; in a chase he lets it off, as on the depot, and it
   goes back to its chain after.
 - **Joint raid:** the host thinks for him; a friend's saw counts too. A friend sees the same man, dog, torch and window.
-- **Cuffed here:** the car park has no crate, bit of wire or sharp edge yet: the bag is gone and you ride home.
+- **Cuffed here (#1005):** as on the depot, but you are left beside the booth (away from the dog). The bag goes into the
+  crate under his window, in his view. The only sharp edge stands at the forced garage door (no 16), 19 m west; no wire here.
+  Spots: `godot/data/carpark/caught.json`.
 
 ## Still to decide
 

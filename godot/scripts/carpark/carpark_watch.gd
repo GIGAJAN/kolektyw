@@ -34,6 +34,7 @@ var _window_yaw := 0.0
 var _out_in := -1.0
 var _hear_in := 0.0
 var _full := {}               # his BRAIN numbers as he has them on his feet
+var _was_cuffed := false
 
 func start(place: Node3D) -> void:
 	name = "Guards"
@@ -89,6 +90,7 @@ func _physics_process(dt: float) -> void:
 	if guards.is_empty():
 		return
 	_out_from_under()
+	_leave_the_caught()
 	if not brains.is_empty():
 		_hear_saw(dt)
 		_think(dt)
@@ -176,6 +178,21 @@ func _out_from_under() -> void:
 		if cuffs != null and bool(cuffs.grabbed):
 			car.call("_release")
 			player.set_physics_process(false)
+
+# The cuffs have just gone on (the screen is still black): you are left beside the booth, facing the crate (#1005).
+# Only my own player: in a joint raid each machine moves its own.
+func _leave_the_caught() -> void:
+	var player := get_parent().get_node_or_null("Player") as CharacterBody3D
+	var cuffs: Variant = null if player == null else player.get("cuffs")
+	var cuffed: bool = cuffs != null and bool(cuffs.cuffed)
+	if cuffed and not _was_cuffed:
+		var c := GameData.load_data("carpark/caught")
+		var crate: Array = c["crate"]["pos"]
+		player.global_position = Vector3(c["at"][0], 0.05, c["at"][1])
+		player.velocity = Vector3.ZERO
+		player.rotation.y = atan2(player.global_position.x - float(crate[0]), player.global_position.z - float(crate[2]))
+		player.reset_physics_interpolation()
+	_was_cuffed = cuffed
 
 # ---- the saw -------------------------------------------------------------------------------------------------
 
