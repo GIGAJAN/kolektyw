@@ -38,6 +38,7 @@ var _right: MeshInstance3D
 var _left: MeshInstance3D
 var _driver: Node3D
 var _iron: Node3D
+var _spare_iron: Node3D  # on its stand while it is not in your hand (level 2)
 var _glow: OmniLight3D
 var _smoke: Array = []
 var _intro := 0.0
@@ -66,7 +67,10 @@ func setup(game: Node, intro := true) -> void:
 	_glow.light_energy = 0.0
 	set_root.add_child(_glow)
 	_driver = Model.tool_of(set_root, "driver")
-	_iron = Model.tool_of(set_root, "iron")
+	var better := int(game._gs.state["upgrades"]["electronicsBench"]) >= 2  # Kuzmicz's soldering iron and loupe (#1050)
+	_iron = Model.tool_of(set_root, "iron2" if better else "iron")
+	if better:
+		_spare_iron = Model.better_tools(set_root)["iron"]
 	var lean := _v(_cfg["hand"]["lean"]).normalized()
 	for t: Node3D in [_driver, _iron]:
 		t.basis = Basis(Quaternion(Vector3.UP, lean))
@@ -76,7 +80,8 @@ func setup(game: Node, intro := true) -> void:
 	_left.basis = Hands.turned(_v(_cfg["leftHand"]["fingers"]), _v(_cfg["leftHand"]["back"]))
 	_left.position = _v(_cfg["leftHand"]["at"])
 	for i in 6:
-		var puff := Model.box(set_root, Vector3.ONE * 0.008, Vector3.ZERO, Model.mat(Palette.CONCRETE_LIGHT, Palette.CONCRETE, 0.6))
+		var puff := Model.puff(set_root)
+		puff.rotation = Vector3(0.6, i * 1.7, 0)
 		puff.visible = false
 		_smoke.append(puff)
 	_shade = ColorRect.new()
@@ -232,11 +237,6 @@ func _rebuild() -> void:
 		for n: Node3D in set_of.values():
 			n.position = at
 		_chips.append(set_of)
-		# the copper tracks that run from it
-		var mid := on_bench(board.get_center(), 0.0162)
-		var track := Model.mat(Palette.COPPER_DARK, Palette.CIRCUIT_GREEN, 0.7)
-		Model.box(_items, Vector3(absf(mid.x - at.x), 0.001, 0.003), Vector3((mid.x + at.x) * 0.5, 0.0165, at.z), track)
-		Model.box(_items, Vector3(0.003, 0.001, absf(mid.z - at.z)), Vector3(mid.x, 0.0165, (mid.z + at.z) * 0.5), track)
 	for s: Dictionary in _g.screws:
 		var at := on_bench(s["pos"], 0.016)
 		var set_of := {"in": Model.screw(_items), "out": Model.hole(_items, false), "stripped": Model.hole(_items, true)}
@@ -252,13 +252,11 @@ func _rebuild() -> void:
 		n.scale = Vector3.ONE * 1.25
 		_parts.append(n)
 	_tins = Model.node(_items)
-	var names := {"gold": "ZŁOTO\npiny", "palladium": "PALLAD\nkondens.", "silver": "SREBRO\nstyki", "aluminium": "ALUM.\nradiatory", "trash": "ŚMIECI\nplastik"}
 	for b in _g.BINS.size():
 		var r: Rect2 = _g.bin_rect(b)
-		var t := Model.tin(_tins, r.size.x * MM, r.size.y * MM)
+		var t := Model.tin(_tins, r.size.x * MM, r.size.y * MM, b)  # its name is on the tape in front of it
 		t.position = on_bench(r.get_center())
 		Model.part(t, _g.BINS[b]).position = Vector3(0, 0.006, -0.022)
-		_chalk(names[_g.BINS[b]], Vector3(0, 0.02, 0.064), 0.0012, t)
 	var st := Model.station(_items, _g.zone)
 	_station = st["node"]
 	_needle = st["needle"]
@@ -292,9 +290,6 @@ func sync(delta: float) -> void:
 	var board_work: bool = phase == "screws" or phase == "chips"
 	if phase != "pick":
 		_chassis.visible = board_work
-		for c in _items.get_children():
-			if c is MeshInstance3D:
-				c.visible = board_work  # the tracks leave with the board
 		for i in _screws.size():
 			var s: String = _g.screws[i]["state"]
 			for k: String in ["in", "out", "stripped"]:
@@ -329,6 +324,8 @@ func _move_hands(phase: String) -> void:
 		tip.y = WORK_Y
 	_driver.visible = phase == "screws"
 	_iron.visible = phase == "chips"
+	if _spare_iron != null:
+		_spare_iron.visible = not _iron.visible
 	var grip := tip + lean * (float(_cfg["hand"]["hold"]) if phase == "screws" or phase == "chips" else 0.02)
 	_driver.position = tip
 	_iron.position = tip
