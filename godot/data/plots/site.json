@@ -109,7 +109,9 @@
   "lamp": {
     "_comment": "The only lamp: weak, by the gate (scripts/outdoor/lamp_post.gd, numbers as in data/pgr/sample.json).",
     "at": [4.55, 21.3], "h": 4.4, "foot": 0.24, "top": 0.16, "ry": 9.0, "lean": 2.2, "arm": 156.0, "out": 0.9, "rise": 0.4, "color": "TORCH_BULB",
-    "light": {"energy": 2.6, "range": 10.0, "angle": 58.0, "attenuation": 1.2, "angleAttenuation": 0.6, "tilt": 14.0, "shadow": true, "fadeBegin": 45.0, "fadeLength": 10.0, "fadeShadow": 40.0}
+    "light": {"energy": 2.6, "range": 10.0, "angle": 58.0, "attenuation": 1.2, "angleAttenuation": 0.6, "tilt": 14.0, "shadow": true, "fadeBegin": 45.0, "fadeLength": 10.0, "fadeShadow": 40.0},
+    "_shadowOf": "What this lamp draws a shadow of (#1010): nodes of the place that stand in its light, about 7 m round the post. Anything else throws none from it, so a new thing set down by the gate goes on this list.",
+    "shadowOf": ["LampPost/Post", "Look/SiteGate11", "Look/SiteGateCut11", "Look/SiteMesh01", "Look/SiteMeshCut01", "Look/SiteMesh11", "Look/SiteMeshCut11", "Look/SiteGrownCut11", "Look/SiteGreenCut11", "VehicleLook", "Guardhouse/Look", "Sheds/Stove/Look"]
   },
   "night": {
     "_comment": "Only here (#949): sky = cold light from everywhere, moon = times depot 6's moonlight, fog = palette colour times share. glow = the town beyond the wood, seen low in the sky behind the chimney: yaw as for the player, wide in degrees, away and high in metres.",

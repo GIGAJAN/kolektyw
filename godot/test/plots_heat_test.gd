@@ -7,6 +7,8 @@
 extends SceneTree
 
 const Data := preload("res://scripts/game_data.gd")
+const NoteArt := preload("res://scripts/plots/plots_note_art.gd")
+const Layers := preload("res://scripts/plots/plots_layers.gd")
 const PlacesScript := preload("res://scripts/places.gd")
 
 var _bad := 0
@@ -45,6 +47,7 @@ func _run() -> void:
 	await _go("plots")
 	var signs: Node3D = _place.get_node("HeatSigns")
 	_nothing_solid(signs)
+	_paper(signs)
 	_levels(signs, true)
 	_gs.state["minutes"] = 13.0 * 60.0
 	await create_timer(0.6).timeout  # the daylight looks at the clock
@@ -58,6 +61,25 @@ func _run() -> void:
 	DirAccess.remove_absolute("user://save.json")
 	print("PLOTS_HEAT %s" % ("OK" if _bad == 0 else "FAIL"))
 	quit(0 if _bad == 0 else 1)
+
+# #1010: the sheet says what the line at the bottom of the screen says, its picture is a fresh bake, and it is one small mesh.
+func _paper(signs: Node3D) -> void:
+	var said := ""
+	for l: Array in NoteArt.config()["lines"]:
+		said += String(l[0])
+	var plain := func(t: String) -> String:
+		for c: String in [" ", ".", "!", "„", "”"]:
+			t = t.replace(c, "")
+		return t.to_upper()
+	_check(plain.call(said) == plain.call(String(_cfg["note"]["say"])), "the sheet says %s, the caption %s" % [said, _cfg["note"]["say"]])
+	var fresh := NoteArt.paint()
+	var baked := Image.load_from_file(ProjectSettings.globalize_path(NoteArt.FILE))
+	_check(maxi(baked.get_width(), baked.get_height()) <= 256 and baked.get_data() == fresh.get_data(), "gate_note.png is not a fresh bake (tools/bake_plots_note.gd)")
+	_check((load(NoteArt.FILE) as Texture2D).get_image().has_mipmaps(), "gate_note.png has no mipmaps")
+	var paper := signs.note.get_node("Paper") as MeshInstance3D
+	var tris := paper.mesh.get_faces().size() / 3
+	_check(paper.mesh.get_surface_count() == 1 and tris < 600, "the note has %d triangles in %d pieces" % [tris, paper.mesh.get_surface_count()])
+	print("PLOTS_HEAT: the note has %d triangles, picture %s" % [tris, baked.get_size()])
 
 func _shown(list: Array) -> int:
 	return list.filter(func(n: Node3D) -> bool: return n.visible).size()
@@ -185,6 +207,7 @@ func _raid() -> void:
 		raid.tick(0.05)
 	var officers: Array = raid.get("_officers")
 	for o: Node3D in officers:
+		_check(o.find_children("*", "GeometryInstance3D", true, false).all(func(g: GeometryInstance3D) -> bool: return g.layers & Layers.GATE_LAMP != 0), "an officer throws no shadow under the gate lamp (#1010)")
 		_check(o.visible and o.global_position.z < 22.2 and absf(o.global_position.x - 2.0) < 1.6, "an officer is not inside the gate: %s" % o.global_position)
 	var plots := _taken(raid)
 	_check(plots == cellar, "a raid differs: cellar %s, plots %s" % [cellar, plots])

@@ -178,6 +178,7 @@ func _layers() -> void:
 			wrong.append(String(_place.get_path_to(n)))
 	_check(wrong.is_empty(), "on the hands' or the station photo's layer: %s" % [wrong])
 	var lamps := {"Shelter": [Layers.LEAN_TO, "lamp"], "Sheds": [Layers.BENCH_SHED, "lamp"], "Guardhouse": [Layers.GUARDHOUSE, "lamp"], "ElevatorSite": [Layers.ELEVATOR, "_work"]}
+	_gate_lamp()
 	var all := 0
 	for title: String in lamps:
 		var lamp := _place.get_node(title).get(lamps[title][1]) as Light3D
@@ -187,6 +188,21 @@ func _layers() -> void:
 	var hands := player.get("_hands_cam") as Camera3D
 	_check(eyes.cull_mask & all == all, "the eyes do not see every building layer")
 	_check(hands != null and hands.cull_mask & all == 0, "the hands camera sees a building layer")
+
+# #1010: the lamp by the gate draws the shadows of what stands in its light (site.json lamp.shadowOf), not of the garden.
+func _gate_lamp() -> void:
+	var lamp := _place.get_node("LampPost/Light") as SpotLight3D
+	_check(lamp.shadow_enabled and lamp.shadow_caster_mask == Layers.GATE_LAMP, "the gate lamp's shadow mask is %d" % lamp.shadow_caster_mask)
+	var throws := func(n: Node) -> bool: return n is GeometryInstance3D and (n as GeometryInstance3D).layers & Layers.GATE_LAMP != 0
+	for path: String in ["LampPost/Post", "Look/SiteGate11", "Look/SiteGateCut11"]:
+		_check(throws.call(_place.get_node(path)), "%s throws no shadow from the gate lamp" % path)
+	for path: String in ["VehicleLook", "Guardhouse/Look", "Sheds/Stove/Look"]:
+		_check(_place.get_node(path).find_children("*", "GeometryInstance3D", true, false).all(throws), "%s throws no shadow from the gate lamp" % path)
+	var casters := _place.find_children("*", "GeometryInstance3D", true, false).filter(func(n: GeometryInstance3D) -> bool: return throws.call(n) and n.cast_shadow != 0)
+	print("PLOTS_GUARDHOUSE: %d meshes throw the gate lamp's shadow" % casters.size())
+	_check(casters.size() <= 30, "%d meshes throw the gate lamp's shadow, 30 is plenty" % casters.size())
+	for path: String in ["Shelter", "ElevatorSite", "Sheds/Bench"]:
+		_check(not _place.get_node(path).find_children("*", "GeometryInstance3D", true, false).any(throws), "%s is out of the gate lamp's light, yet it throws its shadow" % path)
 
 func _corners(t: Transform3D, w: float, d: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
