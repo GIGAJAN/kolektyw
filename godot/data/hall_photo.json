@@ -46,7 +46,7 @@
     ]
   },
   "cast": {
-    "_comment": "Concrete outside the big halls that code had painted before (#1020, scripts/depot6/depot6_cast_skin.gd). trim = sills, lintels, plinths, kerbs, small walls (numbers of the hut in old_photo.json); slab = floors and slabs with no room of their own; ceil = their undersides; slab_min = a flat face narrower than this (m) is trim. table = walls, steps and coping of the transfer-table pit. tunnel = its east wall: the west one, right opposite, wears the pits' numbers, or both would show the same stains. below = zone -> material of what lies under the ground there (the tunnel joins the workshops' stair well, the loco shed's pits the loco hall's). floors = rooms: rect x0, x1, z0, z1, y = between which heights, track_z = its tracks, water = puddles, wear = numbers that differ from slab.",
+    "_comment": "Concrete outside the big halls that code had painted before (#1020, scripts/depot6/depot6_cast_skin.gd). trim = sills, lintels, plinths, kerbs, small walls (numbers of the hut in old_photo.json); slab = floors and slabs with no room of their own; ceil = their undersides; slab_min = a flat face narrower than this (m) is trim. table = walls, steps and coping of the transfer-table pit. tunnel = its east wall: the west one, right opposite, wears the pits' numbers, or both would show the same stains. below = zone -> material of what lies under the ground there (the tunnel joins the workshops' stair well), shed_pit = the pits of the loco shed. floors = rooms: rect x0, x1, z0, z1, y = between which heights, track_z = its tracks, water = puddles, wear = numbers that differ from slab.",
     "trim": { "bottom": -0.1, "wet_h": 0.12, "aside": 29.3 },
     "slab": { "worn": 0.1, "gate_mud": 0.0, "blots": 0.5, "patches": 0.5, "dry_edge": 0.6 },
     "ceil": { "slab": 1.5, "leaks": 0.6, "smoke": 0.6, "aside": 233.7 },
@@ -54,7 +54,8 @@
     "table": { "bottom": -1.5, "wet_h": 0.45, "aside": 271.9 },
     "table_rect": [-32, -6, 14.3, 71.5],
     "tunnel": { "bottom": -2.5, "wet_h": 0.45, "aside": 317.3 },
-    "below": { "cell_hale": "layer:war_pit", "shed": "layer:lok_pit" },
+    "below": { "cell_hale": "layer:war_pit", "shed": "layer:cast_shed_pit" },
+    "shed_pit": { "bottom": -1.4, "wet_h": 0.45, "aside": 703.7 },
     "floors": [
       { "id": "table", "rect": [-32, -6, 14.3, 71.5], "y": [-2.1, -1.49], "water": 0.9, "wear": { "worn": 0.5, "blots": 0.9, "patches": 1.4, "aside": 377.1 } },
       { "id": "tunnel", "rect": [-43.6, -42, 34, 77.2], "y": [-2.9, -2.49], "water": 1.2, "wear": { "worn": 0.6, "blots": 0.9, "track_half": 1.2, "bay": 0.8, "aside": 411.7 } },

@@ -34,6 +34,7 @@ static func _materials() -> void:
 	_make("cast_trim", "pit", c["trim"], {"roof": false, "states": Depot6OldSkin.CAST.map(_pic)})  # no oil pit up here: the cleaner pictures of the small old buildings
 	_make("cast_table", "pit", c["table"], {"roof": false})
 	_make("cast_tunnel", "pit", c["tunnel"], {"roof": false})
+	_make("cast_shed", "pit", c["shed_pit"], {"roof": false})
 	_make("cast_slab", "ceil", c["ceil"], {"roof": true, "gutters": false, "valley_z": -500.0, "pitch": 1000.0})
 	var slab: Dictionary = (base["floor"] as Dictionary).merged(c["slab"], true)
 	_make("cast_slab", "floor", slab, {"hall": Vector4(-500, -500, 500, 500), "tracks": 0})  # anywhere, so no walls to gather dust at
@@ -101,7 +102,7 @@ static func _pick(zone: String, table: Rect2, p: Vector3, q: Vector3, r: Vector3
 			return a[3]
 	if table.has_point(at) and c.y < 0.07:
 		return TABLE
-	if c.y < 0.001:  # inspection pits and the tunnel join the pits that wear photos already
+	if c.y < 0.001:  # inspection pits and the tunnel
 		return TUNNEL if zone == "cell_hale" and n.x < -0.5 else String(cfg()["below"].get(zone, TRIM))
 	var span := p.max(q).max(r) - p.min(q).min(r)
 	if absf(n.y) > 0.5 and minf(span.x, span.z) >= float(cfg()["slab_min"]):
