@@ -21,8 +21,9 @@
     "doorReachSeconds": 0.35,
     "doorArmForward": 1.6,
     "leftHand": {
-      "_comment": "The second hand (#837, scripts/fp_left_hand.gd). Only what you see. A pose is [x right, y up, z (minus = ahead), metres from the eyes to the fist; degrees the hand points up, points right, is rolled palm down]. below: where it waits. throw: rest -> drawn while the throw charges, then thrown. use: rows of [seconds, pose], the rows from loopFrom on repeat. grips: how a thing lies in the hand (its frame: x to the thumb, y out of the palm, z along the fingers): at (metres), turn (degrees), size (share of the bag model), wrist (degrees bent to the palm, to the thumb), thumbTo (where the thumb should land), most (how far the three joints of a finger may close); seat, fingers and thumb are worked out by tools/left_hand_grips.gd, run it after changing any of the others.",
+      "_comment": "The second hand (#837, scripts/fp_left_hand.gd). Only what you see. A pose is [x right, y up, z (minus = ahead), metres from the eyes to the fist; degrees the hand points up, points right, is rolled palm down]. below: where it waits. spill: a weak lamp of the hand's own, lit with the torch (at: metres from the fist). throw: rest -> drawn while the throw charges, then thrown. use: rows of [seconds, pose], the rows from loopFrom on repeat. grips: how a thing lies in the hand (its frame: x to the thumb, y out of the palm, z along the fingers): at (metres), turn (degrees), size (share of the bag model), wrist (degrees bent to the palm, to the thumb), thumbTo (where the thumb should land), most (how far the three joints of a finger may close); seat, fingers and thumb are worked out by tools/left_hand_grips.gd, run it after changing any of the others.",
       "sleeveSlid": 0.055,
+      "spill": { "at": [0.04, 0.17, 0.05], "energy": 0.13, "range": 0.4 },
       "raiseSeconds": 0.2,
       "swingSeconds": 0.13,
       "dropSeconds": 0.28,

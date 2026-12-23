@@ -34,6 +34,7 @@ var _layer := 1
 var _throwing: Throwing
 var _using := ""                # the medicine, "" = none
 var _medicine: MeshInstance3D
+var _spill: OmniLight3D         # what the torch throws back, as on the torch hand (fp_arms.gd), weaker: it is in the other hand
 
 func build(model: String, skin: Material, layer: int) -> void:
 	name = "LeftHand"
@@ -54,6 +55,13 @@ func build(model: String, skin: Material, layer: int) -> void:
 	while n != _rig:
 		_to_rig = n.transform * _to_rig
 		n = n.get_parent() as Node3D
+	_spill = OmniLight3D.new()
+	_spill.light_color = Palette.TORCH_BULB
+	_spill.omni_range = float(cfg["spill"]["range"])
+	_spill.light_specular = 0.0
+	_spill.light_cull_mask = layer
+	_spill.layers = layer
+	add_child(_spill)
 	_now = Motion.pose(cfg["below"])
 	grip("")
 	visible = false
@@ -230,6 +238,8 @@ func held(id: String) -> Transform3D:
 # The hand is turned about its own fist; the arm follows, and has to run off the bottom left of the view.
 func _place() -> void:
 	var arms := get_parent()
+	_spill.position = (_now[0] as Vector3) + _v(cfg["spill"]["at"])
+	_spill.light_energy = float(cfg["spill"]["energy"]) * (1.0 - float(arms.get("_slide")))   # goes out with the torch
 	var shake: Vector2 = arms.get("shake") if arms.get("shake") != null else Vector2.ZERO   # hurt arms (#766)
 	var turn := Basis(Vector3.UP, -deg_to_rad(_now[2])) * Basis(Vector3.RIGHT, deg_to_rad(_now[1])) * Basis(Vector3.FORWARD, deg_to_rad(_now[3]))
 	var b := turn * AHEAD * (_to_rig * hand_frame()).basis.orthonormalized().inverse()
