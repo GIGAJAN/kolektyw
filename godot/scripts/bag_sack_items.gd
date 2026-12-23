@@ -6,11 +6,16 @@ extends RefCounted
 
 const Art := preload("res://scripts/bag_sack_art.gd")
 
+const COATED := ["hacksaw", "jack", "angle_grinder", "screwdriver", "pliers", "insulated_gloves", "battery_plates", "power_cable_copper", "power_cable_aluminium"]
+
 static var _meshes := {}
 static var _mat: StandardMaterial3D
 
 var _st := SurfaceTool.new()
 var _rng := RandomNumberGenerator.new()
+var _coated := false            # this thing uses _tint / _dust (a mesh has vertex colours on all its corners or on none)
+var _tint := Color.WHITE        # a coat over the atlas picture (#1050), always from Palette; put it back to white after use
+var _dust := Color.TRANSPARENT  # what has settled on the faces that look up; transparent = none
 
 static func material() -> StandardMaterial3D:
 	if _mat == null:
@@ -20,6 +25,8 @@ static func material() -> StandardMaterial3D:
 		_mat.roughness = 1.0
 		_mat.metallic_specular = 0.0
 		_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mat.vertex_color_use_as_albedo = true  # a coat of paint or dust over a part of the atlas (_tint); white = as painted
+		_mat.vertex_color_is_srgb = true
 	return _mat
 
 static func has_model(id: String) -> bool:
@@ -33,6 +40,7 @@ static func mesh_of(id: String) -> ArrayMesh:
 
 func _build(id: String) -> ArrayMesh:
 	_rng.seed = 678 + absi(id.hash()) % 10000
+	_coated = id in COATED
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if has_method("_i_" + id):
 		call("_i_" + id)
@@ -47,6 +55,8 @@ func _tri(p: Array, n: Array, uv: Array) -> void:
 	var face: Vector3 = (p[1] - p[0]).cross(p[2] - p[0])
 	var order := [0, 2, 1] if face.dot(n[0] + n[1] + n[2]) > 0.0 else [0, 1, 2]
 	for i: int in order:
+		if _coated:
+			_st.set_color(_tint if _dust.a == 0.0 else _tint.lerp(_dust, smoothstep(0.1, 0.95, n[i].y)))
 		_st.set_normal(n[i])
 		_st.set_uv(uv[i])
 		_st.add_vertex(p[i])
@@ -149,6 +159,45 @@ func _lathe(part: String, prof: Array, segs: int, o := Vector3.ZERO, b := Basis.
 				uvs.append(_uv(rc, float(e[1]) / segs, vs[e[2]] / len))
 			_quad4(pts, ns, uvs)
 
+# A shape cut out of plate (or a flat rubber hand): the outline in x, z, from y0 to y1, its top rim taken in by `bevel`. The
+# picture is laid once over the whole outline; `far` = the coat at its -z end (dirt that gathers at one end).
+func _slab(part: String, pts: PackedVector2Array, y0: float, y1: float, b := Basis.IDENTITY, o := Vector3.ZERO, bevel := 0.0, far := Color.TRANSPARENT, cut := Rect2(0, 0, 1, 1)) -> void:
+	var r := Art.rect(part)
+	r = Rect2(r.position + r.size * cut.position, r.size * cut.size)
+	var box := Rect2(pts[0], Vector2.ZERO)
+	for p in pts:
+		box = box.expand(p)
+	var near := _tint
+	var turn := 1.0 if Geometry2D.is_polygon_clockwise(pts) else -1.0
+	var top := PackedVector2Array()
+	for i in pts.size():
+		var d0 := (pts[i] - pts[i - 1]).normalized()
+		var d1 := (pts[(i + 1) % pts.size()] - pts[i]).normalized()
+		top.append(pts[i] - (d0 + d1).normalized().orthogonal() * turn * bevel)
+	var uv := func(p: Vector2) -> Vector2: return _uv(r, (p.x - box.position.x) / box.size.x, (p.y - box.position.y) / box.size.y)
+	var coat := func(p: Vector2) -> void:
+		if far.a > 0.0:
+			_tint = far.lerp(near, clampf((p.y - box.position.y) / box.size.y * 1.6, 0.0, 1.0))
+	var tris := Geometry2D.triangulate_polygon(pts)
+	for i in range(0, tris.size(), 3):
+		for f: Array in [[top, y1, b.y], [pts, y0, -b.y]]:
+			var q := []
+			var t := []
+			for k in 3:
+				var p: Vector2 = f[0][tris[i + k]]
+				q.append(o + b * Vector3(p.x, f[1], p.y))
+				t.append(uv.call(p))
+			coat.call((pts[tris[i]] + pts[tris[i + 1]] + pts[tris[i + 2]]) / 3.0)
+			_tri(q, [f[2], f[2], f[2]], t)
+	for i in pts.size():
+		var j := (i + 1) % pts.size()
+		var e := (pts[j] - pts[i]).normalized().orthogonal() * turn
+		var n := (b * Vector3(e.x, 0.5 if bevel > 0.0 else 0.0, e.y)).normalized()
+		coat.call((pts[i] + pts[j]) * 0.5)
+		_quad4([o + b * Vector3(top[i].x, y1, top[i].y), o + b * Vector3(top[j].x, y1, top[j].y), o + b * Vector3(pts[j].x, y0, pts[j].y), o + b * Vector3(pts[i].x, y0, pts[i].y)],
+			[n, n, n, n], [uv.call(top[i]), uv.call(top[j]), uv.call(pts[j]), uv.call(pts[i])])
+	_tint = near
+
 # A coil of cable thrown down flat: no two loops alike, the ends stick out.
 func _coil(part: String, rad: float, wire: float, loops: int, segs: int, sides: int, cap := "", mess := 1.0, oval := 0.85) -> PackedVector3Array:
 	var path := PackedVector3Array()
@@ -213,14 +262,25 @@ func _i_telephone_cable() -> void:
 		var s := d.rotated(Vector3.UP, (k - 3.5) * 0.2) + Vector3.UP * _rng.randf_range(-0.05, 0.35)
 		_flat("pairs", e + s * 0.035, s * 0.037, Vector3.UP.cross(s).normalized() * 0.0035, (Vector3.UP - s * s.y).normalized(), Rect2(0, (k % 4) * 0.25, 1, 0.25))
 
-func _power(part: String, cap: String) -> void:
-	_coil(part, 0.165, 0.0215, 3, 14, 6, cap, 0.6, 0.92)
+# Thick black cable (#1050): the rubber is black underneath and grey with dust on top, and both ends are sawn off and
+# stripped, so bright metal shows in the dark.
+func _power(core: String, cap: String) -> void:
+	_tint = Palette.FELT_GREY
+	_dust = Palette.TEXT_PAPER
+	var p := _coil("wire_phone", 0.165, 0.0215, 3, 14, 6, "", 0.6, 0.92)
+	_tint = Color.WHITE
+	_dust = Color.TRANSPARENT
+	for e: Array in [[p[0], p[1]], [p[p.size() - 1], p[p.size() - 2]]]:
+		var d: Vector3 = (e[0] - e[1] + Vector3.UP * 0.01).normalized()
+		_disc(cap, e[0], d, 0.0215, 8)
+		_tube("wire_coax", PackedVector3Array([e[0], e[0] + d * 0.014]), 0.0175, 7, cap)   # the paper wrap
+		_tube(core, PackedVector3Array([e[0], e[0] + d * 0.05]), 0.013, 6, core)
 	_tie("string", 2.2, 0.165, 0.0215, 3, 0.92, 0.005)
 	_tie("string", 4.4, 0.165, 0.0215, 3, 0.92, 0.005)
 func _i_power_cable_copper() -> void:
-	_power("wire_power", "cut_copper")
+	_power("wire_copper", "cut_copper")
 func _i_power_cable_aluminium() -> void:
-	_power("wire_power2", "cut_alu")
+	_power("silver", "cut_alu")
 func _i_coax_cable() -> void:
 	var p := _coil("wire_coax", 0.115, 0.006, 6, 13, 4, "", 1.7, 0.95)
 	_tie("tape", 1.2, 0.115, 0.006, 6, 0.95, 0.007)
@@ -401,50 +461,110 @@ func _i_catalytic_converter() -> void:
 	for s: float in [-1.0, 1.0]:
 		_tube("pipe", PackedVector3Array([Vector3(s * 0.16, 0.056, 0), Vector3(s * 0.23, 0.056, s * 0.008)]), 0.026, 7, "cut_steel")
 
-# The tools on the kiosk's shelf (#864), lying flat.
+# The tools on the kiosk's shelf (#864, #1050), lying flat, in their real size. Second-hand: chipped paint over rust
+# (rad_front under a coat), blue tape where a grip gave way. The nails they hang on in the kiosk are above -z.
 func _i_hacksaw() -> void:
-	_tube("pipe", PackedVector3Array([Vector3(-0.15, 0.008, -0.02), Vector3(-0.15, 0.008, -0.07), Vector3(0.11, 0.008, -0.07), Vector3(0.11, 0.008, -0.02)]), 0.006, 6)  # the bow
-	_box("cut_steel", "cut_steel", Vector3(-0.02, 0.008, -0.018), Vector3(0.27, 0.012, 0.004))  # the blade
-	_box("slat", "slat", Vector3(0.155, 0.012, 0.0), Vector3(0.085, 0.024, 0.038), Basis(Vector3.UP, -0.5))  # the grip
+	_tint = Palette.EYE_IRIS_LIGHT
+	_slab("rad_front", PackedVector2Array([Vector2(-0.168, 0.012), Vector2(-0.17, -0.062), Vector2(-0.15, -0.088), Vector2(0.105, -0.094), Vector2(0.128, -0.075),
+		Vector2(0.134, 0.01), Vector2(0.119, 0.012), Vector2(0.112, -0.064), Vector2(0.1, -0.077), Vector2(-0.143, -0.071), Vector2(-0.154, -0.055), Vector2(-0.152, 0.012)]), 0.003, 0.015)  # the bow, one piece
+	_tint = Color.WHITE
+	_slab("wire_lead", PackedVector2Array([Vector2(-0.165, -0.004), Vector2(0.13, -0.007), Vector2(0.13, 0.01), Vector2(-0.02, 0.012), Vector2(-0.165, 0.013)]), 0.009, 0.0115)  # the blade
+	_tube("pipe", PackedVector3Array([Vector3(-0.166, 0.01, 0.004), Vector3(-0.196, 0.01, 0.004)]), 0.006, 6, "silver")  # the screw that pulls it tight
+	_slab("silver", PackedVector2Array([Vector2(-0.192, -0.017), Vector2(-0.182, -0.017), Vector2(-0.18, 0.024), Vector2(-0.19, 0.026)]), 0.006, 0.014)  # its wing nut
+	_slab("veneer", PackedVector2Array([Vector2(0.126, -0.03), Vector2(0.15, -0.036), Vector2(0.172, 0.0), Vector2(0.196, 0.062), Vector2(0.19, 0.078), Vector2(0.158, 0.08), Vector2(0.15, 0.04), Vector2(0.128, 0.014)]), 0.0, 0.026, Basis.IDENTITY, Vector3.ZERO, 0.004)  # the grip
+	_slab("tape", PackedVector2Array([Vector2(0.142, 0.018), Vector2(0.182, 0.016), Vector2(0.196, 0.05), Vector2(0.15, 0.054)]), -0.001, 0.0285, Basis.IDENTITY, Vector3.ZERO, 0.002)
 
-func _i_jack() -> void:  # a scissor jack, half wound up
-	_box("cut_steel", "pipe", Vector3(0, 0.008, 0), Vector3(0.14, 0.016, 0.07))
-	_box("cut_steel", "pipe", Vector3(0, 0.146, 0), Vector3(0.06, 0.014, 0.05))
+func _i_jack() -> void:  # a scissor jack, wound down low: a flat diamond on its foot
+	var up := Basis(Vector3.RIGHT, PI * 0.5)  # cut out lying, stood up: -z of the outline is up
+	_slab("pipe", PackedVector2Array([Vector2(-0.075, 0.0), Vector2(-0.066, -0.014), Vector2(0.06, -0.014), Vector2(0.078, 0.0)]), -0.04, 0.04, up)
+	_tint = Palette.BRICK_LIGHT
 	for s: float in [-1.0, 1.0]:
-		for q: Array in [[0.047, 0.62], [0.108, -0.62]]:
-			_box("pipe", "pipe", Vector3(s * 0.045, q[0], 0), Vector3(0.11, 0.016, 0.034), Basis(Vector3.BACK, s * q[1]))
-	_tube("cut_steel", PackedVector3Array([Vector3(-0.13, 0.078, 0), Vector3(0.13, 0.078, 0)]), 0.007, 6)  # the screw
+		for q: Array in [[0.016, 0.066], [0.126, 0.074]]:
+			var lift: float = 0.004 if q[0] > 0.05 else 0.0   # the upper arms sit inside the lower ones
+			for z: float in [-0.024, 0.024]:
+				var a := Vector2(s * 0.02, -q[0])
+				var b := Vector2(s * 0.13, -q[1])
+				var n := (b - a).normalized().orthogonal() * 0.0105
+				_slab("rad_front", PackedVector2Array([a - n, b - n * 0.8, b + n * 0.8, a + n]), -0.003, 0.003, up, Vector3(0, 0, z - signf(z) * lift * 1.5), 0.0, Color.TRANSPARENT, Rect2(0.0, 0.3 + 0.2 * s, 1.0, 0.3))
+	_tint = Color.WHITE
+	_slab("rail_side", PackedVector2Array([Vector2(-0.036, -0.126), Vector2(-0.044, -0.15), Vector2(-0.026, -0.14), Vector2(0.024, -0.141), Vector2(0.043, -0.153), Vector2(0.035, -0.127)]), -0.03, 0.03, up)  # the saddle, its horns up
+	_tube("wire_lead", PackedVector3Array([Vector3(-0.15, 0.07, 0), Vector3(0.158, 0.07, 0)]), 0.0085, 7, "silver")  # the screw
+	for s: float in [-1.0, 1.0]:
+		_box("rim_barrel", "rim_barrel", Vector3(s * 0.13, 0.07, 0), Vector3(0.024, 0.03, 0.058))
+	_tube("pipe", PackedVector3Array([Vector3(0.155, 0.07, 0), Vector3(0.19, 0.074, 0.002), Vector3(0.196, 0.015, 0.012), Vector3(0.235, 0.01, 0.016)]), 0.007, 6, "silver")  # the crank
 
-func _i_angle_grinder() -> void:
-	_tube("pipe", PackedVector3Array([Vector3(-0.12, 0.035, 0), Vector3(0.08, 0.035, 0)]), 0.032, 8, "cut_steel")
-	_box("cut_steel", "cut_steel", Vector3(0.105, 0.035, 0), Vector3(0.055, 0.052, 0.052))
-	_disc("cut_steel", Vector3(0.11, 0.004, 0.012), Vector3.UP, 0.062, 12)  # the disc
-	_tube("slat", PackedVector3Array([Vector3(0.1, 0.05, 0.02), Vector3(0.1, 0.06, 0.09)]), 0.012, 6, "cut_steel")  # the side grip
+func _i_angle_grinder() -> void:  # put down on its back: the disc is up
+	var lie := Basis(Vector3.BACK, PI * 0.5)  # the lathe's axis laid along -x
+	_tint = Palette.LAMPERIA_PALE
+	_lathe("rad_front", [Vector2(0.0, -0.05), Vector2(0.034, -0.05), Vector2(0.036, 0.03), Vector2(0.027, 0.05), Vector2(0.025, 0.13), Vector2(0.032, 0.15), Vector2(0.03, 0.172), Vector2(0.0, 0.175)], 9, Vector3(0, 0.036, 0), lie)
+	_tint = Color.WHITE
+	_lathe("wire_power", [Vector2(0.0365, 0.014), Vector2(0.0375, 0.017), Vector2(0.0375, 0.026), Vector2(0.0365, 0.029)], 9, Vector3(0, 0.036, 0), lie)  # the vents
+	_lathe("tape", [Vector2(0.0275, 0.075), Vector2(0.0285, 0.078), Vector2(0.028, 0.112), Vector2(0.027, 0.115)], 9, Vector3(0, 0.036, 0), lie)
+	_box("rim_barrel", "rim_barrel", Vector3(0.082, 0.036, 0), Vector3(0.068, 0.054, 0.058), Basis(Vector3.UP, 0.04))  # the gear head
+	_tube("silver", PackedVector3Array([Vector3(0.088, 0.06, 0), Vector3(0.088, 0.088, 0)]), 0.017, 8, "silver")
+	_disc("cut_steel", Vector3(0.088, 0.078, 0), Vector3(0.03, 1.0, 0.02).normalized(), 0.066, 14)
+	_disc("dome_top", Vector3(0.088, 0.0785, 0), Vector3(0.03, 1.0, 0.02).normalized(), 0.0655, 14)  # the disc, half worn away
+	_disc("silver", Vector3(0.088, 0.089, 0), Vector3.UP, 0.02, 6)  # its nut
+	var guard := PackedVector2Array()
+	for i in 8:
+		guard.append(Vector2.from_angle(PI * (0.55 + 0.9 * i / 7.0)) * 0.076)
+	for i in 8:
+		guard.append(Vector2.from_angle(PI * (1.45 - 0.9 * i / 7.0)) * 0.05)
+	_tint = Palette.GLASS_BLOCK
+	_slab("rad_side", guard, 0.082, 0.086, Basis.IDENTITY, Vector3(0.088, 0, 0))
+	_tint = Color.WHITE
+	_tube("silver", PackedVector3Array([Vector3(0.085, 0.036, 0.02), Vector3(0.085, 0.038, 0.05)]), 0.007, 6)
+	_lathe("wire_power", [Vector2(0.012, 0.0), Vector2(0.017, 0.012), Vector2(0.013, 0.05), Vector2(0.017, 0.085), Vector2(0.0, 0.092)], 7, Vector3(0.085, 0.038, 0.045), Basis(Vector3.RIGHT, PI * 0.5))  # the side grip
+	_tube("wire_power", PackedVector3Array([Vector3(-0.17, 0.036, 0), Vector3(-0.205, 0.026, 0.008), Vector3(-0.215, 0.012, 0.045), Vector3(-0.18, 0.008, 0.07), Vector3(-0.13, 0.008, 0.062)]), 0.0065, 5, "cut_copper")  # the flex, cut short
 
-# The fuse box tools (#848): a wooden-handled screwdriver, pliers with taped grips, a pair of thick rubber gloves.
+# The fuse box tools (#848): a screwdriver with a chipped red wooden grip, pliers with one grip taped, thick rubber gloves.
 func _i_screwdriver() -> void:
-	_tube("slat", PackedVector3Array([Vector3(-0.1, 0.018, 0), Vector3(0.0, 0.018, 0)]), 0.018, 8, "cut_steel")  # the grip
-	_tube("pipe", PackedVector3Array([Vector3(0.0, 0.018, 0), Vector3(0.015, 0.018, 0)]), 0.014, 8, "cut_steel")  # the ferrule
-	_tube("cut_steel", PackedVector3Array([Vector3(0.015, 0.018, 0), Vector3(0.11, 0.018, 0)]), 0.007, 6)
-	_box("cut_steel", "cut_steel", Vector3(0.118, 0.018, 0), Vector3(0.018, 0.004, 0.014))  # the flat tip
+	var lie := Basis(Vector3.BACK, PI * 0.5)
+	_tint = Palette.GUARD_NOSE
+	_lathe("rad_side", [Vector2(0.0, 0.115), Vector2(0.013, 0.113), Vector2(0.0185, 0.1), Vector2(0.0175, 0.07), Vector2(0.0195, 0.04), Vector2(0.012, 0.014), Vector2(0.013, 0.004)], 8, Vector3(0, 0.0195, 0), lie)
+	_tint = Color.WHITE
+	_lathe("tape", [Vector2(0.0185, 0.072), Vector2(0.0195, 0.07), Vector2(0.0205, 0.05), Vector2(0.0195, 0.046)], 8, Vector3(0, 0.0195, 0), lie)
+	_tube("rim_barrel", PackedVector3Array([Vector3(-0.012, 0.0195, 0), Vector3(0.014, 0.0195, 0)]), 0.0125, 8, "silver")  # the ferrule
+	_tube("wire_lead", PackedVector3Array([Vector3(0.012, 0.0195, 0), Vector3(0.118, 0.0195, 0.001)]), 0.0055, 6)
+	_slab("silver", PackedVector2Array([Vector2(0.112, -0.005), Vector2(0.126, -0.0105), Vector2(0.142, -0.009), Vector2(0.143, 0.0075), Vector2(0.126, 0.011), Vector2(0.112, 0.006)]), 0.017, 0.022)  # the flat tip, a corner gone
 
 func _i_pliers() -> void:
 	for s: float in [-1.0, 1.0]:
-		_tube("slat", PackedVector3Array([Vector3(-0.11, 0.01, s * 0.038), Vector3(-0.06, 0.01, s * 0.03), Vector3(-0.005, 0.01, s * 0.008)]), 0.01, 6, "cut_steel")  # a grip
-		_tube("pipe", PackedVector3Array([Vector3(-0.005, 0.01, s * 0.008), Vector3(0.03, 0.01, -s * 0.012)]), 0.009, 6, "cut_steel")  # through the joint
-		_box("cut_steel", "pipe", Vector3(0.055, 0.01, -s * 0.009), Vector3(0.055, 0.014, 0.012), Basis(Vector3.UP, -s * 0.1))  # a jaw
-	_disc("cut_steel", Vector3(0.012, 0.021, 0), Vector3.UP, 0.009, 8)  # the rivet
+		var y := 0.002 if s > 0.0 else 0.0
+		var m := func(l: Array) -> PackedVector2Array:
+			var out := PackedVector2Array()
+			for p: Array in l:
+				out.append(Vector2(p[0], p[1] * s))
+			return out
+		# one half in one piece: the jaw on the far side of the joint, the bare arm on the near one
+		_slab("wire_lead", m.call([[0.082, -0.002], [0.08, -0.011], [0.045, -0.021], [0.012, -0.02], [-0.008, -0.01], [-0.03, 0.012], [-0.05, 0.024], [-0.052, 0.034], [-0.025, 0.026], [0.004, 0.017], [0.02, 0.002]]), y, y + 0.014, Basis.IDENTITY, Vector3.ZERO, 0.002)
+		_tint = Palette.GUARD_NOSE
+		var grip := [[-0.036, 0.013], [-0.06, 0.022], [-0.1, 0.027], [-0.136, 0.022], [-0.142, 0.03], [-0.134, 0.043], [-0.1, 0.046], [-0.06, 0.042], [-0.034, 0.029]]
+		_slab("rad_side", m.call(grip), -0.001, 0.018, Basis.IDENTITY, Vector3.ZERO, 0.004)
+		_tint = Color.WHITE
+		if s > 0.0:
+			_slab("tape", m.call([[-0.07, 0.022], [-0.112, 0.0245], [-0.114, 0.047], [-0.072, 0.0455]]), -0.002, 0.0195, Basis.IDENTITY, Vector3.ZERO, 0.003)
+	_tube("rim_barrel", PackedVector3Array([Vector3(0.004, 0.0, 0), Vector3(0.004, 0.021, 0)]), 0.0095, 8, "silver")  # the rivet
+	for i in 3:   # the teeth between the jaws
+		_box("wire_power", "wire_power", Vector3(0.05 + i * 0.011, 0.0165, 0), Vector3(0.004, 0.0015, 0.009))
 
-func _i_insulated_gloves() -> void:  # one laid half over the other
-	for g: Array in [[Vector3(-0.035, 0.008, 0.012), 0.25], [Vector3(0.04, 0.022, -0.008), -0.2]]:
+func _i_insulated_gloves() -> void:  # one laid half over the other: long cuffs, the fingers black with work
+	var hand := PackedVector2Array([Vector2(-0.062, 0.16), Vector2(0.064, 0.156), Vector2(0.047, 0.06), Vector2(0.054, -0.02), Vector2(0.062, -0.078), Vector2(0.052, -0.09), Vector2(0.04, -0.082), Vector2(0.034, -0.036),
+		Vector2(0.037, -0.112), Vector2(0.026, -0.122), Vector2(0.014, -0.114), Vector2(0.011, -0.042), Vector2(0.011, -0.122), Vector2(-0.001, -0.132), Vector2(-0.013, -0.122), Vector2(-0.014, -0.04),
+		Vector2(-0.02, -0.105), Vector2(-0.032, -0.112), Vector2(-0.043, -0.1), Vector2(-0.046, -0.012), Vector2(-0.082, -0.05), Vector2(-0.096, -0.048), Vector2(-0.1, -0.034), Vector2(-0.07, 0.03), Vector2(-0.046, 0.064)])
+	for g: Array in [[Vector3(-0.036, 0.0, 0.0), 0.2, 1.0], [Vector3(0.044, 0.018, 0.012), -0.16, -1.0]]:
 		var b := Basis(Vector3.UP, g[1])
-		var at: Vector3 = g[0]
-		_box("ipp_side", "ipp_side", at, Vector3(0.085, 0.018, 0.095), b)  # the palm
-		_box("ipp_side", "ipp_side", at + b * Vector3(0, 0, 0.085), Vector3(0.07, 0.022, 0.08), b)  # the long cuff
-		_box("splint_rag", "splint_rag", at + b * Vector3(0, 0.001, 0.127), Vector3(0.076, 0.025, 0.012), b)  # its rolled edge
-		for i in 4:
-			_box("ipp_side", "ipp_side", at + b * Vector3(-0.031 + 0.021 * i, 0, -0.075), Vector3(0.018, 0.016, 0.062 - 0.008 * absi(i - 1)), b)
-		_box("ipp_side", "ipp_side", at + b * Vector3(-0.055, 0, -0.008), Vector3(0.022, 0.016, 0.055), b * Basis(Vector3.UP, 0.6))  # the thumb
+		var pts := PackedVector2Array()
+		for p in hand:
+			pts.append(Vector2(p.x * float(g[2]), p.y))
+		_tint = Palette.BRASS if float(g[2]) < 0.0 else Palette.BRASS_DARK
+		_slab("gauze", pts, 0.0, 0.021, b, g[0], 0.0045, Palette.VARNISH_LIGHT)
+		_tint = Palette.PAPER
+		_tube("splint_rag", PackedVector3Array([g[0] + b * Vector3(-0.064 * float(g[2]), 0.012, 0.158), g[0] + b * Vector3(0.0, 0.017, 0.163), g[0] + b * Vector3(0.066 * float(g[2]), 0.012, 0.154)]), 0.0085, 6, "wire_power")  # the rolled rim
+		_tint = Palette.WOOD
+		for z: float in [0.052, 0.066]:   # creases at the wrist
+			_flat("strap", (g[0] as Vector3) + b * Vector3(0.0, 0.0215, z), b * Vector3(0.036, 0, 0.004), b * Vector3(0, 0, 0.0016), Vector3.UP)
+	_tint = Color.WHITE
 
 # What stays on the car: a stub of the exhaust with a torn lip, running from z 0 towards -z (catalytic_car.gd; not an item).
 func _i_cat_stub() -> void:
@@ -635,11 +755,22 @@ func _i_milk_can() -> void:
 		Vector2(0.045, 0.11), Vector2(0.043, 0.14), Vector2(0.055, 0.145), Vector2(0.055, 0.17), Vector2(0.0, 0.17)], 10, Vector3(0, 0.094, 0), lie)
 	_tube("silver", PackedVector3Array([Vector3(0.0, 0.185, 0), Vector3(0.05, 0.215, 0), Vector3(0.115, 0.17, 0), Vector3(0.14, 0.14, 0)]), 0.007, 5)
 
-# ...and plates out of a dead battery: a few grey slabs in a loose stack.
+# ...and what is left of a dead battery (#1050): a cracked black case, its front broken out, the grey lead plates standing in rows.
 func _i_battery_plates() -> void:
-	for i in 4:
-		_box("steel", "cut_steel", Vector3(0.008 * (i % 2), 0.012 + i * 0.019, 0.005 * i), Vector3(0.15, 0.015, 0.11), Basis(Vector3.UP, 0.09 * (i - 1.5)))
-		_box("cut_steel", "cut_steel", Vector3(0.085 + 0.008 * (i % 2), 0.012 + i * 0.019, -0.03), Vector3(0.028, 0.01, 0.018))
+	var up := Basis(Vector3.RIGHT, PI * 0.5)
+	_box("dome", "dome", Vector3(0, 0.005, 0), Vector3(0.2, 0.01, 0.12))
+	_slab("dome", PackedVector2Array([Vector2(-0.1, 0.0), Vector2(-0.1, -0.09), Vector2(-0.03, -0.094), Vector2(0.0, -0.08), Vector2(0.05, -0.088), Vector2(0.1, -0.07), Vector2(0.1, 0.0)]), -0.003, 0.003, up, Vector3(0, 0, -0.057))
+	_slab("dome", PackedVector2Array([Vector2(-0.1, 0.0), Vector2(-0.1, -0.086), Vector2(-0.082, -0.07), Vector2(-0.066, -0.03), Vector2(-0.02, -0.022), Vector2(0.012, -0.034), Vector2(0.03, -0.014), Vector2(0.1, -0.02), Vector2(0.1, 0.0)]), -0.003, 0.003, up, Vector3(0, 0, 0.057))  # the front: a jagged foot of it
+	var side := Basis(Vector3.UP, PI * 0.5) * up
+	_slab("dome", PackedVector2Array([Vector2(-0.057, 0.0), Vector2(-0.057, -0.086), Vector2(0.02, -0.088), Vector2(0.057, -0.09), Vector2(0.057, 0.0)]), -0.003, 0.003, side, Vector3(-0.099, 0, 0))
+	_slab("dome", PackedVector2Array([Vector2(-0.057, 0.0), Vector2(-0.057, -0.02), Vector2(-0.01, -0.05), Vector2(0.057, -0.07), Vector2(0.057, 0.0)]), -0.003, 0.003, side, Vector3(0.099, 0, 0))
+	for i in 9:   # the plates, white with sulphate at the top, none quite level, two pulled up
+		var tall := 0.082 + _rng.randf_range(-0.006, 0.004) + (0.016 if i == 3 or i == 6 else 0.0)
+		var lean := Basis(Vector3.BACK, _rng.randf_range(-0.05, 0.05) + (0.13 if i == 6 else 0.0)) * Basis(Vector3.UP, _rng.randf_range(-0.05, 0.05)) * side
+		_tint = Palette.CONCRETE_LIGHT if i % 3 else Palette.PHONE_GREY
+		_slab("silver", PackedVector2Array([Vector2(-0.047, 0.0), Vector2(-0.047, -tall), Vector2(0.026, -tall), Vector2(0.028, -tall - 0.013), Vector2(0.04, -tall - 0.012), Vector2(0.041, -tall + 0.002), Vector2(0.047, -tall + 0.004), Vector2(0.047, 0.0)]),
+			-0.0035, 0.0035, lean, Vector3(-0.08 + i * 0.0195, 0.01, 0.0), 0.0, Palette.TEXT_PAPER)
+	_tint = Color.WHITE
 
 # The farm's electric motor (#857): a ribbed drum on two feet, the shaft out of one end, a terminal box on top.
 func _i_electric_motor() -> void:
