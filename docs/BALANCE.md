@@ -13,7 +13,7 @@ Numbers live in `src/data/`; this file explains why they are what they are, so t
 | UAZ | 25-35 |
 | Elevator finished | 40-60 |
 | Each tier pays clearly more than the one before | see "value of one raid" |
-| Gold and palladium for stage 5 | mostly from the radar base |
+| Gold and palladium for stage 5 | depot boards on the electronics bench on the allotments; palladium also from converters (the radar base is postponed) |
 | No money loops | nothing to buy low and sell high |
 
 **Buying upgrades (Godot, #1036).** By phone from the cellar: Kuźmicz, 6-14 (`scripts/upgrade_shop.gd`).
@@ -136,7 +136,7 @@ Days are the simulation's median (500 runs), see "Balance pass".
 | 5 | Sterowanie | 400 g silver, 15 g gold, 10 g palladium | 50 |
 | 6 | Start | 25 000 rub. | 53 |
 
-Stage 5 comes mostly from the radar base's military boards (about 5 g gold, 3 g palladium and 100 g silver per raid there, so 3-4 raids); no other place gives gold in worthwhile amounts. The launch money comes on top of upgrades (about 14 000) and the UAZ (8 000).
+Stage 5 (`godot/data/elevator.json`: 0.4 kg silver, 0.015 kg gold, 0.01 kg palladium) comes from the boards picked up in the depot (`godot/data/depot6/loot.json`), taken apart on the electronics bench on the allotments. Per board (`godot/data/items.json`): circuit board 0.3 g gold, 0.2 g palladium, 6 g silver; military board 1.5 g, 1 g, 20 g. Converters broken open on the anvil add 0.2 g palladium each (`items.json`). The radar base is postponed (no scene in `godot/data/travel_places.json`), so the radar figures in this document are for later. The launch money comes on top of upgrades (about 14 000) and the UAZ (8 000).
 
 If the finished game turns out faster or slower than 40-60 days, scale the needs of stages 1-4 first (steel decides the pace).
 

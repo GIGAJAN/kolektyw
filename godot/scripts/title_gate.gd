@@ -33,6 +33,10 @@ var _shown := -1.0                      # how far the place has come out of the 
 var _bright := {}                       # its lights -> how strong they burn
 var _was_t := 0.0
 
+# Everything of the menu is painted as in the stairwell, but the notice board is the gardeners' (#1050).
+func _mat(tex: String, lit := true) -> StandardMaterial3D:
+	return super("gate_board" if tex == "board" else tex, lit)
+
 func dress(camera: Camera3D, torch: Light3D) -> void:
 	torch.shadow_caster_mask = 1
 	_camera = camera

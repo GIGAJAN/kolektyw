@@ -343,18 +343,7 @@ def shed(S, cfg):
     S.frame((bx, 0, bz), (0, -90, 0))                          # as in the cellar: x along the table, z towards him
     table(S, -L / 2, L / 2, -T / 2, T / 2, top, 0.060, "varnish", "x", 4, 0.045, low=0.20)
     q = lambda x, y, z: (x - 1.20, y, z + 4.13)
-
-    def tracks(own, w, h):
-        def f(c, rgb):
-            if c.face != "+y":
-                return rgb
-            r2 = np.random.default_rng(own)
-            lines = [[(u, v), (u + r2.uniform(-0.08, 0.08), v), (u + r2.uniform(-0.08, 0.08), v + r2.uniform(-0.07, 0.07))] for u, v in r2.uniform((0.02, 0.02), (w, h), (16, 2))]
-            rgb = mix(rgb, "COPPER_DARK", c.strokes(lines, 0.005) * 0.85)
-            return mix(rgb, "SILICATE_LIGHT", sum(c.disc(a, b, 0.005) for a, b in r2.uniform((0.02, 0.02), (w, h), (18, 2))))
-        return f
-    board = "OIL_GREEN_DARK CIRCUIT_GREEN LAMPERIA_GREEN"
-    S.box(q(1.10, 0.853, -4.05), (0.28, 0.010, 0.20), "stuff", rot=(0, 6, 0), names=board, dens=2.0, damp=0, decal=tracks(12, 0.26, 0.18))
+    S.box(q(1.10, 0.853, -4.05), (0.28, 0.010, 0.20), "stuff", rot=(0, 6, 0), names=kit.GETINAX, dens=2.0, damp=0, dust=0.5, decal=kit.getinax(0.28, 0.20, 12, 0.007))
     for a, b, s in ((1.18, -4.09, 0.05), (1.13, -4.01, 0.05), (1.03, -4.08, 0.045)):
         S.box(q(a, 0.866, b), (s, 0.016, 0.03), "stuff", rot=(0, 6, 0), names=DULL, dens=1.5, damp=0)
     for a, b, k in ((1.06, -3.99, 0.012), (1.21, -4.02, 0.009)):
@@ -430,7 +419,7 @@ def shed(S, cfg):
         if c.face == "+z":                                     # the open back: dark, wires, a board
             inn = c.rect(0.025, 0.025, c.w - 0.025, c.h - 0.03)
             rgb = mix(rgb, "NEAR_BLACK", inn * 1.0)
-            rgb = np.where(((c.rect(0.05, 0.24, 0.20, 0.39)) > 0.5)[..., None], ramp(c.fine, board.split()), rgb)
+            rgb = np.where(((c.rect(0.05, 0.24, 0.20, 0.39)) > 0.5)[..., None], ramp(c.fine, kit.GETINAX.split()), rgb)
             w = c.strokes([[(0.10, 0.30), (0.2, 0.10), (0.36, 0.14)], [(0.40, 0.36), (0.30, 0.30), (0.44, 0.10)], [(0.16, 0.36), (0.34, 0.38)]], 0.008)
             return mix(rgb, "RUST", w * 0.9)
         return rgb

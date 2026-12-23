@@ -30,6 +30,7 @@ res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
 res://test/depot6_shapes_test.gd | DEPOT6SHAPES OK | all
 res://test/depot6_old_concrete_test.gd | DEPOT6 OLD CONCRETE OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
+res://test/depot6_roof_walk_test.gd --fixed-fps 60 | DEPOT6 ROOF WALK OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
 res://test/stairs_test.gd --fixed-fps 60 -- synthetic | STAIRS OK | all
 res://test/stairs_test.gd --fixed-fps 60 -- real | STAIRS OK | all
@@ -128,6 +129,7 @@ res://test/depot6_yard_test.gd | DEPOT6 YARD OK | all
 res://test/depot6_yard_slabs_test.gd | DEPOT6_YARD_SLABS OK | all
 res://test/depot6_vl10_test.gd | VL10 OK | all
 res://test/depot6_nav_test.gd | DEPOT6 NAV OK | all
+res://test/depot6_nav_ready_test.gd | DEPOT6 NAV READY OK | all
 res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all
 res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
@@ -158,6 +160,8 @@ res://test/net_cart_test.gd | NET CART OK | script | lock=net
 res://test/net_sleep_vote_test.gd | NET SLEEP VOTE OK | script | lock=net
 res://test/net_guest_bag_test.gd | NET GUEST BAG OK | script | lock=net
 res://test/net_version_test.gd | NET VERSION OK | script | lock=net
+res://test/net_scrap_test.gd | NET SCRAP OK | all | lock=net
+res://test/net_drop_test.gd | NET DROP OK | all | lock=net
 res://test/net_launch_test.gd --fixed-fps 60 | NET LAUNCH OK | all | lock=net
 res://test/net_launch_raid_test.gd --fixed-fps 60 | NET LAUNCH RAID OK | all | lock=net
 res://test/net_throw_test.gd --fixed-fps 60 | NET THROW OK | script | lock=net
@@ -209,7 +213,8 @@ res://test/pgr_sample_test.gd | PGR SAMPLE OK | all
 res://test/carpark_sample_test.gd | CARPARK SAMPLE OK | all
 res://test/carpark_site_test.gd --fixed-fps 60 | CARPARK SITE OK | all
 res://test/catalytic_test.gd --fixed-fps 60 | CATALYTIC OK | all
-res://test/carpark_watch_test.gd --fixed-fps 60 | CARPARK WATCH OK | all
+res://test/carpark_watch_test.gd --fixed-fps 60 -- night | CARPARK WATCH OK | all
+res://test/carpark_watch_test.gd --fixed-fps 60 -- late | CARPARK WATCH OK | all
 res://test/carpark_caught_test.gd --fixed-fps 60 | CARPARK CAUGHT OK | all
 res://test/pgr_site_test.gd --fixed-fps 60 | PGR SITE OK | all
 res://test/pgr_buildings_test.gd --fixed-fps 60 | PGR BUILDINGS OK | all

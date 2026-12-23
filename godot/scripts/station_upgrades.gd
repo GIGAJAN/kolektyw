@@ -99,7 +99,7 @@ static func brick_stove(parent: Node3D) -> MeshInstance3D:
 static func stripper(parent: Node3D) -> MeshInstance3D:
 	var w := Worn.new(256, 10802)
 	w.wob = 0.0012
-	w.at = Transform3D(Basis.from_scale(Vector3.ONE * 1.3), Vector3.ZERO)
+	w.at = Transform3D(Basis.from_scale(Vector3.ONE * 1.65), Vector3.ZERO)  # over life size, it must be seen from the door
 	# the clamp under the edge
 	w.box(Vector3(0.115, 0.016, 0.075), Vector3(0.045, 0.008, 0), Art.CAST)
 	w.box(Vector3(0.018, 0.115, 0.055), Vector3(-0.018, -0.045, 0), Art.CAST)
@@ -108,22 +108,22 @@ static func stripper(parent: Node3D) -> MeshInstance3D:
 	w.rod(Vector3(0.012, -0.160, 0.012), Vector3(0.058, -0.163, -0.012), 0.004, Art.STEEL, 5)
 	# two cheeks, two toothed rollers, the bridge with its pressure screw and the blade
 	for z: float in [-0.036, 0.036]:
-		w.box(Vector3(0.075, 0.165, 0.011), Vector3(0.045, 0.095, z), Art.CAST, Vector3(0, 0, 0.01 * signf(z)), 900.0, 0.86)
-	w.box(Vector3(0.060, 0.016, 0.086), Vector3(0.045, 0.184, 0), Art.CAST)
+		w.box(Vector3(0.082, 0.165, 0.011), Vector3(0.045, 0.095, z), Art.CAST, Vector3(0, 0, 0.01 * signf(z)), 900.0, 0.62)
+	w.box(Vector3(0.050, 0.016, 0.086), Vector3(0.045, 0.184, 0), Art.STEEL)
 	w.rod(Vector3(0.045, 0.062, -0.031), Vector3(0.045, 0.062, 0.031), 0.029, Art.ROLLER, 12)
 	w.rod(Vector3(0.046, 0.127, -0.031), Vector3(0.046, 0.127, 0.031), 0.024, Art.ROLLER, 12)
-	w.rod(Vector3(0.045, 0.17, 0), Vector3(0.045, 0.232, 0), 0.006, Art.THREAD, 7, Art.STEEL)
-	w.tube([Vector3(0.045, 0.226, -0.03), Vector3(0.045, 0.232, 0), Vector3(0.045, 0.228, 0.032)], 0.005, Art.STEEL, 5)
+	w.rod(Vector3(0.045, 0.17, 0), Vector3(0.045, 0.246, 0), 0.007, Art.THREAD, 7, Art.STEEL)
+	w.tube([Vector3(0.045, 0.238, -0.042), Vector3(0.045, 0.246, 0), Vector3(0.045, 0.241, 0.044)], 0.0065, Art.STEEL, 5)
 	w.box(Vector3(0.006, 0.05, 0.030), Vector3(0.004, 0.128, 0.0), Art.STEEL, Vector3(0, 0, -0.5))
 	# gears outside, the crank with its wooden knob
 	w.rod(Vector3(0.045, 0.062, 0.044), Vector3(0.045, 0.062, 0.053), 0.036, Art.THREAD, 14, Art.GEAR)
 	w.rod(Vector3(0.046, 0.127, 0.044), Vector3(0.046, 0.127, 0.053), 0.031, Art.THREAD, 14, Art.GEAR)
 	w.rod(Vector3(0.045, 0.062, 0.03), Vector3(0.045, 0.062, 0.088), 0.008, Art.STEEL, 7, Art.STEEL)
-	w.tube(Worn.bend([Vector3(0.045, 0.062, 0.082), Vector3(0.012, 0.105, 0.084), Vector3(-0.030, 0.152, 0.092), Vector3(-0.055, 0.178, 0.094)], 2), 0.0065, Art.STEEL, 5)
-	w.rod(Vector3(-0.055, 0.178, 0.090), Vector3(-0.056, 0.180, 0.112), 0.004, Art.STEEL, 5)
+	w.box(Vector3(0.024, 0.024, 0.014), Vector3(0.045, 0.062, 0.083), Art.STEEL)
+	w.tube(Worn.bend([Vector3(0.045, 0.062, 0.084), Vector3(0.043, 0.125, 0.090), Vector3(0.032, 0.190, 0.098), Vector3(0.022, 0.248, 0.102)], 2), 0.0085, Art.STEEL, 5)
 	var was := w.at
-	w.at = was * w.along(Vector3(-0.056, 0.180, 0.102), Vector3(-0.058, 0.184, 0.170))
-	w.lathe([[0.008, 0.068], [0.0145, 0.060], [0.0115, 0.030], [0.014, 0.008], [0.009, 0.0]], 8, Art.WOOD, Art.WOOD)
+	w.at = was * w.along(Vector3(0.021, 0.248, 0.098), Vector3(0.018, 0.253, 0.168))
+	w.lathe([[0.009, 0.070], [0.0165, 0.062], [0.0125, 0.032], [0.016, 0.009], [0.010, 0.0]], 8, Art.WOOD, Art.WOOD)
 	w.at = was
 	# the cable: black jacket in, bare copper out, the peel falling aside
 	w.tube(Worn.bend([Vector3(0.235, 0.012, 0.07), Vector3(0.18, 0.030, 0.03), Vector3(0.12, 0.085, 0.004), Vector3(0.05, 0.0955, 0.0)], 3), 0.0085, Art.SHEATH, 6)
@@ -148,4 +148,4 @@ static func solder_kit(parent: Node3D, along := -0.24) -> void:
 	Bench.iron_stand(stand)
 	var iron := Bench.tool_of(stand, "iron2")
 	iron.transform = Bench._in_stand()
-	Bench.loupe(parent, Transform3D(Basis(Vector3.UP, PI * 0.86).scaled(Vector3.ONE * 1.45), Vector3(0.10, 0, 0.52)))
+	Bench.loupe(parent, Transform3D(Basis(Vector3.UP, PI * 0.86).scaled(Vector3.ONE * 1.5), Vector3(0.10, 0, 0.52)), 1.45)

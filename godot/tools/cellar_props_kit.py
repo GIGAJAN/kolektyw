@@ -526,6 +526,35 @@ def stuff(c, names="TAR SOOT CINDER", k=0.5, big=0.5, grit=0.22, cell=0.12, bias
     return mix(ramp(t, names), names[-1], ss(0.012, 0, c.edge) * rim)
 
 
+GETINAX = "FLOORBOARDS WALLPAPER_DARK VARNISH_LIGHT"            # the board of the work view (scripts/bench_art.gd), dusty brown, never green
+
+
+def getinax(w, h, own, thick=0.0035):
+    """Decal: a gutted circuit board from above, w x h metres. Tarnished tracks along the grid, the pale print where chips sat, a
+    scorched patch, dull solder. thick = a track: no thinner than a pixel of the picture it lands on."""
+    def f(c, rgb):
+        if c.face != "+y":
+            return mix(rgb, "MUD", 0.5)
+        r = np.random.default_rng(own)
+        rgb = mix(rgb, "MUD", ss(0.55, 0.8, c.n(0.07, 53, 2, True)) * 0.55)
+        lines = []
+        for _ in range(15):                                    # along the board, one step aside, on
+            u, v, d = r.uniform(0.02, w * 0.7), r.uniform(0.02, h - 0.02), r.uniform(0.04, 0.10)
+            lines.append([(u, v), (u + d, v), (u + d, v + r.choice([-1, 1]) * r.uniform(0.02, 0.05))])
+        rgb = mix(rgb, "RUST_BRIGHT", c.strokes(lines, thick) * 0.6)
+        for u, v, a, b in ((0.10, 0.20, 0.30, 0.42), (0.55, 0.12, 0.80, 0.36), (0.42, 0.60, 0.72, 0.86)):
+            box = [(u * w, v * h), (a * w, v * h), (a * w, b * h), (u * w, b * h), (u * w, v * h)]
+            rgb = mix(rgb, "WALLPAPER", c.strokes([box], thick * 0.8) * 0.75)
+        burnt = np.hypot(c.u - 0.24 * w, (c.v - 0.70 * h) * 1.3)
+        rgb = mix(rgb, "SOOT", ss(0.034, 0.012, burnt + 0.02 * (c.n(0.03, 54, 2, True) - 0.5)) * 0.85)
+        for a, b in zip(r.uniform(0.02, w - 0.01, 24), r.uniform(0.02, h - 0.01, 24)):
+            rgb = mix(rgb, "CONCRETE", c.disc(a, b, thick * 0.85))
+        for a, b in ((0.012, 0.012), (w - 0.012, h - 0.012), (0.012, h - 0.012)):
+            rgb = mix(rgb, "TAR", c.disc(a, b, 0.0045))
+        return rgb
+    return f
+
+
 def cloth(c, names="MUD WOOD_DARK WOOD DIRT STRAW", weave=0.06, **_):
     """Sacking and rags: a coarse weave, folds, damp patches."""
     w = np.sin(c.u * c.dens * np.pi * 0.97) * np.sin(c.v * c.dens * np.pi * 0.97)
