@@ -889,6 +889,12 @@ func _lens() -> Sheet:
 			o += d
 			if o.distance_to(Vector2(0.048, 0.048)) < 0.044 and s.rng.randf() < 0.7:
 				s.p[int(o.y * s.ppm) * s.w + int(o.x * s.ppm)] = Palette.LEAD_GREY if k % 3 else Palette.CONCRETE_DARK
+	for q: Vector2 in [Vector2(-0.010, 0.0052), Vector2(0.003, 0.0016)]:  # two slanting glints: from the door it says "glass"
+		for y in s.h:
+			for x in s.w:
+				var m := (Vector2(x + 0.5, y + 0.5) / s.ppm) - Vector2(0.048, 0.048)
+				if m.length() < 0.042 and absf((m.x + m.y) * 0.7071 - q.x) < q.y * 0.5 and s.rng.randf() < 0.9:
+					s.p[y * s.w + x] = Palette.GLASS_DIRTY
 	for k in 60:  # the pale crescent of the lamp in it
 		var a := lerpf(-2.6, -1.7, k / 60.0)
 		for q: float in [0.036, 0.037, 0.038]:
