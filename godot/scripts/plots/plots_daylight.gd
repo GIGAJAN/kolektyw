@@ -70,6 +70,7 @@ func _look_at_the_clock() -> void:
 	if hour != _hour:
 		_hour = hour
 		_apply(at_hour(hour))
+		DarkEdge.at_hour(_site, hour)  # the undergrowth of the day or of the night (#996)
 		_lamps(not (hour >= float(_cfg["lamps"]["off"]) and hour < float(_cfg["lamps"]["on"])))
 
 func _as_built() -> Dictionary:
@@ -145,4 +146,5 @@ func _lamps(on: bool) -> void:
 	_glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if on else BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	_glass.albedo_color = _bulb if on else Pal.CAB_GLASS
 	_site.get_node("Shelter").set("lit", on)
+	_site.get_node("Sheds").set("lit", on)
 	_site.get_node("ElevatorSite").set("lit", on)
