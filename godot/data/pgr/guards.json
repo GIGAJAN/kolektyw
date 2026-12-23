@@ -1,0 +1,70 @@
+{
+  "_comment": "Who is about on the collective farm (#858, scripts/pgr/pgr_watch.gd): stray dogs in the dark, later one watchman. The depot's guard and dog (same brains, models, sounds: data/guard_brain.json, data/dog.json). PROVISIONAL numbers until a person plays a full raid. Plan metres [x, n] as data/pgr/site.json (x east, n north), seconds, degrees as the player's yaw (0 = north, 90 = west). enabled false = nobody there.",
+  "enabled": true,
+  "night": true,
+  "_night": "true = the watchman carries a lit torch. The farm is only open at night.",
+  "tuning": {
+    "_comment": "How he moves: the depot's numbers (data/depot6/guards.json \"tuning\", explained there).",
+    "turnRate": 4.0, "accel": 4.0, "arriveRadius": 0.5, "pathDesired": 0.35, "stuckSeconds": 4.0, "stuckDistance": 0.3,
+    "animWalkSpeed": 0.9, "animRunSpeed": 2.5, "gravity": 9.8
+  },
+  "dogs": {
+    "_comment": "Stray dogs, nobody's: each lies at its lair until it smells or hears you (data/dog.json numbers), barks, then comes; it bites and gives up as the depot's loose dog, then trots home. Take a lair out of the list for two dogs.",
+    "lairM": 1.0,
+    "_lairM": "metres it shifts about its lair while it growls toward you, before it comes",
+    "comeAfterS": 2.0,
+    "_comeAfterS": "seconds of barking before it runs at you (a farm dog barks a few times, then charges: your chance to back off or throw something)",
+    "noiseSniffM": 3.0,
+    "_noiseSniffM": "metres: a dog gone to see a thrown stone, can or bottle is busy with it, but smells a man this close (no wall between) and goes for him",
+    "noiseAgainS": 30,
+    "_noiseAgainS": "seconds after going to see a noise in which it does not get up for another one (a dog is not fooled by every pebble)",
+    "barkBringsS": 6.0,
+    "_barkBringsS": "seconds of barking without a break after which the watchman hears it wherever he is on the farm (a dog carries far on a quiet night) and comes to look",
+    "lairs": [
+      { "id": "obora_b", "at": [78.0, 70.0], "yawDeg": 90, "_comment": "in the fallen east end of cowshed B" },
+      { "id": "warsztat", "at": [19.5, 66.0], "yawDeg": 180, "_comment": "behind the workshop, at its north-east corner: it has the yard's north end under its nose" },
+      { "id": "trafo", "at": [98.5, 67.0], "yawDeg": -90, "_comment": "by the transformer: the 25 kg motor is under its nose" }
+    ]
+  },
+  "watchman": {
+    "arriveAfterS": [360, 540],
+    "_arriveAfterS": "seconds of the raid before he walks in from the road, rolled each raid (6 to 9 minutes of play). A night that starts at 21:00 lasts about 12 minutes before dawn sends you home",
+    "from": [20.0, 1.5],
+    "_from": "where he appears: on the road outside the gate",
+    "variant": "kaban",
+    "speed": 1.05,
+    "runSpeed": 4.6,
+    "seat": [15.9, 62.4],
+    "seatYawDeg": 90,
+    "_seat": "in the workshop's office (a real room with a desk and a door), looking out of its door. The gate was the other choice: no shelter there, and it would shut your way home",
+    "sit": {
+      "_comment": "His eyes while he sits in the office: replaces BRAIN numbers of guard_brain.json. A man resting in a small room sees what is in front of the door, not the yard.",
+      "viewDistance": 8, "coneAngle": 55, "coneSway": 15
+    },
+    "brain": {
+      "_comment": "His own BRAIN numbers, over data/guard_brain.json, as the car park's watchman: the farm is long, a check must end with him there.",
+      "checkMaxSeconds": 45
+    },
+    "everyS": [180, 300],
+    "_everyS": "seconds in the office between two rounds, rolled each time",
+    "floorMaxDeg": 60,
+    "_floorMaxDeg": "the sheds' and the workshop's floors stand 10 cm above the yard: a man steps up that, his capsule needs telling",
+    "route": [
+      { "_comment": "his round: in through the gate, past the doors of the workshop and both cowsheds, the last point leads home", "x": 20.0, "n": 12.0 },
+      { "x": 13.0, "n": 44.0, "pause_s": 4.0, "look_yaw": 0 },
+      { "x": 19.6, "n": 50.5, "pause_s": 2.0, "look_yaw": 90 },
+      { "x": 33.6, "n": 52.0, "pause_s": 4.0, "look_yaw": -90 },
+      { "x": 33.6, "n": 72.0, "pause_s": 4.0, "look_yaw": -90 },
+      { "x": 57.0, "n": 62.0, "pause_s": 2.0 },
+      { "x": 82.5, "n": 72.0, "pause_s": 4.0, "look_yaw": 90 },
+      { "x": 82.5, "n": 52.0, "pause_s": 4.0, "look_yaw": 90 },
+      { "x": 57.0, "n": 42.0, "pause_s": 3.0, "look_yaw": 0 },
+      { "x": 24.0, "n": 42.0 }
+    ]
+  },
+  "nav": {
+    "_comment": "The walkable mesh, baked when the farm loads from its colliders; cell sizes and body as depot 6. y0..y1 = the height band baked. seed = a spot in the yard: only what is joined to it is kept. The workshop's pit (data/pgr/buildings.json) is cut out, pitMarginM round it: no dog goes down there.",
+    "cellSize": 0.15, "cellHeight": 0.1, "agentRadius": 0.3, "agentHeight": 1.8, "maxClimb": 0.2, "maxSlope": 40, "y0": -0.6, "y1": 3.0,
+    "seed": [30.0, 40.0], "pitMarginM": 0.35
+  }
+}

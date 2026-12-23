@@ -58,6 +58,7 @@ func _visit() -> void:
 		await process_frame
 	_place = (load("res://scenes/places/pgr.tscn") as PackedScene).instantiate()
 	root.add_child(_place)
+	_place.get_node("Guards").free()   # the dogs would bite the man who walks the loot upright (pgr_watch_test.gd is theirs)
 	_player = _place.get_node("Player")
 	for i in 30:
 		await physics_frame
