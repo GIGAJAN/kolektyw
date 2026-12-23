@@ -1,4 +1,4 @@
-# Brick rooms round the big halls of the repair works (paint shop, forge, staff room, annex), the foundry and the loco shed: the same bare
+# Brick rooms round the big halls of the repair works (paint shop, forge, staff room, annex), the foundry, the loco shed, the boiler house and the canteen: the same bare
 # photo brick inside as on the outer walls. Which rooms and how worn: data/wall_photo.json "brickRooms". Their walls, heights and openings come from the
 # plan. Like Depot6RoomSkin this only gives triangles another material and a row in the table of walls: shapes and colliders stay. A wall
 # shared with a hall changes on this room's side only.
@@ -9,11 +9,11 @@ const GameData := preload("res://scripts/game_data.gd")
 const OLD: Array[String] = ["js:js_brick_red", "js:js_silicate"]
 
 # Runs when the halls and their back rooms have taken their own sides of the walls (Depot6Strip.build).
-static func dress(zone_of: Callable) -> void:
+static func dress(zone_of: Callable, partitions: Array) -> void:
 	var rooms: Dictionary = GameData.load_data("wall_photo").get("brickRooms", {})
 	var cfg := GameData.load_data("depot6/shells")
 	for id: String in rooms:
-		_room(zone_of.call(id), id, rooms[id], walls_of(id, cfg))
+		_room(zone_of.call(id), id, rooms[id], walls_of(id, cfg) + _partitions(id, cfg, partitions))
 	var sheet := WallPhoto.sheet()  # one table for all of them, now that every wall has its row
 	for id: String in rooms:
 		if WallPhoto._materials.has(Depot6RoomSkin.BRICK + id):
@@ -48,6 +48,24 @@ static func walls_of(id: String, cfg: Dictionary) -> Array:
 				var face := c + way * (t * 0.5 if w["between"] else t)
 				var back := face - way * t
 				out.append({"wall": w, "along_z": along_z, "face": face, "way": way, "lo": minf(face, back), "hi": maxf(face, back), "a0": a0, "a1": a1, "top": minf(r["h"], w["top"]), "part": part})
+	return out
+
+# Partitions inside the building (canteen): seen from both sides, so one entry takes both faces and the edges of its door and hatch.
+static func _partitions(id: String, cfg: Dictionary, partitions: Array) -> Array:
+	var item: Dictionary = GameData.load_data("depot6/buildings")["ITEMS"].filter(func(b: Dictionary) -> bool: return b["id"] == id)[0]
+	var rects := Depot6Walls.rects_of(item, cfg)
+	var out := []
+	for p: Dictionary in partitions:
+		var bb: AABB = p["aabb"]
+		var c := bb.get_center()
+		if not rects.any(func(r: Dictionary) -> bool: return c.x > r["x0"] and c.x < r["x1"] and c.z > r["z0"] - 0.01 and c.z < r["z1"] + 0.01):
+			continue
+		var along_z := bb.size.z > bb.size.x
+		var gaps := (p["doors"] as Array).map(func(r: Rect2) -> Vector4:
+			return Vector4(r.position.y if along_z else r.position.x, r.end.y if along_z else r.end.x, 0.0, float(p["doorTop"])))
+		gaps.append_array((p["windows"] as Array).map(func(g: Array) -> Vector4: return Vector4(float(g[0]), float(g[1]), float(g[3]), float(g[2]))))
+		out.append({"wall": {"id": id, "between": false, "color": rects[0]["color"], "gaps": gaps}, "along_z": along_z, "face": bb.end.x if along_z else bb.end.z, "way": -1.0,
+			"lo": bb.position.x if along_z else bb.position.z, "hi": bb.end.x if along_z else bb.end.z, "a0": bb.position.z if along_z else bb.position.x, "a1": bb.end.z if along_z else bb.end.x, "top": bb.end.y, "part": 0})
 	return out
 
 static func _room(zone: Depot6Zone, id: String, wear: Dictionary, walls: Array) -> void:

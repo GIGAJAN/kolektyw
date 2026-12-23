@@ -31,7 +31,7 @@ static func build(zone_of: Callable, doors: Array) -> Dictionary:
 	for r in d["rooms"]:
 		_room(zone_of.call("stolowka" if String(r["id"]) in ["dining", "kitchen", "bath"] else "magMat"), d, r, info)
 	Depot6RoomSkin.dress(zone_of, info["partitions"])  # photo surfaces inside the buildings listed in wall_photo.json "insides" (#811)
-	Depot6BrickRooms.dress(zone_of)  # and the brick rooms round the big halls, "brickRooms"; the halls took their own sides of the walls long ago
+	Depot6BrickRooms.dress(zone_of, info["partitions"])  # and the brick rooms round the big halls, "brickRooms"; the halls took their own sides of the walls long ago
 	return info
 
 # --- partitions and lamperia ------------------------------------------------------------------------------------------

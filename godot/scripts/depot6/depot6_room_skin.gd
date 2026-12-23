@@ -60,7 +60,7 @@ static func put(zone: Depot6Zone, id: String, wear: Dictionary, v: PackedVector3
 	zone.merge._b[BRICK + id] = {"colour": BRICK + id, "v": v, "n": n, "uv2": uv2, "lo": lo, "hi": hi}
 	var m := WallPhoto.shared(preload("res://shaders/wall_shared_photo.gdshader"), "grey")
 	for k: String in wear:
-		m.set_shader_parameter(k, float(wear[k]))
+		m.set_shader_parameter(k, Color(Palette.SOOT, float(wear[k])) if k == "deep_soot" else float(wear[k]))
 	WallPhoto._materials[BRICK + id] = m
 
 # The building's walls seen from inside, one row each in the table of the shared brick shader: {box (plan), y0, y1, along_z, row}.
