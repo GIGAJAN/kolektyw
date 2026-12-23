@@ -207,6 +207,32 @@ func _block_windows(b: Node3D, recs: Array, fails: Array[String]) -> void:
 		fails.append("magMat: %d windows, %d open holes, %d cracked blocks" % [wins, open, cracked])
 	print("material store: %d windows, %d blocks, %d knocked out (%d quite empty), %d cracked" % [wins, blocks, holes, open, cracked])
 
+# (h) the material store's windows reach almost up to the roof of their own wall, lintel and all under the cornice, and no wall lamp hangs on glass.
+func _tall_windows(recs: Array, fails: Array[String]) -> void:
+	var cfg: Dictionary = preload("res://scripts/game_data.gd").load_data("depot6/shells")
+	var lamps: Dictionary = preload("res://scripts/game_data.gd").load_data("depot6/lamps")
+	var lintel := float(cfg["steelWindow"]["block"]["lintelH"])
+	var plate := Vector2(float(lamps["model"]["plateW"]), float(lamps["model"]["plateH"])) * 0.5
+	var hung := 0
+	for r: Dictionary in recs.filter(func(q: Dictionary) -> bool: return q["id"] == "magMat"):
+		var h := float(r["h"])
+		for w: Dictionary in r["windows"]:
+			var name := "magMat %s %.2f" % [r["side"], w["a0"]]
+			if h - float(w["y1"]) > 0.701:
+				fails.append(name + ": the glass ends %.2f m under the top of the wall" % (h - float(w["y1"])))
+			if float(w["y1"]) + lintel > h - float(cfg["facade"]["corniceH"]) - 0.049:
+				fails.append(name + ": no brick between the lintel and the cornice")
+		for l: Dictionary in lamps["lamps"]:
+			var at := float(l["at"])
+			if l["id"] != "magMat" or l["side"] != r["side"] or at < float(r["a0"]) or at > float(r["a1"]):
+				continue
+			hung += 1
+			for w: Dictionary in r["windows"]:
+				if at + plate.x > float(w["a0"]) and at - plate.x < float(w["a1"]) and float(l["y"]) + plate.y > float(w["y0"]) and float(l["y"]) - plate.y < float(w["y1"]) + lintel:
+					fails.append("the wall lamp at %.1f hangs on the window %.2f..%.2f" % [at, w["a0"], w["a1"]])
+	if hung == 0:
+		fails.append("no wall lamp of the material store checked")
+
 # How much of what is behind it a glass block hides at its middle: all the glass layers there together, 0 = clear, 1 = opaque.
 func _hidden(b: Node3D, from: Vector3, to: Vector3) -> float:
 	var through := 1.0
@@ -276,6 +302,7 @@ func _run() -> void:
 		fails.append("a painted moon patch is back in the scene")
 	var low := _low_windows(b, recs, fails)
 	_block_windows(b, recs, fails)
+	_tall_windows(recs, fails)
 	if tested == 0:
 		fails.append("no windows tested")
 	if fails.is_empty():

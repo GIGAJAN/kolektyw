@@ -237,10 +237,13 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 	return res
 
 # A row of big glass-block windows on a low wall (shells.json steelWindow.blockOf): one per slot, each slides inside its slot to clear the
-# doors, and only when that is not enough gets narrower, block by block. `pier` = the brick left between two windows.
+# doors, and only when that is not enough gets narrower, block by block. `pier` = the brick left between two windows. As many whole blocks
+# high as fit under the cornice (`wallTopGap`), so a lower wall gets a lower window.
 static func _block_row(s: Dictionary, ops: Array, B: Dictionary, every: float) -> Array:
 	var res: Array = []
 	var g := float(B["grid"])
+	var y0 := float(B["lowY0"])
+	var y1 := y0 + floorf((float(s["h"]) - float(B["wallTopGap"]) - y0) / g + 0.001) * g
 	var from: float = float(s["a0"]) + 0.5
 	var to: float = float(s["a1"]) - 0.5
 	var n := maxi(1, roundi((to - from) / every))
@@ -254,7 +257,7 @@ static func _block_row(s: Dictionary, ops: Array, B: Dictionary, every: float) -
 			if ww > best[1] + 0.001:
 				best = [clampf(c - ww * 0.5, sp[0], sp[1] - ww), ww]
 		if best[1] > float(B["minW"]) - 0.001:
-			res.append({"a0": best[0], "a1": best[0] + best[1], "y0": float(B["lowY0"]), "y1": float(B["lowY0"]) + float(B["lowH"]), "kind": "luksfer", "slot": c})
+			res.append({"a0": best[0], "a1": best[0] + best[1], "y0": y0, "y1": y1, "kind": "luksfer", "slot": c})
 	return res
 
 # shells.json "windowRows": the listed x centres of this side, one steel window per floor band (never across a slab). Wall pieces

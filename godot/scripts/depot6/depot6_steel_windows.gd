@@ -256,6 +256,7 @@ static func _blocks(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Diction
 	var m0 := -(rc + float(B["mortarFront"]))  # mortar front face
 	var m1 := m0 - float(B["mortarD"])
 	var ml := (grid - size)  # mortar line width
+	var mortar := String(B["mortarColor"])
 	var out := _out_normal(s)
 	var plan := Depot6BrokenBlocks.plan(nc, nr, wid, seed, B)
 	var hurt: bool = B.has("holes")
@@ -269,11 +270,11 @@ static func _blocks(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Diction
 	for i in nc + 1:
 		var x := a0 + i * grid
 		for t: Array in Depot6BrokenBlocks.runs(broken, i, 0, nr, grid, rng):
-			Depot6Facade._b(zone, s, maxf(a0, x - ml * 0.5), minf(a1, x + ml * 0.5), y0 + t[0], y0 + t[1], m0, m1, "concrete")
+			Depot6Facade._b(zone, s, maxf(a0, x - ml * 0.5), minf(a1, x + ml * 0.5), y0 + t[0], y0 + t[1], m0, m1, mortar)
 	for j in nr + 1:
 		var y := y0 + j * grid
 		for t: Array in Depot6BrokenBlocks.runs(broken, j, 1, nc, grid, rng):
-			Depot6Facade._b(zone, s, a0 + t[0], a0 + t[1], maxf(y0, y - ml * 0.5), minf(y1, y + ml * 0.5), m0, m1, "concrete")
+			Depot6Facade._b(zone, s, a0 + t[0], a0 + t[1], maxf(y0, y - ml * 0.5), minf(y1, y + ml * 0.5), m0, m1, mortar)
 	Depot6Facade._b(zone, s, a0 - 0.05, a1 + 0.05, y0 - 0.04, y0, -rc, float(B["sillOut"]), "concrete")
 	Depot6Facade._b(zone, s, a0 - 0.1, a1 + 0.1, y1, y1 + float(B["lintelH"]), 0.0, float(SW["lintelOut"]), "concrete")
 	var g := _bucket(zone, META_BLOCK)
