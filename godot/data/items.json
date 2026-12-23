@@ -286,6 +286,23 @@
       "priceRub": 150,
       "_price": "PROVISIONAL (#862): the real price is the Trader's decision in #864"
     },
+    "milk_can": {
+      "name": "Bańka na mleko (aluminium)",
+      "kind": "scrap",
+      "weightKg": 2.8,
+      "contains": {
+        "aluminium": 2.8
+      }
+    },
+    "battery_plates": {
+      "name": "Płyty z akumulatora (ołów)",
+      "kind": "scrap",
+      "weightKg": 1.5,
+      "contains": {
+        "lead": 1.4,
+        "plastic": 0.1
+      }
+    },
     "relay_silver": {
       "name": "Przekaźnik ze stykami srebrnymi",
       "kind": "electronics",

@@ -583,6 +583,19 @@ func _i_relay_silver() -> void:  # lies on its side, the clear cover long gone
 	for x in [-0.018, 0.0, 0.018]:
 		_box("silver", "silver", Vector3(x, 0.024, 0.062), Vector3(0.005, 0.012, 0.014))
 
+# The farm's two finds (#857), from pictures already on the atlas. A small dented milk can lying on its side...
+func _i_milk_can() -> void:
+	var lie := Basis(Vector3.BACK, -PI * 0.5)  # the lathe's axis laid along x
+	_lathe("silver", [Vector2(0.0, -0.17), Vector2(0.085, -0.17), Vector2(0.092, -0.14), Vector2(0.086, 0.04), Vector2(0.092, 0.06),
+		Vector2(0.045, 0.11), Vector2(0.043, 0.14), Vector2(0.055, 0.145), Vector2(0.055, 0.17), Vector2(0.0, 0.17)], 10, Vector3(0, 0.094, 0), lie)
+	_tube("silver", PackedVector3Array([Vector3(0.0, 0.185, 0), Vector3(0.05, 0.215, 0), Vector3(0.115, 0.17, 0), Vector3(0.14, 0.14, 0)]), 0.007, 5)
+
+# ...and plates out of a dead battery: a few grey slabs in a loose stack.
+func _i_battery_plates() -> void:
+	for i in 4:
+		_box("steel", "cut_steel", Vector3(0.008 * (i % 2), 0.012 + i * 0.019, 0.005 * i), Vector3(0.15, 0.015, 0.11), Basis(Vector3.UP, 0.09 * (i - 1.5)))
+		_box("cut_steel", "cut_steel", Vector3(0.085 + 0.008 * (i % 2), 0.012 + i * 0.019, -0.03), Vector3(0.028, 0.01, 0.018))
+
 func _i_parcel() -> void:
 	_box("parcel", "parcel", Vector3(0, 0.05, 0), Vector3(0.17, 0.1, 0.13))
 
