@@ -197,4 +197,5 @@ res://test/carpark_watch_test.gd --fixed-fps 60 | CARPARK WATCH OK | all
 res://test/carpark_caught_test.gd --fixed-fps 60 | CARPARK CAUGHT OK | all
 res://test/pgr_site_test.gd --fixed-fps 60 | PGR SITE OK | all
 res://test/pgr_buildings_test.gd --fixed-fps 60 | PGR BUILDINGS OK | all
+res://test/pgr_loot_test.gd --fixed-fps 60 | PGR LOOT OK | all | lock=net
 res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit

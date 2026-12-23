@@ -293,7 +293,24 @@ func _raid() -> void:
 	loot.data_name = "pgr/loot"
 	loot.rest_on_floor = true
 	loot.name = "Loot"
+	loot.wall_boxes = _wall_boxes()
 	add_child(loot)
+
+# What the wall cables snap to: the sheds' and the workshop's walls (data/pgr/solids.json) and the transformer's block.
+func _wall_boxes() -> Array:
+	var out := []
+	var farm := GameData.load_data("pgr/buildings")
+	var solids := GameData.load_data("pgr/solids")
+	for id: String in Farm.BUILDINGS:
+		var where := at(farm[id]["at"][0], farm[id]["at"][1])
+		for s: Dictionary in solids[id]:
+			if String(s["n"]).begins_with("Wall"):
+				out.append([where + Vector3(s["c"][0], s["c"][1], s["c"][2]), Vector3(s["s"][0], s["s"][1], s["s"][2])])
+	for b: Dictionary in _cfg["buildings"]:
+		if String(b["id"]) == "transformer":
+			var q: Array = b["parts"][0]["box"]
+			out.append([at((q[0] + q[1]) * 0.5, (q[2] + q[3]) * 0.5, (q[4] + q[5]) * 0.5), Vector3(q[1] - q[0], q[5] - q[4], q[3] - q[2])])
+	return out
 
 func _exit_tree() -> void:
 	Depot6GroundMap.clear()
