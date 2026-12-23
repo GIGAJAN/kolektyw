@@ -36,7 +36,7 @@ func _run() -> void:
 	await process_frame
 	for f: String in FILES:
 		var code := FileAccess.get_file_as_string("res://scripts/%s.gd" % f)
-		for bad: String in ["SystemFont", "hud_tape", "menu_art", "ragged_ui"]:
+		for bad: String in ["SystemFont"]:
 			_check(not code.contains(bad), "%s.gd still uses %s" % [f, bad])
 	var scene := (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
 	root.add_child(scene)

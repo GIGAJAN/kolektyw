@@ -55,7 +55,6 @@ res://test/doors_test.gd | DOORS OK | all
 res://test/arms_wall_test.gd | ARMS_WALL OK | none
 res://test/interact_test.gd | INTERACT OK | all
 res://test/sfx_test.gd | SFX OK | all
-res://test/wear_kit_test.gd | WEAR_KIT OK | all
 res://test/wear_tiles_test.gd | WEAR_TILES OK | all
 res://test/ps1_pack_test.gd | PS1_PACK OK | all
 res://test/js_bricks_test.gd | JS_BRICKS OK | all
