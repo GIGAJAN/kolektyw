@@ -142,6 +142,11 @@ Data: `src/data/orders.js`. The owner offers 2 orders a day, you may carry 1 (2 
 
 Orders ask for steel and aluminium on purpose: they compete with the elevator, which is the "sell or build" tension. Brass is not ordered until a raid can really give it.
 
+### Buildable sheds
+
+- The first shed on the allotments (it holds the electronics bench) costs **600 rub. + 15 kg steel**, once (#834, agreed 23.12; `godot/data/plots/build.json`). Starting numbers, to be corrected after playing.
+- Sheds compete with the elevator for steel, which sets its pace: 15 kg is almost a third of the elevator's first stage (50 kg).
+
 ## The kiosk (#760, #772)
 
 **Agreed 23.12 (Maciej, for the team); starting values, to be corrected after play.** All in `godot/data/shop.json` (it wins over any `priceRub` elsewhere). The shelf is full again every game day; in a room it is shared.
@@ -165,3 +170,10 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Angle grinder (kiosk; 8 s, much louder) | 1500 rub, unchanged |
 
 A night on the car park carries 4 converters by bicycle = 640 rub, about a Lada depot raid, but with a 66-minute ride, a watchman and a dog.
+
+## PGR: which buildings (#858, measured by `pgr_watch_test`; provisional until played)
+
+Looting at crouch pace: cowshed A 41.5 kg / 71 s / quiet; cowshed B 29.2 kg / 37 s / dog; workshop 35.4 kg / 38 s / dog at the office desk.
+Transformer 27 kg / 5 s / dog; yard 13.3 kg / 14 s / quiet. All 46 finds: about 3 min of machine-exact looting plus the walks.
+A night from 21:00 lasts about 12 min; the watchman comes at 6-9 min. A bicycle bag holds 20 of 146 kg (with the Lada 40):
+the bag, not the clock, is what limits one player; the dogs and the watchman decide which building it is filled from.

@@ -47,6 +47,7 @@ func _fresh_state() -> Dictionary:
 		"ownedVehicles": ["bicycle"],  # bought in the garage (garage_panel.gd), you may switch between them
 		"elevator": {"stage": 0, "donated": {}, "launched": false,  # launched = the finale has been seen (#867)
 			"launchDay": 0, "heard": 0, "heardDay": 0},  # #868: the first dawn after it, the radio items heard (elevator_aftermath.gd)
+		"sheds": {},  # what you put up on the allotments, paid for once: { "electronics": 1 } (plots/plots_build.gd, #834)
 		"crafted": {},
 		"shop": {"sold": {}},  # pieces the kiosk sold today: {"d3": {"splint": 1}} (shop_logic.gd)
 		"tools": [],

@@ -46,6 +46,7 @@ func _in_a_shed(x: float, z: float) -> bool:
 	if _sheds.is_empty():
 		var all := _json("sheds")
 		_sheds = [all["stove"], all["bench"], _json("guardhouse")]
+		_sheds.append_array(_json("build")["sheds"])  # and those you put up yourself (#834): the ruin has its own nettles
 	for s: Dictionary in _sheds:
 		var p := Vector2(x - float(s["at"][0]), z - float(s["at"][1])).rotated(deg_to_rad(float(s["ry"])))
 		if absf(p.x) < float(s["clear"]["half"][0]) and absf(p.y - float(s["clear"].get("z", 0.0))) < float(s["clear"]["half"][1]):
