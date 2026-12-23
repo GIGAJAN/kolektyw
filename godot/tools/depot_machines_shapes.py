@@ -739,7 +739,7 @@ def big_fittings(m):
 STACK_BOX = (2.0, 0.6, 1.0)
 
 
-def sheetstack(S, name="sheetstack", seed=41, high=0.565, black=True):
+def sheetstack(S, name="sheetstack", seed=41, high=0.530, black=True):
     """Two packs of sheets on timber, the upper one pushed askew: a step along the front where sheets have been taken, loose bent ones on top."""
     m = Machine(S, name, 1.35)
     r = np.random.default_rng(seed)
@@ -769,9 +769,9 @@ def sheetstack(S, name="sheetstack", seed=41, high=0.565, black=True):
                 row.append(q)
             rows.append(row)
         m.sheet(rows, "oxide" if black else "sheettop", back="sheettop", dust=0.2)
-    loose(0.97, 0.43, 1.72, 0.74, 1.6, b + 0.004, [(0.5, 0.5, 0.050, 0.55), (-0.5, 0.5, -0.03, 0.35)])
+    loose(0.97, 0.43, 1.72, 0.74, 1.6, b + 0.004, [(0.5, 0.5, 0.055, 0.45), (-0.5, 0.5, -0.05, 0.35)])
     black = not black
-    loose(1.05, 0.49, 1.55, 0.72, -3.4, b + 0.010, [(-0.5, 0.5, 0.050, 0.60), (0.5, 0.5, -0.045, 0.40), (0.5, -0.5, 0.02, 0.4)])
+    loose(1.05, 0.49, 1.55, 0.72, -3.4, b + 0.010, [(-0.5, 0.5, 0.115, 0.50), (0.5, 0.5, -0.050, 0.40), (0.5, -0.5, 0.060, 0.45)])
 
 
 # ---------------------------------------------------------------- the set
@@ -796,5 +796,5 @@ def more(S):
     press_b(S)
     press_c(S)
     sheetstack(S)
-    sheetstack(S, "sheetstack_b", 58, 0.50, False)
+    sheetstack(S, "sheetstack_b", 58, 0.47, False)
     S.remesh = lambda meshes: remesh(S, meshes)

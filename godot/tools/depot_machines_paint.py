@@ -53,8 +53,8 @@ TOP["press_c"] = ["OIL_GREEN_DARK", "GUARD_GREEN_DARK", "LOCO_GREEN", "GAS_BOTTL
 # the big press: the same paint on a far larger casting, so its blotches are larger too
 SCALE = {"press_big": 1.7}
 FOOT = {"press_big": (0.24, 1.35)}                                   # the damp climbs higher on it too: how much, how far up
-SHIFT["press_big"], RUSTED["press_big"], NUMBER["press_big"] = (120.7, 9.1, 71.3), 0.020, "400 Т"
-TOP["press_big"] = ["GUARD_GREEN_DARK", "GUARD_GREEN_DARK", "GAS_BOTTLE_GREEN", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED"]
+SHIFT["press_big"], RUSTED["press_big"], NUMBER["press_big"] = (120.7, 9.1, 71.3), 0.040, "400 Т"
+TOP["press_big"] = ["OIL_GREEN_DARK", "GUARD_GREEN_DARK", "GUARD_GREEN_DARK", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED"]
 UNDER["press_big"] = UNDER["press"]
 HANDS["press_big"] = [(0.62, 1.00, 2.36, 0.22), (1.20, 1.02, 2.12, 0.30), (2.35, 1.02, 2.12, 0.34), (0.86, 1.45, 2.10, 0.26), (2.74, 1.50, 2.10, 0.28), (0.30, 1.50, 2.10, 0.18),
                       (3.36, 1.40, 1.90, 0.22), (1.50, 2.36, 1.92, 0.20), (1.95, 1.90, 0.10, 0.18)]
