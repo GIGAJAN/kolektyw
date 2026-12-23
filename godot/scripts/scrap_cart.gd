@@ -36,6 +36,8 @@ var net_loot: Node = null   # tests only, as in pickup_item.gd
 var gs_node: Node = null    # tests only: each side of a room has its own save
 var slow := false           # crouch key held while pushing (#925): half speed, quieter
 var finished := false       # the raid is over: nothing is written to the save any more
+var _left_early := false    # host: I walked out while a friend is still on the raid; the cart stays in use until he is out too
+var _exit_at := Vector3.ZERO
 var cfg: Dictionary
 var _speed := 0.0
 var _want_yaw := 0.0
@@ -196,6 +198,8 @@ func take_top() -> bool:
 func lose_load() -> void:
 	var loot := _link()
 	var mine := pusher != null
+	if not mine and loot != null and loot.is_host() and loot.others_inside():
+		return  # caught elsewhere while a friend still has the cart: its load is his to bring (#852)
 	release()
 	if loot != null and not loot.is_host():
 		if mine:
@@ -232,12 +236,27 @@ func finish_raid(exit_at: Vector3, collect: bool) -> Array:
 	if loot != null and not loot.is_host():
 		finished = true
 		return []
+	if loot != null and loot.others_inside():  # I am only the first out: the cart pays out when the last one is (#852)
+		_left_early = true
+		_exit_at = exit_at
+		return []
+	return _pay_out(exit_at, collect)
+
+# Host, from net_raid.gd when the last of the raid is out: the cart I left behind counts where it stands now.
+func raid_done(states: Dictionary) -> void:
+	if _left_early and not finished:
+		_pay_out(_exit_at, states.values().has("clean"))
+
+func _pay_out(exit_at: Vector3, collect: bool) -> Array:
+	var loot := _link()
 	var brought: Array = []
 	if collect and Vector2(global_position.x - exit_at.x, global_position.z - exit_at.z).length() <= float(cfg["exitRadiusM"]):
 		brought = load_ids.duplicate()
 		if loot != null:  # a joint raid: the cart is everybody's, so is what came home on it (#852)
 			for id: String in brought:
 				_gs().add_item(id)
+			if not brought.is_empty():
+				loot.cart_home(brought)
 		else:
 			(_gs().state["bag"] as Array).append_array(brought)
 			if not brought.is_empty():

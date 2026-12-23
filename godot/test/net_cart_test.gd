@@ -272,8 +272,41 @@ func _two_peers() -> void:
 	_check(brought == ["medal"] and int(hgs.count_item("medal")) == before + 1 and await _until(func(): return int(ggs.count_item("medal")) == before + 1), "stash: host %d, guest %d" % [hgs.count_item("medal"), ggs.count_item("medal")])
 	print("OK: raid end: the load is in the shared stash on both (%d medal)" % ggs.count_item("medal"))
 
+	# The host walks out first: the friend still pushes the cart home, and only then it pays out.
+	hc.finished = false
+	hc.holder = 0
+	gc.holder = 0
+	gc.add_item("medal")
+	await _until(func(): return hc.load_ids == ["medal"])
+	var gid: int = guest.my_id()
+	host.raid._raid = {"place": PLACE, "states": {1: "inside", gid: "inside"}}
+	host.raid._raid_sync.rpc(PLACE, host.raid._raid["states"])
+	await _quiet()
+	gc.call("_on_handle")
+	_check(await _until(func(): return gc.pusher == player and hc.holder == gid), "no handles for the one left behind")
+	var exit_at: Vector3 = hc.global_position + Vector3(0, 0, -8.0)
+	before = int(hgs.count_item("medal"))
+	root.get_node("Places").set("pending_note", "")
+	hc.lose_load()  # the host is caught elsewhere, as raid_run.gd does it
+	hc.finish_raid(exit_at, false)
+	host.raid._server_finished(1, "clean")
+	await _quiet()
+	_check(not hc.finished and hc.load_ids == ["medal"] and gc.pusher == player and int(hgs.count_item("medal")) == before, "the host leaving ended the cart: finished %s, load %s" % [hc.finished, hc.load_ids])
+	_key(KEY_W, true)
+	await _ticks(150)
+	_key(KEY_W, false)
+	await _quiet()
+	gc.finish_raid(exit_at, true)
+	guest.raid.finish("clean", 0.0)
+	_check(await _until(func(): return int(ggs.count_item("medal")) == before + 1) and int(hgs.count_item("medal")) == before + 1 and hc.finished, "the friend's cart did not pay out: host %d, guest %d, %.1f m from the exit" % [hgs.count_item("medal"), ggs.count_item("medal"), hc.global_position.distance_to(exit_at)])
+	await _quiet()
+	var note := String(root.get_node("Places").get("pending_note")) + String(root.get_node("Places").get("last_note"))
+	_check(note.contains("Na wózku przyjechało: Medal"), "no word of the cart's load: '%s'" % note)
+	print("OK: host out first: the friend pushed it to %.1f m from the exit, stash +1 on both, note '%s'" % [hc.global_position.distance_to(exit_at), note.replace("\n", " / ")])
+
 	# The pusher disconnects: the handles are free.
 	hc.finished = false
+	gc.finished = false
 	hc.holder = 0
 	gc.holder = 0
 	gc.call("_on_handle")
