@@ -55,17 +55,29 @@ def mipmaps_on(png):
         f.write(text)
 
 
+def one(make, seed, root, width, lift):
+    s = kit.Set(seed)
+    make(s)
+    img, meshes, high = kit.bake(s, [], root if root == "-" else os.path.join(root, "cc0"), width, lift, place=False)
+    if hasattr(s, "remesh"):                                      # a set may cut its painted faces into finer shapes (#804)
+        s.remesh(meshes)
+    for i, extra in enumerate(getattr(s, "below", [])):           # later pieces: their picture goes under this one, which stays as it is (#609)
+        im2, more, high2 = one(extra, seed + 100 * (i + 1), root, width, lift)
+        h, H = img.shape[0], img.shape[0] + im2.shape[0]
+        move = lambda m, k, off: [(p, n, (uv[0], (uv[1] * k + off) / H)) for p, n, uv in m]
+        meshes = {key: move(m, h, 0) for key, m in meshes.items()}
+        meshes.update({key: move(m, im2.shape[0], h) for key, m in more.items()})
+        img, high = np.concatenate([img, im2]), h + high2
+    return img, meshes, high
+
+
 def main():
     root = sys.argv[1]
     os.makedirs(MATS, exist_ok=True)
     for name in sys.argv[2:] or list(SETS):
         t0 = time.time()
         make, width, lift = SETS[name]
-        s = kit.Set(801 + len(name))
-        make(s)
-        img, meshes, high = kit.bake(s, [], root if root == "-" else os.path.join(root, "cc0"), width, lift, place=False)
-        if hasattr(s, "remesh"):                                  # a set may cut its painted faces into finer shapes (#804)
-            s.remesh(meshes)
+        img, meshes, high = one(make, 801 + len(name), root, width, lift)
         path = os.path.join(MATS, "%s.png" % name)
         save_png(img, path)
         mipmaps_on(path)

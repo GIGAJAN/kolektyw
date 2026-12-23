@@ -10,6 +10,15 @@ const GameData := preload("res://scripts/game_data.gd")
 const MIN_PROPS := {"halaWag": 40, "halaLok": 35, "lakiernia": 30}
 const HALL_RECT := {"halaWag": Rect2(-88, 31.5, 54, 20.8), "halaLok": Rect2(-88, 57.2, 54, 16), "lakiernia": Rect2(-88, 23, 54, 8.5)}
 
+# The workshops hall (#609), in the order of its data: centre x, centre z, size of the box.
+const LATHE := Vector3(3.0, 1.25, 1.2)
+const PRESS := Vector3(1.6, 2.9, 1.8)
+const WORKSHOP := [
+	[-66.0, 77.6, LATHE], [-70.4, 77.6, LATHE], [-74.8, 77.6, LATHE], [-64.2, 83.5, LATHE], [-68.6, 83.5, LATHE], [-73.0, 83.5, LATHE],
+	[-57.6, 77.2, PRESS], [-53.2, 77.2, PRESS], [-60.3, 83.5, PRESS], [-52.6, 83.5, PRESS],
+	[-55.4, 76.9, Vector3(1.0, 0.6, 2.0)], [-61.4, 76.9, Vector3(1.0, 0.6, 2.0)], [-48.6, 82.9, Vector3(2.0, 0.6, 1.0)],
+]
+
 var _fails: Array[String] = []
 
 func _initialize() -> void:
@@ -51,10 +60,13 @@ func _run() -> void:
 	# The workshops hall (#609): the lathe is cover for a crouching player, the press for a standing one.
 	var wr2 := Rect2(-88, 73.2, 46, 15)
 	var bxs: Array = b.halls["boxes"].get("warsztaty", [])
-	_check(int(b.halls["props"].get("warsztaty", 0)) == 2 and bxs.size() == 2, "warsztaty: expected 2 machines with a box each, got %d boxes" % bxs.size())
+	var want: Array[AABB] = []
+	for m: Array in WORKSHOP:
+		var ms: Vector3 = m[2]
+		want.append(AABB(Vector3(float(m[0]) - ms.x / 2.0, 0.1, float(m[1]) - ms.z / 2.0), ms))
+	_check(int(b.halls["props"].get("warsztaty", 0)) == want.size() and bxs.size() == want.size(), "warsztaty: expected %d machines and stacks with a box each, got %d boxes" % [want.size(), bxs.size()])
 	_check((b.halls["skipped"].get("warsztaty", ["hall missing"]) as Array).is_empty(), "warsztaty: data drops props: %s" % str(b.halls["skipped"].get("warsztaty")))
-	var want := [AABB(Vector3(-67.5, 0.1, 77.0), Vector3(3.0, 1.25, 1.2)), AABB(Vector3(-58.4, 0.1, 76.3), Vector3(1.6, 2.9, 1.8))]
-	for i in mini(bxs.size(), 2):
+	for i in mini(bxs.size(), want.size()):
 		var bb := AABB((bxs[i][0] as Vector3) - (bxs[i][1] as Vector3) / 2.0, bxs[i][1])
 		_check(bb.position.distance_to(want[i].position) < 0.01 and bb.size.distance_to(want[i].size) < 0.01, "warsztaty: machine box %d is %s" % [i, str(bb)])
 		var r := Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z)

@@ -14,9 +14,72 @@
           "z": 77.6
         },
         {
+          "k": "hall_lathe",
+          "x": -70.4,
+          "z": 77.6
+        },
+        {
+          "k": "hall_lathe",
+          "x": -74.8,
+          "z": 77.6
+        },
+        {
+          "k": "hall_lathe",
+          "x": -64.2,
+          "z": 83.5,
+          "flip": true
+        },
+        {
+          "k": "hall_lathe",
+          "x": -68.6,
+          "z": 83.5,
+          "flip": true
+        },
+        {
+          "k": "hall_lathe",
+          "x": -73.0,
+          "z": 83.5,
+          "flip": true
+        },
+        {
           "k": "press",
           "x": -57.6,
           "z": 77.2
+        },
+        {
+          "k": "press",
+          "x": -53.2,
+          "z": 77.2
+        },
+        {
+          "k": "press",
+          "x": -60.3,
+          "z": 83.5,
+          "flip": true
+        },
+        {
+          "k": "press",
+          "x": -52.6,
+          "z": 83.5,
+          "flip": true
+        },
+        {
+          "k": "sheetstack",
+          "x": -55.4,
+          "z": 76.9,
+          "ax": "z"
+        },
+        {
+          "k": "sheetstack",
+          "x": -61.4,
+          "z": 76.9,
+          "ax": "z",
+          "piece": "sheetstack_b"
+        },
+        {
+          "k": "sheetstack",
+          "x": -48.6,
+          "z": 82.9
         }
       ]
     }

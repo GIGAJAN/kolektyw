@@ -159,9 +159,11 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 			cylt(zone, x, z, fl + h * 0.3, fl + h * 0.3 + 0.05, r + 0.015, hoop, hoop)
 			cylt(zone, x, z, fl + h * 0.7, fl + h * 0.7 + 0.05, r + 0.015, hoop, hoop)
 			zone.collider(x - r, x + r, fl, fl + h, z - r, z + r)
-		"hall_lathe", "press":  # baked real shapes (#609, tools/depot_machines_shapes.py; plain "lathe" is the small one of the yard shed): the operator stands on the +z side, or +x with ax "z"
+		"hall_lathe", "press", "sheetstack":  # baked real shapes (#609, tools/depot_machines_shapes.py; plain "lathe" is the small one of the yard shed); "piece" = which variant
+			# The operator stands on the +z side, or +x with ax "z"; "flip" is a half turn: -z, or -x.
 			var turned: bool = p.get("ax", "x") == "z"
-			Depot6Shapes.place(zone, "machines", k.trim_prefix("hall_"), {"o": at(p, hl, -hd) if turned else at(p, -hl, -hd), "vv": Vector2(1, 0) if turned else Vector2(0, 1), "fy": fl})
+			var s := -1.0 if p.get("flip", false) else 1.0
+			Depot6Shapes.place(zone, "machines", String(p.get("piece", k.trim_prefix("hall_"))), {"o": at(p, (hl if turned else -hl) * s, -hd * s), "vv": (Vector2(1, 0) if turned else Vector2(0, 1)) * s, "fy": fl})
 			solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"bottle":  # n gas bottles in a row, visual only
 			for i in int(p.get("n", 1)):

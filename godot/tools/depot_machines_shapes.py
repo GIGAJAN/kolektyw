@@ -481,7 +481,58 @@ def remesh(S, meshes):
         meshes[key] = new
 
 
+# ---------------------------------------------------------------- sheet metal on bearers
+
+STACK_BOX = (2.0, 0.6, 1.0)
+
+
+def sheetstack(S, name="sheetstack", seed=41, high=0.565, black=True):
+    """Two packs of sheets on timber, the upper one pushed askew: a step along the front where sheets have been taken, loose bent ones on top."""
+    m = Machine(S, name, 1.35)
+    r = np.random.default_rng(seed)
+    for x in (0.24, 1.02, 1.74):
+        m.box((x + r.normal(0, 0.02), 0.050, 0.50), (0.105, 0.10, 0.96), "bearer", rot=(0, r.normal(0, 1.4), 0), skip="-y", dens=1.3)
+    def pack(y0, y1, z0, z1, yaw, x0=0.05, x1=1.95):
+        m.box(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), "sheets", rot=(0, yaw, 0), skip="-y")
+    a = 0.10 + (high - 0.16) * 0.52
+    pack(0.100, a, 0.045, 0.955, 0.25)
+    pack(a, a + 0.034, 0.055, 0.925, -0.9, 0.07, 1.94)
+    m.box((1.0, a + 0.052, 0.44), (1.70, 0.036, 0.07), "bearer", rot=(0, 1.5, 0), skip="-y+y", dens=1.3)      # a lath between the packs
+    b = high - 0.062
+    pack(a + 0.070, b - 0.028, 0.045, 0.77, 0.6, 0.06, 1.90)          # the step: sheets are gone from the front of this pack
+    pack(b - 0.028, b, 0.060, 0.725, -1.1, 0.10, 1.93)
+    # loose ones: fanned out, corners bent up or hanging over the step
+    def loose(cx, cz, w, d, yaw, y, bends):
+        B = turn(ry=yaw)
+        us, vs = np.array([-0.5, -0.30, 0.22, 0.38, 0.5]) * w, np.array([-0.5, -0.1, 0.28, 0.5]) * d
+        rows = []
+        for v in vs:
+            row = []
+            for u in us:
+                q = A(cx, y, cz) + B @ A(u, 0, v)
+                for bu, bv, lift, reach in bends:
+                    k = max(0.0, 1.0 - np.hypot((u / w - bu) * 1.7, v / d - bv) / reach)
+                    q = q + Y * lift * k
+                row.append(q)
+            rows.append(row)
+        m.sheet(rows, "oxide" if black else "sheettop", back="sheettop", dust=0.2)
+    loose(0.97, 0.43, 1.72, 0.74, 1.6, b + 0.004, [(0.5, 0.5, 0.050, 0.55), (-0.5, 0.5, -0.03, 0.35)])
+    black = not black
+    loose(1.05, 0.49, 1.55, 0.72, -3.4, b + 0.010, [(-0.5, 0.5, 0.050, 0.60), (0.5, 0.5, -0.045, 0.40), (0.5, -0.5, 0.02, 0.4)])
+
+
+# ---------------------------------------------------------------- the set
+
 def machines(S):
+    """The two pieces a person accepted come first, alone: same order, same seeds, so their paint never changes. Everything later is
+    a set of its own whose picture is put under theirs (bake_depot_props.py)."""
     lathe(S)
     press(S)
+    S.remesh = lambda meshes: remesh(S, meshes)
+    S.below = [more]
+
+
+def more(S):
+    sheetstack(S)
+    sheetstack(S, "sheetstack_b", 58, 0.50, False)
     S.remesh = lambda meshes: remesh(S, meshes)

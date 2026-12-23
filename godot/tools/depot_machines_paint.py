@@ -10,7 +10,8 @@ import cellar_props_kit as kit
 from cellar_props_kit import mix, ramp, ss, n3
 from depot_paint import runs, seg
 
-SHIFT = {"lathe": (0.0, 0.0, 0.0), "press": (17.3, 4.1, 9.7)}      # so the two never carry the same stain
+SHIFT = {"lathe": (0.0, 0.0, 0.0), "press": (17.3, 4.1, 9.7),      # so no two ever carry the same stain
+         "sheetstack": (31.9, 7.3, 2.2), "sheetstack_b": (44.6, 1.7, 13.1)}
 TOP = {"lathe": ["GUARD_GREEN_DARK", "GAS_BOTTLE_GREEN", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED", "PAINT_GREEN_FADED"],
        "press": ["OIL_GREEN_DARK", "GUARD_GREEN_DARK", "LOCO_GREEN", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED"]}
 UNDER = {"lathe": ["FLOOR_DARK", "GUARD_GREEN_DARK", "GUARD_GREEN_DARK"], "press": ["FLOOR_DARK", "GRASS_DARK", "GUARD_GREEN_DARK"]}
@@ -132,7 +133,7 @@ def settle(c, rgb):
         return rgb
     rgb = rgb * (0.72 + 0.28 * np.clip(0.6 + 0.8 * up, 0, 1))[..., None]
     low = ss(0.34, 0.03, y + 0.16 * (c.nn(0.13, 32, 3) - 0.5))
-    if c.tag not in ("blank", "strip", "crate"):
+    if c.tag not in ("blank", "strip", "crate", "bearer", "sheets"):
         rust = ((0.85 * low + 0.7 * (c.mid - 0.5) + 0.3 * (c.spot - 0.5)) > 0.50).astype(float)
         rgb = rgb * (1 - 0.72 * rust[..., None]) + brown(c, -0.06) * 0.72 * rust[..., None]
     return mix(rgb, ramp(c.mid, ["MUD", "CINDER"]), ss(0.13, 0.02, y + 0.10 * (c.mid - 0.5)) * 0.55)
@@ -722,7 +723,63 @@ def s_post(c):
     return rgb
 
 
-SPECIAL = dict(way=s_way, slide=s_slide, oily=s_oily, chuck=s_chuck, chuck_face=s_chuck_face, jaw=s_bit, raw=s_raw, turned=s_turned, screw=s_screw, thread=s_thread, rod=s_rubbed,
+# ---------------------------------------------------------------- sheet metal
+
+def s_oxide(c):
+    """Black rolling skin on a sheet, flaking off in patches, water marks with a rust edge, a chalk number."""
+    t = 0.45 + 0.7 * (c.big - 0.5) + 0.4 * (c.mid - 0.5) + 0.2 * (c.fine - 0.5)
+    rgb = ramp(t, ["COAL", "STEEL_DARK", "GUARD_LENS_OFF", "STEEL_DARK"])
+    lost = 0.60 * c.nn(0.24, 81, 3) + 0.25 * c.mid + 0.15 * c.spot + 0.16 * ss(0.05, 0.0, c.e)
+    rgb = lay(brown(c, 0.08), rgb, (lost < 0.56).astype(float))
+    pool = c.nn(0.38, 82, 3)
+    rgb = mix(rgb, "FLOORBOARDS", (np.abs(pool - 0.62) < 0.012) * (c.fine > 0.25) * 0.75)
+    rgb = mix(rgb, "MUD", (pool > 0.62) * 0.35)
+    rgb = mix(rgb, "LEAD_GREY", (c.nn((0.30, 0.02, 0.006), 83) > 0.86) * (c.fine > 0.4) * 0.45)       # dragged over one another
+    return chalk(c, rgb)
+
+
+def s_sheettop(c):
+    """The same sheet after years without its black skin: rust, darker where water stood."""
+    rgb = brown(c, 0.10 + 0.5 * (c.big - 0.5))
+    left = (0.65 * c.nn(0.30, 84, 3) + 0.35 * c.mid > 0.60).astype(float)
+    rgb = lay(rgb, ramp(0.4 + 0.6 * (c.mid - 0.5) + 0.2 * (c.fine - 0.5), ["COAL", "STEEL_DARK", "GUARD_LENS_OFF"]), left)
+    pool = c.nn(0.34, 85, 3)
+    rgb = mix(rgb, "WOOD_DARK", (pool > 0.60) * 0.45)
+    rgb = mix(rgb, "COAL", (np.abs(pool - 0.60) < 0.010) * 0.5)
+    return chalk(c, rgb)
+
+
+def chalk(c, rgb):
+    if c.face == "sheet" and c.N[..., 1].mean() > 0.5:
+        m = c.text("25", c.w * 0.60, c.h * 0.52, 0.085, 0.010, 3, 0.06)
+        rgb = mix(rgb, "WHITEWASH_DARK", m * (0.6 * c.nn(0.05, 86, 3) + 0.4 * c.fine < 0.52) * 0.75)
+    return rgb
+
+
+def s_sheets(c):
+    """A pack seen from its side: every sheet a line of its own, some black, some rusted, dark gaps where two do not lie flat."""
+    if c.N[..., 1].mean() > 0.5:
+        return s_oxide(c) if c.name == "sheetstack" else s_sheettop(c)
+    y = c.P[..., 1] + 0.004 * (c.nn((0.5, 9.0, 0.5), 87) - 0.5)
+    k = np.floor(y / 0.0115)
+    f = y / 0.0115 - k
+    own = kit._hash(k, k * 0 + c.seed % 97, k * 0, 88)
+    along = c.nn((0.16, 0.012, 0.16), 89, 3)
+    rusty = (0.55 * own + 0.45 * along + (0.10 if c.name != "sheetstack" else 0.0) > 0.50).astype(float)
+    rgb = ramp(0.30 + 0.5 * own + 0.35 * (c.mid - 0.5) + 0.25 * (c.fine - 0.5), ["NEAR_BLACK", "COAL", "STEEL_DARK", "GUARD_LENS_OFF"])
+    rgb = rgb * (1 - 0.85 * rusty[..., None]) + brown(c, 0.35 * (own - 0.5)) * 0.85 * rusty[..., None]
+    rgb = mix(rgb, "NEAR_BLACK", (f < 0.24 + 0.30 * (kit._hash(k, k, k, 90) > 0.72)) * 0.85)
+    rgb = mix(rgb, "GUARD_ZIP", (f > 0.80) * (along > 0.60) * (c.fine > 0.45) * 0.55)
+    return mix(rgb, "RUST", ss(0.62, 0.78, c.nn((0.035, 0.8, 0.035), 91)) * (c.fine > 0.25) * 0.55)       # rust washed down over all of them
+
+
+def s_bearer(c):
+    rgb = kit.wood(c, "dark")
+    rgb = mix(rgb, "COAL", ss(0.50, 0.66, c.nn(0.10, 92, 3)) * 0.65)
+    return mix(rgb, "RUST", ss(0.45, 0.62, c.nn((0.05, 0.4, 0.05), 93)) * (c.P[..., 1] > 0.045) * 0.40)
+
+
+SPECIAL = dict(sheets=s_sheets, oxide=s_oxide, sheettop=s_sheettop, bearer=s_bearer, way=s_way, slide=s_slide, oily=s_oily, chuck=s_chuck, chuck_face=s_chuck_face, jaw=s_bit, raw=s_raw, turned=s_turned, screw=s_screw, thread=s_thread, rod=s_rubbed,
                rubbed=s_rubbed, wheel=s_wheel, knob=s_knob, boss=s_boss, dial=s_dial, tray=s_tray, swarf=s_swarf, curl=s_curl, hose=s_hose, motor=s_motor, motor_end=s_motor_end,
                bearing=s_bearing, hub=s_hub, brake=s_brake, brake_face=s_brake_face, rim=s_rim, rim_top=s_rim_top, spoke=s_rim, ram=s_ram, gib=s_gib, strap=s_strap, table=s_table,
                die=s_die, pillar=s_pillar, bit=s_bit, belt=s_belt, blank=s_blank, blankbed=s_blankbed, strip=s_strip, crate=s_crate, pedal=s_pedal, side_in=s_inside, spine=s_inside,
