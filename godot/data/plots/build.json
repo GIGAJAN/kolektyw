@@ -1,0 +1,55 @@
+{
+  "_comment": "Sheds you can put up on the allotments (#834): at a ruin stands a board with the price; you pay once, in money and metal, and the shed stands for good (save_state.gd 'sheds', shared in a room). A list, so that more can follow. Each in its own frame: metres, x along the front, y up, z towards the door, 0, 0 = middle of its floor; 'at' and 'ry' put it on the site (site.json axes). Read by tools/bake_plots_build.py (shapes, pictures and the words on the board: after a new price bake again, --import, build), tools/build_plots_build.gd (scenes), tools/build_plots_site.gd (no weeds under it) and scripts/plots/plots_build.gd. price: 'money' in roubles, the rest metals in kg, as in data/elevator.json. near_m = from how close the lamp throws a shadow, small_things_m = from how close the lit glass is drawn, moon_shadow_m = from how close the thing throws a shadow in the moonlight.",
+  "near_m": 10, "small_things_m": 30, "moon_shadow_m": 18,
+  "texts": {"prompt": "Postaw komórkę", "missing": "Brakuje: %s", "money": "%s rub.", "metal": "%s kg %s", "built": "Komórka stoi."},
+  "metals": {"steel": "stali", "copper_bright": "miedzi", "aluminium": "aluminium"},
+  "grow": {
+    "_comment": "The shed goes up in front of you part by part (scripts/elevator_growth.gd, the same keys as in elevator.json). Wood and tin, so small knocks and no bell.",
+    "step": 0.2, "settle": 0.2, "total": 3.6, "drop": 0.07, "smallUnder": 9.0, "bellHeight": 1.5, "playerRoom": 0.4,
+    "sounds": {"clank": 0.4, "clink": 0.35, "bell": 0.0, "unitSize": 6.0, "pitchJitter": 0.25}
+  },
+  "sheds": [
+    {
+      "id": "electronics",
+      "board": ["KOMÓRKA:", "600 RUB", "15 KG STALI", "STÓŁ DO", "ELEKTRONIKI"],
+      "price": {"money": 600, "steel": 15},
+      "seed": 834,
+      "at": [-7.2, -11.3], "ry": 9,
+      "size": [2.6, 3.2], "eaves": 2.10, "crown": 2.66,
+      "clear": {"_comment": "nothing of the garden's grass and boards in here: half width, half depth, middle in z", "half": [1.75, 2.35], "z": 0.45},
+      "door": {"_comment": "the free way in, from x to x, and the underside of the board over it", "x": [-1.13, -0.10], "h": 2.02},
+      "windows": {"_comment": "right wall, the one you see from the path: three frames off three flats side by side, from z to z and from y to y; front = the one beside the door, from x to x", "side": [[-1.44, -0.50, 0.98, 1.80], [-0.44, 0.34, 0.95, 1.92], [0.42, 1.42, 1.00, 1.70]], "front": [0.22, 0.98, 0.86, 1.86]},
+      "bench": {"_comment": "Middle of the table under the windows; you stand in front of it, at -x. The place kept for the cellar's electronics bench ('Stół do elektroniki', upgrades.json electronicsBench): Godot has no such station yet, so 'station' is empty and nothing can be used here (#834).", "station": "", "at": [0.88, -0.22], "ry": -90, "top": 0.845, "size": [1.46, 0.60]},
+      "lamp": {
+        "_comment": "A car bulb in a tin can over the table, off the battery under it: lit from dusk to dawn (plots_daylight.gd). dip, dips = the battery is weak.",
+        "at": [0.60, 1.57, -0.22], "color": "TORCH_BULB",
+        "light": {"energy": 1.25, "range": 4.2, "attenuation": 1.15},
+        "dip": 0.30, "dips": 0.25
+      },
+      "bodies": [
+        {"name": "LeftWall", "box": [0.14, 2.3, 3.3], "at": [-1.3, 1.15, 0]},
+        {"name": "RightWall", "box": [0.14, 2.3, 3.3], "at": [1.3, 1.15, 0]},
+        {"name": "BackWall", "box": [2.7, 2.5, 0.14], "at": [0, 1.25, -1.6]},
+        {"name": "FrontWall", "box": [1.40, 2.5, 0.14], "at": [0.67, 1.25, 1.6]},
+        {"name": "OverDoor", "box": [1.3, 0.50, 0.14], "at": [-0.65, 2.32, 1.6]},
+        {"name": "Roof", "box": [3.0, 0.5, 3.6], "at": [0, 2.42, 0]},
+        {"name": "WardrobeDoor", "box": [0.06, 1.95, 0.94], "at": [-1.56, 0.99, 1.93], "ry": -55},
+        {"name": "Table", "box": [0.60, 0.87, 1.48], "at": [0.90, 0.435, -0.22]},
+        {"name": "Shelf", "box": [1.55, 0.60, 0.26], "at": [-0.38, 1.42, -1.42]},
+        {"name": "ValveCrate", "box": [0.50, 0.42, 0.38], "at": [-0.88, 0.21, -1.26]},
+        {"name": "Television", "box": [0.50, 0.46, 0.44], "at": [0.92, 0.23, 1.12]},
+        {"name": "AerialPole", "box": [0.14, 3.0, 0.14], "at": [-1.62, 1.5, -1.96]}
+      ],
+      "ruin": {
+        "_comment": "What stands there until it is paid for. board = middle of its foot, h = its top; look = the box you aim at.",
+        "board": {"at": [0.72, 2.12], "ry": -7, "h": 1.86, "size": [1.42, 1.12]},
+        "look": {"at": [0.72, 1.20, 2.12], "box": [1.6, 1.6, 0.5], "reach": 3.5},
+        "bodies": [
+          {"name": "Board", "box": [1.44, 1.90, 0.14], "at": [0.72, 0.95, 2.12], "ry": -7},
+          {"name": "PostFront", "box": [0.20, 1.8, 0.20], "at": [-1.18, 0.9, 1.44]},
+          {"name": "PostBack", "box": [0.24, 1.5, 0.24], "at": [1.16, 0.75, -1.46]}
+        ]
+      }
+    }
+  ]
+}

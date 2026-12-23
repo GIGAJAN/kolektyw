@@ -183,6 +183,7 @@ res://test/plots_elevator_test.gd --fixed-fps 60 | PLOTS_ELEVATOR OK | all
 res://test/plots_ending_test.gd --fixed-fps 60 | PLOTS_ENDING OK | all
 res://test/plots_shelter_test.gd --fixed-fps 60 | PLOTS_SHELTER OK | all
 res://test/plots_sheds_test.gd --fixed-fps 60 | PLOTS_SHEDS OK | all
+res://test/plots_build_test.gd --fixed-fps 60 | PLOTS_BUILD OK | all | lock=net
 res://test/plots_guardhouse_test.gd --fixed-fps 60 | PLOTS_GUARDHOUSE OK | all
 res://test/plots_trip_test.gd --fixed-fps 60 | PLOTS_TRIP OK | all
 res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all

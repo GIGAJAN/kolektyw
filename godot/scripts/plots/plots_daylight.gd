@@ -160,5 +160,6 @@ func _lamps(on: bool) -> void:
 	_glass.albedo_color = _bulb if on else Pal.CAB_GLASS
 	_site.get_node("Shelter").set("lit", on)
 	_site.get_node("Sheds").set("lit", on)
+	_site.get_node("Build").set("lit", on)
 	_site.get_node("Guardhouse").set("lit", on)
 	_site.get_node("ElevatorSite").set("lit", on)
