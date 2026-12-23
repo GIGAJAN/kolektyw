@@ -254,7 +254,8 @@ func _confirm() -> void:
 	_press(KEY_ESCAPE)  # too late
 	_check(_w.is_open(), "Esc still works with the key in the lock")
 	await _started("yes")
-	_check(not FileAccess.get_file_as_string(SAVE).contains("4321"), "the old save survived")
+	var now: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE))  # not a text search: "4321" turns up in a seed or a float
+	_check(now is Dictionary and now["money"] != MARK, "the old save survived: %s" % [now])
 
 func _no_save() -> void:
 	DirAccess.remove_absolute(SAVE)
