@@ -10,7 +10,6 @@ const PixelFont := preload("res://scripts/pixel_font.gd")
 const Proc := preload("res://scripts/cellar_processing.gd")
 const Model := preload("res://scripts/scrap_model.gd")
 const ModelCat := preload("res://scripts/scrap_model_converter.gd")
-const M := preload("res://scripts/dismantle_model.gd")
 const HandMesh := preload("res://scripts/cuff_hand_mesh.gd")
 const Hands := preload("res://scripts/cuff_hands_view.gd")
 
@@ -104,11 +103,7 @@ func _room() -> void:
 	floor_node.material_override = _floor_skin()
 	floor_node.position.y = floor_y
 	_set.add_child(floor_node)
-	M.box(_set, Vector3(3.0, 1.6, 0.1), Vector3(0, floor_y + 0.8, -0.95), M.mat(Palette.BRICK_SOOT, Palette.SOOT, 0.8))
-	for row in 14:  # mortar courses, so the wall reads as brick
-		M.box(_set, Vector3(3.0, 0.008, 0.004), Vector3(0, floor_y + 0.07 + row * 0.085, -0.898), M.mat(Palette.CONCRETE_DARK, Palette.BRICK_SOOT, 0.7))
-		for i in 14:
-			M.box(_set, Vector3(0.008, 0.085, 0.004), Vector3(-1.4 + i * 0.21 + (0.105 if row % 2 == 1 else 0.0), floor_y + 0.11 + row * 0.085, -0.897), M.mat(Palette.CONCRETE_DARK, Palette.BRICK_SOOT, 0.7))
+	Model.wall(_set).position = Vector3(0, floor_y + 0.8, -0.9)
 	Model.anvil(_set)
 	Model.bottles(_set).position = Vector3(-0.92, floor_y, -0.72)
 
