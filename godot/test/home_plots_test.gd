@@ -11,6 +11,7 @@ const Shelter := preload("res://scripts/plots/plots_shelter.gd")
 const TravelScript := preload("res://scripts/travel.gd")
 const NetRaid := preload("res://scripts/net_raid.gd")
 const NetScript := preload("res://scripts/net.gd")
+const UpgradeShop := preload("res://scripts/upgrade_shop.gd")
 const GameStateScript := preload("res://scripts/save_state.gd")
 
 const FIXTURE := "res://test/fixtures/save_home_cellar_v1.json"  # written by the game as it was before #836
@@ -81,6 +82,7 @@ func _run() -> void:
 
 	await _old_saves()
 	await _home_has_it_all()
+	await _anvil()
 	await _raids()
 	await _militia()
 	await _room()
@@ -134,7 +136,7 @@ func _home_has_it_all() -> void:
 	_gs.state["elevator"]["stage"] = 6
 	await _places.go_home()
 	await _frames(20)
-	for path: String in ["Bed", "Stash", "Radio", "Phone", "MapBoard", "ChalkBoard", "Stove", "StripBench", "BikeDoor", "PoliceRaid",
+	for path: String in ["Bed", "Stash", "Radio", "Phone", "MapBoard", "ChalkBoard", "Stove", "StripBench", "ScrapStation", "BikeDoor", "PoliceRaid",
 			"ElevatorSite/ElevatorPanel", "ElevatorSite/Lever", "Build/Electronics/BenchPlace/ElectronicsBench"]:
 		_check(current_scene.has_node(path), "nothing at home called " + path)
 	_gs.state["sheds"] = {}
@@ -142,6 +144,72 @@ func _home_has_it_all() -> void:
 	await _frames(5)
 	_check(current_scene.has_node("Build/Electronics/Offer") and current_scene.find_children("ElectronicsBench", "", true, false).is_empty(),
 			"without the shed there is its price and no bench")
+
+# The torch and anvil (#1033) stands behind the stove shed: walk there from the side path, work one radiator, then have
+# Kuzmicz sell its second level over the telephone.
+func _anvil() -> void:
+	await _places.go_home()
+	await _frames(10)
+	var station := current_scene.get_node("ScrapStation") as Node3D
+	var player := current_scene.get_node("Player") as CharacterBody3D
+	var stand := station.global_position + Vector3(-1.2, 0.05, 0)
+	player.global_position = Vector3(-5.6, 0.05, 19.6)
+	Input.action_press("move_forward")
+	var left := 900
+	while left > 0 and Vector2(player.global_position.x - stand.x, player.global_position.z - stand.z).length() > 0.25:
+		_look_at(player, Vector3(stand.x, 1.65, stand.z))
+		await physics_frame
+		left -= 1
+	Input.action_release("move_forward")
+	_check(left > 0, "cannot walk to the anvil: stuck at %s" % player.global_position)
+	for i in 30:
+		_look_at(player, station.global_position + Vector3(0, 0.55, 0))
+		await physics_frame
+	_gs.state["upgrades"]["scrapStation"] = 1
+	_gs.state["metals"] = {}
+	_gs.add_item("scrap_radiator", 1)
+	for down: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = KEY_E
+		e.keycode = KEY_E
+		e.pressed = down
+		Input.parse_input_event(e)
+		await _frames(3)
+	var game: Node = station.get("_game")
+	_check(game != null and game.get("is_open"), "E does not open the anvil from %s" % player.global_position)
+	if game != null:
+		game.call("press", 0)
+		game.call("step", 0.7)
+		game.call("step", 100.0)
+		_check(absf(float(_gs.state["metals"].get("steel", 0.0)) - 10.2) < 0.001, "one radiator gave %s" % [_gs.state["metals"]])
+		game.call("cancel")
+	paused = false
+	_gs.state["money"] = 100000
+	var offers: Array = UpgradeShop.offers(_gs)
+	var at := -1
+	for i in offers.size():
+		if offers[i]["id"] == "scrapStation":
+			at = i
+	_check(at >= 0 and int(offers[at]["level"]) == 2, "Kuzmicz does not offer the anvil's level 2")
+	if at < 0:
+		return
+	var phone := current_scene.get_node("Phone")
+	phone.call("open", true)
+	phone.call("call_number", "upgrades")
+	var view: Node = phone.get("view")
+	_check(await _until(func() -> bool: return view.get("talk") != null, 20000), "Kuzmicz does not answer")
+	if view.get("talk") != null:
+		view.get("talk").call("key", KEY_1 + at)
+		view.get("talk").call("key", KEY_E)
+		_check(int(_gs.state["upgrades"]["scrapStation"]) == 2 and int(_gs.state["money"]) == 100000 - int(offers[at]["price"]), "level 2 was not bought")
+	view.call("hang_up", true)
+	paused = false
+
+func _look_at(p: Node3D, target: Vector3) -> void:
+	var head := p.get_node("Head") as Node3D
+	var to := target - head.global_position
+	p.rotation.y = atan2(-to.x, -to.z)
+	head.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
 
 func _raids() -> void:
 	for id: String in ["depot", "kolkhoz", "carpark"]:
@@ -159,11 +227,15 @@ func _raids() -> void:
 		var run := current_scene.get_node_or_null("RaidRun")
 		_check(run != null, "no raid at " + id)
 		_gs.state["bag"] = ["extension_cord", "medal"]
-		if run != null:
-			run.call("leave_clean")
-		await _places.go_home()
+		if run != null and id == "kolkhoz":
+			run.call("caught")  # the watchman's end of a raid (#858): it takes you home by itself
+		else:
+			if run != null:
+				run.call("leave_clean")
+			await _places.go_home()
 		_check(await _wait_place("plots"), "from %s you do not come home" % id)
-		_check(_gs.state["bag"] == ["extension_cord", "medal"], "from %s the bag is %s" % [id, _gs.state["bag"]])
+		if id != "kolkhoz":
+			_check(_gs.state["bag"] == ["extension_cord", "medal"], "from %s the bag is %s" % [id, _gs.state["bag"]])
 		_check(_gs.state["place"] == "plots", "from %s the save says %s" % [id, _gs.state["place"]])
 		await _under_the_lean_to("home from " + id)
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "The space elevator on the allotments (#831). Metres in its own frame: 0, 0 = middle of the four footings (site.json, block0 / block1), x east, y up, z south; 'at' puts it on the site. Which stage stands is the save's (scripts/elevator_logic.gd, data/elevator.json), the same as in the courtyard. Read by tools/bake_plots_elevator.py (shapes and pictures), tools/build_plots_elevator.gd (one scene) and scripts/plots/plots_elevator.gd (colliders, lights, where you hand things in). After moving a shape here: bake, --import, build. 'bodies', 'station' and light strengths need nothing.",
+  "_comment": "The space elevator on the allotments (#831). Metres in its own frame: 0, 0 = middle of the four footings (site.json, block0 / block1), x east, y up, z south; 'at' puts it on the site. Which stage stands is the save's (scripts/elevator_logic.gd, data/elevator.json). Read by tools/bake_plots_elevator.py (shapes and pictures), tools/build_plots_elevator.gd (one scene) and scripts/plots/plots_elevator.gd (colliders, lights, where you hand things in). After moving a shape here: bake, --import, build. 'bodies', 'station' and light strengths need nothing.",
   "donateStep": {"_comment": "the board's step buttons", "metal": 10, "money": 1000},
   "seed": 831,
   "at": [9.5, -0.3],

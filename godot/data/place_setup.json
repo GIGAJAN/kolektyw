@@ -1,5 +1,5 @@
 {
-  "_comment": "Hand-written (not generated), like godot_tuning.json. What bake_place.gd adds to a place on top of the JS export: doors, sounds, dust, sky details. One key per place id. Sounds: the .wav files in places/<id>/sounds/ are the JS recipes rendered to files; the numbers (volume, gap, position, unitSize = JS refDistance) are copied from src/cellar/courtyardAudio.js, cellarAudio.js and data/cellarSounds.js.",
+  "_comment": "Hand-written (not generated), like godot_tuning.json. What bake_place.gd adds to a place on top of the JS export: doors, sounds, dust, sky details. One key per place id. Sounds: the .wav files in places/<id>/sounds/ are the JS recipes rendered to files; the numbers (volume, gap, position, unitSize = JS refDistance) are copied from src/cellar/cellarAudio.js and data/cellarSounds.js.",
   "cellar": {
     "_comment": "The big panel-block basement (#659). Geometry, lights and spawn: data/cellar/layout.json (tools/build_cellar.gd). Grid: origin = middle of the den, +x east, +z south. The den is x,z -3.5..3.5; corridor x 3.8..5.4; cages x 5.5..8.2; heat node z -8.3..-3.8; fuse niche x 1.8..3.8, z 3.8..5.8; stairs up to the shut street door at x 8.6, y 1.4.",
   "props": [

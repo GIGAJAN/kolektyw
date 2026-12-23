@@ -9,6 +9,7 @@
     "door": {"_comment": "the free way in, from x to x, and the underside of the board over it", "x": [-1.12, -0.06], "h": 2.0},
     "window": {"_comment": "in the left wall, the one you see from the gate: from z to z, from y to y", "z": [0.10, 0.84], "y": [1.02, 1.56]},
     "stove": {"_comment": "middle of the drum; it looks at the door. The rest is the stove station's own (scripts/stove_station.gd): where its box and its light sit round the drum.", "at": [-0.62, -0.82], "ry": -90, "box_centre": [0.2, 0.6, 0.0], "light_position": [0.65, 0.55, 0.0]},
+    "anvil": {"_comment": "torch and anvil (scripts/scrap_station.gd) in the open behind the back wall, away from the path; you stand on its west side. ry undoes the shed's own turn.", "at": [0.0, -2.56], "ry": -85},
     "pipe": {"_comment": "y = where it goes through the left wall, out = how far beyond it it stands up, top = its mouth", "y": 1.74, "out": 0.24, "top": 3.12},
     "smoke": {"_comment": "Only here: comes out of the pipe while the stove burns and for 'after' seconds more. size = metres of one puff at its birth and at its end; wind = metres per second.", "after": 7.0, "puffs": 26, "seconds": 5.5, "rise": 0.62, "wind": [0.30, 0.12], "size": [0.22, 1.15], "color": "CINDER"},
     "bodies": [
