@@ -1,0 +1,487 @@
+"""The machines of depot 6's workshops hall (#609), baked by bake_depot_props.py: an engine lathe and a C-frame stamping press.
+
+Origin = the back left corner of the machine's floor box, seen from the operator: x along the front, y up, +z towards the
+operator. The game keeps its own box collider, so everything but the flat litter stays inside LATHE_BOX / PRESS_BOX.
+Geometry goes to the silhouette; bolts, doors, plates and scales are painted (depot_machines_paint.py), which reads P = metres
+on the machine, so a number here and a stain there mean the same spot.
+"""
+import numpy as np
+from cellar_props_kit import Chart, MATS, turn, unit
+import depot_machines_paint as paint
+
+MATS["machine"] = paint.machine
+
+A = lambda *v: np.array(v, float)
+X, Y, Z = np.eye(3)
+LATHE_BOX, PRESS_BOX = (3.0, 1.25, 1.2), (1.6, 2.9, 1.8)
+AXIS_Y, AXIS_Z = 1.05, 0.60                                        # the lathe's spindle
+CX = 1.56                                                          # middle of its carriage
+CRANK_Y, CRANK_Z = 2.15, 1.10                                      # the press's crankshaft and flywheel
+
+
+def ears(p):
+    """Triangles of a simple outline (2D points, any direction)."""
+    p = [np.array(q, float) for q in p]
+    cross = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    ids = list(range(len(p)))
+    if sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1] for i in ids) < 0:
+        ids.reverse()
+    out = []
+    while len(ids) > 3:
+        for k in range(len(ids)):
+            a, b, c = ids[k - 1], ids[k], ids[(k + 1) % len(ids)]
+            if cross(p[a], p[b], p[c]) <= 1e-9:
+                continue
+            if any(min(cross(p[a], p[b], p[q]), cross(p[b], p[c], p[q]), cross(p[c], p[a], p[q])) >= -1e-9 for q in ids if q not in (a, b, c)):
+                continue
+            out.append((a, b, c))
+            ids.pop(k)
+            break
+        else:
+            raise ValueError("outline crosses itself")
+    return out + [tuple(ids)]
+
+
+class Machine:
+    def __init__(self, S, name, dens):
+        S.piece(name)
+        S.frame()
+        self.S, self.name, self.dens = S, name, dens
+        self.rng = np.random.default_rng(609 + len(name))
+
+    def opts(self, tag, o):
+        return dict(dict(dens=self.dens, tag=tag, name=self.name, dirt=0.55, dust=0.35, damp=0.35), **o)
+
+    def face(self, polys, out, tag, up=Y, outline=None, **o):
+        """Flat polygons in one plane looking to `out`, painted as one picture (see depot_stops_shapes.Stop.face)."""
+        n = unit(A(*out))
+        up = up if abs(up @ n) < 0.95 else -Z
+        up = unit(up - n * (up @ n))
+        right = np.cross(up, n)
+        polys = [[A(*p) for p in q] for q in polys]
+        flat = lambda q: np.array([[p @ right, -(p @ up)] for p in q])
+        lo = np.min([flat(q).min(0) for q in polys], 0)
+        w, h = np.max([flat(q).max(0) for q in polys], 0) - lo
+        base = n * (polys[0][0] @ n)
+        at = lambda u, v: base + right * (lo[0] + u) - up * (lo[1] + v)
+        edge = flat([A(*p) for p in outline] if outline is not None else polys[0]) - lo
+        part = self.S._part("machine", self.opts(tag, dict(outline=edge, **o)))
+        ch = Chart(np.array([[at(0, 0), at(w, 0)], [at(0, h), at(w, h)]]), np.broadcast_to(n, (2, 2, 3)).copy(), A(0, w), A(0, h), part, "", "v")
+        ch.tris = [[(q[j], n, flat(q)[j] - lo) for j in (0, i, i + 1)] for q in polys for i in range(1, len(q) - 1)]
+        self.S.charts.append(ch)
+
+    def prism(self, pts, axis, lo, hi, tag, cap=None, caps="+-", skip=(), tags=None, rot=None, pivot=(0, 0, 0), **o):
+        """An outline pushed along an axis: "x" takes (z, y), "z" takes (x, y). skip = sides nobody sees, tags = {side: tag}."""
+        to = (lambda p, h: A(h, p[1], p[0])) if axis == "x" else (lambda p, h: A(p[0], p[1], h))
+        B, c0 = np.eye(3) if rot is None else turn(*rot), A(*pivot)
+        mv = lambda p: c0 + B @ (p - c0)
+        k = len(pts)
+        turnway = np.sign(sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in range(k)))
+        for i in range(k):
+            if i in skip:
+                continue
+            a, b = pts[i], pts[(i + 1) % k]
+            n2 = A(b[1] - a[1], a[0] - b[0]) * turnway
+            n = B @ (A(0, n2[1], n2[0]) if axis == "x" else A(n2[0], n2[1], 0))
+            self.face([[mv(to(a, lo)), mv(to(b, lo)), mv(to(b, hi)), mv(to(a, hi))]], n, (tags or {}).get(i, tag), **o)
+        for s, h in (("-", lo), ("+", hi)):
+            if s in caps:
+                n = B @ ((X if axis == "x" else Z) * (1 if s == "+" else -1))
+                self.face([[mv(to(pts[j], h)) for j in t] for t in ears(pts)], n, cap or tag, outline=[mv(to(p, h)) for p in pts], **o)
+        q = np.array([to(p, h) for p in pts for h in (lo, hi)])
+        self.S.solids.append((mv((q.min(0) + q.max(0)) / 2), B, (q.max(0) - q.min(0)) / 2 * A(1, 0.96, 0.96), self.name))
+
+    def box(self, c, s, tag, rot=(0, 0, 0), skip="", **o):
+        self.S.box(c, s, "machine", rot=rot, skip=skip, **self.opts(tag, o))
+
+    def tube(self, path, r, n, tag, caps=True, cap=None, front=False, **o):
+        """front = only its far end has a lid: the near one is buried in the machine."""
+        q = self.opts(tag, o)
+        self.S.tube(path, r, n, "machine", caps=caps, capmat=("machine", {k: v for k, v in self.opts(cap or tag, o).items() if k != "dens"}), **q)
+        if front and caps:
+            self.S.charts.pop([i for i, c in enumerate(self.S.charts) if getattr(c, "face", "") == "cap0"][-1])
+
+    def sheet(self, pts, tag, back=None, **o):
+        """Bent sheet metal, seen from both sides."""
+        pts = np.array(pts, float)
+        self.S.grid(pts, "machine", **self.opts(tag, dict(o)))
+        self.S.grid(pts[:, ::-1], "machine", **self.opts(back or tag, dict(o)))
+
+    # ---- fittings both machines have
+    def lever(self, at, angle, length=0.10, out=0.05, knob=True):
+        """A gear lever on a front face: boss, bent arm, ball. angle in degrees from +x."""
+        at, d = A(*at), A(np.cos(np.radians(angle)), np.sin(np.radians(angle)), 0)
+        self.tube([at - Z * 0.01, at + Z * 0.028], 0.030, 5, "boss", front=True, dens=2.2)
+        end = at + d * length + Z * out
+        self.tube([at + Z * 0.018, end], 0.0095, 3, "rubbed", caps=False)
+        if knob:
+            self.tube([end - d * 0.014, end + d * 0.026], [0.015, 0.018], 5, "knob", front=True)
+
+    def wheel(self, c, axis, r, tag="wheel", grip=True, turned=20.0, segs=10):
+        """A handwheel: ring, three spokes, hub, and a grip that stands off the rim."""
+        c, axis = A(*c), unit(A(*axis))
+        e = unit(np.cross(axis, Y if abs(axis[1]) < 0.9 else X))
+        f = np.cross(axis, e)
+        on = lambda a, q: c + (e * np.cos(a) + f * np.sin(a)) * q
+        self.S.tube([on(a, r) for a in np.arange(segs) * 2 * np.pi / segs], 0.0125, 3, "machine", closed=True, **self.opts(tag, dict(dens=2.0)))
+        for k in range(3):
+            a = np.radians(turned + 120 * k)
+            self.tube([on(a, 0.01) - axis * 0.012, on(a, r)], 0.0095, 3, tag, caps=False)
+        self.tube([c - axis * 0.035, c + axis * 0.014], 0.024, 5, "boss", front=True, dens=2.2)
+        if grip:
+            g = on(np.radians(turned + 60), r)
+            self.tube([g, g + axis * 0.065], [0.014, 0.011], 5, "knob", front=True)
+
+    def crank(self, c, axis, r, turned):
+        """The two-armed ball crank of a slide."""
+        c, axis = A(*c), unit(A(*axis))
+        e = unit(np.cross(axis, Y))
+        d = e * np.cos(np.radians(turned)) + np.cross(axis, e) * np.sin(np.radians(turned))
+        self.tube([c - axis * 0.055, c - axis * 0.02], 0.031, 8, "dial", front=True, dens=2.4)
+        self.tube([c - axis * 0.02, c + axis * 0.012], 0.014, 4, "boss", front=True)
+        self.tube([c - d * r, c + d * r], 0.010, 3, "rubbed", caps=False)
+        self.tube([c + d * r, c + d * r + axis * 0.055], [0.013, 0.010], 5, "knob", front=True)
+
+    def curl(self, at, length, r, yaw, bend=0.25, drop=None):
+        """A curl of swarf: a thin bent skin, its turns are painted. drop = it hangs instead of lying."""
+        at = A(*at)
+        path = [at]
+        a = np.radians(yaw)
+        for i in range(3):
+            a += self.rng.normal(0, bend) + bend * 0.7
+            step = A(np.cos(a), 0, np.sin(a)) * length / 3
+            if drop is not None:
+                step = A(np.cos(a) * 0.35, -1.0, np.sin(a) * 0.2) * length / 3
+            path.append(path[-1] + step)
+        self.S.tube(path, [r * 0.7, r, r * 0.95, r * 0.55], 3, "machine", caps=False, solid=False, **self.opts("curl", dict(dens=2.6, dirt=0.2, dust=0.0, damp=0.0)))
+
+
+# ---------------------------------------------------------------- the lathe
+
+def lathe(S):
+    m = Machine(S, "lathe", 1.9)
+    pedestals(m)
+    bed(m)
+    headstock(m)
+    carriage(m)
+    tailstock(m)
+    back(m)
+    swarf(m)
+
+
+def pedestals(m):
+    m.prism([(0.05, 0), (0.97, 0), (0.97, 0.09), (0.92, 0.13), (0.90, 0.62), (0.12, 0.62), (0.10, 0.13), (0.05, 0.09)], "z", 0.26, 0.90, "cast", cap="cabinet", skip=(0, 4))
+    m.prism([(2.25, 0), (2.91, 0), (2.91, 0.09), (2.86, 0.13), (2.80, 0.50), (2.36, 0.50), (2.30, 0.13), (2.25, 0.09)], "z", 0.27, 0.89, "cast", cap="leg", skip=(0, 4))
+    # chip tray: a pan of thin sheet, its front lip pressed down where people leaned on it
+    x0, x1, z0, z1, y0, y1 = 0.91, 2.95, 0.15, 1.08, 0.50, 0.575
+    lip = [(x0, z1 + 0.03, y1), (1.42, z1 + 0.04, y1 - 0.022), (1.95, z1 + 0.03, y1 - 0.006), (x1 + 0.02, z1 + 0.03, y1)]
+    m.face([[(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)]], Y, "tray")
+    m.face([[(x0, y0 - 0.003, z0), (x1, y0 - 0.003, z0), (x1, y0 - 0.003, z1), (x0, y0 - 0.003, z1)]], -Y, "under", dens=0.7)
+    top = [A(x, y, z) for x, z, y in lip]
+    foot = [A(p[0], y0, z1) for p in top]
+    m.sheet([top, foot], "pan", back="tray_side")
+    m.sheet([[A(x1 + 0.02, y1, z1 + 0.03), A(x1 + 0.02, y1, z0)], [A(x1, y0, z1), A(x1, y0, z0)]], "pan", back="tray_side")
+    m.box((2.58, 0.56, 0.60), (0.40, 0.125, 0.33), "cast", skip="+y-y")
+
+
+def bed(m):
+    ways = [(0.44, 0.62), (0.76, 0.62), (0.76, 0.65), (0.72, 0.67), (0.72, 0.77), (0.78, 0.79), (0.78, 0.835), (0.755, 0.835), (0.73, 0.862), (0.705, 0.835),
+            (0.66, 0.835), (0.66, 0.79), (0.54, 0.79), (0.54, 0.845), (0.42, 0.845), (0.42, 0.79), (0.48, 0.77), (0.48, 0.67), (0.44, 0.65)]
+    m.prism(ways, "x", 0.88, 2.92, "bed", cap="cast", caps="+", tags={6: "way", 7: "way", 8: "way", 9: "way", 10: "way", 11: "oily", 12: "oily", 13: "way", 0: "under"})
+    m.tube([(0.86, 0.715, 0.875), (2.86, 0.715, 0.875)], 0.016, 6, "screw", caps=False, dens=2.2)
+    m.tube([(0.86, 0.667, 0.872), (2.86, 0.667, 0.872)], 0.011, 5, "rod", caps=False)
+    m.box((2.855, 0.685, 0.835), (0.07, 0.15, 0.12), "cast")
+
+
+def headstock(m):
+    m.prism([(0.34, 0.62), (0.88, 0.62), (0.88, 1.10), (0.845, 1.175), (0.78, 1.212), (0.42, 1.212), (0.36, 1.18), (0.34, 1.12)], "x", 0.13, 0.90, "cast", skip=(0,), tags={1: "hs_front", 2: "hs_brow"})
+    m.box((0.52, 1.226, 0.60), (0.68, 0.030, 0.41), "lid", rot=(0, 1.7, 0), skip="-y")
+    # the gear cover on its left end hangs a little open
+    m.prism([(0.30, 0.30), (0.82, 0.30), (0.90, 0.40), (0.90, 1.00), (0.80, 1.15), (0.44, 1.15), (0.31, 1.02), (0.27, 0.42)], "x", 0.045, 0.125, "cast", cap="cover",
+            rot=(0, 2.2, 0), pivot=(0.125, 0, 0.28))
+    # feed box under it, with its numbers plate and two levers
+    m.prism([(0.86, 0.635), (0.965, 0.635), (0.995, 0.665), (0.995, 0.845), (0.955, 0.885), (0.86, 0.885)], "x", 0.17, 0.89, "cast", skip=(5,), tags={2: "feed_front"})
+    m.lever((0.27, 1.02, 0.88), 118)
+    m.lever((0.50, 1.02, 0.88), 62)
+    m.lever((0.76, 0.99, 0.88), 200, length=0.035, knob=False)              # broken off
+    m.lever((0.33, 0.75, 0.995), -68, length=0.085)
+    m.lever((0.72, 0.75, 0.995), -105, length=0.085)
+    # spindle, three-jaw chuck, the shaft somebody never finished
+    ax = lambda x: A(x, AXIS_Y, AXIS_Z)
+    m.tube([ax(0.88), ax(0.96)], 0.078, 7, "oily", caps=False)
+    m.tube([ax(0.95), ax(1.07), ax(1.082)], [0.130, 0.130, 0.119], 14, "chuck", cap="chuck_face", front=True, dens=2.2)
+    for k in range(3):
+        B = turn(rx=22 + 120 * k)
+        r = B @ Y
+        m.box(ax(1.108) + r * 0.066, (0.058, 0.044, 0.034), "jaw", rot=B, skip="-x", dens=2.2)
+        m.box(ax(1.093) + r * 0.106, (0.030, 0.040, 0.034), "jaw", rot=B, skip="-x-y", dens=2.2)
+    m.tube([ax(1.083), ax(1.525), ax(1.532)], [0.046, 0.046, 0.037], 8, "raw", caps=False, dens=2.0)
+    m.tube([ax(1.532), ax(1.83), ax(1.836), ax(2.062)], [0.0365, 0.0365, 0.028, 0.028], 7, "turned", caps=False, dens=2.0)
+
+
+def carriage(m):
+    m.box((CX, 0.884, 0.60), (0.36, 0.048, 0.47), "slide", skip="-y")
+    m.prism([(0.79, 0.60), (0.93, 0.585), (0.96, 0.61), (0.96, 0.845), (0.935, 0.872), (0.79, 0.872)], "x", CX - 0.20, CX + 0.20, "cast", skip=(5,), tags={2: "apron", 4: "slide"})
+    m.box((CX, 0.930, 0.635), (0.15, 0.046, 0.55), "slide", skip="-y")
+    m.crank((CX, 0.930, 0.972), Z, 0.062, 35)
+    m.wheel((CX - 0.115, 0.745, 1.012), Z, 0.088, turned=33)
+    m.lever((CX + 0.045, 0.775, 0.96), 74, length=0.085)
+    m.lever((CX + 0.14, 0.70, 0.96), -60, length=0.075)
+    B = turn(ry=28)
+    c = A(CX + 0.005, 0.976, 0.725)
+    m.box(c, (0.092, 0.046, 0.235), "slide", rot=B, skip="-y")
+    m.crank(c + B @ A(0, 0, 0.182), B @ Z, 0.048, 80)
+    post = A(CX - 0.01, 1.030, 0.722)
+    m.box(post, (0.105, 0.066, 0.105), "post", rot=(0, 9, 0), skip="-y", dens=2.2)
+    m.box(post + A(-0.040, 0.013, -0.042), (0.018, 0.018, 0.105), "bit", rot=(0, 9, 0), dens=2.4)
+    for dx, dz in ((-0.034, -0.03), (-0.034, 0.03), (0.034, 0.0)):
+        m.tube([post + A(dx, 0.03, dz), post + A(dx, 0.054, dz)], 0.0095, 4, "rubbed", front=True)
+    m.tube([post + A(0, 0.03, 0), post + A(0, 0.072, 0)], 0.016, 5, "boss", front=True)
+    m.tube([post + A(0, 0.065, 0), post + A(0.065, 0.10, 0.055)], 0.009, 3, "rubbed", caps=False)
+
+
+def tailstock(m):
+    ax = lambda x: A(x, AXIS_Y, AXIS_Z)
+    m.box((2.37, 0.888, 0.60), (0.34, 0.075, 0.35), "cast", skip="-y")
+    m.prism([(0.46, 0.925), (0.74, 0.925), (0.705, 0.965), (0.675, 1.005), (0.675, 1.085), (0.635, 1.125), (0.565, 1.125), (0.525, 1.085), (0.525, 1.005), (0.495, 0.965)],
+            "x", 2.23, 2.51, "cast", skip=(0,))
+    m.tube([ax(2.048), ax(2.10), ax(2.104), ax(2.24)], [0.003, 0.021, 0.031, 0.031], 6, "quill", caps=False, dens=2.0)
+    m.tube([ax(2.50), ax(2.60)], [0.045, 0.024], 6, "oily", caps=False)
+    m.wheel(ax(2.625), X, 0.100, turned=75)
+    m.tube([(2.33, 1.115, 0.60), (2.33, 1.145, 0.60)], 0.020, 5, "boss", front=True)
+    m.tube([(2.33, 1.137, 0.60), (2.275, 1.205, 0.675)], 0.0095, 3, "rubbed", caps=False)
+    m.tube([(2.279, 1.199, 0.669), (2.262, 1.222, 0.692)], [0.017, 0.012], 5, "knob", front=True)
+
+
+def back(m):
+    """Splash guard: one bent sheet on two posts, dented, its lower right corner torn loose. The motor sits low behind the cabinet."""
+    r = np.random.default_rng(31)
+    xs = np.linspace(0.98, 2.86, 7)
+    rows = []
+    for y, z in ((1.425, 0.205), (1.475, 0.135), (1.02, 0.125), (0.56, 0.165)):
+        row = [A(x + r.normal(0, 0.004), y + r.normal(0, 0.006), z + r.normal(0, 0.008)) for x in xs]
+        rows.append(row)
+    rows[2][3] += A(0, 0, -0.045)
+    rows[2][4] += A(0, 0, -0.030)
+    rows[0][5] += A(0, -0.020, 0.012)
+    rows[1][5] += A(0, -0.016, 0)
+    rows[3][6] += A(-0.01, 0.045, 0.085)
+    m.sheet(rows, "guard", back="guard_back", dens=1.5)
+    for x in (1.30, 2.55):
+        m.box((x, 0.98, 0.062), (0.045, 0.92, 0.024), "cast", rot=(0, 0, 0.5), dens=1.2)
+    m.tube([(0.22, 0.31, 0.148), (0.60, 0.31, 0.148)], 0.112, 9, "motor", cap="motor_end")
+    m.box((0.41, 0.10, 0.148), (0.26, 0.20, 0.17), "cast", skip="+y-y", dens=1.2)
+    # coolant hose: up from the tray, over the carriage to the tool
+    m.tube([(1.88, 0.53, 0.24), (1.84, 1.17, 0.33), (1.70, 1.185, 0.50), (1.60, 1.12, 0.575)], [0.013, 0.012, 0.012, 0.008], 4, "hose", caps=False, dens=2.0)
+
+
+def swarf(m):
+    r = m.rng
+    def heap(x0, x1, z0, z1, y, high, cols, rows):
+        g = []
+        for k in range(rows):
+            row = []
+            for i in range(cols):
+                e = min(i, cols - 1 - i, k, rows - 1 - k)
+                row.append(A(x0 + (x1 - x0) * i / (cols - 1) + r.normal(0, 0.015), y - 0.012 if e == 0 else y + high * r.uniform(0.55, 1.0), z0 + (z1 - z0) * k / (rows - 1) + r.normal(0, 0.008)))
+            g.append(row)
+        m.S.grid(g, "machine", **m.opts("swarf", dict(dens=2.4, dirt=0.3, dust=0.0, damp=0.0)))
+    heap(1.03, 2.02, 0.74, 1.08, 0.50, 0.095, 6, 4)
+    heap(1.10, 1.95, 0.20, 0.46, 0.50, 0.08, 5, 3)
+    for at, ln, q, yaw in (((1.16, 0.605, 0.95), 0.20, 0.017, 10), ((1.42, 0.600, 1.00), 0.24, 0.015, -25), ((1.70, 0.605, 0.93), 0.20, 0.018, 40)):
+        m.curl(at, ln, q, yaw)
+    m.curl((1.30, 0.585, 1.105), 0.30, 0.014, 20, drop=True)                 # over the lip, down to the floor
+    m.curl((1.45, 1.015, 0.655), 0.20, 0.012, 170, drop=True)                # still on the tool
+    for i in range(4):                                                       # kicked about where he stood
+        m.curl((r.uniform(1.0, 2.35), 0.016, r.uniform(1.16, 1.68)), r.uniform(0.12, 0.26), r.uniform(0.012, 0.018), r.uniform(0, 360))
+    ang = np.arange(12) * np.pi / 5.5                                         # swept aside once: a ragged round nest
+    rim = [r.uniform(0.75, 1.25) for _ in range(11)]
+    rim.append(rim[0])
+    nest = [[A(1.42 + 0.30 * k * q * np.cos(a), h, 1.34 + 0.14 * k * q * np.sin(a)) for a, q in zip(ang, rim)] for k, h in ((0.02, 0.045), (0.6, 0.034), (1.0, 0.001))]
+    m.S.grid([row[::-1] for row in nest], "machine", **m.opts("swarf", dict(dens=2.0, dirt=0.3, dust=0.0, damp=0.0)))
+
+
+# ---------------------------------------------------------------- the press
+
+def press(S):
+    m = Machine(S, "press", 1.45)
+    frame(m)
+    drive(m)
+    tooling(m)
+    flywheel(m)
+    controls(m)
+    offcuts(m)
+
+
+def frame(m):
+    # two cast side plates, each one big C with its mouth to the operator
+    c = [(0.42, 0.09), (1.34, 0.09), (1.34, 0.70), (1.22, 0.79), (0.99, 0.79), (0.89, 0.89), (0.87, 1.36), (0.97, 1.47), (1.37, 1.47), (1.37, 2.33), (1.22, 2.56), (0.72, 2.62), (0.42, 2.34)]
+    for x0, x1, a, b in ((0.20, 0.35, "side_in", "side"), (0.80, 0.95, "side", "side_in")):
+        m.prism(c, "x", x0, x1, "cast", caps="", skip=(0,), dens=1.45)
+        for x, n, tag in ((x1, X, a if x1 < 0.5 else a), (x0, -X, b)):
+            m.face([[A(x, c[j][1], c[j][0]) for j in t] for t in ears(c)], n, tag, outline=[A(x, p[1], p[0]) for p in c], dens=1.0 if tag == "side_in" else 1.45)
+    m.box((0.575, 0.05, 0.89), (0.97, 0.10, 1.20), "foot", skip="-y")
+    m.box((0.575, 0.44, 1.27), (0.45, 0.70, 0.05), "belly", skip="+x-x-y")
+    m.box((0.575, 1.30, 0.48), (0.45, 2.42, 0.05), "spine", skip="+x-x-y", dens=1.0)
+    m.box((0.575, 2.44, 1.265), (0.45, 0.26, 0.05), "brow", rot=(-16, 0, 0), skip="+x-x")
+    m.box((0.575, 2.585, 0.94), (0.46, 0.03, 0.50), "lid", rot=(4, 0, 0), skip="-y")
+
+
+def drive(m):
+    z, y = CRANK_Z, CRANK_Y
+    m.tube([(0.05, y, z), (1.31, y, z)], 0.066, 9, "oily")
+    for x0, x1 in ((0.12, 0.205), (0.945, 1.035)):
+        m.tube([(x0, y, z), (x1, y, z)], [0.165, 0.175] if x0 < 0.5 else [0.175, 0.165], 12, "bearing")
+    m.tube([(0.035, y, z), (0.105, y, z)], 0.205, 14, "brake", cap="brake_face")
+    m.tube([(0.47, y - 0.03, z + 0.03), (0.68, y - 0.03, z + 0.03)], 0.185, 12, "strap")
+    m.prism([(0.485, 1.86), (0.665, 1.86), (0.645, 2.08), (0.505, 2.08)], "z", 1.17, 1.29, "strap", skip=(0, 2))
+    m.tube([(0.575, 1.70, 1.23), (0.575, 1.88, 1.23)], 0.050, 9, "thread", caps=False, dens=2.0)
+    m.tube([(0.575, 1.775, 1.23), (0.575, 1.825, 1.23)], 0.086, 6, "boss")
+    for x in (0.392, 0.758):
+        m.box((x, 1.70, 1.375), (0.084, 0.62, 0.13), "gib", skip="-z")
+    m.box((0.575, 1.515, 1.335), (0.275, 0.40, 0.20), "ram")
+    # motor on a shelf behind, two belts up to the wheel
+    m.box((0.62, 1.54, 0.27), (0.56, 0.035, 0.34), "cast", dens=1.0)
+    m.tube([(0.42, 1.70, 0.25), (0.84, 1.70, 0.25)], 0.128, 12, "motor", cap="motor_end", dens=1.3)
+    m.tube([(0.84, 1.70, 0.25), (1.10, 1.70, 0.25)], 0.024, 6, "oily", caps=False)
+    m.tube([(1.10, 1.70, 0.25), (1.22, 1.70, 0.25)], 0.074, 10, "oily")
+    c1, c2, r1, r2 = A(0.25, 1.70), A(z, y), 0.076, 0.503
+    d = c2 - c1
+    a, f = np.arctan2(d[1], d[0]), np.arcsin((r2 - r1) / np.hypot(*d))
+    for ang in (a + np.pi / 2 + f, a - np.pi / 2 - f):
+        n = A(np.cos(ang), np.sin(ang))
+        p, q = c1 + n * r1, c2 + n * r2
+        quad = lambda o: [(1.125, p[1] + n[1] * o, p[0] + n[0] * o), (1.195, p[1] + n[1] * o, p[0] + n[0] * o), (1.195, q[1] + n[1] * o, q[0] + n[0] * o), (1.125, q[1] + n[1] * o, q[0] + n[0] * o)]
+        m.face([quad(0.004)], (0, n[1], n[0]), "belt")
+        m.face([quad(-0.004)], (0, -n[1], -n[0]), "belt")
+
+
+def tooling(m):
+    m.box((0.575, 0.845, 1.235), (0.84, 0.115, 0.56), "table", rot=(0, 0, 0), dens=1.7)
+    m.box((0.575, 0.934, 1.265), (0.50, 0.064, 0.33), "die", skip="-y", dens=1.9)
+    m.box((0.575, 0.995, 1.285), (0.22, 0.06, 0.20), "die", skip="-y", dens=1.9)
+    m.box((0.575, 1.282, 1.265), (0.48, 0.066, 0.31), "die", dens=1.9)
+    m.tube([(0.575, 1.10, 1.285), (0.575, 1.25, 1.285)], 0.066, 10, "bit", dens=1.9)
+    for x in (0.375, 0.775):
+        m.tube([(x, 0.96, 1.17), (x, 1.255, 1.17)], 0.020, 7, "pillar", caps=False, dens=1.9)
+        m.tube([(x, 1.205, 1.17), (x, 1.252, 1.17)], 0.034, 7, "boss")
+    m.tube([(0.578, 1.025, 1.29), (0.578, 1.036, 1.29)], 0.078, 10, "blank", dens=2.0)       # the last one, never taken out
+    m.sheet([[A(0.80, 0.905, 1.16), A(1.02, 0.925, 1.13), A(1.08, 0.885, 1.12)], [A(0.80, 0.905, 1.36), A(1.03, 0.92, 1.35), A(1.09, 0.875, 1.35)]], "strip", dens=1.9)
+
+
+def flywheel(m):
+    z, y, r = CRANK_Z, CRANK_Y, 0.50
+    n = 20
+    ring = lambda x, q, k=n: [A(x, y + q * np.sin(a), z + q * np.cos(a)) for a in np.linspace(0, 2 * np.pi, k + 1)]
+    x0, x1 = 1.09, 1.235
+    o = m.opts("rim", dict(dens=1.1))
+    grid = lambda a, b, tag="rim", dens=1.3: m.S.grid([a, b], "machine", **m.opts(tag, dict(dens=dens)))
+    m.tube([(x0, y, z), (x1, y, z)], r, n, "rim_top", caps=False, dens=1.0)
+    grid(ring(x1, r)[::-1], ring(x1, r - 0.105)[::-1])
+    grid(ring(x0, r), ring(x0, r - 0.105), dens=0.8)
+    grid(ring(x1, r - 0.105)[::-1], ring(x0, r - 0.105)[::-1], dens=0.8)
+    m.tube([(x0 - 0.02, y, z), (x1 + 0.04, y, z)], 0.115, 11, "bearing", cap="hub")
+    for k in range(5):
+        B = turn(rx=17 + 72 * k)
+        m.box(A((x0 + x1) / 2, y, z) + B @ Y * 0.25, (0.05, 0.32, 0.085), "spoke", rot=B, skip="+y-y")
+    # the guard: a riveted sheet hood over the front and the top, kicked in, open below
+    g = np.random.default_rng(12)
+    ang = np.radians(np.linspace(-38, 158, 14))
+    rr = 0.60 + g.normal(0, 0.006, 14)
+    rr[2] -= 0.050
+    rr[3] -= 0.028
+    rr[8] -= 0.022
+    at = lambda x, q, a: A(x, y + q * np.sin(a), z + q * np.cos(a))
+    side = [1.345 + g.normal(0, 0.005) - (0.035 if i in (2, 3) else 0.0) for i in range(14)]
+    outer = [at(x, q, a) for x, q, a in zip(side, rr, ang)]
+    m.sheet([[at(1.045, q, a) for q, a in zip(rr, ang)], outer], "hood", back="hood_in", dens=1.3)
+    m.sheet([outer, [at(x + 0.004, 0.345 + g.normal(0, 0.004), a) for x, a in zip(side, ang)]], "hood_side", back="hood_in", dens=1.5)
+    for a in (0.15, 1.25, 2.55):
+        p = at(1.03, 0.52, a)
+        m.box((0.99, p[1], p[2]), (0.11, 0.045, 0.045), "cast", rot=(-np.degrees(a), 0, 0), skip="-x")
+
+
+def controls(m):
+    # switch box and the pull rod on the left, treadle in front
+    m.box((0.145, 1.20, 0.62), (0.11, 0.34, 0.24), "switch", rot=(0, 0, 0), skip="+x", dens=1.7)
+    m.tube([(0.15, 1.03, 0.62), (0.155, 0.60, 0.60), (0.13, 0.10, 0.52)], 0.014, 5, "hose", caps=False)
+    m.tube([(0.085, 0.22, 1.36), (0.075, y_brake(), 1.27)], 0.012, 5, "rod", caps=False)
+    m.box((0.075, 2.05, 1.265), (0.03, 0.11, 0.055), "boss", rot=(8, 0, 0))
+    for x in (0.115, 1.035):
+        m.box((x, 0.185, 1.45), (0.032, 0.055, 0.56), "rubbed", rot=(7.5, 0, 0))
+    m.box((0.575, 0.150, 1.70), (0.95, 0.024, 0.135), "pedal", rot=(9, 0, 1.4), dens=1.8)
+
+
+def y_brake():
+    return CRANK_Y - 0.12
+
+
+def offcuts(m):
+    r = m.rng
+    # an open box for the pressed blanks, under the wheel
+    x0, x1, z0, z1, h = 1.11, 1.55, 0.92, 1.58, 0.30
+    for z, k in ((z0, 1), (z1, -1)):
+        m.box(((x0 + x1) / 2, h / 2 + 0.01, z), (x1 - x0, h - 0.02 * (k > 0), 0.025), "crate", rot=(0, 0, 0.6 * k), skip="-y")
+    for x, dy in ((x0 + 0.012, 0.0), (x1 - 0.012, -0.05)):
+        m.box((x, h / 2 + dy / 2 + 0.01, (z0 + z1) / 2), (0.022, h + dy, z1 - z0), "crate", skip="-y")
+    m.face([[(x0, 0.13, z0), (x1, 0.13, z0), (x1, 0.13, z1), (x0, 0.13, z1)]], Y, "blankbed", dens=2.0)
+    def cup(at, q=0.075, high=0.028, rot=(0, 0, 0), n=9):
+        n_ = turn(*rot) @ Y
+        at = A(*at)
+        m.S.tube([at, at + n_ * high], [q, q * 0.93], n, "machine", solid=False, capmat=("machine", {k: v for k, v in m.opts("blank", {}).items() if k != "dens"}), **m.opts("blank", dict(dens=2.0, dirt=0.3, dust=0.1, damp=0.0)))
+        m.S.charts.pop(-2)                                                       # nobody turns them over
+    for at, rot in (((1.23, 0.15, 1.05), (12, 0, 5)), ((1.40, 0.16, 1.14), (-14, 0, -12)), ((1.26, 0.17, 1.24), (30, 0, 20)), ((1.42, 0.15, 1.34), (5, 0, -28)), ((1.25, 0.15, 1.44), (-22, 0, 8))):
+        cup(at, rot=rot)
+    for at in ((0.20, 0.0, 1.93), (0.44, 0.0, 2.10), (0.62, 0.0, 1.98), (1.30, 0.0, 1.98), (-0.16, 0.0, 1.62)):
+        cup(at, rot=(0, r.uniform(0, 360), 0), high=0.022)
+    # what is left of the strip when the discs are punched out: lies about, curled at the ends
+    def strip(cx, cz, yaw, ln, y, wd=0.20):
+        B = turn(ry=yaw)
+        cols = np.linspace(-ln / 2, ln / 2, 6)
+        lift = [0.030, 0.006, 0.004, 0.010, 0.005, 0.034]
+        rows = [[A(cx, y, cz) + B @ A(u, l * g, v) for u, l in zip(cols, lift)] for v, g in ((-wd / 2, 1.0), (wd / 2, 0.55))]
+        m.S.grid(rows, "machine", **m.opts("strip", dict(dens=1.9, dirt=0.3, dust=0.1, damp=0.0)))
+    strip(0.55, 2.22, 14, 0.85, 0.002)
+    strip(1.18, 2.10, -52, 0.62, 0.010)
+    strip(-0.28, 1.95, 68, 0.70, 0.003)
+    strip(1.90, 1.35, 78, 0.80, 0.003)
+
+
+def corners_of(ch):
+    """How many corners the kit wrote for a picture (it leaves out triangles without any area)."""
+    if ch.disc:
+        c, ring = ch.disc["c"], [ch.disc["c"] + q for q in ch.disc["ring"]]
+        tris = [(c, a, b) for a, b in zip(ring, ring[1:] + ring[:1])]
+    else:
+        p = ch.pts
+        tris = [t for i in range(p.shape[0] - 1) for k in range(p.shape[1] - 1)
+                for t in ((p[i, k], p[i, k + 1], p[i + 1, k + 1]), (p[i, k], p[i + 1, k + 1], p[i + 1, k]))]
+    return 3 * sum(np.linalg.norm(np.cross(b - a, d - a)) >= 1e-10 for a, b, d in tris)
+
+
+def remesh(S, meshes):
+    """As in depot_stops_shapes: the real outline in place of a picture's plain quad. This set also has lids (discs)."""
+    for key in meshes:
+        old, new, i = meshes[key], [], 0
+        for ch in [c for c in S.charts if (c.part["piece"], c.part["layer"]) == key]:
+            size = corners_of(ch)
+            block, i = old[i:i + size], i + size
+            if not hasattr(ch, "tris"):
+                new += block
+                continue
+            right, down = unit(ch.pts[0, 1] - ch.pts[0, 0]), unit(ch.pts[1, 0] - ch.pts[0, 0])
+            at = np.array([[(p - ch.pts[0, 0]) @ right, (p - ch.pts[0, 0]) @ down, 1.0] for p, _, _ in block])
+            fit = np.linalg.lstsq(at, np.array([t for _, _, t in block]), rcond=None)[0]
+            for tri in ch.tris:
+                a, b, d = [(p, n, tuple(A(uv[0], uv[1], 1.0) @ fit)) for p, n, uv in tri]
+                g = np.cross(b[0] - a[0], d[0] - a[0])
+                if np.linalg.norm(g) > 1e-9:
+                    new += (a, b, d) if g @ a[1] < 0 else (a, d, b)                              # Godot: clockwise is the front
+        assert i == len(old), "%s: %d corners left over" % (key, len(old) - i)
+        meshes[key] = new
+
+
+def machines(S):
+    lathe(S)
+    press(S)
+    S.remesh = lambda meshes: remesh(S, meshes)

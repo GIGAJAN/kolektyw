@@ -2,7 +2,7 @@
 #   godot --headless --path godot -s res://test/depot6_halls_test.gd
 # Checks, for the wagon hall, the loco hall and the paint shop: enough props; every collider of the props keeps clear of
 # the track corridors (+-1.7 m), the pits, the stairs (+1.5 m), the ladder feet (+1.2 m), the doors and gates (2.5 m in front)
-# and the tunnel stairs; nothing stands taller than a walkway's underside above it; the interiors are drawn only near.
+# and the tunnel stairs, the machines of the workshops hall (#609) too, which leave its aisle z 79.6..81.6 free; nothing stands taller than a walkway's underside above it; the interiors are drawn only near.
 # Prints "DEPOT6 HALLS OK" (exit 0) or "DEPOT6 HALLS FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -48,6 +48,20 @@ func _run() -> void:
 			for w in walks:
 				if (w[0] as Rect2).intersects(r):
 					_check(c.y + s.y / 2.0 <= float(w[1]) - 0.5, "%s: collider at (%.1f, %.1f) pokes into walkway at %.1f m" % [id, c.x, c.z, w[1]])
+	# The workshops hall (#609): the lathe is cover for a crouching player, the press for a standing one.
+	var wr2 := Rect2(-88, 73.2, 46, 15)
+	var bxs: Array = b.halls["boxes"].get("warsztaty", [])
+	_check(int(b.halls["props"].get("warsztaty", 0)) == 2 and bxs.size() == 2, "warsztaty: expected 2 machines with a box each, got %d boxes" % bxs.size())
+	_check((b.halls["skipped"].get("warsztaty", ["hall missing"]) as Array).is_empty(), "warsztaty: data drops props: %s" % str(b.halls["skipped"].get("warsztaty")))
+	var want := [AABB(Vector3(-67.5, 0.1, 77.0), Vector3(3.0, 1.25, 1.2)), AABB(Vector3(-58.4, 0.1, 76.3), Vector3(1.6, 2.9, 1.8))]
+	for i in mini(bxs.size(), 2):
+		var bb := AABB((bxs[i][0] as Vector3) - (bxs[i][1] as Vector3) / 2.0, bxs[i][1])
+		_check(bb.position.distance_to(want[i].position) < 0.01 and bb.size.distance_to(want[i].size) < 0.01, "warsztaty: machine box %d is %s" % [i, str(bb)])
+		var r := Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z)
+		_check(wr2.grow(-0.45).encloses(r) and not r.intersects(Rect2(-88, 79.6, 46, 2.0)), "warsztaty: a machine stands in the aisle or outside")
+		for d in b.info["doors"]:
+			var dr := Rect2(float(d["c"]) - 2.5, float(d["a"]), 5.0, float(d["b"]) - float(d["a"])) if d["axis"] == "z" else Rect2(float(d["a"]), float(d["c"]) - 2.5, float(d["b"]) - float(d["a"]), 5.0)
+			_check(not dr.intersects(r), "warsztaty: a machine blocks a door at (%.1f, %.1f)" % [d["x"], d["z"]])
 	# Mercury lamps (#466): clear of walkways, floor and the crane bridge; some flicker; dead share as in the data.
 	var mer: Dictionary = GameData.load_data("depot6/interiors")["mercury"]
 	var inter: Dictionary = GameData.load_data("depot6/interiors")

@@ -260,8 +260,8 @@ ITEMS@1 L4 · STRIP@86 D14
 ### STRIP (1)
 - roofDoor · L104 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
 
-## halls/warsztaty/interiors.json (3 lines)
-halls@1 D0
+## halls/warsztaty/interiors.json (24 lines)
+halls@1 D1
 
 ## halls/warsztaty/levels.json (217 lines)
 ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
@@ -285,11 +285,11 @@ ELEVATED@1 L7 · LADDERS@125 L1 · STAIRS_UP@147 L5
 ## halls/warsztaty/loot.json (163 lines)
 depot@1 L17
 
-## interiors.json (606 lines)
-_comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D21 · mercury@129 D8 · halls@173 D5 · _parts@598 L5
+## interiors.json (616 lines)
+_comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D23 · mercury@139 D8 · halls@183 D5 · _parts@608 L5
 ### halls (2)
-- odlewnia · L178 · x -46…-22 · z 109…140
-- sprez · L454 · x -54…-48 · z 112…118
+- odlewnia · L188 · x -46…-22 · z 109…140
+- sprez · L464 · x -54…-48 · z 112…118
 
 ## lamps.json (60 lines)
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · platform@6 D5 · office@19 D14 · gatehouse@27 D13 · moon@36 D9
@@ -429,6 +429,9 @@ _comment@1 "Written by tool…" · meshes@1 L1
 
 ## props_cars.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
+
+## props_machines.json (4 lines)
+_comment@1 "Written by tool…" · meshes@1 L2
 
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3

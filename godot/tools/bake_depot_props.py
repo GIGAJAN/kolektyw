@@ -32,11 +32,12 @@ from bake_cellar_props import save_meshes, save_png, write_materials  # noqa: E4
 import depot_cars_shapes                                          # noqa: E402
 import depot_canteen_shapes                                       # noqa: E402
 import depot_stops_shapes                                         # noqa: E402
+import depot_machines_shapes                                      # noqa: E402
 
 DATA, MATS = os.path.join(HERE, "..", "data", "depot6"), os.path.join(HERE, "..", "materials", "depot6_props")
 #        shapes, atlas width, brightness
 SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_shapes.canteen, 2048, 1.0),
-        "stops": (depot_stops_shapes.stops, 512, 1.0)}
+        "stops": (depot_stops_shapes.stops, 512, 1.0), "machines": (depot_machines_shapes.machines, 1024, 1.0)}
 
 
 def mipmaps_on(png):

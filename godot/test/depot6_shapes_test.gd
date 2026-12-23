@@ -1,4 +1,5 @@
-# Headless test of depot 6's real-shaped props (#801, scripts/depot6/depot6_shapes.gd), first set: the garage cars.
+# Headless test of depot 6's real-shaped props (#801, scripts/depot6/depot6_shapes.gd), first set: the garage cars,
+# and the lathe and the press of the workshops hall (#609).
 #   godot --headless --path godot -s res://test/depot6_shapes_test.gd
 # Checks: the set loads; exactly 4 cars stand, all 3 variants among them; each lies inside its collider box (grown by 6 cm);
 # at most 1700 triangles each; every surface has a picture with a nearest + mipmap filter; every triangle's winding agrees
@@ -70,12 +71,37 @@ func _run() -> void:
 		taken[inside] = true
 		print("DEPOT6SHAPES %s: %d triangles" % [id, tris])
 		_check(tris > 0 and tris <= MAX_TRIS, "%s: %d triangles" % [id, tris])
+	_machines(builder)
 	if _fails.is_empty():
 		print("DEPOT6SHAPES OK")
 		quit(0)
 	else:
 		print("DEPOT6SHAPES FAIL: " + "; ".join(_fails))
 		quit(1)
+
+# The machines of the workshops hall (#609): inside their floor boxes, only flat litter lies outside; the lathe's splash guard may stand higher.
+func _machines(builder: Node3D) -> void:
+	var boxes := {"lathe": AABB(Vector3(-67.5, 0.0, 77.0), Vector3(3.0, 1.6, 1.2)), "press": AABB(Vector3(-58.4, 0.0, 76.3), Vector3(1.6, 3.0, 1.8))}
+	var zone: Depot6Zone = builder.cells.zone_of("warsztaty")
+	var node: Node3D = builder.cells.get_cell("hale")["interior"]
+	for p in zone.shapes:
+		var piece := String(p["piece"])
+		if String(p["set"]) != "machines" or not boxes.has(piece):
+			continue
+		var tris := int(_slice(node, p, piece).get("tris", 0))
+		print("DEPOT6SHAPES %s: %d triangles" % [piece, tris])
+		_check(tris > 0 and tris <= MAX_TRIS, "%s: %d triangles" % [piece, tris])
+		var box: AABB = (boxes[piece] as AABB).grow(0.005)
+		var place := Transform3D(Basis(Vector3.UP, p["yaw"]), p["pos"])
+		var out := 0
+		for v in p["layer"]["pos"] as PackedVector3Array:
+			var at := place * v
+			var high := at.y - (p["pos"] as Vector3).y
+			var flat := high < 0.05 and box.grow(0.7).has_point(at) and at.z < 79.6  # never in the aisle
+			out += 0 if box.has_point(at) or flat else 1
+		_check(out == 0, "%s: %d corners stick out of its floor box" % [piece, out])
+		boxes.erase(piece)
+	_check(boxes.is_empty(), "machines missing in the workshops hall: %s" % str(boxes.keys()))
 
 # The placement's triangles as they are drawn: its slice of the merged mesh, checked against the piece placed alone.
 func _slice(node: Node3D, p: Dictionary, id: String) -> Dictionary:
