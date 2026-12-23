@@ -1,0 +1,8 @@
+{"_comment": "Written by tools/bake_plots_elevator.py, never by hand (#831).", "meshes": [
+  {"piece": "Marking", "layer": "solid", "at": 0, "vertices": 144, "corners": 288},
+  {"piece": "Marking", "layer": "cut", "at": 3168, "vertices": 12, "corners": 36},
+  {"piece": "Junk", "layer": "solid", "at": 3480, "vertices": 975, "corners": 3018},
+  {"piece": "Junk", "layer": "cut", "at": 29202, "vertices": 30, "corners": 96},
+  {"piece": "LanternLit", "layer": "solid", "at": 30006, "vertices": 36, "corners": 144},
+  {"piece": "Stage1_Foundation", "layer": "solid", "at": 31086, "vertices": 1018, "corners": 1878}
+]}
