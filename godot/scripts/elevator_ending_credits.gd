@@ -40,7 +40,7 @@ func plan(entries: Array, cfg: Dictionary, seconds: float) -> void:
 				(_pages.back() as Array).append([n, false])
 	while (_pages.back() as Array).is_empty():
 		_pages.pop_back()
-	_pages.pop_back()  # the board's closing line is the courtyard's guard; the plots have none
+	_pages.pop_back()  # the board's closing line is about a guard the plots do not have
 	_pages.append([[String(cfg["last"]), false]])
 	var count := 0
 	for p: Array in _pages:

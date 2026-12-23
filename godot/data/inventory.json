@@ -110,6 +110,18 @@
       "shape": "catcon",
       "skin": "#6a675e"
     },
+    "milk_can": {
+      "shape": "tin",
+      "skin": "#b8bcc0"
+    },
+    "battery_plates": {
+      "shape": "pack",
+      "skin": "#5f5d56"
+    },
+    "electric_motor": {
+      "shape": "tin",
+      "skin": "#4a4f3f"
+    },
     "relay_silver": {
       "shape": "relay"
     },
@@ -231,6 +243,18 @@
     "catalytic_converter": [
       2,
       1
+    ],
+    "milk_can": [
+      2,
+      2
+    ],
+    "battery_plates": [
+      2,
+      1
+    ],
+    "electric_motor": [
+      3,
+      3
     ],
     "relay_silver": [
       1,

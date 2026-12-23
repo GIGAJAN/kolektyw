@@ -11,6 +11,7 @@
 extends SceneTree
 
 const Proc := preload("res://scripts/cellar_processing.gd")
+const Market := preload("res://scripts/market_logic.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const Art := preload("res://scripts/stash_cupboard_art.gd")
 const Things := preload("res://scripts/stash_cupboard_things.gd")
@@ -198,6 +199,9 @@ func _captions() -> void:
 		var c: Array = view.captions()
 		if c != [want[id][0], want[id][1], sum] or view._name.text != c[0] or view._about.text != c[1] or view._sum.text != c[2]:
 			_fail("caption of %s: %s" % [id, c])
+	# grams of a per-gram metal stay readable (#865), ordinary metal stays in kilos
+	if Proc.amount_text("platinum", 0.0008) != "0,8 g" or Proc.amount_text("steel", 12.0) != "12 kg" or Market.format_need("platinum", 0.0008) != "0,8 g":
+		_fail("amounts read %s / %s / %s" % [Proc.amount_text("platinum", 0.0008), Proc.amount_text("steel", 12.0), Market.format_need("platinum", 0.0008)])
 	if sum != "Rzeczy: 10.6 kg\nMetal: 3.85 kg":
 		_fail("the sums are wrong: %s" % sum)
 	# Nothing of the paper sheet: only our three labels, all in the game's own font

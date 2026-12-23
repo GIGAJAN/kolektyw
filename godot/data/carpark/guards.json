@@ -8,6 +8,10 @@
     "turnRate": 4.0, "accel": 4.0, "arriveRadius": 0.5, "pathDesired": 0.35, "stuckSeconds": 4.0, "stuckDistance": 0.3,
     "animWalkSpeed": 0.9, "animRunSpeed": 2.5, "gravity": 9.8
   },
+  "brain": {
+    "_comment": "This watchman's own BRAIN numbers, over data/guard_brain.json. checkMaxSeconds (global 25): the far row is a long walk from the booth, and hearing the grinder must end with him there (#864).",
+    "checkMaxSeconds": 45
+  },
   "booth": {
     "_comment": "seat = where he sits (middle of the booth: his ears are there). door = where he stands when he has stepped out.",
     "seat": [10.35, 7.35],
