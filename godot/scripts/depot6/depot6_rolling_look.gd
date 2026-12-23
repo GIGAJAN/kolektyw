@@ -1,4 +1,4 @@
-# The photo look of depot 6 rolling stock (#699): one material recipe for the glb shunter, for the covered wagon
+# The photo look of depot 6 rolling stock (#699): one material recipe for the shunter (depot6_tgm.gd), for the covered wagon
 # (depot6_box_wagon.gd), the coach (depot6_coach.gd) and the open wagon (depot6_gondola.gd), meshes of their own, and for the vehicles built from boxes (the VL10, the graveyard). A built vehicle is first collected in its own zone, then becomes ONE mesh in its own frame
 # (+z along it, y from the rail head), so shaders/rolling_wear.gdshader lays the wear over the whole body and the vehicle costs one draw
 # call. Parts without a paint (glass, copper, insulators) go on to the hall's own zone unchanged; so do the colliders.
@@ -44,21 +44,6 @@ static func material(kind: String, family := "", marks := "") -> ShaderMaterial:
 		m.set_shader_parameter("has_marks", true)
 		m.set_shader_parameter("marks", load(TEX + marks + ".png"))
 	return m
-
-# Material of one surface of a glb model, or null when it keeps its own (glass).
-static func for_model(kind: String, sm: StandardMaterial3D) -> ShaderMaterial:
-	var c := cfg()
-	if sm.albedo_texture != null:
-		for id: String in c["marks"]:
-			if sm.albedo_texture.resource_path.get_file().contains(id) or sm.albedo_texture.resource_name.contains(id):
-				var m := material(kind, String(c["marks"][id][0]), c["marks"][id][1])
-				m.set_shader_parameter("marks_clean", (c["marks"][id] as Array).has("clean"))
-				return m
-	var hex := sm.albedo_color.to_html(false)
-	if (c["models"] as Dictionary).has(hex):
-		return material(kind, String(c["models"][hex]))
-	push_error("depot6 rolling look: no paint for %s (%s)" % [sm.resource_name, hex])
-	return null
 
 # An empty zone to build one vehicle in; hand it to finish().
 static func open(zone: Depot6Zone) -> Depot6Zone:

@@ -1,5 +1,5 @@
-// Depot 6 rolling stock from photos (#699; before: code-painted wear #562). One shader for the glb models (box wagons, shunter) and the
-// built ones (the VL10): every vehicle is its own mesh, so everything is laid out in ITS frame: +z along the
+// Depot 6 rolling stock from photos (#699; before: code-painted wear #562). One shader for all of it, wagons and
+// locomotives: every vehicle is its own mesh, so everything is laid out in ITS frame: +z along the
 // vehicle, y up from the rail head, x across. Pictures (tools/bake_photo_rolling.py, 4 m each, 64 px/m) show the same paint in four
 // states: base, pale, dirty, peeling; plus rust, dark rust, grime, oil. The shader picks one of them per hard pixel, so every pixel
 // stays a palette colour and there are no soft gradients. Where:
@@ -36,6 +36,9 @@ uniform float body_half = 6.0;     // half length of the body
 uniform float body_floor = 1.3;    // the sill
 uniform float body_eave = 4.2;     // where the roof starts
 uniform float body_eave2 = 4.2;    // a second, higher roof edge (the cab of the shunter)
+uniform float cab_z0 = 0.0;        // z0 < z1: between them stands a cab that is tall from the footplate up (depot6_tgm.gd): its soot and its
+uniform float cab_z1 = 0.0;        //   water come from body_eave2 all the way down, not from the edge of the lower hood next to it
+uniform float smooth_sheets = 0.0; // > 0: one smooth welded body: no joints and no rows of rivets are painted on it
 uniform float board_m = 0.0;       // height of a board, 0 = steel sheets
 uniform float post_m = 1.5;        // steel straps on boards / joints between sheets every so many metres
 uniform float stake_w = 0.0;       // steel sheets between stakes this wide (m), 0 = the sheets just meet
@@ -195,7 +198,7 @@ void fragment() {
 	} else if (part == 3) {
 		// ---- pressed steel of the frame: rust climbs from the sill and sits in the corners, rivets on the flanges, chips on the edges
 		float up = w.y - body_floor;
-		float below = body_eave - w.y;
+		float below = (at.z > cab_z0 && at.z < cab_z1 ? body_eave2 : body_eave) - w.y;
 		rust = (1.0 - up / (sill_m * 0.8)) * 0.6 + (s1 - 0.5) * 0.6 + (run - 0.5) * 0.3;
 		float reach = 0.3 + 1.6 * textureLod(masks, vec2(w.x / 2.9 + seed, 0.83), 0.0).r;
 		float drop = smoothstep(0.5, 0.7, run) * (1.0 - smoothstep(0.4, 1.0, below / reach)) * run_amount;
@@ -269,13 +272,14 @@ void fragment() {
 		shift = vec2(hash(vec2(floor(w.x / sheet), 3.0)), hash(vec2(floor(w.x / sheet), 8.0)));
 	} else {
 		// ---- sides and ends
-		float eave = at.y > body_eave ? body_eave2 : body_eave;
+		float eave = at.y > body_eave || at.z > cab_z0 && at.z < cab_z1 ? body_eave2 : body_eave;
 		float up = w.y - body_floor;
 		float below = eave - w.y;
 		float high = max(eave - body_floor, 0.5);
 		float post = abs(fract(along / post_m + 0.5) - 0.5) * post_m;    // m to the nearest strap or joint
 		float bay = floor(along / post_m);
 		float edge = 9.0;                                                // m to the flange of the nearest real post
+		if (smooth_sheets > 0.0) { post = 9.0; bay = 0.0; }
 		if (framed) {
 			float a = side ? abs(along) - post_from : abs(abs(along) - end_post);
 			post = side ? abs(fract(a / post_m + 0.5) - 0.5) * post_m : a;
@@ -354,7 +358,7 @@ void fragment() {
 			vec2 plate = vec2(bay, side ? 0.0 : 1.0);
 			shift = vec2(hash(plate + seed), hash(plate + 17.0));
 			groove = post < 0.5 * cell / TEXELS && cell < 5.0;
-			float level = min(abs(w.y - body_floor - 0.42), abs(eave - 0.30 - w.y));
+			float level = smooth_sheets > 0.0 ? 9.0 : min(abs(w.y - body_floor - 0.42), abs(eave - 0.30 - w.y));
 			bool rivets = (abs(post - 0.047) < 0.013 && fract(w.y * 8.0) < 0.25) || (level < 0.013 && fract(w.x * 8.0) < 0.25);
 			if (rivets && cell < 2.0) groove = true;
 			seam = max(seam, exp(-level / 0.05) * 0.45 * seam_rust);

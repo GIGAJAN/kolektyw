@@ -49,7 +49,7 @@ static func _wagon(zone: Depot6Zone, c: Vector2, d: Vector2, yaw: float, k: Dict
 			made = Depot6BoxWagon.model(variant)
 			mname = "BoxWagon"
 		_:
-			made = Depot6Shunter.model(String(k["model"]))
+			made = Depot6Tgm.model()
 			mname = "Shunter"
 	if not made.is_empty():
 		zone.custom_meshes.append({"mesh": made["mesh"], "pos": Vector3(c.x, rt, c.y), "yaw": yaw + PI / 2.0 + (PI if flip else 0.0), "radius": made["radius"], "tris": made["tris"], "name": "%s_%d_%d" % [mname, roundi(c.x), roundi(c.y)]})  # unique: Godot renames duplicate names to @MeshInstance3D@n

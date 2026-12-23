@@ -1,10 +1,10 @@
 {
-  "_comment": "Wagons and the shunter on the depot 6 tracks (#456). Heights are metres ABOVE railTop (shells.json tracks.railTop); `shape` = who draws it: coach (depot6_coach.gd, coach.json), covered (depot6_box_wagon.gd, box_wagon.json), gondola (depot6_gondola.gd, gondola.json), shunter (depot6_shunter.gd); lengths are over the buffers (the covered wagon: `len` = its collider, `overBuffers` = the real length of the mesh); bogieAt = the pivots from the middle, bogieLen = how long a bogie is. `s` = distance of the wagon centre from the track's FIRST point along its polyline (tracks.json); the wagon is laid on the chord between its two bogie centres, so it follows curves. `model` of a placement picks the variant, `flip` turns the wagon round. Everything is visual except ONE box collider per wagon (len x w, up to railTop + h). Wagons on a hall's tracks go into that hall's interior zone, the others into zone 'rolling'.",
+  "_comment": "Wagons and the shunter on the depot 6 tracks (#456). Heights are metres ABOVE railTop (shells.json tracks.railTop); `shape` = who draws it: coach (depot6_coach.gd, coach.json), covered (depot6_box_wagon.gd, box_wagon.json), gondola (depot6_gondola.gd, gondola.json), shunter (depot6_tgm.gd, tgm.json); lengths are over the buffers (the covered wagon: `len` = its collider, `overBuffers` = the real length of the mesh); bogieAt = the pivots from the middle, bogieLen = how long a bogie is. `s` = distance of the wagon centre from the track's FIRST point along its polyline (tracks.json); the wagon is laid on the chord between its two bogie centres, so it follows curves. `model` of a placement picks the variant, `flip` turns the wagon round. Everything is visual except ONE box collider per wagon (len x w, up to railTop + h). Wagons on a hall's tracks go into that hall's interior zone, the others into zone 'rolling'.",
   "kinds": {
     "coach": { "shape": "coach", "len": 24.5, "w": 2.85, "h": 4.05, "bogieAt": 8.5, "bogieLen": 3.3 },
     "covered": { "shape": "covered", "len": 13.2, "w": 3.16, "h": 4.5, "bogieAt": 4.3, "bogieLen": 2.4, "overBuffers": 13.9 },
     "open": { "shape": "gondola", "len": 14.0, "w": 3.0, "h": 3.0, "bogieAt": 4.3, "bogieLen": 2.4 },
-    "loco": { "shape": "shunter", "model": "res://places/depot6_old/shunter", "len": 9.9, "w": 3.2, "h": 4.6, "bogieAt": 2.2, "bogieLen": 2.4 }
+    "loco": { "shape": "shunter", "len": 9.9, "w": 3.2, "h": 4.6, "bogieAt": 2.2, "bogieLen": 2.4 }
   },
   "placements": [
     { "track": "t1", "kind": "coach", "s": 28 },

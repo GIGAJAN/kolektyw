@@ -4,5 +4,5 @@
   "axles": [2.2, 0.7, -0.8], "jackshaft": -2.3, "wheelR": 0.525, "wheelSides": 14, "spokes": 8, "crank": 0.25, "phase": 28.0,
   "hood": [-1.9, 3.25, 3.86], "ajar": [1, 2, 13.0], "lost": 4,
   "plate": [0.66, 0.165], "hoseLean": 0.05,
-  "look": { "post_m": 99.0 }
+  "look": { "cab_z0": -4.7, "cab_z1": -1.85, "smooth_sheets": 1.0 }
 }
