@@ -85,18 +85,18 @@
     }
   ],
   "ANNEX": {
-    "_comment": "The workshops' annex (#945, scripts/depot6/depot6_annex.gd): one row of rooms, west to east. rooms = x range; part = the partition at x and its door [x, z0, z1]; cellarDoor = the shut door at the foot of the stairs zejPiw (levels.json UNDER): x of the leaf, z0, z1, floor y, top.",
+    "_comment": "The workshops' annex (#945, scripts/depot6/depot6_annex.gd): one row of rooms, west to east. rooms = x range; part = the partition at x and its door [x, z0, z1], never on a glass-block window of the outer wall (they are 3.6 m wide, middles x -82, -70, -64, -58, -52, -46); cellarDoor = the shut door at the foot of the stairs zejPiw (levels.json UNDER): x of the leaf, z0, z1, floor y, top.",
     "host": "przybudowka", "color": "silicate", "doorTop": 2.2,
     "rooms": [
-      {"id": "kanciapa", "name": "kanciapa", "x": [-88, -81]},
-      {"id": "sien", "name": "sień", "x": [-81, -73]},
+      {"id": "kanciapa", "name": "kanciapa", "x": [-88, -80]},
+      {"id": "sien", "name": "sień", "x": [-80, -73]},
       {"id": "ogrzewanie", "name": "ogrzewanie", "x": [-73, -62]},
       {"id": "woda", "name": "węzeł wody", "x": [-62, -55]},
-      {"id": "gaz", "name": "węzeł gazu", "x": [-55, -51]},
-      {"id": "skladzik", "name": "składzik", "x": [-51, -42]}
+      {"id": "gaz", "name": "węzeł gazu", "x": [-55, -50]},
+      {"id": "skladzik", "name": "składzik", "x": [-50, -42]}
     ],
-    "part": [[-81, 97.2, 98.2], [-73, 97.2, 98.2], [-62, 96.0, 97.0], [-55, 96.0, 97.0], [-51, 96.0, 97.0]],
-    "cellarDoor": {"x": -50.68, "z0": 98.65, "z1": 99.55, "y": -2.5, "top": 2.0, "text": "Zamknięte"},
+    "part": [[-80, 97.2, 98.2], [-73, 97.2, 98.2], [-62, 96.0, 97.0], [-55, 96.0, 97.0], [-50, 96.0, 97.0]],
+    "cellarDoor": {"x": -49.58, "z0": 98.65, "z1": 99.55, "y": -2.5, "top": 2.0, "text": "Zamknięte"},
     "heat": {
       "_comment": "Electric boilers and wall pipes (#945, scripts/depot6/depot6_annex_props.gd). The meshes are baked from these numbers: after changing them run tools/bake_depot_props.py - heat, then --import. wallZ = inner face of the outer wall, floor = floor top. runs = one baked piece per room: x = inner faces of its side walls, brackets = x of the wall brackets; the pipes go intoWall m into both walls. boilers = piece and x of the middle; solid = its collider round that x, [x0, x1, y0, y1, z0, z1]. drops = x of the pipe that comes down from supply / return / water, from the boiler's middle.",
       "wallZ": 99.8, "floor": 0.1, "pipeZ": 99.6, "boilerZ": 99.05, "intoWall": 0.1,

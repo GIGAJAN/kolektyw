@@ -324,9 +324,9 @@ ELEVATED@1 L21 · FIRE_WALLS@176 L1 · LADDERS@191 L11 · STAIRS_UP@285 L10 · U
 - stMag · L314 · x 18.5…20.3 · z 88…92 · to 3 · in magMat
 - stZasyp · L303 · x -23…-14.5 · z 137.2…139 · to 6
 ### UNDER (5)
-- piwnica · L415 · zejście do piwnicy (drzwi z… · x -50.9…-49.8 · z 98.4…99.8 · in przybudowka
+- piwnica · L415 · zejście do piwnicy (drzwi z… · x -49.8…-48.7 · z 98.4…99.8 · in przybudowka
 - tunel · L360 · tunel −2,5 m · x -43.6…-42 · z 34…77.2 · in zaplecze
-- zejPiw · L401 · x -50.9…-45.8 · z 98.4…99.8 · in przybudowka
+- zejPiw · L401 · x -49.8…-44.7 · z 98.4…99.8 · in przybudowka
 - zejWar · L389 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L377 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
