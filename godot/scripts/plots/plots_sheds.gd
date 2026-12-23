@@ -18,11 +18,14 @@ var lit := true:  # from dusk to dawn (plots_daylight.gd, #979)
 		if lamp != null:
 			lamp.visible = on
 			_glass.emission_energy_multiplier = 1.0 if on else 0.0
+			_glass.albedo_color = _clear if on else Pal.CAB_GLASS
 var smoke: CPUParticles3D
 
 var _cfg: Dictionary
 var _stove: Node3D
 var _smoke_left := 0.0
+var _smoke_gone := 0.0   # when the last puff has dissolved
+var _clear: Color        # the lamp glass as it is painted
 var _glass: StandardMaterial3D
 var _noise := FastNoiseLite.new()
 var _t := 0.0
@@ -48,6 +51,7 @@ func _ready() -> void:
 		for b: Dictionary in _cfg[title]["bodies"]:
 			_body(shed, b)
 	_glass = (get_node("Bench/Look/LampGlass") as MeshInstance3D).material_override as StandardMaterial3D
+	_clear = _glass.albedo_color
 	_lamp(_cfg["bench"]["lamp"])
 	_smoke(_cfg["stove"])
 
@@ -78,17 +82,15 @@ func _lamp(c: Dictionary) -> void:
 	lamp.omni_attenuation = float(c["light"]["attenuation"])
 	lamp.light_specular = 0.0
 	lamp.shadow_enabled = true  # the walls keep it in: outside only the gaps and the open front show it
-	_fade(lamp)
 	get_node("Bench").add_child(lamp)
 	_noise.seed = int(_cfg["bench"]["seed"])
 	_noise.frequency = 1.0
 
-# From across the garden nobody can tell the shadow, and it costs draw calls.
-func _fade(l: Light3D) -> void:
-	l.distance_fade_enabled = true
-	l.distance_fade_begin = 45.0
-	l.distance_fade_shadow = 14.0
-	l.distance_fade_length = 8.0
+# From across the garden nobody can tell the shadow, and it costs 28 draw calls. (Light3D.distance_fade_shadow does not save them here:
+# measured, the pictures are still drawn.)
+func _near(what: Node3D) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	return cam == null or cam.global_position.distance_to(what.global_position) < float(_cfg["near_m"])
 
 # Both are children of the site, as in the cellar.
 func _stations(site: Node3D) -> void:
@@ -99,7 +101,8 @@ func _stations(site: Node3D) -> void:
 	_stove.set("light_position", _v(s["light_position"]))
 	_stove.transform = _spot("stove", s)
 	site.add_child(_stove)
-	_fade(_stove.get("fire").light)
+	for g: GeometryInstance3D in _stove.find_children("*", "GeometryInstance3D", true, false):
+		g.visibility_range_end = float(_cfg["small_things_m"])  # ten small meshes: from across the garden the drum in the look is enough
 	var b: Dictionary = _cfg["bench"]["bench"]
 	var strip: Node3D = StripStation.new()
 	strip.name = "StripBench"
@@ -177,12 +180,16 @@ func _process(delta: float) -> void:
 	var k := 1.0 + float(c["flicker"]) * _noise.get_noise_1d(_t * float(c["speed"]))
 	k -= float(c["dip"]) * smoothstep(0.30, 0.55, _noise.get_noise_1d(1000.0 + _t * float(c["dips"]) * 4.0))
 	lamp.light_energy = float(c["light"]["energy"]) * k
+	lamp.shadow_enabled = _near(lamp)
 	_glass.emission_energy_multiplier = k if lit else 0.0
 	if _stove == null:
 		return
 	if _stove.get("burning"):
 		_smoke_left = float(_cfg["stove"]["smoke"]["after"])
 	var fire: Light3D = _stove.get("fire").light
-	fire.shadow_enabled = fire.light_energy > SHADOW_FROM
+	fire.shadow_enabled = fire.light_energy > SHADOW_FROM and _near(fire)
 	_smoke_left = maxf(0.0, _smoke_left - delta)
 	smoke.emitting = _smoke_left > 0.0
+	if smoke.emitting:
+		_smoke_gone = _t + smoke.lifetime
+	smoke.visible = _t < _smoke_gone

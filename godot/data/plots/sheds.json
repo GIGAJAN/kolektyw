@@ -1,5 +1,6 @@
 {
-  "_comment": "The two working sheds on the allotments (#832): in one you burn cables, in the other you strip them. Each in its own frame: metres, x along the front, y up, z towards the door, 0, 0 = middle of its floor; 'at' and 'ry' put it on the site (site.json axes). Read by tools/bake_plots_sheds.py (shapes and pictures), tools/build_plots_sheds.gd (one scene each), tools/build_plots_site.gd (no weeds and boards under them) and scripts/plots/plots_sheds.gd (colliders, stations, lamp, smoke). After moving a wall or a thing here: bake, --import, build. After moving 'at' or 'ry': only tools/build_plots_site.gd.",
+  "_comment": "The two working sheds on the allotments (#832): in one you burn cables, in the other you strip them. Each in its own frame: metres, x along the front, y up, z towards the door, 0, 0 = middle of its floor; 'at' and 'ry' put it on the site (site.json axes). Read by tools/bake_plots_sheds.py (shapes and pictures), tools/build_plots_sheds.gd (one scene each), tools/build_plots_site.gd (no weeds and boards under them) and scripts/plots/plots_sheds.gd (colliders, stations, lamp, smoke). After moving a wall or a thing here: bake, --import, build. After moving 'at' or 'ry': only tools/build_plots_site.gd. near_m = from how close the two small lights throw shadows, small_things_m = from how close the moving parts of the stove are drawn.",
+  "near_m": 10, "small_things_m": 18,
   "stove": {
     "seed": 832,
     "at": [-1.35, 17.0], "ry": 85,
