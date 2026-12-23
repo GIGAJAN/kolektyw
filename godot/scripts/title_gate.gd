@@ -8,10 +8,12 @@ extends "res://scripts/title_stairwell_set.gd"
 
 const GameData := preload("res://scripts/game_data.gd")
 const RaidVehicle := preload("res://scripts/raid_vehicle.gd")
-const PLACE := "res://scenes/places/plots.tscn"
+const NIGHT := "res://places/plots/night.tres"
+const SITE := "res://places/plots/site_look.scn"
 const HUT := "res://places/plots/guardhouse_look.scn"
 const SHED := "res://places/plots/shed_stove_look.scn"
 const MAST := "res://places/plots/elevator_look.scn"
+const FILES := [NIGHT, SITE, HUT, SHED, MAST]
 const GateArt := preload("res://scripts/title_gate_art.gd")
 const MIRROR := 25.6                    # where the finely painted ground ends; beyond it, under your feet, the same tiles once more, mirrored
 const PLANKS := Rect2(0, 0.4, 1, 0.36)  # of the picture of the plank door: only boards, no hinges or hasp
@@ -23,7 +25,8 @@ var _env: Environment
 var _red: StandardMaterial3D
 var _camera: Camera3D
 var _world: Node3D
-var _parts := {}                        # path -> the scene, once it is read
+var _parts := {}                        # path -> what it holds, once it is read
+var _reading := ""
 var _todo: Array[Callable] = []         # what is still to be built, one a frame
 var _asked := false
 var _shown := -1.0                      # how far the place has come out of the dark, 0..1; below 0 = it is not built yet
@@ -50,9 +53,22 @@ func _shell() -> void:
 	_posts()
 	_one_mesh(first)
 	_block()
-	for path: String in [PLACE, HUT, SHED, MAST]:
-		if ResourceLoader.load_threaded_request(path) != OK:
+	_read_next()
+
+# In the background, one file after the other: whoever leaves the title then waits for one at most.
+func _read_next() -> void:
+	_reading = ""
+	for path: String in FILES:
+		if not _parts.has(path):
+			if ResourceLoader.load_threaded_request(path) == OK:
+				_reading = path
+				return
 			_parts[path] = load(path)
+
+func _exit_tree() -> void:  # a file still being read when the game quits would end in errors
+	if _reading != "":
+		ResourceLoader.load_threaded_get(_reading)
+		_reading = ""
 
 func is_whole() -> bool:
 	return _shown >= 1.0
@@ -65,11 +81,11 @@ func _grow(delta: float) -> void:
 			_let_light_in()
 		return
 	if not _asked:
-		for path: String in [PLACE, HUT, SHED, MAST]:
-			if not _parts.has(path):
-				if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-					return
-				_parts[path] = ResourceLoader.load_threaded_get(path)
+		if _reading != "":
+			if ResourceLoader.load_threaded_get_status(_reading) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				_parts[_reading] = ResourceLoader.load_threaded_get(_reading)
+				_read_next()
+			return
 		_asked = true
 		_plan()
 		return
@@ -84,7 +100,7 @@ func _plan() -> void:
 	_world.position = Vector3(w[0], w[1], w[2])
 	_world.visible = false
 	add_child(_world)
-	_todo = [_take_apart, _night.bind(_world, site), _road.bind(_world), _lamp.bind(_world, site),
+	_todo = [_garden, _night.bind(_world, site), _road.bind(_world), _lamp.bind(_world, site),
 		_look.bind(HUT, GameData.load_data("plots/guardhouse")), _look.bind(SHED, GameData.load_data("plots/sheds")["stove"]),
 		_mast.bind(_world), _sign.bind(_world, site), _puddles, _wood.bind(site["edge"])]
 	# The wood comes down to the fence on both sides of the road
@@ -94,15 +110,10 @@ func _plan() -> void:
 		_todo.append(_wood.bind(near))
 	_todo.append(_whole)
 
-# The scene of the place is only taken apart: it never enters the tree, so nothing in it runs.
-func _take_apart() -> void:
-	var place := (_parts[PLACE] as PackedScene).instantiate()
-	for part: String in ["Look", "Moon", "WorldEnvironment"]:
-		var n := place.get_node(part)
-		n.owner = null
-		place.remove_child(n)
-		_world.add_child(n)
-	place.free()
+func _garden() -> void:
+	var look := (_parts[SITE] as PackedScene).instantiate()
+	look.name = "Look"
+	_world.add_child(look)
 
 func _look(path: String, c: Dictionary) -> void:
 	var n: Node3D = (_parts[path] as PackedScene).instantiate()
@@ -141,9 +152,14 @@ func _bulb_lamp() -> void:
 		l.shadow_caster_mask = 1
 
 func _night(world: Node3D, site: Dictionary) -> void:  # as plots_site.gd _night and _moon at 23:00
-	var we := world.get_node("WorldEnvironment") as WorldEnvironment
-	_env = we.environment.duplicate(true)
+	_env = (_parts[NIGHT] as Environment).duplicate(true)
+	var we := WorldEnvironment.new()  # only for Depot6Moon, which looks for these two by name; the camera carries the air
+	we.name = "WorldEnvironment"
 	we.environment = _env
+	var moon := DirectionalLight3D.new()
+	moon.name = "Moon"
+	world.add_child(we)
+	world.add_child(moon)
 	Depot6Moon.apply(world)
 	var n: Dictionary = site["night"]
 	_env.ambient_light_color = _color(n["sky"]["color"])
@@ -152,11 +168,10 @@ func _night(world: Node3D, site: Dictionary) -> void:  # as plots_site.gd _night
 	var yaw := deg_to_rad(float(site["moon"]["yaw"]))
 	var up := deg_to_rad(float(site["moon"]["height"]))
 	var to := Vector3(-sin(yaw) * cos(up), sin(up), -cos(yaw) * cos(up))
-	var moon := world.get_node("Moon") as DirectionalLight3D
 	moon.basis = Basis.looking_at(-to)
 	moon.light_energy *= float(n["moon"])
 	(_env.sky.sky_material as ShaderMaterial).set_shader_parameter("moon_dir", to)
-	we.free()  # the camera carries it
+	we.free()
 
 static func _color(title: String) -> Color:
 	return (Palette as GDScript).get_script_constant_map()[title]

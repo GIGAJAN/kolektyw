@@ -68,8 +68,8 @@ func _clear_view(when: String, player: CharacterBody3D) -> void:
 	ask.transform = shape.global_transform.translated(Vector3.UP * 0.05)
 	ask.margin = 0.02
 	ask.exclude = [player.get_rid()]
-	var hit := player.get_world_3d().direct_space_state.intersect_shape(ask)
-	_check(hit.is_empty(), "%s: you wake inside %s" % [when, hit.map(func(h: Dictionary) -> String: return h["collider"].name)])
+	var inside := player.get_world_3d().direct_space_state.intersect_shape(ask)
+	_check(inside.is_empty(), "%s: you wake inside %s" % [when, inside.map(func(h: Dictionary) -> String: return h["collider"].name)])
 	var eye := player.global_position + Vector3.UP * 1.65
 	var site := GameData.load_data("plots/site")
 	_check(is_equal_approx(player.global_position.x, float(site["spawn"]["at"][0])) and is_equal_approx(player.global_position.z, float(site["spawn"]["at"][2])),
