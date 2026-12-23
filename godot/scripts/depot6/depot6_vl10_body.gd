@@ -393,8 +393,12 @@ static func _front(p: Pen, a: Pen, d: Dictionary, opened: bool) -> void:
 	Kit.lamp(p, a, Vector3(0, (float(hl["h"][0]) + float(hl["h"][1])) * 0.5 + 0.03, float(hl["u"]) + 0.03), B, Vector3.UP, float(hl["r"]), 0.40, 12, 0.06)
 	var ll: Dictionary = c["lowLamp"]
 	for s: float in [-1.0, 1.0]:
-		p.paint("steel", Pen.FRAME, 0.1)
-		Kit.lamp(p, a, Vector3(s * float(ll["v"]), ll["h"], zf + 0.075), B, Vector3.UP, float(ll["r"]), 0.085, 10, 0.03, "lens_red" if s < 0.0 else "lens")
+		# big dark drums, both with the same pale dead glass; a flange behind, so the V stops at a dark ring instead of running into the glass
+		var at := Vector3(s * float(ll["v"]), ll["h"], zf + float(ll["proud"]))
+		var r := float(ll["r"])
+		p.paint("black", Pen.GEAR)
+		Kit.lamp(p, a, at, B, Vector3.UP, r, float(ll["proud"]) + 0.12, 12, 0.03)
+		p.lathe(at, B, Vector3.UP, [Vector2(r * 1.09, -float(ll["proud"]) - 0.10), Vector2(r * 1.09, 0.035 - float(ll["proud"])), Vector2(r * 0.9, 0.035 - float(ll["proud"]))], 12, true)
 	# handrail under the windscreens, pulled down a little at one end; two upright ones at the corners
 	p.paint("yellow", Pen.FRAME, 0.2, 0.3)
 	var ry := 2.625
