@@ -5,6 +5,8 @@
 # "above" is always bright: the layout seen from straight above, no player ever sees it.
 # hour=3,6,13 = the game clock at those hours, one after the other (#979; file name ends in _h03, _h06...); without it 23:00, as these pictures always were.
 # burn = the stove in its shed at work (#832).
+# open=Phone,MapBoard,Radio = after the views, what you see when you have pressed E at that thing (#833; files use_phone_h13...).
+# hide=Guardhouse,Phone = without these things, to see what they cost.
 # stage=0,3,6 = those stages of the space elevator, one after the other (file name ends in _s3).
 extends SceneTree
 
@@ -67,6 +69,17 @@ const VIEWS := {
 	"shed_bench_east": [Vector3(25.0, 1.7, 5.4), 72.0, -2.0, true],
 	"shed_bench_inside": [Vector3(20.55, 1.7, 4.9), 9.0, -14.0, true],
 	"shed_all": [Vector3(20.2, 1.8, 20.4), 40.0, 4.0, false],
+	"hut_gate": [Vector3(2.3, 1.7, 21.9), -61.0, 0.0, false],  # the watchman's hut (#833)
+	"hut_path": [Vector3(2.0, 1.7, 17.6), -112.0, 1.0, false],
+	"hut_close": [Vector3(3.9, 1.7, 19.0), -108.0, -2.0, true],
+	"hut_corner": [Vector3(5.0, 1.7, 22.1), -48.0, -4.0, true],
+	"hut_door": [Vector3(5.35, 1.7, 19.5), -98.0, -10.0, false],
+	"hut_door_torch": [Vector3(5.35, 1.7, 19.5), -98.0, -10.0, true],
+	"hut_inside_left": [Vector3(6.9, 1.7, 20.3), -20.0, -12.0, true],
+	"hut_inside_out": [Vector3(7.9, 1.7, 19.6), 105.0, -10.0, false],
+	"hut_back": [Vector3(11.2, 1.7, 17.6), 118.0, 0.0, true],
+	"hut_both": [Vector3(2.4, 1.7, 12.4), 192.0, 0.0, false],  # the gate from inside: the hut left, the stove shed right
+	"hut_radio": [Vector3(9.6, 1.7, 15.5), -72.0, -16.0, true],
 	"edge_close": [Vector3(29.0, 1.7, 5.0), -88.0, 6.0, false],  # the wood from the fence, by daylight (#979)
 	"west_sky": [Vector3(3.0, 1.7, 9.0), 80.0, 8.0, false],
 	"above": [Vector3(0, 80, 0), 0.0, -90.0, false],
@@ -84,6 +97,8 @@ func _run() -> void:
 	var stages: Array = [-1]
 	var hours: Array = [23.0]
 	var by_hour := false
+	var open: PackedStringArray = []
+	var hide: PackedStringArray = []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
@@ -94,6 +109,10 @@ func _run() -> void:
 		elif a.begins_with("hour="):
 			hours = Array(a.substr(5).split(",")).map(func(t: String) -> float: return float(t))
 			by_hour = true
+		elif a.begins_with("hide="):
+			hide = a.substr(5).split(",")
+		elif a.begins_with("open="):
+			open = a.substr(5).split(",")
 		bright = bright or a == "bright"
 		burn = burn or a == "burn"
 	root.get_node("WorldClock").set_process(false)
@@ -109,6 +128,9 @@ func _run() -> void:
 	for n in root.find_children("*", "CanvasLayer", true, false):
 		if not n.is_in_group("retro_pass"):
 			(n as CanvasLayer).visible = false
+	for title in hide:
+		place.get_node(title).process_mode = Node.PROCESS_MODE_DISABLED
+		(place.get_node(title) as Node3D).visible = false
 	if bright:
 		_light(place)
 	if burn:  # the stove in its shed held at half its work, and as much smoke as it makes by then (#832)
@@ -139,6 +161,10 @@ func _run() -> void:
 			cam.rotation_degrees.x = -90.0
 			place.add_child(cam)
 			cam.make_current()
+		paused = false  # what goes by how near you are (lamps, small things) looks where the camera is now
+		for i in 3:
+			await process_frame
+		paused = true
 		for h: float in hours:
 			for st: int in stages:
 				root.get_node("GameState").state["minutes"] = h * 60.0
@@ -153,6 +179,22 @@ func _run() -> void:
 				for b in img.get_data():
 					sum += b
 				print("SHOT %s stage=%d hour=%.2f brightness=%.2f draw_calls=%d primitives=%d" % [v, st, h, sum / (img.get_width() * img.get_height()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+	paused = false
+	for title in open:
+		for h: float in hours:
+			root.get_node("GameState").state["minutes"] = h * 60.0
+			var it := place.get_node(title) as Node3D
+			player.global_position = it.global_transform * {"Phone": Vector3(0.2, 0.0, -0.45), "MapBoard": Vector3(-0.1, -1.53, 1.1), "Radio": Vector3(1.0, 0.0, 0.0)}[title]
+			it.call("open", true)
+			for i in 90:
+				await process_frame
+			root.get_texture().get_image().save_png("%s/use_%s_h%02d.png" % [out, title.to_lower(), int(h)])
+			match title:
+				"Phone": it.get("view").call("hang_up", true)
+				"MapBoard": it.call("_close", true)
+				"Radio": it.call("close", true)
+			for i in 5:
+				await process_frame
 	quit(0)
 
 func _light(place: Node) -> void:

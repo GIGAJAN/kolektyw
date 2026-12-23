@@ -41,14 +41,14 @@ func _initialize() -> void:
 func _json(title: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(DIR + title + ".json"))
 
-# The two working sheds (#832) stand on what was a plot: no grass, bean poles or plot boards through their floors.
+# The two working sheds (#832) and the watchman's hut (#833) stand on what was a plot: no grass, bean poles or plot boards through their floors.
 func _in_a_shed(x: float, z: float) -> bool:
 	if _sheds.is_empty():
 		var all := _json("sheds")
-		_sheds = [all["stove"], all["bench"]]
+		_sheds = [all["stove"], all["bench"], _json("guardhouse")]
 	for s: Dictionary in _sheds:
 		var p := Vector2(x - float(s["at"][0]), z - float(s["at"][1])).rotated(deg_to_rad(float(s["ry"])))
-		if absf(p.x) < float(s["clear"]["half"][0]) and absf(p.y) < float(s["clear"]["half"][1]):
+		if absf(p.x) < float(s["clear"]["half"][0]) and absf(p.y - float(s["clear"].get("z", 0.0))) < float(s["clear"]["half"][1]):
 			return true
 	return false
 
