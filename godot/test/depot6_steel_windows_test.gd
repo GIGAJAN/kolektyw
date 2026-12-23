@@ -158,6 +158,9 @@ func _block_windows(b: Node3D, recs: Array, fails: Array[String]) -> void:
 					if float(w["a1"]) > float(o["a"]) - 0.59 and float(w["a0"]) < float(o["b"]) + 0.59:
 						fails.append(name + ": within 0.6 m of a door")
 				cracked += (w["cracked"] as Array).size()
+				print("  %s: %d of %d knocked out, %d cracked" % [name, (w["gone"] as Array).size(), nc * nr, (w["cracked"] as Array).size()])
+				if (w["gone"] as Array).size() > 5:  # a person asked for few holes
+					fails.append(name + ": more than 5 blocks knocked out")
 				if not (w["gone"] as Array).is_empty():
 					if shapes.has(str(w["gone"])):
 						fails.append(name + ": broken just like another window")

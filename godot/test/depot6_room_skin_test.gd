@@ -63,6 +63,10 @@ func _building(map: Node, id: String) -> void:
 		var at := Vector3(float(d["c"]), 1.0, (float(d["a"]) + float(d["b"])) * 0.5) if d["axis"] == "z" else Vector3((float(d["a"]) + float(d["b"])) * 0.5, 1.0, float(d["c"]))
 		if rooms.any(func(r: AABB) -> bool: return r.grow(t + 0.05).has_point(at)):
 			want_wall -= (float(d["b"]) - float(d["a"])) * float(d["top"])
+	for r: Dictionary in Depot6Facade.records:  # real windows are holes in the wall (the big glass-block ones of magMat are a sixth of it)
+		if r["id"] == id:
+			for w: Dictionary in Depot6Facade.holes_of(r["windows"]):
+				want_wall -= (float(w["a1"]) - float(w["a0"])) * (float(w["y1"]) - float(w["y0"]))
 	for w: Dictionary in strip["walls"]:
 		if w["place"] == id:
 			for g: Array in w.get("doors", []):  # seen from both rooms

@@ -42,7 +42,7 @@ const VIEWS := {
 	"win_magmat_close": [Vector3(16.6, 1.7, 91.9), -90.0, 1.0],
 	"win_magmat_in": [Vector3(21.2, 1.7, 86.4), 62.0, 0.0],
 	"win_magmat_in2": [Vector3(21.2, 1.7, 83.2), 90.0, 1.0],
-	"win_magmat_east": [Vector3(27.4, 1.7, 90.6), 50.0, 0.0],
+	"win_magmat_east": [Vector3(26.3, 1.7, 89.6), 55.0, 0.0],
 	"win_magmat_south": [Vector3(20.4, 1.7, 75.2), 180.0, 4.0],
 	"win_issue_in": [Vector3(23.6, 1.7, 96.4), 95.0, 0.0],
 	"win_garaz_out": [Vector3(-22.0, 1.7, 119.6), -96.0, -2.0],

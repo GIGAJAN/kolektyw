@@ -258,7 +258,7 @@ static func _blocks(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Diction
 	var ml := (grid - size)  # mortar line width
 	var out := _out_normal(s)
 	var plan := Depot6BrokenBlocks.plan(nc, nr, wid, seed, B)
-	var hurt: bool = B.has("holeShare")
+	var hurt: bool = B.has("holes")
 	var rng: RandomNumberGenerator = plan["rng"]
 	var gone: Dictionary = plan["gone"]
 	var cracked: Dictionary = plan["cracked"]

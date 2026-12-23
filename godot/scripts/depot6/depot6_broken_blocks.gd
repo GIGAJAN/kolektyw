@@ -5,33 +5,31 @@ extends RefCounted
 
 const NEAR: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
-# {"gone": {cell: true}, "cracked": {cell: true}, "level": how battered, "rng"}; cell = (column, row from the bottom). Both empty without "holeShare".
+# {"gone": {cell: true}, "cracked": {cell: true}, "rng"}; cell = (column, row from the bottom). Both empty for a building without "holes".
 static func plan(nc: int, nr: int, wid: int, seed: int, B: Dictionary) -> Dictionary:
 	var gone := {}
 	var cracked := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([wid, seed, int(B.get("seed", 0))])
-	var out := {"gone": gone, "cracked": cracked, "level": 0.0, "rng": rng}
-	if not B.has("holeShare"):
+	var out := {"gone": gone, "cracked": cracked, "rng": rng}
+	if not B.has("holes"):
 		return out
-	var levels: Array = B["damage"]
-	out["level"] = float(levels[rng.randi() % levels.size()])
-	var holes := roundi(nc * nr * float(B["holeShare"]) * float(out["level"]))
-	while gone.size() < holes:
+	var picks: Array = B["holes"]
+	var holes := mini(int(picks[rng.randi() % picks.size()]), int(B["holesMax"]))
+	if holes >= 2 and rng.randf() < float(B["clusterShare"]):  # one stone took two or three blocks at once
+		var c := Vector2i(rng.randi_range(1, nc - 2), rng.randi_range(1, nr - 2))
+		var left := mini(holes, rng.randi_range(2, 3))
+		gone[c] = true
+		while gone.size() < left:
+			gone[c + NEAR[rng.randi() % 4]] = true
+	while gone.size() < holes:  # the others stand alone
 		var c := Vector2i(rng.randi() % nc, rng.randi() % nr)
-		var left := rng.randi_range(2, 4) if rng.randf() < float(B["clusterShare"]) else 1  # a stone takes a few blocks at once
-		for k in 12:
-			if left > 0 and gone.size() < holes and Rect2i(0, 0, nc, nr).has_point(c) and not gone.has(c):
-				gone[c] = true
-				left -= 1
-			c += NEAR[rng.randi() % 4]
-	var cracks := roundi(nc * nr * float(B["crackShare"]) * lerpf(1.0, float(out["level"]), 0.5))
-	for k in 400:
-		if cracked.size() >= cracks:
-			break
+		if not gone.keys().any(func(o: Vector2i) -> bool: return absi(o.x - c.x) <= 1 and absi(o.y - c.y) <= 1):
+			gone[c] = true
+	var cracks := roundi(nc * nr * float(B["crackShare"]) * rng.randf_range(0.6, 1.3))
+	while cracked.size() < cracks:
 		var c := Vector2i(rng.randi() % nc, rng.randi() % nr)
-		var by_hole := NEAR.any(func(d: Vector2i) -> bool: return gone.has(c + d))
-		if not gone.has(c) and (by_hole or rng.randf() < 0.3):  # most cracks sit round the holes
+		if not gone.has(c):
 			cracked[c] = true
 	return out
 
