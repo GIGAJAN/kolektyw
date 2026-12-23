@@ -73,6 +73,7 @@ func _run() -> void:
 	await _case_smell_by_posture()
 	await _case_body()
 	await _case_noise_bar()
+	await _case_noise_bar_age()
 	await _case_hearing()
 	await _case_reach()
 	await _case_fit_and_lose()
@@ -501,6 +502,48 @@ func _case_noise_bar() -> void:
 	print("DOG noise bar: dog tick %.1f at 10.7 m, states idle / smell / both fed by the dog's sniff" % want)
 	p.queue_free()
 	await _free(r)
+
+# (2d) A silent dog's mark is forgotten after `dogStale` seconds of GAME time (#991): a stalled machine or a pause must not
+# age it. Needs --fixed-fps 60.
+func _case_noise_bar_age() -> void:
+	var p := _player(Vector3(0, 0, -10.0))
+	var src := FakeSrc.new()
+	p.add_child(src)
+	var bar: NoiseBarScript = NoiseBarScript.new()
+	p.add_child(bar)
+	bar.setup(src)
+	await process_frame
+	await process_frame
+	var stale := float(GameData.load_data("stealth")["NOISE_BAR"]["dogStale"])
+	var frames := roundi(stale * 60.0)   # the last frame on which the mark is still there
+	_check(absf(root.get_process_delta_time() - _dt) < 0.0001, "(2d) run with --fixed-fps 60 (frame %.4f s)" % root.get_process_delta_time())
+	var data := {"noise": 40.0, "smell": false, "hear": false}
+	bar.set_dog(21, 9.0, data)
+	var held := 0
+	for i in frames:
+		if i == 5:
+			OS.delay_msec(700)   # one stall longer than dogStale
+		await process_frame
+		if bar.dog_state() == "idle":
+			held += 1
+	_check(held == frames, "(2d) the mark should stay for %d frames through a 700 ms stall, stayed %d" % [frames, held])
+	await process_frame
+	_check(bar.dog_state() == "none", "(2d) the mark should be gone the frame after %.2f s of game time (is %s)" % [stale, bar.dog_state()])
+	# a paused game does not age it
+	bar.set_dog(21, 9.0, data)
+	for i in frames - 1:
+		await process_frame
+	paused = true
+	for i in 3 * frames:
+		await process_frame
+	paused = false
+	await process_frame
+	_check(bar.dog_state() == "idle", "(2d) %d paused frames must not age the mark (is %s)" % [3 * frames, bar.dog_state()])
+	await process_frame
+	_check(bar.dog_state() == "none", "(2d) after the pause the age goes on where it stopped (is %s)" % bar.dog_state())
+	print("DOG noise bar age: mark held %d frames (%.2f s of game time, 700 ms stall inside), gone on the next; %d paused frames did not count" % [held, held * _dt, 3 * frames])
+	p.queue_free()
+	await process_frame
 
 # ---- 3. the ears ----------------------------------------------------------------------------------------------------------
 
