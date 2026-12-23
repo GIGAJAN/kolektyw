@@ -7,6 +7,7 @@ extends SceneTree
 const Elevator := preload("res://scripts/elevator_logic.gd")
 const FROM := {"Marking": 0, "Junk": 0, "Stage1_Foundation": 1, "Stage2_Tower": 2, "Stage3_Power": 3, "Stage3_LampLit": 3, "Stage4_Tether": 4,
 	"Stage5_Control": 5, "Stage5_WindowLit": 5, "Stage6_Launch": 6, "Stage6_LampLit": 6}  # part -> the stage it stands from; Marking only at 0
+const Sound := preload("res://scripts/elevator_sound.gd")
 const TALL := [1.0, 8.0, 10.0, 10.0, 20.0, 20.0, 21.0]  # metres: at least this high at stage 0..6
 const MAX_TRIANGLES := 8000
 
@@ -48,6 +49,9 @@ func _run() -> void:
 	await _stages()
 	await _by_hand()
 	await _same_everywhere()
+	await _growing("plots")
+	await _growing("courtyard")
+	await _twice()
 	DirAccess.remove_absolute("user://save.json")
 	print("PLOTS_ELEVATOR %s" % ("OK" if _bad == 0 else "FAIL"))
 	quit(0 if _bad == 0 else 1)
@@ -186,3 +190,127 @@ func _same_everywhere() -> void:
 	for i in 5:
 		await process_frame
 	_check(int(_site.get("stage")) == 3, "a stage finished by a friend does not show")
+
+# What a stage-up shows and says, watched frame by frame (run with --fixed-fps 60).
+func _watch(g: Node, sounds: Array, shown: Array) -> void:
+	g.connect("sounded", func(kind: String) -> void: sounds.append(kind))
+	g.connect("part_appeared", func(i: int) -> void: shown.append([i, Engine.get_process_frames()]))
+
+func _bodies_of(stage: int) -> Array:
+	return _site.get_node("Colliders").get_children().filter(func(b: Node) -> bool: return int(b.get_meta("from_stage", 0)) == stage)
+
+func _off(body: Node) -> bool:
+	return (body.get_child(0) as CollisionShape3D).disabled
+
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
+# Every stage is finished by handing in the last of it: it rises in order and in time, you walk on, it ends as a loaded one stands.
+func _growing(id: String) -> void:
+	var cfg: Dictionary = _cfg["grow"]
+	for n in 6:
+		_gs.reset_state()
+		_gs.state["elevator"]["stage"] = n
+		if _place != null:
+			_place.free()
+			_place = null
+		await _go(id)
+		_check(int(_site.get("stage")) == n and _site.get("growth") == null and _site.find_children("*_growing", "", true, false).is_empty(), "%s: a save at stage %d does not simply stand" % [id, n])
+		var p := _place.get_node("Player") as CharacterBody3D
+		var from := p.global_position
+		var sounds: Array = []
+		var shown: Array = []
+		var start := Engine.get_process_frames()
+		_finish_stage()
+		var g: Node = _site.get("growth")
+		# the signals of the first part are already gone by when the board has given the news
+		_check(g != null, "%s: stage %d does not grow" % [id, n + 1])
+		if g == null:
+			continue
+		var batches: Array = g.get("batches")
+		_watch(g, sounds, shown)
+		await physics_frame
+		await physics_frame
+		for body: Node in _bodies_of(n + 1):
+			_check(_off(body), "%s: the collider %s is solid before anything landed" % [id, body.name])
+		var visible := batches.filter(func(b: Dictionary) -> bool: return (b["nodes"][0] as Node3D).visible).size()
+		_check(visible == 1 or batches.size() == 1, "%s stage %d: %d of %d parts at the start" % [id, n + 1, visible, batches.size()])
+		for k in range(1, batches.size()):
+			_check(float(batches[k]["y"]) >= float(batches[k - 1]["y"]), "%s stage %d: not bottom to top" % [id, n + 1])
+		Input.action_press("move_back")
+		var seen := visible
+		while is_instance_valid(g) and not g.get("done"):
+			await process_frame
+			var now := 0
+			for k in batches.size():
+				if not is_instance_valid(batches[k]["nodes"][0]) or (batches[k]["nodes"][0] as Node3D).visible:
+					now += 1
+			_check(now >= seen and (not is_instance_valid(g) or g.get("done") or now - seen <= 1), "%s stage %d: parts jump from %d to %d" % [id, n + 1, seen, now])
+			seen = now
+			_check(not paused, "the game is paused while it grows")
+		var took := (Engine.get_process_frames() - start) / 60.0
+		Input.action_release("move_back")
+		_check(p.global_position.distance_to(from) > 0.5 or p.is_on_wall(), "%s: you cannot walk while it grows" % id)
+		for k in range(1, shown.size()):
+			var gap: float = (shown[k][1] - shown[k - 1][1]) / 60.0
+			_check(shown[k][0] == shown[k - 1][0] + 1 and absf(gap - float(cfg["step"])) < 0.05, "%s: part %d after %.2f s" % [id, shown[k][0], gap])
+		_check(took <= float(cfg["total"]) + 0.2, "%s stage %d took %.2f s" % [id, n + 1, took])
+		# the first part's clank went out before the test listened
+		var parts := sounds.filter(func(s: String) -> bool: return s != "bell").size()
+		_check(parts == batches.size() - 1 and sounds.count("bell") == 1 and sounds.back() == "bell", "%s stage %d: sounds %s for %d parts" % [id, n + 1, sounds, batches.size()])
+		p.global_position = from
+		await _frames(3)
+		await physics_frame
+		await physics_frame
+		for body: Node in _bodies_of(n + 1):
+			_check(not _off(body), "%s: the collider %s never comes" % [id, body.name])
+		_check(_site.get("growth") == null and _site.find_children("*_growing", "", true, false).is_empty(), "%s stage %d: something is left over" % [id, n + 1])
+		for part: Dictionary in _site.get("_parts"):
+			var want := n + 1 >= int(part["from"]) and n + 1 <= int(part["until"])
+			var node := part["node"] as Node3D
+			_check(node.visible == want, "%s: after growing %s is %s" % [id, node.name, node.visible])
+			for mi: Node3D in node.find_children("*", "MeshInstance3D", true, false):
+				_check(mi.visible, "%s: %s stays hidden" % [id, mi.name])
+		print("PLOTS_ELEVATOR: %s stage %d rose in %d parts, %.2f s, %d clanks, %d clinks" % [id, n + 1, batches.size(), took, sounds.count("clank"), sounds.count("clink")])
+	for kind: String in ["clank", "clink", "bell"]:
+		_check(Sound.stream(kind).get_length() > 0.2, "no sound " + kind)
+
+# Two stages one right after the other: the first is put in place at once, the second rises.
+func _twice() -> void:
+	_gs.reset_state()
+	_place.free()
+	_place = null
+	await _go("plots")
+	# standing where the slab goes: it does not close round you
+	var p := _place.get_node("Player") as CharacterBody3D
+	p.global_position = _site.global_position + Vector3(0.0, 0.05, 0.0)
+	_gs.state["elevator"]["stage"] = 1
+	await _frames(20)
+	var first: Node = _site.get("growth")
+	var sounds: Array = []
+	_watch(first, sounds, [])
+	_gs.state["elevator"]["stage"] = 2
+	await _frames(3)
+	var second: Node = _site.get("growth")
+	_check(second != null and second != first and not is_instance_valid(first), "the second stage does not take over")
+	_check(sounds.count("bell") == 0, "the cut-off stage rings")
+	_check((_site.get_node("Look/Stage1_Foundation") as Node3D).visible, "the first stage is not put in place")
+	for body: Node in _bodies_of(1):
+		_check(not _off(body), "%s of the first stage is not solid" % body.name)
+	_check(_site.find_children("Stage1_*_growing*", "", true, false).is_empty(), "pieces of the first stage are left")
+	await _frames(400)
+	p.global_position = _site.global_position + Vector3(0.0, 0.05, 0.0)
+	_site.call("set_stage", 1)
+	_site.call("grow_to", 2)
+	await _frames(400)
+	var mast := _site.get_node("Colliders/Mast")
+	_check(_off(mast), "the mast closes round the player")
+	p.global_position = _site.global_position + Vector3(0.0, 0.05, 6.0)
+	await _frames(3)
+	await physics_frame
+	await physics_frame
+	_check(not _off(mast), "the mast never becomes solid once you step out")
+	_site.call("set_stage", 2)
+	await _frames(3)
+	_check(_site.get("growth") == null and _site.find_children("*_growing*", "", true, false).is_empty(), "set_stage does not stop the growth")
