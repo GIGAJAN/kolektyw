@@ -235,6 +235,8 @@ func _run() -> void:
 	scene.add_child(run)
 	_nets[1].state_sync.film_on = false
 	_nets[1].leave()
+	# one at a time: two closed in the same frame and the host still writes to the second while he hears of the first
+	_check(await _until(func(): return h.players.size() == 2), "the first guest did not leave")
 	_nets[2].leave()
 	_check(await _until(func(): return h.players.size() == 1), "the guests did not leave")
 	var time := float(run.remaining)

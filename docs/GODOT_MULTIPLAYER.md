@@ -80,5 +80,5 @@ Pod autem (`catalytic_car.gd`) to też prośby: jedna osoba pod autem, jeden kat
 **Finał (#1037):** dźwignię rozstrzyga gospodarz i **każdy w pokoju** ogląda film: na działkach na miejscu, gdzie indziej w kopii działek nad swoim ekranem (`elevator_ending_away.gd`), bez ruszania swojego miejsca.
 Uczestnikom wspólnego rajdu gra stoi (gracz, strażnicy, pies, zegar rajdu), aż gospodarz powie, że skończyli wszyscy; strażnicy nie są w tym czasie wysyłani (`net_guards.gd`).
 Noc do świtu mija raz, u gospodarza: od razu, a gdy trwa rajd (wszystkie są nocne, świt by go skończył), dopiero gdy wróci ostatni.
-Kto pominie (Esc), czeka po ciemku na resztę najwyżej `ending.json room.skipWaitS` (10 s); na rajdzie aż skończą wszyscy. Kto dołączy po dźwigni, filmu nie widzi.
+Kto pominie (Esc), czeka po ciemku na resztę najwyżej `ending.json room.skipWaitS` (10 s). **Zasada: kto jest na rajdzie i pominie, czeka na cały pokój** (bez limitu 10 s), bo rajd stoi, dopóki ktoś ogląda. Kto dołączy po dźwigni, filmu nie widzi.
 Testy: `test/net_launch_test.gd`, `test/net_launch_raid_test.gd`.

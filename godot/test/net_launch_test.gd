@@ -191,7 +191,21 @@ func _run() -> void:
 	_check(_hgs.state["elevator"]["launched"] and _ggs.state["elevator"]["launched"], "flags %s %s" % [_hgs.state["elevator"], _ggs.state["elevator"]])
 	_check(int(_hgs.state["day"]) == day + 1, "the night passed twice: day %d" % _hgs.state["day"])
 
+	# 3. The friend drops out in the middle of the film: the host waits for nobody (and writes to nobody: no error line).
+	for site: Node in [sa, sb]:
+		site.get_parent().get_parent().free()
+	_unlaunched()
+	_check(await _until(func(): return not _ggs.state["elevator"]["launched"]), "reset did not reach the guest")
+	_h.state_sync.ask_launch()
+	_check(await _until(func(): return _away().size() == 2 and _away().all(func(n: Node) -> bool: return n.film != null), 30000), "before the drop: %d films" % _away().size())
+	for i in 400:
+		await process_frame
 	_g.leave()
+	_check(await _until(func(): return _h.players.size() == 1), "the friend did not leave")
+	for w: Node in _away():
+		_esc(w.film, true)
+	_check(await _until(func(): return _away().is_empty(), 60000) and not _h.state_sync.film_on, "the host is stuck waiting for one who left")
+
 	_h.leave()
 	_check(not _ggs.state["elevator"]["launched"], "the guest's own save flew too")
 	DirAccess.remove_absolute("user://save.json")
