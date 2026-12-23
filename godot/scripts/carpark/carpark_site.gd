@@ -1,6 +1,6 @@
 # The night car park, third raid place (#861, stage 2 of #859): 70 x 45 m behind a housing estate, the accepted sample's corner at its south-west end.
 # Looks: places/carpark/site_look.scn (baked, tools/build_carpark_site.gd). This script adds what data/carpark/site.json places: lamps, dark edge with the
-# panel blocks, ground further out, colliders, the vehicle and the way home. No loot, people or alarms yet (#862 on).
+# panel blocks, ground further out, colliders, the vehicle and the way home. The converters under the workable cars: catalytic_car.gd (#862). No people or alarms yet (#863).
 # Debug: `godot --path godot res://scenes/places/carpark.tscn`. Test: test/carpark_site_test.gd.
 extends Node3D
 
@@ -12,6 +12,7 @@ const ExitMarkersScript := preload("res://scripts/exit_markers.gd")
 const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const SampleScript := preload("res://scripts/carpark/carpark_sample.gd")
 const Flicker := preload("res://scripts/carpark/lamp_flicker.gd")
+const CatalyticCar := preload("res://scripts/catalytic_car.gd")
 const PLACE_ID := "carpark"  # the travel id (data/travel_places.json), also the scene's name
 
 var _cfg: Dictionary
@@ -36,6 +37,7 @@ func _ready() -> void:
 	_bounds()
 	_retro()
 	_raid()
+	CatalyticCar.add_all(self, _cfg["cars"]["list"])  # after _raid: a converter too heavy for the bag goes to its Pickups
 
 func _spawn() -> void:
 	var s: Dictionary = _cfg["spawn"]
