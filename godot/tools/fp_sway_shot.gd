@@ -38,6 +38,14 @@ func _picture() -> Image:
 	var img := root.get_texture().get_image()
 	img.resize(SMALL.x, SMALL.y, Image.INTERPOLATE_NEAREST)
 	img.convert(Image.FORMAT_RGB8)
+	# a cross where the fist is when you stand: how far it has gone
+	var cam: Camera3D = _player.get("_hands_cam")
+	var rest: Vector3 = (_player.get("_hands") as Node3D).get("FIST")
+	var half := tan(deg_to_rad(cam.fov) * 0.5)
+	var at := Vector2i(roundi(SMALL.x * 0.5 + rest.x / -rest.z / half * SMALL.y * 0.5), roundi(SMALL.y * 0.5 - rest.y / -rest.z / half * SMALL.y * 0.5))
+	for i in range(-14, 15):
+		img.set_pixelv(at + Vector2i(i, 0), Color.WHITE)
+		img.set_pixelv(at + Vector2i(0, i), Color.WHITE)
 	return img
 
 func _strip(what: String, all: Array, across: int) -> void:

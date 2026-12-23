@@ -195,6 +195,11 @@ func _tremble(delta: float) -> void:
 			_health = n.get_node_or_null("Health")
 			if _health != null:
 				_player = n as CharacterBody3D
+				# The hands camera sits in a viewport of its own, where the player's "no engine smoothing" (#701) does not reach: it was
+				# drawn up to a tick behind the hands, which stood 7 cm off when walking and 11 cm when running.
+				var cam: Variant = _player.get("_hands_cam")
+				if cam is Camera3D:
+					(cam as Camera3D).physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 				_beam = n.get_node_or_null("Head/Camera3D/Flashlight") as Node3D
 			n = n.get_parent()
 		if _health == null:

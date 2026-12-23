@@ -21,8 +21,8 @@
     "sway": {
       "_comment": "How the hands move with you (#837, scripts/fp_sway.gd). Only what you see. sway: all of it times this (0 = off; the wall pose and the breath stay). walk, run: the farthest from the middle, metres right / up / ahead and degrees nodded / turned / rolled. crouched: share of the walk. easeSeconds: how long it takes to come and go. followSteps: per second, how closely it keeps to the footsteps. strafe: leaning into a step sideways, degrees rolled and metres trailed. turn: a turn of the view leaves the hand behind by share of it, at most maxDeg, catching up at back per second. breath: metres right and up. left: share of it for the left hand. hurt: what is left of it while hurt arms tremble. beam: share of the hand's turning that the light follows.",
       "sway": 1.0,
-      "walk": { "move": [0.0045, 0.0045, 0.003], "deg": [0.7, 0.4, 1.0] },
-      "run": { "move": [0.011, 0.0115, 0.010], "deg": [1.8, 1.1, 2.5] },
+      "walk": { "move": [0.0045, 0.0045, 0.003], "deg": [0.6, 0.4, 1.0] },
+      "run": { "move": [0.0105, 0.009, 0.007], "deg": [1.3, 0.8, 2.5] },
       "crouched": 0.2,
       "easeSeconds": 0.2,
       "followSteps": 30,
@@ -35,8 +35,8 @@
     },
     "wallPose": {
       "_comment": "The hands at a wall, a door, a wagon (#837, scripts/fp_sway.gd). from, full: how near it must be (metres from the eyes) for them to begin to give way and to be all the way back; band: how much of that they ignore, so that they do not twitch at the edge; ease: per second. back, down, in: metres; nodDeg: the torch tips down; elbowDeg: the forearm turns in under the hand. nearest: a hand already this near the eyes (a bottle at the mouth) stays, one keepFrom away goes all the way. beamFrom: where the light starts then (right, up of the eyes), so that it still falls on what you look at.",
-      "from": 0.75, "full": 0.45, "band": 0.08, "ease": 14,
-      "back": 0.12, "down": 0.05, "in": 0.03, "nodDeg": 14, "elbowDeg": 22,
+      "from": 0.8, "full": 0.45, "band": 0.08, "ease": 14,
+      "back": 0.1, "down": 0.03, "in": 0.03, "nodDeg": 10, "elbowDeg": 22,
       "nearest": 0.3, "keepFrom": 0.46,
       "beamFrom": [0.09, -0.12]
     },
