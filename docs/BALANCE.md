@@ -16,6 +16,10 @@ Numbers live in `src/data/`; this file explains why they are what they are, so t
 | Gold and palladium for stage 5 | mostly from the radar base |
 | No money loops | nothing to buy low and sell high |
 
+**Buying upgrades (Godot, #1036).** By phone from the cellar: Kuźmicz, 6-14 (`scripts/upgrade_shop.gd`).
+Only levels up to `maxLevelSold` (2, `godot/data/upgrade_shop.json`) are sold, delivered at once, at the prices in
+`upgrades.json`. Level 3 waits for the generator and smelting.
+
 ### The simulation
 
 `tools/balance/sim.py` (plain Python 3, nothing to install; a dev tool only, the game never loads it and it needs no build step).

@@ -1,7 +1,7 @@
-# Using the cellar phone (#950): the view walks up to it, five pencilled numbers on the card are the choice, the chosen one has
+# Using the cellar phone (#950): the view walks up to it, six pencilled numbers on the card are the choice, the chosen one has
 # a red pencil mark. Dialling: the handset comes up, the wheel turns, it rings (E again = do not wait), then `called`. The
 # feldsher answers on the note under the card; a price adds "Niech przyjdzie". What a call does is phone_station.gd.
-# Keys (#918): 1..5 dial, W/S or arrows move the mark, E/Enter picks, Esc hangs up. The mouse is the torch, a click picks.
+# Keys (#918): 1..6 dial, W/S or arrows move the mark, E/Enter picks, Esc hangs up. The mouse is the torch, a click picks.
 extends "res://scripts/walk_up_view.gd"
 
 signal dialled                   # now it rings
@@ -12,9 +12,10 @@ const PhoneSet := preload("res://scripts/phone_set.gd")
 const YES := "yes"
 const HANG := "hang"             # the phone itself: a click on it hangs up
 
+var talk: RefCounted             # a call that goes on by keys under the handset (upgrade_shop.gd, #1036)
 var line := ""
 var offer := 0
-var marked := 0                  # 0..4 the numbers, 5 = "Niech przyjdzie"
+var marked := 0                  # the numbers in order, then "Niech przyjdzie"
 var ringing := -1                # the row that is being dialled, -1 = nobody
 var _phone: PhoneSet
 var _calls: Array
@@ -41,6 +42,7 @@ func picks() -> int:
 func open(player: Node3D, instant := false) -> void:
 	if is_open():
 		return
+	talk = null
 	line = ""
 	offer = 0
 	marked = 0
@@ -50,6 +52,7 @@ func open(player: Node3D, instant := false) -> void:
 	enter(player, _controls(), _id(0), instant)
 
 func hang_up(instant := false) -> void:
+	talk = null
 	ringing = -1
 	_held = false
 	if instant:
@@ -70,7 +73,13 @@ func answer(text: String, price: int) -> void:
 	screen.controls = _controls()
 	_move(mini(marked, picks() - 1))   # "Niech przyjdzie" is gone after paying
 
+func start_talk(with: RefCounted) -> void:
+	answer("", 0)
+	talk = with
+	_say()
+
 func dial(row: int) -> void:
+	talk = null
 	_move(row)
 	ringing = row
 	_since = 0.0
@@ -127,6 +136,9 @@ func _say() -> void:
 	var w: Dictionary = _cfg["words"]
 	if ringing >= 0:
 		caption.write("", String(w["ringing"]) % [_calls[ringing]["name"], _calls[ringing]["number"]], w["footRinging"])
+	elif talk != null:
+		var said: Array = talk.words()
+		caption.write(said[0], said[1], said[2])
 	elif screen.focused == HANG:
 		caption.write("", w["hang"], w["foot"])
 	elif marked >= _calls.size():
@@ -166,6 +178,8 @@ func _input(event: InputEvent) -> void:
 	var code := key.physical_keycode
 	if code == KEY_ESCAPE:
 		hang_up()
+	elif talk != null and talk.key(KEY_E if event.is_action("interact") else code):
+		_say()
 	elif code == KEY_E or code == KEY_ENTER or code == KEY_KP_ENTER or event.is_action("interact"):
 		_picked(_id(marked))
 	elif ringing >= 0:

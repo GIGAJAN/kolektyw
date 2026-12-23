@@ -71,7 +71,7 @@ func _run() -> void:
 	_check(not paused, "the game stands still after hanging up")
 	var here := await _calls()
 	print("PLOTS_GUARDHOUSE: calls, cellar %s, plots %s" % [calls, here])
-	_check(here == calls and calls.size() == 5, "a call differs: cellar %s, plots %s" % [calls, here])
+	_check(here == calls and calls.size() == (_json("phone")["PHONE"]["calls"] as Array).size(), "a call differs: cellar %s, plots %s" % [calls, here])
 	await _walk([_at(-0.59, 0.6), _at(-0.59, 2.6), Vector3(2.0, 0, 20.0)], Vector3(2.0, 1.6, 10.0), true)
 
 	# The radio under the lean-to
@@ -141,6 +141,8 @@ func _calls() -> Dictionary:
 					view.agreed.emit()
 					out[key] = "%d rub., %d left, %.0f HP missing" % [price, _gs.state["money"], _place.get_node("Player/Health").call("missing_hp")]
 				view.hang_up(true)
+			"upgrades":  # he waits on the line for a choice (#1036): you have to hang up yourself
+				out[key] = await _hang_ups(phone, view)
 			"garage":
 				if await _until(func() -> bool: return not view.is_open()):
 					for n: Node in _place.get_children():
@@ -150,6 +152,58 @@ func _calls() -> Dictionary:
 		await process_frame
 		_check(not paused, "the game stands still after calling " + key)
 	return out
+
+# Every way of ending Kuźmicz's call gives the game back: Esc, a click on the telephone, Esc after buying, Esc when he has
+# nothing left. Money and levels are put back, so the cellar and the plots answer alike.
+func _hang_ups(phone: Node, view: Node) -> String:
+	var was: Dictionary = (_gs.state["upgrades"] as Dictionary).duplicate()
+	var money: int = _gs.state["money"]
+	var done := []
+	var size := root.size
+	root.size = Vector2i(1280, 720)  # the headless window is too small to click in
+	for way: String in ["esc", "click", "bought", "nothing"]:
+		if not view.is_open():
+			phone.call("open")
+			await process_frame
+			await _press((KEY_1 + _number("upgrades")) as Key)
+		_check(await _until(func() -> bool: return view.talk != null) and paused, way + ": he does not pick up")
+		if way == "bought":
+			_gs.state["money"] = 600
+			await _press(KEY_E)
+			_check(_gs.state["upgrades"]["stove"] == 2 and view.talk != null, "buying did not keep him on the line")
+		elif way == "nothing":
+			for id: String in was:
+				_gs.state["upgrades"][id] = maxi(2, int(was[id]))
+			await _press(KEY_E)  # nothing to take
+			_check(view.talk.words()[1] == "", "he still offers something")
+		if way == "click":
+			_check(await _until(func() -> bool: return view.screen.k >= 1.0 and not view.screen.is_moving()), "never arrived at the telephone")
+			await process_frame
+			_click(view.screen.on_picture("hang"))
+		else:
+			await _press(KEY_ESCAPE)
+		var back := await _until(func() -> bool: return not view.is_open())
+		_check(back and not paused and view.talk == null and (_place.get_node("Player/Head/Camera3D") as Camera3D).current, "the game stands still after hanging up on Kuźmicz (%s)" % way)
+		_gs.state["upgrades"] = was.duplicate()
+		done.append(way)
+	root.size = size
+	_gs.state["money"] = money
+	return ", ".join(PackedStringArray(done))
+
+func _number(key: String) -> int:
+	var list: Array = _json("phone")["PHONE"]["calls"]
+	return list.map(func(c: Dictionary) -> String: return c["key"]).find(key)
+
+func _click(at: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = at
+	root.push_input(motion, true)
+	for down in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = at
+		root.push_input(click, true)
 
 func _look() -> void:
 	var hut := _place.get_node("Guardhouse")
