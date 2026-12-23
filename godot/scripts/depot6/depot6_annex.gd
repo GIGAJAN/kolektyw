@@ -7,7 +7,7 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 
-# Returns {gaps: [Rect2], rooms: [{id, rect}], cellar_door: SwingDoor}.
+# Returns {gaps: [Rect2], rooms: [{id, rect}], cellar_door: SwingDoor, heat: see Depot6AnnexProps.build}.
 static func build(parent: Node3D, zone: Depot6Zone, bld: Dictionary, cfg: Dictionary) -> Dictionary:
 	var d: Dictionary = bld["ANNEX"]
 	var r := Rect2()
@@ -30,6 +30,7 @@ static func build(parent: Node3D, zone: Depot6Zone, bld: Dictionary, cfg: Dictio
 		var x0 := a + (wt if is_equal_approx(a, r.position.x) else t / 2.0)
 		var x1 := b - (wt if is_equal_approx(b, r.end.x) else t / 2.0)
 		info["rooms"].append({"id": String(room["id"]), "rect": Rect2(x0, z0, x1 - x0, z1 - z0)})
+	info["heat"] = Depot6AnnexProps.build(zone, d["heat"])
 	info["cellar_door"] = _cellar_door(parent, d["cellarDoor"])
 	return info
 

@@ -96,7 +96,16 @@
       {"id": "skladzik", "name": "składzik", "x": [-51, -42]}
     ],
     "part": [[-81, 97.2, 98.2], [-73, 97.2, 98.2], [-62, 96.0, 97.0], [-55, 96.0, 97.0], [-51, 96.0, 97.0]],
-    "cellarDoor": {"x": -50.68, "z0": 98.65, "z1": 99.55, "y": -2.5, "top": 2.0, "text": "Zamknięte"}
+    "cellarDoor": {"x": -50.68, "z0": 98.65, "z1": 99.55, "y": -2.5, "top": 2.0, "text": "Zamknięte"},
+    "heat": {
+      "_comment": "Electric boilers and wall pipes (#945, scripts/depot6/depot6_annex_props.gd). The meshes are baked from these numbers: after changing them run tools/bake_depot_props.py - heat, then --import. wallZ = inner face of the outer wall, floor = floor top. runs = one baked piece per room: x = inner faces of its side walls, brackets = x of the wall brackets; the pipes go intoWall m into both walls. boilers = piece and x of the middle; solid = its collider round that x, [x0, x1, y0, y1, z0, z1]. drops = x of the pipe that comes down from supply / return / water, from the boiler's middle.",
+      "wallZ": 99.8, "floor": 0.1, "pipeZ": 99.6, "boilerZ": 99.05, "intoWall": 0.1,
+      "pipeY": {"supply": 5.6, "return": 5.35, "water": 5.15}, "pipeR": {"supply": 0.08, "return": 0.08, "water": 0.04},
+      "runs": [{"room": "ogrzewanie", "piece": "run_ogrzewanie", "x": [-72.9, -62.1], "brackets": [-72.5, -70.5, -68.3, -66.35, -64.8, -63.0]}],
+      "boilers": [{"piece": "boiler_a", "x": -71.6}],
+      "solid": [-0.6, 0.6, 0.0, 2.5, 98.45, 99.75],
+      "drops": {"supply": 0.0, "return": -0.5, "water": 0.5}
+    }
   },
   "STRIP": {
     "_comment": "Workshop service strip (#606, scripts/depot6/depot6_workshop_strip.gd): 3 floors of rooms along the north wall of the workshops, x -88..-42, z 88.2..95.2. The slabs (warP1, warP2), balcony and stairs are in halls/warsztaty/levels.json. A floor: h0..h1 = its height range (walls stop under the slab above unless ceiling is false), hall = doors in the hall-side wall z 88.2 [a, b], windows = [a, b, top, sill] above the floor, part = doors in the partition at x [x, z0, z1]; rooms = x range + props. Wall props: wall S/N/W/E (S = the hall wall), u = along the wall (negative = from its end), v = gap to the wall, w/d/h override the kind. Floor props (hall kinds, interiors.json defs): x, z, ax. A prop in a keep-out is dropped, never moved. rails = steel handrails round stair holes {y, rect [x0, x1, z0, z1]}. keep = areas kept clear (the future roof door, #607).",

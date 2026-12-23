@@ -250,15 +250,15 @@ ELEVATED@1 L1 · STAIRS_UP@18 L1
 ### STAIRS_UP (1)
 - stZap · L21 · x -43.6…-38.4 · z 52.6…53.8 · to 4 · in zaplecze
 
-## halls/warsztaty/buildings.json (334 lines)
-ITEMS@1 L4 · ANNEX@86 D7 · STRIP@100 D14
+## halls/warsztaty/buildings.json (343 lines)
+ITEMS@1 L4 · ANNEX@86 D8 · STRIP@109 D14
 ### ITEMS (4)
 - placKol · L56 · lot/plac zestawów kołowych · x -88…-66 · z 112…136.5 · in wiata
 - przybudowka · L4 · old/przybudówka (obecna) · x -88…-42 · z 95.2…100.2
 - warsztaty · L24 · old/warsztaty, dach „piła” (obe… · x -88…-42 · z 73.2…95.2
 - wiata · L71 · oldObj/wiata kół · x -86…-70 · z 115…131 · in placKol
 ### STRIP (1)
-- roofDoor · L118 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
+- roofDoor · L127 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
 
 ## halls/warsztaty/interiors.json (3 lines)
 halls@1 D0
@@ -388,6 +388,9 @@ _comment@1 "Written by tool…" · meshes@1 L1
 
 ## props_cars.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
+
+## props_heat.json (4 lines)
+_comment@1 "Written by tool…" · meshes@1 L2
 
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
