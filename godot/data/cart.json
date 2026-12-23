@@ -15,6 +15,7 @@
     "maxSlopeDeg": 8,
     "exitRadiusM": 6,
     "netPosesPerSecond": 10,
+    "netSmooth": 14,
     "guardSeesM": 8,
     "guardSeesDeg": 60,
     "caughtAfterPushS": 10,
@@ -50,6 +51,15 @@
     "clankVolume": 0.9,
     "unitSize": 4.0,
     "knockEveryM": 0.35
+  },
+  "WRECK": {
+    "_comment": "The wreck on the allotments (#852, scripts/plots/plots_cart.gd): paid for once, then the cart goes on raids. price as in plots/build.json ('money' in roubles, metals in kg). at = x, z on the site, by the west wall of the bench shed, off the path; yawDeg as the shed's. note = the stake with the price, x, z and yaw on the site. near_m: from how close it throws a shadow in the moonlight, words_m: from how close the words are drawn.",
+    "price": {"money": 250, "steel": 8},
+    "at": [17.9, 4.2], "yawDeg": 9,
+    "note": {"at": [17.45, 5.5], "yawDeg": -12, "lines": ["WÓZEK:", "250 rub.,", "8 kg stali"]},
+    "prompt": "Napraw wózek", "done": "Wózek stoi. Weźmiesz go na wyprawę.", "reach": 2.6,
+    "near_m": 18, "words_m": 14,
+    "knocks": [["clank", 0.0], ["knock", 0.35], ["knock", 0.55], ["clank", 1.0], ["knock", 1.4]]
   },
   "PLACES": {
     "_comment": "Where the cart stands at the start of a raid, by the vehicle. yawDeg 0 = the bed points to -z. slabs = [x0, z0, x1, z1] rectangles paved with road slabs (depot: the warehouse yard, depot6/areas.json yardGround).",

@@ -33,6 +33,7 @@ var holder := 0             # online: who holds it (player id, 0 = nobody)
 var last_pusher := 0        # host / lone: who pushed it last, and how long ago (s); a cuffed player loses that load (#965)
 var last_ago := 0.0
 var net_loot: Node = null   # tests only, as in pickup_item.gd
+var gs_node: Node = null    # tests only: each side of a room has its own save
 var slow := false           # crouch key held while pushing (#925): half speed, quieter
 var finished := false       # the raid is over: nothing is written to the save any more
 var cfg: Dictionary
@@ -42,6 +43,12 @@ var _was_e := true
 var _let_go_frame := -1
 var _pose_left := 0.0
 var _load_view: Node3D
+var _shown_load: Array = []
+var _look: Node3D
+var _lag := Transform3D.IDENTITY  # where the picture still is behind a pose from the network (#852); it closes up at netSmooth
+var _wanted := false        # guest: I asked for the handle and wait for the host's yes (a late echo must not re-grab)
+var _clank_news := false    # a knock the others have not been told of yet
+var last_note := ""         # the last line said about the cart (tests)
 var sound: Node3D           # cart_sound.gd
 var rattle := 0.0           # the noise the cart makes right now (the player's noise scale: 1 = a sprint, may pass it)
 var ground := ""            # what the wheels stand on (a NOISE.rough key)
@@ -87,7 +94,8 @@ func _ready() -> void:
 	shape.shape = box
 	shape.position = BOX_AT
 	add_child(shape)
-	add_child(Art.build())
+	_look = Art.build()
+	add_child(_look)
 	_load_view = Node3D.new()
 	_load_view.name = "Load"
 	add_child(_load_view)
@@ -122,7 +130,7 @@ func _ready() -> void:
 			loot.cart_send("hello", {})
 
 func _gs() -> Node:
-	return get_node("/root/GameState")
+	return gs_node if gs_node != null else get_node("/root/GameState")
 
 func _link() -> Node:
 	return net_loot if net_loot != null else NetLoot.shared(self)
@@ -227,9 +235,13 @@ func finish_raid(exit_at: Vector3, collect: bool) -> Array:
 	var brought: Array = []
 	if collect and Vector2(global_position.x - exit_at.x, global_position.z - exit_at.z).length() <= float(cfg["exitRadiusM"]):
 		brought = load_ids.duplicate()
-		(_gs().state["bag"] as Array).append_array(brought)
-		if not brought.is_empty():
-			_gs().bag_changed.emit()
+		if loot != null:  # a joint raid: the cart is everybody's, so is what came home on it (#852)
+			for id: String in brought:
+				_gs().add_item(id)
+		else:
+			(_gs().state["bag"] as Array).append_array(brought)
+			if not brought.is_empty():
+				_gs().bag_changed.emit()
 	load_ids.clear()
 	_changed()
 	finished = true
@@ -244,8 +256,10 @@ func _on_handle() -> void:
 	var loot := _link()
 	if loot != null:
 		if holder != 0 and holder != _my_id():
-			return  # a friend has it
+			_busy()  # a friend has it
+			return
 		if not loot.is_host():
+			_wanted = true
 			loot.cart_send("grab", {})
 			return
 	grab(get_tree().get_first_node_in_group("player") as Node3D)
@@ -267,6 +281,7 @@ func grab(player: Node3D) -> bool:
 		_free_player(body)
 		_note("Nie ma jak stanąć za wózkiem.")
 		return false
+	_close_up()  # the one who pushes sees the cart where it is
 	body.global_position += motion
 	body.rotation.y = rotation.y
 	body.velocity = Vector3.ZERO
@@ -289,6 +304,7 @@ func grab(player: Node3D) -> bool:
 	return true
 
 func release() -> void:
+	_wanted = false
 	if pusher == null:
 		return
 	var body := pusher as CharacterBody3D
@@ -457,6 +473,7 @@ func _rattle(delta: float, went: float, hit: bool) -> void:
 
 func _clank() -> void:
 	clanks += 1
+	_clank_news = true
 	_clank_left = float(_noise["clankHold"])
 	sound.clank(load_share())
 
@@ -491,8 +508,9 @@ func entry() -> Dictionary:
 	e["holder"] = holder
 	return e
 
+# Where it is, how it is pushed and whether it has just knocked: what the others need to see and hear it.
 func _pose() -> Dictionary:
-	return {"pos": [global_position.x, global_position.y, global_position.z], "yaw": rotation.y}
+	return {"pos": [global_position.x, global_position.y, global_position.z], "yaw": rotation.y, "slow": slow, "clank": _clank_news}
 
 static func _valid(e: Dictionary) -> bool:
 	var pos: Variant = e.get("pos")
@@ -523,6 +541,7 @@ func _changed() -> void:
 	var loot := _link()
 	if loot != null and loot.is_host():
 		loot.cart_broadcast(entry())
+		_clank_news = false
 
 func _send_pose(delta: float) -> void:
 	_persist()
@@ -535,6 +554,49 @@ func _send_pose(delta: float) -> void:
 		loot.cart_broadcast(entry())
 	else:
 		loot.cart_send("pose", _pose())
+	_clank_news = false
+
+# A friend pushes it and here is where to: the body goes there at once (guards, exit), the picture follows smoothly, and the
+# wheels are heard from here. A jump of over 2 m (a late joiner) is not rolled.
+func _follow(e: Dictionary, pos: Vector3, yaw: float) -> void:
+	var seen := global_transform * _lag
+	var from := global_position
+	position = pos
+	rotation.y = yaw
+	var went := Vector2(global_position.x - from.x, global_position.z - from.z).length()
+	_lag = global_transform.affine_inverse() * seen
+	slow = bool(e.get("slow", false))
+	if went > 2.0:
+		_close_up()
+		return
+	if bool(e.get("clank", false)):
+		_clank_news = true  # the host passes it on
+		sound.clank(load_share())
+	if went > 0.001:
+		_ground_left -= went
+		if ground == "" or _ground_left <= 0.0:
+			_ground_left = float(_noise["sampleM"])
+			ground = ground_kind()
+		rolled.emit(went, load_kg())
+	_show_lag()
+
+func _close_up() -> void:
+	_lag = Transform3D.IDENTITY
+	_show_lag()
+
+func _show_lag() -> void:
+	_look.transform = _lag
+	_load_view.transform = _lag
+
+func _process(delta: float) -> void:
+	if _lag != Transform3D.IDENTITY:
+		_lag = _lag.interpolate_with(Transform3D.IDENTITY, 1.0 - exp(-delta * float(cfg["netSmooth"])))
+		if _lag.origin.length() < 0.001 and _lag.basis.is_equal_approx(Basis.IDENTITY):
+			_lag = Transform3D.IDENTITY
+		_show_lag()
+
+func _busy() -> void:
+	_note("Ktoś już pcha")
 
 # Host: a guest's wish (net_loot.gd has checked he is in the room).
 func net_op(from: int, op: String, data: Dictionary) -> void:
@@ -548,13 +610,14 @@ func net_op(from: int, op: String, data: Dictionary) -> void:
 			if holder == 0:
 				holder = from
 				_mark(from)
+			elif holder != from:
+				loot.cart_to(from, "busy", {})
 		"release", "pose":
 			if holder != from:
 				return
 			var pos: Variant = data.get("pos")
 			if pos is Array and (pos as Array).size() == 3 and (pos as Array).all(func(c: Variant) -> bool: return (c is float or c is int) and is_finite(float(c))):
-				position = Vector3(pos[0], pos[1], pos[2])
-				rotation.y = float(data.get("yaw", rotation.y))
+				_follow(data, Vector3(pos[0], pos[1], pos[2]), float(data.get("yaw", rotation.y)))
 			_mark(from)
 			if op == "release":
 				holder = 0
@@ -588,6 +651,10 @@ func net_down(op: String, data: Dictionary) -> void:
 		if not _gs().bag_add(id):
 			_link().cart_send("add", {"item": id})
 		return
+	if op == "busy":
+		_wanted = false
+		_busy()
+		return
 	if op != "sync" or not _valid(data):
 		return
 	var who := int(data.get("holder", 0))
@@ -595,10 +662,13 @@ func net_down(op: String, data: Dictionary) -> void:
 		load_ids = (data["load"] as Array).duplicate()  # I drive: only the load is news
 		_show_load()
 		return
-	_apply(data)
-	var was := holder
+	var p: Array = data["pos"]
+	load_ids = (data["load"] as Array).duplicate()
+	_show_load()
+	_follow(data, Vector3(p[0], p[1], p[2]), float(data.get("yaw", 0.0)))
 	holder = who
-	if who == _my_id() and was != who:
+	if who == _my_id() and _wanted:
+		_wanted = false
 		if not grab(get_tree().get_first_node_in_group("player") as Node3D):
 			_link().cart_send("release", _pose())
 
@@ -619,8 +689,9 @@ func tell_loaded(id: String) -> void:
 
 # A simple stack of the things' own models on the bed: rows from the front, then the next layer.
 func _show_load() -> void:
-	if _load_view == null:
+	if _load_view == null or _shown_load == load_ids:
 		return
+	_shown_load = load_ids.duplicate()
 	for c in _load_view.get_children():
 		_load_view.remove_child(c)
 		c.queue_free()
@@ -650,6 +721,7 @@ func _show_load() -> void:
 		layer_h = maxf(layer_h, s.y * 0.9)
 
 func _note(text: String) -> void:
+	last_note = text
 	var places := get_node_or_null("/root/Places")
 	if places != null and DisplayServer.get_name() != "headless":
 		places.show_note(text, 2.5)

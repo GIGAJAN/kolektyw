@@ -294,6 +294,7 @@ func _run() -> void:
 
 	# 8. The real depot 6: the cart stands free by the bike and can be pushed along.
 	_gs.reset_state()
+	_gs.state["cart_repaired"] = true  # the wreck at home is paid for (#852)
 	if is_instance_valid(_world):
 		root.remove_child(_world)
 		_world.free()

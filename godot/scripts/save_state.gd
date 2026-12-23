@@ -40,6 +40,7 @@ func _fresh_state() -> Dictionary:
 		"dropped": {},  # pieces thrown out of the bag, per place: { "depot": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
 		"confiscated": {},  # what guards took and locked in their crate, per place (cuff_props.gd): { "depot6": ["medal"] }
 		"cart": {},  # the scrap cart mid-raid, per place (scrap_cart.gd): { "depot": { "pos": [x, y, z], "yaw": 0.0, "load": ["medal"] } }
+		"cart_repaired": false,  # the wreck on the allotments is paid for: the cart goes on raids (plots/plots_cart.gd, #852)
 		"health": {},  # legs / arms HP, only what was hurt: { "legs": 40 } (player_health.gd); each player's own
 		"metals": {},  # kg: { "copper_burnt": 0.8 }
 		"prices": {},
@@ -113,6 +114,8 @@ func load_game() -> bool:
 		fresh["elevator"]["launchDay"] = int(fresh["day"]) if fresh["elevator"]["launched"] else 0
 		fresh["elevator"]["heard"] = 0
 		fresh["elevator"]["heardDay"] = 0
+	if not parsed.has("cart_repaired"):  # saved before there was a wreck (#852): the cart was his already, it stays his
+		fresh["cart_repaired"] = true
 	state = fresh
 	if float(parsed.get("version", 1)) < 2.0:
 		_move_home()

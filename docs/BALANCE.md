@@ -151,6 +151,10 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 - The first shed on the allotments (it holds the electronics bench) costs **600 rub. + 15 kg steel**, once (#834, agreed 23.12; `godot/data/plots/build.json`). Starting numbers, to be corrected after playing.
 - Sheds compete with the elevator for steel, which sets its pace: 15 kg is almost a third of the elevator's first stage (50 kg).
 
+### The scrap cart
+
+- Repairing the wreck costs **250 rub. + 8 kg steel**, once (#852; `godot/data/cart.json` `WRECK`). **Provisional**, set by the conductor on 23.12, to be corrected after playing. Saves from before the wreck keep their cart.
+
 ## The kiosk (#760, #772)
 
 **Agreed 23.12 (Maciej, for the team); starting values, to be corrected after play.** All in `godot/data/shop.json` (it wins over any `priceRub` elsewhere). The shelf is full again every game day; in a room it is shared.
