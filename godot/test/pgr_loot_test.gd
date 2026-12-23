@@ -9,29 +9,34 @@ const CableScript := preload("res://scripts/cable_run.gd")
 const NetScript := preload("res://scripts/net.gd")
 const InteractHud := preload("res://scripts/interact_hud.gd")
 
-const PIECE_KG := 31.55
-const METALS := {"copper": 7.4, "steel": 9.0, "aluminium": 6.1, "lead": 1.4}
+const PIECE_KG := 146.3
+const METALS := {"copper": 31.6, "steel": 45.0, "aluminium": 27.6, "lead": 5.6}
+# No single room (the sheds' halls, the feed room, the workshop's floor, its office, the yard, the transformer) holds more than this.
+const ROOM_KG := 30.0
+const ROOMS := {"feed room": [35.3, 39.7, 46.3, 50.7], "office": [14.7, 17.8, 60.2, 63.8]}
 # [x0, x1, n0, n1] in plan metres (x, north)
 const INSIDE := {"cowshed_a": [35.0, 80.0, 46.0, 58.0], "cowshed_b": [35.0, 80.0, 66.0, 78.0], "workshop": [8.0, 18.0, 46.0, 64.0]}
 # The pit's steps and the ways in: nothing may lie there.
 const KEEP_CLEAR := {
 	"the pit steps": [12.5, 13.5, 56.0, 57.7], "A's west gate": [34.5, 36.0, 50.6, 53.4], "A's east gate": [79.0, 80.5, 50.6, 53.4],
 	"B's west gate": [34.5, 36.0, 70.6, 73.4], "the workshop's big door": [10.8, 15.2, 45.2, 47.2], "its side door": [17.0, 18.8, 49.8, 51.2],
-	"the office door": [14.0, 15.4, 62.0, 63.2],
+	"the office door": [14.0, 15.4, 62.0, 63.2], "the feed room door": [36.2, 37.3, 49.9, 51.0],
 }
 # The walk, in order, from the bicycle: [x, n] points; a String = stand here and take that find.
 const ROUTE := [
-	[19.0, 6.0], [20.0, 12.0], [20.0, 40.0], [21.0, 49.0], [19.8, 51.2], "y1",
-	[19.4, 50.6], [16.6, 50.5], [14.6, 49.3], [12.6, 48.2], [11.3, 51.0], [10.2, 51.6], "w3",
-	[10.4, 56.7], "w2", [9.8, 57.8], "c4", [11.3, 58.6], [13.0, 58.8], [13.0, 52.9], "w1",
-	[13.0, 58.8], [13.3, 62.6], [15.4, 62.6], [16.3, 62.0], "w4",
-	[13.3, 62.6], [13.0, 59.6], [11.3, 58.5], [11.9, 47.5], [11.9, 44.0], [20.0, 42.0], [30.0, 50.0], [33.0, 51.4], [36.5, 51.4],
-	[36.75, 50.0], [37.6, 48.6], [38.4, 48.4], "a1", [36.75, 50.0], [36.75, 51.6],
-	[36.4, 52.0], [36.4, 56.9], [47.5, 56.6], "c1", [64.0, 56.9], [64.8, 56.8], "a2",
-	[47.8, 56.9], [47.8, 52.0], [64.0, 52.2], [78.9, 52.0], [78.9, 47.2], [69.5, 47.2], "c2",
-	[78.9, 47.2], [78.9, 52.0], [82.5, 52.3], [82.5, 72.0], [76.1, 72.2], "b2",
-	[70.0, 72.6], [57.0, 72.0], [54.6, 72.0], [54.6, 76.8], [45.5, 76.6], "c3", [54.6, 76.8], [54.6, 72.0], [45.5, 71.8], "b1",
-	[57.0, 72.0], [70.0, 72.6], [82.5, 72.0], [82.5, 65.0], [102.0, 65.0], [102.0, 67.2], "c5",
+	[19.0, 6.0], [20.0, 12.0], [20.0, 40.0], [23.0, 43.5], "yx1", [20.5, 45.8], "yx2", [21.0, 49.0], [19.8, 51.2], "y1",
+	[19.4, 50.6], [16.6, 50.5], [14.8, 49.6], "wx2", [12.6, 48.4], [11.2, 48.6], "wx1", [11.3, 51.0], [10.2, 51.8], "w3", "wx3",
+	[10.4, 56.7], "w2", [9.8, 57.8], "c4", [10.6, 60.0], [11.3, 58.6], [13.0, 58.8], [13.0, 52.9], "w1",
+	[13.0, 58.8], [13.3, 62.6], [15.4, 62.6], [16.3, 62.0], "w4", "wx4", "wx5", [16.9, 62.3], "wx6", [16.2, 62.6], "wx7", [15.9, 61.7], "wx8", [17.0, 62.5], "wx9",
+	[13.3, 62.6], [13.0, 59.6], [11.3, 58.5], [11.9, 47.5], [11.9, 44.0], [20.0, 42.0], [25.0, 56.2], "yx3", [29.2, 50.4], "yx4", [33.0, 51.4], [36.5, 51.4],
+	[36.75, 50.0], [37.4, 47.8], "ax9", [37.6, 48.3], "a1", "ax10", "ax11", "ax12", "ax13", [37.6, 48.8], [36.75, 50.0], [36.75, 51.6],
+	[36.4, 52.0], [36.4, 56.9], [47.5, 56.6], "c1", [62.0, 56.6], "ax8", [64.8, 56.8], "a2",
+	[47.8, 56.9], [47.8, 52.0], [43.5, 52.1], "ax1", [51.5, 52.1], "ax2", [59.5, 52.0], "ax3", [60.6, 52.0], [60.6, 49.5], [59.9, 47.3], [47.5, 47.4], "ax6", [59.9, 47.3], [60.6, 49.5], [60.6, 52.0],
+	[68.5, 52.1], "ax4", [75.5, 52.0], "ax5", [78.9, 52.0], [78.9, 47.2], [69.5, 47.2], "c2", [78.9, 47.2], [78.9, 56.9], [75.5, 56.8], "ax7", [78.9, 56.9], [78.9, 52.0],
+	[82.5, 52.3], [82.5, 72.0], [76.1, 72.2], "b2", [71.5, 72.4], "bx3", [63.5, 71.6], "bx1",
+	[57.0, 72.0],
+	[54.6, 72.0], [54.6, 76.8], [63.5, 76.6], "bx4", [54.6, 76.8], [45.5, 76.6], "c3", [39.5, 76.6], "bx5", [45.5, 76.6], [54.6, 76.8], [54.6, 72.0], [45.5, 71.8], "b1", [39.5, 71.8], "bx2",
+	[57.0, 72.0], [70.0, 72.6], [82.5, 72.0], [82.5, 65.0], [102.0, 65.0], [102.0, 67.2], "c5", [101.0, 66.0], "tx1",
 ]
 
 var _bad := 0
@@ -93,6 +98,20 @@ func _totals(data: Array) -> void:
 			got[m] = float(got.get(m, 0.0)) + float(item["contains"][m])
 	print("  %d finds, %.2f kg (bag %.0f kg), metals %s" % [data.size(), kg, _gs.bag_capacity(), got])
 	_check(is_equal_approx(kg, PIECE_KG), "%.2f kg on the farm, want %.2f" % [kg, PIECE_KG])
+	# three players, each with the car's bag, cannot take it all; a bicycle cannot take the motor
+	var car: float = _gs.bag_capacity() + float(GameData.load_data("vehicles")["VEHICLES"]["lada"]["bonusKg"])
+	_check(kg > 3.0 * car, "three players with the car (%.0f kg each) could take all %.1f kg" % [car, kg])
+	_check(float(items["electric_motor"]["weightKg"]) > _gs.bag_capacity(), "the motor fits a bicycle bag")
+	var rooms := {}
+	for p: Dictionary in data:
+		var room := String(p["in"])
+		for r: String in ROOMS:
+			if _in_rect(ROOMS[r], float(p["pos"][0]), -float(p["pos"][2])):
+				room = r
+		rooms[room] = float(rooms.get(room, 0.0)) + float(items[p["item"]]["weightKg"])
+	print("  by room: ", rooms)
+	for room: String in rooms:
+		_check(rooms[room] <= ROOM_KG, "%s holds %.1f kg" % [room, rooms[room]])
 	for m: String in METALS:
 		_check(is_equal_approx(float(got.get(m, 0.0)), float(METALS[m])), "%s: %.2f kg, want %.2f" % [m, got.get(m, 0.0), METALS[m]])
 
@@ -192,6 +211,14 @@ func _take(id: String, data: Array) -> bool:
 		return false
 	_gs.state["bag"] = []   # the whole farm is more than one bag
 	var item: String = node.item_id
+	if item == "electric_motor":  # the heavy one: the bicycle's bag refuses it, the car's takes it
+		Input.action_press("interact")
+		for i in 30:
+			await physics_frame
+		Input.action_release("interact")
+		await physics_frame
+		_check(is_instance_valid(node) and _gs.bag_weight() == 0.0, "a bicycle carried the motor away")
+		_gs.state["vehicle"] = "lada"
 	Input.action_press("interact")
 	var ticks := 0
 	while ticks < 600 and is_instance_valid(node) and not node.is_queued_for_deletion():

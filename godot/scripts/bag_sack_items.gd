@@ -596,6 +596,16 @@ func _i_battery_plates() -> void:
 		_box("steel", "cut_steel", Vector3(0.008 * (i % 2), 0.012 + i * 0.019, 0.005 * i), Vector3(0.15, 0.015, 0.11), Basis(Vector3.UP, 0.09 * (i - 1.5)))
 		_box("cut_steel", "cut_steel", Vector3(0.085 + 0.008 * (i % 2), 0.012 + i * 0.019, -0.03), Vector3(0.028, 0.01, 0.018))
 
+# The farm's electric motor (#857): a ribbed drum on two feet, the shaft out of one end, a terminal box on top.
+func _i_electric_motor() -> void:
+	var lie := Basis(Vector3.BACK, -PI * 0.5)  # the lathe's axis laid along x
+	_lathe("steel", [Vector2(0.0, -0.17), Vector2(0.11, -0.17), Vector2(0.11, -0.14), Vector2(0.13, -0.13), Vector2(0.13, 0.13), Vector2(0.11, 0.14), Vector2(0.11, 0.17), Vector2(0.0, 0.17)], 12, Vector3(0, 0.155, 0), lie)
+	_tube("cut_steel", PackedVector3Array([Vector3(0.17, 0.155, 0), Vector3(0.25, 0.155, 0)]), 0.028, 7, "cut_steel")
+	for x: float in [-0.09, 0.09]:
+		_box("steel", "steel", Vector3(x, 0.02, 0), Vector3(0.05, 0.04, 0.3))
+	_box("steel", "cut_steel", Vector3(-0.02, 0.3, 0.0), Vector3(0.11, 0.06, 0.09))
+	_tube("wire_copper", PackedVector3Array([Vector3(-0.07, 0.3, 0.03), Vector3(-0.15, 0.3, 0.07), Vector3(-0.19, 0.2, 0.11)]), 0.012, 6, "cut_copper")
+
 func _i_parcel() -> void:
 	_box("parcel", "parcel", Vector3(0, 0.05, 0), Vector3(0.17, 0.1, 0.13))
 

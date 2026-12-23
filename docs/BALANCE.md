@@ -114,10 +114,10 @@ From `src/data/loot.js` (what lies around), `src/data/items.js` (what is inside 
 
 The table above is the old by-hand estimate (before #93 prices); the simulation in the "Balance pass" section replaced it. In the simulated run (about 25 panel block, 5 phone exchange, 15 depot and 9 radar raids) steel and aluminium are the real limit: only motor windings, lead cable, TVs and fridges contain steel, so a player who is rich in roubles still has to spend about 20 days hunting steel and copper. Copper is the money metal: every donated kilo is a kilo not sold.
 
-PGR visit (#857, `godot/data/pgr/loot.json`): 14 finds, 31.55 kg of pieces on the site for a 20 kg bicycle bag, so the player chooses.
-Metal on the site: copper 7.4 kg, steel 9.0, aluminium 6.1, lead 1.4 (more copper than the table's tier-1 line, which is one bag).
-Pieces: cables 11 kg, milk cans 5.6, rods 8, motor winding 5, battery plates 1.5, three small valuables 0.45.
-Back every game day, like every raid place.
+PGR rule (#857, `godot/data/pgr/loot.json`): more scrap than three players with a car can carry (3 x 40 kg = 120 kg): 146.3 kg in 46 finds.
+Metal on the site: copper 31.6 kg, steel 45.0, aluminium 27.6, lead 5.6 (the rest is plastic and rust).
+Still a bicycle place: a lone cyclist (20 kg bag) takes about a seventh; the 25 kg electric motor needs the car.
+Back every game day, like every raid place. Not yet: steel/aluminium/lead pieces of kind "scrap" cannot be processed in the cellar.
 
 ### The six stages
 

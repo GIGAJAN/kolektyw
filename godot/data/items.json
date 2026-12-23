@@ -303,6 +303,18 @@
         "plastic": 0.1
       }
     },
+    "electric_motor": {
+      "name": "Silnik elektryczny",
+      "kind": "cable",
+      "weightKg": 25,
+      "heavy": true,
+      "contains": {
+        "copper": 4,
+        "steel": 16,
+        "aluminium": 3,
+        "rust": 2
+      }
+    },
     "relay_silver": {
       "name": "Przekaźnik ze stykami srebrnymi",
       "kind": "electronics",
