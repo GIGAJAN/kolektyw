@@ -40,6 +40,19 @@ func _collect(map: Node3D, near: AABB) -> void:
 func _meets(soup: Array[TriangleMesh], r: Dictionary, a: float, y: float) -> bool:
 	return soup.any(func(tm: TriangleMesh) -> bool: return not tm.intersect_segment(_face(r, a, y, 0.15), _face(r, a, y, -THICK - 0.03)).is_empty())
 
+# The first thing of the hall (props, walkways, their posts) with a triangle in this box, "" when it is free.
+func _in_the_way(map: Node3D, interior: Node3D, box: AABB) -> String:
+	for m: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not (interior.is_ancestor_of(m) or String(m.name).begins_with("Gallery")) or String(map.get_path_to(m)).contains("MoonPatches"):
+			continue
+		if not (m.global_transform * m.get_aabb()).intersects(box):
+			continue
+		var v := m.mesh.get_faces()
+		for i in range(0, v.size(), 3):
+			if box.intersects(AABB(m.global_transform * v[i], Vector3.ZERO).expand(m.global_transform * v[i + 1]).expand(m.global_transform * v[i + 2])):
+				return String(m.name)
+	return ""
+
 func _run() -> void:
 	var fails: Array[String] = []
 	var b: Node3D = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
@@ -52,6 +65,8 @@ func _run() -> void:
 		fails.append("%d windows built, %d asked for" % [recs.size(), (cfg["foundry"]["seeThrough"] as Array).size()])
 	var space := b.get_world_3d().direct_space_state
 	var cell: Dictionary = b.get("cells").get_cell("odlewnia")
+	var patterns := {}
+	var sashes := 0
 	for r: Dictionary in recs:
 		var name := "%s %.1f" % [r["side"], (float(r["a0"]) + float(r["a1"])) * 0.5]
 		var a0: float = r["a0"]
@@ -90,15 +105,30 @@ func _run() -> void:
 			for q: Array in [[a0 + 0.15, yt + rise * 0.8], [a1 - 0.15, yt + rise * 0.8]]:
 				if not _meets(_solid, r, q[0], q[1]):
 					fails.append("%s: you see through the corner over the arch at %.2f, %.2f" % [name, q[0], q[1]])
-			if _meets(_solid, r, (a0 + a1) * 0.5 + pw * 0.5, yt + rise * 0.4) or not _meets(_glass, r, (a0 + a1) * 0.5 + pw * 0.5, yt + rise * 0.4):
+			var beside := (a0 + a1) * 0.5 + pw * 0.25  # between the bars, with six columns and with three
+			if _meets(_solid, r, beside, yt + rise * 0.4) or not _meets(_glass, r, beside, yt + rise * 0.4):
 				fails.append(name + ": the glass does not reach up into the arch")
 		if (r["broken"] as Array).size() > 5 or (r["painted"] as Array).size() > 2:  # a person asked for few
 			fails.append("%s: %d panes broken, %d painted" % [name, (r["broken"] as Array).size(), (r["painted"] as Array).size()])
+		var pattern := str([r["nc"], r["nr"], r["broken"]])
+		if patterns.has(pattern):
+			fails.append(name + ": the same broken panes as in another window")
+		patterns[pattern] = true
+		var ajar: Rect2i = r["sash"]
+		if ajar.has_area():
+			sashes += 1
+			# the room the open sash swings through, inside the wall's inner face
+			var swing := AABB(_face(r, a0 + ajar.position.x * pw, y0 + ajar.position.y * ph, -THICK), Vector3.ZERO).expand(_face(r, a0 + ajar.end.x * pw, y0 + ajar.end.y * ph, -THICK - 0.35))
+			var hit := _in_the_way(b, cell["interior"], swing)
+			if hit != "":
+				fails.append("%s: the open sash runs into %s" % [name, hit])
 		var eye := _face(r, (a0 + a1) * 0.5, 0.0, 4.0)
 		b.get("cells").update(eye.x, eye.z)
 		if not (cell["interior"] as Node3D).visible:
 			fails.append(name + ": the hall is not drawn for someone looking in")
 		print("%s: %d x %d panes, %d see-through, %d broken (%d quite empty), %d painted, sash %s" % [name, r["nc"], r["nr"], clear, (r["broken"] as Array).size(), empty, (r["painted"] as Array).size(), r["sash"]])
+	if sashes < 2:
+		fails.append("only %d windows stand ajar" % sashes)
 	if fails.is_empty():
 		print("DEPOT6_FOUNDRY_GLASS OK")
 		quit(0)

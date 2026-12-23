@@ -12,7 +12,10 @@ static var records: Array = []  # what was built, for the test: {side, axis, c, 
 
 # Is this entry of "foundry".windows a see-through one?
 static func is_open(f: Dictionary, wd: Array) -> bool:
-	for k: Array in f.get("seeThrough", []):
+	return _named(f.get("seeThrough", []), wd)
+
+static func _named(list: Array, wd: Array) -> bool:
+	for k: Array in list:
 		# E has two walls with windows at the same z: there the third number is the wall face
 		if k[0] == wd[0] and absf(float(k[1]) - float(wd[2])) < 0.05 and (k.size() < 3 or absf(float(k[2]) - float(wd[1])) < 0.05):
 			return true
@@ -66,6 +69,8 @@ static func build(zone: Depot6Zone, cfg: Dictionary, wd: Array) -> void:
 	# pane grid: columns in threes, so the thick bars can stand at the thirds
 	var nc := 3 * maxi(1, roundi((a1 - a0) / (3.0 * float(SW["paneW"]))))
 	var nr := maxi(1, roundi((yt - y0) / float(SW["paneH"])))
+	if nc * nr < int(SW["small"]["under"]):  # few panes: as many broken ones as in a big window would be half of it
+		SW.merge(SW["small"], true)
 	var pw := (a1 - a0) / nc
 	var ph := (yt - y0) / nr
 	var third := nc / 3
@@ -84,7 +89,7 @@ static func build(zone: Depot6Zone, cfg: Dictionary, wd: Array) -> void:
 	var sr := int(SW["sashRows"])
 	SW["sashCols"] = third
 	var sash := Rect2i()
-	if third >= 2 and nr >= 2 * thick_rows + 1 and rng.randf() < float(SW["sashShare"]):
+	if third >= 2 and nr >= 2 * thick_rows + 1 and rng.randf() < float(SW["sashShare"]) and not _named(SW["shut"], wd):
 		sash = Rect2i(third, thick_rows, third, sr)
 
 	# ---- frame: two posts, the foot and the head that follows the arch ----
