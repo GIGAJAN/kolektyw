@@ -1,6 +1,6 @@
-# Plays the ambience of one place, with the same rules as the JS game (src/cellar/courtyardAudio.js, cellarAudio.js):
+# Plays the ambience of one place, with the same rules as the JS game (src/cellar/cellarAudio.js):
 # looping sounds, and 3D "spots" that play now and then after a random gap. The .wav files in
-# places/<id>/sounds/ are the JS recipes rendered to files (src/cellar/courtyardSounds.js, sounds.js); the list of what
+# places/<id>/sounds/ are the JS recipes rendered to files (src/cellar/sounds.js); the list of what
 # plays where, how loud and how often is in data/place_setup.json under <place id>/"sounds".
 #   loops: [{file, volume, position?, unitSize?}]       position = 3D, none = flat (heard the same everywhere)
 #   spots: [{files|file, position?, unitSize, volume, volumeJitter?, rate, firstDelay, gap}]   random one-shots

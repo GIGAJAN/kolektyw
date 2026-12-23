@@ -37,7 +37,7 @@ const MARK := Rect2i(302, 0, 210, 34)
 const PIN := Rect2i(302, 36, 24, 24)
 const PPM := 1280.0
 const ROW_TOP := 0.041                     # the first number, metres from the top of the card
-const ROW := 0.0405
+const ROW := 0.034                          # six numbers fit the lid (#1036)
 const LETTER := 0.0185
 
 static func paint(n: String) -> Image:

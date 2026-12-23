@@ -86,7 +86,8 @@ func _add_loot() -> void:
 	sp.rest_on_floor = true
 	sp.name = "Loot"
 	add_child(sp)
-	add_child(preload("res://scripts/scrap_cart.gd").placed("depot"))  # the handcart by the vehicle (#850, data/cart.json)
+	if get_node("/root/GameState").state["cart_repaired"]:  # until the wreck at home is repaired there is none (#852)
+		add_child(preload("res://scripts/scrap_cart.gd").placed("depot"))  # the handcart by the vehicle (#850, data/cart.json)
 	var stones := PickupSpawnerScript.new()   # the throwing stones (#323): own file, so the loot numbers stay put
 	stones.place_id = "depot"
 	stones.data_name = "depot6/stones"
@@ -277,6 +278,8 @@ func _build() -> void:
 	bz.collider(x0 - t, x1 + t, 0.0, wh, z1, z1 + t)
 	bz.collider(x0 - t, x0, 0.0, wh, z0, z1)
 	bz.collider(x1, x1 + t, 0.0, wh, z0, z1)
+
+	Depot6CastSkin.build(zones.values() + cells.cells.map(func(c: Dictionary) -> Depot6Zone: return c["zone"]))  # photo concrete on whatever is still painted (#1020)
 
 	# 6. nodes: meshes (switched by distance) and colliders
 	var no_shadow: Array = st["noShadow"]

@@ -18,7 +18,9 @@
     "port": 24680,
     "joinSeconds": 8,
     "upnpSeconds": 3,
-    "nameMax": 14
+    "nameMax": 14,
+    "version": "0.1.0",
+    "protocol": 1
   },
   "GUARDS": {
     "sendPerSecond": 10,
@@ -71,7 +73,7 @@
     "friendAddress": "Adres kolegi",
     "myAddress": "Adres dla kolegów:",
     "hostMark": "gospodarz",
-    "start": "Do piwnicy",
+    "start": "Na działkę",
     "copied": "Skopiowano.",
     "voteSaidNo": "%s nie chce jechać. Zostajecie w domu.",
     "voteTimeout": "Nikt nie odpowiedział na czas. Wyjazd odwołany.",
@@ -80,8 +82,17 @@
     "raidBusy": "Koledzy są jeszcze na rajdzie.",
     "waitTitle": "Czekasz na kolegów",
     "lootTooSlow": "Ktoś był szybszy.",
-    "waitHome": "Gdy wszyscy skończą, wrócicie do piwnicy razem."
+    "noMoney": "Brakuje pieniędzy.",
+    "noMetal": "Brakuje: %s %s.",
+    "waitHome": "Gdy wszyscy skończą, wrócicie na działkę razem.",
+    "sleepNo": "Nie wszyscy chcą spać.",
+    "sleepFilm": "Teraz nikt nie zaśnie. Ktoś jeszcze patrzy, jak leci winda.",
+    "wrongVersion": "Inna wersja gry: ty %s, gospodarz %s. Pobierzcie tę samą paczkę.",
+    "wrongVersionHost": "Inna wersja gry: ty %s, kolega %s. Pobierzcie tę samą paczkę.",
+    "oldVersion": "starsza",
+    "raidLineLost": "Połączenie zerwane w trakcie wypadu: łup z tej wyprawy przepadł."
   },
+  "METAL_OF": {"steel": "stali", "aluminium": "aluminium", "lead": "ołowiu", "brass": "mosiądzu", "copper_burnt": "miedzi opalonej", "copper_bright": "miedzi błyszczącej", "silver": "srebra", "gold": "złota", "palladium": "palladu", "platinum": "platyny", "copper_ingot": "sztab miedzi"},
   "VOTE": {
     "timeoutSeconds": 30
   }

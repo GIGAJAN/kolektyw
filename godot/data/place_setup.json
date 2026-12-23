@@ -1,33 +1,7 @@
 {
-  "_comment": "Hand-written (not generated), like godot_tuning.json. What bake_place.gd adds to a place on top of the JS export: doors, sounds, dust, sky details. One key per place id. Sounds: the .wav files in places/<id>/sounds/ are the JS recipes rendered to files; the numbers (volume, gap, position, unitSize = JS refDistance) are copied from src/cellar/courtyardAudio.js, cellarAudio.js and data/cellarSounds.js.",
-  "courtyard": {
-    "elevatorSite": { "glb": "elevator_site", "stage": 0 },
-    "doors": [
-      { "position": [-6, 1.05, 11.9], "text": "Zejdź do piwnicy", "target": "cellar", "maxDistance": 2.6 }
-    ],
-    "sky": {
-      "_comment": "The JS night sky of the yard at 21:00 (values read from the live dome uniforms): cloud cover, stars, moon.",
-      "cloud": 0.607,
-      "stars": 0.423,
-      "moonVis": 0.484,
-      "moonDir": [-0.2207, 0.8317, -0.5094],
-      "phase": 0.4396,
-      "windStart": [0.4283, 0.0665],
-      "windRate": [0.0258, 0.004]
-    },
-    "dust": { "amount": 110, "box": [18, 5, 18], "size": 0.03, "colour": "CONCRETE", "alpha": 0.5, "drift": [0.25, 0.02, 0.1], "lifetime": 14 },
-    "sounds": {
-      "loops": [
-        { "file": "wind", "volume": 0.35 }
-      ],
-      "spots": [
-        { "file": "tram", "position": [42, 2, -30], "unitSize": 14, "volume": 0.9, "rate": [0.95, 1.05], "firstDelay": [8, 16], "gap": [25, 50] },
-        { "file": "dog", "position": [-34, 1, -24], "unitSize": 14, "volume": 0.8, "rate": [0.9, 1.15], "firstDelay": [5, 12], "gap": [12, 35] }
-      ]
-    }
-  },
+  "_comment": "Hand-written (not generated), like godot_tuning.json. What bake_place.gd adds to a place on top of the JS export: doors, sounds, dust, sky details. One key per place id. Sounds: the .wav files in places/<id>/sounds/ are the JS recipes rendered to files; the numbers (volume, gap, position, unitSize = JS refDistance) are copied from src/cellar/cellarAudio.js and data/cellarSounds.js.",
   "cellar": {
-    "_comment": "The big panel-block basement (#659). Geometry, lights and spawn: data/cellar/layout.json (tools/build_cellar.gd). Grid: origin = middle of the den, +x east, +z south. The den is x,z -3.5..3.5; corridor x 3.8..5.4; cages x 5.5..8.2; heat node z -8.3..-3.8; fuse niche x 1.8..3.8, z 3.8..5.8; stairs up to the courtyard door at x 8.6, y 1.4.",
+    "_comment": "The big panel-block basement (#659). Geometry, lights and spawn: data/cellar/layout.json (tools/build_cellar.gd). Grid: origin = middle of the den, +x east, +z south. The den is x,z -3.5..3.5; corridor x 3.8..5.4; cages x 5.5..8.2; heat node z -8.3..-3.8; fuse niche x 1.8..3.8, z 3.8..5.8; stairs up to the shut street door at x 8.6, y 1.4.",
   "props": [
     {"prop": "kkryy_retro_interior/Shovel", "position": [3.36, 0, -2.62], "yawDeg": 90, "pitchDeg": -10, "collide": false},
     {"prop": "psx_furniture_1/rug_rect", "position": [2.85, 0.01, 0.8], "yawDeg": 84, "scale": 0.55, "collide": false}
@@ -51,6 +25,7 @@
       "stash": { "box_centre": [3.12, 0.95, 2.6] },
       "stove": { "box_centre": [-2.5, 0.6, 1.2], "light_position": [-2.05, 0.55, 1.2] },
       "strip": { "box_centre": [3.15, 0.6, -1.6] },
+      "electronics": { "box_centre": [1.2, 0.67, -4.13], "box_size": [1.3, 1.34, 0.62] }, "scrap": {"box_centre": [-2.85, 0.6, 0.2], "box_size": [0.62, 1.2, 1.1]},
       "bed": { "bed_centre": [-2.3, 0.0, -2.9] },
       "radio": { "radio_pos": [1.6, 0.95, -1.6] },
       "police": { "door_pos": [3.5, 0.0, 0.8], "watch_spot": [-0.8, 0.0, 0.9], "watch_radius": 4.2 },
@@ -60,7 +35,7 @@
     "mapBoard": { "position": [-1.2, 1.45, 3.47], "yawDeg": 180 },
     "chalkBoard": { "position": [0.47, 1.72, 3.488], "yawDeg": 180, "tiltDeg": 0.6 },
     "doors": [
-      { "position": [8.59, 2.4, 5.2], "text": "Wyjdź na podwórko", "target": "yard", "maxDistance": 2.6 }
+      { "position": [8.59, 2.4, 5.2], "text": "Drzwi zabite od zewnątrz", "target": "", "maxDistance": 2.6 }
     ],
     "sounds": {
       "loops": [

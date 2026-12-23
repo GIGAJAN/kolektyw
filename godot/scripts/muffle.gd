@@ -10,13 +10,12 @@ extends Node
 
 const WallCount := preload("res://scripts/wall_count.gd")
 const BUSES: Array[StringName] = [&"Room", &"Wall1", &"Wall2", &"Corner"]
-const CORNER := 3  # index into BUSES; 0..2 are wall counts
+const CORNER := WallCount.CORNER  # index into BUSES; 0..2 are wall counts
 
 var rays := 0  # rays cast so far (for the test)
 var _cfg: Dictionary
 var _loops: Array = []  # {p, offset, base, wrote, and after a check: src, ear, doors, age}
-var _openings: Array = []  # [the middle of a doorway or gate, the flat direction through it] from data
-var _doors: Array[SwingDoor] = []  # every door in the world; the open ones are openings too
+var _openings: Array = []  # this place's leafless doorways and gates (WallCount.openings); open doors count too
 var _allow := 0.0  # rays the loops may still cast (maxRaysPerSecond)
 var _next := 0  # the loop the next pass starts from
 var _check_in := 0.0
@@ -30,19 +29,7 @@ func setup(cfg: Dictionary, openings: Array = []) -> void:
 	for n in walls.size():
 		_build_bus(BUSES[n + 1], walls[n])
 	_build_bus(BUSES[CORNER], cfg["corner"])
-	for o: Dictionary in openings:
-		var at := o["at"] as Array
-		var n := o["n"] as Array
-		_openings.append([Vector3(at[0], at[1], at[2]), Vector3(n[0], 0.0, n[1])])
-
-func _ready() -> void:
-	get_tree().node_added.connect(_on_node)
-	for n in get_tree().root.find_children("*", "Node3D", true, false):
-		_on_node(n)
-
-func _on_node(n: Node) -> void:
-	if n is SwingDoor and not _doors.has(n):
-		_doors.append(n)
+	_openings = WallCount.openings(openings)
 
 static func _build_bus(bus: StringName, wall: Dictionary) -> void:
 	var i := AudioServer.get_bus_index(bus)
@@ -116,49 +103,18 @@ func _walls(q: Dictionary) -> int:
 	rays += mini(walls + 1, WallCount.MAX_WALLS)
 	return walls
 
-# One opening only (no chains through two rooms). Each is tried as two points just off the wall, one on each side: a
-# whole room sees the point by its own doorway, which a point inside the doorway it would not.
+# The shared test (wall_count.gd): the guards hear round a corner by the same one.
 func _round_corner(q: Dictionary) -> bool:
-	var ear: Vector3 = q["ear"]
-	var source: Vector3 = q["source"]
-	var reach := float(_cfg["openingReachM"])
-	var found: Array = []  # [distance to the listener, mouth on his side, mouth on the sound's side]
-	var all := _openings.duplicate()
-	for i in range(_doors.size() - 1, -1, -1):
-		var d := _doors[i]
-		if not is_instance_valid(d):
-			_doors.remove_at(i)
-		elif d.is_inside_tree() and d.is_open():
-			all.append([d.middle() + Vector3.UP * minf(1.2, d.height * 0.6), d.global_basis.z])
-	for o: Array in all:
-		var at: Vector3 = o[0]
-		var through: Vector3 = o[1]
-		var mine := signf((ear - at).dot(through))
-		var dist := ear.distance_to(at)
-		# the wall of the opening must lie between the two
-		if dist > reach or source.distance_to(at) > reach or mine * (source - at).dot(through) >= 0.0:
-			continue
-		var off := through * mine * float(_cfg["openingDepthM"])
-		found.append([dist, at + off, at - off])
-	found.sort_custom(func(l: Array, r: Array) -> bool: return float(l[0]) < float(r[0]))
-	for f: Array in found.slice(0, int(_cfg["maxOpenings"])):
-		# the sound to its mouth, through the gap (a shut door stops it here), and on to the ear
-		if _clear(q, source, f[2]) and _clear(q, f[2], f[1]) and _clear(q, ear, f[1]):
-			return true
-	return false
-
-func _clear(q: Dictionary, from: Vector3, to: Vector3) -> bool:
-	var ray := PhysicsRayQueryParameters3D.create(from, to, 1)
-	ray.exclude = q["exclude"]
-	rays += 1
-	return (q["space"] as PhysicsDirectSpaceState3D).intersect_ray(ray).is_empty()
+	var tally := [0]
+	var found := WallCount.round_corner(q["space"], q["ear"], q["source"], q["exclude"], _openings, tally)
+	rays += int(tally[0])
+	return found
 
 # A number that changes when any door opens, shuts or comes to rest: the loops' remembered results are then stale.
 func _door_state() -> int:
 	var state: Array = []
-	for d in _doors:
-		if is_instance_valid(d):
-			state.append(d.want * 2 + int(d.is_still()))
+	for d: SwingDoor in WallCount.doors(get_tree()):
+		state.append(d.want * 2 + int(d.is_still()))
 	return hash(state)
 
 # Loops that need it are rechecked in turn while the ray allowance lasts; what did not fit goes first next pass. A loop

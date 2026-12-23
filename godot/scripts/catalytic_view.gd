@@ -8,6 +8,7 @@ const BEAM := preload("res://materials/title/beam_spot.png")
 var camera: Camera3D
 var caption: Caption
 var sparks_on := false
+var sparks_count := 70     # the grinder throws far more (cut.json "tools")
 
 var _cfg: Dictionary
 var _torch: SpotLight3D
@@ -66,7 +67,10 @@ func setup(cfg: Dictionary, eyes: Camera3D, mid: Transform3D, under: Transform3D
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = streak
-	mm.instance_count = int(s["count"])
+	var most := 0
+	for tool: Dictionary in (cfg["tools"] as Dictionary).values():
+		most = maxi(most, int(tool["sparks"]))
+	mm.instance_count = most
 	_bits = MultiMeshInstance3D.new()
 	_bits.multimesh = mm
 	_bits.top_level = true
@@ -102,7 +106,7 @@ func _process(delta: float) -> void:
 	for i in _pos.size():
 		_life[i] -= delta
 		if _life[i] <= 0.0:
-			if sparks_on and born < 5:
+			if sparks_on and i < sparks_count and born < sparks_count / 14:
 				born += 1
 				_pos[i] = Vector3.ZERO
 				var out := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-0.9, 0.35), _rng.randf_range(-1.0, 0.4)).normalized()

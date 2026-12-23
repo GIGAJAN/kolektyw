@@ -119,7 +119,8 @@ place its own echo; stage 3 (#980) muffles what is behind walls.
   loops share 36 rays a second and take turns (`maxRaysPerSecond`), so with many blocked loops a change may take a
   second or two.
 - Distance still counts in a straight line, not along the path round the corner.
-- Guards' hearing is unchanged: a guard still counts the wall where you now hear through the doorway. Proposed rule,
-  not built: a noise with a clear path through one open doorway costs him `Corner`'s -4 dB instead of the wall's -9 dB.
+- Guards and dogs use the same test (`round_corner` in `wall_count.gd`, #1024): round such a corner a sound reaches
+  them x0.63 (= -4 dB; `cornerHearing` in `guard_brain.json`) instead of x0.35 (-9 dB) or x0.12 (two walls). A shut
+  door or a wall with no opening is as before. Test: `godot/test/guard_corner_hearing_test.gd`.
 - Numbers: `"GODOT"."muffle"` (`corner`, `openingDepthM`, `openingReachM`, `maxOpenings`, `cacheMoveM`,
   `cacheSeconds`, `maxRaysPerSecond`).

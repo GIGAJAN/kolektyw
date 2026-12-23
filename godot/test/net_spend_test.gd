@@ -1,0 +1,439 @@
+# Two players spending the same thing in the same instant (#1035): a host and two guests in ONE process (as net_test.gd).
+# Each case sets the host's cellar, lets both act before any message has travelled, then checks that it was counted once,
+# everybody has the same cellar, and the one who came second heard a plain line. The last cases hold one guest's mail
+# back (a slow connection) while he goes on playing.
+#   godot --headless --path godot -s res://test/net_spend_test.gd
+# Prints "NET SPEND OK" (exit 0) or "NET SPEND FAIL: <reason>" (exit 1).
+extends SceneTree
+
+const NetScript := preload("res://scripts/net.gd")
+const GameStateScript := preload("res://scripts/save_state.gd")
+const Market := preload("res://scripts/market_logic.gd")
+const Elevator := preload("res://scripts/elevator_logic.gd")
+const Lombard := preload("res://scripts/lombard_logic.gd")
+const Shop := preload("res://scripts/shop_logic.gd")
+const Vehicles := preload("res://scripts/vehicle_logic.gd")
+const Proc := preload("res://scripts/cellar_processing.gd")
+const Sheds := preload("res://scripts/plots/plots_build.gd")
+const GameData := preload("res://scripts/game_data.gd")
+const PhoneCalls := preload("res://scripts/phone_calls.gd")
+const ShopPanel := preload("res://scripts/shop_panel.gd")
+const GaragePanel := preload("res://scripts/garage_panel.gd")
+
+# A guest's own legs and arms in this one process: his state, not the autoload's.
+class SideHealth extends "res://scripts/player_health.gd":
+	var side_gs: Node
+	func _state() -> Node:
+		return side_gs
+
+var _fails: Array[String] = []
+var _sides: Array[Node] = []
+var _held: Node = null   # the side whose mail is not being read (a slow connection)
+var host: Node
+var g1: Node
+var g2: Node
+var hgs: Node
+var gs1: Node
+var gs2: Node
+
+func _check(ok: bool, why: String) -> void:
+	if not ok:
+		_fails.append(why)
+
+func _initialize() -> void:
+	_run()
+
+func _make(label: String) -> Node:
+	var side := Node.new()
+	side.name = label
+	root.add_child(side)
+	set_multiplayer(SceneMultiplayer.new(), NodePath("/root/" + label))
+	var n: Node = NetScript.new()
+	n.name = "Net"
+	n.skip_upnp = true
+	side.add_child(n)
+	n.get_node("NetView").send_local = false
+	var gs: Node = GameStateScript.new()
+	n.state_sync.bind(gs)
+	n.state_sync.autosave = false
+	n.state_sync.clock_every = 1000.0
+	n.state_sync.flush_every = 0.1
+	n.set_meta("gs", gs)
+	_sides.append(side)
+	return n
+
+func _until(cond: Callable, ms := 4000) -> bool:
+	var end := Time.get_ticks_msec() + ms
+	while Time.get_ticks_msec() < end:
+		if cond.call():
+			return true
+		await process_frame
+		if _held != null:
+			for side in _sides:
+				if side != _held:
+					get_multiplayer(side.get_path()).poll()
+	return cond.call()
+
+func _quiet(ms := 300) -> void:
+	await _until(func(): return false, ms)
+
+func _hold(net: Node) -> void:
+	_held = net.get_parent()
+	multiplayer_poll = false
+
+func _release() -> void:
+	_held = null
+	multiplayer_poll = true
+
+# What the cellar holds, in comparable form.
+func _cellar(gs: Node) -> String:
+	var inv := {}
+	for e: Dictionary in gs.state["inventory"]:
+		inv[e["item"]] = int(e["count"])
+	var metals := {}
+	for k: String in gs.state["metals"]:
+		metals[k] = snappedf(float(gs.state["metals"][k]), 0.001)
+	var donated := {}
+	for k: String in gs.state["elevator"]["donated"]:
+		donated[k] = snappedf(float(gs.state["elevator"]["donated"][k]), 0.001)
+	return JSON.stringify({"money": int(gs.state["money"]), "inv": inv, "metals": metals, "donated": donated,
+		"stage": int(gs.state["elevator"]["stage"]), "heat": snappedf(float(gs.state["heat"]), 0.001),
+		"tools": _sorted(gs.state["tools"]), "up": gs.state["upgrades"], "sheds": gs.state["sheds"], "veh": _sorted(gs.state["ownedVehicles"])}, "", true)
+
+func _sorted(a: Array) -> Array:
+	var out := a.duplicate()
+	out.sort()
+	return out
+
+func _same() -> bool:
+	return _cellar(gs1) == _cellar(hgs) and _cellar(gs2) == _cellar(hgs)
+
+# A fresh cellar on all three; `fill` writes the host's state.
+func _fresh(name_of_case: String, fill: Callable) -> void:
+	hgs.reset_state()
+	fill.call()
+	host.state_sync.flush()
+	var ok := await _until(func(): return _same())
+	_check(ok, "%s: the guests did not get the starting cellar" % name_of_case)
+	await _quiet(150)
+	for n in [g1, g2]:
+		n.state_sync.set("last_message", "")
+
+func _settle(name_of_case: String) -> void:
+	await _quiet(500)
+	_check(_same(), "%s: the three cellars differ: host %s | g1 %s | g2 %s" % [name_of_case, _cellar(hgs), _cellar(gs1), _cellar(gs2)])
+
+func _heard() -> String:
+	return String(g1.state_sync.get("last_message")) + String(g2.state_sync.get("last_message")) \
+		if g1.state_sync.get("last_message") != null else ""
+
+func _say(name_of_case: String, numbers: String) -> void:
+	print("  %s: %s | heard: '%s'" % [name_of_case, numbers, _heard()])
+
+func _money() -> int:
+	return int(hgs.state["money"])
+
+func _kg(id: String) -> float:
+	return float(hgs.state["metals"].get(id, 0.0))
+
+# ---- A: the same stock sold or donated twice ----
+
+func _case_sales() -> void:
+	# Both sell the same 10 kg of steel.
+	await _fresh("scrapyard", func(): hgs.add_metal("steel", 10.0))
+	var pay := Market.sell_metal(gs1, "steel")
+	Market.sell_metal(gs2, "steel")
+	gs1.save_game()
+	gs2.save_game()
+	await _settle("scrapyard")
+	_say("scrapyard 10 kg sold by both", "host money %d (one sale = %d), steel %.1f" % [_money(), pay, _kg("steel")])
+	_check(_money() == pay and _kg("steel") == 0.0, "scrapyard: 10 kg of steel paid %d rub, one sale is %d" % [_money(), pay])
+	_check(_heard() == "Brakuje: 10 kg stali.", "scrapyard: the second seller heard '%s'" % _heard())
+
+	# Both pawn the same medal.
+	await _fresh("lombard", func(): hgs.add_item("medal", 1))
+	var p := Lombard.sell(gs1, "medal")
+	Lombard.sell(gs2, "medal")
+	gs1.save_game()
+	gs2.save_game()
+	await _settle("lombard")
+	_say("lombard 1 medal sold by both", "host money %d (one sale = %d), medals %d" % [_money(), p, hgs.count_item("medal")])
+	_check(_money() == p and hgs.count_item("medal") == 0, "lombard: one medal paid %d rub, one sale is %d" % [_money(), p])
+	_check(_heard() == "Ktoś był szybszy.", "lombard: the second seller heard '%s'" % _heard())
+
+	# Both burn the same cable into metal.
+	await _fresh("cable", func(): hgs.add_item("extension_cord", 1))
+	var got := Proc.process_cable(gs1, "extension_cord", 1, "copper_burnt")
+	Proc.process_cable(gs2, "extension_cord", 1, "copper_burnt")
+	gs1.save_game()
+	gs2.save_game()
+	await _settle("cable")
+	_say("1 cable processed by both", "host copper %.3f (one cable = %.3f)" % [_kg("copper_burnt"), got["copper_burnt"]])
+	_check(is_equal_approx(_kg("copper_burnt"), float(got["copper_burnt"])), "cable: one cable made %.3f kg of copper twice over" % _kg("copper_burnt"))
+
+func _case_elevator() -> void:
+	# Stage 0 needs 50 kg of steel; both put in the same 20.
+	await _fresh("elevator part", func(): hgs.add_metal("steel", 20.0))
+	Elevator.donate(gs1, "steel")
+	Elevator.donate(gs2, "steel")
+	gs1.save_game()
+	gs2.save_game()
+	await _settle("elevator part")
+	_say("elevator: both give the same 20 kg", "donated %.0f, steel left %.0f" % [Elevator.donated(hgs, "steel"), _kg("steel")])
+	_check(is_equal_approx(Elevator.donated(hgs, "steel"), 20.0), "elevator: the same 20 kg counted as %.0f" % Elevator.donated(hgs, "steel"))
+	_check(_heard() != "", "elevator: the second giver heard nothing")
+
+	# Both finish the stage with the same stock: one heat, one stage.
+	await _fresh("elevator finish", func(): hgs.add_metal("steel", 50.0))
+	Elevator.donate(gs1, "steel")
+	Elevator.donate(gs2, "steel")
+	gs1.save_game()
+	gs2.save_game()
+	await _settle("elevator finish")
+	_say("elevator: both finish with the same 50 kg", "stage %d, heat %.0f" % [Elevator.stage_index(hgs), float(hgs.state["heat"])])
+	_check(Elevator.stage_index(hgs) == 1 and is_equal_approx(float(hgs.state["heat"]), 10.0), "elevator finish: stage %d heat %.0f" % [Elevator.stage_index(hgs), float(hgs.state["heat"])])
+
+	# Enough metal for two, the stage takes it once.
+	await _fresh("elevator twice", func(): hgs.add_metal("steel", 100.0))
+	Elevator.donate(gs1, "steel")
+	Elevator.donate(gs2, "steel")
+	gs1.save_game()
+	gs2.save_game()
+	await _settle("elevator twice")
+	_say("elevator: 100 kg in stock, both give the 50 needed", "steel left %.0f, stage %d" % [_kg("steel"), Elevator.stage_index(hgs)])
+	_check(is_equal_approx(_kg("steel"), 50.0), "elevator twice: %.0f kg of steel left, the stage took 100 instead of 50" % _kg("steel"))
+
+	# Stage 1 needs aluminium 35 and steel 30: each gives one at once. The stage must not be left full but unfinished.
+	await _fresh("elevator two metals", func():
+		hgs.state["elevator"]["stage"] = 1
+		hgs.add_metal("aluminium", 35.0)
+		hgs.add_metal("steel", 30.0))
+	Elevator.donate(gs1, "aluminium")
+	Elevator.donate(gs2, "steel")
+	gs1.save_game()
+	gs2.save_game()
+	await _settle("elevator two metals")
+	var stuck := Elevator.stage_index(hgs) == 1 and Elevator.still_needed(hgs).is_empty()
+	_say("elevator: one gives aluminium, one steel, at once", "stage %d, still needed %s%s" % [Elevator.stage_index(hgs), str(Elevator.still_needed(hgs)), " STUCK" if stuck else ""])
+	_check(not stuck, "elevator: the stage has everything and can never finish")
+	for id: String in Elevator.still_needed(hgs).keys():   # the refused one tries again
+		Elevator.donate(gs2, id)
+	gs2.save_game()
+	await _settle("elevator two metals, retry")
+	_check(Elevator.stage_index(hgs) == 2, "elevator two metals: stage %d after the retry" % Elevator.stage_index(hgs))
+
+# ---- B: buying the same one-off thing / the same money ----
+
+func _case_buying() -> void:
+	await _fresh("same tool", func(): hgs.state["money"] = 1000)
+	Shop.buy(gs1, "hacksaw")
+	Shop.buy(gs2, "hacksaw")
+	gs1.save_game()
+	gs2.save_game()
+	await _settle("same tool")
+	_say("both buy the hacksaw (120), money 1000", "host money %d" % _money())
+	_check(_money() == 880 and hgs.state["tools"] == ["hacksaw"], "same tool: money %d, tools %s" % [_money(), str(hgs.state["tools"])])
+	_check(_heard() == "Ktoś był szybszy.", "same tool: heard '%s'" % _heard())
+
+	await _fresh("same money", func(): hgs.state["money"] = 400)
+	Shop.buy(gs1, "jack")
+	Shop.buy(gs2, "hacksaw")
+	gs1.save_game()
+	gs2.save_game()
+	await _settle("same money")
+	_say("jack 350 and hacksaw 120, money 400", "host money %d, tools %s" % [_money(), str(hgs.state["tools"])])
+	_check((hgs.state["tools"] as Array).size() == 1 and _money() > 0, "same money: both bought (%s, money %d)" % [str(hgs.state["tools"]), _money()])
+	_check(_heard() == "Brakuje pieniędzy.", "same money: heard '%s'" % _heard())
+
+	await _fresh("same vehicle", func(): hgs.state["money"] = 5000)
+	Vehicles.buy(gs1, "lada")
+	Vehicles.buy(gs2, "lada")
+	await _settle("same vehicle")
+	_say("both buy the Łada (2000), money 5000", "host money %d" % _money())
+	_check(_money() == 3000, "same vehicle: money %d, paid twice" % _money())
+
+	# An upgrade is a level, not a list: both pay for level 2 (written as the upgrade shop of #1040 writes it).
+	await _fresh("same upgrade", func(): hgs.state["money"] = 1000)
+	for g: Node in [gs1, gs2]:
+		g.state["money"] = int(g.state["money"]) - 300
+		g.state["upgrades"]["stove"] = 2
+		g.save_game()
+	await _settle("same upgrade")
+	_say("both buy stove level 2 (300), money 1000", "host money %d, stove %d" % [_money(), int(hgs.state["upgrades"]["stove"])])
+	_check(_money() == 700 and int(hgs.state["upgrades"]["stove"]) == 2, "same upgrade: money %d, stove %d" % [_money(), int(hgs.state["upgrades"]["stove"])])
+	_check(_heard() == "Ktoś był szybszy.", "same upgrade: heard '%s'" % _heard())
+
+	# The shed on the allotments (#834): money and metal, stock enough for two.
+	var shed: Dictionary = GameData.load_data("plots/build")["sheds"][0]
+	await _fresh("same shed", func():
+		for id: String in shed["price"]:
+			if id == "money":
+				hgs.state["money"] = 2 * int(shed["price"][id])
+			else:
+				hgs.add_metal(id, 2.0 * float(shed["price"][id])))
+	Sheds.pay(gs1, shed)
+	Sheds.pay(gs2, shed)
+	await _settle("same shed")
+	_say("both pay for one shed with stock for two", "host money %d, metals %s" % [_money(), str(hgs.state["metals"])])
+	_check(Sheds.is_built(hgs, shed["id"]) and _money() == int(shed["price"]["money"]), "same shed: money left %d" % _money())
+	_check(_heard() == "Ktoś był szybszy.", "same shed: heard '%s'" % _heard())
+
+	await _fresh("last piece", func(): hgs.state["money"] = 1000)
+	Shop.buy(gs1, "splint")
+	Shop.buy(gs2, "splint")
+	gs1.save_game()
+	gs2.save_game()
+	await _settle("last piece")
+	_say("both buy the kiosk's last splint (25)", "host money %d, splints %d" % [_money(), hgs.count_item("splint")])
+	_check(_money() == 975 and hgs.count_item("splint") == 1, "last piece: money %d, splints %d" % [_money(), hgs.count_item("splint")])
+
+	# The host himself is first (his own change has not been sent yet).
+	await _fresh("host first", func(): hgs.add_item("medal", 1))
+	var p := Lombard.sell(hgs, "medal")
+	Lombard.sell(gs1, "medal")
+	gs1.save_game()
+	host.state_sync.flush()
+	await _settle("host first")
+	_say("host and guest pawn one medal", "host money %d (one sale = %d)" % [_money(), p])
+	_check(_money() == p, "host first: money %d" % _money())
+
+# ---- a slow connection ----
+
+func _case_slow() -> void:
+	# Guest 2 has not heard that the host sold the steel. He sells it too, goes on working and spends the rest.
+	await _fresh("slow", func():
+		hgs.state["money"] = 500
+		hgs.add_metal("steel", 10.0))
+	_hold(g2)
+	var pay := Market.sell_metal(hgs, "steel")
+	host.state_sync.flush()
+	Market.sell_metal(gs2, "steel")   # will be refused
+	gs2.save_game()
+	gs2.add_metal("copper_bright", 1.5)   # real work: must survive the refusal
+	gs2.save_game()
+	Shop.buy(gs2, "hacksaw")          # a good purchase after the refused sale
+	gs2.save_game()
+	await _quiet(200)
+	_release()
+	await _settle("slow")
+	_say("slow guest: refused sale, then a gain and a purchase", "host money %d (want %d), copper %.1f, tools %s" % [_money(), 500 + pay - 120, _kg("copper_bright"), str(hgs.state["tools"])])
+	_check(_money() == 500 + pay - 120 and is_equal_approx(_kg("copper_bright"), 1.5) and hgs.state["tools"] == ["hacksaw"], "slow: money %d copper %.1f tools %s" % [_money(), _kg("copper_bright"), str(hgs.state["tools"])])
+
+	# Accepted, but the host's own changes were on the way meanwhile: the guest's till must end up the same.
+	await _fresh("slow till", func(): hgs.state["money"] = 100)
+	_hold(g2)
+	gs2.state["money"] = 0   # he spends his 100
+	gs2.save_game()
+	hgs.state["money"] = 40   # the host spends 60...
+	host.state_sync.flush()
+	hgs.state["money"] = 140   # ...and earns 100
+	host.state_sync.flush()
+	await _quiet(200)
+	_release()
+	await _settle("slow till")
+	_say("slow guest: host -60 +100 while the guest spends 100", "money host %d, guest %d" % [_money(), int(gs2.state["money"])])
+
+# ---- D: nothing before it is paid (#1038): the nurse on the phone, and the "Kupiono" words ----
+
+func _case_paid_first() -> void:
+	var health := SideHealth.new()
+	health.side_gs = gs2
+	health.process_mode = Node.PROCESS_MODE_DISABLED
+	root.add_child(health)
+	for refused: bool in [true, false]:
+		var name_of_case := "nurse refused" if refused else "nurse paid"
+		await _fresh(name_of_case, func(): hgs.state["money"] = 500)
+		gs2.state["health"] = {"legs": 20, "arms": 10}
+		var said: Array = []
+		_hold(g2)
+		if refused:   # the host spends it first; the guest still sees 500
+			hgs.state["money"] = 0
+			host.state_sync.flush()
+		PhoneCalls.feldsher_visit(gs2, health, func(line: String): said.append(line))
+		_check(said.is_empty() and health.hp("legs") == 20.0, "%s: healed or told before the host answered" % name_of_case)
+		var bill := 500 - int(gs2.state["money"])
+		PhoneCalls.feldsher_visit(gs2, health)   # asked again while she is on her way: no second bill
+		_check(500 - int(gs2.state["money"]) == bill, "%s: billed twice" % name_of_case)
+		_release()
+		await _settle(name_of_case)
+		_say(name_of_case, "bill %d, host money %d, legs %.0f arms %.0f, she said %s" % [bill, _money(), health.hp("legs"), health.hp("arms"), str(said)])
+		if refused:
+			_check(health.hp("legs") == 20.0 and health.hp("arms") == 10.0 and _money() == 0 and said == ["Brakuje pieniędzy."], "nurse refused: legs %.0f, said %s" % [health.hp("legs"), str(said)])
+		else:
+			_check(health.hp("legs") == 60.0 and health.hp("arms") == 40.0 and _money() == 500 - bill and said.size() == 1 and said[0] != "Brakuje pieniędzy.", "nurse paid: legs %.0f money %d said %s" % [health.hp("legs"), _money(), str(said)])
+	health.free()
+
+	# The kiosk and the garage: the other one took the money first; her words say so instead of "Kupiono".
+	for shop: bool in [true, false]:
+		var name_of_case := "kiosk words" if shop else "garage words"
+		var id: String = "hacksaw" if shop else Vehicles.order()[1]
+		var cost := Shop.price(id) if shop else int(Vehicles.vehicles()[id]["price"])
+		await _fresh(name_of_case, func(): hgs.state["money"] = cost)
+		var panel: Node = (ShopPanel if shop else GaragePanel).new()
+		panel._gs = gs2
+		_hold(g2)
+		hgs.state["money"] = 0
+		host.state_sync.flush()
+		panel.buy(id)
+		_check(String(panel.note).begins_with("Kupiono"), "%s: no words at the click: '%s'" % [name_of_case, panel.note])
+		_release()
+		await _settle(name_of_case)
+		_say(name_of_case, "caption now '%s'" % panel.note)
+		_check(panel.note == "Brakuje pieniędzy.", "%s: the caption still says '%s'" % [name_of_case, panel.note])
+		panel.free()
+
+	# A smaller vehicle pushes pieces out of the bag: only once it is paid for. Refused = bag, money, shelf as before.
+	for refused: bool in [true, false]:
+		var name_of_case := "smaller vehicle refused" if refused else "smaller vehicle bought"
+		var cost := int(Vehicles.vehicles()["lada"]["price"])
+		await _fresh(name_of_case, func():
+			hgs.state["money"] = cost
+			hgs.state["ownedVehicles"] = ["bicycle", "uaz"]
+			hgs.state["vehicle"] = "uaz")
+		gs2.state["bag"] = ["traction_motor", "traction_motor"]   # 52 kg: the UAZ takes it, the Lada does not
+		var before := _cellar(gs2)
+		var panel: Node = GaragePanel.new()
+		panel._gs = gs2
+		_hold(g2)
+		if refused:
+			hgs.state["money"] = 0
+			host.state_sync.flush()
+		panel.buy("lada")
+		_check(gs2.state["bag"].size() == 2, "%s: the bag shrank before the host answered" % name_of_case)
+		_release()
+		await _settle(name_of_case)
+		_say(name_of_case, "bag %d, shelf %d, money %d, %s, caption '%s'" % [gs2.state["bag"].size(), hgs.count_item("traction_motor"), _money(), hgs.state["vehicle"], panel.note])
+		if refused:
+			_check(gs2.state["bag"] == ["traction_motor", "traction_motor"] and hgs.count_item("traction_motor") == 0 and _money() == 0 and hgs.state["vehicle"] == "uaz", "%s: something moved (was %s)" % [name_of_case, before])
+		else:
+			_check(gs2.state["bag"].size() == 1 and hgs.count_item("traction_motor") == 1 and _money() == 0 and hgs.state["vehicle"] == "lada" and String(panel.note).begins_with("Nie zmieści się"), "%s: bag %d shelf %d note '%s'" % [name_of_case, gs2.state["bag"].size(), hgs.count_item("traction_motor"), panel.note])
+		gs2.state["bag"] = []
+		panel.free()
+
+func _run() -> void:
+	await process_frame
+	host = _make("HostSide")
+	g1 = _make("Guest1")
+	g2 = _make("Guest2")
+	hgs = host.get_meta("gs")
+	gs1 = g1.get_meta("gs")
+	gs2 = g2.get_meta("gs")
+	var port: int = int(JSON.parse_string(FileAccess.get_file_as_string("res://data/net.json"))["NET"]["port"]) + 17
+	_check(host.host("Janek", port) == OK, "host() failed")
+	g1.join("127.0.0.1:%d" % port, "Ola")
+	g2.join("127.0.0.1:%d" % port, "Kuba")
+	_check(await _until(func(): return gs1.net_guest and gs2.net_guest), "the room did not fill")
+
+	await _case_sales()
+	await _case_elevator()
+	await _case_buying()
+	await _case_slow()
+	await _case_paid_first()
+
+	DirAccess.remove_absolute("user://save.json")
+	if _fails.is_empty():
+		print("NET SPEND OK")
+		quit(0)
+	else:
+		print("NET SPEND FAIL: " + "; ".join(_fails))
+		quit(1)

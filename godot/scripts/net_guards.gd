@@ -205,6 +205,8 @@ func arrived(guards: Node) -> void:
 		(s.get_node("NoiseBar") as RemoteBar).dogs.clear()
 
 func _physics_process(dt: float) -> void:
+	if _net.state_sync.film_on:
+		return   # the room watches the finale (#1037): the raid stands still, nothing is sent, aged or reported
 	_tick_cuffed(dt)
 	_tick_grips()
 	if _here == null or not is_instance_valid(_here) or not _here.is_inside_tree():

@@ -3,7 +3,7 @@
     {
       "id": "foundation",
       "name": "Fundament",
-      "blurb": "Stalowe szyny wbite w podwórko. Sąsiedzi pytają, co to będzie.",
+      "blurb": "Stalowe szyny wbite w ziemię. Sąsiedzi pytają, co to będzie.",
       "needs": {
         "steel": 50
       },

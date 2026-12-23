@@ -158,7 +158,7 @@ func _fill(fall: bool) -> void:
 	for e: Dictionary in list:
 		if e["layer"] == "metal":
 			metal_kg += e["kg"]
-			texts[e["id"]] = [e["name"], "%s kg · metal do sprzedania" % Proc.kg_text(e["kg"])]
+			texts[e["id"]] = [e["name"], "%s · metal do sprzedania" % Proc.amount_text(e["id"], e["kg"])]
 		else:
 			var about := "%d szt. · %s kg" % [e["count"], Proc.kg_text(e["kg"])]
 			if _gs.can_take(e["id"]):
@@ -183,5 +183,5 @@ func overview_lines() -> Array:
 	if metal.is_empty():
 		lines.append("  (brak)")
 	for e: Dictionary in metal:
-		lines.append("  %s kg %s" % [Proc.kg_text(e["kg"]), e["name"]])
+		lines.append("  %s %s" % [Proc.amount_text(e["id"], e["kg"]), e["name"]])
 	return lines

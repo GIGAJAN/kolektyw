@@ -1,5 +1,5 @@
 # The watchman's hut by the gate of the allotments (#833): puts its baked look on the site and adds what works in it: colliders, the
-# bulb, the telephone and the wall map; and the radio under the lean-to. All three are the cellar's own stations (phone_station.gd,
+# bulb, the telephone, and the wall map; and the radio under the lean-to. All three are the cellar's own stations (phone_station.gd,
 # location_map.gd, radio_station.gd): the same numbers, the same news, the same trips. The cellar keeps its own.
 # Numbers: data/plots/guardhouse.json. Called by plots_site.gd.
 extends Node3D

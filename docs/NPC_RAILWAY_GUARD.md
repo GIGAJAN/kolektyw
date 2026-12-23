@@ -268,11 +268,20 @@ DOG
 | **Vodka** | 10% of raids: both guards at the table in the hut with a bottle, the TV on, dogs lying by the stove | Toasts, arguments, glasses clinking, the TV, the radio | They're busy and loud: walk past the hut. Run near it, come close or step in through the door and both get up at once |
 | **Bribed** | Turns his back, looks away | Grateful mumbling | Walk past. He does not follow |
 
+**Hearing round a corner** (Godot, #1024): a noise behind a wall or a shut door reaches him at about a third (x0.35).
+If one open doorway or gate lets it round, it reaches him at x0.63 (-4 dB, what the player hears there): a run is heard
+about 19 m instead of 10 m (30 m in the open). The dog's ears follow the same rule, its nose does not. Numbers:
+`cornerHearing` in `godot/data/guard_brain.json`; the test for "round a corner" is the player's (`docs/ACOUSTICS.md`).
+
 **The scrap cart** (Godot, #851): he hears it rattle like your steps (louder when loaded), and a loaded cart left standing within 8 m in his eye makes him walk up and look, once per spot. Numbers: `godot/data/cart.json`.
 
 **Torch and cigarette.** Whenever he is at rest (a smoke break, asleep, drinking in the hut) his torch is off. He smokes on a smoke break, at the vodka table and once he's been paid.
 
 **His beat.** Kaban walks the open yard by the hut and the front of the siding; Suchar walks round the goods shed, the train and the dead lorry behind it, inside the yard's concrete fence. Guards only use the two gates; the holes in the fence and the fallen slab are the player's way in. Both walk round the big things instead of through them, and neither can see you through the shed, the wagons, the locomotive or the lorry. The goods shed can be entered through its back door (it hangs ajar): chasing you in there, a guard and his dog go in and out through that door, never through the walls, and walk round the crates inside. Thick groves of scrub block his eyes too (not the dog's nose). His torch beam stops at walls: its light doesn't go through brick, and the visible cone ends where it hits something.
+
+**Moonlit hall (Godot, #582).** A man in a moonlight patch of depot 6 is easier to see by the usual rule (no special case for guards):
+standing still a guard with a 20 m view picks him out from about 8.5 m, against 3 m in the dark hall and 12 m in a lamp pool
+(crouched and still: 5, 2 and 7.5 m); with only his boots in the light, 6 m (3.5 m crouched). Glass bars, wagons and the roof shade.
 
 ## Closing in and surrounding (#240)
 After the one shout (`summonStart`) he no longer calls you over from afar: he **walks up** to baton reach (state `close`,
@@ -493,6 +502,20 @@ Numbers: `godot/data/carpark/guards.json`, all **provisional until played**. Cod
 - **Cuffed here (#1005):** as on the depot, but you are left beside the booth (away from the dog). The bag goes into the
   crate under his window, in his view. The only sharp edge stands at the forced garage door (no 16), 19 m west; no wire here.
   Spots: `godot/data/carpark/caught.json`.
+
+## The farm, PGR (Godot, #858)
+Three **stray dogs** with no handler and, later, **one watchman**: the depot's dog and guard (same brains, models, sounds,
+cuffing, bite). Numbers: `godot/data/pgr/guards.json`, **provisional until played**. Code: `godot/scripts/pgr/pgr_watch.gd`.
+
+- **Lairs:** the fallen east end of cowshed B, the north-east corner behind the workshop, beside the transformer. Cowshed A is
+  the quiet building.
+- A stray lies until it smells or hears you, barks **2 s**, comes, bites and gives up as the depot's loose dog, then goes home.
+  A bark does not set off the other dogs.
+- **A thrown stone, can or bottle** takes a lying dog to where it landed (deaf to you unless you are within **3 m**); then
+  **30 s** in which pebbles do not move it. The sausage works as on the depot.
+- **Watchman:** walks in from the road after **6-9 minutes**, goes a round past every door (about 4.5 min), stands in the
+  workshop's office and goes out again every **3-5 min**. A dog barking for **6 s** brings him from anywhere on the farm.
+- **Caught:** left inside the gate; the bag is in the crate by the office door; the edge to rub on is on the wreck in the shed.
 
 ## Still to decide
 
