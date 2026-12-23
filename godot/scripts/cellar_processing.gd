@@ -382,6 +382,7 @@ static func scrap_batch(gs: Node, batch: Array, done: Callable) -> Dictionary:
 static func process_scrap(gs: Node, batch: Array, hold_bag := false) -> Dictionary:
 	var fx := scrap_tool(gs)
 	var kg := 0.0
+	var smoke := 0.0   # Heat before the level's smoke factor
 	var metals := {}
 	var bag := free_bag(gs)
 	var from_bag: Array = []
@@ -401,14 +402,17 @@ static func process_scrap(gs: Node, batch: Array, hold_bag := false) -> Dictiona
 			n += 1
 		if n == 0:
 			continue
-		kg += float(_items()[id]["weightKg"]) * n
+		var piece_kg := float(_items()[id]["weightKg"]) * n
+		kg += piece_kg
+		# A converter's Heat is its own number (#1070), everything else goes by weight.
+		smoke += float(converter_cfg()["heat"]) * n if is_converter(id) else piece_kg * float(fx["heatPerKg"])
 		add_up(metals, scrap_yields(id, n, float(fx["yield"])))
 	if kg <= 0.0:
 		return {}
 	for m: String in metals.keys():
 		gs.add_metal(m, float(metals[m]))
 	var before := float(gs.state["heat"])
-	gs.state["heat"] = clampf(before + kg * float(fx["heatPerKg"]) * float(fx["smokeFactor"]), 0.0, 100.0)
+	gs.state["heat"] = clampf(before + smoke * float(fx["smokeFactor"]), 0.0, 100.0)
 	return {"kg": kg, "metals": metals, "heat": float(gs.state["heat"]) - before, "bag": from_bag}
 
 static func scrap_text(done: Dictionary) -> String:
