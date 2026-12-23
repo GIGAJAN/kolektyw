@@ -3,6 +3,7 @@
 
   python godot/tools/bake_tank_marks.py          (needs Pillow + numpy; writes textures/photo/, then run Godot with --import)
 
+rolling_planks.png, 512 x 512 px: bare, rained-on planks made from rolling_boards.png the same way.
 rolling_white.png, 512 x 512 px: a dull, faded grey-white oil paint in the same four states as the other rolling_*.png (base | pale / dirty |
   peeling), made from rolling_steel.png, so the dents, chips and flakes are the same photo.
 tank_marks_<n>.png, 512 x 424 px at 48 px/m = the barrel unrolled, the -x side in the lower half, the +x side in the upper one, both stored
@@ -113,6 +114,25 @@ def white():
     Image.fromarray(out).save(os.path.join(OUT, "rolling_white.png"), optimize=True)
 
 
+def planks():
+    """Boards nobody has painted since they were nailed down: the grain and the splits of rolling_boards.png in wet, dried and muddy greys."""
+    src = np.asarray(Image.open(os.path.join(OUT, "rolling_boards.png")).convert("RGB")).astype(float)
+    out = np.zeros(src.shape, np.uint8)
+    states = [("WOOD_DARK", "MORTAR_DARK", "GUARD_MOUSTACHE", "GUARD_MOUSTACHE"), ("GUARD_MOUSTACHE", "CONCRETE_DARK", "SILICATE_DARK", "SILICATE_DARK"),
+              ("SOOT", "WOOD_DARK", "WOOD_DARK", "MORTAR_DARK"), ("MORTAR_DARK", "GUARD_MOUSTACHE", "SILICATE_DARK", "WOOD")]
+    rng = np.random.default_rng(911)
+    for k, tones in enumerate(states):
+        ys, xs = slice(k // 2 * 256, k // 2 * 256 + 256), slice(k % 2 * 256, k % 2 * 256 + 256)
+        l = src[ys, xs] @ (0.3, 0.59, 0.11)
+        v = (l - l.mean()) / l.std() * 0.75 + (np.tile(noise(rng, 128, 128, 4), (2, 2)) - 0.5) * 0.6
+        y, x = np.mgrid[:256, :256]
+        v += (((x + 2 * y) % 4) / 4.0 - 0.375) * 0.2
+        q = np.array([PAL[t] for t in tones], np.uint8)[np.searchsorted([-0.6, 0.05, 0.75], v)]
+        q[v < -1.7] = PAL["SOOT"]          # splits
+        out[ys, xs] = q
+    Image.fromarray(out).save(os.path.join(OUT, "rolling_planks.png"), optimize=True)
+
+
 OILY = ["COAL", "FELT_BLACK", "MUD"]
 TANKS = {
     1: {"seed": 411, "keep": 0.86, "oil": OILY, "rust": ["RUST", "BRICK_SOOT", "BRICK_DARK"], "oil_at": [0.0, -0.12],
@@ -128,6 +148,7 @@ TANKS = {
 
 def main():
     white()
+    planks()
     for n, o in TANKS.items():
         rng = np.random.default_rng(o["seed"])
         both = np.concatenate([np.flipud(side(rng, o, 0)), np.flipud(side(rng, o, 1))])
@@ -135,11 +156,11 @@ def main():
         both[0] = both[-1] = 0
         Image.fromarray(both).save(os.path.join(OUT, "tank_marks_%d.png" % n), optimize=True)
     a = np.zeros((32, 256, 4), np.uint8)
-    write(a, "940 3716", -2.3, 0.22, 2, "WHITEWASH_DARK")
-    write(a, "60т", 0.6, 0.33, 1, "WHITEWASH_DARK")
-    write(a, "21,0т", 1.4, 0.33, 1, "WHITEWASH_DARK")
+    write(a, "940 3716", -1.69, 0.22, 2, "WHITEWASH_DARK")
+    write(a, "60т", 0.98, 0.33, 1, "WHITEWASH_DARK")
+    write(a, "21,0т", 1.55, 0.33, 1, "WHITEWASH_DARK")
     rng = np.random.default_rng(97)
-    a[noise(rng, 32, 256, 12) * 0.6 + rng.random((32, 256)) * 0.4 > 0.80] = 0
+    a[noise(rng, 32, 256, 12) * 0.6 + rng.random((32, 256)) * 0.4 > 0.88] = 0
     Image.fromarray(np.flipud(a).copy()).save(os.path.join(OUT, "flat_marks.png"), optimize=True)
 
 

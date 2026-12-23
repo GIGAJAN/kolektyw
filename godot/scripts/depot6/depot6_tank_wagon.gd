@@ -29,6 +29,7 @@ const MARK_M := Vector2(512.0 / 48.0, 424.0 / 48.0)   # what one picture of mark
 const NO_MARK := Vector2(-1, -1)
 
 static var _cache := {}
+static var _pics: Texture2DArray
 
 static func cfg() -> Dictionary:
 	return GameData.load_data("depot6/tank_wagon")
@@ -76,27 +77,28 @@ static func _material(o: Dictionary) -> ShaderMaterial:
 	for look: Dictionary in [cfg()["look"], o["look"]]:
 		for k: String in look:
 			m.set_shader_parameter(k, float(look[k]))
-	if o["paint"] == "white":
-		m.set_shader_parameter("pics", _white_pics(m.get_shader_parameter("pics")))
+	m.set_shader_parameter("pics", pics())
 	return m
 
-# The wagon paints with the faded white in the place of the yellow, which no tank wagon has: the shader needs no seventh family.
-static func _white_pics(from: Texture2DArray) -> Texture2DArray:
+# The wagon paints as the tank and the flat wagon need them: faded white in the place of the yellow, bare grey planks in the place of the
+# painted boards. Neither of the two wagons has those, so the shader needs no new families.
+static func pics() -> Texture2DArray:
+	if _pics != null:
+		return _pics
 	var stack: Array[Image] = []
-	for i in from.get_layers():
-		stack.append(from.get_layer_data(i))
-	var at := (Depot6RollingLook.cfg()["families"] as Array).find("yellow") * 4
-	var img := (load(Depot6RollingLook.TEX + "rolling_white.png") as Texture2D).get_image()
-	img.clear_mipmaps()
 	var pic := Depot6RollingLook.PIC
-	for i in 4:
-		var one := img.get_region(Rect2i((i % 2) * pic, i / 2 * pic, pic, pic))
-		one.convert(stack[0].get_format())
-		one.generate_mipmaps()
-		stack[at + i] = one
-	var out := Texture2DArray.new()
-	out.create_from_images(stack)
-	return out
+	for f: String in (Depot6RollingLook.cfg()["families"] as Array) + ["rust"]:
+		f = {"yellow": "white", "boards": "planks"}.get(f, f)
+		var img := (load(Depot6RollingLook.TEX + "rolling_%s.png" % f) as Texture2D).get_image()
+		img.clear_mipmaps()
+		img.convert(Image.FORMAT_RGB8)
+		for i in 4:
+			var one := img.get_region(Rect2i((i % 2) * pic, i / 2 * pic, pic, pic))
+			one.generate_mipmaps()
+			stack.append(one)
+	_pics = Texture2DArray.new()
+	_pics.create_from_images(stack)
+	return _pics
 
 # ---- the barrel
 # A point of the skin: a = angle from the belly towards +x, lift = m outwards. The dent pushes the skin and all that lies on it in.

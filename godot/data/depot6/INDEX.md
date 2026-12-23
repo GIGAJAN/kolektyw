@@ -144,6 +144,9 @@ oilAlongTracks@30 D5 · shader@31 D27
 ## coach.json (10 lines)
 _comment@2 "The passenger c…" · bogieAt@3 8.5 · bufferFace@4 12.3 · variants@5 L3
 
+## flat_wagon.json (14 lines)
+_comment@2 "The flat wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · look@5 D16 · variants@6 L3 · wrecks@11 L1
+
 ## foundry_zone.json (72 lines)
 _comment@1 "Depot 6 scrap y…" · doorFront@2 2.5 · doorSide@3 0.3 · ladderFoot@4 1.2 · gap@5 0.2 · obstacles@6 L3 · keepOut@7 L3 · yard@12 D8
 farm@29 D11 · pumpHouse@54 D4 · pipes@60 D4
@@ -504,6 +507,9 @@ _comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · t
 - chimney · L67 · x 335 · z -34
 - waterTower · L68 · x -14 · z 262
 
+## tank_wagon.json (13 lines)
+_comment@2 "The tank wagon …" · bogieAt@3 3.9 · bufferFace@4 6 · look@5 D16 · variants@6 L2 · wrecks@10 L1
+
 ## tgm.json (8 lines)
 _comment@1 "The small Sovie…" · beam@2 4.4 · bufferFace@3 4.9 · axles@3 L3 · jackshaft@4 -2.3 · wheelR@4 0.5 · wheelSides@4 14 · spokes@4 8 · crank@4 0.3
 phase@4 28 · hood@4 L3 · ajar@5 L3 · lost@5 4 · plate@5 L2 · hoseLean@6 0.1 · look@6 D1
@@ -559,7 +565,7 @@ siding@13879 L181 · sidingAtFence@14967 D4
 - works · L12210 · x -87…-27 · z 9.6…69.6 · 64 pts -27,9.6→-87,69.6 · in halaWag
 
 ## vl10.json (41 lines)
-_comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D32 · bogie@18 D19 · roof@24 D4 · repair@30 D18 · colour@39 D12
+_comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D27 · bogie@19 D7 · roof@22 D5 · repair@29 D16 · look@37 D3 · gearLook@38 D5 · colour@39 D1
 
 ## yard.json (129 lines)
 _comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · plate@113 D8 · hutFloor@117 D4 · hutWindow@121 D8 · tower@122 D9

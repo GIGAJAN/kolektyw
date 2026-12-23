@@ -19,7 +19,7 @@ const PLANKS := 47
 const SOLE_X := 1.36       # outer face of the sole bars
 const SOLE := [Vector2(-6.4, 0.98), Vector2(-3.9, 0.98), Vector2(-2.3, 0.70), Vector2(2.3, 0.70), Vector2(3.9, 0.98), Vector2(6.4, 0.98)]
 const POCKETS := [-5.6, -4.0, -2.4, -0.8, 0.8, 2.4, 4.0, 5.6]
-const HINGE := Vector2(1.448, 1.262)
+const HINGE := Vector2(1.424, 1.262)
 const FLAP := 3.18         # length of one drop side
 const FLAP_H := 0.45
 
@@ -57,6 +57,7 @@ static func model(i: int, wreck := false) -> Dictionary:
 			Gear.bogie(p, h * float(cfg()["bogieAt"]), 0.92)
 	var m := Depot6RollingLook.material("gear")
 	var marks := load(Depot6RollingLook.TEX + "flat_marks.png")
+	m.set_shader_parameter("pics", Tank.pics())
 	m.set_shader_parameter("has_marks", true)
 	m.set_shader_parameter("marks", marks)
 	m.set_shader_parameter("marks2", marks)
@@ -137,8 +138,8 @@ static func _frame(p: Pen) -> void:
 		p.paint("black", Pen.FRAME, 0.0)
 		p.box(Vector3(minf(s * SOLE_X, s * 1.40), PLANK.x - 0.035, -END), Vector3(maxf(s * SOLE_X, s * 1.40), PLANK.x, END), "x" if s > 0.0 else "X")
 		for z: float in POCKETS:  # pressed pockets, open above and below
-			p.paint("red", Pen.FRAME, 0.15)
-			p.box(Vector3(minf(s * SOLE_X, s * 1.428), 1.03, z - 0.075), Vector3(maxf(s * SOLE_X, s * 1.428), 1.21, z + 0.075), "x" if s > 0.0 else "X")
+			p.paint("black", Pen.FRAME, 0.2)
+			p.box(Vector3(minf(s * SOLE_X, s * 1.41), 1.03, z - 0.075), Vector3(maxf(s * SOLE_X, s * 1.41), 1.21, z + 0.075), "yx" if s > 0.0 else "yX")
 		p.paint("black", Pen.GEAR, 0.1)
 		p.box(Vector3(minf(s * 0.15, s * 0.25), 0.84, -END + 0.05), Vector3(maxf(s * 0.15, s * 0.25), PLANK.x - 0.01, END - 0.05), "zZ")
 	for z: float in [-5.5, -2.9, -1.45, 0.0, 1.45, 2.9, 5.5]:
@@ -162,7 +163,7 @@ static func _drop_side(p: Pen, o: Dictionary, k: int, rng: RandomNumberGenerator
 	var home := p.xf
 	p.paint("steel", Pen.GEAR, 0.0, 0.3)
 	for t: float in [-1.0, 1.0]:  # the hinges stay even when the flap is gone
-		p.tube([Vector3(s * (HINGE.x - 0.012), HINGE.y, z + t * 1.05 - 0.07), Vector3(s * (HINGE.x - 0.012), HINGE.y, z + t * 1.05 + 0.07)], 0.02, 4, true)
+		p.tube([Vector3(s * (HINGE.x - 0.012), HINGE.y, z + t * 1.05 - 0.07), Vector3(s * (HINGE.x - 0.012), HINGE.y, z + t * 1.05 + 0.07)], 0.02, 4)
 	var deg := float(o["flaps"][k])
 	if deg < 0.0:
 		return
@@ -210,7 +211,7 @@ static func _end(p: Pen, o: Dictionary, sz: float) -> void:
 	for s: float in [-1.0, 1.0]:
 		var sx := s * 1.38
 		p.tube([Vector3(sx, 1.0, sz * 5.98), Vector3(sx, 0.55, sz * 5.98), Vector3(sx, 0.55, sz * 6.32), Vector3(sx, 1.0, sz * 6.32)], 0.017, 3)
-		p.box(Vector3(sx - 0.08, 0.53, minf(sz * 5.99, sz * 6.31)), Vector3(sx + 0.08, 0.555, maxf(sz * 5.99, sz * 6.31)), "zZ")
+		p.box(Vector3(sx - 0.08, 0.53, minf(sz * 5.99, sz * 6.31)), Vector3(sx + 0.08, 0.555, maxf(sz * 5.99, sz * 6.31)), "yzZ")
 	var deg := float(o["ends"][0 if sz < 0.0 else 1])
 	var home := p.xf
 	if deg >= 0.0:
@@ -240,16 +241,21 @@ static func _wheelsets(p: Pen, rng: RandomNumberGenerator) -> void:
 		Gear.wheelset(p, 0.0)
 		p.paint("steel", Pen.GEAR, 0.0, 0.2)
 		for s: float in [-1.0, 1.0]:  # the journals
-			p.lathe(Vector3(0, Gear.WHEEL_R, 0), Vector3(s, 0, 0), Vector3.UP, [Vector2(0.09, 0.80), Vector2(0.07, 0.95), Vector2(0.07, 1.13), Vector2(0.0, 1.13)], 6)
+			p.lathe(Vector3(0, Gear.WHEEL_R, 0), Vector3(s, 0, 0), Vector3.UP, [Vector2(0.075, 0.80), Vector2(0.07, 1.13), Vector2(0.0, 1.13)], 5)
 		p.paint("boards", Pen.PLANK, rng.randf_range(0.0, 0.3))
 		for t: float in [-1.0, 1.0]:  # the chocks: a wedge across under both wheels
 			var turn := rng.randf_range(-0.03, 0.03)
-			p.plate(Vector3(turn, -Gear.FLANGE, 0), Vector3(0, 0, t), Vector3.UP, Vector3.RIGHT, PackedVector2Array([Vector2(0.235, 0.0), Vector2(0.52, 0.0), Vector2(0.50, 0.07), Vector2(0.335, 0.13)]), [], -1.02, 1.02)
+			p.plate(Vector3(turn, -Gear.FLANGE, 0), Vector3(0, 0, t), Vector3.UP, Vector3.RIGHT, PackedVector2Array([Vector2(0.235, 0.0), Vector2(0.52, 0.0), Vector2(0.50, 0.07), Vector2(0.335, 0.13)]), [], -1.02, 1.02, "fb")
+			var c := Vector3(1.02, 0, 0)
+			for e: Array in [[Vector3(0, 0.102, 0.335 * t), Vector3(0, 0.042, 0.50 * t), Vector3(0, 0.9, 0.4 * t)], [Vector3(0, -0.028, 0.235 * t), Vector3(0, 0.102, 0.335 * t), Vector3(0, 0.3, -t)], [Vector3(0, 0.042, 0.50 * t), Vector3(0, -0.028, 0.52 * t), Vector3(0, 0, t)]]:
+				p.quad(e[0] - c, e[0] + c, e[1] + c, e[1] - c, e[2])
 		p.xf = home
+		if i == 2:
+			continue   # this wire has snapped
 		p.paint("steel", Pen.GEAR, 0.1)
 		var pocket: float = POCKETS[clampi(roundi((z + 5.6) / 1.6), 0, 7)]
 		var y := FLOOR + Gear.WHEEL_R + 0.10
-		p.tube([Vector3(-1.40, 1.24, pocket), Vector3(-0.55, y, z), Vector3(0.0, y - 0.01, z + 0.05), Vector3(0.55, y, z), Vector3(1.40, 1.24, pocket)], 0.012, 3)
+		p.tube([Vector3(-1.40, 1.24, pocket), Vector3(-0.50, y, z), Vector3(0.50, y, z), Vector3(1.40, 1.24, pocket)], 0.012, 3)
 
 const RAIL := [Vector2(-0.065, 0.0), Vector2(0.065, 0.0), Vector2(0.065, 0.016), Vector2(0.010, 0.032), Vector2(0.010, 0.105), Vector2(0.036, 0.115), Vector2(0.036, 0.150),
 	Vector2(-0.036, 0.150), Vector2(-0.036, 0.115), Vector2(-0.010, 0.105), Vector2(-0.010, 0.032), Vector2(-0.065, 0.016)]
@@ -287,10 +293,10 @@ static func _rails(p: Pen, rng: RandomNumberGenerator) -> void:
 	for k in [1, 3, 4, 6]:
 		var z: float = POCKETS[k]
 		for s: float in [-1.0, 1.0]:
-			var lean := 0.035 if s > 0.0 else rng.randf_range(-0.05, 0.02)
+			var lean := 0.02 if s > 0.0 else rng.randf_range(-0.06, 0.01)
 			var y := rng.randf_range(1.98, 2.14)
 			p.paint("boards", Pen.PLANK, rng.randf_range(0.0, 0.3))
-			p.xf = home * Transform3D(Basis(Vector3.BACK, -s * lean), Vector3(s * 1.385, 1.0, z))
+			p.xf = home * Transform3D(Basis(Vector3.BACK, -s * lean), Vector3(s * 1.38, 1.0, z))
 			p.box(Vector3(-0.035, 0.0, -0.05), Vector3(0.035, y - 1.0, 0.05))
 			p.xf = home
 		if k != 4:
