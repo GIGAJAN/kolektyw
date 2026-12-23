@@ -195,7 +195,7 @@ func cuffed(player: Node) -> void:
 		crate.call("refresh")
 	var cart := ScrapCart.of(self)
 	if cart != null:
-		cart.lose_load()  # caught: what was on the cart is gone (#850)
+		cart.cuffed_player()  # caught with it: what was on the cart is gone (#850, #965)
 	var cuffs: Node = null if player == null else player.get_node_or_null("Cuffs")
 	if cuffs != null:
 		cuffs.call("put_on")

@@ -69,9 +69,9 @@ func _look() -> void:
 	print("PLOTS_SITE: %d meshes, %d triangles, wood %d, %d pictures" % [_scene.get_node("Look").get_child_count(), tris, wood.mesh.get_faces().size() / 3, mats.size()])
 	var lights := 0
 	for l: Light3D in _scene.find_children("*", "OmniLight3D", true, false) + _scene.find_children("*", "SpotLight3D", true, false):
-		if not _player.is_ancestor_of(l):
+		if not _player.is_ancestor_of(l) and not ["Shelter", "Bed", "Stash"].has(String(_scene.get_path_to(l)).get_slice("/", 0)):
 			lights += 1
-	_check(lights == 1, "%d lamps, only the one by the gate should burn" % lights)
+	_check(lights == 1, "%d lamps, only the one by the gate should burn outside the lean-to (#830)" % lights)
 
 # The player's own body pushed along every path, first of all the main one; nothing may stand in the way.
 func _walk() -> void:

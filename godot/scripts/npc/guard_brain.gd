@@ -40,6 +40,7 @@
 class_name GuardBrain
 extends Node
 
+const WallCount := preload("res://scripts/wall_count.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
 const PlayerSense := preload("res://scripts/stealth_sense.gd")
@@ -356,21 +357,10 @@ func _blocked(from: Vector3, to: Vector3, p: Node3D) -> bool:
 	q.exclude = _excluded(p)
 	return not guard.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
-# How many walls (2 at most count) are between his ears and you.
+# How many walls (2 at most count) are between his ears and you (the rule is shared with the player's ears, #980).
 func _walls(from: Vector3, to: Vector3, p: Node3D) -> int:
-	var space := guard.get_world_3d().direct_space_state
-	var origin := from
-	var dir := (to - from).normalized()
-	var n := 0
-	for i in 2:
-		var q := PhysicsRayQueryParameters3D.create(origin, to, 1)
-		q.exclude = _excluded(p)
-		var hit := space.intersect_ray(q)
-		if hit.is_empty():
-			break
-		n += 1
-		origin = (hit["position"] as Vector3) + dir * 0.2
-	return n
+	return WallCount.count(guard.get_world_3d().direct_space_state, from, to, _excluded(p))
+
 
 func _excluded(p: Node3D) -> Array[RID]:
 	var ex: Array[RID] = [guard.get_rid()]

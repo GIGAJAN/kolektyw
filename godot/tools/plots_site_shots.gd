@@ -36,6 +36,14 @@ const VIEWS := {
 	"middle_cabbage": [Vector3(-1.4, 1.7, -9.6), 47.0, -26.0, true],
 	"middle_east": [Vector3(15.6, 1.7, 7.4), -62.0, -6.0, false],
 	"middle_west": [Vector3(-9.0, 1.7, 7.4), 62.0, -6.0, false],
+	"shelter_from_gate": [Vector3(2.0, 1.7, 20.2), -54.0, -3.0, false],  # the lean-to (#830)
+	"shelter_4m": [Vector3(6.56, 1.7, 18.48), -46.5, -6.0, true],
+	"shelter_inside": [Vector3(8.01, 1.7, 14.87), -78.3, -15.0, true],
+	"shelter_bed": [Vector3(10.05, 1.7, 15.53), 2.7, -24.0, false],
+	"shelter_wardrobe": [Vector3(8.90, 1.7, 14.23), -121.0, -8.0, true],
+	"shelter_hearth": [Vector3(9.03, 1.7, 17.71), -56.6, -34.0, true],
+	"shelter_back": [Vector3(10.35, 1.7, 9.12), -174.6, -5.0, true],
+	"shelter_line": [Vector3(3.23, 1.7, 14.24), -85.5, -3.0, true],
 	"above": [Vector3(0, 80, 0), 0.0, -90.0, false],
 }
 const BRIGHT := 7.0

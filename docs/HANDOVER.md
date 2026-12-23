@@ -85,6 +85,9 @@ movement and say so.
 **Agents in `.claude/agents/` load when a session starts.** A session opened before an agent
 was merged (or before `git pull`) can't use it. Open a new session.
 
+**The noise bar forgets a silent dog by the wall clock** (`dogStale` 0.6 s, `noise_bar.gd`), while tests step game
+time: one stall of a loaded machine empties the bar. A test that reads it sets `dogStale` to `INF` (#986).
+
 ## Decisions about the guard, as built
 
 The four questions that were open in `docs/NPC_RAILWAY_GUARD.md` were settled by the code:
