@@ -1,13 +1,13 @@
 # The inside of the buildings listed in data/wall_photo.json "insides" (#811, first the material store) wears photo surfaces: on the faces
 # that look into a room no old brick, plaster, lamperia or walkway steel is left, and the new look covers the walls the plan says are there.
-# The brick rooms round the halls ("brickRooms": paint shop, forge, staff room, annex) the same, for their brick only.
+# The brick rooms round the halls ("brickRooms": paint shop, forge, staff room, annex) and the foundry and loco shed the same, for their brick only.
 #   godot --headless --path godot -s res://test/depot6_room_skin_test.gd      prints "DEPOT6_ROOM_SKIN OK"
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const OLD := ["js_silicate", "js_brick_red", "js_brick_dark", "js_plaster", "js_plaster_wall", "js_concrete_wall", "grating_deck", "grating_deck_light", "grating_deck_heavy"]
 const OLD_COLOURS := ["LAMPERIA_GREEN", "LAMPERIA_LINE"]  # flat palette colours of the old paint
-const BRICK_ROOMS := ["lakiernia", "kuznia", "socjal", "przybudowka"]
+const BRICK_ROOMS := ["lakiernia", "kuznia", "socjal", "przybudowka", "odlewnia", "lokomotywownia"]
 const SHARE := 0.95  # of the wall and floor area the plan promises
 
 var _fails := 0
@@ -129,9 +129,12 @@ func _brick_room(map: Node, id: String) -> void:
 	var want := 0.0
 	for r in rooms:
 		want += 2.0 * (r.size.x + r.size.z) * r.size.y
-		for o in rooms:  # parts of one building are open to each other
+		for o in rooms:  # parts of one building are open to each other up to the lower roof
+			var open := minf(o.size.y, r.size.y)
 			if o != r and (absf(o.end.x - r.position.x) < 0.01 or absf(r.end.x - o.position.x) < 0.01):
-				want -= (minf(o.end.z, r.end.z) - maxf(o.position.z, r.position.z)) * r.size.y
+				want -= maxf(minf(o.end.z, r.end.z) - maxf(o.position.z, r.position.z), 0.0) * open
+			elif o != r and (absf(o.end.z - r.position.z) < 0.01 or absf(r.end.z - o.position.z) < 0.01):
+				want -= maxf(minf(o.end.x, r.end.x) - maxf(o.position.x, r.position.x), 0.0) * open
 		for d: Dictionary in map.get("info")["doors"]:
 			var at := Vector3(d["x"], 1.0, d["z"])
 			if r.grow(0.05).has_point(at) and not r.grow(-0.05).has_point(at):
