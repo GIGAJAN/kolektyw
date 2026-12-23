@@ -1,9 +1,9 @@
 {
-  "_comment": "Viewpoints of tools/perf_places.gd (#843). A new place = a new entry here. name: short Polish label; x, y, z: the eye; yaw in degrees (0 looks -z, 90 -x, -90/270 +x, 180 +z).",
+  "_comment": "Viewpoints of tools/perf_places.gd (#843). limits: ONE budget for every place, the same as depot 6 (docs/DEPOT6_BUILD.md section 2): 2000 draw calls and 1 M triangles a frame; there are no smaller per-place limits (decided 2026-12-23). Provisional until the weakest laptop is measured (#844). A new place = a new entry here. name: short Polish label; x, y, z: the eye; yaw in degrees (0 looks -z, 90 -x, -90/270 +x, 180 +z).",
   "warmup_frames": 30,
   "frames": 120,
   "seed": 843,
-  "limits": { "draw_calls": 1000, "triangles": 1000000, "load_ms": 3000, "frame_ms": 16.7 },
+  "limits": { "draw_calls": 2000, "triangles": 1000000, "load_ms": 3000, "frame_ms": 16.7 },
   "places": [
     {
       "name": "piwnica",
