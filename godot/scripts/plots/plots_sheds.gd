@@ -133,10 +133,12 @@ func _stations(site: Node3D) -> void:
 	for g: GeometryInstance3D in strip.find_children("*", "GeometryInstance3D", true, false):
 		g.layers |= SHADOWS
 
-# A paraffin lantern on a nail in the wall, so that you see the anvil at night (#1049). Its tin and wire go into the anvil's own mesh.
+# A paraffin lantern on a nail in the wall, so that you see the anvil at night (#1049). Its tin and wire are one mesh, not the anvil's:
+# that one is on a sheet of its own and is changed when level 2 is bought (#1050).
 func _lantern(scrap: Node3D) -> void:
 	var c: Dictionary = _cfg["stove"]["anvil"]["lamp"]
-	var n := PropModel.node(scrap.get_node("AnvilProp"))
+	var n := PropModel.node(scrap)
+	n.name = "Lantern"
 	n.position = _v(c["at"])
 	n.rotation_degrees = Vector3(3.0, 20.0, 5.0)
 	var tin := PropModel.mat(Pal.STEEL_DARK, Pal.RUST, 0.45, 0.6)
@@ -147,6 +149,7 @@ func _lantern(scrap: Node3D) -> void:
 		PropModel.box(n, Vector3(0.011, 0.2, 0.011), Vector3(0.062 * s, -0.005, 0), tin)
 		PropModel.box(n, Vector3(0.066, 0.008, 0.008), Vector3(0.03 * s, 0.185, 0), tin).rotation.z = -0.6 * s
 	PropModel.box(n, Vector3(0.24, 0.02, 0.02), Vector3(0.10, 0.205, 0), tin)  # the nail it hangs on
+	Merge.merge(n).visibility_range_end = float(_cfg["small_things_m"])
 	_work_glass = StandardMaterial3D.new()
 	_work_glass.albedo_color = Pal.CAB_GLASS
 	_work_glass.roughness = 0.85

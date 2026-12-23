@@ -53,7 +53,8 @@ func _build(colour: String) -> void:
 	_spot.name = "ClimbSpot"
 	_spot.prompt_text = "Wejdź po drabinie"
 	_spot.max_distance = 2.0
-	_spot.add_box(Vector3(0.9, top_y + OVERSHOOT - base.y, 0.8), Vector3(0.0, (top_y + OVERSHOOT - base.y) * 0.5, 0.15))
+	# Only 0.15 m out from the rungs: with your chest against the ladder your eyes must stay outside the box, or the aim ray misses it.
+	_spot.add_box(Vector3(0.9, top_y + OVERSHOOT - base.y, 0.4), Vector3(0.0, (top_y + OVERSHOOT - base.y) * 0.5, -0.05))
 	_spot.used.connect(_on_used)
 	add_child(_spot)
 

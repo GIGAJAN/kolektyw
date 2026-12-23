@@ -110,7 +110,8 @@ static func _retex(mat: Material, brick: Material = null, own: Dictionary = {}) 
 		to = Depot6Merge._d6().get("oldEmbedTiles", {}).get(tp.get_file())
 	if to == null:
 		return mat
-	return _sooty(Depot6Merge.material(String(to)))
+	var made := Depot6Merge.material(String(to))
+	return Depot6CastSkin.trim() if Depot6CastSkin.is_model_concrete(made) else _sooty(made)  # photo concrete (#1020)
 
 static var _sooty_cache := {}  # wall material -> its sootier copy for the old buildings (one shared copy per material, #603)
 
@@ -220,6 +221,8 @@ static func _merge(look: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, 
 			arr[Mesh.ARRAY_TEX_UV2] = u2
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+		elif mat == Depot6CastSkin.trim():
+			Depot6CastSkin.model(mesh, tools[mat])
 		else:
 			(tools[mat] as SurfaceTool).commit(mesh)
 	pieces.commit(mesh, skin)

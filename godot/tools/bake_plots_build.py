@@ -18,7 +18,7 @@ import bake_plots_sheds as sheds                   # noqa: E402
 import plots_build_shapes as shapes                # noqa: E402
 
 site = sheds.site
-KEEP = {"shed": ("PAINT_GREEN_FADED", "WHITEWASH_LIGHT", "WHITEWASH_DARK", "GLASS_DIRTY", "CIRCUIT_GREEN", "COPPER_DARK", "VARNISH", "ALUMINIUM", "GUARD_OLD_COAT", "RUST"),
+KEEP = {"shed": ("PAINT_GREEN_FADED", "WHITEWASH_LIGHT", "WHITEWASH_DARK", "GLASS_DIRTY", "CIRCUIT_GREEN", "COPPER_DARK", "VARNISH", "ALUMINIUM", "GUARD_OLD_COAT", "RUST", "CINDER"),
         "ruin": ("WHITEWASH_LIGHT", "WHITEWASH_DARK", "GRASS_DARK", "MOSS", "GRASS_DULL", "PAINT_GREEN_FADED", "RUST")}
 site.NOTE = "Written by tools/bake_plots_build.py, never by hand (#834)."
 
