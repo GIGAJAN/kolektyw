@@ -120,7 +120,8 @@ static func _light_up(root: Node3D, mi: MeshInstance3D, strength: float, h: Dict
 	if tris == 0:
 		return
 	var node := MeshInstance3D.new()
-	node.name = "Moon_%s" % mi.name.validate_node_name()
+	node.name = "Moonlit%d" % root.get_child_count()  # not the name of what it lies on: wagons and walkways are looked up by theirs
+	node.set_meta("on", String(mi.name))
 	node.mesh = out
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.set_meta("tris", tris)
@@ -221,6 +222,7 @@ static func _shafts(h: Dictionary, tex: Texture2D) -> MeshInstance3D:
 	var L := look()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
 	var list: Array = (h["shafts"] as Array).slice(0, MAX_SHAFTS)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(L["seed"])

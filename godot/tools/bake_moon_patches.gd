@@ -162,7 +162,7 @@ static func bake(map: Node, id: String) -> Dictionary:
 	var m := Depot6Moon.numbers()
 	return {"moon": [m["yaw"], m["height"]], "rect": _v2(hall.position) + _v2(hall.end), "floor": floor_y,
 		"texel": TEXEL, "stepY": STEP_Y, "corner": _v2(all.position * TEXEL), "size": [w, h],
-		"rays": _pack(rays), "block": BLOCK, "blocks": _pack(blocks), "patches": patches, "shafts": shafts(shapes, floor_y)}
+		"rays": _pack(rays), "block": BLOCK, "blocks": _pack(blocks), "patches": patches, "shafts": shafts(shapes, floor_y, float(cfg["wallT"]) + 0.05)}
 
 # One ray, seen from its end: (light 1..LEVELS, height of its end), or zero when it does not get into the hall.
 static func ray(world: Array, o: Dictionary, q: Vector2, floor_y: float, inner: Rect2) -> Vector2:
@@ -229,11 +229,15 @@ static func _on(c: Vector2i, y: float, map: Node, id: String, floor_y: float) ->
 	return ""
 
 # The pieces of the openings that get a shaft: the most lit air, spread over the hall. o, u, v = the piece, down = the height its light reaches.
-static func shafts(shapes: Array, floor_y: float) -> Array:
+static func shafts(shapes: Array, floor_y: float, wall: float) -> Array:
 	var all := []
 	for s: Array in shapes:
 		var o: Dictionary = s[0]
 		var u: Vector3 = o["u"]
+		var t := Depot6Moon.travel()
+		var first: Vector3 = o["o"]
+		if o["kind"] == "window":  # the shaft begins at the inner face of the wall, not in the hole
+			first += t * (wall / absf(t.dot(o["n"])))
 		var pieces := maxi(1, floori(u.length() / SHAFT_LEN))
 		var sums := PackedFloat32Array()
 		var low := PackedFloat32Array()
@@ -248,7 +252,7 @@ static func shafts(shapes: Array, floor_y: float) -> Array:
 			sums[i] += v.x / LEVELS * TEXEL * TEXEL * ((o["o"] as Vector3).y - v.y)  # lit air (m3, near enough)
 			low[i] = minf(low[i], v.y)
 		for i in pieces:
-			all.append([sums[i], {"opening": o["id"], "o": _v3(o["o"] + u * (float(i) / pieces)), "u": _v3(u / pieces), "v": _v3(o["v"]), "down": snappedf(maxf(low[i], floor_y), 0.01)}])
+			all.append([sums[i], {"opening": o["id"], "o": _v3(first + u * (float(i) / pieces)), "u": _v3(u / pieces), "v": _v3(o["v"]), "down": snappedf(maxf(low[i], floor_y), 0.01)}])
 	all.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 	var out := []
 	for x: Array in all:
@@ -290,7 +294,7 @@ static func solids(map: Node, inner: Rect2) -> Array:
 	var walls := PackedVector3Array()
 	var glass := PackedVector3Array()
 	for mi: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh == null or mi.skin != null or _moves(mi, map) or String(mi.name).begins_with("Moon"):
+		if mi.mesh == null or mi.skin != null or _moves(mi, map) or String(mi.name).begins_with("Moonlit"):
 			continue
 		var clear := _is_glass(mi)
 		if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and not clear:

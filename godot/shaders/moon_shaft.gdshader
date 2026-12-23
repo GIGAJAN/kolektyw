@@ -85,7 +85,9 @@ void fragment() {
 			float t = mix(from, to, (float(i) + bayer) / float(POINTS));
 			vec3 p = cam + ray * t;
 			float cloud = 0.72 + 0.28 * sin(dot(p, vec3(1.1, 1.7, 0.9)) + TIME * 0.11) * sin(dot(p, vec3(-0.7, 0.8, 1.9)) - TIME * 0.07);
-			sum += moon_reach(p, 0.0) * cloud * smoothstep(0.5, 2.5, t) * (1.0 - smoothstep(moon_fog.x, moon_fog.y, t));
+			float u = a.x + b.x * t;
+			float ends = smoothstep(0.0, 0.18, min(u, 1.0 - u));       // a piece of a long skylight fades out at both ends, no cut edge
+			sum += moon_reach(p, 0.0) * cloud * ends * smoothstep(0.5, 2.5, t) * (1.0 - smoothstep(moon_fog.x, moon_fog.y, t));
 		}
 		float air = 1.0 - exp(-sum * (to - from) / float(POINTS) * 1.2);   // metres of lit air
 		air = floor(air * steps + bayer) / steps;
