@@ -4,6 +4,10 @@
 #               set "" = no shape yet: the old walls stay and the porch is drawn as plain boxes.
 #   depth       how much of the wall's thickness (from the outside) belongs to the shape. The rest stays the old box, so the
 #               rooms look the same and no light gets through behind a window.
+#   only        optional: just these walls, [[side W | E | S | N, its line (m)], ...], as in lamps.json (#1018). Every other wall of the
+#               building stays the old box, corners included. No list = the shape is the whole outside.
+#   at          optional: where the shape's origin stands, [x, y, z] in map metres, instead of the corner. A shape's points lie
+#               within 16 m of its origin (the .bin's numbers go no further), so a high or far wall needs its own.
 #   porch       boxes [x0, x1, y0, y1, z0, z1] in map metres, colliders. The shape itself is look only.
 # The wall colliders never change. Doors, junk at the wall foot and lamps keep working from the same records.
 class_name Depot6Skins
@@ -12,22 +16,27 @@ extends RefCounted
 static func of(id: String, cfg: Dictionary) -> Dictionary:
 	return (cfg.get("skins", {}) as Dictionary).get(id, {})
 
-# Is the outside of this building drawn by a shape?
-static func drawn(id: String, cfg: Dictionary) -> bool:
-	return String(of(id, cfg).get("set", "")) != ""
+# Is this outer wall (its side and its line) drawn by a shape?
+static func drawn(id: String, cfg: Dictionary, side: String, c: float) -> bool:
+	var k := of(id, cfg)
+	if String(k.get("set", "")) == "":
+		return false
+	return not k.has("only") or (k["only"] as Array).any(func(w: Array) -> bool: return w[0] == side and absf(float(w[1]) - c) < 0.05)
 
 # The part of an outer wall that stays a box: the inner strip, cut short at the building's outer corners (there its end would
-# show in the face of the next wall). Returns {a0, a1, c0, c1}.
+# show in the face of the next wall, unless that one is still a whole box: then the strip runs on to it). Returns {a0, a1, c0, c1}.
 static func inner(s: Dictionary, rects: Array, cfg: Dictionary) -> Dictionary:
-	var depth := float(of(String(s["r"]["id"]), cfg)["depth"])
+	var id := String(s["r"]["id"])
+	var depth := float(of(id, cfg)["depth"])
+	var ends := ["W", "E"] if s["axis"] == "x" else ["S", "N"]  # the walls round its two corners
 	var low: bool = s["side"] == "W" or s["side"] == "S"
 	var c: float = s["c"]
 	var t: float = s["T"]
 	var into := c + 0.1 if low else c - 0.1  # a line just inside the wall face
 	var out := {"a0": s["a0"], "a1": s["a1"], "c0": c + depth if low else c - t, "c1": c + t if low else c - depth}
-	if not _inside(s, float(s["a0"]) - 0.1, into, rects):
+	if not _inside(s, float(s["a0"]) - 0.1, into, rects) and drawn(id, cfg, ends[0], s["a0"]):
 		out["a0"] += depth
-	if not _inside(s, float(s["a1"]) + 0.1, into, rects):
+	if not _inside(s, float(s["a1"]) + 0.1, into, rects) and drawn(id, cfg, ends[1], s["a1"]):
 		out["a1"] -= depth
 	return out
 
@@ -60,7 +69,7 @@ static func build(items: Array, zone_of: Callable, cfg: Dictionary) -> void:
 		if k.is_empty():
 			continue
 		var zone: Depot6Zone = zone_of.call(id)
-		var skin := drawn(id, cfg)
+		var skin := String(k.get("set", "")) != ""
 		for b in k.get("porch", []):
 			if skin:
 				zone.collider(b[0], b[1], b[2], b[3], b[4], b[5])
@@ -68,4 +77,5 @@ static func build(items: Array, zone_of: Callable, cfg: Dictionary) -> void:
 				zone.box(b[0], b[1], b[2], b[3], b[4], b[5], String(Depot6Walls.lookup(cfg["wallColor"], id)))
 		if skin:
 			var r: Dictionary = it["rect"]
-			Depot6Shapes.place(zone, String(k["set"]), String(k["piece"]), {"o": Vector2(r["x0"], r["z0"]), "vv": Vector2(0, 1), "fy": 0.0})
+			var at: Array = k.get("at", [r["x0"], 0.0, r["z0"]])
+			Depot6Shapes.place(zone, String(k["set"]), String(k["piece"]), {"o": Vector2(at[0], at[2]), "vv": Vector2(0, 1), "fy": float(at[1])})

@@ -260,7 +260,7 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			photo = WallPhoto.skin_of(wall_key)
 			if photo != "":
 				s["photo"] = photo
-		if s["kind"] == "outer" and Depot6Skins.drawn(String(s["r"]["id"]), cfg):  # the outside is a baked shape (#804): same collider, only the inner strip drawn
+		if s["kind"] == "outer" and Depot6Skins.drawn(String(s["r"]["id"]), cfg, s["side"], s["c"]):  # the outside is a baked shape (#804): same collider, only the inner strip drawn
 			var k := Depot6Skins.inner(s, segs.map(func(q): return q["r"]), cfg)
 			zone.wall(s["axis"], k["a0"], k["a1"], k["c0"], k["c1"], s["h"] - s["base"], wcol, ops, false, s["base"])
 			for q: Array in Depot6Skins.plugs(s, segs.map(func(g): return g["r"])):

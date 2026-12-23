@@ -1,22 +1,27 @@
 # Depot 6 foundry (odlewnia) exterior in the style of the ZNTK Poznan brick halls: three roofs, brick gable ends with
 # round windows, steel-framed windows with segmental tops, a cornice, a gate lintel and the cupola furnace shaft.
-# All visual (no colliders); numbers are in shells.json "foundry".
+# All visual (no colliders); numbers are in shells.json "foundry". A wall drawn by a baked shape (shells.json "skins", #1018) gets
+# none of these pieces: the shape has its own windows, trim and gable.
 class_name Depot6Foundry
 extends RefCounted
 
 static func build(zone: Depot6Zone, cfg: Dictionary) -> void:
 	var f: Dictionary = cfg["foundry"]
-	_roofs(zone, f)
-	_cornice(zone, f)
-	_gate_lintel(zone, f)
+	var north := Depot6Skins.drawn("odlewnia", cfg, "N", float(f["hall"]["z1"]))
+	_roofs(zone, f, north)
+	_cornice(zone, f, north)
+	if not north:
+		_gate_lintel(zone, f)
+		_belt(zone, f)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(f["brokenSeed"])
 	for w in f["windows"]:
-		_window(zone, f, w, rng)
+		_window(zone, f, w, rng, Depot6Skins.drawn("odlewnia", cfg, w[0], float(w[1])))
 	for z in f["gables"]:
+		if north and float(z[1]) > 0.0:
+			continue
 		_oculus(zone, f, float(z[0]), float(z[1]))
 		_gable_trim(zone, f, float(z[0]), float(z[1]))
-	_belt(zone, f)
 	var c: Array = f["cupola"]
 	_prism(zone, float(c[0]), float(c[1]), float(c[2]), float(c[3]), float(c[4]), "steel")
 	_prism(zone, float(c[0]), float(c[1]), float(c[5]), float(c[4]), float(c[4]) + float(c[6]), "steel")
@@ -27,7 +32,7 @@ static func _prism(zone: Depot6Zone, cx: float, cz: float, r: float, y0: float, 
 		pts.append(Vector2(cx + cos(TAU * i / 12.0) * r, cz + sin(TAU * i / 12.0) * r))
 	zone.merge.prism(pts, y0, y1, zone.palette_name(col))
 
-static func _roofs(zone: Depot6Zone, f: Dictionary) -> void:
+static func _roofs(zone: Depot6Zone, f: Dictionary, north: bool) -> void:
 	var h: Dictionary = f["hall"]
 	var ey := float(h["eave"])
 	var cx := float(h["ridgeX"])
@@ -41,7 +46,8 @@ static func _roofs(zone: Depot6Zone, f: Dictionary) -> void:
 		float(h["z0"]) + float(h["gableT"]), float(h["z1"]) - float(h["gableT"]), tar)
 	var tri_pts := PackedVector2Array([Vector2(x0, ey), Vector2(x1, ey), Vector2(cx, ey + float(h["rise"]))])
 	zone.merge.extrude(tri_pts, "z", float(h["z0"]) - 0.03, float(h["z0"]) + float(h["gableT"]), zone.palette_name(_brick("S", float(h["z0"]), cx, "brick")))
-	zone.merge.extrude(tri_pts, "z", float(h["z1"]) - float(h["gableT"]), float(h["z1"]) + 0.03, zone.palette_name(_brick("N", float(h["z1"]), cx, "brick")))
+	if not north:
+		zone.merge.extrude(tri_pts, "z", float(h["z1"]) - float(h["gableT"]), float(h["z1"]) + 0.03, zone.palette_name(_brick("N", float(h["z1"]), cx, "brick")))
 	var l: Array = f["lantern"]  # x0, x1, y0, y1, z0, z1, capOut, capT
 	zone.box(l[0], l[1], l[2], l[3], l[4], l[5], "glass", false)
 	Depot6Roofs.aim(zone, l[0] - l[6], l[4] - l[6], l[1] + l[6], l[5] + l[6], l[3], l[3] + l[7])
@@ -86,14 +92,14 @@ static func _frame(side: String, face: float) -> Dictionary:
 		"S": return {"normal": "z", "n": -1.0, "face": face}
 		_: return {"normal": "z", "n": 1.0, "face": face}
 
-static func _cornice(zone: Depot6Zone, f: Dictionary) -> void:
+static func _cornice(zone: Depot6Zone, f: Dictionary, north: bool) -> void:
 	var h: Dictionary = f["hall"]
 	var c: Dictionary = f["cornice"]
 	var y0 := float(h["eave"]) - float(c["h"])
 	var y1 := float(h["eave"])
 	var out := float(c["out"])
 	_b(zone, _frame("W", float(h["x0"])), float(h["z0"]), float(h["z1"]), y0, y1, 0.0, out, _brick("W", float(h["x0"]), float(h["z0"]) + 1.0))
-	for side in ["S", "N"]:
+	for side in ["S"] if north else ["S", "N"]:
 		var w := _frame(side, float(h["z0"]) if side == "S" else float(h["z1"]))
 		var gate: Array = f["gate"]
 		if side == "N":
@@ -107,8 +113,13 @@ static func _gate_lintel(zone: Depot6Zone, f: Dictionary) -> void:
 	_b(zone, _frame("N", float(f["hall"]["z1"])), g[0], g[1], g[2], g[2] + g[3], 0.0, g[4], "steel")
 
 # w: [side, face, centre, halfWidth*2, y0, yTop, arch(0/1)]; u runs along the wall.
-static func _window(zone: Depot6Zone, f: Dictionary, wd: Array, rng: RandomNumberGenerator) -> void:
+static func _window(zone: Depot6Zone, f: Dictionary, wd: Array, rng: RandomNumberGenerator, skinned: bool) -> void:
 	var s: Dictionary = f["window"]
+	var rows := maxi(1, roundi((float(wd[5]) - float(wd[4])) / float(s["barEvery"])))
+	if skinned:  # the baked shape has its own window; its share of the dice is still thrown, so the holes in the other walls' windows stay put
+		for i in rows * 3:
+			rng.randf()
+		return
 	var fr := _frame(String(wd[0]), float(wd[1]))
 	var u0: float = float(wd[2]) - float(wd[3]) * 0.5
 	var u1: float = float(wd[2]) + float(wd[3]) * 0.5
@@ -137,7 +148,6 @@ static func _window(zone: Depot6Zone, f: Dictionary, wd: Array, rng: RandomNumbe
 	for k in [1.0 / 3.0, 2.0 / 3.0]:
 		var um2: float = u0 + (u1 - u0) * k
 		_b(zone, fr, um2 - mw / 2.0, um2 + mw / 2.0, y0, yt + rise * (1.0 - absf(k - 0.5) * 2.0), m0, m1, "steel")
-	var rows := maxi(1, roundi((yt - y0) / float(s["barEvery"])))
 	for r in range(1, rows):
 		var y: float = y0 + (yt - y0) * r / rows
 		_b(zone, fr, u0, u1, y - mw / 2.0, y + mw / 2.0, m0, m1, "steel")
