@@ -38,7 +38,7 @@
     {"id": "lobby", "rect": [-95.1, -93.0, 144.4, 148.6], "y": 3.45, "top": 3.6},
     {"id": "gatehouse", "rect": [-67.0, -63.9, 143.9, 151.6], "y": 3.85, "top": 4.0}
   ],
-  "_exteriorComment": "The office front of the 1950s, after the administration buildings of the Nowa Huta steelworks (depot6_office_shell.gd): grey brick with cast concrete trim, both from photos. Heights in m, out = distance off the wall. sides = the four faces of the tall part: c, a = from / to along it, low = its stretches that reach the ground (the annexes cover the rest), pilasters = axes, blind = window frames without a window on the end walls. Doors in entrances: a = the gap, leaf = the edge the door hangs on, open inwards and solid.",
+  "_exteriorComment": "The office front of the 1950s, after the administration buildings of the Nowa Huta steelworks (depot6_office_shell.gd): grey brick with cast concrete trim, both from photos. Heights in m, out = distance off the wall. sides = the four faces of the tall part: c, a = from / to along it, low = its stretches that reach the ground (the annexes cover the rest), pilasters = axes, blind = window frames without a window on the end walls. Entrances: a = the gap; the door in it is a working one (depot6_doors.gd).",
   "exterior": {
     "top": 10.27,
     "sides": [
@@ -60,11 +60,10 @@
     "annex": {"pilW": 0.42, "pilOut": 0.1, "steps": [[-0.42, -0.18, 0.15], [-0.18, 0.27, 0.32]], "rail": {"y": 0.27, "h": 0.5, "top": 0.1, "every": 0.42, "w": 0.12, "post": 0.34, "in": 0.05}},
     "portal": {"gap": 0.06, "w": 0.28, "out": 0.17, "y": [2.3, 2.6], "more": 0.12, "entOut": 0.24, "rise": 0.52, "stepH": 0.08, "stepOut": 0.8, "stepMore": 0.45},
     "entrances": [
-      {"side": "W", "c": -95.5, "a": [146.0, 147.2], "leaf": 147.2},
-      {"side": "S", "c": 143.5, "a": [-66.4, -65.2], "leaf": -66.4},
-      {"side": "E", "c": -63.5, "a": [148.0, 149.2], "leaf": 149.2}
+      {"side": "W", "c": -95.5, "a": [146.0, 147.2]},
+      {"side": "S", "c": 143.5, "a": [-66.4, -65.2]},
+      {"side": "E", "c": -63.5, "a": [148.0, 149.2]}
     ],
-    "leaf": {"t": 0.05, "top": 2.15, "colour": "guard"},
     "frame": {"w": 0.09, "out": 0.03, "lining": 0.025, "colour": "woodDark"},
     "sign": {"side": "E", "c": -63.5, "a": [143.95, 146.75], "y": [2.8, 3.4], "text": "BIURO ZAKŁADU", "size": 64, "pixel": 0.0052}
   },
