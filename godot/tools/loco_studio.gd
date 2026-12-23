@@ -20,6 +20,10 @@ const VIEWS := {
 		"glass": [Vector3(1.8, 3.6, 1.2), Vector3(0.4, 3.4, -1.9)],
 		"plate_torch": [Vector3(3.0, 1.7, -1.6), Vector3(1.4, 2.3, -2.7)],
 		"rods_torch": [Vector3(2.9, 1.5, 1.6), Vector3(0.9, 0.7, 0.0)],
+		"plate": [Vector3(3.6, 2.3, -2.3), Vector3(1.4, 2.28, -2.64)],
+		"plate_other": [Vector3(-3.6, 2.3, -2.3), Vector3(-1.4, 2.28, -2.64)],
+		"louvres": [Vector3(4.2, 2.0, 2.4), Vector3(1.0, 2.0, 1.2)],
+		"beam": [Vector3(1.2, 1.7, 7.2), Vector3(0.0, 1.2, 4.4)],
 		"far": [Vector3(18.0, 1.7, 14.0), Vector3(0.0, 1.9, 0.0)],
 	},
 	"vl10": {
