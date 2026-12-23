@@ -119,6 +119,35 @@
       "water": {"down": -60.3, "up": -55.7, "y": 1.1, "meter": -59.95, "pump": [-57.4, -56.4]},
       "cellarDrop": {"supply": -42.5, "return": -42.7, "water": -42.9},
       "solids": [[-85.85, -84.2, 0.0, 0.85, 99.42, 99.8], [-87.55, -86.85, 0.0, 0.9, 99.4, 99.8], [-57.45, -56.35, 0.0, 0.8, 99.25, 99.8]]
+    },
+    "furniture": {
+      "_comment": "What stands in the rooms (#945, scripts/depot6/depot6_annex_props.gd, meshes: tools/depot_annex_shapes.py, set 'annex'). Map metres. items: piece, at = [x, z] of its back on the wall, face = the way it looks (N, S, E, W), solid = its colliders [x0, x1, y0, y1, z0, z1] (none = it hangs on a wall or lies flat). power = the switchboard's cable: it leaves the south wall at feedX, feedY, runs west through the partition wallX and down into the board (middle boardX, cable feedIn m east of it); ceiling = where the conduits go. After changing power: bake again (python tools/bake_depot_props.py - annex, then --import).",
+      "power": {"feedX": -57.8, "feedY": 4.3, "wallX": -62.0, "boardX": -64.15, "feedIn": 0.45, "ceiling": 6.0},
+      "items": [
+        {"room": "kanciapa", "piece": "bunk", "at": [-87.6, 96.425], "face": "E", "solid": [[-87.6, -86.75, 0.0, 0.68, 95.45, 97.4]]},
+        {"room": "kanciapa", "piece": "den_table", "at": [-83.95, 95.4], "face": "N", "solid": [[-84.6, -83.3, 0.0, 0.86, 95.45, 96.15]]},
+        {"room": "kanciapa", "piece": "stool", "at": [-84.0, 96.5], "face": "N", "solid": [[-84.2, -83.8, 0.0, 0.55, 96.3, 96.7]]},
+        {"room": "kanciapa", "piece": "locker", "at": [-82.1, 95.4], "face": "N", "solid": [[-82.5, -81.7, 0.0, 1.9, 95.4, 95.9]]},
+        {"room": "kanciapa", "piece": "den_wall", "at": [-84.5, 95.4], "face": "N", "solid": []},
+        {"room": "sien", "piece": "bench", "at": [-73.1, 96.15], "face": "W", "solid": [[-73.6, -73.1, 0.0, 0.56, 95.5, 96.8]]},
+        {"room": "sien", "piece": "fire_board", "at": [-79.9, 99.05], "face": "E", "solid": [[-79.9, -79.5, 0.0, 0.62, 98.56, 99.54]]},
+        {"room": "ogrzewanie", "piece": "switchboard", "at": [-64.15, 95.4], "face": "N", "solid": [[-64.7, -63.6, 0.0, 2.0, 95.4, 95.75]]},
+        {"room": "woda", "piece": "feed", "at": [-60.8, 95.4], "face": "N", "solid": []},
+        {"room": "woda", "piece": "workbench", "at": [-58.75, 95.4], "face": "N", "solid": [[-59.6, -57.9, 0.0, 0.92, 95.4, 95.9]]},
+        {"room": "skladzik", "piece": "shelf", "at": [-48.2, 95.4], "face": "N", "solid": [[-49.2, -47.2, 0.0, 1.95, 95.4, 95.9]]},
+        {"room": "skladzik", "piece": "brooms", "at": [-43.7, 95.4], "face": "N", "solid": [[-44.8, -42.6, 0.0, 0.7, 95.4, 95.95]]}
+      ]
+    },
+    "gas": {
+      "_comment": "The gas pipe to the forge (#945), the same set and rules as furniture. It comes up out of the floor in the gas room at riserZ in a locked cage, climbs the brick beside the window, runs east at height y under the mains through the partition at partition, turns at turnX across the store, leaves the end wall (middle endX) at outZ, runs south at outX over the social room's flat roof (top roofY) on two stands and through the forge's north wall (middle forgeZ) down to a cock at cockY and into the floor. zone = whose node it hangs in: '' = the annex's rooms, roof = outdoors with the walls, forge = the forge's rooms, so each piece shows and hides with its place.",
+      "r": 0.045, "y": 4.85, "wallZ": 99.8, "riserZ": 99.45, "partition": -50.0, "turnX": -43.6, "outZ": 96.2, "endX": -42.0, "outX": -41.55, "roofY": 4.25, "forgeZ": 91.2, "cockY": 1.3, "ceiling": 6.0,
+      "items": [
+        {"zone": "", "piece": "gas_room", "at": [-54.4, 99.8], "face": "S", "solid": [[-54.9, -53.9, 0.0, 2.0, 98.7, 99.8]]},
+        {"zone": "", "piece": "cylinders", "at": [-50.7, 99.8], "face": "S", "solid": [[-51.1, -50.3, 0.0, 1.5, 99.35, 99.8]]},
+        {"zone": "", "piece": "gas_store", "at": [-50.0, 99.8], "face": "N", "solid": []},
+        {"zone": "roof", "piece": "gas_roof", "at": [-42.0, 96.2], "face": "N", "solid": [[-41.8, -41.48, 4.25, 4.92, 91.4, 96.27]]},
+        {"zone": "forge", "piece": "gas_forge", "at": [-41.55, 91.0], "face": "S", "solid": [[-41.68, -41.38, 0.0, 2.6, 90.78, 91.0]]}
+      ]
     }
   },
   "STRIP": {
