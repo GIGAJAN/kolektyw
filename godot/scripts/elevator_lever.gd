@@ -18,6 +18,7 @@ var is_down := false
 var _cfg: Dictionary
 var _rng := RandomNumberGenerator.new()
 static var _mat: StandardMaterial3D
+var _iron := {}  # parent -> SurfaceTool: the post is one mesh, the arm another (two draw calls)
 
 func setup(cfg: Dictionary, prompt: String) -> void:
 	_cfg = cfg
@@ -46,6 +47,7 @@ func setup(cfg: Dictionary, prompt: String) -> void:
 	_box(arm, Vector3(0, 0.49, 0.0), Vector3(0.07, 0.14, 0.07), Pal.WOOD, Pal.WOOD_DARK)
 	_box(arm, Vector3(0, 0.575, 0.0), Vector3(0.085, 0.04, 0.085), Pal.RUST, Pal.STEEL_DARK)
 	arm.rotation_degrees.x = UP
+	_finish()
 	var body := StaticBody3D.new()
 	body.name = "Solid"
 	var shape := CollisionShape3D.new()
@@ -83,8 +85,11 @@ func pull_down(at_once := false) -> void:
 
 # One iron piece: every face cut in squares, each corner between the two colours, so nothing is flat.
 func _box(parent: Node3D, at: Vector3, size: Vector3, a: Color, b: Color) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if not _iron.has(parent):
+		var s := SurfaceTool.new()
+		s.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_iron[parent] = s
+	var st: SurfaceTool = _iron[parent]
 	var h := size * 0.5
 	for axis in 3:
 		for side: float in [-1.0, 1.0]:
@@ -106,7 +111,9 @@ func _box(parent: Node3D, at: Vector3, size: Vector3, a: Color, b: Color) -> voi
 					for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)]:
 						st.set_color(tone[(j + c.y) * (cu + 1) + i + c.x])
 						st.set_normal(n)
-						st.add_vertex(point.call(i + c.x, j + c.y))
+						st.add_vertex(at + point.call(i + c.x, j + c.y))
+
+func _finish() -> void:
 	if _mat == null:
 		_mat = StandardMaterial3D.new()
 		_mat.vertex_color_use_as_albedo = true
@@ -114,8 +121,9 @@ func _box(parent: Node3D, at: Vector3, size: Vector3, a: Color, b: Color) -> voi
 		_mat.roughness = 0.85
 		_mat.metallic_specular = 0.2
 		_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	mi.material_override = _mat
-	mi.position = at
-	parent.add_child(mi)
+	for parent: Node3D in _iron:
+		var mi := MeshInstance3D.new()
+		mi.mesh = (_iron[parent] as SurfaceTool).commit()
+		mi.material_override = _mat
+		parent.add_child(mi)
+	_iron.clear()
