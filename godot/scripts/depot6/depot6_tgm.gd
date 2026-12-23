@@ -36,6 +36,7 @@ static func model() -> Dictionary:
 	var a := Pen.new()       # glass
 	var plates := Pen.new()  # 0417
 	Depot6TgmGear.add(p, a, c)
+	_drop_hidden(p)
 	_hood(p, a, c)
 	_hood_top(p, a, c)
 	_deck(p, a)
@@ -46,6 +47,28 @@ static func model() -> Dictionary:
 	pm.set_shader_parameter("marks_clean", true)
 	_made = Kit.mesh([[p, Kit.paint_material("shunter", c["look"])], [a, Atlas.material()], [plates, pm]])
 	return _made
+
+# Throws away what no eye can reach: faces of wheels, springs, shoes and rods that look inwards at the frame plate from close behind it.
+static func _drop_hidden(p: Pen) -> void:
+	var keep := Pen.new()
+	for i in range(0, p.v.size(), 3):
+		var side := signf(p.v[i].x)
+		var hidden := absf(p.n[i].x + side) < 0.02
+		for k in 3:
+			hidden = hidden and absf(p.v[i + k].x) > 0.71 and p.v[i + k].y > 0.76 and absf(p.v[i + k].z) < 3.9
+		if hidden:
+			continue
+		for k in 3:
+			keep.v.append(p.v[i + k])
+			keep.n.append(p.n[i + k])
+			keep.uv.append(p.uv[i + k])
+			keep.uv2.append(p.uv2[i + k])
+			keep.col.append(p.col[i + k])
+	p.v = keep.v
+	p.n = keep.n
+	p.uv = keep.uv
+	p.uv2 = keep.uv2
+	p.col = keep.col
 
 static func _both(arc: Array) -> Array:
 	var out := arc.duplicate()
@@ -73,11 +96,13 @@ static func _hood(p: Pen, a: Pen, c: Dictionary) -> void:
 		var y0 := DECK + 0.12
 		var y1 := 2.56
 		for k in bays:
-			holes.append(Kit.rect(z0 + 0.10 + k * step + 0.05, y0 + 0.02, z0 + 0.10 + (k + 1) * step - 0.05, y1 - 0.02))
+			if int(ajar[0]) == int(s) and int(ajar[1]) == k:   # only the door left open shows the dark behind it
+				holes.append(Kit.rect(z0 + 0.10 + k * step + 0.05, y0 + 0.02, z0 + 0.10 + (k + 1) * step - 0.05, y1 - 0.02))
 		p.paint("green", Pen.BODY)
 		p.plate(Vector3(s * HOOD_X, 0, 0), Vector3.BACK, Vector3.UP, out, Kit.rect(z0, DECK, z1, 2.60), holes, -0.05, 0.0, "fh")
-		p.paint("black", Pen.HOLE)
-		p.quad(Vector3(s * 0.90, y0, z0), Vector3(s * 0.90, y0, z1), Vector3(s * 0.90, y1, z1), Vector3(s * 0.90, y1, z0), out)
+		if not holes.is_empty():
+			p.paint("black", Pen.HOLE)
+			p.quad(Vector3(s * 0.90, y0, z0), Vector3(s * 0.90, y0, z1), Vector3(s * 0.90, y1, z1), Vector3(s * 0.90, y1, z0), out)
 		for k in bays:
 			_door(p, s, z0 + 0.10 + k * step + 0.035, step - 0.07, y0, y1, k, float(ajar[2]) if int(ajar[0]) == int(s) and int(ajar[1]) == k else 0.0)
 		# the stripe between the doors
@@ -118,25 +143,37 @@ static func _hood(p: Pen, a: Pen, c: Dictionary) -> void:
 	Kit.lamp(p, a, Vector3(0, 3.03, z2 - 0.01), Vector3.BACK, Vector3.UP, 0.165, 0.24, 10, 0.07)
 	p.box(Vector3(-0.07, 2.84, z2 - 0.17), Vector3(0.07, 2.90, z2 - 0.05), "y")
 
+# Louvres pressed out of a sheet: each a slope that sheds the rain and, under its lip, the dark slot it breathes through. `wide` along z
+# from z, the lowest slot's foot at y; `step` from one to the next, `proud` = how far a lip stands off the sheet.
+static func _louvres(p: Pen, s: float, x: float, z: float, wide: float, y: float, count: int, step: float, proud: float) -> void:
+	var out := Vector3(s, 0, 0)
+	for i in count:
+		var foot := y + step * i
+		var lip := foot + step * 0.42
+		var top := foot + step * 0.94
+		p.paint("black", Pen.HOLE)
+		p.quad(Vector3(s * (x + 0.004), foot, z), Vector3(s * (x + 0.004), foot, z + wide), Vector3(s * (x + 0.004), lip, z + wide), Vector3(s * (x + 0.004), lip, z), out)
+		p.paint("green", Pen.FRAME)
+		p.quad(Vector3(s * (x + proud), lip, z), Vector3(s * (x + proud), lip, z + wide), Vector3(s * x, top, z + wide - 0.02), Vector3(s * x, top, z + 0.02), out + Vector3.UP * 0.5)
+		for e: float in [0.0, 1.0]:   # its closed ends
+			p.tri(Vector3(s * x, lip, z + wide * e), Vector3(s * (x + proud), lip, z + wide * e), Vector3(s * x, top, z + wide * e + (0.02 - 0.04 * e)), Vector3(0, 0, e * 2.0 - 1.0))
+
 # One door of the hood: a thin leaf, a louvre in its upper half, hinges and a handle. ajar = degrees it stands open.
 static func _door(p: Pen, s: float, z: float, w: float, y0: float, y1: float, bay: int, ajar: float) -> void:
 	var out := Vector3(s, 0, 0)
 	var home := p.xf
 	p.xf = home * Transform3D(Basis(Vector3.UP, deg_to_rad(ajar) * s), Vector3(s * HOOD_X, 0, z))   # hinged at its cab-side edge
 	var louvre := bay != 1   # one bay has no louvre: only the engine needs air
-	var gh := 0.46
-	var gy := y1 - 0.09 - gh / 2.0
-	var gw := w - 0.26
 	p.paint("green", Pen.BODY)
-	p.plate(Vector3.ZERO, Vector3.BACK, Vector3.UP, out, Kit.rect(0.0, y0, w, y1), [Kit.rect(w / 2.0 - gw / 2.0, gy - gh / 2.0, w / 2.0 + gw / 2.0, gy + gh / 2.0)] if louvre else [], -0.012, 0.018, "frb" if ajar > 0.0 else "fr")
+	p.plate(Vector3.ZERO, Vector3.BACK, Vector3.UP, out, Kit.rect(0.0, y0, w, y1), [], -0.012, 0.018, "frb" if ajar > 0.0 else "fr")
 	if louvre:
-		Kit.grille(p, Vector3(s * 0.018, gy, w / 2.0), Vector3.BACK, Vector3.UP, out, gw, gh, 5, 0.055, 0.025, 0.010)
+		_louvres(p, s, 0.018, 0.12, w - 0.24, y0 + 0.50, 5, 0.105, 0.05)
 	else:
 		p.hat(Vector3(s * 0.018, y0 + 0.34, w * 0.5 - 0.35), Vector3(s * 0.018, y0 + 0.34, w * 0.5 + 0.35), out, 0.035, 0.016, 0.0)
 		p.hat(Vector3(s * 0.018, y1 - 0.25, w * 0.5 - 0.35), Vector3(s * 0.018, y1 - 0.25, w * 0.5 + 0.35), out, 0.035, 0.016, 0.0)
 	p.paint("steel", Pen.GEAR, 0.0, 0.5)
 	for y: float in [y0 + 0.10, y1 - 0.06]:
-		p.tube([Vector3(s * 0.024, y - 0.05, 0.0), Vector3(s * 0.024, y + 0.05, 0.0)], 0.016, 4)
+		p.tube([Vector3(s * 0.024, y - 0.05, 0.0), Vector3(s * 0.024, y + 0.05, 0.0)], 0.017, 3)
 	p.tube([Vector3(s * 0.018, y0 + 0.47, w - 0.07), Vector3(s * 0.05, y0 + 0.48, w - 0.07), Vector3(s * 0.05, y0 + 0.60, w - 0.075), Vector3(s * 0.018, y0 + 0.61, w - 0.075)], 0.010, 3)
 	p.paint("yellow", Pen.BODY)
 	p.quad(Vector3(s * 0.023, STRIPE.x, 0), Vector3(s * 0.023, STRIPE.x, w), Vector3(s * 0.023, STRIPE.y, w), Vector3(s * 0.023, STRIPE.y, 0), out)
@@ -161,14 +198,14 @@ static func _hood_top(p: Pen, _a: Pen, _c: Dictionary) -> void:
 	# exhaust: a bent-looking stack with a rain cap that no longer closes
 	p.paint("red", Pen.GEAR, 0.35)
 	var ex := Vector3(0.34, 2.93, 0.55)
-	p.lathe(ex, up, Vector3.BACK, [Vector2(0.20, 0.0), Vector2(0.18, 0.06), Vector2(0.115, 0.09), Vector2(0.105, 0.56), Vector2(0.125, 0.60), Vector2(0.095, 0.60), Vector2(0.09, 0.45), Vector2(0.0, 0.45)], 9)
+	p.lathe(ex, up, Vector3.BACK, [Vector2(0.20, 0.0), Vector2(0.18, 0.06), Vector2(0.115, 0.09), Vector2(0.105, 0.56), Vector2(0.125, 0.60), Vector2(0.095, 0.60), Vector2(0.09, 0.45), Vector2(0.0, 0.45)], 8)
 	var home := p.xf
 	p.xf = home * Transform3D(Basis(Vector3.RIGHT, -0.62), ex + Vector3(0, 0.62, -0.12))
 	p.box(Vector3(-0.13, 0.0, 0.0), Vector3(0.13, 0.015, 0.25))
 	p.xf = home
 	# the header tank across the hood in front of the cab
 	p.paint("green", Pen.FRAME)
-	p.lathe(Vector3(-0.52, 3.12, -1.15), Vector3.RIGHT, up, [Vector2(0.0, 0.0), Vector2(0.10, 0.015), Vector2(0.165, 0.07), Vector2(0.165, 0.97), Vector2(0.10, 1.025), Vector2(0.0, 1.04)], 10)
+	p.lathe(Vector3(-0.52, 3.12, -1.15), Vector3.RIGHT, up, [Vector2(0.0, 0.0), Vector2(0.165, 0.05), Vector2(0.165, 0.99), Vector2(0.0, 1.04)], 10)
 	p.paint("steel", Pen.GEAR)
 	for x: float in [-0.30, 0.30]:
 		p.box(Vector3(x - 0.025, 2.95, -1.33), Vector3(x + 0.025, 3.20, -0.97), "y")
@@ -193,13 +230,13 @@ static func _deck(p: Pen, _a: Pen) -> void:
 		# handrail along the edge of the running board, one standard knocked in
 		p.paint("yellow", Pen.FRAME, 0.15)
 		var x := s * 1.41
-		p.tube([Vector3(x, 1.80, 3.60), Vector3(x, 2.22, 3.62), Vector3(x, 2.31, 3.52), Vector3(x - s * (0.05 if s > 0.0 else 0.0), 2.31 - (0.03 if s > 0.0 else 0.0), 1.2), Vector3(x, 2.31, -1.0), Vector3(s * 1.405, 2.31, CAB_FRONT + 0.0)], 0.019, 5)
-		p.tube([Vector3(x, DECK, 3.60), Vector3(x, 1.80, 3.60)], 0.019, 5)
+		p.tube([Vector3(x, 1.80, 3.60), Vector3(x, 2.22, 3.62), Vector3(x, 2.31, 3.52), Vector3(x - s * (0.05 if s > 0.0 else 0.0), 2.31 - (0.03 if s > 0.0 else 0.0), 1.2), Vector3(x, 2.31, -1.0), Vector3(s * 1.405, 2.31, CAB_FRONT + 0.0)], 0.019, 4)
+		p.tube([Vector3(x, DECK, 3.60), Vector3(x, 1.80, 3.60)], 0.019, 4)
 		for z: float in [2.4, 1.2, 0.0, -1.0]:
 			var kick := -s * 0.05 if s > 0.0 and z == 1.2 else 0.0
 			p.tube([Vector3(x, DECK, z), Vector3(x + kick, 2.31 + (0.6 * kick * s), z)], 0.015, 4)
 		# the corner post by the front steps
-		p.tube([Vector3(s * 1.36, DECK, 4.34), Vector3(s * 1.36, 2.24, 4.34), Vector3(s * 1.28, 2.32, 4.34), Vector3(s * 0.86, 2.32, 4.34), Vector3(s * 0.80, 2.24, 4.34), Vector3(s * 0.80, DECK, 4.34)], 0.019, 5)
+		p.tube([Vector3(s * 1.36, DECK, 4.34), Vector3(s * 1.36, 2.24, 4.34), Vector3(s * 1.28, 2.32, 4.34), Vector3(s * 0.86, 2.32, 4.34), Vector3(s * 0.80, 2.24, 4.34), Vector3(s * 0.80, DECK, 4.34)], 0.019, 4)
 
 # ---- the cab
 static func _cab(p: Pen, a: Pen) -> void:
@@ -335,5 +372,5 @@ static func _plates(p: Pen, plates: Pen, c: Dictionary) -> void:
 		p.plate(at, u, v, Vector3(s, 0, 0), Kit.rect(-w - 0.03, -h - 0.03, w + 0.03, h + 0.03), [], 0.0, 0.016, "fr")
 		plates.look = Vector2.ZERO
 		var o := at + Vector3(s * 0.021, 0, 0)
-		plates.tri(o - u * w - v * h, o + u * w - v * h, o + u * w + v * h, Vector3(s, 0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(1, 0))
-		plates.tri(o - u * w - v * h, o + u * w + v * h, o - u * w + v * h, Vector3(s, 0, 0), Vector2(0, 1), Vector2(1, 0), Vector2(0, 0))
+		plates.tri(o - u * w - v * h, o + u * w - v * h, o + u * w + v * h, Vector3(s, 0, 0), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1))   # the picture is stored upside down, as the glb had it
+		plates.tri(o - u * w - v * h, o + u * w + v * h, o - u * w + v * h, Vector3(s, 0, 0), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1))
