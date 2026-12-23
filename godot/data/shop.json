@@ -9,7 +9,10 @@
     {"id": "vodka", "price": 35, "perDay": 2},
     {"id": "hacksaw", "tool": true},
     {"id": "jack", "tool": true},
-    {"id": "angle_grinder", "tool": true}
+    {"id": "angle_grinder", "tool": true},
+    {"id": "screwdriver", "tool": true},
+    {"id": "pliers", "tool": true},
+    {"id": "insulated_gloves", "tool": true}
   ],
   "SELLER": "Sprzedawczyni",
   "LINES": {"money": "Za tyle? Najpierw uzbieraj.", "soldOut": "Nie ma. Jutro przywiozą.", "owned": "Jedną już masz. Drugiej nie sprzedam."}
