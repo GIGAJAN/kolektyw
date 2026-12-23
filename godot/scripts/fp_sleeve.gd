@@ -1,6 +1,6 @@
 # The worn jacket sleeve on the first-person arms (#837): a loose tube of cloth with a ragged, folded cuff and a few rolls, hung on the
 # forearm bone. It hides the pack's bare arm from the wrist up. Same picture as the hand (props/fp_arms/arms_grimy.png, the block CLOTH
-# there, painted by tools/make_arms_texture.gd); it lies like the pack's own arm: along the arm from right (cuff) to left, round it downwards. Used by fp_arms.gd and fp_throw_hand.gd.
+# there, painted by tools/make_arms_texture.gd); it lies like the pack's own arm: along the arm from right (cuff) to left, round it downwards. Used by fp_arms.gd and fp_left_hand.gd.
 extends BoneAttachment3D
 
 const CLOTH := Rect2(0, 290, 406, 222)   # pixels of the sheet; right of it is the bare wrist

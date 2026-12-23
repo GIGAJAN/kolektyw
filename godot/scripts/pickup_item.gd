@@ -50,21 +50,13 @@ func _ready() -> void:
 			mat = tinted
 			mesh.rotation.y = deg_to_rad(50.0)  # side on, a bit of the wound end showing: end-on it reads as a disc
 			half_h = 0.0
-		"pack", "splint", "flask", "tin", "catcon":  # the same model as in the bag (#784, #785, #786); it lies on its own base
+		"pack", "splint", "flask", "tin", "catcon", "rock":  # the same model as in the bag (#784, #785, #786); it lies on its own base
 			mesh.mesh = SackItems.mesh_of(item_id)
 			mat = SackItems.material()
 			half_h = 0.0
-		"rock":  # a lump of rubble (the throwing stone, #323)
-			var sp := SphereMesh.new()
-			sp.radius = 0.09
-			sp.height = 0.14
-			sp.radial_segments = 6
-			sp.rings = 4
-			mesh.mesh = sp
-			half_h = 0.06
 		"bottle":  # lying on its side (#755)
 			mesh.mesh = BottleScript.build_mesh()
-			mat = SausageScript.material()
+			mat = SackItems.material()
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.036
 		"rod":  # a sausage lying on its bend: the same model as the thrown one (#890)

@@ -301,15 +301,46 @@ func _p_sausage(s: Sheet) -> void:
 
 # Green glass, the picture running from the lip (top) to the bottom: dull glints, a torn paper label, grime (#755)
 func _p_bottle(s: Sheet) -> void:
-	s.base([Palette.GUARD_BOTTLE.lerp(Palette.NEAR_BLACK, 0.35), Palette.GUARD_BOTTLE, Palette.GUARD_BOTTLE.lerp(Palette.NEAR_BLACK, 0.2), Palette.GUARD_BOTTLE], 20)
-	for x in [18, 58, 101, 139]:
-		s.rect(x, 14, 3, s.h - 30, Palette.PAINT_GREEN_FADED, 0.6)
-	s.rect(0, 70, s.w, 34, Palette.PAPER.lerp(Palette.DIRT, 0.3))
-	for x in range(6, s.w, 40):
-		s.rect(x, 80, 24, 4, Palette.WOOD_DARK, 0.8)
-		s.rect(x + 3, 90, 17, 2, Palette.WOOD_DARK, 0.6)
-	for i in 34:
-		s.disc(s.rng.randf() * s.w, s.rng.randf_range(62.0, float(s.h)), s.rng.randf_range(0.8, 3.0), Palette.DIRT, 0.7, 0.4)
+	# Top of the picture = the lip, 457 pixels to the metre: neck to 25, shoulder to 46, body to 124.
+	var dark := Palette.GUARD_BOTTLE.lerp(Palette.NEAR_BLACK, 0.55)
+	s.base([dark, Palette.GUARD_BOTTLE.lerp(Palette.NEAR_BLACK, 0.47), dark, Palette.GUARD_BOTTLE.lerp(Palette.WOOD_DARK, 0.6)], 46)
+	for x: int in [12, 71, 118]:   # what light is left on it, broken by the dirt
+		var y := s.rng.randi_range(8, 20)
+		while y < s.h - 14:
+			var n := s.rng.randi_range(5, 22)
+			s.rect(x, y, 2, n, Palette.PAINT_GREEN_FADED, 0.5)
+			y += n + s.rng.randi_range(2, 9)
+	# the label: torn off at one side and along the bottom, its glue still grey round it
+	var tear := s.noise(16, 3)
+	for y in range(54, 101):
+		for x in range(20, 112):
+			var bite := (tear[y * s.w + x] - 0.5) * 34.0
+			var right := 92.0 - (y - 54) * 0.55 + bite
+			var low := 96.0 - maxf(0.0, 44.0 - x) * 0.35 + bite * 0.5
+			if x < right and y < low and x > 22 + bite * 0.12 and y > 57 + bite * 0.1:
+				var rim := x > right - 3.0 or y > low - 3.0
+				s.mix(x, y, Palette.PLASTER if rim else Palette.PAPER.lerp(Palette.DIRT, 0.25 + 0.35 * tear[y * s.w + x]), 1.0)
+			elif x < right + 13.0 + bite * 0.3 and y < 99:
+				s.mix(x, y, Palette.SILICATE_DARK, 0.3 if (x + y) % 2 else 0.5)
+	for k: Array in [[27, 62, 48, 5], [29, 71, 34, 2], [29, 76, 26, 2]]:   # print nobody can read any more
+		for x in range(k[0], k[0] + k[2]):
+			for y in range(k[1], k[1] + k[3]):
+				if tear[y * s.w + x] < 0.58:
+					s.mix(x, y, Palette.GUARD_RIBBON if k[3] == 5 else Palette.WOOD_DARK, 0.65)
+	# dust on the shoulder, mud dried from the bottom up, runs of whatever was in it
+	s.dirt(Palette.SILICATE_DARK, 0.7, 12, 7, 0.5, func(_x: float, y: float) -> float: return 1.0 - smoothstep(0.05, 0.2, absf(y - 0.3)))
+	s.dirt(Palette.DIRT, 0.9, 14, 9, 0.5, func(_x: float, y: float) -> float: return smoothstep(0.68, 0.95, y))
+	for i in 7:
+		s.run(s.rng.randf() * s.w, s.rng.randf_range(2, 40), s.rng.randf_range(16, 60), 2, Palette.SOOT, 0.6)
+	for i in 30:
+		s.disc(s.rng.randf() * s.w, s.rng.randf_range(26.0, float(s.h)), s.rng.randf_range(0.7, 2.6), [Palette.DIRT, Palette.SOOT, Palette.SILICATE_DARK][i % 3], 0.7, 0.5)
+	s.scratches(0, 28, s.w, 90, 12, Palette.PAINT_GREEN_FADED, 0.55, 12)
+	# the lip: worn bright, and the raw glass where a piece is out (the corners 2 and 3 of the model)
+	s.rect(0, 0, s.w, 2, Palette.PAINT_GREEN_FADED, 0.4)
+	for i in 9:
+		s.disc(s.rng.randf_range(24.0, 56.0), s.rng.randf_range(0.0, 9.0), s.rng.randf_range(1.2, 3.4), Palette.PAINT_GREEN_FADED.lerp(Palette.GLASS_BLOCK, 0.5), 0.9, 0.3)
+	s.crack(40, 8, 26, 1.3, Palette.PAINT_GREEN_FADED, 0.8)
+	s.rect(0, 122, s.w, 6, Palette.SOOT, 0.75)   # the dented underside: every ray of the disc would show
 	s.grain(0.1)
 
 # A food tin that lost its label (#756): dull tinplate with its ribs, rust in spots and along the rims, a few strips of the old
