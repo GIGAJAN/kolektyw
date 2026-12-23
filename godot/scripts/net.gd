@@ -51,6 +51,7 @@ var _peer: ENetMultiplayerPeer
 var _pending := {}       # host: id -> colour_idx, connected but no hello yet (the slot is reserved)
 var _my_id := 0
 var _joining := 0.0      # seconds left to connect (0 = not joining)
+var _roster_due := false  # a roster waits for the end of the frame
 var _refused := ""       # reason the host gave before closing the door on us
 var _upnp: UPNP
 var _upnp_gen := 0       # which hosting session a UPnP result belongs to
@@ -216,6 +217,9 @@ func leave(reason := "") -> void:
 
 func _open(peer: ENetMultiplayerPeer) -> void:
 	_peer = peer
+	# Guests talk to the host only. With the engine's relay on, one guest leaving is announced to the other even when that
+	# one is gone in the same frame ("max channels: 0").
+	(multiplayer as SceneMultiplayer).server_relay = false
 	multiplayer.multiplayer_peer = peer
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
@@ -268,7 +272,9 @@ func _on_peer_disconnected(id: int) -> void:
 	_pending.erase(id)
 	if players.has(id):
 		players.erase(id)
-		_send_roster()
+		if not _roster_due:   # several gone in one frame: one roster, after all of them are off the list
+			_roster_due = true
+			_send_roster.call_deferred()
 		player_left.emit(id)
 		room_changed.emit()
 
@@ -317,8 +323,12 @@ func _hello(guest_name: String) -> void:
 	room_changed.emit()
 
 func _send_roster() -> void:
+	_roster_due = false
+	if not is_host:
+		return
+	var live := multiplayer.get_peers()
 	for id in players:
-		if id != 1:
+		if id != 1 and id in live:
 			_roster.rpc_id(id, players)
 
 # Host: a friend with another build. Both read it; he is closed out if he does not leave by himself.
