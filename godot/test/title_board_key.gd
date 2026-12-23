@@ -1,4 +1,4 @@
-# Headless test of the credits on the notice board and of "start a new game?" asked with the cellar key (#673).
+# Headless test, in both title views (menu.json "titleView": the stairwell, and the sample at the allotment gate, #1049), of the credits on the notice board and of "start a new game?" asked with the cellar key (#673).
 # Credits: no paper sheet, every line of data/credits.json stands on a paper, the view slides down the board, Esc walks back.
 # Key: with a save it only asks; hanging it back (Esc, Enter, a click) leaves the save as it was; taking it to the padlock wipes the
 # save and starts on the allotments; without a save it starts at once; a guest cannot pick it.
@@ -35,17 +35,41 @@ func _run() -> void:
 		DirAccess.rename_absolute(SAVE, ASIDE)
 	_menu = root.get_node("Menu")
 	_gs = root.get_node("GameState")
-	await _credits()
-	await _key_asks()
-	await _guest()
-	await _confirm()
-	await _no_save()
+	for view: String in ["stairwell", "gate"]:
+		print("  title view: %s" % view)
+		_menu.get("_cfg")["titleView"] = view
+		await _view_of(view)
+		await _credits()
+		await _key_asks()
+		await _guest()
+		await _confirm()
+		await _no_save()
 	DirAccess.remove_absolute(SAVE)
 	if had:
 		DirAccess.rename_absolute(ASIDE, SAVE)
 	if not _failed:
 		print("TITLE BOARD KEY OK")
 	quit(1 if _failed else 0)
+
+# The six things are on the picture, each picked where it is seen, and the arrows reach them all.
+func _view_of(view: String) -> void:
+	await _title()
+	_check((_s.get("_set").get_script() as GDScript).resource_path.ends_with("title_gate.gd") == (view == "gate"), "%s: not this view" % view)
+	var ids: Array = _s.ids()
+	_check(ids.size() == 6, "%s: things are %s" % [view, str(ids)])
+	var seen := [_s.neighbour("", Vector2.ZERO)]
+	var i := 0
+	while i < seen.size():
+		for d: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			var n: String = _s.neighbour(seen[i], d)
+			if not seen.has(n):
+				seen.append(n)
+		i += 1
+	_check(seen.size() == 6, "%s: arrows only reach %s" % [view, str(seen)])
+	for id: String in ids:
+		var p: Vector2 = _s.on_picture(id)
+		_check(Rect2(Vector2.ZERO, Vector2(_s.vp.size)).grow(-8.0).has_point(p) and _s.pick_at(p) == id, "%s: '%s' cannot be pointed at (%s)" % [view, id, str(p)])
+	_menu.call("_close")
 
 func _title() -> void:
 	_menu.call("open_title")

@@ -34,6 +34,8 @@ func _initialize() -> void:
 func _process(_d: float) -> bool:
 	_frames += 1
 	var menu := root.get_node("Menu")
+	if _frames == 1 and _opt.has("view"):  # view=gate: the sample at the allotment gate (#1049)
+		menu.get("_cfg")["titleView"] = _opt["view"]
 	if _frames == 6 and _opt.has("clock"):
 		root.get_node("GameState").state["minutes"] = float(_opt["clock"])
 	if _frames == 6 and _opt.has("place"):
