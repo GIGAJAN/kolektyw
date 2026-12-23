@@ -38,6 +38,7 @@ class_name DogBrain
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
+const WallCount := preload("res://scripts/wall_count.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
 const Sound := preload("res://scripts/npc/dog_sound.gd")
 const G := preload("res://scripts/npc/guard_gfx.gd")
@@ -68,6 +69,7 @@ var peace: Dictionary = {}    # player instance id -> seconds left in which the 
 var post := Vector3.INF       # chained to a peg here instead of walking at heel (#863, car park); INF = at heel, as on the depot
 var chain := 0.0              # metres of chain from the peg
 var post_yaw := 0.0           # the way it lies at the peg
+var stray := false            # nobody's dog (#858, PGR): `post` is its lair, no lead is drawn and a lure may take it any distance
 var lure_pos := Vector3.ZERO  # where the sausage it goes for lies (#324)
 var quarry: Node3D            # who it was let go after (#769)
 var at_player := false        # loose and holding at biting distance
@@ -228,7 +230,7 @@ func _set_state(s: String) -> void:
 func lure(pos: Vector3) -> bool:
 	if not is_authority():
 		return false
-	if post.is_finite() and state != "loose" and Vector2(pos.x - post.x, pos.z - post.z).length() > chain:
+	if post.is_finite() and not stray and state != "loose" and Vector2(pos.x - post.x, pos.z - post.z).length() > chain:
 		return false   # a sausage beyond its chain (#863)
 	lure_pos = pos
 	_rest = float((cfg["loose"] as Dictionary)["restSeconds"])   # a fed dog is not sent after you again at once (#769)
@@ -332,6 +334,13 @@ func _look() -> void:
 	if _contact:
 		_target_pos = feet
 		_target_reach = absf(feet.y - global_position.y) < float(cfg["reachUp"])
+
+# Nobody's body is a wall: a friend's stand-in may be behind the host's (#913).
+func _ear_exclude(p: Node3D) -> Array[RID]:
+	var ex := _bodies()
+	if p is CollisionObject3D:
+		ex.append((p as CollisionObject3D).get_rid())
+	return ex
 
 # Nothing solid (walls, a shut door, a roof edge) between the two points; players are not in the way.
 func _clear(from: Vector3, to: Vector3) -> bool:
@@ -598,6 +607,11 @@ func perceive(p: Node3D, with_tick := false) -> Dictionary:
 		walls = _walls(ears, chest, p)
 	var smell_r := base_r * pow(float((cfg["smell"] as Dictionary)["wallFactor"]), mini(walls, int((cfg["smell"] as Dictionary)["wallsMax"])))
 	var muffle := Sense.wall_muffle(walls)
+	var corner := float(GameData.load_data("guard_brain")["BRAIN"]["cornerHearing"])  # the post's ears, #1024
+	# round a corner through an open doorway it hears as the guard does (the player's test); its nose still counts walls
+	if walls > 0 and (with_tick or margin * corner >= 1.0) and WallCount.round_corner(get_world_3d().direct_space_state,
+			ears, chest, _ear_exclude(p), WallCount.openings_here(get_tree())):
+		muffle = corner
 	if walls > 0:
 		margin = Sense.hearing_margin(noise * 100.0, dist, thr, muffle)
 	var eyes_y := (p.call("head_world_position") as Vector3).y if p.has_method("head_world_position") else feet.y + float(cfg["eyeHeight"])
@@ -615,9 +629,7 @@ func _walls(from: Vector3, to: Vector3, p: Node3D) -> int:
 	var origin := from
 	var dir := (to - from).normalized()
 	var n := 0
-	var ex := _bodies()   # nobody's body is a wall: a friend's stand-in may be behind the host's (#913)
-	if p is CollisionObject3D:
-		ex.append((p as CollisionObject3D).get_rid())
+	var ex := _ear_exclude(p)
 	for i in 2:
 		var q := PhysicsRayQueryParameters3D.create(origin, to, WORLD_MASK)
 		q.exclude = ex
@@ -846,7 +858,7 @@ func _draw_leash() -> void:
 	var a := post + Vector3(0.0, 0.04, 0.0) if post.is_finite() else guard.get_global_transform_interpolated() * _anchor_local
 	var b := get_global_transform_interpolated() * to_local(model.collar_position())
 	var length := a.distance_to(b)
-	_leash.visible = length > 0.02 and (not is_off_lead() or (post.is_finite() and state == "sausage"))   # eating, it stays chained
+	_leash.visible = not stray and length > 0.02 and (not is_off_lead() or (post.is_finite() and state == "sausage"))   # eating, it stays chained
 	if _leash.visible:
 		var dir := (b - a) / length
 		var up := Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT

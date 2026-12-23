@@ -36,14 +36,30 @@ static func feldsher_call(gs: Node, health: Node) -> Dictionary:
 	return {"line": String(say[what]) % price, "offer": price}
 
 # You agreed. Pays and heals; returns her line. Money is checked again (in a room the cash box is shared). The clock stays.
-static func feldsher_visit(gs: Node, health: Node) -> String:
+# A guest is healed only once the host has taken the payment (#1038): `answered(line)` then says what she did say,
+# her "done" or why there was no visit. Offline and for the host all of this happens before the function returns.
+static func feldsher_visit(gs: Node, health: Node, answered := Callable()) -> String:
+	if health.has_meta("nurse_coming"):
+		return ""
 	var call := feldsher_call(gs, health)
 	if int(call["offer"]) == 0:
+		if answered.is_valid():
+			answered.call(String(call["line"]))
 		return String(call["line"])
 	gs.state["money"] = int(gs.state["money"]) - int(call["offer"])
-	health.heal_all()
+	health.set_meta("nurse_coming", true)   # not a second bill while the first is on its way
 	gs.save_game()  # in a room this also sends the payment to the host (net_state.gd)
-	return String(GameData.load_data("health")["FELDSHER"]["lines"]["done"])
+	var done := String(GameData.load_data("health")["FELDSHER"]["lines"]["done"])
+	gs.after_agreed(func(ok: bool, why: String) -> void:
+		if not is_instance_valid(health):
+			return
+		health.remove_meta("nurse_coming")
+		if ok:
+			health.heal_all()
+			gs.save_game()
+		if answered.is_valid():
+			answered.call(done if ok else why))
+	return done
 
 # A dial ticking back then one line ringing (phone.js playDial), synthesised so it needs no file.
 static func make_ring() -> AudioStreamWAV:

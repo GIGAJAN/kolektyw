@@ -6,6 +6,9 @@
 # stays), a full hold takes it safely (longer with bad arms), moving off or letting go does nothing, the main switch makes it
 # all safe with a clunk, the crack and the clunk carry to a guard as far as their noise says, and a room shares the switch.
 #   godot --headless --fixed-fps 60 --path godot -s res://test/fuse_box_test.gd
+# Stage 3 (#848): b1 worked with no tool / screwdriver / pliers / both takes T, T/2, T, T/2 and gives Y, Y, 1.5Y, 1.5Y; a live
+# part bites bare hands and not gloved ones; every other box hangs on a wall clear of everything, the player can walk to it
+# from the spawn (his own collider, cell by cell), a room's take empties it and it is full again the next day.
 # Prints "FUSE BOX OK" (exit 0) or "FUSE BOX FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -13,9 +16,11 @@ var _place: Node3D
 var _player: CharacterBody3D
 var _box: Node3D
 var _gs: Node
+var _spawn := Vector3.ZERO   # where the raid puts the player (the walk to each box starts there)
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
+	Depot6Doors.start_open = true   # the player opens them with E; the walk to each box goes through
 	var places := root.get_node_or_null("Places")
 	if places != null:
 		places.autostart = false
@@ -114,6 +119,7 @@ func _guard_at(dist: float) -> Array:
 func _run() -> void:
 	await _wait(0.5)
 	_player = _place.get_node("Player") as CharacterBody3D
+	_spawn = _player.position
 	_box = _place.get_node_or_null("FuseBox_b1") as Node3D
 	if _box == null:
 		return _fail("no FuseBox_b1 in depot6")
@@ -221,6 +227,10 @@ func _run() -> void:
 	if not await _power_case():
 		return
 	if not await _room_case():
+		return
+	if not await _tool_case():
+		return
+	if not await _boxes_case():
 		return
 	_place.queue_free()   # freed before quitting, so nothing is reported as leaked
 	loot.queue_free()
@@ -490,6 +500,190 @@ func _power_case() -> bool:
 	for c: Array in [["crack", 33.8, true], ["crack", 39.3, false], ["lever", 38.0, true], ["lever", 43.5, false]]:
 		if not await _guard_hears(c[0], c[1], c[2]):
 			return false
+	return true
+
+# ---- stage 3: tools (#848) ----
+
+func _tools(list: Array) -> void:
+	_gs.state["tools"] = list
+	_gs.state["picked"] = {}
+	_gs.state["bag"] = []
+	for id: String in _box.parts.keys():
+		var p: Node = _box.parts[id]
+		_box.parts.erase(id)
+		p.free()
+	_arms(40.0)
+
+# [seconds from holding E to the first thing in the bag, things the box held]
+func _work_once() -> Array:
+	_box.set_live(true)
+	await _wait(1.0)
+	Input.action_press("interact")
+	var frames := 0
+	while not _box.is_open() and frames < 600:
+		await physics_frame
+		await process_frame
+		frames += 1
+	Input.action_release("interact")
+	var held := frames / 60.0
+	await _wait(0.8)
+	var count: int = _box.parts.size()
+	_box.pick("b1_k1")   # a dead part
+	var pull := 0
+	while _box.parts.has("b1_k1") and pull < 600:
+		await physics_frame
+		await process_frame
+		pull += 1
+	_box.close(true)
+	return [held + pull / 60.0, count]
+
+func _tool_case() -> bool:
+	var cfg: Dictionary = _box._cfg
+	var t := float(cfg["openHoldSeconds"]) + float(cfg["pullSeconds"])
+	var y: int = cfg["BOXES"][0]["items"].size()
+	for c: Array in [[[], 1.0, 1.0], [["screwdriver"], 0.5, 1.0], [["pliers"], 1.0, 1.5], [["screwdriver", "pliers"], 0.5, 1.5]]:
+		_tools(c[0].duplicate())
+		var got := await _work_once()
+		print("tools %s: %.2f s (T %.2f), %d things (Y %d)" % [c[0], got[0], t, got[1], y])
+		if absf(got[0] - t * c[1]) > 0.15 or got[1] != roundi(y * c[2]):
+			return _no("tools %s: %.2f s, %d things" % [c[0], got[0], got[1]])
+	var words: Dictionary = cfg["words"]
+	for c: Array in [[[], "b1_k2", words["needGloves"]], [[], "b1_k1", words["needScrewdriver"]], [["screwdriver"], "b1_k1", words["needPliers"]],
+			[["screwdriver", "pliers", "insulated_gloves"], "b1_k2", ""], [["insulated_gloves"], "b1_k2", words["needScrewdriver"]]]:
+		_tools(c[0].duplicate())
+		await _wait(0.3)
+		if not await _open_by_e():
+			return _no("open for the hint")
+		await _point(c[1])
+		var shown: String = _box._view.caption.lines[1].text.replace("\n", " ")
+		print("tools %s on %s: '%s'" % [c[0], c[1], shown])
+		_box.close(true)
+		if shown != c[2]:
+			return _no("hint with %s on %s: '%s'" % [c[0], c[1], shown])
+	# a click on a live part: bare hands get the shock, gloved ones the part
+	for c: Array in [[[], false], [["insulated_gloves"], true]]:
+		_tools(c[0].duplicate())
+		_box.set_live(true)
+		await _wait(1.2)
+		if not await _open_by_e():
+			return _no("open for the gloves")
+		_box.rng.seed = _seed_for(true)
+		await _click("b1_k2")
+		await _wait(2.0)
+		var safe: bool = c[1]
+		print("tools %s, click on a live part: arms %.0f of 40, taken %s" % [c[0], _player.health.hp("arms"), not _box.parts.has("b1_k2")])
+		if safe == _box.parts.has("b1_k2") or (_player.health.hp("arms") == 40.0) != safe:
+			return _no("gloves %s: arms %.0f, part left %s" % [safe, _player.health.hp("arms"), _box.parts.has("b1_k2")])
+		_box.close(true)
+	_tools([])
+	return true
+
+# ---- stage 3: the other boxes ----
+
+func _cell(at: Vector3) -> Vector2i:
+	return Vector2i(roundi(at.x / 0.5), roundi(at.z / 0.5))
+
+# The floor cells the player's own collider can walk to from the spawn (0.5 m grid, the ground floor), until every
+# `goals` cell is among them.
+func _walkable(from: Vector3, goals: Array) -> Dictionary:
+	const STEP := 0.5
+	var start := Vector2i(roundi(from.x / STEP), roundi(from.z / STEP))
+	var seen := {start: true}
+	var todo: Array[Vector2i] = [start]
+	var head := 0
+	while head < todo.size() and not goals.all(func(g: Vector2i) -> bool: return seen.has(g)):
+		var c: Vector2i = todo[head]
+		head += 1
+		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n := c + d
+			if seen.has(n) or absf(n.x * STEP) > 100.0 or n.y * STEP < -45.0 or n.y * STEP > 160.0:
+				continue
+			var at := Transform3D(Basis.IDENTITY, Vector3(c.x * STEP, 0.3, c.y * STEP))   # lifted over steps and thresholds
+			if _player.test_move(at, Vector3(d.x * STEP, 0, d.y * STEP)):
+				continue
+			seen[n] = true
+			todo.append(n)
+	return seen
+
+func _boxes_case() -> bool:
+	var cfg: Dictionary = _box._cfg
+	var boxes: Array = _place.find_children("FuseBox_*", "Node3D", false, false)
+	if boxes.size() != (cfg["BOXES"] as Array).size() or boxes.size() < 6:
+		return _no("%d boxes in the depot" % boxes.size())
+	var goals := boxes.map(func(b: Node3D) -> Vector2i: return _cell(b.global_position + b.global_basis.z))
+	var walk := _walkable(_spawn, goals)
+	print("walkable from the spawn: %d cells of 0.5 m" % walk.size())
+	var space := _player.get_world_3d().direct_space_state
+	var dead := 0
+	for b: Node3D in boxes:
+		var out := b.global_basis.z
+		var side := b.global_basis.x
+		for c: Vector2 in [Vector2(-0.29, -0.39), Vector2(0.29, -0.39), Vector2(-0.29, 0.39), Vector2(0.29, 0.39)]:
+			var o := b.global_position + side * c.x + Vector3.UP * c.y
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(o + out * 0.3, o - out * 0.1, 1, [_player.get_rid(), b.get_node("Solid").get_rid()]))
+			if hit.is_empty() or absf(((hit["position"] as Vector3) - b.global_position).dot(out)) > 0.02:
+				return _no("%s: no flat wall behind a corner" % b.name)
+		var q := PhysicsShapeQueryParameters3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(0.7, 0.9, 0.6)
+		q.shape = shape
+		q.transform = Transform3D(b.global_basis, b.global_position + out * 0.33)
+		q.exclude = [_player.get_rid(), b.get_node("Solid").get_rid()]
+		var ui: Array = []
+		for hit: Dictionary in space.intersect_shape(q, 8):
+			if not (hit["collider"] as Node).get_parent() == b:
+				ui.append(str((hit["collider"] as Node).get_path()))
+		if not ui.is_empty():
+			return _no("%s is inside %s" % [b.name, ui])
+		var stand := b.global_position + out * 1.0
+		if not walk.has(_cell(stand)):
+			return _no("%s: the player cannot walk to %s" % [b.name, stand])
+		# the crosshair meets it from there
+		_player.position = Vector3(stand.x, 0.15, stand.z)
+		_player.velocity = Vector3.ZERO
+		_player.rotation.y = atan2(out.x, out.z)
+		(_player.get_node("Head") as Node3D).rotation.x = -0.2
+		_place.update_cells()
+		await _wait(0.8)
+		if _player.interactor.aimed != b._it:
+			return _no("%s: the crosshair finds %s" % [b.name, _player.interactor.aimed])
+		if not b.live:
+			dead += 1
+		print("%s at %s, %d things, %s: reachable" % [b.name, b.global_position, b.parts.size(), "live" if b.live else "dead"])
+	if dead == 0 or dead == boxes.size():
+		return _no("%d dead boxes of %d" % [dead, boxes.size()])
+
+	# a room: the host's takes empty a guest's box; the next day it is full again
+	var walls := []
+	for z in _place.zones.values():
+		for bx in z.boxes:
+			walls.append([bx[0], bx[1]])
+	var loot := NetLoot.new()
+	root.add_child(loot)
+	for spec: Dictionary in cfg["BOXES"].slice(1):
+		_gs.state["picked"] = {}
+		var guest: Node3D = load("res://scripts/fuse_box.gd").new()
+		guest.setup(cfg, spec, walls)
+		_place.add_child(guest)
+		var full: int = guest.parts.size()
+		for id: String in guest.parts.keys():
+			if NetLoot._spot_item("depot", id) != guest.parts[id].item_id:
+				return _no("net_loot does not know %s" % id)
+			loot.register(guest.parts[id])
+			loot._on_answer("depot", id, false, false)
+		await _wait(0.2)
+		if full != spec["items"].size() or not guest.parts.is_empty():
+			return _no("%s: the guest still holds %s" % [spec["id"], guest.parts.keys()])
+		guest.free()
+		_gs.state["day"] = int(_gs.state["day"]) + 1
+		var fresh: Node3D = load("res://scripts/fuse_box.gd").new()
+		fresh.setup(cfg, spec, walls)
+		_place.add_child(fresh)
+		if fresh.parts.size() != full:
+			return _no("%s: %d things the next day" % [spec["id"], fresh.parts.size()])
+		fresh.free()
+		_gs.state["day"] = int(_gs.state["day"]) - 1   # or the raid's own clock sends us home mid-test
+	loot.queue_free()
 	return true
 
 # ---- a room: host and two guests in one process (as net_loot_test.gd), the switch is shared ----

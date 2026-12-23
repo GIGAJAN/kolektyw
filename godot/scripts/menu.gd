@@ -143,7 +143,10 @@ func _show_root(title: bool) -> void:
 
 func _make_stair() -> void:
 	_stair = TitleStairwell.new()
-	_stair.setup(_cfg["stairwell"], (_cfg["buttons"] as Dictionary).duplicate(), _title_off(), GameData.load_data("credits")["CREDITS"])
+	var view: Dictionary = _cfg["stairwell"]
+	if _cfg["titleView"] == "gate":  # sample (#1049): the same things at the gate of the allotments
+		view = view.merged(_cfg["gate"], true)
+	_stair.setup(view, (_cfg["buttons"] as Dictionary).duplicate(), _title_off(), GameData.load_data("credits")["CREDITS"])
 	_stair.picked.connect(_on_thing)
 	_root.add_child(_stair)
 

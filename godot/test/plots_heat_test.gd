@@ -177,6 +177,7 @@ func _taken(raid: Node) -> String:
 	return str([raid.report, _gs.state["metals"], _gs.state["inventory"], _gs.state["heat"], _gs.state["policeDue"]])
 
 func _raid() -> void:
+	PlacesScript.home_id = "cellar"  # the cellar's raid, to compare with; nobody lives there since #836
 	await _go("cellar")
 	_loot()
 	var there := _place.get_node("PoliceRaid")
@@ -230,4 +231,4 @@ func _raid() -> void:
 	_check(not _place.get_node("PoliceRaid").protocol.visible, "the cellar shows the paper left on the plots")
 	await _go("plots")
 	_check(_place.get_node("PoliceRaid").protocol.visible, "the paper is gone when you come back")
-	PlacesScript.home_id = "cellar"
+	PlacesScript.home_id = "plots"

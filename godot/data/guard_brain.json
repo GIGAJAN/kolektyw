@@ -11,6 +11,8 @@
     "_coneSwayPeriod": "seconds for one full swing left-right-left of his gaze",
     "hearRunning": 30,
     "_hearRunning": "metres: how far he hears you RUNNING in the open (a walking step then carries about 15 m, a slow crouch about 4 m); a wall in between cuts it (HEARING.wall)",
+    "cornerHearing": 0.63,
+    "_cornerHearing": "how much of a sound reaches his ears round a corner through an open doorway or gate (a wall or shut door leaves 0.35, data/stealth.json HEARING.wall). It multiplies the loudness, which falls as 1/distance, so factor = 10^(dB/20): 0.63 = -4 dB, what the player himself hears there (data/acoustics.json muffle.corner). In the open a run carries 30 m, round such a corner about 19 m, behind one wall about 10 m. The dog uses it too",
     "reactionDelay": 1.8,
     "_reactionDelay": "seconds he needs to be sure it is you when you are clearly in view or clearly loud (a sober man would need 0.4, a drunk one about 1.8). Barely above the threshold it takes up to 1 / SPOT.slowFill times longer",
     "arrivalGrace": 8,

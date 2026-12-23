@@ -2,7 +2,7 @@
 # Saved in state.elevator = { stage, donated }:
 #   stage   = index of the stage being built (stage count = finished). Equal to the build site's look stage (elevator_site.gd).
 #   donated = what is already put into the current stage: { "steel": 12.0, "money": 500 }
-# Stages and their needs: data/elevator.json. Completing a stage adds its Heat (courtyard.js onStageComplete + heat.js addHeat).
+# Stages and their needs: data/elevator.json. Completing a stage adds its Heat (the JS onStageComplete + heat.js addHeat).
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")

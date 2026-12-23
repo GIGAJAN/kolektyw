@@ -117,7 +117,7 @@ func _run() -> void:
 		return _fail("an empty bag lost something")
 	print("OK: drop share 4 -> 2 lost")
 
-	# 4. Time up in the real scene: pieces lost, home in the cellar, note, saved.
+	# 4. Time up in the real scene: pieces lost, home on the plots, note, saved.
 	var scene := _load("testBuilding")
 	_fill_bag(["medal", "medal", "extension_cord", "telephone_cable"])
 	await _frames(2)
@@ -125,11 +125,11 @@ func _run() -> void:
 	run.set_remaining(0.05)
 	await _frames(2)  # the warning fires, then time runs out
 	var guard := 0
-	while current_scene.name != "Cellar" and guard < 300:
+	while current_scene.name != "Plots" and guard < 300:
 		await process_frame
 		guard += 1
-	if current_scene.name != "Cellar":
-		return _fail("time up did not take us to the cellar (scene %s)" % current_scene.name)
+	if current_scene.name != "Plots":
+		return _fail("time up did not take us home (scene %s)" % current_scene.name)
 	if (_gs.state["bag"] as Array).size() != 2:
 		return _fail("time up: bag has %d pieces, expected 2" % (_gs.state["bag"] as Array).size())
 	guard = 0
@@ -139,7 +139,7 @@ func _run() -> void:
 	var lost_note: String = _places.last_note
 	if not lost_note.begins_with("Czas minął. Zgubiłeś po drodze: "):
 		return _fail("time up note: '%s'" % lost_note)
-	if _places.current != "cellar" or _gs.state["place"] != "cellar":
+	if _places.current != "plots" or _gs.state["place"] != "plots":
 		return _fail("place after time up: %s" % _places.current)
 	print("OK: time up lost 2 of 4, went home. Note: ", lost_note)
 	await _frames(5)
@@ -165,11 +165,11 @@ func _run() -> void:
 	if absf(run.remaining - after) > 1e-9:
 		return _fail("timer kept counting after leaving")
 	guard = 0
-	while current_scene.name != "Cellar" and guard < 400:
+	while current_scene.name != "Plots" and guard < 400:
 		await process_frame
 		guard += 1
-	if current_scene.name != "Cellar":
-		return _fail("clean exit did not reach the cellar (scene %s, Places.current %s, fading %s, root children %s)" % [current_scene.name, _places.current, _places.fading, root.get_children()])
+	if current_scene.name != "Plots":
+		return _fail("clean exit did not reach home (scene %s, Places.current %s, fading %s, root children %s)" % [current_scene.name, _places.current, _places.fading, root.get_children()])
 	if (_gs.state["bag"] as Array).size() != 3:
 		return _fail("clean exit changed the bag: %d pieces" % (_gs.state["bag"] as Array).size())
 	print("OK: clean exit keeps 3 pieces, timer stopped (%.1f s left). Note: %s" % [after, home_note])

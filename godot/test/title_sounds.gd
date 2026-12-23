@@ -20,34 +20,53 @@ func _playing(s: Node) -> Array:
 func _run() -> void:
 	await process_frame
 	MenuSounds.force = true  # headless has no sound card; the dummy driver still runs the players
+	for view: String in ["stairwell", "gate"]:
+		print("  title view: %s" % view)
+		root.get_node("Menu").get("_cfg")["titleView"] = view
+		await _view(view == "gate")
+	if not _failed:
+		print("TITLE SOUNDS OK")
+	quit(1 if _failed else 0)
+
+func _view(outdoors: bool) -> void:
 	var menu := root.get_node("Menu")
 	menu.call("open_title")
 	await process_frame
 	var stair: Control = menu.get("_stair")
 	var s: Node = stair.sounds
+	# Short sounds are counted as they start: the sound thread runs by the real clock, so on a busy machine a click (0.09 s) can be
+	# over before the next line here asks whether it plays.
+	var heard := []
+	s.started.connect(func(n: String) -> void: heard.append(n))
+	if s.players.has("dog") != outdoors:
+		_fail("the far dog belongs outdoors only")
 	print("  ready: %s" % str(_playing(s)))
 	if _playing(s) != ["hum", "wind"]:
 		_fail("hum and wind should play")
 	for n: String in s.players:
-		var w: AudioStreamWAV = MenuSounds.stream(n)
+		var w: AudioStreamWAV = MenuSounds.stream(n, outdoors)
 		print("  %-5s %.2f s, loop %s, %.1f dB" % [n, w.get_length(), w.loop_mode != AudioStreamWAV.LOOP_DISABLED, s.players[n].volume_db])
 		if w.get_length() <= 0.0 or (n in MenuSounds.LOOPS) != (w.loop_mode != AudioStreamWAV.LOOP_DISABLED):
 			_fail("%s is empty or loops wrongly" % n)
 	menu.call("_settings_screen")
 	await process_frame
-	if not _playing(s).has("door") or not _playing(s).has("hum"):
-		_fail("opening the cabinet: %s" % str(_playing(s)))
+	if not heard.has("door") or not _playing(s).has("hum"):
+		_fail("opening the cabinet: %s, %s" % [str(heard), str(_playing(s))])
 	var switch := ""
 	for c: Dictionary in stair.screen.controls:
 		if c["kind"] != "button" and c["kind"] != "text":
 			switch = c["id"]
 	stair.screen.changed.emit(switch)
-	print("  '%s' changed: %s" % [switch, str(_playing(s))])
-	if not _playing(s).has("click"):
+	print("  '%s' changed: %s" % [switch, str(heard)])
+	if not heard.has("click"):
 		_fail("no click for a changed value")
 	stair.walk_back()
-	if not _playing(s).has("step"):
+	if not heard.has("step"):
 		_fail("no step walking back")
+	if outdoors:
+		s._process(1000.0)
+		if not heard.has("dog"):
+			_fail("the far dog never barks")
 	stair.set_active(false)
 	print("  deaf: %s" % str(_playing(s)))
 	if not _playing(s).is_empty():
@@ -65,6 +84,3 @@ func _run() -> void:
 	await process_frame
 	if players.any(func(p: Variant) -> bool: return is_instance_valid(p)):
 		_fail("sound players outlive the menu")
-	if not _failed:
-		print("TITLE SOUNDS OK")
-	quit(1 if _failed else 0)

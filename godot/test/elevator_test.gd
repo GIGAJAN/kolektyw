@@ -1,10 +1,10 @@
-# Headless check of the elevator build site in the courtyard: every stage 0..6 shows the right parts and colliders.
+# Headless check of the elevator build site on the allotments: every stage 0..6 shows the right parts and colliders.
 # Then the build board (#688): one bill line per need with the real numbers, giving by mouse and keys does what donate() does, a
 # full stage is stamped and the ring moves on, nothing of the old paper panel is left.
 # Run: godot --headless --path godot -s res://test/elevator_test.gd     Prints "ELEVATOR OK" or "ELEVATOR FAIL: <reason>".
 extends SceneTree
 
-const PARTS := ["Marking", "Junk", "Stage1_Foundation", "Stage2_Tower", "Stage3_Power", "Stage4_Tether", "Stage5_Control", "Stage6_Launch", "Stage6_Rope"]
+const PARTS := ["Marking", "Junk", "Stage1_Foundation", "Stage2_Tower", "Stage3_Power", "Stage4_Tether", "Stage5_Control", "Stage6_Launch"]
 # stage -> names that must be visible
 const EXPECT := {
 	0: ["Marking", "Junk"],
@@ -13,26 +13,27 @@ const EXPECT := {
 	3: ["Junk", "Stage1_Foundation", "Stage2_Tower", "Stage3_Power"],
 	4: ["Junk", "Stage1_Foundation", "Stage2_Tower", "Stage3_Power", "Stage4_Tether"],
 	5: ["Junk", "Stage1_Foundation", "Stage2_Tower", "Stage3_Power", "Stage4_Tether", "Stage5_Control"],
-	6: ["Junk", "Stage1_Foundation", "Stage2_Tower", "Stage3_Power", "Stage4_Tether", "Stage5_Control", "Stage6_Launch", "Stage6_Rope"],
+	6: ["Junk", "Stage1_Foundation", "Stage2_Tower", "Stage3_Power", "Stage4_Tether", "Stage5_Control", "Stage6_Launch"],
 }
-const SOLID := {0: 1, 1: 2, 2: 2, 3: 3, 4: 3, 5: 4, 6: 5}  # stage colliders switched on
+const SOLID := {0: 3, 1: 11, 2: 12, 3: 14, 4: 15, 5: 15, 6: 15}  # stage colliders switched on (data/plots/elevator.json "bodies")
 
 func _fail(msg: String) -> void:
 	print("ELEVATOR FAIL: " + msg)
 	quit(1)
 
 func _initialize() -> void:
-	var scene := (load("res://scenes/places/courtyard.tscn") as PackedScene).instantiate()
+	var scene := (load("res://scenes/places/plots.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
+	await process_frame
 	var site := scene.get_node_or_null("ElevatorSite")
 	if site == null:
-		return _fail("no ElevatorSite node in the courtyard")
+		return _fail("no ElevatorSite node on the plots")
 	if int(site.get("stage")) != 0:
 		return _fail("default stage is not 0")
 	# The main look must not hold the site a second time.
 	for n in (scene.get_node("Look") as Node).find_children("*", "Node3D", true, false):
 		if String(n.name) in PARTS:
-			return _fail("courtyard Look still contains " + String(n.name))
+			return _fail("the plots Look still contains " + String(n.name))
 	var parts := {}
 	for n in site.find_children("*", "Node3D", true, false):
 		if String(n.name) in PARTS:

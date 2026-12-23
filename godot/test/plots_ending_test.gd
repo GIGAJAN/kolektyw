@@ -1,6 +1,6 @@
 # The finale (#867) on the real allotments: no lever before the last stage; E on it starts the film, its phases run in the data's
 # order and time, you cannot walk or open the pause during it, held Esc skips it; you wake under the lean-to at the next dawn, the
-# capsule is gone for good (also after save and load), the courtyard has no lever.
+# capsule is gone for good (also after save and load).
 # After it (#868): the radio's new items come on their days, once each, also over save and load, none before; the board's second
 # note for the data's days whatever the Heat; some of them look from beyond the fence until noon on the first day; the plot
 # keeps its loose end, crooked cradle and soot, and the work lamp stays dark.
@@ -218,8 +218,6 @@ func _again() -> void:
 	await _go("plots")
 	_gone("loaded again")
 	_check(_place.get_node_or_null("Ending") == null and not paused, "a film on loading")
-	await _go("courtyard")
-	_check(int(_site.get("stage")) == 6 and _site.get_node_or_null("Lever") == null, "the courtyard has a lever")
 	# a save from before the finale has no such key
 	_gs.state["elevator"].erase("launched")
 	var file := FileAccess.open("user://save.json", FileAccess.WRITE)

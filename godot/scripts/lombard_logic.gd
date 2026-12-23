@@ -23,7 +23,16 @@ static func seeded(text: String) -> float:
 static func _key(gs: Node, id: String) -> String:
 	return "%d:%s" % [int(gs.state["day"]), id]
 
+# Hot goods (#864, the catalytic converter): one flat price, no haggling, and the sale is talked about (Heat).
+static func is_hot(id: String) -> bool:
+	return (cfg()["hot"] as Dictionary).has(id)
+
+static func _buys(id: String) -> bool:
+	return items().has(id) and (items()[id].get("valuable", false) or is_hot(id))
+
 static func offer_for(gs: Node, id: String) -> int:
+	if is_hot(id):
+		return int(items()[id]["priceRub"])
 	var c := cfg()
 	var day := int(gs.state["day"])
 	var lo := float(c["conditionRange"][0])
@@ -33,6 +42,8 @@ static func offer_for(gs: Node, id: String) -> int:
 	return roundi(float(items()[id]["pawnValue"]) * condition * wobble * float(haggled.get(_key(gs, id), 1.0)))
 
 static func condition_text(gs: Node, id: String) -> String:
+	if is_hot(id):
+		return "gorący towar"
 	var v := float(offer_for(gs, id)) / float(items()[id]["pawnValue"])
 	return "mocno zniszczone" if v < 0.75 else ("używane" if v < 1.0 else "w dobrym stanie")
 
@@ -40,16 +51,18 @@ static func condition_text(gs: Node, id: String) -> String:
 static func valuables(gs: Node) -> Array:
 	var out := []
 	for e in gs.state["inventory"]:
-		if items().has(e["item"]) and items()[e["item"]].get("valuable", false):
+		if _buys(e["item"]):
 			out.append(e)
 	return out
 
 # Sells one piece; returns what was paid (0 = nothing sold).
 static func sell(gs: Node, id: String) -> int:
-	if not items().has(id) or not items()[id].get("valuable", false) or not gs.remove_item(id, 1):
+	if not _buys(id) or not gs.remove_item(id, 1):
 		return 0
 	var pay := offer_for(gs, id)
 	gs.state["money"] = int(gs.state["money"]) + pay
+	if is_hot(id):
+		gs.state["heat"] = clampf(float(gs.state["heat"]) + float(cfg()["hot"][id]["heat"]), 0.0, 100.0)
 	return pay
 
 static func has_haggled(gs: Node, id: String) -> bool:
@@ -57,7 +70,7 @@ static func has_haggled(gs: Node, id: String) -> bool:
 
 # Returns true if the owner gave in. `win` forces the roll (tests); -1 = random.
 static func haggle(gs: Node, id: String, win := -1) -> bool:
-	if has_haggled(gs, id):
+	if is_hot(id) or has_haggled(gs, id):
 		return false
 	var c := cfg()
 	var won := (randf() < float(c["haggleWin"])) if win < 0 else win == 1
