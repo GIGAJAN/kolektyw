@@ -49,7 +49,7 @@ func _caption() -> void:
 	if not is_open:
 		return
 	var money := "Masz: %s" % Market.rub_text(float(_gs.state["money"]))
-	var leave := money + "    Esc: wróć do piwnicy"
+	var leave := money + "    Esc: wróć"
 	var id: String = KioskView.item_of(view.focused)
 	if id != "":
 		var left := Shop.stock(_gs, id)
