@@ -5,7 +5,7 @@
 #            shaders/moon_patch.gdshaderinc. So the moon brightens the concrete with its joints and oil instead of lying on it like paint.
 #   shafts:  one mesh for the hall, shaders/moon_shaft.gdshader.
 #   at():    how much moonlight reaches a point, for stealth (#582).
-# The depot is night only. When it gets a day, hide the nodes "MoonPatches" and let at() return 0.
+# The depot is night only. When it gets a day, hide the nodes "MoonPatches_*" and let at() return 0.
 class_name MoonPatches
 extends RefCounted
 
