@@ -117,7 +117,7 @@ The table above is the old by-hand estimate (before #93 prices); the simulation 
 PGR rule (#857, `godot/data/pgr/loot.json`): more scrap than three players with a car can carry (3 x 40 kg = 120 kg): 146.3 kg in 46 finds.
 Metal on the site: copper 31.6 kg, steel 45.0, aluminium 27.6, lead 5.6 (the rest is plastic and rust).
 Still a bicycle place: a lone cyclist (20 kg bag) takes about a seventh; the 25 kg electric motor needs the car.
-Back every game day, like every raid place. Not yet: steel/aluminium/lead pieces of kind "scrap" cannot be processed in the cellar.
+Back every game day, like every raid place. Until #1033 lands, 57.6 kg of the pool (cans, plates, rods, radiators) cannot be processed.
 
 ### The six stages
 

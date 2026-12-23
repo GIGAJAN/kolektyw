@@ -7,7 +7,6 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 const CableScript := preload("res://scripts/cable_run.gd")
 const NetScript := preload("res://scripts/net.gd")
-const InteractHud := preload("res://scripts/interact_hud.gd")
 
 const PIECE_KG := 146.3
 const METALS := {"copper": 31.6, "steel": 45.0, "aluminium": 27.6, "lead": 5.6}
@@ -159,10 +158,6 @@ func _walk_and_take(data: Array) -> void:
 	_player.velocity = Vector3.ZERO
 	for i in 30:
 		await physics_frame
-	# interact_hud.gd reads "aimed" after the taken piece is freed and logs a script error (every place, not this one): no HUD here.
-	for n in _player.find_children("*", "", true, false):
-		if n.get_script() == InteractHud:
-			n.process_mode = Node.PROCESS_MODE_DISABLED
 	var taken := 0
 	for step: Variant in ROUTE:
 		if step is Array:
