@@ -47,6 +47,7 @@ res://test/live_wire_test.gd --fixed-fps 60 | LIVE WIRE OK | all
 res://test/rag_test.gd --fixed-fps 60 | RAG OK | all
 res://test/torch_hand_test.gd --fixed-fps 60 | TORCH HAND OK | all
 res://test/fp_second_hand_test.gd --fixed-fps 60 | FP SECOND HAND OK | all
+res://test/fp_hand_xr_test.gd --fixed-fps 60 | FP HAND XR OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
 res://test/wear_layers_test.gd | WEAR_LAYERS OK | all
 res://test/smoke.gd | SMOKE OK | all+exit

@@ -10,7 +10,7 @@ const MODEL := "res://props/fp_hand_xr/Hand_Nails_low_R.gltf"
 const SRC := "res://props/fp_hand_xr/skin_512.png"
 const SHEET := "res://props/fp_hand_xr/hand_grimy.png"
 const S := 512
-const COLD: Array[Color] = [Palette.GUARD_MOUTH, Palette.EYE_CREASE, Palette.GUARD_SKIN_SWOLLEN_SHADE]   # skin red from the cold
+const COLD: Array[Color] = [Palette.EYE_CREASE, Palette.EYE_CREASE, Palette.GUARD_SKIN_YOUNG_SHADE]   # skin red from the cold
 const BLEED := 3                          # pixels painted past the edge of an island, or its rim shows
 const FINGERS := ["Index", "Middle", "Ring", "Little"]
 # On the back: healed cuts and a scab, [from, to] in metres in the model's rest pose (y to the thumb, -z to the fingertips).
@@ -145,17 +145,17 @@ static func _skin(e: Array, src: Image, soft: Image, px: Vector2i, joints: Array
 		return _nail(e[4], n, rng)
 	var back := smoothstep(-0.15, 0.35, up.x)
 	var line := src.get_pixelv(px).get_luminance() - soft.get_pixelv(px).get_luminance()
-	var v: float = 3.5 + (n.call(24.0, 0.0) - 0.5) * 1.3 + (n.call(5.0, 1.0) - 0.5) * 0.8 + clampf(line * 34.0, -2.2, 1.0) + rng.randf_range(-0.2, 0.2)
+	var v: float = 3.75 + (n.call(24.0, 0.0) - 0.5) * 1.3 + (n.call(5.0, 1.0) - 0.5) * 0.8 + clampf(line * 34.0, -2.2, 1.0) + rng.randf_range(-0.2, 0.2)
 	var side := absf(up.dot(e[2])) if e[3] else 0.0
 	v -= smoothstep(0.60, 1.0, side) * 1.5                       # the sides of the fingers: the dark between them
 	v -= smoothstep(-0.004, 0.012, at.z) * 1.2                    # greyer where the sleeve rubs
-	var dirt: float = (n.call(19.0, 3.0) - 0.58) * 3.0
+	var dirt: float = (n.call(19.0, 3.0) - 0.61) * 3.0
 	var near := 9.0                                              # from the nearest joint, 1 = the edge of its grease
 	for j: Array in joints:
 		var d := at - (j[0] as Vector3)
 		d.x = 0.0
 		near = minf(near, d.length() / float(j[1]))
-	dirt = maxf(dirt, (1.25 - near + (n.call(6.0, 4.0) - 0.5) * 1.3) * back)
+	dirt = maxf(dirt, (1.15 - near + (n.call(6.0, 4.0) - 0.5) * 1.3) * back)
 	var tip := smoothstep(-0.150, -0.172, at.z - absf(at.y) * 0.45)
 	dirt = maxf(dirt, ((n.call(14.0, 5.0) - 0.5) * 2.4 + tip * 0.6) * (1.0 - back))
 	dirt = maxf(dirt, smoothstep(0.8, 1.0, side) * 0.35)
@@ -167,8 +167,8 @@ static func _skin(e: Array, src: Image, soft: Image, px: Vector2i, joints: Array
 				return cut[2]
 	if dirt > 0.45 and line < -0.012 or dirt > 0.8 and n.call(3.6, 6.0) > 0.68:
 		return Arms.GRIME[1 + rng.randi() % 3]
-	var red: float = (1.9 - near) * back + (n.call(9.0, 7.0) - 0.5) * 1.1
-	if near < 2.2 and red > 0.55 and dirt < 0.75 and (px.x + px.y) % 2 == 0 and v > 2.4:   # cold red round the knuckles, dithered into the skin
+	# Cold-red skin round the knuckles: whole blotches, only a shade off the skin round them
+	if near > 0.8 and near < 2.0 and back > 0.5 and n.call(5.0, 7.0) - near * 0.12 > 0.42 and dirt < 0.6 and v > 2.2:
 		return COLD[clampi(roundi(v) - 2, 0, 2)]
 	return Arms._tone(Arms.SKIN, v - dirt * 1.7)
 
