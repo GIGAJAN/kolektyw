@@ -559,7 +559,7 @@ siding@13879 L181 · sidingAtFence@14967 D4
 - works · L12210 · x -87…-27 · z 9.6…69.6 · 64 pts -27,9.6→-87,69.6 · in halaWag
 
 ## vl10.json (41 lines)
-_comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D32 · bogie@18 D19 · roof@24 D4 · repair@30 D18 · colour@39 D12
+_comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D27 · bogie@19 D7 · roof@22 D5 · repair@29 D16 · look@37 D3 · gearLook@38 D5 · colour@39 D1
 
 ## yard.json (129 lines)
 _comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · plate@113 D8 · hutFloor@117 D4 · hutWindow@121 D8 · tower@122 D9

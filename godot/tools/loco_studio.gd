@@ -1,6 +1,5 @@
-# The locomotives of depot 6 alone on a piece of track (needs a window: quiet.py); the sister of rolling_studio.gd, with views for a shunter
-# and the VL10 with its bogies, jacks and props:
-#   python3 godot/tools/quiet.py --resolution 960x540 -s res://tools/loco_studio.gd -- shots=<folder>/<prefix> [v=tgm|vl10] [only=a,b] [grey] [raw]
+# The shunter of depot 6 alone on a piece of track (needs a window: quiet.py); the sister of rolling_studio.gd and vl10_studio.gd:
+#   python3 godot/tools/quiet.py --resolution 960x540 -s res://tools/loco_studio.gd -- shots=<folder>/<prefix> [only=a,b] [grey] [raw]
 # grey = one plain paint: only the shape is left to judge. Views ending in _torch are lit by the hand torch alone.
 extends SceneTree
 
@@ -26,21 +25,6 @@ const VIEWS := {
 		"beam": [Vector3(1.2, 1.7, 7.2), Vector3(0.0, 1.2, 4.4)],
 		"under": [Vector3(0.45, 0.1, 5.6), Vector3(0.75, 0.75, 1.5)],
 		"far": [Vector3(18.0, 1.7, 14.0), Vector3(0.0, 1.9, 0.0)],
-	},
-	"vl10": {
-		"side": [Vector3(-13.5, 1.9, -8.2), Vector3(0.0, 2.2, -8.2)],
-		"whole": [Vector3(-19.0, 1.9, -16.0), Vector3(0.0, 2.0, 0.0)],
-		"other": [Vector3(13.5, 1.9, -8.2), Vector3(0.0, 2.2, -8.2)],
-		"front": [Vector3(1.6, 1.7, -22.0), Vector3(0.0, 2.2, -16.0)],
-		"quarter": [Vector3(-6.0, 1.7, -21.5), Vector3(0.0, 2.1, -13.0)],
-		"opened": [Vector3(-4.6, 1.7, -4.6), Vector3(-1.2, 2.2, -3.2)],
-		"jacks": [Vector3(-6.4, 1.6, 1.0), Vector3(-0.6, 1.3, 5.4)],
-		"bogie": [Vector3(-3.6, 1.6, 17.6), Vector3(0.0, 0.6, 21.7)],
-		"props": [Vector3(-5.8, 1.6, 6.0), Vector3(-6.5, 0.4, 9.5)],
-		"roof": [Vector3(-6.5, 7.6, -15.0), Vector3(0.0, 4.4, -8.5)],
-		"bellows": [Vector3(-5.0, 1.7, -2.2), Vector3(0.0, 2.6, 0.4)],
-		"side_torch": [Vector3(-3.2, 1.6, -10.4), Vector3(-1.5, 2.1, -12.2)],
-		"cab_torch": [Vector3(-3.4, 1.6, -17.6), Vector3(-0.6, 2.2, -15.6)],
 	},
 }
 
@@ -81,21 +65,10 @@ func _run() -> void:
 	cam.add_child(torch)
 	var stand := Node3D.new()
 	world.add_child(stand)
-	if arg["v"] == "tgm":
-		var mi := MeshInstance3D.new()
-		mi.mesh = Depot6Tgm.model()["mesh"]
-		mi.name = "Shunter"
-		stand.add_child(mi)
-	else:
-		# the real builder on a straight track; turned so that z runs along the loco, section A (west) towards -z
-		var cfg: Dictionary = GameData.load_data("depot6/shells")
-		var zone := Depot6Zone.new("studio", cfg, 0.0)
-		var tr: Variant = Depot6Tracks.find(GameData.load_data("depot6/tracks")["TRACKS"], "t6")
-		var info: Dictionary = Depot6VL10.build(func(_h: Variant) -> Depot6Zone: return zone, [tr], cfg)
-		var node := zone.finish(stand, 0.0, 0.0)
-		Depot6VL10.attach_labels(node)
-		var c: Vector2 = info["centre"]
-		stand.transform = Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3.ZERO) * Transform3D(Basis.IDENTITY, Vector3(-c.x, -float(info["rt"]), -c.y))
+	var loco := MeshInstance3D.new()
+	loco.mesh = Depot6Tgm.model()["mesh"]
+	loco.name = "Shunter"
+	stand.add_child(loco)
 	_track(world)
 	for mi: MeshInstance3D in stand.find_children("*", "MeshInstance3D", true, false):
 		var tris := 0
