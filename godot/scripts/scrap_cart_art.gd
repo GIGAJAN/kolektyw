@@ -151,9 +151,9 @@ static func _weeds(st: SurfaceTool, noise: FastNoiseLite) -> void:
 	rng.seed = 852
 	for tuft: Vector2 in [Vector2(-0.45, -0.55), Vector2(-0.62, 0.42), Vector2(-0.1, -0.2), Vector2(0.07, 0.25), Vector2(0.55, -0.35),
 			Vector2(0.45, 0.55), Vector2(-0.95, 0.3), Vector2(-0.2, 0.78), Vector2(0.1, -0.8), Vector2(-0.75, -0.2)]:
-		for i in 9:
+		for i in 5:
 			var foot := Vector3(tuft.x + rng.randf_range(-0.09, 0.09), 0.0, tuft.y + rng.randf_range(-0.09, 0.09))
-			var tip := foot + Vector3(rng.randf_range(-0.14, 0.14), rng.randf_range(0.18, 0.55), rng.randf_range(-0.14, 0.14))
+			var tip := foot + Vector3(rng.randf_range(-0.14, 0.14), rng.randf_range(0.14, 0.34), rng.randf_range(-0.14, 0.14))
 			var green: Color = [PaletteScript.GRASS_DULL, PaletteScript.GRASS_DARK, PaletteScript.GRASS_LIGHT][i % 3]
 			_beam(st, noise, foot, tip, 0.014, 0.003, green, PaletteScript.WALLPAPER_DARK, 3)
 

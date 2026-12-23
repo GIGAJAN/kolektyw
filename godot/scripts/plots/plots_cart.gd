@@ -96,7 +96,7 @@ func _note() -> void:
 	words.text = "\n".join(PackedStringArray(c["lines"]))
 	words.font = PixelFont.body()
 	words.font_size = PixelFont.body().fixed_size
-	words.pixel_size = 0.0042
+	words.pixel_size = 0.0054
 	words.modulate = Pal.SOOT
 	words.outline_size = 0
 	words.shaded = true
