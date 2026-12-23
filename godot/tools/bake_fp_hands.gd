@@ -11,7 +11,7 @@ const TorchNew := preload("res://scripts/fp_torch_new.gd")
 const OUT := "res://materials/hands/"
 # Dark to light. Sallow skin, a cold red for the knuckles, tips and rims, dirt.
 const SKIN: Array[Color] = [Palette.EYE_BAG, Palette.EYE_CREASE, Palette.GUARD_SKIN_DRIED_SHADE, Palette.GUARD_SKIN_DRIED, Palette.GUARD_SKIN_YOUNG_SHADE, Palette.GUARD_SKIN_YOUNG]
-const RED: Array[Color] = [Palette.BRICK_SOOT, Palette.OXIDE_RED, Palette.GUARD_SKIN_SWOLLEN_SHADE, Palette.GUARD_SKIN_SWOLLEN, Palette.GUARD_SKIN_SWOLLEN, Palette.EYE_SCLERA_RED]
+const RED: Array[Color] = [Palette.EYE_BAG, Palette.EYE_CREASE, Palette.EYE_CREASE, Palette.EYE_SKIN, Palette.EYE_SKIN, Palette.EYE_SCLERA_RED]
 const CLOTH: Array[Color] = [Palette.NEAR_BLACK, Palette.FELT_BLACK, Palette.STEEL_DARK, Palette.GUARD_GREEN_DARK, Palette.GUARD_GREEN, Palette.BUM_PATCH_A, Palette.PAINT_GREEN_FADED]
 
 static var _n := FastNoiseLite.new()
@@ -114,11 +114,11 @@ const PALM_LINES := [[Vector2(0.034, -0.030), Vector2(0.018, -0.030), Vector2(0.
 const CUTS := [[[Vector2(0.018, -0.040), Vector2(-0.006, -0.056)], [Vector2(-0.030, -0.066), Vector2(-0.024, -0.050)]], [[Vector2(-0.018, -0.034), Vector2(-0.004, -0.060)], [Vector2(0.022, -0.070), Vector2(0.030, -0.052)]]]
 
 static func _skin(at: Vector3, part: int, u: float, s: float, rng: RandomNumberGenerator) -> Color:
-	var v := 3.25 + (_noise(at, 0.028) - 0.5) * 1.5 + (_noise(at, 0.007, 1.0) - 0.5) * 0.8 + rng.randf_range(-0.18, 0.18)
+	var v := 2.35 + (_noise(at, 0.028) - 0.5) * 1.5 + (_noise(at, 0.007, 1.0) - 0.5) * 0.8 + rng.randf_range(-0.18, 0.18)
 	var red := (_noise(at, 0.035, 2.0) - 0.62) * 1.6
-	var dirt := (_noise(at, 0.022, 3.0) - 0.52) * 2.6        # smears that fit no joint
+	var dirt := (_noise(at, 0.020, 3.0) - 0.46) * 3.0        # smears that fit no joint
 	var crease := 0.0
-	var wob := (_noise(at, 0.006, 5.0) - 0.5) * 0.003
+	var wob := (_noise(at, 0.009, 5.0) - 0.5) * 0.0018
 	if part <= 4:
 		var bones: Array = HandMesh.BONES[part] if part < 4 else HandMesh.THUMB_BONES
 		var j1: float = bones[0]
@@ -128,8 +128,9 @@ static func _skin(at: Vector3, part: int, u: float, s: float, rng: RandomNumberG
 		var r := 0.0115 if part < 4 else 0.0140
 		var x := deg_to_rad(phi) * r                          # metres round from the middle of the back
 		var back := absf(phi) < 100.0
+		dirt *= 0.65
 		if back:
-			v += 0.75 - pow(absf(phi) / 78.0, 2.0) * 1.7      # the sides fall into shadow, finger from finger
+			v += lerpf(0.3, 1.0, smoothstep(0.019, 0.034, s)) - minf(pow(absf(phi) / 50.0, 2.0) * 1.9, 2.5 + (_noise(at, 0.01, 15.0) - 0.5) * 1.6) * (smoothstep(0.012, 0.045, s) if part == 4 else 1.0)      # the sides fall into shadow, finger from finger
 			# the folds over the two joints: short curved lines that bow away from each other
 			for j: Array in [[j1, 1.0], [j2, 0.62]]:
 				var d := s - float(j[0])
@@ -137,10 +138,10 @@ static func _skin(at: Vector3, part: int, u: float, s: float, rng: RandomNumberG
 				var bump := Vector2(x / 0.0095, d / 0.0085).length() / k
 				red = maxf(red, 1.0 - bump * 0.6 + (_noise(at, 0.007, 13.0) - 0.5) * 0.9)
 				v += clampf(1.0 - bump, 0.0, 1.0) * 0.8
-				for l: Array in [[0.0, 0.0080], [0.0036, 0.0066], [-0.0040, 0.0058], [0.0078, 0.004]]:
+				for l: Array in [[0.0, 0.0085], [0.0040, 0.0066], [-0.0042, 0.0062]]:
 					if absf(x) < float(l[1]) * k and (k == 1.0 or absf(l[0]) < 0.005):
-						crease = maxf(crease, _line(d - float(l[0]) * k * (1.0 - pow(x / (0.013 * k), 2.0)) + wob, 0.0011) * (0.62 if l[0] == 0.0 else 0.5))
-				dirt = maxf(dirt, 0.95 - bump * 0.42 + (_noise(at, 0.006, 6.0) - 0.5) * 0.9)
+						crease = maxf(crease, _line(d - float(l[0]) * k * (1.0 - pow(x / (0.013 * k), 2.0)) + wob, 0.0011) * (1.0 if l[0] == 0.0 else 0.7))
+				dirt = maxf(dirt, 0.98 - bump * 0.42 + (_noise(at, 0.006, 6.0) - 0.5) * 0.9)
 		else:
 			v += 0.35 - absf(absf(phi) - 180.0) / 80.0 * 0.6
 			red = maxf(red, 0.35)
@@ -162,7 +163,7 @@ static func _skin(at: Vector3, part: int, u: float, s: float, rng: RandomNumberG
 					return Palette.WALLPAPER_LIGHT if _noise(at, 0.003, 8.0) > 0.42 else Palette.MUD
 				if part == [2, 1][_side] and s > tip - 0.007 and absf(x - 0.002 - wob) < 0.0005:
 					return Palette.MUD                                  # split down the edge
-				if part == [1, 4][_side] and Vector2(x + 0.001, s - root - 0.006).length() < 0.0034 + wob:
+				if part == [1, 4][_side] and Vector2(x + half * 0.7, (s - root - 0.004) * 0.6).length() < 0.0034 + wob * 2.5:
 					return Palette.BRICK_SOOT                          # a hammer hit it
 				var shine := absf(x + half * 0.35) < 0.0016 and s > low + 0.002
 				var soil := _noise(at, 0.005, 9.0) + smoothstep(half * 0.3, half, absf(x)) * 0.35
@@ -177,10 +178,10 @@ static func _skin(at: Vector3, part: int, u: float, s: float, rng: RandomNumberG
 			var bump := ((p - to) / Vector2(0.0098, 0.0110)).length()
 			red = maxf(red, 1.05 - bump * 0.6 + (_noise(at, 0.007, 13.0) - 0.5) * 0.9)
 			v += clampf(1.15 - bump, 0.0, 1.0) * 1.1
-			dirt = maxf(dirt, 0.85 - bump * 0.40 + (_noise(at, 0.006, 6.0) - 0.5) * 0.9)
+			dirt = maxf(dirt, 1.05 - bump * 0.40 + (_noise(at, 0.006, 6.0) - 0.5) * 0.9)
 			for l: float in [-0.0035, 0.0005, 0.0045]:
 				if absf(p.x - to.x) < 0.0070:
-					crease = maxf(crease, _line(p.y - to.y - l + wob * 2.0, 0.0010) * 0.5)
+					crease = maxf(crease, _line(p.y - to.y - l + wob * 2.0, 0.0011) * 0.75)
 			# the tendon runs from the knuckle to the wrist: a light ridge with a shadow on its little-finger side
 			var way := [to + Vector2(0, -0.008), Vector2(k.x * 0.35 + 0.002, -0.105)]
 			var fade := 1.0 - smoothstep(-0.045, -0.085, p.y)
@@ -206,10 +207,10 @@ static func _skin(at: Vector3, part: int, u: float, s: float, rng: RandomNumberG
 				return Palette.EYE_SCLERA_RED
 			if d < 0.0018:
 				v -= 1.0
-		v -= smoothstep(0.034, 0.044, absf(p.x + 0.004)) * 1.0
+		v -= smoothstep(0.034, 0.044, absf(p.x + 0.004)) * 0.5
 		v += _line((p - Vector2(-0.022, -0.112)).length(), 0.012) * 1.2     # the wrist bone
 		v -= _line((p - Vector2(-0.022, -0.100)).length(), 0.008) * 0.8
-		dirt = maxf(dirt, _line((p - Vector2(0.032, -0.030)).length(), 0.022) * 1.1 * _noise(at, 0.008, 9.0))
+		dirt = maxf(dirt, _line((p - Vector2(0.032, -0.030)).length(), 0.022) * 0.55 * _noise(at, 0.008, 9.0))
 	else:
 		var p := Vector2(at.x, at.z)
 		v += 0.35
@@ -232,22 +233,24 @@ static func _skin(at: Vector3, part: int, u: float, s: float, rng: RandomNumberG
 	# together: dirt fills the lines first, then lies on the skin as a stain
 	dirt = clampf(dirt, 0.0, 1.0)
 	if crease > 0.32:
-		if crease * 0.7 + dirt * 0.6 > 0.72:
+		if crease * 0.7 + dirt * 0.6 > 0.95:
 			return Palette.MUD if dirt > 0.55 else SKIN[0]
 		return SKIN[1]
 	if crease > 0.12:
 		v -= 0.9
-	if dirt > 0.86 and _noise(at, 0.004, 12.0) > 0.60:
+	if dirt > 0.80 and _noise(at, 0.004, 12.0) > 0.64:
 		return Palette.MUD
-	v -= dirt * 1.15
-	return _tone(RED if red > 0.62 + rng.randf_range(-0.16, 0.16) else SKIN, v)
+	v -= dirt * 1.35
+	if red > 0.62 + rng.randf_range(-0.16, 0.16):
+		return _tone(RED, v + 0.55)
+	return _tone(SKIN, v)
 
 # u round the arm 0..1, s 0 (inside the mouth) .. 1 (elbow).
 static func _cloth(x: int, y: int, u: float, s: float, rng: RandomNumberGenerator) -> Color:
 	var a := Vector3(cos(u * TAU) * 0.05, sin(u * TAU) * 0.05, s * 0.27)
-	var v := 3.5 + (_noise(a, 0.06, 20.0) - 0.5) * 1.3 + (_noise(a, 0.004, 21.0) - 0.5) * 0.9 + (0.4 if (x + y) % 4 < 2 else -0.4)
+	var v := 3.5 + (_noise(a, 0.06, 20.0) - 0.5) * 1.3 + (_noise(a, 0.004, 21.0) - 0.5) * 0.9 + (0.24 if (x + y) % 4 < 2 else -0.24)
 	if s < 0.066:
-		return Palette.NEAR_BLACK if (x / 2 + y) % 3 else Palette.FELT_BLACK
+		return _tone(CLOTH, 0.4 + s / 0.066 * 1.8 + (_noise(a, 0.02, 28.0) - 0.5) + (0.4 if (x + y) % 4 < 2 else -0.3))   # the lining
 	var frays := 0.074 + _noise(a, 0.004, 22.0) * 0.022
 	if s < frays:   # worn through at the edge: threads and holes
 		if rng.randf() < 0.42:
@@ -288,7 +291,7 @@ static func _cloth(x: int, y: int, u: float, s: float, rng: RandomNumberGenerato
 # ---- the torch ----
 
 const TIN: Array[Color] = [Palette.NEAR_BLACK, Palette.FELT_BLACK, Palette.STEEL_DARK, Palette.CONCRETE_DARK, Palette.GUARD_TORCH, Palette.GUARD_CUFF_STEEL, Palette.ALUMINIUM]
-const ENAMEL: Array[Color] = [Palette.FELT_BLACK, Palette.OIL_GREEN_DARK, Palette.LOCO_GREEN, Palette.LAMPERIA_GREEN, Palette.OIL_GREEN_LIGHT, Palette.PAINT_GREEN_FADED]
+const ENAMEL: Array[Color] = [Palette.FELT_BLACK, Palette.OIL_GREEN_DARK, Palette.GUARD_GREEN_DARK, Palette.LOCO_GREEN, Palette.LAMPERIA_GREEN]
 
 static func torch() -> Image:
 	_n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -376,14 +379,14 @@ static func _tin(x: int, y: int, z: float, turn: float, rng: RandomNumberGenerat
 		# worn through where the palm sits, at every edge and in long rubbed streaks
 		var worn := small * 0.45 + big * 0.55 + smoothstep(0.006, 0.0, seam) * 0.32 + (0.05 if grip else 0.0)
 		var streak := _noise(Vector3(a.x * 3.0, a.y * 3.0, z * 0.35), 0.012, 3.0) + (0.04 if grip else -0.03)
-		if worn > 0.71 or streak > 0.87:
+		if worn > 0.69 or streak > 0.84:
 			v += 0.7
-			if worn < 0.735 or streak > 0.87 and streak < 0.885:
+			if worn < 0.715 or streak > 0.84 and streak < 0.855:
 				return Palette.OXIDE_RED                     # primer round the chip
 			if rust > 0.02 and small > 0.6:
 				return Palette.RUST
 			return _tone(TIN, v)
-		v = 1.9 + (big - 0.5) * 1.7 + (small - 0.5) * 0.9
+		v = 1.8 + (big - 0.5) * 2.2 + (small - 0.5) * 1.3
 		if z > -0.075 and int(turn / 15.0 + 0.5) % 2 == 0 and absf(fposmod(turn + 7.5, 15.0) - 7.5) < 1.7 and z < 0.066 and z > -0.050:
 			v -= 1.3                                        # pressed grooves along the barrel
 		if z < -0.075:
@@ -400,7 +403,7 @@ static func _tin(x: int, y: int, z: float, turn: float, rng: RandomNumberGenerat
 		if int(turn / 7.5) % 2 == 0:
 			v -= 1.7
 	if z < -0.1215:                                          # the rim: turned grooves, chewed
-		v += 0.5 - (1.7 if y % 7 == 0 else 0.0)
+		v += -0.3 - (1.7 if y % 7 == 0 else 0.0)
 	if z > 0.0985:
 		rust += 0.2
 	if seam < 0.0008:

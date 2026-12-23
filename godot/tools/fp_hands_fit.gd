@@ -135,7 +135,7 @@ func _solve(name: String, pose: Dictionary, solid: Callable) -> void:
 	var to := HandMesh._v(pose["thumbTo"])
 	var fingers := skin(HandMesh.faces(pose), [0, 1, 2, 3])
 	var low := [-35.0, -40.0, -45.0, -5.0, -10.0]
-	var high := [70.0, 40.0, 50.0, 60.0, 75.0]
+	var high := [70.0, 40.0, 50.0, 45.0, 38.0]
 	var best := 1e9
 	for it in 1400:
 		var trial := thumb.duplicate()

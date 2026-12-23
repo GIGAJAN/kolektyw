@@ -107,7 +107,7 @@ func _turn() -> void:
 			var h := Node3D.new()
 			world.add_child(h)
 			shown.append(h)
-			var at := Vector3((i - 1.5) * 0.145, -0.005, 0)
+			var at := Vector3((i - 1.5) * 0.140, 0.045, 0)
 			if id == "only_torch":
 				h.add_child(TorchNew.new())
 				h.rotation_degrees = [Vector3(0, 90, 0), Vector3(18, 205, 0), Vector3(25, 25, 0), Vector3(60, -70, 0)][i]
