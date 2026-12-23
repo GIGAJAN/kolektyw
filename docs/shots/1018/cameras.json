@@ -14,5 +14,5 @@
  {"name": "in_gate", "from": [-37.2, 1.65, 136.5], "to": [-41, 3, 139.8], "mode": "torch"},
  {"name": "in_nw", "from": [-42.6, 1.65, 135.5], "to": [-46, 5, 140], "mode": "torch"},
  {"name": "in_ne", "from": [-33.2, 1.65, 135.5], "to": [-30, 5, 140], "mode": "torch"},
- {"name": "far", "from": [-41, 1.65, 180], "to": [-38, 8, 140], "mode": "scene"}
+ {"name": "front_near", "from": [-36, 1.65, 154.5], "to": [-38, 6.5, 140], "mode": "scene+torch"}
 ]}

@@ -7,6 +7,9 @@
 # Stage B (#506): the scrap yard, tank farm, pump house and pipe bridges got props, nothing was dropped, the doors of the pump house,
 # boiler house, garage, office, compressor house and the workshop annex, the bund gap and the ladder feet are free, the pipes keep
 # their clearance (>= 4.5 m over a road, >= 2.6 m elsewhere), and walking lines through the zone exist.
+# The north front (#1018): that wall alone is drawn by a baked shape, nothing of the shape stands in the gate, no part of it lies
+# further back than its depth under the eave, the corner pilasters cover the side walls' ends, and the wall colliders are box for
+# box those of the building without a shape.
 # Prints "FOUNDRY6 OK" (exit 0) or "FOUNDRY6 FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -91,6 +94,7 @@ func _run() -> void:
 		_check((cell["interior"] as Node3D).visible and not (cell2["interior"] as Node3D).visible, "foundry should be drawn alone when the player is inside it")
 		b.cells.update(30.0, 30.0)
 		_check(not (cell["interior"] as Node3D).visible and not (cell2["interior"] as Node3D).visible, "foundry / compressor house are drawn from far away")
+	_front_checks(b)  # last: it builds the walls again and drops their records
 	if _fails.is_empty():
 		print("FOUNDRY6 OK")
 		quit(0)
@@ -154,3 +158,43 @@ func _yard_checks(b: Node3D) -> void:
 	_check(_blocked(-0.9, 120.3), "scrap heap does not block")
 	_check(_blocked(7.4, 120.3), "crane post does not block")
 	_check(_blocked(13.0, 137.0), "pump does not block")
+
+func _front_checks(b: Node3D) -> void:
+	var cfg: Dictionary = b.cfg
+	var skinned := []
+	for s in b._segs:
+		if s["kind"] == "outer" and s["r"]["id"] == "odlewnia" and Depot6Skins.drawn("odlewnia", cfg, s["side"], s["c"]):
+			skinned.append([s["side"], s["c"]])
+	_check(skinned == [["N", 140.0]], "walls of the foundry drawn by a shape: %s, want only the north front" % str(skinned))
+	var skin := Depot6Skins.of("odlewnia", cfg)
+	var at := Vector3(skin["at"][0], skin["at"][1], skin["at"][2])
+	var hall: Dictionary = cfg["foundry"]["hall"]
+	var gate: Array = cfg["foundry"]["gate"]
+	var low := 0.0
+	var tris := 0
+	for layer in Depot6Shapes._load(skin["set"])[skin["piece"]]:
+		tris += (layer["idx"] as PackedInt32Array).size() / 3
+		for v: Vector3 in layer["pos"]:
+			var p := v + at
+			_check(not (p.x > gate[0] + 0.002 and p.x < gate[1] - 0.002 and p.y < gate[2] - 0.002), "the front stands in its gate at %s" % p)
+			if p.y < float(hall["eave"]) - 0.01:
+				low = minf(low, p.z - float(hall["z1"]))
+				if p.x < float(hall["x0"]) + 0.4 or p.x > float(hall["x1"]) - 0.4:  # the ends of the side walls lie in the front's plane
+					_check(p.z > float(hall["z1"]) - 0.001, "the corner pilaster is open at %s" % p)
+	_check(low > -float(skin["depth"]) - 0.001, "the front reaches %.3f m into the wall" % -low)
+	_check(tris > 1000 and tris <= 4000, "the front has %d triangles" % tris)
+	print("foundry front: %d triangles, %.2f m deep" % [tris, -low])
+	var bare := cfg.duplicate(true)
+	(bare["skins"] as Dictionary).erase("odlewnia")
+	var with := _wall_boxes(b, cfg)
+	_check(with.size() > 5 and with == _wall_boxes(b, bare), "the foundry's wall colliders change with the shape")
+
+# The wall colliders the foundry gets with these settings.
+func _wall_boxes(b: Node3D, cfg: Dictionary) -> Array:
+	var zones := {}
+	var zone_of := func(r: Dictionary) -> Depot6Zone:
+		if not zones.has(r["id"]):
+			zones[r["id"]] = Depot6Zone.new(r["id"], cfg, 0.0)
+		return zones[r["id"]]
+	Depot6Walls.emit_walls((b._segs as Array).map(func(s: Dictionary) -> Dictionary: return s.duplicate()), b.info["doors"], zone_of, cfg)
+	return zones["odlewnia"].boxes
