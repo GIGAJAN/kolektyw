@@ -270,7 +270,7 @@ def can(S, c, r, h, tones, open_=False, words=None):
 # ================================================================ gas
 
 def pipe(S, pts, r, corner=0.09, joints=(), **k):
-    S.tube(bent(pts, corner), r, 7, "heat_steel", caps=False, tones=own.YELLOW, lost=0.05, joints=joints, **{"dens": 1.25, "dust": 0.6, **k})
+    S.tube(bent(pts, corner), r, 7, "heat_steel", caps=False, tones=own.YELLOW, joints=joints, **{"lost": 0.05, "dens": 1.25, "dust": 0.6, **k})
 
 
 def union(S, c, axis, r):
@@ -362,7 +362,7 @@ def gas_store(S, f, g, M):
     zw = g["wallZ"] - 0.115
     p = lambda x, z: tuple(M(x, z, y))
     a, b, z2 = g["partition"], g["turnX"], g["outZ"]
-    pipe(S, [p(a, zw), p(b, zw), p(b, z2), p(g["endX"], z2)], r, joints=[p(-46.6, zw), p(b, 97.4)])
+    pipe(S, [p(a, zw), p(b, zw), p(b, z2), p(g["endX"], z2)], r, joints=[p(-46.6, zw), p(b, 97.4)], dens=1.15)
     sleeve(S, p(a + 0.1, zw), (1, 0, 0), r, 0.115)
     sleeve(S, p(g["endX"] - 0.2, z2), (-1, 0, 0), r, 0.4)
     union(S, p(-46.6, zw), (1, 0, 0), r)

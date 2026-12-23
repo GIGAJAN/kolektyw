@@ -5,6 +5,8 @@ class_name Depot6AnnexProps
 extends RefCounted
 
 const SET := "heat"
+const FURNITURE := "annex"  # furniture and the gas pipe: tools/depot_annex_shapes.py, buildings.json "furniture" and "gas"
+const FACES := {"N": Vector2(0, 1), "S": Vector2(0, -1), "E": Vector2(1, 0), "W": Vector2(-1, 0)}
 
 # Returns {boilers: [AABB], runs: [piece name], solids: int}: the solid box of every boiler, the pieces of pipe hung, how many
 # other things on the pipes (radiator, sink, pump) are solid.
@@ -27,3 +29,20 @@ static func build(zone: Depot6Zone, d: Dictionary) -> Dictionary:
 # The pieces back on to the outer (north) wall and look south, so their +x runs west.
 static func _hang(zone: Depot6Zone, piece: String, x: float, z: float, y: float) -> void:
 	Depot6Shapes.place(zone, SET, piece, {"o": Vector2(x, z), "vv": Vector2(0, -1), "fy": y})
+
+# Furniture and the gas pipe. zones = where a piece hangs, by its "zone" ("" = the annex): the pipe leaves the building, and each
+# stretch of it must show and hide with the place it is in. Returns the pieces placed.
+static func furnish(zones: Dictionary, items: Array) -> Array:
+	var out := []
+	for it: Dictionary in items:
+		var zone: Depot6Zone = zones.get(String(it.get("zone", "")))
+		if zone == null:  # a test that builds the annex alone has no roof and no forge
+			continue
+		stand(zone, it, float(zones["floor"]))
+		for q: Array in it["solid"]:
+			zone.collider(float(q[0]), float(q[1]), float(q[2]), float(q[3]), float(q[4]), float(q[5]))
+		out.append(String(it["piece"]))
+	return out
+
+static func stand(zone: Depot6Zone, it: Dictionary, y: float) -> void:
+	Depot6Shapes.place(zone, FURNITURE, String(it["piece"]), {"o": Vector2(float(it["at"][0]), float(it["at"][1])), "vv": FACES[it["face"]], "fy": y})

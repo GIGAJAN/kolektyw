@@ -10,6 +10,10 @@ const ROUTES := {
 	"past the boilers, close to them": [Vector3(-72.5, 0, 97.7), Vector3(-72.4, 0, 98.0), Vector3(-70.6, 0, 98.0), Vector3(-65, 0, 98.0)],
 	"past the pump": [Vector3(-61, 0, 96.5), Vector3(-60, 0, 98.6), Vector3(-56, 0, 98.6), Vector3(-55.7, 0, 96.5)],
 	"new door back to the store and out": [Vector3(-46, 0, 94.3), Vector3(-46, 0, 96.6), Vector3(-54, 0, 96.5), Vector3(-63, 0, 96.5)],
+	"to the bunk, the table and round the stool": [Vector3(-79, 0, 97.7), Vector3(-83.2, 0, 97.4), Vector3(-83.0, 0, 96.5), Vector3(-83.0, 0, 97.2), Vector3(-85.6, 0, 97.2), Vector3(-85.6, 0, 96.0), Vector3(-86.3, 0, 97.9)],
+	"to the switchboard and the workbench": [Vector3(-64.1, 0, 97.4), Vector3(-64.1, 0, 96.2), Vector3(-62.6, 0, 96.5), Vector3(-60.5, 0, 96.5), Vector3(-58.7, 0, 96.3)],
+	"to the gas cage, the cylinders and the shelf": [Vector3(-54, 0, 96.5), Vector3(-54.4, 0, 98.2), Vector3(-51.0, 0, 98.8), Vector3(-51.0, 0, 96.5), Vector3(-48.2, 0, 96.4), Vector3(-45.2, 0, 96.5), Vector3(-43.7, 0, 96.5)],
+	"past the bench and the fire board": [Vector3(-74.0, 0, 97.7), Vector3(-74.2, 0, 96.2), Vector3(-74.2, 0, 98.6), Vector3(-79.0, 0, 99.0), Vector3(-79.0, 0, 97.7)],
 	"guard's den": [Vector3(-77, 0, 98), Vector3(-79, 0, 97.7), Vector3(-84, 0, 97.7), Vector3(-85.3, 0, 98.8), Vector3(-87.1, 0, 98.8)],
 	"cellar stairs down and up": [Vector3(-46, 0, 96.8), Vector3(-43.7, 0, 97.6), Vector3(-43.7, 0, 99.1), Vector3(-49.0, -2.5, 99.1), Vector3(-43.7, 0, 99.1)],
 }
@@ -66,6 +70,7 @@ func _run() -> void:
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(-48.8, -1.5, 99.1), Vector3(-49.8, -1.5, 99.1)))
 	_check(not hit.is_empty() and hit["collider"] == door.body, "the cellar door is not solid")
 	_heat(map, annex)
+	_furniture(map, annex)
 	print("DEPOT6 ANNEX OK" if _fails.is_empty() else "DEPOT6 ANNEX FAIL: " + "; ".join(_fails))
 	quit(0 if _fails.is_empty() else 1)
 
@@ -142,6 +147,84 @@ func _heat(map: Node3D, annex: Dictionary) -> void:
 	_check(ends > 100, "only %d pipe ends found" % ends)
 	_check(not _held(Vector3(-77, 3, 99), -1, parts, d), "the pipe-end check does not see the air")
 
+# The furniture and the gas pipe: nothing on the glass, everything big is solid, every pipe and cable ends in a wall, a floor, a
+# ceiling or a thing, every leaf in the partitions still swings both ways, no piece crosses into the next room.
+func _furniture(map: Node3D, annex: Dictionary) -> void:
+	var a: Dictionary = load("res://scripts/game_data.gd").load_data("depot6/buildings")["ANNEX"]
+	var items: Array = (a["furniture"]["items"] as Array) + (a["gas"]["items"] as Array)
+	_check((annex["furniture"] as Array).size() == items.size() and items.size() == 17, "%d of %d pieces of furniture stand" % [(annex["furniture"] as Array).size(), items.size()])
+	var walls := [[2, float(a["heat"]["wallZ"]), _glass(map)], [0, -87.6, _windows(map, "W")], [0, -42.4, _windows(map, "E")]]
+	var space := map.get_world_3d().direct_space_state
+	var tris := {}
+	var count := 0
+	for it: Dictionary in items:
+		var id := String(it["piece"])
+		var zone := Depot6Zone.new("probe", {}, 0.0)
+		Depot6AnnexProps.stand(zone, it, float(a["heat"]["floor"]))
+		tris[id] = _put(zone)
+		count += (tris[id] as PackedVector3Array).size() / 3
+		var hit := _on_glass(tris[id], walls)
+		_check(hit == Vector3.INF, "%s hangs on a glass-block window at %s" % [id, hit])
+		var box := AABB(tris[id][0], Vector3.ZERO)
+		for p: Vector3 in tris[id]:
+			box = box.expand(p)
+		print("%s: %d triangles, %s .. %s" % [id, (tris[id] as PackedVector3Array).size() / 3, box.position, box.end])
+		for q: Array in it["solid"]:
+			var at := Vector3((float(q[0]) + float(q[1])) / 2.0, float(q[3]) + 0.1, (float(q[4]) + float(q[5])) / 2.0)
+			var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN))
+			_check(not down.is_empty() and absf(down["position"].y - float(q[3])) < 0.02, "%s is not solid" % id)
+			if (it["solid"] as Array).size() == 1:  # what you see stays inside what you bump into, but for a hand's breadth
+				_check(box.position.x > float(q[0]) - 0.15 and box.end.x < float(q[1]) + 0.15 or id in ["gas_room", "gas_roof", "switchboard"], "%s is wider than its collider: %s" % [id, box])
+		if id in ["feed", "gas_store", "gas_roof", "gas_forge"]:
+			continue  # these go through walls
+		for room: Dictionary in annex["rooms"]:
+			var r: Rect2 = room["rect"]
+			if r.has_point(Vector2(box.get_center().x, box.get_center().z)):
+				_check(box.position.x > r.position.x - (0.12 if id != "gas_room" else 0.2) and box.end.x < r.end.x + 0.15, "%s goes through a side wall of %s: %s" % [id, room["id"], box])
+	print("furniture and gas: %d triangles" % count)
+	_check(count < 9000, "the furniture and the gas pipe have %d triangles" % count)
+	var parts := _parts(tris)
+	var ends := {}
+	var probe := PhysicsPointQueryParameters3D.new()
+	for i in parts.size():
+		for c: Vector3 in parts[i]["ends"]:
+			var id := String(parts[i]["id"])
+			ends[id] = int(ends.get(id, 0)) + 1
+			_check(_inside(space, probe, c) or _touches(c, i, parts), "a pipe of %s ends in the air at %s" % [id, c])
+	print("open ends: ", ends)
+	for id: String in ["feed", "switchboard", "gas_room", "gas_store", "gas_roof", "gas_forge"]:
+		_check(ends.has(id), "no pipe end found on %s" % id)
+	_check(not _inside(space, probe, Vector3(-52.5, 3, 98)), "the pipe-end check does not see the air")
+	# --- the pipe is one pipe from room to room
+	var g: Dictionary = a["gas"]
+	for j: Array in [["gas_room", "gas_store", Vector3(float(g["partition"]), float(g["y"]), 99.685)], ["gas_store", "gas_roof", Vector3(float(g["endX"]), float(g["y"]), float(g["outZ"]))],
+			["gas_roof", "gas_forge", Vector3(float(g["outX"]), float(g["y"]), float(g["forgeZ"]) + 0.05)]]:
+		for id: String in [j[0], j[1]]:
+			var ok := false
+			for p: Vector3 in tris[id]:
+				ok = ok or p.distance_to(j[2]) < 0.12
+			_check(ok, "%s does not reach the joint at %s" % [id, j[2]])
+	# --- the leaves
+	var leaves := 0
+	for r: Rect2 in annex["gaps"]:
+		for door in (map.find_child("Doors", true, false) as Depot6Doors).doors:
+			if Vector2(door.position.x - r.get_center().x, 0).length() < 0.3 and door.position.z > r.position.y - 0.3 and door.position.z < r.end.y + 0.3:
+				leaves += 1
+				_check(door.free_sides[1] and door.free_sides[-1], "the door at x %.1f cannot swing both ways" % door.position.x)
+	_check(leaves == 5, "%d leaves found in the partitions, not 5" % leaves)
+
+func _inside(space: PhysicsDirectSpaceState3D, probe: PhysicsPointQueryParameters3D, c: Vector3) -> bool:
+	probe.position = c
+	return not space.intersect_point(probe, 1).is_empty()
+
+func _touches(c: Vector3, own: int, parts: Array[Dictionary]) -> bool:
+	for i in parts.size():
+		if i != own:
+			for box: AABB in parts[i]["boxes"]:
+				if box.has_point(c):
+					return true
+	return false
+
 # The first corner of a triangle nearer than 0.8 m to a wall and over one of its windows (grown by 0.1 m), INF = none.
 func _on_glass(pts: PackedVector3Array, walls: Array) -> Vector3:
 	for w in walls:
@@ -200,7 +283,7 @@ func _parts(tris: Dictionary) -> Array[Dictionary]:
 			var size := 0.0
 			for v: int in loops[l]:
 				size = maxf(size, mid.distance_to(at[v]))
-			if size < 0.10 and (loops[l] as Dictionary).size() > 4:  # a tube's mouth, not the back of a box or of a boiler
+			if size > 0.005 and size < 0.10 and (loops[l] as Dictionary).size() > 4:  # a tube's mouth, not a point, the back of a box or of a boiler
 				(by[_root(up, l)]["ends"] as Array).append(mid)
 		for k in by:
 			out.append(by[k])
@@ -236,6 +319,9 @@ func _held(c: Vector3, own: int, parts: Array[Dictionary], d: Dictionary) -> boo
 func _corners(piece: String, x: float, d: Dictionary) -> PackedVector3Array:
 	var zone := Depot6Zone.new("probe", {}, 0.0)
 	Depot6AnnexProps._hang(zone, piece, x, float(d["wallZ"]), float(d["floor"]))
+	return _put(zone)
+
+func _put(zone: Depot6Zone) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for s in zone.shapes:
 		var pos: PackedVector3Array = s["layer"]["pos"]
