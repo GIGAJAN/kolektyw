@@ -92,7 +92,7 @@ func _undergrowth() -> void:
 	print("PLOTS_SITE: wood by day %d triangles, %d plants of undergrowth; by night %d triangles" % [uv.size() / 3, plants, night.size() / 3])
 	state["minutes"] = 23.0 * 60.0
 	light.call("_look_at_the_clock")
-	_check(wood.mesh.get_faces() == night, "the wood at night is not the same after a day")
+	_check(wood.mesh.get_faces() == night and ((wood.material_override as ShaderMaterial).get_shader_parameter("sheet") as Texture2D).resource_path.ends_with("forest_sheet.png"), "the wood at night is not the same after a day")
 	await process_frame
 
 # The player's own body pushed along every path, first of all the main one; nothing may stand in the way.

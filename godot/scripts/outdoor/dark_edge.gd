@@ -10,6 +10,7 @@ extends RefCounted
 
 const Pal := preload("res://scripts/palette.gd")
 const SHEET := "res://textures/photo/forest_sheet.png"  # tools/bake_forest_sheet.py
+const DAY_SHEET := "res://textures/photo/forest_sheet_day.png"  # the same and the undergrowth of the day
 const TREE := Vector2(96, 192)
 const THICKET := Rect2(0, 384, 256, 128)
 const PYLON := Rect2(448, 384, 64, 128)
@@ -114,7 +115,9 @@ static func at_hour(place: Node, hour: float) -> void:
 	var mi := place.get_node("DarkEdge/Wood") as MeshInstance3D
 	if mi.has_meta("day_mesh"):
 		var hours: Array = mi.get_meta("day_hours")
-		mi.mesh = mi.get_meta("day_mesh" if hour >= float(hours[0]) and hour < float(hours[1]) else "night_mesh")
+		var day := hour >= float(hours[0]) and hour < float(hours[1])
+		mi.mesh = mi.get_meta("day_mesh" if day else "night_mesh")
+		(mi.material_override as ShaderMaterial).set_shader_parameter("sheet", load(DAY_SHEET if day else SHEET))
 
 # Far panel blocks (#860): flat cards behind the wood, in the wood's own shader with a picture of their own (512 x 512: the walls in the upper half, only
 # the lit windows in the same places of the lower half). list: tile, at [x, z], w, h in metres, turn = degrees off facing the middle of the edge.

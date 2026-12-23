@@ -6,8 +6,10 @@
 Painted in code from nothing, no photos. textures/photo/forest_sheet.png, 512 x 512 px, at most 24 palette colours, see-through:
   y   0-383  ten trees of 96 x 192 px: four pines, four bare broadleaved with the last leaves, two dead trunks
   y 384-511  thicket 256 px (closed below, ragged above) | far tree tops 192 x 64 px, lamps under it | pylon 64 px
-              under the tree tops, for daylight only (#996): two shrubs of 80 x 64 px (x 288, 368) | two tufts of 32 x 24 px (x 256)
   x 480-511  weathered concrete of the chimney | dark steel
+textures/photo/forest_sheet_day.png is the same sheet and, in the empty place under the far tree tops, undergrowth for daylight (#996):
+two shrubs of 80 x 64 px (x 288, 368) | two tufts of 32 x 24 px (x 256). A file of its own, because even an empty corner that gets
+painted changes the small mip levels, and with them single pixels of the night at depot 6 and the farm.
 """
 import os, re
 import numpy as np
@@ -274,16 +276,17 @@ def main():
     out.paste(far_line(192, 64, 8), (256, 384))
     ImageDraw.Draw(out).rectangle([256, 448, 271, 463], fill=PAL["WARNING_RED"] + (255,))
     ImageDraw.Draw(out).rectangle([272, 448, 287, 463], fill=PAL["TORCH_BULB"] + (255,))
-    out.paste(shrub(80, 64, 21, 1.0), (288, 448))
-    out.paste(shrub(80, 64, 34, 0.75), (368, 448))
-    out.paste(tuft(32, 24, 5), (256, 464))
-    out.paste(tuft(32, 24, 6), (256, 488))
     out.paste(pylon(64, 128), (448, 384))
     out.paste(column(16, 384, 3, ["SOOT", "CONCRETE_DARK", "SILICATE_DARK", "CONCRETE"]), (480, 0))
     out.paste(column(16, 384, 4, ["SOOT", "STEEL_DARK"]), (496, 0))
     a = np.asarray(out)
     print("colours:", len(np.unique(a[a[..., 3] > 0][:, :3], axis=0)))
     out.save(os.path.join(HERE, "../textures/photo/forest_sheet.png"), optimize=True)
+    out.paste(shrub(80, 64, 21, 1.0), (288, 448))
+    out.paste(shrub(80, 64, 34, 0.75), (368, 448))
+    out.paste(tuft(32, 24, 5), (256, 464))
+    out.paste(tuft(32, 24, 6), (256, 488))
+    out.save(os.path.join(HERE, "../textures/photo/forest_sheet_day.png"), optimize=True)
 
 
 main()
