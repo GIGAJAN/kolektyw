@@ -64,8 +64,8 @@
       "name": "parking",
       "scene": "res://scenes/places/carpark.tscn",
       "views": [
-        { "name": "brama, w głąb", "x": 5.3, "y": 1.6, "z": 9.0, "yaw": -30 },
-        { "name": "garaże wschodnie, na zachód", "x": 48.5, "y": 1.6, "z": -20, "yaw": 78 },
+        { "name": "od roweru ku bramie", "x": 7.6, "y": 1.6, "z": 14.2, "yaw": 12 },
+        { "name": "rząd pierwszy, na zachód", "x": 35.4, "y": 1.6, "z": -1.9, "yaw": 74 },
         { "name": "rząd trzeci, ku bramie", "x": -8, "y": 1.6, "z": -32, "yaw": 210 }
       ]
     }

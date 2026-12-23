@@ -14,16 +14,14 @@ const VIEWS := {
 	"row_3": [Vector3(-2.6, 1.7, -25.6), -104.0, -4.0, false, false],
 	"dark_half": [Vector3(24.0, 1.7, -19.5), -98.0, 0.0, true, false],
 	"dark_half_lamp": [Vector3(24.0, 1.7, -19.5), -98.0, 0.0, false, true],
-	"workable_side": [Vector3(6.6, 1.7, -16.2), 28.0, -14.0, false, false],
+	"workable_side": [Vector3(7.4, 1.7, -16.6), 133.0, -14.0, false, false],
 	"workable_low": [Vector3(5.6, 0.45, -11.9), 84.0, -4.0, true, false],
 	"garages": [Vector3(43.0, 1.7, -14.6), -92.0, 0.0, true, false],
 	"garage_junk": [Vector3(48.4, 1.7, -10.6), -99.0, -8.0, true, false],
-	"burnt": [Vector3(16.8, 1.7, -16.9), 47.0, -10.0, true, false],
+	"burnt": [Vector3(16.0, 1.7, -17.6), 140.0, -10.0, true, false],
 	"bonnet_up": [Vector3(17.6, 1.7, -0.6), -20.0, -10.0, true, false],
-	"skip_kiosk": [Vector3(31.2, 1.7, -27.0), -56.0, 0.0, true, true],
-	"heavy_gate": [Vector3(5.3, 1.6, 9.0), -30.0, 0.0, false, false],
-	"heavy_east": [Vector3(48.5, 1.6, -20.0), 78.0, 0.0, false, true],
-	"heavy_row_3": [Vector3(-8.0, 1.6, -32.0), 210.0, 0.0, false, false],
+	"kiosk": [Vector3(37.9, 1.7, -28.0), -9.0, 0.0, true, false],
+	"skip": [Vector3(13.6, 1.7, -17.6), -34.0, -8.0, true, false],
 }
 const BRIGHT := 7.0
 
@@ -76,6 +74,10 @@ func _run() -> void:
 		env.fog_enabled = false
 		place.get_node("RetroPass").set("visible", false)
 		root.scaling_3d_scale = 1.0
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = Vector3(-60, 30, 0)
+		sun.light_energy = 1.6
+		place.add_child(sun)
 		var cam := Camera3D.new()
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 		cam.size = 54.0

@@ -26,7 +26,7 @@ SPECS = {
                   tail=0.18, middle=0.30, nose=0.14, wide=1.01, lift=0.13, wheel=1.13),
     "lot_h": dict(WHOLE, paint=("RUST_BRIGHT", "RUST"), burnt=True, hood=9, boot=16, door=9, door_side=1, flat=(0.115, 0.11, 0.115, 0.12), steer=-17, rust=0.5, lamps=(0, 0), bumpers=(1, 0), glass=OPEN,
                   tail=0.14, middle=0.32, nose=0.12, wide=1.01, lift=-0.05, wheel=1.0),
-    "lot_i": dict(WHOLE, paint=("VARNISH", "WOOD_DARK"), tone=0.50, film=0.20, flat=(0.01, 0.02, 0.012, 0.01), steer=-6, rust=0.93, lamps=(), glass=dict(GLASS, l0="board"),
+    "lot_i": dict(WHOLE, paint=("GUARD_SWEATER", "SOOT"), tone=0.52, film=0.20, flat=(0.01, 0.02, 0.012, 0.01), steer=-6, rust=0.93, lamps=(), glass=dict(GLASS, l0="board"),
                   tail=0.24, middle=0.40, nose=0.20, wide=1.04, lift=0.14, wheel=1.15),
     "lot_j": dict(WHOLE, paint=("BUM_PATCH_B", "GUARD_COAT_DARK"), tone=0.50, film=0.18, flat=(0.03, 0.02, 0.03, 0.035), steer=10, rust=0.93, lamps=(),
                   tail=0.26, middle=0.44, nose=0.26, wide=1.05, lift=0.02, wheel=1.05),

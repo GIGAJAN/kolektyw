@@ -93,7 +93,8 @@ func _end() -> void:
 func _looks(place: Node3D) -> void:
 	var shadows := 0
 	for l: Light3D in place.find_children("*", "Light3D", true, false):
-		if not l is DirectionalLight3D and l.shadow_enabled and not _player.is_ancestor_of(l):
+		var worn := _player.is_ancestor_of(l) or place.get_node("RaidRun").is_ancestor_of(l)  # the torch, the lamp inside the wrist watch's own picture
+		if not l is DirectionalLight3D and l.shadow_enabled and not worn:
 			shadows += 1
 	_check(shadows <= 1, "%d shadow lamps, at most 1" % shadows)
 	var tris := 0
