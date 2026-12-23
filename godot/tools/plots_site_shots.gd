@@ -49,7 +49,7 @@ const VIEWS := {
 	"elevator_20m_torch": [Vector3(2.2, 1.7, 18.3), -21.4, 18.0, true],
 	"elevator_gate": [Vector3(2.0, 1.7, 21.0), -14.0, 14.0, false],
 	"elevator_far_end": [Vector3(1.5, 1.7, -19.6), -157.0, 16.0, false],
-	"elevator_shelter": [Vector3(8.8, 1.7, 15.6), -2.0, 22.0, false],
+	"elevator_shelter": [Vector3(6.4, 1.7, 14.8), -11.6, 22.0, false],
 	"elevator_station": [Vector3(4.55, 1.7, 1.45), -62.0, -13.0, true],
 	"elevator_foot": [Vector3(4.6, 1.7, 5.9), -40.0, 6.0, true],
 	"elevator_up": [Vector3(7.2, 1.7, 3.2), -33.0, 62.0, true],

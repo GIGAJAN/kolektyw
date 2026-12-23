@@ -66,8 +66,8 @@ func _lamp(node: Light3D, title: String, c: Dictionary) -> void:
 	node.light_specular = 0.0
 	node.distance_fade_enabled = true
 	node.distance_fade_begin = 45.0
-	node.distance_fade_length = 10.0
-	node.distance_fade_shadow = 22.0
+	node.distance_fade_length = 4.0
+	node.distance_fade_shadow = 14.0  # from the far ends nobody can tell the shadow, and it costs 60 draw calls
 	add_child(node)
 
 static func _v(a: Array) -> Vector3:
