@@ -30,29 +30,37 @@ static func _mesh(skel: Skeleton3D, side: String) -> ArrayMesh:
 	var wrist := skel.get_bone_global_rest(skel.find_bone("hand." + side)).origin
 	var up := (bone.origin - wrist).normalized()
 	var e1 := Vector3.BACK.slide(up).normalized()       # towards the thumb
+	return _tube(wrist, up, e1, RINGS, Vector4(0.037, 0.051, 0.030, 0.049), bone.affine_inverse())
+
+## The same sleeve on a hand that is not the pack's (fp_hand_xr.gd), in that hand's space (its thumb is towards y): `rings` as RINGS,
+## `size`: half the arm's width at the wrist, half its thickness there, and how much fatter it is at the elbow.
+static func fitted(wrist: Vector3, arm: Vector3, rings: Array, size: Vector3) -> ArrayMesh:
+	return _tube(wrist, arm, Vector3.UP.slide(arm).normalized(), rings, Vector4(size.x, size.x * size.z, size.y, size.y * size.z), Transform3D.IDENTITY)
+
+# `half`: half the width at the wrist and up the arm, half the thickness at the wrist and up the arm.
+static func _tube(wrist: Vector3, up: Vector3, e1: Vector3, rings: Array, half: Vector4, inv: Transform3D) -> ArrayMesh:
 	var e2 := up.cross(e1)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 837
 	var rows := []
 	var length := 0.0
 	var along := []
-	for i in RINGS.size():
-		var x: float = RINGS[i][0]
+	for i in rings.size():
+		var x: float = rings[i][0]
 		var row := []
 		var fat := smoothstep(0.0, 0.14, x)
 		for j in SIDES:
 			var a := TAU * j / SIDES
-			var off: float = float(RINGS[i][1]) + (rng.randf_range(-0.0025, 0.0025) if i > 2 else 0.0)
+			var off: float = float(rings[i][1]) + (rng.randf_range(-0.0025, 0.0025) if i > 2 else 0.0)
 			var at := x + (rng.randf_range(-RAGGED, RAGGED) if i > 2 else RAGGED * sin(a * 3.0 + 1.0) * cos(a * 2.0))
-			row.append(wrist + up * at + e1 * cos(a) * (lerpf(0.037, 0.051, fat) + off) + e2 * sin(a) * (lerpf(0.030, 0.049, fat) + off))
+			row.append(wrist + up * at + e1 * cos(a) * (lerpf(half.x, half.y, fat) + off) + e2 * sin(a) * (lerpf(half.z, half.w, fat) + off))
 		if i > 0:
 			length += (row[0] as Vector3).distance_to(rows[-1][0])
 		rows.append(row)
 		along.append(length)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var inv := bone.affine_inverse()
-	for i in RINGS.size() - 1:
+	for i in rings.size() - 1:
 		for j in SIDES:
 			var q := []
 			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:

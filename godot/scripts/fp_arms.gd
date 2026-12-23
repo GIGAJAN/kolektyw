@@ -16,6 +16,7 @@ const LeftHand := preload("res://scripts/fp_left_hand.gd")
 const PoseScript := preload("res://scripts/fp_arms_pose.gd")
 const Sleeve := preload("res://scripts/fp_sleeve.gd")
 const Rag := preload("res://scripts/fp_rag.gd")
+const HandXr := preload("res://scripts/fp_hand_xr.gd")   # look sample (#837): another right hand, HANDS.rightModel
 const TORCH_CLIP := "guard_idle"
 const TORCH_TIME := 1.0           # seconds into the clip: the fist we freeze
 const PUSH_CLIP := "push_L"
@@ -67,6 +68,7 @@ var _shake_t := 0.0
 var shake := Vector2.ZERO                 # what is applied now, degrees (x yaw, y pitch)
 var _medicine: MeshInstance3D = null      # what you are applying (#771)
 var _rag: Rag = null                      # wound round the hand while the arms are hurt (#773)
+var _hand_xr: HandXr = null               # only with HANDS.rightModel "xr"
 var _torch_axis := []                     # [point, direction, barrel radius] in the skeleton's space, from the fist measurement
 
 func _ready() -> void:
@@ -199,7 +201,7 @@ func _tremble(delta: float) -> void:
 
 # A dirty rag on the hand exactly while the arms are hurt or bad (#773).
 func _wrap() -> void:
-	if not _captured or _health == null:
+	if not _captured or _health == null or _hand_xr != null:   # the rag is cut to the pack's hand
 		return
 	var hurt := int(_health.wound_level("arms")) > 0
 	if hurt and _rag == null:
@@ -424,6 +426,9 @@ func _capture() -> void:
 	_socket.transform = hand_g.affine_inverse() * body_skel
 	_torch_axis = [c, d, radius]
 	_torch.global_transform = _socket.global_transform
+	if HandXr.on():
+		_hand_xr = HandXr.new()
+		_hand_xr.take_over(_skel, _torch_axis, from, (_skel.get_node("SleeveR").get_child(0) as MeshInstance3D).material_override, HANDS_LAYER)
 	_set_layers(_torch, HANDS_LAYER, false)
 	_torch.visible = true
 

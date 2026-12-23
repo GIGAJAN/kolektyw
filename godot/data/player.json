@@ -20,6 +20,22 @@
     "ledgeGripArm": 1.75,
     "doorReachSeconds": 0.35,
     "doorArmForward": 1.6,
+    "rightModel": "old",
+    "xrFist": {
+      "_comment": "Look sample (#837), only with rightModel \"xr\" (old = as before): the torch fist on an external hand model, scripts/fp_hand_xr.gd. In the hand's own space (x: back of the hand, y: to the thumb, z: to the elbow; metres, degrees). at: the middle of the grip on the torch's axis; along: where the lens looks; slid: how far the fist sits from the torch's grip mark towards the lens. fingers: how much the three joints close beyond the open hand, index to little finger; splay: closed up sideways; thumb: [aside, to the palm, turned, joint, joint]. sleeve: wrist, arm (which way the forearm goes), size [half width, half thickness, fatter at the elbow], rings [from the wrist, off the arm].",
+      "at": [-0.0240, 0.0, -0.065],
+      "along": [-0.2024, -0.9311, 0.3036],
+      "slid": 0.018,
+      "fingers": [[54.0, 45.2, 55.8], [58.0, 59.1, 19.2], [62.0, 46.9, 17.9], [58.0, 31.9, 10.2]],
+      "splay": [-15, 2, 14, 21],
+      "thumb": [7.3, -5.6, 7.6, 42.0, 34.9],
+      "sleeve": {
+        "wrist": [-0.002, -0.001, -0.045],
+        "arm": [-0.12, -0.10, 1.0],
+        "size": [0.036, 0.027, 1.45],
+        "rings": [[0.070, -0.012], [0.053, 0.004], [0.050, 0.008], [0.062, 0.0105], [0.075, 0.010], [0.079, 0.006], [0.090, 0.014], [0.102, 0.008], [0.117, 0.016], [0.133, 0.011], [0.155, 0.018], [0.20, 0.018], [0.27, 0.026], [0.36, 0.030]]
+      }
+    },
     "leftHand": {
       "_comment": "The second hand (#837, scripts/fp_left_hand.gd). Only what you see. A pose is [x right, y up, z (minus = ahead), metres from the eyes to the fist; degrees the hand points up, points right, is rolled palm down]. below: where it waits. spill: a weak lamp of the hand's own, lit with the torch (at: metres from the fist). throw: rest -> drawn while the throw charges, then thrown. use: rows of [seconds, pose], the rows from loopFrom on repeat. grips: how a thing lies in the hand (its frame: x to the thumb, y out of the palm, z along the fingers): at (metres), turn (degrees), size (share of the bag model), wrist (degrees bent to the palm, to the thumb), thumbTo (where the thumb should land), most (how far the three joints of a finger may close); seat, fingers and thumb are worked out by tools/left_hand_grips.gd, run it after changing any of the others.",
       "sleeveSlid": 0.055,

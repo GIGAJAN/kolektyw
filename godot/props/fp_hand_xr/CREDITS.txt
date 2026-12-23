@@ -1,0 +1,7 @@
+Hand Models for the Godot XR Tools by DigitalN8m4r3 aka Miodrag Sejic (CC0 1.0 / public domain, 7 November 2022; made with MakeHuman, whose exports are CC0 too)
+https://github.com/GodotVR/godot-xr-tools   (folder addons/godot-xr-tools/hands, commit 6c6189bdfcdf855052ef1aeb9f3e0ec4c7a7eb60, taken 23 December 2026)
+The hands folder has its own licence, CC0 (LICENSE-CC0.txt here is its License.md, unchanged); the rest of that repository is MIT and nothing of it is used.
+Used: Hand_Nails_low_R.gltf (the right hand, as made: 1006 triangles, 26 bones, no pose in it) and skin_512.png (their textures/caucasian_realistic_baseColor.png
+made smaller, 1024 -> 512 px; only read by our paint tool, never shown).
+hand_grimy.png is OUR texture painted on the model's UVs by godot/tools/make_xr_hand_texture.gd (it keeps the skin creases of theirs). The fist is posed by
+godot/scripts/fp_hand_xr.gd with the numbers in godot/data/player.json (HANDS.xrFist).
