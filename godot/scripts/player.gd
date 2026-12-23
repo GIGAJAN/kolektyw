@@ -31,6 +31,7 @@ const PITCH_LIMIT := deg_to_rad(89.0)
 # Feel values that are not in the JS data: metres per head-bob cycle, and Godot light energy per Three.js intensity.
 const STRIDE_LENGTH := 1.6
 const LIGHT_ENERGY_SCALE := 2.5
+const BOB_FOLLOW := 30.0   # per second: hides the jump of the step length when you start or stop running
 const HOVER_PRESS := 0.4  # m/s downwards while hovering over a step edge (see _hover)
 
 var _cfg: Dictionary
@@ -85,6 +86,7 @@ var _running := false
 var _air_run := false  # we left the ground running: the sprint speed is kept until we land
 var _bob_phase := 0.0
 var _bob_amt := 0.0
+var _bob_wave := 0.0   # -1..1, the bob's place in the present step
 var _dip := 0.0
 var _peak_y := 0.0
 var _was_on_floor := true
@@ -818,7 +820,9 @@ func _update_camera(delta: float, on_floor: bool) -> void:
 	var bob_target := minf(hspeed / _walk_speed, 1.2) if on_floor else 0.0
 	_bob_amt = lerpf(_bob_amt, bob_target, 1.0 - exp(-10.0 * delta))
 	_bob_phase += hspeed * delta / STRIDE_LENGTH * TAU
-	var bob := sin(_bob_phase * 2.0) * _bob_amount * _bob_amt * _bob_scale()
+	# One dip for each footstep you hear, lowest as the foot lands. Faster than that reads as a shaking picture (#1076).
+	_bob_wave = lerpf(_bob_wave, -cos(TAU * step_progress()), 1.0 - exp(-BOB_FOLLOW * delta))
+	var bob := _bob_wave * _bob_amount * _bob_amt * _bob_scale()
 
 	_dip -= _dip * minf(1.0, delta * _land_dip_recover)
 	_stairs.update(delta)
