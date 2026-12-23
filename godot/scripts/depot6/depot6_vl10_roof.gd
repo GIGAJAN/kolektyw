@@ -118,7 +118,7 @@ static func _lid(p: Pen, w: float, l: float) -> void:
 		top.append(Vector3(q.x - signf(q.x) * 0.10, 0.075, q.z - signf(q.z) * 0.10))
 	p.paint("green", Pen.FRAME, 0.05, 0.2)
 	Kit.skin(p, low, mid, Vector3.ZERO, true)
-	p.paint("steel", Pen.ROOF)
+	p.paint("steel", Pen.BODY)
 	Kit.skin(p, mid, top, Vector3(0, -0.3, 0), true)
 	p.quad(top[0], top[1], top[2], top[3], Vector3.UP)
 	p.paint("steel", Pen.GEAR, 0.0, 0.5)
@@ -225,7 +225,7 @@ static func _resistors(p: Pen, r: Dictionary) -> void:
 		p.paint("green" if k == 0 else "steel", Pen.FRAME, 0.12)
 		var end := PackedVector2Array([Vector2(x0, foot), Vector2(x1, foot), Vector2(x1, top), Vector2((x0 + x1) * 0.5, top + 0.08), Vector2(x0, top)])
 		p.plate(Vector3.ZERO, Vector3.RIGHT, Vector3.UP, Vector3.BACK, end, [], a0, a1, "fb")
-		p.paint("steel", Pen.ROOF)
+		p.paint("steel", Pen.BODY)
 		for s: Array in [[x0 - 0.03, 1.0], [x1 + 0.03, -1.0]]:   # the lid with a small overhang
 			var lo := Vector3(s[0], top - 0.012, 0)
 			var hi := Vector3((x0 + x1) * 0.5, top + 0.085, 0)

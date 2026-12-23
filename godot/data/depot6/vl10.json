@@ -35,7 +35,7 @@
     "panels": {"x": [[-71.5, -69.8], [-69.6, -67.9]], "footZ": 70.8, "lean": 0.45, "h": 1.55, "t": 0.08},
     "motor": {"x": -50.5, "z": 70.5, "r": 0.4, "len": 1.1, "windLen": 0.13, "cradleH": 0.35, "cradleX": 0.4, "cradleT": 0.16, "cradleV": 0.4}
   },
-  "look": {"post_m": 99.0},
+  "look": {"post_from": 4.62, "post_m": 99.0, "end_post": 99.0},
   "gearLook": {"body_floor": 0.0, "body_eave": 1.7, "body_eave2": 1.7, "sill_m": 0.5, "post_m": 99.0},
   "colour": {"plateText": "SAFETY_YELLOW_FADED"}
 }

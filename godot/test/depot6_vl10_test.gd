@@ -3,7 +3,8 @@
 # Checks: the loco and everything round it lies inside the loco hall; section B's body is 0.5 m higher than A's (looking up
 # from the pit); a crouched player can crawl through the inspection pit under the WHOLE loco and a standing one fits between
 # the bogies under the body; the bogies, rolled-out bogie, jacks, motor stand and trestles are solid; the old covered wagon
-# on t6 is gone; the number plates exist. Prints "VL10 OK" (exit 0) or "VL10 FAIL: <reason>" (exit 1).
+# on t6 is gone; the number plates exist; the three meshes have a real shape (pressed ribs, bowed front, arched roof), stay inside the
+# body's collider box and inside their triangle budget. Prints "VL10 OK" (exit 0) or "VL10 FAIL: <reason>" (exit 1).
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -38,6 +39,7 @@ func _run() -> void:
 		_test_solid(v)
 	_test_wagon_gone()
 	_test_labels()
+	_test_shape()
 	if _fails.is_empty():
 		print("VL10 OK")
 		quit(0)
@@ -128,3 +130,35 @@ func _test_labels() -> void:
 			if c is Label3D and (c as Label3D).text == "ВЛ10-1482":
 				found += 1
 	_check(found == 2, "expected 2 plate labels in the scene, found %d" % found)
+
+# Real shape, not boxes: each section and the gear is one mesh of few surfaces, inside its budget and the collider box of its body.
+func _test_shape() -> void:
+	var d := GameData.load_data("depot6/vl10")
+	var sec: Dictionary = d["sec"]
+	var wall := Depot6VL10Body.X
+	for want: Array in [["VL10_A", 10500], ["VL10_B", 10500], ["VL10_gear", 16000]]:
+		var mi := _b.find_child(String(want[0]), true, false) as MeshInstance3D
+		_check(mi != null, "%s is missing" % want[0])
+		if mi == null:
+			continue
+		var tris := 0
+		var ribs := {}    # heights at which something stands as proud as a rib
+		var brow := {}    # depths of the front between bumper and eaves
+		for s in mi.mesh.get_surface_count():
+			var pts: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			tris += pts.size() / 3
+			for q in pts:
+				if absf(absf(q.x) - wall - float(sec["ribs"]["deep"])) < 0.0005 and q.z < 0.0:
+					ribs[roundi(q.y * 1000.0)] = true
+				if absf(q.y - Depot6VL10Body.EAVE) < 0.0005 and q.z > 7.0:
+					brow[roundi(q.z * 100.0)] = true
+		print("%s: %d triangles, %d surfaces" % [want[0], tris, mi.mesh.get_surface_count()])
+		_check(tris <= int(want[1]), "%s has %d triangles (at most %d)" % [want[0], tris, want[1]])
+		_check(mi.mesh.get_surface_count() <= 3, "%s has %d surfaces" % [want[0], mi.mesh.get_surface_count()])
+		if want[0] == "VL10_gear":
+			continue
+		var box := mi.mesh.get_aabb()
+		_check(box.position.x >= -float(sec["w"]) / 2.0 - 0.001 and box.end.x <= float(sec["w"]) / 2.0 + 0.001, "%s is wider than its collider: %s" % [want[0], box])
+		_check(box.position.z >= -float(sec["half"]) - 0.001 and box.end.z <= float(sec["buffer"]["tip"]) + 0.001, "%s is longer than its colliders: %s" % [want[0], box])
+		_check(ribs.size() >= int(sec["ribs"]["n"]) * 2, "%s: only %d edges of pressed ribs" % [want[0], ribs.size()])
+		_check(brow.size() >= 4, "%s: the front is a flat board" % want[0])

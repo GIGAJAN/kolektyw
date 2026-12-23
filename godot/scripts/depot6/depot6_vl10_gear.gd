@@ -127,12 +127,16 @@ static func jack(p: Pen, x: float, z: float, floor_h: float, top: float, r: Dict
 		p.plate(Vector3(0.02, bt, k * 0.24), Vector3(0, 0, k), Vector3.UP, Vector3.RIGHT, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.24, 0.0), Vector2(0.24, 0.05), Vector2(0.05, 0.42), Vector2(0.0, 0.42)]), [], -0.015, 0.015)
 	p.plate(Vector3(0.22, bt, 0), Vector3.RIGHT, Vector3.UP, Vector3.BACK, PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.26, 0.0), Vector2(0.26, 0.05), Vector2(0.05, 0.50), Vector2(0.0, 0.50)]), [], -0.015, 0.015)
 	# column: a deep channel open towards the locomotive, a cap plate, the screw standing in it
-	p.plate(Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, Vector3.UP, PackedVector2Array([Vector2(-0.16, -0.24), Vector2(0.22, -0.24), Vector2(0.22, 0.24), Vector2(-0.16, 0.24), Vector2(-0.16, 0.12), Vector2(-0.12, 0.12), Vector2(-0.12, 0.19), Vector2(0.17, 0.19), Vector2(0.17, -0.19), Vector2(-0.12, -0.19), Vector2(-0.12, -0.12), Vector2(-0.16, -0.12)]), [], bt, tall, "r")
+	for k: float in [-1.0, 1.0]:
+		p.box(Vector3(-0.16, bt, minf(k * 0.19, k * 0.24)), Vector3(0.22, tall, maxf(k * 0.19, k * 0.24)), "yY")
+		p.box(Vector3(-0.16, bt, minf(k * 0.12, k * 0.19)), Vector3(-0.12, tall, maxf(k * 0.12, k * 0.19)), "yY" + ("Z" if k > 0.0 else "z"))
+	var mid := bt + 0.62   # its back is cut open twice to save weight: the screw shows through
+	p.plate(Vector3.ZERO, Vector3.BACK, Vector3.UP, Vector3.RIGHT, Kit.rect(-0.19, bt, 0.19, tall), [Kit.rect(-0.11, mid, 0.11, mid + 0.46), Kit.rect(-0.11, mid + 0.58, 0.11, tall - 0.16)], 0.17, 0.195, "fbh")
 	p.paint("steel", Pen.FRAME, 0.1)
 	p.box(Vector3(-0.20, tall, -0.27), Vector3(0.25, tall + 0.035, 0.27))
 	p.paint("steel", Pen.GEAR, 0.1, 0.55)
 	var thread: Array = []
-	var n := 13
+	var n := 9
 	for i in n + 1:
 		var y := lerpf(bt + 0.02, tall, float(i) / n)
 		thread.append(Vector2(0.042 if i % 2 == 0 else 0.056, y))
@@ -187,7 +191,7 @@ static func motor_stand(p: Pen, a: Pen, m: Dictionary) -> void:
 	p.paint("black", Pen.HOLE)
 	p.lathe(at, Vector3.BACK, Vector3.UP, [Vector2(R - 0.07, half - 0.44), Vector2(R - 0.07, half - 0.12)], 8, true)
 	var from := a.v.size()
-	a.lathe(at + Vector3(0, 0, 0.0), Vector3.BACK, Vector3.UP, [Vector2(R - 0.06, 0.17), Vector2(R - 0.06, 0.40)], 16)
+	a.lathe(at + Vector3(0, 0, 0.0), Vector3.BACK, Vector3.UP, [Vector2(R - 0.06, 0.17), Vector2(R - 0.06, 0.40)], 12)
 	Atlas.stamp(a, from, "bar", Vector3.RIGHT, Vector3.BACK)
 	# end shields, the shaft with its pinion
 	p.paint("steel", Pen.FRAME, 0.1)
