@@ -1,4 +1,4 @@
-# Brick rooms round the big halls of the repair works (paint shop, forge, staff room, annex), the foundry, the loco shed, the boiler house and the canteen: the same bare
+# Brick rooms round the big halls of the repair works (paint shop, forge, staff room, annex), the foundry, the loco shed, the boiler house, the canteen, the foreman's office and the pump house: the same bare
 # photo brick inside as on the outer walls. Which rooms and how worn: data/wall_photo.json "brickRooms". Their walls, heights and openings come from the
 # plan. Like Depot6RoomSkin this only gives triangles another material and a row in the table of walls: shapes and colliders stay. A wall
 # shared with a hall changes on this room's side only.
@@ -95,6 +95,14 @@ static func _room(zone: Depot6Zone, id: String, wear: Dictionary, walls: Array) 
 		if w["way"] > 0.0:
 			var corner: Vector2 = corners.get(w["part"], Vector2(1e9, 1e9))
 			corner[0 if w["along_z"] else 1] = minf(corner[0 if w["along_z"] else 1], w["face"])
+			corners[w["part"]] = corner
+	# a part open to its neighbour (the back of the foreman's office) has no S or W wall of its own: its corner is where the other walls begin,
+	# or the bricks would count from a billion metres away and smear into stripes
+	for w: Dictionary in walls:
+		var corner: Vector2 = corners.get(w["part"], Vector2(1e9, 1e9))
+		var k := 1 if w["along_z"] else 0
+		if not walls.any(func(o: Dictionary) -> bool: return o["part"] == w["part"] and o["way"] > 0.0 and o["along_z"] != w["along_z"]):
+			corner[k] = minf(corner[k], w["a0"])
 			corners[w["part"]] = corner
 	for w: Dictionary in walls:
 		var corner: Vector2 = corners.get(w["part"], Vector2(1e9, 1e9))

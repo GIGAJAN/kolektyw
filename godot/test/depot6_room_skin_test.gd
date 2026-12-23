@@ -1,6 +1,6 @@
 # The inside of the buildings listed in data/wall_photo.json "insides" (#811, first the material store) wears photo surfaces: on the faces
 # that look into a room no old brick, plaster, lamperia or walkway steel is left, and the new look covers the walls the plan says are there.
-# The brick rooms round the halls ("brickRooms": paint shop, forge, staff room, annex) and the foundry, loco shed, boiler house and canteen the same, for their brick only;
+# The brick rooms round the halls ("brickRooms": paint shop, forge, staff room, annex) and the foundry, loco shed, boiler house, canteen, foreman's office and pump house the same, for their brick only;
 # the two plastered garages (garaz, garMur) are in the same list, with photo plaster;
 # the extra darkness of the two smoky ones ("deep_soot", "coal_m") must not reach any other wall.
 #   godot --headless --path godot -s res://test/depot6_room_skin_test.gd      prints "DEPOT6_ROOM_SKIN OK"
@@ -9,7 +9,7 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 const OLD := ["js_silicate", "js_brick_red", "js_brick_dark", "js_plaster", "js_plaster_wall", "js_concrete_wall", "grating_deck", "grating_deck_light", "grating_deck_heavy"]
 const OLD_COLOURS := ["LAMPERIA_GREEN", "LAMPERIA_LINE"]  # flat palette colours of the old paint
-const BRICK_ROOMS := ["lakiernia", "kuznia", "socjal", "przybudowka", "odlewnia", "lokomotywownia", "kotlownia", "stolowka", "garaz", "garMur"]
+const BRICK_ROOMS := ["lakiernia", "kuznia", "socjal", "przybudowka", "odlewnia", "lokomotywownia", "kotlownia", "stolowka", "garaz", "garMur", "kantor", "pompownia"]
 const SMOKY := {"deep_soot": ["odlewnia", "kotlownia"], "coal_m": ["kotlownia", "garaz"]}  # uniform -> the only rooms that name it
 const SHARE := 0.95  # of the wall and floor area the plan promises
 
@@ -38,6 +38,8 @@ func _run() -> void:
 		_building(map, id)
 	for id: String in BRICK_ROOMS:
 		_brick_room(map, id)
+	for r: PackedVector4Array in WallPhoto._rows:  # a wall that counts its bricks from too far away smears into stripes (-1000 = counts from the depot's own corner)
+		_check(absf(r[1].x) <= 1000.0, "the wall %v counts its bricks from %.0f m away" % [r[0], r[1].x])
 	_smoke(map)
 	map.queue_free()
 	await process_frame
