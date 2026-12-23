@@ -11,6 +11,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Sleeve := preload("res://scripts/fp_sleeve.gd")
 const SackItems := preload("res://scripts/bag_sack_items.gd")
 const Motion := preload("res://scripts/fp_use_motion.gd")
+const HandNew := preload("res://scripts/fp_hand_new.gd")   # the look sample of new hands (#837), HANDS.model
 const FINGERS := ["index", "middle", "ring", "pinky"]
 # The hand's own frame: the middle knuckle is 0, x towards the thumb, y out of the palm, z along the fingers. The fist, there:
 const FIST := Vector3(0.0, 0.03, 0.01)
@@ -34,6 +35,7 @@ var _layer := 1
 var _throwing: Throwing
 var _using := ""                # the medicine, "" = none
 var _medicine: MeshInstance3D
+var _new: HandNew = null         # only with HANDS.model "new"
 var _spill: OmniLight3D         # what the torch throws back, as on the torch hand (fp_arms.gd), weaker: it is in the other hand
 
 func build(model: String, skin: Material, layer: int) -> void:
@@ -51,6 +53,9 @@ func build(model: String, skin: Material, layer: int) -> void:
 	(_rig.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer).active = false
 	_skel = _rig.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	Sleeve.new().build(_skel, "L", skin, layer, float(cfg["sleeveSlid"]))
+	if HandNew.on():
+		_new = HandNew.new()
+		_new.build_left(_skel)
 	var n: Node3D = _skel
 	while n != _rig:
 		_to_rig = n.transform * _to_rig
@@ -91,6 +96,8 @@ func hand_frame() -> Transform3D:
 
 ## Where the thing lies in the hand's own frame.
 func held_in_hand(id: String) -> Transform3D:
+	if _new != null and HandNew.pose(id).has("turn"):
+		return HandNew.HandMesh.held(HandNew.pose(id))
 	var g: Dictionary = cfg["grips"][id]
 	var a: Array = g["at"]
 	var r: Array = g["turn"]
@@ -121,6 +128,8 @@ func grip(id: String, open := 0.0) -> void:
 		var e := _v(g["thumb"][j]).lerp(_v(idle["thumb"][j]), open) * PI / 180.0
 		_skel.set_bone_pose_rotation(b, _skel.get_bone_pose_rotation(b) * Quaternion.from_euler(e))
 	_fist = _to_rig * hand_frame() * FIST
+	if _new != null:
+		_new.show_left(id, open, hand_frame())
 
 static func _v(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
