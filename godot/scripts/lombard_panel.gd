@@ -99,7 +99,7 @@ func _first_offer(id: String) -> int:
 func _caption() -> void:
 	var owner_name := String(Lombard.cfg()["owner"])
 	var foot := "Masz: %s" % Market.rub_text(float(_gs.state["money"]))
-	var leave := foot + "    Esc: wróć do piwnicy"
+	var leave := foot + "    Esc: wróć"
 	var id: String = CounterView.item_of(view.focused)
 	if view.thinking:
 		view.set_caption("...", "%s czyta kartkę." % owner_name, foot)

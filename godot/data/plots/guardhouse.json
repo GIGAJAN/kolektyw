@@ -11,6 +11,7 @@
   "desk": {"x": [0.55, 1.12], "z": [-1.27, -0.10], "top": 0.76},
   "phone": {"_comment": "phone_centre of scripts/phone_station.gd = middle of the telephone's board; it stands on the desk with its back to the right wall. The picture is taken from 0.78 m in front of it (data/phone.json 'pose').", "at": [0.985, 0.775, -0.50]},
   "map": {"_comment": "middle of the wall map on the back wall; its picture is taken from 1.18 m in front of it (data/wall_map.json 'pose'). reach = from how far E opens it; it only works while you are inside, because the map itself does not know about walls.", "at": [0.08, 1.53, -1.332], "reach": 1.9},
+  "chalk": {"_comment": "the black patch a vote for a joint raid is chalked on (scripts/chalk_board.gd), on the inner face of the left wall: turn left from the map. 1.6 x 1.07 m.", "at": [-1.122, 1.3, -0.45], "ry": 90, "seen_m": 9},
   "radio": {"_comment": "in the lean-to's own frame (shelter.json): middle of the radio's back edge on the floor, turn, how high the crate under it is. The crate is the radio station's own.", "at": [1.42, -1.02], "ry": -14, "high": 0.62, "seen_m": 8},
   "seen_m": {"_comment": "from how close the small parts of the telephone and the map are drawn", "phone": 8, "map": 9},
   "lamp": {

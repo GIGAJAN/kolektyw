@@ -1,7 +1,7 @@
 # A finished elevator stage grows in front of you (#990): its parts come one after another, bottom to top, each dropping a few
 # centimetres into place with a clank, and a dull bell closes it. A collider switches on only when what it stands for has
 # landed (and you are not inside it). Both elevator sites use it through elevator_site.gd; timing: data/plots/elevator.json "grow".
-# A part that is one mesh (the allotments) is cut into its separate pieces; one made of many meshes (the courtyard) goes mesh by
+# A part that is one mesh (the allotments) is cut into its separate pieces; one made of many meshes (a glb) goes mesh by
 # mesh. When it is over only the original nodes are left, exactly as if the place had been loaded at this stage.
 extends Node
 

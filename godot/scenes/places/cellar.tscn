@@ -885,8 +885,7 @@ script = ExtResource("5_1up8p")
 [node name="PlaceDoor01" type="Node3D" parent="." unique_id=1365226498]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.59, 2.4, 5.2)
 script = ExtResource("6_6tjam")
-target_place = "yard"
-prompt_text = "Wyjdź na podwórko"
+prompt_text = "Drzwi zabite od zewnątrz"
 
 [node name="MapBoard" type="Node3D" parent="." unique_id=1963682546]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.2, 1.45, 3.47)

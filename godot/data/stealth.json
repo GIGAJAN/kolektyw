@@ -62,14 +62,14 @@
     "rimFlash": 0.4,
     "jitterEvery": 0.4,
     "jitterOneIn": 9,
-    "_comment": "Godot port (#526): opacityCalm / opacitySeen = how see-through the eye is (almost invisible: it is only a hint while you crouch; the eye is shown only while crouched and fades in or out over fade seconds, like a lid that opens slowly); calmDark / calmLit / calmCurve = how open the eye is with no guard to compare with (a dark crouch is a slit, a torch or lamp opens it: open = calmDark + (calmLit - calmDark) x visibility^calmCurve); torchBeam = the pupil shrinks to this share when your own torch is on (a bright light in the eyes); offPlaces = scenes whose file name contains one of these show no eye (the cellar and courtyard are not raids).",
+    "_comment": "Godot port (#526): opacityCalm / opacitySeen = how see-through the eye is (almost invisible: it is only a hint while you crouch; the eye is shown only while crouched and fades in or out over fade seconds, like a lid that opens slowly); calmDark / calmLit / calmCurve = how open the eye is with no guard to compare with (a dark crouch is a slit, a torch or lamp opens it: open = calmDark + (calmLit - calmDark) x visibility^calmCurve); torchBeam = the pupil shrinks to this share when your own torch is on (a bright light in the eyes); offPlaces = scenes whose file name contains one of these show no eye (home on the allotments and the cellar are not raids).",
     "calmDark": 0.15,
     "calmLit": 0.85,
     "calmCurve": 0.6,
     "torchBeam": 0.5,
     "offPlaces": [
       "cellar",
-      "courtyard",
+      "plots",
       "ps1_gallery"
     ]
   },

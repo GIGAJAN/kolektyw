@@ -71,7 +71,7 @@
     "friendAddress": "Adres kolegi",
     "myAddress": "Adres dla kolegów:",
     "hostMark": "gospodarz",
-    "start": "Do piwnicy",
+    "start": "Na działkę",
     "copied": "Skopiowano.",
     "voteSaidNo": "%s nie chce jechać. Zostajecie w domu.",
     "voteTimeout": "Nikt nie odpowiedział na czas. Wyjazd odwołany.",
@@ -80,7 +80,7 @@
     "raidBusy": "Koledzy są jeszcze na rajdzie.",
     "waitTitle": "Czekasz na kolegów",
     "lootTooSlow": "Ktoś był szybszy.",
-    "waitHome": "Gdy wszyscy skończą, wrócicie do piwnicy razem."
+    "waitHome": "Gdy wszyscy skończą, wrócicie na działkę razem."
   },
   "VOTE": {
     "timeoutSeconds": 30

@@ -25,7 +25,7 @@
       "confirmNew": "Na pewno? Zapis zostanie usunięty.",
       "confirmYesSays": "Stary zapis przepada na zawsze.",
       "hangBackSays": "Nic się nie zmienia, zapis zostaje.",
-      "guestNoNew": "Jesteś gościem w cudzej piwnicy. Nowa gra dopiero po wyjściu z pokoju.",
+      "guestNoNew": "Jesteś gościem na cudzej działce. Nowa gra dopiero po wyjściu z pokoju.",
       "noSave": "Nie ma jeszcze zapisu"
     },
     "cabinet": {"on": "tak", "off": "nie"},
