@@ -1,0 +1,114 @@
+{
+  "_comment": "The night car park, third raid place (#861, stage 2 of #859; scripts/carpark/carpark_site.gd). Metres in the accepted sample's own frame (data/carpark/sample.json): x = to the right as you come in by the gate, z = towards the gate; the sample's corner (30 x 20 m) is the south-west end of this 70 x 45 m lot and keeps its places. Shapes and pictures: tools/bake_carpark_site.py; what stands where is put together by tools/build_carpark_site.gd (run it again after a change of places); lamps, colliders, vehicle and dark edge are made when the scene starts.",
+  "seed": 861,
+  "lot": { "_comment": "[x0, z0, x1, z1]: the fence line and, inside it, the asphalt", "fence": [-15.1, -34.75, 54.9, 9.7], "asphalt": [-14.9, -34.55, 54.7, 9.6] },
+  "wallH": 8.0,
+  "forecourt": { "_comment": "the bit outside the gate where the vehicle stands: x from, to; z of its far side", "x": [-3.0, 13.0], "south": 17.0 },
+  "spawn": { "at": [5.3, 0.1, 13.6], "ry": 4.0 },
+  "vehicle": { "kind": "bike", "at": [8.9, 12.7], "yaw": 118, "text": "Wsiądź na rower i wracaj do domu" },
+  "ground": { "corner": [-16.0, -37.0], "tile": 12.0, "count": [6, 4], "cells": 20 },
+  "grass": { "_comment": "[x0, z0, x1, z1]: dead grass inside the lot, behind kerbs: the strip between rows 1 and 2, the verge of row 3", "strips": [[-3.4, -10.55, 43.0, -7.62], [-3.4, -34.6, 34.2, -32.4]] },
+  "bays": [
+    { "_comment": "x0 = first line, w = one bay, z0..z1 = from the kerb to the mouth, first = number of the first bay", "x0": -3.1, "w": 2.62, "count": 17, "z0": -7.5, "z1": -2.5, "first": 21 },
+    { "x0": -3.1, "w": 2.62, "count": 17, "z0": -10.7, "z1": -15.7, "first": 38 },
+    { "x0": -3.1, "w": 2.62, "count": 14, "z0": -32.3, "z1": -27.3, "first": 55 }
+  ],
+  "kerbs": { "_comment": "runs of single stones [from x, z, to x, z] laid with the picture kerb; the first run of the sample's own yard (z -7.58, x -3.4..14.2) stays as it is", "runs": [[14.3, -7.58, 43.0, -7.58], [43.0, -7.6, 43.0, -10.6], [43.0, -10.62, -3.4, -10.62], [-3.4, -10.6, -3.4, -7.6], [-3.4, -32.36, 34.2, -32.36], [34.2, -32.4, 34.2, -34.4]] },
+  "cars": {
+    "_comment": "at = middle of the car, ry = the way the bonnet points (0 = towards the gate). work = a person can lie down beside it and slide under (#862): side 1 = the car's own +x, where its converter hangs; clear = metres of free ground there. Sizes, sill height and the converter's place: cars.json (baked).",
+    "list": [
+      { "id": "saloon_1", "row": 1, "at": [0.98, -4.95], "ry": -4.5, "sample": true, "why": "on bricks, a wheel gone" },
+      { "id": "estate_3", "row": 1, "at": [6.05, -6.60], "ry": 183.0, "sample": true, "work": { "side": 1, "clear": 0.9 } },
+      { "id": "saloon_2", "row": 1, "at": [11.35, -4.85], "ry": 3.0, "sample": true, "why": "under canvas, low" },
+      { "id": "lot_d", "row": 1, "at": [18.95, -4.70], "ry": 5.0, "why": "bonnet up, flat tyres, next car too close" },
+      { "id": "lot_e", "row": 1, "at": [21.12, -5.15], "ry": 181.5, "why": "too close to the next car, flat tyres" },
+      { "id": "lot_f", "row": 1, "at": [32.10, -5.35], "ry": 177.5, "work": { "side": 1, "clear": 0.9 } },
+      { "id": "lot_g", "row": 2, "at": [3.75, -13.20], "ry": -3.0, "work": { "side": 1, "clear": 0.9 } },
+      { "id": "lot_h", "row": 2, "at": [12.90, -13.90], "ry": 17.0, "why": "burnt out, sits on its rims" },
+      { "id": "lot_i", "row": 2, "at": [22.00, -13.05], "ry": 2.5, "work": { "side": 1, "clear": 0.9 } },
+      { "id": "lot_j", "row": 2, "at": [34.60, -13.20], "ry": 181.0, "why": "too close to the next car" },
+      { "id": "lot_k", "row": 2, "at": [36.80, -12.85], "ry": -2.0, "why": "too close to the next car, on flat tyres" },
+      { "id": "lot_l", "row": 3, "at": [2.30, -29.75], "ry": 184.0, "work": { "side": 1, "clear": 0.9 } },
+      { "id": "lot_m", "row": 3, "at": [13.40, -31.35], "ry": 92.0, "why": "tight along the kerb, flat tyres" },
+      { "id": "lot_n", "row": 3, "at": [27.60, -29.95], "ry": 177.0, "work": { "side": 1, "clear": 0.9 } }
+    ]
+  },
+  "garages": {
+    "_comment": "the second row (the first is the sample's own, data/carpark/sample.json). at = its south front corner, ry 180 = the doors look west. row as in the sample; words = [text, u, v, size, colour] by hand on the left leaf",
+    "at": [50.0, -22.0], "ry": 180.0, "depth": 5.0,
+    "row": [
+      { "w": 3.04, "h": 2.18, "set": 0.05, "turn": -0.7, "paint": ["LEAD_GREY", "GUARD_OLD_COAT_DARK"], "rust": 0.34, "number": "31", "words": [] },
+      { "w": 2.94, "h": 2.04, "set": -0.14, "turn": 1.1, "paint": ["TILE_GREEN_GREY", "PAINT_GREEN_FADED"], "rust": 0.28, "number": "32", "words": [["ЗАНЯТО", 0.16, 0.95, 0.13, "BRICK_SOOT"]] },
+      { "w": 3.12, "h": 2.28, "set": 0.10, "turn": -0.4, "paint": ["WOOD", "WOOD_DARK"], "rust": 0.34, "number": "33", "words": [] },
+      { "w": 3.00, "h": 2.10, "set": -0.05, "turn": 0.6, "paint": ["WOOL_DARK", "DIRT"], "rust": 0.40, "number": "34", "open": 58, "words": [] },
+      { "w": 3.08, "h": 2.20, "set": 0.12, "turn": -1.0, "paint": ["GUARD_GREEN", "GRASS_DARK"], "rust": 0.30, "number": "35", "words": [["НЕТ МЕСТ", 0.12, 0.70, 0.10, "WHITEWASH_DARK"]] }
+    ]
+  },
+  "things": {
+    "_comment": "single pieces of the site's own sets: set, piece, at [x, z], ry; box = [size x, y, z] of its collider (none = you step over it), up = height it stands at",
+    "list": [
+      { "set": "skips", "piece": "skipa", "at": [16.2, -21.7], "ry": 13, "box": [3.5, 1.45, 1.85] },
+      { "set": "skips", "piece": "skipb", "at": [28.5, 6.9], "ry": -4, "box": [3.5, 1.45, 1.85] },
+      { "set": "kiosk", "piece": "kiosk", "at": [38.6, -32.6], "ry": 2, "box": [2.7, 2.65, 2.3] },
+      { "set": "trees", "piece": "treea", "at": [16.0, -9.15], "ry": 40, "box": [0.42, 4.0, 0.42] },
+      { "set": "trees", "piece": "treeb", "at": [40.4, -9.0], "ry": 200, "box": [0.40, 4.0, 0.40] },
+      { "set": "junk", "piece": "washer", "at": [53.0, -12.15], "ry": 200, "box": [0.62, 0.9, 0.62] },
+      { "set": "junk", "piece": "engine", "at": [54.0, -11.5], "ry": 250, "box": [0.75, 0.6, 0.6] },
+      { "set": "junk", "piece": "boxes", "at": [54.1, -10.35], "ry": 168, "box": [0.9, 1.0, 0.8] },
+      { "set": "junk", "piece": "doors", "at": [49.45, -21.1], "ry": -88, "box": [1.0, 1.0, 0.5] },
+      { "set": "junk", "piece": "pallets", "at": [31.6, 7.6], "ry": 9, "box": [1.25, 0.5, 0.9] },
+      { "set": "junk", "piece": "drum", "at": [14.0, -20.2], "ry": 0, "box": [0.6, 0.9, 0.6] },
+      { "set": "junk", "piece": "drum", "at": [36.7, -33.4], "ry": 130, "box": [0.6, 0.9, 0.6] },
+      { "set": "junk", "piece": "tyres", "at": [-12.6, -31.6], "ry": 20, "box": [1.5, 0.75, 1.3] },
+      { "set": "junk", "piece": "doors", "at": [-9.2, -34.1], "ry": 3, "box": [1.0, 1.0, 0.45] },
+      { "set": "junk", "piece": "bricks", "at": [18.9, -23.4], "ry": 30 },
+      { "set": "junk", "piece": "bricks", "at": [46.8, -4.0], "ry": 200 },
+      { "set": "junk", "piece": "wheel", "at": [15.0, -12.1], "ry": 70 },
+      { "set": "junk", "piece": "wheel", "at": [47.4, -13.9], "ry": 160 },
+      { "set": "junk", "piece": "crate", "at": [17.2, -2.4], "ry": 21 },
+      { "set": "junk", "piece": "crate", "at": [-11.4, -30.2], "ry": 71 }
+    ]
+  },
+  "puddles": [
+    { "at": [27.4, -18.6], "r": [2.1, 0.8], "turn": 0.3 }, { "at": [7.6, -19.8], "r": [1.5, 0.9], "turn": -0.5 }, { "at": [22.4, 3.4], "r": [2.0, 0.7], "turn": 0.1 },
+    { "at": [40.6, -22.9], "r": [1.6, 1.1], "turn": 0.8 }, { "at": [38.9, 2.2], "r": [1.3, 0.8], "turn": -0.3 }, { "at": [-9.8, -18.2], "r": [1.4, 0.8], "turn": 1.2 },
+    { "at": [47.6, -16.2], "r": [0.7, 1.7], "turn": 0.1 }, { "at": [19.6, -29.4], "r": [1.1, 0.7], "turn": 0.4 }
+  ],
+  "marks": {
+    "_comment": "the ground's own story beyond the sample's corner: patches [x, z, half x, half z, turn], holes [x, z, radius], cracks [[x, z], [x, z]], oil [x, z, radius]",
+    "patches": [[21.2, 1.8, 2.1, 1.1, 0.08], [28.4, -0.6, 0.9, 2.2, -0.10], [36.3, 4.6, 1.8, 0.8, 0.16], [44.2, -1.2, 1.2, 1.6, 0.04], [48.6, 5.4, 2.4, 1.0, -0.05], [17.0, 6.6, 1.0, 1.5, 0.22],
+      [-9.2, -13.6, 1.5, 1.0, 0.12], [-11.6, -20.4, 0.9, 2.0, -0.07], [-6.4, -26.8, 2.0, 1.1, 0.05], [4.6, -18.0, 2.3, 0.7, -0.03], [11.4, -24.0, 1.1, 1.4, 0.14], [21.0, -18.4, 1.3, 0.9, -0.15],
+      [23.8, -25.2, 2.2, 0.8, 0.06], [33.8, -20.6, 1.6, 1.3, -0.09], [40.4, -26.4, 1.0, 2.1, 0.11], [47.0, -29.6, 2.0, 1.2, 0.03], [46.2, -10.8, 1.1, 1.0, 0.25], [31.0, -29.0, 0.8, 1.6, -0.04], [9.0, -28.8, 1.2, 0.8, 0.19]],
+    "holes": [[19.0, -0.4, 0.6], [25.3, 5.8, 0.5], [33.6, 0.9, 0.7], [41.8, 6.4, 0.55], [46.4, -6.6, 0.5], [-7.0, -16.8, 0.65], [-12.4, -27.6, 0.5], [0.2, -20.4, 0.7], [13.4, -18.0, 0.5],
+      [24.6, -21.8, 0.75], [30.2, -24.4, 0.5], [37.2, -18.2, 0.6], [44.0, -19.6, 0.7], [49.4, -26.2, 0.55], [18.0, -26.2, 0.6], [6.6, -25.0, 0.45]],
+    "cracks": [[[14.0, 1.2], [54.0, -0.8]], [[16.4, 9.6], [18.2, -7.5]], [[25.0, -7.5], [23.4, 9.6]], [[31.4, 9.6], [33.0, -7.5]], [[42.0, 9.6], [44.6, -12.0]], [[14.0, 5.6], [36.0, 4.0]],
+      [[-14.6, -18.0], [20.0, -19.6]], [[20.0, -19.6], [54.0, -17.4]], [[-14.6, -25.2], [22.0, -26.4]], [[22.0, -26.4], [54.0, -24.6]], [[-6.0, -10.6], [-8.4, -34.0]], [[1.2, -10.7], [-0.6, -32.3]],
+      [[9.2, -10.7], [10.6, -32.3]], [[19.0, -10.7], [17.4, -32.3]], [[26.0, -10.7], [28.2, -32.3]], [[37.6, -10.7], [36.0, -32.0]], [[45.6, -12.0], [47.2, -34.2]], [[-14.6, -11.0], [-4.0, -13.4]]],
+    "oil": [[20.0, 0.6, 0.7], [27.0, -5.2, 0.6], [37.4, -5.8, 0.65], [-2.0, -13.0, 0.55], [8.6, -13.4, 0.6], [29.6, -12.6, 0.7], [18.4, -29.2, 0.6], [23.2, -30.0, 0.5], [-0.8, -29.8, 0.55], [48.4, -11.6, 0.7], [48.0, -19.8, 0.6], [32.4, -29.8, 0.6]],
+    "burnt": { "at": [12.9, -13.9], "r": 3.1 }
+  },
+  "weeds": { "seed": 861, "strips": 190, "fence": 120, "garages": 34, "cracks": 90 },
+  "lamps": {
+    "_comment": "scripts/outdoor/lamp_post.gd. The first two are the sample's own (data/carpark/sample.json); the first is the only one that casts shadows. flicker = the dying one: it is off most of the time (seconds off, seconds on; spits = how often it stutters before it catches), so the east half stays dark.",
+    "names": ["LampCars", "LampGarages", "LampNorth", "LampDying"],
+    "own": [
+      {
+        "at": [8.1, -33.5], "h": 5.2, "foot": 0.26, "top": 0.17, "ry": 7.0, "lean": 1.5, "arm": -97.0, "out": 1.3, "rise": 0.5, "color": "SODIUM_LAMP",
+        "light": { "energy": 12.5, "range": 18.0, "angle": 60.0, "attenuation": 1.0, "angleAttenuation": 0.45, "tilt": 20.0, "shadow": false, "fadeBegin": 60.0, "fadeLength": 15.0 }
+      },
+      {
+        "at": [28.7, -9.2], "h": 5.3, "foot": 0.26, "top": 0.17, "ry": -8.0, "lean": 2.6, "arm": 78.0, "out": 1.2, "rise": 0.45, "color": "SODIUM_LAMP",
+        "light": { "energy": 8.5, "range": 16.0, "angle": 60.0, "attenuation": 1.0, "angleAttenuation": 0.5, "tilt": 16.0, "shadow": false, "fadeBegin": 60.0, "fadeLength": 15.0 },
+        "flicker": { "seed": 8614, "off": [2.5, 9.0], "on": [0.25, 1.6], "spits": [2, 6], "spit": [0.03, 0.11] }
+      }
+    ]
+  },
+  "edge": {
+    "_comment": "the sample's scrub and panel blocks (data/carpark/sample.json edge) run round the whole lot; gaps let the road out; end = the short line that closes it",
+    "line": [[-19, 25], [-19, -39], [59, -39], [59, 25], [-19, 25]], "gaps": [[-7, 9, 22, 60]], "end": [[14, 44], [-14, 44]],
+    "blocks": [
+      { "tile": 0, "at": [-52, -84], "w": 74, "h": 16.5, "turn": 14 }, { "tile": 1, "at": [18, -108], "w": 62, "h": 28, "turn": -8 }, { "tile": 2, "at": [66, -100], "w": 21, "h": 45, "turn": 6 },
+      { "tile": 0, "at": [122, -58], "w": 70, "h": 16.5, "turn": -10 }, { "tile": 1, "at": [128, 14], "w": 58, "h": 27, "turn": 9 }, { "tile": 0, "at": [-92, -20], "w": 72, "h": 16.0, "turn": -6 }
+    ]
+  }
+}

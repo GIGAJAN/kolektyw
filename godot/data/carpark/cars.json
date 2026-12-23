@@ -1,0 +1,17 @@
+{
+  "_comment": "Written by tools/bake_carpark_site.py, never by hand (#861). Each parked car from its middle on the ground, bonnet to +z: size x, y, z; sill = how high the body starts; cat = middle of the converter.",
+  "lot_d": {"size": [1.58, 1.47, 3.93], "sill": 0.24},
+  "lot_e": {"size": [1.61, 1.38, 4.06], "sill": 0.23},
+  "lot_f": {"size": [1.6, 1.54, 3.99], "sill": 0.36, "cat": [0.41, 0.21, 0.62]},
+  "lot_g": {"size": [1.59, 1.68, 4.07], "sill": 0.35, "cat": [0.41, 0.2, 0.62]},
+  "lot_h": {"size": [1.78, 1.34, 4.02], "sill": 0.17},
+  "lot_i": {"size": [1.64, 1.88, 4.29], "sill": 0.36, "cat": [0.43, 0.21, 0.66]},
+  "lot_j": {"size": [1.66, 1.41, 4.41], "sill": 0.24},
+  "lot_k": {"size": [1.57, 1.38, 3.93], "sill": 0.23},
+  "lot_l": {"size": [1.61, 1.52, 4.17], "sill": 0.35, "cat": [0.42, 0.2, 0.64]},
+  "lot_m": {"size": [1.61, 1.49, 4.09], "sill": 0.24},
+  "lot_n": {"size": [1.64, 1.52, 4.27], "sill": 0.35, "cat": [0.43, 0.2, 0.65]},
+  "estate_3": {"size": [1.66, 1.62, 4.14], "sill": 0.42, "cat": [0.42, 0.33, 0.62]},
+  "saloon_1": {"size": [1.62, 1.42, 4.02], "sill": 0.0},
+  "saloon_2": {"size": [1.7, 1.46, 4.3], "sill": 0.0}
+}

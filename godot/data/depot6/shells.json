@@ -258,8 +258,7 @@
     "sleeperL": 2.6, "sleeperT": 0.26, "sleeperY0": 0.04, "sleeperY1": 0.14, "sleeperStep": 0.65,
     "bedW": 3.0, "bedWNarrow": 2.4, "bedTop": 0.095, "flushRailY0": 0.095,
     "stop": {
-      "_comment": "Buffer stop at a track end E, d points away from the track: posts, a beam and two buffers; one collider 0.6 deep behind E.",
-      "post": 0.25, "postH": 1.3, "beamLen": 2.4, "beamDeep": 0.35, "beamY0": 0.85, "buf": 0.35, "bufOut": 0.45, "bufY": 1.06, "bufHalf": 0.17, "bufAcross": 0.875,
+      "_comment": "Buffer stop at a track end E, d points away from the track: one collider 0.6 deep behind E. What you see is the baked set 'stops' (#899, tools/depot_stops_shapes.py).",
       "colDeep": 0.6, "colAcross": 2.6, "colH": 1.4
     },
     "lever": { "side": 2.0, "box": 0.4, "boxH": 0.9, "leverT": 0.06, "leverH": 1.0, "lean": 0.3, "weight": 0.25 },
@@ -279,13 +278,13 @@
   },
 
   "levels": {
-    "_comment": "Stage 5 (#464, scripts/depot6/depot6_levels.gd): walkways of levels.json ELEVATED are steel slabs whose TOP is h, on posts (only up to postMaxH; higher ones hang from the hall or sit on the tanks), with a railing on both long sides (a gap where a ladder lands): the collider is a solid slab h high and t thick, what you see are pipes (#896, depot6_rails.gd): handrail and uprights pipe across, a middle pipe mid across at midY, uprights at most postStep apart (a piece under short gets one), a toe plate toeH x toeT; on stairs a side is left out where a wall or railing stands within clear of it. Slabs without a host are cut where a building taller than them stands. Stairs are a tilted collider (a ramp the player walks, at most 40 degrees) plus visual treads, carried by a steel beam on each side (stringer: t thick, from down below to up above the walking line) or, for concrete stairs, a sloped slab slabT thick. Inspection pits lie between the rails of tracks with 'pit' (tracks.json); the tunnel (levels.json UNDER) runs under the halls and opens into every pit it crosses. Its ceiling is the ground slab (ceilT), so the headroom is depth - ceilT. noSlab: walkways that are already a floor of something else (antZap = the ceiling of the back rooms, built by depot6_cells.gd).",
+    "_comment": "Stage 5 (#464, scripts/depot6/depot6_levels.gd): walkways of levels.json ELEVATED are steel slabs whose TOP is h, on posts (only up to postMaxH; higher ones hang from the hall or sit on the tanks), with a railing on both long sides (a gap where a ladder lands): the collider is a solid slab h high and t thick, what you see are pipes (#896, depot6_rails.gd): handrail and uprights pipe across, a middle pipe mid across at midY, uprights at most postStep apart (a piece under short gets one), a toe plate toeH x toeT; on stairs a side is left out where a wall or railing stands within clear of it. Slabs without a host are cut where a building taller than them stands. Stairs are a tilted collider (a ramp the player walks, at most 40 degrees) plus visual treads, carried by a steel beam on each side (stringer: t thick, from down below to up above the walking line) or, for concrete stairs, a sloped slab slabT thick. Inspection pits lie between the rails of tracks with 'pit' (tracks.json); the tunnel (levels.json UNDER) runs under the halls and opens into every pit it crosses. Its ceiling is the ground slab (ceilT), so the headroom is depth - ceilT. noSlab: walkways that are already a floor of something else (antZap = the ceiling of the back rooms, built by depot6_cells.gd; dachWag = a wagon roof, its collider is the wagon).",
     "slabT": 0.2, "post": 0.2, "postStep": 6, "postMaxH": 7.5,
     "rail": { "h": 1.0, "t": 0.05, "ladderGap": 1.4, "stairBand": 0.45, "pipe": 0.05, "mid": 0.04, "midY": 0.55, "postStep": 1.5, "short": 0.3, "toeH": 0.12, "toeT": 0.01, "clear": 0.15 },
     "stairs": { "tread": 0.28, "slabT": 0.3, "wallT": 0.15, "stringer": { "t": 0.06, "up": 0.12, "down": 0.22 } },
     "pit": { "depth": 1.4, "floorT": 0.3, "wallT": 0.15, "rampRun": 2.4 },
     "tunnel": { "floorT": 0.3, "wallT": 0.15, "ceilT": 0.3 },
-    "noSlab": ["antZap", "dachPrz"]
+    "noSlab": ["antZap", "dachPrz", "dachWag"]
   },
 
   "bounds": { "wallH": 4, "wallT": 1, "groundDepth": 1 },

@@ -8,6 +8,7 @@
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 const HeatLogic := preload("res://scripts/heat_logic.gd")
 const HeatSigns := preload("res://scripts/heat_signs.gd")
 const Protocol := preload("res://scripts/raid_protocol.gd")
@@ -20,6 +21,15 @@ const LYING := "raidProtocol"  # GameState key while the protocol lies there: lo
 # (in the corridor, a cage, the heat node) is put on watch_spot when the raid starts. Radius 0 = leave the player alone.
 @export var watch_spot := Vector3.ZERO
 @export var watch_radius := 0.0
+# Another place (the allotments, #835, set by plots_heat.gd before the node is in the tree). The defaults are the cellar's.
+var place_id := ""          # "" = the cellar; else the raid starts only when this place is home (#826) and you are in it
+var face := -PI / 2.0       # where you turn to (the player's yaw)
+var start_in := 0.9         # where the officers appear, metres from door_pos along +x
+var out_to := 1.1           # and where they are gone again
+var splinters := true       # a wooden door gives way; a gate on a chain does not
+var sound_as := {}          # other sounds for "knock", "bang", "steps"
+var protocol_at := {}       # where the protocol is left instead: {"at": [x, z] on the site, "yaw", "seen_m"}; nothing is thrown
+var left_say := ""          # with protocol_at: said when they are gone; you walk there and read it yourself
 
 var running := false
 var phase := 0  # 0 knocking, 1 door gone and officers walking in, 2 the protocol: thrown, then read
@@ -56,6 +66,7 @@ func _ready() -> void:
 	_layer.layer = 41
 	add_child(_layer)
 	_audio = AudioStreamPlayer3D.new()
+	_audio.bus = Acoustics.world_bus()
 	_audio.position = door_pos + Vector3(0, 1.2, 0)
 	_audio.unit_size = 6.0
 	add_child(_audio)
@@ -64,25 +75,33 @@ func _ready() -> void:
 	protocol.name = "Protocol"
 	protocol.visible = false
 	add_child(protocol)
+	if not protocol_at.is_empty():
+		protocol.place_over(protocol_at)
 	protocol.again.used.connect(_read_again)
 	protocol.put_down.connect(_on_put_down)
 	_hang_signs.call_deferred()
 
 func _hang_signs() -> void:
-	var baked := get_parent().get_node_or_null("HeatMeter")
-	if baked != null and baked.has_method("hold"):
-		signs = baked
-	else:
-		signs = HeatSigns.new()
-		signs.name = "HeatSigns"
-		signs.process_mode = Node.PROCESS_MODE_PAUSABLE
-		add_child(signs)
-	if _gs.state.has(LYING):  # you went out and came back, nobody has tidied up
+	if signs == null:  # the cellar; another place brings its own
+		var baked := get_parent().get_node_or_null("HeatMeter")
+		if baked != null and baked.has_method("hold"):
+			signs = baked
+		else:
+			signs = HeatSigns.new()
+			signs.name = "HeatSigns"
+			signs.process_mode = Node.PROCESS_MODE_PAUSABLE
+			add_child(signs)
+	# you went out and came back, nobody has tidied up
+	if _gs.state.has(LYING) and String(_gs.state[LYING].get("place", "")) == place_id:
 		_lay(_gs.state[LYING]["report"], int(_gs.state[LYING]["day"]), false)
 
 func _lay(what: Dictionary, day: int, thrown: bool) -> void:
 	protocol.visible = true
-	protocol.lay(what, day, door_pos, thrown)
+	if protocol_at.is_empty():
+		protocol.lay(what, day, door_pos, thrown)
+	else:
+		thrown = false
+		protocol.lay(what, day, Vector3(protocol_at["at"][0], 0.0, protocol_at["at"][1]), false)
 	protocol.again.enabled = not thrown
 
 # Slept: the clock jumps by hours while you are in here. The paper goes into the stove.
@@ -98,7 +117,7 @@ func _process(delta: float) -> void:
 	_tidy_after_sleep()
 	if running:
 		tick(delta)
-	elif HeatLogic.raid_due(_gs) and not get_tree().paused and _gs.state.get("place", PlacesScript.home_id) == PlacesScript.home_id:
+	elif HeatLogic.raid_due(_gs) and not get_tree().paused and _gs.state.get("place", PlacesScript.home_id) == PlacesScript.home_id and (place_id == "" or place_id == PlacesScript.home_id):
 		begin()  # the midnight check found home still hot
 
 # Starts the scene: freeze the game, turn to the door, black bars on.
@@ -122,7 +141,7 @@ func begin() -> void:
 	if player != null:
 		if watch_radius > 0.0 and player.global_position.distance_to(watch_spot) > watch_radius:
 			player.global_position = watch_spot
-		player.rotation.y = -PI / 2.0  # you turn to the door (+x)
+		player.rotation.y = face  # you turn to the door (+x in the cellar)
 		var head := player.get_node_or_null("Head") as Node3D
 		if head != null:
 			head.rotation.x = 0.0
@@ -138,7 +157,7 @@ func _build_stage() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 435
 	var wood := _mat(Palette.WOOD)
-	for i in 5:  # splinters left by the door
+	for i in (5 if splinters else 0):  # splinters left by the door
 		var p := _box(_planks, Vector3(0.1, 0.03, 0.5 + rng.randf() * 0.4), Vector3(door_pos.x - 0.7 - rng.randf() * 0.7, 0.02, door_pos.z + (rng.randf() - 0.5) * 1.2), wood)
 		p.rotation.y = rng.randf() * 3.0
 	_flash = OmniLight3D.new()  # light flooding in from the corridor when the door goes
@@ -243,7 +262,7 @@ func tick(dt: float) -> void:
 			_caption.write("", "", "")
 			for o in _officers:
 				(o as Node3D).visible = true
-				(o as Node3D).position = Vector3(door_pos.x + 0.9, 0, door_pos.z)
+				(o as Node3D).position = Vector3(door_pos.x + start_in, 0, door_pos.z)
 		return
 	var u := minf(1.0, (_t - burst) / (walk_end - burst))
 	var ease_u := 1.0 - (1.0 - u) * (1.0 - u)
@@ -251,7 +270,7 @@ func tick(dt: float) -> void:
 	for i in _officers.size():
 		var o := _officers[i] as Node3D
 		var stop: Vector2 = _stops[i % _stops.size()]
-		var sx := door_pos.x + 0.9
+		var sx := door_pos.x + start_in
 		o.position = Vector3(sx + (door_pos.x + stop.x - sx) * ease_u, absf(sin(_t * 6.0 + i)) * 0.03 if u < 1.0 else 0.0, door_pos.z + stop.y * ease_u)
 		# face the room (-x), then sweep left and right
 		o.rotation.y = -PI / 2.0 + sin(_t * 1.1 + i * 2.0) * 0.7 * (0.4 + u * 0.6)
@@ -273,6 +292,8 @@ func _throw_protocol() -> void:
 	report = HeatLogic.carry_out_raid(_gs)  # takes the stuff, Heat drops, saved
 	_caption.write("", "", "")
 	_gs.state[LYING] = {"report": report, "day": int(_gs.state["day"])}
+	if place_id != "":
+		_gs.state[LYING]["place"] = place_id
 	if signs != null:
 		signs.refresh(false)  # nobody at the windows any more
 	_lay(report, int(_gs.state["day"]), true)
@@ -289,7 +310,7 @@ func _walk_out(dt: float) -> void:
 		var o := _officers[i] as Node3D
 		var stop: Vector2 = _stops[i % _stops.size()]
 		var out := clampf(u * 1.35 - [0.35, 0.0, 0.18][i % 3], 0.0, 1.0)  # the one who threw it goes last
-		o.position = Vector3(door_pos.x + lerpf(stop.x, 1.1, out), absf(sin(_t * 6.0 + i)) * 0.03 if out > 0.0 and out < 1.0 else 0.0, door_pos.z + stop.y * (1.0 - smoothstep(0.0, 0.75, out)))
+		o.position = Vector3(door_pos.x + lerpf(stop.x, out_to, out), absf(sin(_t * 6.0 + i)) * 0.03 if out > 0.0 and out < 1.0 else 0.0, door_pos.z + stop.y * (1.0 - smoothstep(0.0, 0.75, out)))
 		o.rotation.y = lerp_angle(o.rotation.y, PI / 2.0 if out > 0.0 else -PI / 2.0, minf(1.0, dt * 9.0))
 		o.visible = out < 1.0
 	_step_clock -= dt
@@ -304,6 +325,10 @@ func _start_reading() -> void:
 	for o in _officers:
 		(o as Node3D).visible = false
 	_root.visible = false
+	if not protocol_at.is_empty():  # it lies somewhere else: the scene is over
+		close()
+		signs.say(left_say)
+		return
 	protocol.read(get_tree().get_first_node_in_group("player") as Node3D)
 
 # From the floor, later: the game waits while you read.
@@ -375,16 +400,18 @@ func _hud() -> CanvasLayer:
 func _play(name: String, volume: float, rate: float) -> void:
 	if DisplayServer.get_name() == "headless":
 		return  # nothing to hear in tests
+	name = String(sound_as.get(name, name))
 	if not _sounds.has(name):
 		_sounds[name] = _make_sound(name)
 	_audio.stream = _sounds[name]
 	_audio.volume_db = linear_to_db(volume)
 	_audio.pitch_scale = rate
+	Acoustics.muffle(_audio)
 	_audio.play()
 
 static func _make_sound(name: String) -> AudioStreamWAV:
 	var rate := 22050
-	var secs := {"knock": 0.22, "bang": 0.9, "murmur": 2.5, "steps": 0.2}[name] as float
+	var secs := {"knock": 0.22, "bang": 0.9, "murmur": 2.5, "steps": 0.2, "cardoor": 0.35, "chain": 1.1, "mud": 0.24}[name] as float
 	var n := int(secs * rate)
 	var data := PackedByteArray()
 	data.resize(n * 2)
@@ -411,6 +438,16 @@ static func _make_sound(name: String) -> AudioStreamWAV:
 			"steps":  # boots on concrete
 				lp += 0.15 * (noise - lp)
 				v = lp * _env(t, 0.003, 0.035) * 0.9
+			"cardoor":  # a tin car door slammed out on the road
+				lp += 0.25 * (noise - lp)
+				v = (sin(TAU * 130.0 * t) * 0.6 + lp) * _env(t, 0.002, 0.05) + sin(TAU * 610.0 * t) * 0.15 * _env(t, 0.002, 0.08)
+			"chain":  # the gate chain dragged through the bars, links clanking
+				var link := fposmod(t * 13.0 + sin(t * 31.0) * 0.4, 1.0) / 13.0
+				v = (sin(TAU * 1870.0 * t) * 0.4 + sin(TAU * 2930.0 * t) * 0.25 + (noise - lp) * 0.35) * _env(link, 0.001, 0.014) * (1.0 - t / secs)
+				lp += 0.3 * (noise - lp)
+			"mud":  # a boot sucked out of wet ground
+				lp += 0.06 * (noise - lp)
+				v = lp * (_env(t, 0.008, 0.04) * 1.6 + maxf(0.0, sin(PI * (t - 0.12) / 0.1)) * 0.9 * float(t > 0.12))
 		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 30000.0))
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS

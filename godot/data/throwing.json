@@ -72,6 +72,8 @@
       "handScale": 0.55,
       "handRot": [0, 0.4, 0.9],
       "_handRot": "held by one end, leaning across the view",
+      "spawnRight": -0.15,
+      "_spawnRight": "it leaves the left hand (fp_throw_hand.gd), the right one holds the torch",
       "landsFlat": true,
       "reacts": ["guard", "dog"],
       "effect": "distract",

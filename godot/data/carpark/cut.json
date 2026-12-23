@@ -1,0 +1,22 @@
+{
+  "_comment": "Cutting the catalytic converter out under a workable car (#862, scripts/catalytic_car.gd). Not in cars.json: that file is rewritten by tools/bake_carpark_site.py. Metres and seconds. Pose under the car, from the car's entry: eye eyeM above the ground, inM in from the sill line on the free side, alongM from the converter along the car (+ = towards the bonnet).",
+  "cutS": 14.0,
+  "noise": 0.9, "noiseHoldS": 0.25,
+  "cover": 0.5,
+  "inS": 1.2, "outS": 0.9,
+  "eyeM": 0.22, "inM": 0.78, "alongM": -0.42, "fov": 72.0,
+  "outM": 0.45,
+  "torch": { "energy": 1.2, "range": 3.0, "angle": 42.0, "attenuation": 1.0, "offset": [0.16, -0.07, 0.02] },
+  "remove": [0.13, 0.11, 0.245],
+  "stubM": 0.29,
+  "dropOutM": 0.2,
+  "sparks": { "count": 70, "speed": 1.7, "gravity": 5.0, "lifeS": 0.45, "size": 0.006, "light": 0.9, "lightRange": 1.4 },
+  "cutVolume": 0.9, "clunkVolume": 0.8,
+  "words": {
+    "prompt": "Wsuń się pod auto", "done": "Już wycięty", "busy": "Ktoś tam już leży",
+    "head": "Katalizator", "start": "Przytrzymaj, żeby ciąć", "cutting": "Tniesz… %d%%", "paused": "Nacięte: %d%%",
+    "got": "Katalizator w torbie", "heavy": "Za ciężki do torby: leży obok auta", "empty": "Zostały dwa końce rury",
+    "foot": "[E] / mysz — tnij      [Esc] / [S] — wysuń się", "footDone": "[Esc] / [S] — wysuń się"
+  },
+  "caption": { "pixelEvery": 500, "bottom": 0.015 }
+}

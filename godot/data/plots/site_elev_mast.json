@@ -1,0 +1,5 @@
+{"_comment": "Written by tools/bake_plots_elevator.py, never by hand (#831).", "meshes": [
+  {"piece": "Stage2_Tower", "layer": "solid", "at": 0, "vertices": 1284, "corners": 3348},
+  {"piece": "Stage4_Tether", "layer": "solid", "at": 31368, "vertices": 1434, "corners": 3768},
+  {"piece": "Stage4_Tether", "layer": "cut", "at": 66516, "vertices": 32, "corners": 48}
+]}

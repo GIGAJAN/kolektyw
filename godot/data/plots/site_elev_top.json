@@ -1,0 +1,9 @@
+{"_comment": "Written by tools/bake_plots_elevator.py, never by hand (#831).", "meshes": [
+  {"piece": "Stage3_Power", "layer": "solid", "at": 0, "vertices": 960, "corners": 3132},
+  {"piece": "Stage3_LampLit", "layer": "solid", "at": 25968, "vertices": 48, "corners": 168},
+  {"piece": "Stage5_Control", "layer": "solid", "at": 27312, "vertices": 602, "corners": 1212},
+  {"piece": "Stage5_WindowLit", "layer": "solid", "at": 40588, "vertices": 8, "corners": 12},
+  {"piece": "Stage5_Control", "layer": "cut", "at": 40748, "vertices": 99, "corners": 264},
+  {"piece": "Stage6_Launch", "layer": "solid", "at": 43190, "vertices": 417, "corners": 1260},
+  {"piece": "Stage6_LampLit", "layer": "solid", "at": 54068, "vertices": 36, "corners": 144}
+]}

@@ -43,16 +43,14 @@ func _ready() -> void:
 			mesh.mesh = c
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.1
-		"roll":  # a roll of gauze lying on its side (#771)
-			var g := CylinderMesh.new()
-			g.top_radius = 0.035
-			g.bottom_radius = 0.035
-			g.height = 0.09
-			g.radial_segments = 10
-			mesh.mesh = g
-			mesh.rotation.z = PI * 0.5
-			half_h = 0.035
-		"pack", "splint", "flask", "tin":  # the same model as in the bag (#784, #785, #786); it lies on its own base
+		"roll":  # the bag's gauze roll, on its side (#771, #966), greyed by the skin colour so the torch does not blow it out
+			mesh.mesh = SackItems.mesh_of(item_id)
+			var tinted: StandardMaterial3D = SackItems.material().duplicate()
+			tinted.albedo_color = col
+			mat = tinted
+			mesh.rotation.y = deg_to_rad(50.0)  # side on, a bit of the wound end showing: end-on it reads as a disc
+			half_h = 0.0
+		"pack", "splint", "flask", "tin", "catcon":  # the same model as in the bag (#784, #785, #786); it lies on its own base
 			mesh.mesh = SackItems.mesh_of(item_id)
 			mat = SackItems.material()
 			half_h = 0.0

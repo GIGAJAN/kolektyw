@@ -1,7 +1,7 @@
 # Overhead traction wires of depot 6 (#767): contact wire, carrying cable, droppers, concrete masts, lattice anchors with counterweights and
 # two beams across the tracks. Scenery: masts have colliders, wires have none. Where things stand and how worn they are:
 # data/depot6/catenary.json; real sizes: data/catenary.json; what and why: docs/TRACTION.md. The look: shaders/catenary_photo.gdshader.
-# For the burn (#768): Depot6Catenary.wire_segments() gives every straight piece of live wire, without building anything.
+# For the burn (#768, live_wire.gd): live_segments() gives the contact wire that hurts; wire_segments() every drawn piece.
 class_name Depot6Catenary
 extends RefCounted
 
@@ -78,7 +78,7 @@ static func layout() -> Dictionary:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash("%s/%s/%d" % [hang["seed"], l["id"], i])
 			spans.append(_span(points[i], points[i + 1], hang, k, rng))
-		lines.append({"id": l["id"], "track": l["track"], "points": points, "spans": spans})
+		lines.append({"id": l["id"], "track": l["track"], "live": bool(l.get("live", false)), "points": points, "spans": spans})
 	_layout = {"supports": supports, "lines": lines}
 	return _layout
 
@@ -130,6 +130,18 @@ static func wire_segments() -> Array[Dictionary]:
 				var p: PackedVector3Array = sp[wire]
 				for i in range(p.size() - 1):
 					out.append({"line": l["id"], "wire": wire, "a": p[i], "b": p[i + 1]})
+	return out
+
+# The contact wire of the lines marked live (#768, live_wire.gd): [Vector3 a, Vector3 b] pairs. The rest is scenery.
+static func live_segments() -> Array:
+	var out := []
+	for l: Dictionary in layout()["lines"]:
+		if not l["live"]:
+			continue
+		for sp: Dictionary in l["spans"]:
+			var p: PackedVector3Array = sp["contact"]
+			for i in range(p.size() - 1):
+				out.append([p[i], p[i + 1]])
 	return out
 
 # ---- building

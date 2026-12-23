@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://scripts/radio_station.gd" id="16_ljbbd"]
 [ext_resource type="Script" path="res://scripts/police_raid.gd" id="17_r5d2a"]
 [ext_resource type="Script" path="res://scripts/phone_station.gd" id="18_ueb8k"]
+[ext_resource type="Script" path="res://scripts/chalk_board.gd" id="19_ch953"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_fmoki"]
 size = Vector3(0.29999995, 1.75, 7.6)
@@ -889,6 +890,10 @@ prompt_text = "Wyjdź na podwórko"
 [node name="MapBoard" type="Node3D" parent="." unique_id=1963682546]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1.2, 1.45, 3.47)
 script = ExtResource("7_s1wro")
+
+[node name="ChalkBoard" type="Node3D" parent="."]
+transform = Transform3D(-0.9999452, 0.01047178, 0, 0.01047178, 0.9999452, 0, 0, 0, -1, 0.47, 1.72, 3.488)
+script = ExtResource("19_ch953")
 
 [node name="Sounds" type="Node3D" parent="." unique_id=177209168]
 script = ExtResource("8_i18lr")

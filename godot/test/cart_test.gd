@@ -229,6 +229,7 @@ func _run() -> void:
 			"caught":
 				run.caught()
 			"cuffed":
+				_cart.grab(_player)
 				run.cuffed(_player)
 			_:
 				run.leave_clean()
@@ -262,6 +263,34 @@ func _run() -> void:
 	if _cart.holder != 2 or _cart.global_position.x != 1.0 or link.given != [2] or not _cart.load_ids.is_empty():
 		return _fail("host rules: holder %d at %s, given %s" % [_cart.holder, _cart.global_position, link.given])
 	print("OK: host: first grab wins, only the holder moves it, one of two takes gets the piece")
+
+	# 7b. Cuffed (#965): the host's side of a guest's catch, and his own catch far from a cart the guest pushes.
+	var limit := float(data["caughtAfterPushS"])
+	for case: Array in [["guest pushing", true], ["guest let go just now", true], ["guest let go long ago", false], ["host, guest pushing", false]]:
+		_cart.holder = 0
+		_cart.load_ids = ["medal"]
+		_cart.net_op(2, "grab", {})
+		if String(case[0]) in ["guest let go just now", "guest let go long ago"]:
+			_cart.net_op(2, "release", {})
+		if case[0] == "guest let go long ago":
+			_cart.last_ago = limit + 1.0
+		if case[0] == "host, guest pushing":
+			await _ticks(5)
+			_cart.cuffed_player()
+		else:
+			_cart.net_op(2, "caught", {})
+		if _cart.load_ids.is_empty() != bool(case[1]) or (case[0] == "host, guest pushing" and _cart.holder != 2):
+			return _fail("cuffed, %s: load %s, holder %d" % [case[0], _cart.load_ids, _cart.holder])
+		print("OK: cuffed, %s: cart load %s" % [case[0], _cart.load_ids])
+	# The guest's own machine asks the host and leaves its copy alone.
+	link.guest = true
+	_cart.holder = 0
+	_cart.load_ids = ["medal"]
+	_cart.cuffed_player()
+	if link.sent != ["caught"]:
+		return _fail("guest cuffed sends %s" % [link.sent])
+	link.guest = false
+	print("OK: a cuffed guest asks the host (%s)" % [link.sent])
 
 	# 8. The real depot 6: the cart stands free by the bike and can be pushed along.
 	_gs.reset_state()
@@ -312,10 +341,14 @@ func _run() -> void:
 class FakeLink extends Node:
 	var cart: Node
 	var given: Array = []
+	var guest := false
+	var sent: Array = []
 	func is_host() -> bool:
-		return true
+		return not guest
 	func my_id() -> int:
-		return 1
+		return 2 if guest else 1
+	func cart_send(op: String, _data: Dictionary) -> void:
+		sent.append(op)
 	func has_player(_id: int) -> bool:
 		return true
 	func cart_broadcast(_entry: Dictionary) -> void:

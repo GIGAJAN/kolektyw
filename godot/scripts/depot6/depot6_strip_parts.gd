@@ -22,9 +22,9 @@ static func make(c: Dictionary, kind: String, p: Dictionary, k: Dictionary, rng:
 		"lbench": _lbench(c, w, d, h)
 		"shower": _shower(c, w)
 		"drain": _drain(c, w, d)
-		"rack": _rack(c, w, d, h, rng)
-		"crate": _crate(c, w, d, h)
-		"wagonik": _wagonik(c, w, d)
+		"rack": _rack(c, w, d, h, rng, bool(p.get("photo", false)))
+		"crate": _crate(c, w, d, h, bool(p.get("photo", false)))
+		"wagonik": _wagonik(c, w, d, bool(p.get("photo", false)))
 		"kartoteka": _kartoteka(c, w, d, h)
 		_: OP.make(c, kind, p, k, rng)  # desk, shelf
 
@@ -138,16 +138,34 @@ static func _drain(c: Dictionary, w: float, d: float) -> void:
 
 # --- material store ------------------------------------------------------------------------------------------------
 
+# Colours of the store's racks, goods and crates; with "photo": true on a prop in strip.json they are parts of data/obj_sheets.json
+# instead (#869). The switch sits on each prop, not in "kinds": the workshop strip borrows those kinds and keeps the plain look.
+const RACK_PLAIN := {"post": "steel", "board": "steel", "wood": "wood", "woodDark": "woodDark", "carton": "rust", "ring": "steel", "ringTop": "alu", "coil": "copper"}
+
+static func rack_look(photo: bool) -> Dictionary:
+	if not photo:
+		return RACK_PLAIN
+	var out: Dictionary = (Depot6PropPhoto.cfg()["kinds"]["storeRack"] as Dictionary).duplicate()
+	for key: String in out:
+		out[key] = "prop:" + String(out[key])
+	return out
+
 # Steel rack: four uprights, shelf boards, and on every shelf a few boxes, bearings (rings of steel) and copper coils.
-static func _rack(c: Dictionary, w: float, d: float, h: float, rng: RandomNumberGenerator) -> void:
+# The goods come from the room's shared rng: one call more or less changes every later rack, so the look must never use it
+# (a photo piece takes its wear from its own place, Depot6Merge._piece).
+static func _rack(c: Dictionary, w: float, d: float, h: float, rng: RandomNumberGenerator, photo := false) -> void:
+	var look := rack_look(photo)
+	var merge := (c["z"] as Depot6Zone).merge
+	if photo:
+		merge.prop_floor = float(c["fy"])  # rust and dirt climb from here
 	for lu in [0.0, w - 0.06]:
 		for lv in [0.0, d - 0.06]:
-			OP._b(c, lu, lu + 0.06, lv, lv + 0.06, 0.0, h, "steel")
+			OP._b(c, lu, lu + 0.06, lv, lv + 0.06, 0.0, h, look["post"])
 	var n := 3 if h < 2.0 else 4
 	var step := (h - 0.2) / float(n)
 	for i in n + 1:
 		var y := 0.15 + step * float(i)
-		OP._b(c, 0.0, w, 0.0, d, y, y + 0.04, "steel")
+		OP._b(c, 0.0, w, 0.0, d, y, y + 0.04, look["board"])
 		if i == n:
 			break
 		var u := 0.12
@@ -158,40 +176,54 @@ static func _rack(c: Dictionary, w: float, d: float, h: float, rng: RandomNumber
 			var ih := minf(rng.randf_range(0.15, 0.4), room)
 			match kind:
 				0:
-					OP._b(c, u, u + iw, 0.1, d - 0.08, y + 0.04, y + 0.04 + ih, "wood" if rng.randf() < 0.6 else "woodDark")
+					OP._b(c, u, u + iw, 0.1, d - 0.08, y + 0.04, y + 0.04 + ih, look["wood"] if rng.randf() < 0.6 else look["woodDark"])
 				1:
-					OP._b(c, u, u + iw, 0.1, d - 0.08, y + 0.04, y + 0.04 + minf(ih, 0.25), "rust")
+					OP._b(c, u, u + iw, 0.1, d - 0.08, y + 0.04, y + 0.04 + minf(ih, 0.25), look["carton"])
 				2:  # bearings: two flat steel rings stacked
-					_cyl(c, u + 0.12, d * 0.5, 0.11, y + 0.04, y + 0.1, "steel")
-					_cyl(c, u + 0.12, d * 0.5, 0.09, y + 0.1, y + 0.16, "alu")
+					_cyl(c, u + 0.12, d * 0.5, 0.11, y + 0.04, y + 0.1, look["ring"])
+					_cyl(c, u + 0.12, d * 0.5, 0.09, y + 0.1, y + 0.16, look["ringTop"])
 					iw = 0.26
 				_:  # copper wire coil
-					_cyl(c, u + 0.15, d * 0.5, 0.15, y + 0.04, y + 0.04 + minf(ih, 0.22), "copper")
+					_cyl(c, u + 0.15, d * 0.5, 0.15, y + 0.04, y + 0.04 + minf(ih, 0.22), look["coil"])
 					iw = 0.32
 			u += iw + rng.randf_range(0.05, 0.15)
+	merge.prop_floor = INF
 	OP._col(c, 0.0, w, 0.0, d, h)
 
 # Wooden crate: plank body, corner posts and a lid cross. One collider.
-static func _crate(c: Dictionary, w: float, d: float, h: float) -> void:
-	OP._b(c, 0.0, w, 0.0, d, 0.0, h, "wood")
+static func _crate(c: Dictionary, w: float, d: float, h: float, photo := false) -> void:
+	var look := rack_look(photo)
+	var merge := (c["z"] as Depot6Zone).merge
+	if photo:
+		merge.prop_floor = float(c["fy"])
+	OP._b(c, 0.0, w, 0.0, d, 0.0, h, look["wood"])
 	for lu in [0.0, w - 0.06]:
 		for lv in [0.0, d - 0.06]:
-			OP._b(c, lu - 0.01, lu + 0.07, lv - 0.01, lv + 0.07, 0.0, h, "woodDark")
-	OP._b(c, 0.0, w, d * 0.5 - 0.04, d * 0.5 + 0.04, h, h + 0.01, "woodDark")
+			OP._b(c, lu - 0.01, lu + 0.07, lv - 0.01, lv + 0.07, 0.0, h, look["woodDark"])
+	OP._b(c, 0.0, w, d * 0.5 - 0.04, d * 0.5 + 0.04, h, h + 0.01, look["woodDark"])
+	merge.prop_floor = INF
 	OP._col(c, 0.0, w, 0.0, d, h)
 
-# Hand trolley (wagonik ręczny): flat bed on four small wheels, a push bar at the back, a load of two boxes. The collider is
-# the bed only, the bar is visual.
-static func _wagonik(c: Dictionary, w: float, d: float) -> void:
-	OP._b(c, 0.0, w, 0.0, d, 0.14, 0.19, "woodDark")
+# Hand trolley (wagonik ręczny): flat bed on four small wheels, a push bar at the back, a load of two boxes (bed and load wear
+# the photo look, wheels and bar do not; the bed takes the paler boards, the darker ones came out one even brown). The collider is the bed only, the bar is visual.
+static func _wagonik(c: Dictionary, w: float, d: float, photo := false) -> void:
+	var look := rack_look(photo)
+	var merge := (c["z"] as Depot6Zone).merge
+	if photo:
+		merge.prop_floor = float(c["fy"])
+	OP._b(c, 0.0, w, 0.0, d, 0.14, 0.19, look["wood"] if photo else "woodDark")
+	merge.prop_floor = INF
 	for u in [0.06, w - 0.14]:
 		for v in [0.04, d - 0.12]:
 			OP._b(c, u, u + 0.08, v, v + 0.08, 0.0, 0.14, "coal")
 	for u in [0.08, w - 0.12]:
 		OP._b(c, u, u + 0.04, 0.0, 0.04, 0.19, 0.9, "steel")  # bar uprights
 	OP._b(c, 0.08, w - 0.08, 0.0, 0.04, 0.88, 0.92, "steel")  # push bar
-	OP._b(c, 0.3, 0.7, 0.15, 0.4, 0.19, 0.4, "rust")
-	OP._b(c, 0.5, 0.85, 0.28, 0.5, 0.19, 0.34, "wood")
+	if photo:
+		merge.prop_floor = float(c["fy"])
+	OP._b(c, 0.3, 0.7, 0.15, 0.4, 0.19, 0.4, look["carton"])
+	OP._b(c, 0.5, 0.85, 0.28, 0.5, 0.19, 0.34, look["wood"])
+	merge.prop_floor = INF
 	OP._col(c, 0.0, w, 0.0, d, 0.5)
 
 # --- issue room ----------------------------------------------------------------------------------------------------

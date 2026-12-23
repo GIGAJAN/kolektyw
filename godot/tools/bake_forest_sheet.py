@@ -7,6 +7,9 @@ Painted in code from nothing, no photos. textures/photo/forest_sheet.png, 512 x 
   y   0-383  ten trees of 96 x 192 px: four pines, four bare broadleaved with the last leaves, two dead trunks
   y 384-511  thicket 256 px (closed below, ragged above) | far tree tops 192 x 64 px, lamps under it | pylon 64 px
   x 480-511  weathered concrete of the chimney | dark steel
+textures/photo/forest_sheet_day.png is the same sheet and, in the empty place under the far tree tops, undergrowth for daylight (#996):
+two shrubs of 80 x 64 px (x 288, 368) | two tufts of 32 x 24 px (x 256). A file of its own, because even an empty corner that gets
+painted changes the small mip levels, and with them single pixels of the night at depot 6 and the farm.
 """
 import os, re
 import numpy as np
@@ -21,6 +24,7 @@ NEEDLES = ["COAL", "OIL_GREEN_DARK", "GRASS_DARK", "GRASS_DULL", "GUARD_GREEN", 
 BARK = ["BIRCH_MARK", "ROBINIA_BARK", "WOOD_DARK", "GUARD_MOUSTACHE"]
 PINE_TOP = ["ROBINIA_BARK", "RUST", "VARNISH"]  # the rusty upper trunk of a pine
 LEAVES = ["ROBINIA_BARK", "LOCUST_POD", "FLOORBOARDS", "RUST", "WOOD"]  # wet and brown: bright ones read as confetti at night
+DAY_TWIGS = ["LOCUST_POD", "WOOD", "GUARD_MOUSTACHE", "STRAW", "CONCRETE_DARK"]  # paler than BARK: in the dull daylight the dark ones round down to pure black
 used = ["CONCRETE", "SILICATE_DARK", "CONCRETE_DARK", "SOOT", "STEEL_DARK", "WARNING_RED", "TORCH_BULB"]
 
 
@@ -171,6 +175,49 @@ def thicket(w, h, seed):
     return small(im, 0.45)
 
 
+def shrub(w, h, seed, open_):
+    """One plant of undergrowth seen close and by day: many stems out of one tangled foot, thin at both ends, a ragged foot, no straight side."""
+    r = np.random.default_rng(seed)
+    im, d = canvas(w, h)
+    cw, ch = w * S, h * S
+    ph = r.uniform(0, 6, 3)
+    tall = lambda x: ch * (0.12 + 0.8 * np.clip(1 - abs(x / cw * 2 - 1) ** 1.7, 0, 1) * (0.72 + 0.18 * np.sin(x / 37.0 + ph[0]) + 0.1 * np.sin(x / 14.0 + ph[1])))
+    foot = lambda x: ch - 3 - 13 * (0.5 + 0.5 * np.sin(x / 19.0 + ph[2])) - r.uniform(0, 9)
+    for back in (True, False):  # the dark inside first, the lit twigs in front of it
+        for _ in range(int((80 if back else 62) * open_)):
+            x = cw * (0.5 + 0.36 * r.uniform(-1, 1) * r.uniform(0.35, 1) ** 0.5)
+            top = tall(x) * r.uniform(0.35, 0.8 if back else 1.0)
+            y0 = foot(x)
+            x1 = np.clip(x + (x - cw / 2) * r.uniform(0, 0.35) + r.uniform(-26, 26), 8, cw - 8)
+            names = ["WOOD_DARK", "LOCUST_POD", "WOOD"] if back else DAY_TWIGS
+            limb(d, (x, y0), (x1, y0 - top), r.uniform(2.5, 5), 1.8, names, r)
+            for _ in range(3):
+                t = r.uniform(0.35, 0.95)
+                bx, by = x + (x1 - x) * t, y0 - top * t
+                limb(d, (bx, by), (np.clip(bx + r.uniform(-34, 34), 4, cw - 4), by - r.uniform(4, 34)), 2.2, 1.5, names, r)
+    for _ in range(int(520 * open_)):  # withered leaves, thicker towards the ground
+        x = cw * (0.5 + 0.46 * r.uniform(-1, 1) * r.uniform(0.2, 1) ** 0.5)
+        up = tall(x) * r.beta(1.0, 2.0) * (1 - abs(x / cw * 2 - 1) ** 3)
+        y = foot(x) - up
+        t = 0.15 + 0.5 * up / ch + r.uniform(-0.15, 0.35)
+        d.ellipse([x, y - 5, x + r.uniform(5, 12), y + r.uniform(0, 4)], fill=col(["GUARD_GREEN", "MOSS"] if r.uniform() < 0.3 else ["RUST", "WOOD", "GUARD_MOUSTACHE", "STRAW"], t))
+    return small(im, 0.42)
+
+
+def tuft(w, h, seed):
+    """Dead grass and bracken lying over to both sides; stands in front of the shrubs and hides where they meet the ground."""
+    r = np.random.default_rng(seed)
+    im, d = canvas(w, h)
+    cw, ch = w * S, h * S
+    for i in range(90):
+        x = cw * (0.5 + 0.3 * r.uniform(-1, 1) * r.uniform(0, 1) ** 0.5)
+        y, l = ch - r.uniform(1, 9) - 14 * abs(x / cw * 2 - 1), ch * r.uniform(0.3, 0.95) * (1 - abs(x / cw * 2 - 1) * 0.6)
+        lean = (x - cw / 2) * 0.75 + r.uniform(-18, 18)
+        c = col(["LOCUST_POD", "GRASS_DULL", "WOOD", "GUARD_MOUSTACHE", "STRAW"], i / 90 * 0.8 + r.uniform(0, 0.2))
+        d.line([x, y, x + lean * 0.4, y - l * 0.65, np.clip(x + lean, 3, cw - 3), y - l * r.uniform(0.75, 1)], fill=c, width=4)
+    return small(im, 0.36)
+
+
 def far_line(w, h, seed):
     """Tree tops kilometres away: only an outline."""
     r = np.random.default_rng(seed)
@@ -235,6 +282,11 @@ def main():
     a = np.asarray(out)
     print("colours:", len(np.unique(a[a[..., 3] > 0][:, :3], axis=0)))
     out.save(os.path.join(HERE, "../textures/photo/forest_sheet.png"), optimize=True)
+    out.paste(shrub(80, 64, 21, 1.0), (288, 448))
+    out.paste(shrub(80, 64, 34, 0.75), (368, 448))
+    out.paste(tuft(32, 24, 5), (256, 464))
+    out.paste(tuft(32, 24, 6), (256, 488))
+    out.save(os.path.join(HERE, "../textures/photo/forest_sheet_day.png"), optimize=True)
 
 
 main()

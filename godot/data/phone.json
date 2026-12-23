@@ -1,0 +1,31 @@
+{
+  "_comment": "Hand-written (not generated). The cellar phone (#950): the five numbers on the card, the words at the bottom of the picture, how you walk up to it and how a call goes (scripts/phone_set.gd, phone_view.gd, phone_art.gd). Metres from the middle of the shelf board; rot and turn in degrees. calls: key = the call phone_station.gd opens, name and number = what is pencilled on the card (after a change bake it again: tools/bake_phone.gd). What the feldsher says and costs is in health.json FELDSHER. torch.share = how far the light leans from the chosen number towards the phone. ring: seconds until the handset is up, the dial wound, and the screen of the other end opens (from the moment the ring starts).",
+  "PHONE": {
+    "calls": [
+      {"key": "scrapyard", "name": "Skup złomu", "number": "2-17"},
+      {"key": "pawnshop", "name": "Lombard", "number": "4-08"},
+      {"key": "garage", "name": "Garaż", "number": "5-33"},
+      {"key": "feldsher", "name": "Felczerka", "number": "1-60"},
+      {"key": "shop", "name": "Kiosk", "number": "3-92"}
+    ],
+    "words": {
+      "ask": "Do kogo dzwonisz?",
+      "yes": "Niech przyjdzie (%d rub.)",
+      "hang": "Odłóż słuchawkę",
+      "foot": "1-5, W/S: numer    E: zadzwoń    Esc: odłóż słuchawkę",
+      "footYes": "W/S: wybierz    E: niech przyjdzie    Esc: odłóż słuchawkę",
+      "ringing": "%s, %s...",
+      "footRinging": "Esc: odłóż słuchawkę"
+    },
+    "ring": {"liftSeconds": 0.4, "windSeconds": 0.3, "answerSeconds": 1.15},
+    "phone": {"pos": [-0.135, 0.013, 0.005], "yawDeg": 9.0},
+    "handset": {"rest": [0.004, 0.156, -0.032], "restTurn": [0.0, 5.0, 1.5], "lifted": [-0.02, 0.262, 0.13], "liftedTurn": [38.0, 14.0, 24.0]},
+    "card": {"pos": [0.172, 0.302, -0.147], "tiltDeg": -1.7},
+    "note": {"pos": [0.176, 0.098, -0.142], "tiltDeg": 1.9},
+    "walk": {"seconds": 0.55, "pickRadius": 0.02, "magnet": 0.55},
+    "pose": {"pos": [0.0, 0.262, 0.78], "rot": [-6.0, 0.0, 0.4], "fov": 34.5, "wide": 1.7778, "look": [0.0, 0.2, 0.0]},
+    "arc": 0.0,
+    "torch": {"offset": [0.14, 0.17, 0.0], "energy": 0.42, "focusEnergy": 0.45, "range": 3.0, "angle": 31.0, "attenuation": 0.4, "ease": 11.0, "sway": 0.003, "share": 0.4},
+    "caption": {"pixelEvery": 500, "bottom": 0.012}
+  }
+}

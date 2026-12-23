@@ -1,0 +1,4 @@
+{"_comment": "Written by tools/bake_carpark_sample.py, never by hand (#860).", "meshes": [
+  {"piece": "fence", "layer": "solid", "at": 0, "vertices": 1559, "corners": 2934},
+  {"piece": "fence", "layer": "cut", "at": 33562, "vertices": 2184, "corners": 8250}
+]}
