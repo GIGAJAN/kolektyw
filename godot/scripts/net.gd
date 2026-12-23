@@ -325,6 +325,9 @@ func _send_roster() -> void:
 func _refuse_version(id: int) -> void:
 	_pending.erase(id)
 	versions.refuse(id)
+	if not versions.theirs.has(id):
+		# A game from before the check knows no refusal. Its note message shows an unknown key as it is (#1061).
+		raid._note_rpc.rpc_id(id, text("oldGuest"), "")
 	_show_version(text("wrongVersionHost") % [versions.label(versions.mine), versions.label(versions.theirs.get(id, {}))])
 	get_tree().create_timer(1.0).timeout.connect(func():
 		if _peer != null and id in multiplayer.get_peers():
