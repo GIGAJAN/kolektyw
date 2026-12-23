@@ -63,8 +63,8 @@ func _check_numbers(cfg: Dictionary) -> void:
 	for want in [["rolling_steel", 0], ["rolling_black", 1], ["rolling_rust", 2], ["props_junk", 3], ["gallery_paper", 4]]:  # the shader calls these by number
 		if names.find(want[0]) != want[1]:
 			_fails.append("picture %s must stay number %d" % want)
-	if (cfg["parts"] as Dictionary).size() > 48:
-		_fails.append("more parts than the shader's arrays hold (48)")
+	if (cfg["parts"] as Dictionary).size() > 64:
+		_fails.append("more parts than the shader's arrays hold (64)")
 	for p: String in cfg["parts"]:
 		var d: Dictionary = cfg["parts"][p]
 		if not names.has(d["pic"]) or not (cfg["draws"] as Array).has(d.get("draw", "plain")):

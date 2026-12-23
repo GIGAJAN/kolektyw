@@ -386,6 +386,9 @@ _comment@1 "Written by tool…" · meshes@1 L1
 ## props_cars.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
+## props_stops.json (5 lines)
+_comment@1 "Written by tool…" · meshes@1 L3
+
 ## rolling.json (34 lines)
 _comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L13
 
@@ -395,7 +398,7 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (331 lines)
+## shells.json (330 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2 · partHeight@23 D6
 wallColor@32 D16 · wallColorDefault@38 "brick" · roofColor@39 D3 · roofColorDefault@40 "tar" · roof@42 D6 · roofGroups@46 L1 · foundry@54 D17
 roofFlatT@79 0.3 · roofWalk@80 L3 · roofKerb@81 D5 · _roofWalkComment@86 "#607: flat roof…" · saw@87 D14 · gableRise@88 3 · noPilasters@90 L2
@@ -405,13 +408,13 @@ windowRows@157 D1 · patchColor@163 D2 · patchKinds@164 L2 · patchH@165 0.1 ·
 chimneyH@171 L2 · wiata@172 D5 · containerH@173 2.6 · dystrH@174 1.8 · trafo@175 D5 · skip@177 L6 · props@178 L8 · wallKinds@179 L4 · oldModels@180 D9
 zones@192 D8 · cells@203 D5 · cellFloor@207 D5 · _hallFloorComment@208 "Hall floors by …" · hallFloor@209 D3 · _cellsComment@214 "hale = one cell…"
 openWalls@215 L3 · _openWallsComment@220 "Shared walls re…" · columns@221 D6 · openRange@222 12 · cellCheckSeconds@223 0.3 · floorH@224 0.1
-_floorHComment@225 "The JS floor wa…" · streaming@227 D9 · ground@239 D5 · fence@247 D23 · tracks@255 D22 · table@271 D12 · levels@282 D10
-bounds@292 D3 · nav@293 D12 · graveyardGrowth@299 D9 · oldParts@317 D4
+_floorHComment@225 "The JS floor wa…" · streaming@227 D9 · ground@239 D5 · fence@247 D23 · tracks@255 D22 · table@270 D12 · levels@281 D10
+bounds@291 D3 · nav@292 D12 · graveyardGrowth@298 D9 · oldParts@316 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8
 
-## strip.json (984 lines)
+## strip.json (1005 lines)
 _comment@2 "Depot 6 stage 6…" · seed@3 "strip" · doorW@4 1 · doorTop@5 2.2 · partColor@6 "silicate" · floorLift@7 0 · doorGrow@8 1 · places@9 D2
 styles@23 D2 · walls@53 L3 · faces@137 L12 · floors@283 L2 · counters@307 L2 · keep@335 D2 · kinds@457 D16 · rooms@556 L6
 ### walls (3)
@@ -437,9 +440,9 @@ styles@23 D2 · walls@53 L3 · faces@137 L12 · floors@283 L2 · counters@307 L2
 ### rooms (6)
 - bath · L648 · x 19.9…24.6 · z 58.4…63.9 · y 0 · in stolowka
 - dining · L558 · x 18.4…24.6 · z 64.1…69.4 · y 0 · in stolowka
-- issue · L947 · x 19.9…24.6 · z 94.1…97.6 · y 0 · in magMat
+- issue · L968 · x 19.9…24.6 · z 94.1…97.6 · y 0 · in magMat
 - kitchen · L595 · x 18.4…24.6 · z 69.6…72.6 · y 0 · in stolowka
-- mezz · L856 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
+- mezz · L869 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
 - store · L734 · x 18.4…24.6 · z 79.4…93.6 · y 0 · in magMat
 
 ## surroundings.json (78 lines)
