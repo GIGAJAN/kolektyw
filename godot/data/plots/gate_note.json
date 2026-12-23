@@ -1,0 +1,24 @@
+{
+  "_comment": "The board's note on the gate of the allotments (#1010), up from Heat 50: the back of an old wall form, tied to the mesh with two twists of wire. Where it hangs and what the caption says stay in data/heat_signs.json PLOTS.note. Painted by scripts/plots/plots_note_art.gd into materials/plots/gate_note.png; after a change of px, seed, form, lines, stamp or damp: tools/bake_plots_note.gd, --import, test/plots_heat_test.gd. Metres on the sheet: x from its left edge, y from its top.",
+  "seed": 1010,
+  "size": [0.5, 0.43],
+  "px": 512,
+  "ry": 180, "rz": -3.5,
+  "_letters": "Each line: text, x, y, height of a capital. One letter must stay about 5 pixels of the game's picture wide at 1.5 m (one pixel = 5.3 mm there), or it cannot be read. pitch = width of a letter with its gap, as a share of the height; stroke = half the width of the pencil, metres.",
+  "pitch": 0.79, "stroke": 0.0034,
+  "lines": [
+    ["DZIAŁKOWCY!", 0.05, 0.036, 0.045],
+    ["DYM Z WASZYCH", 0.036, 0.106, 0.036],
+    ["PIECÓW WIDAĆ", 0.03, 0.161, 0.036],
+    ["Z OSIEDLA. OBCY", 0.034, 0.214, 0.036],
+    ["NA DZIAŁKACH", 0.029, 0.268, 0.036],
+    ["BĘDĄ ZGŁASZANI.", 0.033, 0.321, 0.036],
+    ["ZARZĄD", 0.056, 0.379, 0.034]
+  ],
+  "stamp": {"at": [0.302, 0.384], "size": [0.155, 0.062], "turn": -9, "text": ["РАССВЕТ", "ПРАВЛЕНИЕ"]},
+  "_mesh": "wires = where the wire goes through the sheet; sag = how far the top edge drops between them; belly = how far the damp middle stands off the mesh; curl = the corner (right bottom) that has rolled up towards you: long = from the corner to where it starts, roll = the radius.",
+  "wires": [[0.026, 0.026], [0.45, 0.05]],
+  "cells": [14, 12],
+  "sag": 0.007, "belly": 0.012,
+  "curl": {"long": 0.088, "roll": 0.034}
+}

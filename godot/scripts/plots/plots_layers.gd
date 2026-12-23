@@ -5,7 +5,7 @@
 #   1      title_key.gd HOLD (the title screen's torch)
 #   13     lean-to          (here)
 #   14     watchman's hut   (here)
-#   15     free
+#   15     gate lamp        (here)
 #   16     space elevator   (here)
 #   17     bench shed       (here)
 #   18     station_photo.gd HOUSE_LAYER
@@ -14,5 +14,6 @@ extends RefCounted
 
 const LEAN_TO := 1 << 13
 const GUARDHOUSE := 1 << 14
+const GATE_LAMP := 1 << 15  # not one building: what stands in the light of the lamp by the gate (site.json lamp.shadowOf, #1010)
 const ELEVATOR := 1 << 16
 const BENCH_SHED := 1 << 17

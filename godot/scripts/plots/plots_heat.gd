@@ -13,8 +13,7 @@ const InteractableScript := preload("res://scripts/interactable.gd")
 const Caption := preload("res://scripts/world_caption.gd")
 const DogSound := preload("res://scripts/npc/dog_sound.gd")
 const Sfx := preload("res://scripts/sfx.gd")
-const Title := preload("res://scripts/title_stairwell_art.gd")
-const Pen := preload("res://scripts/scrapyard_scale_art.gd")
+const NoteArt := preload("res://scripts/plots/plots_note_art.gd")
 const MAN := Vector2(0.8, 1.8)  # the card a figure is painted on, metres
 
 var level := -1
@@ -326,31 +325,30 @@ func _build_car() -> void:
 	lamps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	car.add_child(lamps)
 
-# The board's note, wired to the inside of the gate: a school-notebook sheet in capitals pressed hard.
+# The board's note, tied to the inside of the gate: a worn sheet with its own picture and bends (plots_note_art.gd, #1010).
 func _build_note() -> void:
 	var c: Dictionary = _cfg["note"]
-	var size := Vector2(c["size"][0], c["size"][1])
+	var look := NoteArt.config()
+	var size := Vector2(look["size"][0], look["size"][1])
 	note = Node3D.new()
 	note.name = "GateNote"
 	note.position = Vector3(c["at"][0], c["at"][1], c["at"][2])
-	note.rotation_degrees = Vector3(0, 180, -3)  # it faces into the garden, a bit askew
+	note.rotation_degrees = Vector3(0, float(look["ry"]), float(look["rz"]))  # it faces into the garden, a bit askew
 	add_child(note)
-	var s := Title.Sheet.new(size.x, size.y, 600.0, 8353)
-	s.base([Pal.PAPER, Pal.PAPER.lerp(Pal.TEXT_PAPER, 0.4), Pal.WALLPAPER_LIGHT.lerp(Pal.TEXT_PAPER, 0.45)], 0.09)
-	var y := 0.024
-	for line: String in ["UWAGA DZIAŁKOWCY", "DYM Z PIECÓW", "WIDAĆ Z OSIEDLA", "OBCY BĘDĄ", "ZGŁASZANI", "      ZARZĄD"]:
-		Pen.letters(s, line, 0.018, y, 0.0125, 0.021, 0.0045, 0.0017, Pal.NEAR_BLACK, 0.95, 0.0012)
-		y += 0.033
-	s.dirt(Pal.DIRT, 0.5, 0.05, 41, 0.6, func(x: float, v: float) -> float: return 0.35 + 0.6 * maxf(absf(x - 0.5), absf(v - 0.5)))
-	s.grain(0.05)
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = ImageTexture.create_from_image(s.image())
+	m.albedo_texture = load(NoteArt.FILE) as Texture2D
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	m.roughness = 0.9
 	m.metallic_specular = 0.1
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var paper := _quad(size, Vector3.ZERO, m, note)
+	var paper := MeshInstance3D.new()
+	paper.name = "Paper"
+	paper.mesh = NoteArt.mesh()
+	paper.material_override = m
+	paper.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	paper.visibility_range_end = 20.0
+	note.add_child(paper)
 	var it := InteractableScript.new()
 	it.name = "Read"
 	it.prompt_text = "Przeczytaj kartkę"
