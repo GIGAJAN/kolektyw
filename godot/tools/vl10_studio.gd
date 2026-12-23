@@ -15,6 +15,8 @@ const VIEWS := {
 		"front": [Vector3(1.2, 1.7, -20.6), Vector3(0.0, 2.35, -16.0)],
 		"quarter": [Vector3(4.6, 1.9, -20.4), Vector3(0.0, 2.3, -13.4)],
 		"quarter_n": [Vector3(-4.6, 1.9, -20.4), Vector3(0.0, 2.3, -13.4)],
+		"straight": [Vector3(0.0, 1.9, -22.2), Vector3(0.0, 2.35, -16.0)],
+		"straight_torch": [Vector3(0.0, 1.9, -22.2), Vector3(0.0, 2.35, -16.0)],
 		"nose": [Vector3(1.0, 1.5, -18.6), Vector3(0.2, 1.3, -16.0)],
 		"door": [Vector3(3.4, 1.8, -12.4), Vector3(1.4, 2.2, -13.6)],
 		"opened": [Vector3(-3.9, 1.7, -3.2), Vector3(-1.0, 2.2, -3.6)],
