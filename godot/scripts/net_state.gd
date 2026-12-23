@@ -622,17 +622,23 @@ func _on_left() -> void:
 		gs.save_game()   # host: a guest's work is still waiting for the 3 s timer, the room is closing now
 	var was_guest := gs != null and not _own.is_empty()
 	var mid_raid := was_guest and (_left_mid_raid or haul_open())
+	var kept_haul := mid_raid and _host_ended and not _caught_out   # the host vanished on a calm man (#1070)
+	var by_host := _host_ended
 	_left_mid_raid = false
+	_host_ended = false
+	_caught_out = false
+	_alarm.reset()
 	if was_guest:
 		var back: Dictionary = _own
 		back["place"] = gs.state.get("place", back.get("place", PlacesScript.home_id))
 		back["bag"] = gs.state.get("bag", [])
 		back["confiscated"] = gs.state.get("confiscated", {})
 		back["health"] = gs.state.get("health", {})
-		if mid_raid:   # the haul of an unfinished raid is gone: what my file holds is what I have (#1038)
+		if mid_raid:
+			back["place"] = PlacesScript.home_id
+		if mid_raid and not kept_haul:   # the haul of an unfinished raid is gone: what my file holds is what I have (#1038)
 			back["bag"] = (_kept["bag"] as Array).duplicate()
 			back["confiscated"] = (_kept["confiscated"] as Dictionary).duplicate(true)
-			back["place"] = PlacesScript.home_id
 		gs.state = back
 	_own = {}
 	_kept = {}
@@ -647,7 +653,7 @@ func _on_left() -> void:
 	if was_guest:
 		gs.save_game()   # left, or the connection dropped: what he carries is written at once (#1038)
 	if mid_raid:
-		_raid_lost()
+		_raid_cut("raidHostGone" if kept_haul else ("raidHostGoneSeen" if by_host else "raidLineLost"))
 	changed.emit()
 
 # The host's world clock: a guest's own clock only runs between these messages.
@@ -670,6 +676,9 @@ var away_fn: Callable         # () -> bool: am I out on a raid (tests set it, on
 var _kept := {}               # guest: bag, confiscated and wounds as last written
 var _after: Array = []        # guest: beside _sent, who waits to hear whether that message was accepted
 var _left_mid_raid := false   # guest: the line went while my raid was still on
+var _host_ended := false      # guest: it was the host's end of it that went (closed the room, or he is just gone)
+var _caught_out := false      # guest: a guard had me then (#1070)
+var _alarm := Keep.Alarm.new()
 
 func is_away() -> bool:
 	if away_fn.is_valid():
@@ -692,14 +701,33 @@ func haul_open() -> bool:
 	return raid != null and raid.raid_place != "" and not raid.waiting and String(raid.raid_states.get(_net.my_id(), "")) == "inside"
 
 ## Net.leave() calls this first, before the raid and the room forget who I was.
-func note_leaving() -> void:
+func note_leaving(reason := "") -> void:
 	_left_mid_raid = haul_open()
+	_host_ended = reason == "hostGone"   # only server_disconnected says this; my own leaving never does
+	var g := _guards()
+	# Only the host's end needs it (at quit these nodes are already out of the tree).
+	_caught_out = _left_mid_raid and _host_ended and g != null and (_alarm.seen_ago < float(_keep_cfg()["seenMemoryS"])
+			or Keep.Alarm.hands_on(g, g._my_player()))
 
-# Cable pulled (or the host gone) mid-raid: no walking out with the loot, so the raid ends here, at home.
-func _raid_lost() -> void:
-	get_tree().call_group("scrap_cart", "set", "finished", true)   # the cart's load is haul too: not into my save
+func _guards() -> NetGuards:
+	return _net.get("guards_sync") as NetGuards
+
+func _keep_cfg() -> Dictionary:
+	return GameData.load_data("net")["GUEST_KEEP"]
+
+func _watch_alarm(delta: float) -> void:
+	var g := _guards()
+	if g == null or not gs.net_guest or not haul_open():
+		_alarm.reset()
+		return
+	_alarm.tick(delta, g, g._my_player(), float(_keep_cfg()["chaseNearM"]),
+			float(GameData.load_data("net")["GUEST_SENSE"]["staleSeconds"]))
+
+# The line went mid-raid, whatever he keeps: the raid ends here, at home.
+func _raid_cut(line: String) -> void:
+	get_tree().call_group("scrap_cart", "set", "finished", true)   # the cart's load is the room's: not into my save
 	gs.bag_changed.emit()
-	last_message = _net.text("raidLineLost")
+	last_message = _net.text(line)
 	var places := get_node_or_null("/root/Places")
 	if places != null and places.has_method("show_note") and DisplayServer.get_name() != "headless":
 		places.show_note(last_message, 6.0)
@@ -753,6 +781,7 @@ func _process(delta: float) -> void:
 		_t_flush = 0.0
 		flush()
 	if not _net.is_host:
+		_watch_alarm(delta)
 		return
 	if film_on:
 		_watch_left -= delta

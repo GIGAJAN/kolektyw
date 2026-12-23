@@ -37,3 +37,50 @@ static func file_of(before_room: Dictionary, kept: Dictionary) -> Dictionary:
 		out[k] = kept[k].duplicate(true)
 	out["place"] = PlacesScript.home_id
 	return out
+
+# Did a guard have him when the line went (#1070)? From what HIS machine already has (the copies of the host's guards, his
+# eye's tick, his cuffs): a pulled cable looks like a vanished host from here, so it must not be a way out of trouble.
+class Alarm extends RefCounted:
+	var seen_ago := INF      # game seconds since a guard last had him
+	var _quiet := 0.0        # seconds since the host's guards last moved
+	var _heard := 0
+
+	func reset() -> void:
+		seen_ago = INF
+		_quiet = 0.0
+
+	# The count runs only while the host is talking: after a cable is pulled the line takes up to 30 s to be given up,
+	# and waiting that out must not wipe the memory.
+	func tick(dt: float, guards: NetGuards, player: Node3D, near: float, alive_s: float) -> void:
+		var heard: int = guards._seen.hash()
+		_quiet = 0.0 if heard != _heard else _quiet + dt
+		_heard = heard
+		if hands_on(guards, player):
+			seen_ago = 0.0
+		elif _quiet <= alive_s:
+			seen_ago = 0.0 if watched(guards, player, near) else seen_ago + dt
+
+	# Cuffed, being cuffed, or a dog has hold of him.
+	static func hands_on(guards: NetGuards, player: Node3D) -> bool:
+		if guards._scene != null and is_instance_valid(guards._scene) or not guards._grips.is_empty():
+			return true
+		var cuffs: Variant = null if player == null else player.get("cuffs")
+		return cuffs != null and (bool(cuffs.cuffed) or bool(cuffs.grabbed))
+
+	# A guard would notice him now (the orange eye), or one is giving chase (or a dog is loose) close by.
+	static func watched(guards: NetGuards, player: Node3D, near: float) -> bool:
+		if player == null or guards._here == null or not is_instance_valid(guards._here):
+			return false
+		var eye := player.get_node_or_null("StealthEye")
+		var st: Object = player.get("stealth")
+		if eye != null and st != null:
+			var tick: Dictionary = eye.get("tick")
+			if not tick.is_empty() and float(st.get("visibility")) * 100.0 >= float(tick["vis"]):
+				return true
+		for g: Node3D in guards._here.guards:
+			if String(g.get_meta("brain_state", "")) == "chase" and g.global_position.distance_to(player.global_position) <= near:
+				return true
+			var dog := g.get_node_or_null("Dog") as Node3D
+			if dog != null and String(dog.get("state")) == "loose" and dog.global_position.distance_to(player.global_position) <= near:
+				return true
+		return false
