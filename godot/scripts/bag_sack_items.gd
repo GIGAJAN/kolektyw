@@ -401,6 +401,26 @@ func _i_catalytic_converter() -> void:
 	for s: float in [-1.0, 1.0]:
 		_tube("pipe", PackedVector3Array([Vector3(s * 0.16, 0.056, 0), Vector3(s * 0.23, 0.056, s * 0.008)]), 0.026, 7, "cut_steel")
 
+# The tools on the kiosk's shelf (#864), lying flat.
+func _i_hacksaw() -> void:
+	_tube("pipe", PackedVector3Array([Vector3(-0.15, 0.008, -0.02), Vector3(-0.15, 0.008, -0.07), Vector3(0.11, 0.008, -0.07), Vector3(0.11, 0.008, -0.02)]), 0.006, 6)  # the bow
+	_box("cut_steel", "cut_steel", Vector3(-0.02, 0.008, -0.018), Vector3(0.27, 0.012, 0.004))  # the blade
+	_box("slat", "slat", Vector3(0.155, 0.012, 0.0), Vector3(0.085, 0.024, 0.038), Basis(Vector3.UP, -0.5))  # the grip
+
+func _i_jack() -> void:  # a scissor jack, half wound up
+	_box("cut_steel", "pipe", Vector3(0, 0.008, 0), Vector3(0.14, 0.016, 0.07))
+	_box("cut_steel", "pipe", Vector3(0, 0.146, 0), Vector3(0.06, 0.014, 0.05))
+	for s: float in [-1.0, 1.0]:
+		for q: Array in [[0.047, 0.62], [0.108, -0.62]]:
+			_box("pipe", "pipe", Vector3(s * 0.045, q[0], 0), Vector3(0.11, 0.016, 0.034), Basis(Vector3.BACK, s * q[1]))
+	_tube("cut_steel", PackedVector3Array([Vector3(-0.13, 0.078, 0), Vector3(0.13, 0.078, 0)]), 0.007, 6)  # the screw
+
+func _i_angle_grinder() -> void:
+	_tube("pipe", PackedVector3Array([Vector3(-0.12, 0.035, 0), Vector3(0.08, 0.035, 0)]), 0.032, 8, "cut_steel")
+	_box("cut_steel", "cut_steel", Vector3(0.105, 0.035, 0), Vector3(0.055, 0.052, 0.052))
+	_disc("cut_steel", Vector3(0.11, 0.004, 0.012), Vector3.UP, 0.062, 12)  # the disc
+	_tube("slat", PackedVector3Array([Vector3(0.1, 0.05, 0.02), Vector3(0.1, 0.06, 0.09)]), 0.012, 6, "cut_steel")  # the side grip
+
 # What stays on the car: a stub of the exhaust with a torn lip, running from z 0 towards -z (catalytic_car.gd; not an item).
 func _i_cat_stub() -> void:
 	_tube("pipe", PackedVector3Array([Vector3(0, 0, 0), Vector3(0, 0, -0.05)]), 0.03, 8)
@@ -582,6 +602,29 @@ func _i_relay_silver() -> void:  # lies on its side, the clear cover long gone
 		_lathe("silver", [Vector2(0.006, 0.0), Vector2(0.006, 0.006), Vector2(0.0, 0.006)], 7, Vector3(0.018 + i * 0.006, 0.037 - i * 0.012, -0.022))
 	for x in [-0.018, 0.0, 0.018]:
 		_box("silver", "silver", Vector3(x, 0.024, 0.062), Vector3(0.005, 0.012, 0.014))
+
+# The farm's two finds (#857), from pictures already on the atlas. A small dented milk can lying on its side...
+func _i_milk_can() -> void:
+	var lie := Basis(Vector3.BACK, -PI * 0.5)  # the lathe's axis laid along x
+	_lathe("silver", [Vector2(0.0, -0.17), Vector2(0.085, -0.17), Vector2(0.092, -0.14), Vector2(0.086, 0.04), Vector2(0.092, 0.06),
+		Vector2(0.045, 0.11), Vector2(0.043, 0.14), Vector2(0.055, 0.145), Vector2(0.055, 0.17), Vector2(0.0, 0.17)], 10, Vector3(0, 0.094, 0), lie)
+	_tube("silver", PackedVector3Array([Vector3(0.0, 0.185, 0), Vector3(0.05, 0.215, 0), Vector3(0.115, 0.17, 0), Vector3(0.14, 0.14, 0)]), 0.007, 5)
+
+# ...and plates out of a dead battery: a few grey slabs in a loose stack.
+func _i_battery_plates() -> void:
+	for i in 4:
+		_box("steel", "cut_steel", Vector3(0.008 * (i % 2), 0.012 + i * 0.019, 0.005 * i), Vector3(0.15, 0.015, 0.11), Basis(Vector3.UP, 0.09 * (i - 1.5)))
+		_box("cut_steel", "cut_steel", Vector3(0.085 + 0.008 * (i % 2), 0.012 + i * 0.019, -0.03), Vector3(0.028, 0.01, 0.018))
+
+# The farm's electric motor (#857): a ribbed drum on two feet, the shaft out of one end, a terminal box on top.
+func _i_electric_motor() -> void:
+	var lie := Basis(Vector3.BACK, -PI * 0.5)  # the lathe's axis laid along x
+	_lathe("steel", [Vector2(0.0, -0.17), Vector2(0.11, -0.17), Vector2(0.11, -0.14), Vector2(0.13, -0.13), Vector2(0.13, 0.13), Vector2(0.11, 0.14), Vector2(0.11, 0.17), Vector2(0.0, 0.17)], 12, Vector3(0, 0.155, 0), lie)
+	_tube("cut_steel", PackedVector3Array([Vector3(0.17, 0.155, 0), Vector3(0.25, 0.155, 0)]), 0.028, 7, "cut_steel")
+	for x: float in [-0.09, 0.09]:
+		_box("steel", "steel", Vector3(x, 0.02, 0), Vector3(0.05, 0.04, 0.3))
+	_box("steel", "cut_steel", Vector3(-0.02, 0.3, 0.0), Vector3(0.11, 0.06, 0.09))
+	_tube("wire_copper", PackedVector3Array([Vector3(-0.07, 0.3, 0.03), Vector3(-0.15, 0.3, 0.07), Vector3(-0.19, 0.2, 0.11)]), 0.012, 6, "cut_copper")
 
 func _i_parcel() -> void:
 	_box("parcel", "parcel", Vector3(0, 0.05, 0), Vector3(0.17, 0.1, 0.13))

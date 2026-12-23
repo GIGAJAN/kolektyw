@@ -12,6 +12,7 @@ const View := preload("res://scripts/catalytic_view.gd")
 const SackItems := preload("res://scripts/bag_sack_items.gd")
 const Snd := preload("res://scripts/catalytic_sound.gd")
 const ScrapCart := preload("res://scripts/scrap_cart.gd")
+const MenuKeys := preload("res://scripts/menu_keys.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 
 const ITEM := "catalytic_converter"
@@ -31,7 +32,8 @@ class Flag extends Node:
 var place_id := "carpark"
 var car_id := ""
 var spot_id := ""
-var progress := 0.0        # seconds of cutting so far; letting go or sliding out keeps it
+var progress := 0.0        # share of the cut done, 0..1; letting go or sliding out keeps it
+var tool_id := ""          # what you cut with now ("hacksaw" / "angle_grinder", cut.json)
 var state := "idle"        # "idle", "in", "under", "out"
 var cutting := false
 var cut_done := false
@@ -56,6 +58,8 @@ var _hp_in := 0.0
 var _was := {}             # what to give back on the way out
 var _hidden: Array[CanvasLayer] = []
 var _grind: AudioStreamPlayer3D
+var _had_tool := false
+var _jacked := false       # the jack is under this car now
 var _line := ""
 
 # Every car of the list marked "work" (data/carpark/site.json).
@@ -111,10 +115,11 @@ func refresh() -> void:
 		gs.mark_picked(place_id, spot_id)
 	var done: bool = gs.is_picked(place_id, spot_id)
 	var words: Dictionary = _cfg["words"]
-	_it.prompt_text = words["done"] if done else (words["busy"] if _taken.raised else words["prompt"])
+	_had_tool = _has_tool()
+	_it.prompt_text = words["done"] if done else (words["busy"] if _taken.raised else (words["prompt"] if _had_tool else words["need"]))
 	if done != cut_done:
 		cut_done = done
-		progress = 0.0 if not done else float(_cfg["cutS"])
+		progress = 1.0 if done else 0.0
 		_show_cut(done)
 
 # Without the converter: the car's own mesh minus the triangles inside its box, and two torn pipe ends where it hung.
@@ -152,6 +157,28 @@ func _show_cut(on: bool) -> void:
 		m.rotation.y = 0.0 if s > 0.0 else PI
 		_stubs.add_child(m)
 
+# ---- tools (#864): bought at the kiosk, kept in the save ----
+
+func _owns(id: String) -> bool:
+	return (get_node("/root/GameState").state["tools"] as Array).has(id)
+
+func _has_tool() -> bool:
+	return (_cfg["tools"] as Dictionary).keys().any(_owns)
+
+# The grinder, unless you hold crouch as you start: then the quiet hacksaw (if you have one).
+func _pick_tool() -> String:
+	if _owns("angle_grinder") and not (_owns("hacksaw") and Input.is_action_pressed("crouch_hold")):
+		return "angle_grinder"
+	return "hacksaw"
+
+# The car goes up a few centimetres (looks only: nothing collides with the mesh).
+func _lift(m: float) -> void:
+	if _mesh != null:
+		_mesh.position.y += m - float(_mesh.get_meta("lift", 0.0))
+		_mesh.set_meta("lift", m)
+	if _stubs != null:
+		_stubs.position.y = m
+
 # ---- sliding in and out ----
 
 # The fixed pose under the car, in the world.
@@ -161,7 +188,7 @@ func under_pose() -> Transform3D:
 
 func slide_in() -> void:
 	var player := get_parent().get_node_or_null("Player") as Node3D
-	if state != "idle" or cut_done or _taken.raised or player == null or _cuffed(player) or player.get("stealth") == null:
+	if state != "idle" or cut_done or _taken.raised or not _has_tool() or player == null or _cuffed(player) or player.get("stealth") == null:
 		return
 	_player = player
 	_eyes = get_viewport().get_camera_3d()
@@ -171,6 +198,12 @@ func slide_in() -> void:
 	_k = 0.0
 	_armed = false
 	_line = ""
+	_jacked = _owns("jack")
+	if _jacked and Sfx.available():
+		var jack := Snd.player(self, "jack", float(_cfg["jack"]["volume"]))
+		jack.position = _cat
+		jack.finished.connect(jack.queue_free)
+		jack.play()
 	_hp_in = _hp()
 	var under := under_pose()
 	var low := to_global(Vector3(_side * (_half + float(_cfg["outM"])), float(_cfg["eyeM"]) + 0.06, _cat.z + float(_cfg["alongM"])))
@@ -178,8 +211,6 @@ func slide_in() -> void:
 	add_child(view)
 	view.setup(_cfg, _eyes, Transform3D(Basis.IDENTITY, low).looking_at(under.origin + Vector3.UP * 0.02, Vector3.UP), under, _cut_point())
 	_hold_player()
-	_grind = Snd.player(self, "grind", float(_cfg["cutVolume"]))
-	_grind.position = _cat
 	_net_set(_taken, true)
 
 func _cut_point() -> Vector3:
@@ -198,7 +229,7 @@ func _hold_player() -> void:
 	_player.set_physics_process(false)
 	_player.set("velocity", Vector3.ZERO)
 	_player.set("_crouch_toggle", true)
-	_player.stealth.cover = float(_cfg["cover"])
+	_player.stealth.cover = float(_cfg["jack"]["cover"] if _jacked else _cfg["cover"])
 	var interactor := _player.get_node_or_null("Interactor")
 	if interactor != null:
 		interactor.set_physics_process(false)
@@ -221,6 +252,8 @@ func _hold_player() -> void:
 
 func _release() -> void:
 	_stop_cutting()
+	_lift(0.0)
+	_jacked = false
 	for l in _hidden:
 		if is_instance_valid(l):
 			l.visible = true
@@ -245,9 +278,6 @@ func _release() -> void:
 	if view != null:
 		view.queue_free()
 		view = null
-	if _grind != null:
-		_grind.queue_free()
-		_grind = null
 	state = "idle"
 	_net_set(_taken, false)
 
@@ -276,8 +306,8 @@ func _hp() -> float:
 
 func _process(delta: float) -> void:
 	if state == "idle":
-		if cut_done != get_node("/root/GameState").is_picked(place_id, spot_id):
-			refresh()  # a new game day: it hangs there again
+		if cut_done != get_node("/root/GameState").is_picked(place_id, spot_id) or _had_tool != _has_tool():
+			refresh()  # a new game day (it hangs there again) or a tool came or went
 		return
 	if _forced_out():
 		_release()
@@ -285,12 +315,17 @@ func _process(delta: float) -> void:
 	if state == "out":
 		_k = move_toward(_k, 0.0, delta / float(_cfg["outS"]))
 		view.place(_k)
+		if _jacked:
+			_lift(float(_cfg["jack"]["liftM"]) * _k)
 		if _k <= 0.0:
 			_release()
 		return
 	if state == "in":
-		_k = move_toward(_k, 1.0, delta / float(_cfg["inS"]))
+		var in_s := float(_cfg["inS"]) + (float(_cfg["jack"]["extraInS"]) if _jacked else 0.0)
+		_k = move_toward(_k, 1.0, delta / in_s)
 		view.place(_k)
+		if _jacked:
+			_lift(float(_cfg["jack"]["liftM"]) * minf(1.0, _k * 2.0))
 		if _k < 1.0:
 			return
 		state = "under"
@@ -305,12 +340,18 @@ func _process(delta: float) -> void:
 func _cut_on(delta: float) -> void:
 	if not cutting:
 		cutting = true
+		tool_id = _pick_tool()
+		var t: Dictionary = _cfg["tools"][tool_id]
 		view.sparks_on = true
+		view.sparks_count = int(t["sparks"])
+		_grind = Snd.player(self, String(t["sound"]), float(_cfg["cutVolume"]))
+		_grind.position = _cat
 		if Sfx.available():
 			_grind.play()
-	_player.stealth.bump_noise(float(_cfg["noise"]), float(_cfg["noiseHoldS"]))  # heard like any noise of yours
-	progress = minf(float(_cfg["cutS"]), progress + delta)
-	if progress >= float(_cfg["cutS"]) - 0.0001:
+	var tool: Dictionary = _cfg["tools"][tool_id]
+	_player.stealth.bump_noise(float(tool["noise"]), float(_cfg["noiseHoldS"]))  # heard like any noise of yours
+	progress = minf(1.0, progress + delta / float(tool["cutS"]))
+	if progress >= 1.0 - 0.00001:
 		_finish()
 
 func _stop_cutting() -> void:
@@ -320,7 +361,8 @@ func _stop_cutting() -> void:
 	if view != null:
 		view.sparks_on = false
 	if _grind != null:
-		_grind.stop()
+		_grind.queue_free()
+		_grind = null
 
 # It is out: into the bag (or onto a cart at hand), else beside the car.
 func _finish() -> void:
@@ -366,7 +408,9 @@ func _say() -> void:
 		if cut_done:
 			body = words["empty"]
 		elif progress > 0.0:
-			body = String(words["cutting" if cutting else "paused"]) % int(100.0 * progress / float(_cfg["cutS"]))
+			body = String(words["cutting" if cutting else "paused"]) % int(100.0 * progress)
+		elif _owns("hacksaw") and _owns("angle_grinder"):
+			body = String(words["startBoth"]) % MenuKeys.key_name("crouch_hold")
 		else:
 			body = words["start"]
 	view.say(words["head"], body, words["footDone" if cut_done else "foot"])

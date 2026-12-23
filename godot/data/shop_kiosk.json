@@ -13,9 +13,9 @@
       "maxPieces": 3,
       "middle": 0.05,
       "_at": "where each thing stands (x, the top of its shelf, z)",
-      "at": {"bandage": [-0.27, 0.3, -0.08], "dressing": [0.0, 0.3, -0.08], "splint": [0.27, 0.3, -0.08], "sausage": [-0.27, 0.06, -0.08], "bottle": [0.0, 0.06, -0.08], "vodka": [0.27, 0.06, -0.08]},
+      "at": {"bandage": [-0.27, 0.36, -0.08], "dressing": [0.0, 0.36, -0.08], "splint": [0.27, 0.36, -0.08], "sausage": [-0.27, 0.205, -0.08], "bottle": [0.0, 0.205, -0.08], "vodka": [0.27, 0.205, -0.08], "hacksaw": [-0.27, 0.05, -0.08], "jack": [0.0, 0.05, -0.08], "angle_grinder": [0.27, 0.05, -0.08]},
       "_pose": "the thing's model (bag_sack_items.gd) turned x, y, z degrees and its size; a bit bigger than life where it would be a few pixels",
-      "pose": {"bandage": [20, 25, 0, 1.25], "dressing": [55, 10, 0, 1.3], "splint": [62, 0, 22, 0.62], "sausage": [55, 0, 0, 1.0], "bottle": [90, 0, 0, 0.62], "vodka": [90, 0, 0, 0.9]}
+      "pose": {"bandage": [20, 25, 0, 1.25], "dressing": [55, 10, 0, 1.3], "splint": [62, 0, 22, 0.62], "sausage": [55, 0, 0, 1.0], "bottle": [90, 0, 0, 0.62], "vodka": [90, 0, 0, 0.9], "hacksaw": [55, 0, 0, 0.6], "jack": [10, 25, 0, 0.7], "angle_grinder": [40, -15, 0, 0.75]}
     },
     "card": {"drop": 0.04, "z": -0.022, "tilt": 0.05, "glow": 0.18, "lit": 0.6},
     "tray": {"at": [0.0, -0.052, 0.085], "arc": 0.08, "seconds": 0.45}

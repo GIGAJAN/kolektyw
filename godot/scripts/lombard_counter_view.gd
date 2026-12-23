@@ -58,7 +58,7 @@ func show_state(goods: Dictionary) -> void:
 			rags[id].rotation_degrees.y = float(t["turn"][k % (t["turn"] as Array).size()]) * 0.5
 			things[id] = Node3D.new()
 			things[id].transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(tilt)) * Basis(Vector3.UP, deg_to_rad(turn)), _slot(id) + Vector3.UP * 0.075 * tan(deg_to_rad(tilt)) + Vector3(0, 0.004, -0.014))
-			things[id].scale = Vector3.ONE * float(t["scale"])
+			things[id].scale = Vector3.ONE * float((t["scaleOf"] as Dictionary).get(id, t["scale"]))
 			_set.add_child(things[id])
 			tags[id] = _set.price_scrap()
 			_rest(tags[id], id)

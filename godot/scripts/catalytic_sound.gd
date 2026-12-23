@@ -6,7 +6,7 @@ extends RefCounted
 const Sfx := preload("res://scripts/sfx.gd")
 const Acoustics := preload("res://scripts/acoustics.gd")
 const RATE := 22050
-const SECONDS := {"grind": 1.2, "clunk": 0.6}
+const SECONDS := {"grind": 1.2, "whine": 1.0, "jack": 1.5, "clunk": 0.6}
 
 static var _cache: Dictionary = {}
 
@@ -44,6 +44,16 @@ static func _render(kind: String) -> AudioStreamWAV:
 			var teeth := 0.55 + 0.45 * signf(sin(TAU * 95.0 * t))
 			var ring := sin(TAU * 1180.0 * t + 2.5 * sin(TAU * 7.5 * t)) * 0.35 + sin(TAU * 2340.0 * t) * 0.18
 			v = (low * teeth + ring) * (0.2 + 0.8 * stroke)
+		elif kind == "whine":
+			# the grinder (#864): a motor's high whine and the disc screaming in the steel; whole periods, no click
+			low += 0.8 * (white - low)
+			var bite := 0.75 + 0.25 * sin(TAU * 3.0 * t)
+			var motor := signf(sin(TAU * 410.0 * t)) * 0.18 + sin(TAU * 1640.0 * t + 1.5 * sin(TAU * 11.0 * t)) * 0.35
+			v = motor + (sin(TAU * 3150.0 * t + 3.0 * sin(TAU * 23.0 * t)) * 0.3 + (white - low) * 0.9) * bite
+		elif kind == "jack":   # five ratchet clicks of the handle, each a little lower as the car's weight comes on
+			var since := fmod(t, length / 5.0)
+			var step := floorf(t / (length / 5.0))
+			v = white * exp(-since * 120.0) + sin(TAU * (900.0 - 60.0 * step) * since) * exp(-since * 40.0) * 0.6 + sin(TAU * 110.0 * since) * exp(-since * 18.0) * 0.5
 		else:   # steel can on asphalt: a thud and a dull bell
 			low += 0.3 * (white - low)
 			v = low * exp(-t * 30.0) + sin(TAU * 66.0 * t) * exp(-t * 14.0)
@@ -61,7 +71,7 @@ static func _render(kind: String) -> AudioStreamWAV:
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = RATE
 	wav.data = bytes
-	if kind == "grind":
+	if kind == "grind" or kind == "whine":
 		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		wav.loop_end = n
 	return wav

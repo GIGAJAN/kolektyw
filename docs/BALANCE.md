@@ -114,6 +114,11 @@ From `src/data/loot.js` (what lies around), `src/data/items.js` (what is inside 
 
 The table above is the old by-hand estimate (before #93 prices); the simulation in the "Balance pass" section replaced it. In the simulated run (about 25 panel block, 5 phone exchange, 15 depot and 9 radar raids) steel and aluminium are the real limit: only motor windings, lead cable, TVs and fridges contain steel, so a player who is rich in roubles still has to spend about 20 days hunting steel and copper. Copper is the money metal: every donated kilo is a kilo not sold.
 
+PGR rule (#857, `godot/data/pgr/loot.json`): more scrap than three players with a car can carry (3 x 40 kg = 120 kg): 146.3 kg in 46 finds.
+Metal on the site: copper 31.6 kg, steel 45.0, aluminium 27.6, lead 5.6 (the rest is plastic and rust).
+Still a bicycle place: a lone cyclist (20 kg bag) takes about a seventh; the 25 kg electric motor needs the car.
+Back every game day, like every raid place. Until #1033 lands, 57.6 kg of the pool (cans, plates, rods, radiators) cannot be processed.
+
 ### The six stages
 
 Days are the simulation's median (500 runs), see "Balance pass".
@@ -139,12 +144,12 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 
 ### Buildable sheds
 
-- The first shed on the allotments (the place for the electronics bench) costs **600 rub. + 15 kg steel**, once (#834, agreed 23.12; `godot/data/plots/build.json`). Starting numbers, to be corrected after playing.
+- The first shed on the allotments (it holds the electronics bench) costs **600 rub. + 15 kg steel**, once (#834, agreed 23.12; `godot/data/plots/build.json`). Starting numbers, to be corrected after playing.
 - Sheds compete with the elevator for steel, which sets its pace: 15 kg is almost a third of the elevator's first stage (50 kg).
 
-## The kiosk (#760, #772): proposals
+## The kiosk (#760, #772)
 
-**Not agreed: the Trader's numbers to tune.** All in `godot/data/shop.json` (it wins over any `priceRub` elsewhere). The shelf is full again every game day; in a room it is shared.
+**Agreed 23.12 (Maciej, for the team); starting values, to be corrected after play.** All in `godot/data/shop.json` (it wins over any `priceRub` elsewhere). The shelf is full again every game day; in a room it is shared.
 
 | Thing | Price (rub.) | Pieces a day |
 |---|---|---|
@@ -154,3 +159,14 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Sausage | 30 | 3 |
 | Bottle | 10 | 4 |
 | Vodka (czekuszka) | 35 | 2 |
+
+### Catalytic converters and tools (#864)
+
+| Thing | Number |
+|---|---|
+| Converter, sold whole at the pawnshop | 160 rub, Heat +8 per sale |
+| Hacksaw (kiosk; needed to cut, 22 s) | 120 rub |
+| Jack (kiosk; seen under a car from about half the distance) | 350 rub |
+| Angle grinder (kiosk; 8 s, much louder) | 1500 rub, unchanged |
+
+A night on the car park carries 4 converters by bicycle = 640 rub, about a Lada depot raid, but with a 66-minute ride, a watchman and a dog.
