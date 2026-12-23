@@ -65,7 +65,7 @@ func _ready() -> void:
 	_rng.seed = 835
 	_bark_in = float(_cfg["dog"]["first"])
 	# at night the moon has him in dull cloth colours, or he is lost against the black wood; by day he is only a dark shape
-	var cloth := [Pal.GUARD_GREEN, Pal.GUARD_COAT_DARK, Pal.COAL, Pal.CONCRETE_DARK, Pal.FENCE_GREY]
+	var cloth := [Pal.GUARD_COAT_DARK.lerp(Pal.GUARD_GREEN, 0.5), Pal.GUARD_COAT_DARK, Pal.NEAR_BLACK, Pal.CONCRETE_DARK, Pal.CONCRETE_DARK]
 	var still := _picture(_man(false, 8351, cloth))
 	var holding := _picture(_man(true, 8352, cloth))
 	for c: Dictionary in _cfg["torches"]:
@@ -202,15 +202,16 @@ static func _man(holding: bool, own: int, tones: Array) -> Image:
 	var px := 40.0  # per metre
 	var w := int(MAN.x * px)
 	var h := int(MAN.y * px)
-	var parts: Array = [  # [colour, polygon in metres: x from the middle, y from the ground]
-		[legs, [Vector2(-0.17, 0.0), Vector2(-0.03, 0.0), Vector2(-0.01, 0.75), Vector2(-0.19, 0.75)]],
-		[legs, [Vector2(0.05, 0.0), Vector2(0.2, 0.0), Vector2(0.17, 0.75), Vector2(0.01, 0.75)]],
-		[coat, [Vector2(-0.25, 0.55), Vector2(0.25, 0.55), Vector2(0.19, 1.05), Vector2(0.26, 1.42), Vector2(0.12, 1.52), Vector2(-0.12, 1.52), Vector2(-0.26, 1.42), Vector2(-0.19, 1.05)]],
-		[coat, [Vector2(-0.26, 1.43), Vector2(-0.34, 1.1), Vector2(-0.31, 0.72), Vector2(-0.24, 0.72), Vector2(-0.19, 1.25)]],
-		[coat, [Vector2(0.26, 1.43), Vector2(0.36, 1.12), Vector2(0.38, 1.02), Vector2(0.22, 0.98), Vector2(0.19, 1.25)] if holding else
-			[Vector2(0.26, 1.43), Vector2(0.34, 1.1), Vector2(0.31, 0.72), Vector2(0.24, 0.72), Vector2(0.19, 1.25)]],
-		[tones[4], [Vector2(-0.1, 1.48), Vector2(0.1, 1.48), Vector2(0.11, 1.68), Vector2(-0.11, 1.68)]],
-		[dark, [Vector2(-0.14, 1.64), Vector2(0.15, 1.64), Vector2(0.11, 1.76), Vector2(-0.1, 1.77)]],
+	var parts: Array = [  # [colour, polygon in metres: x from the middle, y from the ground]; gaps between arms, body and legs make the man
+		[legs, [Vector2(-0.23, 0.0), Vector2(-0.07, 0.0), Vector2(-0.02, 0.78), Vector2(-0.18, 0.78)]],
+		[legs, [Vector2(0.09, 0.0), Vector2(0.25, 0.0), Vector2(0.18, 0.78), Vector2(0.02, 0.78)]],
+		[coat, [Vector2(-0.22, 0.62), Vector2(0.22, 0.62), Vector2(0.15, 1.03), Vector2(0.23, 1.4), Vector2(0.11, 1.5), Vector2(-0.11, 1.5), Vector2(-0.23, 1.4), Vector2(-0.15, 1.03)]],
+		[coat, [Vector2(-0.19, 1.46), Vector2(-0.33, 1.36), Vector2(-0.39, 0.76), Vector2(-0.28, 0.74), Vector2(-0.23, 1.25)]],
+		[coat, [Vector2(0.19, 1.46), Vector2(0.34, 1.34), Vector2(0.39, 1.0), Vector2(0.2, 0.94), Vector2(0.21, 1.06), Vector2(0.28, 1.09), Vector2(0.23, 1.25)] if holding else
+			[Vector2(0.19, 1.46), Vector2(0.33, 1.36), Vector2(0.39, 0.76), Vector2(0.28, 0.74), Vector2(0.23, 1.25)]],
+		[dark, [Vector2(-0.07, 1.45), Vector2(0.07, 1.45), Vector2(0.07, 1.56), Vector2(-0.07, 1.56)]],
+		[tones[4], [Vector2(-0.09, 1.52), Vector2(0.09, 1.52), Vector2(0.12, 1.6), Vector2(0.12, 1.69), Vector2(-0.12, 1.69), Vector2(-0.12, 1.6)]],
+		[dark, [Vector2(-0.14, 1.66), Vector2(0.17, 1.66), Vector2(0.12, 1.75), Vector2(0.04, 1.79), Vector2(-0.09, 1.78), Vector2(-0.13, 1.73)]],
 	]
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
