@@ -588,7 +588,7 @@ func _i_bandage() -> void:
 	_flat("gauze", Vector3(0.004, 0.003, 0.055), Vector3(0.042, 0, 0), Vector3(0, 0, 0.028), Vector3.UP)
 
 # The same roll in your hand (#837): no end lying on the table, but a strip pulled off the top that sags away from it.
-const GAUZE_STRIP := [Vector3(-0.022, 0.069, 0.035), Vector3(-0.022, 0.073, 0.0), Vector3(-0.022, 0.074, -0.035), Vector3(-0.023, 0.069, -0.072), Vector3(-0.025, 0.057, -0.110), Vector3(-0.027, 0.038, -0.146), Vector3(-0.028, 0.012, -0.178)]
+const GAUZE_STRIP := [Vector3(-0.022, 0.069, 0.035), Vector3(-0.022, 0.073, 0.0), Vector3(-0.022, 0.074, -0.035), Vector3(-0.023, 0.069, -0.072), Vector3(-0.025, 0.057, -0.110), Vector3(-0.027, 0.038, -0.146), Vector3(-0.028, 0.012, -0.178), Vector3(-0.027, -0.022, -0.205), Vector3(-0.024, -0.062, -0.225)]
 func _i_bandage_held() -> void:
 	var lie := Basis(Vector3.BACK, -PI * 0.5)
 	_lathe("gauze", [Vector2(0.032, -0.045), Vector2(0.035, -0.03), Vector2(0.035, 0.03), Vector2(0.032, 0.045)], 12, Vector3(0, 0.035, 0), lie)

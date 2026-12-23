@@ -40,7 +40,9 @@ class Solid:
 				for i in strip.size() - 1:
 					var a: Vector3 = strip[i]
 					var b: Vector3 = strip[i + 1]
-					parts.append(["box", Transform3D(Basis(Quaternion(Vector3.BACK, (b - a).normalized())), (a + b) * 0.5), Vector3(0.018, 0.0008, a.distance_to(b) * 0.5)])
+					var d := (b - a).normalized()
+					var wide := Vector3.RIGHT.slide(d).normalized()
+					parts.append(["box", Transform3D(Basis(wide, d.cross(wide), d), (a + b) * 0.5), Vector3(0.018, 0.0008, a.distance_to(b) * 0.5)])
 			"dressing":
 				parts.append(["box", Transform3D(Basis.IDENTITY, Vector3(0, 0.017, 0)), Vector3(0.044, 0.017, 0.035)])
 				parts.append(["box", Transform3D(Basis.IDENTITY, Vector3(0, 0.035, 0)), Vector3(0.035, 0.002, 0.027)])
@@ -205,8 +207,8 @@ static func surface(mesh: Mesh, at: Transform3D) -> PackedVector3Array:
 
 # How deep the deepest of these points (the hand's frame) is under the skin, 0 = none is: a point is inside when the skin goes all
 # the way round it (the sum of the angles its triangles are seen under).
-static func under_skin(hand: LeftHand, points: PackedVector3Array) -> float:
-	var faces := _faces(hand)
+static func under_skin(hand: LeftHand, points: PackedVector3Array, thumb := true) -> float:
+	var faces := _faces(hand).filter(func(f: Array) -> bool: return thumb or not (f[3] as String).begins_with("thumb"))
 	var deep := 0.0
 	for p in points:
 		var round := 0.0
@@ -274,7 +276,7 @@ func _solve(hand: LeftHand, id: String) -> void:
 	hand.grip(id)
 	for i in 200:   # out of the palm until it only touches
 		var gap := gaps(hand, solid, id)
-		if gap.keys().all(func(k: String) -> bool: return k.begins_with("thumb") or float(gap[k]) >= SKIN_GAP) and under_skin(hand, surface(mesh, hand.held_in_hand(id))) == 0.0:
+		if gap.keys().all(func(k: String) -> bool: return k.begins_with("thumb") or float(gap[k]) >= SKIN_GAP) and under_skin(hand, surface(mesh, hand.held_in_hand(id)), false) == 0.0:
 			break
 		g["seat"] += 0.0005
 	for f in 4:
@@ -307,7 +309,7 @@ func _solve(hand: LeftHand, id: String) -> void:
 	hand.grip(id)
 	# A sharp corner can still have gone in between the points of the skin: that finger gives a little.
 	var skinned := surface(mesh, hand.held_in_hand(id))
-	var deep := under_skin(hand, skinned)
+	var deep := under_skin(hand, skinned, false)
 	for f in 4:
 		var kept: float = g["fingers"][f][0]
 		for i in 6:
@@ -315,7 +317,7 @@ func _solve(hand: LeftHand, id: String) -> void:
 				break
 			g["fingers"][f][0] -= STEP
 			hand.grip(id)
-			var now := under_skin(hand, skinned)
+			var now := under_skin(hand, skinned, false)
 			if now < deep:
 				deep = now
 				kept = g["fingers"][f][0]
