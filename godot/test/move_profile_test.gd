@@ -1,5 +1,5 @@
 # The movement profiles (#1074): measures the player in both and checks "thief" against its targets and "classic" against
-# the game as it was before the profiles (the numbers below were measured on that code). Prints both as a table.
+# the game as it was before the profiles (numbers measured on that code; the bob since the fix of #1076). Prints both as a table.
 #   godot --headless --path godot -s res://test/move_profile_test.gd --fixed-fps 60   -> MOVE PROFILE OK
 extends SceneTree
 
@@ -24,7 +24,7 @@ const WANT := {
 	"lean_side_m": [0.7, 0.02, 0.65, 0.8], "lean_fwd_m": [0.7, 0.02, 0.65, 0.8],
 	"lean_side_s": [0.233, 0.02, 0.0, 0.2], "lean_fwd_s": [0.233, 0.02, 0.0, 0.2],
 	"mouse_100_counts_deg": [6.303, 0.02, 6.2, 6.4],
-	"bobs_per_step": [1.923, 0.1, 0.9, 1.1], "bob_low_at_step_m": [0.003, 0.01, 0.02, 0.05],
+	"bobs_per_step": [1.0, 0.1, 0.9, 1.1], "bob_low_at_step_m": [0.018, 0.004, 0.012, 0.025],
 	"strafe_roll_deg": [0.0, 0.05, 1.0, 1.5],
 	"walk_stop_dip_m": [0.0, 0.002, 0.0, 0.002], "run_stop_dip_m": [0.0, 0.002, 0.02, 0.05],
 	"land_dip_2m_m": [0.069, 0.01, 0.07, 0.11], "sprint_fov_deg": [6.0, 0.1, 4.0, 6.1],

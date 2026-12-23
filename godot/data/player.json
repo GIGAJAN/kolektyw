@@ -97,7 +97,7 @@
     "radius": 0.35,
     "mouseSensitivity": 1,
     "mouseRadPerCount": 0.0011,
-    "bobAmount": 0.04,
+    "bobAmount": 0.022,
     "pickupRange": 2.2,
     "bagCapacityKg": 20,
     "crouchEyeHeight": 1.05,
@@ -152,7 +152,6 @@
     "ledgeRest": 0.25,
     "coyoteTime": 0.12,
     "jumpBuffer": 0.12,
-    "bobFollowsSteps": 0,
     "strafeRollDeg": 0,
     "stopDip": 0,
     "stopDipTime": 0.3,
@@ -160,7 +159,7 @@
   },
   "moveProfile": "classic",
   "MOVE_PROFILES": {
-    "_comment": "Movement feel (#1074, scripts/move_profile.gd): what a profile names here replaces the number in PLAYER. moveProfile picks one (or start the game with -- move=thief). classic = the game as it was. thief = Thief / Dishonored: quicker pull-ups, crouch and lean, one head bob per footstep, a slight roll into strafes, a nod when you stop from a run, a landing dip by speed. Walk, run and crouch speeds stay the same in both: the noise bar, the guards and the hands read them from PLAYER.",
+    "_comment": "Movement feel (#1074, scripts/move_profile.gd): what a profile names here replaces the number in PLAYER. moveProfile picks one (or start the game with -- move=thief). classic = the game as it was. thief = Thief / Dishonored: quicker pull-ups, crouch and lean, a slight roll into strafes, a nod when you stop from a run, a landing dip by speed. Walk, run and crouch speeds stay the same in both: the noise bar, the guards and the hands read them from PLAYER.",
     "classic": {},
     "thief": {
       "crouchEase": 14,
@@ -168,7 +167,6 @@
       "ledgeTime": 0.36,
       "ledgeTimePerM": 0.18,
       "ledgeQuickBelow": 0.8,
-      "bobFollowsSteps": 1,
       "strafeRollDeg": 1.2,
       "stopDip": 0.035,
       "landDip": 0.11,
