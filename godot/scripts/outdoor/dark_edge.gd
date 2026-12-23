@@ -1,7 +1,7 @@
 # The dark wood that closes the view round an outdoor place (#854; first used by the farm sample, meant for the night car park #860 too):
 #   DarkEdge.build(parent, cfg, environment)      # adds the node "DarkEdge" with one mesh; no colliders, no lights, no shadows
 # cfg: line [[x, z], ...] = the edge of the wood, the trees stand to the LEFT of the way you walk along it; seed, tall, rows, jitter, turn, kinds,
-# thicket, brush, shader, dry, far (see _far) (see data/pgr/sample.json "edge"); optional gaps [[x0, x1, z0, z1], ...] = nothing grows there (a road, #855). The method, the shader and the picture are those of depot 6 (#746,
+# thicket, brush, shader, dry, far (see _far; far.blocks: see _blocks) (see data/pgr/sample.json "edge"); optional gaps [[x0, x1, z0, z1], ...] = nothing grows there (a road, #855). The method, the shader and the picture are those of depot 6 (#746,
 # scripts/depot6/depot6_surroundings.gd), without what is tied to the depot's four sides, tracks and roads.
 class_name DarkEdge
 extends RefCounted
@@ -68,7 +68,35 @@ static func build(parent: Node3D, cfg: Dictionary, env: Environment) -> Node3D:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(mi)
+	if cfg.get("far", {}).has("blocks"):
+		_blocks(node, cfg["far"]["blocks"], line, mat)
 	return node
+
+# Far panel blocks (#860): flat cards behind the wood, in the wood's own shader with a picture of their own (512 x 512: the walls in the upper half, only
+# the lit windows in the same places of the lower half). list: tile, at [x, z], w, h in metres, turn = degrees off facing the middle of the edge.
+const BLOCK_TILES := [Rect2(0, 4, 300, 68), Rect2(0, 84, 300, 136), Rect2(312, 4, 100, 216)]
+static func _blocks(node: Node3D, n: Dictionary, line: Array, wood: ShaderMaterial) -> void:
+	var mid := Vector2.ZERO
+	for p: Array in line:
+		mid += Vector2(p[0], p[1]) / line.size()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b: Dictionary in n["list"]:
+		var at := Vector2(b["at"][0], b["at"][1])
+		var px: Rect2 = BLOCK_TILES[int(b["tile"])]
+		var d := (at - mid).orthogonal().normalized().rotated(deg_to_rad(float(b.get("turn", 0.0))))
+		_card(st, at, d, float(b["w"]) * 0.5, float(b["h"]), px, Color(0.5, n["haze"], 0.0, 0.0), false)
+		px.position.y += 256.0
+		_card(st, at - (at - mid).normalized() * 0.4, d, float(b["w"]) * 0.5, float(b["h"]), px, Color(n["glow"], 0.0, 1.0, 0.0), false)
+	var mat := wood.duplicate() as ShaderMaterial
+	mat.set_shader_parameter("sheet", load(String(n["sheet"])))
+	mat.set_shader_parameter("tone_spread", 0.0)  # one house, one tone
+	var mi := MeshInstance3D.new()
+	mi.name = "Blocks"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(mi)
 
 # How far the rows reach past a corner, in depths of the row: 1 at a sharp corner, less at a gentle bend, below 0 where the line turns left.
 static func _corner(line: Array, i: int) -> float:

@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/carpark/estate_3.png" id="1_t"]
+
+; Written by tools/bake_carpark_sample.py, never by hand (#860).
+[resource]
+albedo_texture = ExtResource("1_t")
+roughness = 0.88
+metallic_specular = 0.22
+texture_filter = 2
+texture_repeat = false
