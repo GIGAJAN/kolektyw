@@ -9,7 +9,7 @@
     "nameMaxX": 396,
     "keepSeconds": 7.0
   },
-  "LINE": {"top": 42},
+  "LINE": {"readM": 4.0, "top": 42},
   "WAIT": {
     "_comment": "The wall you wait at (#954, chalk_wait.gd). x, y = pixels of the small picture from its middle, drawn for one 640 x 360; nameWidth = names are squeezed to this; wordGap = from the end of a name to the word about him; homeUp = the last line, up from the bottom edge.",
     "title": {"x": -262, "y": -138, "slope": -0.012},

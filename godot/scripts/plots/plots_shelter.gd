@@ -1,6 +1,6 @@
 # The lean-to on the allotments where you live (#830): puts its baked look on the site and adds what works in it: colliders, the
-# paraffin lamp, the bed and the wardrobe. Bed and wardrobe are the cellar's own stations (bed_station.gd, stash_panel.gd): the same
-# sleep, and the same stash, because the stash is in the save and not in a place. Home stays the cellar (until #836).
+# paraffin lamp, the bed, the wardrobe and the chalk board. Bed and wardrobe are the cellar's own stations (bed_station.gd, stash_panel.gd): the same
+# sleep, and the same stash, because the stash is in the save and not in a place. Home since #836.
 # Numbers: data/plots/shelter.json. Called by plots_site.gd.
 extends Node3D
 
@@ -8,6 +8,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Pal := preload("res://scripts/palette.gd")
 const BedStation := preload("res://scripts/bed_station.gd")
 const StashPanel := preload("res://scripts/stash_panel.gd")
+const ChalkBoard := preload("res://scripts/chalk_board.gd")
 const LOOK := preload("res://places/plots/shelter_look.scn")
 const SHADOWS := preload("res://scripts/plots/plots_layers.gd").LEAN_TO  # own render layer: only it throws its lamp's shadow (#1001)
 
@@ -100,6 +101,11 @@ func _stations(site: Node3D) -> void:
 		g.visibility_range_end = float(_cfg["small_things_m"])  # many small meshes: from across the garden nobody can tell the clock
 	_own(bed)
 	_own(stash)
+	var board: Node3D = ChalkBoard.new()  # a room's vote for a raid is chalked here (#953), over where you wake
+	board.name = "ChalkBoard"
+	board.transform = transform * Transform3D(Basis.IDENTITY, _v(_cfg["chalk"]["at"]))
+	site.add_child(board)
+	(board.get_node("Patch") as GeometryInstance3D).visibility_range_end = float(_cfg["small_things_m"])
 
 func _own(what: Node) -> void:
 	for g: GeometryInstance3D in what.find_children("*", "GeometryInstance3D", true, false):

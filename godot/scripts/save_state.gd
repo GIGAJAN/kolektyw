@@ -7,7 +7,8 @@ const GameData := preload("res://scripts/game_data.gd")
 const PlacesScript := preload("res://scripts/places.gd")  # only its PLACES list and home_id
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 1  # bump when the saved shape changes in a way old saves can't cope with
+const SAVE_VERSION := 2  # bump when the saved shape changes in a way old saves can't cope with
+const OLD_HOMES := ["cellar", "yard"]  # where you lived before version 2 (#836)
 
 var state: Dictionary = {}
 var net_guest := false  # a guest in a room (#567): the cellar is the host's, nothing of mine is written to disk
@@ -113,12 +114,24 @@ func load_game() -> bool:
 		fresh["elevator"]["heard"] = 0
 		fresh["elevator"]["heardDay"] = 0
 	state = fresh
+	if float(parsed.get("version", 1)) < 2.0:
+		_move_home()
 	_forget_removed_places()
 	if not parsed.has("sausagesGiven") and parsed.get("inventory") is Array:  # a save from before the sausage
 		for e: Dictionary in _starting_stash():
 			add_item(e["item"], e["count"])
 	state_replaced.emit()
 	return true
+
+# A save from when home was the cellar (#836): wake on the allotments. What lay on the floor of the old home and its
+# yard cannot be walked to any more, so it goes to the stash instead of being lost.
+func _move_home() -> void:
+	if str(state["place"]) in OLD_HOMES:
+		state["place"] = PlacesScript.home_id
+	for place_id: String in OLD_HOMES:
+		for e: Dictionary in dropped_in(place_id):
+			add_item(String(e["item"]))
+		(state["dropped"] as Dictionary).erase(place_id)
 
 # A save may name a place that has left the game (#822): wake up at home, forget what lay there.
 func _forget_removed_places() -> void:

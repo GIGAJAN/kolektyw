@@ -1,5 +1,5 @@
-# The way to the allotment site and back (#829): picked on the cellar map by day and by night, you arrive at its spawn with the bike
-# by the gate, the clock moves by the trip time, nothing of a raid starts; E at the bike brings you home with the same bag, and
+# The way to the allotment site and back (#829): picked on the cellar map by day and by night, you arrive at its spawn under the
+# lean-to (#836) with the bike by the gate, the clock moves by the trip time, nothing of a raid starts; E at the bike brings you home with the same bag, and
 # what you dropped there is still lying on the next visit.
 #   godot --headless --path godot -s res://test/plots_trip_test.gd        prints "PLOTS_TRIP OK"
 extends SceneTree
@@ -54,6 +54,9 @@ func _run() -> void:
 	var picked := JSON.stringify(_gs.state["picked"])
 	for hour: int in [13, 23]:
 		var when := "%d:00" % hour
+		if hour == 23:  # the bike brought you home, which is the plots themselves: back to the cellar's map for the second trip
+			await _places.go("cellar", "", false)
+			await _frames(5)
 		_gs.state["minutes"] = hour * 60.0
 		var board := current_scene.get_node("MapBoard")
 		_check(board.call("can_go", "plots"), "cannot pick the plots at " + when)
@@ -71,7 +74,8 @@ func _run() -> void:
 		_check(off < 0.1, "not at the spawn at %s: %.2f m off" % [when, off])
 		_check(_places.current == "plots", "Places.current is " + str(_places.current))
 		var door := site.get_node("BikeDoor") as Node3D
-		var near := door.global_position.distance_to(spawn.global_position)
+		var gate := Vector3(2.0, 0.05, 20.2)
+		var near := door.global_position.distance_to(gate)
 		_check(near > 1.0 and near < 4.0 and site.has_node("Vehicle") and site.has_node("VehicleLook"), "no bike by the gate (%.1f m)" % near)
 		_check(not site.has_node("RaidRun") and site.find_children("*", "", true, false).all(
 				func(n: Node) -> bool: return n.get_script() != RaidRunScript), "a raid was started")
@@ -82,19 +86,25 @@ func _run() -> void:
 			_gs.bag_drop(2, "plots", Vector3(1.0, 0.0, 18.0))
 		else:
 			_check((site.get_node("Pickups") as Node).get_child_count() == 1, "what was dropped here is gone")
-		# look at the bike and press E
+		# walk to the gate (put there), look at the bike and press E
+		player.global_position = gate
 		var head := player.get_node("Head") as Node3D
 		var to := (door.global_position - Vector3.UP * 0.4) - (player.global_position + Vector3.UP * 1.6)
 		player.rotation.y = atan2(-to.x, -to.z)
 		head.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
 		for i in 30:
 			await physics_frame
-		_check(door.call("can_use"), "the bike cannot be used from the spawn")
+		_check(door.call("can_use"), "the bike cannot be used from the gate")
+		var before_home := site.get_instance_id()  # home is this very place: wait for a fresh one
 		var e := InputEventKey.new()
 		e.physical_keycode = KEY_E
 		e.keycode = KEY_E
 		e.pressed = true
 		Input.parse_input_event(e)
+		for i in 600:
+			await process_frame
+			if current_scene != null and current_scene.get_instance_id() != before_home:
+				break
 		if not await _wait_scene(_places.home_id):
 			_check(false, "E at the bike did not go home at " + when)
 			break

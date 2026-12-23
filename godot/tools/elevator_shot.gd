@@ -1,7 +1,7 @@
 # Pictures of the elevator build board (#688), needs a real window, NOT --headless:
 #   godot --path godot -s res://tools/elevator_shot.gd -- <out.png> [stage=0] [own=steel:70,lead:4] [money=300] [put=steel:20]
 #       [focus=<thing>] [pick=<thing>] [wait=<frames>]
-# `put` = already delivered to the stage. Opens the board through the build site in the courtyard, as the player does.
+# `put` = already delivered to the stage. Opens the board through the build site on the allotments, as the player does.
 # Run it with a separate APPDATA folder: giving saves the game.
 extends SceneTree
 
@@ -18,7 +18,7 @@ func _initialize() -> void:
 	root.get_node("Menu").queue_free()  # the title would lie over the picture
 	var places := root.get_node("Places")
 	places.autostart = false
-	places.current = "courtyard"
+	places.current = "plots"
 	var gs := root.get_node("GameState")
 	gs.reset_state()
 	for pair: String in String(_opt.get("own", "")).split(",", false):
@@ -27,9 +27,9 @@ func _initialize() -> void:
 	gs.state["elevator"]["stage"] = int(_opt.get("stage", "0"))
 	for pair: String in String(_opt.get("put", "")).split(",", false):
 		gs.state["elevator"]["donated"][pair.get_slice(":", 0)] = float(pair.get_slice(":", 1))
-	var yard := (load("res://scenes/places/courtyard.tscn") as PackedScene).instantiate()
-	root.add_child(yard)
-	current_scene = yard
+	var site := (load("res://scenes/places/plots.tscn") as PackedScene).instantiate()
+	root.add_child(site)
+	current_scene = site
 
 func _process(_d: float) -> bool:
 	_frames += 1

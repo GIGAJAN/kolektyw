@@ -1,5 +1,5 @@
 # The space elevator on the allotments (#831): every stage shows its parts and only its colliders; what you hand in at the bench there
-# moves the same saved stage the courtyard reads, and the other way round, at the same price; E works from the path; nothing blocks the
+# moves the saved stage at the data's price; E works from the path; nothing blocks the
 # paths; one light at a time; the pictures keep the rules (512 px, 24 colours).
 #   godot --headless --path godot -s res://test/plots_elevator_test.gd        prints "PLOTS_ELEVATOR OK"
 extends SceneTree
@@ -50,7 +50,6 @@ func _run() -> void:
 	await _by_hand()
 	await _same_everywhere()
 	await _growing("plots")
-	await _growing("courtyard")
 	await _twice()
 	DirAccess.remove_absolute("user://save.json")
 	print("PLOTS_ELEVATOR %s" % ("OK" if _bad == 0 else "FAIL"))
@@ -150,7 +149,7 @@ func _by_hand() -> void:
 	if panel.get("is_open"):
 		panel.call("close")
 	var prompts := _site.find_children("*", "Area3D", true, false).filter(func(a: Node) -> bool: return a is Interactable)
-	_check(prompts.size() == 1 and prompts[0].prompt_text == "Plac budowy windy", "the prompt is not the courtyard's")
+	_check(prompts.size() == 1 and prompts[0].prompt_text == "Plac budowy windy", "the prompt is wrong")
 
 func _look_at(p: Node3D, target: Vector3) -> void:
 	var head := p.get_node("Head") as Node3D
@@ -170,11 +169,11 @@ func _finish_stage() -> Dictionary:
 		took[id] = snappedf(_site.get_node("ElevatorPanel").call("donate", id), 0.001)
 	return took
 
-# Stages 1, 3, 5 are finished here and 2, 4, 6 in the courtyard, over a saved game each time.
+# All six stages, over a saved game each time.
 func _same_everywhere() -> void:
 	_gs.reset_state()
 	for n in 6:
-		await _go("plots" if n % 2 == 0 else "courtyard")
+		await _go("plots")
 		_check(int(_site.get("stage")) == n, "%s shows stage %d, the save says %d" % [_place.name, _site.get("stage"), n])
 		var needs: Dictionary = Elevator.current_stage(_gs)["needs"]
 		var took := _finish_stage()

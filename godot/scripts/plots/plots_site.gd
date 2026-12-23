@@ -1,6 +1,6 @@
 # The allotment garden (#828, stage 2 of the new base #825): the whole site. Mud, plots, paths, fence, gate, sheds, well, the dark wood round it.
 # Open it: F9 in the game (data/samples.json), `godot --path godot res://scenes/places/plots.tscn`, or F6 on the scene in the editor.
-# The cellar map leads here (#829): not a raid (no guards, clock or loot), only a bike by the gate to ride home. Numbers: data/plots/site.json. The look is baked (tools/bake_plots_site.py, tools/build_plots_site.gd); this
+# Home (#836), and the game's first scene: not a raid (no guards, clock or loot). You wake under the lean-to. Numbers: data/plots/site.json. The look is baked (tools/bake_plots_site.py, tools/build_plots_site.gd); this
 # script adds what the data places: colliders, the one weak lamp by the gate, the wood, the moon, the spawn, the bike, and depot 6's fat pixels.
 extends Node3D
 
@@ -22,11 +22,6 @@ const GATE_LAMP := preload("res://scripts/plots/plots_layers.gd").GATE_LAMP  # o
 const PLACE_ID := "plots"  # the id on the map (data/travel_places.json): things dropped on the ground here are kept by it
 
 var _cfg: Dictionary
-
-func _enter_tree() -> void:
-	# Started straight from the editor: stay here instead of jumping to the place in the save.
-	if get_tree().current_scene == null or get_tree().current_scene == self:
-		get_node("/root/Places").set("autostart", false)
 
 func _ready() -> void:
 	_cfg = GameData.load_data("plots/site")
@@ -52,7 +47,6 @@ func _ready() -> void:
 	PlotsHeat.build(self)
 	_gate_lamp_shadows()
 	_drops()
-	_skip_title()
 
 # The lamp by the gate lights the ground about 7 m round its post, but its shadow map took in the whole garden (#1010).
 func _gate_lamp_shadows() -> void:
@@ -202,14 +196,3 @@ func _drops() -> void:
 	drops.name = "Pickups"
 	drops.place_id = PLACE_ID
 	add_child(drops)
-
-# Started straight from the editor, the title comes up over the site and is only in the way. Not after a map trip (Places
-# then says "plots"), where this would close the title whenever the player asked for it.
-func _skip_title() -> void:
-	var menu := get_node_or_null("/root/Menu")
-	if menu == null or DisplayServer.get_name() == "headless" or get_tree().current_scene != self \
-			or get_node("/root/Places").get("current") == PLACE_ID:
-		return
-	while menu.get("_mode") != "title":
-		await get_tree().process_frame
-	menu.call("_close")

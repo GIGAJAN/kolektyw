@@ -262,3 +262,83 @@ static func yields_text(yields: Dictionary) -> String:
 		var amount := "%.1f g" % (float(yields[m]) * 1000.0) if PRECIOUS.has(m) else "%.2f kg" % float(yields[m])
 		parts.append("%s %s" % [amount, String(names[m]["name"])])
 	return ", ".join(parts)
+
+# ---- raw scrap at the torch and anvil (port of src/cellar/scrapStation.js) ----
+
+static func is_scrap(item_id: String) -> bool:
+	return String(_items().get(item_id, {}).get("kind", "")) == "scrap"
+
+# The level's effects {yield, seconds, secondsPerKg, heatPerKg, smokeFactor}. No generator fuel yet (no power module).
+static func scrap_tool(gs: Node) -> Dictionary:
+	var levels: Array = GameData.load_data("upgrades")["UPGRADES"]["scrapStation"]["levels"]
+	var lvl := clampi(int(gs.state["upgrades"]["scrapStation"]), 1, levels.size() - 1)
+	return levels[lvl]["effects"]
+
+# Scrap in the wardrobe and the bag together: [{item, count}].
+static func scrap_options(gs: Node) -> Array:
+	var count := {}
+	for e in gs.state["inventory"]:
+		if is_scrap(String(e["item"])):
+			count[String(e["item"])] = int(count.get(String(e["item"]), 0)) + int(e["count"])
+	for id in gs.state["bag"]:
+		if is_scrap(String(id)):
+			count[String(id)] = int(count.get(String(id), 0)) + 1
+	var out: Array = []
+	for id in count.keys():
+		out.append({"item": id, "count": count[id]})
+	return out
+
+static func scrap_kg(batch: Array) -> float:
+	var kg := 0.0
+	for e: Dictionary in batch:
+		kg += float(_items()[String(e["item"])]["weightKg"]) * int(e["count"])
+	return kg
+
+static func scrap_seconds(gs: Node, batch: Array) -> float:
+	var fx := scrap_tool(gs)
+	return float(fx["seconds"]) + float(fx["secondsPerKg"]) * scrap_kg(batch)
+
+# Metal from `count` pieces at a yield share. Steel scrap as the old game: whole weight x yield = steel (rust and all).
+# The old game had no other scrap; cans and battery plates give their own metals (items.json) x yield, plastic burns off.
+static func scrap_yields(item_id: String, count: int, share: float) -> Dictionary:
+	var it: Dictionary = _items()[item_id]
+	var contains: Dictionary = it.get("contains", {})
+	if contains.has("steel"):
+		return {"steel": float(it["weightKg"]) * count * share}
+	var out := {}
+	for m: String in contains.keys():
+		if m != "plastic" and m != "rust":
+			out["copper_burnt" if m == "copper" else m] = float(contains[m]) * count * share
+	return out
+
+# Uses up the batch (wardrobe first, then the bag), adds the metals and the Heat. Returns {kg, metals, heat}, {} if all gone.
+static func process_scrap(gs: Node, batch: Array) -> Dictionary:
+	var fx := scrap_tool(gs)
+	var kg := 0.0
+	var metals := {}
+	for e: Dictionary in batch:
+		var id := String(e["item"])
+		if not is_scrap(id):
+			continue
+		var n := 0
+		for i in int(e["count"]):
+			if not gs.remove_item(id, 1):
+				var at: int = (gs.state["bag"] as Array).find(id)
+				if at < 0:
+					break
+				gs.bag_remove_at(at)
+			n += 1
+		if n == 0:
+			continue
+		kg += float(_items()[id]["weightKg"]) * n
+		add_up(metals, scrap_yields(id, n, float(fx["yield"])))
+	if kg <= 0.0:
+		return {}
+	for m: String in metals.keys():
+		gs.add_metal(m, float(metals[m]))
+	var before := float(gs.state["heat"])
+	gs.state["heat"] = clampf(before + kg * float(fx["heatPerKg"]) * float(fx["smokeFactor"]), 0.0, 100.0)
+	return {"kg": kg, "metals": metals, "heat": float(gs.state["heat"]) - before}
+
+static func scrap_text(done: Dictionary) -> String:
+	return "Przerobiono %s kg złomu → %s · +%d Heat" % [kg_text(float(done["kg"]), 0.1), metals_text(done["metals"]), int(roundf(float(done["heat"])))]

@@ -5,7 +5,6 @@
     "levels": {
       "cellar": 0.55,
       "raid": 0.3,
-      "courtyard": 0.5,
       "ending": 0.8
     },
     "tension": {
@@ -41,12 +40,6 @@
         90
       ],
       "radioVolume": 0.22
-    },
-    "courtyard": {
-      "themeEvery": [
-        18,
-        32
-      ]
     },
     "ending": {
       "resolveFade": 6,

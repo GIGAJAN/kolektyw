@@ -56,7 +56,7 @@ func _show_finished(done_stage: int, was: Array) -> void:
 	for e: Dictionary in was:
 		e.merge({"amounts": _amounts(e["id"], float(e["need"]), float(e["need"])), "full": true, "ratio": 1.0, "can": 0.0, "step": 0.0}, true)
 	view.finish(done_stage, _head(done_stage), was)
-	var text := "Następny: %s" % Elevator.stages()[_finished]["name"] if _finished < Elevator.stages().size() else "Wieża stoi. Kapsuła czeka na podwórku."
+	var text := "Następny: %s" % Elevator.stages()[_finished]["name"] if _finished < Elevator.stages().size() else "Wieża stoi. Kapsuła czeka na działce."
 	view.set_caption("Etap ukończony: %s" % Elevator.stages()[done_stage]["name"], text, "Esc: zobacz, jak rośnie")
 	var mine := view
 	get_tree().create_timer(float(GameData.load_data("elevator_drawing")["ELEVATOR_DRAWING"]["done"]["closeAfter"])).timeout.connect(func() -> void:
@@ -72,7 +72,7 @@ func close() -> void:
 
 # One step of giving ("Dołóż 10 kg"); 0 when it would be the same as giving everything.
 func step_of(id: String) -> float:
-	var cfg: Dictionary = GameData.load_data("courtyard")["DONATE_STEP"]
+	var cfg: Dictionary = GameData.load_data("plots/elevator")["donateStep"]
 	var step := float(cfg["money"] if id == "money" else cfg["metal"])
 	return step if Elevator.can_donate(_gs, id) > step + 1e-9 else 0.0
 
@@ -118,7 +118,7 @@ func _caption() -> void:
 		return
 	var id: String = view.focused
 	var need: String = DrawingView.need_of(id)
-	var leave := "Esc: wróć na podwórko"
+	var leave := "Esc: wróć na działkę"
 	if need != "":
 		_need_caption(need, id.begins_with("some:"))
 	elif id == "given":
@@ -128,7 +128,7 @@ func _caption() -> void:
 				parts.append("%s %s" % [_name(e["id"]), Market.format_need(e["id"], Elevator.donated(_gs, e["id"]))])
 		view.set_caption("Oddane na budowę", ", ".join(parts), "Co dołożysz, zostaje w windzie. Nie da się tego już sprzedać.")
 	elif Elevator.is_finished(_gs):
-		view.set_caption("Wszystkie etapy ukończone", "Wieża stoi, lina znika we mgle. Kapsuła czeka na podwórku.", leave)
+		view.set_caption("Wszystkie etapy ukończone", "Wieża stoi, lina znika we mgle. Kapsuła czeka na działce.", leave)
 	else:
 		var stage := Elevator.current_stage(_gs)
 		var text := String(stage["blurb"])

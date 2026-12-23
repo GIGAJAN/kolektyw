@@ -199,7 +199,7 @@
         "platinum": 15
       },
       "headline": "Fabryka katalizatorów kupuje pallad.",
-      "detail": "Każdy samochód w kraju ma w rurze kilka gramów bogactwa. Twoja piwnica też coś ma."
+      "detail": "Każdy samochód w kraju ma w rurze kilka gramów bogactwa. Twoja działka też coś ma."
     },
     {
       "id": "jewellers_stock",
@@ -248,7 +248,7 @@
         0,
         0
       ],
-      "headline": "Na podwórku ktoś mierzy sznurkiem coś bardzo dużego.",
+      "headline": "Na działkach ktoś mierzy sznurkiem coś bardzo dużego.",
       "detail": "Dozorca kiwa głową z niedowierzaniem. Podobno fundament, ale pod co, nie mówi."
     },
     {
@@ -302,14 +302,14 @@
         6,
         6
       ],
-      "headline": "Komunikat: winda na podwórku rusza w górę.",
-      "detail": "Prosimy zapiąć pasy i wyłączyć żelazko. Piwnica pozdrawia gwiazdy."
+      "headline": "Komunikat: winda na działkach rusza w górę.",
+      "detail": "Prosimy zapiąć pasy i wyłączyć żelazko. Działka pozdrawia gwiazdy."
     },
     {
       "id": "order_kind",
       "orders": 1,
       "headline": "W skupie chwalą jednego złomiarza za terminową dostawę.",
-      "detail": "Nazwiska nie podają, ale kierownik patrzy w stronę twojej piwnicy."
+      "detail": "Nazwiska nie podają, ale kierownik patrzy w stronę twojej działki."
     },
     {
       "id": "order_regular",

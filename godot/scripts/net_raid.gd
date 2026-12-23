@@ -352,7 +352,10 @@ func _refresh_vote() -> void:
 		add_child(_vote_line)
 	var w: Dictionary = GameData.load_data("chalk_board")["WORDS"]
 	var line := String(w["answered"] if _answered else w["keys"]) % maxi(0, ceili(_vote_left))
-	if get_tree().get_first_node_in_group("chalk_board") == null:   # no wall to read it from
+	var board := get_tree().get_first_node_in_group("chalk_board") as Node3D
+	var cam := get_viewport().get_camera_3d()
+	# no wall to read it from, or it is too far off (the allotments are big, #836)
+	if board == null or cam != null and cam.global_position.distance_to(board.global_position) > float(GameData.load_data("chalk_board")["LINE"]["readM"]):
 		line = "%s %s   %s" % [w["ask"], String(w["place"]) % place_name(vote_place), line]
 	_vote_line.say(line)
 
