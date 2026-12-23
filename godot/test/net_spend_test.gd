@@ -87,7 +87,7 @@ func _cellar(gs: Node) -> String:
 		donated[k] = snappedf(float(gs.state["elevator"]["donated"][k]), 0.001)
 	return JSON.stringify({"money": int(gs.state["money"]), "inv": inv, "metals": metals, "donated": donated,
 		"stage": int(gs.state["elevator"]["stage"]), "heat": snappedf(float(gs.state["heat"]), 0.001),
-		"tools": _sorted(gs.state["tools"]), "veh": _sorted(gs.state["ownedVehicles"])}, "", true)
+		"tools": _sorted(gs.state["tools"]), "up": gs.state["upgrades"], "veh": _sorted(gs.state["ownedVehicles"])}, "", true)
 
 func _sorted(a: Array) -> Array:
 	var out := a.duplicate()
@@ -240,6 +240,17 @@ func _case_buying() -> void:
 	await _settle("same vehicle")
 	_say("both buy the Łada (2000), money 5000", "host money %d" % _money())
 	_check(_money() == 3000, "same vehicle: money %d, paid twice" % _money())
+
+	# An upgrade is a level, not a list: both pay for level 2 (written as the upgrade shop of #1040 writes it).
+	await _fresh("same upgrade", func(): hgs.state["money"] = 1000)
+	for g: Node in [gs1, gs2]:
+		g.state["money"] = int(g.state["money"]) - 300
+		g.state["upgrades"]["stove"] = 2
+		g.save_game()
+	await _settle("same upgrade")
+	_say("both buy stove level 2 (300), money 1000", "host money %d, stove %d" % [_money(), int(hgs.state["upgrades"]["stove"])])
+	_check(_money() == 700 and int(hgs.state["upgrades"]["stove"]) == 2, "same upgrade: money %d, stove %d" % [_money(), int(hgs.state["upgrades"]["stove"])])
+	_check(_heard() == "Ktoś był szybszy.", "same upgrade: heard '%s'" % _heard())
 
 	await _fresh("last piece", func(): hgs.state["money"] = 1000)
 	Shop.buy(gs1, "splint")
