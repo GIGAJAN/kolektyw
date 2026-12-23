@@ -109,7 +109,9 @@
   "lamp": {
     "_comment": "The only lamp: weak, by the gate (scripts/outdoor/lamp_post.gd, numbers as in data/pgr/sample.json).",
     "at": [4.55, 21.3], "h": 4.4, "foot": 0.24, "top": 0.16, "ry": 9.0, "lean": 2.2, "arm": 156.0, "out": 0.9, "rise": 0.4, "color": "TORCH_BULB",
-    "light": {"energy": 2.6, "range": 10.0, "angle": 58.0, "attenuation": 1.2, "angleAttenuation": 0.6, "tilt": 14.0, "shadow": true, "fadeBegin": 45.0, "fadeLength": 10.0, "fadeShadow": 40.0}
+    "light": {"energy": 2.6, "range": 10.0, "angle": 58.0, "attenuation": 1.2, "angleAttenuation": 0.6, "tilt": 14.0, "shadow": true, "fadeBegin": 45.0, "fadeLength": 10.0, "fadeShadow": 40.0},
+    "_shadowOf": "What this lamp draws a shadow of (#1010): nodes of the place that stand in its light, about 7 m round the post. Anything else throws none from it, so a new thing set down by the gate goes on this list.",
+    "shadowOf": ["LampPost/Post", "Look/SiteGate11", "Look/SiteGateCut11", "Look/SiteMesh01", "Look/SiteMeshCut01", "Look/SiteMesh11", "Look/SiteMeshCut11", "Look/SiteGrownCut11", "Look/SiteGreenCut11", "VehicleLook", "Guardhouse/Look", "Sheds/Stove/Look"]
   },
   "night": {
     "_comment": "Only here (#949): sky = cold light from everywhere, moon = times depot 6's moonlight, fog = palette colour times share. glow = the town beyond the wood, seen low in the sky behind the chimney: yaw as for the player, wide in degrees, away and high in metres.",
@@ -118,6 +120,47 @@
     "glow": {"color": "SODIUM_LAMP", "strength": 0.30, "yaw": 27.7, "wide": 95, "away": 230, "high": 135}
   },
   "moon": {"_comment": "Strength, disc and colour are depot 6's; only where it stands is ours, as in the sample.", "yaw": -128, "height": 28},
+  "daylight": {
+    "_comment": "The light by the game clock (#979, scripts/plots/plots_daylight.gd). every = seconds between two looks at the clock. hours = from this hour this phase; between two entries one goes over into the next; 'night' is the block 'night' above, never repeated here. lamps = when they are put out and lit. A phase: sky_* = place_sky.gdshader; ambient = light from everywhere; sun_* = the one directional light (yaw as for the player, 90 = west; shadow 1 = black); fog, fog_begin, fog_end = metres; wood_* = the same for the edge of the wood (forest_wall.gdshader: thicker haze there by day, so that the trees stay a wall of dark trunks); glow_* = the band of light low in the sky.",
+    "every": 0.25,
+    "day_over_night": {"_comment": "How many times brighter 13:00 must be than 23:00, in linear light; the ground least, because the moon is strong here and the day is dull (test/plots_daylight_test.gd).", "ground": 1.5, "fog": 10.0, "sky": 6.0},
+    "hours": [[5.0, "night"], [5.8, "dawn"], [6.2, "dawn"], [7.4, "day"], [16.5, "day"], [17.8, "dusk"], [19.2, "dusk"], [20.1, "blue"], [21.0, "night"]],
+    "lamps": {"off": 6.6, "on": 17.4},
+    "phases": {
+      "dawn": {
+        "sky_top": {"color": "GLASS_DIRTY", "share": 1.05}, "sky_horizon": {"color": "GLASS_DIRTY", "share": 1.45}, "sky_cloud": 0.85, "sky_stars": 0.0, "sky_moon_vis": 0.0,
+        "ambient": {"color": "DAYLIGHT_COLD", "share": 1.0}, "ambient_energy": 0.24,
+        "sun": {"color": "DAYLIGHT_COLD", "share": 1.0}, "sun_energy": 0.12, "sun_yaw": -75, "sun_height": 24, "sun_shadow": 0.5,
+        "fog": {"color": "GLASS_DIRTY", "share": 1.2}, "fog_begin": 2.0, "fog_end": 38.0,
+        "wood_fog_color": {"color": "GLASS_DIRTY", "share": 0.95}, "wood_fog_begin": -8, "wood_fog_end": 46, "wood_fog_most": 0.92, "wood_tone_spread": 0.3, "wood_foot_dark": 0.75,
+        "glow": {"color": "SODIUM_LAMP", "share": 1.0}, "glow_strength": 0.0, "glow_yaw": 27.7, "glow_high": 135
+      },
+      "day": {
+        "sky_top": {"color": "ALUMINIUM", "share": 0.68}, "sky_horizon": {"color": "ALUMINIUM", "share": 0.72}, "sky_cloud": 1.0, "sky_stars": 0.0, "sky_moon_vis": 0.0,
+        "ambient": {"color": "CONCRETE", "share": 1.0}, "ambient_energy": 0.85,
+        "sun": {"color": "ALUMINIUM", "share": 1.0}, "sun_energy": 0.2, "sun_yaw": 165, "sun_height": 58, "sun_shadow": 0.4,
+        "fog": {"color": "ALUMINIUM", "share": 0.68}, "fog_begin": 3, "fog_end": 80,
+        "wood_fog_color": {"color": "ALUMINIUM", "share": 0.42}, "wood_fog_begin": -14, "wood_fog_end": 52, "wood_fog_most": 0.85, "wood_tone_spread": 0.28, "wood_foot_dark": 0.75,
+        "glow": {"color": "SODIUM_LAMP", "share": 1.0}, "glow_strength": 0.0, "glow_yaw": 27.7, "glow_high": 135
+      },
+      "dusk": {
+        "sky_top": {"color": "GLASS_DIRTY", "share": 0.75}, "sky_horizon": {"color": "FENCE_GREY", "share": 0.55}, "sky_cloud": 0.75, "sky_stars": 0.0, "sky_moon_vis": 0.0,
+        "ambient": {"color": "DAYLIGHT_COLD", "share": 1.0}, "ambient_energy": 0.2,
+        "sun": {"color": "SODIUM_LAMP", "share": 1.0}, "sun_energy": 0.13, "sun_yaw": 88, "sun_height": 14, "sun_shadow": 0.8,
+        "fog": {"color": "FENCE_GREY", "share": 0.42}, "fog_begin": 5.0, "fog_end": 55.0,
+        "wood_fog_color": {"color": "FENCE_GREY", "share": 0.34}, "wood_fog_begin": -4, "wood_fog_end": 55.0, "wood_fog_most": 0.9, "wood_tone_spread": 0.35, "wood_foot_dark": 0.65,
+        "glow": {"color": "RUST_BRIGHT", "share": 1.0}, "glow_strength": 1.0, "glow_yaw": 80, "glow_high": 190
+      },
+      "blue": {
+        "sky_top": {"color": "NIGHT_SKY", "share": 1.4}, "sky_horizon": {"color": "GLASS_DIRTY", "share": 0.85}, "sky_cloud": 0.65, "sky_stars": 0.1, "sky_moon_vis": 0.0,
+        "ambient": {"color": "DAYLIGHT_COLD", "share": 1.0}, "ambient_energy": 0.15,
+        "sun": {"color": "DAYLIGHT_COLD", "share": 1.0}, "sun_energy": 0.15, "sun_yaw": -128, "sun_height": 28, "sun_shadow": 1.0,
+        "fog": {"color": "GLASS_DIRTY", "share": 0.6}, "fog_begin": 5.0, "fog_end": 50.0,
+        "wood_fog_color": {"color": "GLASS_DIRTY", "share": 0.5}, "wood_fog_begin": 5.5, "wood_fog_end": 49.0, "wood_fog_most": 0.9, "wood_tone_spread": 0.55, "wood_foot_dark": 0.5,
+        "glow": {"color": "SODIUM_LAMP", "share": 1.0}, "glow_strength": 0.08, "glow_yaw": 27.7, "glow_high": 135
+      }
+    }
+  },
   "edge": {
     "_comment": "scripts/outdoor/dark_edge.gd. The wood stands to the left of the way along the line: once round the site, in and out by a few metres so that it is no wall, with a clearing in the south where the old road leaves. far = what shows over the tree tops: chimney = at, height, half width at foot and top; pylons = at, height, width.",
     "seed": 8281, "tall": 0.8,
@@ -127,6 +170,16 @@
     "kinds": [{"tile": 0, "share": 0.13, "h": [15, 21]}, {"tile": 1, "share": 0.10, "h": [15, 22]}, {"tile": 2, "share": 0.13, "h": [12, 20]}, {"tile": 3, "share": 0.08, "h": [15, 22]}, {"tile": 4, "share": 0.09, "h": [10, 16]}, {"tile": 5, "share": 0.12, "h": [10, 16]}, {"tile": 6, "share": 0.12, "h": [11, 17]}, {"tile": 7, "share": 0.10, "h": [11, 18]}, {"tile": 8, "share": 0.06, "h": [12, 16]}, {"tile": 9, "share": 0.07, "h": [9, 15]}],
     "thicket": {"d": [11.5, 14.0], "w": 11.0, "step": 7.5, "h": [11, 17], "share": 0.4},
     "brush": {"d": -0.8, "w": 7.0, "step": 3.6, "h": [1.6, 4.0], "share": 0.3},
+    "day": {
+      "_comment": "Between these hours the brush above is swapped for single plants with ragged ends and feet (#996); trees, thicket and the night stay as they are. rows: d = metres into the wood, tiles 0-1 = shrubs, 2-3 = tufts of dead grass (DAY_TILES in dark_edge.gd), w and h = metres from-to. haze = how much of the pale sky lies in them, so that the shaded side is not pure black.",
+      "hours": [5.3, 20.5], "haze": 0.25,
+      "rows": [
+        {"d": 10.8, "step": 3.2, "jitter": 0.5, "w": [5.0, 7.5], "h": [2.0, 3.6], "turn": 0.2, "tiles": [0, 1]},
+        {"d": 1.2, "step": 2.6, "jitter": 1.0, "w": [3.4, 5.6], "h": [1.7, 3.4], "turn": 0.45, "tiles": [0, 1]},
+        {"d": -0.8, "step": 3.0, "jitter": 0.7, "w": [2.6, 4.6], "h": [1.1, 2.6], "turn": 0.45, "tiles": [0, 1]},
+        {"d": -1.6, "step": 1.0, "jitter": 0.9, "w": [0.9, 1.9], "h": [0.35, 0.95], "turn": 0.6, "tiles": [2, 3]}
+      ]
+    },
     "shader": {"cut": 0.4, "fog_most": 0.9, "tone_spread": 0.6, "patch_m": 19.0, "dry_most": 0.5, "foot_m": 5.0, "foot_dark": 0.4, "fallback_light": 0.8},
     "dry": "LOCUST_POD",
     "far": {"haze": 0.1, "chimney": {"at": [-62, -118], "h": 57, "w": [3.4, 2.1]}, "pylons": [[78, -96, 46, 20], [128, -40, 46, 20], [30, -150, 46, 20]]}

@@ -1,0 +1,5 @@
+{"_comment": "Written by tools/bake_plots_guardhouse.py, never by hand (#833).", "meshes": [
+  {"piece": "all", "layer": "solid", "at": 0, "vertices": 3764, "corners": 9462},
+  {"piece": "all", "layer": "cut", "at": 90544, "vertices": 322, "corners": 1332},
+  {"piece": "glow", "layer": "solid", "at": 100380, "vertices": 60, "corners": 270}
+]}

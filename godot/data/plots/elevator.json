@@ -29,6 +29,11 @@
     "window": {"color": "FLASHLIGHT", "glow": 0.55},
     "warning": {"color": "WARNING_RED", "glow": 1.6, "blink": 2.6, "lit": 0.62}
   },
+  "grow": {
+    "_comment": "A finished stage rising in front of you (#990), here and in the courtyard (scripts/elevator_growth.gd). Seconds: step = between parts, settle = one part's drop, total = the most the whole may take. drop, smallUnder (a part shorter than this clinks), bellHeight, playerRoom in metres; sounds = gains.",
+    "step": 0.35, "settle": 0.22, "total": 5.0, "drop": 0.07, "smallUnder": 1.4, "bellHeight": 4.0, "playerRoom": 0.4,
+    "sounds": {"clank": 0.7, "clink": 0.35, "bell": 0.6, "unitSize": 7.0, "pitchJitter": 0.08}
+  },
   "bodies": [
     {"_comment": "from = the stage it stands from; box = size, at = middle, ry in degrees", "name": "Bench", "from": 0, "box": [1.8, 0.86, 0.76], "at": [-2.85, 0.43, 0.1], "ry": -60},
     {"name": "Board", "from": 0, "box": [1.5, 1.95, 0.1], "at": [-2.43, 0.97, -0.15], "ry": -60},

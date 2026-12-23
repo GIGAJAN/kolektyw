@@ -16,6 +16,7 @@
 # Run them all, four at a time: python godot/test/run_tests.py     One: python godot/test/run_tests.py stove
 # A NEW TEST GOES HERE (not into .github/workflows/godot.yml). Slow ones stay at the top.
 res://test/depot6_office_test.gd --fixed-fps 60 | DEPOT6 OFFICE OK | all
+res://test/depot6_office_leak_test.gd | OFFICE LEAK OK | all
 res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
 res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
 res://test/cart_test.gd --fixed-fps 60 | CART OK | script
@@ -142,6 +143,7 @@ res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
 res://test/chalk_test.gd | CHALK OK | script
 res://test/net_loot_test.gd | NET LOOT OK | script | lock=net
 res://test/net_stash_test.gd | NET STASH OK | script | lock=net
+res://test/net_launch_test.gd --fixed-fps 60 | NET LAUNCH OK | all | lock=net
 res://test/net_throw_test.gd --fixed-fps 60 | NET THROW OK | script | lock=net
 res://test/net_guard_test.gd --fixed-fps 60 | NET GUARD OK | all | lock=net
 res://test/net_guard_sense_test.gd --fixed-fps 60 | NET GUARD SENSE OK | all | lock=net
@@ -159,12 +161,14 @@ res://test/raid_hud_look.gd | RAID HUD LOOK OK | script
 res://test/title_mailboxes.gd | TITLE MAILBOXES OK | script
 res://test/title_sounds.gd --fixed-fps 60 | TITLE SOUNDS OK | script
 res://test/heat_signs_test.gd | HEAT_SIGNS OK | all
+res://test/plots_heat_test.gd --fixed-fps 60 | PLOTS_HEAT OK | all
 res://test/depot6_wall_photo_test.gd | DEPOT6_WALL_PHOTO OK | all
 res://test/depot6_rolling_photo_test.gd | DEPOT6_ROLLING_PHOTO OK | all
 res://test/depot6_ballast_test.gd | DEPOT6 BALLAST OK | all
 res://test/depot6_old_photo_test.gd | DEPOT6_OLD_PHOTO OK | all
 res://test/depot6_hall_skin_test.gd | DEPOT6_HALL_SKIN OK | all
 res://test/depot6_room_skin_test.gd | DEPOT6_ROOM_SKIN OK | all
+res://test/depot6_store_rack_test.gd | DEPOT6_STORE_RACK OK | all
 res://test/depot6_gallery_photo_test.gd | DEPOT6_GALLERY_PHOTO OK | all
 res://test/depot6_metal_photo_test.gd | DEPOT6_METAL_PHOTO OK | all
 res://test/depot6_surroundings_test.gd | DEPOT6_SURROUNDINGS OK | all
@@ -174,14 +178,21 @@ res://test/pause_watch_test.gd | PAUSE WATCH OK | all | lock=net
 res://test/depot6_catenary_test.gd | DEPOT6 CATENARY OK | all
 res://test/plots_sample_test.gd | PLOTS_SAMPLE OK | all
 res://test/plots_site_test.gd | PLOTS_SITE OK | all
+res://test/plots_daylight_test.gd | PLOTS_DAYLIGHT OK | all
 res://test/plots_elevator_test.gd --fixed-fps 60 | PLOTS_ELEVATOR OK | all
+res://test/plots_ending_test.gd --fixed-fps 60 | PLOTS_ENDING OK | all
 res://test/plots_shelter_test.gd --fixed-fps 60 | PLOTS_SHELTER OK | all
+res://test/plots_sheds_test.gd --fixed-fps 60 | PLOTS_SHEDS OK | all
+res://test/plots_guardhouse_test.gd --fixed-fps 60 | PLOTS_GUARDHOUSE OK | all
 res://test/plots_trip_test.gd --fixed-fps 60 | PLOTS_TRIP OK | all
 res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all
 res://test/samples_test.gd | SAMPLES OK | all
 res://test/pgr_sample_test.gd | PGR SAMPLE OK | all
 res://test/carpark_sample_test.gd | CARPARK SAMPLE OK | all
 res://test/carpark_site_test.gd --fixed-fps 60 | CARPARK SITE OK | all
+res://test/catalytic_test.gd --fixed-fps 60 | CATALYTIC OK | all
+res://test/carpark_watch_test.gd --fixed-fps 60 | CARPARK WATCH OK | all
+res://test/carpark_caught_test.gd --fixed-fps 60 | CARPARK CAUGHT OK | all
 res://test/pgr_site_test.gd --fixed-fps 60 | PGR SITE OK | all
 res://test/pgr_buildings_test.gd --fixed-fps 60 | PGR BUILDINGS OK | all
 res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit

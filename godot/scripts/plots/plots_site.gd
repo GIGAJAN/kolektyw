@@ -12,7 +12,12 @@ const RaidVehicle := preload("res://scripts/raid_vehicle.gd")
 const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
 const PlacesScript := preload("res://scripts/places.gd")  # home_id
 const Shelter := preload("res://scripts/plots/plots_shelter.gd")  # where you live (#830)
+const Sheds := preload("res://scripts/plots/plots_sheds.gd")  # where you burn and strip cables (#832)
+const Guardhouse := preload("res://scripts/plots/plots_guardhouse.gd")  # the telephone, the map, the radio (#833)
 const ElevatorSite := preload("res://scripts/plots/plots_elevator.gd")  # the space elevator (#831)
+const Daylight := preload("res://scripts/plots/plots_daylight.gd")  # night, dawn, day, dusk by the game clock (#979)
+const PlotsHeat := preload("res://scripts/plots/plots_heat.gd")  # who watches when Heat rises, and the raid (#835)
+const GATE_LAMP := preload("res://scripts/plots/plots_layers.gd").GATE_LAMP  # own render layer: the gate lamp shadows only what stands by it (#1010)
 const PLACE_ID := "plots"  # the id on the map (data/travel_places.json): things dropped on the ground here are kept by it
 
 var _cfg: Dictionary
@@ -24,6 +29,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_cfg = GameData.load_data("plots/site")
+	var we := $WorldEnvironment as WorldEnvironment
+	we.environment = we.environment.duplicate(true)  # the light changes with the hour (#979): the next visit must not start from this one's
 	_body("GroundBody", _box(Vector3(110, 1, 110)), Transform3D(Basis.IDENTITY, Vector3(0, -0.5, 0)))
 	_fence()
 	_things()
@@ -36,9 +43,29 @@ func _ready() -> void:
 	_retro()
 	_bike()
 	Shelter.build(self)
+	Sheds.build(self)
+	Guardhouse.build(self)
 	ElevatorSite.build(self)
+	Daylight.build(self, _cfg)
+	PlotsHeat.build(self)
+	_gate_lamp_shadows()
 	_drops()
 	_skip_title()
+
+# The lamp by the gate lights the ground about 7 m round its post, but its shadow map took in the whole garden (#1010).
+func _gate_lamp_shadows() -> void:
+	(get_node("LampPost/Light") as Light3D).shadow_caster_mask = GATE_LAMP
+	for path: String in _cfg["lamp"]["shadowOf"]:
+		var top := get_node(path)
+		for g: Node in [top] + top.find_children("*", "GeometryInstance3D", true, false):
+			if g is GeometryInstance3D:
+				(g as GeometryInstance3D).layers |= GATE_LAMP
+	get_tree().node_added.connect(_raid_shadow)
+
+# The militia are built when their raid begins, and they walk in right under the lamp: their shadows go with them.
+func _raid_shadow(n: Node) -> void:
+	if n is GeometryInstance3D and get_node("PoliceRaid").is_ancestor_of(n):
+		(n as GeometryInstance3D).layers |= GATE_LAMP
 
 # Four walls on the line of the wire, higher than anybody jumps from a barrel or a compost heap; the closed gate is part of the south one.
 func _fence() -> void:

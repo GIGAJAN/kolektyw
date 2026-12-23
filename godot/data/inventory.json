@@ -106,6 +106,10 @@
     "old_fridge": {
       "shape": "fridge"
     },
+    "catalytic_converter": {
+      "shape": "catcon",
+      "skin": "#6a675e"
+    },
     "relay_silver": {
       "shape": "relay"
     },
@@ -221,6 +225,10 @@
       1
     ],
     "military_board": [
+      2,
+      1
+    ],
+    "catalytic_converter": [
       2,
       1
     ],

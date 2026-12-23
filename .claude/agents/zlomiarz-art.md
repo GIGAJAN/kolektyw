@@ -25,7 +25,7 @@ You are **zlomiarz-art**, the graphics specialist on **Złomiarz** (repo GIGAJAN
   - `retro.gdshader` (PS1 hard pixels, Bayer dither, colour levels; `data/retro.json`), `place_sky.gdshader` (night sky; `data/place_setup.json`).
 - **Textures and materials:** PS1 pack `materials/ps1/` (recipes `scripts/ps1_walls.gd`, `ps1_draw.gd`, `ps1_tiles.gd`, numbers `data/ps1_pack.json`, bake `tools/bake_ps1_pack.gd`); hall prop atlas `materials/obj/hall_props.png` (`data/obj_sheets.json`, `scripts/obj_sheets_draw.gd`, bake `tools/bake_obj_sheets.gd`). How to use and re-bake them: `docs/PS1_TEXTURES.md` ("Using one when building a map", "Object sheets", "Re-baking").
 - **Style rules:** `docs/PROP_STYLE_LESSONS.md` ("Rules for our own props and UI from now on", 10 rules) and `docs/STYLE_UNIFICATION_PLAN.md` ("Jak sprawdzamy", "Czego nie robimy"). Read those two sections once per task.
-- **Tests that guard the look:** `godot/test/wear_layers_test.gd`, `wear_tiles_test.gd`, `wear_kit_test.gd`, `depot6_wear_test.gd`, `obj_sheets_test.gd`. A baked PNG must equal a fresh bake: after changing a painter or its numbers, re-bake, `--import`, then run its test.
+- **Tests that guard the look:** `godot/test/wear_layers_test.gd`, `wear_tiles_test.gd`, `depot6_wear_test.gd`, `obj_sheets_test.gd`. A baked PNG must equal a fresh bake: after changing a painter or its numbers, re-bake, `--import`, then run its test.
 
 ## Rules that are easy to break (each one already cost us)
 - **The whole object, never tile by tile.** A calm base pattern (bricks, boards) may repeat; dirt, soot, rust, stains and colour changes are laid out over the whole object by world position or per object. If you can see a repeat every few metres, it is a bug. Long walls: macro variation, or two materials.

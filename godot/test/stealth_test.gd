@@ -302,7 +302,7 @@ func _run() -> void:
 	if bar.call("dog_state") != "none":
 		return _fail("with no dog left the little dog should go (is %s)" % bar.call("dog_state"))
 	bar.call("set_dog", 13, 5.0, {"noise": 25.0, "smell": false, "hear": false})
-	await create_timer(0.8).timeout   # real time: nobody keeps telling it: the dog is forgotten after dogStale
+	await create_timer(0.8).timeout   # game time: nobody keeps telling it: the dog is forgotten after dogStale
 	if bar.call("dog_state") != "none":
 		return _fail("a dog that stops telling the bar should be forgotten (is %s)" % bar.call("dog_state"))
 	_player.set("_crouch_toggle", false)

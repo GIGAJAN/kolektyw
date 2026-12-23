@@ -472,6 +472,28 @@ Only the host's guards think. They sense the guest by the same eye and ear rules
   after he is already up the ladder does nothing. A guest who leaves or is silent for 1 s: the dog goes back.
 - **What the guest hears and sees (#914):** every bark, whine, growl and yelp and the guard's "Spadaj." come from his copy of the dog and guard; his eye and noise bar have the guard's and the dog's ticks, worked out by the host's brains for him (`GUARDS.hudPerSecond`, 10 a second).
 
+## Car park watchman (Godot, #863)
+The night car park has **one watchman and one dog**: the depot's guard and dog (same brain, model, sounds, cuffing, bite).
+Numbers: `godot/data/carpark/guards.json`, all **provisional until played**. Code: `godot/scripts/carpark/carpark_watch.gd`.
+
+- **In the booth.** He sits inside (not drawn, window lit). He makes out only what is in front of the window, to **7 m**
+  (the gate). Walking in upright by the bulb gets you seen and chased; creep in crouched along the far gatepost.
+- **Out.** **1.5 s** after he has something to look into, the window goes dark and he steps out with his torch, checks,
+  searches and goes back in. Every **150-240 s** he also walks one short round along the lit front row (about 50 s).
+- **The saw.** He hears cutting from a point **2 m above the car**, as if it carried over the roofs. Heard at `estate_3`,
+  `lot_f`, `lot_g`, `lot_i`. **`lot_l` and `lot_n` are safe**: 39-42 m away, deeper in the dark. That is a property of the place.
+- **Time from the first spark until he is at the car:** estate_3 **15 s**, lot_g **20 s**, lot_i **25 s**, lot_f **27 s**.
+  A cut is 14 s.
+- **Under the car** your torch is on, so he sees you as far as **19 m** (24 m with his torch on you) on the free side.
+  Staying put at estate_3 he grabs you after 11 s, before the cut is done.
+- **The dog** lies on a **5 m** chain pegged east of the booth, away from the gate. Creeping past the gate is 10 m from it
+  (it smells a creeping man at 9 m). It barks, which brings him out; in a chase he lets it off, as on the depot, and it
+  goes back to its chain after.
+- **Joint raid:** the host thinks for him; a friend's saw counts too. A friend sees the same man, dog, torch and window.
+- **Cuffed here (#1005):** as on the depot, but you are left beside the booth (away from the dog). The bag goes into the
+  crate under his window, in his view. The only sharp edge stands at the forced garage door (no 16), 19 m west; no wire here.
+  Spots: `godot/data/carpark/caught.json`.
+
 ## Still to decide
 
 1. Bribe with money, with a bottle, or both?
