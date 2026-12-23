@@ -147,7 +147,7 @@ static func _closest(r: Rect2, p: Vector2) -> Vector2:
 # "x0","x1","z0","z1"; default the two long sides), "posts": false (the floor rests on the building's walls),
 # "railGaps" (rects {x0,x1,z0,z1} where the handrails are left out, #606), "spans": ids of buildings the slab is NOT cut
 # round, because they are open to the building it stands in (the foreman's gallery runs from the loco hall on into the
-# workshops, one open space under columns, #608), "look": see Depot6GalleryPhoto.look_of (photo steel unless the deck is concrete; also for stairs and ladders).
+# workshops, one open space under columns, #608), "hang": thin rods [x, z, top y] that hold a landing from the roof (#612), "look": see Depot6GalleryPhoto.look_of (photo steel unless the deck is concrete; also for stairs and ladders).
 static func _slab(zone: Depot6Zone, pen: Depot6GalleryPhoto.Pen, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary, e := {}) -> void:
 	var t := float(c["slabT"])
 	var x0 := r.position.x
@@ -174,6 +174,8 @@ static func _slab(zone: Depot6Zone, pen: Depot6GalleryPhoto.Pen, r: Rect2, h: fl
 	if sides.has("x1"):
 		zone.box_cut(x1 - rt, x1, h, h + rh, z0, z1, "", rail_cuts)
 	Depot6Rails.along(pen, zone.boxes.slice(first), h, rl)
+	for q: Array in e.get("hang", []):
+		zone.box(float(q[0]) - 0.03, float(q[0]) + 0.03, h - t, float(q[2]), float(q[1]) - 0.03, float(q[1]) + 0.03, Depot6GalleryPhoto.part(look, "post", "prop:beam"), false)
 	if h > float(c["postMaxH"]) or not bool(e.get("posts", true)):
 		return  # crane walkways hang from the hall, the tank walkway sits on the tanks
 	var ps := float(c["post"])

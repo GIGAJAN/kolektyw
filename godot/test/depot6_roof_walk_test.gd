@@ -3,12 +3,15 @@
 # Checks: the solid roof lies exactly where the drawn one does, with no hole; every glazed face is shut; you can aim at every
 # ladder from its foot and from its top. Then a real player climbs drHal from the annex roof to the ridge, crosses all the teeth
 # to the south end by the short ladders, walks to both side ends of a tooth, and climbs back to the annex roof.
+# The open skylights (#612): the player climbs the old ladder to each crane walkway, walks onto the landing, climbs out through the skylight, crosses the
+# roof between the two, and climbs back in; next to them the glass stays shut.
 # Prints "DEPOT6 ROOF WALK OK" (exit 0) or "DEPOT6 ROOF WALK FAIL: <reason>" (exit 1).
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const RIDGE := 12.5
 const X := -60.0
+const HATCHES := [[-85.8, 50.889], [-85.8, 73.2]]  # x, glazing line
 
 var _fails: Array[String] = []
 var _space: PhysicsDirectSpaceState3D
@@ -43,6 +46,7 @@ func _run() -> void:
 	_surface(strips, b.get("cfg"))
 	_check(ladders.size() == 12, "expected 12 roof ladders, have %d" % ladders.size())
 	await _walk_over(b, ladders)
+	await _hatches(b)
 	for f in _fails:
 		print("DEPOT6 ROOF WALK FAIL: %s" % f)
 	if _fails.is_empty():
@@ -66,7 +70,8 @@ func _surface(strips: Array, cfg: Dictionary) -> void:
 					n += 1
 					if hit.is_empty() or absf((hit["position"] as Vector3).y - want) > 0.03:
 						bad += 1
-				_check(not _ray(Vector3(x, 11.5, zb + 0.5), Vector3(x, 11.5, zb - 0.5)).is_empty(), "the glass at x %.1f z %.1f lets you through" % [x, zb])
+				if not HATCHES.any(func(q: Array) -> bool: return absf(q[1] - zb) < 0.01 and absf(q[0] - x) < 0.6):
+					_check(not _ray(Vector3(x, 11.5, zb + 0.5), Vector3(x, 11.5, zb - 0.5)).is_empty(), "the glass at x %.1f z %.1f lets you through" % [x, zb])
 				x += 1.0
 	_check(bad == 0, "%d of %d roof points are not where the drawn roof is" % [bad, n])
 
@@ -81,7 +86,7 @@ func _aim(at: Vector3) -> Object:
 func _climb(l: Node3D, key: String, what: String) -> void:
 	var up := key == "move_forward"
 	var base: Vector3 = l.get("base")
-	var rungs := base + Vector3(0, 0, -0.35)
+	var rungs := base + (l.get("face") as Vector3) * 0.35
 	var top := float(l.get("top_y"))
 	var seen: Object = await _aim(Vector3(rungs.x, base.y + 1.2 if up else top + 0.5, rungs.z))
 	_check(seen == l.get_node("ClimbSpot"), "%s: the ladder cannot be aimed at (%s)" % [what, seen])
@@ -96,7 +101,7 @@ func _climb(l: Node3D, key: String, what: String) -> void:
 	var want: Vector3 = l.get("exit") if up else base
 	_check(_player.global_position.distance_to(want) < 0.35, "%s: ended at %s, wanted %s" % [what, _player.global_position, want])
 
-func _walk(to: Vector2, what: String) -> void:
+func _walk(to: Vector2, what: String, lowest := 10.2) -> void:
 	var from := _player.global_position
 	var d := to - Vector2(from.x, from.z)
 	_player.rotation.y = atan2(-d.x, -d.y)
@@ -109,7 +114,7 @@ func _walk(to: Vector2, what: String) -> void:
 	Input.action_release("move_forward")
 	await _frames(15)
 	var e := _player.global_position
-	_check(Vector2(e.x, e.z).distance_to(to) < 0.6 and e.y > 10.2, "%s: ended at %s, wanted %s" % [what, e, to])
+	_check(Vector2(e.x, e.z).distance_to(to) < 0.6 and e.y > lowest, "%s: ended at %s, wanted %s" % [what, e, to])
 
 func _walk_over(b: Node3D, ladders: Array) -> void:
 	var up: Node3D = null
@@ -139,3 +144,41 @@ func _walk_over(b: Node3D, ladders: Array) -> void:
 		await _climb(l["node"], "move_back", "roof ladder down at z %.1f" % ex.z)
 	await _walk(Vector2(X, 94.6), "back to drHal")
 	await _climb(up, "move_back", "drHal down")
+
+# In at the wagon hall's crane walkway, out on the roof, over to the loco hall's skylight and down to its walkway, and back.
+func _hatches(b: Node3D) -> void:
+	for q: Array in HATCHES:
+		var at := Vector3(q[0], 11.4, q[1])
+		_check(_ray(at + Vector3(0, 0, 0.4), at - Vector3(0, 0, 0.4)).is_empty(), "the skylight at z %.1f is shut" % q[1])
+		for dx: float in [-0.7, 0.7]:
+			_check(not _ray(at + Vector3(dx, 0, 0.4), at + Vector3(dx, 0, -0.4)).is_empty(), "the pane next to the skylight at z %.1f is open too" % q[1])
+	var nodes := {}  # ladder id -> its node
+	var data := {}
+	for l: Dictionary in b.get("levels")["ladders"]:
+		data[l["id"]] = l
+		for n in b.find_children("*", "Node3D", true, false):
+			if n is Ladder and (n.get("base") as Vector3).distance_to(l["base"]) < 0.01:
+				nodes[l["id"]] = n
+	for w: Array in [["drWag", "drSwW"], ["drLok", "drSwL"]]:  # the ladder up to the crane walkway, the ladder to the skylight
+		if not nodes.has(w[0]) or not nodes.has(w[1]):
+			_check(false, "no ladder %s or %s" % w)
+			continue
+		var what := String(w[1])
+		var deck: Vector3 = data[w[0]]["exit"]
+		var foot: Vector3 = data[what]["base"]
+		var ex: Vector3 = data[what]["exit"]
+		_player.global_position = data[w[0]]["base"]
+		_player.velocity = Vector3.ZERO
+		await _frames(5)
+		await _climb(nodes[w[0]], "move_forward", String(w[0]) + " up")
+		await _walk(Vector2(ex.x, deck.z), what + ": along the crane walkway", deck.y - 0.1)
+		await _walk(Vector2(foot.x, foot.z), what + ": onto the landing", foot.y - 0.1)
+		await _climb(nodes[what], "move_forward", what + " up")
+		await _walk(Vector2(ex.x, ex.z + 3.0), what + ": up the slope")
+		await _walk(Vector2(X, ex.z + 3.0), what + ": along the roof to the ladder row")
+		await _walk(Vector2(ex.x, ex.z + 3.0), what + ": back along the roof")
+		await _walk(Vector2(ex.x, ex.z), what + ": down to the skylight")
+		await _climb(nodes[what], "move_back", what + " down")
+		await _walk(Vector2(ex.x, deck.z), what + ": back on the crane walkway", deck.y - 0.1)
+		await _walk(Vector2(deck.x, deck.z), what + ": to the old ladder", deck.y - 0.1)
+		await _climb(nodes[w[0]], "move_back", String(w[0]) + " down")
