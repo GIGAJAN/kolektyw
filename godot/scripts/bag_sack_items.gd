@@ -439,12 +439,12 @@ func _i_insulated_gloves() -> void:  # one laid half over the other
 	for g: Array in [[Vector3(-0.035, 0.008, 0.012), 0.25], [Vector3(0.04, 0.022, -0.008), -0.2]]:
 		var b := Basis(Vector3.UP, g[1])
 		var at: Vector3 = g[0]
-		_box("tape", "tape", at, Vector3(0.085, 0.018, 0.095), b)  # the palm
-		_box("tape", "tape", at + b * Vector3(0, 0, 0.085), Vector3(0.07, 0.022, 0.08), b)  # the long cuff
+		_box("ipp_side", "ipp_side", at, Vector3(0.085, 0.018, 0.095), b)  # the palm
+		_box("ipp_side", "ipp_side", at + b * Vector3(0, 0, 0.085), Vector3(0.07, 0.022, 0.08), b)  # the long cuff
 		_box("splint_rag", "splint_rag", at + b * Vector3(0, 0.001, 0.127), Vector3(0.076, 0.025, 0.012), b)  # its rolled edge
 		for i in 4:
-			_box("tape", "tape", at + b * Vector3(-0.031 + 0.021 * i, 0, -0.075), Vector3(0.018, 0.016, 0.062 - 0.008 * absi(i - 1)), b)
-		_box("tape", "tape", at + b * Vector3(-0.055, 0, -0.008), Vector3(0.022, 0.016, 0.055), b * Basis(Vector3.UP, 0.6))  # the thumb
+			_box("ipp_side", "ipp_side", at + b * Vector3(-0.031 + 0.021 * i, 0, -0.075), Vector3(0.018, 0.016, 0.062 - 0.008 * absi(i - 1)), b)
+		_box("ipp_side", "ipp_side", at + b * Vector3(-0.055, 0, -0.008), Vector3(0.022, 0.016, 0.055), b * Basis(Vector3.UP, 0.6))  # the thumb
 
 # What stays on the car: a stub of the exhaust with a torn lip, running from z 0 towards -z (catalytic_car.gd; not an item).
 func _i_cat_stub() -> void:
