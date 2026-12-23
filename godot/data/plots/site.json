@@ -1,7 +1,7 @@
 {
   "_comment": "The whole allotment garden (#828, stage 2 of #825). Metres, +x east, +y up, +z south; 0, 0 = middle of the site; ry in degrees. Read by tools/bake_plots_site.py (ground, shapes, what stands where), tools/build_plots_site.gd (one scene of what you see) and scripts/plots/plots_site.gd (colliders, lamp, wood, spawn). After a change: bake (only 'layout' when just things moved, plus 'ground'), --import, tools/build_plots_site.gd.",
   "seed": 828,
-  "spawn": {"_comment": "where you wake (#836): under the lean-to beside the bed, looking out of its open front, past the watchman's hut at the way to the gate and the light of its lamp (#1049).", "at": [9.45, 0.05, 14.08], "ry": 131},
+  "spawn": {"_comment": "where you wake (#836): under the lean-to, a step from the bed, looking out of its open front: the gate's lamp over the watchman's hut, the path, the stove shed (#1049).", "at": [9.83, 0.05, 14.82], "ry": 106},
   "vehicle": {"_comment": "the way you came and the way home (#829): x, z inside the gate by the lamp post, yaw 0 = along the south fence.", "kind": "bike", "at": [3.9, 20.8], "yaw": 6, "text": "Wsiądź na rower i wracaj do domu"},
   "fence": {
     "_comment": "half = half of the site (x, z); the mesh stands on this line. gate = middle x and width, in the south side. body = height of the invisible part that stops the player. patches: piece, side, metres along the side from its west / north end; hole = the span that was cut open and closed again with bed slats.",

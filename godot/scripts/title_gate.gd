@@ -1,14 +1,18 @@
-# SAMPLE (#1049), waits for a person's OK; data/menu.json "titleView": "gate" switches it on. The title screen where the game now
-# begins: the gate of the allotments at night, seen from the road. The six things of the menu are those of the stairwell, unchanged and
+# The title screen where the game begins (#1049): data/menu.json "titleView": "gate" ("stairwell" is the older one). The gate of the allotments at night, seen from the road. The six things of the menu are those of the stairwell, unchanged and
 # in the same places, so everything you walk up to (title_board.gd, title_key.gd, title_cabinet.gd, title_mailboxes.gd) works as before:
 # here they hang on two posts by the road and on a watchman's booth of planks; the bike you came on is the way out ("quit").
-# What stands behind them is the real place: its baked look, sky, moon and lamp, only shifted (cfg "world").
+# What stands behind them is the real place: its baked look, sky, moon and lamp, only shifted (cfg "world"). It takes seconds to
+# read, so the things of the menu are there at once, under their own bulb, and the place comes out of the dark behind them.
 # The stairwell's own frame: x right, -z ahead; the ground lies at cfg "world"[1], because the plank door stands that low.
 extends "res://scripts/title_stairwell_set.gd"
 
 const GameData := preload("res://scripts/game_data.gd")
 const RaidVehicle := preload("res://scripts/raid_vehicle.gd")
 const PLACE := "res://scenes/places/plots.tscn"
+const HUT := "res://places/plots/guardhouse_look.scn"
+const SHED := "res://places/plots/shed_stove_look.scn"
+const MAST := "res://places/plots/elevator_look.scn"
+const GateArt := preload("res://scripts/title_gate_art.gd")
 const MIRROR := 25.6                    # where the finely painted ground ends; beyond it, under your feet, the same tiles once more, mirrored
 const PLANKS := Rect2(0, 0.4, 1, 0.36)  # of the picture of the plank door: only boards, no hinges or hasp
 
@@ -17,56 +21,119 @@ const BEHIND := 1 << 10                 # the place's own render layer: only its
 var _ground := 0.0
 var _env: Environment
 var _red: StandardMaterial3D
+var _camera: Camera3D
+var _world: Node3D
+var _parts := {}                        # path -> the scene, once it is read
+var _todo: Array[Callable] = []         # what is still to be built, one a frame
+var _asked := false
+var _shown := -1.0                      # how far the place has come out of the dark, 0..1; below 0 = it is not built yet
+var _bright := {}                       # its lights -> how strong they burn
+var _was_t := 0.0
 
 func dress(camera: Camera3D, torch: Light3D) -> void:
 	torch.shadow_caster_mask = 1
+	_camera = camera
 	camera.environment = _env
 	camera.far = 220.0
 
 # ---- the place behind (the stairwell had walls here) ----
 
 func _shell() -> void:
-	var w: Array = _cfg["world"]
-	_ground = float(w[1])
-	var site: Dictionary = GameData.load_data("plots/site")
-	var world := Node3D.new()
-	world.name = "World"
-	world.position = Vector3(w[0], w[1], w[2])
-	add_child(world)
-	# The scene of the place is only taken apart: it never enters the tree, so nothing in it runs
-	var place := (load(PLACE) as PackedScene).instantiate()
-	for part: String in ["Look", "Moon", "WorldEnvironment"]:
-		var n := place.get_node(part)
-		n.owner = null
-		place.remove_child(n)
-		world.add_child(n)
-	place.free()
-	_night(world, site)
-	_road(world)
-	_lamp(world, site)
-	for look: Array in [["guardhouse", "plots/guardhouse", ""], ["shed_stove", "plots/sheds", "stove"]]:
-		var c: Dictionary = GameData.load_data(look[1])
-		c = c[look[2]] if look[2] != "" else c
-		var n: Node3D = (load("res://places/plots/%s_look.scn" % look[0]) as PackedScene).instantiate()
-		n.position = Vector3(c["at"][0], 0, c["at"][1])
-		n.rotation_degrees.y = float(c["ry"])
-		world.add_child(n)
-	_mast(world)
-	_sign(world, site)
-	# The wood comes down to the fence on both sides of the road
-	DarkEdge.build(world, site["edge"], _env)
-	for line: Array in _cfg["wood"]:
-		var near: Dictionary = (site["edge"] as Dictionary).duplicate()
-		near.merge({"line": line, "far": {}, "rows": [near["rows"][0]]}, true)
-		near.erase("day")
-		DarkEdge.build(world, near, _env)
-	for g: GeometryInstance3D in world.find_children("*", "GeometryInstance3D", true, false):
-		g.layers = BEHIND
+	_ground = float(_cfg["world"][1])
+	_env = Environment.new()  # until the place is there: the dark
+	_env.background_mode = Environment.BG_COLOR
+	_env.background_color = Palette.NEAR_BLACK
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.ambient_light_color = Palette.DAYLIGHT_COLD
 	var first := get_child_count()
 	_booth()
 	_posts()
 	_one_mesh(first)
 	_block()
+	for path: String in [PLACE, HUT, SHED, MAST]:
+		if ResourceLoader.load_threaded_request(path) != OK:
+			_parts[path] = load(path)
+
+func is_whole() -> bool:
+	return _shown >= 1.0
+
+# Called every frame: wait for the files, build one thing a frame, then let the light come up.
+func _grow(delta: float) -> void:
+	if _shown >= 0.0:
+		if _shown < 1.0:
+			_shown = minf(1.0, _shown + delta / float(_cfg["comesOut"]))
+			_let_light_in()
+		return
+	if not _asked:
+		for path: String in [PLACE, HUT, SHED, MAST]:
+			if not _parts.has(path):
+				if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+					return
+				_parts[path] = ResourceLoader.load_threaded_get(path)
+		_asked = true
+		_plan()
+		return
+	if not _todo.is_empty():
+		(_todo.pop_front() as Callable).call()
+
+func _plan() -> void:
+	var site: Dictionary = GameData.load_data("plots/site")
+	var w: Array = _cfg["world"]
+	_world = Node3D.new()
+	_world.name = "World"
+	_world.position = Vector3(w[0], w[1], w[2])
+	_world.visible = false
+	add_child(_world)
+	_todo = [_take_apart, _night.bind(_world, site), _road.bind(_world), _lamp.bind(_world, site),
+		_look.bind(HUT, GameData.load_data("plots/guardhouse")), _look.bind(SHED, GameData.load_data("plots/sheds")["stove"]),
+		_mast.bind(_world), _sign.bind(_world, site), _puddles, _wood.bind(site["edge"])]
+	# The wood comes down to the fence on both sides of the road
+	for line: Array in _cfg["wood"]:
+		var near: Dictionary = (site["edge"] as Dictionary).duplicate()
+		near.merge({"line": line, "far": {}, "rows": [near["rows"][0]]}, true)
+		_todo.append(_wood.bind(near))
+	_todo.append(_whole)
+
+# The scene of the place is only taken apart: it never enters the tree, so nothing in it runs.
+func _take_apart() -> void:
+	var place := (_parts[PLACE] as PackedScene).instantiate()
+	for part: String in ["Look", "Moon", "WorldEnvironment"]:
+		var n := place.get_node(part)
+		n.owner = null
+		place.remove_child(n)
+		_world.add_child(n)
+	place.free()
+
+func _look(path: String, c: Dictionary) -> void:
+	var n: Node3D = (_parts[path] as PackedScene).instantiate()
+	n.position = Vector3(c["at"][0], 0, c["at"][1])
+	n.rotation_degrees.y = float(c["ry"])
+	_world.add_child(n)
+
+func _wood(edge: Dictionary) -> void:
+	var night := edge.duplicate()
+	night.erase("day")  # it is always night here
+	DarkEdge.build(_world, night, _env)
+
+func _whole() -> void:
+	for g: GeometryInstance3D in _world.find_children("*", "GeometryInstance3D", true, false):
+		g.layers = BEHIND
+	for l: Light3D in _world.find_children("*", "Light3D", true, false):
+		_bright[l] = l.light_energy
+	_world.visible = true
+	_parts = {}
+	if _camera != null:
+		_camera.environment = _env
+	_shown = 0.0
+	_let_light_in()
+
+func _let_light_in() -> void:
+	var k := smoothstep(0.0, 1.0, _shown)
+	for l: Light3D in _bright:
+		l.light_energy = float(_bright[l]) * k
+	_env.background_energy_multiplier = k
+	for n: Node in _world.find_children("Wood", "", true, false):  # it is not lit by lamps, so it steps out of the dark
+		(n as Node3D).visible = _shown > 0.3
 
 func _bulb_lamp() -> void:
 	super()
@@ -89,7 +156,7 @@ func _night(world: Node3D, site: Dictionary) -> void:  # as plots_site.gd _night
 	moon.basis = Basis.looking_at(-to)
 	moon.light_energy *= float(n["moon"])
 	(_env.sky.sky_material as ShaderMaterial).set_shader_parameter("moon_dir", to)
-	we.free()  # the camera carries it (dress)
+	we.free()  # the camera carries it
 
 static func _color(title: String) -> Color:
 	return (Palette as GDScript).get_script_constant_map()[title]
@@ -121,7 +188,7 @@ func _lamp(world: Node3D, site: Dictionary) -> void:
 
 func _mast(world: Node3D) -> void:
 	var m: Dictionary = _cfg["mast"]
-	var look: Node3D = (load("res://places/plots/elevator_look.scn") as PackedScene).instantiate()
+	var look: Node3D = (_parts[MAST] as PackedScene).instantiate()
 	look.position = Vector3(m["at"][0], 0, m["at"][1])
 	world.add_child(look)
 	for title: String in ["LanternLit", "Stage3_LampLit", "Stage5_WindowLit"]:
@@ -134,16 +201,31 @@ func _mast(world: Node3D) -> void:
 	red.scale = Vector3.ONE * big
 	red.position = red.get_aabb().get_center() * (1.0 - big)
 
-# The name of the gardens is painted on the side of the plate that looks at the garden; here it faces the road as well.
+# In the garden the name is painted on the side of the plate that looks at the garden; here the road can read it too.
 func _sign(world: Node3D, site: Dictionary) -> void:
 	var s: Dictionary = _cfg["sign"]
 	var gate := Vector3(site["fence"]["gate"][0], 0, float(site["fence"]["half"][1]) + float(s["z"]))
 	var a := gate + Vector3(s["x"][0], s["top"][1], 0)
-	var u := gate + Vector3(s["x"][1], s["top"][0], 0) - a
-	var v := gate + Vector3(s["x"][0], s["bottom"][1], 0) - a
-	var st := _st()
-	_face(st, a, u, v, Rect2(s["u"][0], s["v"][0], s["u"][1] - s["u"][0], s["v"][1] - s["v"][0]))
-	_mesh(st, (world.get_node("Look/SiteGate11") as MeshInstance3D).material_override, world)
+	_quad("gate_sign", a, gate + Vector3(s["x"][1], s["top"][0], 0) - a, gate + Vector3(s["x"][0], s["bottom"][1], 0) - a, world)
+
+# Three puddles more, with the lamp in them: each lies on the line from your eye to the lamp and is turned along it.
+func _puddles() -> void:
+	var sheet := GateArt.PUDDLES[-1] as Rect2
+	var size := Vector2((GateArt.PUDDLES[0] as Rect2).size.x, sheet.end.y)
+	var m := _mat("gate_puddles", false).duplicate() as StandardMaterial3D
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	var list: Array = _cfg["puddles"]
+	for i in list.size():
+		var r: Rect2 = GateArt.PUDDLES[i]
+		var at := Vector3(list[i]["at"][0], _ground + float(list[i]["y"]), list[i]["at"][1])
+		var away := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(float(list[i]["yaw"])))
+		var right := away.cross(Vector3.UP)
+		var u := right * r.size.x * float(list[i]["size"])
+		var v := -away * r.size.y * float(list[i]["size"])
+		var p := _quad("gate_puddles", at - u * 0.5 - v * 0.5, u, v, null, Rect2(r.position / size, r.size / size), false)
+		p.material_override = m
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.reparent(_world)
 
 # ---- what the things of the menu hang on ----
 
@@ -214,5 +296,9 @@ func _steps_down() -> void:
 
 func animate(t: float) -> void:
 	super(t)
+	_grow(clampf(t - _was_t, 0.0, 0.1))
+	_was_t = t
+	if _red == null:
+		return
 	var m: Dictionary = _cfg["mast"]
 	_red.emission_energy_multiplier = float(m["glow"]) if fmod(t, float(m["blink"])) < float(m["blink"]) * float(m["lit"]) else 0.0

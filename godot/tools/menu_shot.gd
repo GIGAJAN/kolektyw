@@ -34,7 +34,10 @@ func _initialize() -> void:
 func _process(_d: float) -> bool:
 	_frames += 1
 	var menu := root.get_node("Menu")
-	if _frames == 1 and _opt.has("view"):  # view=gate: the sample at the allotment gate (#1049)
+	var there: Variant = menu.get("_stair")
+	if _frames == 12 and there != null and there.get("_set").has_method("is_whole") and not there.get("_set").is_whole():
+		_frames = 11  # the place behind the gate is still coming (#1049); frames=11 shows what you see until then
+	if _frames == 1 and _opt.has("view"):  # view=stairwell: the older title (#1049)
 		menu.get("_cfg")["titleView"] = _opt["view"]
 	if _frames == 6 and _opt.has("clock"):
 		root.get_node("GameState").state["minutes"] = float(_opt["clock"])

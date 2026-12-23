@@ -55,9 +55,29 @@ func _under_the_lean_to(when: String) -> void:
 	var cfg := GameData.load_data("plots/shelter")
 	var local := Shelter.place(cfg).affine_inverse() * player.global_position
 	var bed := Vector3(cfg["bed"]["at"][0], 0, cfg["bed"]["at"][2])
-	_check(absf(local.x) < float(cfg["size"][0]) * 0.5 and absf(local.z) < float(cfg["size"][1]) * 0.5 and local.distance_to(bed) < 1.6,
+	_check(absf(local.x) < float(cfg["size"][0]) * 0.5 and absf(local.z) < float(cfg["size"][1]) * 0.5 and local.distance_to(bed) < 2.0,
 			"%s: not under the lean-to by the bed (%s in its frame)" % [when, local])
 	_check(player.is_on_floor() and absf(player.global_position.y) < 0.2, "%s: not standing (y %.2f)" % [when, player.global_position.y])
+	_clear_view(when, player)
+
+# Nothing is where you stand (2 cm spare all round), and the first picture holds the gate's lamp, the path and the stove shed (#1049).
+func _clear_view(when: String, player: CharacterBody3D) -> void:
+	var shape := player.find_children("*", "CollisionShape3D", false, false)[0] as CollisionShape3D
+	var ask := PhysicsShapeQueryParameters3D.new()
+	ask.shape = shape.shape
+	ask.transform = shape.global_transform.translated(Vector3.UP * 0.05)
+	ask.margin = 0.02
+	ask.exclude = [player.get_rid()]
+	var hit := player.get_world_3d().direct_space_state.intersect_shape(ask)
+	_check(hit.is_empty(), "%s: you wake inside %s" % [when, hit.map(func(h: Dictionary) -> String: return h["collider"].name)])
+	var eye := player.global_position + Vector3.UP * 1.65
+	var site := GameData.load_data("plots/site")
+	_check(is_equal_approx(player.global_position.x, float(site["spawn"]["at"][0])) and is_equal_approx(player.global_position.z, float(site["spawn"]["at"][2])),
+			"%s: not at the spot (%s)" % [when, player.global_position])
+	for what: Array in [["the lamp", (current_scene.get_node("LampPost/Light") as Node3D).global_position], ["the path", Vector3(2.0, 0.1, 18.0)], ["the stove shed", Vector3(-1.35, 1.2, 17.0)]]:
+		var to := (what[1] as Vector3) - eye
+		var side := absf(angle_difference(atan2(-to.x, -to.z), player.rotation.y))
+		_check(side < deg_to_rad(40.0), "%s: %s is %.0f degrees off the first picture's middle" % [when, what[0], rad_to_deg(side)])
 	var from := player.global_position + Vector3.UP * 1.0
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * 3.0, 0xFFFFFFFF, [player.get_rid()]))
 	_check(not hit.is_empty() and String((hit["collider"] as Node).name) == "Roof", "%s: no roof overhead" % when)
