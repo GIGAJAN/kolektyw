@@ -306,6 +306,8 @@ func _test_rolling_stock() -> void:
 			covered += 1
 	var wagons: Array = _builder.find_children("*BoxWagon*", "MeshInstance3D", true, false)
 	_check(wagons.size() == covered and covered == 6, "%d box wagon models for %d covered placements (want 6)" % [wagons.size(), covered])
+	# The one collider stays 13.2 m long; the buffers of the real shape reach past it, to overBuffers / 2 (depot6_box_wagon.gd).
+	var creach := float(kinds["covered"]["overBuffers"]) * 0.5
 	var cwant := Vector3(float(kinds["covered"]["len"]), rt + float(kinds["covered"]["h"]), float(kinds["covered"]["w"]))
 	for m in wagons:
 		var mi := m as MeshInstance3D
@@ -322,9 +324,9 @@ func _test_rolling_stock() -> void:
 			low = minf(low, w.y)
 			if best != null:
 				var l := best.global_transform.affine_inverse() * w
-				_check(absf(l.x) <= cwant.x * 0.5 + 0.02 and absf(l.z) <= cwant.z * 0.5 + 0.02 and absf(l.y) <= cwant.y * 0.5 + 0.02, "box wagon at %s sticks out of its collider (%s)" % [mi.global_position, l])
-		_check(absf(low - rt) < 0.03, "the box wagon at %s stands %.3f m off the rail top" % [mi.global_position, low - rt])
-		_check(mi.mesh.get_surface_count() <= 12, "the box wagon has %d surfaces (draw calls)" % mi.mesh.get_surface_count())
+				_check(absf(l.x) <= creach + 0.005 and absf(l.z) <= cwant.z * 0.5 + 0.02 and absf(l.y) <= cwant.y * 0.5 + 0.02, "box wagon at %s sticks out of its collider (%s)" % [mi.global_position, l])
+		_check(low - rt > -0.03 and low - rt < 0.001, "the box wagon at %s stands %.3f m off the rail top" % [mi.global_position, low - rt])
+		_check(mi.mesh.get_surface_count() <= 4, "the box wagon has %d surfaces (draw calls)" % mi.mesh.get_surface_count())
 	var distinct := {}
 	for m in wagons:
 		distinct[(m as MeshInstance3D).mesh] = true

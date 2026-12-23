@@ -192,8 +192,9 @@ func hat(a: Vector3, b: Vector3, out: Vector3, crown: float, deep: float, flange
 			for k in range(first, col.size()):  # 0 .. 0.4 across the flange: the shader finds the middle for the rivets
 				var off := (xf.affine_inverse() * v[k] - a - i).dot(across * s) / flange
 				col[k].g = clampf(off, 0.0, 1.0) * 0.4
+		tint = Color(keep.r - 0.3, 1.0, keep.b)  # soot gathers on the flanks: the post stands out even where a lamp shines straight at it
 		quad(a + i, b + i, b + c, a + c, across * s)
-	tint = keep
+		tint = keep
 	quad(a + across * crown + out * deep, b + across * crown + out * deep, b - across * crown + out * deep, a - across * crown + out * deep, out)
 
 func tris() -> int:

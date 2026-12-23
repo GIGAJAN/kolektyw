@@ -192,10 +192,10 @@ void fragment() {
 		// ---- pressed steel of the frame: rust climbs from the sill and sits in the corners, rivets on the flanges, chips on the edges
 		float up = w.y - body_floor;
 		float below = body_eave - w.y;
-		rust = (1.0 - up / (sill_m * 0.8)) * 0.6 + (s1 - 0.5) * 1.0 + (run - 0.5) * 0.4;
+		rust = (1.0 - up / (sill_m * 0.8)) * 0.6 + (s1 - 0.5) * 0.7 + (run - 0.5) * 0.4;
 		float reach = 0.3 + 1.6 * textureLod(masks, vec2(w.x / 2.9 + seed, 0.83), 0.0).r;
 		float drop = smoothstep(0.5, 0.7, run) * (1.0 - smoothstep(0.4, 1.0, below / reach)) * run_amount;
-		rust = max(rust, drop * (0.4 + 0.6 * s2));
+		rust = max(rust, drop * (0.25 + 0.6 * s2));
 		dirt = max(0.16 + (s2 - 0.5) * 0.9, 0.9 * (1.0 - below / eave_soot) + (s1 - 0.5) * 0.5);
 		peel += 0.10 + 0.2 * clamp(rust, 0.0, 1.0);
 		pale += 0.06;
@@ -217,6 +217,10 @@ void fragment() {
 		if (s3 + g > 0.74) dirt = 2.0;
 		peel = 0.0;
 		pale *= 0.6;
+		if (part == 5 || part == 8) {                                                     // real castings: one coat of brown dust, rust only where it holds water
+			rust = (s2 - 0.5) * 0.7 + (s1 - 0.5) * 0.5 + (part == 8 ? 0.10 : 0.22);
+			dirt = max(dirt, 0.60 + (s1 - 0.5) * 0.7);
+		}
 		shift = vec2(hash(floor(w / 0.9)), hash(floor(w / 0.9) + 7.0));
 		if (part == 8) {
 			// a round face, UV = m from its middle: buffer plates rubbed bright inside a ring of old grease, bolts round an axle cover
@@ -241,7 +245,7 @@ void fragment() {
 		groove = !framed && j < 0.5 * cell / TEXELS && cell < 5.0;
 		if (framed) {
 			float coat = hash(vec2(floor(w.x / sheet), seed * 60.0));            // every sheet has lain there for another number of years
-			rust += (coat - 0.45) * 0.45 + smoothstep(0.55, 0.75, textureLod(masks, vec2(w.x / 2.7 + seed, w.y / 9.0), 0.0).g) * 0.4 * smoothstep(0.2, 1.3, abs(w.y));  // rain runs down the arch
+			rust = exp(-j / 0.07) * 0.35 + (s2 - 0.5) * 0.9 + (s1 - 0.5) * 0.45 + 0.2 + (coat - 0.45) * 0.6 + smoothstep(0.55, 0.75, textureLod(masks, vec2(w.x / 2.7 + seed, w.y / 9.0), 0.0).g) * 0.4 * smoothstep(0.2, 1.3, abs(w.y));  // rain runs down the arch
 			dirt -= 0.12;
 			pale += 0.15;
 		}
@@ -332,7 +336,7 @@ void fragment() {
 		dirt = max(dirt, (1.0 - up / 0.35) * 0.8 + (s2 - 0.5) * 0.8);
 		pale += 0.12 * up / high + big * stretch;
 		dirt = max(dirt, 0.10 + (s1 - 0.5) * 0.5 - big * stretch * 1.8);
-		if (framed) dirt = max(dirt, edge < 0.035 ? 0.72 + (s1 - 0.5) * 0.6 : 0.0);   // muck in the corner beside a post
+		if (framed) dirt = max(dirt, edge < 0.05 ? 0.80 + (s1 - 0.5) * 0.6 : 0.0);   // muck in the corner beside a post
 		peel += 0.25 * clamp(rust, 0.0, 1.0);
 	}
 	rust = rust * old + g * 0.6;
@@ -348,6 +352,7 @@ void fragment() {
 	else if (peel > 1.0 - peel_share) layer = family * 4.0 + float(PEEL);
 	else if (dirt > 0.72 - dirt_share) layer = family * 4.0 + float(DIRTY);
 	else if (pale > 1.0 - pale_share) layer = family * 4.0 + float(PALE);
+	if (part == 4 && layer == RUST && s1 + s2 > 0.85) layer = RUST_DARK;     // old roof rust is brown, not orange
 	if (stake == 1 && layer != RUST_DARK) layer = family * 4.0 + float(PALE);
 	else if (stake == 2 && layer == family * 4.0 + float(BASE)) layer = family * 4.0 + float(DIRTY);
 	else if (stake == 2 && layer == family * 4.0 + float(PALE)) layer = family * 4.0 + float(BASE);

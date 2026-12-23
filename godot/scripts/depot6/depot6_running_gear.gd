@@ -92,13 +92,13 @@ static func _spring(p: Pen, foot: Vector3, out: Vector3, r: float, h: float, tur
 			p.quad(pts[k][j], pts[k][j + 1], pts[k + 1][j + 1], pts[k + 1][j], o)
 	p.quad(foot - side * r, foot + side * r, foot + side * r + Vector3.UP * h, foot - side * r + Vector3.UP * h, -out)
 
-# Shoes on the inner side of the wheels of axle s, and the beam with its truss.
+# Shoes on the inner side of the wheels of axle s, and the beam between them.
 static func _brakes(p: Pen, s: float) -> void:
 	var z := s * AXLE
 	for x: float in [-0.825, 0.825]:
 		var shoe := PackedVector2Array()
-		for ring: Array in [[WHEEL_R + 0.006, 1.0], [WHEEL_R + 0.06, -1.0]]:
-			for i: float in [-1.0, 0.0, 1.0]:
+		for ring: Array in [[WHEEL_R + 0.012, 1.0], [WHEEL_R + 0.075, -1.0]]:
+			for i: float in [-1.0, 1.0]:
 				var a: float = 0.12 + 0.40 * i * float(ring[1])
 				shoe.append(Vector2(-cos(a) * float(ring[0]), WHEEL_R - sin(a) * float(ring[0])))
 		p.paint("red", Pen.GEAR, 0.1)
@@ -106,7 +106,6 @@ static func _brakes(p: Pen, s: float) -> void:
 	p.paint("steel", Pen.GEAR, 0.2)
 	var beam := z - s * 0.56
 	p.tube([Vector3(-0.83, 0.42, beam), Vector3(0.83, 0.42, beam)], 0.03, 4)
-	p.tube([Vector3(-0.72, 0.42, beam), Vector3(0, 0.42, beam - s * 0.15), Vector3(0.72, 0.42, beam)], 0.022, 4)
 
 # A side buffer: from the beam at z (its face looks along sz) to the plate at `face`. domed = the arched one of a pair.
 static func buffer(p: Pen, x: float, z: float, face: float, sz: float, domed: bool) -> void:
@@ -138,4 +137,4 @@ static func coupling(p: Pen, z: float, sz: float, lean: float) -> void:
 		p.tube([Vector3(x, 0.97, sz * (z - 0.02)), Vector3(x + lean * 0.2, 0.93, sz * (z + 0.17)), Vector3(x + lean, 0.70, sz * (z + 0.24)),
 			Vector3(x + lean * 1.2, 0.52, sz * (z + 0.17))], 0.026, 4)
 		p.paint("red", Pen.GEAR, 0.0, 0.3)
-		p.tube([Vector3(x + lean * 1.15, 0.55, sz * (z + 0.185)), Vector3(x + lean * 1.25, 0.46, sz * (z + 0.14))], 0.042, 4, true)
+		p.tube([Vector3(x + lean * 1.15, 0.55, sz * (z + 0.185)), Vector3(x + lean * 1.25, 0.46, sz * (z + 0.14))], 0.042, 4)

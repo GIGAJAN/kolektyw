@@ -179,12 +179,12 @@ static func _ladder(p: Pen, o: Dictionary) -> void:
 	var z := END + 0.075
 	p.paint("steel", Pen.GEAR, 0.0, 0.45)
 	for x: float in [-0.21, 0.21]:
-		p.tube([Vector3(x, 1.24, END - 0.02), Vector3(x, 1.27, z), Vector3(x, 4.30, z), Vector3(x, 4.46, END - 0.05), Vector3(x, 4.44, END - 0.35)], 0.019, 4)
+		p.tube([Vector3(x, 1.24, END - 0.02), Vector3(x, 1.27, z), Vector3(x, 4.30, z), Vector3(x, 4.46, END - 0.05), Vector3(x, 4.44, END - 0.35)], 0.024, 4)
 	var bent := int(o["bentRung"])
 	for i in 10:
 		var y := 1.45 + i * 0.30
 		var sag := 0.07 if i == bent else 0.0
-		p.tube([Vector3(-0.21, y, z), Vector3(0.02, y - sag, z + sag * 0.5), Vector3(0.21, y, z)] if sag > 0.0 else [Vector3(-0.21, y, z), Vector3(0.21, y, z)], 0.015, 3)
+		p.tube([Vector3(-0.21, y, z), Vector3(0.02, y - sag, z + sag * 0.5), Vector3(0.21, y, z)] if sag > 0.0 else [Vector3(-0.21, y, z), Vector3(0.21, y, z)], 0.02, 3)
 
 static func _hand_brake(p: Pen, o: Dictionary) -> void:
 	var at := Vector3(-0.95, 2.05, -END - 0.09)
@@ -247,16 +247,16 @@ static func _roof(p: Pen, o: Dictionary, rng: RandomNumberGenerator) -> void:
 		var z1 := Vector3(0, 0, ends)
 		p.quad(a + z0, a + z1, a + z1 + Vector3(0, -0.035, 0), a + z0 + Vector3(0, -0.035, 0), Vector3(s, 0, 0))
 		p.quad(a + z0 + Vector3(0, -0.035, 0), a + z1 + Vector3(0, -0.035, 0), Vector3(s * POST_X, 4.085, ends), Vector3(s * POST_X, 4.085, -ends), Vector3.DOWN)
-	# the walk: three planks in three lengths, one of them gone
+	# the walk: three planks in two lengths, one of them gone
 	p.paint("boards", Pen.PLANK)
 	var lost := int(o["lostPlank"])
-	for k in 9:
+	for k in 6:
 		if k == lost:
 			continue
 		var x := (k % 3 - 1) * 0.19
 		var row := k / 3
-		var z0 := -6.2 + row * 4.13 + rng.randf_range(0.0, 0.12)
-		var z1 := -6.2 + (row + 1) * 4.13 - rng.randf_range(0.02, 0.15)
+		var z0 := -6.2 + row * 6.2 + rng.randf_range(0.0, 0.12)
+		var z1 := -6.2 + (row + 1) * 6.2 - rng.randf_range(0.02, 0.15)
 		var skew := rng.randf_range(-0.015, 0.015)
 		var y := Vector2(4.462, 4.497)
 		p.quad(Vector3(x - 0.08, y.y, z0), Vector3(x + 0.08, y.y, z0), Vector3(x + 0.08 + skew, y.y, z1), Vector3(x - 0.08 + skew, y.y, z1), Vector3.UP)
@@ -307,16 +307,17 @@ static func _underframe(p: Pen, o: Dictionary) -> void:
 		p.paint("black", Pen.GEAR)
 		p.plate(Vector3.ZERO, Vector3.RIGHT, Vector3.UP, Vector3(0, 0, sz), PackedVector2Array([Vector2(-1.51, 1.05), Vector2(-1.20, 0.89), Vector2(1.20, 0.89), Vector2(1.51, 1.05), Vector2(1.51, SILL), Vector2(-1.51, SILL)]), [], END - 0.03, END + 0.01)
 		p.box(Vector3(-1.20, 0.89, minf(sz * (END - 0.13), sz * (END - 0.03))), Vector3(1.20, 0.905, maxf(sz * (END - 0.13), sz * (END - 0.03))), "xX")
+		p.quad(Vector3(-1.5, SILL - 0.004, sz * (END_BOARD - 0.02)), Vector3(1.5, SILL - 0.004, sz * (END_BOARD - 0.02)), Vector3(1.5, SILL - 0.004, sz * END), Vector3(-1.5, SILL - 0.004, sz * END), Vector3.UP)
 		for x: float in [-Gear.BUFFER_X, Gear.BUFFER_X]:
 			Gear.buffer(p, x, END + 0.01, float(cfg()["bufferFace"]), sz, x * sz > 0.0)
 		Gear.coupling(p, END + 0.01, sz, float(o["hoseLean"]) * sz)
 	# air brake: cylinder with its rod, tank, distributor, the pipe along the wagon and the pull rods to the bogies
 	p.paint("steel", Pen.GEAR, 0.1)
-	p.lathe(Vector3(0.62, 0.86, 0.9), Vector3.BACK, Vector3.UP, [Vector2(0.0, -0.02), Vector2(0.17, 0.0), Vector2(0.17, 0.34), Vector2(0.05, 0.42), Vector2(0.03, 0.80)], 8)
-	p.lathe(Vector3(-0.66, 0.84, -1.6), Vector3.BACK, Vector3.UP, [Vector2(0.0, -0.05), Vector2(0.13, 0.0), Vector2(0.17, 0.06), Vector2(0.17, 0.80), Vector2(0.13, 0.86), Vector2(0.0, 0.91)], 8)
+	p.lathe(Vector3(0.62, 0.86, 0.9), Vector3.BACK, Vector3.UP, [Vector2(0.0, -0.02), Vector2(0.17, 0.0), Vector2(0.17, 0.34), Vector2(0.03, 0.40), Vector2(0.03, 0.80)], 6)
+	p.lathe(Vector3(-0.66, 0.84, -1.6), Vector3.BACK, Vector3.UP, [Vector2(0.0, -0.05), Vector2(0.13, 0.0), Vector2(0.17, 0.06), Vector2(0.17, 0.80), Vector2(0.13, 0.86), Vector2(0.0, 0.91)], 6)
 	p.box(Vector3(0.45, 0.80, -0.55), Vector3(0.70, 1.04, -0.25))
-	p.tube([Vector3(0.38, 0.98, -6.4), Vector3(0.52, 1.0, -3.0), Vector3(0.52, 0.98, 3.0), Vector3(-0.38, 0.98, 6.4)], 0.022, 4)
-	p.tube([Vector3(0.52, 0.99, -0.4), Vector3(-0.60, 0.95, -0.9)], 0.014, 4)
+	p.tube([Vector3(0.38, 0.98, -6.4), Vector3(0.52, 1.0, -3.0), Vector3(0.52, 0.98, 3.0), Vector3(-0.38, 0.98, 6.4)], 0.024, 3)
+	p.tube([Vector3(0.52, 0.99, -0.4), Vector3(-0.60, 0.95, -0.9)], 0.016, 3)
 	p.tube([Vector3(0.62, 0.86, 1.7), Vector3(-0.35, 0.80, 1.7)], 0.03, 4, true)
 	for h: float in [-1.0, 1.0]:
-		p.tube([Vector3(0.12 * h, 0.82, 1.7), Vector3(0.12 * h, 0.76, h * 3.9)], 0.017, 4)
+		p.tube([Vector3(0.12 * h, 0.82, 1.7), Vector3(0.12 * h, 0.76, h * 3.9)], 0.019, 3)

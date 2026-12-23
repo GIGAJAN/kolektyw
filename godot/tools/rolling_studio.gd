@@ -90,6 +90,7 @@ func _run() -> void:
 		var night := id.ends_with("_torch")
 		key.visible = not night
 		torch.visible = night
+		key.rotation_degrees.y = -128.0 if VIEWS[id][0].z <= 1.0 else -52.0  # always from behind the eye, a bit aside
 		env.environment.ambient_light_energy = 0.04 if night else 0.35
 		cam.position = VIEWS[id][0]
 		cam.look_at(VIEWS[id][1])
