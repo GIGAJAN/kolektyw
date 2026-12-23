@@ -18,6 +18,13 @@
       "floor": { "aside": 455.1, "worn": 0.75, "bay": 3.0, "gate_mud": 0.0, "blots": 0.8, "patches": 1.0, "dry_edge": 0.8 }
     }
   },
+  "_brickRooms": "Rooms of the hall complex with bare photo brick inside (scripts/depot6/depot6_brick_rooms.gd): building id -> numbers of the grey recipe that differ there (red brick takes them too). Walls, heights and openings come from the building plan. The clean red brick glows orange up close by torch, so old_soot (big dark areas) stays high and the soot comes far down. lakiernia = paint shop: dry; kuznia = forge: sootiest; socjal = staff room: cleanest; przybudowka = annex: damp and green at the foot.",
+  "brickRooms": {
+    "lakiernia": { "soot_share": 0.3, "soot_max": 3.0, "damp_share": 0.06, "damp_min": 0.3, "damp_max": 0.6, "damp_strength": 0.7, "streak_amount": 0.7, "old_soot": 1.3, "washed": 0.3 },
+    "kuznia": { "soot_share": 0.62, "soot_max": 4.4, "damp_share": 0.06, "damp_min": 0.3, "damp_max": 0.5, "damp_strength": 0.6, "streak_amount": 0.8, "old_soot": 2.0, "washed": 0.1 },
+    "socjal": { "soot_share": 0.25, "soot_max": 1.0, "damp_share": 0.1, "damp_min": 0.3, "damp_max": 0.4, "damp_strength": 0.6, "streak_amount": 0.4, "old_soot": 0.8, "washed": 0.2 },
+    "przybudowka": { "soot_share": 0.27, "soot_max": 1.7, "damp_share": 0.28, "damp_min": 0.7, "damp_max": 1.7, "damp_strength": 1.2, "streak_amount": 0.8, "old_soot": 1.2, "washed": 0.3 }
+  },
   "_warehouse": "The goods shed (#714, shaders/warehouse_photo.gdshader). walls = its painted pictures inside warehouse.glb (texture id: openings as [left, right, bottom, top] shares of the picture); trim = the material of its brick course (pilasters, chimney), trimColour = its flat brick colour (teeth of the cornice, edges of the openings). The pictures stay only as cut-outs for the windows and gates. foot = cast concrete at the foot (m). letters = the faded lettering over the gate, one string per row of dots: at [left, bottom] share of the picture, dot = its size in picture pixels.",
   "warehouse": {
     "foot": 0.7, "trim": "js:js_brick_dark", "trimColour": "6e3a2a",

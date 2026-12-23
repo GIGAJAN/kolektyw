@@ -24,7 +24,7 @@ const ROW_HOLES := 40
 const SKIN := 0.02  # thickness of that inner side; its ends stay this far from the wall's ends, or they would show in the outer face of the next wall
 const NO_LINTEL := 1000.0  # top of an arched window: no upright bricks over it, the arch has its own band
 
-static var walls: Array = []  # the built brick walls: {id, side ("" = no outside), c, face (c of its outer face), a0, a1, from, h, mat}; rebuilt with the map (reset())
+static var walls: Array = []  # the built brick walls: {id, side ("" = no outside), c, face (c of its outer face), a0, a1, from, h, mat, along_z, between (it stands between two houses, on the line c), top, gaps (its real openings, seen from either side)}; rebuilt with the map (reset())
 static var _materials := {}
 static var _rows: Array[PackedVector4Array] = []  # the table behind SHARED
 static var _shown := -1  # rows already in the picture the shader reads
@@ -112,7 +112,7 @@ static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, seg
 	if s["color"] != "brick" and not is_shared:
 		return ""
 	var data := GameData.load_data("wall_photo")
-	var w := {"id": s["owner"]["id"], "side": "", "c": s["c"], "face": s["c"], "a0": s["a0"], "a1": s["a1"], "from": s["base"], "h": s["h"], "mat": "", "color": s["color"], "inside": INSIDES.get(s["color"], INSIDE)}
+	var w := {"id": s["owner"]["id"], "side": "", "c": s["c"], "face": s["c"], "a0": s["a0"], "a1": s["a1"], "from": s["base"], "h": s["h"], "mat": "", "color": s["color"], "inside": INSIDES.get(s["color"], INSIDE), "top": s["h"], "along_z": s["axis"] == "z", "between": s["kind"] != "outer"}
 	if s["kind"] == "outer":
 		w["side"] = s["side"]
 	else:  # built from the W or S house, whose E or N side it is
@@ -124,6 +124,10 @@ static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, seg
 			w["id"] = r["id"] if up else o["id"]
 			w["side"] = ("E" if up else "W") if s["axis"] == "z" else ("N" if up else "S")
 			w["face"] = float(s["c"]) + float(s["T"]) * (0.5 if up else -0.5)
+	w["gaps"] = ops.map(func(o: Dictionary) -> Vector4: return Vector4(o["a"], o["b"], s["base"] + float(o.get("bottom", 0.0)), s["base"] + float(o["top"])))
+	for v: Dictionary in wins:
+		if v.get("kind", "flat") != "flat":
+			w["gaps"].append(Vector4(v["a0"], v["a1"], v["y0"], v["y1"]))
 	if (data["skip"] as Array).has([w["id"], w["side"]]) or (is_shared and w["side"] == ""):
 		return ""
 	if w["side"] != "":
