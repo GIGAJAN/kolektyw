@@ -1,0 +1,603 @@
+# The shots of the "mechanics" video (#1074): each one loads a place, sets up what it needs (a fresh, throwaway save), and
+# plays it with the game's own keys and calls. A shot returns false when it cannot find what it needs: it is then left out.
+extends "res://tools/reel_kit.gd"
+
+const MoonPatches := preload("res://scripts/depot6/depot6_moon_patches.gd")
+
+var gs: Node
+
+func run(id: String) -> bool:
+	gs = tree.root.get_node("GameState")
+	tree.root.get_node("WorldClock").set_process(false)
+	return await call("_shot_" + id)
+
+func _clock(minutes: float) -> void:
+	gs.state["minutes"] = minutes
+
+func _interactable(node: Node) -> Interactable:
+	if node == null:
+		return null
+	if node is Interactable:
+		return node
+	var found := node.find_children("*", "Area3D", true, false).filter(func(n: Node) -> bool: return n is Interactable)
+	return null if found.is_empty() else found[0]
+
+# Stand where the thing can be seen: try the sides until one has a clear line and a floor.
+func _face(target: Vector3, dist: float, floor_y := 0.0) -> void:
+	var space := player.get_world_3d().direct_space_state
+	for deg: float in [0.0, 90.0, -90.0, 180.0, 45.0, -45.0, 135.0, -135.0]:
+		var at := target + Vector3(sin(deg_to_rad(deg)), 0.0, cos(deg_to_rad(deg))) * dist
+		var eye := Vector3(at.x, floor_y + 1.6, at.z)
+		var q := PhysicsRayQueryParameters3D.create(eye, eye.lerp(target, 0.85), 1, [player.get_rid()])
+		if not space.intersect_ray(q).is_empty():
+			continue
+		if player.test_move(Transform3D(Basis.IDENTITY, Vector3(at.x, floor_y + 0.05, at.z)), Vector3(0, 0.01, 0)):
+			continue
+		stand_facing(target, dist, deg, floor_y + 0.02)
+		return
+	stand_facing(target, dist, 0.0, floor_y + 0.02)
+
+func _esc() -> void:
+	for down: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = KEY_ESCAPE
+		e.keycode = KEY_ESCAPE
+		e.pressed = down
+		Input.parse_input_event(e)
+		await wait(0.1)
+
+func _look_about(yaw: float) -> void:
+	await turn(yaw + 45.0, -4, 2.0)
+	await turn(yaw - 40.0, 6, 2.6)
+	await turn(yaw, -2, 1.4)
+
+# ---- the shots ----
+
+func _shot_title() -> bool:
+	caption("Ekran tytułowy")
+	await wait(1.5)
+	cut_start()
+	await wait(9.0)
+	return true
+
+func _shot_wake() -> bool:
+	_clock(400.0)
+	await load_place("plots")
+	var yaw := player.rotation_degrees.y
+	head.rotation.x = deg_to_rad(40)
+	caption("Pobudka pod wiatą na działkach: rozglądanie się")
+	cut_start()
+	await turn(yaw, -3, 2.0)
+	await _look_about(yaw)
+	await hold([KEY_W], 1.5)
+	await _look_about(yaw)
+	return true
+
+func _shot_torch() -> bool:
+	_clock(1380.0)
+	await load_place("plots")
+	var yaw := player.rotation_degrees.y
+	caption("Latarka w nocy (F) i ręce w ruchu")
+	await wait(0.5)
+	cut_start()
+	await wait(1.0)
+	await press(KEY_F)
+	await wait(1.2)
+	await press(KEY_F)
+	await wait(1.0)
+	await turn(yaw + 30, -8, 1.0)
+	await turn(yaw, -2, 1.0)
+	await hold([KEY_W], 1.8)
+	await hold([KEY_A], 0.8)
+	await hold([KEY_D], 0.8)
+	await hold([KEY_S], 1.0)
+	await press(KEY_F)
+	await wait(0.8)
+	await press(KEY_F)
+	await wait(1.0)
+	return true
+
+func _shot_loot() -> bool:
+	_clock(1320.0)
+	await load_place("depot6")
+	_no_guards()
+	var spawner := place.get_node_or_null("Loot")
+	if spawner == null:
+		return false
+	var things: Array = []
+	for c in spawner.find_children("*", "Area3D", true, false):
+		var it := c as Interactable
+		if it != null and it.enabled and it.global_position.y < 1.0:
+			things.append(it)
+	if things.is_empty():
+		return false
+	var spawn := player.global_position
+	things.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(spawn) < b.global_position.distance_to(spawn))
+	caption("Zbieranie złomu i plecak (Tab)")
+	var started := false
+	for it: Interactable in things.slice(0, 3):
+		if not is_instance_valid(it):
+			continue
+		_face(it.global_position, 1.5)
+		await wait(0.3)
+		if not started:
+			cut_start()
+			started = true
+		await wait(1.6)
+		if is_instance_valid(it):
+			it.used.emit()
+		await wait(1.6)
+	var bag := player.get_node_or_null("BagWindow")
+	if bag == null:
+		return false
+	bag.call("open")
+	await wait(4.0)
+	return true
+
+func _shot_cart() -> bool:
+	_clock(720.0)
+	gs.state["money"] = 5000
+	gs.state["metals"] = {"steel": 200.0, "iron": 200.0}
+	await load_place("plots")
+	var wreck := tree.root.find_child("CartWreck", true, false) as Node3D
+	var offer := _interactable(wreck)
+	if offer == null:
+		return false
+	caption("Wózek: naprawa wraku przy szopie")
+	_face(offer.global_position, 2.0)
+	await wait(0.3)
+	cut_start()
+	await wait(3.0)
+	offer.used.emit()
+	await wait(4.0)
+	# The pushable cart goes on raids: at night in the depot.
+	cut_end()
+	gs.state["cart_repaired"] = true
+	_clock(1320.0)
+	tree.root.remove_child(place)
+	place.queue_free()
+	await load_place("depot6")
+	_no_guards()
+	var handle := tree.root.find_child("Handle", true, false) as Interactable
+	if handle == null:
+		return false
+	caption("Wózek: pchanie")
+	_face(handle.global_position, 1.3)
+	await wait(0.5)
+	cut_start()
+	await wait(0.8)
+	handle.used.emit()
+	await wait(0.8)
+	await hold([KEY_W], 2.5)
+	key(KEY_W, true)
+	await turn(player.rotation_degrees.y + 70, -12, 2.5)
+	key(KEY_W, false)
+	await wait(1.0)
+	return true
+
+func _cellar(node: String) -> Node:
+	await load_place("cellar")
+	var station := place.get_node_or_null(node)
+	var it := _interactable(station)
+	if it != null:
+		_face(it.global_position, 1.3, player.global_position.y)
+	return station
+
+func _shot_stove() -> bool:
+	gs.state["inventory"] = [{"item": "extension_cord", "count": 4}, {"item": "power_cable_copper", "count": 3}]
+	var stove := await _cellar("Stove")
+	var it := _interactable(stove)
+	if it == null:
+		return false
+	caption("Piwnica, piec: wypalanie kabli")
+	await wait(0.3)
+	cut_start()
+	await wait(2.0)
+	it.used.emit()
+	await wait(11.0)
+	return true
+
+func _shot_strip() -> bool:
+	gs.state["inventory"] = [{"item": "power_cable_copper", "count": 1}]
+	var bench := await _cellar("StripBench")
+	var it := _interactable(bench)
+	if it == null:
+		return false
+	caption("Piwnica, stół: zdejmowanie izolacji")
+	await wait(0.3)
+	cut_start()
+	await wait(1.5)
+	it.used.emit()
+	await wait(2.0)
+	var g: Node = bench.get("_game")
+	if g == null:
+		return false
+	g.set_process_input(false)
+	g.held = true
+	for i in 900:
+		if not is_instance_valid(g) or g.ended:
+			break
+		var along: float = (g.knife_x - g.X0) / (g.X1 - g.X0)
+		var depth: float = clampf(g.centre(along) + 0.04 * sin(i * 0.11), 0.0, 1.0)
+		g.set_pointer(g.X0 + (g.X1 - g.X0) * minf(1.0, along + 0.15), g.Y_MIN + depth * (g.Y_MAX - g.Y_MIN))
+		await tree.physics_frame
+	await wait(3.0)
+	return true
+
+func _shot_electronics() -> bool:
+	gs.state["inventory"] = [{"item": "old_radio", "count": 1}]
+	var bench := await _cellar("ElectronicsBench")
+	var it := _interactable(bench)
+	if it == null:
+		return false
+	caption("Piwnica, stół elektronika: śrubki, lutowanie z miernikiem, segregacja")
+	await wait(0.3)
+	cut_start()
+	await wait(1.0)
+	it.used.emit()
+	await wait(2.0)
+	var g: Node = bench.get("_game")
+	if g == null:
+		return false
+	g.set_process_input(false)
+	g.press(g.option_pos(0))
+	await wait(1.5)
+	var order: Array = (g.screws as Array).duplicate()
+	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["order"]) < int(b["order"]))
+	for s: Dictionary in order:
+		g.set_pointer(s["pos"])
+		await wait(0.3)
+		g.press(s["pos"])
+		await wait(0.25)
+		g.release(s["pos"])
+	for c: Dictionary in g.chips:
+		var at: Vector2 = (c["rect"] as Rect2).get_center()
+		g.set_pointer(at)
+		await wait(0.3)
+		g.press(at)
+		var want: float = (float(g.zone[0]) + float(g.zone[1])) * 0.5
+		for i in 900:
+			await tree.physics_frame
+			if g.heat >= want:
+				break
+		g.release(at)
+		await wait(0.5)
+	for n in 5:
+		if not is_instance_valid(g) or g.phase != "sort":
+			break
+		for p: Dictionary in g.parts:
+			if p["state"] != "tray":
+				continue
+			var bin: int = g.BINS.find(p["type"])
+			g.press(p["pos"])
+			await wait(0.15)
+			var to: Vector2 = g.bin_rect(bin).get_center()
+			g.set_pointer(to)
+			await wait(0.15)
+			g.release(to)
+			await wait(0.15)
+	await wait(3.0)
+	return true
+
+func _shot_anvil() -> bool:
+	gs.state["inventory"] = [{"item": "scrap_radiator", "count": 1}, {"item": "catalytic_converter", "count": 1}]
+	var station := await _cellar("ScrapStation")
+	var it := _interactable(station)
+	if it == null:
+		return false
+	caption("Piwnica, palnik i kowadło: grzejnik, potem katalizator")
+	await wait(0.3)
+	cut_start()
+	await wait(1.0)
+	it.used.emit()
+	await wait(1.5)
+	for want: String in ["scrap_radiator", "catalytic_converter"]:
+		var g: Node = station.get("_game")
+		if g == null:
+			return false
+		g.set_process_input(false)
+		var index := -1
+		for i in (g.options as Array).size():
+			if String(g.options[i]["item"]) == want:
+				index = i
+		if index < 0:
+			return false
+		g.press(index)
+		for i in 1200:
+			await tree.physics_frame
+			if not is_instance_valid(g) or g.phase != "pick":
+				break
+		if is_instance_valid(g):
+			g.release()
+		for i in 1200:
+			await tree.physics_frame
+			if not is_instance_valid(g) or g.phase == "pick":
+				break
+		await wait(1.0)
+	await _esc()
+	await wait(1.0)
+	return true
+
+func _shot_phone() -> bool:
+	gs.state["money"] = 500
+	var phone := await _cellar("Phone")
+	if phone == null:
+		return false
+	caption("Telefon w piwnicy: kiosk")
+	await wait(0.3)
+	cut_start()
+	await wait(1.0)
+	var shop: Node = phone.call("call_number", "shop")
+	await wait(5.0)
+	await _esc()
+	await wait(1.0)
+	caption("Telefon w piwnicy: dzwonimy do Kuźmicza")
+	phone.call("open", true)
+	await wait(2.0)
+	var view: Node = phone.get("view")
+	view.set_process_input(false)
+	view.call("dial", 5)
+	await wait(7.0)
+	return true
+
+func _shot_map() -> bool:
+	_clock(1320.0)
+	var board := await _cellar("MapBoard")
+	if board == null:
+		return false
+	caption("Mapa na ścianie: dokąd jedziemy")
+	await wait(0.3)
+	cut_start()
+	await wait(1.0)
+	board.call("open", true)
+	var view: Node = board.get("_view")
+	if view != null:
+		view.set_process_input(false)
+	await wait(1.5)
+	for id: String in ["depot", "carpark", "kolkhoz", "plots"]:
+		board.call("_select", id)
+		await wait(2.0)
+	await _esc()
+	await wait(1.0)
+	return true
+
+func _guards() -> Array:
+	var node := place.get_node_or_null("Guards")
+	if node == null:
+		return []
+	for i in 900:
+		if node.get("done") != false:
+			break
+		await tree.physics_frame
+	return node.get("guards")
+
+func _no_guards() -> void:
+	for g in tree.get_nodes_in_group("guard"):
+		g.process_mode = Node.PROCESS_MODE_DISABLED
+		(g as Node3D).visible = false
+
+# The way a guard looks: watch where he walks for a moment.
+func _heading(g: Node3D) -> Vector3:
+	var a := g.global_position
+	await wait(0.6)
+	var d := g.global_position - a
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.2 else -g.global_basis.z
+
+func _shot_sneak() -> bool:
+	_clock(1320.0)
+	await load_place("depot6")
+	var guards: Array = await _guards()
+	if guards.is_empty():
+		return false
+	await wait(2.0)
+	var g := guards[0] as Node3D
+	var way := await _heading(g)
+	var at := g.global_position - way * 11.0
+	stand(at + Vector3.UP * 0.05)
+	look_at(g.global_position + Vector3.UP * 1.2)
+	(player.get_node("Head/Camera3D/Flashlight") as Node3D).visible = false
+	await press(KEY_C)
+	caption("Noc w zajezdni: skradanie się za strażnikiem (paski hałasu i widoczności)")
+	cut_start()
+	await wait(2.0)
+	key(KEY_W, true)
+	for i in 420:
+		var d := g.global_position + Vector3.UP * 1.2
+		var a := look_angles(d)
+		player.rotation.y = lerp_angle(player.rotation.y, deg_to_rad(a.x), 0.05)
+		var far := g.global_position.distance_to(player.global_position)
+		key(KEY_W, far > 8.0)
+		await tree.physics_frame
+	key(KEY_W, false)
+	await wait(1.0)
+	# A moon patch near by: step into it and watch the bar.
+	var here := player.global_position
+	var best := Vector3.INF
+	for ix in range(-40, 41):
+		for iz in range(-40, 41):
+			var p := here + Vector3(ix * 0.5, 0.0, iz * 0.5)
+			if MoonPatches.at(p + Vector3.UP * 0.2) > 0.6 and (best == Vector3.INF or p.distance_to(here) < best.distance_to(here)):
+				best = p
+	if best != Vector3.INF:
+		g.process_mode = Node.PROCESS_MODE_DISABLED
+		stand_facing(best, 3.0, 0.0, 0.05)
+		_face(best + Vector3.UP * 0.2, 3.0)
+		caption("Plama księżyca: w niej widać cię bardziej")
+		await wait(1.5)
+		await walk_to(best, 0.2, 5.0)
+		head.rotation.x = deg_to_rad(-45)
+		await wait(2.5)
+	return true
+
+func _shot_caught() -> bool:
+	_clock(1320.0)
+	await load_place("depot6")
+	var guards: Array = await _guards()
+	if guards.is_empty():
+		return false
+	await wait(2.0)
+	var g := guards[0] as Node3D
+	var way := await _heading(g)
+	stand(g.global_position + way * 5.0 + Vector3.UP * 0.05)
+	look_at(g.global_position + Vector3.UP * 1.4)
+	var cuffs: Node = player.get_node("Cuffs")
+	caption("Zauważony: strażnik podbiega i zakuwa")
+	cut_start()
+	for i in 900:
+		await tree.physics_frame
+		if is_instance_valid(g):
+			look_at(g.global_position + Vector3.UP * 1.4)
+		if cuffs.get("cuffed"):
+			break
+	if not cuffs.get("cuffed"):
+		return false
+	await wait(6.0)
+	return true
+
+func _shot_rub() -> bool:
+	_clock(1320.0)
+	await load_place("depot6")
+	_no_guards()
+	var edge: Node3D = null
+	for props in tree.get_nodes_in_group("cuff_props"):
+		if not (props.get("data") as Dictionary).get("edges", []).is_empty():
+			edge = props.call("edge_node", 0)
+			break
+	if edge == null:
+		return false
+	var cuffs: Node = player.get_node("Cuffs")
+	cuffs.call("put_on")
+	_face(edge.global_position, 1.1)
+	caption("Kajdanki: przecieranie o pniak (A / D)")
+	await wait(0.5)
+	cut_start()
+	await wait(1.5)
+	if not cuffs.call("start_rub", edge):
+		return false
+	for i in 40:
+		if not cuffs.get("cuffed"):
+			break
+		await hold([KEY_A if i % 2 == 0 else KEY_D], 0.25)
+		await wait(0.2)
+	await wait(2.0)
+	return true
+
+func _shot_car() -> bool:
+	_clock(1320.0)
+	gs.state["tools"] = ["hacksaw"]
+	await load_place("carpark")
+	var guards := place.get_node_or_null("Guards")
+	if guards != null:
+		guards.free()
+	var car: Node3D = null
+	for n in place.find_children("Cat_*", "", true, false):
+		car = n as Node3D
+		break
+	var it := _interactable(car)
+	if it == null:
+		return false
+	var at := car.to_global(Vector3.ZERO)
+	_face(it.global_position, 1.0)
+	head.rotation.x = deg_to_rad(-25)
+	caption("Parking: wycinanie katalizatora pod autem (trzymaj E)")
+	await wait(0.5)
+	cut_start()
+	await wait(1.5)
+	it.used.emit()
+	await wait(2.5)
+	Input.action_press("interact")
+	await wait(12.0)
+	Input.action_release("interact")
+	await wait(1.0)
+	return at != Vector3.INF
+
+func _shot_dog() -> bool:
+	_clock(1320.0)
+	await load_place("pgr")
+	var watch := place.get_node_or_null("Guards")
+	if watch == null:
+		return false
+	for i in 900:
+		if not (watch.get("dogs") as Array).is_empty():
+			break
+		await tree.physics_frame
+	var dogs: Array = watch.get("dogs")
+	if dogs.is_empty():
+		return false
+	var dog := (dogs[0] as Node).get_parent() as Node3D
+	var body: Node3D = dogs[0].get("model")
+	var at: Vector3 = body.global_position if body != null else dog.global_position
+	_face(at + Vector3.UP * 0.4, 9.0)
+	caption("PGR: bezpański pies")
+	await wait(0.5)
+	cut_start()
+	await wait(2.5)
+	for i in 600:
+		var now: Vector3 = body.global_position if body != null else at
+		var a := look_angles(now + Vector3.UP * 0.4)
+		player.rotation.y = lerp_angle(player.rotation.y, deg_to_rad(a.x), 0.08)
+		head.rotation.x = lerp_angle(head.rotation.x, deg_to_rad(a.y), 0.08)
+		key(KEY_W, i < 240 and now.distance_to(player.global_position) > 4.0)
+		await tree.physics_frame
+	key(KEY_W, false)
+	return true
+
+func _throw_one(what: String) -> bool:
+	var throwing := player.get_node_or_null("Throwing")
+	if throwing == null:
+		return false
+	gs.state["throwKind"] = what
+	Input.action_press("throw")
+	await wait(1.1)
+	Input.action_release("throw")
+	await wait(2.0)
+	return true
+
+func _shot_throw() -> bool:
+	_clock(720.0)
+	gs.state["bag"] = ["bottle", "stone"]
+	await load_place("plots", Vector3(-50, 0.05, 8), 0.0, 5.0)
+	caption("Rzucanie (trzymaj G): butelka, potem kamień")
+	await wait(0.5)
+	cut_start()
+	await wait(1.0)
+	if not await _throw_one("bottle"):
+		return false
+	await turn(25, 10, 0.6)
+	await _throw_one("stone")
+	return true
+
+func _shot_bandage() -> bool:
+	_clock(720.0)
+	gs.state["bag"] = ["bandage"]
+	gs.state["health"] = {"legs": 30, "arms": 40}
+	await load_place("plots", Vector3(-50, 0.05, 8), 0.0, -5.0)
+	caption("Ranny: utykasz; opatrunek pod H")
+	await wait(0.5)
+	cut_start()
+	await hold([KEY_W], 3.0)
+	await press(KEY_H)
+	await wait(6.0)
+	await hold([KEY_W], 2.0)
+	return true
+
+func _shot_elevator() -> bool:
+	_clock(720.0)
+	await load_place("plots")
+	var site := place.get_node_or_null("ElevatorSite")
+	if site == null:
+		return false
+	site.call("set_stage", 3)
+	await wait(0.5)
+	var it := _interactable(site)
+	if it == null:
+		return false
+	_face(it.global_position, 2.0)
+	caption("Winda: tablica etapów budowy")
+	await wait(0.5)
+	cut_start()
+	await wait(2.0)
+	it.used.emit()
+	await wait(7.0)
+	return true
