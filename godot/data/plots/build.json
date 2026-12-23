@@ -19,7 +19,7 @@
       "clear": {"_comment": "nothing of the garden's grass and boards in here: half width, half depth, middle in z", "half": [1.75, 2.35], "z": 0.45},
       "door": {"_comment": "the free way in, from x to x, and the underside of the board over it", "x": [-1.13, -0.10], "h": 2.02},
       "windows": {"_comment": "right wall, the one you see from the path: three frames off three flats side by side, from z to z and from y to y; front = the one beside the door, from x to x", "side": [[-1.44, -0.50, 0.98, 1.80], [-0.44, 0.34, 0.95, 1.92], [0.42, 1.42, 1.00, 1.70]], "front": [0.22, 0.98, 0.86, 1.86]},
-      "bench": {"_comment": "Middle of the table under the windows; you stand in front of it, at -x. The place kept for the cellar's electronics bench ('Stół do elektroniki', upgrades.json electronicsBench): Godot has no such station yet, so 'station' is empty and nothing can be used here (#834).", "station": "", "at": [0.88, -0.22], "ry": -90, "top": 0.845, "size": [1.46, 0.60]},
+      "bench": {"_comment": "Middle of the table under the windows. station = which of the cellar's stations works at it (plots_build.gd STATIONS); it is given with its front to -x, where you stand. The table itself is part of the shed's look, as in the cellar.", "station": "electronics", "at": [0.88, -0.22], "ry": 0, "top": 0.845, "size": [1.46, 0.60]},
       "lamp": {
         "_comment": "A car bulb in a tin can over the table, off the battery under it: lit from dusk to dawn (plots_daylight.gd). dip, dips = the battery is weak.",
         "at": [0.60, 1.57, -0.22], "color": "TORCH_BULB",

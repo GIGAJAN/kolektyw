@@ -219,15 +219,20 @@ func _run() -> void:
 		for h: float in hours:
 			root.get_node("GameState").state["minutes"] = h * 60.0
 			var it := place.get_node(title) as Node3D
-			player.global_position = it.global_transform * {"Phone": Vector3(0.2, 0.0, -0.45), "MapBoard": Vector3(-0.1, -1.53, 1.1), "Radio": Vector3(1.0, 0.0, 0.0)}[title]
-			it.call("open", true)
+			player.global_position = it.global_transform * {"Phone": Vector3(0.2, 0.0, -0.45), "MapBoard": Vector3(-0.1, -1.53, 1.1), "Radio": Vector3(1.0, 0.0, 0.0), "Build/Electronics/BenchPlace/ElectronicsBench": Vector3(-0.75, 0.0, 0.0)}[title]
+			if title.ends_with("ElectronicsBench"):
+				root.get_node("GameState").state["bag"] = ["old_radio", "circuit_board"]
+				it.call("_on_used")
+			else:
+				it.call("open", true)
 			for i in 90:
 				await process_frame
-			root.get_texture().get_image().save_png("%s/use_%s_h%02d.png" % [out, title.to_lower(), int(h)])
+			root.get_texture().get_image().save_png("%s/use_%s_h%02d.png" % [out, title.get_file().to_lower(), int(h)])
 			match title:
 				"Phone": it.get("view").call("hang_up", true)
 				"MapBoard": it.call("_close", true)
 				"Radio": it.call("close", true)
+				_: it.get("_game").call("cancel")
 			for i in 5:
 				await process_frame
 	quit(0)

@@ -2,7 +2,7 @@
 # is missing; with enough it takes the price once, the ruin and its board go, the shed stands with its walls; the real player walks
 # in and up to the table; a saved game keeps it and does not charge again; a friend in the room sees it go up and pays nothing; an
 # old save without "sheds" loads; what stood there before is untouched; the pictures keep the rules (512 px, 24 colours).
-# The electronics bench itself is not in Godot yet: only its place is checked (free room to stand, nothing to press).
+# There is no electronics bench before that; after it E opens it and a perfect run on a radio gives what dismantle_test.gd expects.
 #   godot --headless --path godot --fixed-fps 60 -s res://test/plots_build_test.gd        prints "PLOTS_BUILD OK"
 extends SceneTree
 
@@ -10,6 +10,9 @@ const Build := preload("res://scripts/plots/plots_build.gd")
 const NetScript := preload("res://scripts/net.gd")
 const GameStateScript := preload("res://scripts/save_state.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const Minigame := preload("res://scripts/dismantle_minigame.gd")
+const RADIO := {"gold": 0.0001, "palladium": 0.0001, "silver": 0.006, "copper_burnt": 0.3, "steel": 0.6, "aluminium": 0.25}  # as in dismantle_test.gd
+const LEVEL_1 := 0.85
 const MAX_TRIANGLES := {"shed": 7000, "ruin": 1700}
 const NEIGHBOURS := ["sheds:stove", "sheds:bench", "guardhouse:", "shelter:"]
 
@@ -63,6 +66,7 @@ func _run() -> void:
 
 	# too little: nothing happens but words
 	_check(not _stands(_place) and _top(_place).has_node("Offer"), "no ruin with a board at the start of a game")
+	_check(_bench() == null, "an electronics bench before anything is paid for")
 	_gs.state["money"] = 370
 	_gs.state["metals"] = {"steel": 11.0, "copper_bright": 3.0}
 	(_place.get_node("Player") as Node3D).position = Vector3(1.2, 0.05, -6.2)
@@ -84,6 +88,7 @@ func _run() -> void:
 	_check(int(_gs.state["money"]) == 400 and absf(float(_gs.state["metals"]["steel"]) - 25.5) < 1e-6 and _gs.state["metals"]["copper_bright"] == 3.0, "the price is not 600 rub. and 15 kg of steel")
 	_check(int(_gs.state["sheds"].get("electronics", 0)) == 1, "the save does not know the shed")
 	_check(_top(_place).has_node("Growth"), "the shed does not rise part by part")
+	_check(_bench() == null, "the bench works before the shed stands")
 	_check(not (_top(_place).get_node("Lamp") as Light3D).visible, "the lamp burns before the shed stands")
 	await _press_e()
 	_check(not Build.pay(_gs, _shed) and int(_gs.state["money"]) == 400, "it can be paid for twice")
@@ -92,10 +97,12 @@ func _run() -> void:
 	_check(_top(_place).find_children("*", "StaticBody3D", false, false).size() == (_shed["bodies"] as Array).size(), "the shed has no colliders")
 	_check(_fingerprint() == others, "something else on the allotments changed with it")
 	_walls()
+	_gs.state["bag"] = ["old_radio"]
 	await _walk([_at(-0.60, 3.2), _at(-0.60, 0.9), _at(0.12, -0.22)], _at(0.88, -0.22, 0.85))
 	var p := _place.get_node("Player") as Node3D
 	print("PLOTS_BUILD: the player at the table at %s, %.2f m from its middle" % [p.position, Vector2(p.position.x - _at(0.88, -0.22).x, p.position.z - _at(0.88, -0.22).z).length()])
 	_bench_place()
+	await _dismantle()
 	await _walk([_at(-0.60, 0.9), _at(-0.60, 3.2)], _at(-0.60, 6.0, 1.6))
 	await _lamp()
 
@@ -103,7 +110,7 @@ func _run() -> void:
 	_gs.state = {}
 	_check(_gs.load_game() and Build.is_built(_gs, "electronics") and int(_gs.state["money"]) == 400, "the saved game lost the shed or charged again: %s, %s rub." % [_gs.state["sheds"], _gs.state["money"]])
 	await _go()
-	_check(_stands(_place) and not _top(_place).has_node("Growth") and not _top(_place).has_node("Offer"), "after loading the shed does not just stand")
+	_check(_stands(_place) and _bench() != null and not _top(_place).has_node("Growth") and not _top(_place).has_node("Offer"), "after loading the shed does not just stand, with its bench")
 	var old: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
 	old.erase("sheds")
 	var f := FileAccess.open("user://save.json", FileAccess.WRITE)
@@ -112,7 +119,7 @@ func _run() -> void:
 	_check(_gs.load_game() and _gs.state["sheds"] is Dictionary and not Build.is_built(_gs, "electronics"), "a save from before the sheds does not load")
 	for i in 5:
 		await physics_frame
-	_check(not _stands(_place) and _top(_place).has_node("Offer"), "the ruin does not come back with a game in which it was never paid")
+	_check(not _stands(_place) and _bench() == null and _top(_place).has_node("Offer"), "the ruin does not come back with a game in which it was never paid")
 
 	await _two_peers()
 	DirAccess.remove_absolute("user://save.json")
@@ -212,11 +219,10 @@ func _walls() -> void:
 				[Vector3(-3.0, y, 0.2), Vector3(3, 0, 0)], [Vector3(3.0, y, 0.2), Vector3(-3, 0, 0)], [Vector3(0.0, y, -3.2), Vector3(0, 0, 3)], [Vector3(0.7, y, 3.4), Vector3(0, 0, -3)]]:
 			_check(p.test_move(t * Transform3D(Basis.IDENTITY, w[0]), t.basis * (w[1] as Vector3)), "a way through the wall from %s" % w[0])
 
-# Room for the station that comes here: 0.9 m of free floor before the table, and nothing yet that answers to E.
+# 0.9 m of free floor before the table.
 func _bench_place() -> void:
 	var spot := _top(_place).get_node_or_null("BenchPlace") as Node3D
 	_check(spot != null, "no place for the bench")
-	_check(_top(_place).find_children("*", "Area3D", true, false).is_empty() == (String(_shed["bench"]["station"]) == ""), "something answers to E in the shed, or its station does not")
 	if spot == null:
 		return
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -227,6 +233,52 @@ func _bench_place() -> void:
 	q.exclude = [(_place.get_node("Player") as CharacterBody3D).get_rid()]
 	var hits := (_place.get_node("Player") as Node3D).get_world_3d().direct_space_state.intersect_shape(q, 4)
 	_check(hits.is_empty(), "no room to stand before the table: %s" % [hits.map(func(h: Dictionary) -> String: return (h["collider"] as Node).name)])
+
+func _bench() -> Node:
+	return _place.get_node_or_null("Build/Electronics/BenchPlace/ElectronicsBench")
+
+# The E of the walk has opened the bench on the one radio in the bag: a perfect run at par time.
+func _dismantle() -> void:
+	var b := _bench()
+	_check(b != null and not (b.get("job") as Dictionary).is_empty() and b.get("_game") != null and paused, "E does not open the electronics bench")
+	if b == null or b.get("_game") == null:
+		return
+	var before: Dictionary = (_gs.state["metals"] as Dictionary).duplicate()
+	var g: Node = b.get("_game")
+	g.press(g.option_pos(0))
+	g.release(g.pointer)
+	_check(g.phase == "screws" and g.item == "old_radio", "the radio cannot be picked: %s '%s'" % [g.phase, g.item])
+	var order: Array = g.screws.duplicate()
+	order.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x["order"] < y["order"])
+	for s: Dictionary in order:
+		g.press(s["pos"])
+	for i: int in g.chips.size():
+		g.press((g.chips[i]["rect"] as Rect2).get_center())
+		var guard := 0
+		while g.heating >= 0 and g.heat < (g.zone[0] + g.zone[1]) / 2.0 and guard < 2000:
+			g.step(0.01)
+			guard += 1
+		g.release(g.pointer)
+	g.elapsed = float(g.cfg["par"])
+	var left := 200
+	while g.phase == "sort" and left > 0:
+		left -= 1
+		var tray: Array = g.parts.filter(func(p: Dictionary) -> bool: return p["state"] == "tray")
+		g.press(tray[0]["pos"])
+		g.release(g.bin_rect(Minigame.BINS.find(g.parts[g.drag]["type"])).get_center())
+	_check(g.phase == "done", "the run does not end: %s" % g.phase)
+	_check(await _until(func() -> bool: return (b.get("job") as Dictionary).is_empty(), 15000), "the bench does not close after the last piece")
+	var got := {}
+	for m: String in _gs.state["metals"]:
+		var kg := float(_gs.state["metals"][m]) - float(before.get(m, 0.0))
+		if kg > 0.0:
+			got[m] = snappedf(kg, 1e-6)
+	print("PLOTS_BUILD: a radio taken apart in the shed gave %s" % got)
+	var good := got.size() == RADIO.size()
+	for m: String in RADIO:
+		good = good and absf(float(got.get(m, -1.0)) - float(RADIO[m]) * LEVEL_1) < 2e-6
+	_check(good, "that is not what the cellar's bench gives")
+	_check((_gs.state["bag"] as Array).is_empty() and not paused, "the radio is still in the bag, or the game stands still")
 
 func _turn_to(target: Vector3) -> void:
 	var p := _place.get_node("Player") as CharacterBody3D

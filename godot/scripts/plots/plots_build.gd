@@ -11,6 +11,7 @@ const Interact := preload("res://scripts/interactable.gd")
 const WorkHud := preload("res://scripts/work_hud.gd")
 const Elevator := preload("res://scripts/elevator_logic.gd")
 const Growth := preload("res://scripts/elevator_growth.gd")
+const STATIONS := {"electronics": ["ElectronicsBench", preload("res://scripts/electronics_station.gd")]}  # the cellar's own, unchanged (#1032)
 const SHADOWS := preload("res://scripts/plots/plots_layers.gd").BUILT_SHED  # own render layer: only it throws its lamp's shadow (#1001)
 
 var lit := true:  # from dusk to dawn (plots_daylight.gd, #979)
@@ -117,14 +118,15 @@ func _put(shed: Dictionary, stands: bool, grow: bool) -> void:
 	for g: GeometryInstance3D in look.find_children("*", "GeometryInstance3D", true, false):
 		g.layers |= SHADOWS
 	_lamp(top, shed)
-	_bench_place(top, shed["bench"])
-	if grow:
+	if not grow:
+		_station(top, shed["bench"])
+	else:
 		_lamps[id]["wired"] = false
 		_light(id)
 		var g: Node = Growth.new()
 		g.name = "Growth"
 		top.add_child(g)
-		g.landed.connect(_wired.bind(id))
+		g.landed.connect(_wired.bind(id, top, shed["bench"]))
 		g.begin(top, look.get_children(), bodies, _cfg["grow"])
 
 func _body(top: Node3D, b: Dictionary) -> StaticBody3D:
@@ -160,13 +162,17 @@ func _on_used(shed: Dictionary) -> void:
 	elif not is_built(gs, shed["id"]):
 		_hud.message(missing_text(_cfg, missing(gs, shed)))
 
-# Where the station will stand and look: the same frame the cellar's stations are given in (-x is where the player stands).
-func _bench_place(top: Node3D, c: Dictionary) -> void:
+# The station at its table, only once the shed stands. Its level is in the save, so it is the cellar's bench in every way.
+func _station(top: Node3D, c: Dictionary) -> void:
 	var spot := Marker3D.new()
 	spot.name = "BenchPlace"
 	spot.position = Vector3(c["at"][0], 0, c["at"][1])
 	spot.rotation_degrees.y = float(c["ry"])
 	top.add_child(spot)
+	var kind: Array = STATIONS[c["station"]]
+	var station: Node3D = kind[1].new()
+	station.name = kind[0]
+	spot.add_child(station)
 
 func _lamp(top: Node3D, shed: Dictionary) -> void:
 	var c: Dictionary = shed["lamp"]
@@ -188,10 +194,11 @@ func _lamp(top: Node3D, shed: Dictionary) -> void:
 	_lamps[shed["id"]] = {"light": light, "glass": mat, "clear": mat.albedo_color, "cfg": c, "wired": true}  # wired: not while it is going up
 	_light(shed["id"])
 
-func _wired(id: String) -> void:
+func _wired(id: String, top: Node3D, bench: Dictionary) -> void:
 	if not _lamps.has(id):  # gone again meanwhile
 		return
 	_lamps[id]["wired"] = true
+	_station(top, bench)
 	_light(id)
 
 func _light(id: String) -> void:
