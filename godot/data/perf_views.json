@@ -59,6 +59,15 @@
         { "name": "droga przy oborze, na zachód", "x": 48, "y": 1.6, "z": -40, "yaw": 90 },
         { "name": "droga przy oborze, na południe", "x": 48, "y": 1.6, "z": -40, "yaw": 180 }
       ]
+    },
+    {
+      "name": "parking",
+      "scene": "res://scenes/places/carpark.tscn",
+      "views": [
+        { "name": "od roweru ku bramie", "x": 7.6, "y": 1.6, "z": 14.2, "yaw": 12 },
+        { "name": "rząd pierwszy, na zachód", "x": 35.4, "y": 1.6, "z": -1.9, "yaw": 74 },
+        { "name": "rząd trzeci, ku bramie", "x": -8, "y": 1.6, "z": -32, "yaw": 210 }
+      ]
     }
   ]
 }

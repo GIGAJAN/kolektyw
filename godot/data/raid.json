@@ -16,11 +16,18 @@
         "to": 240,
         "leaveBeforeSunrise": 20,
         "waitAllowed": true
+      },
+      "carpark": {
+        "from": 1260,
+        "to": 240,
+        "leaveBeforeSunrise": 20,
+        "waitAllowed": true
       }
     },
     "realMinutes": {
       "depot": 30,
-      "kolkhoz": 30
+      "kolkhoz": 30,
+      "carpark": 30
     },
     "flashlight": 24,
     "dimsBelow": 0.35,
@@ -57,6 +64,7 @@
       "building": 3,
       "kolkhoz": 8,
       "panelBlock": 5,
+      "carpark": 13,
       "phoneExchange": 14,
       "depot": 22,
       "radarBase": 40

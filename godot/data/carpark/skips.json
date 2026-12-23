@@ -1,0 +1,4 @@
+{"_comment": "Written by tools/bake_carpark_site.py, never by hand (#861).", "meshes": [
+  {"piece": "skipa", "layer": "solid", "at": 0, "vertices": 643, "corners": 1824},
+  {"piece": "skipb", "layer": "solid", "at": 16298, "vertices": 643, "corners": 1824}
+]}
