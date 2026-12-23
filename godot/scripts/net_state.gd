@@ -24,11 +24,12 @@ const PlacesScript := preload("res://scripts/places.gd")  # home_id
 const Elevator := preload("res://scripts/elevator_logic.gd")
 const Aftermath := preload("res://scripts/elevator_aftermath.gd")
 const Market := preload("res://scripts/market_logic.gd")   # format_need ("10 kg")
+const FilmAway := preload("res://scripts/elevator_ending_away.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const Keep := preload("res://scripts/guest_keep.gd")        # what is a guest's own (#1038)
 
 signal changed   # ops or a welcome arrived: screens that show money / stash may refresh
-signal launch_started  # the elevator's lever was pulled in this room (#868): whoever stands on the allotments sees the film
+signal launch_started  # the elevator's lever was pulled in this room (#868): a player on the allotments plays the film there
 
 const SKIP := ["place", "bag", "picked", "dropped", "confiscated", "health", "minutes", "policeDue"]
 const MAX_PATHS := ["day", "elevator/stage", "elevator/launchDay", "elevator/heard", "elevator/heardDay", "upgrades", "sheds", "orders/nextId", "orders/offeredDay"]   # only ever go up
@@ -56,6 +57,9 @@ func setup(net: Node) -> void:
 	_net = net
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	net.player_joined.connect(_on_joined)
+	net.player_left.connect(func(id: int):
+		if net.is_host:
+			_server_film_done(id))
 	net.left_room.connect(func(_r): _on_left())
 	bind(net.get_node_or_null("/root/GameState"))
 
@@ -468,7 +472,13 @@ func _take_down(item_id: String) -> void:
 		flush()
 	changed.emit()
 
-# ---- the finale (#868) ----
+# ---- the finale (#868, #1037) ----
+
+var film: Node              # the film this machine is playing (elevator_ending.gd puts itself here)
+var film_on := false        # from the launch until EVERY player's film is over (the host says): a joint raid stands still
+var _watching: Array = []   # host: who is still watching
+var _watch_left := 0.0      # host: game seconds before he stops waiting for one who never answers
+var _night_due := false     # host: the night has not passed yet (a joint raid is on: a dawn would end it)
 
 ## Either player's lever. The host decides, so two pulls in one instant are one launch.
 func ask_launch() -> void:
@@ -488,17 +498,69 @@ func _host_launch() -> void:
 	if Aftermath.launched(gs) or Elevator.stage_index(gs) < Elevator.stages().size():
 		return
 	Aftermath.mark(gs)
-	flush()   # the flag reaches everybody (also those elsewhere) before the start of the film
+	flush()   # the flag reaches everybody before the start of the film
+	_night_due = true
+	_pass_night()
+	_watching = _net.players.keys()   # those in the room now: who joins later gets no film
+	var cfg: Dictionary = GameData.load_data("ending")
+	_watch_left = float(cfg["room"]["extraS"])
+	for p: Array in cfg["phases"]:
+		_watch_left += float(p[1])
 	for id in _net.players:
 		if id != 1:
 			_launch_down.rpc_id(id)
-	launch_started.emit()
+	_play_launch()
 	if autosave:
 		_save_in = 3.0
 
 @rpc("authority", "call_remote", "reliable")
 func _launch_down() -> void:
+	_play_launch()
+
+# Whoever stands on the allotments plays it there; anybody else in a copy of them, his own place left as it is.
+func _play_launch() -> void:
+	film_on = true
+	film = null
 	launch_started.emit()
+	if film == null:
+		FilmAway.start(self)
+
+## On a joint raid, or waiting for it to end.
+func in_raid() -> bool:
+	return _net != null and _net.online and _net.raid != null and _net.raid.in_raid()
+
+# The host: once, to the dawn. With a joint raid on it waits for the last one home (every raid place is night-only).
+func _pass_night() -> void:
+	if not _night_due or (_net.raid != null and _net.raid.raid_going()):
+		return
+	_night_due = false
+	Aftermath.to_dawn(gs, get_node_or_null("/root/WorldClock"))
+	flush()
+	_t_clock = clock_every   # the hour goes out at once
+
+## My film has reached its end.
+func film_done() -> void:
+	if _net == null or not _net.online:
+		return
+	if _net.is_host:
+		_server_film_done(1)
+	else:
+		_film_done_up.rpc_id(1)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _film_done_up() -> void:
+	if _net.is_host:
+		_server_film_done(multiplayer.get_remote_sender_id())
+
+# Also a player who left: nobody waits for him.
+func _server_film_done(id: int) -> void:
+	_watching.erase(id)
+	if film_on and _watching.is_empty():
+		_films_over.rpc()
+
+@rpc("authority", "call_local", "reliable")
+func _films_over() -> void:
+	film_on = false
 
 # ---- joining and leaving ----
 
@@ -574,6 +636,9 @@ func _on_left() -> void:
 		gs.state = back
 	_own = {}
 	_kept = {}
+	film_on = false   # the room is gone: nobody left to wait for
+	_watching.clear()
+	_night_due = false
 	if gs != null:
 		gs.net_guest = false
 	_snap = {}
@@ -689,6 +754,12 @@ func _process(delta: float) -> void:
 		flush()
 	if not _net.is_host:
 		return
+	if film_on:
+		_watch_left -= delta
+		if _watch_left <= 0.0:
+			_watching.clear()
+			_films_over.rpc()
+	_pass_night()
 	_t_clock += delta
 	if _t_clock >= clock_every:
 		_t_clock = 0.0
