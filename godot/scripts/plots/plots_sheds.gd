@@ -257,6 +257,7 @@ func _process(delta: float) -> void:
 	lamp.shadow_enabled = _near(lamp)
 	if work != null:
 		work.light_energy = float(_cfg["stove"]["anvil"]["lamp"]["light"]["energy"]) * k
+		work.shadow_enabled = _near(work)
 	_glass.emission_energy_multiplier = k if lit else 0.0
 	if _stove == null:
 		return

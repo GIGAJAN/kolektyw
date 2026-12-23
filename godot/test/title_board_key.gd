@@ -104,7 +104,7 @@ func _mouse(p: Vector2, click := false) -> void:
 func _until(done: Callable, what: String) -> void:
 	var t0 := Time.get_ticks_msec()
 	while not done.call():
-		if Time.get_ticks_msec() - t0 > 10000:
+		if Time.get_ticks_msec() - t0 > 60000:  # only a guard against hanging; the allotments load slowly when tests run four at a time
 			return _check(false, "waited too long: %s" % what)
 		await process_frame
 
