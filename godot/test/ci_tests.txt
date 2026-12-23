@@ -153,6 +153,7 @@ res://test/net_stash_test.gd | NET STASH OK | script | lock=net
 res://test/net_spend_test.gd | NET SPEND OK | script | lock=net
 res://test/net_car_test.gd | NET CAR OK | script | lock=net
 res://test/net_launch_test.gd --fixed-fps 60 | NET LAUNCH OK | all | lock=net
+res://test/net_launch_raid_test.gd --fixed-fps 60 | NET LAUNCH RAID OK | script | lock=net
 res://test/net_throw_test.gd --fixed-fps 60 | NET THROW OK | script | lock=net
 res://test/net_guard_test.gd --fixed-fps 60 | NET GUARD OK | all | lock=net
 res://test/net_guard_sense_test.gd --fixed-fps 60 | NET GUARD SENSE OK | all | lock=net

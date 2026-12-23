@@ -76,3 +76,9 @@ Jedno okno gry: gospodarz jest zwykłym graczem, a serwer działa w tle jego okn
 
 **Wydawanie i branie (#1035): decyduje gospodarz.** Gość robi swoje od razu, a gospodarz sprawdza całą jego wiadomość na prawdziwej piwnicy: czy starczy pieniędzy, metalu i sztuk, czy rzecz jednorazowa nie jest już kupiona, czy winda stoi tak, jak gość ją widział. „Nie” = nic z tej wiadomości się nie dzieje, gość dostaje stan gospodarza (swoje późniejsze, jeszcze nieprzyjęte zmiany ma nałożone z powrotem) i czyta „Ktoś był szybszy.”, „Brakuje pieniędzy.” albo „Brakuje: N kg stali.”. Przy wolnym łączu liczba na chwilę wraca. Jedna akcja = jedna wiadomość, więc akcja, która wydaje, ma się kończyć `save_game()`.
 Pod autem (`catalytic_car.gd`) to też prośby: jedna osoba pod autem, jeden katalizator (daje go dopiero „tak” gospodarza). Kto się rozłączy, zwalnia auto (`net_loot.gd _on_player_left`; wózek zwalnia się sam w `scrap_cart.gd`). Testy: `test/net_spend_test.gd`, `test/net_car_test.gd`, znaleziska z podłogi `test/net_loot_test.gd`.
+
+**Finał (#1037):** dźwignię rozstrzyga gospodarz i **każdy w pokoju** ogląda film: na działkach na miejscu, gdzie indziej w kopii działek nad swoim ekranem (`elevator_ending_away.gd`), bez ruszania swojego miejsca.
+Uczestnikom wspólnego rajdu gra stoi (gracz, strażnicy, pies, zegar rajdu), aż gospodarz powie, że skończyli wszyscy; strażnicy nie są w tym czasie wysyłani (`net_guards.gd`).
+Noc do świtu mija raz, u gospodarza: od razu, a gdy trwa rajd (wszystkie są nocne, świt by go skończył), dopiero gdy wróci ostatni.
+Kto pominie (Esc), czeka po ciemku na resztę najwyżej `ending.json room.skipWaitS` (10 s); na rajdzie aż skończą wszyscy. Kto dołączy po dźwigni, filmu nie widzi.
+Testy: `test/net_launch_test.gd`, `test/net_launch_raid_test.gd`.
