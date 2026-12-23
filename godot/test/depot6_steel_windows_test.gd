@@ -61,6 +61,8 @@ func _opaque_tris(m: MeshInstance3D) -> PackedVector3Array:
 # The wall itself must be open there too; its paint cannot be told from the furniture, so these are probed 1 cm less deep.
 const FURNITURE := [["magMat", "S", 19.8], ["magMat", "S", 23.2], ["magMat", "W", 96.0], ["magMat", "E", 96.0], ["garaz", "E", 114.0], ["garaz", "E", 117.0], ["garaz", "S", -11.375], ["garaz", "W", 123.75]]
 
+const MAX_HIDDEN := 0.6  # the opacity of a whole block of the material store, all layers together
+
 func _backed(r: Dictionary, ca: float) -> bool:
 	return FURNITURE.any(func(f: Array) -> bool: return f[0] == r["id"] and f[1] == r["side"] and absf(float(f[2]) - ca) < 0.05)
 
@@ -159,6 +161,16 @@ func _block_windows(b: Node3D, recs: Array, fails: Array[String]) -> void:
 						fails.append(name + ": within 0.6 m of a door")
 				cracked += (w["cracked"] as Array).size()
 				print("  %s: %d of %d knocked out, %d cracked" % [name, (w["gone"] as Array).size(), nc * nr, (w["cracked"] as Array).size()])
+				var seen := 0
+				for k in nc * nr:  # three whole blocks of each window: you must see the room through them
+					var cell := Vector2i(k * 7 % nc, k * 5 % nr)
+					if seen == 3 or (w["gone"] as Array).has(cell) or (w["cracked"] as Array).has(cell):
+						continue
+					seen += 1
+					var at := Vector2(float(w["a0"]) + (cell.x + 0.53) * 0.2, float(w["y0"]) + (cell.y + 0.51) * 0.2)  # off the diagonal two triangles share
+					var hidden := _hidden(b, _face(r, at.x, at.y, 0.05), _face(r, at.x, at.y, -0.39))
+					if hidden > MAX_HIDDEN or hidden < 0.1:
+						fails.append(name + ": a whole block hides %.2f of the room" % hidden)
 				if (w["gone"] as Array).size() > 5:  # a person asked for few holes
 					fails.append(name + ": more than 5 blocks knocked out")
 				if not (w["gone"] as Array).is_empty():
@@ -194,6 +206,20 @@ func _block_windows(b: Node3D, recs: Array, fails: Array[String]) -> void:
 	if wins == 0 or open == 0 or cracked == 0:
 		fails.append("magMat: %d windows, %d open holes, %d cracked blocks" % [wins, open, cracked])
 	print("material store: %d windows, %d blocks, %d knocked out (%d quite empty), %d cracked" % [wins, blocks, holes, open, cracked])
+
+# How much of what is behind it a glass block hides at its middle: all the glass layers there together, 0 = clear, 1 = opaque.
+func _hidden(b: Node3D, from: Vector3, to: Vector3) -> float:
+	var through := 1.0
+	for m: MeshInstance3D in b.find_children("GlassBlocks*", "MeshInstance3D", true, false):
+		if not (m.global_transform * m.get_aabb()).intersects_segment(from, to):
+			continue
+		var arr := m.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = m.global_transform * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+		for i in range(0, v.size(), 3):
+			if Geometry3D.segment_intersects_triangle(from, to, v[i], v[i + 1], v[i + 2]) != null:
+				through *= 1.0 - c[i].a
+	return 1.0 - through
 
 func _run() -> void:
 	var fails: Array[String] = []
