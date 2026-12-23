@@ -40,8 +40,8 @@ static func inner(s: Dictionary, rects: Array, cfg: Dictionary) -> Dictionary:
 		out["a1"] -= depth
 	return out
 
-# Where the building bends inwards the two inner strips would leave a slot between them, open to the night: a post inside the
-# corner fills it. It stands wholly behind both outer faces, or it would flicker through the shape. Every bend has one wall along
+# Where the building bends inwards its two walls end at the corner and leave a square gap in the brickwork, as thick as they are: a post
+# inside the corner fills it, in every house (#938). It stands wholly behind both outer faces, or it would flicker through the shape. Every bend has one wall along
 # x, so only those are asked. Returns [[a0, a1, c0, c1], ...].
 static func plugs(s: Dictionary, rects: Array) -> Array:
 	if s["axis"] != "x":

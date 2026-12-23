@@ -203,7 +203,7 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 		if np < int(SW["minPanes"]):
 			return res
 		y0 = y1 - np * ph
-	elif not tall and not Depot6Skins.drawn(String(s["r"]["id"]), cfg):
+	elif not tall and not Depot6Skins.drawn(String(s["r"]["id"]), cfg, s["side"], s["c"]):
 		kind = "steel"
 	var wide := kind == "steel" and tall
 	if not tall and ops.any(func(o): return o["b"] - o["a"] > float(F["gateWidth"])):
