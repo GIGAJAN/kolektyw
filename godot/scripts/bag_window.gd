@@ -272,7 +272,8 @@ static func contents_text(item_id: String) -> String:
 	var parts: Array = []
 	for k in contains.keys():
 		var nm: String = POLISH.get(k, String((metals.get(k, {}) as Dictionary).get("name", k)))
-		parts.append("%s %s kg" % [nm, _fmt(float(contains[k]))])
+		var kg := float(contains[k])
+		parts.append("%s %.1f g" % [nm, kg * 1000.0] if kg < 0.01 else "%s %s kg" % [nm, _fmt(kg)])  # a converter's core is grams
 	return ", ".join(parts)
 
 static func size_of(item_id: String) -> Vector2i:
