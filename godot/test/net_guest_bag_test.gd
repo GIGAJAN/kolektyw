@@ -50,13 +50,11 @@ func _make(label: String, save: String) -> Node:
 	return n
 
 # The guest's game started again: a new process knows only what is in the file.
-func _start_guest(away := false) -> void:
+func _start_guest() -> void:
 	_sides += 1
 	g = _make("Guest%d" % _sides, FILE)
 	gs = g.get_meta("gs")
 	_check(gs.load_game(), "the guest's file does not load")
-	if away:
-		g.state_sync.away_fn = func() -> bool: return true
 	g.join("127.0.0.1:%d" % port, "Ola")
 	_check(await _until(func(): return gs.net_guest and host.players.size() == 2), "the guest did not get in")
 
@@ -197,7 +195,7 @@ func _in_a_raid() -> void:
 	host.raid.finish("clean", 10.0)
 	_check(host.raid.raid_place == "", "the host's raid did not end")
 
-# The line drops but his game lives: the haul of the unfinished raid is gone and he is home. And joining while out.
+# The line drops but his game lives: the haul of the unfinished raid is gone and he is home.
 func _lost_line() -> void:
 	await _go_raiding()
 	gs.bag_add("extension_cord")
@@ -224,10 +222,7 @@ func _lost_line() -> void:
 	_check(gs.state["bag"] == ["medal"] and _homes == 0, "at home: bag %s, homes %d" % [str(gs.state["bag"]), _homes])
 	g.get_parent().free()
 	_check(host.host("Janek", port) == OK, "host() again failed")
-	_homes = 0
-	await _start_guest(true)   # he joins while his game still has him out on a raid of his own
-	await _quiet()
-	_check(_homes == 1, "coming from a raid he is not taken home (%d)" % _homes)
+	await _start_guest()
 	g.leave()
 	_file_is("left the room", ["medal"])
 	g.get_parent().free()

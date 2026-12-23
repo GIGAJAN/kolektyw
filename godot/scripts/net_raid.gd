@@ -60,7 +60,6 @@ func setup(net: Node) -> void:
 	home_fn = _default_home
 	net.player_left.connect(_on_player_left)
 	net.left_room.connect(func(_r): _reset())
-	net.player_joined.connect(_on_player_joined)
 
 # ---- places ----
 
@@ -356,11 +355,6 @@ func _default_home() -> void:
 		places.go_home()
 
 # ---- looks: the vote line and the waiting screen ----
-
-# A friend who comes back after dropping out mid-raid (or walks in from a raid of his own) lands at home (#1038).
-func _on_player_joined(id: int, _info: Dictionary) -> void:
-	if not _net.is_host and id == _net.my_id() and _net.state_sync.is_away():
-		home_fn.call()
 
 ## Who is in the vote and what he said so far: "yes", "no" or "".
 func vote_rows() -> Array:

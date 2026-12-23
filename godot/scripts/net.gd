@@ -257,7 +257,7 @@ func _on_peer_connected(id: int) -> void:
 		_full.rpc_id(id)
 		# The visitor leaves by himself when he reads the message; this only closes the door on one that does not.
 		get_tree().create_timer(1.0).timeout.connect(func():
-			if _peer != null and not players.has(id):
+			if _peer != null and not players.has(id) and id in multiplayer.get_peers():   # he may have left by himself
 				_peer.disconnect_peer(id))
 		return
 	_pending[id] = _free_colour()

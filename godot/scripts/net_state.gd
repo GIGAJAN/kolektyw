@@ -607,14 +607,21 @@ var _left_mid_raid := false   # guest: the line went while my raid was still on
 func is_away() -> bool:
 	if away_fn.is_valid():
 		return away_fn.call()
-	if _net.raid != null and _net.raid.raid_place != "":
+	var raid := _raid()
+	if raid == null:
+		return false
+	if raid.raid_place != "":
 		return true
 	var places := get_node_or_null("/root/Places")
-	return places != null and _net.raid != null and _net.raid.is_raid_place(String(places.current))
+	return places != null and raid.is_raid_place(String(places.current))
+
+# The room's raid (net_raid.gd); none where only the cellar sync stands on a bare Net (fall_health_test).
+func _raid() -> Node:
+	return _net.get("raid") as Node
 
 # My joint raid is still on: what I picked up is not mine yet (it is once I am out, also while I wait for the others).
 func haul_open() -> bool:
-	var raid: Node = _net.raid
+	var raid := _raid()
 	return raid != null and raid.raid_place != "" and not raid.waiting and String(raid.raid_states.get(_net.my_id(), "")) == "inside"
 
 ## Net.leave() calls this first, before the raid and the room forget who I was.
@@ -635,7 +642,7 @@ func _raid_lost() -> void:
 func keep_own() -> void:
 	if gs == null or _own.is_empty() or not gs.net_guest:
 		return
-	var out: bool = is_away() and not (_net.raid != null and _net.raid.waiting)   # out and waiting: the haul is in
+	var out: bool = is_away() and not (_raid() != null and _raid().waiting)   # out and waiting: the haul is in
 	var now := Keep.away(_kept, gs.state) if out else Keep.of(gs.state)
 	if now == _kept:
 		return
