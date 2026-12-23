@@ -1,6 +1,6 @@
-# Headless test of the free hand with the sausage (#324): fp_throw_hand.gd on a real player, the real key.
-# It is there only while G is held with the sausage chosen and one in the bag, with the sausage in its fist; letting go: a short swing with
-# an empty hand, then nothing; the camera does not move; another kind or an empty bag: no hand.
+# Headless test of the throwing hand (#324, every kind since #837): fp_left_hand.gd on a real player, the real key.
+# It is there only while G is held with something to throw in the bag, with that thing in its fist; letting go: a short swing with
+# an empty hand, then nothing; the camera does not move; an empty bag: no hand. How it holds things: fp_second_hand_test.gd.
 #   godot --headless --path godot --fixed-fps 60 -s res://test/throw_hand_test.gd
 # Prints the numbers, then "THROW HAND OK" (exit 0) or "THROW HAND FAIL: <reason>" (exit 1). How it looks is not tested.
 extends SceneTree
@@ -45,7 +45,7 @@ func _run() -> void:
 	var player := PlayerScene.instantiate() as Node3D
 	place.add_child(player)
 	await _frames(40)
-	_hand = player.find_children("ThrowHand", "", true, false)[0]
+	_hand = player.find_children("LeftHand", "", true, false)[0]
 	_throwing = _hand.get("_throwing")
 	var sausage := _throwing._hand_of("sausage")
 	var camera := player.get_node("Head/Camera3D") as Camera3D
@@ -56,16 +56,17 @@ func _run() -> void:
 	Input.action_release("throw")
 	await _frames(5)
 	await _hold(20, ["stone", "sausage"], "stone")
-	_check(_throwing.holding and _throwing.kind == "stone" and not _hand.visible, "the sausage hand shows with a stone chosen")
+	_check(_throwing.holding and _throwing.kind == "stone" and _hand.visible and _hand.get("item") == "stone" and not sausage.visible, "no hand round the chosen stone")
 	_throwing.switch_kind(1)
 	await _frames(5)
-	_check(_hand.visible and sausage.visible, "switching to the sausage does not bring the hand")
+	_check(_hand.visible and sausage.visible and _hand.get("item") == "sausage", "switching to the sausage does not put it in the hand")
 	_throwing.switch_kind(1)
-	await _frames(40)
-	_check(not _hand.visible and not sausage.visible, "switching to the stone leaves the hand up")
+	await _frames(5)
+	_check(_hand.get("item") == "stone" and not sausage.visible, "switching back leaves the sausage in the hand")
 	_throwing.cancel()
 	Input.action_release("throw")
-	await _frames(5)
+	await _frames(40)
+	_check(not _hand.visible, "the hand stays up after putting the stone away")
 
 	var view := camera.global_transform
 	await _hold(20, ["sausage"], "sausage")

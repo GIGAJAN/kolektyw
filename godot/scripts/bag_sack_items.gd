@@ -387,6 +387,14 @@ func _i_scrap_beam() -> void:
 			_quad4(pts, [n, n, n, n], uvs)
 
 func _i_stone() -> void:
+	_stone(0.0)
+
+# About its own middle: in the hand and in the air (#837).
+func _i_stone_held() -> void:
+	_rng.seed = 678 + absi("stone".hash()) % 10000   # the very same lump
+	_stone(-0.0475)
+
+func _stone(up: float) -> void:
 	var prof := [Vector2(0.0, 0.0), Vector2(0.05, 0.008), Vector2(0.068, 0.04), Vector2(0.052, 0.078), Vector2(0.02, 0.095), Vector2(0.0, 0.094)]
 	var lump := []
 	for i in 7:
@@ -399,10 +407,10 @@ func _i_stone() -> void:
 			for e: Array in [[i, k], [i, k + 1], [i + 1, k + 1], [i + 1, k]]:
 				var a: float = TAU * e[1] / 7.0
 				var g: float = lump[int(e[1]) % 7] * (1.0 + 0.12 * sin(e[0] * 2.1 + e[1] % 7 * 1.7))
-				pts.append(Vector3(cos(a) * prof[e[0]].x * g, prof[e[0]].y * (0.9 + 0.1 * g), sin(a) * prof[e[0]].x * g * 0.85))
+				pts.append(Vector3(cos(a) * prof[e[0]].x * g, up + prof[e[0]].y * (0.9 + 0.1 * g), sin(a) * prof[e[0]].x * g * 0.85))
 				uvs.append(_uv(rc, e[1] / 7.0, e[0] / 5.0))
 			var n: Vector3 = (pts[2] - pts[0]).cross(pts[3] - pts[1]).normalized()
-			if n.dot((pts[0] + pts[2]) * 0.5 - Vector3(0, 0.045, 0)) < 0.0:
+			if n.dot((pts[0] + pts[2]) * 0.5 - Vector3(0, up + 0.045, 0)) < 0.0:
 				n = -n
 			_quad4(pts, [n, n, n, n], uvs)  # flat faces: broken concrete
 
@@ -420,9 +428,34 @@ func _i_sausage() -> void:
 
 # An empty bottle on its side, neck away from you (stood up in the wardrobe the neck is on top) (#755)
 func _i_bottle() -> void:
-	var prof := [Vector2(0.0, 0.14), Vector2(0.015, 0.14), Vector2(0.016, 0.13), Vector2(0.013, 0.128), Vector2(0.015, 0.085),
-		Vector2(0.027, 0.062), Vector2(0.036, 0.04), Vector2(0.036, -0.132), Vector2(0.03, -0.14), Vector2(0.0, -0.128)]
-	_lathe("bottle", prof, 9, Vector3(0, 0.036, 0), Basis(Vector3.RIGHT, -PI * 0.5))
+	_bottle(Vector3(0, 0.036, 0), Basis(Vector3.RIGHT, -PI * 0.5))
+
+# The same one standing about its own middle: in the hand, in the air, and dropped on the floor (thrown_bottle.gd).
+func _i_bottle_held() -> void:
+	_bottle(Vector3.ZERO, Basis.IDENTITY)
+
+# [height, radius] from the dented bottom to the lip: 0.5 l, 28 cm. The picture lies straight down it (its top = the lip), so what
+# is painted at a height stays there. A piece is out of the lip.
+const BOTTLE := [[-0.128, 0.0], [-0.14, 0.03], [-0.132, 0.036], [-0.07, 0.036], [0.015, 0.036], [0.04, 0.036], [0.062, 0.027], [0.085, 0.015], [0.128, 0.013], [0.13, 0.016], [0.14, 0.015]]
+func _bottle(o: Vector3, b: Basis) -> void:
+	const SEGS := 10
+	const CHIP := {2: 0.005, 3: 0.011}   # corner of the lip -> metres missing
+	var rc := Art.rect("bottle")
+	var last := BOTTLE.size() - 1
+	for i in last:
+		for k in SEGS:
+			var pts := []
+			var ns := []
+			var uvs := []
+			for e: Array in [[i, k], [i, k + 1], [i + 1, k + 1], [i + 1, k]]:
+				var y: float = BOTTLE[e[0]][0] - (float(CHIP.get(int(e[1]) % SEGS, 0.0)) if e[0] >= last - 1 else 0.0)
+				var r: float = BOTTLE[e[0]][1]
+				var way := Vector3(cos(TAU * e[1] / SEGS), 0, sin(TAU * e[1] / SEGS))
+				var lean := (Vector2(BOTTLE[i + 1][0], BOTTLE[i + 1][1]) - Vector2(BOTTLE[i][0], BOTTLE[i][1])).normalized()
+				pts.append(o + b * (way * r + Vector3.UP * y))
+				ns.append((b * (way * lean.x - Vector3.UP * lean.y)).normalized())
+				uvs.append(_uv(rc, float(e[1]) / SEGS, (0.14 - y) / 0.28))
+			_quad4(pts, ns, uvs)
 
 # An empty food tin on its side (#756): 10 cm, rolled rims, the body crushed in on one side, the lid cut and bent up. No
 # label. The whole model is here (bag, hand, flight, floor), the picture in _p_tin / _p_tin_end.
@@ -587,6 +620,19 @@ func _i_bandage() -> void:
 		_disc("gauze_end", Vector3(s * 0.045, 0.035, 0), Vector3(s, 0, 0), 0.032, 12)
 	_flat("gauze", Vector3(0.004, 0.003, 0.055), Vector3(0.042, 0, 0), Vector3(0, 0, 0.028), Vector3.UP)
 
+# The same roll in your hand (#837): no end lying on the table, but a strip pulled off the top that sags away from it.
+const GAUZE_STRIP := [Vector3(-0.022, 0.069, 0.035), Vector3(-0.022, 0.073, 0.0), Vector3(-0.022, 0.074, -0.035), Vector3(-0.023, 0.069, -0.072), Vector3(-0.025, 0.057, -0.110), Vector3(-0.027, 0.038, -0.146), Vector3(-0.028, 0.012, -0.178), Vector3(-0.027, -0.022, -0.205), Vector3(-0.024, -0.062, -0.225)]
+func _i_bandage_held() -> void:
+	var lie := Basis(Vector3.BACK, -PI * 0.5)
+	_lathe("gauze", [Vector2(0.032, -0.045), Vector2(0.035, -0.03), Vector2(0.035, 0.03), Vector2(0.032, 0.045)], 12, Vector3(0, 0.035, 0), lie)
+	for s in [-1.0, 1.0]:
+		_disc("gauze_end", Vector3(s * 0.045, 0.035, 0), Vector3(s, 0, 0), 0.032, 12)
+	var n := GAUZE_STRIP.size() - 1
+	for i in n:
+		var a: Vector3 = GAUZE_STRIP[i]
+		var b: Vector3 = GAUZE_STRIP[i + 1]
+		_flat("gauze", (a + b) * 0.5, Vector3(0.018, 0, 0), (b - a) * 0.5, (b - a).cross(Vector3.RIGHT).normalized(), Rect2(0.2, float(i) / n, 0.45, 1.0 / n))
+
 # The personal dressing pack (#784): a flat rubberised cushion, its two welded ends pressed thin and notched to tear.
 # A bit bigger than life, like the gauze roll. The whole look is here and in _p_ipp / _p_ipp_side.
 func _i_dressing() -> void:
@@ -606,14 +652,19 @@ func _i_splint() -> void:
 
 # A quarter bottle of vodka (czekuszka, #786): small, flat, lying on its back with the neck away. The whole look is here
 # and in _p_vodka_glass / _p_vodka_label.
-func _i_vodka() -> void:
+func _i_vodka(capped := true) -> void:
 	var lie := Basis(Vector3.RIGHT, -PI * 0.5)  # the lathe's axis laid along -z
 	var mid := Vector3(0, 0.02, 0)
 	_lathe("vodka_glass", [Vector2(0.0, -0.085), Vector2(0.033, -0.083), Vector2(0.038, -0.075), Vector2(0.038, 0.028), Vector2(0.032, 0.045),
 		Vector2(0.014, 0.06), Vector2(0.0, 0.062)], 12, mid, lie, 0.52)
 	_lathe("vodka_label", [Vector2(0.0388, -0.06), Vector2(0.0388, 0.008)], 12, mid, lie, 0.53)
 	_lathe("vodka_glass", [Vector2(0.012, 0.055), Vector2(0.012, 0.082), Vector2(0.014, 0.084)], 8, mid, lie)  # the neck
-	_lathe("steel", [Vector2(0.0145, 0.083), Vector2(0.0145, 0.099), Vector2(0.0, 0.1)], 8, mid, lie)  # the tin cap
+	if capped:
+		_lathe("steel", [Vector2(0.0145, 0.083), Vector2(0.0145, 0.099), Vector2(0.0, 0.1)], 8, mid, lie)  # the tin cap
+
+# In your hand (#837) the cap is off.
+func _i_vodka_held() -> void:
+	_i_vodka(false)
 
 # ---- valuables: a bit bigger than life, or they would be a few pixels ----
 
