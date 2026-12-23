@@ -30,7 +30,7 @@ signal changed   # ops or a welcome arrived: screens that show money / stash may
 signal launch_started  # the elevator's lever was pulled in this room (#868): whoever stands on the allotments sees the film
 
 const SKIP := ["place", "bag", "picked", "dropped", "confiscated", "health", "minutes", "policeDue"]
-const MAX_PATHS := ["day", "elevator/stage", "elevator/launchDay", "elevator/heard", "elevator/heardDay", "upgrades", "orders/nextId", "orders/offeredDay"]   # only ever go up
+const MAX_PATHS := ["day", "elevator/stage", "elevator/launchDay", "elevator/heard", "elevator/heardDay", "upgrades", "sheds", "orders/nextId", "orders/offeredDay"]   # only ever go up
 const CAP_PATHS := ["money", "metals", "inventory", "elevator/donated"]                         # never below 0 (a double spend)
 const BOUGHT_LEVELS := ["upgrades", "sheds"]   # paid once per level: a level already there is not paid for again
 const ID_LISTS := ["tools", "ownedVehicles"]   # lists of ids: sent as "add this id" / "remove this id", so two buyers don't overwrite each other

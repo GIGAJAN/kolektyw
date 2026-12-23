@@ -73,6 +73,7 @@ res://test/vehicles_test.gd | VEHICLES OK | all
 res://test/cable_test.gd | CABLE OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all
+res://test/dismantle_test.gd | DISMANTLE OK | all
 res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
@@ -187,6 +188,7 @@ res://test/plots_elevator_test.gd --fixed-fps 60 | PLOTS_ELEVATOR OK | all
 res://test/plots_ending_test.gd --fixed-fps 60 | PLOTS_ENDING OK | all
 res://test/plots_shelter_test.gd --fixed-fps 60 | PLOTS_SHELTER OK | all
 res://test/plots_sheds_test.gd --fixed-fps 60 | PLOTS_SHEDS OK | all
+res://test/plots_build_test.gd --fixed-fps 60 | PLOTS_BUILD OK | all | lock=net
 res://test/plots_guardhouse_test.gd --fixed-fps 60 | PLOTS_GUARDHOUSE OK | all
 res://test/plots_trip_test.gd --fixed-fps 60 | PLOTS_TRIP OK | all
 res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all
@@ -199,4 +201,5 @@ res://test/carpark_watch_test.gd --fixed-fps 60 | CARPARK WATCH OK | all
 res://test/carpark_caught_test.gd --fixed-fps 60 | CARPARK CAUGHT OK | all
 res://test/pgr_site_test.gd --fixed-fps 60 | PGR SITE OK | all
 res://test/pgr_buildings_test.gd --fixed-fps 60 | PGR BUILDINGS OK | all
+res://test/pgr_loot_test.gd --fixed-fps 60 | PGR LOOT OK | all | lock=net
 res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit

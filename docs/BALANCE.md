@@ -114,6 +114,11 @@ From `src/data/loot.js` (what lies around), `src/data/items.js` (what is inside 
 
 The table above is the old by-hand estimate (before #93 prices); the simulation in the "Balance pass" section replaced it. In the simulated run (about 25 panel block, 5 phone exchange, 15 depot and 9 radar raids) steel and aluminium are the real limit: only motor windings, lead cable, TVs and fridges contain steel, so a player who is rich in roubles still has to spend about 20 days hunting steel and copper. Copper is the money metal: every donated kilo is a kilo not sold.
 
+PGR rule (#857, `godot/data/pgr/loot.json`): more scrap than three players with a car can carry (3 x 40 kg = 120 kg): 146.3 kg in 46 finds.
+Metal on the site: copper 31.6 kg, steel 45.0, aluminium 27.6, lead 5.6 (the rest is plastic and rust).
+Still a bicycle place: a lone cyclist (20 kg bag) takes about a seventh; the 25 kg electric motor needs the car.
+Back every game day, like every raid place. Until #1033 lands, 57.6 kg of the pool (cans, plates, rods, radiators) cannot be processed.
+
 ### The six stages
 
 Days are the simulation's median (500 runs), see "Balance pass".
@@ -136,6 +141,11 @@ If the finished game turns out faster or slower than 40-60 days, scale the needs
 Data: `src/data/orders.js`. The owner offers 2 orders a day, you may carry 1 (2 from reputation 20). Reward = kg x board price at the time of the offer x a multiplier (x1.4 for copper up to x3 for cheap steel, retuned in #93). Deadline 4-10 days. Delivering gives +4 to +12 reputation, missing the deadline takes the same amount away (never below 0). Reputation 0-100 gives up to +8% on every sale at the official scrapyard, makes later orders ask for up to twice the kilos, and unlocks bigger templates (20, 30, 40, 50).
 
 Orders ask for steel and aluminium on purpose: they compete with the elevator, which is the "sell or build" tension. Brass is not ordered until a raid can really give it.
+
+### Buildable sheds
+
+- The first shed on the allotments (it holds the electronics bench) costs **600 rub. + 15 kg steel**, once (#834, agreed 23.12; `godot/data/plots/build.json`). Starting numbers, to be corrected after playing.
+- Sheds compete with the elevator for steel, which sets its pace: 15 kg is almost a third of the elevator's first stage (50 kg).
 
 ## The kiosk (#760, #772)
 
