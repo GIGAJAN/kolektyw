@@ -145,4 +145,5 @@ func _lamps(on: bool) -> void:
 	_glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if on else BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	_glass.albedo_color = _bulb if on else Pal.CAB_GLASS
 	_site.get_node("Shelter").set("lit", on)
+	_site.get_node("Sheds").set("lit", on)
 	_site.get_node("ElevatorSite").set("lit", on)

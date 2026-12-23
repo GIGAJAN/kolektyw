@@ -1,0 +1,4 @@
+{"_comment": "Written by tools/bake_plots_sheds.py, never by hand (#832).", "meshes": [
+  {"piece": "all", "layer": "solid", "at": 0, "vertices": 4782, "corners": 11376},
+  {"piece": "all", "layer": "cut", "at": 112452, "vertices": 324, "corners": 1368}
+]}

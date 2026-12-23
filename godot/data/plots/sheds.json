@@ -1,0 +1,50 @@
+{
+  "_comment": "The two working sheds on the allotments (#832): in one you burn cables, in the other you strip them. Each in its own frame: metres, x along the front, y up, z towards the door, 0, 0 = middle of its floor; 'at' and 'ry' put it on the site (site.json axes). Read by tools/bake_plots_sheds.py (shapes and pictures), tools/build_plots_sheds.gd (one scene each), tools/build_plots_site.gd (no weeds and boards under them) and scripts/plots/plots_sheds.gd (colliders, stations, lamp, smoke). After moving a wall or a thing here: bake, --import, build. After moving 'at' or 'ry': only tools/build_plots_site.gd.",
+  "stove": {
+    "seed": 832,
+    "at": [-1.35, 17.0], "ry": 85,
+    "size": [2.6, 3.0], "left": 2.52, "right": 2.10,
+    "clear": {"_comment": "nothing of the garden's grass and boards in here: half width, half depth", "half": [1.7, 1.95]},
+    "door": {"_comment": "the free way in, from x to x, and the underside of the board over it", "x": [-1.12, -0.06], "h": 2.0},
+    "window": {"_comment": "in the left wall, the one you see from the gate: from z to z, from y to y", "z": [0.10, 0.84], "y": [1.02, 1.56]},
+    "stove": {"_comment": "middle of the drum; it looks at the door. The rest is the stove station's own (scripts/stove_station.gd): where its box and its light sit round the drum.", "at": [-0.62, -0.82], "ry": -90, "box_centre": [0.2, 0.6, 0.0], "light_position": [0.65, 0.55, 0.0]},
+    "pipe": {"_comment": "y = where it goes through the left wall, out = how far beyond it it stands up, top = its mouth", "y": 1.74, "out": 0.24, "top": 3.12},
+    "smoke": {"_comment": "Only here: comes out of the pipe while the stove burns and for 'after' seconds more. size = metres of one puff at its birth and at its end; wind = metres per second.", "after": 7.0, "puffs": 26, "seconds": 5.5, "rise": 0.62, "wind": [0.30, 0.12], "size": [0.22, 1.15], "color": "CINDER"},
+    "bodies": [
+      {"name": "LeftWall", "box": [0.14, 2.5, 3.1], "at": [-1.3, 1.25, 0]},
+      {"name": "RightWall", "box": [0.14, 2.1, 3.1], "at": [1.3, 1.05, 0]},
+      {"name": "BackWall", "box": [2.7, 2.3, 0.14], "at": [0, 1.15, -1.5]},
+      {"name": "FrontWall", "box": [1.40, 2.3, 0.20], "at": [0.66, 1.15, 1.53]},
+      {"name": "OverDoor", "box": [1.3, 0.44, 0.14], "at": [-0.65, 2.23, 1.5]},
+      {"name": "Roof", "box": [3.0, 0.4, 3.4], "at": [0, 2.38, 0]},
+      {"name": "Drum", "box": [0.60, 1.0, 0.60], "at": [-0.62, 0.5, -0.82]},
+      {"name": "AshBucket", "box": [0.3, 0.3, 0.3], "at": [0.02, 0.15, -1.12]},
+      {"name": "Offcuts", "box": [0.75, 0.22, 0.75], "at": [0.82, 0.11, -0.98]},
+      {"name": "Stool", "box": [0.34, 0.44, 0.34], "at": [0.80, 0.22, 0.42]},
+      {"name": "Firewood", "box": [0.38, 0.75, 1.5], "at": [1.58, 0.37, -0.35]}
+    ]
+  },
+  "bench": {
+    "seed": 8321,
+    "at": [20.7, 3.9], "ry": 9,
+    "size": [3.4, 2.4], "back": 1.98, "front": 2.44,
+    "clear": {"half": [2.1, 2.5]},
+    "open": {"_comment": "the open part of the front, from x to x", "x": [-1.62, 0.70]},
+    "bench": {"_comment": "middle of the plank bench; you stand in front of it. box_centre = the stripping station's own box (scripts/strip_station.gd) round that middle, ry turns its long side along the wall.", "at": [-0.35, -0.80], "ry": 90, "box_centre": [0.0, 0.6, 0.0], "top": 0.86},
+    "lamp": {
+      "_comment": "The paraffin lamp on a hook under the rafter, over the bench: lit from dusk to dawn (plots_daylight.gd). flicker, dip as in shelter.json.",
+      "at": [0.42, 1.46, -0.62], "color": "TORCH_BULB",
+      "light": {"energy": 0.7, "range": 3.4, "attenuation": 1.3},
+      "flicker": 0.14, "speed": 7.0, "dip": 0.35, "dips": 0.25
+    },
+    "bodies": [
+      {"name": "BackWall", "box": [3.5, 2.0, 0.16], "at": [0, 1.0, -1.2]},
+      {"name": "LeftWall", "box": [0.16, 2.2, 2.5], "at": [-1.7, 1.1, 0]},
+      {"name": "RightWall", "box": [0.16, 2.2, 2.5], "at": [1.7, 1.1, 0]},
+      {"name": "FrontWall", "box": [1.0, 2.3, 0.16], "at": [1.21, 1.15, 1.2]},
+      {"name": "Roof", "box": [3.9, 0.4, 3.2], "at": [0, 2.45, 0.05]},
+      {"name": "Bench", "box": [1.76, 0.88, 0.62], "at": [-0.35, 0.44, -0.80]},
+      {"name": "Crate", "box": [0.46, 0.40, 0.36], "at": [0.98, 0.20, -0.28]}
+    ]
+  }
+}
