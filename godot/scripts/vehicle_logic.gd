@@ -75,4 +75,4 @@ static func fit_bag(gs: Node) -> String:
 	var names: Array = []
 	for id in left:
 		names.append(String(items[id]["name"]).to_lower())
-	return "Nie zmieści się: %s (zostaje w piwnicy)." % ", ".join(names)
+	return "Nie zmieści się: %s (zostaje w domu)." % ", ".join(names)

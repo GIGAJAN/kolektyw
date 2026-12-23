@@ -1,7 +1,7 @@
-# The space elevator on the allotments (#831). The rules, the board, the prices and the saved stage are the courtyard's own
+# The space elevator on the allotments (#831). The rules, the board, the prices and the saved stage are the shared ones
 # (elevator_site.gd, elevator_panel.gd, elevator_logic.gd): both places show the same stage. This adds what is different here: the look
 # (tools/build_plots_elevator.gd), the bench where you hand things in, colliders and lights from data/plots/elevator.json.
-# Called by plots_site.gd. F6 steps through the stages in debug builds, as in the courtyard.
+# Called by plots_site.gd. F6 steps through the stages in debug builds.
 extends "res://scripts/elevator_site.gd"
 
 const Lever := preload("res://scripts/elevator_lever.gd")

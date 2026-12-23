@@ -43,7 +43,7 @@ func _ready() -> void:
 	add_to_group("center_dot")  # Menu hides it while open and calls refresh() when it closes
 	call_deferred("_check_place")
 
-# The cellar and the courtyard are not raids: nobody listens there.
+# Home and the cellar are not raids: nobody listens there.
 func _check_place() -> void:
 	var scene := get_tree().current_scene
 	var path := scene.scene_file_path if scene != null else ""
@@ -116,7 +116,7 @@ func _process(delta: float) -> void:
 	if not visible or _src == null:
 		return
 	_time += delta
-	var target := 1.0   # always on in a raid (the cellar and courtyard are `_off`)
+	var target := 1.0   # always on in a raid (home and the cellar are `_off`)
 	shown = move_toward(shown, target, delta / maxf(float(_n["fade"]), 0.01))
 	_canvas.visible = shown > 0.0
 	if not _canvas.visible:

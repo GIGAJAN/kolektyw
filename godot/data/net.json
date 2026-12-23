@@ -71,7 +71,7 @@
     "friendAddress": "Adres kolegi",
     "myAddress": "Adres dla kolegów:",
     "hostMark": "gospodarz",
-    "start": "Do piwnicy",
+    "start": "Na działkę",
     "copied": "Skopiowano.",
     "voteSaidNo": "%s nie chce jechać. Zostajecie w domu.",
     "voteTimeout": "Nikt nie odpowiedział na czas. Wyjazd odwołany.",
@@ -82,7 +82,7 @@
     "lootTooSlow": "Ktoś był szybszy.",
     "noMoney": "Brakuje pieniędzy.",
     "noMetal": "Brakuje: %s %s.",
-    "waitHome": "Gdy wszyscy skończą, wrócicie do piwnicy razem."
+    "waitHome": "Gdy wszyscy skończą, wrócicie na działkę razem."
   },
   "METAL_OF": {"steel": "stali", "aluminium": "aluminium", "lead": "ołowiu", "brass": "mosiądzu", "copper_burnt": "miedzi opalonej", "copper_bright": "miedzi błyszczącej", "silver": "srebra", "gold": "złota", "palladium": "palladu", "platinum": "platyny", "copper_ingot": "sztab miedzi"},
   "VOTE": {

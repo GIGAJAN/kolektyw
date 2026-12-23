@@ -49,7 +49,7 @@ res://test/wear_layers_test.gd | WEAR_LAYERS OK | all
 res://test/smoke.gd | SMOKE OK | all+exit
 res://test/rules_test.gd | RULES OK | none
 res://test/smoke.gd -- res://scenes/places/cellar.tscn | SMOKE OK | all
-res://test/smoke.gd -- res://scenes/places/courtyard.tscn | SMOKE OK | all
+res://test/smoke.gd -- res://scenes/places/plots.tscn | SMOKE OK | all
 res://test/smoke.gd -- res://scenes/places/depot6.tscn | SMOKE OK | all
 res://test/door_test.gd | DOOR OK | all
 res://test/doors_test.gd | DOORS OK | all
@@ -66,6 +66,7 @@ res://test/foliage_test.gd | FOLIAGE OK | all
 res://test/ps1_gallery_test.gd | PS1_GALLERY OK | all
 res://test/removed_place_test.gd | REMOVED PLACE OK | all
 res://test/home_place_test.gd --fixed-fps 60 | HOME PLACE OK | all
+res://test/home_plots_test.gd --fixed-fps 60 | HOME PLOTS OK | all
 res://test/bag_test.gd | BAG OK | all
 res://test/pickup_hud_test.gd --fixed-fps 60 | PICKUP HUD OK | all
 res://test/bag_travel_test.gd | BAG_TRAVEL OK | all

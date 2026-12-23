@@ -1,4 +1,4 @@
-# The two working sheds on the allotments (#832): puts their baked look on the site and adds what works in them: colliders, the
+# The two working sheds on the allotments (#832), and the anvil behind the stove shed (#836): puts their baked look on the site and adds what works in them: colliders, the
 # paraffin lamp, the smoke, the stove and the stripping bench. Both stations are the cellar's own (stove_station.gd, strip_station.gd):
 # the same burn, the same minigame, and the same copper, because the stash is in the save and not in a place. The cellar keeps its own.
 # Numbers: data/plots/sheds.json. Called by plots_site.gd.
@@ -8,6 +8,8 @@ const GameData := preload("res://scripts/game_data.gd")
 const Pal := preload("res://scripts/palette.gd")
 const StoveStation := preload("res://scripts/stove_station.gd")
 const StripStation := preload("res://scripts/strip_station.gd")
+const ScrapStation := preload("res://scripts/scrap_station.gd")
+const Merge := preload("res://scripts/plots/plots_merge.gd")
 const SHADOWS := preload("res://scripts/plots/plots_layers.gd").BENCH_SHED  # own render layer: only it throws its lamp's shadow (#1001)
 const SHADOW_FROM := 0.25  # embers (0.12) light too little to be worth the draw calls of their shadow
 const LOOKS := {"stove": preload("res://places/plots/shed_stove_look.scn"), "bench": preload("res://places/plots/shed_bench_look.scn")}
@@ -107,6 +109,13 @@ func _stations(site: Node3D) -> void:
 	site.add_child(_stove)
 	for g: GeometryInstance3D in _stove.find_children("*", "GeometryInstance3D", true, false):
 		g.visibility_range_end = float(_cfg["small_things_m"])  # ten small meshes: from across the garden the drum in the look is enough
+	# The torch and anvil (#1033), hot work: out in the open behind the stove shed. It brings its own anvil on a stump.
+	var scrap: Node3D = ScrapStation.new()
+	scrap.name = "ScrapStation"
+	scrap.set("with_model", true)
+	scrap.transform = _spot("stove", _cfg["stove"]["anvil"])
+	site.add_child(scrap)
+	Merge.merge(scrap.get_node("AnvilProp")).visibility_range_end = float(_cfg["small_things_m"])
 	var b: Dictionary = _cfg["bench"]["bench"]
 	var strip: Node3D = StripStation.new()
 	strip.name = "StripBench"

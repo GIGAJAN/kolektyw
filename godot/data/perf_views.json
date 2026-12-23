@@ -19,16 +19,6 @@
       ]
     },
     {
-      "name": "podwórko",
-      "scene": "res://scenes/places/courtyard.tscn",
-      "views": [
-        { "name": "start, na północ", "x": -4, "y": 1.6, "z": 8, "yaw": 0 },
-        { "name": "start, na zachód", "x": -4, "y": 1.6, "z": 8, "yaw": 90 },
-        { "name": "start, na południe", "x": -4, "y": 1.6, "z": 8, "yaw": 180 },
-        { "name": "start, na wschód", "x": -4, "y": 1.6, "z": 8, "yaw": 270 }
-      ]
-    },
-    {
       "name": "zajezdnia",
       "scene": "res://scenes/places/depot6.tscn",
       "views": [

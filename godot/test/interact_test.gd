@@ -23,10 +23,31 @@ func _initialize() -> void:
 	var places := root.get_node_or_null("Places")
 	if places != null:
 		places.autostart = false
-		places.current = "yard"
-	_yard = (load("res://scenes/places/courtyard.tscn") as PackedScene).instantiate()
+		places.current = "test"
+	_yard = _bare_place()
 	root.add_child(_yard)
 	current_scene = _yard
+
+# A bare floor and the player: what is tested here is not about any one place.
+func _bare_place() -> Node3D:
+	var place := Node3D.new()
+	var floor_body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(60, 1, 60)
+	shape.shape = box
+	floor_body.add_child(shape)
+	floor_body.position.y = -0.5
+	place.add_child(floor_body)
+	var player := (load("res://scenes/player.tscn") as PackedScene).instantiate()
+	player.name = "Player"
+	place.add_child(player)
+	var door: Node3D = (load("res://scripts/place_door.gd") as GDScript).new()
+	door.name = "PlaceDoor01"
+	door.set("prompt_text", "Drzwi")
+	door.position = Vector3(-6.0, 1.05, 11.9)
+	place.add_child(door)
+	return place
 
 func _process(_delta: float) -> bool:
 	if Time.get_ticks_msec() - _started_ms > TIMEOUT_MS:

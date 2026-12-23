@@ -1,7 +1,7 @@
-# The space elevator build site in the courtyard (port of src/cellar/elevatorSite.js): the look, and E at the site opens the
+# The space elevator build site (port of src/cellar/elevatorSite.js): the look, and E at the site opens the
 # build panel (elevator_panel.gd, donating logic in elevator_logic.gd). The stage is read from the save when the place loads.
-# bake_place.gd adds this node to the courtyard (place_setup.json "elevatorSite"). Under it:
-#   Look      = places/courtyard/elevator_site.glb: every part of the site, one top-level node per part
+# The allotments add it with their own look (plots/plots_elevator.gd, #831). Under it:
+#   Look      = every part of the site, one top-level node per part
 #   Colliders = StaticBody3D per box the JS site makes solid, with meta "from_stage" (the stage it appears at)
 # `stage` is what the JS game keeps in state.elevator.stage (GameState.state["elevator"]["stage"]): 0 = marked ground and a junk pile (a new game),
 # 1 foundation, 2 tower, 3 power, 4 tether, 5 control, 6 launch (capsule on its platform). Parts of stage n show for stage >= n.
@@ -78,15 +78,13 @@ func _process(_delta: float) -> void:
 		_saved = now
 		grow_to(now)
 
-# Where E opens the build panel: { at = middle, box = size }. Here the same box as the JS siteHit: slab x slab x 3 m, centred on
-# the slab. The site on the allotments (plots/plots_elevator.gd, #831) has its bench there instead.
+# Where E opens the build panel: { at = middle, box = size }. The site itself says (plots/plots_elevator.gd: its bench).
 func _station() -> Dictionary:
-	var cfg: Dictionary = GameData.load_data("courtyard")["SITE"]
-	return {"at": Vector3(float(cfg["x"]), 1.5, float(cfg["z"])), "box": Vector3(float(cfg["slab"]), 3.0, float(cfg["slab"]))}
+	return {"at": Vector3(0, 1.5, 0), "box": Vector3(3, 3, 3)}
 
 # What is said when the last stage is done.
 func _finished_text() -> String:
-	return "Wieża stoi. Kapsuła czeka na podwórku."
+	return "Wieża stoi. Kapsuła czeka na działce."
 
 func _build_interaction() -> void:
 	var station := _station()

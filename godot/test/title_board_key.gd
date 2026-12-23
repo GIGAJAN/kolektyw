@@ -1,7 +1,7 @@
 # Headless test of the credits on the notice board and of "start a new game?" asked with the cellar key (#673).
 # Credits: no paper sheet, every line of data/credits.json stands on a paper, the view slides down the board, Esc walks back.
 # Key: with a save it only asks; hanging it back (Esc, Enter, a click) leaves the save as it was; taking it to the padlock wipes the
-# save and starts in the cellar; without a save it starts at once; a guest cannot pick it.
+# save and starts on the allotments; without a save it starts at once; a guest cannot pick it.
 #   godot --headless --path godot -s res://test/title_board_key.gd
 # Prints "TITLE BOARD KEY OK" (exit 0) or "TITLE BOARD KEY FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -243,8 +243,8 @@ func _started(how: String) -> void:
 	var places := root.get_node("Places")
 	await _until(func() -> bool: return _menu.get("_mode") == "", how + ": the game starting")
 	_check(_menu.get("_stair") == null and not paused, how + ": the title is still there")
-	await _until(func() -> bool: return not places.fading, how + ": the cellar")
-	_check(places.current == "cellar" and _gs.state["money"] != MARK, how + ": not a new game in the cellar")
+	await _until(func() -> bool: return not places.fading, how + ": home")
+	_check(places.current == "plots" and _gs.state["money"] != MARK, how + ": not a new game at home")
 
 func _confirm() -> void:
 	_save()
@@ -254,7 +254,8 @@ func _confirm() -> void:
 	_press(KEY_ESCAPE)  # too late
 	_check(_w.is_open(), "Esc still works with the key in the lock")
 	await _started("yes")
-	_check(not FileAccess.get_file_as_string(SAVE).contains("4321"), "the old save survived")
+	var now: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE))  # not a text search: "4321" turns up in a seed or a float
+	_check(now is Dictionary and now["money"] != MARK, "the old save survived: %s" % [now])
 
 func _no_save() -> void:
 	DirAccess.remove_absolute(SAVE)

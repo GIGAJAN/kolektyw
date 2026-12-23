@@ -12,7 +12,10 @@ For the next session, a person or Claude Code, so nobody rediscovers what alread
   and upgrade waves are merged (history: issue #66, `docs/ROADMAP.md`). Read it, don't build in it.
 - **The active game is the Godot one, in `godot/`.** What to build next:
   [`GODOT_GAMEPLAY_PLAN.md`](GODOT_GAMEPLAY_PLAN.md).
-- **In Godot today:** cellar (stove, cable stripping, electronics bench, torch and anvil for scrap, bed, radio, phone, elevator payments),
+- **Home is the allotments** (`plots`, #836): a new game and an old save wake under the lean-to; the
+  courtyard is gone. The cellar is kept in the files (scene, data, stations, tests) for later use:
+  not home, and no way there for the player.
+- **In Godot today:** home (stove, cable stripping, electronics bench, torch and anvil for scrap, bed, radio, phone, elevator payments),
   world clock and night-only raids, scrapyard, pawnshop, shady garage, news moving prices,
   bicycle → Łada → UAZ, buying station upgrades by phone (levels 1-2), Heat and the militia raid, the depot raid with loot, cables and exit
   markers, throwing stones, the eye under the crosshair, a key rebinding screen, and
