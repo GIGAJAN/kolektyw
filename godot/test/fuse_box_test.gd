@@ -16,6 +16,7 @@ var _place: Node3D
 var _player: CharacterBody3D
 var _box: Node3D
 var _gs: Node
+var _spawn := Vector3.ZERO   # where the raid puts the player (the walk to each box starts there)
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
@@ -118,6 +119,7 @@ func _guard_at(dist: float) -> Array:
 func _run() -> void:
 	await _wait(0.5)
 	_player = _place.get_node("Player") as CharacterBody3D
+	_spawn = _player.position
 	_box = _place.get_node_or_null("FuseBox_b1") as Node3D
 	if _box == null:
 		return _fail("no FuseBox_b1 in depot6")
@@ -578,14 +580,20 @@ func _tool_case() -> bool:
 
 # ---- stage 3: the other boxes ----
 
-# Every floor cell the player's own collider can walk to from the spawn (0.5 m grid, the ground floor).
-func _walkable(from: Vector3) -> Dictionary:
+func _cell(at: Vector3) -> Vector2i:
+	return Vector2i(roundi(at.x / 0.5), roundi(at.z / 0.5))
+
+# The floor cells the player's own collider can walk to from the spawn (0.5 m grid, the ground floor), until every
+# `goals` cell is among them.
+func _walkable(from: Vector3, goals: Array) -> Dictionary:
 	const STEP := 0.5
 	var start := Vector2i(roundi(from.x / STEP), roundi(from.z / STEP))
 	var seen := {start: true}
 	var todo: Array[Vector2i] = [start]
-	while not todo.is_empty():
-		var c: Vector2i = todo.pop_back()
+	var head := 0
+	while head < todo.size() and not goals.all(func(g: Vector2i) -> bool: return seen.has(g)):
+		var c: Vector2i = todo[head]
+		head += 1
 		for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var n := c + d
 			if seen.has(n) or absf(n.x * STEP) > 100.0 or n.y * STEP < -45.0 or n.y * STEP > 160.0:
@@ -602,8 +610,8 @@ func _boxes_case() -> bool:
 	var boxes: Array = _place.find_children("FuseBox_*", "Node3D", false, false)
 	if boxes.size() != (cfg["BOXES"] as Array).size() or boxes.size() < 6:
 		return _no("%d boxes in the depot" % boxes.size())
-	var spawn: Vector3 = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate().get_node("Player").position
-	var walk := _walkable(spawn)
+	var goals := boxes.map(func(b: Node3D) -> Vector2i: return _cell(b.global_position + b.global_basis.z))
+	var walk := _walkable(_spawn, goals)
 	print("walkable from the spawn: %d cells of 0.5 m" % walk.size())
 	var space := _player.get_world_3d().direct_space_state
 	var dead := 0
@@ -628,7 +636,7 @@ func _boxes_case() -> bool:
 		if not ui.is_empty():
 			return _no("%s is inside %s" % [b.name, ui])
 		var stand := b.global_position + out * 1.0
-		if not walk.has(Vector2i(roundi(stand.x / 0.5), roundi(stand.z / 0.5))):
+		if not walk.has(_cell(stand)):
 			return _no("%s: the player cannot walk to %s" % [b.name, stand])
 		# the crosshair meets it from there
 		_player.position = Vector3(stand.x, 0.15, stand.z)
