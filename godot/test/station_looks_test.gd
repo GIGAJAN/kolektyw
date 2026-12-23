@@ -44,7 +44,7 @@ func _scale(zone: Array) -> void:
 	var face := Image.load_from_file(ProjectSettings.globalize_path(Bench.DIR + "dial.png"))
 	face.convert(Image.FORMAT_RGBA8)
 	var img := Bench.scale(face, zone)
-	var greens := [Palette.MOSS_LIGHT.to_html(false), Palette.LAMPERIA_GREEN.to_html(false), Palette.LICHEN.to_html(false)]
+	var greens := Bench.GREENS.map(func(c: Color) -> String: return c.to_html(false))
 	var lo := 1.0
 	var hi := 0.0
 	for y in img.get_height():

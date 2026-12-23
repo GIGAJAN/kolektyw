@@ -457,6 +457,8 @@ func _film() -> Sheet:  # a dipped capacitor: dull oxblood, chipped
 const HUB := Vector2(0.062, 0.072)  # where the needle turns, metres on the face
 const ARC := 0.05
 const SWING := 1.25
+const GOOD := [-0.0098, 0.0098]    # the good stretch is painted this much inside and outside of ARC, the other two a little narrower
+static var GREENS := [Palette.GOOD_GREEN.lerp(Palette.LAMPERIA_GREEN, 0.6), Palette.OIL_GREEN_LIGHT, Palette.LAMPERIA_GREEN]
 
 func _dial() -> Array:
 	return [[METER, _meter()], [GLASS, _glass()]]
@@ -511,7 +513,8 @@ func _glass() -> Sheet:  # only what is on the glass: scratches, a chipped corne
 	return s
 
 # The coloured arc by hand on the baked face: cold, good, burnt. The good stretch starts and ends exactly on `zone`; only its
-# inner and outer rim is ragged. Called when the bench opens.
+# inner and outer rim is ragged. It is read at a glance from the corner of the eye (#1050), so the green is thick oil paint, wider
+# than the rest and ringed in ink, the red full too, and only the cold end is thin pencil. Called when the bench opens.
 static func scale(face: Image, zone: Array) -> Image:
 	var out := face.get_region(METER)
 	out.convert(Image.FORMAT_RGBA8)
@@ -520,32 +523,45 @@ static func scale(face: Image, zone: Array) -> Image:
 	var n := FastNoiseLite.new()
 	n.seed = 5
 	n.frequency = 0.11
+	var ink := 0.0008
 	for y in out.get_height():
 		for x in out.get_width():
 			var d := Vector2(x + 0.5, y + 0.5) / 2000.0 - HUB
 			var v := (atan2(d.x, -d.y) + SWING) / (2.0 * SWING)
 			var r := d.length() - ARC
 			var rough := n.get_noise_2d(x, y)
-			if v < 0.0 or v > 1.0 or r < -0.0068 + rough * 0.0035 or r > 0.0072 - rough * 0.0035:
-				continue
 			var good := v >= float(zone[0]) and v <= float(zone[1])
-			var c := Palette.MOSS_LIGHT if good else (Palette.EYE_VEIN if v > float(zone[1]) else Palette.WOOD_DARK)
+			var hot := v > float(zone[1])
+			var wide := 0.0 if good else (0.0016 if hot else 0.0036)
+			var rag := absf(rough) * 0.0024
+			var lo := float(GOOD[0]) + wide + rag
+			var hi := float(GOOD[1]) - wide - rag
+			if v < 0.0 or v > 1.0 or r < lo - ink or r > hi + ink:
+				continue
 			var chip := n.get_noise_2d(x * 2.3 + 400.0, y * 2.3)
-			if chip > 0.36:
+			var c := Palette.WOOD_DARK
+			if not good and not hot:
+				if chip > 0.3 or (int(d.length() * 1400.0) + int(v * 60.0)) % 3 != 1:
+					continue  # the cold stretch is only pencil hatching
+			elif r < lo or r > hi:
+				if not good:
+					continue
+				c = Palette.NEAR_BLACK
+			elif chip > 0.47:
 				continue  # paint gone, the paper shows
-			if not good and v < float(zone[0]) and (int(d.length() * 1400.0) + int(v * 60.0)) % 3 == 0:
-				continue  # the cold stretch is only pencil hatching
-			if good:
-				c = Palette.LAMPERIA_GREEN if rough > 0.2 else (Palette.LICHEN if chip < -0.12 else c)
-			elif v > float(zone[1]) and rough > 0.2:
-				c = Palette.GUARD_RIBBON
-			out.set_pixel(x, y, c if rng.randf() > 0.06 else c.lerp(Palette.SOOT, 0.4))
+			elif good:
+				c = GREENS[2] if rough > 0.24 else (GREENS[1] if chip < -0.3 else GREENS[0])
+			else:
+				c = Palette.GUARD_RIBBON if rough > 0.24 else Palette.EYE_VEIN
+			out.set_pixel(x, y, c if rng.randf() > 0.04 else c.lerp(Palette.SOOT, 0.4))
 	for v: float in [zone[0], zone[1]]:  # an ink stroke at each end of the good stretch
 		var a := lerpf(-SWING, SWING, v)
-		for i in 44:
-			var q := (HUB + Vector2(sin(a), -cos(a)) * lerpf(0.0405, 0.0605, i / 43.0)) * 2000.0
-			if Rect2i(Vector2i.ZERO, out.get_size()).has_point(Vector2i(q)):
-				out.set_pixelv(Vector2i(q), Palette.NEAR_BLACK)
+		var side := Vector2(cos(a), sin(a)) * 0.0004 * (-1.0 if v == float(zone[0]) else 1.0)
+		for i in 66:
+			for w: float in [0.0, 1.0, 2.0]:
+				var q := (HUB + Vector2(sin(a), -cos(a)) * lerpf(ARC + float(GOOD[0]), ARC + float(GOOD[1]) + 0.001, i / 65.0) + side * w) * 2000.0
+				if Rect2i(Vector2i.ZERO, out.get_size()).has_point(Vector2i(q)):
+					out.set_pixelv(Vector2i(q), Palette.NEAR_BLACK)
 	return out
 
 # ---- the five tins ----
