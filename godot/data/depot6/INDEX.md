@@ -343,13 +343,13 @@ _comment@2 "Moonlight in th…" · look@3 D15 · halls@65 D5
 - warsztaty · L303 · x -88…73.2 · z -42…95.2 · in table
 - zaplecze · L736 · x -88…52.3 · z -34…57.2
 
-## office.json (173 lines)
+## office.json (189 lines)
 _comment@1 "Depot 6 office …" · zone@2 "biuro" · seed@3 "biuro" · partColor@4 "plaster" · partT@5 0.2 · doorW@6 0.9 · doorTop@7 2.2 · floors@8 L3
 _wallsComment@13 "doors: a number…" · walls@14 L10 · _solidsComment@26 "Solid boxes of …" · solids@27 L5 · _ceilingsComment@34 "Concrete ceilin…"
 ceilings@35 L3 · _exteriorComment@40 "The office fron…" · exterior@41 D15 · _skinComment@70 "Photo surfaces …" · skin@71 D7
-_lamperiaComment@80 "Oil paint up to…" · lamperia@81 D4 · _spacesComment@108 "Every closed sp…" · spaces@109 L29 · _floorsComment@140 "Floor finishes,…"
-floorLift@141 0 · floorLift0@142 0.1 · rooms@142 L8 · _propsComment@152 "Part A2: furnit…" · kinds@153 D23 · keep@154 D4
-_gatehousesComment@160 "Rooms outside t…" · gatehouses@161 L3 · _barriersComment@166 "Gate barriers (…" · barrier@167 D6 · barriers@168 L2
+_lamperiaComment@80 "Oil paint up to…" · lamperia@81 D4 · _spacesComment@124 "Every closed sp…" · spaces@125 L29 · _floorsComment@156 "Floor finishes,…"
+floorLift@157 0 · floorLift0@158 0.1 · rooms@158 L8 · _propsComment@168 "Part A2: furnit…" · kinds@169 D23 · keep@170 D4
+_gatehousesComment@176 "Rooms outside t…" · gatehouses@177 L3 · _barriersComment@182 "Gate barriers (…" · barrier@183 D6 · barriers@184 L2
 ### walls (10)
 - corrN · L17 · x 147.8 · z 148
 - corrS · L16 · x 145.6 · z 145.8
@@ -366,62 +366,62 @@ _gatehousesComment@160 "Rooms outside t…" · gatehouses@161 L3 · _barriersCom
 - lobby · L38 · x -95.1…-93 · z 144.4…148.6 · y 3.5 · in biuro
 - top · L37 · x -92.6…-67.4 · z 140.9…152.1 · y 9.8 · in biuro
 ### spaces (29)
-- N1 f0 · L116 · x -84.4…-78.9 · z 148…152.1 · in biuro
-- N1 f1 · L125 · x -84.4…-78.9 · z 148…152.1 · in biuro
-- N1 f2 · L134 · x -84.4…-78.9 · z 148…152.1 · in biuro
-- N2 f0 · L117 · x -78.7…-73.3 · z 148…152.1 · in biuro
-- N2 f1 · L126 · x -78.7…-73.3 · z 148…152.1 · in biuro
-- N2 f2 · L135 · x -78.7…-73.3 · z 148…152.1 · in biuro
-- N3 f0 · L118 · x -73.1…-67.4 · z 148…152.1 · in biuro
-- N3 f1 · L127 · x -73.1…-67.4 · z 148…152.1 · in biuro
-- N3 f2 · L136 · x -73.1…-67.4 · z 148…152.1 · in biuro
-- S1 f0 · L112 · x -92.6…-86.3 · z 140.9…145.6 · in biuro
-- S1 f1 · L121 · x -92.6…-86.3 · z 140.9…145.6 · in biuro
-- S1 f2 · L130 · x -92.6…-86.3 · z 140.9…145.6 · in biuro
-- S2 f0 · L113 · x -86.1…-80 · z 140.9…145.6 · in biuro
-- S2 f1 · L122 · x -86.1…-80 · z 140.9…145.6 · in biuro
-- S2 f2 · L131 · x -86.1…-80 · z 140.9…145.6 · in biuro
-- S3 f0 · L114 · x -79.8…-73.7 · z 140.9…145.6 · in biuro
-- S3 f1 · L123 · x -79.8…-73.7 · z 140.9…145.6 · in biuro
-- S3 f2 · L132 · x -79.8…-73.7 · z 140.9…145.6 · in biuro
-- S4 f0 · L115 · x -73.5…-67.4 · z 140.9…145.6 · in biuro
-- S4 f1 · L124 · x -73.5…-67.4 · z 140.9…145.6 · in biuro
-- S4 f2 · L133 · x -73.5…-67.4 · z 140.9…145.6 · in biuro
-- corridor f0 · L111 · x -92.6…-67.4 · z 145.8…147.8 · in biuro
-- corridor f1 · L120 · x -92.6…-67.4 · z 145.8…147.8 · in biuro
-- corridor f2 · L129 · x -92.6…-67.4 · z 145.8…147.8 · in biuro
-- gatehouse · L139 · x -67…-63.9 · z 143.9…151.6 · in biuro
-- stairwell f0 · L119 · x -92.6…-84.6 · z 148…152.1 · in biuro
-- stairwell f1 · L128 · x -92.6…-84.6 · z 148…152.1 · in biuro
-- stairwell f2 · L137 · x -92.6…-84.6 · z 148…152.1 · in biuro
-- vestibule · L138 · x -95.1…-93 · z 144.4…148.6 · in biuro
+- N1 f0 · L132 · x -84.4…-78.9 · z 148…152.1 · in biuro
+- N1 f1 · L141 · x -84.4…-78.9 · z 148…152.1 · in biuro
+- N1 f2 · L150 · x -84.4…-78.9 · z 148…152.1 · in biuro
+- N2 f0 · L133 · x -78.7…-73.3 · z 148…152.1 · in biuro
+- N2 f1 · L142 · x -78.7…-73.3 · z 148…152.1 · in biuro
+- N2 f2 · L151 · x -78.7…-73.3 · z 148…152.1 · in biuro
+- N3 f0 · L134 · x -73.1…-67.4 · z 148…152.1 · in biuro
+- N3 f1 · L143 · x -73.1…-67.4 · z 148…152.1 · in biuro
+- N3 f2 · L152 · x -73.1…-67.4 · z 148…152.1 · in biuro
+- S1 f0 · L128 · x -92.6…-86.3 · z 140.9…145.6 · in biuro
+- S1 f1 · L137 · x -92.6…-86.3 · z 140.9…145.6 · in biuro
+- S1 f2 · L146 · x -92.6…-86.3 · z 140.9…145.6 · in biuro
+- S2 f0 · L129 · x -86.1…-80 · z 140.9…145.6 · in biuro
+- S2 f1 · L138 · x -86.1…-80 · z 140.9…145.6 · in biuro
+- S2 f2 · L147 · x -86.1…-80 · z 140.9…145.6 · in biuro
+- S3 f0 · L130 · x -79.8…-73.7 · z 140.9…145.6 · in biuro
+- S3 f1 · L139 · x -79.8…-73.7 · z 140.9…145.6 · in biuro
+- S3 f2 · L148 · x -79.8…-73.7 · z 140.9…145.6 · in biuro
+- S4 f0 · L131 · x -73.5…-67.4 · z 140.9…145.6 · in biuro
+- S4 f1 · L140 · x -73.5…-67.4 · z 140.9…145.6 · in biuro
+- S4 f2 · L149 · x -73.5…-67.4 · z 140.9…145.6 · in biuro
+- corridor f0 · L127 · x -92.6…-67.4 · z 145.8…147.8 · in biuro
+- corridor f1 · L136 · x -92.6…-67.4 · z 145.8…147.8 · in biuro
+- corridor f2 · L145 · x -92.6…-67.4 · z 145.8…147.8 · in biuro
+- gatehouse · L155 · x -67…-63.9 · z 143.9…151.6 · in biuro
+- stairwell f0 · L135 · x -92.6…-84.6 · z 148…152.1 · in biuro
+- stairwell f1 · L144 · x -92.6…-84.6 · z 148…152.1 · in biuro
+- stairwell f2 · L153 · x -92.6…-84.6 · z 148…152.1 · in biuro
+- vestibule · L154 · x -95.1…-93 · z 144.4…148.6 · in biuro
 ### rooms (8)
-- N1 · L149 · x -84.4…-78.9 · z 148…152.1 · in biuro
-- N2 · L150 · x -78.7…-73.3 · z 148…152.1 · in biuro
-- N3 · L151 · x -73.1…-67.4 · z 148…152.1 · in biuro
-- S1 · L145 · x -92.6…-86.3 · z 140.9…145.6 · in biuro
-- S2 · L146 · x -86.1…-80 · z 140.9…145.6 · in biuro
-- S3 · L147 · x -79.8…-73.7 · z 140.9…145.6 · in biuro
-- S4 · L148 · x -73.5…-67.4 · z 140.9…145.6 · in biuro
-- corridor · L144 · x -92.6…-67.4 · z 145.8…147.8 · in biuro
+- N1 · L165 · x -84.4…-78.9 · z 148…152.1 · in biuro
+- N2 · L166 · x -78.7…-73.3 · z 148…152.1 · in biuro
+- N3 · L167 · x -73.1…-67.4 · z 148…152.1 · in biuro
+- S1 · L161 · x -92.6…-86.3 · z 140.9…145.6 · in biuro
+- S2 · L162 · x -86.1…-80 · z 140.9…145.6 · in biuro
+- S3 · L163 · x -79.8…-73.7 · z 140.9…145.6 · in biuro
+- S4 · L164 · x -73.5…-67.4 · z 140.9…145.6 · in biuro
+- corridor · L160 · x -92.6…-67.4 · z 145.8…147.8 · in biuro
 ### keep (13)
-- corridor · L158 · x -92.6…-67.4 · z 145.8…147.8 · in biuro
-- doorEast · L158 · x -63.5 · z 148…149.2 · in biuro
-- doorPortiernia · L158 · x 20.4…21.6 · z 38 · in portiernia
-- doorSouth · L158 · x -66.4…-65.2 · z 143.5 · in biuro
-- doorWest · L158 · x -95.5 · z 146…147.2 · in biuro
-- stBiuro1 · L157 · x -91.2…-86.2 · z 149.5…150.7 · in biuro
-- stBiuro2 · L157 · x -91.2…-86.2 · z 150.9…152.1 · in biuro
-- stairwell · L157 · x -92.6…-84.4 · z 148…152.1 · in biuro
-- vestibule · L157 · x -95.1…-92.6 · z 144.4…148.6 · in biuro
-- winGateE · L159 · x -64.9…-63.9 · z 145.2…146.8 · in biuro
-- winGateN · L159 · x -66.4…-64.6 · z 150.6…151.6 · in biuro
-- winPortE · L159 · x 21.6…22.6 · z 38.6…40.4 · in portiernia
-- winPortS · L159 · x 21.9…22.6 · z 38.4…39.4 · in portiernia
+- corridor · L174 · x -92.6…-67.4 · z 145.8…147.8 · in biuro
+- doorEast · L174 · x -63.5 · z 148…149.2 · in biuro
+- doorPortiernia · L174 · x 20.4…21.6 · z 38 · in portiernia
+- doorSouth · L174 · x -66.4…-65.2 · z 143.5 · in biuro
+- doorWest · L174 · x -95.5 · z 146…147.2 · in biuro
+- stBiuro1 · L173 · x -91.2…-86.2 · z 149.5…150.7 · in biuro
+- stBiuro2 · L173 · x -91.2…-86.2 · z 150.9…152.1 · in biuro
+- stairwell · L173 · x -92.6…-84.4 · z 148…152.1 · in biuro
+- vestibule · L173 · x -95.1…-92.6 · z 144.4…148.6 · in biuro
+- winGateE · L175 · x -64.9…-63.9 · z 145.2…146.8 · in biuro
+- winGateN · L175 · x -66.4…-64.6 · z 150.6…151.6 · in biuro
+- winPortE · L175 · x 21.6…22.6 · z 38.6…40.4 · in portiernia
+- winPortS · L175 · x 21.9…22.6 · z 38.4…39.4 · in portiernia
 ### gatehouses (3)
-- gateOffice · L163 · x -67…-63.9 · z 143.9…151.6 · in biuro
-- gatePortiernia · L164 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
-- warsztatLok · L165 · x 58.4…67.6 · z -27.6…-22.5 · in lokomotywownia
+- gateOffice · L179 · x -67…-63.9 · z 143.9…151.6 · in biuro
+- gatePortiernia · L180 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
+- warsztatLok · L181 · x 58.4…67.6 · z -27.6…-22.5 · in lokomotywownia
 
 ## props_canteen.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1

@@ -24,7 +24,7 @@ const ROW_HOLES := 40
 const SKIN := 0.02  # thickness of that inner side; its ends stay this far from the wall's ends, or they would show in the outer face of the next wall
 const NO_LINTEL := 1000.0  # top of an arched window: no upright bricks over it, the arch has its own band
 
-static var walls: Array = []  # the built brick walls: {id, side ("" = no outside), c, face (c of its outer face), a0, a1, from, h, mat, along_z, between (it stands between two houses, on the line c), top, gaps (its real openings, seen from either side)}; rebuilt with the map (reset())
+static var walls: Array = []  # the built brick walls: {id, side ("" = no outside), c, face (c of its outer face), a0, a1, from, h, mat, along_z, between (it stands between two houses, on the line c), top, gaps (its real openings, seen from either side), joins (see joins_of)}; rebuilt with the map (reset())
 static var _materials := {}
 static var _rows: Array[PackedVector4Array] = []  # the table behind SHARED
 static var _shown := -1  # rows already in the picture the shader reads
@@ -125,6 +125,7 @@ static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, seg
 			w["id"] = r["id"] if up else o["id"]
 			w["side"] = ("E" if up else "W") if s["axis"] == "z" else ("N" if up else "S")
 			w["face"] = float(s["c"]) + float(s["T"]) * (0.5 if up else -0.5)
+	w["joins"] = joins_of(s, segs, cfg)
 	w["gaps"] = ops.map(func(o: Dictionary) -> Vector4: return Vector4(o["a"], o["b"], s["base"] + float(o.get("bottom", 0.0)), s["base"] + float(o["top"])))
 	for v: Dictionary in wins:
 		if v.get("kind", "flat") != "flat":
@@ -218,6 +219,55 @@ static func material(key: String) -> ShaderMaterial:
 	return _materials[key]
 
 # The visual boxes of one wall piece: photo brick outside and on the edges of openings, the old brick on the hall side.
+# Where the wall simply runs on as another wall in the same line: {a0, a1: Array of [y0, y1] that the next wall covers}. The inner sides of
+# both stop SKIN short of their ends, which left a 4 cm slit to look out through.
+static func joins_of(s: Dictionary, segs: Array, cfg: Dictionary) -> Dictionary:
+	var out := {"a0": [], "a1": []}
+	var mine := _depth(s)
+	for q: Dictionary in segs:
+		if is_same(q, s) or q["axis"] != s["axis"] or not Depot6Walls.open_wall(q, cfg).is_empty() or float(q["h"]) <= float(q["base"]):
+			continue
+		var its := _depth(q)
+		var y0 := maxf(s["base"], q["base"])
+		var y1 := minf(s["h"], q["h"])
+		if minf(mine.y, its.y) - maxf(mine.x, its.x) < SKIN * 2.0 or y1 - y0 < 0.01:
+			continue
+		if absf(float(q["a1"]) - float(s["a0"])) < 0.01:
+			out["a0"].append([y0, y1])
+		if absf(float(q["a0"]) - float(s["a1"])) < 0.01:
+			out["a1"].append([y0, y1])
+	return out
+
+# From where to where a wall is thick, across its line (as Depot6Walls.emit_walls builds it).
+static func _depth(s: Dictionary) -> Vector2:
+	var c := float(s["c"])
+	var t := float(s["T"])
+	if s["kind"] != "outer":
+		return Vector2(c - t * 0.5, c + t * 0.5)
+	return Vector2(c, c + t) if s["side"] in ["W", "S"] else Vector2(c - t, c)
+
+# Closes the slit at the ends of the wall (joins_of): the inner side runs on to the very end there, as high as the next wall stands.
+static func _close(mg: Depot6Merge, w: Dictionary, axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, hidden := INF) -> void:
+	for e: String in w["joins"]:
+		var end := float(w[e])
+		var from := minf(end, end + (SKIN if e == "a0" else -SKIN))
+		if from < a - 0.001 or from + SKIN > b + 0.001:
+			continue  # this piece does not reach that end
+		for j: Array in w["joins"][e]:
+			var lo := maxf(y0, j[0])
+			var hi := minf(y1, j[1])
+			if hi - lo > 0.005:
+				_strip(mg, axis, from, from + SKIN, c0, c1, lo, hi, w["inside"], hidden)
+
+# The two sides and the top of a box: its ends would lie unseen inside the wall, and so would the side at `hidden` (behind the photo face).
+static func _strip(mg: Depot6Merge, axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, col: String, hidden: float) -> void:
+	var at := func(u: float, c: float, y: float) -> Vector3: return Vector3(c, y, u) if axis == "z" else Vector3(u, y, c)
+	for c: float in [c0, c1]:
+		if c == hidden:
+			continue
+		mg.quad(at.call(a, c, y0), at.call(b, c, y0), at.call(b, c, y1), at.call(a, c, y1), at.call(0.0, -1.0 if c == c0 else 1.0, 0.0), col)
+	mg.quad(at.call(a, c0, y1), at.call(b, c0, y1), at.call(b, c1, y1), at.call(a, c1, y1), Vector3.UP, col)
+
 static func piece(mg: Depot6Merge, key: String, axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float) -> void:
 	var w: Dictionary = walls[int(key.trim_prefix(PREFIX))]
 	var ia := maxf(a, float(w["a0"]) + SKIN)
@@ -225,6 +275,7 @@ static func piece(mg: Depot6Merge, key: String, axis: String, a: float, b: float
 	var from: float = minf(y1, w["from"]) if w["side"] != "" else y1
 	if from > y0 + 0.005:
 		_box(mg, axis, ia, ib, c0, c1, y0, from, w["inside"])
+		_close(mg, w, axis, a, b, c0, c1, y0, from)
 		y0 = from
 	if y1 < y0 + 0.005:
 		return
@@ -235,6 +286,7 @@ static func piece(mg: Depot6Merge, key: String, axis: String, a: float, b: float
 	_photo(mg, axis, a, b, ia, ib, c0 if low else c1, cut, y0, y1, w["mat"])
 	mg.wall_data = was
 	_box(mg, axis, ia, ib, cut if low else c0, c1 if low else cut, y0, y1, w["inside"])
+	_close(mg, w, axis, a, b, cut if low else c0, c1 if low else cut, y0, y1, cut)
 
 # Outer face, top, bottom and the two ends. At the ends of the wall the end faces stand back (ia, ib): in the plane of the next wall's
 # face they would flicker through it.

@@ -14,7 +14,7 @@ const ROOM_MIN := {"wall": 25.0, "floor": 14.0}  # m2 in the smallest room of th
 const ROOM_OLD := ["js_silicate", "js_brick_red", "js_brick_dark", "js_concrete", "js_concrete_wall", "js_concrete_dark"]
 const BACK_OLD := ["js_brick_red", "js_silicate", "js_concrete"]
 const BACK_MIN := {"back_wall": 600.0, "back_floor": 165.0, "back_ceil": 260.0, "corridor_wall": 440.0, "corridor_floor": 110.0}
-const WAGON_M2 := {"hall_floor": 1101.3, "hall_wall": 1183.2, "hall_column": 218.9, "hall_pit": 911.5, "hall_roof": 3100.9}  # as in #698: other halls must not take from it (its wall gave 5.7 m2 of the end walls behind it back to the back rooms, #897)
+const WAGON_M2 := {"hall_floor": 1101.3, "hall_wall": 1184.4, "hall_column": 218.9, "hall_pit": 911.5, "hall_roof": 3100.9}  # as in #698: other halls must not take from it (its wall gave 5.7 m2 of the end walls behind it back to the back rooms, #897; +1.2 m2 where the slits between wall pieces were closed, WallPhoto.joins_of)
 
 var _fails := 0
 
