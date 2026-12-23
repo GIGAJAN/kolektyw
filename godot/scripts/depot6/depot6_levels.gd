@@ -394,13 +394,17 @@ static func _tunnel(zone: Depot6Zone, r: Rect2, depth: float, pit_list: Array, s
 		if not open:
 			zone.box(x0, x1, -depth, 0.0, ze[0], ze[1], "js:js_concrete_wall")
 
-# A ladder from the ground to the slab with the same height it touches. Returns {id, base, top, exit} or {} (no slab).
+# A ladder from the ground to the slab with the same height it touches. An "exit" with three numbers [x, y, z] needs no slab: it
+# steps off onto a sloping roof, lower than the edge it climbs over. Returns {id, base, top, exit} or {} (no slab).
 static func _ladder(holder: Node3D, l: Dictionary, slabs: Array) -> Dictionary:
 	var lr := rect(l["rect"])
 	var to := float(l["to"])
 	var best: Variant = null
 	var best_d := INF
 	var m := lr.get_center()
+	if (l.get("exit", []) as Array).size() == 3:
+		var e: Array = l["exit"]
+		return _put_ladder(holder, l, Vector3(m.x, float(l.get("from", 0.0)), m.y), Vector3(float(l["face"][0]), 0.0, float(l["face"][1])), Vector3(float(e[0]), float(e[1]), float(e[2])))
 	for s in slabs:
 		if not is_equal_approx(float(s["h"]), to):
 			continue
@@ -422,7 +426,10 @@ static func _ladder(holder: Node3D, l: Dictionary, slabs: Array) -> Dictionary:
 	if l.has("exit"):  # optional: where you step off (default: inside the walkway, past its edge)
 		exit2 = Vector2(float(l["exit"][0]), float(l["exit"][1]))
 	var base := Vector3(m.x, float(l.get("from", 0.0)), m.y)  # optional "from": the ladder starts on a roof, not the ground (#607)
-	var exit := Vector3(exit2.x, to, exit2.y)
+	return _put_ladder(holder, l, base, face, Vector3(exit2.x, to, exit2.y))
+
+static func _put_ladder(holder: Node3D, l: Dictionary, base: Vector3, face: Vector3, exit: Vector3) -> Dictionary:
+	var to := float(l["to"])
 	var ladder := Ladder.make(holder, base, to, face, exit)
 	Depot6GalleryPhoto.ladder(ladder)
 	return {"id": l["id"], "base": base, "top": to, "exit": exit}

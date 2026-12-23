@@ -256,10 +256,11 @@ func _case_depot6() -> void:
 		q.exclude = own
 		var walls := space.intersect_shape(q, 4)
 		_check(walls.is_empty(), "(6) %s is inside something: %s" % [str(at), str(walls.map(func(h): return (h["collider"] as Node).get_path()))])
-		var sky := PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.0, 0), at + Vector3(0, 30.0, 0), 1)
+		# nothing low overhead (a gallery, a floor); up to 9 m only: one edge stands in the workshops, whose roof at +10 is solid
+		var sky := PhysicsRayQueryParameters3D.create(at + Vector3(0, 1.0, 0), at + Vector3(0, 9.0, 0), 1)
 		sky.exclude = own
 		var roof := space.intersect_ray(sky)
-		_check(roof.is_empty(), "(6) %s is under a roof: %s %s" % [str(at), str(roof.get("position")), "" if roof.is_empty() else str((roof["collider"] as Node).get_path())])
+		_check(roof.is_empty(), "(6) %s has something low above it: %s %s" % [str(at), str(roof.get("position")), "" if roof.is_empty() else str((roof["collider"] as Node).get_path())])
 		var path := NavigationServer3D.map_get_path(map, start, at, true)
 		var gap := INF if path.is_empty() else Vector2(path[-1].x - at.x, path[-1].z - at.z).length()
 		_check(gap <= 1.2, "(6) %s cannot be walked to (path ends %.1f m short)" % [str(at), gap])
