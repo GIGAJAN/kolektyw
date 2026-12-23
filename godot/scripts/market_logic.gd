@@ -144,6 +144,6 @@ static func format_need(id: String, amount: float) -> String:
 		return rub_text(amount)
 	if amount <= 0.0:
 		return "0 kg"
-	if amount < 1.0:
+	if amount < 1.0 and not Proc.per_gram(id):
 		return "%d g" % maxi(1, roundi(amount * 1000.0))
-	return "%s kg" % Proc.kg_text(amount, 0.1)
+	return Proc.amount_text(id, amount, 0.1)

@@ -170,8 +170,18 @@ static func metals_text(metals: Dictionary) -> String:
 	var names: Dictionary = GameData.load_data("metals")["METALS"]
 	var parts: Array = []
 	for id in metals.keys():
-		parts.append("%s kg %s" % [kg_text(float(metals[id]), 0.1), String(names[id]["name"])])
+		parts.append("%s %s" % [amount_text(id, float(metals[id]), 0.1), String(names[id]["name"])])
 	return ", ".join(parts)
+
+# A metal the buyer prices per gram (data/market.json PRECIOUS).
+static func per_gram(metal_id: String) -> bool:
+	return metal_id in (GameData.load_data("market")["PRECIOUS"]["metals"] as Array)
+
+# How much of a metal, for any screen: under a kilo of a per-gram metal reads "0,8 g" (in kilos it rounded to "0 kg").
+static func amount_text(metal_id: String, kg: float, step: float = 0.01) -> String:
+	if per_gram(metal_id) and kg > 0.0 and kg < 1.0:
+		return ("%.1f" % (kg * 1000.0)).trim_suffix(".0").replace(".", ",") + " g"  # "0,8 g", "10 g"
+	return "%s kg" % kg_text(kg, step)
 
 # 2.3 -> "2.3", 2.0 -> "2" (JS String(Math.round(n*100)/100)).
 static func kg_text(kg: float, step: float = 0.01) -> String:
@@ -196,7 +206,6 @@ static func stash_weight(gs: Node) -> float:
 
 # ---- electronics dismantling (port of src/minigames/dismantling.js logic + electronicsBench.js) ----
 
-const PRECIOUS := ["gold", "palladium", "silver"]
 
 # The bench takes every electronics item that gives metals (a catalytic converter has no yields: not for this bench).
 static func is_dismantlable(item_id: String) -> bool:
@@ -259,7 +268,7 @@ static func yields_text(yields: Dictionary) -> String:
 	var names: Dictionary = GameData.load_data("metals")["METALS"]
 	var parts: Array = []
 	for m in yields.keys():
-		var amount := "%.1f g" % (float(yields[m]) * 1000.0) if PRECIOUS.has(m) else "%.2f kg" % float(yields[m])
+		var amount := amount_text(m, float(yields[m])) if per_gram(m) else "%.2f kg" % float(yields[m])
 		parts.append("%s %s" % [amount, String(names[m]["name"])])
 	return ", ".join(parts)
 
@@ -268,24 +277,39 @@ static func yields_text(yields: Dictionary) -> String:
 static func is_scrap(item_id: String) -> bool:
 	return String(_items().get(item_id, {}).get("kind", "")) == "scrap"
 
+# The catalytic converter (#865) is broken open at the same anvil, but it is its own family: never part of "everything",
+# one can at a time, and the grams of its ceramic core are fixed (data/scrap_station.json "converter").
+static func converter_cfg() -> Dictionary:
+	return GameData.load_data("scrap_station")["converter"]
+
+static func is_converter(item_id: String) -> bool:
+	return item_id == String(converter_cfg()["item"])
+
+static func on_anvil(item_id: String) -> bool:
+	return is_scrap(item_id) or is_converter(item_id)
+
 # The level's effects {yield, seconds, secondsPerKg, heatPerKg, smokeFactor}. No generator fuel yet (no power module).
 static func scrap_tool(gs: Node) -> Dictionary:
 	var levels: Array = GameData.load_data("upgrades")["UPGRADES"]["scrapStation"]["levels"]
 	var lvl := clampi(int(gs.state["upgrades"]["scrapStation"]), 1, levels.size() - 1)
 	return levels[lvl]["effects"]
 
-# Scrap in the wardrobe and the bag together: [{item, count}].
+# What the anvil takes, from the wardrobe and the bag together: [{item, count}], converters last.
 static func scrap_options(gs: Node) -> Array:
 	var count := {}
 	for e in gs.state["inventory"]:
-		if is_scrap(String(e["item"])):
+		if on_anvil(String(e["item"])):
 			count[String(e["item"])] = int(count.get(String(e["item"]), 0)) + int(e["count"])
 	for id in gs.state["bag"]:
-		if is_scrap(String(id)):
+		if on_anvil(String(id)):
 			count[String(id)] = int(count.get(String(id), 0)) + 1
 	var out: Array = []
 	for id in count.keys():
-		out.append({"item": id, "count": count[id]})
+		if not is_converter(id):
+			out.append({"item": id, "count": count[id]})
+	for id in count.keys():
+		if is_converter(id):
+			out.append({"item": id, "count": count[id]})
 	return out
 
 static func scrap_kg(batch: Array) -> float:
@@ -296,6 +320,10 @@ static func scrap_kg(batch: Array) -> float:
 
 static func scrap_seconds(gs: Node, batch: Array) -> float:
 	var fx := scrap_tool(gs)
+	if batch.size() == 1 and is_converter(String(batch[0]["item"])):  # longer than a radiator, however light
+		var c := converter_cfg()
+		var ref := [{"item": c["refItem"], "count": int(batch[0]["count"])}]
+		return float(c["timeMult"]) * (float(fx["seconds"]) + float(fx["secondsPerKg"]) * scrap_kg(ref))
 	return float(fx["seconds"]) + float(fx["secondsPerKg"]) * scrap_kg(batch)
 
 # Metal from `count` pieces at a yield share. Steel scrap as the old game: whole weight x yield = steel (rust and all).
@@ -303,6 +331,11 @@ static func scrap_seconds(gs: Node, batch: Array) -> float:
 static func scrap_yields(item_id: String, count: int, share: float) -> Dictionary:
 	var it: Dictionary = _items()[item_id]
 	var contains: Dictionary = it.get("contains", {})
+	if is_converter(item_id):  # the shell's steel loses the level's share; platinum and palladium are the same at any level
+		var can := {}
+		for m: String in contains.keys():
+			can[m] = float(contains[m]) * count * (share if m == "steel" else 1.0)
+		return can
 	if contains.has("steel"):
 		return {"steel": float(it["weightKg"]) * count * share}
 	var out := {}
@@ -318,7 +351,7 @@ static func process_scrap(gs: Node, batch: Array) -> Dictionary:
 	var metals := {}
 	for e: Dictionary in batch:
 		var id := String(e["item"])
-		if not is_scrap(id):
+		if not on_anvil(id):
 			continue
 		var n := 0
 		for i in int(e["count"]):

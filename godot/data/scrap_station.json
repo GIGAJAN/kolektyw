@@ -1,9 +1,10 @@
 {
-  "_comment": "The torch and anvil (#1033, port of src/cellar/scrapStation.js). holdSeconds is the old game's HOLD_SECONDS; yields, times and Heat are upgrades.json scrapStation. The rest is the picture (scripts/scrap_view.gd), metres: the anvil face is at y 0, the floor at floorY.",
+  "_comment": "The torch and anvil (#1033, port of src/cellar/scrapStation.js). holdSeconds is the old game's HOLD_SECONDS; yields, times and Heat are upgrades.json scrapStation. converter (#865): broken open at the same anvil, one at a time, timeMult x the refItem's time; its metals are items.json contains (steel x the level's yield, platinum and palladium always whole). The rest is the picture (scripts/scrap_view.gd), metres: the anvil face is at y 0, the floor at floorY.",
   "holdSeconds": 0.6,
   "resultSeconds": 2.6,
   "hammerFrom": 0.65,
   "hammerEvery": 0.6,
+  "converter": {"item": "catalytic_converter", "refItem": "scrap_radiator", "timeMult": 1.6, "slot": [0.24, 0.17]},
   "floorY": -0.55,
   "slots": [[-0.5, -0.42], [0.0, -0.55], [0.5, -0.42], [-0.6, 0.02], [0.6, 0.02], [-0.4, 0.22], [0.4, 0.22]],
   "camera": {"pos": [0.0, 0.66, 0.86], "target": [0.0, -0.2, -0.02], "fov": 50.0, "introFrom": [0.25, 0.95, 1.35], "introSeconds": 0.7},

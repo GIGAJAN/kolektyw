@@ -40,12 +40,14 @@ func offer(gs: Node, list: Array) -> void:
 	phase = "pick"
 
 func _set_options(list: Array) -> void:
-	options = list.duplicate()
-	if list.size() > 1:
+	# Converters stay out of "everything": selling one whole is the other choice, so breaking it is picked on purpose (#865).
+	options = list.filter(func(o): return not Proc.is_converter(String(o["item"])))
+	if options.size() > 1:
 		var n := 0
-		for o: Dictionary in list:
+		for o: Dictionary in options:
 			n += int(o["count"])
 		options.append({"item": "", "count": n})
+	options.append_array(list.filter(func(o): return Proc.is_converter(String(o["item"]))))
 	choice = -1
 	held = 0.0
 
@@ -53,9 +55,12 @@ func _set_options(list: Array) -> void:
 func batch_of(i: int) -> Array:
 	if i < 0 or i >= options.size():
 		return []
-	if String(options[i]["item"]) != "":
+	var item := String(options[i]["item"])
+	if Proc.is_converter(item):
+		return [{"item": item, "count": 1}]  # one can on the anvil at a time, the rest stay whole
+	if item != "":
 		return [options[i]]
-	return options.filter(func(o): return String(o["item"]) != "")
+	return options.filter(func(o): return String(o["item"]) != "" and not Proc.is_converter(String(o["item"])))
 
 func press(i: int) -> void:
 	if phase == "pick" and i >= 0 and i < options.size():

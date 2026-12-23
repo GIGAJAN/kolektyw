@@ -25,6 +25,7 @@ const Elevator := preload("res://scripts/elevator_logic.gd")
 const Aftermath := preload("res://scripts/elevator_aftermath.gd")
 const Market := preload("res://scripts/market_logic.gd")   # format_need ("10 kg")
 const GameData := preload("res://scripts/game_data.gd")
+const Keep := preload("res://scripts/guest_keep.gd")        # what is a guest's own (#1038)
 
 signal changed   # ops or a welcome arrived: screens that show money / stash may refresh
 signal launch_started  # the elevator's lever was pulled in this room (#868): whoever stands on the allotments sees the film
@@ -66,6 +67,7 @@ func bind(g: Node) -> void:
 		gs.ask_host_take = Callable()
 	if gs != null and gs.state_replaced.is_connected(_on_replaced):
 		gs.state_replaced.disconnect(_on_replaced)
+	_bind_own(g)
 	gs = g
 	if gs != null:
 		gs.on_commit = flush
@@ -82,6 +84,7 @@ func is_guest() -> bool:
 func flush() -> void:
 	if _net == null or gs == null or not _net.online or not (_net.is_host or gs.net_guest):
 		return
+	keep_own()   # a guest's bag is on disk before the room hears that something left it: never in two places (#1038)
 	var cur := _view(gs.state)
 	if _snap.is_empty():
 		_snap = cur
@@ -98,6 +101,7 @@ func flush() -> void:
 				_ops_down.rpc_id(id, ops)
 	else:
 		_sent.append(ops)
+		_after.append([])
 		_ops_up.rpc_id(1, ops, base)
 
 static func _elevator_of(view: Dictionary) -> Dictionary:
@@ -376,9 +380,11 @@ func _ack_down(till: Dictionary) -> void:
 	if gs == null or not gs.net_guest:
 		return
 	_sent.pop_front()
+	var waiting: Array = _after.pop_front() if not _after.is_empty() else []
 	flush()
 	if _sent.is_empty():   # nothing of mine on the way: the host's numbers are the numbers
 		_set_till(till)
+	_answered(waiting, true, "")
 
 func _set_till(till: Dictionary) -> void:
 	var before := _view(gs.state)
@@ -403,6 +409,7 @@ func _refused_down(st: Dictionary, why: Array) -> void:
 		return
 	flush()   # what I did meanwhile goes out, and is put back on top below
 	_sent.pop_front()
+	var waiting: Array = _after.pop_front() if not _after.is_empty() else []
 	for k in st:
 		if k == "minutes" or not (k in SKIP):   # my place, bag and what lies on my floor stay mine
 			gs.state[k] = st[k]
@@ -411,6 +418,7 @@ func _refused_down(st: Dictionary, why: Array) -> void:
 		_write(ops)
 	_say(why)
 	changed.emit()
+	_answered(waiting, false, last_message)
 
 # One plain line in the middle of the screen (as net_loot.gd's "too slow").
 func _say(why: Array) -> void:
@@ -539,26 +547,42 @@ func _welcome(st: Dictionary) -> void:
 	gs.state = fresh
 	gs.net_guest = true
 	_snap = _view(gs.state)
-	_sent.clear()
+	_drop_sent()
+	if not was_guest:   # my file holds what I walk in with, before anything can happen to it
+		_kept = Keep.of(_own)
+		gs.write_save(Keep.file_of(_own, _kept))
+	keep_own()
 	changed.emit()
 
 # Left the room (or the host closed it): my own cellar comes back; the raid bag, the wounds and the place stay as they are now.
 func _on_left() -> void:
 	if gs != null and not gs.net_guest and _save_in >= 0.0:
 		gs.save_game()   # host: a guest's work is still waiting for the 3 s timer, the room is closing now
-	if gs != null and not _own.is_empty():
+	var was_guest := gs != null and not _own.is_empty()
+	var mid_raid := was_guest and (_left_mid_raid or haul_open())
+	_left_mid_raid = false
+	if was_guest:
 		var back: Dictionary = _own
 		back["place"] = gs.state.get("place", back.get("place", PlacesScript.home_id))
 		back["bag"] = gs.state.get("bag", [])
 		back["confiscated"] = gs.state.get("confiscated", {})
 		back["health"] = gs.state.get("health", {})
+		if mid_raid:   # the haul of an unfinished raid is gone: what my file holds is what I have (#1038)
+			back["bag"] = (_kept["bag"] as Array).duplicate()
+			back["confiscated"] = (_kept["confiscated"] as Dictionary).duplicate(true)
+			back["place"] = PlacesScript.home_id
 		gs.state = back
 	_own = {}
-	_sent.clear()
+	_kept = {}
 	if gs != null:
 		gs.net_guest = false
 	_snap = {}
 	_save_in = -1.0
+	_drop_sent()
+	if was_guest:
+		gs.save_game()   # left, or the connection dropped: what he carries is written at once (#1038)
+	if mid_raid:
+		_raid_lost()
 	changed.emit()
 
 # The host's world clock: a guest's own clock only runs between these messages.
@@ -570,11 +594,91 @@ func _clock(minutes: float, day: int) -> void:
 			gs.state["day"] = day
 
 # A guest closes the window: his own cellar (and the bag he carries) must be written, not the host's one.
-# (GameState's own close handler writes nothing while net_guest is on, so this has to restore first.)
+# (GameState's own close handler writes nothing while net_guest is on; _on_left restores and then writes.)
 func _notification(what: int) -> void:
 	if what == Node.NOTIFICATION_WM_CLOSE_REQUEST and gs != null and gs.net_guest:
 		_on_left()
-		gs.save_game()
+
+# ---- the guest's own things, safe from a crash (#1038, guest_keep.gd) ----
+
+var away_fn: Callable         # () -> bool: am I out on a raid (tests set it, one process has one Places)
+var _kept := {}               # guest: bag, confiscated and wounds as last written
+var _after: Array = []        # guest: beside _sent, who waits to hear whether that message was accepted
+var _left_mid_raid := false   # guest: the line went while my raid was still on
+
+func is_away() -> bool:
+	if away_fn.is_valid():
+		return away_fn.call()
+	var raid := _raid()
+	if raid == null:
+		return false
+	if raid.raid_place != "":
+		return true
+	var places := get_node_or_null("/root/Places")
+	return places != null and raid.is_raid_place(String(places.current))
+
+# The room's raid (net_raid.gd); none where only the cellar sync stands on a bare Net (fall_health_test).
+func _raid() -> Node:
+	return _net.get("raid") as Node
+
+# My joint raid is still on: what I picked up is not mine yet (it is once I am out, also while I wait for the others).
+func haul_open() -> bool:
+	var raid := _raid()
+	return raid != null and raid.raid_place != "" and not raid.waiting and String(raid.raid_states.get(_net.my_id(), "")) == "inside"
+
+## Net.leave() calls this first, before the raid and the room forget who I was.
+func note_leaving() -> void:
+	_left_mid_raid = haul_open()
+
+# Cable pulled (or the host gone) mid-raid: no walking out with the loot, so the raid ends here, at home.
+func _raid_lost() -> void:
+	get_tree().call_group("scrap_cart", "set", "finished", true)   # the cart's load is haul too: not into my save
+	gs.bag_changed.emit()
+	last_message = _net.text("raidLineLost")
+	var places := get_node_or_null("/root/Places")
+	if places != null and places.has_method("show_note") and DisplayServer.get_name() != "headless":
+		places.show_note(last_message, 6.0)
+	_net.raid.home_fn.call_deferred()   # deferred: not at all if the game is just closing
+
+## Writes the guest's own save if what is his has changed. At home all of it; on a raid only what left the bag.
+func keep_own() -> void:
+	if gs == null or _own.is_empty() or not gs.net_guest:
+		return
+	var out: bool = is_away() and not (_raid() != null and _raid().waiting)   # out and waiting: the haul is in
+	var now := Keep.away(_kept, gs.state) if out else Keep.of(gs.state)
+	if now == _kept:
+		return
+	_kept = now
+	gs.write_save(Keep.file_of(_own, _kept))
+
+func _bind_own(g: Node) -> void:
+	if gs != null and gs.bag_changed.is_connected(keep_own):
+		gs.bag_changed.disconnect(keep_own)
+	if gs != null and gs.when_agreed == _when_agreed:
+		gs.when_agreed = Callable()
+	if g != null:
+		g.bag_changed.connect(keep_own)
+		g.when_agreed = _when_agreed
+
+# GameState.after_agreed(): hang on the last message that is still unanswered.
+func _when_agreed(done: Callable) -> void:
+	if _after.is_empty():
+		done.call(true, "")
+	else:
+		(_after[-1] as Array).append(done)
+
+func _answered(waiting: Array, ok: bool, why: String) -> void:
+	for done: Callable in waiting:
+		if done.is_valid():
+			done.call(ok, why)
+
+# No answer will come any more (left the room, the host started over): none of those count as paid.
+func _drop_sent() -> void:
+	var all := _after
+	_after = []
+	_sent.clear()
+	for waiting: Array in all:
+		_answered(waiting, false, "")
 
 func _process(delta: float) -> void:
 	if _net == null or gs == null or not _net.online:

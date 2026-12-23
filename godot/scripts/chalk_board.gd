@@ -17,6 +17,7 @@ var _raid: Node
 var _tex: ImageTexture
 var _base: Image
 var _pits: Image
+var _question := ""
 var _ask := ""
 var _rows: Array = []           # [{name, answer}] as net_raid.vote_rows() gives them
 var _keep := -1.0               # seconds until it is wiped
@@ -66,9 +67,13 @@ func _look() -> void:
 		return
 	else:
 		_keep = float(_cfg["keepSeconds"])
-	show_vote(_raid.place_name(_raid.vote_place), _raid.vote_rows())
+	if _raid.get("vote_kind") == "sleep":   # the same wall asks who wants to sleep, and until when (#1038)
+		show_vote(_raid.vote_place, _raid.vote_rows(), _words["sleepAsk"])
+	else:
+		show_vote(_raid.place_name(_raid.vote_place), _raid.vote_rows())
 
-func show_vote(place: String, rows: Array) -> void:
+func show_vote(place: String, rows: Array, question := "") -> void:
+	_question = question if question != "" else String(_words["ask"])
 	_ask = String(_words["place"]) % place
 	_rows = rows
 	var img := _base.duplicate() as Image
@@ -76,7 +81,7 @@ func show_vote(place: String, rows: Array) -> void:
 	img.blend_rect(_pits, Rect2i(Vector2i.ZERO, Art.BOARD), Vector2i.ZERO)
 	picture = _mipped(img)
 	_tex.update(picture)
-	written = _words["ask"] + " " + _ask
+	written = _question + " " + _ask
 	for r: Dictionary in rows:
 		written += "\n%s %s" % [r["name"], r["answer"]]
 
@@ -92,7 +97,7 @@ func _line(img: Image, text: String, at: Dictionary, rnd_seed: int, max_x: Strin
 	return Hand.write(img, text, Vector2(at["x"], at["y"]), rnd_seed, at["slope"], float(_cfg[max_x]) - float(at["x"]))
 
 func _write(img: Image) -> void:
-	_line(img, _words["ask"], _cfg["ask"], 1, "maxX")
+	_line(img, _question, _cfg["ask"], 1, "maxX")
 	_line(img, _ask, _cfg["place"], 2, "maxX")
 	for i in mini(_rows.size(), (_cfg["names"] as Array).size()):
 		var at: Dictionary = _cfg["names"][i]

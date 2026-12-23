@@ -14,6 +14,8 @@ var state: Dictionary = {}
 var net_guest := false  # a guest in a room (#567): the cellar is the host's, nothing of mine is written to disk
 var on_commit: Callable  # multiplayer hook (net_state.gd): called by save_game() so shared changes go to the room
 var ask_host_take: Callable  # multiplayer hook (net_state.gd): a guest's take from the stash is a request to the host
+var when_agreed: Callable  # multiplayer hook (net_state.gd): tells when the host has accepted what a guest just sent
+var save_path := SAVE_PATH  # several players in one test process each have their own file
 
 signal bag_changed
 signal bag_refused(item_id: String)  # tried to pick up something too heavy
@@ -75,27 +77,39 @@ func reset_state() -> void:
 	state_replaced.emit()
 
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	return FileAccess.file_exists(save_path)
+
+# done(ok, why) runs when the host has taken the last save_game(): at once offline and for the host, later for a guest.
+# For what must not happen unless it was really paid for (#1038).
+func after_agreed(done: Callable) -> void:
+	if net_guest and when_agreed.is_valid():
+		when_agreed.call(done)
+	else:
+		done.call(true, "")
 
 func save_game() -> bool:
 	if on_commit.is_valid():
 		on_commit.call()
 	if net_guest:
 		return true  # my own save stays untouched while I play in the host's cellar
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	return write_save(state)
+
+# Through a side file, so a game that dies in the middle of writing leaves the old save whole (#1038).
+func write_save(what: Dictionary) -> bool:
+	var file := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
 	if file == null:
 		return false  # the game still works, just doesn't save
-	var data := state.duplicate(true)
+	var data := what.duplicate(true)
 	data["version"] = SAVE_VERSION
 	file.store_string(JSON.stringify(data))
 	file.close()
-	return true
+	return DirAccess.rename_absolute(save_path + ".tmp", save_path) == OK
 
 # Copies saved values over fresh defaults, so keys added later keep their defaults and a damaged save can't break the game.
 func load_game() -> bool:
 	if not has_save():
 		return false
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file := FileAccess.open(save_path, FileAccess.READ)
 	if file == null:
 		return false
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
