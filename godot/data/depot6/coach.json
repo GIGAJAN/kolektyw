@@ -1,0 +1,10 @@
+{
+	"_comment": "The passenger coach of depot 6 (scripts/depot6/depot6_coach.gd). Metres, in the coach's own frame: z along it (+z = the boiler end with the chimney and the roof ladder), side -1 / +1 = the sides at x < 0 / x > 0, heights above the rail head. bufferFace = where the buffer plates end (half of len in rolling.json). variants (the n-th coach of rolling.json gets the n-th, over and over; \"model\" of a placement picks one): marks = the number on both sides; panes = the pictures of coach_windows.png that may stand behind the windows (0 curtains tied back, 1 curtains closed, 2 blind half down, 3 a curtain fallen down, 4 bare glass, 5 cracked, 6 papered over), drawn by seed; broken / boarded = windows [side, number -5..5] without glass / with planks over them; ajar = doors standing open on the dark [side, end]; noStep = doors whose lower step is gone [side, end]; dents = knocks in the pressed ribs [side, z, half length, how deep]; hoseLean = m the brake hoses hang aside.",
+	"bogieAt": 8.5,
+	"bufferFace": 12.25,
+	"variants": [
+		{ "seed": 41, "marks": "coach_marks_1", "panes": [0, 0, 1, 2, 3, 4], "broken": [[-1, 3], [1, -2]], "boarded": [[-1, -4]], "ajar": [[-1, 1]], "noStep": [[1, -1]], "dents": [[-1, 2.4, 0.8, 0.055]], "hoseLean": 0.05 },
+		{ "seed": 57, "marks": "coach_marks_2", "panes": [1, 1, 4, 5, 6, 2], "broken": [[1, 4]], "boarded": [[1, 1], [-1, 5]], "ajar": [[1, -1]], "noStep": [[-1, 1]], "dents": [[1, -5.2, 1.1, 0.06]], "hoseLean": -0.06 },
+		{ "seed": 73, "marks": "coach_marks_3", "panes": [4, 4, 0, 3, 6, 2], "broken": [[-1, -1], [-1, 0]], "boarded": [[1, -4]], "ajar": [], "noStep": [[-1, -1]], "dents": [[-1, -3.4, 0.9, 0.06]], "hoseLean": 0.03 }
+	]
+}

@@ -232,13 +232,13 @@ static func _roof(p: Pen, o: Dictionary, rng: RandomNumberGenerator) -> void:
 				for i in range(1, arc.size() - 1):  # trodden in, or lifted by the wind
 					after[i] = rng.randf_range(-0.03, 0.012)
 			for i in arc.size() - 1:
-				_sheet(p, arc[i], arc[i + 1], zs[j], zs[j + 1], Vector4(before[i], before[i + 1], after[i], after[i + 1]))
+				p.facet(arc[i], arc[i + 1], zs[j], zs[j + 1], Vector4(before[i], before[i + 1], after[i], after[i + 1]))
 			before = after
 	for k in range(1, cuts.size() - 1):  # the seams
 		p.paint("steel", Pen.ROOF, 0.12)
 		for i in arc.size() - 1:
 			for h: float in [-1.0, 1.0]:
-				_sheet(p, arc[i], arc[i + 1], minf(cuts[k], cuts[k] + h * 0.045), maxf(cuts[k], cuts[k] + h * 0.045), Vector4(0.0, 0.0, 0.018, 0.018) if h < 0.0 else Vector4(0.018, 0.018, 0.0, 0.0))
+				p.facet(arc[i], arc[i + 1], minf(cuts[k], cuts[k] + h * 0.045), maxf(cuts[k], cuts[k] + h * 0.045), Vector4(0.0, 0.0, 0.018, 0.018) if h < 0.0 else Vector4(0.018, 0.018, 0.0, 0.0))
 	# the eave: the sheet is folded down over the top rail
 	p.paint("steel", Pen.ROOF, 0.2)
 	for s: float in [-1.0, 1.0]:
@@ -264,14 +264,6 @@ static func _roof(p: Pen, o: Dictionary, rng: RandomNumberGenerator) -> void:
 			p.quad(Vector3(x + s * 0.08, y.x, z0), Vector3(x + s * 0.08, y.y, z0), Vector3(x + s * 0.08 + skew, y.y, z1), Vector3(x + s * 0.08 + skew, y.x, z1), Vector3(s, 0, 0))
 		p.quad(Vector3(x - 0.08, y.x, z0), Vector3(x + 0.08, y.x, z0), Vector3(x + 0.08, y.y, z0), Vector3(x - 0.08, y.y, z0), Vector3.FORWARD)
 		p.quad(Vector3(x - 0.08 + skew, y.x, z1), Vector3(x + 0.08 + skew, y.x, z1), Vector3(x + 0.08 + skew, y.y, z1), Vector3(x - 0.08 + skew, y.y, z1), Vector3.BACK)
-
-# One facet of the roof from z0 to z1, its four corners raised by lift = (a z0, b z0, a z1, b z1).
-static func _sheet(p: Pen, a: Vector3, b: Vector3, z0: float, z1: float, lift: Vector4) -> void:
-	var out := Vector3(a.y - b.y, b.x - a.x, 0)
-	var ua := Vector2(a.z, 0)
-	var ub := Vector2(b.z, 0)
-	p.tri(Vector3(a.x, a.y + lift.x, z0), Vector3(b.x, b.y + lift.y, z0), Vector3(b.x, b.y + lift.w, z1), out, ua, ub, ub)
-	p.tri(Vector3(a.x, a.y + lift.x, z0), Vector3(b.x, b.y + lift.w, z1), Vector3(a.x, a.y + lift.z, z1), out, ua, ub, ua)
 
 # ---- under the floor
 static func _underframe(p: Pen, o: Dictionary) -> void:

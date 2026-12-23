@@ -1,5 +1,5 @@
 // Depot 6 rolling stock from photos (#699; before: code-painted wear #562). One shader for the glb models (box wagons, shunter) and the
-// built ones (coaches, open wagons, the VL10): every vehicle is its own mesh, so everything is laid out in ITS frame: +z along the
+// built ones (the VL10): every vehicle is its own mesh, so everything is laid out in ITS frame: +z along the
 // vehicle, y up from the rail head, x across. Pictures (tools/bake_photo_rolling.py, 4 m each, 64 px/m) show the same paint in four
 // states: base, pale, dirty, peeling; plus rust, dark rust, grime, oil. The shader picks one of them per hard pixel, so every pixel
 // stays a palette colour and there are no soft gradients. Where:
@@ -9,8 +9,8 @@
 //   running gear    brake dust, rust and oil
 //   sliding door    (#705, geometry in depot6_box_door.gd; UV2.y says which part) a ribbed steel leaf: rust runs down the valleys from the
 //                   rail, grime at the guide shoes, bare steel round the lever; rollers, rails and lever are rusty steel
-//   real shapes     (the covered wagon, drawn by depot6_wagon_pen.gd) UV2.y says what a face is: 3 frame profile, 4 roof sheet, 5 running gear,
-//                   6 the dark behind a hole, 7 bare planks, 8 a round face; COLOR carries extra dirt, rivet flanges and worn edges
+//   real shapes     (covered wagon, coach, open wagon, drawn by depot6_wagon_pen.gd) UV2.y says what a face is: 3 frame profile, 4 roof sheet, 5 running gear,
+//                   6 the dark behind a hole, 7 bare planks, 8 a round face, 9 a window of the coach, 10 scrap in the open wagon; COLOR carries extra dirt, rivet flanges and worn edges
 // The vehicle's place in the map seeds everything, so two wagons of one type never look the same. Numbers: data/rolling_photo.json.
 shader_type spatial;
 
@@ -41,6 +41,10 @@ uniform float post_m = 1.5;        // steel straps on boards / joints between sh
 uniform float stake_w = 0.0;       // steel sheets between stakes this wide (m), 0 = the sheets just meet
 uniform float post_from = 0.0;     // > 0: the vehicle has REAL posts (depot6_box_wagon.gd): the first so far from the middle, then every post_m; none is painted
 uniform float end_post = 0.0;      // the two real posts of an end wall at x = +-this
+uniform float roof_sheet = 0.0;    // > 0: the REAL seams of the roof (or of the open wagon's floor) stand every so many metres; none is painted
+uniform float no_welds = 0.0;      // > 0: the sheets between real posts have a real relief, no weld is painted across them
+uniform vec4 windows = vec4(0.0);  // the coach (depot6_coach.gd): step of the windows along the side, half width, foot, head (m); 0 = no real windows
+uniform sampler2D panes : source_color, filter_nearest_mipmap, repeat_disable;  // what stands behind the glass
 uniform float door_half = 0.0;     // no straps across the door in the middle
 uniform float door_post = 0.0;     // width of the steel posts beside the door, 0 = none
 // the sliding door (depot6_box_door.gd sets the places, all in the vehicle's frame, m)
@@ -204,6 +208,17 @@ void fragment() {
 			if (cell < 3.0 && tone.g > 0.72 && tone.g < 0.9 && fract(w.y * 4.0) < 0.10) groove = true;   // rivet
 		}
 		shift = vec2(hash(vec2(floor(p.x / 0.6), 3.0)), hash(vec2(floor(p.x / 0.6), 9.0)));
+	} else if (part == 9) {
+		// ---- window glass: the picture behind it, dust in the corners and grey runs from the frame above
+		rust = 0.0;
+		dirt = 0.18 + (s1 - 0.5) * 0.7 + (s2 - 0.5) * 0.5;
+		peel = 0.0;
+	} else if (part == 10) {
+		// ---- scrap: bare rust in patches, old paint of what it was
+		rust = 0.50 + (s1 - 0.5) * 1.2 + (s2 - 0.5) * 0.5 - tone.r * 0.3;
+		dirt = 0.10 + (s2 - 0.5) * 0.9;
+		pale += 0.2;
+		peel += 0.25;
 	} else if (part == 7) {
 		// ---- bare planks: grey, rained on, muddy where feet go
 		rust = 0.0;
@@ -239,12 +254,13 @@ void fragment() {
 		}
 	} else if (flat_face) {
 		// ---- roof: soot along the middle, rust from the sheet joints and the edges
-		float sheet = framed ? 1.61 : 1.15;                                  // the real roof has its seams every 1.61 m
+		bool seamed = framed || roof_sheet > 0.0;
+		float sheet = roof_sheet > 0.0 ? roof_sheet : (framed ? 1.61 : 1.15);   // the real roof of the covered wagon has its seams every 1.61 m
 		float j = abs(fract(w.x / sheet + 0.5) - 0.5) * sheet;
 		rust = exp(-j / 0.10) * 0.55 + (s1 - 0.35) * 0.95;
 		dirt = 0.42 + (s2 - 0.5) * 1.2 + 0.25 * (1.0 - abs(w.y) / 1.5);
-		groove = !framed && j < 0.5 * cell / TEXELS && cell < 5.0;
-		if (framed) {
+		groove = !seamed && j < 0.5 * cell / TEXELS && cell < 5.0;
+		if (seamed) {
 			float coat = hash(vec2(floor(w.x / sheet), seed * 60.0));            // every sheet has lain there for another number of years
 			rust = exp(-j / 0.07) * 0.35 + (s2 - 0.5) * 0.9 + (s1 - 0.5) * 0.45 + 0.2 + (coat - 0.45) * 0.6 + smoothstep(0.55, 0.75, textureLod(masks, vec2(w.x / 2.7 + seed, w.y / 9.0), 0.0).g) * 0.4 * smoothstep(0.2, 1.3, abs(w.y));  // rain runs down the arch
 			dirt -= 0.12;
@@ -304,7 +320,7 @@ void fragment() {
 			else if (coat > 0.80) { pale -= 0.6; peel -= 0.35; dirt = 0.0; }     // painted again not long ago
 			strap = abs(to) < half_w;
 			float weld = body_floor + high * (0.38 + 0.3 * hash(sheet + 5.0));   // some sheets are two pieces, welded across
-			bool welded = hash(sheet + 9.0 + seed * 11.0) < 0.55 && !strap;
+			bool welded = hash(sheet + 9.0 + seed * 11.0) < 0.55 && !strap && no_welds == 0.0;
 			seam = exp(-(framed ? edge : max(abs(to) - half_w, 0.0)) / 0.05) * seam_rust * 0.8;
 			if (strap) {
 				seam *= 0.2;
@@ -318,6 +334,22 @@ void fragment() {
 					if (cell < 3.0 && abs(w.y - weld) < 0.0079 * cell) groove = true;
 				}
 			}
+		} else if (windows.x > 0.0) {
+			// the coach: smooth welded sheets, everything that stands out is real. Rust eats up from the skirt, stands in the corners under
+			// the windows and runs down from there; hands and brooms never reached the belt above them
+			float off = abs(fract(along / windows.x + 0.5) - 0.5) * windows.x;       // m from the middle of the nearest window
+			bay = floor(along / windows.x + 0.5);
+			shift = vec2(hash(vec2(bay + n.x * 40.0, seed)), hash(vec2(bay, seed + 17.0 + n.x)));
+			seam = 0.0;
+			if (side) {
+				float under = windows.z - w.y;
+				float corner = abs(off - windows.y);
+				float len = 0.15 + 1.1 * hash(vec2(floor(along / windows.x * 2.0), seed * 23.0 + n.x));
+				if (under > -0.06) seam = (1.0 - smoothstep(0.02, 0.09 + 0.05 * s1, corner)) * (1.0 - smoothstep(0.3, 1.0, under / len)) * seam_rust;
+				if (under > -0.06 && under < 0.05 && off < windows.y) seam = max(seam, 0.35);
+				if (w.y > windows.w) pale += 0.10;
+			}
+			peel += tone.b * 0.35;                                               // the crowns of the ribs are knocked bare
 		} else {
 			vec2 plate = vec2(bay, side ? 0.0 : 1.0);
 			shift = vec2(hash(plate + seed), hash(plate + 17.0));
@@ -366,6 +398,7 @@ void fragment() {
 	}
 	if (marks_clean) mark = textureLod(marks, UV, max(lod - 2.0, 0.0));
 	if (part == 6) layer = 4.0 * 4.0 + float(s1 > 0.6 ? BASE : DIRTY);
+	if (part == 9 && layer != GRIME && layer != OIL) mark = textureLod(panes, UV, min(max(lod, 0.0), 3.0));
 	if (groove) layer = layer == RUST ? RUST_DARK : OIL;
 	ALBEDO = mark.a > 0.5 ? mark.rgb : textureLod(pics, vec3(uv, layer), lod).rgb;
 	if (tilt != vec3(0.0)) NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(tilt, 0.0)).xyz);

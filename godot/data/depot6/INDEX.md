@@ -141,6 +141,9 @@ parts@39 D26 · look@46 D11
 _comment@1 "Depot 6 'charac…" · mapResolution@2 0.5 · margin@3 4 · profiles@4 D8 · buildings@14 D18 · indoorKinds@23 L4 · sources@24 L4
 oilAlongTracks@30 D5 · shader@31 D27
 
+## coach.json (10 lines)
+_comment@2 "The passenger c…" · bogieAt@3 8.5 · bufferFace@4 12.3 · variants@5 L3
+
 ## foundry_zone.json (72 lines)
 _comment@1 "Depot 6 scrap y…" · doorFront@2 2.5 · doorSide@3 0.3 · ladderFoot@4 1.2 · gap@5 0.2 · obstacles@6 L3 · keepOut@7 L3 · yard@12 D8
 farm@29 D11 · pumpHouse@54 D4 · pipes@60 D4
@@ -153,6 +156,9 @@ farm@29 D11 · pumpHouse@54 D4 · pipes@60 D4
 _comment@1 "Depot 6 stage 6…" · seed@2 "garages-b1" · leaf@3 D3 · car@4 D5 · freeInside@5 1 · rows@6 L3 · brick@11 D12 · garaz@15 D3
 
 ## geometry.json (1 lines)
+
+## gondola.json (9 lines)
+_comment@2 "The open wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5 L2
 
 ## ground.json (27 lines)
 _comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · path@7 D3 · areaSpill@8 D4 · door@9 D6 · apron@10 D10
@@ -435,8 +441,8 @@ _comment@1 "Written by tool…" · meshes@1 L3
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
-## rolling.json (33 lines)
-_comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@17 L13
+## rolling.json (24 lines)
+_comment@1 "Wagons and the …" · kinds@2 D4 · placements@8 L13
 
 ## roofs.json (21 lines)
 _comment@1 "Depot 6 roofs (…" · shader@2 D16

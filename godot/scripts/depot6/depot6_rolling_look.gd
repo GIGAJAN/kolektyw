@@ -1,5 +1,5 @@
 # The photo look of depot 6 rolling stock (#699): one material recipe for the glb shunter, for the covered wagon
-# (depot6_box_wagon.gd, a mesh of its own) and for the vehicles built from boxes (coaches, open wagons, the VL10). A built vehicle is first collected in its own zone, then becomes ONE mesh in its own frame
+# (depot6_box_wagon.gd), the coach (depot6_coach.gd) and the open wagon (depot6_gondola.gd), meshes of their own, and for the vehicles built from boxes (the VL10, the graveyard). A built vehicle is first collected in its own zone, then becomes ONE mesh in its own frame
 # (+z along it, y from the rail head), so shaders/rolling_wear.gdshader lays the wear over the whole body and the vehicle costs one draw
 # call. Parts without a paint (glass, copper, insulators) go on to the hall's own zone unchanged; so do the colliders.
 # Pictures: tools/bake_photo_rolling.py, numbers: data/rolling_photo.json.
