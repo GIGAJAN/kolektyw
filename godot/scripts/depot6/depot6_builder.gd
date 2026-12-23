@@ -213,7 +213,7 @@ func _build() -> void:
 			rects_by_id[r["id"]] = []
 		rects_by_id[r["id"]].append(r)
 	var stairs_up := (lv["STAIRS_UP"] as Array).map(func(st): return Depot6Levels.rect(st["rect"]))
-	cells.build_zones(rects_by_id, doors, bld["BACK"], cfg, lh["open"], stairs_up)  # nodes are made in step 6, after tracks and wagons joined them
+	cells.build_zones(rects_by_id, doors, bld["BACK"], cfg, lh["open"], stairs_up, lh["cellars"])  # nodes are made in step 6, after tracks and wagons joined them
 
 	# 4. ground, fences, trees, and what the old depot had (grey)
 	var map: Dictionary = trk["MAP"]

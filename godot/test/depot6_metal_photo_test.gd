@@ -11,10 +11,12 @@ const ALLOWED := {
 	"Old_magazyn": "old exported model: its own look (Depot6OldSkin, depot6_old_photo_test)",
 	"Old_dworzec": "the same", "Old_wieza": "the same", "Old_budka": "the same", "Old_nastawnia": "the same",
 	"Doors": "handles and hinges of scripts/swing_door.gd, shared with the other places",
+	"CellarDoor": "the same leaf, shut for good (#945)",
 }
-# The solid boxes of the railings as they were with the sheet parapets (main, before #896). The pipes must not change them.
-const RAIL_BOXES := 82
-const RAIL_METRES := 1044.8
+# The solid boxes of the railings as they were with the sheet parapets (main, before #896: 82, 1044.8 m). The pipes must not change them.
+# Since then: + 3 boxes, 11.6 m round the cellar stairs of the annex (#945: 5.1 + 5.1 + 1.4).
+const RAIL_BOXES := 85
+const RAIL_METRES := 1056.4
 
 var _fails: Array[String] = []
 

@@ -27,7 +27,8 @@ static func _dug(lv: Dictionary) -> Array:
 	return (lv["UNDER"]["tunnels"] as Array) + (lv["UNDER"].get("cellars", []) as Array)
 
 # Holes in the ground. all = pits + tunnels + stairs down (the ground colliders); open = what you can see into from the
-# floor (pits and stairs down; the tunnel is covered by its own ceiling, so floors above it stay whole).
+# floor (pits and stairs down; the tunnel is covered by its own ceiling, so floors above it stay whole);
+# cellars = the stairs of `open` that go down to a cellar.
 static func holes(lv: Dictionary, tracks: Array) -> Dictionary:
 	var open := pits(tracks)
 	for s in lv["UNDER"]["stairs"]:
@@ -35,7 +36,9 @@ static func holes(lv: Dictionary, tracks: Array) -> Dictionary:
 	var all := open.duplicate()
 	for t in _dug(lv):
 		all.append(rect(t["rect"]))
-	return {"all": all, "open": open}
+	var ids := (lv["UNDER"].get("cellars", []) as Array).map(func(t: Dictionary) -> String: return t["id"])
+	var cellars := (lv["UNDER"]["stairs"] as Array).filter(func(s: Dictionary) -> bool: return ids.has(s["tunnel"])).map(func(s: Dictionary) -> Rect2: return rect(s["rect"]))
+	return {"all": all, "open": open, "cellars": cellars}
 
 # Holes cut into the ceiling of the back rooms (the antresola): stairs up that stand inside `r`.
 # Stair rects that open a hole in a slab of height h: only flights that LAND on it (an office floor must not get a hole
