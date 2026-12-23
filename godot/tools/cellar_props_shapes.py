@@ -4,7 +4,7 @@ Nothing here has a collider: the boxes the player bumps into are in data/cellar/
 them or within a hand's breadth of a wall. Details (nails, dials, writing) are painted; triangles go to the outline.
 """
 import numpy as np
-from cellar_props_kit import A, LETTERS, PAL, WOODS, mix, ramp, ss, turn
+from cellar_props_kit import A, GETINAX, LETTERS, PAL, WOODS, getinax, mix, ramp, ss, turn
 
 GREEN, BLUE, GREYP = ("PAINT_GREEN_FADED", "LAMPERIA_GREEN"), ("GUARD_OLD_CAP_TOP", "GUARD_OLD_COAT"), ("FENCE_GREY", "LEAD_GREY")
 CREAM, OXIDE = ("WALLPAPER_LIGHT", "WALLPAPER"), ("OXIDE_RED", "BRICK_SOOT")
@@ -1027,20 +1027,7 @@ def den(S):
     S.lathe((-1.5, 0.0, -4.2), [(0.10, 0), (0.13, 0.02), (0.15, 0.24), (0.155, 0.245), (0.14, 0.24), (0.12, 0.03), (0.01, 0.03)], 10, "metal", caps=False, paint=GREYP, amount=0.55)
     S.piece("electronics_table")
     table(S, 0.55, 1.85, -4.44, -3.82, 0.845, 0.06, "varnish", "x", 4, 0.045)
-
-    def board(c, rgb):
-        if c.face != "+y":
-            return rgb
-        r2 = np.random.default_rng(12)
-        lines = []
-        for _ in range(16):
-            u, v = r2.uniform(0.02, 0.26), r2.uniform(0.02, 0.18)
-            lines.append([(u, v), (u + r2.uniform(-0.08, 0.08), v), (u + r2.uniform(-0.08, 0.08), v + r2.uniform(-0.07, 0.07))])
-        rgb = mix(rgb, "COPPER_DARK", c.strokes(lines, 0.0035) * 0.85)
-        for a, b in r2.uniform((0.02, 0.02), (0.26, 0.18), (26, 2)):
-            rgb = mix(rgb, "SILICATE_LIGHT", c.disc(a, b, 0.003))
-        return rgb
-    S.box((1.10, 0.853, -4.05), (0.28, 0.010, 0.20), "stuff", rot=(0, 6, 0), names="OIL_GREEN_DARK CIRCUIT_GREEN LAMPERIA_GREEN", dens=3, damp=0, decal=board)
+    S.box((1.10, 0.853, -4.05), (0.28, 0.010, 0.20), "stuff", rot=(0, 6, 0), names=GETINAX, dens=3, damp=0, dust=0.5, decal=getinax(0.28, 0.20, 12))
     for a, b, s1 in ((1.18, -4.09, 0.05), (1.13, -4.01, 0.05), (1.03, -4.08, 0.045)):
         S.box((a, 0.866, b), (s1, 0.016, 0.03), "stuff", rot=(0, 6, 0), names="COAL TAR CINDER", dens=3, damp=0)
     for a, b, q in ((1.06, -3.99, 0.012), (1.21, -4.02, 0.009)):

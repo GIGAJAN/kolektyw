@@ -51,19 +51,6 @@ static func build_wreck() -> Node3D:
 	_add(out, st, Transform3D.IDENTITY)
 	return _look(out)
 
-# A plank on a stake with a scrap of paper nailed to it, for the price of the repair (the words are a Label3D, plots_cart.gd).
-# 0, 0 = the foot of the stake, the face looks to +z.
-static func build_note() -> Node3D:
-	var noise := _noise()
-	var st := _tool()
-	_beam(st, noise, Vector3(0, 0, -0.03), Vector3(0.02, 0.62, -0.03), 0.06, 0.05, PaletteScript.WOOD_DARK, PaletteScript.SOOT, 8)
-	for i in 3:
-		_beam(st, noise, Vector3(-0.30, 0.56 + i * 0.13, 0), Vector3(0.30, 0.565 + i * 0.13, 0), 0.03, 0.125, PaletteScript.WOOD, PaletteScript.FENCE_GREY, 12)
-	for i in 4:
-		_beam(st, noise, Vector3(-0.25, 0.59 + i * 0.09, 0.02), Vector3(0.25, 0.592 + i * 0.09, 0.02), 0.008, 0.09, PaletteScript.PAPER, PaletteScript.WALLPAPER, 14)
-	st.generate_normals()
-	return _look(st)
-
 static func _noise() -> FastNoiseLite:
 	var noise := FastNoiseLite.new()
 	noise.seed = 850

@@ -257,10 +257,11 @@ func _rebuild() -> void:
 		var t := Model.tin(_tins, r.size.x * MM, r.size.y * MM, b)  # its name is on the tape in front of it
 		t.position = on_bench(r.get_center())
 		Model.part(t, _g.BINS[b]).position = Vector3(0, 0.006, -0.022)
-	var st := Model.station(_items, _g.zone)
+	var st := Model.station(_items, _g.zone, 0.3)  # big and turned up to you: the solder waits for its needle
 	_station = st["node"]
 	_needle = st["needle"]
-	_station.position = on_bench(Vector2(555, 150))
+	_station.position = Vector3(0.277, 0, -0.043)
+	_station.scale = Vector3.ONE * 1.55
 
 # Words painted or chalked on a thing, in the game's own letters.
 func _chalk(text: String, at: Vector3, px: float, parent: Node3D = null) -> Label3D:

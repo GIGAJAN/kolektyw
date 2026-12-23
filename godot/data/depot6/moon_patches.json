@@ -8,6 +8,8 @@
 			"strip_2_floor": 0.8,
 			"js_floor": 0.55,
 			"js_concrete": 0.4,
+			"cast_paint_floor": 0.55,
+			"cast_": 0.4,
 			"hall_wall": 0.7,
 			"war_wall": 0.4,
 			"lok_wall": 0.4,
@@ -26,11 +28,13 @@
 			"halaWag": [
 				"js_brick_red",
 				"js_concrete",
+				"cast_",
 				"hall_props"
 			],
 			"warsztaty": [
 				"js_brick_red",
 				"js_concrete",
+				"cast_",
 				"hall_props",
 				"ForemanBooth"
 			],
