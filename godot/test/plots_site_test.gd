@@ -71,9 +71,9 @@ func _look() -> void:
 	print("PLOTS_SITE: %d meshes, %d triangles, wood %d, %d pictures" % [_scene.get_node("Look").get_child_count(), tris, wood.mesh.get_faces().size() / 3, mats.size()])
 	var lights := 0
 	for l: Light3D in _scene.find_children("*", "OmniLight3D", true, false) + _scene.find_children("*", "SpotLight3D", true, false):
-		if not _player.is_ancestor_of(l) and not ["Shelter", "Bed", "Stash", "ElevatorSite", "Sheds", "Stove", "StripBench", "Guardhouse", "Phone", "MapBoard", "Radio", "HeatSigns", "PoliceRaid"].has(String(_scene.get_path_to(l)).get_slice("/", 0)):
+		if not _player.is_ancestor_of(l) and not ["Shelter", "Bed", "Stash", "ElevatorSite", "Sheds", "Stove", "ScrapStation", "StripBench", "Guardhouse", "Phone", "MapBoard", "Radio", "HeatSigns", "PoliceRaid"].has(String(_scene.get_path_to(l)).get_slice("/", 0)):
 			lights += 1
-	_check(lights == 1, "%d lamps, only the one by the gate should burn outside the lean-to (#830), the two sheds (#832), the watchman's hut (#833), the elevator (#831) and the torches beyond the fence (#835)" % lights)
+	_check(lights == 1, "%d lamps, only the one by the gate should burn outside the lean-to (#830), the two sheds (#832), the anvil (#1049), the watchman's hut (#833), the elevator (#831) and the torches beyond the fence (#835)" % lights)
 
 # By day the closed brush of the wood edge gives way to ragged plants (#996), and at night the accepted wood is back, triangle for triangle.
 func _undergrowth() -> void:

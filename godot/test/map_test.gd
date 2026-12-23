@@ -196,6 +196,10 @@ func _marks_ok(board: Node) -> String:
 		for b: String in ids:
 			if a != b and (map.names[a] as Rect2).intersects(map.names[b]):
 				return "the names of %s and %s overlap" % [a, b]
+	# The allotments drawn on the sheet lie under the pin of the place that is home, (#1049)
+	var home: Array = places.filter(func(p: Dictionary) -> bool: return String(p["id"]) == "plots")
+	if home.size() != 1 or map.Art.HOME != Vector2(home[0]["pin"][0], home[0]["pin"][1]):
+		return "home is drawn at %s, away from its pin" % map.Art.HOME
 	# Every letter of every name can be written by hand
 	for m: Dictionary in map.marks:
 		for ch: String in String(m["name"]).to_upper():
