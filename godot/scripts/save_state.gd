@@ -4,11 +4,10 @@
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
-const PlacesScript := preload("res://scripts/places.gd")  # only its PLACES list
+const PlacesScript := preload("res://scripts/places.gd")  # only its PLACES list and home_id
 
 const SAVE_PATH := "user://save.json"
 const SAVE_VERSION := 1  # bump when the saved shape changes in a way old saves can't cope with
-const DEFAULT_PLACE := "cellar"
 
 var state: Dictionary = {}
 var net_guest := false  # a guest in a room (#567): the cellar is the host's, nothing of mine is written to disk
@@ -24,7 +23,7 @@ func _init() -> void:
 
 func _fresh_state() -> Dictionary:
 	return {
-		"place": DEFAULT_PLACE,  # id from Places (scripts/places.gd)
+		"place": PlacesScript.home_id,  # id from Places (scripts/places.gd)
 		"money": 0,
 		"day": 1,
 		"minutes": 1080,  # data/time.json startMinutes
@@ -46,7 +45,8 @@ func _fresh_state() -> Dictionary:
 		"priceHistory": {},
 		"vehicle": "bicycle",  # data/vehicles.json START_VEHICLE: the one you ride now
 		"ownedVehicles": ["bicycle"],  # bought in the garage (garage_panel.gd), you may switch between them
-		"elevator": {"stage": 0, "donated": {}},
+		"elevator": {"stage": 0, "donated": {}, "launched": false,  # launched = the finale has been seen (#867)
+			"launchDay": 0, "heard": 0, "heardDay": 0},  # #868: the first dawn after it, the radio items heard (elevator_aftermath.gd)
 		"crafted": {},
 		"shop": {"sold": {}},  # pieces the kiosk sold today: {"d3": {"splint": 1}} (shop_logic.gd)
 		"tools": [],
@@ -105,6 +105,12 @@ func load_game() -> bool:
 			fresh[key] = parsed[key]
 		elif parsed.has(key) and typeof(fresh[key]) in [TYPE_INT, TYPE_FLOAT] and typeof(parsed[key]) in [TYPE_INT, TYPE_FLOAT]:
 			fresh[key] = parsed[key]  # JSON has only floats
+	if not fresh["elevator"].has("launched"):  # saved before the finale (#867); the room sync wants the key to be there
+		fresh["elevator"]["launched"] = false
+	if not fresh["elevator"].has("launchDay"):  # before #868; one that had flown counts from the day it is loaded
+		fresh["elevator"]["launchDay"] = int(fresh["day"]) if fresh["elevator"]["launched"] else 0
+		fresh["elevator"]["heard"] = 0
+		fresh["elevator"]["heardDay"] = 0
 	state = fresh
 	_forget_removed_places()
 	if not parsed.has("sausagesGiven") and parsed.get("inventory") is Array:  # a save from before the sausage
@@ -113,10 +119,10 @@ func load_game() -> bool:
 	state_replaced.emit()
 	return true
 
-# A save may name a place that has left the game (#822): wake up in the cellar, forget what lay there.
+# A save may name a place that has left the game (#822): wake up at home, forget what lay there.
 func _forget_removed_places() -> void:
 	if not _place_exists(str(state["place"])):
-		state["place"] = DEFAULT_PLACE
+		state["place"] = PlacesScript.home_id
 	for key: String in ["picked", "dropped", "confiscated", "cart"]:
 		for place_id: String in (state[key] as Dictionary).keys():
 			if not _place_exists(place_id):

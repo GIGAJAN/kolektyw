@@ -41,6 +41,57 @@
         { "name": "peron stacji", "x": -30, "y": 1.6, "z": -3.3, "yaw": -90 },
         { "name": "cmentarzysko wagonów", "x": 34, "y": 1.6, "z": 112, "yaw": -90 }
       ]
+    },
+    {
+      "name": "działki",
+      "scene": "res://scenes/places/plots.tscn",
+      "views": [
+        { "name": "brama, w głąb", "x": 2, "y": 1.6, "z": 21, "yaw": 4 },
+        { "name": "próbka przy bramie", "x": -6.2, "y": 1.6, "z": 20.5, "yaw": 13 },
+        { "name": "koniec ścieżki, ku bramie", "x": 1.5, "y": 1.6, "z": -19.6, "yaw": 176 }
+      ]
+    },
+    {
+      "name": "pgr",
+      "scene": "res://scenes/places/pgr.tscn",
+      "views": [
+        { "name": "z północy na podwórze", "x": 33, "y": 1.6, "z": -75, "yaw": 180 },
+        { "name": "droga przy oborze, na zachód", "x": 48, "y": 1.6, "z": -40, "yaw": 90 },
+        { "name": "droga przy oborze, na południe", "x": 48, "y": 1.6, "z": -40, "yaw": 180 }
+      ]
+    },
+    {
+      "name": "parking",
+      "scene": "res://scenes/places/carpark.tscn",
+      "views": [
+        { "name": "od roweru ku bramie", "x": 7.6, "y": 1.6, "z": 14.2, "yaw": 12 },
+        { "name": "rząd pierwszy, na zachód", "x": 35.4, "y": 1.6, "z": -1.9, "yaw": 74 },
+        { "name": "rząd trzeci, ku bramie", "x": -8, "y": 1.6, "z": -32, "yaw": 210 }
+      ]
+    },
+    {
+      "name": "działki, noc",
+      "scene": "res://scenes/places/plots.tscn",
+      "elevator": 6, "minutes": 1380, "redraw_shadows": true,
+      "views": [
+        { "name": "od wschodu przy wiacie ze stołem", "x": 25.0, "y": 1.7, "z": 5.4, "yaw": 72 },
+        { "name": "wiata, przy łóżku", "x": 10.05, "y": 1.7, "z": 15.53, "yaw": 2.7 },
+        { "name": "brama, w głąb", "x": 2.0, "y": 1.7, "z": 21.0, "yaw": 4 },
+        { "name": "przez ogród, obie wiaty", "x": 20.2, "y": 1.8, "z": 20.4, "yaw": 40 },
+        { "name": "łuna pieca przy bramie", "x": -3.0, "y": 1.7, "z": 21.0, "yaw": -30 }
+      ]
+    },
+    {
+      "name": "działki, dzień",
+      "scene": "res://scenes/places/plots.tscn",
+      "elevator": 6, "minutes": 780, "redraw_shadows": true,
+      "views": [
+        { "name": "od wschodu przy wiacie ze stołem", "x": 25.0, "y": 1.7, "z": 5.4, "yaw": 72 },
+        { "name": "wiata, przy łóżku", "x": 10.05, "y": 1.7, "z": 15.53, "yaw": 2.7 },
+        { "name": "brama, w głąb", "x": 2.0, "y": 1.7, "z": 21.0, "yaw": 4 },
+        { "name": "przez ogród, obie wiaty", "x": 20.2, "y": 1.8, "z": 20.4, "yaw": 40 },
+        { "name": "łuna pieca przy bramie", "x": -3.0, "y": 1.7, "z": 21.0, "yaw": -30 }
+      ]
     }
   ]
 }

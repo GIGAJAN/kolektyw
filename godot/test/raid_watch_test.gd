@@ -1,7 +1,8 @@
 # Headless test of the raid's time on the wristwatch (#676: raid_watch.gd, wristwatch.gd show_left, raid_run.gd time_left):
 # no strip with the time is left on the screen; the key raises the arm and its hands show what the raid's timer says; letting go lowers
 # it; it comes up by itself at the times of data/wristwatch.json; nothing is ever paused by it; it blocks throwing and gives way to it;
-# cuffs, a ladder and the pause keep it down; at a place that closes at dawn it shows the time to the dawn.
+# cuffs, a ladder and the pause keep it down; at a place that closes at dawn it shows the time to the dawn; outside a raid (the
+# cellar) the same key shows the time of day (#952).
 #   godot --headless --path godot --fixed-fps 60 -s res://test/raid_watch_test.gd
 # Prints "RAID WATCH OK" (exit 0) or "RAID WATCH FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -56,6 +57,7 @@ func _run() -> void:
 	_scene.queue_free()
 	await process_frame
 	await _depot()
+	await _cellar()
 	DirAccess.remove_absolute("user://save.json")
 	if not _failed:
 		print("RAID WATCH OK")
@@ -108,6 +110,8 @@ func _by_key() -> void:
 		_check(_run_.remaining < timer - 0.3, "the raid's time stands still under the watch")
 		_check(_run_.time_left() == _run_.remaining, "without a dawn the time left is not the raid's timer")
 		_reads_right("key held")
+		var other: Node = root.get_node("WorldClock").watch
+		_check(other != null and not other.view.is_up(), "a second arm comes up in a raid")
 		await _wait(0.5)
 		_check(_player.global_position.z < z - 0.5, "you cannot walk while looking")
 		_key("move_forward", false)
@@ -212,5 +216,29 @@ func _depot() -> void:
 	await _wait(_raise)
 	_reads_right("depot, dawn first")
 	_key("watch", false)
+	_scene.queue_free()
+	await process_frame
+
+# No raid: the arm of WorldClock, with the time of day and no red band.
+func _cellar() -> void:
+	_gs.reset_state()
+	_gs.state["minutes"] = 462.0
+	_scene = (load("res://scenes/places/cellar.tscn") as PackedScene).instantiate()
+	root.add_child(_scene)
+	current_scene = _scene
+	await _wait(0.3)
+	_key("watch", true)
+	await _wait(_raise)
+	var watch: Node = root.get_node("WorldClock").watch
+	_view = watch.view
+	_check(_view.is_up() and _view.visible and _view.k == 1.0, "V does not raise the arm in the cellar")
+	var minutes := float(_gs.state["minutes"])
+	var r: Vector3 = _view.watch.reads()
+	print("  cellar at %.2f min: hour hand %.2f, minute hand %.2f, band %s" % [minutes, r.x, r.y, _view.watch.band()])
+	_check(absf(r.x - fposmod(minutes / 60.0, 12.0)) < 0.01 and absf(r.y - fposmod(minutes, 60.0)) < 0.05, "the cellar watch shows %s at %.2f min" % [r, minutes])
+	_check(_view.watch.band() == Vector2(-1, -1), "a raid's red band in the cellar")
+	_key("watch", false)
+	await _wait(_raise)
+	_check(not _view.is_up() and not _view.visible, "letting go does not lower the arm in the cellar")
 	_scene.queue_free()
 	await process_frame

@@ -16,11 +16,15 @@ class_name NetState
 extends Node
 
 const Shop := preload("res://scripts/shop_logic.gd")
+const PlacesScript := preload("res://scripts/places.gd")  # home_id
+const Elevator := preload("res://scripts/elevator_logic.gd")
+const Aftermath := preload("res://scripts/elevator_aftermath.gd")
 
 signal changed   # ops or a welcome arrived: screens that show money / stash may refresh
+signal launch_started  # the elevator's lever was pulled in this room (#868): whoever stands on the allotments sees the film
 
 const SKIP := ["place", "bag", "picked", "dropped", "confiscated", "health", "minutes", "policeDue"]
-const MAX_PATHS := ["day", "elevator/stage", "upgrades", "orders/nextId", "orders/offeredDay"]   # only ever go up
+const MAX_PATHS := ["day", "elevator/stage", "elevator/launchDay", "elevator/heard", "elevator/heardDay", "upgrades", "orders/nextId", "orders/offeredDay"]   # only ever go up
 const CAP_PATHS := ["money", "metals", "inventory", "elevator/donated"]                         # never below 0 (a double spend)
 const ID_LISTS := ["tools", "ownedVehicles"]   # lists of ids: sent as "add this id" / "remove this id", so two buyers don't overwrite each other
 const FREE_DICTS := ["metals", "crafted", "prices", "priceHistory", "chemNotes", "elevator/donated"]   # dictionaries whose keys come and go
@@ -340,6 +344,38 @@ func _take_down(item_id: String) -> void:
 		flush()
 	changed.emit()
 
+# ---- the finale (#868) ----
+
+## Either player's lever. The host decides, so two pulls in one instant are one launch.
+func ask_launch() -> void:
+	if _net == null or gs == null or not _net.online:
+		return
+	if _net.is_host:
+		_host_launch()
+	else:
+		_launch_up.rpc_id(1)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _launch_up() -> void:
+	if _net.is_host and gs != null and _net.players.has(multiplayer.get_remote_sender_id()):
+		_host_launch()
+
+func _host_launch() -> void:
+	if Aftermath.launched(gs) or Elevator.stage_index(gs) < Elevator.stages().size():
+		return
+	Aftermath.mark(gs)
+	flush()   # the flag reaches everybody (also those elsewhere) before the start of the film
+	for id in _net.players:
+		if id != 1:
+			_launch_down.rpc_id(id)
+	launch_started.emit()
+	if autosave:
+		_save_in = 3.0
+
+@rpc("authority", "call_remote", "reliable")
+func _launch_down() -> void:
+	launch_started.emit()
+
 # ---- joining and leaving ----
 
 func _on_joined(id: int, _info: Dictionary) -> void:
@@ -376,7 +412,7 @@ func _welcome(st: Dictionary) -> void:
 	var fresh: Dictionary = st.duplicate(true)
 	# the first welcome: place and bag are the ones of my own save; a later welcome (the host started over): the ones I have now
 	var mine: Dictionary = gs.state if was_guest else _own
-	fresh["place"] = mine.get("place", "cellar")
+	fresh["place"] = mine.get("place", PlacesScript.home_id)
 	fresh["bag"] = mine.get("bag", [])
 	fresh["confiscated"] = mine.get("confiscated", {})
 	fresh["health"] = mine.get("health", {})
@@ -392,7 +428,7 @@ func _on_left() -> void:
 		gs.save_game()   # host: a guest's work is still waiting for the 3 s timer, the room is closing now
 	if gs != null and not _own.is_empty():
 		var back: Dictionary = _own
-		back["place"] = gs.state.get("place", back.get("place", "cellar"))
+		back["place"] = gs.state.get("place", back.get("place", PlacesScript.home_id))
 		back["bag"] = gs.state.get("bag", [])
 		back["confiscated"] = gs.state.get("confiscated", {})
 		back["health"] = gs.state.get("health", {})

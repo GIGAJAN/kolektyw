@@ -445,7 +445,18 @@ between 8 m and 3 m from you); МУСОР no longer stands behind while КАПИ
 and stops at cuffing range. КАПИШОН now closes to 5 m before he aims. No drinking or smoking while a mate within 20 m
 is after you, for 45 s after any pursuit, or at all after the cap gun. Numbers: `CALL_TUNING` in `src/data/guards.js`.
 
-## Two players (Godot, joint raid, #911)
+## Cuffed: left alone (Godot, #957)
+A player in handcuffs is left alone until he frees himself, alone and in a joint raid (per player):
+- No chase and no second cuffing. A guard who sees or hears him turns and looks for 4 s, says «Спадай» (`Spadaj.`) and goes back
+  to his beat; then not again for **30 s** (`guard_brain.json` `cuffedLookEvery`). A noise within **2 m** of him (rubbing the
+  cuffs on an edge, shouldering a door) only turns a head, nobody walks over (`cuffedNoiseNear`).
+- The dog is never let go at him and does not bite him. It may smell him and bark, without calling the guards to him, and it
+  turns to a free man first.
+- Off with the cuffs: **3 s** of grace (`freeGrace`), then the usual rules, including the usual time to be sure it is you.
+- Cuffed hands pick up no scrap and tear no cable, so there is nothing to catch him at.
+- The 30 s of peace after a catch stays; it only matters if he frees himself inside it.
+
+## Two players (Godot, joint raid, #911-#913)
 Only the host's guards think. They sense the guest by the same eye and ear rules as the host:
 - The guest's own computer says how visible, loud and lit he is, 10 times a second (`godot/data/net.json`, `GUEST_SENSE`);
   the host takes its word. Silent for 1 s: the guest is unseen and unheard, and the guard loses him as usual.
@@ -453,9 +464,35 @@ Only the host's guards think. They sense the guest by the same eye and ear rules
 - **Catching the guest (#912):** the same as alone. The guest sees the cuffing scene, his own bag goes to the crate on his
   own game, he wears the cuffs and stays in the raid; the host sees the guard walk up, cuff and say "Spadaj.". The host's
   bag, health and cuffs are untouched. The 30 s of peace is for the caught player only: the guard may still chase the other.
-  As alone, the cuffs themselves give no protection once the 30 s are over. A guest who leaves mid-scene: the guard walks off.
-- **Not yet:** the dog is not let go at the guest and does not smell him, and the guest's HUD bars have no tick for the
-  guard's threshold.
+  A cuffed guest is left alone like a lone cuffed player (below), and only he. A guest who leaves mid-scene: the guard walks off.
+- **The dog (#913):** the same nose, ears and sight for the guest, with the same numbers. A guard who chases him in sight lets
+  the dog go at him, and the dog keeps the one it started on. The host's game decides each bite and the hold; the guest's own
+  game takes the leg HP, the caption and the slow. A ladder or ledge, a paused screen, the cuffs, a knock-out, a sausage or a
+  thrown thing that hits the dog end the hold as alone, whoever threw. With lag his game has the last word: a bite that arrives
+  after he is already up the ladder does nothing. A guest who leaves or is silent for 1 s: the dog goes back.
+- **What the guest hears and sees (#914):** every bark, whine, growl and yelp and the guard's "Spadaj." come from his copy of the dog and guard; his eye and noise bar have the guard's and the dog's ticks, worked out by the host's brains for him (`GUARDS.hudPerSecond`, 10 a second).
+
+## Car park watchman (Godot, #863)
+The night car park has **one watchman and one dog**: the depot's guard and dog (same brain, model, sounds, cuffing, bite).
+Numbers: `godot/data/carpark/guards.json`, all **provisional until played**. Code: `godot/scripts/carpark/carpark_watch.gd`.
+
+- **In the booth.** He sits inside (not drawn, window lit). He makes out only what is in front of the window, to **7 m**
+  (the gate). Walking in upright by the bulb gets you seen and chased; creep in crouched along the far gatepost.
+- **Out.** **1.5 s** after he has something to look into, the window goes dark and he steps out with his torch, checks,
+  searches and goes back in. Every **150-240 s** he also walks one short round along the lit front row (about 50 s).
+- **The saw.** He hears cutting from a point **2 m above the car**, as if it carried over the roofs. Heard at `estate_3`,
+  `lot_f`, `lot_g`, `lot_i`. **`lot_l` and `lot_n` are safe**: 39-42 m away, deeper in the dark. That is a property of the place.
+- **Time from the first spark until he is at the car:** estate_3 **15 s**, lot_g **20 s**, lot_i **25 s**, lot_f **27 s**.
+  A cut is 14 s.
+- **Under the car** your torch is on, so he sees you as far as **19 m** (24 m with his torch on you) on the free side.
+  Staying put at estate_3 he grabs you after 11 s, before the cut is done.
+- **The dog** lies on a **5 m** chain pegged east of the booth, away from the gate. Creeping past the gate is 10 m from it
+  (it smells a creeping man at 9 m). It barks, which brings him out; in a chase he lets it off, as on the depot, and it
+  goes back to its chain after.
+- **Joint raid:** the host thinks for him; a friend's saw counts too. A friend sees the same man, dog, torch and window.
+- **Cuffed here (#1005):** as on the depot, but you are left beside the booth (away from the dog). The bag goes into the
+  crate under his window, in his view. The only sharp edge stands at the forced garage door (no 16), 19 m west; no wire here.
+  Spots: `godot/data/carpark/caught.json`.
 
 ## Still to decide
 

@@ -324,6 +324,28 @@
       "detail": "Kierownik zrobił się cichy i spokojny, a to najgorszy znak."
     }
   ],
+  "AFTERMATH": [
+    {
+      "after": 0,
+      "headline": "Działkowcy z ogrodu „Świt” mówią o huku i łunie nad lasem.",
+      "detail": "Jedni widzieli błysk, inni beczkę na sznurku. Zarząd prosi, żeby ustalić jedną wersję."
+    },
+    {
+      "after": 1,
+      "headline": "Milicja sprawdziła działki i niczego nie stwierdziła.",
+      "detail": "W protokole: maszt, lina, brak cysterny. Braku cysterny nikt nie zgłaszał."
+    },
+    {
+      "after": 4,
+      "headline": "W skupie pytają, czy ktoś nie widział jednej cysterny.",
+      "detail": "Kierownik mówi, że tyle blachy nie znika. Chyba że w górę, a za to skup nie płaci."
+    },
+    {
+      "after": 21,
+      "headline": "Podobno na działkach coś kiedyś poleciało w niebo.",
+      "detail": "Dozorca opowiada to za setkę. Za dwie dodaje, że ktoś stamtąd machał."
+    }
+  ],
   "NEWS": {
     "chancePerDay": 0.55,
     "maxActive": 2,

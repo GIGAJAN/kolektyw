@@ -317,7 +317,7 @@ func _start_new() -> void:
 	DirAccess.remove_absolute(SAVE_PATH_ABS())
 	gs.reset_state()
 	_close()
-	await get_node("/root/Places").go("cellar", "", true)
+	await get_node("/root/Places").go_home()
 
 func SAVE_PATH_ABS() -> String:
 	return "user://save.json"

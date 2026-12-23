@@ -113,6 +113,7 @@ func _alone() -> void:
 	print("  the arm with the watch: %d triangles" % tris)
 	_check(tris < 2100, "the arm with the watch has %d triangles" % tris)
 	_check(not _pause().words.note.visible, "'time goes on' is written although the game stands still")
+	_check(_pause().words.date.text == "wt 14.10.1997", "the date under the watch is '%s'" % _pause().words.date.text)
 	_tap(KEY_ESCAPE)
 	_check(_menu.get("_mode") == "" and not paused and _pause() == null, "Esc again does not close the pause")
 
@@ -159,6 +160,11 @@ func _choosing() -> void:
 			_check(on == all, "%s: '%s' is off the skin (%d of %d points on it)" % [size, l.text, on, all])
 			_check(l.position.y >= last - 5.0, "%s: '%s' runs into the line above" % [size, l.text])
 			last = l.position.y + l.size.y
+		var date: Label = n.words.date
+		var dial: Vector2 = n.view.on_screen(n.view.watch.dial()) * Vector2(n.words.pic)
+		_check(date.position.y > dial.y and Rect2(Vector2.ZERO, Vector2(n.words.pic)).encloses(Rect2(date.position, date.size)), "%s: the date is not under the watch and on the picture (%s, dial %s)" % [size, date.position, dial])
+		for l: Label in lines:
+			_check(not Rect2(l.position, l.size).intersects(Rect2(date.position, date.size)), "%s: the date lies on '%s'" % [size, l.text])
 		n.words._fitted_for = [Vector2(root.size), true]   # nobody fits it back between two checks
 		for id: String in n.words.lines:
 			var m := InputEventMouseMotion.new()

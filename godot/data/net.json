@@ -23,7 +23,9 @@
   "GUARDS": {
     "sendPerSecond": 10,
     "snapMetres": 3,
-    "turnDegrees": 6
+    "turnDegrees": 6,
+    "hudPerSecond": 10,
+    "_hudPerSecond": "times a second the host sends each guest the ticks for his eye and noise bar (#914): the guards look 10 times a second"
   },
   "GUEST_SENSE": {
     "_comment": "A guest in a joint raid tells the host how visible, loud and lit he is (#911), so the host's guards can see and hear him. sendPerSecond: messages a second (10 = no step or clank is missed by more than a tenth of a second). staleSeconds: silent this long = unseen and unheard (a lost connection, or he has left the raid).",
@@ -45,7 +47,6 @@
     }
   ],
   "TEXTS": {
-    "screen": "GRA ZE ZNAJOMYMI",
     "nameLabel": "Twoje imię",
     "nameDefault": "Złomiarz",
     "addressLabel": "Adres kolegi (np. 192.168.0.5)",
@@ -66,32 +67,18 @@
     "hostGone": "Gospodarz zamknął pokój albo zerwało się połączenie.",
     "badAddress": "Wpisz adres kolegi.",
     "badge": "Pokój: %d/%d",
-    "room": "W pokoju:",
     "copy": "Skopiuj adres",
     "friendAddress": "Adres kolegi",
     "myAddress": "Adres dla kolegów:",
     "hostMark": "gospodarz",
     "start": "Do piwnicy",
     "copied": "Skopiowano.",
-    "voteAsk": "%s chce jechać na rajd: %s.",
-    "voteQuestion": "Jedziesz?",
-    "voteKeys": "[T] Tak     [N] Nie",
-    "voteWaiting": "Czekamy na zgodę kolegów.",
-    "voteSeconds": "Zostało %d s.",
-    "voteYes": "tak",
-    "voteNo": "nie",
-    "voteMaybe": "czeka…",
     "voteSaidNo": "%s nie chce jechać. Zostajecie w domu.",
     "voteTimeout": "Nikt nie odpowiedział na czas. Wyjazd odwołany.",
     "voteGone": "Ktoś wyszedł z pokoju. Wyjazd odwołany.",
     "voteBusy": "Już trwa głosowanie.",
     "raidBusy": "Koledzy są jeszcze na rajdzie.",
     "waitTitle": "Czekasz na kolegów",
-    "waitInside": "jeszcze w środku, zostało ok. %s",
-    "waitClean": "wrócił do auta",
-    "waitTime": "nie zdążył",
-    "waitCaught": "złapany",
-    "waitGone": "wyszedł z gry",
     "lootTooSlow": "Ktoś był szybszy.",
     "waitHome": "Gdy wszyscy skończą, wrócicie do piwnicy razem."
   },

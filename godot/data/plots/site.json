@@ -1,0 +1,187 @@
+{
+  "_comment": "The whole allotment garden (#828, stage 2 of #825). Metres, +x east, +y up, +z south; 0, 0 = middle of the site; ry in degrees. Read by tools/bake_plots_site.py (ground, shapes, what stands where), tools/build_plots_site.gd (one scene of what you see) and scripts/plots/plots_site.gd (colliders, lamp, wood, spawn). After a change: bake (only 'layout' when just things moved, plus 'ground'), --import, tools/build_plots_site.gd.",
+  "seed": 828,
+  "spawn": {"at": [2.0, 0.05, 20.2], "ry": 0},
+  "vehicle": {"_comment": "the way you came and the way home (#829): x, z inside the gate by the lamp post, yaw 0 = along the south fence.", "kind": "bike", "at": [3.9, 20.8], "yaw": 6, "text": "Wsiądź na rower i wracaj do domu"},
+  "fence": {
+    "_comment": "half = half of the site (x, z); the mesh stands on this line. gate = middle x and width, in the south side. body = height of the invisible part that stops the player. patches: piece, side, metres along the side from its west / north end; hole = the span that was cut open and closed again with bed slats.",
+    "half": [30.0, 22.5], "span": 2.5, "gate": [2.0, 3.0], "body": 4.0, "sway": 0.11,
+    "hole": {"side": "e", "span": 6},
+    "patches": [["tin", "n", 8.2], ["bedhead", "n", 24.4], ["slats", "n", 33.4], ["tin", "n", 47.1], ["rag", "n", 54.6], ["door", "e", 7.6], ["rag", "e", 29.8], ["bedhead", "e", 40.3],
+      ["slats", "s", 5.4], ["tin", "s", 19.2], ["rag", "s", 38.7], ["bedhead", "s", 49.0], ["door", "w", 13.1], ["tin", "w", 24.6], ["slats", "w", 36.8]]
+  },
+  "gate": {"_comment": "leaves hang on the posts at the two ends of the gap; the east one has lost its top hinge.", "leaf": 1.47, "ry": [-3, 184], "rz": [0.6, 6.5]},
+  "ground": {
+    "_comment": "tiles: x, z of the first corner, size of one picture (512 px = 40 px per metre), how many across and down. skirt = the coarse pictures round them (four quarters, 10 px per metre), far = plain ground beyond, under the wood. relief is only seen: the player walks on a flat floor at y = 0.",
+    "corner": [-32.0, -25.6], "tile": 12.8, "count": [5, 4], "cells": 31, "skirt": [-51.2, -51.2, 102.4], "far": 400, "bed_height": 0.12
+  },
+  "paths": [
+    {"w": 1.6, "pts": [[2.0, 22.5], [1.3, 16], [2.3, 9], [1.2, 1], [2.1, -7], [1.1, -14], [1.7, -21.2]]},
+    {"w": 2.8, "pts": [[2.0, 21.8], [2.4, 28], [4.5, 38], [8.5, 50]]},
+    {"_comment": "the side paths leave the main one at four different places and never run straight (#949)", "w": 1.0, "pts": [[1.6, 6.2], [-2.6, 7.7], [-8.0, 8.4], [-13.4, 7.2], [-18.4, 5.9], [-22.2, 6.6], [-25.6, 8.9], [-27.4, 12.6]]},
+    {"w": 1.0, "pts": [[2.1, 9.9], [6.6, 8.1], [11.2, 5.9], [15.6, 6.4], [19.6, 8.0], [24.2, 6.7], [27.4, 4.4]]},
+    {"w": 1.0, "pts": [[1.6, -5.4], [-3.6, -8.2], [-8.4, -7.3], [-13.6, -9.4], [-18.8, -9.7], [-22.4, -8.2], [-26.8, -6.9]]},
+    {"_comment": "fade = metres along it: trodden until the first, grass from the second on", "w": 0.95, "pts": [[1.7, -9.4], [5.6, -7.3], [10.4, -8.2], [14.4, -6.9], [18.6, -7.9], [23.0, -9.2]], "fade": [9.0, 15.5]},
+    {"w": 0.95, "pts": [[1.5, 19.6], [-3.5, 20.1], [-8.6, 19.8], [-9.55, 18.0], [-9.75, 16.1], [-10.5, 14.8], [-11.0, 13.7]]},
+    {"w": 0.8, "pts": [[1.3, 4.6], [-1.0, 4.9], [-2.6, 4.2]]},
+    {"w": 0.8, "pts": [[1.7, 15.2], [5.0, 15.6], [8.6, 15.2]]},
+    {"w": 0.7, "pts": [[24.2, 7.0], [24.6, 10.5], [24.4, 14.6]]},
+    {"w": 0.7, "pts": [[-22.4, -8.4], [-23.6, -11.5], [-25.3, -16.8]]},
+    {"w": 0.7, "pts": [[1.6, 0.8], [5.4, 0.2]]}
+  ],
+  "spots": [
+    {"_comment": "trodden bare: the ground kept for the shelter (#830)", "at": [9.4, 15.0], "r": [3.7, 2.8]},
+    {"_comment": "round the well", "at": [-3.4, 3.3], "r": [1.9, 1.7]},
+    {"_comment": "inside the gate", "at": [2.0, 21.0], "r": [2.4, 1.7]}
+  ],
+  "flat": {"_comment": "kept clear for the elevator (#831): x, z, x, z", "rect": [5.5, -4.3, 13.5, 3.7]},
+  "plots": [[-28.6, 8.6, -15.4, 21.3], [-14.2, 9.3, -0.6, 21.3], [3.6, 9.0, 15.6, 21.3], [16.8, 8.6, 28.6, 21.3], [-28.6, -6.2, -15.4, 5.6], [-14.2, -6.0, -0.4, 5.7], [3.4, -6.0, 15.6, 5.7], [16.8, -6.4, 28.6, 5.2],
+    [-28.6, -20.9, -15.4, -9.4], [-14.2, -20.9, -0.8, -8.9], [3.6, -20.9, 15.6, -9.0], [16.8, -20.9, 28.6, -9.6]],
+  "beds": [[-7.2, 15.0, -3.4, 16.3], [-6.9, 17.05, -2.9, 18.3], [-27.0, 10.4, -22.5, 11.7], [-27.2, 13.0, -23.0, 14.1], [-26.7, 15.6, -22.9, 17.0], [18.4, 9.9, 22.6, 11.2], [18.1, 12.5, 21.9, 13.7],
+    [-13.0, -4.6, -8.5, -3.3], [-12.7, -2.1, -8.9, -0.9], [-13.1, 0.7, -8.3, 2.0], [-20.2, 0.2, -16.6, 1.5], [-20.0, 3.0, -16.3, 4.2], [18.5, -4.9, 23.0, -3.6], [18.2, -2.5, 22.1, -1.2], [18.6, 0.5, 22.6, 1.7],
+    [-12.9, -11.6, -8.4, -10.3], [-13.2, -14.3, -9.5, -13.0], [-12.6, -17.2, -8.2, -15.9], [-21.0, -12.8, -17.0, -11.5], [-20.6, -15.6, -16.6, -14.4], [18.3, -12.5, 22.8, -11.2], [18.6, -15.2, 22.0, -14.0], [18.2, -18.2, 22.5, -16.9],
+    [-5.9, -12.1, -1.9, -10.9], [4.2, -12.4, 7.0, -11.3], [-3.9, -5.4, -0.9, -4.4]],
+  "rows": [
+    {"_comment": "cut cabbages (#949): from, to in metres, step between them, gone = share pulled out", "from": [-5.6, -11.5], "to": [-2.2, -11.45], "step": 0.52, "gone": 0.2},
+    {"from": [-3.6, -4.9], "to": [-1.2, -4.95], "step": 0.5, "gone": 0.15}, {"from": [4.5, -11.85], "to": [6.7, -11.9], "step": 0.55, "gone": 0.25},
+    {"from": [-12.7, -4.3], "to": [-8.9, -4.25], "step": 0.55, "gone": 0.3}, {"from": [-12.6, -3.6], "to": [-9.4, -3.65], "step": 0.6, "gone": 0.45},
+    {"from": [18.9, -4.55], "to": [22.6, -4.5], "step": 0.55, "gone": 0.3}, {"from": [18.9, -3.95], "to": [22.0, -3.95], "step": 0.6, "gone": 0.5},
+    {"from": [-20.7, -12.15], "to": [-17.4, -12.2], "step": 0.52, "gone": 0.3}, {"from": [-26.5, 16.3], "to": [-23.4, 16.25], "step": 0.55, "gone": 0.35}
+  ],
+  "weeds": {"_comment": "tries = spots thrown over the garden; open = how likely one grows far from fences, boards and things; tall = share of high grass where it is thick", "tries": 13000, "open": 0.06, "tall": 0.9},
+  "sample_beds": 2,
+  "puddles": [{"at": [-9.7, 16.35], "r": [1.05, 0.72]}, {"at": [2.6, 11.4], "r": [0.75, 1.15]}, {"at": [1.0, -10.6], "r": [0.9, 0.6]}, {"at": [-13.4, 7.3], "r": [1.0, 0.45]}, {"at": [10.2, -8.1], "r": [1.15, 0.5]}, {"at": [3.4, 24.6], "r": [1.0, 0.6]}, {"at": [1.0, 3.2], "r": [0.42, 0.85]}, {"at": [2.4, -3.6], "r": [0.4, 0.7]}],
+  "water": -0.04,
+  "things": [
+    {"_comment": "The accepted sample (#827) stands here whole, shifted by 'at'. body: box = [w, h, d] (turned with the thing, off = its middle) or post = [r, h].", "set": "shed", "at": [-7.8, 14.6], "sample": true, "body": {"box": [2.26, 2.6, 3.06], "off": [-3.2, -2.6], "ry": -5}},
+    {"set": "roof", "at": [-7.8, 14.6], "sample": true, "body": {"post": [0.3, 0.88], "off": [-1.59, -1.35]}},
+    {"set": "fence", "at": [-7.8, 14.6], "sample": true, "body": {"box": [5.1, 2.0, 0.22], "off": [0.74, -4.4]}},
+    {"set": "yard", "at": [-7.8, 14.6], "sample": true, "body": {"post": [0.19, 2.2], "off": [3.3, -1.5]}},
+    {"set": "", "at": [-7.8, 14.6], "body": {"box": [1.5, 0.7, 0.62], "off": [4.95, -2.79], "ry": -24}},
+    {"set": "tinshed", "piece": "tinshed", "at": [24.6, 17.2], "ry": 183, "body": {"box": [2.9, 2.6, 2.3]}},
+    {"set": "", "at": [24.6, 17.2], "ry": 183, "body": {"post": [0.32, 0.95], "off": [1.78, 0.75]}},
+    {"set": "ruin", "piece": "ruin", "at": [-23.6, -1.6], "ry": 24, "body": {"box": [2.7, 2.0, 2.8]}},
+    {"set": "ruin", "piece": "privy", "at": [-25.6, -18.3], "ry": 12, "body": {"box": [1.1, 2.4, 1.2]}},
+    {"set": "stead", "piece": "well", "at": [-3.4, 3.0], "ry": 20, "body": {"post": [0.62, 1.1]}},
+    {"set": "stead", "piece": "greenhouse", "at": [9.4, -15.0], "ry": 82, "body": {"box": [2.5, 1.1, 4.3]}},
+    {"set": "stead", "piece": "compost", "at": [-17.6, 19.2], "ry": 4, "body": {"box": [1.5, 0.8, 1.3]}},
+    {"set": "stead", "piece": "compost", "at": [14.0, -19.4], "ry": -86, "flip": true, "body": {"box": [1.5, 0.8, 1.3]}},
+    {"set": "stead", "piece": "compost", "at": [-17.4, -4.7], "ry": 172, "body": {"box": [1.5, 0.8, 1.3]}},
+    {"set": "stead", "piece": "trough", "at": [19.4, 18.4], "ry": 14, "body": {"box": [1.55, 0.62, 0.75]}},
+    {"set": "stead", "piece": "block0", "at": [6.7, -3.1], "ry": 3, "body": {"box": [0.6, 0.08, 0.58]}}, {"set": "stead", "piece": "block1", "at": [12.3, -3.2], "ry": 91, "body": {"box": [0.6, 0.08, 0.58]}}, {"set": "stead", "piece": "block1", "at": [6.8, 2.5], "ry": -4, "body": {"box": [0.6, 0.08, 0.58]}}, {"set": "stead", "piece": "block0", "at": [12.2, 2.6], "ry": 184, "body": {"box": [0.6, 0.08, 0.58]}},
+    {"set": "trees", "piece": "treea", "at": [25.6, -2.3], "ry": 30, "body": {"post": [0.2, 2.2]}},
+    {"set": "trees", "piece": "treeb", "at": [-4.3, -17.6], "ry": 0, "body": {"post": [0.18, 2.2]}},
+    {"set": "trees", "piece": "treeb", "at": [-26.6, 3.4], "ry": 140, "scale": 0.86, "body": {"post": [0.16, 2.2]}},
+    {"set": "trees", "piece": "treea", "at": [26.0, -17.9], "ry": 205, "scale": 0.9, "body": {"post": [0.18, 2.2]}},
+    {"set": "green", "piece": "beans0", "at": [-19.0, 11.6], "ry": 84}, {"set": "green", "piece": "beans1", "at": [-5.9, -3.6], "ry": 12}, {"set": "green", "piece": "beans1", "at": [26.3, 3.1], "ry": -78}, {"set": "green", "piece": "beans0", "at": [-26.6, -11.6], "ry": 95, "flip": true}, {"set": "green", "piece": "beans1", "at": [6.4, -18.9], "ry": 178},
+    {"set": "green", "piece": "beans0", "at": [-6.6, -0.2], "ry": 174, "flip": true}, {"set": "green", "piece": "beans1", "at": [-5.4, -13.0], "ry": 97}, {"set": "green", "piece": "beans0", "at": [25.2, -12.6], "ry": 80},
+    {"set": "trees", "piece": "treea", "at": [13.4, 11.0], "ry": 120, "scale": 0.94, "body": {"post": [0.18, 2.2]}},
+    {"set": "trees", "piece": "treeb", "at": [-15.0, -17.8], "ry": 250, "body": {"post": [0.18, 2.2]}},
+    {"_comment": "The middle (#949). tilt = degrees round x and z before the turn, y = sunk or raised, tint = lighter or darker than its twin.", "set": "wrecks", "piece": "paleb", "at": [-0.7, -2.6], "ry": 84, "body": {"box": [2.5, 1.0, 0.5], "off": [0, -0.2]}},
+    {"set": "wrecks", "piece": "palec", "at": [4.3, 6.2], "ry": 68, "body": {"box": [2.3, 0.9, 0.5], "off": [0, 0.1]}},
+    {"set": "wrecks", "piece": "palea", "at": [-14.9, 10.9], "ry": 86, "body": {"box": [2.5, 0.12, 1.3]}},
+    {"set": "wrecks", "piece": "paleb", "at": [16.2, 12.6], "ry": -95, "flip": true, "tint": 0.8, "body": {"box": [2.5, 1.0, 0.5], "off": [0, -0.2]}},
+    {"set": "wrecks", "piece": "palea", "at": [3.9, -14.9], "ry": 97, "flip": true, "tint": 0.85, "body": {"box": [2.5, 0.12, 1.3]}},
+    {"set": "mesh", "piece": "span2", "at": [-14.7, -1.2], "ry": 91, "tilt": [-13, -2], "tint": 0.9, "body": {"box": [2.5, 1.2, 0.3], "off": [1.25, -0.15]}},
+    {"set": "mesh", "piece": "span4", "at": [-14.8, 1.5], "ry": 86, "tilt": [17, 3], "tint": 0.8, "body": {"box": [2.5, 1.2, 0.3], "off": [1.25, 0.2]}},
+    {"set": "mesh", "piece": "span1", "at": [16.2, -11.5], "ry": 93, "tilt": [21, -3], "tint": 0.85, "body": {"box": [2.5, 1.2, 0.3], "off": [1.25, 0.25]}},
+    {"set": "wrecks", "piece": "barrow", "at": [4.4, -5.1], "ry": 128, "body": {"box": [0.75, 0.6, 1.4], "off": [0, -0.1]}},
+    {"set": "wrecks", "piece": "bench", "at": [-5.2, 4.5], "ry": 58, "body": {"box": [1.7, 0.36, 0.45]}},
+    {"set": "wrecks", "piece": "roll", "at": [-7.6, 6.2], "ry": 24, "body": {"box": [1.25, 0.5, 0.6]}},
+    {"set": "wrecks", "piece": "scarecrow", "at": [4.2, 2.6], "ry": -58, "body": {"box": [0.8, 0.6, 1.5], "off": [0, -0.2]}},
+    {"set": "wrecks", "piece": "frames", "at": [5.4, -14.0], "ry": 34, "body": {"box": [1.1, 0.4, 1.3]}},
+    {"set": "wrecks", "piece": "frames", "at": [21.9, 14.4], "ry": 212, "flip": true, "tint": 0.8, "body": {"box": [1.1, 0.4, 1.3]}},
+    {"set": "wrecks", "piece": "foil", "at": [9.4, -15.0], "ry": -98},
+    {"set": "ruin", "piece": "privy", "at": [-2.6, -19.5], "ry": 196, "flip": true, "tilt": [-9, -6], "y": -0.08, "tint": 0.85, "body": {"box": [1.1, 2.4, 1.2], "tilt": [-9, 6]}},
+    {"set": "heaps", "piece": "trunk", "at": [-2.6, -0.6], "ry": 157, "body": {"box": [3.1, 0.36, 0.36]}},
+    {"set": "heaps", "piece": "stump", "at": [-0.4, 0.6], "ry": 40, "body": {"post": [0.24, 0.36]}},
+    {"set": "heaps", "piece": "bricks", "at": [4.5, 12.7], "ry": -28, "body": {"box": [1.15, 0.42, 0.42]}},
+    {"set": "heaps", "piece": "rubble", "at": [3.6, -1.6], "ry": 15, "body": {"box": [0.8, 0.16, 0.6]}},
+    {"set": "heaps", "piece": "rubble", "at": [-19.4, -7.2], "ry": 200, "flip": true, "tint": 0.85, "scale": 1.2, "body": {"box": [0.95, 0.18, 0.7]}},
+    {"set": "heaps", "piece": "tyrea", "at": [-0.5, 11.9], "ry": 0, "body": {"post": [0.34, 0.18]}},
+    {"set": "heaps", "piece": "tyreb", "at": [3.7, 7.6], "ry": 80, "body": {"post": [0.36, 0.36]}},
+    {"set": "heaps", "piece": "tyrea", "at": [4.0, -8.9], "ry": 130, "flip": true, "tint": 0.85, "body": {"post": [0.34, 0.18]}},
+    {"set": "trees", "piece": "treeb", "at": [-4.6, -6.0], "ry": 62, "flip": true, "scale": 1.08, "body": {"post": [0.19, 2.2]}},
+    {"set": "trees", "piece": "treea", "at": [6.8, -20.4], "ry": 300, "flip": true, "scale": 0.92, "body": {"post": [0.18, 2.2]}},
+    {"set": "grown", "piece": "tripod0", "at": [-7.4, -11.0], "ry": 0}, {"set": "grown", "piece": "tripod1", "at": [-6.2, -14.8], "ry": 70, "tilt": [5, 0]}, {"set": "grown", "piece": "tripod0", "at": [-10.6, 4.2], "ry": 200, "flip": true, "tint": 0.85},
+    {"set": "grown", "piece": "tripod1", "at": [20.4, 3.3], "ry": 140, "tint": 0.9}, {"set": "grown", "piece": "tripod0", "at": [-24.4, 14.9], "ry": 100, "tilt": [0, 7], "tint": 0.9}
+  ],
+  "lamp": {
+    "_comment": "The only lamp: weak, by the gate (scripts/outdoor/lamp_post.gd, numbers as in data/pgr/sample.json).",
+    "at": [4.55, 21.3], "h": 4.4, "foot": 0.24, "top": 0.16, "ry": 9.0, "lean": 2.2, "arm": 156.0, "out": 0.9, "rise": 0.4, "color": "TORCH_BULB",
+    "light": {"energy": 2.6, "range": 10.0, "angle": 58.0, "attenuation": 1.2, "angleAttenuation": 0.6, "tilt": 14.0, "shadow": true, "fadeBegin": 45.0, "fadeLength": 10.0, "fadeShadow": 40.0},
+    "_shadowOf": "What this lamp draws a shadow of (#1010): nodes of the place that stand in its light, about 7 m round the post. Anything else throws none from it, so a new thing set down by the gate goes on this list.",
+    "shadowOf": ["LampPost/Post", "Look/SiteGate11", "Look/SiteGateCut11", "Look/SiteMesh01", "Look/SiteMeshCut01", "Look/SiteMesh11", "Look/SiteMeshCut11", "Look/SiteGrownCut11", "Look/SiteGreenCut11", "VehicleLook", "Guardhouse/Look", "Sheds/Stove/Look"]
+  },
+  "night": {
+    "_comment": "Only here (#949): sky = cold light from everywhere, moon = times depot 6's moonlight, fog = palette colour times share. glow = the town beyond the wood, seen low in the sky behind the chimney: yaw as for the player, wide in degrees, away and high in metres.",
+    "sky": {"color": "DAYLIGHT_COLD", "energy": 0.05}, "moon": 1.75, "fog": {"color": "FOG_RAID", "share": 0.62, "begin": 6.0},
+    "puddle": 0.10,
+    "glow": {"color": "SODIUM_LAMP", "strength": 0.30, "yaw": 27.7, "wide": 95, "away": 230, "high": 135}
+  },
+  "moon": {"_comment": "Strength, disc and colour are depot 6's; only where it stands is ours, as in the sample.", "yaw": -128, "height": 28},
+  "daylight": {
+    "_comment": "The light by the game clock (#979, scripts/plots/plots_daylight.gd). every = seconds between two looks at the clock. hours = from this hour this phase; between two entries one goes over into the next; 'night' is the block 'night' above, never repeated here. lamps = when they are put out and lit. A phase: sky_* = place_sky.gdshader; ambient = light from everywhere; sun_* = the one directional light (yaw as for the player, 90 = west; shadow 1 = black); fog, fog_begin, fog_end = metres; wood_* = the same for the edge of the wood (forest_wall.gdshader: thicker haze there by day, so that the trees stay a wall of dark trunks); glow_* = the band of light low in the sky.",
+    "every": 0.25,
+    "day_over_night": {"_comment": "How many times brighter 13:00 must be than 23:00, in linear light; the ground least, because the moon is strong here and the day is dull (test/plots_daylight_test.gd).", "ground": 1.5, "fog": 10.0, "sky": 6.0},
+    "hours": [[5.0, "night"], [5.8, "dawn"], [6.2, "dawn"], [7.4, "day"], [16.5, "day"], [17.8, "dusk"], [19.2, "dusk"], [20.1, "blue"], [21.0, "night"]],
+    "lamps": {"off": 6.6, "on": 17.4},
+    "phases": {
+      "dawn": {
+        "sky_top": {"color": "GLASS_DIRTY", "share": 1.05}, "sky_horizon": {"color": "GLASS_DIRTY", "share": 1.45}, "sky_cloud": 0.85, "sky_stars": 0.0, "sky_moon_vis": 0.0,
+        "ambient": {"color": "DAYLIGHT_COLD", "share": 1.0}, "ambient_energy": 0.24,
+        "sun": {"color": "DAYLIGHT_COLD", "share": 1.0}, "sun_energy": 0.12, "sun_yaw": -75, "sun_height": 24, "sun_shadow": 0.5,
+        "fog": {"color": "GLASS_DIRTY", "share": 1.2}, "fog_begin": 2.0, "fog_end": 38.0,
+        "wood_fog_color": {"color": "GLASS_DIRTY", "share": 0.95}, "wood_fog_begin": -8, "wood_fog_end": 46, "wood_fog_most": 0.92, "wood_tone_spread": 0.3, "wood_foot_dark": 0.75,
+        "glow": {"color": "SODIUM_LAMP", "share": 1.0}, "glow_strength": 0.0, "glow_yaw": 27.7, "glow_high": 135
+      },
+      "day": {
+        "sky_top": {"color": "ALUMINIUM", "share": 0.68}, "sky_horizon": {"color": "ALUMINIUM", "share": 0.72}, "sky_cloud": 1.0, "sky_stars": 0.0, "sky_moon_vis": 0.0,
+        "ambient": {"color": "CONCRETE", "share": 1.0}, "ambient_energy": 0.85,
+        "sun": {"color": "ALUMINIUM", "share": 1.0}, "sun_energy": 0.2, "sun_yaw": 165, "sun_height": 58, "sun_shadow": 0.4,
+        "fog": {"color": "ALUMINIUM", "share": 0.68}, "fog_begin": 3, "fog_end": 80,
+        "wood_fog_color": {"color": "ALUMINIUM", "share": 0.42}, "wood_fog_begin": -14, "wood_fog_end": 52, "wood_fog_most": 0.85, "wood_tone_spread": 0.28, "wood_foot_dark": 0.75,
+        "glow": {"color": "SODIUM_LAMP", "share": 1.0}, "glow_strength": 0.0, "glow_yaw": 27.7, "glow_high": 135
+      },
+      "dusk": {
+        "sky_top": {"color": "GLASS_DIRTY", "share": 0.75}, "sky_horizon": {"color": "FENCE_GREY", "share": 0.55}, "sky_cloud": 0.75, "sky_stars": 0.0, "sky_moon_vis": 0.0,
+        "ambient": {"color": "DAYLIGHT_COLD", "share": 1.0}, "ambient_energy": 0.2,
+        "sun": {"color": "SODIUM_LAMP", "share": 1.0}, "sun_energy": 0.13, "sun_yaw": 88, "sun_height": 14, "sun_shadow": 0.8,
+        "fog": {"color": "FENCE_GREY", "share": 0.42}, "fog_begin": 5.0, "fog_end": 55.0,
+        "wood_fog_color": {"color": "FENCE_GREY", "share": 0.34}, "wood_fog_begin": -4, "wood_fog_end": 55.0, "wood_fog_most": 0.9, "wood_tone_spread": 0.35, "wood_foot_dark": 0.65,
+        "glow": {"color": "RUST_BRIGHT", "share": 1.0}, "glow_strength": 1.0, "glow_yaw": 80, "glow_high": 190
+      },
+      "blue": {
+        "sky_top": {"color": "NIGHT_SKY", "share": 1.4}, "sky_horizon": {"color": "GLASS_DIRTY", "share": 0.85}, "sky_cloud": 0.65, "sky_stars": 0.1, "sky_moon_vis": 0.0,
+        "ambient": {"color": "DAYLIGHT_COLD", "share": 1.0}, "ambient_energy": 0.15,
+        "sun": {"color": "DAYLIGHT_COLD", "share": 1.0}, "sun_energy": 0.15, "sun_yaw": -128, "sun_height": 28, "sun_shadow": 1.0,
+        "fog": {"color": "GLASS_DIRTY", "share": 0.6}, "fog_begin": 5.0, "fog_end": 50.0,
+        "wood_fog_color": {"color": "GLASS_DIRTY", "share": 0.5}, "wood_fog_begin": 5.5, "wood_fog_end": 49.0, "wood_fog_most": 0.9, "wood_tone_spread": 0.55, "wood_foot_dark": 0.5,
+        "glow": {"color": "SODIUM_LAMP", "share": 1.0}, "glow_strength": 0.08, "glow_yaw": 27.7, "glow_high": 135
+      }
+    }
+  },
+  "edge": {
+    "_comment": "scripts/outdoor/dark_edge.gd. The wood stands to the left of the way along the line: once round the site, in and out by a few metres so that it is no wall, with a clearing in the south where the old road leaves. far = what shows over the tree tops: chimney = at, height, half width at foot and top; pylons = at, height, width.",
+    "seed": 8281, "tall": 0.8,
+    "line": [[0, -29], [9, -31.5], [17, -28], [26, -31], [35.5, -28.5], [39, -19], [35.8, -9], [40, 1], [36, 11], [38.5, 20], [34, 28.5], [24, 32], [14, 28.6], [7.6, 30.5], [9, 39], [14, 50], [6, 55], [-0.5, 47], [-3.6, 38], [-3.8, 29.5], [-12, 32], [-21, 28.6], [-30, 31.5], [-37, 27], [-40, 17], [-35.7, 7], [-39.5, -3], [-36, -13], [-39, -22], [-33, -30], [-22, -28.4], [-11, -32], [0, -29]],
+    "rows": [{"d": 0.5, "step": 4.6, "cross": true}, {"d": 4.5, "step": 4.4, "cross": false}, {"d": 9.0, "step": 4.4, "cross": false}],
+    "jitter": 1.6, "turn": 0.45,
+    "kinds": [{"tile": 0, "share": 0.13, "h": [15, 21]}, {"tile": 1, "share": 0.10, "h": [15, 22]}, {"tile": 2, "share": 0.13, "h": [12, 20]}, {"tile": 3, "share": 0.08, "h": [15, 22]}, {"tile": 4, "share": 0.09, "h": [10, 16]}, {"tile": 5, "share": 0.12, "h": [10, 16]}, {"tile": 6, "share": 0.12, "h": [11, 17]}, {"tile": 7, "share": 0.10, "h": [11, 18]}, {"tile": 8, "share": 0.06, "h": [12, 16]}, {"tile": 9, "share": 0.07, "h": [9, 15]}],
+    "thicket": {"d": [11.5, 14.0], "w": 11.0, "step": 7.5, "h": [11, 17], "share": 0.4},
+    "brush": {"d": -0.8, "w": 7.0, "step": 3.6, "h": [1.6, 4.0], "share": 0.3},
+    "day": {
+      "_comment": "Between these hours the brush above is swapped for single plants with ragged ends and feet (#996); trees, thicket and the night stay as they are. rows: d = metres into the wood, tiles 0-1 = shrubs, 2-3 = tufts of dead grass (DAY_TILES in dark_edge.gd), w and h = metres from-to. haze = how much of the pale sky lies in them, so that the shaded side is not pure black.",
+      "hours": [5.3, 20.5], "haze": 0.25,
+      "rows": [
+        {"d": 10.8, "step": 3.2, "jitter": 0.5, "w": [5.0, 7.5], "h": [2.0, 3.6], "turn": 0.2, "tiles": [0, 1]},
+        {"d": 1.2, "step": 2.6, "jitter": 1.0, "w": [3.4, 5.6], "h": [1.7, 3.4], "turn": 0.45, "tiles": [0, 1]},
+        {"d": -0.8, "step": 3.0, "jitter": 0.7, "w": [2.6, 4.6], "h": [1.1, 2.6], "turn": 0.45, "tiles": [0, 1]},
+        {"d": -1.6, "step": 1.0, "jitter": 0.9, "w": [0.9, 1.9], "h": [0.35, 0.95], "turn": 0.6, "tiles": [2, 3]}
+      ]
+    },
+    "shader": {"cut": 0.4, "fog_most": 0.9, "tone_spread": 0.6, "patch_m": 19.0, "dry_most": 0.5, "foot_m": 5.0, "foot_dark": 0.4, "fallback_light": 0.8},
+    "dry": "LOCUST_POD",
+    "far": {"haze": 0.1, "chimney": {"at": [-62, -118], "h": 57, "w": [3.4, 2.1]}, "pylons": [[78, -96, 46, 20], [128, -40, 46, 20], [30, -150, 46, 20]]}
+  }
+}

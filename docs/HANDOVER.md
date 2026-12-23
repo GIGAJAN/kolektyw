@@ -85,6 +85,13 @@ movement and say so.
 **Agents in `.claude/agents/` load when a session starts.** A session opened before an agent
 was merged (or before `git pull`) can't use it. Open a new session.
 
+**Anything that expires on screen counts game time, not the computer's clock.** The noise bar forgot a silent dog
+(`dogStale`, `noise_bar.gd`) by `Time.get_ticks_msec`, while tests step game time: one stall of a loaded machine
+emptied the bar (#986). Add up `delta` instead (#991). The same went for a guard's claim on the eye's tick
+(`eyeClaimSeconds`, `guard_brain.gd`): a stall or a pause gave it to a farther guard (#994).
+
+**Measure draw calls only when Godot's log says "Forward+".** On a machine without Vulkan drivers Godot silently falls back to OpenGL (the log then names the Compatibility renderer), and that renderer reports about 200 more draw calls for the same view (plots at night: 639 instead of 426, PR #1011). Numbers taken that way cannot be compared with the limits in `docs/RULE_DETAILS.md` or with other PRs. On a Linux container `apt-get install -y mesa-vulkan-drivers` gives a software Vulkan that is enough for counting; screenshots from the fallback are still fine for looks.
+
 ## Decisions about the guard, as built
 
 The four questions that were open in `docs/NPC_RAILWAY_GUARD.md` were settled by the code:

@@ -1,0 +1,15 @@
+{"_comment": "Written by tools/bake_carpark_site.py, never by hand (#861).", "meshes": [
+  {"piece": "span0", "layer": "solid", "at": 0, "vertices": 44, "corners": 66},
+  {"piece": "span0", "layer": "cut", "at": 880, "vertices": 72, "corners": 270},
+  {"piece": "span1", "layer": "solid", "at": 2968, "vertices": 44, "corners": 66},
+  {"piece": "span1", "layer": "cut", "at": 3848, "vertices": 72, "corners": 270},
+  {"piece": "span2", "layer": "solid", "at": 5936, "vertices": 44, "corners": 66},
+  {"piece": "span2", "layer": "cut", "at": 6816, "vertices": 72, "corners": 270},
+  {"piece": "span3", "layer": "solid", "at": 8904, "vertices": 44, "corners": 66},
+  {"piece": "span3", "layer": "cut", "at": 9784, "vertices": 72, "corners": 270},
+  {"piece": "leafa", "layer": "solid", "at": 11872, "vertices": 79, "corners": 306},
+  {"piece": "leafa", "layer": "cut", "at": 14202, "vertices": 48, "corners": 210},
+  {"piece": "leafb", "layer": "solid", "at": 15714, "vertices": 79, "corners": 306},
+  {"piece": "leafb", "layer": "cut", "at": 18044, "vertices": 48, "corners": 210},
+  {"piece": "posts", "layer": "solid", "at": 19556, "vertices": 125, "corners": 408}
+]}

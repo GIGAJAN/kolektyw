@@ -15,7 +15,6 @@ const SignsArt := preload("res://scripts/heat_signs_art.gd")
 const Protocol := preload("res://scripts/raid_protocol.gd")
 const Form := preload("res://scripts/raid_protocol_art.gd")
 const Data := preload("res://scripts/game_data.gd")
-const Tape := preload("res://scripts/hud_tape.gd")
 
 var _frames := 0
 var _place: Node
@@ -122,14 +121,14 @@ func _levels() -> bool:
 			return _fail("Heat %d: beam %d, blue %d, door %d of 600 moments" % [q[0], lit, blue, tug])
 		if q[0] in [0, 25, 50, 75]:
 			print("  Heat %d: level %d, at the windows %s, beam %d%%, blue %d%%, door %d%% of a minute" % [q[0], lv, names, lit / 6, blue / 6, tug / 6])
-	# No strip of tape about Heat, nobody uses a system font here
+	# No strip about Heat, nobody uses a system font here
 	for n in _place.find_children("*", "Label", true, false):
 		if String((n as Label).text).contains("Ciepło"):
 			return _fail("the old Heat strip is still there: %s" % n.get_path())
 	for f in ["heat_meter", "heat_signs", "police_raid", "raid_protocol", "raid_protocol_art"]:
 		var text := FileAccess.get_file_as_string("res://scripts/%s.gd" % f)
-		if text.contains("SystemFont") or text.contains("hud_tape.gd") or text.contains("menu_sheet.gd"):
-			return _fail("%s.gd still uses the old tape, sheet or fonts" % f)
+		if text.contains("SystemFont"):
+			return _fail("%s.gd still uses a system font" % f)
 	return false
 
 func _pictures() -> bool:

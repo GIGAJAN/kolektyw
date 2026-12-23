@@ -74,9 +74,9 @@
     ]
   },
   "NOISE_BAR": {
-    "_comment": "The noise bar (#545, scripts/noise_bar.gd): top-left corner, on in every raid. size = [width, height] in fat pixels of the small picture (hud_pixel.gd; 1.67 screen pixels in a 1280x720 window), so 94 pixels of fill for levels 0..100; corner = [x, y] pixels from the top-left of the screen (x = a small margin, y = just under the world-clock tape, which fills the first 48 px); label = the tiny word on the bar (what it measures), written right of the bar after the number; fade = seconds to fade in when a raid starts; smooth = how fast the fill follows your noise (per second); tickWidth = fat pixels of the thresholds' ticks; dogStale = seconds after which a dog that stopped telling the bar is forgotten (it was freed, or you stopped sneaking); blinkHz = blinks per second of the little dog when it hears you (an ear twitching).",
+    "_comment": "The noise bar (#545, scripts/noise_bar.gd): top-left corner, on in every raid. size = [width, height] in fat pixels of the small picture (hud_pixel.gd; 1.67 screen pixels in a 1280x720 window), so 94 pixels of fill for levels 0..100; corner = [x, y] pixels from the top-left of the screen (x = a small margin, y = the same small margin); label = the tiny word on the bar (what it measures), written right of the bar after the number; fade = seconds to fade in when a raid starts; smooth = how fast the fill follows your noise (per second); tickWidth = fat pixels of the thresholds' ticks; dogStale = seconds after which a dog that stopped telling the bar is forgotten (it was freed, or you stopped sneaking); blinkHz = blinks per second of the little dog when it hears you (an ear twitching).",
     "size": [96, 10],
-    "corner": [16, 58],
+    "corner": [16, 16],
     "label": "HAŁAS",
     "fade": 0.2,
     "smooth": 14,
@@ -140,7 +140,11 @@
     "land": 0.9,
     "landFor": 0.4,
     "panting": 0.45,
-    "load": 0.3
+    "load": 0.3,
+    "_pace": "Steps by real speed (#931). The full level of walking (4.0 m/s), running (6.5) or creeping (2.9) is for that full pace on your own legs (hurt legs lower the pace, not the noise). Slower, the feet land softer: paceFloor of the level at paceFrom (share of the full pace) and below, rising evenly to all of it at paceFull. Pushing the empty cart slowly (1.2 m/s, 30% of a walk) stamps about a quarter as loud as a normal walk.",
+    "paceFloor": 0.2,
+    "paceFrom": 0.25,
+    "paceFull": 1.0
   },
   "PICKUP_NOISE": {
     "lightKg": 1,

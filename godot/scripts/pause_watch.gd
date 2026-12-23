@@ -1,10 +1,11 @@
 # The pause (#675): you raise your arm and look at your watch; what you can do is written in marker on the back of your hand. No
 # sheet, no buttons: ink in the game's own pixels (hud_pixel.gd), a red mark at the chosen line. Mouse, arrows + Enter; Esc is menu.gd's.
-# What the choices do, and whether the world stands still, is decided by menu.gd. Numbers: data/wristwatch.json.
+# The date stands under the watch (#952). What the choices do, and whether the world stands still, is decided by menu.gd. Numbers: data/wristwatch.json.
 extends Node
 
 const View := preload("res://scripts/wristwatch_view.gd")
 const HudPixel := preload("res://scripts/hud_pixel.gd")
+const WorldClock := preload("res://scripts/world_clock.gd")
 const GRIME := Vector2i(7, 1)  # how far the dirt goes past a line of words
 const HUD_LAYERS := [2, 4]     # what stands on the screen in play sits on these layers
 
@@ -24,6 +25,7 @@ class Words extends HudPixel:
 	var owner_: Node
 	var lines := {}            # id -> Label
 	var note: Label
+	var date: Label
 	var grime := {}            # Label -> the smear under it
 	func ink(heading: bool) -> Label:
 		var g := Sprite2D.new()
@@ -63,6 +65,7 @@ func _ready() -> void:
 	for c: Dictionary in choices:
 		words.lines[c["id"]] = words.ink(true)
 	words.note = words.ink(false)
+	words.date = words.words(Palette.PAPER)   # off the skin, on whatever is behind the arm: pale with the hard edge
 	world_goes_on(false)
 	words.mark = _pixels(PackedStringArray(["##....", "####..", "######", "####..", "##...."]), Palette.WARNING_RED)
 	words.under = _pencil()
@@ -79,7 +82,7 @@ func _exit_tree() -> void:
 		if is_instance_valid(l):
 			l.visible = true
 
-# The bag, the bars and the clock strip go while you look at the watch; whoever is hidden already stays so.
+# The bag and the bars go while you look at the watch; whoever is hidden already stays so.
 func _hide_hud() -> void:
 	for l: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		if l.visible and l.layer >= HUD_LAYERS[0] and l.layer <= HUD_LAYERS[1] and not is_ancestor_of(l):
@@ -109,6 +112,9 @@ func _process(delta: float) -> void:
 func _show_time() -> void:
 	view.show_time(float(_gs.state["minutes"]))
 	view.watch.show_second(_second)
+	var date := WorldClock.date_text(int(_gs.state["day"]))
+	if date != words.date.text:
+		_write_date(date)
 
 # ---- the words ----
 
@@ -121,7 +127,16 @@ func _lay_out() -> void:
 	for i in choices.size():
 		_write(words.lines[choices[i]["id"]], choices[i]["text"], w["rows"][i])
 	_write(words.note, note_text, w["note"])
+	_write_date(WorldClock.date_text(int(_gs.state["day"])))
 	_mark()
+
+# Its middle stands `date` right and down of the middle of the dial, in heights of the picture, like the other lines.
+func _write_date(text: String) -> void:
+	if view == null or view.watch == null or words.mark == null:
+		return
+	var row: Array = view.cfg["words"]["date"]
+	var at: Vector2 = view.on_screen(view.watch.dial()) * Vector2(words.pic) + Vector2(row[0], row[1]) * words.pic.y
+	words.put(words.date, text, at.x, at.y)
 
 func _write(l: Label, text: String, row: Array) -> void:
 	var at: Vector2 = view.on_screen(view.watch.dial()) * Vector2(words.pic) + Vector2(row[0], row[1]) * words.pic.y

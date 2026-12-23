@@ -1,0 +1,12 @@
+{"_comment": "Written by tools/bake_carpark_site.py, never by hand (#861).", "meshes": [
+  {"piece": "washer", "layer": "solid", "at": 0, "vertices": 206, "corners": 588},
+  {"piece": "engine", "layer": "solid", "at": 5236, "vertices": 221, "corners": 552},
+  {"piece": "boxes", "layer": "solid", "at": 10538, "vertices": 60, "corners": 90},
+  {"piece": "doors", "layer": "solid", "at": 11738, "vertices": 216, "corners": 810},
+  {"piece": "pallets", "layer": "solid", "at": 18002, "vertices": 492, "corners": 738},
+  {"piece": "drum", "layer": "solid", "at": 27842, "vertices": 132, "corners": 594},
+  {"piece": "tyres", "layer": "solid", "at": 32066, "vertices": 528, "corners": 2520},
+  {"piece": "wheel", "layer": "solid", "at": 49538, "vertices": 153, "corners": 666},
+  {"piece": "bricks", "layer": "solid", "at": 54344, "vertices": 220, "corners": 330},
+  {"piece": "crate", "layer": "solid", "at": 58744, "vertices": 518, "corners": 1182}
+]}

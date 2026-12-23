@@ -16,6 +16,10 @@ static func stage_index(gs: Node) -> int:
 static func is_finished(gs: Node) -> bool:
 	return stage_index(gs) >= stages().size()
 
+# The capsule has been sent off (#867).
+static func is_launched(gs: Node) -> bool:
+	return bool(gs.state["elevator"].get("launched", false))
+
 # The stage being built ({} when finished).
 static func current_stage(gs: Node) -> Dictionary:
 	var i := stage_index(gs)

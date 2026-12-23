@@ -31,6 +31,7 @@ const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 const Knockout := preload("res://scripts/knockout.gd")
 const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
 const ScrapCart := preload("res://scripts/scrap_cart.gd")
+const PlacesScript := preload("res://scripts/places.gd")  # home_id
 var _gs: Node
 var dawn_deadline := -1.0   # abs game minutes (night_gate.gd) when this night-only raid must be over; -1 = none
 var _dawn_warned := false
@@ -169,7 +170,7 @@ func time_up(reason := "time") -> void:
 		else "%s. Zgubiłeś po drodze: %s" % [head, names_text(lost)]
 	_set_pending_note(text)
 	if places != null and not _net_finish("time"):
-		places.go("cellar")
+		places.go_home()
 
 # The raid is over: the cart pays out (clean exit, cart at the exit) or does not; next raid it is back by the vehicle.
 func _end_cart(collect: bool) -> void:
@@ -194,7 +195,7 @@ func cuffed(player: Node) -> void:
 		crate.call("refresh")
 	var cart := ScrapCart.of(self)
 	if cart != null:
-		cart.lose_load()  # caught: what was on the cart is gone (#850)
+		cart.cuffed_player()  # caught with it: what was on the cart is gone (#850, #965)
 	var cuffs: Node = null if player == null else player.get_node_or_null("Cuffs")
 	if cuffs != null:
 		cuffs.call("put_on")
@@ -216,7 +217,7 @@ func caught() -> void:
 		else "Złapali cię. Zabrali ci: %s" % names_text(lost)
 	_set_pending_note(text)
 	if places != null and not _net_finish("caught"):
-		places.go("cellar")
+		places.go_home()
 
 # Your legs and arms gave out (#765, player_health.gd): the heaviest part of the bag stays where you fell, and your raid
 # ends the way caught() ends it (in a joint raid the others play on).
@@ -230,7 +231,7 @@ func knocked_out(player: Node3D) -> void:
 	running = false
 	_lose_cart()
 	var lost := _leave_behind(player)
-	_gs.state["place"] = "cellar"  # quitting during the fade must not put you back in the raid
+	_gs.state["place"] = PlacesScript.home_id  # quitting during the fade must not put you back in the raid
 	_gs.save_game()
 	Knockout.play(player, lost, func(note: String) -> bool:
 		_set_pending_note(note)
