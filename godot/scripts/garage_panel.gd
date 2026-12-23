@@ -38,7 +38,17 @@ func buy(id: String) -> bool:
 	refill()
 	if not note_good and is_open and _stand(id) == YardView.Stand.TOO_DEAR:
 		view.rattle(id)
+	if note_good:
+		_gs.after_agreed(_on_agreed)
 	return note_good
+
+# A guest's purchase the host turned down: the caption says why instead of "Kupiono" (#1038).
+func _on_agreed(ok: bool, why: String) -> void:
+	if ok:
+		return
+	note = why
+	note_good = false
+	refill()
 
 func select(id: String) -> void:
 	var overflow := Logic.select(_gs, id)

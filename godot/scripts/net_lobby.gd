@@ -6,7 +6,7 @@ extends RefCounted
 const PixelFont := preload("res://scripts/pixel_font.gd")
 const ADDRESS_MAX := 60    # an address can be a long name; the slip shows the end of it
 const ON_LINE := 30        # letters that fit on the line of the slip
-const RED := ["failed", "full", "hostGone", "badAddress"]
+const RED := ["failed", "full", "hostGone", "badAddress", "wrongVersion"]
 
 var _menu: Node
 var _net: Node
