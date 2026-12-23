@@ -24,7 +24,7 @@ class Solid:
 		match id:
 			"bottle":
 				var prof := []
-				for p: Array in ThrownBottle.PROFILE.slice(1):
+				for p: Array in SackItems.BOTTLE.slice(1):
 					prof.append(Vector2(p[1], p[0]))
 				parts.append(["lathe", Transform3D.IDENTITY, prof, 1.0])
 			"vodka":

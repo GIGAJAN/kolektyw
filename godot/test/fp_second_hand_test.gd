@@ -79,6 +79,21 @@ func _run() -> void:
 		await _frames(50)
 		_check(not _hand.visible, "%s: the hand stays after the throw" % id)
 
+	# thrown from the left, it still lands on the line you look along, as far as before
+	var eye := Camera3D.new()
+	place.add_child(eye)
+	eye.position = Vector3(0.0, 1.62, 0.0)
+	for id: String in THROWN:
+		for far: float in [5.0, 10.0, 15.0]:
+			var s := Throwing.spec(id)
+			var body := Throwing.launch(eye, [] as Array[RID], inverse_lerp(float(s["minRange"]), float(s["maxRange"]), far), 0.0, id)
+			var from: Vector3 = body.get_meta("start")
+			var v := body.velocity
+			var g := float(s["gravity"])
+			var land := from + v * ((v.y + sqrt(v.y * v.y + 2.0 * g * from.y)) / g)
+			_check(from.x < -0.1 and absf(land.x) < 0.05 and absf(-land.z - far - float(s["spawnForward"])) < 0.05, "%s thrown %.0f m: from %s it lands at %s" % [id, far, from, land])
+			body.free()
+
 	# someone else's hands: a station or cuffs (player.show_arms), the pause
 	_put_in_bag("stone")
 	Input.action_press("throw")

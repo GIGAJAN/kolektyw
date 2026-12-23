@@ -75,11 +75,9 @@ func skeleton() -> Skeleton3D:
 ## The model of a thing as it is held.
 static func mesh_of(id: String) -> Mesh:
 	match id:
-		"bottle":
-			return ThrownBottle.build_mesh()
 		"sausage":
 			return ThrownSausage.build_mesh()
-		"bandage", "vodka":   # unrolled a little, opened
+		"bandage", "vodka", "bottle", "stone":   # unrolled a little, opened; about their own middle
 			return SackItems.mesh_of(id + "_held")
 	return SackItems.mesh_of(id)
 
@@ -157,10 +155,6 @@ func _find() -> void:
 			if c is Throwing:
 				_throwing = c
 				_throwing.thrown.connect(_on_thrown)
-				# the lump of rubble from the bag, not a plain grey ball
-				var stone := _throwing._hand_of("stone")
-				stone.mesh = mesh_of("stone")
-				stone.material_override = SackItems.material()
 				return
 		n = n.get_parent()
 
