@@ -67,6 +67,7 @@ func _mark(text: String) -> void:   # a problem, on the picture too
 
 func _state(when: String) -> void:
 	var s: Dictionary = gs.state
+	print("RUN health %s: %s" % [when, s["health"]])
 	print("RUN state %s: day=%d min=%.0f money=%s bag=%s kg=%.1f metals=%s tools=%s stash=%s place=%s" % [when, int(s["day"]), float(s["minutes"]),
 		s["money"], s["bag"], gs.bag_weight(), s["metals"], s["tools"], s["inventory"], s["place"]])
 
@@ -329,6 +330,7 @@ func _seg_raid1() -> void:
 
 	_step("climb")
 	await _climb_tour()
+	_state("after the climbing")
 	_done()
 
 	await _guard_play()

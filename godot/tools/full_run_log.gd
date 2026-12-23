@@ -25,6 +25,7 @@ var _still := 0.0
 var _last_pos := Vector3.ZERO
 var _aim_log: Array = []
 var _aimed: Object = null
+var _health := "{  }"
 var _lens := PhysicsShapeQueryParameters3D.new()
 
 func _init(t: SceneTree) -> void:
@@ -94,6 +95,10 @@ func _sample() -> void:
 		trace.append([frame, pos.y, player.global_position.y])
 	_lens_check(cam, pos, walking)
 	if walking:
+		var h := str(tree.root.get_node("GameState").state["health"])
+		if h != _health:
+			_health = h
+			event("health", 0.0, h)
 		_stuck_check()
 		_prompt_check()
 
