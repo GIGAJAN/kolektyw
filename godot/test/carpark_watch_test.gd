@@ -258,7 +258,7 @@ func _times() -> void:
 			if out_at < 0.0 and not _watch.seated:
 				out_at = _clock - t0
 				_check(_guard.model.visible and not _watch.window.visible and _guard.model.is_torch_on(), "%s: the window stays lit" % id)
-			if _clock - t0 > cut + 0.5:
+			if _clock - t0 > (1.0 if id in FAR and tool_now == "angle_grinder" else cut + 0.5):   # far row: one short blip must be enough
 				Input.action_release("interact")
 			if there_at < 0.0 and not _watch.seated and _flat(_guard.global_position, goal) <= 1.5:
 				there_at = _clock - t0
@@ -272,10 +272,7 @@ func _times() -> void:
 		else:
 			var most := float(_watch.cfg["booth"]["comeOutS"]) + 0.5
 			_check(_watch.heard > 0 and out_at >= 0.0 and out_at <= most, "%s: out after %.1f s" % [id, out_at])
-			# The far row is a longer walk than he spends on a noise (guard_brain.json checkMaxSeconds): he comes, not all the way.
-			_check(there_at > 0.0 or (id in FAR and nearest < 20.0), "%s: never got to the noise (at %s)" % [id, _guard.global_position])
-			if id in FAR:
-				print("  %-8s he gets within %.1f m of the car, then gives up and goes back" % [id, nearest])
+			_check(there_at > 0.0, "%s: never got to the noise (at %s, nearest %.1f m)" % [id, _guard.global_position, nearest])
 			print("  %-8s %4.1f m, walls %d, heard level %.2f: out after %.1f s, there %.1f s after the saw starts" % [id, ears.distance_to(over), walls, margin, out_at, there_at])
 		car.call("_release")
 

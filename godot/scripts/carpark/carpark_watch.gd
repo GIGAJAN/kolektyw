@@ -61,6 +61,9 @@ func start(place: Node3D) -> void:
 	g.waypoint_reached.connect(_on_waypoint)
 	if host:
 		brains.append(GuardBrain.attach(g))
+		for k: String in (cfg["brain"] as Dictionary):
+			if not k.begins_with("_"):
+				brains[0].cfg[k] = cfg["brain"][k]
 		for k: String in (b["sit"] as Dictionary):
 			if not k.begins_with("_"):
 				_full[k] = brains[0].cfg[k]
