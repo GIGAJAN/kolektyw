@@ -9,7 +9,7 @@ const Pal := preload("res://scripts/palette.gd")
 const BedStation := preload("res://scripts/bed_station.gd")
 const StashPanel := preload("res://scripts/stash_panel.gd")
 const LOOK := preload("res://places/plots/shelter_look.scn")
-const SHADOWS := 1 << 18  # the lean-to's own render layer: only it throws its lamp's shadow, not the whole garden (#1001)
+const SHADOWS := preload("res://scripts/plots/plots_layers.gd").LEAN_TO  # own render layer: only it throws its lamp's shadow (#1001)
 
 var lamp: OmniLight3D
 var lit := true  # from dusk to dawn (plots_daylight.gd, #979)

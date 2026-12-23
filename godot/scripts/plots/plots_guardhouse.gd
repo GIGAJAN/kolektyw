@@ -12,7 +12,7 @@ const PhoneStation := preload("res://scripts/phone_station.gd")
 const LocationMap := preload("res://scripts/location_map.gd")
 const RadioStation := preload("res://scripts/radio_station.gd")
 const LOOK := preload("res://places/plots/guardhouse_look.scn")
-const SHADOWS := 1 << 19  # the hut's own render layer: only it throws the bulb's shadow, not the whole garden (six more pictures of it)
+const SHADOWS := preload("res://scripts/plots/plots_layers.gd").GUARDHOUSE  # own render layer: only it throws its lamp's shadow (#1001)
 
 var lamp: OmniLight3D
 var lit := true:  # from dusk to dawn (plots_daylight.gd, #979)

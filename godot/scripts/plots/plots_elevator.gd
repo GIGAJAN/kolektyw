@@ -5,7 +5,7 @@
 extends "res://scripts/elevator_site.gd"
 
 const LOOK := preload("res://places/plots/elevator_look.scn")
-const SHADOWS := 1 << 16  # the elevator's own render layer: only it throws the work lamp's shadow (#1001)
+const SHADOWS := preload("res://scripts/plots/plots_layers.gd").ELEVATOR  # own render layer: only it throws its lamp's shadow (#1001)
 
 var light: Light3D  # the one that burns now: the lantern on the bench, or from the power stage on the bulb on the pole
 

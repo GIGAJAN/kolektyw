@@ -8,7 +8,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Pal := preload("res://scripts/palette.gd")
 const StoveStation := preload("res://scripts/stove_station.gd")
 const StripStation := preload("res://scripts/strip_station.gd")
-const SHADOWS := 1 << 17  # the bench shed's own render layer: only it throws its lamp's shadow (#1001)
+const SHADOWS := preload("res://scripts/plots/plots_layers.gd").BENCH_SHED  # own render layer: only it throws its lamp's shadow (#1001)
 const SHADOW_FROM := 0.25  # embers (0.12) light too little to be worth the draw calls of their shadow
 const LOOKS := {"stove": preload("res://places/plots/shed_stove_look.scn"), "bench": preload("res://places/plots/shed_bench_look.scn")}
 
