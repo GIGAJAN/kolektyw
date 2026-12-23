@@ -7,6 +7,10 @@ extends SceneTree
 const Proc := preload("res://scripts/cellar_processing.gd")
 const Sounds := preload("res://scripts/scrap_sounds.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const Market := preload("res://scripts/market_logic.gd")
+const Lombard := preload("res://scripts/lombard_logic.gd")
+const BagWindow := preload("res://scripts/bag_window.gd")
+const CAT := "catalytic_converter"
 
 # Grams of metal from ONE piece at level 1 (share 0.85) and level 2 (0.92).
 const ONE := {
@@ -176,6 +180,9 @@ func _process(_delta: float) -> bool:
 	if absf(_grams(_gs.state["metals"], "steel") - 6800.0) > 0.001 or absf(_grams(_gs.state["metals"], "lead") - 1190.0) > 0.001:
 		return _fail("everything gave " + str(_gs.state["metals"]))
 	g.cancel()
+	var bad_cat := _converter(station)
+	if bad_cat != "":
+		return _fail(bad_cat)
 	var hosted: Node = (load("res://scripts/scrap_station.gd") as GDScript).new()
 	hosted.with_model = true
 	root.add_child(hosted)
@@ -185,6 +192,72 @@ func _process(_delta: float) -> bool:
 	print("SCRAP_STATION OK")
 	quit(0)
 	return true
+
+# The catalytic converter (#865): its own family at the anvil, one can at a time, never in "everything".
+func _converter(station: Node) -> String:
+	for level: int in [1, 2]:
+		_empty(level)
+		_gs.add_item(CAT, 1)
+		var got := Proc.process_scrap(_gs, [{"item": CAT, "count": 1}])
+		var m: Dictionary = _gs.state["metals"]
+		var steel: float = [2890.0, 3128.0][level - 1]
+		var heat: float = [1.8, 0.9][level - 1]
+		var secs: float = [8.32, 6.336][level - 1]
+		if got.is_empty() or _gs.count_item(CAT) != 0 or m.size() != 3 or absf(_grams(m, "platinum") - 0.8) > 1e-9 or absf(_grams(m, "palladium") - 0.2) > 1e-9 or absf(_grams(m, "steel") - steel) > 0.001:
+			return "converter at level %d gave %s" % [level, m]
+		if absf(float(_gs.state["heat"]) - heat) > 1e-6 or absf(Proc.scrap_seconds(_gs, [{"item": CAT, "count": 1}]) - secs) > 1e-6:
+			return "converter level %d heat %s seconds %s" % [level, _gs.state["heat"], Proc.scrap_seconds(_gs, [{"item": CAT, "count": 1}])]
+		print("  level %d converter: %s, heat %.1f, %.3f s" % [level, m, heat, secs])
+	if BagWindow.contents_text(CAT) != "stal 3.4 kg, Platyna 0,8 g, Pallad 0,2 g":
+		return "the bag hides the grams: " + BagWindow.contents_text(CAT)
+	# "Everything" leaves the converters where they are; the converter heap opens one, from the bag or the wardrobe.
+	_empty()
+	_gs.add_item("scrap_rod", 1)
+	_gs.add_item("milk_can", 1)
+	_gs.add_item(CAT, 1)
+	_gs.state["bag"].append(CAT)
+	station._on_used()
+	var g: Node = station._game
+	if g.options.size() != 4 or g.options[2]["item"] != "" or int(g.options[2]["count"]) != 2 or g.options[3]["item"] != CAT or int(g.options[3]["count"]) != 2:
+		return "the pick list with converters: %s" % [g.options]
+	var bad := _picture(g)
+	if bad != "":
+		return bad
+	_work(g, 2)
+	if _gs.count_item(CAT) != 1 or _gs.state["bag"] != [CAT] or _gs.state["metals"].has("platinum"):
+		return "'everything' touched a converter: %s %s" % [_gs.state["metals"], _gs.state["bag"]]
+	g.step(3.0)
+	_work(g, 0)  # only converters are left: no "everything" heap
+	if g.batch.size() != 1 or int(g.batch[0]["count"]) != 1 or _gs.count_item(CAT) + _gs.state["bag"].size() != 1 or absf(_grams(_gs.state["metals"], "platinum") - 0.8) > 1e-9:
+		return "one at a time: %s %s %s" % [g.batch, _gs.state["bag"], _gs.state["metals"]]
+	if g.options.size() != 1:
+		return "the last converter's list: %s" % [g.options]
+	g.cancel()
+	# Sold at the scrapyard at base prices: 0.8 g of platinum is 200 rub. Then the choice for two converters.
+	_empty()
+	_gs.state["prices"].clear()
+	_gs.state["priceHistory"].clear()
+	_gs.add_metal("platinum", 0.0008)
+	if Market.sell_metal(_gs, "platinum") != 200:
+		return "0.8 g platinum did not sell for 200"
+	_empty()
+	_gs.state["prices"].clear()
+	_gs.state["priceHistory"].clear()
+	_gs.add_item(CAT, 2)
+	for i in 2:
+		Proc.process_scrap(_gs, [{"item": CAT, "count": 1}])
+	var broken := Market.sell_all(_gs)
+	var broken_heat := float(_gs.state["heat"])
+	_empty()
+	_gs.add_item(CAT, 2)
+	var money := int(_gs.state["money"])
+	if Lombard.offer_for(_gs, CAT) != 160:
+		return "the pawnshop's price changed: %d" % Lombard.offer_for(_gs, CAT)
+	var whole := Lombard.sell(_gs, CAT) + Lombard.sell(_gs, CAT)
+	print("  two converters: broken open %d rub (Heat %.1f), sold whole %d rub (Heat %.0f)" % [broken, broken_heat, int(_gs.state["money"]) - money, _gs.state["heat"]])
+	if whole != 320 or broken <= whole:
+		return "two converters: broken %d, whole %d" % [broken, whole]
+	return ""
 
 # Every heap is on the screen and the mouse on it picks it.
 func _picture(g: Node) -> String:

@@ -176,6 +176,11 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Pliers (kiosk; a fuse box gives x1.5 things: 4 to 6, 2 to 3) | 90 rub |
 | Insulated gloves (kiosk; no shock from a live fuse box) | 500 rub, unchanged |
 
+**The choice for each converter (#865, breaking it open decided by Maciej 23.12):**
+- Sell it whole: 160 rub now, Heat +8 at the pawnshop.
+- Break it open on the torch and anvil on the allotments (8.3 s, level 2: 6.3 s; Heat +1.8, level 2: +0.9): 0.8 g platinum + 0.2 g palladium (about 260 rub, the same at any level) + 2.9 kg steel (level 2: 3.1 kg). Two broken open sell for 531 rub at base prices, two sold whole for 320.
+- Elevator stage 5 needs 10 g of palladium = 50 converters, so the car park helps but the depot's boards stay the main source.
+
 A night on the car park carries 4 converters by bicycle = 640 rub, about a Lada depot raid, but with a 66-minute ride, a watchman and a dog.
 
 ## PGR: which buildings (#858, measured by `pgr_watch_test`; provisional until played)
