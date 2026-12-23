@@ -159,35 +159,80 @@ func _yard_checks(b: Node3D) -> void:
 	_check(_blocked(7.4, 120.3), "crane post does not block")
 	_check(_blocked(13.0, 137.0), "pump does not block")
 
+# The baked outside (#1018): every outer wall has its shape, no shape reaches into an opening or too deep, roofs hang no further than told.
 func _front_checks(b: Node3D) -> void:
 	var cfg: Dictionary = b.cfg
-	var skinned := []
 	for s in b._segs:
-		if s["kind"] == "outer" and s["r"]["id"] == "odlewnia" and Depot6Skins.drawn("odlewnia", cfg, s["side"], s["c"]):
-			skinned.append([s["side"], s["c"]])
-	_check(skinned == [["N", 140.0]], "walls of the foundry drawn by a shape: %s, want only the north front" % str(skinned))
+		if s["kind"] != "shared" and s["r"]["id"] == "odlewnia":
+			_check(Depot6Skins.cuts(s, cfg), "foundry wall %s %.1f (%.0f..%.0f) is still a plain box" % [s["axis"], s["c"], s["a0"], s["a1"]])
 	var skin := Depot6Skins.of("odlewnia", cfg)
-	var at := Vector3(skin["at"][0], skin["at"][1], skin["at"][2])
 	var hall: Dictionary = cfg["foundry"]["hall"]
-	var gate: Array = cfg["foundry"]["gate"]
-	var low := 0.0
 	var tris := 0
-	for layer in Depot6Shapes._load(skin["set"])[skin["piece"]]:
-		tris += (layer["idx"] as PackedInt32Array).size() / 3
-		for v: Vector3 in layer["pos"]:
-			var p := v + at
-			_check(not (p.x > gate[0] + 0.002 and p.x < gate[1] - 0.002 and p.y < gate[2] - 0.002), "the front stands in its gate at %s" % p)
-			if p.y < float(hall["eave"]) - 0.01:
-				low = minf(low, p.z - float(hall["z1"]))
-				if p.x < float(hall["x0"]) + 0.4 or p.x > float(hall["x1"]) - 0.4:  # the ends of the side walls lie in the front's plane
-					_check(p.z > float(hall["z1"]) - 0.001, "the corner pilaster is open at %s" % p)
-	_check(low > -float(skin["depth"]) - 0.001, "the front reaches %.3f m into the wall" % -low)
-	_check(tris > 1000 and tris <= 4000, "the front has %d triangles" % tris)
-	print("foundry front: %d triangles, %.2f m deep" % [tris, -low])
+	var sets := {}
+	for q: Dictionary in Depot6Skins.pieces(skin):
+		sets[q["set"]] = true
+		var out: Vector2 = Depot6Skins.OUT[q.get("out", "N")]
+		var stand := Transform3D(Basis(Vector3.UP, atan2(out.x, out.y)), Vector3(q["at"][0], q["at"][1], q["at"][2]))
+		var top := 9.0 if q["piece"] in ["annex_east", "south_annex", "annex_north"] else (11.0 if q["piece"] in ["melt_east", "melt_north", "step"] else float(hall["eave"]))
+		var deep := 0.0
+		var proud := 0.0
+		var hit := ""
+		var open_corner := ""
+		for layer in Depot6Shapes._load(q["set"])[q["piece"]]:
+			tris += (layer["idx"] as PackedInt32Array).size() / 3
+			for v: Vector3 in layer["pos"]:
+				var p: Vector3 = stand * v
+				for d: Dictionary in b.info["doors"]:  # nothing stands in the gate or in the annex door
+					var on: float = p.x if d["axis"] == "z" else p.z
+					var along: float = p.z if d["axis"] == "z" else p.x
+					if absf(on - float(d["c"])) < 0.6 and along > float(d["a"]) + 0.002 and along < float(d["b"]) - 0.002 and p.y < float(d["top"]) - 0.002:
+						hit = str(p)
+				if not String(q["piece"]).begins_with("lantern") and p.y < top - 0.01:
+					deep = minf(deep, v.z)
+					if p.y < 2.5:
+						proud = maxf(proud, v.z)
+					if q["piece"] == "front" and (p.x < float(hall["x0"]) + 0.4 or p.x > float(hall["x1"]) - 0.4) and p.z < float(hall["z1"]) - 0.001:  # the ends of the side walls lie in the front's plane
+						open_corner = str(p)
+		_check(hit == "", "%s stands in a doorway at %s" % [q["piece"], hit])
+		_check(open_corner == "", "the corner pilaster is open at %s" % open_corner)
+		_check(deep > -float(skin["depth"]) - 0.001, "%s reaches %.3f m into the wall" % [q["piece"], -deep])
+		_check(proud < 0.29, "%s stands %.3f m out where people walk" % [q["piece"], proud])
+	_check(tris > 8000 and tris <= 14000, "the foundry's shapes have %d triangles" % tris)
+	print("foundry shapes: %d pieces, %d sets, %d triangles" % [Depot6Skins.pieces(skin).size(), sets.size(), tris])
 	var bare := cfg.duplicate(true)
 	(bare["skins"] as Dictionary).erase("odlewnia")
 	var with := _wall_boxes(b, cfg)
 	_check(with.size() > 5 and with == _wall_boxes(b, bare), "the foundry's wall colliders change with the shape")
+	_roof_checks(cfg)
+
+func _roof_checks(cfg: Dictionary) -> void:
+	var f: Dictionary = cfg["foundry"]
+	var h: Dictionary = f["hall"]
+	var zone := Depot6Zone.new("test", cfg, 0.0)
+	Depot6FoundryRoofs.build(zone, f, true)
+	var half := float(h["x1"]) + float(h["overhang"]) - float(h["ridgeX"])
+	var sag := 0.0
+	var ends := 0.0
+	var over := 0.0
+	var under := 0
+	for key in zone.merge._b:
+		for p: Vector3 in zone.merge._b[key]["v"]:
+			if absf(p.x - float(h["ridgeX"])) > half + 0.001 or p.y > float(h["eave"]) + float(h["rise"]) + 0.001:
+				continue  # the other roofs, the lantern's cap
+			if p.x < float(h["x1"]) and is_equal_approx(p.y, float(h["eave"])):
+				under += 1
+			if p.y < float(h["eave"]) + 0.02:
+				continue
+			var flat := float(h["eave"]) + float(h["rise"]) * (1.0 - absf(p.x - float(h["ridgeX"])) / half)
+			sag = maxf(sag, flat - p.y)
+			over = maxf(over, p.y - flat)
+			if p.z < float(h["z0"]) + float(h["gableT"]) + 0.01 or p.z > float(h["z1"]) - float(h["gableT"]) - 0.01:
+				ends = maxf(ends, absf(flat - p.y))
+	_check(sag > 0.1 and sag <= 0.25, "the hall roof sags %.2f m" % sag)
+	_check(over < 0.001 and ends < 0.001, "the hall roof leaves its gables: %.3f m over the slope, %.3f m off at the ends" % [over, ends])
+	_check(under >= 6, "the hall roof is open from below")
+	_check(zone.boxes.is_empty(), "the foundry roofs got colliders")
+	print("foundry hall roof: sags %.2f m" % sag)
 
 # The wall colliders the foundry gets with these settings.
 func _wall_boxes(b: Node3D, cfg: Dictionary) -> Array:

@@ -107,7 +107,18 @@
    {"set": "foundry", "piece": "front", "only": [["N", 140]], "at": [-46, 9, 140]},
    {"set": "foundry_west", "piece": "west", "only": [["W", -46]], "at": [-46, 7, 124.5], "out": "W"},
    {"set": "foundry_south", "piece": "south", "only": [["S", 109]], "at": [-38, 9, 109], "out": "S"},
-   {"set": "foundry_south", "piece": "south_annex", "only": [["S", 109]], "at": [-26, 0, 109], "out": "S"}
+   {"set": "foundry_south", "piece": "south_annex", "only": [["S", 109]], "at": [-26, 0, 109], "out": "S"},
+   {"set": "foundry_east", "piece": "annex_east", "only": [["E", -22]], "at": [-22, 0, 120], "out": "E"},
+   {"set": "foundry_east", "piece": "upper", "only": [["E", -30], ["E", -29.8]], "at": [-29.8, 11, 123.5], "out": "E"},
+   {"set": "foundry_east", "piece": "short", "only": [["E", -30]], "at": [-30, 7, 139], "out": "E"},
+   {"set": "foundry_east", "piece": "step", "only": [["S", 131]], "at": [-26.9, 0, 130.8], "out": "S"},
+   {"set": "foundry_east", "piece": "melt_east", "only": [["E", -24]], "at": [-24, 0, 134.5], "out": "E"},
+   {"set": "foundry_east", "piece": "melt_north", "only": [["N", 138]], "at": [-27, 0, 138]},
+   {"set": "foundry_east", "piece": "annex_north", "only": [["N", 131]], "at": [-23, 0, 131]},
+   {"set": "foundry_east", "piece": "lantern_west", "only": [], "at": [-39.5, 10, 124.5], "out": "W"},
+   {"set": "foundry_east", "piece": "lantern_east", "only": [], "at": [-36.5, 10, 124.5], "out": "E"},
+   {"set": "foundry_east", "piece": "lantern_end", "only": [], "at": [-38, 10, 137]},
+   {"set": "foundry_east", "piece": "lantern_end", "only": [], "at": [-38, 10, 112], "out": "S"}
   ]}
  },
  "facade": {
