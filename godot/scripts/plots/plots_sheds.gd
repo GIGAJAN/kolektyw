@@ -8,6 +8,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Pal := preload("res://scripts/palette.gd")
 const StoveStation := preload("res://scripts/stove_station.gd")
 const StripStation := preload("res://scripts/strip_station.gd")
+const SHADOWS := preload("res://scripts/plots/plots_layers.gd").BENCH_SHED  # own render layer: only it throws its lamp's shadow (#1001)
 const SHADOW_FROM := 0.25  # embers (0.12) light too little to be worth the draw calls of their shadow
 const LOOKS := {"stove": preload("res://places/plots/shed_stove_look.scn"), "bench": preload("res://places/plots/shed_bench_look.scn")}
 
@@ -82,6 +83,9 @@ func _lamp(c: Dictionary) -> void:
 	lamp.omni_attenuation = float(c["light"]["attenuation"])
 	lamp.light_specular = 0.0
 	lamp.shadow_enabled = true  # the walls keep it in: outside only the gaps and the open front show it
+	lamp.shadow_caster_mask = SHADOWS
+	for g: GeometryInstance3D in get_node("Bench").find_children("*", "GeometryInstance3D", true, false):
+		g.layers |= SHADOWS
 	get_node("Bench").add_child(lamp)
 	_noise.seed = int(_cfg["bench"]["seed"])
 	_noise.frequency = 1.0
@@ -109,6 +113,8 @@ func _stations(site: Node3D) -> void:
 	strip.set("box_centre", _v(b["box_centre"]))
 	strip.transform = _spot("bench", b)
 	site.add_child(strip)
+	for g: GeometryInstance3D in strip.find_children("*", "GeometryInstance3D", true, false):
+		g.layers |= SHADOWS
 
 func _spot(shed: String, c: Dictionary) -> Transform3D:
 	return place(_cfg[shed]) * Transform3D(Basis(Vector3.UP, deg_to_rad(float(c["ry"]))), Vector3(c["at"][0], 0, c["at"][1]))
