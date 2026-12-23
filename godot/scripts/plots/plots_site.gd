@@ -13,6 +13,7 @@ const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
 const PlacesScript := preload("res://scripts/places.gd")  # home_id
 const Shelter := preload("res://scripts/plots/plots_shelter.gd")  # where you live (#830)
 const ElevatorSite := preload("res://scripts/plots/plots_elevator.gd")  # the space elevator (#831)
+const Daylight := preload("res://scripts/plots/plots_daylight.gd")  # night, dawn, day, dusk by the game clock (#979)
 const PLACE_ID := "plots"  # the id on the map (data/travel_places.json): things dropped on the ground here are kept by it
 
 var _cfg: Dictionary
@@ -24,6 +25,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_cfg = GameData.load_data("plots/site")
+	var we := $WorldEnvironment as WorldEnvironment
+	we.environment = we.environment.duplicate(true)  # the light changes with the hour (#979): the next visit must not start from this one's
 	_body("GroundBody", _box(Vector3(110, 1, 110)), Transform3D(Basis.IDENTITY, Vector3(0, -0.5, 0)))
 	_fence()
 	_things()
@@ -37,6 +40,7 @@ func _ready() -> void:
 	_bike()
 	Shelter.build(self)
 	ElevatorSite.build(self)
+	Daylight.build(self, _cfg)
 	_drops()
 	_skip_title()
 
