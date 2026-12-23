@@ -61,6 +61,8 @@
     "_senseEvery": "seconds between two looks and listens (10 a second: the line-of-sight rays cost the most, about 1 to 3 per guard per player each time)",
     "eyeFeedRange": 40,
     "_eyeFeedRange": "metres: the guard nearer than this (and the nearest of them) sets the little tick on the player's eye HUD",
+    "eyeClaimSeconds": 0.4,
+    "_eyeClaimSeconds": "seconds of game time the guard who set that tick keeps it after he last spoke, before a farther one may take it over (longer than senseEvery)",
     "standHeight": 1.0,
     "_standHeight": "metres above your feet at which he checks the line of sight to you when you stand (chest); your head is checked as a second try",
     "crouchHeight": 0.65,

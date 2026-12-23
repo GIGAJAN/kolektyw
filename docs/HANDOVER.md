@@ -87,7 +87,8 @@ was merged (or before `git pull`) can't use it. Open a new session.
 
 **Anything that expires on screen counts game time, not the computer's clock.** The noise bar forgot a silent dog
 (`dogStale`, `noise_bar.gd`) by `Time.get_ticks_msec`, while tests step game time: one stall of a loaded machine
-emptied the bar (#986). Add up `delta` instead (#991).
+emptied the bar (#986). Add up `delta` instead (#991). The same went for a guard's claim on the eye's tick
+(`eyeClaimSeconds`, `guard_brain.gd`): a stall or a pause gave it to a farther guard (#994).
 
 ## Decisions about the guard, as built
 
